@@ -23,12 +23,9 @@ public import TensorRestriction.Spectral.ValuationFoundations
 
 section
 @[expose] public section
-local notation:max "cf% " m:max p:max => AddMonoidAlgebra.coeff (p : MvPolynomial _ _) m
 namespace LiftedFiltration
 open Finset MvPolynomial
 open scoped Polynomial
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
 open Classical
 noncomputable section
 variable {R C G K : Type} [CommRing R] [Fintype C] [AddCommMonoid G] [Field K]
@@ -37,22 +34,23 @@ def finiteExponentVector (J : C → ℕ) := Finsupp.equivFunOnFinite.symm J
 @[simp] lemma finite_exponent_vector_apply (J : C → ℕ) (c) : finiteExponentVector J c = J c := rfl
 def windowLogLinearForm (v : C → R) := ∑ c, monomial (Finsupp.single c 1) (v c)
 /-- Extracts a multivariate coefficient from a product of powers of the linear forms given by matrix rows. -/
-def matrixPowerProductCoeff (M : C → C → R) (I J : C → ℕ) := cf% (finiteExponentVector J) (∏ c, windowLogLinearForm (M c) ^ I c)
+def matrixPowerProductCoeff (M : C → C → R) (I J : C → ℕ) := (∏ c, windowLogLinearForm (M c) ^ I c).coeff (finiteExponentVector J)
 
-lemma matrixPowerProductCoeff.rel {ρ : G → R → R → Prop} (h0 : ∀ d, ρ d 0 0) (h1 : ρ 0 1 1)
+lemma matrixPowerProductCoeff.rel {ρ : G → R → R → Prop}
     (ha : ∀ d p p' q q', ρ d p p' → ρ d q q' → ρ d (p + q) (p' + q'))
     (hm : ∀ d e p p' q q', ρ d p p' → ρ e q q' → ρ (d + e) (p * q) (p' * q')) (u w : C → G)
         {M M' : C → C → R}
-    (h : ∀ c c', ρ (u c + w c') (M c c') (M' c c')) (I J) :
+    (h : ∀ c c', ρ (u c + w c') (M c c') (M' c c')) (I J) (h0 : ∀ d, ρ d 0 0 := by simp) (h1 : ρ 0 1 1 := by simp) :
     ρ (∑ c, I c • u c + ∑ c, J c • w c) (matrixPowerProductCoeff M I J) (matrixPowerProductCoeff M' I J) := by
   have hs {ι} {s : Finset ι} {d} {f g : ι → R} (hf : ∀ i ∈ s, ρ d (f i) (g i)) :
       ρ d (∑ i ∈ s, f i) (∑ i ∈ s, g i) := by
     induction s using cons_induction <;> simp_all
   let Q d (p p' : MvPolynomial C R) :=
-    ∀ K : C →₀ ℕ, ρ (d + ∑ c, K c • w c) cf% K p cf% K p'
+    ∀ K : C →₀ ℕ, ρ (d + ∑ c, K c • w c) (p.coeff K) (p'.coeff K)
   have one : Q 0 1 1 := by
     intro
-    rw [coeff_one]; split_ifs <;> subst_vars <;> simp_all
+    rw [coeff_one]
+    split_ifs <;> subst_vars <;> simp_all
   have mul {d e p p' q q'} (hp : Q d p p') (hq : Q e q q') : Q (d + e) (p * q) (p' * q') := by
     intro
     simp only [coeff_mul]
@@ -67,13 +65,8 @@ lemma matrixPowerProductCoeff.rel {ρ : G → R → R → Prop} (h0 : ∀ d, ρ 
     exact hs fun c' _ ↦ by split_ifs <;> subst_vars <;> simp_all [Finsupp.single_apply]
   have hp s : Q (∑ c ∈ s, I c • u c) (∏ c ∈ s, windowLogLinearForm (M c) ^ I c)
       (∏ c ∈ s, windowLogLinearForm (M' c) ^ I c) := by
-    induction s using cons_induction
-    · simpa using one
-    · simp [*]
+    induction s using cons_induction <;> simp [*]
   exact hp univ (finiteExponentVector J)
-lemma rename_linear_form_eq_sum {E : Type} (e : C → E) (v : C → R) :
-    rename e (windowLogLinearForm v) = ∑ c, monomial (Finsupp.single (e c) 1) (v c) := by
-  simp [windowLogLinearForm, rename_monomial]
 /-- Reindexes the coordinates of the relevant matrix, tensor, or valuation data. -/
 lemma matrixPowerProductCoeff.reindexCoordinates (e : C ≃ C) (M : C → C → R) (I J) :
     matrixPowerProductCoeff (fun c c' ↦ M (e c) (e c')) (I ∘ e) (J ∘ e) = matrixPowerProductCoeff M I J := by
@@ -81,18 +74,20 @@ lemma matrixPowerProductCoeff.reindexCoordinates (e : C ≃ C) (M : C → C → 
   convert coeff_rename_mapDomain _ e.symm.injective _ _ using 3
   · rw [map_prod]
     exact Fintype.prod_equiv e _ _ fun c ↦ by
-      rw [map_pow, rename_linear_form_eq_sum, ← e.sum_comp]
-      simp [windowLogLinearForm]
-  · ext; simp
-lemma matrixPowerProductCoeff.reindexShuktaSubspace [DecidableEq C] (e : C ≃ C) (I J) : matrixPowerProductCoeff (fun c c' ↦ if c' = e c then
+      simp only [windowLogLinearForm, map_pow]
+      rw [← e.symm.sum_comp]
+      simp [rename_monomial]
+  ext
+  simp
+lemma matrixPowerProductCoeff.reindexShuktaSubspace [DecidableEq C] (e : C ≃ C) : matrixPowerProductCoeff (fun c c' ↦ if c' = e c then
     (1:R) else 0) I J = if I = J ∘ e then 1 else 0 := by
   simp only [matrixPowerProductCoeff, windowLogLinearForm, apply_ite (monomial _), monomial_zero, sum_ite_eq', mem_univ,
     ite_true, monomial_pow, one_pow, ← monomial_sum_one, coeff_monomial, ← e.comp_symm_eq J I]
   congr 1
   simp [Finsupp.ext_iff, Finsupp.single_apply, Finsupp.finsetSum_apply, ← e.eq_symm_apply, funext_iff]
-lemma coeff_mul_disjoint_renames (J : Bool × C → ℕ) (p q : MvPolynomial C R) :
-    cf% (finiteExponentVector J) (rename (false, ·) p * rename (true, ·) q) =
-      cf% (finiteExponentVector fun c ↦ J (false, c)) p * cf% (finiteExponentVector fun c ↦ J (true, c)) q := by
+lemma coeff_mul_disjoint_renames (p q : MvPolynomial C R) :
+    (rename (false, ·) p * rename (true, ·) q).coeff (finiteExponentVector J) =
+      p.coeff (finiteExponentVector fun c ↦ J (false, c)) * q.coeff (finiteExponentVector fun c ↦ J (true, c)) := by
   induction p using MvPolynomial.induction_on' with
   | add => simp_all [add_mul]
   | monomial =>
@@ -100,29 +95,28 @@ lemma coeff_mul_disjoint_renames (J : Bool × C → ℕ) (p q : MvPolynomial C R
       simp_all [mul_add, rename_monomial, Finsupp.ext_iff, Finsupp.mapDomain_of_notMem_range,
         Prod.mk_right_injective, ← ite_and, and_comm]
 
-def wt {n} (S : Fin n → ℕ) := ∑ r, S r * (2 * r + 1)
+def wt (S : Fin n → ℕ) := ∑ r, S r * (2 * r + 1)
 /-- Enumerates exponent functions whose coordinates are at most the stated bound. -/
-def boundedExponentProfiles {n : ℕ} (m : ℕ) : Finset (Fin n → ℕ) := Fintype.piFinset fun _ ↦ range (m + 1)
-lemma mem_bounded_profiles_of_weight_le {n m} {S : Fin n → ℕ} (h : wt S ≤ m) : S ∈ boundedExponentProfiles m := by
+def boundedExponentProfiles (m : ℕ) : Finset (Fin n → ℕ) := Fintype.piFinset fun _ ↦ range (m + 1)
+lemma mem_bounded_profiles_of_weight_le {S : Fin n → ℕ} (h : wt S ≤ m) : S ∈ boundedExponentProfiles m := by
   simp [boundedExponentProfiles]
   intro r
   nlinarith [(single_le_sum (by simp) (mem_univ r)).trans h]
 /-- Enumerates pairs of exponent profiles whose combined odd-weighted degree is at most the budget. -/
 def weightedExponentPairs (n j : ℕ) : Finset ((Fin n → ℕ) × (Fin n → ℕ)) := {p ∈ boundedExponentProfiles j ×ˢ boundedExponentProfiles j | wt p.1 + wt p.2 ≤ j}
 /-- Factors a coefficient of the two-block matrix kernel through bounded cross-block exponent profiles. -/
-lemma coeff_block_matrix_has_factorization {n : ℕ} (N : C → C → K[X]) (A B : C → Fin n → K[X]) j :
-    ∃ α β : (C → ℕ) → (C → ℕ) → weightedExponentPairs n j × Fin (j + 1) → K, ∀ I J : Bool × C → ℕ,
+lemma coeff_block_matrix_has_factorization (N : C → C → K[X]) (A B : C → Fin n → K[X]) j :
+    ∃ α β : _ → _ → weightedExponentPairs n j × Fin (j + 1) → K, ∀ I J,
     (matrixPowerProductCoeff (fun c c' : Bool × C ↦ if c.1 = c'.1 then N c.2 c'.2 else ∑ r, A c.2 r * .X ^
              (2 * r.1 + 1) * B c'.2 r)
-      I J).coeff j = ∑ i, α (fun c ↦ I (false, c)) (fun c ↦ J (false, c)) i *
-        β (fun c ↦ I (true, c)) (fun c ↦ J (true, c)) i := by
+      I J).coeff j = ∑ i, α (I ∘ (false, ·)) (J ∘ (false, ·)) i * β (I ∘ (true, ·)) (J ∘ (true, ·)) i := by
   open Fintype in
   let M (c c' : Bool × C) := if c.1 = c'.1 then N c.2 c'.2 else ∑ r, A c.2 r * .X ^ (2 * r.1 + 1) * B c'.2 r
   let F (I : C → ℕ) := ∏ c,
     (MvPolynomial.C (windowLogLinearForm (N c)) + ∑ r, MvPolynomial.C (MvPolynomial.C (A c r)) * X r) ^ I c
   let u (S : Fin n → ℕ) := ∏ r, windowLogLinearForm (B · r) ^ S r
   let e : (Fin n →₀ ℕ) ≃ _ := Finsupp.equivFunOnFinite
-  let Φ I J S S' := cf% (finiteExponentVector J) (cf% (e.symm S) (F I) * u S')
+  let Φ I J S S' := ((F I).coeff (e.symm S) * u S').coeff (finiteExponentVector J)
   let ψ s := eval₂Hom (rename (s, ·)).toRingHom fun r ↦
       MvPolynomial.C (Polynomial.X ^ (2 * r.1 + 1)) * rename (!s, ·) (windowLogLinearForm (B · r))
   have side s I' : ∏ c, windowLogLinearForm (M (s, c)) ^ I' c = ψ s (F I') := by
@@ -131,7 +125,7 @@ lemma coeff_block_matrix_has_factorization {n : ℕ} (N : C → C → K[X]) (A B
     cases s <;> simp [ψ, M, windowLogLinearForm, sum_prod_type, rename_monomial,
       mul_sum, ← C_mul_monomial, mul_assoc] <;> rw [sum_comm] <;> ac_rfl
   have hψ s p : ψ s p = ∑ d ∈ p.support,
-      MvPolynomial.C (Polynomial.X ^ wt (e d)) * (rename (s, ·) cf% d p * rename (!s, ·) (u (e d))) := by
+      MvPolynomial.C (Polynomial.X ^ wt (e d)) * (rename (s, ·) (p.coeff d) * rename (!s, ·) (u (e d))) := by
     simp [ψ, eval₂_eq', e, u, wt, mul_pow, prod_mul_distrib, ← pow_mul', prod_pow_eq_pow_sum,
       mul_left_comm]
   refine ⟨fun I J ⟨⟨⟨S, S'⟩, _⟩, k⟩ ↦ (.X ^ (wt S + wt S') * Φ I J S S').coeff k,
@@ -154,11 +148,11 @@ lemma coeff_block_matrix_has_factorization {n : ℕ} (N : C → C → K[X]) (A B
         refine sum_congr_of_eq_on_inter (fun p _ hp ↦ ?_) (fun p _ hp ↦ ?_) fun _ _ _ ↦ rfl
         · simp [G, mul_assoc, Polynomial.coeff_X_pow_mul']
           grind [weightedExponentPairs, mem_bounded_profiles_of_weight_le]
-        · simp only [mem_product, mem_map_equiv, not_and_or, notMem_support_iff] at hp
-          rcases hp with h | h <;> simp [G, Φ, h]
+        simp only [mem_product, mem_map_equiv, not_and_or, notMem_support_iff] at hp
+        rcases hp with h | h <;> simp [G, Φ, h]
     _ = _ := by
         rw [sum_prod_type, ← sum_coe_sort]
-        simp only [b, G, Polynomial.coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, ← Fin.sum_univ_eq_sum_range]
+        simp only [b, G, Polynomial.coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, ← Fin.sum_univ_eq_sum_range, Function.comp_def]
 
 def H : ℕ → ℕ → K[X]
   | _, 0 => 0
@@ -177,8 +171,10 @@ lemma diagonal_kernel_sub_expansion_dvd n a b : (.X : K[X]) ^ n ∣ (if a = b th
       .X ^ (2 * n + 1) * P n a * P n b + if a + b = 0 then .X else 0 := by
     induction n
     · cases a <;> cases b <;> simp [P, H, S]
-    next n ih => simp only [P, S, sum_range_succ, H] at *; linear_combination ih
-  have hd (p q : K[X]) : .X ^ n ∣ .X ^ (2 * n + 1) * p * q := by apply_rules [dvd_mul_of_dvd_left, pow_dvd_pow]; omega
+    next n ih => simp only [P, S, sum_range_succ, H] at *
+                 linear_combination ih
+  have hd (p q : K[X]) : .X ^ n ∣ .X ^ (2 * n + 1) * p * q := by apply_rules [dvd_mul_of_dvd_left, pow_dvd_pow]
+                                                                 omega
   change _ ∣ _ - S n _ _
   induction a generalizing b <;> cases b <;> rw [T]
   any_goals simp [H, hd, S]
@@ -187,8 +183,8 @@ lemma diagonal_kernel_sub_expansion_dvd n a b : (.X : K[X]) ^ n ∣ (if a = b th
     split_ifs <;> first | omega | ring
 def inducedValuation (n m l : ℕ) : Finset (Fin n → ℕ) := {S ∈ boundedExponentProfiles m | wt S = m ∧ ∑ r, S r = l}
 /-- Factors a kernel through pairs of exponent profiles satisfying a weighted budget and a polynomial coefficient index. -/
-def HasWeightedCoefficientFactorization {X : Type} (j : ℕ) (T : X → X → K) :=
-  ∃ (n : ℕ) (α β : X → weightedExponentPairs n j × Fin (j + 1) → K), ∀ x y, T x y = ∑ i, α x i * β y i
+def HasWeightedCoefficientFactorization (j : ℕ) (T : W → W → K) :=
+  ∃ (n : ℕ) (α β : W → weightedExponentPairs n j × Fin (j + 1) → K), ∀ x y, T x y = ∑ i, α x i * β y i
 open Function in
 theorem endpointFactorization (K : Type) [Field K] (n m l n' m' l' : ℕ) : ∃ Ψ : ℕ →
     (inducedValuation n m l × inducedValuation n m l) × inducedValuation n' m' l' × inducedValuation n' m' l' →
@@ -219,15 +215,15 @@ theorem endpointFactorization (K : Type) [Field K] (n m l n' m' l' : ℕ) : ∃ 
     let k := n + (j + 1)
     let T (b : Fin n') (r : Fin k) : K[X] := H r (b + 1)
     let A a (r : Fin k) : K[X] := if r = Fin.castAdd _ a then 1 else 0
-    obtain ⟨α, β, h⟩ := coeff_block_matrix_has_factorization N (Sum.elim A fun b r ↦
-      (1 - .X ^ 2) * T b r) (Sum.elim A T) j
+    rcases coeff_block_matrix_has_factorization N (Sum.elim A fun b r ↦
+      (1 - .X ^ 2) * T b r) (Sum.elim A T) j with ⟨α, β, h⟩
     refine ⟨_, α, β, fun I J ↦ ?_⟩
-    simp only [comp_def, ← h]
-    rw [← sub_eq_zero, ← Polynomial.coeff_sub]
+    rw [← h, ← sub_eq_zero, ← Polynomial.coeff_sub]
     refine X_pow_dvd_iff.1 (matrixPowerProductCoeff.rel
       (ρ := fun (_ : ℕ) p q ↦ (.X : K[X]) ^ k ∣ p - q)
-      (by simp) (by simp) (fun _ _ _ _ _ hp hq ↦ by simpa [sub_add_sub_comm] using dvd_add hp hq)
-      (fun _ _ _ p' q _ hp hq ↦ by convert dvd_add (hp.mul_right q) (hq.mul_left p'); ring)
+      (fun _ _ _ _ _ hp hq ↦ by simpa [sub_add_sub_comm] using dvd_add hp hq)
+      (fun _ _ _ p' q _ hp hq ↦ by convert dvd_add (hp.mul_right q) (hq.mul_left p')
+                                   ring)
       0 0 ?_ I J) _ (by omega)
     rintro ⟨_ | _, a | b⟩ ⟨_ | _, a' | b'⟩ <;> simp [M, P, A, T, k] <;>
       first | simpa only [sum_range, Fin.ext_iff] using diagonal_kernel_sub_expansion_dvd k b b' | split_ifs <;> subst_vars <;> simp_all
@@ -247,11 +243,13 @@ theorem endpointFactorization (K : Type) [Field K] (n m l n' m' l' : ℕ) : ∃ 
     have hr p q := natDegree_reflect_le.trans (max_le le_rfl (fd p q))
     have hk : ∀ p q, p.isRight = q.isRight → (P p q).reflect (u p + w q) = P p q := by
       rintro (a | b) (a' | b') <;> simp [P, u, w] <;> split_ifs <;> simp_all
-      congr 1; omega
+      congr 1
+      omega
     have := matrixPowerProductCoeff.rel (ρ := fun d (p q : K[X]) ↦ p.natDegree ≤ d ∧ p.reflect d = q)
-      (by simp) (by simp)
-      (by rintro _ _ _ _ _ ⟨h, rfl⟩ ⟨k, rfl⟩; exact ⟨natDegree_add_le_of_degree_le h k, reflect_add ..⟩)
-      (by rintro _ _ _ _ _ _ ⟨h, rfl⟩ ⟨k, rfl⟩; exact ⟨natDegree_mul_le_of_le h k, reflect_mul _ _ h k⟩)
+      (by rintro _ _ _ _ _ ⟨h, rfl⟩ ⟨k, rfl⟩
+          exact ⟨natDegree_add_le_of_degree_le h k, reflect_add ..⟩)
+      (by rintro _ _ _ _ _ _ ⟨h, rfl⟩ ⟨k, rfl⟩
+          exact ⟨natDegree_mul_le_of_le h k, reflect_mul _ _ h k⟩)
       (u ·.2) (w ·.2) (M := M) (M' := fun c c' ↦ M (e c) (e c')) (by
         rintro ⟨_ | _, p | p⟩ ⟨_ | _, q | q⟩ <;>
           simp [M, N, e, Involutive.toPerm, fd, hr] <;> exact hk _ _ rfl)
@@ -260,17 +258,21 @@ theorem endpointFactorization (K : Type) [Field K] (n m l n' m' l' : ℕ) : ∃ 
     convert this using 3
     any_goals ext; simp [e, Involutive.toPerm]
     all_goals
-      have := hc x.2.1; have := hc x.2.2; have := hc y.2.1; have := hc y.2.2
+      have := hc x.2.1
+      have := hc x.2.2
+      have := hc y.2.1
+      have := hc y.2.2
       simp [D, sum_prod_type, I, u, w, (hc _).1]
-      simp only [mul_add, sum_add_distrib, ← sum_mul, d] at *; omega
+      simp only [mul_add, sum_add_distrib, ← sum_mul, d] at *
+      omega
   let L {T} (a : (D → ℕ) → _ → T) g (b : Bool) x :=
     a (I false x x ∘ g ∘ (b, ·)) (I true x x ∘ g ∘ (b, ·))
   refine ⟨fun j x y ↦ (F x y).coeff j, ?_, fun j hj ↦ ⟨?_, ?_⟩⟩
   · intro x y
     let f := (Bool.involutive_not.toPerm _).prodCongr (.refl D)
     have := (matrixPowerProductCoeff.rel (ρ := fun (d : ℤ) (p q : K[X]) ↦ (d < 0 → p.eval 1 = 0 ∧ q.eval 1 = 0) ∧
-      (d = 0 → p.eval 1 = q.eval 1)) (by simp) (by simp) (by simp +contextual)
-      (by intro d; rcases lt_trichotomy d 0 with h | h | h <;> grind [Polynomial.eval_mul])
+      (d = 0 → p.eval 1 = q.eval 1)) (by simp +contextual)
+      (by grind [Polynomial.eval_mul])
       (fun c ↦ cond c.2.isRight (-1) 0) (fun c ↦ cond c.2.isRight 1 0) (M := M)
       (M' := fun c c' ↦ if c' = f c then 1 else 0) (by
         have := invertibleOne (α := K)
@@ -283,20 +285,22 @@ theorem endpointFactorization (K : Type) [Field K] (n m l n' m' l' : ℕ) : ∃ 
     rw [eval_eq_sum_range' (Nat.lt_succ_of_le (hLiftFlat x y).1), matrixPowerProductCoeff.reindexShuktaSubspace,
       apply_ite (Polynomial.eval 1)] at this
     simp only [one_pow, mul_one, Polynomial.eval_one, Polynomial.eval_zero] at this
-    rw [this]; congr 1
-    refine propext ⟨fun h ↦ ?_, by rintro rfl; ext ⟨_ | _, _⟩ <;> rfl⟩
+    rw [this]
+    congr 1
+    refine propext ⟨fun h ↦ ?_, by rintro rfl
+                                   ext ⟨_ | _, _⟩ <;> rfl⟩
     ext c
     exacts [congrFun h (false, .inl c), congrFun h.symm (true, .inl c),
       congrFun h (false, .inr c), congrFun h.symm (true, .inr c)]
-  · obtain ⟨k, α, β, h⟩ := ch j
+  · rcases ch j with ⟨k, α, β, h⟩
     exact ⟨k, L α id false, L β id true, fun x y ↦ h ..⟩
-  · obtain ⟨k, α, β, h⟩ := ch (d - j)
-    refine ⟨k, L α e false, L β e true, fun x y ↦ ?_⟩
-    let g t := I t (x.1, y.2) (y.1, x.2) ∘ e
-    have := h (g false) (g true)
-    rw [← (hLiftFlat ..).2, coeff_reflect, revAt_le (Nat.sub_le ..), Nat.sub_sub_self hj] at this
-    refine this.trans (sum_congr rfl fun i _ ↦ ?_)
-    congr 2 <;> ext (c | c) <;> rfl
+  rcases ch (d - j) with ⟨k, α, β, h⟩
+  refine ⟨k, L α e false, L β e true, fun x y ↦ ?_⟩
+  let g t := I t (x.1, y.2) (y.1, x.2) ∘ e
+  have := h (g false) (g true)
+  rw [← (hLiftFlat ..).2, coeff_reflect, revAt_le (Nat.sub_le ..), Nat.sub_sub_self hj] at this
+  refine this.trans (sum_congr rfl fun i _ ↦ ?_)
+  congr 2 <;> ext (c | c) <;> rfl
 end
 end LiftedFiltration
 end
@@ -327,6 +331,26 @@ structure GeodesicDistanceAxioms (S : ∀ Y : Type, (Y → Y → ℝ) → Prop) 
     ∀ x y x' y', ∀ r ∈ Icc (0:ℝ) 1, d' (m x y r) (m x' y' r) ≤ (1 - r) * d x x' + r * d y y'
 
 variable {S} (I : GeodesicDistanceAxioms S) {Y : Type} {d : Y → Y → ℝ}
+/-- Specifies the data for a parameterized geodesic, including preservation of distances on the parameter interval. -/
+def IsGeodesicParameterization (d : Y → Y → ℝ) (γ : ℝ → Y) :=
+  ∀ s ∈ Icc (-1:ℝ) 2, ∀ t ∈ Icc (-1:ℝ) 2, d (γ s) (γ t) = |s - t|
+/-- Represents a real function as distance from a fixed point along a unit-speed geodesic in the distance class. -/
+def IsGeodesicDistanceProfile (S : ∀ Y : Type, (Y → Y → ℝ) → Prop) (L : ℝ → ℝ) :=
+  ∃ (Y : Type) (d : Y → Y → ℝ) (A : Y) (γ : ℝ → Y), S Y d ∧ IsGeodesicParameterization d γ ∧ ∀ s, L s = d (γ s) A
+/-- In the metric construction, this specifies a positively homogeneous plane model normalized along the first coordinate. -/
+def IsNormalizedCoordinateModel (S : ∀ Y : Type, (Y → Y → ℝ) → Prop) (N : ℝ × ℝ → ℝ) :=
+  S (ℝ × ℝ) (fun u v ↦ N (u - v)) ∧ (∀ r : ℝ, 0 ≤ r → ∀ v, N (r • v) = r * N v) ∧ N (1, 0) = 1
+
+lemma IsGeodesicParameterization.div_reindex_of_pos (h : IsGeodesicParameterization d γ) (hs : s ∈ Icc (-1) 2) (ht : t ∈ Icc (-1) 2)
+    (hr : r ∈ Icc 0 1)
+    (hu : u = (1 - r) * s + r * t) : IsProportionalSegmentPoint d (γ s) (γ t) r (γ u) := by
+  have hn := sub_nonneg.mpr hr.2
+  subst u
+  have ha := convex_Icc _ _ hs ht hn hr.1 $ sub_add_cancel ..
+  have eq {a} (h : 0 ≤ a) := (abs_mul a (s - t)).trans $ by rw [abs_of_nonneg h]
+  erw [IsProportionalSegmentPoint, h _ hs _ ha, h _ ha _ ht, h _ hs _ ht, ← eq hr.1, ← eq hn]
+  ring_nf
+  trivial
 include I
 
 lemma GeodesicDistanceAxioms.nonneg (h : S Y d) (x y) : 0 ≤ d x y := by
@@ -334,7 +358,7 @@ lemma GeodesicDistanceAxioms.nonneg (h : S Y d) (x y) : 0 ≤ d x y := by
 
 open Nat in
 /-- For matching internal lengths along two geodesic segments, bounds twice the distance between their initial points by the two cross distances. -/
-lemma GeodesicDistanceAxioms.segment_push_distance_le (h : S Y d) {a c b b' e e'} (h1 : d a b + d b b' + d b' c = d a c)
+lemma GeodesicDistanceAxioms.segment_push_distance_le (h : S Y d) (h1 : d a b + d b b' + d b' c = d a c)
     (h2 : d a e + d e e' + d e' c = d a c) (h3 : d b b' = d e e') :
     2 * d b e ≤ d b' e + d b e' := by
   have cm := I.comm h
@@ -411,11 +435,11 @@ lemma GeodesicDistanceAxioms.unique_up_to_zero_distance (h : S Y d) {x y r c c'}
   have e := tri (i c) (p c M) (i c')
   rw [hi, cm (i c), (pt h1 le_rfl).2] at e
   have b := le_trans (pow_le_pow_left₀ (I.nonneg h c c') (by
-    linarith [(pt h2 (le_refl M)).2, tri (p c M) (p c' M) (i c')]) 2) (chain M M le_rfl le_rfl)
+    linarith [(pt h2 le_rfl).2, tri (p c M) (p c' M) (i c')]) 2) (chain M M le_rfl le_rfl)
   rw [← hq] at H
   linarith [mul_le_mul_of_nonneg_right b hM.le]
 
-lemma GeodesicDistanceAxioms.conv (h : S Y d) {x y x' y' r c c'} (hr : r ∈ Icc (0:ℝ) 1) (h1 : IsProportionalSegmentPoint d x y r c)
+lemma GeodesicDistanceAxioms.conv (h : S Y d) (hr : r ∈ Icc 0 1) (h1 : IsProportionalSegmentPoint d x y r c)
     (h2 : IsProportionalSegmentPoint d x' y' r c') : d c c' ≤ (1 - r) * d x x' + r * d y y' := by
   rcases I.sat h with ⟨Z, D, i, m, hD, hi, hm, -, hc⟩
   have tr {a b c} (hd : IsProportionalSegmentPoint d a b r c) (z) : D (i c) z ≤ D z (m a b r) := by
@@ -424,73 +448,11 @@ lemma GeodesicDistanceAxioms.conv (h : S Y d) {x y x' y' r c c'} (hr : r ∈ Icc
   rw [← hi]
   exact le_trans (tr h1 _) $ le_trans (tr h2 _) $ hc _ _ _ _ _ hr
 
-lemma GeodesicDistanceAxioms.self_proportional_segment_point (h : S Y d) (x r) : IsProportionalSegmentPoint d x x r x := by
-  simp [IsProportionalSegmentPoint, I.self h]
-
-omit I in
-lemma realUltralimit {ι T : Type} (U : Ultrafilter ι) (f : ι → T → ℝ) (h : ∀ t, ∃ C, ∀ᶠ i in U, |f i t| ≤ C) :
-    ∃ g : T → ℝ, ∀ t, Tendsto (fun i ↦ f i t) U (𝓝 (g t)) := by
-  choose C hC using h
-  choose g _ hg using fun t ↦ isCompact_Icc.ultrafilter_le_nhds
-    (U.map fun i ↦ f i t) $ le_principal_iff.mpr $ (hC t).mono fun _ h ↦ abs_le.mp h
-  exact ⟨g, hg⟩
-
-end LiftedFiltration.M
-
-namespace LiftedFiltration.M
-open Filter Topology Set
-variable {S} (I : GeodesicDistanceAxioms S) {Y : Type} {d : Y → Y → ℝ}
-
-/-- Specifies the data for a parameterized geodesic, including preservation of distances on the parameter interval. -/
-def IsGeodesicParameterization (d : Y → Y → ℝ) (γ : ℝ → Y) :=
-  ∀ s ∈ Icc (-1:ℝ) 2, ∀ t ∈ Icc (-1:ℝ) 2, d (γ s) (γ t) = |s - t|
-/-- Represents a real function as distance from a fixed point along a unit-speed geodesic in the distance class. -/
-def IsGeodesicDistanceProfile (S : ∀ Y : Type, (Y → Y → ℝ) → Prop) (L : ℝ → ℝ) :=
-  ∃ (Y : Type) (d : Y → Y → ℝ) (A : Y) (γ : ℝ → Y), S Y d ∧ IsGeodesicParameterization d γ ∧ ∀ s, L s = d (γ s) A
-/-- In the metric construction, this specifies a positively homogeneous plane model normalized along the first coordinate. -/
-def IsNormalizedCoordinateModel (S : ∀ Y : Type, (Y → Y → ℝ) → Prop) (N : ℝ × ℝ → ℝ) :=
-  S (ℝ × ℝ) (fun u v ↦ N (u - v)) ∧ (∀ r : ℝ, 0 ≤ r → ∀ v, N (r • v) = r * N v) ∧ N (1, 0) = 1
-
-lemma IsGeodesicParameterization.div_reindex_of_pos {γ} (h : IsGeodesicParameterization d γ) {s t r u} (hs : s ∈ Icc (-1:ℝ) 2) (ht : t ∈ Icc (-1:ℝ) 2)
-    (hr : r ∈ Icc (0:ℝ) 1)
-    (hu : u = (1 - r) * s + r * t) : IsProportionalSegmentPoint d (γ s) (γ t) r (γ u) := by
-  have hn := sub_nonneg.mpr hr.2
-  subst u
-  have ha := convex_Icc _ _ hs ht hn hr.1 $ sub_add_cancel ..
-  have eq {a} (h : 0 ≤ a) := (abs_mul a (s - t)).trans $ by rw [abs_of_nonneg h]
-  erw [IsProportionalSegmentPoint, h _ hs _ ha, h _ ha _ ht, h _ hs _ ht, ← eq hr.1, ← eq hn]
-  ring_nf
-  trivial
-include I
-
-lemma IsGeodesicDistanceProfile.nonexpansive {L} (h : IsGeodesicDistanceProfile S L) {s t} (hs : s ∈ Icc (-1:ℝ) 2) (ht : t ∈ Icc (-1:ℝ) 2) :
-    L s ≤ L t + |s - t| := by
-  rcases h with ⟨Y, d, A, g, hY, hg, hL⟩
-  rw [hL, hL, ← hg s hs t ht, add_comm]
-  exact I.upperTriangularBound hY ..
-lemma IsGeodesicDistanceProfile.convex_distance_profile {L} (h : IsGeodesicDistanceProfile S L) : ConvexOn ℝ (Icc (-1) 2) L := by
-  rcases h with ⟨Y, d, A, g, hd, hg, l⟩
-  refine ⟨convex_Icc .., fun s hs t ht a b ha hb e ↦ ?_⟩
-  obtain rfl : a = 1 - b := by linarith
-  simp [l]
-  exact I.conv hd ⟨hb, by linarith⟩ (hg.div_reindex_of_pos hs ht ⟨hb, by linarith⟩ rfl) $ I.self_proportional_segment_point hd A b
-
-lemma IsGeodesicDistanceProfile.exists_right_distance_slope {L} (h : IsGeodesicDistanceProfile S L) : ∃ β, ∀ s, 0 ≤ s →
-    Tendsto (fun e ↦ (L (e * s) - L 0) / e) (𝓝[>] 0) (𝓝 (β * s)) := by
-  have hd := (h.convex_distance_profile I).hasDerivWithinAt_rightDeriv_of_mem_interior (x := 0) $
-    by simp [interior_Icc]
-  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp)] at hd
-  exact ⟨_, fun s hs ↦ by
-    rcases hs.eq_or_lt with rfl | hs
-    · simp
-    simpa [slope_def_field, mul_comm s, div_mul_eq_div_div, hs.ne'] using
-      (hd.comp $ tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hs).ge).mul_const s⟩
-
 /-- Embeds the original space isometrically into an extension closed under segment interpolation through a prescribed number of stages. -/
 lemma GeodesicDistanceAxioms.exists_finite_geodesic_extension (h : S Y d) (n : ℕ) : ∃ (Z : Type) (e : Z → Z → ℝ) (i : Y → Z) (P : ℕ → Z → Prop),
     S Z e ∧
     (∀ u v, e (i u) (i v) = d u v) ∧ (∀ k x, P k (i x)) ∧ (∀ k x, P k x → P (k + 1) x) ∧
-    ∀ k < n, ∀ x y r, P k x → P k y → r ∈ Icc (0:ℝ) 1 → ∃ c, P (k + 1) c ∧ IsProportionalSegmentPoint e x y r c := by
+    ∀ k < n, ∀ x y r, P k x → P k y → r ∈ Icc 0 1 → ∃ c, P (k + 1) c ∧ IsProportionalSegmentPoint e x y r c := by
   induction n with
   | zero => exact ⟨Y, d, id, fun _ _ ↦ True, h, by simp⟩
   | succ n ih =>
@@ -505,36 +467,39 @@ lemma GeodesicDistanceAxioms.exists_finite_geodesic_extension (h : S Y d) (n : �
       exact ⟨j c, by grind [IsProportionalSegmentPoint]⟩
     exact ⟨_, by omega, hm a b r hr⟩
 
-def EncodedInteraction (d : Y → Y → ℝ) (o : Y) (z : ℝ → Y) := ∃ C, ∀ᶠ e in 𝓝[>] (0:ℝ), d o (z e) ≤ e * C
+def EncodedInteraction (d : Y → Y → ℝ) (o : Y) (z : ℝ → Y) := ∃ C, ∀ᶠ e in 𝓝[>] 0, d o (z e) ≤ e * C
 
-lemma EncodedInteraction.ofSubspaceFamily (h : S Y d) {o z z'} (hz : EncodedInteraction d o z) {g : ℝ → ℝ} {c} (hg : Tendsto g (𝓝[>] 0) (𝓝 c))
-    (H : ∀ᶠ e in 𝓝[>] (0:ℝ), d (z e) (z' e) ≤ e * g e) : EncodedInteraction d o z' := by
+lemma EncodedInteraction.ofSubspaceFamily (h : S Y d) (hz : EncodedInteraction d o z) {g : ℝ → ℝ} (hg : Tendsto g (𝓝[>] 0) (𝓝 c))
+    (H : ∀ᶠ e in 𝓝[>] 0, d (z e) (z' e) ≤ e * g e) : EncodedInteraction d o z' := by
   rcases hz with ⟨C, hC⟩
   refine ⟨C + c + 1, ?_⟩
   filter_upwards [hC, H, hg.eventually (ge_mem_nhds (lt_add_one c)), self_mem_nhdsWithin]
     with e h1 h2 h3 h4
-  linarith [I.upperTriangularBound h o (z e) (z' e), mul_le_mul_of_nonneg_left h3 $ le_of_lt h4]
+  linarith [I.upperTriangularBound h o (z e) (z' e), mul_le_mul_of_nonneg_left h3 h4.le]
 
-lemma GeodesicDistanceAxioms.specialFiberDigitFiltration (h : S Y d) (o : Y) : ∃ w : {z // EncodedInteraction d o z} → {z // EncodedInteraction d o z} → ℝ, S _ w ∧
+lemma GeodesicDistanceAxioms.specialFiberDigitFiltration (h : S Y d) (o : Y) : ∃ w, S {z // EncodedInteraction d o z} w ∧
     (∀ z z' (g : ℝ → ℝ) c, Tendsto g (𝓝[>] 0) (𝓝 c) →
-      (∀ᶠ e in 𝓝[>] (0:ℝ), d (z.1 e) (z'.1 e) ≤ e * g e) → w z z' ≤ c) ∧
+      (∀ᶠ e in 𝓝[>] 0, d (z.1 e) (z'.1 e) ≤ e * g e) → w z z' ≤ c) ∧
     (∀ z z' (g : ℝ → ℝ) c, Tendsto g (𝓝[>] 0) (𝓝 c) →
-      (∀ᶠ e in 𝓝[>] (0:ℝ), e * g e ≤ d (z.1 e) (z'.1 e)) → c ≤ w z z') ∧
-    ∀ z z' y y', (∀ᶠ e in 𝓝[>] (0:ℝ), d (z.1 e) (z'.1 e) ≤ d (y.1 e) (y'.1 e)) → w z z' ≤ w y y' ∧
-      ∀ r, (∀ᶠ e in 𝓝[>] (0:ℝ), d (z.1 e) (z'.1 e) = r * d (y.1 e) (y'.1 e)) →
+      (∀ᶠ e in 𝓝[>] 0, e * g e ≤ d (z.1 e) (z'.1 e)) → c ≤ w z z') ∧
+    (∀ z z' y y', (∀ᶠ e in 𝓝[>] 0, d (z.1 e) (z'.1 e) ≤ d (y.1 e) (y'.1 e)) → w z z' ≤ w y y') ∧
+      ∀ z z' y y' r, (∀ᶠ e in 𝓝[>] 0, d (z.1 e) (z'.1 e) = r * d (y.1 e) (y'.1 e)) →
         w z z' = r * w y y' := by
   let U := Ultrafilter.of (𝓝[>] (0 : ℝ))
   let C := {z // EncodedInteraction d o z}
   have hu : (U : Filter ℝ) ≤ _ := Ultrafilter.of_le _
   have pos : ∀ᶠ e : ℝ in U, 0 < e := hu self_mem_nhdsWithin
-  rcases realUltralimit U (fun e (p : C × C) ↦ e⁻¹ * d (p.1.1 e) (p.2.1 e)) $ by
-    rintro ⟨⟨x, a, p⟩, ⟨y, b, q⟩⟩
-    refine ⟨a + b, ?_⟩
-    filter_upwards [hu p, hu q, pos] with e f g he
-    rw [abs_of_nonneg (mul_nonneg (by positivity) $ I.nonneg h ..), inv_mul_le_iff₀ he]
-    linarith [I.upperTriangularBound h (x e) o (y e), I.comm h (x e) o] with ⟨g, hg⟩
+  choose g hg using fun p : C × C ↦ show ∃ x, Tendsto (fun e ↦ e⁻¹ * d (p.1.1 e) (p.2.1 e)) U (𝓝 x) by
+    rcases p with ⟨⟨x, a, p⟩, y, b, q⟩
+    exact (isCompact_Icc.ultrafilter_le_nhds (U.map fun e ↦ e⁻¹ * d (x e) (y e)) $ le_principal_iff.2
+      (show ∀ᶠ e in U, e⁻¹ * d (x e) (y e) ∈ Icc 0 (a + b) by
+        filter_upwards [hu p, hu q, pos] with e f g he
+        rw [mem_Icc, inv_mul_le_iff₀ he]
+        exact ⟨by have := I.nonneg h (x e) (y e)
+                  positivity, by linarith [I.upperTriangularBound h (x e) o (y e), I.comm h (x e) o]⟩)).imp
+      fun _ ↦ And.right
   refine ⟨Function.curry g, ?_, fun a b f c l H ↦ ?_, fun a b f c l H ↦ ?_,
-    fun a b x y H ↦ ⟨?_, fun r E ↦ ?_⟩⟩
+    fun a b x y H ↦ ?_, fun a b x y r E ↦ ?_⟩
   · exact I.lim _ _
       (fun e ↦ I.scale (I.pull h fun x : C ↦ x.1 e) (if 0 < e then e⁻¹ else 1) $ by split <;> positivity)
       fun x y ↦ (hg _).congr' $ pos.mono fun e he ↦ by simp [he]
@@ -544,20 +509,26 @@ lemma GeodesicDistanceAxioms.specialFiberDigitFiltration (h : S Y d) (o : Y) : �
     filter_upwards [hu H, pos] with e h p using (le_inv_mul_iff₀ p).2 h
   · apply le_of_tendsto_of_tendsto (hg _) (hg _)
     filter_upwards [hu H, pos] with e h p using mul_le_mul_of_nonneg_left h $ by positivity
-  · apply tendsto_nhds_unique_of_eventuallyEq (hg _) ((hg _).const_mul r)
-    filter_upwards [hu E] with e h
-    rw [h, mul_left_comm]
+  apply tendsto_nhds_unique_of_eventuallyEq (hg _) ((hg _).const_mul r)
+  filter_upwards [hu E] with e h
+  rw [h, mul_left_comm]
 
 open EventuallyEq in
-lemma IsGeodesicDistanceProfile.cat0_four_point_bound {L} (hL : IsGeodesicDistanceProfile S L) : ∃ w : ℝ × ℝ → ℝ × ℝ → ℝ, S _ w ∧
-    (∀ x y, 0 ≤ x → 0 ≤ y → ∀ r ∈ Icc (0:ℝ) 1, IsProportionalSegmentPoint w x y r ((1 - r) • x + r • y)) ∧
-    (∀ s t t', 0 ≤ s → 0 ≤ t → t ≤ t' → w (s, t) (s, t') = (t' - t) * L 0) ∧
-    (∀ s s' t, 0 ≤ s → 0 ≤ s' → 0 ≤ t → w (s, t) (s', t) ≤ |s - s'|) ∧
-    (∀ s s', 0 ≤ s → 0 ≤ s' → |s - s'| ≤ w (s, 0) (s', 0)) ∧
-    ∀ a ∈ Ico (-1:ℝ) 2, w (1 + a, 0) (1, 1) ≤ L a := by
-  rcases hL.exists_right_distance_slope I with ⟨b, db⟩
-  have lip := @IsGeodesicDistanceProfile.nonexpansive _ I _ hL
+lemma IsGeodesicDistanceProfile.flat (hL : IsGeodesicDistanceProfile S L) : ∃ N, IsNormalizedCoordinateModel S N ∧ N (0, -1) = L 0 ∧
+    ∀ a ∈ Ico (-1:ℝ) 2, N (a, -1) ≤ L a := by
   rcases hL with ⟨Y, d, A, g, hd, hg, hl⟩
+  have hc := (show ConvexOn ℝ (Icc (-1) 2) L from ⟨convex_Icc .., fun s hs t ht a b ha hb e ↦ by
+    obtain rfl : a = 1 - b := by linarith
+    simp [hl]
+    exact I.conv hd ⟨hb, by linarith⟩ (hg.div_reindex_of_pos hs ht ⟨hb, by linarith⟩ rfl) $ by
+      simp [IsProportionalSegmentPoint, I.self hd]⟩).hasDerivWithinAt_rightDeriv_of_mem_interior (x := 0) $
+    by simp [interior_Icc]
+  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp)] at hc
+  obtain ⟨b, db⟩ : ∃ β, ∀ s, 0 ≤ s → Tendsto (fun e ↦ (L (e * s) - L 0) / e) (𝓝[>] 0) (𝓝 (β * s)) := ⟨_, fun s hs ↦ by
+    rcases hs.eq_or_lt with rfl | hs
+    · simp
+    simpa [slope_def_field, mul_comm s, div_mul_eq_div_div, hs.ne'] using
+      (hc.comp $ tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hs).ge).mul_const s⟩
   rcases I.exists_finite_geodesic_extension hd 3 with ⟨Z, D, i, P, hD, hi, init, inc, sat⟩
   have : Nonempty Z := ⟨i A⟩
   choose! m hm using sat
@@ -581,7 +552,7 @@ lemma IsGeodesicDistanceProfile.cat0_four_point_bound {L} (hL : IsGeodesicDistan
   let base s : C := ⟨fun e ↦ f (e * s), |s|, by
     filter_upwards [near s, pos] with e h he
     simp [line 0 (by norm_num) _ h, abs_mul, abs_of_pos he]⟩
-  rcases I.specialFiberDigitFiltration hD (f 0) with ⟨w, hw, up, lo, mono⟩
+  rcases I.specialFiberDigitFiltration hD (f 0) with ⟨w, hw, up, lo, mono, eq⟩
   have : Nonempty C := ⟨base 0⟩
   have make s t (hs : 0 ≤ s) (ht : 0 ≤ t) : ∃ z : C,
       (t = 0 → z = base s) ∧ w (base s) z = t * L 0 ∧
@@ -637,136 +608,121 @@ lemma IsGeodesicDistanceProfile.cat0_four_point_bound {L} (hL : IsGeodesicDistan
       convert (((db s hs).sub ((db a ha).const_mul (1 - r))).sub ((db p hp).const_mul r)).add l using 2
       ring) (by
       filter_upwards [J, E, pos] with e z h he
-      have v := I.conv hD hr h.2 $ I.self_proportional_segment_point hD B r
+      have v := I.conv hD hr h.2 (by simp [IsProportionalSegmentPoint, I.self hD] : IsProportionalSegmentPoint D B B r B)
       simp [z.1.2.2, z.2.2.2, dist] at v
       refine ⟨h.1, v.trans_eq ?_⟩
       field_simp
       ring) with ⟨V, ev, dv⟩
     let Z := G s t
     rcases extend Z (rad s t hs ht).le ((lc hs).const_mul t) $
-      (H s t hs ht).mono fun e h ↦ ⟨inc 1 _ h.1, h.2.2.trans_le $ by rw [dist]; linarith⟩
+      (H s t hs ht).mono fun e h ↦ ⟨inc 1 _ h.1, h.2.2.trans_le $ by rw [dist]
+                                                                     linarith⟩
       with ⟨W, ew, dw⟩
     have m1 := (mono V W U Z (by
       filter_upwards [ev, ew, unit ht] with e v w' h
       have d := I.conv hD h v w'
       simp [I.self hD] at d
-      exact d.trans (mul_le_of_le_one_left (I.nonneg hD ..) $ sub_le_self _ h.1))).1
+      exact d.trans (mul_le_of_le_one_left (I.nonneg hD ..) $ sub_le_self _ h.1)))
     have m2 := I.conv hw (by norm_num) dv dw
     simp [IsProportionalSegmentPoint, eventually_and] at E
-    rcases E with ⟨_, d, f⟩
-    have e1 := (mono X U X Y (d.mono fun e h ↦
-      h.trans_le $ mul_le_of_le_one_left (I.nonneg hD ..) h1)).2 _ d
-    have e2 := (mono U Y X Y (f.mono fun e h ↦
-      h.trans_le $ mul_le_of_le_one_left (I.nonneg hD ..) $ sub_le_self _ h0)).2 _ f
     have tri := I.upperTriangularBound hw
-    constructor <;> linarith [I.self hw O, tri X U Z, tri Z U Y, tri X Z Y, I.comm hw U Z]
-  refine ⟨_, I.pull hw (Function.uncurry G),
-    fun x y hx hy r hr ↦ seg hx.1 hx.2 hy.1 hy.2 hr,
-    fun s t u hs ht h ↦ ?_, fun s a t hs ha ht ↦ ?_, fun s t hs ht ↦ ?_, fun a ha ↦ ?_⟩ <;> dsimp
-  · rcases h.eq_or_lt with rfl | h'
-    · simp [I.self hw]
-    have hu := ht.trans_lt h'
-    have d := (seg hs (le_refl 0) hs hu.le (r := t/u) ⟨by positivity, (div_le_one hu).2 h⟩).2
-    simp [one_sub_mul, div_mul_cancel₀ _ hu.ne',
-      zero hs, rad s u hs hu.le] at d
-    rw [d]
-    field_simp
-  · apply up _ _ _ _ tendsto_const_nhds
-    filter_upwards [H s t hs ht, H a t ha ht, pos, near s, near a, unit ht] with e h k he es ea r
+    constructor <;> linarith [I.self hw O, tri X U Z, tri Z U Y, tri X Z Y, I.comm hw U Z, eq X U X Y _ E.2.1,
+      eq U Y X Y _ E.2.2]
+  let W (x y : ℝ × ℝ) := w (G x.1 x.2) (G y.1 y.2)
+  have hW : S _ W := I.pull hw _
+  have mid : ∀ x y : ℝ × ℝ, 0 ≤ x → 0 ≤ y → ∀ r ∈ Icc 0 1, IsProportionalSegmentPoint W x y r ((1 - r) • x + r • y) :=
+    fun x y hx hy r hr ↦ seg hx.1 hx.2 hy.1 hy.2 hr
+  have vert s t (hs : 0 ≤ s) (ht : 0 ≤ t) : W (s, 0) (s, t) = t * L 0 := by
+    dsimp [W]
+    rw [zero hs, rad s t hs ht]
+  have upper : W (1, 1) (2, 1) ≤ 1 := by
+    dsimp [W]
+    apply up _ _ _ _ tendsto_const_nhds
+    filter_upwards [H 1 1 zero_le_one zero_le_one, H 2 1 zero_le_two zero_le_one, pos, near 1, near 2,
+      unit zero_le_one] with e h k he es ea r
     have c := I.conv hD r h.2 k.2
-    simp [I.self hD, line _ es _ ea, ← mul_sub, abs_mul, abs_of_pos he] at c
-    exact c.trans $ mul_le_of_le_one_left (by positivity) $ sub_le_self _ r.1
-  · rw [zero hs, zero ht]
+    rw [line _ es _ ea, I.self hD, ← mul_sub, abs_mul, abs_of_pos he] at c
+    norm_num at c
+    nlinarith
+  have lower : 1 ≤ W (1, 0) (2, 0) := by
+    dsimp [W]
+    rw [zero zero_le_one, zero zero_le_two]
     apply lo _ _ _ _ tendsto_const_nhds
-    filter_upwards [pos, near s, near t] with e he es et
-    simp [base, line _ es _ et, ← mul_sub, abs_mul, abs_of_pos he]
-  · rcases ha with ⟨h, k⟩
-    rw [zero (neg_le_iff_add_nonneg'.mp h)]
-    have l := small.const_add (L a)
-    simp at l
-    apply up _ _ _ _ l
-    filter_upwards [H 1 1 zero_le_one zero_le_one, near 1, pos, unit zero_le_one,
-      small.eventually (ge_mem_nhds (by linarith : (0 : ℝ) < 2 - a))] with e z e1 he r h'
-    have ea : e + a ∈ Icc (-1) 2 := ⟨by linarith, by linarith⟩
-    have c := I.conv hD r (line.div_reindex_of_pos e1 ea r (u := e * (1 + a)) $ by ring) z.2
-    have u := lip ea ⟨h, k.le⟩
-    simp [abs_of_pos he] at u
-    simp [I.self hD, dist] at c
-    exact c.trans $ mul_le_mul_of_nonneg_left u he.le
-
-lemma IsGeodesicDistanceProfile.flat {L} (hL : IsGeodesicDistanceProfile S L) : ∃ N, IsNormalizedCoordinateModel S N ∧ N (0, -1) = L 0 ∧
-    ∀ a ∈ Ico (-1:ℝ) 2, N (a, -1) ≤ L a := by
-  rcases hL.cat0_four_point_bound I with ⟨w, hw, mid, vert, upper, lower, last⟩
-  have small : Tendsto id (𝓝[>] (0 : ℝ)) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    filter_upwards [pos, near 1, near 2] with e he es et
+    simp only [base, line _ es _ et, ← mul_sub, abs_mul, abs_of_pos he]
+    norm_num
   -- Contract both segments toward a common point to compare their lengths.
   have cmp {p x y : ℝ × ℝ} (h : 0 < x.1) (k : 0 < x.2) (hp : 0 ≤ p + x)
-      (hy : 0 ≤ y) (hq : 0 ≤ p + y) : w x (p + x) ≤ w y (p + y) := by
+      (hy : 0 ≤ y) (hq : 0 ≤ p + y) : W x (p + x) ≤ W y (p + y) := by
     rcases (Eventually.and (Ioo_mem_nhdsGT one_pos) $
       ((small.mul_const y.1).eventually $ ge_mem_nhds $ by simpa using h).and $
         (small.mul_const y.2).eventually $ ge_mem_nhds $ by simpa using k).exists with ⟨r, hr, f, g⟩
     have hv := Ioo_subset_Icc_self hr
     have hs := sub_pos.mpr hr.2
     have hz : 0 ≤ (1 - r)⁻¹ • (x - r • y) := smul_nonneg (by positivity) $ sub_nonneg.mpr ⟨f, g⟩
-    have c := I.conv hw hv (mid _ _ hz hy _ hv) $ mid _ _ hz hq _ hv
+    have c := I.conv hW hv (mid _ _ hz hy _ hv) $ mid _ _ hz hq _ hv
     have e := (mid x _ ⟨h.le, k.le⟩ hp _ hv).1
     simp [sub_smul, smul_add, sub_add_add_cancel] at e
-    simp [smul_inv_smul₀ hs.ne', smul_add, sub_add_add_cancel, e, I.self hw] at c
+    simp [smul_inv_smul₀ hs.ne', smul_add, sub_add_add_cancel, e, I.self hW] at c
     exact le_of_mul_le_mul_left c hr.1
   have gt (a : ℝ) := (eventually_gt_atTop (-a)).mono fun _ ↦ neg_lt_iff_pos_add'.mp
   have large (p : ℝ × ℝ) := (gt p.1).and $ gt p.2
   choose t ht hp using fun p ↦ ((eventually_gt_atTop 0).and $ large p).exists
   let o p := (t p, t p)
   have ho p : 0 ≤ o p := ⟨(ht p).le, (ht p).le⟩
-  have pos p : 0 ≤ p + o p := ⟨(hp p).1.le, (hp p).2.le⟩
-  let N p := w (o p) (p + o p)
+  have po p : 0 ≤ p + o p := ⟨(hp p).1.le, (hp p).2.le⟩
+  let N p := W (o p) (p + o p)
   have rep {p} (x : ℝ × ℝ) (h : 0 < x.1) (k : 0 < x.2) (hx : 0 ≤ p + x) :
-      N p = w x (p + x) :=
-    le_antisymm (cmp (ht p) (ht p) (pos p) ⟨h.le, k.le⟩ hx) $ cmp h k hx (ho p) $ pos p
-  have scale {r} (hr : r ∈ Icc (0 : ℝ) 1) p : N (r • p) = r * N p := by
-    have h := (mid _ _ (ho p) (pos p) r hr).1
-    have g := convex_Ici (0 : ℝ × ℝ) (ho p) (pos p) (sub_nonneg.mpr hr.2) hr.1 $ sub_add_cancel ..
+      N p = W x (p + x) :=
+    le_antisymm (cmp (ht p) (ht p) (po p) ⟨h.le, k.le⟩ hx) $ cmp h k hx (ho p) $ po p
+  have scale {r} (hr : r ∈ Icc 0 1) p : N (r • p) = r * N p := by
+    have h := (mid _ _ (ho p) (po p) r hr).1
+    have g := convex_Ici (0 : ℝ × ℝ) (ho p) (po p) (sub_nonneg.mpr hr.2) hr.1 $ sub_add_cancel ..
     simp [sub_smul, smul_add, sub_add_add_cancel, add_comm (o p)] at h g
     rw [rep (o p) (ht p) (ht p) g, h]
-  have axis a (ha : -1 ≤ a) : N (a, -1) = w (1 + a, 0) (1, 1) := by
-    rw [rep (1, 1) one_pos one_pos (by constructor <;> simp; linarith), I.comm hw]
+  have axis a (ha : -1 ≤ a) : N (a, -1) = W (1 + a, 0) (1, 1) := by
+    rw [rep (1, 1) one_pos one_pos (by constructor <;> simp
+                                       linarith), I.comm hW]
     simp [Prod.mk_add_mk, add_comm]
-  refine ⟨N, ⟨?_, fun r hr p ↦ ?_, ?_⟩, ?_, fun a ha ↦ (axis a ha.1).trans_le $ last a ha⟩
-  · refine I.lim atTop _ (fun t : ℝ ↦ I.pull hw fun u ↦ u + (t, t)) fun u v ↦ tendsto_const_nhds.congr' ?_
+  refine ⟨N, ⟨?_, fun r hr p ↦ ?_, ?_⟩, ?_, fun a ha ↦ (axis a ha.1).trans_le ?_⟩
+  · refine I.lim atTop _ (fun t : ℝ ↦ I.pull hW fun u ↦ u + (t, t)) fun u v ↦ tendsto_const_nhds.congr' ?_
     filter_upwards [large u, large v] with t hu hv
-    rw [rep (v + (t, t)) hv.1 hv.2 (by rw [← add_assoc, sub_add_cancel]; exact ⟨hu.1.le, hu.2.le⟩),
-      ← add_assoc, sub_add_cancel, I.comm hw]
+    rw [rep (v + (t, t)) hv.1 hv.2 (by rw [← add_assoc, sub_add_cancel]
+                                       exact ⟨hu.1.le, hu.2.le⟩),
+      ← add_assoc, sub_add_cancel, I.comm hW]
   · rcases le_total r 1 with h | h
     · exact scale ⟨hr, h⟩ p
     have h' := zero_lt_one.trans_le h
     have e := scale ⟨inv_nonneg.2 hr, inv_le_one_of_one_le₀ h⟩ $ r • p
     rw [inv_smul_smul₀ h'.ne'] at e
     rw [e, mul_inv_cancel_left₀ h'.ne']
-  · have a {s} (hs : 0 < s) : N (1, 0) = w (1, s) (2, s) := by
-      rw [rep (1, s) one_pos hs (by constructor <;> simp; linarith)]
+  · have a {s} (hs : 0 < s) : N (1, 0) = W (1, s) (2, s) := by
+      rw [rep (1, s) one_pos hs (by constructor <;> simp
+                                    linarith)]
       norm_num [Prod.mk_add_mk]
-    have h := lower 1 2 zero_le_one zero_le_two
-    have u := upper 1 2 1 zero_le_one zero_le_two zero_le_one
-    norm_num at h u
-    refine le_antisymm ((a one_pos).trans_le u) ?_
+    refine le_antisymm ((a one_pos).trans_le upper) ?_
     have lt := ((small.const_mul 2).mul_const (L 0)).const_sub 1
     simp at lt
     apply le_of_tendsto lt
     filter_upwards [self_mem_nhdsWithin] with s hs
     rw [a hs]
-    linarith [I.upperTriangularBound hw (1, 0) (1, s) (2, 0), I.upperTriangularBound hw (1, s) (2, s) (2, 0),
-      vert 1 0 s zero_le_one le_rfl $ le_of_lt hs, vert 2 0 s zero_le_two le_rfl $ le_of_lt hs, I.comm hw (2, s) (2, 0)]
-  · simp [axis 0 (by norm_num), vert 1 0 1 zero_le_one le_rfl zero_le_one]
-end LiftedFiltration.M
-namespace LiftedFiltration.M
-open Filter Topology Set
-variable {S} (I : GeodesicDistanceAxioms S) {Y : Type} {d : Y → Y → ℝ}
-  {N : ℝ × ℝ → ℝ}
-
-include I
-lemma IsNormalizedCoordinateModel.add (h : IsNormalizedCoordinateModel S N) (u v) : N (u + v) ≤ N u + N v := by
-  simpa using I.upperTriangularBound h.1 u 0 (-v)
-lemma IsNormalizedCoordinateModel.negateInput (h : IsNormalizedCoordinateModel S N) (v) : N (-v) = N v := by
-  simpa using I.comm h.1 0 v
+    linarith [I.upperTriangularBound hW (1, 0) (1, s) (2, 0), I.upperTriangularBound hW (1, s) (2, s) (2, 0),
+      vert 1 s zero_le_one hs.le, vert 2 s zero_le_two hs.le, I.comm hW (2, s) (2, 0)]
+  · simp [axis 0 (by norm_num), vert 1 1 zero_le_one zero_le_one]
+  rcases ha with ⟨h, k⟩
+  dsimp [W]
+  rw [zero (neg_le_iff_add_nonneg'.mp h)]
+  have l := small.const_add (L a)
+  simp at l
+  apply up _ _ _ _ l
+  filter_upwards [H 1 1 zero_le_one zero_le_one, near 1, pos, unit zero_le_one,
+    small.eventually (ge_mem_nhds (by linarith : 0 < 2 - a))] with e z e1 he r h'
+  have ea : e + a ∈ Icc (-1) 2 := ⟨by linarith, by linarith⟩
+  have c := I.conv hD r (line.div_reindex_of_pos e1 ea r (u := e * (1 + a)) $ by ring) z.2
+  have u := I.upperTriangularBound hD (f (e + a)) (f a) B
+  simp [dist, line _ ea _ ⟨h, k.le⟩, abs_of_pos he] at u
+  simp [I.self hD, dist] at c
+  exact c.trans $ mul_le_mul_of_nonneg_left (by linarith) he.le
 
 end LiftedFiltration.M
 
@@ -775,19 +731,21 @@ open TensorRestrictionTheory Filter Topology
 variable (K : Type) [Field K]
 def Spec Y D := D ∈ closure (Base K Y)
 
-private lemma base_distance_closure_comm {Y D} (h : D ∈ closure (Base K Y)) (x y) : D x y = D y x :=
+private lemma base_distance_closure_comm (h : D ∈ closure (Base K Y)) (x y) : D x y = D y x :=
   closure_minimal (t := {D : Y → Y → ℝ | D x y = D y x})
-    (by rintro _ ⟨V, _, _, _, φ, s, f, -, -, rfl⟩; exact congrArg (s * ·) (tensor_distance_comm ..))
+    (by rintro _ ⟨V, _, _, _, φ, s, f, -, -, rfl⟩
+        exact congrArg (s * ·) (tensor_distance_comm ..))
     (isClosed_eq (by fun_prop) (by fun_prop)) h
 
 open Set in
 /-- The pointwise closure of scaled tensor valuation distances satisfies the geodesic distance axioms. -/
 theorem spec_has_geodesic_distance_xs : M.GeodesicDistanceAxioms (Spec K) where
   self h x := closure_minimal (t := {D : _ → _ → ℝ | D x x = 0})
-    (by rintro _ ⟨V, _, _, _, φ, s, f, hφ, -, rfl⟩; simp [hφ.tensor_distance_self])
+    (by rintro _ ⟨V, _, _, _, φ, s, f, hφ, -, rfl⟩
+        simp [hφ.tensor_distance_self])
     (isClosed_eq (by fun_prop) continuous_const) h
-  comm h := base_distance_closure_comm K h
-  upperTriangularBound h := triangle_of_base_distance_closure h
+  comm := base_distance_closure_comm K
+  upperTriangularBound := triangle_of_base_distance_closure
   pull h f := map_mem_closure (f := fun D : _ → _ → ℝ ↦ fun a b ↦ D (f a) (f b))
     (by fun_prop) h (by
       rintro _ ⟨V, _, _, _, φ, s, g, hφ, s0, rfl⟩
@@ -795,11 +753,12 @@ theorem spec_has_geodesic_distance_xs : M.GeodesicDistanceAxioms (Spec K) where
   scale h s s0 := map_mem_closure (f := fun D : _ → _ → ℝ ↦ fun a b ↦ s * D a b) (by fun_prop) h
     (by
       rintro _ ⟨V, _, _, _, φ, t, g, hφ, t0, rfl⟩
-      exact ⟨V, ‹_›, ‹_›, ‹_›, φ, s * t, g, hφ, mul_pos s0 t0, by ext; ring⟩)
+      exact ⟨V, ‹_›, ‹_›, ‹_›, φ, s * t, g, hφ, mul_pos s0 t0, by ext
+                                                                  ring⟩)
   lim F _ e he H := isClosed_closure.mem_of_tendsto
     (tendsto_pi_nhds.2 fun a ↦ tendsto_pi_nhds.2 fun b ↦ H a b) (Eventually.of_forall he)
-  rootDatumWeylElement := fun {Y D} h a c b b' e e' ↦ ⟨D a b + D a c + D a e + D a b' + D a e', fun m v statusFlagWeight ↦ by
-    obtain ⟨l, hl⟩ := rootDatumWeylElement (K := K) m v statusFlagWeight
+  rootDatumWeylElement {Y D} h a c b b' e e' := ⟨D a b + D a c + D a e + D a b' + D a e', fun m v hv ↦ by
+    rcases rootDatumWeylElement (K := K) m v hv with ⟨l, hl⟩
     refine ⟨l, le_of_continuous_bounds_on_closure (F := fun D ↦ l * D a c + m * D b e) (G := fun D ↦
       D a b + D a c + D a e + D a b' + D a e' + max (l * (D a b + D b b' + D b' c) + m * D b' e +
         (v + 1) * D b b') (l * (D a e + D e e' + D e' c) + m * D b e' - v * D e e'))
@@ -809,11 +768,11 @@ theorem spec_has_geodesic_distance_xs : M.GeodesicDistanceAxioms (Spec K) where
     simp only [mul_add, mul_max_of_nonneg _ _ s0.le] at this ⊢
     ring_nf at this ⊢
     exact this⟩
-  sat := fun {Y D} h ↦ by
+  sat {Y D} h := by
     let π : Y ⊕ Y × Y × ℝ → Y := Sum.elim id (·.1)
     let ρ : Y ⊕ Y × Y × ℝ → Y := Sum.elim id (·.2.1)
-    obtain ⟨b, hb, h1, h3⟩ := exists_closed_fiber_of_dominated_lifts (s := Base K Y ×ˢ Ioi (0:ℝ)) (a := (D, 0))
-      (t := {p : ((Y → Y → ℝ) × ℝ) × (Y ⊕ Y × Y × ℝ → Y ⊕ Y × Y × ℝ → ℝ) |
+    rcases exists_closed_fiber_of_dominated_lifts (s := Base K Y ×ˢ Ioi (0:ℝ)) (a := (D, 0))
+      (t := {p : _ × (Y ⊕ Y × Y × ℝ → Y ⊕ Y × Y × ℝ → ℝ) |
         p.2 ∈ closure (Base K _) ∧ (∀ u v, p.2 (.inl u) (.inl v) = p.1.1 u v) ∧
         ∀ r, 0 ≤ r → r ≤ 1 → ∀ x y, p.2 (.inl x) (.inr (x, y, r)) ≤ r * p.1.1 x y ∧
           p.2 (.inr (x, y, r)) (.inl y) ≤ (1 - r) * p.1.1 x y + p.1.2 ∧
@@ -830,50 +789,48 @@ theorem spec_has_geodesic_distance_xs : M.GeodesicDistanceAxioms (Spec K) where
           | apply IsClosed.inter
           | refine isClosed_iInter fun _ ↦ ?_)
       (fun z w a ↦ a.1 (π z) (ρ z) + a.1 (π z) (π w) + a.1 (π w) (ρ w))
-      (fun z w ↦ by fun_prop) (by
+      (by intros
+          fun_prop) (by
         rintro ⟨D, ε⟩ ⟨hD, ε0 : 0 < ε⟩
-        obtain ⟨d', hd', e1, e2, hFirstDerivedBound⟩ := Base.saturateSubspace hD ε0
+        rcases Base.saturateSubspace hD ε0 with ⟨d', hd', e1, e2, hFirstDerivedBound⟩
         have k : ∀ z, d' (.inl (π z)) z ≤ D (π z) (ρ z) := by
           rintro (u | ⟨x, y, r⟩)
           exacts [(e1 u u).le, e2 x y r]
         refine ⟨d', ⟨subset_closure hd', e1, hFirstDerivedBound⟩, fun z w ↦ ?_⟩
-        obtain ⟨boundWitness, val_table_size_le_pow⟩ := Base.pointwise_bound hd' (fun z ↦ .inl (π z)) z w
+        rcases Base.pointwise_bound hd' (fun z ↦ .inl (π z)) z w with ⟨boundWitness, val_table_size_le_pow⟩
         refine ⟨boundWitness, val_table_size_le_pow.trans ?_⟩
         dsimp only
         rw [e1]
         linarith [k z, k w])
-      (by rw [closure_prod_eq, closure_Ioi]; exact mk_mem_prod h le_rfl)
+      (by rw [closure_prod_eq, closure_Ioi]
+          exact mk_mem_prod h le_rfl) with ⟨b, hb, h1, h3⟩
     simp only [add_zero] at hb h1 h3
     refine ⟨_, b, .inl, fun x y r ↦ .inr (x, y, r), hb, h1, fun x y r hr ↦ ?_,
       fun x y r hr r' hr' ↦ ?_, fun x y x' y' r hr ↦ (h3 r hr.1 hr.2 x y).2.2.2 x' y'⟩
-    · obtain ⟨a1, a2, -⟩ := h3 r hr.1 hr.2 x y
+    · rcases h3 r hr.1 hr.2 x y with ⟨a1, a2, -⟩
       have := triangle_of_base_distance_closure hb (.inl x) (.inr (x, y, r)) (.inl y)
       simp only [M.IsProportionalSegmentPoint, h1] at this ⊢
       constructor <;> linarith
-    · rcases le_total r r' with hOrderOrSquareRelation | hOrderOrSquareRelation
-      · rw [abs_of_nonpos (sub_nonpos.2 hOrderOrSquareRelation), neg_sub]
-        exact (h3 r hr.1 hr.2 x y).2.2.1 r' hOrderOrSquareRelation hr'.2
-      · rw [abs_of_nonneg (sub_nonneg.2 hOrderOrSquareRelation), base_distance_closure_comm K hb]
-        exact (h3 r' hr'.1 hr'.2 x y).2.2.1 r hOrderOrSquareRelation hr.2
+    rcases le_total r r' with hOrderOrSquareRelation | hOrderOrSquareRelation
+    · rw [abs_of_nonpos (sub_nonpos.2 hOrderOrSquareRelation), neg_sub]
+      exact (h3 r hr.1 hr.2 x y).2.2.1 r' hOrderOrSquareRelation hr'.2
+    rw [abs_of_nonneg (sub_nonneg.2 hOrderOrSquareRelation), base_distance_closure_comm K hb]
+    exact (h3 r' hr'.1 hr'.2 x y).2.2.1 r hOrderOrSquareRelation hr.2
 
 end LiftedFiltration
 namespace LiftedFiltration
-open Finset TensorRestrictionTheory Filter Topology
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
-open Classical
-noncomputable section
-open Real in
+open Finset TensorRestrictionTheory Filter Topology Real
 lemma card_weighted_profiles_le_exp n m l k (hZeroIndexInstance : 0 < k) (hk : m ≤ k * k) : (#(inducedValuation n m l) : ℝ) ≤ 2 ^ (6 * k) := by
-  have hSplitAlongFiltration : (0:ℝ) < k := by exact_mod_cast hZeroIndexInstance
+  have hSplitAlongFiltration : (0:ℝ) < k := by positivity
+
   set P : ℕ → ℝ := fun r ↦ (r + 1 + k : ℝ) ^ 2 / ((r + 1) * (r + 1 + 2 * k)) with hP
-  have hTelescopingSum : ∀ N : ℕ, (∏ r ∈ range N, P r) * (N + 2 * k).choose k =
+  have hTelescopingSum N : (∏ r ∈ range N, P r) * (N + 2 * k).choose k =
       ((N + k).choose k * (2 * k).choose k : ℝ) := by
-    intro N
     induction N with
     | zero => simp
     | succ N ih =>
-      have c1 := Nat.choose_mul_succ_eq (N + k) k; have c2 := Nat.choose_mul_succ_eq (N + 2 * k) k
+      have c1 := Nat.choose_mul_succ_eq (N + k) k
+      have c2 := Nat.choose_mul_succ_eq (N + 2 * k) k
       rw [show N + k + 1 - k = N + 1 by omega, Nat.add_right_comm] at c1
       rw [show N + 2 * k + 1 - k = N + 1 + k by omega, Nat.add_right_comm] at c2
       rify at c1 c2
@@ -886,7 +843,7 @@ lemma card_weighted_profiles_le_exp n m l k (hZeroIndexInstance : 0 < k) (hk : m
       rw [mul_comm]
       exact_mod_cast Nat.mul_le_mul (Nat.choose_le_two_pow ..) (Nat.choose_le_choose k (by omega))))
     (by exact_mod_cast Nat.choose_pos (by omega))
-  obtain ⟨x, hx⟩ : ∃ x, x = exp (1 / k) := ⟨_, rfl⟩
+  generalize hx : exp (1 / k) = x
   have x1 := hx ▸ one_lt_exp_iff.2 (by positivity)
   have gen : #(inducedValuation n m l) • x⁻¹ ^ m ≤
       ∏ r : Fin n, ∑ i ∈ range (m + 1), (x⁻¹ ^ (2 * r.1 + 1)) ^ i := by
@@ -897,10 +854,13 @@ lemma card_weighted_profiles_le_exp n m l k (hZeroIndexInstance : 0 < k) (hk : m
   have fac := gen.trans (prod_le_prod₀ (fun _ _ ↦ by positivity) (g := fun r : Fin n ↦ P r ^ 2)
       fun r _ ↦ by
     obtain ⟨u, hu⟩ : ∃ u : ℝ, u * k = r + 1 := ⟨_, div_mul_cancel₀ _ hSplitAlongFiltration.ne'⟩
-    have u0 : 0 < u := by by_contra q; nlinarith [r.1.cast_nonneg (α := ℝ)]
+    have u0 : 0 < u := by nlinarith [r.1.cast_nonneg (α := ℝ)]
     have ex : 1 + u + u ^ 2 / 2 ≤ x ^ (2 * r.1 + 1) :=
       (quadratic_le_exp_of_nonneg u0.le).trans (by
-      rw [hx, ← exp_nat_mul]; gcongr; rw [mul_one_div, le_div_iff₀ hSplitAlongFiltration]; push_cast
+      rw [← hx, ← exp_nat_mul]
+      gcongr
+      rw [mul_one_div, le_div_iff₀ hSplitAlongFiltration]
+      push_cast
       linarith [r.1.cast_nonneg (α := ℝ)])
     simp only [hP]
     rw [inv_pow, ← hu, show (u * k + k) ^ 2 / (u * k * (u * k + 2 * k)) = (u + 1) ^ 2 / (u *
@@ -910,7 +870,10 @@ lemma card_weighted_profiles_le_exp n m l k (hZeroIndexInstance : 0 < k) (hk : m
     have hSecondParameterCondition : 0 < y := by nlinarith
     have geodesicInterpolate := congrArg (y * ·) (mul_neg_geom_sum y⁻¹ (m + 1))
     simp only [← mul_assoc, mul_sub, mul_inv_cancel₀ hSecondParameterCondition.ne'] at geodesicInterpolate
-    have s1 : 1 ≤ ∑ i ∈ range (m + 1), y⁻¹ ^ i := by rw [sum_range_succ']; simp; positivity
+    have s1 : 1 ≤ ∑ i ∈ range (m + 1), y⁻¹ ^ i := by
+      rw [sum_range_succ']
+      simp
+      positivity
     generalize ∑ i ∈ range (m + 1), y⁻¹ ^ i = σ at *
     have : (σ - 1) * (u * (u + 2)) ≤ 2 := by
       nlinarith [mul_le_mul_of_nonneg_left ex (sub_nonneg.2 s1),
@@ -919,90 +882,106 @@ lemma card_weighted_profiles_le_exp n m l k (hZeroIndexInstance : 0 < k) (hk : m
   rw [prod_pow, ← prod_range P, nsmul_eq_mul, inv_pow, ← div_eq_mul_inv,
     div_le_iff₀ (by positivity)] at fac
   refine fac.trans ((mul_le_mul (pow_le_pow_left₀ (by positivity) hGeneratingProductBound 2) (?_ : _ ≤ (2 ^ 2 : ℝ) ^ k)
-    (by positivity) (by positivity)).trans_eq (by rw [← pow_mul 2 2 k]; ring))
+    (by positivity) (by positivity)).trans_eq (by rw [← pow_mul 2 2 k]
+                                                  ring))
   refine (pow_le_pow_right₀ x1.le hk).trans ?_
-  rw [pow_mul, hx, ← exp_nat_mul, mul_one_div_cancel hSplitAlongFiltration.ne']; gcongr
-  have h1 := add_one_le_exp (-(1/2)); have h2 := exp_pos (1/2)
+  rw [pow_mul, ← hx, ← exp_nat_mul, mul_one_div_cancel hSplitAlongFiltration.ne']
+  gcongr
+  have h1 := add_one_le_exp (-(1/2))
+  have h2 := exp_pos (1/2)
   rw [exp_neg, le_inv_comm₀ (by norm_num) h2] at h1
-  rw [← add_halves 1, exp_add]; nlinarith
+  rw [← add_halves 1, exp_add]
+  nlinarith
 lemma ultraproduct_class_pow (n m l k : ℕ) : #(inducedValuation n m l) ^ k ≤ #(inducedValuation (n * k) (k * k * m) (k * l)) := by
-  have odd : ∀ k : ℕ, ∑ i : Fin k, (2 * (i : ℕ) + 1) = k * k := fun k ↦ by
+  have odd : ∑ i : Fin k, (2 * i.1 + 1) = k * k := by
     induction k <;> simp [Fin.sum_univ_castSucc, *] <;> ring
-  calc #(inducedValuation n m l) ^ k = #(Fintype.piFinset fun _ : Fin k ↦ inducedValuation n m l) := by simp
+  calc _ = #(Fintype.piFinset fun _ : Fin k ↦ inducedValuation n m l) := by simp
+
     _ ≤ _ := card_le_card_of_injOn
         (fun f r ↦ f (finProdFinEquiv.symm r).2 (finProdFinEquiv.symm r).1) ?_
         fun f _ g _ h ↦ funext fun i ↦ funext fun r ↦ by
           simpa using congr_fun h (finProdFinEquiv (r, i))
   intro f hf
   simp only [mem_coe, Fintype.mem_piFinset, inducedValuation, mem_filter] at hf
-  have e : ∀ i, ∑ r, f i r * (2 * (i + k * r : ℕ) + 1) + k * l = (2 * i + 1) * l + k * m :=
-      fun i ↦ by
-    rw [← (hf i).2.1, ← (hf i).2.2, wt]; simp only [mul_sum, ← sum_add_distrib]
+  have e i : ∑ r, f i r * (2 * (i + k * r : ℕ) + 1) + k * l = (2 * i + 1) * l + k * m := by
+    rw [← (hf i).2.1, ← (hf i).2.2, wt]
+    simp only [mul_sum, ← sum_add_distrib]
     exact sum_congr rfl fun r _ ↦ by ring
   have := Fintype.sum_congr _ _ e
-  rw [sum_add_distrib, sum_add_distrib, ← sum_mul, ← sum_mul, ← sum_mul, odd] at this
-  simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at this
+  simp only [sum_add_distrib, ← sum_mul, odd, sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at this
   have hPreimageEq : wt (fun r ↦ f (finProdFinEquiv.symm r).2 (finProdFinEquiv.symm r).1) = k * k * m := by
     rw [wt, ← finProdFinEquiv.sum_comp, Fintype.sum_prod_type_right]
     simp only [Equiv.symm_apply_apply, finProdFinEquiv_apply_val]
     linarith
   exact mem_filter.2 ⟨mem_bounded_profiles_of_weight_le hPreimageEq.le, hPreimageEq, by
-    rw [← finProdFinEquiv.sum_comp, Fintype.sum_prod_type_right]; simp [fun i ↦ (hf i).2.2]⟩
+    rw [← finProdFinEquiv.sum_comp, Fintype.sum_prod_type_right]
+    simp [fun i ↦ (hf i).2.2]⟩
 
 lemma polynomial_growth_bound : ∃ c : ℝ, 0 < c ∧ (∀ n m l, (#(inducedValuation n m l) : ℝ) ≤ 2 ^ (c * √m)) ∧
     (∀ n j, (#(weightedExponentPairs n j) : ℝ) ≤ (j + 1) ^ 4 * 2 ^ (c * √(2 * j))) ∧
     ∀ c' < c, 0 < c' → ∃ m : ℕ, 0 < m ∧ ∀ k : ℕ, ∃ n l, 2 ^ (c' * √m * k) ≤ (#(inducedValuation n
         (k * k * m) l) : ℝ) := by
-  let F : ℕ × ℕ × ℕ → ℝ := fun p ↦ Real.logb 2 #(inducedValuation p.1 p.2.1 p.2.2) / √p.2.1
-  have subspaceRank : ∀ (N : ℕ) (r : ℝ), 0 ≤ r → (Real.logb 2 N ≤ r ↔ (N:ℝ) ≤ 2 ^ r) := fun N r hBoundaryCase ↦ by
+  let F (p : ℕ × ℕ × ℕ) := logb 2 #(inducedValuation p.1 p.2.1 p.2.2) / √p.2.1
+  have subspaceRank (N : ℕ) (r : ℝ) (hBoundaryCase : 0 ≤ r) : logb 2 N ≤ r ↔ (N:ℝ) ≤ 2 ^ r := by
     rcases N with _ | N
-    · simp [hBoundaryCase]; positivity
-    · exact Real.logb_le_iff_le_rpow one_lt_two (by positivity)
+    · simp [hBoundaryCase]
+      positivity
+    exact logb_le_iff_le_rpow one_lt_two (by positivity)
   have pointwise_bound : BddAbove (Set.range F) := ⟨12, by
     rintro _ ⟨⟨n, m, l⟩, rfl⟩
     rcases m.eq_zero_or_pos with rfl | m0
     · simp [F]
     refine div_le_of_le_mul₀ (by positivity) (by positivity) ((subspaceRank _ _ (by positivity)).2
       ((card_weighted_profiles_le_exp n m l _ m.sqrt.succ_pos m.lt_succ_sqrt.le).trans ?_))
-    rw [← Real.rpow_natCast]; gcongr; · norm_num
-    have := Real.nat_sqrt_le_real_sqrt (a := m)
-    have := Real.one_le_sqrt.2 (show (1:ℝ) ≤ m by exact_mod_cast m0)
-    push_cast; linarith⟩
-  have c0 := lt_of_lt_of_le (div_pos (Real.logb_pos one_lt_two (by
-    exact_mod_cast one_lt_card.2 ⟨![1, 0, 1], by simp [inducedValuation, boundedExponentProfiles, wt, Fin.sum_univ_succ,
-        Fin.forall_fin_succ],
-      ![0, 2, 0], by simp [inducedValuation, boundedExponentProfiles, wt, Fin.sum_univ_succ,
-          Fin.forall_fin_succ], by simp⟩)) (by simp))
+    rw [← rpow_natCast]
+    gcongr
+    · norm_num
+    have := nat_sqrt_le_real_sqrt (a := m)
+    have := one_le_sqrt.2 (show (1:ℝ) ≤ m by exact_mod_cast m0)
+    push_cast
+    linarith⟩
+  have c0 := lt_of_lt_of_le (div_pos (logb_pos one_lt_two (by norm_cast)) (by simp))
     (le_ciSup pointwise_bound (3, 6, 2))
-  have up : ∀ n m l, (#(inducedValuation n m l) : ℝ) ≤ 2 ^ (iSup F * √m) := fun n m l ↦ by
+  have up n m l : (#(inducedValuation n m l) : ℝ) ≤ 2 ^ (iSup F * √m) := by
     rcases m.eq_zero_or_pos with rfl | m0
     · simpa using (show #(inducedValuation n 0 l) ≤ _ from card_filter_le ..).trans (by simp [boundedExponentProfiles] : #(boundedExponentProfiles
         (n := n) 0) ≤ 1)
     exact (subspaceRank _ _ (by positivity)).1 ((div_le_iff₀ (by positivity)).1 (le_ciSup pointwise_bound (n, m, l)))
   refine ⟨_, c0, up, fun n j ↦ ?_, fun c' hc c1 ↦ ?_⟩
-  · have swapInteriorLabel : ∀ S : Fin n → ℕ, ∑ r, S r ≤ wt S := fun S ↦ sum_le_sum fun r _ ↦ by nlinarith
+  · have swapInteriorLabel (S : Fin n → ℕ) : ∑ r, S r ≤ wt S := sum_le_sum fun r _ ↦ by nlinarith
     refine (Nat.cast_le.2 ((card_le_card (t := ({p ∈ (range (j + 1) ×ˢ range (j + 1))     ×ˢ range
         (j + 1) ×ˢ
       range (j + 1) | p.1.1 + p.2.1 ≤ j}).biUnion fun p ↦ inducedValuation n p.1.1 p.1.2 ×ˢ inducedValuation n p.2.1 p.2.2)
       fun p hp ↦ ?_).trans card_biUnion_le)).trans ?_
-    · have := (mem_filter.1 hp).2; have := swapInteriorLabel p.1; have := swapInteriorLabel p.2
-      exact mem_biUnion.2 ⟨((wt p.1, ∑ r, p.1 r), wt p.2, ∑ r, p.2 r), by simp; omega,
+    · have := (mem_filter.1 hp).2
+      have := swapInteriorLabel p.1
+      have := swapInteriorLabel p.2
+      exact mem_biUnion.2 ⟨((wt p.1, ∑ r, p.1 r), wt p.2, ∑ r, p.2 r), by simp
+                                                                          omega,
           by simp [inducedValuation, mem_bounded_profiles_of_weight_le]⟩
     rw [Nat.cast_sum]
     refine (sum_le_card_nsmul _ _ (2 ^ (iSup F * √(2 * j))) fun p hp ↦ ?_).trans ?_
     · have : (p.1.1 + p.2.1 : ℝ) ≤ j := by exact_mod_cast (mem_filter.1 hp).2
       rw [card_product, Nat.cast_mul]
       refine (mul_le_mul (up ..) (up ..) (by positivity) (by positivity)).trans ?_
-      rw [← Real.rpow_add two_pos, ← mul_add]; gcongr; · norm_num
-      refine Real.le_sqrt_of_sq_le ?_
-      nlinarith [Real.sq_sqrt p.1.1.cast_nonneg, Real.sq_sqrt p.2.1.cast_nonneg,
+      rw [← rpow_add two_pos, ← mul_add]
+      gcongr
+      · norm_num
+      refine le_sqrt_of_sq_le ?_
+      nlinarith [sq_sqrt p.1.1.cast_nonneg, sq_sqrt p.2.1.cast_nonneg,
           sq_nonneg (√p.1.1 - √p.2.1)]
-    · rw [nsmul_eq_mul]; gcongr
-      exact_mod_cast (card_filter_le ..).trans_eq (by simp; ring)
-  obtain ⟨⟨n, m, l⟩, hm⟩ := exists_lt_of_lt_ciSup hc
-  have m0 := m.eq_zero_or_pos.resolve_left (by rintro rfl; simp [F] at hm; linarith)
+    rw [nsmul_eq_mul]
+    gcongr
+    exact_mod_cast (card_filter_le ..).trans_eq (by simp
+                                                    ring)
+  rcases exists_lt_of_lt_ciSup hc with ⟨⟨n, m, l⟩, hm⟩
+  have m0 := m.eq_zero_or_pos.resolve_left (by
+    rintro rfl
+    simp [F] at hm
+    linarith)
   refine ⟨m, m0, fun k ↦ ⟨_, _, le_trans ?_ (Nat.cast_le.2 (ultraproduct_class_pow n m l k))⟩⟩
-  rw [Real.rpow_mul_natCast two_pos.le, Nat.cast_pow]; gcongr
+  rw [rpow_mul_natCast two_pos.le, Nat.cast_pow]
+  gcongr
   exact le_of_not_ge fun e ↦ hm.not_ge (div_le_of_le_mul₀ (by positivity) c1.le ((subspaceRank _ _
       (by positivity)).2 e))
 
@@ -1010,43 +989,40 @@ variable {K V X Y ι : Type} [Field K] [Fintype V] [DecidableEq V] [Inhabited V]
   {φ : FiniteAlphabetTensor K V → ℝ} [Fintype X]
   [Fintype Y] [Fintype ι]
 open Fintype in
-lemma four_tensor_factor_valuation_le (h : CoordinateSubspace φ) {l m r} (hl : (card X : ℝ) ≤ 2 ^ l) (hm :
+lemma four_tensor_factor_valuation_le (h : CoordinateSubspace φ) (hl : (card X : ℝ) ≤ 2 ^ l) (hm :
     (card Y : ℝ) ≤ 2 ^ m)
     (hr : (card ι : ℝ) ≤ 2 ^ r) a b c e p q (α β : X × Y → ι → K) :
     φ (ofFiniteTensor (fourVertexTensor a b c e fun x y z w ↦ ∑ i, α (x, y) i * β (z, w) i)) ≤
       2 ^ (l * d φ a p + m * d φ b p + l * d φ c q + m * d φ e q + r * d φ p q) := by
-  simp only [Real.rpow_add two_pos, mul_assoc]
-  refine (h.four_tensor_move_first_bound hl a b c e p _).trans ?_; gcongr
-  refine (h.four_tensor_move_first_bound hm _ _ _ _ p _).trans ?_; gcongr
-  refine (h.four_tensor_move_first_bound hl _ _ _ _ q _).trans ?_; gcongr
-  refine (h.four_tensor_move_first_bound hm _ _ _ _ q _).trans ?_; gcongr
+  simp only [rpow_add two_pos, mul_assoc]
+  repeat' refine le_trans (h.four_tensor_move_first_bound ‹_› ..) (mul_le_mul_of_nonneg_left ?_ (by positivity))
   exact h.extendedFilteredRank hr p q (fun s : X × Y × X × Y ↦ α (s.1, s.2.1)) fun s ↦ β s.2.2
+
 
 /-- States the weighted four-cycle inequality comparing the two diagonal distances with side distances and quadratic errors. -/
 def SatisfiesFourCycleMetricBound {Y : Type} (d : Y → Y → ℝ) (x y θ : ℝ) a b c e p p' q q' :=
   θ * (2 * (x * d a c + y * d e b)) ≤ θ * (x * (d a p + d c p' + d a q + d c q') + y *
       (d b p + d e p' + d e q + d b q'))
     + x ^ 2 + y ^ 2 + θ ^ 2 * (d p p' ^ 2 + d q q' ^ 2) / 2
-open Real in
-set_option maxHeartbeats 600000 in
 /-- Tensor valuation distances satisfy the scaled four-cycle comparison for natural weights and positive scale. -/
-lemma four_cycle_bound_of_tensor_valuation (h : CoordinateSubspace φ) (x y : ℕ) {θ : ℝ} (normOrScale : 0 < θ) (a b c e p p' q q') :
+lemma four_cycle_bound_of_tensor_valuation (h : CoordinateSubspace φ) (x y : ℕ) (normOrScale : 0 < θ) (a b c e p p' q q') :
     SatisfiesFourCycleMetricBound (d φ) x y θ a b c e p p' q q' := by
-  obtain ⟨κ, hGrowthConstantPositive, hUniformUpperBound, G2, hUniformConstructionBound⟩ := polynomial_growth_bound
-  refine le_of_mul_le_mul_left (le_of_tendsto (x := 𝓝[<] κ)
+  rcases polynomial_growth_bound with ⟨κ, hGrowthConstantPositive, hUniformUpperBound, G2, hUniformConstructionBound⟩
+  refine le_of_mul_le_mul_left (le_of_tendsto
       ((tendsto_id.mul_const _).mono_left nhdsWithin_le_nhds)
     (mem_of_superset (Ioo_mem_nhdsLT hGrowthConstantPositive) fun κ' hκ ↦ ?_)) hGrowthConstantPositive
-  obtain ⟨m, m0, hUniformConstructionBound⟩ := hUniformConstructionBound κ' hκ.2 hκ.1
+  rcases hUniformConstructionBound κ' hκ.2 hκ.1 with ⟨m, m0, hUniformConstructionBound⟩
   have s0 : 0 < √m := by positivity
   refine le_of_mul_le_mul_left (left_le_of_paired_comparison (le_of_pow_le_polynomial_mul_pow (C := (4 *
       ((x * x + y * y) * m) + 1) ^ 12) 24 (by positivity)
     fun t ↦ ?_)) (by positivity : 0 < 2 * √m / θ)
-  obtain ⟨n, l, A1⟩ := hUniformConstructionBound (t * x); obtain ⟨n', l', A2⟩ := hUniformConstructionBound (t * y)
-  obtain ⟨Ψ, H1, H2⟩ := endpointFactorization K n (t * x * (t * x) * m) l n' (t * y * (t * y) * m) l'
-  have cd : ∀ {n l} {k : ℕ}, 2 ^ (κ' * √m * k) ≤ (#(inducedValuation n (k * k * m) l) : ℝ) →
-      2 ^ (κ' * √m * k * 2) ≤ (Fintype.card (inducedValuation n (k * k * m) l × inducedValuation n (k * k * m) l) : ℝ) ∧
-      (Fintype.card (inducedValuation n (k * k * m) l × inducedValuation n (k * k * m) l) : ℝ) ≤ 2 ^ (κ *
-          (k * √m) * 2) := fun {n l k} hb ↦ by
+  rcases hUniformConstructionBound (t * x) with ⟨n, l, A1⟩
+  rcases hUniformConstructionBound (t * y) with ⟨n', l', A2⟩
+  rcases endpointFactorization K n (t * x * (t * x) * m) l n' (t * y * (t * y) * m) l' with ⟨Ψ, H1, H2⟩
+  have cd {n l} {k : ℕ} (hb : 2 ^ (κ' * √m * k) ≤ (#(inducedValuation n (k * k * m) l) : ℝ)) :
+      let s := inducedValuation n (k * k * m) l
+      2 ^ (κ' * √m * k * 2) ≤ (Fintype.card (s × s) : ℝ) ∧ (Fintype.card (s × s) : ℝ) ≤ 2 ^ (κ *
+          (k * √m) * 2) := by
     have := hUniformUpperBound n (k * k * m) l
     rw [Nat.cast_mul, sqrt_mul (by positivity), Nat.cast_mul,
         sqrt_mul_self k.cast_nonneg] at this
@@ -1054,20 +1030,26 @@ lemma four_cycle_bound_of_tensor_valuation (h : CoordinateSubspace φ) (x y : �
     constructor <;> gcongr
   have hD : ((4 * (t * x * (t * x) * m + t * y *
       (t * y) * m) : ℕ) : ℝ) = 4 * ((x * x + y * y) * m) * t ^ 2 := by
-    push_cast; ring
+    push_cast
+    ring
   generalize 4 * (_ + _) = D at *
   obtain ⟨L, hL⟩ : ∃ L : ℝ, (D + 1 : ℝ) = 2 ^ L := ⟨_,
       (rpow_logb two_pos (by norm_num) (by positivity)).symm⟩
-  have hExponentNonneg : 0 ≤ L := left_le_of_paired_comparison (by rw [← hL]; simp)
-  have cr : ∀ n, ∀ j ≤ D, (Fintype.card (weightedExponentPairs n j × Fin (j + 1)) : ℝ) ≤ 2 ^ (L *
-      (5:ℕ) + κ * √(2 * j)) :=
-    fun n j hj ↦ by
+  have hExponentNonneg : 0 ≤ L := left_le_of_paired_comparison (by
+    rw [← hL]
+    simp)
+
+  have cr n j (hj : j ≤ D) : (Fintype.card (weightedExponentPairs n j × Fin (j + 1)) : ℝ) ≤ 2 ^ (L *
+      (5:ℕ) + κ * √(2 * j)) := by
       rw [rpow_add two_pos, rpow_mul_natCast two_pos.le, ← hL, Fintype.card_prod,
           Fintype.card_coe,
         Fintype.card_fin, pow_succ, mul_right_comm]
-      push_cast; gcongr; refine (G2 n j).trans ?_; gcongr
-  obtain ⟨j, hParallelToSecondPair⟩ := Finite.exists_max fun j : Fin (D + 1) ↦ φ (ofFiniteTensor (fourVertexTensor a e c b fun x y z w ↦ Ψ j
-      (x, y) (z, w)))
+      push_cast
+      gcongr
+      refine (G2 n j).trans ?_
+      gcongr
+  rcases Finite.exists_max fun j : Fin (D + 1) ↦ φ (ofFiniteTensor (fourVertexTensor a e c b fun x y z w ↦ Ψ j
+      (x, y) (z, w))) with ⟨j, hParallelToSecondPair⟩
   have lo := mul_le_mul (h.pow_le_triple_indicator_of_le_card (cd A1).1 a c c) (h.pow_le_triple_indicator_of_le_card
       (cd A2).1 e b b) (by positivity) (h.entropyProfile_nonneg _)
   rw [← h.mul', ← rpow_add two_pos] at lo
@@ -1075,11 +1057,12 @@ lemma four_cycle_bound_of_tensor_valuation (h : CoordinateSubspace φ) (x y : �
     simp [tensorProductLocalFactorization, localParameter, fourVertexTensor, unitStep, ← ite_and, and_comm]) (h.comparison_bound_of_compatibility (G := fourVertexTensor a e c b
     fun x y z w ↦ if (x, y) = (z, w) then 1 else 0) _ (fun z ↦ by simp only [fourVertexTensor, ← H1,
         sum_range]) hParallelToSecondPair))
-  obtain ⟨⟨hIntersectionComparison, α, β, hIndexDecomposition⟩, hComplementaryIdentity, α', β', E2⟩ := H2 j j.is_le
+  rcases H2 j j.is_le with ⟨⟨hIntersectionComparison, α, β, hIndexDecomposition⟩, hComplementaryIdentity, α', β', E2⟩
   have hFirstTensorValuationBound := four_tensor_factor_valuation_le h (cd A1).2 (cd A2).2 (cr hIntersectionComparison j j.is_le) a e c b q q' α β
   have hSecondTensorValuationBound := le_trans (h.subtractProfiles (S := fourVertexTensor a e c b fun x y z w ↦ Ψ j (x, y) (z, w)) (fun _ s ↦ (s.1,
       s.2.2.2, s.2.2.1,
     s.2.1)) fun z ↦ by exact E2 (_, _) (_, _))
+
     (four_tensor_factor_valuation_le h (cd A1).2 (cd A2).2 (cr hComplementaryIdentity _ (D.sub_le j)) a b c e p p' α' β')
   simp only [← hIndexDecomposition] at hFirstTensorValuationBound
   rw [Fintype.card_fin, Nat.cast_succ, hL] at lo
@@ -1089,109 +1072,130 @@ lemma four_cycle_bound_of_tensor_valuation (h : CoordinateSubspace φ) (x y : �
   have U := add_le_add (left_le_of_paired_comparison hFirstTensorValuationBound) (left_le_of_paired_comparison hSecondTensorValuationBound)
   refine le_trans ?_ (mul_le_mul_of_nonneg_right (?_ : (2:ℝ) ^ (L * (12:ℕ)) ≤ _) (by positivity))
   swap
-  · rw [rpow_mul_natCast two_pos.le, ← hL, hD, pow_mul _ 2 12, ← mul_pow]; gcongr
+  · rw [rpow_mul_natCast two_pos.le, ← hL, hD, pow_mul _ 2 12, ← mul_pow]
+    gcongr
     nlinarith [(by positivity : (0:ℝ) ≤ (x * x + y * y) * m * (2 * t + 1)), t.cast_nonneg (α := ℝ)]
   rw [← rpow_mul_natCast two_pos.le, ← rpow_mul_natCast two_pos.le,
       ← rpow_add two_pos]
-  gcongr; · norm_num
+  gcongr
+  · norm_num
   rcases t.eq_zero_or_pos with rfl | t0
   · simpa
   have R := add_le_add (sq_sqrt (by positivity : (0:ℝ) ≤ 2 * j)).le
     (sq_sqrt (by positivity : (0:ℝ) ≤ 2 * (D - j : ℕ))).le
   rw [← mul_add, ← Nat.cast_add, Nat.add_sub_cancel' j.is_le, hD,
       ← mul_self_sqrt m.cast_nonneg] at R
-  have hConstantInputLowerScaleLimit := mul_le_mul_of_nonneg_left (h.tensor_distance_le_one p p') hExponentNonneg
-  have hCombinedLookupBound := mul_le_mul_of_nonneg_left (h.tensor_distance_le_one q q') hExponentNonneg
   change _ * d φ a c + _ * d φ e b + (_ * d φ a c + _ * d φ e b) ≤ _ at U
   generalize √(2 * j : ℝ) = r1, √(2 * (D - j : ℕ) : ℝ) = r2, √m = s at *
   have : r1 * d φ q q' + r2 * d φ p p' ≤ 2 * s / θ * t * (x ^ 2 + y ^ 2 + θ ^ 2 *
       (d φ p p' ^ 2 + d φ q q' ^ 2) / 2) := by
     refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 4 * s * t * θ)
-    rw [← mul_assoc, show 4 * s * t * θ * (2 * s / θ * t) = 8 * s ^ 2 * t ^ 2 by field_simp; ring]
+    rw [← mul_assoc, show 4 * s * t * θ * (2 * s / θ * t) = 8 * s ^ 2 * t ^ 2 by field_simp
+                                                                                 ring]
     linarith [sq_nonneg (r1 - 2 * s * t * θ * d φ q q'), sq_nonneg (r2 - 2 * s * t * θ * d φ p p')]
   have := mul_le_mul_of_nonneg_left this hGrowthConstantPositive.le
-  have E : ∀ u v, 2 * s / θ * (u * (θ * v)) = 2 * s * u * v := fun u v ↦ by field_simp
-  simp only [id, mul_add κ, mul_add (2 * s / θ), E]; push_cast at U ⊢
-  linarith
+  have E u v : 2 * s / θ * (u * (θ * v)) = 2 * s * u * v := by field_simp
+  simp only [id, mul_add κ, mul_add (2 * s / θ), E]
+  push_cast at U ⊢
+  linarith [mul_le_mul_of_nonneg_left (h.tensor_distance_le_one p p') hExponentNonneg, mul_le_mul_of_nonneg_left (h.tensor_distance_le_one q q') hExponentNonneg]
+
 /-- Every distance in the spectrum satisfies the four-cycle comparison for nonnegative weights. -/
-theorem four_cycle_bound_of_distance_spectrum {Y D} (h : Spec K Y D) {x y} (x0 : 0 ≤ x) (hSecondParameterCondition : 0 ≤ y) (a b c e p p' q q') :
+theorem four_cycle_bound_of_distance_spectrum {Y D} (h : Spec K Y D) (x0 : 0 ≤ x) (hSecondParameterCondition : 0 ≤ y) (a b c e p p' q q') :
     SatisfiesFourCycleMetricBound D x y 1 a b c e p p' q q' := by
-  have key : ∀ t : ℝ, 0 < t →
-      SatisfiesFourCycleMetricBound D (⌊x * t⌋₊ / t) (⌊y * t⌋₊ / t) 1 a b c e p p' q q' := fun t t0 ↦ by
-    refine closure_minimal (t := {D | SatisfiesFourCycleMetricBound D (⌊x * t⌋₊ / t) (⌊y * t⌋₊ / t) 1 a b c e p p' q q'})
-      (fun D hD ↦ ?_) (by unfold SatisfiesFourCycleMetricBound; exact isClosed_le (by fun_prop) (by fun_prop)) h
-    obtain ⟨V, _, _, _, φ, s, f, hφ, s0, rfl⟩ := hD
-    have := four_cycle_bound_of_tensor_valuation hφ ⌊x * t⌋₊ ⌊y * t⌋₊ (mul_pos t0 s0) (f a) (f b) (f c) (f e)
-      (f p) (f p') (f q) (f q')
-    unfold SatisfiesFourCycleMetricBound at this ⊢
-    refine le_of_mul_le_mul_right ?_ (pow_pos t0 2)
-    convert this using 1 <;> field_simp <;> ring
   have hc : IsClosed {z : ℝ × ℝ | SatisfiesFourCycleMetricBound D z.1 z.2 1 a b c e p p' q q'} := by
-    unfold SatisfiesFourCycleMetricBound; exact isClosed_le (by fun_prop) (by fun_prop)
-  exact hc.mem_of_tendsto ((tendsto_nat_floor_mul_div_atTop x0).prodMk_nhds
-    (tendsto_nat_floor_mul_div_atTop hSecondParameterCondition)) ((eventually_gt_atTop 0).mono key)
+    unfold SatisfiesFourCycleMetricBound
+    exact isClosed_le (by fun_prop) (by fun_prop)
+  refine hc.mem_of_tendsto ((tendsto_nat_floor_mul_div_atTop x0).prodMk_nhds
+    (tendsto_nat_floor_mul_div_atTop hSecondParameterCondition)) ((eventually_gt_atTop 0).mono fun t t0 ↦ ?_)
+  refine closure_minimal (t := {D | SatisfiesFourCycleMetricBound D (⌊x * t⌋₊ / t) (⌊y * t⌋₊ / t) 1 a b c e p p' q q'})
+    ?_ (by
+      unfold SatisfiesFourCycleMetricBound
+      exact isClosed_le (by fun_prop) (by fun_prop)) h
+
+  rintro _ ⟨V, _, _, _, φ, s, f, hφ, s0, rfl⟩
+  have := four_cycle_bound_of_tensor_valuation hφ ⌊x * t⌋₊ ⌊y * t⌋₊ (mul_pos t0 s0) (f a) (f b) (f c) (f e)
+    (f p) (f p') (f q) (f q')
+  unfold SatisfiesFourCycleMetricBound at this ⊢
+  refine le_of_mul_le_mul_right ?_ (pow_pos t0 2)
+  convert this using 1 <;> field_simp <;> ring
+
 
 variable {N} (n : M.IsNormalizedCoordinateModel (Spec K) N)
 include n
 /-- A normalized homogeneous plane model from the tensor distance spectrum satisfies the parallelogram identity. -/
 theorem normalized_plane_parallelogram (u v) : N (u + v) ^ 2 + N (u - v) ^ 2 = 2 * N u ^ 2 + 2 * N v ^ 2 := by
   have I := spec_has_geodesic_distance_xs K
+  have A u v : N (u + v) ≤ N u + N v := by simpa using I.upperTriangularBound n.1 u 0 (-v)
+  have Ng v : N (-v) = N v := by simpa using I.comm n.1 0 v
   have n0 := fun u ↦ by simpa using I.nonneg n.1 u 0
-  have moveSpectralAxis : ∀ u, N (u + u) = 2 * N u := fun u ↦ by rw [← two_smul ℝ, n.2.1 _ two_pos.le]
-  have hScaledPrimeConv : ∀ s δ (k : ℕ), 0 < k → ∃ z, k * (N (z + δ) + N (z - δ) + 2 * N s) ≤ k * (2 * N
-      (z + s)) + 6 * N δ :=
-    fun s δ k hZeroIndexInstance ↦ by
-      let g : ℕ → ℝ × ℝ := fun j ↦ (k * k : ℝ) • s + (j:ℝ) • δ
-      have g1 : ∀ j, g (j + 1) = g j + δ := fun j ↦ by simp only [g]; push_cast; module
-      obtain ⟨j, hj, shift_scale_tendsto_atTop⟩ := exists_le_of_sum_le (s := range k) (g := fun _ ↦ 2 * N δ)
+  have moveSpectralAxis u : N (u + u) = 2 * N u := by rw [← two_smul ℝ, n.2.1 _ two_pos.le]
+  have hScaledPrimeConv s δ (k : ℕ) (hZeroIndexInstance : 0 < k) : ∃ z, k * (N (z + δ) + N (z - δ) + 2 * N s) ≤ k * (2 * N
+      (z + s)) + 6 * N δ := by
+      let g (j : ℕ) := (k * k : ℝ) • s + (j:ℝ) • δ
+      have g1 j : g (j + 1) = g j + δ := by
+        simp only [g]
+        push_cast
+        module
+      rcases exists_le_of_sum_le (s := range k) (g := fun _ ↦ 2 * N δ)
         (f := fun j ↦
         k * ((N (g (j + 1 + 1)) - N (g (j + 1))) - (N (g (j + 1)) - N
             (g j)))) (by simp [hZeroIndexInstance.ne']) (by
           rw [← mul_sum, sum_range_sub fun j ↦ N (g (j + 1)) - N (g j), sum_const, card_range,
               nsmul_eq_mul, g1, g1]
-          have := n.add I (g 0 + δ) (-δ); rw [n.negateInput I, add_neg_cancel_right] at this
-          gcongr; linarith [n.add I (g k) δ])
+          have := A (g 0 + δ) (-δ)
+          rw [Ng, add_neg_cancel_right] at this
+          gcongr
+          linarith [A (g k) δ]) with ⟨j, hj, shift_scale_tendsto_atTop⟩
       refine ⟨g (j + 1), ?_⟩
       rw [← g1, sub_eq_of_eq_add (g1 j)]
-      have h1 := n.add I ((k * k : ℝ) • (g (j + 1) + s)) ((j + 1 : ℝ) • δ)
-      have h2 := n.add I (g (j + 1)) (-((j + 1 : ℝ) • δ))
-      rw [show _ + _ = (k * k + 1 : ℝ) • g (j + 1) by simp only [g]; push_cast; module] at h1
-      rw [n.negateInput I, show _ + _ = (k * k : ℝ) • s by simp only [g]; push_cast; module] at h2
+      have h1 := A ((k * k : ℝ) • (g (j + 1) + s)) ((j + 1 : ℝ) • δ)
+      have h2 := A (g (j + 1)) (-((j + 1 : ℝ) • δ))
+      rw [show _ + _ = (k * k + 1 : ℝ) • g (j + 1) by simp only [g]
+                                                      push_cast
+                                                      module] at h1
+      rw [Ng, show _ + _ = (k * k : ℝ) • s by simp only [g]
+                                              push_cast
+                                              module] at h2
       simp (disch := positivity) only [n.2.1] at h1 h2
       have h3 := mul_le_mul_of_nonneg_right (show
           (j + 1 : ℝ) ≤ k by exact_mod_cast mem_range.1 hj) (n0 δ)
       have : k * (N (g (j + 1)) + N s) ≤ k * N (g (j + 1) + s) + 2 * N δ :=
         le_of_mul_le_mul_left (by linarith) (by positivity : (0:ℝ) < k)
       linarith
-  have key : ∀ s δ, 2 * N s ^ 2 + 2 * N δ ^ 2 ≤ N (s + δ) ^ 2 + N (s - δ) ^ 2 := fun s δ ↦ by
-    by_contra hq
-    have hq := sub_pos.2 (not_le.1 hq)
-    obtain ⟨k, hk⟩ := exists_nat_gt (24 * N s * N δ / _)
+  have key s δ : 2 * N s ^ 2 + 2 * N δ ^ 2 ≤ N (s + δ) ^ 2 + N (s - δ) ^ 2 := by
+    by_contra! hq
+    have hq := sub_pos.2 hq
+    rcases exists_nat_gt (24 * N s * N δ / _) with ⟨k, hk⟩
     have hZeroIndexInstance : 0 < k := by exact_mod_cast (div_nonneg
-        (by have := n0 s; have  := n0 δ; positivity) hq.le).trans_lt hk
+        (by nlinarith [n0 s, n0 δ]) hq.le).trans_lt hk
     rw [div_lt_iff₀ hq] at hk
-    obtain ⟨z, hz⟩ := hScaledPrimeConv s δ k hZeroIndexInstance; obtain ⟨w, hw⟩ := hScaledPrimeConv δ s k hZeroIndexInstance
+    rcases hScaledPrimeConv s δ k hZeroIndexInstance with ⟨z, hz⟩
+    rcases hScaledPrimeConv δ s k hZeroIndexInstance with ⟨w, hw⟩
     have := four_cycle_bound_of_distance_spectrum n.1 (n0 (s + s)) (n0
         (δ + δ)) (z + s) (w + δ) (-(z + s)) (-(w + δ)) (s + δ) (-(s + δ)) (s - δ)
       (-(s - δ))
-    have e1 : ∀ a b, N (-a - b) = N (a + b) := fun a b ↦ by rw [← n.negateInput I]; congr 1; abel
-    have e2 : ∀ a b, N (-a - -b) = N (a - b) := fun a b ↦ by rw [← n.negateInput I]; congr 1; abel
+    have e1 a b : N (-a - b) = N (a + b) := by
+      rw [← Ng]
+      congr 1
+      abel
+    have e2 a b : N (-a - -b) = N (a - b) := by
+      rw [← Ng]
+      congr 1
+      abel
+
     simp only [SatisfiesFourCycleMetricBound, e2] at this
     simp only [e1, sub_neg_eq_add, moveSpectralAxis] at this
-    rw [show z + s - (s + δ) = z - δ by abel, show z + s - (s - δ) = z + δ by abel,
-      show w + δ - (s + δ) = w - s by abel, show w + δ + (s - δ) = w + s by abel] at this
+    ring_nf at this hz hw hk hq
+
     linarith [mul_le_mul_of_nonneg_left this k.cast_nonneg, mul_le_mul_of_nonneg_left hz (n0 s),
       mul_le_mul_of_nonneg_left hw (n0 δ)]
   have := key (u + v) (u - v)
-  rw [show u + v + (u - v) = u + u by abel, show u + v - (u - v) = v + v by abel, moveSpectralAxis, moveSpectralAxis] at this
+  rw [add_add_sub_cancel, add_sub_sub_cancel, moveSpectralAxis, moveSpectralAxis] at this
+
   linarith [key u v]
-omit n
-end
 end LiftedFiltration
 namespace LiftedFiltration
 open Finset TensorRestrictionTheory Filter Topology
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
 noncomputable section
 variable {K V J X Y : Type} [Field K] [Fintype V] [DecidableEq V] [Inhabited V] [Fintype J]
   [DecidableEq J] [Fintype X] [Fintype Y] {φ : FiniteAlphabetTensor K V → ℝ}
@@ -1203,31 +1207,27 @@ def weightedVertexContraction (f : J → X → K) (T : (V ⊕ J → X) → K) x 
 def extendTensorByUnusedVertices (J : Type) (T : (V → X) → K) (z : V ⊕ J → X) := T fun v ↦ z (.inl v)
 lemma weighted_contraction_preserves_restriction {S : (V ⊕ J → X) → K} {T : (V ⊕ J → Y) → K} (h : SpectralResolution S T) (f) :
     ∃ f', SpectralResolution (weightedVertexContraction f S) (weightedVertexContraction f' T) := by
-  obtain ⟨A, hA⟩ := h
+  rcases h with ⟨A, hA⟩
   have e (F : (V ⊕ J → Y) → K) : ∑ w, F w = ∑ y, ∑ s, F (Sum.elim y s) := by
-    rw [← (Equiv.sumArrowEquivProdArrow V J Y).symm.sum_comp, Fintype.sum_prod_type]; rfl
+    rw [← (Equiv.sumArrowEquivProdArrow V J Y).symm.sum_comp, Fintype.sum_prod_type]
+    rfl
   refine ⟨fun j b ↦ ∑ a, f j a * A (.inr j) a b, fun v ↦ A (.inl v), fun x ↦ ?_⟩
   simp only [weightedVertexContraction, hA, e, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.prod_sum,
     prod_mul_distrib, mul_sum, sum_mul]
-  refine sum_comm.trans (sum_congr rfl fun _ _ ↦ sum_comm.trans
-    (sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring))
-open Equiv in
-lemma weighted_contraction_tensor_prod_eq (f : J → X × Y → K) (S : (V ⊕ J → X) → K) (T : (V ⊕ J → Y) → K) (x) :
-    weightedVertexContraction f (tensorProductLocalFactorization S T) x =
-    ∑ s : J → X, ∑ t : J → Y, (∏ j, f j (s j, t j)) * (S (Sum.elim (fun v ↦ (x v).1) s) *
-      T (Sum.elim (fun v ↦ (x v).2) t)) := by
-  rw [← Fintype.sum_prod_type']
-  refine Fintype.sum_equiv (arrowProdEquivProdArrow J (fun _ ↦ X) (fun _ ↦ Y)) _ _
-    fun t ↦ ?_
-  simp only [tensorProductLocalFactorization, arrowProdEquivProdArrow, coe_fn_mk, Prod.mk.eta]
-  congr 3 <;> ext (_ | _) <;> rfl
+  rw [sum_comm]
+  congr! 1
+  rw [sum_comm]
+  congr! 2
+  ring
 lemma weighted_contraction_of_extended_prod (f : J → X × Y → K) (S : (V → X) → K) (T : (V ⊕ J → Y) → K) :
     weightedVertexContraction f (tensorProductLocalFactorization (extendTensorByUnusedVertices J S) T) = tensorProductLocalFactorization S (weightedVertexContraction (fun j t ↦ ∑ s, f j (s, t)) T) := by
-  funext x
-  rw [weighted_contraction_tensor_prod_eq]
+  ext x
   simp only [tensorProductLocalFactorization, weightedVertexContraction, extendTensorByUnusedVertices, Sum.elim_inl, Fintype.prod_sum, mul_sum, sum_mul]
-  rw [sum_comm]
-  exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
+  rw [sum_comm, ← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow J (fun _ ↦ X) fun _ ↦ Y) _ _ fun t ↦ ?_
+  simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_mk, Prod.mk.eta]
+  rw [mul_left_comm]
+  congr 3 <;> ext (_ | _) <;> rfl
 
 variable {Z : Type} {D} (h : Spec K Z D)
 include h
@@ -1235,29 +1235,33 @@ lemma geodesic_midpoint_sq_distance_le {γ : ℝ → Z} {l : ℝ} (hFirstCoordin
     (g : ∀ s ∈ Set.Icc (-1:ℝ) 2, ∀ t ∈ Set.Icc (-1:ℝ) 2, D (γ s) (γ t) = |s - t| * l) (z) :
     2 * D (γ 0) z ^ 2 + 2 * l ^ 2 ≤ D (γ 1) z ^ 2 + D (γ (-1)) z ^ 2 := by
   have I := spec_has_geodesic_distance_xs K
-  obtain ⟨N, n, n0, n1⟩ := M.IsGeodesicDistanceProfile.flat I (L := fun s ↦ l⁻¹ * D (γ s) z)
-    ⟨Z, _, z, γ, I.scale h _ (inv_pos.2 hFirstCoordinateCase), fun s a t b ↦ by simp only [g s a t b]; field_simp,
-      fun _ ↦ rfl⟩
+  rcases M.IsGeodesicDistanceProfile.flat I (L := fun s ↦ l⁻¹ * D (γ s) z)
+    ⟨Z, _, z, γ, I.scale h _ (inv_pos.2 hFirstCoordinateCase), fun s a t b ↦ by simp only [g s a t b]
+                                                                                field_simp,
+      fun _ ↦ rfl⟩ with ⟨N, n, n0, n1⟩
   have sq {a r} (hr : N a ≤ r) := pow_le_pow_left₀ (by simpa using I.nonneg n.1 a 0) hr 2
   have p := (normalized_plane_parallelogram n (0, -1) (1, 0)).ge.trans (add_le_add
     (sq (by simpa using n1 1 (by norm_num))) (sq (by simpa using n1 (-1) (by norm_num))))
-  rw [n0, n.2.2] at p; field_simp at p; linarith
+  rw [n0, n.2.2] at p
+  field_simp at p
+  linarith
 open Set in
 /-- The sum of squared diagonal distances of a quadrilateral is at most the sum of its squared side distances. -/
 lemma sq_diagonals_le_sum_sq_sides (x y v u) :
     D x v ^ 2 + D y u ^ 2 ≤ D x y ^ 2 + D v y ^ 2 + D v u ^ 2 + D x u ^ 2 := by
   have I := spec_has_geodesic_distance_xs K
-  obtain ⟨W, E, i, m, hW, hi, m1, hAuxiliaryIdentity, -⟩ := I.sat h
+  rcases I.sat h with ⟨W, E, i, m, hW, hi, m1, hAuxiliaryIdentity, -⟩
   have nn := I.nonneg hW
   have hm : ∀ r ∈ Icc (0:ℝ) 1, ∀ r' ∈ Icc (0:ℝ) 1,
       E (m x v r) (m x v r') = |r - r'| * D x v := fun r hr r' hr' ↦ by
     refine (hAuxiliaryIdentity x v r hr r' hr').antisymm ?_
-    have a := (m1 x v r hr).1; have a' := (m1 x v r' hr').1
+    have a := (m1 x v r hr).1
+    have a' := (m1 x v r' hr').1
     rw [hi] at a a'
     rw [← abs_of_nonneg (I.nonneg h x v), ← abs_mul, abs_le]
     constructor <;> linarith [I.upperTriangularBound hW (i x) (m x v r) (m x v r'),
       I.upperTriangularBound hW (i x) (m x v r') (m x v r), I.comm hW (m x v r) (m x v r')]
-  have k (z) : 2 * E (m x v (1 / 2)) (i z) ^ 2 + D x v ^ 2 / 2 ≤ D x z ^ 2 + D v z ^ 2 := by
+  have k z : 2 * E (m x v (1 / 2)) (i z) ^ 2 + D x v ^ 2 / 2 ≤ D x z ^ 2 + D v z ^ 2 := by
     have e0 := pow_le_pow_left₀ (nn ..) (show E (m x v 0) (i z) ≤ D x z by
       linarith [I.upperTriangularBound hW (m x v 0) (i x) (i z), I.comm hW (m x v 0) (i x),
         (m1 x v 0 (by simp)).1, hi x z]) 2
@@ -1267,23 +1271,21 @@ lemma sq_diagonals_le_sum_sq_sides (x y v u) :
     · have b r (hr : r ∈ Icc (0:ℝ) 1) := pow_le_pow_left₀ (nn ..)
         ((I.upperTriangularBound hW (m x v (1 / 2)) (m x v r) (i z)).trans_eq
           (by rw [hm _ (by norm_num) r hr, ← hFirstCoordinateCase, mul_zero, zero_add])) 2
-      rw [← hFirstCoordinateCase]; linarith [b 0 (by simp), b 1 (by simp)]
+      rw [← hFirstCoordinateCase]
+      linarith [b 0 (by simp), b 1 (by simp)]
     have b (c σ : ℝ) (e : |σ| = 1 / 4) (H : ∀ s ∈ Icc (-1:ℝ) 2, c + s * σ ∈ Icc (0:ℝ) 1) :=
       geodesic_midpoint_sq_distance_le hW (γ := fun s ↦ m x v (c + s * σ)) (l := D x v / 4) (by positivity)
         (fun s a t b ↦ by
-          rw [hm _ (H s a) _ (H t b), add_sub_add_left_eq_sub, ← sub_mul, abs_mul, e]; ring) (i z)
-    have val_table_size_le_pow := b (1 / 4) (1 / 4) (by norm_num) fun s a ↦ ⟨by linarith [a.1], by linarith [a.2]⟩
-    have two_mul_denom_lt_pow := b (1 / 2) (1 / 4) (by norm_num) fun s a ↦ ⟨by linarith [a.1], by linarith [a.2]⟩
-    have first_block_card_le_two_pow_time := b (3 / 4) (-(1 / 4)) (by norm_num) fun s a ↦ ⟨by linarith [a.2], by linarith [a.1]⟩
-    norm_num at val_table_size_le_pow two_mul_denom_lt_pow first_block_card_le_two_pow_time ⊢; linarith
+          rw [hm _ (H s a) _ (H t b), add_sub_add_left_eq_sub, ← sub_mul, abs_mul, e]
+          ring) (i z)
+    have u := b (1 / 4) (1 / 4) (by norm_num) fun s a ↦ by constructor <;> linarith [a.1, a.2]
+    have v := b (1 / 2) (1 / 4) (by norm_num) fun s a ↦ by constructor <;> linarith [a.1, a.2]
+    have w := b (3 / 4) (-(1 / 4)) (by norm_num) fun s a ↦ by constructor <;> linarith [a.1, a.2]
+    norm_num at u v w ⊢
+    linarith
   have t := pow_le_pow_left₀ (nn ..) (I.upperTriangularBound hW (i y) (m x v (1 / 2)) (i u)) 2
   rw [hi, I.comm hW (i y)] at t
   linarith [k y, k u, sq_nonneg (E (m x v (1 / 2)) (i y) - E (m x v (1 / 2)) (i u))]
-omit h
-
-variable {L P Q Θ : Type} [Fintype L] [DecidableEq L] [Fintype P] [DecidableEq P] [Fintype Q]
-  [Fintype Θ]
-
 end
 end LiftedFiltration
 end
