@@ -26,7 +26,7 @@ theorem exists_frobenius_invariant_shukta : ∃ A : ArithmeticShukta, HasExactLo
   obtain ⟨P⟩ := m'.nonempty_lifted_shukta_model
   obtain ⟨Z⟩ := P.nonempty_shukta_construction_data
   obtain ⟨A, h1, h2⟩ := Z.exists_exact_frobenius_shukta
-  exact ⟨A, h1, fun P _ _ _ _ t S ↦ h2 P t S⟩
+  aesop
 
 end ShuktaAnalysis
 end
@@ -46,21 +46,17 @@ theorem abs_norm_eq_and_discr_of_split {P} (hP : P ∈ completelySplitPrimeSet L
   unfold arithmeticFrobeniusShare at h1
   split_ifs at h1 with hc
   swap
-  · exact absurd h1 zero_ne_one
+  · simp_all
   refine ⟨?_, hc.2⟩
   have hB :=
     (finite_primes_over_int_span (L := L) P).to_subtype
-  have hSideCondition : (Nat.card {Q : Ideal (𝓞 L) // Q ∈ (span {(P : ℤ)}).primesOver (𝓞 L)} : ℝ) ≠ 0 := by
-    intro h0
-    rw [h0, div_zero] at h1
-    exact zero_ne_one h1
-  rw [div_eq_one_iff_eq hSideCondition, Nat.cast_inj] at h1
+  rw [div_eq_one_iff_eq (by
+    aesop), Nat.cast_inj] at h1
   let f : {Q : Ideal (𝓞 L) // Q ∈ (span {(P : ℤ)}).primesOver (𝓞 L) ∧
       IsArithFrobAt ℤ (1 : L ≃ₐ[ℚ] L) Q} →
       {Q : Ideal (𝓞 L) // Q ∈ (span {(P : ℤ)}).primesOver (𝓞 L)} := fun Q ↦ ⟨Q.1, Q.2.1⟩
   have hf : Function.Injective f := fun a b hab ↦ Subtype.ext (by
-    have := congrArg (fun Q ↦ Q.1) hab
-    simpa [f] using this)
+    aesop)
   obtain ⟨a, ha⟩ := (hf.bijective_of_nat_card_le h1.ge).2 ⟨𝔓, hPrimeSupportCondition⟩
   have ha' := congrArg Subtype.val ha
   have hF := a.2.2
@@ -73,19 +69,17 @@ theorem exists_residue_hom_with_kernel {P : ℕ} [hPf : Fact P.Prime] {𝔓}
     ∃ ι : 𝓞 L →+* AlgebraicClosure (ZMod P), RingHom.ker ι = 𝔓 := by
   have hP := hPf.out
   have hmax := is_maximal_of_mem_primes_over_prime hP hPrimeSupportCondition
-  have := finite_quotient_of_mem_primes_over hP hPrimeSupportCondition
   let := Ideal.Quotient.field 𝔓
-  have hPrimeCastMemResidueIdeal : ((P : ℤ) : 𝓞 L) ∈ 𝔓 := by
-    have := hPrimeSupportCondition.2
-    have h := Ideal.over_def 𝔓 (Ideal.span {(P : ℤ)})
-    have hm : (P : ℤ) ∈ 𝔓.under ℤ := by rw [← h]; exact Ideal.subset_span rfl
-    simpa [Ideal.under, Ideal.mem_comap] using hm
   have : CharP (𝓞 L ⧸ 𝔓) P := by
     refine (CharP.charP_iff_prime_eq_zero hP).2 ?_
     rw [← map_natCast (Ideal.Quotient.mk 𝔓), Ideal.Quotient.eq_zero_iff_mem]
-    simpa using hPrimeCastMemResidueIdeal
+    simpa using (by
+    have := hPrimeSupportCondition.2
+    have h := Ideal.over_def 𝔓 (Ideal.span {(P : ℤ)})
+    have hm : (P : ℤ) ∈ 𝔓.under ℤ := by rw [← h]
+                                        simp
+    simp_all)
   let := ZMod.algebra (𝓞 L ⧸ 𝔓) P
-  have : Module.Finite (ZMod P) (𝓞 L ⧸ 𝔓) := Module.Finite.of_finite
   let j := IsAlgClosed.lift (R := ZMod P) (S := 𝓞 L ⧸ 𝔓) (M := AlgebraicClosure (ZMod P))
   refine ⟨j.toRingHom.comp (Ideal.Quotient.mk 𝔓), ?_⟩
   ext x
@@ -115,23 +109,16 @@ theorem frob_share_eq_card_homs_div_finrank {P : ℕ} [Fact P.Prime] (hd : ¬ (P
     let e : {ι : S // g ι = Q} ≃
         {ι : 𝓞 L →+* AlgebraicClosure (ZMod P) | ker ι = ker ι₀} :=
       { toFun := fun ι ↦ ⟨ι.1.1, by
-          have h := congrArg Subtype.val ι.2
-          simp only [g] at h
-          change ker ι.1.1 = ker ι₀
-          rw [h, hChosenResidueKernel]⟩
+          aesop⟩
         invFun := fun ι ↦ ⟨⟨ι.1, (residue_frob_iff_is_arith_frob P ι.1 σ).2 (by
-            have h : ker ι.1 = Q.1 := by rw [ι.2, hChosenResidueKernel]
-            rw [h]; exact Q.2.2)⟩, Subtype.ext (by
-            change ker ι.1 = Q.1
-            rw [ι.2, hChosenResidueKernel])⟩
+            aesop)⟩, Subtype.ext (by
+            aesop)⟩
         left_inv := fun ι ↦ rfl
         right_inv := fun ι ↦ rfl }
-    have hinj := iterate_frobenius_residue_injective P ι₀
     have hScaledSetEquality := residue_homs_same_kernel_eq_frob_orbit P ι₀
-    have hcard : Nat.card {ι : S // g ι = Q} = Q.1.inertiaDeg ℤ := by
-      rw [Nat.card_congr e, hScaledSetEquality, Nat.card_range_of_injective hinj, Nat.card_eq_fintype_card,
-        Fintype.card_fin, hChosenResidueKernel]
-    refine ⟨hcard, ?_⟩
+    refine ⟨(by
+      rw [Nat.card_congr e, hScaledSetEquality, Nat.card_range_of_injective (iterate_frobenius_residue_injective P ι₀), Nat.card_eq_fintype_card,
+        Fintype.card_fin, hChosenResidueKernel]), ?_⟩
     have : Finite (Set.range (fun i : Fin ((ker ι₀).inertiaDeg ℤ) ↦
         (iterateFrobenius (AlgebraicClosure (ZMod P)) P i).comp ι₀)) := Set.finite_range _
     rw [← hScaledSetEquality] at this
@@ -142,25 +129,22 @@ theorem frob_share_eq_card_homs_div_finrank {P : ℕ} [Fact P.Prime] (hd : ¬ (P
   have := fun Q ↦ (hFiberCardOrComparison Q).2
   have hS : Nat.card S = ∑ Q : T, Q.1.inertiaDeg ℤ := by
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv g), Nat.card_sigma]
-    exact sum_congr rfl fun Q _ ↦ (hFiberCardOrComparison Q).1
-  have hg : ∀ Q : T, Nat.card {Q : Ideal (𝓞 L) // Q ∈ stableModel} * Q.1.inertiaDeg ℤ =
-      Module.finrank ℚ L := fun Q ↦ card_primes_mul_inertia_deg_eq_finrank hP hd Q.2.1
+    simp_all
   have hmul : Nat.card S * Nat.card {Q : Ideal (𝓞 L) // Q ∈ stableModel} =
       Nat.card T * Module.finrank ℚ L := by
     rw [hS, sum_mul]
     calc ∑ Q : T, Q.1.inertiaDeg ℤ * Nat.card {Q : Ideal (𝓞 L) // Q ∈ stableModel}
         = ∑ _Q : T, Module.finrank ℚ L :=
-          sum_congr rfl fun Q _ ↦ by rw [mul_comm]; exact hg Q
+          sum_congr rfl fun Q _ ↦ by rw [mul_comm]
+                                     exact (fun Q ↦ card_primes_mul_inertia_deg_eq_finrank hP hd Q.2.1) Q
       _ = Nat.card T * Module.finrank ℚ L := by
-          rw [sum_const, card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
-  have hB : (Nat.card {Q : Ideal (𝓞 L) // Q ∈ stableModel} : ℝ) ≠ 0 := by
-    exact_mod_cast card_primes_over_prime_ne_zero hP
-  have hDenominatorCondition : (Module.finrank ℚ L : ℝ) ≠ 0 := by
-    exact_mod_cast (Module.finrank_pos (R := ℚ) (M := L)).ne'
+          simp
   unfold arithmeticFrobeniusShare
   simp only [hP, hd, not_false_eq_true, and_self, ↓reduceIte]
-  rw [div_eq_div_iff hB hDenominatorCondition]
-  exact_mod_cast (by rw [mul_comm (Nat.card T)] at hmul; linarith [hmul] : _ = _)
+  rw [div_eq_div_iff (by
+    exact_mod_cast card_primes_over_prime_ne_zero hP) (by
+    exact_mod_cast (Module.finrank_pos (R := ℚ) (M := L)).ne')]
+  exact_mod_cast (by linarith : _ = _)
 
 end ShuktaAnalysis
 namespace ShuktaAnalysis
@@ -181,12 +165,10 @@ theorem nat_cast_not_mem_prime_over_of_lt {Q m : ℕ} (hQ : Q.Prime) {𝔓}
     (m : 𝓞 L) ∉ 𝔓 := by
   intro hmem
   have := hPrimeSupportCondition.2
-  have h := over_def 𝔓 (span {(Q : ℤ)})
   have hu : (m : ℤ) ∈ 𝔓.under ℤ := by
-    rw [under, mem_comap, map_natCast]
-    exact hmem
-  rw [← h, mem_span_singleton] at hu
-  have := Int.le_of_dvd (by exact_mod_cast hm) hu
+    simp_all
+  rw [← (over_def 𝔓 (span {(Q : ℤ)})), mem_span_singleton] at hu
+  have := Int.le_of_dvd (by simp_all) hu
   omega
 
 open Ideal in
@@ -208,8 +190,7 @@ theorem exists_balanced_split_prime_generator [IsGalois ℚ L] :
   have hn := (abs_norm_eq_and_discr_of_split hP hPrimeSupportCondition).1
   obtain ⟨π, -, -, hσ, 𝔪, hSpanningFamily, hnorm, hdvd⟩ := h 𝔓 (ne_bot_of_mem_primes_over_prime hPp hPrimeSupportCondition)
   refine ⟨𝔓, 𝔪, π, hPrimeSupportCondition, hn, hSpanningFamily, Nat.le_floor hnorm, hdvd, fun σ ↦ ?_⟩
-  rw [← hn]
-  exact hσ σ
+  simp_all
 
 end ShuktaAnalysis
 namespace ShuktaAnalysis.HasShortIntervalPrimeSupport
@@ -222,7 +203,7 @@ open Ideal in
 theorem generator_mem_prime_of_span_eq_mul {𝔓 𝔪} {π : 𝓞 L} (h : span {π} = 𝔓 * 𝔪) :
     π ∈ 𝔓 := by
   have hle := h ▸ (mul_le_left : 𝔓 * 𝔪 ≤ 𝔓)
-  exact (span_singleton_le_iff_mem 𝔓).mp hle
+  bound
 
 open Ideal in
 /-- When the bounded auxiliary ideal divides an integer below the rational prime, the product generator has prime ideal valuation one. -/
@@ -230,11 +211,10 @@ theorem generator_not_mem_prime_sq {P m₀ : ℕ} (hP : P.Prime) (hm : 0 < m₀)
     {𝔓 𝔪} {π} (hPrimeSupportCondition : 𝔓 ∈ (span {(P : ℤ)}).primesOver (𝓞 L))
     (h : span {π} = 𝔓 * 𝔪) (hPrincipalIdealEqMulOfDvd : 𝔪 ∣ span {(m₀ : 𝓞 L)}) : π ∉ 𝔓 ^ 2 := by
   intro hπ
-  have hSideCondition := ne_bot_of_mem_primes_over_prime hP hPrimeSupportCondition
   have h1 : 𝔓 ^ 2 ∣ 𝔓 * 𝔪 := by
     rw [dvd_iff_le, ← h, span_le, Set.singleton_subset_iff]
-    exact hπ
-  rw [pow_two, mul_dvd_mul_iff_left hSideCondition] at h1
+    simp_all
+  rw [pow_two, mul_dvd_mul_iff_left (ne_bot_of_mem_primes_over_prime hP hPrimeSupportCondition)] at h1
   exact nat_cast_not_mem_prime_over_of_lt hP hPrimeSupportCondition hm hInterpolationLevel (le_of_dvd h1 (nat_cast_mem_ideal_of_dvd_span hPrincipalIdealEqMulOfDvd))
 
 open Ideal in
@@ -246,17 +226,12 @@ theorem other_prime_generator_not_mem {P Q m₀ : ℕ} (hP : P.Prime) (hQ : Q.Pr
     (hPrincipalIdealEqMulOfDvd : 𝔪 ∣ span {(m₀ : 𝓞 L)}) : H ∉ 𝔓 := by
   intro hH
   have hp := hPrimeSupportCondition.1
-  have hle : 𝔔 * 𝔪 ≤ 𝔓 := by
+  rcases hp.mul_le.mp (by
     rw [← h, span_le, Set.singleton_subset_iff]
-    exact hH
-  rcases hp.mul_le.mp hle with h1 | h1
-  · have hWeightNonnegative : 𝔔 ≠ ⊥ := by
-      rintro rfl
-      rw [absNorm_bot] at hOtherPrimeIdealNorm
-      exact hQ.ne_zero hOtherPrimeIdealNorm.symm
-    have heq := (hPrimeOverMembershipOrPrimality.isMaximal hWeightNonnegative).eq_of_le hp.ne_top h1
-    rw [heq, hFirstPrimeIdealNorm] at hOtherPrimeIdealNorm
-    exact hPQ hOtherPrimeIdealNorm
+    simp_all) with h1 | h1
+  · have heq := (hPrimeOverMembershipOrPrimality.isMaximal (by
+      aesop)).eq_of_le hp.ne_top h1
+    simp_all
   · exact nat_cast_not_mem_prime_over_of_lt hP hPrimeSupportCondition hm hInterpolationLevel (h1 (nat_cast_mem_ideal_of_dvd_span hPrincipalIdealEqMulOfDvd))
 
 open Ideal in
@@ -275,16 +250,12 @@ theorem exists_small_quotient_of_residue_eq {m₀ : ℕ} (hm : 0 < m₀) {π H} 
     ∃ w : 𝓞 L, π = H + m₀ * w ∧ house (w : L) ≤ t := by
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton] at hq
   obtain ⟨w, hw⟩ := hq
-  refine ⟨w, by rw [← hw]; ring, ?_⟩
-  have hm' : (0 : ℝ) < m₀ := by exact_mod_cast hm
-  have ht := (mul_nonneg_iff_of_pos_left hm').mp ((house_nonneg _).trans hh)
+  refine ⟨w, by grind, ?_⟩
+  have ht := (mul_nonneg_iff_of_pos_left (by simp_all)).mp ((house_nonneg _).trans hh)
   rw [house_le_iff_all_embedding_norms ht]
   intro φ
   have h2 := (house_le_iff_all_embedding_norms (by positivity)).mp hh φ
-  rw [hw] at h2
-  push_cast at h2
-  rw [map_mul, map_natCast, norm_mul, Complex.norm_natCast] at h2
-  exact le_of_mul_le_mul_left h2 hm'
+  simp_all
 
 end ShuktaAnalysis.HasShortIntervalPrimeSupport
 namespace ShuktaAnalysis
@@ -320,7 +291,7 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
   have hd : 0 < d := finrank_pos
   obtain ⟨cg, gBound, hcg, hGBound, hgen⟩ := exists_balanced_split_prime_generator L
   set m₀ : ℕ := Nat.factorial ⌈gBound⌉₊ with hm₀
-  have hm : 0 < m₀ := Nat.factorial_pos _
+  have hm : 0 < m₀ := by positivity
   have hm' : (0 : ℝ) < m₀ := by exact_mod_cast hm
   choose! selectedPrimeIdeals selectedAuxiliaryIdeals selectedPrimeGenerators hGeneratedFamilyBound using hgen
   have hSideCondition : span {(m₀ : 𝓞 L)} ≠ ⊥ := by
@@ -384,7 +355,7 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
     gcongr
     exact short_interval_box_count_le hd hm hGBound.le window_error_nonneg hζ1 hWindowStartNonneg
   set b : ℝ := c * Y₀ * ζ ^ (d + 1) / K with hb
-  have hWitnessSecondCondition : 0 < b := by rw [hb]; positivity
+  have hWitnessSecondCondition : 0 < b := by positivity
   have hBucketPrimeSetNonempty : T.Nonempty := by
     by_contra h
     rw [Finset.not_nonempty_iff_eq_empty] at h
@@ -424,8 +395,8 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
     obtain ⟨h1, h2⟩ := hShiftsTranslateCoordinate φ
     constructor
     · calc (Y : ℝ) ^ ((1 : ℝ) / d) = 1 / cg * (cg * (Y : ℝ) ^ ((1 : ℝ) / d)) := by
-            rw [← mul_assoc, one_div_mul_cancel hcg.ne', one_mul]
-        _ ≤ C * ‖φ (selectedPrimeGenerators Y : L)‖ := mul_le_mul hInvGeneratorLowerLeConstant h1 (by positivity) hGrowthOrNonneg.le
+            field_simp
+        _ ≤ C * ‖φ (selectedPrimeGenerators Y : L)‖ := by bound
     · exact h2.trans (mul_le_mul_of_nonneg_right hHighParameterDominates (by positivity))
   · intro P hP
     rw [Finset.mem_erase] at hP
@@ -436,14 +407,14 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
     obtain ⟨hClusterPrimeLiesOver, hDepthLogPrimeBudget, hClusterGeneratorSpanEq, -, hClusterAuxIdealDvdModulus, -⟩ := hGeneratedFamilyBound P hPs
     have hPp := hPs.1
     have hImageMonotone : Y < P := lt_of_le_of_ne (F.min'_le P hPairLineF) (Ne.symm hWindowBaseLtPrime)
-    have hInterpolationLevel : m₀ < P := hModLeQ2.trans hImageMonotone
+    have hInterpolationLevel : m₀ < P := by omega
     have hSecondaryComparison := hExtensionCompatibility.trans hFixedFirst.symm
     simp only [hNormOrOrbitWitness, Prod.mk.injEq] at hSecondaryComparison
     obtain ⟨hLowerEndpoint, hUpperEndpoint, hq3⟩ := hSecondaryComparison
     refine ⟨hPs, hImageMonotone, ?_, hClusterPrimeLiesOver,
       other_prime_generator_not_mem hPp center_le_prime hm hInterpolationLevel hWindowBaseLtPrime hClusterPrimeLiesOver hDepthLogPrimeBudget hBasePrimeLiesOver.1 hDigitCountMulLogYLe hBaseGeneratorSpanEq hBaseAuxIdealDvdModulus, ?_⟩
     · have hRelativeWindowLengthPos : 0 < ζ * Y₀ := by positivity
-      have e1 : (P : ℝ) / (ζ * Y₀)     < ⌊(P : ℝ) / (ζ * Y₀)⌋₊ + 1 := Nat.lt_floor_add_one _
+      have e1 : (P : ℝ) / (ζ * Y₀)     < ⌊(P : ℝ) / (ζ * Y₀)⌋₊ + 1 := by bound
       have e2 : (⌊(Y : ℝ) / (ζ * Y₀)⌋₊ : ℝ) ≤ (Y : ℝ) / (ζ * Y₀) := Nat.floor_le (by positivity)
       rw [hq3] at e1
       have hFirstDerivedBound : (P : ℝ) / (ζ * Y₀) < (Y : ℝ) / (ζ * Y₀) + 1 := by linarith
@@ -453,7 +424,8 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
         have h3 := house_sub_le_of_same_arch_cell hs0 hUpperEndpoint
         push_cast
         calc _ ≤ 2 * s := h3
-          _ = _ := by rw [hs]; ring
+          _ = _ := by rw [hs]
+                      ring
       obtain ⟨w, hw, hUnitIterateGap⟩ := exists_small_quotient_of_residue_eq hm hLowerEndpoint hh
       refine ⟨w, hUnitIterateGap.trans ?_, ?_, ?_⟩
       · gcongr
@@ -467,8 +439,7 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
       Real.log_le_log (by exact_mod_cast center_le_prime.pos) hSecondLowerBound
     have hl := log_node_abs_le_sq Y₀ ζ hPowerLeInitialDyadicStart hζ
     have hmid : c / (2 * K) * Y₀ * ζ ^ (d + 1) = b / 2 := by
-      rw [hb]
-      field_simp
+      ring
     have hlhs : ζ ^ (d + 1) * Y / C ≤ b / 2 := by
       rw [div_le_iff₀ hGrowthOrNonneg]
       calc ζ ^ (d + 1) * Y ≤ ζ ^ (d + 1) * (2 * Y₀) := by gcongr
@@ -476,7 +447,7 @@ theorem exists_short_split_prime_cluster {A : ℝ} (hA : 0 < A) :
           rw [hb]
           field_simp
           ring
-        _ ≤ b / 2 * C := mul_le_mul_of_nonneg_left hFourBoxConstantDivMassLe (by linarith)
+        _ ≤ b / 2 * C := by bound
     linarith
 
 end ShuktaAnalysis

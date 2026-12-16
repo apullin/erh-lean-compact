@@ -42,15 +42,13 @@ private theorem pairing_partition_eq_reduced_of_fixed [W.IsDense] {n j : ℕ} (h
   have e : kernelPartitionFiltration W E =
       kernelPartitionFiltration W (restrictZModDigitCoordinates p (range n \ range j) E) ⊞₂ kernelPartitionFiltration W (restrictZModDigitCoordinates p (range j) E) := by
     rw [cone_box_comm, ← (partition_joint_eq_box_of_indep hi.symm).1, partition_eq_full_digit_tuple (j := n)]
-    refine partitionFiltration_eq_of_mutual_factor ((digit_restriction_factors_iff).2 fun ω ω' e i hi' ↦ ?_) (factors_through_digits_of_agreement fun ω ω' e ↦
+    refine partitionFiltration_eq_of_mutual_factor (digit_restriction_factors_iff.2 fun ω ω' e i hi' ↦ ?_) (factors_through_digits_of_agreement fun ω ω' e ↦
       Prod.ext (funext fun i ↦ e i (hs i.2)) (funext fun i ↦ e i (sdiff_subset i.2)))
     by_cases h : i < j
     · exact congrFun (congrArg Prod.fst e) ⟨i, mem_range.2 h⟩
-    · exact congrFun (congrArg Prod.snd e) ⟨i, mem_sdiff.2 ⟨hi', by simpa using h⟩⟩
-  have hx' :=
-    hx.mono (factors_through_digits_of_agreement fun ω ω' e ↦ (truncate_eq_iff_low_digits_eq hj).2 fun l hl ↦ e l (mem_range.2 hl))
+    · exact congrFun (congrArg Prod.snd e) ⟨i, mem_sdiff.2 ⟨hi', by simp_all⟩⟩
   rw [e, partition_truncate_eq_low_digits hj]
-  exact pairing_box_right_of_indep hi (partitionFiltration_replication_bound hu.snd.1) (partitionFiltration_fixed_by_stabilizer hu.snd.1) (partitionFiltration_fixed_by_stabilizer hu.joint_uniform_fst.1) hx'
+  exact pairing_box_right_of_indep hi (partitionFiltration_replication_bound hu.snd.1) (partitionFiltration_fixed_by_stabilizer hu.snd.1) (partitionFiltration_fixed_by_stabilizer hu.joint_uniform_fst.1) (hx.mono (factors_through_digits_of_agreement fun ω ω' e ↦ (truncate_eq_iff_low_digits_eq hj).2 fun l hl ↦ e l (mem_range.2 hl)))
 
 namespace FiltrationMatrixInput
 variable (S : FiltrationMatrixInput D)
@@ -81,9 +79,8 @@ theorem lifted_level_unit_invariant (hγ : IsSupportedDigitWeight p γ) (hj : j 
 theorem lifted_level_ray_equiv_weighted (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) (hE : IsLocallyUniform E) :
     IsReductionCompatible (truncationSumFiltration W n E) (S.G γ n j E) (weightedDigitFiltration D n (fun i ↦ if i < j then γ else 0) E) := by
   have hr := PrimePowerLiftAssembly.lower_truncation_uniform hj hE
-  have h := level_approx_pull_forward hj hE (S.partial_digit_stabilizer_fixed hγ hj hE) ((weighted_digit_filtration_regular (D := D) fun _ ↦ hγ.1).eqv.idempotent_fixes_image hr)
-    (S.tendsto_of_approximation γ j _ hγ hr)
-  convert h using 1
+  convert (level_approx_pull_forward hj hE (S.partial_digit_stabilizer_fixed hγ hj hE) ((weighted_digit_filtration_regular (D := D) fun _ ↦ hγ.1).eqv.idempotent_fixes_image hr)
+    (S.tendsto_of_approximation γ j _ hγ hr)) using 1
   exact (weighted_digits_up_eq_zero_extend hj (fun _ ↦ hγ.1) hE).symm
 
 theorem lifted_level_pairing_and_norm (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) (hE : IsLocallyUniform E) :
@@ -93,27 +90,23 @@ theorem lifted_level_pairing_and_norm (hγ : IsSupportedDigitWeight p γ) (hj : 
 
 private def low (γ : ℝ → ℝ≥0) (j : ℕ) : ℕ → ℝ → ℝ≥0 := fun i ↦ if i < j then γ else 0
 
-omit [W.IsDense] in
 private theorem assembled_digit_filtration_comparison (hγ : IsSupportedDigitWeight p γ) (j i : ℕ) : IsDigitWeight p (low γ j i) := by
   unfold low
   split_ifs
   exacts [hγ.1, WeightedDigitAssembly.isDigitWeight_zero]
 
-omit [W.IsDense] in
 private theorem is_digit_weight_compl_indicator : IsDigitWeight p (1 - openDigitIntervalIndicator p) := WeightedDigitAssembly.isDigitWeight_one.subtractProfiles is_supported_digit_weight_open_indicator.1.1
 
-omit [W.IsDense] in
 private theorem small_bias_mul_digit_compl_eq_zero (hγ : IsSupportedDigitWeight p γ) μ : (γ μ * (1 - openDigitIntervalIndicator p : ℝ → ℝ≥0) μ : ℝ) = 0 := by
   by_cases h : μ ∈ openDigitInterval p
   · simp [openDigitIntervalIndicator, h]
   · simp [hγ.2 μ h]
 
-omit [W.IsDense] [Fact p.Prime] in
+omit [Fact p.Prime] in
 private theorem digit_indicator_add_compl : openDigitIntervalIndicator p + (1 - openDigitIntervalIndicator p) = 1 := by
   ext μ
   by_cases h : μ ∈ openDigitInterval p <;> simp [openDigitIntervalIndicator, h]
 
-omit [W.IsDense] in
 private theorem weight_le_smul_digit_indicator (hγ : IsSupportedDigitWeight p γ) (le : ∀ μ, γ μ ≤ lam) : γ ≤ lam • openDigitIntervalIndicator p := fun μ ↦ by
   by_cases h : μ ∈ openDigitInterval p
   · simpa [openDigitIntervalIndicator, h] using le μ
@@ -127,15 +120,14 @@ include S in
 private theorem inner_prod_map_shift_eq_sub (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) (hE : IsLocallyUniform E) {δ : ℕ → ℝ → ℝ≥0}
     (hδ : ∀ i, IsDigitWeight p (δ i)) :
     conePairing (weightedDigitFiltration D n (low γ j) E) (weightedDigitFiltration D n δ E) = ∑ i ∈ range j, digitWeightPairing p γ (δ i) := by
-  rw [(weighted_digits_add_smul_pairing (assembled_digit_filtration_comparison hγ j) hδ 1 hE).2.2, D.digit_measure_eq_logDigitMeasure (by have := S.seven_le_prime; omega)]
+  rw [(weighted_digits_add_smul_pairing (assembled_digit_filtration_comparison hγ j) hδ 1 hE).2.2, D.digit_measure_eq_logDigitMeasure (by have := S.seven_le_prime
+                                                                                                                                          omega)]
   have e : ∀ i, ∫ μ, (low γ j i μ * δ i μ : ℝ) ∂logDigitMeasure p = if i < j then digitWeightPairing p γ (δ i) else 0 :=
     fun i ↦ by by_cases h : i < j <;> simp [low, h, digitWeightPairing]
-  simp only [e]
+  simp [e]
   rw [← sum_filter]
   congr 1
-  ext i
-  simp only [mem_filter, mem_range]
-  omega
+  grind
 
 open Finset in
 include S in
@@ -145,10 +137,8 @@ private theorem inner_prod_shift_shift_eq (hγ : IsSupportedDigitWeight p γ) (h
   have e : ∀ i, digitWeightPairing p γ (low γ' j' i) = if i < j' then digitWeightPairing p γ γ' else 0 := fun i ↦ by
     by_cases h : i < j' <;> simp [low, h, digitWeightPairing]
   have r : (range j).filter (· < j') = range (min j j') := by
-    ext i
-    simp only [mem_filter, mem_range]
-    omega
-  simp only [e, ← sum_filter, r, sum_const, card_range, nsmul_eq_mul]
+    aesop
+  simp [e, ← sum_filter, r, sum_const, nsmul_eq_mul]
 
 include S in
 private theorem weighted_filtration_sum_comparison (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) (hE : IsLocallyUniform E) :
@@ -193,7 +183,7 @@ private theorem mem_small_bias_cone_iff_exists_span {x : W.M.F} : Cone (S.small_
 omit [W.IsDense] in
 private theorem partial_digit_mono_depth (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ j') (hj' : j' ≤ n) :
     Le (S.G γ n j) (S.G γ n j') :=
-  WeightedDigitAssembly.shear_compatible_one_iff_le.1 (by simpa using S.sh γ n j j' 0 hγ (hj.trans hj') hj' (by simpa using hj))
+  WeightedDigitAssembly.shear_compatible_one_iff_le.1 (by simpa using S.sh γ n j j' 0 hγ (hj.trans hj') hj' (by simp_all))
 
 private theorem DigitFiltrationRelations.idempotent_fixes_image {S : FiltrationMatrixInput D} (hE : IsLocallyUniform E) {x y : W.M.F} (h : DigitFiltrationRelations S n E x y) : IsFixedOverVariable E x := by
   cases h with
@@ -230,7 +220,7 @@ private theorem exists_compatible_span_frame (hE : IsLocallyUniform E) :
   obtain ⟨opposite_pairs, -, -, pairwise_split, -⟩ := truncation_complement_properties (D := D) hE hB
   refine ⟨_, opposite_pairs, weighted_digit_filtration_set_flat hE, ?_, ?_, ?_, fun x y x' y' ↦ S.window_filtration_sum_pairing hE⟩
   · rintro y ⟨δ, hδ, rfl⟩
-    exact pairwise_split δ hδ
+    simp_all
   · intro x y h
     cases h with
     | jetFiber hγ hj => exact ⟨_, assembled_digit_filtration_comparison hγ _, rfl⟩
@@ -250,7 +240,8 @@ theorem small_bias_cone_is_flat (hE : IsLocallyUniform E) : IsFlatSubcone {x | C
     exact Set.ext fun _ ↦ S.mem_small_bias_cone_iff_exists_span
   obtain ⟨y, h⟩ := S.mem_small_bias_cone_iff_exists_span.1 hx
   obtain ⟨δ, hδ, rfl⟩ := G.matrixSupSubspace_mem_lattice h
-  refine ⟨by simpa using (IsReductionCompatible.zmodBaseDigit hE (by have := S.seven_le_prime; omega) hδ (G.ray_equiv_of_span h)).1 0, ?_⟩
+  refine ⟨by simpa using (IsReductionCompatible.zmodBaseDigit hE (by have := S.seven_le_prime
+                                                                     omega) hδ (G.ray_equiv_of_span h)).1 0, ?_⟩
   exact h.mem_left_box_cone_of_span (fixed_over_variable_is_closed_cone E).1 fun _ _ ↦ DigitFiltrationRelations.idempotent_fixes_image hE
 
 theorem partial_digit_weight_add (hγ : IsSupportedDigitWeight p γ) (hγ' : IsSupportedDigitWeight p γ') (hj : j ≤ n) (hE : IsLocallyUniform E) :
@@ -281,9 +272,9 @@ theorem partial_digit_finset_sum_eq_box {ι : Type} {s : Finset ι} {f : ι → 
     (hj : j ≤ n) (hE : IsLocallyUniform E) : S.G (∑ i ∈ s, f i) n j E = finsetBoxFold s fun i ↦ S.G (f i) n j E := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa [finsetBoxFold] using S.partial_digit_weight_smul IsSupportedDigitWeight.inducedConstruction 0 hj hE
+  | empty => simpa using S.partial_digit_weight_smul IsSupportedDigitWeight.inducedConstruction 0 hj hE
   | insert a s ha ih =>
-    have h := fun i (hi : i ∈ s) ↦ hf i (Finset.mem_insert_of_mem hi)
+    have h := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
     rw [Finset.sum_insert ha, S.partial_digit_weight_add (hf a (Finset.mem_insert_self a s)) (IsSupportedDigitWeight.joinVal h) hj hE, ih h,
       finset_box_fold_insert_of_mem_cone (S.small_bias_cone_is_flat hE).1 ha fun i hi ↦ S.partial_digit_mem_small_bias_cone (hf i hi) hj]
 
@@ -331,11 +322,11 @@ theorem exists_flat_cone_orthogonal_digit_parts {σ} [Fintype σ] [DecidableEq �
   refine ⟨ℒ, hCommonFlatSubcone, fun α x hx ↦ sub α hx, hN, fun α α' x x' e hx hx' ↦ ?_⟩
   have h2 := hE.comp (equal_fiber_sizes_of_surjective_add_hom
     ((Pi.evalAddMonoidHom (fun _ ↦ ZMod (p ^ n)) α).prod (Pi.evalAddMonoidHom _ α'))
-    fun y ↦ ⟨Pi.single α y.1 + Pi.single α' y.2, by simp [e, e.symm]⟩)
+    fun y ↦ ⟨Pi.single α y.1 + Pi.single α' y.2, by simp_all⟩)
   have h1 := (S.small_bias_cone_is_flat (hu α)).2 x hx
   have h := DigitCombination.pairing_box_right_of_indep h2.indep_generated_of_disjoint_supports h1.1 h1.2 (fixed_over_variable_is_closed_cone _).1.zero
     ((S.small_bias_cone_is_flat (hu α')).2 x' hx').2
-  rwa [box_zero_right, cone_pairing_zero_left] at h
+  simp_all
 
 end FiltrationMatrixInput
 end Shukta.DigitFiltrationSynthesis
@@ -431,7 +422,7 @@ variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X]
 omit [CompleteCAT0Space X] in
 /-- A norm-square comparison and the reverse pairing bound force two cone points to coincide. -/
 theorem eq_of_norm_sq_le_and_pairing_ge {u w : X} (h : radialNorm u ^ 2 ≤ radialNorm w ^ 2) (h' : radialNorm w ^ 2 ≤ conePairing u w) :
-    u = w := dist_le_zero.1 (by nlinarith [dist_nonneg (x := u) (y := w), dist_sq_eq_norm_sq_sub_pairing u w])
+    u = w := dist_le_zero.1 (by nlinarith [dist_sq_eq_norm_sq_sub_pairing u w])
 
 
 
@@ -441,8 +432,9 @@ theorem pairing_ge_of_dist_le_and_self_le {t u y : X} {δ} (h : radialNorm t ^ 2
     radialNorm y ^ 2 - 3 * radialNorm u * δ - δ ^ 2 ≤ conePairing u y := by
   have hδ := dist_nonneg.trans tendsto_of_approximation
   have hResidualLimitControl : radialNorm t ≤ radialNorm u := by
-    nlinarith [abs_le.1 (abs_cone_pairing_le_mul_norm t u), radial_norm_nonneg t, radial_norm_nonneg u]
-  have hy : radialNorm y ≤ radialNorm t + δ := by unfold radialNorm; linarith [dist_triangle y t 0, dist_comm y t]
+    nlinarith [abs_le.1 (abs_cone_pairing_le_mul_norm t u), radial_norm_nonneg u]
+  have hy : radialNorm y ≤ radialNorm t + δ := by unfold radialNorm
+                                                  linarith [dist_triangle y t 0, dist_comm y t]
   rw [cone_pairing_comm] at h
   nlinarith [cone_pairing_sub_le_norm_mul_dist u t y, mul_le_mul_of_nonneg_left tendsto_of_approximation (radial_norm_nonneg u), radial_norm_nonneg y]
 
@@ -517,7 +509,7 @@ section WeightOperations
 variable {γ γ' : ℝ → ℝ≥0} {η l : ℝ}
 
 theorem digit_weight_pairing_comm γ γ' : digitWeightPairing p γ γ' = digitWeightPairing p γ' γ := by
-  simp only [digitWeightPairing, mul_comm]
+  grind [digitWeightPairing]
 
 theorem digit_weight_pairing_right_zero γ : digitWeightPairing p γ 0 = 0 := by
   simp [digitWeightPairing]
@@ -541,9 +533,8 @@ theorem half_level_le_window_lower_endpoint (h : FlatLocus p η l) : l / 2 ≤ l
 /-- A flat window's weight has self-pairing equal to its squared lower endpoint times its logarithmic width. -/
 theorem window_weight_self_pairing (h : FlatLocus p η l) :
     digitWeightPairing p (encodedInput η l) (encodedInput η l) = lo η l ^ 2 * windowLogWidth η := by
-  have hWindowLowerEndpointPos : 0 ≤ lo η l := le_trans (by linarith [h.scale_at_least_one]) (half_level_le_window_lower_endpoint h)
   have e : ∀ μ, (encodedInput η l μ : ℝ) * encodedInput η l μ = lo η l ^ 2 * (windowIndicator η l μ : ℝ) := fun μ ↦ by
-    by_cases hμ : μ ∈ truncateAtLevel η l <;> simp [windowIndicator, hμ, Real.coe_toNNReal _ hWindowLowerEndpointPos, sq]
+    by_cases hμ : μ ∈ truncateAtLevel η l <;> simp [windowIndicator, hμ, Real.coe_toNNReal _ (le_trans (by linarith [h.scale_at_least_one]) (half_level_le_window_lower_endpoint h)), sq]
   simp only [digitWeightPairing, e, integral_const_mul, h.integrals_window_indicator_moments.1]
 
 theorem window_pairing_zero_of_endpoint_le {l'} (h : windowUpperEndpoint η l ≤ lo η l') : digitWeightPairing p (encodedInput η l) (encodedInput η l') = 0 := by
@@ -593,19 +584,20 @@ theorem flat_window_errors_le_self_pairing (h : FlatLocus p η l) {t} (ht : 0 < 
     rw [inv_div] at this
     unfold windowLogWidth
     linarith
-  have hL : 15 / 16 * l ≤ lo η l := by unfold lo; nlinarith
+  have hL : 15 / 16 * l ≤ lo η l := by unfold lo
+                                       nlinarith
   set L := lo η l
   have hl : l ^ 2 ≤ 2 * L ^ 2 := by nlinarith
   have hWindowWidthSqLe := mul_le_mul_of_nonneg_right hη width_pos.le
   have weightOffset : 0 ≤ windowLogWidth η := by linarith
   refine ⟨Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩, ?_⟩
   · calc _ = η * η * l ^ 2 * (2 * windowLogWidth η) := by ring
-      _ ≤ t ^ 2 * (3 / 2 * windowLogWidth η) * (2 * L ^ 2) * (2 * windowLogWidth η) := by gcongr; nlinarith
+      _ ≤ t ^ 2 * (3 / 2 * windowLogWidth η) * (2 * L ^ 2) * (2 * windowLogWidth η) := by bound
       _ ≤ _ := by
         nlinarith [mul_nonneg (by positivity :      0 ≤ t ^ 2 * L ^ 2 * windowLogWidth η ^ 2)
           (by nlinarith : 0 ≤ 16 * L ^ 2 - 6)]
   · have := mul_le_mul hl (by nlinarith : η * η ≤ t / 4) (by positivity) (by positivity)
-    nlinarith [mul_le_mul_of_nonneg_right this weightOffset]
+    nlinarith
 end WeightOperations
 
 variable {W : PrimeFiberFilteredSystem p} {D : SingleDigitFiltrationSystem W} [W.IsDense] (S : FiltrationMatrixInput D) {γ γ' : ℝ → ℝ≥0} {n : ℕ}

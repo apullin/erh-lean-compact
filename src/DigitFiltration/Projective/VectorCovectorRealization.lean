@@ -80,9 +80,9 @@ private theorem exists_action_realizing_frame (a : SubspaceSystemAction (finitar
   have h₂ := inv_ne_zero h.second_diagonal_eval_ne_zero
   obtain ⟨g, hNonnegativeOrCompatible, g1, hFirstDualImage, hSecondDualImage⟩ := IsBiorthogonalPair.exists_finitary_map_normalized_pair (u := u) (v := v) (φ := (φ u)⁻¹ • φ) (ψ := (ψ v)⁻¹ •
     ψ)
-    ⟨h.integrable_point_from_shifted_base.smul h₁, h.integrable_shifted_point_from_base.smul h₂, by simp [h.first_diagonal_eval_ne_zero], by simp [h.second_diagonal_eval_ne_zero], by simp [h.eq₁], by simp
+    ⟨h.integrable_point_from_shifted_base.smul h₁, h.integrable_shifted_point_from_base.smul h₂, by simp_all, by simp_all, by simp [h.eq₁], by simp
       [h.eq₂]⟩
-    (by simp [h.first_diagonal_eval_ne_zero]) (by simp [h.second_diagonal_eval_ne_zero])
+    (by simp_all) (by simp_all)
   exact ⟨g, ⟨fun X ↦ by rw [action_on_basis_vector_filtration, hNonnegativeOrCompatible], fun X ↦ by rw [action_on_basis_vector_filtration, g1],
     fun X ↦ by rw [action_on_basis_dual_filtration, hFirstDualImage, X.covector_smul_invariant _ _ h₁], fun X ↦ by rw [action_on_basis_dual_filtration, hSecondDualImage, X.covector_smul_invariant _ _ h₂]⟩⟩
 
@@ -146,7 +146,7 @@ theorem covector_realization_norm_eq (X : ProjectiveDigitRealization a) {φ} (h�
   rw [hg X]
   exact (rank_hom_filtration_norm _ _ _).trans X.opposite_pairs.realization_norm_eq
 
-private theorem basis_covector_eval_self_ne_zero j : coordinateCovector p j (e p j) ≠ 0 := (is_biorthogonal_pair_basis (Nat.succ_ne_self j).symm).first_diagonal_eval_ne_zero
+private theorem basis_covector_eval_self_ne_zero j : coordinateCovector p j (e p j) ≠ 0 := by simp
 
 private theorem basis_filtrations_are_opposite (X : ProjectiveDigitRealization a) (j : ℕ) : ValuedFiltration.IsOppositeFiltration (X.f j) (X.h j) := X.reversed_directions_are_opposite (coordinate_covector_is_finite j)
     (basis_covector_eval_self_ne_zero j)
@@ -181,13 +181,13 @@ theorem AreCompatibleRealizations.symm (h : AreCompatibleRealizations X Y) : Are
   have h' := h.frame_components_mem_parallel_set (is_biorthogonal_pair_basis (p := p) (one_ne_zero (α := ℕ)))
   have k := mutual_filtration_parallelism X.opposite_pairs Y.opposite_pairs h.1 h.2.1
   have k' := mutual_filtration_parallelism X.opposite_pairs (basis_filtrations_are_opposite Y 1) h'.2.2.1 h'.2.2.2
-  exact ⟨k.1, k.2, k'.1, k'.2⟩
+  grind [AreCompatibleRealizations]
 
 theorem AreCompatibleRealizations.congr {X' Y'} (h : AreCompatibleRealizations X Y) (hX : Eqv X X') (hY : Eqv Y Y') : AreCompatibleRealizations X' Y' := by
   have f1 : X'.f 1 = X.f 1 := (hX.F (digit_basis_vector_ne_zero 1)).symm
   have h1 : X'.h 1 = X.h 1 := (hX.H (coordinate_covector_is_finite 1)).symm
   rw [AreCompatibleRealizations, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, ← hX.1, ← hX.2, ← hY.1, ← hY.2, f1, h1]
-  exact h
+  simpa
 
 /-- A compatible vector filtration is parallel to the given opposite pair when its input lies in the covector kernel or the given vector line. -/
 theorem AreCompatibleRealizations.vector_parallel_of_kernel_or_line (h : AreCompatibleRealizations X Y) {d φ v} (hφ : IsFiniteNonzeroCovector p φ) (hd : φ d ≠ 0) (statusFlagWeight : v ≠ 0)
@@ -196,7 +196,7 @@ theorem AreCompatibleRealizations.vector_parallel_of_kernel_or_line (h : AreComp
   · obtain ⟨ψ, fr⟩ := exists_second_covector_of_annihilation hφ hd statusFlagWeight hf
     exact (h.frame_components_mem_parallel_set fr).2.2.1
   · obtain ⟨w, ψ, fr⟩ := exists_biorthogonal_extension_of_eval hφ hd
-    rw [X.vector_smul_invariant c d (by rintro rfl; exact statusFlagWeight (zero_smul _ d))]
+    rw [X.vector_smul_invariant c d (by simp_all)]
     exact (h.frame_components_mem_parallel_set fr).1
 
 /-- A compatible dual filtration is parallel to the opposite pair when its covector annihilates the given vector or lies on the reference dual line. -/
@@ -206,14 +206,15 @@ theorem AreCompatibleRealizations.dual_parallel_of_kernel_or_line (h : AreCompat
   · obtain ⟨v, fr⟩ := exists_second_vector_of_annihilation hφ hd hψ hf
     exact (h.frame_components_mem_parallel_set fr).2.2.2
   · obtain ⟨w, ψ, fr⟩ := exists_biorthogonal_extension_of_eval hφ hd
-    rw [X.covector_smul_invariant c φ (by rintro rfl; exact hψ.1 (zero_smul _ φ))]
+    rw [X.covector_smul_invariant c φ (by rintro rfl
+                                          exact hψ.1 (zero_smul _ φ))]
     exact (h.frame_components_mem_parallel_set fr).2.1
 
 /-- Partial convolutions along any injective enumeration of the vector or dual basis have squared norm equal to their length times the common squared norm. -/
 theorem reindexed_basis_sum_norm_sq (X : ProjectiveDigitRealization a) (ι : ℕ ↪ ℕ) (n) :
     radialNorm (partialConvolution (fun i ↦ X.f (ι i)) n) ^ 2 = radialNorm (X.f 0) ^ 2 * n ∧
       radialNorm (partialConvolution (fun i ↦ X.h (ι i)) n) ^ 2 = radialNorm (X.f 0) ^ 2 * n := by
-  have hi : ∀ {i k : ℕ}, i < k → ι k ≠ ι i := fun h ↦ ι.injective.ne h.ne'
+  have hi : ∀ {i k : ℕ}, i < k → ι k ≠ ι i := by aesop
   exact ⟨partial_convolution_norm_sq_orthogonal (x' := fun i ↦ X.h (ι i)) (fun i ↦ basis_filtrations_are_opposite X _) (fun i ↦ X.vector_realization_norm_eq (digit_basis_vector_ne_zero
     _))
       (fun i k hk ↦ ⟨(basis_filtrations_are_opposite X _).to_param_constraints ((realizations_compatible_self X).vector_parallel_of_kernel_or_line (coordinate_covector_is_finite _) (basis_covector_eval_self_ne_zero _) (digit_basis_vector_ne_zero
@@ -227,7 +228,6 @@ theorem reindexed_basis_sum_norm_sq (X : ProjectiveDigitRealization a) (ι : ℕ
 /-- All four vector and dual pairings between distinct standard indices of two realizations are nonpositive. -/
 private theorem off_diagonal_frame_pairings_nonpos (X Y : ProjectiveDigitRealization a) : (conePairing (X.f 1) (Y.f 0) ≤ 0 ∧ conePairing (X.f 1) (Y.h 0) ≤ 0) ∧
     conePairing (X.h 1) (Y.f 0) ≤ 0 ∧ conePairing (X.h 1) (Y.h 0) ≤ 0 := by
-  have mv := fun i : ℕ ↦ exists_action_realizing_frame a (is_biorthogonal_pair_basis (p := p) (j := succIndexEmbedding i) (Nat.succ_ne_zero i).symm)
   have b := reindexed_basis_sum_norm_sq X succIndexEmbedding
   have go := fun (x : ℕ → M.F) ξ (hb : ∀ n : ℕ, radialNorm (partialConvolution x n) ^ 2 = radialNorm (X.f 0) ^ 2 * n)
     (he : ∀ i, conePairing (x i) ξ = conePairing (x 0) ξ) ↦ pairing_lower_bound_nonpos_of_growth (fun n ↦ (hb n).le) (fun i ↦ (he
@@ -236,7 +236,7 @@ private theorem off_diagonal_frame_pairings_nonpos (X Y : ProjectiveDigitRealiza
     i ↦ ?_⟩,
     go (X.h ∘ succIndexEmbedding) _ (fun n ↦ (b n).2) fun i ↦ ?_, go (X.h ∘ succIndexEmbedding) _ (fun n ↦ (b n).2) fun i ↦
       ?_⟩ <;>
-    obtain ⟨g, hg⟩ := mv i
+    obtain ⟨g, hg⟩ := (fun i : ℕ ↦ exists_action_realizing_frame a (is_biorthogonal_pair_basis (p := p) (j := succIndexEmbedding i) (Nat.succ_ne_zero i).symm)) i
   exacts [(congrArg₂ conePairing (hg.f₁ X) (hg.f₀ Y)).trans (action_preserves_filtration_pairing g _ _),
     (congrArg₂ conePairing (hg.f₁ X) (hg.h₀ Y)).trans (action_preserves_filtration_pairing g _ _),
     (congrArg₂ conePairing (hg.h₁ X) (hg.f₀ Y)).trans (action_preserves_filtration_pairing g _ _),
@@ -307,7 +307,7 @@ private theorem dual_shear_box_eq (X : ProjectiveDigitRealization a) {φ ψ} (h�
     (h : LinearIndependent (ZMod p) ![φ, ψ]) : X.H (φ + ψ) ⊞₂ X.H ψ = X.H φ ⊞₂ X.H ψ := by
   obtain ⟨u, v, fr, h₁, h₂⟩ := exists_biorthogonal_pair_of_dual_indep hφ hψ h
   obtain ⟨g, -, -, rfl, rfl⟩ := fr.exists_finitary_map_normalized_pair h₁ h₂
-  have hneg (φ : DigitCovector p) : (-1 : ZMod p) • φ = -φ := neg_one_smul (ZMod p) φ
+  have hneg (φ : DigitCovector p) := neg_one_smul (ZMod p) φ
   rw [← LinearMap.add_comp, ← X.covector_equivariant g _ (by
     simpa only [projectiveDigitCovector, hneg, neg_sub, sub_neg_eq_add, add_comm] using
       (projective_covector_is_finite ((-1 : ZMod p) : OnePoint (ZMod p))).smul
@@ -319,7 +319,7 @@ theorem vector_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} 
     (hs : Submodule.span (ZMod p) {u, v} = Submodule.span (ZMod p) {u', v'}) :
     X.F u ⊞₂ X.F v = X.F u' ⊞₂ X.F v' :=
   pairing_eq_of_span_eq (P := ⊤) (B := fun u v ↦ X.F u ⊞₂ X.F v) (fun _ _ ↦ cone_box_comm _ _)
-    (fun c u v hc ↦ by simp only [X.vector_smul_invariant c u hc]) (fun _ _ _ _ h ↦ X.vector_shear_box_eq h) trivial trivial
+    (fun c u v hc ↦ by simp [X.vector_smul_invariant c u hc]) (fun _ _ _ _ h ↦ X.vector_shear_box_eq h) trivial trivial
       h hs
 
 /-- The convolution of two independent finite covector filtrations depends only on their span. -/
@@ -328,9 +328,9 @@ theorem dual_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} (h
     (hs : Submodule.span (ZMod p) {u, v} = Submodule.span (ZMod p) {u', v'}) :
     X.H u ⊞₂ X.H v = X.H u' ⊞₂ X.H v' :=
   pairing_eq_of_span_eq (P := finiteCovectorSubmodule p) (B := fun u v ↦ X.H u ⊞₂ X.H v) (fun _ _ ↦ cone_box_comm _ _)
-    (fun c u v hc ↦ by simp only [X.covector_smul_invariant c u hc])
-    (fun _ hu _ statusFlagWeight h ↦ X.dual_shear_box_eq ⟨fun h0 ↦ h.ne_zero 0 (by simpa using h0), hu⟩
-      ⟨fun h0 ↦ h.ne_zero 1 (by simpa using h0), statusFlagWeight⟩ h) hu.2 statusFlagWeight.2 h hs
+    (fun c u v hc ↦ by simp [X.covector_smul_invariant c u hc])
+    (fun _ hu _ statusFlagWeight h ↦ X.dual_shear_box_eq ⟨fun h0 ↦ h.ne_zero 0 (by simp_all), hu⟩
+      ⟨fun h0 ↦ h.ne_zero 1 (by simp_all), statusFlagWeight⟩ h) hu.2 statusFlagWeight.2 h hs
 
 open ValuedFiltration in
 /-- Convolving the two vector and dual directions of a biorthogonal frame gives an opposite pair whose parallel set contains their common parallel points. -/
@@ -363,18 +363,18 @@ theorem const_pairings_zero_of_stabilized_pairs (X : ProjectiveDigitRealization 
     have hComplementaryIdentity := h _ _ statusFlagWeight hψ' hv'
     have hDerivedCompatibility := h _ _ hVanishesAtBasisIndex (coordinate_covector_is_finite n) (basis_covector_eval_self_ne_zero n)
     unfold IsSplitElement at hIntersectionComparison hComplementaryIdentity hDerivedCompatibility
-    constructor <;> linarith
+    grind
   let ι : ℕ ↪ ℕ := ⟨fun i ↦ i + N, add_left_injective N⟩
   have b := reindexed_basis_sum_norm_sq X ι
   have l1 := pairing_lower_bound_nonpos_of_growth (x := X.f ∘ ι) (ξ := unitStep S) (t := conePairing (unitStep S) (X.F v))
-    (fun k ↦ (b k).1.le) fun i ↦ by rw [cone_pairing_comm ((X.f ∘ ι) i)]; exact (c _ (Nat.le_add_left N
-      i)).1.ge
+    (fun k ↦ (b k).1.le) fun i ↦ by rw [cone_pairing_comm ((X.f ∘ ι) i)]
+                                    aesop
   have scaled_q_le_row_capacity := pairing_lower_bound_nonpos_of_growth (x := X.h ∘ ι) (ξ := unitStep S) (t := -conePairing (unitStep S) (X.F v))
-    (fun k ↦ (b k).2.le) fun i ↦ by rw [cone_pairing_comm ((X.h ∘ ι) i)]; exact (c _ (Nat.le_add_left N
-      i)).2.ge
+    (fun k ↦ (b k).2.le) fun i ↦ by rw [cone_pairing_comm ((X.h ∘ ι) i)]
+                                    aesop
   have k := h v ψ statusFlagWeight hψ h'
   unfold IsSplitElement at k
-  constructor <;> linarith
+  grind
 
 theorem projective_point_filtrations_opposite (X : ProjectiveDigitRealization a) {s t} (h : s ≠ t) : ValuedFiltration.IsOppositeFiltration (X.projectivePointFiltration s) (X.projectivePointFiltration t) := by
   have fr := is_biorthogonal_pair_projective h
@@ -394,20 +394,18 @@ private theorem AreCompatibleRealizations.pairing_mixed_frame_box_eq (h : AreCom
   have a1 := (realizations_compatible_self X).frame_components_mem_parallel_set fr.symm
   have a2 := h.symm.frame_components_mem_parallel_set fr.symm
   have a3 := h.frame_components_mem_parallel_set fr.symm
-  have hPairingSelfFormula := (realizations_compatible_self Y).frame_components_mem_parallel_set fr.symm
   have val_table_size_le_pow := h.frame_components_mem_parallel_set fr
-  have two_mul_denom_lt_pow := (realizations_compatible_self Y).frame_components_mem_parallel_set fr
   have t := h.framePairingData fr
   have t' := h.framePairingData fr.symm
   rw [FlatLocus.pairing_box_translate_expand hBasisOppositePair hSecondDualOpposite (P hBasisOppositePair a1.2.2.1) (P hBasisOppositePair a2.2.2.1) (P hBasisOppositePair a2.2.1) (P hSecondDualOpposite a3.2.2.1) (P hSecondDualOpposite
-    hPairingSelfFormula.2.2.1)
+    ((realizations_compatible_self Y).frame_components_mem_parallel_set fr.symm).2.2.1)
       (P hSecondDualOpposite a3.2.1),
-    FlatLocus.pairing_box_translate_expand hBasisOppositePair hFirstDualOpposite (P hBasisOppositePair a1.2.2.1) (P hBasisOppositePair a2.1) (P hBasisOppositePair a2.2.2.2) (P hFirstDualOpposite val_table_size_le_pow.1) (P hFirstDualOpposite two_mul_denom_lt_pow.2.2.1)
+    FlatLocus.pairing_box_translate_expand hBasisOppositePair hFirstDualOpposite (P hBasisOppositePair a1.2.2.1) (P hBasisOppositePair a2.1) (P hBasisOppositePair a2.2.2.2) (P hFirstDualOpposite val_table_size_le_pow.1) (P hFirstDualOpposite ((realizations_compatible_self Y).frame_components_mem_parallel_set fr).2.2.1)
       (P hFirstDualOpposite val_table_size_le_pow.2.2.2)]
   constructor <;> linarith [t.matchingVectorPairing, t.second_dual_first_vector_pairing_zero, t'.second_vector_first_dual_cross_zero, t'.HH, t'.second_vector_first_vector_pairing_zero, t'.HF, t.first_vector_dual_pairing_eq_neg, t.second_dual_first_dual_pairing_zero]
 
 /-- Every projective point has a distinct partner whose vector and covector filtrations give the two standard plane convolutions. -/
-private theorem exists_projective_point_plane_pair (s : OnePoint (ZMod p)) : ∃ t, s ≠ t ∧ ∀ X : ProjectiveDigitRealization a,
+private theorem exists_projective_point_plane_pair s : ∃ t, s ≠ t ∧ ∀ X : ProjectiveDigitRealization a,
     X.V = X.F (projectiveDigitVector s) ⊞₂ X.F (projectiveDigitVector t) ∧ X.V' = X.H (projectiveDigitCovector t) ⊞₂ X.H (projectiveDigitCovector s) := by
   have i := (is_biorthogonal_pair_basis (p := p) zero_ne_one).indep_generated_of_disjoint_supports
   have i' := (is_biorthogonal_pair_basis (p := p) zero_ne_one).indep'
@@ -473,7 +471,7 @@ theorem point_box_half_plane_eq_components (X : ProjectiveDigitRealization a) (s
     FlatLocus.box_translate_cancel_opposites o' (o'.to_param_constraints k'.2.2.1.symm) (o'.to_param_constraints k'.2.2.1.symm), cone_box_comm (X.F _) (X.H _),
     cone_box_comm (X.H (projectiveDigitCovector t)), FlatLocus.box_translate_cancel_opposites o (o.to_param_constraints k.2.2.2) (o.to_param_constraints k.2.2.2), half_smul_self_box,
     half_smul_self_box]
-  exact ⟨rfl, rfl⟩
+  simp
 
 theorem Eqv.projectivePointFiltration (h : Eqv X Y) (s) : X.projectivePointFiltration s = Y.projectivePointFiltration s := by
   rw [ProjectiveDigitRealization.projectivePointFiltration, ProjectiveDigitRealization.projectivePointFiltration, h.F (projective_vector_ne_zero s), h.H (projective_covector_is_finite s)]
@@ -490,18 +488,12 @@ private theorem action_swap_zero_infty_point (X : ProjectiveDigitRealization a) 
   have s0 : (finitaryBasisSwap p 1 (m + 1)).1 (e p 0) = e p 0 := by
     simp [finitaryBasisSwap, finitaryPermutationAction, e, swap_apply_of_ne_of_ne zero_ne_one (Nat.succ_ne_zero m).symm]
   have s1 : (finitaryBasisSwap p 1 (m + 1)).1 (e p 1) = e p (m + 1) := by simp [finitaryBasisSwap, finitaryPermutationAction, e]
-  have t0 : contragredientAction (finitaryBasisSwap p 1 (m + 1)) (coordinateCovector p 0) = coordinateCovector p 0 := by
-    ext v
-    simp [finitaryBasisSwap, finitaryPermutationAction, coordinateCovector, Finsupp.single_apply, swap_apply_eq_iff,
-      swap_apply_of_ne_of_ne zero_ne_one (Nat.succ_ne_zero m).symm]
-  have t1 : contragredientAction (finitaryBasisSwap p 1 (m + 1)) (coordinateCovector p 1) = coordinateCovector p (m + 1) := by
-    ext v
-    simp [finitaryBasisSwap, finitaryPermutationAction, coordinateCovector, Finsupp.single_apply, swap_apply_eq_iff]
+  have t0 : contragredientAction (finitaryBasisSwap p 1 (m + 1)) (coordinateCovector p 0) = coordinateCovector p 0 := rfl
+  have t1 : contragredientAction (finitaryBasisSwap p 1 (m + 1)) (coordinateCovector p 1) = coordinateCovector p (m + 1) := rfl
   have v0 : X.F (projectiveDigitVector ((0 : ZMod p) : OnePoint (ZMod p))) = X.f 0 := by simp [projectiveDigitVector]
   have hObjectiveNonneg : X.H (projectiveDigitCovector ((0 : ZMod p) : OnePoint (ZMod p))) = X.h 1 := by
-    have hneg (φ : DigitCovector p) : (-1 : ZMod p) • φ = -φ := neg_one_smul (ZMod p) φ
     rw [show projectiveDigitCovector ((0 : ZMod p) : OnePoint (ZMod p)) =
-      (-1 : ZMod p) • coordinateCovector p 1 by simp [projectiveDigitCovector, hneg]]
+      (-1 : ZMod p) • coordinateCovector p 1 by simp [projectiveDigitCovector]]
     exact X.covector_smul_invariant _ _ (neg_ne_zero.mpr one_ne_zero)
   have hInftyVectorFiltration : X.F (projectiveDigitVector (infty : OnePoint (ZMod p))) = X.f 1 := rfl
   have hCoordinateIdentification : X.H (projectiveDigitCovector (infty : OnePoint (ZMod p))) = X.h 0 := rfl
@@ -516,8 +508,8 @@ theorem tendsto_point_swap_averages (X : ProjectiveDigitRealization a) (n : ℕ)
     Tendsto (inductiveMean fun l ↦ a.actOnFiltration2 (finitaryBasisSwap p 1 (l + n + 1)) (X.projectivePointFiltration OnePoint.infty)) atTop
       (𝓝 ((1 / 2 : ℝ≥0) • X.h 0)) := by
   let ι : ℕ ↪ ℕ := ⟨fun l ↦ l + n + 1, fun i j h ↦ by simpa using h⟩
-  have hSideCondition : ∀ l, ι l ≠ 0 := fun l ↦ Nat.succ_ne_zero _
-  simp only [action_swap_zero_infty_point]
+  have hSideCondition : ∀ l, ι l ≠ 0 := by simp
+  simp [action_swap_zero_infty_point]
   have b := reindexed_basis_sum_norm_sq X ι
   exact ⟨tendsto_scaled_translated_average X.opposite_pairs (fun i ↦ X.opposite_pairs.to_param_constraints ((realizations_compatible_self X).dual_parallel_of_kernel_or_line (coordinate_covector_is_finite 0)
     (basis_covector_eval_self_ne_zero 0)

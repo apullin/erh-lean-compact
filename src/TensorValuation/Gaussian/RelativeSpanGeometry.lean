@@ -22,9 +22,8 @@ universe u
 variable {N : Type} [AlphabetFamily N] [DecidableEq N] {I : Finset N} {x : IndexedPartitionFiltration N}
 
 private theorem partitionEntropy_nonneg I (Y : ConstraintTerm N) : 0 ≤ partitionEntropy I Y := by
-  unfold partitionEntropy
   refine Finset.expect_nonneg fun _ _ ↦ neg_nonneg.2 (Real.log_nonpos (by positivity) ?_)
-  exact_mod_cast Finset.dens_le_one
+  simp
 
 private theorem filtrationInnerProd_self_nonneg I (x : IndexedPartitionFiltration N) :
     0 ≤ IndexedPartitionFiltration.filtrationInnerProd I x x :=
@@ -40,14 +39,13 @@ theorem gaussian_image_centered {K : Type} [Field K] {M : RankedSubspaceSystem.{
     (h : HasGaussianPairLaw Q F) (hx : Q x) (hI : x.IsSupportedFiltration I) : (F x).slopeMoment = 0 := by
   set p := √(IndexedPartitionFiltration.filtrationInnerProd I x x)
   have hp := Real.sq_sqrt (filtrationInnerProd_self_nonneg I x)
-  have hc := h I x x hx hx (isChainCompatible_refl hI) p p 0 hp (by rw [← sq, hp]) (by simpa using hp)
   have hMeasureSliceBounds : (F x).slopeMeasure = (gaussianReal 0 1).map (p * ·) := by
     refine ValuedFiltration.slope_measure_eq_of_real_Ici _ fun a ↦ ?_
-    have e := hc a a
+    have e := (h I x x hx hx (isChainCompatible_refl hI) p p 0 hp (by linarith) (by simpa)) a a
     rw [inf_idem] at e
     have hs : {z : ℝ × ℝ | a ≤ p * z.1 ∧ a ≤ p * z.1 + 0 * z.2} =
         ((p * ·) ⁻¹' Set.Ici a) ×ˢ Set.univ := by
-      ext; simp
+      aesop
     rw [RankedSubspaceSystem.lattice_val_eq_subspace_rank, e, bivariateGaussianTailProb, hs, measureReal_prod_prod,
       map_measureReal_apply (measurable_const_mul p) measurableSet_Ici]
     simp
@@ -73,7 +71,7 @@ theorem vector_image_sup (v : σ → ℚ) (U U' : M.Sub Unit) : localFiltrationB
 theorem vector_image_le_coordinate_pow v (U : M.Sub Unit) : localFiltrationBoxDefect v U ≤ pow σ U := by
   have h := matrix_map_pow_le (M := M) (Matrix.of fun (i : σ) (_ : Unit) ↦ v i) U
   rw [subspace_pow_unit_eq] at h
-  exact h
+  simpa
 
 theorem zero_vector_image_eq_bot (U : M.Sub Unit) : localFiltrationBoxDefect (fun _ : σ ↦ (0 : ℚ)) U = ⊥ :=
   le_bot_iff.1 <| matrix_map_le_iff_le_comap.2 <| le_top.trans (subspace_pullback_zero (ι := Unit) (⊥ : M.Sub σ)).ge
@@ -116,10 +114,9 @@ theorem replicate_identity_const_eq_power (K : M.Sub Unit) : replicateSubspace (
   refine subspace_eq_of_mem_iff fun x ↦ ?_
   rw [replicateSubspace, mem_subspace_finset_inf_iff, Sub.mem_subspace_coordinate_power]
   refine forall_congr' fun k ↦ ?_
-  simp only [mem_univ, true_implies]
-  have e := matrix_action_eq_coordinate_select (W := M.W) (fun _ : Unit ↦ k) (of fun _ m ↦ (1 : Matrix σ σ ℚ) k m)
-    (fun _ ↦ one_apply_eq k) (fun _ i hi ↦ one_apply_ne hi.symm) x
-  exact mem_subspace_pullback.trans (e ▸ Iff.rfl)
+  simp 
+  exact mem_subspace_pullback.trans ((matrix_action_eq_coordinate_select (W := M.W) (fun _ : Unit ↦ k) (of fun _ m ↦ (1 : Matrix σ σ ℚ) k m)
+    (fun _ ↦ one_apply_eq k) (fun _ i hi ↦ one_apply_ne hi.symm) x) ▸ Iff.rfl)
 
 theorem column_span_one_eq_row_constraint (U : M.Sub Unit) : componentwiseSubmodule (1 : Matrix σ σ ℚ) (fun _ ↦ U) = pow σ U := by
   refine le_antisymm (componentwise_span_le_power _ fun _ ↦ le_rfl) ?_
@@ -179,7 +176,9 @@ theorem read_sup_vector_images_mod_base (hBA : B ≤ A) (q : Matrix σ ι ℚ) {
       (sup_le (Finset.sup_le fun i _ ↦ (vector_image_le_coordinate_pow _ _).trans (subspace_coordinate_power_mono (hA i))) (subspace_coordinate_power_mono hBA)),
       ih]
     congr 1
-    exact W.read_map_sup_lower _ (U j) (by rw [subspace_pow_unit_eq]; exact hB j) (by rw [subspace_pow_unit_eq]; exact hA j)
+    exact W.read_map_sup_lower _ (U j) (by rw [subspace_pow_unit_eq]
+                                           simp_all) (by rw [subspace_pow_unit_eq]
+                                                         simp_all)
 
 /-- The rank of the read matrix span equals the real relative rank of the original span modulo the base power. -/
 theorem rank_read_matrix_span_eq_relative (hBA : B ≤ A) (v : Matrix σ ι ℤ) {U : ι → M.toSubspaceSystem.Sub Unit}
@@ -250,7 +249,8 @@ theorem relative_rank_matrix_span_move {r : TaggedMatrixValue (IndexedPartitionF
   let z : Tag P := ⟨⟨inducedConstruction, (zero_filtration_supported_valid ∅).1⟩, 0⟩
   let γ : ι → ℝ → P := fun i y ↦ ⟨scaleFiltrationRay (x i) y, scale_filtration_ray_valid (hx i) y⟩
   have hc := MatrixValueRealization.ClosedCorrespondence.isometric_pair_rel_eq (c := 1) (by
-      intro _ _ _ _ b a m; rw [one_mul]
+      intro _ _ _ _ b a m
+      rw [one_mul]
       exact h.move (Tag.map f₁ ∘ b) (Tag.map f₁ ∘ a) m g (fun k ↦ (b k).c.2) (fun i ↦ (a i).c.2)
         hg)
     (RelativeSubspaceGeometry.closed_correspondence_matrix_span v fun i ↦
@@ -258,8 +258,7 @@ theorem relative_rank_matrix_span_move {r : TaggedMatrixValue (IndexedPartitionF
   have e₁ (i : ι) : ρ₂.restrictToDigitInterval z (γ i) 0 (b i) = filtrationRayCut ρ ((x i).move g) 0 (b i) :=
     congrArg₂ (fun t γ ↦ ρ.restrictToDigitInterval ⟨t, 0⟩ γ 0 (b i)) (zeroFiltration_move_eq g) (funext (scale_filtration_ray_move _ _ · |>.symm))
   have e₂ : ρ₂.K z = ρ.K ⟨inducedConstruction, 0⟩ := congrArg (fun t ↦ ρ.K ⟨t, 0⟩) (zeroFiltration_move_eq g)
-  simp only [ENNReal.coe_one, one_mul, e₁, e₂] at hc
-  exact hc
+  aesop
 
 end Shukta.TensorValuations.PartitionFiltrationRays
 open MeasureTheory ProbabilityTheory Set
@@ -269,27 +268,27 @@ namespace Shukta.TensorValuations.PartitionFiltrationRays
 theorem integral_bivariate_mul_eq p q s : ∫ z, z.1 * z.2 ∂bivariateGaussianLaw p q s = p * q := by
   have m := memLp_id_gaussianReal' (μ := 0) (v := 1) 2 (by norm_num)
   have i := m.integrable (by norm_num)
-  have sq : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
-    simpa using (variance_of_integral_eq_zero (X := fun x ↦ x) aemeasurable_id'
-      integral_id_gaussianReal).symm.trans (variance_fun_id_gaussianReal (μ := 0) (v := 1))
   have e : ∀ z : ℝ × ℝ, p * z.1 * (q * z.1 + s * z.2) = p * q * z.1 ^ 2 + p * s * (z.1 * z.2) :=
-    fun z ↦ by ring
+    by grind
   rw [integral_bivariateGaussianLaw p q s (by fun_prop)]
   simp_rw [e]
   rw [integral_add, integral_const_mul, integral_const_mul, integral_fun_fst (fun x : ℝ ↦ x ^ 2),
     integral_prod_mul (fun x : ℝ ↦ x) (fun y : ℝ ↦ y)]
-  · simp [sq, integral_id_gaussianReal]
+  · simp [(by
+    simpa using (variance_of_integral_eq_zero (X := fun x ↦ x) aemeasurable_id'
+      integral_id_gaussianReal).symm.trans (variance_fun_id_gaussianReal (μ := 0) (v := 1))), integral_id_gaussianReal]
   exacts [(m.integrable_sq.comp_fst _).const_mul _, (i.mul_prod i).const_mul _]
 
 variable {C R J : Type} {r : TaggedMatrixValue C R} {ρ : MatrixValueRealization r} {c₀ : C} {r₀ : R}
 
 theorem le_of_compatible_comparison (ρ : MatrixValueRealization r) k₀ γ c b :
     ρ.K k₀ ≤ ρ.restrictToDigitInterval k₀ γ c b :=
-  (ρ.isGLB_digit_interval k₀ γ c b).2 <| by rintro _ ⟨y, -, rfl⟩; exact le_sup_right
+  (ρ.isGLB_digit_interval k₀ γ c b).2 <| by rintro _ ⟨y, -, rfl⟩
+                                            simp
 
 theorem cut_le_defining_term (ρ : MatrixValueRealization r) k₀ {γ : ℝ → C} (h : γ 0 = c₀) c b :
     ρ.restrictToDigitInterval k₀ γ c b ≤ ρ.U ⟨c₀, c⟩ ⊔ ρ.K k₀ :=
-  (ρ.isGLB_digit_interval k₀ γ c b).1 ⟨0, le_rfl, by rw [h, zero_mul, sub_zero]⟩
+  (ρ.isGLB_digit_interval k₀ γ c b).1 ⟨0, le_rfl, by simp_all⟩
 
 variable {pc : J → ℝ → C} {pr : J → ℝ → R} {G : J → J → ℝ} (h : HasGaussianRayModel r pc pr G)
   (hc : ∀ j, pc j 0 = c₀) (hr : ∀ j, pr j 0 = r₀)
@@ -297,12 +296,14 @@ include h hc hr
 
 theorem normalized_base_interval_rel_eq_one (ρ : MatrixValueRealization r) (j : J) :
     ρ.M.rel (ρ.U ⟨c₀, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) (ρ.K ⟨r₀, 0⟩) = 1 := by
-  rw [ρ.M.rel_sup_right_eq, ρ.rel_generator_constraint_eq_scalar, ← hc j, h.gaussian_scalar_value_eq hc hr j le_rfl]; simp
+  rw [ρ.M.rel_sup_right_eq, ρ.rel_generator_constraint_eq_scalar, ← hc j, h.gaussian_scalar_value_eq hc hr j le_rfl]
+  simp
 
 variable (W : FiniteFiltrationAssembly ρ.M (ρ.U ⟨c₀, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) (ρ.K ⟨r₀, 0⟩))
 
 theorem total_valuation_gaussian_read_eq_one (j : J) : W.N.totalValuation = 1 := by
-  rw [← RankedSubspaceSystem.total_valuation_eq_total_mass, GaussianSpectralMeasures.total_subquotient_val_eq_rel W le_sup_right, normalized_base_interval_rel_eq_one h hc hr ρ j]; rfl
+  rw [← RankedSubspaceSystem.total_valuation_eq_total_mass, GaussianSpectralMeasures.total_subquotient_val_eq_rel W le_sup_right, normalized_base_interval_rel_eq_one h hc hr ρ j]
+  rfl
 
 theorem filtration_degree_ray_comparison (j : J) : IsValuedFiltration fun b ↦ W.read Unit (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) 0 b) := by
   refine MeasurableFiltrationRealization.is_filtration_of_measure_tails (fun a b hab ↦ (W.read Unit).monotone
@@ -333,9 +334,8 @@ theorem rank_read_inf_eq_gaussian_tail (a b : ℝ) : RankedSubspaceSystem.subspa
 /-- Filtrations realized by the read subspaces of the Gaussian paths have cone pairing equal to their Gram entry. -/
 theorem cone_pairing_eq_gaussian_gram {x y : W.N.F} (hx : ∀ b, x.step b = W.read Unit (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) 0 b))
     (hy : ∀ b, y.step b = W.read Unit (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j') 0 b)) : MetricCone.conePairing x y = G j j' := by
-  have law := ValuedFiltration.joint_slope_measure_eq_of_rectangle x y fun a b ↦ by
-    rw [bivariateGaussianLaw_quadrant_eq, hx, hy, RankedSubspaceSystem.lattice_val_eq_subspace_rank, rank_read_inf_eq_gaussian_tail h hc hr W hp hq hs]
-  rw [ValuedFiltration.cone_pairing_eq_joint_moment, law, integral_bivariate_mul_eq, hq]
+  rw [ValuedFiltration.cone_pairing_eq_joint_moment, (ValuedFiltration.joint_slope_measure_eq_of_rectangle x y fun a b ↦ by
+    rw [bivariateGaussianLaw_quadrant_eq, hx, hy, RankedSubspaceSystem.lattice_val_eq_subspace_rank, rank_read_inf_eq_gaussian_tail h hc hr W hp hq hs]), integral_bivariate_mul_eq, hq]
 
 end Shukta.TensorValuations.PartitionFiltrationRays
 end

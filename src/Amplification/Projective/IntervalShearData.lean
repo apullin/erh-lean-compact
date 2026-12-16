@@ -40,10 +40,10 @@ theorem bounded_profile_smul_of_decreasing {n : ℕ} {a : ℕ → ℝ → ℝ≥
   refine ⟨fun m => (hm m).const_smul c, ⟨c * B, fun m μ => ?_⟩, fun m μ => ?_, fun m hm' => ?_⟩
   · exact mul_le_mul_of_nonneg_left (hB m μ) (by positivity)
   · exact mul_le_mul_of_nonneg_left (hd m μ) (by positivity)
-  · simp [hz m hm']
+  simp_all
 
 theorem monotone_prefix_aggregate {i n : ℕ} {a : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile i a) (h : i ≤ n) : IsBoundedDecreasingDigitProfile n a :=
-  ⟨ha.1, ha.2.1, ha.2.2.1, fun m hm => ha.2.2.2 m (h.trans hm)⟩
+  by grind [IsBoundedDecreasingDigitProfile]
 
 theorem log_digit_measure_real_univ : (logDigitMeasure p).real Set.univ = Real.log p := by
   have h2 : (Measure.map Real.log (logDigitMeasure p)) Set.univ = (logDigitMeasure p) Set.univ := by
@@ -54,14 +54,13 @@ theorem log_digit_measure_real_univ : (logDigitMeasure p).real Set.univ = Real.l
 
 theorem digit_pairing_le_mul_log_prime {f g : ℝ → ℝ≥0} {F G : ℝ} (hf : ∀ μ, (f μ : ℝ) ≤ F) (hg : ∀ μ, (g μ : ℝ) ≤ G)
     (hF : 0 ≤ F) : digitWeightPairing p f g ≤ F * G * Real.log p := by
-  have := ProjectorDecomposition.log_digit_measure_finite (p := p)
   have h := norm_integral_le_of_norm_le_const (μ := logDigitMeasure p) (f := fun μ => (f μ : ℝ) * g μ) (C := F * G)
     (Filter.Eventually.of_forall fun μ => by
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      exact mul_le_mul (hf μ) (hg μ) (by positivity) hF)
+      bound)
   rw [log_digit_measure_real_univ, Real.norm_eq_abs] at h
   unfold digitWeightPairing
-  exact (le_abs_self _).trans h
+  grind
 
 /-- Both pointwise profile bounds yield a summed pairing bound proportional to the digit count and the logarithm of the prime. -/
 theorem sum_digit_pairing_le_mul_log {n : ℕ} {f g : ℕ → ℝ → ℝ≥0} {F G : ℝ} (hF : 0 ≤ F) (hG : 0 ≤ G)
@@ -71,17 +70,20 @@ theorem sum_digit_pairing_le_mul_log {n : ℕ} {f g : ℕ → ℝ → ℝ≥0} {
       ∀ m μ, (ShuktaAnalysis.restrictToDigitInterval p (u m) μ : ℝ) ≤ U := by
     intro u U hU hu m μ
     by_cases hμ : μ ∈ openDigitInterval p
-    · simp only [ShuktaAnalysis.restrictToDigitInterval, Set.indicator_of_mem hμ]; exact hu m μ hμ
-    · simp only [ShuktaAnalysis.restrictToDigitInterval, Set.indicator_of_notMem hμ, NNReal.coe_zero]; exact hU
+    · simp [ShuktaAnalysis.restrictToDigitInterval]
+      simp_all
+    · simp only [ShuktaAnalysis.restrictToDigitInterval]
+      simp_all
   calc _ ≤ ∑ m ∈ Finset.range n, F * G * Real.log p :=
         Finset.sum_le_sum fun m _ => digit_pairing_le_mul_log_prime (hc f F hF hf m) (hc g G hG hg m) hF
-    _ = n * (F * G * Real.log p) := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    _ = n * (F * G * Real.log p) := by simp
 
 theorem restricted_digit_pairing_smul_left (c : ℝ≥0) (f g : ℝ → ℝ≥0) :
     digitWeightPairing p (ShuktaAnalysis.restrictToDigitInterval p (c • f)) g = c * digitWeightPairing p (ShuktaAnalysis.restrictToDigitInterval p f) g := by
   unfold digitWeightPairing
   rw [← integral_const_mul]
-  congr 1; funext μ
+  congr 1
+  funext μ
   by_cases hμ : μ ∈ openDigitInterval p <;> simp [ShuktaAnalysis.restrictToDigitInterval, hμ, mul_assoc]
 
 theorem pairing_eq_of_cutoff_profile_formula (n : ℕ) (c : ℝ≥0) (a b C : ℕ → ℝ → ℝ≥0) :
@@ -89,15 +91,19 @@ theorem pairing_eq_of_cutoff_profile_formula (n : ℕ) (c : ℝ≥0) (a b C : �
   unfold limitTowerPairing
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
-  have : (c • a + c • b) i = c • fun μ => a i μ + b i μ := by funext μ; simp [mul_add]
+  have : (c • a + c • b) i = c • fun μ => a i μ + b i μ := by funext μ
+                                                              simp [mul_add]
   rw [this, restricted_digit_pairing_smul_left]
 
 
 theorem restricted_digit_pairing_congr_mul {f f' g : ℝ → ℝ≥0} (h : ∀ μ ∈ openDigitInterval p, f μ * g μ = f' μ * g μ) :
     digitWeightPairing p (ShuktaAnalysis.restrictToDigitInterval p f) (ShuktaAnalysis.restrictToDigitInterval p g) = digitWeightPairing p (ShuktaAnalysis.restrictToDigitInterval p f') (ShuktaAnalysis.restrictToDigitInterval p g) := by
-  unfold digitWeightPairing; congr 1; funext μ
+  unfold digitWeightPairing
+  congr 1
+  funext μ
   by_cases hμ : μ ∈ openDigitInterval p
-  · simp only [ShuktaAnalysis.restrictToDigitInterval, Set.indicator_of_mem hμ]; exact_mod_cast h μ hμ
+  · simp only [ShuktaAnalysis.restrictToDigitInterval]
+    simp_all
   · simp [ShuktaAnalysis.restrictToDigitInterval, hμ]
 
 /-- For ordered profiles the restricted gap pairing with the slope function equals the logarithmic integral of the ordinary difference times slope. -/
@@ -105,11 +111,12 @@ theorem digit_gap_pairing_eq_integral (hw : HasExplicitDigitIntervalCriteria) {f
     digitWeightPairing p (ShuktaAnalysis.restrictToDigitInterval p (fun μ => f μ - g μ)) (ShuktaAnalysis.restrictToDigitInterval p positivePartWeight) = ∫ μ in openDigitInterval p, ((f μ : ℝ) - g μ) * μ ∂logDigitMeasure p := by
   unfold digitWeightPairing
   rw [← integral_indicator measurable_set_digit_interval]
-  congr 1; funext μ
+  congr 1
+  funext μ
   by_cases hμ : μ ∈ openDigitInterval p
   · have h1 := (one_lt_and_lt_prime_of_digit_mem hw hμ).1
-    simp only [ShuktaAnalysis.restrictToDigitInterval, Set.indicator_of_mem hμ, positivePartWeight, NNReal.coe_sub (hfg μ hμ),
-      Real.coe_toNNReal _ (by linarith : (0 : ℝ) ≤ μ)]
+    simp [ShuktaAnalysis.restrictToDigitInterval, Set.indicator_of_mem hμ, positivePartWeight, NNReal.coe_sub (hfg μ hμ),
+   Real.coe_toNNReal _ (by linarith : (0 : ℝ) ≤ μ)]
   · simp [ShuktaAnalysis.restrictToDigitInterval, hμ]
 
 theorem uniform_node_frame_of_uniform_pair {n : ℕ} {E₁ E₂ L L' : DigitSampleSpace → ZMod (p ^ n)} {v : OnePoint (ZMod p)}
@@ -123,7 +130,7 @@ theorem fourier_pairing_eq_of_node_agreement {W : PrimeFiberFilteredSystem p} {N
     (h : ∀ v ∈ N, z (primePointEmbedding (K := PrimeFieldClosure p) p v) = z' (primePointEmbedding (K := PrimeFieldClosure p) p v)) :
     CompletedFamilyFiltration.divisorDegree (N.map (primePointEmbedding (K := PrimeFieldClosure p) p)) z ξ = CompletedFamilyFiltration.divisorDegree (N.map (primePointEmbedding (K := PrimeFieldClosure p) p)) z' ξ := by
   unfold CompletedFamilyFiltration.divisorDegree
-  rw [Finset.sum_map, Finset.sum_map, Finset.sum_congr rfl fun v statusFlagWeight => by rw [h v statusFlagWeight]]
+  simp_all
 
 end ShuktaAnalysis.DigitPairingBounds
 end
@@ -185,8 +192,8 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
   have hρeq {μ} (hm : μ ∈ I) : ↑(ρ μ) = min μ t :=
     Real.coe_toNNReal _ (le_min (pos hm).le ht0.le)
   have hρt : Bounded (fun _ ↦ ρ) t :=
-    fun _ μ _ ↦ hq ▸ NNReal.coe_le_coe.2 (hρ μ)
-  have hρμ μ (hm : μ ∈ I) : (ρ μ : ℝ) ≤ μ := (hρeq hm).le.trans (min_le_left _ _)
+    by aesop
+  have hρμ μ (hm : μ ∈ I) : (ρ μ : ℝ) ≤ μ := by simp_all
   have hρm := (IsBoundedMeasurableWeight.asymptoticSlope t).1
   have hgap : Bounded gap 1 := by
     intro m μ hm
@@ -198,7 +205,7 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
     obtain ⟨hx, hy⟩ := coe_shift_averages_eq_pointwise t lam e om m μ
     have hs := shift_average_gap_le_increment (point hm) m
     erw [NNReal.coe_sub (inter m hm).2.2.2.1, hx, hy]
-    exact hs.1.trans hs.2
+    linarith
   have hc : 0 ≤ c := by positivity
   have hM2 : 1 ≤ M ^ 2 := one_le_pow₀ hM
   have err {f g} (hf : Bounded f t) (hg : Bounded g 1) :
@@ -207,16 +214,13 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
       linear_combination sum_digit_pairing_le_mul_log (n := n) ht0.le zero_le_one hf hg + t * hnp
     have hm' : 4 * n * c * P f g ≤ 4 * M * c * (t * M) := by grw [hz', hn]
     dsimp [E]
-    nlinarith [hm', mul_le_mul_of_nonneg_right (one_le_mul_of_one_le_of_one_le ht hM2) hδ.le,
-      mul_nonneg hc (by positivity : 0 ≤ t * M ^ 2)]
+    nlinarith [hm', mul_le_mul_of_nonneg_right (one_le_mul_of_one_le_of_one_le ht hM2) hδ.le]
   have hDist {f} (hf : Bounded f 1) : c * √(2 * P f f) + δ ≤ E := by
     have hg : P f f ≤ n * (1 * 1 * Real.log p) := sum_digit_pairing_le_mul_log zero_le_one zero_le_one hf hf
     have h1 : √(2 * P f f) ≤ 10 * M ^ 2 := by
       rw [Real.sqrt_le_left (by positivity)]
       nlinarith
-    grw [h1]
-    dsimp [E]
-    nlinarith [mul_le_mul_of_nonneg_right hM2 hδ.le]
+    nlinarith
   have cutoff {a} (ha : IsBoundedDecreasingDigitProfile n a)
       {m μ b} (hb : b < a m μ) : m < n := by
     by_contra! hm
@@ -229,7 +233,7 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
     obtain ⟨hu, hl, -⟩ := hx hi
     have hlt' := NNReal.coe_lt_coe.2 hlt
     rw [ha, hc, ShiftedProfileRecurrence.p] at hlt'
-    have hLU : L m μ ≤ U m μ := (inter m hm).2.1.1
+    have hLU : L m μ ≤ U m μ := by grind
     have hg : q * (U m μ - L m μ) ≤ ρ μ := by
       rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_sub hLU, hq, hu, hl, hρeq hm,
         ← short_scale_mul_ratio_eq_min h (pos hm)]
@@ -277,10 +281,10 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
       (fun _ ↦ hBt) (fun _ ↦ hOt) (fun _ _ ↦ ⟨hρm, hρμ⟩)
       (fun _ m μ _ hlt ↦ by
         simp only [scaledAugmentedProfile, ite_eq_left (cutoff hX hlt), mul_add, mul_one]
-        exact add_le_add le_rfl (hρ μ))
+        bound)
       (fun _ ↦ Or.inl ⟨q, fun _ μ _ ↦ ⟨hρ μ, by
         simp only [scaledAugmentedProfile, ite_eq_left hn0]
-        exact le_mul_of_one_le_right bot_le le_add_self⟩⟩)
+        nlinarith⟩⟩)
   let asm := assemblePrimePowerDigitFiltration exteriorLabel n
   have smulBox {a b} (ha : IsBoundedDecreasingDigitProfile n a)
       (hb : IsBoundedDecreasingDigitProfile n b) {s l r}
@@ -321,7 +325,7 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
   · intro s hs l r hf
     have key := htest {s} (Finset.disjoint_singleton_left.2 hs) (fun _ ↦ true) (fun _ ↦ l) (fun _ ↦ r)
       (fun v hv ↦ (Finset.mem_singleton.1 hv).symm ▸ hf)
-    simp only [Finset.map_singleton, Finset.sum_singleton, Finset.card_singleton, Nat.cast_one, one_mul] at key
+    simp only [Finset.sum_singleton, Finset.card_singleton, Nat.cast_one, one_mul] at key
     refine le_trans ?_ (key.trans_eq ?_)
     · change t * (P (T + R) C + P R gap) - t * E ≤ score true - J A C - δ
       dsimp only [score]
@@ -329,14 +333,14 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
       linarith! only [err hρt hgap, pairing_capped_weight_gap_eq_linear (p := p) hw h]
     · congr 1
       funext
-      exact smulBox hT hR hf
+      bound
   all_goals intro N hN hcard l r hf
   · refine le_trans ?_ ((htest N hN (fun _ ↦ false) l r hf).trans_eq ?_)
     · simp only [Finset.sum_const, hcard, nsmul_eq_mul]
       change _ ≤ k * score false - J A C - k * δ
       dsimp only [score]
       rw [pairScale, gapPair, mom]
-      simp only [Bool.cond_false, add_zero]
+      simp 
       linarith! only [hlong, envelope_pairing_eq_shift_pairing (p := p) hw h,
         mul_le_mul_of_nonneg_left (err (f := G)
           (fun _ μ _ ↦ hq ▸ NNReal.coe_le_coe.2 ((min_le_right _ _).trans (hρ μ))) hgap) (Nat.cast_nonneg k)]
@@ -353,7 +357,7 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
         simp [scaledAugmentedProfile, augmentedDigitProfile, q, mul_ite]
       refine fourier_pairing_eq_of_node_agreement fun v hv ↦ ?_
       simp only [ProjectiveDigit.invFun_prime_field_point_apply, hBq]
-      exact smulBox hB hO (hf v hv)
+      bound
 
 end ShuktaAnalysis
 end
@@ -454,7 +458,7 @@ namespace NodeHeightBounds
 
 theorem moved_support_compl_has_finite_support (Y N' : ℕ) {θ : ℝ≥0} (hθ : 0 < θ) (g : DigitRenamingGroup) :
     (((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (tripleTensorSupport Y N')).scaleFiltration θ).move g.1).HasFiniteFiltrationSupport :=
-  isAdmissibleClass_finiteSupport.move (isAdmissibleClass_finiteSupport.scale (digit_complement_input_admissible _) (by exact_mod_cast hθ)) g.2
+  isAdmissibleClass_finiteSupport.move (isAdmissibleClass_finiteSupport.scale (digit_complement_input_admissible _) (by simp_all)) g.2
 
 end NodeHeightBounds
 
@@ -486,9 +490,9 @@ theorem projective_conv_zero_eq_integer_conv {k : ℕ} (nd : Fin k → OnePoint 
     (z : Fin k → M.F) :
     projectiveConv p (Finset.univ.image nd) (fun v => if h : ∃ j, nd j = v then z h.choose else 0)
       ((0 : K) : OnePoint K) = integerNodeProjectiveConv p c z 0 := by
-  obtain rfl : nd = fun j => ((c j : K) : OnePoint K) := funext hnd
+  obtain rfl := funext hnd
   unfold integerNodeProjectiveConv
-  rw [Int.cast_zero]
+  simp
 
 end NodeProfiles
 

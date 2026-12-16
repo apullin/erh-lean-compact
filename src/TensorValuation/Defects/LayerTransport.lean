@@ -37,7 +37,7 @@ private theorem add_zero_partition_filtration (x : IndexedPartitionFiltration Bi
 
 private theorem FiltrationLimitFamily.limit_family_has_breakpoint_exponents (Φ : FiltrationLimitFamily F I E) p : HasBreakpointExponents (Φ.Φ p) p.2 p.1 := by
   intro S hS
-  have : Nonempty S := ⟨⟨_, hS⟩⟩
+  have : Nonempty S := by simp_all
   exact (Φ.local_size_eq p S).trans (F.flat_growth_eq_perimeter _)
 
 open Fintype Nat in
@@ -47,7 +47,7 @@ private theorem FiltrationLimitFamily.tendsto_context_value_difference_zero {I�
     (hs : s.IsAdmissibleInput (PrimeLocalData (I₁ ∪ I₂) E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData (I₁ ∪ I₂) E))
     (h : s.IsFinitelySupportedSubspace I₁) {x' x''} (hx' : PrimeLocalData (I₁ ∪ I₂) E x') (h' : x'.IsSupportedFiltration I₂)
     (hx'' : PrimeLocalData (I₁ ∪ I₂) E x'') (h'' : x''.IsSupportedFiltration I₂) :
-    Tendsto (fun p : ℕ × ℕ ↦
+    Tendsto (fun p ↦
       normalizedFiltrationVal (Φ.Φ p) ((s.mapFiltrations fun x ↦ x.add x').joinVal s') (I₁ ∪ I₂) p.2 p.1 -
       normalizedFiltrationVal (Φ.Φ p) ((s.mapFiltrations fun x ↦ x.add x'').joinVal s') (I₁ ∪ I₂) p.2 p.1)
       filtrationLimitFilter (𝓝 0) := by
@@ -58,7 +58,7 @@ private theorem FiltrationLimitFamily.tendsto_context_value_difference_zero {I�
     intro j hj
     rcases hr with ⟨r | r⟩
     · obtain ⟨i, hi⟩ := hs.2 r
-      exact .inl ⟨r, i, by simp [hi]⟩
+      exact .inl ⟨r, i, by simp_all⟩
     · obtain ⟨i, hi⟩ := hs'.2 r
       exact .inr ⟨(r, i, (BalancedWindowWord.nonempty_of_construction hj).some), by simp [filtrationTensorPresentation, hi]⟩
   have key : ∀ {a a' b b' m X e e' : ℝ}, a = a' → b = b' → |a' - m| ≤ e → |b' - m| ≤ e' →
@@ -67,7 +67,7 @@ private theorem FiltrationLimitFamily.tendsto_context_value_difference_zero {I�
     rintro a _ b _ m X e e' rfl rfl h1 h2
     rw [Real.norm_eq_abs, ← mul_sub, abs_mul, abs_cast, sub_sub_sub_cancel_right]
     gcongr
-    exact (abs_sub_le a m b).trans (add_le_add h1 (abs_sub_comm m b ▸ h2))
+    grind
   obtain ⟨K₁, K₁', h₁⟩ := coupled_val_add_disjoint_error (ρ := ρ) hd hs.1 hx' h h'
   obtain ⟨K₂, K₂', h₂⟩ := coupled_val_add_disjoint_error (ρ := ρ) hd hs.1 hx'' h h''
   have hc := ((tendsto_filtration_context_error_zero K₁ K₁').add (tendsto_filtration_context_error_zero K₂ K₂')).const_mul
@@ -89,7 +89,6 @@ theorem FiltrationLimitFamily.limit_degree_disjoint_context (Φ : FiltrationLimi
   obtain ⟨K, rfl, hK, hK'⟩ : ∃ K, K ∪ I₂ = I ∧ Disjoint K I₂ ∧ I₁ ⊆ K :=
     ⟨I \ I₂, sdiff_union_of_subset h2, sdiff_disjoint, subset_sdiff.2 ⟨h1, hd⟩⟩
   have e : s.mapFiltrations (fun x ↦ x.add IndexedPartitionFiltration.inducedConstruction) = s := by
-    cases s
     simp [FiltrationMatrixInput.mapFiltrations, add_zero_partition_filtration]
   have statusFlagWeight : (s.mapFiltrations fun x ↦ x.add x').IsAdmissibleInput (PrimeLocalData (K ∪ I₂) E) :=
     ⟨fun i ↦ prime_local_data_add (hs.1 i) hx', hs.2⟩
@@ -107,9 +106,9 @@ theorem eventually_height_two_and_window_card : ∀ᶠ p in filtrationLimitFilte
   rw [filtrationLimitFilter, eventually_curry_iff]
   filter_upwards [eventually_ge_atTop 2] with L hL
   filter_upwards [Nat.hyperfilter_le_atTop (eventually_ge_atTop #I)] with j hj
-  exact ⟨by exact_mod_cast hL, hj⟩
+  simp_all
 
-theorem tendsto_limit_height_atTop : Tendsto (fun p : ℕ × ℕ ↦ (p.1 : ℝ)) filtrationLimitFilter atTop :=
+theorem tendsto_limit_height_atTop : Tendsto (fun p ↦ (p.1 : ℝ)) filtrationLimitFilter atTop :=
   (tendsto_natCast_atTop_atTop.comp tendsto_fst).mono_left curry_le_prod
 
 theorem filtration_ultrafilter_le_filter : (filtrationLimitUltrafilter : Filter (ℕ × ℕ)) ≤ filtrationLimitFilter := Ultrafilter.of_le _
@@ -126,8 +125,9 @@ theorem integral_selected_graded_layer {V} {X Λ : V → Type} [Fintype V] [Deci
     [∀ v, Fintype (X v)] (c : ∀ v, X v → Λ v) {T : (∀ v, X v) → ℚ} (hT : Integral T) n
     (τ : ∀ v, Λ v → ℕ) : Integral (selectedGradedLayers c T n τ) := fun z ↦ by
   choose f hf using fun i ↦ hT fun v ↦ z v i
-  unfold selectedGradedLayers; split_ifs
-  exacts [⟨∏ i, f i, by simp [approx_tensor_pow, hf]⟩, ⟨0, by simp⟩]
+  unfold selectedGradedLayers
+  split_ifs
+  exacts [⟨∏ i, f i, by simp_all [approx_tensor_pow]⟩, ⟨0, by simp⟩]
 
 omit [DecidableEq ρ] in
 theorem normalized_val_eq_zero_of_empty_rows [IsEmpty ρ] (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (s : FiltrationMatrixInput BinaryIndex ρ κ) j
@@ -150,7 +150,7 @@ omit [DecidableEq ρ] in
 theorem filtration_label_weight_count_sum (s : FiltrationMatrixInput BinaryIndex ρ κ) (j : ℕ) (τ : BreakpointCoordinate E → κ ⊕ ρ → ℕ) :
     profileWeight (Λ := fun _ ↦ κ ⊕ ρ) (filtrationLabelWeights s I E j) τ =
       ∑ i, sourceColumnCount τ i * s.β i - ∑ i, sourceColumnCount τ i * integratedWordEntropy (s.x i) I j := by
-  simp [profileWeight, filtrationLabelWeights, Fintype.sum_sum_type, mul_sub, sum_sub_distrib, mul_comm]
+  simp [profileWeight, filtrationLabelWeights, mul_sub, mul_comm]
 
 /-- This normalizes the layer value per tensor power after subtracting filtration entropy and the height-dependent baseline. -/
 def normalizedLayerVal (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (s : FiltrationMatrixInput BinaryIndex ρ κ) (I : Finset BinaryIndex) (j : ℕ) L n
@@ -172,9 +172,9 @@ theorem layer_affine_val_le_normalized_val φ (s : FiltrationMatrixInput BinaryI
   unfold normalizedFiltrationVal normalizedLayerVal
   rw [filtration_weights_eq_label_weights]
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-  simp only [div_mul_eq_mul_div, ← sum_div]
+  simp [div_mul_eq_mul_div, ← sum_div]
   rw [sub_add_eq_add_sub, sub_le_sub_iff_right, ← add_div,
-    div_le_iff₀' (by exact_mod_cast hn)]
+    div_le_iff₀' (by simp_all)]
   linarith
 
 /-- A positive-power nonzero layer reaches the normalized filtration value up to the stated inverse-height error. -/
@@ -195,7 +195,7 @@ theorem exists_near_maximal_large_layer [Nonempty ρ] (φ : FixedIndexTensorValu
     (max C (φ.G * ∑ _v : BreakpointCoordinate E, (Fintype.card (κ ⊕ ρ) : ℝ))) (one_div_pos.2 hL) one_pos 0
   obtain ⟨τ, hSideCondition, ht⟩ := φ.exists_common_top_time (fun _ a ↦ a.1) (filtrationLabelWeights s I E j) (encoded_input_ne_zero_of_admissible hs hj) n
   rw [filtration_label_weight_count_sum] at ht
-  have hPositiveLimitOrScale : 0 ≤ log (n + 1) := log_nonneg (by simp)
+  have hPositiveLimitOrScale : 0 ≤ log (n + 1) := by bound
   have hm := hl n le_rfl
   refine ⟨n, τ, ⟨hn, hSideCondition, ?_⟩, ?_⟩
   · unfold normalizedFiltrationVal normalizedLayerVal
@@ -203,7 +203,7 @@ theorem exists_near_maximal_large_layer [Nonempty ρ] (φ : FixedIndexTensorValu
     refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
     simp only [div_mul_eq_mul_div, ← sum_div]
     rw [sub_add_eq_add_sub, sub_add_eq_add_sub, sub_le_sub_iff_right, ← add_div,
-      ← sub_le_iff_le_add, le_div_iff₀' (by exact_mod_cast hn)]
+      ← sub_le_iff_le_add, le_div_iff₀' (by simp_all)]
     linarith [(mul_le_mul_of_nonneg_right (le_max_right _ _) hPositiveLimitOrScale).trans hm]
   · rw [div_eq_mul_one_div]
     linarith [(mul_le_mul_of_nonneg_right (le_max_left _ _) hPositiveLimitOrScale).trans hm]
@@ -219,7 +219,7 @@ theorem exists_coupling_of_nonzero_layer {s : FiltrationMatrixInput BinaryIndex 
     (h : filtrationTensorLayer s I E j n τ ≠ 0) : ∃ π, IsSupportedCountCoupling s.v τ π := by
   obtain ⟨r, i, -, ho⟩ := exists_supported_word_of_layer_ne_zero h
   exact ⟨indexedPairingMatrix r i, fun a c h0 ↦
-    joint_count_eq_zero_iff.2 fun k ha hc ↦ ho.ne k (by rw [ha, hc, h0]),
+    joint_count_eq_zero_iff.2 fun k ha hc ↦ ho.ne k (by simp_all),
     fun a ↦ (sum_joint_count_over_columns r i a).trans (congrFun ho.row a),
     fun c ↦ (sum_joint_count_over_rows r i c).trans (congrFun ho.localFiltrationBoxDefect c)⟩
 
@@ -232,26 +232,27 @@ variable {s : FiltrationMatrixInput BinaryIndex ρ κ} {j n : ℕ} {τ : Breakpo
 omit [DecidableEq ρ] in
 theorem IsSupportedCountCoupling.sum_normalized_counts_row (h : IsSupportedCountCoupling s.v τ π) (r : ρ) :
     ∑ i, normalizeJointCounts π n r i = matrixRowSupportCount τ r / n := by
-  simp only [normalizeJointCounts, ← sum_div, ← Nat.cast_sum, h.row]
+  simp [normalizeJointCounts, ← sum_div, ← Nat.cast_sum, h.row]
 
 omit [DecidableEq ρ] in
 theorem IsSupportedCountCoupling.sum_normalized_counts_col (h : IsSupportedCountCoupling s.v τ π) (i : κ) :
     ∑ r, normalizeJointCounts π n r i = sourceColumnCount τ i / n := by
-  simp only [normalizeJointCounts, ← sum_div, ← Nat.cast_sum, h.col]
+  simp [normalizeJointCounts, ← sum_div, ← Nat.cast_sum, h.col]
 
 omit [DecidableEq ρ] in
 theorem IsSupportedCountCoupling.row_entropy_normalized_counts (h : IsSupportedCountCoupling s.v τ π) :
     rowMarginalEntropy (normalizeJointCounts π n) = ∑ r, Real.negMulLog (matrixRowSupportCount τ r / n) := by
-  simp only [rowMarginalEntropy, h.sum_normalized_counts_row]
+  simp [rowMarginalEntropy, h.sum_normalized_counts_row]
 
 theorem IsSupportedCountCoupling.normalized_counts_is_distribution (h : IsSupportedCountCoupling s.v τ π) (hn : 0 < n)
     (h0 : filtrationTensorLayer s I E j n τ ≠ 0) : IsSupportedMatrixDistribution s.v (normalizeJointCounts π n) where
-  nonneg r i := by unfold normalizeJointCounts; positivity
+  nonneg r i := by unfold normalizeJointCounts
+                   positivity
   supp r i statusFlagWeight := by simp [normalizeJointCounts, h.supp r i statusFlagWeight]
   total := by
     classical
     simp only [h.sum_normalized_counts_row, ← sum_div, ← Nat.cast_sum, (layer_endpoint_counts_sum_eq h0).2]
-    exact div_self (Nat.cast_pos.2 hn).ne'
+    field_simp
 end normalizeJointCounts
 
 end Shukta.TensorValuations.FiltrationTransportLimits
@@ -265,7 +266,7 @@ theorem IsNearMaximalLayer.normalized_layer_val_lower [Nonempty ρ] {φ : FixedI
     -(|K| + ∑ i, |s.β i| + 1) ≤ normalizedLayerVal φ s I j L n τ := by
   obtain ⟨π, hπ⟩ := exists_coupling_of_nonzero_layer h.ne
   have hβ := (hπ.normalized_counts_is_distribution h.pos h.ne).weighted_column_sum_le_sum_abs s.β
-  simp only [hπ.sum_normalized_counts_col] at hβ
+  simp [hπ.sum_normalized_counts_col] at hβ
   have hc : (1 : ℝ) ≤ Fintype.card ρ := Nat.one_le_cast.2 Fintype.card_pos
   have h1 := (div_le_one (by linarith)).2 hL
   have hA : -|K| ≤ normalizedLayerVal φ s I j L n τ + ∑ i, sourceColumnCount τ i / n * s.β i + 1 / L := by
@@ -282,7 +283,7 @@ theorem normalized_layer_val_le_entropy_gap (hs : s.IsAdmissibleInput (PrimeLoca
   obtain ⟨K, hK⟩ := filtration_layer_val_le_entropy hs
   refine ⟨K, fun F j n L τ π hj hL hn h hπ ↦ ?_⟩
   rw [normalizedLayerVal, fixed_index_valuation_val, hπ.row_entropy_normalized_counts, sub_le_iff_le_add, div_le_iff₀ (Nat.cast_pos.2 hn)]
-  linarith [hK F j n L τ hj hL hn h]
+  grind
 
 open Fintype in
 /-- A limit of near-maximal layers provides a supported transport weight whose column masses form a subgradient. -/
@@ -300,17 +301,19 @@ theorem exists_transport_subgradient [Nonempty ρ] (F : Flat) (hs : s.IsAdmissib
         (𝓝 (weightedLogEntropy s.v w)) := by
   classical
   obtain ⟨K, hK⟩ := normalized_layer_val_le_entropy_gap hs
-  have hs0 : Tendsto (fun p ↦ normalizedFiltrationVal (Φ p) s I p.2 p.1) filtrationLimitUltrafilter (𝓝 (J s)) := shift_scale_tendsto_atTop s.β
+  have hs0 : Tendsto (fun p ↦ normalizedFiltrationVal (Φ p) s I p.2 p.1) filtrationLimitUltrafilter (𝓝 (J s)) := by bound
   have hEventuallyLocal : ∀ᶠ p in filtrationLimitUltrafilter, IsSupportedMatrixDistribution s.v (normalizeJointCounts (π p) (n p)) ∧ (p.1 : ℝ) *
       (Real.log (card ρ) - rowMarginalEntropy (normalizeJointCounts (π p) (n p))) ≤
         K + |1 - J s| + ∑ i, |s.β i| + 1 := by
     filter_upwards [h, filtration_ultrafilter_le_filter (eventually_height_two_and_window_card (I := I)),
       hs0.eventually (lt_mem_nhds (sub_one_lt _))]
       with p ⟨ht, hπ⟩ ⟨hL, hj⟩ hPrimeIdealWitness
-    have h1 := ht.normalized_layer_val_lower (K := |1 - J s|) (by linarith) (by linarith [le_abs_self (1 - J s)])
+    have h1 := ht.normalized_layer_val_lower (K := |1 - J s|) (by linarith) (by grind)
     rw [abs_abs] at h1
     exact ⟨hπ.normalized_counts_is_distribution ht.pos ht.ne, by linarith [h1.trans (le_trans (by
-      unfold normalizedLayerVal; gcongr; exact hΦ p _ (integral_selected_graded_layer _ (integral_filtration_encoded_input s p.2) _ _) ht.ne)
+      unfold normalizedLayerVal
+      gcongr
+      exact hΦ p _ (integral_selected_graded_layer _ (integral_filtration_encoded_input s p.2) _ _) ht.ne)
       (hK F p.2 (n p) p.1 (τ p) (π p) hj (by linarith) ht.pos ht.ne hπ))]⟩
   obtain ⟨w, hw, hcol, hAdelicStarBound⟩ := exists_transport_limit_of_entropy_gap filtrationLimitUltrafilter (tendsto_limit_height_atTop.mono_left filtration_ultrafilter_le_filter) hEventuallyLocal
   refine ⟨w, hw, fun β ↦ ?_, hAdelicStarBound⟩
@@ -319,7 +322,7 @@ theorem exists_transport_subgradient [Nonempty ρ] (F : Flat) (hs : s.IsAdmissib
   rw [sub_zero] at hlim
   refine le_of_tendsto_of_tendsto hlim (shift_scale_tendsto_atTop β) ?_
   filter_upwards [h] with p ⟨ht, hπ⟩
-  simp only [hπ.sum_normalized_counts_col, mul_sub, sum_sub_distrib, mul_assoc, ← mul_sum]
+  simp [hπ.sum_normalized_counts_col, mul_sub, mul_assoc, ← mul_sum]
   linarith [layer_affine_val_le_normalized_val (Φ p) s p.1 ht.pos ht.ne β, ht.top, mul_one_div (card ρ : ℝ) p.1]
 
 open Fintype in
@@ -361,15 +364,16 @@ theorem exists_layer_coupling_prime_gap_bound [Nonempty ρ] (C : MinimalFlatValu
           (normalizedLayerVal (fixedIndexValuation C.F.toTensorValuation (breakpointPositions E j L)) s I j L n τ -
           normalizedLayerVal (ψ ℓ) s I j L n τ + 1 / L)) :=
           mul_le_mul_of_nonneg_left (by linarith [ht.top]) (Real.log_natCast_nonneg ℓ)
-      _ = _ := by simp only [normalizedLayerVal, fixed_index_valuation_val, hψ ℓ hℓ]; ring
+      _ = _ := by simp [normalizedLayerVal, hψ ℓ hℓ]
+                  ring
   have hsum := sum_le_sum hper
   rw [sum_add_distrib, ← mul_sum, ← mul_sum] at hsum
   calc _ ≤ _ := hsum
     _ ≤ card ρ / n * (n * (weightedLogEntropy s.v (normalizeJointCounts π n) - rowMarginalEntropy (normalizeJointCounts π n)) + n / L +
           K * (n * (|K₀| + ∑ i, |s.β i| + 1) + n) / L) +
           card ρ / L * ∑ ℓ ∈ P, Real.log ℓ := by
-      gcongr; linarith
-    _ = _ := by field_simp; ring
+      bound
+    _ = _ := by grind
 
 end Shukta.TensorValuations.FiltrationTransportLimits
 end

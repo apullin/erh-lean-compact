@@ -23,12 +23,11 @@ theorem reduction_chain_of_local_pullback {a b : WeightedTensor} (ψ : (∀ v, a
   refine (WeightedTensor.reduces_of_local_kernel (K := fun x x' ↦ fiberField (x' = ψ x)) ?_ (fun x ↦ ?_) ?_).integerMatrixSubspaceImage
   · refine forall_indicator_mem_local_kernels b.y (fun j x x' ↦ x' j = ψ x j) (fun j x₁ x₂ x₁' x₂' h h' ↦ ?_)
       fun _ _ ↦ funext_iff
-    show (x₁' j = ψ x₁ j) = (x₂' j = ψ x₂ j)
-    rw [h' j rfl, hψ j x₁ x₂ h]
+    grind
   · rw [hT, sum_indicator_eq_left_mul_of_fintype_arg]
   · intro x x' hb hK
     obtain rfl := fiber_field_ne_zero_iff.1 hK
-    exact hw x (hT x ▸ hb)
+    simp_all
 
 /-- Moving one place increases the channel representative by at most the displacement times that coordinate's logarithmic cardinality. -/
 theorem channel_le_of_one_place_change (a : WeightedTensor) (h0 : a.T ≠ 0) v (y : a.V → EuclideanPlane)
@@ -48,7 +47,7 @@ theorem channel_label_copy_le_of_dist {M Q} [Fintype M] [Fintype Q] [DecidableEq
   have h := WeightedTensor.exp_label_copy_le_of_dist F a v₀ c q hR hq one_pos
   rw [WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1 ((a.reduction_chain_to_label_copy v₀ c q).target_ne_zero h0), WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1 h0,
     ← Real.exp_add, Real.exp_le_exp] at h
-  simpa using h
+  simp_all
 
 open Prod in
 /-- The channel representative is convex under affine interpolation of the places and weights of a fixed nonzero tensor. -/
@@ -57,40 +56,42 @@ theorem channel_representative_convex (a : WeightedTensor) (h0 : a.T ≠ 0) y y'
     (a.replacePlacesAndWeights (s • y + t • y') (s • w + t • w') (s * c + t * c')).channelRepresentative F ≤
       s * (a.replacePlacesAndWeights y w c).channelRepresentative F + t * (a.replacePlacesAndWeights y' w' c').channelRepresentative F := by
   have h := (convexOn_weighted_flat_val F h0).2 (Set.mem_univ (y, w)) (Set.mem_univ (y', w')) hs ht hst
-  simp only [fst_add, snd_add, smul_fst, smul_snd, smul_eq_mul] at h
+  simp at h
   change (fixedIndexValuation F.toTensorValuation (s • y + t • y')).weightedTensorValue a.T (s • w + t • w') + (s * c + t * c') ≤
     s * ((fixedIndexValuation F.toTensorValuation y).weightedTensorValue a.T w + c) + t * ((fixedIndexValuation F.toTensorValuation y').weightedTensorValue a.T w' + c')
   linarith
 
 theorem replace_places_weights_congr (a : WeightedTensor) {y y' w w' c c'} (hy : y = y') (hw : w = w') (hc : c = c') :
     a.replacePlacesAndWeights y w c = a.replacePlacesAndWeights y' w' c' := by
-  subst hy hw hc; rfl
+  simp_all
 
 theorem vertical_point_add (s t : ℝ) : (!₂[0, s] : EuclideanPlane) + !₂[0, t] = !₂[0, s + t] := by
-  ext i; fin_cases i <;> simp
+  ext i
+  fin_cases i <;> simp
 
 theorem vertical_point_smul (s t : ℝ) : s • (!₂[0, t] : EuclideanPlane) = !₂[0, s * t] := by
-  ext i; fin_cases i <;> simp
+  ext i
+  fin_cases i <;> simp
 
 theorem zero_coordinate_point_eq_zero : (!₂[0, 0] : EuclideanPlane) = 0 := by
-  ext i; fin_cases i <;> simp
+  simp
 
 theorem norm_vertical_of_nonneg {s : ℝ} (hs : 0 ≤ s) : ‖(!₂[0, s] : EuclideanPlane)‖ = s := by
-  simp [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.sqrt_sq hs]
+  simp [EuclideanSpace.norm_eq, Real.sqrt_sq hs]
 
 def routingReadout (s : ℝ) (t u : HeckeAnalyticTransfer A) := contractTransfers s t u fun β α ↦ fiberField (β = α)
 
 theorem raw_pairing_channel_eq_add_normalizer s (t u : HeckeAnalyticTransfer A) :
     (commonRefinement s t u).channelRepresentative F + s * Real.log (Fintype.card A) = (routingReadout s t u).channelRepresentative F := by
-  simp only [commonRefinement, WeightedTensor.channel_representative_up, neg_add_cancel_right]; rfl
+  simp [commonRefinement, WeightedTensor.channel_representative_up]
+  rfl
 
 theorem raw_pairing_tensor_eq_sum s (t u : HeckeAnalyticTransfer A) (z) :
     (routingReadout s t u).T z = ∑ ω, t.T ω (fun l ↦ z (.inl l)) * u.T ω fun l ↦ z (.inr l) := by
-  simp only [routingReadout, contractTransfers, mul_assoc]
+  simp [routingReadout, contractTransfers, mul_assoc]
   exact sum_congr rfl fun β _ ↦ sum_indicator_eq_right_mul_of_fintype_arg β fun α ↦ t.T β _ * u.T α _
 
-theorem copy_family_tensor_eq_indicator ω (z) : (HeckeAnalyticTransfer.sumCopyFamily A).T ω z = fiberField (z () = ω) := by
-  rfl
+theorem copy_family_tensor_eq_indicator ω (z) : (HeckeAnalyticTransfer.sumCopyFamily A).T ω z = fiberField (z () = ω) := rfl
 
 open HeckeAnalyticTransfer in
 theorem copy_family_total_weight_zero (z) : (sumCopyFamily A).integratedStepPenalty z = 0 := by
@@ -105,7 +106,6 @@ def diagonalLift (s : ℝ) (u : HeckeAnalyticTransfer A) (ω : A) (x : ∀ v, u.
 
 theorem raw_copy_pairing_tensor_apply s (u : HeckeAnalyticTransfer A) (ω x) : (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).T (diagonalLift s u ω x) = u.T ω x := by
   rw [raw_pairing_tensor_eq_sum]
-  simp only [diagonalLift]
   exact sum_indicator_eq_right_mul_of_fintype_arg ω fun ω' ↦ u.T ω' x
 
 theorem total_weight_raw_copy_pairing s (u : HeckeAnalyticTransfer A) (ω x) :
@@ -131,13 +131,11 @@ theorem side_inputs_tensor_eq_prod (ω x) : (combineSideInputs s u m).T (sideInp
   show ∏ p, (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).T (diagonalLift s u (ω p) (x p)) = _
   exact prod_congr rfl fun p _ ↦ raw_copy_pairing_tensor_apply s u (ω p) (x p)
 
-theorem total_weight_side_input_assignment (ω x) : (combineSideInputs s u m).integratedStepPenalty (sideInputProductAssignment s u ω x) = ∑ p, u.integratedStepPenalty (x p) := by
-  exact (WeightedTensorReduction.total_weight_indexed_product _ (sideInputProductAssignment s u ω x)).trans
+theorem total_weight_side_input_assignment (ω x) : (combineSideInputs s u m).integratedStepPenalty (sideInputProductAssignment s u ω x) = ∑ p, u.integratedStepPenalty (x p) := (WeightedTensorReduction.total_weight_indexed_product _ (sideInputProductAssignment s u ω x)).trans
     (sum_congr rfl fun p _ ↦ total_weight_raw_copy_pairing s u (ω p) (x p))
 
 variable {u}
-theorem side_inputs_tensor_ne_zero (hu : ∃ ω, u.T ω ≠ 0) : (combineSideInputs s u m).T ≠ 0 := by
-  exact WeightedTensorReduction.indexed_product_tensor_ne_zero fun _ ↦ raw_copy_pairing_tensor_ne_zero s hu
+theorem side_inputs_tensor_ne_zero (hu : ∃ ω, u.T ω ≠ 0) : (combineSideInputs s u m).T ≠ 0 := WeightedTensorReduction.indexed_product_tensor_ne_zero fun _ ↦ raw_copy_pairing_tensor_ne_zero s hu
 
 theorem channel_side_inputs_eq_mul (hu : ∃ ω, u.T ω ≠ 0) : (combineSideInputs s u m).channelRepresentative F = m * (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).channelRepresentative F := by
   unfold combineSideInputs
@@ -150,7 +148,7 @@ theorem raw_copy_pairing_self_channel [Nonempty A] {s} (hs : 0 ≤ s) :
   have h := exp_copy_pairing_self F (A := A) hs 1
   unfold WeightedTensor.ex at h
   split_ifs at h with hT
-  · norm_num at h
+  · simp_all
   rw [div_one, Real.exp_eq_one_iff] at h
   rw [← raw_pairing_channel_eq_add_normalizer, h, zero_add]
 
@@ -178,7 +176,7 @@ def sourceDirectSum v : u.X v := z (.inr v)
 theorem leave_one_out_tensor_eq_mul_prod : (sym c u n l q).T z =
     u.T (top z (signedRelRank z)) (sourceDirectSum z) * ∏ p, c.T (top z ((signedRelRank z).succAbove p)) (remainingSlotAssignment z p) := by
   refine (raw_pairing_tensor_eq_sum 0 (leaveOneOutTransfer c n 0 0) u z).trans ?_
-  simp only [leaveOneOutTransfer, ite_eq_fiber_field_mul, mul_assoc, sum_indicator_eq_right_mul_of_fintype_arg]
+  simp [leaveOneOutTransfer, ite_eq_fiber_field_mul, mul_assoc, sum_indicator_eq_right_mul_of_fintype_arg]
   exact mul_comm _ _
 
 theorem total_weight_leave_one_out : (sym c u n l q).integratedStepPenalty z = u.integratedStepPenalty (sourceDirectSum z) + ∑ p, c.integratedStepPenalty (remainingSlotAssignment z p) := by
@@ -212,19 +210,19 @@ theorem raw_pairing_leave_one_out_eq (δ h : ℝ) : routingReadout δ (leaveOneO
   · show !₂[0, h] + !₂[0, δ] = !₂[0, δ + h]
     rw [vertical_point_add, add_comm h δ]
   · exact sub_add_cancel _ _
-  · rfl
+  rfl
 
 theorem shift_raw_leave_one_out_eq (δ h : ℝ) :
     (routingReadout 0 (leaveOneOutTransfer c n δ h) u).shift !₂[0, δ] = sym c (u.shift !₂[0, δ]) n (δ + h) !₂[0, δ] := by
   refine replace_places_weights_congr (sym c u n 0 0) (funext ?_) rfl rfl
   rintro (((_ | _) | _) | _)
   · show 0 + !₂[0, 0] + !₂[0, δ] = !₂[0, δ]
-    rw [zero_coordinate_point_eq_zero, zero_add, zero_add]
+    simp
   · show !₂[0, h] + !₂[0, 0] + !₂[0, δ] = !₂[0, δ + h]
     rw [zero_coordinate_point_eq_zero, add_zero, vertical_point_add, add_comm h δ]
   · show c.d _ - !₂[0, δ] + !₂[0, 0] + !₂[0, δ] = c.d _
     rw [zero_coordinate_point_eq_zero, add_zero, sub_add_cancel]
-  · rfl
+  rfl
 
 variable {c u} in
 theorem channel_leave_one_out_move_selector (hc : ∃ ω, c.T ω ≠ 0) (hu : ∃ ω, u.T ω ≠ 0) (q' : EuclideanPlane) :
@@ -232,7 +230,7 @@ theorem channel_leave_one_out_move_selector (hc : ∃ ω, c.T ω ≠ 0) (hu : �
   refine (channel_le_of_one_place_change F (sym c u n l q) (leave_one_out_tensor_ne_zero n l q hc hu) (selectorCoordinate c u n l q) (sym c u n l q').y
     (by rintro (((_ | _) | _) | _) h <;> first | exact (h rfl).elim | rfl)).trans_eq ?_
   show _ + dist q q' * Real.log (Fintype.card (Fin (n + 1))) = _
-  rw [Fintype.card_fin, Nat.cast_succ]
+  simp
 
 theorem leave_one_out_reduces_to_side_products : (sym c u n l !₂[0, l]).IsTensorReducible ((routingReadout l (HeckeAnalyticTransfer.sumCopyFamily A) u).mul (combineSideInputs l c n)) := by
   refine reduction_chain_of_local_pullback (fun z v ↦ match v with
@@ -246,11 +244,11 @@ theorem leave_one_out_reduces_to_side_products : (sym c u n l !₂[0, l]).IsTens
   rintro ((⟨⟩ | v) | ⟨p, ⟨⟩ | v⟩) x₁ x₂ h
   · show top x₁ (signedRelRank x₁) = top x₂ (signedRelRank x₂)
     exact congr (h (.inl (.inl true)) (zero_add _).symm) (h (.inl (.inl false)) (zero_add _).symm)
-  · exact h (.inr v) rfl
+  · aesop
   · show top x₁ ((signedRelRank x₁).succAbove p) = top x₂ ((signedRelRank x₂).succAbove p)
     exact congr (h (.inl (.inl true)) (zero_add _).symm)
-      (congrArg (fun i : Fin (n + 1) ↦ i.succAbove p) (h (.inl (.inl false)) (zero_add _).symm))
-  · exact h (.inl (.inr (p, v))) rfl
+      (congrArg (fun i ↦ i.succAbove p) (h (.inl (.inl false)) (zero_add _).symm))
+  aesop
 
 variable {c u} in
 /-- The endpoint leave-one-out channel is bounded by the sum of the distinguished and repeated side pairing channels. -/
@@ -281,8 +279,8 @@ theorem copied_selector_reduces_to_replicated : (copySymmetricSelector c n l).Is
     | .inl o => o.elim (z (.inl (.inl (.inl false)))) fun v ↦ z (.inr v)
     | .inr v => sideInputProductAssignment l c (z (.inl (.inl (.inl true)))) (w z) v) ?_ (fun z ↦ ?_) fun z h0 ↦ ?_
   · rintro ((_ | v) | ⟨j, ⟨⟩ | v⟩) x₁ x₂ h
-    · exact h (.inl (.inl (.inl false))) rfl
-    · exact h (.inr v) rfl
+    · aesop
+    · aesop
     · exact congrFun (h (.inl (.inl (.inl true))) (zero_add _).symm) j
     · have hFirstDerivedBound : ∀ p, x₁ (.inl (.inl (.inr (p, v)))) = x₂ (.inl (.inl (.inr (p, v)))) :=
         fun p ↦ h _ rfl
@@ -302,20 +300,18 @@ theorem copied_selector_reduces_to_replicated : (copySymmetricSelector c n l).Is
       exacts [rfl, (hA b).symm, hA a, (hA a).trans (hA b).symm]
     · exact (hA fun v ↦ hB (some v) none).elim
     · rw [zero_mul]
-  · have hz : ∀ v, z (.inr v) = z (.inl (.inl (.inl false))) := by
+  · obtain ⟨h1, h2⟩ := hw z (by
       by_contra hz
       exact h0 (by
         show (if _ then _ else _) = _
-        split_ifs with h <;> first | rfl | exact (hz h).elim)
-    obtain ⟨h1, h2⟩ := hw z hz
+        split_ifs with h <;> first | rfl | exact (hz h).elim))
     refine le_of_eq (((total_weight_copy_label _ _ _ _ z).trans (total_weight_leave_one_out _)).trans
       (Eq.trans ?_ (WeightedTensorReduction.total_weight_mul _ _ _).symm))
     refine Eq.trans ?_ ((congrArg (· + _)
       (by simp [replicatedSupport, integratedStepPenalty, toActionUnit] : (replicatedSupport c n).integratedStepPenalty _ = 0)).trans (zero_add _)).symm
     refine Eq.trans ?_ (total_weight_side_input_assignment l c (n + 1) (z (.inl (.inl (.inl true)))) (w z)).symm
     rw [sum_univ_succAbove _ (z (.inl (.inl (.inl false)))), h1]
-    simp only [h2]
-    rfl
+    aesop
 
 open WeightedTensor in
 variable {c} in
@@ -327,15 +323,14 @@ theorem channel_symmetric_leave_one_out_le (hc : ∃ ω, c.T ω ≠ 0) {R : ℝ}
   have hV : halfSupportIntegral (fun o : Option c.L ↦ o.elim 0 c.d) ≤ Real.pi * R := by
     refine (family_perimeter_le_of_pointwise_dist _ (fun _ ↦ 0) hZeroCondition ?_).trans_eq (by rw [family_perimeter_const, zero_add])
     rintro (_ | v)
-    · simpa using hZeroCondition
+    · simp_all
     · simpa using (c.place_norm_le_radius v).trans hR
-  have hSideCondition : (replicatedSupport c n).T ≠ 0 :=
-    Function.ne_iff.2 ⟨fun _ ↦ (0 : Fin (n + 1)), by simp [replicatedSupport, toActionUnit]; exact one_ne_zero⟩
-  have h1 := ((reduction_chain_to_label_copy (sym c c n l 0) (selectorCoordinate c c n l 0) (fun i : Fin (n + 1) ↦ i)
+  have h1 := ((reduction_chain_to_label_copy (sym c c n l 0) (selectorCoordinate c c n l 0) (fun i ↦ i)
     c.d).trans (copied_selector_reduces_to_replicated c n l)).channel_representative_le F (leave_one_out_tensor_ne_zero n l 0 hc hc)
-  rw [channel_representative_mul F hSideCondition (side_inputs_tensor_ne_zero l (n + 1) hc), channel_action_unit_eq_log_card F, channel_side_inputs_eq_mul F l (n + 1) hc,
+  rw [channel_representative_mul F (Function.ne_iff.2 ⟨fun _ ↦ (0 : Fin (n + 1)), by simp [replicatedSupport, toActionUnit]
+                                                                                     exact one_ne_zero⟩) (side_inputs_tensor_ne_zero l (n + 1) hc), channel_action_unit_eq_log_card F, channel_side_inputs_eq_mul F l (n + 1) hc,
     Fintype.card_fin, Nat.cast_succ] at h1
-  linarith [mul_le_mul_of_nonneg_right hV hL]
+  nlinarith
 
 variable {c} in
 /-- Interpolating the distinguished transfer and selector place bounds the channel by the weighted average of endpoint channels. -/
@@ -351,18 +346,18 @@ theorem channel_leave_one_out_interpolation (hc : ∃ ω, c.T ω ≠ 0) {s t : �
     · exact (Convex.combo_self hst _).symm
     · exact (Convex.combo_self hst _).symm
     · show s • c.d v = s • c.d v + t • (0 : ℝ) • c.d v
-      rw [zero_smul, smul_zero, add_zero]
+      simp
   · rintro (((_ | _) | ⟨p, v⟩) | v) <;> funext x
     · show (0 : ℝ) = s * 0 + t * 0
       ring
     · show (0 : ℝ) = s * 0 + t * 0
       ring
     · show c.wt v x = s * c.wt v x + t * c.wt v x
-      linear_combination (-c.wt v x) * hst
+      grind
     · show s * c.wt v x = s * c.wt v x + t * (0 * c.wt v x)
       ring
   · show (n : ℝ) * c.weightOffset + s * c.weightOffset = s * (n * c.weightOffset + c.weightOffset) + t * (n * c.weightOffset + 0 * c.weightOffset)
-    linear_combination (-(n * c.weightOffset)) * hst
+    grind
 
 end Shukta.TensorValuations.LeaveOneOutTensorBounds
 namespace Shukta.TensorValuations.LeaveOneOutTensorBounds
@@ -379,10 +374,10 @@ theorem constant_padded_family_reduces_tagged [Fintype ι] (E : HeckeAnalyticTra
     Option.rec (x (.inr none)) fun p ↦
       if x (.inr (some p.2)) = p.1 then some (x (.inl p.2)) else none
   have hφ (i y) : φ (n i y) = pairCopyEmbed (fun _ ↦ E) i y :=
-    (eq_pair_copy_embed_iff _).2 ⟨rfl, fun _ _ hj ↦ ite_eq_right hj.symm, fun _ ↦ ite_eq_left rfl⟩
+    by grind [pairCopyEmbed]
   refine Loc.of_finite_target_expansion (fun ω ↦ n ω.1) (fun ω ↦ E.T ω.2) (fun ω x' ↦ ?_)
     (forall_indicator_mem_local_kernels (unitPaddedProduct fun _ : ι ↦ E).d (fun o x x' ↦ x o = φ x' o) (fun o _ _ x x' h h' ↦ ?_)
-      fun _ _ ↦ funext_iff) (fun ω x ↦ by simp only [hφ, padded_tensor_eq_sum_embeddings]) fun ω x y _ h ↦ ?_
+      fun _ _ ↦ funext_iff) (fun ω x ↦ by simp [hφ, padded_tensor_eq_sum_embeddings]) fun ω x y _ h ↦ ?_
   · show fiberField _ * E.T ω.2 (fun l ↦ x' (.inl l)) = _
     rw [← sum_indicator_eq_left_mul_of_fintype_arg (fun l ↦ x' (.inl l)) (E.T ω.2), mul_sum]
     refine sum_congr rfl fun y _ ↦ (mul_assoc ..).symm.trans (congrArg (· * _) ?_)
@@ -391,12 +386,11 @@ theorem constant_padded_family_reduces_tagged [Fintype ι] (E : HeckeAnalyticTra
       funext v
       cases v with
       | inl v => rfl
-      | inr v => exact h v
-    · rintro rfl
-      exact ⟨fun _ ↦ rfl, rfl⟩
-  · suffices φ x o = φ x' o by simp only [this, h o rfl]
+      | inr v => aesop
+    aesop
+  · suffices φ x o = φ x' o by simp_all
     cases o with
-    | none => exact h' (.inr none) rfl
+    | none => aesop
     | some p =>
       show ite _ _ _ = ite _ _ _
       rw [h' (.inr (some p.2)) rfl, h' (.inl p.2) rfl]
@@ -412,8 +406,8 @@ theorem indexed_product_reduces_to_split_slot {n : ℕ} (e : Fin (n + 1) → Hec
     (fun z ↦ Sum.rec (fun v ↦ z ⟨i, v⟩) fun p ↦ z ⟨i.succAbove p.1, p.2⟩) ?_ (fun _ ↦ 1)
     (constant_mem_local_kernels 1) (fun ω z ↦ ?_) fun _ z _ ↦ ?_).integerMatrixSubspaceImage ?_
   · rintro (v | p) x₁ x₂ h
-    · exact h ⟨i, v⟩ rfl
-    · exact h ⟨i.succAbove p.1, p.2⟩ rfl
+    · aesop
+    aesop
   · rw [one_mul]
     exact Fin.prod_univ_succAbove _ i
   · refine ge_of_eq ((total_weight_mul ..).trans ?_)
@@ -421,7 +415,7 @@ theorem indexed_product_reduces_to_split_slot {n : ℕ} (e : Fin (n + 1) → Hec
     exact congrArg _ (total_weight_indexed_product ..)
   · rintro ⟨j, v⟩
     cases j using i.succAboveCases with
-    | x => exact Or.inr ⟨.inl v, rfl⟩
+    | x => tauto
     | p p => exact Or.inr ⟨.inr ⟨p, v⟩, rfl⟩
 
 variable [Fintype A] (c : HeckeAnalyticTransfer A) (n : ℕ) (l : ℝ)
@@ -456,11 +450,10 @@ abbrev row : WeightedTensor :=
 
 open HeckeAnalyticTransfer in
 theorem first_row_pair_ne_zero [Nonempty A] (hc : ∃ ω, c.T ω ≠ 0) : (row c n l).T ≠ 0 := by
-  have h := ((pairing_reduction_chain (s := l) (copy_equivalent_indexed_product fun _ : Fin (n + 1) ↦ A).2 (IsTensorReducible.reductionChain_refl _)).trans
-    (pairing_reduces_to_matrix_single (fun _ : Unit ↦ indexedSubspaceProduct fun _ : Fin (n + 1) ↦ sumCopyFamily A)
+  obtain ⟨z, hz⟩ := Function.ne_iff.1 (((pairing_reduction_chain (s := l) (copy_equivalent_indexed_product fun _ ↦ A).2 (IsTensorReducible.reductionChain_refl _)).trans
+    (pairing_reduces_to_matrix_single (fun _ : Unit ↦ indexedSubspaceProduct fun _ ↦ sumCopyFamily A)
       (localFiltrationBoxDefect c n) () 0)).target_ne_zero
-    (raw_copy_pairing_tensor_ne_zero l (exists_one_copy_slot_tensor_ne_zero c n hc 0))
-  obtain ⟨z, hz⟩ := Function.ne_iff.1 h
+    (raw_copy_pairing_tensor_ne_zero l (exists_one_copy_slot_tensor_ne_zero c n hc 0)))
   rw [matrix_pairing_tensor_factorization] at hz
   exact Function.ne_iff.2 ⟨z, right_ne_zero_of_mul hz⟩
 
@@ -483,7 +476,7 @@ theorem single_row_raw_contract_reduction [Fintype ι] [Fintype B] (t : HeckeAna
 
 theorem row_reduces_to_normalized_tagged : (row c n l).IsTensorReducible
     ((taggedLeaveOneOutContraction c n l).up (-(l * Real.log (Fintype.card (Fin (n + 1) → A))))) := by
-  refine (matrix_pairing_reduction_chain (fun _ ↦ (HeckeAnalyticTransfer.copy_equivalent_indexed_product fun _ : Fin (n + 1) ↦ A).1) (one_copy_slot_reduces_to_factored c n) _).trans
+  refine (matrix_pairing_reduction_chain (fun _ ↦ (HeckeAnalyticTransfer.copy_equivalent_indexed_product fun _ ↦ A).1) (one_copy_slot_reduces_to_factored c n) _).trans
     (WeightedTensor.IsTensorReducible.up ((contract_of_local_reductions (HeckeAnalyticTransfer.Loc.reductionChain_refl _) ?_ _).integerMatrixSubspaceImage.trans (single_row_raw_contract_reduction l _ _)) _)
   exact (constant_padded_family_reduces_tagged (copySlotTimesRemainingProduct c n)).pullbackTensorValuation
     fun ω : Fin (n + 1) × (Fin (n + 1) → A) ↦ (ω.1, split ω.1 ω.2)
@@ -501,16 +494,16 @@ theorem tagged_contraction_reduces_to_copy : (taggedLeaveOneOutContraction c n l
   refine reduction_chain_of_local_pullback (fun z ↦ rec (ψ z) fun v ↦ z (.inr (.inr (some v)))) ?_ (fun z ↦ ?_)
     fun z _ ↦ ?_
   · rintro ((((_ | _) | p) | v) | v) x₁ x₂ h
-    · exact h (.inr (.inr none)) rfl
+    · aesop
     · exact h (.inl ()) (zero_add _)
-    · exact h (.inr (.inl (.inr ⟨p.1, p.2⟩))) rfl
-    · exact h (.inr (.inl (.inl ()))) rfl
-    · exact h (.inr (.inr (some v))) rfl
+    · aesop
+    · aesop
+    aesop
   · let g (α : Fin (n + 1) × (Fin (n + 1) → A)) : ℚ := (taggedFactoredSlotTransfer c n).T α fun v ↦ z (.inr v)
     have e : (taggedLeaveOneOutContraction c n l).T z = ∑ β, ∑ α, fiberField (β = α.2) * fiberField (top (ψ z) = β) * g α :=
-      sum_congr rfl fun β _ ↦ sum_congr rfl fun α _ ↦ congrArg (_ * · * _) (copy_family_tensor_eq_indicator ..)
+      rfl
     rw [e, sum_comm, Fintype.sum_prod_type]
-    simp only [mul_assoc, sum_indicator_eq_left_mul_of_fintype_arg, sum_indicator_eq_right_mul_of_fintype_arg]
+    simp [mul_assoc, sum_indicator_eq_left_mul_of_fintype_arg, sum_indicator_eq_right_mul_of_fintype_arg]
     refine (Fintype.sum_eq_single _ fun j hj ↦
       mul_eq_zero_of_left (fiber_field_eq_zero_of_false fun h ↦ hj (h none).symm) _).trans (Eq.symm ?_)
     refine (ite_eq_fiber_field_mul _).trans (congrArg₂ (· * ·) (congrArg fiberField (propext ?_)) (leave_one_out_tensor_eq_mul_prod _))
@@ -552,10 +545,12 @@ theorem leave_one_out_place_radius_le (hδ : 0 ≤ δ) (hh : 0 ≤ h) : (leaveOn
   have : 0 ≤ c.placeRadius := Real.iSup_nonneg fun _ ↦ norm_nonneg _
   refine Real.iSup_le (fun v ↦ ?_) (by linarith)
   rcases v with (_ | _) | ⟨p, v⟩
-  iterate 2 (simp [leaveOneOutTransfer, norm_vertical_of_nonneg hh]; linarith)
+  iterate 2 (simp [leaveOneOutTransfer, norm_vertical_of_nonneg hh]
+             linarith)
   · have : ‖c.d v‖ ≤ c.placeRadius := le_ciSup (f := fun v ↦ ‖c.d v‖) (Finite.bddAbove_range _) v
     have := norm_sub_le (c.d v) !₂[0, δ]
-    simp [leaveOneOutTransfer, norm_vertical_of_nonneg hδ] at *; linarith
+    simp [leaveOneOutTransfer, norm_vertical_of_nonneg hδ] at *
+    linarith
 
 theorem leave_one_out_pairing_tensor_ne_zero (hc : ∃ ω, c.T ω ≠ 0) {u : HeckeAnalyticTransfer A} (hu : ∃ ω, u.T ω ≠ 0) (s : ℝ) :
     (commonRefinement s (leaveOneOutTransfer c n δ h) u).T ≠ 0 :=
@@ -579,10 +574,12 @@ theorem leave_one_out_copy_channel_le (hδ : 0 ≤ δ) (hh : 0 ≤ h) (hc : ∃ 
   have h3 := channel_leave_one_out_endpoint_le F n (δ + h) hc hu
   rw [shift_raw_leave_one_out_eq] at h1
   rw [dist_eq_norm, show (!₂[0, δ + h] : EuclideanPlane) - !₂[0, δ] = !₂[0, h] by
-    ext i; fin_cases i <;> simp, norm_vertical_of_nonneg hh] at h2
+    ext i
+    fin_cases i <;> simp, norm_vertical_of_nonneg hh] at h2
   rw [show routingReadout (δ + h) (sumCopyFamily A) ((sumCopyFamily A).shift !₂[0, δ]) =
       (routingReadout h (sumCopyFamily A) (sumCopyFamily A)).shift !₂[0, δ] from replace_places_weights_congr (routingReadout h _ _) (by
-        funext v; rcases v with v | v <;> ext i <;> fin_cases i <;>
+        funext v
+        rcases v with v | v <;> ext i <;> fin_cases i <;>
           simp [routingReadout, contractTransfers, sumCopyFamily, shift, Sum.elim, add_comm]) rfl rfl,
     WeightedTensor.channel_representative_shift F _ (raw_copy_pairing_tensor_ne_zero h exists_copy_family_tensor_ne_zero), raw_copy_pairing_self_channel F hh, ← raw_pairing_channel_eq_add_normalizer] at h3
   unfold valuationFiltrationPairingSum
@@ -613,12 +610,11 @@ theorem leave_one_out_scaled_pairing_le (hδ : 0 < δ) (hh : 0 ≤ h) (hc : ∃ 
           (n * ((commonRefinement (δ + h) (sumCopyFamily A) c).channelRepresentative F + (δ + h) * log (card A)) +
             ((commonRefinement (δ + h) (sumCopyFamily A) (c.scaleFiltration 0)).channelRepresentative F +
               (δ + h) * log (card A))) := by
-  have hl : δ + h ≠ 0 := by linarith
   have hs : 0 ≤ h / (δ + h) := by positivity
   have ht : 0 ≤ δ / (δ + h) := by positivity
-  have h2 := channel_leave_one_out_interpolation F n (δ + h) hc hs ht (by field_simp <;> ring)
+  have h2 := channel_leave_one_out_interpolation F n (δ + h) hc hs ht (by grind)
   rw [show δ / (δ + h) * (δ + h) = δ by field_simp] at h2
-  simp only [raw_pairing_channel_eq_add_normalizer, raw_pairing_leave_one_out_eq]
+  simp [raw_pairing_channel_eq_add_normalizer, raw_pairing_leave_one_out_eq]
   linarith [mul_le_mul_of_nonneg_left (pi_radius_log_le_seven c n hR) hs,
     mul_le_mul_of_nonneg_left (channel_symmetric_leave_one_out_le F n (δ + h) hc hR) hs,
     mul_le_mul_of_nonneg_left (channel_leave_one_out_endpoint_le F n (δ + h) hc (u := c.scaleFiltration 0) hc) ht]

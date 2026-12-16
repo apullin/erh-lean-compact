@@ -42,16 +42,14 @@ theorem realization_of_surjective_node_info {R : Set EuclideanPlane} {G} (hG : 0
   refine ⟨h, ?_⟩
   intro b A' _ _ q hq
   obtain ⟨a₀, ha₀⟩ := hn b
-  have : Nonempty {a // node a = b} := ⟨⟨a₀, ha₀⟩⟩
+  have : Nonempty {a // node a = b} := by aesop
   have hfin : (nodeFiberImage node (Subtype.val ∘ pos) b).Finite := (toFinite _).image _
   have h1 := CompactConvexSpecialization.block_info_le_semiperimeter_add_gap hG h b (hfin.isCompact_convexHull ℝ).isBounded q hq
     (fun a : {a // node a = b} ↦ pos a) fun a ↦ subset_convexHull ℝ _ ⟨a.1, a.2, rfl⟩
   have e : range (Subtype.val ∘ fun a : {a // node a = b} ↦ pos a) =
       nodeFiberImage node (Subtype.val ∘ pos) b := by
-    rw [nodeFiberImage, image_eq_range]; rfl
-  rw [e, semiperimeter_convex_hull hfin.isBounded] at h1
-  rw [semiperimeter_convex_hull hfin.isBounded]
-  linarith [hI b]
+    aesop
+  grind
 
 /-- A compatible convex realization bounds each nonzero tensor specialization by its tensor value plus the prescribed semiperimeter costs. -/
 theorem IsNonnegSquareIntegrable.specialization_bound_of_realization {R : Set EuclideanPlane} {G} (hG : 0 < G) {K : B → Set EuclideanPlane} {ψ : ParameterizedTensorValuation R B G}
@@ -66,7 +64,7 @@ theorem IsNonnegSquareIntegrable.specialization_bound_of_realization {R : Set Eu
   refine (ψ.val_specialize_parameters_le _ _ u θ).trans ?_
   rw [ψ.val_attach_labels_eq_add_info hG h0 y node pos allowedLabels fun b ↦ CompactConvexSpecialization.allowed_labels_nonempty_of_spec_ne hSideCondition b]
   gcongr with b
-  exact h.2 b _ _ fun a ↦ by obtain ⟨a, rfl⟩ := a; exact hp a
+  exact h.2 b _ _ fun a ↦ by aesop
 
 private theorem IsNonnegSquareIntegrable.mono {R : Set EuclideanPlane} {G : ℝ} (hG : 0 < G) {K K' : B → Set EuclideanPlane} {ψ : ParameterizedTensorValuation R B G}
     (h : IsNonnegSquareIntegrable F K ψ) (hK : IsCompactConvexFiberFamily R K) (hK' : IsCompactConvexFiberFamily R K') (hConstructionComparison : ∀ b, K b ⊆ K' b) :
@@ -80,9 +78,8 @@ private theorem IsNonnegSquareIntegrable.mono {R : Set EuclideanPlane} {G : ℝ}
   have h1 := CompactConvexSpecialization.block_info_le_semiperimeter_add_gap hG h.1 b (hK' b).2.1.isBounded pos hp q
     fun s ↦ hConstructionComparison b (hSK s.2)
   have h2 := h.2 b S q fun s ↦ hSK s.2
-  have e : Set.range (Subtype.val ∘ q) = (S : Set EuclideanPlane) := by ext p; simp [q]
-  rw [e] at h1
-  linarith
+  have e : Set.range (Subtype.val ∘ q) = (S : Set EuclideanPlane) := by aesop
+  grind
 
 /-- Eventual bounds on block information and tensor values along an ultrafilter yield a compatible limit realization. -/
 private theorem exists_realization_of_ultrafilter_bounds {R : Set EuclideanPlane} {G : ℝ} (hG : 0 < G) (𝒰 : Ultrafilter ℕ)
@@ -106,7 +103,8 @@ private theorem eventually_inv_nat_add_one_le {ε} (hε : 0 < ε) :
 
 theorem realization_le_of_admissible_val {K : B → Set EuclideanPlane} {ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y)} (h : IsNonnegSquareIntegrable F K ψ) :
     combinedRealization F T y K ≤ ψ.val T (hullPoint y) :=
-  csInf_le ⟨0, by rintro _ ⟨ψ', -, rfl⟩; exact ψ'.entropyProfile_nonneg _ _⟩ ⟨ψ, h, rfl⟩
+  csInf_le ⟨0, by rintro _ ⟨ψ', -, rfl⟩
+                  exact ψ'.entropyProfile_nonneg _ _⟩ ⟨ψ, h, rfl⟩
 
 omit [Fintype B] [DecidableEq B] [DecidableEq V] in
 private theorem full_hull_is_convex_fiber_family [Nonempty V] : IsCompactConvexFiberFamily (pointFamilyHull y) fun _ : B ↦ pointFamilyHull y :=
@@ -117,8 +115,8 @@ omit [DecidableEq V] in
 private theorem nonempty_of_family_perimeter_pos (hy : 0 < Flat.halfSupportIntegral y) : Nonempty V := by
   rcases isEmpty_or_nonempty V with hV | hV
   · rw [Subsingleton.elim y fun _ ↦ 0, family_perimeter_const] at hy
-    exact absurd hy (lt_irrefl 0)
-  · exact hV
+    simp_all
+  simp_all
 
 open Set in
 omit [DecidableEq V] in
@@ -137,7 +135,8 @@ private theorem exists_hull_val_of_spec_bounds (node : A → B) (pos : A → poi
     ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y), ψ.ExtendsTensorValuation F.toTensorValuation Subtype.val id ∧
       ψ.val T (hullPoint y) ≤ s ∧ ∀ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) ≤ r b := by
   have := nonempty_of_family_perimeter_pos hy
-  exact exists_val_of_specialization_bounds F.toTensorValuation Subtype.val hy (by intro V' _ _ p; exact growth_le_perimeter_of_hull_range F p) h0
+  exact exists_val_of_specialization_bounds F.toTensorValuation Subtype.val hy (by intro V' _ _ p
+                                                                                   exact growth_le_perimeter_of_hull_range F p) h0
     (hullPoint y) node pos s r h
 
 /-- Admissible compact convex fibers admit a valuation realization extending the given flat and obeying the block information bounds. -/
@@ -149,11 +148,11 @@ private theorem exists_compatible_convex_realization {K : B → Set EuclideanPla
   obtain ⟨ψ, hψ, -, hI⟩ := exists_hull_val_of_spec_bounds F h0 hy id p (s := C) (r := 0) fun n ↦ hC B id n
   refine ⟨ψ, hψ, ?_⟩
   intro b A _ _ pos hq
-  have : Nonempty {a // id a = b} := ⟨⟨b, rfl⟩⟩
+  have : Nonempty {a // id a = b} := by simp
   have h3 := hI b
   simp only [Pi.zero_apply] at h3
   linarith [CompactConvexSpecialization.block_info_le_semiperimeter_add_gap hy hψ b (hK b).2.1.isBounded pos hq
-    (fun a : {a // id a = b} ↦ p a) fun a ↦ by obtain ⟨a, rfl⟩ := a; exact hc a,
+    (fun a : {a // id a = b} ↦ p a) fun a ↦ by aesop,
     semiperimeter_nonneg (Set.finite_range (Subtype.val ∘ fun a : {a // id a = b} ↦ p a)).isBounded]
 
 theorem exists_minimizer_with_gap {K : B → Set EuclideanPlane} (hK : IsCompactConvexFiberFamily (pointFamilyHull y) K) :
@@ -163,7 +162,6 @@ theorem exists_minimizer_with_gap {K : B → Set EuclideanPlane} (hK : IsCompact
     (s := {r | ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y), IsNonnegSquareIntegrable F K ψ ∧ r = ψ.val T (hullPoint y)})
     ⟨_, firstSummandProfile, hBumpFiltrationWitness, rfl⟩
     (lt_add_of_pos_right (combinedRealization F T y K) (Nat.one_div_pos_of_nat (n := i)))
-  simp only [Set.mem_setOf_eq] at ht
   choose Ψ hA he using ht
   obtain ⟨ψ, hψ, hle⟩ := exists_realization_of_ultrafilter_bounds F hy (hyperfilter ℕ) Ψ (fun i ↦ (hA i).1) (K := K)
     (by
@@ -188,8 +186,10 @@ theorem exists_binary_spec_near_realization {ε : ℝ} (hε : 0 < ε) : ∃ ν >
   push_neg at hSideCondition
   have hDuplicatedNodeFiberEqRange : ∀ b, nodeFiberImage fst (Subtype.val ∘ fun p : B × V ↦ hullPoint y p.2) b =
       Set.range y := by
-    intro b; ext q; simp [nodeFiberImage, hullPoint]
-  obtain ⟨ψ, hψ, rayClassCharacterData, hI⟩ := exists_hull_val_of_spec_bounds F h0 hy fst (fun p : B × V ↦ hullPoint y p.2)
+    intro b
+    ext q
+    simp [nodeFiberImage, hullPoint]
+  obtain ⟨ψ, hψ, rayClassCharacterData, hI⟩ := exists_hull_val_of_spec_bounds F h0 hy fst (fun p ↦ hullPoint y p.2)
     (r := fun _ ↦ Flat.halfSupportIntegral y) fun n ↦ specialization_bound_of_value_bound F.toTensorValuation y _ _
       (by
         rw [flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter]
@@ -197,9 +197,9 @@ theorem exists_binary_spec_near_realization {ε : ℝ} (hε : 0 < ε) : ∃ ν >
         rintro _ ⟨v | p, rfl⟩
         exacts [⟨v, rfl⟩, ⟨p.2, rfl⟩])
       (specialization_bound_of_binary_bounds F.toTensorValuation y (fun ν hν u θ hθ hc ↦ (hSideCondition ν hν u θ hθ hc).le) n)
-  have hadm := realization_of_surjective_node_info F hy hψ fst_surjective (fun p : B × V ↦ hullPoint y p.2)
+  have hadm := realization_of_surjective_node_info F hy hψ fst_surjective (fun p ↦ hullPoint y p.2)
     fun b ↦ (hI b).trans_eq (by rw [hDuplicatedNodeFiberEqRange, family_perimeter_eq_semiperimeter])
-  simp only [hDuplicatedNodeFiberEqRange] at hadm
+  simp [hDuplicatedNodeFiberEqRange] at hadm
   linarith [(realization_le_of_admissible_val F hadm : combinedRealization F T y (fun _ ↦ pointFamilyHull y) ≤ _)]
 
 /-- Approximating fiber families with eventual value and semiperimeter bounds yield an admissible family satisfying both bounds. -/
@@ -210,7 +210,7 @@ private theorem exists_limit_fibers_with_joint_bounds {L : B → Set EuclideanPl
     ∃ K, IsCompactConvexFiberFamily (pointFamilyHull y) K ∧ (∀ b, K b ⊆ L b) ∧ combinedRealization F T y K ≤ s ∧ ∑ b, supportSemiperimeter (K b) ≤ m := by
   choose K hK hLocalPairingEstimate using fun b ↦ CompactConvexSpecialization.exists_convex_compact_ultralimit (hyperfilter ℕ) (hL b).2.1
     (fun i ↦ secondCoordinateFamily i b) fun i ↦ (hKs i b).imp_right (And.imp_right (And.imp_right fun _ ↦ hsub i b))
-  have hPointwiseSquaredBound := fun δ (hδ : (0 : ℝ) < δ) ↦ eventually_all.2 fun b ↦ hLocalPairingEstimate b δ hδ
+  have hPointwiseSquaredBound := fun δ hδ ↦ eventually_all.2 fun b ↦ hLocalPairingEstimate b δ hδ
   choose approximatingValuations hψs hTargetDualAnnihilatesSource using fun i ↦ exists_minimizer_with_gap F h0 hy (hKs i)
   obtain ⟨ψ, hψ, hle⟩ := exists_realization_of_ultrafilter_bounds F hy (hyperfilter ℕ) approximatingValuations (fun i ↦ (hψs i).1) (K := K)
     (by
@@ -223,7 +223,8 @@ private theorem exists_limit_fibers_with_joint_bounds {L : B → Set EuclideanPl
       have h2 := (hψs i).2 b A q' hq
       linarith [semiperimeter_le_of_directed_dist (hK b).2.1.isBounded total_error_nonneg.le (hi b).2])
     (hullPoint y) (s := s) fun ε hε ↦ (eventually_inv_nat_add_one_le hε).mono fun i hi ↦ by
-      rw [hTargetDualAnnihilatesSource i]; linarith [hs i]
+      rw [hTargetDualAnnihilatesSource i]
+      grind
   refine ⟨K, fun b ↦ (hK b).imp_right (And.imp_right (And.imp_right (·.trans (hL b).2.2.2))),
     fun b ↦ (hK b).2.2.2, (realization_le_of_admissible_val F hψ).trans hle, le_of_forall_pos_le_add fun ε hε ↦ ?_⟩
   obtain ⟨δ, total_error_nonneg, e⟩ := exists_pos_mul_lt hε (1 + Fintype.card B * Real.pi)
@@ -231,7 +232,7 @@ private theorem exists_limit_fibers_with_joint_bounds {L : B → Set EuclideanPl
   have := sum_le_sum fun b (_ : b ∈ univ) ↦
     semiperimeter_le_of_directed_dist (hKs i b).2.1.isBounded total_error_nonneg.le (hn b).1
   rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at this
-  linarith [hm i]
+  grind
 
 /-- Among admissible families matching the full-hull value bound, a family minimizes the total semiperimeter. -/
 private theorem exists_min_total_perimeter_family : ∃ K : B → Set EuclideanPlane, IsCompactConvexFiberFamily (pointFamilyHull y) K ∧
@@ -240,9 +241,6 @@ private theorem exists_min_total_perimeter_family : ∃ K : B → Set EuclideanP
   have := nonempty_of_family_perimeter_pos hy
   let S := {t | ∃ K' : B → Set EuclideanPlane, IsCompactConvexFiberFamily (pointFamilyHull y) K' ∧
     combinedRealization F T y K' ≤ combinedRealization F T y (fun _ ↦ pointFamilyHull y) ∧ t = ∑ b, supportSemiperimeter (K' b)}
-  have hbdd : BddBelow S := ⟨0, by
-    rintro _ ⟨K', hK', -, rfl⟩
-    exact sum_nonneg fun b _ ↦ semiperimeter_nonneg (hK' b).2.1.isBounded⟩
   choose t ht hlt using fun i : ℕ ↦ exists_lt_of_csInf_lt (s := S)
     ⟨_, _, full_hull_is_convex_fiber_family, le_rfl, rfl⟩ (lt_add_of_pos_right _ (Nat.one_div_pos_of_nat (n := i)))
   choose secondCoordinateFamily hKs hΦ he using ht
@@ -250,7 +248,9 @@ private theorem exists_min_total_perimeter_family : ∃ K : B → Set EuclideanP
     (fun i b ↦ (hKs i b).2.2.2)
     (fun i ↦ (hΦ i).trans (le_add_of_nonneg_right Nat.one_div_pos_of_nat.le))
     fun i ↦ (he i).ge.trans (hlt i).le
-  exact ⟨K, hK, hRealizationLeFullHull, fun K' hK' hLineLimitFormula ↦ hFiniteFamilyBound.trans (csInf_le hbdd ⟨K', hK', hLineLimitFormula, rfl⟩)⟩
+  exact ⟨K, hK, hRealizationLeFullHull, fun K' hK' hLineLimitFormula ↦ hFiniteFamilyBound.trans (csInf_le (⟨0, by
+    rintro _ ⟨K', hK', -, rfl⟩
+    exact sum_nonneg fun b _ ↦ semiperimeter_nonneg (hK' b).2.1.isBounded⟩) ⟨K', hK', hLineLimitFormula, rfl⟩)⟩
 
 /-- There are fibers attaining the full-hull realization value whose admissible shrinkages with a fixed semiperimeter loss incur a positive value gap. -/
 theorem exists_minimal_fibers_with_width_gap : ∃ K : B → Set EuclideanPlane, IsCompactConvexFiberFamily (pointFamilyHull y) K ∧
@@ -269,7 +269,7 @@ theorem exists_minimal_fibers_with_width_gap : ∃ K : B → Set EuclideanPlane,
       have := hApproximantValueBound i
       rw [sum_sub_distrib] at this
       linarith [Nat.one_div_pos_of_nat (α := ℝ) (n := i)]
-  linarith [hExtremalWitnessProperty K'' hChosenAdmissibilityBound (hLimitRealizationBound.trans hRealizationLeFullHull)]
+  grind
 
 open Sigma in
 /-- Contraction and collapsed-node bounds produce an extending valuation with controlled value and block information within the given slack. -/
@@ -286,7 +286,7 @@ private theorem exists_val_of_contracted_fiber_bounds {K P : B → Set Euclidean
   classical
   obtain ⟨firstSummandProfile, hBumpFiltrationWitness, e₀⟩ := exists_minimizer_with_gap F h0 hy hK
   choose S hFiniteSetNonempty hSK hSumSubspaceGenerated using fun b ↦ exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 hη
-  have hm : ∀ a : Σ b, S b, (a.2 : EuclideanPlane) ∈ K a.1 := fun a ↦ hSK a.1 a.2.2
+  have hm : ∀ a : Σ b, S b, (a.2 : EuclideanPlane) ∈ K a.1 := by grind
   have hr := fun b ↦ (hK b).2.2.2
   let p : (Σ b, S b) → pointFamilyHull y := fun a ↦ ⟨CompactConvexSpecialization.exists_three_step_width_amplification (c a.1) τ a.2,
     convex_convexHull ℝ _ (hr _ (hm a)) (hr _ (hc a.1)) (by linarith) hWeightNonneg (by ring)⟩
@@ -296,7 +296,7 @@ private theorem exists_val_of_contracted_fiber_bounds {K P : B → Set Euclidean
       have h3 := CompactConvexSpecialization.specialization_bound_convex_comb (hBumpFiltrationWitness.specialization_bound_of_realization F hy (CompactConvexSpecialization.tensor_power_ne_zero h0 n)
         (hullPoint y) fst (fun a ↦ ⟨a.2, hr _ (hm a)⟩) hm) (hC _ fst n) hWeightNonneg hτ1
         M allowedLabels u θ hSideCondition
-      simp only [firstSummandProfile.pow, e₀, Pi.zero_apply, mul_zero, add_zero] at h3
+      simp only [firstSummandProfile.pow, e₀, Pi.zero_apply] at h3
       exact h3.trans_eq (by ring)
   refine ⟨ψ, hψ, rayClassCharacterData, ?_⟩
   intro b A _ _ q hq
@@ -304,15 +304,14 @@ private theorem exists_val_of_contracted_fiber_bounds {K P : B → Set Euclidean
   have : Nonempty {a : Σ b, S b // a.1 = b} := ⟨⟨⟨b, s₀, hs₀⟩, rfl⟩⟩
   have h1 := CompactConvexSpecialization.block_info_le_semiperimeter_add_gap hy hψ b (hP b) q hq
     (fun a : {a : Σ b, S b // a.1 = b} ↦ p a) fun a ↦ by
-      obtain ⟨⟨b', s, hs⟩, rfl⟩ := a
-      exact hKP b' ⟨s, hSK b' hs, rfl⟩
+      grind
   have h3 := semiperimeter_mono (K := CompactConvexSpecialization.exists_three_step_width_amplification (c b) τ '' (S b : Set EuclideanPlane)) (by
     rintro _ ⟨s, hs, rfl⟩
     exact ⟨⟨⟨b, s, hs⟩, rfl⟩, rfl⟩)
     (Set.finite_range (Subtype.val ∘ fun a : {a : Σ b, S b // a.1 = b} ↦ p a)).isBounded
   rw [CompactConvexSpecialization.semiperimeter_contract_image (S b).finite_toSet.isBounded (coe_nonempty.2 (hFiniteSetNonempty b)) _ hτ1]
     at h3
-  nlinarith [mul_le_mul_of_nonneg_left (hSumSubspaceGenerated b) (sub_nonneg.2 hτ1), hI b, mul_nonneg hWeightNonneg hη.le]
+  nlinarith [mul_le_mul_of_nonneg_left (hSumSubspaceGenerated b) (sub_nonneg.2 hτ1), hI b]
 
 /-- Replacing each admissible fiber by a set containing its contraction bounds the realization value by the stated convex combination. -/
 private theorem realization_le_of_contracted_fibers {K P : B → Set EuclideanPlane} (hK : IsCompactConvexFiberFamily (pointFamilyHull y) K) {c : B → EuclideanPlane}
@@ -339,7 +338,7 @@ theorem exists_finite_hulls_realization_le {K : B → Set EuclideanPlane} (hK : 
   obtain ⟨C, hGrowthOrNonneg, hC⟩ := CompactConvexSpecialization.exists_uniform_collapsed_node_bound F.toTensorValuation T y c
   have hContractionDenomPos : 0 < C + ε := by linarith
   have hWeightNonneg := div_pos hε hContractionDenomPos
-  have hτ1 : ε / (C + ε) ≤ 1 := (div_le_one hContractionDenomPos).2 (by linarith)
+  have hτ1 : ε / (C + ε) ≤ 1 := by bound
   choose S hFiniteSetNonempty hSK hsub using fun b ↦ hUniformBudgetWitness b _ hWeightNonneg hτ1
   refine ⟨S, fun b ↦ ⟨hFiniteSetNonempty b, hSK b⟩, ?_⟩
   have h1 := realization_le_of_contracted_fibers F h0 hy hK hc hC hWeightNonneg.le hτ1
@@ -348,8 +347,9 @@ theorem exists_finite_hulls_realization_le {K : B → Set EuclideanPlane} (hK : 
   obtain ⟨ψ, -, e⟩ := exists_minimizer_with_gap F h0 hy hK
   have hDerivedQuantityNonneg := e ▸ ψ.entropyProfile_nonneg _ _
   have hScaledErrorOrPowerBound : ε / (C + ε) * C ≤ ε := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hContractionDenomPos]; nlinarith
-  nlinarith [mul_nonneg hWeightNonneg.le hDerivedQuantityNonneg]
+    rw [div_mul_eq_mul_div, div_le_iff₀ hContractionDenomPos]
+    nlinarith
+  nlinarith
 end
 
 end Shukta.TensorValuations

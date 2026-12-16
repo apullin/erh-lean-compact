@@ -25,11 +25,10 @@ theorem is_digit_weight_prefix_digit_weights {γ} (h : IsDigitWeight p γ) j i :
   split_ifs
   exacts [h, WeightedDigitAssembly.isDigitWeight_zero]
 
-omit [Fact p.Prime] in
 private theorem prefix_digit_weights_mul_apply γ γ' j j' i μ :
     (prefixDigitWeights γ j i μ * prefixDigitWeights γ' j' i μ : ℝ) = if i < min j j' then (γ μ * γ' μ : ℝ) else 0 := by
-  simp only [prefixDigitWeights, lt_min_iff]
-  split_ifs <;> simp_all
+  simp [prefixDigitWeights]
+  aesop
 
 variable {D : SingleDigitFiltrationSystem W} [W.IsDense] {E : DigitSampleSpace → ZMod (p ^ n)}
 
@@ -40,11 +39,11 @@ theorem inner_prod_map_shift_eq_sub (hp : 7 ≤ p) (hE : IsLocallyUniform E) {γ
   have hm := (min_le_left j j').trans hj
   have z : ∑ i ∈ Ico (min j j') n, ∫ μ, (prefixDigitWeights γ j i μ * prefixDigitWeights γ' j' i μ : ℝ) ∂logDigitMeasure p = 0 :=
     sum_eq_zero fun i hi ↦ by
-      simp only [prefix_digit_weights_mul_apply, (mem_Ico.1 hi).1.not_gt, ↓reduceIte, integral_zero]
+      simp [prefix_digit_weights_mul_apply, (mem_Ico.1 hi).1.not_gt, integral_zero]
   rw [low, low, (weighted_digits_add_smul_pairing (is_digit_weight_prefix_digit_weights h j) (is_digit_weight_prefix_digit_weights h' j') 1 hE).2.2, D.digit_measure_eq_logDigitMeasure (by omega),
     ← sum_range_add_sum_Ico _ hm, z, add_zero,
     sum_congr rfl (g := fun _ ↦ digitWeightPairing p γ γ') fun i hi ↦ by
-      simp only [prefix_digit_weights_mul_apply, mem_range.1 hi, ↓reduceIte, digitWeightPairing],
+      simp [prefix_digit_weights_mul_apply, mem_range.1 hi, digitWeightPairing],
     sum_const, card_range, nsmul_eq_mul]
 
 theorem exists_extension_with_compatible_pair D (hE : IsLocallyUniform E) :
@@ -75,7 +74,7 @@ theorem level_log_width_le_pairing_of_le (hj : j ≤ n) (hE : IsLocallyUniform E
     j * windowLogWidth η ≤ conePairing ((L.G j).up n E) (y E) := by
   obtain ⟨is_equivariant_replication_family, -, le_scaled_partition_of_weight_le, -⟩ := (L.good j).up_filtration_properties h hj
   simpa only [Function.id_comp, zero_mul, sub_zero, jet_norm_sq_eq_mul_self_pairing h L hj hE] using
-    norm_sq_sub_error_le_pairing (δ := 0) is_equivariant_replication_family (ϱ := 1) (by simpa only [one_smul] using le_scaled_partition_of_weight_le) hE.1
+    norm_sq_sub_error_le_pairing (δ := 0) is_equivariant_replication_family (ϱ := 1) (by simp_all) hE.1
       (f := id) hE (hy.idempotent_fixes_image hE) ((approx_le_iff_pointwise_shift.1 (app_le_app_iff_of_order_reflecting.1 le)) E hE)
 
 theorem lifted_levels_shear_compatible (i : Fin 2) (hj : j ≤ n) (hj' : j' ≤ n) (hi : j ≤ j' + i) :
@@ -114,15 +113,18 @@ end Two
 
 omit [Fact p.Prime] in
 theorem lower_endpoint_pos_and_le_upper (h : FlatLocus p η l) : 0 < lo η l := by
-  rw [lo]; nlinarith [h.width_lt_one_quarter, h.scale_at_least_one]
+  rw [lo]
+  nlinarith [h.width_lt_one_quarter, h.scale_at_least_one]
 
 omit [Fact p.Prime] in
 theorem window_lo_lt_upper_endpoint (h : FlatLocus p η l) : lo η l < windowUpperEndpoint η l := by
-  rw [lo, windowUpperEndpoint]; nlinarith [h.width_pos, h.scale_at_least_one]
+  rw [lo, windowUpperEndpoint]
+  nlinarith [h.width_pos, h.scale_at_least_one]
 
 omit [Fact p.Prime] in
 theorem dist_lift_le_dist (h : FlatLocus p η l) : 5 * windowUpperEndpoint η l < 6 * lo η l := by
-  rw [lo, windowUpperEndpoint]; nlinarith [h.width_lt_one_quarter, h.scale_at_least_one]
+  rw [lo, windowUpperEndpoint]
+  nlinarith [h.width_lt_one_quarter, h.scale_at_least_one]
 
 open Real in
 omit [Fact p.Prime] in
@@ -131,15 +133,14 @@ theorem window_log_width_eq_log_sub (h : FlatLocus p η l) : windowLogWidth η =
     mul_div_mul_left _ _ (by linarith [h.scale_at_least_one] : (0 : ℝ) < l).ne']
 
 open Set in
-omit [Fact p.Prime] in
 theorem window_indicator_mul_eq_inter_indicator η l η' l' μ : (windowIndicator η l μ * windowIndicator η' l' μ : ℝ) =
     (Ioo (max (lo η l) (lo η' l')) (min (windowUpperEndpoint η l) (windowUpperEndpoint η' l'))).indicator 1 μ := by
-  simp only [windowIndicator, truncateAtLevel, indicator_apply, mem_Ioo, max_lt_iff, lt_min_iff]
-  split_ifs <;> simp_all
+  simp [windowIndicator, truncateAtLevel, indicator_apply, max_lt_iff, lt_min_iff]
+  aesop
 
 theorem window_pairing_eq_zero_of_disjoint (h : min (windowUpperEndpoint η l) (windowUpperEndpoint η' l') ≤ max (lo η l) (lo η' l')) :
     digitWeightPairing p (windowIndicator η l) (windowIndicator η' l') = 0 := by
-  simp only [digitWeightPairing, window_indicator_mul_eq_inter_indicator, Set.Ioo_eq_empty_of_le h, Set.indicator_empty, integral_zero]
+  simp [digitWeightPairing, window_indicator_mul_eq_inter_indicator, Set.Ioo_eq_empty_of_le h, integral_zero]
 
 theorem window_pairing_eq_log_overlap (h : FlatLocus p η'' l'') (a : lo η'' l'' = max (lo η l) (lo η' l'))
     (b : windowUpperEndpoint η'' l'' = min (windowUpperEndpoint η l) (windowUpperEndpoint η' l')) : digitWeightPairing p (windowIndicator η l) (windowIndicator η' l') = windowLogWidth η'' := by
@@ -147,8 +148,8 @@ theorem window_pairing_eq_log_overlap (h : FlatLocus p η'' l'') (a : lo η'' l'
   congr 1
   funext μ
   rw [window_indicator_mul_eq_inter_indicator, ← a, ← b]
-  simp only [windowIndicator, truncateAtLevel, Set.indicator_apply]
-  split_ifs <;> simp
+  simp [windowIndicator, truncateAtLevel]
+  aesop
 
 /-- Splitting a window into two adjacent windows expresses its lifted filtration as the convolution of the two lifted pieces. -/
 theorem lifted_window_eq_box_of_adjacent_split (h : FlatLocus p η l) (h' : FlatLocus p η' l')
@@ -161,9 +162,10 @@ theorem lifted_window_eq_box_of_adjacent_split (h : FlatLocus p η l) (h' : Flat
   have s'' :=
     level_log_width_le_pairing_of_subset h h'' L L'' (Set.Ioo_subset_Ioo (by linarith [window_lo_lt_upper_endpoint h']) c.le) le_rfl hj hE
   have x := lifted_pairing_le_log_overlap_mul h' h'' L' L'' hj hj hE
-  rw [window_pairing_eq_zero_of_disjoint (by rw [b]; exact (min_le_left _ _).trans (le_max_right _ _)), mul_zero] at x
+  rw [window_pairing_eq_zero_of_disjoint (by simp_all), mul_zero] at x
   have w : (j : ℝ) * windowLogWidth η = j * windowLogWidth η' + j * windowLogWidth η'' := by
-    rw [window_log_width_eq_log_sub h, window_log_width_eq_log_sub h', window_log_width_eq_log_sub h'', a, b, c]; ring
+    rw [window_log_width_eq_log_sub h, window_log_width_eq_log_sub h', window_log_width_eq_log_sub h'', a, b, c]
+    ring
   have d := dist_sq_eq_norm_sq_sub_pairing ((L.G j).up n E) ((L'.G j).up n E ⊞₂ (L''.G j).up n E)
   rw [radial_norm_sq_box, jet_norm_sq_eq_mul_self_pairing h L hj hE, jet_norm_sq_eq_mul_self_pairing h' L' hj hE, jet_norm_sq_eq_mul_self_pairing h'' L'' hj hE] at d
   have boundedExponentProfiles := pairing_sum_le_pairing_box ((L.G j).up n E) ((L'.G j).up n E) ((L''.G j).up n E)
@@ -235,9 +237,8 @@ theorem log_overlap_mul_le_lifted_pairing (h : FlatLocus p η l) (h' : FlatLocus
   rw [window_pairing_eq_log_overlap h₂ (e₂.trans e₁) f₂, cone_pairing_comm]
   exact (s.trans_eq (cone_pairing_comm _ _)).trans ((b₂ (hj.trans hj') hE hu).trans (b₁ (hj.trans hj') hE hu))
 
-omit [W.IsDense] in
 theorem digit_weight_pairing_comm γ γ' : digitWeightPairing p γ γ' = digitWeightPairing p γ' γ := by
-  simp only [digitWeightPairing, mul_comm]
+  grind [digitWeightPairing]
 
 theorem lifted_window_pairing_eq_overlap (h : FlatLocus p η l) (h' : FlatLocus p η' l') (hI : truncateAtLevel η l ⊆ openDigitInterval p)
     (hI' : truncateAtLevel η' l' ⊆ openDigitInterval p) (L : IsFiniteStepPresentation D η l) (L' : IsFiniteStepPresentation D η' l') (hj : j ≤ n) (hj' : j' ≤ n)

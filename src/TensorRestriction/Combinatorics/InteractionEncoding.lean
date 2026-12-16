@@ -31,7 +31,7 @@ def DependsOnAtMostCoordinates (A : ℕ) (φ : (Λ → W) → α) :=
   ∃ s : Finset Λ, #s ≤ A ∧ ∀ x y, (∀ i ∈ s, x i = y i) → φ x = φ y
 
 lemma DependsOnAtMostCoordinates.mono {φ : (Λ → W) → α} (h : DependsOnAtMostCoordinates A φ) (hA : A ≤ A') : DependsOnAtMostCoordinates A' φ :=
-  let ⟨s, hs, h⟩ := h; ⟨s, hs.trans hA, h⟩
+  by grind [DependsOnAtMostCoordinates]
 lemma DependsOnAtMostCoordinates.ofSubspaceFamily [Fintype ι] (g : ι → Λ) (ψ : (ι → W) → α) (h : Fintype.card ι ≤ A) :
     DependsOnAtMostCoordinates A fun x ↦ ψ fun i ↦ x (g i) :=
   ⟨univ.image g, card_image_le.trans h, fun x y h ↦ congrArg ψ (funext fun i ↦ h _ (by simp))⟩
@@ -104,11 +104,11 @@ def ExpansionParameters.expansionSizeBound (Γ : ExpansionParameters W z) c := 2
 def ExpansionParameters.up (Γ : ExpansionParameters W z) (c : ℕ) : ExpansionParameters W z :=
   ⟨2 ^ c * Γ.s, Γ.A + c, Γ.expansionSizeBound c, Γ.enc, Nat.mul_pos (by positivity) Γ.hs⟩
 lemma two_pow_mono_exponent (h : c ≤ c') : 2 ^ c ≤ 2 ^ c' := by
-  exact Nat.pow_le_pow_right (by norm_num) h
+  bound
 lemma expansion_size_mono (h : c ≤ c') : Γ.expansionSizeBound c ≤ Γ.expansionSizeBound c' := by
   have := hz.out
   unfold ExpansionParameters.expansionSizeBound
-  gcongr <;> omega
+  bound
 lemma base_pow_le_expansion_size : z ^ c ≤ Γ.expansionSizeBound c :=
   (Nat.le_add_left _ _).trans (Nat.le_mul_of_pos_left _ (by positivity))
 lemma mul_le_expansion_size (n) : n * Γ.expansionSizeBound c ≤ Γ.expansionSizeBound (n + c) := by
@@ -117,7 +117,7 @@ lemma mul_le_expansion_size (n) : n * Γ.expansionSizeBound c ≤ Γ.expansionSi
   rw [pow_add, ← mul_assoc]
   gcongr
   · exact Nat.lt_two_pow_self.le
-  · omega
+  simp
 lemma add_le_expansion_size {a b} (h : a ≤ Γ.expansionSizeBound c) (h' : b ≤ Γ.expansionSizeBound c') : a + b ≤ Γ.expansionSizeBound (2 + (c + c')) := by
   have h1 := expansion_size_mono (Γ := Γ) (Nat.le_add_right c c')
   have h2 := expansion_size_mono (Γ := Γ) (Nat.le_add_left c' c)
@@ -127,7 +127,8 @@ lemma add_le_expansion_size {a b} (h : a ≤ Γ.expansionSizeBound c) (h' : b �
 variable {T T' : X → (R → O → W) → (Λ → W) → E}
 
 variable {ν : X → (R → O → W) → N}
-instance : NeZero z := ⟨by have := hz.out; omega⟩
+instance : NeZero z := ⟨by have := hz.out
+                           omega⟩
 
 variable {extraBoundaryIndex : Type} [Fintype X] [Fintype X'] [Fintype R] [Fintype R'] [Fintype Λ] [Fintype Λ']
 
@@ -163,7 +164,7 @@ lemma exists_coloring_separating_perm_moves {C : Type} [Fintype C] (hC : 2 * car
   suffices H : ∀ S : Finset X, ∃ χ : X → C,
       ∀ k o, o ∈ S → π k o ∈ S → π k o ≠ o → χ (π k o) ≠ χ o by
     obtain ⟨χ, hχ⟩ := H univ
-    exact ⟨χ, fun k o ↦ hχ k o (mem_univ _) (mem_univ _)⟩
+    aesop
   intro S
   induction S using Finset.induction_on with
   | empty => exact ⟨fun _ ↦ (card_pos_iff.mp (by omega) : Nonempty C).some, by simp⟩
@@ -172,10 +173,9 @@ lemma exists_coloring_separating_perm_moves {C : Type} [Fintype C] (hC : 2 * car
     obtain ⟨c, -, hc⟩ := exists_mem_notMem_of_card_lt_card (t := univ)
       (s := univ.image (fun k ↦ χ (π k a)) ∪ univ.image (fun k ↦ χ ((π k).symm a)))
       ((card_union_le _ _).trans_lt <| (add_le_add card_image_le card_image_le).trans_lt <| by
-        simpa [two_mul] using hC)
-    simp at hc
+        grind)
     exact ⟨Function.update χ a c, fun k o ho hp hk ↦ by
-      grind [Function.update_apply, Equiv.symm_apply_apply, mem_insert]⟩
+      grind⟩
 
 open Function in
 /-- A family of functions agreeing at two distinct coordinates has cardinality at most the full function count divided by the alphabet size squared. -/
@@ -186,9 +186,8 @@ lemma card_fixed_two_coords_mul_sq_le {C L} [Fintype C] [Fintype L] {i j : C} (h
     (fun x ↦ update (update x.1 i x.2.1) j x.2.2) (fun _ _ ↦ mem_univ _) ?_
   · simpa [sq] using key
   rintro ⟨f, a, b⟩ hx ⟨g, a', b'⟩ hy he
-  have := hp f g (by simpa using hx) (by simpa using hy)
-  simp only [funext_iff, update_apply] at he
-  simp only [Prod.mk.injEq, funext_iff]
+  simp [funext_iff, update_apply] at he
+  simp 
   grind
 
 lemma sum_ite_sq_le_card_mul_sum_sq {ι : Type} [Fintype ι] (p : ι → Prop) (f : ι → ℝ) :
@@ -197,7 +196,7 @@ lemma sum_ite_sq_le_card_mul_sum_sq {ι : Type} [Fintype ι] (p : ι → Prop) (
   exact sq_sum_le_card_mul_sum_sq
 
 lemma mul_add_one_le_mul_succ_of_lt {a b K} (h : a < b) : a * K + 1 ≤ b * (K + 1) := by
-  nlinarith [Nat.mul_le_mul_right (K + 1) (h)]
+  nlinarith
 
 end
 noncomputable section
@@ -229,13 +228,14 @@ def swapInteriorLabel : Bool → InteractionLabel D exteriorLabel → Interactio
 @[simp] lemma swap_interior_label_twice (b) (l : InteractionLabel D exteriorLabel) : swapInteriorLabel b (swapInteriorLabel b l) = l := by
   cases b <;> cases l <;> rfl
 @[simp] lemma swap_interior_label_inr (b) (l : exteriorLabel) : swapInteriorLabel (D := D) b (.inr l) = .inr l := by
-  cases b <;> rfl
+  simp [swapInteriorLabel]
 /-- Applies independent conditional swaps to the two labels of an ordinary interaction triple. -/
 def swapInteractionLabels (b b' : Bool) (k : OrdinaryInteractionTriple D exteriorLabel) : OrdinaryInteractionTriple D exteriorLabel := ⟨(k.1.1, swapInteriorLabel b k.1.2.1, swapInteriorLabel b' k.1.2.2), by
   rcases k with ⟨⟨k, ⟨s, t, u⟩ | a, ⟨s', t', u'⟩ | a'⟩, h⟩ <;> cases b <;> cases b' <;> exact h⟩
 lemma swap_interaction_labels_involutive b (b' : D → Bool) :
     Function.Involutive fun k : OrdinaryInteractionTriple D exteriorLabel ↦ swapInteractionLabels b (b' k.1.1) k := by
-  intro k; exact Subtype.ext (by simp [swapInteractionLabels])
+  intro k
+  exact Subtype.ext (by simp [swapInteractionLabels])
 /-- Assigns the permutation indexed by the first interior label coordinate, with identity on exterior labels. -/
 def labelPermutation (π : D → Equiv.Perm X) : InteractionLabel D exteriorLabel → Equiv.Perm X := Sum.elim (fun l ↦ π l.2.1) fun _ ↦ 1
 def basisPermutationAction (g : ExceptionalInteractionIndex D exteriorLabel) : Fin 4 → InteractionLabel D exteriorLabel := ![(basePlaceIndicator g).2.1, (secondExceptionalTriple g).2.1, .inr g.2.2.2, .inr g.2.2.2]
@@ -294,7 +294,6 @@ def fiberTranslationCentralizer (e : Y × Z ≃ X) : Subgroup (Equiv.Perm X) :=
 /-- A permutation commutes with fiber translations exactly when its base action and fiber offsets depend only on the base coordinate. -/
 lemma mem_translation_centralizer_iff {e : Y × Z ≃ X} {p : Equiv.Perm X} :
     p ∈ fiberTranslationCentralizer e ↔ ∃ (σ : Y → Y) (v : Y → Z), ∀ y w, p (e (y, w)) = e (σ y, w + v y) := by
-  rw [fiberTranslationCentralizer, Subgroup.mem_centralizer_iff]
   constructor
   · intro hp
     choose o u hg using fun y ↦ Prod.exists.1 (e.surjective (p (e (y, 0))))
@@ -319,11 +318,12 @@ lemma shearTransform {ι : Type} [Fintype ι] {s} (h : Fintype.card ι < 2 ^ s) 
       (s := univ.image fun i ↦ b i - φ (tail (b' i))) (t := univ)
       (card_image_le.trans_lt (by simpa))
     refine ⟨.mk' (fun x ↦ x 0 • u + φ (tail x)) fun x y ↦ ?_, fun i hi ↦ ?_⟩
-    · rw [Pi.add_apply, add_smul, add_add_add_comm, ← map_add]; rfl
+    · rw [Pi.add_apply, add_smul, add_add_add_comm, ← map_add]
+      rfl
     rcases (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) (b' i 0) with h0 | h1
-    · simp only [AddMonoidHom.mk'_apply, h0, zero_smul, zero_add] at hi
+    · simp [h0, zero_smul, zero_add] at hi
       exact funext fun j ↦ cases h0 (congrFun (hφ i hi)) j
-    · exact (hu (mem_image.2 ⟨i, mem_univ _, by simp [hi, h1]⟩)).elim
+    · exact (hu (mem_image.2 ⟨i, mem_univ _, by simp_all⟩)).elim
 
 open Module in
 lemma unfold {F : Type} [AddCommGroup F] [Module (ZMod 2) F] [Finite F] {n s : ℕ} [Nonempty X]

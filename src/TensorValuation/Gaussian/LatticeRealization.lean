@@ -23,16 +23,16 @@ def subspaceLatticeRelativeRank (M : CompleteRelativeRankSystem.{0} ℚ) : Latti
   strict := M.strict
 
 private theorem unit_ones_matrix_eq_one : (Matrix.of fun _ _ ↦ (1 : ℚ) : Matrix Unit Unit ℚ) = 1 := by
-  ext; simp
+  decide
 
 private theorem column_span_ones_eq_sup {ι} [Fintype ι] {M : SubspaceSystem.{0} ℚ} (U : ι → M.Sub Unit) :
     componentwiseSubmodule (Matrix.of fun (_ : Unit) _ ↦ (1 : ℚ)) U = univ.sup U := by
-  simp only [componentwiseSubmodule, SubspaceSystem.Sub.localFiltrationBoxDefect, Matrix.of_apply, unit_ones_matrix_eq_one, SubspaceSystem.Sub.subspace_map_one]
+  simp [componentwiseSubmodule, SubspaceSystem.Sub.localFiltrationBoxDefect, Matrix.of_apply, unit_ones_matrix_eq_one]
 
 private theorem row_constraint_ones_eq_inf {κ} [Fintype κ] {M : SubspaceSystem.{0} ℚ} (K : κ → M.Sub Unit) :
     replicateSubspace (Matrix.of fun _ (_ : Unit) ↦ (1 : ℚ)) K = univ.inf K :=
   inf_congr rfl fun k _ ↦
-    (congrArg (fun t : Matrix Unit Unit ℚ ↦ (K k).pullbackTensorValuation t) unit_ones_matrix_eq_one).trans (SubspaceSystem.Sub.subspace_pullback_one _)
+    (congrArg (fun t ↦ (K k).pullbackTensorValuation t) unit_ones_matrix_eq_one).trans (SubspaceSystem.Sub.subspace_pullback_one _)
 
 section supportSubspaceClass
 variable {C R : Type} [Preorder C] [Preorder R] {r r' : OrderedMatrixValue C R} {ι κ idxType : Type}
@@ -49,8 +49,8 @@ theorem closed_correspondence_high_inf_low (ρ : MatrixValueRealization r) (ρ' 
   have h := MatrixValueRealization.ClosedCorrespondence.basic (ρ := ρ) (ρ' := ρ') (b₀ := b₀) a b
     (Matrix.of fun (_ : Unit) _ ↦ (1 : ℚ)) (Matrix.of fun _ (_ : Unit) ↦ (1 : ℚ))
     (1 : Matrix Unit Unit ℚ)
-  simp only [column_span_ones_eq_sup, row_constraint_ones_eq_inf, SubspaceSystem.Sub.subspace_map_one, SubspaceSystem.Sub.subspace_pow_unit_eq] at h
-  exact h
+  simp [column_span_ones_eq_sup, row_constraint_ones_eq_inf, SubspaceSystem.Sub.subspace_pow_unit_eq] at h
+  simpa
 
 theorem closed_correspondence_generator_low (ρ : MatrixValueRealization r) (ρ' : MatrixValueRealization r') (b₀ : idxType → R) (u : C) :
     ρ.ClosedCorrespondence ρ' b₀ Unit (ρ.U u ⊔ ρ.low b₀) (ρ'.U u ⊔ ρ'.low b₀) := by
@@ -83,14 +83,14 @@ theorem ones_value_duplicate_col (ρ : MatrixValueRealization r) (b : κ → R) 
   have hi : ρ.U (a i) ≤ ρ.high a := le_sup (f := ρ.U ∘ a) (mem_univ i)
   have h := ρ.rel_high_low_eq_ones_value (fun o : Option ι ↦ o.elim (a i) a) b
   rw [high_prepend_eq_sup, sup_eq_right.2 hi, ρ.rel_high_low_eq_ones_value] at h
-  exact ((ENNReal.ofReal_eq_ofReal_iff (ones_matrix_value_nonneg _ _ _) (ones_matrix_value_nonneg _ _ _)).1 h).symm
+  simp_all [OrderedMatrixValue.sumRowMatrix]
 
 theorem ones_value_duplicate_row (ρ : MatrixValueRealization r) (b : κ → R) (a : ι → C) k :
     r.sumRowMatrix (fun o : Option κ ↦ o.elim (b k) b) a = r.sumRowMatrix b a := by
   have hk : ρ.low b ≤ ρ.K (b k) := inf_le (f := ρ.K ∘ b) (mem_univ k)
   have h := ρ.rel_high_low_eq_ones_value a (fun o : Option κ ↦ o.elim (b k) b)
   rw [low_prepend_eq_inf, inf_eq_right.2 hk, ρ.rel_high_low_eq_ones_value] at h
-  exact ((ENNReal.ofReal_eq_ofReal_iff (ones_matrix_value_nonneg _ _ _) (ones_matrix_value_nonneg _ _ _)).1 h).symm
+  simp_all [OrderedMatrixValue.sumRowMatrix]
 
 variable (hN : ∀ {ι κ : Type} [Fintype ι] [Fintype κ] (b : κ → R) (a : ι → C) (m : Matrix κ ι ℚ),
   r'.N b a m = 1 * r.N b a m) (ρ : MatrixValueRealization r) (ρ' : MatrixValueRealization r')
@@ -104,8 +104,9 @@ theorem rel_inf_generators_shift_transfer (u₀ u₁ u : C) (k : R) (b : κ → 
         σ.M.rel ((σ.U u₀ ⊔ σ.low b) ⊓ (σ.U u₁ ⊔ σ.low b))
           (σ.U u ⊔ σ.low b ⊔ (σ.high ![u₀, u] ⊓ σ.K k ⊔ σ.low b)) :=
     (subspaceLatticeRelativeRank σ.M).rel_sup_right_eq_modular_restriction
-      (by rw [high_pair_eq_sup]; exact inf_le_left.trans (sup_le_sup_right le_sup_left _))
-      (by rw [high_pair_eq_sup]; exact le_sup_right)
+      (inf_le_left.trans (sup_le_sup_right le_sup_left _))
+      (by rw [high_pair_eq_sup]
+          simp)
       ((inf_le (f := σ.K ∘ b) (mem_univ i)).trans (σ.row_constraint_monotone hi))
   rw [key ρ', key ρ, MatrixValueRealization.ClosedCorrespondence.isometric_pair_rel_eq hN ((closed_correspondence_generator_low ρ ρ' b u₀).inf (closed_correspondence_generator_low ρ ρ' b u₁))
     ((closed_correspondence_generator_low ρ ρ' b u).sup (closed_correspondence_high_inf_row ρ ρ' b ![u₀, u] k)), ENNReal.coe_one, one_mul]
@@ -216,7 +217,6 @@ theorem gaussian_scalar_value_eq ξ ζ c d :
   rw [OrderedMatrixValue.trivialObject] at hp
   rw [OrderedMatrixValue.trivialObject, z ξ c, h.scalar_shift_compat.col, z ζ d, h.scalar_shift_compat.row, hp, ← exp_add,
     ← exp_add]
-  congr 1
   ring
 
 open GaussianLatticeCalculus in
@@ -229,10 +229,10 @@ theorem interp_generator_le_sup (ξ scaleFactorAlt : E) (c c' : ℝ) {θ} (hθ :
   refine (subspaceLatticeRelativeRank ρ.M).le_sup_of_rel_sup_le ?_ ?_
   · show ρ.M.rel _ _ ≤ ρ.M.rel _ _
     rw [← high_prepend_eq_sup, ρ.rel_high_low_eq_ones_value, ρ.rel_high_low_eq_ones_value]
-    exact ENNReal.ofReal_le_ofReal hx
+    bound
   · show ρ.M.rel _ _ ≠ ⊤
     rw [ρ.rel_high_low_eq_ones_value]
-    exact ENNReal.ofReal_ne_top
+    simp
 
 open GaussianLatticeCalculus in
 theorem inf_le_interp_constraint (ζ ζ' : E) (d d' : ℝ) {θ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (a : ι → Tag E) :
@@ -248,9 +248,9 @@ theorem inf_le_interp_constraint (ζ ζ' : E) (d d' : ℝ) {θ} (hθ : θ ∈ Se
     dsimp only [LatticeRelativeRank.dual_isDominated, subspaceLatticeRelativeRank, _root_.ofDual_sup,
       OrderDual.ofDual_toDual]
   · rw [← low_prepend_eq_inf, ρ.rel_high_low_eq_ones_value, ρ.rel_high_low_eq_ones_value]
-    exact ENNReal.ofReal_le_ofReal hx
+    bound
   · rw [ρ.rel_high_low_eq_ones_value]
-    exact ENNReal.ofReal_ne_top
+    simp
 
 open GaussianLatticeCalculus in
 /-- This transfers a Gaussian matrix value to the unit-coordinate lattice of its realization. -/
@@ -270,8 +270,8 @@ private def gaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ.Sub
   scale u c := by
     rintro _ ⟨κ, _, b, rfl⟩
     have := rel_shift_high_eq_exp_mul h.scalar_shift_compat ρ c (fun _ : Unit ↦ u) b
-    simp only [MatrixValueRealization.high, univ_unique, sup_singleton, Function.comp_apply] at this
-    exact this
+    simp only [MatrixValueRealization.high, sup_singleton] at this
+    simpa
   shift u₀ u₁ u k _ _ b i hi c :=
     rel_inf_generators_shift_transfer (matrix_value_common_shift h.scalar_shift_compat c) ρ
       (ρ.pull (tagShiftOrderHom E c) (tagShiftOrderHom E c)) u₀ u₁ u k b i hi
@@ -285,28 +285,29 @@ private def dualGaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ
   column_generator_monotone _ _ h := ρ.row_constraint_monotone ⟨h.1.symm, neg_le_neg h.2⟩
   row_constraint_monotone _ _ h := ρ.column_generator_monotone ⟨h.1.symm, neg_le_neg h.2⟩
   pair ξ ζ c d := (ρ.rel_generator_constraint_eq_scalar _ _).trans
-    (by rw [negateInput, negateInput, h.gaussian_scalar_value_eq, norm_sub_rev]; congr 2; ring)
+    (by rw [negateInput, negateInput, h.gaussian_scalar_value_eq, norm_sub_rev]
+        ring)
   interp_generator_le_sup ξ scaleFactorAlt c c' θ hθ := by
     rintro _ ⟨κ, _, b, rfl⟩
     exact (h.inf_le_interp_constraint ρ ξ scaleFactorAlt (-c) (-c') hθ (negateInput ∘ b)).trans
-      (ρ.row_constraint_monotone ⟨rfl, by simp only [negateInput]; linarith⟩)
+      (ρ.row_constraint_monotone ⟨rfl, by simp only [negateInput]
+                                          linarith⟩)
   inf_le_interp_constraint ζ ζ' d d' θ hθ := by
     rintro _ ⟨ι, _, a, rfl⟩
     have := h.interp_generator_le_sup ρ ζ ζ' (-d) (-d') hθ (negateInput ∘ a)
     rw [(by ring : (1 - θ) * -d + θ * -d' = -((1 - θ) * d + θ * d'))] at this
-    exact this
+    bound
   scale u c := by
     rintro _ ⟨κ, _, b, rfl⟩
     have := rel_shift_low_eq_exp_neg_mul h.scalar_shift_compat ρ (-c) (negateInput ∘ b) (fun _ : Unit ↦ u.negateInput)
-    simp only [MatrixValueRealization.low, univ_unique, inf_singleton, Function.comp_apply, neg_neg,
-      ← tag_neg_up_eq_up_neg] at this
-    exact this
+    simp [MatrixValueRealization.low, univ_unique, inf_singleton, neg_neg, ← tag_neg_up_eq_up_neg] at this
+    simpa
   shift u₀ u₁ u k _ _ b i hi c := by
     have := rel_sup_constraints_shift_transfer (matrix_value_common_shift h.scalar_shift_compat (-c)) ρ
       (ρ.pull (tagShiftOrderHom E (-c)) (tagShiftOrderHom E (-c)))
       u₀.negateInput u₁.negateInput u.negateInput k.negateInput (negateInput ∘ b) i ⟨hi.1.symm, neg_le_neg hi.2⟩
-    simp only [Function.comp_def, tag_neg_up_eq_up_neg]
-    exact this
+    simp [Function.comp_def, tag_neg_up_eq_up_neg]
+    simpa
 
 /-- The relative rank defect in the generator interpolation bound tends to zero in the complete realization. -/
 theorem tendsto_realization_interp_defect ξ scaleFactorAlt c c' {θ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (b : κ → Tag E) :
@@ -327,12 +328,9 @@ theorem symmetric_constraint_split_le ζ e d β (a : ι → Tag E) :
       ρ.K ⟨ζ, d⟩ := by
   have hn : ∀ t : Tag E, t.negateInput.negateInput = t := fun t ↦ Tag.ext rfl (neg_neg t.h)
   have H := (dualGaussianLatticeOfRealization h ρ).split ζ e (-d) (-β) (B := OrderDual.toDual (ρ.high a))
-    ⟨ι, inferInstance, Tag.negateInput ∘ a, by
-      show univ.inf (OrderDual.toDual ∘ ρ.U ∘ a) = _
-      exact inf_congr rfl fun i _ ↦
+    ⟨ι, inferInstance, Tag.negateInput ∘ a, inf_congr rfl fun i _ ↦
         congrArg (fun t ↦ OrderDual.toDual (ρ.U t)) (hn (a i)).symm⟩
-  simp only [dualGaussianLatticeOfRealization, Tag.negateInput, neg_neg, sub_neg_eq_add, neg_add', ← _root_.toDual_inf,
-    ← _root_.toDual_sup, OrderDual.toDual_le_toDual] at H
+  simp only [dualGaussianLatticeOfRealization, Tag.negateInput, neg_neg, sub_neg_eq_add, neg_add'] at H
   rw [sup_comm (ρ.high a ⊓ ρ.K ⟨ζ + e, d - β⟩),
     sup_inf_assoc_of_le _ (le_sup_right : ρ.K ⟨ζ, d⟩ ≤ ρ.high a ⊓ ρ.K ⟨ζ - e, d + β⟩ ⊔ _)]
   refine sup_le le_rfl (le_trans (le_inf (inf_le_left.trans (le_sup_of_le_right (inf_comm _ _).le))

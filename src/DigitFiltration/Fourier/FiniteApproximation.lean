@@ -39,7 +39,7 @@ theorem partitioned_kernel_eval_dist_bound (hW : HasExplicitDigitIntervalCriteri
   let k : ℝ := 2 * p * B + (p : ℝ) ^ 2
   let M := (logDigitMeasure p).real Set.univ
   let L : ℝ := n * k * M + 1
-  have hL : 0 < L := by dsimp [L, M, k]; positivity
+  have hL : 0 < L := by positivity
   refine ⟨min 1 (δ ^ 2 / L), by positivity, ?_⟩
   intro d hd hmesh ι _ U hU s
   obtain ⟨hd1, hdL⟩ := le_min_iff.1 hmesh
@@ -53,7 +53,7 @@ theorem partitioned_kernel_eval_dist_bound (hW : HasExplicitDigitIntervalCriteri
   set γ := cellGapInfimum n U A C
   set t := cellWeightedDigitProfile U γ
   set u : ℝ≥0 := (N'.card : ℝ≥0)⁻¹
-  have hu : u ≤ 1 := inv_le_one_of_one_le₀ (by norm_cast; omega)
+  have hu : u ≤ 1 := by bound
   have he (i μ) : C i μ + t i μ - u * t i μ = C i μ + (1 - u) * t i μ := by
     rw [tsub_mul, one_mul, add_tsub_assoc_of_le (mul_le_of_le_one_left zero_le hu)]
   simp only [he]
@@ -62,7 +62,8 @@ theorem partitioned_kernel_eval_dist_bound (hW : HasExplicitDigitIntervalCriteri
     bounded_decreasing_lower_add_scaled_gap hA hC hAC
       (measurable_cell_weighted_digit_profile hm γ) ht
       (fun i μ hmem ↦ cell_weighted_profile_eq_zero_outside γ i fun j hj ↦ hmem (hI j hj))
-      (fun i hi ↦ by ext μ; simp [cellWeightedDigitProfile, hdepth i hi]) hv
+      (fun i hi ↦ by ext μ
+                     simp [cellWeightedDigitProfile, hdepth i hi]) hv
   apply le_of_sq_le_sq _ (by positivity)
   rw [projective_assembly_dist_sq S (hf _ tsub_le_self) (hf _ hu) hA hC hE s]
   unfold submoduleDimensionGap
@@ -105,13 +106,14 @@ theorem partitioned_kernel_eval_dist_bound (hW : HasExplicitDigitIntervalCriteri
         (mod_cast ht i μ) he hd.le hd1
         (one_lt_and_lt_prime_of_digit_mem hW hmem).2.le hpos.le
         ((sub_le_self _ (coe_nonneg _)).trans (coe_le_coe.2 (hB i μ))) using 1 <;> ring
-    · simp [restrictToDigitInterval, hmem, k]; positivity
+    · simp [restrictToDigitInterval, hmem]
+      positivity
   · rw [sum_add_distrib, ← mul_sum, sum_const, card_range, nsmul_eq_mul]
     set T := limitTowerPairing p n (A - C) (A - C)
     change a * T + _ ≤ ((u : ℝ) * √(2 * T) + δ) ^ 2
-    have hs := sq_sqrt (by unfold T limitTowerPairing digitWeightPairing; positivity : 0 ≤ 2 * T)
-    dsimp only [L, a, smul_eq_mul] at hdL ⊢
-    nlinarith only [hdL, hd, congrArg ((u : ℝ) ^ 2 * ·) hs,
+    dsimp only [L, smul_eq_mul] at hdL ⊢
+    nlinarith only [hdL, hd, congrArg ((u : ℝ) ^ 2 * ·) (sq_sqrt (by unfold T limitTowerPairing digitWeightPairing
+                                                                     positivity : 0 ≤ 2 * T)),
       show 0 ≤ (u : ℝ) * √(2 * T) * δ by positivity]
 
 open CompletedFamilyFiltration in
@@ -152,9 +154,8 @@ theorem partitioned_kernel_negative_pairing (hW : HasExplicitDigitIntervalCriter
     unfold v totalValuation
     rw [← sum_ite_eq_of_mem' _ _ (fun _ ↦ mass (w i)) (mem_range.2 hm), ← sum_add_distrib]
     refine sum_congr rfl fun j _ ↦ ?_
-    have hw := FractionalStepPairings.restrict_set_digit_weight_of_subset (hI i)
-    simp only [b, buildLocalModel]
-    split_ifs <;> first | omega | simp [w, mass, hw, ProfileStepRemoval.restrict_digit_interval_zero, digitWeightMass]
+    simp [b, buildLocalModel]
+    split_ifs <;> first | omega | simp [w, mass, (FractionalStepPairings.restrict_set_digit_weight_of_subset (hI i)), ProfileStepRemoval.restrict_digit_interval_zero, digitWeightMass]
   have hmass (a : ℕ → ℝ → ℝ≥0) : limitTowerPairing p n (buildLocalModel n 1) a = v a := by
     refine sum_congr rfl fun j hj ↦ ?_
     simp [buildLocalModel, mem_range.1 hj, digitWeightPairing, digitWeightMass,
@@ -174,12 +175,12 @@ theorem partitioned_kernel_negative_pairing (hW : HasExplicitDigitIntervalCriter
     unfold v totalValuation
     rw [← sum_sub_distrib]
     refine sum_le_sum fun m _ ↦ ?_
-    simp only [mass, digitWeightMass, ← integral_sub (ia hA m) (ia hC m)]
+    simp [mass, digitWeightMass, ← integral_sub (ia hA m) (ia hC m)]
     refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ coe_nonneg _) ((ia hA m).sub (ia hC m))
       (ae_of_all _ fun μ ↦ ?_)
     apply le_sub_iff_add_le'.2
     by_cases hmem : μ ∈ openDigitInterval p
-    · simp only [restrictToDigitInterval, Set.indicator_of_mem hmem]
+    · simp [restrictToDigitInterval, Set.indicator_of_mem hmem]
       exact_mod_cast add_le_of_le_tsub_left_of_le (hAC m μ hmem).1 (cell_gap_profile_le_digit_gap hU.2.1 hp m μ)
     · simp [t, restrictToDigitInterval, hmem, cell_weighted_profile_eq_zero_outside γ m fun i hi ↦ hmem (hI i hi)]
   let s : ZMod p := 0
@@ -197,13 +198,11 @@ theorem partitioned_kernel_negative_pairing (hW : HasExplicitDigitIntervalCriter
     have h := ((le_inv_mul_iff₀ (Nat.cast_pos.2 (by omega) : (0 : ℝ) < N'.card)).2 hs).trans
       (mean_step_pairing_le_kernel_pairing S hW (hU.1 q.2) (hI q.2) hm hN' hE u)
     rw [hv _ _ hm] at h
-    simp only [G, cone_pairing_smul_right, P, H]
-    linarith only [mul_le_mul_of_nonneg_left h (coe_nonneg (γ q.1 q.2))]
+    simp only [G, cone_pairing_smul_right, H]
+    nlinarith
   have h2 := hnode hres hres s
-  dsimp only [z, y, lift]
   rw [inner_const_filtration_eq, cone_pairing_comm u]
-  rw [hx] at h1
-  linarith only [h1, h2, hc, ha, hδ]
+  linarith
 
 end ShuktaAnalysis.Cone.PartitionedFourierApproximation
 namespace ShuktaAnalysis.Cone
@@ -252,14 +251,12 @@ theorem exists_fourier_kernel_approximation (hW : HasExplicitDigitIntervalCriter
   obtain ⟨aggregateSlopeMeshThreshold, hAggregateSlopeMeshPos, H₄⟩ := sum_off_node_slope_pairing_lower S hW hN' hA hC hAC hE testUpperProfiles hSupportedConeStructure ρ haJ hHeckeValueNeZero hρ hTestGapDominatesExtraWeight hProjectionPreserves hδ
   have base_error_le_comparison_error := lt_min (lt_min hδ₁ hδ₂) (lt_min hNegativePairingMeshPos hAggregateSlopeMeshPos)
   obtain ⟨ι, hι, U, hU⟩ := exists_fine_digit_partition (p := p) hW base_error_le_comparison_error (partitionTestFunctions p n A C ρ) (partition_test_functions_bounded_meas hW hA hC ρ hρ)
-  have h1 : min (min δ₁ δ₂) (min δ₃ aggregateSlopeMeshThreshold) ≤ δ₁ := (min_le_left _ _).trans (min_le_left _ _)
-  have h2 : min (min δ₁ δ₂) (min δ₃ aggregateSlopeMeshThreshold) ≤ δ₂ := (min_le_left _ _).trans (min_le_right _ _)
   have h3 : min (min δ₁ δ₂) (min δ₃ aggregateSlopeMeshThreshold) ≤ δ₃ := (min_le_right _ _).trans (min_le_left _ _)
   have h4 : min (min δ₁ δ₂) (min δ₃ aggregateSlopeMeshThreshold) ≤ aggregateSlopeMeshThreshold := (min_le_right _ _).trans (min_le_right _ _)
   exact ⟨partitionedStepFourierKernel S n N' U A C E₁ E₂,
     partitioned_step_kernel_finite S hW hN' hA hC hAC hE testUpperProfiles hSupportedConeStructure ρ haJ hHeckeValueNeZero hρ hTestGapDominatesExtraWeight hProjectionPreserves hU,
     partitioned_kernel_fibers_fixed S hW hN' hA hC hAC hE testUpperProfiles hSupportedConeStructure ρ haJ hHeckeValueNeZero hρ hTestGapDominatesExtraWeight hProjectionPreserves hU,
-    H₁ _ base_error_le_comparison_error h1 ι U hU, H₂ _ base_error_le_comparison_error h2 ι U hU,
+    H₁ _ base_error_le_comparison_error ((min_le_left _ _).trans (min_le_left _ _)) ι U hU, H₂ _ base_error_le_comparison_error ((min_le_left _ _).trans (min_le_right _ _)) ι U hU,
     partitioned_kernel_lift_pairing_nonneg S hW hN' hA hC hAC hE testUpperProfiles hSupportedConeStructure ρ haJ hHeckeValueNeZero hρ hTestGapDominatesExtraWeight hProjectionPreserves hU,
     H₃ _ base_error_le_comparison_error h3 ι U hU,
     partitioned_kernel_defect_le_gap S hW hN' hA hC hAC hE testUpperProfiles hSupportedConeStructure ρ haJ hHeckeValueNeZero hρ hTestGapDominatesExtraWeight hProjectionPreserves hU,

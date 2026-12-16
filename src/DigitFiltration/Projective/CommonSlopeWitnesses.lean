@@ -24,7 +24,7 @@ theorem inner_prod_le_slope_sub_of_dist_sq {s : OnePoint K} {z z' : DigitFiltrat
     (h : dist z z' ^ 2 + radialNorm ξ ^ 2 ≤ 2 * (asymptoticJetPairing s z' ξ - asymptoticJetPairing s z ξ)) (η : FrobeniusFamilyFiltration p M) :
     conePairing ξ η ≤ asymptoticJetPairing s z' η - asymptoticJetPairing s z η := by
   have e : √(dist z z' ^ 2 + radialNorm ξ ^ 2 - 2 * (asymptoticJetPairing s z' ξ - asymptoticJetPairing s z ξ)) = 0 :=
-    Real.sqrt_eq_zero'.2 (by linarith)
+    by grind
   simpa [e] using pairing_sub_ge_inner_sub_error ξ η s z z'
 
 theorem degree_le_zero_of_conv_eq_zero (h₀ : radialNorm (complexPlaceFourierKernel p N z₀) = 0) (hη : η.HasFiniteFiltrationDegree) : CompletedFamilyFiltration.divisorDegree N z₀ η ≤ 0 := by
@@ -48,13 +48,12 @@ open CompletedFamilyFiltration in
 theorem smul_witness_inner_prod_le_slope (hw : IsOppositeFamilyExtremizer N y m w) {v} (statusFlagWeight : v ∈ N) (hn : radialNorm (y v) = m) {θ : ℝ≥0}
     (hθ : θ ≤ 1) η : θ * conePairing w η ≤ asymptoticJetPairing v (θ • y v) η := by
   have hc := slope_pairing_has_pairing_properties w v 0 (y v) θ ⟨θ.coe_nonneg, hθ⟩
-  simp only [geodesic_interpolate_eq_box _ _ ⟨θ.coe_nonneg, hθ⟩, smul_cone_origin, box_zero_left,
-    Real.toNNReal_coe, completed_filtration_pairing_zero, hw.con v statusFlagWeight, mul_zero, zero_add] at hc
+  simp only [geodesic_interpolate_eq_box _ _ ⟨θ.coe_nonneg, hθ⟩, smul_cone_origin, box_zero_left, Real.toNNReal_coe, completed_filtration_pairing_zero, hw.con v statusFlagWeight] at hc
   have := inner_prod_le_slope_sub_of_dist_sq (s := v) (z := 0) (z' := θ • y v) (ξ := θ • w) (by
-    rw [dist_comm, show dist (θ • y v) 0 = θ * m from (radial_norm_smul θ (y v)).trans (by rw [hn]),
+    rw [dist_comm, show dist (θ • y v) 0 = θ * m from (radial_norm_smul θ (y v)).trans (by simp_all),
       radial_norm_smul, hw.norm,
       completed_filtration_pairing_smul, completed_filtration_pairing_smul, completed_filtration_pairing_zero]
-    nlinarith [mul_le_mul_of_nonneg_left hc θ.2]) η
+    nlinarith) η
   rwa [cone_pairing_smul_left, completed_filtration_pairing_zero, sub_zero] at this
 
 open CompletedFamilyFiltration in
@@ -73,12 +72,15 @@ open Finset CompletedFamilyFiltration in
 theorem exists_common_slope_witness_of_norm (hN : 0 < N.card) (h₀ : radialNorm (complexPlaceFourierKernel p N z₀) = 0)
     (hd : ∀ v ∈ N, dist (z₀ v) (x v) = d) (hS : radialNorm (complexPlaceFourierKernel p N x) = N.card * d) :
     ∃ φ : FrobeniusFamilyFiltration p M, HasCommonSlopeWitness N z₀ x d φ := by
-  have hk : (0 : ℝ) < N.card := by exact_mod_cast hN
   have H := projective_limit_is_objective_support p N x
   set φ := ((N.card : ℝ≥0)⁻¹) • complexPlaceFourierKernel p N x with hφ
-  have hn : radialNorm φ = d := by rw [hφ, radial_norm_smul, hS]; push_cast; field_simp
+  have hn : radialNorm φ = d := by rw [hφ, radial_norm_smul, hS]
+                                   push_cast
+                                   field_simp
   have hx : divisorDegree N x φ = N.card * d ^ 2 := by
-    rw [hφ, filtration_objective_smul, H.eq, hS]; push_cast; field_simp
+    rw [hφ, filtration_objective_smul, H.eq, hS]
+    push_cast
+    field_simp
   have hle := fun v statusFlagWeight ↦ by
     have := slope_pairing_sub_le_dist_mul_norm φ v (x v) (z₀ v)
     rwa [dist_comm, hd v statusFlagWeight, hn, ← sq] at this
@@ -96,7 +98,8 @@ include h
 
 theorem upperRayWithBot {v} (statusFlagWeight : v ∈ N) η :
     conePairing φ η ≤ CompletedFamilyFiltration.asymptoticJetPairing v (x v) η - CompletedFamilyFiltration.asymptoticJetPairing v (z₀ v) η :=
-  inner_prod_le_slope_sub_of_dist_sq (by rw [h.eventually_preserved_condition v statusFlagWeight, h.norm, h.slope v statusFlagWeight]; linarith) η
+  inner_prod_le_slope_sub_of_dist_sq (by rw [h.eventually_preserved_condition v statusFlagWeight, h.norm, h.slope v statusFlagWeight]
+                                         linarith) η
 
 open CompletedFamilyFiltration Finset in
 private theorem projective_support_eq_smul_extremizer {z : OnePoint K → DigitFiltration M} {θ : ℝ≥0} (hz : ∀ v ∈ N, dist (z v) (z₀ v) ≤ θ * d ∧
@@ -115,7 +118,7 @@ private theorem projective_support_eq_smul_extremizer {z : OnePoint K → DigitF
   rw [filtration_objective_smul, radial_norm_smul, h.norm]
   push_cast
   nlinarith [mul_le_mul_of_nonneg_left (show N.card * (θ * d ^ 2) ≤ divisorDegree N z φ by
-    linarith [h.deg, degree_sub_eq_sum_slope_sub N z z₀ φ]) hk, pow_le_pow_left₀ hn ha 2]
+    linarith [h.deg, degree_sub_eq_sum_slope_sub N z z₀ φ]) hk]
 
 open CompletedFamilyFiltration in
 /-- Convolving the pointwise interpolants produces the common slope witness scaled by the interpolation parameter and the number of points. -/
@@ -130,7 +133,6 @@ theorem conv_interpolation_eq_smul_witness {θ : ℝ≥0} (hθ : θ ≤ 1) :
   · have := slope_pairing_has_pairing_properties φ v (z₀ v) (x v) θ ⟨θ.coe_nonneg, hθ⟩
     have e : (θ : ℝ) * (asymptoticJetPairing v (x v) φ - asymptoticJetPairing v (z₀ v) φ) = θ * d ^ 2 := by
       rw [h.slope v statusFlagWeight]
-    simp only at this
     linarith
 
 open Finset in
@@ -161,7 +163,8 @@ theorem lower_bound_le_inner_prod (hN : 0 < N.card) (hw : IsOppositeFamilyExtrem
     Real.coe_toNNReal _ (by positivity)
   have := h.dist_defect_le_witness_with_error hN hw hα hk hy hr (θ := (ε / (ε + d ^ 2)).toNNReal)
     (Real.toNNReal_pos.2 (by positivity))
-    (by rw [← NNReal.coe_le_coe, e, NNReal.coe_one, div_le_one (by positivity)]; nlinarith)
+    (by rw [← NNReal.coe_le_coe, e, NNReal.coe_one, div_le_one (by positivity)]
+        nlinarith)
   rw [e, div_mul_eq_mul_div] at this
   linarith [(div_le_iff₀ (by positivity)).2 (by nlinarith : ε * d ^ 2 ≤ ε * (ε + d ^ 2))]
 
@@ -182,9 +185,7 @@ include hy in
 omit [Infinite K] in
 private theorem dist_self_smul_eq_abs_mul_norm {v} (statusFlagWeight : v ∈ N) : dist (y v) (β • y v) = |1 - (β : ℝ)| * m := by
   have := dist_smul_same_eq_abs_sub_mul 1 β (y v)
-  rw [one_smul, NNReal.coe_one] at this
-  rw [this]
-  exact congrArg (|1 - (β : ℝ)| * ·) (hy v statusFlagWeight)
+  aesop
 
 include h hy hx ht
 private theorem HasCommonSlopeWitness.dist_sq_eq_of_scaled_base {v} (statusFlagWeight : v ∈ N) : d ^ 2 = β ^ 2 * m ^ 2 + f - 2 * β * t := by
@@ -204,8 +205,8 @@ private theorem HasCommonSlopeWitness.scaled_pairing_sub_le_witness_pairing {v} 
 
 theorem HasCommonSlopeWitness.eventually_le_rank_bound (hk : N.card * (β : ℝ) = 2 * N.card - 2) (hβ : 1 < β) {a b c} (ha : a ∈ N)
     (hb : b ∈ N) (hc : c ∈ N) (hab : a ≠ b) : m ^ 2 - t ≤ conePairing (y c) (x a ⊞₂ y b) := by
-  have hβ' : (1 : ℝ) < β := by exact_mod_cast hβ
-  have e : |1 - (β : ℝ)| = β - 1 := by rw [abs_sub_comm]; exact abs_of_pos (by linarith)
+  have hβ' : (1 : ℝ) < β := by simp_all
+  have e : |1 - (β : ℝ)| = β - 1 := by grind
   have hip := h.scaled_pairing_sub_le_witness_pairing hw hy hx ht ha (by linarith) (by linarith) e
   have hca := norm_sq_sub_dist_mul_le_slope hw ha (β • y a)
   rw [dist_self_smul_eq_abs_mul_norm hy ha, e] at hca
@@ -218,7 +219,6 @@ theorem HasCommonSlopeWitness.eventually_le_rank_bound (hk : N.card * (β : ℝ)
 open CompletedFamilyFiltration Finset in
 theorem HasCommonSlopeWitness.isSplitSurjective_fromRows_left (hk : N.card * (β : ℝ) = 2) (hβ : β < 1) {a b c} (ha : a ∈ N) (hb : b ∈ N)
     (hc : c ∈ N) (hab : a ≠ b) : f - t ≤ conePairing (x c) (y a ⊞₂ x b) := by
-  have hβ' : (β : ℝ) < 1 := by exact_mod_cast hβ
   have hip := h.scaled_pairing_sub_le_witness_pairing hw hy hx ht ha (by linarith) (by linarith) (abs_of_pos (by linarith))
   have hww : conePairing w w = m ^ 2 := by rw [cone_pairing_self, hw.norm]
   have hs := smul_witness_inner_prod_le_slope hw ha (hy a ha) hβ.le w
@@ -226,7 +226,8 @@ theorem HasCommonSlopeWitness.isSplitSurjective_fromRows_left (hk : N.card * (β
   rw [hww] at hs
   rw [hw.evaluationFiber ha (hy a ha), cone_pairing_comm, ht a ha] at hf
   have hφw : conePairing φ w = t - β * m ^ 2 := le_antisymm (by linarith [h.upperRayWithBot ha w])
-    (by rw [cone_pairing_comm]; exact le_of_mul_le_mul_left hip (sub_pos.2 hβ'))
+    (by rw [cone_pairing_comm]
+        simp_all)
   have hΦ : radialNorm (φ ⊞₂ β • w) ^ 2 = f := by
     rw [radial_norm_sq_box, radial_norm_smul, h.norm, hw.norm, cone_pairing_smul_right, hφw,
       h.dist_sq_eq_of_scaled_base hy hx ht ha]
@@ -235,7 +236,7 @@ theorem HasCommonSlopeWitness.isSplitSurjective_fromRows_left (hk : N.card * (β
   have hResidualConvPairing := pairing_sum_le_pairing_box φ φ (β • w)
   rw [cone_pairing_smul_right, hww] at hConvolutionPairingLowerBound
   rw [cone_pairing_smul_right, cone_pairing_self, h.norm, hφw, h.dist_sq_eq_of_scaled_base hy hx ht ha] at hResidualConvPairing
-  have hPairingGe : t ≤ conePairing w (φ ⊞₂ β • w) := by linarith [cone_pairing_comm φ w]
+  have hPairingGe : t ≤ conePairing w (φ ⊞₂ β • w) := by nlinarith
   have hcon : ∀ v ∈ N, f ≤ asymptoticJetPairing v (x v) (φ ⊞₂ β • w) := fun v statusFlagWeight ↦ by
     linarith [h.upperRayWithBot statusFlagWeight (φ ⊞₂ β • w), smul_witness_inner_prod_le_slope hw statusFlagWeight (hy v statusFlagWeight) hβ.le (φ ⊞₂ β • w),
       mul_le_mul_of_nonneg_left hPairingGe β.coe_nonneg]
@@ -255,13 +256,13 @@ theorem HasCommonSlopeWitness.isSplitSurjective_fromRows_left (hk : N.card * (β
   rw [sum_const, nsmul_eq_mul] at s1 s2
   have hD := objective_add_le_box N (fun v ↦ β • y v) h.fin (hw.fin.smul β)
   rw [filtration_objective_smul, h.deg] at hD
-  simp only [divisorDegree, hw.dg] at hD
+  simp [divisorDegree, hw.dg] at hD
   have h3 := two_slopes_sub_defect_le_conv_pairing hab (y a) (x b) (h.fin.box (hw.fin.smul β)) c
   have h4 := smul_witness_inner_prod_le_slope hw ha (hy a ha) le_rfl (φ ⊞₂ β • w)
   rw [hFiberCardOrComparison c hc] at h3
   rw [one_smul, NNReal.coe_one, one_mul] at h4
   have hDegreeOrRankCondition : 0 ≤ ∑ v ∈ N, asymptoticJetPairing v (β • y v) w - 2 * m ^ 2 := by
-    linarith [congrArg (· * m ^ 2) hk]
+    nlinarith
   linarith [hcon b hb, mul_nonneg β.coe_nonneg hDegreeOrRankCondition, congrArg (· * t) hk]
 
 end Order
@@ -278,16 +279,18 @@ private abbrev standardTriple K [Field K] (p : ℕ) [Fact p.Prime] [Algebra (ZMo
 private abbrev indexedStep (X : ProjectiveDigitRealization a) (v : OnePoint K) := X.projectivePointFiltration (Function.invFun (primePointEmbedding p) v)
 section
 omit [Infinite K] [CharP K p] [PerfectRing K p]
-private theorem embedded_direction_mem_prime_grid (s : OnePoint (ZMod p)) : primePointEmbedding p s ∈ standardTriple K p :=
-  Finset.mem_map_of_mem _ (Finset.mem_univ s)
+private theorem embedded_direction_mem_prime_grid s : primePointEmbedding p s ∈ standardTriple K p :=
+  by simp
 private theorem coe_card_mapped_prime_field_points : ((standardTriple K p).card : ℝ) = p + 1 := by
-  simp only [standardTriple, map_univ_prime_field_points, Nat.cast_add, Nat.cast_one]
+  simp only [map_univ_prime_field_points, Nat.cast_add, Nat.cast_one]
 private theorem norm_extended_line_eq_infty (X : ProjectiveDigitRealization a) :
     ∀ v ∈ standardTriple K p, radialNorm (indexedStep X v) = radialNorm (X.projectivePointFiltration OnePoint.infty) :=
-  Finset.forall_mem_map.2 fun s _ ↦ by simp only [indexedStep, invFun_prime_field_point_apply]; exact norm_midpoint_eq_of_points X s _
+  Finset.forall_mem_map.2 fun s _ ↦ by simp [indexedStep, invFun_prime_field_point_apply]
+                                       exact norm_midpoint_eq_of_points X s _
 private theorem inner_prod_extended_lines_eq_half (h : AreCompatibleRealizations L X) :
     ∀ v ∈ standardTriple K p, conePairing (indexedStep L v) (indexedStep X v) = basisVectorPairing L X / 2 :=
-  Finset.forall_mem_map.2 fun s _ ↦ by simp only [indexedStep, invFun_prime_field_point_apply]; exact h.inner_midpoint_eq_half_of_compatible s
+  Finset.forall_mem_map.2 fun s _ ↦ by simp [indexedStep, invFun_prime_field_point_apply]
+                                       exact h.inner_midpoint_eq_half_of_compatible s
 end
 private theorem energy_eq_norm_projective_convolution (X : ProjectiveDigitRealization a) : X.S = radialNorm (complexPlaceFourierKernel p (standardTriple K p) (indexedStep X)) := by
   rw [star_norm_eq_projective_line_norm, projective_norm_eq_support_norm]
@@ -295,8 +298,9 @@ private theorem exists_extremizer_of_support_bound (h : L.IsSharpStar) :
     ∃ w : FrobeniusFamilyFiltration p M, IsOppositeFamilyExtremizer (standardTriple K p) (indexedStep L) (radialNorm (L.projectivePointFiltration OnePoint.infty)) w := by
   refine IsEqualNormOppositeFamily.exists_extremizer_of_support_bound ⟨Finset.forall_mem_map.2 fun s _ ↦
     Finset.forall_mem_map.2 fun t _ hst ↦ ?_, norm_extended_line_eq_infty L⟩
-    (by simp only [standardTriple, map_univ_prime_field_points]; exact Nat.succ_le_succ (Fact.out : p.Prime).two_le) ?_
-  · simp only [indexedStep, invFun_prime_field_point_apply]
+    (by simp only [map_univ_prime_field_points]
+        exact Nat.succ_le_succ (Fact.out : p.Prime).two_le) ?_
+  · simp [indexedStep, invFun_prime_field_point_apply]
     exact L.projective_point_filtrations_opposite (ne_of_apply_ne _ hst)
   · rw [coe_card_mapped_prime_field_points, ← energy_eq_norm_projective_convolution, (is_sharp_star_iff_star_norm_eq L).1 h]
     linarith
@@ -313,13 +317,12 @@ private theorem exists_slope_witness_of_projective_step (h : HasSharpStarCompari
   refine ⟨_, exists_common_slope_witness_of_norm (Finset.card_pos.2 ⟨_, embedded_direction_mem_prime_grid infty⟩) ?_
     (Finset.forall_mem_map.2 fun s _ ↦ ?_)
     (d := dist ((2 / ((p : ℝ≥0) + 1)) • P.projectivePointFiltration infty) (X.projectivePointFiltration infty)) ?_⟩
-  · simp only [indexedStep, ← projective_point_filtration_smul]
+  · simp [← projective_point_filtration_smul]
     exact (energy_eq_norm_projective_convolution _).symm.trans (h.conv_triple_eq_self.rescaled_sharp_star_norm_zero hM)
-  · simp only [indexedStep, invFun_prime_field_point_apply, ← projective_point_filtration_smul]
+  · simp only [← projective_point_filtration_smul]
     exact dist_midpoint_eq_of_points _ _ _ _
   · rw [← energy_eq_norm_projective_convolution, h.eq, scaledMidpointDistance, ← e, dist_scale_cone_points, coe_card_mapped_prime_field_points, dist_comm]
-    push_cast
-    ring
+    simp
 /-- A projective step bounds the negative pairing with a mixed convolution of two distinct directions. -/
 theorem neg_pairing_conv_le_of_projective_step (h : HasSharpStarComparison X P) {s t : OnePoint (ZMod p)} (hst : s ≠ t) (u) :
     -conePairing (X.projectivePointFiltration u) (P.projectivePointFiltration s ⊞₂ X.projectivePointFiltration t) ≤ (basisVectorPairing P X - basisVectorPairing X X) / 2 := by
@@ -327,24 +330,28 @@ theorem neg_pairing_conv_le_of_projective_step (h : HasSharpStarComparison X P) 
   obtain ⟨w, hw⟩ := exists_extremizer_of_support_bound h.conv_triple_eq_self
   have key := hφ.isSplitSurjective_fromRows_left hw (norm_extended_line_eq_infty P)
     (fun v statusFlagWeight ↦ by rw [norm_extended_line_eq_infty X v statusFlagWeight]) (inner_prod_extended_lines_eq_half h.compat.symm)
-    (by rw [coe_card_mapped_prime_field_points]; push_cast; field_simp)
+    (by rw [coe_card_mapped_prime_field_points]
+        push_cast
+        field_simp)
     (by rw [div_lt_one (by positivity)]
         exact_mod_cast (Fact.out : p.Prime).two_le.trans_lt (lt_add_one p))
     (embedded_direction_mem_prime_grid s) (embedded_direction_mem_prime_grid t) (embedded_direction_mem_prime_grid u) ((primePointEmbedding p).injective.ne hst)
-  simp only [indexedStep, invFun_prime_field_point_apply] at key
+  simp [indexedStep, invFun_prime_field_point_apply] at key
   linarith [midpoint_norm_sq X OnePoint.infty, cone_pairing_self (X.f 0)]
 theorem neg_pairing_conv_le_of_scaled_step (h : HasSharpStarComparison X ((p : ℝ≥0) • L)) (hc : AreCompatibleRealizations L X) {s t : OnePoint (ZMod p)}
     (hst : s ≠ t) (u) : -conePairing (L.projectivePointFiltration u) (X.projectivePointFiltration s ⊞₂ L.projectivePointFiltration t) ≤ (basisVectorPairing X L - basisVectorPairing L L) / 2 := by
   obtain ⟨d, φ, hφ⟩ := exists_slope_witness_of_projective_step hM h
   obtain ⟨w, hw⟩ := exists_extremizer_of_support_bound ((is_sharp_star_prime_smul_iff hM).1 h.conv_triple_eq_self)
-  simp only [indexedStep, projective_point_filtration_smul, ← mul_smul] at hφ
+  simp [projective_point_filtration_smul, ← mul_smul] at hφ
   have hp : (2 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).two_le
   have key := hφ.eventually_le_rank_bound hw (norm_extended_line_eq_infty L) (fun v statusFlagWeight ↦ by rw [norm_extended_line_eq_infty X v statusFlagWeight]) (inner_prod_extended_lines_eq_half hc)
-    (by rw [coe_card_mapped_prime_field_points]; push_cast; field_simp; ring)
-    (by rw [← NNReal.coe_lt_coe]; push_cast; rw [div_mul_eq_mul_div, one_lt_div (by positivity)]
+    (by rw [coe_card_mapped_prime_field_points]
+        push_cast
+        grind)
+    (by rw [div_mul_eq_mul_div, one_lt_div (by positivity)]
         linarith)
     (embedded_direction_mem_prime_grid s) (embedded_direction_mem_prime_grid t) (embedded_direction_mem_prime_grid u) ((primePointEmbedding p).injective.ne hst)
-  simp only [indexedStep, invFun_prime_field_point_apply] at key
+  simp [indexedStep, invFun_prime_field_point_apply] at key
   linarith [midpoint_norm_sq L OnePoint.infty, cone_pairing_self (L.f 0), cone_pairing_comm (X.f 0) (L.f 0)]
 
 end Shukta.DigitFiltrations.ProjectiveComparison
@@ -380,7 +387,7 @@ theorem mixed_line_pairing_swap (A B Y : ProjectiveDigitRealization a) : mixedLi
 /-- Appending the same summand to both compatible configurations leaves their mixed line pairing with a third configuration unchanged. -/
 theorem mixed_line_pairing_add_common {A' B' C : ProjectiveDigitRealization a} (hA : IsRealizationBox A C A') (hB : IsRealizationBox B C B')
     (hAB : AreCompatibleRealizations A B) (Y) : mixedLinePairing A' B' Y = mixedLinePairing A B Y := by
-  simp only [mixedLinePairing]
+  simp [mixedLinePairing]
   rw [hA.projectivePointFiltration, hB.projectivePointFiltration, FlatLocus.box_translate_cancel_opposites (C.projective_point_filtrations_opposite onePoint_zero_ne_infty) (line_compatible_with_first_of_ne hA.1 onePoint_zero_ne_infty)
     (line_compatible_with_second_of_ne hB.1 onePoint_zero_ne_infty)]
 
@@ -411,14 +418,13 @@ theorem mixed_line_pairing_add_right_le {Y₁ Y₂} (h : IsRealizationBox Y₁ Y
 theorem le_of_mixed_line_pairing_le (h : AreCompatibleRealizations X Z) (hN : mixedLinePairing Z X X ≤ (basisVectorPairing Z X - basisVectorPairing X X) / 2) : Le X Z := by
   refine IsOffDiagonalConvConstant.le (fun s t u hst hThirdDirectionNe ↦ ?_) h.symm
   by_cases htu : t = u
-  · rw [htu]
+  · simp_all
   exact off_diagonal_conv_eq_of_pairing_le h.symm hst hThirdDirectionNe (mixed_line_pairing_eq_of_distinct Z X X hst hThirdDirectionNe htu ▸ hN)
 
 variable [IsAlgClosed K] (hM : M.totalValuation = 1)
 include hM
 theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P ∧ Le P ((p : ℝ≥0) • X) := by
-  have hp : (p : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have hP : (p : ℝ≥0) • (p : ℝ≥0)⁻¹ • P = P := by rw [digit_realization_smul_smul, mul_inv_cancel₀ hp, digit_realization_one_smul]
+  have hP : (p : ℝ≥0) • (p : ℝ≥0)⁻¹ • P = P := by rw [digit_realization_smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero), digit_realization_one_smul]
   have hc : AreCompatibleRealizations ((p : ℝ≥0)⁻¹ • P) X := by simpa [digit_realization_one_smul] using h.compat.symm.smul _ 1
   refine ⟨le_of_mixed_line_pairing_le h.compat (neg_pairing_conv_le_of_projective_step hM h onePoint_zero_ne_infty _), ?_⟩
   simpa only [hP] using
@@ -446,7 +452,7 @@ theorem lifted_point_is_finite (u : DigitFiltration M) : (constantLift (IsAdmiss
 
 private theorem slope_witness_eq_of_agree_on_grid {N : Finset (OnePoint K)} {y y' : OnePoint K → DigitFiltration M} {h h' : FrobeniusFamilyFiltration p M}
     (H : CompletedFamilyFiltration.IsDegreeRealizingFiltration N y h) (H' : CompletedFamilyFiltration.IsDegreeRealizingFiltration N y' h') (e : ∀ v ∈ N, y v = y' v) : h = h' :=
-  dist_le_zero.1 ((H.dist_le_of_near_minimizers H').trans (Finset.sum_nonpos fun v statusFlagWeight ↦ by rw [e v statusFlagWeight, dist_self]))
+  dist_le_zero.1 ((H.dist_le_of_near_minimizers H').trans (Finset.sum_nonpos fun v statusFlagWeight ↦ by simp_all))
 
 open CompletedFamilyFiltration in
 private theorem opposite_triple_conv_eq_lift [DecidableEq (OnePoint K)] {a b c} (hab : a ≠ b)
@@ -460,20 +466,17 @@ private theorem opposite_triple_conv_eq_lift [DecidableEq (OnePoint K)] {a b c} 
   let w₂ : OnePoint K → DigitFiltration M := fun v ↦ w₁ v ⊞₂ β v • n'
   have p₀ : ∀ v, FlatLocus n n' (w₀ v) := fun v ↦ by
     by_cases h : v = c <;> simp [w₀, h, hz, zero_mem_flat_locus]
-  have p₁ : ∀ v, FlatLocus n n' (w₁ v) := fun v ↦ (p₀ v).box hn ((mem_flat_locus_of_box_eq_zero hn).smul _)
   have H₀ : IsDegreeRealizingFiltration {a, b, c} w₀ (constantLift (IsAdmissibleReindexing.frobeniusAction K p) z) := by
     refine ⟨lifted_point_is_finite z, fun ξ hξ ↦ ?_, ?_⟩
     · simpa [divisorDegree, hab, hac, hbc, w₀, completed_filtration_pairing_zero] using two_pairings_sub_degree_le_inner p hbc 0 z hξ
     · rw [filtration_objective_const, ← cone_pairing_self, inner_const_filtration_eq]
-      simp [w₀, hab, hac, hbc, cone_pairing_self]
+      aesop
   have e₀ := slope_witness_eq_of_agree_on_grid (projective_limit_is_objective_support p _ w₀) H₀ fun _ _ ↦ rfl
   refine (slope_witness_eq_of_agree_on_grid (projective_limit_is_objective_support p _ y) (projective_limit_is_objective_support p _ w₂) fun v statusFlagWeight ↦ ?_).trans
     (completed_filtration_ext_eval _ _ fun s ↦ ?_)
-  · simp at statusFlagWeight
-    rcases statusFlagWeight with rfl | rfl | rfl <;>
-      simp [w₂, w₁, w₀, α, β, ha, hb, hc, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
+  · aesop
   · rw [eval_projective_support_eq_section, eval_const_filtration, projective_conv_box_smul_common p _ w₁ s hn.symm
-      (fun v _ ↦ (hn.symm.is_split_along_iff_pairing_sum_zero _).mpr (p₁ v).symm) β,
+      (fun v _ ↦ (hn.symm.is_split_along_iff_pairing_sum_zero _).mpr ((fun v ↦ (p₀ v).box hn ((mem_flat_locus_of_box_eq_zero hn).smul _)) v).symm) β,
       projective_conv_box_smul_common p _ w₀ s hn (fun v _ ↦ (hn.is_split_along_iff_pairing_sum_zero _).mpr (p₀ v)) α,
       ← eval_projective_support_eq_section, e₀, eval_const_filtration]
     simpa [α, β, hab, hac, hbc] using hz.box_cancel_opposite_translation hn
@@ -484,9 +487,9 @@ theorem exists_pos_nat_log_between [DecidableEq (OnePoint K)] {a b c} (hab : a �
     (hbc : b ≠ c) x y z : ∃ l : OnePoint K → DigitFiltration M, l a = x ∧ l b = y ∧ l c = z ∧
       ∀ ξ : FrobeniusFamilyFiltration p M,
         divisorDegree {a, b, c} l ξ = asymptoticJetPairing a x ξ + asymptoticJetPairing b y ξ + asymptoticJetPairing c z ξ - ξ.degreeDefect := by
-  refine ⟨fun v ↦ if v = a then x else if v = b then y else z, by simp, by simp [hab.symm],
-    by simp [hac.symm, hbc.symm], fun ξ ↦ ?_⟩
-  simp [divisorDegree, hab, hac, hbc, hab.symm, hac.symm, hbc.symm, add_assoc]
+  refine ⟨fun v ↦ if v = a then x else if v = b then y else z, by simp, by aesop,
+    by aesop, fun ξ ↦ ?_⟩
+  grind [divisorDegree]
 
 open CompletedFamilyFiltration in
 /-- For an opposite pair and a compatible third point, the combined slope with degree correction is bounded by the pairing with the lifted third point. -/
@@ -508,7 +511,7 @@ theorem three_point_degree_add_pairing_le {a b c} (hab : a ≠ b) (hac : a ≠ c
   classical
   obtain ⟨l, -, -, -, hl⟩ := exists_pos_nat_log_between (p := p) hab hac hbc x y z
   have h := objective_add_le_box {a, b, c} l hξ (lifted_point_is_finite (p := p) u)
-  simp only [hl, pairing_const_family_eq_inner] at h
+  simp [hl, pairing_const_family_eq_inner] at h
   linarith [show (constantLift (IsAdmissibleReindexing.frobeniusAction K p) u).degreeDefect = 0 by simp [degreeDefect, extended_degree_const_filtration]]
 
 open CompletedFamilyFiltration in
@@ -528,7 +531,8 @@ theorem twice_slope_le_add_norm_sq s (z : DigitFiltration M) (ξ : FrobeniusFami
 open CompletedFamilyFiltration in
 theorem fiber_eq_of_norm_sq_le_twice_slope {s : OnePoint K} {z : DigitFiltration M} {ξ : FrobeniusFamilyFiltration p M}
     (h : radialNorm z ^ 2 + radialNorm ξ ^ 2 ≤ 2 * asymptoticJetPairing s z ξ) : ξ.evaluationFiber s = z :=
-  (eq_of_norm_sq_sum_le_pairing (by rw [norm_completed_filtration_eval]; linarith [slope_pairing_le_fiber_pairing (ξ := ξ) (s := s) (z := z)])).symm
+  (eq_of_norm_sq_sum_le_pairing (by rw [norm_completed_filtration_eval]
+                                    linarith [slope_pairing_le_fiber_pairing (ξ := ξ) (s := s) (z := z)])).symm
 
 open CompletedFamilyFiltration in
 structure Frame (η : FrobeniusFamilyFiltration p M) (a b c : OnePoint K) (n n' y : DigitFiltration M) : Prop where
@@ -554,8 +558,7 @@ theorem frame_pairing_le_with_error (h : Frame η a b c n n' y) (hz : FlatLocus 
   rw [const_filtration_smul, ← one_smul ℝ≥0 η, cone_pairing_smul_smul, one_smul] at h₁
   rw [← one_smul ℝ≥0 y, cone_pairing_smul_smul, one_smul, radial_norm_smul] at h₃
   rw [hy] at h₂ hf
-  simp only [NNReal.coe_one, one_mul] at h₁ h₃
-  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < ε from hε)
+  simp at h₁ h₃
   nlinarith [sq_nonneg (radialNorm y - dist y (ε • z)), h.dg]
 
 open CompletedFamilyFiltration in

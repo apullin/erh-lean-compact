@@ -74,8 +74,8 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
   let d : ℝ := Fintype.card w.D
   have hComparisonInequality := P.two_le_log_budget.trans P.log_budget_le_amplification
   have hβ := g.base_scale_pos
-  have hc1 : 1 ≤ cr := one_le_cast.2 hc
-  have hm1 : 1 ≤ mr := by linarith only [hComparisonInequality]
+  have hc1 : 1 ≤ cr := by bound
+  have hm1 : 1 ≤ mr := by linarith
   have hm0 := zero_lt_one.trans_le hm1
   rcases amplification_window_and_modulus_bounds P hc with
     ⟨hFirstLowerBound, hFourCutoffLeScale, hZT, hLogCutoffBound, hReferencePrimeLeCutoff, -, -,
@@ -96,7 +96,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
   have ha0 : 0 < a := by positivity
   have hRmass α : 0 < r α * a := mul_pos (by linarith only [hRlo α]) ha0
   have hRmassLe α := mul_le_mul_of_nonneg_right (hRhi α) ha0.le
-  have hmM : mr * M = a := by dsimp [M, a]; ring
+  have hmM : mr * M = a := by linarith
   have : NeZero cm := ⟨Nat.ne_of_gt hCommonModulusGeOne⟩
   let modulusByDepth n := P.componentModulus n - 1
   have hgq n : modulusByDepth n + 1 = P.componentModulus n :=
@@ -130,7 +130,8 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       rw [hnsc]
       exact (ite_le_sup ..).trans
         (sup_le ((Nat.sub_le ..).trans (((rankProfile α).anti (zero_le i)).trans (hN α))) (zero_le _))
-    · rw [hnsc]; exact P.enlarged_common_modulus_capacity
+    · rw [hnsc]
+      exact P.enlarged_common_modulus_capacity
   have hBoxes := hCombinedLogBound 1 σ cm modulusByDepth P.common_modulus_capacity P.log_common_modulus_le
   simp only [hDigitCardEqComponentModulus] at hBoxes
   rcases hBoxes
@@ -181,22 +182,22 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
     split_ifs
     · refine ⟨(hDepth α Q).1, (hDepth α Q).2.trans ((min_le_left ..).trans ?_)⟩
       rw [← mul_div_assoc, ← mul_assoc, mul_comm mr (r α)]
-      gcongr
-      exact hRhi α
-    · exact ⟨le_rfl, by positivity⟩
+      bound
+    bound
   have hStrict α {Q} :=
     sixteen_mul_top_le_prime_mul_height (Q := Q) hc1 hm0 hmM ha0
       (hRhi α) (hAuxiliaryWitnessSpec α).1 (hRetainedCouplingBound α)
 
   rcases exists_lifted_filtration_of_split P.base_prime_completely_split with ⟨p0, hp0⟩
-  have hLogScalePowLe : 0 ≤ B := by have := P.two_le_log_budget; positivity
+  have hLogScalePowLe : 0 ≤ B := by have := P.two_le_log_budget
+                                    positivity
   have hLogSum := sum_le_sum (s := univ) fun α _ ↦
     mul_le_mul (hRmassLe α) (hLogMod _ (hN α)).2 (log_natCast_nonneg _) (by positivity)
   simp [nsmul_eq_mul] at hLogSum
   have hCost := P.amplified_grid_cost_le_budget
   have hBetaLeNormalizationScale : β ≤ a := by
     linarith only [le_mul_of_one_le_right hβ.le hvr1, hFourStartLeHeight, hβ]
-  have hT1 : 1 ≤ sc.T := by linarith only [sc.hundred_le_scale]
+  have hT1 : 1 ≤ sc.T := by linarith
   have hI := hineq w sc sc1 g P.n₁ P.ω₁ P.T₁ P.e₁ P.τ₁ P.G₁ P.lo₁ P.Y₁
     P.aux_exponent_scale_capacity P.inv_scale_le_eta σ q0 p0 hp0 P.base_prime_completely_split P.base_prime_le_T
     _ (by simpa using hkle.trans P.amplification_pow_le_scale)
@@ -204,19 +205,23 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
     (fun α ↦ (hN α).trans_eq hnsc.symm) P.Qs (fun Q hQ ↦ by
       rcases P.aux_primes_mem_quad_window Q hQ with ⟨hlo, hhi⟩
       refine ⟨P.aux_primes_discr_coprime Q hQ, ?_, hhi.trans hFourCutoffLeScale, fun α ↦ ?_⟩
-      · rintro rfl
-        exact hlo.not_ge hReferencePrimeLeCutoff
+      · bound
       · have h := hStrict α (P.aux_prime_window_start_ge.trans hlo.le)
         linarith only [h, hRetainedCouplingBound α, hRmass α])
     _ _ _ _ cm (d * (m * ℓ ^ 2))
     (fun α ↦ by rw [hgq, P.component_modulus_factorization, P.aux_modulus_eq_prime_prod])
-    (fun α ↦ by rw [hgq]; exact hCutoffMem _ (hN α))
-    (fun α ↦ by push_cast; exact P.tower_factor_lower_bound _ (hN α))
-    (by rw [P.first_multiplier_eq_ceil_pow]; exact le_ceil _)
-    (by rw [hnsc, ← P.aux_modulus_eq_prime_prod]; exact P.aux_prime_product_lower_bound)
+    (fun α ↦ by rw [hgq]
+                exact hCutoffMem _ (hN α))
+    (fun α ↦ by push_cast
+                exact P.tower_factor_lower_bound _ (hN α))
+    (by rw [P.first_multiplier_eq_ceil_pow]
+        bound)
+    (by rw [hnsc, ← P.aux_modulus_eq_prime_prod]
+        exact P.aux_prime_product_lower_bound)
     (mul_le_mul_of_nonneg_left P.log_common_modulus_le (by positivity)) P.basis_card_mul_log_budget_le_scale
     tileProjectivePair JB _ _ _ _ hIntermediateSubspaceLe hGroupedBoxOrProfile (one_le_pow₀ hm1)
-    (by rw [← pow_mul]; exact P.amplification_pow_le_grid_base) (by
+    (by rw [← pow_mul]
+        exact P.amplification_pow_le_grid_base) (by
       nlinarith only [hkle, hLogSum, hCost, show 0 ≤ 2 * a * Real.log cm + a * B by positivity,
         show 0 ≤ mr ^ c' * (mr * M * B) by positivity]) (by
       nlinarith only [hkle, hCost, show 0 ≤ mr * M * B by positivity,
@@ -224,7 +229,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
     (inv_le_one_of_one_le₀ (one_le_pow₀ hm1)) _ (fun p hp ↦ by
       rcases (mem_frobenius_lifts σ S p).1 hp with ⟨hpS, hfr⟩
       rcases hStridePowerMemSpan _ hpS with ⟨h32, hz⟩
-      refine ⟨hfr, ?_, (pow_le_pow_left₀ (by positivity) (by linarith only [hz, hFirstLowerBound]) _).trans
+      refine ⟨hfr, ?_, (pow_le_pow_left₀ (by positivity) (by linarith) _).trans
         P.aux_window_power_le_scale, fun α ↦ hStrict α h32, fun hmem ↦ ?_⟩
       · nlinarith only [P.field_constant_le_scale, P.log_budget_le_amplification, hc1, hm0, h32]
       · exact (P.aux_primes_mem_quad_window _ hmem).1.not_ge hz)
@@ -232,7 +237,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       unfold s
       split_ifs with h
       · exact .inr ⟨h, (hDepth α p.1.P).2.trans ((min_le_right ..).trans P.depth_le)⟩
-      · exact .inl rfl)
+      simp)
     (fun α p ↦ (hsRange α p.1.P).2) (fun _ ↦ by positivity) _ (by
       linarith only [div_le_self hβ.le hT1, hBetaLeNormalizationScale, ha0])
     P.twice_amplified_mass_le_scale (fun α ↦ (hRetainedCouplingBound α).symm.le.trans (hRmassLe α))
@@ -245,18 +250,20 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       (index_mul_start_div_scaled_start_le hc hComparisonInequality hj hUpperMomentComparison) hLogScalePowLe
       (by simpa using fun μ h ↦ (hsum μ h).1)
       (by simpa using fun μ h ↦ (hsum μ h).2)
-      (by simpa using hn)
+      (by simpa)
       {Q} (fun Q' hQ' α ↦ by
         rw [mem_singleton.1 hQ']
         calc 4 * (r α * a) / q Q ≤ 8 * a / (8 * cr * mr) :=
               div_le_div₀ (by positivity) (by linarith only [hRmassLe α])
                 (by positivity) (by
                   nlinarith only [(hStridePowerMemSpan Q hQ).1, hc1, hm0])
-          _ = M / cr := by rw [← hmM]; field_simp
+          _ = M / cr := by rw [← hmM]
+                           field_simp
           _ ≤ _ := (hAuxiliaryWitnessSpec α).1)
       (div_nonneg hβ.le (zero_le_one.trans hT1)) s
       (fun α Q' _ ↦ by
-        unfold s; split_ifs with h
+        unfold s
+        split_ifs with h
         exacts [Or.inl rfl, Or.inr ⟨rfl, (not_le.1 h).le⟩])
   simp only [sum_singleton, Fintype.card_fin] at hg1
 
@@ -265,12 +272,14 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
   have hWeight (Q : Primes) :=
     mul_le_of_le_one_left (log_natCast_nonneg Q) (hSubgradBound Q).2
   have hHeight := fun α ↦ And.intro (show 0 ≤ β * exp (iA α * η) by positivity) $
-    (hAuxiliaryWitnessSpec α).2.trans_eq (by rw [← hmM]; field_simp : cr * M = cr * a / mr)
+    (hAuxiliaryWitnessSpec α).2.trans_eq (by rw [← hmM]
+                                             field_simp : cr * M = cr * a / mr)
   refine (weighted_prime_difference_error_le hc hIndexPos P.two_le_log_budget P.log_budget_le_amplification hLowerMomentComparison ha0 hβ hBetaLeNormalizationScale hStepIndexBound
     (fun α ↦ ⟨hRlo α, hRhi α⟩) (fun α ↦ ⟨by positivity, by exact_mod_cast hN α⟩) hn
     hHeight hHeight
     hsRange hSubgradBound g.log_step_pos.le hEtaMPowLeOne (by positivity) hGridSpacingBound (by positivity) hMeanAbsBound
-    (one_le_cast.2 $ by rw [← Module.finrank_eq_card_basis w.b]; exact Module.finrank_pos) (log_natCast_nonneg q0) hlq
+    (one_le_cast.2 $ by rw [← Module.finrank_eq_card_basis w.b]
+                        exact Module.finrank_pos) (log_natCast_nonneg q0) hlq
     (by positivity) hUniformConstantNonneg P.field_constant_le_scale (log_natCast_nonneg P.N₀) hIndexSideOfCutoff
     ((sum_le_sum fun Q _ ↦ hWeight Q).trans (hSumEquality.trans (by gcongr)))
     ((sum_le_sum fun Q _ ↦
@@ -279,7 +288,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       (sum_le_sum fun α _ ↦
         mul_le_mul_of_nonneg_left (hLogErrorTermLe _ (hN α)) (hRmass α).le)
       (k * a * B))
-    (show (k : ℝ) * m * M * B ≤ _ by rw [mul_assoc _ mr M, hmM]) ?_
+    (show (k : ℝ) * m * M * B ≤ _ by linarith) ?_
     (prime_kernel_sum_le_large_prime_sum (c := 4 * cr)
       (by positivity) hm1 (by positivity) (arithmetic_frobenius_share_bounds σ)) hY).trans
     (le_of_eq (by ring))
@@ -314,34 +323,26 @@ theorem prime_kernel_diff_le_rounded_scale {x x' Z} {m : ℕ} {sh : ℕ → ℝ}
         (integratedQuarticKernel ((m : ℝ) ^ 2 / p) / (m : ℝ) ^ 2 -
           integratedQuarticKernel (x' / p) / x') + 24 * (2 * log Z + 2) / √x := by
   have hs1 := one_le_sqrt.mpr hx
-  have hxx : √x * √x = x := mul_self_sqrt (by linarith)
+  have hxx : √x * √x = x := by grind
   have hx0 : 0 < x := by linarith
-  have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+  have hm0 : (0 : ℝ) ≤ m := by simp
   have hlo : x ≤ (m : ℝ) ^ 2 := by nlinarith
   have h3 : x * (3 / √x) = 3 * √x := by
-    rw [show x * (3 / √x) = 3 * (x / √x) by ring, div_sqrt]
-  have hhi : (m : ℝ) ^ 2 ≤ x * (1 + 3 / √x) := by
-    rw [mul_add, mul_one, h3]
-    nlinarith [mul_lt_mul'' hms hms hm0 hm0]
+    grind
   have hConjugatedMem := sum_prime_normalized_kernel_diff_le (κ := integratedQuarticKernel)
-    (fun y₀ y₁ h₀ h₁ ↦ normalized_quartic_log_lipschitz h₀ h₁) hx0 hlo hhi integerNodeProjectiveConv
+    (fun y₀ y₁ h₀ h₁ ↦ normalized_quartic_log_lipschitz h₀ h₁) hx0 hlo (by
+    nlinarith) integerNodeProjectiveConv
   rw [sum_prime_filter_Iic_eq_Ioc, sum_prime_filter_Iic_eq_Ioc, ← sub_le_iff_le_add', ← sum_sub_distrib]
   refine le_trans (sum_le_sum fun p _ ↦ ?_) hConjugatedMem
   have hl := log_natCast_nonneg p
   obtain ⟨hPrimeShareComponentNonneg, hSmallUpper⟩ := hSubgradBound p
   set A := integratedQuarticKernel (x / p) / x
   set B := integratedQuarticKernel ((m : ℝ) ^ 2 / p) / (m : ℝ) ^ 2
-  set C := integratedQuarticKernel (x' / p) / x'
-  have hT : 0 ≤ log (p : ℝ) * |B - A| := mul_nonneg hl (abs_nonneg _)
+  have hT : 0 ≤ log (p : ℝ) * |B - A| := by positivity
   have hy : log (p : ℝ) * (A - B) ≤ log (p : ℝ) * |B - A| := by
     refine mul_le_mul_of_nonneg_left ?_ hl
-    rw [abs_sub_comm]
-    exact le_abs_self _
-  calc sh p * log (p : ℝ) * (A - C) - sh p * log (p : ℝ) * (B - C)
-      = sh p * (log (p : ℝ) * (A - B)) := by ring
-    _ ≤ sh p * (log (p : ℝ) * |B - A|) := mul_le_mul_of_nonneg_left hy hPrimeShareComponentNonneg
-    _ ≤ 1 * (log (p : ℝ) * |B - A|) := mul_le_mul_of_nonneg_right hSmallUpper hT
-    _ = log (p : ℝ) * |B - A| := one_mul _
+    grind
+  nlinarith
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end
@@ -357,7 +358,7 @@ theorem card_basis_eq_card_galois {L} [Field L] [NumberField L] [IsGalois ℚ L]
   have h1 := Module.finrank_eq_card_basis w.ω
   rw [NumberField.RingOfIntegers.rank] at h1
   have h2 := IsGalois.card_aut_eq_finrank ℚ L
-  rw [card_eq_nat_card (α := L ≃ₐ[ℚ] L), h2, ← h1]
+  simp_all
 
 /-- Establishes the asymptotic Chebotarev prime-difference estimate HasPrimeGridEstimateFromDigitLifts L for a Galois number field L. -/
 theorem chebotarev_asymptotic_estimate (L : Type) [Field L] [NumberField L] [IsGalois ℚ L] : HasPrimeGridEstimateFromDigitLifts L := by

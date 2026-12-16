@@ -21,8 +21,9 @@ variable {I : Finset BinaryIndex} {j : ℕ} {g : Equiv.Perm (ConfigSpace BinaryI
 theorem essential_levels_move x : essentialLevels (x.move g) = essentialLevels x := by
   have hi : Function.Injective (ConstraintTerm.move g) := (HasSpliceSupportBounds.partitionMoveOrderIso g).injective
   have h : HasFiltrationBreakpoints (x.move g) = HasFiltrationBreakpoints x := funext fun E ↦ by
-    simp only [HasFiltrationBreakpoints, IndexedPartitionFiltration.move, hi.eq_iff]
-  unfold essentialLevels; rw [h]
+    simp [HasFiltrationBreakpoints, IndexedPartitionFiltration.move, hi.eq_iff]
+  unfold essentialLevels
+  rw [h]
 
 private theorem card_image_eq_of_relabel_fibers {A B : Type} [Fintype A] [DecidableEq B] {f f' : A → B}
     (h : ∀ a a', f a = f a' ↔ f' a = f' a') : #(univ.image f) = #(univ.image f') := by
@@ -45,7 +46,7 @@ theorem partition_log_count_move (Y : ConstraintTerm BinaryIndex) : partitionWor
 
 open FiltrationTransferApproximation in
 theorem filtration_transfer_move_equivalent x : ((filtrationTransfer I j (x.move g)).pullbackTensorValuation e).Eqv (filtrationTransfer I j x) := by
-  have hw : integratedWordEntropy (x.move g) I j = integratedWordEntropy x I j := by simp only [integratedWordEntropy, IndexedPartitionFiltration.move, partition_log_count_move he]
+  have hw : integratedWordEntropy (x.move g) I j = integratedWordEntropy x I j := by simp [integratedWordEntropy, IndexedPartitionFiltration.move, partition_log_count_move he]
   have hb := essential_levels_move (g := g) x
   have d₁ := (filtration_levels_unweighted_deterministic I j (x.move g) (essentialLevels (x.move g))).pullbackTensorValuation e
   have d₂ := filtration_levels_unweighted_deterministic I j x (essentialLevels x)
@@ -74,20 +75,20 @@ theorem HasIndicatorTensorExpansion.integerMatrixSubspaceImage {a b : WeightedTe
   have key : ∀ x p, (∀ v, R v x (n' p)) ↔ x = n p := fun x p ↦
     ⟨fun hx ↦ funext fun v ↦ by
       obtain ⟨q, hq, hq'⟩ := hx v
-      exact hq.trans (h v q p fun v' hv' ↦ (hq' v' hv').symm),
-     fun hx v ↦ ⟨p, by rw [hx], fun _ _ ↦ rfl⟩⟩
+      aesop,
+     fun hx v ↦ ⟨p, by simp_all, fun _ _ ↦ rfl⟩⟩
   refine Relation.ReflTransGen.single (WeightedTensor.reduces_of_local_kernel
     (forall_indicator_mem_local_kernels a.y R (fun v x₁ x₂ x₁' x₂' hx hx' ↦ propext (exists_congr fun p ↦
-      and_congr (by rw [hx v rfl]) (forall₂_congr fun v' hv' ↦ by rw [hx' v' hv'])))
+      and_congr (by simp_all) (forall₂_congr fun v' hv' ↦ by simp_all)))
       (P := fun x x' ↦ ∀ v, R v x x') fun _ _ ↦ Iff.rfl) (fun x ↦ ?_) fun x x' hT hK ↦ ?_)
   · simp_rw [ha x, hb, mul_sum, mul_left_comm (fiberField (∀ v, R v x _))]
     rw [sum_comm]
     simp_rw [sum_indicator_eq_left_mul_of_fintype_arg, key]
   · rw [hb] at hT
     obtain ⟨p, -, hp⟩ := exists_ne_zero_of_sum_ne_zero hT
-    obtain rfl : x' = n' p := fiber_field_ne_zero_iff.1 (left_ne_zero_of_mul hp)
+    obtain rfl := fiber_field_ne_zero_iff.1 (left_ne_zero_of_mul hp)
     obtain rfl := (key x p).1 (fiber_field_ne_zero_iff.1 hK)
-    exact hw p
+    simp_all
 
 theorem HasIndicatorTensorExpansion.copyLabelWithEquality {a : WeightedTensor} {n : P → ∀ v, a.X v} {c : P → ℚ} (ha : HasIndicatorTensorExpansion a n c) {M Q}
     [Fintype M] [Fintype Q] [DecidableEq Q] v₀ (r : a.X v₀ → M) (q : Q → EuclideanPlane) :
@@ -101,7 +102,7 @@ theorem HasIndicatorTensorExpansion.copyLabelWithEquality {a : WeightedTensor} {
   rw [← mul_assoc, ← fiber_field_and]
   exact congrArg (fun S ↦ fiberField S * c p) (propext ⟨fun ⟨hq, hz⟩ ↦ funext fun t ↦
     t.rec (congrFun hz) fun k ↦ (hq k).trans (congrArg r (congrFun hz v₀)),
-    by rintro rfl; exact ⟨fun _ ↦ rfl, rfl⟩⟩)
+    by simp_all⟩)
 
 variable {A ι κ : Type} [Fintype A] [Fintype ι] [Fintype κ]
 
@@ -110,7 +111,7 @@ omit [Fintype A] in
 private theorem padded_deterministic_tensor_indicator {a : ι → HeckeAnalyticTransfer A} {ψ : ∀ i, A → ∀ l, (a i).X l}
     (h : ∀ i ω x, (a i).T ω x = fiberField (x = ψ i ω)) α (z) :
     (unitPaddedProduct a).T α z = fiberField (z = pairCopyEmbed a α.1 (ψ α.1 α.2)) := by
-  simp only [padded_tensor_eq_sum_embeddings, h, mul_comm (fiberField (z = _)), sum_indicator_eq_left_mul_of_fintype_arg]
+  simp [padded_tensor_eq_sum_embeddings, h, mul_comm (fiberField (z = _)), sum_indicator_eq_left_mul_of_fintype_arg]
 
 open Sum in
 theorem matrix_pairing_has_indicator_expansion (s : ℝ) {b : κ → HeckeAnalyticTransfer A} {a : ι → HeckeAnalyticTransfer A} {φ : ∀ k, A → ∀ l, (b k).X l}
@@ -126,11 +127,10 @@ theorem matrix_pairing_has_indicator_expansion (s : ℝ) {b : κ → HeckeAnalyt
       fiberField (x = rec E F) = fiberField ((fun l ↦ x (inl l)) = E) *
         fiberField ((fun l ↦ x (inr l)) = F) := fun E F ↦ by
     rw [← fiber_field_and]
-    exact congrArg fiberField (propext ⟨by rintro rfl; exact ⟨rfl, rfl⟩,
+    exact congrArg fiberField (propext ⟨by grind,
       fun ⟨h1, h2⟩ ↦ funext fun t ↦ t.rec (congrFun h1) (congrFun h2)⟩)
   simp_rw [hx]
-  simp only [projectiveLineRepresentative, WeightedTensor.up, contractTransfers, Fintype.sum_prod_type, ite_mul, zero_mul, sum_ite_eq, mem_univ,
-    ite_true]
+  simp [projectiveLineRepresentative, WeightedTensor.up, contractTransfers, Fintype.sum_prod_type, ite_mul, zero_mul, sum_ite_eq, mem_univ]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [sum_comm]
   exact sum_congr rfl fun i _ ↦ sum_congr rfl fun ω _ ↦
@@ -160,12 +160,12 @@ def filtrationMatrixPairingAtLevels (E : κ → Finset ℝ) :=
 private theorem discrete_tensor_indicator_expansion : HasIndicatorTensorExpansion (discreteFiltrationMatrixTensor s I E j L) (fun p : ρ × κ × BalancedWindowWord I j ↦
     filtrationTensorEntry s I E j p.1 p.2.1 p.2.2) fun p ↦ (s.v p.1 p.2.1 : ℚ) := by
   intro z
-  simp only [discreteFiltrationMatrixTensor, encodedInput, Fintype.sum_prod_type, ite_eq_fiber_field_mul]
+  simp [discreteFiltrationMatrixTensor, encodedInput, Fintype.sum_prod_type, ite_eq_fiber_field_mul]
 
 private theorem total_weight_discrete_matrix_assignment (r i ω) : (discreteFiltrationMatrixTensor s I E j L).integratedStepPenalty (filtrationTensorEntry s I E j r i ω) =
     s.β i - integratedWordEntropy (s.x i) I j - L * filteredLattice I j := by
   refine congrArg (· + -(L * filteredLattice I j)) (Fintype.sum_eq_single (Sum.inl false : BreakpointCoordinate E) ?_)
-  rintro ((_ | _) | _) statusFlagWeight <;> first | exact absurd rfl statusFlagWeight | rfl
+  aesop
 
 open HeckeAnalyticTransfer in
 /-- Encodes the row, column, and configuration as an assignment of the finite matrix pairing. -/
@@ -205,7 +205,6 @@ open HeckeAnalyticTransfer in
 private theorem total_weight_matrix_realization (p) : (filtrationMatrixPairingAtLevels s I j L fun _ ↦ E).integratedStepPenalty (discreteMatrixPairingAssignment s I E j L p) =
     s.β p.2.1 - integratedWordEntropy (s.x p.2.1) I j - L * filteredLattice I j := by
   refine (total_weight_matrix_pairing ..).trans ?_
-  change _ - L * filteredLattice I j = _
   congr 1
   refine (congrArg₂ (· + ·) (total_weight_pair_copy_embed _) (total_weight_pair_copy_embed _)).trans ?_
   simp [integratedStepPenalty, sumCopyFamily, up, filtrationTransferAtLevels, sub_eq_neg_add]
@@ -226,8 +225,8 @@ private theorem matrix_pairing_reduces_to_discrete : (filtrationMatrixPairingAtL
     cases BalancedWindowWord.indexed_step_bot_injective h2
     rfl
   rcases l with _ | ⟨c, _ | e⟩
-  · exact hsrc rfl
-  · exact hsrc rfl
+  · aesop
+  · aesop
   obtain ⟨h1, h2⟩ := mk.inj (h (.inr e) rfl)
   cases inl.inj h1
   by_cases hc : c = i
@@ -271,20 +270,18 @@ theorem exp_discrete_tensor_le_matrix_pairing (hx : ∀ i, (s.x i).HasFiniteFilt
       Real.exp (R * (7 * (Real.log (card κ) + Real.log (card ρ)) +
         Real.pi * Real.log (card κ)) / L) := by
   choose e hReindexedTransportSpec hIntermediateConvexReduction using fun i ↦ exists_bounded_padding_convex_labels (I := I) (hx i) (essential_levels_present_finite_support (hx i)) hE hR
-  have h₁ := WeightedTensor.exp_label_copy_le_of_dist F (M := κ) (filtrationMatrixPairingAtLevels s I j L fun _ ↦ E) (.inr none) id
-    (fun e : E ↦ !₂[e * windowLogWidth j, 0]) h0 (fun e ↦ (dist_zero_right _).trans_le <| by
-      rw [FiltrationTransferApproximation.norm_horizontal_point, abs_of_pos (mul_pos (hE e e.2) (FiltrationTransferApproximation.scale_parameter_pos j))]
-      exact hR e e.2) hL
   have h₂ := exp_matrix_pairing_bounded_padding F (s := L) hL h0
     (fun _ : ρ ↦ (IsTensorReducible.reductionChain_refl (sumCopyFamily (BalancedWindowWord I j))).bounded_padding_reduction_of_chain R)
     (fun i ↦ (hReindexedTransportSpec i).up (s.β i)) (s.v.map (↑))
-  have h₃ := exp_matrix_pairing_le_of_convex_labels F (s := L) hL
-    (fun _ : ρ ↦ (IsTensorReducible.reductionChain_refl (sumCopyFamily (BalancedWindowWord I j))).convex_label_reduction_of_chain)
-    (fun i ↦ (hIntermediateConvexReduction i).up (s.β i)) (s.v.map (↑))
   calc _ ≤ _ := (discrete_reduces_to_label_extended_matrix s I E j L).exp_valuation_le F hL
-    _ ≤ _ := h₁
+    _ ≤ _ := (WeightedTensor.exp_label_copy_le_of_dist F (M := κ) (filtrationMatrixPairingAtLevels s I j L fun _ ↦ E) (.inr none) id
+    (fun e : E ↦ !₂[e * windowLogWidth j, 0]) h0 (fun e ↦ (dist_zero_right _).trans_le <| by
+      rw [FiltrationTransferApproximation.norm_horizontal_point, abs_of_pos (mul_pos (hE e e.2) (FiltrationTransferApproximation.scale_parameter_pos j))]
+      simp_all) hL)
     _ ≤ _ := mul_le_mul_of_nonneg_right
-      (h₂.trans (mul_le_mul_of_nonneg_right h₃ (Real.exp_pos _).le)) (Real.exp_pos _).le
+      (h₂.trans (mul_le_mul_of_nonneg_right (exp_matrix_pairing_le_of_convex_labels F (s := L) hL
+    (fun _ : ρ ↦ (IsTensorReducible.reductionChain_refl (sumCopyFamily (BalancedWindowWord I j))).convex_label_reduction_of_chain)
+    (fun i ↦ (hIntermediateConvexReduction i).up (s.β i)) (s.v.map (↑))) (Real.exp_pos _).le)) (Real.exp_pos _).le
     _ = _ := by
       rw [mul_assoc, ← Real.exp_add]
       congr 2
@@ -363,13 +360,13 @@ private theorem IsFiltrationTransferLimit.admissible_matrix_limit_value_pos {ρ 
   let p : Matrix Unit ρ ℚ := .of fun _ k' ↦ if k' = k then 1 else 0
   let q : Matrix κ Unit ℚ := .of fun i' _ ↦ if i' = i then 1 else 0
   have hpq : (1 : Matrix Unit Unit ℚ) = p * (s.v.map (↑) : Matrix ρ κ ℚ) * q := by
-    ext; simp [p, q, Matrix.mul_apply, hi]
+    ext
+    simp [p, q, Matrix.mul_apply, hi]
   refine (h.zero_filtration_pairing_pos (hs.1 i) ⟨a, ha⟩ (a * s.β i)).trans_le ?_
   rw [OrderedMatrixValue.trivialObject, hpq]
   refine NNReal.coe_le_coe.2 ((r.col _ (fun i ↦ ⟨scaleFiltrationRay (s.x i) a, a * s.β i⟩) _ _ q
     fun i' _ hq ↦ ?_).trans (r.row _ _ _ _ p fun _ _ _ ↦ le_rfl))
-  cases (ite_ne_right_iff.1 hq).1
-  exact le_rfl
+  aesop
 
 open FiltrationMatrixRealization FiltrationTransferApproximation Fintype in
 theorem IsFiltrationTransferLimit.encodedInput (hF : F.IsPlacementHomogeneous) {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Nonempty ρ]

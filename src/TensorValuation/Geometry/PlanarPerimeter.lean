@@ -21,9 +21,10 @@ private theorem exists_directional_cosine (f : EuclideanPlane →L[ℝ] ℝ) : �
   set z : ℂ := ⟨f (single 0 1), f (single 1 1)⟩
   refine ⟨‖z‖, z.arg, norm_nonneg _, fun p ↦ ?_⟩
   have hp : p = p 0 • single 0 1 + p 1 • single 1 1 := by
-    ext i; fin_cases i <;> simp
-  have h0 : ‖z‖ * cos z.arg = f (single 0 1) := Complex.norm_mul_cos_arg z
-  have h1 : ‖z‖ * sin z.arg = f (single 1 1) := Complex.norm_mul_sin_arg z
+    ext i
+    fin_cases i <;> simp
+  have h0 : ‖z‖ * cos z.arg = f (single 0 1) := by aesop
+  have h1 : ‖z‖ * sin z.arg = f (single 1 1) := by aesop
   conv_lhs => rw [hp]
   rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, directionalProjection, ← h0, ← h1]
   ring
@@ -38,7 +39,7 @@ theorem mem_convex_hull_of_projection_le {K} (hK : K.Finite) {p}
   obtain ⟨q, hq, hpq⟩ := h θ
   have hq' := hfu q (subset_convexHull ℝ K hq)
   rw [hf] at hq' hu
-  nlinarith [mul_le_mul_of_nonneg_left hpq hr]
+  nlinarith
 
 theorem continuous_sum_abs_projection n (e : ℕ → EuclideanPlane) :
     Continuous fun θ ↦ ∑ i ∈ range n, |directionalProjection θ (e i)| :=
@@ -86,19 +87,18 @@ private theorem abs_sub_le_variation_sub (g : ℕ → ℝ) {a b} (h : a ≤ b) :
   | base => simp
   | succ b _ ih =>
     rw [sum_range_succ]
-    linarith [abs_sub_le (g (b + 1)) (g b) (g a)]
+    grind
 
 theorem two_mul_abs_sub_le_closed_variation (g : ℕ → ℝ) {n i j : ℕ} (hn : g n = g 0) (hi : i ≤ n)
     (hj : j ≤ n) :
     2 * |g i - g j| ≤ ∑ k ∈ range n, |g (k + 1) - g k| := by
   wlog hij : i ≤ j generalizing i j
-  · rw [abs_sub_comm]; exact this hj hi (by omega)
+  · grind
   have h1 := abs_sub_le_variation_sub g (Nat.zero_le i)
   have h2 := abs_sub_le_variation_sub g hij
   have h3 := abs_sub_le_variation_sub g hj
   rw [range_zero, sum_empty, sub_zero] at h1
-  rw [hn] at h3
-  linarith [abs_sub_le (g i) (g 0) (g j), abs_sub_comm (g i) (g j)]
+  grind
 
 def HasNonpositivePairingOnFixedTail (y : V → EuclideanPlane) θ p := p ∈ Set.range y ∧ ∀ v, directionalProjection θ (y v) ≤ directionalProjection θ p
 
@@ -115,8 +115,8 @@ theorem HasNonpositivePairingOnFixedTail.support_eq_projection_of_maximizer {y :
 
 theorem exists_translate_dist_sq_eq_two_norm_sq (y : V → EuclideanPlane) : ∃ P : ℝ → EuclideanPlane, (∀ θ, HasNonpositivePairingOnFixedTail y θ (P θ)) ∧ P (2 * π) = P 0 := by
   choose v statusFlagWeight using fun f : EuclideanPlane → ℝ ↦ Finite.exists_max (f ∘ y)
-  have h : directionalProjection (2 * π) = directionalProjection 0 := by funext p; simp [directionalProjection]
-  exact ⟨fun θ ↦ y (v (directionalProjection θ)), fun θ ↦ ⟨⟨_, rfl⟩, statusFlagWeight (directionalProjection θ)⟩, congrArg (y ∘ v) h⟩
+  exact ⟨fun θ ↦ y (v (directionalProjection θ)), fun θ ↦ ⟨⟨_, rfl⟩, statusFlagWeight (directionalProjection θ)⟩, congrArg (y ∘ v) (by funext p
+                                                                                                                                       simp [directionalProjection])⟩
 
 omit [Fintype V] [Nonempty V] in
 theorem HasNonpositivePairingOnFixedTail.complement_le_of_element_le {y : V → EuclideanPlane} {φ a b : ℝ} {p q} (hp : HasNonpositivePairingOnFixedTail y a p) (hq : HasNonpositivePairingOnFixedTail y b q) (ha : φ ≤ a)
@@ -131,8 +131,9 @@ theorem HasNonpositivePairingOnFixedTail.complement_le_of_element_le {y : V → 
   have hInstantiatedEstimate : 0 ≤ sin (a - φ) := sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
   have key : sin (b - a) * (directionalProjection φ q - directionalProjection φ p) =
       sin (b - φ) * (directionalProjection a q - directionalProjection a p) - sin (a - φ) * (directionalProjection b q - directionalProjection b p) := by
-    simp only [directionalProjection, sin_sub]; ring
-  nlinarith [mul_nonneg s2 (sub_nonneg.2 h1), mul_nonneg hInstantiatedEstimate (sub_nonneg.2 h2)]
+    simp [directionalProjection, sin_sub]
+    ring
+  nlinarith
 
 /-- Unfolds the directional projection across successive angular intervals to control its total variation. -/
 private def unfoldedProjection (f : ℝ → ℝ) φ M m θ :=
@@ -149,32 +150,22 @@ private theorem projection_step_le_unfolded_sub {y : V → EuclideanPlane} {P : 
   have hM : ∀ θ, directionalProjection φ (P θ) ≤ fixedPart (range y) φ ∧
       -directionalProjection φ (P θ) ≤ fixedPart (range y) (φ + π) := fun θ ↦ by
     obtain ⟨v, statusFlagWeight⟩ := (hP θ).1
-    rw [← statusFlagWeight, ← projection_add_pi]; exact ⟨projection_le_support_range y v φ, projection_le_support_range y v _⟩
+    rw [← statusFlagWeight, ← projection_add_pi]
+    exact ⟨projection_le_support_range y v φ, projection_le_support_range y v _⟩
   have hsub : ∀ p, directionalProjection (φ - π) p = -directionalProjection φ p := fun p ↦ by
-    have := projection_add_pi (φ - π) p; rw [sub_add_cancel] at this; linarith
+    have := projection_add_pi (φ - π) p
+    simp_all
   have hProjectionMonoBeforeTurn : b ≤ φ → directionalProjection φ (P a) ≤ directionalProjection φ (P b) := fun h ↦ by
-    have := complement_le_of_element_le (φ := φ - π) (hP a) (hP b) (by linarith [hφ.2]) hab (by linarith)
-    rw [hsub, hsub] at this; linarith
+    have := complement_le_of_element_le (φ := φ - π) (hP a) (hP b) (by grind) hab (by linarith)
+    simp_all
   have down : φ < a → b ≤ φ + π → directionalProjection φ (P b) ≤ directionalProjection φ (P a) := fun h h' ↦
     complement_le_of_element_le (hP a) (hP b) h.le hab h'
   have hProjectionMonoAfterHalfTurn : φ + π < a → directionalProjection φ (P a) ≤ directionalProjection φ (P b) := fun h ↦ by
-    have := complement_le_of_element_le (φ := φ + π) (hP a) (hP b) h.le hab (by linarith [hφ.1])
-    rw [projection_add_pi, projection_add_pi] at this; linarith
-  obtain ⟨hFirstConstraint, hSecondConstraint⟩ := hM a
-  obtain ⟨hb1, hb2⟩ := hM b
-  simp only [unfoldedProjection]
-  rw [abs_le]
-  rcases le_or_gt b φ with h1 | h1
-  · rw [if_pos h1, if_pos (hab.le.trans h1)]; constructor <;> linarith [hProjectionMonoBeforeTurn h1]
-  rcases le_or_gt a φ with h2 | h2
-  · rw [if_neg (not_le.2 h1), if_pos h2]; split_ifs <;> constructor <;> linarith
-  rw [if_neg (not_le.2 h1), if_neg (not_le.2 h2)]
-  rcases le_or_gt b (φ + π) with h3 | h3
-  · rw [if_pos h3, if_pos (hab.le.trans h3)]; constructor <;> linarith [down h2 h3]
-  rw [if_neg (not_le.2 h3)]
-  rcases le_or_gt a (φ + π) with h4 | h4
-  · rw [if_pos h4]; constructor <;> linarith
-  · rw [if_neg (not_le.2 h4)]; constructor <;> linarith [hProjectionMonoAfterHalfTurn h4]
+    have := complement_le_of_element_le (φ := φ + π) (hP a) (hP b) h.le hab (by grind)
+    rw [projection_add_pi, projection_add_pi] at this
+    linarith
+  simp [unfoldedProjection]
+  grind
 
 open Set in
 omit [Nonempty V] in
@@ -186,7 +177,8 @@ theorem sampled_projection_variation_le {y : V → EuclideanPlane} {P : ℝ → 
       2 * (fixedPart (range y) φ + fixedPart (range y) (φ + π)) := by
   have hper : Function.Periodic (fun φ ↦ ∑ i ∈ range n, |directionalProjection φ (P (t (i + 1)) - P (t i))| -
       2 * (fixedPart (range y) φ + fixedPart (range y) (φ + π))) π := fun φ ↦ by
-    simp only [projection_add_pi, abs_neg, add_assoc, ← two_mul, support_periodic_two_pi (range y) φ]; ring
+    simp [projection_add_pi, add_assoc, ← two_mul, support_periodic_two_pi (range y) φ]
+    ring
   rw [← sub_nonpos]
   obtain ⟨φ, hφ, e⟩ := hper.exists_mem_Ico₀ pi_pos φ
   refine e.trans_le (sub_nonpos.2 ?_)
@@ -199,10 +191,8 @@ theorem sampled_projection_variation_le {y : V → EuclideanPlane} {P : ℝ → 
     _ = C (t n) - C (t 0) := sum_range_sub (fun i ↦ C (t i)) n
     _ = _ := by
         rw [hn, h0, hC]
-        simp only [unfoldedProjection]
-        rw [if_neg (show ¬ 2 * π ≤ φ by linarith [hφ.2, pi_pos]),
-          if_neg (show ¬ 2 * π ≤ φ + π by linarith [hφ.2]), if_pos hφ.1, hP0]
-        ring
+        simp [unfoldedProjection]
+        grind
 
 private theorem valuation_limit_comparison {n : ℕ} (hn : 0 < n) {θ} (hθ : θ ∈ Set.Ico 0 (2 * π)) :
     ∃ i ≤ n, dist θ (i * (2 * π / n)) ≤ 2 * π / n := by
@@ -210,12 +200,13 @@ private theorem valuation_limit_comparison {n : ℕ} (hn : 0 < n) {θ} (hθ : θ
   refine ⟨⌊θ / (2 * π / n)⌋₊, Nat.floor_le_of_le ?_, ?_⟩
   · rw [div_le_iff₀ hα]
     have : (n : ℝ) * (2 * π / n) = 2 * π := by field_simp
-    linarith [hθ.2]
+    grind
   have h1 := Nat.floor_le (div_nonneg hθ.1 hα.le)
   have h2 := Nat.lt_floor_add_one (θ / (2 * π / n))
   rw [le_div_iff₀ hα] at h1
   rw [div_lt_iff₀ hα] at h2
-  rw [dist_eq, abs_le]; constructor <;> nlinarith
+  rw [dist_eq, abs_le]
+  grind
 
 open Set in
 /-- A sampled closed polygon approximates the support uniformly with directional variation bounded by twice the width. -/
@@ -228,21 +219,18 @@ theorem exists_closed_support_approx_polygon (y : V → EuclideanPlane) {η : �
   obtain ⟨n, hn⟩ := exists_nat_gt (4 * R * (2 * π) / η)
   have hCardNatPos := (div_pos (by positivity) hη).trans hn
   set α := 2 * π / n with hAngularStepFormula
-  have hα := div_pos two_pi_pos hCardNatPos
-  have hnα : (n : ℝ) * α = 2 * π := by rw [hAngularStepFormula]; field_simp
+  have hnα : (n : ℝ) * α = 2 * π := by grind
   have hR' : 4 * R * α < η := by
     rw [div_lt_iff₀ hη] at hn
-    have := congrArg (4 * R * ·) hnα
     nlinarith
-  refine ⟨n, fun i ↦ P (i * α), by simp [hnα, hP0], fun φ ↦ ?_, fun θ ↦ ?_⟩
+  refine ⟨n, fun i ↦ P (i * α), by simp_all, fun φ ↦ ?_, fun θ ↦ ?_⟩
   · exact sampled_projection_variation_le hP hP0 (t := fun i ↦ i * α)
-      (fun a b h ↦ mul_lt_mul_of_pos_right (Nat.cast_lt.2 h) hα) (by simp) hnα φ
+      (fun a b h ↦ mul_lt_mul_of_pos_right (Nat.cast_lt.2 h) (div_pos two_pi_pos hCardNatPos)) (by simp) hnα φ
   obtain ⟨k, hk, -⟩ := existsUnique_sub_zsmul_mem_Ico two_pi_pos θ 0
   rw [zero_add] at hk
   obtain ⟨i, hi, hd⟩ := valuation_limit_comparison (Nat.cast_pos.1 hCardNatPos) hk
-  rw [← hAngularStepFormula] at hd
   have e : ∀ q, directionalProjection θ q = directionalProjection (θ - k • (2 * π)) q := fun q ↦ by
-    simp [directionalProjection, zsmul_eq_mul, cos_sub_int_mul_two_pi, sin_sub_int_mul_two_pi]
+    simp [directionalProjection]
   refine ⟨i, hi, support_range_le_of_forall fun v ↦ ?_⟩
   simp only [e]
   have h1 := projection_le_angle_lipschitz (θ - k • (2 * π)) (i * α) (y v)
@@ -272,7 +260,7 @@ private theorem flat_perimeter_eq_range_semiperimeter (y : V → EuclideanPlane)
 open Set in
 theorem flat_perimeter_neg (y : V → EuclideanPlane) : halfSupportIntegral (fun v ↦ -y v) = halfSupportIntegral y := by
   have h θ : fixedPart (range fun v ↦ -y v) θ = fixedPart (range y) (θ + π) := by
-    simp [support_range_eq_iSup, cos_add_pi, sin_add_pi]
+    simp [support_range_eq_iSup]
   rw [flat_perimeter_eq_range_semiperimeter, flat_perimeter_eq_range_semiperimeter, supportSemiperimeter, supportSemiperimeter]
   simp_rw [h]
   rw [intervalIntegral.integral_comp_add_right (fixedPart (range y)), zero_add, add_comm (2 * π),
@@ -287,7 +275,7 @@ private theorem projection_add_le_box_support (y : V → EuclideanPlane) {δ : �
   have key (x : ℝ) : (if decide (0 ≤ x) then δ else -δ) * x = δ * |x| := by
     by_cases h : 0 ≤ x
     · simp [h, abs_of_nonneg h]
-    · simp [h, abs_of_neg (not_le.mp h)]
+    grind
   have h1 : 1 ≤ |cos θ| + |sin θ| := by
     nlinarith [sq_abs (cos θ), sq_abs (sin θ), sin_sq_add_cos_sq θ, abs_nonneg (cos θ),
       abs_nonneg (sin θ)]
@@ -316,10 +304,8 @@ theorem exists_enclosing_polygon_length_le (y : V → EuclideanPlane) {ε : ℝ}
     refine mem_convex_hull_of_projection_le ((Set.finite_Iic n).image p) fun θ ↦ ?_
     obtain ⟨i, hi, h⟩ := hLocalPairingEstimate θ
     exact ⟨p i, ⟨i, hi, rfl⟩, by linarith [projection_add_le_box_support y hδ v θ]⟩
-  · have hs : ∑ i ∈ range n, dist (p i) (p (i + 1)) = ∑ i ∈ range n, ‖p (i + 1) - p i‖ :=
-      sum_congr rfl fun i _ ↦ by rw [dist_comm, dist_eq_norm]
-    have e : π * (2 * (ε / (2 * π))) = ε := by field_simp
-    rw [hpn, dist_self, add_zero, flat_perimeter_eq_range_semiperimeter, hs]
+  · have e : π * (2 * (ε / (2 * π))) = ε := by field_simp
+    rw [hpn, dist_self, add_zero, flat_perimeter_eq_range_semiperimeter, (sum_congr rfl fun i _ ↦ by rw [dist_comm, dist_eq_norm])]
     linarith [box_thickening_semiperimeter_le y hδ, sum_norm_le_of_projected_variation (is_bounded_finite_point_range _) hVarBound]
 
 private theorem exists_width_eq_midpoint_projection y θ : ∃ q : V × V,
@@ -333,7 +319,6 @@ private theorem exists_width_eq_midpoint_projection y θ : ∃ q : V × V,
   simp [directionalProjection, midpoint_eq_smul_add]
   ring
 
-omit [Fintype V] [Nonempty V] in
 private theorem four_mul_projection_signed_sum_le {n} (e : Fin n → EuclideanPlane) (b : Fin n → Bool) θ :
     4 * directionalProjection θ (-(∑ i, (1 / 4 : ℝ) • e i) + ∑ i, (if b i then (1 / 2 : ℝ) • e i else 0)) ≤
       ∑ i, |directionalProjection θ (e i)| := by
@@ -362,20 +347,19 @@ theorem exists_zonotope_inside_symmetrization y {ε : ℝ} (hε : 0 < ε) :
   refine ⟨n, -(∑ i, (1 / 4 : ℝ) • e i), fun i ↦ (1 / 2 : ℝ) • e i, fun b ↦ ?_, ?_⟩
   · refine mem_convex_hull_of_projection_le (finite_range _) fun θ ↦ ?_
     obtain ⟨q, hq⟩ := exists_width_eq_midpoint_projection y θ
-    refine ⟨_, ⟨q, rfl⟩, ?_⟩
     have := four_mul_projection_signed_sum_le e b θ
     rw [hsum fun x ↦ |directionalProjection θ x|] at this
-    linarith [hVarBound θ]
+    grind
   · have hw (φ : ℝ) : 2 * (fixedPart (range y) φ + fixedPart (range y) (φ + π)) ≤
         ∑ i ∈ range n, |directionalProjection φ (p (i + 1) - p i)| + 4 * (ε / π) := by
       obtain ⟨i, hi, h1⟩ := hLocalPairingEstimate φ
       obtain ⟨j, hj, h2⟩ := hLocalPairingEstimate (φ + π)
       have := two_mul_abs_sub_le_closed_variation (fun k ↦ directionalProjection φ (p k)) (congrArg (directionalProjection φ) hpn) hi hj
-      simp only [← projection_sub, projection_add_pi] at this h2
+      simp [← projection_sub, projection_add_pi] at this h2
       linarith [le_abs_self (directionalProjection φ (p i - p j)), projection_sub φ (p i) (p j)]
-    have e2 : π * (4 * (ε / π)) / 2 = 2 * ε := by field_simp; ring
-    simp only [norm_smul, ← mul_sum, hsum (‖·‖), flat_perimeter_eq_range_semiperimeter]
-    norm_num
+    have e2 : π * (4 * (ε / π)) / 2 = 2 * ε := by field_simp
+                                                  ring
+    simp [norm_smul, ← mul_sum, hsum (‖·‖), flat_perimeter_eq_range_semiperimeter]
     linarith [two_semiperimeter_le_of_width_bound (is_bounded_finite_point_range y) hw]
 
 end Flat
@@ -405,26 +389,19 @@ private theorem flat_growth_submodular_ranges {W Z} [Fintype W] [DecidableEq W] 
   refine le_trans (add_le_add (F.g_le_of_range_subset ?_) (F.g_le_of_range_subset ?_))
     ((F.g_union_add_inter_le u S T ⟨Sum.inl v, ?_⟩).trans (add_le_add (F.g_le_of_range_subset ?_) (F.g_le_of_range_subset ?_)))
   · rintro _ ⟨j, rfl⟩
-    rcases hw (Set.mem_range_self j) with ⟨v, statusFlagWeight⟩ | ⟨v, statusFlagWeight⟩
-    · exact ⟨⟨Sum.inl v, by simp [S, T, u]⟩, statusFlagWeight⟩
-    · exact ⟨⟨Sum.inr v, by simp [S, T, u]⟩, statusFlagWeight⟩
+    aesop
   · rintro _ ⟨j, rfl⟩
     obtain ⟨⟨v, statusFlagWeight⟩, hv'⟩ := hz (Set.mem_range_self j)
-    refine ⟨⟨Sum.inl v, ?_⟩, statusFlagWeight⟩
-    simp only [S, T, u, mem_inter, mem_filter, mem_univ, true_and, Sum.elim_inl]
-    exact ⟨Set.mem_range_self v, statusFlagWeight ▸ hv'⟩
-  · simp only [S, T, u, mem_inter, mem_filter, mem_univ, true_and, Sum.elim_inl]
-    exact ⟨Set.mem_range_self v, statusFlagWeight ▸ hv'⟩
-  · rintro _ ⟨⟨a, ha⟩, rfl⟩
-    exact (mem_filter.1 ha).2
-  · rintro _ ⟨⟨a, ha⟩, rfl⟩
-    exact (mem_filter.1 ha).2
+    aesop
+  · aesop
+  · grind
+  grind
 
 open Set in
 theorem flat_growth_le_of_convex_hull {y : V → EuclideanPlane} {y' : V' → EuclideanPlane} (h : range y ⊆ convexHull ℝ (range y')) :
     F.g y ≤ F.g y' := by
   refine (convexHull_min (s := univ.pi fun _ : V ↦ range y') (fun x hx ↦ ?_)
-    ((F.convex_flat_growth).convex_le (F.g y')) (mem_convexHull_pi fun v _ ↦ h (mem_range_self v))).2
+    (F.convex_flat_growth.convex_le (F.g y')) (mem_convexHull_pi fun v _ ↦ h (mem_range_self v))).2
   exact ⟨trivial, F.g_le_of_range_subset (range_subset_iff.2 fun v ↦ hx v trivial)⟩
 
 theorem two_growth_le_closed_polygon_length (n : ℕ) (v : ℕ → EuclideanPlane) :
@@ -433,9 +410,9 @@ theorem two_growth_le_closed_polygon_length (n : ℕ) (v : ℕ → EuclideanPlan
   induction n with
   | zero =>
     have h : F.g (fun i : Fin (0 + 1) ↦ v i) ≤ F.d (v 0) (v 0) :=
-      F.g_le_of_range_subset (by rintro _ ⟨i, rfl⟩; exact ⟨0, by fin_cases i; rfl⟩)
+      F.g_le_of_range_subset (by simp)
     rw [F.tensor_distance_self] at h
-    simp only [range_zero, sum_empty, dist_self, zero_add]
+    simp only [range_zero, sum_empty, dist_self]
     linarith
   | succ n ih =>
     have h3 := F.two_mul_g_le_perimeter (v 0) (v n) (v (n + 1))
@@ -446,8 +423,8 @@ theorem two_growth_le_closed_polygon_length (n : ℕ) (v : ℕ → EuclideanPlan
       refine F.flat_growth_submodular_ranges ?_ ?_
       · rintro _ ⟨i, rfl⟩
         cases i using Fin.lastCases with
-        | last => exact Or.inr ⟨2, by simp⟩
-        | cast j => exact Or.inl ⟨j, by simp⟩
+        | last => simp
+        | cast j => simp
       · rintro _ ⟨i, rfl⟩
         fin_cases i
         · exact ⟨⟨0, by simp⟩, 0, by simp⟩
@@ -485,26 +462,26 @@ private theorem translated_family_growth_le_linear [Nonempty V] (y : V → Eucli
   | zero => simp
   | succ n ih =>
     have h := F.translated_family_growth_concave y s n
-    push_cast
-    constructor <;> linarith [ih.1, ih.2]
+    grind
 
 private theorem mul_norm_le_translated_family_growth [Nonempty V] (y : V → EuclideanPlane) s n :
     n * ‖s‖ ≤ F.translatedFamilyGrowth y s n := by
   obtain ⟨v⟩ := ‹Nonempty V›
-  have h := F.pair_dist_le_g (fun p : V × Fin (n + 1) ↦ y p.1 + (p.2 : ℝ) • s) (v, Fin.last n) (v, 0)
+  have h := F.pair_dist_le_g (fun p ↦ y p.1 + (p.2 : ℝ) • s) (v, Fin.last n) (v, 0)
   rw [F.d_eq_euclidean_dist] at h
-  simp [dist_eq_norm, norm_smul] at h
-  exact h
+  simp [norm_smul] at h
+  simpa
 
 theorem growth_add_norm_le_translate_union [Nonempty V] (y : V → EuclideanPlane) s :
     F.g y + ‖s‖ ≤ F.g fun p : V × Bool ↦ y p.1 + if p.2 then s else 0 := by
-  have h0 : F.g y ≤ F.translatedFamilyGrowth y s 0 := F.g_le_of_range_subset (by rintro _ ⟨v, rfl⟩; exact ⟨(v, 0), by simp⟩)
+  have h0 : F.g y ≤ F.translatedFamilyGrowth y s 0 := F.g_le_of_range_subset (by rintro _ ⟨v, rfl⟩
+                                                                                 simp)
   have h1 : F.translatedFamilyGrowth y s 1 ≤ F.g fun p : V × Bool ↦ y p.1 + if p.2 then s else 0 := by
     refine F.g_le_of_range_subset ?_
     rintro _ ⟨⟨v, j⟩, rfl⟩
     fin_cases j
-    · exact ⟨(v, false), by simp⟩
-    · exact ⟨(v, true), by simp⟩
+    · aesop
+    aesop
   have hs : ‖s‖ ≤ F.translatedFamilyGrowth y s 1 - F.translatedFamilyGrowth y s 0 := by
     by_contra! hlt
     obtain ⟨n, hn⟩ := exists_nat_gt (F.translatedFamilyGrowth y s 0 / (‖s‖ - (F.translatedFamilyGrowth y s 1 - F.translatedFamilyGrowth y s 0)))
@@ -516,7 +493,7 @@ open Fin in
 theorem sum_norm_le_zonotope_growth {n} c (s : Fin n → EuclideanPlane) :
     ∑ i, ‖s i‖ ≤ F.g fun b : Fin n → Bool ↦ c + ∑ i, (if b i then s i else 0) := by
   induction n with
-  | zero => rw [univ_eq_empty, sum_empty]; exact F.triple_valuation_exponent_nonneg _
+  | zero => exact F.triple_valuation_exponent_nonneg _
   | succ n ih =>
     calc ∑ i, ‖s i‖ = ‖s 0‖ + ∑ i : Fin n, ‖s i.succ‖ := sum_univ_succ _
       _ ≤ F.g (fun b : Fin n → Bool ↦ c + ∑ i, (if b i then s i.succ else 0)) + ‖s 0‖ := by
@@ -525,7 +502,7 @@ theorem sum_norm_le_zonotope_growth {n} c (s : Fin n → EuclideanPlane) :
       _ ≤ _ := F.g_le_of_range_subset (by
         rintro _ ⟨⟨b, t⟩, rfl⟩
         refine ⟨(cons t b : Fin (n + 1) → Bool), ?_⟩
-        simp only [sum_univ_succ, cons_zero, cons_succ]
+        simp [sum_univ_succ, cons_zero]
         abel)
 
 open Set in
@@ -534,10 +511,10 @@ theorem flat_growth_midpoint_le [Nonempty V] [Nonempty V'] y y' :
   have h := (F.convex_flat_growth (V := V × V')).2 (mem_univ fun p ↦ y p.1)
     (mem_univ fun p ↦ y' p.2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num)
-  have e : ((1 / 2 : ℝ) • (fun p : V × V' ↦ y p.1) + (1 / 2 : ℝ) • fun p : V × V' ↦ y' p.2) =
+  have e : ((1 / 2 : ℝ) • (fun p ↦ y p.1) + (1 / 2 : ℝ) • fun p : V × V' ↦ y' p.2) =
       fun p ↦ midpoint ℝ (y p.1) (y' p.2) := by
     funext p
-    simp [midpoint_eq_smul_add, smul_add]
+    simp [midpoint_eq_smul_add]
   have h1 : F.g (fun p : V × V' ↦ y p.1) ≤ F.g y :=
     F.g_le_of_range_subset (range_subset_iff.2 fun p ↦ ⟨p.1, rfl⟩)
   have h2 : F.g (fun p : V × V' ↦ y' p.2) ≤ F.g y' :=

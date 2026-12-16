@@ -89,22 +89,17 @@ theorem quadratic_comparison_budget_le {R P ε₁ η θ δ M : ℝ} (hRescaledBu
     (hη : 0 ≤ η) (hErrorScaleLe : η + ε₁ ≤ 1) (hParameterPositive : 0 ≤ θ) (hParameterAtMostOne : θ ≤ 1) (hδ : δ ≤ ε₁) (hM : 1 ≤ M) :
     (R + ε₁) ^ 2 - P + 2 * (ε₁ + θ * δ + (6 * M ^ 2 + M) * ε₁ + 6 * θ * η * M ^ 2 + θ * M * ε₁ +
       2 * η * (R + ε₁)) ≤ 200 * M ^ 2 * (η + ε₁) := by
-  have h1 := mul_le_mul_of_nonneg_left hδ hParameterPositive
   have h2 := mul_le_of_le_one_left (show 0 ≤ ε₁ + 6 * η * M ^ 2 + M * ε₁ by positivity) hParameterAtMostOne
   have h3 : (2 * R + ε₁ + 4 + 12 * M ^ 2 + 4 * M + 4 * η) * ε₁ ≤ 200 * M ^ 2 * ε₁ := by
     gcongr
     nlinarith
-  have h4 : (4 * R + 12 * M ^ 2) * η ≤ 200 * M ^ 2 * η := by
-    gcongr
-    linarith [sq_nonneg M]
-  linarith
+  nlinarith
 
 /-- A norm and pairing defect bound scales quadratically when all filtration terms are rescaled. -/
 theorem scaled_quadratic_defect_le {t d b c c' P R ε E B : ℝ} (ht : 0 ≤ t) (h1 : d ^ 2 ≤ P) (h2 : b ^ 2 ≤ (R + ε) ^ 2)
     (h3 : t * (P - E) ≤ c' - c) (h4 : (R + ε) ^ 2 - P + 2 * E ≤ B) :
     (t * d) ^ 2 + (t * b) ^ 2 - 2 * (t * c' - t * c) ≤ t ^ 2 * B := by
-  linarith [mul_le_mul_of_nonneg_left h1 (sq_nonneg t), mul_le_mul_of_nonneg_left h2 (sq_nonneg t),
-    mul_le_mul_of_nonneg_left h3 ht, mul_le_mul_of_nonneg_left h4 (sq_nonneg t)]
+  nlinarith
 
 /-- The Frobenius lift of a moved support complement pairs with the comparison kernel at least as large as the negative valuation and error bound. -/
 theorem support_complement_pairing_lower {n : ℕ} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)} {A C : ℕ → ℝ → ℝ≥0} {ε δ : ℝ}
@@ -171,7 +166,7 @@ theorem sheared_profile_score_le (hw : HasExplicitDigitIntervalCriteria) {t lam 
   have hca m : om m ≤ augmented m := fun μ => by
     unfold augmented augmentedDigitProfile
     split_ifs with hm
-    · exact le_self_add
+    · simp
     · simp [hom.2.2.2 m (not_lt.mp hm)]
   have ha4 i μ : (augmented i μ : ℝ) ≤ 4 * M := by
     have := h.profile_height_le_scale i μ
@@ -199,7 +194,7 @@ theorem sheared_profile_score_le (hw : HasExplicitDigitIntervalCriteria) {t lam 
     have hHeight : S + n + 2 ≤ 4 * M := by linarith
     exact (nbox hUpperShift hLowerShift (fun i μ => (hBudget i μ).1.trans hHeight)
       (fun i μ => (hBudget i μ).2.1.trans hHeight) (projective_pair_uniform_and_equivalent hE s').1).trans
-      (by gcongr; norm_num)
+      (by nlinarith)
   have hReferencePairing : conePairing augmentedBox reference = augmentedPairing := by
     have hUpper i := inf_eq_right.2 (hca i)
     dsimp only [augmented] at hUpper
@@ -211,20 +206,18 @@ theorem sheared_profile_score_le (hw : HasExplicitDigitIntervalCriteria) {t lam 
     intro x y hxy
     obtain ⟨hFirst, hSecond⟩ := Prod.mk.inj hxy
     simp [commonRefinement, windowLogLinearForm, Fin.sum_univ_two, hFirst, hSecond]
-  have hBoxFixedByPair :=
-    (FiniteGradedFamilyFiltration.projective_assembly_replication_fixed exteriorLabel
-      hAugmented hom hJointUniform.swap OnePoint.infty).2.mono hdC
   have hzFixed := partitionFiltration_fixed_by_stabilizer (W := W) hLoc
   have hFiberPairing : conePairing augmentedWithPartition fiber = conePairing augmentedBox fiber := by
     change conePairing (augmentedBox ⊞₂ partition) fiber = _
     rw [cone_box_comm augmentedBox]
     exact DigitCombination.pairing_box_right_of_indep hind.symm (partitionFiltration_replication_bound hLoc) hzFixed
-      hBoxFixedByPair (T.β.fibers_fixed_by_input_pair s1)
+      ((FiniteGradedFamilyFiltration.projective_assembly_replication_fixed exteriorLabel
+      hAugmented hom hJointUniform.swap OnePoint.infty).2.mono hdC) (T.β.fibers_fixed_by_input_pair s1)
   let comparisonError := ε₁ + θ * δ + (6 * M ^ 2 + M) * ε₁ + 6 * θ * η * M ^ 2 + θ * M * ε₁ + 2 * η * (radius + ε₁)
   let slopeError := t * radialNorm w * √(200 * M ^ 2 * (η + ε₁)) - t * conePairing β w
   have hBound := quadratic_comparison_budget_le
     (FiniteGradedFamilyFiltration.projective_assembly_norm_sq exteriorLabel hUpperShift hLowerShift hE s')
-    (radial_norm_nonneg reference) hR hε0 hη hErrorScaleLe hθ0 (by exact_mod_cast hθ) hδ hM
+    (radial_norm_nonneg reference) hR hε0 hη hErrorScaleLe hθ0 (by simp_all) hδ hM
   unfold supportComplementSlopeAverage
   refine (Finset.expect_le_expect (g := fun g : G => jet w (scale (rawWithPartition ⊞₂ movedComplement g)) + slopeError) ?_).trans_eq ?_
   · intro g _
@@ -232,14 +225,12 @@ theorem sheared_profile_score_le (hw : HasExplicitDigitIntervalCriteria) {t lam 
     let y := rawWithPartition ⊞₂ movedComplement g
     have hPair : t * (profileEnergy - comparisonError) ≤ jet β (scale y) - jet β (scale x) := by
       have hTwoPoints := two_pairings_sub_degree_le_inner p (point.injective.ne hs'.symm) (scale x) 0 T.β.has_finite_degree
-      simp only [CompletedFamilyFiltration.completed_filtration_pairing_zero, box_zero_right, add_zero] at hTwoPoints
+      simp only [CompletedFamilyFiltration.completed_filtration_pairing_zero, box_zero_right] at hTwoPoints
       have hEvalLift := β.inner_le_eval_inner (CompletedFamilyFiltration.constantLift _ (scale x)) s1
-      simp only [scale, CompletedFamilyFiltration.eval_const_filtration, cone_pairing_comm (β.evaluationFiber _),
-        cone_pairing_smul_left, htc] at hEvalLift
+      simp [scale, CompletedFamilyFiltration.eval_const_filtration, cone_pairing_comm (β.evaluationFiber _),
+    cone_pairing_smul_left, htc] at hEvalLift
       have hShift := approx_support_shift_pairing_le (hG g g.2) hz θ (y := fiber)
       have hPairingError := cone_pairing_sub_le_norm_mul_dist augmentedBox fiber reference
-      rw [hReferencePairing] at hPairingError
-      rw [hFiberPairing] at hShift
       have hSupportPairing : profileValuation - 6 * η * M ^ 2 - M * ε₁ ≤ conePairing supportPartition fiber := by
         linarith [hProfilePairingLower s', (abs_le.1 (abs_pairing_sub_le_norm_mul_dist supportPartition fiber reference)).1,
           mul_le_mul support_partition_norm_add_one_le hfX dist_nonneg hM0]
@@ -247,18 +238,18 @@ theorem sheared_profile_score_le (hw : HasExplicitDigitIntervalCriteria) {t lam 
         linarith [mul_le_mul hAugmentedNorm hfX dist_nonneg (by positivity), mul_nonneg hM0 hε0,
           mul_le_mul_of_nonneg_left hSupportPairing hθ0, mul_le_mul_of_nonneg_left hEval (show 0 ≤ 2 * η by positivity)]
       have hRawSlope := T.upperRayWithBot s hs L L' hF
-      simp only [CompletedFamilyFiltration.divisorDegree, Finset.sum_singleton] at hRawSlope
+      simp [CompletedFamilyFiltration.divisorDegree, Finset.sum_singleton] at hRawSlope
       have hAddComplement := β.slope_pairing_add_le_box s0 (scale rawBox ⊞₂ scale partition) (scale (movedComplement g))
       have hAddPartition := β.slope_pairing_add_le_box s0 (scale rawBox) (scale partition)
-      simp only [scale, movedComplement, CompletedFamilyFiltration.const_filtration_smul, cone_pairing_smul_left,
-        htc, ← smul_box_distrib] at hAddComplement hAddPartition
+      simp [scale, movedComplement, CompletedFamilyFiltration.const_filtration_smul, cone_pairing_smul_left,
+    htc, ← smul_box_distrib] at hAddComplement hAddPartition
       linarith [mul_le_mul_of_nonneg_left hUpper ht0,
         mul_nonneg ht0 (T.β.pos partition (hzFixed.fixed_over_finite_digits_of_local hLoc)),
         mul_le_mul_of_nonneg_left (support_complement_pairing_lower exteriorLabel T.β I₀ g hLoc)
           (mul_nonneg ht0 hθ0), congrArg (t * ·) hPairingEstimate]
     have hShiftDist := dist_box_le_sum_dist augmentedWithPartition (movedComplement g) rawWithPartition (movedComplement g)
     have hPartitionDist := dist_box_le_sum_dist augmentedBox partition rawBox partition
-    simp only [dist_self, add_zero] at hShiftDist hPartitionDist
+    simp at hShiftDist hPartitionDist
     have hQ := scaled_quadratic_defect_le ht0 (hDistSq ▸ pow_le_pow_left₀ dist_nonneg (hShiftDist.trans hPartitionDist) 2)
       (pow_le_pow_left₀ (radial_norm_nonneg β) (β.norm_completed_filtration_eval s1 ▸ hEval) 2) hPair hBound
     have hS := Real.sqrt_le_sqrt hQ
@@ -266,7 +257,6 @@ theorem sheared_profile_score_le (hw : HasExplicitDigitIntervalCriteria) {t lam 
     have h := (t.toNNReal • β).pairing_sub_ge_inner_sub_error w s0 (scale x) (scale y)
     simp only [scale, CompletedFamilyFiltration.completed_filtration_pairing_smul, cone_pairing_smul_left,
       radial_norm_smul, dist_smul_eq_mul_dist, htc] at h
-    change jet w (scale x) ≤ jet w (scale y) + slopeError
     linarith [mul_le_mul_of_nonneg_right hS (radial_norm_nonneg w)]
   · simp only [Finset.expect_add_distrib, Finset.expect_const Finset.univ_nonempty, slopeError]
     ring

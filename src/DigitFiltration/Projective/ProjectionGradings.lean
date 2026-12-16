@@ -120,7 +120,8 @@ theorem summable_shifted_grade_second_moment (t : ℝ) : Summable fun i : ℤ �
   refine Summable.of_nonneg_of_le (fun i ↦ mul_nonneg (sq_nonneg _) (subspace_rank_nonneg _))
     (fun i ↦ ?_) ((G.sq.mul_left 2).add (G.summable_grade_projection_ranks.mul_left (2 * t ^ 2)))
   nlinarith [mul_nonneg (sq_nonneg ((i : ℝ) - t)) (subspace_rank_nonneg (endomorphismImageTop (π G i)))]
-theorem endomorphism_image_eq_iSup_grade_images (f : M.toSubspaceSystem.admissibleEndomorphismAlgebra) : endomorphismImageTop f = ⨆ i, endomorphismImageTop (f * G.π i) := by simp_rw [endomorphism_image_mul_eq, ← RankedSubspaceSystem.endomorphism_image_iSup, total]; rfl
+theorem endomorphism_image_eq_iSup_grade_images (f : M.toSubspaceSystem.admissibleEndomorphismAlgebra) : endomorphismImageTop f = ⨆ i, endomorphismImageTop (f * G.π i) := by simp_rw [endomorphism_image_mul_eq, ← RankedSubspaceSystem.endomorphism_image_iSup, total]
+                                                                                                                                                                              rfl
 theorem endomorphism_ext_mul_grade_right {f g : M.toSubspaceSystem.admissibleEndomorphismAlgebra} (h : ∀ i, f * G.π i = g * G.π i) : f = g := by
   rw [← sub_eq_zero, ← endomorphism_image_eq_bot_iff, endomorphism_image_eq_iSup_grade_images G]
   simp [sub_mul, h, endomorphism_image_eq_bot_iff.2 rfl]
@@ -142,11 +143,11 @@ theorem grade_scalar_end_mul_projection f (i : ℤ) : G.gradeScalarEndomorphism 
   unfold gradeScalarEndomorphism
   simpa using (exists_endomorphism_of_grade_components G fun i ↦ f i • 1).choose_spec i
 theorem grade_projection_mul_scalar_end f (i : ℤ) : G.π i * G.gradeScalarEndomorphism f = f i • G.π i := endomorphism_ext_mul_grade_right G fun j ↦ by
-  simp +contextual [mul_assoc, grade_scalar_end_mul_projection, grade_projection_mul_eq_if, smul_ite]
+  simp +contextual [mul_assoc, grade_scalar_end_mul_projection, grade_projection_mul_eq_if]
 theorem grade_scalar_endomorphism_mul (f g : ℤ → K) : G.gradeScalarEndomorphism (f * g) = G.gradeScalarEndomorphism f * G.gradeScalarEndomorphism g := G.endomorphism_ext_mul_grade_right fun i ↦ by
   simp [mul_assoc, grade_scalar_end_mul_projection, smul_smul, mul_comm]
 theorem grade_scalar_endomorphism_add (f g : ℤ → K) : G.gradeScalarEndomorphism (f + g) = G.gradeScalarEndomorphism f + G.gradeScalarEndomorphism g := G.endomorphism_ext_mul_grade_right fun i ↦ by simp [add_mul, grade_scalar_end_mul_projection, add_smul]
-theorem grade_scalar_endomorphism_smul (c : K) (f : ℤ → K) : G.gradeScalarEndomorphism (c • f) = c • G.gradeScalarEndomorphism f := G.endomorphism_ext_mul_grade_right fun i ↦ by simp [grade_scalar_end_mul_projection, smul_smul, smul_eq_mul]
+theorem grade_scalar_endomorphism_smul (c : K) (f : ℤ → K) : G.gradeScalarEndomorphism (c • f) = c • G.gradeScalarEndomorphism f := G.endomorphism_ext_mul_grade_right fun i ↦ by simp [grade_scalar_end_mul_projection, smul_smul]
 theorem grade_scalar_endomorphism_one : G.gradeScalarEndomorphism 1 = 1 := G.endomorphism_ext_mul_grade_right fun i ↦ by simp [grade_scalar_end_mul_projection]
 /-- A subspace stabilized by every grade block of an endomorphism is stabilized by the whole endomorphism. -/
 theorem stabilizes_of_all_grade_blocks {f} {S : M.Sub Unit} (h : ∀ i j, Stab (G.π i * f * G.π j)
@@ -155,10 +156,10 @@ theorem stabilizes_of_all_grade_blocks {f} {S : M.Sub Unit} (h : ∀ i j, Stab (
   let e (s : Finset ℤ) := ∑ i ∈ s, π G i
   let b s := e s * f * e s
   refine le_of_eventually_le_sup_rank_zero (l := atTop) (T := fun s ↦ endomorphismImageTop (f - b s)) ?_ (.of_forall fun s ↦ ?_)
-  · refine squeeze_zero (fun _ ↦ subspace_rank_nonneg _) (fun s ↦ ?_) (by simpa [e] using G.tendsto_rank_one_sub_sum_projections.const_mul 2)
+  · refine squeeze_zero (fun _ ↦ subspace_rank_nonneg _) (fun s ↦ ?_) (by simpa using G.tendsto_rank_one_sub_sum_projections.const_mul 2)
     rw [show f - b s = (1 - e s) * f + e s * f * (1 - e s) by
       dsimp only [b]
-      rw [sub_mul, one_mul, mul_sub, mul_one, ← add_sub_assoc, sub_add_cancel], two_mul]
+      bound, two_mul]
     exact (endomorphism_rank_add_le _ _).trans (add_le_add (endomorphism_rank_mul_le_factors _ _).1 (endomorphism_rank_mul_le_factors _ _).2)
   · have hs : Stab (b s) S := by
       simp only [b, e, sum_mul, mul_sum]
@@ -169,14 +170,14 @@ theorem grade_scalar_stabilizes_of_projections {S : M.Sub Unit} (hS : ∀ i, Sta
   exact ((hS i).mul (hS j)).smul _
 def uniformEventProb (s : Set ℤ) := G.gradeScalarEndomorphism (s.indicator 1)
 open Classical in
-theorem grade_set_projection_mul_grade s (i : ℤ) : G.uniformEventProb s * G.π i = if i ∈ s then G.π i else 0 := by simp [uniformEventProb, grade_scalar_end_mul_projection, Set.indicator_apply, ite_smul]
+theorem grade_set_projection_mul_grade s (i : ℤ) : G.uniformEventProb s * G.π i = if i ∈ s then G.π i else 0 := by simp [uniformEventProb, grade_scalar_end_mul_projection, Set.indicator_apply]
 theorem grade_set_projection_mul (s t : Set ℤ) : G.uniformEventProb s * G.uniformEventProb t = G.uniformEventProb (s ∩ t) := by simp [uniformEventProb, ← grade_scalar_endomorphism_mul, Set.inter_indicator_one]
 theorem grade_set_projection_idempotent (s : Set ℤ) : G.uniformEventProb s * G.uniformEventProb s = G.uniformEventProb s := by simp [grade_set_projection_mul]
 theorem one_sub_grade_set_projection (s : Set ℤ) : 1 -                  G.uniformEventProb s = G.uniformEventProb sᶜ := G.endomorphism_ext_mul_grade_right fun i ↦ by
   by_cases h : i ∈ s <;> simp [h, sub_mul, grade_set_projection_mul_grade]
 open Set in
 theorem grade_tail_projection_sub_succ (i : ℤ) : G.uniformEventProb (Ici i) - G.uniformEventProb (Ici (i + 1)) = G.π i := endomorphism_ext_mul_grade_right G fun j ↦ by
-  simp only [sub_mul, grade_set_projection_mul_grade, grade_projection_mul_eq_if, mem_Ici]
+  simp [sub_mul, grade_set_projection_mul_grade, grade_projection_mul_eq_if]
   split_ifs <;> first | omega | simp_all
 theorem image_grade_set_projection_eq_iSup f (s : Set ℤ) : (endomorphismImageTop (G.uniformEventProb s)).endomorphismImage f = ⨆ l ∈ s, endomorphismImageTop (f *
     G.π l) := by
@@ -200,7 +201,7 @@ theorem stabilizes_projections_iff_splits (S : M.Sub Unit) : (∀ i, Stab (G.π 
     := open Set in by
   have q (i : ℤ) := SubspaceSystem.endomorphism_stable_iff_idempotent_split (G.grade_set_projection_idempotent (Ici i)) S
   simp only [← endomorphismImageTop.eq_def, one_sub_grade_set_projection, compl_Ici, ← upper_grade_subspace_eq_proj_image, ← lower_grade_subspace_eq_proj_image] at q
-  simp only [← q]
+  simp [← q]
   exact ⟨fun h i ↦ G.grade_scalar_stabilizes_of_projections h _, fun h i ↦ G.grade_tail_projection_sub_succ i ▸ Stab.subtractProfiles (h i) (h (i + 1))⟩
 /-- Reverses the integer grading by replacing each index with its negative minus one. -/
 def reverseIntegerGrading : IntegerProjectionGrading M where
@@ -238,12 +239,12 @@ theorem iSup_upper_grade_eq_top : ⨆ i, G.upperGradeSubspace i = ⊤ := top_uni
 theorem iInf_upper_grade_eq_bot : ⨅ i, G.upperGradeSubspace i = ⊥ := open RankedSubspaceSystem in by
   apply NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos
   refine ge_of_tendsto (tendsto_index_mul_upper_grade_rank G) ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
-  exact (subspace_rank_mono (iInf_le _ (n : ℤ))).trans (le_mul_of_one_le_left (subspace_rank_nonneg _) (by exact_mod_cast hn))
+  exact (subspace_rank_mono (iInf_le _ (n : ℤ))).trans (le_mul_of_one_le_left (subspace_rank_nonneg _) (by simp_all))
 open Int in
 theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G.upperGradeSubspace ⌈a - 1 / 2⌉ := open RankedSubspaceSystem Set in by
   let c (a : ℝ) := ⌈a - 1 / 2⌉
-  have hc (a : ℝ) : (c a : ℝ) - 1 / 2 < a := by dsimp [c]; linarith [ceil_lt_add_one (a - 1 / 2)]
-  have hs : Function.Surjective c := fun i ↦ ⟨i + 1 / 2, by simp [c]⟩
+  have hc (a : ℝ) : (c a : ℝ) - 1 / 2 < a := by linarith [ceil_lt_add_one (a - 1 / 2)]
+  have hs : Function.Surjective c := fun i ↦ ⟨i + 1 / 2, by aesop⟩
   have ha (H : IntegerProjectionGrading M) : Antitone (H.upperGradeSubspace ∘ c) :=
     H.upper_grade_subspace_antitone.comp_monotone fun _ _ h ↦ ceil_mono (sub_le_sub_right h _)
   have hv (H) := strictMono_subspace_rank.monotone.comp_antitone (ha H)
@@ -267,7 +268,7 @@ theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G
     sub_eq_of_eq_add' (rank_add_rank_of_is_compl (G.isCompl_steps_of_atomless_level (c a))).symm
   rw [total_valuation_eq_total_mass, hc', norm_mul, Real.norm_of_nonpos h.le, Real.norm_of_nonneg (subspace_rank_nonneg _), reverse_grading_upper_eq_lower]
   refine mul_le_mul_of_nonneg_left (subspace_rank_mono (G.lower_grade_subspace_monotone ?_)) (neg_nonneg.2 h.le)
-  exact le_neg.2 (ceil_le.2 (by push_cast; linarith [hc a]))
+  exact le_neg.2 (ceil_le.2 (by grind))
 theorem lower_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G.lowerGradeSubspace (-⌈a - 1 / 2⌉) := by simpa only [reverse_grading_upper_eq_lower] using upper_grade_steps_form_filtration G.reverseIntegerGrading
 /-- The decreasing filtration obtained by rounding to half-integer thresholds and taking the upper graded tails. -/
 def gradingFiltration : M.F := G.upper_grade_steps_form_filtration.actOnFiltration2
@@ -289,13 +290,13 @@ theorem is_split_element_iff_step_decomposition (S : M.Sub Unit) : ValuedFiltrat
   constructor
   · intro h i
     have H := G.grading_filtrations_are_opposite.parallel_subspace_eq_inf_sup h ((i : ℝ) + 1 / 2)
-    simp only [grading_filtration_step, add_sub_cancel_right, ceil_intCast] at H
+    simp [grading_filtration_step, add_sub_cancel_right] at H
     refine le_antisymm (H.le.trans (sup_le_sup_left (inf_le_inf_left _ (iSup₂_le fun b hb ↦ ?_)) _)) (sup_le inf_le_left inf_le_left)
-    exact G.lower_grade_subspace_monotone (neg_le.2 (le_ceil_iff.2 (by push_cast; linarith [Set.mem_Ioi.1 hb])))
+    exact G.lower_grade_subspace_monotone (neg_le.2 (le_ceil_iff.2 (by grind)))
   · refine fun h ↦ (G.grading_filtrations_are_opposite.is_split_element_iff_step_decomposition S).2 fun a _ ↦ le_antisymm ?_ (sup_le inf_le_left inf_le_left)
-    rw [grading_filtration_step, opposite_grading_filtration_step]
     refine (h _).le.trans (sup_le_sup_left (inf_le_inf_left _ (G.lower_grade_subspace_monotone ?_)) _)
-    exact le_neg.2 (ceil_le.2 (by push_cast; linarith [ceil_lt_add_one (a - 1 / 2)]))
+    exact le_neg.2 (ceil_le.2 (by push_cast
+                                  linarith [ceil_lt_add_one (a - 1 / 2)]))
 theorem HasBoundedGradeSupport.upper_grade_eq_bot_of_support_bound {G : IntegerProjectionGrading M} {n} (h : G.HasBoundedGradeSupport n) {i : ℤ} (hi : n ≤ i) : G.upperGradeSubspace i = ⊥ := iSup₂_eq_bot.2 fun l hl ↦ endomorphism_image_eq_bot_iff.2 (h l (.inr (by omega)))
 theorem HasBoundedGradeSupport.lower_grade_eq_bot_of_support_bound {G : IntegerProjectionGrading M} {n} (h : G.HasBoundedGradeSupport n) {i : ℤ} (hi : i ≤ -n) : G.lowerGradeSubspace i = ⊥ := iSup₂_eq_bot.2 fun l hl ↦ endomorphism_image_eq_bot_iff.2 (h l (.inl (by omega)))
 theorem HasBoundedGradeSupport.upper_grade_eq_top_of_support_bound {G : IntegerProjectionGrading M} {n} (h : G.HasBoundedGradeSupport n) {i : ℤ} (hi : i ≤ -n) : G.upperGradeSubspace i = ⊤ := by
@@ -308,12 +309,11 @@ theorem HasBoundedGradeSupport.scaled_grading_has_integral_cutoff {G : IntegerPr
     refine congrArg _ (eq_of_forall_ge_iff fun k ↦ ?_)
     rw [ediv_le_iff_le_mul (by omega), ← le_sub_one_iff, ceil_le, ceil_le]
     push_cast
-    norm_num
-    constructor <;> intro H <;> linarith
+    grind
   have H : IsBoundedIntegralFiltration ((2 : ℝ≥0) • G.gradingFiltration) (2 * n) := by
     simp only [IsBoundedIntegralFiltration, st, ceil_intCast, ceil_neg, floor_natCast, ceil_add_one, ceil_natCast]
     exact ⟨fun _ ↦ trivial, h.upper_grade_eq_top_of_support_bound (by omega), h.upper_grade_eq_bot_of_support_bound (by omega)⟩
-  simpa [smul_smul, mul_comm, mul_left_comm, mul_assoc] using H.smul m
+  simpa [smul_smul, mul_comm, mul_left_comm] using H.smul m
 section Chain
 end Chain
 private theorem degree_comparison_of_maximality {A C : ℤ → M.Sub Unit} (hA : Antitone A) (hC : Monotone C)
@@ -334,33 +334,32 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
     (sq : Summable fun i : ℤ ↦ (i : ℝ) ^ 2 * (RankedSubspaceSystem.subspaceRank (A i) - RankedSubspaceSystem.subspaceRank (A (i + 1)))) :
     ∃ G : IntegerProjectionGrading M, (∀ i, G.upperGradeSubspace i = A i) ∧ ∀ i, G.lowerGradeSubspace i = C i := open RankedSubspaceSystem in by
   obtain ⟨e, mul, im, imC⟩ := degree_comparison_of_maximality hA hC h
-  have idem (i : ℤ) : e i * e i = e i := by simp [mul]
+  have idem (i : ℤ) : e i * e i = e i := by simp_all
   let d (i : ℤ) := e i - e (i + 1)
   have md (i j) : e i * d j = if i ≤ j then d j else 0 := by
-    simp only [d, mul_sub, mul]
+    simp [d, mul_sub, mul]
     split_ifs with h
     · rw [max_eq_right h, max_eq_right (by omega)]
     · rw [max_eq_left (by omega), max_eq_left (by omega), sub_self]
   have dd (i j) : d i * d j = if i = j then d j else 0 := by
-    change (e i - e (i + 1)) * d j = _
     rw [sub_mul, md, md]
     split_ifs <;> first | omega | simp
-  have hd (i) : d i * d i = d i := by simp [dd]
+  have hd (i) : d i * d i = d i := by simp_all
   have r (i : ℤ) := eq_sub_of_add_eq (endomorphism_rank_add_of_orthogonal (hd i) (idem (i + 1))
     (by simp [d, sub_mul, mul])
     ((md (i + 1) i).trans (ite_eq_right (by omega)))).symm
-  simp only [← rank_endomorphism_image_eq, d, sub_add_cancel, im] at r
+  simp [← rank_endomorphism_image_eq, d, sub_add_cancel, im] at r
   have small := NormalizedCompleteValuedLattice.tendsto_val_iInf_of_antitone hA
   simp_rw [bot, lattice_val_eq_subspace_rank, subspace_rank_bot, ← im] at small
   have le (i : ℤ) : A i ≤ ⨆ l ≥ i, endomorphismImageTop (d l) := by
     rw [← im i]
     refine le_of_eventually_le_sup_rank_zero small ((eventually_ge_atTop i).mono fun k hk ↦ ?_)
     induction k, hk using Int.leInduction with
-    | base => exact le_sup_right
+    | base => simp
     | succ k hk ih =>
       have H := endomorphism_image_top_add_le_sup (e k - e (k + 1)) (e (k + 1))
       rw [sub_add_cancel] at H
-      exact ih.trans $ sup_le le_sup_left $ H.trans $ sup_le_sup_right (le_iSup₂ (f := fun l (_ : l ≥ i) ↦ endomorphismImageTop (d l)) k hk) _
+      exact ih.trans $ sup_le le_sup_left $ H.trans $ sup_le_sup_right (le_iSup₂ (f := fun l _ ↦ endomorphismImageTop (d l)) k hk) _
   have upp (i : ℤ) : (⨆ l ≥ i, endomorphismImageTop (d l)) = A i := by
     refine le_antisymm (iSup₂_le fun l hl ↦ ?_) (le i)
     rw [← im i]
@@ -371,7 +370,7 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
     rw [sub_mul, one_mul, md, ite_eq_right (not_le.2 hl), sub_zero]
   let G : IntegerProjectionGrading M := ⟨d, hd, fun i j h ↦ (dd i j).trans (ite_eq_right h),
     top_unique $ top.ge.trans $ iSup_le fun i ↦ (le i).trans $ iSup₂_le fun l _ ↦ le_iSup_of_le l le_rfl,
-    by simpa only [d, r] using sq⟩
+    by aesop⟩
   refine ⟨G, upp, fun i ↦ eq_of_le_of_rank_ge (low i) ?_⟩
   have H := rank_add_rank_of_is_compl (G.isCompl_steps_of_atomless_level i)
   rw [show G.upperGradeSubspace i = A i from upp i] at H
@@ -395,7 +394,6 @@ theorem exists_grading_of_opposite_filtrations {n n' : M.F} (h : ValuedFiltratio
     fun S hS ↦ (G.stabilizes_projections_iff_splits S).2 fun i ↦ ?_⟩
   · have h1 := rank_add_rank_of_is_compl (h.isCompl_steps_of_atomless_level hi)
     have h2 := rank_add_rank_of_is_compl (G.isCompl_steps_of_atomless_level i)
-    simp only [ge, Function.comp_apply] at h2
-    linarith
+    grind
   · simpa only [ge, lt, Function.comp_apply] using h.parallel_subspace_eq_inf_sup hS (i * δ)
 end Shukta.DigitFiltrations

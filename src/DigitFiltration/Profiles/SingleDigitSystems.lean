@@ -161,7 +161,7 @@ theorem le (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ γ' μ) : Le (D.specia
   have hfix := hf.idempotent_fixes_image ub
   have hs : HasApproxShiftInvariance 0 X (P b) id (X (P b)) :=
     approx_shift_of_one_uniform_witness hf hfix ua hi (by
-      dsimp [X, P, a, b] at hadd ⊢
+      dsimp [X, b] at hadd ⊢
       rw [← hadd, ← D.link _ _ _ hγ hab, ← D.link _ _ _ hγ (digit_basis_vector_ne_zero 0), ← D.link _ _ _ hγ (digit_basis_vector_ne_zero 1),
         DigitFiltrationModel.vector_basis_shear_box _ hγ linearIndependent_digit_basis_pair, dist_self])
   have hr := hγ'.subtractProfiles hγ.1
@@ -176,7 +176,7 @@ theorem le (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ γ' μ) : Le (D.specia
   rcases exists_rename_pair_of_same_law hu.1 hAB.1
     (same_law_of_locally_uniform hu hAB) with ⟨g, rfl, rfl⟩
   have hsum : renameDigits g (P (a + b)) = fun ω ↦ renameDigits g (P a) ω + renameDigits g (P b) ω :=
-    congrArg (renameDigits g) hadd
+    by aesop
   rw [← hsum, ← hf g _ (uniform_linear_digit_of_ne_zero hab), ← hf g _ ua, ← D.eqv _ hγ' g _ ub,
     ← smul_box_eq, ← smul_box_eq, he]
 
@@ -186,7 +186,7 @@ theorem le_scaled_partition_of_weight_le {ϱ : ℝ≥0} (h : ∀ μ ∈ Set.Ico 
   intro A B hAB
   have hb := (locally_uniform_pair_iff.1 hAB).2.1
   simpa only [D.smul isDigitWeight_one hb, D.one _ hb] using
-    D.le hγ (isDigitWeight_one.smul ϱ) (fun μ hm ↦ by simpa using h μ hm) _ _ hAB
+    D.le hγ (isDigitWeight_one.smul ϱ) (fun μ hm ↦ by simp_all) _ _ hAB
 
 omit hγ
 
@@ -195,7 +195,7 @@ theorem digit_measure_finite_support_mass : IsFiniteMeasure D.m ∧ D.m (Set.Ico
   refine ⟨D.model_measure_eq (.refl ℕ) ▸ inferInstance,
     D.model_measure_eq (.refl ℕ) ▸ (D.B (.refl ℕ)).measure_compl_digit_interval, ?_⟩
   have hU := uniform_linear_digit_of_ne_zero (ι := .refl ℕ) (digit_basis_vector_ne_zero (p := p) 0)
-  simpa [D.one _ hU, cone_pairing_self, norm_sq_partitionFiltration hU.1, hU.H, ZMod.card, integral_const, smul_eq_mul] using
+  simpa [D.one _ hU, cone_pairing_self, norm_sq_partitionFiltration hU.1, hU.H, integral_const] using
     (D.cone_pairing_eq_joint_moment isDigitWeight_one isDigitWeight_one hU).symm
 
 theorem flat {σ : Type} [Fintype σ] [DecidableEq σ] {E : σ → DigitSampleSpace → ZMod p} (hE : IsLocallyUniform fun ω α => E α ω) :
@@ -211,8 +211,10 @@ theorem flat {σ : Type} [Fintype σ] [DecidableEq σ] {E : σ → DigitSampleSp
   let C i := {x | ∃ w, IsDigitWeight p w ∧ x = F i w}
   have hc i : IsBoxCone (C i) :=
     ⟨⟨0, IsDigitWeight.const 0, (D.inducedConstruction (hu i)).symm⟩,
-      by rintro c _ ⟨w, hw, rfl⟩; exact ⟨_, hw.smul c, (D.smul hw (hu i) c).symm⟩,
-      by rintro _ ⟨w, hw, rfl⟩ _ ⟨w', hw', rfl⟩; exact ⟨_, hw.add hw', (D.add hw hw' (hu i)).symm⟩⟩
+      by rintro c _ ⟨w, hw, rfl⟩
+         exact ⟨_, hw.smul c, (D.smul hw (hu i) c).symm⟩,
+      by rintro _ ⟨w, hw, rfl⟩ _ ⟨w', hw', rfl⟩
+         exact ⟨_, hw.add hw', (D.add hw hw' (hu i)).symm⟩⟩
   have prod {w w'} (hw : P w) (hw' : P w') := by
     obtain ⟨hn, -, hp, hb⟩ := finset_box_independent_cones hi (DigitProbability.indep_const_of_local hE.1) hc
       (by
@@ -234,18 +236,19 @@ theorem flat {σ : Type} [Fintype σ] [DecidableEq σ] {E : σ → DigitSampleSp
     exact ⟨w + w', fun i ↦ (hw i).add (hw' i), (prod hw hw').2.2⟩
   · rintro _ ⟨w, hw, rfl⟩ _ ⟨w', hw', rfl⟩ _ ⟨z, hz, rfl⟩
     have ha : P (w + w') := fun i ↦ (hw i).add (hw' i)
-    dsimp only [S]
     rw [(prod hw hw').2.2, (prod hz ha).2.1, (prod hz hw).2.1, (prod hz hw').2.1, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have H {f} (h : IsDigitWeight p f) := D.cone_pairing_eq_joint_moment (hz i) h (hu i)
-    dsimp [v, F]
+    dsimp [v]
     rw [H ((hw i).add (hw' i)), H (hw i), H (hw' i)]
     simpa [mul_add] using
       (integral_add (ProjectiveDigit.integrable_slope_product (hz i) (hw i) hs)
         (ProjectiveDigit.integrable_slope_product (hz i) (hw' i) hs))
   · intro γ a hγ
     let w i := if i = a then γ else 0
-    refine ⟨w, fun i ↦ by dsimp [w]; split_ifs; exacts [hγ, IsDigitWeight.const 0], ?_⟩
+    refine ⟨w, fun i ↦ by dsimp [w]
+                          split_ifs
+                          exacts [hγ, IsDigitWeight.const 0], ?_⟩
     have h0 i (h : i ≠ a) : v w i = 0 := by simp [v, w, F, h, D.inducedConstruction (hu i)]
     have k (l : List σ) (hl : l.Nodup) :
         (l.map (v w)).foldr box 0 = if a ∈ l then v w a else 0 := by
@@ -253,9 +256,9 @@ theorem flat {σ : Type} [Fintype σ] [DecidableEq σ] {E : σ → DigitSampleSp
       | nil => simp
       | cons i l ih =>
         by_cases h : a = i
-        · subst i; simp_all [List.nodup_cons, box_zero_right]
-        · simp [h, h0 i (Ne.symm h), ih (List.nodup_cons.1 hl).2, box_zero_left]
-    simpa [S, v, w, F, finsetBoxFold] using (k _ Finset.univ.nodup_toList).symm
+        · simp_all
+        aesop
+    simpa [S, v, w, finsetBoxFold] using (k _ Finset.univ.nodup_toList).symm
   · rintro _ ⟨w, hw, rfl⟩
     exact ⟨(prod hw hw).1, (fixed_over_variable_is_closed_cone _).1.finsetBoxFold
       (fun i _ ↦ ((D.eqv _ (hw i)).idempotent_fixes_image (hu i)).mono fun _ _ h ↦ congrFun h i)⟩
@@ -295,10 +298,9 @@ theorem exists_digitModel_of_uniform_frame {n : ℕ} {B : DigitBlock} {E : Fin n
         have hv : ∀ i : Fin n, v i = a.1 i := fun _ ↦ Finsupp.embDomain_apply_self ..
         have hs : HasInitialDigitSupport p n v := by
           rw [HasInitialDigitSupport, Finsupp.support_embDomain, Finset.map_subset_iff_subset_preimage]
-          simp [Finset.subset_iff]
-        have hz : φ v = 0 := by simpa only [he hs, hv] using a.2
+          simp
         have e := congrFun (hg v hs)
-        simpa only [Q, hv] using (e ω).symm.trans ((congrFun h ⟨v, hs, hz⟩).trans (e ω'))
+        simpa only [Q, hv] using (e ω).symm.trans ((congrFun h ⟨v, hs, (by aesop)⟩).trans (e ω'))
   refine ⟨B', D.model_measure_eq _, hF, hH, ?_⟩
   intro γ φ hw hn h0
   have hp := (dual_supported_range_iff_tail_zero.2 hn).valid_of_supported_dual_ne_zero h0
@@ -315,21 +317,21 @@ theorem exists_digitModel_of_uniform_frame {n : ℕ} {B : DigitBlock} {E : Fin n
       dsimp [d]
       rw [← Finsupp.smul_single_one, map_smul]
       exact inv_mul_cancel₀ hl
-    have hdn : d ≠ 0 := Finsupp.single_ne_zero.2 (inv_ne_zero hl)
+    have hdn : d ≠ 0 := by aesop
     have hs : HasInitialDigitSupport p n d := Finsupp.support_single_subset.trans
       (by simpa using lt_of_not_ge fun h ↦ hl (hn l h))
     let r := (fun _ : ℝ ↦ ϱ) - γ
     have hr : IsDigitWeight p r := (IsDigitWeight.const ϱ).subtractProfiles hw.1
     have hwr := hw.add hr
     have hscale : B'.H (γ + r) φ = ϱ • B'.H 1 φ := by
-      simp only [DigitFiltrationModel.H, dite_eq_left hwr, dite_eq_left isDigitWeight_one, ← RankedSubspaceSystem.map_filtration_smul]
+      simp [DigitFiltrationModel.H, dite_eq_left hwr, dite_eq_left isDigitWeight_one, ← RankedSubspaceSystem.map_filtration_smul]
       exact congrArg _ ((B'.B.profile_image_eqv_of_eq_smul_on (γ := ⟨1, isDigitWeight_one⟩) (γ' := ⟨_, hwr⟩)
         fun μ hm ↦ by simp [r, add_tsub_cancel_of_le (hϱ ⟨μ, hm, rfl⟩)]).H hp)
     rcases B'.flat_reindex_sumSumSumComm (fun _ : Unit ↦ d) (fun _ ↦ φ) (fun _ ↦ hp)
-      (fun _ _ ↦ by simpa using hd) with ⟨_, -, hm, hpar⟩
+      (fun _ _ ↦ by simp_all) with ⟨_, -, hm, hpar⟩
     have hbox : B'.H γ φ = ϱ • B'.H 1 φ ⊞₂ B'.F r d := by
       rw [← hscale, B'.H_add_weight_eq_box hw hr hp]
-      exact ((B'.opposite_pairs hr hp (by simp [hd])).symm.box_box_opposite_cancel
+      exact ((B'.opposite_pairs hr hp (by simp_all)).symm.box_box_opposite_cancel
         (hpar r () hr _ (hm γ () hw).2).symm).symm
     rw [hbox, hH φ hn h0, hF _ d hr hdn hs]
     have hc := (block_fixed_set_is_closed_cone (X := W.M.F) B).1
@@ -351,7 +353,7 @@ theorem fiber_line_box_eq_box_fibers {Δ : Type} {Z : DigitSampleSpace → Δ} (
   let a := DigitFiltrations.e p 0
   let b := DigitFiltrations.e p 1
   let A := commonRefinement (P a) (P b)
-  have hι l : digitCoordinate p (ι l) ∉ I := hk _ (Nat.le_add_left k l)
+  have hι l : digitCoordinate p (ι l) ∉ I := by aesop
   have hs j (hj : j ∈ ({0, 1} : Finset ℕ)) := linear_digit_dependsOn_support (ι := ι)
     ((Finsupp.support_single_subset (b := (1 : ZMod p))).trans (Finset.singleton_subset_iff.2 hj))
   have hA : DependsOn A (replicatedSupport p ι {0, 1} : Set RichIndex) :=
@@ -372,10 +374,10 @@ theorem fiber_line_box_eq_box_fibers {Δ : Type} {Z : DigitSampleSpace → Δ} (
     have ha : L a = e ω := congrArg Prod.fst (congrFun hg ω)
     have hb : L b = e' ω := congrArg Prod.snd (congrFun hg ω)
     cases v with
-    | infty => exact hb
+    | infty => simpa
     | coe c =>
       change L (a + c • b) = _
-      simp only [map_add, map_smul, smul_eq_mul, ha, hb, projectiveLinearDigit, ZMod.natCast_zmod_val]
+      simp_all [projectiveLinearDigit]
   have hO v (hv : v ∈ N) : ((D.B ι).move g).IsDigitOrthogonal (y v) := by
     intro d φ hφ hd
     rw [DigitFiltrationModel.stepFiltration_move_eq, DigitFiltrationModel.move_digitModel_H, ← hy v hv g hz]

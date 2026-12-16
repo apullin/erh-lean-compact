@@ -15,18 +15,19 @@ open MetricCone CompleteCAT0Space
 variable {p : ℕ} [Fact p.Prime] {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} {C : Finset (OnePoint (ZMod p))}
   {z z' : OnePoint (ZMod p) → M.F} {s : OnePoint (ZMod p)}
 theorem fiber_congr_on_finset (h : ∀ v ∈ C, z v = z' v) : realPlaceFourierKernel p C z s = realPlaceFourierKernel p C z' s :=
-  projective_conv_congr_nodes p _ _ _ _ (Finset.forall_mem_map.2 fun v statusFlagWeight ↦ by simp only [invFun_prime_field_point_apply, h v statusFlagWeight])
+  projective_conv_congr_nodes p _ _ _ _ (Finset.forall_mem_map.2 fun v statusFlagWeight ↦ by simp_all)
 theorem sum_pairings_le_plane_pairing u : ∑ v ∈ C, conePairing u (z v) ≤ conePairing u (realPlaceFourierKernel p C z s) := by
-  simpa [cone_pairing_comm u, invFun_prime_field_point_apply, realPlaceFourierKernel] using
+  simpa [cone_pairing_comm u, realPlaceFourierKernel] using
     sum_pairing_le_projective_conv p (C.map (primePointEmbedding p)) (fun w ↦ z (Function.invFun (primePointEmbedding p) w)) (primePointEmbedding p s) u
 /-- Compatible terms remain compatible after projective convolution, and inserting individual nonnegative shifts adds their sum to the result. -/
 private theorem plane_convolution_variable_shifts {n n' : M.F} (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ v ∈ C, MetricCone.FlatLocus n n' (z v))
     (b : OnePoint (ZMod p) → ℝ≥0) : MetricCone.FlatLocus n n' (realPlaceFourierKernel p C z s) ∧
       realPlaceFourierKernel p C (fun v ↦ z v ⊞₂ b v • n) s = realPlaceFourierKernel p C z s ⊞₂ (∑ v ∈ C, b v) • n := by
   have hk' : ∀ w ∈ C.map (primePointEmbedding p), ValuedFiltration.IsSplitAlongFiltration n n' (z (Function.invFun (primePointEmbedding (K := PrimeFieldClosure p) p) w)) :=
-    Finset.forall_mem_map.2 fun v statusFlagWeight ↦ by rw [invFun_prime_field_point_apply]; exact hn.is_split_along_iff_flat_locus.2 (hk v statusFlagWeight)
+    Finset.forall_mem_map.2 fun v statusFlagWeight ↦ by rw [invFun_prime_field_point_apply]
+                                                        exact hn.is_split_along_iff_flat_locus.2 (hk v statusFlagWeight)
   have e := projective_conv_box_smul_common p _ _ (primePointEmbedding p s) hn hk' fun w ↦ b (Function.invFun (primePointEmbedding (K := PrimeFieldClosure p) p) w)
-  simp only [Finset.sum_map, invFun_prime_field_point_apply] at e
+  simp at e
   exact ⟨hn.is_split_along_iff_flat_locus.1 (compatible_projective_conv p _ _ _ hn hk'), e⟩
 open Classical in
 theorem plane_convolution_shift {n n' : M.F} (hn : n ⊞₂ n' = 0) (hk : ∀ v ∈ C, MetricCone.FlatLocus n n' (z v)) :
@@ -34,8 +35,9 @@ theorem plane_convolution_shift {n n' : M.F} (hn : n ⊞₂ n' = 0) (hk : ∀ v 
       ∀ a ∈ C, realPlaceFourierKernel p C (fun v ↦ if v = a then z v ⊞₂ n else z v) s = realPlaceFourierKernel p C z s ⊞₂ n := by
   refine ⟨(plane_convolution_variable_shifts hn hk 0).1, fun a ha ↦ ?_⟩
   have e := (plane_convolution_variable_shifts (s := s) hn hk fun v ↦ if v = a then 1 else 0).2
-  rw [Finset.sum_ite_eq', ite_eq_left ha, one_smul] at e; rw [← e]
-  exact fiber_congr_on_finset fun v _ ↦ by split_ifs <;> simp [box_zero_right]
+  rw [Finset.sum_ite_eq', ite_eq_left ha, one_smul] at e
+  rw [← e]
+  exact fiber_congr_on_finset fun v _ ↦ by aesop
 theorem fiber_box_smul_opposite {P : Set M.F} (hP : IsBoxCone P) {x : OnePoint (ZMod p) → M.F}
     {φ : OnePoint (ZMod p) → M.F → ℝ} (hz : ∀ v ∈ C, z v ∈ P) (hx : ∀ v, IsConvolutionModel P (x v) (φ v))
     {y} (hy : IsConvolutionModel P y fun u ↦ ∑ v ∈ C, φ v u) :
@@ -43,20 +45,24 @@ theorem fiber_box_smul_opposite {P : Set M.F} (hP : IsBoxCone P) {x : OnePoint (
   classical
   have key : ∀ T ⊆ C, ∃ w, IsConvolutionModel P w (fun u ↦ ∑ v ∈ T, φ v u) ∧
       realPlaceFourierKernel p C (fun v ↦ if v ∈ T then z v ⊞₂ x v else z v) s = realPlaceFourierKernel p C z s ⊞₂ w := by
-    intro T; induction T using Finset.induction_on with
-    | empty => exact fun _ ↦ ⟨0, (IsConvolutionModel.inducedConstruction hP).congr fun u _ ↦ by simp, by simp [box_zero_right]⟩
+    intro T
+    induction T using Finset.induction_on with
+    | empty => exact fun _ ↦ ⟨0, (IsConvolutionModel.inducedConstruction hP).congr fun u _ ↦ by simp, by simp⟩
     | insert a T ha ih =>
-      intro hT; obtain ⟨w, hw, e⟩ := ih ((Finset.subset_insert a T).trans hT)
+      intro hT
+      obtain ⟨w, hw, e⟩ := ih ((Finset.subset_insert a T).trans hT)
       obtain ⟨realizationWitness, o, k⟩ := (hx a).exists_extension_with_compatible_pair
       have st := (plane_convolution_shift (s := s) (z := fun v ↦ if v ∈ T then z v ⊞₂ x v else z v) o
-        fun v statusFlagWeight ↦ k _ (by split_ifs; exacts [hP.box _ (hz v statusFlagWeight) _ (hx v).mem, hz v statusFlagWeight])).2 a
+        fun v statusFlagWeight ↦ k _ (by split_ifs
+                                         exacts [hP.box _ (hz v statusFlagWeight) _ (hx v).mem, hz v statusFlagWeight])).2 a
         (hT (Finset.mem_insert_self a T))
       rw [e, FlatLocus.box_assoc_on_compatible_points o (plane_convolution_shift o fun v statusFlagWeight ↦ k _ (hz v statusFlagWeight)).1 (k _ hw.mem), ← fiber_congr_on_finset] at st
-      · exact ⟨w ⊞₂ x a, (hw.box hP (hx a)).congr fun u _ ↦ by rw [Finset.sum_insert ha, add_comm],
+      · exact ⟨w ⊞₂ x a, (hw.box hP (hx a)).congr fun u _ ↦ by grind,
           st⟩
-      · intro v _; by_cases hva : v = a <;> simp [hva, ha]
+      aesop
   obtain ⟨w, hw, e⟩ := key C subset_rfl
-  rw [← IsConvolutionModel.eq_of_same_limit_data hw hy fun _ _ ↦ rfl, ← e]; exact fiber_congr_on_finset fun v statusFlagWeight ↦ by rw [ite_eq_left statusFlagWeight]
+  rw [← IsConvolutionModel.eq_of_same_limit_data hw hy fun _ _ ↦ rfl, ← e]
+  exact fiber_congr_on_finset fun v statusFlagWeight ↦ by simp_all
 end Shukta.DigitFiltrations.CoordinateShears
 end
 open Filter
@@ -77,11 +83,10 @@ theorem shear_compatible_iff_explicit : IsShearCompatible d g β u ↔ HasSuppor
     MetricCone.FlatLocus (kernelPartitionFiltration W (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d))) (digitSupportComplement W (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) u ∧
     ∀ σ, IsCoordinateShear (p ^ (j + 1)) (Finset.range d) σ → σ • (u ⊞₂ assembledFiltration W oddIndexEmbedding g β) = u ⊞₂ assembledFiltration
         W oddIndexEmbedding g β := by
-  have hFE : (DigitBlock.replicatedSupport (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)).top W = kernelPartitionFiltration W (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) := by
-    rw [DigitBlock.partition_filtration_eq_box_complement]; exact one_smul _ _
+  have hFE : (DigitBlock.replicatedSupport (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)).top W = kernelPartitionFiltration W (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) := rfl
   unfold IsShearCompatible
   rw [hFE, (partition_and_support_complement_opposite _).is_split_along_iff_flat_locus]
-  simp only [prime_power_range_shear_iff]
+  simp [prime_power_range_shear_iff]
 
 theorem exists_common_support_off_odd {τ : Type} {s : Finset τ} {z : τ → W.M.F} (h : ∀ i ∈ s, HasSupportOffOddCoordinates p j (z i)) :
     ∃ I, (∀ i ∈ s, IsFixedOffCoordinates I (z i)) ∧ ∀ l, digitCoordinate (p ^ (j + 1)) (oddIndexEmbedding l) ∉ I := by
@@ -89,8 +94,7 @@ theorem exists_common_support_off_odd {τ : Type} {s : Finset τ} {z : τ → W.
   choose! I hI hO using h
   refine ⟨s.biUnion I, fun i hi ↦ (hI i hi).mono (Finset.subset_biUnion_of_mem I hi),
       fun l hl ↦ ?_⟩
-  obtain ⟨i, hi, hl⟩ := Finset.mem_biUnion.1 hl
-  exact hO i hi l hl
+  aesop
 
 open Finset in
 omit [Fact p.Prime] in
@@ -125,7 +129,7 @@ theorem shear_compatible_smul_basis_change (hg : finitaryLinearAutomorphismGroup
     fun l hl ↦ (mem_union.1 hl).elim (hO l) (odd_coord_not_mem_even_range d l)⟩, ?_, fun σ hσ ↦ ?_⟩
   · show conePairing _ _ + conePairing _ _ = 0
     rw [← e1, ← e2, pairing_smul_eq, pairing_smul_eq]
-    exact hp
+    simpa
   · rw [key, ← mul_smul, IsCoordinateShear.shear_commutes_with_diag_basis_change hResidueModulusGeTwo hσ hg', mul_smul, hs σ hσ]
 
 variable [W.IsDense]
@@ -135,9 +139,7 @@ theorem off_odd_mem_odd_basis_compatible (h : HasSupportOffOddCoordinates p j u)
   exact mem_basis_compatible_of_away hI hO g
 
 theorem compatible_of_disjoint_coordinate_support {I J : Finset RichIndex} (h : IsFixedOffCoordinates I u) (hd : Disjoint J I) :
-    MetricCone.FlatLocus (kernelPartitionFiltration W (restrictDigitCoordinates J)) (digitSupportComplement W J) u := by
-  have pairwise_split := fun t ↦ away_subspace_compatible_support_pair (IsFixedOffCoordinates.complCoordPartition h hd t)
-  exact (partition_and_support_complement_opposite J).is_split_along_iff_flat_locus.1 pairwise_split
+    MetricCone.FlatLocus (kernelPartitionFiltration W (restrictDigitCoordinates J)) (digitSupportComplement W J) u := (partition_and_support_complement_opposite J).is_split_along_iff_flat_locus.1 (fun t ↦ away_subspace_compatible_support_pair (IsFixedOffCoordinates.complCoordPartition h hd t))
 
 theorem shear_compatible_of_even_support (h : IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d) u)
     (fix : ∀ σ, IsCoordinateShear (p ^ (j + 1)) (Finset.range d) σ → σ • (u ⊞₂ assembledFiltration W oddIndexEmbedding g β) = u ⊞₂
@@ -151,9 +153,7 @@ theorem shear_pairing_le_coefficient_mass {x : PrimePowerFiltration W (j + 1)} {
     (hβ : β.support ⊆ range d) (hu : IsShearCompatible d g β u) :
     conePairing (V evenIndexEmbedding x 1 (range d)) u ≤ (β.sum fun _ b ↦ b) * m := by
   obtain ⟨⟨I, hShearFiltrationSupported, hSupportAvoidsOdd⟩, hEvenBlockCompatible, hSubgradBound⟩ := shear_compatible_iff_explicit.1 hu
-  have hq := two_le_residue_prime p j
-  have : NeZero (p ^ (j + 1)) := ⟨by omega⟩
-  obtain ⟨σ, hσ⟩ := exists_coordinate_shear hq (range d)
+  obtain ⟨σ, hσ⟩ := exists_coordinate_shear (two_le_residue_prime p j) (range d)
   set T := assembledFiltration W oddIndexEmbedding g β with hTransportTermDef
   set evenBasisFiltrationSum := V evenIndexEmbedding x 1 (range d)
   set oddBasisFiltrationSum := V oddIndexEmbedding x 1 (range d)
@@ -162,31 +162,30 @@ theorem shear_pairing_le_coefficient_mass {x : PrimePowerFiltration W (j + 1)} {
   have hdisj : Disjoint (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d) (prefixDigitCoordinates (p ^ (j + 1)) oddIndexEmbedding d) := even_odd_coordinate_ranges_disjoint d d
   have h1 : finitaryLinearAutomorphismGroup.HasFiniteSupportBound (1 : PrimePowerFinitaryAut p j) d := ⟨fun _ _ ↦ rfl, fun l hl ↦
     support_single_subset.trans (singleton_subset_iff.2 (mem_range.2 hl))⟩
-  have hFactoredInputIndep : IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d) evenBasisFiltrationSum := basis_range_filtration_sum_supported hx.is_equivariant_replication_family.eqv h1
   have hOddBasisSumSupported : IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) oddIndexEmbedding d) oddBasisFiltrationSum := basis_range_filtration_sum_supported hx.is_equivariant_replication_family.eqv h1
   have hT : IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) oddIndexEmbedding d) T := signed_basis_filtration_supported hg hβ
-  have hBoxEvenBlockCompatible := hEvenBlockCompatible.box hPreservedCondition (compatible_of_disjoint_coordinate_support hT hdisj)
   have s1 : conePairing evenBasisFiltrationSum u ≤ conePairing evenBasisFiltrationSum (box u T) := by
     have := pairing_sum_le_pairing_box evenBasisFiltrationSum u T
-    linarith [pairing_eq_zero_of_disjoint_support hdisj (basis_filtration_sum_nonnegative hx.is_equivariant_replication_family) hFactoredInputIndep hT]
+    linarith [pairing_eq_zero_of_disjoint_support hdisj (basis_filtration_sum_nonnegative hx.is_equivariant_replication_family) (basis_range_filtration_sum_supported hx.is_equivariant_replication_family.eqv h1) hT]
   have s2 : conePairing evenBasisFiltrationSum (box u T) = conePairing (σ • evenBasisFiltrationSum) (box u T) := by
     rw [← pairing_smul_eq σ evenBasisFiltrationSum (box u T), hSubgradBound σ hσ]
   have hInstantiatedEstimate : conePairing (box u T) (σ • evenBasisFiltrationSum) + conePairing (box u T) PositiveSubspaceTerm ≤
       conePairing (box u T) (box oddBasisFiltrationSum PositiveSubspaceTerm) := by
-    rw [← shear_even_sum_box_full_eq_odd hx hσ]; exact pairing_sum_le_pairing_box _ _ _
+    rw [← shear_even_sum_box_full_eq_odd hx hσ]
+    exact pairing_sum_le_pairing_box _ _ _
   have hPairingComparisonFormula :=
-    FlatLocus.pairing_sum_le_pairing_box hPreservedCondition (compatible_of_disjoint_coordinate_support hOddBasisSumSupported hdisj) hBoxEvenBlockCompatible
+    FlatLocus.pairing_sum_le_pairing_box hPreservedCondition (compatible_of_disjoint_coordinate_support hOddBasisSumSupported hdisj) (hEvenBlockCompatible.box hPreservedCondition (compatible_of_disjoint_coordinate_support hT hdisj))
   have hOddBasisSumChange : oddBasisFiltrationSum = V oddIndexEmbedding x g (range d) := basis_sum_eq_identity_of_supported_aut hx hg
-  have hConvolutionClosed : box T (assembledFiltration W oddIndexEmbedding g (-β)) = 0 := by
-    rw [hTransportTermDef, ← signed_basis_filtration_add, add_neg_cancel, signed_basis_filtration_zero]
   have hOddModelOppositeCompatible : ∀ z ∈ IsWeightStable W oddIndexEmbedding g, MetricCone.FlatLocus T (assembledFiltration W oddIndexEmbedding g (-β)) z := fun z hz ↦ by
     unfold MetricCone.FlatLocus
     rw [(signed_basis_has_sum_pairing_model oddIndexEmbedding g β).cone_pairing_eq_joint_moment z hz, (signed_basis_has_sum_pairing_model oddIndexEmbedding g (-β)).cone_pairing_eq_joint_moment z hz]
-    simp [sum, support_neg, sum_neg_distrib]
-  have hPairingDecomposition : conePairing oddBasisFiltrationSum (box u T) = conePairing oddBasisFiltrationSum u + conePairing oddBasisFiltrationSum T :=
-    FlatLocus.pairing_sum_le_pairing_box hConvolutionClosed (hOddModelOppositeCompatible u (mem_basis_compatible_of_away hShearFiltrationSupported hSupportAvoidsOdd g)) (hOddModelOppositeCompatible oddBasisFiltrationSum (hOddBasisSumChange ▸ basis_filtration_sum_mem_compatible hx.is_equivariant_replication_family.eqv))
-  have hPairingOrBasisIdentity : conePairing oddBasisFiltrationSum u = 0 := pairing_eq_zero_of_disjoint_support (initial_coordinate_supports_disjoint hSupportAvoidsOdd d).symm (basis_filtration_sum_nonnegative hx.is_equivariant_replication_family) hOddBasisSumSupported hShearFiltrationSupported
-  have hModelPairingBound : conePairing oddBasisFiltrationSum T = (β.sum fun _ b ↦ b) * m := by rw [hOddBasisSumChange]; exact basis_sum_pairing_signed_model hx hβ
+    simp [sum, sum_neg_distrib]
+  have hPairingDecomposition :=
+    FlatLocus.pairing_sum_le_pairing_box (by
+    rw [hTransportTermDef, ← signed_basis_filtration_add, add_neg_cancel, signed_basis_filtration_zero]) (hOddModelOppositeCompatible u (mem_basis_compatible_of_away hShearFiltrationSupported hSupportAvoidsOdd g)) (hOddModelOppositeCompatible oddBasisFiltrationSum (hOddBasisSumChange ▸ basis_filtration_sum_mem_compatible hx.is_equivariant_replication_family.eqv))
+  have hPairingOrBasisIdentity := pairing_eq_zero_of_disjoint_support (initial_coordinate_supports_disjoint hSupportAvoidsOdd d).symm (basis_filtration_sum_nonnegative hx.is_equivariant_replication_family) hOddBasisSumSupported hShearFiltrationSupported
+  have hModelPairingBound : conePairing oddBasisFiltrationSum T = (β.sum fun _ b ↦ b) * m := by rw [hOddBasisSumChange]
+                                                                                                exact basis_sum_pairing_signed_model hx hβ
   rw [cone_pairing_comm (box u T) oddBasisFiltrationSum] at hPairingComparisonFormula
   rw [cone_pairing_comm (box u T) (σ • evenBasisFiltrationSum)] at hInstantiatedEstimate
   linarith
@@ -194,14 +193,12 @@ theorem shear_pairing_le_coefficient_mass {x : PrimePowerFiltration W (j + 1)} {
 open Finset in
 /-- Convolution combines shear compatible filtrations by adding coefficients, and pairing equality is preserved when both factors attain it. -/
 theorem shear_compatible_box (hu : IsShearCompatible d g β u) (hu' : IsShearCompatible d g β' u') : IsShearCompatible d g (β + β') (u ⊞₂ u') := by
-  have hFirstModelCompatible := off_odd_mem_odd_basis_compatible hu.1 g
-  have hSecondModelCompatible := off_odd_mem_odd_basis_compatible hu'.1 g
   obtain ⟨⟨I, hI, hO⟩, hp, hs⟩ := shear_compatible_iff_explicit.1 hu
   obtain ⟨⟨I', hI', hSecondSupportAvoidance⟩, hp', hs'⟩ := shear_compatible_iff_explicit.1 hu'
   refine shear_compatible_iff_explicit.2 ⟨⟨I ∪ I', (fixed_off_is_closed_cone _).1.box _ (hI.mono subset_union_left) _
     (hI'.mono subset_union_right), fun l hl ↦ (mem_union.1 hl).elim (hO l) (hSecondSupportAvoidance l)⟩,
     hp.box (partition_and_support_complement_opposite _) hp', fun σ hσ ↦ ?_⟩
-  rw [signed_basis_filtration_add, ← IsConvolutionModel.box_interchange_of_pairing_representers basis_compatible_set_is_cone (signed_basis_has_sum_pairing_model oddIndexEmbedding g β) (signed_basis_has_sum_pairing_model oddIndexEmbedding g β') hFirstModelCompatible hSecondModelCompatible,
+  rw [signed_basis_filtration_add, ← IsConvolutionModel.box_interchange_of_pairing_representers basis_compatible_set_is_cone (signed_basis_has_sum_pairing_model oddIndexEmbedding g β) (signed_basis_has_sum_pairing_model oddIndexEmbedding g β') (off_odd_mem_odd_basis_compatible hu.1 g) (off_odd_mem_odd_basis_compatible hu'.1 g),
     smul_box_eq, hs σ hσ, hs' σ hσ]
 
 theorem shear_compatible_nnreal_smul (hu : IsShearCompatible d g β u) (c : ℝ≥0) : IsShearCompatible d g ((c : ℝ) • β) (c • u) := by
@@ -215,14 +212,15 @@ private theorem uniform_average_weights_nonneg_sum_one (N : ℕ) :
     (∀ i ∈ range (N + 1), (0 : ℝ) ≤ (fun _ ↦ 1 / (N + 1 : ℝ)) i) ∧
     ∑ i ∈ range (N + 1), (fun _ ↦ 1 / (N + 1 : ℝ)) i = 1 :=
   ⟨fun _ _ ↦ by positivity, by
-    rw [sum_const, card_range, nsmul_eq_mul]; push_cast; field_simp⟩
+    rw [sum_const, card_range, nsmul_eq_mul]
+    grind⟩
 
 omit [W.IsDense] in
 private theorem finite_average_congr_prefix {u v : ℕ → W.M.F} {N} (h : ∀ i ≤ N, u i = v i) : localSubspaceOrderHom u N = localSubspaceOrderHom v N :=
   dist_le_zero.1 <|
     (dist_barycenters_le_weighted_sum _ _ u (uniform_average_weights_nonneg_sum_one N).1 (uniform_average_weights_nonneg_sum_one N).2 v).trans_eq <|
     Finset.sum_eq_zero fun i hi ↦ by
-      rw [h i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), dist_self, mul_zero]
+      simp_all
 
 theorem shear_compatible_finite_average {z : ℕ → W.M.F} {N} (off : ∀ i, HasSupportOffOddCoordinates p j (z i))
     (hz : ∀ i ≤ N, IsShearCompatible d g β (z i)) :
@@ -266,7 +264,7 @@ theorem shear_compatible_plane_convolution {C} {β : OnePoint (ZMod p) → ℕ �
         (fun v ↦ signed_basis_has_sum_pairing_model oddIndexEmbedding g (β v))
         (sum_signed_models_has_pairing oddIndexEmbedding g C β)
     calc
-      _ = σ • realPlaceFourierKernel p C shifted s := congrArg (fun y : W.M.F ↦ σ • y) hShift.symm
+      _ = σ • realPlaceFourierKernel p C shifted s := by aesop
       _ = realPlaceFourierKernel p C (fun v ↦ σ • shifted v) s :=
         smul_fiber_eq_fiber_smul (W := W) σ C shifted s
       _ = realPlaceFourierKernel p C shifted s :=
@@ -284,7 +282,6 @@ theorem shear_compatible_zero_of_off_residue (h : HasSupportOffResidueCoordinate
 private theorem transformed_even_odd_pair_uniform (g : PrimePowerFinitaryAut p j) i : IsLocallyUniform (commonRefinement (transformedBasisCoordinate evenIndexEmbedding g i) (transformedBasisCoordinate oddIndexEmbedding g i)) := by
   have hResidueModulusGeTwo := two_le_residue_prime p j
   obtain ⟨d, hg, hi⟩ := ((finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g).and (eventually_gt_atTop i)).exists
-  have hs := hg.2 i hi
   let e : Fin 2 ↪ ℕ := ⟨![evenIndexEmbedding i, oddIndexEmbedding i], fun a b hab ↦ by
     fin_cases a <;> fin_cases b <;>
       first | rfl | exact absurd hab (even_index_ne_odd_index i i) | exact absurd hab.symm (even_index_ne_odd_index i i)⟩
@@ -293,12 +290,11 @@ private theorem transformed_even_odd_pair_uniform (g : PrimePowerFinitaryAut p j
       (a := 0) (b := 1) (by decide)
   have key : commonRefinement (transformedBasisCoordinate evenIndexEmbedding g i) (transformedBasisCoordinate oddIndexEmbedding g i) = renameDigits (asymptoticSlope (p ^ (j + 1)) evenIndexEmbedding g * asymptoticSlope (p ^ (j + 1)) oddIndexEmbedding g)
       (commonRefinement (tensorFunctional (p ^ (j + 1)) (evenIndexEmbedding i)) (tensorFunctional (p ^ (j + 1)) (oddIndexEmbedding i))) := by
-    rw [rename_digits_mul]
     show commonRefinement _ _ = commonRefinement (renameDigits _ (renameDigits _ (tensorFunctional (p ^ (j + 1)) (evenIndexEmbedding i))))
         (renameDigits _ (renameDigits _ (tensorFunctional (p ^ (j + 1)) (oddIndexEmbedding i))))
     rw [rename_coord_eq_self_off_support (finitary_renaming_on_prefix_support oddIndexEmbedding hResidueModulusGeTwo hg) (even_coordinate_outside_odd_range _ d i), basis_renaming_apply_coordinate
         hResidueModulusGeTwo, basis_renaming_apply_coordinate hResidueModulusGeTwo,
-      Renaming.rename_eq_of_disjoint_support (finitary_renaming_on_prefix_support evenIndexEmbedding hResidueModulusGeTwo hg) (even_odd_coordinate_ranges_disjoint d d) (digit_linear_form_depends_on_prefix oddIndexEmbedding hs)]
+      Renaming.rename_eq_of_disjoint_support (finitary_renaming_on_prefix_support evenIndexEmbedding hResidueModulusGeTwo hg) (even_odd_coordinate_ranges_disjoint d d) (digit_linear_form_depends_on_prefix oddIndexEmbedding (hg.2 i hi))]
   rw [key]
   exact IsLocallyUniform.renameDigits U _
 
@@ -327,20 +323,18 @@ private theorem shear_compatible_nonnegative_model {g : PrimePowerFinitaryAut p 
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, signed_basis_filtration_add]
     refine shear_compatible_box ?_ (ih ((Finset.subset_insert a s).trans hs))
-    have one := shear_compatible_single_coordinate hg (Finset.mem_range.1 (hs (Finset.mem_insert_self a s))) (x := kernelPartitionFiltration W)
-      (partitionFiltration_equivariant (W := W)) (ϱ := 1) (by simpa only [one_smul] using partitionFiltration_le_self (W := W))
-    have := shear_compatible_nnreal_smul one (γ a)
+    have := shear_compatible_nnreal_smul (shear_compatible_single_coordinate hg (Finset.mem_range.1 (hs (Finset.mem_insert_self a s))) (x := kernelPartitionFiltration W)
+      (partitionFiltration_equivariant (W := W)) (ϱ := 1) (by simpa only [one_smul] using partitionFiltration_le_self (W := W))) (γ a)
     rw [signed_basis_single_nonnegative]
-    simpa only [smul_single, NNReal.coe_one, smul_eq_mul, mul_one] using this
+    simp_all
 
 open DigitBlock in
 private theorem shear_compatible_negative_range_model {g : PrimePowerFinitaryAut p j} {d} (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) :
     IsShearCompatible d g (∑ l ∈ Finset.range d, Finsupp.single l (-1 : ℝ))
         (digitSupportComplement W (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) := by
-  have hl : IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d) (digitSupportComplement W (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) := by
+  refine shear_compatible_of_even_support (by
     simpa [IsFinitelySupportedSubspace, replicatedSupport, negateInput] using
-        (finitely_supported_top (W := W) (replicatedSupport (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d))).2
-  refine shear_compatible_of_even_support hl fun σ hσ ↦ ?_
+        (finitely_supported_top (W := W) (replicatedSupport (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d))).2) fun σ hσ ↦ ?_
   rw [(signed_basis_range_ones_and_neg_ones hg).2, ← complement_union_eq_box_of_disjoint (even_odd_coordinate_ranges_disjoint d d)]
   exact (rename_preserves_coordinate_opposites (W := W) (I := prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d ∪ prefixDigitCoordinates (p ^ (j + 1)) oddIndexEmbedding d) hσ.1).2
 
@@ -348,17 +342,16 @@ theorem signed_basis_model_shear_compatible (hg : finitaryLinearAutomorphismGrou
     (assembledFiltration W evenIndexEmbedding g β) := by
   classical
   set c : ℝ := ∑ l ∈ Finset.range d, |β l| with hc
-  have c0 : 0 ≤ c := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   have split : β = ∑ l ∈ Finset.range d, Finsupp.single l ((β l + c).toNNReal : ℝ) +
       ((c.toNNReal : ℝ≥0) : ℝ) • ∑ l ∈ Finset.range d, Finsupp.single l (-1 : ℝ) := by
     ext l
     simp only [Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_finsetSum, Pi.add_apply, Pi.smul_apply,
       Finset.sum_apply, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range, smul_eq_mul]
     by_cases hl : l < d
-    · have : |β l| ≤ c := Finset.single_le_sum (f := fun l ↦ |β l|) (fun _ _ ↦ abs_nonneg _)
+    · have := Finset.single_le_sum (f := fun l ↦ |β l|) (fun _ _ ↦ abs_nonneg _)
         (Finset.mem_range.2 hl)
-      rw [ite_eq_left hl, ite_eq_left hl, Real.coe_toNNReal _ (by linarith [neg_abs_le (β l)]),
-          Real.coe_toNNReal _ c0]
+      rw [ite_eq_left hl, ite_eq_left hl, Real.coe_toNNReal _ (by grind),
+          Real.coe_toNNReal _ (by positivity)]
       ring
     · rw [ite_eq_right hl, ite_eq_right hl, mul_zero, add_zero]
       exact Finsupp.notMem_support_iff.1 fun hm ↦ hl (Finset.mem_range.1 (hβ hm))

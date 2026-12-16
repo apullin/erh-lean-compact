@@ -29,13 +29,13 @@ theorem sum_ioc_eq_reverse_range (R : ℕ) (f : ℝ → ℝ) :
     intro i hi <;> simp only [mem_Ioc, mem_range] at hi ⊢
   all_goals try omega
   rw [← Int.cast_natCast (R := ℝ) ((R : ℤ) - i).toNat, Int.toNat_of_nonneg (by omega)]
-  push_cast; ring_nf
+  simp
 
 /-- Returns the finite set of prime divisors of a natural number, using bundled primes. -/
 def natPrimeFactorSet (u : ℕ) : Finset Nat.Primes := u.primeFactors.subtype Nat.Prime
 
 theorem mem_prime_factor_set_iff_dvd {u : ℕ} (hu : u ≠ 0) {ℓ} : ℓ ∈ natPrimeFactorSet u ↔ (ℓ : ℕ) ∣ u :=
-  Finset.mem_subtype.trans (by simp [ℓ.2, hu])
+  Finset.mem_subtype.trans (by grind)
 
 theorem disjoint_prime_factors_of_coprime {u v : ℕ} (hu : u ≠ 0) (statusFlagWeight : v ≠ 0) (h : u.Coprime v) :
     Disjoint (natPrimeFactorSet u) (natPrimeFactorSet v) :=
@@ -53,7 +53,7 @@ variable {A : ArithmeticShukta}
 
 theorem valuation_pairing_eq_prime_factor_sum {u : ℕ} (hu : u ≠ 0) y z :
     A.valuationFiltrationPairingSum u y z = ∑ ℓ ∈ natPrimeFactorSet u, A.primeValuationFiltrationPairing ℓ u y z :=
-  valuation_pairing_eq_sum_of_prime_cover (by exact_mod_cast hu) y z _ fun _ h ↦
+  valuation_pairing_eq_sum_of_prime_cover (by simp_all) y z _ fun _ h ↦
     (mem_prime_factor_set_iff_dvd hu).2 (Int.natCast_dvd_natCast.1 h)
 
 variable {z : A.M.F} {R : ℕ}
@@ -77,14 +77,14 @@ theorem sum_step_deficit_eq_total (hz : PolynomialFiltrations.IsBoundedIntegralF
   have hm : totalValuation (A.M.Sub Unit) = 1 := A.mass
   have W := (grid_filtration_one_iff_integer_steps.2 hz).has_bounded_filtration_support
   have hc : (Ioc (-(R : ℤ)) R).filter (· ≤ 0) = Ioc (-(R : ℤ)) 0 := by
-    ext; simp; omega
+    grind
   rw [ValuedFiltration.slope_moment_eq_integral_centered_val, integral_grid_step_eq_finset_sum one_pos (r := R) (fun a ↦ ?_) (fun a ha ↦ ?_)
     (fun a ha ↦ ?_)]
-  · simp [subspaceCodimension, ← sum_ioc_eq_reverse_range R fun a ↦ RankedSubspaceSystem.subspaceRank (z.step a), hc, hm, RankedSubspaceSystem.lattice_val_eq_subspace_rank,
-      sum_sub_distrib]; ring
-  · simp only [one_mul, div_one, ← hz.1 a, cast_nonpos, ceil_le, cast_zero]
-  · simp [W.low a (by simpa using ha), (ha.trans (by simp) : a ≤ 0), totalValuation]
-  · simp [W.high a (by simpa using ha), NormalizedCompleteValuedLattice.val_bot, (by simpa using ha : (R : ℝ) < a).trans_le']
+  · simp [subspaceCodimension, ← sum_ioc_eq_reverse_range R fun a ↦ RankedSubspaceSystem.subspaceRank (z.step a), hc, hm, RankedSubspaceSystem.lattice_val_eq_subspace_rank]
+    ring
+  · simp [div_one, ← hz.1 a, cast_nonpos, ceil_le, cast_zero]
+  · simp [W.low a (by simp_all), (ha.trans (by simp) : a ≤ 0), totalValuation]
+  · simp [W.high a (by simp_all), NormalizedCompleteValuedLattice.val_bot, (by simp_all : (R : ℝ) < a).trans_le']
 
 /-- Sums the rank deficits of the finite jet steps weighted by their positions in the descending grid. -/
 def jetDeficitMoment (z : A.M.F) R := ∑ j : Fin (2 * R), subspaceCodimension z R j * j
@@ -105,20 +105,22 @@ theorem sum_deficit_mul_affine_eq (hz : PolynomialFiltrations.IsBoundedIntegralF
     (hf : ∀ j, f j = α - β * j) :
     ∑ j, subspaceCodimension z R j * f j = α * (R - z.slopeMoment) - β * jetDeficitMoment z R := by
   rw [← sum_step_deficit_eq_total hz, jetDeficitMoment, mul_sum, mul_sum, ← sum_sub_distrib]
-  exact sum_congr rfl fun j _ ↦ by rw [hf]; ring
+  grind
 
 open Real in
 theorem mul_log_twice_nat_le_quadratic {m n : ℕ} (hn : 1 ≤ n) (h : m ≤ 8 * n ^ 2) :
     mulLogTwiceNat m ≤ 32 * n ^ 2 * log (2 * n) := by
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn' : (1 : ℝ) ≤ n := by simp_all
   have hm : (m : ℝ) ≤ 8 * n ^ 2 := by exact_mod_cast h
   have hL := log_nonneg (by linarith : (1 : ℝ) ≤ 2 * n)
   obtain rfl | h0 := m.eq_zero_or_pos
-  · simp [mulLogTwiceNat]; nlinarith [sq_nonneg (n : ℝ)]
+  · simp [mulLogTwiceNat]
+    positivity
   have := log_le_log (by positivity)
     (by nlinarith [pow_le_pow_right₀ hn' (by norm_num : 2 ≤ 4)] : 2 * (m : ℝ) ≤ (2 * n) ^ 4)
   push_cast [log_pow] at this
-  unfold mulLogTwiceNat; nlinarith [mul_le_mul_of_nonneg_left this (Nat.cast_nonneg m)]
+  unfold mulLogTwiceNat
+  nlinarith
 
 end AbcNodePairings
 end Shukta
@@ -136,15 +138,17 @@ theorem exists_integral_node_family_of_rows {k} (E : PolynomialFiltrations.Divis
   choose s t hst using prim
   let integralNodeMatrices : Fin k → Matrix (Fin 2) (Fin 2) ℤ := fun v ↦ !![(l v).1, (l v).2; -t v, s v]
   have one : ∀ v, (integralNodeMatrices v).det = 1 := fun v ↦ by
-    rw [det_fin_two_of]; linear_combination hst v
+    rw [det_fin_two_of]
+    grind
   have row : ∀ v j, castIntMatrix ℚ (integralNodeMatrices v) 0 j = E.g v 0 j := fun v j ↦ by
-    rw [replicateSubspace v]; fin_cases j <;> rfl
-  have hMatrixDetNeZero : ∀ v, (castIntMatrix ℚ (integralNodeMatrices v)).det ≠ 0 := fun v ↦ by
-    rw [castIntMatrix, ← Int.cast_det, one]; simp
-  refine ⟨⟨⟨fun v ↦ castIntMatrix ℚ (integralNodeMatrices v), hMatrixDetNeZero, fun v w hvw ↦ by simpa only [row] using E.pairwise_distinct_directions hvw,
+    rw [replicateSubspace v]
+    fin_cases j <;> rfl
+  refine ⟨⟨⟨fun v ↦ castIntMatrix ℚ (integralNodeMatrices v), (fun v ↦ by
+    rw [castIntMatrix, ← Int.cast_det, one]
+    simp), fun v w hvw ↦ by simpa only [row] using E.pairwise_distinct_directions hvw,
     E.z, E.R, E.int⟩, integralNodeMatrices, fun _ ↦ rfl, one, fin, _, fun v ↦
       Finset.le_sup (f := fun v ↦ intMatrixMaxAbs (integralNodeMatrices v)) (Finset.mem_univ v)⟩,
-    fun v ↦ funext (row v), rfl, rfl, fun v p ↦ by simp [IntegralNodeFamily.u, integralNodeMatrices]⟩
+    fun v ↦ funext (row v), rfl, rfl, fun v p ↦ rfl⟩
 
 /-- Records the four-node configuration for coprime inputs satisfying the sum relation, including radii, generating conditions, and excluded local primes. -/
 structure AbcNodeConfiguration (a b c : ℕ) (E : PolynomialFiltrations.DivisorFiltrationData A.M 4) (R₀ R₁ : ℕ) (ν : PrimeLocalPointFamily A) : Prop where
@@ -164,19 +168,27 @@ variable {a b c : ℕ} {E : PolynomialFiltrations.DivisorFiltrationData A.M 4} {
 include h
 
 theorem totalWindowRadius : E.totalWindowRadius = 3 * R₀ + R₁ := by
-  simp [PolynomialFiltrations.DivisorFiltrationData.totalWindowRadius, h.range, Fin.sum_univ_four]; omega
+  simp [PolynomialFiltrations.DivisorFiltrationData.totalWindowRadius, h.range, Fin.sum_univ_four]
+  omega
 
-theorem abc_left_ne_zero : a ≠ 0 := by have := h.a_pos; omega
+theorem abc_left_ne_zero : a ≠ 0 := by have := h.a_pos
+                                       omega
 
-theorem abc_right_ne_zero : b ≠ 0 := by have := h.a_pos; have := h.le; omega
+theorem abc_right_ne_zero : b ≠ 0 := by have := h.a_pos
+                                        have := h.le
+                                        omega
 
-theorem abc_sum_ne_zero : c ≠ 0 := by have := h.a_pos; have := h.add; omega
+theorem abc_sum_ne_zero : c ≠ 0 := by have := h.a_pos
+                                      have := h.add
+                                      omega
 
 theorem abc_left_coprime_sum : Nat.Coprime a c := by
-  rw [← h.add, Nat.coprime_self_add_right]; exact h.localMatrixComap
+  rw [← h.add, Nat.coprime_self_add_right]
+  exact h.localMatrixComap
 
 theorem abc_right_coprime_sum : Nat.Coprime b c := by
-  rw [← h.add, Nat.coprime_add_self_right]; exact h.localMatrixComap.symm
+  rw [← h.add, Nat.coprime_add_self_right]
+  exact h.localMatrixComap.symm
 
 theorem fourth_node_has_integral_cutoff : PolynomialFiltrations.IsBoundedIntegralFiltration (E.z 3) R₁ := by simpa [h.range] using E.int 3
 
@@ -192,7 +204,8 @@ theorem one_neg_one_off_abc_nodes : E.IsOffDivisor (1, -1) := by
   refine ⟨by simp, fun v ↦ ?_⟩
   have hc : (0 : ℚ) < c := by exact_mod_cast Nat.pos_of_ne_zero h.abc_sum_ne_zero
   rw [PolynomialFiltrations.DivisorFiltrationData.windowLogLinearForm, congrFun h.replicateSubspace v]
-  fin_cases v <;> simp; linarith
+  fin_cases v <;> simp
+  linarith
 
 open Nat in
 theorem strictThresholdStep (d : ShuktaDegree A) {C : ℝ} (hC : d.HasNodeTelescopingDegreeBound C) :
@@ -201,42 +214,46 @@ theorem strictThresholdStep (d : ShuktaDegree A) {C : ℝ} (hC : d.HasNodeTelesc
       -d.localPointAdjustedFiltrationDegree ν (E.evaluationFiber (1, -1)) + Real.log c * radialNorm (E.z 3).centerBySlopeMoment * radialNorm (E.evaluationFiber (1, -1)).centerBySlopeMoment +
         Real.log 2 * (R₁ * E.totalWindowRadius) + C * E.totalWindowRadius ^ 2 * Real.log (2 * E.totalWindowRadius) := by
   have hc : (0 : ℝ) < c := by exact_mod_cast pos_of_ne_zero h.abc_sum_ne_zero
-  have hu0 : a + c ≠ 0 := by have := h.abc_sum_ne_zero; omega
+  have hu0 : a + c ≠ 0 := by aesop
   obtain ⟨E', hg, hz, hR, hu⟩ :=
     exists_integral_node_family_of_rows E h.fin ![(1, 0), (-1, 1), (0, 1), ((c : ℤ), -(a : ℤ))]
     (fun v ↦ by
       fin_cases v
       exacts [isCoprime_one_left, isCoprime_one_right, isCoprime_one_right,
         (isCoprime_iff_coprime.2 h.abc_left_coprime_sum.symm).neg_right])
-    (fun v ↦ by rw [congrFun h.replicateSubspace v]; fin_cases v <;> simp)
+    (fun v ↦ by rw [congrFun h.replicateSubspace v]
+                fin_cases v <;> simp)
   have hoff := h.one_neg_one_off_abc_nodes
   obtain ⟨hEvaluationPointOffNodes, hFiberCardOrComparison⟩ := fiber_eq_of_node_rows_eq (D' := E'.toDivisorFiltrationData) hg hz hR hoff
   have hSectionSpaceEq := sections_eq_of_node_rows_eq (D' := E'.toDivisorFiltrationData) hg hz hR (2 * E.totalWindowRadius)
-  have hAggregateEquality : E'.totalWindowRadius = E.totalWindowRadius := by simp only [PolynomialFiltrations.DivisorFiltrationData.totalWindowRadius, hR]
-  have hq : intPairToRatPair (1, -1) = (1, -1) := by simp [intPairToRatPair]
+  have hAggregateEquality : E'.totalWindowRadius = E.totalWindowRadius := by grind [PolynomialFiltrations.DivisorFiltrationData.totalWindowRadius]
+  have hq : intPairToRatPair (1, -1) = (1, -1) := by decide
   have hProjectiveHeightEstimate : ht ((1 : ℤ), (-1 : ℤ)) = 0 := by simp [ht]
   let P : Fin 4 → Finset Primes := ![∅, ∅, ∅, natPrimeFactorSet (a + c)]
-  have hSlopeFamilyProperties : Pairwise fun v w ↦ Disjoint (P v) (P w) := by
+  have key := (hC E' (1, -1) ν P isCoprime_one_left (by rw [hq]
+                                                        exact hEvaluationPointOffNodes) (by
     intro v w hvw
-    fin_cases v <;> fin_cases w <;> simp [P] at hvw ⊢
-  have hdisj : ∀ v, Disjoint (P v) ν.supp := by
+    fin_cases v <;> fin_cases w <;> simp [P] at hvw ⊢) (by
     intro v
     fin_cases v <;> first
       | exact Finset.disjoint_empty_left _
-      | exact h.prime_divisors_disjoint_local_support (dvd_mul_left _ _) hu0
-  have key := (hC E' (1, -1) ν P isCoprime_one_left (by rw [hq]; exact hEvaluationPointOffNodes) hSlopeFamilyProperties hdisj).1
+      | exact h.prime_divisors_disjoint_local_support (dvd_mul_left _ _) hu0)).1
   rw [hq, hFiberCardOrComparison, hAggregateEquality, hSectionSpaceEq, hz, hR, hProjectiveHeightEstimate, zero_mul, add_zero] at key
   set y := E.evaluationFiber ((1 : ℚ), (-1 : ℚ)) with hy
-  have hu3 : E'.u 3 (1, -1) = ((a + c : ℕ) : ℤ) := by rw [hu]; simp; omega
-  have hExtraSlotsFit : E.R 3 = R₁ := by rw [h.range]; rfl
-  have hEmptyPrimeValuationSum : ∀ u, primeValuationLogSum ∅ u = 0 := fun _ ↦ Finset.sum_empty
+  have hu3 : E'.u 3 (1, -1) = ((a + c : ℕ) : ℤ) := by rw [hu]
+                                                      simp
+                                                      omega
+  have hExtraSlotsFit : E.R 3 = R₁ := by rw [h.range]
+                                         rfl
+  have hEmptyPrimeValuationSum : ∀ u, primeValuationLogSum ∅ u = 0 := by aesop
   have hPrimeValuationSumOfAdd : primeValuationLogSum (natPrimeFactorSet (a + c)) ((a + c : ℕ) : ℤ) = Real.log (a + c : ℕ) := by
     simp only [primeValuationLogSum, ← sum_log_mul_val_eq_log_nat hu0, mul_comm]
-  simp only [Fin.sum_univ_four, P, cons_val, hu3, hPrimeValuationSumOfAdd, hExtraSlotsFit, hEmptyPrimeValuationSum, Finset.sum_empty,
-    mul_zero, zero_add, ← valuation_pairing_eq_prime_factor_sum hu0] at key
-  have hFiberIntegralCutoff : PolynomialFiltrations.IsBoundedIntegralFiltration y E.totalWindowRadius := by rw [hy, ← E.generated_fiber_eq_of_avoids_nodes hoff]; exact E.convolution_fiber_has_integral_cutoff hoff.1
+  simp only [Fin.sum_univ_four, P, cons_val, hu3, hPrimeValuationSumOfAdd, hExtraSlotsFit, hEmptyPrimeValuationSum, Finset.sum_empty, ← valuation_pairing_eq_prime_factor_sum hu0] at key
+  have hFiberIntegralCutoff : PolynomialFiltrations.IsBoundedIntegralFiltration y E.totalWindowRadius := by rw [hy, ← E.generated_fiber_eq_of_avoids_nodes hoff]
+                                                                                                            exact E.convolution_fiber_has_integral_cutoff hoff.1
   have hFiberMeanEqNodeMeanSum : y.slopeMoment = ∑ v, (E.z v).slopeMoment := by
-    rw [hy, ← E.generated_fiber_eq_of_avoids_nodes hoff]; exact E.generated_fiber_mean_eq_sum hoff.1
+    rw [hy, ← E.generated_fiber_eq_of_avoids_nodes hoff]
+    exact E.generated_fiber_mean_eq_sum hoff.1
   have hP : 0 ≤ ((E.totalWindowRadius : ℝ) + y.slopeMoment) * ((R₁ : ℝ) - (E.z 3).slopeMoment) :=
     mul_nonneg (by linarith [(abs_le.1 (abs_mean_le_of_integral_cutoff hFiberIntegralCutoff)).1])
       (by linarith [(abs_le.1 (abs_mean_le_of_integral_cutoff h.fourth_node_has_integral_cutoff)).2])
@@ -244,11 +261,11 @@ theorem strictThresholdStep (d : ShuktaDegree A) {C : ℝ} (hC : d.HasNodeTelesc
   rw [Int.cast_natCast, abs_cast] at hG
   have hN : 0 ≤ radialNorm (E.z 3).centerBySlopeMoment * radialNorm y.centerBySlopeMoment := mul_nonneg (radial_norm_nonneg _) (radial_norm_nonneg _)
   have hFirstWitness : Real.log c ≤ Real.log (a + c : ℕ) :=
-    Real.log_le_log hc (by exact_mod_cast (show c ≤ a + c by omega))
+    by bound
   have hL2 : Real.log (a + c : ℕ) ≤ Real.log 2 + Real.log c := by
     rw [← Real.log_mul two_ne_zero hc.ne']
     refine Real.log_le_log (by positivity) ?_
-    have := h.le; have := h.add
+    have := h.add
     exact_mod_cast (show a + c ≤ 2 * c by omega)
   rw [← hFiberMeanEqNodeMeanSum]
   linarith [mul_le_mul_of_nonneg_right hFirstWitness hP, mul_le_mul_of_nonneg_right hL2 hN,
@@ -281,18 +298,15 @@ theorem chosenEndomorphismGraph (Γ : A.M.Sub ι) (S : A.M.Sub κ) :
             Γ ⊓ S.pullbackTensorValuation (castIntMatrix ℚ r) ∧
       integerMatrixKernelPart (fromCols (1 : Matrix ι ι ℤ) (0 : Matrix ι κ ℤ))
         (integerMatrixKernelPart (fromCols r (1 : Matrix κ κ ℤ)) (shuktaSubspaceDirectSum Γ S)) = ⊥ := by
-  simp only [integerMatrixSubspaceImage, integerMatrixKernelPart, shuktaSubspaceDirectSum, cast_graph_first_projection, cast_int_fromCols_append_identity]
+  simp [integerMatrixSubspaceImage, integerMatrixKernelPart, cast_graph_first_projection, cast_int_fromCols_append_identity]
   refine ⟨ext fun y ↦ ?_, bot_unique fun x hx ↦ ?_⟩
-  · simp only [mem_subspace_map, coe_subspace_inf, mem_inf, mem_subspace_pullback,
-      mem_subspace_direct_sum, coe_subspace_bot, mem_bot, generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply,
-      add_zero]
+  · simp only [mem_subspace_map, coe_subspace_inf, mem_inf, mem_subspace_pullback, mem_subspace_direct_sum, generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply, add_zero]
     constructor
     · rintro ⟨x, ⟨⟨h₁, h₂⟩, h₃⟩, rfl⟩
       exact ⟨h₁, eq_neg_of_add_eq_zero_left h₃ ▸ neg_mem h₂⟩
     · rintro ⟨h₁, h₂⟩
       exact ⟨Sum.elim y (-generated_subspace_action _ (castIntMatrix ℚ r) y), ⟨⟨h₁, neg_mem h₂⟩, add_neg_cancel _⟩, rfl⟩
-  · simp only [coe_subspace_inf, mem_inf, mem_subspace_pullback, coe_subspace_bot,
-      mem_bot, generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply, add_zero] at hx ⊢
+  · simp only [coe_subspace_inf, mem_inf, mem_subspace_pullback, generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply, add_zero] at hx ⊢
     obtain ⟨⟨-, h₁⟩, h₂⟩ := hx
     rw [h₂, map_zero, zero_add] at h₁
     ext (i | k)
@@ -331,7 +345,7 @@ theorem adjusted_degree_inf_comap_ge ν (hΓ : A.IsGeneratedSubspace Γ) (hS : A
   have c := d.rat_defect_scale_cols_kernel_identity hΓ hS (castIntMatrix ℚ r) 1 hq.ne'
   have e := d.rat_defect_left_projection_le (isGeneratedSubspace_inf hX (isGeneratedSubspace_comap (fromCols (castIntMatrix ℚ r) (q • 1)) isGeneratedSubspace_bot))
   rw [subspace_map_one, abs_of_pos (Rat.cast_pos.2 hq)] at c
-  simp only [integerMatrixKernelPart, cast_int_fromCols_append_identity] at a b
+  simp [integerMatrixKernelPart, cast_int_fromCols_append_identity] at a b
   linarith
 end AbcNodePairings
 end Shukta
@@ -353,7 +367,8 @@ theorem sum_smul_columns_mem {t : Matrix κ ι R} {x : ι → M.W} {U : ι → M
     (h : ∀ i, (U i).map (t k i • (1 : Matrix Unit Unit R)) ≤ V) :
     (fun _ : Unit ↦ generated_subspace_action M.W t x k) ∈ V.1 := by
   convert V.1.sum_mem (t := Finset.univ) fun i _ ↦ h i (mem_subspace_map.2 ⟨_, hx i, rfl⟩) using 1
-  funext; simp [generated_subspace_action_apply, Finset.sum_apply]
+  funext
+  simp [generated_subspace_action_apply]
 
 end SubspaceSystem.Sub
 
@@ -372,17 +387,16 @@ theorem sum_coordinate_rel_le_pow_rel (U : M.toSubspaceSystem.Sub Unit) (V : J �
     induction s using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
-      have hU : U ≤ (Y s).map (reindexMatrix R fun _ ↦ a) := Sub.subspace_le_iff_coe_le.2 fun u hu ↦ mem_subspace_map.2
+      rw [Finset.sum_insert ha,
+        show Y (insert a s) = Y s ⊓ C a by aesop,
+        M.rel_add inf_le_left inf_le_left, M.rel_eq_rel_inf_right (Y s), add_comm]
+      exact add_le_add ih ((M.rel_le_rel_of_left_le (Sub.subspace_le_iff_coe_le.2 fun u hu ↦ mem_subspace_map.2
         ⟨Pi.single a (u ()), by
-          simp only [Y, coe_subspace_inf, coe_subspace_finset_inf, Finset.inf_eq_iInf, Submodule.mem_inf,
-            Submodule.mem_iInf]
+          simp [Y, coe_subspace_inf, coe_subspace_finset_inf, Finset.inf_eq_iInf, Submodule.mem_inf,
+      Submodule.mem_iInf]
           refine ⟨mem_subspace_coordinate_power.2 fun i ↦ ?_, fun j hj ↦ mem_pullback_reindex_matrix.2 ?_⟩ <;>
             simp only [Pi.single_apply, Function.comp_def] <;> split_ifs with e
-          exacts [hu, U.1.zero_mem, absurd (e ▸ hj) ha, (V j).1.zero_mem], by ext; simp⟩
-      rw [Finset.sum_insert ha,
-        show Y (insert a s) = Y s ⊓ C a by simp only [Y, Finset.inf_insert]; ac_rfl,
-        M.rel_add inf_le_left inf_le_left, M.rel_eq_rel_inf_right (Y s), add_comm]
-      exact add_le_add ih ((M.rel_le_rel_of_left_le hU _).trans_eq (M.rel_matrix_map_eq_comap _ _ _))
+          exacts [hu, U.1.zero_mem, absurd (e ▸ hj) ha, (V j).1.zero_mem], by aesop⟩) _).trans_eq (M.rel_matrix_map_eq_comap _ _ _))
   exact (key _).trans <| (M.rel_le_rel_of_right_ge _ <| le_inf inf_le_left <| Finset.le_inf fun j _ ↦
     inf_le_right.trans <| Sub.subspace_le_iff_coe_le.2 fun x hx ↦ mem_pullback_reindex_matrix.2 (h x hx j)).trans_eq
     (M.rel_eq_rel_inf_right _ _)

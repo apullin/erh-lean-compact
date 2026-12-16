@@ -39,7 +39,8 @@ theorem partition_pairing_prefix_eq_level_mass (hp : 7 ≤ p) (hE : IsLocallyUni
     conePairing (kernelPartitionFiltration W E) (low D n γ j E) = j * digitWeightMass p γ := by
   have top : kernelPartitionFiltration W E = low D n (fun _ ↦ 1) n E := by
     rw [← weighted_digits_one_eq_full (D := D) hE, low]
-    exact WeightedDigitAssembly.weighted_digits_eq_of_eq_on_interval (fun i hi ↦ by unfold prefixDigitWeights; split_ifs; rfl) E
+    exact WeightedDigitAssembly.weighted_digits_eq_of_eq_on_interval (fun i hi ↦ by unfold prefixDigitWeights
+                                                                                    aesop) E
   rw [top, inner_prod_map_shift_eq_sub hp hE (IsDigitWeight.const 1) h le_rfl, min_eq_right hj]
   simp [digitWeightPairing, digitWeightMass]
 private theorem prefix_weighted_filtration_zero (hE : IsLocallyUniform E) : low D n 0 j E = 0 := by
@@ -49,7 +50,7 @@ private theorem prefix_weighted_filtration_smul (hE : IsLocallyUniform E) (h : I
     low D n (c • γ) j E = c • low D n γ j E := by
   unfold low
   rw [← WeightedDigitAssembly.weighted_digit_filtration_smul hE (is_digit_weight_prefix_digit_weights h j)]
-  exact congrArg (weightedDigitFiltration D n · E) (funext fun i ↦ by by_cases hi : i < j <;> simp [prefixDigitWeights, hi])
+  exact congrArg (weightedDigitFiltration D n · E) (funext fun i ↦ by simp [prefixDigitWeights])
 private theorem prefix_weighted_filtration_add (hE : IsLocallyUniform E) (h : IsDigitWeight p γ) (h' : IsDigitWeight p γ') :
     low D n (γ + γ') j E = low D n γ j E ⊞₂ low D n γ' j E := by
   unfold low
@@ -74,11 +75,12 @@ theorem exists_compatible_span_frame (hp : 7 ≤ p) (hE : IsLocallyUniform E) :
       cases hxy' with
       | jetFiber h' hI' L' hj' => rw [inner_prod_map_shift_eq_sub hp hE (isDigitWeight_windowIndicator _ _) (isDigitWeight_windowIndicator _ _) hj,
           lifted_window_pairing_eq_overlap h h' hI hI' L L' hj hj' hE]
-      | top => exact mass h L hj
+      | top => simp_all
     | top =>
       cases hxy' with
-      | jetFiber h' hI' L' hj' => rw [cone_pairing_comm, cone_pairing_comm (kernelPartitionFiltration W E)]; exact mass h' L' hj'
-      | top => exact le_rfl
+      | jetFiber h' hI' L' hj' => rw [cone_pairing_comm, cone_pairing_comm (kernelPartitionFiltration W E)]
+                                  simp_all
+      | top => simp
 
 namespace GradedSubspaceFamily
 variable (hp : 7 ≤ p) (F : GradedSubspaceFamily D γ X)
@@ -115,15 +117,17 @@ theorem window_tower_is_generated {η l : ℝ} (h : FlatLocus p η l) (hI : trun
   sh _ _ _ i hj hj' hi := lifted_levels_shear_compatible h L i hj hj' hi
 theorem zero_filtration_tower_generated : GradedSubspaceFamily D 0 fun _ _ ↦ 0 where
   filtrationEntropyProfile := WeightedDigitAssembly.isDigitWeight_zero
-  span _ _ _ _ hE := by rw [prefix_weighted_filtration_zero hE]; exact .zero
+  span _ _ _ _ hE := by rw [prefix_weighted_filtration_zero hE]
+                        exact .zero
   eqv _ g _ _ := digit_smul_zero g
   unit _ _ _ _ := rfl
   sh _ _ _ _ _ _ _ _ _ _ := rfl
 theorem GradedSubspaceFamily.smul (F : GradedSubspaceFamily D γ X) (c : ℝ≥0) : GradedSubspaceFamily D (c • γ) fun j E ↦ c • X j E where
   filtrationEntropyProfile := F.filtrationEntropyProfile.smul c
-  span _ _ hj _ hE := by rw [prefix_weighted_filtration_smul hE F.filtrationEntropyProfile]; exact (F.span hj hE).smul c
+  span _ _ hj _ hE := by rw [prefix_weighted_filtration_smul hE F.filtrationEntropyProfile]
+                         exact (F.span hj hE).smul c
   eqv j g E hE := by rw [smul_comm, F.eqv j g E hE]
-  unit j β E hE := by simp only [F.unit j β E hE]
+  unit j β E hE := by simp [F.unit j β E hE]
   sh n j j' i hj hj' hi := (F.sh n j j' i hj hj' hi).smul c
 open WeightedDigitAssembly in
 theorem graded_shift_box_eq_shift_add {κ : ZMod (p ^ n)} {x x' y y' : PrimePowerFiltration W n} (hx : IsEquivariantReplicationFamily x) (hx' : IsEquivariantReplicationFamily x')
@@ -140,9 +144,10 @@ theorem graded_shift_box_eq_shift_add {κ : ZMod (p ^ n)} {x x' y y' : PrimePowe
 theorem GradedSubspaceFamily.box (hp : 7 ≤ p) (F : GradedSubspaceFamily D γ X) (F' : GradedSubspaceFamily D γ' X') :
     GradedSubspaceFamily D (γ + γ') fun j E ↦ X j E ⊞₂ X' j E where
   filtrationEntropyProfile := F.filtrationEntropyProfile.add F'.filtrationEntropyProfile
-  span _ _ hj _ hE := by rw [prefix_weighted_filtration_add hE F.filtrationEntropyProfile F'.filtrationEntropyProfile]; exact (F.span hj hE).box (F'.span hj hE)
+  span _ _ hj _ hE := by rw [prefix_weighted_filtration_add hE F.filtrationEntropyProfile F'.filtrationEntropyProfile]
+                         exact (F.span hj hE).box (F'.span hj hE)
   eqv j g E hE := by rw [smul_box_eq, F.eqv j g E hE, F'.eqv j g E hE]
-  unit j β E hE := by simp only [F.unit j β E hE, F'.unit j β E hE]
+  unit j β E hE := by simp [F.unit j β E hE, F'.unit j β E hE]
   sh n j j' i hj hj' hi := graded_shift_box_eq_shift_add (F.is_equivariant_replication_family hp hj) (F'.is_equivariant_replication_family hp hj) (fun E hE ↦ by
       have tendsto_of_approximation := (exists_compatible_span_frame D hp hE).choose_spec.ray_equiv_of_span ((F.span hj hE).box (F'.span hj hE))
       rw [← prefix_weighted_filtration_add hE F.filtrationEntropyProfile F'.filtrationEntropyProfile] at tendsto_of_approximation
@@ -161,7 +166,7 @@ theorem exists_generated_tower_approx_weight (hp : 7 ≤ p) (h : IsSupportedDigi
     | insert a s ha ih =>
       rw [Finset.sum_insert ha]
       exact ⟨_, ((window_tower_is_generated (hw a).1 (hw a).2 (L a)).smul (c a)).box hp ih.choose_spec⟩
-  exact ⟨_, _, (sum Finset.univ).choose_spec, hd⟩
+  aesop
 end Shukta.DigitFiltrationSynthesis.WindowFiltrationLimits
 end
 open Filter Topology
@@ -182,10 +187,9 @@ variable {D : SingleDigitFiltrationSystem W} {γ γ' : ℝ → ℝ≥0}
 def DigitWeightTowerApproximation.Z (A : DigitWeightTowerApproximation D γ) j : PrimePowerFiltration W j := fun E ↦ limUnder atTop fun k ↦ A.X k j E
 theorem relative_equiv_of_tendsto {Ξ a b : W.M.F} {x y : ℕ → W.M.F} (hx : Tendsto x atTop (𝓝 a))
     (hy : Tendsto y atTop (𝓝 b)) (h : ∀ k, IsReductionCompatible Ξ (x k) (y k)) : IsReductionCompatible Ξ a b := by
-  have lim : Tendsto (fun k ↦ dist a (x k) + dist (y k) b) atTop (𝓝 0) := by
-    simpa using ((tendsto_const_nhds (x := a)).dist hx).add (hy.dist (tendsto_const_nhds (x := b)))
-  simp only [IsReductionCompatible] at h ⊢
-  refine le_antisymm (ge_of_tendsto' lim fun k ↦ ?_) (ray_dist_nonneg _ _ _)
+  simp [IsReductionCompatible] at h ⊢
+  refine le_antisymm (ge_of_tendsto' (by
+    simpa using ((tendsto_const_nhds (x := a)).dist hx).add (hy.dist (tendsto_const_nhds (x := b)))) fun k ↦ ?_) (ray_dist_nonneg _ _ _)
   linarith [h k, ray_dist_triangle Ξ a (x k) b, ray_dist_triangle Ξ (x k) (y k) b, ray_dist_le_dist Ξ a (x k),
     ray_dist_le_dist Ξ (y k) b]
 section Cone
@@ -221,7 +225,7 @@ theorem tendsto_weighted_prefix_approx (hj : j ≤ n) (hE : IsLocallyUniform E) 
   have e : ∀ k, dist (low D n (A.δ k) j E) (low D n γ j E) = Real.sqrt (j * digitWeightDistSq p γ (A.δ k)) :=
     fun k ↦ by
       rw [dist_comm, ← relative_shift_dist_eq (D := D) A.seven_le_prime hE A.filtrationEntropyProfile (A.reindexApproximation k).filtrationEntropyProfile hj, Real.sqrt_sq dist_nonneg]
-  simp only [e]
+  simp [e]
   simpa using (A.lim.const_mul (j : ℝ)).sqrt
 theorem tendsto_approximating_tower {E : DigitSampleSpace → ZMod (p ^ j)} (hE : IsLocallyUniform E) :
     Tendsto (fun k ↦ A.X k j E) atTop (𝓝 (A.Z j E)) := by
@@ -231,7 +235,7 @@ theorem tendsto_approximating_tower {E : DigitSampleSpace → ZMod (p ^ j)} (hE 
     rwa [prime_power_lift_self, prime_power_lift_self] at e
   have c := (A.tendsto_weighted_prefix_approx le_rfl hE).cauchySeq
   rw [Metric.cauchySeq_iff] at c ⊢
-  simpa only [d] using c
+  simp_all
 theorem tendsto_lifted_approximating_tower (hj : j ≤ n) (hE : IsLocallyUniform E) :
     Tendsto (fun k ↦ (A.X k j).up n E) atTop (𝓝 ((A.Z j).up n E)) :=
   A.tendsto_approximating_tower (hE.comp (equal_fiber_sizes_truncate hj))
@@ -241,7 +245,7 @@ theorem tendsto_of_approximation {E : DigitSampleSpace → ZMod (p ^ j)} (hE : I
     IsReductionCompatible (truncationSumFiltration W j E) (A.Z j E) (weightedDigitFiltration D j (fun _ ↦ γ) E) := by
   have h := A.level_approx_pull_forward le_rfl hE
   rwa [prime_power_lift_self, low,
-    WeightedDigitAssembly.weighted_digits_eq_of_eq_on_interval (γ' := fun _ ↦ γ) (fun i hi ↦ by simp [prefixDigitWeights, hi]) E] at h
+    WeightedDigitAssembly.weighted_digits_eq_of_eq_on_interval (γ' := fun _ ↦ γ) (fun i hi ↦ by grind [prefixDigitWeights]) E] at h
 /-- Describes the pairing of lifted limit towers by the smaller level times the logarithmic weight pairing. -/
 theorem limitTowerPairing (A' : DigitWeightTowerApproximation D γ') (hj : j ≤ n) (hj' : j' ≤ n) (hE : IsLocallyUniform E) :
     conePairing ((A.Z j).up n E) ((A'.Z j').up n E) = (min j j' : ℕ) * digitWeightPairing p γ γ' := by
@@ -255,7 +259,7 @@ theorem totalValuation {E : DigitSampleSpace → ZMod (p ^ j)} (hE : IsLocallyUn
   refine (ultralimit_extensionality tendsto_const_nhds (A.tendsto_weighted_prefix_approx le_rfl hE)).congr fun k ↦ ?_
   have e := (A.reindexApproximation k).totalValuation A.seven_le_prime le_rfl hE
   rw [prime_power_lift_self] at e
-  exact e.symm
+  simp_all
 theorem inducedConstruction {E : DigitSampleSpace → ZMod (p ^ 0)} (hE : IsLocallyUniform E) : A.Z 0 E = 0 := by
   have h := A.limitTowerPairing A (j := 0) (j' := 0) le_rfl le_rfl hE
   rw [prime_power_lift_self, cone_pairing_self] at h
@@ -272,8 +276,7 @@ theorem toActionUnit (β : (ZMod (p ^ j))ˣ) {E} (hE : IsLocallyUniform E) :
 theorem shiftBy (i : Fin 2) (hj : j ≤ n) (hj' : j' ≤ n) (hi : j ≤ j' + i) :
     WeightedDigitAssembly.IsPrimePowerShearCompatible ((p : ZMod (p ^ n)) ^ (i : ℕ)) ((A.Z j).up n) ((A.Z j').up n) := fun E E' hE ↦ by
   obtain ⟨h₁, h₂, -⟩ := locally_uniform_pair_iff.1 hE
-  have h₃ := (locally_uniform_pair_iff.1 (WeightedDigitAssembly.joint_uniform_add_smul_fst_keep_snd hE ((p : ZMod (p ^ n)) ^ (i : ℕ)))).1
-  exact tendsto_nhds_unique (tendsto_box (A.tendsto_lifted_approximating_tower hj h₃) (A.tendsto_lifted_approximating_tower hj' h₂))
+  exact tendsto_nhds_unique (tendsto_box (A.tendsto_lifted_approximating_tower hj ((locally_uniform_pair_iff.1 (WeightedDigitAssembly.joint_uniform_add_smul_fst_keep_snd hE ((p : ZMod (p ^ n)) ^ (i : ℕ)))).1)) (A.tendsto_lifted_approximating_tower hj' h₂))
     ((tendsto_box (A.tendsto_lifted_approximating_tower hj h₁) (A.tendsto_lifted_approximating_tower hj' h₂)).congr fun k ↦
       ((A.reindexApproximation k).sh n j j' i hj hj' hi E E' hE).symm)
 /-- A generated tower for the target weight agrees with the limiting tower on locally uniform inputs. -/
@@ -283,7 +286,7 @@ theorem limit_tower_eq_generated {X} (F : GradedSubspaceFamily D γ X) {E} (hE :
     (tendsto_iff_dist_tendsto_zero.1 (A.tendsto_weighted_prefix_approx le_rfl hE)).congr fun k ↦ ?_
   have e := (A.reindexApproximation k).dist_eq_scaled_dist A.seven_le_prime F le_rfl hE
   rw [prime_power_lift_self, prime_power_lift_self] at e
-  exact e.symm
+  simp_all
 end DigitWeightTowerApproximation
 end Shukta.DigitFiltrationSynthesis.WindowFiltrationLimits
 end
@@ -320,17 +323,24 @@ theorem exists_filtration_realization (D : SingleDigitFiltrationSystem W) (hp : 
   exact ⟨{
     Z := fun γ j ↦ if h : IsSupportedDigitWeight p γ then (A γ h).Z j else fun _ ↦ 0
     seven_le_prime := hp
-    zero := fun γ E h hE ↦ by simp only [h, ↓reduceDIte]; exact (A γ h).inducedConstruction hE
-    is_equivariant_replication_family := fun γ j h ↦ by simp only [h, ↓reduceDIte]; exact (A γ h).is_equivariant_replication_family j
-    unit := fun γ j β E h hE ↦ by simp only [h, ↓reduceDIte]; exact (A γ h).toActionUnit β hE
+    zero := fun γ E h hE ↦ by simp [h]
+                              exact (A γ h).inducedConstruction hE
+    is_equivariant_replication_family := fun γ j h ↦ by simp [h]
+                                                        exact (A γ h).is_equivariant_replication_family j
+    unit := fun γ j β E h hE ↦ by simp [h]
+                                  exact (A γ h).toActionUnit β hE
     sh := fun γ n j j' i h hj hj' hi ↦ by
-      simp only [h, ↓reduceDIte]; exact (A γ h).shiftBy i hj hj' hi
-    tendsto_of_approximation := fun γ j E h hE ↦ by simp only [h, ↓reduceDIte]; exact (A γ h).tendsto_of_approximation hE
+      simp [h]
+      exact (A γ h).shiftBy i hj hj' hi
+    tendsto_of_approximation := fun γ j E h hE ↦ by simp [h]
+                                                    exact (A γ h).tendsto_of_approximation hE
     gram := fun γ γ' n j j' E h h' hj hj' hE ↦ by
-      simp only [h, h', ↓reduceDIte]; exact (A γ h).limitTowerPairing (A γ' h') hj hj' hE
-    mass := fun γ j E h hE ↦ by simp only [h, ↓reduceDIte]; exact (A γ h).totalValuation hE
+      simp only [h, h']
+      exact (A γ h).limitTowerPairing (A γ' h') hj hj' hE
+    mass := fun γ j E h hE ↦ by simp [h]
+                                exact (A γ h).totalValuation hE
     link := fun η l hP hI L j E hE ↦ by
-      simp only [is_supported_digit_weight_window hI, ↓reduceDIte]
+      simp [is_supported_digit_weight_window hI]
       exact (A _ (is_supported_digit_weight_window hI)).limit_tower_eq_generated (window_tower_is_generated hP hI L) hE }⟩
 
 end Shukta.DigitFiltrationSynthesis

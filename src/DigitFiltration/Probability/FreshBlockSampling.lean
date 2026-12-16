@@ -32,22 +32,22 @@ open Fintype in
 theorem uniform_of_realizes_block_of_card [Fintype Γ] {J} {E : DigitSampleSpace → Γ} (h : (DigitBlock.replicatedSupport J).Is E)
     (card : card (FiniteDigitAssignments J) = card Γ) : IsLocallyUniform E := by
   let f : FiniteDigitAssignments J → Γ := fun x ↦ E (extendFromDenseImage J x)
-  have hf : Function.Injective f := fun x y hxy ↦ by
+  let e := Equiv.ofBijective f ((bijective_iff_injective_and_card f).mpr ⟨(fun x y hxy ↦ by
     have hCoordinateCompatibility : restrictDigitCoordinates J (extendFromDenseImage J x) = restrictDigitCoordinates J (extendFromDenseImage J y) := (realizes_base_block_iff_ker_eq.mp h ▸ hxy : coordPartition J _ _)
-    rwa [restrict_digits_fill_eq, restrict_digits_fill_eq] at hCoordinateCompatibility
-  let e := Equiv.ofBijective f ((bijective_iff_injective_and_card f).mpr ⟨hf, card⟩)
-  have hCoordinateRepresentation := funext fun ω ↦ (apply_fill_restrict_of_depends_on (depends_on_of_realizes_base_block h) ω).symm
-  exact hCoordinateRepresentation ▸ locally_uniform_comp_equiv (locally_uniform_restrict_digits J) e
+    rwa [restrict_digits_fill_eq, restrict_digits_fill_eq] at hCoordinateCompatibility), card⟩)
+  exact (funext fun ω ↦ (apply_fill_restrict_of_depends_on (depends_on_of_realizes_base_block h) ω).symm) ▸ locally_uniform_comp_equiv (locally_uniform_restrict_digits J) e
 
 theorem card_single_digit_assignments {q} (hq : 2 ≤ q) l : Fintype.card (FiniteDigitAssignments {digitCoordinate q l}) = q := by
-  simp; exact Nat.sub_add_cancel hq
+  simp
+  exact Nat.sub_add_cancel hq
 
 open Finset in
 /-- A fresh finite coordinate block can realize any positive number of assignments. -/
 theorem exists_disjoint_block_of_card I {q} (hq : 0 < q) :
     ∃ J : Finset RichIndex, Disjoint I J ∧ Fintype.card (FiniteDigitAssignments J) = q := by
   rcases Nat.lt_or_ge q 2 with h | h
-  · exact ⟨∅, disjoint_empty_right I, by simp; omega⟩
+  · exact ⟨∅, disjoint_empty_right I, by simp
+                                         omega⟩
   · exact ⟨{digitCoordinate q ((I.image Prod.snd).sup id + 1)}, disjoint_singleton_right.mpr fun hmem ↦
       Nat.not_succ_le_self _ (le_sup (f := id) (mem_image_of_mem Prod.snd hmem)),
       card_single_digit_assignments h _⟩
@@ -61,7 +61,8 @@ theorem exists_fresh_uniform_block (Γ : Type) [Fintype Γ] [Nonempty Γ] I :
   obtain ⟨J, hIJ, hcard⟩ := exists_disjoint_block_of_card I (Fintype.card_pos (α := Γ))
   let e : FiniteDigitAssignments J ≃ Γ := Fintype.equivOfCardEq hcard
   have his :=
-    realizes_base_block_iff_ker_eq.mpr (by ext x y; exact e.injective.eq_iff)
+    realizes_base_block_iff_ker_eq.mpr (by ext x y
+                                           exact e.injective.eq_iff)
   exact ⟨_, J, hIJ, uniform_of_realizes_block_of_card his hcard, his⟩
 
 /-- Every nonempty finite target admits a uniform local variable independent of a prescribed local variable. -/
@@ -78,7 +79,6 @@ theorem finite_subtype_prob_mul_prob_eq_inter {X : Type} [Fintype X]
     (p q : X → Prop) [Fintype {x // p x}] [Nonempty {x // p x}] :
     SharedLabelAssignment.uniformEventProb (fun x : {x // p x} ↦ q x) * SharedLabelAssignment.uniformEventProb p = SharedLabelAssignment.uniformEventProb fun x ↦ q x ∧ p x := by
   classical
-  have hpos := (card_pos (α := { x // p x })).ne'
   unfold SharedLabelAssignment.uniformEventProb
   rw [← card_subtype, ← card_subtype, ← card_subtype,
     card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter p q).trans
@@ -88,7 +88,8 @@ theorem finite_subtype_prob_mul_prob_eq_inter {X : Type} [Fintype X]
 private theorem sampler_prob_comp_eq_finite_uniform_prob {Z : DigitSampleSpace → Δ} {I : Finset RichIndex} (h : DependsOn Z (I : Set RichIndex))
     (P : Δ → Prop) :
     uniformEventProb (fun ω ↦ P (Z ω)) = SharedLabelAssignment.uniformEventProb fun x : FiniteDigitAssignments I ↦ P (Z (extendFromDenseImage I x)) := by
-  rw [event_prob_eq_finite_coordinate_prob fun ω ω' hh ↦ congrArg P (h hh)]; unfold cylProb; congr 1
+  rw [event_prob_eq_finite_coordinate_prob fun ω ω' hh ↦ congrArg P (h hh)]
+  rfl
 
 private theorem ker_subtype_restrict_iff {p : RichIndex → Prop} {ω ω'} :
     Setoid.ker (fun (ω : DigitSampleSpace) (n : {n // p n}) ↦ ω n) ω ω' ↔ ∀ n, p n → ω n = ω' n :=
@@ -125,18 +126,15 @@ theorem IsConditionallyIndependent.exists_renaming_of_fiber_card_eq {Z : DigitSa
   obtain ⟨integerNodeProjectiveConv, hZ', hPointwiseCompatibility, hCoefficientCondition⟩ := h
   obtain ⟨φ, J, hIJ, hConditionalSampleSupport, hφ⟩ := exists_fresh_conditional_sampler hZ' hPointwiseCompatibility I
   let Y : DigitSampleSpace → Δ := fun ω ↦ φ ⟨E ω, ω, rfl⟩ ω
-  have hY : IsDeterminedBy Y (commonRefinement E (restrictDigitCoordinates J)) := fun ω ω' h ↦ by
-    have he : (⟨E ω, ω, rfl⟩ : range E) = ⟨E ω', ω', rfl⟩ := Subtype.ext (congrArg Prod.fst h)
-    exact (congrArg (φ · ω) he).trans (hConditionalSampleSupport _ fun n hn ↦ congrFun (congrArg Prod.snd h) ⟨n, hn⟩)
+  have hY : IsDeterminedBy Y (commonRefinement E (restrictDigitCoordinates J)) := fun ω ω' h ↦ (congrArg (φ · ω) (Subtype.ext (congrArg Prod.fst h))).trans (hConditionalSampleSupport _ fun n hn ↦ congrFun (congrArg Prod.snd h) ⟨n, hn⟩)
   suffices hMeasureSliceBounds : HasSameLaw (commonRefinement Z Z') (commonRefinement Z Y) by
     obtain ⟨g, hg, hg'⟩ := exists_rename_pair_of_same_law (Loc.commonRefinement integerNodeProjectiveConv hZ')
       (Loc.commonRefinement integerNodeProjectiveConv (Loc.local_of_determined_by (Loc.commonRefinement hPointwiseCompatibility (local_restrict_digit_coordinates J)) hY)) hMeasureSliceBounds
-    exact ⟨g, J, hIJ, hg, hg' ▸ hY⟩
+    aesop
   rintro ⟨a, z⟩
   obtain ⟨samplePoint, rfl⟩ | ha := em (∃ ω, Z ω = a)
   swap
-  · rw [digit_prob_eq_zero_of_false fun ω h ↦ ha ⟨ω, congrArg Prod.fst h⟩,
-      digit_prob_eq_zero_of_false fun ω h ↦ ha ⟨ω, congrArg Prod.fst h⟩]
+  · simp_all
   set e : range E := ⟨E samplePoint, samplePoint, rfl⟩
   have hRepresentationOnFiber :=
     fun ω h ↦ congrArg (φ · ω) (Subtype.ext (hE ω samplePoint h) : (⟨E ω, ω, rfl⟩ : range E) = e)
@@ -148,12 +146,8 @@ theorem IsConditionallyIndependent.exists_renaming_of_fiber_card_eq {Z : DigitSa
       (uniformEventProb fun ω ↦ Z ω = Z samplePoint) * uniformEventProb fun ω ↦ φ e ω = z := by
     rw [← prob_inter_eq_mul_of_disjoint_support (A := fun ω ↦ Z ω = Z samplePoint)
       (fun ω ω' h ↦ congrArg (· = Z samplePoint) (hI h)) (fun ω ω' h ↦ congrArg (· = z) (hConditionalSampleSupport _ h)) hIJ]
-    exact fin_prob_congr fun ω ↦ ⟨fun h ↦ ⟨congrArg Prod.fst h,
-      (hRepresentationOnFiber ω (congrArg Prod.fst h)).symm.trans (congrArg Prod.snd h)⟩,
-        fun h ↦ Prod.ext h.1 ((hRepresentationOnFiber ω h.1).trans h.2)⟩
-  have hFiberIntersectionProb :=
-    fin_prob_congr fun ω ↦ ⟨fun h ↦ ⟨h, hE ω samplePoint h⟩, And.left⟩
-  rw [hleft, hright, hFiberIntersectionProb]
+    grind
+  rw [hleft, hright, (fin_prob_congr fun ω ↦ ⟨fun h ↦ ⟨h, hE ω samplePoint h⟩, And.left⟩)]
   refine mul_right_cancel₀ (?_ : 0 < uniformEventProb fun ω ↦ E ω = E samplePoint).ne' ?_
   · exact uniform_event_prob_pos_of_mem (Loc.comp hPointwiseCompatibility (· = E samplePoint)) rfl
   rw [hCoefficientCondition, ← hφ e z, mul_assoc]
@@ -186,7 +180,7 @@ theorem off_block_setoid_eq_inf_of_disjoint {I J : Finset RichIndex} (hd : Disjo
   rw [Setoid.inf_iff_and, ker_subtype_restrict_iff, ker_subtype_restrict_iff, ker_subtype_restrict_iff]
   refine ⟨fun h ↦ ⟨fun n hn ↦ h n (disjoint_right.1 hd hn),
     fun n hn ↦ h n fun hI ↦ hn (mem_union_left J hI)⟩, fun ⟨shift_scale_tendsto_atTop, hIJ'⟩ n hn ↦ ?_⟩
-  exact if hIndexInMovedBlock : n ∈ J then shift_scale_tendsto_atTop n hIndexInMovedBlock else hIJ' n (notMem_union.2 ⟨hn, hIndexInMovedBlock⟩)
+  grind
 
 private theorem nonempty_target_of_digit_variable {Γ : Type} (Z : DigitSampleSpace → Γ) : Nonempty Γ :=
   ⟨Z fun n ↦ ⟨0, lt_of_lt_of_le two_pos (AlphabetFamily.two_le n)⟩⟩
@@ -229,15 +223,15 @@ theorem exists_rename_uniform_digit_blocks [Fintype Γ] {B B' : DigitBlock} {X Y
   obtain ⟨g₂, e₂, c₂⟩ := exists_rename_uniform_coordinate_blocks (Finset.disjoint_union_left.1 hK).1
     (realizes_base_block_of_inverse_move hX) hE (IsLocallyUniform.renameDigits hFirstMarginalUniform B.g⁻¹) hUniformWitness
   refine ⟨B.g * g₂ * g₁ * B'.g⁻¹, ?_, ?_⟩
-  · simp only [rename_digits_mul, e₁, e₂, rename_digits_mul_inv_cancel]
+  · simp [rename_digits_mul, e₁, e₂, rename_digits_mul_inv_cancel]
   · change ConstraintTerm.move (↑(B.g * g₂ * g₁ * B'.g⁻¹ * B'.g)) (complCoordPartition B'.I) = ConstraintTerm.move (↑B.g) (complCoordPartition B.I)
-    rw [inv_mul_cancel_right, ← c₂, ← c₁]; rfl
+    rw [inv_mul_cancel_right, ← c₂, ← c₁]
+    rfl
 
 theorem coordinate_setoid_union_eq_inf (I J : Finset RichIndex) : coordPartition (I ∪ J) = coordPartition I ⊓ coordPartition J := by
   ext ω ω'
   unfold coordPartition
-  simp only [Setoid.inf_iff_and, Setoid.ker_def, funext_iff, Subtype.forall, Finset.mem_union,
-    or_imp, forall_and]
+  simp [Setoid.inf_iff_and, Setoid.ker_def, funext_iff, Finset.mem_union, or_imp, forall_and]
 
 end DigitProbabilityLemmas
 
@@ -251,9 +245,8 @@ theorem Indep.exists_lift_of_slice_tuple_mem_up {Z : DigitSampleSpace → Γ} {Z
   obtain ⟨g, e₁, e₂⟩ := exists_rename_pair_of_same_law (Loc.commonRefinement hi.1 hi.2.1) (Loc.commonRefinement integerNodeProjectiveConv hZ')
     (same_law_pair_of_indep hi h (same_law_rename_digits integerNodeProjectiveConv g₁)
       (same_law_rename_digits hZ' g₂))
-  have hDeterminedOnWitnessBlock : (replicatedSupport I₁).IsDeterminedOnBlock (DigitFiltrations.renameDigits g₁ Z) := fun _ _ hω ↦ h₁ fun i hi ↦
-      congrFun hω ⟨i, hi⟩
-  exact ⟨move g (replicatedSupport I₁), e₁ ▸ determined_on_moved_block hDeterminedOnWitnessBlock g,
+  exact ⟨move g (replicatedSupport I₁), e₁ ▸ determined_on_moved_block (fun _ _ hω ↦ h₁ fun i hi ↦
+      congrFun hω ⟨i, hi⟩) g,
     e₂ ▸ local_off_moved_block (local_off_block_of_disjoint_support hI h₂) g⟩
 
 open DigitProbabilityLemmas in
@@ -280,10 +273,9 @@ theorem DigitBlock.exists_matrix_splitting_of_exactness [Fintype Γ] [Fintype Δ
   have h₁₂ : (DigitBlock.replicatedSupport (J₁ ∪ J₂)).Is (commonRefinement E₁ E₂) := by
     rw [realizes_base_block_iff_ker_eq, coordinate_setoid_union_eq_inf,
       ← realizes_base_block_iff_ker_eq.1 h₁, ← realizes_base_block_iff_ker_eq.1 h₂]
-    exact Setoid.ext fun _ _ ↦ Prod.ext_iff
-  have u₁₂ := locally_uniform_pair_iff.2 ⟨u₁, secondTableWidth, indep_of_disjoint_coordinate_support
-    (depends_on_of_realizes_base_block h₁) (depends_on_of_realizes_base_block h₂) shift_scale_tendsto_atTop⟩
-  obtain ⟨g, e, c⟩ := exists_rename_uniform_digit_blocks h h₁₂ hu u₁₂
+    aesop
+  obtain ⟨g, e, c⟩ := exists_rename_uniform_digit_blocks h h₁₂ hu (locally_uniform_pair_iff.2 ⟨u₁, secondTableWidth, indep_of_disjoint_coordinate_support
+    (depends_on_of_realizes_base_block h₁) (depends_on_of_realizes_base_block h₂) shift_scale_tendsto_atTop⟩)
   have e₁ : renameDigits g E₁ = E := funext fun ω ↦ congrArg Prod.fst (congrFun e ω)
   have e₂ : renameDigits g E₂ = E' := funext fun ω ↦ congrArg Prod.snd (congrFun e ω)
   exact ⟨_, _, ⟨g * 1, J₁, J₂, shift_scale_tendsto_atTop, rfl, rfl, rfl, rfl,
@@ -301,21 +293,19 @@ private theorem modular_digit_coordinate_size {q} (hq : 2 ≤ q) k : AlphabetFam
 theorem modular_digit_realizes_singleton_block {q} (hq : 2 ≤ q) l : (DigitBlock.replicatedSupport {digitCoordinate q l}).Is (tensorFunctional q l) := by
   refine DigitProbabilityLemmas.realizes_base_block_iff_ker_eq.2 (Setoid.ext fun ω ω' ↦ ?_)
   unfold coordPartition
-  simp [tensorFunctional, Setoid.ker_def, funext_iff, ZMod.natCast_eq_natCast_iff',
-    Nat.mod_eq_of_lt ((Fin.isLt _).trans_eq (modular_digit_coordinate_size hq _)), Fin.val_inj]
+  simp [tensorFunctional, funext_iff, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ((Fin.isLt _).trans_eq (modular_digit_coordinate_size hq _)), Fin.val_inj]
 
 private theorem modular_digit_tuple_realizes_block {q : ℕ} (hq : 2 ≤ q) {σ} [Fintype σ] (i : σ ↪ ℕ) :
     (DigitBlock.replicatedSupport (Finset.univ.image fun α ↦ digitCoordinate q (i α))).Is fun ω α ↦ tensorFunctional q (i α) ω := by
   refine DigitProbabilityLemmas.realizes_base_block_iff_ker_eq.2 (Setoid.ext fun ω ω' ↦ ?_)
   unfold coordPartition
-  simp [tensorFunctional, Setoid.ker_def, funext_iff, ZMod.natCast_eq_natCast_iff',
-    Nat.mod_eq_of_lt ((Fin.isLt _).trans_eq (modular_digit_coordinate_size hq _)), Fin.val_inj]
+  simp [tensorFunctional, funext_iff, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ((Fin.isLt _).trans_eq (modular_digit_coordinate_size hq _)), Fin.val_inj]
 
 theorem uniform_of_distinct_digit_coordinates {q : ℕ} [NeZero q] (hq : 2 ≤ q)
     {σ : Type} [Fintype σ] [DecidableEq σ] (i : σ ↪ ℕ) :
     IsLocallyUniform fun ω α ↦ tensorFunctional q (i α) ω := by
   refine DigitProbabilityLemmas.uniform_of_realizes_block_of_card (modular_digit_tuple_realizes_block hq i) ?_
-  simp only [Fintype.card_pi, ZMod.card, Fintype.card_fin]
+  simp only [Fintype.card_pi, Fintype.card_fin]
   rw [Finset.prod_coe_sort _ AlphabetFamily.size,
     Finset.prod_image (g := fun α ↦ digitCoordinate q (i α)) fun _ _ _ _ h ↦ i.injective (Prod.mk.inj h).2]
   simp [modular_digit_coordinate_size hq]
@@ -330,6 +320,6 @@ theorem DigitBlock.exists_rename_modular_digits_to_block {q : ℕ} [NeZero q] (h
   obtain ⟨g, hg, hcov⟩ := DigitProbabilityLemmas.exists_rename_uniform_digit_blocks hB (modular_digit_tuple_realizes_block hq i) hE
       (uniform_of_distinct_digit_coordinates hq i)
   exact ⟨g, fun α ↦ funext fun ω ↦ congrFun (congrFun hg ω) α, by
-      simpa [move, replicatedSupport] using hcov⟩
+      simpa⟩
 
 end Shukta.DigitFiltrations

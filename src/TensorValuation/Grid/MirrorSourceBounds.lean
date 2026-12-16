@@ -23,8 +23,7 @@ open Real in
 theorem euclidean_plane_dist_le_l1 (a b : EuclideanPlane) : dist a b ≤ |a 0 - b 0| + |a 1 - b 1| := by
   rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, dist_eq, dist_eq]
   refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
-  nlinarith [sq_abs (a 0 - b 0), sq_abs (a 1 - b 1),
-    mul_nonneg (abs_nonneg (a 0 - b 0)) (abs_nonneg (a 1 - b 1))]
+  nlinarith [mul_nonneg (abs_nonneg (a 0 - b 0)) (abs_nonneg (a 1 - b 1))]
 
 theorem abs_grid_center_coord_le_two (s : GridCell g) i : |cellCenter s i| ≤ 2 := GridCoordinateGeometry.abs_grid_center_coord_le_two s i
 
@@ -47,7 +46,8 @@ theorem abs_scaled_grid_coord_le_two (p : IsScaledIntegral m) i : |gridPointPosi
 theorem scaled_grid_corner_position (hm : 0 < m) a b :
     gridPointPosition (pairedMeet m a b) = !₂[if a then 2 else -2, if b then 2 else -2] := by
   have hm' : (m : ℝ) ≠ 0 := by positivity
-  ext i; fin_cases i <;> cases a <;> cases b <;> simp [gridPointPosition, pairedMeet, hm'] <;> norm_num
+  ext i
+  fin_cases i <;> cases a <;> cases b <;> simp [gridPointPosition, pairedMeet, hm'] <;> norm_num
 
 def projectiveGridCenter (m : ℕ) : IsScaledIntegral m := fun _ ↦ ⟨2 * m, by omega⟩
 
@@ -59,7 +59,7 @@ theorem dist_grid_origin_le_four (hm : 0 < m) {d : IsScaledIntegral m → IsScal
   · have hm' : (m : ℝ) ≠ 0 := by positivity
     have h0 : ∀ i, gridPointPosition (projectiveGridCenter m) i = 0 := fun i ↦ by
       show (((2 * m : ℕ) : ℝ)) / m - 2 = 0
-      field_simp; push_cast; ring
+      simp_all
     rw [h0, h0, zero_sub, zero_sub, abs_neg, abs_neg]
     linarith [abs_scaled_grid_coord_le_two p 0, abs_scaled_grid_coord_le_two p 1]
 
@@ -75,9 +75,9 @@ private theorem grid_corner_dist_le_of_shared_coord (hm : 0 < m) {d} (hd : IsNon
   · obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h'
     obtain ⟨rfl, rfl⟩ := corner_labels_injective hm h1
     obtain ⟨rfl, rfl⟩ := corner_labels_injective hm h2
-    cases a <;> cases b <;> simp at h
+    simp_all
   · rw [scaled_grid_corner_position hm, scaled_grid_corner_position hm]
-    cases a <;> cases b <;> cases a' <;> cases b' <;> simp at h <;> norm_num
+    bound
 
 theorem grid_diagonal_sum_le (hm : 0 < m) (F : TensorValuation (IsScaledIntegral m)) (hd : IsNonexpandingOffDiagonals F.d) :
     diagonalDistanceSum F.d ≤ 8 * √2 := by
@@ -86,7 +86,7 @@ theorem grid_diagonal_sum_le (hm : 0 < m) (F : TensorValuation (IsScaledIntegral
   have sq : ∀ {a b a' b' : Bool}, (a = a' ∨ b = b') →
       F.d (pairedMeet m a b) (pairedMeet m a' b') ^ 2 ≤ 4 ^ 2 := fun h ↦
     pow_le_pow_left₀ (F.tensor_distance_nonneg _ _) (grid_corner_dist_le_of_shared_coord hm hd h) 2
-  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have h2 : √2 ^ 2 = 2 := by simp
   refine (abs_le_of_sq_le_sq' ?_ (by positivity)).2
   unfold diagonalDistanceSum
   nlinarith [sq (a := true) (b := true) (a' := true) (b' := false) (Or.inl rfl),
@@ -113,8 +113,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 private theorem tensor_val_le_of_move {P V A} [Fintype V] [DecidableEq V] [Fintype A] (F : TensorValuation P)
     (T : (V → A) → ℚ) y y' :
     F.val (placeTensor T y') ≤ F.val (placeTensor T y) + Real.log (Fintype.card A) * ∑ v, F.d (y v) (y' v) := by
-  have h := F.val_le_add_sum_log_card_mul_dist T y y' (fun _ ↦ univ) fun _ _ _ ↦ mem_univ _
-  simpa [← mul_sum] using h
+  simpa [← mul_sum] using (F.val_le_add_sum_log_card_mul_dist T y y' (fun _ ↦ univ) fun _ _ _ ↦ mem_univ _)
 
 /-- Bounding all tensor labels inside one ball bounds the valuation by its radius times the number of labels and logarithmic alphabet size. -/
 private theorem tensor_val_le_of_ball {P V A} [Fintype V] [DecidableEq V] [Fintype A] (F : TensorValuation P)
@@ -129,31 +128,29 @@ open Fintype Real in
 omit [DecidableEq Q] in
 private theorem log_card_fintype_fun (ι : Type) [Fintype ι] [DecidableEq ι] :
     log (card (ι → Q)) = card ι * log (card Q) := by
-  rw [card_fun, Nat.cast_pow, log_pow]
+  simp
 
 /-- Bounds the valuation of a selected product by the contribution of its zero-type factors and the size and radius of the remaining factors. -/
-private theorem product_profile_val_le {P} (F : TensorValuation P) (L : Fin 3 → (CellLeg → Q) → ℚ) {k : ℕ}
-    (τ : Fin 3 → ℕ) (M : Finset (Fin k)) (z : P) (y : CellLeg → P) {t : ℝ} (ht : ∀ l, F.d z (y l) ≤ t)
-    (h0 : (fun x : CellLeg → Fin k → Q ↦ (∏ i ∈ M, L 0 fun l ↦ x l i) * cellGradeComplement L k τ M x) ≠ 0) :
+private theorem product_profile_val_le {P} (F : TensorValuation P) L {k : ℕ}
+    τ M (z : P) (y : CellLeg → P) {t : ℝ} (ht : ∀ l, F.d z (y l) ≤ t)
+    (h0 : (fun x ↦ (∏ i ∈ M, L 0 fun l ↦ x l i) * cellGradeComplement L k τ M x) ≠ 0) :
     F.val (placeTensor (fun x : CellLeg → Fin k → Q ↦ (∏ i ∈ M, L 0 fun l ↦ x l i) * cellGradeComplement L k τ M x) y) ≤
       #M * F.val (placeTensor (L 0) y) + (k - #M) * (4 * t * Real.log (Fintype.card Q)) := by
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 h0
   let R : (CellLeg → ↥Mᶜ → Q) → ℚ := fun u ↦
     cellGradeComplement L k τ M fun l i ↦ if hi : i ∈ M then x₀ l i else u l ⟨i, mem_compl.2 hi⟩
   have hR := tensor_val_le_of_ball F R z y ht
-  simp only [log_card_fintype_fun, Fintype.card_coe, card_compl, Fintype.card_fin, Fintype.card_prod,
-    Fintype.card_bool] at hR
+  simp at hR
   push_cast [Nat.cast_sub (by simpa using M.card_le_univ : #M ≤ k)] at hR
   calc _ ≤ F.val (placeTensor (tensorProductLocalFactorization (tensorFamilyProd fun _ : ↥M ↦ L 0) R) y) :=
         F.transportData (SpectralResolution.sub' (fun _ x ↦ (fun i : ↥M ↦ x i, fun i : ↥Mᶜ ↦ x i)) fun x ↦ by
-          simp only [tensorProductLocalFactorization, tensorFamilyProd, R]
           congr 1
           · exact (prod_coe_sort M fun i ↦ L 0 fun l ↦ x l i).symm
-          · exact profile_remainder_congr_off L τ M fun l i hi ↦ by rw [dite_eq_right hi]) y
+          · exact profile_remainder_congr_off L τ M fun l i hi ↦ by simp_all) y
     _ ≤ _ := F.val_tensor_mul_le_add _ _ y
     _ ≤ _ := by
       rw [F.tensorFamilyProd _ (fun i hz ↦ hx₀ (by
-        show _ * _ = 0; rw [prod_eq_zero i.prop (by rw [hz]; rfl), zero_mul])) y, sum_const,
+        aesop)) y, sum_const,
         card_univ, Fintype.card_coe, nsmul_eq_mul]
       linarith
 
@@ -184,15 +181,14 @@ theorem unpacked_val_le_of_count_le {P : Type} (F : TensorValuation P) (L : Fin 
     rw [(mem_powersetCard.1 M.2).2] at h1
     have := mul_le_mul_of_nonneg_left (tensor_val_le_of_move F (L 0) w y) (Nat.cast_nonneg μ)
     linarith
-  · simp only [Fintype.card_coe, card_powersetCard, card_univ, Fintype.card_fin]
-    have := mul_le_mul_of_nonneg_right hsum hc
-    linarith
+  · simp 
+    nlinarith
 
 /-- Bounds the grid profile valuation by the selected component cost, the unselected alphabet cost, and the relevant approximation overhead. -/
 private theorem profile_tensor_val_le {P : Type} (G : GeodesicTensorValuation P) {g k : ℕ} (hg : 0 < g)
     (L : Fin 3 → (CellLeg → Q) → ℚ) (τ : CellColorProfile g k) (μ : GridCell g → ℕ) (hμ : ∀ s, μ s ≤ τ s 0)
     (z : GridCell g → P) (Φ : GridEdge g → P)
-    (c : GridCell g → CellLeg → P) (y : HeckeAnalyticTransfer g → P) {σ ε} (hσ : ∀ s, G.val (placeTensor (L 0) (c s)) ≤ σ)
+    (c : GridCell g → CellLeg → P) y {σ ε} (hσ : ∀ s, G.val (placeTensor (L 0) (c s)) ≤ σ)
     (hCenterSideDistLe : ∀ s l, G.d (z s) (Φ (cellEdge s l)) ≤ 1 / g)
     (hTotalInterpolantErrorLe : ∑ s, ∑ l, G.d (G.geodesicInterpolate (z s) (c s l) (1 / g)) (Φ (cellEdge s l)) ≤ ε * g)
     (productAlphabetTransfer : ∀ e, G.d (Φ (boundaryToEdge e)) (y e) ≤ ε) :
@@ -200,9 +196,8 @@ private theorem profile_tensor_val_le {P : Type} (G : GeodesicTensorValuation P)
       ((∑ s, (μ s : ℝ)) * σ + (k * (g : ℝ) ^ 2 - ∑ s, (μ s : ℝ)) * (4 * Real.log (Fintype.card Q)) +
         4 * ∑ s, Real.log (k.choose (μ s))) / g + 5 * ε * k * g * Real.log (Fintype.card Q) := by
   have hQ := Real.log_natCast_nonneg (Fintype.card Q)
-  have hg' : (0 : ℝ) < g := by exact_mod_cast hg
   have hr : (1 / g : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by positivity, (div_le_one hg').2 (by exact_mod_cast hg)⟩
+    ⟨by positivity, (div_le_one (by simp_all)).2 (by simpa)⟩
   have hCellwiseProfileValBound : ∀ s, G.val (placeTensor (unpackInputCoordinates L k fun c ↦ (τ s c : ℕ)) (Φ ∘ cellEdge s)) ≤
       μ s * σ * (1 / g) + k * Real.log (Fintype.card Q) *
         ∑ l, G.d (G.geodesicInterpolate (z s) (c s l) (1 / g)) (Φ (cellEdge s l)) +
@@ -220,22 +215,17 @@ private theorem profile_tensor_val_le {P : Type} (G : GeodesicTensorValuation P)
     have hFirstDerivedBound := mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk : (μ s : ℝ) ≤ k)
       (mul_nonneg hQ (sum_nonneg fun l _ ↦ G.tensor_distance_nonneg _ _ :
         0 ≤ ∑ l, G.d (G.geodesicInterpolate (z s) (c s l) (1 / g)) (Φ (cellEdge s l))))
-    simp only [Function.comp_apply] at h
-    linarith
+    grind
   have hΦ := tensor_val_le_of_move G.toTensorValuation (initialIndicatorProfile L τ) (Φ ∘ boundaryToEdge) y
   rw [log_card_fintype_fun, Fintype.card_fin] at hΦ
   have hSummedBoundaryErrorLe := sum_le_card_nsmul univ (fun e ↦ G.d ((Φ ∘ boundaryToEdge) e) (y e)) ε fun e _ ↦ productAlphabetTransfer e
   have hBoundaryProfileValLe : G.val (placeTensor (initialIndicatorProfile L τ) (Φ ∘ boundaryToEdge)) ≤
       ∑ s, G.val (placeTensor (unpackInputCoordinates L k fun c ↦ (τ s c : ℕ)) (Φ ∘ cellEdge s)) := val_contract_grid_le_sum _ _ _
   have hsum := sum_le_sum fun s (_ : s ∈ univ) ↦ hCellwiseProfileValBound s
-  simp only [sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const, card_univ,
-    Fintype.card_fun, Fintype.card_fin, Fintype.card_prod, Fintype.card_bool,
-    nsmul_eq_mul] at hsum hSummedBoundaryErrorLe
-  push_cast at hsum hSummedBoundaryErrorLe
+  simp only [sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_prod, Fintype.card_bool] at hsum hSummedBoundaryErrorLe
   have hk := mul_le_mul_of_nonneg_left hSummedBoundaryErrorLe (mul_nonneg (Nat.cast_nonneg k) hQ)
   have hs := mul_le_mul_of_nonneg_left hTotalInterpolantErrorLe (mul_nonneg (Nat.cast_nonneg k) hQ)
-  rw [div_eq_mul_one_div _ (g : ℝ)]
-  linarith
+  grind
 
 open PrimeLocalScalarExtension in
 /-- Sufficiently fine grids admit a diagonal correction giving the stated uniform profile budget over refinements and tensor powers. -/
@@ -260,7 +250,7 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
   have hScalePositive := (F.entropyProfile_nonneg _).trans (hσ fun _ ↦ ⟨0, by omega⟩)
   have hScaleLeWeightedCard : ∀ s, (μ s : ℝ) ≤ k := fun s ↦ by exact_mod_cast (hμ s).trans (τ s 0).is_le
   have hMultiplierSignOrBound : (0 : ℝ) ≤ h * k * ⌈32 * m / γ⌉₊ * Real.log (Fintype.card Q) :=
-    mul_nonneg (by positivity) hQ
+    by positivity
   by_cases hlt : diagonalDistanceSum F.d < 8 * √2 - γ
   · have statusFlagWeight := tensor_val_le_of_ball F (initialIndicatorProfile L τ) (projectiveGridCenter m) (fun e ↦ routedSlotOf (coarsenBoundary e)) (t := 4)
       fun e ↦ dist_grid_origin_le_four hm hd _
@@ -270,17 +260,16 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
     refine le_add_of_nonneg_of_le (div_nonneg ?_ (Nat.cast_nonneg _)) ?_
     · have := sum_nonneg fun s (_ : s ∈ univ) ↦ Real.log_natCast_nonneg (k.choose (μ s))
       have := mul_nonneg (sum_nonneg fun s _ ↦ Nat.cast_nonneg (μ s) : 0 ≤ ∑ s, (μ s : ℝ)) hScalePositive
-      push_cast at *
       nlinarith
     have := mul_le_mul_of_nonneg_left hlt.le hMultiplierSignOrBound
     have := mul_le_mul_of_nonneg_left hq (mul_nonneg (by positivity) hQ :
       (0 : ℝ) ≤ h * k * Real.log (Fintype.card Q))
-    have : 0 ≤ ε * k * (2 * m * h : ℕ) * Real.log (Fintype.card Q) := mul_nonneg (by positivity) hQ
-    push_cast at *
-    linarith
+    have : 0 ≤ ε * k * (2 * m * h : ℕ) * Real.log (Fintype.card Q) := by positivity
+    grind
   · obtain ⟨P', G, i, rfl⟩ := F.exists_geodesic_valuation_extension
     obtain ⟨Φ, hlip, hLocalPairingEstimate⟩ := hr G i (fun p q hpq ↦ by simpa using hd p q hpq)
-      (by simp only [not_lt, diagonalDistanceSum, TensorValuation.comap_d_eq] at hlt; linarith)
+      (by simp [diagonalDistanceSum, TensorValuation.comap_d_eq] at hlt
+          linarith)
     obtain ⟨hst, productAlphabetTransfer⟩ := hs h hh G i Φ hlip hLocalPairingEstimate
     exact (add_le_add (profile_tensor_val_le G hg L τ μ hμ (fun s ↦ Φ (cellCenter s)) (fun j ↦ Φ (edgeMidpoint j))
       (fun s l ↦ i (target (shiftedMeet s) l)) (fun e ↦ i (routedSlotOf (coarsenBoundary e))) (fun s ↦ hσ (shiftedMeet s))
@@ -336,7 +325,6 @@ open Real in
 theorem dist_opposite_scaled_corners (hm : 0 < m) a b :
     dist (gridPointPosition (pairedMeet m a b)) (gridPointPosition (pairedMeet m (!a) (!b))) = 4 * √2 := by
   rw [EuclideanSpace.dist_eq, sqrt_eq_iff_mul_self_eq (by positivity) (by positivity)]
-  have h2 := mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   cases a <;> cases b <;> simp [Fin.sum_univ_two, gridPointPosition, pairedMeet, dist_eq] <;> field_simp <;>
     norm_num <;> nlinarith
 
@@ -344,17 +332,15 @@ theorem dist_opposite_scaled_corners (hm : 0 < m) a b :
 theorem mirror_source_flat_val_ge [Nonempty A] [Nonempty B] (hm : 0 < m) (F : Flat) :
     8 * m * Real.log (Fintype.card A) + 8 * √2 * Real.log (Fintype.card B) ≤
       (F.pullbackTensorValuation gridPointPosition).val (placeTensor (source_of_mirror m A B) id) := by
-  have hl : boundaryEqualityTensor (2 * m) A ≠ 0 := fun h ↦ by
-    simpa [boundaryEqualityTensor] using congrFun h fun _ ↦ Classical.arbitrary A
-  have hd : diagonalEmbedding m B ≠ 0 := fun h ↦ by
-    simpa [diagonalEmbedding, graphTensor] using congrFun h fun _ _ ↦ Classical.arbitrary B
-  rw [source_of_mirror, (F.pullbackTensorValuation gridPointPosition).mul _ _ _ (push_tensor_ne_zero hl routedSlotOf) hd, TensorValuation.push', diagonal_tensor_val_eq]
+  rw [source_of_mirror, (F.pullbackTensorValuation gridPointPosition).mul _ _ _ (push_tensor_ne_zero (fun h ↦ by
+    simpa [boundaryEqualityTensor] using congrFun h fun _ ↦ Classical.arbitrary A) routedSlotOf) (fun h ↦ by
+    simpa [diagonalEmbedding, graphTensor] using congrFun h fun _ _ ↦ Classical.arbitrary B), TensorValuation.push', diagonal_tensor_val_eq]
   refine add_le_add ((le_of_eq ?_).trans (grid_tensor_val_lower_bound _ _)) (le_of_eq ?_)
   · simp [F.d_eq_euclidean_dist, dist_opposite_boundary_points hm]
     ring
   · have h1 := dist_opposite_scaled_corners hm true true
     have h2 := dist_opposite_scaled_corners hm true false
-    simp only [Bool.not_true, Bool.not_false] at h1 h2
+    simp at h1 h2
     simp only [diagonalDistanceSum, TensorValuation.comap_d_eq, F.d_eq_euclidean_dist, h1, h2]
     ring
 
@@ -373,25 +359,22 @@ theorem exists_integral_of_ordered_family [Nonempty Q] (D : (CellLeg → Q) → 
     rw [F.zero]
     refine le_antisymm ?_ (F.entropyProfile_nonneg _)
     have := F.transportData (SpectralResolution.sub' (S := (fun _ ↦ 1 : (CellLeg → Q) → ℚ))
-      (T := equalityTensor (A := Unit) (univ : Finset CellLeg)) (fun _ _ ↦ ()) fun x ↦ by simp [equalityTensor]) y
+      (T := equalityTensor (A := Unit) (univ : Finset CellLeg)) (fun _ _ ↦ ()) fun x ↦ by decide) y
     rw [F.toActionUnit] at this
-    simpa using this
+    simp_all
   · obtain ⟨q, hq, hi⟩ := exists_pos_nat_smul_integral D
-    have hq' : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hq.ne'
+    have hq' : (q : ℚ) ≠ 0 := by positivity
     exact ⟨_, hi, smul_ne_zero hq' hD, fun P F y ↦ F.smul hq' D y⟩
 
 def gridStepJoin (m : ℕ) (D : (CellLeg → Q) → ℚ) : (IsScaledIntegral m → Σ _ : GridCell (2 * m), CellLeg → Q) → ℚ :=
   coordinateProduct (X := fun (_ : GridCell (2 * m)) (_ : IsScaledIntegral m) ↦ CellLeg → Q) fun α ↦ push (target α) D
 
-theorem translated_family_tensor_integral {D : (CellLeg → Q) → ℚ} (h : Integral D) : Integral (gridStepJoin m D) := by
-  exact Integral.coordinateProduct fun α ↦ h.push (target α)
+theorem translated_family_tensor_integral {D : (CellLeg → Q) → ℚ} (h : Integral D) : Integral (gridStepJoin m D) := Integral.coordinateProduct fun α ↦ h.push (target α)
 
-theorem translated_family_tensor_ne_zero (hm : 0 < m) {D : (CellLeg → Q) → ℚ} (h : D ≠ 0) : gridStepJoin m D ≠ 0 := by
-  have α : GridCell (2 * m) := fun _ ↦ ⟨0, by omega⟩
-  exact (IsIntegralRestriction.component_restricts_direct_sum _ α).transportData.target_ne_zero (push_tensor_ne_zero h _)
+theorem translated_family_tensor_ne_zero (hm : 0 < m) {D : (CellLeg → Q) → ℚ} (h : D ≠ 0) : gridStepJoin m D ≠ 0 := (IsIntegralRestriction.component_restricts_direct_sum _ (fun _ ↦ ⟨0, by omega⟩)).transportData.target_ne_zero (push_tensor_ne_zero h _)
 
 theorem val_translate_le_family_tensor_val (F : TensorValuation (IsScaledIntegral m)) (D : (CellLeg → Q) → ℚ) (α : GridCell (2 * m)) :
-    F.val (placeTensor D (target α)) ≤ F.val (placeTensor (gridStepJoin m D) id) := (F.push' _ _ _).symm.trans_le (F.val_le_val_direct_sum (fun α : GridCell (2 * m) ↦ push (target α) D) id α)
+    F.val (placeTensor D (target α)) ≤ F.val (placeTensor (gridStepJoin m D) id) := (F.push' _ _ _).symm.trans_le (F.val_le_val_direct_sum (fun α ↦ push (target α) D) id α)
 
 theorem grid_target_position_eq (hm : 0 < m) (α : GridCell (2 * m)) l :
     gridPointPosition (target α l) = signedAxisPoint l + WithLp.toLp 2 fun i ↦ (α i : ℝ) / m - 1 := by
@@ -409,16 +392,16 @@ noncomputable def gridEdgeLength (e : IsScaledIntegral m × IsScaledIntegral m) 
 
 theorem control_edge_length_pos (hm : 0 < m) : ∀ e ∈ controlEdges m, 0 < gridEdgeLength e := by
   intro e he
-  simp only [controlEdges, mem_filter, mem_univ, true_and] at he
+  simp [controlEdges, mem_filter, true_and] at he
   refine dist_pos.2 fun h ↦ he.1 (funext fun i ↦ Fin.ext ?_)
   have := congrArg (fun v : EuclideanPlane ↦ v i) h
   simp [gridPointPosition, hm.ne'] at this
-  exact_mod_cast this
+  simp_all
 
 theorem control_edges_nonempty (hm : 0 < m) : (controlEdges m).Nonempty := by
   refine ⟨(fun _ ↦ ⟨1, by omega⟩, fun _ ↦ ⟨0, by omega⟩), ?_⟩
   simp only [controlEdges, mem_filter, mem_univ, true_and]
-  refine ⟨fun h ↦ by simpa [Fin.ext_iff] using congrFun h 0, fun a b h ↦ ?_⟩
+  refine ⟨fun h ↦ by grind, fun a b h ↦ ?_⟩
   have := congrFun (congrArg Prod.fst h) 0
   cases a <;> simp [pairedMeet, Fin.ext_iff] at this <;> omega
 
@@ -441,7 +424,7 @@ theorem exists_flat_tensor_bounds (hm : 0 < m) : ∃ c : ℝ, ∀ F : Flat,
     ∀ u : ℝ, 0 ≤ u → (F.pullbackTensorValuation gridPointPosition).val (placeTensor (edgeSumTensor (controlEdges m) gridEdgeLength u) id) ≤ u + c := by
   set K := ∑ v : IsScaledIntegral m, dist (gridPointPosition (pairedMeet m false false)) (gridPointPosition v)
   set L := ∑ e ∈ controlEdges m, gridEdgeLength e
-  have hK0 : 0 ≤ K := sum_nonneg fun _ _ ↦ dist_nonneg
+  have hK0 : 0 ≤ K := by positivity
   have hZeroTermFiniteOrScalePos : 0 ≤ L := sum_nonneg fun _ _ ↦ dist_nonneg
   have hS := log_natCast_nonneg (Fintype.card (GridCell (2 * m)))
   have hO := log_natCast_nonneg (controlEdges m).card
@@ -450,12 +433,11 @@ theorem exists_flat_tensor_bounds (hm : 0 < m) : ∃ c : ℝ, ∀ F : Flat,
   have hg : (F.pullbackTensorValuation gridPointPosition).g id ≤ K :=
     ((F.pullbackTensorValuation gridPointPosition).g_le_sum_dist id (pairedMeet m false false)).trans (le_of_eq (by simp [F.d_eq_euclidean_dist, K]))
   have hScalingProductNonneg := mul_nonneg hK0 hO
-  have hKernelSumGenerated := mul_nonneg hK0 hS
   refine ⟨fun Q _ D ↦ ?_, fun u hu ↦ ?_⟩
   · have hα : ∀ α : GridCell (2 * m),
         (F.pullbackTensorValuation gridPointPosition).val (placeTensor (push (target α) D) id) ≤ F.val (placeTensor D signedAxisPoint) := fun α ↦ by
       rw [TensorValuation.push', TensorValuation.comap_val_placed]
-      simp only [Function.comp_def, id_eq, grid_target_position_eq hm]
+      simp [Function.comp_def, grid_target_position_eq hm]
       exact (F.val_translate_eq (placeTensor D signedAxisPoint) _).le
     have h1 := (F.pullbackTensorValuation gridPointPosition).elim_defect_add_score_le_entropy _ id (F.entropyProfile_nonneg (placeTensor D signedAxisPoint)) hα
     have := mul_le_mul_of_nonneg_right hg hS
@@ -464,8 +446,7 @@ theorem exists_flat_tensor_bounds (hm : 0 < m) : ∃ c : ℝ, ∀ F : Flat,
   · have h2 := (F.pullbackTensorValuation gridPointPosition).val_edge_sum_tensor_le hu hZeroTermFiniteOrScalePos (E := controlEdges m) (len := gridEdgeLength) fun e he ↦
       ⟨control_edge_length_pos hm e he, single_le_sum (f := gridEdgeLength) (fun _ _ ↦ dist_nonneg) he,
         by simp [F.d_eq_euclidean_dist, gridEdgeLength]⟩
-    have := mul_le_mul_of_nonneg_right hg hO
-    linarith
+    nlinarith
 
 end MirrorTensorReduction
 

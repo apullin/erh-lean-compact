@@ -75,10 +75,11 @@ theorem filtration_action_nnreal_smul g (ξ : ℝ≥0) y : A.actOnFiltration g (
   RankedSubspaceSystem.map_filtration_smul _ _ ξ y
 /-- The symmetry action commutes with shifts of the filtration parameter. -/
 theorem filtration_action_shift g y c : A.actOnFiltration g (y.translateLevels c) = (A.actOnFiltration g y).translateLevels c :=
-  ValuedFiltration.ext rfl
+  rfl
 /-- Acting by a symmetry leaves the mean of the filtration unchanged. -/
 theorem filtration_action_preserves_mean g y : (A.actOnFiltration g y).slopeMoment = y.slopeMoment := by
-  unfold actOnFiltration RankedSubspaceSystem.mapFiltration; exact ValuedFiltration.slope_moment_map_valuation_preserving _ _ _ y
+  unfold actOnFiltration RankedSubspaceSystem.mapFiltration
+  exact ValuedFiltration.slope_moment_map_valuation_preserving _ _ _ y
 /-- Acting simultaneously on two filtrations leaves their inner product unchanged. -/
 theorem filtration_action_preserves_inner g y z : conePairing (A.actOnFiltration g y) (A.actOnFiltration g z) = conePairing y z :=
   RankedSubspaceSystem.map_filtration_pairing _ _ y z
@@ -100,16 +101,22 @@ private theorem generated_subspace_map_of_generators {𝒰 𝒰' : Set (A.M.Sub 
     {ι : Type} [Fintype ι] {S : A.M.Sub ι} (hS : SubspaceSystem.IsGeneratedSubspace 𝒰 ι S) : SubspaceSystem.IsGeneratedSubspace 𝒰' ι (φ.app ι S) := by
   induction hS with
   | gen hU => exact .gen (h _ hU)
-  | bot => rw [SubspaceSystem.Hom.subspace_hom_app_bot]; exact .bot _
-  | inf _ _ a b => rw [SubspaceSystem.Hom.subspace_hom_app_inf]; exact a.inf b
-  | sup _ _ a b => rw [SubspaceSystem.Hom.subspace_hom_app_sup]; exact a.sup b
-  | map t _ a => rw [SubspaceSystem.Hom.app_map_eq]; exact a.map t
-  | comap t _ a => rw [SubspaceSystem.Hom.app_pullback_eq]; exact a.comap t
+  | bot => rw [SubspaceSystem.Hom.subspace_hom_app_bot]
+           exact .bot _
+  | inf _ _ a b => rw [SubspaceSystem.Hom.subspace_hom_app_inf]
+                   exact a.inf b
+  | sup _ _ a b => rw [SubspaceSystem.Hom.subspace_hom_app_sup]
+                   exact a.sup b
+  | map t _ a => rw [SubspaceSystem.Hom.app_map_eq]
+                 exact a.map t
+  | comap t _ a => rw [SubspaceSystem.Hom.app_pullback_eq]
+                   exact a.comap t
 /-- The symmetry action carries generated subspaces to generated subspaces. -/
 theorem IsGeneratedSubspace.generated_subspace_action {A : FilteredSubspaceSystem K} {ι : Type} [Fintype ι] {S} (h : A.IsGeneratedSubspace S) g :
     A.IsGeneratedSubspace ((A.act.hom g).app ι S) :=
   generated_subspace_map_of_generators A (𝒰 := A.generatingFiltrationSteps) (𝒰' := A.generatingFiltrationSteps) _
-    (fun _ ⟨x, a, hx, e⟩ ↦ ⟨_, a, hx.move g.2, by rw [e]; exact A.realization_step_equivariant g x a hx⟩) h
+    (fun _ ⟨x, a, hx, e⟩ ↦ ⟨_, a, hx.move g.2, by rw [e]
+                                                  exact A.realization_step_equivariant g x a hx⟩) h
 private abbrev IsGeneratedOnSupport (I : Finset RichIndex) {ι} [Fintype ι] (S : A.M.Sub ι) :=
   SubspaceSystem.IsGeneratedSubspace (supportedStepSet IndexedPartitionFiltration.HasFiniteFiltrationSupport A.F I) ι S
 private theorem IsGeneratedOnSupport.mono {A : FilteredSubspaceSystem K} {I J : Finset RichIndex} {ι : Type} [Fintype ι] {S : A.M.Sub ι}
@@ -120,18 +127,22 @@ open SubspaceSystem Finset in
 /-- Every generated subspace can be generated using test functions supported on some finite set. -/
 private theorem IsGeneratedSubspace.exists_support_of_generated_subspace {A : FilteredSubspaceSystem K} {ι} [Fintype ι] {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) :
     ∃ I, A.IsGeneratedOnSupport I S := by
-  unfold IsGeneratedSubspace at h
   induction h with
-  | gen hU => obtain ⟨x, a, ⟨I, hI⟩, e⟩ := hU; exact ⟨I, .gen ⟨x, a, ⟨I, hI⟩, hI, e⟩⟩
+  | gen hU => obtain ⟨x, a, ⟨I, hI⟩, e⟩ := hU
+              exact ⟨I, .gen ⟨x, a, ⟨I, hI⟩, hI, e⟩⟩
   | bot => exact ⟨∅, .bot _⟩
   | inf _ _ a b =>
-    obtain ⟨I, a⟩ := a; obtain ⟨J, b⟩ := b
+    obtain ⟨I, a⟩ := a
+    obtain ⟨J, b⟩ := b
     exact ⟨I ∪ J, IsGeneratedSubspace.inf (a.mono subset_union_left) (b.mono subset_union_right)⟩
   | sup _ _ a b =>
-    obtain ⟨I, a⟩ := a; obtain ⟨J, b⟩ := b
+    obtain ⟨I, a⟩ := a
+    obtain ⟨J, b⟩ := b
     exact ⟨I ∪ J, IsGeneratedSubspace.sup (a.mono subset_union_left) (b.mono subset_union_right)⟩
-  | map t _ a => obtain ⟨I, a⟩ := a; exact ⟨I, IsGeneratedSubspace.map t a⟩
-  | comap t _ a => obtain ⟨I, a⟩ := a; exact ⟨I, IsGeneratedSubspace.comap t a⟩
+  | map t _ a => obtain ⟨I, a⟩ := a
+                 exact ⟨I, IsGeneratedSubspace.map t a⟩
+  | comap t _ a => obtain ⟨I, a⟩ := a
+                   exact ⟨I, IsGeneratedSubspace.comap t a⟩
 /-- An admissible test function realizes a centered filtration with the same norm. -/
 theorem realization_mean_zero_and_norm {x} (h : x.HasFiniteFiltrationSupport) : (A.F x).slopeMoment = 0 ∧ radialNorm (A.F x) = x.norm :=
   ((HasGaussianPairLaw.gaussianPairLaw_summary A.mass isAdmissibleClass_finiteSupport A.chain).2.1 x h).imp_right And.left
@@ -146,8 +157,8 @@ theorem realization_inner_eq_support_pairing {I : Finset RichIndex} {x x' : Inde
 theorem realizations_orthogonal_of_disjoint {I I' : Finset RichIndex} {x x'} (h : x.IsSupportedFiltration I) (h' : x'.IsSupportedFiltration I')
     (hd : Disjoint I I') : conePairing (A.F x) (A.F x') = 0 := by
   have e := congrArg (radialNorm · ^ 2) (A.add I I' x x' h h' hd)
-  simp only [radial_norm_sq_box, (A.realization_mean_zero_and_norm ⟨_, h.add h' hd⟩).2, (A.realization_mean_zero_and_norm ⟨I, h⟩).2, (A.realization_mean_zero_and_norm ⟨I', h'⟩).2,
-    IndexedPartitionFiltration.norm_sq_add_disjoint h h' hd] at e
+  simp [radial_norm_sq_box, (A.realization_mean_zero_and_norm ⟨_, h.add h' hd⟩).2, (A.realization_mean_zero_and_norm ⟨I, h⟩).2, (A.realization_mean_zero_and_norm ⟨I', h'⟩).2,
+  IndexedPartitionFiltration.norm_sq_add_disjoint h h' hd] at e
   linarith
 /-- The realizations of the two canonical test functions for a finite support have box sum zero. -/
 theorem box_complement_of_support_pair I : ValuedFiltration.IsOppositeFiltration (A.F (IndexedPartitionFiltration.F (coordPartition I))) (A.F (IndexedPartitionFiltration.negUnitStepFiltration ⊤ I)) := by
@@ -195,8 +206,10 @@ theorem realization_dist_sq_eq_inf_stat {I : Finset RichIndex} {Y Y'} (h : Y.IsF
     (hc : Y ≤ Y' ∨ Y' ≤ Y ∨ partitionEntropy I (Y ⊓ Y') = partitionEntropy I Y + partitionEntropy I Y') :
     dist (A.F (IndexedPartitionFiltration.F Y)) (A.F (IndexedPartitionFiltration.F Y')) ^ 2 = 2 * partitionEntropy I (Y ⊓ Y') - partitionEntropy I Y - partitionEntropy I Y' := by
   rcases hc with le | le | e
-  · rw [inf_eq_left.2 le, A.realization_dist_sq_of_le h le]; ring
-  · rw [inf_eq_right.2 le, dist_comm, A.realization_dist_sq_of_le h' le]; ring
+  · rw [inf_eq_left.2 le, A.realization_dist_sq_of_le h le]
+    ring
+  · rw [inf_eq_right.2 le, dist_comm, A.realization_dist_sq_of_le h' le]
+    ring
   · rw [dist_sq_eq_norm_sq_sub_pairing, A.realizations_orthogonal_of_inf_add h h' e, e, (A.realization_mean_zero_and_norm ⟨I, IndexedPartitionFiltration.isSupported_stepFiltration h⟩).2,
       (A.realization_mean_zero_and_norm ⟨I, IndexedPartitionFiltration.isSupported_stepFiltration h'⟩).2, (IndexedPartitionFiltration.isSupported_stepFiltration h).norm_sq_eq_innerProd,
       (IndexedPartitionFiltration.isSupported_stepFiltration h').norm_sq_eq_innerProd, (IndexedPartitionFiltration.chainCompatible_and_innerProd_step h le_rfl).2, (IndexedPartitionFiltration.chainCompatible_and_innerProd_step h' le_rfl).2]
@@ -205,44 +218,50 @@ open IndexedPartitionFiltration Finset in
 /-- A centered finite-range filtration with generated steps has a translate at squared distance twice its squared norm. -/
 private theorem exists_translate_dist_sq_eq_two_norm_sq (prod : HasIndependentSupports HasFiniteFiltrationSupport A.F) {y : A.M.F} (fin : (Set.range y.step).Finite)
     (supportSubspaceClass : ∀ a, A.IsGeneratedSubspace (y.step a)) (mean : y.slopeMoment = 0) : ∃ g, dist y (A.actOnFiltration g y) ^ 2 = 2 * radialNorm y ^ 2 := by
-  have : ∀ U : Set.range y.step, ∃ I, A.IsGeneratedOnSupport I U.1 := fun ⟨_, a, e⟩ ↦ by subst e; exact (supportSubspaceClass a).exists_support_of_generated_subspace
+  have : ∀ U : Set.range y.step, ∃ I, A.IsGeneratedOnSupport I U.1 := fun ⟨_, a, e⟩ ↦ by subst e
+                                                                                         exact (supportSubspaceClass a).exists_support_of_generated_subspace
   choose J shift_scale_tendsto_atTop using this
   have := fin.fintype
   obtain ⟨I', g, hd, -, h₁, h₂⟩ := IndependentDecoupling.exists_disjoint_copy_renaming (univ.sup J)
-  have hy (a : ℝ) : A.IsGeneratedOnSupport (univ.sup J) (y.step a) :=
+  have hy (a : ℝ) :=
     (shift_scale_tendsto_atTop ⟨_, a, rfl⟩).mono (le_sup (mem_univ _))
   have zero (I : Finset RichIndex) (a : ℝ) : A.IsGeneratedOnSupport I ((0 : A.M.F).step a) := by
-    rw [← A.realization_zero_test_function]; exact .gen ⟨_, a, ⟨∅, isSupported_zeroFiltration⟩, isSupported_zeroFiltration, rfl⟩
+    rw [← A.realization_zero_test_function]
+    exact .gen ⟨_, a, ⟨∅, isSupported_zeroFiltration⟩, isSupported_zeroFiltration, rfl⟩
   have hz' (a : ℝ) : A.IsGeneratedOnSupport I' ((A.actOnFiltration g y).step a) :=
     A.generated_subspace_map_of_generators (𝒰 := supportedStepSet HasFiniteFiltrationSupport A.F (univ.sup J)) (𝒰' := supportedStepSet HasFiniteFiltrationSupport A.F I') (A.act.hom g)
       (fun _ ⟨x, b, hx, hxI, e⟩ ↦ ⟨_, b, hx.move g.2, hxI.move h₁ h₂,
-      by rw [e]; exact A.realization_step_equivariant g x b hx⟩) (hy a)
+      by rw [e]
+         exact A.realization_step_equivariant g x b hx⟩) (hy a)
   have := RankedSubspaceSystem.Indep.dist_sq_convolve_eq_add_of_indep (z := 0) (y' := 0) (HasIndependentSupports.indep_generated_of_disjoint_supports prod hd) (SubspaceSystem.isClosedFamily_generatedSubspaces _)
     (SubspaceSystem.isClosedFamily_generatedSubspaces _) A.mass hy (zero _) (zero _) hz' (by rw [mean, ValuedFiltration.slope_moment_zero])
   rw [box_zero_right, box_zero_left] at this
   refine ⟨g, this.trans ?_⟩
-  have e : dist 0 (A.actOnFiltration g y) = radialNorm y := by rw [dist_comm, ← A.filtration_action_zero g]; exact (A.filtration_action_isometry g).dist_eq y 0
-  rw [e]; show radialNorm y ^ 2 + radialNorm y ^ 2 = _; ring
+  have e : dist 0 (A.actOnFiltration g y) = radialNorm y := by rw [dist_comm, ← A.filtration_action_zero g]
+                                                               exact (A.filtration_action_isometry g).dist_eq y 0
+  rw [e]
+  show radialNorm y ^ 2 + radialNorm y ^ 2 = _
+  ring
 open ValuedFiltration in
 theorem centered_filtration_eq_zero_of_fixed (prod : HasIndependentSupports IndexedPartitionFiltration.HasFiniteFiltrationSupport A.F)
     (dense : ∀ S : A.M.Sub Unit, ∀ ε > 0, ∃ S', A.IsGeneratedSubspace S' ∧ ContinuousValuedLattice.valuationDistance S S' < ε)
     (y : A.M.F) (h : ∀ g : finiteRenamingGroup RichIndex, A.actOnFiltration g y = y) : y.centerBySlopeMoment = 0 := by
   have hm : totalValuation (A.M.Sub Unit) = 1 := A.mass
   have fix (g : finiteRenamingGroup RichIndex) : A.actOnFiltration g y.centerBySlopeMoment = y.centerBySlopeMoment := by
-    show A.actOnFiltration g (y.translateLevels _) = y.translateLevels _; rw [filtration_action_shift, h]
+    show A.actOnFiltration g (y.translateLevels _) = y.translateLevels _
+    rw [filtration_action_shift, h]
   have D := dense_finite_range_steps_in_dense_set (𝒟 := {S | A.IsGeneratedSubspace S}) (.gen A.top_mem_generating_filtration_steps) (.bot _) (fun _ a _ b ↦ a.sup b) dense
   have key (ε : ℝ) (hε : 0 < ε) : radialNorm y.centerBySlopeMoment < 3 * ε := by
     obtain ⟨z, hz, fin, supportSubspaceClass⟩ := Metric.dense_iff.1 D y ε hε
     obtain ⟨g, hg⟩ := A.exists_translate_dist_sq_eq_two_norm_sq (y := z.centerBySlopeMoment) prod
       (fin.subset (Set.range_subset_iff.2 fun a ↦ Set.mem_range_self _)) (fun a ↦ supportSubspaceClass _) (centered_mean_eq_zero hm z)
-    have d : dist z.centerBySlopeMoment y.centerBySlopeMoment < ε := (centered_dist_le_dist hm z y).trans_lt hz
+    have d := (centered_dist_le_dist hm z y).trans_lt hz
     have e := (A.filtration_action_isometry g).dist_eq y.centerBySlopeMoment z.centerBySlopeMoment
     rw [fix] at e
     have t := dist_triangle z.centerBySlopeMoment y.centerBySlopeMoment (A.actOnFiltration g z.centerBySlopeMoment)
     have t' := dist_triangle y.centerBySlopeMoment z.centerBySlopeMoment 0
     have n : radialNorm z.centerBySlopeMoment ≤ 2 * dist z.centerBySlopeMoment y.centerBySlopeMoment := by
-      nlinarith [dist_nonneg (x := z.centerBySlopeMoment) (y := A.actOnFiltration g z.centerBySlopeMoment), dist_comm y.centerBySlopeMoment z.centerBySlopeMoment,
-        dist_nonneg (x := z.centerBySlopeMoment) (y := 0)]
+      nlinarith [dist_nonneg (x := z.centerBySlopeMoment) (y := A.actOnFiltration g z.centerBySlopeMoment), dist_comm y.centerBySlopeMoment z.centerBySlopeMoment]
     linarith [dist_comm y.centerBySlopeMoment z.centerBySlopeMoment, (show dist z.centerBySlopeMoment 0 = radialNorm z.centerBySlopeMoment from rfl),
       (show dist y.centerBySlopeMoment 0 = radialNorm y.centerBySlopeMoment from rfl)]
   refine radial_norm_eq_zero_iff.1 (le_antisymm (le_of_forall_pos_lt_add fun ε hε ↦ ?_) dist_nonneg)
@@ -323,16 +342,19 @@ theorem shift_mem_lattice t (hS : S ∈ T.L ι) : T.approx_tensor_pow t S ∈ T.
   shift_eq_lattice_shift_of_mem t hS ▸ (T.shift (-t) ι ⟨S, hS⟩).2
 theorem shift_add_lattice s t (hS : S ∈ T.L ι) : T.approx_tensor_pow (s + t) S = T.approx_tensor_pow s (T.approx_tensor_pow t S) := by
   rw [shift_eq_lattice_shift_of_mem _ hS, shift_eq_lattice_shift_of_mem s (shift_mem_lattice t hS), neg_add, T.shift_add]
-  congr 2; exact Subtype.ext (shift_eq_lattice_shift_of_mem t hS).symm
+  congr 2
+  exact Subtype.ext (shift_eq_lattice_shift_of_mem t hS).symm
 theorem shift_zero_lattice (hS : S ∈ T.L ι) : T.approx_tensor_pow 0 S = S := by
-  rw [shift_eq_lattice_shift_of_mem 0 hS, neg_zero]; exact congrArg Subtype.val (lattice_shift_zero_eq ⟨S, hS⟩)
+  rw [shift_eq_lattice_shift_of_mem 0 hS, neg_zero]
+  exact congrArg Subtype.val (lattice_shift_zero_eq ⟨S, hS⟩)
 theorem shift_mono_lattice t (hS : S ∈ T.L ι) (hS' : S' ∈ T.L ι) (h : S ≤ S') :
     T.approx_tensor_pow t S ≤ T.approx_tensor_pow t S' := by
   rw [shift_eq_lattice_shift_of_mem t hS, shift_eq_lattice_shift_of_mem t hS']
-  exact (T.shift (-t) ι).monotone (h)
+  simp_all
 theorem rel_shift_lattice_eq t (hS : S ∈ T.L ι) (hS' : S' ∈ T.L ι) :
     T.rel (T.approx_tensor_pow t S) (T.approx_tensor_pow t S') = T.rel S S' := by
-  rw [shift_eq_lattice_shift_of_mem t hS, shift_eq_lattice_shift_of_mem t hS']; exact T.rel_shift_invariant _ _ _ _
+  rw [shift_eq_lattice_shift_of_mem t hS, shift_eq_lattice_shift_of_mem t hS']
+  exact T.rel_shift_invariant _ _ _ _
 theorem shift_map_sup_lattice t g (hS : S ∈ T.L ι) {B : T.Sub κ} (hB : B ∈ T.L κ) :
     T.approx_tensor_pow t (S.map g ⊔ B) = (T.approx_tensor_pow t S).map g ⊔ T.approx_tensor_pow t B := by
   rw [shift_eq_lattice_shift_of_mem t (T.map_sup_mem_lattice g S hS B hB), shift_eq_lattice_shift_of_mem t hS, shift_eq_lattice_shift_of_mem t hB]
@@ -361,12 +383,12 @@ theorem truncateAtLevel_mono_subspace φ (h : S ≤ S') : T.truncateAtLevel φ S
 theorem truncateAtLevel_anti_level {φ φ'} (h : φ ≤ φ') (S : T.Sub ι) : T.truncateAtLevel φ' S ≤ T.truncateAtLevel φ S :=
   sup_le_sup_left (shift_base_pow_anti h) S
 theorem truncateAtLevel_idem_of_le {φ φ'} (h : φ ≤ φ') (S : T.Sub ι) : T.truncateAtLevel φ (T.truncateAtLevel φ' S) = T.truncateAtLevel φ S := by
-  simp only [truncateAtLevel, sup_assoc, sup_eq_right.2 (shift_base_pow_anti h)]
+  simp [truncateAtLevel, sup_assoc, sup_eq_right.2 (shift_base_pow_anti h)]
 theorem truncateAtLevel_shift_eq t φ (hS : S ∈ T.C ι) : T.truncateAtLevel φ (T.approx_tensor_pow t S) = T.approx_tensor_pow t (T.truncateAtLevel (φ - t) S) :=
   T.shift_sup_base_eq t φ S hS
 theorem truncateAtLevel_map_eq φ g (S : T.Sub ι) :
     T.truncateAtLevel φ (S.map g) = (T.truncateAtLevel φ S).map g ⊔ T.approx_tensor_pow φ (T.o.pow κ) := by
-  simp only [truncateAtLevel, SubspaceSystem.Sub.subspace_map_sup, sup_assoc, sup_eq_right.2 (map_shift_base_pow_le φ g)]
+  simp [truncateAtLevel, SubspaceSystem.Sub.subspace_map_sup, sup_assoc, sup_eq_right.2 (map_shift_base_pow_le φ g)]
 theorem rel_eq_iSup_nat_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) :
     T.rel S S' = ⨆ n : ℕ, T.rel (T.truncateAtLevel n S) (T.truncateAtLevel n S') := by
   rw [T.rel_eq_iSup_truncate S hS S' hS']
@@ -374,7 +396,9 @@ theorem rel_eq_iSup_nat_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) :
     rw [truncateAtLevel, truncateAtLevel, ← T.rel_sup_right_eq (S ⊔ _), sup_sup_sup_comm, sup_idem]
 theorem rel_truncateAtLevel_mono (S S' : T.Sub ι) :
     Monotone fun φ : ℝ ↦ T.rel (T.truncateAtLevel φ S) (T.truncateAtLevel φ S') := fun φ φ' h ↦ by
-  dsimp only; rw [← truncateAtLevel_idem_of_le h S, ← truncateAtLevel_idem_of_le h S']; exact T.rel_sup_sup_le _ _ _
+  dsimp only
+  rw [← truncateAtLevel_idem_of_le h S, ← truncateAtLevel_idem_of_le h S']
+  exact T.rel_sup_sup_le _ _ _
 /-- A closed subspace bounded by all integer-level truncations of another closed subspace is bounded by it. -/
 theorem le_of_forall_le_nat_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) (h : ∀ n : ℕ, S ≤ T.truncateAtLevel n S') : S ≤ S' :=
   T.strict <| (rel_eq_iSup_nat_truncate hS hS').trans <|

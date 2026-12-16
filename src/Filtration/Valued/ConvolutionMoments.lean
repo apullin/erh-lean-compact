@@ -29,21 +29,21 @@ theorem tendsto_real_Ici_left_approx (a : ℝ) :
     Tendsto (fun n : ℕ ↦ ρ.real (Ici (a - 1 / (n + 1)))) atTop (𝓝 (ρ.real (Ici a))) := by
   have e : ⋂ n : ℕ, Ici (a - 1 / ((n : ℝ) + 1)) = Ici a := by
     ext x
-    simp only [mem_iInter, mem_Ici]
+    simp only [mem_iInter]
     refine ⟨fun hx ↦ not_lt.1 fun hlt ↦ ?_,
       fun hx n ↦ (sub_le_self a Nat.one_div_pos_of_nat.le).trans hx⟩
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hlt)
-    linarith [hx n]
+    grind
   have h := tendsto_measure_real_iInter_antitone (ρ := ρ) (fun _ ↦ measurableSet_Ici) fun m n hmn ↦
     Ici_subset_Ici.2 (sub_le_sub_left (Nat.one_div_le_one_div hmn) a)
-  rwa [e] at h
+  simp_all
 
 theorem tendsto_real_Ici_nat_zero : Tendsto (fun n : ℕ ↦ ρ.real (Ici (n : ℝ))) atTop (𝓝 0) := by
   have e : ⋂ n : ℕ, Ici (n : ℝ) = ∅ := eq_empty_of_forall_notMem fun x hx ↦
     (exists_nat_gt x).elim fun n hn ↦ (mem_iInter.1 hx n).not_gt hn
   have h := tendsto_measure_real_iInter_antitone (ρ := ρ) (fun _ ↦ measurableSet_Ici) fun m n hmn ↦
     Ici_subset_Ici.2 (Nat.cast_le.2 hmn)
-  rwa [e, measureReal_empty] at h
+  simp_all
 
 theorem tendsto_real_Ici_neg_nat_univ :
     Tendsto (fun n : ℕ ↦ ρ.real (Ici (-n : ℝ))) atTop (𝓝 (ρ.real univ)) :=
@@ -57,11 +57,11 @@ private theorem integrable_weighted_measure_tail (h : MemLp (fun a : ℝ ↦ a) 
   rw [lintegral_rpow_eq_lintegral_meas_le_mul ρ (.of_forall fun a ↦ abs_nonneg a)
     measurable_abs.aemeasurable two_pos] at fin
   have profile_measurable : Measurable fun t ↦ ρ {a | t ≤ |a|} :=
-    Antitone.measurable fun s t hst ↦ measure_mono fun a (ha : t ≤ |a|) ↦ hst.trans ha
+    Antitone.measurable fun s t hst ↦ measure_mono fun a ha ↦ hst.trans ha
   refine (integrable_toReal_of_lintegral_ne_top (profile_measurable.mul (by fun_prop)).aemeasurable
     fun h' ↦ fin (ENNReal.mul_eq_top.2 (.inl ⟨by simp, h'⟩))).congr
-    ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t (ht : 0 < t) ↦ ?_))
-  norm_num [ENNReal.toReal_mul, measureReal_def, ht.le, mul_comm]
+    ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
+  norm_num [measureReal_def, ht.le, mul_comm]
 end FiniteMeasureTails
 
 private theorem integrableOn_Iio_of_integrable_reflect {v : ℝ → ℝ} (h : IntegrableOn (fun t ↦ v (-t)) (Ioi 0)) :
@@ -69,8 +69,7 @@ private theorem integrableOn_Iio_of_integrable_reflect {v : ℝ → ℝ} (h : In
   rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
   let m : MeasurableEmbedding fun x : ℝ ↦ -x := (Homeomorph.neg ℝ).measurableEmbedding
   rw [m.integrableOn_map_iff]
-  simp_rw [Function.comp_def, neg_preimage, neg_Iio, neg_zero]
-  exact h
+  simpa
 
 open ContinuousValuedLattice Real in
 theorem is_filtration_of_measure_tails {s : ℝ → L} (anti : Antitone s) (ρ : Measure ℝ) [IsFiniteMeasure ρ]
@@ -97,15 +96,15 @@ theorem is_filtration_of_measure_tails {s : ℝ → L} (anti : Antitone s) (ρ :
     rw [statusFlagWeight, norm_mul, norm_mul, norm_of_nonneg measureReal_nonneg,
       norm_of_nonneg measureReal_nonneg]
     exact mul_le_mul_of_nonneg_left
-      (measureReal_mono fun x (hx : a ≤ x) ↦ hx.trans (le_abs_self x)) (norm_nonneg _)
+      (measureReal_mono fun x hx ↦ hx.trans (le_abs_self x)) (norm_nonneg _)
   ·
     have hW : IntegrableOn (fun a ↦ -a * ρ.real {x | -a ≤ |x|}) (Iio 0) :=
-      integrableOn_Iio_of_integrable_reflect (by simpa only [neg_neg] using tail)
+      integrableOn_Iio_of_integrable_reflect (by simp_all)
     refine Integrable.mono hW (measurable_id.mul (measurable_const.sub hmeas)).aestronglyMeasurable
       (.of_forall fun a ↦ ?_)
     rw [hm, statusFlagWeight, ← measureReal_compl measurableSet_Ici, norm_mul, norm_mul, norm_neg,
       norm_of_nonneg measureReal_nonneg, norm_of_nonneg measureReal_nonneg]
-    exact mul_le_mul_of_nonneg_left (measureReal_mono fun x (hx : ¬ a ≤ x) ↦
+    exact mul_le_mul_of_nonneg_left (measureReal_mono fun x hx ↦
       (neg_le_neg (not_le.1 hx).le).trans (neg_le_abs x)) (norm_nonneg _)
 
 
@@ -142,7 +141,7 @@ variable {L : Type*} [NormalizedCompleteValuedLattice L]
 theorem step_inf_le_box_step_add (x y : ValuedFiltration L) a b : x.step a ⊓ y.step b ≤ (x ⊞₂ y).step (a + b) := by
   rw [filtration_box_step]
   exact le_iInf₂ fun c hc ↦
-    le_iSup_of_le a (inf_le_inf_left _ (y.anti (by linarith [mem_Iio.1 hc])))
+    le_iSup_of_le a (inf_le_inf_left _ (y.anti (by grind)))
 
 theorem eq_of_step_le_of_moment_le {x y : ValuedFiltration L} (h : ∀ a, x.step a ≤ y.step a) (hm : y.slopeMoment ≤ x.slopeMoment) :
     x = y :=
@@ -151,21 +150,23 @@ theorem eq_of_step_le_of_moment_le {x y : ValuedFiltration L} (h : ∀ a, x.step
 /-- A target filtration is the convolution if it dominates the pairwise step meets and its first moment is no larger than the sum. -/
 theorem box_eq_of_step_inf_le_of_moment_le {x y z : ValuedFiltration L} (h : ∀ a b, x.step a ⊓ y.step b ≤ z.step (a + b))
     (hm : z.slopeMoment ≤ x.slopeMoment + y.slopeMoment) : x ⊞₂ y = z :=
-  eq_of_step_le_of_moment_le (box_step_le_of_step_inf_le h) (by rw [slope_moment_box_add]; exact hm)
+  eq_of_step_le_of_moment_le (box_step_le_of_step_inf_le h) (by rw [slope_moment_box_add]
+                                                                simp_all)
 
 /-- Convolution is associative when the specified meets against steps distribute over the relevant finite joins. -/
 theorem box_assoc_of_finset_sup_distrib {x y z : ValuedFiltration L} (hd : ∀ (s : Finset ℝ) (c t : ℝ),
       (s.sup fun a ↦ x.step a ⊓ y.step (c - a)) ⊓ z.step t ≤
         s.sup fun a ↦ x.step a ⊓ y.step (c - a) ⊓ z.step t) :
     x ⊞₂ y ⊞₂ z = x ⊞₂ (y ⊞₂ z) := by
-  refine box_eq_of_step_inf_le_of_moment_le (fun a b ↦ ?_) (by simp only [slope_moment_box_add]; linarith)
+  refine box_eq_of_step_inf_le_of_moment_le (fun a b ↦ ?_) (by simp [slope_moment_box_add]
+                                                               linarith)
   rw [filtration_box_step x (y ⊞₂ z), inf_comm]
   refine le_iInf₂ fun d (hd' : d < a + b) ↦ ?_
   set c := (a + d - b) / 2 with hc
   have h : (x ⊞₂ y).step a ≤ ⨆ s : Finset ℝ, s.sup fun u ↦ x.step u ⊓ y.step (c - u) := by
     rw [filtration_box_step]
     exact (iInf₂_le c (mem_Iio.2 (by linarith))).trans
-      (iSup_le fun u ↦ le_iSup_of_le {u} (by rw [Finset.sup_singleton]))
+      (iSup_le fun u ↦ le_iSup_of_le {u} (by simp))
   refine (inf_le_inf_left _ h).trans ?_
   rw [NormalizedCompleteValuedLattice.inf_iSup_eq_of_directed (Monotone.directed_le fun _ _ ↦ Finset.sup_mono)]
   refine iSup_le fun s ↦ ?_
@@ -192,12 +193,12 @@ theorem is_filtration_of_summed_val_bounds {L' J} [NormalizedCompleteValuedLatti
       fun j _ ↦ (tendsto_val_step_nhdsWithin_left (y j) a).sub_const (val ((y j).step a)))
     simp only [sub_self, sum_const_zero, add_zero] at hg
     refine ge_of_tendsto hg (eventually_nhdsWithin_of_forall fun b hb ↦ ?_)
-    linarith [val_le_val_of_le (iInf₂_le (f := fun b (_ : b ∈ Iio a) ↦ s b) b hb), inc b a hb.le]
+    linarith [val_le_val_of_le (iInf₂_le (f := fun b _ ↦ s b) b hb), inc b a hb.le]
   · refine eq_top_of_total_valuation_le_val (le_of_tendsto' (x := (atTop : Filter ℝ))
       (f := fun a ↦ totalValuation L - ∑ j, (totalValuation L' - val ((y j).step (-a)))) ?_ fun a ↦ ?_)
     · have h := fun j ↦ tendsto_val_iSup_of_monotone (a := fun a ↦ (y j).step (-a))
         fun a b hab ↦ (y j).anti (neg_le_neg hab)
-      simp only [neg_surjective.iSup_comp, top] at h
+      simp [neg_surjective.iSup_comp, top] at h
       simpa [totalValuation] using (tendsto_const_nhds (x := totalValuation L)).sub (tendsto_finsetSum univ
         fun j _ ↦ (tendsto_const_nhds (x := totalValuation L')).sub (h j))
     · linarith [lo (-a), val_le_val_of_le (le_iSup s (-a))]
@@ -207,17 +208,17 @@ theorem is_filtration_of_summed_val_bounds {L' J} [NormalizedCompleteValuedLatti
     · exact (val_le_val_of_le (iInf_le s a)).trans (hi a)
   · refine Integrable.mono' (integrable_finsetSum univ fun j _ ↦ (y j).integrable_pos_valuation_tail)
       (measurable_id.mul hmeas).aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioi).2
-        (Eventually.of_forall fun a (ha : 0 < a) ↦ ?_))
+        (Eventually.of_forall fun a ha ↦ ?_))
     simpa [abs_of_pos ha, abs_of_nonneg (val_nonneg_of_normalized _), ← mul_sum] using
       mul_le_mul_of_nonneg_left (hi a) ha.le
   · refine Integrable.mono' (integrable_finsetSum univ fun j _ ↦ (y j).integrable_neg_valuation_deficit.neg)
       (measurable_id.mul (measurable_const.sub hmeas)).aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_Iio).2
-        (Eventually.of_forall fun a (ha : a < 0) ↦ ?_))
+        (Eventually.of_forall fun a ha ↦ ?_))
     rw [Real.norm_eq_abs, abs_mul, abs_of_neg ha,
       abs_of_nonneg (sub_nonneg.2 (val_le_total_valuation _))]
-    simp only [Pi.neg_apply, neg_mul, sum_neg_distrib, ← mul_sum]
-    nlinarith [lo a]
+    simp [Pi.neg_apply, sum_neg_distrib, ← mul_sum]
+    simp_all
 
 theorem slope_moment_eq_integral_centered_val (x : ValuedFiltration L) :
     x.slopeMoment = ∫ a, (val (x.step a) - if a ≤ 0 then totalValuation L else 0) := by
@@ -249,19 +250,19 @@ private theorem tail_bound_of_integral_comparison [IsFiniteMeasure μ] (h₁ : I
     (h : ∀ c, ∫ t, max (t - c) 0 ∂μ ≤ ∫ t, max (t - c) 0 ∂μ') c :
     μ.real {t | c + 1 ≤ t} ≤ exp (-2 * c) * ∫ t, exp (2 * t) ∂μ' := by
   have pointwise_bound : ∀ t, max (t - c) 0 ≤ exp (-2 * c) * exp (2 * t) := fun t ↦ by
-    rw [← exp_add]; exact (pos_part_le_exp_two_mul _).trans_eq (by ring_nf)
-  have i' :=
-    (h₂.const_mul _).mono'
-      ((continuous_id.sub continuous_const).max continuous_const).aestronglyMeasurable
-      (ae_of_all _ fun t ↦ by rw [norm_of_nonneg (le_max_right _ _)]; exact pointwise_bound t)
+    rw [← exp_add]
+    exact (pos_part_le_exp_two_mul _).trans_eq (by ring_nf)
   have scaled_weight_class_count_le := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun t ↦ le_max_right (t - c) 0)
     (h₁.sub (integrable_const c)).pos_part 1
   calc μ.real {t | c + 1 ≤ t} ≤ μ.real {t | 1 ≤ max (t - c) 0} :=
         measureReal_mono fun t (ht : c + 1 ≤ t) ↦
           show 1 ≤ max (t - c) 0 from le_max_of_le_left (by linarith)
-    _ ≤ ∫ t, max (t - c) 0 ∂μ := by simpa using scaled_weight_class_count_le
+    _ ≤ ∫ t, max (t - c) 0 ∂μ := by simp_all
     _ ≤ ∫ t, max (t - c) 0 ∂μ' := h c
-    _ ≤ ∫ t, exp (-2 * c) * exp (2 * t) ∂μ' := integral_mono i' (h₂.const_mul _) pointwise_bound
+    _ ≤ ∫ t, exp (-2 * c) * exp (2 * t) ∂μ' := integral_mono ((h₂.const_mul _).mono'
+      ((continuous_id.sub continuous_const).max continuous_const).aestronglyMeasurable
+      (ae_of_all _ fun t ↦ by rw [norm_of_nonneg (le_max_right _ _)]
+                              exact pointwise_bound t)) (h₂.const_mul _) pointwise_bound
     _ = _ := integral_const_mul _ _
 
 open Real in
@@ -270,15 +271,6 @@ theorem integrable_exp_of_stop_loss_le [IsFiniteMeasure μ] (h₁ : Integrable (
     (h₂ : Integrable (fun t ↦ exp (2 * t)) μ')
     (h : ∀ c, ∫ t, max (t - c) 0 ∂μ ≤ ∫ t, max (t - c) 0 ∂μ') : Integrable exp μ := by
   set K := ∫ t, exp (2 * t) ∂μ'
-  have hPointwiseRewrite : ∀ t, ENNReal.ofReal (exp t) ≤
-      1 + ∑' k : ℕ,
-        {t : ℝ | (k : ℝ) ≤ t}.indicator (fun _ ↦ ENNReal.ofReal (exp (k + 1))) t := by
-    intro t
-    rcases lt_or_ge t 0 with ht | ht
-    · exact le_add_right (ENNReal.ofReal_le_one.2 (exp_le_one_iff.2 ht.le))
-    · refine le_add_left (le_trans ?_ (ENNReal.le_tsum ⌊t⌋₊))
-      rw [indicator_of_mem (s := {s : ℝ | (⌊t⌋₊ : ℝ) ≤ s}) (Nat.floor_le ht)]
-      exact ENNReal.ofReal_le_ofReal (exp_le_exp.2 (Nat.lt_floor_add_one t).le)
   have htail : ∀ k : ℕ,
       μ {t | (k : ℝ) ≤ t} ≤ ENNReal.ofReal (exp (-2 * ((k : ℝ) - 1)) * K) := by
     intro k
@@ -291,18 +283,23 @@ theorem integrable_exp_of_stop_loss_le [IsFiniteMeasure μ] (h₁ : Integrable (
   calc ∫⁻ t, ENNReal.ofReal (exp t) ∂μ
       ≤ ∫⁻ t, (1 + ∑' k : ℕ,
           {t : ℝ | (k : ℝ) ≤ t}.indicator (fun _ ↦ ENNReal.ofReal (exp (k + 1))) t) ∂μ :=
-        lintegral_mono hPointwiseRewrite
+        lintegral_mono (by
+    intro t
+    rcases lt_or_ge t 0 with ht | ht
+    · exact le_add_right (ENNReal.ofReal_le_one.2 (exp_le_one_iff.2 ht.le))
+    · refine le_add_left (le_trans ?_ (ENNReal.le_tsum ⌊t⌋₊))
+      rw [indicator_of_mem (s := {s : ℝ | (⌊t⌋₊ : ℝ) ≤ s}) (Nat.floor_le ht)]
+      exact ENNReal.ofReal_le_ofReal (exp_le_exp.2 (Nat.lt_floor_add_one t).le))
     _ = μ univ + ∑' k : ℕ, ENNReal.ofReal (exp (k + 1)) * μ {t | (k : ℝ) ≤ t} := by
         rw [lintegral_add_left measurable_const, lintegral_one,
           lintegral_tsum fun k ↦ (measurable_const.indicator (hms k)).aemeasurable]
-        simp_rw [lintegral_indicator_const (hms _)]
+        simp_all
     _ ≤ μ univ +
         ∑' k : ℕ, ENNReal.ofReal (K * exp 3) * ENNReal.ofReal (exp (-1)) ^ k := by
         refine add_le_add le_rfl (ENNReal.tsum_le_tsum fun k ↦ ?_)
         refine (mul_le_mul' le_rfl (htail k)).trans_eq ?_
         rw [← ENNReal.ofReal_mul (exp_pos _).le, ← ENNReal.ofReal_pow (exp_pos _).le,
           ← ENNReal.ofReal_mul (by positivity), ← exp_nat_mul]
-        congr 1
         rw [← mul_assoc, ← exp_add, mul_assoc, ← exp_add]
         ring_nf
     _ = μ univ + ENNReal.ofReal (K * exp 3) * (1 - ENNReal.ofReal (exp (-1)))⁻¹ := by
@@ -313,9 +310,7 @@ theorem integrable_exp_of_stop_loss_le [IsFiniteMeasure μ] (h₁ : Integrable (
 private theorem integral_neg_excess_eq_sub_moment {κ : Measure ℝ} [IsProbabilityMeasure κ]
     (branchPlace : Integrable (fun t ↦ t) κ) c :
     ∫ t, max (-t - c) 0 ∂κ = ∫ t, max (t - -c) 0 ∂κ - (∫ t, t ∂κ + c) := by
-  have e : ∀ t : ℝ, max (-t - c) 0 = max (t - -c) 0 - (t + c) := fun t ↦ by
-    rw [show -t - c = -(t + c) by ring, sub_neg_eq_add]
-    linarith [max_zero_sub_max_neg_zero_eq_self (t + c)]
+  have e : ∀ t : ℝ, max (-t - c) 0 = max (t - -c) 0 - (t + c) := by grind
   simp_rw [e]
   rw [integral_sub (f := fun t ↦ max (t - -c) 0) (g := fun t ↦ t + c)
     (branchPlace.sub (integrable_const _)).pos_part (branchPlace.add (integrable_const c)),
@@ -329,24 +324,22 @@ theorem integrable_abs_pow_of_stop_loss_order [IsProbabilityMeasure μ] [IsProba
     (mean : ∫ t, t ∂μ = ∫ t, t ∂μ')
     (h : ∀ c, ∫ t, max (t - c) 0 ∂μ ≤ ∫ t, max (t - c) 0 ∂μ') (n : ℕ) :
     Integrable (fun t ↦ |t| ^ n) μ := by
-  have hComparisonMeasureMeanIntegrable : Integrable (fun t ↦ t) μ' := by
-    simpa using
-      integrable_pow_of_integrable_exp_mul (X := fun t ↦ t) one_ne_zero (h₂ 1) (h₂ (-1)) 1
   have hUniformUpperOrConvexity := integrable_exp_of_stop_loss_le h₁ (h₂ 2) h
   have hWeightedTailMeasurable : Measurable fun t : ℝ ↦ -t := measurable_neg
   have hActionCompatibility : ∀ {κ : Measure ℝ} {g : ℝ → ℝ}, Continuous g →
       (Integrable g (κ.map fun t ↦ -t) ↔ Integrable (fun t ↦ g (-t)) κ) := fun hg ↦
     integrable_map_measure hg.aestronglyMeasurable hWeightedTailMeasurable.aemeasurable
-  have hUniformPointwiseBound : Integrable (fun t ↦ exp (-t)) μ := by
+  exact integrable_pow_abs_of_integrable_exp_mul (X := fun t ↦ t) one_ne_zero
+    (by simpa using hUniformUpperOrConvexity) (by simpa using (by
     refine (hActionCompatibility continuous_exp).1 (integrable_exp_of_stop_loss_le (μ' := μ'.map fun t ↦ -t)
       ((hActionCompatibility continuous_id).2 h₁.neg) ((hActionCompatibility (by fun_prop)).2 ?_) fun c ↦ ?_)
     · simpa using h₂ (-2)
     · rw [integral_map hWeightedTailMeasurable.aemeasurable (by fun_prop),
         integral_map hWeightedTailMeasurable.aemeasurable (by fun_prop),
-        integral_neg_excess_eq_sub_moment h₁, integral_neg_excess_eq_sub_moment hComparisonMeasureMeanIntegrable, mean]
-      linarith [h (-c)]
-  exact integrable_pow_abs_of_integrable_exp_mul (X := fun t ↦ t) one_ne_zero
-    (by simpa using hUniformUpperOrConvexity) (by simpa using hUniformPointwiseBound) n
+        integral_neg_excess_eq_sub_moment h₁, integral_neg_excess_eq_sub_moment (by
+    simpa using
+      integrable_pow_of_integrable_exp_mul (X := fun t ↦ t) one_ne_zero (h₂ 1) (h₂ (-1)) 1), mean]
+      linarith [h (-c)])) n
 end SlopeExcessIntegrals
 
 section HasAllAbsoluteMoments
@@ -364,7 +357,7 @@ private theorem abs_add_pow_le_pow_mul_sum (a b : ℝ) n : |a + b| ^ n ≤ 2 ^ n
 
 private theorem integrable_continuous_of_bounded {F G : Ω → ℝ} (hG : Integrable G ν) (hF : Measurable F)
     (h : ∀ ω, |F ω| ≤ G ω) : Integrable F ν :=
-  hG.mono' hF.aestronglyMeasurable (ae_of_all _ fun ω ↦ by simpa [Real.norm_eq_abs] using h ω)
+  hG.mono' hF.aestronglyMeasurable (ae_of_all _ fun ω ↦ by simp_all)
 
 namespace HasAllAbsoluteMoments
 theorem integrable_of_moment_or_weight (h : HasAllAbsoluteMoments ν f) : Integrable f ν :=
@@ -377,16 +370,16 @@ theorem add (hf : HasAllAbsoluteMoments ν f) (hg : HasAllAbsoluteMoments ν g) 
   ⟨hf.profile_measurable.add hg.profile_measurable, fun n ↦ integrable_continuous_of_bounded
     (((hf.int n).add (hg.int n)).const_mul (2 ^ n))
     ((continuous_abs.measurable.comp (hf.profile_measurable.add hg.profile_measurable)).pow_const n)
-    fun ω ↦ by rw [abs_pow, abs_abs]; exact abs_add_pow_le_pow_mul_sum _ _ n⟩
+    fun ω ↦ by rw [abs_pow, abs_abs]
+               exact abs_add_pow_le_pow_mul_sum _ _ n⟩
 
 theorem mul (hf : HasAllAbsoluteMoments ν f) (hg : HasAllAbsoluteMoments ν g) : HasAllAbsoluteMoments ν fun ω ↦ f ω * g ω :=
   ⟨hf.profile_measurable.mul hg.profile_measurable, fun n ↦ integrable_continuous_of_bounded ((hf.int (2 * n)).add (hg.int (2 * n)))
     ((continuous_abs.measurable.comp (hf.profile_measurable.mul hg.profile_measurable)).pow_const n)
     fun ω ↦ by
       rw [abs_pow, abs_abs, abs_mul, mul_pow]
-      simp only [Pi.add_apply, pow_mul']
-      nlinarith [sq_nonneg (|f ω| ^ n - |g ω| ^ n), pow_nonneg (abs_nonneg (f ω)) n,
-        pow_nonneg (abs_nonneg (g ω)) n]⟩
+      simp [pow_mul']
+      nlinarith⟩
 
 variable [IsFiniteMeasure ν]
 /-- Forms the difference of the two profiles or supplies closure under that difference. -/
@@ -394,7 +387,7 @@ theorem subtractProfiles (hf : HasAllAbsoluteMoments ν f) (hg : HasAllAbsoluteM
   simpa [sub_eq_add_neg] using hf.add ⟨hg.profile_measurable.neg, fun n ↦ by simpa using hg.int n⟩
 
 theorem pow (hf : HasAllAbsoluteMoments ν f) n : HasAllAbsoluteMoments ν fun ω ↦ f ω ^ n :=
-  ⟨hf.profile_measurable.pow_const n, fun k ↦ by simpa [abs_pow, ← pow_mul] using hf.int (n * k)⟩
+  ⟨hf.profile_measurable.pow_const n, fun k ↦ by simpa [← pow_mul] using hf.int (n * k)⟩
 
 theorem joinVal {J} s {X : J → Ω → ℝ} (h : ∀ j ∈ s, HasAllAbsoluteMoments ν (X j)) :
     HasAllAbsoluteMoments ν fun ω ↦ ∑ j ∈ s, X j ω := by
@@ -407,17 +400,16 @@ private theorem even_pow_tangent_le_shifted_pow (m : ℕ) (v x : ℝ) :
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp
   have ev := even_two_mul m
-  have hOddTangentExponent : Odd (2 * m - 1) := ⟨m - 1, by omega⟩
+  have hOddTangentExponent : Odd (2 * m - 1) := by grind
   wlog statusFlagWeight : 0 ≤ v generalizing v x
   · have := this (-v) (-x) (by linarith)
     rwa [← neg_add, ev.neg_pow, ev.neg_pow, hOddTangentExponent.neg_pow, neg_mul_neg] at this
   rcases le_or_gt 0 (2 * v + x) with h | h
   · have := pow_add_mul_le_add_pow statusFlagWeight h (2 * m)
-    push_cast at this
-    linear_combination this
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have e : v ^ (2 * m) = v ^ (2 * m - 1) * v := by rw [← pow_succ]; congr 1; omega
-  rw [e]
+    grind
+  have hm' : (1 : ℝ) ≤ m := by simpa
+  have e : v ^ (2 * m) = v ^ (2 * m - 1) * v := by rw [← pow_succ]
+                                                   grind
   nlinarith [ev.pow_nonneg (v + x),
     mul_nonneg (pow_nonneg statusFlagWeight (2 * m - 1)) (by nlinarith : 0 ≤ -(v + 2 * m * x))]
 
@@ -425,12 +417,12 @@ private theorem abs_sum_mixed_pows_le (a b : ℝ) n :
     |∑ i ∈ Finset.range n, a ^ i * b ^ (n - 1 - i)| ≤ n * max |a| |b| ^ (n - 1) := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans <|
     (Finset.sum_le_card_nsmul _ _ (max |a| |b| ^ (n - 1)) fun i hi ↦ ?_).trans_eq (by simp)
-  rw [Finset.mem_range] at hi
   rw [abs_mul, abs_pow, abs_pow]
   refine (mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) (le_max_left _ |b|) _)
     (pow_le_pow_left₀ (abs_nonneg _) (le_max_right |a| _) _)
     (by positivity) (by positivity)).trans_eq ?_
-  rw [← pow_add]; congr 1; omega
+  rw [← pow_add]
+  grind
 
 private theorem abs_add_even_pow_le_weighted m v x {δ : ℝ} (hδ : 0 < δ) :
     (|v| + |x|) ^ (2 * m) ≤
@@ -439,7 +431,8 @@ private theorem abs_add_even_pow_le_weighted m v x {δ : ℝ} (hδ : 0 < δ) :
   rcases le_total |x| (δ * |v|) with h | h
   · exact (pow_le_pow_left₀ (by positivity) (by linarith) _).trans
       (le_add_of_nonneg_right (by positivity))
-  · have : |v| ≤ δ⁻¹ * |x| := by rw [inv_mul_eq_div, le_div_iff₀ hδ]; linarith
+  · have : |v| ≤ δ⁻¹ * |x| := by rw [inv_mul_eq_div, le_div_iff₀ hδ]
+                                 linarith
     exact (pow_le_pow_left₀ (by positivity) (by linarith) _).trans
       (le_add_of_nonneg_left (by positivity))
 
@@ -450,15 +443,12 @@ private theorem mul_shifted_odd_pow_le_expansion_bound (m : ℕ) (v x : ℝ) {δ
   have hg := geom_sum₂_mul (v + x) v (2 * m + 1)
   have hb := abs_sum_mixed_pows_le (v + x) v (2 * m + 1)
   generalize (∑ i ∈ Finset.range (2 * m + 1), (v + x) ^ i * v ^ (2 * m + 1 - 1 - i)) = S at hg hb
-  rw [Nat.add_sub_cancel] at hb
   push_cast at hb
-  have hmax : max |v + x| |v| ≤ |v| + |x| := max_le (abs_add_le v x) (by linarith [abs_nonneg x])
+  have hmax : max |v + x| |v| ≤ |v| + |x| := by grind
   have h1 : S ≤ (2 * m + 1) * (|v| + |x|) ^ (2 * m) :=
     (le_abs_self S).trans (hb.trans (by gcongr))
-  have h2 := abs_add_even_pow_le_weighted m v x hδ
-  have h3 := mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity)))
-    (sq_nonneg x)
-  linear_combination h3 - x * hg
+  linear_combination (mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left (abs_add_even_pow_le_weighted m v x hδ) (by positivity)))
+    (sq_nonneg x)) - x * hg
 
 /-- Mixed linear moment cancellation and the variance identity bound the odd mixed moment by a lower even moment and the noise remainder. -/
 theorem mixed_moment_le_variance_remainder [IsFiniteMeasure ν] {X V : Ω → ℝ} (hX : HasAllAbsoluteMoments ν X)
@@ -476,7 +466,7 @@ theorem mixed_moment_le_variance_remainder [IsFiniteMeasure ν] {X V : Ω → �
   have hMomentMajorantIntegrable := (hWeightedVarianceTerm.add hScaledNoiseMomentIntegrable).const_mul (2 * m + 1 : ℝ)
   have finite_alphabet_instance := integral_mono (hX.mul ((hV.add hX).pow (2 * m + 1))).integrable_of_moment_or_weight (hOddMixedMomentIntegrable.add hMomentMajorantIntegrable)
     fun ω ↦ mul_shifted_odd_pow_le_expansion_bound m (V ω) (X ω) hδ
-  simp only [Pi.add_apply] at finite_alphabet_instance hMomentMajorantIntegrable
+  simp at finite_alphabet_instance hMomentMajorantIntegrable
   rw [integral_add hOddMixedMomentIntegrable hMomentMajorantIntegrable, integral_const_mul, integral_add hWeightedVarianceTerm hScaledNoiseMomentIntegrable, integral_const_mul,
     integral_const_mul, mixedDigitLinearMoment, var, zero_add] at finite_alphabet_instance
   have alphabet_auxiliary_instance : ∫ ω, (V ω ^ (2 * m) + 2 * m * (X ω * V ω ^ (2 * m - 1))) ∂ν ≤
@@ -500,14 +490,17 @@ theorem even_sum_moment_le_variance_bound [IsFiniteMeasure ν] {J} [Fintype J] {
   have hU := HasAllAbsoluteMoments.joinVal univ fun j _ ↦ hX j
   have key := fun j ↦
     mixed_moment_le_variance_remainder (hX j) (hU.subtractProfiles (hX j)) (hc j) hδ m (mixedDigitLinearMoment j) (var j)
-  simp only [sub_add_cancel] at key
+  simp at key
   have e : ∫ ω, (∑ i, X i ω) ^ (2 * m + 2) ∂ν =
       ∑ j, ∫ ω, X j ω * (∑ i, X i ω) ^ (2 * m + 1) ∂ν := by
     rw [← integral_finsetSum _ fun j _ ↦ ((hX j).mul (hU.pow _)).integrable_of_moment_or_weight]
-    congr 1; funext ω; rw [← sum_mul]; ring
+    congr 1
+    funext ω
+    rw [← sum_mul]
+    ring
   rw [e]
   refine (sum_le_sum fun j _ ↦ key j).trans_eq ?_
-  simp only [← mul_sum, sum_add_distrib, ← sum_mul]
+  simp [← mul_sum, sum_add_distrib, ← sum_mul]
 end HasAllAbsoluteMoments
 
 open Measure in
@@ -527,11 +520,11 @@ theorem exists_measure_of_dominated_additive {α} [MeasurableSpace α] (m : Meas
     have fin : ∀ N, q (⋃ i ∈ Finset.range N, f i) = ∑ i ∈ Finset.range N, q (f i) := by
       intro N
       induction N with
-      | zero => simp [q0]
+      | zero => simp_all
       | succ N ih =>
         rw [Finset.range_add_one, Finset.set_biUnion_insert,
           add _ _ (hf N) (Finset.measurableSet_biUnion _ fun i _ ↦ hf i)
-            (disjoint_iUnion₂_right.2 fun i hi ↦ hd (by simp at hi; omega)),
+            (disjoint_iUnion₂_right.2 fun i hi ↦ hd (by aesop)),
           ih, Finset.sum_insert (by simp)]
     have ht : ∀ N, MeasurableSet (⋃ i ≥ N, f i) :=
       fun N ↦ .iUnion fun i ↦ .iUnion fun _ ↦ hf i
@@ -539,27 +532,24 @@ theorem exists_measure_of_dominated_additive {α} [MeasurableSpace α] (m : Meas
       intro N
       have hU : (⋃ i, f i) = (⋃ i ∈ Finset.range N, f i) ∪ ⋃ i ≥ N, f i := by
         ext ω
-        simp only [mem_iUnion, mem_union, Finset.mem_range, exists_prop]
+        simp 
         grind
       rw [hU, add _ _ (Finset.measurableSet_biUnion _ fun i _ ↦ hf i) (ht N)
         (disjoint_iUnion₂_left.2 fun i hi ↦ disjoint_iUnion₂_right.2 fun j hj ↦
-          hd (by simp at hi; omega)), fin N, add_sub_cancel_right]
-    have tail : Tendsto (fun N ↦ q (⋃ i ≥ N, f i)) atTop (𝓝 0) := by
-      have hm := tendsto_measure_biUnion_Ici_zero_of_pairwise_disjoint (μ := m)
-        (fun i ↦ (hf i).nullMeasurableSet) hd
-      have hr : Tendsto (fun N ↦ m.real (⋃ i ≥ N, f i)) atTop (𝓝 0) := by
+          hd (by grind)), fin N, add_sub_cancel_right]
+    have tail : Tendsto (fun N ↦ q (⋃ i ≥ N, f i)) atTop (𝓝 0) := tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by
         simpa [Function.comp_def, measureReal_def] using
-          (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hm
-      exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr
+          (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (tendsto_measure_biUnion_Ici_zero_of_pairwise_disjoint (μ := m)
+        (fun i ↦ (hf i).nullMeasurableSet) hd))
         (fun N ↦ h0 _ (ht N)) fun N ↦ le _ (ht N)
     rw [hasSum_iff_tendsto_nat_of_nonneg (fun i ↦ h0 _ (hf i))]
     simpa [split] using (tendsto_const_nhds (x := q (⋃ i, f i))).sub tail
-  refine ⟨ofMeasurable (fun s _ ↦ ENNReal.ofReal (q s)) (by simp [q0]) fun f hf hd ↦ ?_,
+  refine ⟨ofMeasurable (fun s _ ↦ ENNReal.ofReal (q s)) (by simp_all) fun f hf hd ↦ ?_,
     ⟨?_⟩, fun I hI ↦ ?_⟩
-  · show ENNReal.ofReal (q (⋃ i, f i)) = ∑' i, ENNReal.ofReal (q (f i))
-    rw [← (hsum f hf hd).tsum_eq,
+  · rw [← (hsum f hf hd).tsum_eq,
       ENNReal.ofReal_tsum_of_nonneg (fun i ↦ h0 _ (hf i)) (hsum f hf hd).summable]
-  · rw [ofMeasurable_apply _ MeasurableSet.univ]; exact ENNReal.ofReal_lt_top
+  · rw [ofMeasurable_apply _ MeasurableSet.univ]
+    simp
   · rw [measureReal_def, ofMeasurable_apply _ hI, ENNReal.toReal_ofReal (h0 I hI)]
 
 end Shukta

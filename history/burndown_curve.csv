@@ -32,3 +32,4 @@ timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
 2026-12-16T05:20:40Z,r30,299,331935,5457830,-91712,14 refactors (wave 6) + 6 MetaGolfer results; axioms std-3
 2026-12-16T05:37:10Z,r31,299,324548,5333470,-124360,merge 5-pass NumberFieldTransfer chapter (22 files; 3 cross-boundary lemma repairs); axioms std-3
 2026-12-16T06:53:29Z,r32,299,319374,5258923,-74547,12 refactors (11 salvaged) + 10 MetaGolfer; MeasuredCells reverted (helper-def change); axioms std-3
+2026-12-16T11:04:26Z,r33,299,312606,5136270,-122653,"21 refactors (+, first mixed-fleet cycle; NFT open) + 62 MetaGolfer round-2; 1 race lemma restored, 2 reverted; overnight 3-CPU cap; axioms std-3"

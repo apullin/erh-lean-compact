@@ -27,14 +27,14 @@ private lemma sum_weighted_values_eq_sum_fibers (G : C → ValuationLaurentAlgeb
   rw [sum_comm]
   refine sum_congr rfl fun s _ ↦ ?_
   rw [sum_eq_single_of_mem (c s) (hT s)]
-  · rw [prop_indicator_eq_one_of rfl, one_mul]
+  · simp
   · intro k _ hk
     rw [prop_indicator_eq_zero_of_not (Ne.symm hk), zero_mul, mul_zero]
 
 lemma divisorPairWeight (h : HaveEqualWeightedFibers c v n v') (G : C → ValuationLaurentAlgebra) : ∑ s, G (c s) * v s = ∑ a, G (n a) * v' a := by
   rw [sum_weighted_values_eq_sum_fibers G (T := univ.image c ∪ univ.image n) fun s ↦ mem_union_left _ (mem_image_of_mem _ (mem_univ _)),
     sum_weighted_values_eq_sum_fibers (c := n) (v := v') G fun a ↦ mem_union_right _ (mem_image_of_mem _ (mem_univ _))]
-  exact sum_congr rfl fun k _ ↦ by rw [h k]
+  exact sum_congr rfl fun k _ ↦ by aesop
 
 lemma indexedSubspaceProduct {S : J → Type} [∀ j, Fintype (S j)] {c : ∀ j, S j → C} {v : ∀ j, S j → ValuationLaurentAlgebra} {n : J → A → C}
     {v' : J → A → ValuationLaurentAlgebra} (h : ∀ j, HaveEqualWeightedFibers (c j) (v j) (n j) (v' j)) :
@@ -73,9 +73,8 @@ lemma status_counts_reindex_eq (e : U' ≃ U) (st : U → ValuationSplitState) :
   exact e.sum_comp fun v ↦ if st v = some b then 1 else 0
 lemma status_counts_sum_none_eq (st : U → ValuationSplitState) : statusCounts (Sum.elim st fun _ : U' ↦ none) = statusCounts st := by
   funext b
-  simp only [statusCounts, card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte,
-    sum_const_zero, add_zero]
-  exact sum_congr rfl fun a _ ↦ by congr
+  simp only [statusCounts, card_filter, Fintype.sum_sum_type, Sum.elim_inr, reduceCtorEq, ↓reduceIte, sum_const_zero]
+  rfl
 lemma status_counts_prod_eq_sum (st : J × U → ValuationSplitState) : statusCounts st = ∑ j, statusCounts fun v ↦ st (j, v) := by
   funext b
   simp only [statusCounts, card_filter, Finset.sum_apply, Fintype.sum_prod_type]
@@ -84,7 +83,8 @@ lemma weighted_status_sum_eq_sum_prod (L : Y → ValuationLaurentAlgebra) (g : Y
     ∑ y, L y * ∑ st : U → ValuationSplitState, G (statusCounts st) * ∏ v, g y v (st v) =
       ∑ t : Y × (U → ValuationSplitState), G (statusCounts t.2) * (L t.1 * ∏ v, g t.1 v (t.2 v)) := by
   rw [Fintype.sum_prod_type]
-  exact sum_congr rfl fun y _ ↦ by rw [mul_sum]; exact sum_congr rfl fun st _ ↦ mul_left_comm _ _ _
+  exact sum_congr rfl fun y _ ↦ by rw [mul_sum]
+                                   ring
 end
 
 namespace HasFixedStatusDecomposition
@@ -109,12 +109,9 @@ lemma zeroPadBits (h : HasFixedStatusDecomposition D i p U m w w' n) U' [Fintype
   refine ⟨Y, inferInstance, L, fun y ↦ Sum.elim (I y) fun _ ↦ True,
     fun y ↦ Sum.elim (g y) fun _ s ↦ unitStep (s = none), hL, hN, fun y v ↦ ?_, ?_, ?_⟩
   · cases v with
-    | inl u => exact hT y u
+    | inl u => simp_all
     | inr _ => exact IsValuationIndicatorSplit.pad_with_identity p
-  · rw [hw]
-    refine sum_congr rfl fun y _ ↦ ?_
-    rw [Fintype.prod_sum_type]
-    simp
+  · simp_all
   · intro G
     rw [← hG G]
     refine sum_congr rfl fun y _ ↦ congrArg (L y * ·) ?_
@@ -123,22 +120,19 @@ lemma zeroPadBits (h : HasFixedStatusDecomposition D i p U m w w' n) U' [Fintype
     have key : ∀ t : U' → ValuationSplitState,
         G (statusCounts (Sum.elim s t)) * ∏ v, Sum.elim (g y) (fun _ (x : ValuationSplitState) ↦ (unitStep (x = none) : ValuationLaurentAlgebra)) v (Sum.elim s t v)
           = unitStep (t = fun _ ↦ none) * (G (statusCounts (Sum.elim s t)) * ∏ u, g y u (s u)) := fun t ↦ by
-      rw [Fintype.prod_sum_type]
-      simp only [Sum.elim_inl, Sum.elim_inr]
+      simp 
       rw [prod_prop_indicator, prop_indicator_congr_iff (p := ∀ x, t x = none) (q := t = fun _ ↦ none)
-        ⟨fun h ↦ funext h, fun h x ↦ by rw [h]⟩]
+        ⟨fun h ↦ funext h, fun h x ↦ by simp_all⟩]
       ring
     refine (sum_congr rfl fun t _ ↦ key t).trans ?_
     rw [sum_indicator_eq_right_apply, status_counts_sum_none_eq]
 
-lemma fin (h : HasFixedStatusDecomposition D i p U m w w' n) (hu : card U ≤ u) : HasFixedStatusDecomposition D i p (Fin u) m w w' n := by
-  exact (h.zeroPadBits (Fin (u - card U))).rename
-    (Fintype.equivOfCardEq (by simp only [Fintype.card_fin, Fintype.card_sum]; omega))
+lemma fin (h : HasFixedStatusDecomposition D i p U m w w' n) (hu : card U ≤ u) : HasFixedStatusDecomposition D i p (Fin u) m w w' n := (h.zeroPadBits (Fin (u - card U))).rename
+    (Fintype.equivOfCardEq (by simp_all))
 
 lemma finiteProduct {w : J → ValuationLaurentAlgebra} {w' : J → A → ValuationLaurentAlgebra} {n : J → A → Bool → ℕ} (h : ∀ j, HasFixedStatusDecomposition D i p U m (w j) (w' j) (n j)) :
     HasFixedStatusDecomposition D i p (J × U) (card J * m) (∏ j, w j) (fun a : J → A ↦ ∏ j, w' j (a j)) fun a ↦ ∑ j, n j (a j) := by
   choose Y hY L I g hL hN hT hw hG using h
-  let _ : ∀ j, Fintype (Y j) := hY
   refine ⟨∀ j, Y j, inferInstance, fun y ↦ ∏ j, L j (y j), fun y v ↦ I v.1 (y v.1) v.2,
     fun y v ↦ g v.1 (y v.1) v.2, fun y ↦ HasValuationSupportIn.finiteProduct fun j _ ↦ hL j (y j), ?_, fun y v ↦ hT v.1 (y v.1) v.2, ?_, ?_⟩
   · calc ∑ y : (∀ j, Y j), radialNorm D (∏ j, L j (y j)) ≤ ∑ y : (∀ j, Y j), ∏ j, radialNorm D (L j (y j)) :=
@@ -154,14 +148,13 @@ lemma finiteProduct {w : J → ValuationLaurentAlgebra} {w' : J → A → Valuat
       have hk := hG j fun x ↦ unitStep (x = k)
       rw [weighted_status_sum_eq_sum_prod (L j) (g j) fun x ↦ unitStep (x = k)] at hk
       exact hk
-    have hCompanionIdentity := (HaveEqualWeightedFibers.indexedSubspaceProduct ht).divisorPairWeight fun f ↦ G (∑ j, f j)
     let e : (∀ j, Y j × (U → ValuationSplitState)) ≃ (∀ j, Y j) × (J × U → ValuationSplitState) :=
       { toFun := fun s ↦ (fun j ↦ (s j).1, fun v ↦ (s v.1).2 v.2)
         invFun := fun t j ↦ (t.1 j, fun u ↦ t.2 (j, u))
         left_inv := fun s ↦ rfl
         right_inv := fun t ↦ rfl }
     rw [weighted_status_sum_eq_sum_prod]
-    refine (Fintype.sum_equiv e _ _ fun s ↦ ?_).symm.trans hCompanionIdentity
+    refine (Fintype.sum_equiv e _ _ fun s ↦ ?_).symm.trans ((HaveEqualWeightedFibers.indexedSubspaceProduct ht).divisorPairWeight fun f ↦ G (∑ j, f j))
     show _ = G (statusCounts fun v : J × U ↦ (s v.1).2 v.2) *
       ((∏ j, L j (s j).1) * ∏ v : J × U, g v.1 (s v.1).1 v.2 ((s v.1).2 v.2))
     rw [status_counts_prod_eq_sum, prod_mul_distrib, Fintype.prod_prod_type]
@@ -170,28 +163,30 @@ lemma densitySubgraph {w : B → ValuationLaurentAlgebra} {w' : B → A → Valu
     (M : B → ValuationLaurentAlgebra) (he : ∀ b, HasValuationSupportIn 0 i (M b)) (hM : ∑ b, radialNorm D (M b) ≤ 2 ^ m') :
     HasFixedStatusDecomposition D i p U (m' + m) (∑ b, M b * w b) (fun a : B × A ↦ M a.1 * w' a.1 a.2) fun a ↦ n a.1 a.2 := by
   choose Y hY L I g hL hN hT hw hG using h
-  let _ : ∀ b, Fintype (Y b) := hY
   refine ⟨Σ b, Y b, inferInstance, fun x ↦ M x.1 * L x.1 x.2, fun x ↦ I x.1 x.2, fun x ↦ g x.1 x.2,
     fun x ↦ (he x.1).mul (hL x.1 x.2), ?_, fun x ↦ hT x.1 x.2, ?_, ?_⟩
   · calc ∑ x : (Σ b, Y b), radialNorm D (M x.1 * L x.1 x.2) ≤ ∑ x : (Σ b, Y b), radialNorm D (M x.1) * radialNorm D (L x.1 x.2) :=
           sum_le_sum fun x _ ↦ valuation_radial_norm_mul_le
-      _ = ∑ b, radialNorm D (M b) * ∑ y, radialNorm D (L b y) := by rw [Fintype.sum_sigma]; simp_rw [mul_sum]
+      _ = ∑ b, radialNorm D (M b) * ∑ y, radialNorm D (L b y) := by rw [Fintype.sum_sigma]
+                                                                    simp_rw [mul_sum]
       _ ≤ ∑ b, radialNorm D (M b) * 2 ^ m := sum_le_sum fun b _ ↦ mul_le_mul_of_nonneg_left (hN b) (radial_norm_nonneg _ _)
       _ = (∑ b, radialNorm D (M b)) * 2 ^ m := (sum_mul ..).symm
-      _ ≤ 2 ^ m' * 2 ^ m := mul_le_mul_of_nonneg_right hM (by positivity)
-      _ = 2 ^ (m' + m) := (pow_add ..).symm
+      _ ≤ 2 ^ m' * 2 ^ m := by simp_all
+      _ = 2 ^ (m' + m) := by ring
   · rw [Fintype.sum_sigma]
     refine sum_congr rfl fun b _ ↦ ?_
     rw [hw b, mul_sum]
-    simp only [mul_assoc]
+    ring
   · intro G
     rw [Fintype.sum_sigma, Fintype.sum_prod_type]
     refine sum_congr rfl fun b _ ↦ ?_
     calc ∑ y, M b * L b y * ∑ st : U → ValuationSplitState, G (statusCounts st) * ∏ v, g b y v (st v)
         = M b * ∑ y, L b y * ∑ st : U → ValuationSplitState, G (statusCounts st) * ∏ v, g b y v (st v) := by
-          rw [mul_sum]; simp only [mul_assoc]
+          rw [mul_sum]
+          ring
       _ = ∑ a, G (n b a) * (M b * w' b a) := by
-          rw [hG b G, mul_sum]; exact sum_congr rfl fun a _ ↦ mul_left_comm _ _ _
+          rw [hG b G, mul_sum]
+          ring
 end HasFixedStatusDecomposition
 
 /-- Requires each input to admit a bounded status decomposition that realizes the prescribed weights for every status count. -/
@@ -215,8 +210,8 @@ private lemma sum_sigma_indicator_eq_fiber {K Q : Type} [CommRing K] [Fintype Q]
     (F : ∀ q, Y q → K) : ∑ y : (Σ q, Y q), unitStep (y.1 = q) * F y.1 y.2 = ∑ y, F q y := by
   rw [Fintype.sum_sigma, sum_eq_single q]
   · simp
-  · intro q' _ hq; simp [prop_indicator_eq_zero_of_not hq]
-  · simp
+  · simp_all
+  simp
 
 private lemma norm_indicator_mul P w : radialNorm D (unitStep P * w) = unitStep P * radialNorm D w := by
   by_cases hP : P <;> simp [prop_indicator_eq_one_of, prop_indicator_eq_zero_of_not, hP]
@@ -226,10 +221,8 @@ private lemma exists_fin_subspace_presentation (h : HasPointwiseStatusDecomposit
   refine HasFixedStatusDecomposition.fin ⟨Y, inferInstance, L, I, g, h1, h2, h3, h4, fun G ↦ ?_⟩ hU
   have hT : HaveEqualWeightedFibers (fun t : Y × (U → ValuationSplitState) ↦ statusCounts t.2) (fun t ↦ L t.1 * ∏ v, g t.1 v (t.2 v)) (n x) (f' x) := by
     intro k
-    have e := weighted_status_sum_eq_sum_prod L g fun h ↦ unitStep (h = k)
-    beta_reduce at e
-    rw [← h5 k, ← e]
-    simp only [indicator_status_counts_eq]
+    rw [← h5 k, ← (weighted_status_sum_eq_sum_prod L g fun h ↦ unitStep (h = k))]
+    simp [indicator_status_counts_eq]
   rw [weighted_status_sum_eq_sum_prod, hT.divisorPairWeight]
 private lemma pointwise_decomposition_of_fixed_type {U : Type} [Fintype U] (hU : card U ≤ u) (h : ∀ x, HasFixedStatusDecomposition D i p U m (f x) (f' x) (n x)) :
     HasPointwiseStatusDecomposition D i p u m f f' n := by
@@ -250,26 +243,26 @@ lemma congr (h : HasPointwiseStatusDecomposition D i p u m f f' n) {g : X → Va
 lemma trivialObject {I : X → Prop} {g : X → ValuationSplitState → ValuationLaurentAlgebra} (h : ∀ x, IsValuationIndicatorSplit D i p (I x) (g x)) :
     HasPointwiseStatusDecomposition D i p 1 0 (fun x ↦ unitStep (I x)) g fun _ s c ↦ if s = some c then 1 else 0 := by
   refine pointwise_decomposition_of_fixed_type (U := Unit) (by simp) fun x ↦ ⟨Unit, inferInstance, fun _ ↦ 1, fun _ _ ↦ I x, fun _ _ ↦ g x,
-    fun _ ↦ by simpa using HasValuationSupportIn.valuation_support_int_cast (lo := 0) (hi := i) 1, by simp, fun _ _ ↦ h x, by simp, fun G ↦ ?_⟩
+    fun _ ↦ by simp [HasValuationSupportIn], by simp, fun _ _ ↦ h x, by simp, fun G ↦ ?_⟩
   rw [Fintype.sum_unique, one_mul]
   refine Fintype.sum_equiv (Equiv.funUnique Unit ValuationSplitState) _ _ fun st ↦ ?_
-  simp only [Fintype.prod_unique, Equiv.funUnique_apply]
+  simp only [Fintype.prod_unique]
   congr 2
   funext c
-  simp only [statusCounts, univ_unique, PUnit.default_eq_unit, filter_singleton]
-  split_ifs <;> rfl
+  simp only [statusCounts, univ_unique]
+  aesop
 lemma const (he : ∀ x, HasValuationSupportIn 0 i (f x)) (hn : ∀ x, radialNorm D (f x) ≤ 2 ^ m) :
     HasPointwiseStatusDecomposition D i p 0 m f (fun x (_ : Unit) ↦ f x) fun _ _ _ ↦ 0 := by
   refine pointwise_decomposition_of_fixed_type (U := Empty) (by simp) fun x ↦ ⟨Unit, inferInstance, fun _ ↦ f x, fun _ v ↦ v.elim,
-    fun _ v ↦ v.elim, fun _ ↦ he x, by simpa using hn x, fun _ v ↦ v.elim, by simp, fun G ↦ ?_⟩
-  have e : ∀ st : Empty → ValuationSplitState, statusCounts st = fun _ ↦ 0 := fun st ↦ funext fun c ↦ by simp [statusCounts]
+    fun _ v ↦ v.elim, fun _ ↦ he x, by simp_all, fun _ v ↦ v.elim, by simp, fun G ↦ ?_⟩
+  have e : ∀ st : Empty → ValuationSplitState, statusCounts st = fun _ ↦ 0 := by decide
   simp [e, mul_comm]
 lemma finiteProduct {f : J → X → ValuationLaurentAlgebra} {f' : J → X → A → ValuationLaurentAlgebra} {n : J → X → A → Bool → ℕ}
     (h : ∀ j, HasPointwiseStatusDecomposition D i p u m (f j) (f' j) (n j)) :
     HasPointwiseStatusDecomposition D i p (card J * u) (card J * m) (fun x ↦ ∏ j, f j x) (fun x (a : J → A) ↦ ∏ j, f' j x (a j))
       fun x a c ↦ ∑ j, n j x (a j) c := by
   have e : (fun x (a : J → A) (c : Bool) ↦ ∑ j, n j x (a j) c) = fun x a ↦ ∑ j, n j x (a j) := by
-    funext x a c; simp [Finset.sum_apply]
+    aesop
   rw [e]
   exact pointwise_decomposition_of_fixed_type (U := J × Fin u) (by simp) fun x ↦ HasFixedStatusDecomposition.finiteProduct fun j ↦ exists_fin_subspace_presentation (h j) x
 lemma densitySubgraph (h : HasPointwiseStatusDecomposition D i p u m f f' n) (M : X' → B → ValuationLaurentAlgebra) (r : X' → B → X) (he : ∀ x b, HasValuationSupportIn 0 i (M x b))
@@ -281,18 +274,16 @@ theorem rw {IsBiorthogonalPair : Frame} {Z T : Type} [Fintype Z] [Fintype T] {h 
     (hc : c + m + u * (p.m + 2) + IsBiorthogonalPair.s ≤ h') (hp : p.IsAdmissiblePartitionPair h' u σ) :
     HasValuationStepComparison IsBiorthogonalPair h i 1 c (fun z a b ↦ f (z, a, b))
       fun z a b ↦ ∑ y, unitStep (∀ c, n (z, a, b) y c ≤ σ) * f' (z, a, b) y := by
-  have hN := fun q ↦ exists_fin_subspace_presentation H q
-  unfold HasFixedStatusDecomposition at hN
-  choose Y iY L I g hL hn hg he hG using hN
+  choose Y iY L I g hL hn hg he hG using (fun q ↦ exists_fin_subspace_presentation H q)
   refine (HasValuationStepComparison.step_comparison_of_split_truncation (Y := Σ q, Y q) (U := Fin u) hF (fun z a b y ↦ unitStep (y.1 = (z, a, b)) * L y.1 y.2)
     (fun _ _ _ y ↦ I y.1 y.2) (fun _ _ _ y ↦ g y.1 y.2) (fun z a b y ↦ ?_) (fun z a b ↦ ?_)
     (fun _ _ _ y v ↦ hg y.1 y.2 v) (by simp) hc hp).congr (fun z a b ↦ ?_) fun z a b ↦ ?_
   · by_cases hy : y.1 = (z, a, b)
     · simpa [prop_indicator_eq_one_of hy] using hL y.1 y.2
     · simpa [prop_indicator_eq_zero_of_not hy] using (HasValuationSupportIn.inducedConstruction : HasValuationSupportIn 0 i 0)
-  · simp only [norm_indicator_mul]
+  · simp [norm_indicator_mul]
     exact (sum_sigma_indicator_eq_fiber (z, a, b) fun q y ↦ radialNorm IsBiorthogonalPair.D (L q y)).trans_le (hn _)
-  · simp only [mul_assoc]
+  · simp [mul_assoc]
     exact (he _).trans (sum_sigma_indicator_eq_fiber (z, a, b) fun q y ↦ L q y * ∏ v, unitStep (I q y v)).symm
   · have h1 := hG (z, a, b) fun k ↦ unitStep (∀ c, k c ≤ σ)
     have h2 := sum_sigma_indicator_eq_fiber (z, a, b) fun q y ↦ L q y * ∑ st : Fin u → ValuationSplitState, unitStep (HasBoundedSplitStateCounts σ st) * ∏ v, g q y v (st v)
@@ -319,28 +310,24 @@ lemma norm_prod_le_two_pow_card_mul {ι : Type} [Fintype ι] {D b : ℕ} {f : ι
 lemma valuation_norm_mul_le_two_pow_add {D a b : ℕ} {u v} (hu : radialNorm D u ≤ 2 ^ a) (statusFlagWeight : radialNorm D v ≤ 2 ^ b) :
     radialNorm D (u * v) ≤ 2 ^ (a + b) := ValuationConstructions.valuation_norm_mul_le_two_pow_add hu statusFlagWeight
 
-lemma norm_mul_indicator_le {D a : ℕ} {u v} (hu : radialNorm D u ≤ 2 ^ a) (statusFlagWeight : IsSignValue v) : radialNorm D (u * v) ≤ 2 ^ a := by
-  exact valuation_radial_norm_mul_le.trans (by simpa using mul_le_mul hu statusFlagWeight.radial_norm_le_support_radius (radial_norm_nonneg _ _) (by positivity))
+lemma norm_mul_indicator_le {D a : ℕ} {u v} (hu : radialNorm D u ≤ 2 ^ a) (statusFlagWeight : IsSignValue v) : radialNorm D (u * v) ≤ 2 ^ a := valuation_radial_norm_mul_le.trans (by simpa using mul_le_mul hu statusFlagWeight.radial_norm_le_support_radius (radial_norm_nonneg _ _) (by positivity))
 
-lemma norm_bound_of_exponent_le {D a b : ℕ} {u} (hu : radialNorm D u ≤ 2 ^ a) (h : a ≤ b) : radialNorm D u ≤ 2 ^ b := by
-  exact hu.trans (pow_le_pow_right₀ (by norm_num) h)
+lemma norm_bound_of_exponent_le {D a b : ℕ} {u} (hu : radialNorm D u ≤ 2 ^ a) (h : a ≤ b) : radialNorm D u ≤ 2 ^ b := hu.trans (pow_le_pow_right₀ (by norm_num) h)
 
-lemma norm_indicator_le_two_pow {D a} {u} (hu : IsSignValue u) : radialNorm D u ≤ 2 ^ a := by
-  exact hu.radial_norm_le_support_radius.trans (one_le_pow₀ (by norm_num))
+lemma norm_indicator_le_two_pow {D a} {u} (hu : IsSignValue u) : radialNorm D u ≤ 2 ^ a := hu.radial_norm_le_support_radius.trans (one_le_pow₀ (by norm_num))
 
 /-- Places the specified initial height in the level zero exponent of a monomial. -/
 def heightMonomial (h : ℕ) := valuationMonomial (Finsupp.single 0 (h : ℤ))
 
 lemma height_monomial_supported_at_zero (h : ℕ) : HasValuationSupportIn 0 1 (heightMonomial h) := by
   refine valuation_support_monomial fun j hj ↦ ?_
-  rw [mem_singleton.1 (Finsupp.support_single_subset hj)]
-  simp
+  grind
 
 lemma norm_height_monomial_le {D} (hD : 0 < D) h : radialNorm D (heightMonomial h) ≤ 2 ^ (h / D + 1) := by
-  have hl : presentationRank (Finsupp.single 0 (h : ℤ)) = h := by simp [presentationRank, Finsupp.sum_single_index]
+  have hl : presentationRank (Finsupp.single 0 (h : ℤ)) = h := by simp [presentationRank]
   rw [heightMonomial, valuation_norm_monomial, hl, ← Real.rpow_natCast]
   refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
-  rw [div_le_iff₀ (by exact_mod_cast hD)]
+  rw [div_le_iff₀ (by simp_all)]
   exact_mod_cast (Nat.lt_mul_div_succ h hD).le.trans_eq (mul_comm _ _)
 
 section line
@@ -349,7 +336,7 @@ variable {Γ BucketPayloadArray O T extendedSamples rightSampleType : Type} [Fin
 
 lemma mul_projective_line_eq_mul_left w xl rightSample :
     w * projectiveLineSubspace e Ll Lr FourCycleExtendedLabel xl rightSample = projectiveLineSubspace e (fun γ x s ↦ w * Ll γ x s) Lr FourCycleExtendedLabel xl rightSample := by
-  simp only [projectiveLineSubspace, mul_sum, mul_assoc]
+  simp [projectiveLineSubspace, mul_sum, mul_assoc]
 
 open HasValuationSupportIn in
 lemma projective_line_exponent_bound {i : ℕ} (e1 : ∀ γ x s, HasValuationSupportIn 0 i (Ll γ x s)) (e2 : ∀ γ x s, HasValuationSupportIn 0 i (Lr γ x s))
@@ -364,13 +351,11 @@ lemma norm_projective_line_sum_le {D m g : ℕ} (n1 : ∀ γ x s, radialNorm D (
       2 ^ (m + m + B * m) := fun γ sg ↦ by
     refine (valuation_norm_mul_le_two_pow_add (valuation_norm_mul_le_two_pow_add (n1 _ _ _) (hIntermediateEstimate _ _ _)) (norm_prod_le_two_pow_card_mul fun c ↦ standardTripleLabels c _ _ _)).trans_eq ?_
     simp
-  have hsg : card (Fin (B + 1) → BucketPayloadArray) ≤ 2 ^ (g * (B + 1)) := by
+  refine (norm_sum_le_two_pow_add hΓ fun γ ↦ norm_sum_le_two_pow_add (by
     have h1 : card (Fin (B + 1) → BucketPayloadArray) = card BucketPayloadArray ^ card (Fin (B + 1)) := by
-      convert Fintype.card_fun (α := Fin (B + 1)) (β := BucketPayloadArray)
+      simp
     rw [h1, Fintype.card_fin, pow_mul]
-    exact Nat.pow_le_pow_left hS _
-  refine (norm_sum_le_two_pow_add hΓ fun γ ↦ norm_sum_le_two_pow_add hsg fun sg ↦ ht γ sg).trans_eq ?_
-  congr 1
+    bound) fun sg ↦ ht γ sg).trans_eq ?_
   ring
 end line
 
@@ -396,8 +381,7 @@ lemma matrix_rank_add_le_sum {X Y : Type} [Fintype Y] (A B : Matrix X Y ℚ) : (
   exact (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans
     (Submodule.finrank_add_le_finrank_add_finrank _ _)
 
-lemma asymptoticSlope_mono (IsBiorthogonalPair : Frame) h {i j} (hij : i ≤ j) : IsBiorthogonalPair.ρ h i ≤ IsBiorthogonalPair.ρ h j := by
-  exact IsBiorthogonalPair.frame_rank_factor_mono_level h hij
+lemma asymptoticSlope_mono (IsBiorthogonalPair : Frame) h {i j} (hij : i ≤ j) : IsBiorthogonalPair.ρ h i ≤ IsBiorthogonalPair.ρ h j := IsBiorthogonalPair.frame_rank_factor_mono_level h hij
 
 /-- Two low rank comparisons and a chain of pointwise estimates yield a bounded rational matrix approximating the half identity. -/
 lemma exists_low_rank_diagonal_approx {X} [Fintype X] {s h k₀ k₁ k₂ r : ℕ} {ρ₁ ρ₂ : ℝ} {A₁ A₂ A₃ A₄ : X → X → ℚ}
@@ -410,17 +394,19 @@ lemma exists_low_rank_diagonal_approx {X} [Fintype X] {s h k₀ k₁ k₂ r : �
   refine ⟨D₁ + D₂, ?_, fun x y ↦ ?_, fun x y ↦ ?_⟩
   · calc ((D₁ + D₂).rank : ℝ) ≤ D₁.rank + D₂.rank := by exact_mod_cast matrix_rank_add_le_sum D₁ D₂
       _ ≤ ρ₁ + ρ₂ := add_le_add hr₁ hr₂
-  · have hk : k₁ + k₂ ≤ 2 ^ r := by have := @Nat.lt_two_pow_self r; omega
+  · have hk : k₁ + k₂ ≤ 2 ^ r := by have := @Nat.lt_two_pow_self r
+                                    omega
     calc |(D₁ + D₂) x y| ≤ |D₁ x y| + |D₂ x y| := abs_add_le _ _
-      _ ≤ k₁ * 2 ^ (h + 1) + k₂ * 2 ^ (h + 1) := add_le_add (hb₁ x y) (hb₂ x y)
-      _ = ((k₁ + k₂ : ℕ) : ℚ) * 2 ^ (h + 1) := by push_cast; ring
+      _ ≤ k₁ * 2 ^ (h + 1) + k₂ * 2 ^ (h + 1) := by grind
+      _ = ((k₁ + k₂ : ℕ) : ℚ) * 2 ^ (h + 1) := by grind
       _ ≤ ((2 ^ r : ℕ) : ℚ) * 2 ^ (h + 1) := by gcongr
-      _ = 2 ^ (h + 1 + r) := by push_cast; rw [← pow_add, add_comm r]
+      _ = 2 ^ (h + 1 + r) := by grind
   · have c := (((h₀ x y).trans (hc₁ x y)).trans ((h₂ x y).add_common_term (D₁ x y))).trans
       ((hc₂ x y).add_common_term (D₁ x y))
     have c' := c.add_common_term (-A₄ x y)
     rw [show unitStep (x = y) / 2 + A₄ x y + -A₄ x y = unitStep (x = y) / 2 by ring,
-      show A₄ x y + D₂ x y + D₁ x y + -A₄ x y = (D₁ + D₂) x y by rw [Matrix.add_apply]; ring] at c'
+      show A₄ x y + D₂ x y + D₁ x y + -A₄ x y = (D₁ + D₂) x y by rw [Matrix.add_apply]
+                                                                 ring] at c'
     refine c'.mono ?_
     rw [← add_div, ← add_div, ← add_div]
     gcongr
@@ -431,13 +417,12 @@ lemma false_of_small_rank_diag_approx {X : Type} [Fintype X] [Nonempty X] {s h r
     (hA : (A.rank : ℝ) ≤ R * card X / 2 ^ Δ) (ha : ∀ x y, |A x y| ≤ 2 ^ (h + 1 + r))
     (hc : ∀ x y, IsCloseModuloIntegers (2 * r / 2 ^ s) (unitStep (x = y) / 2) (A x y)) (acc : 64 * r * 2 ^ n ≤ 2 ^ s)
     (valuationFiltrationPairingSum : R * (h + r + n + 9) < 2 ^ Δ) : False := by
-  have hc' : ∀ x y, IsCloseModuloIntegers (1 / (16 * card X)) (unitStep (x = y) / 2) (A x y) := by
+  have key := rank_lower_bound_mod_half_diagonal A ha (by
     refine fun x y ↦ (hc x y).mono ?_
     have hacc : (64 * r * 2 ^ n : ℚ) ≤ 2 ^ s := by exact_mod_cast acc
     rw [hX, div_le_div_iff₀ (by positivity) (by positivity)]
     push_cast
-    nlinarith [(by positivity : (0 : ℚ) ≤ r * 2 ^ n)]
-  have key := rank_lower_bound_mod_half_diagonal A ha hc'
+    nlinarith [(by positivity : (0 : ℚ) ≤ r * 2 ^ n)])
   rw [hX, Nat.log_pow (by norm_num), show h + 1 + r + n + 8 = h + r + n + 9 by omega] at key
   have hIntersectionComparison : (2 : ℝ) ^ n ≤ A.rank * ((h + r + n + 9 : ℕ) : ℝ) := by exact_mod_cast key
   rw [hX] at hA
@@ -446,11 +431,10 @@ lemma false_of_small_rank_diag_approx {X : Type} [Fintype X] [Nonempty X] {s h r
   push_cast at hg
   have hComplementaryIdentity := hIntersectionComparison.trans (mul_le_mul_of_nonneg_right hA (by positivity))
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)] at hComplementaryIdentity
-  have : (2 : ℝ) ^ n * 2 ^ Δ < 2 ^ n * 2 ^ Δ := by
+  exact lt_irrefl _ (by
     calc (2 : ℝ) ^ n * 2 ^ Δ ≤ R * 2 ^ n * (h + r + n + 9) := hComplementaryIdentity
       _ = 2 ^ n * (R * (h + r + n + 9)) := by ring
-      _ < 2 ^ n * 2 ^ Δ := mul_lt_mul_of_pos_left hg (by positivity)
-  exact lt_irrefl _ this
+      _ < 2 ^ n * 2 ^ Δ := by simp_all)
 
 end
 end Shukta.ValuationConstructions.DiagonalComparison
@@ -471,7 +455,7 @@ lemma status_admissible_of_count_le {p : ValuationSplitBounds} {h u u' σ : ℕ}
   ⟨le_trans (by omega) H.1, le_trans (by gcongr) H.2⟩
 
 lemma card_finite_function_space A B [Fintype A] [Fintype B] : card (A → B) = card B ^ card A := by
-  convert Fintype.card_fun
+  simp
 
 /-- The total witness count for each Boolean status is at most the prescribed cap. -/
 def HasAggregateStatusCap {PairingSlotIndex A : Type} [Fintype PairingSlotIndex] (n : A → Bool → ℕ) (σ : ℕ) (a : PairingSlotIndex → A) := ∀ c, ∑ t, n (a t) c ≤ σ
@@ -487,23 +471,23 @@ lemma two_stage_capped_status_rewrite {IsBiorthogonalPair : Frame} {h i c u m m'
       unitStep (HasAggregateStatusCap n₁ σ y₁ ∧ HasAggregateStatusCap n₂ σ y₂) * ∏ t, G (ρ (z, a, b) t, y₁ t) (y₂ t) := by
   have hF₁ := hF.subtractProfiles le_rfl (by omega) (by omega : i + 1 ≤ i + 2)
   have hF₂ := hF.subtractProfiles (by omega : i ≤ i + 1) (by omega) le_rfl
-  have R₁ := (HasPointwiseStatusDecomposition.finiteProduct fun t ↦ status_decomposition_comp_input E₁ fun q : Z × cutPayloadDomain × cutPayloadDomain ↦ ρ q t).rw (h := h) (c := c) hF₁
-    (by nlinarith [Nat.zero_le (card PairingSlotIndex * m')]) hp
-  have hn : ∀ q : Z × cutPayloadDomain × cutPayloadDomain, ∑ y₁ : PairingSlotIndex → A₁, radialNorm IsBiorthogonalPair.D (unitStep (HasAggregateStatusCap n₁ σ y₁) : ValuationLaurentAlgebra) ≤ 2 ^ (card PairingSlotIndex * m') := by
+  have R₁ := (HasPointwiseStatusDecomposition.finiteProduct fun t ↦ status_decomposition_comp_input E₁ fun q ↦ ρ q t).rw (h := h) (c := c) hF₁
+    (by nlinarith) hp
+  have E₂' := (HasPointwiseStatusDecomposition.finiteProduct fun t ↦ status_decomposition_comp_input E₂ fun x ↦ (ρ x.1 t, x.2 t)).densitySubgraph
+    (fun _ y₁ ↦ unitStep (HasAggregateStatusCap n₁ σ y₁)) (fun q y₁ ↦ (q, y₁))
+    (fun _ y₁ ↦ by unfold unitStep
+                   split_ifs
+                   exacts [by simp [HasValuationSupportIn], HasValuationSupportIn.inducedConstruction]) (by
     intro q
     calc ∑ y₁ : PairingSlotIndex → A₁, radialNorm IsBiorthogonalPair.D (unitStep (HasAggregateStatusCap n₁ σ y₁) : ValuationLaurentAlgebra) ≤ ∑ firstStageAssignment : PairingSlotIndex → A₁, (1 : ℝ) :=
           sum_le_sum fun y _ ↦ valuation_norm_prop_indicator_le_one _
       _ = card (PairingSlotIndex → A₁) := by simp
       _ ≤ 2 ^ (card PairingSlotIndex * m') := by
-          rw [card_finite_function_space, mul_comm, pow_mul]; exact_mod_cast Nat.pow_le_pow_left hA _
-  have E₂' := (HasPointwiseStatusDecomposition.finiteProduct fun t ↦ status_decomposition_comp_input E₂ fun x : (Z × cutPayloadDomain × cutPayloadDomain) × (PairingSlotIndex → A₁) ↦ (ρ x.1 t, x.2 t)).densitySubgraph
-    (fun _ y₁ ↦ unitStep (HasAggregateStatusCap n₁ σ y₁)) (fun q y₁ ↦ (q, y₁))
-    (fun _ y₁ ↦ by unfold unitStep; split_ifs; exacts [by exact_mod_cast HasValuationSupportIn.valuation_support_int_cast (1 : ℤ), HasValuationSupportIn.inducedConstruction]) hn
-  have R₂ := E₂'.rw (h := h) (c := c) hF₂ (by nlinarith) hp
-  refine (R₁.trans R₂).congr (fun _ _ _ ↦ rfl) fun z a b ↦ ?_
+          rw [card_finite_function_space, mul_comm, pow_mul]
+          exact_mod_cast Nat.pow_le_pow_left hA _)
+  refine (R₁.trans (E₂'.rw (h := h) (c := c) hF₂ (by nlinarith) hp)).congr (fun _ _ _ ↦ rfl) fun z a b ↦ ?_
   rw [Fintype.sum_prod_type]
-  refine sum_congr rfl fun y₁ _ ↦ sum_congr rfl fun y₂ _ ↦ ?_
-  simp only [HasAggregateStatusCap, ← mul_assoc, prop_indicator_mul, and_comm]
+  simp [HasAggregateStatusCap, ← mul_assoc, prop_indicator_mul, and_comm]
 
 end
 end Shukta.ValuationConstructions.IsGridStep

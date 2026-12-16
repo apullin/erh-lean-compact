@@ -118,7 +118,7 @@ theorem opposite_map_filtration {x y} : ValuedFiltration.IsOppositeFiltration (R
 theorem isometric_hom_preserves_convolution {x y z} :
     ValuedFiltration.IsSplitAlongFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) (RankedSubspaceSystem.mapFiltration φ h z) ↔ ValuedFiltration.IsSplitAlongFiltration x y z := by
   unfold ValuedFiltration.IsSplitAlongFiltration ValuedFiltration.IsSplitElement
-  simp only [RankedSubspaceSystem.map_filtration_step, ← rank_hom_map_const_filtration φ h, isometric_hom_map_innerProd_eq]
+  simp [← rank_hom_map_const_filtration φ h, isometric_hom_map_innerProd_eq]
 end FiltrationTransport
 section RankMorphism
 variable (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N)
@@ -134,7 +134,8 @@ theorem map_box_eq_of_pairing_le {x y} (h : conePairing (d.actOnFiltration2 x) (
 theorem is_opposite_of_map_is_opposite {x y} (h : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 y)) : ValuedFiltration.IsOppositeFiltration x y := by
   obtain ⟨hn, hi, -⟩ := opposite_box_norm_pairing_dist h
   exact box_eq_zero_of_eq_norm_pairing_le (by rw [← d.morphism_filtration_norm y, hn, d.morphism_filtration_norm x])
-    (by rw [← d.morphism_filtration_norm x, ← hi]; exact d.pairing_opposite_add_nonpos x y)
+    (by rw [← d.morphism_filtration_norm x, ← hi]
+        exact d.pairing_opposite_add_nonpos x y)
 /-- A rank comparison map preserves a compatible parallel filtration and its pairings when the images of the two directions remain opposite. -/
 theorem map_parallel_and_pairing_eq {x x' z} (h : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x')) (hz : ValuedFiltration.IsSplitAlongFiltration x x' z) :
     ValuedFiltration.IsSplitAlongFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x') (d.actOnFiltration2 z) ∧ conePairing (d.actOnFiltration2 z) (d.actOnFiltration2 x) = conePairing z x ∧
@@ -243,7 +244,9 @@ private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : 
   let u := Ultrafilter.of (atTop : Filter ℕ)
   let d y := realUltralimit u (dist y ∘ x)
   have t y := tendsto_real_ultralimit_of_bounded u (f := dist y ∘ x) (C := dist y 0 + radialNorm (x 0)) $
-    .of_forall fun i ↦ by dsimp; rw [abs_of_nonneg dist_nonneg, ← h.realization_norm_eq i]; exact dist_triangle_right ..
+    .of_forall fun i ↦ by dsimp
+                          rw [abs_of_nonneg dist_nonneg, ← h.realization_norm_eq i]
+                          exact dist_triangle_right ..
   have l : LipschitzWith 1 d := .of_dist_le_mul fun y z ↦ by
     simpa using le_of_tendsto' ((t y).dist (t z)) fun _ ↦ dist_dist_dist_le_left ..
   have T y := (t y).pow 2
@@ -260,18 +263,18 @@ private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : 
     grind [Isometry.dist_eq, ConvexProjection.eq_of_dist_sq_nonpos]
   have v : IsSequenceVarianceCenter x p := ⟨e, fun y r hr ↦ by
     rw [add_comm, dist_comm y, ← tendsto_nhds_unique ((t p).congr e) tendsto_const_nhds]
-    exact (hp y trivial).trans $ le_of_tendsto (T _) $ Ultrafilter.of_le atTop $ hr.mono fun i hi ↦ by dsimp; gcongr⟩
+    exact (hp y trivial).trans $ le_of_tendsto (T _) $ Ultrafilter.of_le atTop $ hr.mono fun i hi ↦ by bound⟩
   convert v
   apply Tendsto.limUnder_eq
   apply tendsto_iff_dist_tendsto_zero.2
-  simpa [Real.sqrt_sq dist_nonneg] using (squeeze_zero (fun n ↦ sq_nonneg _) (v.dist_sq_average_center_le h)
+  simpa using (squeeze_zero (fun n ↦ sq_nonneg _) (v.dist_sq_average_center_le h)
     ((tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop).const_div_atTop _)).sqrt
 theorem IsSwapInvariantSequence.dist_sq_average_center_le (h : IsSwapInvariantSequence x) (n : ℕ) :
     dist (inductiveMean x n) (sequenceCenter x) ^ 2 ≤ dist (x 0) (sequenceCenter x) ^ 2 / (n + 1) := by
   simpa [dist_comm] using h.sequence_center_has_variance_bound.dist_sq_average_center_le h n
 theorem IsSwapInvariantSequence.tendsto_defect_sequence (h : IsSwapInvariantSequence x) : Tendsto (inductiveMean x) atTop (𝓝 (sequenceCenter x)) := by
   apply tendsto_iff_dist_tendsto_zero.2
-  simpa [Real.sqrt_sq dist_nonneg] using (squeeze_zero (fun n ↦ sq_nonneg _) h.dist_sq_average_center_le
+  simpa using (squeeze_zero (fun n ↦ sq_nonneg _) h.dist_sq_average_center_le
     ((tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop).const_div_atTop _)).sqrt
 theorem IsSwapInvariantSequence.sequence_center_fixed_of_tail_fixed (h : IsSwapInvariantSequence x) {f : X → X} (hf : Isometry f)
     (hx : ∀ᶠ i in atTop, f (x i) = x i) :
@@ -297,7 +300,8 @@ theorem IsSwapInvariantSequence.pairing_sequence_center_eq_norm_sq (h : IsSwapIn
   linarith
 theorem IsSwapInvariantSequence.dist_sq_to_sequence_center (h : IsSwapInvariantSequence x) (i : ℕ) :
     dist (x i) (sequenceCenter x) ^ 2 = radialNorm (x 0) ^ 2 - radialNorm (sequenceCenter x) ^ 2 := by
-  simp [dist_sq_eq_norm_sq_sub_pairing, h.pairing_sequence_center_eq_norm_sq, h.realization_norm_eq]; ring
+  simp [dist_sq_eq_norm_sq_sub_pairing, h.pairing_sequence_center_eq_norm_sq, h.realization_norm_eq]
+  ring
 theorem IsSwapInvariantSequence.sequence_center_norm_le (h : IsSwapInvariantSequence x) : radialNorm (sequenceCenter x) ≤ radialNorm (x 0) :=
   le_of_sq_le_sq (by nlinarith [h.dist_sq_to_sequence_center 0]) (radial_norm_nonneg _)
 /-- The center of a swap-invariant sequence lies in any closed convex set containing its tail. -/
@@ -322,8 +326,7 @@ theorem IsSwapInvariantSequence.le_pairing_sequence_center (h : IsSwapInvariantS
 /-- An injective subsequence remains swap invariant and has the same center. -/
 theorem IsSwapInvariantSequence.sequence_center_comp_embedding (h : IsSwapInvariantSequence x) (ι : ℕ ↪ ℕ) : IsSwapInvariantSequence (x ∘ ι) ∧ sequenceCenter (x ∘ ι) = sequenceCenter x := by
   have h' : IsSwapInvariantSequence (x ∘ ι) := fun i j ↦ (h (ι i) (ι j)).imp fun f ⟨hf, hs, hx⟩ ↦
-    ⟨hf, hs, fun n ↦ by simp [hx, ι.injective.map_swap]⟩
-  refine ⟨h', ?_⟩
+    ⟨hf, hs, fun n ↦ by aesop⟩
   let p := sequenceCenter (x ∘ ι)
   let k := ι 0
   have a := h'.sequence_center_has_variance_bound.var _ _ $ .of_forall fun i ↦
@@ -333,7 +336,7 @@ theorem IsSwapInvariantSequence.sequence_center_comp_embedding (h : IsSwapInvari
     have := h'.sequence_center_fixed_of_tail_fixed hf $
       (ι.injective.nat_tendsto_atTop.eventually_gt_atTop (k + j)).mono fun i hi ↦ by grind
     grind [Isometry.dist_eq]
-  grind [dist_comm, ConvexProjection.eq_of_dist_sq_nonpos]
+  grind [ConvexProjection.eq_of_dist_sq_nonpos]
 /-- A distance-preserving map carries the center to the center of the image sequence. -/
 theorem IsSwapInvariantSequence.isometry_sequence_center (h : IsSwapInvariantSequence x) {f : X → Y} (hf : Isometry f) : f (sequenceCenter x) = sequenceCenter (f ∘ x) :=
   (((hf.continuous.tendsto _).comp h.tendsto_defect_sequence).congr $ isometry_map_inductive_mean hf x).limUnder_eq.symm
@@ -347,8 +350,7 @@ theorem pairing_lower_bound_nonpos_of_growth {ξ : X} {C t : ℝ} (h : ∀ n, ra
   have b := h n.succ
   rw [div_lt_iff₀ (by positivity)] at hn
   simp at a b
-  have k := a.trans $ le_of_abs_le $ abs_cone_pairing_le_mul_norm ..
-  nlinarith [mul_self_le_mul_self (by positivity) k]
+  nlinarith [mul_self_le_mul_self (by positivity) (a.trans $ le_of_abs_le $ abs_cone_pairing_le_mul_norm ..)]
 
 section FlatLocus
 variable {n n' y z : X} (o : n ⊞₂ n' = 0) (hy : FlatLocus n n' y) (hz : FlatLocus n n' z)
@@ -392,7 +394,7 @@ theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ �
     -- The swaps fixing the first n terms define a convex set K containing the center.
     choose f hf hs hx using fun j ↦ h j n
     let K := {y | ∀ j > n, f j y = y}
-    have S (r : ℝ≥0) {y} (hy : y ∈ K) : r • y ∈ K := fun j hj ↦ by grind
+    have S (r : ℝ≥0) {y} (hy : y ∈ K) : r • y ∈ K := by aesop
     have hb r := S r fun j _ ↦ h.sequence_center_fixed_of_swap (hf j) (hx j)
     have B {y z} (hy : y ∈ K) (hz : z ∈ K) : y ⊞₂ z ∈ K := fun j hj ↦ by
       rw [map_box_of_smul_and_dist_preserved (hf j).lipschitzWith (hs j) ((hf j).dist_eq ..), hy j hj, hz j hj]
@@ -416,7 +418,8 @@ theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ �
         intro q hq
         let w := (r + 1)⁻¹ • q
         have l := h.sequence_center_has_variance_bound.var w (dist w (H n)) $ (eventually_gt_atTop n).mono
-          fun j hj ↦ by rw [← (hf j).dist_eq, S _ hq j hj]; grind
+          fun j hj ↦ by rw [← (hf j).dist_eq, S _ hq j hj]
+                        grind
         rw [← h.sequence_center_has_variance_bound.dist_eq n] at l
         have d := mul_le_mul_of_nonneg_left (le_of_sq_le_sq (le_trans (le_add_of_nonneg_left $ sq_nonneg _) l) dist_nonneg)
           (NNReal.coe_nonneg (r + 1))
@@ -429,7 +432,7 @@ theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ �
         simp [dist_scale_cone_points, dist_comm (H n)] at k a ⊢
         linarith
       have q := (p (H n)).symm
-      simp [u]
+      simp
       rw [cone_pairing_comm, FlatLocus.pairing_sum_le_pairing_box (o.symm.smul t)
         ((p y).symm.flat_locus_smul_directions _) ((q.box o.symm (mem_flat_locus_of_box_eq_zero o.symm)).flat_locus_smul_directions _),
         cone_pairing_comm _ (d y), q.pairing_sum_le_pairing_box o.symm (p y).symm, cone_pairing_smul_right,
@@ -506,11 +509,14 @@ theorem exists_extend_linear_equiv_hom (h : ∀ w, pr (inc w) = w) :
   have inv : ∀ g : W ≃ₗ[K] W,
       extendSplitEndomorphism inc pr (g : W →ₗ[K] W) ∘ₗ extendSplitEndomorphism inc pr g.symm.toLinearMap =
         LinearMap.id := fun g => LinearMap.ext fun v => by
-    rw [LinearMap.comp_apply, extend_endomorphism_comp h, extend_endomorphism_apply]; simp
-  refine ⟨{ toFun := fun g => .ofLinearMap _ _ (inv g) (by simpa using inv g.symm)
+    rw [LinearMap.comp_apply, extend_endomorphism_comp h, extend_endomorphism_apply]
+    simp
+  refine ⟨{ toFun := fun g => .ofLinearMap _ _ (inv g) (by aesop)
             map_one' := ?_, map_mul' := fun g k => ?_ }, fun _ _ => rfl⟩
-  · ext v; simp [extend_endomorphism_apply]
-  · ext v; exact (extend_endomorphism_comp h g k v).symm
+  · ext v
+    simp [extend_endomorphism_apply]
+  · ext v
+    exact (extend_endomorphism_comp h g k v).symm
 
 end Extend
 
@@ -525,19 +531,19 @@ theorem exists_equiv_of_biorthogonal_frames (v w : ι → V) (φ ψ : ι → Mod
     ∃ g : V ≃ₗ[K] V, (∀ i, g (v i) = w i) ∧ (∀ i x, φ i (g.symm x) = ψ i x) ∧
       ∀ x, (∀ i, φ i x = 0) → (∀ i, ψ i x = 0) → g x = x := by
   let f : V →ₗ[K] V := LinearMap.id + ∑ i, (φ i - ψ i).smulRight (w i - v i)
-  have hf : ∀ x, f x = x + ∑ i, (φ i x - ψ i x) • (w i - v i) := fun x => by simp [f]
-  have hφ : ∀ j x, φ j (f x) = ψ j x := fun j x => by simp [hf, hSourceBiorthogonal, hφw]
-  have hψ : ∀ j x, ψ j (f x) = φ j x := fun j x => by simp [hf, hTargetDualAnnihilatesSource, hTargetBiorthogonal]
+  have hf : ∀ x, f x = x + ∑ i, (φ i x - ψ i x) • (w i - v i) := by aesop
+  have hφ : ∀ j x, φ j (f x) = ψ j x := by simp_all
+  have hψ : ∀ j x, ψ j (f x) = φ j x := by simp_all
   have hinv : Function.Involutive f := fun x => by
     rw [hf (f x)]
-    simp only [hφ, hψ]
+    simp [hφ, hψ]
     rw [hf x, add_assoc, ← Finset.sum_add_distrib, add_eq_left]
     exact Finset.sum_eq_zero fun i _ => by
-      rw [← add_smul, sub_add_sub_cancel, sub_self, zero_smul]
+      module
   refine ⟨.ofInvolutive f hinv, fun i => ?_, fun i x => ?_, fun x h0 h1 => ?_⟩
-  · simp [hf, hSourceBiorthogonal, hTargetDualAnnihilatesSource]
-  · rw [(LinearEquiv.symm_apply_eq _).2 (hinv x).symm]; exact hφ i x
-  · simp [hf, h0, h1]
+  · simp_all
+  · bound
+  simp_all
 omit [Fintype ι] in
 /-- A linearly independent family of vectors admits linear forms with Kronecker-delta evaluations. -/
 theorem exists_biorthogonal_linear_forms (v : ι → V) (statusFlagWeight : LinearIndependent K v) :
@@ -548,7 +554,7 @@ theorem exists_biorthogonal_linear_forms (v : ι → V) (statusFlagWeight : Line
   rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
   rw [this, LinearMap.comp_apply, statusFlagWeight.repr_eq_single j _ rfl, Finsupp.lapply_apply,
     Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
+  aesop
 /-- A linearly independent family of linear forms admits vectors with the prescribed Kronecker-delta evaluations. -/
 theorem exists_dual_frame_vectors (φ : ι → Module.Dual K V) (hφ : LinearIndependent K φ) :
     ∃ v : ι → V, ∀ i j, φ i (v j) = if i = j then 1 else 0 := by
@@ -600,18 +606,20 @@ theorem wedge_rep_eq_zero_iff {s t : OnePoint K} : wedgeDeterminant (rep s) (rep
   cases s <;> cases t <;> simp [wedgeDeterminant, sub_eq_zero]
 
 theorem wedge_determinant_smul_left (r : K) (x y : Fin 2 → K) : wedgeDeterminant (r • x) y = r * wedgeDeterminant x y := by
-  simp only [wedgeDeterminant, Pi.smul_apply, smul_eq_mul]; ring
+  simp [wedgeDeterminant, Pi.smul_apply]
+  ring
 
 theorem wedge_determinant_mulVec (M : Matrix (Fin 2) (Fin 2) K) (x y : Fin 2 → K) :
     wedgeDeterminant (M *ᵥ x) (M *ᵥ y) = M.det * wedgeDeterminant x y := by
-  simp [wedgeDeterminant, det_fin_two]; ring
+  simp [wedgeDeterminant, det_fin_two]
+  ring
 
 private theorem projective_rep_ne_zero (c : OnePoint K) : rep c ≠ 0 := by
   cases c <;> simp [← List.ofFn_inj]
 
 private theorem gl_mulVec_projective_rep_ne_zero (γ : GL (Fin 2) K) (c : OnePoint K) :
     γ.val *ᵥ rep c ≠ 0 := by
-  simpa [Units.smul_def, smul_eq_mulVec] using (smul_ne_zero_iff_ne γ).mpr (projective_rep_ne_zero c)
+  simpa using (smul_ne_zero_iff_ne γ).mpr (projective_rep_ne_zero c)
 
 variable [DecidableEq K]
 
@@ -619,43 +627,44 @@ private theorem equivProjectivization_eq_mk_rep (c : OnePoint K) :
     OnePoint.equivProjectivization K c = Projectivization.mk K (rep c) (projective_rep_ne_zero c) := by
   cases c <;> rfl
 
-private theorem invariant_decomposition_formula (γ : GL (Fin 2) K) (c : OnePoint K) :
+private theorem invariant_decomposition_formula γ (c : OnePoint K) :
     OnePoint.equivProjectivization K (γ • c) =
       Projectivization.mk K (γ.val *ᵥ rep c) (gl_mulVec_projective_rep_ne_zero γ c) := by
   rw [OnePoint.equivProjectivization_smul, equivProjectivization_eq_mk_rep, Projectivization.smul_mk]
-  simp [Units.smul_def, smul_eq_mulVec]
+  simp
 
 /-- Acting on a chosen projective representative by an invertible matrix gives a nonzero multiple of the representative of the image point. -/
 theorem exists_gl_mulVec_rep_eq_smul (γ : GL (Fin 2) K) (c : OnePoint K) :
     ∃ r : K, r ≠ 0 ∧ γ.val *ᵥ rep c = r • rep (γ • c) := by
-  have h := (invariant_decomposition_formula γ c).symm.trans (equivProjectivization_eq_mk_rep (γ • c))
-  obtain ⟨r, hr⟩ := (Projectivization.mk_eq_mk_iff' _ _ _ _ _).1 h
+  obtain ⟨r, hr⟩ := (Projectivization.mk_eq_mk_iff' _ _ _ _ _).1 ((invariant_decomposition_formula γ c).symm.trans (equivProjectivization_eq_mk_rep (γ • c)))
   refine ⟨r, fun h0 => gl_mulVec_projective_rep_ne_zero γ c ?_, hr.symm⟩
-  rw [← hr, h0, zero_smul]
+  simp_all
 
 theorem projective_smul_eq_of_rep_eq_smul {γ : GL (Fin 2) K} {c d : OnePoint K} {r : K}
     (h : γ.val *ᵥ rep c = r • rep d) : γ • c = d := by
   apply (OnePoint.equivProjectivization K).injective
   rw [invariant_decomposition_formula, equivProjectivization_eq_mk_rep, Projectivization.mk_eq_mk_iff']
-  exact ⟨r, h.symm⟩
+  simp_all
 
 /-- Every ordered triple of distinct projective points is the image of infinity, zero, and one under an invertible matrix. -/
 theorem exists_gl_smul_infty_zero_one {s t u : OnePoint K} (h₁ : s ≠ t) (h₂ : s ≠ u) (h₃ : t ≠ u) :
     ∃ γ : GL (Fin 2) K, γ • (∞ : OnePoint K) = s ∧ γ • ((0 : K) : OnePoint K) = t ∧
       γ • ((1 : K) : OnePoint K) = u := by
-  set x := rep s; set y := rep t
-  have hw : wedgeDeterminant x y ≠ 0 := fun h => h₁ (wedge_rep_eq_zero_iff.1 h)
-  set a := wedgeDeterminant (rep u) y / wedgeDeterminant x y; set b := wedgeDeterminant x (rep u) / wedgeDeterminant x y
+  set x := rep s
+  set y := rep t
+  have hw := fun h => h₁ (wedge_rep_eq_zero_iff.1 h)
+  set a := wedgeDeterminant (rep u) y / wedgeDeterminant x y
+  set b := wedgeDeterminant x (rep u) / wedgeDeterminant x y
   let M : Matrix (Fin 2) (Fin 2) K := !![a * x 0, b * y 0; a * x 1, b * y 1]
-  have hM : M.det ≠ 0 := by
-    rw [show M.det = a * b * wedgeDeterminant x y by simp [M, det_fin_two, wedgeDeterminant]; ring]
-    exact mul_ne_zero (mul_ne_zero (div_ne_zero (fun h => h₃ (wedge_rep_eq_zero_iff.1 h).symm) hw)
-      (div_ne_zero (fun h => h₂ (wedge_rep_eq_zero_iff.1 h)) hw)) hw
   have key : ∀ i, a * x i + b * y i = rep u i := by
     intro i
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_iff hw]
     fin_cases i <;> simp [wedgeDeterminant] <;> ring
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero M hM, projective_smul_eq_of_rep_eq_smul (r := a) ?_,
+  refine ⟨GeneralLinearGroup.mkOfDetNeZero M (by
+    rw [show M.det = a * b * wedgeDeterminant x y by simp [M, wedgeDeterminant]
+                                                     ring]
+    exact mul_ne_zero (mul_ne_zero (div_ne_zero (fun h => h₃ (wedge_rep_eq_zero_iff.1 h).symm) hw)
+      (div_ne_zero (fun h => h₂ (wedge_rep_eq_zero_iff.1 h)) hw)) hw), projective_smul_eq_of_rep_eq_smul (r := a) ?_,
     projective_smul_eq_of_rep_eq_smul (r := b) ?_, projective_smul_eq_of_rep_eq_smul (r := 1) ?_⟩ <;>
     ext i <;> fin_cases i <;> simp [M, key]
   all_goals exact Or.inl rfl

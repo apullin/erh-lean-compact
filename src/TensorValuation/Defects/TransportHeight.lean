@@ -38,8 +38,7 @@ theorem ChainFromFiltration.joinVal {ρ₁ κ₁ rightTargetRowType rightTargetC
   constructor <;> (rintro (_ | _) <;> try rintro (_ | _)) <;>
     simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, h.v, h₁.v, h.x, h₁.x, h.β, h₁.β]
 
-theorem ChainFromFiltration.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ChainFromFiltration s s id id := by
-  exact ⟨fun _ _ ↦ rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
+theorem ChainFromFiltration.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ChainFromFiltration s s id id := ⟨fun _ _ ↦ rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 open Matrix in
 theorem ChainFromFiltration.le [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
@@ -51,7 +50,7 @@ theorem ChainFromFiltration.le [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Finty
     ((1 : Matrix ρ' ρ' ℤ).submatrix (Equiv.refl ρ') e)
     ((1 : Matrix κ' κ' ℤ).submatrix (Equiv.refl κ') g) hs' hs ?_ ?_ ?_ fun i' i hq ↦ ?_
   · rw [submatrix_mul_equiv, mul_one, submatrix_one_equiv]
-  · rw [submatrix_mul_equiv, mul_one, submatrix_one_equiv]
+  · simp
   · rw [one_submatrix_mul, mul_submatrix_one]
     ext j i
     exact h.v j i
@@ -61,8 +60,7 @@ theorem ChainFromFiltration.le [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Finty
 
 def ShiftedSystemIso s s' := ∃ (e : ρ ≃ ρ') (g : κ ≃ κ'), ChainFromFiltration s s' e g
 
-theorem ShiftedSystemIso.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso s s := by
-  exact ⟨.refl _, .refl _, .reductionChain_refl s⟩
+theorem ShiftedSystemIso.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso s s := ⟨.refl _, .refl _, .reductionChain_refl s⟩
 
 theorem ShiftedSystemIso.symm {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (h : ShiftedSystemIso s s') : ShiftedSystemIso s' s := by
   obtain ⟨e, g, h⟩ := h
@@ -82,23 +80,20 @@ theorem ShiftedSystemIso.joinVal {ρ₁ κ₁ rightTargetRowType rightTargetColT
   obtain ⟨e₁, g₁, h₁⟩ := h₁
   exact ⟨e.sumCongr e₁, g.sumCongr g₁, h.joinVal h₁⟩
 
-theorem join_inputs_iso_comm (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') : ShiftedSystemIso (s.joinVal s') (s'.joinVal s) := by
-  exact ⟨.sumComm _ _, .sumComm _ _, by rintro (_ | _) (_ | _) <;> rfl, by rintro (_ | _) <;> rfl,
-    by rintro (_ | _) <;> rfl⟩
+theorem join_inputs_iso_comm (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') : ShiftedSystemIso (s.joinVal s') (s'.joinVal s) := ⟨.sumComm _ _, .sumComm _ _, by aesop, by aesop,
+    by aesop⟩
 
 theorem join_inputs_iso_assoc (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (s'' : FiltrationMatrixInput BinaryIndex thirdRowType thirdTargetIndex) :
-    ShiftedSystemIso ((s.joinVal s').joinVal s'') (s.joinVal (s'.joinVal s'')) := ⟨.sumAssoc _ _ _, .sumAssoc _ _ _, by rintro ((_ | _) | _) ((_ | _) | _) <;> rfl,
-    by rintro ((_ | _) | _) <;> rfl, by rintro ((_ | _) | _) <;> rfl⟩
+    ShiftedSystemIso ((s.joinVal s').joinVal s'') (s.joinVal (s'.joinVal s'')) := ⟨.sumAssoc _ _ _, .sumAssoc _ _ _, by aesop,
+    by aesop, by aesop⟩
 
 def elimChainWitness_empty : FiltrationMatrixInput BinaryIndex Empty Empty := FiltrationMatrixInput.diagonalEmbedding Empty.elim Empty.elim
 
-theorem empty_filtration_input_admissible {Q : IndexedPartitionFiltration BinaryIndex → Prop} : elimChainWitness_empty.IsAdmissibleInput Q := by
-  exact ⟨nofun, nofun⟩
+theorem empty_filtration_input_admissible {Q : IndexedPartitionFiltration BinaryIndex → Prop} : elimChainWitness_empty.IsAdmissibleInput Q := ⟨nofun, nofun⟩
 
-theorem empty_join_iso (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso (elimChainWitness_empty.joinVal s) s := by
-  exact ⟨.emptySum _ _, .emptySum _ _,
-    by rintro (_ | _) (_ | _) <;> first | rfl | exact ‹Empty›.elim,
-    by rintro (i | _) <;> [exact i.elim; rfl], by rintro (i | _) <;> [exact i.elim; rfl]⟩
+theorem empty_join_iso (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso (elimChainWitness_empty.joinVal s) s := ⟨.emptySum _ _, .emptySum _ _,
+    by aesop,
+    by aesop, by aesop⟩
 
 theorem ShiftedSystemIso.eq [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
     {f : FiltrationFunctional BinaryIndex} (hf : IsDegreeMonotoneUnderMatrixChange I E f) {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.IsAdmissibleInput
@@ -146,14 +141,11 @@ theorem scale_class_add_eq_join [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fint
     {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) :
     inducedValuation hs + inducedValuation hs' = inducedValuation (joinVal_input_valid hs hs') := rfl
 
-theorem IsScaleClass.quotient_add_assoc (a b c : IsScaleClass I E) : a + b + c = a + (b + c) := by
-  exact Quotient.inductionOn₃ a b c fun x y z ↦ Quotient.sound (join_inputs_iso_assoc x.s y.s z.s)
+theorem IsScaleClass.quotient_add_assoc (a b c : IsScaleClass I E) : a + b + c = a + (b + c) := Quotient.inductionOn₃ a b c fun x y z ↦ Quotient.sound (join_inputs_iso_assoc x.s y.s z.s)
 
-theorem IsScaleClass.quotient_add_comm (a b : IsScaleClass I E) : a + b = b + a := by
-  exact Quotient.inductionOn₂ a b fun x y ↦ Quotient.sound (join_inputs_iso_comm x.s y.s)
+theorem IsScaleClass.quotient_add_comm (a b : IsScaleClass I E) : a + b = b + a := Quotient.inductionOn₂ a b fun x y ↦ Quotient.sound (join_inputs_iso_comm x.s y.s)
 
-theorem IsScaleClass.zero_add_scale_class (a : IsScaleClass I E) : 0 + a = a := by
-  exact Quotient.inductionOn a fun x ↦ Quotient.sound (empty_join_iso x.s)
+theorem IsScaleClass.zero_add_scale_class (a : IsScaleClass I E) : 0 + a = a := Quotient.inductionOn a fun x ↦ Quotient.sound (empty_join_iso x.s)
 
 open IsScaleClass in
 instance : AddCommMonoid (IsScaleClass I E) where
@@ -206,12 +198,11 @@ private theorem transport_weight_join_blocks (h : IsTransportWeight (s.joinVal s
   have h₂ : ∀ j i, w (.inr j) (.inl i) = 0 := fun _ _ ↦ h.supp _ _ rfl
   refine ⟨⟨fun _ _ ↦ h.nonneg _ _, fun j i ↦ h.supp (.inl j) (.inl i), fun j ↦ ?_, fun i ↦ ?_⟩,
     ⟨fun _ _ ↦ h.nonneg _ _, fun j i ↦ h.supp (.inr j) (.inr i), fun j ↦ ?_, fun i ↦ ?_⟩, ?_⟩
-  · simpa [sum_sum_type, h₁, toBlocks₁₁] using h.row (.inl j)
-  · simpa [sum_sum_type, h₂, toBlocks₁₁] using h.col (.inl i)
-  · simpa [sum_sum_type, h₂, toBlocks₂₂] using h.row (.inr j)
-  · simpa [sum_sum_type, h₁, toBlocks₂₂] using h.col (.inr i)
-  · simp [weightedLogEntropy, sum_sum_type, h₁, h₂, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, toBlocks₁₁,
-      toBlocks₂₂, Real.negMulLog_zero]
+  · simpa [h₁, toBlocks₁₁] using h.row (.inl j)
+  · simpa [h₂, toBlocks₁₁] using h.col (.inl i)
+  · simpa [h₂, toBlocks₂₂] using h.row (.inr j)
+  · simpa [h₁, toBlocks₂₂] using h.col (.inr i)
+  · simp [weightedLogEntropy, h₁, h₂, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, toBlocks₁₁, toBlocks₂₂]
 
 variable [DecidableEq ρ] [DecidableEq ρ'] (hAdditivityLaw : IsDegreeJoinAdditive I E J) (hs : s.IsAdmissibleInput (PrimeLocalData I E))
   (hs' : s'.IsAdmissibleInput (PrimeLocalData I E))
@@ -222,8 +213,7 @@ theorem subgradient_inl_of_join (h : IsSubgradientAt J (s.joinVal s') sh) : IsSu
   have := h (Sum.elim β s'.β)
   rw [hAdditivityLaw s s' hs hs', show (s.joinVal s').withShifts (Sum.elim β s'.β) = (s.withShifts β).joinVal s' from rfl,
     hAdditivityLaw (s.withShifts β) s' hs hs'] at this
-  simp [Fintype.sum_sum_type, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at this
-  beta_reduce
+  simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at this
   linarith
 
 theorem subgradient_inr_of_join (h : IsSubgradientAt J (s.joinVal s') sh) : IsSubgradientAt J s' fun i ↦ sh (.inr i) := by
@@ -231,8 +221,7 @@ theorem subgradient_inr_of_join (h : IsSubgradientAt J (s.joinVal s') sh) : IsSu
   have := h (Sum.elim s.β β)
   rw [hAdditivityLaw s s' hs hs', show (s.joinVal s').withShifts (Sum.elim s.β β) = s.joinVal (s'.withShifts β) from rfl,
     hAdditivityLaw s (s'.withShifts β) hs hs'] at this
-  simp [Fintype.sum_sum_type, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at this
-  beta_reduce
+  simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at this
   linarith
 
 theorem BoundedLevel.joinVal {r r' : ℝ} (h : BoundedLevel J W s r) (h' : BoundedLevel J W s' r') :
@@ -254,8 +243,8 @@ theorem weighted_log_entropy_identity [Fintype ρ] [DecidableEq ρ] {sh : ρ →
       (h.row j)
   refine sum_eq_zero fun j _ ↦ sum_eq_zero fun i _ ↦ ?_
   rcases eq_or_ne j i with rfl | hji
-  · simp [hdiag, Real.negMulLog_one]
-  · simp [hoff j i hji, Real.negMulLog_zero]
+  · simp_all
+  simp_all
 
 /-- A diagonal input satisfies the transport height inequality at the scaled sum of its diagonal shifts. -/
 theorem transport_height_diagonal [Fintype ρ] [DecidableEq ρ] (hdiag : HasDiagonalDegreeLaw I E J) {x : ρ → IndexedPartitionFiltration BinaryIndex}
@@ -272,21 +261,17 @@ theorem prime_bounds_iff_transport_height_le {P : Finset ℕ} {Δ : ℕ → Filt
       ∀ r, BoundedLevel J (∑ ℓ ∈ P, log ℓ) s r → r ≤ ∑ ℓ ∈ P, log ℓ * Δ ℓ s := by
   have key : ∀ {ρ κ : Type} (s : FiltrationMatrixInput BinaryIndex ρ κ), ∑ ℓ ∈ P, log ℓ * (J s - Δ ℓ s) =
       (∑ ℓ ∈ P, log ℓ) * J s - ∑ ℓ ∈ P, log ℓ * Δ ℓ s := fun _ ↦ by
-    simp only [mul_sub, sum_sub_distrib, sum_mul]
+    simp [mul_sub, sum_mul]
   constructor
   · intro h ρ κ _ _ _ s hs r hr
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     obtain ⟨sh, w, hSubgradBound, hw, hc⟩ := h s hs ε hε
     have := hr sh w hSubgradBound hw
-    rw [key] at hc
-    linarith
+    grind
   · intro h ρ κ _ _ _ s hs ε hε
     by_contra hSideCondition
-    push_neg at hSideCondition
     have := h s hs (∑ ℓ ∈ P, log ℓ * Δ ℓ s + ε) fun sh w hSubgradBound hw ↦ by
-      have := hSideCondition sh w hSubgradBound hw
-      rw [key] at this
-      linarith
+      grind
     linarith
 
 /-- Collects scale classes and heights satisfying the transport entropy inequality on an admissible representative. -/

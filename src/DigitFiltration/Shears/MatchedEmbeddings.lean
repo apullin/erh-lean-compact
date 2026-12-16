@@ -82,13 +82,11 @@ theorem shear_compatible_box {d : ℕ} {g : PrimePowerFinitaryAut p j} (hg : fin
   have hs := Finsupp.support_add.trans (union_subset hβ hβ')
   have P := CoordinateShears.shear_compatible_box hu hu'
   have up := base_pairing_le_signed_model h hG hg hs P
-  have low : conePairing (baseFiltrationAtDepth G d) u + conePairing (baseFiltrationAtDepth G d) u' ≤ conePairing (baseFiltrationAtDepth G d) (u ⊞₂ u') := by
-    exact pairing_sum_le_pairing_box (baseFiltrationAtDepth G d) u u'
-  have t := base_pairing_signed_model h hG hg hs
+  have low := pairing_sum_le_pairing_box (baseFiltrationAtDepth G d) u u'
   rw [base_pairing_signed_model h hG hg hβ] at e
   rw [base_pairing_signed_model h hG hg hβ'] at e'
-  rw [t, Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)] at up ⊢
-  exact ⟨P, by linarith, by linarith⟩
+  rw [(base_pairing_signed_model h hG hg hs), Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)] at up ⊢
+  grind
 
 theorem signed_model_eventually_shear_matched g β : IsEventuallyShearMatched G g β (assembledFiltration W evenIndexEmbedding g β) :=
   (eventually_aut_and_coeffs_supported g β).mono fun _ hd ↦ ⟨signed_basis_model_shear_compatible hd.1 hd.2, rfl⟩
@@ -111,10 +109,8 @@ theorem eventually_matched_single_of_pairing g i {x : PrimePowerFiltration W (j 
   have hN := up_filtration_has_constant_mass h hG
   filter_upwards [(finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g).and (eventually_gt_atTop i)] with d ⟨hd, hi⟩
   refine ⟨shear_compatible_single_coordinate hd hi hx hle, ?_⟩
-  have hs : (single i (ϱ : ℝ)).support ⊆ range d :=
-    support_single_subset.trans (singleton_subset_iff.2 (mem_range.2 hi))
   have hEvenBasisCoordinateUniform := transformed_basis_coordinate_uniform evenIndexEmbedding g i
-  rw [base_pairing_signed_model h hG hd hs, sum_single_index rfl, ← hip _ hEvenBasisCoordinateUniform, cone_pairing_comm (x (transformedBasisCoordinate evenIndexEmbedding g i))]
+  rw [base_pairing_signed_model h hG hd (support_single_subset.trans (singleton_subset_iff.2 (mem_range.2 hi))), sum_single_index rfl, ← hip _ hEvenBasisCoordinateUniform, cone_pairing_comm (x (transformedBasisCoordinate evenIndexEmbedding g i))]
   show conePairing (V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (range d)) _ = _
   rw [basis_sum_eq_identity_of_supported_aut hN hd]
   exact basis_sum_pairing_at_mem hN.is_equivariant_replication_family (mem_range.2 hi) fun σ hσ ↦ by rw [hx σ _ hEvenBasisCoordinateUniform, hσ]
@@ -130,24 +126,22 @@ theorem IsEventuallyShearMatched.smul {g : PrimePowerFinitaryAut p j} {β} {u} (
 
 open Finset in
 theorem IsEventuallyShearMatched.local_subspace_mem_closed {g : PrimePowerFinitaryAut p j} {β} {u : ℕ → W.M.F} (hu : ∀ i, IsEventuallyShearMatched G g β (u i)) N : IsEventuallyShearMatched G g β (localSubspaceOrderHom u N) := by
-  have off := fun i ↦ (hu i).exists.choose_spec.1.1
   have ev : ∀ᶠ d in atTop, ∀ i ∈ range (N + 1), IsShearCompatible d g β (u i) ∧ conePairing (baseFiltrationAtDepth G d) (u i) = conePairing (baseFiltrationAtDepth G d) (assembledFiltration W evenIndexEmbedding g β) :=
     (eventually_all_finset _).2 fun i _ ↦ hu i
   filter_upwards [ev, eventually_aut_and_coeffs_supported g β] with d hd ⟨hg, hβ⟩
-  have P := shear_compatible_finite_average off fun i hi ↦ (hd i (mem_range.2 (Nat.lt_succ_of_le hi))).1
+  have P := shear_compatible_finite_average (fun i ↦ (hu i).exists.choose_spec.1.1) fun i hi ↦ (hd i (mem_range.2 (Nat.lt_succ_of_le hi))).1
   refine ⟨P, le_antisymm (base_pairing_le_signed_model h hG hg hβ P) ?_⟩
   have low := (uniform_barycenter_properties u N).1 (baseFiltrationAtDepth G d)
   rw [sum_congr rfl fun i hi ↦ by rw [cone_pairing_comm, (hd i hi).2], sum_const, card_range, nsmul_eq_mul] at low
   push_cast at low
   rw [mul_div_cancel_left₀ _ (by positivity)] at low
-  linarith [cone_pairing_comm (assembledFiltration W evenIndexEmbedding g β) (baseFiltrationAtDepth G d), cone_pairing_comm (localSubspaceOrderHom u N) (baseFiltrationAtDepth G d)]
+  linarith [cone_pairing_comm (localSubspaceOrderHom u N) (baseFiltrationAtDepth G d)]
 
 theorem IsEventuallyShearMatched.evaluationFiber {g : PrimePowerFinitaryAut p j} C {β : OnePoint (ZMod p) → ℕ →₀ ℝ}
     {z : OnePoint (ZMod p) → W.M.F} (hz : ∀ v ∈ C, IsEventuallyShearMatched G g (β v) (z v)) (s) :
     IsEventuallyShearMatched G g (∑ v ∈ C, β v) (realPlaceFourierKernel p C z s) := by
-  have ev := (eventually_aut_and_coeffs_supported g (∑ v ∈ C, β v)).and ((eventually_all_finset C).2 fun v statusFlagWeight ↦
-    (hz v statusFlagWeight).and (eventually_aut_and_coeffs_supported g (β v)))
-  filter_upwards [ev] with d ⟨⟨hd, hs⟩, statusFlagWeight⟩
+  filter_upwards [((eventually_aut_and_coeffs_supported g (∑ v ∈ C, β v)).and ((eventually_all_finset C).2 fun v statusFlagWeight ↦
+    (hz v statusFlagWeight).and (eventually_aut_and_coeffs_supported g (β v))))] with d ⟨⟨hd, hs⟩, statusFlagWeight⟩
   have P := shear_compatible_plane_convolution (fun v hv' ↦ (statusFlagWeight v hv').1.1) s
   refine ⟨P, le_antisymm (base_pairing_le_signed_model h hG hd hs P) ?_⟩
   rw [base_pairing_signed_model h hG hd hs, ← Finsupp.sum_finsetSum_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), Finset.sum_mul]
@@ -168,7 +162,7 @@ theorem IsEventuallyShearMatched.congr {g g' : PrimePowerFinitaryAut p j} {β β
     IsEventuallyShearMatched G g' β' u := by
   filter_upwards [hu, eventually_aut_and_coeffs_supported g β, eventually_aut_and_coeffs_supported g' β'] with d hd ⟨hg, hβ⟩ ⟨hg', hβ'⟩
   obtain ⟨τ, hτ⟩ := exists_mirror_signed_filtration W j d
-  have hO : assembledFiltration W oddIndexEmbedding g β = assembledFiltration W oddIndexEmbedding g' β' := by rw [← hτ g β hg hβ, ← hτ g' β' hg' hβ', e]
+  have hO : assembledFiltration W oddIndexEmbedding g β = assembledFiltration W oddIndexEmbedding g' β' := by grind
   obtain ⟨⟨hoff, hAllSublatticeElementsSplit, hshift⟩, hip⟩ := hd
   exact ⟨⟨hoff, hAllSublatticeElementsSplit, fun σ hσ ↦ hO ▸ hshift σ hσ⟩, e ▸ hip⟩
 
@@ -186,7 +180,8 @@ theorem constant_weight_models_eq_of_span_eq (g g' : PrimePowerFinitaryAut p j) 
     simp [Finsupp.single_apply]
   have restricted_triple_conv_estimate : ∀ {g g' : PrimePowerFinitaryAut p j} {s s' : Finset ℕ}, span (ZMod (p ^ (j + 1))) (basisImage g '' s) =
       span (ZMod (p ^ (j + 1))) (basisImage g' '' s') → IsDeterminedBy (fun ω (l : s) ↦ transformedBasisCoordinate evenIndexEmbedding g l ω) fun ω (l : s') ↦ transformedBasisCoordinate evenIndexEmbedding g' l ω :=
-    fun e ω ω' hz ↦ funext fun l ↦ eval_vector_determined_by_basis_span (by rw [← e]; exact subset_span ⟨l, l.2, rfl⟩) ω ω' hz
+    fun e ω ω' hz ↦ funext fun l ↦ eval_vector_determined_by_basis_span (by rw [← e]
+                                                                            exact subset_span ⟨l, l.2, rfl⟩) ω ω' hz
   rw [hind s β hβ, hind s' β' hβ', signed_basis_filtration_smul, signed_basis_filtration_smul, signed_basis_sum_ones_eq_joint_full, signed_basis_sum_ones_eq_joint_full, partitionFiltration_eq_of_mutual_factor (restricted_triple_conv_estimate e) (restricted_triple_conv_estimate e.symm)]
 
 theorem shear_matched_closure_is_closed_cone g : IsBoxCone (shearMatchedClosure G g) ∧ IsClosed (shearMatchedClosure G g) := by
@@ -210,10 +205,12 @@ theorem embedding_preserves_matched_geometry {g : PrimePowerFinitaryAut p j} {u 
     refine (EquivariantRelativeUltralimit.embedding_isometric_and_box_of_add T ?_).1
     filter_upwards [eventually_matched_base_pairing h hG hx, eventually_matched_base_pairing h hG hy, eventually_matched_base_pairing h hG (IsEventuallyShearMatched.box h hG hx hy)] with d e e' e''
     rw [e, e', e'', Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl, add_mul]
-  have hmem : (u, u') ∈ closure (S ×ˢ S) := by rw [closure_prod_eq]; exact ⟨hu, hu'⟩
+  have hmem : (u, u') ∈ closure (S ×ˢ S) := by rw [closure_prod_eq]
+                                               aesop
   have hdist : dist (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u') = dist u u' :=
     Set.EqOn.closure (f := fun x : W.M.F × W.M.F ↦ dist (T.gradedTarget.actOnFiltration2 x.1) (T.gradedTarget.actOnFiltration2 x.2)) (g := fun x ↦ dist x.1 x.2) hS
-      (by have := T.gradedTarget.lipschitz_filtration_morphism.continuous; fun_prop) continuous_dist hmem
+      (by have := T.gradedTarget.lipschitz_filtration_morphism.continuous
+          fun_prop) continuous_dist hmem
   have hip : conePairing (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u') = conePairing u u' := by
     have e := dist_sq_eq_norm_sq_sub_pairing (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u')
     have e' := dist_sq_eq_norm_sq_sub_pairing u u'
@@ -230,9 +227,7 @@ theorem embedding_preserves_plane_convolution {g : PrimePowerFinitaryAut p j} C 
     {z : OnePoint (ZMod p) → W.M.F} (hz : ∀ v ∈ C, IsEventuallyShearMatched G g (β v) (z v)) (s) :
     T.gradedTarget.actOnFiltration2 (realPlaceFourierKernel p C z s) = realPlaceFourierKernel p C (fun v ↦ T.gradedTarget.actOnFiltration2 (z v)) s := by
   refine T.bot C z s ?_
-  have hPointwiseSquaredBound :=
-    (eventually_all_finset C).2 fun v statusFlagWeight ↦ eventually_matched_base_pairing h hG (hz v statusFlagWeight)
-  filter_upwards [hPointwiseSquaredBound, eventually_matched_base_pairing h hG (IsEventuallyShearMatched.evaluationFiber h hG C hz s)] with d e e'
+  filter_upwards [((eventually_all_finset C).2 fun v statusFlagWeight ↦ eventually_matched_base_pairing h hG (hz v statusFlagWeight)), eventually_matched_base_pairing h hG (IsEventuallyShearMatched.evaluationFiber h hG C hz s)] with d e e'
   rw [e', Finset.sum_congr rfl e, ← Finset.sum_mul, Finsupp.sum_finsetSum_index (fun _ ↦ rfl) fun _ _ _ ↦ rfl]
 
 end Shukta.DigitFiltrations

@@ -72,7 +72,7 @@ theorem truncation_complement_properties {j : ℕ} {B} {E : DigitSampleSpace →
     (fun i hi l hl ↦ ⟨by rw [partition_truncate_eq_low_digits $ mem_range_le hl]
                          exact pm i hi $ range_mono $ mem_range_le hl,
       (pc i hi).box _ (by rw [partition_div_pow_eq_high_digits $ mem_range_le hl]
-                          exact pm i hi sdiff_subset) _ (top i hi)⟩) pos neg
+                          simp_all) _ (top i hi)⟩) pos neg
   have q := IsOppositeFiltration.is_split_along_iff_pairing_sum_zero o
   refine ⟨o, ⟨hn, (fixed_over_variable_is_closed_cone E).1.finsetBoxFold fun _ _ ↦
     (partitionFiltration_fixed_by_stabilizer $ hE.1.comp _).mono $ determined_by_of_comp _ _⟩,
@@ -81,7 +81,7 @@ theorem truncation_complement_properties {j : ℕ} {B} {E : DigitSampleSpace →
         (((partitionFiltration_fixed_by_stabilizer $ hE.1.comp fun x ↦ x.val / p ^ i).mono $
           determined_by_of_comp _ _).on hB.ge) _ B.finitely_supported_top.2⟩,
     fun γ a ↦ (q _).2 $ bp _ fun i hi ↦ (pc i hi).finsetBoxFold fun k hk ↦
-      let t := mem_range.1 hk
+      let t := by simp_all
       digit i hi k t _ $ (D.eqv _ $ a k).idempotent_fixes_image $ uniform_digit_of_lt_length hE t,
     fun y hy ↦ (q _).2 $ bp _ fun i hi ↦ off i hi y hy⟩
 
@@ -99,7 +99,7 @@ private theorem full_filtration_eq_first_box_tail {j} {L} (hL : IsLocallyUniform
     kernelPartitionFiltration W L = kernelPartitionFiltration W (zmodBaseDigit p 0 ∘ L) ⊞₂ kernelPartitionFiltration W (dropLowestDigit p j ∘ L) := by
   rw [← (partition_joint_eq_box_of_indep (uniform_first_tail_indep hL).2.2).1]
   exact partitionFiltration_eq_of_mutual_factor (fun _ _ e ↦ (bijective_low_digit_and_drop j).1 e)
-    fun _ _ e ↦ by simp [e]
+    fun _ _ e ↦ by simp_all
 
 open Nat Function in
 /-- At successor depth the truncation sum can be decomposed by removing either the lowest digit or the last truncation. -/
@@ -171,7 +171,7 @@ theorem weighted_digits_up_eq_zero_extend {j n} (h : j ≤ n) {γ : ℕ → ℝ 
     (hE : IsLocallyUniform E) : (weightedDigitFiltration D j γ).up n E = weightedDigitFiltration D n (fun i ↦ if i < j then γ i else 0) E := by
   obtain ⟨_, hc, b, -⟩ := D.flat $ uniform_full_digit_tuple hE
   unfold weightedDigitFiltration
-  rw [finset_box_range_eq_of_tail_zero hc h (fun i hi ↦ b _ ⟨i, hi.trans_le h⟩ (by simp [hi, hγ i]))
+  rw [finset_box_range_eq_of_tail_zero hc h (fun i hi ↦ b _ ⟨i, hi.trans_le h⟩ (by simp_all))
     fun i hi t ↦ by simp [not_lt.2 hi, D.inducedConstruction $ uniform_digit_of_lt_length hE t]]
   exact finset_box_fold_congr_on fun i hi ↦ by
     simp at hi
@@ -233,7 +233,7 @@ theorem successor_digit_pairing (h : FlatLocus p η l) {j} {ϱ shiftLevelAlt} {�
   by_cases e : μ ∈ truncateAtLevel η l <;> simp [successorDigitWeight, ite_apply, windowIndicator, e]
   · simp [sum_range_succ]
     trans ∑ _ ∈ range j, (ϱ : ℝ) * shiftLevelAlt
-    · exact sum_congr rfl fun i hi ↦ by simp at hi; simp [hi, hi.ne]
+    · exact sum_congr rfl fun i hi ↦ by aesop
     simp [mul_comm]
   simp [sum_range_succ']
 
@@ -268,7 +268,7 @@ private theorem prepend_digit_mono (hA : Eqv A) (hF : Le A (kernelPartitionFiltr
       ((hA.idempotent_fixes_image z.1).mono $ determined_by_pair_left _ _)
       ((hA'.idempotent_fixes_image z.2.1).mono $ determined_by_pair_right _ _)).2.2
       $ And.intro d $ And.intro z i
-  simp [e, commonRefinement] at split
+  simp [e] at split
   obtain ⟨s, d, ⟨x, y, b⟩, i⟩ := split hu
   have u := (i.box_assoc_on_compatible_points b).2
   obtain ⟨a, t⟩ := StabilizerProjection.shift x u $ ↿κ ∘ Prod.fst
@@ -314,7 +314,7 @@ theorem box_complement_eq_full_and_orthogonal {E} (hE : IsLocallyUniform E) : G 
     congr 1
     ext
     simp [windowIndicator, Set.indicator]
-    split <;> simp) $ weighted_digits_one_eq_full hE
+    aesop) $ weighted_digits_one_eq_full hE
   simp [windowIndicator, Set.indicator, apply_ite₂, apply_ite] at e
   have r := hG.tendsto_of_approximation E hE
   have v := le_antisymm ((pairing_le_of_ray_equiv o (k _ w) (k _ c) r (.reductionChain_refl ..)).1.trans_eq e) $
@@ -439,7 +439,7 @@ theorem prepend_pairings_and_box_nonnegative {L} (hL : IsLocallyUniform L) : con
       equal_fiber_sizes_drop_lowest_digit j
   have x := f.eqv.idempotent_fixes_image hL
   have y := c.eqv.idempotent_fixes_image hL
-  have p := norm_sq_sub_error_le_pairing (f := id) u (ϱ := 1) (by simpa using l') hL.1 hL x $
+  have p := norm_sq_sub_error_le_pairing (f := id) u (ϱ := 1) (by simp_all) hL.1 hL x $
     exact_shift_of_digit_le_uniform hG.up_le_prepend_digit hL
   have z := pairing_invariant_nonneg_of_self_le u t hL $ y.fixed_over_finite_digits_of_local hL.1
   have e := hG.prepend_box_tail_complement_eq_full h hL
@@ -450,7 +450,8 @@ theorem prepend_pairings_and_box_nonnegative {L} (hL : IsLocallyUniform L) : con
   have a := x.on b.ge
   obtain ⟨o, w, v, k⟩ := complementPair ⟨f.replication_bound L hL, a⟩ ⟨c.replication_bound L hL, y.on b.ge⟩ $ e.trans b.top.symm
   refine ⟨?_, ?_, fun s q ↦ ?_⟩
-  all_goals try rw [cone_pairing_comm]; linarith
+  all_goals try rw [cone_pairing_comm]
+                linarith
   rw [cone_box_comm]
   refine (replication_bound_box_either_opposite o ⟨f.replication_bound L hL, a.finite_support_of_local_fixedness⟩
     ⟨w, v.finite_support_of_local_fixedness⟩ ((u.replication_bound L hL).smul q)

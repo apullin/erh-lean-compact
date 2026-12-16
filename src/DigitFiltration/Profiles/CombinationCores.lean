@@ -175,13 +175,13 @@ theorem HasBoundedSlopeRange.smul {z : ValuedFiltration L} {R : ℝ} (h : HasBou
 theorem HasBoundedSlopeRange.translateLevels {z : ValuedFiltration L} {R} (h : HasBoundedSlopeRange z R) c :
     HasBoundedSlopeRange (z.translateLevels c) (R + |c|) := by
   refine ⟨?_, fun a ha ↦ ?_⟩ <;> rw [ValuedFiltration.step_translate_levels]
-  exacts [top_unique (h.1.symm.le.trans (z.anti (by linarith [neg_abs_le c]))),
-    h.2 _ (by linarith [le_abs_self c])]
+  exacts [top_unique (h.1.symm.le.trans (z.anti (by grind))),
+    h.2 _ (by grind)]
 open ValuedFiltration in
 theorem HasBoundedSlopeRange.box {y z : ValuedFiltration L} {R R'} (h : HasBoundedSlopeRange y R) (h' : HasBoundedSlopeRange z R') :
     HasBoundedSlopeRange (y ⊞₂ z) (R + R') := by
   refine ⟨top_unique ?_, fun a ha ↦ bot_unique ?_⟩
-  · simpa [h.1, h'.1, neg_add_rev, add_comm] using step_inf_le_box_step_add y z (-R) (-R')
+  · simpa [h.1, h'.1, add_comm] using step_inf_le_box_step_add y z (-R) (-R')
   refine (box_step_le_of_step_inf_le (z := const (R + R')) (fun b c ↦ ?_) a).trans
     (step_const_eq_bot_of_lt ha).le
   rcases lt_or_ge R b with hb | hb
@@ -195,23 +195,24 @@ theorem HasBoundedSlopeRange.truncate_range_eq_self_of_bounded {z : ValuedFiltra
   (bounded_slope_range_iff_closed_interval.1 h).truncate_range_eq_self_of_bounded
 theorem centered_dist_le_dist (hL : totalValuation L = 1) y {x : ValuedFiltration L} (hx : x.slopeMoment = 0) :
     dist y.centerBySlopeMoment x ≤ dist y x ∧ |y.slopeMoment| ≤ dist y x := by
-  have hc : x.centerBySlopeMoment = x := by rw [ValuedFiltration.centerBySlopeMoment, hx, neg_zero, ValuedFiltration.translate_levels_zero]
+  have hc : x.centerBySlopeMoment = x := by simp_all [ValuedFiltration.centerBySlopeMoment]
   have d := ValuedFiltration.centered_dist_le_dist hL y x
   have e := ValuedFiltration.dist_sq_eq_centered_add_mean_diff hL y x
-  rw [hc] at d e; rw [hx, sub_zero] at e
-  exact ⟨d, abs_le_of_sq_le_sq (by linarith [sq_nonneg (dist y.centerBySlopeMoment x)]) dist_nonneg⟩
+  rw [hc] at d e
+  exact ⟨d, abs_le_of_sq_le_sq (by simp_all) dist_nonneg⟩
 private theorem sq_positive_tail_le_scaled_even_pow {a} (ha : 0 < a) {k} (hk : 1 ≤ k) (t : ℝ) :
     max (|t| - a) 0 ^ 2 ≤ a ^ 2 / a ^ (2 * k) * t ^ (2 * k) := by
   rcases le_or_gt |t| a with h | h
-  · rw [max_eq_right (by linarith), zero_pow two_ne_zero, pow_mul t]; positivity
+  · rw [max_eq_right (by linarith), zero_pow two_ne_zero, pow_mul t]
+    positivity
   have h1 : 1 ≤ t ^ 2 / a ^ 2 := by
     rw [le_div_iff₀ (by positivity)]
-    nlinarith [abs_nonneg t, sq_abs t]
+    nlinarith [sq_abs t]
   calc _ ≤ a ^ 2 * (t ^ 2 / a ^ 2) := by
         rw [max_eq_left (by linarith), mul_div_cancel₀ _ (by positivity)]
-        nlinarith [abs_nonneg t, sq_abs t]
-    _ ≤ a ^ 2 * (t ^ 2 / a ^ 2) ^ k := by gcongr; exact le_self_pow₀ h1 (by omega)
-    _ = _ := by rw [div_pow, ← pow_mul, ← pow_mul]; ring
+        nlinarith [sq_abs t]
+    _ ≤ a ^ 2 * (t ^ 2 / a ^ 2) ^ k := by bound
+    _ = _ := by ring
 theorem HasGaussianEvenMomentBounds.opposite_truncation_dist_eq {L : Type} [NormalizedCompleteValuedLattice L] {x : ValuedFiltration L} (h : HasGaussianEvenMomentBounds x) {σ : ℝ} (hσ : radialNorm x ≤ σ)
     {a} (ha : 0 < a) {k : ℕ} (hk : 1 ≤ k) :
     dist x (x.truncateRange a) ^ 2 ≤ a ^ 2 * (2 * k * σ ^ 2 / a ^ 2) ^ k := by
@@ -226,7 +227,8 @@ theorem HasGaussianEvenMomentBounds.opposite_truncation_dist_eq {L : Type} [Norm
         refine hDualQuadForm.trans (mul_le_mul ?_ (pow_le_pow_left₀ (radial_norm_nonneg x) hσ _)
           (pow_nonneg (radial_norm_nonneg x) _) (by positivity))
         exact_mod_cast doubleFactorial_odd_le_pow k
-    _ = _ := by push_cast; simp only [div_pow, mul_pow, ← pow_mul]; ring
+    _ = _ := by push_cast
+                ring
 
 end Exact
 
@@ -234,27 +236,25 @@ section Model
 variable {K : Type} [Field K] {W : FilteredSubspaceSystem K}
 
 theorem realization_has_gaussian_moment_bounds {x} (h : x.HasFiniteFiltrationSupport) : HasGaussianEvenMomentBounds (W.F x) := by
-  have hn := (W.realization_mean_zero_and_norm h).2
   have hm : AEMeasurable (fun z : ℝ ↦ x.norm * z) (ProbabilityTheory.gaussianReal 0 1) :=
-    (measurable_const_mul _).aemeasurable
-  have hMeasureSliceBounds : (W.F x).slopeMeasure = (ProbabilityTheory.gaussianReal 0 1).map fun z ↦ x.norm * z :=
-    ValuedFiltration.slope_measure_eq_of_real_Ici _ fun b ↦ by
-      rw [map_measureReal_apply (measurable_const_mul _) measurableSet_Ici]
-      exact (W.realization_step_rank_eq_gaussian h b).symm
+    by fun_prop
   intro k
-  rw [hMeasureSliceBounds, hn]
+  rw [(ValuedFiltration.slope_measure_eq_of_real_Ici _ fun b ↦ by
+      rw [map_measureReal_apply (measurable_const_mul _) measurableSet_Ici]
+      exact (W.realization_step_rank_eq_gaussian h b).symm), ((W.realization_mean_zero_and_norm h).2)]
   refine ⟨?_, ?_⟩
   · rw [integrable_map_measure (continuous_pow _).aestronglyMeasurable hm]
     simpa [Function.comp_def, mul_pow] using
       (integrable_pow_standard_gaussian (2 * k)).const_mul (x.norm ^ (2 * k))
   · rw [integral_map hm (continuous_pow _).aestronglyMeasurable]
-    simp_rw [mul_pow]; rw [integral_const_mul, standard_gaussian_even_moment, mul_comm]
+    simp_rw [mul_pow]
+    rw [integral_const_mul, standard_gaussian_even_moment, mul_comm]
 theorem digit_complement_input_admissible (I : Finset RichIndex) : (IndexedPartitionFiltration.negUnitStepFiltration ⊤ I).HasFiniteFiltrationSupport := ⟨I, IndexedPartitionFiltration.isSupported_negUnitStep le_top⟩
 /-- The complement filtration satisfies Gaussian even moment bounds and its squared norm is the entropy of the coordinate partition. -/
 theorem digit_complement_moments_norm_sq (I : Finset RichIndex) : HasGaussianEvenMomentBounds (digitSupportComplement W I) ∧ radialNorm (digitSupportComplement W I) ^ 2 = H (restrictDigitCoordinates I) := by
   refine ⟨realization_has_gaussian_moment_bounds (digit_complement_input_admissible I), ?_⟩
-  have hl : Loc (restrictDigitCoordinates I) := ⟨I, by intro ω ω' hω; exact funext fun n ↦ hω n n.2⟩
-  rw [← norm_sq_partitionFiltration (W := W) hl, kernelPartitionFiltration, ker_restrict_digit_coordinates]
+  rw [← norm_sq_partitionFiltration (W := W) (⟨I, by intro ω ω' hω
+                                                     grind [restrictDigitCoordinates]⟩), kernelPartitionFiltration, ker_restrict_digit_coordinates]
   exact congrArg (· ^ 2) (opposite_box_norm_pairing_dist (W.box_complement_of_support_pair I)).1
 open ValuedFiltration in
 /-- A rank-preserving order map preserving top transports both bounded slope ranges and slope-grid constraints. -/
