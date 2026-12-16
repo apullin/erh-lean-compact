@@ -1,36 +1,6 @@
 module
 
 public import NumberFieldTransfer.Nodes.DivisorInterpolation
-public import NumberFieldTransfer.Nodes.DivisorReduction
-public import Amplification.Galois.ShearPaths
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Galois.TwistedCarryCoupling
-public import Amplification.Windows.QuarticTiles
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import Amplification.Lifts.ResidueTowerPairings
-public import DigitFiltration.Replication.IndependentCones
-public import Amplification.Galois.TiledProfileAssembly
-public import Amplification.Projective.InsertedNodesPart3
-public import NumberFieldTransfer.Nodes.RandomTupleMixing
-public import NumberFieldTransfer.Frobenius.RoundedModuli
-public import DigitFiltration.Probability.SampleSpaces
-public import Amplification.Lifts.ShiftedStepProfiles
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.AnalyticSetup
-public import Amplification.Lifts.CenteredComparisons
-public import Amplification.Frobenius.StageRealizations
-public import DigitFiltration.Fourier.ShiftEnergy
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Amplification.Galois.IndicatorLiftBootstrap
-public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Probability.FreshBlockSampling
-public import Filtration.Valued.OppositePairings
 public import Amplification.Frobenius.ResiduePatching
 
 /-! Combines replicated prime couplings into adjusted-degree estimates and derives local residue slope bounds for the normalized interpolation divisor. -/

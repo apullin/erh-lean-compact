@@ -3,38 +3,7 @@ module
 public import Mathlib
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Windows.InterpolationScales
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import NumberFieldTransfer.Scalars.StableBlockRanks
-public import ShuktaDegree.LatticeDegrees
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.MeasuredCells
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.OppositePairings
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import DigitFiltration.Projective.SlicesAndFlats
-import DigitFiltration.Profiles.CombinationCores
-public import Ultraproduct.TightFiltrations
-public import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.SlopeMeasures
 public import NumberFieldTransfer.Nodes.DivisorReduction
-public import PolynomialFiltration.CompletedActions
-public import ShuktaDegree.DivisorObjectives
-public import PolynomialFiltration.DivisorGeneration
-public import PolynomialFiltration.GeneratedPairings
-public import PolynomialFiltration.DivisorData
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Replication.IndependentCones
-public import RankedSubspace.ConstraintRealization
-public import PolynomialFiltration.GradedSaturation
-public import DigitFiltration.Projective.RationalSupportLimits
 
 /-! Controls rounded prime-power moduli and bounded local filtration lifts and constructs reduced Frobenius divisors with degree bounds. -/
 
@@ -348,12 +317,6 @@ theorem mixed_radix_nat_decomposition (m0 M a : ℕ) :
   rw [Nat.mod_mod_of_dvd _ (Nat.dvd_mul_right m0 M)] at h2
   linarith
 
-theorem mixed_radix_mod_decomposition (m0 M v₁ a : ℕ) :
-    a % (m0 * M * v₁) = m0 * (a % (m0 * M) / m0) + (a / (m0 * M) % v₁ * (m0 * M) + a % m0) := by
-  have h0 := Nat.mod_mul (x := a) (a := m0 * M) (b := v₁)
-  have h2 := Nat.div_add_mod (a % (m0 * M)) m0
-  rw [Nat.mod_mod_of_dvd _ (Nat.dvd_mul_right m0 M)] at h2
-  linarith
 
 end ModularSampleArithmetic
 
@@ -1280,18 +1243,6 @@ theorem normalized_sum_pairing_le_frob_constant {m : ℕ} (D : DivisorFiltration
 
 end SubspaceReduction
 
-/-- Bounds squared distance to a fiber by the two squared norms minus twice the normalized slope pairing. -/
-theorem CompletedFamilyFiltration.dist_sq_le_norms_sub_scaled_slope {K} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {N} (ξ : CompletedFamilyFiltration Λ N)
-    x Φ {a₀ : ℝ≥0} (ha : 0 < a₀) :
-    dist (ξ.evaluationFiber x) Φ ^ 2 ≤ radialNorm Φ ^ 2 + radialNorm ξ ^ 2 - 2 * CompletedFamilyFiltration.asymptoticJetPairing x (a₀ • Φ) ξ / a₀ := by
-  have h1 := CompletedFamilyFiltration.slope_pairing_le_fiber_pairing (ξ := ξ) (s := x) (z := a₀ • Φ)
-  rw [cone_pairing_smul_left] at h1
-  have ha' : (0 : ℝ) < a₀ := ha
-  have h2 : CompletedFamilyFiltration.asymptoticJetPairing x (a₀ • Φ) ξ / a₀ ≤ conePairing Φ (ξ.evaluationFiber x) := by
-    rw [div_le_iff₀ ha']
-    linarith
-  rw [dist_sq_eq_norm_sq_sub_pairing, CompletedFamilyFiltration.norm_completed_filtration_eval, cone_pairing_comm (ξ.evaluationFiber x) Φ, mul_div_assoc]
-  linarith
 
 namespace SubspaceReduction
 variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] [Algebra O 𝔽] {M : RankedSubspaceSystem.{0} 𝔽}
@@ -1367,22 +1318,6 @@ theorem slope_ge_of_reduced_fiber_approx {k} (D : DivisorFiltrationData M k) (hk
           by bound
       _ ≤ CompletedFamilyFiltration.asymptoticJetPairing x (t • Φ) (Z.normalizedFrobeniusDivisor D.divisorFiltration k a₀) := hSlopePairingConcavity
 
-/-- Bounds squared distance to the normalized reduced fiber using the order bound and the distance from the reduced source fiber. -/
-theorem reduced_fiber_dist_sq_le_of_approx {k} (D : DivisorFiltrationData M k) (hk : 2 ≤ k) {R₀} (hR : ∀ v, D.R v ≤ R₀)
-    {a₀} (ha : 0 < a₀) {g : Matrix (Fin 2) (Fin 2) O} (hg : g.det = 1) {x : OnePoint (primeFieldAlgClosure P)}
-    (hgx : g.map ι = projectiveChartMatrix x) (hoff : D.IsOffDivisor (firstRowKernelVector (toF g))) {q : ℕ} (hq : 2 * (R₀ + 3) ≤ q) {Or : ℝ}
-    (hOr : Z.integratedReductionOrder D.divisorFiltration x q ≤ Or) {Φ : R.F} {e₁ : ℝ}
-    (he : dist (Z.reduceFiltration ((k : ℝ≥0)⁻¹ • D.divisorFiltration.evaluationFiber (firstRowKernelVector (toF g)))) (a₀ • Φ) ≤ e₁) :
-    dist ((Z.normalizedFrobeniusDivisor D.divisorFiltration k a₀).evaluationFiber x) Φ ^ 2 ≤ radialNorm Φ ^ 2 + radialNorm (Z.normalizedFrobeniusDivisor D.divisorFiltration k a₀) ^ 2 -
-      2 * ((radialNorm (D.divisorFiltration.evaluationFiber (firstRowKernelVector (toF g))) ^ 2 / k - Or - e₁ * radialNorm (Z.reducedFrobeniusDivisor D.divisorFiltration)) / ((k : ℝ) * a₀ ^ 2)) := by
-  have h := Z.slope_ge_of_reduced_fiber_approx D hk hR a₀ hg hgx hoff hq hOr he (le_refl a₀)
-  have h2 := CompletedFamilyFiltration.dist_sq_le_norms_sub_scaled_slope (Z.normalizedFrobeniusDivisor D.divisorFiltration k a₀) x Φ ha
-  have ha' : (0 : ℝ) < a₀ := ha
-  have h3 : (radialNorm (D.divisorFiltration.evaluationFiber (firstRowKernelVector (toF g))) ^ 2 / k - Or - e₁ * radialNorm (Z.reducedFrobeniusDivisor D.divisorFiltration)) / ((k : ℝ) * a₀ ^ 2) ≤
-      CompletedFamilyFiltration.asymptoticJetPairing x (a₀ • Φ) (Z.normalizedFrobeniusDivisor D.divisorFiltration k a₀) / a₀ := by
-    rw [le_div_iff₀ ha']
-    grind
-  grind
 
 end SubspaceReduction
 
@@ -3364,14 +3299,6 @@ theorem slope_sub_defect_le_fiber_pairing s w z {ξ : FrobeniusFamilyFiltration 
   rw [CompletedFamilyFiltration.eval_const_filtration] at h2
   linarith
 
-/-- Combines a lower zero-slope bound, a fiber pairing bound, and a defect bound to control the mass gap. -/
-theorem mass_gap_le_slope_and_pairing_errors (w : OnePoint K) (t : ℝ≥0) {F : M.F} {hb : FrobeniusFamilyFiltration p M} (hfin : hb.HasFiniteFiltrationDegree)
-    {D o o' massGapLowerBound slopeAllowance S : ℝ} (h0 : D - o ≤ CompletedFamilyFiltration.asymptoticJetPairing ((0 : K) : OnePoint K) (t • F) hb + slopeAllowance)
-    (hw : conePairing (hb.evaluationFiber w) F ≤ o') (hDiagonalOrDecayFormula : hb.degreeDefect + S ≤ D + o) (hS : massGapLowerBound ≤ S) :
-    massGapLowerBound ≤ slopeAllowance + 2 * o + t * o' := by
-  have h1 := slope_sub_defect_le_fiber_pairing p ((0 : K) : OnePoint K) w (t • F) hfin
-  have h2 : conePairing (hb.evaluationFiber w) (t • F) = t * conePairing (hb.evaluationFiber w) F := cone_pairing_smul_right _ _ _
-  nlinarith
 
 end ShuktaAnalysis.Field.FrobeniusPairingEstimates
 end

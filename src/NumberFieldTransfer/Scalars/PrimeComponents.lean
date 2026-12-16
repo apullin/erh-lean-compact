@@ -1,28 +1,6 @@
 module
 
 public import NumberFieldTransfer.Scalars.StableBlockRanks
-public import Shukta.AnalyticPrerequisites
-public import ShuktaDegree.LatticeDegrees
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import ShuktaDegree.AdelicConstruction
-import RankedSubspace.Tensor.IntervalMaps
-public import Valuation.Local.ShiftProfileRealization
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import ShuktaDegree.Elimination.CertificateTransfer
-import PolynomialFiltration.CompletedActions
-import Ultraproduct.TightFiltrations
-public import Filtration.Valued.OppositePairings
-import Filtration.Valued.ConvolutionMetric
-import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.StepComparisons
-import DigitFiltration.Profiles.CombinationCores
-public import PolynomialFiltration.GeneratedPairings
-public import Valuation.Local.Saturation
-public import RankedSubspace.ConstraintRealization
-import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import ShuktaDegree.Nodes.GridMidpointEstimates
 
 /-! Constructs prime components from idempotent approximations, bounds residue rank and weighted defects, and assembles the Galois field Shukta package. -/
 
@@ -736,7 +714,6 @@ theorem mono (hr : h.IsRat y R B) {R' B' : ℝ} (hR : R ≤ R') (hB : B ≤ B') 
 
 theorem inducedConstruction : h.IsRat 0 0 0 := Ext.IsRat.inducedConstruction
 
-theorem smul (hr : h.IsRat y R B) (c : ℝ≥0) : h.IsRat (c • y) (c * R) (c * B) := hr.smul c
 
 end RationalFiltrations
 

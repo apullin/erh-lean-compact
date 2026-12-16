@@ -1,16 +1,8 @@
 module
 
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
 public import Amplification.Galois.IndicatorLiftBootstrap
-public import Amplification.Windows.ModulusBootstrap
-public import DigitFiltration.Windows.AnalyticSetup
 public import Amplification.Galois.ThreeNodeBudget
-public import Amplification.Galois.ThetaWitnesses
 public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Windows.TrimmedWeights
 
 /-! Verifies the canonical shear matrices and uses the three-node degree estimate to turn flat-window entries into shifted bump entries. -/
 

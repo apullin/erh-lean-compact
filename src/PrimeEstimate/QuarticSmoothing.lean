@@ -1167,8 +1167,6 @@ theorem sq_max_zero_eq_mul (u : ℝ) : max u 0 ^ 2 = max u 0 * u := by
 theorem cutoff_add_three_le_depth (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) : i₀ + 3 ≤ n := by
   exact_mod_cast (by linarith [h.depth_ge_cutoff_add_error_margin, one_div_pos.2 (mul_pos two_pos h.entropy_drop_pos)] : (i₀ : ℝ) + 3 ≤ n)
 
-theorem shift_budget_succ i : T e al longScaleRatio ω (i + 1) =
-    max 0 (min (min (T e al longScaleRatio ω i) (ω (i + 1) + 1 - halfPlusError e)) (T e al longScaleRatio ω i + ω i + ω (i + 1) - 2 * e)) := rfl
 
 theorem shift_budget_nonneg (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i : 0 ≤ T e al longScaleRatio ω i := by
   cases i with
@@ -1450,7 +1448,6 @@ end ShuktaAnalysis.ShiftedProfileRecurrence
 open scoped BigOperators
 namespace ShuktaAnalysis.NodeProfiles
 
-def initialIndicatorProfile p H' k := (Finset.Icc (2 * H' + 1) (2 * H' + k)).image fun i : ℕ ↦ (i : ZMod p)
 
 end ShuktaAnalysis.NodeProfiles
 end

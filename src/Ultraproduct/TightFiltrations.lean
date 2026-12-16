@@ -2,9 +2,6 @@ module
 
 public import Mathlib
 public import Filtration.Valued.StepComparisons
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.OppositePairings
-public import Filtration.Valued.SlopeMeasures
 
 /-! Constructs ultralimits of tight valued filtrations and proves convergence of joint slope integrals for continuous tests of quadratic growth. -/
 

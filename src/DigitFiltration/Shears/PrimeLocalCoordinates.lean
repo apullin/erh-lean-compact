@@ -1,8 +1,6 @@
 module
 
-public import DigitFiltration.Projective.SlicesAndFlats
 public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Projective.RationalSupportLimits
 
 /-! Provides a coordinate-shear result for prime-local filtration geometry. -/
 

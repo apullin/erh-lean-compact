@@ -2,15 +2,8 @@ module
 
 public import TensorValuation.Defects.AdelicPrimeBounds
 public import TensorValuation.Gaussian.DirectionalLaws
-import TensorValuation.Defects.TransportHeight
 import TensorValuation.Defects.AdditiveMinorants
-import Filtration.Partition.QuantileGeometry
 import TensorValuation.Gaussian.RelativeSpanGeometry
-public import TensorValuation.Convex.ExposedPointTransport
-public import TensorValuation.Convex.WeightedReductions
-public import TensorValuation.Gaussian.OrderedMatrixValues
-public import TensorValuation.Convex.ParameterizedValuations
-public import TensorValuation.Defects.EquivariantLabels
 
 /-! Transfers finite degree and prime defect estimates through exhaustive ultralimits and defines weighted tensors and placewise transfer kernels. -/
 

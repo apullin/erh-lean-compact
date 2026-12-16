@@ -1,11 +1,6 @@
 module
 
-public import RankedSubspace.ClosedCorrespondence
 public import Valuation.Local.ShiftProfileRealization
-public import Valuation.Local.Saturation
-public import RankedSubspace.GradedSubquotients
-public import Ultraproduct.RankedSystems
-import Filtration.Partition.EntropyInputs
 
 /-! Embeds regular shifted lattices in closed systems and lifts their unit interval subquotients over the integers, rationals, and prime fields. -/
 

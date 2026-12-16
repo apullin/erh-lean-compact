@@ -1,15 +1,6 @@
 module
 
-public import Amplification.Galois.ThetaTableAssembly
-public import Amplification.Galois.ThetaWitnesses
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.SplitErrorBounds
-public import Amplification.Windows.ModulusBootstrap
-public import Amplification.Windows.TrimmedWeights
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
 public import Amplification.Galois.ThreeNodeBumps
-public import Amplification.Galois.IndicatorLiftBootstrap
 
 /-! Proves the Shukta approximation bound for a single rescaled smoothed bump and controls its numerical parameters. -/
 

@@ -1,15 +1,8 @@
 module
 
-public import DigitFiltration.Projective.RealizationOperations
 public import DigitFiltration.Projective.RationalSupportLimits
-public import DigitFiltration.Projective.IndexedConvolution
 public import PolynomialFiltration.CellSpecialization
 import Ultraproduct.EquivariantExtensions
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Equivariance.RankedActions
-public import PolynomialFiltration.GradedSaturation
-public import Filtration.Valued.StepComparisons
-public import PolynomialFiltration.FamilyCompletion
 
 /-! Bounds prime-field section norms and reconstructs sharp projective families from three points using midpoint comparisons. -/
 
@@ -1329,7 +1322,6 @@ private theorem card_prime_field_projective_points : (primeFieldProjectivePoints
 end NodeProfiles
 
 variable (z z' : OnePoint (ZMod p) → M.F)
-theorem prime_field_support_eq_projective : primeFieldFiltrationSupport z = complexPlaceFourierKernel p (primeFieldProjectivePoints p K) (extendPrimeFieldTests p z) := rfl
 theorem eval_prime_field_support_eq_section (t : OnePoint K) : (primeFieldFiltrationSupport z).evaluationFiber t = primeFieldSection z t := eval_projective_support_eq_section p _ _ t
 theorem prime_field_support_is_objective_support : CompletedFamilyFiltration.IsDegreeRealizingFiltration (primeFieldProjectivePoints p K) (extendPrimeFieldTests p z) (primeFieldFiltrationSupport z) := projective_limit_is_objective_support p _ _
 theorem norm_prime_field_support_eq_section : radialNorm (primeFieldFiltrationSupport z) = primeFieldSectionNorm z := norm_projective_support_eq_section_norm p _ _ OnePoint.infty

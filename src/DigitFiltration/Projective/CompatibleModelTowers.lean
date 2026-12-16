@@ -1,15 +1,9 @@
 module
 
-public import DigitFiltration.Projective.PlaneNormLimits
 public import DigitFiltration.Projective.ApproximateFunctionals
-import DigitFiltration.Projective.LineCoordinates
-import DigitFiltration.Projective.StarNormBounds
 import DigitFiltration.Projective.TernaryJetEstimates
 public import DigitFiltration.Projective.DualKernelLimits
-public import DigitFiltration.Projective.FlatConfigurationOrder
-public import DigitFiltration.Profiles.RoundingRepresentation
 public import DigitFiltration.Projective.SplitComponentBounds
-import DigitFiltration.Profiles.ExactEnergySplitting
 
 /-! Builds direct limits closed under combinations and adjoints and constructs complete valuation tables with exact split witnesses. -/
 
@@ -311,7 +305,7 @@ inductive ConstraintNode : Type
   | comb (i j : ℕ) (s t : ℚ≥0)
   | adj (i : ℕ)
   deriving Countable
-instance : Nonempty ConstraintNode := ⟨.adj 0⟩
+instance instNonemptyConstraintNode : Nonempty ConstraintNode := ⟨.adj 0⟩
 /-- Finite stage of pairwise compatible projective filtration families over an equivariant system. -/
 structure CompatStage (K : Type) [Field K] (p : ℕ) [Fact p.Prime] (n : ℕ) : Type 1 where
   O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)

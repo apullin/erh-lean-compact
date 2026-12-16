@@ -1,10 +1,6 @@
 module
 
 public import Amplification.Frobenius.ShiftStepBounds
-public import DigitFiltration.Assembly.FractionalSteps
-import DigitFiltration.Shears.CarrylessComparison
-public import Amplification.Galois.ShearPaths
-public import DigitFiltration.Lifts.PlaneWindowEstimates
 
 /-! Separates residue fiber indices from independent samples and bounds coordinate profile masses using compatible block pairings. -/
 
@@ -59,21 +55,6 @@ theorem profile_mass_le_coordinate_pairing {w : ShuktaAnalyticData L} {c₂ cF :
   rw [Fintype.sum_eq_single α fun γ hγ ↦ (cone_pairing_comm _ _).trans (pairing_joint_full_of_indep hI ((Λ.fix γ _ (hU.1 γ)).mono fun _ _ h ↦ congrFun h ⟨γ, hγ⟩)).2]
   linarith [(abs_le.1 hα).1]
 
-/-- The context realization is compatible with a block representing one coordinate and compatible with all other coordinates. -/
-theorem context_realization_compatible_block {w : ShuktaAnalyticData L} {c₂ cF : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral} {comparisonBase : ℝ} {σ : L ≃ₐ[ℚ] L} {p : LiftedFiltration L}
-    {κ : Type} [Fintype κ] [DecidableEq κ] (K : FrobeniusPrimeContext w c₂ cF sc g comparisonBase σ p κ) (N : κ → ℕ) [∀ α, NeZero (N α)]
-    hN (fixedEntryIndex : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (N α)) (hL : IsLocallyUniform (fun o α ↦ fixedEntryIndex α o)) α (B : DigitBlock)
-    (hB : B.Is (fixedEntryIndex α)) (hoff : B.IsLocalOffBlock (fun o (β : {β // β ≠ α}) ↦ fixedEntryIndex β o)) :
-    ValuedFiltration.IsSplitAlongFiltration (B.top w.W) (B.negateInput w.W) (K.U.projectiveFamilyBoxSum N hN fixedEntryIndex) := by
-  have := w.extended_filtered_system_is_dense
-  obtain ⟨hu, -⟩ := locally_uniform_pi_iff.1 hL
-  obtain ⟨Λ, hΛ, -⟩ := K.good κ N (·) Function.injective_id hN
-  rw [← hΛ _ hL]
-  refine (FiniteDigitModels.opposite_compatible_set_is_cone (block_top_and_opposite _ B)).finsetBoxFold fun γ _ ↦ ?_
-  by_cases hγ : γ = α
-  · subst hγ
-    exact block_compatible_of_finite_support _ B (FiniteDigitModels.block_support_of_input_fixed hB (Λ.fix γ _ (hu γ)))
-  · exact (embedded_off_residue_pair_compatible _ B (Λ.replication_bound γ _ (hu γ)) (((Λ.fix γ _ (hu γ)).mono fun _ _ h ↦ congrFun h ⟨γ, hγ⟩).complCoordPartition hoff)).1
 
 /-- A block compatible with the whole sample family is compatible with the context realization, which has zero pairing with its dual. -/
 theorem context_realization_off_block_pairing {w : ShuktaAnalyticData L} {c₂ cF : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral} {comparisonBase : ℝ} {σ : L ≃ₐ[ℚ] L} {p : LiftedFiltration L}

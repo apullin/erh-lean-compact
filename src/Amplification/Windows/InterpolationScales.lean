@@ -1,29 +1,10 @@
 module
 
-public import PolynomialFiltration.GradedSaturation
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
 public import Shukta.AnalyticPrerequisites
 public import PolynomialFiltration.TwistedFramePullbacks
-public import RankedSubspace.ConstraintRealization
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Elimination.CertificateTransfer
-public import ShuktaDegree.Elimination.PivotDerivations
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Partition.QuantileGeometry
 public import PrimeEstimate.QuarticSmoothing
-public import PolynomialFiltration.DivisorGeneration
-public import PolynomialFiltration.MultiplicationPullbacks
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import DigitFiltration.Projective.SectionSplitting
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Shears.CarrylessComparison
 
 /-! Constructs node interpolation bases and partial saturations and specifies the scales and rank integrands for digit approximation. -/
 
@@ -556,13 +537,6 @@ def IsScaledIntegral.intervalBlockDigitProfile (g : IsScaledIntegral) (i₀ i₁
 namespace ShuktaAnalyticData
 variable (w : ShuktaAnalyticData)
 
-structure HasApproximateProjectivePair (sc : DigitApproximationScales) (q : ℕ) [NeZero q] (a : ℕ → ℝ → ℝ≥0) extends
-    w.DigitPatternLiftFamily sc.ω q sc.n a sc.G sc.G sc.e sc.τ sc.e where
-  prefixAggregate : IsBoundedDecreasingDigitProfile sc.n a
-  le_one : ∀ m μ, a m μ ≤ 1
-  supp : ∀ m μ, a m μ ≠ 0 → 1 < μ ∧ μ < sc.lo
-  hat : 10 * sc.Y ^ sc.n ≤ sc.τ * q
-  log_modulus_le_budget : Real.log q ≤ sc.T
 
 
 variable {sc : DigitApproximationScales} {σ : Type} [Fintype σ] [DecidableEq σ] {q : σ → ℕ} [∀ α, NeZero (q α)]
@@ -615,20 +589,8 @@ def assembleDigitBox (P : Nat.Primes) (n : ℕ) (a : σ → ℕ → ℝ → ℝ�
     (w.A.res P).M.F :=
   finsetBoxFold Finset.univ fun α => w.specialFiberDigitFiltration P n (a α) (E α)
 
-/-- Requires a rational filtration whose reduction errors against uniform residue approximations have bounded prime-weighted average. -/
-def HasWeightedRationalDigitLift (ω : PrimeWeightDistribution) (S : ℝ) (n : ℕ) (a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0) (V : σ → DigitSampleSpace → ℤ) (R B e : ℝ) : Prop :=
-  ∃ (y : w.A.M.F) (f : Nat.Primes → ℝ), IsRat w.d y R B ∧ (∀ P, 0 ≤ f P) ∧
-    ∑ P ∈ ω.S, ω.w P * f P ≤ e ∧
-      ∀ P ∈ ω.S, ∀ E : σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n), IsApproximateUniformResidueFamily (matrixDefectLogSum S) E V →
-        dist (w.A.reduceFiltration P y) (w.assembleDigitBox P n (a P) E) ≤ f P
 
-/-- Specializes the weighted rational digit lift condition to a radius equal to the cube of the scale. -/
-def HasCubicRadiusDigitLift (ω : PrimeWeightDistribution) (S : ℝ) (n : ℕ) (a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0) (V : σ → DigitSampleSpace → ℤ) (B e : ℝ) : Prop :=
-  w.HasWeightedRationalDigitLift ω S n a V (S ^ 3) B e
 
-def HasValuationTableEntry (ω : PrimeWeightDistribution) (S : ℝ) (n : ℕ) (a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0) (q : σ → ℕ) [∀ α, NeZero (q α)] (B e : ℝ) :
-    Prop :=
-  ∀ X : (α : σ) → DigitSampleSpace → ZMod (q α), IsLocallyUniform (fun o α => X α o) → w.HasCubicRadiusDigitLift ω S n a (fun α => liftModularBasisVector (X α)) B e
 
 end ShuktaAnalyticData
 end Family

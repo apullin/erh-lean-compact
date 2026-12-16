@@ -1,20 +1,6 @@
 module
 
 public import NumberFieldTransfer.Nodes.SampledShearGraphs
-public import Amplification.Projective.IntervalShearData
-public import DigitFiltration.Fourier.MidpointErrorRestriction
-public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Profiles.WeightedLines
-public import ShuktaDegree.DivisorObjectives
-public import PolynomialFiltration.CompletedActions
 
 /-! Develops norm bounds for the shear graph used in Galois digit filtration comparisons. -/
 

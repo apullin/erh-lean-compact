@@ -1,13 +1,6 @@
 module
 
 public import DigitFiltration.Windows.OverlapPairings
-import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Projective.RationalSupportLimits
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Profiles.CombinationCores
 
 /-! Approximates supported digit weights by generated towers and identifies limit tower pairings through logarithmic weight products. -/
 

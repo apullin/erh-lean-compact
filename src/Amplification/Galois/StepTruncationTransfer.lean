@@ -1,25 +1,6 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Lifts.ShiftedStepProfiles
 public import Amplification.Galois.TiledProfileAssembly
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import DigitFiltration.Assembly.ProfileOrder
-public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Replication.IndependentCones
-public import Shukta.AnalyticPrerequisites
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import Amplification.Windows.QuarticTiles
-public import Filtration.Geometry.CatZeroSpaces
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Profiles.FiberFieldExpansion
-import DigitFiltration.Profiles.CombinationCores
-import Filtration.Valued.ConvolutionMetric
 
 /-! Constructs two-stage shifted step lifts and transfers norm, pairing, and entropy estimates through modular decompositions. -/
 

@@ -2,21 +2,7 @@ module
 
 public import Valuation.Local.PrimePlaceData
 import Valuation.Local.PrimeFieldReduction
-public import Ultraproduct.BinaryPartitionLifts
-public import Ultraproduct.FolnerReplication
-public import RankedSubspace.ConstraintRealization
-public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Valued.OppositePairings
-public import Valuation.Local.Saturation
-public import RankedSubspace.GradedSubquotients
 public import Mathlib
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import Ultraproduct.RankedSystems
-public import Filtration.Partition.EntropyInputs
 
 /-! Computes prime-local determinant indices, controls reduction errors by matrix defects, and bounds adelic elimination chains by weighted rank entropy. -/
 
@@ -269,8 +255,6 @@ namespace LocalMatrixDefect
 open SubspaceSystem SubspaceSystem.Sub
 variable {T : ClosedSubspaceSystem} {ι κ : Type} [Fintype ι] [Fintype κ]
 
-theorem rel_saturated_shift_self_eq {X : T.toSubspaceSystem.Sub ι} (hX : T.IsSaturatedSubspace X) {φ : ℝ} (h : 0 ≤ φ) :
-    T.rel X (T.approx_tensor_pow φ X) = ENNReal.ofReal (φ * T.endomorphismRank X) := hX.rel_shift_closed_eq h
 /-- Relates the shift defect of a matrix image to the ranks of the source and kernel. -/
 theorem rel_map_shift_add_ker_eq (t : Matrix κ ι ℤ) {X : T.toSubspaceSystem.Sub ι} (hX : T.IsSaturatedSubspace X) (hK : T.IsSaturatedSubspace (X ⊓ pullbackTensorValuation t ⊥))
     {ϑ : ℝ} (h : 0 ≤ ϑ) : T.rel (X.map t) (T.approx_tensor_pow ϑ (X.map t)) + ENNReal.ofReal (ϑ * T.endomorphismRank (X ⊓ pullbackTensorValuation t ⊥)) =

@@ -1,9 +1,6 @@
 module
 
 public import PolynomialFiltration.SectionUltralimits
-public import Filtration.Valued.SlopeMeasures
-public import PolynomialFiltration.DivisorGeneration
-import Filtration.Valued.StepComparisons
 
 /-! Controls cell specialization and completes finite-degree projective families under uniform approximation. -/
 
@@ -238,7 +235,7 @@ def CompletedSubspaceFamily (Λ : IsAdmissibleReindexing K) (M : RankedSubspaceS
 
 namespace CompletedSubspaceFamily
 variable {Λ}
-instance : PartialOrder (CompletedSubspaceFamily Λ M) := Subtype.partialOrder _
+instance instPartialOrder : PartialOrder (CompletedSubspaceFamily Λ M) := Subtype.partialOrder _
 @[ext] theorem ext {x y : CompletedSubspaceFamily Λ M} (h : ∀ s, x.1 s = y.1 s) : x = y :=
   Subtype.ext (funext h)
 theorem is_approximable_family_at_level {𝔟 : SaturatedGradedFamily M} (h : 𝔟.HasBoundedDegreeDefect) f : IsUniformlyApproximable Λ (𝔟.at Λ f) :=
@@ -486,8 +483,8 @@ theorem exists_isLUB_ranked_subspaces (S : Set (CompletedSubspaceFamily Λ M)) :
     { top := ⟨_, is_approximable_const_family ⊤⟩, le_top := fun _ _ ↦ le_top,
       bot := ⟨_, is_approximable_const_family ⊥⟩, bot_le := fun _ _ ↦ bot_le }
   exact exists_isLUB_of_bounded_order S
-instance : SupSet (CompletedSubspaceFamily Λ M) := ⟨fun S ↦ (exists_isLUB_ranked_subspaces S).choose⟩
-instance : CompleteLattice (CompletedSubspaceFamily Λ M) := completeLatticeOfSup _ fun S ↦ (exists_isLUB_ranked_subspaces S).choose_spec
+instance instSupSet : SupSet (CompletedSubspaceFamily Λ M) := ⟨fun S ↦ (exists_isLUB_ranked_subspaces S).choose⟩
+instance instCompleteLattice : CompleteLattice (CompletedSubspaceFamily Λ M) := completeLatticeOfSup _ fun S ↦ (exists_isLUB_ranked_subspaces S).choose_spec
 theorem endomorphism_rank_sup_add_rank_inf (x y : CompletedSubspaceFamily Λ M) : endomorphismRank (x ⊔ y) + endomorphismRank (x ⊓ y) = endomorphismRank x + endomorphismRank y :=
   CompletedFamilyLattice.endomorphism_rank_sup_add_rank_inf isLUB_pair isGLB_pair
 theorem strictMono_completed_family_rank : StrictMono (endomorphismRank : CompletedSubspaceFamily Λ M → ℝ) := CompletedFamilyLattice.strictMono_completed_family_rank
@@ -495,7 +492,7 @@ private theorem bot_family_apply_aux (s : OnePoint K) : (⊥ : CompletedSubspace
   le_antisymm (@bot_le (CompletedSubspaceFamily Λ M) _ _ ⟨fun _ ↦ ⊥, is_approximable_const_family ⊥⟩ s) bot_le
 theorem completed_rank_bot : endomorphismRank (⊥ : CompletedSubspaceFamily Λ M) = 0 :=
   (congrArg RankedSubspaceSystem.subspaceRank (bot_family_apply_aux _)).trans (NormalizedCompleteValuedLattice.val_bot (L := M.Sub Unit))
-instance : NormalizedCompleteValuedLattice (CompletedSubspaceFamily Λ M) where
+instance instNormalizedCompleteValuedLattice : NormalizedCompleteValuedLattice (CompletedSubspaceFamily Λ M) where
   val := endomorphismRank
   val_sup_add_val_inf := endomorphism_rank_sup_add_rank_inf
   strict := strictMono_completed_family_rank
@@ -552,8 +549,6 @@ def constFamilyLatticeHom (Λ : IsAdmissibleReindexing K) (M : RankedSubspaceSys
   map_top' := const_family_top
   map_bot' := const_family_bot
 
-theorem le_of_rel_tendsto_zero_sandwich {x y : CompletedSubspaceFamily Λ M} (h : Tendsto (fun s ↦ ContinuousValuedLattice.rel (x.1 s) (y.1 s)) cofinite (𝓝 0)) :
-    x ≤ y := CompletedFamilyLattice.le_of_rel_tendsto_zero_sandwich h fun _ ↦ le_rfl
 /-- Any two completed families can be approximated within a positive tolerance by generators at the same level. -/
 theorem exists_common_level_gen_dist_le (x y : CompletedSubspaceFamily Λ M) {ε : ℝ} (hε : 0 < ε) : ∃ f 𝔞 𝔟 ha hb,
     ContinuousValuedLattice.valuationDistance x (gen Λ f 𝔞 ha) ≤ ε ∧ ContinuousValuedLattice.valuationDistance y (gen Λ f 𝔟 hb) ≤ ε :=
@@ -756,11 +751,6 @@ theorem completed_degree_sup_add_inf_le (x y : CompletedSubspaceFamily Λ M) : d
           (div_nonneg (SaturatedGradedFamily.degree_defect_nonneg _) (level_scale_pos Λ f).le)]
         exact ofReal_le_ofReal (by linarith [min_le_right (min ε δ) (η : ℝ)])
     _ ≤ _ := ofReal_add_le.trans_eq (by rw [ofReal_coe_nnreal])
-theorem valuation_limit_comparison (x : CompletedSubspaceFamily Λ M) (h : degreeDefect x ≠ ∞) {ε} (hε : 0 < ε) f₀ :
-    ∃ f ≥ f₀, ∃ 𝔟, IsReductionCompatible Λ x.1 f 𝔟 ε ∧ 𝔟.degreeDefect / Λ.Q f ≤ (degreeDefect x).toReal + ε := by
-  obtain ⟨g, ⟨𝔠, hc, hd, hq⟩, hg⟩ :=
-    ((CompletedFamilyPairings.valuation_limit_comparison x h hε).and (eventually_ge_atTop f₀)).exists
-  exact ⟨g, hg, 𝔠, (level_approx_iff_gen_dist_le hc).2 hd, hq⟩
 theorem pairing_const_family_eq_inner (s : OnePoint K) (z : M.F) (S : M.Sub Unit) :
     asymptoticJetPairing s z (constantLift Λ S) = conePairing (ValuedFiltration.unitStep S) z := by
   rw [const_family_eq_gen_const, completed_pairing_gen, normalized_level_pairing_level_zero, SaturatedGradedFamily.const_slope_pairing_eq (projective_matrix_det_ne_zero s)]

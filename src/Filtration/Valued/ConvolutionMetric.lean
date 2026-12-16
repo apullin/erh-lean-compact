@@ -1,7 +1,6 @@
 module
 
 public import Filtration.Valued.SlopeMeasures
-public import Filtration.Geometry.CatZeroSpaces
 
 /-! Expresses filtration distances and convolution through joint slope moments and introduces opposite filtrations and split lattice elements. -/
 
@@ -123,9 +122,9 @@ theorem dist_scale_same_eq_abs_sub_mul s t (x : ValuedFiltration L) :
 
 end
 
-instance : CompleteCAT0Space (ValuedFiltration L) := to_complete_cat0_subtype
+instance instCompleteCAT0Space : CompleteCAT0Space (ValuedFiltration L) := to_complete_cat0_subtype
 
-instance : MetricCone (ValuedFiltration L) where
+instance instMetricCone : MetricCone (ValuedFiltration L) where
   zero := const 0
   smul := scaleFiltration
   one_smul := scale_filtration_one

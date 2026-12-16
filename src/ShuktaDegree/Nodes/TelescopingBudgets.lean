@@ -2,13 +2,6 @@ module
 
 public import ShuktaDegree.Nodes.LocalEvaluationPairings
 public import ShuktaDegree.Nodes.HeightCorrections
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-import Filtration.Partition.GaussianPairLaws
-import RankedSubspace.ConstraintRealization
-import Filtration.Valued.SlopeMeasures
-import ShuktaDegree.AdelicConstruction
-import Filtration.Valued.OppositePairings
 
 /-! Combines integral node degree estimates and prime-local reduction errors into common adelic budgets for sections and fiber steps. -/
 

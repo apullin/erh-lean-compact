@@ -1,8 +1,8 @@
 module
 
-public import DigitFiltration.Lifts.FiniteAssembly
 import DigitFiltration.Windows.GeometricApproximation
 import DigitFiltration.Windows.PairedComparison
+public import DigitFiltration.Lifts.FiniteAssembly
 
 /-! Proves that containment of flat digit windows induces pointwise order between their filtration towers. -/
 

@@ -1,8 +1,6 @@
 module
 
 public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Geometry.CatZeroSpaces
 
 /-! Develops unit-step pairing formulas, characterizes splitting along opposite filtrations, and proves convolution preservation for valuation-preserving maps. -/
 
@@ -616,7 +614,7 @@ theorem pairing_unit_step_interval_transport T (x : ValuedFiltration L) :
 end FiltrationPairingTheory
 end Icc
 
-instance (S : L) : Fact (S ≤ ⊤) := ⟨le_top⟩
+instance instFactLeTop (S : L) : Fact (S ≤ ⊤) := ⟨le_top⟩
 theorem lipschitzWith_interval_transport (b a : L) [Fact (b ≤ a)] : LipschitzWith 1 (transportData b a) :=
   LipschitzWith.of_dist_le_mul fun x y ↦
     (dist_map_valuation_controlled_le (intervalProjection b a) 1 (val_interval_projection_sub_le b a) _ _ x y).trans (by simp)

@@ -1,12 +1,6 @@
 module
 
-public import DigitFiltration.Profiles.FiberFieldExpansion
 public import DigitFiltration.Windows.AnalyticSetup
-import DigitFiltration.Replication.RescaledBlocks
-import DigitFiltration.Profiles.GaussianMomentBounds
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Lifts.FiniteComparisonFrames
 
 /-! Approximates supported digit weights by disjoint windows on geometric grids and establishes paired filtration comparisons. -/
 

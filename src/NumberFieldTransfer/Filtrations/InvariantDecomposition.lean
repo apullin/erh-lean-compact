@@ -1,37 +1,11 @@
 module
 
 public import NumberFieldTransfer.Nodes.LevelTransitions
-public import Filtration.Valued.OppositePairings
 public import Mathlib
-public import Filtration.Valued.ConvolutionMetric
-import Filtration.Valued.SlopeMeasures
-import ShuktaDegree.Elimination.LocalMatrixDefects
-public import DigitFiltration.Probability.StabilizerGeometry
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Probability.SampleSpaces
-public import RankedSubspace.IndependentSublattices
-public import DigitFiltration.Replication.IndependentCones
-import ShuktaDegree.AdelicConstruction
-import Ultraproduct.TightFiltrations
-public import NumberFieldTransfer.Nodes.ReductionErrors
-import Filtration.Valued.StepComparisons
-public import DigitFiltration.Equivariance.PrimePowerActions
-import DigitFiltration.Profiles.CombinationCores
-import DigitFiltration.Windows.AnalyticSetup
-import Filtration.Geometry.CatZeroSpaces
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Order.ConditionallyCompleteLattice.Basic
 public import Mathlib.Data.Real.Archimedean
-public import Shukta.AnalyticPrerequisites
-public import Amplification.Windows.InterpolationScales
-public import NumberFieldTransfer.Scalars.StableBlockRanks
-public import PrimeEstimate.QuarticSmoothing
-public import DigitFiltration.Projective.SectionSplitting
 public import Mathlib.NumberTheory.NumberField.House
-public import DigitFiltration.Shears.CarrylessComparison
 
 /-! Decomposes filtrations into invariant and orthogonal components, constructs fixed atoms, and bounds degrees using finite generated step sets. -/
 

@@ -1,12 +1,6 @@
 module
 
 public import RankedSubspace.FilteredSymmetries
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Partition.EntropyInputs
-import Ultraproduct.TightFiltrations
-public import RankedSubspace.IndependentSublattices
-public import Filtration.Partition.QuantileGeometry
 
 /-! Constructs saturation from asymptotic shift slopes and proves its modularity, rank-nullity, and degree integral formulas. -/
 

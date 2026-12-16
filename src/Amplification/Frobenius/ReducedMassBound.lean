@@ -1,22 +1,5 @@
 module
 
-public import Amplification.Frobenius.ShiftStepBounds
-public import Amplification.Frobenius.ResiduePatching
-public import NumberFieldTransfer.Sampling.RandomizedRadixLifts
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Windows.AnalyticSetup
-public import Amplification.Lifts.ShiftedStepProfiles
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Fourier.ShiftEnergy
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import Amplification.Galois.TwistedCarryCoupling
-public import Amplification.Galois.ShearPaths
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
 public import Amplification.Frobenius.CoordinateBlockPairings
 
 /-! Bounds a coordinate profile mass by the pairing of its reduced realization up to an explicit inverse-power error. -/

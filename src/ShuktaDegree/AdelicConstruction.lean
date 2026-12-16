@@ -2,19 +2,7 @@ module
 
 public import ShuktaDegree.Elimination.RepeatedMatrixSplits
 public import ShuktaDegree.AdditiveSeparation
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Partition.QuantileGeometry
-public import PolynomialFiltration.GeneratedPairings
 public import Mathlib
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-import Valuation.Local.Saturation
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import ShuktaDegree.LatticeDegrees
-import PolynomialFiltration.GradedSaturation
-public import Filtration.Valued.OppositePairings
-public import ShuktaDegree.Elimination.PivotDerivations
-public import RankedSubspace.IndependentSublattices
 
 /-! Constructs a Shukta degree from invariant additive relations and develops adelic subspaces and dyadic grid convolution bounds. -/
 
@@ -75,7 +63,7 @@ theorem IsElementaryDegreeRelation.move (g : finiteRenamingGroup RichIndex) {c :
 /-- A weighted relation pairs a finitely supported coefficient vector with a real value satisfying the elementary degree constraints. -/
 def WeightedRelation (A : ArithmeticShukta) : Type 1 := {r : (ShiftedSystemIso A →₀ ℤ) × ℝ // IsElementaryDegreeRelation A r.1 r.2}
 
-instance : SMul (finiteRenamingGroup RichIndex) (WeightedRelation A) := ⟨fun g r => ⟨(move g r.1.1, r.1.2), r.2.move g⟩⟩
+instance instSMulSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupWeightedRelation : SMul (finiteRenamingGroup RichIndex) (WeightedRelation A) := ⟨fun g r => ⟨(move g r.1.1, r.1.2), r.2.move g⟩⟩
 
 theorem move_one_eq_self (c : ShiftedSystemIso A →₀ ℤ) : move 1 c = c := by
   simp [move]
@@ -84,7 +72,7 @@ theorem move_mul (g h : finiteRenamingGroup RichIndex) (c : ShiftedSystemIso A �
   simp only [move, Finsupp.mapDomain.addMonoidHom_apply, ← Finsupp.mapDomain_comp, mul_smul]
   rfl
 
-instance : MulAction (finiteRenamingGroup RichIndex) (WeightedRelation A) where
+instance instMulActionSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupWeightedRelation : MulAction (finiteRenamingGroup RichIndex) (WeightedRelation A) where
   one_smul _ := Subtype.ext (Prod.ext (move_one_eq_self _) rfl)
   mul_smul g h _ := Subtype.ext (Prod.ext (move_mul g h _) rfl)
 
@@ -548,7 +536,7 @@ variable (A) in
 /-- Pairs a global unit-coordinate subspace with a choice of local unit-coordinate subspace at each prime. -/
 abbrev AdelicSubspace := A.M.Sub Unit × ∀ ℓ, (A.pl ℓ).T.toSubspaceSystem.Sub Unit
 
-instance : IsModularLattice A.AdelicSubspace where
+instance instIsModularLatticeAdelicSubspace : IsModularLattice A.AdelicSubspace where
   sup_inf_le_assoc_of_le {_} b {_} h :=
     ⟨IsModularLattice.sup_inf_le_assoc_of_le b.1 h.1,
       fun ℓ => IsModularLattice.sup_inf_le_assoc_of_le (b.2 ℓ) (h.2 ℓ)⟩
@@ -1791,9 +1779,6 @@ open ArithmeticShukta
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {y z : A.M.F} {δ R : ℝ} {ι κ : Type} [Fintype ι] [Fintype κ]
 private theorem log_prime_nonneg (ℓ : Nat.Primes) : 0 ≤ Real.log ℓ :=
   by positivity
-private theorem tsum_neg_single_prime (ℓ : Nat.Primes) (X : Nat.Primes → ℝ) :
-    ∑' localPrime, (if localPrime = ℓ then (-1 : ℝ) else 0) * X localPrime = -X ℓ := by
-  simp
 
 theorem integrable_degree_of_generated_filtration (h : A.IsFinitelyGeneratedFiltration y) : Integrable fun a => d.deg (y.step a) :=
   ValuedFiltration.integrable_apply_step_of_finite_range h.1 (fun S => d.deg S) d.shukta_degree_bot d.shukta_degree_top

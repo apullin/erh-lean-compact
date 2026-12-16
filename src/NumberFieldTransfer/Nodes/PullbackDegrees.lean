@@ -1,14 +1,7 @@
 module
 
 public import NumberFieldTransfer.Scalars.PrimeComponents
-public import ShuktaDegree.LatticeDegrees
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import PolynomialFiltration.GeneratedPairings
-public import PolynomialFiltration.DivisorGeneration
-public import RankedSubspace.Tensor.IntervalMaps
-public import ShuktaDegree.Nodes.RationalMatrixBounds
 public import NumberFieldTransfer.Nodes.ConstraintMatrices
-public import Filtration.Geometry.CatZeroSpaces
 
 /-! Bounds degrees of node step boxes, pullbacks, shifted spans, and saturations using estimates for the houses of node factor coefficients. -/
 

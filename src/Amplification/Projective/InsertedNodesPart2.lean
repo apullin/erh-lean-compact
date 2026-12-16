@@ -1,12 +1,6 @@
 module
 
-public import DigitFiltration.Fourier.ShiftEnergy
 public import DigitFiltration.Fourier.ExactShiftedPairings
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import DigitFiltration.Assembly.TruncationAndStability
-import DigitFiltration.Shears.CarrylessComparison
-import DigitFiltration.Lifts.FiniteComparisonFrames
-import DigitFiltration.Projective.SlicesAndFlats
 
 /-! Bounds the gain from inserting a coupled projective node and controls excess gap integrals and exceptional prime weights. -/
 

@@ -1,14 +1,6 @@
 module
 
 public import RankedSubspace.Tensor.IntervalMaps
-public import Filtration.Valued.StepComparisons
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import PolynomialFiltration.GradedSaturation
-public import Filtration.Valued.ConvolutionMoments
-public import Filtration.Valued.MeasuredCells
-public import PolynomialFiltration.DivisorGeneration
-public import Filtration.Valued.OppositePairings
 
 /-! Proves that divisor sections and fiber steps commute with compatible ultralimits and develops matrix maps on chain residues. -/
 

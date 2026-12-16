@@ -1,9 +1,7 @@
 module
 
-public import Amplification.Frobenius.ShiftStepBounds
 public import Amplification.Frobenius.ReducedMassBound
 public import Amplification.Frobenius.IndependentShearUpdates
-public import DigitFiltration.Fourier.PiecewiseDecomposition
 
 /-! Aggregates coordinate mass bounds into a residue-splice pairing and controls the reduced pairing error after a nonzero-residue shear. -/
 

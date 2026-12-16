@@ -1,10 +1,6 @@
 module
 
-public import PolynomialFiltration.GradedSaturation
-public import ShuktaDegree.LatticeDegrees
 public import PolynomialFiltration.DivisorData
-public import RankedSubspace.GradedSubquotients
-public import Filtration.Valued.StepComparisons
 
 /-! Constructs saturated families from divisor constraints and establishes asymptotic jet pairings and their Frobenius scaling. -/
 

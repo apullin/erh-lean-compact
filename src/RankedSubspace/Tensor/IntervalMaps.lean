@@ -1,13 +1,6 @@
 module
 
 public import PolynomialFiltration.GeneratedPairings
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Valued.OppositePairings
-public import Filtration.Partition.EntropyInputs
-public import ShuktaDegree.LatticeDegrees
-import Filtration.Valued.ConvolutionMoments
-public import Ultraproduct.RankedSystems
 
 /-! Develops rank-contracting interval maps, bounds quotient errors in filtration operations, and proves tensor identities under multiplicative rank. -/
 

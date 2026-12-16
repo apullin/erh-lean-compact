@@ -2,9 +2,6 @@ module
 
 public import DigitFiltration.Profiles.RoundingEnergy
 public import DigitFiltration.Projective.PlaneNormLimits
-import Filtration.Valued.StepComparisons
-public import DigitFiltration.Projective.FlatConfigurationOrder
-public import DigitFiltration.Projective.StarNormBounds
 
 /-! Bounds centered profile pairings using frame orthogonality and proves exact orthogonal splitting when the projective energy defect vanishes. -/
 

@@ -1,9 +1,6 @@
 module
 
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart5
 public import ShuktaDegree.Nodes.AbcConfiguration
-import ShuktaDegree.LatticeDegrees
-import Filtration.Valued.ConvolutionMetric
 
 /-! Tracks shifts and integral changes of basis through localized jet evaluations to bound valuation pairings by graph defects. -/
 

@@ -1,11 +1,6 @@
 module
 
 public import TensorValuation.Convex.ExposedPointTransport
-public import TensorValuation.Convex.ParameterizedValuations
-public import TensorValuation.Convex.WeightedReductions
-public import TensorValuation.Geometry.PlanarPerimeter
-public import TensorValuation.Geometry.ValuationSquares
-import TensorValuation.Graph.IntegralRestrictions
 
 /-! Controls equivariant label attachment, diagonal replication, and setoid refinements through geometric spread and logarithmic support. -/
 
@@ -1531,7 +1526,7 @@ def gridProdTensor (T : (∀ v, primaryAlphabet v × Wo v) → ℚ) (m R : ℕ) 
 theorem gridShiftAt_injective {m : ℕ} (v : V) : Function.Injective fun q : V → Fin m => gridShiftAt q v :=
   fun q q' h => funext fun u => by by_cases hu : u = v <;> simpa [gridShiftAt, hu] using congrFun h u
 
-instance [Nonempty V] (m : ℕ) : Nonempty (GridBoundaryIndex V m) :=
+instance instNonemptyGridBoundaryIndex [Nonempty V] (m : ℕ) : Nonempty (GridBoundaryIndex V m) :=
   ⟨⟨(fun _ => Fin.last m, Classical.arbitrary V), fun ⟨q, hq⟩ => by
     simpa [gridShiftAt, (Fin.castSucc_lt_last _).ne] using congrFun hq (Classical.arbitrary V)⟩⟩
 

@@ -1,7 +1,6 @@
 module
 
 public import DigitFiltration.Probability.SampleSpaces
-import Filtration.Partition.EntropyInputs
 
 /-! Constructs independent uniform variables and conditional samplers on fresh digit blocks and aligns uniform realizations by renaming. -/
 

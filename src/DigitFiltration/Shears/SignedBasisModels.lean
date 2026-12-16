@@ -1,7 +1,6 @@
 module
 
 public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Probability.StabilizerGeometry
 
 /-! Constructs signed basis filtrations, realizes their coefficient pairings, and uses a common mirror renaming for compatible basis changes. -/
 

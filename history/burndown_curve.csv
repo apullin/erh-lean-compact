@@ -39,3 +39,4 @@ timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
 2026-12-16T17:17:48Z,r37,299,298271,4898065,-97312,"48 refactors (++, incl. 10 rebased holds) + 26 MetaGolfer round-2; axioms std-3"
 2026-12-16T18:03:38Z,r38,299,296251,4854885,-43180,31 refactors (Pass-1 coverage first) + 12 MetaGolfer; axioms std-3
 2026-12-16T18:54:58Z,r39,299,292573,4801225,-53660,37 refactors (Pass-2) + 4 MetaGolfer; 2 TensorRestriction refactors reverted (removed @[expose] section); axioms std-3
+2026-12-16T19:57:28Z,r40,299,289737,4774973,-26252,"post-Pass-1 global prune (103 dead chunks) + import trim (2,194 redundant edges) + named instances + 9 MetaGolfer results; axioms std-3"

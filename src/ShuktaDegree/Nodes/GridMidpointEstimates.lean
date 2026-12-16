@@ -1,29 +1,7 @@
 module
 
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart5
-public import ShuktaDegree.Nodes.AbcConfiguration
-import ShuktaDegree.Elimination.PivotDerivations
 public import ShuktaDegree.Nodes.LocalJetTransport
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import Filtration.Partition.GaussianPairLaws
-public import RankedSubspace.IndependentSublattices
-public import Ultraproduct.RankedSystems
-public import PolynomialFiltration.GeneratedPairings
-import Valuation.Local.PrimePlaceData
 import Valuation.Local.PrimeFieldReduction
-public import Filtration.Valued.StepComparisons
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import Filtration.Partition.EntropyInputs
-public import ShuktaDegree.LatticeDegrees
 
 /-! Combines blockwise degree bounds for four-node sections with grid midpoint inequalities and quantitative near-maximizers. -/
 
@@ -802,17 +780,10 @@ class BoxPairingCone (X : Type*) extends MetricSpace X, Zero X, MulAction ℝ≥
 export BoxPairingCone (conePairing)
 infixl:65 " ⊞ " => BoxPairingCone.box
 
-noncomputable abbrev radialNorm {X} [BoxPairingCone X] (x : X) := dist x 0
 
 
 
 
-/-- A finite nonnegative combination map that respects box addition and scaling and realizes a prescribed pairing matrix. -/
-structure ConeCombinationModel (X : Type*) [BoxPairingCone X] (ι : Type*) [Fintype ι] (Γ : ι → ι → ℝ) where
-  comb : (ι → ℝ≥0) → X
-  multiset_combination_add : ∀ a b, comb (a + b) = comb a ⊞ comb b
-  comb_smul_weights : ∀ (t : ℝ≥0) a, comb (t • a) = t • comb a
-  window_filtration_combination_bound : ∀ a b, conePairing (comb a) (comb b) = ∑ i, ∑ j, (a i : ℝ) * Γ i j * b j
 
 namespace CenteredFiltrationEstimates
 variable {L} [NormalizedCompleteValuedLattice L] {K : Type} [Field K] {ρ : ℕ}

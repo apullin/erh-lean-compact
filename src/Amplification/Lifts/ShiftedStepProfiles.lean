@@ -1,32 +1,7 @@
 module
 
 public import Amplification.Windows.ModulusBootstrap
-public import Amplification.Windows.TrimmedWeights
-public import PrimeEstimate.TiledWindowSums
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Shukta.AnalyticPrerequisites
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.SplitErrorBounds
-public import Amplification.Theta.PairedProfileSymmetry
-public import PrimeEstimate.QuarticSmoothing
-public import Amplification.Windows.QuarticTiles
-public import Amplification.Theta.QuadraticContraction
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Windows.AnalyticSetup
 public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Profiles.GaussianMomentBounds
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Probability.FreshBlockSampling
-public import ShuktaDegree.AdelicConstruction
-public import DigitFiltration.Lifts.PlaneWindowEstimates
 
 /-! Builds shifted step-box profiles and controls special-fiber shear pairings and projective approximation using Fano and carry probability bounds. -/
 

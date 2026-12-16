@@ -1,10 +1,6 @@
 module
 
 public import DigitFiltration.Fourier.PairedComparison
-public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import PrimeEstimate.QuarticSmoothing
-public import DigitFiltration.Assembly.TruncationAndStability
 
 /-! Identifies the restriction of a node box with error-adjusted midpoint assemblies and combines the support and square-root error terms. -/
 

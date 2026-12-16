@@ -1,9 +1,6 @@
 module
 
 public import TensorValuation.Defects.EquivariantLabels
-public import TensorValuation.Convex.WeightedReductions
-public import TensorValuation.Convex.ExposedPointTransport
-public import Filtration.Partition.EntropyInputs
 import TensorValuation.Gaussian.DirectionalLaws
 public import TensorValuation.Gaussian.OrderedMatrixValues
 
@@ -1301,7 +1298,7 @@ theorem exists_layer_prime_defect_bound (C : MinimalFlatValuationData) {s : Filt
     div_nonneg (mul_nonneg (by positivity : (0 : ℝ) ≤ Fintype.card ρ * Fintype.card κ) hCombinedSizeCondition) hL0]
 
 
-instance : filtrationLimitFilter.NeBot := ⟨fun h => by
+instance instNeBotProdNatFiltrationLimitFilter : filtrationLimitFilter.NeBot := ⟨fun h => by
   have h0 : ∀ᶠ _p in filtrationLimitFilter, False := h ▸ eventually_bot
   obtain ⟨_, h1⟩ := (eventually_curry_iff.1 h0).exists
   exact h1.exists.elim fun _ h2 => h2⟩

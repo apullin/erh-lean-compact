@@ -1,11 +1,6 @@
 module
 
 public import TensorValuation.Grid.MirrorSourceBounds
-public import TensorValuation.Geometry.HomogeneousTangentFlats
-public import TensorValuation.Obstructions.ApproximationDuality
-import TensorValuation.Graph.IntegralRestrictions
-public import TensorValuation.Geometry.GeodesicExtensions
-import TensorValuation.Obstructions.CycleAndPermutationBounds
 
 /-! Uses diagonally corrected grid profiles and controlled tensor-power approximations to prove mirror reduction and Diophantine valuation bounds. -/
 

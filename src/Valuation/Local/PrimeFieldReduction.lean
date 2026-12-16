@@ -1,8 +1,6 @@
 module
 
 public import Valuation.Local.PrimePlaceData
-import ShuktaDegree.LatticeDegrees
-import RankedSubspace.ConstraintRealization
 
 /-! Composes prime localization with residue-field reduction to construct Shukta reduction data over the prime field. -/
 

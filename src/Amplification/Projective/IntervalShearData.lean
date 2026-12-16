@@ -1,26 +1,6 @@
 module
 
-public import DigitFiltration.Fourier.PairedComparison
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Replication.RescaledBlocks
-public import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Fourier.PrimePowerShearEdges
 public import DigitFiltration.Fourier.MidpointErrorRestriction
-public import Amplification.Theta.ProfileInterlacing
-public import PrimeEstimate.QuarticSmoothing
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Profiles.WeightedLines
-public import ShuktaDegree.DivisorObjectives
-public import PolynomialFiltration.CompletedActions
 
 /-! Constructs finite node comparison data for integer intervals and expresses digit-gap pairings as logarithmic integrals. -/
 

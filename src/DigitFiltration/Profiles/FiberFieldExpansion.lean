@@ -1,10 +1,6 @@
 module
 
 public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Projective.SlicesAndFlats
-public import Filtration.Valued.OppositePairings
-import Filtration.Partition.EntropyInputs
-public import PolynomialFiltration.GradedSaturation
 
 /-! Expands projective fiber convolution for bounded measurable digit weights by approximation with disjoint simple weights and introduces flat digit windows. -/
 

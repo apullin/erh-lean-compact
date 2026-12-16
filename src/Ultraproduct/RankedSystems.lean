@@ -1,12 +1,8 @@
 module
 
 public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.MeasuredCells
 public import Ultraproduct.TightFiltrations
 public import Filtration.Valued.ConvolutionMoments
-public import Filtration.Valued.SlopeMeasures
 
 /-! Constructs complete strict ranked ultraproducts, transports componentwise morphisms and actions, and computes associated graded meet ranks. -/
 
@@ -369,17 +365,6 @@ theorem exists_strict_ultrafilter_quotient {I : Type} (𝒰 : Ultrafilter I) (M 
   exact exists_relative_rank_realization 𝒰 M
     ⟨s, hs, fun i hi => by simpa [he] using Set.mem_iInter.2 hi⟩
 
-/-- A countably incomplete ultrafilter yields a surjective map to a complete strict system realizing the limits of componentwise relative ranks. -/
-theorem exists_ultraproduct_of_countable_cover {I : Type} (𝒰 : Ultrafilter I) (M : I → RelativeRankSubspaceSystem.{u} R)
-    (hc : ∃ s : ℕ → Set I, (∀ n, s n ∈ 𝒰) ∧ ⋂ n, s n = ∅) :
-    ∃ (N : CompleteRelativeRankSystem.{u} R) (φ : (SubspaceSystem.indexedSubspaceProduct fun i => (M i).toSubspaceSystem).Hom N.toSubspaceSystem),
-      (∀ ι [Fintype ι], Function.Surjective (φ.app ι)) ∧
-      ∀ ι [Fintype ι] (S T : ∀ i, (M i).toSubspaceSystem.Sub ι) (A B : (SubspaceSystem.indexedSubspaceProduct fun i => (M i).toSubspaceSystem).Sub ι),
-        (∀ x, x ∈ A.1 ↔ ∀ i, (fun k => x k i) ∈ (S i).1) →
-        (∀ x, x ∈ B.1 ↔ ∀ i, (fun k => x k i) ∈ (T i).1) →
-        Tendsto (fun i => (M i).rel (S i) (T i)) 𝒰 (𝓝 (N.rel (φ.app ι A) (φ.app ι B))) := by
-  obtain ⟨N, φ, hφ, hlim⟩ := exists_strict_ultrafilter_quotient 𝒰 M hc
-  exact ⟨N, φ, hφ, fun ι _ S T A B hA hB => eq_assembled_subspaces_of_mem_iff hA ▸ eq_assembled_subspaces_of_mem_iff hB ▸ hlim ι S T⟩
 
 namespace LatticeUltralimit
 variable {I : Type} {𝒰 : Ultrafilter I} {M : I → RankedSubspaceSystem.{u} R} {N : RankedSubspaceSystem.{u} R} (U : LatticeUltralimit 𝒰 M N)
@@ -1498,12 +1483,6 @@ theorem replicated_graded_weights_compatible (v : Fin C.n → ℝ) (S : M.Sub ι
   simp only [replicate_filtration_step, graded_weight_filtration_step, selected_graded_layers_pow]
   exact C.graded_subspace_split_of_cover S fun j => (le_total a (v j)).imp id neg_le_neg
 
-theorem graded_weight_compatible_image (v : Fin C.n → ℝ) (S : M.Sub Unit) :
-    ValuedFiltration.IsSplitElement (C.gradedWeightFiltration v) (C.gradedWeightFiltration fun j => -v j) (C.associatedGradedSubspace Unit S) := by
-  rw [ValuedFiltration.IsOppositeFiltration.is_split_element_iff_step_decomposition (C.opposite_graded_weight_neg v)]
-  intro a _
-  rw [graded_weight_filtration_step, graded_weight_filtration_step]
-  exact C.graded_subspace_split_of_cover S fun j => (le_total a (v j)).imp id neg_le_neg
 
 /-- Layerwise cutoff bounds identify the graded image of a filtration with the filtration of the specified layer weights. -/
 theorem graded_filtration_eq_of_layer_cutoffs {V : M.F} {v : Fin C.n → ℝ} (h₁ : ∀ j, C.c j.castSucc ≤ V.step (v j))

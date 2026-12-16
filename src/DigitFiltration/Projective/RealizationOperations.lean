@@ -3,7 +3,6 @@ module
 public import DigitFiltration.Projective.VectorCovectorRealization
 public import DigitFiltration.Equivariance.IncidentPairs
 import PolynomialFiltration.GeneratedPairings
-import Filtration.Valued.OppositePairings
 public import Mathlib
 
 /-! Proves that compatible projective digit realizations are preserved by convolution, scaling, duality, reindexing, and opposite-preserving maps. -/
@@ -210,7 +209,7 @@ theorem is_realization_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : I
   vector_basis_shear_box := by rw [← smul_box_distrib, ← smul_box_distrib, X.vector_basis_shear_box]
   dual_basis_shear_box := by rw [← smul_box_distrib, ← smul_box_distrib, X.dual_basis_shear_box]
 def smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : ProjectiveDigitRealization a := (is_realization_smul t X).linearProductPullback
-instance : SMul ℝ≥0 (ProjectiveDigitRealization a) := ⟨smul⟩
+instance instSMulNNReal : SMul ℝ≥0 (ProjectiveDigitRealization a) := ⟨smul⟩
 @[simp] theorem smul_realization_vector_apply (t : ℝ≥0) (X : ProjectiveDigitRealization a) (d) : (t • X).F d = t • X.F d := rfl
 @[simp] theorem smul_realization_covector_apply (t : ℝ≥0) (X : ProjectiveDigitRealization a) (φ) : (t • X).H φ = t • X.H φ := rfl
 /-- Pointwise convolution of the vector and covector filtrations of compatible realizations satisfies the realization conditions. -/

@@ -1,10 +1,7 @@
 module
 
 public import Ultraproduct.BinaryPartitionLifts
-import Filtration.Partition.EntropyInputs
 public import Mathlib
-public import Filtration.Partition.QuantileGeometry
-import Filtration.Partition.GaussianPairLaws
 
 /-! Constructs lift-limit Shukta models with tensor independence and proves a bivariate central limit theorem for vanishing-weight sums. -/
 
@@ -408,7 +405,7 @@ theorem choleskyMap_apply z : upperTriangularBound p q r z = (p * z.1, q * z.1 +
 
 def bivariateGaussianLaw := ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (upperTriangularBound p q r)
 
-instance : IsGaussian (bivariateGaussianLaw p q r) := by
+instance instIsGaussianProdRealBivariateGaussianLaw : IsGaussian (bivariateGaussianLaw p q r) := by
   unfold bivariateGaussianLaw; infer_instance
 
 theorem integral_bivariateGaussianLaw {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
@@ -697,7 +694,7 @@ private theorem disjoint_copy_image_of_ne {c c'} (h : c ≠ c') (I : Finset Rich
 namespace LiftedShuktaModel
 variable (P : LiftedShuktaModel) {I : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex}
 
-instance (x x' : IndexedPartitionFiltration RichIndex) : IsProbabilityMeasure (ValuedFiltration.jointSlopeMeasure (P.F x) (P.F x')) :=
+instance instIsProbabilityMeasureProdRealJointSlopeMeasureSubRatMUnitF (x x' : IndexedPartitionFiltration RichIndex) : IsProbabilityMeasure (ValuedFiltration.jointSlopeMeasure (P.F x) (P.F x')) :=
   ValuedFiltration.isProbabilityMeasure_joint_measure (L := P.M.Sub Unit) P.rep.mass _ _
 
 open ValuedFiltration Real in

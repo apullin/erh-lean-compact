@@ -1,28 +1,9 @@
 module
 
-public import NumberFieldTransfer.Nodes.SampledShearGraphs
 public import Amplification.Projective.InsertedNodes
-public import Amplification.Projective.NodeEnergyBounds
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Assembly.TruncationAndStability
 public import Amplification.Projective.ShearGraphNorms
-public import Amplification.Projective.IntervalShearData
-public import NumberFieldTransfer.Sampling.TranslatedBoxes
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Theta.ProfileInterlacing
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Galois.TiledProfileAssembly
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
 public import Amplification.Projective.DerivativeLowerBounds
-public import PolynomialFiltration.DivisorGeneration
-public import ShuktaDegree.LatticeDegrees
-public import DigitFiltration.Probability.FreshBlockSampling
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
 public import Amplification.Galois.TwistedCarryCoupling
-public import DigitFiltration.Fourier.ShiftEnergy
-public import DigitFiltration.Equivariance.PrimePowerActions
 
 /-! Controls random node failure and approximation error, proves prime-system mixing, and extends configurations by integral nodes. -/
 

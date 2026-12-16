@@ -2,9 +2,6 @@ module
 
 public import TensorValuation.Spectral.LogarithmicValuation
 public import TensorValuation.Spectral.ConstrainedSpectralPoints
-public import TensorValuation.Graph.IntegralRestrictions
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import Valuation.Dyadic.LaurentEncoding
 
 /-! Extends tensor valuations under weighted pullback bounds and characterizes asymptotic approximate restriction using realizing valuations and four-point comparisons. -/
 

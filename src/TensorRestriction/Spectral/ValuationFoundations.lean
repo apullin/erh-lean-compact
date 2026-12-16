@@ -281,8 +281,8 @@ structure FiniteAlphabetTensor (K V : Type) : Type 1 where
 attribute [instance] FiniteAlphabetTensor.fin
 /-- Packages a function on finite local configurations as a tensor with its local type and finiteness instance. -/
 abbrev ofFiniteTensor (f : (V → X) → K) : FiniteAlphabetTensor K V := ⟨X, f⟩
-instance : Mul (FiniteAlphabetTensor K V) := ⟨fun S T => ofFiniteTensor (tensorProductLocalFactorization S.f T.f)⟩
-instance : One (FiniteAlphabetTensor K V) := ⟨ofFiniteTensor fun _ : V → Unit => 1⟩
+instance instMulFiniteAlphabetTensor : Mul (FiniteAlphabetTensor K V) := ⟨fun S T => ofFiniteTensor (tensorProductLocalFactorization S.f T.f)⟩
+instance instOneFiniteAlphabetTensor : One (FiniteAlphabetTensor K V) := ⟨ofFiniteTensor fun _ : V → Unit => 1⟩
 scoped notation:50 S:51 " ≼ " T:51 => SpectralResolution (FiniteAlphabetTensor.f S) (FiniteAlphabetTensor.f T)
 
 private lemma tensor_mul_value (S T : FiniteAlphabetTensor K V) : (S * T).f = tensorProductLocalFactorization S.f T.f := rfl

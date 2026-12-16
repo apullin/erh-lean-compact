@@ -1,7 +1,6 @@
 module
 
 public import Ultraproduct.EquivariantExtensions
-public import PolynomialFiltration.GeneratedPairings
 
 /-! Uses projective triple transitivity and negative pairing bounds to identify off-diagonal convolutions. -/
 

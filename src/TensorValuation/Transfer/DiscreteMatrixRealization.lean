@@ -1,11 +1,7 @@
 module
 
-public import TensorValuation.Transfer.ProductCoordinateModels
-import TensorValuation.Transfer.DeterministicProducts
-import Filtration.Partition.EntropyInputs
-public import TensorValuation.Transfer.MatrixUltralimits
-public import TensorValuation.Convex.ExposedPointTransport
 import TensorValuation.Transfer.RealizationLemmas
+public import TensorValuation.Transfer.ProductCoordinateModels
 
 /-! Constructs discrete weighted tensors for filtration matrices and compares their exponential values with pairings at essential levels. -/
 

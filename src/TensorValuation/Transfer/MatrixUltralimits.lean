@@ -1,7 +1,6 @@
 module
 
 public import TensorValuation.Transfer.WeightedTensors
-public import TensorValuation.Gaussian.OrderedMatrixValues
 
 /-! Develops placewise reductions and exponential matrix comparison bounds and constructs scalar-compatible matrix transfer ultralimits. -/
 

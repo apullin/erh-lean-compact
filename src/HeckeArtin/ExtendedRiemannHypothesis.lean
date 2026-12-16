@@ -1,5 +1,4 @@
 import HeckeArtin.ArtinTowerFactors
-import HeckeArtin.RayCharacters
 import HeckeArtin.DedekindFunctionalEquation
 import ZeroFree.HalfPlaneTheorem
 

@@ -1,20 +1,6 @@
 module
 
-public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Lifts.ShiftedStepProfiles
-public import Amplification.Galois.StepTruncationTransfer
 public import Amplification.Galois.ProjectivePairLowerBound
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import ShuktaDegree.AdelicConstruction
-public import Amplification.Windows.InterpolationScales
-public import Shukta.AnalyticPrerequisites
 
 /-! Uses finite probes and projective scale bounds to control local point families and transfer prime-weighted convolution errors to global distance bounds. -/
 

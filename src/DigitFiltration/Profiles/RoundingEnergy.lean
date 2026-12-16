@@ -1,10 +1,7 @@
 module
 
 public import DigitFiltration.Profiles.RoundingRepresentation
-import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Projective.FlatConfigurationOrder
 public import DigitFiltration.Projective.OffDiagonalConvolution
-public import Ultraproduct.EquivariantExtensions
 
 /-! Determines measures from rounding energies, approximates measurable profiles by circle functions, and descends configurations through ranked embeddings. -/
 
@@ -674,12 +671,6 @@ theorem profile_coords_orthogonal_of_tail_compat (n : ℕ) (S : M.Sub Unit)
   simp only [← hEquivariantPointFormula, ← hEvaluationRewrite, cone_pairing_comm (unitStep S), inner_prod_map_eq] at this ⊢
   constructor <;> linarith [hF.out, hH.out]
 
-open ValuedFiltration in
-theorem pairwise_split S
-    (h : ∀ d φ, IsFiniteNonzeroCovector p φ → φ d ≠ 0 → IsSplitElement (X.F d) (X.H φ) S) (γ d φ)
-    (hφ : IsFiniteNonzeroCovector p φ) (hd : φ d ≠ 0) :
-    conePairing (unitStep S) ((B.filtrationEntropyProfile γ).F d) = 0 ∧ conePairing (unitStep S) ((B.filtrationEntropyProfile γ).H φ) = 0 :=
-  profile_coords_orthogonal_of_tail_compat hM B 0 S (fun d φ hφ _ hd ↦ h d φ hφ hd) γ d φ hφ (by simp) hd
 
 end ProfileRepresentation
 open ProjectiveDigitRealization in

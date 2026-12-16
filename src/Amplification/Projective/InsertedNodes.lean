@@ -2,13 +2,6 @@ module
 
 public import Amplification.Projective.IntervalShearData
 public import Amplification.Projective.NodeEnergyBounds
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Fourier.PairedComparison
-public import Amplification.Theta.ProfileInterlacing
 
 /-! Bounds the gain from inserting a coupled projective node and controls excess gap integrals and exceptional prime weights. -/
 

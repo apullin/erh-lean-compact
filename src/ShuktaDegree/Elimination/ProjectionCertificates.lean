@@ -1,7 +1,6 @@
 module
 
 public import ShuktaDegree.Elimination.PivotDerivations
-import RankedSubspace.ConstraintRealization
 
 /-! Bounds logarithmic defects under composition and projection and constructs certificates for split maps and appended identity columns. -/
 

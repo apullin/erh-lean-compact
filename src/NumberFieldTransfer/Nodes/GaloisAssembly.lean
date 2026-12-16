@@ -1,26 +1,6 @@
 module
 
-public import NumberFieldTransfer.Nodes.RandomTupleMixing
-import Amplification.Galois.TwistedCarryCoupling
 public import NumberFieldTransfer.Nodes.FiniteAndInfinitePairings
-import NumberFieldTransfer.Scalars.PrimeComponents
-import DigitFiltration.Fourier.ShiftEnergy
-import DigitFiltration.Profiles.LogarithmicPairings
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Lifts.ResidueTowerPairings
-public import Amplification.Projective.DerivativeLowerBounds
-import NumberFieldTransfer.Sampling.BasisResidueDecoding
-import Amplification.Galois.StepTruncationTransfer
-import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-import DigitFiltration.Assembly.FractionalSteps
-import Amplification.Windows.InterpolationScales
-import Amplification.Theta.ProfileInterlacing
-import DigitFiltration.Shears.PrimeLocalCoordinates
-import DigitFiltration.Lifts.PlaneWindowEstimates
-import DigitFiltration.Profiles.CombinationCores
-import Filtration.Valued.StepComparisons
-import PolynomialFiltration.GeneratedPairings
-public import Amplification.Galois.TiledProfileAssembly
 
 /-! Assembles integral Galois node data and obtains convolution norm, projective derivative, and interpolation pairing bounds. -/
 

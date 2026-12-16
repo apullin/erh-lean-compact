@@ -1,12 +1,6 @@
 module
 
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Theta.ProfileInterlacing
 public import Amplification.Theta.PairedProfileSymmetry
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.ProfileOrder
-public import Shukta.AnalyticPrerequisites
-public import Filtration.Geometry.CatZeroSpaces
 
 /-! Controls digit splitting errors by partition distances, coordinate mismatch probabilities, and squared logarithmic profile differences. -/
 

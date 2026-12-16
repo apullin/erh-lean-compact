@@ -1,13 +1,6 @@
 module
 
-public import Filtration.Partition.EntropyInputs
-import Filtration.Valued.SlopeMeasures
 public import TensorValuation.Gaussian.DirectionalLaws
-public import TensorValuation.Gaussian.OrderedMatrixValues
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.ConvolutionMoments
 
 /-! Reads matrix spans modulo a base subspace and derives Gaussian tail intersection ranks and filtration Gram pairings. -/
 

@@ -1,9 +1,6 @@
 module
 
 public import DigitFiltration.Projective.CompatibleModelTowers
-public import DigitFiltration.Profiles.RoundingRepresentation
-import DigitFiltration.Projective.StarNormBounds
-import DigitFiltration.Projective.SplitComponentBounds
 import DigitFiltration.Probability.SampleSpaces
 
 /-! Constructs extensions with exact functionals, invariant elements, and lifted lines to obtain a decomposition of a dominated projective system. -/

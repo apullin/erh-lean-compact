@@ -1,9 +1,6 @@
 module
 
-public import Amplification.Windows.InterpolationScales
 public import DigitFiltration.Assembly.ProfileOrder
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
 public import Amplification.Theta.ProfileInterlacing
 
 /-! Shows that finite weighted profile sums assemble to the corresponding convolution sums of prime-power and special-fiber filtrations. -/

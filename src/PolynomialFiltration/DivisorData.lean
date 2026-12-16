@@ -1,8 +1,6 @@
 module
 
 public import PolynomialFiltration.OppositeProjectors
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.GradedSaturation
 
 /-! Defines integral opposite gradings, finite graded family filtrations, jet pairings, and local filtration data on projective divisors. -/
 

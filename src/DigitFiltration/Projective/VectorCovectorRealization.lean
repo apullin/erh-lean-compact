@@ -1,9 +1,7 @@
 module
 
-public import DigitFiltration.Equivariance.RankedActions
 public import DigitFiltration.Equivariance.LinearFrames
 import PolynomialFiltration.GeneratedPairings
-import Filtration.Valued.OppositePairings
 
 /-! Defines primal and dual digit realizations and proves their incidence pairings and opposite-pair identities on biorthogonal frames. -/
 

@@ -1,37 +1,7 @@
 module
 
 public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Projective.SlicesAndFlats
-public import Amplification.Windows.InterpolationScales
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Windows.AnalyticSetup
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
 import DigitFiltration.Probability.LeaveOneOutProjection
-import DigitFiltration.Replication.IndependentCones
-import Filtration.Geometry.CatZeroSpaces
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
-public import PolynomialFiltration.TwistedFramePullbacks
-public import ShuktaDegree.LatticeDegrees
-public import RankedSubspace.ConstraintRealization
-public import ShuktaDegree.Elimination.PivotDerivations
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import DigitFiltration.Profiles.CombinationCores
-public import Filtration.Partition.GaussianPairLaws
-public import Filtration.Valued.ConvolutionMetric
-public import DigitFiltration.Projective.IndexedConvolution
-import DigitFiltration.Assembly.TruncationAndStability
-import DigitFiltration.Probability.PartitionComplements
-import DigitFiltration.Profiles.FiberFieldExpansion
-import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-import DigitFiltration.Lifts.AdaptedResidueBases
-import Filtration.Valued.OppositePairings
 
 /-! Combines profile-swap averaging and shear invariance with projection, cancellation, and quantitative error bounds for a theta step. -/
 

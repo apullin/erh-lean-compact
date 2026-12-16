@@ -1,14 +1,6 @@
 module
 
 public import TensorValuation.Gaussian.MatrixPresentations
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.StepComparisons
-public import RankedSubspace.IndependentSublattices
-public import Filtration.Partition.EntropyInputs
-import TensorValuation.Gaussian.LatticeRealization
-import TensorValuation.Gaussian.OrderedMatrixValues
 public import Mathlib
 
 /-! Computes directional layer ranks through exponential integrals and identifies the resulting single and joint spectral laws as Gaussian. -/
@@ -217,10 +209,10 @@ theorem spectral_filtration_step_eq_read (e : E) (b : ℝ) : (exists_level_exten
 theorem layer_measure_Ici_eq_tail (e : E) (b : ℝ) : (exists_level_extension_gadget h W e).slopeMeasure.real (Ici b) = tailEnvelope ρ e b :=
   (ValuedFiltration.slope_measure_real_Ici _ b).trans (read_layer_val_eq_tail_envelope W e b)
 
-instance (e : E) : IsProbabilityMeasure (exists_level_extension_gadget h W e).slopeMeasure :=
+instance instIsProbabilityMeasureRealSlopeMeasureSubRatNUnitExists_level_extension_gadget (e : E) : IsProbabilityMeasure (exists_level_extension_gadget h W e).slopeMeasure :=
   isProbabilityMeasure_iff_real.2 (by rw [ValuedFiltration.slope_measure_real_univ, normalized_read_total_val_eq_one h])
 
-instance (ξ η : E) : IsProbabilityMeasure (ValuedFiltration.jointSlopeMeasure (exists_level_extension_gadget h W ξ) (exists_level_extension_gadget h W η)) :=
+instance instIsProbabilityMeasureProdRealJointSlopeMeasureSubRatNUnitExists_level_extension_gadget (ξ η : E) : IsProbabilityMeasure (ValuedFiltration.jointSlopeMeasure (exists_level_extension_gadget h W ξ) (exists_level_extension_gadget h W η)) :=
   isProbabilityMeasure_iff_real.2 (by rw [ValuedFiltration.joint_slope_measure_real_univ, normalized_read_total_val_eq_one h])
 
 end

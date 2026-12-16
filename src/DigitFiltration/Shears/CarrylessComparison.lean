@@ -1,17 +1,6 @@
 module
 
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Projective.IndexedConvolution
-public import Ultraproduct.RankedSystems
 public import DigitFiltration.Lifts.PrimePowerWindows
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Equivariance.PrimePowerActions
-import DigitFiltration.Projective.RationalSupportLimits
-public import DigitFiltration.Replication.IndependentCones
-import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-import DigitFiltration.Profiles.GaussianMomentBounds
-import PolynomialFiltration.GeneratedPairings
-import Filtration.Partition.EntropyInputs
 
 /-! Constructs digit frame flats and uses truncation shifts to compare prime-power matrix transformations with carryless digit combinations. -/
 

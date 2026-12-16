@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Profiles.SingleDigitSystems
-public import DigitFiltration.Equivariance.PrimePowerActions
-import Filtration.Partition.EntropyInputs
 
 /-! Transports supported realizations from the canonical coordinate embedding to arbitrary initial-coordinate embeddings by finitary basis permutations. -/
 

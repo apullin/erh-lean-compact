@@ -1,21 +1,6 @@
 module
 
 public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Windows.SmallBiasCones
-public import DigitFiltration.Windows.GeometricApproximation
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Probability.FreshBlockSampling
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Profiles.SingleDigitSystems
 
 /-! Computes pairings of fractional projective steps and identifies their real and complex Fourier evaluations with split-profile assemblies. -/
 
@@ -1305,11 +1290,6 @@ theorem card_mul_excess_le_sum (d : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥
   rw [Finset.sum_const, nsmul_eq_mul] at h2
   exact max_le (by nlinarith) (by nlinarith)
 
-theorem scaled_diagonal_score_le_weight_sum (d : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0) (m : ℕ) {μ : ℝ} (hμ : 0 < μ) (hk : 3 ≤ N.card) :
-    (scaledDiagonalScore N d m μ : ℝ) ≤ ∑ v ∈ N, (d v m μ : ℝ) := by
-  have h := card_mul_excess_le_sum N d m hμ hk
-  have hk' : (3 : ℝ) ≤ N.card := by simp_all
-  nlinarith
 
 theorem sum_profile_gap_add_succ_le {a c : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0} {μ : ℝ}
     (hac : ∀ v j, c v j μ ≤ a v j μ ∧ a v (j + 1) μ ≤ c v j μ) (j : ℕ) :

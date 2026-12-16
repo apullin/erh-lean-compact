@@ -1,10 +1,7 @@
 module
 
 public import TensorValuation.Convex.ParameterizedValuations
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import TensorValuation.Geometry.HomogeneousTangentFlats
 public import TensorValuation.Grid.MirrorAmplification
-public import TensorValuation.Obstructions.CycleAndPermutationBounds
 
 /-! Approximates planar support functions by enclosing polygons and identifies flat growth with support semiperimeter to obtain an extremal flat. -/
 

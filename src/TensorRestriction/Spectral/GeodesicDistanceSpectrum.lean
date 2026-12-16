@@ -17,7 +17,6 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Order.Monotone
 public import Mathlib.Analysis.Real.Cardinality
-public import TensorRestriction.Spectral.ValuationFoundations
 
 /-! Develops weighted coefficient factorizations and proves that the tensor distance spectrum admits geodesic extensions and satisfies four-cycle bounds. -/
 
@@ -1148,7 +1147,7 @@ open Finset TensorRestrictionTheory Filter Topology
 noncomputable section
 variable {K V J X Y : Type} [Field K] [Fintype V] [DecidableEq V] [Inhabited V] [Fintype J]
   [DecidableEq J] [Fintype X] [Fintype Y] {φ : FiniteAlphabetTensor K V → ℝ}
-instance : Inhabited (V ⊕ J) := ⟨.inl default⟩
+instance instInhabitedSum_tensorRestriction : Inhabited (V ⊕ J) := ⟨.inl default⟩
 /-- Sums a tensor over the added vertices with a product of local weights. -/
 def weightedVertexContraction (f : J → X → K) (T : (V ⊕ J → X) → K) x :=
   ∑ t : J → X, (∏ j, f j (t j)) * T (Sum.elim x t)

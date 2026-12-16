@@ -1,27 +1,6 @@
 module
 
-public import Amplification.Galois.IndicatorLiftBootstrap
-public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
 public import Amplification.Galois.TiledWindowEntries
-public import PrimeEstimate.TiledWindowSums
-public import Amplification.Windows.ModulusBootstrap
-public import Amplification.Galois.ThetaTableAssembly
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import DigitFiltration.Assembly.ProfileOrder
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import Amplification.Windows.QuarticTiles
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import PrimeEstimate.QuarticSmoothing
-public import Amplification.Windows.TrimmedWeights
-public import Amplification.Theta.ProfileInterlacing
-public import Shukta.AnalyticPrerequisites
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.SplitErrorBounds
-public import Amplification.Theta.PairedProfileSymmetry
-public import Amplification.Theta.QuadraticContraction
-public import Amplification.Galois.SingleBumpApproximation
 public import Amplification.Lifts.ShiftedStepProfiles
 
 /-! Combines lower, prime, and remainder table hypotheses into rational tiled profile approximations with controlled reductions and shift invariance. -/

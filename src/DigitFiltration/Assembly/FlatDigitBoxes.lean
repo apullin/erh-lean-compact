@@ -1,22 +1,6 @@
 module
 
 public import DigitFiltration.Assembly.ProfileOrder
-import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Shears.CarrylessComparison
-import DigitFiltration.Lifts.AdaptedResidueBases
-import DigitFiltration.Lifts.PlaneWindowEstimates
-import DigitFiltration.Replication.RescaledBlocks
-public import DigitFiltration.Windows.AnalyticSetup
-import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Lifts.PrimePowerWindows
-public import DigitFiltration.Profiles.LogarithmicMeasure
-public import DigitFiltration.Equivariance.RayEquivalence
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Probability.FreshBlockSampling
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Profiles.GaussianMomentBounds
 
 /-! Constructs common flat cones for uniform digit families and proves product formulas, entropy distance bounds, and norm bounds for assembled boxes. -/
 

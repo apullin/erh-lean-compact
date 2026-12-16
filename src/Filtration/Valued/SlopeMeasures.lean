@@ -76,7 +76,7 @@ namespace Shukta.FiltrationMeasureTheory
 /-- Uses Lebesgue measure restricted to the open unit interval as the uniform reference measure. -/
 def unitIntervalMeasure : Measure ℝ := volume.restrict (Ioo 0 1)
 
-instance : IsFiniteMeasure unitIntervalMeasure := ⟨by simp [unitIntervalMeasure]⟩
+instance instIsFiniteMeasureRealUnitIntervalMeasure : IsFiniteMeasure unitIntervalMeasure := ⟨by simp [unitIntervalMeasure]⟩
 
 theorem unit_interval_measure_below {c : ℝ≥0∞} (hc : c ≤ 1) : unitIntervalMeasure {u | ENNReal.ofReal u < c} = c := by
   lift c to NNReal using ne_top_of_le_ne_top ENNReal.one_ne_top hc
@@ -208,7 +208,7 @@ theorem exists_measure_of_slice_difference (x : ValuedFiltration L) {S T : L} (h
 
 def slice (x : ValuedFiltration L) (S : L) : Measure ℝ := (exists_measure_of_slice_difference x (bot_le : ⊥ ≤ S)).choose
 
-instance (x : ValuedFiltration L) (S : L) : IsFiniteMeasure (slice x S) :=
+instance instIsFiniteMeasureRealSlice (x : ValuedFiltration L) (S : L) : IsFiniteMeasure (slice x S) :=
   (exists_measure_of_slice_difference x (bot_le : ⊥ ≤ S)).choose_spec.1
 
 theorem slice_real_Ici_eq_val_inf (x : ValuedFiltration L) (S : L) (a : ℝ) : (slice x S).real (Ici a) = val (S ⊓ x.step a) := by
@@ -302,7 +302,7 @@ theorem is_filtration_pointwise_sup (x y : ValuedFiltration L) : IsValuedFiltrat
   FiltrationConstructions.is_filtration_pointwise_sup x y
 theorem is_filtration_pointwise_inf (x y : ValuedFiltration L) : IsValuedFiltration fun a ↦ x.step a ⊓ y.step a :=
   FiltrationConstructions.is_filtration_pointwise_inf x y
-instance : Lattice (ValuedFiltration L) where
+instance instLattice : Lattice (ValuedFiltration L) where
   le x y := ∀ a, x.step a ≤ y.step a
   le_refl _ _ := le_rfl
   le_trans _ _ _ h h' a := (h a).trans (h' a)
@@ -445,9 +445,9 @@ theorem val_le_val_of_le {a b : L} (h : a ≤ b) : val a ≤ val b := Continuous
 theorem val_nonneg_of_normalized (a : L) : 0 ≤ val a := NormalizedCompleteValuedLattice.val_nonneg_of_normalized a
 theorem val_le_total_valuation (a : L) : val a ≤ totalValuation L := NormalizedCompleteValuedLattice.val_le_total_valuation a
 
-instance (x y : ValuedFiltration L) : IsFiniteMeasure (jointSlopeMeasure x y) := (exists_filtration_pair_measure x y).choose_spec.1
-instance (x : ValuedFiltration L) : IsFiniteMeasure x.slopeMeasure := by unfold slopeMeasure
-                                                                         infer_instance
+instance instIsFiniteMeasureProdRealJointSlopeMeasure (x y : ValuedFiltration L) : IsFiniteMeasure (jointSlopeMeasure x y) := (exists_filtration_pair_measure x y).choose_spec.1
+instance instIsFiniteMeasureRealSlopeMeasure (x : ValuedFiltration L) : IsFiniteMeasure x.slopeMeasure := by unfold slopeMeasure
+                                                                                                             infer_instance
 
 theorem joint_slope_real_Ici_prod_Ici (x y : ValuedFiltration L) (a b : ℝ) :
     (jointSlopeMeasure x y).real (Ici a ×ˢ Ici b) = val (x.step a ⊓ y.step b) :=
@@ -625,7 +625,7 @@ theorem iUnion_Ici_pair_neg_nat (a : ℝ) : ⋃ n : ℕ, Ici (a, (-n : ℝ)) = {
 /-- Collects rational pairs whose coordinate sum is strictly above the given real threshold. -/
 def RationalPairAboveSum (c : ℝ) : Type := {q : ℚ × ℚ // c < q.1 + q.2}
 
-instance (c : ℝ) : Countable (RationalPairAboveSum c) := inferInstanceAs (Countable {q : ℚ × ℚ // c < q.1 + q.2})
+instance instCountableRationalPairAboveSum (c : ℝ) : Countable (RationalPairAboveSum c) := inferInstanceAs (Countable {q : ℚ × ℚ // c < q.1 + q.2})
 
 /-- Casts the coordinates of the represented term to their real values. -/
 def RationalPairAboveSum.toRealCoordinates {c : ℝ} (q : RationalPairAboveSum c) : ℝ × ℝ := (q.1.1, q.1.2)
@@ -1723,7 +1723,7 @@ theorem integrableOn_shift_loss_pos (x y : ValuedFiltration L) : IntegrableOn (l
 open FiltrationMeasureTheory
 theorem filtration_distance_comm (x y : ValuedFiltration L) : filtrationDistance x y = filtrationDistance y x := by
   grind [filtrationDistance]
-instance : MetricSpace (ValuedFiltration L) where
+instance instMetricSpace : MetricSpace (ValuedFiltration L) where
   dist := filtrationDistance
   dist_self := filtration_distance_self
   dist_comm := filtration_distance_comm

@@ -1,9 +1,7 @@
 module
 
-public import DigitFiltration.Profiles.SingleDigitSystems
 public import DigitFiltration.Replication.RescaledBlocks
 import DigitFiltration.Replication.WeightedBasisPairs
-import DigitFiltration.Probability.StabilizerGeometry
 
 /-! Identifies the single-digit measure with logarithmic measure for primes at least three using an irrational circle translation. -/
 

@@ -1,44 +1,9 @@
 module
 
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Assembly.TruncationAndStability
-public import Amplification.Windows.TrimmedWeights
-public import DigitFiltration.Windows.AnalyticSetup
-public import ShuktaDegree.Nodes.TelescopingBudgets
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import PolynomialFiltration.GeneratedPairings
-public import PolynomialFiltration.DivisorGeneration
-public import ShuktaDegree.LatticeDegrees
-public import Amplification.Windows.InterpolationScales
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import TensorValuation.Graph.IntegralRestrictions
-public import Valuation.Local.Saturation
-public import RankedSubspace.ConstraintRealization
-public import PolynomialFiltration.CompletedActions
-public import Filtration.Valued.ConvolutionMetric
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Replication.IndependentCones
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import PrimeEstimate.TiledWindowSums
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
 public import DigitFiltration.Assembly.SplitErrorBounds
-public import Amplification.Theta.PairedProfileSymmetry
-public import DigitFiltration.Windows.StandardFrames
-public import DigitFiltration.Fourier.PrimeFieldFibers
-public import DigitFiltration.Shears.CarrylessComparison
 public import Amplification.Windows.QuarticTiles
 public import DigitFiltration.Assembly.WeightedProfileSums
-public import Amplification.Theta.QuadraticContraction
-public import PrimeEstimate.QuarticSmoothing
 
 /-! Defines the square-root modulus bootstrap and iterated trimming and constructs snapped exponential grids and tiled windows from smoothed tent bumps. -/
 
@@ -312,8 +277,6 @@ section
 attribute [-instance] Shukta.PrimeLocalFiltrationGeometry.instFactPrimeOfNatPrimes
 end
 
-/-- Defines the unit-scale asymmetric tent function max(min(1 + eta/2 - x, 2x - 2 + eta/2), 0) / eta. -/
-def unitWindowTent (η x : ℝ) : ℝ := max (min (1 + η / 2 - x) (2 * x - 2 + η / 2)) 0 / η
 
 
 
@@ -353,18 +316,7 @@ theorem HasBoundedPrimeDigitProfiles.split {ω : PrimeWeightDistribution} {S : �
   refine ⟨fun P hP => ⟨fun α => ?_, fun α => ?_⟩, by simp; linarith, ha.2.2⟩ <;> cases α
   exacts [((ha.1 P hP).1 _).min_threshold θ, ((ha.1 P hP).1 _).sub_threshold θ, fun m μ => (NNReal.coe_le_coe.2 (min_le_left _ _)).trans ((ha.1 P hP).2 _ m μ), fun m μ => (NNReal.coe_le_coe.2 tsub_le_self).trans ((ha.1 P hP).2 _ m μ)]
 
-omit [DecidableEq σ] [DecidableEq σ'] in
-theorem HasBoundedPrimeDigitProfiles.swap {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0}
-    {a' : Nat.Primes → σ' → ℕ → ℝ → ℝ≥0} (h : HasBoundedPrimeDigitProfiles ω S n fun P => Sum.elim (a P) (a' P)) :
-    HasBoundedPrimeDigitProfiles ω S n fun P => Sum.elim (a' P) (a P) := by
-  refine ⟨fun P hP => ⟨fun α => ?_, fun α => ?_⟩, by simpa [add_comm] using h.2.1, h.2.2⟩ <;> cases α
-  exacts [(h.1 P hP).1 (.inr _), (h.1 P hP).1 (.inl _), (h.1 P hP).2 (.inr _), (h.1 P hP).2 (.inl _)]
 
-omit [DecidableEq σ] [DecidableEq σ'] in
-theorem HasBoundedPrimeDigitProfiles.restrict_to_left_inputs {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0}
-    {a' : Nat.Primes → σ' → ℕ → ℝ → ℝ≥0} (h : HasBoundedPrimeDigitProfiles ω S n fun P => Sum.elim (a P) (a' P)) :
-    HasBoundedPrimeDigitProfiles ω S n a := by
-  exact ⟨fun P hP => ⟨fun α => (h.1 P hP).1 (.inl α), fun α => (h.1 P hP).2 (.inl α)⟩, le_trans (by simp) h.2.1, h.2.2⟩
 
 
 end Shapes

@@ -1,14 +1,7 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Shukta.AnalyticPrerequisites
-public import NumberFieldTransfer.Scalars.PrimeComponents
 public import NumberFieldTransfer.Sampling.TranslatedBoxes
-public import PrimeEstimate.QuarticSmoothing
 public import Amplification.Theta.ProfileInterlacing
-import Filtration.Partition.GaussianPairLaws
-public import Amplification.Windows.InterpolationScales
-import Filtration.Valued.StepComparisons
 
 /-! Constructs rational approximations to box sums and partition projections with controlled degree, reduction error, and exceptional prime weight. -/
 

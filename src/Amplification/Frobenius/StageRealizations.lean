@@ -1,45 +1,6 @@
 module
 
 public import Amplification.Galois.ShearPaths
-public import Amplification.Galois.IndicatorLiftBootstrap
-public import DigitFiltration.Replication.IndependentCones
-public import Filtration.Valued.OppositePairings
-public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Scalars.StableBlockRanks
-public import Amplification.Lifts.CenteredComparisons
-public import NumberFieldTransfer.Frobenius.RoundedModuli
-public import NumberFieldTransfer.Nodes.DivisorReduction
-public import Amplification.Galois.StepTruncationTransfer
-public import Amplification.Windows.InterpolationScales
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Windows.AnalyticSetup
-public import Amplification.Windows.QuarticTiles
-public import DigitFiltration.Probability.SampleSpaces
-public import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Probability.FreshBlockSampling
-public import Amplification.Galois.TwistedCarryCoupling
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Probability.PartitionComplements
-import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import DigitFiltration.Assembly.ProfileOrder
-public import Amplification.Galois.FiniteProbeComparisons
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Amplification.Galois.TiledProfileAssembly
-public import Amplification.Lifts.ShiftedStepProfiles
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import DigitFiltration.Fourier.ShiftEnergy
-public import Amplification.Lifts.ResidueTowerPairings
-import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Profiles.CombinationCores
 
 /-! Constructs compatible Frobenius stage realizations at selected primes and bounds pairing contributions from independent side samples. -/
 

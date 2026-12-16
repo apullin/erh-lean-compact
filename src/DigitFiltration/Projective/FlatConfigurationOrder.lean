@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Projective.CommonSlopeWitnesses
-public import DigitFiltration.Projective.StarNormBounds
-public import PolynomialFiltration.CellSpecialization
 
 /-! Develops full slope witnesses and turns scaled pairing domination into order relations between compatible flat configurations. -/
 @[expose] public section
@@ -1211,7 +1209,7 @@ theorem SpectralResolution.nonempty_spec_of_dense_resolution [IsAlgClosed K] (hM
     fun t ht => (R.upper t trivial ht).congr (hQ t) (configuration_eqv_refl _)⟩⟩
 namespace Spec
 variable {X : ProjectiveDigitRealization a} {lo : ℝ} (S : Spec X lo)
-instance : IsFiniteMeasure S.n := S.fin
+instance instIsFiniteMeasureRealN : IsFiniteMeasure S.n := S.fin
 section
 variable (hlo : 0 < lo)
 include hlo

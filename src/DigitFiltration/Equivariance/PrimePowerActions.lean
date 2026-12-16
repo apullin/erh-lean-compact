@@ -1,27 +1,8 @@
 module
 
 public import Mathlib
-public import RankedSubspace.FilteredSymmetries
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Probability.FreshBlockSampling
 public import DigitFiltration.Equivariance.RayEquivalence
 import DigitFiltration.Equivariance.AutomorphismLifts
-public import DigitFiltration.Profiles.RoundingEnergy
-public import Filtration.Valued.StepComparisons
-public import Filtration.Partition.EntropyInputs
-public import Ultraproduct.RankedSystems
-import RankedSubspace.IndependentSublattices
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Equivariance.LinearFrames
-public import DigitFiltration.Probability.StabilizerGeometry
 
 /-! Proves digit carry formulas, constructs finitary renamings over prime-power rings, and derives joint uniformity from independent reduced linear forms. -/
 
@@ -1037,16 +1018,8 @@ theorem exists_neighborhood_rank_le (W : FilteredSubspaceSystem K) :
     fun x ↦ if h : x.HasFiniteFiltrationSupport then (hF x h).choose else 0,
     fun x hx ↦ by grind, act, hact⟩,
     fun ι _ ↦ range_generated_inclusion⟩
-structure Sc where
-  J : ℝ
-  lam : ℝ
 namespace Sc
-def t (s : Sc) : ℝ := Real.log s.J
-/-- This is the square of the reciprocal logarithm of the scale parameter. -/
-def invLogScaleSq (s : Sc) : ℝ := (Real.log s.J)⁻¹ ^ 2
 end Sc
-/-- This is the subtype of primes between the specified power of the scale and twice that power. -/
-def PrimeScaleWindow (C₀ : ℕ) (J : ℝ) : Type := {p : Nat.Primes // J ^ C₀ ≤ (p : ℕ) ∧ ((p : ℕ) : ℝ) ≤ 2 * J ^ C₀}
 end Shukta.DigitFiltrations
 -- REGION_A_START
 namespace Shukta.DigitFiltrations.DigitProbability
@@ -1060,7 +1033,6 @@ theorem uniform_event_prob_mono {A B : DigitSampleSpace → Prop} (h : ∀ ω, A
   measureReal_mono h
 theorem fin_prob_congr {A B : DigitSampleSpace → Prop} (h : ∀ ω, A ω ↔ B ω) : uniformEventProb A = uniformEventProb B := DigitProbabilityLemmas.fin_prob_congr h
 theorem eventProb_eq_zero_of_forall_not {A : DigitSampleSpace → Prop} (h : ∀ ω, ¬A ω) : uniformEventProb A = 0 := digit_prob_eq_zero_of_false h
-theorem eventProb_true : uniformEventProb (fun _ => True) = 1 := digit_prob_eq_one_of_forall fun _ ↦ trivial
 theorem eventProb_le_add_of_covered {A B C : DigitSampleSpace → Prop} (h : ∀ ω, ¬B ω → ¬C ω → ¬A ω) : uniformEventProb A ≤ uniformEventProb B + uniformEventProb C :=
   (uniform_event_prob_mono (B := fun ω ↦ B ω ∨ C ω) fun ω ↦ by grind).trans (measureReal_union_le _ _)
 theorem eventProb_le_add_disagreement (Z Z' : DigitSampleSpace → Γ) (P : Γ → Prop) :
@@ -1267,8 +1239,7 @@ def liftModularBasisVector {q : ℕ} (X : DigitSampleSpace → ZMod q) : DigitSa
 /-- This reduces an integer-valued random variable pointwise into the specified residue ring. -/
 def reduceIntVariable (m : ℕ) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod m := fun ω => (V ω : ZMod m)
 def shiftBy {q : ℕ} (X : DigitSampleSpace → ZMod q) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod q := fun ω => X ω + (V ω : ZMod q)
-instance (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.2⟩
-instance (p : Nat.Primes) : NeZero (p : ℕ) := ⟨p.2.ne_zero⟩
+instance instNeZeroNatValPrime_digitFiltration (p : Nat.Primes) : NeZero (p : ℕ) := ⟨p.2.ne_zero⟩
 
 structure Box (q q' : ℕ) where
   targetDigitIndex : ℕ
@@ -1281,8 +1252,6 @@ structure Box (q q' : ℕ) where
   shift_fixes_source_digit : ∀ v, renameDigits (g v) (tensorFunctional q' sourceDigitIndex) = tensorFunctional q' sourceDigitIndex
 namespace Box
 variable {q q' : ℕ} (B : Box q q')
-abbrev X : DigitSampleSpace → ZMod q := tensorFunctional q B.targetDigitIndex
-abbrev Y : DigitSampleSpace → ZMod q' := tensorFunctional q' B.sourceDigitIndex
 end Box
 open Filter Topology MeasureTheory
 open scoped ENNReal
@@ -1430,8 +1399,8 @@ open scoped NNReal
 
 variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K}
 
-instance (x y : M.F) : IsFiniteMeasure (slopeGapLaw x y) := by unfold slopeGapLaw
-                                                               infer_instance
+instance instIsFiniteMeasureRealSlopeGapLaw (x y : M.F) : IsFiniteMeasure (slopeGapLaw x y) := by unfold slopeGapLaw
+                                                                                                  infer_instance
 
 theorem slope_difference_mem_lp_two (x y : M.F) : MemLp (fun t : ℝ => t) 2 (slopeGapLaw x y) :=
   (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).2
@@ -1853,11 +1822,6 @@ theorem exists_uniform_coupling_indep_of_pair [Fintype Γ] {A : DigitSampleSpace
 end Shukta.DigitFiltrations.DigitFiltrationStabilizerProjection
 namespace Shukta.DigitFiltrations.ShiftedLatticeFiltration
 
-/-- States that a scale tuple satisfies the lower bounds 100 <= t, 100 * t^2 <= lam, and lam <= J. -/
-structure IsValidScaleTuple (s : Sc) : Prop where
-  t : 100 ≤ s.t
-  lam : 100 * s.t ^ 2 ≤ s.lam
-  J : s.lam ≤ s.J
 
 end Shukta.DigitFiltrations.ShiftedLatticeFiltration
 

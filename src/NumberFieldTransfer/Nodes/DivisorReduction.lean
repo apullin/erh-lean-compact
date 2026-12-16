@@ -1,37 +1,9 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Lifts.CenteredComparisons
-public import Amplification.Windows.QuarticTiles
 public import Mathlib
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import PolynomialFiltration.DivisorData
-public import ShuktaDegree.LatticeDegrees
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import RankedSubspace.ConstraintRealization
-public import PolynomialFiltration.GradedSaturation
-public import PolynomialFiltration.MultiplicationPullbacks
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import PolynomialFiltration.DivisorGeneration
-public import Ultraproduct.TightFiltrations
-public import PolynomialFiltration.GeneratedPairings
-public import PolynomialFiltration.CompletedActions
-public import RankedSubspace.Tensor.IntervalMaps
-public import Filtration.Valued.OppositePairings
-public import Filtration.Valued.ConvolutionMetric
 public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import NumberFieldTransfer.Nodes.ReductionErrors
 public import Amplification.Lifts.ResidueTowerPairings
-public import Valuation.Local.Saturation
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart2
-import Filtration.Geometry.CatZeroSpaces
-import ShuktaDegree.Nodes.FiniteJetProfilesPart3
-public import Filtration.Partition.GaussianPairLaws
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import DigitFiltration.Probability.LeaveOneOutProjection
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Profiles.FiberFieldExpansion
 
 /-! Reduces graded divisors and their filtrations to residue fields and controls local jet pairings through integrated reduction orders. -/
 

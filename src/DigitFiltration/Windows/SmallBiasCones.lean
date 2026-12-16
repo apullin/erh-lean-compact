@@ -1,24 +1,7 @@
 module
 
 public import DigitFiltration.Windows.WeightTowerLimits
-public import DigitFiltration.Windows.AnalyticSetup
-import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-import DigitFiltration.Lifts.FiniteComparisonFrames
-import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Projective.RationalSupportLimits
 public import DigitFiltration.Projective.PlanePencils
-public import RankedSubspace.FilteredSymmetries
-import DigitFiltration.Projective.PlaneNormLimits
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Profiles.CombinationCores
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.GeneratedPairings
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import DigitFiltration.Replication.IndependentCones
-import DigitFiltration.Lifts.PrimePowerWindows
-public import DigitFiltration.Lifts.FiniteAssembly
 
 /-! Constructs orthogonal small-bias cones for uniform residues and bounds flat-window approximation errors by weight self-pairings. -/
 
@@ -107,10 +90,6 @@ private theorem digit_indicator_add_compl : openDigitIntervalIndicator p + (1 - 
   ext μ
   by_cases h : μ ∈ openDigitInterval p <;> simp [openDigitIntervalIndicator, h]
 
-private theorem weight_le_smul_digit_indicator (hγ : IsSupportedDigitWeight p γ) (le : ∀ μ, γ μ ≤ lam) : γ ≤ lam • openDigitIntervalIndicator p := fun μ ↦ by
-  by_cases h : μ ∈ openDigitInterval p
-  · simpa [openDigitIntervalIndicator, h] using le μ
-  · simp [hγ.2 μ h]
 
 
 theorem complement_digit_replication_family (n : ℕ) : IsEquivariantReplicationFamily (cellGradeComplement D n) := weighted_digit_filtration_regular fun _ ↦ is_digit_weight_compl_indicator
@@ -294,16 +273,7 @@ theorem lifted_levels_monotone (hγ : IsSupportedDigitWeight p γ) (hγ' : IsSup
     fun E hE ↦ ?_
   rw [← S.partial_digit_weight_add hγ hd hj' hE, add_tsub_cancel_of_le le]
 
-private theorem scaled_full_digit_box_eq_partition (lam : ℝ≥0) (hE : IsLocallyUniform E) :
-    S.G (lam • openDigitIntervalIndicator p) n n E ⊞₂ lam • cellGradeComplement D n E = lam • kernelPartitionFiltration W E := by
-  rw [S.partial_digit_weight_smul is_supported_digit_weight_open_indicator lam le_rfl hE, ← smul_box_distrib, S.full_digit_box_complement_eq_partition hE]
 
-theorem lifted_level_le_partition (hγ : IsSupportedDigitWeight p γ) (le : ∀ μ, γ μ ≤ lam) (hj : j ≤ n) :
-    Le (S.G γ n j) fun E ↦ lam • kernelPartitionFiltration W E :=
-  DigitCombination.digit_le_congr_on_uniform (DigitCombination.digit_le_box_right_of_equivariant (S.lifted_filtration_regular hγ hj)
-    (S.lifted_filtration_regular (is_supported_digit_weight_open_indicator.smul lam) le_rfl).eqv ((complement_digit_replication_family n).eqv.smul lam)
-    (S.lifted_levels_monotone hγ (is_supported_digit_weight_open_indicator.smul lam) (weight_le_smul_digit_indicator hγ le) hj le_rfl)) (fun _ _ ↦ rfl)
-    fun _ hE ↦ S.scaled_full_digit_box_eq_partition lam hE
 
 
 

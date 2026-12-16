@@ -1,17 +1,9 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import NumberFieldTransfer.Frobenius.RoundedModuli
-public import DigitFiltration.Projective.RationalSupportLimits
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import PrimeEstimate.QuarticSmoothing
-public import Amplification.Windows.InterpolationScales
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Probability.SampleSpaces
 
 /-! Constructs uniform randomized radix splits and kernel lifts with wraparound bounds and controls the resulting Frobenius pairing errors. -/
 

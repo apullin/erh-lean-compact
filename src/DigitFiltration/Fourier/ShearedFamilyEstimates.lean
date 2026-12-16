@@ -1,12 +1,7 @@
 module
 
 public import DigitFiltration.Fourier.ShiftEnergy
-public import DigitFiltration.Assembly.FlatDigitBoxes
 public import DigitFiltration.Fourier.PiecewiseDecomposition
-import DigitFiltration.Profiles.WeightedLines
-import DigitFiltration.Equivariance.PrimePowerActions
-import DigitFiltration.Windows.StandardFrames
-import DigitFiltration.Windows.AnalyticSetup
 
 /-! Establishes norm and approximation estimates for the Fourier kernel of a sheared family of digit filtrations. -/
 

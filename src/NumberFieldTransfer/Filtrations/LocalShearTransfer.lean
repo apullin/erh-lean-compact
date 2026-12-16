@@ -1,33 +1,8 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
 public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Windows.QuarticTiles
-public import Amplification.Theta.ProfileInterlacing
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Projective.IndexedConvolution
-public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Windows.AnalyticSetup
-public import PrimeEstimate.TiledWindowSums
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import DigitFiltration.Equivariance.PrimePowerActions
 public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Probability.FreshBlockSampling
-public import Filtration.Partition.EntropyInputs
-public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-import Filtration.Geometry.CatZeroSpaces
-import Filtration.Valued.OppositePairings
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import ShuktaDegree.AdelicConstruction
-import ShuktaDegree.Nodes.GridMidpointEstimates
-public import DigitFiltration.Probability.SampleSpaces
-import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Shears.CarrylessComparison
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -1379,42 +1354,6 @@ theorem exists_supported_vector_of_rank_bound {x : w.W.M.F} {R B e δ : ℝ} (hx
   obtain ⟨q, hq, hm, hD, hd, hIntegratedFormula⟩ := hy.discretizeLevels hδ (by linarith : R + 2 * δ ≤ R + 2)
   exact ⟨q, hq, ⟨hm.1, hm.2.1, hm.2.2⟩, hD, by linarith [dist_triangle q y x], hIntegratedFormula⟩
 
-theorem finite_reindexing_with_uniform_bound {R δ S : ℝ} {N : ℕ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hR : 1 ≤ R) (hS : S = N * (R + 2)) :
-    ∀ l : List w.W.M.F, l.length ≤ N → (∀ q ∈ l, w.IsFinitelyGeneratedFiltration q ∧ IsBoundedGridFiltration q δ (R + 2)) →
-      w.IsFinitelyGeneratedFiltration (l.foldr (· ⊞₂ ·) 0) ∧ (l ≠ [] → IsBoundedGridFiltration (l.foldr (· ⊞₂ ·) 0) δ (l.length * (R + 2))) ∧
-      ∀ ν : w.PrimeLocalPointFamily, w.localPointAdjustedFiltrationDegree ν (l.foldr (· ⊞₂ ·) 0) ≤
-        (l.map (w.localPointAdjustedFiltrationDegree ν)).sum + l.length * (w.fieldConstant * S * Real.log (2 * S / δ)) := by
-  intro l
-  induction l with
-  | nil =>
-    intro _ _
-    refine ⟨Ext.IsRat.inducedConstruction.fin, fun h ↦ absurd rfl h, fun ν ↦ ?_⟩
-    simp [finite_support_bound_of_reindexing]
-  | cons x l ih =>
-    intro hlen hq
-    have hx := hq x (List.mem_cons_self ..)
-    have hlen' : l.length + 1 ≤ N := by simp_all
-    have hl := ih (by omega) fun q hq' ↦ hq q (List.mem_cons_of_mem _ hq')
-    have hN : (1 : ℝ) ≤ N := by bound
-    have hCubicGrowthBound : R + 2 ≤ S := by nlinarith
-    have hK : 0 ≤ w.fieldConstant * S * Real.log (2 * S / δ) := by
-      refine mul_nonneg (mul_nonneg (by linarith [w.uniform_field_degree_estimates.hundred]) (by linarith)) (Real.log_nonneg ?_)
-      rw [le_div_iff₀ hδ]
-      linarith
-    by_cases hnil : l = []
-    · simp_all
-    · have hm := hl.2.1 hnil
-      refine ⟨w.pairing_add_inner_le_pairing_box hx.1 hl.1, fun _ ↦ ?_, fun ν ↦ ?_⟩
-      · have h := IsBoundedGridFiltration.box hδ hx.2 hm
-        simp 
-        grind
-      · have h := w.uniform_field_degree_estimates.box x (l.foldr (· ⊞₂ ·) 0) δ S hδ (by linarith) hx.1 hl.1 (IsBoundedGridFiltration.mono' hx.2 hCubicGrowthBound)
-          (IsBoundedGridFiltration.mono' hm (by
-        have : (l.length : ℝ) ≤ N := by exact_mod_cast (by omega : l.length ≤ N)
-        nlinarith)) ν ∅ (by simp)
-        have h2 := hl.2.2 ν
-        simp 
-        grind
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end

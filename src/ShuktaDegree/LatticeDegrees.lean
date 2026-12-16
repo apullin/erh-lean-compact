@@ -1,24 +1,7 @@
 module
 
-public import RankedSubspace.ClosedCorrespondence
 public import Valuation.Local.IntervalLifts
-public import Valuation.Local.Saturation
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Valued.OppositePairings
 public import Filtration.Partition.GaussianPairLaws
-public import Filtration.Valued.MeasuredCells
-public import Filtration.Geometry.CatZeroSpaces
-public import RankedSubspace.FilteredSymmetries
-public import Filtration.Partition.QuantileGeometry
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Ultraproduct.RankedSystems
-public import RankedSubspace.IndependentSublattices
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.ConvolutionMoments
-import Filtration.Valued.StepComparisons
 
 /-! Constructs lattice degrees from limits of signed relative ranks and develops reduction, bounded truncation, and degree inequalities for matrix images. -/
 
@@ -1597,11 +1580,11 @@ def SaturatedSubspace : Type := {S : T.Sub ι // T.IsSaturatedSubspace S}
 /-- Saturates a closed subspace bounded by the base power and bundles the resulting saturation proof. -/
 def toSaturatedSubspace (S : T.Sub ι) (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) : SaturatedSubspace T ι := ⟨T.saturateSubspace S, (saturateSubspace_spec hS ho).1⟩
 
-instance : SemilatticeInf (SaturatedSubspace T ι) := Subtype.semilatticeInf fun _ _ => IsSaturatedSubspace.meet_closed
+instance instSemilatticeInfSaturatedSubspace : SemilatticeInf (SaturatedSubspace T ι) := Subtype.semilatticeInf fun _ _ => IsSaturatedSubspace.meet_closed
 
 theorem le_saturated_subspace_coe (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) : S ≤ (toSaturatedSubspace S hS ho).1 := (saturateSubspace_spec hS ho).2.1
 
-instance : Lattice (SaturatedSubspace T ι) where
+instance instLatticeSaturatedSubspace : Lattice (SaturatedSubspace T ι) where
   sup X Y := toSaturatedSubspace (X.1 ⊔ Y.1) ((T.C ι).sup_mem X.2.1 Y.2.1) (sup_le X.2.2.1 Y.2.2.1)
   le_sup_left _ _ := le_sup_left.trans (le_saturated_subspace_coe _ _)
   le_sup_right _ _ := le_sup_right.trans (le_saturated_subspace_coe _ _)
@@ -1615,7 +1598,7 @@ theorem endomorphism_rank_sup_add_rank_inf (X Y : SaturatedSubspace T ι) : T.en
 theorem saturated_rank_strict_mono : StrictMono fun X : SaturatedSubspace T ι ↦  T.endomorphismRank X.1 := fun X Y h ↦
   (endomorphism_rank_mono_of_closed Y.2.1 h.le).lt_of_ne fun e ↦  h.ne (Subtype.ext (X.2.saturated_eq_of_le_of_rank_le Y.2 h.le e.ge))
 
-instance : ContinuousValuedLattice (SaturatedSubspace T ι) where
+instance instContinuousValuedLatticeSaturatedSubspace : ContinuousValuedLattice (SaturatedSubspace T ι) where
   val X := T.endomorphismRank X.1
   val_sup_add_val_inf := endomorphism_rank_sup_add_rank_inf
   strict := saturated_rank_strict_mono

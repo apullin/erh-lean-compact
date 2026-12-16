@@ -1,10 +1,7 @@
 module
 
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Partition.QuantileGeometry
 public import RankedSubspace.IndependentSublattices
 import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.OppositePairings
 
 /-! Develops isometric group actions on filtered subspace systems and describes the generated subspaces and Gaussian ranks of realized steps. -/
 
@@ -54,7 +51,7 @@ theorem filtration_action_one y : A.actOnFiltration 1 y = y := ValuedFiltration.
 /-- The action of a product of symmetries is the composition of their actions on filtrations. -/
 theorem filtration_action_mul g h y : A.actOnFiltration (g * h) y = A.actOnFiltration g (A.actOnFiltration h y) :=
   ValuedFiltration.ext (funext fun _ ↦ A.act.mul g h Unit _)
-instance : MulAction (finiteRenamingGroup RichIndex) A.M.F where
+instance instMulActionSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupFM : MulAction (finiteRenamingGroup RichIndex) A.M.F where
   smul := A.actOnFiltration
   one_smul := A.filtration_action_one
   mul_smul := A.filtration_action_mul
@@ -62,7 +59,7 @@ instance : MulAction (finiteRenamingGroup RichIndex) A.M.F where
 theorem smul_eq_act_on_filtration g y : g • y = A.actOnFiltration g y := rfl
 /-- Each symmetry acts isometrically on the filtration space. -/
 theorem filtration_action_isometry g : Isometry (A.actOnFiltration g) := RankedSubspaceSystem.isometry_map_filtration _ _
-instance : IsIsometricSMul (finiteRenamingGroup RichIndex) A.M.F := ⟨A.filtration_action_isometry⟩
+instance instIsIsometricSMulSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupFM : IsIsometricSMul (finiteRenamingGroup RichIndex) A.M.F := ⟨A.filtration_action_isometry⟩
 /-- Acting on the filtration of an admissible test function realizes the moved test function. -/
 theorem act_on_realized_test_function g {x} (h : x.HasFiniteFiltrationSupport) : A.actOnFiltration g (A.F x) = A.F (x.move g.1) :=
   ValuedFiltration.ext (funext fun a ↦ A.realization_step_equivariant g x a h)

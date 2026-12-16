@@ -1,18 +1,7 @@
 module
 
 public import ShuktaDegree.DivisorObjectives
-public import PolynomialFiltration.FamilyCompletion
-public import PolynomialFiltration.CompletedActions
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.ConvolutionMoments
-public import PolynomialFiltration.SectionUltralimits
-public import PolynomialFiltration.GeneratedPairings
 public import Mathlib
-public import Filtration.Partition.QuantileGeometry
-public import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.MeasuredCells
-public import Valuation.Local.IntervalLifts
-public import ShuktaDegree.LatticeDegrees
 
 /-! Extends cell specialization to completed families by valuation-preserving maps and constructs simultaneous measurable flat representations for compatible opposite families. -/
 

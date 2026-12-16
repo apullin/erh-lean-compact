@@ -1,9 +1,7 @@
 module
 
 public import RankedSubspace.ConstraintRealization
-public import Filtration.Valued.MeasuredCells
 import Filtration.Valued.ConvolutionMoments
-public import Filtration.Valued.OppositePairings
 
 /-! Develops admissible endomorphisms, relative ranks of subquotients, and rank-preserving associated graded maps for finite chains. -/
 
@@ -1054,24 +1052,14 @@ def limitComparison (X : M.Sub (ι × Unit)) := X.pullbackTensorValuation (reind
 theorem mem_drop_unit_coordinate_iff {X : M.Sub (ι × Unit)} {x} :
     x ∈ (limitComparison X).1 ↔ (fun p ↦ x p.1) ∈ X.1 := Sub.mem_pullback_reindex_matrix
 
-private theorem drop_unit_coordinate_eq_slice_map (X : M.Sub (ι × Unit)) :
-    limitComparison X = X.map (reindexMatrix R fun i : ι ↦ (i, ())) := by
-  classical
-  exact (Sub.subspace_map_eq_pullback_inverse ((reindex_matrix_mul _ _).trans reindex_matrix_id) ((reindex_matrix_mul _ _).trans reindex_matrix_id) _).symm
 
 
-theorem drop_unit_coordinate_inf (X Y : M.Sub (ι × Unit)) : limitComparison (X ⊓ Y) = limitComparison X ⊓ limitComparison Y := rfl
 
-theorem drop_unit_coordinate_sup (X Y : M.Sub (ι × Unit)) : limitComparison (X ⊔ Y) = limitComparison X ⊔ limitComparison Y := by
-  simp [drop_unit_coordinate_eq_slice_map, Sub.subspace_map_sup]
 
 theorem drop_unit_coordinate_replicate (U : M.Sub Unit) : limitComparison (U.replicateSubspace ι) = U.pow ι := by
   ext x
   simp [mem_drop_unit_coordinate_iff, Sub.mem_replicate_subspace_iff, Sub.mem_subspace_coordinate_power]
 
-theorem drop_insert_unit_coordinate (S : M.Sub ι) : limitComparison (S.pullbackTensorValuation (reindexMatrix R fun i ↦ (i, ()))) = S := by
-  ext
-  exact mem_drop_unit_coordinate_iff.trans Sub.mem_pullback_reindex_matrix
 
 
 

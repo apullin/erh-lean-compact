@@ -1,6 +1,5 @@
 module
 
-public import PolynomialFiltration.GeneratedPairings
 public import ShuktaDegree.Elimination.CertificateTransfer
 public import Mathlib
 

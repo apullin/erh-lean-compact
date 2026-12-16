@@ -1,40 +1,9 @@
 module
 
-public import PolynomialFiltration.GeneratedPairings
-public import ShuktaDegree.DivisorObjectives
-public import PolynomialFiltration.CompletedActions
-public import ShuktaDegree.LatticeDegrees
-public import Shukta.AnalyticPrerequisites
-public import Filtration.Partition.GaussianPairLaws
 public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Probability.StabilizerGeometry
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
-public import PolynomialFiltration.DivisorGeneration
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart2
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart3
-public import RankedSubspace.Tensor.IntervalMaps
-public import PolynomialFiltration.GradedSaturation
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Valued.ConvolutionMetric
-public import TensorValuation.Graph.IntegralRestrictions
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Amplification.Windows.InterpolationScales
-public import ShuktaDegree.AdelicConstruction
-public import DigitFiltration.Lifts.PlaneWindowEstimates
 public import DigitFiltration.Probability.LeaveOneOutProjection
-public import DigitFiltration.Projective.SlicesAndFlats
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Equivariance.RankedActions
-public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Equivariance.PrimePowerActions
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Amplification.Windows.QuarticTiles
-public import DigitFiltration.Shears.CarrylessComparison
 public import PrimeEstimate.DepthIntegrals
 
 /-! Develops residue tower and integral Vandermonde constructions and bounds truncated depth integrals by prime-place valuation pairings. -/
@@ -283,8 +252,6 @@ theorem box_fold_mem_of_is_cone {X σ : Type} [MetricSpace X] [MetricCone X] [Co
   induction l <;> simp_all [hK.zero, hK.box]
 theorem indep_coord_partitions_of_disjoint {K M : Finset RichIndex} (h : Disjoint K M) : Indep (restrictDigitCoordinates K) (restrictDigitCoordinates M) :=
   indep_of_disjoint_coordinate_support (DigitProjectionLemmas.depends_on_restrict_digit_coordinates K) (DigitProjectionLemmas.depends_on_restrict_digit_coordinates M) h
-theorem box_sum_empty_eq_zero {σ : Type} (u : σ → X) : finsetBoxFold (∅ : Finset σ) u = 0 := by
-  simp
 
 /-- On a flat subcone, the finite box sum over a product equals the iterated box sum. -/
 theorem flat_box_sum_prod_eq_nested (h : IsFlatSubcone K) {σ ι : Type} [Fintype σ] [Fintype ι] [DecidableEq σ] [DecidableEq ι]

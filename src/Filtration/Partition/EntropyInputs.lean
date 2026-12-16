@@ -1,14 +1,6 @@
 module
 
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Valued.MeasuredCells
 public import Mathlib
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
 public import Ultraproduct.RankedSystems
 
 /-! Introduces supported partition filtrations and Shannon entropy profiles alongside the shifted lattice degree defects used by matrix inputs. -/
@@ -246,7 +238,7 @@ theorem valuation_shift_eq_add_mul_rank (s : ℝ) (A : N.L ι) :
     rw [← N.shift_add, neg_add_cancel, shift_zero_eq_self] at h
     linarith
 
-instance : ShiftedValuedLattice (N.L ι) where
+instance instShiftedValuedLatticeSubtypeSubMemSublatticeL : ShiftedValuedLattice (N.L ι) where
   val A := N.integerMatrixDegreeDefect A.1
   val_sup_add_val_inf := defect_sup_add_inf
   strict := defect_strictMono N ι
@@ -376,13 +368,13 @@ class AlphabetFamily (N : Type) where
 
 /-- Countable index type with binary alphabet of size two at every coordinate. -/
 def BinaryIndex : Type := ℕ
-instance : DecidableEq BinaryIndex := inferInstanceAs (DecidableEq ℕ)
-instance : AlphabetFamily BinaryIndex := ⟨fun _ ↦ 2, fun _ ↦ le_rfl⟩
+instance instDecidableEqBinaryIndex : DecidableEq BinaryIndex := inferInstanceAs (DecidableEq ℕ)
+instance instAlphabetFamilyBinaryIndex : AlphabetFamily BinaryIndex := ⟨fun _ ↦ 2, fun _ ↦ le_rfl⟩
 
 /-- Countable product index type whose coordinate alphabet sizes grow unboundedly. -/
 def RichIndex : Type := ℕ × ℕ
-instance : DecidableEq RichIndex := inferInstanceAs (DecidableEq (ℕ × ℕ))
-instance : AlphabetFamily RichIndex := ⟨fun n ↦ n.1 + 2, fun _ ↦ Nat.le_add_left _ _⟩
+instance instDecidableEqRichIndex : DecidableEq RichIndex := inferInstanceAs (DecidableEq (ℕ × ℕ))
+instance instAlphabetFamilyRichIndex : AlphabetFamily RichIndex := ⟨fun n ↦ n.1 + 2, fun _ ↦ Nat.le_add_left _ _⟩
 
 variable (N : Type) [AlphabetFamily N] [DecidableEq N]
 
@@ -393,8 +385,8 @@ abbrev ConstraintTerm : Type := Setoid (ConfigSpace N)
 
 variable {N}
 
-instance (n : N) : NeZero (AlphabetFamily.size n) := ⟨by have := AlphabetFamily.two_le n
-                                                         omega⟩
+instance instNeZeroNatSize (n : N) : NeZero (AlphabetFamily.size n) := ⟨by have := AlphabetFamily.two_le n
+                                                                           omega⟩
 
 /-- Equivalence relation on configuration space identifying tuples that agree on a finite index set. -/
 def coordPartition (I : Finset N) : ConstraintTerm N := Setoid.ker fun (ω : ConfigSpace N) (n : I) ↦ ω n
@@ -930,7 +922,7 @@ theorem complCoord_move_coordPerm (I : Finset N) : (complCoordPartition I).move 
 
 end SubspaceSystemAction
 
-instance : Nonempty RichIndex := inferInstanceAs (Nonempty (ℕ × ℕ))
+instance instNonemptyRichIndex : Nonempty RichIndex := inferInstanceAs (Nonempty (ℕ × ℕ))
 
 /-- Finds a label-preserving involution moving a finite index set disjointly off a given avoidance set. -/
 theorem exists_disjoint_label_involution (J A : Finset RichIndex) : ∃ σ : Equiv.Perm RichIndex, (∀ n, (σ n).1 = n.1) ∧ σ * σ = 1 ∧
@@ -1934,8 +1926,8 @@ theorem profileQuantile_mul_intervalIntegrable (p : IsEntropyProfile E e) (p' : 
 def slopeMeasure (E : ℝ) (e e' : ℝ → ℝ) : Measure (ℝ × ℝ) :=
   (volume.restrict (Ioc 0 E)).map fun h ↦ (profileQuantile e h, profileQuantile e' h)
 
-instance : IsFiniteMeasure (slopeMeasure E e e') := by unfold slopeMeasure
-                                                       infer_instance
+instance instIsFiniteMeasureProdRealSlopeMeasure : IsFiniteMeasure (slopeMeasure E e e') := by unfold slopeMeasure
+                                                                                               infer_instance
 private theorem profileQuantile_pair_aemeasurable (p : IsEntropyProfile E e) (p' : IsEntropyProfile E e') :
     AEMeasurable (fun h ↦ (profileQuantile e h, profileQuantile e' h)) (volume.restrict (Ioc 0 E)) :=
   p.profileQuantile_aemeasurable.prodMk p'.profileQuantile_aemeasurable

@@ -1,18 +1,7 @@
 module
 
 public import Amplification.Projective.IntervalShearData
-public import NumberFieldTransfer.Sampling.TranslatedBoxes
 public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Projective.IndexedConvolution
-public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import PrimeEstimate.QuarticSmoothing
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import DigitFiltration.Assembly.TruncationAndStability
-public import Amplification.Theta.ProfileInterlacing
 
 /-! Constructs sampled integral nodes with discriminant criteria and builds labeled shear edges from arithmetic interval couplings. -/
 

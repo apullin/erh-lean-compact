@@ -1,10 +1,6 @@
 module
 
-public import Valuation.Circuits.FourCycleFactors
 public import Valuation.Routing.SplicedStatusTransfer
-public import Valuation.Routing.ActiveSupportCompression
-public import Valuation.Dyadic.StatusDecompositions
-public import Valuation.Circuits.UniversalPresentations
 
 /-! Reduces grouped pairings by scale-class compression and cut-rank bounds and proves a three-step width amplification result. -/
 

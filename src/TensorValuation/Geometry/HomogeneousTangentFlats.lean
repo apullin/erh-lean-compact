@@ -1,10 +1,6 @@
 module
 
-public import TensorValuation.Spectral.LogarithmicValuation
 public import TensorRestriction.Spectral.GeodesicParameters
-import TensorValuation.Obstructions.ApproximationDuality
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-import TensorValuation.Graph.IntegralRestrictions
 public import TensorValuation.Obstructions.CycleAndPermutationBounds
 
 /-! Constructs homogeneous tangent flats by rescaling and develops compactness, minimality, and Euclidean strip geometry for tensor valuations. -/
@@ -409,7 +405,7 @@ theorem compact_space_flat : CompactSpace Flat :=
       (tendsto_const_nhds.congr fun G ↦ (G.d_eq_euclidean_dist p q).symm)⟩, trivial,
       tendsto_id'.1 ((⟨rfl⟩ : IsInducing fun F : Flat ↦ F.val).tendsto_nhds_iff.2 (tendsto_pi_nhds.2 hlim))⟩⟩
 
-instance : CompactSpace Flat := compact_space_flat
+instance instCompactSpace_tensorValuation : CompactSpace Flat := compact_space_flat
 
 /-- Pulling back a flat valuation by a positive similarity and normalizing by its ratio yields another realizing flat. -/
 theorem exists_flat_of_similarity (f : EuclideanPlane → EuclideanPlane) {c} (hc : 0 < c)

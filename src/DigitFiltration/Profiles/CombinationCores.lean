@@ -1,20 +1,6 @@
 module
 
-public import DigitFiltration.Projective.SystemDecomposition
-public import RankedSubspace.FilteredSymmetries
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.GeneratedPairings
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Nodes.RationalMatrixBounds
 public import DigitFiltration.Profiles.SingleDigitSystems
-public import DigitFiltration.Equivariance.PrimePowerActions
-import RankedSubspace.IndependentSublattices
-public import DigitFiltration.Probability.PartitionComplements
-import Filtration.Valued.ConvolutionMoments
-import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.StepComparisons
-import DigitFiltration.Replication.IndependentCones
 
 /-! Defines Gram and shear axioms for weighted prime-power digit combinations and constructs dense cores with Gaussian complement moment bounds. -/
 
@@ -35,66 +21,7 @@ section DigitCombinationSystem
 
 variable {p : ℕ} [Fact p.Prime] [NeZero p] (W : PrimeFiberFilteredSystem p)
 
-/-- The filtration has generated steps and is fixed by the stabilizer of the specified variable. -/
-def IsGeneratedAndVariableFixed {Γ : Type} (Z : DigitSampleSpace → Γ) y := HasGeneratedFiltrationSteps W y ∧ IsFixedOverVariable Z y
 
-/-- This packages weighted prime-power digit combinations with their Gram formula, equivariance, shear laws, and moment estimates. -/
-structure DigitCombinationSystem (n : ℕ) (η : ℝ) (Λ : Finset ℝ) where
-  comb : ∀ {σ : Type} [Fintype σ], (σ → DigitSampleSpace → ZMod (p ^ n)) → (σ × Λ × Fin n → ℝ≥0) →
-    W.M.F
-  multiset_combination_add : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a b,
-    IsLocallyUniform (fun ω α ↦ E α ω) → comb E (a + b) = comb E a ⊞₂ comb E b
-  comb_smul_weights : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) (t : ℝ≥0)
-    a, IsLocallyUniform (fun ω α ↦ E α ω) → comb E (t • a) = t • comb E a
-  gram : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a b,
-    IsLocallyUniform (fun ω α ↦ E α ω) →
-    conePairing (comb E a) (comb E b) =
-      ∑ α, ∑ l, ∑ j, ∑ j', (a (α, l, j) * b (α, l, j') : ℝ) * (min (j : ℕ) j' + 1) * windowLogWidth η
-  sub : ∀ {σ τ : Type} [Fintype σ] [DecidableEq σ] [Fintype τ] (E : σ → DigitSampleSpace → ZMod (p ^ n))
-    (i : τ ↪ σ) a, IsLocallyUniform (fun ω α ↦ E α ω) → (∀ q, q.1 ∉ Set.range i → a q = 0) →
-    comb E a = comb (E ∘ i) fun q ↦ a (i q.1, q.2)
-  commutes_with_action : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a (g : DigitRenamingGroup),
-    IsLocallyUniform (fun ω α ↦ E α ω) → g • comb E a = comb (fun α ↦ E α ∘ g.1.symm) a
-  comb_congr_of_digit_congruence : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E E' : σ → DigitSampleSpace → ZMod (p ^ n)) a,
-    IsLocallyUniform (fun ω α ↦ E α ω) → IsLocallyUniform (fun ω α ↦ E' α ω) →
-    (∀ α l (j : Fin n), a (α, l, j) ≠ 0 →
-      ∀ ω, (p : ZMod (p ^ n)) ^ ((j : ℕ) + 1) ∣ E α ω - E' α ω) →
-    comb E a = comb E' a
-  shearTransform : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a (α γ : σ)
-    (β : (ZMod (p ^ n))ˣ) (χ : ZMod (p ^ n)) (i : Fin 2), α ≠ γ → IsLocallyUniform (fun ω α ↦ E α ω) →
-    (∀ l (m : ℕ), ∑ j : Fin n, (if m + i ≤ (j : ℕ) then a (α, l, j) else 0) ≤
-      ∑ j : Fin n, if m ≤ (j : ℕ) then a (γ, l, j) else 0) →
-    comb (Function.update E α fun ω ↦ β * E α ω + (p : ZMod (p ^ n)) ^ (i : ℕ) * χ * E γ ω)
-      a = comb E a
-  comb_shift_box_partition : ∀ {Δ : Type} (E : DigitSampleSpace → ZMod (p ^ n)) (Z : DigitSampleSpace → Δ) (κ : Δ → ZMod (p ^ n)) a
-    (ϱ : ℝ≥0), IsLocallyUniform E → Indep E Z → (∀ l, ∑ j, a ((), l, j) ≤ ϱ) →
-    comb (fun _ : Unit ↦ fun ω ↦ E ω + κ (Z ω)) a ⊞₂ ϱ • kernelPartitionFiltration W Z =
-      comb (fun _ : Unit ↦ E) a ⊞₂ ϱ • kernelPartitionFiltration W Z
-  mass : ∀ (E : DigitSampleSpace → ZMod (p ^ n)) a, IsLocallyUniform E →
-    conePairing (comb (fun _ : Unit ↦ E) a) (kernelPartitionFiltration W E) = ∑ l, ∑ j, (a ((), l, j) : ℝ) * (j + 1) * windowLogWidth η
-  comb_pairing_joint_partition : ∀ {Δ : Type} (E : DigitSampleSpace → ZMod (p ^ n)) (Z : DigitSampleSpace → Δ) a, IsLocallyUniform E → Indep E Z →
-    conePairing (comb (fun _ : Unit ↦ E) a) (kernelPartitionFiltration W fun ω ↦ (E ω, Z ω)) =
-      ∑ l, ∑ j, (a ((), l, j) : ℝ) * (j + 1) * windowLogWidth η
-  comb_has_generated_steps : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a,
-    IsLocallyUniform (fun ω α ↦ E α ω) → HasGeneratedFiltrationSteps W (comb E a)
-  prod : ∀ {σ Δ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) (Z : DigitSampleSpace → Δ)
-    a b (y y' : W.M.F), IsLocallyUniform (fun ω α ↦ E α ω) → Indep (fun ω α ↦ E α ω) Z →
-    IsGeneratedAndVariableFixed W Z y → IsGeneratedAndVariableFixed W Z y' →
-    dist (comb E a ⊞₂ y) (comb E b ⊞₂ y') ^ 2 = dist (comb E a) (comb E b) ^ 2 + dist y y' ^ 2
-  pos : ∀ {Δ : Type} (E : DigitSampleSpace → ZMod (p ^ n)) (Z : DigitSampleSpace → Δ) a (y : W.M.F), IsLocallyUniform E → Loc Z →
-    IsGeneratedAndVariableFixed W Z y → 0 ≤ conePairing (comb (fun _ : Unit ↦ E) a) y
-  moment : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a (k : ℕ),
-    IsLocallyUniform (fun ω α ↦ E α ω) → Integrable (fun t : ℝ ↦ t ^ (2 * k)) (comb E a).slopeMeasure ∧
-      ∫ t, t ^ (2 * k) ∂(comb E a).slopeMeasure ≤
-        (Nat.doubleFactorial (2 * k - 1) : ℝ) * radialNorm (comb E a) ^ (2 * k)
-  comb_dist_le_difference_entropy : ∀ (E E' : DigitSampleSpace → ZMod (p ^ n)) a (ϱ : ℝ≥0), IsLocallyUniform E → IsLocallyUniform E' →
-    (∀ l, ∑ j, a ((), l, j) ≤ ϱ) →
-    dist (comb (fun _ : Unit ↦ E) a) (comb (fun _ : Unit ↦ E') a) ≤
-      4 * ϱ * √(H fun ω ↦ E ω - E' ω)
-  mean : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a,
-    IsLocallyUniform (fun ω α ↦ E α ω) → (comb E a).slopeMoment = 0
-  unit : ∀ {σ : Type} [Fintype σ] [DecidableEq σ] (E : σ → DigitSampleSpace → ZMod (p ^ n)) a
-    (β : σ → (ZMod (p ^ n))ˣ), IsLocallyUniform (fun ω α ↦ E α ω) → comb (fun α ω ↦ β α * E α ω) a = comb E a
 
 variable {W}
 
@@ -272,7 +199,6 @@ end Model
 
 variable {A : ArithmeticShukta}
 
-abbrev HasUniformShuktaDegreeBounds (d : ShuktaDegree A) C := d.HasUniformShuktaDegreeBounds C
 
 structure IsRat (d : ShuktaDegree A) (y : A.M.F) (R B : ℝ) : Prop where
   fin : A.IsFinitelyGeneratedFiltration y

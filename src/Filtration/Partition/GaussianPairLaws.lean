@@ -1,13 +1,6 @@
 module
 
-public import Filtration.Valued.SlopeMeasures
 public import RankedSubspace.IndependentSublattices
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Partition.QuantileGeometry
-public import Filtration.Valued.MeasuredCells
-import RankedSubspace.ChainProjection
-import Filtration.Valued.ConvolutionMoments
-public import Filtration.Valued.ConvolutionMetric
 
 /-! Builds Gaussian realizations from joint pair laws and relates covariance, convolution, degree, and entropy independence. -/
 

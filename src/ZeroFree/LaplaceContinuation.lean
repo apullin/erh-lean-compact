@@ -1,6 +1,5 @@
 module
 
-public import PrimeEstimate.QuarticSmoothing
 public import PrimeEstimate.DepthIntegrals
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
 public import Mathlib.FieldTheory.Normal.Closure
@@ -18,14 +17,7 @@ namespace ShuktaAnalysis
 
 open Real MeasureTheory Filter Topology Set
 
-theorem quartic_kernel_eq_cubic {y : ℝ} (h0 : 0 < y) (h1 : y ≤ 1) :
-    quarticSmoothingKernel y = 4 - 6 * y + 4 * y ^ 2 - y ^ 3 := by
-  unfold quarticSmoothingKernel
-  grind
 
-theorem quartic_kernel_eq_inv {y : ℝ} (h : 1 ≤ y) : quarticSmoothingKernel y = y⁻¹ := by
-  unfold quarticSmoothingKernel
-  simp_all
 
 theorem hasDerivAt_integrated_quartic_poly (u : ℝ) :
     HasDerivAt (fun u : ℝ ↦ 4 * u - 3 * u ^ 2 + 4 / 3 * u ^ 3 - u ^ 4 / 4)

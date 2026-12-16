@@ -1,11 +1,6 @@
 module
 
 public import DigitFiltration.Shears.MatchedEmbeddings
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Profiles.WeightedLines
-public import RankedSubspace.IndependentSublattices
-public import DigitFiltration.Probability.StabilizerGeometry
 
 /-! Constructs basis-independent lifts of residue submodules and dual kernels with modularity, equivariance, and shear-matching formulas. -/
 

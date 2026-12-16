@@ -1,16 +1,7 @@
 module
 
-public import RankedSubspace.FilteredSymmetries
-public import DigitFiltration.Probability.SampleSpaces
 public import DigitFiltration.Probability.FreshBlockSampling
 import DigitFiltration.Probability.LeaveOneOutProjection
-public import Ultraproduct.RankedSystems
-public import Filtration.Valued.OppositePairings
-import Filtration.Partition.GaussianPairLaws
-public import RankedSubspace.GradedSubquotients
-import Filtration.Valued.MeasuredCells
-import PolynomialFiltration.GradedSaturation
-import PolynomialFiltration.GeneratedPairings
 
 /-! Develops convolution cones, uniform barycenters, and fixed-point projections for digit renamings, including projection identities under conditional independence. -/
 

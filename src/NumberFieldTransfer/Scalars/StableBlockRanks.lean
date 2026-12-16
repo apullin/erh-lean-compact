@@ -1,14 +1,7 @@
 module
 
 public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import RankedSubspace.GradedSubquotients
 public import Mathlib
-public import RankedSubspace.ConstraintRealization
-public import Valuation.Local.ShiftProfileRealization
-public import Valuation.Local.Saturation
-public import RankedSubspace.FilteredSymmetries
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import ShuktaDegree.Elimination.LocalMatrixDefects
 
 /-! Builds complete relative-rank systems on scalar-stable coordinate blocks and transports their ranks and shifts to coefficient-ring subspaces. -/
 
@@ -2201,17 +2194,6 @@ theorem ext_reduction_unit_top : h.reduceNumberFieldSubspace ι (⊤ : h.W.M.Sub
     _ = ((⊤ : (h.A.res P).M.Sub Unit).map s).map (blockResidueEvaluationMatrix h.ω ι Unit) := (SubspaceSystem.Sub.subspace_map_map_eq_mul _ _ _).symm
     _ ≤ (⊤ : (h.A.res P).M.Sub (Unit × h.D)).map (blockResidueEvaluationMatrix h.ω ι Unit) := SubspaceSystem.Sub.subspace_map_mono _ le_top
 
-/-- Reduction of an intersection with a matrix pullback lies in the intersection of the reduced subspace with the reduced matrix pullback. -/
-theorem ext_reduction_inf_comap_le (t : Matrix κ' κ (𝓞 L)) S S' :
-    h.reduceNumberFieldSubspace ι (S ⊓ S'.pullbackTensorValuation (toF t)) ≤ h.reduceNumberFieldSubspace ι S ⊓ (h.reduceNumberFieldSubspace ι S').pullbackTensorValuation (t.map ι) := by
-  have ext_reduced_matrix_image_le S : (h.reduceNumberFieldSubspace ι S).map (t.map ι) ≤ h.reduceNumberFieldSubspace ι (S.map (toF t)) := by
-    unfold reduceNumberFieldSubspace
-    rw [SubspaceSystem.Sub.subspace_map_map_eq_mul, residue_matrix_mul_eval_eq, ← SubspaceSystem.Sub.subspace_map_map_eq_mul]
-    refine SubspaceSystem.Sub.subspace_map_mono _ (le_trans (h.A.reduction_map_le_and_defect_le P (restrictScalarsMatrix h.ω t) (h.e κ S)).1 ((h.A.red P).mono ?_))
-    rw [h.e_map, restrict_scalars_matrix_integral_cast h.ω h.b h.b_eq]
-  refine le_inf (h.ext_reduction_monotone ι inf_le_left) ?_
-  rw [← SubspaceSystem.Sub.subspace_map_le_iff_le_pullback]
-  exact le_trans (ext_reduced_matrix_image_le _) (h.ext_reduction_monotone ι (SubspaceSystem.Sub.subspace_map_le_iff_le_pullback.2 inf_le_right))
 
 end Ext
 

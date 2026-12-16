@@ -1,9 +1,6 @@
 module
 
-public import DigitFiltration.Projective.StarNormBounds
 public import DigitFiltration.Projective.LineCoordinates
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.DivisorGeneration
 
 /-! Bounds the energy of approximate projective pairs and computes codimensions and triangular jet matrices for homogeneous ternary polynomials. -/
 

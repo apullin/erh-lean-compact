@@ -127,8 +127,8 @@ lemma add_le_expansion_size {a b} (h : a ≤ Γ.expansionSizeBound c) (h' : b �
 variable {T T' : X → (R → O → W) → (Λ → W) → E}
 
 variable {ν : X → (R → O → W) → N}
-instance : NeZero z := ⟨by have := hz.out
-                           omega⟩
+instance instNeZeroNat_tensorRestriction : NeZero z := ⟨by have := hz.out
+                                                           omega⟩
 
 variable {extraBoundaryIndex : Type} [Fintype X] [Fintype X'] [Fintype R] [Fintype R'] [Fintype Λ] [Fintype Λ']
 

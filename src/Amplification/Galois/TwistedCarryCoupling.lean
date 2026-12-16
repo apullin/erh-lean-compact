@@ -1,33 +1,8 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import Amplification.Galois.StepTruncationTransfer
 public import Amplification.Galois.FiniteProbeComparisons
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import Amplification.Lifts.CenteredComparisons
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Amplification.Lifts.ShiftedStepProfiles
 public import NumberFieldTransfer.Nodes.DivisorReduction
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import Amplification.Galois.TiledProfileAssembly
 public import DigitFiltration.Fourier.ShiftEnergy
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import DigitFiltration.Profiles.CombinationCores
-import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.ConvolutionMetric
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import PrimeEstimate.TiledWindowSums
-public import DigitFiltration.Projective.IndexedConvolution
-public import Filtration.Valued.OppositePairings
-public import DigitFiltration.Probability.SampleSpaces
 
 /-! Constructs uniform twisted carry couplings and transfers their mismatch and quotient-box bounds into local-place pairing estimates. -/
 

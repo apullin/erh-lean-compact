@@ -1,11 +1,7 @@
 module
 
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import TensorValuation.Obstructions.CycleAndPermutationBounds
-public import TensorRestriction.Spectral.ValuationFoundations
 public import TensorValuation.Geometry.HomogeneousTangentFlats
 public import Mathlib
-public import Filtration.Partition.EntropyInputs
 
 /-! Defines planar support integrals and parameterized tensor valuations with specialization, label attachment, and fiber contraction. -/
 
@@ -429,7 +425,7 @@ variable {B Z W V Z' W' V' A M P : Type} {X X' : V → Type}
   | .inl v => X v
   | .inr a => Y a
 
-instance (X : V → Type) (Y : A → Type) [∀ v, Fintype (X v)] [∀ a, Fintype (Y a)] : ∀ p, Fintype (projectiveFiberConstruction X Y p)
+instance instFintypeProjectiveFiberConstruction (X : V → Type) (Y : A → Type) [∀ v, Fintype (X v)] [∀ a, Fintype (Y a)] : ∀ p, Fintype (projectiveFiberConstruction X Y p)
   | .inl v => inferInstanceAs (Fintype (X v))
   | .inr a => inferInstanceAs (Fintype (Y a))
 
@@ -1779,10 +1775,10 @@ theorem scalar_reduces_to_nonzero_scalar [Nonempty P] (c : ℚ) {c'} (h : c' ≠
 
 namespace EquivariantRankedObject
 
-instance : Mul (EquivariantRankedObject P B) :=
+instance instMul : Mul (EquivariantRankedObject P B) :=
   ⟨fun S T => ⟨S.Z × T.Z, S.W × T.W, S.V ⊕ T.V, projectiveFiberConstruction S.X T.X, parameterTensorBox S.T T.T, Sum.elim S.y T.y⟩⟩
 
-instance : One (EquivariantRankedObject P B) := ⟨⟨Unit, Unit, Empty, fun _ => Unit, scalarParameterTensor B 1, Empty.elim⟩⟩
+instance instOne : One (EquivariantRankedObject P B) := ⟨⟨Unit, Unit, Empty, fun _ => Unit, scalarParameterTensor B 1, Empty.elim⟩⟩
 
 abbrev reindexEquality (S : EquivariantRankedObject P B) (T : GradedSubspaceFamily B S.Z S.W S.V S.X) : EquivariantRankedObject P B := { S with T }
 
@@ -2413,7 +2409,7 @@ namespace Shukta.TensorValuations.FiniteWordCombinatorics
 variable {K A B : Type*} [Fintype K] [DecidableEq K] [Fintype A] [DecidableEq A] [DecidableEq B]
   {k m : ℕ}
 
-instance : DecidablePred (IsBalancedWord k : (K → A) → Prop) := fun _ => Fintype.decidableForallFintype
+instance instDecidablePredForallIsBalancedWord : DecidablePred (IsBalancedWord k : (K → A) → Prop) := fun _ => Fintype.decidableForallFintype
 
 def supportSubspaceClass (K A : Type*) [Fintype K] [DecidableEq K] [Fintype A] [DecidableEq A] (k : ℕ) :
     Finset (K → A) :=
@@ -2636,8 +2632,8 @@ abbrev WindowConfiguration (I : Finset BinaryIndex) : Type := (n : I) → Fin (A
 def BalancedWindowWord (I : Finset BinaryIndex) (j : ℕ) : Type :=
   {ω : Fin (2 ^ j) → WindowConfiguration I // ∀ a, #{i | ω i = a} * Fintype.card (WindowConfiguration I) = 2 ^ j}
 
-instance (I : Finset BinaryIndex) (j : ℕ) : Fintype (BalancedWindowWord I j) := inferInstanceAs (Fintype {_ω // _})
-instance (I : Finset BinaryIndex) (j : ℕ) : DecidableEq (BalancedWindowWord I j) :=
+instance instFintypeBalancedWindowWord (I : Finset BinaryIndex) (j : ℕ) : Fintype (BalancedWindowWord I j) := inferInstanceAs (Fintype {_ω // _})
+instance instDecidableEqBalancedWindowWord (I : Finset BinaryIndex) (j : ℕ) : DecidableEq (BalancedWindowWord I j) :=
   inferInstanceAs (DecidableEq {_ω // _})
 
 abbrev IsFrameOrthogonal (I : Finset BinaryIndex) (j : ℕ) : Type := Fin (2 ^ j) → Finset (WindowConfiguration I)
@@ -2670,7 +2666,7 @@ theorem BalancedWindowWord.card_letter_fiber_inv_perm (g : Equiv.Perm (Fin (2 ^ 
     #{i | ω.1 (g⁻¹ i) = a} * Fintype.card (WindowConfiguration I) = 2 ^ j :=
   by rw [card_equiv (t := {i | ω.1 i = a}) g⁻¹ (by simp), ω.2]
 
-instance : MulAction (Equiv.Perm (Fin (2 ^ j))) (BalancedWindowWord I j) where
+instance instMulActionPermFinHPowNatOfNatBalancedWindowWord : MulAction (Equiv.Perm (Fin (2 ^ j))) (BalancedWindowWord I j) where
   smul g ω := ⟨fun i => ω.1 (g⁻¹ i), ω.card_letter_fiber_inv_perm g⟩
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
@@ -2707,7 +2703,7 @@ theorem BalancedWindowWord.nonempty_of_construction (h : #I ≤ j) : Nonempty (B
   obtain ⟨w, h⟩ := FiniteWordCombinatorics.exists_balanced_word_of_card_mul (card_binary_words_factor h)
   exact ⟨⟨w, fun a => (h a).trans (Fintype.card_fin _)⟩⟩
 
-instance : MulAction.IsPretransitive (Equiv.Perm (Fin (2 ^ j))) (BalancedWindowWord I j) where
+instance instIsPretransitivePermFinHPowNatOfNatBalancedWindowWord : MulAction.IsPretransitive (Equiv.Perm (Fin (2 ^ j))) (BalancedWindowWord I j) where
   exists_smul_eq ω ω' := by
     obtain ⟨σ, hσ⟩ := FiniteWordCombinatorics.IsBalancedWord.exists_finitary_perm_agrees_on_prefix ω.2 ω'.2
     exact ⟨σ⁻¹, Subtype.ext (funext hσ)⟩

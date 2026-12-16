@@ -1,6 +1,5 @@
 module
 
-public import DigitFiltration.Projective.RealizationOperations
 public import DigitFiltration.Projective.CoordinateSubspaces
 public import Ultraproduct.EquivariantExtensions
 

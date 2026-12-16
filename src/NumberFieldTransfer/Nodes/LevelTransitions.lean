@@ -1,38 +1,10 @@
 module
 
 public import NumberFieldTransfer.Nodes.ReductionErrors
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import NumberFieldTransfer.Nodes.PullbackDegrees
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import Amplification.Windows.InterpolationScales
-public import RankedSubspace.Tensor.IntervalMaps
-public import PolynomialFiltration.GradedSaturation
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Partition.EntropyInputs
-public import ShuktaDegree.LatticeDegrees
-public import PrimeEstimate.QuarticSmoothing
-public import PolynomialFiltration.GeneratedPairings
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Coprime.Lemmas
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import TensorValuation.Graph.IntegralRestrictions
-public import Valuation.Local.Saturation
-public import PolynomialFiltration.DivisorGeneration
-public import PolynomialFiltration.CompletedActions
-public import ShuktaDegree.Nodes.TelescopingBudgets
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Nodes.GridMidpointEstimates
 public import Mathlib
-public import Ultraproduct.BinaryPartitionLifts
-public import Ultraproduct.RankedSystems
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Filtration.Geometry.CatZeroSpaces
 
 /-! Constructs integral transition matrices for common node levels and bounds their degree losses and affine evaluation degrees. -/
 

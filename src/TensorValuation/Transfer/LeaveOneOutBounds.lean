@@ -1,7 +1,5 @@
 module
 
-public import TensorValuation.Transfer.MatrixUltralimits
-public import TensorValuation.Transfer.WeightedTensors
 public import TensorValuation.Transfer.DeterministicProducts
 
 /-! Controls leave-one-out contraction values by copy pairings, convex interpolation, and the costs of moving or copying selector labels. -/

@@ -1,17 +1,6 @@
 module
 
 public import Amplification.Windows.TrimmedWeights
-public import Amplification.Windows.InterpolationScales
-public import PrimeEstimate.TiledWindowSums
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Filtration.Valued.MeasuredCells
-public import PolynomialFiltration.DivisorGeneration
-public import PolynomialFiltration.GradedSaturation
-public import ShuktaDegree.LatticeDegrees
-public import Amplification.Theta.ProfileInterlacing
 public import Mathlib
 
 /-! Establishes grid scale and degree budgets and bounds sums of tile profiles above and below by the quartic smoothing kernel. -/
@@ -606,30 +595,7 @@ theorem linearSliceRamp_nonneg_and_le_one (A a : ℕ) (x : ℝ) : 0 ≤ ShuktaAn
   unfold ShuktaAnalysis.basePoint
   simp
 
-theorem lt_levelExtensionGadget_of_lt_profile {B : ℕ} (hB : 2 ≤ B) {c y : ℝ} (hc : 0 ≤ c) (hy : 0 < y) {d : ℕ}
-    (h : c < weightedBoxProfile B y d) : d < exists_level_extension_gadget B c y := by
-  have : d < boxScale B := by
-    by_contra! hd
-    have : (boxScale B : ℝ) ≤ d := by simp_all
-    have : (12 : ℝ) ≤ boxScale B := by exact_mod_cast (by unfold boxScale
-                                                          omega : 12 ≤ boxScale B)
-    rw [box_profile_eq_zero_of_index_ge hy (by linarith)] at h
-    linarith
-  have := Finset.card_le_card (show Finset.range (d + 1) ⊆ (Finset.range (boxScale B)).filter fun i => c < weightedBoxProfile B y i from
-    fun i hi => by
-      simp at hi ⊢
-      exact ⟨by omega, h.trans_le (box_profile_antitone_index B y (by omega))⟩)
-  unfold exists_level_extension_gadget boxSuperlevelCount
-  simp_all
 
-theorem lt_targetProfile_of_lt_levelGadget {B : ℕ} {c y : ℝ} {d : ℕ} (hd : 1 ≤ d) (h : d < exists_level_extension_gadget B c y) :
-    c < weightedBoxProfile B y d := by
-  by_contra! hW
-  have := Finset.card_le_card (show ((Finset.range (boxScale B)).filter fun i => c < weightedBoxProfile B y i) ⊆ Finset.range d from
-    fun i hi => Finset.mem_range.2 (by by_contra! h'
-                                       linarith [(Finset.mem_filter.1 hi).2, box_profile_antitone_index B y h']))
-  unfold exists_level_extension_gadget boxSuperlevelCount at h
-  grind
 
 end StepGadgetThresholdLemmas
 

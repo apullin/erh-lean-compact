@@ -1,15 +1,8 @@
 module
 
-public import TensorValuation.Transfer.DeterministicProducts
-public import TensorValuation.Transfer.ProductCoordinateModels
 public import TensorValuation.Transfer.LeaveOneOutBounds
-public import TensorValuation.Gaussian.PartitionMatrixLaws
-public import TensorValuation.Transfer.MatrixUltralimits
-public import TensorValuation.Transfer.WeightedTensors
-public import TensorValuation.Gaussian.MatrixPresentations
 public import TensorValuation.Transfer.RealizationLemmas
 public import TensorValuation.Transfer.DiscreteMatrixRealization
-public import TensorValuation.Defects.AdelicPrimeBounds
 public import TensorValuation.Defects.LayerTransport
 public import TensorValuation.Defects.PrimeLimitFunctionals
 
@@ -766,7 +759,7 @@ def reindexCoordinates (L : Type) : Option (Option (Option L)) ≃ CellLeg L whe
   left_inv := by rintro (_ | _ | _ | _) <;> rfl
   right_inv := by rintro (_ | _ | _ | _) <;> rfl
 
-instance [Fintype L] : Fintype (CellLeg L) := Fintype.ofEquiv _ (reindexCoordinates L)
+instance instFintype [Fintype L] : Fintype (CellLeg L) := Fintype.ofEquiv _ (reindexCoordinates L)
 
 @[to_additive]
 theorem prod_eq [Fintype L] {M : Type} [CommMonoid M] (f : CellLeg L → M) :

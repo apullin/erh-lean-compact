@@ -1,15 +1,5 @@
 module
 
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import Ultraproduct.RankedSystems
-public import Filtration.Partition.EntropyInputs
 public import DigitFiltration.Projective.ProjectionGradings
 public import DigitFiltration.Projective.RealizationOperations
 public import RankedSubspace.Tensor.IntervalMaps
@@ -363,7 +353,7 @@ open Matrix
 /-- An integer-indexed family of subspaces with the pointwise action of invertible endomorphisms. -/
 def IntSubspaceFamily (M : RankedSubspaceSystem.{0} K) := ℤ → M.Sub Unit
 
-instance : MulAction M.toSubspaceSystem.admissibleEndomorphismAlgebraˣ (IntSubspaceFamily M) where
+instance instMulActionUnitsSubtypeEndWMemSubalgebraAdmissibleEndomorphismAlgebraIntSubspaceFamily : MulAction M.toSubspaceSystem.admissibleEndomorphismAlgebraˣ (IntSubspaceFamily M) where
   smul g w i := (w i).endomorphismImage g.1
   one_smul w := funext fun i ↦ Sub.endomorphism_image_one (w i)
   mul_smul g g' w := funext fun i ↦ Sub.endomorphism_image_mul g.1 g'.1 (w i)
@@ -854,41 +844,9 @@ theorem point_rep_inv_mul_lower_left_zero (g : SpecialLinearGroup (Fin 2) K) : (
     field_simp
     ring
 
-/-- Any two distinct projective points occur as the column directions of a special linear matrix. -/
-theorem exists_sl2_with_column_points {s s'} (h : s ≠ s') :
-    ∃ g : SpecialLinearGroup (Fin 2) K, projectiveRatio (g 0 0) (g 1 0) = s ∧ projectiveRatio (g 0 1) (g 1 1) = s' := by
-  induction s using OnePoint.rec with
-  | infty =>
-    induction s' using OnePoint.rec with
-    | infty => exact absurd rfl h
-    | coe b => exact ⟨⟨!![0, -1; 1, -b], by simp [det_fin_two]⟩, by simp [projectiveRatio]⟩
-  | coe a =>
-    induction s' using OnePoint.rec with
-    | infty => exact ⟨sl2LowerUnipotent a, by simp [projectiveRatio, sl2LowerUnipotent]⟩
-    | coe b =>
-      have hab : b - a ≠ 0 := sub_ne_zero.2 fun e ↦ h (by rw [e])
-      exact ⟨⟨!![1, (b - a)⁻¹; a, (b - a)⁻¹ * b], by simp [det_fin_two]; field_simp⟩, by simp [projectiveRatio], by simp [projectiveRatio, hab]; field_simp⟩
 
-open ValuedFiltration in
-theorem unit_act_indicator_of_stab {u} {T : M.Sub Unit} (h : Stab u.1 T) : unitFiltrationAction u (unitStep T) = unitStep T :=
-  unit_filtration_action_eq_self fun a ↦ by
-    rw [step_unit_step]
-    split_ifs
-    exacts [le_top, h, (SubspaceSystem.Sub.endomorphism_image_bot _).le]
 
-open ValuedFiltration in
-/-- Invertible endomorphisms preserve opposition of filtrations. -/
-theorem opposite_unit_act u {x x' : M.F} (h : IsOppositeFiltration x x') : IsOppositeFiltration (unitFiltrationAction u x) (unitFiltrationAction u x') := by
-  unfold IsOppositeFiltration at h ⊢
-  rw [← unit_filtration_action_box, h, unitFiltrationAction, RankedSubspaceSystem.map_filtration_zero]
 
-open ValuedFiltration in
-/-- A unit stabilizing a subspace preserves the balance condition for a pair of filtrations on that subspace. -/
-theorem balanced_unit_act_of_stab {u} {x x' : M.F} {T} (hT : Stab u.1 T)
-    (h : IsSplitElement x x' T) : IsSplitElement (unitFiltrationAction u x) (unitFiltrationAction u x') T := by
-  unfold IsSplitElement at h ⊢
-  rw [← unit_act_indicator_of_stab hT, unit_action_preserves_pairing, unit_action_preserves_pairing]
-  exact h
 end Shukta.DigitFiltrations
 namespace Shukta.DigitFiltrations
 open MetricCone CompleteCAT0Space PolynomialFiltrations Matrix
@@ -955,25 +913,8 @@ theorem unit_act_base_eq_column_section (g : SpecialLinearGroup (Fin 2) K) :
   conv_lhs => rw [← mul_inv_cancel_left (sl2ProjectiveSection (projectiveRatio (g 0 0) (g 1 0))) g, map_mul, unit_filtration_action_mul]
   rw [S.unit_act_base_of_fix_flag (by rw [hb, map_mul, mul_smul, rho_upper_eq_v_unit, S.v_unit_smul_base_flag, hd, IntegerProjectionGrading.tor_smul_base_flag]), projectiveOrbitFiltration]
 
-private theorem exists_common_covering_system {s s' : OnePoint K} (h : s ≠ s') : ∃ g : SpecialLinearGroup (Fin 2) K,
-    S.projectiveOrbitFiltration s = unitFiltrationAction (S.ρ g) S.gradingFiltration ∧ S.projectiveOrbitFiltration s' = unitFiltrationAction (S.ρ g) S.w' := by
-  obtain ⟨g, hs, hs'⟩ := exists_sl2_with_column_points h
-  refine ⟨g, by rw [unit_act_base_eq_column_section, hs], ?_⟩
-  let g' : SpecialLinearGroup (Fin 2) K := g * sl2ProjectiveSection OnePoint.infty
-  have e : projectiveRatio (g' 0 0) (g' 1 0) = s' := by
-    rw [← hs']; congr 1 <;> simp [g', point_rep_infty_val, mul_apply, Fin.sum_univ_two]
-  rw [← e, ← unit_act_base_eq_column_section, map_mul, unit_filtration_action_mul]; exact congrArg _ S.section_infty_eq_opposite
 
-/-- Sections at distinct projective points are opposite filtrations. -/
-theorem sections_opposite_of_ne {s s' : OnePoint K} (h : s ≠ s') : ValuedFiltration.IsOppositeFiltration (S.projectiveOrbitFiltration s) (S.projectiveOrbitFiltration s') := by
-  obtain ⟨g, hs, hs'⟩ := S.exists_common_covering_system h
-  rw [hs, hs']; exact opposite_unit_act _ S.grading_filtrations_are_opposite
 
-/-- Distinct projective sections are balanced on every stable subspace. -/
-theorem sections_balanced_of_stable {T} (hT : S.IsEndomorphismStable T) {s s'} (h : s ≠ s') :
-    ValuedFiltration.IsSplitElement (S.projectiveOrbitFiltration s) (S.projectiveOrbitFiltration s') T := by
-  obtain ⟨g, hs, hs'⟩ := S.exists_common_covering_system h
-  rw [hs, hs']; exact balanced_unit_act_of_stab (S.stab_rho_of_stable hT g) ((S.is_split_element_iff_step_decomposition T).2 hT.1)
 
 /-- A stable kernel containing both exterior tails yields a bounded quotient action preserving sections and stable subspaces. -/
 theorem exists_bounded_quotient_action {O : M.Sub Unit} (hO : S.IsEndomorphismStable O) {n : ℕ} (h₁ : S.toIntegerProjectionGrading.upperGradeSubspace n ≤ O)
@@ -1051,8 +992,6 @@ theorem VanishesToOrder.subtractProfiles {b : OnePoint k} {D m : ℕ} {p q : k[X
     VanishesToOrder b D m (p - q) := by
   rw [VanishesToOrder, local_expansion_sub]; exact dvd_sub hp hq
 
-theorem VanishesToOrder.const_mul_closed {b : OnePoint k} {D m : ℕ} {q : k[X]} a (hq : VanishesToOrder b D m q) : VanishesToOrder b D m (C a * q) := by
-  rw [VanishesToOrder, local_expansion_C_mul]; exact hq.mul_left _
 
 theorem VanishesToOrder.mul {b : OnePoint k} {D E m m' : ℕ} {p q} (dp : p.natDegree ≤ D) (dq : q.natDegree ≤ E)
     (hp : VanishesToOrder b D m p) (hq : VanishesToOrder b E m' q) : VanishesToOrder b (D + E) (m + m') (p * q) := by

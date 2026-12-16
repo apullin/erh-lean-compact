@@ -1,12 +1,6 @@
 module
 
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Fourier.PartitionedKernels
-public import DigitFiltration.Fourier.PiecewiseDecomposition
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Fourier.StepRemoval
 public import Amplification.Projective.DerivativeLowerBounds
-public import DigitFiltration.Windows.GeometricApproximation
 
 /-! Bounds the projective pairing of a shifted pair-profile convolution in the zero-error case using the excess gap valuation. -/
 

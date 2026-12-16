@@ -1,7 +1,6 @@
 module
 
 public import DigitFiltration.Projective.KernelConvolutions
-public import Ultraproduct.EquivariantExtensions
 
 /-! Builds actions from eventual subgroup actions and uses ultralimits of shifted kernels to obtain projective pairs. -/
 

@@ -1,11 +1,6 @@
 module
 
 public import Ultraproduct.WeightedGaussianLimits
-import Ultraproduct.BinaryPartitionLifts
-public import Filtration.Partition.GaussianPairLaws
-public import Filtration.Partition.QuantileGeometry
-public import Filtration.Valued.ConvolutionMetric
-public import RankedSubspace.FilteredSymmetries
 
 /-! Uses factorial-divisor Følner weight schemes to construct power-invariant Gaussianizing ultralimits of lifted Shukta models. -/
 

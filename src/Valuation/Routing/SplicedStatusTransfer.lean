@@ -1,10 +1,6 @@
 module
 
 public import Valuation.Routing.BalancedProfiles
-public import Valuation.Routing.ActiveSupportCompression
-public import Valuation.Dyadic.LocalPresentations
-public import Valuation.Dyadic.StatusDecompositions
-public import Valuation.Circuits.UniversalPresentations
 
 /-! Transfers four-cycle factors to spliced layouts using status masks, wrapped slot assignments, and permutation pairing checks. -/
 

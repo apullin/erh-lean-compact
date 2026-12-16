@@ -1,7 +1,6 @@
 module
 
 public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Equivariance.PrimePowerActions
 
 /-! Derives Gaussian even-moment bounds for weighted digit sums and controls shifted stabilizer projections and interval restrictions. -/
 
@@ -377,12 +376,7 @@ local notation "FlatLocus" => _root_.Shukta.MetricCone.FlatLocus
 section Cone
 variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {σ : Type} {𝒦 : Set X} {s : Finset σ}
   {u v : σ → X}
-theorem is_box_cone_of_additive_cone (h : IsFlatSubcone 𝒦) : IsBoxCone 𝒦 := h.is_box_cone_of_additive_cone
-@[simp] theorem finset_box_fold_empty (u : σ → X) : finsetBoxFold ∅ u = 0 := by simp
 theorem finset_box_fold_congr_on (h : ∀ i ∈ s, u i = v i) : finsetBoxFold s u = finsetBoxFold s v := DigitFiltrations.finset_box_fold_congr_on h
-theorem box_interchange_of_pairing_representers (h : IsFlatSubcone 𝒦) {x y z w : X} (hx : x ∈ 𝒦) (hy : y ∈ 𝒦) (hz : z ∈ 𝒦)
-    (hw : w ∈ 𝒦) :
-    (x ⊞₂ y) ⊞₂ (z ⊞₂ w) = (x ⊞₂ z) ⊞₂ (y ⊞₂ w) := h.box_translate_swap_middle hx hy hz hw
 theorem finset_box_fold_pointwise_box (h : IsFlatSubcone 𝒦) (hu : ∀ i ∈ s, u i ∈ 𝒦) (statusFlagWeight : ∀ i ∈ s, v i ∈ 𝒦) :
     (finsetBoxFold s fun i => u i ⊞₂ v i) = finsetBoxFold s u ⊞₂ finsetBoxFold s v := h.finset_box_fold_pointwise_box hu statusFlagWeight
 theorem pairing_finset_box_eq_sum (h : IsFlatSubcone 𝒦) {z : X} (hz : z ∈ 𝒦) (hu : ∀ i ∈ s, u i ∈ 𝒦) :

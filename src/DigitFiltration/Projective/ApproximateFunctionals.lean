@@ -1,9 +1,7 @@
 module
 
-public import DigitFiltration.Projective.StarNormBounds
 import DigitFiltration.Projective.PlanePencils
-import DigitFiltration.Projective.PlaneNormLimits
-import Filtration.Valued.OppositePairings
+public import DigitFiltration.Projective.StarNormBounds
 
 /-! Constructs approximate projective functionals from specialized line support and transports them along ranked morphisms. -/
 

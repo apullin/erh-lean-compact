@@ -1,10 +1,6 @@
 module
 
 public import TensorValuation.Gaussian.LatticeRealization
-import RankedSubspace.IndependentSublattices
-public import TensorValuation.Gaussian.OrderedMatrixValues
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
 
 /-! Approximates generators by directional layers and constructs filtered matrix rank from augmented presentation values, with realization via ultraproducts. -/
 
@@ -261,7 +257,7 @@ theorem FilteredMatrixPresentation.exists_presentation_morphism_trans (τ τ' τ
   · rw [← vecMul_vecMul, b.out, a.out]
   · rw [← Matrix.mul_assoc, b.con, Matrix.mul_assoc, a.con, Matrix.mul_assoc]
 
-instance : Preorder (FilteredMatrixPresentation C R) where
+instance instPreorderFilteredMatrixPresentation : Preorder (FilteredMatrixPresentation C R) where
   le τ τ' := ∃ f g, τ.IsFilteredPresentationMorphism τ' f g
   le_refl := FilteredMatrixPresentation.exists_presentation_morphism_refl
   le_trans := FilteredMatrixPresentation.exists_presentation_morphism_trans
@@ -272,7 +268,7 @@ theorem FilteredMatrixPresentation.exists_morphism_to_top_presentation (τ : Fil
   intro c' c h
   by_cases e : c' = c <;> simp_all
 
-instance : OrderTop (FilteredMatrixPresentation C R) where
+instance instOrderTopFilteredMatrixPresentation : OrderTop (FilteredMatrixPresentation C R) where
   top := ⟨fun _ => 1, 0⟩
   le_top := FilteredMatrixPresentation.exists_morphism_to_top_presentation
 

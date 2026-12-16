@@ -1,10 +1,6 @@
 module
 
-public import TensorValuation.Spectral.LogarithmicValuation
-public import TensorValuation.Geometry.HomogeneousTangentFlats
-public import TensorValuation.Obstructions.CycleAndPermutationBounds
 public import TensorValuation.Geometry.GeodesicExtensions
-public import ShuktaDegree.Nodes.RationalMatrixBounds
 
 /-! Proves Euclidean interpolation identities for valuation squares, constructs geodesic ultralimits, and transfers grid restriction bounds to valuation obstructions. -/
 

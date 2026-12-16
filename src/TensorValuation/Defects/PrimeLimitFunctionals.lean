@@ -1,7 +1,7 @@
 module
 
-public import TensorValuation.Defects.AdelicPrimeBounds
 import TensorValuation.Defects.LayerTransport
+public import TensorValuation.Defects.AdelicPrimeBounds
 
 /-! Constructs prime breakpoint limit functionals and transfers conditional entropy estimates to their adelic gaps. -/
 

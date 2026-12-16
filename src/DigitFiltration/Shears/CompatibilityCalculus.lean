@@ -1,7 +1,5 @@
 module
 
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Probability.StabilizerGeometry
 public import DigitFiltration.Shears.ConstantMassInvariance
 
 /-! Characterizes shear compatibility by supports and signed coefficients and proves its preservation under ordinary and projective convolution. -/

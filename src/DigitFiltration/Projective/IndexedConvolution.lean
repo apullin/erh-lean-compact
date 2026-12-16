@@ -1,23 +1,7 @@
 module
 
 public import DigitFiltration.Projective.SectionSplitting
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Valued.OppositePairings
-public import RankedSubspace.Tensor.IntervalMaps
-public import PolynomialFiltration.SectionUltralimits
-public import PolynomialFiltration.GradedSaturation
-public import RankedSubspace.IndependentSublattices
-public import Filtration.Valued.ConvolutionMoments
-public import Filtration.Valued.StepComparisons
-public import Ultraproduct.RankedSystems
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import PolynomialFiltration.DivisorGeneration
-public import DigitFiltration.Projective.ProjectionGradings
 public import Mathlib
-public import DigitFiltration.Projective.GradedRootOperators
-public import Ultraproduct.TightFiltrations
 public import PolynomialFiltration.FamilyCompletion
 
 /-! Constructs projective convolution from normalized divisor evaluations and proves its degree, law, shift, and Frobenius identities. -/
@@ -1325,7 +1309,7 @@ def symmetricPairLaw (c : ℝ) : Measure ℝ := (1 / 2 : ℝ≥0∞) • (Measur
 theorem symmetric_pair_law_apply (c : ℝ) (s : Set ℝ) : symmetricPairLaw c s = (s.indicator 1 c + s.indicator 1 (-c)) / 2 := by
   simp [symmetricPairLaw, Measure.dirac_apply, ENNReal.div_eq_inv_mul, mul_add]
 
-instance (c : ℝ) : IsProbabilityMeasure (symmetricPairLaw c) :=
+instance instIsProbabilityMeasureRealSymmetricPairLaw (c : ℝ) : IsProbabilityMeasure (symmetricPairLaw c) :=
   ⟨by simp only [symmetric_pair_law_apply, indicator_univ, Pi.one_apply]
       rw [one_add_one_eq_two, ENNReal.div_self two_ne_zero ENNReal.ofNat_ne_top]⟩
 

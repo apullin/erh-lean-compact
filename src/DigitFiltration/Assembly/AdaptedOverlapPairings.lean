@@ -1,7 +1,5 @@
 module
 
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Assembly.ProfileOrder
 public import DigitFiltration.Profiles.LogarithmicPairings
 
 /-! Decomposes pairs of digit assemblies by layer overlaps and computes exact pairings at distinct adapted projective points. -/

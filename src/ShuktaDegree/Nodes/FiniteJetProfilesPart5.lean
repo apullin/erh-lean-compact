@@ -1,9 +1,6 @@
 module
 
 public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Partition.QuantileGeometry
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
 
 /-! Bounds local evaluations by finite jet profiles, telescopes origin evaluation defects, and computes ranks of sections subject to node constraints. -/
 

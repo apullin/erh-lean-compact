@@ -1,12 +1,6 @@
 module
 
 public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Shears.MatchedEmbeddings
-import DigitFiltration.Equivariance.RayEquivalence
-public import DigitFiltration.Shears.CarrylessComparison
-import Filtration.Geometry.CatZeroSpaces
-import DigitFiltration.Probability.StabilizerGeometry
-import DigitFiltration.Profiles.GaussianMomentBoundsPart2
 
 /-! Builds finite digit comparison frames and uses complements, swaps, and shears to compare residue sums with carryless sums. -/
 

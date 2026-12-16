@@ -1,10 +1,7 @@
 module
 
-public import Amplification.Windows.InterpolationScales
 public import Mathlib
-public import PrimeEstimate.TiledWindowSums
 public import Amplification.Lifts.ResidueTowerPairings
-public import PrimeEstimate.DepthIntegrals
 
 /-! Bounds the sums of prime logarithms and logarithm-weighted reciprocals over a finite prime interval. -/
 

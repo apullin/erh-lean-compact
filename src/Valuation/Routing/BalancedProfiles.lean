@@ -1,11 +1,7 @@
 module
 
-public import Valuation.Circuits.UniversalPresentations
 public import Valuation.Routing.CappedKernelProducts
-public import Valuation.Routing.ActiveSupportCompression
 import Mathlib.Algebra.Order.Floor.BigOperators
-public import Valuation.Dyadic.StatusDecompositions
-public import Valuation.Circuits.TranslationRouting
 
 /-! Constructs bounded routing profiles by balancing encoded row classes and verifies their slot and payload constraints with bounded circuits. -/
 

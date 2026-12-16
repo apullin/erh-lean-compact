@@ -1,20 +1,6 @@
 module
 
 public import DigitFiltration.Fourier.StepRemoval
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Windows.SmallBiasCones
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Assembly.AdaptedOverlapPairings
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Replication.IndependentCones
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Amplification.Windows.InterpolationScales
-public import PrimeEstimate.QuarticSmoothing
-public import DigitFiltration.Equivariance.PrimePowerActions
 
 /-! Proves linearity of projective assembly, bounds slopes of shifted Fourier kernels, and lifts shear midpoints using top digits and auxiliary labels. -/
 

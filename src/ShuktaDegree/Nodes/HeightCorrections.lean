@@ -1,9 +1,6 @@
 module
 
 public import TensorValuation.Graph.IntegralRestrictions
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-import RankedSubspace.GradedSubquotients
-import RankedSubspace.ConstraintRealization
 
 /-! Controls adjusted degree under multiplication by a vanishing form and bounds binary evaluation defects using height and power-row corrections. -/
 

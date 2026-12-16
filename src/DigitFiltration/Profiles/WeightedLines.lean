@@ -1,11 +1,8 @@
 module
 
 public import DigitFiltration.Projective.SystemDecomposition
-public import DigitFiltration.Equivariance.RayEquivalence
 public import DigitFiltration.Equivariance.PrimePowerActions
-import ShuktaDegree.Nodes.RationalMatrixBounds
 public import DigitFiltration.Projective.SlicesAndFlats
-import DigitFiltration.Profiles.RoundingRepresentation
 
 /-! Defines weighted digit lines and hyperplanes and characterizes the closed fiber cone orthogonal to unit-weight digit pairs. -/
 
@@ -153,7 +150,7 @@ def H (γ : ℝ → ℝ≥0) (φ : DigitCovector p) : M.F :=
 
 def m : Measure ℝ := B.B.m
 
-instance : IsFiniteMeasure B.m := B.B.fin
+instance instIsFiniteMeasureRealM : IsFiniteMeasure B.m := B.B.fin
 
 private theorem F_eq_weighted_image (B : DigitFiltrationModel p M) {γ : ℝ → ℝ≥0} (hγ : IsDigitWeight p γ) (d : DigitVector p) :
     B.F γ d = RankedSubspaceSystem.mapFiltration B.φ (B.subspaceRank Unit) ((B.B.filtrationEntropyProfile hγ.toDigitWeight).F d) := dite_eq_left hγ

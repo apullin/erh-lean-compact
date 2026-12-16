@@ -1,9 +1,6 @@
 module
 
-public import TensorValuation.Obstructions.CycleAndPermutationBounds
 public import TensorValuation.Geometry.HomogeneousTangentFlats
-public import TensorValuation.Spectral.LogarithmicValuation
-import TensorValuation.Graph.IntegralRestrictions
 
 /-! Extends tensor valuations to geodesic spaces with distance constraints and constructs realizing flats from slope and cross configurations. -/
 

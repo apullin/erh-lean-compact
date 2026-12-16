@@ -1,18 +1,6 @@
 module
 
-public import Ultraproduct.WeightedGaussianLimits
-public import Ultraproduct.BinaryPartitionLifts
-import Filtration.Partition.GaussianPairLaws
 public import Ultraproduct.FolnerReplication
-public import ShuktaDegree.LatticeDegrees
-public import RankedSubspace.IndependentSublattices
-public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Partition.EntropyInputs
-public import RankedSubspace.ClosedCorrespondence
-import Ultraproduct.TightFiltrations
-import Filtration.Partition.QuantileGeometry
-import Valuation.Local.DominatedRealizations
-public import RankedSubspace.FilteredSymmetries
 
 /-! Constructs prime-local realizations with global saturation ranks and bounds finite prime sums of cutoff defects by transport entropy. -/
 

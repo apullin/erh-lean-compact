@@ -1,7 +1,5 @@
 module
 
-public import Filtration.Valued.OppositePairings
-import Filtration.Valued.SlopeMeasures
 public import Filtration.Valued.StepComparisons
 public import Mathlib
 

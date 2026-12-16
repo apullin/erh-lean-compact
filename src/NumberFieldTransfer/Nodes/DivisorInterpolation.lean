@@ -1,33 +1,6 @@
 module
 
-public import Amplification.Galois.TiledProfileAssembly
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
 public import NumberFieldTransfer.Nodes.GaloisAssembly
-public import Amplification.Galois.TwistedCarryCoupling
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import NumberFieldTransfer.Nodes.RandomTupleMixing
-public import DigitFiltration.Projective.IndexedConvolution
-public import DigitFiltration.Windows.AnalyticSetup
-public import Filtration.Partition.GaussianPairLaws
-public import Amplification.Windows.InterpolationScales
-public import Filtration.Partition.QuantileGeometry
-public import DigitFiltration.Projective.SectionSplitting
-public import NumberFieldTransfer.Nodes.FiniteAndInfinitePairings
-public import DigitFiltration.Fourier.ShiftEnergy
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import NumberFieldTransfer.Nodes.DivisorReduction
-public import Amplification.Projective.InsertedNodesPart3
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Amplification.Lifts.CenteredComparisons
-public import Amplification.Lifts.ShiftedStepProfiles
 
 /-! Constructs divisor interpolation data and transfers finite and infinite shear evaluation bounds while controlling height, degree, and integrated reduction order. -/
 

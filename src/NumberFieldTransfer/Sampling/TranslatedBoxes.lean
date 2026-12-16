@@ -1,8 +1,6 @@
 module
 
 public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import PrimeEstimate.QuarticSmoothing
-public import Amplification.Windows.InterpolationScales
 public import Mathlib
 
 /-! Controls residue probabilities and entropy errors for shifted integral basis sampling boxes in the short-window triple construction. -/

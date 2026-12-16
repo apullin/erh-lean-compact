@@ -1,18 +1,6 @@
 module
 
 public import RankedSubspace.ChainProjection
-public import Filtration.Partition.QuantileGeometry
-public import Filtration.Valued.ConvolutionMoments
-public import Ultraproduct.RankedSystems
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.OppositePairings
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.ConvolutionMetric
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
 public import Mathlib
 
 /-! Controls chain-projection degree errors and proves product slope laws and convolution identities for independent sublattices. -/
@@ -945,7 +933,7 @@ theorem measure_prod_eq_of_bivariateMgf_pos {ν γ : Measure (ℝ × ℝ)} [IsPr
 def bivariateGaussianLaw p q s :=
   ((gaussianReal 0 1).prod (gaussianReal 0 1)).map fun z ↦ (p * z.1, q * z.1 + s * z.2)
 
-instance (p q s : ℝ) : IsProbabilityMeasure (bivariateGaussianLaw p q s) :=
+instance instIsProbabilityMeasureProdRealBivariateGaussianLaw (p q s : ℝ) : IsProbabilityMeasure (bivariateGaussianLaw p q s) :=
   by rw [bivariateGaussianLaw]; infer_instance
 
 theorem standard_gaussian_mgf_eq t :

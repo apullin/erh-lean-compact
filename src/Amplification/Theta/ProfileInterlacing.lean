@@ -1,29 +1,9 @@
 module
 
 public import Amplification.Windows.InterpolationScales
-public import PrimeEstimate.QuarticSmoothing
 public import Mathlib
-public import Shukta.AnalyticPrerequisites
-import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Projective.SectionSplitting
-public import DigitFiltration.Probability.PartitionComplements
-public import Ultraproduct.EquivariantExtensions
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Replication.RescaledBlocks
-public import DigitFiltration.Projective.RationalSupportLimits
-public import DigitFiltration.Equivariance.PrimePowerActions
 import DigitFiltration.Windows.SmallBiasCones
-import DigitFiltration.Profiles.CombinationCores
-import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Windows.AnalyticSetup
 public import Mathlib.Analysis.Complex.ExponentialBounds
-import Filtration.Valued.StepComparisons
-import Filtration.Valued.ConvolutionMetric
-public import ShuktaDegree.AdelicConstruction
-public import PolynomialFiltration.GeneratedPairings
-public import ShuktaDegree.LatticeDegrees
-import DigitFiltration.Projective.IndexedConvolution
-public import Filtration.Valued.OppositePairings
 public import PrimeEstimate.TiledWindowSums
 
 /-! Constructs bounded interlaced digit profiles and estimates projective node scores using fixed points and Frobenius factorization. -/
@@ -720,9 +700,6 @@ variable {I₀}
 private theorem support_fixed_set_closed_convex : IsNonemptyClosedGeodesicConvex {y : W.M.F | IsFixedOverVariable (restrictDigitCoordinates I₀) y} :=
   IsBoxCone.is_nonempty_closed_geodesic_convex (fixed_over_variable_is_closed_cone (X := W.M.F) (restrictDigitCoordinates I₀)).1 (fixed_over_variable_is_closed_cone (X := W.M.F) (restrictDigitCoordinates I₀)).2
 
-theorem is_support_approx_zero_of_fixed {u : W.M.F} (hu : IsFixedOverVariable (restrictDigitCoordinates I₀) u) : IsDigitSupportApproximation I₀ 0 u := by
-  unfold IsDigitSupportApproximation projFixedOverVariable
-  rw [proj_eq_self_of_mem_closed_convex support_fixed_set_closed_convex hu, dist_self]
 
 theorem IsDigitSupportApproximation.box {η η' : ℝ} {u u' : W.M.F} (hu : IsDigitSupportApproximation I₀ η u) (hu' : IsDigitSupportApproximation I₀ η' u') :
     IsDigitSupportApproximation I₀ (η + η') (u ⊞₂ u') :=
@@ -1459,8 +1436,6 @@ theorem exists_smul_eq_of_cross_mul_eq {K : Type} [Field K] {x y : K × K} (hx :
 theorem projective_point_rep_ne_zero {K : Type} [Field K] (s : OnePoint K) : PolynomialFiltrations.toRealCoordinates s ≠ 0 := by
   induction s using OnePoint.rec <;> simp [PolynomialFiltrations.toRealCoordinates]
 
-theorem slope_translate_zero {L : Type*} [NormalizedCompleteValuedLattice L] (x : ValuedFiltration L) : x.translateLevels 0 = x :=
-  by simp
 
 theorem bounded_slope_range_of_integral_grid {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {z : M.F} {R : ℕ} (h : PolynomialFiltrations.IsBoundedIntegralFiltration z R) :
     HasBoundedSlopeRange z R := by
@@ -1588,7 +1563,6 @@ theorem bounded_decreasing_step_profile {j n : ℕ} (hjn : j ≤ n) {I : Set ℝ
   refine ⟨fun m => ?_, ⟨1, initial_indicator_profile_le_one j I⟩, fun m μ => ?_, fun m hm => ?_⟩ <;> unfold initialIndicatorProfile <;> split_ifs <;>
     first | omega | exact measurable_one.indicator hI | exact measurable_const | simp
 
-theorem initial_indicator_zero_length (I : Set ℝ) : initialIndicatorProfile 0 I = 0 := rfl
 
 namespace IndicatorLiftBounds
 
@@ -1884,9 +1858,6 @@ theorem theta_profile_eq_of_step_div {k : ℕ} {lam : ℝ} (hk : 0 < k) (hl : 0 
     rw [max_eq_right hμ.le, AdjacentProfileAveraging.theta_iterate_eq_zero_of_shift_nonpos (by grind) he,
       AdjacentProfileAveraging.theta_iterate_eq_zero_of_shift_nonpos (by simp) he]
 
-theorem theta_iterate_zero (γ : ℝ → ℝ) (e : ℝ) : geometricIteration γ e 0 = 0 := by
-  funext i μ
-  simp [geometricIteration, AdjacentProfileAveraging.geometricIteration]
 
 theorem log_enlarged_window_le {S z : ℝ} {Y q n : ℕ} (hS : 1 ≤ S) (hY : 1 ≤ Y) (hq : 1 ≤ q) (hn : 6 ≤ n)
     (hnz : (n : ℝ) ≤ z) (hDigitCountMulLogYLe : n * Real.log Y ≤ z) (hqz : Real.log q ≤ z) (hTwentyLogScaleLeZ : 20 * Real.log S ≤ z) :
@@ -1907,9 +1878,6 @@ theorem log_enlarged_window_le {S z : ℝ} {Y q n : ℕ} (hS : 1 ≤ S) (hY : 1 
 
 end ThetaIterationBounds
 
-theorem r5_win {x B C : ℝ} (hB : B ≤ 1) (hC : C ≤ 1) :
-    max (min (4 * x) 1 + B + C - 2) 0 = max (min (4 * max x 0) 1 + B + C - 2) 0 := by
-  grind
 
 /-- The theta window formula is unchanged by taking the positive part of its first profile difference before clipping. -/
 theorem coordinateRenaming.theta_window_eq_pos_part_form (j : ℕ) {de e : ℝ} (hde : 0 < de) (he : 0 ≤ e) (dualComponentData heightLambda upperCutoffStep upperCutoffLambda projectiveTransportWitness lL : ℝ) (i : ℕ) (μ : ℝ) :

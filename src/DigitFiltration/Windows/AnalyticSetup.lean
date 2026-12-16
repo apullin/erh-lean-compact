@@ -1,28 +1,7 @@
 module
 
 public import DigitFiltration.Lifts.FiniteAssembly
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Replication.IndependentCones
 public import DigitFiltration.Profiles.CombinationCores
-import DigitFiltration.Projective.IndexedConvolution
-public import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.ConvolutionMoments
-import Filtration.Valued.StepComparisons
-import ShuktaDegree.AdelicConstruction
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import Ultraproduct.RankedSystems
-public import Filtration.Partition.EntropyInputs
-import RankedSubspace.IndependentSublattices
-import DigitFiltration.Profiles.FiberFieldExpansion
 
 /-! Develops flat-window approximation, stabilizer projection estimates, and projective convolutions at integer-labeled nodes. -/
 

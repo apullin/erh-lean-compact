@@ -1,26 +1,8 @@
 module
 
-public import Amplification.Galois.TwistedCarryCoupling
-public import DigitFiltration.Fourier.ShiftEnergy
-public import Amplification.Projective.InsertedNodesPart2
-public import DigitFiltration.Equivariance.PrimePowerActions
 public import Amplification.Projective.ShearPerturbation
 public import Amplification.Projective.InsertedNodesPart3
-public import DigitFiltration.Fourier.ShearedFamilyEstimates
-import Amplification.Projective.DerivativeLowerBounds
-import DigitFiltration.Fourier.PiecewiseDecomposition
-import DigitFiltration.Profiles.WeightedLines
-import DigitFiltration.Windows.StandardFrames
 public import NumberFieldTransfer.Nodes.RandomTupleMixing
-import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Scalars.PrimeComponents
-import DigitFiltration.Profiles.LogarithmicPairings
-import NumberFieldTransfer.Nodes.DivisorReduction
-public import Amplification.Lifts.ResidueTowerPairings
-public import DigitFiltration.Probability.SampleSpaces
-import Amplification.Theta.ProfileInterlacing
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Galois.ThetaWitnesses
 
 /-! Constructs finite and infinity node extensions with global pairing lower bounds and controls infinity Fourier evaluations by swapped profile assemblies. -/
 

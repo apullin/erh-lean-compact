@@ -20,7 +20,7 @@ abbrev A (p : ℕ) [Fact p.Prime] (n : ℕ) : CoordinateSubspace p := tensorFunc
 
 open Finsupp finitaryDigitAutomorphisms
 
-instance (s : Finset ℕ) : FiniteDimensional (ZMod p) (tensorFunctional p s) := by
+instance instFiniteDimensionalZModSubtypeDigitVectorMemCoordinateSubspaceTensorFunctional (s : Finset ℕ) : FiniteDimensional (ZMod p) (tensorFunctional p s) := by
   rw [tensorFunctional, Finsupp.supported_eq_span_single]
   exact FiniteDimensional.span_of_finite _ (s.finite_toSet.image _)
 theorem supported_empty_eq_bot : tensorFunctional p ∅ = ⊥ := by simp [tensorFunctional]

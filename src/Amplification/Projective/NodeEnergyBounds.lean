@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Fourier.PairedComparison
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Fourier.PrimePowerShearEdges
 
 /-! Uses a profile parallelogram identity to bound summed node pairings by scaled gap energy and comparison errors. -/
 

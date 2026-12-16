@@ -1,7 +1,6 @@
 module
 
 public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import PolynomialFiltration.DivisorGeneration
 public import Mathlib.NumberTheory.NumberField.House
 
 /-! Represents node constraints by truncated integral symmetric-power matrices and bounds their entries at every archimedean embedding. -/

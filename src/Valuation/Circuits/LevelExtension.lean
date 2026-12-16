@@ -1,10 +1,6 @@
 module
 
-public import Valuation.Circuits.UniversalPresentations
 public import TensorRestriction.Combinatorics.CubeTransport
-public import Valuation.Circuits.FourCycleFactors
-public import Valuation.Routing.CappedKernelProducts
-public import Valuation.Routing.BalancedProfiles
 public import Valuation.Routing.BatchWidthAmplification
 
 /-! Derives weak valuation reduction from cube transport and constructs level-extending valuation tables and gadgets from incompressibility hypotheses. -/

@@ -2,10 +2,6 @@ module
 
 public import DigitFiltration.Projective.SlicesAndFlats
 public import DigitFiltration.Projective.TernaryJetEstimates
-public import DigitFiltration.Projective.StarNormBounds
-public import PolynomialFiltration.CellSpecialization
-public import DigitFiltration.Projective.RationalSupportLimits
-import DigitFiltration.Projective.PlaneNormLimits
 
 /-! Derives a projective-plane second-moment inequality from coefficient rank bounds and identifies the norms of pencil and secant line evaluations. -/
 

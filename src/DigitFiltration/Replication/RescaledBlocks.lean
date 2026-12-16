@@ -1,12 +1,6 @@
 module
 
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Equivariance.PrimePowerActions
-import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Profiles.RoundingRepresentation
-public import DigitFiltration.Probability.StabilizerGeometry
 public import DigitFiltration.Profiles.SingleDigitSystems
-public import RankedSubspace.IndependentSublattices
 
 /-! Constructs digit models from disjoint rescaled blocks and proves that normalized replication preserves matrix join ranks. -/
 

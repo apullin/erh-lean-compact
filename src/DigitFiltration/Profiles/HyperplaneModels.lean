@@ -1,8 +1,6 @@
 module
 
-public import DigitFiltration.Profiles.FiberFieldExpansion
 public import DigitFiltration.Replication.IndependentCones
-import Filtration.Partition.EntropyInputs
 
 /-! Constructs equivariant hyperplane filtrations from finite kernel partitions and transports weighted digit models between embeddings. -/
 

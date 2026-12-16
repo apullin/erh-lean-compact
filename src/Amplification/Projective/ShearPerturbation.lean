@@ -1,9 +1,7 @@
 module
 
 public import Amplification.Galois.TwistedCarryCoupling
-public import DigitFiltration.Fourier.ShiftEnergy
 public import Amplification.Projective.InsertedNodesPart2
-public import DigitFiltration.Equivariance.PrimePowerActions
 
 /-! Relates projective frames under a negative shear and bounds changes in squared convolution norm under probabilistic coupling. -/
 

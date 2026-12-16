@@ -1,9 +1,7 @@
 module
 
 public import TensorValuation.Defects.AdelicPrimeBounds
-public import TensorValuation.Gaussian.OrderedMatrixValues
 public import TensorValuation.Gaussian.DirectionalLaws
-import TensorValuation.Defects.EquivariantLabels
 
 /-! Uses near-maximal tensor-power layers to construct supported transport subgradients and bound centered prime gaps by conditional entropy. -/
 

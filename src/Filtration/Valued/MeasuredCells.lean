@@ -1,11 +1,9 @@
 module
 
 public import Filtration.Valued.OppositePairings
-public import Filtration.Geometry.CatZeroSpaces
 import Filtration.Valued.ConvolutionMoments
 public import Mathlib
 import Ultraproduct.TightFiltrations
-public import Filtration.Valued.SlopeMeasures
 
 /-! Realizes compatible opposite filtrations in common measured cells via Stone space and develops the geometry of shifted valued lattices. -/
 
@@ -332,7 +330,7 @@ theorem isSetRing_range_stone_basic_set : IsSetRing (range (stoneBasicSet : B �
   union_mem := by rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩; exact ⟨a ⊔ b, stone_basic_set_sup a b⟩
   sdiff_mem := by rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩; exact ⟨a \ b, stone_basic_set_sdiff a b⟩
 
-instance : MeasurableSpace (BooleanStoneSpace B) := .generateFrom (range stoneBasicSet)
+instance instMeasurableSpaceBooleanStoneSpace : MeasurableSpace (BooleanStoneSpace B) := .generateFrom (range stoneBasicSet)
 
 theorem measurableSet_stone_basic_set (b : B) : MeasurableSet (stoneBasicSet b) :=
   MeasurableSpace.measurableSet_generateFrom ⟨b, rfl⟩
@@ -1262,7 +1260,7 @@ theorem shifted_lattice_distance_triangle (F G H : ShiftedLatticeFiltration L) :
   · simp [eq_of_shifted_lattice_distance_zero h₂.symm, shifted_lattice_distance_self]
   exact shifted_dist_triangle_of_pos F G H h₁ h₂
 
-instance : MetricSpace (ShiftedLatticeFiltration L) where
+instance instMetricSpace : MetricSpace (ShiftedLatticeFiltration L) where
   dist := shiftedLatticeDistance
   dist_self := shifted_lattice_distance_self
   dist_comm := shifted_lattice_distance_comm
@@ -1854,7 +1852,7 @@ theorem to_complete_cat0_subtype : CompleteCAT0Space (ShiftedLatticeFiltration L
   refine { toCompleteSpace := ShiftedLatticeGeodesics.completeSpace_of_lattice_limits, exists_cat0_midpoint := fun F G => ?_ }
   obtain ⟨M, -, hM⟩ := ShiftedLatticeGeodesics.exists_shifted_meet_lub_cnbound F G (τ := 1 / 2) (by norm_num)
   exact ⟨M, fun H => by linarith [hM H]⟩
-instance : CompleteCAT0Space (ShiftedLatticeFiltration L) := to_complete_cat0_subtype
+instance instCompleteCAT0Space : CompleteCAT0Space (ShiftedLatticeFiltration L) := to_complete_cat0_subtype
 
 /-- The underlying lattice point of geodesic interpolation is the least upper bound of the weighted shifted meets. -/
 theorem geodesic_pt_isLUB_shifted_meets (F G : ShiftedLatticeFiltration L) {τ : ℝ} (h : τ ∈ Set.Icc (0:ℝ) 1) : IsLUB
@@ -2615,8 +2613,6 @@ def Hom.productHom (φ : ∀ i, M.Hom (N i)) : M.Hom (indexedSubspaceProduct N) 
       map_bot' := (congrArg assembleSubspaces (funext fun _ => map_bot _)).trans assemble_subspaces_bot }
   app_map_eq t A := (congrArg assembleSubspaces (funext fun i => (φ i).app_map_eq t A)).trans (assemble_subspaces_matrix_map t _)
   app_pullback_eq t A := (congrArg assembleSubspaces (funext fun i => (φ i).app_pullback_eq t A)).trans (assemble_subspaces_matrix_comap t _)
-theorem Hom.product_hom_app (φ : ∀ i, M.Hom (N i)) (A : M.Sub ι) :
-    (Hom.productHom φ).app ι A = assembleSubspaces fun i => (φ i).app ι A := rfl
 omit [Fintype ι] in
 private theorem product_component_eq_of_assembly {A : (indexedSubspaceProduct N).Sub ι} {S : ∀ i, (N i).Sub ι} (h : assembleSubspaces S = A) :
     productSubspaceComponent A = S := h ▸ product_components_assemble S

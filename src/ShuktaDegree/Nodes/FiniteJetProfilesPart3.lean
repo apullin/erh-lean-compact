@@ -2,9 +2,6 @@ module
 
 public import ShuktaDegree.Nodes.RationalMatrixBounds
 public import ShuktaDegree.Nodes.FiniteJetProfilesPart2
-import ShuktaDegree.LatticeDegrees
-import Filtration.Valued.ConvolutionMetric
-import Filtration.Valued.OppositePairings
 
 /-! Bounds local evaluations by finite jet profiles, telescopes origin evaluation defects, and computes ranks of sections subject to node constraints. -/
 

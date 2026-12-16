@@ -7,10 +7,8 @@ public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.List.Sort
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import TensorRestriction.Binary.DigitEncoding
-public import TensorRestriction.Combinatorics.InteractionEncoding
 public import TensorRestriction.Spectral.GeodesicDistanceSpectrum
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TensorRestriction.Combinatorics.SortingNetworks
 
 /-! Constructs bounded-congestion cube transport from translation averages that contract squared deviations from the global mean. -/
 

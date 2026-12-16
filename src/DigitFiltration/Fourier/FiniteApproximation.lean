@@ -1,13 +1,6 @@
 module
 
-public import DigitFiltration.Fourier.PartitionedKernels
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Assembly.ProfileOrder
 public import DigitFiltration.Profiles.GapSplitting
-public import DigitFiltration.Assembly.AdaptedOverlapPairings
-public import DigitFiltration.Fourier.StepRemoval
-public import DigitFiltration.Assembly.FractionalSteps
 public import DigitFiltration.Fourier.PiecewiseDecomposition
 
 /-! Constructs finite Fourier kernels with stabilizer-fixed fibers, controlled projective evaluations, and a pairing bound against complementary supports. -/

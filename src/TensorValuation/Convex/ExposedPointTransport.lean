@@ -1,11 +1,6 @@
 module
 
-public import TensorValuation.Convex.WeightedReductions
-public import TensorValuation.Convex.ParameterizedValuations
 public import TensorValuation.Convex.FiberMinimization
-public import Filtration.Partition.EntropyInputs
-public import TensorValuation.Geometry.PlanarPerimeter
-public import TensorValuation.Geometry.ValuationSquares
 
 /-! Selects separated exposed-point samples and uses measurable pairs of support maximizers to bound semiperimeter changes under transport. -/
 

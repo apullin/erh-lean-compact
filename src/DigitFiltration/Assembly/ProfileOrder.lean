@@ -1,16 +1,8 @@
 module
 
 public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Shears.CarrylessComparison
 public import DigitFiltration.Windows.SmallBiasCones
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Lifts.SuccessorRealization
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Probability.SampleSpaces
 public import Mathlib
-public import DigitFiltration.Lifts.PlaneWindowEstimates
 
 /-! Computes pairings and distances for prime-power assemblies and uses overlaps of profile layers to prove order and shear identities. -/
 
@@ -580,8 +572,6 @@ theorem graded_shift_of_profile_dominance (ha : IsBoundedDecreasingDigitProfile 
       fun j _ k hk ↦ gen (level hk) E]
     exact (assemble_overlap_rows S hE (fun k j ↦ hγ j k) (sum_profile_overlap_col ha hc)).symm
 
-theorem is_small_bias_restrict_of_bounded {f : ℝ → ℝ≥0} (hf : Measurable f) (hb : ∃ B : ℝ≥0, ∀ μ, f μ ≤ B) : IsSupportedDigitWeight p (restrictToDigitInterval p f) :=
-  Cone.is_small_bias_restrict_of_bounded hf hb
 
 open ZMod in
 theorem is_unit_sub_of_distinct_residues {v w : ZMod p} (h : v ≠ w) : IsUnit ((w.val : ZMod (p ^ n)) - (v.val : ZMod (p ^ n))) := by

@@ -2,13 +2,6 @@ module
 
 public import DigitFiltration.Projective.GradedRootOperators
 public import DigitFiltration.Projective.PolynomialSL2
-public import PolynomialFiltration.GradedSaturation
-public import PolynomialFiltration.DivisorGeneration
-import Filtration.Valued.ConvolutionMoments
-import Filtration.Valued.OppositePairings
-public import PolynomialFiltration.GeneratedPairings
-import RankedSubspace.ConstraintRealization
-public import RankedSubspace.Tensor.IntervalMaps
 
 /-! Constructs polynomial sections with prescribed node multiplicities and uses their determinant and degree bounds to characterize optimal projective directions. -/
 

@@ -1,5 +1,4 @@
 import Mathlib
-import HeckeArtin.Theta.ArchimedeanSetup
 import HeckeArtin.Theta.PoissonDuality
 
 /-! Computes the Mellin transform of unit-averaged theta series and constructs entire regularized cone series with reflection and growth bounds. -/

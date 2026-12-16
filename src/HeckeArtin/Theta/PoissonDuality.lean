@@ -1291,29 +1291,7 @@ namespace HeckeRayCharacter
 variable {K : Type*} [Field K] [NumberField K]
 
 
-variable (K) in
-/-- Gives the trivial instance of the construction, with every value of the trivial Hecke ray character equal to one. -/
-def trivialObject : HeckeRayCharacter K where
-  toFun _ := 1
-  modulus := ⊤
-  ramifiedRealPlaces := ∅
-  modulus_ne_bot := top_ne_bot
-  map_top := rfl
-  map_mul _ _ := (mul_one 1).symm
-  norm_le_one _ := by simp
-  eq_zero_iff I _ := by
-    simp 
-    exact Ideal.isCoprime_iff_sup_eq.mpr (by simp)
-  map_span _ _ _ := by simp
 
-/-- The Hecke L-function of the trivial ray character equals the Dedekind zeta function. -/
-theorem trivial_hecke_lfunction_eq_dedekind_zeta (s : ℂ) : (trivialObject K).heckeLFunction s = dedekindZeta K s := by
-  simp [HeckeRayCharacter.heckeLFunction]
-  congr 1
-  funext n
-  have h := Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 K) n
-  rw [show Nat.card {I : Ideal (𝓞 K) // Ideal.absNorm I = n} = h.toFinset.card from Nat.card_eq_card_finite_toFinset h]
-  exact (finsum_mem_eq_finite_toFinset_sum _ h).trans (by simp [trivialObject])
 
 end HeckeRayCharacter
 

@@ -1,53 +1,7 @@
 module
 
-public import DigitFiltration.Fourier.ShiftEnergy
-public import DigitFiltration.Fourier.ExactShiftedPairings
-public import DigitFiltration.Assembly.TruncationAndStability
-public import Amplification.Lifts.ShiftedStepProfiles
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.ProfileOrder
 public import Amplification.Projective.InsertedNodesPart2
-public import Amplification.Projective.DerivativeLowerBounds
-public import DigitFiltration.Fourier.ShearedFamilyEstimates
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import Amplification.Lifts.CenteredComparisons
-public import Shukta.AnalyticPrerequisites
-public import ShuktaDegree.LatticeDegrees
-public import Filtration.Valued.ConvolutionMetric
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.SmallBiasCones
-public import DigitFiltration.Probability.SampleSpaces
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Shears.CarrylessComparison
-public import PolynomialFiltration.DivisorGeneration
-public import ShuktaDegree.DivisorObjectives
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart2
-public import ShuktaDegree.Nodes.FiniteJetProfiles
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart3
-public import RankedSubspace.Tensor.IntervalMaps
-public import PolynomialFiltration.GradedSaturation
-public import RankedSubspace.ConstraintRealization
-public import DigitFiltration.Projective.SectionSplitting
-public import PolynomialFiltration.CompletedActions
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.OppositePairings
-public import Amplification.Lifts.ResidueTowerPairings
-public import TensorValuation.Graph.IntegralRestrictions
-public import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import DigitFiltration.Profiles.CombinationCores
-public import PrimeEstimate.TiledWindowSums
-public import DigitFiltration.Shears.PrimeLocalCoordinates
 public import Mathlib
-public import Amplification.Windows.QuarticTiles
-public import ShuktaDegree.Nodes.GridMidpointEstimates
 
 /-! Bounds the gain from inserting a coupled projective node and controls excess gap integrals and exceptional prime weights. -/
 

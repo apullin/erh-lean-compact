@@ -1,8 +1,6 @@
 module
 
-public import ShuktaDegree.LatticeDegrees
 public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import Filtration.Partition.EntropyInputs
 
 /-! Bounds local evaluations by finite jet profiles, telescopes origin evaluation defects, and computes ranks of sections subject to node constraints. -/
 

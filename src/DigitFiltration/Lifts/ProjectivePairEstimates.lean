@@ -1,7 +1,6 @@
 module
 
 public import DigitFiltration.Lifts.SuccessorRealization
-public import DigitFiltration.Profiles.FiberFieldExpansion
 
 /-! Identifies lifted projective pairs and proves shift and squared-distance formulas for compatible opposite pairs and independent residue lines. -/
 

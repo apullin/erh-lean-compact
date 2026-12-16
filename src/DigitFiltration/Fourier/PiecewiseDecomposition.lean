@@ -1,17 +1,7 @@
 module
 
 public import DigitFiltration.Fourier.PartitionedKernels
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Windows.AnalyticSetup
 public import DigitFiltration.Windows.StandardFrames
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Projective.SlicesAndFlats
 
 /-! Decomposes interlaced profiles into weighted steps and residual profiles and evaluates the Fourier kernel of a shear at infinity. -/
 
@@ -668,9 +658,6 @@ noncomputable section
 namespace ShuktaAnalysis.Cone.ProjectiveProfileDecomposition
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
 
-theorem sum_pairing_le_finset_box_pairing {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {σ : Type} (t : Finset σ) (f : σ → X)
-    (z : X) : ∑ q ∈ t, conePairing (f q) z ≤ conePairing (finsetBoxFold t f) z := by
-  simpa only [cone_pairing_comm z] using ProjectiveAssemblyLinearity.sum_pairing_le_finset_box_pairing z t f
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n : ℕ}
 

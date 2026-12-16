@@ -16,40 +16,18 @@ def DirichletRiemannHypothesis :=
 /-- Maps positive real numbers to 1 and nonpositive real numbers to -1 in ℂ to evaluate archimedean sign factors at real places. -/
 noncomputable def realPlaceSign (x : ℝ) : ℂ := if 0 < x then 1 else -1
 
-structure HeckeRayCharacter (K : Type*) [Field K] [NumberField K] where
-  toFun : Ideal (𝓞 K) → ℂ
-  modulus : Ideal (𝓞 K)
-  ramifiedRealPlaces : Finset {v : InfinitePlace K // v.IsReal}
-  modulus_ne_bot : modulus ≠ ⊥
-  map_top : toFun ⊤ = 1
-  map_mul : ∀ I J : Ideal (𝓞 K), toFun (I * J) = toFun I * toFun J
-  norm_le_one : ∀ I : Ideal (𝓞 K), ‖toFun I‖ ≤ 1
-  eq_zero_iff : ∀ I : Ideal (𝓞 K), I ≠ ⊥ → (toFun I = 0 ↔ ¬ IsCoprime I modulus)
-  map_span : ∀ a : 𝓞 K, a ≠ 0 → a - 1 ∈ modulus →
-    toFun (Ideal.span {a}) = ∏ v ∈ ramifiedRealPlaces, realPlaceSign (embedding_of_isReal v.2 (a : K))
 
 namespace HeckeRayCharacter
 
 variable {K} [Field K] [NumberField K]
 
 
-noncomputable def coeff (c : HeckeRayCharacter K) (n : ℕ) : ℂ :=
-  ∑ᶠ (I : Ideal (𝓞 K)) (_ : Ideal.absNorm I = n), c.toFun I
 
-/-- The Dirichlet L-series attached to a Hecke ray character via ideal norms. -/
-noncomputable def heckeLFunction (c : HeckeRayCharacter K) s :=
-  LSeries c.coeff s
 
 
 end HeckeRayCharacter
 
 
-/-- Proposition asserting that the completed Dedekind zeta function of every number field extends to an entire function satisfying ξ(1 - s) = ξ(s). -/
-def DedekindZetaFunctionalEquation :=
-  ∀ (K : Type) [Field K] [NumberField K], ∃ ξ : ℂ → ℂ, Differentiable ℂ ξ ∧
-    (∀ s : ℂ, ξ (1 - s) = ξ s) ∧
-    ∀ s : ℂ, 1 < s.re → ξ s = s * (s - 1) * ((|(discr K : ℝ)| : ℝ) : ℂ) ^ (s / 2) *
-      Gammaℝ s ^ nrRealPlaces K * Gammaℂ s ^ nrComplexPlaces K * dedekindZeta K s
 
 
 

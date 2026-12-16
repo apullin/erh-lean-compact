@@ -1,9 +1,6 @@
 module
 
-public import DigitFiltration.Shears.MatchedEmbeddings
 public import DigitFiltration.Lifts.ProjectivePairEstimates
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Shears.CarrylessComparison
 
 /-! Compares lifted plane convolutions with weighted special-fiber models and gives explicit window distance and interpolation bounds. -/
 

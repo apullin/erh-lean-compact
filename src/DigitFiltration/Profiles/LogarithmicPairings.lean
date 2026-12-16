@@ -1,36 +1,10 @@
 module
 
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import DigitFiltration.Replication.RescaledBlocks
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
-public import DigitFiltration.Assembly.ProfileOrder
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Windows.SmallBiasCones
 public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Profiles.SingleDigitSystems
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Equivariance.RayEquivalence
 public import DigitFiltration.Shears.ConstantMassInvariance
-public import DigitFiltration.Lifts.ProjectivePairEstimates
-public import DigitFiltration.Profiles.GaussianMomentBounds
-public import DigitFiltration.Lifts.PlaneWindowEstimates
 public import DigitFiltration.Shears.PrimeLocalCoordinates
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Probability.SampleSpaces
-import DigitFiltration.Replication.IndependentCones
 import DigitFiltration.Probability.LeaveOneOutProjection
-import DigitFiltration.Lifts.AdaptedResidueBases
-import Filtration.Geometry.CatZeroSpaces
-public import Shukta.AnalyticPrerequisites
-public import PrimeEstimate.QuarticSmoothing
-import ShuktaDegree.Elimination.LocalMatrixDefects
-import Filtration.Valued.ConvolutionMetric
 
 /-! Expresses profile pairings and distances as logarithmic integrals and controls residue mismatch and interlaced envelope errors. -/
 

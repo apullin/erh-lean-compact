@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Projective.FlatConfigurationOrder
-public import DigitFiltration.Projective.CommonSlopeWitnesses
-public import PolynomialFiltration.CellSpecialization
 import Ultraproduct.EquivariantExtensions
 
 /-! Constructs dense projective step families and expresses star evaluations through prime-scale rounding deviations of represented profiles. -/

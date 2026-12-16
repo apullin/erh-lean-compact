@@ -2,11 +2,6 @@ module
 
 public import DigitFiltration.Projective.IndexedConvolution
 public import ShuktaDegree.DivisorObjectives
-import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Equivariance.RankedActions
-public import DigitFiltration.Equivariance.LinearFrames
-import Ultraproduct.TightFiltrations
-import ShuktaDegree.LatticeDegrees
 
 /-! Reconstructs rational projective families from triples and transfers support pairing and reduction bounds through finite divisor approximations. -/
 

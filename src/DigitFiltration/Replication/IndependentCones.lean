@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Equivariance.RayEquivalence
 
 /-! Proves orthogonality and product convolution identities for independent replication-bounded digit filtrations and constructs their common flat cones. -/
 
@@ -817,15 +815,6 @@ theorem approx_le_iff_pointwise_shift {δ : ℝ} {x y : (DigitSampleSpace → Γ
   simp [IsApproxDigitLe, HasApproxShiftInvariance, locally_uniform_pair_iff]
   grind
 
-omit [W.IsDense] in
-/-- For an equivariant family and a context-fixed reference, the shear bound for one independent uniform input implies the bound for all such inputs. -/
-theorem approx_shift_of_one_uniform_witness {δ : ℝ} {x : (DigitSampleSpace → Γ) → W.M.F} (hx : Eqv x) {Z : DigitSampleSpace → Δ} {f : Δ → Γ}
-    {y : W.M.F} (hy : IsFixedOverVariable Z y) {E : DigitSampleSpace → Γ} (hE : IsLocallyUniform E) (hi : Indep E Z)
-    (h : dist (x (fun ω => E ω + f (Z ω)) ⊞₂ y) (x E ⊞₂ y) ≤ δ) : HasApproxShiftInvariance δ x Z f y := by
-  intro E' u i
-  rcases StabilizerProjection.exists_renaming_of_fiber_card_eq hE u hi i with ⟨g, rfl, e⟩
-  rw [← dist_smul g] at h
-  simp_all [smul_box_eq, hx _ _ (shift hE hi f).1, hx _ _ hE, hy g e, funext_iff, Function.comp_def]
 
 omit [W.IsDense] in
 theorem Le.smul {x y : (DigitSampleSpace → Γ) → W.M.F} (h : Le x y) (c : ℝ≥0) : Le

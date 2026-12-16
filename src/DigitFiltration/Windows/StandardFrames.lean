@@ -1,10 +1,6 @@
 module
 
 public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Lifts.FiniteAssembly
-import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Equivariance.PrimePowerActions
-import ShuktaDegree.Elimination.LocalMatrixDefects
 
 /-! Provides standard triples and chart-transformed families for shifted local digit-window constructions. -/
 

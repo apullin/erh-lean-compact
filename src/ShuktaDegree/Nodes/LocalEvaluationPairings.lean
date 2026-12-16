@@ -1,7 +1,6 @@
 module
 
 public import TensorValuation.Graph.IntegralRestrictions
-import ShuktaDegree.LatticeDegrees
 
 /-! Bounds prime-local node evaluation values and centered filtration pairings by local matrix defects. -/
 

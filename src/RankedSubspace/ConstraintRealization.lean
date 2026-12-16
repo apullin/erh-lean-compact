@@ -1,9 +1,6 @@
 module
 
 public import Filtration.Valued.MeasuredCells
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
 
 /-! Builds ranked subspace prerealizations from finite derivations involving formal constraint nodes and matrix operations. -/
 
@@ -443,8 +440,6 @@ open Classical in
 /-- Builds a matrix with a single unit entry in each row at the selected input coordinate. -/
 def coordinateSelectorMatrix (R : Type) [CommRing R] {ι κ : Type} (f : κ → ι) : Matrix κ ι R :=
   fun k i => if i = f k then 1 else 0
-theorem selector_matrix_map_ringHom {R S : Type} [CommRing R] [CommRing S] {ι κ : Type} (φ : R →+* S) (f : κ → ι) :
-    (coordinateSelectorMatrix R f).map φ = coordinateSelectorMatrix S f := reindex_matrix_map φ f
 theorem selector_matrix_mul_eq_submatrix {R : Type} [CommRing R] {ι κ μ : Type} [Fintype ι] (f : κ → ι)
     (t : Matrix ι μ R) :
     coordinateSelectorMatrix R f * t = t.submatrix f id := by
@@ -1088,10 +1083,6 @@ theorem rel_matrix_image_sup_eq_preimage (M : RelativeRankSubspaceSystem.{u} R) 
     (t : Matrix κ ι M.toSubspaceSystem.admissibleEndomorphismAlgebra)
     (A : M.toSubspaceSystem.Sub ι) (B : M.toSubspaceSystem.Sub κ) : M.rel (A.endomorphismMatrixImage t ⊔ B) B = M.rel A (B.endomorphismMatrixPreimage t) := by
   rw [RelativeRankTheory.rel_sup_right_eq, RelativeRankTheory.rel_matrix_image_eq_matrix_preimage]
-theorem rel_endomorphism_sup_eq_preimage (M : RelativeRankSubspaceSystem.{u} R) {ι : Type} [Fintype ι] (f : M.toSubspaceSystem.admissibleEndomorphismAlgebra)
-    (A B : M.toSubspaceSystem.Sub ι) :
-    M.rel (A.endomorphismImage f ⊔ B) B = M.rel A (B.endomorphismPreimage f) := by
-  rw [RelativeRankTheory.rel_sup_right_eq, RelativeRankTheory.rel_endomorphism_image_eq_preimage]
 theorem rel_product_eq_sum (M : RelativeRankSubspaceSystem.{u} R) {ι J : Type} [Fintype ι] [Fintype J] (A B : J → M.toSubspaceSystem.Sub ι) :
     M.rel (SubspaceSystem.Sub.indexedSubspaceProduct A) (SubspaceSystem.Sub.indexedSubspaceProduct B) = ∑ j, M.rel (A j) (B j) := by
   apply RelativeRankTheory.rel_product_eq_sum
@@ -1240,7 +1231,7 @@ theorem rank_limit_of_antitone_subspaces (a : ℕ → M.Sub ι) (h : Antitone a)
     ∃ b, (∀ n, b ≤ a n) ∧ Tendsto (fun n => subspaceRank (a n)) atTop (𝓝 (subspaceRank b)) :=
   RelativeRankTheory.exists_lower_bound_with_rank_limit a h
 theorem subspace_rank_bot : subspaceRank (⊥ : M.Sub ι) = 0 := by simp [subspaceRank, M.rel_eq_zero_of_le le_rfl]
-instance : NormalizedCompleteValuedLattice (M.Sub ι) where
+instance instNormalizedCompleteValuedLatticeSub : NormalizedCompleteValuedLattice (M.Sub ι) where
   __ := (inferInstance : Lattice (M.toSubspaceSystem.Sub ι))
   __ := (inferInstance : BoundedOrder (M.toSubspaceSystem.Sub ι))
   sSup s := (exists_isLUB_ranked_subspaces s).choose

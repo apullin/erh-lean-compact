@@ -1,12 +1,6 @@
 module
 
-public import DigitFiltration.Fourier.StepRemoval
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Projective.CommonSlopeWitnesses
 public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Assembly.AdaptedOverlapPairings
 
 /-! Constructs a finite Fourier kernel from a fine measurable digit partition and estimates its slopes and defect by integrated profile gaps. -/
 
@@ -617,32 +611,7 @@ theorem partition_test_functions_bounded_meas (hW : HasExplicitDigitIntervalCrit
     bound
   linarith
 
-/-- The kernel assembled from a sufficiently structured measurable partition and interleaved profiles satisfies the finiteness condition. -/
-theorem partitioned_step_kernel_finite (hW : HasExplicitDigitIntervalCriteria) {N' : Finset (OnePoint (ZMod p))} (hN' : 3 ≤ N'.card) (hA : IsBoundedDecreasingDigitProfile n A)
-    (hC : IsBoundedDecreasingDigitProfile n C) (hAC : ∀ m, ∀ μ ∈ openDigitInterval p, C m μ ≤ A m μ ∧ A (m + 1) μ ≤ C m μ) (hE : IsLocallyUniform (commonRefinement E₁ E₂))
-    (testUpperProfiles hSupportedConeStructure ρ : J → ℕ → ℝ → ℝ≥0) (haJ : ∀ j, IsBoundedDecreasingDigitProfile n (testUpperProfiles j)) (hHeckeValueNeZero : ∀ j, IsBoundedDecreasingDigitProfile n (hSupportedConeStructure j))
-    (hρ : ∀ j m, Measurable (ρ j m) ∧ ∀ μ ∈ openDigitInterval p, (ρ j m μ : ℝ) ≤ μ)
-    (hTestGapDominatesExtraWeight : ∀ j m, ∀ μ ∈ openDigitInterval p, C m μ < A m μ → hSupportedConeStructure j m μ + ρ j m μ ≤ testUpperProfiles j m μ)
-    (hProjectionPreserves : ∀ j, (∃ t : ℝ≥0, ∀ m, ∀ μ ∈ openDigitInterval p, ρ j m μ ≤ t ∧ t ≤ testUpperProfiles j (n - 1) μ) ∨
-      ∀ m, ∀ μ ∈ openDigitInterval p, hSupportedConeStructure j m μ ≤ testUpperProfiles j m μ ∧ testUpperProfiles j (m + 1) μ ≤ hSupportedConeStructure j m μ) {δ' : ℝ} {U : ι → Set ℝ} (hU : IsFineDigitPartition p δ' (partitionTestFunctions p n A C ρ) U) : (partitionedStepFourierKernel S n N' U A C E₁ E₂).HasFiniteFiltrationDegree :=
-  let ⟨meas, disj, cov, _⟩ := hU
-  let ⟨hp, hi, hg⟩ := fine_partition_pos_subset_gap_zero hU
-  (assembled_cell_kernel_properties S hW hN' hE meas disj hi _ hg $
-    residual_lower_profile_bounded_decreasing hC meas disj hp cov hAC).1
 
-/-- The fibers of the partitioned kernel are fixed by the stabilizer of its uniform coordinate pair. -/
-theorem partitioned_kernel_fibers_fixed (hW : HasExplicitDigitIntervalCriteria) {N' : Finset (OnePoint (ZMod p))} (hN' : 3 ≤ N'.card) (hA : IsBoundedDecreasingDigitProfile n A)
-    (hC : IsBoundedDecreasingDigitProfile n C) (hAC : ∀ m, ∀ μ ∈ openDigitInterval p, C m μ ≤ A m μ ∧ A (m + 1) μ ≤ C m μ) (hE : IsLocallyUniform (commonRefinement E₁ E₂))
-    (testUpperProfiles hSupportedConeStructure ρ : J → ℕ → ℝ → ℝ≥0) (haJ : ∀ j, IsBoundedDecreasingDigitProfile n (testUpperProfiles j)) (hHeckeValueNeZero : ∀ j, IsBoundedDecreasingDigitProfile n (hSupportedConeStructure j))
-    (hρ : ∀ j m, Measurable (ρ j m) ∧ ∀ μ ∈ openDigitInterval p, (ρ j m μ : ℝ) ≤ μ)
-    (hTestGapDominatesExtraWeight : ∀ j m, ∀ μ ∈ openDigitInterval p, C m μ < A m μ → hSupportedConeStructure j m μ + ρ j m μ ≤ testUpperProfiles j m μ)
-    (hProjectionPreserves : ∀ j, (∃ t : ℝ≥0, ∀ m, ∀ μ ∈ openDigitInterval p, ρ j m μ ≤ t ∧ t ≤ testUpperProfiles j (n - 1) μ) ∨
-      ∀ m, ∀ μ ∈ openDigitInterval p, hSupportedConeStructure j m μ ≤ testUpperProfiles j m μ ∧ testUpperProfiles j (m + 1) μ ≤ hSupportedConeStructure j m μ) {δ' : ℝ} {U : ι → Set ℝ} (hU : IsFineDigitPartition p δ' (partitionTestFunctions p n A C ρ) U) :
-    ∀ s : OnePoint (PrimeFieldClosure p), IsFixedOverVariable (commonRefinement E₁ E₂) ((partitionedStepFourierKernel S n N' U A C E₁ E₂).evaluationFiber s) :=
-  let ⟨meas, disj, cov, _⟩ := hU
-  let ⟨hp, hi, hg⟩ := fine_partition_pos_subset_gap_zero hU
-  (assembled_cell_kernel_properties S hW hN' hE meas disj hi _ hg $
-    residual_lower_profile_bounded_decreasing hC meas disj hp cov hAC).2.1
 
 /-- The partitioned kernel pairs nonnegatively with the constant lift of any filtration meeting the specified support condition. -/
 theorem partitioned_kernel_lift_pairing_nonneg (hW : HasExplicitDigitIntervalCriteria) {N' : Finset (OnePoint (ZMod p))} (hN' : 3 ≤ N'.card) (hA : IsBoundedDecreasingDigitProfile n A)

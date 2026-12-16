@@ -1,7 +1,5 @@
 import Mathlib
-import HeckeArtin.Theta.ArchimedeanSetup
 import HeckeArtin.Theta.MellinContinuation
-import HeckeArtin.Theta.PoissonDuality
 import HeckeArtin.RayCharacters
 
 /-! Reindexes ideal-class sums as cone series and uses trace duality to prove the completed Dedekind zeta functional equation. -/

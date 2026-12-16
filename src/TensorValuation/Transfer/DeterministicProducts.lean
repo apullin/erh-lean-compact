@@ -1,8 +1,6 @@
 module
 
 public import TensorValuation.Transfer.MatrixUltralimits
-public import TensorValuation.Transfer.WeightedTensors
-public import TensorValuation.Gaussian.OrderedMatrixValues
 public import TensorValuation.Gaussian.PartitionMatrixLaws
 
 /-! Bounds conditional and Kronecker transfer products and uses local readers and deterministic copies to control filtration pairings. -/

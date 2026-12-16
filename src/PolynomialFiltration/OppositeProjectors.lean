@@ -1,6 +1,5 @@
 module
 
-public import ShuktaDegree.LatticeDegrees
 public import PolynomialFiltration.GradedSaturation
 
 /-! Builds complementary idempotents for opposite integral filtration steps and bounds endomorphism images by their graded support. -/

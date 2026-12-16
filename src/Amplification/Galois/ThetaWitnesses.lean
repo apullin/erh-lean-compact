@@ -1,31 +1,6 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import PrimeEstimate.QuarticSmoothing
-public import Amplification.Windows.InterpolationScales
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Windows.AnalyticSetup
-import ShuktaDegree.LatticeDegrees
-import ShuktaDegree.Nodes.GridMidpointEstimates
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Probability.SampleSpaces
-import NumberFieldTransfer.Sampling.TranslatedBoxes
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-import DigitFiltration.Windows.SmallBiasCones
-import DigitFiltration.Profiles.FiberFieldExpansion
-public import Amplification.Theta.ProfileInterlacing
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-import Filtration.Valued.ConvolutionMetric
-import DigitFiltration.Projective.SlicesAndFlats
-import DigitFiltration.Profiles.GaussianMomentBounds
-public import Amplification.Theta.PairedProfileSymmetry
 public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-import Shukta.AnalyticPrerequisites
-import DigitFiltration.Probability.FreshBlockSampling
-import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Partition.GaussianPairLaws
-public import DigitFiltration.Projective.IndexedConvolution
 public import DigitFiltration.Assembly.SplitErrorBounds
 
 /-! Constructs Galois-indexed digit reductions and paired theta witnesses and transfers their estimates to single-coordinate valuation entries. -/

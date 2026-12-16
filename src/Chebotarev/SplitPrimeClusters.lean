@@ -1,12 +1,8 @@
 module
 
 public import Shukta.RationalExistence
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-import ShuktaDegree.Nodes.GridMidpointEstimates
 public import PrimeEstimate.TiledWindowSums
-public import NumberFieldTransfer.Scalars.StableBlockRanks
 public import NumberFieldTransfer.Nodes.LevelTransitions
-public import PrimeEstimate.QuarticSmoothing
 public import Mathlib.NumberTheory.NumberField.House
 public import Mathlib.Combinatorics.Pigeonhole
 

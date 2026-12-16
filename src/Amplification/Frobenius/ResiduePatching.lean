@@ -1,38 +1,8 @@
 module
 
 public import Amplification.Frobenius.StageRealizations
-public import Amplification.Galois.TwistedCarryCoupling
-public import Amplification.Galois.ShearPaths
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Probability.PartitionComplements
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import Amplification.Galois.StepTruncationTransfer
-public import NumberFieldTransfer.Frobenius.RoundedModuli
-public import Amplification.Windows.QuarticTiles
-public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Probability.FreshBlockSampling
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Profiles.FiberFieldExpansion
 public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
-public import Amplification.Lifts.ShiftedStepProfiles
-public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import Amplification.Windows.InterpolationScales
-public import NumberFieldTransfer.Nodes.DivisorReduction
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import Filtration.Geometry.CatZeroSpaces
-public import NumberFieldTransfer.Scalars.StableBlockRanks
-public import NumberFieldTransfer.Sampling.RandomizedRadixLifts
-public import DigitFiltration.Fourier.ShiftEnergy
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Windows.AnalyticSetup
-public import PrimeEstimate.QuarticSmoothing
 public import Chebotarev.SplitPrimeClusters
-public import NumberFieldTransfer.Scalars.PrimeComponents
 public import NumberFieldTransfer.Sampling.ResidueTowerRecursion
 
 /-! Controls residue-splice perturbations and selects tower stage moduli meeting capacity, support, and norm preservation bounds. -/

@@ -1,15 +1,6 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
 public import Amplification.Galois.ThetaWitnesses
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import Shukta.AnalyticPrerequisites
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Theta.ProfileInterlacing
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import PrimeEstimate.QuarticSmoothing
 
 /-! Combines digit profiles and valuation entries by convolution and controlled scaling and obtains theta table entries from the uniform node construction. -/
 

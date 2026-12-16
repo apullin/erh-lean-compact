@@ -1,11 +1,6 @@
 module
 
-public import Valuation.Dyadic.LaurentEncoding
-public import TensorValuation.Graph.IntegralRestrictions
-public import ShuktaDegree.Nodes.RationalMatrixBounds
 public import TensorValuation.Obstructions.ApproximationDuality
-import TensorRestriction.Combinatorics.SortingNetworks
-public import TensorValuation.Spectral.LogarithmicValuation
 
 /-! Derives dyadic four-cycle decompositions and permutation tensor approximations from four-point inequalities and expansion of binary cube translations. -/
 

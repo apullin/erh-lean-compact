@@ -1,8 +1,7 @@
 module
 
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.GradedSaturation
 import PolynomialFiltration.GeneratedPairings
+public import PolynomialFiltration.GradedSaturation
 
 /-! Constructs integer gradings from complementary filtration cuts and assembles endomorphisms from their graded blocks. -/
 
@@ -37,7 +36,6 @@ theorem unit_filtration_action_mul u u' (x : M.F) : unitFiltrationAction (u * u'
   ext1
   funext a
   simp [unit_filtration_action_step, SubspaceSystem.Sub.endomorphism_image_mul]
-theorem unit_filtration_action_box u (x y : M.F) : unitFiltrationAction u (x ⊞₂ y) = unitFiltrationAction u x ⊞₂ unitFiltrationAction u y := RankedSubspaceSystem.map_filtration_convolution ..
 theorem unit_filtration_action_smul u (c : ℝ≥0) (x : M.F) : unitFiltrationAction u (c • x) = c • unitFiltrationAction u x := RankedSubspaceSystem.map_filtration_smul ..
 theorem unit_action_preserves_pairing u (x y : M.F) : conePairing (unitFiltrationAction u x) (unitFiltrationAction u y) = conePairing x y :=
   cone_pairing_map_isometry_zero (RankedSubspaceSystem.isometry_map_filtration _ _) (RankedSubspaceSystem.map_filtration_zero _ _) x y
@@ -280,18 +278,6 @@ theorem grading_filtrations_are_opposite : ValuedFiltration.IsOppositeFiltration
   rw [ceil_eq_iff, cast_neg]
   have h := (le_ceil (a - 1 / 2)).lt_of_ne fun e ↦ ha ⟨⌈a - 1 / 2⌉, by linarith⟩
   constructor <;> linarith [ceil_lt_add_one (a - 1 / 2)]
-open Int in
-theorem is_split_element_iff_step_decomposition (S : M.Sub Unit) : ValuedFiltration.IsSplitElement G.gradingFiltration G.w' S ↔ ∀ i, Stab (G.π i) S := by
-  rw [stabilizes_projections_iff_splits]
-  constructor
-  · intro h i
-    have H := G.grading_filtrations_are_opposite.parallel_subspace_eq_inf_sup h ((i : ℝ) + 1 / 2)
-    simp [grading_filtration_step, add_sub_cancel_right] at H
-    refine le_antisymm (H.le.trans (sup_le_sup_left (inf_le_inf_left _ (iSup₂_le fun b hb ↦ ?_)) _)) (sup_le inf_le_left inf_le_left)
-    exact G.lower_grade_subspace_monotone (neg_le.2 (le_ceil_iff.2 (by grind)))
-  · refine fun h ↦ (G.grading_filtrations_are_opposite.is_split_element_iff_step_decomposition S).2 fun a _ ↦ le_antisymm ?_ (sup_le inf_le_left inf_le_left)
-    refine (h _).le.trans (sup_le_sup_left (inf_le_inf_left _ (G.lower_grade_subspace_monotone ?_)) _)
-    exact le_neg.2 (ceil_le.2 (by grind [ceil_lt_add_one]))
 open Int in
 theorem HasBoundedGradeSupport.scaled_grading_has_integral_cutoff {G : IntegerProjectionGrading M} {n} (h : G.HasBoundedGradeSupport n) (m : ℕ) : IsBoundedIntegralFiltration (((2 * m : ℕ) : ℝ≥0) • G.gradingFiltration)
     (2 * m * n) := by

@@ -1,8 +1,6 @@
 module
 
 public import Valuation.Routing.RankTags
-public import Valuation.Routing.ActiveSupportCompression
-public import Valuation.Dyadic.StatusDecompositions
 
 /-! Constructs bounded rank-routing circuits under aggregate fiber caps and encodes valuation expressions as signed digit monomial sums. -/
 

@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Fourier.PartitionedKernels
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.ProfileOrder
 
 /-! Bounds squared errors for complementary gap fractions and preserves monotonicity when a controlled gap contribution is added to the lower profile. -/
 
@@ -45,7 +43,5 @@ theorem bounded_decreasing_lower_add_scaled_gap (hA : IsBoundedDecreasingDigitPr
     funext
     simp_all
 
-theorem is_digit_weight_restrict_profile [Fact p.Prime] {a : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile n a) (i : ℕ) : IsDigitWeight p (ShuktaAnalysis.restrictToDigitInterval p (a i)) :=
-  (is_small_bias_of_profile_slice ha i).1
 
 end ShuktaAnalysis.ProfileGapEstimates

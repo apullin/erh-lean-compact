@@ -1,42 +1,8 @@
 module
 
-public import Amplification.Windows.InterpolationScales
 public import Amplification.Lifts.ShiftedStepProfiles
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Assembly.TruncationAndStability
-import DigitFiltration.Replication.RescaledBlocks
-import DigitFiltration.Windows.GeometricApproximation
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
-public import DigitFiltration.Profiles.FiberFieldExpansion
-import DigitFiltration.Assembly.FractionalSteps
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Profiles.LogarithmicPairings
-import DigitFiltration.Shears.PrimeLocalCoordinates
-import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Assembly.FlatDigitBoxes
-public import Amplification.Lifts.CenteredComparisons
-public import DigitFiltration.Fourier.PrimeFieldFibers
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.StandardFrames
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Probability.SampleSpaces
-public import Amplification.Windows.QuarticTiles
-public import DigitFiltration.Probability.FreshBlockSampling
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Windows.AnalyticSetup
 public import Mathlib
-public import PrimeEstimate.TiledWindowSums
-public import Amplification.Lifts.ResidueTowerPairings
-public import ShuktaDegree.AdelicConstruction
 public import PrimeEstimate.PrimeIntervalMass
-public import PrimeEstimate.DepthIntegrals
 
 /-! Computes log-grid indicator pairings and bounds balanced shift energies and Fourier kernel perturbations for sheared digit filtrations. -/
 

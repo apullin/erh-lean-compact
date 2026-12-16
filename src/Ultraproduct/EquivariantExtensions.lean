@@ -1,11 +1,6 @@
 module
 
 public import DigitFiltration.Projective.RationalSupportLimits
-public import DigitFiltration.Equivariance.RankedActions
-public import Filtration.Valued.ConvolutionMoments
-public import Filtration.Valued.StepComparisons
-public import PolynomialFiltration.DivisorData
-public import DigitFiltration.Projective.RealizationOperations
 
 /-! Constructs equivariant ranked ultralimits and reindexing extensions and compares reductions with retractions to integral opposite cells. -/
 

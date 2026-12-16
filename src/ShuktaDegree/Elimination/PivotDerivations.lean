@@ -1,6 +1,5 @@
 module
 
-public import PolynomialFiltration.GeneratedPairings
 public import ShuktaDegree.Elimination.LocalMatrixDefects
 
 /-! Defines pivot elimination derivations that track adelic matrix defects, dual scores, and weighted rank entropy. -/

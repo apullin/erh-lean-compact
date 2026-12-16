@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Projective.RationalSupportLimits
-public import DigitFiltration.Probability.StabilizerGeometry
 import DigitFiltration.Shears.CompatibilityCalculus
 import all DigitFiltration.Shears.MatchedEmbeddings
 

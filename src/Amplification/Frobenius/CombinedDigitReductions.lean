@@ -1,38 +1,7 @@
 module
 
 public import Amplification.Frobenius.ResiduePatching
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Lifts.CenteredComparisons
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import NumberFieldTransfer.Sampling.RandomizedRadixLifts
-public import Amplification.Galois.IndicatorLiftBootstrap
-public import Amplification.Galois.ShearPaths
-public import Amplification.Frobenius.StageRealizations
-public import Amplification.Galois.TiledProfileAssembly
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import NumberFieldTransfer.Sampling.ResidueTowerRecursion
-public import Amplification.Galois.StepTruncationTransfer
-public import PrimeEstimate.TiledWindowSums
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Replication.IndependentCones
-public import NumberFieldTransfer.Scalars.PrimeComponents
-import DigitFiltration.Assembly.TruncationAndStability
-public import Amplification.Galois.TwistedCarryCoupling
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Amplification.Lifts.ResidueTowerPairings
-import NumberFieldTransfer.Nodes.LevelTransitions
-import ShuktaDegree.LatticeDegrees
-import Filtration.Partition.GaussianPairLaws
-public import ShuktaDegree.Nodes.GridMidpointEstimates
 public import NumberFieldTransfer.Sampling.TowerCapacity
-public import Chebotarev.SplitPrimeClusters
-public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
 
 /-! Combines tiled and twisted limit digit reductions and bounds the distances between full, prefix, middle, and replicated evaluations. -/
 

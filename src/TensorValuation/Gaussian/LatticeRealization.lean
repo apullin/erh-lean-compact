@@ -1,7 +1,6 @@
 module
 
 public import TensorValuation.Gaussian.OrderedMatrixValues
-public import RankedSubspace.ConstraintRealization
 
 /-! Transfers Gaussian scalar matrix values to primal and dual lattices and proves symmetric shifted bounds for generators and constraints. -/
 

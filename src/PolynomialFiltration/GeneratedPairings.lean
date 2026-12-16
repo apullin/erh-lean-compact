@@ -1,17 +1,6 @@
 module
 
 public import PolynomialFiltration.DivisorGeneration
-public import PolynomialFiltration.GradedSaturation
-import RankedSubspace.GradedSubquotients
-public import Filtration.Valued.ConvolutionMoments
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.DivisorData
-public import Filtration.Valued.OppositePairings
-import Filtration.Partition.GaussianPairLaws
-public import RankedSubspace.ClosedCorrespondence
-public import Filtration.Geometry.CatZeroSpaces
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.StepComparisons
 
 /-! Controls ranks and pairings of generated polynomial bundles and identifies their binary fiber construction with filtration convolution. -/
 
@@ -1330,8 +1319,6 @@ theorem direct_sum_filtration_mean {J} [Fintype J] (x : J → M.F) : (coordinate
 theorem shifted_filtration_product_step (z : M.F) q a : (shiftedFiltrationProduct z q).step a = coordinateProduct fun i : Fin q ↦ z.step (a - (i : ℕ)) :=
   (IsValuedFiltration.filtration_action_step2 (coordinate_product_is_filtration _) a).trans (by simp only [step_translate_levels])
 
-theorem shifted_filtration_product_translate (z : M.F) c q : shiftedFiltrationProduct (z.translateLevels c) q = (shiftedFiltrationProduct z q).translateLevels c :=
-  ValuedFiltration.ext (funext fun a ↦ by simp only [step_translate_levels, shifted_filtration_product_step, sub_right_comm])
 
 variable {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0)
 
@@ -1512,10 +1499,10 @@ set_option warn.classDefReducibility false
 
 /-- Abbreviates the algebraic closure of the finite prime field of characteristic P. -/
 abbrev primeFieldAlgClosure (P : Nat.Primes) := @AlgebraicClosure (ZMod P.1) (@ZMod.instField P.1 ⟨P.2⟩)
-instance (P : Nat.Primes) : Field (primeFieldAlgClosure P) :=
+instance instFieldPrimeFieldAlgClosure (P : Nat.Primes) : Field (primeFieldAlgClosure P) :=
   @AlgebraicClosure.instField (ZMod P.1) (@ZMod.instField P.1 ⟨P.2⟩)
-instance (P : Nat.Primes) : Infinite (primeFieldAlgClosure P) := IsAlgClosed.instInfinite
-instance (P : Nat.Primes) : CharP (primeFieldAlgClosure P) P.1 :=
+instance instInfinitePrimeFieldAlgClosure (P : Nat.Primes) : Infinite (primeFieldAlgClosure P) := IsAlgClosed.instInfinite
+instance instCharPPrimeFieldAlgClosureValNatPrime (P : Nat.Primes) : CharP (primeFieldAlgClosure P) P.1 :=
   haveI : Fact P.1.Prime := ⟨P.2⟩
   (inferInstance : CharP (AlgebraicClosure (ZMod P.1)) P.1)
 
@@ -1577,8 +1564,8 @@ def reduceFiltration (P : Nat.Primes) (y : A.M.F) : (A.res P).M.F :=
 /-- Asserts that a filtration takes finitely many values and that every step is a generated subspace. -/
 def IsFinitelyGeneratedFiltration (y : A.M.F) := (range y.step).Finite ∧ ∀ a, A.toFilteredSubspaceSystem.IsGeneratedSubspace (y.step a)
 abbrev X (ℓ : Nat.Primes) := (A.pl ℓ).T.toShiftedLatticeSystem.X
-instance (ℓ : Nat.Primes) : MulAction (finiteRenamingGroup RichIndex) (A.X ℓ) := (A.localSubspaceAction ℓ).quotientAction
-instance (ℓ : Nat.Primes) : IsIsometricSMul (finiteRenamingGroup RichIndex) (A.X ℓ) := ⟨(A.localSubspaceAction ℓ).actSpacePt_isometry⟩
+instance instMulActionSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupX (ℓ : Nat.Primes) : MulAction (finiteRenamingGroup RichIndex) (A.X ℓ) := (A.localSubspaceAction ℓ).quotientAction
+instance instIsIsometricSMulSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupX (ℓ : Nat.Primes) : IsIsometricSMul (finiteRenamingGroup RichIndex) (A.X ℓ) := ⟨(A.localSubspaceAction ℓ).actSpacePt_isometry⟩
 /-- The symmetry action on the local space preserves the local height and fixes its distinguished origin. -/
 theorem local_action_preserves_height_origin (ℓ) (g : finiteRenamingGroup RichIndex) (n : A.X ℓ) :
     (A.pl ℓ).integerMatrixDegreeDefect (g • n) = (A.pl ℓ).integerMatrixDegreeDefect n ∧ g • (ShiftedLatticeFiltration.o : A.X ℓ) = ShiftedLatticeFiltration.o :=

@@ -1,7 +1,6 @@
 module
 
 public import Valuation.Circuits.UniversalPresentations
-public import Valuation.Dyadic.ContractionRankBounds
 
 /-! Factors translation products into guarded edge constraints and bounds the costs of routing port equalities through packed auxiliary slots. -/
 

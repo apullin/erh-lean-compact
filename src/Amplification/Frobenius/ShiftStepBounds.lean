@@ -1,35 +1,6 @@
 module
 
-public import Amplification.Frobenius.StageRealizations
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
 public import Amplification.Frobenius.AdjustedDegreeAssembly
-public import Amplification.Windows.QuarticTiles
-public import Filtration.Partition.GaussianPairLaws
-public import NumberFieldTransfer.Nodes.RandomTupleMixing
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import NumberFieldTransfer.Frobenius.RoundedModuli
-public import NumberFieldTransfer.Nodes.DivisorReduction
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import Amplification.Galois.ShearPaths
-public import Amplification.Galois.ThetaWitnesses
-public import Amplification.Frobenius.ResiduePatching
-public import NumberFieldTransfer.Nodes.DivisorInterpolation
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Probability.SampleSpaces
-public import Amplification.Lifts.ShiftedStepProfiles
-public import Amplification.Galois.TwistedCarryCoupling
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Probability.FreshBlockSampling
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import PolynomialFiltration.GeneratedPairings
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import NumberFieldTransfer.Sampling.RandomizedRadixLifts
-public import Amplification.Lifts.CenteredComparisons
 
 /-! Constructs Frobenius shift comparison data and controls infinity orders, swapped filtration norms, and place pairings for identity and nontrivial automorphisms. -/
 

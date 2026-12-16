@@ -2,12 +2,6 @@ module
 
 public import ShuktaDegree.Nodes.RationalMatrixBounds
 public import Mathlib
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-import Valuation.Local.PrimePlaceData
-public import RankedSubspace.ConstraintRealization
-import RankedSubspace.GradedSubquotients
-import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.StepComparisons
 
 /-! Develops graph tensor restrictions, grid contractions, four-cycle sign factorizations, and bounded sums of restrictions. -/
 
@@ -29,7 +23,7 @@ variable {V : Type} {X : V → Type} [Fintype V] [DecidableEq V] {E : Type} [Fin
 def AgreeOnIncidentEdges (en : E → Bool → V) (v : V) (y y' : ∀ e, A e) : Prop :=
   ∀ e b, en e b = v → y e = y' e
 
-instance (en : E → Bool → V) (v : V) (y y' : ∀ e, A e) : Decidable (AgreeOnIncidentEdges en v y y') := by
+instance instDecidableAgreeOnIncidentEdges (en : E → Bool → V) (v : V) (y y' : ∀ e, A e) : Decidable (AgreeOnIncidentEdges en v y y') := by
   unfold AgreeOnIncidentEdges
   infer_instance
 

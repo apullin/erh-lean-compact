@@ -1,36 +1,10 @@
 module
 
 public import NumberFieldTransfer.Sampling.ResidueTowerRecursion
-public import DigitFiltration.Probability.SampleSpaces
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import Amplification.Windows.QuarticTiles
-public import Amplification.Lifts.ResidueTowerPairings
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Amplification.Lifts.CenteredComparisons
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import DigitFiltration.Replication.IndependentCones
-import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-import DigitFiltration.Profiles.CombinationCores
-import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import DigitFiltration.Probability.StabilizerGeometry
-import DigitFiltration.Windows.StandardFrames
-public import DigitFiltration.Windows.AnalyticSetup
-import DigitFiltration.Equivariance.PrimePowerActions
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import NumberFieldTransfer.Scalars.PrimeComponents
-public import PolynomialFiltration.GeneratedPairings
-public import ShuktaDegree.LatticeDegrees
-public import ShuktaDegree.AdelicConstruction
-import Filtration.Partition.GaussianPairLaws
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Amplification.Windows.InterpolationScales
 public import Mathlib
-public import PrimeEstimate.TiledWindowSums
 
 /-! Proves terminal translation invariance and chooses uniformizers and tower moduli satisfying simultaneous capacity, size, and approximation bounds. -/
 

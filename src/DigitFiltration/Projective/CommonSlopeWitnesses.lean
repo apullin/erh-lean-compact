@@ -1,8 +1,6 @@
 module
 
-public import DigitFiltration.Projective.RationalSupportLimits
 public import DigitFiltration.Projective.StarNormBounds
-import DigitFiltration.Projective.OffDiagonalConvolution
 import DigitFiltration.Projective.MixedLineConvolution
 
 /-! Constructs common slope witnesses from extremal norm bounds and derives mixed line pairing and three-point degree comparisons. -/

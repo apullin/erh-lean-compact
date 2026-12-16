@@ -1,12 +1,6 @@
 module
 
 public import TensorValuation.Transfer.DeterministicProducts
-public import TensorValuation.Transfer.MatrixUltralimits
-public import TensorValuation.Gaussian.OrderedMatrixValues
-public import TensorValuation.Gaussian.PartitionMatrixLaws
-public import TensorValuation.Transfer.WeightedTensors
-import TensorValuation.Convex.ParameterizedValuations
-public import TensorValuation.Gaussian.DirectionalLaws
 
 /-! Constructs fixed-support transfer limits and evaluates product-coordinate copy pairings through four-point place measures. -/
 
@@ -952,7 +946,7 @@ abbrev extendHorizontalPairingWithEndpoints (n : Fin q → ℕ) (m : Matrix κ �
     (c : ι → ℝ) : WeightedTensor :=
   ext (horizontalProductMatrixPairing n m 0 z d x c) (fun σ => m σ.1.1 σ.1.2) (horizontalPairingAssignment n m 0 z d x c) Prod.snd (translatedVerticalEndpoints δ)
 
-instance : MulAction.IsPretransitive (∀ r, Equiv.Perm (Fin (n r))) (FiniteProductCoordinates n) :=
+instance instIsPretransitiveForallPermFinFiniteProductCoordinates : MulAction.IsPretransitive (∀ r, Equiv.Perm (Fin (n r))) (FiniteProductCoordinates n) :=
   ⟨fun ω ω' => ⟨fun r => Equiv.swap (ω r) (ω' r), funext fun _ => Equiv.swap_apply_left _ _⟩⟩
 
 /-- Extending the horizontal pairing at translated unit endpoints raises its exponential value by at least the alphabet factor. -/

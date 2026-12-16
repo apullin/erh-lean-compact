@@ -1,13 +1,6 @@
 module
 
 public import Amplification.Frobenius.ShiftStepBounds
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Galois.ShearPaths
-public import Amplification.Galois.TwistedCarryCoupling
-import NumberFieldTransfer.Filtrations.LocalShearTransfer
-import DigitFiltration.Profiles.FiberFieldExpansion
-import DigitFiltration.Lifts.PlaneWindowEstimates
-import DigitFiltration.Windows.AnalyticSetup
 
 /-! Proves uniformity under modular shears and bounds the reduced realization's pairing after an independent coordinate update. -/
 

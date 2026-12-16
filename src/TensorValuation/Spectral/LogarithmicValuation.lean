@@ -1,10 +1,9 @@
 module
 
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import TensorRestriction.Spectral.ValuationFoundations
 public import Valuation.Dyadic.LaurentEncoding
 public import TensorValuation.Graph.IntegralRestrictions
 import TensorRestriction.Combinatorics.SortingNetworks
+public import TensorRestriction.Spectral.ValuationFoundations
 
 /-! Relates placed spectral points to logarithmic tensor valuations and bounds the valuation of grid contractions by their placed cell costs. -/
 

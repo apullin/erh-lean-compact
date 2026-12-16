@@ -7,7 +7,6 @@ public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.List.Sort
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import TensorRestriction.Binary.DigitEncoding
-public import TensorRestriction.Combinatorics.InteractionEncoding
 public import TensorRestriction.Spectral.GeodesicDistanceSpectrum
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 

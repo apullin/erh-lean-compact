@@ -1,10 +1,6 @@
 module
 
 public import DigitFiltration.Projective.SplitComponentBounds
-import DigitFiltration.Projective.StarNormBounds
-public import Ultraproduct.EquivariantExtensions
-import Filtration.Valued.StepComparisons
-public import Filtration.Partition.EntropyInputs
 
 /-! Defines digit product probability, local uniformity, independence, and transported coordinate blocks alongside invariant split witnesses. -/
 
@@ -236,8 +232,8 @@ abbrev DigitRenamingGroup := finiteRenamingGroup RichIndex
 /-- The product probability measure of independent uniform digits in their respective alphabets. -/
 def digitProductMeasure : Measure DigitSampleSpace :=
   Measure.infinitePi fun m ↦ (PMF.uniformOfFintype (Fin (AlphabetFamily.size m))).toMeasure
-instance : IsProbabilityMeasure digitProductMeasure := by unfold digitProductMeasure
-                                                          infer_instance
+instance instIsProbabilityMeasureDigitSampleSpaceDigitProductMeasure : IsProbabilityMeasure digitProductMeasure := by unfold digitProductMeasure
+                                                                                                                      infer_instance
 def uniformEventProb (A : DigitSampleSpace → Prop) := digitProductMeasure.real {ω | A ω}
 open Classical in
 def cylProb (I : Finset RichIndex) (A : DigitSampleSpace → Prop) :=

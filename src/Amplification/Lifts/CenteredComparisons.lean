@@ -1,26 +1,6 @@
 module
 
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Replication.IndependentCones
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Equivariance.PrimePowerActions
 public import Amplification.Windows.QuarticTiles
-public import DigitFiltration.Probability.FreshBlockSampling
-public import Filtration.Partition.EntropyInputs
-public import ShuktaDegree.AdelicConstruction
-import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.OppositePairings
-import ShuktaDegree.Nodes.GridMidpointEstimates
-public import Valuation.Local.Saturation
-public import RankedSubspace.ConstraintRealization
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Projective.IndexedConvolution
 
 /-! Uses Fano bounds, centered lift geometry, and independent splice configurations to control partition and convolution approximation errors. -/
 

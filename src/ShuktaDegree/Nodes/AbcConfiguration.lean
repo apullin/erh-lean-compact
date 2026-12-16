@@ -1,15 +1,7 @@
 module
 
-public import ShuktaDegree.AdelicConstruction
-import Filtration.Valued.StepComparisons
-import Filtration.Partition.GaussianPairLaws
-import Filtration.Valued.ConvolutionMoments
-import ShuktaDegree.Elimination.LocalMatrixDefects
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
 public import ShuktaDegree.Nodes.TelescopingBudgets
 public import ShuktaDegree.Nodes.FiniteJetProfilesPart5
-public import ShuktaDegree.Nodes.RationalMatrixBounds
 
 /-! Defines the four-node configuration for coprime additive triples and bounds graph pullback degrees using local defects and weighted jet deficits. -/
 

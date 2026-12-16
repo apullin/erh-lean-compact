@@ -1,8 +1,6 @@
 module
 
 public import DigitFiltration.Shears.SignedBasisModels
-import DigitFiltration.Projective.SlicesAndFlats
-import DigitFiltration.Shears.CarrylessComparison
 
 /-! Shows that constant-mass basis sums depend only on the spanned subspace and proves the shear identity between even and odd blocks. -/
 

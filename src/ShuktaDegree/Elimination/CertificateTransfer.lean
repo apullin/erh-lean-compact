@@ -1,8 +1,6 @@
 module
 
 public import ShuktaDegree.Elimination.ProjectionCertificates
-public import ShuktaDegree.Elimination.PivotDerivations
-public import ShuktaDegree.Elimination.LocalMatrixDefects
 
 /-! Transfers weighted certificates to generating steps uniformly over auxiliary direct summands and proves finite logarithmic defects for generated subspaces. -/
 
@@ -625,7 +623,7 @@ attribute [instance] EquivariantRankedObject.fin
 
 variable {A : ArithmeticShukta} {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ]
 
-instance (A : ArithmeticShukta) : Setoid (EquivariantRankedObject A) where
+instance instSetoidEquivariantRankedObject (A : ArithmeticShukta) : Setoid (EquivariantRankedObject A) where
   r x y := ∃ e : x.ι ≃ y.ι, reindexShuktaSubspace e x.S = y.S
   iseqv := {
     refl := fun x ↦ ⟨.refl _, reindexShuktaSubspace_refl _⟩
@@ -659,9 +657,9 @@ theorem direct_sum_respects_reindex_equiv ⦃x x' : EquivariantRankedObject A⦄
     simp only [mem_reindexShuktaSubspace_iff, SubspaceSystem.Sub.mem_subspace_direct_sum, ← he, ← hf]
     rfl⟩
 
-instance : Add (ShiftedSystemIso A) :=
+instance instAddShiftedSystemIso : Add (ShiftedSystemIso A) :=
   ⟨Quotient.map₂ (fun x y ↦ ⟨_, shuktaSubspaceDirectSum x.S y.S, isGeneratedSubspace_direct_sum x.word y.word⟩) direct_sum_respects_reindex_equiv⟩
-instance : Zero (ShiftedSystemIso A) := ⟨inducedValuation (⊥ : A.M.Sub Empty) isGeneratedSubspace_bot⟩
+instance instZeroShiftedSystemIso : Zero (ShiftedSystemIso A) := ⟨inducedValuation (⊥ : A.M.Sub Empty) isGeneratedSubspace_bot⟩
 
 theorem subspace_class_direct_sum {S : A.M.Sub ι} {S' : A.M.Sub κ} h h' (h'') :
     inducedValuation (shuktaSubspaceDirectSum S S') h'' = inducedValuation S h + inducedValuation S' h' := rfl
@@ -679,7 +677,7 @@ theorem subspace_class_add_of_is_empty [IsEmpty ι] {S : A.M.Sub ι} h (a : Shif
   Quotient.inductionOn a fun _ ↦ quotient_proj_eq_iff_sub_mem_low.2 ⟨.emptySum _ _, reindex_direct_sum_empty_left _ _⟩
 
 open ShiftedSystemIso in
-instance : AddCommMonoid (ShiftedSystemIso A) where
+instance instAddCommMonoidShiftedSystemIso : AddCommMonoid (ShiftedSystemIso A) where
   add_assoc := quotient_add_assoc
   add_comm := quotient_add_comm
   zero_add := subspace_class_add_of_is_empty _
@@ -694,13 +692,13 @@ theorem action_respects_reindex_equiv g ⦃x y : EquivariantRankedObject A⦄ (h
       ⟨_, (A.act.hom g).app _ y.S, isGeneratedSubspace_act g y.word⟩ :=
   Exists.elim h fun e he ↦ ⟨e, by simp [← he, SubspaceSystem.Hom.app_map_eq]⟩
 
-instance : SMul (finiteRenamingGroup RichIndex) (ShiftedSystemIso A) :=
+instance instSMulSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupShiftedSystemIso : SMul (finiteRenamingGroup RichIndex) (ShiftedSystemIso A) :=
   ⟨fun g ↦ Quotient.map (fun x ↦ ⟨_, (A.act.hom g).app _ x.S, isGeneratedSubspace_act g x.word⟩) (action_respects_reindex_equiv g)⟩
 
 theorem smul_subspace_class (g : finiteRenamingGroup RichIndex) {S} (h : A.IsGeneratedSubspace S) :
     g • inducedValuation S h = inducedValuation ((A.act.hom g).app ι S) (isGeneratedSubspace_act g h) := rfl
 
-instance : MulAction (finiteRenamingGroup RichIndex) (ShiftedSystemIso A) where
+instance instMulActionSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGroupShiftedSystemIso : MulAction (finiteRenamingGroup RichIndex) (ShiftedSystemIso A) where
   one_smul a := by
     induction a using ShiftedSystemIso.unitStep
     exact cls_eq_of_eventually_eq (A.act.one _ _) _ _

@@ -1,32 +1,9 @@
 module
 
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Windows.InterpolationScales
-public import Amplification.Theta.ProfileInterlacing
-import Filtration.Valued.StepComparisons
-public import Filtration.Valued.ConvolutionMetric
-import ShuktaDegree.AdelicConstruction
-public import Shukta.AnalyticPrerequisites
 public import NumberFieldTransfer.Filtrations.RationalBoxApproximation
-public import DigitFiltration.Projective.SectionSplitting
-public import ShuktaDegree.LatticeDegrees
-import DigitFiltration.Projective.IndexedConvolution
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Windows.AnalyticSetup
-public import NumberFieldTransfer.Scalars.PrimeComponents
 public import Mathlib
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import DigitFiltration.Probability.SampleSpaces
-public import Amplification.Windows.TrimmedWeights
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Replication.IndependentCones
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import PrimeEstimate.TiledWindowSums
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import NumberFieldTransfer.Nodes.LevelTransitions
-public import NumberFieldTransfer.Nodes.PullbackDegrees
 public import Amplification.Windows.QuarticTiles
 
 /-! Decodes modular basis residue samples and constructs integral grid approximations with controlled supports, degrees, and rounded projective evaluations. -/

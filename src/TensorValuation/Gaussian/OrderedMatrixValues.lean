@@ -1,18 +1,6 @@
 module
 
 public import TensorValuation.Convex.ParameterizedValuations
-public import Filtration.Partition.EntropyInputs
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import Ultraproduct.RankedSystems
-import RankedSubspace.ClosedCorrespondence
-public import RankedSubspace.IndependentSublattices
 public import Mathlib
 
 /-! Introduces tagged ordered matrix values and their relative-rank realizations and estimates balanced word counts for disjoint partition supports. -/
@@ -202,7 +190,7 @@ structure OrderedMatrixValue (C R : Type) [Preorder C] [Preorder R] where
   c : C
   h : ℝ
 
-instance (C : Type) : Preorder (Tag C) where
+instance instPreorderTag (C : Type) : Preorder (Tag C) where
   le a b := a.c = b.c ∧ a.h ≤ b.h
   le_refl _ := ⟨rfl, le_rfl⟩
   le_trans _ _ _ h h' := ⟨h.1.trans h'.1, h.2.trans h'.2⟩
@@ -1240,7 +1228,7 @@ section
 open Finset Real
 open scoped ENNReal
 namespace Shukta.TensorValuations.GaussianLatticeCalculus
-instance {L L' : Type*} [Lattice L] [Lattice L'] [IsModularLattice L] [IsModularLattice L'] :
+instance instIsModularLatticeProd_tensorValuation {L L' : Type*} [Lattice L] [Lattice L'] [IsModularLattice L] [IsModularLattice L'] :
     IsModularLattice (L × L') where
   sup_inf_le_assoc_of_le _ _ h :=
     ⟨IsModularLattice.sup_inf_le_assoc_of_le _ h.1, IsModularLattice.sup_inf_le_assoc_of_le _ h.2⟩

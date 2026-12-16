@@ -1,10 +1,6 @@
 module
 
 public import DigitFiltration.Profiles.LogarithmicMeasure
-public import PolynomialFiltration.CellSpecialization
-public import Filtration.Valued.ConvolutionMoments
-import RankedSubspace.IndependentSublattices
-import RankedSubspace.ConstraintRealization
 
 /-! Derives Gaussian even-moment bounds for weighted digit sums and controls shifted stabilizer projections and interval restrictions. -/
 

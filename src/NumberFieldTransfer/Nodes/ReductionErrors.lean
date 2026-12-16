@@ -1,32 +1,6 @@
 module
 
-public import NumberFieldTransfer.Scalars.PrimeComponents
 public import NumberFieldTransfer.Nodes.PullbackDegrees
-public import PolynomialFiltration.DivisorGeneration
-public import ShuktaDegree.Elimination.CertificateTransfer
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import NumberFieldTransfer.Nodes.ConstraintMatrices
-public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Valued.OppositePairings
-public import Filtration.Valued.ConvolutionMetric
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import Valuation.Local.ShiftProfileRealization
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import RankedSubspace.ConstraintRealization
-public import NumberFieldTransfer.Scalars.StableBlockRanks
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Nodes.TelescopingBudgets
-public import Filtration.Geometry.CatZeroSpaces
-public import RankedSubspace.Tensor.IntervalMaps
-public import ShuktaDegree.LatticeDegrees
-public import Filtration.Valued.StepComparisons
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Partition.GaussianPairLaws
-public import Ultraproduct.TightFiltrations
-public import DigitFiltration.Profiles.CombinationCores
-public import Shukta.AnalyticPrerequisites
-import PolynomialFiltration.MultiplicationPullbacks
-public import PolynomialFiltration.TwistedFramePullbacks
 public import Amplification.Windows.InterpolationScales
 
 /-! Controls degrees and prime-weighted rank losses under node saturation, affine evaluation, and residue reduction. -/

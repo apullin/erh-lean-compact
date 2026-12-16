@@ -1,8 +1,6 @@
 module
 
 public import Valuation.Circuits.FourCycleFactors
-public import Valuation.Circuits.UniversalPresentations
-import Valuation.Dyadic.ContractionRankBounds
 
 /-! Uses bounded hash families and partial matchings to compress sparse active cube supports and transfer their payloads. -/
 

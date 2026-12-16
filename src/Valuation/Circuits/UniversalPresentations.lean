@@ -1,6 +1,5 @@
 module
 
-public import Valuation.Dyadic.LocalPresentations
 public import TensorRestriction.Combinatorics.SortingNetworks
 public import Valuation.Dyadic.ContractionRankBounds
 

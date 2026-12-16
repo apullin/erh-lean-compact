@@ -1,8 +1,6 @@
 module
 
-public import Valuation.Circuits.UniversalPresentations
 public import Valuation.Circuits.TranslationRouting
-public import Valuation.Dyadic.ContractionRankBounds
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Valuation.Dyadic.StatusDecompositions
 
@@ -1192,7 +1190,7 @@ abbrev OracleFactorIndex (H : Type) := (Bool × (Bool ⊕ Bool) × Bool) ⊕ H �
 def OracleSlots (H G : Type) [Fintype H] (β ld : ℕ) : OracleFactorIndex H → Type
   | inl k => Bool × Fin 4 ⊕ Fin (fourCycleInternalWidth k.1 k.2.1)
   | inr k => Bool × Fin β ⊕ (Bool × G) × Fin (translationInternalWidth (card H) β ld k.2.1)
-instance : ∀ k, Fintype (OracleSlots H G β ld k)
+instance instFintypeOracleSlots : ∀ k, Fintype (OracleSlots H G β ld k)
   | inl _ => inferInstanceAs (Fintype (_ ⊕ _))
   | inr _ => inferInstanceAs (Fintype (_ ⊕ _))
 
@@ -2795,7 +2793,7 @@ structure ValuationBoxBudget where
   s : ℕ
   α : ℕ
   S : ℕ
-instance : Add ValuationBoxBudget := ⟨fun p q => ⟨p.depth + q.depth, p.cm + q.cm, p.s + q.s, p.α + q.α, p.S + q.S⟩⟩
+instance instAddValuationBoxBudget : Add ValuationBoxBudget := ⟨fun p q => ⟨p.depth + q.depth, p.cm + q.cm, p.s + q.s, p.α + q.α, p.S + q.S⟩⟩
 
 def ValuationBoxBudget.Le (p q : ValuationBoxBudget) : Prop := p.depth ≤ q.depth ∧ p.cm ≤ q.cm ∧ p.s ≤ q.s ∧ p.α ≤ q.α ∧ p.S ≤ q.S
 

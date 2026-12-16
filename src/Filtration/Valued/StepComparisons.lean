@@ -1,7 +1,6 @@
 module
 
 public import Filtration.Valued.OppositePairings
-public import Filtration.Valued.ConvolutionMetric
 
 /-! Derives convolution and slope-law comparisons from step inclusions and first-moment bounds, including stability under limits. -/
 

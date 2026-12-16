@@ -1,17 +1,6 @@
 module
 
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import Amplification.Galois.IndicatorLiftBootstrap
-public import Amplification.Galois.ThetaTableAssembly
-public import Amplification.Galois.ThetaWitnesses
-public import PrimeEstimate.TiledWindowSums
-public import Amplification.Windows.ModulusBootstrap
 public import Amplification.Galois.SingleBumpApproximation
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Assembly.ProfileOrder
-public import Amplification.Windows.TrimmedWeights
-public import DigitFiltration.Probability.SampleSpaces
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
 
 /-! Establishes valuation table estimates for tiled windows and splits single-channel entries into dyadic ramp slices. -/
 

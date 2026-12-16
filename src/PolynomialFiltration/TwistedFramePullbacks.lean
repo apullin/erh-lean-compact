@@ -1,12 +1,7 @@
 module
 
-public import PolynomialFiltration.GeneratedPairings
 public import DigitFiltration.Probability.StabilizerGeometry
 public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
-public import PolynomialFiltration.DivisorData
-public import PolynomialFiltration.MultiplicationPullbacks
-public import ShuktaDegree.LatticeDegrees
-public import PolynomialFiltration.DivisorGeneration
 
 /-! Computes pullbacks of twisted node frames under powers of their own linear factors and products of transverse factors. -/
 

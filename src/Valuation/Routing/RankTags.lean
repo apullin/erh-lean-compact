@@ -1,6 +1,5 @@
 module
 
-public import Valuation.Circuits.FourCycleFactors
 public import Valuation.Routing.ActiveSupportCompression
 
 /-! Uses rank tags to pair active sources with target slots and factor the resulting bucket kernel into selected row evaluations. -/

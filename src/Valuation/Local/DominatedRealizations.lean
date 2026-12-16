@@ -1,12 +1,7 @@
 module
 
 public import PolynomialFiltration.CellSpecialization
-public import Filtration.Partition.GaussianPairLaws
-public import RankedSubspace.ClosedCorrespondence
-public import RankedSubspace.IndependentSublattices
 public import Mathlib
-public import Filtration.Partition.QuantileGeometry
-public import Valuation.Local.Saturation
 
 /-! Realizes dominated local matrix valuations in shifted lattices and constructs filtered elements representing partition inputs. -/
 
@@ -185,7 +180,7 @@ structure ShiftedInputEntry (Q : IndexedPartitionFiltration N → Prop) where
   β : ℝ
 
 namespace ShiftedInputEntry
-instance : Preorder (ShiftedInputEntry Q) where
+instance instPreorder : Preorder (ShiftedInputEntry Q) where
   le l l' := l.x = l'.x ∧ l.β ≤ l'.β
   le_refl _ := ⟨rfl, le_rfl⟩
   le_trans _ _ _ h h' := ⟨h.1.trans h'.1, h.2.trans h'.2⟩

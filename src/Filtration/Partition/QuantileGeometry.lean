@@ -1,15 +1,6 @@
 module
 
 public import Filtration.Partition.EntropyInputs
-public import Filtration.Geometry.CatZeroSpaces
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
-public import Ultraproduct.TightFiltrations
-public import Filtration.Valued.MeasuredCells
-public import RankedSubspace.ConstraintRealization
-public import RankedSubspace.GradedSubquotients
-public import Ultraproduct.RankedSystems
 
 /-! Develops support-independent quantile inner products, norm-preserving replication, and matrix presentations of filtered subspaces. -/
 

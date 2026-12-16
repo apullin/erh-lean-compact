@@ -1,11 +1,6 @@
 module
 
 public import DigitFiltration.Probability.StabilizerGeometry
-import Ultraproduct.RankedSystems
-import PolynomialFiltration.GeneratedPairings
-public import RankedSubspace.FilteredSymmetries
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Probability.FreshBlockSampling
 
 /-! Develops common-ray distances and product geometry for orthogonal convolution cones and relates finite linear basis changes to digit renamings. -/
 

@@ -1,8 +1,6 @@
 module
 
 public import PrimeEstimate.StepBoxEntropy
-public import Amplification.Theta.QuadraticContraction
-public import PrimeEstimate.QuarticSmoothing
 public import Mathlib
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Chebyshev
@@ -547,8 +545,6 @@ theorem inv_scale_le_rpow_neg_half {S : ℝ} (hS : 1 ≤ S) : 1 / S ≤ S ^ (-(1
   rw [one_div, ← Real.rpow_neg_one]
   bound
 
-theorem pow_le_scale_of_pow_succ_le {L S : ℝ} (hL : 1 ≤ L) {c : ℕ} (h : L ^ (c + 1) ≤ S) : L ^ c ≤ S :=
-  (pow_le_pow_right₀ hL c.le_succ).trans h
 
 
 theorem two_mul_scale_rpow_quarter_le {S : ℝ} (hS : 16 ≤ S) : 2 * S ^ (1 / 4 : ℝ) ≤ S := by

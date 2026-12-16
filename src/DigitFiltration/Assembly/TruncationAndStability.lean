@@ -1,30 +1,8 @@
 module
 
 public import DigitFiltration.Assembly.FlatDigitBoxes
-public import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Projective.SectionSplitting
-public import DigitFiltration.Projective.RationalSupportLimits
-import DigitFiltration.Windows.SmallBiasCones
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Lifts.ProjectivePairEstimates
 public import DigitFiltration.Fourier.PrimeFieldFibers
 public import Amplification.Theta.ProfileInterlacing
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Projective.SlicesAndFlats
-public import DigitFiltration.Profiles.SingleDigitSystems
-public import DigitFiltration.Profiles.LogarithmicMeasure
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Probability.PartitionComplements
-public import DigitFiltration.Replication.IndependentCones
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Windows.GeometricApproximation
 
 /-! Identifies truncation and shifted projection with profile subtraction and capping and defines Fourier profiles for adapted projective bases. -/
 

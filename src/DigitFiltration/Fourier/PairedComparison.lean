@@ -1,14 +1,6 @@
 module
 
-public import DigitFiltration.Profiles.LogarithmicPairings
 public import DigitFiltration.Fourier.FiniteApproximation
-public import DigitFiltration.Fourier.PrimePowerShearEdges
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Assembly.AdaptedOverlapPairings
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Fourier.PartitionedKernels
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Profiles.GaussianMomentBoundsPart2
 
 /-! Packages paired Fourier approximations and bounds sheared profile scores using support pairings and quadratic comparison budgets. -/
 

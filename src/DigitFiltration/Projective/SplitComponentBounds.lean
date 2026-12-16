@@ -1,9 +1,6 @@
 module
 
-public import DigitFiltration.Projective.PlaneNormLimits
-public import DigitFiltration.Profiles.RoundingEnergy
 public import DigitFiltration.Profiles.ExactEnergySplitting
-public import DigitFiltration.Projective.StarNormBounds
 
 /-! Introduces projective model extensions and bounds energy second differences and pairings with the split component. -/
 

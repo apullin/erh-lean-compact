@@ -2,7 +2,6 @@ module
 
 public import TensorValuation.Defects.TransportHeight
 public import TensorValuation.Gaussian.DirectionalLaws
-public import TensorValuation.Defects.AdelicPrimeBounds
 
 /-! Transfers comparisons of admissible joins to additive lifts on scale classes and proves that these lifts inherit prime defect bounds. -/
 

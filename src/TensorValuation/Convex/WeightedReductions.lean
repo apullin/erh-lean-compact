@@ -1,8 +1,6 @@
 module
 
 public import TensorValuation.Geometry.PlanarPerimeter
-public import TensorValuation.Geometry.ValuationSquares
-public import TensorValuation.Convex.ParameterizedValuations
 
 /-! Develops weighted tensor valuations under integral polynomial reductions and proves graded power and log-sum-exp bounds. -/
 

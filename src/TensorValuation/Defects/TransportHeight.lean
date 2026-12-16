@@ -117,7 +117,7 @@ open AdmissibleFiltrationInput in
 attribute [instance] fintypeRow decidableEqRow fintypeCol
 
 open ShiftedSystemIso in
-instance : Setoid (AdmissibleFiltrationInput I E) := ⟨fun a b ↦ ShiftedSystemIso a.s b.s, fun a ↦ reductionChain_refl a.s, symm, trans⟩
+instance instSetoidAdmissibleFiltrationInput : Setoid (AdmissibleFiltrationInput I E) := ⟨fun a b ↦ ShiftedSystemIso a.s b.s, fun a ↦ reductionChain_refl a.s, symm, trans⟩
 
 variable (I E) in
 def IsScaleClass := Quotient (inferInstance : Setoid (AdmissibleFiltrationInput I E))
@@ -131,10 +131,10 @@ theorem IsScaleClass.unitStep {p : IsScaleClass I E → Prop} (a : IsScaleClass 
     [Fintype κ]
     {s : FiltrationMatrixInput BinaryIndex ρ κ} (hs : s.IsAdmissibleInput (PrimeLocalData I E)), p (inducedValuation hs)) : p a := Quotient.inductionOn a fun b ↦ h b.valid
 
-instance : Add (IsScaleClass I E) :=
+instance instAddIsScaleClass : Add (IsScaleClass I E) :=
   ⟨Quotient.map₂ (fun a b ↦ ⟨joinVal_input_valid a.valid b.valid⟩) fun _ _ h _ _ h' ↦ ShiftedSystemIso.joinVal h h'⟩
 
-instance : Zero (IsScaleClass I E) := ⟨inducedValuation empty_filtration_input_admissible⟩
+instance instZeroIsScaleClass : Zero (IsScaleClass I E) := ⟨inducedValuation empty_filtration_input_admissible⟩
 
 theorem scale_class_add_eq_join [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
     {s : FiltrationMatrixInput BinaryIndex ρ κ}
@@ -148,7 +148,7 @@ theorem IsScaleClass.quotient_add_comm (a b : IsScaleClass I E) : a + b = b + a 
 theorem IsScaleClass.zero_add_scale_class (a : IsScaleClass I E) : 0 + a = a := Quotient.inductionOn a fun x ↦ Quotient.sound (empty_join_iso x.s)
 
 open IsScaleClass in
-instance : AddCommMonoid (IsScaleClass I E) where
+instance instAddCommMonoidIsScaleClass : AddCommMonoid (IsScaleClass I E) where
   add_assoc := quotient_add_assoc
   zero_add := zero_add_scale_class
   add_zero a := (quotient_add_comm a 0).trans (zero_add_scale_class a)

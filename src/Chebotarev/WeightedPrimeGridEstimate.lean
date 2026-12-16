@@ -1,27 +1,7 @@
 module
 
 public import Chebotarev.ReplicatedPrimeWeightBounds
-public import Amplification.Galois.IndicatorLiftBootstrap
-public import NumberFieldTransfer.Sampling.TowerCapacity
-public import Amplification.Windows.InterpolationScales
 public import Mathlib
-public import PrimeEstimate.TiledWindowSums
-public import Amplification.Lifts.ResidueTowerPairings
-public import ShuktaDegree.AdelicConstruction
-public import Amplification.Lifts.CenteredComparisons
-public import Amplification.Windows.QuarticTiles
-public import DigitFiltration.Profiles.LogarithmicPairings
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.WeightedProfileSums
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Probability.SampleSpaces
-public import DigitFiltration.Windows.AnalyticSetup
-public import Amplification.Lifts.ShiftedStepProfiles
-public import DigitFiltration.Fourier.ShiftEnergy
-public import PrimeEstimate.PrimeIntervalMass
-public import Amplification.Galois.ThetaWitnesses
 
 /-! Deduces the asymptotic weighted Chebotarev prime grid estimate and controls the error from rounding the scale. -/
 

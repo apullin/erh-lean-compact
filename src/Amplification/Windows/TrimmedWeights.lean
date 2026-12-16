@@ -1,23 +1,7 @@
 module
 
 public import Amplification.Theta.ProfileInterlacing
-public import Amplification.Theta.QuadraticContraction
-public import Amplification.Windows.InterpolationScales
-public import Shukta.AnalyticPrerequisites
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Profiles.WeightedLines
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Lifts.PlaneWindowEstimates
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Probability.SampleSpaces
 public import DigitFiltration.Windows.StandardFrames
-public import DigitFiltration.Windows.AnalyticSetup
-public import DigitFiltration.Profiles.LogarithmicMeasure
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import DigitFiltration.Projective.SectionSplitting
-public import DigitFiltration.Profiles.HyperplaneModels
-public import DigitFiltration.Profiles.SingleDigitSystems
-public import PrimeEstimate.TiledWindowSums
 
 /-! Establishes prime-window error budgets and modular couplings and controls Fourier kernel errors from trimming digit weights. -/
 
@@ -1174,13 +1158,6 @@ theorem window_score_le_off_truncation (hp : 7 ≤ p) {η l μ : ℝ} (hEtaPos :
       exact_mod_cast five_mul_three_limit_le_three_mul _ ω (three_point_card hp) fun i h => hw ⟨i, h⟩
     nlinarith [mul_le_mul_of_nonneg_left h5 hmu0, mul_le_mul_of_nonneg_left het hl.le]
 
-theorem projective_pair_uniform_and_equivalent (v : ZMod p) : IsLocallyUniform fun ω => tensorFunctional p 0 ω + v * tensorFunctional p 1 ω := by
-  have h : constraintProjection p (Function.Embedding.refl ℕ) (e p 0 + v • e p 1) = fun ω => tensorFunctional p 0 ω + v * tensorFunctional p 1 ω := by
-    rw [hom_eval_add, digit_linear_form_smul]
-    simp only [e, digit_linear_form_single_one]
-    rfl
-  rw [← h]
-  exact SpecialFiberModel.uniform_linear_digit_of_ne_zero (projective_vector_ne_zero (v : OnePoint (ZMod p)))
 
 
 end ShuktaAnalysis

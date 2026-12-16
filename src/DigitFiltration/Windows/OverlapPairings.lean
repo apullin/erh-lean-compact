@@ -1,9 +1,7 @@
 module
 
 public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Windows.AnalyticSetup
 import DigitFiltration.Windows.TowerMonotonicity
-import DigitFiltration.Lifts.FiniteComparisonFrames
 import all DigitFiltration.Lifts.FiniteAssembly
 
 /-! Computes pairings of lifted window levels by logarithmic overlap and constructs towers for adjacent splits and truncated subintervals. -/

@@ -1,8 +1,8 @@
 module
 
-public import DigitFiltration.Lifts.FiniteComparisonFrames
 import DigitFiltration.Windows.GeometricApproximation
 import all DigitFiltration.Lifts.PrimePowerWindows
+public import DigitFiltration.Lifts.FiniteComparisonFrames
 
 /-! Develops paired filtration comparisons connecting finite digit models to the synthesis of window towers. -/
 

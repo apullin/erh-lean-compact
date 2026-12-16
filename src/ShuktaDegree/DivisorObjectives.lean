@@ -1,11 +1,6 @@
 module
 
 public import PolynomialFiltration.CompletedActions
-public import PolynomialFiltration.GeneratedPairings
-public import Filtration.Valued.StepComparisons
-public import PolynomialFiltration.FamilyCompletion
-public import PolynomialFiltration.SectionUltralimits
-public import Ultraproduct.RankedSystems
 
 /-! Proves supermodularity and approximation bounds for local-pairing-minus-degree objectives on completed projective families. -/
 

@@ -2,13 +2,7 @@ module
 
 public import Shukta.AnalyticPrerequisites
 import TensorValuation.Obstructions.FourCycleLowerBound
-import TensorValuation.Convex.WeightedReductions
-import Filtration.Partition.EntropyInputs
-import TensorValuation.Convex.ExposedPointTransport
 import TensorValuation.Transfer.GaussianAmplification
-import ShuktaDegree.Elimination.LocalMatrixDefects
-import TensorValuation.Graph.IntegralRestrictions
-import ShuktaDegree.AdelicConstruction
 
 /-! Constructs rational arithmetic Shukta input with exact local joins, explicit digit intervals, and uniform degree bounds with constant 2000. -/
 

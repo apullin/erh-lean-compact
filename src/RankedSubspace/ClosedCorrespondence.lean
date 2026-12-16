@@ -1,8 +1,6 @@
 module
 
-public import RankedSubspace.IndependentSublattices
 public import Valuation.Local.Saturation
-public import Filtration.Partition.EntropyInputs
 
 /-! Extends generator isometries to closed subspaces and introduces abstract shift profiles for realizing complete ranked systems. -/
 

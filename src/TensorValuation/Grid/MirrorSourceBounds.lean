@@ -1,11 +1,6 @@
 module
 
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import TensorValuation.Geometry.HomogeneousTangentFlats
-import TensorValuation.Graph.IntegralRestrictions
-public import TensorValuation.Spectral.LogarithmicValuation
 public import TensorValuation.Geometry.ValuationSquares
-public import TensorValuation.Geometry.GeodesicExtensions
 
 /-! Bounds grid profile valuations by displacement and alphabet costs and estimates the mirror source using boundary contributions and corner diagonals. -/
 

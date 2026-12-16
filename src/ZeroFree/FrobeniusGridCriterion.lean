@@ -1,7 +1,6 @@
 module
 
 public import ZeroFree.LaplaceContinuation
-public import PrimeEstimate.QuarticSmoothing
 public import Mathlib
 public import Mathlib.NumberTheory.LSeries.Deriv
 public import Mathlib.NumberTheory.LSeries.Linearity
@@ -9,7 +8,6 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.HasPrimitives
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-public import PrimeEstimate.TiledWindowSums
 
 /-! Uses exponential discrepancy decay and holomorphic continuation of weighted prime series to deduce Dedekind zeta zero-freeness from Frobenius grid estimates. -/
 

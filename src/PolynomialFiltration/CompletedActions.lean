@@ -1,8 +1,6 @@
 module
 
 public import PolynomialFiltration.FamilyCompletion
-public import PolynomialFiltration.DivisorGeneration
-public import Filtration.Valued.OppositePairings
 
 /-! Develops projective and Frobenius actions on completed families and transfers level degree and pairing estimates to their filtrations. -/
 

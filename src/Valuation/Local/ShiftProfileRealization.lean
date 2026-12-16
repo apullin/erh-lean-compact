@@ -1,9 +1,6 @@
 module
 
 public import RankedSubspace.ClosedCorrespondence
-public import RankedSubspace.IndependentSublattices
-public import Filtration.Partition.EntropyInputs
-public import RankedSubspace.ConstraintRealization
 
 /-! Realizes abstract shift profiles in regular shifted lattices and develops relative-rank formulas for their generators and quotient towers. -/
 

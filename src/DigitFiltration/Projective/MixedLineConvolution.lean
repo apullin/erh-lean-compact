@@ -1,7 +1,6 @@
 module
 
 public import DigitFiltration.Projective.OffDiagonalConvolution
-import Filtration.Valued.OppositePairings
 
 /-! Defines mixed primal-dual lines and identifies crossed convolutions through a common shift formed from the two spans. -/
 

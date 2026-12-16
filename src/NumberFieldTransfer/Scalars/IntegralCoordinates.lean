@@ -2,17 +2,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-public import PolynomialFiltration.GeneratedPairings
 public import Shukta.AnalyticPrerequisites
-public import PolynomialFiltration.DivisorData
 public import Mathlib.NumberTheory.NumberField.House
-public import Valuation.Local.PrimePlaceData
 public import Mathlib
-public import RankedSubspace.ConstraintRealization
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import Ultraproduct.RankedSystems
-public import Filtration.Geometry.CatZeroSpaces
-public import Valuation.Local.Saturation
 
 /-! Develops restriction-of-scalars matrices, Galois actions, and prime-local scalar extension data using integral bases and residue maps. -/
 
@@ -311,15 +303,15 @@ def FieldCoordinateModule (_b : Module.Basis D ℚ L) (W : Type) := D → W
 
 variable (W : Type) [AddCommGroup W] [Module ℚ W]
 
-instance : AddCommGroup (FieldCoordinateModule b W) := inferInstanceAs (AddCommGroup (D → W))
+instance instAddCommGroupFieldCoordinateModule : AddCommGroup (FieldCoordinateModule b W) := inferInstanceAs (AddCommGroup (D → W))
 
-instance : Module ℚ (FieldCoordinateModule b W) := inferInstanceAs (Module ℚ (D → W))
+instance instModuleRatFieldCoordinateModule : Module ℚ (FieldCoordinateModule b W) := inferInstanceAs (Module ℚ (D → W))
 
 /-- Represents multiplication by field elements as rational endomorphisms of basis-indexed coordinate vectors. -/
 def fieldScalarActionHom : L →+* Module.End ℚ (FieldCoordinateModule b W) :=
   ((matrixActionAlgHom (D := D) W).comp (Algebra.leftMulMatrix b)).toRingHom
 
-instance : Module L (FieldCoordinateModule b W) := Module.compHom (FieldCoordinateModule b W) (fieldScalarActionHom b W)
+instance instModuleFieldCoordinateModule : Module L (FieldCoordinateModule b W) := Module.compHom (FieldCoordinateModule b W) (fieldScalarActionHom b W)
 
 variable {W}
 

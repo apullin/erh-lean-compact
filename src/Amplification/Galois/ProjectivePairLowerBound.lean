@@ -1,8 +1,6 @@
 module
 
 public import Amplification.Galois.StepTruncationTransfer
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
-public import Amplification.Lifts.ShiftedStepProfiles
 
 /-! Transfers a lower bound from total logarithmic valuation to projective pairings with a loss controlled by the approximation error. -/
 

@@ -1,24 +1,6 @@
 module
 
-public import Amplification.Lifts.ShiftedStepProfiles
-public import DigitFiltration.Fourier.ShiftEnergy
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Probability.StabilizerGeometry
-public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
 public import DigitFiltration.Fourier.ShearedFamilyEstimates
-import Amplification.Windows.InterpolationScales
-import DigitFiltration.Profiles.LogarithmicPairings
-import Amplification.Theta.ProfileInterlacing
-public import DigitFiltration.Assembly.TruncationAndStability
-public import DigitFiltration.Fourier.PartitionedKernels
-public import DigitFiltration.Fourier.PiecewiseDecomposition
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Fourier.StepRemoval
-public import DigitFiltration.Windows.GeometricApproximation
-public import DigitFiltration.Assembly.ProfileOrder
-public import DigitFiltration.Lifts.FiniteComparisonFrames
-public import DigitFiltration.Profiles.FiberFieldExpansion
-public import DigitFiltration.Assembly.FlatDigitBoxes
 
 /-! Transfers energy and distance estimates to projective pairing and derivative lower bounds with explicit interpolation and entropy errors. -/
 

@@ -1,8 +1,6 @@
 module
 
 public import Amplification.Windows.ModulusBootstrap
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
 public import Amplification.Galois.ThetaWitnesses
 
 /-! Provides the degree budget used for the three-node Galois bump construction. -/

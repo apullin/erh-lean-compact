@@ -1,12 +1,6 @@
 module
 
 public import PolynomialFiltration.MultiplicationPullbacks
-public import ShuktaDegree.LatticeDegrees
-import Filtration.Valued.SlopeMeasures
-public import RankedSubspace.GradedSubquotients
-public import Ultraproduct.RankedSystems
-public import RankedSubspace.ConstraintRealization
-public import Filtration.Valued.StepComparisons
 
 /-! Constructs saturated graded families and relates coefficient ranks to point evaluations, jet fibers, and degree defects. -/
 
@@ -326,7 +320,7 @@ variable {a : GradedSubspaceFamily M}
 /-- A polynomial paired with the number of nonzero linear forms in a product representation. -/
 abbrev LinearFormProductData (K : Type) [Field K] := {x : K[X] × ℕ // IsLinearFormProduct x.1 x.2}
 
-instance : Nonempty (LinearFormProductData K) := ⟨⟨(1, 0), IsLinearFormProduct.one⟩⟩
+instance instNonemptyLinearFormProductData : Nonempty (LinearFormProductData K) := ⟨⟨(1, 0), IsLinearFormProduct.one⟩⟩
 
 /-- Pulls an extended level back along multiplication by a specified product of linear forms. -/
 def linearProductPullback (a : GradedSubspaceFamily M) (e : ℕ) (x : LinearFormProductData K) : M.Sub (Fin e) := (a (e + x.1.2)).pullbackTensorValuation (polynomialMulMatrix x.1.1 e (e + x.1.2))
@@ -469,7 +463,7 @@ theorem GradedSubspaceFamily.IsSaturated.hom {N : RankedSubspaceSystem.{0} K} (�
   sat : b.IsSaturated
 
 namespace SaturatedGradedFamily
-instance : PartialOrder (SaturatedGradedFamily M) := PartialOrder.lift SaturatedGradedFamily.b fun _ _ => SaturatedGradedFamily.ext
+instance instPartialOrder : PartialOrder (SaturatedGradedFamily M) := PartialOrder.lift SaturatedGradedFamily.b fun _ _ => SaturatedGradedFamily.ext
 theorem subspace_le_iff_coe_le {𝔟 upperGradedFamily : SaturatedGradedFamily M} : 𝔟 ≤ upperGradedFamily ↔ ∀ e, 𝔟.b e ≤ upperGradedFamily.b e := Iff.rfl
 def const (S : M.Sub Unit) : SaturatedGradedFamily M := ⟨_, GradedSubspaceFamily.const_graded_family_saturated S⟩
 def meet_closed (𝔟 upperGradedFamily : SaturatedGradedFamily M) : SaturatedGradedFamily M := ⟨_, 𝔟.sat.meet_closed upperGradedFamily.sat⟩

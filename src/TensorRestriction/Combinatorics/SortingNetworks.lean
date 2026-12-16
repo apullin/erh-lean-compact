@@ -2,7 +2,6 @@ module
 
 public import TensorRestriction.Combinatorics.InteractionEncoding
 public import Mathlib.Algebra.CharP.Two
-public import TensorRestriction.Spectral.ValuationFoundations
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.Algebra.ZMod

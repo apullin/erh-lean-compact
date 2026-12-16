@@ -1,7 +1,5 @@
 module
 
-public import Valuation.Circuits.FourCycleFactors
-public import Valuation.Circuits.UniversalPresentations
 public import Valuation.Routing.GroupedPairingReduction
 
 /-! Reduces grouped pairings to colored binary layouts and expresses payload matching through two stages of shifted routing addresses. -/

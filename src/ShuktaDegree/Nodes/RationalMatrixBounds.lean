@@ -1,11 +1,6 @@
 module
 
 public import ShuktaDegree.AdelicConstruction
-public import RankedSubspace.GradedSubquotients
-public import RankedSubspace.ConstraintRealization
-public import Valuation.Local.Saturation
-public import Filtration.Valued.ConvolutionMetric
-public import Filtration.Valued.OppositePairings
 public import Mathlib
 
 /-! Bounds rational matrix defects for scaled power rows and graph maps and controls rank gains in integral node reductions. -/
@@ -1157,7 +1152,7 @@ structure Flat extends TensorValuation EuclideanPlane where
 namespace Flat
 variable (F : Flat)
 
-instance : TopologicalSpace Flat := TopologicalSpace.induced (fun F => F.val) inferInstance
+instance instTopologicalSpace : TopologicalSpace Flat := TopologicalSpace.induced (fun F => F.val) inferInstance
 
 /-- Scaling every vertex placement by a nonnegative scalar scales the valuation by that scalar. -/
 def IsPlacementHomogeneous : Prop := ∀ (x : HasInjectiveSlotPlacement EuclideanPlane) (t : ℝ), 0 ≤ t → F.val { x with y := fun v => t • x.y v } = t * F.val x
@@ -1782,8 +1777,6 @@ def IntegrallyEquivalent (S : (∀ v, X v) → ℚ) (T : (∀ v, Y v) → ℚ) :
 theorem IntegrallyEquivalent.of_coordinate_equivs {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (e : ∀ v, X v ≃ Y v)
     (h : ∀ x, S x = T fun v => e v (x v)) : IntegrallyEquivalent S T := ⟨.sub' (fun v ↦ e v) h, .sub' (fun v ↦ (e v).symm) fun y ↦ by simp [h]⟩
 
-theorem tensor_mul_comm_equiv (S : (∀ v, X v) → ℚ) (T : (∀ v, Y v) → ℚ) : IntegrallyEquivalent (tensorProductLocalFactorization S T) (tensorProductLocalFactorization T S) :=
-  .of_coordinate_equivs (fun _ ↦ Equiv.prodComm _ _) fun _ ↦ mul_comm _ _
 
 theorem tensor_mul_assoc_equiv (S : (∀ v, X v) → ℚ) (T : (∀ v, Y v) → ℚ) (U : (∀ v, Z v) → ℚ) :
     IntegrallyEquivalent (tensorProductLocalFactorization (tensorProductLocalFactorization S T) U) (tensorProductLocalFactorization S (tensorProductLocalFactorization T U)) :=

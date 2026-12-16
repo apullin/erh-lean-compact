@@ -1,13 +1,6 @@
 module
 
 public import NumberFieldTransfer.Sampling.RandomizedRadixLifts
-public import NumberFieldTransfer.Filtrations.InvariantDecomposition
-public import Amplification.Windows.InterpolationScales
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import NumberFieldTransfer.Sampling.BasisResidueDecoding
-public import NumberFieldTransfer.Scalars.IntegralCoordinates
-public import DigitFiltration.Probability.SampleSpaces
-public import NumberFieldTransfer.Filtrations.LocalShearTransfer
 
 /-! Builds prime-power residue towers and identifies prefix and full probe kernels through mixed-radix coordinates and Frobenius compatibility. -/
 

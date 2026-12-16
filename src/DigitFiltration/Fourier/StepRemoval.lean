@@ -1,13 +1,6 @@
 module
 
-public import DigitFiltration.Assembly.FractionalSteps
-public import DigitFiltration.Assembly.TruncationAndStability
-public import Filtration.Geometry.CatZeroSpaces
-public import DigitFiltration.Profiles.LogarithmicPairings
 public import DigitFiltration.Assembly.AdaptedOverlapPairings
-public import DigitFiltration.Shears.CarrylessComparison
-public import DigitFiltration.Lifts.AdaptedResidueBases
-public import DigitFiltration.Assembly.FlatDigitBoxes
 
 /-! Estimates normalized Fourier step kernels, removes constant contributions from profiles, and identifies shear midpoints by clipped profiles. -/
 

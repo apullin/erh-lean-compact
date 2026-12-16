@@ -1,31 +1,8 @@
 module
 
-public import PolynomialFiltration.GeneratedPairings
-public import DigitFiltration.Profiles.CombinationCores
-public import DigitFiltration.Profiles.SingleDigitSystems
-public import DigitFiltration.Probability.StabilizerGeometry
-public import DigitFiltration.Equivariance.PrimePowerActions
-public import DigitFiltration.Profiles.FiberFieldExpansion
 public import DigitFiltration.Windows.WeightTowerLimits
-public import ShuktaDegree.AdelicConstruction
-public import ShuktaDegree.Elimination.LocalMatrixDefects
-public import ShuktaDegree.Nodes.RationalMatrixBounds
-public import ShuktaDegree.Nodes.TelescopingBudgets
-public import TensorValuation.Graph.IntegralRestrictions
-public import ShuktaDegree.Nodes.LocalEvaluationPairings
-public import ShuktaDegree.Nodes.HeightCorrections
-public import Filtration.Partition.GaussianPairLaws
-public import RankedSubspace.ConstraintRealization
 public import ShuktaDegree.Nodes.FiniteJetProfilesPart3
 public import ShuktaDegree.Nodes.FiniteJetProfilesPart4
-public import ShuktaDegree.Nodes.GridMidpointEstimates
-public import ShuktaDegree.Nodes.AbcConfiguration
-public import Valuation.Local.Saturation
-public import ShuktaDegree.LatticeDegrees
-public import Filtration.Valued.SlopeMeasures
-public import Filtration.Valued.MeasuredCells
-public import Ultraproduct.TightFiltrations
-public import PolynomialFiltration.GradedSaturation
 
 /-! Packages exact local joins, digit-profile criteria, and uniform degree and reduction estimates for arithmetic Shukta analysis. -/
 
@@ -122,19 +99,7 @@ def specialFiberSingleDigitFiltration (P : Nat.Primes) (γ : ℝ → ℝ≥0) (e
 /-- Asserts the existence of a filtration satisfying the prescribed rationality bounds within the given distance. -/
 def HasNearbyRationalFiltration (x : w.A.M.F) (R B e : ℝ) : Prop := ∃ y, IsRat w.d y R B ∧ dist y x ≤ e
 
-/-- Requires that outside a set of small prime weight, each matching prime-power digit pattern approximates the reduction of the given filtration. -/
-def HasApproximateDigitReductions (ω : PrimeWeightDistribution) (n : ℕ) (a : ℕ → ℝ → ℝ≥0) {q : ℕ} (X : DigitSampleSpace → ZMod q) (x : w.A.M.F) (e τ ε : ℝ) :
-    Prop :=
-  ω.HasSmallExceptionalPrimeWeight ε fun P => ∀ E : DigitSampleSpace → ZMod ((P : ℕ) ^ n), IsLocallyUniform E ∧ uniformEventProb (fun ω => E ω ≠ reduceIntVariable _ (liftModularBasisVector X) ω) ≤ τ → dist (w.A.reduceFiltration P x) (w.specialFiberDigitFiltration P n a E) ≤ e
 
-/-- Packages equivariant centered approximate lifts of modular digit data with stabilizer and weighted reduction guarantees. -/
-structure DigitPatternLiftFamily (ω : PrimeWeightDistribution) (q : ℕ) [NeZero q] (n : ℕ) (a : ℕ → ℝ → ℝ≥0) (R B e τ ε : ℝ) where
-  Y : (DigitSampleSpace → ZMod q) → w.A.M.F
-  eqv : Eqv Y
-  mean : ∀ X, IsLocallyUniform X → (Y X).slopeMoment = 0
-  fix : ∀ X, IsLocallyUniform X → IsFixedOverVariable X (Y X)
-  approx : ∀ X, IsLocallyUniform X → w.HasNearbyRationalFiltration (Y X) R B e
-  names : ∀ X, IsLocallyUniform X → w.HasApproximateDigitReductions ω n a X (Y X) e τ ε
 
 end ShuktaAnalyticData
 
@@ -873,31 +838,7 @@ theorem frame_le_pullback_linear_mul (z : M.F) (c : ℤ) (e : ℕ) (α β : K) :
   · exact Submodule.smul_mem _ α (mem_step_of_level_le z (by simp [Nat.cast_pred h] <;> linarith) (hx ⟨i - 1, by omega⟩))
   · exact Submodule.smul_mem _ β (hx ⟨i, h⟩)
 
-theorem frame_pullback_mul_X_eq (z : M.F) (c : ℤ) (e : ℕ) :
-    SubspaceSystem.Sub.pullbackTensorValuation (PolynomialFiltrations.linearPolynomialMulMatrix (1 : K) 0 e) (filtrationFrameSubspace z (c + 1) (e + 1)) = filtrationFrameSubspace z c e := by
-  refine le_antisymm (subspace_le_iff_coe_le.2 fun x hx => mem_filtration_frame_iff.2 fun j => ?_)
-    (subspace_le_iff_coe_le.2 fun x hx => mem_subspace_pullback.2 (mem_filtration_frame_iff.2 fun i => ?_))
-  · simpa [action_linear_mul_matrix_apply] using mem_filtration_frame_iff.1 (mem_subspace_pullback.1 hx) ⟨j + 1, by omega⟩
-  · rw [mem_filtration_frame_iff] at hx
-    rw [action_linear_mul_matrix_apply]
-    apply add_const_mem_unit_subspace <;> split_ifs with h <;> try exact Submodule.zero_mem _
-    · convert Submodule.smul_mem _ (1 : K) (hx ⟨i - 1, by omega⟩) using 3
-      push_cast [Nat.cast_pred h]
-      ring
-    · rw [zero_smul]
-      exact Submodule.zero_mem _
 
-theorem frame_pullback_linear_of_const_ne_zero (z : M.F) (c : ℤ) (e : ℕ) (α : K) {β : K} (hβ : β ≠ 0) :
-    SubspaceSystem.Sub.pullbackTensorValuation (PolynomialFiltrations.linearPolynomialMulMatrix α β e) (filtrationFrameSubspace z c (e + 1)) = filtrationFrameSubspace z c e := by
-  refine le_antisymm (subspace_le_iff_coe_le.2 fun x hx => mem_filtration_frame_iff.2 fun j => ?_) (frame_le_pullback_linear_mul z c e α β)
-  have hx := mem_filtration_frame_iff.1 (mem_subspace_pullback.1 hx)
-  obtain ⟨j, hj⟩ := j
-  induction j with
-  | zero => simpa [action_linear_mul_matrix_apply, hj, Pi.smul_def, hβ] using Submodule.smul_mem _ β⁻¹ (hx ⟨0, by omega⟩)
-  | succ j ih =>
-    simpa [action_linear_mul_matrix_apply, hj, Pi.smul_def, hβ] using Submodule.smul_mem _ β⁻¹ (Submodule.sub_mem _ (hx ⟨j + 1, by omega⟩)
-      (Submodule.smul_mem _ α (mem_step_of_level_le z (by simp
-                                                          linarith) (ih (by omega))) : (fun _ : Unit => α • x ⟨j, by omega⟩) ∈ _))
 
 /-- Transports pullback by a linear multiplication matrix through an invertible symmetric power coordinate change. -/
 theorem pullback_linear_map_symm_power {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0) (α β : K) (e : ℕ)
