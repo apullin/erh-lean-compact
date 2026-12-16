@@ -6,19 +6,12 @@ import DigitFiltration.Windows.PairedComparison
 
 /-! Proves that containment of flat digit windows induces pointwise order between their filtration towers. -/
 
-@[expose] public section
-open MeasureTheory
-open scoped NNReal
-noncomputable section
+public section
 namespace Shukta.DigitFiltrationSynthesis
-open MetricCone DigitFiltrations
+open DigitFiltrations PairedFiltrationComparison IsFiniteStepPresentation
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {D : SingleDigitFiltrationSystem W} {η l η' l' : ℝ} [W.IsDense]
 
 /-- Containment of flat digit windows gives a pointwise family order on their filtration towers. -/
 theorem monotone_of_window_comparison (h : FlatLocus p η l) (h' : FlatLocus p η' l') (sub : truncateAtLevel η' l' ⊆ truncateAtLevel η l)
-    (L : IsFiniteStepPresentation D η l) (L' : IsFiniteStepPresentation D η' l') j : Le (L'.G j) (L.G j) := by
-  induction j with
-  | zero => rw [L.zero, L'.zero]; exact fun _ _ _ ↦ rfl
-  | succ j ih =>
-    exact PairedFiltrationComparison.le_step_of_forall_lt h h' (L.good j) (L'.good j) ih sub (L.good _) (L.step j) (L'.step j)
-end Shukta.DigitFiltrationSynthesis
+    (L : IsFiniteStepPresentation D η l) (L' : IsFiniteStepPresentation D η' l') j : Le (L'.G j) (L.G j) :=
+  j.rec (by simp [Le, zero]) fun j ih ↦ le_step_of_forall_lt h h' (good L j) (good L' j) ih sub (good L _) (step L j) (step L' j)

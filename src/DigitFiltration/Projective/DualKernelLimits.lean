@@ -11,35 +11,15 @@ section
 open Filter Topology Module Submodule
 open scoped NNReal
 noncomputable section
-namespace Shukta.DigitFiltrations.Top
-open MetricCone
+namespace Shukta.DigitFiltrations
+open MetricCone ValuedFiltration
 variable {K : Type} [Field K] {p : ℕ} [Fact p.Prime]
 
-/-- Builds a group action on an ultralimit from actions of subgroups that eventually contain each group element. -/
-theorem exists_action_of_eventual_subgroups {I} {𝒰 : Ultrafilter I} {P : I → RankedSubspaceSystem.{0} K} {N : RankedSubspaceSystem.{0} K}
-    (U : RankedSubspaceSystem.LatticeUltralimit 𝒰 P N)
-    {Γ} [Group Γ] (H : I → Subgroup Γ) (hH : ∀ g, ∀ᶠ i in (𝒰 : Filter I), g ∈ H i)
-    (b : ∀ i, SubspaceSystemAction (H i) (P i)) : ∃ (B : RankedSubspaceSystem.SubspaceSystemAction Γ N) (π : Γ → ∀ i, H i),
-      (∀ g, ∀ᶠ i in (𝒰 : Filter I), (π g i : Γ) = g) ∧
-      ∀ g ι [Fintype ι] S,
-        (B.hom g).app ι (U.inducedValuation S) = U.inducedValuation fun i ↦ ((b i).hom (π g i)).app ι (S i) := by
-  classical
-  let π : Γ → ∀ i, H i := fun g i ↦ if h : g ∈ H i then ⟨g, h⟩ else 1
-  have hπ : ∀ g, ∀ᶠ i in (𝒰 : Filter I), (π g i : Γ) = g := fun g ↦
-    (hH g).mono fun i hi ↦ by aesop
-  obtain ⟨b', hb'⟩ := U.exists_equivariant_group_action fun i ↦ (⟨(b i).toSubspaceSystemAction, (b i).subspaceRank⟩ : RankedSubspaceSystem.SubspaceSystemAction (H i) (P i))
-  refine ⟨⟨⟨fun g ↦ b'.hom (π g), fun ι _ A ↦ ?_, fun g h ι _ A ↦ ?_⟩, fun g ↦ b'.subspaceRank (π g)⟩,
-    π, hπ, fun g ι _ S ↦ hb' (π g) ι S⟩ <;> obtain ⟨S, rfl⟩ := U.surjective_quotient_projection A <;>
-    simp only [hb']
-  · exact U.cls_eq_of_eventually_eq ((hπ 1).mono fun i hi ↦ by
-      rw [show π 1 i = 1 from Subtype.ext hi]
-      exact (b i).one ι (S i))
-  · exact U.cls_eq_of_eventually_eq (((hπ (g * h)).and ((hπ g).and (hπ h))).mono fun i hi ↦ by
-      rw [show π (g * h) i = π g i * π h i from
-        Subtype.ext (by simp_all)]
-      exact (b i).mul _ _ ι (S i))
+namespace Top
+open RankedSubspaceSystem hiding SubspaceSystemAction
+open LinearMap (ker ker_smul)
+open DigitRealizationLemmas (coordinate_covector_basis_self_ne_zero)
 
-open RankedSubspaceSystem in
 /-- Packages stagewise shifted embeddings and an equivariant ultralimit used to construct the dual filtrations. -/
 structure EquivariantLimitData (O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)) (Q : PrimalDigitRealization O.a) where
   N : ℕ → RankedSubspaceSystem.{0} K
@@ -49,184 +29,169 @@ structure EquivariantLimitData (O : EquivariantRankedObject K (finitaryDigitAuto
   Ω : EquivariantRankedObject K (finitaryDigitAutomorphisms p)
   U : LatticeUltralimit (hyperfilter ℕ) N Ω.M
   commutes_with_action : ∀ g ι [Fintype ι] (S : O.M.Sub ι),
-    (U.inducedRankedMorphism c).gradedTarget ι ((O.a.hom g).app ι S) = (Ω.a.hom g).app ι ((U.inducedRankedMorphism c).gradedTarget ι S)
-  act_shifted_ultralimit : ∀ g (x : ℕ → O.M.F), (ValuedFiltration.IsUltrafilterTight (hyperfilter ℕ) fun n ↦ (c n).actOnFiltration2 (x n) ⊞₂ V' n) →
-    Ω.a.actOnFiltration2 g (U.filtrationUltralimit fun n ↦ (c n).actOnFiltration2 (x n) ⊞₂ V' n) =
-      U.filtrationUltralimit fun n ↦ (c n).actOnFiltration2 (O.a.actOnFiltration2 g (x n)) ⊞₂ V' n
+    let d := U.inducedRankedMorphism c
+    d.gradedTarget ι ((O.a.hom g).app ι S) = (Ω.a.hom g).app ι (d.gradedTarget ι S)
+  act_shifted_ultralimit : ∀ g x,
+    let shift (y : ℕ → O.M.F) n := (c n).actOnFiltration2 (y n) ⊞₂ V' n
+    IsUltrafilterTight (hyperfilter ℕ) (shift x) →
+      Ω.a.actOnFiltration2 g (U.filtrationUltralimit (shift x)) =
+        U.filtrationUltralimit (shift fun n ↦ O.a.actOnFiltration2 g (x n))
 
 variable {O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)} {Q : PrimalDigitRealization O.a}
-/-- Transfers an eventual property along the hyperfilter and records preservation or constancy in the associated constructions. -/
-private theorem eventually_preserved_condition {s : ℕ → Prop} (h : ∀ᶠ n in atTop, s n) :
-    ∀ᶠ n in (hyperfilter ℕ : Filter ℕ), s n :=
-  hyperfilter_le_cofinite (by rwa [Nat.cofinite_eq_atTop])
-
 theorem nonempty_equivariant_limit_data (hQ : Q.HasNonpositivePairingOnFixedTail) : Nonempty (EquivariantLimitData O Q) := by
-  let a : ∀ n, SubspaceSystemAction (partitionStabilizer (A p n)) O.M := fun n ↦ O.a.comp (partitionStabilizer (A p n)).subtype
-  have fix : ∀ n (g : partitionStabilizer (A p n)), (a n).actOnFiltration2 g (integratedStepPenalty Q (A p n)) = integratedStepPenalty Q (A p n) := fun n g ↦ by
+  classical
+  let S n := partitionStabilizer (A p n)
+  let a n := O.a.comp (S n).subtype
+  have fix n (g : S n) : (a n).actOnFiltration2 g (integratedStepPenalty Q (A p n)) = integratedStepPenalty Q (A p n) := by
     rw [SubspaceSystemAction.filtration_action_comp, act_subspace_convolution hQ]
     exact congrArg (integratedStepPenalty Q) (map_subspace_eq_of_mem_stabilizer g.2)
   choose N c V' b hc using fun n ↦
-    RankedSubspaceSystem.exists_equivariant_asymptotic_model O.M (integratedStepPenalty Q (A p n)) ⟨(a n).toSubspaceSystemAction, (a n).subspaceRank⟩ (fix n)
-  have mass := fun n ↦ (ambient_rank_eq_of_rank_morphism (c n)).trans O.one
-  obtain ⟨limitRankedSystem, ⟨U⟩⟩ := RankedSubspaceSystem.ultralimit_order_map_compat (hyperfilter ℕ) N 1 fun n ↦ (mass n).le
-  obtain ⟨B, π, hπ, hB⟩ := exists_action_of_eventual_subgroups U (fun n ↦ partitionStabilizer (A p n))
-    (fun g ↦ eventually_preserved_condition (eventually_mem_initial_span_stabilizer g)) fun n ↦ ⟨(b n).toSubspaceSystemAction, (b n).subspaceRank⟩
-  let valuationTableBits : ∀ n, SubspaceSystemAction (partitionStabilizer (A p n)) (N n) := fun n ↦ ⟨(b n).toSubspaceSystemAction, (b n).subspaceRank⟩
-  refine ⟨⟨N, c, V', fun n ↦ (hc n).1, ⟨limitRankedSystem, ⟨B.toSubspaceSystemAction, B.subspaceRank⟩, (tendsto_nhds_unique U.tendsto_total_valuation_ultralimit (tendsto_const_nhds.congr fun n ↦ (mass n).symm))⟩, U, fun g ι _ S ↦ ?_,
-    fun g x hx ↦ ?_⟩⟩
-  · show U.inducedValuation (fun n ↦ (c n).gradedTarget ι ((O.a.hom g).app ι S)) =
-      (B.hom g).app ι (U.inducedValuation fun n ↦ (c n).gradedTarget ι S)
-    rw [hB]
-    exact U.cls_eq_of_eventually_eq ((hπ g).mono fun n hn ↦
-      (congrArg (fun g' ↦ (c n).gradedTarget ι ((O.a.hom g').app ι S)) hn.symm).trans
-        ((hc n).2.1 (π g n) ι S))
-  · refine (U.action_ultraproduct_filtration (b := B) (φ := fun n ↦ (b n).hom (π g n)) (fun n ↦ (b n).group_hom_is_rank_preserving _)
-      (hB g Unit) hx).trans ((U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr ((hπ g).mono fun n hn ↦ ?_))
-    have e2 := (congrArg (fun g' ↦ (c n).actOnFiltration2 (O.a.actOnFiltration2 g' (x n))) hn.symm).trans
-      (EquivariantRankMorphism.filtration_map_commutes_with_action (a := a n) (b := valuationTableBits n) ⟨c n, (hc n).2.1⟩ (π g n) (x n))
-    show (b n).actOnFiltration2 (π g n) ((c n).actOnFiltration2 (x n) ⊞₂ V' n) = _
-    rw [RankedSubspaceSystem.SubspaceSystemAction.filtration_action_convolution, (hc n).2.2.1]
-    aesop
+    exists_equivariant_asymptotic_model O.M (integratedStepPenalty Q (A p n))
+      ⟨(a n).toSubspaceSystemAction, (a n).subspaceRank⟩ (fix n)
+  have mass n := (c n).totalValuation.trans O.one
+  obtain ⟨M, ⟨W⟩⟩ := exists_ranked_system_ultralimit (hyperfilter ℕ) N mass
+  obtain ⟨U, cls, -⟩ := W.exists_ultralimit_realization mass
+  have hg (g : finitaryDigitAutomorphisms p) : ∀ᶠ n in (hyperfilter ℕ : Filter ℕ), g ∈ S n :=
+    Nat.hyperfilter_le_atTop (eventually_mem_initial_span_stabilizer g)
+  let bn n : SubspaceSystemAction (S n) (N n) := ⟨(b n).toSubspaceSystemAction, (b n).subspaceRank⟩
+  obtain ⟨B, hB⟩ := W.exists_equivariant_group_action mass S hg bn
+  refine ⟨⟨N, c, V', fun n ↦ (hc n).1, ⟨M, B, W.totalValuation mass⟩, U, ?_, ?_⟩⟩
+  · intro g ι _ T
+    change U.inducedValuation _ = (B.hom g).app ι (U.inducedValuation _)
+    simp only [cls]
+    exact hB g ι _ _ ((hg g).mono fun n hn ↦ ⟨hn, (hc n).2.1 ⟨g, hn⟩ ι T⟩)
+  · intro g x shift hx
+    let π n : S n := if h : g ∈ S n then ⟨g, h⟩ else 1
+    refine (U.action_ultraproduct_filtration (b := ⟨B.toSubspaceSystemAction, B.subspaceRank⟩)
+      (φ := fun n ↦ (b n).hom (π n)) (fun n ↦ (b n).subspaceRank (π n)) ?_ hx).trans
+      ((U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr ?_)
+    · intro T
+      simpa only [cls] using (hB g Unit T _ ((hg g).mono fun n hn ↦ ⟨hn, by simp [π, hn, bn]⟩)).symm
+    · refine (hg g).mono fun n hn ↦ ?_
+      change (b n).actOnFiltration2 (π n) ((c n).actOnFiltration2 (x n) ⊞₂ V' n) = _
+      rw [show π n = ⟨g, hn⟩ by simp [π, hn],
+        RankedSubspaceSystem.SubspaceSystemAction.filtration_action_convolution, (hc n).2.2.1]
+      exact congrArg (· ⊞₂ V' n) (ValuedFiltration.ext (funext fun t ↦
+        ((hc n).2.1 ⟨g, hn⟩ Unit ((x n).step t)).symm))
 
 namespace EquivariantLimitData
 variable (T : EquivariantLimitData O Q)
 def d : EquivariantRankMorphism O.a T.Ω.a := ⟨T.U.inducedRankedMorphism T.c, T.commutes_with_action⟩
-def low (φ : DigitCovector p) n := (T.c n).actOnFiltration2 (integratedStepPenalty Q (A p n ⊓ LinearMap.ker φ)) ⊞₂ T.V' n
-def H (φ : DigitCovector p) := T.U.filtrationUltralimit (T.low φ)
+def low (φ : DigitCovector p) n := (T.c n).actOnFiltration2 (integratedStepPenalty Q (A p n ⊓ ker φ)) ⊞₂ T.V' n
+def H φ := T.U.filtrationUltralimit (T.low φ)
 theorem map_filtration_eq_ultralimit_images (x : O.M.F) : T.d.actOnFiltration2 x = T.U.filtrationUltralimit fun n ↦ (T.c n).actOnFiltration2 x := T.U.induced_morphism_filtration_eq T.c x
-private theorem ultralimit_admissible_stage_image x : ValuedFiltration.IsUltrafilterTight (hyperfilter ℕ) fun n ↦ (T.c n).actOnFiltration2 x :=
-  RankedSubspaceSystem.LatticeUltralimit.ultrafilter_bounded_morphism_filtration T.c x
-private theorem inner_prod_ultralimit_eq_zero {x y : ∀ n, (T.N n).F} (hx : ValuedFiltration.IsUltrafilterTight (hyperfilter ℕ) x)
-    (hy : ValuedFiltration.IsUltrafilterTight (hyperfilter ℕ) y) (h : ∀ᶠ n in atTop, conePairing (x n) (y n) = 0) :
+private theorem ultralimit_admissible_stage_image x : IsUltrafilterTight (hyperfilter ℕ) fun n ↦ (T.c n).actOnFiltration2 x :=
+  LatticeUltralimit.ultrafilter_bounded_morphism_filtration T.c x
+private theorem inner_prod_ultralimit_eq_zero {x y : ∀ n, (T.N n).F} (hx : IsUltrafilterTight (hyperfilter ℕ) x)
+    (hy : IsUltrafilterTight (hyperfilter ℕ) y) (h : ∀ᶠ n in atTop, conePairing (x n) (y n) = 0) :
     conePairing (T.U.filtrationUltralimit x) (T.U.filtrationUltralimit y) = 0 :=
-  tendsto_nhds_unique ((T.U.subspaceLatticeUltraproduct Unit).ultralimit_extensionality hx hy)
-    (tendsto_const_nhds.congr' ((eventually_preserved_condition h).mono fun _ e ↦ e.symm))
+  tendsto_nhds_unique_of_eventuallyEq ((T.U.subspaceLatticeUltraproduct Unit).ultralimit_extensionality hx hy)
+    tendsto_const_nhds (Nat.hyperfilter_le_atTop h)
 variable (hQ : Q.HasNonpositivePairingOnFixedTail) {u v : DigitVector p} {φ ψ : DigitCovector p}
 include hQ
-theorem coordinate_opposite_shifted_kernel (h : φ u ≠ 0) : ∀ᶠ n in atTop, ValuedFiltration.IsOppositeFiltration ((T.c n).actOnFiltration2 (Q.F u)) (T.low φ n) :=
+theorem coordinate_opposite_shifted_kernel (h : φ u ≠ 0) : ∀ᶠ n in atTop, IsOppositeFiltration ((T.c n).actOnFiltration2 (Q.F u)) (T.low φ n) :=
   (eventually_mem_initial_coordinate_span u).mono fun n hn ↦ Top.coordinate_opposite_shifted_kernel hQ (T.transportByMap n) hn h
-theorem ultralimit_admissible_shifted_kernel (h : φ ≠ 0) : ValuedFiltration.IsUltrafilterTight (hyperfilter ℕ) (T.low φ) := by
-  obtain ⟨u, hu⟩ : ∃ u, φ u ≠ 0 := by
-    by_contra! e
-    bound
-  refine .tight_of_eventually_fixed_slope_measure (μ := (Q.F u).slopeMeasure.map Neg.neg) (eventually_preserved_condition ((T.coordinate_opposite_shifted_kernel hQ hu).mono fun n hn ↦ ?_))
+theorem ultralimit_admissible_shifted_kernel (h : φ ≠ 0) : IsUltrafilterTight (hyperfilter ℕ) (T.low φ) := by
+  obtain ⟨u, hu⟩ : ∃ u, φ u ≠ 0 := by simpa [Ne, LinearMap.ext_iff] using h
+  refine .tight_of_eventually_fixed_slope_measure (μ := (Q.F u).slopeMeasure.map Neg.neg) (Nat.hyperfilter_le_atTop ((T.coordinate_opposite_shifted_kernel hQ hu).mono fun n hn ↦ ?_))
   rw [hn.slopeMeasure, (T.c n).morphism_filtration_slope_measure]
-open ValuedFiltration in
-theorem opposite_pairs (h : φ u ≠ 0) : IsOppositeFiltration (T.d.actOnFiltration2 (Q.F u)) (T.H φ) := by
-  rw [IsOppositeFiltration, T.map_filtration_eq_ultralimit_images, H, ← ((T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_box (ultralimit_admissible_stage_image T _) (T.ultralimit_admissible_shifted_kernel hQ (by aesop))).2,
-    (T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr (y := fun _ ↦ const 0) (eventually_preserved_condition (T.coordinate_opposite_shifted_kernel hQ h)),
-    ((T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_const 0).2, ultralimit_cone_smul_compat]
 theorem inner_prod_zero_of_kernel_incidence (u0 : u ≠ 0) (h₀ : ψ u = 0) (h₁ : ψ v ≠ 0) :
     conePairing (T.d.actOnFiltration2 (Q.F u)) (T.d.actOnFiltration2 (Q.F v)) = 0 ∧ conePairing (T.d.actOnFiltration2 (Q.F u)) (T.H ψ) = 0 := by
   have ev := ((eventually_mem_initial_coordinate_span u).and (eventually_mem_initial_coordinate_span v)).mono fun n hn ↦
     Top.inner_prod_zero_of_kernel_incidence hQ (T.transportByMap n) hn.1 hn.2 u0 h₀ h₁
-  simp [map_filtration_eq_ultralimit_images]
+  simp only [map_filtration_eq_ultralimit_images]
   exact ⟨inner_prod_ultralimit_eq_zero T (ultralimit_admissible_stage_image T _) (ultralimit_admissible_stage_image T _) (ev.mono fun _ h ↦ h.1),
     inner_prod_ultralimit_eq_zero T (ultralimit_admissible_stage_image T _) (T.ultralimit_admissible_shifted_kernel hQ (by aesop)) (ev.mono fun _ h ↦ h.2)⟩
-theorem kernel_shift_conv_eq_inter (hφ : φ u ≠ 0) (h₀ : ψ u = 0) (h₁ : ψ v ≠ 0) :
-    conePairing (T.H φ) (T.H ψ) = 0 ∧ T.H φ ⊞₂ T.H ψ =
-      T.U.filtrationUltralimit fun n ↦
-        (T.c n).actOnFiltration2 (integratedStepPenalty Q (A p n ⊓ LinearMap.ker ψ ⊓ LinearMap.ker φ)) ⊞₂ T.V' n := by
-  have hFirstFunctionalNeZero : φ ≠ 0 := by aesop
-  have hSecondFunctionalCondition : ψ ≠ 0 := by aesop
-  have ev := ((eventually_mem_initial_coordinate_span u).and (eventually_mem_initial_coordinate_span v)).mono fun n hn ↦
-    Top.kernel_shift_conv_eq_inter hQ (T.transportByMap n) hn.1 hn.2 hφ h₀ h₁
-  refine ⟨inner_prod_ultralimit_eq_zero T (T.ultralimit_admissible_shifted_kernel hQ hFirstFunctionalNeZero) (T.ultralimit_admissible_shifted_kernel hQ hSecondFunctionalCondition) (ev.mono fun _ h ↦ h.1), ?_⟩
-  rw [H, H, ← ((T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_box (T.ultralimit_admissible_shifted_kernel hQ hFirstFunctionalNeZero) (T.ultralimit_admissible_shifted_kernel hQ hSecondFunctionalCondition)).2]
-  exact (T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr (eventually_preserved_condition (ev.mono fun _ h ↦ h.2))
-theorem act_ultralimit_kernel (g : finitaryDigitAutomorphisms p) (h : φ ≠ 0) : T.Ω.a.actOnFiltration2 g (T.H φ) = T.H (contragredientAction g φ) := by
-  refine (T.act_shifted_ultralimit g (fun n ↦ integratedStepPenalty Q (A p n ⊓ LinearMap.ker φ)) (T.ultralimit_admissible_shifted_kernel hQ h)).trans ?_
-  refine (T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr (eventually_preserved_condition ((eventually_mem_initial_span_stabilizer g).mono fun n hn ↦ ?_))
-  simp [low]
-  rw [act_subspace_convolution hQ, map_inf_ker_of_mem_stabilizer hn]
-theorem map_coord_conv_of_kernel_incidence (u0 : u ≠ 0) (h₀ : ψ u = 0) (h₁ : ψ v ≠ 0) :
-    T.d.actOnFiltration2 (Q.F u ⊞₂ Q.F v) = T.d.actOnFiltration2 (Q.F u) ⊞₂ T.d.actOnFiltration2 (Q.F v) := by
-  have v0 : v ≠ 0 := by aesop
-  have out : u ∉ projectiveLineSubspace v := fun hu ↦ by
-    obtain ⟨r, rfl⟩ := mem_span_singleton.1 hu
-    simp_all
-  simp [map_filtration_eq_ultralimit_images]
-  rw [← ((T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_box (ultralimit_admissible_stage_image T _) (ultralimit_admissible_stage_image T _)).2]
-  exact (T.U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr
-    (eventually_preserved_condition (((eventually_mem_initial_coordinate_span u).and (eventually_mem_initial_coordinate_span v)).mono (fun n hn ↦ by
-    refine ValuedFiltration.map_box_of_dist_eq _ _ _ ((T.transportByMap n).model_dist_eq_of_pairing_add ?_)
-    have sourceCutLabel := (span_singleton_le_iff_mem _ _).2 hn.1
-    have localCharacterData := (span_singleton_le_iff_mem _ _).2 hn.2
-    rw [← subspace_conv_span_singleton hQ v0, ← subspace_conv_line_sup hQ out, ← subspace_conv_span_singleton hQ u0, cone_pairing_comm,
-      inner_prod_subspace_eq_of_le hQ (sup_le sourceCutLabel localCharacterData), cone_pairing_comm, inner_prod_subspace_eq_of_le hQ sourceCutLabel, cone_pairing_comm, inner_prod_subspace_eq_of_le hQ localCharacterData,
-      finrank_line_sup_of_not_mem out, finrank_span_singleton u0, finrank_span_singleton v0]
-    ring)))
-/-- The coordinate images and the limiting shifted kernels satisfy the projective pair conditions. -/
-theorem is_projective_pair_of_kernel_limits : IsProjectiveDigitRealization T.Ω.a (fun v ↦ T.d.actOnFiltration2 (Q.F v)) T.H where
-  vector_equivariant g v statusFlagWeight := by simp [← T.d.filtration_map_commutes_with_action, Q.vector_equivariant g v statusFlagWeight]
-  covector_equivariant g φ hφ := T.act_ultralimit_kernel hQ g hφ.1
-  vector_smul_invariant c d hc := by simp [Q.vector_smul_invariant c d hc]
-  covector_smul_invariant c φ hc := by
-    simp [H]
-    congr 1
-    funext n
-    simp [low, LinearMap.ker_smul φ c hc]
-  mean := (rank_morphism_filtration_mean (d := T.d.toRankPreservingSubspaceMorphism) (Q.F (e p 0))).trans Q.mean
-  opposite_pairs := T.opposite_pairs hQ (by simp)
-  basis_vector_pairing_zero := (T.inner_prod_zero_of_kernel_incidence hQ (ψ := coordinateCovector p 1) (digit_basis_vector_ne_zero 0) (by simp) (by simp)).1
-  basis_vector_dual_pairing_zero := (T.inner_prod_zero_of_kernel_incidence hQ (v := e p 1) (digit_basis_vector_ne_zero 0) (by simp) (by simp)).2
-  basis_dual_pairing_zero := (T.kernel_shift_conv_eq_inter hQ (u := e p 0) (v := e p 1) (by simp) (by simp) (by simp)).1
-  vector_basis_shear_box := by
-    rw [← T.map_coord_conv_of_kernel_incidence hQ (ψ := coordinateCovector p 1 - coordinateCovector p 0) (fun h ↦ by simpa using congrArg (coordinateCovector p 0) h) (by simp) (by simp),
-      ← T.map_coord_conv_of_kernel_incidence hQ (ψ := coordinateCovector p 1) (digit_basis_vector_ne_zero 0) (by simp) (by simp), Q.vector_basis_shear_box]
-  dual_basis_shear_box := by
-    have k : LinearMap.ker (coordinateCovector p 1) ⊓ LinearMap.ker (coordinateCovector p 0 + coordinateCovector p 1) =
-        LinearMap.ker (coordinateCovector p 1) ⊓ LinearMap.ker (coordinateCovector p 0) := by
-      aesop
-    rw [(T.kernel_shift_conv_eq_inter hQ (u := e p 0) (v := e p 1) (φ := coordinateCovector p 0 + coordinateCovector p 1) (by simp) (by simp)
-      (by simp)).2, (T.kernel_shift_conv_eq_inter hQ (u := e p 0) (v := e p 1) (by simp) (by simp) (by simp)).2]
-    grind
-open ValuedFiltration in
-theorem pairwise_split {n n' : O.M.F} (ho : IsOppositeFiltration n n') (hk : ∀ i, IsSplitAlongFiltration n n' (Q.F (e p i))) :
-    IsOppositeFiltration (T.d.actOnFiltration2 n) (T.d.actOnFiltration2 n') ∧
-      ∀ i, IsSplitAlongFiltration (T.d.actOnFiltration2 n) (T.d.actOnFiltration2 n') (T.H (coordinateCovector p i)) := by
-  have hStageOppositeCompatibility : ∀ i m, IsOppositeFiltration ((T.c m).actOnFiltration2 n) ((T.c m).actOnFiltration2 n') ∧
-      IsSplitAlongFiltration ((T.c m).actOnFiltration2 n) ((T.c m).actOnFiltration2 n') (T.low (coordinateCovector p i) m) := fun i m ↦
-    shift_preserves_opposite_compatibility (T.transportByMap m) ho (supported_conv_compatible_of_basis hQ ho hk _)
-      (by rw [supported_inf_coord_ker]
-          exact supported_conv_compatible_of_basis hQ ho hk _)
-  have o : IsOppositeFiltration (T.d.actOnFiltration2 n) (T.d.actOnFiltration2 n') := T.U.opposite_ultraproduct_morphism_eventually T.c (.of_forall fun m ↦ (hStageOppositeCompatibility 0 m).1)
-  refine ⟨o, fun i ↦ (IsOppositeFiltration.is_split_along_iff_pairing_sum_zero o _).2 ?_⟩
-  have hi : coordinateCovector p i ≠ 0 := fun z ↦ by simpa using congrArg (· (e p i)) z
-  rw [map_filtration_eq_ultralimit_images, map_filtration_eq_ultralimit_images]
-  exact tendsto_nhds_unique (((T.U.subspaceLatticeUltraproduct Unit).ultralimit_extensionality (T.ultralimit_admissible_shifted_kernel hQ hi) (ultralimit_admissible_stage_image T n)).add
-    ((T.U.subspaceLatticeUltraproduct Unit).ultralimit_extensionality (T.ultralimit_admissible_shifted_kernel hQ hi) (ultralimit_admissible_stage_image T n')))
-    (tendsto_const_nhds.congr fun m ↦ (((hStageOppositeCompatibility i m).1.is_split_along_iff_pairing_sum_zero _).1 (hStageOppositeCompatibility i m).2).symm)
-
+/-- The coordinate images and limiting shifted kernels form a projective pair. -/
+theorem is_projective_pair_of_kernel_limits :
+    IsProjectiveDigitRealization T.Ω.a (fun v ↦ T.d.actOnFiltration2 (Q.F v)) T.H := by
+  let L := T.U.subspaceLatticeUltraproduct Unit
+  let u := e p 0
+  let v := e p 1
+  let φ := coordinateCovector p 0
+  let ψ := coordinateCovector p 1
+  have u0 : u ≠ 0 := digit_basis_vector_ne_zero 0
+  have hu : ψ u = 0 := by simp [ψ, u]
+  have hv : ψ v ≠ 0 := coordinate_covector_basis_self_ne_zero 1
+  have pair := T.inner_prod_zero_of_kernel_incidence hQ u0 hu hv
+  have kernels (θ : DigitCovector p) (hθ : θ u ≠ 0) :
+      conePairing (T.H θ) (T.H ψ) = 0 ∧ T.H θ ⊞₂ T.H ψ =
+        L.filtrationUltralimit (fun n ↦
+          (T.c n).actOnFiltration2 (integratedStepPenalty Q (A p n ⊓ ker ψ ⊓ ker θ)) ⊞₂ T.V' n) := by
+    have ev := ((eventually_mem_initial_coordinate_span u).and (eventually_mem_initial_coordinate_span v)).mono
+      fun n hn ↦ Top.kernel_shift_conv_eq_inter hQ (T.transportByMap n) hn.1 hn.2 hθ hu hv
+    have ht := T.ultralimit_admissible_shifted_kernel hQ (mt (congrArg (· u)) hθ)
+    have hs := T.ultralimit_admissible_shifted_kernel hQ (coordinate_covector_is_finite 1).1
+    exact ⟨inner_prod_ultralimit_eq_zero T ht hs (ev.mono fun _ h ↦ h.1),
+      (L.filtration_ultralimit_box ht hs).2.symm.trans
+        (L.filtration_ultralimit_congr (Nat.hyperfilter_le_atTop (ev.mono fun _ h ↦ h.2)))⟩
+  have base := kernels φ (coordinate_covector_basis_self_ne_zero 0)
+  -- A vanishing pairing of the images makes the rank morphism preserve this box.
+  have mapBox {x y : DigitVector p} {θ : DigitCovector p}
+      (x0 : x ≠ 0) (hx : θ x = 0) (hy : θ y ≠ 0) :
+      T.d.actOnFiltration2 (Q.F x ⊞₂ Q.F y) =
+        T.d.actOnFiltration2 (Q.F x) ⊞₂ T.d.actOnFiltration2 (Q.F y) :=
+    map_box_eq_of_pairing_le T.d.toRankPreservingSubspaceMorphism
+      ((T.inner_prod_zero_of_kernel_incidence hQ x0 hx hy).1.le.trans
+        (coordinate_inner_prod_nonneg Q x0 fun e ↦ hy ((congrArg θ e).trans (map_zero θ))))
+  exact {
+    vector_equivariant := fun g w hw ↦ by simp [← T.d.filtration_map_commutes_with_action, Q.vector_equivariant g w hw]
+    covector_equivariant := fun g θ hθ ↦ by
+      refine (T.act_shifted_ultralimit g _ (T.ultralimit_admissible_shifted_kernel hQ hθ.1)).trans
+        (L.filtration_ultralimit_congr ?_)
+      refine Eventually.mono (Nat.hyperfilter_le_atTop (eventually_mem_initial_span_stabilizer g)) fun n hn ↦ ?_
+      simp [low, act_subspace_convolution hQ, map_inf_ker_of_mem_stabilizer hn]
+    vector_smul_invariant := fun c w h ↦ by simp [Q.vector_smul_invariant c w h]
+    covector_smul_invariant := fun c θ h ↦
+      congrArg T.U.filtrationUltralimit (funext fun n ↦ by simp [low, ker_smul θ c h])
+    mean := (T.d.toRankPreservingSubspaceMorphism.morphism_filtration_first_moment _).trans Q.mean
+    opposite_pairs := by
+      rw [T.map_filtration_eq_ultralimit_images]
+      exact L.opposite_ultraproduct_of_eventually (ultralimit_admissible_stage_image T _)
+        (T.ultralimit_admissible_shifted_kernel hQ (coordinate_covector_is_finite 0).1)
+        (Nat.hyperfilter_le_atTop (T.coordinate_opposite_shifted_kernel hQ (by simp)))
+    basis_vector_pairing_zero := pair.1
+    basis_vector_dual_pairing_zero := pair.2
+    basis_dual_pairing_zero := base.1
+    vector_basis_shear_box := by
+      rw [← mapBox (θ := coordinateCovector p 1 - coordinateCovector p 0)
+        (fun h ↦ by simpa using congrArg (coordinateCovector p 0) h) (by simp) (by simp),
+        ← mapBox u0 hu hv, Q.vector_basis_shear_box]
+    dual_basis_shear_box := by
+      have k : ker ψ ⊓ ker (φ + ψ) = ker ψ ⊓ ker φ := by
+        ext z
+        simp +contextual
+      rw [(kernels (φ + ψ) (by simp [φ, ψ, u])).2, base.2]
+      simp only [inf_assoc, k] }
 end EquivariantLimitData
+end Top
 
-/-- Extends the lifted lines to a projective configuration, with compatible extensions of every related configuration. -/
-theorem exists_extend_lines_to_projective_pair (O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)) (Q : PrimalDigitRealization O.a) (hQ : Q.HasNonpositivePairingOnFixedTail) :
-    ∃ (O' : EquivariantRankedObject K (finitaryDigitAutomorphisms p)) (d : EquivariantRankMorphism O.a O'.a) (P : ProjectiveDigitRealization O'.a),
-      (∀ v ≠ 0, P.F v = d.actOnFiltration2 (Q.F v)) ∧
-      ∀ G : ProjectiveDigitRealization O.a, Q.IsParallelCompatible G →
-        ∃ G' : ProjectiveDigitRealization O'.a, d.RelatesRealizations G G' ∧ ProjectiveDigitRealization.AreCompatibleRealizations G' P := by
-  obtain ⟨T⟩ := nonempty_equivariant_limit_data (O := O) hQ
-  refine ⟨T.Ω, T.d, (T.is_projective_pair_of_kernel_limits hQ).linearProductPullback, fun v _ ↦ rfl, fun G hG ↦ ?_⟩
-  obtain ⟨o, hk⟩ := T.pairwise_split hQ G.opposite_pairs (line_compatible_of_lifted_relation hG)
-  exact ⟨G.map T.d o, ⟨rfl, rfl⟩, ProjectiveDigitRealization.AreCompatibleRealizations.symm
-    ⟨(map_parallel_and_pairing_eq (d := T.d.toRankPreservingSubspaceMorphism) o (line_compatible_of_lifted_relation hG 0)).1, hk 0,
-      (map_parallel_and_pairing_eq (d := T.d.toRankPreservingSubspaceMorphism) o (line_compatible_of_lifted_relation hG 1)).1, hk 1⟩⟩
-end Shukta.DigitFiltrations.Top
-end
-open Filter Topology MeasureTheory
-open scoped NNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations
-open MetricCone CompleteCAT0Space
+open ProjectiveDigitRealization _root_.Shukta.DigitFiltrations.Top
 
-variable {K : Type} [Field K] {p : ℕ} [Fact p.Prime]
-open ProjectiveDigitRealization
 theorem PrimalDigitRealization.exists_extend_lines_to_projective_pair (O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)) (Q : PrimalDigitRealization O.a) (hQ : Q.HasNonpositivePairingOnFixedTail) :
     ∃ (O' : EquivariantRankedObject K (finitaryDigitAutomorphisms p)) (d : EquivariantRankMorphism O.a O'.a) (P : ProjectiveDigitRealization O'.a),
       (∀ v ≠ 0, P.F v = d.actOnFiltration2 (Q.F v)) ∧
-      ∀ G : ProjectiveDigitRealization O.a, Q.IsParallelCompatible G → ∃ G' : ProjectiveDigitRealization O'.a, d.RelatesRealizations G G' ∧ AreCompatibleRealizations G' P :=
-  Top.exists_extend_lines_to_projective_pair O Q hQ
+      ∀ G : ProjectiveDigitRealization O.a, Q.IsParallelCompatible G → ∃ G' : ProjectiveDigitRealization O'.a, d.RelatesRealizations G G' ∧ AreCompatibleRealizations G' P := by
+  obtain ⟨T⟩ := nonempty_equivariant_limit_data (O := O) hQ
+  let d := T.d
+  refine ⟨T.Ω, d, (T.is_projective_pair_of_kernel_limits hQ).linearProductPullback, fun _ _ ↦ rfl, fun G hG ↦ ?_⟩
+  have lines := line_compatible_of_lifted_relation hG
+  have ho := G.opposite_pairs
+  have supported := supported_conv_compatible_of_basis hQ ho lines
+  have stage i n := shift_preserves_opposite_compatibility (T.transportByMap n) ho
+    (supported (Finset.range n))
+    (x := integratedStepPenalty Q (A p n ⊓ LinearMap.ker (coordinateCovector p i)))
+    (by rw [supported_inf_coord_ker]; exact supported _)
+  have o := T.U.opposite_ultraproduct_morphism_eventually T.c (.of_forall fun n ↦ (stage 0 n).1)
+  have split i : IsSplitAlongFiltration (T.d.actOnFiltration2 (G.f 0)) (T.d.actOnFiltration2 (G.h 0))
+      (T.H (coordinateCovector p i)) := by
+    rw [T.map_filtration_eq_ultralimit_images, T.map_filtration_eq_ultralimit_images]
+    exact AtomlessApproximation.compatible_filtration_ultralimit (T.U.subspaceLatticeUltraproduct Unit)
+      (T.ultralimit_admissible_stage_image _) (T.ultralimit_admissible_stage_image _)
+      (T.ultralimit_admissible_shifted_kernel hQ (coordinate_covector_is_finite i).1)
+      (fun n ↦ (stage i n).1) fun n ↦ (stage i n).2
+  have parallel i := (map_parallel_and_pairing_eq _ o (lines i)).1
+  exact ⟨G.map d o, ⟨rfl, rfl⟩, AreCompatibleRealizations.symm ⟨parallel 0, split 0, parallel 1, split 1⟩⟩
 end Shukta.DigitFiltrations
 end
 end

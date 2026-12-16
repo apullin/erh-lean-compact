@@ -132,9 +132,6 @@ theorem exists_finite_biorthogonal_covectors {n : ℕ} v (statusFlagWeight : Lin
     lt_of_not_ge fun h ↦ hm (hN m h j)
   exact ⟨fun i ↦ φ i ∘ₗ F, fun i ↦ ⟨DFunLike.ne_iff.2 ⟨v i, by simp_all⟩,
     (eventually_ge_atTop N).mono fun m hm ↦ by simp [F, e, not_lt.2 hm]⟩, fun i j ↦ by simp_all⟩
-/-- Linearly independent digit covectors have digit vectors with Kronecker-delta evaluations. -/
-theorem exists_digit_vectors_dual_to_covectors {n} (φ : Fin n → DigitCovector p) (hφ : LinearIndependent (ZMod p) φ) :
-    ∃ v : Fin n → DigitVector p, ∀ i j, φ i (v j) = if i = j then 1 else 0 := LinearFrames.exists_dual_frame_vectors φ hφ
 /-- A finitary automorphism realizes a projective triple map on vector and covector representatives and fixes the remaining basis coordinates. -/
 theorem finitaryDigitAutomorphisms.exists_finitary_projective_triple_map {s t u s' t' u' : OnePoint (ZMod p)} (h₁ : s ≠ t) (h₂ : s ≠ u) (h₃ : t ≠ u)
     (h₁' : s' ≠ t') (h₂' : s' ≠ u') (h₃' : t' ≠ u') :
@@ -306,7 +303,7 @@ theorem scalar_extension_compatibility (ι : ℕ ↪ ℕ) : ∃ c : ℕ → fini
   · obtain ⟨N, hN⟩ := eventually_atTop.1 g.2
     filter_upwards [eventually_ge_atTop N, eventually_all.2 fun m : Fin N ↦ hv (g.1 (e p m))] with n hn h
     refine mul_inv_eq_iff_eq_mul.2 (finitaryDigitAutomorphisms.digit_basis_ext fun m ↦ ?_)
-    simp only [LinearEquiv.mul_apply, c]
+    simp only [c]
     rcases lt_or_ge m N with hm | hm
     · simpa [hs n m (hm.trans_le hn), ← embed_digit_vector_basis, reindex_finitary_apply_embed] using h ⟨m, hm⟩
     · simp [hN m hm]
@@ -458,8 +455,8 @@ theorem is_biorthogonal_pair_basis {i j : ℕ} (h : i ≠ j) : IsBiorthogonalPai
 /-- Distinct projective points and their cross-assigned annihilating covectors form a biorthogonal pair. -/
 theorem is_biorthogonal_pair_projective {s t : OnePoint (ZMod p)} (h : s ≠ t) :
     IsBiorthogonalPair (projectiveDigitVector s) (projectiveDigitVector t) (projectiveDigitCovector t) (projectiveDigitCovector s) :=
-  ⟨projective_covector_is_finite t, projective_covector_is_finite s, fun h' ↦ h (projective_covector_eval_eq_zero_iff.mp h').symm,
-    fun h' ↦ h (projective_covector_eval_eq_zero_iff.mp h'), projective_covector_eval_eq_zero_iff.mpr rfl, projective_covector_eval_eq_zero_iff.mpr rfl⟩
+  ⟨projective_covector_is_finite t, projective_covector_is_finite s, projective_covector_eval_eq_zero_iff.not.mpr h.symm,
+    projective_covector_eval_eq_zero_iff.not.mpr h, projective_covector_eval_eq_zero_iff.mpr rfl, projective_covector_eval_eq_zero_iff.mpr rfl⟩
 open Submodule in
 theorem span_pair_eq_span_add_smul {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (x y : V) (c : k) :
     span k {x, y} = span k {x + c • y, y} := by
@@ -493,7 +490,7 @@ theorem exists_biorthogonal_pair_of_indep (h : LinearIndependent (ZMod p) ![u, v
 /-- Independent finite covectors can be completed by vectors forming a normalized biorthogonal pair. -/
 theorem exists_biorthogonal_pair_of_dual_indep (hφ : IsFiniteNonzeroCovector p φ) (hψ : IsFiniteNonzeroCovector p ψ)
     (h : LinearIndependent (ZMod p) ![φ, ψ]) : ∃ u v, IsBiorthogonalPair u v φ ψ ∧ φ u = 1 ∧ ψ v = 1 := by
-  obtain ⟨w, hw⟩ := exists_digit_vectors_dual_to_covectors (n := 2) ![φ, ψ] h
+  obtain ⟨w, hw⟩ := LinearFrames.exists_dual_frame_vectors ![φ, ψ] h
   simp at hw
   exact ⟨w 0, w 1, ⟨hφ, hψ, by simp_all, by simp_all, hw.1.2, hw.2.1⟩, hw.1.1, hw.2.2⟩
 /-- A nonzero vector in the kernel of a linear form is independent of a vector on which that form is nonzero. -/

@@ -49,9 +49,6 @@ namespace DigitFiltrationModel
 variable {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} (B : DigitFiltrationModel p M) {γ γ'} (hγ : IsDigitWeight p γ)
   (hγ' : IsDigitWeight p γ')
 
-theorem realization_zero_test_function {d} (hd : d ≠ 0) : B.F 0 d = 0 := by
-  simpa using B.vector_smul_invariant (IsDigitWeight.const 1) 0 hd
-
 include hγ hγ'
 
 /-- The squared distance between two realizations on the same line is the integral of the squared weight difference. -/
@@ -214,15 +211,6 @@ theorem two_basis_shift_pairing_formula {y y'} (hy : O.IsTableOrthogonal g y) (h
   rw [l₀.2, l₁.2, lx.2, smul_box_smul_same, box_assoc_of_orthogonal_opposite hOppositeFlagPair (q.1.smul _) ((hy 0).1.box hOppositeFlagPair (hy' 0).1) (z _)
     (by rw [FlatLocus.pairing_box_eq_add_of_flat_locus hOppositeFlagPair (hy 0).1 (hy' 0).1, (hy 0).2, (hy' 0).2, add_zero])]
 
-/-- Pairings and convolutions of two orthogonally shifted copies of the first lifted basis term split into basis and shift contributions. -/
-theorem box_and_pairing_single_basis_shifts {y y'} (hy : O.IsTableOrthogonal g y) (hy' : O.IsTableOrthogonal g y') (a a' : ℝ≥0) :
-    conePairing (a • O.G' (basisImage g 0) ⊞₂ y) (a' • O.G' (basisImage g 0) ⊞₂ y') = a * a' * (j * windowLogWidth η) + conePairing y y' ∧
-    (a • O.G' (basisImage g 0) ⊞₂ y) ⊞₂ (a' • O.G' (basisImage g 0) ⊞₂ y') =
-      (a + a') • O.G' (basisImage g 0) ⊞₂ (y ⊞₂ y') := by
-  obtain ⟨e₁, e₂⟩ := O.two_basis_shift_pairing_formula h hG hy hy' a 0 a' 0
-  simp [box_zero_right, cone_pairing_smul_left, cone_pairing_smul_right, smul_box_smul_same, O.embedded_lift_self_pairing h hG] at e₁ e₂
-  grind
-
 /-- Convolution of two orthogonally shifted lifted basis terms separates into the basis convolution and the convolution of the shifts. -/
 theorem box_reorder_two_lifted_basis_terms {y y'} (hy : O.IsTableOrthogonal g y) (hy' : O.IsTableOrthogonal g y') (a b : ℝ≥0) :
     (a • O.G' (basisImage g 0) ⊞₂ y) ⊞₂ (b • O.G' (basisImage g 1) ⊞₂ y') =
@@ -264,8 +252,6 @@ theorem successor_model_dist_sq_eq_l2 (h : FlatLocus p η l) :
   ring
 end LiftBasisCoordinates
 
-private theorem integral_sq_sub_eq_zero_of_ae_eq {γ γ' : ℝ → ℝ≥0} {m : Measure ℝ} (e : γ =ᵐ[m] γ') :
-    ∫ μ, ((γ μ : ℝ) - γ' μ) ^ 2 ∂m = 0 := integral_eq_zero_of_ae (e.mono fun μ hμ ↦ by simp_all)
 section Limits
 variable {X : Type} [MetricSpace X] {x y : ℕ → X} {a b : X}
 private theorem tendsto_of_dist_sq_tendsto_zero {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0)) (hx : ∀ n, dist
@@ -274,9 +260,6 @@ private theorem tendsto_of_dist_sq_tendsto_zero {r : ℕ → ℝ} (hr : Tendsto 
   rw [tendsto_iff_dist_tendsto_zero]
   simpa [← hx] using hr.sqrt
 variable [MetricCone X]
-private theorem ultralimit_extensionality (hx : Tendsto x atTop (𝓝 a)) b :
-    Tendsto (fun n ↦ conePairing (x n) b) atTop (𝓝 (conePairing a b)) := (((continuous_cone_pairing (X := X)).comp
-      (continuous_id.prodMk continuous_const)).tendsto a).comp hx
 private theorem tendsto_box [CompleteCAT0Space X] (hx : Tendsto x atTop (𝓝 a)) (hy : Tendsto y atTop
     (𝓝 b)) :
     Tendsto (fun n ↦ x n ⊞₂ y n) atTop (𝓝 (a ⊞₂ b)) := tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
@@ -305,12 +288,12 @@ private theorem nonnegative_of_equiv_successor_model (h : FlatLocus p η l) {ϱ 
 end Helpers
 
 namespace SuccessorFiltrationRealization
-open SuccessorBasisFiltrations hiding real_filtration_degree_smul
+open SuccessorBasisFiltrations
 open LiftBasisCoordinates
 variable [W.IsDense] (O : SuccessorFiltrationRealization D η l G) (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
 include h hG
 theorem up_is_zero_weight_lift : O.Lift 1 0 (G.up (j + 1)) := ⟨IsDigitWeight.const 0, (hG.up_filtration_properties h j.le_succ).1, by simpa using (hG.up_filtration_properties h j.le_succ).2.2.1,
-    fun L hL ↦ by simp [up_filtration_self_pairing h hG hL], by rw [O.Z.realization_zero_test_function first_residue_basis_ne_zero, box_zero_right, one_smul],
+    fun L hL ↦ by simp [up_filtration_self_pairing h hG hL], by rw [show O.Z.F 0 (Finsupp.single 0 1 : DigitVector p) = 0 from by simpa using O.Z.vector_smul_invariant (IsDigitWeight.const 1) 0 first_residue_basis_ne_zero, box_zero_right, one_smul],
     fun L hL ↦ (hG.prepend_and_up_equiv_weighted h hL).2⟩
 theorem successor_is_unit_weight_lift : O.Lift 1 1 (prependDigitFiltration G) := ⟨IsDigitWeight.const 1, hG.successor_filtration_regular h, by simpa using hG.prepend_digit_le_full h,
       fun L hL ↦ by simp [(hG.prepend_pairings_and_box_nonnegative h hL).1],
@@ -333,10 +316,12 @@ private theorem Lift.stepBoxUnion_mem_sublattice (hq : O.Lift ϱ γ q) : q (eval
   simpa only [identity_basis_image] using (hq.lift_eventually_shear_matched h hG 1 0).stepBoxUnion_mem_sublattice
 theorem Lift.cone_pairing_eq_joint_moment (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') {L} (hL : IsLocallyUniform L) :
     conePairing (q L) (q' L) = ϱ * shiftLevelAlt * (j * windowLogWidth η) + ∫ μ, (γ μ * γ' μ : ℝ) ∂logDigitMeasure p := by
-  have pl := O.box_and_pairing_single_basis_shifts h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ shiftLevelAlt
-  simp [identity_basis_image] at pl
+  obtain ⟨e1, -⟩ := O.two_basis_shift_pairing_formula h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ 0 shiftLevelAlt 0
+  simp [box_zero_right, cone_pairing_smul_left, cone_pairing_smul_right, O.embedded_lift_self_pairing h hG] at e1
+  simp [identity_basis_image] at e1
   rw [Eqv.cone_pairing_eq_joint_moment hq.is_equivariant_replication_family.eqv hq'.is_equivariant_replication_family.eqv (standard_even_eval_uniform 0) hL, ← O.embedding_pairing_on_matched_closure h hG (hq.stepBoxUnion_mem_sublattice h hG) (hq'.stepBoxUnion_mem_sublattice h hG),
-    hq.gradedTarget, hq'.gradedTarget, pl.1, O.Z.vector_pairing_eq_basis_pairing hq.filtrationEntropyProfile hq'.filtrationEntropyProfile first_residue_basis_ne_zero, O.slopeMeasure h hG]
+    hq.gradedTarget, hq'.gradedTarget, e1, O.Z.vector_pairing_eq_basis_pairing hq.filtrationEntropyProfile hq'.filtrationEntropyProfile first_residue_basis_ne_zero, O.slopeMeasure h hG]
+  ring
 theorem Lift.dist_eq_scaled_dist (hq : O.Lift ϱ γ q) (hq' : O.Lift ϱ γ' q') {L} (hL : IsLocallyUniform L) :
     dist (q L) (q' L) = dist (degreeDefect D η l j ϱ γ L) (degreeDefect D η l j ϱ γ' L) := by
   rw [← pow_left_inj₀ dist_nonneg dist_nonneg two_ne_zero]
@@ -347,7 +332,7 @@ theorem Lift.eq_of_same_limit_data (hq : O.Lift ϱ γ q) (hq' : O.Lift ϱ γ' q'
     (hL : IsLocallyUniform L) :
     q L = q' L := by
   rw [← dist_eq_zero, hq.dist_eq_scaled_dist h hG hq' hL, ← pow_eq_zero_iff two_ne_zero,
-    successor_model_dist_sq_eq_l2 hq.filtrationEntropyProfile hq'.filtrationEntropyProfile hL h, integral_sq_sub_eq_zero_of_ae_eq e]
+    successor_model_dist_sq_eq_l2 hq.filtrationEntropyProfile hq'.filtrationEntropyProfile hL h, integral_eq_zero_of_ae (e.mono fun μ hμ ↦ by simp_all)]
 theorem Lift.toActionUnit (hq : O.Lift ϱ γ q) (β : (ZMod (p ^ (j + 1)))ˣ) {L} (hL : IsLocallyUniform L) :
     q (fun ω ↦ β * L ω) = q L := by
   have hd : zmodBaseDigit p 0 (β : ZMod (p ^ (j + 1))) ≠ 0 := by
@@ -367,7 +352,6 @@ theorem Lift.toActionUnit (hq : O.Lift ϱ γ q) (β : (ZMod (p ^ (j + 1)))ˣ) {L
     rw [hq.embed_lift_eval_eq_up_box_line h hG ha, hq.gradedTarget, G', G', fa,
       (hG.up_filtration_properties h j.le_succ).2.2.2.1 β _ (standard_even_eval_uniform 0), hExpLogEquality, reduce_residue_vector_smul, reduce_residue_basis_vector,
           O.Z.F_smul_vector_of_ne_zero hq.filtrationEntropyProfile hd])]
-set_option linter.unusedSectionVars false in
 theorem Lift.smul (hq : O.Lift ϱ γ q) (c : ℝ≥0) : O.Lift (c * ϱ) (c • γ) fun E ↦ c • q E := ⟨hq.filtrationEntropyProfile.smul c, ⟨hq.is_equivariant_replication_family.eqv.smul c, fun E hE u hu ↦
       (cone_pairing_smul_left c _ _).trans_le (mul_nonpos_of_nonneg_of_nonpos c.2 (hq.is_equivariant_replication_family.replication_bound E hE u hu))⟩,
     by simpa only [smul_smul] using hq.le.smul c,
@@ -391,8 +375,9 @@ theorem Lift.box (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') : O.L
     (γ + γ') fun E ↦ q E ⊞₂ q' E := by
   have hN : ∀ L, IsLocallyUniform L → IsNonpositiveOnFixedPoints (q L ⊞₂ q' L) := fun L hL ↦
     nonnegative_of_equiv_successor_model hL h (hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile) (hq.segment_relation_box_indep_factor h hG hq' hL)
-  have pl := O.box_and_pairing_single_basis_shifts h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ shiftLevelAlt
-  simp [identity_basis_image] at pl
+  obtain ⟨-, e2⟩ := O.two_basis_shift_pairing_formula h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ 0 shiftLevelAlt 0
+  simp [box_zero_right, smul_box_smul_same] at e2
+  simp [identity_basis_image] at e2
   refine ⟨hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile, ⟨hq.is_equivariant_replication_family.eqv.box hq'.is_equivariant_replication_family.eqv, hN⟩, fun E E' hE ↦ ?_, fun L hL ↦ ?_,
     ?_, fun L hL ↦ hq.segment_relation_box_indep_factor h hG hq' hL⟩
   · have hS : IsLocallyUniform (commonRefinement (fun ω ↦ E ω + E' ω) E') := hE.joint_uniform_add_fiberwise id
@@ -413,7 +398,7 @@ theorem Lift.box (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') : O.L
     simp at u
     push_cast
     linarith
-  · rw [O.embedding_box_on_matched_closure h hG (hq.stepBoxUnion_mem_sublattice h hG) (hq'.stepBoxUnion_mem_sublattice h hG), hq.gradedTarget, hq'.gradedTarget, pl.2,
+  · rw [O.embedding_box_on_matched_closure h hG (hq.stepBoxUnion_mem_sublattice h hG) (hq'.stepBoxUnion_mem_sublattice h hG), hq.gradedTarget, hq'.gradedTarget, e2,
         O.Z.F_add_weight_eq_box hq.filtrationEntropyProfile hq'.filtrationEntropyProfile first_residue_basis_ne_zero]
 /-- For a fixed base coefficient, admissible weights admitting lifts are closed under the stated squared integral convergence. -/
 theorem exists_lift_of_weight_l2_limit {weightSequence : ℕ → ℝ → ℝ≥0} {qs : ℕ → PrimePowerFiltration W (j + 1)} (hq : ∀ n, O.Lift ϱ (weightSequence n)
@@ -433,7 +418,8 @@ theorem exists_lift_of_weight_l2_limit {weightSequence : ℕ → ℝ → ℝ≥0
       fun n ↦ (hq n).is_equivariant_replication_family.eqv g E hE).limUnder_eq.symm
   · exact tendsto_nhds_unique (tendsto_box (ql (hE.joint_uniform_add_fiberwise id).joint_uniform_fst) tendsto_const_nhds)
       ((tendsto_box (ql hE.joint_uniform_fst) tendsto_const_nhds).congr fun n ↦ ((hq n).le E E' hE).symm)
-  · exact tendsto_nhds_unique (ultralimit_extensionality (ql hL) _)
+  · exact tendsto_nhds_unique ((((continuous_cone_pairing (X := _)).comp
+      (continuous_id.prodMk continuous_const)).tendsto _).comp (ql hL))
       (tendsto_const_nhds.congr fun n ↦ ((hq n).pairing_up_eq_scaled_base_mass L hL).symm)
   · exact tendsto_nhds_unique (O.T.gradedTarget.lipschitz_filtration_morphism.continuous.tendsto _ |>.comp (ql (standard_even_eval_uniform 0)))
       ((tendsto_box tendsto_const_nhds (tendsto_of_dist_sq_tendsto_zero e fun n ↦ by

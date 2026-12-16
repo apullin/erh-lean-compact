@@ -43,11 +43,6 @@ theorem is_digit_weight_finset_sum {ι : Type} {s : Finset ι} {γ : ι → ℝ 
     (h : ∀ i ∈ s, IsDigitWeight p (γ i)) :
     IsDigitWeight p (∑ i ∈ s, γ i) :=
   Finset.sum_induction _ (IsDigitWeight p) (fun _ _ => IsDigitWeight.add) isDigitWeight_zero h
-section Disjoint
-variable (hd : ∀ l ∈ Λ, ∀ l' ∈ Λ, l < l' → windowUpperEndpoint η l ≤ lo η l')
-include hd
-end Disjoint
-
 theorem uniform_full_digit_tuple {σ : Type} [Fintype σ] [DecidableEq σ] {E : σ → DigitSampleSpace → ZMod (p ^ n)}
     (hE : IsLocallyUniform fun ω α => E α ω) : IsLocallyUniform fun ω (q : σ × Fin n) => zmodBaseDigit p q.2 (E q.1 ω) :=
   hE.comp (equal_fiber_sizes_of_equiv (((Equiv.refl σ).arrowCongr (.ofBijective _ (bijective_prime_power_digit_expansion n))).trans
@@ -107,13 +102,6 @@ structure HasDisjointFlatWindows (p : ℕ) (η : ℝ) (Λ : Finset ℝ) : Prop w
   par : ∀ l ∈ Λ, FlatLocus p η l
   disjoint_base_supports : ∀ l ∈ Λ, ∀ l' ∈ Λ, l < l' → windowUpperEndpoint η l ≤ lo η l'
 
-variable (T : ∀ l : Λ, FiniteFiltrationAssembly D n η l) (E : DigitSampleSpace → ZMod (p ^ n))
-variable [W.IsDense] {E} (hE : IsLocallyUniform E)
-include hE
-variable {T} (h : HasDisjointFlatWindows p η Λ)
-include h
-variable (T)
-omit [W.IsDense] hE h
 end Shukta.DigitFiltrations.WeightedDigitAssembly
 end
 end
@@ -129,24 +117,6 @@ noncomputable section
 namespace Shukta.DigitFiltrations.WeightedDigitAssembly
 
 open MetricCone
-
-section SupportedFiltrationPair
-
-variable {ι : Type} {n : ℕ}
-
-
-
-
-
-variable [DecidableEq ι]
-
-
-variable [Fintype ι]
-
-
-
-
-end SupportedFiltrationPair
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {D : SingleDigitFiltrationSystem W} {n : ℕ} {η : ℝ} {Λ : Finset ℝ}
 
@@ -187,9 +157,6 @@ theorem IsPrimePowerShearCompatible.congr {κ : ZMod (p ^ n)} {x y x' y' : Prime
 theorem shear_compatible_one_iff_le {x y : PrimePowerFiltration W n} : IsPrimePowerShearCompatible 1 x y ↔ Le x y := by simp [IsPrimePowerShearCompatible, Le]
 
 
-variable [W.IsDense] (T : ∀ l : Λ, FiniteFiltrationAssembly D n η l) (h : HasDisjointFlatWindows p η Λ)
-
-include h
 
 
 
@@ -209,7 +176,7 @@ open scoped NNReal ENNReal BigOperators
 noncomputable section
 namespace Shukta.DigitFiltrations
 open MetricCone CompleteCAT0Space DigitFiltrationStabilizerProjection
-variable {Γ Δ Θ Λ : Type}
+variable {Γ : Type}
 
 namespace EntropyProjection
 theorem joint_uniform_add_keep_second [Fintype Γ] [AddCommGroup Γ] {E E' : DigitSampleSpace → Γ} (h : IsLocallyUniform (commonRefinement E E')) :
@@ -230,15 +197,6 @@ theorem projected_norm_le_add_dist (u u' : W.M.F) : radialNorm (projGloballyFixe
   change dist (projGloballyFixed u) (projGloballyFixed u') ≤ _ at nonexpansive
   linarith
 
-section Order
-variable [Fintype Γ]
-variable [AddCommGroup Γ]
-variable [W.IsDense]
-end Order
-/-- Bounds the mismatch rate by one half and the resulting entropy correction by the specified tolerance. -/
-def IsEntropyErrorBound (Γ : Type) [Fintype Γ] (τ κ : ℝ) : Prop :=
-  τ ≤ 1 / 2 ∧ 4 * √(Real.binEntropy τ + τ * Real.log (Fintype.card Γ)) ≤ κ
-variable [W.IsDense]
 
 end EntropyProjection
 end Shukta.DigitFiltrations
@@ -294,11 +252,9 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {D : SingleDi
   (T : ∀ l : Λ, FiniteFiltrationAssembly D n η l) {σ : Type} [Fintype σ]
 
 
-variable [DecidableEq σ] [W.IsDense] (h : HasDisjointFlatWindows p η Λ) {E : σ → DigitSampleSpace → ZMod (p ^ n)}
+variable [DecidableEq σ] {E : σ → DigitSampleSpace → ZMod (p ^ n)}
   (hE : IsLocallyUniform fun ω α => E α ω)
-include h hE
-
-omit h in
+include hE
 theorem uniform_of_fiberwise_coordinate_update {α γ : σ} (e : α ≠ γ) (β : (ZMod (p ^ n))ˣ) (κ : ZMod (p ^ n)) :
     IsLocallyUniform fun ω δ => Function.update E α (fun ω => β * E α ω + κ * E γ ω) δ ω := by
   let f : (σ → ZMod (p ^ n)) ≃ _ :=
@@ -326,7 +282,7 @@ noncomputable section
 namespace Shukta.DigitFiltrations.HasIteratedValuationContraction
 open MetricCone
 
-variable {Γ Δ : Type}
+variable {Δ : Type}
 
 
 
@@ -340,7 +296,7 @@ theorem exists_uniform_of_fresh_support (Γ : Type) [Fintype Γ] [Nonempty Γ] (
 
 
 
-variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} [Fintype Γ] [AddCommGroup Γ] {δ : ℝ}
+variable {K : Type} [Field K] {W : FilteredSubspaceSystem K}
 
 
 
@@ -414,8 +370,6 @@ theorem expected_sq_dist_orbit_mean_le (S : Subgroup DigitRenamingGroup) [Fintyp
 
 end Cone
 
-variable {A : ArithmeticShukta} {d : ShuktaDegree A} {C : ℝ} {C₀ : ℕ}
-
 
 
 
@@ -446,81 +400,13 @@ end IntegerProjectiveNodes
 
 /-- Labels the three standard projective nodes by zero, two, and three. -/
 def standardTripleLabels : Fin 3 → ℕ := ![0, 2, 3]
-/-- Returns the nonnegative cutoff obtained by multiplying the window scale by two minus half the error parameter. -/
-def contractedWindowCutoff (η l : ℝ) : ℝ≥0 := (l * (2 - η / 2)).toNNReal
-/-- Represents the upper window endpoint as a nonnegative real. -/
-def windowUpperEndpointNNReal (η l : ℝ) : ℝ≥0 := (windowUpperEndpoint η l).toNNReal
-/-- Represents the lower window endpoint as a nonnegative real. -/
-def windowLowerEndpointNNReal (η l : ℝ) : ℝ≥0 := (lo η l).toNNReal
-def digitConeSpan {m : ℕ} (E₁ E₂ : DigitSampleSpace → ZMod m) (s : ℤ) : DigitSampleSpace → ZMod m := fun ω => E₁ ω + (s : ZMod m) * E₂ ω
-/-- Forms the weighted box sum with coefficients given by the nonnegative parts of one minus the parameter and the parameter. -/
-def boxInterpolate {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] (α : ℝ) (x y : X) : X :=
-  (1 - α).toNNReal • x ⊞₂ α.toNNReal • y
 
 variable {p : ℕ} [Fact p.Prime] [NeZero p]
-structure EquivariantLimitData (W : PrimeFiberFilteredSystem p) (n : ℕ) (lam η : ℝ) where
-  G : ℕ → (DigitSampleSpace → ZMod (p ^ n)) → W.M.F
-  q : ℕ → (DigitSampleSpace → ZMod (p ^ n)) → W.M.F
-  f : ℕ → (DigitSampleSpace → ZMod (p ^ n)) → W.M.F
-  lifted_level_zero : ∀ E, IsLocallyUniform E → G 0 E = 0
-  lifted_filtration_regular : ∀ j ≤ n, IsEquivariantReplicationFamily (G j)
-  limit_family_le_self : ∀ j ≤ n, Le (G j) (G j)
-  limit_family_neg_invariant : ∀ j ≤ n, ∀ E, IsLocallyUniform E → G j (fun ω => -E ω) = G j E
-  lifted_level_congr_mod : ∀ j ≤ n, ∀ E E', IsLocallyUniform E → IsLocallyUniform E' → (∀ ω, (p : ZMod (p ^ n)) ^ j ∣ E ω - E' ω) →
-    G j E = G j E'
-  lifted_levels_monotone : ∀ j ≤ n, Le (G j) (kernelPartitionFiltration W)
-  limit_norm_sq_and_gaussian_moments : ∀ j ≤ n, ∀ E, IsLocallyUniform E → radialNorm (G j E) ^ 2 = j * windowLogWidth η ∧ HasGaussianEvenMomentBounds (G j E)
-  splice_regular_and_order_bounds : ∀ j < n, ∀ α ∈ Set.Icc (0 : ℝ) 1, IsEquivariantReplicationFamily fun E => boxInterpolate α (G j E) (G (j + 1) E)
-  interpolated_family_le_partition : ∀ j < n, ∀ α ∈ Set.Icc (0 : ℝ) 1, Le (fun E => boxInterpolate α (G j E) (G (j + 1) E)) (kernelPartitionFiltration W)
-  interpolation_moments_and_dist_sq : ∀ j < n, ∀ α ∈ Set.Icc (0 : ℝ) 1, ∀ E, IsLocallyUniform E → HasGaussianEvenMomentBounds (boxInterpolate α (G j E) (G (j + 1) E)) ∧
-    radialNorm (boxInterpolate α (G j E) (G (j + 1) E)) ^ 2 ≤ (j + 1) * windowLogWidth η ∧
-    dist (boxInterpolate α (G j E) (G (j + 1) E)) (G (j + 1) E) ^ 2 = (1 - α) ^ 2 * windowLogWidth η
-  bump_filtration_regular : ∀ j < n, IsEquivariantReplicationFamily (q j)
-  bump_filtration_le_scaled_partition : ∀ j < n, Le (q j) fun E => windowUpperEndpointNNReal η lam • kernelPartitionFiltration W E
-  bump_filtration_norm_le : ∀ j < n, ∀ E, IsLocallyUniform E → radialNorm (q j E) ≤ 2 * lam * √(n + 1)
-  successor_filtration_regular : ∀ j < n, IsEquivariantReplicationFamily (f j)
-  final_family_le_partition : ∀ j < n, Le (f j) (kernelPartitionFiltration W)
-  prepend_digit_norm_sq : ∀ j < n, ∀ E, IsLocallyUniform E → radialNorm (f j E) ^ 2 = Real.log p + j * windowLogWidth η
-  quotient_box_gaussian_moments : ∀ j < n, ∀ E₁ E₂, IsLocallyUniform (commonRefinement E₁ E₂) → HasGaussianEvenMomentBounds (q j E₁ ⊞₂ windowUpperEndpointNNReal η lam • G j E₂)
-  quotient_box_eq_of_congruent_slopes : ∀ j < n, ∀ E₁ E₂ (s s' : ℤ), IsLocallyUniform (commonRefinement E₁ E₂) → (p : ℤ) ∣ s - s' →
-    q j (digitConeSpan E₁ E₂ s) ⊞₂ windowUpperEndpointNNReal η lam • G j E₂ = q j (digitConeSpan E₁ E₂ s') ⊞₂ windowUpperEndpointNNReal η lam • G j E₂
-  triple_conv_restriction_and_split : ∀ j < n, ∀ (r : (DigitSampleSpace → ZMod (p ^ n)) → W.M.F), r = f j ∨ r = G (j + 1) →
-    ∀ E₁ E₂, IsLocallyUniform (commonRefinement E₁ E₂) →
-    let x := fun v : Fin 3 => lam.toNNReal • r (digitConeSpan E₁ E₂ (standardTripleLabels v)) ⊞₂ lam.toNNReal • G j E₂
-    let u := integerNodeProjectiveConv p (fun v => (standardTripleLabels v : ℤ)) x 6
-    IsNonpositiveOnFixedPoints u ∧ restrictToDigitInterval W (contractedWindowCutoff η lam) u = q j (digitConeSpan E₁ E₂ 6) ⊞₂ windowUpperEndpointNNReal η lam • G j E₂ ∧
-    ∀ {Δ : Type} (Z : DigitSampleSpace → Δ) (y : Fin 3 → W.M.F), Indep (commonRefinement E₁ E₂) Z → (∀ v, IsFixedOverVariable Z (y v)) →
-      integerNodeProjectiveConv p (fun v => (standardTripleLabels v : ℤ)) (fun v => x v ⊞₂ y v) 6 = u ⊞₂ integerNodeProjectiveConv p (fun v => (standardTripleLabels v : ℤ)) y 6
-  shifted_projection_dist_sq_le_inv : ∀ j < n, ∀ ρ : ℝ≥0, 1 ≤ ρ → ∀ E, IsLocallyUniform E →
-    IsNonpositiveOnFixedPoints (shiftedProjection W lam.toNNReal (fun E' => ρ • q j E') E) ∧
-    dist (shiftedProjection W lam.toNNReal (fun E' => ρ • q j E') E) (lam.toNNReal • G (j + 1) E) ^ 2 ≤
-      lam ^ 2 / ρ
-  project_shifted_partition_box : ∀ j < n, ∀ ϱ : ℝ≥0, lam ≤ ϱ → ∀ E E', IsLocallyUniform (commonRefinement E E') →
-    projFixedOverVariable E (lam.toNNReal • kernelPartitionFiltration W (digitConeSpan E E' p) ⊞₂ ϱ • G j E') = lam.toNNReal • f j E
-  interpolated_projective_conv_estimate : ∀ j < n, ∀ (k : ℕ) (c : Fin k → ℤ) (s : ℤ) (α : ℝ) E₁ E₂, 3 ≤ k →
-    Function.Injective (fun i => (c i : ZMod p)) → 2 * Real.exp (windowLogWidth η) / k ≤ α → α ≤ 1 →
-    IsLocallyUniform (commonRefinement E₁ E₂) →
-    let x := fun v : Fin k =>
-      windowLowerEndpointNNReal η lam • (boxInterpolate α (G j (digitConeSpan E₁ E₂ (c v))) (G (j + 1) (digitConeSpan E₁ E₂ (c v))) ⊞₂ G j E₂)
-    (∀ v, (k * radialNorm (x v)) ^ 2 - radialNorm (integerNodeProjectiveConv p c x s) ^ 2 ≤ 2 * k * lo η lam * (windowUpperEndpoint η lam - lo η lam)) ∧
-    dist (((k : ℝ≥0) * windowLowerEndpointNNReal η lam)⁻¹ • integerNodeProjectiveConv p c x s)
-      (boxInterpolate (α - 1 / k) (G j (digitConeSpan E₁ E₂ s)) (G (j + 1) (digitConeSpan E₁ E₂ s)) ⊞₂
-        boxInterpolate (1 / k) (G j E₂) (G (j + 1) E₂)) ≤
-        η * √(2 * windowLogWidth η) / k
-  quotient_projective_conv_dist_le : ∀ j < n, ∀ (k : ℕ) (c : Fin k → ℤ) (s : ℤ) E₁ E₂, 3 ≤ k →
-    Function.Injective (fun i => (c i : ZMod p)) → IsLocallyUniform (commonRefinement E₁ E₂) →
-    dist (integerNodeProjectiveConv p c (fun v => q j (digitConeSpan E₁ E₂ (c v)) ⊞₂ windowUpperEndpointNNReal η lam • G j E₂) s)
-      ((k : ℝ≥0) • (q j (digitConeSpan E₁ E₂ s) ⊞₂ windowUpperEndpointNNReal η lam • G j E₂)) ≤ 7 * lam * √(windowLogWidth η)
 
 
 structure GridCell (auxBatchCount : PrimeFiberFilteredSystem p) (n : ℕ) (lam η : ℝ) where
   W : PrimeFiberFilteredSystem p
   [dense : W.IsDense]
-  φ : W.M.toSubspaceSystem.Hom auxBatchCount.M.toSubspaceSystem
-  subspaceRank : ∀ S : W.M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := auxBatchCount.M) (φ.app Unit S) = RankedSubspaceSystem.subspaceRank S
-  core_map_action : ∀ (g : DigitRenamingGroup) (y : W.M.F), RankedSubspaceSystem.mapFiltration φ subspaceRank (g • y) = g • RankedSubspaceSystem.mapFiltration φ subspaceRank y
-  map_finite_support_filtration : ∀ x : IndexedPartitionFiltration RichIndex, x.HasFiniteFiltrationSupport → RankedSubspaceSystem.mapFiltration φ subspaceRank (W.F x) = auxBatchCount.F x
-  T : EquivariantLimitData W n lam η
 attribute [instance] GridCell.dense
 
 end Shukta.DigitFiltrations
@@ -598,10 +484,7 @@ theorem integer_node_conv_eq_frame_eval (hM : M.totalValuation = 1) (D : Polynom
 end IntegerProjectiveNodes
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {Γ Δ : Type}
-theorem smul_integer_node_projective_conv {k : ℕ} {c : Fin k → ℤ}
-    (hc : Function.Injective fun i => (c i : AlgebraicClosure (ZMod p))) (g : DigitRenamingGroup)
-    (z : Fin k → W.M.F) (s : ℤ) : g • integerNodeProjectiveConv p c z s = integerNodeProjectiveConv p c (fun v => g • z v) s :=
-  (map_integer_node_projective_conv p hc (W.act.hom g) (W.subspace_action_preserves_rank g Unit) z s).symm
+
 
 
 theorem standard_triple_labels_injective (hp : 7 ≤ p) :
@@ -610,8 +493,6 @@ theorem standard_triple_labels_injective (hp : 7 ≤ p) :
   have hd := Int.natAbs_dvd_natAbs.2 ((CharP.intCast_eq_intCast _ p).1 h).dvd
   fin_cases i <;> fin_cases j <;> simp [standardTripleLabels] at hd ⊢ <;>
     (try have := Nat.le_of_dvd (by omega) hd) <;> omega
-
-variable [W.IsDense]
 
 end Shukta.DigitFiltrations
 end
@@ -633,7 +514,7 @@ theorem radial_norm_le_add_dist (x y : X) : radialNorm x ≤ radialNorm y + dist
   unfold MetricCone.radialNorm
   linarith [dist_triangle x y 0]
 theorem projection_comparison_le (x y : X) : radialNorm (x ⊞₂ y) ≤ radialNorm x + radialNorm y :=
-  by nlinarith [radial_norm_sq_box x y, (abs_le.1 (abs_cone_pairing_le_mul_norm x y)).2, radial_norm_nonneg x, radial_norm_nonneg y]
+  by simpa [radialNorm] using dist_box_le_sum_dist x y 0 0
 
 end Cone
 
@@ -651,185 +532,9 @@ end
 end
 end
 
-section
-@[expose] public section
 
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations
-open MetricCone
 
-namespace Sc
-/-- Represents the scale parameter as a nonnegative real. -/
-def scaleNNReal (s : Sc) : ℝ≥0 := s.lam.toNNReal
-end Sc
 
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {W : PrimeFiberFilteredSystem p} {n : ℕ} {lam η : ℝ} (T : EquivariantLimitData W n lam η)
-variable {q : ℕ} [NeZero q]
-
-
-variable {T}
-end Shukta.DigitFiltrations
-end
-end
-end
-
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations
-open MetricCone CompleteCAT0Space DigitFiltrationStabilizerProjection
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {Γ Δ : Type}
-
-namespace EntropyProjection
-section ProjectiveNodeBounds
-variable {m : ℕ} [NeZero m] {E₁ E₂ : DigitSampleSpace → ZMod m}
-
-
-
-
-
-
-end ProjectiveNodeBounds
-
-/-- Restricts the convolution at six of the standard triple of digit filtration steps to the given cutoff. -/
-abbrev restrictedTripleConv (θ : ℝ≥0) (y : Fin 3 → W.M.F) : W.M.F := restrictToDigitInterval W θ (integerNodeProjectiveConv p (fun v => (standardTripleLabels v : ℤ)) y 6)
-variable [W.IsDense] (hp : 7 ≤ p)
-include hp
-
-
-
-
-
-end EntropyProjection
-open EntropyProjection
-
-variable [NeZero p] [W.IsDense] {n : ℕ} {lam η : ℝ} {T : EquivariantLimitData W n lam η}
-
-namespace EntropyProjection
-structure HasBoundedValuationTable (m : ℕ) [NeZero m] (lam η τ κ ℓ : ℝ) : Prop where
-  scale_nonneg : 0 ≤ lam
-  window_tolerance_nonneg : 0 ≤ η
-  window_tolerance_le_one : η ≤ 1
-  fanoBound : IsEntropyErrorBound (ZMod m) τ κ
-  local_scalar_map_eq_valuation_shift : √(Real.log (Fintype.card (ZMod m))) ≤ ℓ
-
-namespace HasBoundedValuationTable
-variable {m : ℕ} [NeZero m] {τ κ ℓ : ℝ} (h : HasBoundedValuationTable m lam η τ κ ℓ)
-include h
-
-
-
-
-
-
-
-end HasBoundedValuationTable
-
-variable {τ κ ℓ : ℝ} (ok : HasBoundedValuationTable (p ^ n) lam η τ κ ℓ) (hp : 7 ≤ p) {j : ℕ} (hj : j < n)
-include ok hp hj
-
-
-end EntropyProjection
-end Shukta.DigitFiltrations
-end
-end
-end
-
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations.EntropyProjection
-open MetricCone DigitFiltrationStabilizerProjection
-
-structure ContractionCapacityBounds (s : Sc) (m q q' : ℕ) [NeZero m] [NeZero q] [NeZero q'] : Prop where
-  two : 2 ≤ q
-  two_le_second_modulus : 2 ≤ q'
-  shift_action_condition : ∀ X : DigitSampleSpace → ZMod q, IsLocallyUniform X → ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧
-    uniformEventProb (fun ω => E ω ≠ reduceIntVariable m (liftModularBasisVector X) ω) ≤ 2 * s.J⁻¹ ^ 5
-  second_modulus_uniform_coupling : ∀ Y : DigitSampleSpace → ZMod q', IsLocallyUniform Y → ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧
-    uniformEventProb (fun ω => E ω ≠ reduceIntVariable m (liftModularBasisVector Y) ω) ≤ 2 * s.J⁻¹ ^ 5
-  wrap : (6 * q' : ℝ) / q ≤ s.J⁻¹ ^ 5
-  share : 8 * s.J⁻¹ ^ 5 ≤ s.J⁻¹ ^ 4
-
-
-
-section Box
-variable {s : Sc} {m q q' : ℕ} [NeZero m] [NeZero q] [NeZero q'] (B : Box q q')
-/-- Applies the box's indexed group element to its first modular coordinate. -/
-abbrev movedBoxCoordinate (v : ℕ) : DigitSampleSpace → ZMod q := renameDigits (B.g v) B.X
-
-
-
-
-variable (h : ContractionCapacityBounds s m q q')
-include h
-
-
-
-
-
-
-
-
-end Box
-
-
-
-
-
-
-
-end Shukta.DigitFiltrations.EntropyProjection
-end
-end
-end
-
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations
-open MetricCone DigitFiltrationStabilizerProjection EntropyProjection
-
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {W : PrimeFiberFilteredSystem p} {Γ Δ : Type} {n : ℕ}
-
-
-namespace EntropyProjection
-variable [W.IsDense]
-
-
-variable {s : Sc} {T : EquivariantLimitData W n s.lam s.invLogScaleSq} {κ ℓ : ℝ}
-  (ok : HasBoundedValuationTable (p ^ n) s.lam s.invLogScaleSq (2 * s.J⁻¹ ^ 4) κ ℓ) (hp : 7 ≤ p) {j : ℕ} (hj : j < n) {q q' : ℕ}
-  [NeZero q] [NeZero q'] (B : Box q q') (sz : ContractionCapacityBounds s (p ^ n) q q')
-include ok hj
-
-include hp sz
-section IsFrameOrthogonal
-variable {E : DigitSampleSpace → ZMod (p ^ n)} (hE : IsLocallyUniform E) (hi : Indep B.X (commonRefinement E B.Y)) {cellAssignment : W.M.F}
-  (hOutsideSupport : cellAssignment = restrictedTripleConv (contractedWindowCutoff s.invLogScaleSq s.lam) fun v => s.scaleNNReal • kernelPartitionFiltration W (movedBoxCoordinate B (standardTripleLabels v)) ⊞₂ s.scaleNNReal • T.G j E)
-include hE hi hOutsideSupport
-
-
-
-end IsFrameOrthogonal
-
-
-end EntropyProjection
-end Shukta.DigitFiltrations
-end
-end
-end
 
 section
 @[expose] public section
@@ -839,21 +544,12 @@ open scoped NNReal ENNReal BigOperators
 noncomputable section
 namespace Shukta.DigitFiltrations.Lift
 open MetricCone
-section Data
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
-variable {hc : Function.Injective fun i => ((standardTripleLabels i : ℤ) : K)} {z : Fin 3 → M.F} {ρ : ℕ}
-  {h : ∀ v, PolynomialFiltrations.IsBoundedIntegralFiltration (z v) ρ}
-end Data
 theorem dist_centered_eq_abs_mean {L : Type*} [NormalizedCompleteValuedLattice L] (hL : totalValuation L = 1) (x : ValuedFiltration L) :
     dist x.centerBySlopeMoment x = |x.slopeMoment| := by
   have sq := ValuedFiltration.dist_sq_eq_centered_add_mean_diff hL x.centerBySlopeMoment x
   rw [ValuedFiltration.centered_idem hL, dist_self, ValuedFiltration.centered_mean_eq_zero hL] at sq
   rw [← Real.sqrt_sq dist_nonneg, sq]
   simp [Real.sqrt_sq_eq_abs]
-variable {A : ArithmeticShukta} {d : ShuktaDegree A} {C : ℝ} {C₀ : ℕ}
-section Exact
-variable {z : Fin 3 → A.M.F} {ρ : ℕ} (h : ∀ v, PolynomialFiltrations.IsBoundedIntegralFiltration (z v) ρ) (fin : ∀ v, A.IsFinitelyGeneratedFiltration (z v))
-end Exact
 end Shukta.DigitFiltrations.Lift
 end
 end
@@ -869,132 +565,16 @@ namespace Shukta.DigitFiltrations.HasIteratedValuationContraction
 open MetricCone
 theorem projection_comparison_le {X : Type*} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] (x y : X) :
     radialNorm (x ⊞₂ y) ≤ radialNorm x + radialNorm y := by
-  have := (abs_le.1 (abs_cone_pairing_le_mul_norm x y)).2
-  refine (pow_le_pow_iff_left₀ (radial_norm_nonneg _) (by linarith [radial_norm_nonneg x, radial_norm_nonneg y])
-    two_ne_zero).1 ?_
-  nlinarith [radial_norm_sq_box x y]
-
-variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {hM : M.totalValuation = 1} {L : DegreeEvaluationLattice M hM}
-variable {ι : Type} [Fintype ι] [Nonempty ι] {ν : ι → K} {ϑ π R m ε : ℝ} {z : ι → M.F}
-  {ξ ζ : ValuedFiltration L.S}
+  simpa [radialNorm] using dist_box_le_sum_dist x y 0 0
 
 end Shukta.DigitFiltrations.HasIteratedValuationContraction
 end
 end
 end
 
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations.HasIteratedValuationContraction
-open MetricCone
-
-section Vars
-variable {q : ℕ} [NeZero q] {Θ Γ : Type} {X : DigitSampleSpace → ZMod q} {Z : DigitSampleSpace → Θ}
-
-
-end Vars
-
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {W : PrimeFiberFilteredSystem p} [W.IsDense] {n : ℕ} {lam η : ℝ}
-  {T : EquivariantLimitData W n lam η} {q : ℕ} [NeZero q] {j : ℕ} {δ : ℝ} {yo : (DigitSampleSpace → ZMod q) → W.M.F} {Θ : Type}
-  {X : DigitSampleSpace → ZMod q} {Z : DigitSampleSpace → Θ}
 
 
 
-end Shukta.DigitFiltrations.HasIteratedValuationContraction
-end
-end
-end
-
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations.HasIteratedValuationContraction
-open MetricCone
-
-variable {Γ Δ Θ : Type}
-
-
-
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {W : PrimeFiberFilteredSystem p} [W.IsDense] {n : ℕ} {lam η : ℝ}
-  {T : EquivariantLimitData W n lam η} {j : ℕ} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
-
-
-
-
-
-variable {q : ℕ} [NeZero q] {δ : ℝ} {yo : (DigitSampleSpace → ZMod q) → W.M.F} {X : DigitSampleSpace → ZMod q} {Z : DigitSampleSpace → Θ}
-
-
-
-
-
-end Shukta.DigitFiltrations.HasIteratedValuationContraction
-end
-end
-end
-
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations
-open MetricCone
-
-variable {A : ArithmeticShukta} {d : ShuktaDegree A} {C : ℝ} {n C₀ : ℕ}
-
-abbrev GradedSubspaceFamily (A : ArithmeticShukta) (n C₀ : ℕ) (s : Sc) :=
-  ∀ p : PrimeScaleWindow C₀ s.J, GridCell (p := p.1) (A.res p.1) n s.lam s.invLogScaleSq
-
-section Inc
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {auxBatchCount : PrimeFiberFilteredSystem p} {lam η : ℝ} (S : GridCell auxBatchCount n lam η)
-end Inc
-
-namespace HasWindowFiltrationApprox
-variable {s : Sc} {𝒮 : GradedSubspaceFamily A n C₀ s} {ς e : ℝ} {y : A.M.F}
-  {x : ∀ p : PrimeScaleWindow C₀ s.J, (DigitSampleSpace → ZMod ((p.1 : ℕ) ^ n)) → (𝒮 p).W.M.F} {V : DigitSampleSpace → ℤ}
-end HasWindowFiltrationApprox
-variable (hA : HasUniformShuktaDegreeBounds d C) (h₀ : 10 ≤ C₀)
-include hA h₀
-end Shukta.DigitFiltrations
-end
-end
-end
-
-section
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta.DigitFiltrations.HasIteratedValuationContraction
-open MetricCone
-
-section coordinateRenaming
-variable {q q' m : ℕ} [NeZero q] [NeZero q'] [NeZero m]
-
-
-
-
-end coordinateRenaming
-
-
-
-
-
-
-end Shukta.DigitFiltrations.HasIteratedValuationContraction
-end
-end
-end
 
 section
 @[expose] public section
@@ -1010,15 +590,9 @@ variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} {Γ Δ Θ : Type}
 theorem stabilizer_fixed_box {Z : DigitSampleSpace → Γ} {x y : W.M.F} (hx : IsFixedOverVariable Z x) (hy : IsFixedOverVariable Z y) : IsFixedOverVariable Z (x ⊞₂ y) :=
   (fixed_over_variable_is_closed_cone Z).1.box x hx y hy
 theorem stabilizer_fixed_smul {Z : DigitSampleSpace → Γ} {x : W.M.F} (hx : IsFixedOverVariable Z x) (c : ℝ≥0) : IsFixedOverVariable Z (c • x) :=
-  (fixed_over_variable_is_closed_cone Z).1.smul c x hx
+  HasIteratedValuationContraction.stabilizer_fixed_smul hx c
 
 
-section Res
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {W : PrimeFiberFilteredSystem p} [W.IsDense] [Fintype Γ] [AddCommGroup Γ]
-  {s : Sc} (shift_scale_tendsto_atTop : 2 ≤ s.J) (hl : Real.log (Fintype.card Γ) ≤ s.J) {δ : ℝ} {x : (DigitSampleSpace → Γ) → W.M.F}
-  (hx : Eqv x) {ϱ : ℝ≥0} (h : IsApproxDigitLe δ x fun E => ϱ • kernelPartitionFiltration W E)
-include shift_scale_tendsto_atTop hl hx h
-end Res
 
 variable [W.IsDense]
 theorem projection_norm_comparison {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') {a y b : W.M.F} (hN : IsNonpositiveOnFixedPoints a)
@@ -1041,11 +615,6 @@ open MetricCone
 
 
 
-theorem zmod_valuation_contraction_comparison {m : ℕ} [NeZero m] {E₁ E₂ : DigitSampleSpace → ZMod m} (h : IsLocallyUniform (commonRefinement E₁ E₂)) (c : ℤ) :
-    IsLocallyUniform (digitConeSpan E₁ E₂ c) := by
-  let e : ZMod m × ZMod m ≃ ZMod m × ZMod m := ⟨fun x => (x.1 + c * x.2, x.2),
-    fun x => (x.1 - c * x.2, x.2), fun x => by simp, fun x => by simp⟩
-  exact (locally_uniform_pair_iff.1 (h.comp (equal_fiber_sizes_of_equiv e) : IsLocallyUniform (commonRefinement (digitConeSpan E₁ E₂ c) E₂))).1
 
 
 
@@ -1059,37 +628,14 @@ theorem abs_sub_radial_norm_le_dist {X : Type*} [MetricSpace X] [MetricCone X] (
   abs_dist_sub_le x y 0
 
 theorem dist_centered_eq_abs_mean {L : Type*} [NormalizedCompleteValuedLattice L] (hm : totalValuation L = 1) (y : ValuedFiltration L) :
-    dist y.centerBySlopeMoment y = |y.slopeMoment| := by
-  have h := ValuedFiltration.dist_sq_eq_centered_add_mean_diff hm y.centerBySlopeMoment y
-  rw [ValuedFiltration.centered_idem hm, dist_self, ValuedFiltration.centered_mean_eq_zero hm] at h
-  rw [← Real.sqrt_sq dist_nonneg, h, ← Real.sqrt_sq_eq_abs]
-  ring_nf
-
-structure HasCompatibleProfile (η l : ℝ) : Prop where
-  pos : 0 < η
-  small : η < 1 / 4
-  half_width_le_window_log_width : η / 2 ≤ windowLogWidth η
-  window_log_width_bounds : windowLogWidth η ≤ η
-  exp_log_width_le_one_add : Real.exp (windowLogWidth η) ≤ 1 + η
-  half_scale_le_lower_endpoint : l / 2 ≤ lo η l
-  lo_le : lo η l ≤ l
-  len : windowUpperEndpoint η l - lo η l ≤ (1 + η) * lo η l * windowLogWidth η
-
-
-
-
-
-section interpolateSuccessorFiltration
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {W : PrimeFiberFilteredSystem p} {n j : ℕ} {lam η α : ℝ}
-  (T : EquivariantLimitData W n lam η)
+    dist y.centerBySlopeMoment y = |y.slopeMoment| :=
+  Lift.dist_centered_eq_abs_mean hm y
 
 
 
 
 
 
-
-end interpolateSuccessorFiltration
 
 end Shukta.DigitFiltrations.DigitWindowLifts
 end
@@ -1137,20 +683,13 @@ theorem off_nodes_of_shear_matrices {K : Type} [Field K] {M : RankedSubspaceSyst
   refine ⟨fun h => by simp_all, fun v => ?_⟩
   simp_all [PolynomialFiltrations.DivisorFiltrationData.windowLogLinearForm]
 
-variable {p : ℕ} [Fact p.Prime] [NeZero p] {auxBatchCount : PrimeFiberFilteredSystem p} {n j k : ℕ} {lam η α : ℝ}
-  (S : GridCell auxBatchCount n lam η)
 
 
 
 
 
 
-variable (hw : HasCompatibleProfile η lam) (hl : 2 ≤ lam) (hj : j < n) (hk : 5 ≤ k) (hkp : k ≤ p) (hα : 1 / 2 ≤ α)
-  (hα' : α ≤ 1) {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)} (hE : IsLocallyUniform (commonRefinement E₁ E₂)) (Q : ℤ)
-include hw hj hk hkp hα hα' hE
 
-
-include hl
 
 
 end Shukta.DigitFiltrations.DigitWindowLifts

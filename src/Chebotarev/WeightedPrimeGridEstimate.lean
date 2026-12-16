@@ -25,29 +25,23 @@ public import Amplification.Galois.ThetaWitnesses
 
 /-! Deduces the asymptotic weighted Chebotarev prime grid estimate and controls the error from rounding the scale. -/
 
-section
 @[expose] public section
 
-open scoped BigOperators
-noncomputable section
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open ShuktaAnalysis.LimitThresholdEstimates ShuktaAnalysis.Field.GaloisShuktaAnalysis.ChebotarevSmoothingBounds
+open LimitThresholdEstimates ChebotarevSmoothingBounds Real Finset Filter
 
-set_option maxHeartbeats 800000 in
 /-- Establishes the weighted Chebotarev prime-difference upper bound in terms of log q₀ and error O(ℓ^(2c+8) / m). -/
 theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois ℚ L] (hH : HasStepDigitPatternLifts L)
     (hRoutedPresentation : HasEquivariantProfileDecomposition L) (hC : HasAdjustedDegreeBoxEstimate L) (hR : HasLocalDigitIncrementEstimate L) (hPrimeFiberUpperPackage : HasFrobeniusDigitShiftEstimate L) :
-    ∃ c c' hLimitPreservesCompatibility cH : ℕ, 1 ≤ c ∧ ∃ C : ℝ, ∀ (w : ShuktaAnalyticData L) (m : ℕ) (q₀ : Nat.Primes)
-      (P : PrimeAmplificationParameters w c c' hLimitPreservesCompatibility cH m q₀) (σ : L ≃ₐ[ℚ] L),
-      ∑ p ∈ Finset.Iic ⌊((q₀ : ℝ) * (m : ℝ) ^ 2) ^ 2⌋₊ with p.Prime, arithmeticFrobeniusShare L σ p * Real.log p *
-          (integratedQuarticKernel ((m : ℝ) ^ 2 / p) / (m : ℝ) ^ 2 -
-            integratedQuarticKernel (Real.exp (P.Lp * P.g.η) * (m : ℝ) ^ 2 / p) /
-              (Real.exp (P.Lp * P.g.η) * (m : ℝ) ^ 2)) ≤
-        4 / (Fintype.card w.D : ℝ) * Real.log q₀ + C * P.ℓ ^ (2 * c + 8) / m := open Nat Real Finset StepBoxUnion EquivariantLimitData PrimeDifferenceErrorBounds in by
+    ∃ c c' hLimitPreservesCompatibility cH : ℕ, 1 ≤ c ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ (w : ShuktaAnalyticData L) m q₀ (P : PrimeAmplificationParameters w c c' hLimitPreservesCompatibility cH m q₀) σ,
+      ∑ p ∈ Iic ⌊((q₀ : ℝ) * m ^ 2) ^ 2⌋₊ with p.Prime, arithmeticFrobeniusShare L σ p * log p *
+          (integratedQuarticKernel (m ^ 2 / p) / m ^ 2 -
+            integratedQuarticKernel (exp (P.Lp * P.g.η) * m ^ 2 / p) / (exp (P.Lp * P.g.η) * m ^ 2)) ≤
+        4 / Fintype.card w.D * log q₀ + C * P.ℓ ^ (2 * c + 8) / m := open Nat StepBoxUnion EquivariantLimitData PrimeDifferenceErrorBounds in by
   rcases hRoutedPresentation with ⟨c, c', hc, hExtensionProperty⟩
   rcases global_prime_weighted_ineq L hH hC hR hPrimeFiberUpperPackage with ⟨hLimitPreservesCompatibility, hineq⟩
   rcases projective_pair_exponent_of_grid_lifts L hH with ⟨cH, hMoveCoordEq⟩
-  refine ⟨c, c', hLimitPreservesCompatibility, cH, hc, 10 ^ 7 * ((c : ℝ) + hLimitPreservesCompatibility + 1) ^ 2, ?_⟩
+  refine ⟨c, c', hLimitPreservesCompatibility, cH, hc, 10 ^ 7 * ((c : ℝ) + hLimitPreservesCompatibility + 1) ^ 2, by positivity, ?_⟩
   intro w m q0 P σ
   let sc := P.sc
   have hnsc : sc.n = 2 * m := P.n_eq
@@ -66,10 +60,10 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       hUpperMomentComparison, hComparisonUpperBound, hRetainedCouplingBound, h1, h0, hAuxiliaryWitnessSpec,
       hThresholdSetsMeasurable, hRestrictedWeightUpperBound, hFa, hRankProfileProductMonotone,
     hProfileBelowThreshold, hsum, hn, hCombinedLogBound⟩
-  have hRlo α := (hComparisonUpperBound α).1
-  have hRhi α := (hComparisonUpperBound α).2.1
-  have hN α := (hComparisonUpperBound α).2.2.1
-  have hTiles α := (hComparisonUpperBound α).2.2.2
+  choose hRlo hRhi hN hTiles using hComparisonUpperBound
+  choose hW1 hW2 using hRestrictedWeightUpperBound
+  choose hs1 hs2 using hsum
+  choose hAW1 hAW2 using hAuxiliaryWitnessSpec
   let q (Q : Primes) : ℝ := Q
   let d : ℝ := Fintype.card w.D
   have hComparisonInequality := P.two_le_log_budget.trans P.log_budget_le_amplification
@@ -152,8 +146,8 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       hj.le (sq_nonneg _)
   have hD α : DepthProfileBounds (r α) (rankProfile α).n (F α)
       (rankProfile α).limitRankIntegrand m c M j0 vr a (vr * j0) := by
-    refine ⟨hRlo α, hRhi α, fun μ h ↦ (hRestrictedWeightUpperBound α μ h).1,
-      fun μ h ↦ (hRestrictedWeightUpperBound α μ h).2.trans (min_le_left ..), ?_, hFa α,
+    refine ⟨hRlo α, hRhi α, hW1 α,
+      fun μ h ↦ (hW2 α μ h).trans (min_le_left ..), ?_, hFa α,
       fun μ hμ μ' _ ↦ hRankProfileProductMonotone α μ μ' hμ, hThresholdSetsMeasurable α,
       limit_threshold_antitone _, fun μ ↦ (limit_threshold_nonneg_and_le_rank _ μ).1,
       fun μ ↦ (limit_threshold_nonneg_and_le_rank _ μ).2, ?_,
@@ -161,7 +155,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       hvr1, le_rfl⟩
     · intro μ h
       rw [mul_comm, ← le_div_iff₀ (hj.trans_le h)]
-      exact (hRestrictedWeightUpperBound α μ h).2.trans (min_le_right ..)
+      exact (hW2 α μ h).trans (min_le_right ..)
     · intro μ h
       apply limit_threshold_eq_zero_above_grid _ (htA α) (h0 α)
       dsimp only [j0] at h
@@ -186,7 +180,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
     bound
   have hStrict α {Q} :=
     sixteen_mul_top_le_prime_mul_height (Q := Q) hc1 hm0 hmM ha0
-      (hRhi α) (hAuxiliaryWitnessSpec α).1 (hRetainedCouplingBound α)
+      (hRhi α) (hAW1 α) (hRetainedCouplingBound α)
 
   rcases exists_lifted_filtration_of_split P.base_prime_completely_split with ⟨p0, hp0⟩
   have hLogScalePowLe : 0 ≤ B := by have := P.two_le_log_budget
@@ -248,8 +242,8 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
       hD rfl rfl hRetainedCouplingBound (by positivity) hm0 rfl
       ((div_nonneg hm0.le hLogScalePowLe).trans hLowerMomentComparison)
       (index_mul_start_div_scaled_start_le hc hComparisonInequality hj hUpperMomentComparison) hLogScalePowLe
-      (by simpa using fun μ h ↦ (hsum μ h).1)
-      (by simpa using fun μ h ↦ (hsum μ h).2)
+      (by simpa using hs1)
+      (by simpa using hs2)
       (by simpa)
       {Q} (fun Q' hQ' α ↦ by
         rw [mem_singleton.1 hQ']
@@ -259,7 +253,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
                   nlinarith only [(hStridePowerMemSpan Q hQ).1, hc1, hm0])
           _ = M / cr := by rw [← hmM]
                            field_simp
-          _ ≤ _ := (hAuxiliaryWitnessSpec α).1)
+          _ ≤ _ := hAW1 α)
       (div_nonneg hβ.le (zero_le_one.trans hT1)) s
       (fun α Q' _ ↦ by
         unfold s
@@ -272,8 +266,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
   have hWeight (Q : Primes) :=
     mul_le_of_le_one_left (log_natCast_nonneg Q) (hSubgradBound Q).2
   have hHeight := fun α ↦ And.intro (show 0 ≤ β * exp (iA α * η) by positivity) $
-    (hAuxiliaryWitnessSpec α).2.trans_eq (by rw [← hmM]
-                                             field_simp : cr * M = cr * a / mr)
+    (hAW2 α).trans_eq (by rw [← hmM]; field_simp : cr * M = cr * a / mr)
   refine (weighted_prime_difference_error_le hc hIndexPos P.two_le_log_budget P.log_budget_le_amplification hLowerMomentComparison ha0 hβ hBetaLeNormalizationScale hStepIndexBound
     (fun α ↦ ⟨hRlo α, hRhi α⟩) (fun α ↦ ⟨by positivity, by exact_mod_cast hN α⟩) hn
     hHeight hHeight
@@ -307,220 +300,79 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
     unfold Ext.normalizedPrimeLogWeight
     positivity
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-end
-open Real
-noncomputable section
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-open Finset in
-/-- The weighted prime kernel difference changes by at most an explicit inverse square root error when rounding the first scale to a square. -/
-theorem prime_kernel_diff_le_rounded_scale {x x' Z} {m : ℕ} {sh : ℕ → ℝ} (hSubgradBound : ∀ p, 0 ≤ sh p ∧ sh p ≤ 1) (hx : 1 ≤ x)
-    (hMappedStepMeasurable : √x ≤ m) (hms : (m : ℝ) < √x + 1) (integerNodeProjectiveConv : 1 ≤ Z) :
-    ∑ p ∈ Iic ⌊Z⌋₊ with p.Prime, sh p * log p *
-        (integratedQuarticKernel (x / p) / x - integratedQuarticKernel (x' / p) / x') ≤
-      ∑ p ∈ Iic ⌊Z⌋₊ with p.Prime, sh p * log p *
-        (integratedQuarticKernel ((m : ℝ) ^ 2 / p) / (m : ℝ) ^ 2 -
-          integratedQuarticKernel (x' / p) / x') + 24 * (2 * log Z + 2) / √x := by
-  have hs1 := one_le_sqrt.mpr hx
-  have hxx : √x * √x = x := by grind
-  have hx0 : 0 < x := by linarith
-  have hm0 : (0 : ℝ) ≤ m := by simp
-  have hlo : x ≤ (m : ℝ) ^ 2 := by nlinarith
-  have h3 : x * (3 / √x) = 3 * √x := by
-    grind
-  have hConjugatedMem := sum_prime_normalized_kernel_diff_le (κ := integratedQuarticKernel)
-    (fun y₀ y₁ h₀ h₁ ↦ normalized_quartic_log_lipschitz h₀ h₁) hx0 hlo (by
-    nlinarith) integerNodeProjectiveConv
-  rw [sum_prime_filter_Iic_eq_Ioc, sum_prime_filter_Iic_eq_Ioc, ← sub_le_iff_le_add', ← sum_sub_distrib]
-  refine le_trans (sum_le_sum fun p _ ↦ ?_) hConjugatedMem
-  have hl := log_natCast_nonneg p
-  obtain ⟨hPrimeShareComponentNonneg, hSmallUpper⟩ := hSubgradBound p
-  set A := integratedQuarticKernel (x / p) / x
-  set B := integratedQuarticKernel ((m : ℝ) ^ 2 / p) / (m : ℝ) ^ 2
-  have hT : 0 ≤ log (p : ℝ) * |B - A| := by positivity
-  have hy : log (p : ℝ) * (A - B) ≤ log (p : ℝ) * |B - A| := by
-    refine mul_le_mul_of_nonneg_left ?_ hl
-    grind
-  nlinarith
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-end
-noncomputable section
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-open Real Filter
-
-open Fintype in
-/-- Proves that the cardinality of the integral-basis index type w.D equals |Gal(L/ℚ)|. -/
-theorem card_basis_eq_card_galois {L} [Field L] [NumberField L] [IsGalois ℚ L] (w : ShuktaAnalyticData L) :
-    (card w.D : ℝ) = card (L ≃ₐ[ℚ] L) := by
-  have h1 := Module.finrank_eq_card_basis w.ω
-  rw [NumberField.RingOfIntegers.rank] at h1
-  have h2 := IsGalois.card_aut_eq_finrank ℚ L
-  simp_all
 
 /-- Establishes the asymptotic Chebotarev prime-difference estimate HasPrimeGridEstimateFromDigitLifts L for a Galois number field L. -/
 theorem chebotarev_asymptotic_estimate (L : Type) [Field L] [NumberField L] [IsGalois ℚ L] : HasPrimeGridEstimateFromDigitLifts L := by
-  unfold HasPrimeGridEstimateFromDigitLifts HasTruncatedPrimeGridEstimate
-  intro hW hH hRoutedPresentation hC hR hPrimeFiberUpperPackage δ hδ hδ2
-  obtain ⟨c, c', hLimitPreservesCompatibility, cH, hc, C, hSplitALeS⟩ := chebotarev_weighted_prime_diff_le L hH hRoutedPresentation hC hR hPrimeFiberUpperPackage
-  obtain ⟨A, hA1, hP⟩ := exists_prime_amplification_parameters L hW c c' hLimitPreservesCompatibility cH hc
-  refine ⟨(A : ℝ), by exact_mod_cast hA1, fun B ↦ ?_⟩
+  intro hW hH hRP hC hR hPF δ hδ hδ2
+  unfold HasTruncatedPrimeGridEstimate
+  obtain ⟨c, c', e, cH, hc, C, hC0, hS⟩ := chebotarev_weighted_prime_diff_le L hH hRP hC hR hPF
+  obtain ⟨A, hA1, hP⟩ := exists_prime_amplification_parameters L hW c c' e cH hc
+  refine ⟨A, by exact_mod_cast hA1, fun B ↦ ?_⟩
   obtain ⟨D, hD⟩ := hP ⌈B⌉₊
-  obtain ⟨m₀, hm₀⟩ := eventually_atTop.1 hD
   have hb : 0 < 1 / 2 - δ := by linarith
-  have log_node_abs_le_sq := (isLittleO_log_rpow_rpow_atTop ((2 * c + 8 : ℕ) : ℝ) hb).bound one_pos
-  have h12 := (tendsto_rpow_atTop hb).eventually_ge_atTop 12
-  have hSecondIndexLeA2 := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).eventually_ge_atTop
-    ((2 : ℝ) ^ (2 * A - 1))
-  refine ⟨|C| * |D| ^ (2 * c + 8) + 24 * (8 * ⌈B⌉₊ + 10), ?_⟩
-  filter_upwards [log_node_abs_le_sq, h12, hSecondIndexLeA2, eventually_ge_atTop (max (exp 1) ((m₀ : ℝ) ^ 2)),
-    eventually_ge_atTop (4 : ℝ)] with x hxl hx12 hScaleEventuallyGeFour hx hPowFourLe
-  intro q hq hShiftDataOrModulusBound hModulusFactorRel σ
-  have he1 := le_trans (le_max_left _ _) hx
-  have hThresholdSqLeScale := le_trans (le_max_right _ _) hx
-  have hx1 := le_trans (one_le_exp zero_le_one) he1
-  have hx0 : 0 < x := by linarith
-  have hLogScaleGeOne : 1 ≤ log x := by rw [le_log_iff_exp_le hx0]; exact he1
-  have hs0 := sqrt_nonneg x
-  have hs1 := one_le_sqrt.mpr hx1
+  refine ⟨C * |D| ^ (2 * c + 8) + 24 * (8 * ⌈B⌉₊ + 10), ?_⟩
+  filter_upwards [(isLittleO_log_rpow_rpow_atTop ((2 * c + 8 : ℕ) : ℝ) hb).eventuallyLE,
+    (tendsto_rpow_atTop hb).eventually_ge_atTop 12, tendsto_sqrt_atTop.eventually_ge_atTop (2 ^ (2 * A - 1)),
+    (tendsto_nat_ceil_atTop.comp tendsto_sqrt_atTop).eventually hD, tendsto_sqrt_atTop.eventually_ge_atTop 2,
+    tendsto_log_atTop.eventually_ge_atTop 1, eventually_gt_atTop (0 : ℝ)] with x hxl hx12 hx2 hm₀ hs2 hlx hx0
+  intro q hq hqA hqB σ
+  have hm := Nat.le_ceil (√x)
+  have hms := Nat.ceil_lt_add_one (sqrt_nonneg x)
+  simp only [Function.comp_apply] at hm₀
+  generalize ⌈√x⌉₊ = m at hm hms hm₀
   have hxx := mul_self_sqrt hx0.le
-  have hsr := sqrt_eq_rpow x
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, m = ⌈√x⌉₊ := ⟨_, rfl⟩
-  have hMappedStepMeasurable := hm ▸ Nat.le_ceil _
-  have hms := hm ▸ Nat.ceil_lt_add_one hs0
+  have hs : 0 < √x := by linarith
   have hm0 : (0 : ℝ) < m := by linarith
   have hm1 : (1 : ℝ) ≤ m := by linarith
-  have hComplexSumBound : 2 ≤ √x := by
-    rw [show (2 : ℝ) = √4 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]]
-    exact sqrt_le_sqrt hPowFourLe
-  have hLinearFormulaBound : (m : ℝ) ≤ x := by nlinarith
-  have hRoundedIndexLeTwiceSqrt : (m : ℝ) ≤ 2 * √x := by linarith
-  have hXLeMeshSq : x ≤ (m : ℝ) ^ 2 := by nlinarith
-  have hRoundedIndexGeThreshold : m₀ ≤ m := by
-    have h : (m₀ : ℝ) ≤ √x := by
-      rw [← sqrt_sq (Nat.cast_nonneg m₀)]
-      exact sqrt_le_sqrt hThresholdSqLeScale
-    exact_mod_cast h.trans hMappedStepMeasurable
-  have hqp := hq.1
-  let q₀ : Nat.Primes := ⟨q, hqp⟩
-  have hq₀ : ((q₀ : ℕ) : ℝ) = (q : ℝ) := rfl
-  have hUpperEndpoint : (2 : ℝ) ≤ q := by exact_mod_cast hqp.two_le
-  have hScalarSignOrAnnihilation : (0 : ℝ) ≤ q := by linarith
-  have hxA : x ^ (A : ℝ) = √x ^ (2 * A) := by
-    rw [rpow_natCast, pow_mul, sq_sqrt hx0.le]
-  have hlo : (m : ℝ) ^ (2 * A - 1) ≤ q₀ := by
-    rw [hq₀]
-    refine le_trans ?_ (le_trans (le_of_eq hxA.symm) hShiftDataOrModulusBound)
-    have hA' : 2 * A = (2 * A - 1) + 1 := by omega
-    calc (m : ℝ) ^ (2 * A - 1) ≤ (2 * √x) ^ (2 * A - 1) := pow_le_pow_left₀ hm0.le hRoundedIndexLeTwiceSqrt _
-      _ = (2 : ℝ) ^ (2 * A - 1) * √x ^ (2 * A - 1) := mul_pow _ _ _
-      _ ≤ √x * √x ^ (2 * A - 1) :=
-          mul_le_mul_of_nonneg_right (hsr ▸ hScaleEventuallyGeFour) (pow_nonneg hs0 _)
-      _ = √x ^ (2 * A) := by rw [← pow_succ', ← hA']
-  have hxB : x ^ B ≤ (m : ℝ) ^ (2 * ⌈B⌉₊) := by
-    calc x ^ B ≤ x ^ ((⌈B⌉₊ : ℕ) : ℝ) := rpow_le_rpow_of_exponent_le hx1 (Nat.le_ceil B)
-      _ = x ^ ⌈B⌉₊ := rpow_natCast _ _
-      _ ≤ ((m : ℝ) ^ 2) ^ ⌈B⌉₊ := pow_le_pow_left₀ hx0.le hXLeMeshSq _
-      _ = (m : ℝ) ^ (2 * ⌈B⌉₊) := (pow_mul _ _ _).symm
-  have hhi : (q₀ : ℝ) ≤ (m : ℝ) ^ (2 * ⌈B⌉₊) := by rw [hq₀]; exact hModulusFactorRel.trans hxB
-  obtain ⟨w, P, hChosenParameterLogBound⟩ := hm₀ m hRoundedIndexGeThreshold q₀ hq hlo hhi
-  have hw1 := P.near_prime_exp_window.1
-  have hCompanionIdentity := P.near_prime_exp_window.2
-  have hxd : x * x ^ (-δ) = x ^ (1 / 2 - δ) * √x := by
-    rw [hsr, ← rpow_add hx0, show (1 : ℝ) / 2 - δ + 1 / 2 = 1 + -δ by ring, rpow_add hx0, rpow_one]
-  have hTerminalRelation : (q : ℝ) * (1 - 6 / (m : ℝ)) * (m : ℝ) ^ 2 = q * ((m : ℝ) ^ 2 - 6 * m) := by
-    field_simp
-  have h4 : (q : ℝ) * (1 - 4 / (m : ℝ)) * (m : ℝ) ^ 2 = q * ((m : ℝ) ^ 2 - 4 * m) := by
-    field_simp
-  have hSquaredSizeComparison : ((m : ℝ) - √x) * ((m : ℝ) + √x) ≤ 1 * ((m : ℝ) + √x) :=
-    mul_le_mul_of_nonneg_right (by linarith) (by linarith)
-  have hProductDimensionBound : (m : ℝ) ^ 2 - 4 * m ≤ x := by nlinarith
-  have hDimensionLeSixRadius : x - x * x ^ (-δ) ≤ (m : ℝ) ^ 2 - 6 * m := by
-    rw [hxd]
-    have hSqrtErrorLeScalePower := mul_le_mul_of_nonneg_right hx12 hs0
-    linarith
-  have hOriginalCutoffLeRoundedCutoff :=
-    pow_le_pow_left₀ (mul_nonneg hScalarSignOrAnnihilation hx0.le) (mul_le_mul_of_nonneg_left hXLeMeshSq hScalarSignOrAnnihilation) 2
-  refine ⟨((q : ℝ) * (m : ℝ) ^ 2) ^ 2, hOriginalCutoffLeRoundedCutoff, exp (P.Lp * P.g.η) * (m : ℝ) ^ 2, ?_, ?_, ?_⟩
-  · calc (q : ℝ) * x * (1 - x ^ (-δ)) = q * (x - x * x ^ (-δ)) := by ring
-      _ ≤ q * ((m : ℝ) ^ 2 - 6 * m) := mul_le_mul_of_nonneg_left hDimensionLeSixRadius hScalarSignOrAnnihilation
-      _ = (q : ℝ) * (1 - 6 / (m : ℝ)) * (m : ℝ) ^ 2 := hTerminalRelation.symm
-      _ ≤ _ := mul_le_mul_of_nonneg_right hw1 (sq_nonneg _)
-  · calc exp (P.Lp * P.g.η) * (m : ℝ) ^ 2 ≤ (q : ℝ) * (1 - 4 / (m : ℝ)) * (m : ℝ) ^ 2 :=
-          mul_le_mul_of_nonneg_right hCompanionIdentity (sq_nonneg _)
-      _ = q * ((m : ℝ) ^ 2 - 4 * m) := h4
-      _ ≤ q * x := mul_le_mul_of_nonneg_left hProductDimensionBound hScalarSignOrAnnihilation
-  have hSubgradBound : ∀ p, 0 ≤ arithmeticFrobeniusShare L σ p ∧ arithmeticFrobeniusShare L σ p ≤ 1 := fun p ↦
-    ⟨(arith_frob_share_distribution L).1 σ p,
-      le_trans (Finset.single_le_sum (fun c _ ↦ (arith_frob_share_distribution L).1 c p) (Finset.mem_univ σ))
-        ((arith_frob_share_distribution L).2.1 p)⟩
-  have hFirstLowerBound : 1 ≤ ((q : ℝ) * (m : ℝ) ^ 2) ^ 2 := by
-    have h1 : (1 : ℝ) ≤ (q : ℝ) * (m : ℝ) ^ 2 := by
-      calc (1 : ℝ) ≤ 2 * 1 := by norm_num
-        _ ≤ (q : ℝ) * (m : ℝ) ^ 2 := mul_le_mul hUpperEndpoint (one_le_pow₀ hm1) zero_le_one hScalarSignOrAnnihilation
-    exact one_le_pow₀ h1
-  have hConjugatedMem := prime_kernel_diff_le_rounded_scale (x' := exp (P.Lp * P.g.η) * (m : ℝ) ^ 2) hSubgradBound hx1 hMappedStepMeasurable hms hFirstLowerBound
-  have hat : ∑ p ∈ Finset.Iic ⌊((q : ℝ) * (m : ℝ) ^ 2) ^ 2⌋₊ with p.Prime, arithmeticFrobeniusShare L σ p * log p *
-          (integratedQuarticKernel ((m : ℝ) ^ 2 / p) / (m : ℝ) ^ 2 -
-            integratedQuarticKernel (exp (P.Lp * P.g.η) * (m : ℝ) ^ 2 / p) /
-              (exp (P.Lp * P.g.η) * (m : ℝ) ^ 2)) ≤
-        4 / (Fintype.card w.D : ℝ) * log q + C * P.ℓ ^ (2 * c + 8) / m := hSplitALeS w m q₀ P σ
-  rw [card_basis_eq_card_galois w] at hat
-  have hLogTwoLeMajorant : 2 ≤ P.ℓ := P.two_le_log_budget
-  have hLogErrorPowerNonneg : 0 ≤ P.ℓ ^ (2 * c + 8) := pow_nonneg (by linarith) _
-  have hParameterLogLeLogCutoff : P.ℓ ≤ |D| * log x :=
-    hChosenParameterLogBound.trans (mul_le_mul (le_abs_self D) (log_le_log hm0 hLinearFormulaBound) (log_nonneg hm1) (abs_nonneg D))
-  have hL : log x ^ (2 * c + 8) ≤ x ^ (1 / 2 - δ) := by
-    have hRatioLogPos : 0 ≤ log x := by linarith
-    rw [rpow_natCast, norm_eq_abs, norm_eq_abs, one_mul,
-      abs_of_nonneg (pow_nonneg hRatioLogPos _), abs_of_nonneg (rpow_nonneg hx0.le _)] at hxl
-    exact hxl
-  have hPowerOrMembershipBound : P.ℓ ^ (2 * c + 8) ≤ |D| ^ (2 * c + 8) * x ^ (1 / 2 - δ) := by
-    calc P.ℓ ^ (2 * c + 8) ≤ (|D| * log x) ^ (2 * c + 8) := pow_le_pow_left₀ (by linarith) hParameterLogLeLogCutoff _
-      _ = |D| ^ (2 * c + 8) * log x ^ (2 * c + 8) := mul_pow _ _ _
-      _ ≤ |D| ^ (2 * c + 8) * x ^ (1 / 2 - δ) := mul_le_mul_of_nonneg_left hL (by positivity)
-  have hsplit : ∀ a : ℝ, a * x ^ (1 / 2 - δ) / √x = a * x ^ (-δ) := by
-    intro a
-    rw [hsr, mul_div_assoc, ← rpow_sub hx0, show (1 : ℝ) / 2 - δ - 1 / 2 = -δ by ring]
-  have hArgumentRePos : 0 < √x := by linarith
-  have hRealTermsNonneg : C * P.ℓ ^ (2 * c + 8) / m ≤ |C| * |D| ^ (2 * c + 8) * x ^ (-δ) := by
-    calc C * P.ℓ ^ (2 * c + 8) / m ≤ |C| * P.ℓ ^ (2 * c + 8) / √x :=
-          (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self C) hLogErrorPowerNonneg) hm0.le).trans
-            (div_le_div_of_nonneg_left (mul_nonneg (abs_nonneg C) hLogErrorPowerNonneg) hArgumentRePos hMappedStepMeasurable)
-      _ ≤ |C| * (|D| ^ (2 * c + 8) * x ^ (1 / 2 - δ)) / √x := by gcongr
-      _ = |C| * |D| ^ (2 * c + 8) * x ^ (-δ) := by rw [← mul_assoc, hsplit]
-  have hqm : (q : ℝ) ≤ (m : ℝ) ^ (2 * ⌈B⌉₊) := hModulusFactorRel.trans hxB
-  have hLogRoundedCutoffLe : log (((q : ℝ) * (m : ℝ) ^ 2) ^ 2) ≤ (4 * ⌈B⌉₊ + 4) * log x := by
-    have hFiberCardinalityBound : ((q : ℝ) * (m : ℝ) ^ 2) ^ 2 ≤ (m : ℝ) ^ (4 * ⌈B⌉₊ + 4) := by
-      calc ((q : ℝ) * (m : ℝ) ^ 2) ^ 2 ≤ ((m : ℝ) ^ (2 * ⌈B⌉₊) * (m : ℝ) ^ 2) ^ 2 :=
-            pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right hqm (sq_nonneg _)) 2
-        _ = (m : ℝ) ^ (4 * ⌈B⌉₊ + 4) := by ring
-    calc log (((q : ℝ) * (m : ℝ) ^ 2) ^ 2) ≤ log ((m : ℝ) ^ (4 * ⌈B⌉₊ + 4)) :=
-          log_le_log (by linarith) hFiberCardinalityBound
-      _ = (4 * ⌈B⌉₊ + 4) * log m := by rw [log_pow]; push_cast; ring
-      _ ≤ (4 * ⌈B⌉₊ + 4) * log x := mul_le_mul_of_nonneg_left (log_le_log hm0 hLinearFormulaBound) (by positivity)
-  have hLogScaleLeDecayPower : log x ≤ x ^ (1 / 2 - δ) := (le_self_pow₀ hLogScaleGeOne (by omega)).trans hL
-  have hComplexTermsNonneg : 24 * (2 * log (((q : ℝ) * (m : ℝ) ^ 2) ^ 2) + 2) / √x ≤
-      24 * (8 * ⌈B⌉₊ + 10) * x ^ (-δ) := by
-    calc 24 * (2 * log (((q : ℝ) * (m : ℝ) ^ 2) ^ 2) + 2) / √x ≤
-          24 * (8 * ⌈B⌉₊ + 10) * x ^ (1 / 2 - δ) / √x := by
-          refine div_le_div_of_nonneg_right ?_ hs0
-          have hB0 : (0 : ℝ) ≤ ⌈B⌉₊ := Nat.cast_nonneg _
-          have hb' : (8 * (⌈B⌉₊ : ℝ) + 10) * log x = 2 * ((4 * ⌈B⌉₊ + 4) * log x) + 2 * log x := by ring
-          have ha : 2 * log (((q : ℝ) * (m : ℝ) ^ 2) ^ 2) + 2 ≤ (8 * (⌈B⌉₊ : ℝ) + 10) * log x := by
-            rw [hb']
-            linarith
-          have hb2 : (8 * (⌈B⌉₊ : ℝ) + 10) * log x ≤ (8 * (⌈B⌉₊ : ℝ) + 10) * x ^ (1 / 2 - δ) :=
-            mul_le_mul_of_nonneg_left hLogScaleLeDecayPower (by positivity)
-          calc 24 * (2 * log (((q : ℝ) * (m : ℝ) ^ 2) ^ 2) + 2) ≤
-                24 * ((8 * (⌈B⌉₊ : ℝ) + 10) * x ^ (1 / 2 - δ)) := by linarith
-            _ = 24 * (8 * ⌈B⌉₊ + 10) * x ^ (1 / 2 - δ) := by ring
-      _ = 24 * (8 * ⌈B⌉₊ + 10) * x ^ (-δ) := hsplit _
-  linarith
+  have hxm := (sqrt_le_left hm0.le).1 hm
+  have hmx : (m : ℝ) ≤ x := by linarith [mul_le_mul_of_nonneg_right hs2 hs.le]
+  have hP2 := mul_le_mul_of_nonneg_right hms.le (add_nonneg hm0.le hs.le)
+  have hsplit : x ^ (1 / 2 - δ) = x ^ (-δ) * √x := by rw [sqrt_eq_rpow, ← rpow_add hx0]; ring_nf
+  rw [norm_of_nonneg (rpow_nonneg hx0.le _), rpow_natCast, hsplit] at hxl
+  have hL := (le_norm_self _).trans hxl
+  rw [hsplit] at hx12
+  have hlogm := log_le_log hm0 hmx
+  have hlogE := (le_self_pow₀ hlx (by omega)).trans hL
+  have hqm : (q : ℝ) ≤ m ^ (2 * ⌈B⌉₊) := hqB.trans <| (rpow_le_rpow_of_exponent_le (by linarith)
+    (Nat.le_ceil B)).trans <| by rw [rpow_natCast, pow_mul]; gcongr
+  obtain ⟨w, P, hℓ⟩ := hm₀ ⟨q, hq.1⟩ hq (by
+    calc (m : ℝ) ^ (2 * A - 1) ≤ √x * √x ^ (2 * A - 1) :=
+        (pow_le_pow_left₀ (by positivity) (by linarith : (m : ℝ) ≤ 2 * √x) _).trans (by rw [mul_pow]; gcongr)
+      _ = x ^ (A : ℝ) := by
+        rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ 2 * A), pow_mul, sq_sqrt hx0.le, rpow_natCast]
+      _ ≤ q := hqA) hqm
+  have hw := P.near_prime_exp_window
+  simp only [one_sub_div hm0.ne', mul_div_assoc', div_le_iff₀ hm0, le_div_iff₀ hm0] at hw
+  have hat := hS w m ⟨q, hq.1⟩ P σ
+  simp only [← Module.finrank_eq_card_basis w.ω, NumberField.RingOfIntegers.rank, ← IsGalois.card_aut_eq_finrank,
+    Nat.card_eq_fintype_card, sum_prime_filter_Iic_eq_Ioc] at hat
+  have hℓ2 := P.two_le_log_budget
+  have hℓk : P.ℓ ^ (2 * c + 8) ≤ |D| ^ (2 * c + 8) * (x ^ (-δ) * √x) :=
+    (pow_le_pow_left₀ (by positivity) (hℓ.trans (mul_le_mul (le_abs_self D) hlogm (log_nonneg hm1) (abs_nonneg D))) _).trans
+      ((mul_pow ..).trans_le (by gcongr))
+  have hZ1 : (1 : ℝ) ≤ ((q : ℝ) * m ^ 2) ^ 2 := one_le_pow₀ (one_le_mul_of_one_le_of_one_le (by exact_mod_cast hq.1.pos) (one_le_pow₀ hm1))
+  have key (s l a b y : ℝ) (h : 0 ≤ s ∧ s ≤ 1) (hl : 0 ≤ l) : s * l * (a - y) ≤ s * l * (b - y) + l * |b - a| := by
+    nlinarith [abs_nonneg (b - a), neg_abs_le (b - a), mul_nonneg h.1 hl, mul_nonneg (sub_nonneg.2 h.2) hl]
+  refine ⟨((q : ℝ) * m ^ 2) ^ 2, by gcongr, exp (P.Lp * P.g.η) * m ^ 2, ?_, ?_, ?_⟩
+  · linarith [mul_le_mul_of_nonneg_right hw.1 hm0.le, mul_le_mul_of_nonneg_left
+      (show x - x * x ^ (-δ) ≤ m ^ 2 - 6 * m by linarith [mul_le_mul_of_nonneg_right hx12 hs.le, (by rw [mul_assoc, hxx, mul_comm] : x * x ^ (-δ) = x ^ (-δ) * √x * √x)]) (Nat.cast_nonneg q)]
+  · linarith [mul_le_mul_of_nonneg_right hw.2 hm0.le, mul_le_mul_of_nonneg_left
+      (show (m : ℝ) ^ 2 - 4 * m ≤ x by linarith) (Nat.cast_nonneg q)]
+  rw [sum_prime_filter_Iic_eq_Ioc]
+  have hk := sum_prime_normalized_kernel_diff_le (κ := integratedQuarticKernel)
+    (fun _ _ ↦ normalized_quartic_log_lipschitz) hx0 hxm (by rw [mul_add, mul_one, mul_div_left_comm, div_sqrt]; linarith) hZ1
+  refine le_trans ?_ ((add_le_add hat hk).trans ?_)
+  · refine (sum_le_sum fun p _ ↦ ?_).trans_eq sum_add_distrib
+    exact key _ _ _ _ _ (arithmetic_frobenius_share_bounds σ p) (log_natCast_nonneg p)
+  rw [add_assoc, add_mul]
+  gcongr
+  · rw [div_le_iff₀ hm0]
+    linarith [mul_le_mul_of_nonneg_left hℓk hC0, mul_le_mul_of_nonneg_left hm (by positivity : 0 ≤ C * |D| ^ (2 * c + 8) * x ^ (-δ))]
+  · rw [div_le_iff₀ hs]
+    have h := log_le_log (by linarith) (pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right hqm (sq_nonneg (m : ℝ))) 2)
+    rw [← pow_add, ← pow_mul, log_pow (m : ℝ)] at h
+    push_cast at h
+    linarith [mul_le_mul_of_nonneg_left (hlogm.trans hlogE) (Nat.cast_nonneg ⌈B⌉₊)]
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-end
-end
 end

@@ -16,7 +16,7 @@ noncomputable section
 
 namespace Shukta.DigitFiltrations.DigitReplication
 
-open MetricCone
+open MetricCone HasSpliceSupportBounds IndexedPartitionFiltration finitaryLinearAutomorphismGroup
 
 variable {p : ℕ} [hp : Fact p.Prime] {i : ℕ} {u u' : ℕ ↪ ℕ}
 
@@ -24,12 +24,9 @@ abbrev all := Function.Embedding.refl ℕ
 
 def reindexSubspace (g : finitaryDigitAutomorphisms p) := asymptoticSlope p all g
 
-theorem canonical_action_linear_digit (g : finitaryDigitAutomorphisms p) (d : DigitVector p) : renameDigits (reindexSubspace g) (constraintProjection p all d) = constraintProjection p all (g.1 d) :=
+theorem canonical_action_linear_digit (g : finitaryDigitAutomorphisms p) d :
+    renameDigits (reindexSubspace g) (constraintProjection p all d) = constraintProjection p all (g.1 d) :=
   finitary_rename_digit_linear_form all hp.out.two_le g d
-
-
-theorem initial_support_preserved_by_block_action {g : finitaryDigitAutomorphisms p} (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound (R := ZMod p) g i) {d}
-    (h : HasInitialDigitSupport p i d) : HasInitialDigitSupport p i (g.1 d) := SpecialFiberModel.initial_support_preserved_by_action hg h
 
 structure PreservesCellSteps (i : ℕ) (u u' : ℕ ↪ ℕ) where
   σ : Equiv.Perm ℕ
@@ -39,195 +36,109 @@ structure PreservesCellSteps (i : ℕ) (u u' : ℕ ↪ ℕ) where
 open Equiv in
 theorem PreservesCellSteps.nonempty_of_construction i u u' : Nonempty (PreservesCellSteps i u u') := by
   induction i with
-  | zero => exact ⟨⟨1, Eventually.of_forall fun _ ↦ rfl, fun m hm ↦ absurd hm
-      (Nat.not_lt_zero m)⟩⟩
+  | zero => exact ⟨⟨1, .of_forall fun _ ↦ rfl, by simp⟩⟩
   | succ i ih =>
     obtain ⟨c⟩ := ih
     refine ⟨⟨swap (c.σ (u i)) (u' i) * c.σ, ?_, fun m hm ↦ ?_⟩⟩
-    · filter_upwards [c.fin, eventually_gt_atTop (c.σ (u i)), eventually_gt_atTop (u' i)]
-        with n hn h₁ h₂
-      aesop
+    · filter_upwards [c.fin, eventually_swap_apply_eq_self (c.σ (u i)) (u' i)] with n hn hs
+      simpa [Perm.mul_apply, hn] using hs
     rw [Perm.mul_apply]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hm with hm | rfl
     · rw [c.eq m hm]
-      refine swap_apply_of_ne_of_ne (fun he ↦ hm.ne ?_) (fun he ↦ hm.ne (u'.injective he))
-      rw [← c.eq m hm] at he
-      simp_all
+      apply swap_apply_of_ne_of_ne
+      · exact fun h ↦ hm.ne (u.injective (c.σ.injective ((c.eq m hm).trans h)))
+      · exact fun h ↦ hm.ne (u'.injective h)
     simp
 
 /-- This promotes a finite permutation of the coordinate indices to a finitary linear automorphism. -/
 def PreservesCellSteps.basisPermutationAction (c : PreservesCellSteps i u u') (p : ℕ) [Fact p.Prime] : finitaryDigitAutomorphisms p := finitaryPermutationAction c.σ c.fin
 
 open Finsupp in
-private theorem PreservesCellSteps.basis_permutation_apply_eq_mapDomain (c : PreservesCellSteps i u u') (v : DigitVector p) :
-    (c.basisPermutationAction p).1 v = mapDomain c.σ v := by
-  aesop
-
-theorem PreservesCellSteps.basis_permutation_apply (c : PreservesCellSteps i u u') (n : ℕ) : (c.basisPermutationAction p).1 (e p n) = e p (c.σ n) := by
-  rw [c.basis_permutation_apply_eq_mapDomain]
-  exact Finsupp.mapDomain_single
-
-open Finsupp in
 theorem PreservesCellSteps.basis_permutation_transport_vector (c : PreservesCellSteps i u u') {d} (h : HasInitialDigitSupport p i d) : (c.basisPermutationAction p).1
     (embedDigitVector u d) = embedDigitVector u' d := by
-  rw [c.basis_permutation_apply_eq_mapDomain]
-  simp [embedDigitVector]
-  rw [← mapDomain_comp]
+  simp [basisPermutationAction, finitaryPermutationAction, equivMapDomain_eq_mapDomain, embedDigitVector,
+    ← mapDomain_comp]
   exact mapDomain_congr fun m hm ↦ c.eq m (Finset.mem_range.1 (h hm))
 
-private theorem embedded_dual_apply_embedded_basis v φ m : embedDigitCovector v φ (e p (v m)) = φ (e p m) := by
-  simpa using embed_covector_apply_embed_vector v φ (e p m)
-
-theorem embedded_dual_zero_of_outside_prefix {φ : DigitCovector p} (h : ∀ l, i ≤ l → φ (e p l) = 0) {n}
-    (hn : ∀ m < i, u m ≠ n) :
-    embedDigitCovector u φ (e p n) = 0 := by
-  by_cases hr : ∃ m, u m = n
-  · obtain ⟨m, rfl⟩ := hr
-    rw [embedded_dual_apply_embedded_basis]
-    grind
-  · exact embedded_dual_zero_outside_range φ hr
-
-open Equiv in
+open Finsupp in
 theorem PreservesCellSteps.basis_permutation_transport_dual (c : PreservesCellSteps i u u') {φ : DigitCovector p} (h : ∀ l, i ≤ l → φ (e p l) = 0) :
     contragredientAction (c.basisPermutationAction p) (embedDigitCovector u φ) = embedDigitCovector u' φ := by
-  refine Finsupp.basisSingleOne.ext fun n ↦ ?_
-  simp 
-  have hs : (c.basisPermutationAction p).1.symm (Finsupp.single n 1) = e p (c.σ.symm n) := by
-    rw [LinearEquiv.symm_apply_eq, c.basis_permutation_apply, apply_symm_apply]
-    rfl
-  rw [hs]
-  show embedDigitCovector u φ (e p (c.σ.symm n)) = embedDigitCovector u' φ (e p n)
-  by_cases hr : ∃ m < i, u' m = n
-  · obtain ⟨m, hm, rfl⟩ := hr
-    rw [← c.eq m hm, symm_apply_apply, embedded_dual_apply_embedded_basis, c.eq m hm, embedded_dual_apply_embedded_basis]
-  · push Not at hr
-    rw [embedded_dual_zero_of_outside_prefix h fun m hm he ↦ hr m hm (by rw [← c.eq m hm, he, apply_symm_apply]),
-      embedded_dual_zero_of_outside_prefix h hr]
+  let d := onFinset (Finset.range i) (fun l ↦ φ (e p l)) fun l hl ↦
+    Finset.mem_range.2 (lt_of_not_ge fun hi ↦ hl (h l hi))
+  have he : coordinateDualCovector d = φ := Finsupp.basisSingleOne.ext fun n ↦ by
+    simp [coordinateDualCovector, d, e]
+  have hd : HasInitialDigitSupport p i d := support_onFinset_subset
+  rw [← he, ← coordinate_dual_embed, ← coordinate_dual_embed, ← c.basis_permutation_transport_vector hd]
+  refine LinearMap.ext fun v ↦ ?_
+  simp [basisPermutationAction, finitaryPermutationAction, coordinateDualCovector, domCongr_apply]
+  rfl
 
 omit hp in
-theorem coordinate_index_injective : Function.Injective (digitCoordinate p) := by
-  intro a b hab
-  simpa [digitCoordinate] using congrArg Prod.snd hab
-
-theorem coordinate_agreement_iff_digit_agreement (S : Finset ℕ) (ω ω' : DigitSampleSpace) :
-    coordPartition (S.image (digitCoordinate p)) ω ω' ↔ ∀ l ∈ S, tensorFunctional p l ω = tensorFunctional p l ω' := by
-  rw [HasSpliceSupportBounds.coordPartition_iff, Finset.forall_mem_image]
-  exact forall₂_congr fun l _ ↦ SpecialFiberModel.modular_digit_eq_iff_coordinate_eq.symm
-
-private theorem PreservesCellSteps.permutation_action_coordinate_digit (c : PreservesCellSteps i u u') l (ω : DigitSampleSpace) :
-    tensorFunctional p l ((reindexSubspace (c.basisPermutationAction p)).1.symm ω) = tensorFunctional p (c.σ l) ω := by
-  have hf := congrFun (canonical_action_linear_digit (c.basisPermutationAction p) (e p l)) ω
-  rw [c.basis_permutation_apply] at hf
-  simpa [e, digit_linear_form_single_one] using hf
-
-theorem PreservesCellSteps.renaming_fixes_coord_and_compl (c : PreservesCellSteps i u u') (S : Finset ℕ) :
-    (coordPartition (S.image (digitCoordinate p))).move (reindexSubspace (c.basisPermutationAction p)).1 = coordPartition ((S.image c.σ).image (digitCoordinate p)) := by
-  ext ω ω'
-  rw [HasSpliceSupportBounds.partition_move_iff, coordinate_agreement_iff_digit_agreement, coordinate_agreement_iff_digit_agreement, Finset.forall_mem_image]
-  simp [c.permutation_action_coordinate_digit (p := p)]
-
-open Finset HasSpliceSupportBounds SpecialFiberModel in
-theorem PreservesCellSteps.rename_off_block_setoid_eq (c : PreservesCellSteps i u u') (S : Finset ℕ) :
-    (complCoordPartition (S.image (digitCoordinate p))).move (reindexSubspace (c.basisPermutationAction p)).1 = complCoordPartition ((S.image c.σ).image (digitCoordinate p)) := by
-  obtain ⟨N, hN⟩ := (finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound (c.basisPermutationAction p)).exists
-  have hT : ∀ (ω : DigitSampleSpace) n, (∀ l ∈ range N, digitCoordinate p l ≠ n) → (reindexSubspace (c.basisPermutationAction p)).1.symm ω n = ω n :=
-    fun ω n hn ↦ by
-      have hx := complCoordPartition_iff.1 ((finitary_renaming_on_prefix_support all hp.out.two_le hN).1 ((reindexSubspace (c.basisPermutationAction p)).1.symm ω)) n
-        (by simp only [prefixDigitCoordinates, mem_image, not_exists]
-            simp_all)
-      simpa [reindexSubspace] using hx.symm
-  ext ω ω'
-  rw [partition_move_iff, complCoordPartition_iff, complCoordPartition_iff]
-  constructor <;> intro hw n hn <;> by_cases hr : ∃ l, digitCoordinate p l = n
-  · obtain ⟨l, rfl⟩ := hr
-    have e₁ := c.permutation_action_coordinate_digit (p := p) (c.σ.symm l) ω
-    have e₂ := c.permutation_action_coordinate_digit (p := p) (c.σ.symm l) ω'
-    rw [Equiv.apply_symm_apply] at e₁ e₂
-    rw [← modular_digit_eq_iff_coordinate_eq, ← e₁, ← e₂, modular_digit_eq_iff_coordinate_eq]
-    refine hw _ fun hm ↦ hn (mem_image.2
-        ⟨l, mem_image.2 ⟨_, ?_, Equiv.apply_symm_apply _ _⟩, rfl⟩)
-    obtain ⟨y, hy, hImageIndexEq⟩ := mem_image.1 hm
-    rwa [← coordinate_index_injective hImageIndexEq]
-  · push Not at hr
-    rw [← hT ω n fun l _ ↦ hr l, ← hT ω' n fun l _ ↦ hr l]
-    grind
-  · obtain ⟨l, rfl⟩ := hr
-    rw [← modular_digit_eq_iff_coordinate_eq, c.permutation_action_coordinate_digit (p := p), c.permutation_action_coordinate_digit (p := p), modular_digit_eq_iff_coordinate_eq]
-    refine hw _ fun hm ↦ hn ?_
-    obtain ⟨x, hx, hxe⟩ := mem_image.1 hm
-    obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
-    rw [c.σ.injective (coordinate_index_injective hxe)] at hy
-    aesop
-  simp_all
+theorem coordinate_index_injective : Function.Injective (digitCoordinate p) :=
+  fun _ _ h ↦ congrArg Prod.snd h
 
 open Finset in
 theorem PreservesCellSteps.move (c : PreservesCellSteps i u u') : (coordPartition (prefixDigitCoordinates p u i)).move (reindexSubspace (c.basisPermutationAction p)).1 = coordPartition
     (prefixDigitCoordinates p u' i) ∧
     (complCoordPartition (prefixDigitCoordinates p u i)).move (reindexSubspace (c.basisPermutationAction p)).1 = complCoordPartition (prefixDigitCoordinates p u' i) := by
-  have hn : ∀ v : ℕ ↪ ℕ, prefixDigitCoordinates p v i = ((range i).image v).image (digitCoordinate p) := fun v ↦ by
-    grind [prefixDigitCoordinates]
-  have hσ : ((range i).image u).image c.σ = (range i).image u' := by
-    rw [image_image]
-    exact image_congr fun m hm ↦ c.eq m (mem_range.1 (mem_coe.1 hm))
-  rw [hn u, hn u', ← hσ]
-  exact ⟨c.renaming_fixes_coord_and_compl (p := p) _, c.rename_off_block_setoid_eq (p := p) _⟩
+  classical
+  let E := Equiv.ofInjective (digitCoordinate p) coordinate_index_injective
+  let σ := c.σ.extendDomain E
+  have hs (l : ℕ) : σ (digitCoordinate p l) = digitCoordinate p (c.σ l) :=
+    Equiv.Perm.extendDomain_apply_image c.σ E l
+  have hI : (prefixDigitCoordinates p u i).image σ = prefixDigitCoordinates p u' i := by
+    rw [prefixDigitCoordinates, image_image, prefixDigitCoordinates]
+    exact image_congr fun l hl ↦ by rw [Function.comp_apply, hs, c.eq l (mem_range.1 (mem_coe.1 hl))]
+  obtain ⟨N, hN⟩ := (eventually_has_finite_support_bound (c.basisPermutationAction p)).exists
+  have hR := (finitary_renaming_on_prefix_support all hp.out.two_le hN).renaming_inv
+  let r := (reindexSubspace (c.basisPermutationAction p)).1.symm
+  have h (ω ω' : DigitSampleSpace) n : r ω n = r ω' n ↔ ω (σ n) = ω' (σ n) := by
+    by_cases hn : n ∈ Set.range (digitCoordinate p)
+    · obtain ⟨l, rfl⟩ := hn
+      have hσ (ω : DigitSampleSpace) : tensorFunctional p l (r ω) = tensorFunctional p (c.σ l) ω := by
+        have he := congrFun (canonical_action_linear_digit (c.basisPermutationAction p) (e p l)) ω
+        rw [basisPermutationAction, finitary_permutation_apply_basis] at he
+        simpa [r, basisPermutationAction, e, digit_linear_form_single_one] using he
+      rw [hs, ← SpecialFiberModel.modular_digit_eq_iff_coordinate_eq]
+      simp only [hσ, SpecialFiberModel.modular_digit_eq_iff_coordinate_eq]
+    have hf (ω) : r ω n = ω n :=
+      complCoordPartition_iff.1 (hR.1 ω) n (by grind [prefixDigitCoordinates])
+    rw [hf, hf, Equiv.Perm.extendDomain_apply_not_subtype c.σ E hn]
+  dsimp only [r] at h
+  rw [← hI]
+  constructor <;> ext ω ω' <;> rw [partition_move_iff]
+  · simp only [coordPartition_iff, forall_mem_image, h]
+  · simp only [complCoordPartition_iff, h, ← σ.forall_congr_right
+      (q := fun n ↦ n ∉ (prefixDigitCoordinates p u i).image σ → ω n = ω' n),
+      σ.injective.mem_finset_image]
 
 open Set in
 omit hp in
 theorem initial_coordinate_supports_disjoint (h : Disjoint (range u) (range u')) : Disjoint (prefixDigitCoordinates p u i)
     (prefixDigitCoordinates p u' i) := by
-  rw [Finset.disjoint_left]
-  intro n hn hn'
-  obtain ⟨m, -, rfl⟩ := Finset.mem_image.1 hn
-  obtain ⟨m', -, he⟩ := Finset.mem_image.1 hn'
-  exact disjoint_left.1 h ⟨m, rfl⟩ ⟨m', coordinate_index_injective he⟩
+  simp only [prefixDigitCoordinates, ← Finset.disjoint_coe, Finset.coe_image, ← image_image]
+  rw [disjoint_image_iff coordinate_index_injective]
+  exact h.mono (image_subset_range _ _) (image_subset_range _ _)
 
 theorem uniform_linear_digit_of_ne_zero ι {d : DigitVector p} (hd : d ≠ 0) : IsLocallyUniform (constraintProjection p ι d) := SpecialFiberModel.uniform_linear_digit_of_ne_zero hd
 
 theorem initial_kernel_dependsOn_initial_coords ι (φ : DigitCovector p) : DependsOn (initialKernelEvaluation ι i φ)
-    (prefixDigitCoordinates p ι i : Set RichIndex) := by
-  intro ω ω' hw
-  funext d
-  refine SpecialFiberModel.linear_digit_eq_of_agree_on_support fun l hl ↦ ?_
-  rw [SpecialFiberModel.modular_digit_eq_iff_coordinate_eq]
-  exact hw _ (Finset.mem_coe.2 (Finset.mem_image.2 ⟨l, d.2.1 hl, rfl⟩))
+    (prefixDigitCoordinates p ι i : Set RichIndex) :=
+  fun _ _ h ↦ funext fun d ↦ digit_linear_form_depends_on_prefix ι d.2.1 h
 
-private theorem coord_inf_complCoord_eq_bot (I : Finset RichIndex) : coordPartition I ⊓ complCoordPartition I = ⊥ := by
-  refine eq_bot_iff.2 fun ω ω' hw ↦ ?_
-  rw [Setoid.inf_iff_and, HasSpliceSupportBounds.coordPartition_iff, HasSpliceSupportBounds.complCoordPartition_iff] at hw
-  funext n
-  grind
-
-private theorem inf_complCoord_sup_coord_eq {Y : ConstraintTerm RichIndex} {I}
-    (hY : ConstraintTerm.IsFinitelySupportedSubspace Y I) : Y ⊓ complCoordPartition I ⊔ coordPartition I = Y := by
-  classical
-  refine le_antisymm (sup_le inf_le_left hY) fun ω ω' hw ↦ ?_
-  let samplePoint : ConfigSpace RichIndex := fun n ↦ if n ∈ I then ω' n else ω n
-  have h₁ : coordPartition I samplePoint ω' := HasSpliceSupportBounds.coordPartition_iff.2 fun n hn ↦ by aesop
-  exact (Y ⊓ complCoordPartition I ⊔ coordPartition I).iseqv.trans (le_sup_left (b := coordPartition I) (Setoid.inf_iff_and.2
-    ⟨Y.iseqv.trans hw (Y.iseqv.symm (hY h₁)), HasSpliceSupportBounds.complCoordPartition_iff.2 fun n hn ↦ by aesop⟩))
-      (le_sup_right (a := Y ⊓ complCoordPartition I) h₁)
-
-open IndexedPartitionFiltration in
-private theorem lift_truncated_partition_eq_partition {Y : ConstraintTerm RichIndex} {I} (hY : ConstraintTerm.IsFinitelySupportedSubspace Y I) :
-    lift ((1 : NNReal) : ℝ) I (negUnitStepFiltration Y I) = F Y := by
-  funext t
-  simp [lift, truncateToFinset, negUnitStepFiltration, F]
-  rcases le_or_gt t 0 with h₀ | h₀
-  · simp [h₀, ↓reduceIte, coord_inf_complCoord_eq_bot]
-  rcases le_or_gt t 1 with h₁ | h₁
-  · simp [not_le.2 h₀, h₁, ↓reduceIte, inf_complCoord_sup_coord_eq hY]
-  bound
-
-open IndexedPartitionFiltration in
+open PartitionSupport in
 theorem realization_truncate_eq_box_complement {K} [Field K] {W : FilteredSubspaceSystem K} {Y} {I} (h : Y.IsFinitelySupportedSubspace I) :
     W.F (.negUnitStepFiltration Y I) = W.F (.F Y) ⊞₂ digitSupportComplement W I := by
   have hx := isSupported_negUnitStep h
   have hl := W.lift 1 I _ hx
-  rw [lift_truncated_partition_eq_partition h, one_smul] at hl
+  have he : (negUnitStepFiltration Y I).lift 1 I = F Y := by
+    funext t
+    simp only [lift, truncateToFinset, negUnitStepFiltration, F, sub_le_iff_le_add]
+    split_ifs <;> simp_all [coord_inf_complCoord_eq_bot, inf_complCoord_sup_coord_eq] <;> linarith
+  rw [NNReal.coe_one, he, one_smul] at hl
   rw [hl, cone_box_comm (W.F (F (coordPartition I)))]
-  exact ((partition_and_support_complement_opposite I).box_box_opposite_cancel (fun a ↦
-    generated_step_compatible_support_pair (RankedSubspaceSystem.generated_mem_generated_closure (SubspaceSystem.IsGeneratedSubspace.gen ⟨_, a, ⟨I, hx⟩, hx, rfl⟩)))).symm
+  exact ((partition_and_support_complement_opposite I).box_box_opposite_cancel fun a ↦
+    generated_step_compatible_support_pair (RankedSubspaceSystem.generated_mem_generated_closure (.gen ⟨_, a, ⟨I, hx⟩, hx, rfl⟩))).symm
 
 variable {W : PrimeFiberFilteredSystem p} (D : SingleDigitFiltrationSystem W)
 
@@ -236,43 +147,27 @@ theorem F_one_eq_base_image {d} (hd : d ≠ 0) : (D.B all).F 1 d = kernelPartiti
 
 theorem smul_model_F_one_vector_action g {d} (hd : d ≠ 0) : reindexSubspace g • (D.B all).F 1 d =
     (D.B all).F 1 (g.1 d) := by
-  rw [F_one_eq_base_image D hd, F_one_eq_base_image D ((LinearEquiv.map_ne_zero_iff _).2 hd), smul_partitionFiltration _ (SpecialFiberModel.linear_digit_variable_local d), canonical_action_linear_digit]
+  rw [F_one_eq_base_image D hd, F_one_eq_base_image D (g.1.map_ne_zero_iff.2 hd),
+    smul_partitionFiltration _ (SpecialFiberModel.linear_digit_variable_local d), canonical_action_linear_digit]
 
-open Finsupp in
-private theorem dual_tail_preserved_of_block_action {g : finitaryDigitAutomorphisms p} (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound (R := ZMod p) g i) {d} (hd : HasInitialDigitSupport p i d) :
-    HasInitialDigitSupport p i (g.1.symm d) := by
-  let M := supported (ZMod p) (ZMod p) (↑(Finset.range i) : Set ℕ)
-  have hM : ∀ v : DigitVector p, v ∈ M ↔ HasInitialDigitSupport p i v := by bound
-  let f : M →ₗ[ZMod p] M := g.1.toLinearMap.restrict fun v statusFlagWeight ↦ (hM _).2 (initial_support_preserved_by_block_action hg ((hM v).1 statusFlagWeight))
-  obtain ⟨⟨w, hw⟩, hfw⟩ := ((LinearMap.injective_iff_surjective (f := f)).1 fun a b hab ↦
-    Subtype.ext (g.1.injective (congrArg Subtype.val hab))) ⟨d, (hM d).2 hd⟩
-  rw [← show g.1 w = d from congrArg Subtype.val hfw, LinearEquiv.symm_apply_apply]
-  simpa
-
-open LinearEquiv in
+open LinearEquiv SpecialFiberModel DigitFrameOperations in
 theorem smul_model_H_one_dual_action (g : finitaryDigitAutomorphisms p) {φ} (hφ : IsFiniteNonzeroCovector p φ) :
     reindexSubspace g • (D.B all).H 1 φ = (D.B all).H 1 (contragredientAction g φ) := by
-  obtain ⟨i, hi⟩ := eventually_atTop.1 (hφ.2.and (finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g))
-  have hg := (hi i le_rfl).2
-  have hFunctionalVanishingPrefix := fun l hl ↦ (hi l hl).1
-  have hDualActionApply : ∀ v, contragredientAction g φ v = φ (g.1.symm v) := by simp
-  have hMovedDualTailZero : ∀ l, i ≤ l → contragredientAction g φ (e p l) = 0 := fun l hl ↦ by
-    have he : g.1.symm (e p l) = e p l := by rw [symm_apply_eq]
-                                             exact (hg.1 l hl).symm
-    simp_all
-  have hNodeConstraintPullback : ∀ (ω : DigitSampleSpace) (d : DigitVector p), constraintProjection p all d ((reindexSubspace g).1.symm ω) = constraintProjection p all (g.1 d) ω :=
-    fun ω d ↦ congrFun (canonical_action_linear_digit g d) ω
-  rw [D.H_one_eq_initial_kernel_box_complement all φ i hFunctionalVanishingPrefix hφ.1, D.H_one_eq_initial_kernel_box_complement all (contragredientAction g φ) i hMovedDualTailZero (hφ.contragredientAction g).1, smul_box_eq,
-    SpecialFiberModel.smul_complement_of_supported_renaming (g := reindexSubspace g) (finitary_renaming_on_prefix_support all hp.out.two_le hg), smul_partitionFiltration _
-        ⟨_, initial_kernel_dependsOn_initial_coords all φ⟩]
+  obtain ⟨i, hi, hg⟩ := ((eventually_forall_ge_atTop.2 hφ.2).and (eventually_has_finite_support_bound g)).exists
+  have hg' := inv_aut_supported_in_range hg
+  have hact d ω := congrFun (canonical_action_linear_digit g d) ω
+  simp only [Function.comp_apply] at hact
+  have H := D.H_one_eq_initial_kernel_box_complement all
+  rw [H φ i hi hφ.1, H _ i (fun l hl ↦ (congrArg φ (hg'.1 l hl)).trans (hi l hl))
+      (hφ.contragredientAction g).1, smul_box_eq,
+    smul_complement_of_supported_renaming (g := reindexSubspace g) (finitary_renaming_on_prefix_support all hp.out.two_le hg),
+    smul_partitionFiltration _ ⟨_, initial_kernel_dependsOn_initial_coords all φ⟩]
   congr 1
   refine partitionFiltration_eq_of_mutual_factor (fun ω ω' hw ↦ ?_) (fun ω ω' hw ↦ ?_) <;> funext d
-  · show constraintProjection p _ d.1 _ = constraintProjection p _ d.1 _
-    rw [hNodeConstraintPullback, hNodeConstraintPullback]
-    exact congrFun hw ⟨_, (⟨initial_support_preserved_by_block_action hg d.2.1, by aesop⟩)⟩
-  · have hw' := congrFun hw ⟨_, (⟨dual_tail_preserved_of_block_action hg d.2.1, by rw [← hDualActionApply]
-                                                                                   exact d.2.2⟩)⟩
-    simp_all [initialKernelEvaluation]
+  · simpa only [initialKernelEvaluation, Function.comp_apply, hact] using
+      congrFun hw ⟨g.1 d.1, initial_support_preserved_by_action hg d.2.1, by simpa using d.2.2⟩
+  · simpa only [initialKernelEvaluation, Function.comp_apply, hact, apply_symm_apply] using
+      congrFun hw ⟨g.1.symm d.1, initial_support_preserved_by_action hg' d.2.1, d.2.2⟩
 
 /-- The family has a supported realization at the canonical embedding and is transported by the finite permutations matching initial coordinates. -/
 structure HasInitialEmbeddingTransport (i : ℕ) (y : (ℕ ↪ ℕ) → W.M.F) : Prop where
@@ -284,39 +179,29 @@ theorem HasInitialEmbeddingTransport.exists_supported_realization_at_embedding {
     ∃ x : IndexedPartitionFiltration RichIndex, x.IsSupportedFiltration (prefixDigitCoordinates p u i) ∧ W.F x = y u := by
   obtain ⟨x, hx, hxy⟩ := h.discretized_realization_degree_bound
   obtain ⟨c⟩ := PreservesCellSteps.nonempty_of_construction i all u
-  obtain ⟨hf, ho⟩ := c.move (p := p)
-  refine ⟨IndexedPartitionFiltration.move (reindexSubspace (c.basisPermutationAction p)).1 x, hx.move hf ho, ?_⟩
+  refine ⟨_, hx.move c.move.1 c.move.2, ?_⟩
   rw [← smul_realization_eq_realization_move _ ⟨_, hx⟩, hxy, h.carry]
 
 open Finset Finsupp in
 theorem eventually_F_one_has_embedding_transport {d : DigitVector p} (hd : d ≠ 0) : ∀ᶠ i in atTop, HasInitialEmbeddingTransport i fun u ↦ (D.B all).F 1
     (embedDigitVector u d) := by
-  filter_upwards [eventually_gt_atTop (d.support.sup id)] with i hi
-  have hdi : HasInitialDigitSupport p i d := fun l hl ↦ mem_range.2 ((le_sup (f := id) hl).trans_lt hi)
-  have hUniformUpperOrConvexity : ∀ u : ℕ ↪ ℕ, embedDigitVector u d ≠ 0 := fun u h0 ↦
-    hd (mapDomain_injective u.injective (h0.trans mapDomain_zero.symm))
-  refine ⟨⟨IndexedPartitionFiltration.F (Setoid.ker (constraintProjection p all d)), IndexedPartitionFiltration.isSupported_stepFiltration fun ω ω' hw ↦ ?_, ?_⟩,
-      fun u u' c ↦ ?_⟩
-  · exact SpecialFiberModel.linear_digit_eq_of_agree_on_support fun l hl ↦
-      SpecialFiberModel.modular_digit_eq_iff_coordinate_eq.2 (HasSpliceSupportBounds.coordPartition_iff.1 hw _ (mem_image.2 ⟨l, hdi hl, rfl⟩))
-  · rw [show embedDigitVector all d = d from mapDomain_id, F_one_eq_base_image D hd]
-    rfl
-  · rw [smul_model_F_one_vector_action D _ (hUniformUpperOrConvexity u), c.basis_permutation_transport_vector hdi]
+  filter_upwards [tendsto_finset_range.eventually (eventually_ge_atTop d.support)] with i hdi
+  refine ⟨⟨_, isSupported_stepFiltration (depends_on_iff_kernel_support.1
+    (digit_linear_form_depends_on_prefix all hdi)), ?_⟩, fun u u' c ↦ ?_⟩
+  · rw [show embedDigitVector all d = d from mapDomain_id]
+    exact (F_one_eq_base_image D hd).symm
+  · rw [smul_model_F_one_vector_action D _ (reindex_vector_ne_zero hd), c.basis_permutation_transport_vector hdi]
 
 theorem eventually_H_one_has_embedding_transport {φ : DigitCovector p} (hφ : IsFiniteNonzeroCovector p φ) : ∀ᶠ i in atTop, HasInitialEmbeddingTransport i fun u ↦
     (D.B all).H 1 (embedDigitCovector u φ) := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hφ.2
-  filter_upwards [eventually_ge_atTop N] with i hi
-  have hFunctionalVanishingPrefix := fun l hl ↦ hN l (hi.trans hl)
-  have hDeterminedOnWitnessBlock : ConstraintTerm.IsFinitelySupportedSubspace (Setoid.ker (initialKernelEvaluation all i φ)) (prefixDigitCoordinates p all i) :=
-    fun ω ω' hw ↦ initial_kernel_dependsOn_initial_coords all φ fun n hn ↦ HasSpliceSupportBounds.coordPartition_iff.1 hw n hn
-  have branchPlace := Finsupp.basisSingleOne.ext fun n ↦ by
-    simp only [Finsupp.coe_basisSingleOne]
-    exact embedded_dual_apply_embedded_basis all φ n
-  refine ⟨⟨IndexedPartitionFiltration.negUnitStepFiltration (Setoid.ker (initialKernelEvaluation all i φ)) (prefixDigitCoordinates p all i), IndexedPartitionFiltration.isSupported_negUnitStep hDeterminedOnWitnessBlock, ?_⟩,
-      fun u u' c ↦ ?_⟩
-  · rw [branchPlace, D.H_one_eq_initial_kernel_box_complement all φ i hFunctionalVanishingPrefix hφ.1]
-    exact realization_truncate_eq_box_complement hDeterminedOnWitnessBlock
-  · rw [smul_model_H_one_dual_action D _ (hφ.embedDigitCovector u), c.basis_permutation_transport_dual hFunctionalVanishingPrefix]
+  filter_upwards [eventually_forall_ge_atTop.2 hφ.2] with i ht
+  have hs := depends_on_iff_kernel_support.1 (initial_kernel_dependsOn_initial_coords (i := i) all φ)
+  have he : embedDigitCovector all φ = φ := LinearMap.ext fun v ↦ by
+    simpa only [show embedDigitVector all v = v from Finsupp.mapDomain_id] using
+      embed_covector_apply_embed_vector all φ v
+  refine ⟨⟨_, isSupported_negUnitStep hs, ?_⟩, fun u u' c ↦ ?_⟩
+  · rw [he, D.H_one_eq_initial_kernel_box_complement all φ i ht hφ.1]
+    exact realization_truncate_eq_box_complement hs
+  · rw [smul_model_H_one_dual_action D _ (hφ.embedDigitCovector u), c.basis_permutation_transport_dual ht]
 
 end Shukta.DigitFiltrations.DigitReplication

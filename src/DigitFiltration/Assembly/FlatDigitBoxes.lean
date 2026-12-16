@@ -81,10 +81,6 @@ private def residueRowShearEquiv {α γ : σ} (hαγ : α ≠ γ) (β : (ZMod (p
   right_inv x := by
     · simp [update_of_ne hαγ.symm]
 
-omit [W.IsDense] in
-private theorem cone_pairing_self (x : W.M.F) : conePairing x x = radialNorm x ^ 2 := by
-  simp [conePairing]
-
 open Real Set in
 private theorem log_digit_measure_real_univ : (logDigitMeasure p).real univ = log p := by
   have h1 : (logDigitMeasure p).real univ = ((logDigitMeasure p).map log).real univ := by
@@ -259,13 +255,6 @@ theorem is_small_bias_restrict_of_bounded {f : ℝ → ℝ≥0} (hf : Measurable
   rintro _ ⟨μ, -, rfl⟩
   exact (Set.indicator_le_self _ f μ).trans (hB μ)
 
-theorem is_digit_weight_finset_sum s {f : ℕ → ℝ → ℝ≥0} (h : ∀ q, IsDigitWeight p (f q)) :
-    IsDigitWeight p (∑ q ∈ s, f q) := by
-  induction s using Finset.induction_on with
-  | empty => exact IsDigitWeight.const (p := p) 0
-  | insert q s hq ih => rw [Finset.sum_insert hq]
-                        exact (h q).add ih
-
 open Finset in
 omit [Fact p.Prime] in
 /-- Summing all prefix differences reconstructs the restricted profile when it decreases and vanishes at the terminal depth. -/
@@ -290,71 +279,7 @@ theorem sum_prefix_diffs_eq_restricted_profile {a : ℕ → ℝ → ℝ≥0} (ha
     simp
   simp_all [restrictToDigitInterval]
 
-open Finset in
-/-- In a flat subcone, a finite box remains in the cone and pairs with any fixed cone member by summing the individual pairings. -/
-theorem finset_box_mem_and_pairing_sum {𝒦} (h : IsFlatSubcone 𝒦) {u} {z : W.M.F} (hz : z ∈ 𝒦) :
-    ∀ k, (∀ i < k, u i ∈ 𝒦) →
-      finsetBoxFold (range k) u ∈ 𝒦 ∧ conePairing z (finsetBoxFold (range k) u) = ∑ m ∈ range k, conePairing z (u m)
-  | 0, _ => by simp [h.zero]
-  | k + 1, hu => by
-    obtain ⟨hm, hs⟩ := finset_box_mem_and_pairing_sum h hz k fun i hi ↦ hu i (by omega)
-    rw [DigitCombination.finset_box_range_succ_last h hu, sum_range_succ, h.add _ hm _ (hu k (by omega)) _ hz, hs]
-    exact ⟨h.box _ hm _ (hu k (by omega)), rfl⟩
-
 variable {W' : PrimeFiberFilteredSystem p}
-
-theorem filtration_box_assoc_of_mem_flat_subcone {𝒦} (h : IsFlatSubcone 𝒦) {x y z : W'.M.F} (hx : x ∈ 𝒦) (hy : y ∈ 𝒦)
-    (hz : z ∈ 𝒦) : (x ⊞₂ y) ⊞₂ z = x ⊞₂ (y ⊞₂ z) := by
-  have e := DigitCombination.box_interchange_of_pairing_representers h hy hz hx h.zero
-  simp at e
-  rw [cone_box_comm x (y ⊞₂ z), e, cone_box_comm y x]
-
-theorem box_left_comm_of_mem_flat_subcone {𝒦} (h : IsFlatSubcone 𝒦) {x y r : W'.M.F} (hx : x ∈ 𝒦) (hy : y ∈ 𝒦)
-    (hr : r ∈ 𝒦) : x ⊞₂ (y ⊞₂ r) = y ⊞₂ (x ⊞₂ r) := by
-  rw [← filtration_box_assoc_of_mem_flat_subcone h hx hy hr, cone_box_comm x y, filtration_box_assoc_of_mem_flat_subcone h hy hx hr]
-
-theorem box_fold_mem_of_closed_under_box {𝒦 : Set W'.M.F} (h : IsFlatSubcone 𝒦) :
-    ∀ {l : List W'.M.F}, (∀ x ∈ l, x ∈ 𝒦) → l.foldr (· ⊞₂ ·) 0 ∈ 𝒦
-  | [], _ => h.zero
-  | x :: l, hl => h.box _ (hl x List.mem_cons_self) _ (box_fold_mem_of_closed_under_box h fun y hy ↦ hl y (List.mem_cons_of_mem _ hy))
-
-open List in
-theorem box_fold_eq_of_list_perm {𝒦 : Set W'.M.F} (h : IsFlatSubcone 𝒦) {l₁ l₂ : List W'.M.F} (hp : l₁.Perm l₂) :
-    (∀ x ∈ l₁, x ∈ 𝒦) → l₁.foldr (· ⊞₂ ·) 0 = l₂.foldr (· ⊞₂ ·) 0 := by
-  induction hp with
-  | nil => simp
-  | cons x _ ih =>
-    simp_all
-  | swap x y l =>
-    intro hl
-    exact box_left_comm_of_mem_flat_subcone h (hl y (by simp)) (hl x (by simp)) (box_fold_mem_of_closed_under_box h fun z hz ↦ hl z (by simp_all))
-  | trans p₁ _ ih₁ ih₂ =>
-    grind
-
-theorem finset_box_fold_mem_cone {σ} {𝒦} (h : IsFlatSubcone 𝒦) {s} {u : σ → W'.M.F}
-    (hu : ∀ i ∈ s, u i ∈ 𝒦) : finsetBoxFold s u ∈ 𝒦 := by
-  refine box_fold_mem_of_closed_under_box h fun x hx ↦ ?_
-  aesop
-
-theorem finset_box_insert_flat {σ} [DecidableEq σ] {𝒦 : Set W'.M.F} (h : IsFlatSubcone 𝒦) {s} {a : σ}
-    (ha : a ∉ s) {u : σ → W'.M.F} (hu : ∀ i ∈ insert a s, u i ∈ 𝒦) : finsetBoxFold (insert a s) u = u a ⊞₂ finsetBoxFold s u := by
-  unfold finsetBoxFold
-  rw [box_fold_eq_of_list_perm h ((Finset.toList_insert ha).map u) fun x hx ↦ ?_]
-  · rfl
-  aesop
-
-theorem finset_box_disjoint_union_flat {σ : Type} [DecidableEq σ] {𝒦 : Set W'.M.F} (h : IsFlatSubcone 𝒦) {s t : Finset σ}
-    (hd : Disjoint s t) {u : σ → W'.M.F} (hu : ∀ i ∈ s ∪ t, u i ∈ 𝒦) : finsetBoxFold (s ∪ t) u = finsetBoxFold s u ⊞₂ finsetBoxFold t u := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hd' := Finset.disjoint_of_subset_left (Finset.subset_insert a s) hd
-    have hs := fun i hi ↦
-      hu i (Finset.mem_union.2 ((Finset.mem_union.1 hi).imp_left Finset.mem_insert_of_mem))
-    rw [Finset.insert_union, finset_box_insert_flat h (by simp_all) fun i hi ↦ hu i (by simp_all),
-      ih hd' hs, finset_box_insert_flat h ha fun i hi ↦ hu i (Finset.mem_union_left _ hi)]
-    exact (filtration_box_assoc_of_mem_flat_subcone h (hu a (by simp)) (finset_box_fold_mem_cone h fun i hi ↦ hs i (Finset.mem_union_left _ hi))
-      (finset_box_fold_mem_cone h fun i hi ↦ hs i (Finset.mem_union_right _ hi))).symm
 
 theorem finset_box_product_flat {σ τ} [DecidableEq σ] [DecidableEq τ] {𝒦 : Set W'.M.F} (h : IsFlatSubcone 𝒦)
     s t {u : σ × τ → W'.M.F} (hu : ∀ q, u q ∈ 𝒦) :
@@ -364,12 +289,10 @@ theorem finset_box_product_flat {σ τ} [DecidableEq σ] [DecidableEq τ] {𝒦 
   | insert a s ha ih =>
     let f : τ ↪ σ × τ := ⟨fun b ↦ (a, b), fun b b' e ↦ (Prod.mk.inj e).2⟩
     have hf : ∀ b, f b = (a, b) := by aesop
-    have hScaledSetEquality : insert a s ×ˢ t = t.map f ∪ s ×ˢ t := by
-      aesop
-    rw [hScaledSetEquality, finset_box_disjoint_union_flat h (by
-      rw [Finset.disjoint_left]
-      simp_all) fun q _ ↦ hu q, DigitCombination.finset_box_map_embedding h f fun i _ ↦ hu (f i), ih,
-      finset_box_insert_flat h ha fun α _ ↦ finset_box_fold_mem_cone h fun β _ ↦ hu (α, β)]
+    have hEq : insert a s ×ˢ t = t.map f ∪ s ×ˢ t := by aesop
+    rw [hEq, h.flat_convolution_disjoint_union (by rw [Finset.disjoint_left]; simp_all) fun q _ ↦ hu q,
+      h.finset_box_map_embedding f fun i _ ↦ hu (f i), ih,
+      finset_box_fold_insert_of_mem_cone h ha fun α _ ↦ h.finset_box_fold_mem_cone fun β _ ↦ hu (α, β)]
     rfl
 
 end ShuktaAnalysis.Cone.FlatDigitConvolution
@@ -435,9 +358,10 @@ theorem assembled_filtration_dominated_by_model (ha : IsBoundedDecreasingDigitPr
       exact (pairing_le_of_ray_equiv hPreservedCondition ((fun j ↦ by
         rw [box_fold_eq_weighted_digit_sum (D := D) hE _ fun q i ↦ hUniformPointwiseBound q i]
         exact hAllSublatticeElementsSplit _ fun i ↦ by rw [Finset.sum_apply]
-                                                       exact is_digit_weight_finset_sum _ fun q ↦ hUniformPointwiseBound q i) k) (hAllSublatticeElementsSplit _ (hUniformPointwiseBound k)) (ih (by omega)) hk').2 (by
-        rw [cone_pairing_comm, cone_pairing_comm (finsetBoxFold _ _), (finset_box_mem_and_pairing_sum hModelCardOrDefinition (hStandardDiffMemModel k) k fun i _ ↦ hStandardDiffMemModel i).2,
-          (finset_box_mem_and_pairing_sum hSmallBiasConeFlat (hPartialDiffMemCone k (by omega)) k fun i hi ↦ hPartialDiffMemCone i (by omega)).2]
+                                                       exact is_digit_weight_finset_sum fun q _ ↦ hUniformPointwiseBound q i) k) (hAllSublatticeElementsSplit _ (hUniformPointwiseBound k)) (ih (by omega)) hk').2 (by
+        rw [cone_pairing_comm, cone_pairing_comm (finsetBoxFold _ _),
+          hModelCardOrDefinition.pairing_finset_box_fold (hStandardDiffMemModel k) fun i _ ↦ hStandardDiffMemModel i,
+          hSmallBiasConeFlat.pairing_finset_box_fold (hPartialDiffMemCone k (by omega)) fun i hi ↦ hPartialDiffMemCone i (by rw [Finset.mem_range] at hi; omega)]
         exact le_of_eq (Finset.sum_congr rfl fun m hm ↦ by
           rw [Finset.mem_range] at hm
           rw [hStandardDiffPairing k m hm (by omega), hPartialDiffPairing k m hm (by omega)]))

@@ -40,7 +40,6 @@ public import PrimeEstimate.DepthIntegrals
 
 /-! Computes log-grid indicator pairings and bounds balanced shift energies and Fourier kernel perturbations for sheared digit filtrations. -/
 
-section
 @[expose] public section
 
 noncomputable section
@@ -87,8 +86,7 @@ theorem sum_triangular_step_diff_eq (φ : ℝ) (f n : ℕ) (hf : f ≤ n) (hφ :
       φ * f := by
   rcases Nat.lt_or_ge f 2 with h | h
   · interval_cases f
-    · simp
-    aesop
+    all_goals aesop
   · rw [hφ h, one_mul, Finset.sum_congr rfl fun m _ => show _ = if m < f then (1 : ℝ) else 0 by
       split_ifs with hm
       · rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
@@ -145,8 +143,7 @@ end StepBoxIntegral
 
 open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations
 
-section
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {D : SingleDigitFiltrationSystem W} (S : Shukta.DigitFiltrationSynthesis.FiltrationMatrixInput D)
+variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {D : SingleDigitFiltrationSystem W} (S : DigitFiltrationSynthesis.FiltrationMatrixInput D)
 
 /-- Constructs the prime-power digit filtration obtained by shearing coordinate i by an integer multiple of coordinate j. -/
 def shearedDigitFiltration (n : ℕ) {σ : Type} [Fintype σ] [DecidableEq σ] (b : σ → ℕ → ℝ → ℝ≥0)
@@ -160,10 +157,7 @@ def extendFamilyToOnePoint (x : ℤ → W.M.F) (r : OnePoint (ZMod p)) : W.M.F :
 def projectiveFanoErrorTerm (exclSet T τ : ℝ) (card k : ℕ) : ℝ :=
   10 ^ 4 * exclSet ^ 2 * T ^ 4 * (1 + k ^ 2 * fanoBound (8 * card * τ) (3 * T ^ 2))
 
-end
-
 namespace ProfileShiftEnergy
-section HasBoundedPrimeDigitProfiles
 
 variable {p : ℕ} [Fact p.Prime] {n k : ℕ} {lo hi : ℝ} {a c : ℕ → ℝ → ℝ≥0}
 
@@ -176,7 +170,7 @@ theorem profileShift_bounds_and_mul_gap (hk : 0 < k) (hlo : 0 < lo) (hlh : lo �
   have hk' : (0 : ℝ) < k := by simp_all
   by_cases h : a m μ = c m μ
   · simpa [Cone.uniformDigitTransfer, h] using div_nonneg (hlo.le.trans hlh) hk'.le
-  obtain ⟨⟨h1, h2⟩, h3, -⟩ := profile_gap_bounds m μ (sub_ne_zero.2 (NNReal.coe_injective.ne h))
+  obtain ⟨⟨h1, h2⟩, _, -⟩ := profile_gap_bounds m μ (sub_ne_zero.2 (NNReal.coe_injective.ne h))
   rw [show (Cone.uniformDigitTransfer k a c m μ : ℝ) = μ / k by
     simp [Cone.uniformDigitTransfer, h, ite_false, NNReal.coe_div, Real.coe_toNNReal _ (hlo.trans_le h1).le]]
   exact ⟨by linarith [div_le_div_of_nonneg_right (by linarith : μ ≤ 2 * μ) hk'.le], div_le_div_of_nonneg_right h2 hk'.le, rfl⟩
@@ -202,7 +196,7 @@ theorem isBoundedDecreasing_profileShift_pair (hk : 0 < k) (hlo : 0 < lo) (hlh :
       fun m μ => ((add_comm _ _).trans_le (htc (m + 1) μ)).trans ((hac m μ).2.trans le_self_add),
       fun m hm => by simp [hc.2.2.2 m hm, hV m hm]⟩⟩
 
-open MeasureTheory Cone.FourierProfileStability DigitFiltrationSynthesis in
+open Cone.FourierProfileStability DigitFiltrationSynthesis in
 theorem shift_energy_le_of_mismatch (hW : HasExplicitDigitIntervalCriteria) (hk : 0 < k) (hlo : 0 < lo) (ha : IsBoundedDecreasingDigitProfile n a)
     (hc : IsBoundedDecreasingDigitProfile n c) (hac : ∀ m μ, c m μ ≤ a m μ ∧ a (m + 1) μ ≤ c m μ)
     (profile_gap_bounds : ∀ m μ, (a m μ : ℝ) - c m μ ≠ 0 →
@@ -254,8 +248,6 @@ theorem shift_energy_le_of_mismatch (hW : HasExplicitDigitIntervalCriteria) (hk 
   rw [NNReal.coe_sub ((self_le_add_right _ _).trans (htc μ)), NNReal.coe_add]
   nlinarith
 
-end HasBoundedPrimeDigitProfiles
-
 theorem profile_dist_sq_le_of_pointwise_bound {p n : ℕ} [Fact p.Prime] {f g : ℕ → ℝ → ℝ≥0} {C : ℝ}
     (h : ∀ m μ, |(f m μ : ℝ) - g m μ| ≤ C) :
     Cone.submoduleDimensionGap p n f g ≤ n * (C ^ 2 * Real.log p) := by
@@ -275,13 +267,13 @@ theorem integral_logDigitMeasure_eq_setIntegral {p : ℕ} [Fact p.Prime] (g : �
 
 theorem setIntegral_Ico_inv_mul_eq_Ioi_div {p : ℕ} {f : ℝ → ℝ} (hf : ∀ μ, μ ∉ Set.Ioo (1 : ℝ) p → f μ = 0) :
     ∫ μ in Set.Ico (1 : ℝ) p, μ⁻¹ * f μ = ∫ μ in Set.Ioi (0 : ℝ), f μ / μ := by
-  rw [← MeasureTheory.integral_indicator measurableSet_Ico, ← MeasureTheory.integral_indicator measurableSet_Ioi]
+  rw [← integral_indicator measurableSet_Ico, ← integral_indicator measurableSet_Ioi]
   congr 1
   funext μ
   by_cases hμ : μ ∈ Set.Ioo (1 : ℝ) p
   · rw [Set.indicator_of_mem (Set.Ioo_subset_Ico_self hμ),
       Set.indicator_of_mem (show μ ∈ Set.Ioi (0 : ℝ) from one_pos.trans hμ.1), div_eq_inv_mul]
-  · simp [Set.indicator, hf μ hμ, mul_zero, ite_self]
+  · simp [Set.indicator, hf μ hμ, ite_self]
 
 /-- Identifies the prime-local quadratic and linear profile integrals with their global counterparts under support bounds. -/
 theorem localProfileNorms_eq_globalProfileNorms (hW : HasExplicitDigitIntervalCriteria) {p n : ℕ} [Fact p.Prime] {σ : Type} [Fintype σ]
@@ -297,7 +289,7 @@ theorem localGapIntegral_eq_globalGapIntegral (hW : HasExplicitDigitIntervalCrit
     restrictedProfileDiffSum p n a c = profileDiffIntegralSum n a c :=
   Finset.sum_congr rfl fun m _ => by
     rw [hW.1 p]
-    refine (MeasureTheory.setIntegral_eq_of_subset_of_forall_diff_eq_zero measurableSet_Ioi
+    refine (setIntegral_eq_of_subset_of_forall_diff_eq_zero measurableSet_Ioi
       (fun μ h => one_pos.trans h.1) fun μ h => ?_).symm
     grind
 
@@ -415,8 +407,7 @@ end FourierKernelPairing
 theorem ShuktaAnalyticData.specialFiberMultiDigit_eq_core_levelSlice (w : ShuktaAnalyticData) (P : Nat.Primes) (h : 7 ≤ (P : ℕ)) (n : ℕ) {σ : Type} [Fintype σ]
     (a : σ → ℕ → ℝ → ℝ≥0) (E : σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n)) :
     w.assembleDigitBox P n a E = (w.core P).levelSliceRel (Cone.assembleDigitBox (w.sys P h) n a fun ω α => E α ω) := by
-  simp [ShuktaAnalyticData.assembleDigitBox, ShuktaAnalyticData.specialFiberDigitFiltration, h, Cone.assembleDigitBox]
-  rw [level_slice_finset_box_sum]
+  simp [ShuktaAnalyticData.assembleDigitBox, ShuktaAnalyticData.specialFiberDigitFiltration, h, Cone.assembleDigitBox, level_slice_finset_box_sum]
 
 /-- Shows that reindexing coordinates by an equivalence leaves the multi-coordinate digit filtration unchanged. -/
 theorem Cone.multi_filtration_reindex_equiv {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W}
@@ -431,7 +422,6 @@ theorem Cone.multi_filtration_reindex_equiv {p : ℕ} [Fact p.Prime] {W : PrimeF
   simp_all [assembleDigitBox]
 
 open Shukta.DigitFiltrations.DigitProbabilityLemmas Shukta.DigitFiltrationSynthesis ShuktaAnalysis.Cone
-section EntropyAndShearLemmas
 variable {σ Γ : Type} [Fintype σ] [DecidableEq σ]
 
 theorem entropy_pi_le_sum (F : DigitSampleSpace → σ → Γ) (hF : ∀ α, Loc fun ω => F ω α) : H F ≤ ∑ α, H fun ω => F ω α := by
@@ -464,9 +454,7 @@ theorem uniform_sheared_coords {m : ℕ} [NeZero m] {i j : σ} (hij : i ≠ j) {
   funext ω α
   by_cases h : α = i <;> simp [shearResidueTuple, h, Function.update_apply, hij.symm]
 
-end EntropyAndShearLemmas
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : Shukta.DigitFiltrationSynthesis.FiltrationMatrixInput D)
+variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : DigitFiltrationSynthesis.FiltrationMatrixInput D)
   {σ : Type} [Fintype σ] [DecidableEq σ]
 
 /-- Bounds the distance between two sheared digit filtrations via the Fano binary-entropy error bound. -/
@@ -477,20 +465,21 @@ theorem dist_shearedDigitFiltration_le_fano {n : ℕ} (b : σ → ℕ → ℝ �
     (s : ℤ) :
     dist (shearedDigitFiltration S n b E i j s) (shearedDigitFiltration S n b E'' i j s) ≤
       4 * ϱ * (√(Fintype.card σ) * fanoBound ε (n * Real.log p)) := by
-  have h₁ := uniform_sheared_coords hij hE (s : ZMod (p ^ n))
-  have h₂ := uniform_sheared_coords hij hCombinedModel (s : ZMod (p ^ n))
+  let s' := (s : ZMod (p ^ n))
+  have h₁ := uniform_sheared_coords hij hE s'
+  have h₂ := uniform_sheared_coords hij hCombinedModel s'
   refine (dist_digit_box_le_sqrt_entropy S hb hShiftNonneg h₁ h₂).trans ?_
   gcongr
   rw [fanoBound, ← Real.sqrt_mul (Nat.cast_nonneg _)]
   apply Real.sqrt_le_sqrt
-  have hloc : ∀ α, Loc fun ω => shearResidueTuple E i j (s : ZMod (p ^ n)) α ω -
-      shearResidueTuple E'' i j (s : ZMod (p ^ n)) α ω := fun α =>
+  have hloc : ∀ α, Loc fun ω => shearResidueTuple E i j s' α ω -
+      shearResidueTuple E'' i j s' α ω := fun α =>
     (h₁.1.commonRefinement h₂.1).comp fun x => x.1 α - x.2 α
   refine (entropy_pi_le_sum _ hloc).trans ((Finset.sum_le_sum (g := fun _ => Real.binEntropy ε + ε * (n * Real.log p))
     fun α _ => ?_).trans_eq (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
-  have hq : uniformEventProb (fun ω => shearResidueTuple E i j (s : ZMod (p ^ n)) α ω -
-      shearResidueTuple E'' i j (s : ZMod (p ^ n)) α ω ≠ 0) ≤ ε := by
-    simpa only [ne_eq, sub_eq_zero] using h (s : ZMod (p ^ n)) α
+  have hq : uniformEventProb (fun ω => shearResidueTuple E i j s' α ω -
+      shearResidueTuple E'' i j s' α ω ≠ 0) ≤ ε := by
+    simpa only [ne_eq, sub_eq_zero] using h s' α
   refine (entropy_le_of_prob_ne_constant (hloc α) 0).trans ?_
   rw [ZMod.card, Nat.cast_pow, Real.log_pow]
   gcongr
@@ -515,7 +504,7 @@ theorem fourierKernel_norm_sq_sub_le {M : RankedSubspaceSystem.{0} (PrimeFieldCl
   nlinarith [mul_le_mul_of_nonneg_left (add_le_add (hn z) (hn z'))
     (Finset.sum_nonneg fun _ _ => dist_nonneg : 0 ≤ ∑ v ∈ N, dist (z v) (z' v))]
 
-open MeasureTheory Shukta.MetricCone
+open Shukta.MetricCone
 
 theorem digit_family_reduction_compat {A B : DigitSampleSpace → Prop} (h : ∀ ω, A ω → B ω) : uniformEventProb A ≤ uniformEventProb B :=
   ScalarCarryProb.uniformEventProb_mono_of_imp h
@@ -552,6 +541,5 @@ theorem sum_prime_filter_Iic_eq_Ioc (n : ℕ) (f : ℕ → ℝ) :
     ∑ p ∈ Finset.Iic n with p.Prime, f p = ∑ p ∈ Finset.Ioc 0 n with p.Prime, f p := rfl
 
 end ShuktaAnalysis
-end
 end
 end
