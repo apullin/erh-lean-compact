@@ -40,3 +40,4 @@ timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
 2026-12-16T18:03:38Z,r38,299,296251,4854885,-43180,31 refactors (Pass-1 coverage first) + 12 MetaGolfer; axioms std-3
 2026-12-16T18:54:58Z,r39,299,292573,4801225,-53660,37 refactors (Pass-2) + 4 MetaGolfer; 2 TensorRestriction refactors reverted (removed @[expose] section); axioms std-3
 2026-12-16T19:57:28Z,r40,299,289737,4774973,-26252,"post-Pass-1 global prune (103 dead chunks) + import trim (2,194 redundant edges) + named instances + 9 MetaGolfer results; axioms std-3"
+2026-12-16T20:28:25Z,r41,310,292529,4783003,8030,"two-library split: standalone Shukta (226 modules, Mathlib-only, 0 back-edges, 0 dedekindZeta) beneath ERH (81 modules); 285 pure declarations cut down from 10 Amplification/PrimeEstimate modules; axioms std-3"

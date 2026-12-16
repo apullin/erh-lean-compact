@@ -1,5 +1,5 @@
 import Statements.ExtendedRiemannHypothesis
-import HeckeArtin.ExtendedRiemannHypothesis
+import ERH.HeckeArtin.ExtendedRiemannHypothesis
 
 set_option autoImplicit false
 
