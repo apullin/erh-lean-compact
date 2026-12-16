@@ -12,13 +12,13 @@ We seek to:
 
 ---
 
-## Status (`r42`)
+## Status (`r43`)
 
 | Milestone | Files | Lines | Tokens | Compaction | Scrambled IDs |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Original `ERH` import cone (baseline) | 3,707 | 513,631 | 8,765,469 | 0% | 41,506 |
 | After dead-code liveness prune (`r02`) | 3,266 | 423,715 | 7,133,577 | -18.6% | 35,962 |
-| **Current tree (`r42`)** | **113 named modules** | **290,834** | **4,778,080** | **-45.5%** | **0\*** |
+| **Current tree (`r43`)** | **113 named modules** | **290,834** | **4,778,080** | **-45.5%** | **0\*** |
 
 *\*`0` `M#####` shard filenames remain. One 1-line alias (`w493061.w765667`) stays in [`src/Statements/ExtendedRiemannHypothesisProvedB.lean`](src/Statements/ExtendedRiemannHypothesisProvedB.lean) for upstream checker compatibility.*
 
@@ -30,7 +30,7 @@ We seek to:
 
 - **Parallel, synergistic passes:** De-obfuscation and compaction reinforce each other in alternating passes. Pruning deletes thousands of hashed symbols before naming, readable names expose duplicate structures to collapse, and smaller modules set up the next consolidation pass.
 
-- **Verified at every step:** Every pushed milestone preserves [`src/Statements/ExtendedRiemannHypothesis.lean`](src/Statements/ExtendedRiemannHypothesis.lean) byte-for-byte (`SHA-256 3825ef20...`). Every build compiles from scratch on Lean `v4.34.1` (`Mathlib d13f23b7`) using only `[propext, Classical.choice, Quot.sound]`, and passes a fresh 149,880-constant empty-kernel replay.
+- **Verified at every step:** Every pushed milestone preserves [`src/Statements/ExtendedRiemannHypothesis.lean`](src/Statements/ExtendedRiemannHypothesis.lean) byte-for-byte (`SHA-256 3825ef20...`). Every build compiles from scratch on Lean `v4.34.1` (`Mathlib d13f23b7`) using only `[propext, Classical.choice, Quot.sound]`, and passes a fresh 144,286-constant empty-kernel replay.
 
 ![Token Burndown](assets/burndown.png)
 
@@ -49,6 +49,8 @@ We seek to:
 - That entire theory crosses into number theory through a single 5-field interface, `ArithmeticShuktaHypotheses` ([`src/ERH/NumberFieldTransfer/InvariantFiltrationDecomposition.lean`](src/ERH/NumberFieldTransfer/InvariantFiltrationDecomposition.lean)).
 
 - Above that seam, the `ERH` library (number-field transfer, amplification, Chebotarev grids, the prime estimate, the zero-free theorem and Hecke/Artin theory) proves `(s - 1) * dedekindZeta K s ≠ 0` on `Re(s) > 1/2` and deduces `ERH` via the functional equation.
+
+- **Architectural split, not a size discount:** Unlike factoring out classical textbook background, `Shukta` (`~69%` of tokens) is newly invented mathematical machinery required by the proof itself. Compaction is therefore measured strictly on the combined `Shukta + ERH` total, while the library split exists to expose the clean mathematical seam and enable reuse across sibling Diophantine targets.
 
 ---
 
