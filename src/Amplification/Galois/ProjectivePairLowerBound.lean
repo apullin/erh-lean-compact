@@ -8,15 +8,12 @@ public import Amplification.Lifts.ShiftedStepProfiles
 
 @[expose] public section
 
-open scoped NNReal
-noncomputable section
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta DigitFiltrations MetricCone
+open Shukta DigitFiltrations MetricCone PrimeWeightDistribution ProjectivePairScaleBounds
 
 namespace ShuktaAnalyticData
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (w : ShuktaAnalyticData L) {sc : DigitApproximationScales}
 
-set_option maxHeartbeats 800000 in
 /-- The projective approximation controls the loss in the pairing lower bound derived from the total log valuation. -/
 theorem HasApproximateProjectivePair.pairing_lower_bound_of_projective_pair {β : L ≃ₐ[ℚ] L} {q : ℕ} [NeZero q] {a}
     (J : w.HasApproximateProjectivePair sc β q a) (hc : w.fieldConstant ≤ sc.T) {X} (hX : IsLocallyUniform X) :
@@ -42,8 +39,8 @@ theorem HasApproximateProjectivePair.pairing_lower_bound_of_projective_pair {β 
     (pairing_bound_of_scaled_comparison w (kernel_partition_admissible_of_local hX.1)
       _ entropy_drop_pos _ hz)
     entropy_drop_pos _ _ _ _ J.prime_support_in_coordinates
-    (PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono _ (J.names X hX) _ _)
-    (ProjectivePairScaleBounds.projective_budget_le_of_cutoff_bounds
+    (HasSmallExceptionalPrimeWeight.mono _ (J.names X hX) _ _)
+    (projective_budget_le_of_cutoff_bounds
       hundred_le_scale scale_le_size_bound entropy_drop_pos error_le_scale_bound
       weight_normalizer_ge_error_ratio _ le_rfl _ le_rfl _ hc _ _ rfl rfl))
   rw [mul_div_cancel₀, Real.sqrt_sq]
@@ -53,7 +50,6 @@ theorem HasApproximateProjectivePair.pairing_lower_bound_of_projective_pair {β 
 
   intro P hP hQ
   contrapose! bad
-  have hcoord := J.prime_support_in_coordinates hP
   cases' J.projective_pair_dist_le_on_special_fiber w hX hP hQ with E fiber
   have := le_trans (abs_pairing_sub_le_norm_mul_dist (reducedSubspaceHom w P z) ..)
     (mul_le_mul_of_nonneg_left fiber.1 dist_nonneg)
@@ -63,8 +59,9 @@ theorem HasApproximateProjectivePair.pairing_lower_bound_of_projective_pair {β 
   have := J.radial_norm_le_support_radius w hX
   have := abs_dist_sub_le x 0 z
   have := dist_reduced_subspace_hom_le w P x z
-  simp_all [conePairing, reduced_subspace_hom_mean_norm w hcoord,
-    ← reduced_subspace_hom_partition w hcoord hX.1]
+  have := J.prime_support_in_coordinates hP
+  simp_all [conePairing, reduced_subspace_hom_mean_norm,
+    ← reduced_subspace_hom_partition w this hX.1]
   simp_all [dist_comm, z, kernelPartitionFiltration, radialNorm, abs_le, mul_div_assoc]
   constructor
   all_goals

@@ -30,7 +30,8 @@ def AgreeOnIncidentEdges (en : E → Bool → V) (v : V) (y y' : ∀ e, A e) : P
   ∀ e b, en e b = v → y e = y' e
 
 instance (en : E → Bool → V) (v : V) (y y' : ∀ e, A e) : Decidable (AgreeOnIncidentEdges en v y y') := by
-  unfold AgreeOnIncidentEdges; infer_instance
+  unfold AgreeOnIncidentEdges
+  infer_instance
 
 /-- Contracting a graph tensor equals a sum over edge assignments of products of local sums respecting incident labels. -/
 theorem apply_local_matrices_graph_tensor (T : ∀ v, X v → (∀ e, A e) → ℚ) (x : ∀ v, X v) :
@@ -40,7 +41,8 @@ theorem apply_local_matrices_graph_tensor (T : ∀ v, X v → (∀ e, A e) → �
   rw [sum_comm]
   refine sum_congr rfl fun z _ ↦ ?_
   rw [Fintype.sum_eq_single fun e ↦ z (en e false) e, mul_ite, mul_one, mul_zero]
-  · exact if_congr ⟨fun h v e b hb ↦ by subst hb; cases b <;> simp [h], fun h e ↦ (h _ e true rfl).symm⟩ rfl rfl
+  · exact if_congr ⟨fun h v e b hb ↦ by subst hb
+                                        cases b <;> simp [h], fun h e ↦ (h _ e true rfl).symm⟩ rfl rfl
   · exact fun y hy ↦ if_neg fun h ↦ hy (funext fun e ↦ (h _ e false rfl).symm)
 
 theorem IsIntegralRestriction.exists_dual_oracle_funcs (h : IsIntegralRestriction S (graphTensor en A)) : ∃ a : ∀ v, X v → (∀ e, A e) → ℤ,
@@ -73,9 +75,7 @@ theorem IsIntegralRestriction.of_local_edge_factors [∀ e, Nonempty (A e)] {F :
     (h : ∀ x, S x = ∑ y, ∏ f, (a f (x (loc f)) y : ℚ)) : IsIntegralRestriction S (graphTensor en A) := by
   refine IsIntegralRestriction.of_local_vertex_factors (fun v x y ↦ ∏ f, if hf : loc f = v then a f (hf ▸ x) y else 1)
     (fun v x y y' hs ↦ prod_congr rfl fun f _ ↦ ?_) fun x ↦ ?_
-  · split_ifs with hf
-    · subst hf; exact ha _ _ _ _ hs
-    · rfl
+  · aesop
   · simp [h, ← cast_prod]
     refine sum_congr rfl fun y _ ↦ ?_
     rw [prod_comm]
@@ -91,7 +91,6 @@ theorem graph_tensor_merge_parallel_edges {E' : Type} [Fintype E'] [DecidableEq 
     exact (prod_subtype (univ.filter fun e' ↦ r e' = e) (by simp)
       fun e' ↦ Fintype.card (A e')).symm.trans_le (h e)
   refine IsIntegralRestriction.sub' (fun _ z e ↦ φ e fun e' ↦ z e'.1) fun z ↦ ?_
-  simp only [graphTensor]
   exact if_congr ⟨fun hz e ↦ congrArg (φ e) (funext fun ⟨e', h⟩ ↦ h ▸ hz e'),
     fun hz e' ↦ congrFun ((φ (r e')).injective (hz (r e'))) ⟨e', rfl⟩⟩ rfl rfl
 
@@ -111,7 +110,7 @@ theorem HasLocalTensorFactorization.trivialObject : HasLocalTensorFactorization 
   IsIntegralRestriction.sub' (fun _ _ _ ↦ 0) fun _ ↦ by simp [graphTensor]
 
 theorem HasLocalTensorFactorization.mono (h : HasLocalTensorFactorization en S n) (hn : ∀ e, n e ≤ n' e) : HasLocalTensorFactorization en S n' :=
-  IsIntegralRestriction.trans h (graph_tensor_mono_card fun e ↦ by simpa using hn e)
+  IsIntegralRestriction.trans h (graph_tensor_mono_card fun e ↦ by simp_all)
 
 protected theorem HasLocalTensorFactorization.tensorProductLocalFactorization {Y : V → Type} [∀ v, Fintype (Y v)] {T : (∀ v, Y v) → ℚ}
     (h : HasLocalTensorFactorization en S n) (h' : HasLocalTensorFactorization en T n') : HasLocalTensorFactorization en (tensorProductLocalFactorization S T) fun e => n e * n' e :=
@@ -124,7 +123,7 @@ protected theorem HasLocalTensorFactorization.tensorFamilyProd {ι : Type} [Fint
     (h : ∀ i, HasLocalTensorFactorization en (S i) (n i)) : HasLocalTensorFactorization en (tensorFamilyProd S) fun e => ∏ i, n i e :=
   ((IsIntegralRestriction.tensorFamilyProd h).trans (IsIntegralRestriction.sub' (fun _ z e i ↦ z i e) fun z ↦ by
     simp [tensorFamilyProd, graphTensor, Fintype.prod_boole, funext_iff]
-    exact if_congr forall_comm rfl rfl)).trans
+    grind)).trans
     (graph_tensor_mono_card (A := fun e ↦ ∀ i, Fin (n i e)) fun e ↦ by simp)
 
 end Shukta
@@ -156,9 +155,8 @@ theorem abs_cycle_contract_le [Fintype A] [Fintype B] (T : Fin 4 → X → A →
   have key : ∀ {ι : Type} [Fintype ι] (f : ι → ℤ) c, (∀ i, |f i| ≤ c) →
       |∑ i, f i| ≤ card ι * c := fun f c h ↦
     (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ c fun i _ ↦ h i).trans (by simp))
-  unfold contractTensorWithCovector
   refine (key _ _ fun _ ↦ key _ _ fun _ ↦ key _ _ fun _ ↦ key _ 1 fun _ ↦ ?_).trans_eq
-    (by push_cast; ring)
+    (by grind)
   simp [← SignType.coe_mul]
   exact (by decide : ∀ s : SignType, |(s : ℤ)| ≤ 1) _
 
@@ -170,16 +168,15 @@ def IsBoundedCycleTerm (N : ℕ) (f : (Fin 4 → X) → ℤ) : Prop :=
 theorem cycle_term_of_card_bounds [Fintype A] [Fintype B] (T : Fin 4 → X → A → B → SignType) {p q N : ℕ}
     (hN : p + q ≤ N) (hA : Fintype.card A ≤ 2 ^ p) (hB : Fintype.card B ≤ 2 ^ q) :
     IsBoundedCycleTerm N (contractTensorWithCovector T) := by
-  obtain ⟨eA⟩ := Embedding.nonempty_of_card_le (β := Fin (2 ^ p)) (by simpa using hA)
+  obtain ⟨eA⟩ := Embedding.nonempty_of_card_le (β := Fin (2 ^ p)) (by simpa)
   obtain ⟨eB⟩ := Embedding.nonempty_of_card_le (β := Fin (2 ^ (N - p)))
     (by simpa using hB.trans (Nat.pow_le_pow_right two_pos (by omega)))
   refine ⟨p, by omega, fun v x ↦ extend eA (fun a ↦ extend eB (T v x a) 0) 0, funext fun x ↦ ?_⟩
-  simp [contractTensorWithCovector]
-  refine sum_of_injective _ eA.injective _ _ (fun _ _ ↦ by simp_all [extend_apply']) fun i ↦ ?_
-  refine sum_of_injective _ eA.injective _ _ (fun _ _ ↦ by simp_all [extend_apply']) fun j ↦ ?_
+  refine sum_of_injective _ eA.injective _ _ (fun _ _ ↦ by simp_all) fun i ↦ ?_
+  refine sum_of_injective _ eA.injective _ _ (fun _ _ ↦ by simp_all) fun j ↦ ?_
   simp [eA.injective.extend_apply]
-  refine sum_of_injective _ eB.injective _ _ (fun _ _ ↦ by simp_all [extend_apply']) fun k ↦ ?_
-  refine sum_of_injective _ eB.injective _ _ (fun _ _ ↦ by simp_all [extend_apply']) fun l ↦ ?_
+  refine sum_of_injective _ eB.injective _ _ (fun _ _ ↦ by simp_all) fun k ↦ ?_
+  refine sum_of_injective _ eB.injective _ _ (fun _ _ ↦ by simp_all) fun l ↦ ?_
   simp [eB.injective.extend_apply]
 
 theorem IsBoundedCycleTerm.mono {N N' : ℕ} {f : (Fin 4 → X) → ℤ} (h : IsBoundedCycleTerm N f) (hN : N ≤ N') :
@@ -191,7 +188,7 @@ theorem IsBoundedCycleTerm.subtractProfiles {N : ℕ} {f : (Fin 4 → X) → ℤ
     (g : Y → X) : IsBoundedCycleTerm N fun y => (∏ v, (a v (y v) : ℤ)) * f fun v => g (y v) := by
   obtain ⟨p, hp, T, rfl⟩ := h
   refine ⟨p, hp, fun v y i k ↦ a v y * T v (g y) i k, funext fun y ↦ ?_⟩
-  simp [contractTensorWithCovector, mul_sum, SignType.coe_mul, Fin.prod_univ_four]
+  simp [contractTensorWithCovector, mul_sum, Fin.prod_univ_four]
   ring_nf
 
 /-- The crossing equality tensor admits a bounded sum of dyadic four-cycle terms approximating its scalar multiple modulo integers. -/
@@ -211,7 +208,7 @@ theorem HasCycleApproximation.exists_standard_cycle_approx (h : HasCycleApproxim
   refine ⟨_, shift_scale_tendsto_atTop, t ∘ (equivFin ι).symm, Z, fun x ↦ ?_⟩
   have := integerNodeProjectiveConv x
   rw [← (equivFin ι).symm.sum_comp] at this
-  simpa [term_eq_contraction_sum, t, hT, endpointFactorization, fourCycleDiagonalIndicator] using this
+  simpa [term_eq_contraction_sum, hT, endpointFactorization, fourCycleDiagonalIndicator] using this
 
 theorem HasCycleApproximation.zeroPadBits [DecidableEq X] [DecidableEq Y] [Fintype R] [DecidableEq R]
     (h : HasCycleApproximation X N J θ acc) (e : Y ≃ X × R) :
@@ -222,18 +219,20 @@ theorem HasCycleApproximation.zeroPadBits [DecidableEq X] [DecidableEq Y] [Finty
   let p2 (y : Fin 4 → Y) v := (e (y v)).2
   have hs (x : Fin 4 → R) : ∑ a, ∏ v, (s a v (x v) : ℤ) = endpointFactorization x := by
     simp [s, Fin.prod_univ_four, sum_prod_type, endpointFactorization, apply_ite, ite_and, eq_comm]
-    split_ifs <;> tauto
+    simp_all
   refine ⟨ι × (R × R), inferInstance, fun ia y ↦ (∏ v, (s ia.2 v (p2 y v) : ℤ)) * f ia.1 (p1 y),
     fun ia ↦ hh ia.1, fun y ↦ endpointFactorization (p2 y) * Z (p1 y), ?_,
     fun ia ↦ (hf ia.1).subtractProfiles (fun v y ↦ s ia.2 v (e y).2) fun y ↦ (e y).1, fun y ↦ ?_⟩
-  · push_cast [card_prod, sq]; gcongr
+  · push_cast [card_prod, sq]
+    gcongr
   have hc : (endpointFactorization y : ℝ) = endpointFactorization (p2 y) * endpointFactorization (p1 y) := by
-    simp only [endpointFactorization, p1, p2, ← e.injective.eq_iff, Prod.ext_iff]
-    split_ifs <;> simp_all
+    simp only [endpointFactorization, p1, ← e.injective.eq_iff, Prod.ext_iff]
+    aesop
   rw [hc, sum_prod_type]
   simp only [Int.cast_mul, mul_div_assoc, ← sum_mul, ← Int.cast_sum, hs, ← mul_sum]
   rw [mul_left_comm, ← mul_sub, ← mul_sub, abs_mul]
-  exact (mul_le_of_le_one_left (abs_nonneg _) (by unfold endpointFactorization; split_ifs <;> simp)).trans
+  exact (mul_le_of_le_one_left (abs_nonneg _) (by unfold endpointFactorization
+                                                  aesop)).trans
     (integerNodeProjectiveConv (p1 y))
 
 end Shukta.FourPointObstruction.FourCycleContraction
@@ -261,7 +260,7 @@ theorem contract_grid_sum_dependent {ι : GridCell g → Type} [∀ s, Fintype (
     routedStatusFiberSum (fun s z => ∑ i, B s i z) x = ∑ i : ∀ s, ι s, routedStatusFiberSum (fun s => B s (i s)) x := by
   simp [routedStatusFiberSum, prod_univ_sum, Fintype.piFinset_univ]
   rw [sum_comm]
-  exact sum_congr rfl fun e _ ↦ by split_ifs <;> simp
+  simp
 
 /-- Sums compatible labels at one grid edge against all incident local factors and prescribed boundary values. -/
 def gridEdgeFactor (a : GridCell g → CellLeg → Q → ℤ) (x : HeckeAnalyticTransfer g → Q) (j : GridEdge g) : ℤ :=
@@ -273,15 +272,13 @@ theorem contract_grid_pure_eq_prod_edges (a : GridCell g → CellLeg → Q → �
   push_cast [gridEdgeFactor, prod_univ_sum, Fintype.piFinset_univ, prod_ite_zero, routedStatusFiberSum]
   refine sum_congr rfl fun e _ ↦ ?_
   congr 1
-  · exact propext ⟨fun h j _ p hp ↦ hp ▸ h p, fun h p ↦ h _ (mem_univ _) p rfl⟩
+  · grind
   · simp [prod_comm (s := (univ : Finset (GridEdge g)))]
 
 theorem edge_factor_congr {a a' : GridCell g → CellLeg → Q → ℤ} {x x' : HeckeAnalyticTransfer g → Q} {j : GridEdge g}
     (ha : ∀ s l, cellEdge s l = j → a s l = a' s l) (hx : ∀ p, boundaryToEdge p = j → x p = x' p) :
     gridEdgeFactor a x j = gridEdgeFactor a' x' j := by
-  refine sum_congr rfl fun t _ ↦ if_congr (forall_congr' fun p ↦ forall_congr' fun hp ↦ by
-    rw [hx p hp]) (prod_congr rfl fun s _ ↦ prod_congr rfl fun l _ ↦ ?_) rfl
-  split_ifs with h <;> simp [ha s l, h]
+  grind [gridEdgeFactor]
 
 /-- Separates a combined grid label assignment into internal cell assignments and boundary labels. -/
 noncomputable def gridAssignmentEquiv {E : Type} (sz : GridCell g → E → ℕ) :
@@ -312,8 +309,8 @@ theorem grid_contraction_graph_restriction {Λ E : Type} [Nonempty Q] [Fintype �
       (gridAssignmentEquiv sz y).2 j) fun p x y ↦ if (gridAssignmentEquiv sz y).2 p = x p then 1 else 0) ?_ ?_
   · rintro (j | p) x y y' hy
     · exact edge_factor_congr (fun s l hl ↦ funext fun t ↦ ha s l t _ _ fun i b hi ↦
-        hy (.inl (s, i)) b (by simp [hi, hl]))
-        fun p hp ↦ congrArg (Fintype.equivFin Q).symm (hy (.inr p) false (by simp [hp]))
+        hy (.inl (s, i)) b (by grind))
+        fun p hp ↦ congrArg (Fintype.equivFin Q).symm (hy (.inr p) false (by grind))
     · exact congrArg (fun q ↦ if q = x p then (1 : ℤ) else 0) (congrArg (Fintype.equivFin Q).symm (hy (.inr p) true rfl))
   · intro z
     rw [← (gridAssignmentEquiv sz).symm.sum_comp, Fintype.sum_prod_type]
@@ -324,7 +321,7 @@ theorem grid_contraction_graph_restriction {Λ E : Type} [Nonempty Q] [Fintype �
     · simp [contract_grid_pure_eq_prod_edges (fun s l t ↦ a s l t (cellAssignment s))]
     · intro _ hxe
       obtain ⟨p, hp⟩ := Function.ne_iff.1 hxe
-      rw [prod_eq_zero (mem_univ p) (by simp [hp]), mul_zero]
+      rw [prod_eq_zero (mem_univ p) (by simpa), mul_zero]
 
 end RoutedStatusCoordinate
 
@@ -349,7 +346,7 @@ theorem restrict_family_prod_to_power {κ : Type} [Fintype κ] [DecidableEq κ] 
     {m : ℕ} (hm : Fintype.card κ ≤ m) : IsIntegralRestriction (tensorFamilyProd (X := fun _ : κ ↦ X) fun _ ↦ T) (approx_tensor_pow m T) := by
   obtain ⟨e⟩ := Embedding.nonempty_of_card_le (β := Fin m) (by simpa)
   exact IsIntegralRestriction.sub' (fun v x ↦ extend e x fun _ ↦ y₀ v) fun x ↦
-    Fintype.prod_of_injective e e.injective _ _ (fun i hi ↦ by simp [extend_apply' _ _ _ hi, h₀]) fun k ↦ by simp [e.injective.extend_apply]
+    Fintype.prod_of_injective e e.injective _ _ (fun i hi ↦ by simp_all) fun k ↦ by simp [e.injective.extend_apply]
 
 variable {W : Type} [Fintype W] [DecidableEq W] (A : W → Type) [∀ w, Fintype (A w)]
 
@@ -359,7 +356,7 @@ def parallelEdges (en : W → Bool → V) (e : V × V) : Finset W :=
 
 private theorem equality_tensor_pair {B : Type} [DecidableEq B] (u v : V) (y : V → B) :
     equalityTensor {u, v} y = if y u = y v then 1 else 0 := by
-  by_cases h : y u = y v <;> simp [equalityTensor, h]
+  grind [equalityTensor]
 
 /-- A graph tensor restricts from a product of edge powers whose capacities cover the corresponding parallel edge alphabets. -/
 theorem graph_tensor_restricts_edge_powers [∀ w, DecidableEq (A w)] (en : W → Bool → V) (E : Finset (V × V))
@@ -368,12 +365,13 @@ theorem graph_tensor_restricts_edge_powers [∀ w, DecidableEq (A w)] (en : W �
     (h : ∀ e : E, ∏ w ∈ parallelEdges en e, Fintype.card (A w) ≤ N e ^ m e) :
     IsIntegralRestriction (graphTensor en A) (tensorFamilyProd (ι := Σ e : E, Fin (m e)) (X := fun k _ ↦ Fin (N k.1))
       fun k ↦ equalityTensor {k.1.1.1, k.1.1.2}) := by
-  have c (e : E) := (Embedding.nonempty_of_card_le (α := ∀ w : parallelEdges en e, A w) (β := Fin (m e) → Fin (N e)) (by rw [Fintype.card_pi, prod_coe_sort _ fun w ↦ Fintype.card (A w)]; simpa using h e)).some
+  have c (e : E) := (Embedding.nonempty_of_card_le (α := ∀ w : parallelEdges en e, A w) (β := Fin (m e) → Fin (N e)) (by rw [Fintype.card_pi, prod_coe_sort _ fun w ↦ Fintype.card (A w)]
+                                                                                                                         simp_all)).some
   refine IsIntegralRestriction.sub' (fun _ x k ↦ c k.1 (fun w ↦ x w) k.2) fun z ↦ ?_
-  simp only [graphTensor, tensorFamilyProd, equality_tensor_pair, Fintype.prod_boole]
+  simp only [tensorFamilyProd, equality_tensor_pair, Fintype.prod_boole]
   refine if_congr ⟨fun hz k ↦ congrFun (congrArg (c k.1) (funext fun w ↦ by simpa [← (mem_filter.1 w.2).2.2] using hz w)) k.2, fun hz w ↦ ?_⟩ rfl rfl
   by_cases h0 : en w false = en w true
-  · rw [h0]
+  · simp_all
   have hw := (hE w).resolve_left h0
   simp only [Sigma.forall] at hz
   exact congrFun ((c ⟨_, hw⟩).injective (funext (hz ⟨_, hw⟩))) ⟨w, by simp [parallelEdges, h0]⟩
@@ -429,7 +427,7 @@ theorem trans_integral_restriction (h : HasBoundedRestrictionSum J H S T) (h' : 
 theorem subtractProfiles (h : HasBoundedRestrictionSum J H T U) (g : ∀ v, X v → Y v) (hS : ∀ x, S x = T fun v => g v (x v)) :
     HasBoundedRestrictionSum J H S U := by
   obtain ⟨n, R, hn, rfl, hR⟩ := h
-  refine ⟨n, fun t x ↦ R t fun v ↦ g v (x v), hn, funext fun x ↦ by simp [hS, Finset.sum_apply],
+  refine ⟨n, fun t x ↦ R t fun v ↦ g v (x v), hn, funext fun x ↦ by simp_all,
     fun t ↦ ⟨(IsIntegralRestriction.sub' g fun _ ↦ rfl).trans_bounded_restriction (hR t).1, fun x ↦ (hR t).2 _⟩⟩
 
 protected theorem tensorFamilyProd {ι : Type} [Fintype ι] [DecidableEq ι] {X Y : ι → V → Type}
@@ -439,10 +437,14 @@ protected theorem tensorFamilyProd {ι : Type} [Fintype ι] [DecidableEq ι] {X 
   choose n R hn hS hR using h
   refine of_fintype_decomposition (τ := ∀ i, Fin (n i)) (fun f ↦ Shukta.tensorFamilyProd fun i ↦ R i (f i)) ?_ ?_
     fun f ↦ ⟨HasBoundedDenomRestriction.tensorFamilyProd fun i ↦ (hR i (f i)).1, fun z ↦ ?_⟩
-  · simp; gcongr; exact hn _
+  · simp
+    gcongr
+    simp_all
   · funext z
-    simp [Shukta.tensorFamilyProd, hS, Finset.sum_apply, Fintype.prod_sum]
-  · simp [Shukta.tensorFamilyProd, abs_prod]; gcongr; exact (hR _ _).2 _
+    simp [Shukta.tensorFamilyProd, hS, Fintype.prod_sum]
+  · simp [Shukta.tensorFamilyProd, abs_prod]
+    gcongr
+    simp_all
 
 protected theorem approx_tensor_pow (h : HasBoundedRestrictionSum J H S T) (n : ℕ) : HasBoundedRestrictionSum (J ^ n) (H ^ n) (approx_tensor_pow n S) (approx_tensor_pow n T) :=
   (HasBoundedRestrictionSum.tensorFamilyProd (ι := Fin n) fun _ ↦ h).mono (by simp) (by simp)
@@ -456,8 +458,8 @@ protected theorem tensorProductLocalFactorization {X' Y' : V → Type} [∀ v, F
     fun p ↦ ⟨(hR p.1).1.tensorProductLocalFactorization (hR' p.2).1, fun z ↦ ?_⟩
   · simpa using mul_le_mul hn hn' (cast_nonneg _) ((cast_nonneg _).trans hn)
   · funext z
-    simp [Shukta.tensorProductLocalFactorization, Finset.sum_apply, Finset.sum_mul_sum, Fintype.sum_prod_type]
-  · simp [Shukta.tensorProductLocalFactorization, abs_mul]
+    simp [Shukta.tensorProductLocalFactorization, Finset.sum_mul_sum, Fintype.sum_prod_type]
+  · simp [Shukta.tensorProductLocalFactorization]
     exact mul_le_mul ((hR p.1).2 _) ((hR' p.2).2 _) (abs_nonneg _)
       (zero_le_one.trans (hR p.1).1.one_le_of_nonzero_evaluation)
 
@@ -472,9 +474,9 @@ theorem of_tensor_restriction {A : Type} [Fintype A] [DecidableEq A] (h : Spectr
   have hLowerEndpoint : (1 : ℝ) ≤ q := mod_cast hq
   refine ⟨H + ∑ a, scale_at_least_one (R a), by linarith, of_fintype_decomposition (fun a ↦ (q : ℚ)⁻¹ • R a) le_rfl
     (by rw [← smul_sum, ← hR, inv_smul_smul₀ hScalarSignOrAnnihilation])
-    fun a ↦ ⟨⟨q, hq, by linarith, by rw [smul_inv_smul₀ hScalarSignOrAnnihilation]; exact hRT a⟩, fun x ↦ ?_⟩⟩
+    fun a ↦ ⟨⟨q, hq, by linarith, by simp_all⟩, fun x ↦ ?_⟩⟩
   calc _ ≤ |(R a x : ℝ)| := by
-        simpa [abs_mul] using mul_le_of_le_one_left (abs_nonneg _) (inv_le_one_of_one_le₀ hLowerEndpoint)
+        simpa using mul_le_of_le_one_left (abs_nonneg _) (inv_le_one_of_one_le₀ hLowerEndpoint)
     _ ≤ ∑ b, scale_at_least_one (R b) := (abs_entry_le_tensor_l1 _ x).trans (single_le_sum (fun b _ ↦ tensor_l1_nonneg (R b)) (mem_univ a))
     _ ≤ _ := by linarith
 
@@ -500,14 +502,16 @@ theorem of_power_with_diagonal_overhead (hT : T ≠ 0) {η : ℝ} (hη : 0 ≤ �
     ⟨n / m, n % m, mod_lt _ hm, (div_add_mod' n m).symm⟩
   obtain ⟨g₀, g₁, hg⟩ := exists_tensor_power_block_split l m r S
   refine ((((h₀.approx_tensor_pow r).tensorProductLocalFactorization (h₁.approx_tensor_pow l)).subtractProfiles (fun v y ↦ (g₀ v y, g₁ v y)) hg).trans_integral_restriction
-    (by rw [add_comm]; exact ((IsIntegralRestriction.reductionChain_refl _).tensorProductLocalFactorization (tensor_pow_mul_equiv T l m).2).trans (shift_add_closed T r _).2)).mono ?_ ?_
+    (by rw [add_comm]
+        exact ((IsIntegralRestriction.reductionChain_refl _).tensorProductLocalFactorization (tensor_pow_mul_equiv T l m).2).trans (shift_add_closed T r _).2)).mono ?_ ?_
   · rw [Fintype.card_fin]
     gcongr ?_ * ?_
     · exact (pow_le_pow_left₀ (by positivity) (by linarith) r).trans
         (pow_le_pow_right₀ (le_add_of_nonneg_left (cast_nonneg _)) hr.le)
     · exact (pow_le_pow_left₀ (by positivity) shift_scale_tendsto_atTop l).trans
-        (by rw [← exp_nat_mul, exp_le_exp]; push_cast
-            nlinarith [mul_nonneg hη (cast_nonneg (α := ℝ) r)])
+        (by rw [← exp_nat_mul, exp_le_exp]
+            push_cast
+            nlinarith)
   · rw [mul_pow]
     gcongr ?_ * ?_ <;> apply pow_le_pow_right₀ <;> nlinarith
 
@@ -528,14 +532,15 @@ def proj_plane_norm_sq_ineq {j : ℕ} (ω : Fin j → ι) (i : ι) : ℕ := Fint
 theorem sum_multiplicity_mul_eq_sum {j : ℕ} (ω : Fin j → ι) (a : ι → ℕ) :
     ∑ i, proj_plane_norm_sq_ineq ω i * a i = ∑ l, a (ω l) := by
   rw [← Fintype.sum_fiberwise' ω a]
-  simp [proj_plane_norm_sq_ineq]
+  aesop
 
 variable [Nonempty V]
 
 theorem bounded_denom_pow_of_le {T : (∀ v, X v) → ℚ} (hT : Integral T ∧ T ≠ 0) {m n : ℕ} (h : m ≤ n) :
     HasBoundedDenomRestriction (Real.exp (scale_at_least_one T * n)) (approx_tensor_pow m T) (approx_tensor_pow n T) :=
   (HasBoundedDenomRestriction.tensor_pow_restrict_of_le hT.1 hT.2 (abs_entry_le_tensor_l1 T) h).mono ((pow_le_exp_mul_bound (tensor_l1_nonneg T) _).trans
-    (exp_le_exp.2 (by gcongr; exacts [tensor_l1_nonneg T, Nat.sub_le n m])))
+    (exp_le_exp.2 (by gcongr
+                      exacts [tensor_l1_nonneg T, Nat.sub_le n m])))
 
 theorem HasBoundedRestrictionSum.unpackInputCoordinates {B : ι → (∀ v, X v) → ℚ} {S : (∀ v, Y v) → ℚ} {T : (∀ v, Z v) → ℚ}
     (hS : Integral S ∧ S ≠ 0) (hT : Integral T ∧ T ≠ 0) {a c : ι → ℕ} {K : ι → ℝ} {η H : ℝ}
@@ -553,12 +558,12 @@ theorem HasBoundedRestrictionSum.unpackInputCoordinates {B : ι → (∀ v, X v)
         simp [tensorFamilyProd, approx_tensor_pow, tensorProductLocalFactorization, prod_mul_distrib, ← Fintype.prod_prod_type']
         simp [← Fintype.prod_sigma']
         rw [← (e a).symm.prod_comp, ← (e c).symm.prod_comp])).trans_bounded_restriction ((bounded_denom_pow_of_le hS ((sum_multiplicity_mul_eq_sum ω a).trans_le hα)).tensorProductLocalFactorization
-    (bounded_denom_pow_of_le hT ((sum_multiplicity_mul_eq_sum ω c).trans_le hβ)))).subtractProfiles (fun _ (f : Fin j → _) i k ↦ f ((Fintype.equivFin _).symm k).1) fun x ↦ ?_).mono
+    (bounded_denom_pow_of_le hT ((sum_multiplicity_mul_eq_sum ω c).trans_le hβ)))).subtractProfiles (fun _ f i k ↦ f ((Fintype.equivFin _).symm k).1) fun x ↦ ?_).mono
     (by rw [prod_mul_distrib, ← exp_sum, ← mul_sum, ← Nat.cast_sum, hj])
     (by rw [prod_pow_eq_pow_sum, hj])
-  simp [tensorFamilyProd, approx_tensor_pow]
+  simp [tensorFamilyProd]
   rw [← Fintype.prod_fiberwise ω]
-  exact prod_congr rfl fun i _ ↦ Fintype.prod_equiv (Fintype.equivFin _) _ _ fun l ↦ by rw [Equiv.symm_apply_apply, l.2]
+  exact prod_congr rfl fun i _ ↦ Fintype.prod_equiv (Fintype.equivFin _) _ _ fun l ↦ by aesop
 
 end Shukta.IsTensorValuation
 end
@@ -587,12 +592,8 @@ theorem sum_restriction_of_disjoint_tags {ι : Type} [Fintype ι] [DecidableEq �
     IsIntegralRestriction (∑ i, S i) (∑ i, T i) := by
   refine (IsIntegralRestriction.sum_restricts_direct_sum h).trans (IsIntegralRestriction.subtractProfiles (fun v z ↦ if z.1 = μ v z.2 then 1 else 0)
     (fun _ z ↦ z.2) fun z ↦ ?_)
-  simp only [tensor_direct_sum_eq_sum, tensorDirectSummand, eq_rec_constant, Finset.sum_apply, apply_ite Int.cast,
-    Int.cast_one, Int.cast_zero, Fintype.prod_boole, mul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  by_cases hT : T i (fun v ↦ (z v).2) = 0
-  · simp [hT]
-  · simp [hμ i _ hT]
+  simp only [tensor_direct_sum_eq_sum, tensorDirectSummand, Finset.sum_apply, apply_ite Int.cast, Int.cast_one, Int.cast_zero, Fintype.prod_boole, mul_sum]
+  grind
 
 /-- A bounded integral linear combination of substitutions transfers a tensor approximation with controlled error and height. -/
 theorem bounded_approx_transfer_sum {ι : Type} [Fintype ι] [Nonempty ι] {S : (∀ v, X v) → ℚ}
@@ -606,20 +607,22 @@ theorem bounded_approx_transfer_sum {ι : Type} [Fintype ι] [Nonempty ι] {S : 
   have key : ∀ (f : (∀ v, X v) → ℝ) b, (∀ y, |f y| ≤ b) →
       ∀ x, |∑ i, f (φ i x) * (m i x : ℝ)| ≤ b * M :=
     fun f b hf x ↦ (abs_sum_le_sum_abs _ _).trans $ by
-      simp [abs_mul]
+      simp
       grw [sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hf (φ i x)) (abs_nonneg _),
         ← mul_sum, hM]
       exact (abs_nonneg _).trans (hf (φ (Classical.arbitrary ι) x))
   refine ⟨κ, _, fun k x ↦ ∑ i, R k (φ i x) * m i x, c, fun x ↦ ∑ i, Z (φ i x) * w i x, hc,
     fun k ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨⟨q, hq, hDenomLeHeight, hz⟩, hb⟩ := hR k
-    refine ⟨⟨q, hq, hDenomLeHeight.trans (le_mul_of_one_le_right (by linarith [(hR k).1.one_le_of_nonzero_evaluation]) hM1), ?_⟩,
-      fun x ↦ by push_cast; exact key _ _ hb x⟩
+    refine ⟨⟨q, hq, hDenomLeHeight.trans (le_mul_of_one_le_right (by linarith) hM1), ?_⟩,
+      fun x ↦ by push_cast
+                 exact key _ _ hb x⟩
     convert hres _ hz using 1
-    ext x; simp [Finset.sum_apply, mul_sum, mul_assoc]
+    ext x
+    simp [mul_sum, mul_assoc]
   · convert key _ _ h x using 2
-    simp [Finset.sum_apply, hw]; push_cast
-    simp [sub_mul, sum_sub_distrib, mul_sum, sum_mul, mul_assoc]
+    simp [hw]
+    simp [sub_mul, mul_sum, sum_mul, mul_assoc]
     rw [sum_comm]
 
 def unpackInputCoordinates {n : ℕ} (s : Finset (Fin n)) (R : (∀ v, X v) → ℚ) (x : ∀ v, Fin n → X v) : ℚ :=
@@ -627,14 +630,16 @@ def unpackInputCoordinates {n : ℕ} (s : Finset (Fin n)) (R : (∀ v, X v) → 
 
 theorem tensor_pow_add_eq_sum_subsets (n : ℕ) (S R : (∀ v, X v) → ℚ) :
     approx_tensor_pow n (S + R) = ∑ s : Finset (Fin n), fun x => unpackInputCoordinates s S x * unpackInputCoordinates sᶜ R x := by
-  ext x; simp [approx_tensor_pow, unpackInputCoordinates, Finset.sum_apply, Fintype.prod_add]
+  ext x
+  simp [approx_tensor_pow, unpackInputCoordinates, Fintype.prod_add]
 
 theorem sum_abs_complement_products_le_exp (n : ℕ) (R : (∀ v, X v) → ℚ) (x : ∀ v, Fin n → X v) :
     ∑ s : Finset (Fin n), |(unpackInputCoordinates sᶜ R x : ℝ)| ≤ Real.exp (scale_at_least_one R * n) := by
   simp [unpackInputCoordinates, abs_prod]
   rw [mul_comm, exp_nat_mul]
   calc _ = ∏ i, (1 + |(R fun v ↦ x v i : ℝ)|) := by
-        rw [Fintype.prod_add]; simp
+        rw [Fintype.prod_add]
+        simp
     _ ≤ ∏ _i : Fin n, exp (scale_at_least_one R) := by
         gcongr with i
         exact (add_comm _ _).trans_le $ (add_one_le_exp _).trans $ exp_le_exp.2 $ abs_entry_le_tensor_l1 R _
@@ -645,7 +650,7 @@ def HasLeaveOneOutProjection (T R : (∀ v, X v) → ℚ) : Prop :=
 
 theorem subset_product_eq_pow_reindex {k n : ℕ} (a : Fin k ↪ Fin n) (S : (∀ v, X v) → ℚ) (x : ∀ v, Fin n → X v) :
     unpackInputCoordinates (univ.map a) S x = approx_tensor_pow k S fun v j => x v (a j) := by
-  simp [unpackInputCoordinates, approx_tensor_pow, prod_map]
+  simp [unpackInputCoordinates, approx_tensor_pow]
 
 /-- A restriction on selected tensor factors extends to their product with unchanged complementary factors. -/
 theorem restrict_on_embedded_tensor_factors {k n : ℕ} (a : Fin k ↪ Fin n) {T : (∀ v, X v) → ℚ} (R : (∀ v, X v) → ℚ)
@@ -657,8 +662,7 @@ theorem restrict_on_embedded_tensor_factors {k n : ℕ} (a : Fin k ↪ Fin n) {T
   simp only [tensorProductLocalFactorization, subset_product_eq_pow_reindex, a.injective.extend_apply]
   congr 1
   refine prod_congr rfl fun i hi ↦ ?_
-  congr; ext v
-  exact (extend_apply' _ _ _ (by simpa using hi)).symm
+  simp_all
 
 /-- Sums the tensor products with exactly the prescribed number of coordinates from the first tensor. -/
 def binomialLayer (n k : ℕ) (S R : (∀ v, X v) → ℚ) : (∀ v, Fin n → X v) → ℚ :=
@@ -671,8 +675,7 @@ theorem HasLeaveOneOutProjection.approx_layer_of_approx_power [Nonempty V] {S T 
       (approx_tensor_pow n (T + R)) := by
   let a : Finset (Fin n) → Fin k ↪ Fin n := fun s ↦
     if hs : s.card = k then (s.orderEmbOfFin hs).toEmbedding else Fin.castLEEmb hk
-  have ha : ∀ s : Finset (Fin n), s.card = k → univ.map (a s) = s := fun s hs ↦ by
-    simp [a, hs]
+  have ha : ∀ s : Finset (Fin n), s.card = k → univ.map (a s) = s := by aesop
   let m : Finset (Fin n) → (∀ v, Fin n → X v) → ℚ := fun s x ↦
     if s.card = k then unpackInputCoordinates sᶜ R x else 0
   choose f hf using hR
@@ -680,15 +683,14 @@ theorem HasLeaveOneOutProjection.approx_layer_of_approx_power [Nonempty V] {S T 
     (fun s x ↦ ⟨if s.card = k then ∏ i ∈ sᶜ, f fun v ↦ x v i else 0, by
       by_cases hs : s.card = k <;> simp [m, hs, unpackInputCoordinates, hf]⟩)
     (one_le_exp (by unfold scale_at_least_one; positivity))
-    (fun x ↦ (sum_le_sum fun s _ ↦ by by_cases hs : s.card = k <;> simp [m, hs]).trans
+    (fun x ↦ (sum_le_sum fun s _ ↦ by aesop).trans
       (sum_abs_complement_products_le_exp n R x))
     fun Q hQ ↦ ?_
   · convert this using 1
-    ext x; simp [binomialLayer, Finset.sum_apply]
     refine sum_congr rfl fun s _ ↦ ?_
     by_cases hs : s.card = k
-    · simp [m, hs, ← subset_product_eq_pow_reindex, ha s hs]
-    · simp [m, hs]
+    · simp [m, ← subset_product_eq_pow_reindex, ha s hs]
+    aesop
   · classical
     obtain ⟨μ, hT, hR⟩ := h
     rw [tensor_pow_add_eq_sum_subsets]
@@ -700,7 +702,7 @@ theorem HasLeaveOneOutProjection.approx_layer_of_approx_power [Nonempty V] {S T 
     by_cases hs : s.card = k
     · simpa [m, hs, ha s hs] using restrict_on_embedded_tensor_factors (a s) R hQ
     · convert zero_integral_restriction (X := fun v ↦ Fin n → X v) (Y := fun v ↦ Fin n → X v) _ using 1
-      ext x; simp [m, hs]
+      aesop
 
 end Shukta.OrderDual
 end
@@ -725,12 +727,13 @@ theorem IsAsymptoticApproxRestriction.projector_eq_zero_of_upper_lt {S : (∀ v,
   obtain ⟨x, hx⟩ := ne_iff.mp hS
   obtain ⟨n₀, -, hn⟩ := h 1 one_pos
   obtain ⟨J, -, A, e, Z, integerNodeProjectiveConv⟩ := hn 1 le_rfl (⌈n₀ 1⌉₊ + 1)
-    (by push_cast; linarith [Nat.le_ceil (n₀ 1)]) (1 / (2 * (S x : ℝ) ^ (⌈n₀ 1⌉₊ + 1)))
+    (by push_cast
+        linarith [Nat.le_ceil (n₀ 1)]) (1 / (2 * (S x : ℝ) ^ (⌈n₀ 1⌉₊ + 1)))
   have key := integerNodeProjectiveConv fun v _ ↦ x v
   simp [applySignMatrices, applyLocalMatrices, approx_tensor_pow] at key
   rw [mul_right_comm, inv_mul_cancel₀ (pow_ne_zero _ (mod_cast hx))] at key
   have h1 : exp (-1 + -⌈n₀ 1⌉₊) < 2⁻¹ :=
-    (exp_le_exp.2 (by linarith [Nat.cast_nonneg (α := ℝ) ⌈n₀ 1⌉₊])).trans_lt
+    (exp_le_exp.2 (by simp)).trans_lt
       (exp_neg_one_lt_d9.trans (by norm_num))
   obtain ⟨h2, h3⟩ := abs_sub_lt_iff.1 (key.trans_lt h1)
   have : (0 : ℝ) < Z (fun v _ ↦ x v) := by linarith
@@ -769,7 +772,7 @@ theorem HasLeaveOneOutProjection.add_approx_restrictions {S T R : (∀ v, X v) �
         refine ⟨_, inferInstance, fun x₀ x ↦ if x = x₀ then 1 else 0, fun x₀ ↦ θ * approx_tensor_pow k S x₀, 0, le_rfl,
           fun x₀ ↦ ⟨IsIntegralRestriction.trans_bounded_restriction (IsIntegralRestriction.subtractProfiles (T := approx_tensor_pow 0 T)
             (fun v y ↦ if y = x₀ v then 1 else 0) (fun _ _ ↦ Fin.elim0) fun x ↦ by
-            simp [apply_ite Int.cast, Fintype.prod_boole, approx_tensor_pow, funext_iff]) hb, fun x ↦ ?_⟩,
+            simp [Fintype.prod_boole, approx_tensor_pow, funext_iff]) hb, fun x ↦ ?_⟩,
           fun x ↦ by simp [apply_ite (Rat.cast (K := ℝ))]⟩
         by_cases hx : x = x₀ <;> simp [hx, hb.one_le_of_nonzero_evaluation, zero_le_one.trans hb.one_le_of_nonzero_evaluation]
       rw [card_tensor_power_domain, Nat.cast_pow]
@@ -784,29 +787,34 @@ theorem HasLeaveOneOutProjection.add_approx_restrictions {S T R : (∀ v, X v) �
   refine (HasBoundedTensorApprox.of_approximate_linear_combination (κ := Fin (n + 1)) (acc := 0) (W := 0)
     (fun x ↦ by
       rw [show approx_tensor_pow n (S + R) x = ∑ k : Fin (n + 1), binomialLayer n k S R x by
-        rw [tensor_pow_add_eq_sum_subsets]; simp [binomialLayer, Finset.sum_apply]; rw [sum_comm]
+        rw [tensor_pow_add_eq_sum_subsets]
+        simp [binomialLayer]
+        rw [sum_comm]
         refine sum_congr rfl fun s _ ↦ ?_
-        rw [sum_eq_single ⟨s.card, by simpa [Nat.lt_succ_iff] using card_le_univ s⟩] <;> simp +contextual
-        exact fun b hb h ↦ (hb (Fin.ext h).symm).elim, Rat.cast_sum, mul_sum]
+        rw [sum_eq_single ⟨s.card, by simpa using card_le_univ s⟩] <;> simp +contextual
+        aesop, Rat.cast_sum, mul_sum]
       simp)
     fun k ↦ hA.approx_layer_of_approx_power hR (Nat.lt_succ_iff.1 k.2) (hF k (Nat.lt_succ_iff.1 k.2) θ)).mono ?_ ?_
-      (le_of_eq (by rw [← exp_add]; ring_nf))
+      (le_of_eq (by rw [← exp_add]
+                    ring_nf))
   · rw [Fintype.card_fin, zero_add, ← exp_add]
     refine (mul_le_mul_of_nonneg_right (by simpa using add_one_le_exp n)
       (exp_pos _).le).trans ?_
     have := mul_nonneg (sub_nonneg.2 hC) hCardNatPos
     rw [← exp_add]
-    exact exp_le_exp.2 (by nlinarith [mul_nonneg hl this])
+    exact exp_le_exp.2 (by nlinarith)
   · rw [Fintype.card_fin]
     have h2 := linear_le_exp_of_threshold (by positivity) hn
     calc _ ≤ exp (η / 2 * n) * exp (η / 2 * n) := by
-          push_cast; exact mul_le_mul_of_nonneg_right (by linarith) (exp_pos _).le
-      _ = _ := by rw [← exp_add]; ring_nf
+          push_cast
+          nlinarith
+      _ = _ := by rw [← exp_add]
+                  ring_nf
 
 theorem integral_finset_sum_of_integral {ι : Type} (s : Finset ι) {F : ι → (∀ v, X v) → ℚ} (h : ∀ i, Integral (F i)) :
     Integral (∑ i ∈ s, F i) := by
   choose f hf using h
-  exact fun x ↦ ⟨∑ i ∈ s, f i x, by simp [Finset.sum_apply, hf]⟩
+  exact fun x ↦ ⟨∑ i ∈ s, f i x, by simp_all⟩
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -837,9 +845,9 @@ theorem approx_sum_of_separated_tags {S T : ι → (∀ v, X v) → ℚ} (μ : �
     obtain ⟨i, hi, hx⟩ := exists_ne_zero_of_sum_ne_zero hx
     by_cases his : i ∈ s
     · rw [piecewise_eq_of_mem _ _ _ his] at hx
-      simpa [hPositiveModelMemClosure i x hx v] using ne_of_mem_erase hi
+      grind
     · rw [piecewise_eq_of_notMem _ _ _ his] at hx
-      simp [hSourceUntagged i x hx v]
+      grind
 
 /-- Evaluates a reindexed tensor when every coordinate has the specified tag and vanishes otherwise. -/
 def taggedTensor {A : V → Type} (o : Option ι) (g : ∀ v, A v → X v) (S : (∀ v, X v) → ℚ)
@@ -852,12 +860,11 @@ variable {A : V → Type} [∀ v, Fintype (A v)] {o : Option ι} {g : ∀ v, A v
 
 private theorem tagged_tensor_integral (h : Integral S) : Integral (taggedTensor o g S) := fun z ↦ by
   unfold taggedTensor
-  split_ifs
-  exacts [h _, ⟨0, by simp⟩]
+  aesop
 
 theorem tagged_tensor_restricts : IsIntegralRestriction (taggedTensor o g S) S :=
   IsIntegralRestriction.subtractProfiles (fun _ z ↦ if z.1 = o then 1 else 0) (fun v z ↦ g v z.2) fun z ↦ by
-    simp [taggedTensor, apply_ite Int.cast, Fintype.prod_boole]
+    simp [taggedTensor, Fintype.prod_boole]
 
 theorem tag_eq_of_tagged_ne_zero {z : ∀ v, Option ι × A v} (h : taggedTensor o g S z ≠ 0) (v : V) : (z v).1 = o := by
   by_contra statusFlagWeight
@@ -874,7 +881,7 @@ theorem approx_sum_from_direct_sum {W : ι → V → Type} [∀ i v, Fintype (W 
     obtain ⟨q, hq, hSelectorIntegral⟩ := exists_pos_nat_smul_integral (siteIndexedTensor (Classical.arbitrary V) S)
     have := (H _ (fun i x ↦ by
       obtain ⟨m, hm⟩ := hSelectorIntegral fun v ↦ (x v, i)
-      exact ⟨m, by simpa [siteIndexedTensor] using hm⟩) fun i ↦ (h i).flat_locus_smul_directions q).flat_locus_smul_directions (q : ℚ)⁻¹
+      aesop) fun i ↦ (h i).flat_locus_smul_directions q).flat_locus_smul_directions (q : ℚ)⁻¹
     rwa [← smul_sum, inv_smul_smul₀ (by positivity)] at this
   intro S hS h
   have hD := Integral.coordinateProduct fun i ↦ (hT i).1
@@ -883,8 +890,8 @@ theorem approx_sum_from_direct_sum {W : ι → V → Type} [∀ i v, Fintype (W 
     exact IsAsymptoticApproxRestriction.of_tensor_restriction hD (zero_integral_restriction _).transportData
   obtain ⟨x₀⟩ := not_isEmpty_iff.1 hX
   choose y hy using fun i ↦ ne_iff.1 (hT i).2
-  let w₀ : ∀ v i, W i v := fun v i ↦ y i v
-  have key := approx_sum_of_separated_tags (fun v (z : Option ι × X v × ∀ i, W i v) ↦ z.1)
+  let w₀ : ∀ v i, W i v := by aesop
+  have key := approx_sum_of_separated_tags (fun v z ↦ z.1)
     (S := fun i ↦ taggedTensor none (fun v a ↦ a.1) (S i))
     (T := fun i ↦ taggedTensor (some i) (fun v a ↦ a.2 i) (T i))
     (fun i ↦ tagged_tensor_integral (hS i))
@@ -896,7 +903,7 @@ theorem approx_sum_from_direct_sum {W : ι → V → Type} [∀ i v, Fintype (W 
         (SpectralResolution.sub' (fun v b ↦ (some i, x₀ v, update (w₀ v) i b)) fun z ↦ by
           simp [taggedTensor]))
   exact IsAsymptoticApproxRestriction.of_restriction_left hD
-    (SpectralResolution.sub' (fun v x ↦ (none, x, w₀ v)) fun x ↦ by simp [Finset.sum_apply, taggedTensor])
+    (SpectralResolution.sub' (fun v x ↦ (none, x, w₀ v)) fun x ↦ by simp [taggedTensor])
     (key.of_restriction_right hD (SpectralResolution.sum_restricts_direct_sum fun i ↦ tagged_tensor_restricts.transportData))
 
 theorem add_approx_restrictions {S S' : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {J J' : ℕ} (hT : Integral T)
@@ -906,24 +913,27 @@ theorem add_approx_restrictions {S S' : (∀ v, X v) → ℚ} {T : (∀ v, Y v) 
   have H : tensorProductLocalFactorization (equalityTensor (A := Fin 0) univ) T = 0 :=
     funext fun z ↦ isEmptyElim (z (Classical.arbitrary V)).1
   rcases Nat.eq_zero_or_pos J with rfl | _
-  · rw [H] at h; rwa [h.projector_eq_zero_of_upper_lt, zero_add S', Nat.zero_add]
+  · rw [H] at h
+    rwa [h.projector_eq_zero_of_upper_lt, zero_add S', Nat.zero_add]
   rcases Nat.eq_zero_or_pos J' with rfl | _
-  · rw [H] at h'; rwa [h'.projector_eq_zero_of_upper_lt, add_zero S, Nat.add_zero]
+  · rw [H] at h'
+    rwa [h'.projector_eq_zero_of_upper_lt, add_zero S, Nat.add_zero]
   obtain ⟨y, hy⟩ := ne_iff.1 h0
   have hs := approx_sum_from_direct_sum (S := fun b ↦ cond b S S')
     (T := fun b ↦ tensorProductLocalFactorization (equalityTensor (A := Fin (cond b J J')) univ) T)
-    (fun b ↦ ⟨(equality_tensor_integral _).tensorProductLocalFactorization hT, ne_iff.2 ⟨fun v ↦ (⟨0, by cases b <;> assumption⟩, y v),
+    (fun b ↦ ⟨(equality_tensor_integral _).tensorProductLocalFactorization hT, ne_iff.2 ⟨fun v ↦ (⟨0, by aesop⟩, y v),
       by simpa [tensorProductLocalFactorization, equalityTensor] using hy⟩⟩) fun b ↦ by
-      cases b <;> assumption
+      aesop
   rw [Fintype.sum_bool] at hs
   obtain ⟨R, hR, hBlockRestrictions⟩ := exists_direct_sum_decomposition fun b ↦ tensorProductLocalFactorization (equalityTensor (A := Fin (cond b J J')) univ) T
   choose R' hR' hExpandedIndexBound using fun b ↦ IsIntegralRestriction.exists_endomorphism_of_grade_components (hBlockRestrictions b)
   haveI : Nonempty (Fin (J + J')) := ⟨⟨0, by omega⟩⟩
   refine hs.of_restriction_right ((equality_tensor_integral _).tensorProductLocalFactorization hT) ?_
   rw [hR, show ∑ b, R b = ∑ p : (Σ b, Fin (cond b J J')), R' p.1 p.2 by
-    rw [Fintype.sum_sigma]; exact sum_congr rfl fun b _ ↦ hR' b]
+    rw [Fintype.sum_sigma]
+    simp_all]
   exact ((IsIntegralRestriction.joinVal fun p : (Σ b, Fin (cond b J J')) ↦ hExpandedIndexBound p.1 p.2).trans
-    ((equality_restriction_of_card_le univ (by simp [Fintype.card_sigma])).tensorProductLocalFactorization (IsIntegralRestriction.reductionChain_refl T))).transportData
+    ((equality_restriction_of_card_le univ (by simp)).tensorProductLocalFactorization (IsIntegralRestriction.reductionChain_refl T))).transportData
 
 end OrderDual
 
@@ -958,7 +968,7 @@ theorem coeff_eq_sum_lagrange_evals {N : ℕ} (p : ℚ[X]) (hp : p.natDegree < N
     rw [card_univ, Fintype.card_fin]
     exact degree_le_natDegree.trans_lt (mod_cast hp)
   conv_lhs => rw [Lagrange.eq_interpolate interpolation_node_injective.injOn hd]
-  simp [Lagrange.interpolate_apply, finsetSum_coeff, rationalLagrangeBasis, mul_comm]
+  simp [rationalLagrangeBasis, mul_comm]
 
 theorem le_of_nat_mul_le_add_const {a b c : ℝ} (h : ∀ n : ℕ, n * a ≤ n * b + c) : a ≤ b := by
   by_contra hab
@@ -974,7 +984,7 @@ theorem le_of_nat_mul_le_add_log {a b G : ℝ} (D : ℕ) (hG : 0 ≤ G)
   have key (n : ℕ) : n * a ≤ n * (b + G * D * δ) + G * (δ - log δ) := by
     have hl := log_le_sub_one_of_pos (mul_pos hδ (by positivity : (0 : ℝ) < D * n + 1))
     rw [log_mul hδ.ne' (by positivity)] at hl
-    nlinarith [h n, mul_le_mul_of_nonneg_left hl hG]
+    nlinarith [h n]
   linarith [le_of_nat_mul_le_add_const key]
 
 
@@ -1012,13 +1022,13 @@ theorem scale_local_matrix_at_vertex (o : V) (c : ℚ) (B : ∀ v, X v → Y v �
 theorem tensor_power_interpolation_formula {A : ∀ v, X v → Y v → ℚ[X]} {e : ℕ} {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ}
     (h : IsTensorDegeneration A e S T) (n : ℕ) (x : ∀ v, Fin n → X v) :
     approx_tensor_pow n S x = ∑ j : Fin (degreeObjective A * n + 1), (rationalLagrangeBasis j).coeff (e * n) *
-      applyLocalMatrices (fun v (a : Fin n → X v) (b : Fin n → Y v) => ∏ i, (A v (a i) (b i)).eval (chartTransformedFamily j))
+      applyLocalMatrices (fun v a b => ∏ i, (A v (a i) (b i)).eval (chartTransformedFamily j))
         (approx_tensor_pow n T) x := by
   set P := ∏ i, polynomialTensorAction A T fun v ↦ x v i with hP
   have hWitnessQuantitativeBound : P.natDegree < degreeObjective A * n + 1 := Nat.lt_succ_of_le $ (natDegree_prod_le _ _).trans $
     (sum_le_sum fun i _ ↦ (natDegree_sum_le_of_forall_le _ _ fun z _ ↦ (natDegree_mul_C_le _ _).trans $
       (natDegree_prod_le _ _).trans $ sum_le_sum fun v _ ↦
-        le_sup (f := fun p : X v × Y v ↦ (A v p.1 p.2).natDegree) (mem_univ (x v i, z v)) :
+        le_sup (f := fun p ↦ (A v p.1 p.2).natDegree) (mem_univ (x v i, z v)) :
           (polynomialTensorAction A T fun v ↦ x v i).natDegree ≤ degreeObjective A)).trans (by simp [mul_comm])
   have hc : P.coeff (e * n) = approx_tensor_pow n S x := by
     rw [hP, coeff_prod_of_lower_coeffs_zero]
@@ -1072,7 +1082,7 @@ theorem interpolation_exponent_eq_add_sq {M D τ h w : ℕ} (hτ : τ ≤ M) (hh
     (((M - h) ^ 2 + τ * (M + 2 * D + (M - τ)) + 2 * (M - τ) * w : ℕ) : ℤ) =
       (2 * M * D + M ^ 2 : ℕ) + ((h : ℤ) - τ) ^ 2 := by
   zify [hτ, hh] at hw ⊢
-  linear_combination (-2 * ((M : ℤ) - τ)) * hw
+  nlinarith
 
 theorem sum_const_eq_card_mul {N τ k a b m : ℕ} {Q : ℚ[X]} (hQ : τ + Q.natDegree < N) :
     ∑ ρ : Fin N, C ((rationalLagrangeBasis ρ).coeff k) * X ^ a *
@@ -1084,12 +1094,13 @@ theorem sum_const_eq_card_mul {N τ k a b m : ℕ} {Q : ℚ[X]} (hQ : τ + Q.nat
   refine sum_congr rfl fun w hw ↦ ?_
   trans ∑ ρ : Fin N, C ((rationalLagrangeBasis ρ).coeff k * chartTransformedFamily ρ ^ (τ + w)) * (C (Q.coeff w) * X ^ (a + b + m * w))
   · refine sum_congr rfl fun ρ _ ↦ ?_
-    simp only [mul_pow, ← C_pow, ← pow_mul, C_mul, pow_add]
+    simp 
     ring
-  have := coeff_eq_sum_lagrange_evals (X ^ (τ + w)) (N := N) (by simp at hw ⊢; omega) k
-  simp [coeff_X_pow] at this
+  have := coeff_eq_sum_lagrange_evals (X ^ (τ + w)) (N := N) (by simp at hw ⊢
+                                                                 omega) k
+  simp at this
   rw [← sum_mul, ← map_sum, ← this]
-  split_ifs <;> simp
+  simp
 
 /-- The weighted interpolation sum vanishes below the prescribed degree and extracts the desired coefficient there when the indices agree. -/
 theorem coeff_weighted_interpolation_sum {N M D τ h : ℕ} (hτ : τ ≤ M) (hh : h ≤ M) {Q : ℚ[X]}
@@ -1103,24 +1114,20 @@ theorem coeff_weighted_interpolation_sum {N M D τ h : ℕ} (hτ : τ ≤ M) (hh
   · subst h
     rw [if_pos rfl, sum_eq_single D]
     · have hE := interpolation_exponent_eq_add_sq hτ hh (w := D) rfl
-      rw [sub_self, zero_pow two_ne_zero, add_zero, Nat.cast_inj] at hE
-      rw [if_pos rfl, coeff_C_mul_X_pow, hE]
-    · intro w _ hw
-      simp [hw.symm]
+      grind
+    · aesop
     intro hD
     rw [if_pos rfl, coeff_C_mul_X_pow,
-      coeff_eq_zero_of_natDegree_lt (by simp at hD; omega), ite_self]
+      coeff_eq_zero_of_natDegree_lt (by simp_all), ite_self]
   rw [if_neg hTagEqIndex, ite_self]
   refine sum_eq_zero fun w _ ↦ ?_
   split_ifs with hw
   · rw [coeff_C_mul_X_pow, if_neg]
-    intro heq
     have h2 := interpolation_exponent_eq_add_sq hτ hh hw
     have hp : 0 < ((h : ℤ) - τ) ^ 2 :=
       sq_pos_iff.mpr (sub_ne_zero.mpr (mod_cast Ne.symm hTagEqIndex))
-    rw [← heq] at h2
     omega
-  exact coeff_zero i
+  simp
 
 
 
@@ -1142,17 +1149,17 @@ theorem sum_action_with_equality_factor {M N : Type} [Fintype N] [DecidableEq N]
   rw [sum_mul]
   refine (Fintype.sum_of_injective (fun ρ v ↦ ((x v).1, if v ∈ W then ρ else 0))
     (fun ρ ρ' h ↦ by simpa [hq] using congrFun h q) _ _ (fun z hz ↦ ?_)
-    fun ρ ↦ by simp +contextual [localizedPolynomialMatrix, tensorProductLocalFactorization, equalityTensor, Fintype.prod_ite_mem]).symm
+    fun ρ ↦ by simp +contextual [localizedPolynomialMatrix, tensorProductLocalFactorization, equalityTensor]).symm
   by_contra hSideCondition
   have hu : ∀ u ∈ W, ∀ v ∈ W, (z u).2 = (z v).2 := by
     by_contra h
     simp [tensorProductLocalFactorization, equalityTensor, h] at hSideCondition
   refine hz ⟨(z q).2, funext fun v ↦ ?_⟩
-  have h1 : localizedPolynomialMatrix W t v (x v) (z v) ≠ 0 := fun h ↦
+  have h1 := fun h ↦
     hSideCondition (by rw [prod_eq_zero (mem_univ v) h, zero_mul])
   by_cases statusFlagWeight : v ∈ W <;> simp [localizedPolynomialMatrix, statusFlagWeight] at h1
-  · ext <;> simp [statusFlagWeight, h1.1, hu v statusFlagWeight q hq]
-  simp [statusFlagWeight, h1]
+  · aesop
+  simp_all
 
 noncomputable def valuationEntryRealization {M : ℕ} (N D : ℕ) (q s₀ : V) (c : ∀ v, X v → Fin M) (v : V)
     (a : X v × Fin M) (ρ : Fin N) :
@@ -1173,7 +1180,7 @@ theorem coeff_sum_tag_transfer_eq_indicator {M : ℕ} {S : Finset V} {q s₀ : V
       if i = 2 * M * D + M ^ 2 then
         if (∀ u ∈ S, c u (x u).1 = (x q).2) ∧ ∀ u ∈ S, ∀ v ∈ S, (x u).2 = (x v).2 then 1 else 0
       else 0 := by
-  obtain ⟨τ, hτ⟩ : ∃ τ, ∀ s ∈ S, c s (x s).1 = τ := ⟨_, fun s h ↦ hc s h s₀ hs⟩
+  obtain ⟨τ, hτ⟩ : ∃ τ, ∀ s ∈ S, c s (x s).1 = τ := by aesop
   have h1 : (∏ s ∈ S, roundedScaleBound D s₀ s (x s).2).natDegree ≤ 2 * D := by
     subst hD
     rw [prod_mixed_basis_eq_erase_mul_dual hs, two_mul, dual_isDominated]
@@ -1190,13 +1197,7 @@ theorem coeff_sum_tag_transfer_eq_indicator {M : ℕ} {S : Finset V} {q s₀ : V
     prod_mixed_basis_eq_erase_mul_dual hs, coeff_mul_dual_eq_eval nat_degree_prod_lagrange_le, eval_prod]
   simp_rw [lagrange_basis_eval_node]
   rw [prod_ite_zero, prod_const_one]
-  refine if_congr Iff.rfl (if_congr ⟨fun h u hu ↦ (hτ u hu).trans (Fin.ext h),
-    fun h ↦ congrArg Fin.val ((hτ s₀ hs).symm.trans (h s₀ hs))⟩ ?_ rfl) rfl
-  congr 1
-  refine propext ⟨fun H u hu v hv ↦ ?_, fun H s hs' ↦ H s (mem_of_mem_erase hs') s₀ hs⟩
-  have key : ∀ w ∈ S, (x w).2 = (x s₀).2 := fun w hw ↦
-    (eq_or_ne w s₀).elim (· ▸ rfl) fun e ↦ H w (mem_erase.mpr ⟨e, hw⟩)
-  rw [key u hu, key v hv]
+  grind
 
 end Shukta.TensorDegeneration
 end
@@ -1232,12 +1233,10 @@ theorem scaled_product_restriction_of_counts [Nonempty V] [DecidableEq ι] {S : 
     (IsIntegralRestriction.sub' (fun v x ↦ extend e x fun m ↦ y (l m) v) fun x ↦ ?_)
   simp [mapGeneratedSubspace, tensorFamilyProd]
   rw [← prod_compl_mul_prod (univ.image e), prod_image fun a _ b _ hab ↦ he hab]
-  push_cast
   congr 1
   · refine prod_congr rfl fun m hm ↦ ?_
-    have hm' : ¬∃ a, e a = m := by simpa using hm
-    simp [extend_apply' _ _ _ hm', ht]
-  · exact prod_congr rfl fun k _ ↦ by simp [he.extend_apply, hE]
+    simp_all
+  simp_all
 
 def term {n L : ℕ} (S : ι → (∀ v, Y v) → ℚ) (u : Fin n × Fin L → ι)
     (z : ∀ v, Fin n → Fin L → Y v) : ℚ :=
@@ -1257,7 +1256,7 @@ theorem card_profile_fiber_le [Fintype ι] [DecidableEq ι] {c : ι → ℝ} (hc
     (b : ι → Fin (L + 1)) :
     (Fintype.card {u : Fin n × Fin L → ι // blockMultiplicityProfile u = b} : ℝ) ≤
       ((∑ j, c j) ^ L / ∏ j, c j ^ (b j : ℕ)) ^ n := by
-  have hc0 : ∀ j, 0 < c j := fun j ↦ one_pos.trans_le (hc j)
+  have hc0 : ∀ j, 0 < c j := by grind
   rw [div_pow, le_div_iff₀ (pow_pos (prod_pos fun j _ ↦ pow_pos (hc0 j) _) n),
     Fintype.card_subtype, ← nsmul_eq_mul]
   calc _ ≤ ∑ u ∈ {u | blockMultiplicityProfile u = b}, ∏ k, c (u k) :=
@@ -1269,7 +1268,8 @@ theorem card_profile_fiber_le [Fintype ι] [DecidableEq ι] {c : ι → ℝ} (hc
     _ ≤ ∑ u : Fin n × Fin L → ι, ∏ k, c (u k) :=
       sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun u _ _ ↦
         prod_nonneg fun k _ ↦ (hc0 _).le
-    _ = _ := by rw [← Fintype.prod_sum fun (_ : Fin n × Fin L) j ↦ c j]; simp [pow_mul']
+    _ = _ := by rw [← Fintype.prod_sum fun _ j ↦ c j]
+                simp [pow_mul']
 
 variable {P Z : Type} [Fintype P] [DecidableEq P] [Fintype Z] [DecidableEq Z] {A : P → Type}
   {A' : P ⊕ Z → Type}
@@ -1282,7 +1282,7 @@ def ev (a₀ : ∀ v, A' v) (e : ∀ p, A p → A' (.inl p)) (x : ∀ p, A p) : 
 theorem evaluation_restricts_push [∀ p, Fintype (A p)] [∀ v, Fintype (A' v)] (a₀ : ∀ v, A' v)
     (e : ∀ p, A p → A' (.inl p)) (s : Z → P) (R : (∀ v, A' v) → ℚ) :
     IsIntegralRestriction (fun x => R (ev a₀ e x)) (push (Sum.elim id s) R) :=
-  .sub' (fun p a ↦ update a₀ (.inl p) (e p a)) fun x ↦ congrArg R (funext fun v ↦ by cases v <;> simp [ev])
+  .sub' (fun p a ↦ update a₀ (.inl p) (e p a)) fun x ↦ congrArg R (funext fun v ↦ by aesop)
 
 
 
@@ -1335,10 +1335,11 @@ theorem approx_eval_of_power_decomposition {B' : (∀ v, A' v) → ℚ} {T : (�
   refine ⟨Fin J × β, inferInstance, fun i x ↦ applySignMatrices (M i.1) (valuationEntryIndex i.2) (ε x),
       fun i ↦ 1 / 2 ^ hh i.1, fun x ↦ integerCorrection (ε x), ?_, fun i ↦ ⟨?_, fun x ↦ ?_⟩, fun x ↦ ?_⟩
   · rw [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
-    exact (mul_le_mul shift_scale_tendsto_atTop hβ (by positivity) (by positivity)).trans_eq (by rw [← exp_add]; ring_nf)
+    exact (mul_le_mul shift_scale_tendsto_atTop hβ (by positivity) (by positivity)).trans_eq (by rw [← exp_add]
+                                                                                                 ring_nf)
   · have := (hSplitPartBounds i.2).2 (fun v a y ↦ (M i.1 v a y : ℤ)) (fun v _ ↦ a₀ v)
       (fun p a i ↦ e p (a i))
-    simp only [SignType.intCast_cast] at this
+    simp at this
     exact this.mono
         ((pow_le_pow_left₀ (by linarith) (le_mul_of_one_le_left (by linarith) hP) n).trans hOriginOrSign)
   · refine (abs_apply_local_matrices_le (a := fun _ ↦ 1) (fun v a y ↦ ?_) (hSplitPartBounds i.2).1 (ε x)).trans ?_
@@ -1349,17 +1350,15 @@ theorem approx_eval_of_power_decomposition {B' : (∀ v, A' v) → ℚ} {T : (�
     gcongr with v
     linarith
   · have h1 : approx_tensor_pow n (fun x ↦ B' (ev a₀ e x)) x = approx_tensor_pow n B' (ε x) :=
-      prod_congr rfl fun i _ ↦ congrArg B' (funext fun v ↦ by cases v <;> rfl)
+      prod_congr rfl fun i _ ↦ congrArg B' (funext fun v ↦ by bound)
     have hS : ∑ i : Fin J × β, 1 / 2 ^ hh i.1 * (applySignMatrices (M i.1) (valuationEntryIndex i.2) (ε x) : ℝ) =
         ∑ j, (applySignMatrices (M j) (approx_tensor_pow n T) (ε x) : ℝ) / 2 ^ hh j := by
       rw [Fintype.sum_prod_type]
       refine sum_congr rfl fun j _ ↦ ?_
-      simp only [applySignMatrices, hsum, apply_local_matrices_sum, Finset.sum_apply]
-      push_cast
+      simp [applySignMatrices, hsum, apply_local_matrices_sum]
       rw [sum_div]
-      exact sum_congr rfl fun _ _ ↦ by ring
-    rw [h1, hS]
-    exact hM (ε x)
+      field_simp
+    grind
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -1373,7 +1372,7 @@ theorem eval_bound_of_common_denominator {κ : Type} [Fintype κ] [DecidableEq �
   refine ⟨q, hq, hH, ?_⟩
   convert IsIntegralRestriction.joinVal fun u ↦ (evaluation_restricts_push a₀ e s _).trans ((IsIntegralRestriction.trans ⟨C, fun _ ↦ rfl⟩ (h u)).push _) using 1
   funext x
-  simp [apply_local_matrices_sum, apply_local_matrices_smul, Finset.sum_apply, mul_sum]
+  simp [apply_local_matrices_sum, apply_local_matrices_smul, mul_sum]
 
 abbrev subquotientLiftEmbedding {L : ℕ} (S : ι → (∀ v, Y v) → ℚ) (N : (ι → Fin (L + 1)) → ℕ)
     (s : (ι → Fin (L + 1)) → Z → P) :=
@@ -1398,31 +1397,32 @@ theorem eval_bound_profile_fiber_sum {L n : ℕ} (hn : 0 < n) {S : ι → (∀ v
         (approx_tensor_pow n (subquotientLiftEmbedding S N s)) := by
   have hScalarSignOrAnnihilation : 0 < (∏ m : Σ j, Fin (b j + 1), t m.1).natAbs :=
     Int.natAbs_pos.2 (prod_ne_zero_iff.2 fun m _ ↦ hPositiveOrNonneg _)
-  have hSizeComparedToOne : (1 : ℝ) ≤ H ^ n := one_le_pow₀ (le_trans (mod_cast hScalarSignOrAnnihilation) hH)
   rcases isEmpty_or_nonempty {u : Fin n × Fin L → ι // blockMultiplicityProfile u = b} with hκ | hκ
   · intro C a₀ e
-    refine ⟨1, one_pos, by simpa using hSizeComparedToOne, ?_⟩
-    simp only [sum_of_isEmpty, apply_local_matrices_zero, Pi.zero_apply, Nat.cast_one, one_smul]
+    refine ⟨1, one_pos, by simpa using (one_le_pow₀ (le_trans (mod_cast hScalarSignOrAnnihilation) hH)), ?_⟩
+    simp only [sum_of_isEmpty, apply_local_matrices_zero, Nat.cast_one, one_smul]
     exact OrderDual.zero_integral_restriction _
   have : Nonempty (Fin (N b)) :=
-    ⟨⟨0, Nat.pos_of_ne_zero fun h0 ↦ by simpa [h0, hn.ne'] using Fintype.card_pos.trans_le hN⟩⟩
+    ⟨⟨0, Nat.pos_of_ne_zero fun h0 ↦ by simp_all⟩⟩
   intro C a₀ e
   refine (eval_bound_of_common_denominator (U := approx_tensor_pow n (initialIndicatorProfile S b))
-      (pow_pos hScalarSignOrAnnihilation n) (by push_cast; exact pow_le_pow_left₀ (by positivity) hH n)
+      (pow_pos hScalarSignOrAnnihilation n) (by push_cast
+                                                bound)
       (fun u ↦ by
         obtain ⟨u, rfl⟩ := u
         have hw := scaled_product_restriction_of_counts (l := fun p : Fin n × (Σ j, Fin (blockMultiplicityProfile u j + 1)) ↦ p.2.1) ht
           fun j ↦ calc #{k | u k = j} ≤ n * (#{k | u k = j} / n + 1) := (Nat.lt_mul_div_succ _ hn).le
             _ = #(univ : Finset (Fin n × Fin (blockMultiplicityProfile u j + 1))) := by
-              rw [card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]; rfl
-            _ ≤ _ := card_le_card_of_injOn (fun q ↦ (q.1, ⟨j, q.2⟩)) (by intro q _; simp)
-              (by rintro ⟨i, r⟩ - ⟨i', r'⟩ - h; simp_all [Prod.ext_iff])
+              aesop
+            _ ≤ _ := card_le_card_of_injOn (fun q ↦ (q.1, ⟨j, q.2⟩)) (by simp)
+              (by rintro ⟨i, r⟩ - ⟨i', r'⟩ - h
+                  simp_all)
         simp only [Fintype.prod_prod_type, Fin.prod_const, Int.natAbs_pow] at hw
         refine (IsIntegralRestriction.sub' (S := _ • term S u) (fun _ z k ↦ z k.1 k.2) fun _ ↦ rfl).trans
           (hw.trans (IsIntegralRestriction.sub' (fun v w i m ↦ w (i, m)) fun w ↦ ?_))
-        simp only [mapGeneratedSubspace, tensorFamilyProd, approx_tensor_pow]
+        simp [mapGeneratedSubspace, tensorFamilyProd, approx_tensor_pow]
         rw [Fintype.prod_prod_type]) (s b) C a₀ e).trans_integral_restriction
-    ((((equality_restriction_of_card_le univ (by simpa using hN)).trans (equality_tensor_pow_equiv _ n).2).tensorProductLocalFactorization
+    ((((equality_restriction_of_card_le univ (by simp_all)).trans (equality_tensor_pow_equiv _ n).2).tensorProductLocalFactorization
         (IsIntegralRestriction.sub' (fun _ (x : ∀ v, Fin n → _) i v ↦ x v i) fun _ ↦ rfl)).trans
         ((tensor_pow_product_equiv _ _ n).2.trans
         ((IsIntegralRestriction.component_restricts_direct_sum
@@ -1443,24 +1443,23 @@ theorem approx_power_by_profile_direct_sum {X : P → Type} [∀ p, Fintype (X p
   obtain ⟨r', hr'⟩ := Finite.exists_le fun b : ι → Fin (L + 1) ↦
       (∏ m : Σ j, Fin (b j + 1), t m.1).natAbs
   set H : ℝ := max (((Fintype.card ι : ℝ) * max r 0) ^ L) (max (r' : ℝ) 1)
-  have hSizeComparedToOne : 1 ≤ H := (le_max_right _ _).trans (le_max_right _ _)
+  have hSizeComparedToOne : 1 ≤ H := by aesop
   have key := approx_eval_of_power_decomposition (profile_direct_sum_integral (fun j ↦ (hS j).1) N s) (h.approx_tensor_pow L) (fun _ _ ↦ x₀)
     (fun p (a : Fin L → X p) i ↦ update x₀ p (a i)) hSizeComparedToOne fun n hn ↦
     ⟨fun b ↦ ∑ u : {u : Fin n × Fin L → ι // blockMultiplicityProfile u = b}, term S u.1, ?_, fun b ↦
-        ⟨fun z ↦ ?_, eval_bound_profile_fiber_sum hn ht (fun j h0 ↦ hy j (by simp [ht, h0])) s b (hN n hn b)
+        ⟨fun z ↦ ?_, eval_bound_profile_fiber_sum hn ht (fun j h0 ↦ hy j (by simp_all)) s b (hN n hn b)
         ((Nat.cast_le.2 (hr' b)).trans ((le_max_left _ _).trans (le_max_right _ _)))⟩⟩
   · convert key using 1
     funext x
     simp [approx_tensor_pow, push, ev]
   · rw [Fintype.sum_fiberwise]
     funext z
-    simp [approx_tensor_pow, term, mapGeneratedSubspace, tensorFamilyProd, Finset.sum_apply]
+    simp [approx_tensor_pow, term, mapGeneratedSubspace, tensorFamilyProd]
     rw [← Fintype.prod_prod_type', Fintype.prod_sum]
   · dsimp only
     rw [Finset.sum_apply, Rat.cast_sum]
     refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ ((max r 0 ^ L) ^ n) fun u _ ↦ ?_).trans ?_)
     · simp [term, mapGeneratedSubspace, tensorFamilyProd]
-      push_cast
       rw [abs_prod]
       calc _ ≤ ∏ _k : Fin n × Fin L, max r 0 := prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun _ _ ↦ (hr ⟨_, _⟩).trans (le_max_left r 0)
         _ = _ := by simp [pow_mul']
@@ -1469,8 +1468,7 @@ theorem approx_power_by_profile_direct_sum {X : P → Type} [∀ p, Fintype (X p
         (by positivity)).trans ?_
     · exact_mod_cast (Fintype.card_subtype_le _).trans (by simp [← pow_mul, mul_comm])
     rw [← mul_pow, ← mul_pow]
-    gcongr
-    exact le_max_left _ _
+    bound
 
 end Shukta.WeightedValuationExtension
 end
@@ -1490,21 +1488,19 @@ theorem grid_tail_error_le_exp {u N n : ℕ} {C : ℝ} (hu : 1 ≤ u) (hn : 1 �
       Real.exp (-C * n) := by
   set m := N / 100 with hm
   have hNormalizedCoordinateBound : N ≤ 100 * m + 99 := by omega
-  have hPowerOrLinearEstimate : 3 ^ N * 2 ^ (8 * u * (N - (m + 1))) * 2 ^ (m + 1) ≤ 2 ^ (1100 * u * (m + 1)) :=
-    calc _ ≤ 4 ^ N * 2 ^ (8 * u * N) * 2 ^ (m + 1) := by gcongr <;> omega
-      _ ≤ _ := by
-        rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, ← pow_add, ← pow_add]
-        exact Nat.pow_le_pow_right two_pos
-          (by nlinarith [Nat.mul_le_mul_left u hNormalizedCoordinateBound, Nat.mul_le_mul_left m hu])
-  have hScaledComparison : 1 ≤ C * n := one_le_mul_of_one_le_of_one_le hC (mod_cast hn)
+  have hScaledComparison : 1 ≤ C * n := by bound
   have log_node_abs_le_sq : C * n ≤ m * log 2 := by
     have h1 : (N : ℝ) ≤ 100 * m + 99 := mod_cast hNormalizedCoordinateBound
-    nlinarith [mul_le_mul_of_nonneg_right (by linarith : 3 * (C * n) ≤ m) (log_pos one_lt_two).le, log_two_gt_d9]
+    nlinarith [log_two_gt_d9]
   rw [neg_mul, exp_neg]
   calc _ ≤ 1 / (2 : ℝ) ^ (m + 1) + 1 / 2 ^ (m + 1) := add_le_add le_rfl (by
         rw [one_div_pow, ← pow_mul, ← pow_mul, le_div_iff₀ (by positivity)]
         calc _ = (3 ^ N * 2 ^ (8 * u * (N - (m + 1))) * 2 ^ (m + 1)) / (2 : ℝ) ^ (1100 * u * (m + 1)) := by ring
-          _ ≤ 1 := (div_le_one (by positivity)).2 (mod_cast hPowerOrLinearEstimate))
+          _ ≤ 1 := (div_le_one (by positivity)).2 (mod_cast (calc _ ≤ 4 ^ N * 2 ^ (8 * u * N) * 2 ^ (m + 1) := by bound
+      _ ≤ _ := by
+        rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, ← pow_add, ← pow_add]
+        exact Nat.pow_le_pow_right two_pos
+          (by nlinarith))))
     _ = (2 ^ m)⁻¹ := by ring
     _ ≤ _ := inv_anti₀ (exp_pos _)
       ((exp_le_exp.2 log_node_abs_le_sq).trans_eq (by rw [exp_nat_mul, exp_log two_pos]))
@@ -1517,11 +1513,11 @@ theorem exists_log_cost_le_linear (K a : ℝ) (hK : 0 ≤ K) (ha : 1 ≤ a) {η 
   have hM1 : 1 ≤ M := le_max_left _ _
   have hKM : K * (log a + 3) ≤ η * M := (div_le_iff₀' hη).1 (le_max_right _ _)
   refine ⟨M ^ 3, fun C hC n hn ↦ ?_⟩
-  have hCardNatPos : 0 ≤ n := le_trans (mul_nonneg (pow_nonneg (by linarith) 3)
+  have hCardNatPos := le_trans (mul_nonneg (pow_nonneg (by linarith) 3)
     (pow_nonneg (by linarith) 3)) hn
   obtain ⟨t, hPositiveOrNonneg, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ t ^ 3 = n :=
     ⟨n ^ ((3 : ℕ) : ℝ)⁻¹, by positivity, rpow_inv_natCast_pow hCardNatPos three_ne_zero⟩
-  have hScaledConstantLe : M * C ≤ t :=
+  have hScaledConstantLe :=
     le_of_pow_le_pow_left₀ three_ne_zero hPositiveOrNonneg (by rwa [mul_pow])
   have hScaleLeThreshold : C ≤ t := by nlinarith
   have log_node_abs_le_sq : log (a * t ^ 3) ≤ (log a + 3) * t := by
@@ -1529,7 +1525,7 @@ theorem exists_log_cost_le_linear (K a : ℝ) (hK : 0 ≤ K) (ha : 1 ≤ a) {η 
     have := log_le_sub_one_of_pos (by linarith : 0 < t)
     push_cast
     nlinarith [mul_le_mul_of_nonneg_left (by linarith : 1 ≤ t) (log_nonneg ha)]
-  have : M * C ^ 2 ≤ t ^ 2 := by nlinarith [mul_le_mul hScaledConstantLe hScaleLeThreshold (by linarith) hPositiveOrNonneg]
+  have : M * C ^ 2 ≤ t ^ 2 := by nlinarith
   nlinarith [mul_le_mul_of_nonneg_left log_node_abs_le_sq (by positivity : 0 ≤ K * C ^ 2),
     mul_le_mul_of_nonneg_left hKM (by positivity : 0 ≤ C ^ 2 * t), mul_le_mul_of_nonneg_left this (by positivity : 0 ≤ η * t)]
 
@@ -1537,13 +1533,12 @@ theorem exists_quadratic_le_exp (K : ℝ) {η : ℝ} (hη : 0 < η) : ∃ n₀ :
     K * n ^ 2 ≤ Real.exp (η * n) := by
   refine ⟨6 * K / η ^ 3, fun n hCardNatPos hn ↦ ?_⟩
   have := pow_div_factorial_le_exp (η * n) (by positivity) 3
-  norm_num [Nat.factorial] at this
   nlinarith [mul_le_mul_of_nonneg_left ((div_le_iff₀ (by positivity)).1 hn) (sq_nonneg n)]
 
 theorem accumulated_cost_le {u k n g : ℕ} (hu : 1 ≤ u) (hn : 1 ≤ n) (hk : k ≤ 2 * n) :
     ((((k + 1) ^ 3) ^ g ^ 2 * (u * k + 1) ^ g ^ 2 : ℕ) : ℝ) ≤
       Real.exp (4 * g ^ 2 * Real.log (3 * u * n)) := by
-  rw [show (4 * (g : ℝ) ^ 2) = ((3 * g ^ 2 + g ^ 2 : ℕ) : ℝ) by push_cast; ring, exp_nat_mul,
+  rw [show (4 * (g : ℝ) ^ 2) = ((3 * g ^ 2 + g ^ 2 : ℕ) : ℝ) by grind, exp_nat_mul,
     exp_log (by positivity)]
   norm_cast
   rw [pow_add, pow_mul]
@@ -1558,14 +1553,13 @@ theorem grid_load_and_boundary_cost_le {κ h k n u X : ℝ} (hκ : 0 ≤ κ) (hh
   have hs : √2 ≤ 1415 / 1000 := (sqrt_le_left (by norm_num)).2 (by norm_num)
   have h1 : √2 / (2 * h) * X ≤ 1415 / 1000 * (104 / 100) * (κ ^ 2 * (u * (h * k) * log 2)) :=
     calc _ ≤ √2 / (2 * h) * (208 / 100 * u * (k * (κ * h) ^ 2) * log 2) := by gcongr
-      _ = √2 * (104 / 100) * (κ ^ 2 * (u * (h * k) * log 2)) := by field_simp; ring
+      _ = √2 * (104 / 100) * (κ ^ 2 * (u * (h * k) * log 2)) := by grind
       _ ≤ _ := by gcongr
-  have hn : 0 ≤ n := by nlinarith [mul_nonneg hh.le hk]
+  have hn : 0 ≤ n := by nlinarith
   have hQ : u * (h * k) * log 2 ≤ 101 / 100 * (u * n * log 2) := by
     nlinarith [mul_le_mul_of_nonneg_left hhk (mul_nonneg hu hL.le)]
   have hLogTwoBudgetNonneg : 0 ≤ u * n * log 2 := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left hQ (sq_nonneg κ), mul_le_mul_of_nonneg_left hQ hκ,
-    mul_nonneg (sq_nonneg κ) hLogTwoBudgetNonneg, mul_nonneg hκ hLogTwoBudgetNonneg]
+  nlinarith
 
 end Shukta.FourPointObstruction.GridTensorApproximation
 end
@@ -1582,7 +1576,8 @@ noncomputable def toRealCoordinates (i : Fin 2) (x y : ℝ) : EuclideanPlane := 
 
 theorem abs_axis_point_coord_le_two (i : Fin 2) {x y : ℝ} (hx : |x| ≤ 2) (hy : |y| ≤ 2) (j : Fin 2) :
     |toRealCoordinates i x y j| ≤ 2 := by
-  simp [toRealCoordinates]; split_ifs <;> assumption
+  simp [toRealCoordinates]
+  aesop
 
 theorem l1_axis_point_dist_eq_abs_sub (i : Fin 2) (x x' y : ℝ) :
     |toRealCoordinates i x y 0 - toRealCoordinates i x' y 0| + |toRealCoordinates i x y 1 - toRealCoordinates i x' y 1| = |x - x'| := by
@@ -1601,8 +1596,7 @@ private theorem axis_dist_F (i : Fin 2) (x y x' y' : ℝ) :
   refine ⟨abs_le_sqrt (le_add_of_nonneg_right (sq_nonneg _)), ?_, fun hx ↦ ?_⟩ <;>
     rw [sqrt_le_left (by positivity)]
   · nlinarith [sq_abs (x - x'), sq_abs (y - y'), mul_nonneg (abs_nonneg (x - x')) (abs_nonneg (y - y'))]
-  · nlinarith [sq_abs (x - x'), mul_nonneg (sub_nonneg.2 hx) (sq_nonneg (y - y')),
-      sq_nonneg ((y - y') ^ 2)]
+  · nlinarith [sq_abs (x - x')]
 
 variable {g m h : ℕ}
 
@@ -1616,16 +1610,19 @@ private theorem abs_le_two_F {a b : ℝ} (h0 : 0 ≤ a) (h : a ≤ 2 * b) : |-1 
     by linarith [div_le_of_le_mul₀ (by linarith) zero_le_two h]⟩
 
 theorem abs_grid_boundary_le_two {n : ℕ} (hn : n ≤ g) : |gridBoundaryCoord g n| ≤ 2 :=
-  abs_le_two_F (by positivity) (by norm_cast; omega)
+  abs_le_two_F (by positivity) (by simp_all)
 
 theorem abs_grid_midpoint_le_two (n : Fin g) : |mid g n| ≤ 2 :=
-  abs_le_two_F (by positivity) (by have := n.2; norm_cast; omega)
+  abs_le_two_F (by positivity) (by norm_cast
+                                   omega)
 
 theorem grid_mid_sub_left_boundary (g n : ℕ) : mid g n - gridBoundaryCoord g n = 1 / g := by
-  simp [mid, gridBoundaryCoord]; ring
+  simp [mid, gridBoundaryCoord]
+  ring
 
 theorem grid_mid_sub_right_boundary (g n : ℕ) : mid g n - gridBoundaryCoord g (n + 1) = -(1 / g) := by
-  simp [mid, gridBoundaryCoord]; push_cast; ring
+  simp [mid, gridBoundaryCoord]
+  ring
 
 theorem grid_boundary_at_refined_index (hh : 0 < h) (a : ℕ) : gridBoundaryCoord (2 * m * h) (a * h) = a / m - 1 := by
   rcases m.eq_zero_or_pos with rfl | hm <;> simp [gridBoundaryCoord] <;> field_simp <;> ring
@@ -1635,13 +1632,14 @@ theorem refined_midpoint_sub_coarse_mem (n : Fin (2 * m * h)) :
   have hm := Nat.pos_of_mul_pos_left (Nat.pos_of_mul_pos_right n.pos)
   have hh := Nat.pos_of_mul_pos_left n.pos
   have hd : ((n : ℕ) : ℝ) = h * (n.divNat : ℕ) + ((n : ℕ) % h : ℕ) := by
-    rw [Fin.coe_divNat]; exact_mod_cast (Nat.div_add_mod _ _).symm
+    exact_mod_cast (Nat.div_add_mod _ _).symm
   have hr : (((n : ℕ) % h : ℕ) : ℝ) + 1 ≤ h := mod_cast Nat.mod_lt _ hh
   have key : mid (2 * m * h) n - ((n.divNat : ℕ) / m - 1) =
       (2 * (((n : ℕ) % h : ℕ) : ℝ) + 1) / (2 * m * h) := by
-    rw [mid, hd]; push_cast; field_simp; ring
+    rw [mid, hd]
+    grind
   rw [key, Set.mem_Icc, div_le_div_iff₀ (by positivity) (by positivity)]
-  exact ⟨by positivity, by nlinarith [mul_le_mul_of_nonneg_left hr (by positivity : (0 : ℝ) ≤ m)]⟩
+  exact ⟨by positivity, by nlinarith⟩
 
 def evalTaggedShiftedGadget (i : Fin 2) (x r : Fin g) : GridCell g := fun j => if j = i then x else r
 
@@ -1649,15 +1647,16 @@ def evalTaggedShiftedGadget (i : Fin 2) (x r : Fin g) : GridCell g := fun j => i
   simp [evalTaggedShiftedGadget]
 
 @[simp] theorem grid_index_at_reverse_axis (i : Fin 2) (x r : Fin g) : evalTaggedShiftedGadget i x r i.rev = r := by
-  fin_cases i <;> rfl
+  grind [evalTaggedShiftedGadget]
 
 theorem coarse_grid_index_along_axis {a : ℕ} (i : Fin 2) (x r : Fin (a * h)) :
     shiftedMeet (evalTaggedShiftedGadget i x r) = evalTaggedShiftedGadget i x.divNat r.divNat := by
-  funext j; unfold shiftedMeet evalTaggedShiftedGadget; split_ifs <;> rfl
+  unfold shiftedMeet evalTaggedShiftedGadget
+  aesop
 
 theorem sum_grid_eq_sum_along_axis (i : Fin 2) (f : GridCell g → ℝ) : ∑ s, f s = ∑ r, ∑ x, f (evalTaggedShiftedGadget i x r) := by
   have hs : ∀ s : GridCell g, evalTaggedShiftedGadget i (s i) (s i.rev) = s := fun s ↦ by
-    funext j; fin_cases i <;> fin_cases j <;> rfl
+    grind [evalTaggedShiftedGadget]
   rw [← sum_prod_type']
   exact sum_equiv ⟨fun s : GridCell g ↦ (s i.rev, s i), fun p ↦ evalTaggedShiftedGadget i p.2 p.1, hs,
     fun p ↦ by simp⟩ _ _ fun s ↦ congrArg f (hs s).symm
@@ -1669,7 +1668,7 @@ theorem grid_center_position_eq (s : GridCell g) (i : Fin 2) :
 
 theorem grid_side_point_eq (s : GridCell g) (i : Fin 2) (b : Bool) :
     edgeMidpoint (cellEdge s (i, b)) = toRealCoordinates i (gridBoundaryCoord g (if b then s i + 1 else s i)) (mid g (s i.rev)) := by
-  cases b <;> simp [edgeMidpoint, toRealCoordinates, gridBoundaryCoord, mid, cellEdge]
+  aesop
 
 theorem abs_grid_center_coord_le_two (s : GridCell g) (j : Fin 2) : |cellCenter s j| ≤ 2 :=
   abs_grid_midpoint_le_two (s j)
@@ -1679,39 +1678,39 @@ theorem abs_grid_edge_coord_le_two (e : GridEdge g) (j : Fin 2) : |edgeMidpoint 
 
 theorem grid_target_position_eq (α : GridCell (2 * m)) (i : Fin 2) (b : Bool) : gridPointPosition (target α (i, b)) =
     toRealCoordinates i ((α i : ℕ) / m - 1 + if b then 1 else -1) ((α i.rev : ℕ) / m - 1) := by
-  have hm : (m : ℝ) ≠ 0 := by have := (α 0).pos; simp; omega
+  have hm : (m : ℝ) ≠ 0 := by have := (α 0).pos
+                              aesop
   ext j
   fin_cases i <;> fin_cases j <;> cases b <;> simp [gridPointPosition, toRealCoordinates, target] <;> field_simp <;> ring
 
 theorem coarse_boundary_point_eq (e : HeckeAnalyticTransfer (2 * m)) :
     gridPointPosition (routedSlotOf e) = toRealCoordinates e.1 (if e.2.1 then 1 else -1) ((e.2.2 : ℕ) / m - 1) := by
   obtain ⟨i, b, r⟩ := e
-  have hm : (m : ℝ) ≠ 0 := by have := r.pos; simp; omega
+  have hm : (m : ℝ) ≠ 0 := by have := r.pos
+                              aesop
   ext j
   fin_cases i <;> fin_cases j <;> cases b <;> simp [gridPointPosition, toRealCoordinates, routedSlotOf] <;> field_simp <;> ring
 
 theorem grid_boundary_position_eq (e : HeckeAnalyticTransfer g) :
     edgeMidpoint (boundaryToEdge e) = toRealCoordinates e.1 (if e.2.1 then 1 else -1) (mid g e.2.2) := by
   obtain ⟨i, b, r⟩ := e
-  have hg : (g : ℝ) ≠ 0 := Nat.cast_ne_zero.2 r.pos.ne'
   show toRealCoordinates _ (gridBoundaryCoord g _) _ = _
-  cases b <;> simp [boundaryToEdge, gridBoundaryCoord, mid, hg] <;> norm_num
+  cases b <;> simp [boundaryToEdge, gridBoundaryCoord, mid, (Nat.cast_ne_zero.2 r.pos.ne')] <;> norm_num
 
 theorem dist_refined_coarse_boundary_le (e : HeckeAnalyticTransfer (2 * m * h)) :
     dist (edgeMidpoint (boundaryToEdge e)) (gridPointPosition (routedSlotOf (coarsenBoundary e))) ≤ 1 / m := by
   obtain ⟨i, b, r⟩ := e
   rw [grid_boundary_position_eq, coarse_boundary_point_eq]
   have := refined_midpoint_sub_coarse_mem r
-  have key : |mid (2 * m * h) r - (((r.divNat : ℕ) : ℝ) / m - 1)| ≤ 1 / m := (abs_of_nonneg this.1).trans_le this.2
   refine (axis_dist_F ..).2.1.trans ?_
-  cases b <;> simpa [coarsenBoundary] using key
+  cases b <;> simpa [coarsenBoundary] using ((abs_of_nonneg this.1).trans_le this.2)
 
 theorem abs_center_target_dist_sub_one_le (s : GridCell (2 * m * h)) (l : CellLeg) :
     |dist (cellCenter s) (gridPointPosition (target (shiftedMeet s) l)) - 1| ≤ 2 / m := by
   obtain ⟨i, b⟩ := l
   obtain ⟨hu0, hu1⟩ := refined_midpoint_sub_coarse_mem (s i)
   obtain ⟨hComponentIdentity, hv1⟩ := refined_midpoint_sub_coarse_mem (s i.rev)
-  have hσ : (if b then 1 else -1 : ℝ) = 1 ∨ (if b then 1 else -1 : ℝ) = -1 := by cases b <;> simp
+  have hσ : (if b then 1 else -1 : ℝ) = 1 ∨ (if b then 1 else -1 : ℝ) = -1 := by norm_num
   rw [grid_center_position_eq s i, grid_target_position_eq, abs_le]
   simp only [shiftedMeet]
   generalize (if b then 1 else -1 : ℝ) = σ at *
@@ -1733,7 +1732,6 @@ theorem coarse_target_signed_dist_drop_ge (hm : 2 ≤ m) (i : Fin 2) (b : Bool) 
           (gridPointPosition (target (evalTaggedShiftedGadget i a r.divNat) (i, b)))) := by
   have hh := Nat.pos_of_mul_pos_left r.pos
   have hμ : 1 / (m : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le two_pos (mod_cast hm)
-  have hμ0 : 0 ≤ 1 / (m : ℝ) := by positivity
   obtain ⟨hComponentIdentity, hv1⟩ := refined_midpoint_sub_coarse_mem r
   have hsq := pow_le_pow_left₀ hComponentIdentity hv1 2
   rw [grid_boundary_at_refined_index hh, grid_boundary_at_refined_index hh, grid_target_position_eq, grid_index_at_axis, grid_index_at_reverse_axis, Nat.cast_succ, add_div,
@@ -1778,15 +1776,18 @@ theorem split_profile_of_small_residual (hQ : 2 ≤ Fintype.card Q) {K : ℕ} {D
   have c2 : (2 : ℝ) ≤ card Q := mod_cast hQ
   set c : ℝ := (card Q : ℝ)
   have c0 : 0 < c := by linarith
-  have hK : 1 ≤ c ^ K := one_le_pow₀ (by linarith)
-  have hInvSixthPowLeOne : 1 / c ^ 6 ≤ 1 := div_le_one_of_le₀ (one_le_pow₀ (by linarith)) (by positivity)
+  have hK : 1 ≤ c ^ K := by bound
+  have hInvSixthPowLeOne : 1 / c ^ 6 ≤ 1 := by bound
   have hB : c ^ 4 * (2 ^ 3 * c ^ K) ≤ c ^ (K + 7) := by
     rw [show c ^ (K + 7) = c ^ 4 * (c ^ 3 * c ^ K) by ring]
     gcongr
-  refine ⟨by ext; simp [splitProfile]; ring, fun z ↦ ⟨Z z, by simp [splitProfile]⟩,
+  refine ⟨by ext
+             simp [splitProfile]
+             ring, fun z ↦ ⟨Z z, rfl⟩,
     (sum_abs_cell_le_card_mul (t := 2 * (1 / c ^ 6)) fun z ↦ ?_).trans ?_, div_le_one_of_le₀ (by linarith) (by linarith),
     one_le_pow₀ (by linarith), (sum_abs_cell_le_card_mul fun z ↦ ?_).trans hB, (sum_abs_cell_le_card_mul fun z ↦ ?_).trans hB⟩
-  on_goal 2 => (field_simp; nlinarith [pow_pos c0 4])
+  on_goal 2 => (field_simp
+                nlinarith [pow_pos c0 4])
   all_goals
     cases abs_le.1 (hE z)
     cases abs_le.1 (hD z)
@@ -1796,9 +1797,10 @@ theorem split_profile_of_small_residual (hQ : 2 ≤ Fintype.card Q) {K : ℕ} {D
 
 theorem split_decay_le_half_of_card_ge {c : ℝ} {K : ℕ} (hc : 2 * 3 ^ (2 * K + 1 + 2) ≤ c) :
     3 ^ (2 * K + 1 + 2) * (1 / c) ^ (2 * K + 1) * (c ^ K) ^ 2 ≤ 1 / 2 := by
-  have c0 : 0 < c := lt_of_lt_of_le (by positivity) hc
+  have c0 := lt_of_lt_of_le (by positivity) hc
   have h : (1 / c) ^ (2 * K + 1) * (c ^ K) ^ 2 = 1 / c := by
-    rw [← pow_mul, mul_comm K 2, one_div_pow, pow_succ]; field_simp
+    rw [← pow_mul, mul_comm K 2, one_div_pow, pow_succ]
+    field_simp
   rw [mul_assoc, h, mul_one_div, div_le_iff₀ c0]
   linarith
 
@@ -1818,7 +1820,7 @@ namespace Shukta
 theorem ShuktaConstructionData.exists_shukta_with_exact_local_joins2 (Z : ShuktaConstructionData) : ∃ A : ArithmeticShukta, ∀ ℓ : Nat.Primes, ∀ U ∈ A.generatingFiltrationSteps, ∀ U' ∈ A.generatingFiltrationSteps,
     A.localSubspaceOrderHom ℓ (U ⊔ U') = A.localSubspaceOrderHom ℓ U ⊔ A.localSubspaceOrderHom ℓ U' := by
   have D := fun ℓ : Nat.Primes ↦ (Z.exists_prime_local_data ℓ.2).some
-  have r := fun P : Nat.Primes ↦ ((D P).nonempty_algClosure_reduction_data P).some
+  have r := fun P ↦ ((D P).nonempty_algClosure_reduction_data P).some
   refine ⟨⟨Z.toFilteredSubspaceSystem2, Z.prod, fun ι _ S ↦ (Z.gen ι).ge (Set.mem_univ S), fun ℓ ↦ (D ℓ).localizationMorphism.toPlaceEmbedding Z.rep.mass, fun _ ↦ rfl, fun ℓ ↦ (D ℓ).has_prime_shift_action ℓ.2, fun ℓ ↦ (D ℓ).localizationMorphism.localSubspaceOrderHom, fun _ _ ↦ rfl, fun ℓ ↦ (D ℓ).localizationMorphism.pure, fun ℓ ↦ (D ℓ).localizationMorphism.degree_direct_sum_of_generated, fun ℓ ↦ (D ℓ).localizationMorphism.comap, fun ℓ ↦ (D ℓ).localizationMorphism.map, fun ℓ ↦ (D ℓ).act, fun ℓ g _ _ S ↦ (D ℓ).exists_equivariant_local_action ℓ.2 g S, Z.exists_adelic_chain_entropy_bound D, fun P ↦ (r P).res, fun P ↦ (r P).red, fun P ↦ (r P).reduction_preserves_rank, fun P ↦ (r P).reduction_realization_step, fun P ↦ (r P).reduction_equivariant, fun P ↦ (r P).reduction_preserves_direct_sum, fun P ↦ (r P).reduction_map_le_and_defect_le⟩, ?_⟩
   rintro ℓ U ⟨x, a, hx, rfl⟩ U' ⟨x', a', hx', rfl⟩
   exact (D ℓ).loc_step_sup_exact ℓ.2 hx hx' a a'
@@ -1836,7 +1838,9 @@ theorem exists_left_inv_linear_mul_of_coprime {α β : ℤ} (h : IsCoprime α β
   have ⟨hU, hL⟩ : (m.submatrix Fin.succ id).det = α ^ e ∧ (m.submatrix Fin.castSucc id).det = β ^ e := by
     rw [Matrix.det_of_isUpperTriangular, Matrix.det_of_isLowerTriangular]
     · simp [m, linearPolynomialMulMatrix]
-    all_goals intro i j h; simp only [m, linearPolynomialMulMatrix, Matrix.submatrix_apply, id, Fin.val_succ, Fin.val_castSucc, OrderDual.toDual_lt_toDual, Fin.lt_def] at h ⊢; split_ifs <;> omega
+    all_goals intro i j h
+              simp only [m, linearPolynomialMulMatrix, Matrix.submatrix_apply, id, Fin.val_succ, Fin.val_castSucc, OrderDual.toDual_lt_toDual, Fin.lt_def] at h ⊢
+              split_ifs <;> omega
   refine ⟨x • (m.submatrix Fin.succ id).adjugate * coordinateSelectorMatrix ℤ (Fin.succ (n := e)) + y • (m.submatrix Fin.castSucc id).adjugate * coordinateSelectorMatrix ℤ (Fin.castSucc (n := e)), ?_⟩
   simp only [Matrix.add_mul, Matrix.mul_assoc, selector_matrix_mul_eq_submatrix, Matrix.smul_mul, Matrix.adjugate_mul, hU, hL, smul_smul, ← add_smul, hxy, one_smul]
 
@@ -1864,7 +1868,8 @@ theorem mul_smul_mem_of_smul_mem {R : Type} [CommRing R] {M : SubspaceSystem.{0}
 
 theorem smul_mem_scalar_matrix_image {R : Type} [CommRing R] {M : SubspaceSystem.{0} R} {N : M.Sub Unit} {x : Unit → M.W} (h : x ∈ N.1) (a : R) :
     a • x ∈ (N.map (a • (1 : Matrix Unit Unit R))).1 :=
-  ⟨x, h, by funext u; simp [generated_subspace_action_apply]⟩
+  ⟨x, h, by funext u
+            simp [generated_subspace_action_apply]⟩
 
 variable {A : ArithmeticShukta} {k : ℕ} (E : IntegralNodeFamily A k) {p : ℤ × ℤ}
 
@@ -1875,7 +1880,8 @@ theorem node_int_eval_ne_zero_of_off_nodes (hp : E.IsOffDivisor (intPairToRatPai
 theorem node_eval_kernel_eq_linear_mul_image (hp : E.IsOffDivisor (intPairToRatPair p)) (j : ℕ) :
     integerMatrixKernelPart (homogeneousEvaluationMatrix p (j + 1)) (E.divisorConstrainedLevel (j + 1)) = integerMatrixSubspaceImage (linearPolynomialMulMatrix p.2 (-p.1) j) (E.divisorConstrainedLevel j) := by
   have hneg : E.IsOffDivisor (-(p.1 : ℚ), -(p.2 : ℚ)) :=
-    ⟨by simpa [intPairToRatPair, Prod.ext_iff] using hp.1, fun v h ↦ hp.2 v (by simp [DivisorFiltrationData.windowLogLinearForm, intPairToRatPair] at h ⊢; linear_combination -h)⟩
+    ⟨by simpa [intPairToRatPair] using hp.1, fun v h ↦ hp.2 v (by simp [DivisorFiltrationData.windowLogLinearForm, intPairToRatPair] at h ⊢
+                                                                  linarith)⟩
   rw [integerMatrixKernelPart, integerMatrixSubspaceImage, cast_int_binary_eval_matrix, cast_int_linear_mul_matrix, Int.cast_neg, pullback_bot_homogeneous_evaluation hp.1, ← E.divisor_level_comap_off_divisor hneg j,
       map_pullback_eq_range_inf, inf_comm]
   rfl
@@ -1902,17 +1908,15 @@ theorem sum_integer_step_ranks_eq {y : A.M.F} {R : ℕ} (hy : IsBoundedIntegralF
 theorem sum_triangular_eq_weighted_sum (a : ℕ → ℝ) (n : ℕ) :
     ∑ j ∈ Finset.range n, ∑ i ∈ Finset.range j, a i = ∑ i ∈ Finset.range n, (n - 1 - i) * a i := by
   induction n <;> simp [Finset.sum_range_succ, ← Finset.sum_add_distrib, *]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  ring
 
 /-- The sum of the section ranks minus their order-weighted fiber ranks equals the squared fiber norm minus the squared total radius. -/
 theorem sum_jet_rank_diff_eq_norm_sq (hp : E.IsOffDivisor (intPairToRatPair p)) :
     ∑ j ∈ Finset.range (2 * E.totalWindowRadius), (RankedSubspaceSystem.subspaceRank (E.divisorConstrainedLevel j) - j * RankedSubspaceSystem.subspaceRank ((E.evaluationFiber (intPairToRatPair p)).step (E.totalWindowRadius - j))) =
       radialNorm (E.evaluationFiber (intPairToRatPair p)) ^ 2 - E.totalWindowRadius ^ 2 := by
-  simp [E.generated_rank_eq_sum_fiber_step_ranks hp.1, E.generated_fiber_eq_of_avoids_nodes hp, Finset.sum_sub_distrib, sum_triangular_eq_weighted_sum]
+  simp [E.generated_rank_eq_sum_fiber_step_ranks hp.1, E.generated_fiber_eq_of_avoids_nodes hp, sum_triangular_eq_weighted_sum]
   rw [(convolution_fiber_has_integral_cutoff E hp).radial_norm_sq_eq_weighted_rank_sum, A.mass, mul_one, add_sub_cancel_left, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    push_cast
-    ring
+  ring
 
 theorem abs_mean_le_of_integral_cutoff {y : A.M.F} {R : ℕ} (hy : IsBoundedIntegralFiltration y R) : |y.slopeMoment| ≤ R := 
   (ValuedFiltration.abs_slope_moment_le_radial_norm (L := A.M.Sub Unit) A.mass y).trans

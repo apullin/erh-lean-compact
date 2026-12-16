@@ -341,16 +341,15 @@ theorem eta_div_fifty_le_kernel_norm (he : IsTiledWindowKernel η e) (hη : 0 < 
     linarith
   have hcard : ((Finset.Icc (-(M : ℤ)) M).card : ℝ) = 2 * M + 1 := by
     rw [Int.card_Icc, show (M + 1 - -(M : ℤ)).toNat = 2 * M + 1 by omega]
-    push_cast
-    ring
+    simp
   calc η / (50 * h) = η / h / 50 := by field_simp
     _ ≤ (2 * M + 1) * (1 / 8) := by nlinarith
-    _ = ((Finset.Icc (-(M : ℤ)) M).card : ℝ) * (1 / 8) := by rw [hcard]
+    _ = ((Finset.Icc (-(M : ℤ)) M).card : ℝ) * (1 / 8) := by simp_all
     _ ≤ ∑ r ∈ Finset.Icc (-(M : ℤ)) M, expGridKernelSample e h r := by
         rw [← nsmul_eq_mul]
         exact Finset.card_nsmul_le_sum _ _ _ (by
     intro r hr
-    simp only [Finset.mem_Icc] at hr
+    simp at hr
     have h1 : (r : ℝ) ≤ M := by exact_mod_cast hr.2
     have h2 : -(M : ℝ) ≤ r := by exact_mod_cast hr.1
     have hGridStepBound : -(η / 9) ≤ r * h ∧ r * h ≤ η / 9 := ⟨by nlinarith, by nlinarith⟩
@@ -363,9 +362,7 @@ theorem eta_div_fifty_le_kernel_norm (he : IsTiledWindowKernel η e) (hη : 0 < 
       nlinarith [Real.exp_le_exp.mpr hGridStepBound.2])
     _ ≤ kernelGridNorm e η h :=
         Finset.sum_le_sum_of_subset_of_nonneg (by
-    intro r hr
-    simp only [Finset.mem_Icc] at hr ⊢
-    omega) fun _ _ _ ↦ he.nonneg _
+    grind) fun _ _ _ ↦ he.nonneg _
 
 theorem discrete_window_eq_filter_sum_c2 (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h) (j₁ j₂ t : ℤ) :
     discreteTiledWindow e η h j₁ j₂ t = (∑ r ∈ (Finset.Ioc (t - j₂) (t - j₁)).filter
@@ -428,7 +425,8 @@ theorem abs_kernel_exp_sub_le (he : IsTiledWindowKernel η e) (hη : 0 < η) (hC
   have hxy := Real.exp_le_exp.2 h1
   have hyx := Real.exp_le_exp.2 h2
   rw [Real.exp_add] at hyx
-  have h4 := (abs_le.1 (Real.abs_exp_sub_one_le (x := h) (by rw [abs_of_pos hh]; nlinarith))).2
+  have h4 := (abs_le.1 (Real.abs_exp_sub_one_le (x := h) (by rw [abs_of_pos hh]
+                                                             nlinarith))).2
   rw [abs_of_pos hh] at h4
   have h3 := mul_le_mul_of_nonneg_left h4 (Real.exp_pos u).le
   by_cases hs : e (rexp s) = 0 ∧ e (rexp u) = 0
@@ -453,8 +451,7 @@ theorem sum_exp_div_kernel_grid_norm_le (he : IsTiledWindowKernel η e) (hη : 0
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, j₂ = j₁ + n := ⟨(j₂ - j₁).toNat, by omega⟩
         have hr : 1 + h ≤ rexp h := by linarith [Real.add_one_le_exp h]
         rw [Int.Ico_eq_finset_map, Finset.sum_map]
-        simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply, add_sub_cancel_left,
-          Int.toNat_natCast, Int.cast_add, Int.cast_natCast, add_mul, Real.exp_add, Real.exp_nat_mul, ← Finset.mul_sum]
+        simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply, Int.cast_add, Int.cast_natCast, add_mul, Real.exp_add, Real.exp_nat_mul, ← Finset.mul_sum]
         rw [geom_sum_eq (by linarith), mul_div_assoc]
         bound) hβ.le) (by positivity)
         (eta_div_fifty_le_kernel_norm he hη hContEps hh hh')
@@ -630,7 +627,7 @@ theorem abs_sum_kernel_sub_tiled_window_le {e : ℝ → ℝ} {η h β : ℝ} (he
     calc _ ≤ (2 * (kernelSupportRadius η h : ℝ) + 1) * (5 * h / η) := by
           refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ by
             rw [div_mul_exp_eq_exp hβ hμ]
-            exact abs_kernel_exp_sub_le he hη hContEps hh hh' (by push_cast; linarith) (by push_cast; linarith)).trans ?_)
+            exact abs_kernel_exp_sub_le he hη hContEps hh hh' (by grind) (by grind)).trans ?_)
           rw [nsmul_eq_mul]
           gcongr
           exact_mod_cast ((Finset.card_le_card fun j hj ↦ (Finset.mem_filter.1 hj).2).trans (by rw [Int.card_Icc]
@@ -655,11 +652,10 @@ theorem mem_support_of_sum_kernel_ne_tiled {e : ℝ → ℝ} {η h β : ℝ} (he
     refine Finset.sum_congr rfl fun j hj ↦
       sub_eq_zero.1 (kernel_sub_sample_eq_zero_outside he hη hContEps hh hβ hμ fun hj' ↦ hc ?_)
     have hμβ := Real.exp_log (div_pos hμ hβ)
-    have hlo := (le_div_iff₀' hβ).1 ((Real.exp_le_exp.2 ((le_div_iff₀ hh).1 (Int.floor_le _))).trans_eq hμβ)
     have hhi := (div_lt_iff₀' hβ).1 (hμβ.symm.trans_lt (Real.exp_lt_exp.2 ((div_lt_iff₀ hh).1 (Int.lt_floor_add_one _))))
-    simp only [Finset.mem_Icc, Finset.mem_Ico] at hj hj'
+    simp at hj hj'
     constructor
-    · refine le_trans ?_ hlo
+    · refine le_trans ?_ ((le_div_iff₀' hβ).1 ((Real.exp_le_exp.2 ((le_div_iff₀ hh).1 (Int.floor_le _))).trans_eq hμβ))
       gcongr β * rexp (?_ * h)
       exact_mod_cast (by omega : j₁ - (kernelSupportRadius η h : ℤ) ≤ ⌊Real.log (μ / β) / h⌋)
     · refine hhi.le.trans ?_
@@ -704,11 +700,11 @@ theorem sum_scaled_kernel_le_tiled_window (he : IsTiledWindowKernel η e) (hη :
         rw [integral_finset_sum _ fun j _ ↦ (he'.comp_div (hc0 j).ne').div_const _]
         exact Finset.sum_congr rfl fun j _ ↦ by rw [integral_div, Measure.integral_comp_div, abs_of_pos (hc0 j), smul_eq_mul]
     _ ≤ ∫ μ, (T μ + I.indicator (fun _ ↦ 500 * h / η ^ 2) μ) :=
-        integral_mono hFi (hTi.add hI) fun μ ↦ by linarith [(abs_le.1 (hP μ)).2]
+        integral_mono hFi (hTi.add hI) fun μ ↦ by grind
     _ ≤ _ := by
         rw [integral_add hTi hI, integral_indicator_const _ measurableSet_Icc, Real.volume_real_Icc_of_le (by positivity),
           sub_zero, smul_eq_mul]
-        exact le_of_eq (by ring)
+        grind
 
 end ShuktaAnalysis
 
@@ -944,8 +940,8 @@ theorem truncation_dist_budget_le {T β MatchesOrbitActivity modulusFactor : ℝ
   rw [inv_pow_190_eq_pow_10_mul_inv_200 (by linarith), div_eq_mul_inv]
   constructor
   · nlinarith [mul_le_mul_of_nonneg_right (show 41 * modulusFactor + 1 ≤ T ^ 200 by nlinarith [pow_le_pow_right₀ h1 (by norm_num : 2 ≤ 200)]) hu]
-  · nlinarith [mul_le_mul_of_nonneg_right hWitnessEstimate hu, mul_le_mul_of_nonneg_right hβ hu, mul_le_mul_of_nonneg_left hFactorLeScale (by positivity : 0 ≤ β * T ^ 2 * (T ^ 200)⁻¹), mul_le_mul_of_nonneg_left (show 205 * T ^ 3 + 7 * T ^ 2 + 4 ≤ T ^ 10 by
-        nlinarith [pow_le_pow_left₀ (by norm_num) hT 7, pow_le_pow_right₀ h1 (by norm_num : 2 ≤ 3), one_le_pow₀ h1 (n := 3)]) (by positivity : 0 ≤ β * (T ^ 200)⁻¹)]
+  · nlinarith [mul_le_mul_of_nonneg_right hWitnessEstimate hu, mul_le_mul_of_nonneg_left hFactorLeScale (by positivity : 0 ≤ β * T ^ 2 * (T ^ 200)⁻¹), mul_le_mul_of_nonneg_left (show 205 * T ^ 3 + 7 * T ^ 2 + 4 ≤ T ^ 10 by
+        nlinarith [pow_le_pow_left₀ (by norm_num) hT 7, one_le_pow₀ h1 (n := 3)]) (by positivity : 0 ≤ β * (T ^ 200)⁻¹)]
 
 theorem tau_le_inv_pow_thousand {T e τ : ℝ} {c : ℕ} (hT : 100 ≤ T) (hc : 1000 ≤ c) (he0 : 0 < e) (he : e ≤ (T ^ c)⁻¹)
     (hτ : τ ≤ (e / T) ^ 4) : τ ≤ (T ^ 1000)⁻¹ := by
@@ -980,7 +976,7 @@ theorem int_span_nat_prime_is_maximal {p : ℕ} (hp : p.Prime) : (span {(p : ℤ
 omit [IsGalois ℚ L] in
 theorem ne_bot_of_mem_primes_over_prime {p : ℕ} (hp : p.Prime) {P : Ideal (𝓞 L)}
     (hP : P ∈ (span {(p : ℤ)}).primesOver (𝓞 L)) : P ≠ ⊥ :=
-  ne_bot_of_mem_primesOver (by simp [hp.ne_zero]) hP
+  ne_bot_of_mem_primesOver (by aesop) hP
 
 omit [IsGalois ℚ L] in
 theorem is_maximal_of_mem_primes_over_prime {p : ℕ} (hp : p.Prime) {P : Ideal (𝓞 L)}
@@ -1118,7 +1114,8 @@ theorem card_fixing_frob_mul_inertia_deg {p : ℕ} (hp : p.Prime) (hd : ¬ (p : 
   let g : {P // P ∈ (span {(p : ℤ)}).primesOver (𝓞 L) ∧
       ∃ c ∈ K.fixingSubgroup, IsArithFrobAt ℤ c P} →
       {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ absNorm 𝔭 = p} := fun P ↦
-    ⟨P.1.under (𝓞 K), by have := P.2.1.1; infer_instance, by
+    ⟨P.1.under (𝓞 K), by have := P.2.1.1
+                         infer_instance, by
       have ⟨_, _⟩ := P.2.1
       obtain ⟨c, hc, hF⟩ := P.2.2
       refine (abs_norm_eq_iff_sub_pow_mem hp ⟨IsPrime.under (𝓞 K) P.1, ⟨Ideal.over_def P.1 _⟩⟩).2 fun y ↦ ?_
@@ -1142,10 +1139,9 @@ theorem card_fixing_frob_mul_inertia_deg {p : ℕ} (hp : p.Prime) (hd : ¬ (p : 
       ← Nat.card_coe_set_eq]
     congr 1
     refine Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.1.2.1.1, ⟨(congrArg Subtype.val x.2).symm⟩⟩,
-      fun Q ↦ have hP : Q.1 ∈ (span {(p : ℤ)}).primesOver (𝓞 L) := ⟨Q.2.1, .trans Q.1 𝔮.1 _⟩
+      fun Q ↦ have hP := ⟨Q.2.1, .trans Q.1 𝔮.1 _⟩
         ⟨⟨Q.1, hP, ?_⟩, ?_⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    · have := hP.1
-      have := finite_quotient_of_mem_primes_over hp hP
+    · have := finite_quotient_of_mem_primes_over hp hP
       obtain ⟨τ, hτ⟩ := IsArithFrobAt.exists_of_isInvariant (𝓞 K) K.fixingSubgroup Q.1
       refine ⟨τ, τ.2, fun x ↦ ?_⟩
       have h := hτ x
@@ -1154,7 +1150,7 @@ theorem card_fixing_frob_mul_inertia_deg {p : ℕ} (hp : p.Prime) (hd : ¬ (p : 
       rwa [MulSemiringAction.toAlgHom_apply, ← hP.2.over, Int.card_ideal_quot]
     · exact Subtype.ext (Ideal.over_def Q.1 𝔮.1).symm
   rw [← Nat.card_congr (Equiv.sigmaFiberEquiv g), Nat.card_sigma, Finset.sum_mul]
-  simp [key, degreeOnePrimeCount, Nat.card_eq_fintype_card]
+  simp [key, degreeOnePrimeCount]
 
 variable (L)
 
@@ -1234,7 +1230,7 @@ open Real MeasureTheory Filter Topology
 theorem sum_log_primes_quad_window_eq_theta (Z : ℝ) (integerNodeProjectiveConv : 0 ≤ Z) :
     ∑ p ∈ (Finset.Ioc ⌊Z⌋₊ ⌊4 * Z⌋₊).filter Nat.Prime, Real.log p =
       Chebyshev.theta (4 * Z) - Chebyshev.theta Z := by
-  simp only [Chebyshev.theta, Finset.sum_filter]
+  simp [Chebyshev.theta, Finset.sum_filter]
   rw [eq_sub_iff_add_eq, add_comm, Finset.sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_le_floor (by linarith))]
 
 /-- Eventually the Chebyshev theta increment from a scale to four times that scale is at least the scale. -/
@@ -1332,10 +1328,7 @@ lemma lseries_summable_higher_prime_powers {y : ℝ} (hy : 1 / 2 < y) :
   have hp2 : (2 : ℝ) ≤ (p : ℕ) := mod_cast p.prop.two_le
   set q : ℝ := ((p : ℕ) : ℝ) ^ y
   have hq : r ≤ q := by bound
-  have hr0 : 0 < r := by linarith
-  simp only [Function.comp, g, a, LSeries.norm_term_eq, ite_eq_right (pow_ne_zero _ p.prop.ne_zero), ite_eq_right p.prop.ne_zero,
-    higher_prime_power_log_coeff_apply, primeLogCoeff, ite_eq_left p.prop, Complex.ofReal_re, Complex.norm_real,
-    Real.norm_of_nonneg (by positivity)]
+  simp only [Function.comp, g, a, LSeries.norm_term_eq, ite_eq_right (pow_ne_zero _ p.prop.ne_zero), ite_eq_right p.prop.ne_zero, higher_prime_power_log_coeff_apply, primeLogCoeff, ite_eq_left p.prop, Complex.ofReal_re]
   have e1 : (((p : ℕ) ^ (k + 2) : ℕ) : ℝ) ^ y = q ^ 2 * q ^ k := by
     rw [Nat.cast_pow, ← Real.rpow_pow_comm (by positivity), ← pow_add, add_comm]
   have e2 : ((p : ℕ) : ℝ) ^ (2 * y) = q ^ 2 := by
@@ -1369,8 +1362,8 @@ theorem exists_zeta_log_deriv_pole_remainder :
   have hE : ∀ w : ℂ, w ≠ 1 → Z =ᶠ[𝓝 w] fun u ↦ (u - 1) * riemannZeta u := fun w hw ↦ by
     filter_upwards [isOpen_compl_singleton.mem_nhds hw] with u hu
     simp_all
-  have hZc : ContinuousAt Z 1 := continuousAt_update_same.2 riemannZeta_residue_one
-  have hA : AnalyticAt ℂ Z 1 := Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt (by
+  have hZc := continuousAt_update_same.2 riemannZeta_residue_one
+  have hA := Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt (by
     filter_upwards [self_mem_nhdsWithin] with w hw using
       ((differentiableAt_id.sub_const 1).mul (differentiableAt_riemannZeta hw)).congr_of_eventuallyEq (hE w hw)) hZc
   have h1 : Z 1 ≠ 0 := by simp_all
@@ -1567,7 +1560,7 @@ theorem degree_one_weight_eq_split_add_ramified [IsGalois ℚ L] (ε : ℝ) (n :
       rintro ⟨_, h⟩
       simp [arithmeticFrobeniusShare, ((mem_discriminant_prime_factors L).1 hD).2] at h
     simp [shiftedSplitPrimeWeight, hs, hD]
-  · simp only [hD, add_zero]
+  · simp [hD]
     by_cases hp : n.Prime
     · simp only [shiftedDegreeOnePrimeWeight, hp, degree_one_count_eq_ite_split L hp
         fun h ↦ hD ((mem_discriminant_prime_factors L).2 ⟨hp, h⟩), shiftedSplitPrimeWeight]

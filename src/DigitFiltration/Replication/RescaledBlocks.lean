@@ -49,18 +49,15 @@ theorem scale_mod_prime_mem_interval_of_pos (h : 0 < c * μ) : scaleModPrimePowe
     ← rpow_add_one (by linarith), ← logb_lt_iff_lt_rpow hp1 h]
   simp
 
-theorem scale_mod_prime_mem_interval (hc : 0 < c) (h : μ ∈ Set.Ico (1 : ℝ) p) :
-    scaleModPrimePower p c μ ∈ Set.Ico (1 : ℝ) p := scale_mod_prime_mem_interval_of_pos (mul_pos hc (lt_of_lt_of_le one_pos h.1))
-
 theorem isDigitWeight_comp_scale_mod_prime {γ : ℝ → ℝ≥0} (h : IsDigitWeight p γ) (hc : 0 < c) :
     IsDigitWeight p (γ ∘ scaleModPrimePower p c) := ⟨h.1.comp (measurable_scale_mod_prime c),
     h.2.mono (by rintro _ ⟨μ, hμ, rfl⟩
-                 exact ⟨_, scale_mod_prime_mem_interval hc hμ, rfl⟩)⟩
+                 exact ⟨_, scale_mod_prime_mem_interval_of_pos (mul_pos hc (lt_of_lt_of_le one_pos hμ.1)), rfl⟩)⟩
 
 theorem map_scale_mod_prime_supported {m : Measure ℝ} (h : m (Set.Ico 1 (p : ℝ))ᶜ = 0) (hc : 0 < c) :
     m.map (scaleModPrimePower p c) (Set.Ico 1 (p : ℝ))ᶜ = 0 := by
   rw [Measure.map_apply (measurable_scale_mod_prime c) measurableSet_Ico.compl]
-  exact measure_mono_null (fun μ hμ hInDigitInterval ↦ hμ (scale_mod_prime_mem_interval hc hInDigitInterval)) h
+  exact measure_mono_null (fun μ hμ hInDigitInterval ↦ hμ (scale_mod_prime_mem_interval_of_pos (mul_pos hc (lt_of_lt_of_le one_pos (Set.mem_Ico.mp hInDigitInterval).1)))) h
 
 theorem integrable_slope_product {m : Measure ℝ} [IsFiniteMeasure m] (h : m (Set.Ico 1 (p : ℝ))ᶜ = 0)
     {γ γ'} (hγ : IsDigitWeight p γ) (hγ' : IsDigitWeight p γ') :
@@ -69,9 +66,8 @@ theorem integrable_slope_product {m : Measure ℝ} [IsFiniteMeasure m] (h : m (S
   refine Integrable.of_bound
     ((hγ.1.coe_nnreal_real.mul hγ'.1.coe_nnreal_real).aestronglyMeasurable) (ϱ * shiftLevelAlt) ?_
   filter_upwards [show ∀ᵐ μ ∂m, μ ∈ Set.Ico 1 (p : ℝ) by bound] with μ hμ
-  rw [norm_mul]
-  exact mul_le_mul (by aesop) (by aesop)
-    (norm_nonneg _) ϱ.2
+  simp [norm_mul]
+  gcongr <;> aesop
 
 end DigitReplication
 
@@ -92,16 +88,7 @@ def expCircleRepresentative (p : ℕ) [Fact p.Prime] x :=
 
 
 
-open Real in
-omit hp in
-theorem log_mem_prime_log_interval {μ} (h : μ ∈ Set.Ico (1 : ℝ) p) : log μ ∈ Set.Ico 0 (0 + log p) := by
-  rw [zero_add]
-  exact ⟨log_nonneg h.1, log_lt_log (by grind) h.2⟩
-
-
-
-
-open Set Measure in
+open Real Set Measure in
 /-- The logarithm pushes the logarithmic digit measure to Lebesgue measure restricted to the corresponding logarithmic interval. -/
 theorem map_logDigitMeasure_log : (logDigitMeasure p).map Real.log = volume.restrict (Ico 0 (0 + Real.log p)) := by
   ext s hs
@@ -113,7 +100,7 @@ theorem map_logDigitMeasure_log : (logDigitMeasure p).map Real.log = volume.rest
     ext x
     constructor
     · rintro ⟨hx, hI⟩
-      exact ⟨Real.log x, ⟨hx, log_mem_prime_log_interval hI⟩, Real.exp_log (by grind)⟩
+      exact ⟨Real.log x, ⟨hx, log_nonneg hI.1, by simpa using log_lt_log (by grind) hI.2⟩, Real.exp_log (by grind)⟩
     · rintro ⟨t, ⟨ht, hPositiveOrNonneg, hRepresentativeConstraint⟩, rfl⟩
       exact ⟨by simp_all, Real.one_le_exp hPositiveOrNonneg,
         (Real.lt_log_iff_exp_lt (Nat.cast_pos.2 hp.out.pos)).1 (by simp_all)⟩
@@ -213,8 +200,6 @@ def initialIndicatorProfile (X : ProjectiveDigitRealization a) l := (block_embed
 
 theorem initialIndicatorProfile_f (X : ProjectiveDigitRealization a) l i : (initialIndicatorProfile ht hδ X l).f i = X.f (t l i) := congrArg X.F
     (embed_digit_vector_basis (t l) i)
-
-theorem initialIndicatorProfile_h (X : ProjectiveDigitRealization a) l i : (initialIndicatorProfile ht hδ X l).h i = X.h (t l i) := rfl
 
 theorem compatible_block_profiles {X Y : ProjectiveDigitRealization a} (h : AreCompatibleRealizations X Y) l l' : AreCompatibleRealizations (initialIndicatorProfile ht hδ X l)
     (initialIndicatorProfile ht hδ Y l') := by

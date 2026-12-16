@@ -72,12 +72,14 @@ theorem integrableOn_of_affine_exp_bound {E} [NormedAddCommGroup E] {g : ℝ →
     IntegrableOn g (Set.Ioi 0) :=
   Integrable.mono' (((exp_neg_integrableOn_Ioi 0 hρ).const_mul A).add
     ((integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (by norm_num) one_pos hρ).const_mul B)) hg
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv ↦ (hb v hv).trans_eq (by simp; ring))
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv ↦ (hb v hv).trans_eq (by simp
+                                                                                   ring))
 
 theorem lipschitzWith_comp_max_zero {D : ℝ → ℝ} {L : NNReal} (hD : LipschitzOnWith L D (Set.Ici 0)) :
     LipschitzWith L (fun v ↦ D (max v 0)) :=
   LipschitzWith.of_dist_le_mul fun v w ↦ (hD.dist_le_mul _ (le_max_right v 0) _ (le_max_right w 0)).trans
-    (by gcongr; exact abs_max_sub_max_le_abs v w 0)
+    (by gcongr
+        exact abs_max_sub_max_le_abs v w 0)
 
 /-- Integrates the forward translate of a function against a decaying exponential on the positive half-line. -/
 noncomputable def expTailIntegral (r : ℝ) (D : ℝ → ℝ) t :=
@@ -131,8 +133,7 @@ theorem exp_tail_integral_eq_integral_Ioi (r : ℝ) D t :
   unfold expTailIntegral
   rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
   refine Eq.trans ?_ (integral_add_left_eq_self _ t)
-  congr 1 with u
-  simp only [Set.indicator_apply, Set.mem_Ioi, lt_add_iff_pos_right, add_sub_cancel_left]
+  simp [Set.indicator_apply, Set.mem_Ioi, lt_add_iff_pos_right, add_sub_cancel_left]
 
 /-- The Laplace transform of an exponential tail integral is a divided difference of the original Laplace transform. -/
 theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : LipschitzWith L D) {r : ℝ}
@@ -147,11 +148,10 @@ theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : Lipsch
   have hA : ∀ t ∈ Set.Ioi (0 : ℝ),
       ∫ v in Set.Ioi (0 : ℝ), f t v = (expTailIntegral r D t : ℂ) * Complex.exp (-s * t) := by
     intro t ht
-    simp only [f]
     rw [setIntegral_indicator measurableSet_Ioi, Set.Ioi_inter_Ioi, sup_eq_right.2 (le_of_lt ht),
       exp_tail_integral_eq_integral_Ioi, ← integral_complex_ofReal, ← integral_mul_const]
   obtain ⟨m, hm, hmr, hms⟩ : ∃ m, 0 < m ∧ m ≤ r ∧ m ≤ s.re :=
-    ⟨_, lt_min hr hs, min_le_left _ _, min_le_right _ _⟩
+    by grind
   have hint : Integrable (Function.uncurry f)
       ((volume.restrict (Set.Ioi (0 : ℝ))).prod (volume.restrict (Set.Ioi (0 : ℝ)))) := by
     refine ((exp_neg_integrableOn_Ioi 0 (half_pos hm)).mul_prod
@@ -175,15 +175,13 @@ theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : Lipsch
     intro v hv
     have hf : ∀ t, f t v = (Set.Iio v).indicator
         (fun t ↦ ((rexp (-r * v) * D v : ℝ) : ℂ) * Complex.exp ((r - s) * t)) t := fun t ↦ by
-      simp only [f, Set.indicator_apply, Set.mem_Iio, Set.mem_Ioi]
-      split_ifs
+      simp [f, Set.indicator_apply, Set.mem_Iio, Set.mem_Ioi]
       · push_cast
         have e1 : Complex.exp (-(r : ℂ) * (v - t)) * Complex.exp (-s * t) =
             Complex.exp (-(r : ℂ) * v) * Complex.exp ((r - s) * t) := by
           rw [← Complex.exp_add, ← Complex.exp_add]
           ring_nf
-        linear_combination (D v : ℂ) * e1
-      · rfl
+        grind
     have e2 : Complex.exp (-(r : ℂ) * v) * Complex.exp ((r - s) * v) = Complex.exp (-s * v) := by
       rw [← Complex.exp_add]
       ring_nf
@@ -198,7 +196,7 @@ theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : Lipsch
   rw [← setIntegral_congr_fun measurableSet_Ioi hA, integral_integral_swap hint,
     setIntegral_congr_fun measurableSet_Ioi hC, integral_div,
     integral_sub (integrableOn_laplace_of_lipschitz hD hs)
-      (integrableOn_laplace_of_lipschitz hD (z := (r : ℂ)) (by simpa using hr))]
+      (integrableOn_laplace_of_lipschitz hD (z := (r : ℂ)) (by simp_all))]
 
 end ShuktaAnalysis.LaplaceTails
 namespace ShuktaAnalysis
@@ -210,10 +208,8 @@ noncomputable def expMixtureTailIntegral {n : ℕ} (a r : Fin n → ℝ) (D : �
   ∫ u in Set.Ioi (0 : ℝ), (∑ k, a k * rexp (-r k * u)) * D (t + u)
 
 theorem exp_mixture_tail_comp_max_zero {n : ℕ} (a r : Fin n → ℝ) D {t} (ht : 0 ≤ t) :
-    expMixtureTailIntegral a r D t = expMixtureTailIntegral a r (fun v ↦ D (max v 0)) t := by
-  unfold expMixtureTailIntegral
-  exact setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ by
-    simp only [max_eq_left (by linarith : (0 : ℝ) ≤ t + u)]
+    expMixtureTailIntegral a r D t = expMixtureTailIntegral a r (fun v ↦ D (max v 0)) t := setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ by
+    grind
 
 /-- A tail integral against a finite exponential mixture is the corresponding weighted sum of single exponential tail integrals. -/
 theorem exp_mixture_tail_eq_sum {n : ℕ} {a r : Fin n → ℝ} {D : ℝ → ℝ} {L : NNReal}
@@ -233,7 +229,8 @@ theorem exists_lipschitzOn_exp_mixture {n : ℕ} {a r : Fin n → ℝ} {D : ℝ 
   have hL := lipschitzWith_comp_max_zero hD
   refine ⟨toNNReal (∑ k, |a k| * (L / r k)), LipschitzOnWith.of_dist_le_mul
     fun t ht t' ht' ↦ ?_⟩
-  rw [coe_toNNReal _ (Finset.sum_nonneg fun k _ ↦ by have := hr k; positivity),
+  rw [coe_toNNReal _ (Finset.sum_nonneg fun k _ ↦ by have := hr k
+                                                     positivity),
     exp_mixture_tail_eq_sum hr hD ht, exp_mixture_tail_eq_sum hr hD ht', dist_eq_norm,
     ← Finset.sum_sub_distrib, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
@@ -254,9 +251,8 @@ theorem exists_lipschitzOn_exp_mixture {n : ℕ} {a r : Fin n → ℝ} {D : ℝ 
 theorem tendsto_exp_mixture_tail {n : ℕ} {a r : Fin n → ℝ} {D : ℝ → ℝ} {L : NNReal} {c : ℝ}
     (hr : ∀ k, 0 < r k) (hD : LipschitzOnWith L D (Set.Ici 0)) (hc : Tendsto D atTop (𝓝 c)) :
     Tendsto (expMixtureTailIntegral a r D) atTop (𝓝 (c * ∑ k, a k / r k)) := by
-  have hL := lipschitzWith_comp_max_zero hD
   simp_rw [Finset.mul_sum, mul_div_left_comm c]
-  exact (tendsto_finsetSum _ fun k _ ↦ (tendsto_exp_tail_integral hL (hr k)
+  exact (tendsto_finsetSum _ fun k _ ↦ (tendsto_exp_tail_integral (lipschitzWith_comp_max_zero hD) (hr k)
     (hc.comp (tendsto_atTop_mono (le_max_left · 0) tendsto_id))).const_mul (a k)).congr'
     ((eventually_ge_atTop 0).mono fun t ht ↦ by
       rw [exp_mixture_tail_eq_sum hr hD ht])
@@ -268,17 +264,16 @@ theorem laplace_exp_mixture_eq_sum {n : ℕ} {a r : Fin n → ℝ} {D : ℝ → 
     ∫ t in Set.Ioi (0 : ℝ), (expMixtureTailIntegral a r D t : ℂ) * Complex.exp (-s * t) =
       ∑ k, a k * ((∫ t in Set.Ioi (0 : ℝ), (D t : ℂ) * Complex.exp (-s * t)) -
         ∫ t in Set.Ioi (0 : ℝ), (D t : ℂ) * Complex.exp (-(r k : ℂ) * t)) / (r k - s) := by
-  have hL := lipschitzWith_comp_max_zero hD
   have hF : ∀ z : ℂ, ∫ t in Set.Ioi (0 : ℝ), (D (max t 0) : ℂ) * Complex.exp (-z * t) =
       ∫ t in Set.Ioi (0 : ℝ), (D t : ℂ) * Complex.exp (-z * t) := fun z ↦
-    setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ by rw [max_eq_left ht.le]
+    setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by grind
   have hP : ∀ t ∈ Set.Ioi (0 : ℝ), (expMixtureTailIntegral a r D t : ℂ) * Complex.exp (-s * t) =
       ∑ k, (a k : ℂ) * ((expTailIntegral (r k) (fun v ↦ D (max v 0)) t : ℂ) *
         Complex.exp (-s * t)) := fun t ht ↦ by
     rw [exp_mixture_tail_eq_sum hr hD (le_of_lt ht)]
     push_cast
     simp_rw [Finset.sum_mul, mul_assoc]
-  have H k := laplace_exp_tail_eq_div_diff hL (hr k) hs (hsr k)
+  have H k := laplace_exp_tail_eq_div_diff (lipschitzWith_comp_max_zero hD) (hr k) hs (hsr k)
   rw [setIntegral_congr_fun measurableSet_Ioi hP, integral_finsetSum _ fun k _ ↦ (H k).1.const_mul _]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [integral_const_mul, (H k).2, hF, hF]
@@ -384,8 +379,7 @@ variable (K : Type*) [Field K] [NumberField K]
 
 theorem ideal_ne_bot_of_absNorm_ne_zero {I : Ideal (𝓞 K)} {n} (hI : absNorm I = n) (hn : n ≠ 0) :
     I ≠ ⊥ := by
-  rintro rfl
-  simp_all
+  aesop
 
 instance finite_ideals_of_absNorm n : Finite {I : Ideal (𝓞 K) // absNorm I = n} :=
   (finite_setOfPred_absNorm_eq n).to_subtype
@@ -394,8 +388,7 @@ instance finite_nonzero_ideals_of_absNorm n :
     Finite {I : {I : Ideal (𝓞 K) // I ≠ ⊥} // absNorm I.1 = n} :=
   Finite.of_injective (fun I ↦ (⟨I.1.1, I.2⟩ : {I : Ideal (𝓞 K) // absNorm I = n}))
     fun I J h ↦ by
-      simp only [Subtype.mk.injEq] at h
-      exact Subtype.ext (Subtype.ext h)
+      aesop
 
 theorem card_nonzero_ideals_of_absNorm {n : ℕ} (hn : n ≠ 0) :
     Nat.card {I : {I : Ideal (𝓞 K) // I ≠ ⊥} // absNorm I.1 = n} =
@@ -412,40 +405,40 @@ theorem absNorm_nonzero_ideal_pos (I : {I : Ideal (𝓞 K) // I ≠ ⊥}) : 0 < 
 /-- Inverse real powers of absolute ideal norms are summable when the exponent of the inverse power exceeds one. -/
 theorem summable_ideal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
     Summable (fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ (absNorm I.1 : ℝ) ^ (-s)) := by
-  rw [← (Equiv.sigmaFiberEquiv fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ absNorm I.1).summable_iff]
+  rw [← (Equiv.sigmaFiberEquiv fun I ↦ absNorm I.1).summable_iff]
   refine (summable_sigma_of_nonneg fun _ ↦ rpow_nonneg (Nat.cast_nonneg _) _).2 ⟨fun n ↦ .of_finite,
     .of_nonneg_of_le (fun n ↦ tsum_nonneg fun _ ↦ rpow_nonneg (Nat.cast_nonneg _) _) (fun n ↦ ?_)
       (LSeriesSummable_of_sum_norm_bigO_and_nonneg
         (f := fun n ↦ (Nat.card {I : Ideal (𝓞 K) // absNorm I = n} : ℝ))
         (isBigO_atTop_natCast_rpow_of_tendsto_div_rpow (a := dedekindZeta_residue K) ?_)
-        (fun _ ↦ Nat.cast_nonneg _) zero_le_one (s := s) (by simpa using hs)).norm⟩
+        (fun _ ↦ Nat.cast_nonneg _) zero_le_one (s := s) (by simp_all)).norm⟩
   · rcases eq_or_ne n 0 with rfl | hn
     · simp
-    refine ((tsum_congr fun y ↦ by simp [Equiv.sigmaFiberEquiv, y.2]).trans
+    refine ((tsum_congr fun y ↦ by aesop).trans
       (tsum_const ((n : ℝ) ^ (-s)))).trans_le ?_
     rw [card_nonzero_ideals_of_absNorm K hn, LSeries.norm_term_eq]
     simp [hn, rpow_neg, div_eq_mul_inv]
-  · simp only [rpow_one]
+  · simp 
     refine ((tendsto_norm_le_div_atTop₀ K).comp tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
-    simp only [Function.comp_apply, Nat.cast_le, ← Nat.cast_sum]
+    simp [Function.comp_apply, Nat.cast_le, ← Nat.cast_sum]
     congr
     rw [← add_left_inj 1, ← card_norm_le_eq_card_norm_le_add_one,
       show Finset.Icc 1 n = Finset.Ioc 0 n from Finset.Icc_succ_left_eq_Ioc _ _,
       show 1 = Nat.card {I : Ideal (𝓞 K) // absNorm I = 0} by simp [absNorm_eq_zero_iff],
-      Finset.sum_Ioc_add_eq_sum_Icc (n.zero_le),
+      Finset.sum_Ioc_add_eq_sum_Icc n.zero_le,
       ← Finset.card_preimage_eq_sum_card_image_eq (fun k _ ↦ finite_setOfPred_absNorm_eq k)]
     simp [Set.coe_eq_subtype]
 
 /-- In the half-plane of absolute convergence, the Dedekind zeta function equals the sum of inverse norm powers over nonzero ideals. -/
 theorem dedekind_zeta_eq_tsum_nonzero_ideals {w} (hw : 1 < w.re) :
     dedekindZeta K w = ∑' I : {I : Ideal (𝓞 K) // I ≠ ⊥}, (absNorm I.1 : ℂ) ^ (-w) := by
-  rw [← (((Equiv.sigmaFiberEquiv fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ absNorm I.1).hasSum_iff.mpr
+  rw [← (((Equiv.sigmaFiberEquiv fun I ↦ absNorm I.1).hasSum_iff.mpr
     ((summable_ideal_absNorm_rpow K hw).of_norm_bounded fun I ↦ ?_).hasSum).sigma
-      fun n ↦ (Summable.of_finite).hasSum).tsum_eq, dedekindZeta, LSeries]
+      fun n ↦ Summable.of_finite.hasSum).tsum_eq, dedekindZeta, LSeries]
   · refine tsum_congr fun n ↦ ?_
     rcases eq_or_ne n 0 with rfl | hn
     · simp
-    refine (((tsum_congr fun y ↦ by simp [Equiv.sigmaFiberEquiv, y.2]).trans
+    refine (((tsum_congr fun y ↦ by aesop).trans
       (tsum_const ((n : ℂ) ^ (-w)))).trans ?_).symm
     rw [card_nonzero_ideals_of_absNorm K hn, LSeries.term_def]
     simp [hn, Complex.cpow_neg, div_eq_mul_inv]
@@ -459,7 +452,7 @@ open Filter Ideal NumberField UniqueFactorizationMonoid
 variable (K : Type*) [Field K] [NumberField K]
 
 theorem countable_ring_of_integers_ideals : Countable (Ideal (𝓞 K)) :=
-  (Equiv.sigmaFiberEquiv fun I : Ideal (𝓞 K) ↦ absNorm I).surjective.countable
+  (Equiv.sigmaFiberEquiv fun I ↦ absNorm I).surjective.countable
 
 /-- Assigns an ideal the rational prime indexed by an injective natural number code. -/
 noncomputable def idealPrimeIndex I :=
@@ -516,7 +509,7 @@ theorem exists_prime_ideal_of_term_ne_zero {w p} (hp : Nat.Prime p) (h : encoded
 noncomputable def idealNormCpowHom (w : ℂ) : Ideal (𝓞 K) →* ℂ where
   toFun I := (absNorm I : ℂ) ^ (-w)
   map_one' := by simp
-  map_mul' I J := by simp [map_mul, Complex.natCast_mul_natCast_cpow]
+  map_mul' I J := by simp [Complex.natCast_mul_natCast_cpow]
 
 theorem encoded_ideal_term_eq_norm_cpow w {I} (hI : I ≠ ⊥) :
     encodedIdealTerm K w (idealFactorCode K I) = (absNorm I : ℂ) ^ (-w) := by
@@ -530,7 +523,7 @@ theorem encoded_ideal_term_eq_norm_cpow w {I} (hI : I ≠ ⊥) :
 theorem exists_preimage_of_coeff_ne_zero w n (hn : encodedIdealTerm K w n ≠ 0) :
     ∃ I : {I : Ideal (𝓞 K) // I ≠ ⊥}, idealFactorCode K I.1 = n := by
   induction n using Nat.recOnMul with
-  | zero => simp at hn
+  | zero => simp_all
   | one => exact ⟨⟨⊤, top_ne_bot⟩, by simp [idealFactorCode, ← one_eq_top]⟩
   | prime p hp =>
     obtain ⟨P, hP⟩ := exists_prime_ideal_of_term_ne_zero K hp hn
@@ -547,14 +540,14 @@ theorem tsum_encoded_prime_logs w :
     ∑' p : Nat.Primes, -Complex.log (1 - encodedIdealTerm K w p) =
       ∑' P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥},
         -Complex.log (1 - (absNorm P.1 : ℂ) ^ (-w)) := by
-  refine ((show Function.Injective fun P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} ↦
+  refine ((show Function.Injective fun P ↦
       (⟨idealPrimeIndex K P.1, Nat.prime_nth_prime _⟩ : Nat.Primes) from fun P Q h ↦
     Subtype.ext (injective_ideal_prime_index K (congrArg Subtype.val h))).tsum_eq
-      (f := fun p : Nat.Primes ↦ -Complex.log (1 - encodedIdealTerm K w p)) fun p hp ↦ ?_).symm.trans
+      (f := fun p ↦ -Complex.log (1 - encodedIdealTerm K w p)) fun p hp ↦ ?_).symm.trans
     (tsum_congr fun P ↦ ?_)
-  · obtain ⟨P, hP⟩ := exists_prime_ideal_of_term_ne_zero K (w := w) p.2 fun h ↦ hp (by simp [h])
-    exact ⟨P, Subtype.ext hP⟩
-  · simp only [encoded_prime_term_at_prime_ideal]
+  · obtain ⟨P, hP⟩ := exists_prime_ideal_of_term_ne_zero K (w := w) p.2 fun h ↦ hp (by simp_all)
+    aesop
+  · simp [encoded_prime_term_at_prime_ideal]
 
 /-- Exponentiating the sum of logarithmic Euler factors over nonzero prime ideals gives the Dedekind zeta function to the right of one. -/
 theorem exp_tsum_prime_logs_eq_dedekind_zeta {w} (hw : 1 < w.re) :
@@ -590,14 +583,13 @@ theorem two_le_prime_ideal_absNorm {P : Ideal (𝓞 K)} (hP : P.IsPrime) (h0 : P
 omit [NumberField K] in
 theorem absNorm_under_prime_of_ne_bot {P : Ideal (𝓞 K)} (hP : P.IsPrime) (h0 : P ≠ ⊥) :
     (absNorm (under ℤ P)).Prime := by
-  have : NeZero P := ⟨by rwa [zero_eq_bot]⟩
+  have : NeZero P := ⟨by simp_all⟩
   exact Nat.absNorm_under_prime P
 
 theorem sq_neg_rpow_le_inv {N : ℕ} (hN : 1 ≤ N) {σ : ℝ} (hσ : 1 / 2 ≤ σ) :
     ((N : ℝ) ^ (-σ)) ^ 2 ≤ 1 / N := by
-  have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
   rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith), one_div, ← Real.rpow_neg_one]
-  exact Real.rpow_le_rpow_of_exponent_le hN' (by push_cast; linarith)
+  exact Real.rpow_le_rpow_of_exponent_le (by simp_all) (by grind)
 
 /-- A logarithmic Euler factor remainder is bounded by twice the norm below the prime ideal raised to minus twice the real-part bound. -/
 theorem norm_euler_log_remainder_le {P : Ideal (𝓞 K)} (hP : P.IsPrime) (h0 : P ≠ ⊥) {σ : ℝ}
@@ -617,10 +609,10 @@ theorem norm_euler_log_remainder_le {P : Ideal (𝓞 K)} (hP : P.IsPrime) (h0 : 
   have hy2 := (sq_neg_rpow_le_inv hℓ.one_lt.le hσ.le).trans (one_div_le_one_div_of_le (by norm_num) h2)
   have hy0 : 0 ≤ (absNorm (under ℤ P) : ℝ) ^ (-σ) := by positivity
   have hz : ‖(absNorm P : ℂ) ^ (-w)‖ ≤ ((absNorm (under ℤ P) : ℝ) ^ (-σ)) ^ P.inertiaDeg ℤ := by
-    rw [Complex.norm_natCast_cpow_of_pos (by rw [← hf]; exact pow_pos hℓ.pos _), Complex.neg_re, ← hf,
+    rw [Complex.norm_natCast_cpow_of_pos (by rw [← hf]
+                                             exact pow_pos hℓ.pos _), Complex.neg_re, ← hf,
       Nat.cast_pow, ← Real.rpow_pow_comm (by linarith)]
     exact pow_le_pow_left₀ (by positivity) (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)) _
-  rw [← hy]
   unfold eulerLogRemainder
   set y := (absNorm (under ℤ P) : ℝ) ^ (-σ)
   set z := (absNorm P : ℂ) ^ (-w)
@@ -628,21 +620,21 @@ theorem norm_euler_log_remainder_le {P : Ideal (𝓞 K)} (hP : P.IsPrime) (h0 : 
   have hy1 : y ≤ 3 / 4 := by nlinarith
   split_ifs with hN
   · have hx := hz.trans (pow_le_of_le_one hy0 (by linarith) hf0)
-    have hb := Complex.norm_log_one_add_sub_self_le (z := -z) (by rw [norm_neg]; linarith)
+    have hb := Complex.norm_log_one_add_sub_self_le (z := -z) (by rw [norm_neg]
+                                                                  linarith)
     rw [norm_neg] at hb
     rw [show -Complex.log (1 - z) - z = -(Complex.log (1 + -z) - -z) by ring_nf, norm_neg]
     have : (1 - ‖z‖)⁻¹ ≤ 4 := by
       rw [inv_le_comm₀ (by linarith) (by norm_num)]
       linarith
-    calc _ ≤ ‖z‖ ^ 2 * (1 - ‖z‖)⁻¹ / 2 := hb
-      _ ≤ ‖z‖ ^ 2 * 4 / 2 := by gcongr
-      _ ≤ _ := by nlinarith [pow_le_pow_left₀ hz0 hx 2]
+    nlinarith
   · have : P.inertiaDeg ℤ ≠ 1 := by
       rintro h
       rw [h, pow_one] at hf
-      exact hN (hf ▸ hℓ)
+      simp_all
     have hx := hz.trans (pow_le_pow_of_le_one hy0 (by linarith) (by omega : 2 ≤ P.inertiaDeg ℤ))
-    have hb := Complex.norm_log_one_add_half_le_self (z := -z) (by rw [norm_neg]; linarith)
+    have hb := Complex.norm_log_one_add_half_le_self (z := -z) (by rw [norm_neg]
+                                                                   linarith)
     rw [norm_neg] at hb
     rw [sub_zero, norm_neg, sub_eq_add_neg]
     linarith
@@ -651,14 +643,13 @@ theorem differentiableAt_euler_log_remainder {P : Ideal (𝓞 K)} (hP : P.IsPrim
     {w} (hw : 0 < w.re) : DifferentiableAt ℂ (eulerLogRemainder K P) w := by
   have hN2 := two_le_prime_ideal_absNorm K hP h0
   have hz : DifferentiableAt ℂ (fun w : ℂ ↦ (absNorm P : ℂ) ^ (-w)) w :=
-    differentiableAt_id.neg.const_cpow (Or.inl (by exact_mod_cast (show absNorm P ≠ 0 by omega)))
+    differentiableAt_id.neg.const_cpow (Or.inl (by aesop))
   have hs : 1 - (absNorm P : ℂ) ^ (-w) ∈ Complex.slitPlane := by
     rw [sub_eq_add_neg]
     refine Complex.mem_slitPlane_of_norm_lt_one ?_
     rw [norm_neg, Complex.norm_natCast_cpow_of_pos (by omega), Complex.neg_re]
-    exact Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast (show 1 < absNorm P by omega)) (by linarith)
-  unfold eulerLogRemainder
-  exact (((differentiableAt_const _).sub hz).clog hs).neg.sub (by split_ifs; exacts [hz, differentiableAt_const _])
+    exact Real.rpow_lt_one_of_one_lt_of_neg (by simpa) (by linarith)
+  exact (((differentiableAt_const _).sub hz).clog hs).neg.sub (by aesop)
 
 /-- Prime ideals above a fixed rational norm form a finite set of cardinality at most the extension degree. -/
 theorem finite_card_primes_over_norm_le (ℓ : ℕ) :
@@ -666,21 +657,17 @@ theorem finite_card_primes_over_norm_le (ℓ : ℕ) :
     Nat.card {P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} // absNorm (under ℤ P.1) = ℓ} ≤
       Module.finrank ℚ K := by
   by_cases hℓ : ℓ.Prime
-  · have h0 : span {(ℓ : ℤ)} ≠ ⊥ := by simp [hℓ.ne_zero]
+  · have h0 : span {(ℓ : ℤ)} ≠ ⊥ := by aesop
     have :=
-      ((span_singleton_prime (by exact_mod_cast hℓ.ne_zero)).mpr
+      ((span_singleton_prime (by simp_all)).mpr
         (Nat.prime_iff_prime_int.mp hℓ)).isMaximal h0
     let f : {P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} // absNorm (under ℤ P.1) = ℓ} →
         IsDedekindDomain.primesOverFinset (span {(ℓ : ℤ)}) (𝓞 K) := fun P ↦ ⟨P.1.1, by
       rw [IsDedekindDomain.mem_primesOverFinset_iff h0]
       refine ⟨P.1.2.1, (liesOver_iff _ _).mpr ?_⟩
-      have h1 := Int.ideal_span_absNorm_eq_self (under ℤ P.1.1)
-      rw [P.2] at h1
-      exact h1⟩
+      aesop⟩
     have hf : Function.Injective f := fun P Q h ↦ by
-      have h1 := congrArg Subtype.val h
-      simp only [f] at h1
-      exact Subtype.ext (Subtype.ext h1)
+      aesop
     refine ⟨Finite.of_injective f hf, (Nat.card_le_card_of_injective f hf).trans ?_⟩
     rw [Nat.card_eq_finsetCard]
     exact card_primesOverFinset_le_finrank (𝓞 K) ℚ K h0
@@ -692,16 +679,16 @@ theorem finite_card_primes_over_norm_le (ℓ : ℕ) :
 theorem summable_prime_norm_under_rpow {s : ℝ} (hs : 1 < s) :
     Summable fun P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} ↦
       (absNorm (under ℤ P.1) : ℝ) ^ (-s) := by
-  rw [← (Equiv.sigmaFiberEquiv fun P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} ↦
+  rw [← (Equiv.sigmaFiberEquiv fun P ↦
     absNorm (under ℤ P.1)).summable_iff]
   refine (summable_sigma_of_nonneg fun _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _).mpr
-    ⟨fun ℓ ↦ by have := (finite_card_primes_over_norm_le K ℓ).1; exact .of_finite,
+    ⟨fun ℓ ↦ by have := (finite_card_primes_over_norm_le K ℓ).1
+                exact .of_finite,
       ((Real.summable_nat_rpow.mpr (by linarith : -s < -1)).mul_left (Module.finrank ℚ K : ℝ)).of_nonneg_of_le
         (fun _ ↦ tsum_nonneg fun _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _) fun ℓ ↦ ?_⟩
   have hc : ∀ y : {P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} // absNorm (under ℤ P.1) = ℓ},
       (absNorm (under ℤ ((Equiv.sigmaFiberEquiv fun P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} ↦
-        absNorm (under ℤ P.1)) ⟨ℓ, y⟩).1) : ℝ) ^ (-s) = (ℓ : ℝ) ^ (-s) := fun y ↦ by
-    simp [Equiv.sigmaFiberEquiv, y.2]
+        absNorm (under ℤ P.1)) ⟨ℓ, y⟩).1) : ℝ) ^ (-s) = (ℓ : ℝ) ^ (-s) := by simp_all
   simp_rw [hc, tsum_const, nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast (finite_card_primes_over_norm_le K ℓ).2) (by positivity)
 
@@ -754,8 +741,8 @@ theorem differentiableAt_fract_mellin {s} (hs : 0 < s.re) :
       Integrable.mono' (g := fun _ ↦ (1 : ℝ)) (integrableOn_const hK.measure_lt_top.ne)
         (Complex.measurable_ofReal.comp measurable_truncated_fract).aestronglyMeasurable
         (Eventually.of_forall hb)) _)
-    (Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun x ↦ by simpa using hb x))
-    (by rw [Complex.neg_re]; linarith) (Asymptotics.IsBigO.of_bound 0 ?_) (by linarith)).comp s
+    (Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun x ↦ by simp_all))
+    (by simp_all) (Asymptotics.IsBigO.of_bound 0 ?_) (by linarith)).comp s
     differentiableAt_id.neg
   filter_upwards [Ioo_mem_nhdsGT one_pos] with x hx
   simp [truncated_fract_eq_zero_of_lt_one hx.2]
@@ -764,10 +751,8 @@ lemma fract_mellin_real_eq_integral (σ : ℝ) :
     fractMellin σ = ((∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) * truncatedFract t : ℝ) : ℂ) := by
   rw [fractMellin, mellin, ← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  simp only [smul_eq_mul]
   rw [Complex.ofReal_mul, Complex.ofReal_cpow (le_of_lt ht)]
-  push_cast
-  ring_nf
+  simp
 
 lemma integral_fract_rpow_nonneg (σ : ℝ) :
     0 ≤ ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) * truncatedFract t :=
@@ -782,18 +767,11 @@ lemma integral_fract_eq_zeta_tsum {σ} (hσ : 0 < σ) :
       (Ioi_subset_Ioi zero_le_one) fun x hx ↦ by rw [truncatedFract, indicator_of_notMem hx.2, mul_zero]
   have hU : Ioi (1 : ℝ) = ⋃ n : ℕ, Ioc ((n : ℝ) + 1) ((n : ℝ) + 1 + 1) := by
     ext x
-    simp only [mem_Ioi, mem_iUnion, mem_Ioc]
-    refine ⟨fun hx ↦ ⟨⌈x⌉₊ - 2, ?_⟩, fun ⟨n, hn, _⟩ ↦ by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]⟩
-    have h2 : 2 ≤ ⌈x⌉₊ := by exact_mod_cast hx.trans_le (Nat.le_ceil x)
-    rw [Nat.cast_sub h2]
+    simp 
+    refine ⟨fun hx ↦ ⟨⌈x⌉₊ - 2, ?_⟩, fun ⟨n, hn, _⟩ ↦ by linarith⟩
+    rw [Nat.cast_sub (by exact_mod_cast hx.trans_le (Nat.le_ceil x))]
     push_cast
     constructor <;> linarith [Nat.ceil_lt_add_one (by linarith : 0 ≤ x), Nat.le_ceil x]
-  have hd : Pairwise (Function.onFun Disjoint fun n : ℕ ↦ Ioc ((n : ℝ) + 1) ((n : ℝ) + 1 + 1)) := by
-    intro m n hmn
-    refine disjoint_left.2 fun x hxm hxn ↦ hmn ?_
-    have h1 : m < n + 1 := by exact_mod_cast (by linarith [hxm.1, hxn.2] : (m : ℝ) < n + 1)
-    have h2 : n < m + 1 := by exact_mod_cast (by linarith [hxn.1, hxm.2] : (n : ℝ) < m + 1)
-    omega
   have hint : IntegrableOn (fun t : ℝ ↦ t ^ (-σ - 1) * truncatedFract t) (Ioi 1) := by
     refine Integrable.mono' (integrableOn_Ioi_rpow_of_lt (a := -σ - 1) (by linarith) one_pos)
       ((measurable_id.pow_const _).mul measurable_truncated_fract).aestronglyMeasurable ?_
@@ -802,33 +780,36 @@ lemma integral_fract_eq_zeta_tsum {σ} (hσ : 0 < σ) :
     rw [norm_mul, norm_of_nonneg h, norm_of_nonneg (truncated_fract_nonneg t)]
     exact mul_le_of_le_one_right h (truncated_fract_le_one t)
   rw [h1, hU] at *
-  rw [ZetaAsymptotics.termTSum, ← (hasSum_integral_iUnion (fun n ↦ measurableSet_Ioc) hd hint).tsum_eq]
+  rw [ZetaAsymptotics.termTSum, ← (hasSum_integral_iUnion (fun n ↦ measurableSet_Ioc) (by
+    intro m n hmn
+    refine disjoint_left.2 fun x hxm hxn ↦ hmn ?_
+    have h1 : m < n + 1 := by exact_mod_cast (by grind : (m : ℝ) < n + 1)
+    have h2 : n < m + 1 := by exact_mod_cast (by grind : (n : ℝ) < m + 1)
+    omega) hint).tsum_eq]
   refine tsum_congr fun n ↦ ?_
-  rw [ZetaAsymptotics.term, intervalIntegral.integral_of_le (by push_cast; linarith),
+  rw [ZetaAsymptotics.term, intervalIntegral.integral_of_le (by simp),
     integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
   push_cast
   refine setIntegral_congr_fun measurableSet_Ioo fun x ⟨hx1, hx2⟩ ↦ ?_
-  have hx0 : 1 < x := by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
   have hfr : Int.fract x = x - (n + 1) :=
-    Int.fract_eq_iff.2 ⟨by linarith, by linarith, ⟨n + 1, by push_cast; ring⟩⟩
-  rw [truncatedFract, indicator_of_mem (mem_Ioi.2 hx0), hfr, show -σ - 1 = -(σ + 1) by ring,
+    Int.fract_eq_iff.2 ⟨by linarith, by linarith, ⟨n + 1, by simp⟩⟩
+  rw [truncatedFract, indicator_of_mem (mem_Ioi.2 (by linarith)), hfr, show -σ - 1 = -(σ + 1) by ring,
     rpow_neg (by linarith), div_eq_mul_inv, mul_comm]
 
 lemma riemann_zeta_real_eq_fract_mellin {σ : ℝ} (hσ : 1 < σ) :
     riemannZeta₁ σ = σ - σ * (σ - 1) * fractMellin σ := by
-  have h : (σ : ℂ) ≠ 1 := by exact_mod_cast hσ.ne'
+  have h : (σ : ℂ) ≠ 1 := by aesop
   have h1 : riemannZeta₁ σ = (σ - 1) * riemannZeta σ := by
     rw [riemannZeta_eq_inv_sub_mul h, ← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.2 h), one_mul]
   have h2 : riemannZeta σ = ((∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ σ : ℝ) : ℂ) := by
-    rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simpa using hσ), Complex.ofReal_tsum]
+    rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simp_all), Complex.ofReal_tsum]
     refine tsum_congr fun n ↦ ?_
     rw [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_cpow (by positivity)]
-    push_cast
-    rfl
+    simp
   have h3 := ZetaAsymptotics.zeta_limit_aux1 hσ
   have h4 := mul_one_div_cancel (show σ - 1 ≠ 0 by linarith)
   rw [h1, h2, fract_mellin_real_eq_integral, integral_fract_eq_zeta_tsum (by linarith)]
-  exact_mod_cast (by linear_combination (σ - 1) * h3 + h4 :
+  exact_mod_cast (by nlinarith :
     (σ - 1) * (∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ σ) = σ - σ * (σ - 1) * ZetaAsymptotics.termTSum σ)
 
 /-- The pole-removed Riemann zeta function has the stated fractional-part Mellin representation on the positive real-part half-plane. -/
@@ -842,8 +823,9 @@ lemma riemann_zeta_regular_eq_fract_mellin {s : ℂ} (hs : 0 < s.re) :
   have ht : Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[>] 2) (𝓝[≠] 2) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
       (tendsto_nhdsWithin_of_tendsto_nhds (by simpa using Complex.continuous_ofReal.tendsto 2))
-      (eventually_nhdsWithin_of_forall fun x (hx : 2 < x) ↦ by
-        simp only [mem_compl_iff, mem_singleton_iff]; exact_mod_cast hx.ne')
+      (eventually_nhdsWithin_of_forall fun x hx ↦ by
+        simp 
+        exact_mod_cast hx.ne')
   exact ht.frequently (Eventually.frequently (eventually_nhdsWithin_of_forall fun x (hx : 2 < x) ↦
     riemann_zeta_real_eq_fract_mellin (by linarith)))
 
@@ -851,14 +833,13 @@ lemma riemann_zeta_regular_eq_fract_mellin {s : ℂ} (hs : 0 < s.re) :
 theorem riemann_zeta_ne_zero_real_unit_interval {σ : ℝ} (h0 : 0 < σ) (h1 : σ < 1) :
     riemannZeta (σ : ℂ) ≠ 0 := by
   intro hz
-  have h : (σ : ℂ) ≠ 1 := by exact_mod_cast h1.ne
+  have h : (σ : ℂ) ≠ 1 := by aesop
   have h2 := (mul_eq_zero.1 ((riemannZeta_eq_inv_sub_mul h).symm.trans hz)).resolve_left
     (inv_ne_zero (sub_ne_zero.2 h))
-  rw [riemann_zeta_regular_eq_fract_mellin (by simpa using h0), fract_mellin_real_eq_integral] at h2
-  have hI := integral_fract_rpow_nonneg σ
+  rw [riemann_zeta_regular_eq_fract_mellin (by simp_all), fract_mellin_real_eq_integral] at h2
   have h3 : σ - σ * (σ - 1) * ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) * truncatedFract t = 0 := by
     exact_mod_cast h2
-  nlinarith [mul_nonneg (mul_nonneg h0.le (by linarith : 0 ≤ 1 - σ)) hI]
+  nlinarith [mul_nonneg (mul_nonneg h0.le (by linarith : 0 ≤ 1 - σ)) (integral_fract_rpow_nonneg σ)]
 
 theorem sum_range_add_eq_sum_Ico (f : ℤ → ℝ) c L :
     ∑ j ∈ Finset.range L, f (c + j) = ∑ x ∈ Finset.Ico c (c + L), f x := by
@@ -871,19 +852,16 @@ theorem sum_blocks_eq_sum_range (f : ℤ → ℝ) c b T :
   | zero => simp
   | succ T ih =>
     rw [Finset.sum_range_succ, ih, Nat.succ_mul, Finset.sum_range_add]
-    congr 1
-    exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring_nf
+    grind
 
 theorem sum_Ico_eq_wider_of_zero_outside (f : ℤ → ℝ) {a b a' b'} (ha : a' ≤ a) (hb : b ≤ b')
     (h : ∀ x, x < a ∨ b ≤ x → f x = 0) :
     ∑ x ∈ Finset.Ico a b, f x = ∑ x ∈ Finset.Ico a' b', f x :=
-  Finset.sum_subset (fun x hx ↦ by simp only [Finset.mem_Ico] at hx ⊢; omega) fun x _ hx ↦
-    h x (by simp only [Finset.mem_Ico, not_and, not_lt] at hx; omega)
+  Finset.sum_subset (fun x hx ↦ by grind) fun x _ hx ↦
+    h x (by grind)
 
 theorem int_Ioc_symm_eq_Ico R : Finset.Ioc (-R) R = Finset.Ico (-R + 1) (R + 1) := by
-  ext x
-  simp only [Finset.mem_Ioc, Finset.mem_Ico]
-  omega
+  aesop
 
 end ShuktaAnalysis
 noncomputable section
@@ -910,7 +888,8 @@ def appendPrimeDigit p n (x : ZMod (p ^ n)) (d : ZMod p) :=
 
 theorem append_prime_digit_val {p n : ℕ} [NeZero p] (x : ZMod (p ^ n)) (d : ZMod p) :
     (appendPrimeDigit p n x d).val = x.val + p ^ n * d.val :=
-  ZMod.val_natCast_of_lt (by rw [pow_succ]; nlinarith [x.val_lt, d.val_lt])
+  ZMod.val_natCast_of_lt (by rw [pow_succ]
+                             nlinarith [x.val_lt, d.val_lt])
 
 theorem reduce_append_prime_digit {p n : ℕ} [NeZero p] x d :
     (((appendPrimeDigit p n x d).val : ℕ) : ZMod (p ^ n)) = x := by
@@ -926,10 +905,9 @@ theorem mul_prime_append_digit_eq {p n : ℕ} [NeZero p] {y : ZMod (p ^ n)} {Y :
     (d : ZMod p) : (p : ZMod (p ^ (n + 1))) * appendPrimeDigit p n y d = (((p : ℤ) * Y : ℤ) : ZMod (p ^ (n + 1))) := by
   have h := congrArg (Int.cast : ℤ → ZMod (p ^ (n + 1))) ((ZMod.val_intCast (n := p ^ n) Y).trans (Int.emod_def _ _))
   have h0 := ZMod.natCast_self (p ^ (n + 1))
-  subst hy
   unfold appendPrimeDigit
   push_cast at h h0 ⊢
-  linear_combination p * h + (d.val - ↑(Y / (p : ℤ) ^ n)) * h0
+  grind
 
 namespace TripleWindowEstimates
 
@@ -982,14 +960,15 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
   have u0 : 0 ≤ u := by positivity
   have u100 := inv_anti₀ (by norm_num) hS
   have small (a b : ℕ) (h : a + 4 ≤ b := by decide) : u ^ b ≤ u ^ a * 100⁻¹ ^ 4 :=
-    (pow_le_pow_of_le_one u0 (by linarith) h).trans (by rw [pow_add]; gcongr)
+    (pow_le_pow_of_le_one u0 (by linarith) h).trans (by rw [pow_add]
+                                                        gcongr)
   have cancel (a : ℕ) : S ^ a * u ^ a = 1 := by simp [u, s0.ne']
   have shift (a b c : ℕ) (h : b + a = c := by rfl) : S ^ a * u ^ c = u ^ b := by
-    rw [← h, pow_add, mul_left_comm, cancel, mul_one]
+    grind
   have scale (a : ℕ) (h : a ≠ 0 := by decide) := le_self_pow₀ s h
-  have k3 : 3 ≤ K := by linarith [scale 300]
+  have k3 : 3 ≤ K := by grind
   have k1 : 1 ≤ K := by linarith
-  have t1 : 1 ≤ t := by linarith [scale 300]
+  have t1 : 1 ≤ t := by grind
   have kt := one_le_mul_of_one_le_of_one_le k1 t1
   have yk := calc
     _ ≤ (K * t) ^ 4 := by
@@ -999,7 +978,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
     _ ≤ _ := (pow_le_pow_right₀ kt (by decide)).trans hY
   have yS : S ^ 1200 ≤ y :=
     (le_mul_of_one_le_left (by positivity) (one_le_pow₀ k1)).trans yk
-  have y2 : 2 ≤ y := by linarith [scale 1200]
+  have y2 : 2 ≤ y := by grind
   have y0 : 0 < y := by linarith
   set w := (standardTriple Y S : ℝ)
   have w0 : w ≤ y * u ^ 200 := Nat.floor_le (by positivity)
@@ -1044,18 +1023,19 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
     linear_combination N * u ^ 1200 * yS - N * cancel 1200
   let d := originEvaluationDefectSum P n N'
   let m := matrixDefectLogSumENNReal S P n Y N'
-  have d0 : 0 ≤ d := by dsimp [d, originEvaluationDefectSum]; positivity
+  have d0 : 0 ≤ d := by dsimp [d, originEvaluationDefectSum]
+                        positivity
   have d1 : d ≤ u ^ 1200 := by
     change 2 * p ^ n / N ≤ _
     field_simp
     nlinarith only [pn, budget, y0]
   have d2 : d ≤ 1 / 8 := by linarith [small 0 1200]
-  have m0 : 0 ≤ m := by dsimp [m, matrixDefectLogSumENNReal, originEvaluationDefectSum]; positivity
+  have m0 : 0 ≤ m := by dsimp [m, matrixDefectLogSumENNReal, originEvaluationDefectSum]
+                        positivity
   have m1 : m ≤ u ^ 196 := by
     change 4 * (2 * p ^ n / N) + 4 * p ^ (n + 1) / (y * N) + 16 * w / y ≤ _
     field_simp
-    nlinarith only [pn, pnext, w0, budget, n0.le, mul_nonneg y0.le n0.le,
-      small 200 1200, small 196 200, pow_nonneg u0 196]
+    nlinarith only [pn, pnext, w0, budget, n0.le, mul_nonneg y0.le n0.le, small 200 1200, small 196 200]
   have proj : tripleProjectionError S P n N' ≤ (u ^ 30) ^ 2 / 4 := by
     let a := sqrt (4 * d)
     have a0 : 0 ≤ a := sqrt_nonneg _
@@ -1063,7 +1043,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
     let A := binEntropy (4 * d) + 4 * d * (j * log p)
     have r : sqrt A ≤ 4 * u ^ 300 := by
       refine root ?_
-      have e : a ≤ 2 * u ^ 600 := root (by linarith)
+      have e : a ≤ 2 * u ^ 600 := by bound
       have h := negMulLog_le_one_sub_self a0
       have h' := negMulLog_le_one_sub_self (show 0 ≤ 1 - a ^ 2 by linarith)
       dsimp only [A]
@@ -1072,7 +1052,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
       nlinarith only [e, h, h', a0, lp, d0, d1, s0.le, shift 1 1199 1200,
         small 600 1199]
     unfold tripleProjectionError
-    nlinarith only [r, ns, hS, s0.le, sqrt_nonneg A, shift 1 299 300, small 60 299]
+    nlinarith only [r, ns, hS, sqrt_nonneg A, shift 1 299 300, small 60 299]
   have radius : tripleEntropyRadius S P n Y N' ≤ 2 * u ^ 65 := by
     unfold tripleEntropyRadius
     gcongr
@@ -1093,7 +1073,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
   · linarith [le_self_pow₀ kt (by decide : 300 ≠ 0)]
   · rw [← le_sub_iff_add_le]
     refine root ?_ (by linarith)
-    nlinarith only [hlq, hS, sq_nonneg (S - 2)]
+    nlinarith only [hlq, hS]
   · nlinarith only [small 0 200, wk, w0, hWindowBaseLtPrime, y0.le]
   · exact (pow_le_pow_right₀ s (by decide)).trans yS
   · exact (pow_le_pow_right₀ p1 (Nat.le_succ n)).trans pnext
@@ -1101,12 +1081,11 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
   · linarith [small 20 1200]
   · linarith [small 0 196]
   · unfold reciprocalBlockError
-    nlinarith only [radius, ki, sq_nonneg S, shift 2 298 300, small 60 65, small 60 298, pow_nonneg u0 60]
-  · linarith [small 0 60]
-  · linarith [small 0 30]
+    nlinarith only [radius, ki, sq_nonneg S, shift 2 298 300, small 60 65, small 60 298]
+  · bound
+  · bound
   · refine root ?_
-    nlinarith only [ki, invBound ht, c3, small 30 300, small 30 1000, sq_nonneg (S ^ 2),
-      shift 4 26 30, small 16 26, pow_nonneg u0 16]
+    nlinarith only [ki, invBound ht, c3, small 30 300, small 30 1000, sq_nonneg (S ^ 2), shift 4 26 30, small 16 26]
   · field_simp
     nlinarith only [k4, pow_le_pow_right₀ k1 (by decide : 2 ≤ 4), le_self_pow₀ k1 (by decide : 2 ≠ 0),
       sq_nonneg S, shift 2 998 1000, small 8 998, pow_nonneg u0 8, w2]
@@ -1183,7 +1162,7 @@ section
 open AdjacentProfileAveraging
 
 theorem sq_max_zero_eq_mul (u : ℝ) : max u 0 ^ 2 = max u 0 * u := by
-  rcases le_total u 0 with hu | hu <;> simp [max_eq_right, max_eq_left, hu, sq]
+  grind
 
 theorem cutoff_add_three_le_depth (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) : i₀ + 3 ≤ n := by
   exact_mod_cast (by linarith [h.depth_ge_cutoff_add_error_margin, one_div_pos.2 (mul_pos two_pos h.entropy_drop_pos)] : (i₀ : ℝ) + 3 ≤ n)
@@ -1193,7 +1172,8 @@ theorem shift_budget_succ i : T e al longScaleRatio ω (i + 1) =
 
 theorem shift_budget_nonneg (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i : 0 ≤ T e al longScaleRatio ω i := by
   cases i with
-  | zero => exact le_min (le_min one_half_pos.le (by linarith [h.capped_ratio_le_one, h.scale_ratio_pos])) (by unfold halfPlusError; linarith [h.weight_profile_nonneg 0, h.error_le_scale_bound])
+  | zero => exact le_min (le_min one_half_pos.le (by linarith [h.capped_ratio_le_one, h.scale_ratio_pos])) (by unfold halfPlusError
+                                                                                                               linarith [h.weight_profile_nonneg 0, h.error_le_scale_bound])
   | succ i => exact le_max_left _ _
 
 theorem shift_budget_succ_le (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i : T e al longScaleRatio ω (i + 1) ≤ T e al longScaleRatio ω i :=
@@ -1214,26 +1194,28 @@ theorem shift_budget_antitone_and_zero_tail (h : NumberFieldLFunctionSuite e al 
     | succ k ih =>
       have := h.weight_profile_zero_tail (i₀ + k) (by omega)
       have := h.weight_profile_zero_tail (i₀ + k + 1) (by omega)
-      rw [← add_assoc, shift_budget_succ]
-      refine max_le (le_max_left _ _) ((min_le_right _ _).trans ?_)
-      rcases le_max_iff.1 ih with ih | ih
-      exacts [le_max_of_le_left (by linarith), le_max_of_le_right (by push_cast; linarith)]
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show i₀ ≤ i by have := cutoff_add_three_le_depth h; omega)
-  have : (n : ℝ) ≤ i₀ + k + 1 := by norm_cast; omega
+      grind [T]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show i₀ ≤ i by have := cutoff_add_three_le_depth h
+                                                             omega)
+  have : (n : ℝ) ≤ i₀ + k + 1 := by norm_cast
+                                    omega
   have := (div_le_iff₀ (mul_pos two_pos he)).1 (by linarith [h.depth_ge_cutoff_add_error_margin] : 1 / (2 * e) ≤ k)
   exact le_antisymm ((hT k).trans (max_le le_rfl (by linarith))) (shift_budget_nonneg h _)
 
 theorem local_scale_factor_nonneg (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i : 0 ≤ localScaleFactor e al longScaleRatio ω i := by
-  unfold localScaleFactor; split_ifs <;> simp [shift_budget_nonneg h i, h.scale_ratio_pos.le]
+  unfold localScaleFactor
+  split_ifs <;> simp [shift_budget_nonneg h i, h.scale_ratio_pos.le]
 
 theorem local_scale_factor_le_shift_budget i : localScaleFactor e al longScaleRatio ω i ≤ T e al longScaleRatio ω i := by
-  unfold localScaleFactor; split_ifs <;> simp
+  unfold localScaleFactor
+  aesop
 
 theorem lower_shift_eq_factor_add_succ (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i :
     q e al longScaleRatio ω n i = localScaleFactor e al longScaleRatio ω i + T e al longScaleRatio ω (i + 1) + q e al longScaleRatio ω n (i + 1) := by
-  simp only [q, ← Finset.Ico_add_one_left_eq_Ioo]
+  simp [q, ← Finset.Ico_add_one_left_eq_Ioo]
   rcases lt_or_ge (i + 1) n with hi | hi
-  · rw [Finset.sum_eq_sum_Ico_succ_bot hi]; ring
+  · rw [Finset.sum_eq_sum_Ico_succ_bot hi]
+    ring
   · have := (shift_budget_antitone_and_zero_tail h).2 (i + 1) (by omega)
     have := local_scale_factor_nonneg h (i + 1)
     have := @local_scale_factor_le_shift_budget e al longScaleRatio ω (i + 1)
@@ -1246,7 +1228,8 @@ theorem predecessor_weight_bounds (h : NumberFieldLFunctionSuite e al longScaleR
       finPredSaturating (restrictedIdentityWeight al longScaleRatio) ω i - ω i ≤ max (restrictedIdentityWeight al longScaleRatio) 0 := by
   unfold finPredSaturating
   split_ifs with hi
-  · subst hi; constructor <;> linarith [h.weight_profile_antitone (0 + 1).zero_le, le_max_right (restrictedIdentityWeight al longScaleRatio) 0]
+  · subst hi
+    constructor <;> linarith [h.weight_profile_antitone (0 + 1).zero_le, le_max_right (restrictedIdentityWeight al longScaleRatio) 0]
   · have := h.profile_le_succ_add_increment (i - 1)
     rw [Nat.sub_add_cancel (by omega)] at this
     exact ⟨h.weight_profile_antitone (by omega), by linarith⟩
@@ -1255,9 +1238,7 @@ theorem matrix_defect_le_complement (h : NumberFieldLFunctionSuite e al longScal
   have := (shift_budget_le_initial_cap h i).trans (min_le_right _ _)
   have := h.capped_ratio_le_one
   unfold matrixDefectLogSum localScaleFactor
-  split_ifs
-  · linarith
-  · exact sub_le_comm.1 (le_min (by linarith) (by linarith))
+  grind
 
 theorem forward_shift_average_interlaces (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i :
     forwardShiftAverage e ω i ≤ backwardShiftAverage e al longScaleRatio ω i ∧ backwardShiftAverage e al longScaleRatio ω (i + 1) ≤ forwardShiftAverage e ω i :=
@@ -1265,7 +1246,8 @@ theorem forward_shift_average_interlaces (h : NumberFieldLFunctionSuite e al lon
 
 theorem shift_average_gap_le_increment (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i :
     backwardShiftAverage e al longScaleRatio ω i - forwardShiftAverage e ω i ≤ max (restrictedIdentityWeight al longScaleRatio) 0 ∧ max (restrictedIdentityWeight al longScaleRatio) 0 ≤ 1 := by
-  refine ⟨?_, max_le (by unfold restrictedIdentityWeight; linarith [h.capped_ratio_le_one, h.scale_ratio_pos]) zero_le_one⟩
+  refine ⟨?_, max_le (by unfold restrictedIdentityWeight
+                         linarith [h.capped_ratio_le_one, h.scale_ratio_pos]) zero_le_one⟩
   have := (predecessor_weight_bounds h i).2
   have := h.profile_le_succ_add_increment i
   exact (max_sub_max_le_max _ _ _ _).trans (max_le (by linarith) (by simp))
@@ -1277,11 +1259,17 @@ theorem shift_bounds_interlace (h : NumberFieldLFunctionSuite e al longScaleRati
   have hL := local_scale_factor_nonneg h
   have hLT := @local_scale_factor_le_shift_budget e al longScaleRatio ω
   have hT l := (shift_budget_le_initial_cap h l).trans (min_le_left _ _)
-  refine ⟨add_nonneg (hL i) (Finset.sum_nonneg fun m _ ↦ add_nonneg (shift_budget_nonneg h m) (hL m)), by unfold p matrixDefectLogSum; linarith [hLT i], ?_, by rw [lower_shift_eq_factor_add_succ h i]; unfold p matrixDefectLogSum; linarith [hL i, hL (i + 1)]⟩
-  have := (Finset.sum_le_card_nsmul (Finset.Ioo i n) (fun l ↦ T e al longScaleRatio ω l + localScaleFactor e al longScaleRatio ω l) 1 fun l _ ↦ by linarith [hT l, hLT l]).trans_eq (nsmul_one _)
-  have : ((Finset.Ioo i n).card : ℝ) + 1 ≤ n := by have := cutoff_add_three_le_depth h; norm_cast; rw [Nat.card_Ioo]; omega
+  refine ⟨add_nonneg (hL i) (Finset.sum_nonneg fun m _ ↦ add_nonneg (shift_budget_nonneg h m) (hL m)), by unfold p matrixDefectLogSum
+                                                                                                          simp_all, ?_, by rw [lower_shift_eq_factor_add_succ h i]
+                                                                                                                           unfold p matrixDefectLogSum
+                                                                                                                           grind⟩
+  have := (Finset.sum_le_card_nsmul (Finset.Ioo i n) (fun l ↦ T e al longScaleRatio ω l + localScaleFactor e al longScaleRatio ω l) 1 fun l _ ↦ by grind).trans_eq (nsmul_one _)
+  have : ((Finset.Ioo i n).card : ℝ) + 1 ≤ n := by have := cutoff_add_three_le_depth h
+                                                   norm_cast
+                                                   rw [Nat.card_Ioo]
+                                                   omega
   unfold p q matrixDefectLogSum
-  linarith [hT i]
+  grind
 
 /-- The sum pairing the clipped averages with the original weights and boundary terms equals the sum of their squares. -/
 theorem sum_shift_average_pairings_eq_squares (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) :
@@ -1289,7 +1277,7 @@ theorem sum_shift_average_pairings_eq_squares (h : NumberFieldLFunctionSuite e a
         (ω i + al - longScaleRatio - halfPlusError e) * (backwardShiftAverage e al longScaleRatio ω i - forwardShiftAverage e ω i)) =
       ∑ i ∈ Finset.range n, (backwardShiftAverage e al longScaleRatio ω i ^ 2 + forwardShiftAverage e ω i ^ 2) := by
   have he := h.entropy_drop_pos
-  obtain ⟨g, hg⟩ : ∃ g : ℕ → ℝ, ∀ i, g i = backwardShiftAverage e al longScaleRatio ω i * ((finPredSaturating (restrictedIdentityWeight al longScaleRatio) ω i - ω i - restrictedIdentityWeight al longScaleRatio) / 2) := ⟨_, fun _ ↦ rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g : ℕ → ℝ, ∀ i, g i = backwardShiftAverage e al longScaleRatio ω i * ((finPredSaturating (restrictedIdentityWeight al longScaleRatio) ω i - ω i - restrictedIdentityWeight al longScaleRatio) / 2) := by aesop
   rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
   trans g n - g 0
   · rw [← Finset.sum_range_sub]
@@ -1297,32 +1285,32 @@ theorem sum_shift_average_pairings_eq_squares (h : NumberFieldLFunctionSuite e a
     simp [hg, backwardShiftAverage, forwardShiftAverage, backwardAverageProfile, forwardAverageProfile, sq_max_zero_eq_mul, finPredSaturating, halfPlusError, restrictedIdentityWeight]
     ring
   have hn := cutoff_add_three_le_depth h
-  have : backwardShiftAverage e al longScaleRatio ω n = 0 := max_eq_right (by simp [finPredSaturating, show n ≠ 0 by omega, h.weight_profile_zero_tail n (by omega), h.weight_profile_zero_tail (n - 1) (by omega)]; linarith)
+  have : backwardShiftAverage e al longScaleRatio ω n = 0 := max_eq_right (by simp [finPredSaturating, show n ≠ 0 by omega, h.weight_profile_zero_tail n (by omega), h.weight_profile_zero_tail (n - 1) (by omega)]
+                                                                              linarith)
   rw [hg, hg, this, zero_mul, zero_sub, neg_eq_zero, mul_eq_zero]
   rcases le_or_gt 0 (restrictedIdentityWeight al longScaleRatio) with hr | hr
   · simp [finPredSaturating, max_eq_left hr]
   have := (monotone_nat_of_le_succ (fun j ↦ by linarith [h.profile_le_succ_add_increment j, max_eq_right hr.le]) i₀.zero_le).trans_eq (h.weight_profile_zero_tail i₀ le_rfl)
-  exact .inl (max_eq_right (by simp [finPredSaturating, max_eq_right hr.le]; linarith))
+  exact .inl (max_eq_right (by simp [finPredSaturating, max_eq_right hr.le]
+                               linarith))
 
 end
 namespace InterlacingIdentities
 
 theorem scale_le_size_bound (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i : T e al longScaleRatio ω i ≤ (1 - max (restrictedIdentityWeight al longScaleRatio) 0) / 2 :=
   ((shift_budget_antitone_and_zero_tail h).1 i.zero_le).trans <| (min_le_left _ _).trans <| by
-    simp only [initialShiftCap, restrictedIdentityWeight, min_def, max_def]
-    split_ifs <;> linarith
+    simp [initialShiftCap, restrictedIdentityWeight, max_def]
+    bound
 
 theorem shift_budget_succ (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i :
     T e al longScaleRatio ω (i + 1) = max 0 (min (T e al longScaleRatio ω i) (T e al longScaleRatio ω i + ω i + ω (i + 1) - 2 * e)) := by
   have := scale_le_size_bound h i
   have := h.profile_le_succ_add_increment i
-  have := le_max_right (restrictedIdentityWeight al longScaleRatio) 0
-  simp only [T, halfPlusError, min_def, max_def]
-  split_ifs <;> linarith
+  simp only [T, halfPlusError]
+  grind
 
 theorem local_scale_factor_mem_Icc (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i :
     0 ≤ localScaleFactor e al longScaleRatio ω i ∧ localScaleFactor e al longScaleRatio ω i ≤ T e al longScaleRatio ω i := by
-  refine ⟨?_, local_scale_factor_le_shift_budget i⟩
   unfold localScaleFactor
   split_ifs <;> simp [shift_budget_nonneg h i, h.scale_ratio_pos.le]
 
@@ -1344,8 +1332,8 @@ theorem lower_interlaced_eq_midpoint (h : NumberFieldLFunctionSuite e al longSca
   have := scale_le_size_bound h (i + 1)
   have := h.profile_le_succ_add_increment i
   have := lower_shift_eq_factor_add_succ h i
-  simp only [lowerInterlacedProfile, upperInterlacedProfile, slopeMoment, a', c', p, matrixDefectLogSum, max_eq_right_iff, min_eq_right_iff]
-  constructor <;> linarith
+  simp [lowerInterlacedProfile, upperInterlacedProfile, slopeMoment, a', c', p, matrixDefectLogSum]
+  grind
 
 theorem midpoint_sub_half_error_eq_lower (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) (i : ℕ) :
     max (slopeMoment e al longScaleRatio ω n i - halfPlusError e) 0 = lowerShiftEnvelope e al longScaleRatio ω n i := by
@@ -1371,16 +1359,10 @@ theorem profile_gap_clipping_identity (h : NumberFieldLFunctionSuite e al longSc
   rcases (sub_nonneg.mpr (forward_shift_average_interlaces h i).1).eq_or_lt with h0 | h0
   on_goal 2 =>
     have : T e al longScaleRatio ω i = 1 - al + longScaleRatio := by
-      have he := h.entropy_drop_pos
       have hw : restrictedIdentityWeight al longScaleRatio = 2 * al - 1 - 2 * longScaleRatio := rfl
       have hP := (lt_max_iff.1 ((le_max_right _ _).trans_lt (sub_pos.1 h0))).resolve_right (lt_irrefl 0)
       have hg : 0 < restrictedIdentityWeight al longScaleRatio := by
-        by_contra hc
-        push_neg at hc
-        have hmono : Monotone ω := monotone_nat_of_le_succ fun j ↦ by linarith [h.profile_le_succ_add_increment j, max_eq_right hc]
-        have hz : ∀ j, ω j = 0 := fun j ↦ ((hmono (j.le_add_right i₀)).trans (h.weight_profile_zero_tail _ (Nat.le_add_left i₀ j)).le).antisymm (h.weight_profile_nonneg j)
-        simp [AdjacentProfileAveraging.finPredSaturating, hz, max_eq_right hc] at hP
-        linarith
+        grind
       have key : ∀ l ≤ i, T e al longScaleRatio ω l = 1 - al + longScaleRatio := by
         intro l hl
         induction l with
@@ -1396,8 +1378,8 @@ theorem profile_gap_clipping_identity (h : NumberFieldLFunctionSuite e al longSc
         | succ l ih =>
           obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
           simp [AdjacentProfileAveraging.finPredSaturating] at hP
-          rw [shift_budget_succ h l, ih (by omega), min_eq_left (by linarith [h.weight_profile_antitone (show l ≤ j by omega), h.weight_profile_antitone (show l + 1 ≤ j + 1 by omega)]), max_eq_right (by linarith [h.capped_ratio_le_one, h.scale_ratio_pos])]
-      exact key i le_rfl
+          rw [shift_budget_succ h l, ih (by omega), min_eq_left (by linarith [h.weight_profile_antitone (show l ≤ j by omega), h.weight_profile_antitone (show l + 1 ≤ j + 1 by omega)]), max_eq_right (by linarith [h.scale_ratio_pos])]
+      simp_all
   all_goals simp only [d, upperShiftEnvelope, lowerShiftEnvelope, p, matrixDefectLogSum, localScaleFactor, restrictedIdentityWeight, min_def, max_def] at *
             split_ifs at * <;> exact ⟨by linarith, fun _ ↦ ⟨by linarith, by linarith⟩⟩
 
@@ -1420,8 +1402,7 @@ theorem interlaced_profiles_order (h : NumberFieldLFunctionSuite e al longScaleR
       linarith [(local_scale_factor_mem_Icc h 0).1, shift_budget_nonneg h (0 + 1), scale_le_size_bound h 0, le_max_right (restrictedIdentityWeight al longScaleRatio) 0, h.weight_profile_antitone (Nat.zero_le (0 + 1))]
     · rw [(lower_interlaced_eq_midpoint h j).2, degree_realization_endpoint_identity h j, degree_realization_endpoint_identity h (j + 1), lower_shift_eq_factor_add_succ h (j + 1)]
       linarith [(local_scale_factor_mem_Icc h (j + 1)).1, shift_budget_nonneg h j, shift_budget_nonneg h (j + 1 + 1), h.weight_profile_antitone (show j ≤ j + 1 + 1 by omega)]
-  rw [hL]
-  exact ⟨hm.trans hXY, hm, hXY, hU.le⟩
+  grind
 
 theorem upper_interlaced_at_depth (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) : upperInterlacedProfile e al longScaleRatio ω n n = 1 / 2 := by
   have := cutoff_add_three_le_depth h
@@ -1435,13 +1416,14 @@ theorem upper_interlaced_at_depth (h : NumberFieldLFunctionSuite e al longScaleR
 /-- Subtracting the shifted half and taking the positive part recovers the upper and lower shift envelopes. -/
 theorem interlaced_sub_error_eq_envelopes (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) i (hi : i < n) :
     max (upperInterlacedProfile e al longScaleRatio ω n i - halfPlusError e) 0 = upperShiftEnvelope e al longScaleRatio ω n i ∧ max (lowerInterlacedProfile e al longScaleRatio ω n i - halfPlusError e) 0 = lowerShiftEnvelope e al longScaleRatio ω n i := by
-  refine ⟨?_, by rw [(lower_interlaced_eq_midpoint h i).1]; exact midpoint_sub_half_error_eq_lower h i⟩
+  refine ⟨?_, by rw [(lower_interlaced_eq_midpoint h i).1]
+                 exact midpoint_sub_half_error_eq_lower h i⟩
   rcases i with _ | j
   · have := (shift_bounds_interlace h 0).1
     have := h.weight_profile_nonneg 0
     have := h.error_le_scale_bound
-    simp only [upperInterlacedProfile, upperShiftEnvelope, p, matrixDefectLogSum, backwardShiftAverage, AdjacentProfileAveraging.backwardAverageProfile, AdjacentProfileAveraging.finPredSaturating, a', halfPlusError, T, initialShiftCap, restrictedIdentityWeight, min_def, max_def]
-    split_ifs <;> linarith
+    simp only [upperInterlacedProfile, upperShiftEnvelope, p, matrixDefectLogSum, backwardShiftAverage, AdjacentProfileAveraging.backwardAverageProfile, AdjacentProfileAveraging.finPredSaturating, a', halfPlusError, T, initialShiftCap, restrictedIdentityWeight, min_def]
+    grind
   · rw [(lower_interlaced_eq_midpoint h j).2, midpoint_sub_half_error_eq_lower h j]
     unfold upperShiftEnvelope lowerShiftEnvelope p matrixDefectLogSum backwardShiftAverage forwardShiftAverage AdjacentProfileAveraging.backwardAverageProfile AdjacentProfileAveraging.forwardAverageProfile AdjacentProfileAveraging.finPredSaturating
     rw [if_neg (Nat.add_one_ne_zero j), Nat.add_sub_cancel, lower_shift_eq_factor_add_succ h j]
@@ -1458,8 +1440,7 @@ theorem clipped_gap_eq_of_capped_ratio (h : NumberFieldLFunctionSuite e al longS
       matrixDefectLogSum e al longScaleRatio ω i + backwardShiftAverage e al longScaleRatio ω i - forwardShiftAverage e ω i := by
   have := (shift_envelope_gap_mem_unit_interval h i hi).2
   have := (profile_gap_clipping_identity h i).1
-  simp only [min_def, max_def] at *
-  split_ifs at * <;> linarith
+  grind
 
 theorem local_factor_eq_ratio_of_defect_pos (h : NumberFieldLFunctionSuite e al longScaleRatio ω n i₀) (i : ℕ) (hi : i < n) (ht : 0 < matrixDefectLogSum e al longScaleRatio ω i) :
     localScaleFactor e al longScaleRatio ω i = longScaleRatio ∧ d e al longScaleRatio ω n i ≤ al :=
@@ -1498,23 +1479,22 @@ theorem house_sub_le_of_same_arch_cell {s : ℝ} (hs : 0 < s) {α β : K}
   rw [house_le_iff_all_embedding_norms (by linarith)]
   intro φ
   have hw := congrFun h (.mk φ)
-  simp only [infinitePlaceCell, Prod.mk.injEq] at hw
+  simp [infinitePlaceCell] at hw
   have h1 := Int.abs_sub_lt_one_of_floor_eq_floor hw.1
   have h2 := Int.abs_sub_lt_one_of_floor_eq_floor hw.2
   rw [← sub_div, abs_div, abs_of_pos hs, div_lt_one hs] at h1 h2
   rw [← InfinitePlace.apply, ← norm_embedding_eq, map_sub]
   refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-  simp only [Complex.sub_re, Complex.sub_im]
+  simp 
   linarith
 
 theorem infinite_place_cell_mem_grid {s R : ℝ} (hs : 0 < s) {α : K} (hα : house α ≤ R) :
     infinitePlaceCell s α ∈ infinitePlaceGrid ⌈R / s⌉₊ := by
   have hN := (div_le_iff₀ hs).1 (Nat.le_ceil (R / s))
   have hbound (t : ℝ) (ht : |t| ≤ R) : ⌊t / s⌋ ∈ Finset.Icc (-(⌈R / s⌉₊ : ℤ)) ⌈R / s⌉₊ := by
-    rw [abs_le] at ht
     rw [Finset.mem_Icc, Int.le_floor, Int.floor_le_iff, le_div_iff₀ hs, div_lt_iff₀ hs]
     push_cast
-    constructor <;> linarith
+    grind
   simp only [infinitePlaceGrid, Fintype.mem_piFinset]
   intro w
   have hb := (house_le_iff_all_embedding_norms ((house_nonneg α).trans hα)).1 hα w.embedding
@@ -1529,13 +1509,13 @@ theorem card_infinite_place_grid_le (N : ℕ) : (infinitePlaceGrid (K := K) N).c
   have hI : (Finset.Icc (-(N : ℤ)) N).card = 2 * N + 1 := by
     simp
     omega
-  simp only [apply_ite Finset.card, Finset.card_product, hI, Finset.card_singleton, mul_one]
+  simp [apply_ite Finset.card, Finset.card_product, hI]
   rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, ← pow_two, ← pow_mul, ← pow_add,
     ← card_add_two_mul_card_eq_rank, mul_comm 2]
   congr 2
   · rw [nrRealPlaces, Fintype.card_subtype]
   · rw [nrComplexPlaces, Fintype.card_subtype]
-    simp only [← not_isReal_iff_isComplex]
+    simp
 
 end ShuktaAnalysis
 noncomputable section
@@ -1549,16 +1529,17 @@ theorem theta_iterate_succ (γ e : ℝ) N : geometricIteration γ e (N + 1) = th
 
 theorem support_shift_at_zero (γ : ℝ) om : finPredSaturating γ om 0 = om 0 + max γ 0 := if_pos rfl
 
-theorem support_shift_at_succ (γ : ℝ) om i : finPredSaturating γ om (i + 1) = om i := by
-  simp [finPredSaturating]
+theorem support_shift_at_succ (γ : ℝ) om i : finPredSaturating γ om (i + 1) = om i := rfl
 
 end SupportShiftBounds
 open SupportShiftBounds
 
 theorem theta_iterate_nonneg (γ e : ℝ) N i : 0 ≤ geometricIteration γ e N i := by
   cases N
-  · exact le_rfl
-  · rw [theta_iterate_succ]; simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile]; positivity
+  · aesop
+  · rw [theta_iterate_succ]
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
+    positivity
 
 theorem theta_iterate_antitone {γ e : ℝ} (he : 0 ≤ e) N : Antitone (geometricIteration γ e N) := by
   induction N with
@@ -1568,18 +1549,18 @@ theorem theta_iterate_antitone {γ e : ℝ} (he : 0 ≤ e) N : Antitone (geometr
     refine antitone_nat_of_succ_le fun i ↦ ?_
     have hp : finPredSaturating γ (geometricIteration γ e N) (i + 1) ≤ finPredSaturating γ (geometricIteration γ e N) i := by
       cases i <;> simp [finPredSaturating, ih (Nat.le_succ _)]
-    simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile]
-    gcongr <;> apply ih <;> omega
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
+    bound
 
 theorem theta_iterate_le_succ_add_shift {γ e : ℝ} (he : 0 ≤ e) N i : geometricIteration γ e N i ≤ geometricIteration γ e N (i + 1) + max γ 0 := by
   have hg := le_max_right γ 0
   induction N generalizing i with
-  | zero => simpa [theta_iterate_zero] using hg
+  | zero => bound
   | succ N ih =>
     have hp : finPredSaturating γ (geometricIteration γ e N) i ≤ geometricIteration γ e N i + max γ 0 := by
       cases i <;> simp [finPredSaturating, ih]
     rw [theta_iterate_succ]
-    simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, support_shift_at_succ, max_def (_ - e) 0]
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, support_shift_at_succ, max_def (_ - e) 0]
     split_ifs <;> linarith [ih i, ih (i + 1)]
 
 theorem theta_iterate_eq_zero_of_shift_nonpos {γ e} (hγ : γ ≤ 0) (he : 0 ≤ e) N : geometricIteration γ e N = 0 := by
@@ -1595,23 +1576,21 @@ theorem measurable_theta_iterate {γ : ℝ → ℝ} (hγ : Measurable γ) e N i 
   induction N generalizing i with
   | zero => exact measurable_const
   | succ N ih =>
-    simp only [theta_iterate_succ, thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating]
+    simp [theta_iterate_succ, thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating]
     split_ifs <;> fun_prop
 
 namespace SupportShiftBounds
 
 theorem theta_iterate_zero_error_scale {γ : ℝ} (hγ : 0 ≤ γ) N : geometricIteration γ 0 N = fun i ↦ γ * geometricIteration 1 0 N i := by
   induction N with
-  | zero => funext i; simp [theta_iterate_zero]
+  | zero => funext i
+            simp [theta_iterate_zero]
   | succ N ih =>
     rw [theta_iterate_succ, theta_iterate_succ, ih]
     funext i
     have hp : finPredSaturating γ (fun k ↦ γ * geometricIteration 1 0 N k) i = γ * finPredSaturating 1 (geometricIteration 1 0 N) i := by
-      cases i
-      · simp only [support_shift_at_zero, max_eq_left hγ, max_eq_left zero_le_one]; ring
-      · rfl
-    simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, sub_zero, hp, mul_add, mul_div_assoc',
-      mul_max_of_nonneg _ _ hγ, mul_zero]
+      grind [finPredSaturating]
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, sub_zero, hp, mul_add, mul_div_assoc', mul_max_of_nonneg _ _ hγ]
 
 theorem abs_theta_series_sub_le {γ γ' e e' D : ℝ} {om otherProfile : ℕ → ℝ} (h : ∀ i, |om i - otherProfile i| ≤ D) i :
     |thetaSeries γ e om i - thetaSeries γ' e' otherProfile i| ≤ D + |max γ 0 - max γ' 0| / 4 + |e - e'| := by
@@ -1632,8 +1611,7 @@ theorem theta_iterate_zero_sub_total_error_le (γ γ' e e' : ℝ) (N i : ℕ) :
   | succ N ih =>
     rw [theta_iterate_succ, theta_iterate_succ]
     refine (abs_theta_series_sub_le ih i).trans (le_of_eq ?_)
-    push_cast
-    ring
+    grind
 
 end SupportShiftBounds
 
@@ -1641,17 +1619,17 @@ theorem theta_iterate_between_scaled_bounds {γ e} (hγ : 0 ≤ γ) (he : 0 ≤ 
     γ * geometricIteration 1 0 N i - e * N ≤ geometricIteration γ e N i ∧ geometricIteration γ e N i ≤ γ * geometricIteration 1 0 N i := by
   have h1 : geometricIteration γ e N i ≤ geometricIteration γ 0 N i := by
     induction N generalizing i with
-    | zero => exact le_rfl
+    | zero => aesop
     | succ N ih =>
       have hp : finPredSaturating γ (geometricIteration γ e N) i ≤ finPredSaturating γ (geometricIteration γ 0 N) i := by
-        cases i <;> simp [finPredSaturating, ih]
+        grind [finPredSaturating]
       rw [theta_iterate_succ, theta_iterate_succ]
-      simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile]
-      gcongr <;> apply ih
+      simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
+      grind
   have h2 := abs_le.1 (theta_iterate_zero_sub_total_error_le γ γ e 0 N i)
   rw [theta_iterate_zero_error_scale hγ] at h1 h2
   simp [abs_of_nonneg he] at h2
-  exact ⟨by linarith [h2.1], h1⟩
+  grind
 
 theorem abs_theta_iterate_sub_le_shift {γ γ' e : ℝ} (he : 0 ≤ e) N i :
     |geometricIteration γ e N i - geometricIteration γ' e N i| ≤ N / 4 * |max γ 0 - max γ' 0| := by
@@ -1659,8 +1637,7 @@ theorem abs_theta_iterate_sub_le_shift {γ γ' e : ℝ} (he : 0 ≤ e) N i :
 
 theorem theta_iterate_le_count_div_four {γ e} (hγ : γ ≤ 1) (he : 0 ≤ e) N i : geometricIteration γ e N i ≤ N / 4 := by
   have h := abs_theta_iterate_sub_le_shift (γ := γ) (γ' := 0) he N i
-  simp only [theta_iterate_eq_zero_of_shift_nonpos le_rfl he, Pi.zero_apply, sub_zero, max_self,
-    abs_of_nonneg (le_max_right γ 0)] at h
+  simp [theta_iterate_eq_zero_of_shift_nonpos le_rfl he, sub_zero, max_self, abs_of_nonneg (le_max_right γ 0)] at h
   exact (le_abs_self _).trans (h.trans (mul_le_of_le_one_right (by positivity) (max_le hγ zero_le_one)))
 
 namespace SupportShiftBounds
@@ -1668,11 +1645,9 @@ namespace SupportShiftBounds
 theorem theta_series_unit_eq_weighted_average {om : ℕ → ℝ} (h : ∀ i, 0 ≤ om i) i :
     thetaSeries 1 0 om i = (finPredSaturating 1 om i + 2 * om i + om (i + 1)) / 4 := by
   have hp : 0 ≤ finPredSaturating 1 om i := by
-    cases i
-    exacts [add_nonneg (h 0) (le_max_right _ _), h _]
-  simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, sub_zero]
-  rw [max_eq_left (by linarith [h i]), max_eq_left (by linarith [h i, h (i + 1)])]
-  ring
+    grind [finPredSaturating]
+  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
+  grind
 
 /-- Returns the adjacent gap of the unit theta iteration, with boundary value one at index zero. -/
 def thetaIterateGap (N : ℕ) : ℕ → ℝ
@@ -1683,7 +1658,7 @@ def thetaIterateGap (N : ℕ) : ℕ → ℝ
 theorem theta_gap_succ_update (N k : ℕ) :
     thetaIterateGap (N + 1) (k + 1) = (thetaIterateGap N k + 2 * thetaIterateGap N (k + 1) + thetaIterateGap N (k + 1 + 1)) / 4 := by
   have hn := theta_iterate_nonneg 1 0 N
-  simp only [thetaIterateGap, theta_iterate_succ]
+  simp [thetaIterateGap, theta_iterate_succ]
   rw [theta_series_unit_eq_weighted_average hn, theta_series_unit_eq_weighted_average hn, support_shift_at_succ]
   cases k <;> simp only [support_shift_at_zero, support_shift_at_succ, max_eq_left zero_le_one] <;> ring
 
@@ -1701,7 +1676,7 @@ theorem theta_barrier_decay_nonneg (L : ℕ) : 0 ≤ thetaBarrierDecay L := by
   nlinarith [(L.cast_nonneg : (0 : ℝ) ≤ L)]
 
 theorem four_mul_theta_quadratic_le (L k : ℕ) : 4 * thetaBarrierQuadratic L k ≤ ((L : ℝ) + 2) ^ 2 := by
-  simp only [thetaBarrierQuadratic]
+  simp [thetaBarrierQuadratic]
   nlinarith [sq_nonneg ((L : ℝ) - 2 * k)]
 
 theorem theta_barrier_decay_step (L N k : ℕ) : thetaBarrierDecay L ^ N * (thetaBarrierQuadratic L (k + 1) - 1 / 2) ≤ thetaBarrierDecay L ^ (N + 1) * thetaBarrierQuadratic L (k + 1) := by
@@ -1709,7 +1684,8 @@ theorem theta_barrier_decay_step (L N k : ℕ) : thetaBarrierDecay L ^ N * (thet
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     linarith [four_mul_theta_quadratic_le L (k + 1)]
   rw [pow_succ, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (by unfold thetaBarrierDecay; linarith) (pow_nonneg (theta_barrier_decay_nonneg L) N)
+  exact mul_le_mul_of_nonneg_left (by unfold thetaBarrierDecay
+                                      linarith) (pow_nonneg (theta_barrier_decay_nonneg L) N)
 
 theorem theta_barrier_quadratic_nonneg {L k : ℕ} (hk : k ≤ L + 1) : 0 ≤ thetaBarrierQuadratic L k := by
   have : (k : ℝ) ≤ L + 1 := by exact_mod_cast hk
@@ -1717,51 +1693,49 @@ theorem theta_barrier_quadratic_nonneg {L k : ℕ} (hk : k ≤ L + 1) : 0 ≤ th
 
 /-- The explicit finite-interval barrier is a lower bound for the adjacent gap of the theta iterate. -/
 theorem theta_barrier_le_iterate_gap L (hL : 1 ≤ L) N k (hk : k ≤ L + 1) : thetaGapLowerBarrier L N k ≤ thetaIterateGap N k := by
-  have h0 : (0 : ℝ) < L := by exact_mod_cast hL
+  have h0 : (0 : ℝ) < L := by simpa
   have h1 : (0 : ℝ) < (L : ℝ) + 1 := by linarith
   have hz : ∀ N, thetaGapLowerBarrier L N 0 ≤ thetaIterateGap N 0 := fun N ↦ by
     have := div_nonneg (mul_nonneg (pow_nonneg (theta_barrier_decay_nonneg L) N) (theta_barrier_quadratic_nonneg (Nat.zero_le (L + 1)))) h1.le
-    simp only [thetaGapLowerBarrier, thetaIterateGap, Nat.cast_zero, zero_div, sub_zero]
+    simp [thetaGapLowerBarrier, thetaIterateGap, Nat.cast_zero, zero_div]
     linarith
   induction N generalizing k with
   | zero =>
     rcases k with _ | k
-    · exact hz 0
-    have hk' : (k : ℝ) + 1 ≤ L + 1 := by exact_mod_cast hk
+    · simp_all
+    have hk' : (k : ℝ) + 1 ≤ L + 1 := by simp_all
     have key : 1 - ((k + 1 : ℕ) : ℝ) / L ≤ thetaBarrierQuadratic L (k + 1) / ((L : ℝ) + 1) := by
       rw [le_div_iff₀ h1, one_sub_div h0.ne', div_mul_eq_mul_div, div_le_iff₀ h0]
-      simp only [thetaBarrierQuadratic]
-      push_cast
+      simp [thetaBarrierQuadratic]
       nlinarith [mul_nonneg (mul_nonneg (show (0 : ℝ) ≤ k + 1 by positivity) h0.le) (show (0 : ℝ) ≤ L + 1 - (k + 1) by linarith)]
-    simp only [thetaGapLowerBarrier, thetaIterateGap, theta_iterate_zero, Pi.zero_apply, sub_self, pow_zero, one_mul]
+    simp only [thetaGapLowerBarrier, thetaIterateGap, theta_iterate_zero, Pi.zero_apply, pow_zero, one_mul]
     linarith
   | succ N ih =>
     rcases k with _ | k
-    · exact hz _
+    · simp_all
     rcases Nat.lt_or_ge k L with hkL | hkL
     · have avg : (thetaGapLowerBarrier L N k + 2 * thetaGapLowerBarrier L N (k + 1) + thetaGapLowerBarrier L N (k + 1 + 1)) / 4 =
           1 - ((k + 1 : ℕ) : ℝ) / L - thetaBarrierDecay L ^ N * (thetaBarrierQuadratic L (k + 1) - 1 / 2) / ((L : ℝ) + 1) := by
-        simp only [thetaGapLowerBarrier, thetaBarrierQuadratic]
-        push_cast
-        ring
+        simp [thetaGapLowerBarrier, thetaBarrierQuadratic]
+        grind
       rw [theta_gap_succ_update]
       simp only [thetaGapLowerBarrier]
       linarith [ih k (by omega), ih (k + 1) (by omega), ih (k + 1 + 1) (by omega), div_le_div_of_nonneg_right (theta_barrier_decay_step L N k) h1.le]
     · obtain rfl : k = L := by omega
       have hw : thetaBarrierQuadratic k (k + 1) = 0 := by simp [thetaBarrierQuadratic]
-      have h1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) / k := by rw [le_div_iff₀ h0]; push_cast; linarith
+      have h1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) / k := by rw [le_div_iff₀ h0]
+                                                      simp
       have := sub_nonneg.2 (theta_iterate_antitone (γ := 1) le_rfl (N + 1) k.le_succ)
-      simp only [thetaGapLowerBarrier, thetaIterateGap, hw, mul_zero, zero_div, sub_zero]
+      simp only [thetaGapLowerBarrier, thetaIterateGap, hw, mul_zero, zero_div]
       linarith
 
 theorem theta_barrier_decay_pow_cube_le (L : ℕ) : thetaBarrierDecay L ^ ((L + 2) ^ 3) * (1 + 2 * ((L : ℝ) + 2)) ≤ 1 := by
   have hM : (0 : ℝ) < L + 2 := by positivity
   have hx : (0 : ℝ) ≤ 2 / ((L : ℝ) + 2) ^ 2 := by positivity
-  have hx1 : 2 / ((L : ℝ) + 2) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]; nlinarith
+  have hx1 : 2 / ((L : ℝ) + 2) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]
+                                             nlinarith
   have e : (((L + 2) ^ 3 : ℕ) : ℝ) * (2 / ((L : ℝ) + 2) ^ 2) = 2 * (L + 2) := by
-    have := hM.ne'
-    push_cast
-    field_simp
+    grind
   have := mul_le_mul_of_nonneg_left (one_add_mul_le_pow (by linarith : (-2 : ℝ) ≤ 2 / ((L : ℝ) + 2) ^ 2) ((L + 2) ^ 3)) (pow_nonneg (theta_barrier_decay_nonneg L) ((L + 2) ^ 3))
   rw [e, thetaBarrierDecay, ← mul_pow] at this
   exact this.trans (pow_le_one₀ (by nlinarith) (by nlinarith))
@@ -1775,12 +1749,13 @@ theorem half_le_theta_iterate_gap (j : ℕ) {i} (hi : i < j) :
   have hp := pow_nonneg (theta_barrier_decay_nonneg (4 * j)) ((4 * j + 2) ^ 3)
   have hw := four_mul_theta_quadratic_le (4 * j) (i + 1)
   have hij : (i : ℝ) + 1 ≤ j := by exact_mod_cast hi
-  have hj : (1 : ℝ) ≤ j := by exact_mod_cast Nat.one_le_of_lt hi
   unfold thetaGapLowerBarrier
   push_cast at hb hw ⊢
-  have t1 : ((i : ℝ) + 1) / (4 * j) ≤ 1 / 4 := by rw [div_le_iff₀ (by linarith)]; linarith
+  have t1 : ((i : ℝ) + 1) / (4 * j) ≤ 1 / 4 := by rw [div_le_iff₀ (by linarith)]
+                                                  linarith
   have t2 : thetaBarrierDecay (4 * j) ^ ((4 * j + 2) ^ 3) * thetaBarrierQuadratic (4 * j) (i + 1) / (4 * j + 1) ≤ 1 / 4 := by
-    rw [div_le_iff₀ (by positivity)]; nlinarith
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith
   linarith
 
 namespace QuadraticBarrier
@@ -1791,7 +1766,8 @@ def quadraticBarrierProfile (e : ℝ) (B i : ℕ) := 2 * e * (max ((B : ℝ) - 1
 theorem theta_series_mono_input {γ γ' e : ℝ} (hγ : max γ 0 ≤ max γ' 0) {om otherProfile : ℕ → ℝ} (h : ∀ j, om j ≤ otherProfile j) i :
     thetaSeries γ e om i ≤ thetaSeries γ' e otherProfile i := by
   have hp : finPredSaturating γ om i ≤ finPredSaturating γ' otherProfile i := by
-    unfold finPredSaturating; split_ifs <;> linarith [h 0, h (i - 1)]
+    unfold finPredSaturating
+    grind
   have := h i
   have := h (i + 1)
   unfold thetaSeries backwardAverageProfile forwardAverageProfile
@@ -1800,9 +1776,9 @@ theorem theta_series_mono_input {γ γ' e : ℝ} (hγ : max γ 0 ≤ max γ' 0) 
 /-- The shifted quadratic barrier has the same truncated square formula with its cutoff increased by one. -/
 theorem shift_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) i :
     finPredSaturating (2 * e * (2 * B - 1)) (quadraticBarrierProfile e B) i = 2 * e * (max ((B : ℝ) - i) 0) ^ 2 := by
-  have hB' : (1 : ℝ) ≤ B := by exact_mod_cast hB
+  have hB' : (1 : ℝ) ≤ B := by simp_all
   rcases i with _ | j
-  · simp only [finPredSaturating, ↓reduceIte, quadraticBarrierProfile, Nat.cast_zero, sub_zero]
+  · simp only [finPredSaturating, ↓reduceIte, quadraticBarrierProfile, Nat.cast_zero]
     rw [max_eq_left (by nlinarith), max_eq_left (by nlinarith), max_eq_left (by nlinarith)]
     ring
   · simp [finPredSaturating, quadraticBarrierProfile, sub_sub, add_comm]
@@ -1810,15 +1786,14 @@ theorem shift_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B
 /-- The quadratic barrier is a fixed point of the theta update at the corresponding input parameter. -/
 theorem theta_series_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) i :
     thetaSeries (2 * e * (2 * B - 1)) e (quadraticBarrierProfile e B) i = quadraticBarrierProfile e B i := by
-  simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, shift_quadratic_barrier he hB i, quadraticBarrierProfile, Nat.cast_add, Nat.cast_one]
+  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, shift_quadratic_barrier he hB i, quadraticBarrierProfile, Nat.cast_one]
   rcases le_or_gt (i + 2) B with h | h
   · have h : (i : ℝ) + 2 ≤ B := by exact_mod_cast h
-    have := mul_nonneg he (sq_nonneg ((B : ℝ) - i - 2))
     rw [max_eq_left (by linarith : (0 : ℝ) ≤ B - i), max_eq_left (by linarith : (0 : ℝ) ≤ B - 1 - i),
       max_eq_left (by linarith : (0 : ℝ) ≤ B - 1 - (i + 1)), max_eq_left (by nlinarith), max_eq_left (by nlinarith)]
     ring
   · have h : (B : ℝ) ≤ i + 1 := by exact_mod_cast (by omega : B ≤ i + 1)
-    have ha : max ((B : ℝ) - i) 0 ^ 2 ≤ 1 := pow_le_one₀ (le_max_right _ _) (max_le (by linarith) zero_le_one)
+    have ha : max ((B : ℝ) - i) 0 ^ 2 ≤ 1 := by bound
     rw [max_eq_right (by linarith : (B : ℝ) - 1 - i ≤ 0), max_eq_right (by linarith : (B : ℝ) - 1 - (i + 1) ≤ 0),
       max_eq_right (by nlinarith), max_eq_right (by nlinarith)]
     ring
@@ -1827,7 +1802,8 @@ theorem theta_series_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 
 theorem theta_iterate_bounds_of_barrier {γ e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) (hγ : max γ 0 ≤ max (2 * e * (2 * B - 1)) 0)
     N i : geometricIteration γ e N i ≤ quadraticBarrierProfile e B i := by
   induction N generalizing i with
-  | zero => show 0 ≤ _; unfold quadraticBarrierProfile; positivity
+  | zero => unfold quadraticBarrierProfile
+            positivity
   | succ N ih =>
     rw [geometricIteration, Function.iterate_succ_apply']
     exact (theta_series_mono_input hγ ih i).trans (theta_series_quadratic_barrier he hB i).le
@@ -1837,11 +1813,12 @@ end QuadraticBarrier
 /-- For the specified step size and input bound, all theta iterates vanish at indices beyond the cutoff. -/
 theorem theta_iterate_zero_of_cutoff_le {γ : ℝ} (hγ : γ ≤ 1) {B : ℕ} (hB : 1 ≤ B) N {i} (hi : B ≤ i) :
     geometricIteration γ (1 / (2 * B)) N i = 0 := by
-  have hB' : (1 : ℝ) ≤ B := by exact_mod_cast hB
-  have hi' : (B : ℝ) ≤ i := by exact_mod_cast hi
+  have hB' : (1 : ℝ) ≤ B := by simp_all
+  have hi' : (B : ℝ) ≤ i := by simp_all
   refine le_antisymm ((QuadraticBarrier.theta_iterate_bounds_of_barrier (by positivity) hB (max_le_max (hγ.trans ?_) le_rfl) N i).trans ?_) (theta_iterate_nonneg _ _ _ _)
-  · rw [mul_one_div, div_mul_eq_mul_div, le_div_iff₀ (by linarith)]; linarith
-  · simp [QuadraticBarrier.quadraticBarrierProfile, max_eq_right (by linarith : (B : ℝ) - 1 - i ≤ 0)]
+  · rw [mul_one_div, div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
+    linarith
+  grind [QuadraticBarrier.quadraticBarrierProfile]
 
 end ShuktaAnalysis.AdjacentProfileAveraging
 open MeasureTheory
@@ -1850,14 +1827,13 @@ namespace ShuktaAnalysis.coordinateRenaming
 def multisetCombination (xH xU hAmplificationPowLe : ℝ) := max (min xH 1 + min xU 1 + min hAmplificationPowLe 1 - 2) 0
 
 theorem triple_cutoff_le_one (x y z : ℝ) : multisetCombination x y z ≤ 1 :=
-  max_le (by linarith [min_le_right x 1, min_le_right y 1, min_le_right z 1]) zero_le_one
+  by grind [multisetCombination]
 
 theorem triple_cutoff_le_zero {x y z : ℝ} (h : x ≤ 0 ∨ y ≤ 0 ∨ z ≤ 0) : multisetCombination x y z ≤ 0 :=
-  max_le (by rcases h with h | h | h <;> linarith [min_le_left x 1, min_le_right x 1, min_le_left y 1, min_le_right y 1, min_le_left z 1, min_le_right z 1]) le_rfl
+  by grind [multisetCombination]
 
 theorem triple_cutoff_eq_one_of_one_le {x y z : ℝ} (hH : 1 ≤ x) (hU : 1 ≤ y) (hL : 1 ≤ z) : multisetCombination x y z = 1 := by
-  rw [multisetCombination, min_eq_right hH, min_eq_right hU, min_eq_right hL]
-  norm_num
+  grind [multisetCombination]
 
 /-- A measurable unit-bounded function supported in the two relative boundary strips has logarithmic integral at most three times the margin. -/
 theorem integral_div_le_of_boundary_support {lo hi de : ℝ} (hlo : 0 < lo) (hlh : lo < hi) (hde : 0 < de) (hMarginLeTenth : de ≤ 1 / 10)
@@ -1872,42 +1848,46 @@ theorem integral_div_le_of_boundary_support {lo hi de : ℝ} (hlo : 0 < lo) (hlh
   set B := Set.Icc (hi * (1 - de)) hi with hB
   set g : ℝ → ℝ := fun μ ↦ A.indicator (fun _ ↦ 1 / lo) μ + B.indicator (fun _ ↦ 1 / (hi * (1 - de))) μ with hg
   have hgA : Integrable (A.indicator fun _ ↦ 1 / lo) :=
-    (integrableOn_const (by simp [hA, Real.volume_Icc])).integrable_indicator measurableSet_Icc
+    (integrableOn_const (by simp_all)).integrable_indicator measurableSet_Icc
   have hgB : Integrable (B.indicator fun _ ↦ 1 / (hi * (1 - de))) :=
-    (integrableOn_const (by simp [hB, Real.volume_Icc])).integrable_indicator measurableSet_Icc
+    (integrableOn_const (by simp_all)).integrable_indicator measurableSet_Icc
   have hgi := hgA.add hgB
   have h1 := Set.indicator_nonneg (s := A) (f := fun _ ↦ 1 / lo) fun _ _ ↦ (one_div_pos.2 hlo).le
   have h2 := Set.indicator_nonneg (s := B) (f := fun _ ↦ 1 / (hi * (1 - de))) fun _ _ ↦ (one_div_pos.2 hB0).le
-  have hg0 : ∀ μ, 0 ≤ g μ := fun μ ↦ add_nonneg (h1 μ) (h2 μ)
+  have hg0 : ∀ μ, 0 ≤ g μ := by grind
   have key : ∀ μ, 0 < μ → 0 ≤ f μ / μ ∧ f μ / μ ≤ g μ := by
     intro μ hμ
     obtain ⟨h0, hf1⟩ := hWitnessSideConditions μ hμ
     refine ⟨div_nonneg h0 hμ.le, ?_⟩
     by_cases hfz : f μ = 0
-    · rw [hfz, zero_div]; exact hg0 μ
-    obtain ⟨hl, hh⟩ : μ ∈ Set.Ioo lo hi := Classical.byContradiction fun hc ↦ hfz (hout μ hμ hc)
+    · rw [hfz, zero_div]
+      grind
+    obtain ⟨hl, hh⟩ : μ ∈ Set.Ioo lo hi := by grind
     have := h1 μ
     have := h2 μ
     simp only [hg]
     rcases lt_or_ge μ (lo * (1 + de)) with h | h
     · rw [Set.indicator_of_mem (show μ ∈ A from ⟨hl.le, h.le⟩)]
-      have : f μ / μ ≤ 1 / lo := by rw [div_le_div_iff₀ hμ hlo]; nlinarith
+      have : f μ / μ ≤ 1 / lo := by bound
       linarith
-    · have h' : hi * (1 - de) < μ := not_le.1 fun hc ↦ hfz (hTorsionOrPointwiseSum μ ⟨h, hc⟩)
+    · have h' : hi * (1 - de) < μ := by grind
       rw [Set.indicator_of_mem (show μ ∈ B from ⟨h'.le, hh.le⟩)]
-      have : f μ / μ ≤ 1 / (hi * (1 - de)) := by rw [div_le_div_iff₀ hμ hB0]; nlinarith
+      have : f μ / μ ≤ 1 / (hi * (1 - de)) := by bound
       linarith
   have hfi : IntegrableOn (fun μ ↦ f μ / μ) (Set.Ioi 0) :=
     hgi.restrict.mono' (hf.div measurable_id).aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun μ hμ ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (key μ hμ).1]; exact (key μ hμ).2))
+        rw [Real.norm_eq_abs, abs_of_nonneg (key μ hμ).1]
+        exact (key μ hμ).2))
   refine ⟨hfi, (setIntegral_mono_on hfi hgi.integrableOn measurableSet_Ioi fun μ hμ ↦ (key μ hμ).2).trans
     ((setIntegral_le_integral hgi (.of_forall hg0)).trans ?_)⟩
   rw [integral_add' hgA hgB, integral_indicator_const _ measurableSet_Icc, integral_indicator_const _ measurableSet_Icc,
     Real.volume_real_Icc_of_le (by nlinarith), Real.volume_real_Icc_of_le (by nlinarith), smul_eq_mul, smul_eq_mul]
-  have : (lo * (1 + de) - lo) * (1 / lo) = de := by field_simp; ring
-  have : (hi - hi * (1 - de)) * (1 / (hi * (1 - de))) = de / (1 - de) := by field_simp; ring
-  have : de / (1 - de) ≤ 2 * de := by rw [div_le_iff₀ hd]; nlinarith
+  have : (lo * (1 + de) - lo) * (1 / lo) = de := by grind
+  have : (hi - hi * (1 - de)) * (1 / (hi * (1 - de))) = de / (1 - de) := by field_simp
+                                                                            ring
+  have : de / (1 - de) ≤ 2 * de := by rw [div_le_iff₀ hd]
+                                      nlinarith
   linarith
 
 def valuationFiltrationPairingSum (t lam μ : ℝ) := 2 * min 1 (μ / t) - 2 * μ / lam - 1
@@ -1929,19 +1909,21 @@ theorem pairing_sum_le_one_of_step_le_lambda {t lam} (ht : 0 < t) (hRepresentati
   unfold valuationFiltrationPairingSum
   rcases le_total 0 μ with hμ | hμ
   · linarith [min_le_left 1 (μ / t), div_nonneg (mul_nonneg zero_le_two hμ) hl.le]
-  · have : μ / t ≤ μ / lam := by rw [div_le_div_iff₀ ht hl]; nlinarith
-    linarith [min_le_right 1 (μ / t), mul_div_assoc 2 μ lam]
+  · have : μ / t ≤ μ / lam := by rw [div_le_div_iff₀ ht hl]
+                                 nlinarith
+    grind
 
 theorem one_sub_inv_le_pairing_sum_on_icc {lo hi t lam w : ℝ} {N : ℕ} (hN : 0 < N) (hlo : 0 < lo) (ht : 0 < t) (hStepLeLo : t ≤ lo)
     (hConstructionWitness : 8 * N * hi ≤ lam) {μ} (hμ : μ ∈ Set.Icc lo hi) (hw : 0 ≤ w) (hwN : w ≤ N / 4) :
     0 ≤ valuationFiltrationPairingSum t lam μ ∧ w - 1 / 16 ≤ valuationFiltrationPairingSum t lam μ * w := by
   obtain ⟨hμ1, hμ2⟩ := hμ
-  have hN' : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
+  have hN' : (1 : ℝ) ≤ N := by simpa
   have hl : 0 < lam := by nlinarith
-  have hx : 0 ≤ 2 * μ / lam := div_nonneg (by linarith) hl.le
+  have hx := div_nonneg (by linarith) hl.le
   unfold valuationFiltrationPairingSum
   rw [min_eq_left ((one_le_div ht).2 (hStepLeLo.trans hμ1))]
-  have : 2 * μ / lam * (4 * N) ≤ 1 := by rw [div_mul_eq_mul_div, div_le_one hl]; nlinarith
+  have : 2 * μ / lam * (4 * N) ≤ 1 := by rw [div_mul_eq_mul_div, div_le_one hl]
+                                         nlinarith
   constructor <;> nlinarith [mul_le_mul_of_nonneg_left hwN hx]
 
 /-- The pairing is nonpositive above the upper endpoint and bounded below by the margin on the shortened interval. -/
@@ -1951,30 +1933,27 @@ theorem pairing_upper_cutoff_bounds {lo hi de t lam} (hlo : 0 < lo) (hlh : lo < 
   have hhi := hlo.trans hlh
   subst hConstructionWitness
   unfold valuationFiltrationPairingSum
-  have hq : ∀ μ, 2 * μ / (2 * hi) = μ / hi := fun μ ↦ by field_simp
+  have hq : ∀ μ, 2 * μ / (2 * hi) = μ / hi := by grind
   refine ⟨fun μ hμ ↦ ?_, fun μ hμ ↦ ?_⟩
   · rw [hq]
     linarith [min_le_left 1 (μ / t), (one_le_div hhi).2 hμ]
   · rw [hq, min_eq_left ((one_le_div ht).2 (hStepLeLo.trans hμ.1))]
-    linarith [(div_le_iff₀ hhi).2 (by linarith [hμ.2] : μ ≤ (1 - de) * hi)]
+    linarith [(div_le_iff₀ hhi).2 (by grind : μ ≤ (1 - de) * hi)]
 
 /-- The pairing is nonpositive below the lower endpoint and at least one sixth of the margin on the inner interval. -/
 theorem pairing_lower_cutoff_bounds {lo hi de t lam} (hlo : 0 < lo) (hde : 0 < de) (hMarginLeTenth : de ≤ 1 / 10)
     (ht : 0 < t) (hRepresentativeConstraint : t < lam) (heq : 2 * lo * (1 / t - 1 / lam) = 1) (hConstructionWitness : 8 * hi ≤ lam) :
     (∀ μ ≤ lo, valuationFiltrationPairingSum t lam μ ≤ 0) ∧ ∀ μ ∈ Set.Icc (lo * (1 + de)) hi, de / 6 ≤ valuationFiltrationPairingSum t lam μ := by
   have hl := ht.trans hRepresentativeConstraint
-  have key : ∀ μ, 2 * (μ / t) - 2 * μ / lam = μ / lo := fun μ ↦ by
-    rw [show 2 * (μ / t) - 2 * μ / lam = μ / lo * (2 * lo * (1 / t - 1 / lam)) by field_simp, heq, mul_one]
+  have key : ∀ μ, 2 * (μ / t) - 2 * μ / lam = μ / lo := by grind
   unfold valuationFiltrationPairingSum
   refine ⟨fun μ hμ ↦ ?_, fun μ hμ ↦ ?_⟩
   · linarith [min_le_right 1 (μ / t), key μ, (div_le_one hlo).2 hμ]
-  · have h3 : 1 + de ≤ μ / lo := by rw [le_div_iff₀ hlo]; linarith [hμ.1]
-    have h2 : 2 * μ / lam ≤ 1 / 4 := by rw [div_le_iff₀ hl]; linarith [hμ.2]
-    rcases le_total 1 (μ / t) with h | h
-    · rw [min_eq_left h]
-      linarith
-    · rw [min_eq_right h]
-      linarith [key μ]
+  · have h3 : 1 + de ≤ μ / lo := by rw [le_div_iff₀ hlo]
+                                    grind
+    have h2 : 2 * μ / lam ≤ 1 / 4 := by rw [div_le_iff₀ hl]
+                                        grind
+    grind
 
 theorem pairing_iterate_le_unit_iterate {t lam e} (ht : 0 < t) (hRepresentativeConstraint : t ≤ lam) (he : 0 ≤ e) N i μ :
     AdjacentProfileAveraging.geometricIteration (valuationFiltrationPairingSum t lam μ) e N i ≤ AdjacentProfileAveraging.geometricIteration 1 0 N i := by
@@ -1997,22 +1976,20 @@ theorem window_aux {lo hi de : ℝ} {j : ℕ} (hlo : 0 < lo) (hlh : lo < hi) (hd
       ∑ i ∈ Finset.range j, ∫ μ in Set.Ioi (0 : ℝ), (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ ≤ 3 * j * de := by
   have hP0 : ∀ i μ, ¬(i < j ∧ μ ∈ Set.Ioo lo hi) → (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 = 0 := fun i μ h ↦ by
     have hP : unitPaddedProduct j lo hi i μ = 0 := if_neg h
-    have := h1 i μ
-    rw [hP] at this ⊢
-    simp [le_antisymm this.2 this.1]
+    grind
   have H : ∀ i, IntegrableOn (fun μ ↦ (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ) (Set.Ioi 0) ∧
       ∫ μ in Set.Ioi (0 : ℝ), (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ ≤ 3 * de := fun i ↦
     integral_div_le_of_boundary_support hlo hlh hde hMarginLeTenth (((hW i).sub (Measurable.ite ((MeasurableSet.const _).inter measurableSet_Ioo) measurable_const measurable_const)).pow_const 2)
       (fun μ _ ↦ by
         obtain ⟨a, b⟩ := h1 i μ
-        have : unitPaddedProduct j lo hi i μ ≤ 1 := by unfold unitPaddedProduct; split_ifs <;> norm_num
+        have : unitPaddedProduct j lo hi i μ ≤ 1 := by unfold unitPaddedProduct
+                                                       aesop
         exact ⟨sq_nonneg _, by nlinarith⟩)
       (fun μ _ hμ ↦ hP0 i μ fun h ↦ hμ h.2) fun μ hμ ↦ by
         by_cases hij : i < j
-        · have hIoo : μ ∈ Set.Ioo lo hi := ⟨by nlinarith [hμ.1], by nlinarith [hμ.2]⟩
-          rw [h2 i hij μ hμ, show unitPaddedProduct j lo hi i μ = 1 from if_pos ⟨hij, hIoo⟩]
+        · rw [h2 i hij μ hμ, show unitPaddedProduct j lo hi i μ = 1 from if_pos ⟨hij, (⟨by nlinarith [hμ.1], by nlinarith [hμ.2]⟩)⟩]
           norm_num
-        · exact hP0 i μ fun h ↦ hij h.1
+        simp_all
   refine ⟨fun i ↦ (H i).1, (Finset.sum_le_sum fun i _ ↦ (H i).2).trans_eq ?_⟩
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   ring
@@ -2031,7 +2008,7 @@ theorem theta_window_indicator_approx {lo hi de e : ℝ} j (hlo : 0 < lo) (hlh :
   obtain ⟨hU0, hUlo, hU2⟩ := hU
   obtain ⟨hL0, hLl, heqL, hLhi⟩ := hL
   have hhi := hlo.trans hlh
-  have hN1 : (1 : ℝ) ≤ ((4 * j + 2) ^ 3 : ℕ) := by exact_mod_cast Nat.one_le_pow _ _ (by omega)
+  have hN1 : (1 : ℝ) ≤ ((4 * j + 2) ^ 3 : ℕ) := by bound
   have hw0 := AdjacentProfileAveraging.theta_iterate_nonneg 1 0 ((4 * j + 2) ^ 3)
   have hwa : Antitone (AdjacentProfileAveraging.geometricIteration 1 0 ((4 * j + 2) ^ 3)) := AdjacentProfileAveraging.theta_iterate_antitone le_rfl _
   have heN : e * ((4 * j + 2) ^ 3 : ℕ) ≤ de / 50 := by
@@ -2058,15 +2035,15 @@ theorem theta_window_indicator_approx {lo hi de e : ℝ} j (hlo : 0 < lo) (hlh :
     have h1 : lo ≤ μ := by nlinarith
     have h2 : μ ≤ hi := by nlinarith
     have hgap := AdjacentProfileAveraging.half_le_theta_iterate_gap j hij
-    have hwi : 1 / 2 ≤ AdjacentProfileAveraging.geometricIteration 1 0 ((4 * j + 2) ^ 3) i := by linarith [hw0 (i + 1)]
+    have hwi : 1 / 2 ≤ AdjacentProfileAveraging.geometricIteration 1 0 ((4 * j + 2) ^ 3) i := by grind
     refine triple_cutoff_eq_one_of_one_le ?_
-      (one_le_scaled_iterate hde he (by linarith [hUb.2 μ ⟨h1, hμ2⟩]) hwi heN)
+      (one_le_scaled_iterate hde he (by grind) hwi heN)
       (one_le_scaled_iterate hde he (hLb.2 μ ⟨hμ1, h2⟩) hwi heN)
     obtain ⟨hγ0, hγ⟩ := one_sub_inv_le_pairing_sum_on_icc (N := (4 * j + 2) ^ 3) (by positivity) hlo hH0 hHlo hlH ⟨h1, h2⟩ (hw0 i)
       (AdjacentProfileAveraging.theta_iterate_le_count_div_four le_rfl le_rfl _ i)
     linarith [(AdjacentProfileAveraging.theta_iterate_between_scaled_bounds hγ0 he ((4 * j + 2) ^ 3) i).1, hwa (show i + 1 ≤ j by omega)]
   have h := fun t l ↦ AdjacentProfileAveraging.measurable_theta_iterate (measurable_valuation_pairing_sum t l) e ((4 * j + 2) ^ 3) i
-  simp only [thetaWindowProfile]
+  simp [thetaWindowProfile]
   fun_prop
 end ShuktaAnalysis.coordinateRenaming
 end
@@ -2082,21 +2059,20 @@ theorem pairing_pos_part_log_lipschitz {t lam} (ht : 0 < t) (hRepresentativeCons
     |max (valuationFiltrationPairingSum t lam μ) 0 - max (valuationFiltrationPairingSum t lam μ') 0| ≤ 2 * |Real.log μ - Real.log μ'| := by
   have hl := ht.trans_le hRepresentativeConstraint
   wlog hle : μ ≤ μ' generalizing μ μ'
-  · rw [abs_sub_comm, abs_sub_comm (Real.log μ)]
-    exact this hμ' hμ (not_le.1 hle).le
+  · grind
   have hL := Real.log_le_log hμ hle
   have h1 := one_sub_div_le_log_sub_log hμ hμ'
   have hM : min 1 (μ' / t) - min 1 (μ / t) ≤ 1 - μ / μ' := by
     rw [one_sub_div hμ'.ne']
     rcases le_total μ' t with h | h
     · rw [min_eq_right ((div_le_one ht).2 h), min_eq_right ((div_le_one ht).2 (hle.trans h)), ← sub_div]
-      exact div_le_div_of_nonneg_left (by linarith) hμ' h
+      bound
     rw [min_eq_left ((one_le_div ht).2 h)]
     rcases le_total μ t with h' | h'
     · rw [min_eq_right ((div_le_one ht).2 h'), one_sub_div ht.ne', div_le_div_iff₀ ht hμ']
       nlinarith
     · rw [min_eq_left ((one_le_div ht).2 h'), sub_self]
-      exact div_nonneg (by linarith) hμ'.le
+      positivity
   have := min_le_min_left 1 (div_le_div_of_nonneg_right hle ht.le)
   have := min_le_left 1 (μ / t)
   have := le_max_right (valuationFiltrationPairingSum t lam μ) 0
@@ -2112,7 +2088,7 @@ theorem pairing_pos_part_log_lipschitz {t lam} (ht : 0 < t) (hRepresentativeCons
   rcases le_or_gt μ' lam with h | h
   · have : (μ' - μ) / lam ≤ 1 - μ / μ' := by
       rw [one_sub_div hμ'.ne']
-      exact div_le_div_of_nonneg_left (by linarith) hμ' h
+      bound
     linarith
   · have := one_sub_div_le_log_sub_log hμ hl
     have := Real.log_le_log hl h.le
@@ -2121,8 +2097,7 @@ theorem pairing_pos_part_log_lipschitz {t lam} (ht : 0 < t) (hRepresentativeCons
 theorem div_ceil_ratio_mul_le_lower {lo lam : ℝ} (hlo : 0 < lo) (hConstructionWitness : 0 < lam) {k m : ℕ} (hm : 1 ≤ m)
     (hk : k = ⌈lam / lo⌉₊ * m) : 0 < lam / k ∧ lam / k ≤ lo := by
   subst hk
-  have hc : (1 : ℝ) ≤ ⌈lam / lo⌉₊ := by exact_mod_cast Nat.ceil_pos.mpr (div_pos hConstructionWitness hlo)
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hm' : (1 : ℝ) ≤ m := by simp_all
   have h := (div_le_iff₀ hlo).1 (Nat.le_ceil (lam / lo))
   push_cast
   exact ⟨div_pos hConstructionWitness (by nlinarith), (div_le_iff₀ (by nlinarith)).2 (by nlinarith)⟩
@@ -2135,22 +2110,16 @@ theorem lower_cutoff_parameters_of_ratio_le {lo hi : ℝ} (hlo : 0 < lo) (hlh : 
   have h8 : 8 * hi / lo ≤ k - 1 := by linarith
   rw [div_le_iff₀ hlo] at h8
   have hk1 : (1 : ℝ) < k := by nlinarith
-  have hk0 : (k : ℝ) ≠ 0 := by positivity
   have hk1' : (k : ℝ) - 1 ≠ 0 := by linarith
   have ht : 0 < 2 * lo * (1 - 1 / (k : ℝ)) := by
-    have : 1 / (k : ℝ) < 1 := by rw [div_lt_one] <;> linarith
-    nlinarith
+    bound
   have e : (k : ℝ) * (2 * lo * (1 - 1 / (k : ℝ))) = 2 * lo * (k - 1) := by field_simp
-  refine ⟨ht, lt_mul_of_one_lt_left ht hk1, ?_, by rw [e]; nlinarith⟩
-  rw [e]
+  refine ⟨ht, lt_mul_of_one_lt_left ht hk1, ?_, by linarith⟩
   field_simp
 
 theorem pairing_sum_div_nat_eq {lam} (hConstructionWitness : 0 < lam) {k : ℕ} (hk : 0 < k) μ :
     valuationFiltrationPairingSum (lam / k) lam μ = 2 * min 1 (μ * k / lam) - 1 - 2 * μ / lam := by
-  have : (k : ℝ) ≠ 0 := by positivity
-  unfold valuationFiltrationPairingSum
-  rw [div_div_eq_mul_div]
-  ring
+  grind [valuationFiltrationPairingSum]
 
 end ShuktaAnalysis.coordinateRenaming
 end

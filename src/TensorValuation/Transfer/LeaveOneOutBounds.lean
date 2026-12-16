@@ -26,8 +26,7 @@ theorem reduction_chain_of_local_pullback {a b : WeightedTensor} (ψ : (∀ v, a
     grind
   · rw [hT, sum_indicator_eq_left_mul_of_fintype_arg]
   · intro x x' hb hK
-    obtain rfl := fiber_field_ne_zero_iff.1 hK
-    simp_all
+    simp_all [fiber_field_ne_zero_iff.1 hK]
 
 /-- Moving one place increases the channel representative by at most the displacement times that coordinate's logarithmic cardinality. -/
 theorem channel_le_of_one_place_change (a : WeightedTensor) (h0 : a.T ≠ 0) v (y : a.V → EuclideanPlane)
@@ -49,7 +48,6 @@ theorem channel_label_copy_le_of_dist {M Q} [Fintype M] [Fintype Q] [DecidableEq
     ← Real.exp_add, Real.exp_le_exp] at h
   simp_all
 
-open Prod in
 /-- The channel representative is convex under affine interpolation of the places and weights of a fixed nonzero tensor. -/
 theorem channel_representative_convex (a : WeightedTensor) (h0 : a.T ≠ 0) y y' w w' c c'
     {s t} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) :
@@ -91,8 +89,6 @@ theorem raw_pairing_tensor_eq_sum s (t u : HeckeAnalyticTransfer A) (z) :
   simp [routingReadout, contractTransfers, mul_assoc]
   exact sum_congr rfl fun β _ ↦ sum_indicator_eq_right_mul_of_fintype_arg β fun α ↦ t.T β _ * u.T α _
 
-theorem copy_family_tensor_eq_indicator ω (z) : (HeckeAnalyticTransfer.sumCopyFamily A).T ω z = fiberField (z () = ω) := rfl
-
 open HeckeAnalyticTransfer in
 theorem copy_family_total_weight_zero (z) : (sumCopyFamily A).integratedStepPenalty z = 0 := by
   simp [integratedStepPenalty, sumCopyFamily]
@@ -104,17 +100,15 @@ theorem exists_copy_family_tensor_ne_zero [Nonempty A] : ∃ ω, (HeckeAnalyticT
 def diagonalLift (s : ℝ) (u : HeckeAnalyticTransfer A) (ω : A) (x : ∀ v, u.X v) : ∀ v, (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).X v :=
   Sum.rec (fun _ ↦ ω) x
 
-theorem raw_copy_pairing_tensor_apply s (u : HeckeAnalyticTransfer A) (ω x) : (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).T (diagonalLift s u ω x) = u.T ω x := by
-  rw [raw_pairing_tensor_eq_sum]
-  exact sum_indicator_eq_right_mul_of_fintype_arg ω fun ω' ↦ u.T ω' x
+theorem raw_copy_pairing_tensor_apply s (u : HeckeAnalyticTransfer A) (ω x) : (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).T (diagonalLift s u ω x) = u.T ω x :=
+  (raw_pairing_tensor_eq_sum s _ _ _).trans (sum_indicator_eq_right_mul_of_fintype_arg ω fun ω' ↦ u.T ω' x)
 
 theorem total_weight_raw_copy_pairing s (u : HeckeAnalyticTransfer A) (ω x) :
     (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).integratedStepPenalty (diagonalLift s u ω x) = u.integratedStepPenalty x := (total_weight_contract_transfers s _ u _ (diagonalLift s u ω x)).trans
     ((congrArg (· + _) (copy_family_total_weight_zero _)).trans (zero_add _))
 
 theorem raw_copy_pairing_tensor_ne_zero s {u : HeckeAnalyticTransfer A} (hu : ∃ ω, u.T ω ≠ 0) : (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) u).T ≠ 0 := by
-  obtain ⟨ω, hω⟩ := hu
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hω
+  obtain ⟨ω, x, hx⟩ := hu.imp fun _ h ↦ Function.ne_iff.1 h
   exact Function.ne_iff.2 ⟨diagonalLift s u ω x, by rwa [raw_copy_pairing_tensor_apply]⟩
 
 section combineSideInputs
@@ -147,7 +141,7 @@ theorem raw_copy_pairing_self_channel [Nonempty A] {s} (hs : 0 ≤ s) :
     (routingReadout s (HeckeAnalyticTransfer.sumCopyFamily A) (HeckeAnalyticTransfer.sumCopyFamily A)).channelRepresentative F = s * Real.log (Fintype.card A) := by
   have h := exp_copy_pairing_self F (A := A) hs 1
   unfold WeightedTensor.ex at h
-  split_ifs at h with hT
+  split_ifs at h
   · simp_all
   rw [div_one, Real.exp_eq_one_iff] at h
   rw [← raw_pairing_channel_eq_add_normalizer, h, zero_add]
@@ -183,20 +177,18 @@ theorem total_weight_leave_one_out : (sym c u n l q).integratedStepPenalty z = u
   refine (total_weight_contract_transfers 0 (leaveOneOutTransfer c n 0 0) u (fun β α ↦ fiberField (β = α)) z).trans ?_
   rw [add_comm]
   congr 1
-  refine (congrArg (· + _) (Fintype.sum_sum_type (α₁ := Bool) (α₂ := Fin n × c.L) _)).trans ?_
+  refine (congrArg (· + _) (Fintype.sum_sum_type _)).trans ?_
   simp [HeckeAnalyticTransfer.integratedStepPenalty, leaveOneOutTransfer, remainingSlotAssignment, Fintype.sum_prod_type, sum_add_distrib]
 end splitProfile
 
 open Function in
 variable {c u} in
 theorem leave_one_out_tensor_ne_zero (hc : ∃ ω, c.T ω ≠ 0) (hu : ∃ ω, u.T ω ≠ 0) : (sym c u n l q).T ≠ 0 := by
-  obtain ⟨ω, h⟩ := hc
-  obtain ⟨x, hx⟩ := ne_iff.1 h
-  obtain ⟨ω', h'⟩ := hu
-  obtain ⟨x', hx'⟩ := ne_iff.1 h'
+  obtain ⟨ω, x, hx⟩ := hc.imp fun _ h ↦ ne_iff.1 h
+  obtain ⟨ω', x', hx'⟩ := hu.imp fun _ h ↦ ne_iff.1 h
   refine ne_iff.2 ⟨fun
     | .inl (.inl false) => (0 : Fin (n + 1))
-    | .inl (.inl true) => (Fin.cons ω' fun _ ↦ ω : Fin (n + 1) → A)
+    | .inl (.inl true) => Fin.cons ω' fun _ ↦ ω
     | .inl (.inr p) => x p.2
     | .inr v => x' v, ?_⟩
   rw [leave_one_out_tensor_eq_mul_prod]
@@ -228,7 +220,7 @@ variable {c u} in
 theorem channel_leave_one_out_move_selector (hc : ∃ ω, c.T ω ≠ 0) (hu : ∃ ω, u.T ω ≠ 0) (q' : EuclideanPlane) :
     (sym c u n l q').channelRepresentative F ≤ (sym c u n l q).channelRepresentative F + dist q q' * Real.log (n + 1) := by
   refine (channel_le_of_one_place_change F (sym c u n l q) (leave_one_out_tensor_ne_zero n l q hc hu) (selectorCoordinate c u n l q) (sym c u n l q').y
-    (by rintro (((_ | _) | _) | _) h <;> first | exact (h rfl).elim | rfl)).trans_eq ?_
+    (by rintro (((_ | _) | _) | _) h <;> first | contradiction | rfl)).trans_eq ?_
   show _ + dist q q' * Real.log (Fintype.card (Fin (n + 1))) = _
   simp
 
@@ -296,8 +288,7 @@ theorem copied_selector_reduces_to_replicated : (copySymmetricSelector c n l).Is
       simp only [h2]
       rfl
     · refine absurd ?_ hB
-      rintro (_ | a) (_ | b)
-      exacts [rfl, (hA b).symm, hA a, (hA a).trans (hA b).symm]
+      rintro (_ | a) (_ | b) <;> aesop
     · exact (hA fun v ↦ hB (some v) none).elim
     · rw [zero_mul]
   · obtain ⟨h1, h2⟩ := hw z (by
@@ -321,7 +312,7 @@ theorem channel_symmetric_leave_one_out_le (hc : ∃ ω, c.T ω ≠ 0) {R : ℝ}
   have hZeroCondition := c.place_radius_nonneg.trans hR
   have hL := Real.log_nonneg (le_add_of_nonneg_left n.cast_nonneg)
   have hV : halfSupportIntegral (fun o : Option c.L ↦ o.elim 0 c.d) ≤ Real.pi * R := by
-    refine (family_perimeter_le_of_pointwise_dist _ (fun _ ↦ 0) hZeroCondition ?_).trans_eq (by rw [family_perimeter_const, zero_add])
+    refine (family_perimeter_le_of_pointwise_dist _ (fun _ ↦ 0) hZeroCondition ?_).trans_eq (by simp [family_perimeter_const])
     rintro (_ | v)
     · simp_all
     · simpa using (c.place_norm_le_radius v).trans hR
@@ -384,9 +375,7 @@ theorem constant_padded_family_reduces_tagged [Fintype ι] (E : HeckeAnalyticTra
     refine (fiber_field_and _ _).symm.trans (congrArg fiberField (propext ⟨?_, ?_⟩))
     · rintro ⟨h, rfl⟩
       funext v
-      cases v with
-      | inl v => rfl
-      | inr v => aesop
+      cases v <;> aesop
     aesop
   · suffices φ x o = φ x' o by simp_all
     cases o with
@@ -397,7 +386,7 @@ theorem constant_padded_family_reduces_tagged [Fintype ι] (E : HeckeAnalyticTra
   · rw [(fiber_field_ne_zero_iff.1 h).trans (hφ _ _), total_weight_pair_copy_embed (a := fun _ ↦ E), total_weight_indexed_tag]
 
 def split {n} (i : Fin (n + 1)) (ω : Fin (n + 1) → A) : A × (Fin n → A) :=
-  (ω i, fun p ↦ ω (i.succAbove p))
+  (ω i, ω ∘ i.succAbove)
 
 open HeckeAnalyticTransfer in
 theorem indexed_product_reduces_to_split_slot {n : ℕ} (e : Fin (n + 1) → HeckeAnalyticTransfer A) (i : Fin (n + 1)) :
@@ -448,14 +437,14 @@ theorem exists_one_copy_slot_tensor_ne_zero [Nonempty A] (hc : ∃ ω, c.T ω �
 abbrev row : WeightedTensor :=
   projectiveLineRepresentative l (fun _ : Unit ↦ HeckeAnalyticTransfer.indexedSubspaceProduct fun _ : Fin (n + 1) ↦ HeckeAnalyticTransfer.sumCopyFamily A) (localFiltrationBoxDefect c n) fun _ _ ↦ 1
 
-open HeckeAnalyticTransfer in
+open Function HeckeAnalyticTransfer in
 theorem first_row_pair_ne_zero [Nonempty A] (hc : ∃ ω, c.T ω ≠ 0) : (row c n l).T ≠ 0 := by
-  obtain ⟨z, hz⟩ := Function.ne_iff.1 (((pairing_reduction_chain (s := l) (copy_equivalent_indexed_product fun _ ↦ A).2 (IsTensorReducible.reductionChain_refl _)).trans
+  obtain ⟨z, hz⟩ := ne_iff.1 (((pairing_reduction_chain (s := l) (copy_equivalent_indexed_product fun _ ↦ A).2 (IsTensorReducible.reductionChain_refl _)).trans
     (pairing_reduces_to_matrix_single (fun _ : Unit ↦ indexedSubspaceProduct fun _ ↦ sumCopyFamily A)
       (localFiltrationBoxDefect c n) () 0)).target_ne_zero
     (raw_copy_pairing_tensor_ne_zero l (exists_one_copy_slot_tensor_ne_zero c n hc 0)))
   rw [matrix_pairing_tensor_factorization] at hz
-  exact Function.ne_iff.2 ⟨z, right_ne_zero_of_mul hz⟩
+  exact ne_iff.2 ⟨z, right_ne_zero_of_mul hz⟩
 
 /-- Adds copies of the selected slot label to the factored transfer and pulls back along the distinguished-slot split. -/
 abbrev taggedFactoredSlotTransfer : HeckeAnalyticTransfer (Fin (n + 1) × (Fin (n + 1) → A)) :=
@@ -531,18 +520,15 @@ theorem channel_row_le_leave_one_out [Nonempty A] (hc : ∃ ω, c.T ω ≠ 0) {R
 
 end Shukta.TensorValuations.LeaveOneOutTensorBounds
 end
-open Finset Filter Topology
-open scoped NNReal ENNReal
 noncomputable section
 namespace Shukta.TensorValuations
 open LeaveOneOutTensorBounds
-set_option linter.unusedSectionVars false
 
 variable (F : Flat) {A : Type} [Fintype A] [DecidableEq A] [Nonempty A] (c : HeckeAnalyticTransfer A) (n : ℕ)
   {δ h R : ℝ}
 
 theorem leave_one_out_place_radius_le (hδ : 0 ≤ δ) (hh : 0 ≤ h) : (leaveOneOutTransfer c n δ h).placeRadius ≤ δ + h + c.placeRadius := by
-  have : 0 ≤ c.placeRadius := Real.iSup_nonneg fun _ ↦ norm_nonneg _
+  have : 0 ≤ c.placeRadius := c.place_radius_nonneg
   refine Real.iSup_le (fun v ↦ ?_) (by linarith)
   rcases v with (_ | _) | ⟨p, v⟩
   iterate 2 (simp [leaveOneOutTransfer, norm_vertical_of_nonneg hh]

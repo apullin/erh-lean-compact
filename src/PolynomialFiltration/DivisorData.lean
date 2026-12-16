@@ -9,12 +9,17 @@ public import PolynomialFiltration.GradedSaturation
 section
 @[expose] public section
 
-open scoped NNReal BigOperators
 noncomputable section
 namespace Shukta
+namespace PolynomialFiltrations
+variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
+
+namespace OppositeFiltrationGrading
+open scoped NNReal BigOperators
 open MetricCone SubspaceSystem SubspaceSystem.Sub
-namespace PolynomialFiltrations.OppositeFiltrationGrading
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {ι κ : Type} [Fintype ι] [Fintype κ]
+
+section
+variable {ι κ : Type} [Fintype ι] [Fintype κ]
 
 def gradedSlice (z z' : M.F) (m : ℤ) (S : M.Sub ι) : M.Sub ι :=
   ((S ⊓ coordinateProduct fun _ ↦ z.step m) ⊔ coordinateProduct fun _ ↦ z.step (m + 1)) ⊓ coordinateProduct fun _ ↦ z'.step (-m)
@@ -22,13 +27,7 @@ def gradedTarget (z z' : M.F) (S : M.Sub ι) := ⨆ m : ℤ, gradedSlice z z' m 
 
 variable {z z' : M.F} {R : ℕ} {e : ℤ → M.toSubspaceSystem.admissibleEndomorphismAlgebra}
 
-theorem graded_target_monotone : Monotone (gradedTarget z z' : M.Sub ι → M.Sub ι) := fun _ _ h ↦
-  iSup_mono fun _ ↦ inf_le_inf_right _ (sup_le_sup_right (inf_le_inf_right _ h) _)
-
 theorem graded_slice_le_target (m : ℤ) (S : M.Sub ι) : gradedSlice z z' m S ≤ gradedTarget z z' S := le_iSup (gradedSlice z z' · S) m
-
-theorem coordinate_product_unit_const (U : M.Sub Unit) : (coordinateProduct fun _ : Unit ↦ U) = U :=
-  ext fun x ↦ (mem_coordinate_product_iff _ x).trans ⟨fun h ↦ h (), fun h _ ↦ h⟩
 
 theorem endomorphism_apply_apply_eq_of_mul {f g k : M.toSubspaceSystem.admissibleEndomorphismAlgebra} (h : f * g = k) w : f.1 (g.1 w) = k.1 w := by
   aesop
@@ -39,62 +38,59 @@ namespace OppositeStepProjectors
 variable (c : OppositeStepProjectors z z' R e)
 include c
 
-theorem mem_subspace_coordinate_power {m : ℤ} {x : ι → M.W} : x ∈ (coordinateProduct fun _ : ι ↦ z.step m).1 ↔ ∀ i, (e m).1 (x i) = x i := by
-  simp only [mem_coordinate_product_iff, ← c.integerMatrixSubspaceImage m, mem_idempotent_image_iff_fixed (c.idem m)]
-  simp
+private theorem step_power_eq_projector_image (m : ℤ) : (coordinateProduct fun _ : ι ↦ z.step m) = (⊤ : M.Sub ι).endomorphismImage (e m) := by
+  rw [GradedSaturation.coordinate_product_const_eq_pow, EndomorphismRankCalculus.endomorphism_image_top_eq_pow, c.integerMatrixSubspaceImage]
 
-theorem mem_succ_step_power_iff_fixed {m : ℤ} {x : ι → M.W} :
-    x ∈ (coordinateProduct fun _ : ι ↦ z.step (m + 1)).1 ↔ ∀ i, (e (m + 1)).1 (x i) = x i := by
-  simpa using c.mem_subspace_coordinate_power (m := m + 1)
+theorem mem_subspace_coordinate_power {m : ℤ} {x : ι → M.W} : x ∈ (coordinateProduct fun _ : ι ↦ z.step m).1 ↔ ∀ i, (e m).1 (x i) = x i := by
+  rw [c.step_power_eq_projector_image, mem_idempotent_image_iff_fixed (c.idem m)]
 
 theorem mem_opposite_step_power_iff_zero {m : ℤ} {x : ι → M.W} : x ∈ (coordinateProduct fun _ : ι ↦ z'.step (-m)).1 ↔ ∀ i, (e (m + 1)).1 (x i) = 0 := by
-  simp only [mem_coordinate_product_iff, ← c.complement_projector_succ_image m, mem_idempotent_image_iff_fixed (c.complement_step_projector_idempotent (m + 1))]
-  simp
+  simp [mem_coordinate_product_iff, ← c.complement_projector_succ_image m,
+    mem_idempotent_image_iff_fixed (c.complement_step_projector_idempotent (m + 1))]
 
-private theorem step_power_eq_projector_image (m : ℤ) : (coordinateProduct fun _ : ι ↦ z.step m) = (⊤ : M.Sub ι).endomorphismImage (e m) :=
-  ext fun _ ↦ c.mem_subspace_coordinate_power.trans (mem_idempotent_image_iff_fixed (c.idem m)).symm
-
-omit [Fintype ι] in
-theorem sum_grade_projector_apply_eq (x : ι → M.W) : ∑ m ∈ Finset.Icc (-(R : ℤ)) R, (fun i ↦ (shiftedMeet e m).1 (x i)) = x := by
-  funext i
-  rw [Finset.sum_apply, ← LinearMap.sum_apply, ← AddSubmonoidClass.coe_finsetSum, c.sum_grade_projectors_eq_one]
-  rfl
-
-/-- A vector lies in a graded slice exactly when it is the grade projection of a source vector fixed by the corresponding step projector. -/
-theorem mem_graded_slice_iff_projector_image {m : ℤ} {S} {x : ι → M.W} : x ∈ (gradedSlice z z' m S).1 ↔
-    ∃ s ∈ S.1, (∀ i, (e m).1 (s i) = s i) ∧ (fun i ↦ (shiftedMeet e m).1 (s i)) = x := by
+theorem graded_slice_eq_projector_image (m : ℤ) (S : M.Sub ι) : gradedSlice z z' m S = (S ⊓ coordinateProduct fun _ ↦ z.step m).endomorphismImage (shiftedMeet e m) := by
   have idem := endomorphism_apply_apply_eq_of_mul (c.idem (m + 1))
-  simp only [gradedSlice, mem_subspace_inf_iff, mem_subspace_sup_iff, c.mem_subspace_coordinate_power, c.mem_succ_step_power_iff_fixed, c.mem_opposite_step_power_iff_zero]
+  unfold gradedSlice
+  rw [show (m : ℝ) + 1 = ↑(m + 1 : ℤ) by simp]
+  refine ext fun x ↦ ?_
+  simp only [mem_endomorphism_image_iff, mem_subspace_inf_iff, mem_subspace_sup_iff,
+    c.mem_subspace_coordinate_power, c.mem_opposite_step_power_iff_zero]
   constructor
   · rintro ⟨⟨s, ⟨hs, fix⟩, d, hd, rfl⟩, kill⟩
-    refine ⟨s, hs, fix, funext fun i ↦ ?_⟩
+    refine ⟨s, ⟨hs, fix⟩, funext fun i ↦ ?_⟩
     have := kill i
     rw [Pi.add_apply, map_add, hd i] at this
     rw [grade_projector_apply_sub, fix i, Pi.add_apply, eq_neg_of_add_eq_zero_left this, sub_eq_add_neg, neg_neg]
-  · rintro ⟨s, hs, fix, rfl⟩
-    exact ⟨⟨s, ⟨hs, fix⟩, fun i ↦ -(e (m + 1)).1 (s i), fun i ↦ by simp_all,
+  · rintro ⟨s, ⟨hs, fix⟩, rfl⟩
+    exact ⟨⟨s, ⟨hs, fix⟩, fun i ↦ -(e (m + 1)).1 (s i), fun i ↦ by simp [idem],
       funext fun i ↦ by simp [grade_projector_apply_sub, fix, sub_eq_add_neg]⟩, fun i ↦ by simp [grade_projector_apply_sub, fix, idem]⟩
-
-theorem graded_slice_eq_projector_image (m : ℤ) (S : M.Sub ι) : gradedSlice z z' m S = (S ⊓ coordinateProduct fun _ ↦ z.step m).endomorphismImage (shiftedMeet e m) :=
-  ext fun _ ↦ c.mem_graded_slice_iff_projector_image.trans (by simp [Sub.mem_endomorphism_image_iff, c.mem_subspace_coordinate_power, and_assoc])
 
 theorem mem_graded_target_iff_grade_mem {S : M.Sub ι} {x : ι → M.W} :
     x ∈ (gradedTarget z z' S).1 ↔ ∀ m, (fun i ↦ (shiftedMeet e m).1 (x i)) ∈ (gradedSlice z z' m S).1 := by
-  refine ⟨fun hx m ↦
-    (iSup_le fun l ↦ ?_ : gradedTarget z z' S ≤ (gradedSlice z z' m S).endomorphismPreimage (shiftedMeet e m)) hx, fun h ↦ ?_⟩
-  · intro _ hy
-    obtain ⟨s, hs, fix, rfl⟩ := c.mem_graded_slice_iff_projector_image.1 hy
-    obtain rfl | hl := eq_or_ne l m
-    · exact c.mem_graded_slice_iff_projector_image.2 ⟨s, hs, fix, funext fun i ↦ (endomorphism_apply_apply_eq_of_mul (c.grade_projector_idempotent l) _).symm⟩
-    · simp [Sub.mem_endomorphism_preimage_iff, endomorphism_apply_apply_eq_of_mul (c.grade_projectors_mul_eq_zero_of_ne hl.symm)]
-      exact zero_mem _
-  · rw [← c.sum_grade_projector_apply_eq x]
-    exact (gradedTarget z z' S).1.sum_mem fun m _ ↦ graded_slice_le_target m S (h m)
+  refine ⟨fun hx m ↦ endomorphism_image_le_iff.1 ?_ _ hx, fun h ↦ ?_⟩
+  · rw [gradedTarget, RankedSubspaceSystem.endomorphism_image_iSup]
+    refine iSup_le fun l ↦ ?_
+    rw [c.graded_slice_eq_projector_image, ← endomorphism_image_mul]
+    rcases eq_or_ne m l with rfl | h
+    · rw [c.grade_projector_idempotent, ← c.graded_slice_eq_projector_image]
+    · rw [c.grade_projectors_mul_eq_zero_of_ne h, endomorphism_image_zero]
+      exact bot_le
+  · convert (gradedTarget z z' S).1.sum_mem (t := Finset.Icc (-(R : ℤ)) R)
+      (fun m _ ↦ graded_slice_le_target m S (h m)) using 1
+    symm
+    funext i
+    rw [Finset.sum_apply, ← LinearMap.sum_apply, ← AddSubmonoidClass.coe_finsetSum, c.sum_grade_projectors_eq_one]
+    rfl
 
 theorem graded_slice_graded_target (m : ℤ) (S : M.Sub ι) : gradedSlice z z' m (gradedTarget z z' S) = gradedSlice z z' m S := by
-  refine ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩ <;> obtain ⟨s, hs, fix, rfl⟩ := c.mem_graded_slice_iff_projector_image.1 hx
-  · exact c.mem_graded_target_iff_grade_mem.1 hs m
-  · exact c.mem_graded_slice_iff_projector_image.2 ⟨_, graded_slice_le_target m S hx, fun i ↦ endomorphism_apply_apply_eq_of_mul (c.projector_mul_grade_eq_of_le le_rfl) _,
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rw [c.graded_slice_eq_projector_image]
+    exact endomorphism_image_le_iff.2 fun _ hx ↦ c.mem_graded_target_iff_grade_mem.1 hx.1 m
+  · have h := graded_slice_le_target m S hx
+    rw [c.graded_slice_eq_projector_image] at hx ⊢
+    obtain ⟨s, -, rfl⟩ := hx
+    exact ⟨_, ⟨h, c.mem_subspace_coordinate_power.2 fun i ↦
+      endomorphism_apply_apply_eq_of_mul (c.projector_mul_grade_eq_of_le le_rfl) _⟩,
       funext fun i ↦ endomorphism_apply_apply_eq_of_mul (c.grade_projector_idempotent m) _⟩
 
 open RankedSubspaceSystem in
@@ -113,101 +109,46 @@ theorem graded_slice_rank_eq_rank_difference (m : ℤ) (S : M.Sub ι) : subspace
 open RankedSubspaceSystem in
 theorem sum_graded_slice_ranks_eq_rank (m : ℤ) (S : M.Sub ι) :
     subspaceRank (M := M) (gradedTarget z z' S ⊓ coordinateProduct fun _ ↦ z.step m) = subspaceRank (M := M) (S ⊓ coordinateProduct fun _ ↦ z.step m) := by
-  have zero : ∀ (T : M.Sub ι) (n : ℤ), (R : ℤ) < n → subspaceRank (M := M) (T ⊓ coordinateProduct fun _ ↦ z.step n) = 0 :=
-    fun T n h ↦ by rw [integral_step_eq_bot_of_lt c.int h, coordinate_product_bot, inf_bot_eq, subspace_rank_bot]
-  obtain h | h := lt_or_ge (R : ℤ) m
-  · simp_all
-  induction m, h using Int.leInductionDown with
-  | base =>
-    rw [c.graded_slice_rank_eq_rank_difference _ (gradedTarget z z' S), c.graded_slice_rank_eq_rank_difference _ S, c.graded_slice_graded_target, zero _ _ (lt_add_one _),
-      zero _ _ (lt_add_one _)]
-  | pred n _ ih => rw [c.graded_slice_rank_eq_rank_difference _ (gradedTarget z z' S), c.graded_slice_rank_eq_rank_difference _ S, c.graded_slice_graded_target, sub_add_cancel, ih]
-
-theorem preserves_subspace_rank (S : M.Sub ι) : RankedSubspaceSystem.subspaceRank (gradedTarget z z' S) = RankedSubspaceSystem.subspaceRank S := by
-  have := c.sum_graded_slice_ranks_eq_rank (-R) S
-  rwa [integral_step_eq_top_of_le c.int le_rfl, coordinate_product_top, inf_top_eq, inf_top_eq] at this
-
-theorem image_top_eq_top : gradedTarget z z' (⊤ : M.Sub ι) = ⊤ := RankedSubspaceSystem.eq_of_le_of_rank_ge le_top (c.preserves_subspace_rank ⊤).ge
-
-theorem morphism_image_bot : gradedTarget z z' (⊥ : M.Sub ι) = ⊥ := (RankedSubspaceSystem.eq_of_le_of_rank_ge bot_le (c.preserves_subspace_rank ⊥).le).symm
-
-open Sub in
-theorem map_graded_target_le (t : Matrix κ ι K) (A : M.Sub ι) : (gradedTarget z z' A).map t ≤ gradedTarget z z' (A.map t) := by
-  rw [gradedTarget, gradedTarget, RankedSubspaceSystem.matrix_map_iSup]
-  refine iSup_mono fun m ↦ ?_
-  rw [c.graded_slice_eq_projector_image, c.graded_slice_eq_projector_image, ← endomorphism_image_matrix_map_comm]
-  refine endomorphism_image_mono _ ((matrix_map_inf_le _ _ _).trans (inf_le_inf_left _ ?_))
-  rw [c.step_power_eq_projector_image, c.step_power_eq_projector_image, ← endomorphism_image_matrix_map_comm]
-  exact endomorphism_image_mono _ le_top
-
-theorem graded_target_comap_le (t : Matrix κ ι K) (B : M.Sub κ) : gradedTarget z z' (B.pullbackTensorValuation t) ≤ (gradedTarget z z' B).pullbackTensorValuation t :=
-  subspace_map_le_iff_le_pullback.1 ((c.map_graded_target_le t _).trans (graded_target_monotone (subspace_map_le_iff_le_pullback.2 le_rfl)))
-
-theorem direct_sum_clamp_eq_clamp_direct_sum (m : ℤ) (A : M.Sub ι) (B : M.Sub κ) :
-    gradedSlice z z' m (A.degree_direct_sum_of_generated B) = (gradedSlice z z' m A).degree_direct_sum_of_generated (gradedSlice z z' m B) := by
-  refine ext fun x ↦ ?_
-  simp only [c.mem_graded_slice_iff_projector_image, Sub.mem_subspace_direct_sum]
-  constructor
-  · grind
-  · rintro ⟨⟨a, ha, fa, hExpLogEquality⟩, b, hb, fb, hSecondWitness⟩
-    refine ⟨Sum.elim a b, ⟨ha, hb⟩, fun j ↦ ?_, funext fun j ↦ ?_⟩ <;> rcases j with i | k
-    exacts [fa i, fb k, congrFun hExpLogEquality i, congrFun hSecondWitness k]
-
-theorem image_direct_sum_eq (A : M.Sub ι) (B : M.Sub κ) : gradedTarget z z' (A.degree_direct_sum_of_generated B) = (gradedTarget z z' A).degree_direct_sum_of_generated (gradedTarget z z' B) :=
-  ext fun _ ↦ by simp [c.mem_graded_target_iff_grade_mem, c.direct_sum_clamp_eq_clamp_direct_sum, Sub.mem_subspace_direct_sum, forall_and]
-
-theorem graded_target_compatible (S : M.Sub Unit) : ValuedFiltration.IsSplitElement z z' (gradedTarget z z' S) :=
-  (c.is_split_element_iff_step_decomposition _).2 fun m ↦ Sub.endomorphism_image_le_iff.2 fun _ hx ↦ graded_slice_le_target m S (c.mem_graded_target_iff_grade_mem.1 hx m)
-
-theorem graded_target_eq_of_compatible {S : M.Sub Unit} (h : ValuedFiltration.IsSplitElement z z' S) : gradedTarget z z' S = S := by
-  refine RankedSubspaceSystem.eq_of_le_of_rank_ge (iSup_le fun m ↦ ?_) (c.preserves_subspace_rank S).ge
-  rw [c.graded_slice_eq_projector_image]
-  exact (Sub.endomorphism_image_mono _ inf_le_left).trans ((c.is_split_element_iff_step_decomposition S).1 h m)
+  have step_bot (n : ℤ) (h : (R : ℤ) < n) :
+      (coordinateProduct fun _ : ι ↦ z.step n) = ⊥ := by
+    rw [integral_step_eq_bot_of_lt c.int h, coordinate_product_bot]
+  let k : ℤ := R + 1
+  have hk : (R : ℤ) < k := lt_add_one _
+  by_cases h : m ≤ k
+  · induction m, h using Int.leInductionDown with
+    | base => rw [step_bot k hk, inf_bot_eq, inf_bot_eq]
+    | pred n _ ih =>
+      rw [c.graded_slice_rank_eq_rank_difference, c.graded_slice_rank_eq_rank_difference (n - 1) S,
+        c.graded_slice_graded_target, sub_add_cancel, ih]
+  · rw [step_bot _ (by omega), inf_bot_eq, inf_bot_eq]
 
 theorem rank_graded_target_inf_step (S : M.Sub Unit) (b : ℝ) :
     RankedSubspaceSystem.subspaceRank (M := M) (gradedTarget z z' S ⊓ z.step b) = RankedSubspaceSystem.subspaceRank (M := M) (S ⊓ z.step b) := by
   have := c.sum_graded_slice_ranks_eq_rank ⌈b⌉ S
-  rwa [coordinate_product_unit_const, ← c.int.1 b] at this
+  rwa [GradedSaturation.coordinate_product_const_eq_pow, subspace_pow_unit_eq, ← c.int.1 b] at this
 end OppositeStepProjectors
-
-end PolynomialFiltrations.OppositeFiltrationGrading
-open MetricCone
-namespace PolynomialFiltrations.OppositeFiltrationGrading
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
+end
 
 /-- Rescales and translates a real parameter, clips it to the prescribed interval, and rounds down to an integer. -/
 def clampedGrade (δ θ : ℝ) (R : ℕ) (a : ℝ) : ℝ := (⌊max (-R : ℝ) (min R (a / δ + θ))⌋ : ℤ)
 
 variable {δ θ : ℝ} {R : ℕ}
 
-theorem le_clamped_grade_iff (hδ : 0 < δ) {m : ℤ} {a} : m ≤ clampedGrade δ θ R a ↔ m ≤ -(R : ℤ) ∨ (m ≤ R ∧ (m - θ) * δ ≤ a) := by
-  rw [clampedGrade, Int.cast_le, Int.le_floor, le_max_iff, le_min_iff, ← sub_le_iff_le_add, le_div_iff₀ hδ]
-  norm_cast
-
-theorem clamped_grade_monotone (hδ : 0 < δ) : Monotone (clampedGrade δ θ R) := fun a b h ↦
-  Int.cast_le.2 (Int.floor_mono (max_le_max le_rfl (min_le_min le_rfl (by gcongr))))
-
-theorem abs_clamped_grade_le_radius (a : ℝ) : |clampedGrade δ θ R a| ≤ R := by
+theorem is_filtration_reparam_clamped_grade (hδ : 0 < δ) : ValuedFiltration.IsAdmissibleReindexing (clampedGrade δ θ R) := by
+  refine ⟨fun a b h ↦ Int.cast_le.2 (Int.floor_mono (max_le_max le_rfl (min_le_min le_rfl (by gcongr)))),
+    R, fun a ↦ le_trans (b := (R : ℝ)) ?_ (by bound)⟩
   rw [clampedGrade, abs_le]
   exact ⟨by exact_mod_cast Int.le_floor.2 (by simp),
     (Int.floor_le _).trans (max_le (by simp) (min_le_left _ _))⟩
-
-private theorem radius_le_mul_one_add_abs a : (R : ℝ) ≤ R * (1 + |a|) :=
-  by bound
-
-theorem is_filtration_reparam_clamped_grade (hδ : 0 < δ) : ValuedFiltration.IsAdmissibleReindexing (clampedGrade δ θ R) :=
-  ⟨clamped_grade_monotone hδ, R, fun a ↦ (abs_clamped_grade_le_radius a).trans (radius_le_mul_one_add_abs a)⟩
-
-theorem is_filtration_reparam_dual_grade (hδ : 0 < δ) : ValuedFiltration.IsAdmissibleReindexing fun a ↦ -clampedGrade δ θ R (-a) :=
-  ⟨((clamped_grade_monotone hδ).comp_antitone monotone_id.neg).neg, R,
-    fun a ↦ by rw [abs_neg]
-               exact (abs_clamped_grade_le_radius _).trans (radius_le_mul_one_add_abs a)⟩
 
 /-- Reparameterizing by the clamped grade agrees with scaling, translating, and taking the bounded integral truncation. -/
 theorem clamped_comp_eq_integral_truncate {δ : ℝ≥0} hδ (n : M.F) :
     ValuedFiltration.comp (clampedGrade δ θ R) (is_filtration_reparam_clamped_grade hδ) n = truncateToIntegralFiltration R ((δ⁻¹ • n).translateLevels θ) := by
   refine ValuedFiltration.ext (funext fun a ↦ ?_)
-  have key b : a ≤ clampedGrade δ θ R b ↔ _ := Int.ceil_le.symm.trans (Int.cast_le.symm.trans (le_clamped_grade_iff hδ))
+  have key (b : ℝ) : a ≤ clampedGrade δ θ R b ↔
+      ⌈a⌉ ≤ -(R : ℤ) ∨ (⌈a⌉ ≤ R ∧ (⌈a⌉ - θ) * δ ≤ b) := by
+    rw [clampedGrade, ← Int.ceil_le, Int.le_floor, le_max_iff, le_min_iff, ← sub_le_iff_le_add, le_div_iff₀ hδ]
+    norm_cast
   simp [ValuedFiltration.step_comp_eq_threshold_sup, truncateToIntegralFiltration, ValuedFiltration.step_truncate_range, ValuedFiltration.smul_filtration_step (inv_ne_zero (NNReal.coe_pos.1 hδ).ne'), div_inv_eq_mul]
   norm_cast
   split_ifs with h₁ h₂
@@ -217,27 +158,10 @@ theorem clamped_comp_eq_integral_truncate {δ : ℝ≥0} hδ (n : M.F) :
       (le_biSup n.step ((key ((⌈a⌉ - θ) * δ)).2 (.inr ⟨h₂, le_rfl⟩)))
   simp_all
 
-theorem dual_clamped_filtration_step (hδ : 0 < δ) (n' : M.F) {m : ℤ} (low : -(R : ℤ) < m) (high : m ≤ R) :
-    (ValuedFiltration.comp _ (is_filtration_reparam_dual_grade (θ := θ) (R := R) hδ) n').step (1 - m) = ⨆ b > -((m - θ) * δ), n'.step b := by
-  refine iSup_congr fun b ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, clampedGrade δ θ R (-b) = k := by aesop
-  have h := le_clamped_grade_iff (θ := θ) (R := R) hδ (m := m) (a := -b)
-  rw [or_iff_right (by omega), and_iff_right high] at h
-  simp only [Set.mem_ofPred_eq, gt_iff_lt]
-  rw [neg_lt, ← not_le, ← h, not_le, hk]
-  norm_cast
-  omega
+end OppositeFiltrationGrading
 
-end PolynomialFiltrations.OppositeFiltrationGrading
-end Shukta
-end
-open MeasureTheory Filter Topology Polynomial
+open MeasureTheory Filter Topology Polynomial MetricCone CompleteCAT0Space
 open scoped NNReal ENNReal BigOperators
-noncomputable section
-namespace Shukta
-open MetricCone CompleteCAT0Space
-namespace PolynomialFiltrations
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
 
 /-- A pair of opposite filtrations with a common bound for their integer steps. -/
 structure IntegralOppositePair (M : RankedSubspaceSystem.{0} K) where
@@ -248,7 +172,7 @@ structure IntegralOppositePair (M : RankedSubspaceSystem.{0} K) where
   int : IsBoundedIntegralFiltration z R
 namespace IntegralOppositePair
 variable (c : IntegralOppositePair M)
-open OppositeFiltrationGrading in
+open OppositeFiltrationGrading SubspaceSystem.Sub
 private theorem chosen_opposite_step_projectors : OppositeStepProjectors c.z c.z' c.R (exists_opposite_step_projectors c.opposite_pairs c.int).choose :=
   by grind
 theorem second_filtration_is_integral : IsBoundedIntegralFiltration c.z' c.R := OppositeFiltrationGrading.opposite_is_bounded_integral c.opposite_pairs c.int
@@ -257,16 +181,37 @@ def smul (n : ℕ) : IntegralOppositePair M := ⟨(n : ℝ≥0) • c.z, (n : �
 /-- Joins the graded slices of a subspace relative to the two opposite filtrations. -/
 def localAssociatedGradedSubspace ι [Fintype ι] (S : M.Sub ι) : M.Sub ι :=
   ⨆ m : ℤ, ((S ⊓ coordinateProduct fun _ ↦ c.z.step m) ⊔ coordinateProduct fun _ ↦ c.z.step (m + 1)) ⊓ coordinateProduct fun _ ↦ c.z'.step (-m)
-theorem associated_graded_monotone (ι : Type) [Fintype ι] : Monotone (c.localAssociatedGradedSubspace ι) := fun _ _ h ↦ OppositeFiltrationGrading.graded_target_monotone h
-theorem associated_graded_rank_eq (ι : Type) [Fintype ι] (S : M.Sub ι) : RankedSubspaceSystem.subspaceRank (c.localAssociatedGradedSubspace ι S) = RankedSubspaceSystem.subspaceRank S := c.chosen_opposite_step_projectors.preserves_subspace_rank S
-theorem associated_graded_top (ι : Type) [Fintype ι] : c.localAssociatedGradedSubspace ι ⊤ = ⊤ := c.chosen_opposite_step_projectors.image_top_eq_top
-theorem associated_graded_bot (ι : Type) [Fintype ι] : c.localAssociatedGradedSubspace ι ⊥ = ⊥ := c.chosen_opposite_step_projectors.morphism_image_bot
+theorem associated_graded_monotone (ι : Type) [Fintype ι] : Monotone (c.localAssociatedGradedSubspace ι) := fun _ _ h ↦
+  iSup_mono fun _ ↦ inf_le_inf_right _ (sup_le_sup_right (inf_le_inf_right _ h) _)
+theorem associated_graded_rank_eq (ι : Type) [Fintype ι] (S : M.Sub ι) : RankedSubspaceSystem.subspaceRank (c.localAssociatedGradedSubspace ι S) = RankedSubspaceSystem.subspaceRank S := by
+  have := c.chosen_opposite_step_projectors.sum_graded_slice_ranks_eq_rank (-c.R) S
+  rwa [integral_step_eq_top_of_le c.int le_rfl, coordinate_product_top, inf_top_eq, inf_top_eq] at this
+theorem associated_graded_top (ι : Type) [Fintype ι] : c.localAssociatedGradedSubspace ι ⊤ = ⊤ :=
+  RankedSubspaceSystem.eq_of_le_of_rank_ge le_top (c.associated_graded_rank_eq ι ⊤).ge
+theorem associated_graded_bot (ι : Type) [Fintype ι] : c.localAssociatedGradedSubspace ι ⊥ = ⊥ :=
+  (RankedSubspaceSystem.eq_of_le_of_rank_ge bot_le (c.associated_graded_rank_eq ι ⊥).le).symm
 theorem associated_graded_map_le {ι κ : Type} [Fintype ι] [Fintype κ] (t : Matrix κ ι K) (A : M.Sub ι) :
-    (c.localAssociatedGradedSubspace ι A).map t ≤ c.localAssociatedGradedSubspace κ (A.map t) := c.chosen_opposite_step_projectors.map_graded_target_le t A
+    (c.localAssociatedGradedSubspace ι A).map t ≤ c.localAssociatedGradedSubspace κ (A.map t) := by
+  let p := c.chosen_opposite_step_projectors
+  change (gradedTarget c.z c.z' A).map t ≤ gradedTarget c.z c.z' (A.map t)
+  rw [gradedTarget, gradedTarget, RankedSubspaceSystem.matrix_map_iSup]
+  refine iSup_mono fun m ↦ ?_
+  rw [p.graded_slice_eq_projector_image, p.graded_slice_eq_projector_image, ← endomorphism_image_matrix_map_comm]
+  refine endomorphism_image_mono _ ((matrix_map_inf_le _ _ _).trans (inf_le_inf_left _ ?_))
+  rw [p.step_power_eq_projector_image, p.step_power_eq_projector_image, ← endomorphism_image_matrix_map_comm]
+  exact endomorphism_image_mono _ le_top
 theorem associated_graded_comap_le {ι κ : Type} [Fintype ι] [Fintype κ] (t : Matrix κ ι K) (B : M.Sub κ) :
-    c.localAssociatedGradedSubspace ι (B.pullbackTensorValuation t) ≤ (c.localAssociatedGradedSubspace κ B).pullbackTensorValuation t := c.chosen_opposite_step_projectors.graded_target_comap_le t B
+    c.localAssociatedGradedSubspace ι (B.pullbackTensorValuation t) ≤ (c.localAssociatedGradedSubspace κ B).pullbackTensorValuation t :=
+  subspace_map_le_iff_le_pullback.1 ((c.associated_graded_map_le t _).trans
+    (c.associated_graded_monotone _ (subspace_map_le_iff_le_pullback.2 le_rfl)))
 theorem associated_graded_direct_sum {ι κ : Type} [Fintype ι] [Fintype κ] A B :
-    c.localAssociatedGradedSubspace (ι ⊕ κ) (A.degree_direct_sum_of_generated B) = (c.localAssociatedGradedSubspace ι A).degree_direct_sum_of_generated (c.localAssociatedGradedSubspace κ B) := c.chosen_opposite_step_projectors.image_direct_sum_eq A B
+    c.localAssociatedGradedSubspace (ι ⊕ κ) (A.degree_direct_sum_of_generated B) = (c.localAssociatedGradedSubspace ι A).degree_direct_sum_of_generated (c.localAssociatedGradedSubspace κ B) := by
+  let p := c.chosen_opposite_step_projectors
+  change gradedTarget c.z c.z' (A.degree_direct_sum_of_generated B) =
+    (gradedTarget c.z c.z' A).degree_direct_sum_of_generated (gradedTarget c.z c.z' B)
+  refine SubspaceSystem.Sub.ext fun x ↦ ?_
+  simp only [p.mem_graded_target_iff_grade_mem, gradedSlice, GradedSaturation.coordinate_product_const_eq_pow,
+    subspace_pow_sum, generated_direct_sum_inf, ← generated_direct_sum_sup, mem_subspace_direct_sum, forall_and]
 def inducedRankedMorphism : RankedSubspaceSystem.RankPreservingSubspaceMorphism M M where
   gradedTarget ι _ := ⟨c.localAssociatedGradedSubspace ι, c.associated_graded_monotone ι⟩
   preserves_subspace_rank ι _ := c.associated_graded_rank_eq ι
@@ -274,51 +219,52 @@ def inducedRankedMorphism : RankedSubspaceSystem.RankPreservingSubspaceMorphism 
   map_le := c.associated_graded_map_le
   le_comap := c.associated_graded_comap_le
   image_direct_sum_eq := c.associated_graded_direct_sum
-theorem associated_graded_compatible (S : M.Sub Unit) : ValuedFiltration.IsSplitElement c.z c.z' (c.localAssociatedGradedSubspace Unit S) := c.chosen_opposite_step_projectors.graded_target_compatible S
-theorem associated_graded_eq_of_compatible {S} (h : ValuedFiltration.IsSplitElement c.z c.z' S) : c.localAssociatedGradedSubspace Unit S = S := c.chosen_opposite_step_projectors.graded_target_eq_of_compatible h
+theorem associated_graded_compatible (S : M.Sub Unit) : ValuedFiltration.IsSplitElement c.z c.z' (c.localAssociatedGradedSubspace Unit S) :=
+  (c.chosen_opposite_step_projectors.is_split_element_iff_step_decomposition _).2 fun m ↦
+    SubspaceSystem.Sub.endomorphism_image_le_iff.2 fun _ hx ↦ OppositeFiltrationGrading.graded_slice_le_target m S
+      (c.chosen_opposite_step_projectors.mem_graded_target_iff_grade_mem.1 hx m)
+theorem associated_graded_eq_of_compatible {S} (h : ValuedFiltration.IsSplitElement c.z c.z' S) : c.localAssociatedGradedSubspace Unit S = S := by
+  have p := c.chosen_opposite_step_projectors
+  refine RankedSubspaceSystem.eq_of_le_of_rank_ge (iSup_le fun m ↦ ?_) (c.associated_graded_rank_eq Unit S).ge
+  change OppositeFiltrationGrading.gradedSlice c.z c.z' m S ≤ S
+  rw [p.graded_slice_eq_projector_image]
+  exact (SubspaceSystem.Sub.endomorphism_image_mono _ inf_le_left).trans ((p.is_split_element_iff_step_decomposition S).1 h m)
 open ValuedFiltration OppositeFiltrationGrading in
 theorem cone_pairing_associated_graded_eq (x : M.F) : conePairing (c.inducedRankedMorphism.actOnFiltration2 x) c.z = conePairing x c.z := by
-  have key : ∀ S : M.Sub Unit, conePairing (unitStep (gradedTarget c.z c.z' S)) c.z = conePairing (unitStep S) c.z :=
-      fun S ↦ by
-    have h₁ := c.int.pairing_step_eq_sum_inf_rank (gradedTarget c.z c.z' S)
-    rw [c.chosen_opposite_step_projectors.preserves_subspace_rank, Finset.sum_congr rfl fun i _ ↦ c.chosen_opposite_step_projectors.rank_graded_target_inf_step S _] at h₁
-    linarith [c.int.pairing_step_eq_sum_inf_rank S]
+  have p := c.chosen_opposite_step_projectors
+  have key (S : M.Sub Unit) : conePairing (unitStep (gradedTarget c.z c.z' S)) c.z = conePairing (unitStep S) c.z := by
+    have h := c.int.pairing_step_eq_sum_inf_rank (gradedTarget c.z c.z' S)
+    have hr := c.associated_graded_rank_eq Unit S
+    change RankedSubspaceSystem.subspaceRank (gradedTarget c.z c.z' S) = _ at hr
+    simp only [hr, p.rank_graded_target_inf_step] at h
+    exact add_right_cancel (h.trans (c.int.pairing_step_eq_sum_inf_rank S).symm)
   rw [pairing_eq_integral_centered_step, pairing_eq_integral_centered_step]
-  simp only [show ∀ a, (c.inducedRankedMorphism.actOnFiltration2 x).step a = gradedTarget c.z c.z' (x.step a) from fun _ ↦ rfl,
-    key]
+  simp only [show ∀ a, (c.inducedRankedMorphism.actOnFiltration2 x).step a = gradedTarget c.z c.z' (x.step a) from fun _ ↦ rfl, key]
 end IntegralOppositePair
 
+open OppositeFiltrationGrading
 open SubspaceSystem in
 theorem IntegralOppositePair.exists_idempotent_of_opposite_steps (c : IntegralOppositePair M) : ∃ π : ℤ → M.toSubspaceSystem.admissibleEndomorphismAlgebra, (∀ m, π m * π m = π m) ∧
     (∀ m m', m ≠ m' → π m * π m' = 0) ∧ ∑ m ∈ Finset.Icc (-(c.R : ℤ)) c.R, π m = 1 ∧
     (∀ m, Sub.endomorphismImage (π m) ⊤ = c.z.step m ⊓ c.z'.step (-m)) ∧
     (∀ m : ℤ, c.z.step m = ⨆ i ≥ m, Sub.endomorphismImage (π i) ⊤) ∧ (∀ m : ℤ, c.z'.step (-m) = ⨆ i ≤ m, Sub.endomorphismImage (π i) ⊤) ∧
-    ∀ S : M.Sub Unit, ValuedFiltration.IsSplitElement c.z c.z' S ↔ ∀ m, S.endomorphismImage (π m) ≤ S :=
-  ⟨OppositeFiltrationGrading.shiftedMeet _, c.chosen_opposite_step_projectors.grade_projector_idempotent, fun _ _ h ↦ c.chosen_opposite_step_projectors.grade_projectors_mul_eq_zero_of_ne h, c.chosen_opposite_step_projectors.sum_grade_projectors_eq_one,
-    c.chosen_opposite_step_projectors.grade_projector_image_eq_step_inf, c.chosen_opposite_step_projectors.step_eq_iSup_grade_images, c.chosen_opposite_step_projectors.opposite_step_eq_iSup_grade_images, c.chosen_opposite_step_projectors.is_split_element_iff_step_decomposition⟩
-open OppositeFiltrationGrading ValuedFiltration in
-/-- An opposite pair admits an integral approximation that preserves compatibility and has the stated opposite steps inside the truncation radius. -/
-theorem exists_integral_opposite_with_steps {n n' : M.F} (h : IsOppositeFiltration n n') {δ : ℝ≥0} (hδ : δ ≠ 0) (θ : ℝ) (R : ℕ) :
-    ∃ c : IntegralOppositePair M, c.R = R ∧ c.z = truncateToIntegralFiltration R ((δ⁻¹ • n).translateLevels θ) ∧
-      (∀ S, IsSplitElement n n' S → IsSplitElement c.z c.z' S) ∧
-      ∀ m : ℤ, -(R : ℤ) < m → m ≤ R → c.z'.step (1 - m) = ⨆ b > -((m - θ) * δ), n'.step b := by
-  have base_error_le_comparison_error := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hδ)
-  have hφ := is_filtration_reparam_clamped_grade (θ := θ) (R := R) base_error_le_comparison_error
-  have hφ' := is_filtration_reparam_dual_grade (θ := θ) (R := R) base_error_le_comparison_error
-  rw [← clamped_comp_eq_integral_truncate base_error_le_comparison_error n]
-  exact ⟨⟨_, _, R, h.comp _ hφ hφ', (clamped_comp_eq_integral_truncate base_error_le_comparison_error n ▸ truncate_to_integral_is_bounded R _)⟩, rfl, rfl, fun S hS ↦ h.is_split_element_comp_reflect _ hφ hφ' hS,
-    fun m lo hi ↦ dual_clamped_filtration_step base_error_le_comparison_error n' lo hi⟩
+    ∀ S : M.Sub Unit, ValuedFiltration.IsSplitElement c.z c.z' S ↔ ∀ m, S.endomorphismImage (π m) ≤ S := by
+  have p := c.chosen_opposite_step_projectors
+  exact ⟨_, p.grade_projector_idempotent, fun _ _ ↦ p.grade_projectors_mul_eq_zero_of_ne,
+    p.sum_grade_projectors_eq_one, p.grade_projector_image_eq_step_inf, p.step_eq_iSup_grade_images,
+    p.opposite_step_eq_iSup_grade_images, p.is_split_element_iff_step_decomposition⟩
 open ValuedFiltration in
 theorem exists_common_cell_realization {n n' : M.F} (h : IsOppositeFiltration n n') {δ : ℝ≥0} (hδ : δ ≠ 0) θ R :
     ∃ c : IntegralOppositePair M, c.R = R ∧ c.z = truncateToIntegralFiltration R ((δ⁻¹ • n).translateLevels θ) ∧
-      ∀ S, IsSplitElement n n' S → IsSplitElement c.z c.z' S :=
-  (exists_integral_opposite_with_steps h hδ θ R).imp fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
-end PolynomialFiltrations
-namespace DigitFiltrations
-export PolynomialFiltrations (IntegralOppositePair)
-end DigitFiltrations
-namespace PolynomialFiltrations
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
+      ∀ S, IsSplitElement n n' S → IsSplitElement c.z c.z' S := by
+  have hp : 0 < (δ : ℝ) := by positivity
+  have hf := is_filtration_reparam_clamped_grade (θ := θ) (R := R) hp
+  have hf' : ValuedFiltration.IsAdmissibleReindexing fun a ↦ -clampedGrade δ θ R (-a) := by
+    obtain ⟨hm, C, hC⟩ := hf
+    exact ⟨fun _ _ h ↦ neg_le_neg (hm (neg_le_neg h)), C, fun a ↦ by simpa using hC (-a)⟩
+  have he := clamped_comp_eq_integral_truncate (θ := θ) (R := R) hp n
+  exact ⟨⟨_, _, R, h.comp _ hf hf', he ▸ truncate_to_integral_is_bounded R _⟩, rfl, he,
+    fun _ ↦ h.is_split_element_comp_reflect _ hf hf'⟩
 
 /-- The product filtration with the shift in each coordinate given by its index. -/
 def shiftedFiltrationProduct (z : M.F) q := coordinateFiltrationProduct fun i : Fin q ↦ z.translateLevels (i : ℕ)
@@ -416,52 +362,29 @@ def familyDivisorDegree (𝔟 : SaturatedGradedFamily M) := ∑ v, 𝔟.finiteJe
 /-- The sum of a filtered family's local jet pairings less its integrated degree defect. -/
 def divisorDegree (c : FiniteGradedFamilyFiltration M) := ∑ v, c.finiteJetPairing (D.g v) (D.z v) (D.R v) - c.degreeDefect
 end DivisorFiltrationData
-end PolynomialFiltrations
-end Shukta
-end
-namespace Shukta.PolynomialFiltrations
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {n : ℕ} {U : Fin n → M.Sub Unit}
+
+section
+variable {n : ℕ} {U : Fin n → M.Sub Unit}
   {T : Matrix (Fin n) (Fin n) K}
 
-private theorem matrix_action_coord_as_sum (x : Fin n → M.W) (i : Fin n) :
-    (fun _ : Unit ↦ generated_subspace_action M.W T x i) = ∑ j, T i j • fun _ : Unit ↦ x j := by
-  aesop
+private theorem map_coordinate_product_le_of_support {m : ℕ} {V : Fin m → M.Sub Unit} {A : Matrix (Fin m) (Fin n) K}
+    (h : ∀ i j, A i j ≠ 0 → U j ≤ V i) : (coordinateProduct U).map A ≤ coordinateProduct V := by
+  rintro _ ⟨x, hx, rfl⟩
+  refine (mem_coordinate_product_iff _ _).2 fun i ↦ ?_
+  rw [show (fun _ : Unit ↦ generated_subspace_action M.W A x i) = ∑ j, A i j • fun _ : Unit ↦ x j by aesop]
+  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  by_cases hz : A i j = 0
+  · simp [hz]
+  exact Submodule.smul_mem _ _ (h i j hz ((mem_coordinate_product_iff _ _).1 hx j))
 
 theorem triangular_map_coordinate_product_le (hU : Monotone U) (hT : ∀ i j, i < j → T i j = 0) :
-    (coordinateProduct U).map T ≤ coordinateProduct U := by
-  rintro _ ⟨x, hx, rfl⟩
-  refine (mem_coordinate_product_iff U _).2 fun i ↦ ?_
-  rw [matrix_action_coord_as_sum]
-  refine Submodule.sum_mem _ fun j _ ↦ ?_
-  rcases le_or_gt j i with hj | hj
-  · exact Submodule.smul_mem _ _ (hU hj ((mem_coordinate_product_iff U x).1 hx j))
-  simp_all
+    (coordinateProduct U).map T ≤ coordinateProduct U :=
+  map_coordinate_product_le_of_support fun i j h ↦ hU (le_of_not_gt (h ∘ hT i j))
 
-theorem triangular_comap_coordinate_product (hU : Monotone U) (hT : ∀ i j, i < j → T i j = 0) (hd : ∀ i, T i i ≠ 0) :
-    (coordinateProduct U).pullbackTensorValuation T = coordinateProduct U := by
-  refine le_antisymm (fun x hx ↦ (mem_coordinate_product_iff U x).2 fun i ↦ ?_)
-    fun x hx ↦ triangular_map_coordinate_product_le hU hT ⟨x, hx, rfl⟩
-  have hy := (mem_coordinate_product_iff U _).1 hx
-  induction i using WellFoundedLT.induction with
-  | _ i ih =>
-    have hi := hy i
-    rw [matrix_action_coord_as_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at hi
-    have hs := (Submodule.add_mem_iff_left _ (by
-      refine Submodule.sum_mem _ fun j hj ↦ ?_
-      rcases lt_or_gt_of_ne (Finset.ne_of_mem_erase hj) with h | h
-      · exact Submodule.smul_mem _ _ (hU h.le (ih j h))
-      simp_all)).1 hi
-    simpa [hd i] using Submodule.smul_mem _ (T i i)⁻¹ hs
+end
 
-end Shukta.PolynomialFiltrations
-open Polynomial hiding map_map
-open scoped BigOperators
-noncomputable section
-namespace Shukta
-namespace PolynomialFiltrations
 namespace PolynomialFamilyGeneration
 open SubspaceSystem.Sub RankedSubspaceSystem GradedMatrixCalculus
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
 
 variable {U : ℕ → M.Sub Unit}
 
@@ -469,12 +392,8 @@ variable {U : ℕ → M.Sub Unit}
 def coordinateProductFamily (U : ℕ → M.Sub Unit) : GradedSubspaceFamily M := fun e ↦ coordinateProduct fun j : Fin e ↦ U j
 
 theorem triangular_map_coordinate_family_le (hU : Monotone U) {e e'} {T : Matrix (Fin e') (Fin e) K}
-    (hT : ∀ (i : Fin e') (j : Fin e), (i : ℕ) < j → T i j = 0) : (coordinateProductFamily U e).map T ≤ coordinateProductFamily U e' := by
-  rintro _ ⟨x, hx, rfl⟩
-  refine (mem_coordinate_product_iff _ _).2 fun i ↦ ?_
-  rw [show (fun _ : Unit ↦ generated_subspace_action M.W T x i) = ∑ j, T i j • fun _ : Unit ↦ x j by aesop]
-  refine Submodule.sum_mem _ fun j _ ↦ (lt_or_ge (i : ℕ) j).elim (fun h ↦ by simp_all) fun h ↦ ?_
-  exact Submodule.smul_mem _ _ (hU h ((mem_coordinate_product_iff _ x).1 hx j))
+    (hT : ∀ (i : Fin e') (j : Fin e), (i : ℕ) < j → T i j = 0) : (coordinateProductFamily U e).map T ≤ coordinateProductFamily U e' :=
+  map_coordinate_product_le_of_support fun i j h ↦ hU (le_of_not_gt (h ∘ hT i j))
 
 theorem trunc_map_coordinate_product_family_le (hU : Monotone U) (q e : ℕ) : (coordinateProductFamily U e).map (trunc K q e) ≤ coordinateProductFamily U q := 
   triangular_map_coordinate_family_le hU fun _ _ h ↦ by grind [trunc]
@@ -485,9 +404,11 @@ theorem coordinate_family_linear_mul_stable (hU : Monotone U) : (coordinateProdu
 theorem coordinate_family_comap_of_beta_ne (hU : Monotone U) α {β} (hβ : β ≠ 0) e :
     (coordinateProductFamily U (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e) = coordinateProductFamily U e := by
   refine le_antisymm (fun x hx ↦ ?_) (subspace_map_le_iff_le_pullback.1 (coordinate_family_linear_mul_stable hU α β e))
-  refine (triangular_comap_coordinate_product (T := .of fun i j : Fin e ↦ linearPolynomialMulMatrix α β e i.castSucc j) (fun _ _ h ↦ hU h)
-    (fun i j h ↦ by simp [linearPolynomialMulMatrix, Fin.val_ne_of_ne h.ne, show (i : ℕ) ≠ j + 1 by omega])
-      fun i ↦ by simp [linearPolynomialMulMatrix, hβ]).le <| (mem_coordinate_product_iff _ _).2 fun i ↦ (mem_coordinate_product_iff _ _).1 hx i.castSucc
+  have h := triangular_map_coordinate_family_le (T := betaScaledLeftInverse α β e) hU
+    (fun _ _ hij ↦ by simp [betaScaledLeftInverse, hij.not_ge]) ⟨_, hx, rfl⟩
+  rw [generated_action_apply_apply_eq_mul, linear_mul_beta_left_inverse_mul, generated_subspace_action_smul,
+    LinearMap.smul_apply, generated_subspace_action_one_apply] at h
+  simpa [hβ, smul_smul] using (coordinateProductFamily U e).1.smul_mem (β ^ e)⁻¹ h
 
 theorem coordinate_family_eq_comap_trunc (hU : Monotone U) {q} (hq : U q = ⊤) e :
     coordinateProductFamily U e = (coordinateProductFamily U q).pullbackTensorValuation (trunc K q e) := by
@@ -513,26 +434,8 @@ theorem chart_family_eq_jet_comap (hg : g.det ≠ 0) (hU : Monotone U) {q} (hq :
 open Finset in
 theorem linear_mul_matrix_mul_substitution (hg : g.det ≠ 0) α β e : linearPolynomialMulMatrix α β e * homogeneousSubstitutionMatrix g e = homogeneousSubstitutionMatrix g (e + 1) *
     linearPolynomialMulMatrix ((α * g 1 1 - β * g 1 0) / g.det) ((g 0 0 * β - g 0 1 * α) / g.det) e := by
-  set a := (α * g 1 1 - β * g 1 0) / g.det
-  set b := (g 0 0 * β - g 0 1 * α) / g.det
-  have hL : C α * X + C β = rowLinearPolynomial g 0 * C a + rowLinearPolynomial g 1 * C b := by
-    obtain ⟨h1, h2⟩ : a * g 0 0 + b * g 1 0 = α ∧ a * g 0 1 + b * g 1 1 = β := by
-      constructor <;> (simp only [a, b]
-                       field_simp
-                       rw [Matrix.det_fin_two]
-                       ring)
-    rw [← h1, ← h2]
-    simp [rowLinearPolynomial, map_add]
-    ring
-  ext i j
-  rw [linear_mul_matrix_eq_polynomial_mul, show homogeneousSubstitutionMatrix g e = componentwiseSubmodule _ e from rfl, polynomial_mul_matrix_mul_coeff_columns _ (nat_degree_row_basis_lt g)]
-  have hm (k : Fin (e + 1)) : linearPolynomialMulMatrix a b e k j = (if k = j.succ then a else 0) + if k = j.castSucc then b else 0 := by
-    grind [linearPolynomialMulMatrix]
-  simp only [Matrix.mul_apply, hm, mul_add, mul_ite, mul_zero, sum_add_distrib, sum_ite_eq',
-    mem_univ, ite_true, componentwiseSubmodule, homogeneousSubstitutionMatrix]
-  rw [← coeff_mul_C, ← coeff_mul_C, ← coeff_add, Fin.val_succ, Fin.val_castSucc,
-    show e + 1 - 1 - (j + 1 : ℕ) = e - 1 - j by omega, show e + 1 - 1 - (j : ℕ) = e - 1 - j + 1 by omega, hL]
-  ring_nf
+  rw [GradedSaturation.substitution_mul_linear_matrix]
+  congr 2 <;> field_simp <;> rw [Matrix.det_fin_two] <;> ring
 
 theorem chart_family_linear_mul_stable (hg : g.det ≠ 0) (hU : Monotone U) : (chartTransformedFamily g U).IsLinearMulStable := fun α β e ↦ by
   rw [chartTransformedFamily, chartTransformedFamily, subspace_map_map_eq_mul, linear_mul_matrix_mul_substitution hg, ← subspace_map_map_eq_mul]
@@ -548,6 +451,10 @@ theorem chart_family_linear_comap_eq (hg : g.det ≠ 0) (hU : Monotone U) {α β
 
 end PolynomialFamilyGeneration
 end PolynomialFiltrations
+
+namespace DigitFiltrations
+export PolynomialFiltrations (IntegralOppositePair)
+end DigitFiltrations
 end Shukta
 end
 end

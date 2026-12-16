@@ -41,12 +41,8 @@ theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria)
         ∑ m ∈ range n, digitWeightPairing p (restrictToDigitInterval p (scaledDiagonalScore N (a - c) m)) (restrictToDigitInterval p fun μ ↦ min t μ.toNNReal) +
         N.card * t * conePairing (kernelPartitionFiltration W (commonRefinement L Z')) y₀ - 3 * t * excessGapTotalValuation p n N a c / (N.card - 2) ≤
       asymptoticJetPairing (primePointEmbedding (K := PrimeFieldClosure p) p v) (t • kernelPartitionFiltration W (commonRefinement L Z')) (shiftedPairProfileConv S n N a c y₀ E₁ E₂) := by
-  have := @exists_const_projPairing_approx_lower
-  specialize @this ..
-  -- Start with hac so Lean infers the two profiles from their interleaving.
-  rotate_left 19
-  assumption'
-  choose K lowerBound using this
+  choose K lowerBound using
+    exists_const_projPairing_approx_lower S hW ha hc hac hk hE statusFlagWeight hF t hZ'
   unfold shiftedPairProfileConv excessGapTotalValuation ProjectiveDerivativeLowerBound.restrictedProfileDiffSum at *
   setm _ ≤ asymptoticJetPairing ?s ?x (primePointComplexFourierKernel N ?input)
   have fixed w := const (w ∈ N) hy₀.2
@@ -65,8 +61,8 @@ theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria)
     assembled_cell_kernel_properties S hW hk hE meas disj (cover ▸ subset_iUnion U) γ tailZero residual
 
   -- Apply the same objective bound before and after inserting the test point.
-  have obj M z := le_trans (add_le_add_left (cellBound M z) _) $
-    objective_add_le_box M z cellFin (prime_point_complex_kernel_properties N fun _ ↦ y₀).fin
+  have obj M z := objective_add_le_box M z cellFin (prime_point_complex_kernel_properties N fun _ ↦ y₀).fin
+  grewrite [← cellBound] at obj
   specialize energy v
   rewrite [← eval, norm_completed_filtration_eval] at energy
   have := le_trans energy (obj ..)

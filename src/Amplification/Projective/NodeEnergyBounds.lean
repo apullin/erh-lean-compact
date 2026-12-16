@@ -12,6 +12,7 @@ open scoped NNReal
 noncomputable section
 namespace ShuktaAnalysis
 open Shukta DigitFiltrations DigitFiltrationSynthesis MetricCone PolynomialFiltrations Cone ShiftDigitProfiles ShiftProfilePairing
+open DigitProfilePairing DigitProfileIntegration IsBoundedMeasurableWeight Finset MeasureTheory FiniteGradedFamilyFiltration CompletedFamilyFiltration RestrictedDigitIntegrals ProjectiveDigit ShiftedLatticeFiltration DigitProbability FlatWindowPairing Matrix Real
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (exteriorLabel : FiltrationMatrixInput D)
 
@@ -21,38 +22,26 @@ def scaledNodeGapEnergy (N : Finset (OnePoint (ZMod p))) (t lam e : ℝ) (om : �
     (1 / 2 : ℝ) * (((scaledLimitDigitScore N (fun _ i ν ↦ t.toNNReal * (upperEnvelopeDigitProfile t lam e om n i ν - lowerEnvelopeDigitProfile t lam e om n i ν)) m μ : ℝ)) ^ 2 -
       ((scaledDiagonalScore N (fun _ i ν ↦ t.toNNReal * (upperEnvelopeDigitProfile t lam e om n i ν - lowerEnvelopeDigitProfile t lam e om n i ν)) m μ : ℝ)) ^ 2) ∂logDigitMeasure p
 
-theorem canonical_node_basis_is_frame {n} (E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)) w :
-    IsProjectiveAdaptedBasis E₁ E₂ w (projectiveLinearDigit E₁ E₂ w) (projectiveComplementDigit E₁ E₂ w) :=
-  ⟨_, (projective_frame_matrix_is_unit _ w).map Matrix.detMonoidHom, by
-    simp [projective_frame_matrix_rows]
-    use 1
-    simp⟩
-
-theorem bounded_digit_profile_scale {n : ℕ} {a} (ha : IsBoundedDecreasingDigitProfile n a) (c : ℝ≥0) : IsBoundedDecreasingDigitProfile n (c • a) :=
-  bounded_decreasing_profile_smul ha c
-
 theorem profile_pairing_symm n a b : limitTowerPairing p n a b = limitTowerPairing p n b a := by
-  simp [limitTowerPairing, digitWeightPairing, mul_comm]
+  simp [limitTowerPairing, digit_weight_pairing_comm]
 
-theorem profile_pairing_add_left {n : ℕ} {a b c} (ha : IsBoundedDecreasingDigitProfile n a) (hb : IsBoundedDecreasingDigitProfile n b) (hc : IsBoundedDecreasingDigitProfile n c) :
-    limitTowerPairing p n (fun i μ ↦ a i μ + b i μ) c = limitTowerPairing p n a c + limitTowerPairing p n b c :=
-    open DigitProfilePairing in by
+theorem profile_pairing_add_left {n a b c} (ha : IsBoundedDecreasingDigitProfile n a) (hb : IsBoundedDecreasingDigitProfile n b) (hc : IsBoundedDecreasingDigitProfile n c) :
+    limitTowerPairing p n (fun i μ ↦ a i μ + b i μ) c = limitTowerPairing p n a c + limitTowerPairing p n b c := by
   unfold limitTowerPairing
-  rw [← Finset.sum_add_distrib]
+  rw [← sum_add_distrib]
   congr!
   erw [restrict_digit_interval_add]
   apply_rules [digit_weight_pairing_add_left, is_small_bias_of_profile_slice]
 
 /-- For ordered profiles the sum of their squared norms is half the sum of the squared norm of their sum and difference. -/
-theorem digit_pairing_parallelogram_of_le {f g : ℝ → ℝ≥0} (hf : Measurable f) (hfb : ∃ B : ℝ≥0, ∀ μ, f μ ≤ B) (hg : Measurable g)
-    (hgb : ∃ B : ℝ≥0, ∀ μ, g μ ≤ B) (hgf : ∀ μ ∈ openDigitInterval p, g μ ≤ f μ) :
-    digitWeightPairing p (restrictToDigitInterval p f) (restrictToDigitInterval p f) + digitWeightPairing p (restrictToDigitInterval p g) (restrictToDigitInterval p g) =
-      digitWeightPairing p (restrictToDigitInterval p (f + g)) (restrictToDigitInterval p (f + g)) / 2 + digitWeightPairing p (restrictToDigitInterval p (f - g)) (restrictToDigitInterval p (f - g)) / 2 :=
-    open DigitProfilePairing in by
-  rcases DigitProfileIntegration.IsBoundedMeasurableWeight.subtractProfiles
-    ⟨hf, hfb⟩ ⟨hg, hgb⟩ with ⟨hd, hdb⟩
-  simp (disch := apply_rules [IsSupportedDigitWeight.add, is_small_bias_restrict_of_bounded])
-    [restrict_digit_interval_add, restrict_digit_add_tsub_of_le hgf,
+theorem digit_pairing_parallelogram_of_le {n F G} (hF : IsBoundedDecreasingDigitProfile n F) (hG : IsBoundedDecreasingDigitProfile n G)
+    (hGF : ∀ m, ∀ μ ∈ openDigitInterval p, G m μ ≤ F m μ) :
+    limitTowerPairing p n F F + limitTowerPairing p n G G = limitTowerPairing p n (F + G) (F + G) / 2 + limitTowerPairing p n (F - G) (F - G) / 2 := by
+  simp [limitTowerPairing, sum_div, ← sum_add_distrib]
+  congr 1 with m
+  rcases (prefixAggregate hF m).subtractProfiles (prefixAggregate hG m) with ⟨hd, hdb⟩
+  simp (disch := apply_rules [IsSupportedDigitWeight.add, is_small_bias_of_profile_slice, is_small_bias_restrict_of_bounded])
+    [restrict_digit_interval_add, restrict_digit_add_tsub_of_le (hGF m),
       digit_weight_pairing_add_left, supported_digit_weight_pairing_add_right]
   ring
 
@@ -66,23 +55,20 @@ theorem sum_node_pairing_le_energy_bound (hW : HasExplicitDigitIntervalCriteria)
     ∑ v ∈ N, (CompletedFamilyFiltration.asymptoticJetPairing (primePointEmbedding (K := PrimeFieldClosure p) p v)
         (t.toNNReal • projectiveDigitPair exteriorLabel n (upperEnvelopeDigitProfile t lam e om n) (lowerEnvelopeDigitProfile t lam e om n) firstDigitInput secondDigitInput v) w - t * conePairing T.β.η w) - w.degreeDefect ≤
       radialNorm w ^ 2 / 2 + (1 / 2) * (lam ^ 2 * (limitTowerPairing p n (backwardShiftDigitAverage t lam e om) (backwardShiftDigitAverage t lam e om) +
-        limitTowerPairing p n (forwardShiftDigitAverage e om) (forwardShiftDigitAverage e om)) + scaledNodeGapEnergy N t lam e om n + 10 * lam ^ 2 * M * ε₁) :=
-    open MeasureTheory DigitProfileIntegration IsBoundedMeasurableWeight
-      FiniteGradedFamilyFiltration CompletedFamilyFiltration Finset in by
+        limitTowerPairing p n (forwardShiftDigitAverage e om) (forwardShiftDigitAverage e om)) + scaledNodeGapEnergy N t lam e om n + 10 * lam ^ 2 * M * ε₁) := by
   subst k
   rcases shift_envelopes_bounded_decreasing h with ⟨hp, hq, hu, hv⟩
   rcases shift_averages_bounded_decreasing h with ⟨ha, hb⟩
   rcases le_of_lt $ long_scale_pos h with hl
-  set s := t.toNNReal
 
   -- Compare the complex kernel X with the scaled approximation Y.
   rcases prime_point_complex_kernel_properties N $
-    s • projectiveDigitPair exteriorLabel n _ _ firstDigitInput secondDigitInput with H
+    t.toNNReal • projectiveDigitPair exteriorLabel n _ _ firstDigitInput secondDigitInput with H
   set X := primePointComplexFourierKernel N _
   let Y := lam.toNNReal • T.β.η
   rcases H.le w hw with hObjective
-  rcases le_trans (T.upper_kernel_slope_lower_bound N hNN rfl _ _
-    fun _ _ ↦ canonical_node_basis_is_frame ..) $ H.le _ T.β.has_finite_degree with hSlope
+  rcases le_trans (T.upper_kernel_slope_lower_bound N hNN rfl (projectiveLinearDigit firstDigitInput secondDigitInput) (projectiveComplementDigit firstDigitInput secondDigitInput)
+    fun v _ ↦ ⟨_, (projective_frame_matrix_is_unit _ v).map detMonoidHom, by simp [projective_frame_matrix_rows]; use 1; simp⟩) $ H.le _ T.β.has_finite_degree with hSlope
   rcases cone_pairing_sub_le_norm_mul_dist w X Y with hPairing
   rcases dist_sq_eq_norm_sq_sub_pairing X Y with hDist
 
@@ -94,50 +80,44 @@ theorem sum_node_pairing_le_energy_bound (hW : HasExplicitDigitIntervalCriteria)
       show _ ≤ x ^ 2 + (10 * M - 2) * ε₁ by nlinarith [two_mul_le_add_sq x 1] with hNorm
 
   -- Split the kernel energy into the two Fourier profiles and the gap term.
-  rcases fun _ ↦ bounded_digit_profile_scale hu s with upper
-  rcases fun _ ↦ bounded_digit_profile_scale hv s with lower
+  rcases fun _ ↦ bounded_decreasing_profile_smul hu t.toNNReal with upper
+  rcases fun _ ↦ bounded_decreasing_profile_smul hv t.toNNReal with lower
   rcases fun _ i μ hm ↦
-    And.imp (mul_le_mul' le_rfl) (mul_le_mul' le_rfl)
-      (digit_profile_pairs_interlace h i $ projective_grid_center_pos hW hm).2.1 with interlace
+    (digit_profile_pairs_interlace h i $ projective_grid_center_pos hW hm).2.1.imp (mul_le_mul' le_rfl) (mul_le_mul' le_rfl) with interlace
   rcases real_kernel_norm_sq_le_profile_energy exteriorLabel upper lower
-    (fun v i μ u ↦ (interlace v i μ u).1) hDualEntire
-    (DigitProbability.indep_const_of_local hDualEntire.1)
-    (fun _ _ ↦ ShiftedLatticeFiltration.zero_fixed_by_stabilizer _) default with E
-  simp [↓← fourier_profile_energy_split hW upper lower interlace, ProjectiveDigit.fiber_zero_family] at E
+    (interlace · · · · |>.1) hDualEntire
+    (indep_const_of_local hDualEntire.1)
+    (fun _ _ ↦ zero_fixed_by_stabilizer _) default with E
+  simp [↓← fourier_profile_energy_split hW upper lower interlace, fiber_zero_family, digit_pairing_parallelogram_of_le
+      (upper_fourier_profile_bounded_decreasing hW upper lower interlace)
+      (lower_fourier_profile_bounded_decreasing hW upper lower interlace)
+      (fourier_profiles_interleave hW upper lower interlace · · · |>.1)] at E
 
   -- Apply the parallelogram identity at each digit, then identify the sum and difference.
   rcases E.trans_eq $ congrArg (· + _) $ .trans (by
-      simp [limitTowerPairing, sum_div, ← sum_add_distrib]
-      apply sum_congr rfl
-      simp
-      intro m hm
-      rcases prefixAggregate
-        (upper_fourier_profile_bounded_decreasing hW upper lower interlace) m with ⟨a, b⟩
-      rcases prefixAggregate
-        (lower_fourier_profile_bounded_decreasing hW upper lower interlace) m with ⟨c, d⟩
-      rw [digit_pairing_parallelogram_of_le a b c d
-        fun μ u ↦ (fourier_profiles_interleave hW upper lower interlace m μ u).1]
-      · congr 2
-        all_goals
-          apply RestrictedDigitIntegrals.restricted_digit_pairing_congr_mul
-          intro μ u
-          dsimp
-        · simp [↓fourier_profiles_add_eq_input_mass upper lower interlace m μ u, nsmul_eq_mul,
-            h.long_scale_eq_count_mul_short, Real.toNNReal_mul]
-          ring
-        · erw [fourier_profiles_sub_eq_diagonal_score upper lower interlace m μ u,
-            finite_node_gap_eq_scaled_profile hW h N rfl m hm u]
+      congr 2
+      all_goals
+        apply sum_congr rfl
+        simp
+        intro m hm
+        apply restricted_digit_pairing_congr_mul
+        intro μ u
+        dsimp
+      · simp [↓fourier_profiles_add_eq_input_mass upper lower interlace m μ u,
+          h.long_scale_eq_count_mul_short, toNNReal_mul]
+        ring
+      · erw [fourier_profiles_sub_eq_diagonal_score upper lower interlace m μ u,
+          finite_node_gap_eq_scaled_profile hW h N rfl m hm u]
     ) $ profile_pairing_sum_sq_identity hW h with hKernel
 
   -- Expand the profile pairings so the mixed terms cancel.
   simp (disch := apply_rules [bounded_decreasing_digit_profile_add])
     [scaledNodeGapEnergy, fourierProfileEnergyGap, integral_const_mul, mul_sum, mul_tsub,
       backwardShiftDigitAverage, forwardShiftDigitAverage, ↓profile_pairing_add_left,
-      profile_pairing_symm n _ (fun i μ ↦ _ + _), profile_pairing_symm,
+      profile_pairing_symm n _ fun i μ ↦ _ + _, profile_pairing_symm,
       ← prime_point_complex_kernel_eval, projective_assembly_smul_profiles _ hu hv _ hDualEntire,
       hx, Y, radial_norm_smul, cone_pairing_comm, ↓cone_pairing_smul_right,
-      norm_completed_filtration_eval, divisorDegree, invFun_prime_field_point_apply,
-      sum_sub_distrib, nsmul_eq_mul, ← mul_assoc, ← h.long_scale_eq_count_mul_short] at *
+      norm_completed_filtration_eval, divisorDegree, ← mul_assoc, ← h.long_scale_eq_count_mul_short] at *
   linarith! [two_mul_le_add_sq (radialNorm w) $ dist X Y,
     mul_le_mul_of_nonneg_left hNorm $ sq_nonneg lam, mul_le_mul_of_nonneg_left hSlope hl]
 

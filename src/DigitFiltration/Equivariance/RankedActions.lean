@@ -48,15 +48,13 @@ structure EquivariantRankEmbedding (a : SubspaceSystemAction G M) (b : SubspaceS
 variable {a : SubspaceSystemAction G M} {b : SubspaceSystemAction G N} {c : SubspaceSystemAction G P}
 def EquivariantRankMorphism.actOnFiltration2 (d : EquivariantRankMorphism a b) (x : M.F) : N.F := d.toRankPreservingSubspaceMorphism.actOnFiltration2 x
 def EquivariantRankEmbedding.actOnFiltration2 (i : EquivariantRankEmbedding a b) (x : M.F) : N.F := RankedSubspaceSystem.mapFiltration i.hom (i.subspaceRank Unit) x
-theorem hom_app_direct_sum_subspace (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) {ι κ : Type} [Fintype ι] [Fintype κ] (A : M.Sub ι)
-    (B : M.Sub κ) : φ.app (ι ⊕ κ) (A.degree_direct_sum_of_generated B) = (φ.app ι A).degree_direct_sum_of_generated (φ.app κ B) := φ.subspace_hom_app_direct_sum A B
 def EquivariantRankEmbedding.inducedRankedMorphism (i : EquivariantRankEmbedding a b) : EquivariantRankMorphism a b where
   gradedTarget ι _ := ⟨i.hom.app ι, OrderHomClass.mono (i.hom.app ι)⟩
   preserves_subspace_rank := i.subspaceRank
   image_top_eq_top ι _ := (i.hom.app ι).map_top'
   map_le t A := (i.hom.app_map_eq t A).ge
   le_comap t B := (i.hom.app_pullback_eq t B).le
-  image_direct_sum_eq A B := hom_app_direct_sum_subspace i.hom A B
+  image_direct_sum_eq A B := i.hom.subspace_hom_app_direct_sum A B
   commutes_with_action := i.commutes_with_action
 @[simp] theorem EquivariantRankEmbedding.induced_morphism_filtration_eq (i : EquivariantRankEmbedding a b) (x) : i.inducedRankedMorphism.actOnFiltration2 x = i.actOnFiltration2 x := rfl
 def EquivariantRankMorphism.trans (d : EquivariantRankMorphism a b) (d' : EquivariantRankMorphism b c) : EquivariantRankMorphism a c where
@@ -102,8 +100,7 @@ variable (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Uni
 theorem isometry_rank_hom_filtration_map : Isometry (RankedSubspaceSystem.mapFiltration φ h) := RankedSubspaceSystem.isometry_map_filtration φ h
 theorem isometric_hom_map_innerProd_eq (x y) : conePairing (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) = conePairing x y := RankedSubspaceSystem.map_filtration_pairing φ h x y
 theorem rank_hom_filtration_norm (x) : radialNorm (RankedSubspaceSystem.mapFiltration φ h x) = radialNorm x := by
-  have e := (isometry_rank_hom_filtration_map φ h).dist_eq x 0
-  rwa [RankedSubspaceSystem.map_filtration_zero] at e
+  simpa [radialNorm, RankedSubspaceSystem.map_filtration_zero] using (isometry_rank_hom_filtration_map φ h).dist_eq x 0
 theorem map_filtration_convolution (x y) : RankedSubspaceSystem.mapFiltration φ h (x ⊞₂ y) = RankedSubspaceSystem.mapFiltration φ h x ⊞₂ RankedSubspaceSystem.mapFiltration φ h y :=
   RankedSubspaceSystem.map_filtration_convolution φ h x y
 theorem map_filtration_smul (t : ℝ≥0) (x) : RankedSubspaceSystem.mapFiltration φ h (t • x) = t • RankedSubspaceSystem.mapFiltration φ h x :=
@@ -223,7 +220,6 @@ private structure IsSequenceVarianceCenter (x : ℕ → X) (p : X) : Prop where
   dist_eq : ∀ i, dist p (x i) = dist p (x 0)
   var : ∀ y r, (∀ᶠ i in atTop, dist y (x i) ≤ r) → dist y p ^ 2 + dist p (x 0) ^ 2 ≤ r ^ 2
 
-omit [CompleteCAT0Space X] in
 theorem IsSwapInvariantSequence.realization_norm_eq (h : IsSwapInvariantSequence x) (i : ℕ) : radialNorm (x i) = radialNorm (x 0) := by
   rcases h 0 i with ⟨f, hf, hs, hx⟩
   have := hs 0 0
@@ -364,8 +360,6 @@ private theorem box_smul_parallel_add (a t : ℝ≥0) :
 end FlatLocus
 
 
-namespace IsAsymptoticTranslationMap
-end IsAsymptoticTranslationMap
 end Cone
 variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K}
 theorem isNonemptyClosedGeodesicConvex_split {n n' : M.F} (h : ValuedFiltration.IsOppositeFiltration n n') : IsNonemptyClosedGeodesicConvex {z | ValuedFiltration.IsSplitAlongFiltration n n' z} :=
