@@ -35,3 +35,4 @@ timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
 2026-12-16T11:04:26Z,r33,299,312606,5136270,-122653,"21 refactors (+, first mixed-fleet cycle; NFT open) + 62 MetaGolfer round-2; 1 race lemma restored, 2 reverted; overnight 3-CPU cap; axioms std-3"
 2026-12-16T12:50:57Z,r34,299,306957,5054541,-81729,"31 refactors (+), harvested+built under the overnight 3-CPU cap; axioms std-3"
 2026-12-16T14:39:27Z,r35,299,305919,5038353,-16188,"6 refactors (overnight +, capped); axioms std-3"
+2026-12-16T16:31:00Z,r36,299,303431,4995377,-42976,"13 refactors (+); CompletedActions reverted (rfl-status change broke a downstream simp), ProfileInterlacing deferred; axioms std-3"

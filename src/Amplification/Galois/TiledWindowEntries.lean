@@ -57,32 +57,32 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
   let t := tiledWindowProfile e η h l j1 j2
   let Q := T ^ c1
   let M (j : ℤ) := F j * I * Real.log q + F j * Q
-  have he : IsTiledWindowKernel η e := is_tiled_kernel_iter_trim_tent hη hContEps (by linarith)
   have hS := hreg.1.1
   have hS1 : 1 ≤ S := by linarith
   have hS0 := zero_lt_one.trans_le hS1
   have hFirstWitness : 1 ≤ T := by linarith
+  have he : IsTiledWindowKernel η e := is_tiled_kernel_iter_trim_tent hη hContEps hFirstWitness
   have hz0 := (Real.log_natCast_nonneg q).trans hqz
   have hcard : ↑s.card = K := by
     dsimp [s, K]
-    rw [Int.card_Ico, ← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
+    exact_mod_cast Int.card_Ico_of_le j1 j2 hj.le
   have hK1 : 1 ≤ K := by
     dsimp [K]
-    norm_cast
-    omega
+    exact_mod_cast (by omega : 1 ≤ j2 - j1)
   have hs : ↑s.card ≤ S :=
     hcard ▸ hK.trans (Real.sqrt_le_self_iff.mpr (.inr hS1))
   have hS4 := Real.rpow_le_self_of_one_le hS1 (by norm_num : (1 / 4 : ℝ) ≤ 1)
   have hTS := hLc.trans hS4
-  have hT1 := le_self_pow₀ hFirstWitness (by omega : c ≠ 0) |>.trans hTS
-  have hScalePowC1LeS : Q ≤ S := (pow_le_pow_right₀ hFirstWitness (by omega : c1 ≤ c)).trans hTS
+  have hT1 := (le_self_pow₀ hFirstWitness (by omega : c ≠ 0)).trans hTS
+  have hQ : Q ≤ S := (pow_le_pow_right₀ hFirstWitness (by omega : c1 ≤ c)).trans hTS
   have hLogQLeS := hqz.trans (hz.trans hS4)
   have hF : Monotone F := by intro x y hxy; dsimp [F]; gcongr
   have hr0 : 0 ≤ r := Nat.cast_nonneg _
   have hjr := (Int.cast_mono hj.le).trans (le_add_of_nonneg_right hr0)
-  have hFactorAdmissibility := hEmbeddedSizeBound.trans (hF hjr)
+  have hApow {i : ℕ} (hi : i ≤ c) : S ^ i ≤ A :=
+    (pow_le_pow_right₀ hS1 hi).trans (hEmbeddedSizeBound.trans (hF hjr))
   have haG : A ^ 2 ≤ G :=
-    (pow_le_pow_right₀ ((one_le_pow₀ hS1).trans hFactorAdmissibility) (by decide)).trans hG
+    (pow_le_pow_right₀ (by simpa using hApow (Nat.zero_le c)) (by decide)).trans hG
   have hl j (hjs : j ∈ s) : S ^ c ≤ F j ∧ F j ≤ A := by
     obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp hjs
     exact ⟨hEmbeddedSizeBound.trans (hF (Int.cast_mono h1)),
@@ -106,13 +106,11 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
       (∑ j ∈ u, c0 • p (γ j)) = p (fun μ ↦ ∑ j ∈ u, f j μ) := by
     funext P α m μ
     cases m <;> simp [p, f, Finset.sum_apply, singleLevelDigitProfile]
-  have adm {g : ℝ → NNReal} {C : NNReal} (hm : Measurable g) (hb : ∀ μ, g μ ≤ C)
-      (hC : (C : ℝ) ≤ S) : HasBoundedPrimeDigitProfiles ω S 1 (p g) := by
-    refine ⟨fun _ _ ↦ ⟨fun _ ↦ is_bounded_decreasing_single_level hm ⟨C, hb⟩, ?_⟩, by simpa, fun P hP ↦ ?_⟩
-    · intro _ m μ
-      refine (NNReal.coe_le_coe.2 ?_).trans hC
-      cases m <;> simp [p, singleLevelDigitProfile, hb]
-    · simpa using ((Real.log_le_iff_le_exp (Nat.cast_pos.2 P.2.pos)).2 (hW P hP).2).trans hT1
+  have adm {g : ℝ → ℝ≥0} {C : ℝ≥0} (hm : Measurable g) (hb : ∀ μ, g μ ≤ C)
+      (hC : (C : ℝ) ≤ S) : HasBoundedPrimeDigitProfiles ω S 1 (p g) :=
+    ThreeNodeBump.admissible_prime_weight_family hS1 hC
+      (fun P hP ↦ ((Real.log_le_iff_le_exp (Nat.cast_pos.2 P.2.pos)).2 (hW P hP).2).trans hT1)
+      (fun _ _ ↦ ⟨hm, fun μ ↦ NNReal.coe_le_coe.2 (hb μ)⟩)
   have hI0 : 0 ≤ I := integral_nonneg he.nonneg
   have hI1 : I ≤ 1 := by
     refine (ENNReal.ofReal_le_ofReal_iff zero_le_one).1
@@ -126,29 +124,28 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
       data_const_le_T hL hLogarithmicScaleBound hGrowthUpperEstimate hLc hη hContEps hInvEtaLeScale
       (hl j hj).1 (hl j hj).2 hY hG hW hT hb hlb hFieldAdmissible hbq (hqz.trans hz) X hX
     ).smul_of_le_one_exact hS0.le hreg.2.1
-      (fun _ _ _ ↦ is_bounded_decreasing_single_level (hm j) ⟨1, hγ j⟩) hc'
+      (fun P hP ↦ ((adm (hm j) (hγ j) (by simpa)).1 P hP).1) hc'
   have hAll := adm (Finset.measurable_sum s fun j _ ↦ (hm j).const_mul c0)
     (fun μ ↦ by simpa using s.sum_le_card_nsmul (fun j ↦ f j μ) 1 (fun j _ ↦ hf j μ))
     (by simpa using hs)
   have hadmj j (_ : j ∈ s) : HasBoundedPrimeDigitProfiles ω S 1 (c0 • p (γ j)) := by
     rw [show c0 • p (γ j) = p (f j) by simpa using hsum_p {j}]
     exact adm ((hm j).const_mul c0) (hf j) (by simpa)
-  have h30 : S ^ 30 ≤ A :=
-    (pow_le_pow_right₀ hS1 (by omega)).trans hFactorAdmissibility
+  have h30 : S ^ 30 ≤ A := hApow (by omega)
   have hsumG : ∑ j ∈ s, ↑c0 * M j ≤ G := by
-    have h3 : S ^ 3 ≤ A := (pow_le_pow_right₀ hS1 (by omega)).trans hFactorAdmissibility
+    have h3 : S ^ 3 ≤ A := hApow (by omega)
     refine (s.sum_le_card_nsmul _ (2 * A * S) ?_).trans ?_
     · intro j hj
       dsimp [M]
-      grw [hc, (hl j hj).2, hI1, hLogQLeS, hScalePowC1LeS]
+      grw [hc, (hl j hj).2, hI1, hLogQLeS, hQ]
       ring_nf
-      exact le_rfl
+      rfl
     · rw [nsmul_eq_mul]
       refine le_trans ?_ haG
       have hs2 : 2 ≤ S := by linarith only [hS]
       linear_combination 2 * A * S * hs + A * h3 + A * S ^ 2 * hs2
   have herr : ↑c0 * (Q / S) ≤ 1 :=
-    (mul_le_of_le_one_left (by positivity) hc).trans ((div_le_one hS0).2 hScalePowC1LeS)
+    (mul_le_of_le_one_left (by positivity) hc).trans ((div_le_one hS0).2 hQ)
   have hsum := ShuktaAnalyticData.HasValuationTableEntry.joinVal hreg s hs hadmj ((hsum_p s).symm ▸ hAll) hFieldAdmissible
     (fun j hj ↦ (Finset.single_le_sum (f := fun i ↦ ↑c0 * M i) (fun _ _ ↦ by positivity) hj).trans hsumG)
     hsumG (fun _ _ ↦ herr) hA
@@ -159,7 +156,7 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
     dsimp [t, tiledWindowProfile]
     split
     · exact discrete_window_mem_Icc he hη hContEps hh hh' ..
-    · norm_num [mem_Icc]
+    · exact ⟨le_rfl, zero_le_one⟩
   have htcoe μ := Real.coe_toNNReal _ (ht μ).1
   have hLogRatioWindowLe : Real.log (A / B) ≤ K * h + 1 := by
     have hrh : (r - 1) * h < η :=
@@ -173,8 +170,6 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
   have hAdmTiledWindow := adm (TiledWindowIntegral.measurable_tiled_window_profile ..).real_toNNReal
     (fun μ ↦ Real.toNNReal_le_one.2 (ht μ).2) (by simpa)
   intro X hX
-  have h1 := sum_scaled_kernel_le_tiled_window he hη hContEps hh hh' hBaseScalePos j1 j2
-  have h2 := sum_exp_div_kernel_grid_norm_le he hη hContEps hh hh' hBaseScalePos j1 j2
   have h70 : 100 * T + 550 ≤ T ^ 70 :=
     (show 100 * T + 550 ≤ T ^ 3 by
       nlinarith only [hL, mul_nonneg (sub_nonneg.mpr hL) (sq_nonneg T)]).trans
@@ -202,170 +197,44 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
         simp only [Finset.mul_sum, ← Finset.sum_add_distrib, M, hc0]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
       _ ≤ _ := by
-        have hmain := mul_le_mul hqz h1 (Finset.sum_nonneg fun j _ ↦ by positivity) hz0
+        have h1 := sum_scaled_kernel_le_tiled_window he hη hContEps hh hh' hBaseScalePos j1 j2
+        have h2 := sum_exp_div_kernel_grid_norm_le he hη hContEps hh hh' hBaseScalePos j1 j2
+        have hmain := mul_le_mul hqz h1 (Finset.sum_nonneg fun _ _ ↦ by positivity) hz0
         have hpow : 100 * T + 1 ≤ T ^ 70 := by linarith only [h70, hL]
         linear_combination hmain + Q * h2 + 100 * A * Q * hInvEtaLeScale + A * Q * hpow + A * hp + h30
   · rw [Finset.sum_const, nsmul_eq_mul, hcard]
-    have h1 := mul_le_of_le_one_left (by positivity : 0 ≤ Q / S) hc
+    grw [hc]
     have h2 := one_le_mul_of_one_le_of_one_le hK1 hp
     have h3 : 2 ≤ T ^ 70 := by linarith only [h70,hL]
     have h550 : 550 ≤ T ^ c := (show 550 ≤ T ^ 70 by linarith only [h70,hL]).trans
       (pow_le_pow_right₀ hFirstWitness (by omega))
-    linear_combination K * h1 + h2 / S + K * (Q / S) * h3 + h / η * √(K * h + 1) * h550
+    linear_combination h2 / S + K * (Q / S) * h3 + h / η * √(K * h + 1) * h550
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-end
-end
-@[expose] public section
-
-open MeasureTheory
-open scoped NNReal BigOperators NumberField
-noncomputable section
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
+open scoped NumberField
 open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-section Reindex
-variable {σ : Type} [Fintype σ] [DecidableEq σ]
-
+variable {σ : Type} [Fintype σ] [DecidableEq σ] in
 theorem ShuktaAnalyticData.HasValuationTableEntry.of_reindexing {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0}
     (hst : HasBoundedPrimeDigitProfiles ω S n a) {σ'} [Fintype σ'] [DecidableEq σ'] {β : L ≃ₐ[ℚ] L} {q' : σ' → ℕ}
     [∀ α, NeZero (q' α)] (eqv : σ ≃ σ') {B e : ℝ} (h : w.HasValuationTableEntry ω S n a β (fun α ↦ q' (eqv α)) B e) :
     w.HasValuationTableEntry ω S n (fun P ↦ a P ∘ eqv.symm) β q' B e := by
   intro X hX
-  have hX' : IsLocallyUniform fun o α ↦ X (eqv α) o := by
-    have := DigitProbabilityLemmas.locally_uniform_comp_equiv hX (Equiv.piCongrLeft (fun α ↦ modularBasisCoordinates w.D (q' α)) eqv).symm
-    convert this using 2
-    funext α
-    simp
-  have h1 := (h (fun α ↦ X (eqv α)) hX').of_reindexing hst eqv
-  have key : ∀ α₁ α₂ : σ', α₁ = α₂ → (fun o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X α₁ o)) = fun o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X α₂ o) := by
-    rintro _ _ rfl
-    rfl
-  have h2 : ((fun α o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X (eqv α) o)) ∘ eqv.symm) = fun α o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X α o) := by
-    funext α
-    exact key _ _ (eqv.apply_symm_apply α)
-  rw [h2] at h1
-  exact h1
-
-theorem reindex_valuation_table_entry {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n Q : ℕ} (h : w.ShiftData ω S n fun _ : Unit ↦ Q)
-    (ι : Type) : w.ShiftData ω S n fun _ : ι ↦ Q := fun _ ↦ h ()
-
-
-theorem iterated_dyadic_split_entry {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {σ'} [Fintype σ'] [DecidableEq σ']
-    {q : σ → ℕ} {q' : σ' → ℕ} (h : w.ShiftData ω S n q) (h' : w.ShiftData ω S n q') : w.ShiftData ω S n (Sum.elim q q') := by
-  rintro (x | x)
-  exacts [h x, h' x]
-
-end Reindex
-
-section Shapes
-variable {σ σ' : Type} [Fintype σ] [DecidableEq σ] [Fintype σ'] [DecidableEq σ']
-
-private theorem ShuktaAnalyticData.HasValuationTableEntry.swap {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ}
-    {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {a' : Nat.Primes → σ' → ℕ → ℝ → ℝ≥0}
-    (hst : HasBoundedPrimeDigitProfiles ω S n fun P ↦ Sum.elim (a P) (a' P)) {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} {q' : σ' → ℕ}
-    [∀ α, NeZero (q α)] [∀ α, NeZero (q' α)] {B e : ℝ}
-    (h : w.HasValuationTableEntry ω S n (fun P ↦ Sum.elim (a P) (a' P)) β (Sum.elim q q') B e) :
-    w.HasValuationTableEntry ω S n (fun P ↦ Sum.elim (a' P) (a P)) β (Sum.elim q' q) B e := by
-  have h1 := (h.smul_profile_entry (q' := fun x ↦ Sum.elim q' q (Equiv.sumComm σ σ' x))
-    (by funext x; rcases x with x | x <;> rfl)).of_reindexing hst (Equiv.sumComm σ σ')
-  exact h1.split_at_threshold fun P _ ↦ by funext x; rcases x with x | x <;> rfl
-
-end Shapes
-
-open Nat in
-theorem ShuktaAnalyticData.HasValuationTableEntry.dyadic_halve_slices {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n r : ℕ}
-    {a : Primes → ℕ → ℝ → ℝ≥0} (ha : ∀ P ∈ ω.S, IsBoundedDecreasingDigitProfile n (a P))
-    (hDepthLogPrimeBudget : ∀ P ∈ ω.S, (n : ℝ) * Real.log P ≤ S) {t : ℝ≥0} (ht : 2 * (t : ℝ) ≤ S)
-    (hr : 2 * (2 : ℝ) ^ (r + 1) ≤ S) {Q₀ Q₁ Q₂ : ℕ} [NeZero Q₀] [NeZero Q₁] [NeZero Q₂]
-    (hScaleNonneg : w.ShiftData ω S n fun _ : Unit ↦ Q₀) (hQ₁ : w.ShiftData ω S n fun _ : Unit ↦ Q₁)
-    (hQ₂ : w.ShiftData ω S n fun _ : Unit ↦ Q₂) (hWitnessSideConditions : (Q₁ : ℝ) * S ^ 20 ≤ Q₀) (h12 : (Q₂ : ℝ) * S ^ 20 ≤ Q₁)
-    {B e : ℝ} (hB : B + 2 * S ^ 30 ≤ G) (he : e + 2 / S ≤ 1) {β : L ≃ₐ[ℚ] L}
-    (h : w.HasValuationTableEntry ω S n (fun P (j : Fin (2 ^ r)) m μ ↦ binomialLayer (2 * t) j (a P m μ)) β (fun _ ↦ Q₀) B e) :
-    w.HasValuationTableEntry ω S n (fun P (k : Fin (2 ^ (r + 1))) m μ ↦ binomialLayer t k (a P m μ)) β (fun _ ↦ Q₂)
-      (B + 3 * S ^ 30) (e + 3 / S) := by
-  have hS := hreg.1.1
-  have hScalePowerLowerBound : (1 : ℝ) ≤ S ^ 20 := one_le_pow₀ (by linarith)
-  have hG := le_trans (by positivity) hreg.1.2.1
-  have hScalePowThirtyBound : (0 : ℝ) ≤ S ^ 30 := by positivity
-  have hInversePowerBound : (0 : ℝ) ≤ 1 / S := by positivity
-  have hpr : (2 : ℝ) ^ (r + 1) = 2 ^ r + 2 ^ r := by ring
-  have hTwoDivSSplit : 2 / S = 1 / S + 1 / S := by ring
-  have hThreeDivSSplit : 3 / S = 1 / S + 1 / S + 1 / S := by ring
-  have hp0 : (0 : ℝ) < 2 ^ r := by positivity
-  have hPositiveOrNonneg := t.2
-  have hUniformBound : ∀ x : ℝ≥0, x ≤ 2 * t → (x : ℝ) ≤ S := fun x hx ↦
-    (NNReal.coe_le_coe.2 hx).trans (by push_cast; linarith)
-  have h2t : t ≤ 2 * t := by
-    rw [two_mul]
-    exact le_add_self
-  have hQ2MulSPow20LeQ0 : (Q₂ : ℝ) * S ^ 20 ≤ Q₀ := by
-    have : (Q₁ : ℝ) ≤ Q₁ * S ^ 20 := le_mul_of_one_le_right (cast_nonneg _) hScalePowerLowerBound
-    linarith
-  have hF : HasBoundedPrimeDigitProfiles ω S n fun P (j : Fin (2 ^ r)) m μ ↦ binomialLayer (2 * t) j (a P m μ) := by
-    refine ⟨fun P hP ↦ ⟨fun j ↦ (ha P hP).binomialLayer _ _, fun j m μ ↦ hUniformBound _ (centered_val_inf_le_map _ _ _)⟩, ?_, hDepthLogPrimeBudget⟩
-    simp only [Fintype.card_fin, cast_pow, cast_ofNat]
-    linarith
-  have h1 := h.split hreg hF (by simp only [Fintype.card_fin, cast_pow, cast_ofNat]; linarith)
-    (reindex_valuation_table_entry hScaleNonneg _) (reindex_valuation_table_entry hQ₁ _) (fun _ ↦ hWitnessSideConditions) (θ := t) (by linarith)
-    (by linarith) (by linarith)
-  have hF₁ : HasBoundedPrimeDigitProfiles ω S n fun P ↦ Sum.elim (fun (j : Fin (2 ^ r)) m μ ↦ min (binomialLayer (2 * t) j (a P m μ)) t)
-      (fun (j : Fin (2 ^ r)) m μ ↦ binomialLayer (2 * t) j (a P m μ) - t) := by
-    refine ⟨fun P hP ↦ ⟨?_, ?_⟩, ?_, hDepthLogPrimeBudget⟩
-    · rintro (j | j)
-      exacts [((ha P hP).binomialLayer _ _).min_threshold t, ((ha P hP).binomialLayer _ _).sub_threshold t]
-    · rintro (j | j) m μ
-      · exact hUniformBound _ ((min_le_right _ _).trans h2t)
-      · exact hUniformBound _ (tsub_le_self.trans (centered_val_inf_le_map _ _ _))
-    · simp only [Fintype.card_sum, Fintype.card_fin, cast_add, cast_pow, cast_ofNat]
-      linarith
-  have h2 := h1.split hreg hF₁
-    (by simp only [Fintype.card_sum, Fintype.card_fin, cast_add, cast_pow, cast_ofNat]; linarith)
-    (iterated_dyadic_split_entry (reindex_valuation_table_entry hScaleNonneg _) (reindex_valuation_table_entry hQ₁ _))
-    (reindex_valuation_table_entry hQ₂ _) (by rintro (x | x); exacts [hQ2MulSPow20LeQ0, h12]) (θ := 0) (by simp; linarith)
-    (by linarith) (by linarith)
-  have hExtendedFactorization := hF₁.split
-    (by simp only [Fintype.card_sum, Fintype.card_fin, cast_add, cast_pow, cast_ofNat]; linarith) 0
-  have h4 := h2.swap hExtendedFactorization
-  have h5 := h4.drop hreg hExtendedFactorization.swap
-    (iterated_dyadic_split_entry (reindex_valuation_table_entry hQ₂ _)
-      (iterated_dyadic_split_entry (reindex_valuation_table_entry hScaleNonneg _) (reindex_valuation_table_entry hQ₁ _)))
-    (by linarith) (by linarith)
-  have hTerminalRelation := h5.of_reindexing hExtendedFactorization.swap.restrict_to_left_inputs (finPowTwoInterleaveEquiv r) (q' := fun _ ↦ Q₂)
-  have key : ∀ P (x : Fin (2 ^ r) ⊕ Fin (2 ^ r)) m μ,
-      Sum.elim (fun (j : Fin (2 ^ r)) m μ ↦ min (binomialLayer (2 * t) j (a P m μ)) t)
-        (fun (j : Fin (2 ^ r)) m μ ↦ binomialLayer (2 * t) j (a P m μ) - t) x m μ - 0 =
-        binomialLayer t (finPowTwoInterleaveEquiv r x) (a P m μ) := by
-    rintro P (j | j) m μ
-    · simp only [Sum.elim_inl, tsub_zero]
-      rw [fin_pow_two_interleave_inl, min_dyadic_slice_double_eq_even]
-    · simp only [Sum.elim_inr, tsub_zero]
-      rw [fin_pow_two_interleave_inr, sub_dyadic_slice_double_eq_odd]
-  have h7 := hTerminalRelation.split_at_threshold (b := fun P (k : Fin (2 ^ (r + 1))) m μ ↦ binomialLayer t k (a P m μ)) fun P _ ↦ by
-    funext k m μ
-    exact (key P ((finPowTwoInterleaveEquiv r).symm k) m μ).trans (by rw [Equiv.apply_symm_apply])
-  exact h7.mono (by linarith) (by linarith)
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field
+  have hX' : IsLocallyUniform fun o α ↦ X (eqv α) o :=
+    DigitProbabilityLemmas.locally_uniform_comp_equiv hX
+      (Equiv.piCongrLeft (fun α ↦ modularBasisCoordinates w.D (q' α)) eqv).symm
+  convert (h _ hX').of_reindexing hst eqv using 1
+  funext α
+  exact congrArg (fun i o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X i o))
+    (eqv.apply_symm_apply α).symm
 
 namespace ValuationTableReindex
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
-private theorem shifted_system_congr_profile {σ} [Fintype σ] [DecidableEq σ] {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ}
-    {a b : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {V : σ → DigitSampleSpace → 𝓞 L} {B e : ℝ} (h : w.HasCubicRadiusDigitLift ω S n a V B e)
-    (hab : ∀ P ∈ ω.S, a P = b P) : w.HasCubicRadiusDigitLift ω S n b V B e := by
-  obtain ⟨y, f, hy, hf, hfe, hd⟩ := h
-  exact ⟨y, f, hy, hf, hfe, fun P hP E hE ↦ by rw [← hab P hP]; exact hd P hP E hE⟩
 
 theorem valuation_table_entry_mono {σ} [Fintype σ] [DecidableEq σ] {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ}
     {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)] {B B' e e' : ℝ}
     (h : w.HasValuationTableEntry ω S n a β q B e) (hB : B ≤ B') (he : e ≤ e') : w.HasValuationTableEntry ω S n a β q B' e' :=
-  fun X hX ↦ (h X hX).mono hB he
+  h.mono hB he
 
 /-- Reindexes a valuation-table entry along a bijection between finite channel index types. -/
 theorem hasValuationTableEntry_reindex {σ σ' : Type} [Fintype σ] [DecidableEq σ] [Fintype σ'] [DecidableEq σ'] {w : ShuktaAnalyticData L}
@@ -374,27 +243,11 @@ theorem hasValuationTableEntry_reindex {σ σ' : Type} [Fintype σ] [DecidableEq
     {a' : Nat.Primes → σ' → ℕ → ℝ → ℝ≥0} (hst : HasBoundedPrimeDigitProfiles ω S n a) (hLevelLe : ∀ P ∈ ω.S, ∀ α, a P α = a' P (eq α))
     {B e : ℝ} (h : w.HasValuationTableEntry ω S n a β p B e) : w.HasValuationTableEntry ω S n a' β q B e := by
   obtain rfl : p = fun α ↦ q (eq α) := funext hp
-  intro X hX
-  have hX' : IsLocallyUniform fun o (α : σ) ↦ X (eq α) o := by
-    have := DigitProbabilityLemmas.locally_uniform_comp_equiv hX (Equiv.piCongrLeft (fun β ↦ modularBasisCoordinates w.D (q β)) eq).symm
-    convert this using 1
-    funext o
-    funext α
-    simp [Equiv.piCongrLeft_symm_apply]
-  have h1 := (h (fun α ↦ X (eq α)) hX').of_reindexing hst eq
-  have key : ∀ β₁ β₂ : σ', β₁ = β₂ → (fun o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X β₁ o)) = fun o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X β₂ o) := by
-    rintro _ _ rfl; rfl
-  have e1 : ((fun α o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X (eq α) o)) ∘ eq.symm) = fun β' o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X β' o) := by
-    funext β'
-    exact key _ _ (eq.apply_symm_apply β')
-  rw [e1] at h1
-  refine shifted_system_congr_profile h1 fun P hP ↦ ?_
-  funext β'
+  refine (h.of_reindexing hst eq).split_at_threshold fun P hP ↦ ?_
+  funext α
   simp [hLevelLe P hP]
 
 end ValuationTableReindex
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
 /-- Splits a single-channel valuation-table entry into 2^h rescaled ramp-slice channels at the cost of a modulus factor. -/
 theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G Θ B e : ℝ} {n h q q₁ : ℕ} [NeZero q] [NeZero q₁]
@@ -407,195 +260,154 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
     (hEntryAtEachLevel : w.HasValuationTableEntry ω S n (fun P (_ : Unit) ↦ a P) β (fun _ ↦ q₁) B e) :
     w.HasValuationTableEntry ω S n (fun P (α : Fin (2 ^ h)) m μ ↦ min 1 (Real.toNNReal ((2 : ℝ) ^ h * a P m μ / Θ - α))) β
       (fun _ ↦ q) ((2 : ℝ) ^ h / Θ * (B + h * S ^ 46)) ((2 : ℝ) ^ h / Θ * (e + 3 * h / S) + 1 / S) := by
-  have hS : (100 : ℝ) ≤ S := hreg.1.1
-  have hS0 : (0 : ℝ) < S := by linarith
-  have hThetaNonneg : (0 : ℝ) ≤ Θ := by linarith
-  have hω : w.HasFiniteSupportBound ω := hreg.2.1
-  have hDoubleScaleEstimate : 2 * (2 : ℝ) ^ h ≤ S := by
-    set u := S ^ ((1 : ℝ) / 4) with hu
-    have hu0 : 0 ≤ u := Real.rpow_nonneg hS0.le _
-    have hJointInputOrErrorBound : u ^ 4 = S := by
-      rw [hu, ← Real.rpow_natCast, ← Real.rpow_mul hS0.le]
-      norm_num
-    have hu2 : 2 ≤ u := by
-      by_contra hc'
-      have hc : u < 2 := lt_of_not_ge hc'
-      have := pow_lt_pow_left₀ hc hu0 (by norm_num : (4 : ℕ) ≠ 0)
-      norm_num at this
-      linarith
-    have hu3 : (8 : ℝ) ≤ u ^ 3 := by
-      have := pow_le_pow_left₀ (by norm_num) hu2 3
-      norm_num at this
-      linarith
-    have : 2 * u ≤ u ^ 4 := by nlinarith
-    linarith
-  have hScalePowThirtyBound : (0 : ℝ) ≤ S ^ 30 := by positivity
-  have he1 : e + 3 * h / S ≤ 1 := by
-    rcases le_or_gt (e + 3 * h / S) 0 with hx | hx
-    · linarith
-    · have : (1 : ℝ) ≤ 2 ^ h := one_le_pow₀ (by norm_num)
-      nlinarith
-  have hThreeHSPow30Le : (3 * h : ℝ) * S ^ 30 ≤ h * S ^ 46 := by
-    have hThreeSPow30Le46 : 3 * S ^ 30 ≤ S ^ 46 := by
-      have hSixteenQuotientLe : S ≤ S ^ 16 := le_self_pow₀ (by linarith) (by norm_num)
-      have : S ^ 46 = S ^ 30 * S ^ 16 := by ring
-      rw [this]
-      nlinarith
-    have : (0 : ℝ) ≤ h := Nat.cast_nonneg _
-    nlinarith
-  set c0 : ℕ := ⌈S ^ 20⌉₊ with hc0
-  have hSPow20LeCeil : S ^ 20 ≤ c0 := Nat.le_ceil _
-  have hCeilSPow20Pos : 0 < c0 := Nat.ceil_pos.2 (by positivity)
-  have hModulusPositive : 0 < q := Nat.pos_of_ne_zero (NeZero.ne q)
-  have hModPowCeilNeZero : ∀ k, NeZero (q * c0 ^ k) := fun k ↦ ⟨(Nat.mul_pos hModulusPositive (pow_pos hCeilSPow20Pos k)).ne'⟩
-  have hShiftDataQ0 : w.ShiftData ω S n fun _ : Unit ↦ q := fun _ ↦ hFieldAdmissible ⟨0, by positivity⟩
-  have hDenominatorCondition : (0 : ℝ) ≤ Fintype.card w.D := Nat.cast_nonneg _
-  have hShiftDataPowCeil : ∀ k ≤ 2 * h, w.ShiftData ω S n fun _ : Unit ↦ q * c0 ^ k := fun k hk _ ↦ by
-    have hlo : q ≤ q * c0 ^ k := Nat.le_mul_of_pos_right _ (pow_pos hCeilSPow20Pos k)
-    have hhi : q * c0 ^ k ≤ q₁ := hq₁ ▸ Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hCeilSPow20Pos hk)
-    refine ⟨(mul_le_mul_of_nonneg_left (Real.log_le_log (by exact_mod_cast hModulusPositive.trans_le hlo)
-      (by exact_mod_cast hhi)) hDenominatorCondition).trans (hShiftDataQ1 ()).1, fun P hP ↦ ((hShiftDataQ0 ()).2 P hP).trans ?_⟩
-    exact_mod_cast hlo
-  have hModStepSPow20Le : ∀ k, ((q * c0 ^ k : ℕ) : ℝ) * S ^ 20 ≤ ((q * c0 ^ (k + 1) : ℕ) : ℝ) := fun k ↦ by
-    push_cast
-    have : (0 : ℝ) ≤ q * c0 ^ k := by positivity
-    calc (q : ℝ) * c0 ^ k * S ^ 20 ≤ q * c0 ^ k * c0 := mul_le_mul_of_nonneg_left hSPow20LeCeil this
-      _ = q * c0 ^ (k + 1) := by ring
-  have hLogModulusLeTime : Real.log q ≤ S := by
-    have h1 : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.one_le_card_basis_index
-    have h0 : 0 ≤ Real.log q := Real.log_nonneg (by exact_mod_cast hModulusPositive)
-    nlinarith [(hShiftDataQ0 ()).1]
-  have hDepthLogPrimeBudget : ∀ P ∈ ω.S, (n : ℝ) * Real.log ((P : ℕ) : ℝ) ≤ S := fun P hP ↦ by
-    have h1 := (hShiftDataQ0 ()).2 P hP
-    have hP0 : (0 : ℝ) < ((P : ℕ) : ℝ) ^ n := by
-      have : (0 : ℝ) < ((P : ℕ) : ℝ) := by exact_mod_cast P.2.pos
-      positivity
-    have hScalePowerLowerBound : (1 : ℝ) ≤ S ^ 20 := one_le_pow₀ (by linarith)
-    have : ((P : ℕ) : ℝ) ^ n ≤ q := by nlinarith
-    calc (n : ℝ) * Real.log ((P : ℕ) : ℝ) = Real.log (((P : ℕ) : ℝ) ^ n) := by rw [Real.log_pow]
-      _ ≤ Real.log q := Real.log_le_log hP0 this
-      _ ≤ S := hLogModulusLeTime
-  have hDyadicSplitInd : ∀ r, r ≤ h → w.HasValuationTableEntry ω S n (fun P (j : Fin (2 ^ r)) m μ ↦ binomialLayer (Θ.toNNReal / 2 ^ r) j (a P m μ))
-      β (fun _ ↦ q * c0 ^ (2 * (h - r))) (B + 3 * r * S ^ 30) (e + 3 * r / S) := by
+  have hS := hreg.1.1
+  have hS0 : 0 < S := by linarith
+  have hS1 : 1 ≤ S := by linarith
+  have hTheta0 : 0 < Θ := by linarith
+  have hcard : 2 * (2 : ℝ) ^ h ≤ S := by
+    rw [← Real.mul_self_sqrt hS0.le]
+    refine mul_le_mul (Real.le_sqrt_of_sq_le (by linarith)) (hh.trans ?_) (by positivity) (by positivity)
+    rw [Real.sqrt_eq_rpow]
+    exact Real.rpow_le_rpow_of_exponent_le hS1 (by norm_num)
+  have hcost : 3 * S ^ 30 ≤ S ^ 46 := calc
+    _ ≤ S ^ 30 * S := by rw [mul_comm 3]; gcongr; linarith
+    _ = S ^ 31 := (pow_succ S 30).symm
+    _ ≤ _ := pow_le_pow_right₀ hS1 (by decide)
+  let cost (r : ℕ) := B + r * S ^ 46
+  let err (r : ℕ) := e + 3 * r / S
+  have herr {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 2 ^ h) : x * err h ≤ 1 := by
+    by_cases hnonneg : 0 ≤ err h
+    · exact (mul_le_mul_of_nonneg_right hx' hnonneg).trans he
+    · exact (mul_nonpos_of_nonneg_of_nonpos hx (le_of_not_ge hnonneg)).trans zero_le_one
+  have he1 : err h ≤ 1 := by simpa using herr zero_le_one (one_le_pow₀ one_le_two)
+  have hbudget {r : ℕ} (hr : r ≤ h) : cost r ≤ G ∧ err r ≤ 1 :=
+    ⟨(show cost r ≤ cost h by dsimp [cost]; gcongr).trans hB,
+      (show err r ≤ err h by dsimp [err]; gcongr).trans he1⟩
+  let c0 := ⌈S ^ 20⌉₊
+  let modulus k := q * c0 ^ k
+  have hc0 : 0 < c0 := Nat.ceil_pos.2 (by positivity)
+  have hpos k : 0 < modulus k := Nat.mul_pos (NeZero.pos q) (pow_pos hc0 k)
+  have : ∀ k, NeZero (modulus k) := fun k ↦ ⟨(hpos k).ne'⟩
+  let first : Fin (2 ^ h) := ⟨0, by positivity⟩
+  have hbase := hFieldAdmissible first
+  have hmono {i j : ℕ} (hij : i ≤ j) : modulus i ≤ modulus j :=
+    Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hc0 hij)
+  have hmod {σ : Type} [Fintype σ] [DecidableEq σ] k (hk : k ≤ 2 * h) :
+      w.ShiftData ω S n (fun _ : σ ↦ modulus k) := fun _ ↦ by
+    have hlo : q ≤ modulus k := by simpa [modulus] using hmono (Nat.zero_le k)
+    have hhi : modulus k ≤ q₁ := hq₁ ▸ hmono hk
+    refine ⟨(mul_le_mul_of_nonneg_left (Real.log_le_log (by exact_mod_cast hpos k)
+      (by exact_mod_cast hhi)) (Nat.cast_nonneg _)).trans (hShiftDataQ1 ()).1, fun P hP ↦ ?_⟩
+    exact (hbase.2 P hP).trans (by exact_mod_cast hlo)
+  have hstep k : (modulus k : ℝ) * S ^ 20 ≤ modulus (k + 1) := by
+    push_cast [modulus]
+    rw [pow_succ (↑c0 : ℝ) k, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_left (Nat.le_ceil _) (by positivity)
+  have hlog (P : Nat.Primes) (hP : P ∈ ω.S) : (n : ℝ) * Real.log P ≤ S := by
+    have hP0 : (0 : ℝ) < (P : ℕ) := by exact_mod_cast P.2.pos
+    have hPq : (P : ℝ) ^ n ≤ q := calc
+      _ ≤ 4 * (P : ℝ) ^ n := le_mul_of_one_le_left (by positivity) (by norm_num)
+      _ ≤ 4 * (P : ℝ) ^ n * S ^ 20 := le_mul_of_one_le_right (by positivity) (one_le_pow₀ hS1)
+      _ ≤ _ := hbase.2 P hP
+    rw [← Real.log_pow]
+    exact (Real.log_le_log (pow_pos hP0 _) hPq).trans
+      ((ShuktaAnalyticData.ShiftData.toRationalShuktaData w hFieldAdmissible first).1)
+  let width (r : ℕ) := Θ.toNNReal / 2 ^ r
+  let layer r (P : Nat.Primes) (j : Fin (2 ^ r)) m μ := binomialLayer (width r) j (a P m μ)
+  have hwidth r : (width r : ℝ) ≤ S := by
+    simp only [width, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_ofNat, Real.coe_toNNReal _ hTheta0.le]
+    exact (div_le_self hTheta0.le (one_le_pow₀ one_le_two)).trans hThetaLeS
+  have hcards {r : ℕ} (hr : r ≤ h) : 2 * (Fintype.card (Fin (2 ^ r)) : ℝ) ≤ S := by
+    simpa using (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ one_le_two hr) (by norm_num) |>.trans hcard)
+  have hadm r (hr : r ≤ h) : HasBoundedPrimeDigitProfiles ω S n (layer r) := by
+    refine ⟨fun P hP ↦ ⟨fun j ↦ (ha P hP).binomialLayer _ _, fun j m μ ↦
+      (NNReal.coe_le_coe.2 (centered_val_inf_le_map _ _ _)).trans (hwidth r)⟩, by linarith [hcards hr], hlog⟩
+  have hsplit : ∀ r ≤ h, w.HasValuationTableEntry ω S n (layer r)
+      β (fun _ ↦ modulus (2 * (h - r))) (cost r) (err r) := by
     intro r
     induction r with
     | zero =>
       intro _
-      have e0 : Unit ≃ Fin (2 ^ 0) := ⟨fun _ ↦ ⟨0, by norm_num⟩, fun _ ↦ (), fun _ ↦ rfl, fun k ↦
-        Fin.ext (by have := k.2; simp only [pow_zero, Nat.lt_one_iff] at this; simp)⟩
-      have hAdmA0 : HasBoundedPrimeDigitProfiles ω S n fun P (_ : Unit) ↦ a P :=
-        ⟨fun P hP ↦ ⟨fun _ ↦ ha P hP, fun _ m μ ↦ (hProfileLeTheta P hP m μ).trans hThetaLeS⟩, by simp; linarith, hDepthLogPrimeBudget⟩
-      have h0 := ValuationTableReindex.hasValuationTableEntry_reindex e0 (q := fun _ ↦ q * c0 ^ (2 * (h - 0))) (p := fun _ ↦ q₁)
-        (fun _ ↦ by simp [hq₁]) hAdmA0 (a' := fun P (j : Fin (2 ^ 0)) m μ ↦ binomialLayer (Θ.toNNReal / 2 ^ 0) j (a P m μ))
+      have ha0 : HasBoundedPrimeDigitProfiles ω S n (fun P (_ : Unit) ↦ a P) :=
+        ⟨fun P hP ↦ ⟨fun _ ↦ ha P hP, fun _ m μ ↦ (hProfileLeTheta P hP m μ).trans hThetaLeS⟩,
+          by simp; linarith, hlog⟩
+      have h0 := ValuationTableReindex.hasValuationTableEntry_reindex
+        (σ' := Fin (2 ^ 0)) finOneEquiv.symm (q := fun _ ↦ modulus (2 * (h - 0)))
+        (fun _ ↦ by simpa [modulus, c0] using hq₁) ha0 (a' := layer 0)
         (fun P hP _ ↦ by
           funext m μ
-          have hx : a P m μ ≤ Θ.toNNReal := by
-            rw [Real.le_toNNReal_iff_coe_le hThetaNonneg]
-            exact hProfileLeTheta P hP m μ
-          have hj : ((e0 () : Fin (2 ^ 0)) : ℕ) = 0 := by
-            have := (e0 ()).2
-            simp only [pow_zero, Nat.lt_one_iff] at this
-            exact this
-          simp only [hj, binomialLayer, pow_zero, div_one, Nat.cast_zero, zero_mul, tsub_zero]
-          exact (min_eq_right hx).symm) hEntryAtEachLevel
-      exact h0.mono (by simp) (by simp)
+          have hx := (Real.le_toNNReal_iff_coe_le hTheta0.le).2 (hProfileLeTheta P hP m μ)
+          simp [layer, width, binomialLayer, min_eq_right hx]) hEntryAtEachLevel
+      simpa [cost, err] using h0
     | succ r ih =>
-      intro hr1
-      have ih' := ih (by omega)
-      have hRightSideCondition : Θ.toNNReal / 2 ^ r = 2 * (Θ.toNNReal / 2 ^ (r + 1)) := by
+      intro hr
+      let k := 2 * (h - (r + 1))
+      have hk : 2 * (h - r) = k + 2 := by dsimp [k]; omega
+      have hr0 : r ≤ h := by omega
+      have hA := hadm r hr0
+      have hG : 0 ≤ G := le_trans (by positivity) hreg.1.2.1
+      have hp0 : 0 ≤ S ^ 30 := by positivity
+      have hinv : 0 ≤ 1 / S := by positivity
+      have hb := (hbudget hr).1
+      have he' := (hbudget hr).2
+      rw [show cost (r + 1) = cost r + S ^ 46 by push_cast [cost]; ring] at hb
+      rw [show err (r + 1) = err r + 1 / S + 1 / S + 1 / S by push_cast [err]; ring] at he'
+      have shift0 := hmod (σ := Fin (2 ^ r)) (k + 2) (by dsimp [k]; omega)
+      have shift1 := hmod (σ := Fin (2 ^ r)) (k + 1) (by dsimp [k]; omega)
+      have shift2 := hmod (σ := Fin (2 ^ r) ⊕ Fin (2 ^ r)) k (by dsimp [k]; omega)
+      have hI := ih hr0
+      rw [hk] at hI
+      -- Split at the halved width, then lower both channel moduli together.
+      have splitEntry := hI.split hreg hA (hcards hr0) shift0 shift1 (fun _ ↦ hstep (k + 1)) (θ := width (r + 1))
+        (hwidth _) (by linarith [hcost]) (by linarith)
+      have hAs := hA.split (hcards hr0) (width (r + 1))
+      have reducedEntry := splitEntry.exists_three_step_width_amplification hreg hAs
+        (by simpa [Fintype.card_sum, Fintype.card_fin, pow_succ, mul_two] using hcards hr)
+        (by rintro (x | x); exacts [shift0 x, shift1 x]) shift2
+        (by
+          have hle : (modulus (k + 1) : ℝ) ≤ modulus (k + 2) := by
+            exact_mod_cast hmono (Nat.le_succ (k + 1))
+          rintro (x | x)
+          exacts [(hstep k).trans hle, hstep k])
+        (by linarith [hcost]) (by linarith)
+      have hhalf : width r = 2 * width (r + 1) := by
         apply NNReal.eq
-        push_cast
+        push_cast [width]
         ring
-      rw [hRightSideCondition] at ih'
-      have hRSuccLeH : (r : ℝ) + 1 ≤ h := by exact_mod_cast hr1
-      have ht : 2 * ((Θ.toNNReal / 2 ^ (r + 1) : ℝ≥0) : ℝ) ≤ S := by
-        have h1 : 2 * ((Θ.toNNReal / 2 ^ (r + 1) : ℝ≥0) : ℝ) = Θ / 2 ^ r := by
-          rw [NNReal.coe_div, Real.coe_toNNReal _ hThetaNonneg]
-          push_cast
-          ring
-        rw [h1]
-        exact (div_le_self hThetaNonneg (one_le_pow₀ (by norm_num))).trans hThetaLeS
-      have hr : 2 * (2 : ℝ) ^ (r + 1) ≤ S := by
-        have := pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hr1
-        linarith
-      have e1 : 2 * (h - r) = (2 * (h - r) - 1) + 1 := by omega
-      have e2 : 2 * (h - r) - 1 = 2 * (h - (r + 1)) + 1 := by omega
-      have hWitnessSideConditions : ((q * c0 ^ (2 * (h - r) - 1) : ℕ) : ℝ) * S ^ 20 ≤ ((q * c0 ^ (2 * (h - r)) : ℕ) : ℝ) := by
-        have := hModStepSPow20Le (2 * (h - r) - 1)
-        rwa [← e1] at this
-      have h12 : ((q * c0 ^ (2 * (h - (r + 1))) : ℕ) : ℝ) * S ^ 20 ≤ ((q * c0 ^ (2 * (h - r) - 1) : ℕ) : ℝ) := by
-        have := hModStepSPow20Le (2 * (h - (r + 1)))
-        rwa [← e2] at this
-      have hB' : B + 3 * r * S ^ 30 + 2 * S ^ 30 ≤ G := by
-        nlinarith [mul_le_mul_of_nonneg_right hRSuccLeH hScalePowThirtyBound]
-      have hBasisEmbeddingOrPos : e + 3 * r / S + 2 / S ≤ 1 := by
-        have h1 : (3 * (r : ℝ) + 2) / S ≤ 3 * h / S := by
-          gcongr
-          linarith
-        have h2 : e + 3 * r / S + 2 / S = e + (3 * r + 2) / S := by ring
-        linarith
-      have hDiscretizationApproximation := ShuktaAnalyticData.HasValuationTableEntry.dyadic_halve_slices hreg ha hDepthLogPrimeBudget ht hr (Q₀ := q * c0 ^ (2 * (h - r)))
-        (Q₁ := q * c0 ^ (2 * (h - r) - 1)) (Q₂ := q * c0 ^ (2 * (h - (r + 1)))) (hShiftDataPowCeil _ (by omega))
-        (hShiftDataPowCeil _ (by omega)) (hShiftDataPowCeil _ (by omega)) hWitnessSideConditions h12 hB' hBasisEmbeddingOrPos ih'
-      refine hDiscretizationApproximation.mono ?_ ?_
-      · push_cast
-        linarith
-      · push_cast
-        have : 3 * ((r : ℝ) + 1) / S = 3 * r / S + 3 / S := by ring
-        linarith
-  have hH : w.HasValuationTableEntry ω S n (fun P (j : Fin (2 ^ h)) m μ ↦ binomialLayer (Θ.toNNReal / 2 ^ h) j (a P m μ)) β (fun _ ↦ q)
-      (B + 3 * h * S ^ 30) (e + 3 * h / S) := (hDyadicSplitInd h le_rfl).smul_profile_entry (by funext; simp)
-  have hThetaPos : 0 < Θ := by linarith
-  set c : ℝ≥0 := ((2 : ℝ) ^ h / Θ).toNNReal with hCenteredTermDef
+      refine (ValuationTableReindex.hasValuationTableEntry_reindex (finPowTwoInterleaveEquiv r)
+        (fun _ ↦ rfl) hAs ?_ reducedEntry).mono ?_ ?_
+      · rintro P - (j | j)
+        · funext m μ
+          simp [layer, hhalf, fin_pow_two_interleave_inl, min_dyadic_slice_double_eq_even]
+        · funext m μ
+          simp [layer, hhalf, fin_pow_two_interleave_inr, sub_dyadic_slice_double_eq_odd]
+      · push_cast [cost]
+        linarith only [hcost]
+      · push_cast [err]
+        ring_nf
+        rfl
+  have hfinal := (hsplit h le_rfl).smul_profile_entry (q' := fun _ ↦ q) (by funext; simp [modulus])
+  let c := ((2 : ℝ) ^ h / Θ).toNNReal
   have hc : (c : ℝ) = 2 ^ h / Θ := Real.coe_toNNReal _ (by positivity)
-  have hcle : (c : ℝ) ≤ 2 ^ h := by
-    rw [hc]
-    exact div_le_self (by positivity) hΘ
-  have hAdmSplitLayers : HasBoundedPrimeDigitProfiles ω S n fun P (j : Fin (2 ^ h)) m μ ↦ binomialLayer (Θ.toNNReal / 2 ^ h) j (a P m μ) := by
-    refine ⟨fun P hP ↦ ⟨fun j ↦ (ha P hP).binomialLayer _ _, fun j m μ ↦ ?_⟩, ?_, hDepthLogPrimeBudget⟩
-    · have h1 : ((binomialLayer (Θ.toNNReal / 2 ^ h) j (a P m μ) : ℝ≥0) : ℝ) ≤ ((Θ.toNNReal / 2 ^ h : ℝ≥0) : ℝ) :=
-        NNReal.coe_le_coe.2 (centered_val_inf_le_map _ _ _)
-      have h2 : ((Θ.toNNReal / 2 ^ h : ℝ≥0) : ℝ) ≤ Θ := by
-        rw [NNReal.coe_div, Real.coe_toNNReal _ hThetaNonneg]
-        push_cast
-        exact div_le_self hThetaNonneg (one_le_pow₀ (by norm_num))
-      linarith
-    · simp only [Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
-      linarith
-  have hAdmScaledSplitLayers : HasBoundedPrimeDigitProfiles ω S n (c • fun P (j : Fin (2 ^ h)) m μ ↦ binomialLayer (Θ.toNNReal / 2 ^ h) j (a P m μ)) := by
-    refine ⟨fun P hP ↦ ⟨fun j ↦ ((ha P hP).binomialLayer _ _).const_mul_of_profile_bound c, fun j m μ ↦ ?_⟩, hAdmSplitLayers.2.1, hDepthLogPrimeBudget⟩
-    show ((c * binomialLayer (Θ.toNNReal / 2 ^ h) j (a P m μ) : ℝ≥0) : ℝ) ≤ S
-    rw [hCenteredTermDef, rescaled_dyadic_slice_eq_ramp hThetaPos]
-    have : ((min 1 (Real.toNNReal ((2 : ℝ) ^ h * a P m μ / Θ - (j : ℕ))) : ℝ≥0) : ℝ) ≤ 1 := by
-      exact_mod_cast min_le_left _ _
-    linarith
-  have hce : (c : ℝ) * (e + 3 * h / S) ≤ 1 := by
-    rw [hc]
-    rcases le_or_gt (e + 3 * h / S) 0 with hx | hx
-    · have : (0 : ℝ) ≤ 2 ^ h / Θ := by positivity
-      nlinarith
-    · have : (2 : ℝ) ^ h / Θ ≤ 2 ^ h := div_le_self (by positivity) hΘ
-      nlinarith
-  have hfin : w.HasValuationTableEntry ω S n (c • fun P (j : Fin (2 ^ h)) m μ ↦ binomialLayer (Θ.toNNReal / 2 ^ h) j (a P m μ)) β
-      (fun _ ↦ q) (c * (B + 3 * h * S ^ 30)) (c * (e + 3 * h / S) + 1 / S) := by
-    intro X hX
-    exact (hH X hX).smul hreg (split_mismatch_prob_le_ratio w (by linarith) hω hAdmSplitLayers hFieldAdmissible hX) (by linarith)
-      (split_mismatch_prob_le_ratio w (by linarith) hω hAdmScaledSplitLayers hFieldAdmissible hX) (by linarith) he1 hce
-  refine (hfin.split_at_threshold fun P _ ↦ ?_).mono ?_ ?_
-  · funext j m μ
-    simp only [Pi.smul_apply, smul_eq_mul]
-    exact rescaled_dyadic_slice_eq_ramp hThetaPos h j (a P m μ)
-  · rw [hc]
-    exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-  · rw [hc]
+  have hcle : (c : ℝ) ≤ 2 ^ h := hc.symm ▸ div_le_self (by positivity) hΘ
+  have hA := hadm h le_rfl
+  have hscale P (j : Fin (2 ^ h)) m μ := rescaled_dyadic_slice_eq_ramp hTheta0 h j (a P m μ)
+  have hscaled : HasBoundedPrimeDigitProfiles ω S n (c • layer h) :=
+    ⟨fun P hP ↦ ⟨fun j ↦ ((hA.1 P hP).1 j).const_mul_of_profile_bound c,
+      fun j m μ ↦ by
+        change ↑(c * layer h P j m μ) ≤ S
+        rw [hscale]
+        exact (NNReal.coe_le_coe.2 (min_le_left _ _)).trans hS1⟩, hA.2⟩
+  have hs := hfinal.smul hreg hA (hcle.trans (by linarith)) hscaled hFieldAdmissible hB he1 (herr c.2 hcle)
+  rw [← hc]
+  exact hs.split_at_threshold fun P _ ↦ by
+    funext j m μ
+    exact hscale P j m μ
 
 theorem ShuktaAnalyticData.HasValuationTableEntry.mono_bounds {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {σ} [Fintype σ] [DecidableEq σ]
     {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)] {B B' e e' : ℝ}
-    (h : w.HasValuationTableEntry ω S n a β q B e) (hB : B ≤ B') (he : e ≤ e') : w.HasValuationTableEntry ω S n a β q B' e' := by
-  intro X hX
-  obtain ⟨y, f, hy, hNonnegOrNonzero, hfe, hf⟩ := h X hX
-  exact ⟨y, f, ⟨hy.fin, hy.mean, hy.range, hy.ht.trans hB⟩, hNonnegOrNonzero, hfe.trans he, hf⟩
-
+    (h : w.HasValuationTableEntry ω S n a β q B e) (hB : B ≤ B') (he : e ≤ e') : w.HasValuationTableEntry ω S n a β q B' e' :=
+  h.mono hB he
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end
