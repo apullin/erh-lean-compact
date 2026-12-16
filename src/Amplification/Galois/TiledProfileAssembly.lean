@@ -1191,7 +1191,6 @@ theorem hasValuationTableEntry_grid_lowerLimit (hScaleControls : w.GaloisWindowR
     nlinarith [mul_le_mul_of_nonneg_left hP (by positivity : (0 : ℝ) ≤ ((2 : ℝ) ^ h) ^ 2 * (m * wd))]
 
 -- @@R:F
-open ShuktaAnalysis.RegimeBounds in
 theorem hasValuationTableEntry_grid_windowRamp (hScaleControls : w.GaloisWindowRegime κ ω g Lp m h k Y ℓ S G wd) (hE : SnappedGridWindowSpec g Lp m h ℓ wd iA tileEnd)
     (gridIndexEquiv : σ ≃ Fin (2 ^ h) × Fin (2 ^ h)) {q : ℕ} [NeZero q] (hq : IsAdmissibleShiftModulus κ ω m ℓ S wd (2 * m) q)
     {κ₃ : ℕ} (hTenLeWindowKappa : 10 ≤ κ₃) (hWindowKappaLeKappa : κ₃ ≤ κ)
@@ -1211,143 +1210,56 @@ theorem hasValuationTableEntry_grid_windowRamp (hScaleControls : w.GaloisWindowR
         ((2 : ℝ) ^ h * ((2 : ℝ) ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ)) + S ^ 31)
         ((2 : ℝ) ^ h * ((m : ℝ) ^ 30)⁻¹ + 1 / S) := by
   classical
-  have hR1 := hScaleControls.1
-  have hRegularWeightScale := hScaleControls.weight_regularity
-  have hreg := hR1.weight_regularity
-  have hRegimeShiftBound := hR1.exponent_ge_ten
-  have hDimensionLeSixRadius : (10 : ℝ) ^ 6 ≤ m := hR1.m_ge
-  have hm1 : (1 : ℝ) ≤ m := le_trans (by norm_num) hDimensionLeSixRadius
-  have hTwoLeMCast : (2 : ℝ) ≤ m := le_trans (by norm_num) hDimensionLeSixRadius
-  have hComparisonInequality : 2 ≤ m := by exact_mod_cast hTwoLeMCast
-  have hS1 : (1 : ℝ) ≤ S := by linarith [hreg.1]
-  have hLogMajorantGeOne : (1 : ℝ) ≤ ℓ := by linarith [hR1.log_bound_ge_two_hundred]
-  have hThresholdCondition : (1 : ℝ) ≤ 200 * ℓ := by linarith
-  have hLogBoundLeMesh : 200 * ℓ ≤ m := le_trans (le_self_pow₀ hThresholdCondition (by omega)) hR1.log_bound_pow_le_mesh
-  have hBranchFiberMembership : (m : ℝ) ^ 13 ≤ S := le_trans (pow_le_pow_right₀ hm1 (by omega)) hR1.mesh_pow_le_scale
-  have hSPowTenLeWd : S ^ 10 ≤ wd := scale_pow_ten_le_width hR1
-  have hWidthPos : 0 < wd := lt_of_lt_of_le (by positivity) hSPowTenLeWd
-  have hA : (2 : ℝ) ^ h ≤ 2 * (m : ℝ) ^ 6 := hR1.two_pow_channels_le
-  have hA1 : (1 : ℝ) ≤ 2 ^ h := one_le_pow₀ (by norm_num)
-  have hCombinedProfileOrPowerBound : (2 : ℝ) ^ h * (2 : ℝ) ^ h ≤ 4 * (m : ℝ) ^ 12 := by
-    nlinarith
-  have hTwelveLeBoxScale : 4 * (m : ℝ) ^ 12 ≤ S := by
-    nlinarith
-  have hIndexCardLeScale : (Fintype.card (Fin (2 ^ h)) : ℝ) ≤ S := by
-    rw [Fintype.card_fin]
-    push_cast
-    nlinarith
-  have hGridPairCardLeS : (Fintype.card (Fin (2 ^ h) × Fin (2 ^ h)) : ℝ) ≤ S := by
-    rw [Fintype.card_prod, Fintype.card_fin]
-    push_cast
-    linarith
-  have hA2 : (((2 ^ h : ℕ) : ℝ)) ^ 2 ≤ S := by
-    push_cast
-    nlinarith
-  have hPrimePowerComparison : ∀ n : ℕ, n ≤ 2 * m → ∀ P ∈ ω.S, (n : ℝ) * log P ≤ S := by
-    intro n hn P hP
-    have hl := hR1.log_prime_le_log_bound P hP
-    have hPositiveLimitOrScale : 0 ≤ log P := Real.log_nonneg (by exact_mod_cast P.2.one_lt.le)
-    have hn' : (n : ℝ) ≤ 2 * m := by exact_mod_cast hn
-    have hLogScaleLeM : ℓ ≤ m := by linarith
-    calc (n : ℝ) * log P ≤ (m : ℝ) ^ 3 := by nlinarith [sq_nonneg (m : ℝ)]
-      _ ≤ S := by nlinarith
-  have hj : 0 < g.gridEndpoint Lp := by
-    unfold IsScaledIntegral.gridEndpoint IsScaledIntegral.gridRatioPower
-    exact mul_pos g.base_scale_pos (Real.exp_pos _)
-  have hLowerCutoffLeMWd : g.gridEndpoint Lp ≤ (m : ℝ) * wd := by
-    calc g.gridEndpoint Lp ≤ g.gridEndpoint Lp * (m : ℝ) ^ (40 * κ + 2) :=
-          le_mul_of_one_le_right hj.le (one_le_pow₀ hm1)
-      _ ≤ wd := hR1.half_width_le_window_log_width
-      _ ≤ (m : ℝ) * wd := le_mul_of_one_le_left hWidthPos.le hm1
-  obtain ⟨hj₂, hPointwiseFormula⟩ := windowTopIndex_nonneg_and_exp_le hTwoLeMCast hj hLowerCutoffLeMWd
-  have hScaledSizeBound : (m : ℝ) * wd ≤ (m : ℝ) ^ 2 * wd := by
-    rw [sq, mul_assoc]
-    exact le_mul_of_one_le_left (by positivity) hm1
-  have hWindowTopExpLeFourMSq := hPointwiseFormula.trans (show 3 * ((m : ℝ) * wd) ≤ 4 * ((m : ℝ) ^ 2 * wd) by linarith)
-  have H1 := H 0 (gridWindowIndex g Lp m ((m : ℝ) * wd)) (hScaleControls.mono hTenLeWindowKappa hWindowKappaLeKappa)
-    (admissible_shift_modulus_mono hR1 hWindowKappaLeKappa (admissible_shift_modulus_level_one hR1 hq)) le_rfl hj₂ hWindowTopExpLeFourMSq
-  have hint := integral_primeWindowRamp_le hComparisonInequality hLogMajorantGeOne hWidthPos hj hE
-  have hIntegralEstimate : 0 ≤ ∫ μ, lowerGridWindow g Lp m ℓ wd μ :=
-    integral_nonneg fun μ ↦ (primeWindowRamp_mem_Icc_zero_one hComparisonInequality hLogMajorantGeOne μ).1
-  have hLowerEndpoint : (1 : ℝ) ≤ q := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne q)
-  have hLogModQNonneg : 0 ≤ log q := Real.log_nonneg hLowerEndpoint
-  have hlq : log q ≤ m * ℓ ^ 2 := hq.2
-  have hPowerOrMembershipBound : (200 * ℓ) ^ κ₃ ≤ (200 * ℓ) ^ κ := pow_le_pow_right₀ hThresholdCondition hWindowKappaLeKappa
-  have hP0 : 0 ≤ (200 * ℓ) ^ κ := by positivity
-  have hpow2 : 2 * ℓ ^ 2 ≤ (200 * ℓ) ^ κ := by
-    calc 2 * ℓ ^ 2 ≤ (200 * ℓ) ^ 2 := by nlinarith
-      _ ≤ (200 * ℓ) ^ κ := pow_le_pow_right₀ hThresholdCondition (by omega)
-  have hNormNonzeroOrSign : 0 ≤ (m : ℝ) * wd := by positivity
-  have hLeadingTermCondition : 0 ≤ g.gridEndpoint Lp / 2 * exp (((gridWindowIndex g Lp m ((m : ℝ) * wd) : ℝ) +
-      kernelSupportRadius (1 / 20) ((m : ℝ) ^ 40)⁻¹) * ((m : ℝ) ^ 40)⁻¹) := by positivity
-  have hNormEstimate : log q * (∫ μ, lowerGridWindow g Lp m ℓ wd μ) +
-      g.gridEndpoint Lp / 2 * exp (((gridWindowIndex g Lp m ((m : ℝ) * wd) : ℝ) +
-        kernelSupportRadius (1 / 20) ((m : ℝ) ^ 40)⁻¹) * ((m : ℝ) ^ 40)⁻¹) * (200 * ℓ) ^ κ₃ ≤
-      5 * (m * (m * wd)) * (200 * ℓ) ^ κ := by
-    have h1 : log q * (∫ μ, lowerGridWindow g Lp m ℓ wd μ) ≤ (m * ℓ ^ 2) * (2 * ((m : ℝ) * wd)) :=
-      mul_le_mul hlq hint hIntegralEstimate (by positivity)
-    have h2 := mul_le_mul hPointwiseFormula hPowerOrMembershipBound (by positivity) (by positivity)
-    have h3 : (m * ℓ ^ 2) * (2 * ((m : ℝ) * wd)) ≤ (m * ((m : ℝ) * wd)) * (200 * ℓ) ^ κ := by
-      calc (m * ℓ ^ 2) * (2 * ((m : ℝ) * wd)) = (m * ((m : ℝ) * wd)) * (2 * ℓ ^ 2) := by ring
-        _ ≤ (m * ((m : ℝ) * wd)) * (200 * ℓ) ^ κ := mul_le_mul_of_nonneg_left hpow2 (by positivity)
-    have h4 : 3 * ((m : ℝ) * wd) * (200 * ℓ) ^ κ ≤ 4 * (m * ((m : ℝ) * wd)) * (200 * ℓ) ^ κ := by
-      have : 3 * ((m : ℝ) * wd) ≤ 4 * (m * ((m : ℝ) * wd)) := by nlinarith
-      exact mul_le_mul_of_nonneg_right this hP0
-    linarith
-  have hScaledErrorComparison := mul_le_mul_of_nonneg_left hNormEstimate (show (0 : ℝ) ≤ 2 ^ h by positivity)
-  have hMeshPowLeWidth : (m : ℝ) ^ 7 ≤ wd :=
-    le_trans (le_trans (pow_le_pow_right₀ hm1 (by norm_num : 7 ≤ 13)) hBranchFiberMembership)
-      (le_trans (le_self_pow₀ hS1 (by norm_num)) hSPowTenLeWd)
-  have hWidthGeOne : 1 ≤ wd := le_trans (one_le_pow₀ hm1) hMeshPowLeWidth
-  have hPrimeMembershipOrSizeBound : (200 * ℓ) ^ κ ≤ m := hR1.log_bound_pow_le_mesh
-  have hGridWindowDegreeLeG : (2 : ℝ) ^ h * ((2 : ℝ) ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ)) ≤ G := by
-    have h7 : (m : ℝ) ^ 7 ≤ wd ^ 3 := hMeshPowLeWidth.trans (le_self_pow₀ hWidthGeOne (by norm_num))
-    have hPositiveMargin : 0 ≤ (m : ℝ) ^ 8 * wd ^ 4 := by positivity
-    calc (2 : ℝ) ^ h * ((2 : ℝ) ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ))
-        = ((2 : ℝ) ^ h * (2 : ℝ) ^ h) * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ) := by ring
-      _ ≤ (4 * (m : ℝ) ^ 12) * (5 * (m * (m * wd)) * m) :=
-          by bound
-      _ = 20 * ((m : ℝ) ^ 8 * wd) * (m : ℝ) ^ 7 := by ring
-      _ ≤ 20 * ((m : ℝ) ^ 8 * wd) * wd ^ 3 := mul_le_mul_of_nonneg_left h7 (by positivity)
-      _ ≤ 256 * ((m : ℝ) ^ 8 * wd ^ 4) := by linarith
-      _ = (4 * ((m : ℝ) ^ 2 * wd)) ^ 4 := by ring
-      _ ≤ G := hR1.window_top_pow_four_le_budget
-  have hDegreeBudgetLeGrowth : (2 : ℝ) ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ) ≤ G :=
-    le_trans (le_mul_of_one_le_left (by positivity) hA1) hGridWindowDegreeLeG
+  have R := hScaleControls.1
+  obtain ⟨hm1, hℓm, hm3, -, hAS⟩ := basic_scale_bounds_of_regime R
+  have hm := R.m_ge
+  have hℓ := R.log_bound_ge_two_hundred
+  have hS1 := R.one_le_scaleS
+  have hw0 := R.widthParam_pos
+  have hj := PrimeWindowRegime.stepCutoff_pos g Lp
+  have hm2 : 2 ≤ m := by exact_mod_cast (by linarith : (2 : ℝ) ≤ m)
+  have hP : ∀ n ≤ 2 * m, ∀ P ∈ ω.S, (n : ℝ) * log P ≤ S := fun n hn P hP ↦ by
+    have : (n : ℝ) ≤ 2 * m := by exact_mod_cast hn
+    have := R.log_prime_le_log_bound P hP
+    have : 0 ≤ log P := Real.log_nonneg (by exact_mod_cast P.2.one_lt.le)
+    nlinarith [sq_nonneg (m : ℝ)]
+  obtain ⟨hj₂, hE3⟩ := windowTopIndex_nonneg_and_exp_le (m := m) (wd := wd) (by linarith) hj (by linarith [R.eight_mul_stepCutoff_le_m_mul_wd])
+  have h8 := R.eight_mul_m_mul_wd_le_sq
+  have hG : 2 ^ h * (2 ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ)) ≤ G := by
+    linarith [(channel_budget_le_total_weight R).1, (by positivity : (0 : ℝ) ≤ 2 ^ h * (2 ^ h * m * (m * wd) * (200 * ℓ) ^ κ) + (2 ^ h) ^ 2 * (m * wd) + 3 * S ^ 30 + 3 * S ^ 31)]
   have hmeas : ∀ α : ℕ, Measurable fun ν ↦ (basePoint (2 ^ h) α (lowerGridWindow g Lp m ℓ wd ν)).toNNReal :=
     fun α ↦ measurable_sliced_primeWindowRamp g Lp m (2 ^ h) α ℓ wd
-  have hImageComparison : ∀ (α : ℕ) μ, (basePoint (2 ^ h) α (lowerGridWindow g Lp m ℓ wd μ)).toNNReal ≤ 1 :=
+  have hle : ∀ (α : ℕ) μ, (basePoint (2 ^ h) α (lowerGridWindow g Lp m ℓ wd μ)).toNNReal ≤ 1 :=
     fun α μ ↦ linearSliceRamp_toNNReal_le_one _ _ _
-  have hExtendedRepresentation : HasBoundedPrimeDigitProfiles ω S 1 (fun _ (α : Fin (2 ^ h)) ↦ singleLevelDigitProfile fun ν ↦
-      (basePoint (2 ^ h) α (lowerGridWindow g Lp m ℓ wd ν)).toNNReal) :=
-    admissibleProfileFamily_singleLevel le_rfl (fun α ↦ hmeas α) (fun α ↦ hImageComparison α) hS1 hIndexCardLeScale (hPrimePowerComparison 1 (by omega))
-  have hExtendedFactorization : HasBoundedPrimeDigitProfiles ω S (2 * m) (fun _ (α : Fin (2 ^ h)) ↦ singleLevelDigitProfile fun ν ↦
-      (basePoint (2 ^ h) α (lowerGridWindow g Lp m ℓ wd ν)).toNNReal) :=
-    admissibleProfileFamily_singleLevel (by omega) (fun α ↦ hmeas α) (fun α ↦ hImageComparison α) hS1 hIndexCardLeScale (hPrimePowerComparison (2 * m) le_rfl)
-  have hEvaluationReductionErrorEstimate := ShuktaAnalyticData.HasValuationTableEntry.finiteProduct (w := w) hRegularWeightScale (A := 2 ^ h) hA2
-    (s := fun _ _ α ↦ singleLevelDigitProfile fun ν ↦
-      (basePoint (2 ^ h) (2 ^ h - 1 - (α : ℕ)) (lowerGridWindow g Lp m ℓ wd ν)).toNNReal)
-    (q := fun _ _ ↦ q) (B := fun _ ↦ (2 : ℝ) ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ))
-    (e := fun _ ↦ ((m : ℝ) ^ 30)⁻¹) (fun _ ↦ hDegreeBudgetLeGrowth)
-    (by
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      exact hGridWindowDegreeLeG)
-    (fun _ ↦ inv_le_one_of_one_le₀ (one_le_pow₀ hm1))
-    (fun _ P _ α ↦ isBoundedDecreasing_singleLevel (by omega) (hmeas _) (hImageComparison _))
-    (fun _ P α d μ ↦ singleLevelDigitProfile_coe_le_one (hImageComparison _) d μ)
-    (hScaleControls.shift_data_of_admissible_modulus hq hScaleControls.degree_mul_log_sq_le_scale (Fin (2 ^ h) × Fin (2 ^ h))).1 (fun _ ↦ (by
-    refine ValuationTableReindex.hasValuationTableEntry_reindex Fin.revPerm (fun _ ↦ rfl) hExtendedFactorization (fun P _ α ↦ ?_) (fun X hX ↦ ShuktaAnalyticData.HasCubicRadiusDigitLift.raise_order_at_node (by omega) hExtendedRepresentation ((ShuktaAnalyticData.HasValuationTableEntry.mono' H1 hScaledErrorComparison le_rfl) X hX))
-    have hα := α.isLt
-    have hRevPermComplEq : 2 ^ h - 1 - ((Fin.revPerm α : Fin (2 ^ h)) : ℕ) = (α : ℕ) := by
-      simp only [Fin.revPerm_apply, Fin.val_rev]
-      omega
-    simp only [hRevPermComplEq]))
-  have hReindexedWindowEntry := ValuationTableReindex.hasValuationTableEntry_reindex gridIndexEquiv.symm (q := fun _ ↦ q) (fun _ ↦ rfl) (admissibleProfileFamily_singleLevel (by omega) (fun y ↦ hmeas _) (fun y ↦ hImageComparison _) hS1 hGridPairCardLeS (hPrimePowerComparison (2 * m) le_rfl))
-    (a' := fun _ (x : σ) ↦ singleLevelDigitProfile fun ν ↦
-      (basePoint (2 ^ h) (2 ^ h - 1 - ((gridIndexEquiv x).1 : ℕ)) (lowerGridWindow g Lp m ℓ wd ν)).toNNReal)
-    (fun P _ y ↦ by simp only [Equiv.apply_symm_apply]) hEvaluationReductionErrorEstimate
-  simp_all
+  have hc : (Fintype.card (Fin (2 ^ h)) : ℝ) ≤ S := by
+    simpa using (le_self_pow₀ (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)) two_ne_zero).trans hAS
+  refine ValuationTableReindex.valuation_table_entry_mono (ValuationTableReindex.hasValuationTableEntry_reindex gridIndexEquiv.symm (q := fun _ ↦ q) (fun _ ↦ rfl)
+    (admissibleProfileFamily_singleLevel (by omega) (fun _ ↦ hmeas _) (fun _ ↦ hle _) hS1 (by simpa [sq] using hAS) (hP _ le_rfl))
+    (fun P _ y ↦ by simp only [Equiv.apply_symm_apply])
+    (ShuktaAnalyticData.HasValuationTableEntry.finiteProduct hScaleControls.weight_regularity (A := 2 ^ h) (by exact_mod_cast hAS)
+      (s := fun _ _ α ↦ singleLevelDigitProfile fun ν ↦ (basePoint (2 ^ h) (2 ^ h - 1 - (α : ℕ)) (lowerGridWindow g Lp m ℓ wd ν)).toNNReal)
+      (q := fun _ _ ↦ q) (B := fun _ ↦ 2 ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ)) (e := fun _ ↦ ((m : ℝ) ^ 30)⁻¹)
+      (fun _ ↦ (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by norm_num))).trans hG) (by simpa using hG)
+      (fun _ ↦ inv_le_one_of_one_le₀ (one_le_pow₀ hm1))
+      (fun _ _ _ _ ↦ isBoundedDecreasing_singleLevel (by omega) (hmeas _) (hle _))
+      (fun _ _ _ _ _ ↦ singleLevelDigitProfile_coe_le_one (hle _) _ _)
+      (hScaleControls.shift_data_of_admissible_modulus hq hScaleControls.degree_mul_log_sq_le_scale _).1
+      fun _ ↦ ValuationTableReindex.hasValuationTableEntry_reindex Fin.revPerm (fun _ ↦ rfl)
+        (admissibleProfileFamily_singleLevel (by omega) (fun _ ↦ hmeas _) (fun _ ↦ hle _) hS1 hc (hP _ le_rfl)) (fun P _ α ↦ ?_)
+        fun X hX ↦ ShuktaAnalyticData.HasCubicRadiusDigitLift.raise_order_at_node (by omega)
+          (admissibleProfileFamily_singleLevel le_rfl (fun _ ↦ hmeas _) (fun _ ↦ hle _) hS1 hc (hP 1 (by omega)))
+          ((H 0 _ (hScaleControls.mono hTenLeWindowKappa hWindowKappaLeKappa) (admissible_shift_modulus_mono R hWindowKappaLeKappa
+            (admissible_shift_modulus_level_one R hq)) le_rfl hj₂ (hE3.trans (by linarith [mul_pos (by linarith : (0 : ℝ) < m) hw0]))).mono' (mul_le_mul_of_nonneg_left (by
+            show log q * (∫ μ, lowerGridWindow g Lp m ℓ wd μ) + _ ≤ _
+            linarith [mul_le_mul hq.2 (integral_primeWindowRamp_le hm2 (by linarith) hw0 hj hE)
+                (integral_nonneg fun μ ↦ (primeWindowRamp_mem_Icc_zero_one hm2 (by linarith) μ).1) (by positivity),
+              mul_le_mul hE3 (pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ 200 * ℓ) hWindowKappaLeKappa) (by positivity) (by positivity),
+              mul_le_mul_of_nonneg_left ((by nlinarith [sq_nonneg ℓ] : 2 * ℓ ^ 2 ≤ (200 * ℓ) ^ 2).trans
+                (pow_le_pow_right₀ (by linarith) (le_trans (by norm_num) R.exponent_ge_ten))) (by positivity : (0 : ℝ) ≤ m * (m * wd)),
+              mul_le_mul_of_nonneg_right h8 (by positivity : (0 : ℝ) ≤ (200 * ℓ) ^ κ),
+              (by positivity : (0 : ℝ) ≤ m * wd * (200 * ℓ) ^ κ)]) (by positivity)) le_rfl X hX))) (by simp) (by simp)
+  have := α.2
+  simp only [Fin.revPerm_apply, Fin.val_rev, show 2 ^ h - 1 - (2 ^ h - ((α : ℕ) + 1)) = α by omega]
 
 end TiledAssemblyAux
 
@@ -1355,7 +1267,7 @@ end RegimeBounds
 
 /-- Combines three valuation table entries into an entry for their unit-truncated pointwise sum. -/
 theorem ShuktaAnalyticData.HasValuationTableEntry.min_one_add_three_entries {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
-    {σ : Type} [Fintype σ] [DecidableEq σ] {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)]
+    {σ : Type} [Fintype σ] [DecidableEq σ] [Nonempty σ] {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)]
     {a₁ a₂ a₃ : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {B₁ B₂ B₃ e₁ e₂ e₃ : ℝ}
     (hFieldAdmissible : w.ShiftData ω S n q) (hσ : 2 * (Fintype.card σ : ℝ) ≤ S)
     (hq : ∀ P ∈ ω.S, ∀ α, 8 * (P : ℝ) ^ n * S ^ 40 ≤ q α)
@@ -1373,15 +1285,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.min_one_add_three_entries {w :
   have h4 : 1 / S + 2 / S ≤ 4 / S := by
     rw [← add_div]
     bound
-  rcases isEmpty_or_nonempty σ with _ | ⟨⟨α₀⟩⟩
-  · intro X hX
-    obtain ⟨-, f₂, -, hf₂, hfe₂, -⟩ := h₂ X hX
-    obtain ⟨-, f₃, -, hf₃, hfe₃, -⟩ := h₃ X hX
-    rw [show (fun P α m μ ↦ min 1 (a₁ P α m μ + a₂ P α m μ + a₃ P α m μ)) = a₁ from funext fun _ ↦ funext isEmptyElim]
-    have := Finset.sum_nonneg (s := ω.S) fun P _ ↦ mul_nonneg (ω.nonneg P) (hf₂ P)
-    have := Finset.sum_nonneg (s := ω.S) fun P _ ↦ mul_nonneg (ω.nonneg P) (hf₃ P)
-    exact (h₁ X hX).mono (by nlinarith) (by grind)
-  have hD := IntervalProfileBounds.order_mul_log_prime_le_of_shift_data (by linarith) fun (_ : Unit) ↦ ShuktaAnalyticData.ShiftData.toRationalShuktaData w hFieldAdmissible α₀
+  have hD := IntervalProfileBounds.order_mul_log_prime_le_of_shift_data (by linarith) fun (_ : Unit) ↦ ShuktaAnalyticData.ShiftData.toRationalShuktaData w hFieldAdmissible (Classical.arbitrary _)
   have hcard : (Fintype.card σ : ℝ) ≤ S := by linarith
   have h1 := hst a₁ (by simp)
   have h2 := hst a₂ (by simp)
@@ -1505,6 +1409,7 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
   have hFiberUnitMass : 1 ≤ m := by exact_mod_cast hm1
   obtain ⟨hSymmetryIdentity, hBudgetSlack, hBoundSqLeLambda⟩ := channel_budget_le_total_weight hBaseRegime
   obtain ⟨he₁, hThirdErrorLeOne, hErrorSumLeOne, hBasisEmbeddingOrPos, hfin⟩ := channel_error_budget_bounds hBaseRegime sc.entropy_drop_pos.le he
+  have := gridIndexEquiv.nonempty
   have hCombinedTableEntry := ShuktaAnalyticData.HasValuationTableEntry.min_one_add_three_entries hScaleControls.weight_regularity hFieldAdmissible.1 hSigmaFixesCompl (fun P hP _ ↦ hFieldAdmissible.2 P hP)
     (by
       intro i hi P _ x
@@ -1522,7 +1427,6 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
     (by grind) hTransferredCertificate hlo hUniformPointwiseBound
   rw [hcard] at hCombinedTableEntry
   have hAdjustedTableEntry := hCombinedTableEntry.mono' hBudgetSlack le_rfl
-  have := gridIndexEquiv.nonempty
   intro X hX
   rw [← hn] at hAdjustedTableEntry
   have hN : 10 * (Fintype.card σ : ℝ) ≤ sc.T := by

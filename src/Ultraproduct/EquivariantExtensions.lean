@@ -20,11 +20,6 @@ open MetricCone CompleteCAT0Space
 variable {K : Type} [Field K] {G : Type} [Group G]
 variable {I : Type} {𝒰 : Ultrafilter I}
 
-theorem ultralimit_class_eq_of_eventually_eq {N : I → RankedSubspaceSystem.{0} K} {Ω : RankedSubspaceSystem.{0} K} (U : RankedSystemUltralimit 𝒰 N Ω) (h : ∀ i, (N i).totalValuation = 1)
-    {ι} [Fintype ι]
-    {S T : ∀ i, (N i).Sub ι} (e : ∀ᶠ i in (𝒰 : Filter I), S i = T i) : U.cls ι S = U.cls ι T := by
-  obtain ⟨V, cls, -⟩ := U.exists_ultralimit_realization h
-  simpa only [← cls] using V.cls_eq_of_eventually_eq e
 /-- A ranked-system ultralimit whose class map commutes with the group action. -/
 structure EquivariantSystemUltralimit (𝒰 : Ultrafilter I) (O : I → EquivariantRankedObject K G) (P : EquivariantRankedObject K G)
     extends RankedSystemUltralimit 𝒰 (fun i ↦ (O i).M) P.M where
@@ -39,17 +34,9 @@ theorem exists_equivariant_system_ultralimit 𝒰 (O : I → EquivariantRankedOb
     fun i ↦ (O i).a.comp (Subgroup.subtype ⊤)
   exact ⟨⟨Ω, a, U.totalValuation one⟩, ⟨{ U with
     act := fun g ι _ A ↦ (ha g ι A _ (.of_forall fun _ ↦ ⟨trivial, rfl⟩)).symm }⟩⟩
-theorem exists_unique_extension_of_dense {α : I → Type*} [∀ i, Nonempty (α i)] (s : Set I) (f : ∀ i ∈ s, α i) :
-    ∃ F : ∀ i, α i, ∀ i (hi : i ∈ s), F i = f i hi := by
-  classical
-  exact ⟨fun i ↦ if hi : i ∈ s then f i hi else Classical.arbitrary _, fun i hi ↦ dite_eq_left hi⟩
 namespace EquivariantSystemUltralimit
 variable {O : I → EquivariantRankedObject K G} {P : EquivariantRankedObject K G} (U : EquivariantSystemUltralimit 𝒰 O P)
 
-theorem cls_eq_of_eventually_eq {ι : Type} [Fintype ι] {S T : ∀ i, (O i).M.Sub ι}
-    (e : ∀ᶠ i in (𝒰 : Filter I), S i = T i) :
-    U.cls ι S = U.cls ι T :=
-  ultralimit_class_eq_of_eventually_eq U.toRankedSystemUltralimit (fun i ↦ (O i).one) e
 /-- Any map induced on subspace classes by equivariant maps commutes with the group action. -/
 theorem ultralimit_class_map_equivariant {Q : EquivariantRankedObject K G} {s : Set I} {ι : Type} [Fintype ι]
     (f : ∀ i ∈ s, Q.M.Sub ι → (O i).M.Sub ι) (Φ : Q.M.Sub ι → P.M.Sub ι)
@@ -58,9 +45,11 @@ theorem ultralimit_class_map_equivariant {Q : EquivariantRankedObject K G} {s : 
     (hf : ∀ i hi A, f i hi ((Q.a.hom g).app ι A) = ((O i).a.hom g).app ι (f i hi A))
     (A : Q.M.Sub ι) :
     Φ ((Q.a.hom g).app ι A) = (P.a.hom g).app ι (Φ A) := by
-  obtain ⟨T, hT⟩ := exists_unique_extension_of_dense s fun i hi ↦ f i hi A
+  obtain ⟨T, hT⟩ : ∃ T : ∀ i, (O i).M.Sub ι, ∀ i hi, T i = f i hi A := by classical exact ⟨fun i ↦ if hi : i ∈ s then f i hi A else ⊤, fun i hi ↦ dif_pos hi⟩
   rw [hΦ A T hT, U.act]
   exact hΦ _ _ fun i hi ↦ by rw [hT i hi, hf]
+
+
 /-- Equivariant reductions into an ultrafilter-large family induce a reduction into its limit, compatible with limits of image filtrations. -/
 theorem exists_equivariant_ultralimit_reduction {Q : EquivariantRankedObject K G} {s : Set I} (hs : s ∈ 𝒰)
     (d : ∀ i ∈ s, EquivariantRankMorphism Q.a (O i).a) :
@@ -117,12 +106,8 @@ theorem exists_transported_maximizer {O P : EquivariantRankedObject K G} (U : Eq
   refine ⟨⟨Φ, hΦ, fun g ι _ A ↦ ?_⟩, fun x ↦ actOnFiltration2 x _ fun _ _ ↦ rfl⟩
   show _ = (P.a.hom (ρ g)).app ι _
   rw [cls ι _ _ fun _ _ ↦ rfl, cls ι _ _ fun _ _ ↦ rfl, U.act]
-  refine U.cls_eq_of_eventually_eq ((hc g).mono fun n hn ↦ ?_)
-  simp only [← O.a.mul, ← hn, inv_mul_cancel_right]
-end Shukta.DigitFiltrations.EquivariantUltralimits
-namespace Shukta.DigitFiltrations.EquivariantUltralimits
-open MetricCone CompleteCAT0Space
-variable {K : Type} [Field K] {G : Type} [Group G]
+  obtain ⟨V, hV, -⟩ := U.exists_ultralimit_realization fun _ ↦ O.one
+  simpa only [← hV] using V.cls_eq_of_eventually_eq ((hc g).mono fun n hn ↦ by simp only [← O.a.mul, ← hn, inv_mul_cancel_right])
 theorem Ici_mem_nat_hyperfilter n : Set.Ici n ∈ hyperfilter ℕ :=
   mem_hyperfilter_of_finite_compl (by simp [Set.finite_Iio n])
 
@@ -130,93 +115,22 @@ section RankPreservingSubspaceMorphism
 variable {O : ℕ → EquivariantRankedObject K G} (d : ∀ n, EquivariantRankMorphism (O n).a (O (n + 1)).a)
 /-- Composes successive reduction maps between any two ordered stages of a chain. -/
 def reductionChain {n m : ℕ} (h : n ≤ m) : EquivariantRankMorphism (O n).a (O m).a :=
-  Nat.leRec (motive := fun m _ ↦ EquivariantRankMorphism (O n).a (O m).a) (EquivariantRankEmbedding.reductionChain_refl _).inducedRankedMorphism
-    (fun k _ D ↦ D.trans (d k)) h
-theorem reduction_chain_refl_apply (n : ℕ) (x) : (reductionChain d (le_refl n)).actOnFiltration2 x = x := by
-  simp [reductionChain, Nat.leRec_self]
-theorem reduction_chain_to_succ_apply {n m : ℕ} (h : n ≤ m) (x) :
-    (reductionChain d (h.trans m.le_succ)).actOnFiltration2 x = (d m).actOnFiltration2 ((reductionChain d h).actOnFiltration2 x) := by
-  simp only [reductionChain, Nat.leRec_succ _ _ h]; rfl
+  Nat.decreasingInduction (motive := fun n _ ↦ EquivariantRankMorphism (O n).a (O m).a) (fun k _ D ↦ (d k).trans D) (EquivariantRankEmbedding.reductionChain_refl _).inducedRankedMorphism h
 theorem compatible_filtration_eq_chain_image {n} {x : ∀ m, (O m).M.F} (hx : ∀ m ≥ n, x (m + 1) = (d m).actOnFiltration2 (x m)) {m}
     (h : n ≤ m) : x m = (reductionChain d h).actOnFiltration2 (x n) := by
-  induction m, h using Nat.le_induction with
-  | base => rw [reduction_chain_refl_apply]
-  | succ m h ih => rw [reduction_chain_to_succ_apply, hx m h, ih]
-theorem reduction_chain_from_succ_apply {n m} (h : n + 1 ≤ m) (x) :
-    (reductionChain d (n.le_succ.trans h)).actOnFiltration2 x = (reductionChain d h).actOnFiltration2 ((d n).actOnFiltration2 x) := by
-  induction m, h using Nat.le_induction with
-  | base => rw [reduction_chain_to_succ_apply d le_rfl, reduction_chain_refl_apply, reduction_chain_refl_apply]
-  | succ m h ih => rw [reduction_chain_to_succ_apply d (n.le_succ.trans h), reduction_chain_to_succ_apply d h, ih]
-
+  induction h using Nat.decreasingInduction with
+  | self => simp [reductionChain]
+  | of_succ k h ih =>
+    rw [ih fun j hj ↦ hx j (by omega), hx k le_rfl]
+    simp only [reductionChain, Nat.decreasingInduction_succ_left _ _ h] <;> rfl
 end RankPreservingSubspaceMorphism
-
-theorem degree_comparison_of_maximality (O : ℕ → EquivariantRankedObject K G) (d : ∀ n, EquivariantRankMorphism (O n).a (O (n + 1)).a) :
-    ∃ (Ω : EquivariantRankedObject K G) (l : ∀ n, EquivariantRankMorphism (O n).a Ω.a),
-      (∀ n x, (l (n + 1)).actOnFiltration2 ((d n).actOnFiltration2 x) = (l n).actOnFiltration2 x) ∧
-      ∀ (n : ℕ) (x y : ∀ m, (O m).M.F) (t : ℝ),
-        (∀ m ≥ n, x (m + 1) = (d m).actOnFiltration2 (x m) ∧ y (m + 1) = (d m).actOnFiltration2 (y m) ∧ conePairing (x m) (y m) = t) →
-        conePairing ((l n).actOnFiltration2 (x n)) ((l n).actOnFiltration2 (y n)) = t := by
-  obtain ⟨Ω, ⟨U⟩⟩ := exists_equivariant_system_ultralimit (hyperfilter ℕ) O
-  choose l hl using fun n ↦ U.exists_equivariant_ultralimit_reduction (Ici_mem_nat_hyperfilter n) fun m hm ↦ reductionChain d (Set.mem_Ici.1 hm)
-  refine ⟨Ω, l, fun n x ↦ ?_, fun n x y t h ↦ ?_⟩
-  · let z : ∀ m, (O m).M.F := fun m ↦ if hm : n ≤ m then (reductionChain d hm).actOnFiltration2 x else 0
-    rw [(hl n x z fun m hm ↦ dite_eq_left hm).2, (hl (n + 1) _ z fun m hm ↦ ?_).2]
-    exact (dite_eq_left (n.le_succ.trans hm)).trans (reduction_chain_from_succ_apply d hm x)
-  · obtain ⟨hTriangleOrConvergence, hx⟩ := hl n (x n) x fun m hm ↦ compatible_filtration_eq_chain_image d (fun k hk ↦ (h k hk).1) hm
-    obtain ⟨ty, hy⟩ := hl n (y n) y fun m hm ↦ compatible_filtration_eq_chain_image d (fun k hk ↦ (h k hk).2.1) hm
-    rw [hx, hy]
-    refine tendsto_nhds_unique (U.toRankedSystemUltralimit.ultralimit_extensionality (fun m ↦ (O m).one) hTriangleOrConvergence ty)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [Ici_mem_nat_hyperfilter n] with m hm using ((h m hm).2.2).symm
-
 section Ext
 variable {S : ℕ → EquivariantRankArrow K G} (E : ∀ n, Ext (S n) (S (n + 1)))
 /-- Composes successive equivariant extensions between two ordered stages. -/
 def extensionChain {n m : ℕ} (h : n ≤ m) : Ext (S n) (S m) :=
-  Nat.leRec (motive := fun m _ ↦ Ext (S n) (S m)) (Ext.reductionChain_refl _) (fun k _ D ↦ D.trans (E k)) h
-theorem extension_chain_refl_eq (n : ℕ) : extensionChain E (le_refl n) = Ext.reductionChain_refl _ := by
-  simp [extensionChain, Nat.leRec_self]
-theorem extension_chain_to_succ {n m : ℕ} (h : n ≤ m) :
-    extensionChain E (h.trans m.le_succ) = (extensionChain E h).trans (E m) := by
-  simp only [extensionChain, Nat.leRec_succ _ _ h]
-theorem extension_chain_from_succ {n m} (h : n + 1 ≤ m) :
-    extensionChain E (n.le_succ.trans h) = (E n).trans (extensionChain E h) := by
-  induction m, h using Nat.le_induction with
-  | base => rw [extension_chain_to_succ E le_rfl, extension_chain_refl_eq, extension_chain_refl_eq]; rfl
-  | succ m h ih => rw [extension_chain_to_succ E (n.le_succ.trans h), extension_chain_to_succ E h, ih]; rfl
-
+  Nat.decreasingInduction (motive := fun n _ ↦ Ext (S n) (S m)) (fun k _ D ↦ (E k).trans D) (Ext.reductionChain_refl _) h
 end Ext
 
-/-- A chain of extensions admits a common target with compatible maps on both source and target subspaces. -/
-theorem exists_compatible_extension_limit (S : ℕ → EquivariantRankArrow K G) (E : ∀ n, Ext (S n) (S (n + 1))) :
-    ∃ (T : EquivariantRankArrow K G) (l : ∀ n, Ext (S n) T), ∀ n,
-      (∀ ι [Fintype ι] A, (l (n + 1)).i.hom.app ι ((E n).i.hom.app ι A) = (l n).i.hom.app ι A) ∧
-      ∀ ι [Fintype ι] A,
-        (l (n + 1)).i'.hom.app ι ((E n).i'.hom.app ι A) = (l n).i'.hom.app ι A := by
-  obtain ⟨P, ⟨U⟩⟩ := exists_equivariant_system_ultralimit (hyperfilter ℕ) fun n ↦ (S n).src
-  obtain ⟨P', ⟨U'⟩⟩ := exists_equivariant_system_ultralimit (hyperfilter ℕ) fun n ↦ (S n).tgt
-  obtain ⟨D, hgr, hFiltrationUltralimitSpec⟩ :=
-    U.toRankedSystemUltralimit.exists_reduction_between_ultralimits (fun n ↦ (S n).src.one) U'.toRankedSystemUltralimit fun n ↦ (S n).d.toRankPreservingSubspaceMorphism
-  have commutes_with_action : ∀ g ι [Fintype ι] A,
-      D.gradedTarget ι ((P.a.hom g).app ι A) = (P'.a.hom g).app ι (D.gradedTarget ι A) := by
-    intro g ι _ A
-    obtain ⟨B, rfl⟩ := U.surj ι A
-    rw [U.act, hgr, hgr, U'.act]
-    exact congrArg _ (funext fun n ↦ (S n).d.commutes_with_action g ι (B n))
-  let T : EquivariantRankArrow K G := ⟨P, P', { D with commutes_with_action }⟩
-  choose J shift_scale_tendsto_atTop using fun n ↦ U.exists_equivariant_ultralimit_embedding (Ici_mem_nat_hyperfilter n) fun m hm ↦ (extensionChain E hm).i
-  choose J' hJ' using fun n ↦ U'.exists_equivariant_ultralimit_embedding (Ici_mem_nat_hyperfilter n) fun m hm ↦ (extensionChain E hm).i'
-  refine ⟨T, fun n ↦ ⟨J n, J' n, fun x ↦ ?_⟩, fun n ↦ ⟨fun ι _ A ↦ ?_, fun ι _ A ↦ ?_⟩⟩
-  · let y : ∀ m, (S m).src.M.F := fun m ↦ if hm : n ≤ m then (extensionChain E hm).i.actOnFiltration2 x else 0
-    obtain ⟨ty, hy⟩ := (shift_scale_tendsto_atTop n).2 x y fun m hm ↦ dite_eq_left hm
-    refine (congrArg D.actOnFiltration2 hy).trans ((hFiltrationUltralimitSpec y ty).trans ((hJ' n).2 _ _ fun m hm ↦ ?_).2.symm)
-    exact (congrArg _ (dite_eq_left hm)).trans ((extensionChain E hm).comm x)
-  · rw [(shift_scale_tendsto_atTop n).1 ι A _ fun m hm ↦ dite_eq_left (c := n ≤ m) (e := fun _ ↦ ⊤) hm,
-      (shift_scale_tendsto_atTop (n + 1)).1 ι _ _ fun m hm ↦ ?_]
-    exact (dite_eq_left (n.le_succ.trans hm)).trans (by rw [extension_chain_from_succ]; rfl)
-  · rw [(hJ' n).1 ι A _ fun m hm ↦ dite_eq_left (c := n ≤ m) (e := fun _ ↦ ⊤) hm,
-      (hJ' (n + 1)).1 ι _ _ fun m hm ↦ ?_]
-    exact (dite_eq_left (n.le_succ.trans hm)).trans (by rw [extension_chain_from_succ]; rfl)
 
 end Shukta.DigitFiltrations.EquivariantUltralimits
 namespace Shukta.DigitFiltrations.OppositeFiltrationReduction
@@ -228,7 +142,7 @@ variable {L} [NormalizedCompleteValuedLattice L]
 /-- Every step of the first filtration is either an extreme subspace or a step of the second filtration. -/
 def HasStepsFrom (z b : ValuedFiltration L) := ∀ a, z.step a = ⊤ ∨ z.step a = ⊥ ∨ ∃ t, z.step a = b.step t
 
-theorem truncate_has_steps_from (A : ℝ≥0) (x : ValuedFiltration L) : HasStepsFrom (x.truncateRange A) x := by
+theorem truncate_has_steps_from A (x : ValuedFiltration L) : HasStepsFrom (x.truncateRange A) x := by
   intro a; rw [ValuedFiltration.step_truncate_range]; split_ifs
   exacts [.inl rfl, .inr (.inr ⟨a, rfl⟩), .inr (.inl rfl)]
 
@@ -309,33 +223,15 @@ theorem opposite_ultraproduct_morphism_eventually (d : RankedSubspaceSystem.Rank
     (e : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 x') ≤ conePairing x x') : IsOppositeFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x') := by
   rw [IsOppositeFiltration, ← map_box_eq_of_pairing_le d e, h, d.filtration_action_zero2]
 
-section ChainFromFiltration
-variable {c : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {V : M.F} {V'} (h : RankedSubspaceSystem.IsAsymptoticFiltrationModel c V V')
-include h
 
-open ValuedFiltration in
-/-- A reduction satisfying the specified opposite extension relation preserves compatible opposite pairs and their compatibility with the distinguished opposite filtration. -/
-theorem reduction_preserves_compatible_opposites {x x' : M.F} (ho : IsOppositeFiltration x x') (hk : IsSplitAlongFiltration x x' V) :
-    IsOppositeFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') ∧ IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') (c.actOnFiltration2 V) ∧
-      IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') V' := by
-  have o := c.opposite_morphism_of_dist_eq ho (h.model_dist_eq_of_pairing_add (by
-    rw [show x ⊞₂ x' = 0 from ho, cone_pairing_zero_right, (ho.is_split_along_iff_pairing_sum_zero V).1 hk]))
-  have k := (map_parallel_and_pairing_eq c o hk).1
-  have e₁ := (h.opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 (h.pairwise_split x); have e₂ := (h.opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 (h.pairwise_split x')
-  have e₃ := (o.is_split_along_iff_pairing_sum_zero _).1 k
-  refine ⟨o, k, (o.is_split_along_iff_pairing_sum_zero _).2 ?_⟩
-  rw [cone_pairing_comm (c.actOnFiltration2 V), cone_pairing_comm (c.actOnFiltration2 V)] at e₃; rw [cone_pairing_comm V', cone_pairing_comm V']; linarith
 
-end ChainFromFiltration
 
-end Shukta.DigitFiltrations.OppositeFiltrationReduction
-namespace Shukta.DigitFiltrations.OppositeFiltrationReduction
-open MetricCone CompleteCAT0Space
-variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K} (c : PolynomialFiltrations.IntegralOppositePair M)
+section
+variable (c : PolynomialFiltrations.IntegralOppositePair M)
 
 theorem cell_retract_filtration_compatible x : ValuedFiltration.IsSplitAlongFiltration c.z c.z' (c.inducedRankedMorphism.actOnFiltration2 x) := fun a ↦ c.associated_graded_compatible (x.step a)
 
-theorem cell_retract_eq_of_compatible {x : M.F} (h : ValuedFiltration.IsSplitAlongFiltration c.z c.z' x) : c.inducedRankedMorphism.actOnFiltration2 x = x :=
+theorem cell_retract_eq_of_compatible {x} (h : ValuedFiltration.IsSplitAlongFiltration c.z c.z' x) : c.inducedRankedMorphism.actOnFiltration2 x = x :=
   ValuedFiltration.ext (funext fun a ↦ c.associated_graded_eq_of_compatible (h a))
 
 open ValuedFiltration in
@@ -362,28 +258,22 @@ theorem retract_box_large_smul_eq {x : M.F} {B} (hx : ValuedFiltration.HasPrimeS
   rw [rank_morphism_map_smul, hz, cone_pairing_smul_right, cone_pairing_smul_right, c.cone_pairing_associated_graded_eq]
 
 open ValuedFiltration in
-/-- If reduction preserves the specified inner product and yields compatible filtrations, cell retraction does not change the reduced image. -/
-theorem reduction_retract_eq_of_inner_eq (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z'))
-    {x : M.F} {B : ℝ≥0} (hx : HasPrimeSupportInClosedInterval x B) (hip : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 c.z) = conePairing x c.z)
-    (hk : IsSplitAlongFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z') (d.actOnFiltration2 x)) : d.actOnFiltration2 (c.inducedRankedMorphism.actOnFiltration2 x) = d.actOnFiltration2 x := by
-  set Λ : ℝ≥0 := 2 * B + 1
-  have kin := map_parallel_and_pairing_eq d hd (cell_retract_filtration_compatible c x)
-  have e := congrArg d.actOnFiltration2 (retract_box_large_smul_eq c hx (Λ := Λ) (by positivity) (by simp [Λ]))
-  rw [map_box_eq_of_pairing_le d (by rw [rank_morphism_map_smul, cone_pairing_smul_right, cone_pairing_smul_right, kin.2.1]),
-    map_box_eq_of_pairing_le d (by rw [rank_morphism_map_smul, cone_pairing_smul_right, cone_pairing_smul_right, hip]), rank_morphism_map_smul] at e
-  exact (hd.smul Λ).box_cancel_opposite_translation (hd.is_split_along_scale_pair kin.1 Λ) (hd.is_split_along_scale_pair hk Λ) e
-
-open ValuedFiltration in
 /-- A one-sided inner product bound and compatibility of the reduced image with the reduced opposite pair suffice for the reduction to ignore retraction. -/
-theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z')) {x : M.F}
+theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z')) {x}
     (hip : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 c.z) ≤ conePairing x c.z)
     (hk : IsSplitAlongFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z') (d.actOnFiltration2 x)) : d.actOnFiltration2 (c.inducedRankedMorphism.actOnFiltration2 x) = d.actOnFiltration2 x := by
   have lim :=
     tendsto_iff_dist_tendsto_zero.2 (by simpa only [dist_comm] using tendsto_dist_truncate_nat x)
   have e (n : ℕ) : d.actOnFiltration2 (c.inducedRankedMorphism.actOnFiltration2 (x.truncateRange n)) = d.actOnFiltration2 (x.truncateRange n) := by
     have hs := truncate_has_steps_from (n : ℝ≥0) x
-    refine reduction_retract_eq_of_inner_eq c d hd (bounded_support_truncate_range x n) ?_ ((hs.inducedRankedMorphism d).pairwise_split hd hk)
-    rw [cone_pairing_comm, hs.cone_pairing_associated_graded_eq d (by rwa [cone_pairing_comm, cone_pairing_comm c.z]), cone_pairing_comm]
+    have hip : conePairing (d.actOnFiltration2 (x.truncateRange n)) (d.actOnFiltration2 c.z) = conePairing (x.truncateRange n) c.z := by
+      rw [cone_pairing_comm, hs.cone_pairing_associated_graded_eq d (by rwa [cone_pairing_comm, cone_pairing_comm c.z]), cone_pairing_comm]
+    set Λ : ℝ≥0 := 2 * n + 1
+    have kin := map_parallel_and_pairing_eq d hd (cell_retract_filtration_compatible c (x.truncateRange n))
+    have e := congrArg d.actOnFiltration2 (retract_box_large_smul_eq c (bounded_support_truncate_range x n) (Λ := Λ) (by positivity) (by simp [Λ]))
+    rw [map_box_eq_of_pairing_le d (by rw [rank_morphism_map_smul, cone_pairing_smul_right, cone_pairing_smul_right, kin.2.1]),
+      map_box_eq_of_pairing_le d (by rw [rank_morphism_map_smul, cone_pairing_smul_right, cone_pairing_smul_right, hip]), rank_morphism_map_smul] at e
+    exact (hd.smul Λ).box_cancel_opposite_translation (hd.is_split_along_scale_pair kin.1 Λ) (hd.is_split_along_scale_pair ((hs.inducedRankedMorphism d).pairwise_split hd hk) Λ) e
   have l₁ := (((lipschitz_rank_morphism_filtration_map d).continuous.comp (lipschitz_rank_morphism_filtration_map c.inducedRankedMorphism).continuous).tendsto x).comp lim
   exact tendsto_nhds_unique (l₁.congr e) (((lipschitz_rank_morphism_filtration_map d).continuous.tendsto x).comp lim)
 
@@ -448,32 +338,19 @@ theorem dist_le_of_near_minimizers : dist ((k : ℝ≥0)⁻¹ • c.z) b ≤ √
 omit hk in
 include h in
 /-- Records compatibility of the paired objects with the designated filtration constraints. -/
-theorem pairCompatibility : ValuedFiltration.IsSplitAlongFiltration b b' c.z ∧ ValuedFiltration.IsSplitAlongFiltration b b' c.z' :=
-  mutual_filtration_parallelism h c.opposite_pairs (hc.pairwise_split b h.is_split_along_opposite_left) (hc.pairwise_split b' h.is_split_along_opposite_right)
+theorem pairCompatibility : ValuedFiltration.IsSplitAlongFiltration b b' c.z' :=
+  (mutual_filtration_parallelism h c.opposite_pairs (hc.pairwise_split b h.is_split_along_opposite_left) (hc.pairwise_split b' h.is_split_along_opposite_right)).2
 
-omit hk in
-include h in
-theorem dist_le' : dist ((k : ℝ≥0)⁻¹ • c.z') b' = dist ((k : ℝ≥0)⁻¹ • c.z) b :=
-  dist_eq_of_opposite_compatible_pairs h (c.opposite_pairs.smul _) (h.is_split_along_smul (hc.pairCompatibility h).2 _)
-    (c.opposite_pairs.is_split_along_scale_pair (hc.pairwise_split b h.is_split_along_opposite_left) _)
-
-theorem inducedRankedMorphism (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b')) :
-    ∃ e, IsOppositeGridApproximation (d.actOnFiltration2 b) (d.actOnFiltration2 b') k e ∧ e.z = d.actOnFiltration2 c.z ∧ e.z' = d.actOnFiltration2 c.z' := by
-  have hRoundedCompatible := map_parallel_and_pairing_eq d hd (hc.pairCompatibility (is_opposite_of_map_is_opposite d hd)).2
-  obtain ⟨e, he⟩ := exists_opposite_grid_approximation hd hk
-  have hForwardImageEq : e.z = d.actOnFiltration2 c.z := by rw [he.z, hc.z, reduction_comm_bounded_round, rank_morphism_map_smul]
-  refine ⟨e, he, hForwardImageEq, (opposite_eq_of_compatible_opposite e.opposite_pairs ?_ (he.pairwise_split _ hRoundedCompatible.1)).symm⟩
-  rw [hForwardImageEq]
-  exact opposite_ultraproduct_morphism_eventually d c.opposite_pairs (by rw [cone_pairing_comm, (hc.stepSubspaceImage hk).cone_pairing_associated_graded_eq d hRoundedCompatible.2.1.le, cone_pairing_comm])
-
-theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b')) {x : M.F}
+theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b')) {x}
     (hip : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 b) ≤ conePairing x b) (hx : ValuedFiltration.IsSplitAlongFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b') (d.actOnFiltration2 x)) :
     d.actOnFiltration2 (c.inducedRankedMorphism.actOnFiltration2 x) = d.actOnFiltration2 x := by
-  obtain ⟨e, he, hForwardImageEq, hOppositeImageEq⟩ := hc.inducedRankedMorphism hk d hd
-  have ho := e.opposite_pairs
-  have hk' := he.pairwise_split _ hx
-  rw [hForwardImageEq, hOppositeImageEq] at ho hk'
-  exact OppositeFiltrationReduction.reduction_retract_eq_of_inner_le c d ho ((hc.stepSubspaceImage hk).cone_pairing_associated_graded_eq d hip).le hk'
+  have r := map_parallel_and_pairing_eq d hd (hc.pairCompatibility (is_opposite_of_map_is_opposite d hd))
+  obtain ⟨e, he⟩ := exists_opposite_grid_approximation hd hk
+  have h₁ : e.z = d.actOnFiltration2 c.z := by rw [he.z, hc.z, reduction_comm_bounded_round, rank_morphism_map_smul]
+  have s := hc.stepSubspaceImage hk
+  have ho := opposite_ultraproduct_morphism_eventually d c.opposite_pairs (by rw [cone_pairing_comm, s.cone_pairing_associated_graded_eq d r.2.1.le, cone_pairing_comm])
+  have h₂ := opposite_eq_of_compatible_opposite e.opposite_pairs (h₁ ▸ ho) (he.pairwise_split _ r.1)
+  exact OppositeFiltrationReduction.reduction_retract_eq_of_inner_le c d ho (s.cone_pairing_associated_graded_eq d hip).le (h₁ ▸ h₂ ▸ he.pairwise_split _ hx)
 
 open SubspaceSystemAction in
 omit hk in
@@ -486,21 +363,18 @@ theorem center_fixed_of_eventually_fixed {G : Type} [Group G] (a : SubspaceSyste
     rw [hc.z]
     exact ValuedFiltration.ext (funext fun s ↦ (round_step_map_of_extremes _ (SubspaceSystem.Hom.subspace_hom_app_top _) (SubspaceSystem.Hom.subspace_hom_app_bot _)
       (fun t ↦ (congrArg (ValuedFiltration.step · t) hScaledFiltrationFixed).symm) _ s).symm)
-  have hw := (isometric_hom_preserves_convolution (a.hom g) (a.subspaceRank g Unit)).2 (hc.pairCompatibility h).2
+  have hw := (isometric_hom_preserves_convolution (a.hom g) (a.subspaceRank g Unit)).2 (hc.pairCompatibility h)
   rw [← actOnFiltration2, ← actOnFiltration2, ← actOnFiltration2, hb, hb'] at hw
   refine ⟨hz, opposite_eq_of_compatible_opposite c.opposite_pairs ?_ (hc.pairwise_split _ hw)⟩
   rw [← hz]
   exact (opposite_map_filtration (a.hom g) (a.subspaceRank g Unit)).2 c.opposite_pairs
 
 end IsOppositeGridApproximation
-
-end Shukta.DigitFiltrations.OppositeFiltrationReduction
-namespace Shukta.DigitFiltrations.OppositeFiltrationReduction
-open MetricCone CompleteCAT0Space
-variable {K : Type} [Field K] {G : Type} [Group G]
+end
+variable {G : Type} [Group G]
 
 /-- Testing a bounded family against a convergent sequence differs from testing against its limit by a term tending to zero. -/
-private theorem tendsto_inner_sub_of_bounded_norm {M : RankedSubspaceSystem.{0} K} {y u : ℕ → M.F} {v} {B : ℝ}
+private theorem tendsto_inner_sub_of_bounded_norm {y u : ℕ → M.F} {v} {B : ℝ}
     (hy : ∀ n, radialNorm (y n) ≤ B) (hu : Tendsto u atTop (𝓝 v)) :
     Tendsto (fun n ↦ conePairing (y n) (u n) - conePairing (y n) v) atTop (𝓝 0) := by
   refine squeeze_zero_norm (fun n ↦ ?_)
@@ -514,15 +388,14 @@ private theorem tendsto_inner_sub_of_bounded_norm {M : RankedSubspaceSystem.{0} 
   constructor <;> linarith
 
 section IsBoundedGridFiltration
-variable {M : RankedSubspaceSystem.{0} K} {b b' : M.F} {c : ℕ → PolynomialFiltrations.IntegralOppositePair M}
+variable {b b' : M.F} {c : ℕ → PolynomialFiltrations.IntegralOppositePair M}
   (hc : ∀ n, IsOppositeGridApproximation b b' (n + 1) (c n))
 include hc
 theorem tendsto_rescaled_grid_dist_zero :
     Tendsto (fun n : ℕ ↦ dist (((n + 1 : ℕ) : ℝ≥0)⁻¹ • (c n).z) b) atTop (𝓝 0) := by
-  have insertGroupTagCoordinate := tendsto_natCast_atTop_atTop (R := ℝ≥0).comp (tendsto_add_atTop_nat 1)
   have lim := (tendsto_const_nhds (x := √M.totalValuation)).div_atTop
     (tendsto_natCast_atTop_atTop (R := ℝ).comp (tendsto_add_atTop_nat 1)) |>.add
-    ((tendsto_const_nhds (x := b)).dist ((ValuedFiltration.tendsto_truncate_range_atTop b).comp insertGroupTagCoordinate))
+    ((tendsto_const_nhds (x := b)).dist ((ValuedFiltration.tendsto_truncate_range_atTop b).comp (tendsto_natCast_atTop_atTop (R := ℝ≥0).comp (tendsto_add_atTop_nat 1))))
   rw [dist_self, add_zero] at lim
   exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hc n).dist_le_of_near_minimizers n.succ_ne_zero) lim
 /-- The pairings of the grid retractions against the two opposite filtrations converge to opposite values. -/
@@ -531,7 +404,8 @@ theorem tendsto_grid_retract_pairings (h : ValuedFiltration.IsOppositeFiltration
       Tendsto (fun n ↦ conePairing ((c n).inducedRankedMorphism.actOnFiltration2 x) b') atTop (𝓝 (-conePairing x b)) := by
   have hw := tendsto_iff_dist_tendsto_zero.2 (tendsto_rescaled_grid_dist_zero hc)
   have hw' :=
-    tendsto_iff_dist_tendsto_zero.2 ((tendsto_rescaled_grid_dist_zero hc).congr fun n ↦ ((hc n).dist_le' h).symm)
+    tendsto_iff_dist_tendsto_zero.2 ((tendsto_rescaled_grid_dist_zero hc).congr fun n ↦ (dist_eq_of_opposite_compatible_pairs h ((c n).opposite_pairs.smul _) (h.is_split_along_smul ((hc n).pairCompatibility h) _)
+      ((c n).opposite_pairs.is_split_along_scale_pair ((hc n).pairwise_split b h.is_split_along_opposite_left) _)).symm)
   have pointwise_bound n : radialNorm ((c n).inducedRankedMorphism.actOnFiltration2 x) ≤ radialNorm x := ((c n).inducedRankedMorphism.morphism_filtration_norm x).le
   have sum n := ((c n).opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 (cell_retract_filtration_compatible (c n) x)
   have tendsto_of_approximation := (tendsto_inner_sub_of_bounded_norm (y := fun _ ↦ x) (fun _ ↦ le_rfl) hw).add_const (conePairing x b)
@@ -542,7 +416,7 @@ theorem tendsto_grid_retract_pairings (h : ValuedFiltration.IsOppositeFiltration
   refine ⟨l₁.congr fun n ↦ ?_, l₂.congr fun n ↦ ?_⟩ <;>
     simp only [cone_pairing_smul_right, eq_neg_of_add_eq_zero_right (sum n), (c n).cone_pairing_associated_graded_eq] <;> ring
 /-- The distance under a compatible reduction is bounded by the distance under retraction to each grid approximation. -/
-theorem reduction_dist_le_grid_retract_dist (h : ValuedFiltration.IsOppositeFiltration b b') {N : RankedSubspaceSystem.{0} K} {g : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {V' : N.F}
+theorem reduction_dist_le_grid_retract_dist (h : ValuedFiltration.IsOppositeFiltration b b') {g : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {V' : N.F}
     (hg : RankedSubspaceSystem.IsAsymptoticFiltrationModel g b V') (n : ℕ) x y :
     dist (g.actOnFiltration2 x) (g.actOnFiltration2 y) ≤ dist ((c n).inducedRankedMorphism.actOnFiltration2 x) ((c n).inducedRankedMorphism.actOnFiltration2 y) := by
   have opposite_pairs := opposite_ultraproduct_morphism_eventually g h (by rw [cone_pairing_comm, hg.cone_pairing_eq_joint_moment, cone_pairing_comm])
@@ -552,72 +426,10 @@ theorem reduction_dist_le_grid_retract_dist (h : ValuedFiltration.IsOppositeFilt
 
 end IsBoundedGridFiltration
 
-open RankedSubspaceSystem in
-/-- A reduction inherits the opposite extension property from a comparison reduction when the stated distance, pairing, and compatibility conditions hold. -/
-theorem opposite_extension_of_dist_dominates {M N P : RankedSubspaceSystem.{0} K} {g : RankPreservingSubspaceMorphism M N} {D}
-    {V : M.F} {V' : N.F} {W : P.F} (hg : IsAsymptoticFiltrationModel g V V') (opposite_pairs : ValuedFiltration.IsOppositeFiltration (D.actOnFiltration2 V) W)
-    (pairwise_split : ∀ x, ValuedFiltration.IsSplitAlongFiltration (D.actOnFiltration2 V) W (D.actOnFiltration2 x)) (cone_pairing_eq_joint_moment : ∀ x, conePairing (D.actOnFiltration2 x) (D.actOnFiltration2 V) = conePairing x V)
-    (le : ∀ x y, dist (g.actOnFiltration2 x) (g.actOnFiltration2 y) ≤ dist (D.actOnFiltration2 x) (D.actOnFiltration2 y)) :
-    IsAsymptoticFiltrationModel D V W := by
-  have shift (t : ℝ≥0) z : D.actOnFiltration2 (z ⊞₂ t • V) = D.actOnFiltration2 z ⊞₂ t • D.actOnFiltration2 V := by
-    rw [D.filtration_action_convolution, D.filtration_morphism_smul]
-    rw [D.filtration_morphism_smul, cone_pairing_smul_right, cone_pairing_smul_right, cone_pairing_eq_joint_moment]
-  have ge x y : dist (D.actOnFiltration2 x) (D.actOnFiltration2 y) ≤ dist (g.actOnFiltration2 x) (g.actOnFiltration2 y) := by
-    refine hg.model_dist_eq_iInf_convolution_dist x y ▸ le_ciInf fun t ↦ ?_
-    rw [← (opposite_pairs.smul t).dist_box_le_sum_dist (opposite_pairs.is_split_along_scale_pair (pairwise_split x) t) (opposite_pairs.is_split_along_scale_pair (pairwise_split y) t),
-      ← shift, ← shift]
-    simpa using D.lipschitz_filtration_morphism.dist_le_mul (x ⊞₂ t • V) (y ⊞₂ t • V)
-  exact ⟨opposite_pairs, pairwise_split, cone_pairing_eq_joint_moment, fun x y ↦ le_antisymm (ge x y) (le x y) ▸ hg.dist_eq x y⟩
-open ValuedFiltration in
-/-- An equivariant system admits an extension realizing the stated opposite pair relation and a compatible retraction commuting with reduction under the given conditions. -/
-theorem exists_extension_with_opposite_retract (S : EquivariantRankArrow K G) (b b' : S.src.M.F) (h : IsOppositeFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b'))
-    (hb : ∀ g, S.src.a.actOnFiltration2 g b = b) (hb' : ∀ g, S.src.a.actOnFiltration2 g b' = b') :
-    ∃ (T : EquivariantRankArrow K G) (E : Ext S T) (c : EquivariantRankMorphism S.src.a T.src.a),
-      RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism b (E.i.actOnFiltration2 b') ∧ (∀ x, IsSplitAlongFiltration b b' x → c.actOnFiltration2 x = E.i.actOnFiltration2 x) ∧
-      ∀ x, conePairing (S.d.actOnFiltration2 x) (S.d.actOnFiltration2 b) ≤ conePairing x b → IsSplitAlongFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b') (S.d.actOnFiltration2 x) →
-        T.d.actOnFiltration2 (c.actOnFiltration2 x) = E.i'.actOnFiltration2 (S.d.actOnFiltration2 x) := by
-  have hInducedComparison := is_opposite_of_map_is_opposite S.d.toRankPreservingSubspaceMorphism h
-  choose c hc using fun n : ℕ ↦ exists_opposite_grid_approximation hInducedComparison n.succ_ne_zero
-  have hEventuallyAboveIndex := (hyperfilter_le_cofinite (α := ℕ)).trans Nat.cofinite_eq_atTop.le
-  obtain ⟨T, ⟨E⟩⟩ := exists_ultralimit_extension (hyperfilter ℕ) S
-  have one : ∀ _ : ℕ, S.src.M.totalValuation = 1 := fun _ ↦ S.src.one
-  obtain ⟨D, hgr, hFiltrationUltralimitSpec⟩ := E.U.exists_ultraproduct_morphism one Set.univ univ_mem fun n _ ↦ (c n).inducedRankedMorphism
-  have lim x := hFiltrationUltralimitSpec x _ fun _ _ ↦ rfl
-  have pairCompatibility x (hx : IsSplitAlongFiltration b b' x) : D.actOnFiltration2 x = E.i.actOnFiltration2 x := by
-    rw [(lim x).2, E.source_embedding_eq_ultralimit]
-    exact congrArg _ (funext fun n ↦ cell_retract_eq_of_compatible (c n) ((hc n).pairwise_split x hx))
-  have hDistinguishedImageEq := pairCompatibility b hInducedComparison.is_split_along_opposite_left
-  have hOppositePairingLimits x : conePairing (D.actOnFiltration2 x) (E.i.actOnFiltration2 b) = conePairing x b ∧ conePairing (D.actOnFiltration2 x) (E.i.actOnFiltration2 b') = -conePairing x b := by
-    have l := tendsto_grid_retract_pairings hc hInducedComparison x
-    refine ⟨tendsto_nhds_unique ?_ (l.1.mono_left hEventuallyAboveIndex),
-      tendsto_nhds_unique ?_ (l.2.mono_left hEventuallyAboveIndex)⟩ <;>
-      rw [(lim x).2, E.source_embedding_eq_ultralimit] <;> exact E.U.ultralimit_extensionality one (lim x).1 (CAT0SegmentEquality.const _)
-  obtain ⟨N, g, V', hg⟩ := RankedSubspaceSystem.exists_asymptotic_filtration_model S.src.M b
-  have opposite_pairs : IsOppositeFiltration (D.actOnFiltration2 b) (E.i.actOnFiltration2 b') := hDistinguishedImageEq ▸ (opposite_map_filtration _ _).2 hInducedComparison
-  refine ⟨T, E.toExt, ⟨D, fun g ι _ A ↦ ?_⟩,
-    opposite_extension_of_dist_dominates hg opposite_pairs (fun x ↦ (opposite_pairs.is_split_along_iff_pairing_sum_zero _).2 ?_) (fun x ↦ hDistinguishedImageEq ▸ (hOppositePairingLimits x).1)
-      (fun x y ↦ ?_), pairCompatibility, fun x hip hk ↦ ?_⟩
-  · rw [hgr ι _ _ fun _ _ ↦ rfl, hgr ι A _ fun _ _ ↦ rfl, E.act]
-    refine congrArg _ (funext fun n ↦ ?_)
-    have fix := (hc n).center_fixed_of_eventually_fixed hInducedComparison _ g (hb g) (hb' g)
-    exact cell_retract_comm_group_action _ _ g fix.1 fix.2 ι A
-  · rw [hDistinguishedImageEq, (hOppositePairingLimits x).1, (hOppositePairingLimits x).2, add_neg_cancel]
-  · rw [(lim x).2, (lim y).2]
-    exact ge_of_tendsto (E.U.ultralimit_map_compatibility one (lim x).1 (lim y).1)
-      (.of_forall fun n ↦ reduction_dist_le_grid_retract_dist hc hInducedComparison hg n x y)
-  · show T.d.actOnFiltration2 (D.actOnFiltration2 x) = _
-    rw [(lim x).2, E.reduction_comm_ultralimit (lim x).1, E.target_embedding_eq_ultralimit]
-    exact congrArg _ (funext fun n ↦ (hc n).reduction_retract_eq_of_inner_le n.succ_ne_zero S.d.toRankPreservingSubspaceMorphism h hip hk)
-/-- An invariant filtration admits an equivariant reduction to an extension with an invariant opposite filtration. -/
-theorem exists_equivariant_opposite_extension (O : EquivariantRankedObject K G) V (hV : ∀ g, O.a.actOnFiltration2 g V = V) :
-    ∃ (O' : EquivariantRankedObject K G) (c : EquivariantRankMorphism O.a O'.a) (V' : O'.M.F),
-      RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism V V' ∧ ∀ g, O'.a.actOnFiltration2 g V' = V' := by
-  obtain ⟨N, d, V', a', gradedTarget, commutes_with_action, fix, -⟩ := RankedSubspaceSystem.exists_equivariant_asymptotic_model O.M V ⟨O.a.toSubspaceSystemAction, O.a.subspaceRank⟩ hV
-  exact ⟨⟨N, ⟨a'.toSubspaceSystemAction, a'.subspaceRank⟩, (ambient_rank_eq_of_rank_morphism d).trans O.one⟩, ⟨d, commutes_with_action⟩, V', gradedTarget, fix⟩
 
 end Shukta.DigitFiltrations.OppositeFiltrationReduction
 namespace Shukta.DigitFiltrations
-open MetricCone CompleteCAT0Space
+open MetricCone CompleteCAT0Space EquivariantUltralimits OppositeFiltrationReduction
 
 variable {K : Type} [Field K] {G : Type} [Group G] {p : ℕ} [Fact p.Prime]
 def approx (p : ℕ) [Fact p.Prime] (ι : ℕ ↪ ℕ) : ℕ → finitaryDigitAutomorphisms p := (scalar_extension_compatibility ι).choose
@@ -637,19 +449,15 @@ private theorem ultralimit_inner_eq_of_eventually_const {M Ω : RankedSubspaceSy
 /-- An index embedding and an equivariant system admit an extension realizing the associated eventual pairings. -/
 theorem exists_reindexing_extension (ι : ℕ ↪ ℕ) (S : EquivariantRankArrow K (finitaryDigitAutomorphisms p)) : ∃ T, Nonempty (ApproximateReindexingExtension ι S T) := by
   obtain ⟨T, ⟨E⟩⟩ := exists_ultralimit_extension (hyperfilter ℕ) S
-  have hc (g : finitaryDigitAutomorphisms p) : ∀ᶠ n in (hyperfilter ℕ : Filter ℕ),
-      approx p ι n * g * (approx p ι n)⁻¹ = reindexFinitaryAutomorphism p ι g := Nat.hyperfilter_le_atTop
-        ((scalar_extension_compatibility ι).choose_spec.2.2.1 g)
-  obtain ⟨j, hj⟩ := EquivariantUltralimits.exists_transported_maximizer ⟨E.U, E.act⟩ (approx p ι) (reindexFinitaryAutomorphism p ι) hc
-  obtain ⟨j', hj'⟩ := EquivariantUltralimits.exists_transported_maximizer ⟨E.U', E.act'⟩ (approx p ι) (reindexFinitaryAutomorphism p ι) hc
+  have hc g := Nat.hyperfilter_le_atTop ((scalar_extension_compatibility (p := p) ι).choose_spec.2.2.1 g)
+  obtain ⟨j, hj⟩ := exists_transported_maximizer ⟨E.U, E.act⟩ (approx p ι) _ hc
+  obtain ⟨j', hj'⟩ := exists_transported_maximizer ⟨E.U', E.act'⟩ (approx p ι) _ hc
   refine ⟨T, ⟨E.toExt, ⟨j, j', fun x ↦ ?_⟩, fun x y t h ↦ ?_, fun x y t h ↦ ?_⟩⟩
   · change T.d.actOnFiltration2 (j.actOnFiltration2 x) = j'.actOnFiltration2 (S.d.actOnFiltration2 x)
     rw [(hj x).2, E.reduction_comm_ultralimit (hj x).1, (hj' _).2]
     simp only [EquivariantRankMorphism.filtration_map_commutes_with_action]
-  · show conePairing (j.actOnFiltration2 x) _ = t
-    rw [(hj x).2, E.source_embedding_eq_ultralimit]; exact ultralimit_inner_eq_of_eventually_const E.U S.src.one (hj x).1 y h
-  · show conePairing (j'.actOnFiltration2 x) _ = t
-    rw [(hj' x).2, E.target_embedding_eq_ultralimit]; exact ultralimit_inner_eq_of_eventually_const E.U' S.tgt.one (hj' x).1 y h
+  · rw [(hj x).2, E.source_embedding_eq_ultralimit]; exact ultralimit_inner_eq_of_eventually_const E.U S.src.one (hj x).1 y h
+  · rw [(hj' x).2, E.target_embedding_eq_ultralimit]; exact ultralimit_inner_eq_of_eventually_const E.U' S.tgt.one (hj' x).1 y h
 section ReindexedEmbeddingCompatibility
 variable {ι : ℕ ↪ ℕ} {O P : EquivariantRankedObject K (finitaryDigitAutomorphisms p)} (i : EquivariantRankEmbedding O.a P.a)
   (j : EquivariantRankEmbedding O.a (P.a.comp (reindexFinitaryAutomorphism p ι)))
@@ -692,7 +500,7 @@ theorem preserves_compatible_subspaces (X : ProjectiveDigitRealization S.src.a) 
     unfold approx
     filter_upwards [(scalar_extension_compatibility ι).choose_spec.2.1 _ (coordinate_covector_is_finite (p := p) n)] with m hm
     generalize (scalar_extension_compatibility (p := p) ι).choose m = g at hm ⊢
-    have hComponentIdentity : v ≠ 0 := fun e ↦ h' (by rw [e, map_zero])
+    have hComponentIdentity : v ≠ 0 := fun e ↦ h' (e ▸ map_zero ψ)
     have hw : coordinateCovector p n ((g⁻¹ : finitaryDigitAutomorphisms p).1 v) = 0 := by
       change contragredientAction g (coordinateCovector p n) v = 0
       rw [hm, embed_coordinate_covector, statusFlagWeight]
@@ -719,33 +527,109 @@ def Ext.transferActionTwist {S T : EquivariantRankArrow K (finitaryDigitAutomorp
   ⟨E.i.transferActionTwist, E.i'.transferActionTwist, E.comm⟩
 theorem exists_equivariant_opposite_extension (O : EquivariantRankedObject K G) V (hV : ∀ g, O.a.actOnFiltration2 g V = V) :
     ∃ (O' : EquivariantRankedObject K G) (c : EquivariantRankMorphism O.a O'.a) (V' : O'.M.F),
-      RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism V V' ∧ ∀ g, O'.a.actOnFiltration2 g V' = V' :=
-  OppositeFiltrationReduction.exists_equivariant_opposite_extension O V hV
+      RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism V V' ∧ ∀ g, O'.a.actOnFiltration2 g V' = V' := by
+  obtain ⟨N, d, V', a', gradedTarget, commutes_with_action, fix, -⟩ := RankedSubspaceSystem.exists_equivariant_asymptotic_model O.M V ⟨O.a.toSubspaceSystemAction, O.a.subspaceRank⟩ hV
+  exact ⟨⟨N, ⟨a'.toSubspaceSystemAction, a'.subspaceRank⟩, (ambient_rank_eq_of_rank_morphism d).trans O.one⟩, ⟨d, commutes_with_action⟩, V', gradedTarget, fix⟩
 open ValuedFiltration in
 theorem reduction_preserves_compatible_opposites {M N : RankedSubspaceSystem.{0} K} {c : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {V V'} (h : RankedSubspaceSystem.IsAsymptoticFiltrationModel c V V')
     {x x' : M.F} (ho : IsOppositeFiltration x x') (hk : IsSplitAlongFiltration x x' V) : IsOppositeFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') ∧
-      IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') (c.actOnFiltration2 V) ∧ IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') V' :=
-  OppositeFiltrationReduction.reduction_preserves_compatible_opposites h ho hk
+      IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') (c.actOnFiltration2 V) ∧ IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') V' := by
+  have o := c.opposite_morphism_of_dist_eq ho (h.model_dist_eq_of_pairing_add (by
+    rw [show x ⊞₂ x' = 0 from ho, cone_pairing_zero_right, (ho.is_split_along_iff_pairing_sum_zero V).1 hk]))
+  have k := (map_parallel_and_pairing_eq c o hk).1
+  have e₁ := (h.opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 (h.pairwise_split x); have e₂ := (h.opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 (h.pairwise_split x')
+  have e₃ := (o.is_split_along_iff_pairing_sum_zero _).1 k
+  refine ⟨o, k, (o.is_split_along_iff_pairing_sum_zero _).2 ?_⟩
+  rw [cone_pairing_comm (c.actOnFiltration2 V), cone_pairing_comm (c.actOnFiltration2 V)] at e₃; rw [cone_pairing_comm V', cone_pairing_comm V']; linarith
 open ValuedFiltration in
 theorem exists_extension_with_opposite_retract S b b' (h : IsOppositeFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b'))
     (hb : ∀ g, S.src.a.actOnFiltration2 g b = b) (hb' : ∀ g, S.src.a.actOnFiltration2 g b' = b') :
     ∃ (T : EquivariantRankArrow K G) (E : Ext S T) (c : EquivariantRankMorphism S.src.a T.src.a),
       RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism b (E.i.actOnFiltration2 b') ∧ (∀ x, IsSplitAlongFiltration b b' x → c.actOnFiltration2 x = E.i.actOnFiltration2 x) ∧
       ∀ x, conePairing (S.d.actOnFiltration2 x) (S.d.actOnFiltration2 b) ≤ conePairing x b → IsSplitAlongFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b') (S.d.actOnFiltration2 x) →
-        T.d.actOnFiltration2 (c.actOnFiltration2 x) = E.i'.actOnFiltration2 (S.d.actOnFiltration2 x) :=
-  OppositeFiltrationReduction.exists_extension_with_opposite_retract S b b' h hb hb'
+        T.d.actOnFiltration2 (c.actOnFiltration2 x) = E.i'.actOnFiltration2 (S.d.actOnFiltration2 x) := by
+  have hInducedComparison := is_opposite_of_map_is_opposite S.d.toRankPreservingSubspaceMorphism h
+  choose c hc using fun n : ℕ ↦ exists_opposite_grid_approximation hInducedComparison n.succ_ne_zero
+  have hEventuallyAboveIndex := (hyperfilter_le_cofinite (α := ℕ)).trans Nat.cofinite_eq_atTop.le
+  obtain ⟨T, ⟨E⟩⟩ := exists_ultralimit_extension (hyperfilter ℕ) S
+  have one (_ : ℕ) := S.src.one
+  obtain ⟨D, hgr, hFiltrationUltralimitSpec⟩ := E.U.exists_ultraproduct_morphism one Set.univ univ_mem fun n _ ↦ (c n).inducedRankedMorphism
+  have lim x := hFiltrationUltralimitSpec x _ fun _ _ ↦ rfl
+  have pairCompatibility x (hx : IsSplitAlongFiltration b b' x) : D.actOnFiltration2 x = E.i.actOnFiltration2 x := by
+    rw [(lim x).2, E.source_embedding_eq_ultralimit]
+    exact congrArg _ (funext fun n ↦ cell_retract_eq_of_compatible (c n) ((hc n).pairwise_split x hx))
+  have hDistinguishedImageEq := pairCompatibility b hInducedComparison.is_split_along_opposite_left
+  have hOppositePairingLimits x : conePairing (D.actOnFiltration2 x) (E.i.actOnFiltration2 b) = conePairing x b ∧ conePairing (D.actOnFiltration2 x) (E.i.actOnFiltration2 b') = -conePairing x b := by
+    have l := tendsto_grid_retract_pairings hc hInducedComparison x
+    refine ⟨tendsto_nhds_unique ?_ (l.1.mono_left hEventuallyAboveIndex),
+      tendsto_nhds_unique ?_ (l.2.mono_left hEventuallyAboveIndex)⟩ <;>
+      rw [(lim x).2, E.source_embedding_eq_ultralimit] <;> exact E.U.ultralimit_extensionality one (lim x).1 (CAT0SegmentEquality.const _)
+  obtain ⟨N, g, V', hg⟩ := RankedSubspaceSystem.exists_asymptotic_filtration_model S.src.M b
+  have opposite_pairs : IsOppositeFiltration (D.actOnFiltration2 b) (E.i.actOnFiltration2 b') := hDistinguishedImageEq ▸ (opposite_map_filtration _ _).2 hInducedComparison
+  have ps x : IsSplitAlongFiltration (D.actOnFiltration2 b) (E.i.actOnFiltration2 b') (D.actOnFiltration2 x) := (opposite_pairs.is_split_along_iff_pairing_sum_zero _).2
+    (by rw [hDistinguishedImageEq, (hOppositePairingLimits x).1, (hOppositePairingLimits x).2, add_neg_cancel])
+  have cp x : conePairing (D.actOnFiltration2 x) (D.actOnFiltration2 b) = conePairing x b := hDistinguishedImageEq ▸ (hOppositePairingLimits x).1
+  have le x y : dist (g.actOnFiltration2 x) (g.actOnFiltration2 y) ≤ dist (D.actOnFiltration2 x) (D.actOnFiltration2 y) := by
+    rw [(lim x).2, (lim y).2]
+    exact ge_of_tendsto (E.U.ultralimit_map_compatibility one (lim x).1 (lim y).1)
+      (.of_forall fun n ↦ reduction_dist_le_grid_retract_dist hc hInducedComparison hg n x y)
+  have shift (t : ℝ≥0) z : D.actOnFiltration2 (z ⊞₂ t • b) = D.actOnFiltration2 z ⊞₂ t • D.actOnFiltration2 b := by
+    rw [D.filtration_action_convolution, D.filtration_morphism_smul]
+    rw [D.filtration_morphism_smul, cone_pairing_smul_right, cone_pairing_smul_right, cp]
+  have ge x y : dist (D.actOnFiltration2 x) (D.actOnFiltration2 y) ≤ dist (g.actOnFiltration2 x) (g.actOnFiltration2 y) := by
+    refine hg.model_dist_eq_iInf_convolution_dist x y ▸ le_ciInf fun t ↦ ?_
+    rw [← (opposite_pairs.smul t).dist_box_le_sum_dist (opposite_pairs.is_split_along_scale_pair (ps x) t) (opposite_pairs.is_split_along_scale_pair (ps y) t), ← shift, ← shift]
+    simpa using D.lipschitz_filtration_morphism.dist_le_mul (x ⊞₂ t • b) (y ⊞₂ t • b)
+  refine ⟨T, E.toExt, ⟨D, fun g ι _ A ↦ ?_⟩, ⟨opposite_pairs, ps, cp, fun x y ↦ le_antisymm (ge x y) (le x y) ▸ hg.dist_eq x y⟩, pairCompatibility, fun x hip hk ↦ ?_⟩
+  · rw [hgr ι _ _ fun _ _ ↦ rfl, hgr ι A _ fun _ _ ↦ rfl, E.act]
+    refine congrArg _ (funext fun n ↦ ?_)
+    have fix := (hc n).center_fixed_of_eventually_fixed hInducedComparison _ g (hb g) (hb' g)
+    exact cell_retract_comm_group_action _ _ g fix.1 fix.2 ι A
+  · show T.d.actOnFiltration2 (D.actOnFiltration2 x) = _
+    rw [(lim x).2, E.reduction_comm_ultralimit (lim x).1, E.target_embedding_eq_ultralimit]
+    exact congrArg _ (funext fun n ↦ (hc n).reduction_retract_eq_of_inner_le n.succ_ne_zero S.d.toRankPreservingSubspaceMorphism h hip hk)
 theorem degree_comparison_of_maximality (O : ℕ → EquivariantRankedObject K G) (d : ∀ n, EquivariantRankMorphism (O n).a (O (n + 1)).a) :
     ∃ (Ω : EquivariantRankedObject K G) (l : ∀ n, EquivariantRankMorphism (O n).a Ω.a),
       (∀ n x, (l (n + 1)).actOnFiltration2 ((d n).actOnFiltration2 x) = (l n).actOnFiltration2 x) ∧
       ∀ (n : ℕ) (x y : ∀ m, (O m).M.F) (t : ℝ),
         (∀ m ≥ n, x (m + 1) = (d m).actOnFiltration2 (x m) ∧ y (m + 1) = (d m).actOnFiltration2 (y m) ∧ conePairing (x m) (y m) = t) →
-        conePairing ((l n).actOnFiltration2 (x n)) ((l n).actOnFiltration2 (y n)) = t :=
-  EquivariantUltralimits.degree_comparison_of_maximality O d
+        conePairing ((l n).actOnFiltration2 (x n)) ((l n).actOnFiltration2 (y n)) = t := by
+  obtain ⟨Ω, ⟨U⟩⟩ := exists_equivariant_system_ultralimit (hyperfilter ℕ) O
+  choose l hl using fun n ↦ U.exists_equivariant_ultralimit_reduction (Ici_mem_nat_hyperfilter n) fun m hm ↦ reductionChain d hm
+  refine ⟨Ω, l, fun n x ↦ ?_, fun n x y t h ↦ ?_⟩
+  · let z : ∀ m, (O m).M.F := fun m ↦ if hm : n ≤ m then (reductionChain d hm).actOnFiltration2 x else 0
+    rw [(hl n x z fun m hm ↦ dite_eq_left hm).2, (hl (n + 1) _ z fun m hm ↦ ?_).2]
+    exact (dite_eq_left (n.le_succ.trans hm)).trans (by simp only [reductionChain, Nat.decreasingInduction_succ_left _ _ hm] <;> rfl)
+  · obtain ⟨hTriangleOrConvergence, hx⟩ := hl n (x n) x fun m hm ↦ compatible_filtration_eq_chain_image d (fun k hk ↦ (h k hk).1) hm
+    obtain ⟨ty, hy⟩ := hl n (y n) y fun m hm ↦ compatible_filtration_eq_chain_image d (fun k hk ↦ (h k hk).2.1) hm
+    rw [hx, hy]
+    refine tendsto_nhds_unique (U.toRankedSystemUltralimit.ultralimit_extensionality (fun m ↦ (O m).one) hTriangleOrConvergence ty)
+      (tendsto_const_nhds.congr' ?_)
+    filter_upwards [Ici_mem_nat_hyperfilter n] with m hm using ((h m hm).2.2).symm
 theorem exists_compatible_extension_limit (S : ℕ → EquivariantRankArrow K G) (E : ∀ n, Ext (S n) (S (n + 1))) :
     ∃ (T : EquivariantRankArrow K G) (l : ∀ n, Ext (S n) T), ∀ n,
       (∀ ι [Fintype ι] A, (l (n + 1)).i.hom.app ι ((E n).i.hom.app ι A) = (l n).i.hom.app ι A) ∧
-      ∀ ι [Fintype ι] A, (l (n + 1)).i'.hom.app ι ((E n).i'.hom.app ι A) = (l n).i'.hom.app ι A :=
-  EquivariantUltralimits.exists_compatible_extension_limit S E
+      ∀ ι [Fintype ι] A, (l (n + 1)).i'.hom.app ι ((E n).i'.hom.app ι A) = (l n).i'.hom.app ι A := by
+  obtain ⟨P, ⟨U⟩⟩ := exists_equivariant_system_ultralimit (hyperfilter ℕ) fun n ↦ (S n).src
+  obtain ⟨P', ⟨U'⟩⟩ := exists_equivariant_system_ultralimit (hyperfilter ℕ) fun n ↦ (S n).tgt
+  obtain ⟨D, hgr, hFiltrationUltralimitSpec⟩ :=
+    U.toRankedSystemUltralimit.exists_reduction_between_ultralimits (fun n ↦ (S n).src.one) U'.toRankedSystemUltralimit fun n ↦ (S n).d.toRankPreservingSubspaceMorphism
+  choose J shift_scale_tendsto_atTop using fun n ↦ U.exists_equivariant_ultralimit_embedding (Ici_mem_nat_hyperfilter n) fun m hm ↦ (extensionChain E hm).i
+  choose J' hJ' using fun n ↦ U'.exists_equivariant_ultralimit_embedding (Ici_mem_nat_hyperfilter n) fun m hm ↦ (extensionChain E hm).i'
+  refine ⟨⟨P, P', { D with commutes_with_action := fun g ι _ A ↦ ?_ }⟩, fun n ↦ ⟨J n, J' n, fun x ↦ ?_⟩, fun n ↦ ⟨fun ι _ A ↦ ?_, fun ι _ A ↦ ?_⟩⟩
+  · obtain ⟨B, rfl⟩ := U.surj ι A
+    rw [U.act, hgr, hgr, U'.act]
+    exact congrArg _ (funext fun n ↦ (S n).d.commutes_with_action g ι (B n))
+  · let y : ∀ m, (S m).src.M.F := fun m ↦ if hm : n ≤ m then (extensionChain E hm).i.actOnFiltration2 x else 0
+    obtain ⟨ty, hy⟩ := (shift_scale_tendsto_atTop n).2 x y fun m hm ↦ dite_eq_left hm
+    refine (congrArg D.actOnFiltration2 hy).trans ((hFiltrationUltralimitSpec y ty).trans ((hJ' n).2 _ _ fun m hm ↦ ?_).2.symm)
+    exact (congrArg _ (dite_eq_left hm)).trans ((extensionChain E hm).comm x)
+  all_goals first
+    | rw [(shift_scale_tendsto_atTop n).1 ι A _ fun m hm ↦ dite_eq_left (c := n ≤ m) (e := fun _ ↦ ⊤) hm,
+      (shift_scale_tendsto_atTop (n + 1)).1 ι _ _ fun m hm ↦ ?_]
+    | rw [(hJ' n).1 ι A _ fun m hm ↦ dite_eq_left (c := n ≤ m) (e := fun _ ↦ ⊤) hm,
+      (hJ' (n + 1)).1 ι _ _ fun m hm ↦ ?_]
+  all_goals exact (dite_eq_left (n.le_succ.trans hm)).trans (by simp only [extensionChain, Nat.decreasingInduction_succ_left _ _ hm] <;> rfl)
 
 end Shukta.DigitFiltrations
 namespace Shukta.DigitFiltrations
@@ -828,9 +712,8 @@ theorem section_norm_sq_le_of_constant_gram {q : ℕ} (hq : N.card = q + 1) (h0 
   obtain ⟨b, hb⟩ : (N.erase a).Nonempty :=
     card_pos.1 (by rw [card_erase_of_mem ha]; omega)
   obtain ⟨M', d, V', g⟩ := RankedSubspaceSystem.exists_asymptotic_filtration_model M (z a)
-  have hScalarSignOrAnnihilation : (0 : ℝ) < q := by exact_mod_cast h0
   set c : ℝ≥0 := (q : ℝ≥0)⁻¹
-  have hScaleTimesCardEq : (q : ℝ) * c = 1 := by simp [c, hScalarSignOrAnnihilation.ne']
+  have hScaleTimesCardEq : (q : ℝ) * c = 1 := by simp [c, h0.ne']
   set X := m + c ^ 2 * m + 2 * c * t
   have hsq : ∀ v ∈ N.erase a, radialNorm (d.actOnFiltration2 (z v) ⊞₂ c • d.actOnFiltration2 (z a)) ^ 2 = X := fun v statusFlagWeight ↦ by
     obtain ⟨hva, statusFlagWeight⟩ := mem_erase.1 statusFlagWeight
@@ -870,12 +753,7 @@ theorem exists_extension_with_flat_opposites (hM : M.totalValuation = 1) {b b' :
       (hφ : ∀ A : M.Sub Unit, subspaceRank (M := M') (φ.app Unit A) = subspaceRank A)
       (c : RankPreservingSubspaceMorphism M M'), IsAsymptoticFiltrationModel c b (mapFiltration φ hφ b') ∧
         ∀ x, ValuedFiltration.IsSplitAlongFiltration b b' x → c.actOnFiltration2 x = mapFiltration φ hφ x := by
-  let a : SubspaceSystemAction Unit M :=
-    { hom := fun _ ↦ SubspaceSystem.Hom.identityHom _
-      one := fun _ _ _ ↦ rfl
-      mul := fun _ _ _ _ _ ↦ rfl
-      subspaceRank := fun _ _ _ _ ↦ rfl }
-  obtain ⟨T, E, c, hg, hk, -⟩ := exists_extension_with_opposite_retract (⟨M, a, hM⟩ : EquivariantRankedObject K Unit).identityRankArrow b b' h
+  obtain ⟨T, E, c, hg, hk, -⟩ := exists_extension_with_opposite_retract (⟨M, { SubspaceSystemAction.triv Unit M with }, hM⟩ : EquivariantRankedObject K Unit).identityRankArrow b b' h
     (fun _ ↦ SubspaceSystemAction.filtration_action_one2 _) fun _ ↦ SubspaceSystemAction.filtration_action_one2 _
   exact ⟨_, E.i.hom, E.i.subspaceRank Unit, c.toRankPreservingSubspaceMorphism, hg, hk⟩
 
@@ -998,6 +876,8 @@ theorem exists_act_eq_reindex_midpoint (ι : ℕ ↪ ℕ) :
       change c • contragredientAction g (coordinateCovector p 0) - contragredientAction g (coordinateCovector p 1) =
         c • embedDigitCovector ι (coordinateCovector p 0) - embedDigitCovector ι (coordinateCovector p 1)
       simp [hg]
+
+
   rw [act_projective_midpoint_eq, statusFlagWeight, hf]; rfl
 
 end ProjectiveDigitRealization

@@ -616,6 +616,11 @@ theorem finset_box_fold_eq_zero (h : ∀ i ∈ s, u i = 0) : finsetBoxFold s u =
   rw [finset_box_fold_congr_on (v := fun i => (0 : ℝ≥0) • u i) fun i hi => by simp [h i hi], ← smul_box_fold_finset,
     MetricCone.zero_smul_cone_point]
 
+omit [CompleteCAT0Space X] in
+theorem eq_of_pairing_eq_on_common_set {P : Set X} {x y : X} (hx : x ∈ P) (hy : y ∈ P) (h : ∀ z ∈ P, conePairing z x = conePairing z y) : x = y := by
+  refine dist_eq_zero.mp ((pow_eq_zero_iff two_ne_zero).mp ?_)
+  linarith [h x hx, h y hy, dist_sq_eq_norm_sq_sub_pairing x y, cone_pairing_self x, cone_pairing_self y, cone_pairing_comm x y]
+
 end Shukta.DigitFiltrations
 
 namespace Shukta.MetricCone.IsFlatSubcone
@@ -628,10 +633,7 @@ theorem is_box_cone_of_additive_cone : IsBoxCone 𝒦 := ⟨h.zero, h.smul, h.bo
 theorem finset_box_fold_mem_cone (hu : ∀ i ∈ s, u i ∈ 𝒦) : finsetBoxFold s u ∈ 𝒦 := h.is_box_cone_of_additive_cone.finsetBoxFold hu
 theorem additive_cone_of_box_cone_subset {otherCone : Set X} (h' : IsBoxCone otherCone) (sub : otherCone ⊆ 𝒦) : IsFlatSubcone otherCone :=
   ⟨h'.zero, h'.smul, h'.box, fun x hx y hy z hz => h.add x (sub hx) y (sub hy) z (sub hz)⟩
-theorem ext {x y : X} (hx : x ∈ 𝒦) (hy : y ∈ 𝒦) (e : ∀ z ∈ 𝒦, conePairing z x = conePairing z y) : x = y := by
-  have hxy : dist x y ^ 2 = 0 := by
-    linarith [e x hx, e y hy, dist_sq_eq_norm_sq_sub_pairing x y, cone_pairing_self x, cone_pairing_self y, cone_pairing_comm y x]
-  simpa using hxy
+theorem ext {x y : X} (hx : x ∈ 𝒦) (hy : y ∈ 𝒦) (e : ∀ z ∈ 𝒦, conePairing z x = conePairing z y) : x = y := eq_of_pairing_eq_on_common_set hx hy e
 theorem pairing_finset_box_fold {z : X} (hz : z ∈ 𝒦) (hu : ∀ i ∈ s, u i ∈ 𝒦) :
     conePairing z (finsetBoxFold s u) = ∑ i ∈ s, conePairing z (u i) := by
   classical
@@ -700,11 +702,6 @@ open MetricCone CompleteCAT0Space
 variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {P : Set X} {x y z u u' : X}
   {φ ψ : X → ℝ}
 
-omit [CompleteCAT0Space X] in
-theorem eq_of_pairing_eq_on_common_set (hx : x ∈ P) (hy : y ∈ P) (h : ∀ z ∈ P, conePairing z x = conePairing z y) : x = y := by
-  refine dist_eq_zero.mp ((pow_eq_zero_iff two_ne_zero).mp ?_)
-  linarith [h x hx, h y hy, dist_sq_eq_norm_sq_sub_pairing x y, cone_pairing_self x, cone_pairing_self y, cone_pairing_comm x y]
-
 private theorem relation_list_box_fold {σ A : Type} [AddCommMonoid A] {r : X → A → Prop} (zero : r 0 0)
     (add : ∀ x a y b, r x a → r y b → r (x ⊞₂ y) (a + b)) {u : σ → X} {c : σ → A} :
     ∀ l : List σ, (∀ i ∈ l, r (u i) (c i)) → r ((l.map u).foldr (· ⊞₂ ·) 0) (l.map c).sum
@@ -745,16 +742,6 @@ theorem exists_extension_with_compatible_pair (h : IsConvolutionModel P x φ) : 
     (by linarith [cone_pairing_self x]), fun z hz => ?_⟩
   · linarith [cone_pairing_self x, cone_pairing_self x', h.cone_pairing_eq_joint_moment x' hx', e' x' hx', cone_pairing_comm x x']
   simp [MetricCone.FlatLocus, h.cone_pairing_eq_joint_moment z hz, e' z hz]
-
-omit [CompleteCAT0Space X] in
-theorem represents_pairing_of_opposite {n n' : X} (hn : n ∈ P) (hn' : n' ∈ P) (h : ∀ z ∈ P, MetricCone.FlatLocus n n' z) :
-    IsConvolutionModel P n fun z => conePairing z n :=
-  ⟨hn, fun _ _ => rfl, n', hn', fun z hz => eq_neg_of_add_eq_zero_right (h z hz)⟩
-
-omit [CompleteCAT0Space X] in
-theorem represents_neg_pairing_of_opposite {n n' : X} (hn : n ∈ P) (hn' : n' ∈ P) (h : ∀ z ∈ P, MetricCone.FlatLocus n n' z) :
-    IsConvolutionModel P n' fun z => -conePairing z n :=
-  ⟨hn', fun z hz => eq_neg_of_add_eq_zero_right (h z hz), n, hn, fun _ _ => (neg_neg _).symm⟩
 
 omit [CompleteCAT0Space X] in
 theorem congr (h : IsConvolutionModel P x φ) (e : ∀ z ∈ P, φ z = ψ z) : IsConvolutionModel P x ψ :=
@@ -807,8 +794,8 @@ theorem finsetBoxFold {σ : Type} {s : Finset σ} {v : σ → X} {χ : σ → X 
 
 theorem realizeFiltration {n n' : X} (hn : n ∈ P) (hn' : n' ∈ P) (h : ∀ z ∈ P, MetricCone.FlatLocus n n' z) (α : ℝ) :
     IsConvolutionModel P (realizeFiltration n n' α) fun z => α * conePairing z n := by
-  refine (IsConvolutionModel.box hP (IsConvolutionModel.smul hP (represents_pairing_of_opposite hn hn' h) α.toNNReal)
-    (IsConvolutionModel.smul hP (represents_neg_pairing_of_opposite hn hn' h) (-α).toNNReal)).congr fun z _ => ?_
+  refine (IsConvolutionModel.box hP (IsConvolutionModel.smul hP (φ := fun z => conePairing z n) ⟨hn, fun _ _ => rfl, n', hn', fun z hz => eq_neg_of_add_eq_zero_right (h z hz)⟩ α.toNNReal)
+    (IsConvolutionModel.smul hP (φ := fun z => -conePairing z n) ⟨hn', fun z hz => eq_neg_of_add_eq_zero_right (h z hz), n, hn, fun _ _ => (neg_neg _).symm⟩ (-α).toNNReal)).congr fun z _ => ?_
   simp only [Real.coe_toNNReal']
   linear_combination conePairing z n * max_zero_sub_max_neg_zero_eq_self α
 
@@ -1020,67 +1007,10 @@ open MetricCone RankedSubspaceSystem SubspaceSystem SubspaceSystem.Sub
 
 variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K} {ι : Type} [Fintype ι] {a b : M.F}
 
-/-- An idempotent endomorphism preserves each unit subspace compatible with the specified pair of filtrations. -/
-def IsCompatibleSplitIdempotent (a b : M.F) (e : M.toSubspaceSystem.admissibleEndomorphismAlgebra) : Prop :=
-  e * e = e ∧ ∀ U, ValuedFiltration.IsSplitElement a b U → U.endomorphismImage e ≤ U
-
-def OppositeStepProjectors (a b : M.F) (S : M.Sub ι) : Prop := ∀ e, IsCompatibleSplitIdempotent a b e → S.endomorphismImage e ≤ S
+def OppositeStepProjectors (a b : M.F) (S : M.Sub ι) : Prop :=
+  ∀ e : M.toSubspaceSystem.admissibleEndomorphismAlgebra, (∀ U, ValuedFiltration.IsSplitElement a b U → U.endomorphismImage e ≤ U) → S.endomorphismImage e ≤ S
 
 theorem bot_invariant_under_split_idempotents : OppositeStepProjectors a b (⊥ : M.Sub ι) := fun e _ => by rw [endomorphism_image_bot]
-
-theorem OppositeStepProjectors.join_closed {S T : M.Sub ι} (hS : OppositeStepProjectors a b S) (hT : OppositeStepProjectors a b T) : OppositeStepProjectors a b (S ⊔ T) :=
-  fun e he => by rw [endomorphism_image_sup]; exact sup_le_sup (hS e he) (hT e he)
-
-theorem line_invariant_of_compatible_unit (v : ι → K) {U : M.Sub Unit} (hU : ValuedFiltration.IsSplitElement a b U) : OppositeStepProjectors a b (U.localFiltrationBoxDefect v) :=
-  fun e he => by rw [SubspaceSystem.Sub.localFiltrationBoxDefect, Sub.endomorphism_image_matrix_map_comm]; exact subspace_map_mono _ (he.2 U hU)
-
-theorem exists_split_idempotent_for_step (h : ValuedFiltration.IsOppositeFiltration a b) (t : ℝ) :
-    ∃ e, IsCompatibleSplitIdempotent a b e ∧ endomorphismImage e ⊤ = a.step t := by
-  obtain ⟨e, he, hA, hB⟩ := exists_idempotent_of_isCompl (h.isCompl_step_sup_opposite_strict t)
-  refine ⟨e, ⟨he, fun U hU => ?_⟩, hA⟩
-  set B' := ⨆ s ∈ Set.Ioi (-t), b.step s
-  have hImageMembership : ∀ w : Unit → M.W, (fun i => e.1 (w i)) ∈ (a.step t).1 :=
-    fun w => hA ▸ ⟨w, trivial, rfl⟩
-  have hComplementImageMem : ∀ w : Unit → M.W, (fun i => (1 - e).1 (w i)) ∈ B'.1 := fun w => hB ▸ ⟨w, trivial, rfl⟩
-  have kill : ∀ w : Unit → M.W, w ∈ B'.1 → (fun i => e.1 (w i)) = 0 := fun w hw =>
-      funext fun i => by
-    simpa [show (1 - e).1 = 1 - e.1 from rfl] using (mem_idempotent_image_iff_fixed
-      (IsIdempotentElem.one_sub (show IsIdempotentElem e from he))).1 (hB ▸ hw) i
-  have bound : ∀ r < t, a.slopeMeasure {r} = 0 → subspaceRank (U ⊔ U.endomorphismImage e) ≤ subspaceRank U +
-      (subspaceRank (a.step r) - subspaceRank (a.step t)) := by
-    intro r hr hr0
-    have hOtherIndexRelation : a.step t ≤ a.step r := a.anti hr.le
-    have hOppositeStepBound : b.step (-r) ≤ B' := le_iSup₂_of_le (-r) (neg_lt_neg hr) le_rfl
-    have sub : U.endomorphismImage e ≤ U ⊔ (a.step r ⊓ B') := by
-      rintro _ ⟨u, hu, rfl⟩
-      rw [(h.is_split_element_iff_step_decomposition U).1 hU r hr0] at hu
-      obtain ⟨u1, hu1, hSecondComponentWitness, hu2, rfl⟩ := Submodule.mem_sup.1 hu
-      have hComplementaryIdentity := congrFun (kill hSecondComponentWitness (hOppositeStepBound hu2.2))
-      have e1 : (fun i => e.1 ((u1 + hSecondComponentWitness) i)) = u1 - (u1 - fun i => e.1 (u1 i)) := funext fun i => by
-        have := hComplementaryIdentity i; simp only [Pi.add_apply, map_add, Pi.sub_apply, Pi.zero_apply] at this ⊢
-        rw [this]; abel
-      show (fun i => e.1 ((u1 + hSecondComponentWitness) i)) ∈ (U ⊔ a.step r ⊓ B').1
-      rw [e1]
-      exact Submodule.sub_mem_sup hu1.1
-        ⟨Submodule.sub_mem _ hu1.2 (hOtherIndexRelation (hImageMembership u1)), by convert hComplementImageMem u1 using 1⟩
-    have hs : a.step t ⊔ a.step r ⊓ B' = a.step r := by
-      rw [inf_comm, ← sup_inf_assoc_of_le _ hOtherIndexRelation, (h.isCompl_step_sup_opposite_strict t).sup_eq_top, top_inf_eq]
-    have m := subspace_rank_modular (a.step t) (a.step r ⊓ B')
-    rw [← inf_assoc, inf_eq_left.2 hOtherIndexRelation, (h.isCompl_step_sup_opposite_strict t).inf_eq_bot, subspace_rank_bot, hs] at m
-    linarith [subspace_rank_sup_le_add U (a.step r ⊓ B'), strictMono_subspace_rank.monotone (sup_le le_sup_left sub)]
-  have normalizeJointCounts : ∃ᶠ r in 𝓝[<] t, a.slopeMeasure {r} = 0 := Filter.frequently_iff.2 fun hV => by
-    obtain ⟨l, hl, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 hV
-    obtain ⟨r, hr, hlr, hOtherIndexRelation⟩ :=
-      (MeasureTheory.Measure.dense_of_ae (ValuedFiltration.FiltrationPairingTheory.ae_slope_measure_singleton_eq_zero a)).exists_between hl
-    exact ⟨r, hsub ⟨hlr, hOtherIndexRelation⟩, hr⟩
-  suffices hle : subspaceRank (U ⊔ U.endomorphismImage e) ≤ subspaceRank U from
-    le_sup_right.trans (eq_of_le_of_rank_ge le_sup_left hle).symm.le
-  by_contra! hlt
-  have ev := ((ValuedFiltration.tendsto_val_step_nhdsWithin_left a t).sub_const (val (a.step t))).eventually
-    (Iio_mem_nhds (show _ < subspaceRank (U ⊔ U.endomorphismImage e) - subspaceRank U by rw [sub_self]; exact sub_pos.2 hlt))
-  obtain ⟨r, hr0, hSelectedMembership, hr⟩ := (normalizeJointCounts.and_eventually (ev.and self_mem_nhdsWithin)).exists
-  simp only [lattice_val_eq_subspace_rank] at hSelectedMembership
-  linarith [bound r hr hr0]
 
 theorem restricted_subspace_inf_of_idempotent {c c' : M.Sub Unit} (h : c' ≤ c) {e : M.toSubspaceSystem.admissibleEndomorphismAlgebra} (he : e * e = e)
     (image : endomorphismImage e ⊤ = c') {S T : M.Sub ι} (hS : S.endomorphismImage e ≤ S) (hT : T.endomorphismImage e ≤ T) :
@@ -1120,8 +1050,9 @@ theorem rank_graded_inf_eq_sum_quotients (h : ValuedFiltration.IsOppositeFiltrat
         (Sub.endomorphism_image_one T).le
     · exact restricted_subspace_inf_of_idempotent _ (mul_zero 0) (by rw [Sub.endomorphism_image_zero, e])
         ((Sub.endomorphism_image_zero S).trans_le bot_le) ((Sub.endomorphism_image_zero T).trans_le bot_le)
-    · obtain ⟨f, hf, im⟩ := exists_split_idempotent_for_step h t
-      exact restricted_subspace_inf_of_idempotent _ hf.1 (im.trans e.symm) (hS f hf) (hT f hf)
+    · obtain ⟨f, hf, hA, hB⟩ := exists_idempotent_of_isCompl (h.isCompl_step_sup_opposite_strict t)
+      have hf' U (hU : ValuedFiltration.IsSplitElement a b U) := (endomorphism_stable_iff_idempotent_split hf U).2 (hA ▸ hB ▸ h.parallel_subspace_eq_inf_sup hU t)
+      exact restricted_subspace_inf_of_idempotent _ hf (hA.trans e.symm) (hS f hf') (hT f hf')
   have := C.rank_graded_inf_eq_sum_quotients (S ⊓ T) (S ⊓ T)
   simp only [inf_idem] at this
   rw [C.rank_graded_inf_eq_sum_quotients, Finset.sum_congr rfl fun j _ => by rw [gradedSlice j], ← this]
@@ -1170,20 +1101,19 @@ variable {d : RankPreservingSubspaceMorphism M N}
 include sup
 
 /-- Finite joins of compatible line subspaces are stable under the splitting idempotents and are preserved by the transport. -/
-theorem transport_iSup_of_compatible_lines {κ : Type} [Fintype κ] (v : κ → ι → K) {U : κ → M.Sub Unit}
+theorem transport_iSup_of_compatible_lines {κ : Type} (s : Finset κ) (v : κ → ι → K) {U : κ → M.Sub Unit}
     (hU : ∀ i, ValuedFiltration.IsSplitElement a b (U i)) :
-    OppositeStepProjectors a b (⨆ i, (U i).localFiltrationBoxDefect (v i) : M.Sub ι) ∧
-      d.gradedTarget ι (⨆ i, (U i).localFiltrationBoxDefect (v i)) = ⨆ i, ((d.gradedTarget Unit (U i)).localFiltrationBoxDefect (v i) : N.Sub ι) := by
-  classical
-  have key : ∀ s : Finset κ, OppositeStepProjectors a b (s.sup fun i => (U i).localFiltrationBoxDefect (v i)) ∧
+    OppositeStepProjectors a b (s.sup fun i => (U i).localFiltrationBoxDefect (v i)) ∧
       d.gradedTarget ι (s.sup fun i => (U i).localFiltrationBoxDefect (v i)) = s.sup fun i =>
           ((d.gradedTarget Unit (U i)).localFiltrationBoxDefect (v i) : N.Sub ι) := by
-    intro s; induction s using Finset.induction_on with
+    classical
+    induction s using Finset.induction_on with
     | empty => exact ⟨bot_invariant_under_split_idempotents, d.morphism_image_bot⟩
     | insert j s hj ih =>
       rw [Finset.sup_insert, Finset.sup_insert]
-      exact ⟨(line_invariant_of_compatible_unit _ (hU j)).join_closed ih.1, by rw [sup _ _ (line_invariant_of_compatible_unit _ (hU j)) ih.1, ih.2, transport_line_subspace_commutes]⟩
-  simpa only [← Finset.sup_univ_eq_iSup] using key Finset.univ
+      have hl : OppositeStepProjectors a b ((U j).localFiltrationBoxDefect (v j)) := fun e he => by
+        rw [SubspaceSystem.Sub.localFiltrationBoxDefect, Sub.endomorphism_image_matrix_map_comm]; exact subspace_map_mono _ (he _ (hU j))
+      exact ⟨fun e he => by rw [endomorphism_image_sup]; exact sup_le_sup (hl e he) (ih.1 e he), by rw [sup _ _ hl ih.1, ih.2, transport_line_subspace_commutes]⟩
 
 end Sum
 
@@ -1219,9 +1149,10 @@ theorem rank_comparison_of_common_split {a b b' : M.F} (h : ValuedFiltration.IsO
       subspaceRank (M := N) ((⨆ i, localFiltrationBoxDefect (v i) ((d.actOnFiltration2 (x i)).step (α i))) ⊔
         (⨆ k, localFiltrationBoxDefect (v' k) ((d.actOnFiltration2 (y k) ⊞₂ a').step (β k)))) := by
     intro c hc hxc hyc
-    have hX := transport_iSup_of_compatible_lines (sup c hc ρ) v (U := fun i => (x i).step (α i)) fun i => hxc i _
-    have hY := transport_iSup_of_compatible_lines (sup c hc ρ) v' (U := fun k => (y k ⊞₂ c).step (β k))
+    have hX := transport_iSup_of_compatible_lines (sup c hc ρ) .univ v (U := fun i => (x i).step (α i)) fun i => hxc i _
+    have hY := transport_iSup_of_compatible_lines (sup c hc ρ) .univ v' (U := fun k => (y k ⊞₂ c).step (β k))
       fun k => hc.is_split_along_box (hyc k) hc.is_split_along_opposite_right _
+    simp only [Finset.sup_univ_eq_iSup] at hX hY
     rw [← d.preserves_subspace_rank, sup c hc ρ _ _ hX.1 hY.1, hX.2, hY.2]
     congr 2; exact iSup_congr fun k => by rw [← transport_box_opposite_filtration gradedTarget hc (hyc k), RankPreservingSubspaceMorphism.filtration_action_step2]
   rw [side b h (fun i => (hx i).1) (fun k => (hy k).1), side b' h' (fun i => (hx i).2)

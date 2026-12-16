@@ -38,6 +38,11 @@ variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {n : ℕ} {T 
   {b : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {k} {V : Option (σ₀ ⊕ σ₁) → DigitSampleSpace → 𝓞 L}
   {cN : Fin k → ℤ} {D : PolynomialFiltrations.DivisorFiltrationData w.W.M k}
 
+private theorem card_le [Fintype (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))] (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D) :
+    (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) : ℝ) ≤ T := by
+  rw [Fintype.card_eq_nat_card, Nat.card_prod, IsGalois.card_aut_eq_finrank, ← w.card_basis_index_eq_finrank, Nat.card_eq_fintype_card, mul_comm]
+  exact_mod_cast hI.hcard
+
 open Classical GaloisShearLifts FinitePointPairing.IntNodeLift in
 /-- Lower-bounds the squared radial norm of the projective convolution at (0, 1) in terms of the profile L2 energy and gap. -/
 theorem node_conv_eval_norm_sq_lower_bound (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D) :
@@ -127,146 +132,6 @@ theorem node_conv_eval_norm_sq_lower_bound (hI : GaloisProjectiveNodeInput w ω 
   · rw [dist_comm, hg _ (cN v) (by simp [← ZMod.intCast_eq_intCast_iff])]
     exact ha v F hF
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open MeasureTheory
-open scoped NNReal BigOperators NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-  {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
-  [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
-  {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
-
-open Classical in
-theorem profile_shift_identity {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
-    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
-    {D} {R B : ℝ}
-    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
-      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
-    (∀ v, (k : ℝ) ^ 2 * radialNorm (D.z v) ^ 2 ≤ (k : ℝ) ^ 2 * shearProfileData.profileL2NormSq + g.β ^ 2 * sc.T ^ 30) ∧
-    (k : ℝ) ^ 2 * shearProfileData.profileL2NormSq - 2 * k * shearProfileData.D₁ - g.β ^ 2 * sc.T ^ 30 ≤ radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ^ 2 ∧
-    D.divisorFiltration.degreeDefect ≤ k * shearProfileData.D₁ + g.β ^ 2 * sc.T ^ 30 ∧
-    3 * radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ g.β ^ 2 * sc.T ^ 30 ∧
-    Real.sqrt shearProfileData.profileL2NormSq ≤ g.β * sc.T ^ 3 ∧
-    globalProjectiveErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (g.β * (sc.T ^ 190)⁻¹)
-      (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤ g.β ^ 2 * sc.T ^ 30 := by
-  classical
-  obtain ⟨⟨-, hW⟩, -⟩ := hScaleIntegralRegime
-  have hScalePowLeBeta := hW.2.2.1
-  have hT := sc.hundred_le_scale
-  have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := by linarith only [hT]
-  have hTargetNonzero : (0 : ℝ) < sc.T := by linarith only [hT]
-  have hScalePow1000LeBeta : sc.T ^ 1000 ≤ g.β := le_trans (pow_le_pow_right₀ hSummationOrLowerBound (by omega)) hScalePowLeBeta
-  have hOneLeScale := le_trans (one_le_pow₀ hSummationOrLowerBound) hScalePow1000LeBeta
-  have hStrictNondegeneracy : 0 < g.β := by linarith only [hOneLeScale]
-  have hScalePow60Lower : 1 ≤ sc.T ^ 60 := one_le_pow₀ hSummationOrLowerBound
-  have hSampleCountLtCeilMargin := hk ▸ Nat.ceil_lt_add_one (by positivity)
-  have hScalePow60LeSampleCount := hk ▸ Nat.le_ceil _
-  have hKLeTPow61 : (k : ℝ) ≤ sc.T ^ 61 := by
-    nlinarith
-  have hIndexPos := hScalePow60Lower.trans hScalePow60LeSampleCount
-  have hGaloisCardEqBasisCard : Fintype.card (L ≃ₐ[ℚ] L) = Fintype.card w.D := by
-    rw [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank (F := ℚ) (E := L), ShuktaAnalyticData.card_basis_index_eq_finrank]
-  have hcard : (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) : ℝ) ≤ sc.T := by
-    rw [Fintype.card_prod, hGaloisCardEqBasisCard, Nat.cast_mul, mul_comm]
-    exact shearProfileData.card
-  obtain ⟨hTotalInterpolationError, -⟩ := ScaleParamBounds.interpolation_and_entropy_error_bounds (card := Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) (k := k)
-    hT hScalePow1000LeBeta hKLeTPow61 hcard (by positivity) le_rfl
-  obtain ⟨hProfileEnergyNonneg, hProfileNormLeCap, hNodeNormBound⟩ := node_filtration_norm_le_profile_l2 hI
-  have hInterpolationDegreeEstimate := node_conv_eval_norm_sq_lower_bound hI
-  have hScaledElementMemSpan : shearProfileData.profileL2NormSq = sumLogSelfPairing sc.n shearProfileData.b := rfl
-  have hFirstGrowthConstantNonneg : shearProfileData.D₁ = profileDiffIntegralSum sc.n (shearProfileData.b (none, shearProfileData.τ)) (shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ)) := rfl
-  rw [hScaledElementMemSpan, hFirstGrowthConstantNonneg]
-  have hEntropyPenaltyNonneg : 0 ≤ projectiveFanoErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹
-      (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k := by
-    unfold projectiveFanoErrorTerm fanoBound
-    positivity
-  have hRequiredEstimate : 100 * (k : ℝ) ^ 2 * (g.β * (sc.T ^ 190)⁻¹ + 3) * (g.β * sc.T ^ 2) * sc.T +
-      10 * (g.β * sc.T ^ 2) ^ 2 * sc.T + 1 ≤
-      globalProjectiveErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (g.β * (sc.T ^ 190)⁻¹)
-        (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k := by
-    unfold globalProjectiveErrorTerm
-    linarith only [hEntropyPenaltyNonneg]
-  set E := globalProjectiveErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (g.β * (sc.T ^ 190)⁻¹)
-    (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k with hE
-  set profileL2NormSq := sumLogSelfPairing sc.n shearProfileData.b with hProfileEnergyDef
-  set D₁ := profileDiffIntegralSum sc.n (shearProfileData.b (none, shearProfileData.τ)) (shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ)) with hProfileGapMassDef
-  set e₁ := g.β * (sc.T ^ 190)⁻¹ with hScaledErrorDef
-  set exclSet := g.β * sc.T ^ 2 with hProfileCapDef
-  set s := √profileL2NormSq with hs
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hsq := Real.sq_sqrt hProfileEnergyNonneg
-  have hPrimeDistErrNonneg : 0 ≤ e₁ := by positivity
-  have hOneLeScalePow190 : 1 ≤ sc.T ^ 190 := one_le_pow₀ hSummationOrLowerBound
-  have hScaledErrorLeBeta : e₁ ≤ g.β := by
-    rw [hScaledErrorDef]
-    calc g.β * (sc.T ^ 190)⁻¹ ≤ g.β * 1 := by gcongr
-                                              exact inv_le_one_of_one_le₀ hOneLeScalePow190
-      _ = g.β := mul_one _
-  have hTermwiseComparison : 1 ≤ sc.T ^ 2 := one_le_pow₀ hSummationOrLowerBound
-  have hTermLowerNonneg : 0 ≤ exclSet := by positivity
-  have hErrorLeProfileCap : e₁ ≤ exclSet := by
-    rw [hProfileCapDef]
-    nlinarith only [hScaledErrorLeBeta, hTermwiseComparison, hStrictNondegeneracy]
-  have hOneLeCapScale : 1 ≤ exclSet * sc.T := one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hOneLeScale hTermwiseComparison) hSummationOrLowerBound
-  have hCastUpper : 0 ≤ (k : ℝ) ^ 2 := sq_nonneg _
-  have hSecondaryComparison : (k : ℝ) ≤ (k : ℝ) ^ 2 := by nlinarith only [hIndexPos]
-  have hSampleSqCapNonneg : 0 ≤ (k : ℝ) ^ 2 * exclSet * sc.T := by positivity
-  have hInflatedProfileSq : (s + e₁) ^ 2 ≤ profileL2NormSq + 3 * exclSet * sc.T * e₁ := by
-    have h3 := mul_le_mul_of_nonneg_right hProfileNormLeCap hPrimeDistErrNonneg
-    have h4 := mul_le_mul_of_nonneg_right hErrorLeProfileCap hPrimeDistErrNonneg
-    have h5 := mul_le_mul_of_nonneg_left hSummationOrLowerBound (mul_nonneg hTermLowerNonneg hPrimeDistErrNonneg)
-    linarith
-  have three_le_node_count : (k : ℝ) ^ 2 * (3 * exclSet * sc.T * e₁) ≤ E := by
-    have h1 : (k : ℝ) ^ 2 * (3 * exclSet * sc.T * e₁) ≤ 100 * (k : ℝ) ^ 2 * (e₁ + 3) * exclSet * sc.T := by
-      nlinarith only [hSampleSqCapNonneg, hPrimeDistErrNonneg]
-    have h2 : 0 ≤ 10 * exclSet ^ 2 * sc.T + 1 := by positivity
-    linarith
-  have hLeadingTermCondition : 0 ≤ E := by
-    have h1 : 0 ≤ (k : ℝ) ^ 2 * (3 * exclSet * sc.T * e₁) := by positivity
-    linarith
-  have hLowerComparison := hTotalInterpolationError
-  have hz2 := fun v ↦
-    pow_le_pow_left₀ (radial_norm_nonneg _) (hNodeNormBound v) 2
-  have hDiagonalOrDecayFormula := node_conv_energy_le_half_norm_sq_diff D (ζ := s + e₁) hNodeNormBound (p := (0, 1)) (by simp)
-  have hDivisorDegreeNonneg := D.divisorFiltration.degree_defect_nonneg
-  have hInflatedNormSq : (k : ℝ) ^ 2 * (s + e₁) ^ 2 ≤ (k : ℝ) ^ 2 * profileL2NormSq + E := by
-    have := mul_le_mul_of_nonneg_left hInflatedProfileSq hCastUpper
-    linarith only [this, three_le_node_count]
-  have hFiltrationNormNonneg := radial_norm_nonneg (D.divisorFiltration.evaluationFiber (0, 1))
-  have hBaseNodeNormLe : radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ (k : ℝ) * (s + e₁) := by
-    by_contra hc
-    push_neg at hc
-    have h1 := mul_self_lt_mul_self (by positivity) hc
-    linarith
-  have hTripleBaseNormLeError : 3 * radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ E := by
-    have hScaledNormLeCapWithError : (k : ℝ) * (s + e₁) ≤ (k : ℝ) * (exclSet * sc.T + e₁) := by
-      bound
-    have h1 : 3 * ((k : ℝ) * (exclSet * sc.T)) ≤ 300 * ((k : ℝ) ^ 2 * exclSet * sc.T) := by
-      nlinarith only [mul_le_mul_of_nonneg_right hSecondaryComparison (by positivity : (0 : ℝ) ≤ exclSet * sc.T), hSampleSqCapNonneg]
-    have h2 : 3 * ((k : ℝ) * e₁) ≤ 100 * ((k : ℝ) ^ 2 * exclSet * sc.T) * e₁ := by
-      have h3 := mul_le_mul_of_nonneg_right hSecondaryComparison hPrimeDistErrNonneg
-      have h4 : (k : ℝ) ^ 2 * e₁ ≤ (k : ℝ) ^ 2 * (exclSet * sc.T) * e₁ := by
-        bound
-      nlinarith only [h3, h4, hPrimeDistErrNonneg, hSampleSqCapNonneg]
-    have hTerminalRelation : 100 * ((k : ℝ) ^ 2 * exclSet * sc.T) * e₁ + 300 * ((k : ℝ) ^ 2 * exclSet * sc.T) =
-        100 * (k : ℝ) ^ 2 * (e₁ + 3) * exclSet * sc.T := by ring
-    have h7 : 0 ≤ 10 * exclSet ^ 2 * sc.T + 1 := by positivity
-    linarith
-  refine ⟨fun v ↦ ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have := mul_le_mul_of_nonneg_left (hz2 v) hCastUpper
-    linarith
-  · linarith only [hInterpolationDegreeEstimate, hLowerComparison]
-  · linarith
-  · linarith only [hTripleBaseNormLeError, hLowerComparison]
-  · linarith
-  · exact hLowerComparison
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open scoped NNReal NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field
 
 /-- The negative sum of digit valuations bounds the pairing of a digit filtration with the opposite block filtration in the prime fiber. -/
 private theorem neg_valuation_le_digit_block_pairing (W : ShuktaAnalysis.ShuktaAnalyticData) (P : Nat.Primes) (h7 : 7 ≤ (P : ℕ)) {ν} [Fintype ν]
@@ -281,54 +146,23 @@ private theorem neg_valuation_le_digit_block_pairing (W : ShuktaAnalysis.ShuktaA
   rw [W.multidigit_assembly_eq_core_image P h7, ← level_slice_opposite_block_eq, ((W.core P).core_map_preserves_pairing_norm _ _).1]
   exact Cone.neg_total_valuation_le_family_pairing (W.sys P h7) ha hE uniformDigitBlock
 
-private theorem is_uniform_shear_modular_samples {σ} [Fintype σ] {_ : DecidableEq σ} {m : ℕ} [NeZero m]
-    {E : σ → DigitSampleSpace → ZMod m} (hE : IsLocallyUniform fun o α ↦ E α o) {i j'} (hij : i ≠ j') s :
-    IsLocallyUniform fun o α ↦ shearResidueTuple E i j' s α o := by
-  have h := PrimeLocalFiltrationGeometry.PrimeLocalCoordinateShears.joint_uniform_add_left hE hij (isUnit_one (M := ZMod m)) s
-  aesop
-
-private theorem radial_norm_opposite_block_eq_top {K} [Field K] (W : FilteredSubspaceSystem K) (uniformDigitBlock : DigitBlock) :
-    radialNorm (uniformDigitBlock.negateInput W) = radialNorm (uniformDigitBlock.top W) := by
-  have hsq : radialNorm (uniformDigitBlock.negateInput W) ^ 2 + radialNorm (uniformDigitBlock.top W) ^ 2 + 2 * conePairing (uniformDigitBlock.negateInput W) (uniformDigitBlock.top W) = 0 := by
-    rw [← radial_norm_sq_box, (FiniteDigitModels.block_complement_box_top_zero (W := W) uniformDigitBlock), radial_norm_zero]
-    ring
-  have hip := abs_cone_pairing_le_mul_norm (uniformDigitBlock.negateInput W) (uniformDigitBlock.top W)
-  have hDepthLeOutside : -(radialNorm (uniformDigitBlock.negateInput W) * radialNorm (uniformDigitBlock.top W)) ≤ conePairing (uniformDigitBlock.negateInput W) (uniformDigitBlock.top W) := by
-    grind
-  nlinarith
-
-/-- The field filtration estimates give data satisfying a projective derivative lower bound. -/
-private theorem exists_field_projective_deriv_bound {L} [Field L] [NumberField L] [IsGalois ℚ L] {w : ShuktaAnalyticData L}
-    {y : w.W.M.F} {r} (hy : IsBoundedIntegralFiltration y r) {m : ℕ} (hm : 1 ≤ m) {S} (hS : (r : ℝ) ≤ S) :
+private theorem exists_field_projective_deriv_bound {y : w.W.M.F} {r} (hy : IsBoundedIntegralFiltration y r) {m : ℕ} (hm : 1 ≤ m) {S} (hS : (r : ℝ) ≤ S) :
     IsBoundedGridFiltration y (1 / (m : ℝ)) S := by
   obtain ⟨h1, h2, h3⟩ := hy
   have hm0 : (0 : ℝ) < m := by simpa
-  refine ⟨fun a ↦ ?_, ?_, fun a ha ↦ ?_⟩
-  · rw [h1 a, h1 (1 / (m : ℝ) * ⌈a / (1 / (m : ℝ))⌉)]
+  refine ⟨fun a ↦ ?_, top_unique (h2 ▸ y.anti (neg_le_neg hS)), fun a ha ↦ ?_⟩
+  · rw [h1 a, h1 (1 / (m : ℝ) * ⌈a / (1 / (m : ℝ))⌉), show a / (1 / (m : ℝ)) = a * m by field_simp]
     congr 2
-    have hLocalDivisibility : a / (1 / (m : ℝ)) = a * m := by field_simp
-    rw [hLocalDivisibility]
     apply le_antisymm
     · apply Int.ceil_mono
       rw [one_div_mul_eq_div, le_div_iff₀ hm0]
       bound
     · apply Int.ceil_le.2
       rw [one_div_mul_eq_div, div_le_iff₀ hm0]
-      exact by exact_mod_cast (by
-        apply Int.ceil_le.2
-        push_cast
-        exact mul_le_mul_of_nonneg_right (Int.le_ceil a) hm0.le)
-  · refine top_unique ?_
-    rw [← h2]
-    exact y.anti (neg_le_neg hS)
-  · rw [h1 a]
-    refine le_bot_iff.1 ?_
-    rw [← h3]
-    apply y.anti
-    have hca : (r : ℤ) < ⌈a⌉ := by
-      rw [← Int.cast_lt (R := ℝ)]
-      exact lt_of_lt_of_le (by exact_mod_cast (lt_of_le_of_lt hS ha)) (Int.le_ceil a)
-    exact_mod_cast hca
+      exact_mod_cast Int.ceil_le.2 (by push_cast; exact mul_le_mul_of_nonneg_right (Int.le_ceil a) hm0.le)
+  · rw [h1 a, ← le_bot_iff, ← h3]
+    have : (r : ℤ) < ⌈a⌉ := Int.lt_ceil.2 (by push_cast; linarith)
+    exact y.anti (by exact_mod_cast this)
 
 /-- The combined grid cost is at most two million times the eighth power of the scale. -/
 private theorem grid_cost_le_polynomial_scale {X S B T c hGridDegreeLe hFirstGridDistanceLe m : ℝ} (hX : 100 ≤ X) (hS : S = 200 * X ^ 3) (hB : B ≤ X)
@@ -377,11 +211,21 @@ private theorem grid_cost_quotient_le_half {X S gridCost T c Λ : ℝ} (hX : 100
     nlinarith
   nlinarith
 
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-  {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {n : ℕ} {T exclSet suppCut τ tauCap ε e₁ R B : ℝ} {σ₀ σ₁ : Type} [Fintype σ₀]
-  [DecidableEq σ₀] [Fintype σ₁] [DecidableEq σ₁] {j : σ₁} {indexedStep : L ≃ₐ[ℚ] L}
-  {b : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {k} {V : Option (σ₀ ⊕ σ₁) → DigitSampleSpace → 𝓞 L}
-  {cN : Fin k → ℤ} {D : PolynomialFiltrations.DivisorFiltrationData w.W.M k}
+private theorem is_uniform_shear_modular_samples {σ} [Fintype σ] {_ : DecidableEq σ} {m : ℕ} [NeZero m]
+    {E : σ → DigitSampleSpace → ZMod m} (hE : IsLocallyUniform fun o α ↦ E α o) {i j'} (hij : i ≠ j') s :
+    IsLocallyUniform fun o α ↦ shearResidueTuple E i j' s α o := by
+  have h := PrimeLocalFiltrationGeometry.PrimeLocalCoordinateShears.joint_uniform_add_left hE hij (isUnit_one (M := ZMod m)) s
+  aesop
+
+private theorem radial_norm_opposite_block_eq_top {K} [Field K] (W : FilteredSubspaceSystem K) (uniformDigitBlock : DigitBlock) :
+    radialNorm (uniformDigitBlock.negateInput W) = radialNorm (uniformDigitBlock.top W) := by
+  have hsq : radialNorm (uniformDigitBlock.negateInput W) ^ 2 + radialNorm (uniformDigitBlock.top W) ^ 2 + 2 * conePairing (uniformDigitBlock.negateInput W) (uniformDigitBlock.top W) = 0 := by
+    rw [← radial_norm_sq_box, (FiniteDigitModels.block_complement_box_top_zero (W := W) uniformDigitBlock), radial_norm_zero]
+    ring
+  have hip := abs_cone_pairing_le_mul_norm (uniformDigitBlock.negateInput W) (uniformDigitBlock.top W)
+  have hDepthLeOutside : -(radialNorm (uniformDigitBlock.negateInput W) * radialNorm (uniformDigitBlock.top W)) ≤ conePairing (uniformDigitBlock.negateInput W) (uniformDigitBlock.top W) := by
+    grind
+  nlinarith
 
 /-- Each interpolation node pairs with a bounded opposite block filtration above the negative profile mass minus a uniform error. -/
 theorem neg_mass_sub_error_le_node_pairing (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D) :
@@ -559,135 +403,6 @@ theorem neg_mass_sub_error_le_node_pairing (hI : GaloisProjectiveNodeInput w ω 
   have hScaleErrorComparison : e₁ * T + T + 1 ≤ 10 * (e₁ + 3) * T := by nlinarith only [hPrimeDistErrNonneg, hSummationOrLowerBound]
   linarith only [hFiberPairingGeNegMass, h2', hLocalOperationComplexity, hFiveScoreLeThreeOmega, hReducedPairingLePairingAddScale, hA', hNormTimesGridDistance, hB', hScaleErrorComparison]
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open MeasureTheory
-open scoped NNReal BigOperators NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-  {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
-  [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
-  {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
-
-theorem beta_and_profile_floor_of_capacity {c' : ℕ} (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g) :
-    sc.T ^ 62 ≤ g.β ∧ (100 : ℝ) ≤ sc.lo := by
-  have hT := sc.hundred_le_scale
-  have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := by linarith
-  have hIntermediateComparison := hScaleIntegralRegime.1.2.2.2.1
-  have hlo := hScaleIntegralRegime.1.2.2.2.2.1
-  have hSixtyTwoLeC : 62 ≤ c := by omega
-  have hOffDirectionBound := (pow_le_pow_right₀ hSummationOrLowerBound hSixtyTwoLeC).trans hIntermediateComparison
-  have hOneLeScale := (one_le_pow₀ hSummationOrLowerBound).trans hOffDirectionBound
-  have hBetaMulScaleGeOne : (100 : ℝ) ≤ g.β * sc.T := by nlinarith
-  refine ⟨hOffDirectionBound, ?_⟩
-  calc (100 : ℝ) ≤ g.β * sc.T := hBetaMulScaleGeOne
-    _ ≤ (g.β * sc.T) ^ c := le_self_pow₀ (by linarith) (by omega)
-    _ ≤ sc.lo := hlo
-
-open Classical in
-/-- The summed interpolation node pairing against a bounded opposite block is bounded below by the negative total profile mass minus the scaled error budget. -/
-theorem neg_total_mass_le_sum_node_pairings {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
-    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
-    {D : DivisorFiltrationData w.W.M k} {R B : ℝ}
-    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
-      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
-    ∀ uniformDigitBlock : DigitBlock, radialNorm (uniformDigitBlock.top w.W) ^ 2 ≤ 3 * sc.T →
-      -(k * sumLogTotalValuation sc.n shearProfileData.b) - g.β ^ 2 * sc.T ^ 30 / (g.β * sc.T ^ 2) ≤ ∑ v, conePairing (D.z v) (uniformDigitBlock.negateInput w.W) := by
-  have accumulated_pairing_error_le_budget {T β} (hT : 100 ≤ T) (hk : (k : ℝ) ≤ T ^ 60 + 1) (hβ : T ^ 62 ≤ β) : k * (10 * (β * (T ^ 190)⁻¹ + 3) * T) ≤ β ^ 2 * T ^ 30 / (β * T ^ 2) := by
-    have hSummationOrLowerBound : (1 : ℝ) ≤ T := by linarith
-    have hTargetNonzero : (0 : ℝ) < T := by linarith
-    have hStrictNondegeneracy := lt_of_lt_of_le (by positivity) hβ
-    have e : β ^ 2 * T ^ 30 / (β * T ^ 2) = β * T ^ 28 := by
-      field_simp
-    rw [e]
-    set e₁ := β * (T ^ 190)⁻¹ with he₁
-    have he0 : 0 ≤ e₁ := by positivity
-    have hTimeErrorComparison : e₁ * T ^ 61 ≤ β := by
-      have h1 : e₁ * T ^ 190 = β := by rw [he₁]; field_simp
-      calc e₁ * T ^ 61 ≤ e₁ * T ^ 190 := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)) he0
-        _ = β := h1
-    have hSPow60Bound : (1 : ℝ) ≤ T ^ 60 := one_le_pow₀ hSummationOrLowerBound
-    have hCastUpper : (k : ℝ) ≤ 2 * T ^ 60 := by linarith
-    have hOffDirectionBound : 60 * T ^ 61 ≤ β := by
-      have : T ^ 62 = T * T ^ 61 := by ring
-      have hTPow61Prop : 0 ≤ T ^ 61 := by positivity
-      nlinarith
-    have hHundredLeScalePow28 : (100 : ℝ) ≤ T ^ 28 := by
-      calc (100 : ℝ) ≤ T := hT
-        _ = T ^ 1 := (pow_one T).symm
-        _ ≤ T ^ 28 := pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)
-    have hA : 0 ≤ 10 * (e₁ + 3) * T := by positivity
-    calc (k : ℝ) * (10 * (e₁ + 3) * T) ≤ (2 * T ^ 60) * (10 * (e₁ + 3) * T) :=
-          mul_le_mul_of_nonneg_right hCastUpper hA
-      _ = 20 * (e₁ * T ^ 61) + 60 * T ^ 61 := by ring
-      _ ≤ 20 * β + β := by linarith
-      _ ≤ β * T ^ 28 := by nlinarith
-  intro uniformDigitBlock hUniformDigitBlock
-  have h1 := neg_mass_sub_error_le_node_pairing hI uniformDigitBlock hUniformDigitBlock
-  have hsum := Finset.sum_le_sum fun v (_ : v ∈ (Finset.univ : Finset (Fin k))) ↦ h1 v
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  have hT := sc.hundred_le_scale
-  have hk' : (k : ℝ) ≤ sc.T ^ 60 + 1 := by
-    rw [hk]; exact (Nat.ceil_lt_add_one (by positivity)).le
-  have hRequiredEstimate := accumulated_pairing_error_le_budget hT hk' (beta_and_profile_floor_of_capacity hc hScaleIntegralRegime).1
-  nlinarith
-
-open Classical in
-/-- Every nonzero projective direction has divisor evaluation with absolute mean at most the sample count times beta divided by T to the hundredth. -/
-theorem abs_node_mean_le_scaled_error {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
-    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
-    {D} {R B : ℝ}
-    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
-      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
-    ∀ q : L × L, q ≠ 0 → |(D.divisorFiltration.evaluationFiber q).slopeMoment| ≤ k * g.β / sc.T ^ 100 := by
-  intro q hq
-  have := CharZero.infinite L
-  rw [DivisorFiltrationData.generated_fiber_mean_eq_sum D hq]
-  have hT := sc.hundred_le_scale
-  have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := by linarith
-  have hStrictNondegeneracy := g.base_scale_pos.le
-  have statusFlagWeight : ∀ v, |(D.z v).slopeMoment| ≤ g.β * (sc.T ^ 190)⁻¹ := by
-    intro v
-    have hε : (sc.T ^ 190)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (one_lt_pow₀ (by linarith) (by norm_num))
-    obtain ⟨P, hP, hQ⟩ := PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.exists _ (hI.node_prime_approx v) hε
-    obtain ⟨E, hE⟩ := hI.exists_mod_approx P hP
-    have hd := hQ E hE
-    have hSelectedWitnessCondition := hI.hω hP
-    have hm := (w.reduced_subspace_hom_mean_norm hSelectedWitnessCondition (D.z v)).1
-    have h7 : 7 ≤ (P : ℕ) := by
-      have h1 := hI.supp_cut_le_prime P hP
-      have h2 := (beta_and_profile_floor_of_capacity hc hScaleIntegralRegime).2
-      have h3 : (7 : ℝ) ≤ ((P : ℕ) : ℝ) := by linarith
-      exact_mod_cast h3
-    have : NeZero ((P : ℕ) ^ sc.n) := ⟨pow_ne_zero _ P.prop.ne_zero⟩
-    have hRealTermsNonneg : IsLocallyUniform fun o (i : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) ↦ E i o := by convert hE.1
-    have hU := uniform_sheared_coords (i := ((none : Option (σ₀ ⊕ σ₁)), shearProfileData.τ)) (j := (some (.inr shearProfileData.j), shearProfileData.τ))
-      (by simp) hRealTermsNonneg ((cN v : ℤ) : ZMod ((P : ℕ) ^ sc.n))
-    have hDigitAssemblyIdentity := ShuktaAnalyticData.multidigit_assembly_mean_zero w.toRationalShuktaData P h7 (fun α ↦ hI.hb α) hU
-    have hab := (ValuedFiltration.abs_slope_moment_sub_le_dist (L := (w.A.res P).M.Sub Unit) ((w.A.res P).mass) _ _).trans hd
-    rw [hm] at hab
-    refine le_of_eq_of_le ?_ hab
-    have h0 : ∀ x : ℝ, x = 0 → |(D.z v).slopeMoment| = |(D.z v).slopeMoment - x| := by
-      intro x hx
-      rw [hx, sub_zero]
-    exact h0 _ hDigitAssemblyIdentity
-  have hinv : g.β * (sc.T ^ 190)⁻¹ ≤ g.β / sc.T ^ 100 := by
-    rw [div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) (pow_le_pow_right₀ hSummationOrLowerBound (by norm_num))) hStrictNondegeneracy
-  calc |∑ v, (D.z v).slopeMoment| ≤ ∑ v, |(D.z v).slopeMoment| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _v : Fin k, g.β * (sc.T ^ 190)⁻¹ := Finset.sum_le_sum fun v _ ↦ statusFlagWeight v
-    _ = k * (g.β * (sc.T ^ 190)⁻¹) := by simp
-    _ ≤ k * (g.β / sc.T ^ 100) := by gcongr
-    _ = k * g.β / sc.T ^ 100 := by ring
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open scoped NNReal NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
 open Classical in
 /-- Interleaved digit profiles and separated residues yield the prime fiber Fourier comparison for a sheared interpolation direction. -/
 theorem fiber_fourier_shear_interpolation (w : ShuktaAnalyticData L) (P : Nat.Primes) (hP : P ∈ w.CoordinateSubspace) (h7 : 7 ≤ (P : ℕ)) {n : ℕ}
@@ -776,5 +491,140 @@ theorem fiber_fourier_shear_interpolation (w : ShuktaAnalyticData L) (P : Nat.Pr
     _ ≤ k * e₁ + 2 * exclSet * T + k * e := by linarith
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
+open MeasureTheory
+open scoped NNReal BigOperators NumberField
+namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
+open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
+
+variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+  {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
+  [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
+  {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
+
+open Classical in
+theorem profile_shift_identity {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
+    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
+    {D} {R B : ℝ}
+    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
+      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
+    (∀ v, (k : ℝ) ^ 2 * radialNorm (D.z v) ^ 2 ≤ (k : ℝ) ^ 2 * shearProfileData.profileL2NormSq + g.β ^ 2 * sc.T ^ 30) ∧
+    (k : ℝ) ^ 2 * shearProfileData.profileL2NormSq - 2 * k * shearProfileData.D₁ - g.β ^ 2 * sc.T ^ 30 ≤ radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ^ 2 ∧
+    D.divisorFiltration.degreeDefect ≤ k * shearProfileData.D₁ + g.β ^ 2 * sc.T ^ 30 ∧
+    3 * radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ g.β ^ 2 * sc.T ^ 30 ∧
+    Real.sqrt shearProfileData.profileL2NormSq ≤ g.β * sc.T ^ 3 ∧
+    globalProjectiveErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (g.β * (sc.T ^ 190)⁻¹)
+      (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤ g.β ^ 2 * sc.T ^ 30 := by
+  have hT := sc.hundred_le_scale
+  have h1 : (1 : ℝ) ≤ sc.T := by linarith
+  have hT0 : (0 : ℝ) < sc.T := by linarith
+  have hβ : sc.T ^ 1000 ≤ g.β := (pow_le_pow_right₀ h1 (by omega)).trans hScaleIntegralRegime.1.2.2.2.1
+  have hb := (one_le_pow₀ h1).trans hβ
+  have hb0 : 0 < g.β := by linarith
+  have h60 : (1 : ℝ) ≤ sc.T ^ 60 := one_le_pow₀ h1
+  have hk0 := hk ▸ Nat.ceil_lt_add_one (by positivity)
+  have hK := h60.trans (hk ▸ Nat.le_ceil _)
+  have hE := (ScaleParamBounds.interpolation_and_entropy_error_bounds (k := k) hT hβ (by nlinarith) (card_le hI) (by positivity) le_rfl).1
+  obtain ⟨hP, hs, hz⟩ := node_filtration_norm_le_profile_l2 hI
+  have hL := node_conv_eval_norm_sq_lower_bound hI
+  have hD := node_conv_energy_le_half_norm_sq_diff D hz (p := (0, 1)) (by simp)
+  have hD0 := D.divisorFiltration.degree_defect_nonneg
+  have hF : 0 ≤ projectiveFanoErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k := by
+    unfold projectiveFanoErrorTerm fanoBound
+    positivity
+  unfold globalProjectiveErrorTerm at hE hL ⊢
+  unfold SingleShearTransferDatum.profileL2NormSq SingleShearTransferDatum.D₁
+  set e := g.β * (sc.T ^ 190)⁻¹
+  set s := √(sumLogSelfPairing sc.n shearProfileData.b)
+  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
+  have h0 : 0 ≤ e := by positivity
+  have h2 : 1 ≤ g.β * sc.T ^ 2 * sc.T := one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hb (one_le_pow₀ h1)) h1
+  have he : e ≤ g.β * sc.T ^ 2 * sc.T := (mul_le_of_le_one_right hb0.le (inv_le_one_of_one_le₀ (one_le_pow₀ h1))).trans
+    (by rw [mul_assoc]; exact le_mul_of_one_le_right hb0.le (one_le_mul_of_one_le_of_one_le (one_le_pow₀ h1) h1))
+  have hk2 := mul_le_mul_of_nonneg_left (show (s + e) ^ 2 ≤ sumLogSelfPairing sc.n shearProfileData.b + 3 * (g.β * sc.T ^ 2 * sc.T) * e by
+    nlinarith [Real.sq_sqrt hP, mul_le_mul_of_nonneg_right hs h0, mul_le_mul_of_nonneg_right he h0]) (sq_nonneg (k : ℝ))
+  have hq : 0 ≤ (k : ℝ) ^ 2 * (g.β * sc.T ^ 2 * sc.T) * e := by positivity
+  have hq' : 0 ≤ (k : ℝ) ^ 2 * (g.β * sc.T ^ 2 * sc.T) := by positivity
+  have hX2 : 0 ≤ (g.β * sc.T ^ 2) ^ 2 * sc.T := by positivity
+  have hev : radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ k * (s + e) :=
+    (pow_le_pow_iff_left₀ (radial_norm_nonneg _) (by positivity) two_ne_zero).1 (by linarith)
+  have hKK : (k : ℝ) ≤ k ^ 2 := by nlinarith
+  refine ⟨fun v ↦ ?_, by linarith, by linarith, ?_, hs.trans_eq (by ring), hE⟩
+  · linarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (radial_norm_nonneg _) (hz v) 2) (sq_nonneg (k : ℝ))]
+  · linarith [mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg k : (0 : ℝ) ≤ k), mul_le_mul_of_nonneg_right hKK (by positivity : (0 : ℝ) ≤ g.β * sc.T ^ 2 * sc.T),
+      mul_le_mul hKK (le_mul_of_one_le_left h0 h2) h0 (sq_nonneg (k : ℝ))]
+
+theorem beta_and_profile_floor_of_capacity {c' : ℕ} (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g) :
+    sc.T ^ 62 ≤ g.β ∧ (100 : ℝ) ≤ sc.lo := by
+  have hT := sc.hundred_le_scale
+  have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := by linarith
+  have hIntermediateComparison := hScaleIntegralRegime.1.2.2.2.1
+  have hlo := hScaleIntegralRegime.1.2.2.2.2.1
+  have hSixtyTwoLeC : 62 ≤ c := by omega
+  have hOffDirectionBound := (pow_le_pow_right₀ hSummationOrLowerBound hSixtyTwoLeC).trans hIntermediateComparison
+  have hOneLeScale := (one_le_pow₀ hSummationOrLowerBound).trans hOffDirectionBound
+  have hBetaMulScaleGeOne : (100 : ℝ) ≤ g.β * sc.T := by nlinarith
+  refine ⟨hOffDirectionBound, ?_⟩
+  calc (100 : ℝ) ≤ g.β * sc.T := hBetaMulScaleGeOne
+    _ ≤ (g.β * sc.T) ^ c := le_self_pow₀ (by linarith) (by omega)
+    _ ≤ sc.lo := hlo
+
+open Classical in
+/-- The summed interpolation node pairing against a bounded opposite block is bounded below by the negative total profile mass minus the scaled error budget. -/
+theorem neg_total_mass_le_sum_node_pairings {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
+    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
+    {D : DivisorFiltrationData w.W.M k} {R B : ℝ}
+    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
+      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
+    ∀ uniformDigitBlock : DigitBlock, radialNorm (uniformDigitBlock.top w.W) ^ 2 ≤ 3 * sc.T →
+      -(k * sumLogTotalValuation sc.n shearProfileData.b) - g.β ^ 2 * sc.T ^ 30 / (g.β * sc.T ^ 2) ≤ ∑ v, conePairing (D.z v) (uniformDigitBlock.negateInput w.W) := by
+  intro U hU
+  have hT := sc.hundred_le_scale
+  have h1 : (1 : ℝ) ≤ sc.T := by linarith
+  have h0 : (0 : ℝ) < sc.T := by linarith
+  have hβ := (beta_and_profile_floor_of_capacity hc hScaleIntegralRegime).1
+  have hb : 0 < g.β := by linarith [one_le_pow₀ h1 (n := 62)]
+  have hsum := Finset.sum_le_sum fun v (_ : v ∈ Finset.univ) ↦ neg_mass_sub_error_le_node_pairing hI U hU v
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
+  have hk' := hk ▸ Nat.ceil_lt_add_one (by positivity : 0 ≤ sc.T ^ 60)
+  rw [show g.β ^ 2 * sc.T ^ 30 / (g.β * sc.T ^ 2) = g.β * sc.T ^ 28 by field_simp]
+  linarith [mul_le_mul_of_nonneg_right (show (k : ℝ) ≤ 2 * sc.T ^ 60 by linarith [one_le_pow₀ h1 (n := 60)]) (by positivity : (0 : ℝ) ≤ 10 * (g.β * (sc.T ^ 190)⁻¹ + 3) * sc.T),
+    mul_le_of_le_one_right hb.le (inv_mul_le_one_of_le₀ (pow_le_pow_right₀ h1 (show 61 ≤ 190 by norm_num)) (by positivity)),
+    mul_le_mul_of_nonneg_right hT (by positivity : (0 : ℝ) ≤ sc.T ^ 61),
+    mul_le_mul_of_nonneg_left ((show (21 : ℝ) ≤ 100 by norm_num).trans (hT.trans (le_self_pow₀ h1 (by norm_num : 28 ≠ 0)))) hb.le]
+
+open Classical in
+/-- Every nonzero projective direction has divisor evaluation with absolute mean at most the sample count times beta divided by T to the hundredth. -/
+theorem abs_node_mean_le_scaled_error {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
+    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
+    {D} {R B : ℝ}
+    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
+      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
+    ∀ q : L × L, q ≠ 0 → |(D.divisorFiltration.evaluationFiber q).slopeMoment| ≤ k * g.β / sc.T ^ 100 := by
+  intro q hq
+  have := CharZero.infinite L
+  rw [DivisorFiltrationData.generated_fiber_mean_eq_sum D hq]
+  have hT := sc.hundred_le_scale
+  have h1 : (1 : ℝ) ≤ sc.T := by linarith
+  have h : ∀ v, |(D.z v).slopeMoment| ≤ g.β / sc.T ^ 100 := by
+    intro v
+    obtain ⟨P, hP, hQ⟩ := (hI.node_prime_approx v).exists _ (inv_lt_one_of_one_lt₀ (one_lt_pow₀ (by linarith) (by norm_num)))
+    obtain ⟨E, hE⟩ := hI.exists_mod_approx P hP
+    have h7 : 7 ≤ (P : ℕ) := by
+      have := hI.supp_cut_le_prime P hP
+      have := (beta_and_profile_floor_of_capacity hc hScaleIntegralRegime).2
+      exact_mod_cast (by linarith : (7 : ℝ) ≤ P)
+    have : NeZero ((P : ℕ) ^ sc.n) := ⟨pow_ne_zero _ P.prop.ne_zero⟩
+    have hab := (ValuedFiltration.abs_slope_moment_sub_le_dist (L := (w.A.res P).M.Sub Unit) ((w.A.res P).mass) _ _).trans (hQ E hE)
+    rw [(w.reduced_subspace_hom_mean_norm (hI.hω hP) (D.z v)).1] at hab
+    refine ((congrArg abs (sub_eq_self.2 (ShuktaAnalyticData.multidigit_assembly_mean_zero w.toRationalShuktaData P h7 (fun α ↦ hI.hb α)
+      (uniform_sheared_coords (i := ((none : Option (σ₀ ⊕ σ₁)), shearProfileData.τ)) (j := (some (.inr shearProfileData.j), shearProfileData.τ))
+        (by simp) (by convert hE.1) ((cN v : ℤ) : ZMod ((P : ℕ) ^ sc.n)))))).symm.le.trans hab).trans ?_
+    rw [div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) (pow_le_pow_right₀ h1 (by norm_num))) g.base_scale_pos.le
+  calc |∑ v, (D.z v).slopeMoment| ≤ ∑ v, |(D.z v).slopeMoment| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _v : Fin k, g.β / sc.T ^ 100 := Finset.sum_le_sum fun v _ ↦ h v
+    _ = k * g.β / sc.T ^ 100 := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_div_assoc]
+
+end ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
 end
 end

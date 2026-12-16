@@ -127,9 +127,7 @@ def scaledNodalPoly (P q : ℕ) : Polynomial ℤ := ∏ j ∈ Finset.range q, (X
 def signedBinomWeight (q i : ℕ) : ℤ := (-1) ^ (q - 1 - i) * ((q - 1).choose i : ℤ)
 
 theorem prod_range_sub_eq_factorial (i : ℕ) : ∏ j ∈ Finset.range i, ((i : ℤ) - j) = i.factorial := by
-  induction i with
-  | zero => simp
-  | succ i ih => simp [Finset.prod_range_succ', Nat.factorial_succ, ih, mul_comm]
+  induction i <;> simp [Finset.prod_range_succ', Nat.factorial_succ, *, mul_comm]
 
 theorem prod_erase_range_sub_eq_factorial (i n : ℕ) :
     (∏ j ∈ (Finset.range (i + n + 1)).erase i, ((i : ℤ) - j)) * (-1) ^ n = i.factorial * n.factorial := by
@@ -142,7 +140,7 @@ theorem prod_erase_range_sub_eq_factorial (i n : ℕ) :
 theorem lagrange_num_eval_mul_binom_eq (P : ℕ) {q i : ℕ} (hi : i < q) :
     (scaledLagrangeNumPoly P q i).eval ((P : ℤ) * i) * signedBinomWeight q i = (P : ℤ) ^ (q - 1) * ((q - 1).factorial : ℤ) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hi
-  simp [scaledLagrangeNumPoly, signedBinomWeight, eval_prod, eval_sub, eval_X, eval_C, ← mul_sub, Finset.prod_mul_distrib,
+  simp [scaledLagrangeNumPoly, signedBinomWeight, eval_prod, eval_sub, eval_X, ← mul_sub, Finset.prod_mul_distrib,
   Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_range.2 hi), Finset.card_range,
   add_tsub_cancel_right, add_tsub_cancel_left, ← (Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i n)), Nat.cast_mul]
   linear_combination (P : ℤ) ^ (i + n) * ((i + n).choose i : ℤ) * prod_erase_range_sub_eq_factorial i n
@@ -393,9 +391,6 @@ theorem IsScaledIntegral.scaled_grid_endpoint_succ (g : IsScaledIntegral) (i : �
   rw [mul_assoc, ← Real.exp_add]
   ring_nf
 
-theorem IsScaledIntegral.gridInterval_disjoint (g : IsScaledIntegral) {i j : ℕ} (hij : i ≠ j) : Disjoint (g.encodedInput i) (g.encodedInput j) :=
-  g.disjoint_log_grid_intervals hij
-
 theorem grid_indicator_sum_eq_of_mem (g : IsScaledIntegral) (c : ℕ → ℝ) {i : ℕ} (hi : i < g.K) {μ : ℝ} (hμ : μ ∈ g.encodedInput i) :
     ∑ j ∈ Finset.range g.K, c j * (g.encodedInput j).indicator 1 μ = c i := by
   rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hi) fun j _ hj => by
@@ -514,9 +509,6 @@ private theorem exp_smul_mem_shifted_grid_cell {g : IsScaledIntegral} {i : ℕ} 
   simp only [IsScaledIntegral.encodedInput]
   rw [g.scaled_grid_endpoint_succ (i + L), Nat.cast_add, add_mul, Real.exp_add]
   exact ⟨by nlinarith, by nlinarith⟩
-
-private theorem StepBoxUnion.centered_rank_integrand_nonneg {g : IsScaledIntegral} (S : StepBoxUnion g) (μ : ℝ) : 0 ≤ S.centeredRankIntegrand μ :=
-  Finset.sum_nonneg fun _ _ => mul_nonneg (Nat.cast_nonneg _) (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
 
 private theorem StepBoxUnion.measurable_centered_rank_integrand {g : IsScaledIntegral} (S : StepBoxUnion g) : Measurable S.centeredRankIntegrand :=
   Finset.measurable_sum _ fun _ _ => measurable_const.mul (measurable_one.indicator measurableSet_Ioc)

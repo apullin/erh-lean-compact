@@ -270,42 +270,19 @@ theorem projective_conv_infty_eq_fourier_kernel {p : ℕ} [Fact p.Prime] {W : Pr
     projectiveConv p (Finset.univ.image fun v ↦ ((c v : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)))
         (fun s ↦ if h : ∃ v, ((c v : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) = s then x (c h.choose) else 0) OnePoint.infty =
       realPlaceFourierKernel p (Finset.univ.image fun v ↦ ((c v : ZMod p) : OnePoint (ZMod p))) (extendFamilyToOnePoint x) OnePoint.infty := by
-  have hResidueEmbeddingInjective := (algebraMap (ZMod p) (PrimeFieldClosure p)).injective
-  have hcast : ∀ n : ℤ, primePointEmbedding (K := PrimeFieldClosure p) p ((n : ZMod p) : OnePoint (ZMod p)) = ((n : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) := by
-    aesop
+  have hcast (n : ℤ) : primePointEmbedding p ((n : ZMod p) : OnePoint (ZMod p)) =
+      ((n : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) := by simp [primePointEmbedding]
   unfold realPlaceFourierKernel
-  have hN : (Finset.univ.image fun v ↦ ((c v : ZMod p) : OnePoint (ZMod p))).map (primePointEmbedding (K := PrimeFieldClosure p) p) =
-      Finset.univ.image fun v ↦ ((c v : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) := by
-    aesop
-  rw [hN]
+  simp only [Finset.map_eq_image, Finset.image_image, Function.comp_def, hcast]
   apply projective_conv_congr_nodes
-  intro v statusFlagWeight
-  obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 statusFlagWeight
-  have hex : ∃ i', ((c i' : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) = ((c i : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) := by simp
-  rw [dite_cond_eq_true (eq_true hex)]
-  have hi : hex.choose = i := by
-    have h2 := OnePoint.coe_injective hex.choose_spec
-    aesop
-  rw [hi]
-  have hinv : Function.invFun (primePointEmbedding (K := PrimeFieldClosure p) p) ((c i : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) =
-      ((c i : ZMod p) : OnePoint (ZMod p)) := by
-    rw [← hcast (c i)]
-    simp
-  simp only [hinv]
-  apply hx
-  rw [← ZMod.intCast_eq_intCast_iff]
-  simp
-
-theorem digit_filtration_reindex_equiv {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W}
-    (S : DigitFiltrationSynthesis.FiltrationMatrixInput D) {n : ℕ} {ι κ} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    (e : ι ≃ κ) {a : κ → ℕ → ℝ → ℝ≥0} (ha : ∀ k, IsBoundedDecreasingDigitProfile n (a k)) {F : DigitSampleSpace → κ → ZMod (p ^ n)} (hF : IsLocallyUniform F) :
-    Cone.assembleDigitBox S n (fun i ↦ a (e i)) (fun ω i ↦ F ω (e i)) = Cone.assembleDigitBox S n a F := by
-  have hU := (locally_uniform_pi_iff (E := fun k ω ↦ F ω k)).1 hF
-  obtain ⟨𝒦, hCone, hmem, -⟩ := exists_flat_cone_of_indep_family hU.2 (x := fun k ↦ assemblePrimePowerDigitFiltration S n (a k) fun ω ↦ F ω k) fun k ↦
-    ⟨(Cone.prime_power_digit_replication_family S (ha k)).replication_bound _ (hU.1 k), (Cone.prime_power_digit_replication_family S (ha k)).eqv.idempotent_fixes_image (hU.1 k)⟩
-  have h := hCone.finset_box_map_embedding e.toEmbedding (t := Finset.univ) (u := fun k ↦ assemblePrimePowerDigitFiltration S n (a k) fun ω ↦ F ω k)
-    fun i _ ↦ hmem _
-  simp_all [Cone.assembleDigitBox]
+  simp only [Finset.mem_image]
+  rintro _ ⟨i, -, rfl⟩
+  split_ifs with h
+  · rw [show h.choose = i from hc ((algebraMap (ZMod p) (PrimeFieldClosure p)).injective
+      (by simpa using OnePoint.coe_injective h.choose_spec)), ← hcast (c i),
+      Function.leftInverse_invFun (primePointEmbedding p).injective _]
+    exact hx _ _ (by simp [← ZMod.intCast_eq_intCast_iff])
+  · exact (h ⟨i, rfl⟩).elim
 
 open Classical in
 /-- For interleaved digit profiles with separated nodes, the projective interpolation comparison holds in the prime fiber. -/
@@ -383,7 +360,7 @@ theorem fiber_projective_shear_comparison (w : ShuktaAnalyticData L) (P : Nat.Pr
     omega
   have hFirstDerivedBound : dist ((w.core P).levelSliceRel ((k : ℝ≥0) • M₀)) (w.reducedSubspaceHom P ((k : ℝ≥0) • x)) ≤ k * e := by
     have hi : (w.core P).levelSliceRel ((k : ℝ≥0) • M₀) = (k : ℝ≥0) • (w.core P).levelSliceRel M₀ := RankedSubspaceSystem.map_filtration_smul _ _ _ _
-    have hRealPartFormula := digit_filtration_reindex_equiv (w.sys P h7) (Equiv.swap (none, indexedStep) (some (.inr j), indexedStep))
+    have hRealPartFormula := Cone.multi_filtration_reindex_equiv (w.sys P h7) (Equiv.swap (none, indexedStep) (some (.inr j), indexedStep))
       (a := b ∘ Equiv.swap (none, indexedStep) (some (.inr j), indexedStep)) (fun _ ↦ hb _) hE
     simp at hRealPartFormula
     have hM : (w.core P).levelSliceRel M₀ = w.toRationalShuktaData.assembleDigitBox P n (b ∘ Equiv.swap (none, indexedStep) (some (.inr j), indexedStep)) E := by
@@ -1233,6 +1210,12 @@ open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnaly
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
+private theorem modular_card_le_exp (w : ShuktaAnalyticData L) {N : ℕ} [NeZero N] {T : ℝ}
+    (h : (Fintype.card w.D : ℝ) * Real.log N ≤ T) :
+    (Fintype.card (modularBasisCoordinates w.D N) : ℝ) ≤ Real.exp T := by
+  rw [w.card_modular_basis_coordinates, Nat.cast_pow, ← Real.exp_log (pow_pos (Nat.cast_pos.2 (NeZero.pos N)) (Fintype.card w.D)), Real.log_pow]
+  exact Real.exp_le_exp.2 h
+
 /-- There is a bounded opposite block pair whose reduction realizes the box sum of the auxiliary partition with every sheared sample partition. -/
 theorem exists_block_for_shear_family (w : ShuktaAnalyticData L) (p : LiftedFiltration L) {T : ℝ} {N : ℕ} [NeZero N] {FirstLabelType SecondLabelType} [Fintype FirstLabelType]
     [Fintype SecondLabelType] (X : DigitSampleSpace → modularBasisCoordinates w.D N) (T₀ : DigitSampleSpace → FirstLabelType) (T₁ : DigitSampleSpace → SecondLabelType) (hXCoordRelation : IsLocallyUniform fun o ↦ (X o, T₀ o, T₁ o))
@@ -1245,30 +1228,16 @@ theorem exists_block_for_shear_family (w : ShuktaAnalyticData L) (p : LiftedFilt
           (w.res p).reduceFiltration (uniformDigitBlock.top w.W) := by
   classical
   obtain ⟨uniformDigitBlock, hUniformDigitBlock, -⟩ := IsLocallyUniform.exists_lift_of_slice_tuple_mem_up hXCoordRelation (DigitProbability.indep_const_of_local hXCoordRelation.1)
-  have hPositiveNormOrScale : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne N)
-  have hTargetNonzero := le_trans (mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg hN1)) hN
   refine ⟨uniformDigitBlock, ?_, ?_, ?_⟩
   · rw [DigitBlock.Is.top hUniformDigitBlock, norm_sq_partitionFiltration hXCoordRelation.1]
-    refine (entropy_le_log_fintype_card hXCoordRelation.1).trans ?_
-    rcases Nat.eq_zero_or_pos (Fintype.card (modularBasisCoordinates w.D N × FirstLabelType × SecondLabelType)) with h0 | h0
-    · rw [h0]
-      simp only [Nat.cast_zero, Real.log_zero]
-      linarith only [hTargetNonzero]
-    · have hConstructionEq : ((N : ℝ) ^ Fintype.card w.D) ≤ Real.exp T := by
-        rw [← Real.exp_log (pow_pos hPositiveNormOrScale _), Real.log_pow]
-        exact Real.exp_le_exp.2 hN
-      have hc : (Fintype.card (modularBasisCoordinates w.D N × FirstLabelType × SecondLabelType) : ℝ) ≤ Real.exp (3 * T) := by
-        rw [Fintype.card_prod, Fintype.card_prod, w.card_modular_basis_coordinates]
-        push_cast
-        have hFirstDerivedBound : Real.exp (3 * T) = Real.exp T * (Real.exp T * Real.exp T) := by
-          rw [← Real.exp_add, ← Real.exp_add]; ring_nf
-        rw [hFirstDerivedBound]
-        have hNormalizationStep : (0 : ℝ) ≤ (Fintype.card SecondLabelType : ℝ) := by positivity
-        exact mul_le_mul hConstructionEq (mul_le_mul hOtherLabelsCardLeExp hFocusLabelsCardLeExp hNormalizationStep (Real.exp_pos T).le) (by positivity) (Real.exp_pos T).le
-      calc Real.log (Fintype.card (modularBasisCoordinates w.D N × FirstLabelType × SecondLabelType)) ≤ Real.log (Real.exp (3 * T)) :=
-            Real.log_le_log (by exact_mod_cast h0) hc
-        _ = 3 * T := Real.log_exp _
+    refine (entropy_le_log_fintype_card hXCoordRelation.1).trans ((Real.log_le_log ?_ ?_).trans_eq (Real.log_exp _))
+    · let o : DigitSampleSpace := Classical.choice inferInstance
+      have : Nonempty (modularBasisCoordinates w.D N × FirstLabelType × SecondLabelType) := ⟨X o, T₀ o, T₁ o⟩
+      exact_mod_cast Fintype.card_pos
+    · simp only [Fintype.card_prod, Nat.cast_mul, show 3 * T = T + (T + T) by ring, Real.exp_add]
+      exact mul_le_mul (modular_card_le_exp w hN)
+        (mul_le_mul hOtherLabelsCardLeExp hFocusLabelsCardLeExp (by positivity) (Real.exp_pos _).le)
+        (by positivity) (Real.exp_pos _).le
   · show w.toNumberFieldLocalShuktaData.reduceFiltration p (uniformDigitBlock.top w.W) ⊞₂ w.toNumberFieldLocalShuktaData.reduceFiltration p (uniformDigitBlock.negateInput w.W) = 0
     rw [FrobeniusPairingEstimates.reduce_block_top_eq, FrobeniusPairingEstimates.reduce_block_opposite_eq, cone_box_comm]
     exact FiniteDigitModels.block_complement_box_top_zero uniformDigitBlock
@@ -1276,12 +1245,9 @@ theorem exists_block_for_shear_family (w : ShuktaAnalyticData L) (p : LiftedFilt
     have hE :=
       DigitProbabilityLemmas.locally_uniform_comp_equiv hXCoordRelation (Equiv.prodAssoc (modularBasisCoordinates w.D N) FirstLabelType SecondLabelType).symm
     obtain ⟨hLeadingTermCondition, hSummationOrLowerBound, hind⟩ := locally_uniform_pair_iff.1 hE
-    let f : SecondLabelType → 𝓞 L := fun t ↦ if h : ∃ o, T₁ o = t then U h.choose else 0
-    have hf : ∀ o, U o = f (T₁ o) := by
-      intro o
-      have h : ∃ o', T₁ o' = T₁ o := ⟨o, rfl⟩
-      simp only [f, h, dite_true]
-      exact hU o h.choose h.choose_spec.symm
+    let f := Function.extend T₁ U 0
+    have hf (o) : U o = f (T₁ o) :=
+      ((show U.FactorsThrough T₁ from fun _ _ h ↦ hU _ _ h).extend_apply 0 o).symm
     let e : SecondLabelType → (modularBasisCoordinates w.D N × FirstLabelType) ≃ (modularBasisCoordinates w.D N × FirstLabelType) := fun t ↦
       (Equiv.addRight (reduceBasisCoords (w.binaryFormBasisPolynomial 1) N (u * f t))).prodCongr (Equiv.refl FirstLabelType)
     obtain ⟨hScaledWindowGeOne, hShearedSampleIndependent⟩ := Indep.shearTransform hLeadingTermCondition hind e
@@ -1342,86 +1308,58 @@ end ProfileIntegrability
 theorem mul_digit_mass_le_weighted_pairings {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
     [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
     {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)] (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli)
-    (hWitnessEstimate : 0 < shearProfileData.MatchesOrbitActivity) {lo hi : ℝ} (hlo : 0 < lo) (hlh : lo ≤ hi) (hCharacterizingCondition : shearProfileData.HasCompatibleProfile lo hi) :
+    {lo hi : ℝ} (hlo : 0 < lo) (hCharacterizingCondition : shearProfileData.HasCompatibleProfile lo hi) :
     hi * sumLogTotalValuation sc.n shearProfileData.b ≤
       shearProfileData.divisorConstrainedLevel hi ((Finset.univ.erase shearProfileData.j).map Function.Embedding.inr) - shearProfileData.D₁ +
         hi / lo * shearProfileData.divisorConstrainedLevel lo (Finset.univ.map Function.Embedding.inl) := by
   classical
-  have hCandidateIsLUB : ∀ i m μ, (shearProfileData.b i m μ : ℝ) = (shearProfileData.MatchesOrbitActivity.toNNReal : ℝ) * shearProfileData.a i m μ := fun i m μ ↦ by
-    simp [SingleShearTransferDatum.b]
-  have hd : ∀ m μ, ((shearProfileData.b (none, shearProfileData.τ) m μ : ℝ) - shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ) m μ) ≠ 0 →
-      lo ≤ μ ∧ μ ≤ hi := by
-    intro m μ h
+  let d := shearProfileData
+  let δ m μ := (d.b (none, d.τ) m μ : ℝ) - d.b (some (.inr d.j), d.τ) m μ
+  let mass i := logTotalValuation sc.n (d.b i)
+  have hδ m μ (h : δ m μ ≠ 0) : lo ≤ μ ∧ μ ≤ hi := by
     refine hCharacterizingCondition m μ fun h' ↦ h ?_
-    rw [hCandidateIsLUB, hCandidateIsLUB, ← mul_sub, h', mul_zero]
-  have hint := fun i m ↦ ProfileIntegrability.integrable_on_scaled_profile_div shearProfileData i m
-  have hRightProfileIntegralSum : ∑ m ∈ Finset.range sc.n, (∫ μ in Set.Ioi (0 : ℝ),
-      ((shearProfileData.b (none, shearProfileData.τ) m μ : ℝ) - shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ) m μ) * min hi μ / μ) = shearProfileData.D₁ := by
+    change (d.a (none, d.τ) m μ : ℝ) - d.a (some (.inr d.j), d.τ) m μ = 0 at h'
+    simp only [δ, SingleShearTransferDatum.b, NNReal.coe_mul, ← mul_sub, h', mul_zero]
+  have hup : ∑ m ∈ Finset.range sc.n, (∫ μ in Set.Ioi (0 : ℝ), δ m μ * min hi μ / μ) = d.D₁ := by
     unfold SingleShearTransferDatum.D₁ profileDiffIntegralSum
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
-    refine setIntegral_congr_fun measurableSet_Ioi fun μ hμ ↦ ?_
-    have hμ0 := hμ
-    by_cases h : ((shearProfileData.b (none, shearProfileData.τ) m μ : ℝ) - shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ) m μ) = 0
-    · simp only [h, zero_mul, zero_div]
-    · rw [min_eq_right (hd m μ h).2, mul_div_assoc, div_self hμ0.ne', mul_one]
-  have hLeftProfileIntegralSum : ∑ m ∈ Finset.range sc.n, (∫ μ in Set.Ioi (0 : ℝ),
-      ((shearProfileData.b (none, shearProfileData.τ) m μ : ℝ) - shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ) m μ) * min lo μ / μ) =
-      lo * (logTotalValuation sc.n (shearProfileData.b (none, shearProfileData.τ)) - logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ))) := by
-    unfold logTotalValuation
+    refine Finset.sum_congr rfl fun m _ ↦ setIntegral_congr_fun measurableSet_Ioi fun μ hμ ↦ ?_
+    change δ m μ * min hi μ / μ = δ m μ
+    by_cases h : δ m μ = 0
+    · simp [h]
+    · rw [min_eq_right (hδ m μ h).2, mul_div_assoc, div_self hμ.ne', mul_one]
+  have hlow : ∑ m ∈ Finset.range sc.n, (∫ μ in Set.Ioi (0 : ℝ), δ m μ * min lo μ / μ) =
+      lo * (mass (none, d.τ) - mass (some (.inr d.j), d.τ)) := by
+    unfold mass logTotalValuation
     rw [← Finset.sum_sub_distrib, Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [← integral_sub (hint _ m) (hint _ m), ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun μ hμ ↦ ?_
+    rw [← integral_sub (ProfileIntegrability.integrable_on_scaled_profile_div d _ m)
+      (ProfileIntegrability.integrable_on_scaled_profile_div d _ m), ← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun μ _ ↦ ?_
     rw [← sub_div]
-    by_cases h : ((shearProfileData.b (none, shearProfileData.τ) m μ : ℝ) - shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ) m μ) = 0
-    · simp only [h, zero_mul, zero_div, mul_zero]
-    · rw [min_eq_left (hd m μ h).1]
+    change δ m μ * min lo μ / μ = lo * (δ m μ / μ)
+    by_cases h : δ m μ = 0
+    · simp [h]
+    · rw [min_eq_left (hδ m μ h).1]
       ring
-  have hUpperWeightedMassSubGap : shearProfileData.divisorConstrainedLevel hi ((Finset.univ.erase shearProfileData.j).map Function.Embedding.inr) - shearProfileData.D₁ =
-      hi * ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), τ')) +
-        hi * ∑ b' ∈ Finset.univ.erase shearProfileData.j, ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr b'), τ')) := by
-    unfold SingleShearTransferDatum.divisorConstrainedLevel
-    rw [hRightProfileIntegralSum, Finset.sum_map]
-    simp only [Function.Embedding.inr_apply]
-    ring
+  have hsplit := (Finset.add_sum_erase Finset.univ (fun j ↦ ∑ t, mass (some (.inr j), t))
+    (Finset.mem_univ d.j)).symm
+  have hmass : (∑ t, mass (none, t)) - (∑ t, mass (some (.inr d.j), t)) =
+      mass (none, d.τ) - mass (some (.inr d.j), d.τ) := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_eq_single d.τ (fun t _ ht ↦ ?_) (by simp)
+    have he : d.b (none, t) = d.b (some (.inr d.j), t) := by
+      unfold SingleShearTransferDatum.b
+      rw [d.eq t ht]
+    simp [mass, he]
+  change hi * sumLogTotalValuation sc.n d.b ≤ d.divisorConstrainedLevel hi _ - d.D₁ + hi / lo * d.divisorConstrainedLevel lo _
+  unfold SingleShearTransferDatum.divisorConstrainedLevel sumLogTotalValuation
+  rw [hup, hlow]
+  simp only [Fintype.sum_prod_type, Fintype.sum_option, Fintype.sum_sum_type, Finset.sum_map,
+    Function.Embedding.inl_apply, Function.Embedding.inr_apply]
   have hq := div_mul_cancel₀ hi hlo.ne'
-  have hLowerWeightedMassIdentity : hi / lo * shearProfileData.divisorConstrainedLevel lo (Finset.univ.map Function.Embedding.inl) =
-      hi * ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), τ')) +
-        hi * (logTotalValuation sc.n (shearProfileData.b (none, shearProfileData.τ)) - logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ))) +
-        hi * ∑ a', ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inl a'), τ')) := by
-    unfold SingleShearTransferDatum.divisorConstrainedLevel
-    rw [hLeftProfileIntegralSum, Finset.sum_map]
-    simp only [Function.Embedding.inl_apply]
-    linear_combination (∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), τ')) +
-        (logTotalValuation sc.n (shearProfileData.b (none, shearProfileData.τ)) - logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), shearProfileData.τ))) +
-        ∑ a', ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inl a'), τ'))) * hq
-  have hsplit :=
-    (Finset.add_sum_erase Finset.univ (fun b' ↦ ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr b'), τ')))
-      (Finset.mem_univ shearProfileData.j)).symm
-  have hTotalValuationComparison : sumLogTotalValuation sc.n shearProfileData.b =
-      ∑ τ', logTotalValuation sc.n (shearProfileData.b (none, τ')) + ∑ a', ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inl a'), τ')) +
-        (∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), τ')) +
-          ∑ b' ∈ Finset.univ.erase shearProfileData.j, ∑ τ', logTotalValuation sc.n (shearProfileData.b (some (.inr b'), τ'))) := by
-    unfold sumLogTotalValuation
-    simp only [Fintype.sum_prod_type, Fintype.sum_option, Fintype.sum_sum_type]
-    linarith [hsplit]
-  have hCountingIdentity : ∑ τ', logTotalValuation sc.n (shearProfileData.b (none, τ')) = logTotalValuation sc.n (shearProfileData.b (none, shearProfileData.τ)) +
-      ∑ τ' ∈ Finset.univ.erase shearProfileData.τ, logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), τ')) := by
-    rw [← Finset.add_sum_erase Finset.univ (fun τ' ↦ logTotalValuation sc.n (shearProfileData.b (none, τ')))
-      (Finset.mem_univ shearProfileData.τ)]
-    congr 1
-    refine Finset.sum_congr rfl fun τ' hτ' ↦ ?_
-    have h := shearProfileData.eq τ' (Finset.ne_of_mem_erase hτ')
-    have hb : shearProfileData.b (none, τ') = shearProfileData.b (some (.inr shearProfileData.j), τ') := by
-      funext m μ
-      show shearProfileData.MatchesOrbitActivity.toNNReal * shearProfileData.a (none, τ') m μ = shearProfileData.MatchesOrbitActivity.toNNReal * shearProfileData.a (some (.inr shearProfileData.j), τ') m μ
-      rw [h]
-    exact congrArg (logTotalValuation sc.n) hb
-  have hDistinguishedProfileMass :=
-    (Finset.add_sum_erase Finset.univ (fun τ' ↦ logTotalValuation sc.n (shearProfileData.b (some (.inr shearProfileData.j), τ')))
-      (Finset.mem_univ shearProfileData.τ)).symm
   refine le_of_eq ?_
-  linear_combination hi * hTotalValuationComparison - hUpperWeightedMassSubGap - hLowerWeightedMassIdentity + hi * hCountingIdentity - hi * hDistinguishedProfileMass
+  linear_combination hi * (hsplit + hmass) - ((∑ t, mass (some (.inr d.j), t)) +
+    (mass (none, d.τ) - mass (some (.inr d.j), d.τ)) + ∑ j, ∑ t, mass (some (.inl j), t)) * hq
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShearPairingBounds
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
@@ -1460,49 +1398,37 @@ private theorem amplified_error_le_scale_budget {T β e : ℝ} (hT : 100 ≤ T) 
     _ ≤ T ^ 10 * (β ^ 2 * T ^ 30) := mul_le_mul h1 he he0 (by positivity)
     _ = β ^ 2 * T ^ 40 := by ring
 
-/-- Constructs the complementary and comparison filtrations, integral approximants, and pairing bounds used to control the interpolation divisor orders. -/
-private theorem exists_order_bound_filtrations (FrobeniusFamilyFiltration : ProjectiveNodePackage shearProfileData F) (hc : 1000 ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g) (p : LiftedFiltration L)
+/-- The integrated reduction order of the interpolation divisor is at most beta squared times the fortieth power of the scale at each selected residue direction. -/
+theorem integrated_order_le_beta_sq_pow40 (FrobeniusFamilyFiltration : ProjectiveNodePackage shearProfileData F) (hc : 1000 ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g) (p : LiftedFiltration L)
     {C : Type} [Fintype C] [Nonempty C] (hC : (Fintype.card C : ℝ) ≤ sc.T) (ul : C → 𝓞 L)
     (hul : Function.Injective fun v ↦ p.1.ι (shearProfileData.τ • ul v)) (hShearRepsAvoidNodes : ∀ v v', shearProfileData.τ • ul v ≠ ((FrobeniusFamilyFiltration.cN v' : ℤ) : 𝓞 L))
     (hRepresentativeHouseBound : ∀ v, NumberField.house (ul v : L) ≤ sc.T ^ 62)
     (hCoordinateErrorBound : ∀ v, uniformEventProb (fun o ↦ w.liftBasisVariable 1 (w.translateBasisVariable 1 shearProfileData.X (fun o ↦ ul v * w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o)) o ≠
       w.liftBasisVariable 1 shearProfileData.X o + ul v * w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o) ≤ (sc.T ^ 901)⁻¹)
     {lo hi : ℝ} (hScalePowLeLo : g.β ≤ lo) (hlh : lo ≤ hi) (hhi : hi ≤ g.β * sc.T ^ 2) (hCharacterizingCondition : shearProfileData.HasCompatibleProfile lo hi)
-    (hScaledWidthPowerLeLo : hi / lo ≤ (Fintype.card C : ℝ) * (1 - 1 / sc.T)) :
-    ∃ (T₀ oppositeAfterReduction F₁ : w.W.M.F) (F₂ : C → w.W.M.F) (y : w.W.M.F) (x : C → w.W.M.F) (α₁ α₂ b : ℝ),
-      (w.res p).reduceFiltration T₀ ⊞₂ (w.res p).reduceFiltration oppositeAfterReduction = 0 ∧
-      (∀ v, (w.res p).reduceFiltration F₁ ⊞₂ (w.res p).reduceFiltration (F₂ v) = (w.res p).reduceFiltration T₀) ∧
-      IsBoundedIntegralFiltration y (scaleRankCutoff sc g) ∧ (∀ v, IsBoundedIntegralFiltration (x v) (scaleRankCutoff sc g)) ∧
-      dist y (hi.toNNReal • F₁) ≤ 3 ∧ (∀ v, dist (x v) (lo.toNNReal • F₂ v) ≤ 3) ∧
-      α₁ ≤ FrobeniusFamilyFiltration.D.divisorFiltration.finiteJetPairing (projectiveChartMatrix OnePoint.infty) y (scaleRankCutoff sc g) - FrobeniusFamilyFiltration.D.divisorFiltration.degreeDefect ∧
-      (∀ v, α₂ ≤ FrobeniusFamilyFiltration.D.divisorFiltration.finiteJetPairing (toF !![(1 : 𝓞 L), -(shearProfileData.τ • ul v); 0, 1]) (x v) (scaleRankCutoff sc g)) ∧
-      -b ≤ ∑ w', conePairing (FrobeniusFamilyFiltration.D.z w') oppositeAfterReduction ∧
-      hi * b - α₁ - hi / lo * α₂ + (1 + hi / lo) * 3 * (FrobeniusFamilyFiltration.err / 3) ≤ (5 + 3 * sc.T) * FrobeniusFamilyFiltration.err := by
+    (hScaledWidthPowerLeLo : hi / lo ≤ (Fintype.card C : ℝ) * (1 - 1 / sc.T)) v q :
+    (w.res p).integratedReductionOrder FrobeniusFamilyFiltration.D.divisorFiltration (p.1.ι (shearProfileData.τ • ul v) : OnePoint (primeFieldAlgClosure p.1.P)) q ≤ g.β ^ 2 * sc.T ^ 40 := by
   classical
   have hT := sc.hundred_le_scale
   have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := by linarith only [hT]
   have hTargetNonzero : (0 : ℝ) < sc.T := by linarith only [hT]
   obtain ⟨-, -, hScalePowLeBeta, -⟩ := hScaleIntegralRegime.1.2
   have hOneLeScale := le_trans (one_le_pow₀ hSummationOrLowerBound) hScalePowLeBeta
-  have hStrictNondegeneracy : (0 : ℝ) < g.β := by linarith
   have hOneLeLowerEndpoint := le_trans hOneLeScale hScalePowLeLo
   have hPositiveMultiplicity : 0 < lo := by linarith
   have hUpperScaleGeOne := le_trans hOneLeLowerEndpoint hlh
   have hEndpointUpperComparison := le_trans hlh hhi
   have hRequiredEstimate := FrobeniusFamilyFiltration.err_nonneg
-  obtain ⟨hX, hAuxiliaryJointUniform, -⟩ := locally_uniform_pair_iff.1 shearProfileData.unitIntervalMeasure
+  obtain ⟨-, hAuxiliaryJointUniform, -⟩ := locally_uniform_pair_iff.1 shearProfileData.unitIntervalMeasure
   obtain ⟨-, hUpperBlockUniform, -⟩ := locally_uniform_pair_iff.1 hAuxiliaryJointUniform
   have hDistinguishedLiftDependsOnBlock : IsDeterminedBy (w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j))) shearProfileData.T₁ := fun o o' h ↦ by
     simp only [ShuktaAnalyticData.liftBasisVariable]; rw [shearProfileData.inr_factors_through_T1 shearProfileData.j o o' h]
   obtain ⟨uniformDigitBlock, hBlockWitnessBound, hLowerBoundLeFinsetInf, hAllShearsRealizeBlockSum⟩ := ShearPairingBounds.exists_block_for_shear_family w p shearProfileData.X shearProfileData.T₀ shearProfileData.T₁ shearProfileData.unitIntervalMeasure shearProfileData.base_modulus_N_bounds.2 shearProfileData.card_T0_le_exp shearProfileData.card_T1_le_exp
     (w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j))) hDistinguishedLiftDependsOnBlock
   have hPointwiseFormula : Real.exp sc.T ≤ Real.exp (2 * sc.T) := Real.exp_le_exp.2 (by linarith)
-  let f : SecondLabelType → 𝓞 L := fun t ↦ if h : ∃ o, shearProfileData.T₁ o = t then w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) h.choose else 0
-  have hf : ∀ o, f (shearProfileData.T₁ o) = w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o := by
-    intro o
-    have h : ∃ o', shearProfileData.T₁ o' = shearProfileData.T₁ o := ⟨o, rfl⟩
-    simp only [f, h, dite_true]
-    exact hDistinguishedLiftDependsOnBlock _ _ h.choose_spec
+  let f := Function.extend shearProfileData.T₁ (w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j))) 0
+  have hf (o) : f (shearProfileData.T₁ o) = w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o :=
+    Function.FactorsThrough.extend_apply (fun _ _ h ↦ hDistinguishedLiftDependsOnBlock _ _ h) 0 o
   have hκ₁ : uniformEventProb (fun o ↦ f (shearProfileData.T₁ o) ≠ shearProfileData.V (some (.inr shearProfileData.j)) o) ≤ (sc.T ^ 901)⁻¹ := by
     rw [DigitProbability.eventProb_eq_zero_of_forall_not (fun o h ↦ h (hf o))]
     positivity
@@ -1519,14 +1445,9 @@ private theorem exists_order_bound_filtrations (FrobeniusFamilyFiltration : Proj
   let topDigitLabel : C → DigitSampleSpace → modularBasisCoordinates w.D N × FirstLabelType := fun v o ↦
     (w.translateBasisVariable 1 shearProfileData.X (fun o ↦ ul v * w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o) o, shearProfileData.T₀ o)
   have hcard : (Fintype.card (modularBasisCoordinates w.D N × FirstLabelType) : ℝ) ≤ Real.exp (2 * sc.T) := by
-    rw [Fintype.card_prod, Fintype.card_fun, ZMod.card]
-    push_cast
-    have hScalarNeZero : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
-    have hConstructionEq : (N : ℝ) ^ Fintype.card w.D ≤ Real.exp sc.T := by
-      rw [← Real.exp_log (pow_pos hScalarNeZero _), Real.log_pow]
-      exact Real.exp_le_exp.2 shearProfileData.base_modulus_N_bounds.2
-    rw [show 2 * sc.T = sc.T + sc.T by ring, Real.exp_add]
-    exact mul_le_mul hConstructionEq shearProfileData.card_T0_le_exp (by positivity) (Real.exp_pos _).le
+    rw [Fintype.card_prod, Nat.cast_mul, two_mul, Real.exp_add]
+    exact mul_le_mul (ShearPairingBounds.modular_card_le_exp w shearProfileData.base_modulus_N_bounds.2)
+      shearProfileData.card_T0_le_exp (by positivity) (Real.exp_pos _).le
   have hPairingComparison : ∀ v, ∃ outsideEndpoint : w.W.M.F, IsBoundedIntegralFiltration outsideEndpoint (scaleRankCutoff sc g) ∧
       dist outsideEndpoint (lo.toNNReal • kernelPartitionFiltration w.W (topDigitLabel v)) ≤ 3 ∧
       FrobeniusFamilyFiltration.k * shearProfileData.divisorConstrainedLevel lo A₂ - 2 * FrobeniusFamilyFiltration.err ≤
@@ -1535,7 +1456,6 @@ private theorem exists_order_bound_filtrations (FrobeniusFamilyFiltration : Proj
     have hAuxiliaryInputUniform := ((hAllShearsRealizeBlockSum (ul v)).1)
     have log_node_abs_le_sq :=
       log_one_add_le_sq_of_pow62 hT (NumberField.house_nonneg _) (hRepresentativeHouseBound v)
-    have hκ₂ := hCoordinateErrorBound v
     have hLowerInputsDependOnShear : ∀ γ ∈ A₂, IsDeterminedBy (shearProfileData.U γ) (topDigitLabel v) := by
       intro γ hγ
       simp only [hA₂, Finset.mem_map, Function.Embedding.inl_apply] at hγ
@@ -1543,13 +1463,12 @@ private theorem exists_order_bound_filtrations (FrobeniusFamilyFiltration : Proj
       intro o o' h
       exact shearProfileData.inl_factors_through_T0 a' o o' (congrArg Prod.snd h)
     exact FrobeniusFamilyFiltration.pairing_lower_at_finite_point (ul v) (fun v' ↦ hShearRepsAvoidNodes v v') log_node_abs_le_sq lo hOneLeLowerEndpoint hEndpointUpperComparison (modularBasisCoordinates w.D N × FirstLabelType) hcard (topDigitLabel v) hAuxiliaryInputUniform
-      (fun z : modularBasisCoordinates w.D N × FirstLabelType ↦ liftModularBasisVector (w.binaryFormBasisPolynomial 1) z.1) hκ₂ A₂
+      (fun z : modularBasisCoordinates w.D N × FirstLabelType ↦ liftModularBasisVector (w.binaryFormBasisPolynomial 1) z.1) (hCoordinateErrorBound v) A₂
       hDistinguishedNotInLowerSet hLowerInputsDependOnShear
   choose x hxI hxd hxc using hPairingComparison
   have hneg := FrobeniusFamilyFiltration.neg uniformDigitBlock hBlockWitnessBound
-  have hTotalValuationComparison := ShearPairingBounds.mul_digit_mass_le_weighted_pairings shearProfileData (lt_of_lt_of_le hStrictNondegeneracy shearProfileData.beta_le_scale) hPositiveMultiplicity hlh hCharacterizingCondition
+  have hTotalValuationComparison := ShearPairingBounds.mul_digit_mass_le_weighted_pairings shearProfileData hPositiveMultiplicity hCharacterizingCondition
   have hDiagonalOrDecayFormula := FrobeniusFamilyFiltration.degree_le_of_approximation_transfer
-  have hRhoNonneg : 0 ≤ hi / lo := div_nonneg (by linarith) hPositiveMultiplicity.le
   have hRatioLeOuterScale : hi / lo ≤ sc.T := by
     have h1 : (1 : ℝ) - 1 / sc.T ≤ 1 := by
       have : 0 ≤ 1 / sc.T := by positivity
@@ -1563,39 +1482,27 @@ private theorem exists_order_bound_filtrations (FrobeniusFamilyFiltration : Proj
     have hpos : 0 < g.β * sc.T ^ 2 := by positivity
     rw [mul_div_assoc', div_le_iff₀ hpos]
     exact mul_le_mul_of_nonneg_right hhi hRequiredEstimate |>.trans_eq (by ring)
-  refine ⟨uniformDigitBlock.top w.W, uniformDigitBlock.negateInput w.W, kernelPartitionFiltration w.W shearProfileData.T₁, fun v ↦ kernelPartitionFiltration w.W (topDigitLabel v), y, x,
-    FrobeniusFamilyFiltration.k * shearProfileData.divisorConstrainedLevel hi A₁ - 2 * FrobeniusFamilyFiltration.err - (FrobeniusFamilyFiltration.k * shearProfileData.D₁ + FrobeniusFamilyFiltration.err), FrobeniusFamilyFiltration.k * shearProfileData.divisorConstrainedLevel lo A₂ - 2 * FrobeniusFamilyFiltration.err,
-    FrobeniusFamilyFiltration.k * sumLogTotalValuation sc.n shearProfileData.b + FrobeniusFamilyFiltration.err / (g.β * sc.T ^ 2), hLowerBoundLeFinsetInf, fun v ↦ (hAllShearsRealizeBlockSum (ul v)).2, hyI, hxI, ?_, hxd,
-    ?_, ?_, ?_, ?_⟩
-  · simpa using hApproximationIdentity
-  · linarith
-  · intro v
-    have := hxc v
-    simpa [upperUnipotentShearMatrix] using this
-  · linarith
-  · have hk := mul_le_mul_of_nonneg_left hTotalValuationComparison hIndexPos
-    have hFirstDerivedBound : (1 + hi / lo) * 3 * (FrobeniusFamilyFiltration.err / 3) = (1 + hi / lo) * FrobeniusFamilyFiltration.err := by ring
-    rw [hFirstDerivedBound]
-    have hRatioMulErrorLeScaleMul := mul_le_mul_of_nonneg_right hRatioLeOuterScale hRequiredEstimate
-    nlinarith [hk, hKeyWidthBound, hRatioMulErrorLeScaleMul]
-
-/-- The integrated reduction order of the interpolation divisor is at most beta squared times the fortieth power of the scale at each selected residue direction. -/
-theorem integrated_order_le_beta_sq_pow40 (FrobeniusFamilyFiltration : ProjectiveNodePackage shearProfileData F) (hc : 1000 ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g) (p : LiftedFiltration L)
-    {C : Type} [Fintype C] [Nonempty C] (hC : (Fintype.card C : ℝ) ≤ sc.T) (ul : C → 𝓞 L)
-    (hul : Function.Injective fun v ↦ p.1.ι (shearProfileData.τ • ul v)) (hShearRepsAvoidNodes : ∀ v v', shearProfileData.τ • ul v ≠ ((FrobeniusFamilyFiltration.cN v' : ℤ) : 𝓞 L))
-    (hRepresentativeHouseBound : ∀ v, NumberField.house (ul v : L) ≤ sc.T ^ 62)
-    (hCoordinateErrorBound : ∀ v, uniformEventProb (fun o ↦ w.liftBasisVariable 1 (w.translateBasisVariable 1 shearProfileData.X (fun o ↦ ul v * w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o)) o ≠
-      w.liftBasisVariable 1 shearProfileData.X o + ul v * w.liftBasisVariable 1 (shearProfileData.U (.inr shearProfileData.j)) o) ≤ (sc.T ^ 901)⁻¹)
-    {lo hi : ℝ} (hScalePowLeLo : g.β ≤ lo) (hlh : lo ≤ hi) (hhi : hi ≤ g.β * sc.T ^ 2) (hCharacterizingCondition : shearProfileData.HasCompatibleProfile lo hi)
-    (hScaledWidthPowerLeLo : hi / lo ≤ (Fintype.card C : ℝ) * (1 - 1 / sc.T)) v q :
-    (w.res p).integratedReductionOrder FrobeniusFamilyFiltration.D.divisorFiltration (p.1.ι (shearProfileData.τ • ul v) : OnePoint (primeFieldAlgClosure p.1.P)) q ≤ g.β ^ 2 * sc.T ^ 40 := by
-  have hT := sc.hundred_le_scale
-  have hTargetNonzero : (0 : ℝ) < sc.T := by linarith only [hT]
-  obtain ⟨-, -, hScalePowLeBeta, -⟩ := hScaleIntegralRegime.1.2
-  have hStrictNondegeneracy := lt_of_lt_of_le (pow_pos hTargetNonzero _) hScalePowLeBeta
-  have hPositiveMultiplicity := lt_of_lt_of_le hStrictNondegeneracy hScalePowLeLo
-  obtain ⟨T₀, oppositeAfterReduction, F₁, F₂, y, x, α₁, α₂, b, hCorrespondenceTransfer, hF, hy, hx, hApproximationIdentity, hxd, h₁, h₂, hb, hE⟩ :=
-    exists_order_bound_filtrations FrobeniusFamilyFiltration hc hScaleIntegralRegime p hC ul hul hShearRepsAvoidNodes hRepresentativeHouseBound hCoordinateErrorBound hScalePowLeLo hlh hhi hCharacterizingCondition hScaledWidthPowerLeLo
+  let α₁ := FrobeniusFamilyFiltration.k * shearProfileData.divisorConstrainedLevel hi A₁ - 2 * FrobeniusFamilyFiltration.err -
+    (FrobeniusFamilyFiltration.k * shearProfileData.D₁ + FrobeniusFamilyFiltration.err)
+  let α₂ := FrobeniusFamilyFiltration.k * shearProfileData.divisorConstrainedLevel lo A₂ - 2 * FrobeniusFamilyFiltration.err
+  let b := FrobeniusFamilyFiltration.k * sumLogTotalValuation sc.n shearProfileData.b +
+    FrobeniusFamilyFiltration.err / (g.β * sc.T ^ 2)
+  have h₁ : α₁ ≤ FrobeniusFamilyFiltration.D.divisorFiltration.finiteJetPairing
+      (projectiveChartMatrix OnePoint.infty) y (scaleRankCutoff sc g) - FrobeniusFamilyFiltration.D.divisorFiltration.degreeDefect := by
+    dsimp [α₁]
+    linarith only [hyc, hDiagonalOrDecayFormula]
+  have h₂ v : α₂ ≤ FrobeniusFamilyFiltration.D.divisorFiltration.finiteJetPairing
+      (toF !![(1 : 𝓞 L), -(shearProfileData.τ • ul v); 0, 1]) (x v) (scaleRankCutoff sc g) := by
+    simpa [α₂, upperUnipotentShearMatrix] using hxc v
+  have hb : -b ≤ ∑ i, conePairing (FrobeniusFamilyFiltration.D.z i) (uniformDigitBlock.negateInput w.W) := by
+    dsimp [b]
+    linarith only [hneg]
+  have hE : hi * b - α₁ - hi / lo * α₂ + (1 + hi / lo) * 3 * (FrobeniusFamilyFiltration.err / 3) ≤
+      (5 + 3 * sc.T) * FrobeniusFamilyFiltration.err := by
+    dsimp only [α₁, α₂, b]
+    have hk := mul_le_mul_of_nonneg_left hTotalValuationComparison hIndexPos
+    have hWidth := mul_le_mul_of_nonneg_right hRatioLeOuterScale hRequiredEstimate
+    nlinarith only [hk, hKeyWidthBound, hWidth]
   have hLowerEndpointDef := Real.toNNReal_pos.2 hPositiveMultiplicity
   have hOppositeOrEndpointComparison := Real.toNNReal_le_toNNReal hlh
   have hθ : (0 : ℝ) < 1 / sc.T := by positivity
@@ -1607,8 +1514,8 @@ theorem integrated_order_le_beta_sq_pow40 (FrobeniusFamilyFiltration : Projectiv
   have hr : radialNorm (FrobeniusFamilyFiltration.D.divisorFiltration.evaluationFiber (0, 1)) ≤ FrobeniusFamilyFiltration.err / 3 := by linarith [FrobeniusFamilyFiltration.three_mul_origin_norm_le_err]
   set q₁ := max q (2 * scaleRankCutoff sc g) with hq₁
   have hq : 2 * scaleRankCutoff sc g ≤ q₁ := le_max_right _ _
-  have key := SubspaceReduction.reduction_order_le_of_ratio_gap (w.res p) FrobeniusFamilyFiltration.D hLowerEndpointDef hOppositeOrEndpointComparison hθ hParameterAtMostOne (fun v ↦ shearProfileData.τ • ul v) hul hRatioLeResidueCardMargin F₂ hCorrespondenceTransfer hF hq
-    x hy hx hApproximationIdentity hxd h₁ h₂ hb hr v
+  have key := SubspaceReduction.reduction_order_le_of_ratio_gap (w.res p) FrobeniusFamilyFiltration.D hLowerEndpointDef hOppositeOrEndpointComparison hθ hParameterAtMostOne (fun v ↦ shearProfileData.τ • ul v) hul hRatioLeResidueCardMargin (fun v ↦ kernelPartitionFiltration w.W (topDigitLabel v)) hLowerBoundLeFinsetInf
+    (fun v ↦ (hAllShearsRealizeBlockSum (ul v)).2) hq x hyI hxI (by simpa using hApproximationIdentity) hxd h₁ h₂ hb hr v
   rw [hCoeUpperToNNReal, hCoeLowerToNNReal] at key
   have hmono := SubspaceReduction.integrated_reduction_order_monotone (w.res p) FrobeniusFamilyFiltration.D.divisorFiltration (p.1.ι (shearProfileData.τ • ul v) : OnePoint (primeFieldAlgClosure p.1.P))
     (le_max_left q (2 * scaleRankCutoff sc g))
