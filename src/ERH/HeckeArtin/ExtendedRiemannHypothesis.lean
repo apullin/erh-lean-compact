@@ -1,8 +1,6 @@
-import ERH.HeckeArtin.ArtinTowerFactors
-import ERH.HeckeArtin.DedekindFunctionalEquation
-import ERH.ZeroFree.HalfPlaneTheorem
-
-/-! Proves the Extended Riemann Hypothesis for the Dedekind zeta function of every number field. -/
+import ERH.PrimeEstimate.QuarticDepthIntegrals
+import ERH.HeckeArtin.HeckeThetaContinuation
+import ERH.ZeroFree.DedekindZetaZeroFreeness
 
 namespace ZetaAndArtin.ExtendedRiemannResults
 

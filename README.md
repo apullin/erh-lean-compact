@@ -12,19 +12,19 @@ We seek to:
 
 ---
 
-## Status (`r41`)
+## Status (`r42`)
 
 | Milestone | Files | Lines | Tokens | Compaction | Scrambled IDs |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Original `ERH` import cone (baseline) | 3,707 | 513,631 | 8,765,469 | 0% | 41,506 |
 | After dead-code liveness prune (`r02`) | 3,266 | 423,715 | 7,133,577 | -18.6% | 35,962 |
-| **Current tree (`r41`)** | **310 named modules** | **292,529** | **4,783,003** | **-45.4%** | **0\*** |
+| **Current tree (`r42`)** | **113 named modules** | **290,834** | **4,778,080** | **-45.5%** | **0\*** |
 
 *\*`0` `M#####` shard filenames remain. One 1-line alias (`w493061.w765667`) stays in [`src/Statements/ExtendedRiemannHypothesisProvedB.lean`](src/Statements/ExtendedRiemannHypothesisProvedB.lean) for upstream checker compatibility.*
 
 ### Key Takeaways
 
-- **Scope selection vs. real compaction:** The full upstream `project-zeros` archive is `15.88M` tokens (`6,525` files) because it also proves `ArtinHolomorphy` and `DedekindConjecture`. As we are focused on isolating Shukta theory and making `ERH` transparent, we import only the `8.77M`-token `ERH` cone and measure compaction strictly from `8.77M` (`-45.4%` so far), not from `15.88M`.
+- **Scope selection vs. real compaction:** The full upstream `project-zeros` archive is `15.88M` tokens (`6,525` files) because it also proves `ArtinHolomorphy` and `DedekindConjecture`. As we are focused on isolating Shukta theory and making `ERH` transparent, we import only the `8.77M`-token `ERH` cone and measure compaction strictly from `8.77M` (`-45.5%` so far), not from `15.88M`.
 
 - **Ripe for compaction:** Even inside the `8.77M` `ERH` cone, dead-code liveness pruning immediately dropped `1.63M` unreachable tokens (`441` dead modules and `3,294` dead declarations) before touching a single proof tactic.
 
@@ -40,13 +40,13 @@ We seek to:
 
 ## Isolating the "Shukta" Core
 
-- The tree is split into two Lake libraries: `Shukta` (226 modules under [`src/Shukta/`](src/Shukta), importing only `Mathlib` and `Shukta.*`, with zero occurrences of `NumberField`, `dedekindZeta` or L-functions; `lake build Shukta` builds it standalone) and `ERH` (81 modules under [`src/ERH/`](src/ERH)), with no imports from `ERH` into `Shukta`.
+- The tree is split into two Lake libraries: `Shukta` (67 modules under [`src/Shukta/`](src/Shukta), importing only `Mathlib` and `Shukta.*`, with zero occurrences of `NumberField`, `dedekindZeta` or L-functions; `lake build Shukta` builds it standalone) and `ERH` (43 modules under [`src/ERH/`](src/ERH)), with no imports from `ERH` into `Shukta`.
 
 - The `Shukta` chapters (mapped in [`ARCHITECTURE.md`](ARCHITECTURE.md)) build a universal continuous-rank subspace geometry over `Spec Z`.
 
-- The construction starts from a 4-cycle tensor-restriction lower bound (`TensorRestriction`) and takes CAT(0) Gaussian ultralimits to construct `ArithmeticShukta` ([`src/Shukta/PolynomialFiltration/GeneratedPairings.lean`](src/Shukta/PolynomialFiltration/GeneratedPairings.lean)) and `ShuktaDegree`.
+- The construction starts from a 4-cycle tensor-restriction lower bound (`TensorRestriction`) and takes CAT(0) Gaussian ultralimits to construct `ArithmeticShukta` ([`src/Shukta/PolynomialFiltration/DivisorFiberConvolution.lean`](src/Shukta/PolynomialFiltration/DivisorFiberConvolution.lean)) and `ShuktaDegree`.
 
-- That entire theory crosses into number theory through a single 5-field interface, `ArithmeticShuktaHypotheses` ([`src/ERH/NumberFieldTransfer/Filtrations/InvariantDecomposition.lean`](src/ERH/NumberFieldTransfer/Filtrations/InvariantDecomposition.lean)).
+- That entire theory crosses into number theory through a single 5-field interface, `ArithmeticShuktaHypotheses` ([`src/ERH/NumberFieldTransfer/InvariantFiltrationDecomposition.lean`](src/ERH/NumberFieldTransfer/InvariantFiltrationDecomposition.lean)).
 
 - Above that seam, the `ERH` library (number-field transfer, amplification, Chebotarev grids, the prime estimate, the zero-free theorem and Hecke/Artin theory) proves `(s - 1) * dedekindZeta K s ≠ 0` on `Re(s) > 1/2` and deduces `ERH` via the functional equation.
 
