@@ -65,10 +65,8 @@ private theorem sum_smul_mem_unit_subspace {S : M.Sub Unit} {e : ℕ} (c : Fin e
     (h : ∀ r, (fun _ ↦ w r) ∈ S.1) : (fun _ ↦ ∑ r, c r • w r) ∈ S.1 := by
   convert S.1.sum_mem (t := Finset.univ) fun r _ ↦ S.1.smul_mem (c r) (h r) using 1
   aesop
-section
-local notation "coordinateProduct" => _root_.Shukta.PolynomialFiltrations.coordinateProduct
-private theorem sign_action_mem_subspace_product {e} {X} {w} (hw : w ∈ (coordinateProduct X).1) :
-    generated_subspace_action M.W (homogeneousSubstitutionMatrix !![-1, 0; 0, (1 : K)] e) w ∈ (coordinateProduct X).1 := by
+private theorem sign_action_mem_subspace_product {e} {X} {w} (hw : w ∈ (_root_.Shukta.PolynomialFiltrations.coordinateProduct X).1) :
+    generated_subspace_action M.W (homogeneousSubstitutionMatrix !![-1, 0; 0, (1 : K)] e) w ∈ (_root_.Shukta.PolynomialFiltrations.coordinateProduct X).1 := by
   rw [mem_coordinate_product_iff] at hw ⊢
   intro i
   rw [generated_subspace_action_apply, Finset.sum_eq_single i (fun k _ hk ↦ ?_) (by simp)]
@@ -78,7 +76,6 @@ private theorem sign_action_mem_subspace_product {e} {X} {w} (hw : w ∈ (coordi
     rw [show homogeneousSubstitutionMatrix !![-1, 0; 0, (1 : K)] e i k = 0 by
       simp only [homogeneousSubstitutionMatrix, h0, h1, one_pow, mul_one, mul_pow, ← Polynomial.C_pow]
       grind, zero_smul]
-end
 
 variable (P : ProjectivePlaneFiltrationData p M) {n : ℕ}
 theorem mem_iff_coordinate_constraints {x : TernaryDegreeIndices n → M.W} : x ∈ (P.E n).1 ↔ (∀ m : TernaryDegreeIndices n, (fun _ ↦ x m) ∈ (P.c.z.step (P.c.R - m.1 0)).1) ∧
@@ -252,7 +249,7 @@ def projectiveLineSubspace : DivisorFiltrationData M (primeFieldProjectivePoints
 theorem reflected_pencil_eval_eq_total : (projectiveLineSubspace P).divisorFiltration.evaluationFiber (1, 0) = roundedConv (primeFieldProjectivePoints p K) (extendPrimeFieldTests p P.H) ((p + 1) * P.c.R) OnePoint.infty := by
   rw [projectiveLineSubspace, roundedConv, generated_fiber_change_coordinates _ (transpose_of_mirror _) !![1, 0; 0, -1] (by simp) (fun _ ↦ rfl) rfl]
   aesop
-theorem reflected_pencil_total_radius : (projectiveLineSubspace P).totalWindowRadius = (p + 1) * ((p + 1) * P.c.R) := grid_data_total_radius (M := M) (extendPrimeFieldTests p P.H) _
+theorem reflected_pencil_total_radius : (projectiveLineSubspace P).totalWindowRadius = (p + 1) * ((p + 1) * P.c.R) := grid_data_total_radius (extendPrimeFieldTests p P.H) _
 /-- Each reflected pencil entry has a matching pencil direction with a proportional first row and the same evaluated filtration. -/
 theorem exists_pencil_row_smul_and_eq (v : Fin (primeFieldProjectivePoints p K).card) :
     ∃ j, ∃ c : K, pencilDirectionMatrix K j 0 = c • (projectiveLineSubspace P).g v 0 ∧ (projectiveLineSubspace P).z v = P.H j := by
@@ -361,9 +358,6 @@ open MetricCone CompleteCAT0Space PolynomialFiltrations
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {p : ℕ}
   [Fact p.Prime] [Algebra (ZMod p) K]
 
-theorem ProjectivePlaneFiltrationData.pencil_eval_is_bounded (P : ProjectivePlaneFiltrationData p M) j :
-    IsBoundedIntegralFiltration (P.H j) ((p + 1) * P.c.R) :=
-  FiltrationRankBounds.pencil_eval_is_bounded P j
 theorem ProjectivePlaneFiltrationData.total_plane_filtration_is_bounded (P : ProjectivePlaneFiltrationData p M) : IsBoundedIntegralFiltration P.assembledFiltration ((p ^ 2 + 3 * p + 1) * P.c.R) := by
   rw [show (p ^ 2 + 3 * p + 1) * P.c.R = (p + 1) * ((p + 1) * P.c.R) + p * P.c.R by ring]
   exact (FiltrationRankBounds.convolution_fiber_has_integral_cutoff P).box (P.c.second_filtration_is_integral.smul p)
@@ -386,7 +380,7 @@ theorem ProjectivePlaneFiltrationData.isSplitSurjective_fromRows_left (P : Proje
   grind
 /-- States that the total mean of a projective plane configuration equals the sum of its point means. -/
 theorem ProjectivePlaneFiltrationData.mean_proj_plane_eq_sum (P : ProjectivePlaneFiltrationData p M) :
-    P.assembledFiltration.slopeMoment = P.c.z.slopeMoment + ∑ j, ∑ a, (P.z j a).slopeMoment := PlaneNormEstimates.mean_proj_plane_eq_sum P P.pencil_eval_is_bounded
+    P.assembledFiltration.slopeMoment = P.c.z.slopeMoment + ∑ j, ∑ a, (P.z j a).slopeMoment := PlaneNormEstimates.mean_proj_plane_eq_sum P (fun j ↦ FiltrationRankBounds.pencil_eval_is_bounded P j)
 /-- States that the sum of line means in a projective plane configuration equals (p + 1) times the sum of point means. -/
 theorem ProjectivePlaneFiltrationData.sum_line_means_eq_mul_point_means (P : ProjectivePlaneFiltrationData p M) : ∑ j, (P.directionSectionAtInfinity j).slopeMoment + ∑ a, ∑ b, (P.affineIncidenceSection a b).slopeMoment =
     (p + 1) * (P.c.z.slopeMoment + ∑ j, ∑ a, (P.z j a).slopeMoment) := PlaneNormEstimates.sum_line_means_eq_mul_point_means P
@@ -411,7 +405,7 @@ theorem proj_plane_conv_norm_sq_le f c z s :
         p * (radialNorm z₀ ^ 2 + ∑ j, ∑ a, radialNorm (z j a) ^ 2) ≤
       radialNorm (projectiveConv p (primeFieldProjectivePoints p K)
               (extendPrimeFieldTests p fun j ↦ (complexPlaceFourierKernel p (primeFieldProjectivePoints p K) (directionLineTests z₀ z j)).gradedJetEvaluation f OnePoint.infty c) s ⊞₂
-        (p : ℝ≥0) • scaledOppositeFiltration) ^ 2 := PlaneNormEstimates.plane_convolution_bound_of_discrete ProjectivePlaneFiltrationData.proj_plane_norm_sq_ineq ProjectivePlaneFiltrationData.pencil_eval_is_bounded f c z s
+        (p : ℝ≥0) • scaledOppositeFiltration) ^ 2 := PlaneNormEstimates.plane_convolution_bound_of_discrete ProjectivePlaneFiltrationData.proj_plane_norm_sq_ineq (fun P j ↦ FiltrationRankBounds.pencil_eval_is_bounded P j) f c z s
 end Shukta.DigitFiltrations
 end
 open Filter Topology MeasureTheory

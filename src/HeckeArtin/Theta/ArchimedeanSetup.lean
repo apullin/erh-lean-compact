@@ -191,7 +191,7 @@ open Complex MeasureTheory
 private lemma sub_quotient_out_mem_subgroup {G} [AddCommGroup G] (Λ M : AddSubgroup G) a :
     ((a - Quotient.out (QuotientAddGroup.mk a : Λ ⧸ M.addSubgroupOf Λ) : Λ) : G) ∈ M := by
   have h1 : (QuotientAddGroup.mk (Quotient.out (QuotientAddGroup.mk a : Λ ⧸ M.addSubgroupOf Λ)) :
-      Λ ⧸ M.addSubgroupOf Λ) = QuotientAddGroup.mk a := Quotient.out_eq _
+      Λ ⧸ M.addSubgroupOf Λ) = QuotientAddGroup.mk a := by simp
   rw [QuotientAddGroup.eq] at h1
   rw [← AddSubgroup.mem_addSubgroupOf]
   convert h1 using 1
@@ -201,12 +201,7 @@ open QuotientAddGroup in
 private lemma quotient_mk_out_add_subgroup {G} [AddCommGroup G] (Λ M : AddSubgroup G) (hSublatticeLe : M ≤ Λ)
     (r : Λ ⧸ M.addSubgroupOf Λ) (m : M) :
     (mk (Quotient.out r + ⟨(m : G), hSublatticeLe m.2⟩) : Λ ⧸ M.addSubgroupOf Λ) = r := by
-  rw [mk_add]
-  have h0 : (mk (⟨(m : G), hSublatticeLe m.2⟩ : Λ) : Λ ⧸ M.addSubgroupOf Λ) = 0 := by
-    rw [eq_zero_iff, AddSubgroup.mem_addSubgroupOf]
-    exact m.2
-  rw [h0, add_zero]
-  exact Quotient.out_eq r
+  aesop
 
 /-- Sends an element to its quotient class and its difference from the chosen representative. -/
 private noncomputable def cosetAndRemainder {G : Type*} [AddCommGroup G] (Λ M : AddSubgroup G) (a : Λ) :
@@ -231,14 +226,11 @@ private noncomputable def cosetRemainderEquiv {G : Type*} [AddCommGroup G] (Λ M
 theorem tsum_eq_finsum_coset_tsum {G : Type*} [AddCommGroup G] (Λ M : AddSubgroup G) (hSublatticeLe : M ≤ Λ)
     (hfin : (M.addSubgroupOf Λ).FiniteIndex) (h : G → ℂ) (hs : Summable fun a : Λ ↦ h a) :
     ∑' a : Λ, h a = ∑ᶠ r : Λ ⧸ M.addSubgroupOf Λ, ∑' m : M, h ((Quotient.out r : Λ) + m) := by
-  have : Finite (Λ ⧸ M.addSubgroupOf Λ) := AddSubgroup.finite_quotient_of_finiteIndex
   let : Fintype (Λ ⧸ M.addSubgroupOf Λ) := Fintype.ofFinite _
-  have hs' :=
-    (Equiv.summable_iff (cosetRemainderEquiv Λ M hSublatticeLe) (f := fun a : Λ ↦ h a)).mpr hs
   rw [← (cosetRemainderEquiv Λ M hSublatticeLe).tsum_eq (fun a : Λ ↦ h a)]
-  rw [Summable.tsum_prod (f := fun c ↦ h ((cosetRemainderEquiv Λ M hSublatticeLe c : Λ) : G)) hs', tsum_fintype,
+  rw [Summable.tsum_prod (f := fun c ↦ h ((cosetRemainderEquiv Λ M hSublatticeLe c : Λ) : G)) ((Equiv.summable_iff (cosetRemainderEquiv Λ M hSublatticeLe) (f := fun a : Λ ↦ h a)).mpr hs), tsum_fintype,
     finsum_eq_sum_of_fintype]
-  exact Finset.sum_congr rfl fun r _ ↦ tsum_congr fun m ↦ rfl
+  rfl
 
 end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
 namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
@@ -295,7 +287,7 @@ theorem finiteIndex_and_absNorm_eq_index_mul (Λ M : FractionalIdeal (𝓞 K)⁰
         (Λ : Submodule (𝓞 K) K).toAddSubgroup : ℕ) : ℚ) * absNorm Λ := by
     rw [hrel, ← hOverlatticeDetNorm, ← hNM, ← Module.Basis.det_mul_det _ overlatticeBasis bM, abs_mul, mul_comm]
   have hNormNonzeroOrSign : absNorm M ≠ 0 := by
-    rw [Ne, absNorm_eq_zero_iff]; exact hM
+    simpa
   refine ⟨?_, hmul⟩
   rw [AddSubgroup.finiteIndex_iff]
   intro h0
@@ -303,27 +295,25 @@ theorem finiteIndex_and_absNorm_eq_index_mul (Λ M : FractionalIdeal (𝓞 K)⁰
   rw [hmul]
   change (((M : Submodule (𝓞 K) K).toAddSubgroup.addSubgroupOf
     (Λ : Submodule (𝓞 K) K).toAddSubgroup).index : ℚ) * _ = 0
-  rw [h0]; simp
+  simp_all
 
 private lemma pow_le_const_mul_exp_sq k a (ha : 0 < a) t (ht : 0 ≤ t) :
     t ^ k ≤ (1 + (k.factorial : ℝ) / a ^ k) * Real.exp (a * t ^ 2) := by
-  have h1 : 1 ≤ Real.exp (a * t ^ 2) := Real.one_le_exp (by positivity)
+  have h1 : 1 ≤ Real.exp (a * t ^ 2) := by simp_all
   have h2 :=
     Real.pow_div_factorial_le_exp (x := a * t ^ 2) (hx := by positivity) (n := k)
-  have hf : (0 : ℝ) < k.factorial := by exact_mod_cast Nat.factorial_pos k
   have hak := pow_pos ha k
   have h3 : t ^ (2 * k) ≤ (k.factorial : ℝ) / a ^ k * Real.exp (a * t ^ 2) := by
-    rw [div_le_iff₀ hf, mul_pow, ← pow_mul] at h2
+    rw [div_le_iff₀ (by positivity), mul_pow, ← pow_mul] at h2
     rw [div_mul_eq_mul_div, le_div_iff₀ hak]
-    nlinarith [h2]
+    linarith
   have h4 : t ^ k ≤ 1 + t ^ (2 * k) := by
     rcases le_or_gt t 1 with h | h
     · have : t ^ k ≤ 1 := pow_le_one₀ ht h
       have : 0 ≤ t ^ (2 * k) := by positivity
       linarith
-    · have : t ^ k ≤ t ^ (2 * k) := pow_le_pow_right₀ h.le (by omega)
+    · have : t ^ k ≤ t ^ (2 * k) := by bound
       linarith
-  rw [add_mul, one_mul]
   linarith
 
 theorem continuous_mixed_parity_gaussian (A : Finset {v : InfinitePlace K // v.IsReal}) (y : InfinitePlace K → ℝ) :
@@ -345,24 +335,24 @@ theorem exists_mixed_gaussian_decay (A : Finset {v : InfinitePlace K // v.IsReal
     have h1 :=
       Finset.single_le_sum (f := fun v ↦ 1 / y v) (fun w _ ↦ (one_div_pos.2 (hy w)).le)
         (Finset.mem_univ v)
-    have h2 : 1 / y v ≤ 1 + S := by linarith
     calc m = 1 / (1 + S) := rfl
-      _ ≤ 1 / (1 / y v) := one_div_le_one_div_of_le (one_div_pos.2 (hy v)) h2
-      _ = y v := by rw [one_div_one_div]
+      _ ≤ 1 / (1 / y v) := by bound
+      _ = y v := by simp
   set a : ℝ := Real.pi * m / 2 with hDecayRateDef
   have ha : 0 < a := by positivity
   refine ⟨1 + (k.factorial : ℝ) / a ^ k, a, ha, fun z ↦ ?_⟩
   unfold mixedParityGaussian
   set E : ℝ := ∑ v, y v.1 * z.1 v ^ 2 + ∑ w, 2 * y w.1 * ‖z.2 w‖ ^ 2 with hEnergyDef
   have hRealTermsNonneg : ∀ v : {v : InfinitePlace K // v.IsReal}, 0 ≤ y v.1 * z.1 v ^ 2 := fun v ↦ by
-    have := hy v.1; positivity
+    have := hy v.1
+    positivity
   have hComplexTermsNonneg : ∀ w : {w : InfinitePlace K // w.IsComplex}, 0 ≤ 2 * y w.1 * ‖z.2 w‖ ^ 2 :=
-    fun w ↦ by have := hy w.1; positivity
+    by simp_all
   have hs1 : 0 ≤ ∑ v, y v.1 * z.1 v ^ 2 := Finset.sum_nonneg fun v _ ↦ hRealTermsNonneg v
   have hComplexSumBound : 0 ≤ ∑ w, 2 * y w.1 * ‖z.2 w‖ ^ 2 := Finset.sum_nonneg fun w _ ↦ hComplexTermsNonneg w
   have hLeadingTermCondition := add_nonneg hs1 hComplexSumBound
   have hGrowthEstimate : m * ‖z‖ ^ 2 ≤ E := by
-    have hr : 0 ≤ Real.sqrt (E / m) := Real.sqrt_nonneg _
+    have hr : 0 ≤ Real.sqrt (E / m) := by simp
     have key : ‖z‖ ≤ Real.sqrt (E / m) := by
       rw [Prod.norm_def]
       refine max_le ?_ ?_
@@ -375,7 +365,7 @@ theorem exists_mixed_gaussian_decay (A : Finset {v : InfinitePlace K // v.IsReal
           Finset.single_le_sum (f := fun u ↦ y u.1 * z.1 u ^ 2) (fun u _ ↦ hRealTermsNonneg u)
             (Finset.mem_univ v)
         have h3 : m * z.1 v ^ 2 ≤ y v.1 * z.1 v ^ 2 :=
-          mul_le_mul_of_nonneg_right (hUniformLowerOrUpper v.1) (sq_nonneg _)
+          by bound
         nlinarith
       · rw [pi_norm_le_iff_of_nonneg hr]
         intro w
@@ -386,9 +376,8 @@ theorem exists_mixed_gaussian_decay (A : Finset {v : InfinitePlace K // v.IsReal
           Finset.single_le_sum (f := fun u ↦ 2 * y u.1 * ‖z.2 u‖ ^ 2) (fun u _ ↦ hComplexTermsNonneg u)
             (Finset.mem_univ w)
         have h3 : m * ‖z.2 w‖ ^ 2 ≤ y w.1 * ‖z.2 w‖ ^ 2 :=
-          mul_le_mul_of_nonneg_right (hUniformLowerOrUpper w.1) (sq_nonneg _)
-        have h4 : 0 ≤ y w.1 * ‖z.2 w‖ ^ 2 := by have := hy w.1; positivity
-        nlinarith
+          by bound
+        linarith
     have h5 := pow_le_pow_left₀ (norm_nonneg z) key 2
     rw [Real.sq_sqrt (div_nonneg hLeadingTermCondition hm.le), le_div_iff₀ hm] at h5
     linarith
@@ -404,20 +393,16 @@ theorem exists_mixed_gaussian_decay (A : Finset {v : InfinitePlace K // v.IsReal
   rw [norm_mul, hPointwiseFormula]
   have hpe : Real.exp (-(Real.pi * E)) ≤ Real.exp (-(2 * a) * ‖z‖ ^ 2) := by
     apply Real.exp_le_exp.2
-    have : Real.pi * (m * ‖z‖ ^ 2) ≤ Real.pi * E :=
-      mul_le_mul_of_nonneg_left hGrowthEstimate Real.pi_pos.le
-    rw [hDecayRateDef]
     nlinarith
   have hAuxiliaryComparison := pow_le_const_mul_exp_sq k a ha ‖z‖ (norm_nonneg z)
   calc ‖∏ v ∈ A, ((z.1 v : ℝ) : ℂ)‖ * Real.exp (-(Real.pi * E))
       ≤ ‖z‖ ^ k * Real.exp (-(2 * a) * ‖z‖ ^ 2) :=
-        mul_le_mul hProductEstimate hpe (Real.exp_pos _).le (by positivity)
+        by bound
     _ ≤ ((1 + (k.factorial : ℝ) / a ^ k) * Real.exp (a * ‖z‖ ^ 2)) *
           Real.exp (-(2 * a) * ‖z‖ ^ 2) :=
-        mul_le_mul_of_nonneg_right hAuxiliaryComparison (Real.exp_pos _).le
+        by bound
     _ = (1 + (k.factorial : ℝ) / a ^ k) * Real.exp (-a * ‖z‖ ^ 2) := by
         rw [mul_assoc, ← Real.exp_add]
-        congr 2
         ring
 
 open Complex MeasureTheory Filter Topology
@@ -426,7 +411,6 @@ private lemma gaussian_phase_eq_exp_quadratic y b x :
     exp (-((Real.pi * y * x ^ 2 : ℝ) : ℂ)) * exp (-((2 * Real.pi * (x * b) : ℝ) : ℂ) * I) =
       exp (-((Real.pi * y : ℝ) : ℂ) * (x : ℂ) ^ 2 + (-2 * Real.pi * b * I) * x + 0) := by
   rw [← exp_add]
-  congr 1
   push_cast
   ring
 
@@ -437,8 +421,7 @@ private lemma pi_mul_scale_re_pos y (hy : 0 < y) : 0 < (((Real.pi * y : ℝ) : �
 theorem integrable_real_gaussian_fourier y (hy : 0 < y) b :
     Integrable fun x : ℝ ↦
       exp (-((Real.pi * y * x ^ 2 : ℝ) : ℂ)) * exp (-((2 * Real.pi * (x * b) : ℝ) : ℂ) * I) := by
-  have h := funext (gaussian_phase_eq_exp_quadratic y b)
-  rw [h]
+  rw [(funext (gaussian_phase_eq_exp_quadratic y b))]
   exact integrable_cexp_quadratic (pi_mul_scale_re_pos y hy) _ _
 
 /-- Evaluates the Fourier integral of a scaled real Gaussian as a Gaussian with reciprocal scale. -/
@@ -446,30 +429,23 @@ theorem integral_real_gaussian_fourier y (hy : 0 < y) b :
     ∫ x : ℝ, exp (-((Real.pi * y * x ^ 2 : ℝ) : ℂ)) * exp (-((2 * Real.pi * (x * b) : ℝ) : ℂ) * I) =
       ((y ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) * exp (-((Real.pi * y⁻¹ * b ^ 2 : ℝ) : ℂ)) := by
   simp_rw [gaussian_phase_eq_exp_quadratic y b]
-  have hRealPartFormula : (-((Real.pi * y : ℝ) : ℂ)).re < 0 := by
-    rw [neg_re]; exact neg_neg_of_pos (pi_mul_scale_re_pos y hy)
-  rw [integral_cexp_quadratic hRealPartFormula]
-  have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy.ne'
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  rw [integral_cexp_quadratic (neg_neg_of_pos (pi_mul_scale_re_pos y hy))]
   congr 1
   · have h1 : (Real.pi : ℂ) / - -((Real.pi * y : ℝ) : ℂ) = ((y⁻¹ : ℝ) : ℂ) := by
       push_cast
       field_simp
-    have h2 : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by push_cast; ring
+    have h2 : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by simp
     rw [h1, h2, ← ofReal_cpow (inv_nonneg.2 hy.le)]
-    congr 1
     rw [Real.inv_rpow hy.le, neg_div, Real.rpow_neg hy.le]
   · push_cast
     field_simp
     ring_nf
-    rw [I_sq]
-    ring_nf
+    simp
 
 private lemma norm_exp_real_quadratic_imag_linear (y b x : ℝ) :
     ‖exp (-((Real.pi * y : ℝ) : ℂ) * (x : ℂ) ^ 2 + (-2 * Real.pi * b * I) * x + 0)‖ =
       Real.exp (-(Real.pi * y) * x ^ 2) := by
   rw [norm_exp]
-  congr 1
   simp [pow_two]
 
 private lemma tendsto_exp_quadratic_of_sq_atTop y (hy : 0 < y) (b : ℝ) (l : Filter ℝ)
@@ -478,22 +454,19 @@ private lemma tendsto_exp_quadratic_of_sq_atTop y (hy : 0 < y) (b : ℝ) (l : Fi
       exp (-((Real.pi * y : ℝ) : ℂ) * (x : ℂ) ^ 2 + (-2 * Real.pi * b * I) * x + 0)) l (𝓝 0) := by
   rw [tendsto_zero_iff_norm_tendsto_zero]
   simp_rw [norm_exp_real_quadratic_imag_linear]
-  have hneg : -(Real.pi * y) < 0 := by
+  exact Real.tendsto_exp_atBot.comp (hl.const_mul_atTop_of_neg (by
     have : 0 < Real.pi * y := by positivity
-    linarith
-  exact Real.tendsto_exp_atBot.comp (hl.const_mul_atTop_of_neg hneg)
+    linarith))
 
 private lemma hasDerivAt_exp_quadratic_real a c (x : ℝ) :
     HasDerivAt (fun t : ℝ ↦ exp (-a * (t : ℂ) ^ 2 + c * t + 0))
       ((-2 * a * x + c) * exp (-a * (x : ℂ) ^ 2 + c * x + 0)) x := by
   have h : HasDerivAt (fun z : ℂ ↦ exp (-a * z ^ 2 + c * z + 0))
       ((-2 * a * x + c) * exp (-a * (x : ℂ) ^ 2 + c * x + 0)) (x : ℂ) := by
-    have := ((((hasDerivAt_pow 2 (x : ℂ)).const_mul (-a)).add
-      ((hasDerivAt_id (x : ℂ)).const_mul c)).add_const 0).cexp
-    refine HasDerivAt.congr_deriv (f := fun z : ℂ ↦ exp (-a * z ^ 2 + c * z + 0)) this ?_
-    simp only [id, Pi.add_apply]
-    push_cast
-    ring_nf
+    refine HasDerivAt.congr_deriv (f := fun z : ℂ ↦ exp (-a * z ^ 2 + c * z + 0)) (((((hasDerivAt_pow 2 (x : ℂ)).const_mul (-a)).add
+      ((hasDerivAt_id (x : ℂ)).const_mul c)).add_const 0).cexp) ?_
+    simp 
+    ring
   exact h.comp_ofReal
 
 theorem integrable_real_fourier_moment y (hy : 0 < y) b :
@@ -502,12 +475,9 @@ theorem integrable_real_fourier_moment y (hy : 0 < y) b :
   have hg := (integrable_mul_cexp_neg_mul_sq (pi_mul_scale_re_pos y hy)).norm
   refine hg.mono' (by fun_prop) (Eventually.of_forall fun x ↦ ?_)
   have h1 : exp (-((Real.pi * y * x ^ 2 : ℝ) : ℂ)) = exp (-((Real.pi * y : ℝ) : ℂ) * (x : ℂ) ^ 2) := by
-    congr 1
-    push_cast
-    ring
+    simp
   have h2 : exp (-((2 * Real.pi * (x * b) : ℝ) : ℂ) * I) = exp (((-(2 * Real.pi * (x * b)) : ℝ) : ℂ) * I) := by
-    push_cast
-    ring_nf
+    simp
   rw [mul_assoc, norm_mul, norm_mul, h1, h2, norm_exp_ofReal_mul_I, mul_one, norm_mul]
 
 /-- Evaluates the Fourier integral of a scaled real Gaussian multiplied by the real coordinate. -/
@@ -532,9 +502,10 @@ theorem integral_real_gaussian_fourier_moment y (hy : 0 < y) b :
       have : (fun x : ℝ ↦ (-2 * a * x + c) * exp (-a * (x : ℂ) ^ 2 + c * x + 0)) =
           fun x : ℝ ↦ (-2 * a) * ((x : ℂ) * exp (-a * (x : ℂ) ^ 2 + c * x + 0)) +
             c * exp (-a * (x : ℂ) ^ 2 + c * x + 0) := by
-        funext x; ring
+        funext x
+        ring
       rw [this]
-      exact (hI.const_mul _).add (shift_scale_tendsto_atTop.const_mul _))
+      fun_prop)
     (tendsto_exp_quadratic_of_sq_atTop y hy b atBot
       (((tendsto_pow_atTop two_ne_zero).comp tendsto_neg_atBot_atTop).congr fun x ↦ by simp))
     (tendsto_exp_quadratic_of_sq_atTop y hy b atTop (tendsto_pow_atTop two_ne_zero))
@@ -547,18 +518,15 @@ theorem integral_real_gaussian_fourier_moment y (hy : 0 < y) b :
     ring
   rw [key, hRealGaussianIntegral, sub_zero] at hd
   have ha0 : a ≠ 0 := by
-    rw [ha]; exact_mod_cast (by positivity : (0 : ℝ) < Real.pi * y).ne'
+    aesop
   have hQuadraticFirstMoment : ∫ x : ℝ, (x : ℂ) * exp (-a * (x : ℂ) ^ 2 + c * x + 0) =
       c / (2 * a) * (((y ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) * exp (-((Real.pi * y⁻¹ * b ^ 2 : ℝ) : ℂ))) := by
-    rw [div_mul_eq_mul_div, eq_div_iff (mul_ne_zero two_ne_zero ha0)]
-    linear_combination (-1 : ℂ) * hd
+    grind
   rw [hQuadraticFirstMoment]
   have h3 : y ^ (-(3 : ℝ) / 2) = y ^ (-(1 : ℝ) / 2) * y⁻¹ := by
     rw [← Real.rpow_neg_one, ← Real.rpow_add hy]
     norm_num
   rw [h3, ha, hc]
-  have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy.ne'
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   push_cast
   field_simp
 
@@ -573,15 +541,15 @@ private lemma complex_gaussian_phase_eq_exp_inner y b :
       (-4 * Real.pi * I) * ((⟪(starRingEnd ℂ) b, z⟫ : ℝ) : ℂ)) := by
   funext z
   rw [← exp_add]
-  congr 1
   have h : (⟪(starRingEnd ℂ) b, z⟫ : ℝ) = (z * b).re := by
-    rw [Complex.inner]; simp [mul_comm]
+    simp
   rw [h]
   push_cast
   ring
 
 private lemma two_pi_mul_scale_re_pos y (hy : 0 < y) : 0 < (((2 * Real.pi * y : ℝ) : ℂ)).re := by
-  rw [ofReal_re]; positivity
+  rw [ofReal_re]
+  positivity
 
 
 /-- Evaluates the complex-place Gaussian Fourier integral for twice the real part of the product pairing. -/
@@ -589,21 +557,12 @@ theorem integral_complex_gaussian_fourier y (hy : 0 < y) b :
     ∫ z : ℂ, exp (-((Real.pi * (2 * y) * ‖z‖ ^ 2 : ℝ) : ℂ)) *
         exp (-((2 * Real.pi * (2 * (z * b).re) : ℝ) : ℂ) * I) =
       (((2 * y)⁻¹ : ℝ) : ℂ) * exp (-((Real.pi * (2 * y⁻¹) * ‖b‖ ^ 2 : ℝ) : ℂ)) := by
-  have hf := congrArg (fun g : ℂ → ℂ ↦ ∫ z, g z) (complex_gaussian_phase_eq_exp_inner y b)
-  rw [hf, GaussianFourier.integral_cexp_neg_mul_sq_norm_add (two_pi_mul_scale_re_pos y hy),
+  rw [(congrArg (fun g ↦ ∫ z, g z) (complex_gaussian_phase_eq_exp_inner y b)), GaussianFourier.integral_cexp_neg_mul_sq_norm_add (two_pi_mul_scale_re_pos y hy),
     finrank_real_complex]
-  have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy.ne'
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have hn := norm_conj b
-  rw [hn]
   norm_num
-  congr 1
   · field_simp
-  · congr 1
-    push_cast
-    field_simp
     ring_nf
-    simp [I_sq]
+    simp
 
 end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
 namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
@@ -627,7 +586,7 @@ private noncomputable def complexPlaceFourierKernel (y : InfinitePlace K → ℝ
     exp (-((2 * Real.pi * (2 * (u * b.2 w).re) : ℝ) : ℂ) * I)
 
 open Finset in
-private lemma fourier_integrand_eq_place_product (A : Finset {v : InfinitePlace K // v.IsReal}) (y : InfinitePlace K → ℝ)
+private lemma fourier_integrand_eq_place_product A y
     (b z : mixedSpace K) :
     mixedParityGaussian K A y z * exp (-((2 * Real.pi * mixedTracePairing K z b : ℝ) : ℂ) * I) =
       (∏ v, realPlaceFourierKernel A y b v (z.1 v)) * ∏ w, complexPlaceFourierKernel y b w (z.2 w) := by
@@ -636,14 +595,13 @@ private lemma fourier_integrand_eq_place_product (A : Finset {v : InfinitePlace 
     ← exp_sum, ← exp_sum, ← exp_sum, ← exp_sum]
   simp only [mul_assoc, ← exp_add]
   congr 2
-  push_cast
-  simp only [mul_sum, sum_mul, mul_add, add_mul, neg_add, ← sum_neg_distrib]
+  simp [mul_sum, sum_mul, mul_add, add_mul, neg_add]
   ring
 
 
 
 /-- Evaluates the real-place Fourier kernel with the Gaussian or first moment formula according to the chosen parity. -/
-private lemma integral_real_place_fourier_kernel (A : Finset {v : InfinitePlace K // v.IsReal}) (y : InfinitePlace K → ℝ)
+private lemma integral_real_place_fourier_kernel A y
     (hy : ∀ v, 0 < y v) (b : mixedSpace K) v :
     ∫ x, realPlaceFourierKernel A y b v x = (if v ∈ A then -I else 1) * (if v ∈ A then (((y v.1)⁻¹ : ℝ) : ℂ) else 1) *
       (if v ∈ A then ((b.1 v : ℝ) : ℂ) else 1) * ((y v.1 ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) *
@@ -682,11 +640,10 @@ theorem mixed_trace_fourier_parity_gaussian (A : Finset {v : InfinitePlace K // 
         exp (-((Real.pi * (2 * (y w.1)⁻¹) * ‖b.2 w‖ ^ 2 : ℝ) : ℂ)) =
       exp (-((Real.pi * (∑ v, (y v.1)⁻¹ * b.1 v ^ 2 + ∑ w, 2 * (y w.1)⁻¹ * ‖b.2 w‖ ^ 2) : ℝ) : ℂ)) := by
     rw [← exp_sum, ← exp_sum, ← exp_add]
-    congr 1
     rw [mul_add, mul_sum, mul_sum]
     push_cast
     rw [neg_add, ← sum_neg_distrib, ← sum_neg_distrib]
-    congr 1 <;> exact sum_congr rfl fun _ _ ↦ by ring
+    field_simp
   have hc : ∀ t : ℝ, t ^ (-(2 : ℝ) / 2) = t⁻¹ := fun t ↦ by
     rw [show (-(2 : ℝ) / 2) = -1 by norm_num, Real.rpow_neg_one]
   have hL : mixedTraceFourier K (mixedParityGaussian K A y) b =
@@ -698,39 +655,36 @@ theorem mixed_trace_fourier_parity_gaussian (A : Finset {v : InfinitePlace K // 
       (fun x ↦ ∏ v, realPlaceFourierKernel A y b v (x v)) (fun u ↦ ∏ w, complexPlaceFourierKernel y b w (u w))
     rw [integral_fintype_prod_volume_eq_prod (fun v ↦ realPlaceFourierKernel A y b v),
       integral_fintype_prod_volume_eq_prod (fun w ↦ complexPlaceFourierKernel y b w)] at this
-    exact this
+    simpa
   rw [hL]
-  simp only [integral_real_place_fourier_kernel A y hy b, integral_complex_place_fourier_kernel y hy b, prod_mul_distrib, Fintype.prod_ite_mem,
-    prod_const]
+  simp only [integral_real_place_fourier_kernel A y hy b, integral_complex_place_fourier_kernel y hy b, prod_mul_distrib, Fintype.prod_ite_mem]
   simp only [mixedParityGaussian]
   rw [← hPointwiseFormula, prod_eq_prod_mul_prod]
-  simp only [mult_isReal, mult_isComplex, Nat.cast_one, Nat.cast_ofNat, hc, mul_inv]
+  simp only [mult_isReal, mult_isComplex, Nat.cast_ofNat, hc, mul_inv]
   push_cast
-  simp only [prod_mul_distrib, prod_const, card_univ, nrComplexPlaces]
+  simp [prod_mul_distrib, prod_const, card_univ]
   ring
 
 omit [NumberField K] in
 private theorem embedding_re_eq_infinitePlace_re w φ (h : InfinitePlace.mk φ = w)
     (x : K) : (φ x).re = (w.embedding x).re := by
-  subst h
   rcases embedding_mk_eq φ with h | h
-  · rw [h]
-  · rw [h, ComplexEmbedding.conjugate_coe_eq, conj_re]
+  · simp_all
+  simp_all
 
 open Finset Algebra in
 private theorem field_trace_eq_sum_place_re (x : K) :
     ((trace ℚ K x : ℚ) : ℝ) = ∑ w : InfinitePlace K, (w.mult : ℝ) * (w.embedding x).re := by
   have h1 : (((trace ℚ K x : ℚ) : ℂ)) = ∑ σ : K →ₐ[ℚ] ℂ, σ x := by
     have := trace_eq_sum_embeddings (K := ℚ) (L := K) ℂ (x := x)
-    rw [← this]
-    simp
+    simp_all
   have h2 : ((trace ℚ K x : ℚ) : ℝ) = (∑ σ : K →ₐ[ℚ] ℂ, σ x).re := by
     rw [← h1]
     simp
   rw [h2, re_sum]
-  rw [← Fintype.sum_equiv (RingHom.equivRatAlgHom K ℂ) (fun φ : K →+* ℂ ↦ (φ x).re)
-    (fun σ ↦ (σ x).re) (fun _ ↦ by simp [RingHom.equivRatAlgHom_apply])]
-  rw [← sum_fiberwise univ InfinitePlace.mk (fun φ : K →+* ℂ ↦ (φ x).re)]
+  rw [← Fintype.sum_equiv (RingHom.equivRatAlgHom K ℂ) (fun φ ↦ (φ x).re)
+    (fun σ ↦ (σ x).re) (fun _ ↦ by simp)]
+  rw [← sum_fiberwise univ InfinitePlace.mk (fun φ ↦ (φ x).re)]
   refine sum_congr rfl (fun w _ ↦ ?_)
   rw [sum_congr rfl (fun φ hφ ↦ embedding_re_eq_infinitePlace_re w φ (mem_filter.mp hφ).2 x),
     sum_const, card_filter_mk_eq, nsmul_eq_mul]
@@ -743,9 +697,7 @@ theorem mixed_trace_pairing_eq_field_trace (a b : K) :
   · refine Finset.sum_congr rfl (fun w _ ↦ ?_)
     rw [mixedEmbedding_apply_isReal, mixedEmbedding_apply_isReal, mult_isReal, Nat.cast_one,
       one_mul, ← map_mul, ← embedding_of_isReal_apply w.2, ofReal_re]
-  · refine Finset.sum_congr rfl (fun w _ ↦ ?_)
-    rw [mixedEmbedding_apply_isComplex, mixedEmbedding_apply_isComplex, mult_isComplex, ← map_mul]
-    norm_num
+  simp
 
 theorem mixed_gaussian_apply_embedding (A : Finset {v : InfinitePlace K // v.IsReal})
     (y : InfinitePlace K → ℝ) a :
@@ -763,8 +715,7 @@ theorem mixed_gaussian_apply_embedding (A : Finset {v : InfinitePlace K // v.IsR
       rw [mult_isComplex, norm_embedding_eq]
       norm_num
   unfold mixedParityGaussian
-  simp only [mixedEmbedding_apply_isReal, mixedEmbedding_apply_isComplex]
-  rw [key]
+  simp_all
 
 open Prod in
 theorem mixed_trace_pairing_add_sum_smul {ι} [Fintype ι] x₀ β (t : ι → ℝ)
@@ -776,13 +727,10 @@ theorem mixed_trace_pairing_add_sum_smul {ι} [Fintype ι] x₀ β (t : ι → �
     Finset.sum_mul, add_re, re_sum, mul_add, Finset.mul_sum, Finset.sum_add_distrib,
     mul_assoc, re_ofReal_mul]
   rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-      (f := fun (v : {v : InfinitePlace K // v.IsReal}) (i : ι) ↦ t i * ((e i).1 v * β.1 v))]
+      (f := fun v (i : ι) ↦ t i * ((e i).1 v * β.1 v))]
   rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-      (f := fun (w : {w : InfinitePlace K // w.IsComplex}) (i : ι) ↦
+      (f := fun w (i : ι) ↦
         2 * (t i * ((e i).2 w * β.2 w).re))]
-  have : ∀ i w, 2 * (t i * ((e i).2 w * β.2 w).re) = t i * (2 * ((e i).2 w * β.2 w).re) :=
-    fun _ _ ↦ by ring
-  simp only [this]
   ring
 
 
@@ -794,11 +742,9 @@ open Complex MeasureTheory
 private lemma summable_int_inv_one_add_abs_sq : Summable fun m : ℤ ↦ ((1 + |(m : ℝ)|) ^ 2)⁻¹ := by
   refine Summable.of_norm_bounded_eventually (Real.summable_one_div_int_pow.mpr one_lt_two) ?_
   filter_upwards [(Set.finite_singleton (0 : ℤ)).compl_mem_cofinite] with m hm
-  have hm0 : m ≠ 0 := by simpa using hm
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm0
-  have hpos : (0 : ℝ) < (m : ℝ) ^ 2 := by positivity
+  have hm0 : m ≠ 0 := by simp_all
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), one_div]
-  apply inv_anti₀ hpos
+  apply inv_anti₀ (by positivity)
   nlinarith [sq_abs (m : ℝ), abs_nonneg (m : ℝ)]
 
 open Finset in
@@ -811,10 +757,7 @@ private lemma summable_pi_prod_of_nonneg {ι} [Fintype ι] (g : ℤ → ℝ) (hg
   calc ∑ k ∈ u, ∏ i, g (k i)
       ≤ ∑ k ∈ Fintype.piFinset (fun i : ι ↦ u.image (fun k ↦ k i)), ∏ i, g (k i) := by
         apply sum_le_sum_of_subset_of_nonneg
-        · intro k hk
-          rw [Fintype.mem_piFinset]
-          intro i
-          exact mem_image_of_mem _ hk
+        · grind
         · intro k _ _
           exact prod_nonneg fun i _ ↦ hg0 _
     _ = ∏ i : ι, ∑ m ∈ u.image (fun k ↦ k i), g m :=
@@ -829,31 +772,25 @@ private lemma summable_pi_prod_of_nonneg {ι} [Fintype ι] (g : ℤ → ℝ) (hg
 private lemma inv_one_add_abs_sq_add_int_le R (hR : 0 ≤ R) (x : ℝ) (hx : |x| ≤ R) (m : ℤ) :
     ((1 + |x + m|) ^ 2)⁻¹ ≤ (1 + R) ^ 2 * ((1 + |(m : ℝ)|) ^ 2)⁻¹ := by
   have h1 : |(m : ℝ)| ≤ |x + m| + |x| := by
-    have := abs_add_le (x + m) (-x)
-    rw [abs_neg] at this
-    simpa using this
+    grind
   have h2 : 1 + |(m : ℝ)| ≤ (1 + R) * (1 + |x + m|) := by
     nlinarith [abs_nonneg (x + m)]
   have h3 := mul_self_le_mul_self (by positivity : (0 : ℝ) ≤ 1 + |(m : ℝ)|) h2
   rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith [h3]
+  linarith
 
 private lemma norm_lattice_translate_le_majorant {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) C
     (hC : ∀ t, ‖F t‖ ≤ C * ∏ i, ((1 + |t i|) ^ 2)⁻¹) R (hR : 0 ≤ R)
     (t : ι → ℝ) (ht : ∀ i, |t i| ≤ R) (k : ι → ℤ) :
     ‖F (t + fun i ↦ (k i : ℝ))‖ ≤ max C 0 * ∏ i, ((1 + R) ^ 2 * ((1 + |(k i : ℝ)|) ^ 2)⁻¹) := by
-  have hp : 0 ≤ ∏ i, ((1 + |(t + fun i ↦ (k i : ℝ)) i|) ^ 2)⁻¹ :=
-    Finset.prod_nonneg fun i _ ↦ by positivity
   calc ‖F (t + fun i ↦ (k i : ℝ))‖ ≤ C * ∏ i, ((1 + |(t + fun i ↦ (k i : ℝ)) i|) ^ 2)⁻¹ := hC _
     _ ≤ max C 0 * ∏ i, ((1 + |(t + fun i ↦ (k i : ℝ)) i|) ^ 2)⁻¹ :=
-        mul_le_mul_of_nonneg_right (le_max_left _ _) hp
+        mul_le_mul_of_nonneg_right (le_max_left _ _) (Finset.prod_nonneg fun i _ ↦ by positivity)
     _ ≤ max C 0 * ∏ i, ((1 + R) ^ 2 * ((1 + |(k i : ℝ)|) ^ 2)⁻¹) := by
         refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
         apply Finset.prod_le_prod₀
+        · bound
         · intro i _
-          positivity
-        · intro i _
-          simp only [Pi.add_apply]
           exact inv_one_add_abs_sq_add_int_le R hR (t i) (ht i) (k i)
 
 private lemma summable_periodization_majorant {ι} [Fintype ι] C R :
@@ -868,12 +805,9 @@ private lemma abs_coord_le_of_mem_unit_ball {ι} [Fintype ι] (t₀ t : ι → �
     rw [Metric.mem_ball, dist_eq_norm] at ht
     rw [Pi.sub_apply, Real.norm_eq_abs] at this
     linarith
-  have h2 : |t₀ i| ≤ ∑ j, |t₀ j| :=
+  have h2 :=
     Finset.single_le_sum (f := fun j ↦ |t₀ j|) (fun j _ ↦ abs_nonneg _) (Finset.mem_univ i)
-  have h3 : |t i| ≤ |t i - t₀ i| + |t₀ i| := by
-    have := abs_add_le (t i - t₀ i) (t₀ i)
-    simpa using this
-  linarith
+  grind
 
 /-- A continuous function with product inverse-square decay has an absolutely convergent periodization that defines a continuous function on the torus. -/
 theorem exists_continuous_torus_periodization {ι : Type*} [Fintype ι] (F : (ι → ℝ) → ℂ) (hF : Continuous F)
@@ -885,9 +819,6 @@ theorem exists_continuous_torus_periodization {ι : Type*} [Fintype ι] (F : (ι
   set Q : (ι → ℝ) → ℂ := fun t ↦ ∑' k : ι → ℤ, F (t + fun i ↦ (k i : ℝ)) with hQ
   have hbound :=
     fun t₀ t ht k ↦ norm_lattice_translate_le_majorant F C hC _ (by positivity) t (abs_coord_le_of_mem_unit_ball t₀ t ht) k
-  have hsum := fun t ↦
-    Summable.of_nonneg_of_le (fun k ↦ norm_nonneg _) (hbound t t (Metric.mem_ball_self one_pos))
-      (summable_periodization_majorant C _)
   have hcont : Continuous Q := by
     rw [continuous_iff_continuousAt]
     intro t₀
@@ -899,7 +830,7 @@ theorem exists_continuous_torus_periodization {ι : Type*} [Fintype ι] (F : (ι
     intro t m
     show ∑' k : ι → ℤ, F ((t + fun i ↦ (m i : ℝ)) + fun i ↦ (k i : ℝ)) =
       ∑' k : ι → ℤ, F (t + fun i ↦ (k i : ℝ))
-    rw [← (Equiv.addLeft m).tsum_eq (fun k : ι → ℤ ↦ F (t + fun i ↦ (k i : ℝ)))]
+    rw [← (Equiv.addLeft m).tsum_eq (fun k ↦ F (t + fun i ↦ (k i : ℝ)))]
     refine tsum_congr fun k ↦ congrArg F ?_
     ext i
     simp [add_assoc]
@@ -912,25 +843,21 @@ theorem exists_continuous_torus_periodization {ι : Type*} [Fintype ι] (F : (ι
     intro a b hab
     have hm : ∀ i, ∃ n : ℤ, b i = a i + n := by
       intro i
-      have h := congrFun hab i
-      obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 h)
-      exact ⟨n, by simp at hn; linarith⟩
+      obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 (congrFun hab i))
+      grind
     choose m hm using hm
     have hb : b = a + fun i ↦ (m i : ℝ) := by
-      ext i
-      simp [hm i]
-    show Q a = Q b
-    rw [hb, hper]
-  refine ⟨hsum, hπ.lift ⟨Q, hcont⟩ hfac, fun t ↦ ?_⟩
+      aesop
+    simp_all
+  refine ⟨(fun t ↦
+    Summable.of_nonneg_of_le (fun k ↦ norm_nonneg _) (hbound t t (Metric.mem_ball_self one_pos))
+      (summable_periodization_majorant C _)), hπ.lift ⟨Q, hcont⟩ hfac, fun t ↦ ?_⟩
   exact DFunLike.congr_fun (hπ.lift_comp ⟨Q, hcont⟩ hfac) t
 
 private lemma mem_int_Ioc_iff_ceil (k : ℤ) x :
     x ∈ Set.Ioc (k : ℝ) ((k : ℝ) + 1) ↔ ⌈x⌉ = k + 1 := by
   rw [Int.ceil_eq_iff, Set.mem_Ioc]
-  push_cast
-  constructor
-  · rintro ⟨h1, h2⟩; exact ⟨by linarith, h2⟩
-  · rintro ⟨h1, h2⟩; exact ⟨by linarith, h2⟩
+  simp
 
 open Set in
 /-- Integrating over integer translates of the half-open unit cube and summing recovers the integral of an integrable function. -/
@@ -940,12 +867,6 @@ private lemma hasSum_integral_int_cube_translates {ι E : Type*} [Fintype ι] [N
     HasSum (fun k : ι → ℤ ↦ ∫ x in {x : ι → ℝ | ∀ i, x i ∈ Ioc (0 : ℝ) 1},
       g (x + fun i ↦ (k i : ℝ))) (∫ x, g x) := by
   let box : (ι → ℤ) → Set (ι → ℝ) := fun k ↦ {x | ∀ i, x i ∈ Ioc (k i : ℝ) ((k i : ℝ) + 1)}
-  have hm : ∀ k, MeasurableSet (box k) := by
-    intro k
-    have : box k = univ.pi fun i ↦ Ioc (k i : ℝ) ((k i : ℝ) + 1) := by
-      ext x; simp [box]
-    rw [this]
-    exact MeasurableSet.univ_pi fun i ↦ measurableSet_Ioc
   have hd : Pairwise (Function.onFun Disjoint box) := by
     intro k k' hkk'
     rw [Function.onFun, disjoint_left]
@@ -957,20 +878,23 @@ private lemma hasSum_integral_int_cube_translates {ι E : Type*} [Fintype ι] [N
     omega
   have hU : (⋃ k, box k) = univ := by
     ext x
-    simp only [mem_iUnion, mem_univ, iff_true]
+    simp 
     refine ⟨fun i ↦ ⌈x i⌉ - 1, fun i ↦ ?_⟩
     rw [mem_int_Ioc_iff_ceil]
     ring
-  have H := hasSum_integral_iUnion hm hd hg.integrableOn
+  have H := hasSum_integral_iUnion (by
+    intro k
+    have : box k = univ.pi fun i ↦ Ioc (k i : ℝ) ((k i : ℝ) + 1) := by
+      aesop
+    rw [this]
+    exact MeasurableSet.univ_pi fun i ↦ measurableSet_Ioc) hd hg.integrableOn
   rw [hU, Measure.restrict_univ] at H
   convert H using 2 with k
-  have hpre : (fun x : ι → ℝ ↦ x + fun i ↦ (k i : ℝ)) ⁻¹' box k =
+  have hpre : (fun x ↦ x + fun i ↦ (k i : ℝ)) ⁻¹' box k =
       {x : ι → ℝ | ∀ i, x i ∈ Ioc (0 : ℝ) 1} := by
     ext x
-    simp only [box, mem_preimage, mem_ofPred_eq, mem_Ioc, Pi.add_apply]
-    constructor
-    · intro h i; exact ⟨by linarith [(h i).1], by linarith [(h i).2]⟩
-    · intro h i; exact ⟨by linarith [(h i).1], by linarith [(h i).2]⟩
+    simp [box, mem_preimage, mem_ofPred_eq, Pi.add_apply]
+    grind
   rw [← hpre]
   exact (measurePreserving_add_right volume (fun i ↦ (k i : ℝ))).setIntegral_preimage_emb
     (MeasurableEquiv.addRight (fun i ↦ (k i : ℝ))).measurableEmbedding g (box k)
@@ -988,19 +912,14 @@ theorem fourierCoeff_periodization_eq_integral {ι} [Fintype ι] (F : (ι → �
   set G : (ι → ℝ) → ℂ := fun u ↦ F u * exp (-((2 * Real.pi * ∑ i, (n i : ℝ) * u i : ℝ) : ℂ) * I)
     with hIntegrandDef
   have hPreparationBound : Continuous G := by
-    simp only [hIntegrandDef]
     fun_prop
   have hFourierPhasePreservesNorm : ∀ u, ‖G u‖ = ‖F u‖ := by
     intro u
-    simp only [hIntegrandDef]
     rw [norm_mul, ← ofReal_neg, norm_exp_ofReal_mul_I, mul_one]
-  have h1 : Integrable (fun t : ℝ ↦ ((1 + |t|) ^ 2)⁻¹) := by
-    have := integrable_one_add_norm (E := ℝ) (μ := volume) (r := 2) (by norm_num [Module.finrank_self])
-    refine this.congr (Filter.Eventually.of_forall fun t ↦ ?_)
-    simp only [Real.norm_eq_abs]
-    rw [Real.rpow_neg (by positivity), Real.rpow_two]
   have hProductEstimate : Integrable (fun t : ι → ℝ ↦ ∏ i, ((1 + |t i|) ^ 2)⁻¹) :=
-    Integrable.fintype_prod (f := fun _ t ↦ ((1 + |t|) ^ 2)⁻¹) (fun _ ↦ h1)
+    Integrable.fintype_prod (f := fun _ t ↦ ((1 + |t|) ^ 2)⁻¹) (fun _ ↦ (by
+    have := integrable_one_add_norm (E := ℝ) (μ := volume) (r := 2) (by norm_num [Module.finrank_self])
+    simp_all))
   have hFi :=
     (hProductEstimate.const_mul C).mono' hF.aestronglyMeasurable (ae_of_all _ hC)
   have hIntegrability :=
@@ -1012,8 +931,7 @@ theorem fourierCoeff_periodization_eq_integral {ι} [Fintype ι] (F : (ι → �
     have : (-((2 * Real.pi * ∑ i, (n i : ℝ) * (u + fun i ↦ (k i : ℝ)) i : ℝ) : ℂ) * I) =
         -((2 * Real.pi * ∑ i, (n i : ℝ) * u i : ℝ) : ℂ) * I +
           ((-(∑ i, n i * k i) : ℤ) : ℂ) * (2 * Real.pi * I) := by
-      simp only [Pi.add_apply, mul_add, sum_add_distrib]
-      push_cast
+      simp [mul_add, sum_add_distrib]
       ring
     rw [this, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
   have hchar : ∀ x : ι → ℝ, mFourier (-n) (fun i ↦ (x i : UnitAddCircle)) =
@@ -1021,11 +939,9 @@ theorem fourierCoeff_periodization_eq_integral {ι} [Fintype ι] (F : (ι → �
     intro x
     simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_coe_apply]
     rw [← exp_sum]
-    congr 1
     push_cast
     rw [mul_sum, ← sum_neg_distrib, sum_mul]
-    refine sum_congr rfl fun i _ ↦ ?_
-    ring
+    field_simp
   have hint : ∀ x : ι → ℝ, mFourier (-n) (fun i ↦ (x i : UnitAddCircle)) •
       P (fun i ↦ (x i : UnitAddCircle)) = ∑' k : ι → ℤ, G (x + fun i ↦ (k i : ℝ)) := by
     intro x
@@ -1036,7 +952,7 @@ theorem fourierCoeff_periodization_eq_integral {ι} [Fintype ι] (F : (ι → �
     rw [hper]
     ring
   rw [mFourierCoeff_eq_integral P n 0]
-  simp only [Pi.zero_apply, zero_add]
+  simp 
   refine (integral_congr_ae (ae_of_all _ hint)).trans ?_
   rw [← integral_tsum_of_summable_integral_norm]
   · exact (hasSum_integral_int_cube_translates G hIntegrability).tsum_eq
@@ -1057,10 +973,9 @@ theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (h
   obtain ⟨-, P, hP⟩ := exists_continuous_torus_periodization F hF C hC
   have hc :=
     fourierCoeff_periodization_eq_integral F hF C hC P hP
-  have hsum : Summable (mFourierCoeff (⇑P)) := by
+  have hx := hasSum_mFourier_series_apply_of_summable (by
     rw [show mFourierCoeff (⇑P) = _ from funext hc]
-    exact hs
-  have hx := hasSum_mFourier_series_apply_of_summable hsum
+    simp_all)
     (fun i ↦ (t i : UnitAddCircle))
   rw [hP] at hx
   rw [← hx.tsum_eq]
@@ -1068,13 +983,10 @@ theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (h
   funext n
   rw [hc n, smul_eq_mul]
   congr 1
-  simp only [mFourier, ContinuousMap.coe_mk, fourier_coe_apply]
+  simp [mFourier, fourier_coe_apply]
   rw [← exp_sum]
-  congr 1
-  push_cast
   rw [mul_sum, sum_mul]
-  refine sum_congr rfl fun i _ ↦ ?_
-  ring
+  field_simp
 
 end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
 end

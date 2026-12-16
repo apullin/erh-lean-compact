@@ -28,19 +28,18 @@ lemma scale_class_routing_budget_le {c d j W a t k T P q n : ℕ} (hq : q ≤ W)
       (d + 1) * (3 * c + 2) * (j + 1) ^ 5 * P * W * a * (t + k + 1) := by
   set L := j + 1
   set u := P * a * (t + k + 1) with hu
-  have u1 : 1 ≤ u := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  have u1 : 1 ≤ u := by bound
   have L1 : 1 ≤ L := by omega
-  have hn' : n * (2 + t) ≤ 2 * c * L * u := (Nat.mul_le_mul hn (by omega : 2 + t ≤ 2 * (t + k + 1))).trans_eq (by rw [hu]; ring)
-  have hT' : T ≤ u := hT.trans ((Nat.mul_le_mul_left a (by omega : t + 1 ≤ t + k + 1)).trans ((Nat.le_mul_of_pos_left _ P0).trans_eq (by rw [hu]; ring)))
-  have L5 : L * u ≤ L ^ 5 * u := Nat.mul_le_mul_right u (Nat.le_self_pow (by norm_num) _)
-  have L2 : L ^ 2 * u ≤ L ^ 5 * u := Nat.mul_le_mul_right u (Nat.pow_le_pow_right L1 (by norm_num))
-  have hLu : u ≤ L * u := Nat.le_mul_of_pos_left u L1
+  have hn' : n * (2 + t) ≤ 2 * c * L * u := (Nat.mul_le_mul hn (by omega : 2 + t ≤ 2 * (t + k + 1))).trans_eq (by ring)
+  have hT' : T ≤ u := hT.trans ((Nat.mul_le_mul_left a (by omega : t + 1 ≤ t + k + 1)).trans ((Nat.le_mul_of_pos_left _ P0).trans_eq (by linarith)))
+  have L5 : L * u ≤ L ^ 5 * u := by grind
+  have L2 : L ^ 2 * u ≤ L ^ 5 * u := by grind
+  have hLu := Nat.le_mul_of_pos_left u L1
   calc _ ≤ W * ((1 + 2 * c) * (L ^ 5 * u)) + (W * (c * (L ^ 5 * u)) + d * L ^ 4 * W * ((2 * c + 2) * (L * u))) :=
-        Nat.add_le_add (Nat.mul_le_mul hq (by nlinarith [Nat.mul_le_mul_left (2 * c) L5])) (Nat.add_le_add (Nat.mul_le_mul hq
-          (le_of_eq_of_le (by rw [hu]; ring) (Nat.mul_le_mul_left c L2))) (Nat.mul_le_mul_left _ (by nlinarith)))
-    _ = ((1 + 3 * c) + d * (2 * c + 2)) * (L ^ 5 * W * u) := by ring
-    _ ≤ (d + 1) * (3 * c + 2) * (L ^ 5 * W * u) := Nat.mul_le_mul_right _ (by nlinarith)
-    _ = _ := by rw [hu]; ring
+        Nat.add_le_add (Nat.mul_le_mul hq (by nlinarith)) (Nat.add_le_add (Nat.mul_le_mul hq
+          (le_of_eq_of_le (by ring) (Nat.mul_le_mul_left c L2))) (Nat.mul_le_mul_left _ (by nlinarith)))
+    _ ≤ (d + 1) * (3 * c + 2) * (L ^ 5 * W * u) := by grind
+    _ = _ := by ring
 
 /-- Bounded local circuits reduce grouped pairings through two stage status transfer or weight class compaction. -/
 lemma circuit_grouped_pairing_reduction : ∃ c, ∀ (T W a j k κ : ℕ) (Q J StatusCodeIndex Kv : Type) [Fintype Q] [Fintype J] [Fintype StatusCodeIndex] [Fintype Kv],
@@ -65,12 +64,15 @@ lemma circuit_grouped_pairing_reduction : ∃ c, ∀ (T W a j k κ : ℕ) (Q J S
     fun x p => unitStep (IsScaleClass a κ (wt fun i => x p.1 (p.2, i, generated_subspace_action)))
   refine ⟨Q₁, J₁, inferInstance, inferInstance, fun S => ExceptionalInteractionIndex fun p => unitStep (IsScaleClass a κ (wt fun i => S (p.1, p.2, i))),
     fun x g p => activeFiberSum (fl x) (ν (fl x)) (fun r => Y (fun i => x r.1 (r.2, i)) p.2) (g, p.1), ?_, ?_, ?_, ?_, ?_⟩
-  · exact d1.trans (by gcongr; nlinarith)
-  · exact one_le_y_param.trans (by gcongr; nlinarith)
+  · exact d1.trans (by gcongr
+                       nlinarith)
+  · exact one_le_y_param.trans (by gcongr
+                                   nlinarith)
   · intro S hS
     apply d2
-    have := scaled_weight_class_count_le (κ := κ) a0 (show card (BinaryCube T) * card Q ≤ W * 2 ^ T by simp; nlinarith [Nat.mul_le_mul_left (2 ^ T) hQ]) S (by rwa [← Nat.mul_assoc])
-    rwa [← Nat.mul_assoc] at this
+    have := scaled_weight_class_count_le (κ := κ) a0 (show card (BinaryCube T) * card Q ≤ W * 2 ^ T by simp
+                                                                                                       nlinarith) S (by linarith)
+    linarith
   · intro x hG
     have key := prod_active_fiber_kernel_eq (P := BinaryCube T × Q₁) (d3 (fl x) hG) (fun r => Y fun i => x r.1 (r.2, i)) digitProductMeasure
       (pairing_indicator_eq_one_if_inactive (x := (0 : J₁ × GadgetAuxiliaryCoordinate StatusCodeIndex Kv → F)) fun i => by simp)
@@ -88,14 +90,14 @@ lemma circuit_grouped_pairing_reduction : ∃ c, ∀ (T W a j k κ : ℕ) (Q J S
     refine translation_presentation_mono_congr (translation_presentation_sum_bits h) ?_ fun x => (ValuationComparisonCircuits.sum_indicator_eq_left_apply (fun g batchWitnessCoord => Sum.elim
       (fun _ => unitStep (IsScaleClass a κ (wt fun i => x g (.inl (batchWitnessCoord.1, i, generated_subspace_action))))) (Y fun i => x g (.inl (batchWitnessCoord.1, i))) batchWitnessCoord.2)
       fun b => ⟨fun ⟨hA', hD'⟩ => ?_, fun ⟨hb, hG, integerNodeProjectiveConv⟩ => ?_⟩).symm
-    · have := scale_class_routing_budget_le (c := c) (d := d) (k := k) (P := 2 ^ j) hQ (one_le_y_param.trans (by gcongr <;> omega)) hT a0 (by positivity)
-      simp only [Fintype.card_prod, Fintype.card_sum, Fintype.card_unit, Fintype.card_bool]
+    · have := scale_class_routing_budget_le (c := c) (d := d) (k := k) (P := 2 ^ j) hQ (one_le_y_param.trans (by gcongr)) hT a0 (by positivity)
+      simp 
       linarith
     · obtain rfl : b = fun g batchWitnessCoord => Sum.elim (fun _ => unitStep (IsScaleClass a κ (wt fun i => x g (.inl (batchWitnessCoord.1, i, generated_subspace_action))))) (Y fun i => x g (.inl (batchWitnessCoord.1, i))) batchWitnessCoord.2 :=
         funext fun g => funext fun batchWitnessCoord => congrFun (hA' g batchWitnessCoord.1) batchWitnessCoord.2
-      exact ⟨rfl, hD'.1, funext fun g => funext fun p => hD'.2 g p.1 p.2⟩
+      bound
     · subst hb
-      exact ⟨fun g q => funext fun o => by cases o <;> rfl, hG,
+      exact ⟨fun g q => funext fun o => by simp, hG,
         fun g q m => congrFun (congrFun integerNodeProjectiveConv g) (q, m)⟩
 end ScaleClassSupport
 open ScaleClassSupport
@@ -108,7 +110,8 @@ private lemma poly_six_mul_two_pow_le (j : ℕ) : (j + 1) ^ 6 * 2 ^ j ≤ 64 * 8
       | succ n hn ih => nlinarith [Nat.mul_le_mul hn hn, pow_succ 2 n]
   calc _ = ((j + 1) ^ 3) ^ 2 * 2 ^ j := by ring
     _ ≤ (8 * 2 ^ j) ^ 2 * 2 ^ j := by gcongr
-    _ = 64 * 8 ^ j := by rw [show (8 : ℕ) = 2 ^ 3 by rfl, ← pow_mul, mul_comm 3, pow_mul]; ring
+    _ = 64 * 8 ^ j := by rw [show (8 : ℕ) = 2 ^ 3 by rfl, ← pow_mul, mul_comm 3, pow_mul]
+                         ring
 
 private lemma prod_scale_class_indicators_eq {a j n : ℕ} (h : n ≤ 2 ^ j * a) {J StatusCodeIndex Kv : Type} (y : J × ScaleClassSupport.GadgetAuxiliaryCoordinate StatusCodeIndex Kv → F) :
     (∏ κ : Fin (j + 1), if IsScaleClass a κ n then digitProductMeasure y else 1) = digitProductMeasure y := by
@@ -116,7 +119,7 @@ private lemma prod_scale_class_indicators_eq {a j n : ℕ} (h : n ≤ 2 ^ j * a)
   unfold digitProductMeasure unitStep
   split_ifs
   · simp
-  · exact prod_eq_zero (mem_univ κ) (by simp [hκ])
+  · exact prod_eq_zero (mem_univ κ) (by simp_all)
 
 /-- An auxiliary circuit reduces a grouped pairing to the product of its compacted scale classes under a global activity bound. -/
 theorem exists_scale_class_grouped_reduction : ∃ c, ∀ (T W a j k : ℕ) (Q J StatusCodeIndex Kv : Type) [Fintype Q] [Fintype J] [Fintype StatusCodeIndex] [Fintype Kv],
@@ -137,32 +140,33 @@ theorem exists_scale_class_grouped_reduction : ∃ c, ∀ (T W a j k : ℕ) (Q J
     refine ⟨Empty, Empty, inferInstance, inferInstance, fun _ => True, by simp, by simp, fun _ _ => trivial, ?_⟩
     refine HasAuxiliaryCircuitReduction.mono (s := 0) (α := 0) (a := 0) ?_ (Nat.zero_le _) le_rfl (Nat.zero_le _)
     convert HasAuxiliaryCircuitReduction.comp (T := T) (g := groupedPairingIndicator (Q := Empty) (J := Empty) (StatusCodeIndex := Fin j ⊕ StatusCodeIndex) (Kv := Kv))
-      (fun (_ : Q × J × ScaleClassSupport.GadgetAuxiliaryCoordinate StatusCodeIndex Kv → F) k => k.1.elim)
+      (fun _ k => k.1.elim)
       (fun k => k.1.elim) using 1
     funext x
-    simp [groupedPairingIndicator, prop_indicator_true_eq_one]
+    simp [groupedPairingIndicator]
     exact prod_eq_one fun g _ => prod_eq_one fun q _ => pairing_indicator_eq_one_if_inactive fun i => (hSideCondition.false (q, i)).elim
   have hClassCountLeGroupWidth : 2 ^ j ≤ W := le_trans (Nat.pow_le_pow_right two_pos (by omega)) hW
-  have a0 : 0 < a := Nat.pos_of_ne_zero fun h => by
-    have : 0 < card J := Fintype.card_pos_iff.mpr ⟨hSideCondition.some.2⟩
-    simp [h] at shift_scale_tendsto_atTop; omega
+  have a0 : 0 < a := by grind
   have hTerminalRelation := poly_six_mul_two_pow_le j
   choose Q₁ J₁ hAdditionalComparison hReversedIntervalIdentity G Z hQ₁ hJ₁ hG integerNodeProjectiveConv hRepresentativeSubset using fun κ : Fin (j + 1) =>
     hb T W a j k κ Q J StatusCodeIndex Kv hQ shift_scale_tendsto_atTop ha a0 κ.is_le hW hWidthOrHeightUpperBound hAuxiliaryGrowthCondition
   have hN : ∀ κ : Fin (j + 1), 2 ^ (j - κ) * card (J₁ κ) ≤ digitAddressProfile * (j + 1) * 2 ^ j * a := fun κ => by
     have e : 2 ^ (j - κ) * 2 ^ (κ : ℕ) = 2 ^ j := by rw [← pow_add, Nat.sub_add_cancel κ.is_le]
-    calc _ ≤ 2 ^ (j - κ) * (digitAddressProfile * (j + 1) * 2 ^ (κ : ℕ) * a) := Nat.mul_le_mul_left _ (hJ₁ κ)
-      _ = _ := by rw [← e]; ring
-  choose m ρ hm hρ using fun κ : Fin (j + 1) =>
+    calc _ ≤ 2 ^ (j - κ) * (digitAddressProfile * (j + 1) * 2 ^ (κ : ℕ) * a) := by bound
+      _ = _ := by grind
+  choose m ρ hm hρ using fun κ =>
     ScaleClassSupport.exists_tagged_group_packing (Q := Q₁ κ) (StatusCodeIndex := StatusCodeIndex) (Kv := Kv) κ.is_le (hN κ)
   refine ⟨Σ κ : Fin (j + 1), Fin (m κ), Fin (digitAddressProfile * (j + 1) * 2 ^ j * a), inferInstance, inferInstance,
     fun S => ∀ κ, G κ S, ?_, ?_, fun S hS κ => hG κ S hS, ?_⟩
-  · rw [Fintype.card_fin]; gcongr; nlinarith
+  · rw [Fintype.card_fin]
+    grind
   · rw [Fintype.card_sigma, mul_sum]
     calc _ ≤ ∑ _κ : Fin (j + 1), (digitAddressProfile + 1) * (j + 1) ^ 3 * W :=
-          sum_le_sum fun κ _ => by simp; nlinarith [hm κ, hQ₁ κ, Nat.le_mul_of_pos_left W (by positivity : 0 < (j + 1) ^ 3)]
-      _ = (digitAddressProfile + 1) * (j + 1) ^ 4 * W := by simp; ring
-      _ ≤ 128 * (digitAddressProfile + 1) ^ 2 * (j + 1) ^ 4 * W := by gcongr; nlinarith
+          sum_le_sum fun κ _ => by simp
+                                   nlinarith [hm κ, hQ₁ κ, Nat.le_mul_of_pos_left W (by positivity : 0 < (j + 1) ^ 3)]
+      _ = (digitAddressProfile + 1) * (j + 1) ^ 4 * W := by simp
+                                                            ring
+      _ ≤ 128 * (digitAddressProfile + 1) ^ 2 * (j + 1) ^ 4 * W := by grind
   ·
     refine ⟨Σ κ : Fin (j + 1), Q₁ κ × J₁ κ × ScaleClassSupport.GadgetAuxiliaryCoordinate StatusCodeIndex Kv, inferInstance, fun x => unitStep ((∀ κ, G κ fun p =>
       x p.1 (.inl (p.2.1, p.2.2, ScaleClassSupport.generated_subspace_action))) ∧ (fun h i => x h (.inr i)) = fun g p => Z p.1 (fun h i => x h (.inl i)) g p.2),
@@ -171,36 +175,39 @@ theorem exists_scale_class_grouped_reduction : ∃ c, ∀ (T W a j k : ℕ) (Q J
       calc _ ≤ ∑ _κ : Fin (j + 1), digitAddressProfile ^ 2 * (j + 1) ^ 4 * W * a * (2 * (card StatusCodeIndex + card Kv + 1)) :=
             sum_le_sum fun κ _ => by
               rw [Fintype.card_prod, Fintype.card_prod, ← mul_assoc]
-              exact Nat.mul_le_mul (Nat.le_of_mul_le_mul_left (c := 2 ^ (κ : ℕ)) (le_of_eq_of_le (by ring) ((Nat.mul_le_mul (hQ₁ κ) (hJ₁ κ)).trans_eq (by ring))) (by positivity)) (by simp; omega)
-        _ = (j + 1) ^ 5 * (2 * digitAddressProfile ^ 2 * W * a * (card StatusCodeIndex + card Kv + 1)) := by simp; ring
+              exact Nat.mul_le_mul (Nat.le_of_mul_le_mul_left (c := 2 ^ (κ : ℕ)) (le_of_eq_of_le (by ring) ((Nat.mul_le_mul (hQ₁ κ) (hJ₁ κ)).trans_eq (by ring))) (by positivity)) (by simp
+                                                                                                                                                                                       omega)
+        _ = (j + 1) ^ 5 * (2 * digitAddressProfile ^ 2 * W * a * (card StatusCodeIndex + card Kv + 1)) := by simp
+                                                                                                             ring
         _ ≤ 64 * 8 ^ j * (2 * (digitAddressProfile + 1) ^ 2 * W * a * (card StatusCodeIndex + card Kv + 1)) := by
           gcongr
           all_goals first | omega | exact ((Nat.pow_le_pow_right (Nat.succ_pos j) (by norm_num : 5 ≤ 6)).trans (Nat.le_mul_of_pos_right _ (by positivity))).trans hTerminalRelation
         _ = _ := by ring
-    · have H := HasProgrammedValuationFamily.finiteProduct fun κ : Fin (j + 1) => (HasProgrammedValuationFamily.ofSubspaceFamily (I := Unit) (hRepresentativeSubset κ)).reindexSubspace
+    · have H := HasProgrammedValuationFamily.finiteProduct fun κ => (HasProgrammedValuationFamily.ofSubspaceFamily (I := Unit) (hRepresentativeSubset κ)).reindexSubspace
         (Sum.map id fun p => (⟨κ, p⟩ : Σ κ : Fin (j + 1), Q₁ κ × J₁ κ × ScaleClassSupport.GadgetAuxiliaryCoordinate StatusCodeIndex Kv))
       refine H.mono ?_ (by simp) fun _ x => ?_
-      · simp only [Fintype.card_fin]
+      · simp 
         calc _ = (j + 1) ^ 6 * 2 ^ j * (digitAddressProfile * W * a * (card StatusCodeIndex + card Kv + k + 1)) := by ring
-          _ ≤ 64 * 8 ^ j * (2 * (digitAddressProfile + 1) ^ 2 * W * a * (card StatusCodeIndex + card Kv + k + 1)) := by gcongr; nlinarith
+          _ ≤ 64 * 8 ^ j * (2 * (digitAddressProfile + 1) ^ 2 * W * a * (card StatusCodeIndex + card Kv + k + 1)) := by gcongr
+                                                                                                                        nlinarith
           _ = _ := by ring
       · rw [prod_prop_indicator]
         refine prop_indicator_congr_iff ?_
-        simp only [Sum.map_inl, Sum.map_inr, id, funext_iff, Sigma.forall, forall_and]
-        exact and_congr_right fun _ => forall_swap
+        simp only [Sum.map_inr, id, funext_iff, forall_and]
+        bound
     · intro q
       rcases h : ρ q.1.1 (q.1.2, q.2.1, q.2.2) with v | p
       · exact ⟨.inl (hSideCondition.some.1, hSideCondition.some.2, ScaleClassSupport.generated_subspace_action), fun _ => v, fun y => by simp [h]⟩
-      · exact ⟨.inr ⟨q.1.1, p⟩, id, fun y => by simp [h]⟩
-    · show _ = ∑ u, unitStep (_ ∧ u = _) * _
-      by_cases hx : ∀ κ, G κ fun p => x p.1 (p.2.1, p.2.2, ScaleClassSupport.generated_subspace_action) <;> simp [hx, unitStep]
+      · exact ⟨.inr ⟨q.1.1, p⟩, id, fun y => by grind⟩
+    · by_cases hx : ∀ κ, G κ fun p => x p.1 (p.2.1, p.2.2, ScaleClassSupport.generated_subspace_action) <;> simp [hx, unitStep]
       symm
       calc _ = ∏ g, ∏ κ, ∏ b : Fin (m κ), digitProductMeasure (fun p => (ρ κ (b, p)).elim id (Z κ x g)) :=
             prod_congr rfl fun g _ => Fintype.prod_sigma _
-        _ = ∏ κ, groupedPairingIndicator (Z κ x) := by simp only [hρ]; exact prod_comm
+        _ = ∏ κ, groupedPairingIndicator (Z κ x) := by simp [hρ]
+                                                       exact prod_comm
         _ = groupedPairingIndicator x := by
             rw [prod_congr rfl fun κ _ => integerNodeProjectiveConv κ x (hx κ), prod_comm]
-            refine prod_congr rfl fun g _ => (prod_comm).trans (prod_congr rfl fun q _ => prod_scale_class_indicators_eq ?_ _)
+            refine prod_congr rfl fun g _ => prod_comm.trans (prod_congr rfl fun q _ => prod_scale_class_indicators_eq ?_ _)
             exact (card_filter_le _ _).trans (card_univ.trans_le shift_scale_tendsto_atTop)
 end
 namespace IsGridStep
@@ -211,20 +218,19 @@ lemma cut_rank_sum_of_normalized_bounds {PairingSlotIndex Λ A IsNormalizedCoord
     (hb : ∀ ν, HasSplitLogRankBound sd (b ν) fun z => ∑ a, unitStep (nm z a = ν) * G z a) (P : (PairingSlotIndex → Λ → F) → (PairingSlotIndex → A) → Prop)
     (hP : ∀ z a z' a', (∀ t, nm (z t) (a t) = nm (z' t) (a' t)) → P z a → P z' a') {B : ℝ}
     (hB : ∀ z a, P z a → (∀ t, G (z t) (a t) ≠ 0) → ∑ t, b (nm (z t) (a t)) ≤ B) :
-    HasSplitLogRankBound (fun p : PairingSlotIndex × Λ => sd p.2) (B + (card PairingSlotIndex * card IsNormalizedCoordinateModel : ℕ)) fun z =>
+    HasSplitLogRankBound (fun p => sd p.2) (B + (card PairingSlotIndex * card IsNormalizedCoordinateModel : ℕ)) fun z =>
       ∑ a : PairingSlotIndex → A, unitStep (P (fun t l => z (t, l)) a) * ∏ t, G (fun l => z (t, l)) (a t) := by
   let HasSpliceMaskSupport := fun ν : PairingSlotIndex → IsNormalizedCoordinateModel → F =>
     ∃ z a, (∀ t, nm (z t) (a t) = ν t) ∧ P z a ∧ ∀ t, G (z t) (a t) ≠ 0
-  have one : ∀ ν, HasSplitLogRankBound (fun p : PairingSlotIndex × Λ => sd p.2) B fun z => unitStep (HasSpliceMaskSupport ν) *
+  have one : ∀ ν, HasSplitLogRankBound (fun p => sd p.2) B fun z => unitStep (HasSpliceMaskSupport ν) *
       ∏ t, ∑ a, unitStep (nm (fun l => z (t, l)) a = ν t) * G (fun l => z (t, l)) a := fun ν => by
     by_cases hν : HasSpliceMaskSupport ν
-    · obtain ⟨z, a, e, p, g⟩ := id hν
-      refine ((HasSplitLogRankBound.finiteProduct fun t => (hb (ν t)).reindexSubspace (t, ·) fun _ => rfl).mono ?_).congr fun _ => by
-        rw [prop_indicator_eq_one_of hν, one_mul]
-      simpa only [e] using hB z a p g
-    · exact HasSplitLogRankBound.inducedConstruction.congr fun _ => by rw [prop_indicator_eq_zero_of_not hν, zero_mul]
+    · refine ((HasSplitLogRankBound.finiteProduct fun t => (hb (ν t)).reindexSubspace (t, ·) fun _ => rfl).mono ?_).congr fun _ => by
+        simp_all
+      grind
+    · exact HasSplitLogRankBound.inducedConstruction.congr fun _ => by simp_all
   refine (HasSplitLogRankBound.shiftedFiltrationWindow (by simp [← pow_mul, mul_comm]) one).congr fun z => ?_
-  simp only [← sum_prod_dependent_assignments, mul_sum, prod_mul_distrib, prod_prop_indicator, ← funext_iff]
+  simp [← sum_prod_dependent_assignments, mul_sum, prod_mul_distrib, prod_prop_indicator, ← funext_iff]
   rw [sum_comm]
   refine sum_congr rfl fun a _ => ?_
   simp only [mul_left_comm (unitStep (HasSpliceMaskSupport _)), sum_indicator_eq_left_apply]
@@ -242,7 +248,7 @@ def readPairingCopy (x : BinaryCube T → Q × Λ ⊕ Bool × Q × S → F) (t :
 
 /-- A cut rank bound on a copied pairing array gives a matrix rank deficit on the selected payload side. -/
 lemma slice_bound_to_rank_deficit [Fintype Q] [Fintype S] {Δ : ℕ} {B : ℝ} {Φ : ((BinaryCube T × Q) × (Λ ⊕ Bool × S) → F) → ValuationLaurentAlgebra} (c : Bool)
-    (H : HasSplitLogRankBound (fun p => Sum.elim (fun _ => false) (fun q : Bool × S => q.1 == c) p.2) B Φ)
+    (H : HasSplitLogRankBound (fun p => Sum.elim (fun _ => false) (fun q => q.1 == c) p.2) B Φ)
     (hB : B ≤ (card (Q × S) * 2 ^ T : ℕ) - Δ) :
     HasSeparationRankBound (card (BinaryCube T → Q × S → F) / 2 ^ Δ) (fun (q : (BinaryCube T → Q × Λ → F) × (BinaryCube T → Q × S → F)) b =>
       Φ fun p => readPairingCopy (ofWeightedSteps q.1 (cond c q.2 b) (cond c b q.2)) p.1 p.2) := by
@@ -259,7 +265,7 @@ lemma rewrite_remove_large_cut_deficit [Fintype Q] [Fintype Λ] [Fintype S] {A I
     (nm : (Λ ⊕ Bool × S → F) → A → IsNormalizedCoordinateModel → F) (b : (IsNormalizedCoordinateModel → F) → Bool → ℝ)
     (hG : ∀ z a, HasValuationSupportIn 0 i (G z a) ∧ radialNorm IsBiorthogonalPair.D (G z a) ≤ 2 ^ m) (hA : card A ≤ 2 ^ m')
     (hc : c + card (BinaryCube T × Q) * (m' + m) ≤ h)
-    (hb : ∀ ν c, HasSplitLogRankBound (Sum.elim (fun _ => false) fun q : Bool × S => q.1 == c) (b ν c)
+    (hb : ∀ ν c, HasSplitLogRankBound (Sum.elim (fun _ => false) fun q => q.1 == c) (b ν c)
       fun z => ∑ a, unitStep (nm z a = ν) * G z a)
     (EncodedInteraction ExceptionalInteractionIndex : (BinaryCube T × Q → Λ ⊕ Bool × S → F) → (BinaryCube T × Q → A) → Prop)
     (hP : ∀ z a z' a', (∀ t, nm (z t) (a t) = nm (z' t) (a' t)) → (EncodedInteraction z a → EncodedInteraction z' a') ∧ (ExceptionalInteractionIndex z' a' → ExceptionalInteractionIndex z a))
@@ -275,7 +281,7 @@ lemma rewrite_remove_large_cut_deficit [Fintype Q] [Fintype Λ] [Fintype S] {A I
   let P := fun c z a => EncodedInteraction z a ∧ ¬ ExceptionalInteractionIndex z a ∧ sd z a = c
   have cut := fun c => slice_bound_to_rank_deficit (Δ := IsBiorthogonalPair.Δ) c (cut_rank_sum_of_normalized_bounds G nm (b · c) (hb · c) (P c)
     (B := (card (Q × S) * 2 ^ T : ℕ) - IsBiorthogonalPair.Δ - (card (BinaryCube T × Q) * card IsNormalizedCoordinateModel : ℕ))
-    (fun z a z' a' e p => ⟨(hP _ _ _ _ e).1 p.1, mt (hP _ _ _ _ e).2 p.2.1, by simpa only [sd, e] using p.2.2⟩)
+    (fun z a z' a' e p => ⟨(hP _ _ _ _ e).1 p.1, mt (hP _ _ _ _ e).2 p.2.1, by grind⟩)
     fun z a p g => by
       have := hB z a p.1 p.2.1 g
       have e := p.2.2
@@ -289,7 +295,7 @@ lemma rewrite_remove_large_cut_deficit [Fintype Q] [Fintype Λ] [Fintype S] {A I
     refine (valuation_radial_norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ ((2 ^ m) ^ card (BinaryCube T × Q)) fun y _ => ?_).trans ?_)
     · refine valuation_radial_norm_mul_le.trans ((mul_le_of_le_one_left (radial_norm_nonneg _ _) (valuation_norm_prop_indicator_le_one _)).trans ?_)
       refine (valuation_radial_norm_prod_le _ _).trans ((prod_le_prod₀ (fun _ _ => radial_norm_nonneg _ _) fun _ _ => (hG _ _).2).trans_eq ?_)
-      rw [prod_const, card_univ]
+      simp
     · rw [card_univ, card_finite_function_space, nsmul_eq_mul, mul_comm _ (m' + m), pow_mul, pow_add, mul_pow]
       gcongr
       exact_mod_cast Nat.pow_le_pow_left hA _
@@ -297,7 +303,7 @@ lemma rewrite_remove_large_cut_deficit [Fintype Q] [Fintype Λ] [Fintype S] {A I
     (rightRankCorrection := fun z a a' => ∑ y, unitStep (P true (readPairingCopy (ofWeightedSteps z a a')) y) * ∏ t, G (readPairingCopy (ofWeightedSteps z a a') t) (y t)) hF
     (fun z a a' => ?_) (fun _ _ _ => ⟨hSupportIn _ _, hSupportIn _ _, hSupportIn _ _⟩) (fun _ _ _ => ⟨hLimitModelEquiv _ _, hLimitModelEquiv _ _⟩) hc (cut false).swap
     (cut true)
-  simp only [← sum_add_distrib, ← add_mul]
+  simp [← sum_add_distrib, ← add_mul]
   refine sum_congr rfl fun y _ => ?_
   generalize readPairingCopy (ofWeightedSteps z a a') = x
   by_cases h1 : EncodedInteraction x y <;> by_cases h2 : ExceptionalInteractionIndex x y <;> cases h3 : sd x y <;> simp [P, h1, h2, h3]
@@ -310,7 +316,8 @@ lemma box_mono_same_level_shift [Val] {T : ℕ} {ι : Type} [Fintype ι] {IsBior
     Box IsBiorthogonalPair h i q f := by
   obtain ⟨S, _, B, hS, hB, hn, hr⟩ := H
   refine ⟨S, inferInstance, B, hS.trans h4, hB.mono h2 h3 fun _ _ => rfl, fun x => ⟨(hn x).1.trans
-    (pow_le_pow_right₀ one_le_two (Nat.mul_le_mul_right _ h1)), e ▸ (hn x).2⟩, fun c hc => e ▸ hr c (by have := Nat.mul_le_mul_right (2 ^ T) h1; omega)⟩
+    (pow_le_pow_right₀ one_le_two (Nat.mul_le_mul_right _ h1)), e ▸ (hn x).2⟩, fun c hc => e ▸ hr c (by have := Nat.mul_le_mul_right (2 ^ T) h1
+                                                                                                        omega)⟩
 
 /-- Large total activity and small status weights force the sum of cut bounds below the prescribed deficit threshold. -/
 lemma sum_cut_bounds_le_of_activity {PairingSlotIndex : Type} [Fintype PairingSlotIndex] {b : PairingSlotIndex → ℝ} {act fl : PairingSlotIndex → ℕ} {S : ℝ} {N w x σ rowCapacity Δ ν : ℕ}
@@ -318,11 +325,10 @@ lemma sum_cut_bounds_le_of_activity {PairingSlotIndex : Type} [Fintype PairingSl
     (hfl : ∑ t, fl t ≤ 4 * σ) (hσ : 8 * (x + 2) * σ ≤ rowCapacity) (hCoordinateCardBudget : card PairingSlotIndex * N ≤ rowCapacity) (hΔ : Δ ≤ rowCapacity * w)
     (hν : ν ≤ rowCapacity * w) : ∑ t, b t ≤ 2 * (card PairingSlotIndex * S - Δ - ν) := by
   have h1 := sum_le_sum fun t (_ : t ∈ univ) => hb t
-  simp only [sum_add_distrib, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, ← sum_div, ← sum_mul, ← mul_sum] at h1
+  simp [sum_add_distrib, sum_sub_distrib, card_univ, nsmul_eq_mul, ← sum_div, ← sum_mul, ← mul_sum] at h1
   rify at hact hfl hσ hCoordinateCardBudget hΔ hν
   have hw : (0 : ℝ) ≤ w := by positivity
-  nlinarith [mul_le_mul_of_nonneg_right hact hw, mul_le_mul_of_nonneg_left hfl (by positivity : (0 : ℝ) ≤ 2 * (x + 2) * w),
-    mul_le_mul_of_nonneg_right hσ hw, mul_le_mul_of_nonneg_right hCoordinateCardBudget hw]
+  nlinarith [mul_le_mul_of_nonneg_right hact hw, mul_le_mul_of_nonneg_left hfl (by positivity : (0 : ℝ) ≤ 2 * (x + 2) * w)]
 
 variable {X A₁ A₂ Y : Type}
 
@@ -333,7 +339,7 @@ def embedGroupedTransferCoord (e : Q → X → Y) (q : Q) : (X ⊕ A₁) ⊕ A�
   Sum.elim (Sum.elim (fun v => .inl (e q v)) fun j => .inr (q, .inl j)) fun j => .inr (q, .inr j)
 lemma read_grouped_transfer_coord (e : Q → X → Y) (q : Q) (y : Y → F) (u : Q × (A₁ ⊕ A₂) → F) :
     (fun v => Sum.elim y u (embedGroupedTransferCoord e q v)) = unitIntervalQuotient (fun v => y (e q v)) fun j => u (q, j) := by
-  funext v; rcases v with (v | j) | j <;> rfl
+  aesop
 
 lemma sum_curry_grouped_arrays {A : Type} [Fintype Q] [Fintype A] (f : (BinaryCube T × Q → A → F) → ValuationLaurentAlgebra) :
     ∑ u : BinaryCube T → Q × A → F, f (fun t j => u t.1 (t.2, j)) = ∑ y, f y :=
@@ -347,18 +353,15 @@ def EncodedInteraction {PairingSlotIndex A DigitFiltration : Type} [Fintype Pair
 lemma circuit_grouped_transfer_with_caps [Val] [Fintype Q] {DigitFiltration : Type} [Fintype DigitFiltration] {s : ℕ} {embeddedTransferKernel : ((X ⊕ A₁) ⊕ A₂ → F) → ValuationLaurentAlgebra} (h : HasValuationPresentation s embeddedTransferKernel)
     (e : Q → X → Y) (fl : Bool × Bool → DigitFiltration → A₁ ⊕ A₂) (σ : ℕ) (hT : card (Q × DigitFiltration) ≤ 2 ^ T) :
     HasProgrammedTranslationPresentation (4 * (10 ^ 5 * (card (Q × DigitFiltration) + (T + 1) ^ 2)) + card Q * s) 0
-      fun x : BinaryCube T → Y ⊕ Q × (A₁ ⊕ A₂) → F => unitStep (EncodedInteraction fl σ fun (t : BinaryCube T × Q) j => x t.1 (.inr (t.2, j))) *
+      fun x => unitStep (EncodedInteraction fl σ fun (t : BinaryCube T × Q) j => x t.1 (.inr (t.2, j))) *
         ∏ t : BinaryCube T × Q, embeddedTransferKernel fun v => x t.1 (embedGroupedTransferCoord e t.2 v) := by
   have hb : HasProgrammedValuationFamily _ _ fun (_ : Unit) (x : BinaryCube T → Y ⊕ Q × (A₁ ⊕ A₂) → F) =>
         ∏ c : Bool × Bool, unitStep (∑ g, wt (fun k : Q × DigitFiltration => x g (.inr (k.1, fl c k.2))) ≤ σ) :=
     HasProgrammedValuationFamily.finiteProduct fun c => HasProgrammedValuationFamily.ofSubspaceFamily (presentation_cube_hamming_weight_le (fun _ => ⟨_, id, fun _ => rfl⟩) σ hT)
-  have hl : HasProgrammedValuationFamily _ _ fun (_ : Unit) (x : BinaryCube T → Y ⊕ Q × (A₁ ⊕ A₂) → F) =>
-      ∏ g, ∏ q, embeddedTransferKernel fun v => x g (embedGroupedTransferCoord e q v) := HasProgrammedValuationFamily.localExpansion (presentation_prod_uniform_size fun q => valuation_presentation_reindex h (embedGroupedTransferCoord e q))
-  refine (hb.mul hl).mono (by simp) (by simp) fun _ x => ?_
+  refine (hb.mul (HasProgrammedValuationFamily.localExpansion (presentation_prod_uniform_size fun q => valuation_presentation_reindex h (embedGroupedTransferCoord e q)))).mono (by simp) (by simp) fun _ x => ?_
   rw [EncodedInteraction, ← prod_prop_indicator]
   congr 1
-  · refine prod_congr rfl fun c _ => prop_indicator_congr_iff ?_
-    simp only [Fintype.sum_prod_type, weight_prod_eq_sum_fiber_weights]
+  · simp [Fintype.sum_prod_type, weight_prod_eq_sum_fiber_weights]
   · rw [Fintype.prod_prod_type]
 
 theorem circuit_grouped_pairing_reduction [Val] {IsBiorthogonalPair : Frame} {h i x w s C E N k τ W σ m : ℕ} {p : ValuationSplitBounds} {p' : ValuationBoxBudget}
@@ -382,15 +385,17 @@ theorem circuit_grouped_pairing_reduction [Val] {IsBiorthogonalPair : Frame} {h 
     Nat.mul_le_mul hQ (hA.trans (by gcongr))
   have fieldConstant : card Q * (C * N * (s + w)) ≤ W * (E * N * (s + w)) := Nat.mul_le_mul hQ (by gcongr)
   have cF : card Q * card DigitFiltration ≤ W * (E * N) := Nat.mul_le_mul hQ (hFloorLeScaledBeta.trans (by gcongr))
-  have hm' : W * (E * N * (s + w)) ≤ m := (Nat.mul_le_mul_left W (by omega)).trans hm
+  have hm' : W * (E * N * (s + w)) ≤ m := by grind
   have K : ∀ X, card Q * X ≤ m → card (BinaryCube T × Q) * X ≤ m * 2 ^ T := fun X hX => by
     rw [Fintype.card_prod, hCubeCardinality, mul_assoc, mul_comm m]
     exact Nat.mul_le_mul_left _ hX
   let fl : Bool × Bool → DigitFiltration → A₁ ⊕ A₂ := fun c j => cond c.1 (.inr (f₂ c.2 j)) (.inl (f₁ c.2 j))
   have := Nat.mul_le_mul hQ (Nat.mul_le_mul_right (x * w) shift_scale_tendsto_atTop)
   refine box_mono_same_level_shift (Box.of_flat_and_left_projection (m := m) _ (fun v j => r (fun u => v (embedGroupedTransferCoord pairCopyEmbed j.1 u)) j.2)
-    (fun j => by obtain ⟨i₀, φ, hφ⟩ := hr j.2; exact ⟨_, φ, fun v => hφ _⟩)
-    (circuit_grouped_transfer_with_caps hTransferCircuitSize pairCopyEmbed fl σ (by rw [Fintype.card_prod]; exact cF.trans hT)) ?_ ?_ hB)
+    (fun j => by obtain ⟨i₀, φ, hφ⟩ := hr j.2
+                 exact ⟨_, φ, fun v => hφ _⟩)
+    (circuit_grouped_transfer_with_caps hTransferCircuitSize pairCopyEmbed fl σ (by rw [Fintype.card_prod]
+                                                                                    exact cF.trans hT)) ?_ ?_ hB)
     rfl ?_ ?_ le_rfl ?_
   · exact fun y => ⟨PermutationPairingTransfer.norm_indicator_mul.trans ((PermutationPairingTransfer.norm_finset_product_pow_bound fun t => (hLc _).2).trans
       (pow_le_pow_right₀ one_le_two (K _ (fieldConstant.trans hm')))), (IsSignValue.unitStep _).support_in.mul (HasValuationSupportIn.finiteProduct fun t _ => (hLc _).1.mono (by omega) (by omega))⟩
@@ -404,8 +409,10 @@ theorem circuit_grouped_pairing_reduction [Val] {IsBiorthogonalPair : Frame} {h 
         (Nat.mul_le_mul (Nat.mul_le_mul_right _ hC) (by omega)))
       (E2.mono (by gcongr) (by gcongr))
       (hF.subtractProfiles le_rfl (by omega) (by omega))
-      (by rw [Fintype.card_fun, (by simp : card F = 2)]; exact pow_le_pow_right₀ one_le_two (by omega)) hSecondaryRatePos
-      (status_admissible_of_count_le hp (by rw [Fintype.card_prod, hCubeCardinality]; exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hQ)))
+      (by rw [Fintype.card_fun, (by simp : card F = 2)]
+          exact pow_le_pow_right₀ one_le_two (by omega)) hSecondaryRatePos
+      (status_admissible_of_count_le hp (by rw [Fintype.card_prod, hCubeCardinality]
+                                            bound))
       fun q t => readPairingCopy (ofWeightedSteps q.1 q.2.1 q.2.2) t
     have hc3 : c + card (BinaryCube T × Q) * (C * N * w + C * N * (s + w)) ≤ h := by
       have := K (C * N * w + C * N * (s + w)) ((Nat.mul_le_mul hQ (by gcongr)).trans ((Nat.mul_le_mul_left W (Nat.le_add_right _ _)).trans hm))
@@ -416,23 +423,23 @@ theorem circuit_grouped_pairing_reduction [Val] {IsBiorthogonalPair : Frame} {h 
       ((rewrite_remove_large_cut_deficit
         (hF.subtractProfiles (by omega) (by omega) le_rfl) (fun z a => embeddedTransferKernel (unitIntervalQuotient z a) * digitProductMeasure (r (unitIntervalQuotient z a))) (fun z a => nm (unitIntervalQuotient z a)) valuationTableBits
         (fun z a => ⟨((hLc _).1.mono (by omega) le_rfl).mul (IsSignValue.unitStep _).support_in,
-          by rw [mul_comm]; exact PermutationPairingTransfer.norm_indicator_mul.trans (hLc _).2⟩)
-        (by simpa using pow_le_pow_right₀ one_le_two hA) hc3 (fun ν c => by simp only [sum_function_on_sum_type]; exact hFiberInj ν c) (fun _ y => EncodedInteraction fl σ y) ExceptionalInteractionIndex
+          by rw [mul_comm]
+             exact PermutationPairingTransfer.norm_indicator_mul.trans (hLc _).2⟩)
+        (by simpa using pow_le_pow_right₀ one_le_two hA) hc3 (fun ν c => by simp only [sum_function_on_sum_type]
+                                                                            exact hFiberInj ν c) (fun _ y => EncodedInteraction fl σ y) ExceptionalInteractionIndex
         (fun z a z' a' hn => by
           have ha : ∀ t c j, a t (fl c j) = a' t (fl c j) := fun t c j => by
             obtain ⟨b, c⟩ := c
             cases b
             exacts [((hnm _ _ (hn t)).2 c j).1, ((hnm _ _ (hn t)).2 c j).2]
-          exact ⟨fun hb c => by simpa only [ha] using hb c, (congrArg IsDiscriminantCoprimePrime (funext fun rr : BinaryCube T × Q × J' => (hnm _ _ (hn (rr.1, rr.2.1))).1 rr.2.2)).mpr⟩) ?_).congr
+          exact ⟨fun hb c => by simpa only [ha] using hb c, (congrArg IsDiscriminantCoprimePrime (funext fun rr => (hnm _ _ (hn (rr.1, rr.2.1))).1 rr.2.2)).mpr⟩) ?_).congr
         (fun z a b => rfl) fun z a b => ?_)
-    · simp only [groupedPairingIndicator, readPairingCopy, ofWeightedSteps, pairCopyEmbed, Sum.map_inl, Sum.map_inr, Sum.elim_inl, Sum.elim_inr, Bool.cond_false,
-        Bool.cond_true, prod_mul_distrib, Fintype.prod_prod_type, prod_prop_indicator]
+    · simp only [groupedPairingIndicator, readPairingCopy, ofWeightedSteps, pairCopyEmbed, Sum.map_inr, Sum.elim_inl, Sum.elim_inr, Bool.cond_false, Bool.cond_true, prod_mul_distrib, Fintype.prod_prod_type, prod_prop_indicator]
       congr 1
       exact prop_indicator_congr_iff ⟨fun h _ _ => congrFun (congrFun h _) _, fun h => funext fun g => funext fun x => h (g, x.1) x.2⟩
     · rw [sum_split_cube_auxiliary_assignments]
       refine Fintype.sum_congr _ _ fun y₁ => Fintype.sum_congr _ _ fun y₂ => ?_
       congr 1
-      refine prop_indicator_congr_iff ?_
       simp only [EncodedInteraction, HasAggregateStatusCap, fl, Prod.forall, Bool.forall_bool, Bool.cond_false, Bool.cond_true, Sum.elim_inl,
         Sum.elim_inr]
     · intro z a hComparisonUpperBound hg hRequiredSideCondition
@@ -450,11 +457,10 @@ theorem circuit_grouped_pairing_reduction [Val] {IsBiorthogonalPair : Frame} {h 
         simp only [Fintype.sum_prod_type]
         linarith
       · simp only [EncodedInteraction, fl, Prod.forall, Bool.forall_bool, Bool.cond_false, Bool.cond_true] at hComparisonUpperBound
-        rw [sum_comm]
         simp only [sum_add_distrib, Fintype.sum_bool]
         omega
       · rw [Fintype.card_prod, hCubeCardinality]
-        exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hQ)
+        bound
       · rw [Fintype.card_prod, hCubeCardinality, show 2 ^ T * W * N * w = 2 ^ T * W * (N * w) by ring]
         exact Nat.mul_le_mul (Nat.mul_le_mul_left _ hQ) (hNormalizedCoordinateBound.trans (by nlinarith [Nat.mul_le_mul_right (τ + 1) hC]))
     · rw [← sum_curry_grouped_arrays]
@@ -462,7 +468,9 @@ theorem circuit_grouped_pairing_reduction [Val] {IsBiorthogonalPair : Frame} {h 
       have hi : ∀ t, readPairingCopy (ofWeightedSteps z a b) t = fun v => ofWeightedSteps z a b t.1 (pairCopyEmbed t.2 v) := fun _ => rfl
       simp only [read_grouped_transfer_coord, groupedPairingIndicator, hi, ExceptionalInteractionIndex, Sum.elim_inr, Fintype.prod_prod_type, prod_mul_distrib, ← prop_indicator_mul]
       ring
-  all_goals (dsimp only [HAdd.hAdd, Add.add]; simp only [Nat.add_eq, Fintype.card_prod, Fintype.card_sum, Fintype.card_fin]; omega)
+  all_goals (dsimp only [HAdd.hAdd, Add.add]
+             simp only [Nat.add_eq, Fintype.card_prod, Fintype.card_sum, Fintype.card_fin]
+             omega)
 end
 lemma le_twice_mul_floor_div {a b : ℕ} (hb : 0 < b) (h : b ≤ a) : a ≤ 2 * b * (a / b) := by
   nlinarith [Nat.lt_mul_div_succ a hb, Nat.le_mul_of_pos_right b (Nat.div_pos h hb)]
@@ -470,25 +478,25 @@ lemma le_twice_mul_floor_div {a b : ℕ} (hb : 0 < b) (h : b ≤ a) : a ≤ 2 * 
 lemma four_cycle_params_admissible_at_cap {K x C C₀ C₀' β w h rowCapacity : ℕ} (hC : 8 * (x + 2) ≤ C) (hw : 1 ≤ w) (hN : C ≤ rowCapacity)
     (h1 : 256 * C * h ≤ C₀ * (rowCapacity * w)) (h2 : 512 * C ^ 2 ≤ C₀) (h3 : 256 * C ^ 2 * (x + 2) * (C₀ + β) ≤ C₀') :
     (fourCycleCoreParams K (x + 1) C₀ C₀' β w).IsAdmissiblePartitionPair h (C * rowCapacity) (rowCapacity / (8 * (x + 2))) := by
-  have hH : 1 + 4 * (x + 1) * C ≤ C ^ 2 := by nlinarith [Nat.mul_le_mul_right C hC]
-  have h0 : C₀ + β ≤ C₀' := (Nat.le_mul_of_pos_left _ (Nat.mul_pos (by omega) (by omega))).trans h3
+  have hH : 1 + 4 * (x + 1) * C ≤ C ^ 2 := by nlinarith
+  have h0 := (Nat.le_mul_of_pos_left _ (Nat.mul_pos (by omega) (by omega))).trans h3
   have hσ := le_twice_mul_floor_div (by omega) (hC.trans hN)
-  have hE := le_twice_mul_floor_div (by omega) ((show 32 ≤ C₀ by omega).trans (Nat.le_mul_of_pos_right _ hw))
   have hZ := le_twice_mul_floor_div (by omega) ((show 32 ≤ C₀' by omega).trans (Nat.le_mul_of_pos_right _ hw))
   have hM : 4 * h ≤ (C₀ + β) * w * rowCapacity := by linarith [Nat.mul_le_mul_right h (show 16 ≤ C by omega), Nat.zero_le (β * w * rowCapacity)]
-  simp only [ValuationSplitBounds.IsAdmissiblePartitionPair, fourCycleCoreParams]
+  simp only [fourCycleCoreParams]
   constructor
   · refine Nat.le_of_mul_le_mul_left (c := 2048 * (x + 2)) ?_ (by omega)
-    linarith [Nat.mul_le_mul_right h hC, Nat.mul_le_mul_right (C * rowCapacity) hC, Nat.mul_le_mul_right rowCapacity h2, Nat.mul_le_mul_left (C₀ * rowCapacity) hw, Nat.mul_le_mul hE hσ]
+    linarith [Nat.mul_le_mul_right h hC, Nat.mul_le_mul_right (C * rowCapacity) hC, Nat.mul_le_mul_right rowCapacity h2, Nat.mul_le_mul_left (C₀ * rowCapacity) hw, Nat.mul_le_mul (le_twice_mul_floor_div (by omega) ((show 32 ≤ C₀ by omega).trans (Nat.le_mul_of_pos_right _ hw))) hσ]
   · refine Nat.le_of_mul_le_mul_left (c := 1024 * (x + 2)) ?_ (by omega)
     linarith [Nat.mul_le_mul_left (256 * (x + 2)) hM, Nat.mul_le_mul_right (256 * (x + 2) * ((C₀ + β) * w * rowCapacity)) hH, Nat.mul_le_mul_right (w * rowCapacity) h3, Nat.mul_le_mul hZ hσ]
 
 lemma exists_amplification_scale (e l : ℕ) : ∃ x j : ℕ, 100 * (x + 2) ^ 2 ≤ 2 ^ j * 64 ∧ (64 * l ^ 2 * (j + 1) ^ 5) ^ e ≤ x := by
   obtain ⟨b, hb⟩ := @eventually_affine_pow_le_two_pow Val.elimChainWitness_empty (64 * l ^ 2 + 6) (6 * e)
-  obtain ⟨t, ht, h0⟩ : ∃ t, b ≤ t ∧ 1 ≤ t := ⟨b + 1, by omega, by omega⟩
+  obtain ⟨t, ht, h0⟩ : ∃ t, b ≤ t ∧ 1 ≤ t := by bound
   refine ⟨2 ^ t, 2 * t + 5, by nlinarith [@Nat.one_le_two_pow t, show 2 ^ (2 * t + 5) = (2 ^ t) ^ 2 * 32 by ring], ?_⟩
   calc (64 * l ^ 2 * (2 * t + 5 + 1) ^ 5) ^ e ≤ (((64 * l ^ 2 + 6) * t + 2) ^ 6) ^ e :=
-        Nat.pow_le_pow_left (by rw [pow_succ' _ 5]; exact Nat.mul_le_mul (by nlinarith) (Nat.pow_le_pow_left (by nlinarith) 5)) e
+        Nat.pow_le_pow_left (by rw [pow_succ' _ 5]
+                                exact Nat.mul_le_mul (by nlinarith) (Nat.pow_le_pow_left (by nlinarith) 5)) e
     _ = _ := (pow_mul ..).symm
     _ ≤ 2 ^ t := hb t ht
 
@@ -530,17 +538,17 @@ theorem exists_three_step_width_amplification (e : ℕ) : ∃ x c c₂ C : ℕ, 
   rintro V IsBiorthogonalPair T h i₀ i₁ v₀ K n ⟨hFloorLeScaledBeta, hΔ, hLargeTimeBound, hCardNatPos, hTimeIndexBound, hK0, C₀, C₀', β, φ, hLevelGadgetBounds, hEntryAtEachLevel, h1, h2, h3, hD⟩
     i W W' N k τ w p hi₀ hi₁ hUniformIndexBounds hTagWidthCapacity hChainMemClass hWitnessNormIdentity hBlockWidthCondition hW hGroupTimeCapacity hTimeLeRowWidth hv₀ hCombinedReindexingIdentity HP
     Q J StatusCodeIndex Kv _ _ _ _ hGroupCountOrNonzero hRowBoundOrWitness hCoordinateControl hPayloadWidthBound
-  have hN1 : 1 ≤ N := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have hN1 : 1 ≤ N := by grind
   have hGroupCountLeAddressCapacity : W ≤ 2 ^ T := by linarith [Nat.mul_le_mul (show 1 ≤ C by omega) (Nat.le_mul_of_pos_right W hN1)]
-  have hTermwiseComparison : T / 2 + C ≤ T := (Nat.pow_le_pow_iff_right (by norm_num)).1 (hW.trans hGroupCountLeAddressCapacity)
+  have hTermwiseComparison := (Nat.pow_le_pow_iff_right (by norm_num)).1 (hW.trans hGroupCountLeAddressCapacity)
   have hws : w ≤ K * w * subspaceRank w := (Nat.le_mul_of_pos_left w hK0).trans (Nat.le_mul_of_pos_right _ (Nat.one_le_pow _ _ (Nat.succ_pos _)))
   have hI := HI V _ i _ w _
     (let ⟨A, h1, h2, h3⟩ := spliced_status_factors_of_gadget (hLevelGadgetBounds.2 V _ i w x (hEntryAtEachLevel i hi₀ (by omega)) hD hWitnessNormIdentity hBlockWidthCondition (by omega)) hws;
-      ⟨A, fun b => valuation_presentation_mono_size (h1 b) (by gcongr; omega), fun b y => ⟨(h2 b y).1, (h2 b y).2.trans (pow_le_pow_right₀ (by norm_num) (by gcongr; omega))⟩, h3⟩)
+      ⟨A, fun b => valuation_presentation_mono_size (h1 b) (by grind), fun b y => ⟨(h2 b y).1, (h2 b y).2.trans (pow_le_pow_right₀ (by norm_num) (by grind))⟩, h3⟩)
     fun x' hx' => hTransferFamily V _ (i + 1) _ x' w _ hx' (two_sided_status_factors_of_gadget (hLevelGadgetBounds.2 V _ (i + 1) w x' (hEntryAtEachLevel (i + 1) (by omega) (by omega)) hD hWitnessNormIdentity hBlockWidthCondition hx') hx' hws)
   have hTransferTagWidthFits : (C₂ + 1) * (τ + 1) ≤ w := (Nat.mul_le_mul_right _ (by omega)).trans hChainMemClass
   have hPositiveMargin : 8 * (τ + 1) ≤ w := (Nat.mul_le_mul_right _ (by omega)).trans hChainMemClass
-  have hTagWidthFits : τ + C₂ + 1 ≤ w := by linarith [Nat.zero_le (C₂ * τ)]
+  have hTagWidthFits : τ + C₂ + 1 ≤ w := by grind
   have L := IsGridStep.mono_of_fixed_level_budget p.cm p.s (U := C * K * (W * N * w) * subspaceRank w) hCompositeBudgetDominates (by omega) hws hW (by omega) hTimeLeRowWidth (by ring)
   have H := IsGridStep.circuit_grouped_pairing_reduction hI
     (hFloorLeScaledBeta.subtractProfiles hi₀ (by omega) hi₁) Q J StatusCodeIndex hGroupCountOrNonzero hRowBoundOrWitness hUniformIndexBounds hCoordinateControl hTagWidthCapacity (by omega) (by omega) hTransferTagWidthFits
@@ -551,26 +559,29 @@ theorem exists_three_step_width_amplification (e : ℕ) : ∃ x c c₂ C : ℕ, 
     (Nat.mul_div_le _ _) (hΔ.trans (le_of_le_of_eq (Nat.mul_le_mul_right _ hv₀) (by ring))) le_rfl
     fun J' _ hJ' => by
       obtain ⟨Q', J'', _, _, G, hJ'', hQ', hGA, hR⟩ := hc T W (64 * N) j (k + 6) Q J' (Fin (τ + C₂)) (Fin w) hGroupCountOrNonzero
-        (by rw [← mul_assoc]; exact hJ'.trans (Nat.mul_le_mul_right N hxj)) (by rw [pow_add]; norm_num; omega) ((Nat.pow_le_pow_right (by norm_num) (by omega)).trans hW)
-        hGroupCountLeAddressCapacity (by omega) (by simp only [Fintype.card_fin]; linarith [Nat.zero_le (N * (τ + C₂ + 1))])
+        (by rw [← mul_assoc]
+            exact hJ'.trans (Nat.mul_le_mul_right N hxj)) (by grind) ((Nat.pow_le_pow_right (by norm_num) (by omega)).trans hW)
+        hGroupCountLeAddressCapacity (by omega) (by simp 
+                                                    grind)
       refine ⟨G, hGA, Box.use (hR.mono (s' := (c + 1) * 8 ^ j * 64 * (W * N) * (3 * w)) (a' := (c + 1) * 8 ^ j * 64 * (W * N) * (2 * w)) ?_ le_rfl ?_)
         (HP Q' J'' (Fin j ⊕ Fin (τ + C₂)) (Fin w) (Nat.le_of_mul_le_mul_left (c := (c + 1) * (j + 1) * 2 ^ j * 64) ?_ (by positivity))
-          (hJ''.trans (by linarith [Nat.zero_le ((j + 1) * 2 ^ j * N)])) (by simp; omega) (by simp))⟩
+          (hJ''.trans (by grind)) (by simp
+                                      omega) (by simp))⟩
       all_goals try simp only [Fintype.card_fin]
       all_goals linarith [Nat.mul_le_mul_left (8 ^ j * 64 * (W * N)) (Nat.mul_le_mul (Nat.le_succ c) (show τ + C₂ + w + (k + 6) + 1 ≤ 3 * w by omega)),
         Nat.mul_le_mul_left (8 ^ j * 64 * (W * N)) (Nat.mul_le_mul (Nat.le_succ c) (show τ + C₂ + w + 1 ≤ 2 * w by omega)),
         Nat.mul_le_mul_left ((c + 1) * (j + 1) * 64) hQ', Nat.zero_le ((c + 1) * (j + 1) ^ 5 * W)]
-  obtain ⟨em⟩ := Function.Embedding.nonempty_of_card_le (show card Kv ≤ card (BlockCoordinate x w) by simpa using hPayloadWidthBound)
+  obtain ⟨em⟩ := Function.Embedding.nonempty_of_card_le (show card Kv ≤ card (BlockCoordinate x w) by simpa)
   let r : (Q × J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F) → Q × J × ((Bool ⊕ StatusCodeIndex) ⊕ BlockCoordinate x w) → F := fun y c =>
     c.2.2.elim (fun t => y (c.1, c.2.1, .inl t)) fun k' => (Function.partialInv em k').elim 0 fun k => y (c.1, c.2.1, .inr k)
   refine IsGridStep.box_mono_same_level_shift (Box.congr (Box.use (HasAuxiliaryCircuitReduction.comp r ?_) H) fun z => prod_congr rfl fun g _ => prod_congr rfl fun q _ =>
     congrArg unitStep (propext (and_congr Iff.rfl (forall₂_congr fun a b => imp_congr_right fun _ =>
-      ⟨fun H k' => by simp [r, H], fun H k => by simpa [r, Function.partialInv_left em.injective] using H (em k)⟩)))) rfl L.1 L.2 le_rfl
+      ⟨fun H k' => by grind, fun H k => by simpa [r, Function.partialInv_left em.injective] using H (em k)⟩)))) rfl L.1 L.2 le_rfl
     (le_of_eq (show W * (N * (x * w)) + (p.S + 0) + 0 = x * (W * N * w) + p.S by ring))
   rintro ⟨q, j, t | k'⟩
   · exact ⟨_, id, fun _ => rfl⟩
   · rcases hk : Function.partialInv em k' with _ | k
-    exacts [⟨(q, j, .inl (.inl true)), fun _ => 0, fun y => by simp [r, hk]⟩, ⟨(q, j, .inr k), id, fun y => by simp [r, hk]⟩]
+    exacts [⟨(q, j, .inl (.inl true)), fun _ => 0, fun y => by grind⟩, ⟨(q, j, .inr k), id, fun y => by grind⟩]
 namespace GlobalPairingReduction
 attribute [local instance] Val.elimChainWitness_empty
 section
@@ -596,10 +607,10 @@ lemma group_pairing_iff_transfer_eq (p : I → G) (hStepMemTarget : I → A) (hS
     (∀ g, HasActiveTagPairing (fun n => Sum.elim (fa g) (fb g) n = 1) (Sum.elim (fun _ => 0) fun _ => 1) (Sum.elim (ta g) (tb g))
       (Sum.elim (va g) (vb g))) ↔ ∀ i, ac i → va (p i) (hStepMemTarget i) = vb (p i) (hScaledFiltrationFixed i) := by
   refine (group_pairing_iff_involution_eq (ac := Sum.elim ac ac) Sum.swap (Sum.elim p p) (Sum.map hStepMemTarget hScaledFiltrationFixed) ?_ ?_ ?_).trans ?_
-  · rintro g (n | n) <;> simp [ha, hb]
-  · rintro (i | i) hi' <;> simp_all
-  · rintro (i | i) (j | j) hi' hj e <;> simp at hi' hj e ⊢ <;> grind
-  · simp [Sum.forall] <;> grind
+  · simp_all
+  · simp
+  · grind
+  simp_all
 end
 
 section
@@ -610,18 +621,19 @@ def actOnFiltration (ac : I → Prop) (ν : I → S) (v : I → V) (s : S) : V :
 lemma push_active_payload_at_image (hν : ∀ i j, ac i → ac j → ν i = ν j → i = j) {i : I} (h : ac i) : actOnFiltration ac ν v (ν i) = v i := by
   unfold actOnFiltration
   split_ifs with e
-  · exact congrArg v (hν _ _ e.choose_spec.1 h e.choose_spec.2)
-  · exact absurd ⟨i, h, rfl⟩ e
+  · grind
+  grind
 lemma eq_push_active_payload_iff (hν : ∀ i j, ac i → ac j → ν i = ν j → i = j) {u : S → V} : u = actOnFiltration ac ν v ↔
     (∀ i, ac i → u (ν i) = v i) ∧ ∀ s, (¬ ∃ i, ac i ∧ ν i = s) → u s = 0 := by
-  refine ⟨by rintro rfl; exact ⟨fun i => push_active_payload_at_image hν, fun s h => dif_neg h⟩, fun ⟨h1, h2⟩ => funext fun s => ?_⟩
+  refine ⟨by rintro rfl
+             exact ⟨fun i => push_active_payload_at_image hν, fun s h => dif_neg h⟩, fun ⟨h1, h2⟩ => funext fun s => ?_⟩
   by_cases hs : ∃ i, ac i ∧ ν i = s
-  · obtain ⟨i, hi, rfl⟩ := hs
-    rw [h1 i hi, push_active_payload_at_image hν hi]
-  · rw [h2 s hs, actOnFiltration, dif_neg hs]
+  · grind [actOnFiltration]
+  grind [actOnFiltration]
 lemma push_active_payload_eq_one_iff {R : Type} {v : I → R → F} {r : R} (statusFlagWeight : ∀ i, v i r = 1) (s : S) :
     actOnFiltration ac ν v s r = 1 ↔ ∃ i, ac i ∧ ν i = s := by
-  unfold actOnFiltration; split_ifs <;> simp [*]
+  unfold actOnFiltration
+  aesop
 end
 
 section
@@ -636,16 +648,21 @@ def reductionBlockLength (c : J → Bool ⊕ StatusCodeIndex → F) (i : J) : J 
 def lead [Zero L] (c : J → Bool ⊕ StatusCodeIndex → F) (indexedStep : J → L) (i : J) : L := if SubspaceSystemAction c i then indexedStep (reductionBlockLength c i) else 0
 
 private lemma binary_eq_zero_of_ne_nonzero {x y : F} (hx : ¬ x = 0) (h : x ≠ y) : y = 0 := by
-  revert x y; decide
+  revert x y
+  decide
 
 lemma chosen_partner_apply_twice (h : baseFiltrationAtDepth c) (i : J) : chosenTagInvolution c (chosenTagInvolution c i) = i := ((renaming_inv c).choose_spec h i).1
 lemma share_active_tag_iff_eq_or_partner (h : baseFiltrationAtDepth c) (a : SubspaceSystemAction c i) : ShareActiveTag c i j ↔ j = i ∨ j = chosenTagInvolution c i := (((renaming_inv c).choose_spec h i).2.2 a).2 j
 lemma chosen_partner_active (h : baseFiltrationAtDepth c) (a : SubspaceSystemAction c i) : SubspaceSystemAction c (chosenTagInvolution c i) := ((share_active_tag_iff_eq_or_partner h a).2 (.inr rfl)).2.1
 lemma chosen_partner_side_ne (h : baseFiltrationAtDepth c) (a : SubspaceSystemAction c i) : tagSideBit c i ≠ tagSideBit c (chosenTagInvolution c i) := (((renaming_inv c).choose_spec h i).2.2 a).1
 lemma representative_active_of_active (h : baseFiltrationAtDepth c) (a : SubspaceSystemAction c i) : SubspaceSystemAction c (reductionBlockLength c i) := by
-  unfold reductionBlockLength; split_ifs; exacts [a, chosen_partner_active h a]
+  unfold reductionBlockLength
+  split_ifs
+  exacts [a, chosen_partner_active h a]
 lemma representative_side_eq_zero (h : baseFiltrationAtDepth c) (a : SubspaceSystemAction c i) : tagSideBit c (reductionBlockLength c i) = 0 := by
-  unfold reductionBlockLength; split_ifs with h0; exacts [h0, binary_eq_zero_of_ne_nonzero h0 (chosen_partner_side_ne h a)]
+  unfold reductionBlockLength
+  split_ifs with h0
+  exacts [h0, binary_eq_zero_of_ne_nonzero h0 (chosen_partner_side_ne h a)]
 lemma representative_chosen_partner_eq (h : baseFiltrationAtDepth c) (a : SubspaceSystemAction c i) : reductionBlockLength c (chosenTagInvolution c i) = reductionBlockLength c i := by
   have r := chosen_partner_side_ne h a
   unfold reductionBlockLength
@@ -661,9 +678,9 @@ lemma active_pairing_iff_tag_invariance {V : Type} (w : J → V) : HasActiveTagP
   by_cases h : baseFiltrationAtDepth c
   · rw [tag_pairing_iff_partner_payload_eq (IsForwardPartner := tagSideBit c) (tg := fun j k => c j (.inr k)) (chosenTagInvolution c)
       fun i a => ⟨chosen_partner_active h a, chosen_partner_side_ne h a, fun k hPartnerRelation => ?_⟩]
-    · simp [h]
+    · simp_all
     · rw [← share_active_tag_iff_eq_or_partner h a, ShareActiveTag, funext_iff]
-      exact ⟨fun e => ⟨a, hPartnerRelation, e⟩, fun m => m.2.2⟩
+      simp_all
   · refine iff_of_false (fun H => h fun i a => ?_) fun H => h H.1
     obtain ⟨j, hTargetSlotActive, roundIndexPair, rj, -, u⟩ := H i a
     exact ⟨j, ⟨a, hTargetSlotActive, congrFun roundIndexPair⟩, rj, fun k m => u k m.2.1 (funext m.2.2)⟩
@@ -683,14 +700,16 @@ lemma grouped_pairing_iff_partner_payload {G X IsNormalizedCoordinateModel V : T
     ∀ i, SubspaceSystemAction c i → vb (p i) (tagSideBit c i, k i) = vb (p (chosenTagInvolution c i)) (tagSideBit c (chosenTagInvolution c i), k (chosenTagInvolution c i)) := by
   refine (group_pairing_iff_involution_eq (ac := SubspaceSystemAction c) (chosenTagInvolution c) p (fun i => Sum.inr (tagSideBit c i, k i)) ?_
     (fun i a => ⟨chosen_partner_active h a, hp i a, by simpa using chosen_partner_side_ne h a⟩) ?_).trans ?_
-  · rintro g (n | n) <;> simp [hb]
+  · simp_all
   · intro i j a b e
-    simp only [Sum.elim_inr]
+    simp 
     rw [ht i a, e, ht j b, lead, lead, if_pos a, if_pos b]
     refine ⟨fun e' => eq_or_partner_of_representative_eq h (hi _ _ (representative_active_of_active h a) (representative_active_of_active h b) ?_ ((representative_side_eq_zero h a).trans (representative_side_eq_zero h b).symm) e'), ?_⟩
-    · unfold reductionBlockLength; split_ifs <;> simp [hp _ a, hp _ b, e]
-    · have := representative_chosen_partner_eq h a; grind
-  · simp only [Sum.elim_inr]; grind
+    · unfold reductionBlockLength
+      split_ifs <;> simp [hp _ a, hp _ b, e]
+    · have := representative_chosen_partner_eq h a
+      grind
+  grind
 end
 variable {ι I J S N T V R KeyCoordinate StatusCodeIndex leaderPayloadCoord : Type}
 
@@ -732,12 +751,11 @@ lemma active_transfer_iff_push_payload {act : I → F} {ν : I → S} {val : I �
       IsActivePayloadTransfer act ν val nm out ↔ out = actOnFiltration (act · = 1) ν fun i => withActivityBit (val i) := by
     have hp := group_pairing_iff_transfer_eq (ac := fun i => act i = 1) (fun _ => ()) id ν (fa := fun _ => act)
       (fb := fun _ s => out s none) (ta := fun _ i => nm (ν i)) (tb := fun _ => nm) (va := fun _ => val)
-      (vb := fun _ s r => out s (some r)) (by simp) (fun _ s => by simpa using hb s) (fun _ _ => rfl)
+      (vb := fun _ s r => out s (some r)) (by simp) (fun _ s => by simp_all) (fun _ _ => rfl)
       (fun i j hi hj _ e => hν i j hi hj (hn e))
     rw [eq_push_active_payload_iff hν]
     constructor
     · rintro ⟨hP, integerNodeProjectiveConv⟩
-      have h := hp.1 fun _ => hP
       refine ⟨fun i hi => funext fun o => ?_, fun s hs => funext fun o => ?_⟩
       · rcases o with _ | r <;> grind [withActivityBit]
       · have h1 := mt (hb s).1 hs
@@ -759,9 +777,10 @@ lemma circuit_active_payload_transfer [Nonempty ι] {act : (ι → F) → I → 
     HasValuationPresentation (1003 * (M * b ^ 3)) fun x => unitStep (IsActivePayloadTransfer (act x) (ν x) (val x) nm (out x)) := by
   have hc := Nat.mul_le_mul (show card S ≤ M by omega) ((show card R ≤ b by omega).trans (Nat.le_self_pow (by norm_num : 3 ≠ 0) b))
   exact (presentation_and_indicator (circuit_active_tag_pairing (IsForwardPartner := fun _ => Sum.elim (fun _ => 0) fun _ => 1)
-    (by rintro (i | s); exacts [h1 i, h4 s none]) (fun _ => ⟨Classical.arbitrary _, fun _ => _, fun _ => rfl⟩)
-    (by rintro (i | s) t; exacts [h2 i t, ⟨Classical.arbitrary _, fun _ => _, fun _ => rfl⟩]) (by rintro (i | s) r; exacts [h3 i r, h4 s (some r)])
-    (by simpa using hN) hM hb) (presentation_forall_indicator fun s => presentation_forall_indicator fun r => presentation_ternary_predicate (h4 s none) (h4 s (some r)) (h4 s none) fun a v _ => a ≠ 1 → v = 0)).mono (by nlinarith) fun x => rfl
+    (by simp_all) (fun _ => ⟨Classical.arbitrary _, fun _ => _, fun _ => rfl⟩)
+    (by rintro (i | s) t
+        exacts [h2 i t, ⟨Classical.arbitrary _, fun _ => _, fun _ => rfl⟩]) (by simp_all)
+    (by simp_all) hM hb) (presentation_forall_indicator fun s => presentation_forall_indicator fun r => presentation_ternary_predicate (h4 s none) (h4 s (some r)) (h4 s none) fun a v _ => a ≠ 1 → v = 0)).mono (by nlinarith) fun x => rfl
 
 /-- A payload is invariant on active tag pairs, zero on inactive rows, and agrees with the data at each active leader. -/
 def IsTagLeaderPayload (c : J → Bool ⊕ StatusCodeIndex → F) (indexedStep w : J → leaderPayloadCoord → F) : Prop :=
@@ -774,14 +793,16 @@ lemma tag_leader_constraints_iff {c : J → Bool ⊕ StatusCodeIndex → F} {ind
   · rintro ⟨⟨statusFlagWeight, hm⟩, h⟩
     refine ⟨funext₂ fun j t => ?_, statusFlagWeight⟩
     by_cases a : SubspaceSystemAction c j
-    · rw [lead, ite_eq_left a, show w j = w (reductionBlockLength c j) by unfold reductionBlockLength; split_ifs; exacts [rfl, hm j a]]
+    · rw [lead, ite_eq_left a, show w j = w (reductionBlockLength c j) by unfold reductionBlockLength
+                                                                          aesop]
       exact (h _ t).2 (representative_active_of_active statusFlagWeight a) (representative_side_eq_zero statusFlagWeight a)
-    · rw [lead, ite_eq_right a]
-      exact (h j t).1 a
+    simp_all [lead]
   · rintro ⟨rfl, statusFlagWeight⟩
     refine ⟨⟨statusFlagWeight, fun i a => ?_⟩, fun j t => ⟨fun a => ?_, fun a r => ?_⟩⟩
-    · have := chosen_partner_active statusFlagWeight a; have := representative_chosen_partner_eq statusFlagWeight a; grind [lead]
-    · simp [lead, a]
+    · have := chosen_partner_active statusFlagWeight a
+      have := representative_chosen_partner_eq statusFlagWeight a
+      grind [lead]
+    · simp_all [lead]
     · rw [lead, ite_eq_left a, reductionBlockLength, ite_eq_left r]
 
 lemma circuit_tag_leader_payload {c : (ι → F) → J → Bool ⊕ StatusCodeIndex → F} {indexedStep w : (ι → F) → J → leaderPayloadCoord → F} (h1 : ∀ j t, DependsOnSingleBit (c · j t))
@@ -789,7 +810,7 @@ lemma circuit_tag_leader_payload {c : (ι → F) → J → Bool ⊕ StatusCodeIn
     (hb : card StatusCodeIndex + card leaderPayloadCoord + 2 * k + 4 ≤ b) :
     HasValuationPresentation (1131 * (M * b ^ 3)) fun x => unitStep (IsTagLeaderPayload (c x) (indexedStep x) (w x)) := by
   have hc := Nat.mul_le_mul hN ((show card leaderPayloadCoord ≤ b by omega).trans (Nat.le_self_pow (by norm_num : 3 ≠ 0) b))
-  exact (presentation_and_indicator (circuit_active_tag_pairing (by intro; apply h1) (by intro; apply h1) (by intros; apply h1) h3 hN hM hb) (presentation_forall_indicator fun j => presentation_forall_indicator fun t => presentation_quaternary_bit_predicate (h1 j (.inl true)) (h1 j (.inl false)) (h3 j t) (h2 j t)
+  exact (presentation_and_indicator (circuit_active_tag_pairing (by simp_all) (by simp_all) (by simp_all) h3 hN hM hb) (presentation_forall_indicator fun j => presentation_forall_indicator fun t => presentation_quaternary_bit_predicate (h1 j (.inl true)) (h1 j (.inl false)) (h3 j t) (h2 j t)
       fun a r v l => (¬a = 1 → v = 0) ∧ (a = 1 → (r = 0 → v = l)))).mono (by nlinarith) fun x => rfl
 
 /-- A bounded circuit colors paired tags alike and balances the color counts within each active key and role class. -/
@@ -807,9 +828,8 @@ def HasApproximateDigitReductions {A B : Type} (c : J → Bool ⊕ StatusCodeInd
 
 lemma at_most_one_in_balanced_color_class {η : ℕ} {A B : Finset J} (nm : J → BinaryCube η) (h : 2 ^ η * #A < #B + 2 ^ η)
     (hn : ∀ i ∈ B, ∀ j ∈ B, nm i = nm j → i = j) {i j : J} (hi : i ∈ A) (hj : j ∈ A) : i = j := by
-  have hB : #B ≤ 2 ^ η := by simpa [Fintype.card_fun, ZMod.card] using Finset.card_le_card_of_injOn nm (t := univ) (by simp) hn
-  have hA : #A ≤ 1 := by nlinarith [Nat.one_le_two_pow (n := η)]
-  exact Finset.card_le_one.1 hA i hi j hj
+  have hB : #B ≤ 2 ^ η := by simpa using Finset.card_le_card_of_injOn nm (t := univ) (by simp) hn
+  exact Finset.card_le_one.1 (by nlinarith) i hi j hj
 
 /-- Joins each row's tag bits and grouping vector into one input array. -/
 private def joinTagsAndGroupKeys {Kg : Type} (c : J → Bool ⊕ StatusCodeIndex → F) (γ : J → Kg → F) (p : J × ((Bool ⊕ StatusCodeIndex) ⊕ Kg)) : F :=
@@ -827,8 +847,7 @@ lemma exists_circuit_injective_tag_coloring (hc : HasBalancedTagColoring) (J Sta
   refine ⟨fun c γ j t => C (joinTagsAndGroupKeys c γ) (j, t), ?_, ?_⟩
   · intro ι c γ o h1 h2 h3
     refine (HasValuationPresentation.comp hF (g := fun x => Sum.elim (joinTagsAndGroupKeys (c x) (γ x)) fun p => o x p.1 p.2) ?_).mono le_rfl fun x => by simp [funext_iff]
-    rintro (⟨j, k | k⟩ | ⟨j, t⟩)
-    exacts [h1 j k, h2 j k, h3 j t]
+    bound
   · intro c γ statusFlagWeight
     obtain ⟨hm, hk⟩ := hC (joinTagsAndGroupKeys c γ) statusFlagWeight
     refine ⟨fun i a => funext fun t => (hm _ _ ((share_active_tag_iff_eq_or_partner statusFlagWeight a).2 (.inr rfl)) t).symm, fun nm hn i j hSourceSlotActive hTargetSlotActive hg hr hcol => ?_⟩
@@ -844,11 +863,10 @@ def encodeColoredName {a η : ℕ} (s : BinaryCube a × F × BinaryCube η) : Fi
   Sum.elim s.1 (Sum.elim (fun _ => s.2.1) s.2.2)
 lemma encode_colored_name_injective {a η : ℕ} : Function.Injective (encodeColoredName (a := a) (η := η)) := by
   rintro ⟨g, r, m⟩ ⟨g', r', m'⟩ e
-  simp_all [encodeColoredName, funext_iff, Sum.forall]
+  simp_all [encodeColoredName, funext_iff]
 lemma literal_colored_name_code {a η : ℕ} {g : (ι → F) → BinaryCube a} {r : (ι → F) → F} {m : (ι → F) → BinaryCube η} (hg : ∀ t, DependsOnSingleBit (g · t))
     (hr : DependsOnSingleBit r) (hm : ∀ t, DependsOnSingleBit (m · t)) (t) : DependsOnSingleBit fun x => encodeColoredName (g x, r x, m x) t := by
-  rcases t with t | u | t
-  exacts [hg t, hr, hm t]
+  aesop
 
 /-- Selects the requested bit from one of two name vectors according to the Boolean coordinate. -/
 def encodeTwoNameBlocks {η : ℕ} (nm w : BinaryCube η) (r : Bool × Fin η) : F := cond r.1 (w r.2) (nm r.2)

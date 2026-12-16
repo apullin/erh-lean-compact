@@ -4,9 +4,9 @@ public import ShuktaDegree.Nodes.RationalMatrixBounds
 
 /-! Defines Laurent valuation monomials, restricted dyadic evaluation, and three-state indicator splits with support, norm, and divisibility bounds. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-open Finset
+open Finset Classical
 
 namespace Shukta.ValuationConstructions
 
@@ -46,8 +46,6 @@ def HasPermutationTensorApproximation : Prop :=
         (HasGraphSignContraction (P := (Fin k → BinaryResidueField) × Fin D) (fun p c ↦ cond c (p.1 + g p.2) p.1) fun _ ↦ ld * n)
         ((C + C' + b) * n) ((C + b) * n) (C' * n) (C * n) (b * n)
 
-noncomputable section
-
 /-- Represents finitely supported integer exponents indexed by valuation coordinates. -/
 abbrev ValuationExponentVector := ℕ →₀ ℤ
 /-- Is the integer algebra of finitely supported valuation monomials with integer exponents. -/
@@ -65,7 +63,6 @@ def radialNorm (D : ℕ) (w : ValuationLaurentAlgebra) := w.coeff.sum fun e a �
 /-- Requires every exponent vector of a supported monomial to use only coordinates in the specified half open interval. -/
 def HasValuationSupportIn (lo hi : ℕ) (w : ValuationLaurentAlgebra) := ∀ e ∈ w.coeff.support, ∀ j ∈ e.support, lo ≤ j ∧ j < hi
 
-open Classical in
 /-- Evaluates the terms satisfying an exponent predicate by substituting the inverse of two for every valuation variable. -/
 def evalRestrictedValuation (P : ValuationExponentVector → Prop) (w : ValuationLaurentAlgebra) := w.coeff.sum fun e a ↦ if P e then a * (2 : ℚ) ^ (-integratedStepPenalty e) else 0
 def ev (w : ValuationLaurentAlgebra) : ℚ := evalRestrictedValuation (fun _ ↦ True) w
@@ -95,7 +92,6 @@ structure ValuationSplitBounds where
 /-- Indexes the neutral state and the two Boolean states of a valuation split. -/
 abbrev ValuationSplitState := Option Bool
 
-open Classical in
 /-- Bundles support, evaluation, error, divisibility, and norm conditions for a three state decomposition of an indicator. -/
 structure IsValuationIndicatorSplit (D i : ℕ) (p : ValuationSplitBounds) (I : Prop) (g : ValuationSplitState → ValuationLaurentAlgebra) : Prop where
   support_in : ∀ s, HasValuationSupportIn i (i + 1) (g s)
@@ -116,11 +112,7 @@ def Frame.Flat (IsBiorthogonalPair : Frame) i i' h :=
   1 ≤ i ∧ IsBiorthogonalPair.H (i - 1) ≤ h ∧ ∀ j, i ≤ j → j < i' → IsBiorthogonalPair.H j = h
 lemma Frame.Flat.subtractProfiles {IsBiorthogonalPair : Frame} {i i' h j j' : ℕ} (H : IsBiorthogonalPair.Flat i i' h) (h1 : i ≤ j) (h2 : j ≤ i') (h3 : j' ≤ i') :
     IsBiorthogonalPair.Flat j j' h := by
-  obtain ⟨hi, hH, hw⟩ := H
-  refine ⟨by omega, ?_, fun k hk hk' ↦ hw k (by omega) (by omega)⟩
-  rcases h1.eq_or_lt with rfl | hlt
-  · exact hH
-  · exact (hw (j - 1) (by omega) (by omega)).le
+  grind [Flat]
 
 def ValuationSplitBounds.IsAdmissiblePartitionPair (p : ValuationSplitBounds) h u σ := h + 2 * u ≤ p.e * σ ∧ h + p.b * u ≤ p.ζ * σ
 
@@ -129,6 +121,3 @@ def HasSeparationRankBound {X Y : Type} (n : ℝ) (T : X → Y → ValuationLaur
   ∃ (M : Type) (_ : Fintype M) (A : M → X → ValuationLaurentAlgebra) (B : M → Y → ValuationLaurentAlgebra), (Fintype.card M : ℝ) ≤ n ∧
     ∀ x y, T x y = ∑ m, A m x * B m y
 
-end
-end Shukta.ValuationConstructions
-end

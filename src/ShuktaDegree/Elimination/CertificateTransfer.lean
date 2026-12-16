@@ -194,8 +194,7 @@ theorem shuktaSubspaceDirectSum (h : A.HasUniformCertificateBound S B) (h' : A.H
 theorem repeatShuktaSubspace (h : A.HasUniformCertificateBound S B) (n : ℕ) : A.HasUniformCertificateBound (repeatShuktaSubspace n S) (n * B) := by
   induction n with
   | zero =>
-    rw [Nat.cast_zero, zero_mul]
-    exact empty _
+    simpa using empty _
   | succ n ih =>
     rw [← reindex_direct_sum_repeat_succ, Nat.cast_succ, add_one_mul, add_comm (_ * B)]
     exact (h.shuktaSubspaceDirectSum ih).reindexShuktaSubspace _
@@ -275,11 +274,7 @@ variable (A : ArithmeticShukta) {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fin
 
 /-- A family of generating steps indexed by a finite ordinal bounds certificates uniformly over auxiliary direct summands. -/
 def HasFinCertificateBound (S : A.M.Sub ι) (B : ℝ) :=
-  ∃ (n : ℕ) (U : Fin n → A.M.Sub Unit) (a₀ : Fin n → ℝ), (∀ j, U j ∈ A.generatingFiltrationSteps) ∧
-    ∀ {μ : Type} [Fintype μ] (S' : A.M.Sub μ) (a' : μ → ℝ) (X : ℝ≥0∞) (y : ℝ),
-      A.EliminationDerivation (ι ⊕ μ) (shuktaSubspaceDirectSum S S') (Sum.elim 0 a') 0 X y →
-      ∃ X' y', X ≤ X' ∧ y - B + A.weightedRankEntropySum U a₀ ≤ y' ∧
-        A.EliminationDerivation (Fin n ⊕ μ) (shuktaSubspaceDirectSum (PolynomialFiltrations.coordinateProduct U) S') (Sum.elim a₀ a') 0 X' y'
+  A.HasUniformCertificateBound S B
 
 /-- A generating-step extension witnesses a lower bound on the certificate value after subtracting the contribution of the added steps. -/
 def HasCertificateLowerBound (S : A.M.Sub ι) (α s : ℝ) :=
@@ -289,19 +284,6 @@ def HasCertificateLowerBound (S : A.M.Sub ι) (α s : ℝ) :=
     (X = ∞ ∨ s ≤ X.toReal + y - A.weightedRankEntropySum U a)
 
 variable {A}
-private theorem fin_certificate_bound_iff_uniform {S : A.M.Sub ι} {B} : A.HasFinCertificateBound S B ↔ A.HasUniformCertificateBound S B := by
-  constructor
-  · rintro ⟨n, U, a₀, hU, h⟩
-    refine ⟨Fin n, inferInstance, U, a₀, hU, fun S' a' X y hc ↦ ?_⟩
-    grind
-  · rintro ⟨ν, _, U, a₀, hU, h⟩
-    let e := Fintype.equivFin ν
-    refine ⟨_, U ∘ e.symm, a₀ ∘ e.symm, fun _ ↦ hU _, fun S' a' X y hc ↦ ?_⟩
-    obtain ⟨X', y', hX, hy, hc⟩ := ((h S' a').trans (CertificateTransfer.left (b := a₀ ∘ e.symm) e
-      (reindex_box_subspace_eq e U) fun i ↦ congrArg a₀ (e.symm_apply_apply i))) X y hc
-    have := weighted_step_sum_reindex (A := A) e.symm U a₀
-    grind
-
 /-- Builds a lower certificate bound from an arbitrarily indexed finite family of generating steps. -/
 private theorem of_certificate_with_finite_family {S : A.M.Sub ι} {α s : ℝ} {U : μ → A.M.Sub Unit} {a : μ → ℝ} {X y}
     (hU : ∀ j, U j ∈ A.generatingFiltrationSteps)
@@ -310,16 +292,15 @@ private theorem of_certificate_with_finite_family {S : A.M.Sub ι} {α s : ℝ} 
   let e := Fintype.equivFin μ
   refine ⟨_, U ∘ e.symm, a ∘ e.symm, X, y, fun _ ↦ hU _, hc.of_reindexing ((Equiv.refl ι).sumCongr e)
     (by rw [reindex_direct_sum_sumCongr, reindexShuktaSubspace_refl, reindex_box_subspace_eq]) (by simp), ?_⟩
-  rw [weighted_step_sum_reindex]
-  grind
+  grind [weighted_step_sum_reindex]
 
 theorem exists_fin_bound_of_generated {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) : ∃ B, A.HasFinCertificateBound S B :=
-  (exists_transfer_bound_of_generated h).imp fun _ ↦ fin_certificate_bound_iff_uniform.2
+  exists_transfer_bound_of_generated h
 
 theorem HasFinCertificateBound.le {S : A.M.Sub ι} {B} (h : A.HasFinCertificateBound S B) (n : ℕ) {s}
     (hs : A.HasCertificateLowerBound (repeatShuktaSubspace n S) 0 s) : s ≤ n * B := by
   obtain ⟨m, U, a, X, y, hU, hc, hs⟩ := hs
-  obtain ⟨hX, hb⟩ := ((fin_certificate_bound_iff_uniform.1 h).repeatShuktaSubspace n).bound hU hc
+  obtain ⟨hX, hb⟩ := ((h : A.HasUniformCertificateBound S B).repeatShuktaSubspace n).bound hU hc
   grind
 
 open Matrix in
@@ -364,8 +345,7 @@ theorem HasCertificateLowerBound.of_flat_and_left_projection {S} (h' : A.HasCert
   obtain ⟨h1, h2⟩ := add_ne_top.1 h12
   have := toReal_mono hfin hX
   rw [toReal_add h12 h0, toReal_add h1 h2] at this
-  rw [weighted_step_sum_sum_elim]
-  grind
+  grind [weighted_step_sum_sum_elim]
 
 open ENNReal in
 theorem HasCertificateLowerBound.graphComparison {g : Matrix κ ι ℤ} (hg : Function.Injective g.mulVec) {S}
@@ -381,8 +361,7 @@ theorem HasCertificateLowerBound.graphComparison {g : Matrix κ ι ℤ} (hg : Fu
   obtain ⟨h0, h1⟩ := add_ne_top.1 (ne_top_of_le_ne_top hfin hX)
   have := toReal_mono hfin hX
   rw [toReal_add h0 h1] at this
-  rw [weighted_step_sum_sum_elim, weighted_step_sum_bot]
-  grind
+  grind [weighted_step_sum_sum_elim, weighted_step_sum_bot]
 
 theorem HasCertificateLowerBound.of_filtration_steps {S : A.M.Sub ι} {U : μ → A.M.Sub Unit} (hU : ∀ j, U j ∈ A.generatingFiltrationSteps)
     (h : A.HasCertificateLowerBound (shuktaSubspaceDirectSum S (PolynomialFiltrations.coordinateProduct U)) α s) :
@@ -391,8 +370,7 @@ theorem HasCertificateLowerBound.of_filtration_steps {S : A.M.Sub ι} {U : μ �
   refine of_certificate_with_finite_family (U := Sum.elim U V) (a := Sum.elim (fun _ ↦ α) a) (Sum.forall.2 ⟨hU, hV⟩)
     (hc.of_reindexing (Equiv.sumAssoc ι μ (Fin n)) (by rw [reindex_direct_sum_assoc, box_subspace_sum_elim])
       (by simp)) fun hfin ↦ ?_
-  rw [weighted_step_sum_sum_elim]
-  grind
+  grind [weighted_step_sum_sum_elim]
 
 end ArithmeticShukta
 end Shukta
@@ -407,13 +385,8 @@ open ArithmeticShukta
 
 variable {A : ArithmeticShukta} {ι κ μ ι' κ' : Type} [Fintype ι] [Fintype κ] [Fintype μ] [Fintype ι'] [Fintype κ']
 
-section SubspaceSystemAction
 variable {R W : Type} [CommRing R] [AddCommGroup W] [Module R W]
 
-
-omit [Fintype μ] in
-theorem generated_subspace_action_mul (s : Matrix μ κ R) (t : Matrix κ ι R) x : generated_subspace_action W (s * t) x = generated_subspace_action W s (generated_subspace_action W t x) :=
-  Shukta.generated_subspace_action_mul s t x
 
 omit [Fintype κ] in
 theorem action_reindexingPermutationMatrix (e : ι ≃ κ) x : generated_subspace_action W (reindexingPermutationMatrix R e) x = x ∘ e.symm := by
@@ -439,7 +412,6 @@ theorem action_rightBlockInclusionMatrix (x : κ → W) : generated_subspace_act
   · simp [generated_subspace_action_apply, rightBlockInclusionMatrix]
   · rw [generated_subspace_action_apply, Finset.sum_eq_single k (fun k' _ h ↦ by simp [rightBlockInclusionMatrix, Ne.symm h]) (by simp)]
     simp [rightBlockInclusionMatrix]
-end SubspaceSystemAction
 
 omit [Fintype ι] in
 theorem subspace_ext_mem {S S' : A.M.Sub ι} (h : ∀ x, x ∈ S.1 ↔ x ∈ S'.1) : S = S' :=
@@ -516,7 +488,6 @@ theorem box_subspace_sum_elim (U : ι → A.M.Sub Unit) (U' : κ → A.M.Sub Uni
 theorem int_matrix_image_one [DecidableEq ι] (S : A.M.Sub ι) : integerMatrixSubspaceImage (1 : Matrix ι ι ℤ) S = S := by
   aesop
 
-omit [Fintype ι] [Fintype κ] in
 private theorem int_matrix_cast_smul_rat (q : ℤ) (t : Matrix κ ι ℤ) : castIntMatrix ℚ (q • t) = (q : ℚ) • castIntMatrix ℚ t := by
   aesop
 
@@ -533,7 +504,7 @@ theorem image_submatrix_rows_eq_reindex (t : Matrix κ ι ℤ) (f : κ ≃ κ') 
   rw [mem_reindexShuktaSubspace_iff, integerMatrixSubspaceImage, integerMatrixSubspaceImage, mem_subspace_map, mem_subspace_map]
   have hact (x : ι → A.M.W) : generated_subspace_action A.M.W (castIntMatrix ℚ (t.submatrix f.symm id)) x = generated_subspace_action A.M.W (castIntMatrix ℚ t) x ∘ f.symm :=
     rfl
-  exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨x, hx, by aesop⟩, fun ⟨x, hx, h⟩ ↦ ⟨x, hx, by aesop⟩⟩
+  aesop
 
 open Matrix in
 theorem image_block_diagonal_direct_sum (t : Matrix κ ι ℤ) (t' : Matrix κ' ι' ℤ) (S : A.M.Sub ι) (S' : A.M.Sub ι') :
@@ -575,7 +546,7 @@ theorem flat_reindex_direct_sum (X : A.M.Sub (ι ⊕ κ)) (Y : A.M.Sub (ι' ⊕ 
 theorem direct_sum_eq_inf_of_comaps (S : A.M.Sub ι) (S' : A.M.Sub κ) : shuktaSubspaceDirectSum S S' =
     S.pullbackTensorValuation (castIntMatrix ℚ (leftBlockProjectionMatrix ι κ)) ⊓ S'.pullbackTensorValuation (castIntMatrix ℚ (leftBlockProjectionMatrix κ ι) * reindexingPermutationMatrix ℚ (.sumComm ι κ)) := by
   refine subspace_ext_mem fun y ↦ ?_
-  rw [mem_shuktaSubspaceDirectSum_iff, mem_subspace_inf_iff, mem_subspace_pullback, mem_subspace_pullback, generated_subspace_action_mul, action_reindexingPermutationMatrix, action_leftBlockProjectionMatrix, action_leftBlockProjectionMatrix]
+  rw [mem_shuktaSubspaceDirectSum_iff, mem_subspace_inf_iff, mem_subspace_pullback, mem_subspace_pullback, Shukta.generated_subspace_action_mul, action_reindexingPermutationMatrix, action_leftBlockProjectionMatrix, action_leftBlockProjectionMatrix]
   rfl
 
 theorem hom_app_direct_sum (φ : A.M.toSubspaceSystem.Hom A.M.toSubspaceSystem) S S' :
@@ -626,7 +597,7 @@ theorem rank_image_eq_of_int_matrix_injective {t : Matrix κ ι ℤ} (ht : Funct
     simp_all
   have hKernelCondition : (SubspaceSystem.Sub.pullbackTensorValuation (castIntMatrix ℚ t) ⊥ : A.M.Sub ι) = ⊥ := subspace_ext_mem fun x ↦ by
     refine ⟨fun h ↦ (mem_bot ℚ).2 ?_, fun h ↦ by simp_all⟩
-    rw [← generated_subspace_action_one_apply (R := ℚ) x, ← hinv, generated_subspace_action_mul, (mem_bot ℚ).1 h, map_zero]
+    rw [← generated_subspace_action_one_apply (R := ℚ) x, ← hinv, Shukta.generated_subspace_action_mul, (mem_bot ℚ).1 h, map_zero]
   conv_rhs => rw [rank_eq_matrix_image_add_kernel (castIntMatrix ℚ t) S]
   rw [hKernelCondition, inf_bot_eq, subspace_rank_bot, add_zero]
 

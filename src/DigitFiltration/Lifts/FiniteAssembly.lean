@@ -6,23 +6,18 @@ public import DigitFiltration.Lifts.FiniteComparisonFrames
 
 @[expose] public section
 
-open Filter Topology MeasureTheory
-
-open scoped NNReal BigOperators
-
 noncomputable section
 
 namespace Shukta.DigitFiltrations
 
-open MetricCone CompleteCAT0Space
+open MetricCone NNReal PrimePowerFiltration PrimePowerLiftAssembly
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p}
 
 def spliceConfig {n} (x y : PrimePowerFiltration W n) (α : ℝ≥0) : PrimePowerFiltration W n := fun E ↦ (1 - α) • x E ⊞₂ α • y E
 
-abbrev PrimePowerFiltration.mul {n} (c : ℝ≥0) (x : PrimePowerFiltration W n) : PrimePowerFiltration W n := fun E ↦ c • x E
+abbrev PrimePowerFiltration.mul {n} (c : ℝ≥0) (x : PrimePowerFiltration W n) : PrimePowerFiltration W n := c • x
 
-open PrimePowerFiltration in
 /-- Bundles the lifted prime power levels, prepended digit families, bump lifts, and their uniform estimates at a fixed ambient size. -/
 structure FiniteFiltrationAssembly (D : SingleDigitFiltrationSystem W) (n : ℕ) (η l : ℝ) where
   G : ℕ → PrimePowerFiltration W n
@@ -87,59 +82,34 @@ structure FiniteFiltrationAssembly (D : SingleDigitFiltrationSystem W) (n : ℕ)
     let Φ := indexedStep (q j) (mul (windowUpperNNReal η l) (G j)) E₁ E₂
     dist (realPlaceFourierKernel p C Φ s) ((C.card : ℝ≥0) • Φ s) ≤ 7 * l * √(windowLogWidth η)
 
-open PrimePowerLiftAssembly in
 private theorem IsFiniteStepPresentation.lift_prime_power_mono [W.IsDense] {D : SingleDigitFiltrationSystem W} {η l : ℝ} (h : FlatLocus p η l) (T : IsFiniteStepPresentation D η l) {n j j'}
     (hj : j ≤ j') (hn : j' ≤ n) : Le ((T.G j).up n) ((T.G j').up n) := by
-  induction j', hj using Nat.le_induction with
-  | base => exact PrimePowerLiftAssembly.lift_prime_power_mono hn (T.good j).flat
-  | succ i hji ih =>
-    have hTorsionOrPointwiseSum := i.le_succ.trans hn
-    obtain ⟨O, hG', -⟩ := T.step i
-    have hle := PrimePowerLiftAssembly.lift_prime_power_mono hn
-      ((O.up_is_zero_weight_lift h (T.good i)).mono h (T.good i) hG' le_rfl fun _ _ ↦ zero_le)
-    rw [lift_lift_eq_lift i.le_succ hn] at hle
-    exact Le.trans (lift_prime_power_equivariant (hji.trans hTorsionOrPointwiseSum) (T.good j).is_equivariant_replication_family).eqv (lift_prime_power_equivariant hTorsionOrPointwiseSum (T.good i).is_equivariant_replication_family)
-      (lift_prime_power_equivariant hn (T.good (i + 1)).is_equivariant_replication_family).eqv (ih hTorsionOrPointwiseSum) hle
+  induction hj with
+  | refl => exact PrimePowerLiftAssembly.lift_prime_power_mono hn (T.good j).flat
+  | @step i hji ih =>
+    have hi := Nat.le_of_succ_le hn
+    have regular {k} (hk : k ≤ n) := lift_prime_power_equivariant hk (T.good k).is_equivariant_replication_family
+    rcases T.step i with ⟨O, hG', -⟩
+    apply Le.trans (regular (Nat.le_trans hji hi)).eqv (regular hi) (regular hn).eqv (ih hi)
+    rw [← lift_lift_eq_lift i.le_succ hn]
+    apply PrimePowerLiftAssembly.lift_prime_power_mono hn
+    apply (O.up_is_zero_weight_lift h (T.good i)).mono h (T.good i) hG' le_rfl
+    simp
 
 namespace PrimePowerLiftAssembly
 
-variable {j n : ℕ}
-
-
-
-variable [W.IsDense] {D : SingleDigitFiltrationSystem W} {η l : ℝ} {G : PrimePowerFiltration W j} {O : SuccessorFiltrationRealization D η l G} (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
-  (hj : j + 1 ≤ n) {G' q x : PrimePowerFiltration W (j + 1)} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
+variable {j n : ℕ} [W.IsDense] {D : SingleDigitFiltrationSystem W} {η l : ℝ}
+  {G : PrimePowerFiltration W j} {O : SuccessorFiltrationRealization D η l G}
+  (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G) (hj : j + 1 ≤ n)
+  {x : PrimePowerFiltration W (j + 1)} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
 
 include h hG hj
 
 /-- A successor lift convolved with its scaled lower companion absorbs a prime shear after lifting to a larger modulus. -/
 private theorem lifted_successor_prime_shear_box {ϱ : ℝ≥0} {γ} (hx : O.Lift ϱ γ x) (hE : IsLocallyUniform (commonRefinement E₁ E₂)) :
     x.up n (fun ω ↦ E₁ ω + p * E₂ ω) ⊞₂ ϱ • G.up n E₂ = x.up n E₁ ⊞₂ ϱ • G.up n E₂ := by
-  rw [← lift_lift_eq_lift j.le_succ hj G]
-  exact lift_prime_shear_box_eq (y := PrimePowerFiltration.mul ϱ (G.up (j + 1))) hj (fun _ _ ↦ hx.shift h hG le_rfl) hE
-
-
-
-variable (hG' : O.Lift 1 (windowIndicator η l) G') (hq : O.Lift (windowUpperNNReal η l) (windowBump η l) q)
-
-section GradedFiltrationAssembly
-
-variable {α α' : ℝ≥0} (hα : α ≤ 1)
-
-
-include hG' hα
-
-
-
-
-
-
-end GradedFiltrationAssembly
-
-include hq
-
-
-
+  rw [← lift_lift_eq_lift j.le_succ hj]
+  exact lift_prime_shear_box_eq (y := ϱ • G.up j.succ) hj (fun _ _ ↦ hx.shift h hG le_rfl) hE
 
 end PrimePowerLiftAssembly
 

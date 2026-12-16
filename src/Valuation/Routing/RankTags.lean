@@ -20,8 +20,8 @@ lemma HasTruncatedValuationExpansion.reindexCoordinates {p : ValuationExpansionP
     (e : X' ≃ X) :
     HasTruncatedValuationExpansion p k (fun x ↦ f (e x)) indexedStep fun κ x ↦ V κ (e x) := by
   refine ⟨H.1, fun Q _ hQ L hL hn ↦ ?_⟩
-  have e1 : ∀ {M : Type} [AddCommMonoid M] (g : (Q → X) → M),
-      ∑ y, g y = ∑ x : Q → X', g fun q ↦ e (x q) := fun g ↦
+  have e1 {M : Type} [AddCommMonoid M] (g : (Q → X) → M) :
+      ∑ y, g y = ∑ x : Q → X', g fun q ↦ e (x q) :=
     (Fintype.sum_equiv (.piCongrRight fun _ ↦ e) _ g fun _ ↦ rfl).symm
   simpa only [e1, Equiv.symm_apply_apply] using H.2 Q hQ (fun y ↦ L fun q ↦ e.symm (y q))
     (fun _ ↦ hL _) (by simp_all)
@@ -54,7 +54,7 @@ lemma HeckeAnalysis.inner_prod_le_inv_T_of_coprime {nm : S → Option (terminalI
   rcases hs : nm s with _ | o | t
   · exact h (.inl (true, s, p)) (.inl (false, s, p)) (by simp_all [name])
   · exact h (.inl (true, s, p)) (.inr (o, p)) (by simp_all [name])
-  · have hx : ∃ s, nm s = some (.inr t) := by aesop
+  · have hx : ∃ s, nm s = some (.inr t) := ⟨s, hs⟩
     simp [Sum.elim_inr, dif_pos hx]
     exact h (.inl (true, s, p)) (.inl (true, hx.choose, p)) (by simp [name, hs, hx.choose_spec])
 
@@ -184,21 +184,18 @@ lemma card_tag_payload_index_le [Fintype terminalInputIndex] [Fintype ValuationR
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_bool]
   nlinarith
 
-lemma card_rank_tag_encoding_le [Fintype ValuationRowIndex] [Fintype fixedEntryIndex] [Fintype SourceSlotIndex] (Λ : ℕ) :
-    card (RankTagEncoding ValuationRowIndex fixedEntryIndex SourceSlotIndex (Fin Λ) (Fin Λ)) ≤ card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) * (2 * Λ + 1) := by
-  have hB : 1 ≤ card (BinaryCube l) := Fintype.card_pos
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_unit]
-  nlinarith [Nat.zero_le (card ValuationRowIndex * card fixedEntryIndex * Λ),
-    Nat.mul_le_mul_left (card ValuationRowIndex * card SourceSlotIndex * (2 * Λ + 1)) hB]
-
 lemma combined_circuit_budget_le [Fintype terminalInputIndex] [Fintype ValuationRowIndex] [Fintype fixedEntryIndex] [Fintype SourceSlotIndex] (Λ : ℕ) :
     card (RankTagEncoding ValuationRowIndex fixedEntryIndex SourceSlotIndex (Fin Λ) (Fin Λ)) + (card (ValuationRowIndex × fixedEntryIndex) +
       1000 * card (TaggedPayloadCoordinate (ValuationRowIndex × SourceSlotIndex) terminalInputIndex l) * (Λ + Λ + l + 2) * (Λ + 1) ^ 2) ≤
       10 ^ 6 * (card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) + card (terminalInputIndex × BinaryCube l) + 1) * (Λ + l + 1) ^ 3 := by
-  have h1 := card_rank_tag_encoding_le (ValuationRowIndex := ValuationRowIndex) (fixedEntryIndex := fixedEntryIndex) (SourceSlotIndex := SourceSlotIndex) (l := l) Λ
+  have h1 : card (RankTagEncoding ValuationRowIndex fixedEntryIndex SourceSlotIndex (Fin Λ) (Fin Λ)) ≤ card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) * (2 * Λ + 1) := by
+    have hB : 1 ≤ card (BinaryCube l) := Fintype.card_pos
+    simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_unit]
+    nlinarith [Nat.zero_le (card ValuationRowIndex * card fixedEntryIndex * Λ),
+      Nat.mul_le_mul_left (card ValuationRowIndex * card SourceSlotIndex * (2 * Λ + 1)) hB]
   have h2 := card_tag_payload_index_le (ValuationRowIndex := ValuationRowIndex) (fixedEntryIndex := fixedEntryIndex) (SourceSlotIndex := SourceSlotIndex) (terminalInputIndex := terminalInputIndex) (l := l)
   have h3 : card (ValuationRowIndex × fixedEntryIndex) ≤ card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) := by
-    simp 
+    simp
     grind
   generalize card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) = A at *
   generalize card (terminalInputIndex × BinaryCube l) = G at *
@@ -232,8 +229,6 @@ open TensorRestrictionTheory (BinaryCube)
 open W (F)
 open Comp (DependsOnSingleBit binaryDigitsToNat natToBinaryDigits binary_digits_to_nat_of_nat binary_digits_to_nat_lt_two_pow binary_digits_to_nat_injective binary_digits_to_nat_eq_sum)
 open Fintype (card)
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
 noncomputable section
 
 namespace RankBasedRouting
@@ -264,11 +259,10 @@ variable {cd : ℕ → StatusCodeIndex → F} {S : J → Prop}
 
 lemma rank_tags_eq_iff_activity (c : J → Bool ⊕ StatusCodeIndex → F) (c' : J' → Bool ⊕ StatusCodeIndex → F) :
     RankTagEncoding cd c c' ∧ (∀ j, c j (.inl true) = 1 ↔ S j) ↔ c = sourceRankTags cd S ∧ c' = targetRankTags cd S := by
-  have key : ∀ c : J → Bool ⊕ StatusCodeIndex → F, (∀ j, c j (.inl true) = 1 ↔ S j) → (fun j ↦ c j (.inl true) = 1) = S :=
-    by simp_all
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
-    rw [key c h3] at h1 h2
+    have hSeq : (fun j ↦ c j (.inl true) = 1) = S := funext fun j ↦ propext (h3 j)
+    rw [hSeq] at h1 h2
     simp_all
   · rintro ⟨rfl, rfl⟩
     have h3 : ∀ j, sourceRankTags cd S j (.inl true) = 1 ↔ S j := fun j ↦ by simp [sourceRankTags, indicator_eq_one_prop]
@@ -310,15 +304,9 @@ lemma sum_rank_matched_prod_eq [Fintype Y] [Zero Y] (hS : selectedCard S ≤ car
       ∏ j', (if targetOrdinal j' < selectedCard S then V (y j') else unitStep (y j' = 0)) = ∏ j, if S j then V (p j) else 1 := by
   have hQ : ∀ y : J' → Y, (∀ j j', S j → endomorphismRank S j = targetOrdinal j' → p j = y j') ↔
       ∀ j', ∀ j, selectActiveIndex S (targetOrdinal j') = some j → p j = y j' := fun y ↦ by
-    simp [select_active_index_eq_some_iff]
-    aesop
-  have e1 : ∀ y : J' → Y, unitStep (∀ j j', S j → endomorphismRank S j = targetOrdinal j' → p j = y j') *
-      ∏ j', (if targetOrdinal j' < selectedCard S then V (y j') else unitStep (y j' = 0)) =
-      ∏ j', (unitStep (∀ j, selectActiveIndex S (targetOrdinal j') = some j → p j = y j') *
-        (if targetOrdinal j' < selectedCard S then V (y j') else unitStep (y j' = 0))) := fun y ↦ by
-    rw [prop_indicator_congr_iff (hQ y), ← prod_prop_indicator (fun j' ↦ ∀ j, selectActiveIndex S (targetOrdinal j') = some j → p j = y j'),
-      ← prod_mul_distrib]
-  rw [sum_congr rfl fun y _ ↦ e1 y, sum_prod_dependent_assignments (X := fun _ : J' ↦ Y) (fun j' y ↦ unitStep (∀ j, selectActiveIndex S (targetOrdinal j') = some j → p j = y) *
+    grind [select_active_index_eq_some_iff]
+  rw [sum_congr rfl (fun y _ ↦ by rw [prop_indicator_congr_iff (hQ y), ← prod_prop_indicator (fun j' ↦ ∀ j, selectActiveIndex S (targetOrdinal j') = some j → p j = y j'),
+      ← prod_mul_distrib]), sum_prod_dependent_assignments (X := fun _ : J' ↦ Y) (fun j' y ↦ unitStep (∀ j, selectActiveIndex S (targetOrdinal j') = some j → p j = y) *
     (if targetOrdinal j' < selectedCard S then V y else unitStep (y = 0)))]
   rw [← prod_option_elim_eq_of_unique_nontrivial (fun j' : J' ↦ selectActiveIndex S (targetOrdinal j')) (fun j ↦ if S j then V (p j) else 1) ?_]
   · refine prod_congr rfl fun j' _ ↦ ?_
@@ -407,8 +395,6 @@ end
 open Comp
 open Finset Fintype Classical FiniteContractionCombinatorics ValuationContraction DependsOnSingleBit
   ValuationComparisonCircuits W TensorRestrictionTheory Sum HasValuationPresentation
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
 noncomputable section
 
 namespace RankBasedRouting

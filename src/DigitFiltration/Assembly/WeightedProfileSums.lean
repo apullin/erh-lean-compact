@@ -15,65 +15,14 @@ open scoped NNReal BigOperators
 noncomputable section
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.MetricCone
+open IntervalProfileBounds Cone List Core
 
-theorem IsBoundedDecreasingDigitProfile.add {n : ℕ} {a b} (ha : IsBoundedDecreasingDigitProfile n a) (hb : IsBoundedDecreasingDigitProfile n b) : IsBoundedDecreasingDigitProfile n (a + b) := by
-  unfold IsBoundedDecreasingDigitProfile at *
-  obtain ⟨hLiftValueMemClosure, ⟨profileUpperBound, hCellCircuitBounds⟩, hUpperProfileAntitone, hProfileVanishes⟩ := ha
-  obtain ⟨hMatchedBarycenterFamily, ⟨hDominatingBound, hUniformEstimate⟩, first_second_ne, hRightVanishesAfterOrder⟩ := hb
-  refine ⟨fun m ↦ (hLiftValueMemClosure m).add (hMatchedBarycenterFamily m), ⟨profileUpperBound + hDominatingBound, fun m μ ↦ add_le_add (hCellCircuitBounds m μ) (hUniformEstimate m μ)⟩,
-    fun m μ ↦ add_le_add (hUpperProfileAntitone m μ) (first_second_ne m μ), fun m hm ↦ ?_⟩
-  show a m + b m = 0
-  rw [hProfileVanishes m hm, hRightVanishesAfterOrder m hm, add_zero]
+theorem IsBoundedDecreasingDigitProfile.add {n : ℕ} {a b} (ha : IsBoundedDecreasingDigitProfile n a) (hb : IsBoundedDecreasingDigitProfile n b) : IsBoundedDecreasingDigitProfile n (a + b) :=
+  bounded_decreasing_digit_profile_add ha hb
 
-theorem IsBoundedDecreasingDigitProfile.smul {n : ℕ} {a} (ha : IsBoundedDecreasingDigitProfile n a) (t : ℝ≥0) : IsBoundedDecreasingDigitProfile n (t • a) := by
-  unfold IsBoundedDecreasingDigitProfile at *
-  obtain ⟨hLiftValueMemClosure, ⟨profileUpperBound, hCellCircuitBounds⟩, hUpperProfileAntitone, hProfileVanishes⟩ := ha
-  refine ⟨fun m ↦ (hLiftValueMemClosure m).const_smul t, ⟨t * profileUpperBound, fun m μ ↦ ?_⟩, fun m μ ↦ ?_, fun m hm ↦ ?_⟩
-  · show t * a m μ ≤ t * profileUpperBound
-    exact mul_le_mul_of_nonneg_left (hCellCircuitBounds m μ) (by positivity)
-  · show t * a (m + 1) μ ≤ t * a m μ
-    exact mul_le_mul_of_nonneg_left (hUpperProfileAntitone m μ) (by positivity)
-  · show t • a m = 0
-    rw [hProfileVanishes m hm, _root_.smul_zero]
-
-private theorem bounded_decreasing_digit_profile_zero n : IsBoundedDecreasingDigitProfile n 0 := by
-  unfold IsBoundedDecreasingDigitProfile
-  exact ⟨fun _ ↦ measurable_const, ⟨0, fun _ _ ↦ le_rfl⟩, fun _ _ ↦ le_rfl, fun _ _ ↦ rfl⟩
-
-open List in
-theorem bounded_decreasing_profile_list_sum {n : ℕ} {ι : Type} (f : ι → ℕ → ℝ → ℝ≥0) (l : List ι) (hl : ∀ i ∈ l, IsBoundedDecreasingDigitProfile n (f i)) :
-    IsBoundedDecreasingDigitProfile n (l.map f).sum := by
-  induction l with
-  | nil => exact bounded_decreasing_digit_profile_zero n
-  | cons i l ih =>
-    rw [map_cons, sum_cons]
-    exact (hl i mem_cons_self).add (ih fun j hj ↦ hl j (mem_cons_of_mem _ hj))
-
-theorem fold_box_map_zero {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {ι : Type} (l : List ι) :
-    (l.map fun _ ↦ (0 : X)).foldr (· ⊞₂ ·) 0 = 0 := by
-  induction l with
-  | nil => rfl
-  | cons i l ih => rw [List.map_cons, List.foldr_cons, ih, box_zero_right]
-
-open List in
-theorem Core.level_slice_list_box_fold {K} [Field K] {W : FilteredSubspaceSystem K} (c : Core W) {ι : Type} (g : ι → c.W'.M.F)
-    (l : List ι) : c.levelSliceRel ((l.map g).foldr (· ⊞₂ ·) 0) = (l.map fun i ↦ c.levelSliceRel (g i)).foldr (· ⊞₂ ·) 0 := by
-  induction l with
-  | nil => exact c.core_map_zero
-  | cons i l ih => rw [map_cons, foldr_cons, c.core_map_box, ih, map_cons, foldr_cons]
-
-open List in
-/-- Assembling a list sum of digit profiles gives the iterated convolution of the individually assembled prime power filtrations. -/
-theorem assemble_digit_filtration_list_sum {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W}
-    (S : DigitFiltrationSynthesis.FiltrationMatrixInput D) {n : ℕ} {E : DigitSampleSpace → ZMod (p ^ n)} (hE : IsLocallyUniform E) {ι : Type}
-    (f : ι → ℕ → ℝ → ℝ≥0) (l : List ι) (hl : ∀ i ∈ l, IsBoundedDecreasingDigitProfile n (f i)) :
-    assemblePrimePowerDigitFiltration S n (l.map f).sum E = (l.map fun i ↦ assemblePrimePowerDigitFiltration S n (f i) E).foldr (· ⊞₂ ·) 0 := by
-  induction l with
-  | nil => exact Cone.assemble_prime_power_zero_profile S hE
-  | cons i l ih =>
-    rw [map_cons, sum_cons, Cone.assemble_prime_power_add S (hl i mem_cons_self)
-      (bounded_decreasing_profile_list_sum f l fun j hj ↦ hl j (mem_cons_of_mem _ hj)) hE,
-      ih fun j hj ↦ hl j (mem_cons_of_mem _ hj), map_cons, foldr_cons]
+theorem IsBoundedDecreasingDigitProfile.smul {n : ℕ} {a} (ha : IsBoundedDecreasingDigitProfile n a) (t : ℝ≥0) : IsBoundedDecreasingDigitProfile n (t • a) :=
+  bounded_profile_comp_monotone ha
+    (monotone_mul_left_of_nonneg zero_le) (mul_zero t) (by fun_prop)
 
 variable (w : ShuktaAnalyticData)
 
@@ -81,21 +30,22 @@ variable (w : ShuktaAnalyticData)
 theorem ShuktaAnalyticData.fiber_digit_filtration_weighted_sum (P : Nat.Primes) {n : ℕ} {ι : Type} (s : Finset ι) (a : ι → ℕ → ℝ → ℝ≥0) (c : ι → ℝ≥0)
     (ha : ∀ i ∈ s, IsBoundedDecreasingDigitProfile n (a i)) {E : DigitSampleSpace → ZMod ((P : ℕ) ^ n)} (hE : IsLocallyUniform E) :
     w.specialFiberDigitFiltration P n (fun m μ ↦ ∑ i ∈ s, c i * a i m μ) E = finsetBoxFold s fun i ↦ c i • w.specialFiberDigitFiltration P n (a i) E := by
-  have hFunctionEquality : (fun m μ ↦ ∑ i ∈ s, c i * a i m μ) = (s.toList.map fun i ↦ c i • a i).sum := by
-    rw [Finset.sum_map_toList]
-    funext m μ
-    simp [Finset.sum_apply, smul_eq_mul]
-  unfold ShuktaAnalyticData.specialFiberDigitFiltration
-  by_cases h7 : 7 ≤ (P : ℕ)
-  · simp only [dif_pos h7]
-    rw [hFunctionEquality, assemble_digit_filtration_list_sum (w.sys P h7) hE _ _ fun i hi ↦ (ha i (Finset.mem_toList.1 hi)).smul (c i)]
-    show _ = (s.toList.map _).foldr (· ⊞₂ ·) 0
-    rw [Core.level_slice_list_box_fold]
-    congr 1
-    refine List.map_congr_left fun i hi ↦ ?_
-    rw [Cone.assemble_prime_power_smul (w.sys P h7) (ha i (Finset.mem_toList.1 hi)) (c i) hE, Core.core_map_smul]
-  · simp only [dif_neg h7, smul_cone_origin]
-    exact (fold_box_map_zero s.toList).symm
-
+  by_cases h : 7 ≤ (P : ℕ)
+  · convert_to w.specialFiberDigitFiltration P n (s.toList.map fun i ↦ c i • a i).sum E = _ using 2
+    · simp [funext_iff, Finset.sum_map_toList, Finset.sum_apply, smul_eq_mul]
+    simp only [specialFiberDigitFiltration, dite_eq_left h, finsetBoxFold, ← Finset.mem_toList] at ha ⊢
+    generalize s.toList = l at ha ⊢
+    -- Track boundedness of each tail so that the assembly addition theorem applies.
+    suffices IsBoundedDecreasingDigitProfile n (l.map fun i ↦ c i • a i).sum ∧ _ from this.2
+    induction l with
+    | nil =>
+      simp [IsBoundedDecreasingDigitProfile, measurable_zero,
+        assemble_prime_power_zero_profile _ hE, core_map_zero]
+    | cons i l ih =>
+      rw [forall_mem_cons] at ha
+      have := ih ha.2
+      simp_all [IsBoundedDecreasingDigitProfile.add, IsBoundedDecreasingDigitProfile.smul,
+        assemble_prime_power_add, assemble_prime_power_smul, core_map_box, core_map_smul]
+  · simp [specialFiberDigitFiltration, h, finset_box_fold_eq_zero]
 
 end ShuktaAnalysis

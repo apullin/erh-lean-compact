@@ -12,7 +12,7 @@ open Fintype (card)
 noncomputable section
 
 section
-variable {S A B J C C' : Type} [Fintype S] [Fintype A] [Fintype B] [Fintype J]
+variable {S A J C : Type} [Fintype S] [Fintype A] [Fintype J]
 
 /-- Requires two labeled weighted families to have the same total weight in each label fiber. -/
 def HaveEqualWeightedFibers (c : S → C) (v : S → ValuationLaurentAlgebra) (n : A → C) (v' : A → ValuationLaurentAlgebra) :=
@@ -375,12 +375,6 @@ lemma rewrite_mul_diagonal_indicator {f f' : Z → ValuationLaurentAlgebra} (H :
   exact (H'.step_comparison_reindex_equiv (Equiv.prodPUnit T).symm).congr (fun _ _ _ ↦ by simp [mul_comm]) fun _ _ _ ↦ by simp [mul_comm]
 end rw
 
-lemma matrix_rank_add_le_sum {X Y : Type} [Fintype Y] (A B : Matrix X Y ℚ) : (A + B).rank ≤ A.rank + B.rank := by
-  unfold Matrix.rank
-  rw [Matrix.mulVecLin_add]
-  exact (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans
-    (Submodule.finrank_add_le_finrank_add_finrank _ _)
-
 lemma asymptoticSlope_mono (IsBiorthogonalPair : Frame) h {i j} (hij : i ≤ j) : IsBiorthogonalPair.ρ h i ≤ IsBiorthogonalPair.ρ h j := IsBiorthogonalPair.frame_rank_factor_mono_level h hij
 
 /-- Two low rank comparisons and a chain of pointwise estimates yield a bounded rational matrix approximating the half identity. -/
@@ -392,7 +386,7 @@ lemma exists_low_rank_diagonal_approx {X} [Fintype X] {s h k₀ k₁ k₂ r : �
   obtain ⟨D₁, hr₁, hb₁, hc₁⟩ := h₁
   obtain ⟨D₂, hr₂, hb₂, hc₂⟩ := h₃
   refine ⟨D₁ + D₂, ?_, fun x y ↦ ?_, fun x y ↦ ?_⟩
-  · calc ((D₁ + D₂).rank : ℝ) ≤ D₁.rank + D₂.rank := by exact_mod_cast matrix_rank_add_le_sum D₁ D₂
+  · calc ((D₁ + D₂).rank : ℝ) ≤ D₁.rank + D₂.rank := by unfold Matrix.rank; rw [Matrix.mulVecLin_add]; exact_mod_cast (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans (Submodule.finrank_add_le_finrank_add_finrank _ _)
       _ ≤ ρ₁ + ρ₂ := add_le_add hr₁ hr₂
   · have hk : k₁ + k₂ ≤ 2 ^ r := by have := @Nat.lt_two_pow_self r
                                     omega
@@ -446,11 +440,6 @@ open Comp (DependsOnSingleBit)
 open Fintype (card)
 noncomputable section
 
-lemma status_decomposition_comp_input {D i u m : ℕ} {p : ValuationSplitBounds} {X X' A : Type} [Fintype A] {f : X → ValuationLaurentAlgebra} {f' : X → A → ValuationLaurentAlgebra}
-    {n : X → A → Bool → ℕ} (h : HasPointwiseStatusDecomposition D i p u m f f' n) (r : X' → X) :
-    HasPointwiseStatusDecomposition D i p u m (fun x ↦ f (r x)) (fun x ↦ f' (r x)) fun x ↦ n (r x) :=
-  fun x ↦ h (r x)
-
 lemma status_admissible_of_count_le {p : ValuationSplitBounds} {h u u' σ : ℕ} (H : p.IsAdmissiblePartitionPair h u σ) (e : u' ≤ u) : p.IsAdmissiblePartitionPair h u' σ :=
   ⟨le_trans (by omega) H.1, le_trans (by gcongr) H.2⟩
 
@@ -471,9 +460,9 @@ lemma two_stage_capped_status_rewrite {IsBiorthogonalPair : Frame} {h i c u m m'
       unitStep (HasAggregateStatusCap n₁ σ y₁ ∧ HasAggregateStatusCap n₂ σ y₂) * ∏ t, G (ρ (z, a, b) t, y₁ t) (y₂ t) := by
   have hF₁ := hF.subtractProfiles le_rfl (by omega) (by omega : i + 1 ≤ i + 2)
   have hF₂ := hF.subtractProfiles (by omega : i ≤ i + 1) (by omega) le_rfl
-  have R₁ := (HasPointwiseStatusDecomposition.finiteProduct fun t ↦ status_decomposition_comp_input E₁ fun q ↦ ρ q t).rw (h := h) (c := c) hF₁
+  have R₁ := (HasPointwiseStatusDecomposition.finiteProduct fun t x ↦ E₁ (ρ x t)).rw (h := h) (c := c) hF₁
     (by nlinarith) hp
-  have E₂' := (HasPointwiseStatusDecomposition.finiteProduct fun t ↦ status_decomposition_comp_input E₂ fun x ↦ (ρ x.1 t, x.2 t)).densitySubgraph
+  have E₂' := (HasPointwiseStatusDecomposition.finiteProduct fun t x ↦ E₂ (ρ x.1 t, x.2 t)).densitySubgraph
     (fun _ y₁ ↦ unitStep (HasAggregateStatusCap n₁ σ y₁)) (fun q y₁ ↦ (q, y₁))
     (fun _ y₁ ↦ by unfold unitStep
                    split_ifs

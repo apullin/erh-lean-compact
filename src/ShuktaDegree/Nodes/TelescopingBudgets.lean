@@ -20,10 +20,9 @@ noncomputable section
 namespace Shukta
 open MetricCone
 namespace NodeDegreeTelescoping
-open ArithmeticShukta PolynomialFiltrations
+open ArithmeticShukta PolynomialFiltrations Finset Real RankedSubspaceSystem
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {k} (E : IntegralNodeFamily A k) {p : ℤ × ℤ} (ν : PrimeLocalPointFamily A) {𝔓 : Fin k → Finset Nat.Primes}
 
-open Finset Real RankedSubspaceSystem in
 theorem successor_step_le_bound (hc : IsCoprime p.1 p.2) (hp : E.IsOffDivisor (intPairToRatPair p)) (hd : Pairwise fun v w ↦ Disjoint (𝔓 v) (𝔓 w))
     (hν : ∀ v, Disjoint (𝔓 v) ν.supp) j :
     d.localPointAdjustedDegree ν (E.divisorConstrainedLevel (j + 1)) - d.localPointAdjustedDegree ν (E.divisorConstrainedLevel j) + subspaceRank (E.divisorConstrainedLevel j) * ht p - 2 * mulLogTwiceNat (2 * j + 1) +
@@ -36,17 +35,16 @@ theorem successor_step_le_bound (hc : IsCoprime p.1 p.2) (hp : E.IsOffDivisor (i
   have hvol := d.adjusted_degree_split_with_local_defect ν (homogeneousEvaluationMatrix p (j + 1)) (hw (j + 1)) _
     ((disjoint_biUnion_left univ _ _).2 fun v _ ↦ hν v)
   rw [node_eval_kernel_eq_linear_mul_image E hp j, node_eval_image_eq_fiber_step E hp j, sum_biUnion fun v _ w _ hvw ↦ hd hvw] at hvol
-  have hτ : (∑ v, (E.R v - (E.z v).slopeMoment) * ∑ ℓ ∈ 𝔓 v, padicValInt ℓ (E.u v p) * log ℓ) *
+  have : (∑ v, (E.R v - (E.z v).slopeMoment) * ∑ ℓ ∈ 𝔓 v, padicValInt ℓ (E.u v p) * log ℓ) *
       subspaceRank ((E.evaluationFiber (intPairToRatPair p)).step (E.totalWindowRadius - j)) - ∑ v, ∑ ℓ ∈ 𝔓 v, log ℓ * A.localSubspacePointValue ℓ ((E.evaluationFiber (intPairToRatPair p)).step
         (E.totalWindowRadius - j)) ((A.pl ℓ).centeredFiltrationLift ((padicValInt ℓ (E.u v p) : ℝ≥0) • E.z v)) ≤
       ∑ v, ∑ ℓ ∈ 𝔓 v, log ℓ * A.localMatrixDefectReal ℓ (homogeneousEvaluationMatrix p (j + 1)) (E.divisorConstrainedLevel (j + 1)) := by
     simp [sum_mul, mul_sum, ← sum_sub_distrib]
     refine sum_le_sum fun v _ ↦ sum_le_sum fun ℓ _ ↦ ?_
-    have h := node_eval_image_eq_fiber_step E hp j ▸ node_point_value_le_local_defect ℓ E d hp v (j + 1)
+    have := node_eval_image_eq_fiber_step E hp j ▸ node_point_value_le_local_defect ℓ E d hp v (j + 1)
     nlinarith [log_nonneg (Nat.one_le_cast.2 ℓ.2.one_lt.le)]
   linarith [linear_mul_adjusted_degree_le d ν hc (hw j)]
 
-open Finset RankedSubspaceSystem Real in
 theorem comparison_bound_of_compatibility (hc : IsCoprime p.1 p.2) (hp : E.IsOffDivisor (intPairToRatPair p)) (hd : Pairwise fun v w ↦ Disjoint (𝔓 v) (𝔓 w))
     (hν : ∀ v, Disjoint (𝔓 v) ν.supp) (V : ℕ → ℝ)
     (hV : ∀ j < 2 * E.totalWindowRadius, d.integerMatrixDegreeDefect (E.divisorConstrainedLevel (j + 1)) (homogeneousEvaluationMatrix p (j + 1)) ≤
@@ -70,13 +68,13 @@ theorem comparison_bound_of_compatibility (hc : IsCoprime p.1 p.2) (hp : E.IsOff
     sum_jet_rank_diff_eq_norm_sq E hp, sum_integer_step_ranks_eq (convolution_fiber_has_integral_cutoff E hp), sum_const, card_range, nsmul_eq_mul] at hsum
   have hD := d.adjusted_filtration_degree_eq_neg_sum ν (output_filtration_is_generated E.toDivisorFiltrationData E.fin (intPairToRatPair p)) (convolution_fiber_has_integral_cutoff E hp)
   rw [sum_signed_interval_eq_reverse_range E.totalWindowRadius (fun a ↦ d.localPointAdjustedDegree ν ((E.evaluationFiber (intPairToRatPair p)).step a))] at hD
-  have h0 := (congrArg _ (SubspaceSystem.Sub.subspace_eq_of_isEmpty_index (E.divisorConstrainedLevel 0) ⊥)).trans (d.adjusted_subspace_degree_bot ν)
-  have hB : ∑ j ∈ range (2 * E.totalWindowRadius), B j = ∑ v, ∑ ℓ ∈ 𝔓 v, A.primeValuationFiltrationPairing ℓ (E.u v p) (E.evaluationFiber (intPairToRatPair p)) (E.z v) := by
+  have := (congrArg _ (SubspaceSystem.Sub.subspace_eq_of_isEmpty_index (E.divisorConstrainedLevel 0) ⊥)).trans (d.adjusted_subspace_degree_bot ν)
+  have : ∑ j ∈ range (2 * E.totalWindowRadius), B j = ∑ v, ∑ ℓ ∈ 𝔓 v, A.primeValuationFiltrationPairing ℓ (E.u v p) (E.evaluationFiber (intPairToRatPair p)) (E.z v) := by
     rw [sum_comm]
     refine sum_congr rfl fun v _ ↦ sum_comm.trans (sum_congr rfl fun ℓ _ ↦ ?_)
     rw [← mul_sum, primeValuationFiltrationPairing, local_filtration_value_eq_integer_sum ℓ (convolution_fiber_has_integral_cutoff E hp) _ ((A.pl ℓ).centered_lift_metric_and_slope _ (E.z v)).2.1,
       sum_signed_interval_eq_reverse_range E.totalWindowRadius (fun a ↦ A.localSubspacePointValue ℓ ((E.evaluationFiber (intPairToRatPair p)).step a) _)]
-  have hm := dimension_error_le_log_bound E.totalWindowRadius
+  have := dimension_error_le_log_bound E.totalWindowRadius
   linarith
 
 /-- The ordinary jet evaluation defect is bounded by its height term and a dimension error. -/
@@ -97,10 +95,9 @@ theorem node_eval_defect_le_with_row_term (hp : E.IsOffDivisor (intPairToRatPair
   have hle := eval_degree_defect_le_row_correction d (by simpa [IntegralNodeFamily.u, statusFlagWeight] using node_int_eval_ne_zero_of_off_nodes E hp v) h (E.fin v) (E.int v)
     (node_subspace_is_generated E.toDivisorFiltrationData E.fin (j + 1)) (generated_space_le_jet_coeff_product E statusFlagWeight (j + 1))
   rw [node_eval_image_eq_fiber_step E hp j] at hle
-  have hR : E.R v ≤ E.totalWindowRadius := Finset.single_le_sum (fun w _ ↦ Nat.zero_le (E.R w)) (Finset.mem_univ v)
+  have : E.R v ≤ E.totalWindowRadius := Finset.single_le_sum (fun w _ ↦ Nat.zero_le (E.R w)) (Finset.mem_univ v)
   linarith [monotone_log_size_bound (show 2 * E.R v + 1 + (j + 1) ≤ 4 * E.totalWindowRadius + 1 by omega)]
 
-open Finset Real in
 /-- Summing the normalized row defects over the grid gives the filtration row defect with the explicit mean correction. -/
 theorem sum_row_defect_eq_filtration_defect {y : A.M.F} {R'} (hy : IsBoundedIntegralFiltration y R') z R x :
     ∑ j ∈ range (2 * R'), (d.rationalRowRestrictedDefect (integerStepDirectSum z R) (rationalPowerRowMatrix x R) (y.step (R' - j)) -
@@ -123,7 +120,7 @@ open Real in
 theorem sum_log_edge_sizes_le (s : Finset Nat.Primes) u :
     ∑ ℓ ∈ s, padicValInt ℓ u * log ℓ ≤ log |(u : ℝ)| :=
   sum_le_hasSum s (fun ℓ _ ↦ by positivity)
-    (by simpa only [mul_comm (log _)] using hasSum_log_mul_padicValInt u)
+    (by simpa only [mul_comm] using hasSum_log_mul_padicValInt u)
 
 open Real in
 theorem sum_prime_val_log_eq_log_abs {s : Finset Nat.Primes} {u}
@@ -131,7 +128,7 @@ theorem sum_prime_val_log_eq_log_abs {s : Finset Nat.Primes} {u}
     ∑ ℓ ∈ s, padicValInt ℓ u * log ℓ = log |(u : ℝ)| :=
   (hasSum_sum_of_ne_finset_zero fun ℓ hℓ ↦ by
     aesop).unique
-    (by simpa only [mul_comm (log _)] using hasSum_log_mul_padicValInt u)
+    (by simpa only [mul_comm] using hasSum_log_mul_padicValInt u)
 
 theorem finite_prime_divisors_of_ne_zero {u} (hu : u ≠ 0) : {ℓ : Nat.Primes | ((ℓ : ℕ) : ℤ) ∣ u}.Finite :=
   ((Set.finite_le_nat u.natAbs).preimage Subtype.val_injective.injOn).subset fun _ hℓ ↦
@@ -181,19 +178,17 @@ theorem dvd_node_cross_det_of_dvd_evals {a b a' b' m} {p : ℤ × ℤ} (hp : IsC
 end NodeDegreeTelescoping
 end Shukta
 end
-open MeasureTheory Filter Topology
-open scoped NNReal ENNReal BigOperators
+open scoped BigOperators
 noncomputable section
 namespace Shukta
-open MetricCone CompleteCAT0Space
+open MetricCone
 namespace ShuktaDegree
-open ArithmeticShukta
+open ArithmeticShukta Real
 variable {A} (d : ShuktaDegree A) (C : ℝ)
 
 /-- Sums the integer valuations of an input over a finite set of primes, weighted by their logarithms. -/
 def _root_.Shukta.primeValuationLogSum (s : Finset Nat.Primes) u := ∑ ℓ ∈ s, padicValInt ℓ u * Real.log ℓ
 
-open Real in
 /-- Asserts uniform telescoped degree estimates along integral node sections, including an estimate with a distinguished power-row correction. -/
 def HasNodeTelescopingDegreeBound : Prop :=
   ∀ {k} (E : IntegralNodeFamily A k) (p : ℤ × ℤ) (ν : PrimeLocalPointFamily A) (𝔓 : Fin k → Finset Nat.Primes), IsCoprime p.1 p.2 →
@@ -211,15 +206,6 @@ def HasNodeTelescopingDegreeBound : Prop :=
 
 
 
-section NodeProfiles
-variable {k} (E : IntegralNodeFamily A k) {p : ℤ × ℤ}
-
-
-
-
-
-
-end NodeProfiles
 
 
 
@@ -234,19 +220,17 @@ open scoped BigOperators
 noncomputable section
 namespace Shukta
 namespace NodeReductionEstimates
-open ArithmeticShukta SubspaceSystem.Sub Matrix
+open ArithmeticShukta SubspaceSystem.Sub Matrix ContinuousValuedLattice Fintype RankedSubspaceSystem Finset IntegralNodeDegreeEstimates
 variable {ι κ J : Type} [Fintype ι] [Fintype κ] [Fintype J]
 
 section Sums
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
 
-open ContinuousValuedLattice in
 theorem valuation_distance_copies_eq_card_mul (S T : M.Sub ι) :
     valuationDistance (indexedSubspaceProduct fun _ : J ↦ S : M.Sub (ι × J)) (indexedSubspaceProduct fun _ : J ↦ T) =
       Fintype.card J * valuationDistance S T := by
   simp [valuationDistance, ← indexed_subspace_product_sup, ← indexed_subspace_product_inf, RankedSubspaceSystem.lattice_val_eq_subspace_rank, RankedSubspaceSystem.subspace_rank_product_eq_sum, Finset.sum_const, Finset.card_univ]
   ring
-open ContinuousValuedLattice in
 theorem valuation_distance_top_direct_sum (S T : M.Sub κ) :
     valuationDistance ((⊤ : M.Sub ι).degree_direct_sum_of_generated S : M.Sub (ι ⊕ κ)) ((⊤ : M.Sub ι).degree_direct_sum_of_generated T) = valuationDistance S T := by
   simp only [valuationDistance, ← generated_direct_sum_sup, generated_direct_sum_inf, RankedSubspaceSystem.lattice_val_eq_subspace_rank, RankedSubspaceSystem.subspace_rank_direct_sum, sup_idem, inf_idem]
@@ -266,7 +250,6 @@ structure HasAdelicReductionBudget (S : A.M.Sub ι) (X : ∀ P, I P → (A.res P
   cube_weight_sum_le_presentation : ∀ s : Finset Nat.Primes, ∑ P ∈ s, ε P * Real.log P - d.deg S ≤ β
   tendsto_of_approximation : ∀ P i, ContinuousValuedLattice.valuationDistance (A.red P S) (X P i) ≤ 2 * ε P
 
-open Fintype RankedSubspaceSystem in
 /-- The degree plus the weighted local matrix defects is bounded by the degrees of the image and kernel plus a matrix error. -/
 theorem deg_add_local_defects_le_image_kernel {S} (hS : A.IsGeneratedSubspace S) (t : Matrix κ ι ℤ) {N} (hN : 1 ≤ N)
     (ht : HasBoundedRatMatrixEntries (castIntMatrix ℚ t) N) s :
@@ -286,13 +269,11 @@ variable {d} {S : A.M.Sub ι} {X : ∀ P, I P → (A.res P).M.Sub ι} {ε : Nat.
 theorem mono (h : HasAdelicReductionBudget d S X ε β) (le : β ≤ β') : HasAdelicReductionBudget d S X ε β' := ⟨h.word, h.nonneg, fun s ↦ (h.cube_weight_sum_le_presentation s).trans le, h.tendsto_of_approximation⟩
 theorem congr {X' : ∀ P, I P → (A.res P).M.Sub ι} (h : HasAdelicReductionBudget d S X ε β)
     (eq : ∀ P i, X' P i = X P i) :
-    HasAdelicReductionBudget d S X' ε β := ⟨h.word, h.nonneg, h.cube_weight_sum_le_presentation, fun P i ↦ by rw [eq]
-                                                                                                              exact h.tendsto_of_approximation P i⟩
+    HasAdelicReductionBudget d S X' ε β := ⟨h.word, h.nonneg, h.cube_weight_sum_le_presentation, fun P i ↦ eq _ _ ▸ h.tendsto_of_approximation P i⟩
 theorem neg_deg_le_reduction_budget (h : HasAdelicReductionBudget d S X ε β) : -d.deg S ≤ β := by
   simpa using h.cube_weight_sum_le_presentation ∅
 theorem comparison_bound_of_compatibility (h : HasAdelicReductionBudget d S X ε β) s : ∑ P ∈ s, ε P * Real.log P ≤ β := by
   linarith [h.cube_weight_sum_le_presentation s, d.nonpos S h.word]
-open Fintype Finset in
 theorem repeatShuktaSubspace (h : HasAdelicReductionBudget d S X ε β) J [Fintype J] :
     HasAdelicReductionBudget d (indexedSubspaceProduct fun _ : J ↦ S : A.M.Sub (ι × J)) (fun P i ↦ indexedSubspaceProduct fun _ : J ↦ X P i)
       (fun P ↦ card J * ε P) (card J * β) := by
@@ -335,7 +316,6 @@ theorem integerMatrixKernelPart (h : HasAdelicReductionBudget d S X ε β) (hN :
 private theorem cast_int_fromCols_one_zero R [CommRing R] [DecidableEq κ] :
     castIntMatrix R (fromCols (1 : Matrix κ κ ℤ) (0 : Matrix κ ι ℤ)) = fromCols 1 0 := by
   ext k (j | j) <;> simp [one_apply]
-open Fintype IntegralNodeDegreeEstimates in
 theorem pullbackTensorValuation t (h : HasAdelicReductionBudget d S X ε β) (hN : 1 ≤ N) (ht : HasBoundedRatMatrixEntries (castIntMatrix ℚ t) N) :
     ∃ ε', HasAdelicReductionBudget d (S.pullbackTensorValuation (castIntMatrix ℚ t) : A.M.Sub κ) (fun P i ↦ (X P i).pullbackTensorValuation (castIntMatrix _ t)) ε'
       (β + matrixDegreeError (card κ + card ι) (card ι) N +
@@ -362,7 +342,7 @@ open scoped BigOperators
 noncomputable section
 namespace Shukta
 namespace NodeReductionEstimates
-open PolynomialFiltrations SubspaceSystem.Sub
+open PolynomialFiltrations SubspaceSystem.Sub Matrix
 variable {k : ℕ}
 
 def scalar_shift_compat e e' : Matrix (Fin e') (Fin e × Fin (e' - e + 1)) ℤ :=
@@ -375,7 +355,6 @@ def integralNodeProductPolynomial (integralNodeMatrices : Fin k → Matrix (Fin 
 section Field
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
 
-open Matrix in
 /-- The image under a block row of maps is the supremum of the images of its individual factors. -/
 theorem map_product_block_eq_iSup {ι κ J : Type} [Fintype ι] [Fintype κ] [Fintype J] (t : J → Matrix κ ι K)
     (S : J → M.Sub ι) :
@@ -427,7 +406,7 @@ end Field
 
 theorem monomial_block_entries_le_one (e e' : ℕ) : HasBoundedRatMatrixEntries (castIntMatrix ℚ (scalar_shift_compat e e')) 1 := by
   intro r c
-  simp only [Matrix.map_apply, scalar_shift_compat, polynomialMulMatrix, ← pow_add]
+  simp [Matrix.map_apply, scalar_shift_compat, polynomialMulMatrix, ← pow_add]
   aesop
 theorem binary_eval_entries_le_height_pow p j :
     HasBoundedRatMatrixEntries (castIntMatrix ℚ (homogeneousEvaluationMatrix p (j + 1))) ((max p.1.natAbs p.2.natAbs : ℕ) ^ j) := by
@@ -447,7 +426,7 @@ theorem node_product_coeff_abs_le (i : ℕ) :
     rw [Int.abs_eq_natAbs]
     exact_mod_cast (Finset.le_sup (f := fun q ↦ (E.integralNodeMatrices v q.1 q.2).natAbs)
       (Finset.mem_univ (a, b))).trans (E.bound v)
-  have key : ∀ s : Finset (Fin k), ∀ i, |(∏ v ∈ s, rowLinearPolynomial (E.integralNodeMatrices v) 0 ^ (2 * E.R v)).coeff i| ≤
+  have : ∀ s : Finset (Fin k), ∀ i, |(∏ v ∈ s, rowLinearPolynomial (E.integralNodeMatrices v) 0 ^ (2 * E.R v)).coeff i| ≤
       (2 * E.H) ^ (2 * ∑ v ∈ s, E.R v) := by
     intro s
     induction s using Finset.induction_on with
@@ -472,16 +451,14 @@ open scoped BigOperators
 noncomputable section
 namespace Shukta
 namespace NodeReductionEstimates
-open ArithmeticShukta PolynomialFiltrations
-
-open Real in
+open ArithmeticShukta PolynomialFiltrations Real Fintype
 theorem mul_log_twice_nat_le_quadratic {n H m : ℕ} (hn : n ≤ 4 * m ^ 2) (hm : 1 ≤ m) (hH : 1 ≤ H) :
     mulLogTwiceNat n ≤ 12 * m ^ 2 * log (2 * H * m) := by
   have hm' : (1 : ℝ) ≤ m := by simp_all
   have h1 : log (2 * (4 * m ^ 2 : ℕ)) ≤ log ((2 * m) ^ 3) :=
     log_le_log (by positivity) (by push_cast
                                    nlinarith)
-  have h2 : log (2 * m) ≤ log (2 * H * m) :=
+  have : log (2 * m) ≤ log (2 * H * m) :=
     by bound
   rw [log_pow] at h1
   refine (monotone_log_size_bound hn).trans ?_
@@ -489,7 +466,6 @@ theorem mul_log_twice_nat_le_quadratic {n H m : ℕ} (hn : n ≤ 4 * m ^ 2) (hm 
   push_cast at h1 ⊢
   nlinarith
 theorem projective_height_nonneg p : 0 ≤ ht p := Real.log_natCast_nonneg _
-open Real in
 /-- The four matrix errors in the fiber step presentation fit within the quadratic logarithmic and projective height budget. -/
 theorem sum_matrix_errors_le_step_budget {j R H : ℕ} (hj : j < 2 * R) (hH : 1 ≤ H) p :
     matrixDegreeError ((j + 1) * (j + 1 + 2 * R - (j + 1) + 1)) (j + 1 + 2 * R) 1 +
@@ -498,17 +474,17 @@ theorem sum_matrix_errors_le_step_budget {j R H : ℕ} (hj : j < 2 * R) (hH : 1 
         matrixDegreeError (j + 1) 1 ((max p.1.natAbs p.2.natAbs : ℕ) ^ j) ≤
       104 * (R + 1) ^ 2 * log (2 * H * (R + 1)) + 2 * (R + 1) * ht p := by
   have key := fun n (hn : n ≤ 4 * (R + 1) ^ 2) ↦ mul_log_twice_nat_le_quadratic hn (by omega) hH
-  have e1 := key ((j + 1) * (j + 1 + 2 * R - (j + 1) + 1) + (j + 1 + 2 * R))
+  have := key ((j + 1) * (j + 1 + 2 * R - (j + 1) + 1) + (j + 1 + 2 * R))
     (by rw [Nat.add_sub_cancel_left]
         nlinarith)
-  have e2 := key (j + 1 + (j + 1 + 2 * R) + (j + 1 + 2 * R)) (by nlinarith)
+  have := key (j + 1 + (j + 1 + 2 * R) + (j + 1 + 2 * R)) (by nlinarith)
   have hProjectiveHeightEstimate := projective_height_nonneg p
-  have hParameterLowerBound : (1 : ℝ) ≤ H := by simp_all
+  have : (1 : ℝ) ≤ H := by simp_all
   have hLogCardSupportLe : log (2 * H) ≤ log (2 * H * ((R : ℝ) + 1)) :=
     by bound
   have hc : ((j + 1 + 2 * R : ℕ) : ℝ) * (2 * R) ≤ 8 * ((R : ℝ) + 1) ^ 2 := by
     exact_mod_cast (by nlinarith : (j + 1 + 2 * R) * (2 * R) ≤ 8 * (R + 1) ^ 2)
-  have t2 := mul_le_mul hc hLogCardSupportLe (log_nonneg (by linarith)) (by positivity)
+  have := mul_le_mul hc hLogCardSupportLe (log_nonneg (by linarith)) (by positivity)
   have hFirstTriangleEstimate := mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega : j ≤ 2 * (R + 1)) :
     (j : ℝ) ≤ 2 * ((R : ℝ) + 1)) hProjectiveHeightEstimate
   simp only [matrixDegreeError, log_one, mul_zero, zero_add, log_pow]
@@ -544,7 +520,6 @@ theorem total_radius_eq_of_node_reduction {P} (E' : NodeFamilyReduction E P) : E
 def exists_level_extension_gadget C p := (2 * E.totalWindowRadius + 1) * (2 * baseTower d E C) +
   (104 * (E.totalWindowRadius + 1) ^ 2 * Real.log (2 * E.H * (E.totalWindowRadius + 1)) + 2 * (E.totalWindowRadius + 1) * ht p)
 
-open Fintype in
 /-- Every relevant fiber step admits a common adelic budget for its distances to the corresponding reduced steps. -/
 theorem exists_fiber_step_reduction_budget {C : ℝ} (hC : d.HasNodeDegreeAndReductionBounds C) {p : ℤ × ℤ} (hp : IsCoprime p.1 p.2) {j}
     (hj : j < 2 * E.totalWindowRadius) :
@@ -570,12 +545,11 @@ theorem exists_fiber_step_reduction_budget {C : ℝ} (hC : d.HasNodeDegreeAndRed
 end NodeReductionEstimates
 end Shukta
 end
-open MeasureTheory
 open scoped BigOperators
 noncomputable section
 namespace Shukta
 namespace NodeReductionEstimates
-open MetricCone ArithmeticShukta PolynomialFiltrations
+open MetricCone ArithmeticShukta PolynomialFiltrations ContinuousValuedLattice Real Finset
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {k} (E : IntegralNodeFamily A k) {p : ℤ × ℤ}
 
 theorem fiber_degree_eq_sum_step_degrees (hp : IsCoprime p.1 p.2) : d.D (E.divisorFiltration.evaluationFiber (intPairToRatPair p)) =
@@ -586,7 +560,6 @@ theorem fiber_degree_eq_sum_step_degrees (hp : IsCoprime p.1 p.2) : d.D (E.divis
     ← Finset.sum_neg_distrib]
   simp [d.adjusted_subspace_degree_trivial]
 
-open ContinuousValuedLattice in
 theorem truncation_error_le (hp : IsCoprime p.1 p.2) {P : Nat.Primes} (E' : NodeFamilyReduction E P) :
     dist (A.reduceFiltration P (E.divisorFiltration.evaluationFiber (intPairToRatPair p))) (E'.1.divisorFiltration.evaluationFiber (p.1, p.2)) ^ 2 ≤
       4 * E.totalWindowRadius * ∑ j ∈ Finset.range (2 * E.totalWindowRadius),
@@ -611,7 +584,6 @@ theorem truncation_error_le (hp : IsCoprime p.1 p.2) {P : Nat.Primes} (E' : Node
   exact key.trans (mul_le_mul_of_nonneg_left
     (Finset.sum_le_sum fun j _ ↦ rel_le_valuation_distance _ _) (by positivity))
 
-open Real in
 theorem fiber_step_budget_le_node_budget {C₀ C} (h₀ : 0 ≤ C₀) (hC : 16 * C₀ + 416 ≤ C) p :
     2 * (2 * E.totalWindowRadius * exists_level_extension_gadget d E C₀ p) ≤ d.nodeDegreeReductionBudget C E p := by
   have hS : 0 ≤ ∑ v, d.D (E.z v) := Finset.sum_nonneg fun v _ ↦ d.filtration_degree_nonneg (E.fin v)
@@ -625,7 +597,6 @@ theorem fiber_step_budget_le_node_budget {C₀ C} (h₀ : 0 ≤ C₀) (hC : 16 *
   simp [exists_level_extension_gadget, baseTower, ShuktaDegree.nodeDegreeReductionBudget]
   nlinarith [mul_le_mul_of_nonneg_left hLargeIndexEstimate (by positivity : 0 ≤ C₀ * E.totalWindowRadius ^ 3 * (2 * E.totalWindowRadius + 1)), mul_nonneg (pow_nonneg hR 3) hL, mul_nonneg hR hS, mul_nonneg (pow_nonneg hR 4) hh, mul_nonneg (pow_nonneg hR 3) hh, mul_nonneg (pow_nonneg hR 2) hS, mul_nonneg (pow_nonneg hR 4) hL, mul_nonneg hR hh, mul_nonneg (pow_nonneg hR 2) hh, mul_nonneg (pow_nonneg hR 2) hL, mul_nonneg hR hL, mul_nonneg h₀ hL]
 
-open Finset in
 /-- The fiber degree and aggregate reduction errors obey the same budget, with the local errors controlling squared filtration distances. -/
 theorem node_degree_and_reduction_le_budget {C₀ C : ℝ} (h₀ : 0 ≤ C₀) (restrictedIdentityWeight : d.HasNodeDegreeAndReductionBounds C₀) (hC : 16 * C₀ + 416 ≤ C)
     (hp : IsCoprime p.1 p.2) : d.D (E.divisorFiltration.evaluationFiber (intPairToRatPair p)) ≤ d.nodeDegreeReductionBudget C E p ∧
@@ -637,11 +608,11 @@ theorem node_degree_and_reduction_le_budget {C₀ C : ℝ} (h₀ : 0 ≤ C₀) (
   have tr : ∀ j ∈ range (2 * E.totalWindowRadius), HasAdelicReductionBudget d ((E.divisorFiltration.evaluationFiber (intPairToRatPair p)).step (E.totalWindowRadius - j))
       (fun P (E' : NodeFamilyReduction E P) ↦ (E'.1.divisorFiltration.evaluationFiber (p.1, p.2)).step (E.totalWindowRadius - j)) (ε j) (exists_level_extension_gadget d E C₀ p) :=
     by grind
-  have total := fiber_step_budget_le_node_budget d E h₀ hC p
+  have := fiber_step_budget_le_node_budget d E h₀ hC p
   have count : ∑ _j ∈ range (2 * E.totalWindowRadius), exists_level_extension_gadget d E C₀ p = 2 * E.totalWindowRadius * exists_level_extension_gadget d E C₀ p := by simp
-  have hD :=
+  have :=
     fiber_degree_eq_sum_step_degrees d E hp ▸ count ▸ sum_le_sum fun j hj ↦ (tr j hj).neg_deg_le_reduction_budget
-  have hReducedDegreeNeZero : 0 ≤ d.D (E.divisorFiltration.evaluationFiber (intPairToRatPair p)) := d.filtration_degree_nonneg (generated_output_of_nonzero_parameter _ E.fin (cast_coprime_pair_ne_zero ℚ hp))
+  have : 0 ≤ d.D (E.divisorFiltration.evaluationFiber (intPairToRatPair p)) := d.filtration_degree_nonneg (generated_output_of_nonzero_parameter _ E.fin (cast_coprime_pair_ne_zero ℚ hp))
   refine ⟨by linarith, fun P ↦ 2 * ∑ j ∈ range (2 * E.totalWindowRadius), ε j P,
     fun P ↦ mul_nonneg zero_le_two (sum_nonneg fun j hj ↦ (tr j hj).nonneg P), fun s ↦ ?_,
     fun P E' hPointwiseCompatibility ↦ (truncation_error_le E hp ⟨E', hPointwiseCompatibility⟩).trans ?_⟩

@@ -90,8 +90,9 @@ theorem label_counts_eq_of_symbol_counts_eq (c : A → L) {a b : Fin n → A}
   funext l
   have key : ∀ a : Fin n → A,
       (comparisonMap c a l : ℝ) = ∑ x, (if c x = l then (1 : ℝ) else 0) * comparisonMap (fun x ↦ x) a x := fun a ↦ by
-    rw [← sum_labels_eq_weighted_count (fun x ↦ x) a fun x ↦ if c x = l then (1 : ℝ) else 0]; simp [comparisonMap]
-  exact_mod_cast (key a).trans (by rw [h, ← key b] : _ = (comparisonMap c b l : ℝ))
+    rw [← sum_labels_eq_weighted_count (fun x ↦ x) a fun x ↦ if c x = l then (1 : ℝ) else 0]
+    aesop
+  exact_mod_cast (key a).trans (by simp_all : _ = (comparisonMap c b l : ℝ))
 
 end count
 
@@ -141,7 +142,7 @@ theorem sum_profile_supported_apply [∀ v, Fintype (Λ v)] [∀ v, DecidableEq 
 theorem log_card_count_profiles [∀ v, Fintype (Λ v)] [∀ v, DecidableEq (Λ v)] (n : ℕ) :
     log (Fintype.card (∀ v, Λ v → Fin (n + 1))) =
       (∑ v, (Fintype.card (Λ v) : ℝ)) * log (n + 1) := by
-  simp [Fintype.card_pi, prod_pow_eq_pow_sum, log_pow]
+  simp [prod_pow_eq_pow_sum]
 
 /-- Equates arrays with two finite indices and arrays indexed by the product of their sizes. -/
 def finMulArrowEquiv2 (X : Type) (m n : ℕ) : (Fin m → Fin n → X) ≃ (Fin (m * n) → X) :=
@@ -177,9 +178,7 @@ theorem polynomial_reduction_iff_factorization {A : ∀ v, X v → Y v → Polyn
       simpa [hd.ne] using h d hd.le
     exact ⟨q, hq, by simpa [hq, Polynomial.coeff_X_pow_mul'] using h e le_rfl⟩
   rw [hq, Polynomial.coeff_X_pow_mul']
-  rcases hi.lt_or_eq with hi | rfl
-  · simp [hi.ne, not_le.2 hi]
-  · simp [h0]
+  grind
 
 theorem IsIntegralPolynomialReduction.of_same_polynomial_action {A : ∀ v, X v → Y v → Polynomial ℤ}
     {B : ∀ v, X v → Z v → Polynomial ℤ} {e : ℕ} {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ}
@@ -194,23 +193,22 @@ theorem IsIntegralPolynomialReduction.target_ne_zero {A : ∀ v, X v → Y v →
 
 theorem polynomial_action_tensor_pow_apply (A : ∀ v, X v → Y v → Polynomial ℤ) (T : (∀ v, Y v) → ℚ) (n : ℕ)
     (x : ∀ v, Fin n → X v) :
-    intPolynomialTensorAction (fun v (a : Fin n → X v) (b : Fin n → Y v) ↦ ∏ i, A v (a i) (b i)) (approx_tensor_pow n T) x =
+    intPolynomialTensorAction (fun v a b ↦ ∏ i, A v (a i) (b i)) (approx_tensor_pow n T) x =
       ∏ i, intPolynomialTensorAction A T fun v ↦ x v i := by
-  simp only [intPolynomialTensorAction]
+  simp [intPolynomialTensorAction]
   rw [Fintype.prod_sum]
   refine Fintype.sum_equiv (Equiv.piComm fun (v : V) (_ : Fin n) ↦ Y v) _ _ fun z ↦ ?_
-  simp only [Polynomial.map_prod, approx_tensor_pow, map_prod, prod_mul_distrib]
+  simp [Polynomial.map_prod, approx_tensor_pow, prod_mul_distrib]
   rw [prod_comm]
   rfl
 
 theorem IsIntegralPolynomialReduction.approx_tensor_pow {A : ∀ v, X v → Y v → Polynomial ℤ} {e : ℕ} {S : (∀ v, X v) → ℚ}
     {T : (∀ v, Y v) → ℚ} (h : IsIntegralPolynomialReduction A e S T) (n : ℕ) :
-    IsIntegralPolynomialReduction (fun v (a : Fin n → X v) (b : Fin n → Y v) => ∏ i, A v (a i) (b i)) (e * n)
+    IsIntegralPolynomialReduction (fun v a b => ∏ i, A v (a i) (b i)) (e * n)
       (approx_tensor_pow n S) (approx_tensor_pow n T) := by
   choose q hq h0 using polynomial_reduction_iff_factorization.1 h
   refine polynomial_reduction_iff_factorization.2 fun x ↦ ⟨∏ i, q fun v ↦ x v i, ?_, ?_⟩
-  · simp only [polynomial_action_tensor_pow_apply, hq, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin,
-      pow_mul]
+  · simp [polynomial_action_tensor_pow_apply, hq, prod_mul_distrib, prod_const, card_univ, pow_mul]
   · simp [Polynomial.coeff_zero_prod, h0, Shukta.approx_tensor_pow]
 
 /-- An integral polynomial tensor reduction whose nonzero matrix entries and target coefficients respect the source and target weights. -/
@@ -225,14 +223,14 @@ variable {S : (∀ v, X v) → ℚ} {ws : (∀ v, X v) → ℝ} {T : (∀ v, Y v
 theorem of_local_vertex_factors (A : ∀ v, X v → Y v → ℤ) (h : ∀ x, S x = applyLocalMatrices (fun v a b ↦ (A v a b : ℚ)) T x)
     (hw : ∀ x z, T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ws x ≤ wt z) : IsWeightMonotoneReduction S ws T wt := by
   refine ⟨fun v a b ↦ Polynomial.C (A v a b), 0, polynomial_reduction_iff_factorization.2 fun x ↦ ⟨_, (one_mul _).symm, ?_⟩,
-    fun x z hz hA ↦ hw x z hz fun v ↦ by simpa using hA v⟩
+    fun x z hz hA ↦ hw x z hz fun v ↦ by simp_all⟩
   simp [intPolynomialTensorAction, h, applyLocalMatrices, Polynomial.coeff_zero_prod]
 
 theorem reductionChain_refl (T : (∀ v, Y v) → ℚ) (wt : (∀ v, Y v) → ℝ) : IsWeightMonotoneReduction T wt T wt := by
   classical
   refine of_local_vertex_factors (fun v a b ↦ if a = b then 1 else 0) (fun x ↦ ?_) fun x z _ hA ↦ ?_
   · simp [applyLocalMatrices, Fintype.prod_boole, ← funext_iff]
-  · exact (funext fun v ↦ by simpa using hA v : x = z) ▸ le_rfl
+  · exact (funext fun v ↦ by simp_all : x = z) ▸ le_rfl
 
 theorem approx_tensor_pow (h : IsWeightMonotoneReduction S ws T wt) (n : ℕ) :
     IsWeightMonotoneReduction (approx_tensor_pow n S) (fun x => ∑ i, ws fun v => x v i) (approx_tensor_pow n T) fun z => ∑ i, wt fun v => z v i := by
@@ -251,21 +249,21 @@ theorem pullbackTensorValuation (h : IsWeightMonotoneReduction S ws T wt) (f : �
   refine ⟨fun v c b ↦ if p v c then A v (f v c) b else 0, e, polynomial_reduction_iff_factorization.2 fun x ↦ ?_,
     fun x z hz hB ↦ ?_⟩
   · by_cases hx : ∀ v, p v (x v)
-    · exact ⟨q fun v ↦ f v (x v), by rw [← hq]; simp [intPolynomialTensorAction, hx], by rw [h0, hR x hx]⟩
+    · exact ⟨q fun v ↦ f v (x v), by grind [intPolynomialTensorAction], by simp_all⟩
     refine ⟨0, ?_, by simp [hZeroCondition x hx]⟩
     obtain ⟨v, statusFlagWeight⟩ := not_forall.1 hx
     rw [mul_zero]
-    exact sum_eq_zero fun z _ ↦ by rw [prod_eq_zero (mem_univ v) (by simp [statusFlagWeight]), zero_mul]
-  have hx : ∀ v, p v (x v) := fun v ↦ by_contra fun statusFlagWeight ↦ hB v (by simp [statusFlagWeight])
-  exact (hr x hx).trans (hw _ z hz fun v ↦ by simpa [hx v] using hB v)
+    exact sum_eq_zero fun z _ ↦ by rw [prod_eq_zero (mem_univ v) (by simp_all), zero_mul]
+  grind
 
 theorem rename (h : IsWeightMonotoneReduction S ws T wt) (e : ∀ v, Z v ≃ Y v) {U : (∀ v, Z v) → ℚ}
     {targetWeight : (∀ v, Z v) → ℝ} (hU : ∀ z, U z = T fun v ↦ e v (z v))
     (hu : ∀ z, (wt fun v ↦ e v (z v)) ≤ targetWeight z) : IsWeightMonotoneReduction S ws U targetWeight := by
   obtain ⟨A, k, hL, hw⟩ := h
   refine ⟨fun v a b ↦ A v a (e v b), k, hL.of_same_polynomial_action fun x ↦ ?_, fun x z hz hA ↦
-    (hw x _ (by rwa [← hU]) hA).trans (hu z)⟩
-  exact Fintype.sum_equiv (Equiv.piCongrRight e) _ _ fun z ↦ by rw [hU]; rfl
+    (hw x _ (by simp_all) hA).trans (hu z)⟩
+  exact Fintype.sum_equiv (Equiv.piCongrRight e) _ _ fun z ↦ by rw [hU]
+                                                                rfl
 
 end IsWeightMonotoneReduction
 end
@@ -289,10 +287,10 @@ variable (φ : FixedIndexTensorValuation V)
 theorem val_tensor_pow_zero (T : (∀ v, X v) → ℚ) : φ.val (approx_tensor_pow 0 T) = 0 := by
   have z {A B : V → Type} [∀ v, Fintype (A v)] [∀ v, Fintype (B v)] (U : (∀ v, A v) → ℚ)
       (W : (∀ v, B v) → ℚ) : φ.val (approx_tensor_pow 0 U) ≤ φ.val (approx_tensor_pow 0 W) :=
-    φ.mono (restrict_subst_is_coordinate_reduction (fun _ _ i ↦ i.elim0) (fun _ _ ↦ True) (fun _ _ ↦ by simp [approx_tensor_pow]) (by simp))
+    φ.mono (restrict_subst_is_coordinate_reduction (fun _ _ i ↦ i.elim0) (fun _ _ ↦ True) (fun _ _ ↦ rfl) (by simp))
       fun h ↦ by simpa [approx_tensor_pow] using congrFun h fun _ i ↦ i.elim0
   have := φ.pow 0 (T := approx_tensor_pow 0 T) fun h ↦ by simpa [approx_tensor_pow] using congrFun h fun _ i ↦ i.elim0
-  simp only [CharP.cast_eq_zero, zero_mul] at this
+  simp at this
   exact le_antisymm (this ▸ z T (approx_tensor_pow 0 T)) (this ▸ z (approx_tensor_pow 0 T) T)
 
 theorem graded_layer_val_le_pow_mul {Λ : V → Type} {c : ∀ v, X v → Λ v} {T : (∀ v, X v) → ℚ} {n : ℕ}
@@ -328,17 +326,17 @@ theorem HasWeightedSliceBound.prime_weight_le_log_ratio (h : φ.HasWeightedSlice
   obtain ⟨A, e, hL, hw⟩ := hR
   have hA : IsIntegralPolynomialReduction A e R (∑ τ, U τ) := hL.of_same_polynomial_action fun x ↦ sum_congr rfl fun z _ ↦ by
     rcases le_or_gt w (∑ v, ∑ i, wt v (z v i)) with hz | hz
-    · simp [hS, hz]
+    · grind
     by_cases hT : approx_tensor_pow n T z = 0
-    · simp [hS, not_le.2 hz, hT]
+    · grind
     obtain ⟨v, hv⟩ : ∃ v, A v (x v) (z v) = 0 := by
       by_contra! hA; exact (hw x z hT hA).not_gt hz
     have : ∏ u, (A u (x u) (z u)).map (Int.castRingHom ℚ) = 0 := prod_eq_zero (mem_univ v) (by simp [hv])
-    simp [hS, not_le.2 hz, this]
+    grind
   have hb := φ.sum_le U (s := n * s + C * log (n + 1) - w) (fun τ hτ ↦ by
     simp only [U] at hτ ⊢; split_ifs at hτ ⊢ with hw
     · linarith [h n _ hτ]
-    · exact absurd rfl hτ) (hA.target_ne_zero h0)
+    grind) (hA.target_ne_zero h0)
   rw [log_card_count_profiles] at hb
   linarith [φ.inducedRankedMorphism hA h0]
 
@@ -347,13 +345,13 @@ theorem HasWeightedSliceBound.le (h : φ.HasWeightedSliceBound T wt s C)
     φ.val R + w ≤ n * s := by
   refine le_of_mul_le_add_log_mul_succ (n := n) (C := C + φ.G * ∑ v, (Fintype.card (X v) : ℝ)) fun m hm ↦ ?_
   have hm := (hR.approx_tensor_pow m).rename (fun v ↦ (finMulArrowEquiv2 (X v) m n).symm) (U := approx_tensor_pow (m * n) T)
-    (targetWeight := fun z ↦ ∑ v, ∑ i, wt v (z v i)) (fun z ↦ by rw [← tensor_pow_mul_apply_flatten]; simp) fun z ↦
+    (targetWeight := fun z ↦ ∑ v, ∑ i, wt v (z v i)) (fun z ↦ by rw [← tensor_pow_mul_apply_flatten]
+                                                                 simp) fun z ↦
     (sum_comm.trans (sum_congr rfl fun v _ ↦ (sum_fin_mul_arrow_eq_sum_sum (wt v) _).symm.trans (by simp))).le
-  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hm
+  simp at hm
   have := h.prime_weight_le_log_ratio hm (tensor_power_ne_zero h0 m)
   rw [φ.pow m h0] at this
-  push_cast at this ⊢
-  linarith
+  grind
 
 variable (φ)
 
@@ -373,7 +371,7 @@ theorem val_add_weight_le_weighted_pow (hR : IsWeightMonotoneReduction R (fun _ 
     have : ∑ v, ∑ i, wt v (z v i) ≤ ∑ v, ∑ _ : Fin n, ∑ a, |wt v a| :=
       sum_le_sum fun v _ ↦ sum_le_sum fun i _ ↦ (le_abs_self _).trans
         (single_le_sum (fun a _ ↦ abs_nonneg (wt v a)) (mem_univ _))
-    simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum] at this
+    simp [sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at this
     nlinarith [φ.graded_layer_val_le_pow_mul hp]) hR h0
 
 /-- A nonzero coordinate restriction of a tensor power with uniformly bounded-below selected weights satisfies the corresponding weighted valuation bound. -/
@@ -387,14 +385,14 @@ theorem val_add_weight_le_of_slice_subst (f : ∀ v, Y v → Fin n → X v) (p :
 theorem weighted_tensor_value_le (h0 : T ≠ 0) (h : ∀ n τ, selectedGradedLayers (fun _ a => a) T n τ ≠ 0 →
     φ.val (selectedGradedLayers (fun _ a => a) T n τ) + profileWeight wt τ ≤ n * s) : φ.weightedTensorValue T wt ≤ s := by
   obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
-  let z : ∀ v, Fin 1 → X v := fun v _ ↦ x v
+  let z : ∀ v, Fin 1 → X v := by aesop
   refine csSup_le ⟨_, 1, fun v ↦ comparisonMap (fun a ↦ a) (z v), one_pos, Function.ne_iff.2 ⟨z, ?_⟩, rfl⟩
     ?_
   · rwa [graded_layer_apply_of_profile_eq (z := z) _ _ fun _ ↦ rfl, approx_tensor_pow,
       Fin.prod_univ_one]
   rintro _ ⟨n, τ, hn, hp, rfl⟩
   rw [div_le_iff₀ (by positivity)]
-  linarith [h n τ hp]
+  grind
 
 theorem _root_.Shukta.TensorValuations.IsWeightMonotoneReduction.selectedGradedLayers {Λ : V → Type} [∀ v, Fintype (Λ v)] (c : ∀ v, X v → Λ v)
     (β : ∀ v, Λ v → ℝ) {τ : ∀ v, Λ v → ℕ} {U : (∀ v, Y v) → ℚ} {targetWeight : (∀ v, Y v) → ℝ}
@@ -461,8 +459,7 @@ theorem weighted_val_le_add_of_weight_bound {T : (∀ v, X v) → ℚ} (h0 : T �
     h _ (prod_ne_zero_iff.1 (tensor_pow_apply_ne_zero_of_layer hz) i hi)
   simp [sum_add_distrib] at hb
   have := φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) comparisonWeight T n τ hp
-  rw [hw] at this ⊢
-  linarith only [hb, this]
+  grind
 
 private theorem weighted_val_le_of_monotone_reduction {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {ws : ∀ v, X v → ℝ} {wt : ∀
     v, Y v → ℝ}
@@ -517,22 +514,21 @@ theorem weighted_tensor_mul_val_le_add {S : (∀ v, X v) → ℚ} {T : (∀ v, Y
         tensorProductLocalFactorization A B (fun v ↦ f v (x v)) := by
     intro x hx
     have h v := (hx v).trans (hsig v).symm
-    simp only [A, B, f, tensorProductLocalFactorization, graded_layer_apply_of_profile_eq _ _ hx,
-      graded_layer_apply_of_profile_eq (τ := τ) (fun _ a ↦ a) _ (fun v ↦ label_counts_eq_of_symbol_counts_eq Prod.fst (h v)),
-      graded_layer_apply_of_profile_eq (τ := κ) (fun _ a ↦ a) _ (fun v ↦ label_counts_eq_of_symbol_counts_eq Prod.snd (h v)),
-      approx_tensor_pow, prod_mul_distrib]
+    simp [A, B, f, tensorProductLocalFactorization, graded_layer_apply_of_profile_eq _ _ hx,
+   graded_layer_apply_of_profile_eq (τ := τ) (fun _ a ↦ a) _ (fun v ↦ label_counts_eq_of_symbol_counts_eq Prod.fst (h v)),
+   graded_layer_apply_of_profile_eq (τ := κ) (fun _ a ↦ a) _ (fun v ↦ label_counts_eq_of_symbol_counts_eq Prod.snd (h v)),
+   approx_tensor_pow, prod_mul_distrib]
   have hn := heq z hsig ▸ hz
   have ha : A ≠ 0 := fun h ↦ hn (by simp [tensorProductLocalFactorization, h])
   have hb : B ≠ 0 := fun h ↦ hn (by simp [tensorProductLocalFactorization, h])
-  have hr := (φ.mono (restrict_subst_is_coordinate_reduction f p heq fun _ h ↦ graded_layer_apply_of_profile_ne _ _ h) hp).trans
-    (φ.tensor_product_val_le_add ha hb)
-  simp only [profile_weight_eq_sum_coord_weights _ hsig, sum_add_distrib,
-    ← profile_weight_eq_sum_coord_weights ws (c := fun _ ↦ Prod.fst) (z := z) (fun _ ↦ rfl),
-    ← profile_weight_eq_sum_coord_weights wt (c := fun _ ↦ Prod.snd) (z := z) (fun _ ↦ rfl)]
-  linarith only [hr, φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) ws S n τ ha,
+  simp [profile_weight_eq_sum_coord_weights _ hsig, sum_add_distrib,
+  ← profile_weight_eq_sum_coord_weights ws (c := fun _ ↦ Prod.fst) (z := z) (fun _ ↦ rfl),
+  ← profile_weight_eq_sum_coord_weights wt (c := fun _ ↦ Prod.snd) (z := z) (fun _ ↦ rfl)]
+  linarith only [((φ.mono (restrict_subst_is_coordinate_reduction f p heq fun _ h ↦ graded_layer_apply_of_profile_ne _ _ h) hp).trans
+    (φ.tensor_product_val_le_add ha hb)), φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) ws S n τ ha,
     φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) wt T n κ hb]
 
-private theorem weighted_tensor_prod_val_le_sum {M : Type} (T : M → (∀ v, X v) → ℚ) (wt : ∀ v, X v → ℝ) {n : ℕ} (u :
+private theorem weighted_tensor_prod_val_le_sum {M : Type} (T : M → (∀ v, X v) → ℚ) wt {n : ℕ} (u :
     Fin n → M)
     (hu : ∀ i, T (u i) ≠ 0) : φ.weightedTensorValue (tensorFamilyProd fun i ↦ T (u i)) (fun v a ↦ ∑ i, wt v (a i)) ≤
       ∑ i, φ.weightedTensorValue (T (u i)) wt := by
@@ -545,7 +541,7 @@ private theorem weighted_tensor_prod_val_le_sum {M : Type} (T : M → (∀ v, X 
     rw [Fin.sum_univ_succ]
     have h (i : Fin n) := hu i.succ
     exact (φ.weighted_val_le_of_coordinate_map (fun _ a ↦ (a 0, fun i ↦ a i.succ))
-      (fun _ ↦ by simp only [tensorFamilyProd, tensorProductLocalFactorization, Fin.prod_univ_succ])
+      (fun _ ↦ by simp [tensorFamilyProd, tensorProductLocalFactorization, Fin.prod_univ_succ])
       (tensor_family_prod_ne_zero hu) fun _ _ ↦ (Fin.sum_univ_succ _).le).trans
       ((φ.weighted_tensor_mul_val_le_add (hu 0) (tensor_family_prod_ne_zero h) wt _).trans (add_le_add_right (ih _ h) _))
 
@@ -592,14 +588,14 @@ private theorem exists_graded_sum_prod_expansion {M : Type} [Fintype M] (T : M �
   let p v (a : Fin n → X v) := ∀ l, comparisonMap (fun a ↦ a) a l = τ v l
   refine ⟨fun u z ↦ if ∀ v, p v (z v) then tensorFamilyProd (fun i ↦ T (u i)) z else 0, ?_, fun u hu ↦ ?_⟩
   · ext z
-    simp [selectedGradedLayers, p, comparisonMap, Finset.sum_apply, sum_ite_irrel, approx_tensor_pow, tensorFamilyProd, Fintype.prod_sum]
+    simp [selectedGradedLayers, p, comparisonMap, approx_tensor_pow, tensorFamilyProd, Fintype.prod_sum]
   obtain ⟨z, hz⟩ := Function.ne_iff.1 hu
   have hT i (h : T (u i) = 0) := hz (by
-    simp only [Pi.zero_apply, ite_eq_right_iff, tensorFamilyProd]
+    simp 
     exact fun _ ↦ prod_eq_zero (mem_univ i) (congrFun h _))
   refine ⟨hT, le_trans ?_ (φ.weighted_tensor_prod_val_le_sum T wt u hT)⟩
   simpa using φ.val_add_weight_le_of_slice_subst (n := 1) (wt := fun v a ↦ ∑ i, wt v (a i))
-    (fun _ a _ ↦ a) p (fun _ h ↦ by simp [approx_tensor_pow, h]) (fun _ h ↦ ite_eq_right h)
+    (fun _ a _ ↦ a) p (fun _ h ↦ by simp_all [approx_tensor_pow]) (fun _ h ↦ ite_eq_right h)
     (fun _ h ↦ by simp [profile_weight_eq_sum_coord_weights wt (fun v ↦ funext (h v))]) hu
 
 /-- The exponential of a nonzero sum's weighted valuation is bounded by the sum of exponentials over its nonzero summands. -/
@@ -615,7 +611,7 @@ theorem exp_weighted_sum_val_le_sum_exp {M : Type} [Fintype M] (T : M → (∀ v
   let s m := φ.weightedTensorValue (U m) wt
   let a := ∑ m, exp (s m / G)
   rw [← sum_filter_ne_zero (f := T)] at hs ⊢
-  simp only [sum_subtype (univ.filter (T · ≠ 0)) (p := (T · ≠ 0)) (by simp)] at hs ⊢
+  simp [sum_subtype (univ.filter (T · ≠ 0)) (p := (T · ≠ 0)) (by simp)] at hs ⊢
   rw [← le_log_iff_exp_le (show 0 < a from
     sum_pos (fun _ _ ↦ exp_pos _) ⟨⟨m, hm⟩, mem_univ _⟩), div_le_iff₀' h0]
   refine φ.weighted_tensor_value_le hs fun n _ hp ↦ HasWeightedSliceBound.le (C := φ.G * Fintype.card N) (fun n τ hp ↦ ?_)
@@ -628,20 +624,20 @@ theorem exp_weighted_sum_val_le_sum_exp {M : Type} [Fintype M] (T : M → (∀ v
   simp_rw [← exp_sum, ← sum_div, ec] at hE
   rw [hW, ← Fintype.sum_fiberwise cl W] at hp ⊢
   have hF := φ.sum_le _ (s := n * (G * log a) - profileWeight wt τ) (fun k hk ↦ ?_) hp
-  · simp [log_pow] at hF
-    linarith only [hF]
+  · simp at hF
+    linarith
   have hf := φ.sum_le (fun u : {u // cl u = k} ↦ W u) (s := b k - profileWeight wt τ) (fun u hu ↦
     le_sub_iff_add_le.2 ((hb u hu).2.trans_eq ((ec u).trans (congrArg b u.2)))) hk
   have he := sum_le_univ_sum_of_nonneg (s := univ.filter (fun u ↦ cl u = k))
-    (f := fun u ↦ exp (b (cl u) / G)) (by intro; positivity)
+    (f := fun u ↦ exp (b (cl u) / G)) (by bound)
   rw [sum_subtype _ (p := fun u ↦ cl u = k) (by simp), hE] at he
-  simp [show ∀ u : {u // cl u = k}, cl u = k from Subtype.property, nsmul_eq_mul] at he
+  simp [show ∀ u : {u // cl u = k}, cl u = k from Subtype.property] at he
   have : Nonempty {u // cl u = k} := ⟨(exists_ne_zero_of_sum_ne_zero hk).choose⟩
   have hl := log_le_log (by positivity) he
   rw [log_mul (by positivity) (by positivity), log_exp, log_pow] at hl
   field_simp at hl
   grw [hG] at hf
-  linarith only [hf, hl]
+  linarith
 
 theorem exists_common_top_time (c : ∀ v, X v → Λ v) (β : ∀ v, Λ v → ℝ) {T : (∀ v, X v) → ℚ} (h0 : T ≠ 0) (n : ℕ)
     :
@@ -653,7 +649,7 @@ theorem exists_common_top_time (c : ∀ v, X v → Λ v) (β : ∀ v, Λ v → �
   let w v (a : Fin n → X v) := ∑ i, β v (c v (a i))
   have e : ∑ τ, L τ = approx_tensor_pow n T := funext fun z ↦
     (sum_profile_supported_apply _ (fun τ _ h ↦ graded_layer_apply_of_profile_ne c T h) z).trans (graded_layer_apply_of_profile_eq c T fun _ ↦ rfl)
-  have hs : ∑ τ, L τ ≠ 0 := e.symm ▸ tensor_power_ne_zero h0 n
+  have hs := e.symm ▸ tensor_power_ne_zero h0 n
   obtain ⟨τ, ht, hmax⟩ := exists_max_image _ (fun τ ↦ φ.weightedTensorValue (L τ) w)
     (filter_nonempty_iff.2 (exists_ne_zero_of_sum_ne_zero hs))
   have h : φ.weightedTensorValue (∑ τ, L τ) w ≤ φ.weightedTensorValue (L τ) w + φ.G * log (Fintype.card (∀ v, Λ v → Fin (n + 1))) := by
@@ -662,11 +658,11 @@ theorem exists_common_top_time (c : ∀ v, X v → Λ v) (β : ∀ v, Λ v → �
     rw [hW] at hp ⊢
     have := φ.sum_le W (s := k * φ.weightedTensorValue (L τ) w - profileWeight w σ) (fun u hu ↦ by
       obtain ⟨hT, hle⟩ := hb u hu
-      have := sum_le_sum (s := univ) fun i _ ↦ hmax (u i) (by simpa using hT i)
+      have := sum_le_sum (s := univ) fun i _ ↦ hmax (u i) (by simp_all)
       simp at this
-      linarith only [this, hle]) hp
+      linarith) hp
     simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, log_pow] at this
-    linarith only [this]
+    linarith
   simp only [e, w, log_card_count_profiles, φ.weighted_tensor_pow_val_eq_mul h0 (fun v a ↦ β v (c v a))] at h
   have ht := (mem_filter.1 ht).2
   refine ⟨fun v l ↦ τ v l, ht, h.trans (add_le_add_left ?_ _)⟩
@@ -682,7 +678,7 @@ open PlanarSupport hiding continuous_planar_support
 variable {V V' : Type} [Fintype V] [Fintype V']
 
 theorem family_perimeter_eq_semiperimeter (y : V → EuclideanPlane) : halfSupportIntegral y = supportSemiperimeter (Set.range y) := by
-  simp only [Flat.halfSupportIntegral, supportSemiperimeter, support_range_eq_iSup]
+  simp [Flat.halfSupportIntegral, supportSemiperimeter, support_range_eq_iSup]
 
 section sets
 variable {K K' : Set EuclideanPlane}
@@ -691,7 +687,7 @@ theorem continuous_planar_support (hK : Bornology.IsBounded K) : Continuous (fix
   PlanarSupport.continuous_planar_support hK
 
 theorem semiperimeter_singleton (p : EuclideanPlane) : supportSemiperimeter {p} = 0 := by
-  simp only [supportSemiperimeter, support_singleton, integral_projection_full_circle, zero_div]
+  simp [supportSemiperimeter, support_singleton, integral_projection_full_circle]
 
 private theorem semiperimeter_empty : supportSemiperimeter ∅ = 0 := by simp [supportSemiperimeter, support_empty_set]
 
@@ -703,7 +699,7 @@ private theorem semiperimeter_mono_of_nonempty (h : K ⊆ K') (hSideCondition : 
 theorem semiperimeter_nonneg (hK : Bornology.IsBounded K) : 0 ≤ supportSemiperimeter K := by
   rcases K.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
   · exact semiperimeter_empty.ge
-  · exact (semiperimeter_singleton p).ge.trans (semiperimeter_mono_of_nonempty (by simpa using hp) ⟨p, rfl⟩ hK)
+  · exact (semiperimeter_singleton p).ge.trans (semiperimeter_mono_of_nonempty (by simp_all) ⟨p, rfl⟩ hK)
 
 theorem semiperimeter_mono (h : K ⊆ K') (hK' : Bornology.IsBounded K') : supportSemiperimeter K ≤ supportSemiperimeter K' := by
   rcases K.eq_empty_or_nonempty with rfl | hSideCondition
@@ -714,7 +710,8 @@ theorem semiperimeter_convex_hull (hK : Bornology.IsBounded K) : supportSemiperi
   rw [supportSemiperimeter, supportSemiperimeter, support_convex_hull_eq hK]
 
 private theorem semiperimeter_two_point_range (p q : EuclideanPlane) : supportSemiperimeter (Set.range ![p, q]) = dist p q := by
-  simp only [supportSemiperimeter, support_two_points_eq_max, integral_max_projection_full_circle]; ring
+  simp only [supportSemiperimeter, support_two_points_eq_max, integral_max_projection_full_circle]
+  ring
 
 theorem dist_le_semiperimeter_of_mem (hK : Bornology.IsBounded K) {p q : EuclideanPlane} (hp : p ∈ K) (hq : q ∈ K) :
     dist p q ≤ supportSemiperimeter K := by
@@ -724,21 +721,23 @@ theorem dist_le_semiperimeter_of_mem (hK : Bornology.IsBounded K) {p q : Euclide
 open Pointwise in
 theorem semiperimeter_minkowski_add (hK : Bornology.IsBounded K) (hK' : Bornology.IsBounded K') (h : K.Nonempty)
     (h' : K'.Nonempty) : supportSemiperimeter (K + K') = supportSemiperimeter K + supportSemiperimeter K' := by
-  simp only [supportSemiperimeter, support_minkowski_add hK hK' h h']
+  simp [supportSemiperimeter, support_minkowski_add hK hK' h h']
   rw [integral_add ((continuous_planar_support hK).intervalIntegrable _ _)
     ((continuous_planar_support hK').intervalIntegrable _ _), add_div]
 
 open Pointwise in
 theorem semiperimeter_smul_nonneg (hK : Bornology.IsBounded K) {t : ℝ} (ht : 0 ≤ t) : supportSemiperimeter (t • K) = t * supportSemiperimeter K := by
-  simp only [supportSemiperimeter, support_smul_nonneg K ht, integral_const_mul]; ring
+  simp [supportSemiperimeter, support_smul_nonneg K ht]
+  ring
 
 theorem semiperimeter_le_of_directed_dist (hK' : Bornology.IsBounded K') {δ : ℝ} (hδ : 0 ≤ δ)
     (h : ∀ p ∈ K, ∃ q ∈ K', dist p q ≤ δ) : supportSemiperimeter K ≤ supportSemiperimeter K' + Real.pi * δ := by
   rcases K.eq_empty_or_nonempty with rfl | hSideCondition
-  · rw [semiperimeter_empty]; have := semiperimeter_nonneg hK'; positivity
-  have hK : Bornology.IsBounded K := hK'.cthickening.subset fun p hp ↦
-    let ⟨q, hq, hd⟩ := h p hp; Metric.mem_cthickening_of_dist_le p q δ K' hq hd
-  refine semiperimeter_le_of_support_offset hK hK' 0 δ fun θ ↦ support_le_of_projection_le hSideCondition fun p hp ↦ ?_
+  · rw [semiperimeter_empty]
+    have := semiperimeter_nonneg hK'
+    positivity
+  refine semiperimeter_le_of_support_offset (hK'.cthickening.subset fun p hp ↦
+    let ⟨q, hq, hd⟩ := h p hp; Metric.mem_cthickening_of_dist_le p q δ K' hq hd) hK' 0 δ fun θ ↦ support_le_of_projection_le hSideCondition fun p hp ↦ ?_
   obtain ⟨q, hq, hd⟩ := h p hp
   linarith [projection_le_add_dist θ p q, projection_le_support_of_mem hK' hq θ, projection_zero θ]
 
@@ -749,10 +748,10 @@ theorem exists_finset_semiperimeter_ge (hK : Bornology.IsBounded K) (hSideCondit
     (hK.isCompact_closure.totallyBounded.subset subset_closure) (ε / π) (by positivity)
   have tendsto_of_approximation : ∀ p ∈ K, ∃ q ∈ (htf.toFinset : Set EuclideanPlane), dist p q ≤ ε / π := fun p hp ↦ by
     obtain ⟨q, hq, hpq⟩ := Set.mem_iUnion₂.1 (hcov hp)
-    exact ⟨q, by simpa using hq, (Metric.mem_ball.1 hpq).le⟩
-  refine ⟨htf.toFinset, ?_, by simpa using hFiniteApproxContainment, ?_⟩
+    exact ⟨q, by simp_all, (Metric.mem_ball.1 hpq).le⟩
+  refine ⟨htf.toFinset, ?_, by simp_all, ?_⟩
   · obtain ⟨q, hq, -⟩ := tendsto_of_approximation _ hSideCondition.some_mem
-    exact ⟨q, by simpa using hq⟩
+    grind
   · linarith [semiperimeter_le_of_directed_dist (finite_toSet _).isBounded (by positivity) tendsto_of_approximation,
       show π * (ε / π) = ε by field_simp]
 
@@ -763,7 +762,8 @@ theorem upper_add_lower_support_integral (y : V → EuclideanPlane) : upperSuppo
     exact (continuous_support_finite_range y).intervalIntegrable _ _
 
 theorem family_perimeter_nonneg (y : V → EuclideanPlane) : 0 ≤ halfSupportIntegral y := by
-  rw [family_perimeter_eq_semiperimeter]; exact semiperimeter_nonneg (is_bounded_finite_point_range y)
+  rw [family_perimeter_eq_semiperimeter]
+  exact semiperimeter_nonneg (is_bounded_finite_point_range y)
 
 theorem family_perimeter_le_of_hull_mem (y : V → EuclideanPlane) (y' : V' → EuclideanPlane)
     (h : ∀ v, y v ∈ convexHull ℝ (Set.range y')) : halfSupportIntegral y ≤ halfSupportIntegral y' := by
@@ -779,108 +779,117 @@ theorem family_perimeter_smul_nonneg (y : V → EuclideanPlane) {t : ℝ} (ht : 
 
 theorem family_perimeter_translate (y : V → EuclideanPlane) (c : EuclideanPlane) : halfSupportIntegral (fun v => y v + c) = halfSupportIntegral y := by
   cases isEmpty_or_nonempty V
-  · exact congrArg halfSupportIntegral (funext fun v ↦ isEmptyElim v)
+  · simp [halfSupportIntegral]
   rw [family_perimeter_eq_semiperimeter, family_perimeter_eq_semiperimeter, supportSemiperimeter, supportSemiperimeter]
-  simp only [support_range_translate]
+  simp [support_range_translate]
   rw [integral_add ((continuous_support_finite_range y).intervalIntegrable _ _)
     ((continuous_directional_projection c).intervalIntegrable _ _), integral_projection_full_circle, add_zero]
 
 theorem family_perimeter_const (p : EuclideanPlane) : halfSupportIntegral (fun _ : V => p) = 0 := by
   cases isEmpty_or_nonempty V
-  · rw [family_perimeter_eq_semiperimeter, Set.range_eq_empty, semiperimeter_empty]
-  · rw [family_perimeter_eq_semiperimeter, Set.range_const, semiperimeter_singleton]
+  · simp [halfSupportIntegral]
+  simp [halfSupportIntegral]
 
 theorem family_perimeter_le_of_pointwise_dist (y y' : V → EuclideanPlane) {δ : ℝ} (hδ : 0 ≤ δ) (h : ∀ v, dist (y v) (y' v) ≤ δ) :
     halfSupportIntegral y ≤ halfSupportIntegral y' + Real.pi * δ := by
   rw [family_perimeter_eq_semiperimeter, family_perimeter_eq_semiperimeter]
-  exact semiperimeter_le_of_directed_dist (is_bounded_finite_point_range y') hδ (by rintro _ ⟨v, rfl⟩; exact ⟨y' v, ⟨v, rfl⟩, h v⟩)
+  exact semiperimeter_le_of_directed_dist (is_bounded_finite_point_range y') hδ (by aesop)
 
 theorem family_perimeter_two_points (p q : EuclideanPlane) : halfSupportIntegral ![p, q] = dist p q := by rw [family_perimeter_eq_semiperimeter, semiperimeter_two_point_range]
 
 theorem family_perimeter_three_points (p q r : EuclideanPlane) : halfSupportIntegral ![p, q, r] = (dist p q + dist q r + dist r p) / 2 := by
-  have hc : ∀ d, Continuous fun θ ↦ |directionalProjection θ d| := fun d ↦ (continuous_directional_projection d).abs
+  have hc := fun d ↦ (continuous_directional_projection d).abs
   have h2 := two_mul_semiperimeter_eq_width_int (is_bounded_finite_point_range ![p, q, r])
   simp only [triangle_width_eq_half_proj_variation] at h2
   rw [integral_div, integral_add, integral_add,
     integral_abs_projection_half_circle, integral_abs_projection_half_circle, integral_abs_projection_half_circle] at h2
-  · rw [family_perimeter_eq_semiperimeter, dist_eq_norm, dist_eq_norm, dist_eq_norm]; linarith
+  · rw [family_perimeter_eq_semiperimeter, dist_eq_norm, dist_eq_norm, dist_eq_norm]
+    linarith
   all_goals first
     | exact ((hc _).add (hc _)).intervalIntegrable _ _
     | exact (hc _).intervalIntegrable _ _
 
 private theorem dist_ultralimit_representatives (a b c d : ℝ) :
     dist (!₂[a, b] : EuclideanPlane) !₂[c, d] = √((d - b) ^ 2 + (a - c) ^ 2) := by
-  rw [dist_eq_norm, plane_norm_eq_sqrt_sum_sq]; congr 1; simp; ring
+  rw [dist_eq_norm, plane_norm_eq_sqrt_sum_sq]
+  simp
+  ring
 
 theorem family_perimeter_trapezoid_eq {a a' c c' L : ℝ} (ha : a ≤ a') (hc : c ≤ c') (hL : 0 ≤ L) :
     halfSupportIntegral ![!₂[a, 0], !₂[a', 0], !₂[c, L], !₂[c', L]] =
       ((a' - a) + (c' - c) + √(L ^ 2 + (a - c) ^ 2) + √(L ^ 2 + (a' - c') ^ 2)) / 2 := by
   have h2 := two_mul_semiperimeter_eq_half_sums (is_bounded_finite_point_range ![!₂[a, 0], !₂[a', 0], !₂[c, L], !₂[c', L]])
     (-(π / 2))
-  rw [interval_integral_congr_Icc (b := -(π / 2) + π) (by linarith [pi_pos])
+  rw [interval_integral_congr_Icc (b := -(π / 2) + π) (by bound)
       fun θ hθ ↦ trapezoid_support_of_cos_nonneg ha hc
-        (cos_nonneg_of_mem_Icc ⟨hθ.1, by linarith [hθ.2]⟩),
-    interval_integral_congr_Icc (b := -(π / 2) + π + π) (by linarith [pi_pos])
+        (cos_nonneg_of_mem_Icc ⟨hθ.1, by grind⟩),
+    interval_integral_congr_Icc (b := -(π / 2) + π + π) (by bound)
       fun θ hθ ↦ trapezoid_support_of_cos_nonpos ha hc
-        (cos_nonpos_of_pi_div_two_le_of_le (by linarith [hθ.1]) (by linarith [hθ.2])),
+        (cos_nonpos_of_pi_div_two_le_of_le (by grind) (by grind)),
     integral_max_projection_half_circle, integral_max_projection_half_circle, dist_ultralimit_representatives, dist_ultralimit_representatives,
     show -(π / 2) + π = π / 2 by ring] at h2
-  rw [family_perimeter_eq_semiperimeter]; simp at h2 ⊢; linarith
+  rw [family_perimeter_eq_semiperimeter]
+  simp at h2 ⊢
+  linarith
 
 theorem sqrt_length_sq_add_sq_bounds {L x : ℝ} (hL : 0 < L) :
     L + x ^ 2 / (2 * L) - x ^ 4 / (8 * L ^ 3) ≤ √(L ^ 2 + x ^ 2) ∧
       √(L ^ 2 + x ^ 2) ≤ L + x ^ 2 / (2 * L) := by
   set r := √(L ^ 2 + x ^ 2)
   have hsq : r ^ 2 = L ^ 2 + x ^ 2 := sq_sqrt (by positivity)
-  have hs : 0 ≤ r - L := by nlinarith [sqrt_nonneg (L ^ 2 + x ^ 2), sq_nonneg x]
-  have hx : x ^ 2 = 2 * L * (r - L) + (r - L) ^ 2 := by linear_combination -hsq
+  have hs : 0 ≤ r - L := by nlinarith [sqrt_nonneg (L ^ 2 + x ^ 2)]
+  have hx : x ^ 2 = 2 * L * (r - L) + (r - L) ^ 2 := by linarith
   constructor
   · have e : x ^ 2 / (2 * L) - x ^ 4 / (8 * L ^ 3) =
         (r - L) - (r - L) ^ 3 / (2 * L ^ 2) - (r - L) ^ 4 / (8 * L ^ 3) := by
-      rw [show x ^ 4 = (x ^ 2) ^ 2 by ring, hx]; field_simp; ring
+      grind
     have : 0 ≤ (r - L) ^ 3 / (2 * L ^ 2) := by positivity
     have : 0 ≤ (r - L) ^ 4 / (8 * L ^ 3) := by positivity
     linarith
   · have : r - L ≤ x ^ 2 / (2 * L) := by
-      rw [le_div_iff₀ (by positivity), hx]; nlinarith [sq_nonneg (r - L)]
+      rw [le_div_iff₀ (by positivity), hx]
+      nlinarith
     linarith
 
 theorem y_coord_le_upper_support_integral (k : V → EuclideanPlane) (i : V) : k i 1 ≤ upperSupportIntegral k := by
   have := interval_integral_mono_continuous pi_pos.le (continuous_directional_projection (k i)) (continuous_support_finite_range k)
     fun θ _ ↦ projection_le_support_range k i θ
   rw [integral_projection_zero_pi] at this
-  rw [upperSupportIntegral]; linarith
+  grind [upperSupportIntegral]
 
 theorem neg_y_coord_le_lower_support_integral (k : V → EuclideanPlane) (i : V) : -k i 1 ≤ lowerSupportIntegral k := by
   have := interval_integral_mono_continuous (a := π) (b := 2 * π) (by linarith [pi_pos])
     (continuous_directional_projection (k i))
     (continuous_support_finite_range k) fun θ _ ↦ projection_le_support_range k i θ
   rw [integral_projection_pi_two_pi] at this
-  rw [lowerSupportIntegral]; linarith
+  grind [lowerSupportIntegral]
 
 theorem upper_support_integral_translate [Nonempty V] (k : V → EuclideanPlane) (c : EuclideanPlane) :
     upperSupportIntegral (fun v => k v + c) = upperSupportIntegral k + c 1 := by
-  simp only [upperSupportIntegral, support_range_translate]
+  simp [upperSupportIntegral, support_range_translate]
   rw [integral_add ((continuous_support_finite_range k).intervalIntegrable _ _)
-    ((continuous_directional_projection c).intervalIntegrable _ _), integral_projection_zero_pi]; ring
+    ((continuous_directional_projection c).intervalIntegrable _ _), integral_projection_zero_pi]
+  ring
 
 /-- With the horizontal extremes attained, appending the bottom pair gives the upper support integral plus the depth and half the span. -/
 theorem perimeter_add_bottom_pair (k : V → EuclideanPlane) {a a' d : ℝ} (h : ∀ i, a ≤ k i 0 ∧ k i 0 ≤ a' ∧ -d ≤ k i 1)
     (ha : ∃ i, k i 0 = a) (ha' : ∃ i, k i 0 = a') :
     halfSupportIntegral (Sum.elim k ![!₂[a, -d], !₂[a', -d]]) = upperSupportIntegral k + d + (a' - a) / 2 := by
   obtain ⟨i, hi⟩ := ha
-  have hLevelLe : a ≤ a' := hi ▸ (h i).2.1
+  have hLevelLe : a ≤ a' := by aesop
   have hUniformUpperOrConvexity : upperSupportIntegral (Sum.elim k ![!₂[a, -d], !₂[a', -d]]) = upperSupportIntegral k := by
     rw [upperSupportIntegral, upperSupportIntegral, interval_integral_congr_Icc pi_pos.le fun θ hθ ↦ support_add_bottom_pair_of_sin_nonneg k
       (fun i ↦ (h i).2.2) ⟨i, hi⟩ ha' (sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2)]
   have hUniformPointwiseBound : lowerSupportIntegral (Sum.elim k ![!₂[a, -d], !₂[a', -d]]) = d + (a' - a) / 2 := by
     rw [lowerSupportIntegral, interval_integral_congr_Icc (a := π) (b := 2 * π) (by linarith [pi_pos])
       fun θ hθ ↦ bottom_pair_support_of_sin_nonpos k h (by
-        have := sin_nonneg_of_nonneg_of_le_pi (sub_nonneg.2 hθ.1) (by linarith [hθ.2])
-        rw [sin_sub_pi] at this; linarith),
+        have := sin_nonneg_of_nonneg_of_le_pi (sub_nonneg.2 hθ.1) (by grind)
+        simp_all),
       two_mul, integral_max_projection_half_circle, dist_ultralimit_representatives]
-    simp [sqrt_sq_eq_abs, abs_of_nonpos (sub_nonpos.2 hLevelLe)]; ring
-  rw [← upper_add_lower_support_integral, hUniformUpperOrConvexity, hUniformPointwiseBound]; ring
+    simp [sqrt_sq_eq_abs, abs_of_nonpos (sub_nonpos.2 hLevelLe)]
+    ring
+  rw [← upper_add_lower_support_integral, hUniformUpperOrConvexity, hUniformPointwiseBound]
+  ring
 
 /-- A translated perturbation above a horizontal base gives a semiperimeter lower bound with explicit corrections for the two horizontal spans. -/
 theorem perimeter_translate_union_lower_bound (base : V → EuclideanPlane) (k : V' → EuclideanPlane) {ϖ Y H δ : ℝ} (hH : 0 < H) (hϖ : 0 ≤ ϖ)
@@ -895,10 +904,10 @@ theorem perimeter_translate_union_lower_bound (base : V → EuclideanPlane) (k :
   set B := Sum.elim base fun i ↦ !₂[0, H] + k i
   set φ := min (Y / H) (π / 2)
   set ψ := min (ϖ / H) (π / 2)
-  have hφ : 0 ≤ φ := le_min (by positivity) (by positivity)
-  have hψ : 0 ≤ ψ := le_min (by positivity) (by positivity)
+  have hφ : 0 ≤ φ := by positivity
+  have hψ : 0 ≤ ψ := by positivity
   have hφψ : φ ≤ π - ψ := by
-    linarith [min_le_right (Y / H) (π / 2), min_le_right (ϖ / H) (π / 2)]
+    grind
   have mono := support_insert_le_translated_union base k !₂[0, H] ⟨i0, hGradedIndep⟩
   let f θ := fixedPart (Set.range B) θ - fixedPart (Set.range A) θ - fixedPart (Set.range k) θ
   have hf : Continuous f := ((continuous_support_finite_range B).sub (continuous_support_finite_range A)).sub
@@ -912,7 +921,7 @@ theorem perimeter_translate_union_lower_bound (base : V → EuclideanPlane) (k :
   have fintype_source_slots := const_mul_le_integral_of_le (by linarith : π - ψ ≤ π) hf fun θ _ ↦
     show -δ ≤ f θ by linarith [mono θ, support_range_le_of_norm_le (fun i ↦ (hk i).2) θ]
   have total : ∫ θ in (0)..π, f θ = 2 * (upperSupportIntegral B - upperSupportIntegral A - upperSupportIntegral k) := by
-    simp only [f, upperSupportIntegral]
+    simp [upperSupportIntegral]
     rw [integral_sub, integral_sub] <;> first
       | exact (continuous_support_finite_range _).intervalIntegrable _ _
       | exact ((continuous_support_finite_range _).sub (continuous_support_finite_range _)).intervalIntegrable _ _
@@ -920,8 +929,9 @@ theorem perimeter_translate_union_lower_bound (base : V → EuclideanPlane) (k :
   rw [← integral_add_adjacent_intervals (hf.intervalIntegrable 0 φ) (hf.intervalIntegrable φ π),
     ← integral_add_adjacent_intervals (hf.intervalIntegrable φ (π - ψ)) (hf.intervalIntegrable _ π)] at total
   have low : lowerSupportIntegral A ≤ lowerSupportIntegral B := by
-    rw [lowerSupportIntegral, lowerSupportIntegral]; gcongr
-    exact interval_integral_mono_continuous (by linarith [pi_pos]) (continuous_support_finite_range A)
+    rw [lowerSupportIntegral, lowerSupportIntegral]
+    gcongr
+    exact interval_integral_mono_continuous (by linarith) (continuous_support_finite_range A)
       (continuous_support_finite_range B) fun θ _ ↦ mono θ
   have e1 : φ * (δ * (Y / H)) ≤ δ * (Y / H) ^ 2 := by
     nlinarith [min_le_left (Y / H) (π / 2), mul_nonneg hδ (div_nonneg hY hH.le)]
@@ -940,22 +950,25 @@ theorem perimeter_insert_diff_eq_triangle (y : V → EuclideanPlane) {u v : V} {
     (semiperimeter_sub_le_of_support (is_bounded_finite_point_range _) (is_bounded_finite_point_range _) (is_bounded_finite_point_range _)
       (is_bounded_finite_point_range _) fun θ ↦ (e θ).ge)
   have hE : halfSupportIntegral ![(0 : EuclideanPlane), !₂[0, H]] = H := by
-    rw [family_perimeter_two_points, dist_comm, dist_zero_right, plane_norm_eq_sqrt_sum_sq]; simp [sqrt_sq (show 0 ≤ H by simpa [statusFlagWeight] using (hy v).2.1)]
-  simp only [family_perimeter_eq_semiperimeter] at hE ⊢
-  rw [key, hE]
+    rw [family_perimeter_two_points, dist_comm, dist_zero_right, plane_norm_eq_sqrt_sum_sq]
+    simp [sqrt_sq (show 0 ≤ H by linarith)]
+  simp [family_perimeter_eq_semiperimeter] at hE ⊢
+  simp_all
 
 /-- A normalized flat admits a normalized reflected valuation with values obtained by reflecting the tensor positions. -/
 theorem exists_reflected_normalized_flat (F : Flat) (h : F.IsPlacementHomogeneous) : ∃ G : Flat, G.IsPlacementHomogeneous ∧
     ∀ x : HasInjectiveSlotPlacement EuclideanPlane, G.val x = F.val { x with y := fun v => !₂[x.y v 0, -x.y v 1] } := by
   let r : EuclideanPlane → EuclideanPlane := fun p ↦ !₂[p 0, -p 1]
   have hr : ∀ p q, dist (r p) (r q) = dist p q := fun p q ↦ by
-    rw [dist_ultralimit_representatives, dist_eq_norm, plane_norm_eq_sqrt_sum_sq]; congr 1; simp; ring
+    rw [dist_ultralimit_representatives, dist_eq_norm, plane_norm_eq_sqrt_sum_sq]
+    simp
+    ring
   have hs : ∀ (t : ℝ) (p : EuclideanPlane), r (t • p) = t • r p := fun t p ↦ by
-    ext i; fin_cases i <;> simp [r]
+    ext i
+    fin_cases i <;> simp [r]
   refine ⟨⟨F.toTensorValuation.pullbackTensorValuation r, fun p q ↦ by rw [TensorValuation.comap_d_eq, F.d_eq_euclidean_dist, hr]⟩, fun x t ht ↦ ?_,
     fun x ↦ rfl⟩
-  change F.val _ = t * F.val _
-  simp only [Function.comp_def, hs]
+  simp [Function.comp_def, hs]
   exact h { x with y := fun v ↦ r (x.y v) } t ht
 
 end
@@ -1026,7 +1039,8 @@ theorem exists_val_of_specialization_bounds [Nonempty V] {T : GradedSubspaceFami
     ∃ ψ : ParameterizedTensorValuation P₀ B G, ψ.ExtendsTensorValuation F ι id ∧ ψ.val T y ≤ s ∧
       ∀ b, ψ.I b (fun a : {a // node a = b} => pos a) ≤ r b :=
   ParameterizedTensorReduction.exists_val_of_specialization_bounds hRequiredSideCondition (F := F.pullbackTensorValuation ι) hG h0 y node pos s r fun n M _ allowedLabels u θ hSideCondition ↦ by
-    rw [TensorValuation.comap_val_placed, Sum.comp_elim]; exact h n M allowedLabels u θ hSideCondition
+    rw [TensorValuation.comap_val_placed, Sum.comp_elim]
+    aesop
 
 theorem exists_val_of_contraction_bounds {J : Type} [Fintype J] (p₀ : P₀) {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0)
     (y : V → P₀ ⊕ J) (s : ℝ)
@@ -1056,7 +1070,7 @@ theorem exists_convex_compact_ultralimit {ι : Type} (𝒰 : Ultrafilter ι) {L 
   have key : ∀ δ > 0, ∀ᶠ i in (𝒰 : Filter ι), IsReductionCompatible δ C (secondCoordinateFamily i) ∧ IsReductionCompatible δ (secondCoordinateFamily i) C := by
     intro δ hδ
     filter_upwards [hlim (Metric.ball_mem_nhds C hδ)] with i hi
-    have hd : Metric.hausdorffDist (secondCoordinateFamily i) C < δ := hi
+    have hd := hi
     have fin := Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded (h i).1 C.nonempty
       (h i).2.1.isBounded C.isCompact.isBounded
     exact ⟨fun p hp ↦ (Metric.exists_dist_lt_of_hausdorffDist_lt' hp hd fin).imp
@@ -1073,8 +1087,7 @@ theorem exists_convex_compact_ultralimit {ι : Type} (𝒰 : Ultrafilter ι) {L 
   have hd := dist_add_add_le (a • p) (b • q) (a • p') (b • q')
   rw [dist_smul₀, dist_smul₀, norm_of_nonneg ha, norm_of_nonneg hb] at hd
   have hT := dist_triangle (a • p + b • q) (a • p' + b • q') z
-  obtain rfl : b = 1 - a := by linarith
-  exact ⟨z, hz, by nlinarith [mul_le_mul_of_nonneg_left hpp ha, mul_le_mul_of_nonneg_left hqq hb]⟩
+  exact ⟨z, hz, by nlinarith⟩
 
 def exists_three_step_width_amplification (c : EuclideanPlane) (τ : ℝ) (p : EuclideanPlane) : EuclideanPlane := (1 - τ) • p + τ • c
 
@@ -1083,7 +1096,8 @@ theorem semiperimeter_contract_image {K : Set EuclideanPlane} (hK : Bornology.Is
     {τ : ℝ} (hτ : τ ≤ 1) :
     supportSemiperimeter (exists_three_step_width_amplification c τ '' K) = (1 - τ) * supportSemiperimeter K := by
   rw [show exists_three_step_width_amplification c τ '' K = (1 - τ) • K + {τ • c} by
-    rw [Set.add_singleton, ← Set.image_smul, Set.image_image]; rfl, semiperimeter_minkowski_add (hK.smul₀ _) Bornology.isBounded_singleton hSideCondition.smul_set
+    rw [Set.add_singleton, ← Set.image_smul, Set.image_image]
+    rfl, semiperimeter_minkowski_add (hK.smul₀ _) Bornology.isBounded_singleton hSideCondition.smul_set
     (Set.singleton_nonempty _), semiperimeter_smul_nonneg hK (by linarith), semiperimeter_singleton, add_zero]
 
 /-- A finite hull in a nonempty set contains a neighborhood of a center along the directions spanned by point differences. -/
@@ -1098,11 +1112,13 @@ private theorem exists_finite_hull_absorbs_directions {K : Set EuclideanPlane} (
   obtain ⟨y, hy, rfl⟩ := mem_intrinsicInterior.1 hc
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hy)
   have hKA : K ⊆ affineSpan ℝ (convexHull ℝ S) := by
-    rw [affineSpan_convexHull, hSpanningFamily]; exact subset_affineSpan ℝ K
+    rw [affineSpan_convexHull, hSpanningFamily]
+    exact subset_affineSpan ℝ K
   refine ⟨S, y, r, (finiteDimensional_iff_setFinite ℝ hind).1 inferInstance, hSK,
-    by have := interior_subset hy; exact this, hr, fun p hp q hq t ht ↦ ?_⟩
+    by have := interior_subset hy
+       simp_all, hr, fun p hp q hq t ht ↦ ?_⟩
   exact hball (a := ⟨_, AffineSubspace.smul_vsub_vadd_mem _ t (hKA hp) (hKA hq) y.2⟩)
-    (by simpa [Subtype.dist_eq, dist_eq_norm] using ht)
+    (by simpa [Subtype.dist_eq] using ht)
 
 /-- There is a center in the compact convex set such that each positive contraction toward it lies in a finite hull from the set. -/
 theorem exists_finite_hull_covers_contraction {K : Set EuclideanPlane} (hSideCondition : K.Nonempty) (hK : IsCompact K)
@@ -1114,21 +1130,20 @@ theorem exists_finite_hull_covers_contraction {K : Set EuclideanPlane} (hSideCon
   obtain ⟨N, hApproxSubset, hN, hcov⟩ :=
     Metric.finite_approx_of_totallyBounded hK.totallyBounded (τ * r) (by positivity)
   refine ⟨hN.toFinset ∪ hAuxiliaryCardBound.toFinset, by simpa using Or.inr (convexHull_nonempty_iff.1 ⟨c, hc₀⟩),
-    by simpa using Set.union_subset hApproxSubset hCoreFiniteSubset, ?_⟩
+    by simp_all, ?_⟩
   rintro _ ⟨p, hp, rfl⟩
   obtain ⟨q, hq, hpq⟩ := Set.mem_iUnion₂.1 (hcov hp)
   rw [Metric.mem_ball] at hpq
-  have ht : 0 ≤ (1 - τ) / τ := div_nonneg (by linarith) hτ.le
+  have ht : 0 ≤ (1 - τ) / τ := by positivity
   have hContractionFactorCancel : τ * ((1 - τ) / τ) = 1 - τ := by field_simp
-  have hw := hS p hp q (hApproxSubset hq) ((1 - τ) / τ) (by
-    rw [norm_smul, norm_of_nonneg ht, ← dist_eq_norm]
-    nlinarith [mul_le_mul_of_nonneg_left hpq.le ht, mul_pos hτ hr,
-      (by field_simp : (1 - τ) / τ * (τ * r) = (1 - τ) * r)])
   have heq : exists_three_step_width_amplification c τ p = (1 - τ) • q + τ • (((1 - τ) / τ) • (p - q) + c) := by
-    rw [exists_three_step_width_amplification, smul_add, smul_smul, hContractionFactorCancel, smul_sub]; abel
+    rw [exists_three_step_width_amplification, smul_add, smul_smul, hContractionFactorCancel, smul_sub]
+    abel
   rw [heq]
-  exact convex_convexHull ℝ _ (subset_convexHull ℝ _ (by simp [hq]))
-    (convexHull_mono (by simp) hw) (by linarith) hτ.le
+  exact convex_convexHull ℝ _ (subset_convexHull ℝ _ (by simp_all))
+    (convexHull_mono (by simp) (hS p hp q (hApproxSubset hq) ((1 - τ) / τ) (by
+    rw [norm_smul, norm_of_nonneg ht, ← dist_eq_norm]
+    nlinarith))) (by linarith) hτ.le
     (by ring)
 
 end
@@ -1175,10 +1190,9 @@ private theorem block_info_le_of_finite_enlargement [Nonempty A'] (b : B) (pos' 
     intro A _ _ pos hp
     rw [coe_insert, Set.union_insert] at hp ⊢
     have e0 : Set.range (Sum.elim pos' (Subtype.val : Z → R)) = Set.range pos' ∪ ↑Z := by
-      simp [Set.Sum.elim_range]
+      simp
     have h2 := block_info_le_of_range_subset_insert hG h b (Sum.elim pos' (Subtype.val : Z → R)) q (pos' := pos) (e0 ▸ hp)
-    rw [e0] at h2
-    linarith [ih _ _ e0.le]
+    grind
 
 /-- Within a bounded set, block information is at most its semiperimeter plus the gap of any nonempty comparison family. -/
 theorem block_info_le_semiperimeter_add_gap [Nonempty A'] (b : B) {K : Set EuclideanPlane} (hK : Bornology.IsBounded K)
@@ -1187,10 +1201,10 @@ theorem block_info_le_semiperimeter_add_gap [Nonempty A'] (b : B) {K : Set Eucli
   classical
   have h2 : supportSemiperimeter (Subtype.val '' (Set.range pos' ∪ ↑(univ.image pos))) ≤ supportSemiperimeter K :=
     semiperimeter_mono (Set.image_subset_iff.2 (Set.union_subset (Set.range_subset_iff.2 hp')
-      fun x hx ↦ by obtain ⟨a, -, rfl⟩ := mem_image.1 hx; exact hp a)) hK
+      fun x hx ↦ by grind)) hK
   rw [Set.range_comp]
   linarith [block_info_le_of_finite_enlargement hG h b pos' (univ.image pos) A pos
-    fun x hx ↦ Or.inr (by simpa using hx)]
+    fun x hx ↦ Or.inr (by simp_all)]
 
 theorem block_info_le_add_card_mul_error (b : B) (pos pos' : A → R) {δ : ℝ}
     (hd : ∀ a, dist (pos a : EuclideanPlane) (pos' a) ≤ δ) :
@@ -1198,7 +1212,8 @@ theorem block_info_le_add_card_mul_error (b : B) (pos pos' : A → R) {δ : ℝ}
   have h1 := ψ.block_info_le_add_total_dist hG (F := F.toTensorValuation.pullbackTensorValuation Subtype.val) (fun T y ↦ h T y) b pos' pos
   simp [F.d_eq_euclidean_dist] at h1
   have h2 := sum_le_card_nsmul univ (fun a ↦ dist (pos' a : EuclideanPlane) (pos a)) δ
-    fun a _ ↦ by rw [dist_comm]; exact hd a
+    fun a _ ↦ by rw [dist_comm]
+                 simp_all
   simp at h2
   linarith
 end
@@ -1229,8 +1244,8 @@ theorem attach_labels_specialize_eq_sum (T : GradedSubspaceFamily B Z W V X) (no
     Fintype.sum_prod_type, sum_comm]
   refine (sum_subset (subset_univ (Fintype.piFinset allowedLabels)) fun m _ hm ↦ ?_).symm.trans
     (sum_congr rfl fun m hm ↦ ?_)
-  · have : ¬ ∀ b, m b ∈ allowedLabels b := fun h ↦ hm (Fintype.mem_piFinset.2 h)
-    simp [Equiv.arrowProdEquivProdArrow, GradedSubspaceFamily.attachIndexedLabels, this]
+  · have : ¬ ∀ b, m b ∈ allowedLabels b := by simp_all
+    simp [GradedSubspaceFamily.attachIndexedLabels, this]
   · by_cases h : ∀ a, x (.inr a) = m (node a) <;>
       simp [Equiv.arrowProdEquivProdArrow, GradedSubspaceFamily.attachIndexedLabels, GradedSubspaceFamily.specializeParameters, h, Fintype.mem_piFinset.1 hm]
 
@@ -1252,7 +1267,7 @@ theorem specialization_bound_of_value_bound (F : TensorValuation Q) (y : V → Q
   intro M _ allowedLabels u θ h0
   have hSideCondition := allowed_labels_nonempty_of_spec_ne h0
   have hS := funext (attach_labels_specialize_eq_sum T node allowedLabels u θ)
-  simp only [← sum_fn] at hS
+  simp [← sum_fn] at hS
   rw [hS, ← sum_coe_sort] at h0 ⊢
   refine (F.comparison_bound_of_compatibility _ _ (fun m hm ↦ (F.val_le_of_weighted_reindex Sum.inl _
     (T.specializeParameters (fun b z ↦ u b (z, m.1 b)) (fun b z ↦ θ b (z, m.1 b)))
@@ -1261,7 +1276,7 @@ theorem specialization_bound_of_value_bound (F : TensorValuation Q) (y : V → Q
     (h _ _ fun hc ↦ hm (funext fun z ↦ ?_))) h0).trans ?_
   · by_cases hc : ∀ a, z (.inr a) = m.1 (node a) <;>
       simp [hc, Fintype.prod_sum_type, Fintype.prod_boole]
-  · simp [hc]
+  · simp_all
   · rw [Fintype.card_coe, Fintype.card_piFinset, Nat.cast_prod,
       log_prod fun b _ ↦ Nat.cast_ne_zero.2 (hSideCondition b).card_pos.ne', mul_sum]
     gcongr
@@ -1278,34 +1293,32 @@ private def specializationSliceFactor (node : A → B) (allowedLabels : B → Fi
 omit [DecidableEq V] [∀ v, Fintype (X v)] [DecidableEq A] in
 /-- After merging the nodes by block, the specialization is a sum of tensor slices multiplied by their blockwise local factors. -/
 private theorem pushed_specialization_eq_slice_sum (T : GradedSubspaceFamily B Z W V X) (node : A → B) (allowedLabels : B → Finset M)
-    (u : B → Z × M → W) (θ : B → Z × M → ℚ) :
+    u θ :
     push (Sum.map id node) ((T.attachIndexedLabels node allowedLabels).specializeParameters u θ) = ∑ l : (B → Z) × (B → W),
       fun ξ ↦ (∏ p, specializationSliceFactor node allowedLabels u θ l.1 l.2 p (ξ p)) * T l.1 l.2 fun v ↦ ξ (.inl v) (.inl v) := by
   classical
   funext ξ
-  simp only [Finset.sum_apply]
+  simp 
   rw [Shukta.push, attach_labels_specialize_eq_sum]
   symm
   rw [Fintype.sum_prod_type]
   trans ∑ z : B → Z, ∑ m ∈ Fintype.piFinset allowedLabels, if ∀ a, ξ (.inr (node a)) (.inr a) = m (node a)
     then (∏ b, θ b (z b, m b)) * T z (fun b ↦ u b (z b, m b)) fun v ↦ ξ (.inl v) (.inl v) else 0
   · refine sum_congr rfl fun z _ ↦ ?_
-    simp only [Fintype.prod_sum_type, specializationSliceFactor, prod_const_one, one_mul, prod_univ_sum,
-      Fintype.prod_ite_zero, sum_mul, ite_mul, zero_mul]
+    simp [specializationSliceFactor, prod_const_one, one_mul, prod_univ_sum, Fintype.prod_ite_zero, sum_mul, ite_mul, zero_mul]
     rw [sum_comm]
     refine sum_congr rfl fun m _ ↦ ?_
     rw [Fintype.sum_eq_single (fun b ↦ u b (z b, m b))
       fun w hw ↦ ite_eq_right fun h ↦ hw (funext fun b ↦ (h b).2.symm)]
-    exact if_congr ⟨fun h a ↦ (h _).1 a rfl, fun h b ↦ ⟨fun a ha ↦ ha ▸ h a, rfl⟩⟩ rfl rfl
+    aesop
   · rw [sum_comm]
-    refine sum_congr rfl fun m _ ↦ ?_
-    by_cases h : ∀ a, ξ (.inr (node a)) (.inr a) = m (node a) <;> simp [h, GradedSubspaceFamily.specializeParameters]
+    aesop
 
 theorem val_le_growth_mul_log_card_sum (F : TensorValuation Q) (S : (∀ v, X v) → ℚ) (y : V → Q) :
     F.val (placeTensor S y) ≤ F.g y * ∑ v, log (Fintype.card (X v)) := by
   rcases isEmpty_or_nonempty V with hV | ⟨⟨v₀⟩⟩
   · rw [F.val_eq_zero_of_constant_placement S y fun u ↦ isEmptyElim u]
-    exact mul_nonneg (F.triple_valuation_exponent_nonneg y) (sum_nonneg fun _ _ ↦ log_natCast_nonneg _)
+    simp
   · exact F.val_le_radius_mul_log_support (placeTensor S y).has_log_support_bound_ambient (y v₀) (F.triple_valuation_exponent_nonneg y) fun v ↦ F.pair_dist_le_g y v₀ v
 
 /-- When all nodes in a block share one site, a fixed nonnegative constant bounds every power specialization linearly. -/
@@ -1314,7 +1327,9 @@ theorem exists_uniform_collapsed_node_bound (F : TensorValuation Q) (T : GradedS
       HasTensorSpecializationUpperBound F (T.approx_tensor_pow n) y node (c ∘ node) (n * C) 0 := by
   refine ⟨F.g y * ∑ v, log (Fintype.card (X v)) +
     F.g (Sum.elim y c) * log (Fintype.card ((B → Z) × (B → W))),
-    by have := F.triple_valuation_exponent_nonneg y; have := F.triple_valuation_exponent_nonneg (Sum.elim y c); positivity,
+    by have := F.triple_valuation_exponent_nonneg y
+       have := F.triple_valuation_exponent_nonneg (Sum.elim y c)
+       positivity,
     fun A _ _ node n ↦ ?_⟩
   have hc : (Fintype.card ((B → Fin n → Z) × (B → Fin n → W)) : ℝ) =
       (Fintype.card ((B → Z) × (B → W)) : ℝ) ^ n := by
@@ -1323,16 +1338,17 @@ theorem exists_uniform_collapsed_node_bound (F : TensorValuation Q) (T : GradedS
     ring
   have hs : ∀ z w, F.val (placeTensor (T.approx_tensor_pow n z w) y) ≤ n * (F.g y * ∑ v, log (Fintype.card (X v))) :=
     fun z w ↦ (val_le_growth_mul_log_card_sum F _ y).trans_eq (by
-      simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, log_pow, ← mul_sum]
+      simp [Fintype.card_fun, Fintype.card_fin, log_pow, ← mul_sum]
       ring)
   intro M _ allowedLabels u θ h0
-  rw [show Sum.elim y (c ∘ node) = Sum.elim y c ∘ Sum.map id node by rw [Sum.elim_comp_map, Function.comp_id],
+  rw [show Sum.elim y (c ∘ node) = Sum.elim y c ∘ Sum.map id node by grind,
     ← F.push' (Sum.map id node), pushed_specialization_eq_slice_sum]
   refine (F.comparison_bound_of_compatibility _ _ (fun l _ ↦ (F.val_le_of_weighted_reindex Sum.inl _ (T.approx_tensor_pow n l.1 l.2)
     (specializationSliceFactor node allowedLabels u θ l.1 l.2) (fun v ξ ↦ ξ (.inl v)) (fun _ ↦ rfl) _).trans (hs _ _))
-    (by rw [← pushed_specialization_eq_slice_sum]; exact push_tensor_ne_zero h0 _)).trans (le_of_eq ?_)
+    (by rw [← pushed_specialization_eq_slice_sum]
+        exact push_tensor_ne_zero h0 _)).trans (le_of_eq ?_)
   rw [hc, log_pow]
-  simp only [Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
+  simp 
   ring
 
 omit [Fintype W] in
@@ -1344,10 +1360,11 @@ theorem specialization_bound_convex_comb {F : Flat} {y : V → EuclideanPlane} {
       fun b => (1 - τ) * r b + τ * r' b := by
   intro M _ allowedLabels u θ hReindexedWeightCondition
   rw [show Sum.elim y (fun a ↦ (1 - τ) • pos a + τ • pos' a) = (1 - τ) • Sum.elim y pos + τ • Sum.elim y pos' by
-    funext p; cases p <;> simp [← add_smul]]
+    funext p
+    cases p <;> simp [← add_smul]]
   refine ((F.convex_on_val_placement ((T.attachIndexedLabels node allowedLabels).specializeParameters u θ)).2 (Set.mem_univ _)
     (Set.mem_univ _) (sub_nonneg.2 h1) h0 (by ring)).trans ?_
-  simp only [smul_eq_mul, add_mul, sum_add_distrib, mul_assoc, ← mul_sum]
+  simp [add_mul, sum_add_distrib, mul_assoc, ← mul_sum]
   linarith [mul_le_mul_of_nonneg_left (h _ _ _ _ hReindexedWeightCondition) (sub_nonneg.2 h1),
     mul_le_mul_of_nonneg_left (h' _ _ _ _ hReindexedWeightCondition) h0]
 
@@ -1361,23 +1378,22 @@ def HasBinaryWeights (θ : B → Z → ℚ) : Prop := ∀ b z, θ b z = 0 ∨ θ
 theorem tensor_pow_specialization_eq (T : GradedSubspaceFamily B Z W V X) (u : B → Z → W) (θ : B → Z → ℚ) (m : ℕ) :
     approx_tensor_pow m (T.specializeParameters u θ) = (T.approx_tensor_pow m).specializeParameters (fun b z i ↦ u b (z i)) fun b z ↦ ∏ i, θ b (z i) := by
   funext x
-  simp only [Shukta.approx_tensor_pow, GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow, Fintype.prod_sum, prod_mul_distrib]
+  simp [Shukta.approx_tensor_pow, GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow, Fintype.prod_sum, prod_mul_distrib]
   refine Fintype.sum_equiv (Equiv.piComm fun _ _ ↦ Z) _ _ fun p ↦ ?_
-  simp only [Equiv.piComm_apply, Function.swap]
+  simp only [Equiv.piComm_apply]
   rw [prod_comm]
 
 private def split (m ν : ℕ) (Y : Type) : (Fin (m * ν) → Y) ≃ (Fin m → Fin ν → Y) :=
   (Equiv.arrowCongr finProdFinEquiv.symm (Equiv.refl Y)).trans (Equiv.curry _ _ _)
 
 private theorem specialize_mul_pow_apply_split (T : GradedSubspaceFamily B Z W V X) (m ν : ℕ)
-    (u : B → (Fin m → Fin ν → Z) → Fin m → Fin ν → W)
-    (θ : B → (Fin m → Fin ν → Z) → ℚ) (x : ∀ v, Fin (m * ν) → X v) :
+    u
+    θ x :
     (T.approx_tensor_pow (m * ν)).specializeParameters (fun b z ↦ (split m ν W).symm (u b (split m ν Z z)))
         (fun b z ↦ θ b (split m ν Z z)) x =
       ((T.approx_tensor_pow ν).approx_tensor_pow m).specializeParameters u θ fun v ↦ split m ν (X v) (x v) := by
-  simp only [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow]
+  simp [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow]
   refine Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ split m ν Z) _ _ fun z ↦ ?_
-  simp only [Equiv.piCongrRight_apply]
   congr 1
   rw [← Fintype.prod_prod_type']
   refine Eq.symm (Fintype.prod_equiv finProdFinEquiv _ _ fun p ↦ ?_)
@@ -1387,10 +1403,10 @@ private theorem specialize_mul_pow_apply_split (T : GradedSubspaceFamily B Z W V
 
 /-- A specialization with weights depending on a finite class label decomposes into finitely many indicator-weight specializations. -/
 private theorem specialize_eq_sum_weight_classes {J : Type} [Fintype J] [DecidableEq J] (T : GradedSubspaceFamily B Z W V X)
-    (u : B → Z → W) (key : Z → J) (c : B → J → ℚ) : T.specializeParameters u (fun b z ↦ c b (key z)) =
+    u (key : Z → J) (c : B → J → ℚ) : T.specializeParameters u (fun b z ↦ c b (key z)) =
       ∑ γ : B → J, (∏ b, c b (γ b)) • T.specializeParameters u fun b z ↦ if key z = γ b then 1 else 0 := by
   funext x
-  simp only [GradedSubspaceFamily.specializeParameters, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum]
+  simp [GradedSubspaceFamily.specializeParameters, Pi.smul_apply, smul_eq_mul, mul_sum]
   rw [sum_comm]
   exact sum_congr rfl fun z _ ↦ by simp [Fintype.prod_boole, ← funext_iff]
 
@@ -1412,7 +1428,7 @@ theorem specialization_bound_of_binary_bounds {s : ℝ} (h : ∀ ν : ℕ, 0 < �
   refine le_of_mul_le_add_log_mul_succ (n := 1) (C := F.g y * (Fintype.card B * Fintype.card (Fin ν → Z))) fun m hm ↦ ?_
   have h1 := Shukta.tensor_power_ne_zero h0 m
   rw [← F.pow]
-  rw [tensor_pow_specialization_eq, funext₂ fun b (z : Fin m → Fin ν → Z) ↦
+  rw [tensor_pow_specialization_eq, funext₂ fun b z ↦
       ((prod_fiberwise univ z fun i ↦ θ b (z i)).symm.trans (prod_congr rfl fun a _ ↦
         (prod_congr rfl fun i hi ↦ congrArg (θ b) (mem_filter.1 hi).2).trans (prod_const _)) :
         _ = ∏ a, θ b a ^ (wordSymbolCount z a : ℕ)),
@@ -1423,7 +1439,8 @@ theorem specialization_bound_of_binary_bounds {s : ℝ} (h : ∀ ν : ℕ, 0 < �
       (fun b z i ↦ u b (z i)) fun b z ↦ if wordSymbolCount z = γ b then 1 else 0)
     rw [← F.congr e y]
     exact (h _ (Nat.mul_pos hm hν) _ _ (fun _ _ ↦ (ite_eq_or_eq _ _ _).symm) (e.2.transportData.target_ne_zero (smul_ne_zero_iff.1 hγ).2)).trans_eq
-      (by push_cast; ring)
+      (by push_cast
+          ring)
   · push_cast [Fintype.card_fun, Fintype.card_fin, log_pow, mul_one]
     linarith
 

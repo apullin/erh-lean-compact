@@ -43,134 +43,34 @@ theorem dist_three_node_bump_reduction (w : ShuktaAnalyticData L) {P : Nat.Prime
         (w.toRationalShuktaData.assembleDigitBox P 1 (Sum.elim (fun (_ : Unit) ↦ singleLevelDigitProfile f) (fun (_ : Unit) ↦ singleLevelDigitProfile g))
           (Sum.elim (fun (_ : Unit) ↦ E₆) (fun (_ : Unit) ω ↦ E₆ ω - 4 * E' ω))) ≤
       ∑ v, d v + (6 + δ) / l := by
-  have : Fact (P : ℕ).Prime := ⟨P.2⟩
-  have hPositiveLimitOrScale : 0 < l := by linarith
-  set χ : ZMod ((P : ℕ) ^ 1) ≃+* ZMod (P : ℕ) := ringEquivCongr (pow_one (P : ℕ)) with hχ
-  have hShiftNonnegative : ∀ x : ZMod ((P : ℕ) ^ 1), zmodBaseDigit (P : ℕ) 0 x = χ x := by
-    intro x
-    rw [_root_.Shukta.DigitFiltrations.zero_digit_eq_cast_hom (p := (P : ℕ)) (n := 0) x]
-    exact RingHom.congr_fun (RingHom.ext_zmod (castHom _ (ZMod (P : ℕ)))
-      (χ : ZMod ((P : ℕ) ^ 1) →+* ZMod (P : ℕ))) x
-  set e₁ : DigitSampleSpace → ZMod (P : ℕ) := fun ω ↦ χ (E₆ ω - 6 * E' ω) with he₁
-  set e₂ : DigitSampleSpace → ZMod (P : ℕ) := fun ω ↦ χ (E' ω) with he₂
-  have hSlopeFamilyProperties : IsLocallyUniform (commonRefinement e₁ e₂) := by
-    let g : ZMod ((P : ℕ) ^ 1) × ZMod ((P : ℕ) ^ 1) ≃ ZMod (P : ℕ) × ZMod (P : ℕ) :=
-      { toFun := fun x ↦ (χ (x.1 - 6 * x.2), χ x.2)
-        invFun := fun x ↦ (χ.symm x.1 + 6 * χ.symm x.2, χ.symm x.2)
-        left_inv := fun x ↦ by simp
-        right_inv := fun x ↦ by simp }
-    exact hE.comp (equal_fiber_sizes_of_equiv g)
-  have hFirstLimitComparison : ∀ k : ℕ, k ≤ 6 → ∀ ω,
-      zmodBaseDigit (P : ℕ) 0 (E₆ ω - ((6 - k : ℕ) : ZMod ((P : ℕ) ^ 1)) * E' ω) = e₁ ω + (k : ZMod (P : ℕ)) * e₂ ω := by
-    intro k hk ω
-    rw [hShiftNonnegative]
-    simp only [he₁, he₂, Nat.cast_sub hk, map_sub, map_mul, map_natCast, map_ofNat]
-    ring
-  have hDigitE6Eq : ∀ ω, zmodBaseDigit (P : ℕ) 0 (E₆ ω) = e₁ ω + 6 * e₂ ω := by
-    intro ω
-    rw [hShiftNonnegative]
-    simp only [he₁, he₂, map_sub, map_mul, map_ofNat]
-    ring
-  have htwo : ∀ ω, zmodBaseDigit (P : ℕ) 0 (E₆ ω - 4 * E' ω) = e₁ ω + 2 * e₂ ω := by
-    intro ω
-    rw [hShiftNonnegative]
-    simp only [he₁, he₂, map_sub, map_mul, map_ofNat]
-    ring
-  have hUnifE6SubMul : ∀ c : ZMod ((P : ℕ) ^ 1), IsLocallyUniform fun ω ↦ E₆ ω - c * E' ω := by
-    intro c
-    have h := uniform_add_const_mul hE (-c)
-    have e : (fun ω ↦ E₆ ω - c * E' ω) = fun ω ↦ E₆ ω + -c * E' ω := by
-      funext ω; ring
-    rw [e]; exact h
-  have hn3 : ∀ v : Fin 3, standardTripleLabels v ≤ 6 := by
-    intro v; fin_cases v <;> simp [standardTripleLabels]
-  have hLineActionTransport : ∀ v : Fin 3, w.toRationalShuktaData.assembleDigitBox P 1 (fun (_ : Unit) ↦ singleLevelDigitProfile U)
-      (fun (_ : Unit) ω ↦ E₆ ω - ((6 - standardTripleLabels v : ℕ) : ZMod ((P : ℕ) ^ 1)) * E' ω) =
-        w.toRationalShuktaData.specialFiberSingleDigitFiltration P U (fun ω ↦ e₁ ω + ((standardTripleLabels v : ℕ) : ZMod (P : ℕ)) * e₂ ω) := by
-    intro v
-    rw [multi_channel_digit_unit, special_fiber_digit_level_one w.toRationalShuktaData hSupportedPrimeAtLeastSeven hMeasurableCells ⟨1, hSecondDigitUniform⟩ (hUnifE6SubMul _)]
-    congr 1
-    funext ω
-    simp only [Function.comp_apply]
-    exact hFirstLimitComparison _ (hn3 v) ω
-  have hFLeThreeNN := fun μ ↦ by exact_mod_cast hFLeThree μ
-  have hGLeThreeNN := fun μ ↦ by exact_mod_cast hg3 μ
-  have hT : w.toRationalShuktaData.assembleDigitBox P 1 (Sum.elim (fun (_ : Unit) ↦ singleLevelDigitProfile f) (fun (_ : Unit) ↦ singleLevelDigitProfile g))
-        (Sum.elim (fun (_ : Unit) ↦ E₆) (fun (_ : Unit) ω ↦ E₆ ω - 4 * E' ω)) =
-      w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (fun ω ↦ e₁ ω + 6 * e₂ ω) ⊞₂ w.toRationalShuktaData.specialFiberSingleDigitFiltration P g (fun ω ↦ e₁ ω + 2 * e₂ ω) := by
-    rw [multi_channel_digit_sum_unit]
-    simp only [Sum.elim_inl, Sum.elim_inr]
-    rw [special_fiber_digit_level_one w.toRationalShuktaData hSupportedPrimeAtLeastSeven hfm ⟨3, hFLeThreeNN⟩ (IsLocallyUniform.joint_uniform_fst hE),
-      special_fiber_digit_level_one w.toRationalShuktaData hSupportedPrimeAtLeastSeven hgm ⟨3, hGLeThreeNN⟩ (hUnifE6SubMul 4)]
-    have hInvSixthPowLeOne : (zmodBaseDigit (P : ℕ) 0 ∘ E₆) = fun ω ↦ e₁ ω + 6 * e₂ ω := funext hDigitE6Eq
-    have hSecondaryRatePos : (zmodBaseDigit (P : ℕ) 0 ∘ fun ω ↦ E₆ ω - 4 * E' ω) = fun ω ↦ e₁ ω + 2 * e₂ ω := funext htwo
-    rw [hInvSixthPowLeOne, hSecondaryRatePos]
-  set nd : Fin 3 → OnePoint (primeFieldAlgClosure P) := fun v ↦ ((((standardTripleLabels v : ℕ) : ℤ) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P)) with hnd
-  set indexedStep : Fin 3 → (w.A.res P).M.F :=
-    fun v ↦ l.toNNReal • w.toRationalShuktaData.specialFiberSingleDigitFiltration P U fun ω ↦ e₁ ω + ((standardTripleLabels v : ℕ) : ZMod (P : ℕ)) * e₂ ω with node_prime_approx
-  have hinj : Function.Injective nd := coe_injective.comp (standard_triple_labels_injective hSupportedPrimeAtLeastSeven)
-  set z : OnePoint (primeFieldAlgClosure P) → (w.A.res P).M.F := fun x ↦ indexedStep (Function.invFun nd x) with hConstructedFiltrationDef
-  have hExtensionAtNodes : ∀ v, z (nd v) = indexedStep v := by
-    intro v
-    show indexedStep (Function.invFun nd (nd v)) = indexedStep v
-    rw [Function.leftInverse_invFun hinj v]
-  have hCoordinateFormula : ∀ v, mappedFirstRowForm (w.ι P hP) ((negShearIntMatrix (standardTripleLabels v)).map (Int.cast : ℤ → 𝓞 L)) (toRealCoordinates (nd v)) = 0 := by
-    intro v
-    simp [mappedFirstRowForm, negShearIntMatrix, toRealCoordinates, hnd, Matrix.map_apply]
-  have hSixNotMemNodeRange : (((6 : ℤ) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P)) ∉ Set.range nd := by
-    rintro ⟨v, statusFlagWeight⟩
-    have h1 := coe_injective statusFlagWeight
-    have h3 : (((6 - ((standardTripleLabels v : ℕ) : ℤ)) : ℤ) : primeFieldAlgClosure P) = 0 := by
-      rw [Int.cast_sub, ← h1, sub_self]
-    rw [CharP.intCast_eq_zero_iff (primeFieldAlgClosure P) (P : ℕ)] at h3
-    have hFirstComplementApprox : standardTripleLabels v ≤ 3 := by fin_cases v <;> simp [standardTripleLabels]
-    have hpos : (0 : ℤ) < 6 - ((standardTripleLabels v : ℕ) : ℤ) := by omega
-    have hle := Int.le_of_dvd hpos h3
-    have hP' : (7 : ℤ) ≤ ((P : ℕ) : ℤ) := by exact_mod_cast hSupportedPrimeAtLeastSeven
+  have hl := zero_lt_two.trans_le hLowerEstimate
+  set χ := ringEquivCongr (pow_one P.1)
+  have hc x : zmodBaseDigit P 0 x = χ x := by
+    rw [← natCast_zmod_val (χ x), ringEquivCongr_val]; simp [zmodBaseDigit]
+  set a := fun ω ↦ χ (E₆ ω + -6 * E' ω)
+  set b := χ ∘ E'
+  have hu c : IsLocallyUniform fun ω ↦ E₆ ω - c * E' ω := by
+    simpa [sub_eq_add_neg] using uniform_add_const_mul hE (-c)
+  have hL v : w.toRationalShuktaData.assembleDigitBox P 1 (fun _ : Unit ↦ singleLevelDigitProfile U)
+      (fun _ ω ↦ E₆ ω - (6 - standardTripleLabels v : ℕ) * E' ω) =
+        w.toRationalShuktaData.specialFiberSingleDigitFiltration P U fun ω ↦ a ω + standardTripleLabels v * b ω := by
+    fin_cases v <;> simp [multi_channel_digit_unit, special_fiber_digit_level_one _ hSupportedPrimeAtLeastSeven hMeasurableCells ⟨1, hSecondDigitUniform⟩ (hu _), Function.comp_def, hc, a, b, standardTripleLabels, map_ofNat] <;> ring_nf
+  have hinj := coe_injective.comp (standard_triple_labels_injective hSupportedPrimeAtLeastSeven)
+  have h1 ω : χ (E₆ ω) = a ω + 6 * b ω := by simp [a, b, map_ofNat]
+  have h2 ω : χ (E₆ ω - 4 * E' ω) = a ω + 2 * b ω := by simp [a, b, map_ofNat]; ring
+  simp only [multi_channel_digit_sum_unit, Sum.elim, special_fiber_digit_level_one _ hSupportedPrimeAtLeastSeven hfm ⟨3, by exact_mod_cast hFLeThree⟩ hE.joint_uniform_fst,
+    special_fiber_digit_level_one _ hSupportedPrimeAtLeastSeven hgm ⟨3, by exact_mod_cast hg3⟩ (hu 4), Function.comp_def, hc, h1, h2]
+  erw [← inv_smul_smul₀ (toNNReal_pos.2 hl).ne' (_ ⊞₂ _),
+    ← hSupportHomIdentity a b (DigitProbabilityLemmas.locally_uniform_comp_equiv (WeightedDigitAssembly.joint_uniform_add_smul_fst_keep_snd hE (-6)) (χ.toEquiv.prodCongr χ.toEquiv)),
+    ← projective_conv_three_nodes_eq P _ _ (hinj.extend_apply _ 0), toNNReal_inv, reduced_subspace_hom_smul, dist_scale_cone_points, NNReal.coe_inv, coe_toNNReal _ hl.le, inv_mul_le_iff₀ hl]
+  refine (hF _ hinj (by simp [mappedFirstRowForm, negShearIntMatrix, toRealCoordinates]) _ ?_ (by simp [toRealCoordinates]) _).trans ?_
+  · rintro ⟨v, h⟩
+    have := Int.le_of_dvd (by fin_cases v <;> decide) ((CharP.intCast_eq_intCast _ P).1 (coe_injective h)).dvd
     omega
-  have hPointwiseRewrite : (toRealCoordinates (((6 : ℤ) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))).1 * ((((6, 1) : ℤ × ℤ).2 : ℤ) : primeFieldAlgClosure P) =
-      (toRealCoordinates (((6 : ℤ) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))).2 * ((((6, 1) : ℤ × ℤ).1 : ℤ) : primeFieldAlgClosure P) := by
-    simp [toRealCoordinates]
-  have hRestrictedWeightUpperBound := hF nd hinj hCoordinateFormula _ hSixNotMemNodeRange hPointwiseRewrite z
-  have hinf : projectiveConv (P : ℕ) (univ.image nd) z (((6 : ℤ) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P)) =
-      l.toNNReal • (w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (fun ω ↦ e₁ ω + 6 * e₂ ω) ⊞₂ w.toRationalShuktaData.specialFiberSingleDigitFiltration P g (fun ω ↦ e₁ ω + 2 * e₂ ω)) := by
-    rw [hnd, projective_conv_three_nodes_eq P indexedStep z hExtensionAtNodes]
-    exact hSupportHomIdentity e₁ e₂ hSlopeFamilyProperties
-  rw [hinf] at hRestrictedWeightUpperBound
-  have hsum : ∑ v, dist (w.reducedSubspaceHom P (l.toNNReal • y v)) (z (nd v)) ≤ l * ∑ v, d v := by
-    rw [mul_sum]
-    refine sum_le_sum fun v _ ↦ ?_
-    rw [hExtensionAtNodes]
-    simp only [node_prime_approx]
-    rw [← hLineActionTransport v, w.reduced_subspace_hom_smul]
-    erw [dist_scale_cone_points]
-    rw [coe_toNNReal _ hPositiveLimitOrScale.le]
-    exact mul_le_mul_of_nonneg_left (hy v) hPositiveLimitOrScale.le
-  have hIntegratedFormula : ∑ v, (z (nd v)).slopeMoment = 0 := by
-    refine sum_eq_zero fun v _ ↦ ?_
-    rw [hExtensionAtNodes]
-    simp only [node_prime_approx]
-    rw [← hLineActionTransport v]
-    erw [ValuedFiltration.slope_moment_smul]
-    erw [w.toRationalShuktaData.multidigit_assembly_mean_zero P hSupportedPrimeAtLeastSeven (fun _ ↦ is_bounded_decreasing_single_level hMeasurableCells ⟨1, hSecondDigitUniform⟩) (partition_norm_bound_of_entropy (hUnifE6SubMul _)), mul_zero]
-  rw [hIntegratedFormula, abs_zero, add_zero] at hRestrictedWeightUpperBound
-  have hinv : l⁻¹.toNNReal * l.toNNReal = 1 := by
-    rw [← toNNReal_mul (inv_nonneg.mpr hPositiveLimitOrScale.le), inv_mul_cancel₀ hPositiveLimitOrScale.ne', toNNReal_one]
-  have hChangeOfBasisEq : w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (fun ω ↦ e₁ ω + 6 * e₂ ω) ⊞₂ w.toRationalShuktaData.specialFiberSingleDigitFiltration P g (fun ω ↦ e₁ ω + 2 * e₂ ω) =
-      l⁻¹.toNNReal • (l.toNNReal • (w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (fun ω ↦ e₁ ω + 6 * e₂ ω) ⊞₂
-        w.toRationalShuktaData.specialFiberSingleDigitFiltration P g (fun ω ↦ e₁ ω + 2 * e₂ ω))) := by
-    rw [smul_smul, hinv, one_smul]
-  rw [hT, hChangeOfBasisEq, w.reduced_subspace_hom_smul]
-  erw [dist_scale_cone_points]
-  rw [toNNReal_inv, NNReal.coe_inv,
-    coe_toNNReal _ hPositiveLimitOrScale.le]
-  have key : dist (w.reducedSubspaceHom P convFiltration) (l.toNNReal • (w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (fun ω ↦ e₁ ω + 6 * e₂ ω) ⊞₂
-      w.toRationalShuktaData.specialFiberSingleDigitFiltration P g (fun ω ↦ e₁ ω + 2 * e₂ ω))) ≤ l * ∑ v, d v + (6 + δ) := by
-    have hTerminalRelation : (2 : ℝ) * ((3 : ℕ) : ℝ) = 6 := by norm_num
-    linarith
-  calc l⁻¹ * dist (w.reducedSubspaceHom P convFiltration) _ ≤ l⁻¹ * (l * ∑ v, d v + (6 + δ)) :=
-        mul_le_mul_of_nonneg_left key (inv_nonneg.mpr hPositiveLimitOrScale.le)
-    _ = ∑ v, d v + (6 + δ) / l := by field_simp
+  simp only [hinj.extend_apply, ← hL, reduced_subspace_hom_smul]
+  erw [sum_congr rfl fun v _ ↦ dist_scale_cone_points .., sum_congr rfl fun v _ ↦ ValuedFiltration.slope_moment_smul _ _]
+  simp [multidigit_assembly_mean_zero _ _ hSupportedPrimeAtLeastSeven (fun _ ↦ is_bounded_decreasing_single_level hMeasurableCells ⟨1, hSecondDigitUniform⟩) (partition_norm_bound_of_entropy (hu _)), coe_toNNReal _ hl.le, ← mul_sum, mul_add, mul_div_cancel₀ _ hl.ne']
+  nlinarith [sum_le_sum fun x (_ : x ∈ univ) ↦ hy x]
 
 end ThreeNodeBudget
 

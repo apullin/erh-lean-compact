@@ -34,7 +34,7 @@ private theorem exists_average_dist_extension {Z Ω : Type} [Fintype Ω] {O} (hF
     cases O with
     | none => exact (F.exists_extension_le_weighted_sum w hw hw1 σ).imp fun _ h ↦ ⟨by simp [HasOptionalDistanceBound], h⟩
     | some O => exact (F.exists_average_val_extension O (hF O rfl) w hw hw1 σ).imp fun _ h ↦
-        ⟨fun _ e ↦ by cases e; exact h.1, h.2⟩
+        ⟨fun _ e ↦ by simp_all, h.2⟩
   refine ⟨G, hG, hValuationComparison, fun a b ↦
     (div_le_div_of_nonneg_right (hle _) (Real.log_nonneg one_le_two)).trans_eq ?_⟩
   rw [sum_div]
@@ -46,12 +46,13 @@ private noncomputable def symmetricPairLaw (N : ℕ) (ω : Fin N) (z : P × P ×
 private theorem roundedScaleBound {N : ℕ} (hN : 0 < N) {r} (hr : r ∈ Set.Icc (0 : ℝ) 1) :
     ∃ s : ℝ, r ≤ s ∧ s ≤ r + 1 / N ∧ ∀ a b : ℝ,
       ∑ ω : Fin N, (1 / N : ℝ) * (if ω.val < ⌈r * N⌉₊ then a else b) = s * a + (1 - s) * b := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hk : ⌈r * N⌉₊ ≤ N := Nat.ceil_le.2 (by nlinarith [hr.2])
+  have hN' : (0 : ℝ) < N := by simp_all
+  have hk : ⌈r * N⌉₊ ≤ N := by simp_all
   refine ⟨⌈r * N⌉₊ / N, ?_, ?_, fun a b ↦ ?_⟩
-  · rw [le_div_iff₀ hN']; exact Nat.le_ceil _
+  · rw [le_div_iff₀ hN']
+    bound
   · rw [div_le_iff₀ hN', add_mul, one_div_mul_cancel hN'.ne']
-    exact (Nat.ceil_lt_add_one (by nlinarith [hr.1])).le
+    exact (Nat.ceil_lt_add_one (by simp_all)).le
   · rw [← mul_sum, sum_ite, sum_const, sum_const,
       Nat.eq_sub_of_add_eq' (card_filter_add_card_filter_not _), Fin.card_filter_val_lt,
       card_univ, Fintype.card_fin, min_eq_right hk, nsmul_eq_mul, nsmul_eq_mul, Nat.cast_sub hk]
@@ -75,7 +76,7 @@ private theorem exists_rounded_geodesic_extension {O : Option ThresholdClass} (h
       ∀ p q, ∀ r ∈ Set.Icc (0 : ℝ) 1,
         G.d (.inl p) (.inr (p, q, r)) ≤ (r + 1 / N) * F.d p q ∧
           G.d (.inr (p, q, r)) (.inl q) ≤ (1 - r) * F.d p q := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have hN' : (0 : ℝ) < N := by simp_all
   have hsum : ∑ _ω : Fin N, (1 / N : ℝ) = 1 := by
     simp [hN'.ne']
   obtain ⟨G, hG, hValuationComparison, hOriginalTagsValid⟩ :=
@@ -107,19 +108,17 @@ theorem exists_exact_segment_extension (O : Option ThresholdClass) (hF : F.HasOp
   obtain ⟨L, hL, hLimitPreservesConstraint⟩ :=
     exists_ultralimit_of_bounded_dist (hyperfilter ℕ) G fun a b ↦ ⟨_, .of_forall fun n ↦ hLiftedVectorProperties n a b⟩
   have hLimitPullbackEq : L.pullbackTensorValuation inl = F := ext <| funext fun x ↦
-    tendsto_nhds_unique (hL _) (tendsto_const_nhds.congr fun n ↦ by rw [← hValuationComparison n]; rfl)
+    tendsto_nhds_unique (hL _) (tendsto_const_nhds.congr fun n ↦ by rw [← hValuationComparison n]
+                                                                    rfl)
   refine ⟨L, fun O' h ↦ hLimitPreservesConstraint O' (.of_forall fun n ↦ hG n O' h), hLimitPullbackEq, fun p q r hr ↦ ?_⟩
-  have hTorsionOrPointwiseSum : L.d (.inl p) (.inl q) = F.d p q := by rw [← L.comap_d_eq inl p q, hLimitPullbackEq]
-  have t := (((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add r).mul_const
-    (F.d p q)).mono_left Nat.hyperfilter_le_atTop
-  rw [add_zero] at t
-  have h1 := le_of_tendsto_of_tendsto' (tendsto_d_of_tendsto_val hL _ _) t fun n ↦ by
+  have hTorsionOrPointwiseSum : L.d (.inl p) (.inl q) = F.d p q := by aesop
+  have h1 := le_of_tendsto_of_tendsto' (tendsto_d_of_tendsto_val hL _ _) ((((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add r).mul_const
+    (F.d p q)).mono_left Nat.hyperfilter_le_atTop) fun n ↦ by
     simpa using (hRoundedEndpointBounds n p q r hr).1
   have h2 := le_of_tendsto_of_tendsto' (tendsto_d_of_tendsto_val hL _ _) tendsto_const_nhds
     fun n ↦ (hRoundedEndpointBounds n p q r hr).2
   have h3 := L.valuation_dist_triangle (.inl p) (.inr (p, q, r)) (.inl q)
-  rw [hTorsionOrPointwiseSum] at h3
-  constructor <;> linarith
+  grind
 
 /-- An original point or a formal interpolation between two previously constructed terms. -/
 private inductive GeodesicTerm (P : Type) : Type
@@ -143,14 +142,14 @@ private theorem GeodesicTerm.split_term_eq_inl_of_depth_le {n} {t : GeodesicTerm
     t.discretizeLevels n = .inl t := by
   cases t with
   | of p => rfl
-  | geodesicInterpolate a b r => simp only [GeodesicTerm.discretizeLevels]; exact if_pos h
+  | geodesicInterpolate a b r => exact if_pos h
 
 private def CellsAgreeOnSubspace (n : ℕ) (H K : TensorValuation (GeodesicTerm P)) :=
   ∀ x : HasInjectiveSlotPlacement (GeodesicTerm P), (∀ v, (x.y v).depth ≤ n) → H.val x = K.val x
 
 private theorem CellsAgreeOnSubspace.dist_eq_of_agreement {n : ℕ} {H K : TensorValuation (GeodesicTerm P)} (h : CellsAgreeOnSubspace n H K) {a b}
     (ha : a.depth ≤ n) (hb : b.depth ≤ n) : H.d a b = K.d a b := by
-  simp only [d, g]
+  simp [d, g]
   congr 1
   exact h _ fun v ↦ by fin_cases v <;> simp [ha, hb]
 
@@ -164,34 +163,31 @@ private theorem filtration_comparison_bound {O : Option ThresholdClass} (n : ℕ
   refine ⟨⟨G.pullbackTensorValuation (discretizeLevels n), hG.pullbackTensorValuation _⟩, fun x hx ↦ ?_, fun a b hab r hr ↦ ?_⟩
   · have e : discretizeLevels n ∘ x.y = Sum.inl ∘ x.y := funext fun v ↦ split_term_eq_inl_of_depth_le (hx v)
     show G.val _ = _
-    rw [e, ← hGH]
-    rfl
+    aesop
   have hg : discretizeLevels n (.geodesicInterpolate a b r) = .inr (a, b, r) := by
-    simp only [discretizeLevels]; exact if_neg (by omega)
-  simp only [comap_d_eq, split_term_eq_inl_of_depth_le (show a.depth ≤ n by omega),
-    split_term_eq_inl_of_depth_le (show b.depth ≤ n by omega), hg]
-  exact hLocalDivisibility a b r hr
+    grind [discretizeLevels]
+  simp [split_term_eq_inl_of_depth_le (show a.depth ≤ n by omega), split_term_eq_inl_of_depth_le (show b.depth ≤ n by omega), hg]
+  simp_all
 
 open GeodesicTerm in
 /-- A valuation extends to a geodesic tensor valuation preserving the optional distance constraint. -/
 theorem exists_geodesic_extension_with_bound (O : Option ThresholdClass) (hF : F.HasOptionalDistanceBound O) :
     ∃ (Q : Type) (G : GeodesicTensorValuation Q) (i : P → Q), G.toTensorValuation.pullbackTensorValuation i = F ∧ G.toTensorValuation.HasOptionalDistanceBound O := by
   choose R hRA hAuxiliaryEstimate using
-    fun n (H : {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O}) ↦ filtration_comparison_bound n H
+    fun n H ↦ filtration_comparison_bound n H
   let S : ℕ → {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O} := fun n ↦
     Nat.rec ⟨F.pullbackTensorValuation basePoint, hF.pullbackTensorValuation _⟩ R n
   have stable_of_generated_subspace : ∀ n m, n ≤ m → CellsAgreeOnSubspace n (S m).1 (S n).1 := by
     intro n m hnm
     induction m, hnm using Nat.le_induction with
-    | base => exact fun _ _ ↦ rfl
+    | base => simp [CellsAgreeOnSubspace]
     | succ m hnm ih =>
-      exact fun x hx ↦ (hRA m (S m) x fun v ↦ (hx v).trans hnm).trans (ih x hx)
+      grind [CellsAgreeOnSubspace]
   have hD : ∀ (x : HasInjectiveSlotPlacement (GeodesicTerm P)) v, (x.y v).depth ≤ univ.sup fun v ↦ (x.y v).depth :=
     fun x v ↦ le_sup (f := fun v ↦ (x.y v).depth) (mem_univ v)
-  have lim := fun x ↦
+  obtain ⟨L, hWitnessComparison, hLimitPreservesConstraint⟩ := exists_valuation_of_pointwise_limit (fun m ↦ (S m).1) _ (fun x ↦
     tendsto_const_nhds.congr' <| (eventually_ge_atTop _).mono fun m hm ↦
-      (stable_of_generated_subspace _ m hm x (hD x)).symm
-  obtain ⟨L, hWitnessComparison, hLimitPreservesConstraint⟩ := exists_valuation_of_pointwise_limit (fun m ↦ (S m).1) _ lim
+      (stable_of_generated_subspace _ m hm x (hD x)).symm)
   have agree : ∀ k, CellsAgreeOnSubspace k L (S k).1 := fun k x hx ↦ by
     rw [hWitnessComparison]
     exact (stable_of_generated_subspace _ _ (le_max_left _ k) x (hD x)).symm.trans (stable_of_generated_subspace k _ (le_max_right _ k) x hx)
@@ -211,13 +207,13 @@ theorem exists_geodesic_extension_with_bound (O : Option ThresholdClass) (hF : F
 /-- Every tensor valuation is the pullback of a geodesic tensor valuation. -/
 theorem exists_geodesic_valuation_extension : ∃ (Q : Type) (G : GeodesicTensorValuation Q) (i : P → Q), G.toTensorValuation.pullbackTensorValuation i = F := by
   obtain ⟨Q, G, i, h, -⟩ := F.exists_geodesic_extension_with_bound none (by simp [HasOptionalDistanceBound])
-  exact ⟨Q, G, i, h⟩
+  aesop
 
 /-- A valuation satisfying the prescribed distance bound admits a geodesic extension satisfying the same bound. -/
 theorem exists_admissible_geodesic_extension {O : ThresholdClass} (hF : F.dist_bound_of_difference_entropy O) :
     ∃ (Q : Type) (G : GeodesicTensorValuation Q) (i : P → Q), G.toTensorValuation.pullbackTensorValuation i = F ∧ G.dist_bound_of_difference_entropy O := by
-  obtain ⟨Q, G, i, h, hG⟩ := F.exists_geodesic_extension_with_bound (some O) fun _ h ↦ by cases h; exact hF
-  exact ⟨Q, G, i, h, hG O rfl⟩
+  obtain ⟨Q, G, i, h, hG⟩ := F.exists_geodesic_extension_with_bound (some O) fun _ h ↦ by simp_all
+  aesop
 
 end TensorValuation
 
@@ -232,7 +228,7 @@ theorem convex_tangent_le_endpoints {g : ℝ → ℝ} {m r : ℝ} (hg : ConvexOn
   have b := hg.le_slope_of_hasDerivAt ⟨h0.le, h1.le⟩ ⟨zero_le_one, le_rfl⟩ h1 hm
   rw [slope_def_field, sub_zero, div_le_iff₀ h0] at a
   rw [slope_def_field, le_div_iff₀ (sub_pos.2 h1)] at b
-  constructor <;> linarith
+  grind
 
 variable {P : Type} (G : GeodesicTensorValuation P)
 
@@ -257,15 +253,13 @@ theorem convex_geodesic_sq_dist_sub_quad a b q :
     rw [G.d_geodesic_same_endpoints a b hx hz, G.d_geodesic_same_endpoints a b hx hy,
       show x - ((1 - t) * x + t * y) = t * (x - y) by ring, abs_mul, abs_of_nonneg ht,
       mul_assoc]
-  have h₂ : G.d (G.geodesicInterpolate a b ((1 - t) * x + t * y)) (G.geodesicInterpolate a b y) =
-      (1 - t) * G.d (G.geodesicInterpolate a b x) (G.geodesicInterpolate a b y) := by
+  have h := G.selectedCard ⟨ht, by linarith⟩ h₁ (by
     rw [G.d_geodesic_same_endpoints a b hz hy, G.d_geodesic_same_endpoints a b hx hy,
       show (1 - t) * x + t * y - y = (1 - t) * (x - y) by ring, abs_mul,
-      abs_of_nonneg hα, mul_assoc]
-  have h := G.selectedCard ⟨ht, by linarith⟩ h₁ h₂ q
+      abs_of_nonneg hα, mul_assoc]) q
   rw [G.d_geodesic_same_endpoints a b hx hy, mul_pow, sq_abs, G.tensor_distance_comm _ q, G.tensor_distance_comm _ q, G.tensor_distance_comm _ q] at h
-  simp only [smul_eq_mul]
-  nlinarith [h]
+  simp 
+  linarith
 
 /-- The derivative of distance along a geodesic gives quadratic lower bounds for both endpoint distances. -/
 theorem endpoint_sq_bounds_of_dist_deriv (a b q : P) {r k} (hr : r ∈ Set.Ioo (0 : ℝ) 1)
@@ -275,17 +269,16 @@ theorem endpoint_sq_bounds_of_dist_deriv (a b q : P) {r k} (hr : r ∈ Set.Ioo (
     G.d q (G.geodesicInterpolate a b r) ^ 2 + ((1 - r) * G.d a b) ^ 2 -
         2 * (G.d q (G.geodesicInterpolate a b r) * k) * ((1 - r) * G.d a b) ≤
       G.d q b ^ 2 := by
-  have hm := (hd.fun_pow 2).fun_sub (((hasDerivAt_id' r).mul_const (G.d a b)).fun_pow 2)
-  obtain ⟨h0, h1⟩ := convex_tangent_le_endpoints (convex_geodesic_sq_dist_sub_quad G a b q) hr hm
-  simp only [d_geodesic_zero_start, dist_geodesic_interpolate_one] at h0 h1
-  norm_num at h0 h1
-  constructor <;> nlinarith [h0, h1]
+  obtain ⟨h0, h1⟩ := convex_tangent_le_endpoints (convex_geodesic_sq_dist_sub_quad G a b q) hr ((hd.fun_pow 2).fun_sub (((hasDerivAt_id' r).mul_const (G.d a b)).fun_pow 2))
+  simp [d_geodesic_zero_start, dist_geodesic_interpolate_one] at h0 h1
+  grind
 
 theorem exists_backward_mean_value {a b q : P} {r} (hab : 0 < G.d a b)
     (hd : DifferentiableAt ℝ (fun s ↦ G.d q (G.geodesicInterpolate a b s)) r) :
     ∃ k, HasDerivAt (fun s ↦ G.d q (G.geodesicInterpolate a b s)) (-k * G.d a b) r :=
   ⟨-deriv (fun s ↦ G.d q (G.geodesicInterpolate a b s)) r / G.d a b, by
-    rw [neg_div, neg_neg, div_mul_cancel₀ _ hab.ne']; exact hd.hasDerivAt⟩
+    rw [neg_div, neg_neg, div_mul_cancel₀ _ hab.ne']
+    simp_all⟩
 
 theorem exists_directional_cosine {k} (hk : |k| < 1) : ∃ θ ∈ Set.Ioo 0 Real.pi, Real.cos θ = k :=
   ⟨Real.arccos k, ⟨Real.arccos_pos.2 (abs_lt.1 hk).2, Real.arccos_lt_pi.2 (abs_lt.1 hk).1⟩,
@@ -311,28 +304,28 @@ private theorem HasExtremeGeodesicSlopes.dist_le_max_sub_of_differentiable (h : 
   obtain ⟨k, hk⟩ := exists_backward_mean_value G hab hd
   have h1 := h a b q r k hr hab (lt_of_le_of_ne (G.tensor_distance_nonneg _ _) (Ne.symm h0)) hk
   obtain ⟨ha, hb⟩ := convex_tangent_le_endpoints (G.convex_on_dist_geodesic a b q) hr hk
-  simp only [d_geodesic_zero_start, dist_geodesic_interpolate_one] at ha hb
+  simp [d_geodesic_zero_start, dist_geodesic_interpolate_one] at ha hb
   rcases le_abs.1 h1 with h1 | h1
   · have := mul_le_mul_of_nonneg_left h1 (mul_nonneg hr.1.le hab.le)
-    exact le_max_of_le_left (by linarith)
+    grind
   · have := mul_le_mul_of_nonneg_left h1 (mul_nonneg (sub_nonneg.2 hr.2.le) hab.le)
-    exact le_max_of_le_right (by linarith)
+    grind
 
 /-- Bounds the distance to a geodesic point by the maximum of the two endpoint distances after subtracting the corresponding segment lengths. -/
 theorem HasExtremeGeodesicSlopes.dist_le_max_sub (h : HasExtremeGeodesicSlopes G) a b q {s} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
     G.d q (G.geodesicInterpolate a b s) ≤ max (G.d q a - s * G.d a b) (G.d q b - (1 - s) * G.d a b) := by
   rcases (G.tensor_distance_nonneg a b).eq_or_lt with hab | hab
   · have := (G.geodesic_distances a b s hs).1
-    have : s * G.d a b = 0 := by rw [← hab, mul_zero]
+    have : s * G.d a b = 0 := by grind
     exact le_max_of_le_left (by linarith [G.valuation_dist_triangle q a (G.geodesicInterpolate a b s)])
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨η, hEtaPos, h4⟩ : ∃ η, 0 < η ∧ η * G.d a b = ε / 2 :=
     ⟨ε / (2 * G.d a b), by positivity, by field_simp⟩
   obtain ⟨r, hr, hd⟩ := G.exists_differentiable_dist_geodesic a b q (r₁ := min 1 (s + η))
     (le_max_left 0 (s - η))
-    (max_lt (lt_min one_pos (by linarith [hs.1])) (lt_min (by linarith [hs.2]) (by linarith)))
+    (max_lt (lt_min one_pos (by grind)) (lt_min (by grind) (by linarith)))
     (min_le_left _ _)
-  simp only [Set.mem_Ioo, max_lt_iff, lt_min_iff] at hr
+  simp at hr
   obtain ⟨⟨hr0, hsr⟩, hr1, hrs⟩ := hr
   have hCrossBlockCase := h.dist_le_max_sub_of_differentiable a b q ⟨hr0, hr1⟩ hab hd
   have ht := G.valuation_dist_triangle q (G.geodesicInterpolate a b r) (G.geodesicInterpolate a b s)
@@ -340,8 +333,7 @@ theorem HasExtremeGeodesicSlopes.dist_le_max_sub (h : HasExtremeGeodesicSlopes G
   have h1 := mul_le_mul_of_nonneg_right (abs_le.2 ⟨by linarith, by linarith⟩ : |r - s| ≤ η) hab.le
   have h2 := mul_le_mul_of_nonneg_right (by linarith : s - r ≤ η) hab.le
   have h3 := mul_le_mul_of_nonneg_right (by linarith : r - s ≤ η) hab.le
-  rw [← sub_le_iff_le_add, le_max_iff]
-  rcases le_max_iff.1 hCrossBlockCase with h5 | h5 <;> [left; right] <;> linarith
+  grind
 
 theorem HasExtremeGeodesicSlopes.cat0_quadrilateral_inequality (h : HasExtremeGeodesicSlopes G) a p b q :
     G.d a b + G.d p q ≤ max (G.d a p + G.d b q) (G.d a q + G.d p b) := by
@@ -360,9 +352,7 @@ theorem HasExtremeGeodesicSlopes.cat0_quadrilateral_inequality (h : HasExtremeGe
   have hq := h.dist_le_max_sub a b q hSuppCols
   have := G.valuation_dist_triangle p (G.geodesicInterpolate a b s) q
   have := G.tensor_distance_comm (G.geodesicInterpolate a b s) q
-  rcases le_max_iff.1 hq with h1 | h1
-  · exact le_max_of_le_right (by linarith)
-  · exact le_max_of_le_left (by linarith)
+  grind
 
 /-- A failure of the extreme slope condition yields a realizing flat valuation under the prescribed admissibility constraint. -/
 theorem exists_flat_of_nonextreme_slopes (h : ¬HasExtremeGeodesicSlopes G) {O} (hG : G.dist_bound_of_difference_entropy O) : HasRealizingFlatValuation O := by
@@ -371,7 +361,7 @@ theorem exists_flat_of_nonextreme_slopes (h : ¬HasExtremeGeodesicSlopes G) {O} 
   obtain ⟨a, b, q, r, k, hr, hab, hq, hd, hk⟩ := h
   obtain ⟨θ, hθ, rfl⟩ := exists_directional_cosine hk
   obtain ⟨F, -, hF, -⟩ := G.exists_flat_of_distance_derivative a b q r θ hr hθ hab hq hd _ _ _ !₂[0, 1] rfl rfl rfl (by simp)
-  exact ⟨F, hF O hG⟩
+  grind [HasRealizingFlatValuation]
 
 end Shukta.ProjectivePlaneFiltrationData
 namespace Shukta.ProjectivePlaneFiltrationData
@@ -394,16 +384,11 @@ private theorem abs_scaled_length_sub_eight_le {u r δ} (hu : |u - 16| ≤ δ) (
 
 private theorem projection_le_of_quadratic_bound {l α X δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1 / 2) (hl : 8 - 3 * δ ≤ l)
     (hα : 8 - 2 * δ ≤ α) (h : l ^ 2 + α ^ 2 + 2 * X * α ≤ 128) : X ≤ 7 * δ := by
-  by_contra! hX
-  nlinarith [mul_nonneg (sub_nonneg.2 hl) (by linarith : 0 ≤ l + (8 - 3 * δ)),
-    mul_nonneg (sub_nonneg.2 hα) (by linarith : 0 ≤ α + (8 - 2 * δ)),
-    mul_lt_mul_of_pos_right hX (by linarith : 0 < α),
-    mul_le_mul_of_nonneg_left hα (by linarith : 0 ≤ 7 * δ),
-    mul_nonneg hδ (by linarith : 0 ≤ 16 - 8 * δ)]
+  nlinarith
 
 theorem dist_pair_le_abs_sub_add (x y x' y' : ℝ) : dist (!₂[x, y] : EuclideanPlane) !₂[x', y'] ≤ |x - x'| + |y - y'| := by
   rw [EuclideanSpace.dist_eq, Real.sqrt_le_left (by positivity)]
-  simp [Fin.sum_univ_two, Real.dist_eq]
+  simp [Real.dist_eq]
   nlinarith [mul_nonneg (abs_nonneg (x - x')) (abs_nonneg (y - y')), sq_abs (x - x'),
     sq_abs (y - y')]
 
@@ -412,13 +397,12 @@ private theorem dist_polar_le_of_length_projection {l θ δ : ℝ} (hθ : θ ∈
     dist (l • !₂[Real.cos θ, Real.sin θ] : EuclideanPlane) !₂[0, 8] ≤ 17 * δ := by
   have hs := Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2
   have h1 : 1 ≤ |Real.cos θ| + Real.sin θ := by
-    nlinarith [sq_abs (Real.cos θ), Real.sin_sq_add_cos_sq θ,
-      mul_nonneg (abs_nonneg (Real.cos θ)) (sub_nonneg.2 (Real.abs_cos_le_one θ)),
-      mul_nonneg hs.le (sub_nonneg.2 (Real.sin_le_one θ))]
+    nlinarith [sq_abs (Real.cos θ), Real.sin_sq_add_cos_sq θ, mul_nonneg (abs_nonneg (Real.cos θ)) (sub_nonneg.2 (Real.abs_cos_le_one θ))]
   rw [abs_mul, abs_of_pos hPositiveLimitOrScale] at hX
   obtain ⟨hLogCardSupportLe, hLowerEstimate⟩ := abs_le.1 hl
   have e : (l • !₂[Real.cos θ, Real.sin θ] : EuclideanPlane) = !₂[l * Real.cos θ, l * Real.sin θ] := by
-    ext i; fin_cases i <;> simp
+    ext i
+    fin_cases i <;> simp
   have h2 : |l * Real.sin θ - 8| ≤ 10 * δ := by
     rw [abs_le]
     constructor <;> nlinarith [mul_le_mul_of_nonneg_left h1 hPositiveLimitOrScale.le,
@@ -426,8 +410,7 @@ private theorem dist_polar_le_of_length_projection {l θ δ : ℝ} (hθ : θ ∈
       mul_nonneg hPositiveLimitOrScale.le (abs_nonneg (Real.cos θ))]
   rw [e]
   refine (dist_pair_le_abs_sub_add _ _ _ _).trans ?_
-  rw [sub_zero, abs_mul, abs_of_pos hPositiveLimitOrScale]
-  linarith
+  grind
 
 variable {P : Type} (G : GeodesicTensorValuation P)
 
@@ -438,11 +421,8 @@ private theorem dist_interp_le_eight_add {a b q : P} {r δ} (hδ : 0 ≤ δ) (h�
   have hs := G.geodesic_distances a b r ⟨hr.1.le, hr.2.le⟩
   have hc := G.selectedCard ⟨hr.1.le, hr.2.le⟩ hs.1 hs.2 q
   rw [G.tensor_distance_comm (G.geodesicInterpolate a b r) q, G.tensor_distance_comm a q, G.tensor_distance_comm b q] at hc
-  have hm := mul_le_mul hα hβ (by linarith) (by linarith : 0 ≤ r * G.d a b)
   by_contra! h
-  nlinarith [mul_le_mul_of_nonneg_left ha (sub_nonneg.2 hr.2.le),
-    mul_le_mul_of_nonneg_left hb hr.1.le,
-    mul_self_lt_mul_self (by linarith) h, sq_nonneg δ]
+  nlinarith [mul_le_mul_of_nonneg_left ha (sub_nonneg.2 hr.2.le), mul_le_mul_of_nonneg_left hb hr.1.le, sq_nonneg δ]
 
 /-- A near-extremal quadrilateral yields a geodesic derivative chart whose three points lie close to the reference right triangle. -/
 theorem exists_near_right_triangle_chart (a b q q' : P) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1 / 2) (ha : G.d q a ^ 2 ≤ 128)
@@ -461,32 +441,33 @@ theorem exists_near_right_triangle_chart (a b q q' : P) {δ : ℝ} (hδ : 0 < δ
   have hab : 0 < G.d a b := by linarith
   obtain ⟨r, ⟨hr1, hCutoffComparison⟩, hd⟩ := G.exists_differentiable_dist_geodesic a b q (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by linarith : (1 : ℝ) / 2 < 1 / 2 + δ / 16) (by linarith)
-  have hr : r ∈ Set.Ioo (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
+  have hr : r ∈ Set.Ioo (0 : ℝ) 1 := by grind
   obtain ⟨k, hk⟩ := exists_backward_mean_value G hab hd
   obtain ⟨h1, hNormalizationStep⟩ := abs_le.1 (abs_scaled_length_sub_eight_le hu hr (abs_le.2 ⟨by linarith, by linarith⟩))
-  have hr' : 1 - r ∈ Set.Ioo (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
+  have hr' : 1 - r ∈ Set.Ioo (0 : ℝ) 1 := by simp_all
   obtain ⟨h2, h2'⟩ := abs_le.1 (abs_scaled_length_sub_eight_le hu hr' (abs_le.2 ⟨by linarith, by linarith⟩))
   have e1 := dist_interp_le_eight_add G hδ.le hδ1 hr ha hb (by linarith) (by linarith)
   have e2 := dist_interp_le_eight_add G hδ.le hδ1 hr ha' hb' (by linarith) (by linarith)
   have hFirstDerivedBound := G.valuation_dist_triangle q (G.geodesicInterpolate a b r) q'
   rw [G.tensor_distance_comm (G.geodesicInterpolate a b r) q'] at hFirstDerivedBound
-  have hl : |G.d q (G.geodesicInterpolate a b r) - 8| ≤ 3 * δ := abs_le.2 ⟨by linarith, by linarith⟩
   have hc := endpoint_sq_bounds_of_dist_deriv G a b q hr hk
   have x1 := projection_le_of_quadratic_bound hδ.le hδ1 (by linarith) (by linarith) (hc.1.trans ha)
   have param_x_le_two_pow_time := projection_le_of_quadratic_bound (l := G.d q (G.geodesicInterpolate a b r)) (α := (1 - r) * G.d a b)
-    (X := -(G.d q (G.geodesicInterpolate a b r) * k)) hδ.le hδ1 (by linarith) (by linarith) (by nlinarith [hc.2])
+    (X := -(G.d q (G.geodesicInterpolate a b r) * k)) hδ.le hδ1 (by linarith) (by linarith) (by linarith)
   have hD : 0 < G.d q (G.geodesicInterpolate a b r) := by linarith
-  have hCastLower : |k| < 1 := by
-    rw [abs_lt]; constructor <;> by_contra! h
+  obtain ⟨θ, hθ, rfl⟩ := exists_directional_cosine (by
+    rw [abs_lt]
+    constructor <;> by_contra! h
     · linarith [mul_le_mul_of_nonneg_left h hD.le]
-    · linarith [mul_le_mul_of_nonneg_left h hD.le]
-  obtain ⟨θ, hθ, rfl⟩ := exists_directional_cosine hCastLower
+    · linarith [mul_le_mul_of_nonneg_left h hD.le])
   refine ⟨r, hr, θ, hθ, hab, hD, hk, ?_⟩
-  intro i; fin_cases i
+  intro i
+  fin_cases i
   iterate 2
     refine (dist_pair_le_abs_sub_add _ _ _ _).trans ?_
-    rw [sub_self, abs_zero, add_zero, abs_le]; constructor <;> linarith
-  exact dist_polar_le_of_length_projection hθ hD hl (abs_le.2 ⟨by linarith, by linarith⟩)
+    rw [sub_self, abs_zero, add_zero, abs_le]
+    constructor <;> linarith
+  exact dist_polar_le_of_length_projection hθ hD (by grind) (abs_le.2 ⟨by linarith, by linarith⟩)
 
 theorem dist_weighted_barycenters_le {ι : Type} [Fintype ι] {l : ι → ℝ} (hl : ∀ i, 0 ≤ l i) (hLogCardSupportLe : ∑ i, l i = 1)
     {A B : ι → EuclideanPlane} {η} (h : ∀ i, dist (A i) (B i) ≤ η) :
@@ -494,7 +475,7 @@ theorem dist_weighted_barycenters_le {ι : Type} [Fintype ι] {l : ι → ℝ} (
   refine (dist_sum_sum_le_of_le univ (d := fun i ↦ l i * η) fun i _ ↦ ?_).trans_eq
     (by rw [← sum_mul, hLogCardSupportLe, one_mul])
   rw [dist_smul₀, Real.norm_of_nonneg (hl i)]
-  exact mul_le_mul_of_nonneg_left (h i) (hl i)
+  bound
 
 theorem pairing_defect_le_of_cell_compatible {ι : Type} [Fintype ι] {l : ι → ℝ} (hl : ∀ i, 0 ≤ l i) (hLogCardSupportLe : ∑ i, l i = 1)
     {A B : ι → EuclideanPlane} {η R} (h : ∀ i, dist (A i) (B i) ≤ η) {x : ι → ℝ} (hx0 : ∀ i, 0 ≤ x i)
@@ -507,23 +488,28 @@ theorem pairing_defect_le_of_cell_compatible {ι : Type} [Fintype ι] {l : ι �
   have h4 := dist_triangle4 (∑ j, l j • B j) (∑ j, l j • A j) (A i) (B i)
   have hy := @dist_nonneg _ _ (∑ j, l j • A j) (A i)
   generalize dist (∑ j, l j • A j) (A i) = y at h4 hy ⊢
-  have := hx i; have := hR i; have := hx0 i; have := h i; have hη := dist_nonneg.trans (h i)
+  have := hx i
+  have := hR i
+  have := hx0 i
+  have := h i
+  have hη := dist_nonneg.trans (h i)
   rcases le_total y (x i) with h' | h'
-  · nlinarith [mul_nonneg (by linarith : 0 ≤ 2 * η - (x i - y)) (by linarith : 0 ≤ x i + y),
-      mul_nonneg hη (by linarith : 0 ≤ 2 * R - x i - y)]
-  · nlinarith [mul_nonneg (sub_nonneg.2 h') (by linarith : 0 ≤ y + x i),
-      mul_nonneg (by linarith : 0 ≤ R) hη]
+  · nlinarith
+  nlinarith
 
 theorem exists_barycenter_variance_bound (p : EuclideanPlane) (hp : ‖p‖ ≤ 1) : ∃ l : Fin 3 → ℝ, (∀ i, 0 ≤ l i) ∧ ∑ i, l i = 1 ∧
     ∑ j, l j • (![!₂[-8, 0], !₂[8, 0], !₂[0, 8]] : Fin 3 → EuclideanPlane) j = p + !₂[0, 3] := by
-  have hc : ∀ i, |p i| ≤ 1 := fun i ↦
+  have hc := fun i ↦
     (Real.norm_eq_abs _).symm.trans_le ((PiLp.norm_apply_le p i).trans hp)
   obtain ⟨h0, hReindexedWeightCondition⟩ := abs_le.1 (hc 0)
   obtain ⟨h1, hNormalizationStep⟩ := abs_le.1 (hc 1)
   refine ⟨![(5 - p 1 - p 0) / 16, (5 - p 1 + p 0) / 16, (p 1 + 3) / 8], ?_, ?_, ?_⟩
-  · intro i; fin_cases i <;> simp <;> linarith
-  · simp [Fin.sum_univ_three]; ring
-  · ext i; fin_cases i <;> simp [Fin.sum_univ_three] <;> ring
+  · intro i
+    fin_cases i <;> simp <;> linarith
+  · simp [Fin.sum_univ_three]
+    ring
+  · ext i
+    fin_cases i <;> simp [Fin.sum_univ_three] <;> ring
 
 end Shukta.ProjectivePlaneFiltrationData
 namespace Shukta
@@ -547,10 +533,9 @@ private theorem shifted_cross_point_injective : Function.Injective shiftedCrossP
   revert h0 h1
   fin_cases i <;> fin_cases j <;> cases b <;> cases c <;> norm_num [shiftedCrossPoint]
 
-private theorem cross_point_norm_bounds (l : Fin 2 × Bool) : 1 < ‖shiftedCrossPoint l‖ ∧ ‖shiftedCrossPoint l‖ ≤ 11 := by
+private theorem cross_point_norm_bounds l : 1 < ‖shiftedCrossPoint l‖ ∧ ‖shiftedCrossPoint l‖ ≤ 11 := by
   revert l
-  simp only [Prod.forall, Fin.forall_fin_two, Bool.forall_bool]
-  norm_num [shiftedCrossPoint, EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.lt_sqrt, Real.sqrt_le_left]
+  norm_num [shiftedCrossPoint, EuclideanSpace.norm_eq, Real.lt_sqrt, Real.sqrt_le_left]
 
 private theorem cross_dist_sq_vertical_horizontal (b c : Bool) :
     dist (shiftedCrossPoint (1, b)) (shiftedCrossPoint (0, c)) ^ 2 = 128 := by
@@ -574,12 +559,11 @@ private theorem exists_flat_from_geodesic_cross {Λ Q} (pos : Λ → EuclideanPl
       (∀ v, ‖pos (x.y v)‖ ≤ 1) →
       F'.val { x with y := pos ∘ x.y } ≤ G.val { x with y := ι ∘ x.y } + (ε + 17 * δ) * N := by
   have hinj : e.Injective := fun l l' h ↦
-    shifted_cross_point_injective (by simpa only [he] using congrArg pos h)
+    shifted_cross_point_injective (by grind)
   have hsq : ∀ b c, G.d (ι (e (1, b))) (ι (e (0, c))) ^ 2 ≤ 128 := fun b c ↦ by
     rw [← cross_dist_sq_vertical_horizontal b c, ← he, ← he]
     refine pow_le_pow_left₀ (G.tensor_distance_nonneg _ _) (hd _ _ fun i d h ↦ ?_) 2
-    cases hinj (mk.inj h).1
-    cases hinj (mk.inj h).2
+    grind
   rw [Fin.sum_univ_two, G.tensor_distance_comm (ι (e (0, true)))] at hs
   obtain ⟨r, hr, θ, hθ, hab, hq, hAveragingDerivative, hQuantitativeConclusion⟩ := exists_near_right_triangle_chart G _ _ _ _ hδ hδ1
     (hsq true false) (hsq true true) (hsq false false) (hsq false true) hs
@@ -595,7 +579,7 @@ private theorem exists_flat_from_geodesic_cross {Λ Q} (pos : Λ → EuclideanPl
     fun v ↦ ?_).trans
     ((add_le_add (hF' { x with y := ι ∘ x.y } N ε l hN hε (fun v ↦ ⟨hPositiveLimitOrScale v, hLogCardSupportLe v⟩) fun v ↦ ?_)
       le_rfl).trans_eq (by ring))
-  · simp only [F'.d_eq_euclidean_dist, Function.comp_apply, eq_sub_of_add_eq (hBarycenterTranslationEq v).symm, dist_sub_right]
+  · simp [F'.d_eq_euclidean_dist, eq_sub_of_add_eq (hBarycenterTranslationEq v).symm, dist_sub_right]
     exact dist_weighted_barycenters_le (hPositiveLimitOrScale v) (hLogCardSupportLe v) hQuantitativeConclusion
   · refine (pairing_defect_le_of_cell_compatible (hPositiveLimitOrScale v) (hLogCardSupportLe v) hQuantitativeConclusion (R := 1 + 11) (fun i ↦ G.tensor_distance_nonneg _ _)
       (fun i ↦ ?_) (fun i ↦ ?_)).trans (by linarith)
@@ -620,12 +604,11 @@ theorem exists_flat_of_near_extreme_cross (κ : ℝ) (hκ : 0 < κ) : ∃ γ > 0
   refine ⟨δ ^ 2 / 32, by positivity, fun Λ pos e he O G hG hd hs ↦ ?_⟩
   obtain ⟨Q, G', ι, rfl, hG'⟩ := G.exists_admissible_geodesic_extension hG
   obtain ⟨F', hFlatPreservesBound, hExtractedFlatNormalized, hF'⟩ := exists_flat_from_geodesic_cross pos e he G' ι total_error_nonneg hδ1 (by positivity : 0 ≤ κ / 2)
-    (by linarith) (by simpa only [TensorValuation.comap_d_eq] using hd) (by simpa only [TensorValuation.comap_d_eq] using hs)
+    (by linarith) (by simp_all) (by simp_all)
   refine ⟨F', hFlatPreservesBound O hG', hExtractedFlatNormalized, fun x N hN hx ↦ (hF' x N hN hx).trans ?_⟩
   obtain ⟨A, -, hA⟩ := hN
   have hScalarNeZero := (sum_nonneg fun v _ ↦ Real.log_natCast_nonneg _).trans hA
-  change _ ≤ G'.val { x with y := ι ∘ x.y } + κ * N
-  nlinarith [mul_le_mul_of_nonneg_right hAuxiliaryParameterBound hScalarNeZero]
+  bound
 
 end Shukta
 end
@@ -663,19 +646,16 @@ theorem tensor_bound_of_loaded_grid_map [Nontrivial Λ] {pos : Λ → EuclideanP
       Nonempty (Fin (Sum.elim (fun w ↦ sz w.1 w.2) (fun _ ↦ Fintype.card Q) w)) := by
     rintro (w | e)
     exacts [⟨⟨0, hDescriptionRelation _ _⟩⟩, ⟨⟨0, Fintype.card_pos⟩⟩]
-  have hab (a b : Λ) : a = b ∨ (a, b) ∈ (univ : Finset Λ).offDiag ∧
-      dist (pos (a, b).1) (pos (a, b).2) ≤ dist (pos a) (pos b) :=
-    (eq_or_ne a b).imp_right fun h ↦ ⟨by simpa using h, le_rfl⟩
   refine (grid_contraction_bounded_restriction R sz hDescriptionRelation hR π (hm ∘ coarsenBoundary)).trans_integral_restriction (graph_restricts_edge_sum_pow _ _
     (Sum.elim (fun w ↦ dist (pos (π (cellEdge w.1 (cellCycleEndpoint w.2 false))))
       (pos (π (cellEdge w.1 (cellCycleEndpoint w.2 true)))))
       fun e ↦ dist (pos (π (boundaryToEdge e))) (pos (hm (coarsenBoundary e))))
-    ?_ (by exact_mod_cast hu) ?_ (by rintro (w | e) <;> exact dist_nonneg)
-    (by rintro (w | e) <;> exact hab _ _) ?_)
+    ?_ (by positivity) ?_ (by bound)
+    (by grind) ?_)
   · obtain ⟨a, b, hab⟩ := exists_pair_ne Λ
-    exact ⟨(a, b), by simpa using hab⟩
+    exact ⟨(a, b), by grind⟩
   · rintro ⟨a, b⟩ he
-    exact dist_pos.2 (hpos.ne (by simpa using he))
+    exact dist_pos.2 (hpos.ne (by grind))
   · refine le_trans (add_le_add ?_ le_rfl) hlen
     rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
     refine add_le_add ((sum_le_sum fun s _ ↦ sum_le_sum fun i _ ↦ ?_).trans hπ) ?_
@@ -685,9 +665,8 @@ theorem tensor_bound_of_loaded_grid_map [Nontrivial Λ] {pos : Λ → EuclideanP
     · refine (sum_le_sum fun e _ ↦ mul_le_mul_of_nonneg_right (hBoundaryDisplacementLe e)
         (Real.log_natCast_nonneg _)).trans_eq ?_
       show ∑ _ : HeckeAnalyticTransfer (κ * h), 3 * Real.log (Fintype.card (Fin (Fintype.card Q))) = _
-      simp only [Fintype.card_fin, sum_const, card_univ, Fintype.card_prod, Fintype.card_bool,
-        nsmul_eq_mul]
-      push_cast; ring
+      simp 
+      grind
 
 open Real in
 theorem scaled_load_le {g J : ℕ} (hu : 300 ≤ u) (hIdealNeBot : 0 < J) (shift_scale_tendsto_atTop : (J : ℝ) ≤ 2 ^ (1 / 100 * (u : ℝ)))
@@ -697,26 +676,26 @@ theorem scaled_load_le {g J : ℕ} (hu : 300 ≤ u) (hIdealNeBot : 0 < J) (shift
       3 * k * log J) : ∑ s, x s ≤ 208 / 100 * u * (k * g ^ 2) * log 2 := by
   simp only [pairCompatibility, mem_filter, mem_univ, true_and, Fin.sum_univ_one] at hτ
   obtain ⟨hs, h2, h1⟩ := hτ
-  have hL := log_pos one_lt_two
   have hJ' : log J ≤ u / 100 * log 2 := by
-    refine (log_le_log (by exact_mod_cast hIdealNeBot) shift_scale_tendsto_atTop).trans_eq ?_
-    rw [log_rpow two_pos]; ring
+    refine (log_le_log (by simp_all) shift_scale_tendsto_atTop).trans_eq ?_
+    rw [log_rpow two_pos]
+    ring
   have hD : 100 * ∑ s, ((τ 0 s 1 : ℕ) + (τ 0 s 2 : ℕ) : ℝ) ≤ 2 * (k * g ^ 2) := by
-    have : 100 * ∑ s, ((τ 0 s 1 : ℕ) + (τ 0 s 2 : ℕ)) ≤ 2 * (k * g ^ 2) := by
-      rw [sum_add_distrib]; generalize k * g ^ 2 = a at *; omega
-    exact_mod_cast this
+    exact_mod_cast (by
+      rw [sum_add_distrib]
+      omega)
   calc ∑ s, x s ≤ ∑ s, ((2 * u * k + 3 * k) * log 2 + 3 * k * log J +
         2 * u * log 2 * ((τ 0 s 1 : ℕ) + (τ 0 s 2 : ℕ) : ℝ)) := by
         refine sum_le_sum fun s _ ↦ (hx s).trans_eq ?_
         have := hs 0 s
-        simp only [Fin.sum_univ_three] at this
+        simp [Fin.sum_univ_three] at this
         rw [show (k : ℝ) = (τ 0 s 0 : ℕ) + (τ 0 s 1 : ℕ) + (τ 0 s 2 : ℕ) by
           exact_mod_cast this.symm]
         ring
     _ ≤ 208 / 100 * u * (k * g ^ 2) * log 2 := by
       rw [sum_add_distrib, ← mul_sum, sum_const, card_univ]
-      simp only [Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow]
-      have hu' : (300 : ℝ) ≤ u := by exact_mod_cast hu
+      simp 
+      have hu' : (300 : ℝ) ≤ u := by simp_all
       nlinarith [mul_le_mul_of_nonneg_left hJ' (by positivity : (0 : ℝ) ≤ (g : ℝ) ^ 2 * (3 * k)),
         mul_le_mul_of_nonneg_left hD (by positivity : (0 : ℝ) ≤ u * log 2),
         mul_le_mul_of_nonneg_left hu' (by positivity : (0 : ℝ) ≤ k * g ^ 2 * log 2)]
@@ -749,7 +728,7 @@ theorem profile_tensor_eq_sum_words [Nontrivial Λ] (hpos : Function.Injective p
       initialIndicatorProfile L (τ 0) = ∑ P, R P ∧
       ∀ P, HasBoundedDenomRestriction ((H ^ k) ^ (κ * h) ^ 2) (push (hm ∘ coarsenBoundary) (R P)) (approx_tensor_pow n (approx_tensor_pow β (offDiagDistanceTensor pos u))) ∧
         ∀ x, |(R P x : ℝ)| ≤ (H ^ k) ^ (κ * h) ^ 2 := by
-  choose R sz hR using fun s : GridCell (κ * h) ↦ hH k (fun c ↦ τ 0 s c) (Fin.is_le _)
+  choose R sz hR using fun s ↦ hH k (fun c ↦ τ 0 s c) (Fin.is_le _)
   refine ⟨fun P ↦ routedStatusFiberSum fun s ↦ R s (P s),
     (congrArg routedStatusFiberSum (funext fun s ↦ (hR s).1)).trans (contract_grid_sum _),
     fun P ↦ ⟨?_, fun x ↦ ?_⟩⟩
@@ -757,14 +736,14 @@ theorem profile_tensor_eq_sum_words [Nontrivial Λ] (hpos : Function.Injective p
       (fun s ↦ ((hR s).2 (P s)).2.1) (by omega) (m := n * β) ?_).trans_integral_restriction (tensor_pow_mul_equiv _ n β).1
     have hX := scaled_load_le (g := κ * h) hu hIdealNeBot shift_scale_tendsto_atTop hτ _ fun s ↦ ((hR s).2 (P s)).2.2.2
     have hl := grid_load_and_boundary_cost_le (κ := κ) (h := h) (k := k) (n := n) (u := u) (by positivity)
-      (by exact_mod_cast hh) (by positivity) (by positivity) (by exact_mod_cast hk)
-      (by push_cast at hX; exact hX)
-    have hPointwiseCompatibility : (#(univ : Finset Λ).offDiag : ℝ) ≤ n := by exact_mod_cast hE
+      (by simp_all) (by positivity) (by positivity) (by exact_mod_cast hk)
+      (by push_cast at hX
+          exact hX)
+    have hPointwiseCompatibility : (#(univ : Finset Λ).offDiag : ℝ) ≤ n := by simp_all
     have hu0 : (0 : ℝ) ≤ u := by positivity
     simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow]
     push_cast
-    nlinarith [mul_le_mul_of_nonneg_left hPointwiseCompatibility hu0,
-      mul_le_mul_of_nonneg_left hβ (mul_nonneg hu0 (Nat.cast_nonneg n))]
+    nlinarith [mul_le_mul_of_nonneg_left hβ (mul_nonneg hu0 (Nat.cast_nonneg n))]
   · calc |(routedStatusFiberSum (fun s ↦ R s (P s)) x : ℝ)| ≤ ∏ s, ∑ z, |(R s (P s) z : ℝ)| := abs_contract_grid_le_prod_l1 _ x
       _ ≤ ∏ _s : GridCell (κ * h), H ^ k :=
         prod_le_prod₀ (fun _ _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _)
@@ -784,7 +763,7 @@ theorem grid_approx_of_bounded_decomposition [Nontrivial Λ] (hpos : Function.In
       ((((k + 1) ^ 3) ^ (κ * h) ^ 2 * (u * k + 1) ^ (κ * h) ^ 2 : ℕ) : ℝ) ((H ^ k) ^ (κ * h) ^ 2)
       (approx_tensor_pow n (push hm (boundaryEqualityTensor κ (Fin (2 ^ u))))) (approx_tensor_pow n (approx_tensor_pow β (offDiagDistanceTensor pos u))) := by
   obtain ⟨r, hr⟩ :=
-    exists_boundary_power_refinement (Q := Fin (2 ^ u)) (a := κ) (k := k) (j := 1) (by simpa using hn)
+    exists_boundary_power_refinement (Q := Fin (2 ^ u)) (a := κ) (k := k) (j := 1) (by simpa)
   obtain ⟨θ₁, Z, integerNodeProjectiveConv⟩ :=
     step_comparison_of_split_truncation L hL (κ * h) k 1 (k * (κ * h) ^ 2 / 100 + 1) (k * (κ * h) ^ 2 / 100 + 1) θ
   choose R hR using fun τ : pairCompatibility (κ * h) k 1 _ _ ↦
@@ -818,33 +797,33 @@ theorem grid_tensor_reduces_to_distance_pow [Nontrivial Λ] (hpos : Function.Inj
     (hβ : (3 / 2 * κ ^ 2 + 13 * κ) * Real.log 2 + 1 ≤ β) :
     IsAsymptoticApproxRestriction cubicThresholds (push hm (boundaryEqualityTensor κ (Fin (2 ^ u)))) (approx_tensor_pow β (offDiagDistanceTensor pos u)) := by
   refine IsAsymptoticApproxRestriction.of_forall_pos_approximation (edge_sum_tensor_integral.approx_tensor_pow β) fun η hη ↦ ?_
-  obtain ⟨n₁, hn₁⟩ := exists_log_cost_le_linear (16 * κ ^ 2) (3 * u) (by positivity) (by norm_cast; omega) hη
+  obtain ⟨n₁, hn₁⟩ := exists_log_cost_le_linear (16 * κ ^ 2) (3 * u) (by positivity) (by norm_cast
+                                                                                         omega) hη
   obtain ⟨n₂, hn₂⟩ := exists_quadratic_le_exp (4 * κ ^ 2 * Real.log H) hη
   obtain ⟨M, hThresholdCondition, hOffDiagCardLeThreshold, hM1, hM2⟩ :
       ∃ M : ℝ, 200 ≤ M ∧ #(univ : Finset Λ).offDiag ≤ M ∧ n₁ ≤ M ∧ n₂ ≤ M :=
     ⟨max (max 200 #(univ : Finset Λ).offDiag) (max n₁ n₂),
-      by simp only [le_max_iff, le_refl, true_or, or_true, and_self]⟩
+      by simp⟩
   refine ⟨fun C ↦ M * C ^ 3, ⟨_, fun _ _ ↦ le_rfl⟩, fun C hC n hn θ ↦ ?_⟩
   beta_reduce at hn
-  have hCompositeBudgetDominates : C ≤ C ^ 3 := le_self_pow₀ hC (by norm_num)
+  have hCompositeBudgetDominates : C ≤ C ^ 3 := by bound
   have hGridThresholdLeN : M ≤ n := by
-    nlinarith [mul_le_mul_of_nonneg_left (one_le_pow₀ hC : (1 : ℝ) ≤ C ^ 3) (by linarith : 0 ≤ M)]
+    nlinarith
   have hTwiceScaleThresholdLe : 200 * C ≤ n := by
-    nlinarith [mul_le_mul_of_nonneg_right hThresholdCondition (by positivity : (0 : ℝ) ≤ C ^ 3)]
+    nlinarith
   have hMajorantConstantLower := Nat.le_ceil C
-  have hCellInEmbeddingRange : (⌈C⌉₊ : ℝ) < C + 1 := Nat.ceil_lt_add_one (by linarith)
+  have hCellInEmbeddingRange : (⌈C⌉₊ : ℝ) < C + 1 := by bound
   generalize ⌈C⌉₊ = h at hMajorantConstantLower hCellInEmbeddingRange
   have hh : 0 < h := by exact_mod_cast (by linarith : (0 : ℝ) < h)
   have hScaleLowerBound : 100 * h ≤ n := by exact_mod_cast (by linarith : (100 * h : ℝ) ≤ n)
   have hCastLower := (Nat.lt_mul_div_succ n hh).le
-  have hCastUpper : h * (n / h + 1) ≤ n + h := by
-    rw [mul_add, mul_one]; exact Nat.add_le_add_right (Nat.mul_div_le n h) h
-  have three_le_node_count : n / h + 1 ≤ 2 * n := by have := Nat.div_le_self n h; omega
+  have hCastUpper : h * (n / h + 1) ≤ n + h := Nat.add_le_add_right (Nat.mul_div_le n h) h
+  have three_le_node_count : n / h + 1 ≤ 2 * n := by nlinarith
   generalize n / h + 1 = k at hCastLower hCastUpper three_le_node_count
   have hE : #(univ : Finset Λ).offDiag ≤ n := by exact_mod_cast hOffDiagCardLeThreshold.trans hGridThresholdLeN
   refine (grid_approx_of_bounded_decomposition hpos hh (hCoordIdentity h hh) hu hIdealNeBot shift_scale_tendsto_atTop hH hL hβ hCastLower (by omega) hE θ).mono ?_ ?_ ?_
   · refine grid_tail_error_le_exp (by omega) (by omega) hC ?_
-    have := mul_le_mul (by exact_mod_cast hκ : (20 : ℝ) ≤ κ) (by exact_mod_cast hκ : (20 : ℝ) ≤ κ)
+    have := mul_le_mul (by simp_all : (20 : ℝ) ≤ κ) (by exact_mod_cast hκ : (20 : ℝ) ≤ κ)
       (by norm_num) (by positivity)
     have h2 : (n : ℝ) * C ≤ h * k * h :=
       mul_le_mul (by exact_mod_cast hCastLower) hMajorantConstantLower (by positivity) (by positivity)
@@ -852,8 +831,8 @@ theorem grid_tensor_reduces_to_distance_pow [Nontrivial Λ] (hpos : Function.Inj
     nlinarith [mul_le_mul this h2 (by positivity) (by positivity)]
   · refine (accumulated_cost_le (by omega) (by omega) three_le_node_count).trans (Real.exp_le_exp.2 ?_)
     have hl := hn₁ C hC n ((mul_le_mul_of_nonneg_right hM1 (by positivity)).trans hn)
-    have h0 : 0 ≤ Real.log (3 * u * n) := Real.log_nonneg (by norm_cast; nlinarith)
-    have : (h : ℝ) ^ 2 ≤ (2 * C) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
+    have h0 : 0 ≤ Real.log (3 * u * n) := by bound
+    have : (h : ℝ) ^ 2 ≤ (2 * C) ^ 2 := by nlinarith
     push_cast
     nlinarith [mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 4 * κ ^ 2)) h0]
@@ -863,10 +842,10 @@ theorem grid_tensor_reduces_to_distance_pow [Nontrivial Λ] (hpos : Function.Inj
       ((le_of_eq (by ring)).trans (hn₂ n (by positivity) (hM2.trans hGridThresholdLeN))))
     have h2 : (h * k * h : ℝ) ≤ 2 * n * n :=
       mul_le_mul (by exact_mod_cast (by omega : h * k ≤ 2 * n))
-        (by exact_mod_cast (by omega : h ≤ n))
+        (by linarith)
         (by positivity) (by positivity)
     push_cast
-    nlinarith [mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ κ ^ 2)]
+    nlinarith
 
 end Shukta.FourPointObstruction.GridTensorApproximation
 end

@@ -18,143 +18,103 @@ abbrev tensorFunctional (p : ℕ) [Fact p.Prime] (s : Finset ℕ) : CoordinateSu
   Finsupp.supported (ZMod p) (ZMod p) (s : Set ℕ)
 abbrev A (p : ℕ) [Fact p.Prime] (n : ℕ) : CoordinateSubspace p := tensorFunctional p (Finset.range n)
 
-theorem mem_supported_iff_outside_eq_zero {s} {v : DigitVector p} : v ∈ tensorFunctional p s ↔ ∀ i ∉ s, v i = 0 :=
-  Finsupp.mem_supported' _ _
-theorem mem_initial_span_iff_tail_zero {n} {v : DigitVector p} : v ∈ A p n ↔ ∀ i ≥ n, v i = 0 := by simp [mem_supported_iff_outside_eq_zero]
-theorem coordinate_covector_apply i v : coordinateCovector p i v = v i := rfl
+open Finsupp finitaryDigitAutomorphisms
+
 instance (s : Finset ℕ) : FiniteDimensional (ZMod p) (tensorFunctional p s) := by
   rw [tensorFunctional, Finsupp.supported_eq_span_single]
   exact FiniteDimensional.span_of_finite _ (s.finite_toSet.image _)
-theorem supported_empty_eq_bot : tensorFunctional p ∅ = ⊥ := by rw [tensorFunctional, Finset.coe_empty, Finsupp.supported_empty]
+theorem supported_empty_eq_bot : tensorFunctional p ∅ = ⊥ := by simp [tensorFunctional]
 theorem supported_insert_eq_line_sup i (s : Finset ℕ) :
     tensorFunctional p (insert i s) = projectiveLineSubspace (e p i) ⊔ tensorFunctional p s := by
-  rw [tensorFunctional, tensorFunctional, Finset.coe_insert, Set.insert_eq, Finsupp.supported_union]
-  congr 1
-  rw [Finsupp.supported_eq_span_single, Set.image_singleton]
-  rfl
+  rw [tensorFunctional, Finset.coe_insert, Set.insert_eq, supported_union,
+    supported_eq_span_single, Set.image_singleton, ← e]
 theorem basis_mem_supported_iff {i} {s : Finset ℕ} : e p i ∈ tensorFunctional p s ↔ i ∈ s := by
-  simp [mem_supported_iff_outside_eq_zero, e, Finsupp.single_apply]; grind
+  simp [e, mem_supported]
 theorem supported_inf_coord_ker s (i : ℕ) :
     tensorFunctional p s ⊓ LinearMap.ker (coordinateCovector p i) = tensorFunctional p (s.erase i) := by
-  ext v; simp [mem_supported_iff_outside_eq_zero, coordinate_covector_apply]; grind
+  ext v; simp [mem_supported', coordinateCovector]; grind
 theorem eventually_mem_initial_coordinate_span (v : DigitVector p) : ∀ᶠ n in atTop, v ∈ A p n :=
-  ((eventually_all_finset v.support).2 fun i _ ↦ eventually_gt_atTop i).mono fun _ hn ↦
-    mem_initial_span_iff_tail_zero.2 fun i hi ↦ by_contra fun h ↦ (hn i (Finsupp.mem_support_iff.2 h)).not_ge hi
-theorem eventually_le_initial_span_of_finite (B : CoordinateSubspace p) [FiniteDimensional (ZMod p) B] : ∀ᶠ n in atTop, B ≤ A p n := by
-  obtain ⟨S, hS⟩ := Finite.iff_fg.1 ‹FiniteDimensional (ZMod p) B›
-  filter_upwards [(eventually_all_finset S).2 fun v _ ↦ eventually_mem_initial_coordinate_span v] with n hn
-  exact hS ▸ span_le.2 fun v statusFlagWeight ↦ hn v statusFlagWeight
+  eventually_atTop.2 <| v.support.exists_nat_subset_range.imp fun _ h _ hn ↦ h.trans (Finset.range_mono hn)
 
 theorem finrank_line_sup_of_not_mem {B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] {d} (hd : d ∉ B) :
     (finrank (ZMod p) ↥(projectiveLineSubspace d ⊔ B) : ℝ) = finrank (ZMod p) B + 1 := by
-  have h0 : d ≠ 0 := fun h ↦ hd (h ▸ B.zero_mem)
-  have := finrank_sup_add_finrank_inf_eq (projectiveLineSubspace d) B
-  rw [disjoint_iff.1 ((disjoint_span_singleton' h0).2 hd).symm, finrank_bot,
-    finrank_span_singleton h0] at this
-  norm_cast; omega
+  have h := finrank_sup_add_finrank_inf_eq (projectiveLineSubspace d) B
+  rw [(disjoint_span_singleton_of_notMem hd).symm.eq_bot, finrank_bot, add_zero,
+    finrank_span_singleton (by aesop), add_comm] at h
+  exact_mod_cast h
 theorem line_sup_inf_ker_eq_of_apply_ne_zero {B} {d} {φ : DigitCovector p} (hd : d ∈ B) (h : φ d ≠ 0) :
     projectiveLineSubspace d ⊔ B ⊓ LinearMap.ker φ = B := by
-  refine le_antisymm (sup_le ((span_singleton_le_iff_mem _ _).2 hd) inf_le_left) fun v statusFlagWeight ↦ ?_
-  have hw : v - (φ v / φ d) • d ∈ B ⊓ LinearMap.ker φ :=
-    mem_inf.2 ⟨B.sub_mem statusFlagWeight (B.smul_mem _ hd), by simp [div_mul_cancel₀ _ h]⟩
-  simpa using add_mem (mem_sup_left (smul_mem _ (φ v / φ d) (mem_span_singleton_self d)))
-    (mem_sup_right hw)
+  rw [inf_comm B, ← sup_inf_assoc_of_le _ (span_singleton_le_iff_mem .. |>.2 hd),
+    φ.span_singleton_sup_ker_eq_top h, top_inf_eq]
 theorem finrank_inf_ker_add_one {B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] {d} {φ : DigitCovector p}
     (hd : d ∈ B) (h : φ d ≠ 0) :
     (finrank (ZMod p) B : ℝ) = finrank (ZMod p) ↥(B ⊓ LinearMap.ker φ) + 1 := by
-  have := finrank_line_sup_of_not_mem (B := B ⊓ LinearMap.ker φ) (d := d) fun h' ↦ h (mem_inf.1 h').2
+  have := finrank_line_sup_of_not_mem (B := B ⊓ LinearMap.ker φ) (d := d) fun hv ↦ h hv.2
   rwa [line_sup_inf_ker_eq_of_apply_ne_zero hd h] at this
 theorem not_mem_line_sup_of_independent {C : CoordinateSubspace p} {u v} (hu : u ∉ C) (statusFlagWeight : v ∉ projectiveLineSubspace u ⊔ C) :
     u ∉ projectiveLineSubspace v ⊔ C := fun h ↦ statusFlagWeight <| by
-  have key (w : DigitVector p) : projectiveLineSubspace w ⊔ C = span (ZMod p) (insert w (C : Set (DigitVector p))) := by
-    rw [span_insert, span_eq]
-  rw [key] at h ⊢
-  exact mem_span_insert_exchange h (by rwa [span_eq])
+  rw [← span_eq C] at h hu ⊢
+  rw [← span_insert] at h ⊢
+  exact mem_span_insert_exchange h hu
 /-- Proves a property of a finite dimensional subspace by adjoining independent vectors above a given initial subspace. -/
 theorem finite_subspace_induction_on_span {P : CoordinateSubspace p → Prop} {C B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] (le : C ≤ B)
     (base : P C) (step : ∀ D d, D ≤ B → d ∈ B → d ∉ D → P D → P (projectiveLineSubspace d ⊔ D)) : P B := by
-  suffices H : ∀ n D, D ≤ B → P D → finrank (ZMod p) B - finrank (ZMod p) D = n → P B from
-    H _ C le base rfl
-  intro n
-  induction n with
-  | zero => exact fun D hD hP hn ↦ eq_of_le_of_finrank_le hD (by omega) ▸ hP
-  | succ n ih =>
-    intro D hD hP hn
-    have := finiteDimensional_of_le hD
-    obtain ⟨d, hChosenWitnessMem, hSeparatingWitness⟩ := SetLike.exists_of_lt (lt_of_le_of_ne hD fun h ↦ by subst h; omega)
-    have hle := sup_le ((span_singleton_le_iff_mem _ _).2 hChosenWitnessMem) hD
-    have h2 := finrank_line_sup_of_not_mem hSeparatingWitness
-    norm_cast at h2
-    have h3 := finrank_mono hle
-    exact ih _ hle (step D d hD hChosenWitnessMem hSeparatingWitness hP) (by rw [h2] at h3 ⊢; omega)
+  rcases le.eq_or_lt with rfl | h
+  · exact base
+  obtain ⟨d, hd, hn⟩ := SetLike.exists_of_lt h
+  have hl := sup_le (span_singleton_le_iff_mem .. |>.2 hd) le
+  exact finite_subspace_induction_on_span hl (step C d le hd hn base) step
+termination_by finrank (ZMod p) B - finrank (ZMod p) C
+decreasing_by
+  have := finiteDimensional_of_le hl
+  have := finrank_mono hl
+  have := finrank_lt_finrank_of_lt (covBy_span_singleton_sup hn).1
+  omega
 
 open Fin Set in
 theorem exists_dual_eval_eq_one {B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] {d} (hd : d ∉ B) :
     ∃ φ : DigitCovector p, IsFiniteNonzeroCovector p φ ∧ φ d = 1 ∧ ∀ v ∈ B, φ v = 0 := by
-  let P (D : CoordinateSubspace p) : Prop :=
-    ∃ n, ∃ b : Fin n → DigitVector p,
-      LinearIndependent (ZMod p) b ∧ span (ZMod p) (range b) = D
-  have hFamily : P B := by
-    refine finite_subspace_induction_on_span (P := P) (C := ⊥) bot_le ?_ ?_
-    · refine ⟨0, elim0, linearIndependent_empty_type, ?_⟩
-      rw [range_eq_empty, span_empty]
-    · intro D x _ _ hx hD
-      obtain ⟨n, b, hb, hSpan⟩ := hD
-      refine ⟨n + 1, cons x b, ?_, ?_⟩
-      · rw [linearIndependent_finCons, hSpan]
-        exact ⟨hb, hx⟩
-      · rw [range_cons, span_insert, hSpan]
-  obtain ⟨n, b, hb, hSpanningFamily⟩ := hFamily
-  have hw : LinearIndependent (ZMod p) (cons d b) := by
-    rw [linearIndependent_finCons, hSpanningFamily]
-    exact ⟨hb, hd⟩
-  obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors _ hw
-  have hB : span (ZMod p) (range b) ≤ LinearMap.ker (φ 0) :=
-    span_le.2 <| by rintro _ ⟨i, rfl⟩; simpa [(succ_ne_zero i).symm] using h 0 i.succ
-  exact ⟨φ 0, hφ 0, by simpa using h 0 0, fun v statusFlagWeight ↦ hB (by rwa [hSpanningFamily])⟩
+  let b := finBasis (ZMod p) B
+  let v := B.subtype ∘ b
+  have hs : span (ZMod p) (range v) = B := by
+    simp only [v, range_comp, span_image, b.span_eq, map_subtype_top]
+  obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors (cons d v)
+    (linearIndependent_finCons.2 ⟨b.linearIndependent.map' _ B.ker_subtype, hs.symm ▸ hd⟩)
+  refine ⟨φ 0, hφ 0, h 0 0, fun _ hv ↦ (span_le (p := LinearMap.ker (φ 0))).2 ?_ (hs.ge hv)⟩
+  rintro _ ⟨i, rfl⟩
+  simpa [(succ_ne_zero i).symm] using h 0 i.succ
 theorem exists_translate_dist_sq_eq_two_norm_sq {B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] {d} (hd : d ∉ B) :
     ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = d ∧
       ∀ᶠ n in atTop, ∀ v ∈ B.map (g⁻¹).1.toLinearMap, (finitaryBasisSwap p 0 n).1 v = v := by
-  obtain ⟨φ, hφ, hFunctionalValue, hFunctionalVanishesOnSubspace⟩ := exists_dual_eval_eq_one hd
-  obtain ⟨g, hg⟩ := finitaryDigitAutomorphisms.exists_finitary_map_standard_frame ![d] ![φ] (by simpa using hφ) (by simpa using hFunctionalValue)
+  obtain ⟨φ, hφ, hφd, hB⟩ := exists_dual_eval_eq_one hd
+  obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame ![d] ![φ] (by simpa using hφ) (by simpa using hφd)
   simp at hg
   refine ⟨g, hg.1, ?_⟩
-  filter_upwards [eventually_le_initial_span_of_finite (B.map (g⁻¹).1.toLinearMap)] with n hn v statusFlagWeight
-  have hComponentIdentity : v 0 = 0 := by
-    obtain ⟨w, hw, rfl⟩ := mem_map.1 statusFlagWeight
-    exact (hg.2 ▸ hFunctionalVanishesOnSubspace w hw : contragredientAction g (coordinateCovector p 0) w = 0)
-  have hAuxiliaryVectorBound := mem_initial_span_iff_tail_zero.1 (hn statusFlagWeight) n le_rfl
-  ext j; simp [finitaryBasisSwap, finitaryPermutationAction, Equiv.swap_apply_def]; grind
+  obtain ⟨s, hs⟩ := FG.of_finite (N := B.map (g⁻¹).1.toLinearMap)
+  filter_upwards [(eventually_all_finset s).2 fun v _ ↦ eventually_mem_initial_coordinate_span v] with n hn v hv
+  have h0 : v 0 = 0 := by
+    simpa [← hg.2, coordinateCovector] using hB (g.1 v) ((mem_map_equiv _).1 hv)
+  have hn' := (mem_supported' _ _).1 (span_le.2 hn (hs.ge hv)) n (by simp)
+  exact Finsupp.ext (Equiv.apply_swap_eq_self (h0.trans hn'.symm))
 theorem exists_common_covering_system {u v} (statusFlagWeight : v ≠ 0) (hu : u ∉ projectiveLineSubspace v) :
     ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = u ∧ g.1 (e p 1) = v := by
-  obtain ⟨φ, hφ, hDualRepresentativeFormula⟩ := exists_finite_biorthogonal_covectors ![u, v] <| linearIndependent_fin2.2 ⟨by simpa using statusFlagWeight,
-    fun a h ↦ hu (by simp at h; exact h ▸ smul_mem _ a (mem_span_singleton_self v))⟩
-  obtain ⟨g, hg⟩ := finitaryDigitAutomorphisms.exists_finitary_map_standard_frame _ φ hφ hDualRepresentativeFormula
-  simp [Fin.forall_fin_two] at hg
-  exact ⟨g, hg.1.1, hg.2.1⟩
+  obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors ![u, v] <|
+    linearIndependent_fin2.2 ⟨statusFlagWeight, by simpa [mem_span_singleton] using hu⟩
+  obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame _ φ hφ h
+  exact ⟨g, (hg 0).1, (hg 1).1⟩
 
 def partitionStabilizer (B : CoordinateSubspace p) : Subgroup (finitaryDigitAutomorphisms p) where
   carrier := {g | ∀ v, g.1 v ∈ B ↔ v ∈ B}
   mul_mem' hg hh v := (hg _).trans (hh v)
   one_mem' _ := Iff.rfl
   inv_mem' {g} hg v := by simpa using (hg ((g⁻¹).1 v)).symm
-private theorem eventually_le_comap_initial_span (g : finitaryDigitAutomorphisms p) :
-    ∀ᶠ n in atTop, A p n ≤ (A p n).comap g.1.toLinearMap := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (show ∀ᶠ n in atTop, g.1 (e p n) = e p n from g.2)
-  filter_upwards [eventually_le_initial_span_of_finite ((A p N).map g.1.toLinearMap)] with n hn
-  conv_lhs => rw [A, tensorFunctional, Finsupp.supported_eq_span_single]
-  refine span_le.2 ?_
-  rintro _ ⟨i, hi, rfl⟩
-  show g.1 (e p i) ∈ A p n
-  rcases lt_or_ge i N with windowUpperEndpointNNReal | windowUpperEndpointNNReal
-  · exact hn (mem_map_of_mem (basis_mem_supported_iff.2 (Finset.mem_range.2 windowUpperEndpointNNReal)))
-  · rw [hN i windowUpperEndpointNNReal]; exact basis_mem_supported_iff.2 hi
 theorem eventually_mem_initial_span_stabilizer (g : finitaryDigitAutomorphisms p) : ∀ᶠ n in atTop, g ∈ partitionStabilizer (A p n) := by
-  filter_upwards [eventually_le_comap_initial_span g, eventually_le_comap_initial_span g⁻¹] with n h₁ h₂
-  exact fun v ↦ ⟨fun statusFlagWeight ↦ g.1.symm_apply_apply v ▸ h₂ statusFlagWeight, fun statusFlagWeight ↦ h₁ statusFlagWeight⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_fixes_coordinate_covectors g⁻¹)
+  refine eventually_atTop.2 ⟨N, fun n hn v ↦ ?_⟩
+  have h i (hi : n ≤ i) : (g.1 v) i = v i := LinearMap.congr_fun (hN i (hn.trans hi)) v
+  simp +contextual [mem_supported', h]
 theorem map_subspace_eq_of_mem_stabilizer {B} {g : finitaryDigitAutomorphisms p} (hg : g ∈ partitionStabilizer B) : B.map g.1.toLinearMap = B :=
-  le_antisymm (map_le_iff_le_comap.2 fun v ↦ (hg v).2) fun v statusFlagWeight ↦
-    mem_map.2 ⟨g.1.symm v, (hg _).1 (by simpa using statusFlagWeight), by simp⟩
+  Submodule.ext fun v ↦ by simpa using (hg (g.1.symm v)).symm
 open LinearMap in
 theorem map_inf_ker_of_mem_stabilizer {B} {g} (hg : g ∈ partitionStabilizer B) (φ : DigitCovector p) :
     (B ⊓ ker φ).map g.1.toLinearMap = B ⊓ ker (contragredientAction g φ) := by

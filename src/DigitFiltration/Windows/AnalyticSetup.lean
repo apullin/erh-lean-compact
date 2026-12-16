@@ -59,14 +59,14 @@ def weightedDigitFiltrationSet (E : DigitSampleSpace → ZMod (p ^ n)) : Set W.M
 
 theorem weighted_digits_eq_of_eq_on_interval {γ γ' : ℕ → ℝ → ℝ≥0} (h : ∀ i < n, γ i = γ' i) (E : DigitSampleSpace → ZMod (p ^ n)) :
     weightedDigitFiltration D n γ E = weightedDigitFiltration D n γ' E :=
-  finset_box_fold_congr_on fun i hi => by rw [h i (Finset.mem_range.1 hi)]
+  finset_box_fold_congr_on fun i hi => by simp_all
 variable [W.IsDense] {E : DigitSampleSpace → ZMod (p ^ n)} (hE : IsLocallyUniform E)
 include hE
 theorem weighted_digit_filtration_smul {γ : ℕ → ℝ → ℝ≥0} (h : ∀ i, IsDigitWeight p (γ i)) (c : ℝ≥0) :
     weightedDigitFiltration D n (c • γ) E = c • weightedDigitFiltration D n γ E :=
   (weighted_digits_add_smul_pairing h h c hE).2.1
 theorem weighted_digit_filtration_zero : weightedDigitFiltration D n 0 E = 0 := by
-  simpa [MetricCone.zero_smul_cone_point] using weighted_digit_filtration_smul (D := D) hE (fun _ => isDigitWeight_zero) 0
+  simpa using weighted_digit_filtration_smul (D := D) hE (fun _ => isDigitWeight_zero) 0
 theorem weighted_digit_filtration_set_flat : IsFlatSubcone (weightedDigitFiltrationSet D E) := by
   obtain ⟨𝒦, hCone, mem, -⟩ :=
     D.flat (E := fun i : Fin n => zmodBaseDigit p i ∘ E)
@@ -81,14 +81,13 @@ theorem weighted_digit_filtration_set_flat : IsFlatSubcone (weightedDigitFiltrat
 theorem box_fold_eq_weighted_digit_sum {ι : Type} (s : Finset ι) {γ : ι → ℕ → ℝ → ℝ≥0} (h : ∀ q i, IsDigitWeight p (γ q i)) :
     finsetBoxFold s (fun q => weightedDigitFiltration D n (γ q) E) = weightedDigitFiltration D n (∑ q ∈ s, γ q) E := by
   classical
-  have hf := weighted_digit_filtration_set_flat (D := D) hE
   induction s using Finset.induction_on with
   | empty => simpa using (weighted_digit_filtration_zero (D := D) hE).symm
   | insert a s ha ih =>
-    have hs : ∀ i, IsDigitWeight p ((∑ q ∈ s, γ q) i) := fun i => by
-      rw [Finset.sum_apply]; exact is_digit_weight_finset_sum fun q _ => h q i
-    rw [finset_box_fold_insert_of_mem_cone hf ha fun q _ => ⟨γ q, h q, rfl⟩, ih, Finset.sum_insert ha]
-    exact ((weighted_digits_add_smul_pairing (h a) hs 0 hE).1).symm
+    rw [finset_box_fold_insert_of_mem_cone (weighted_digit_filtration_set_flat (D := D) hE) ha fun q _ => ⟨γ q, h q, rfl⟩, ih, Finset.sum_insert ha]
+    exact ((weighted_digits_add_smul_pairing (h a) (fun i => by
+      rw [Finset.sum_apply]
+      exact is_digit_weight_finset_sum fun q _ => h q i) 0 hE).1).symm
 end Shukta.DigitFiltrations.WeightedDigitAssembly
 end
 end
@@ -169,23 +168,23 @@ theorem IsPrimePowerShearCompatible.smul {κ : ZMod (p ^ n)} {x y : PrimePowerFi
 
 theorem IsPrimePowerShearCompatible.mul {κ : ZMod (p ^ n)} {x y : PrimePowerFiltration W n} (h : IsPrimePowerShearCompatible κ x y) (χ : ZMod (p ^ n)) :
     IsPrimePowerShearCompatible (κ * χ) x y := by
-  have : NeZero (p ^ n) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
   have key : ∀ m : ℕ, IsPrimePowerShearCompatible (κ * (m : ZMod (p ^ n))) x y := fun m => by
     induction m with
-    | zero => intro E E' _; simp
+    | zero => simp [IsPrimePowerShearCompatible]
     | succ m ih =>
       intro E E' hE
       have e : (fun ω => E ω + κ * ((m + 1 : ℕ) : ZMod (p ^ n)) * E' ω) =
-          fun ω => E ω + κ * m * E' ω + κ * E' ω := by funext ω; push_cast; ring
+          fun ω => E ω + κ * m * E' ω + κ * E' ω := by grind
       rw [e, h _ _ (joint_uniform_add_smul_fst_keep_snd hE (κ * m)), ih E E' hE]
   simpa using key χ.val
 
 theorem IsPrimePowerShearCompatible.congr {κ : ZMod (p ^ n)} {x y x' y' : PrimePowerFiltration W n} (h : IsPrimePowerShearCompatible κ x y)
     (hx : ∀ E, IsLocallyUniform E → x' E = x E) (hy : ∀ E, IsLocallyUniform E → y' E = y E) :
     IsPrimePowerShearCompatible κ x' y' := fun E E' hE => by
-  rw [hx _ (joint_uniform_add_smul_fst_keep_snd hE κ).joint_uniform_fst, hx _ hE.joint_uniform_fst, hy _ hE.snd]; exact h E E' hE
+  rw [hx _ (joint_uniform_add_smul_fst_keep_snd hE κ).joint_uniform_fst, hx _ hE.joint_uniform_fst, hy _ hE.snd]
+  aesop
 
-theorem shear_compatible_one_iff_le {x y : PrimePowerFiltration W n} : IsPrimePowerShearCompatible 1 x y ↔ Le x y := by simp only [IsPrimePowerShearCompatible, Le, one_mul]
+theorem shear_compatible_one_iff_le {x y : PrimePowerFiltration W n} : IsPrimePowerShearCompatible 1 x y ↔ Le x y := by simp [IsPrimePowerShearCompatible, Le]
 
 
 variable [W.IsDense] (T : ∀ l : Λ, FiniteFiltrationAssembly D n η l) (h : HasDisjointFlatWindows p η Λ)
@@ -269,7 +268,7 @@ theorem exists_joint_flat_subcone {K : Type} [Field K] {W : FilteredSubspaceSyst
   have z₀ : IsFixedOverVariable Z' (0 : W.M.F) := (fixed_over_variable_is_closed_cone Z').1.zero
   have P := fun {x x' : σ → W.M.F} (hx : ∀ α, x α ∈ 𝒦 α) (hx' : ∀ α, x' α ∈ 𝒦 α) =>
     finset_box_independent_cones h ind.symm (fun α => (flat α).is_box_cone_of_additive_cone) hN hx hx' z₀ z₀
-  simp only [box_zero_right, cone_pairing_zero_right, add_zero] at P
+  simp at P
   refine ⟨{y | ∃ x : σ → W.M.F, (∀ α, x α ∈ 𝒦 α) ∧ y = finsetBoxFold Finset.univ x},
     ⟨⟨fun _ => 0, fun α => (flat α).zero, (finset_box_fold_eq_zero fun _ _ => rfl).symm⟩, ?_, ?_, ?_⟩,
     fun α x hx => ?_, ?_, fun x x' hx hx' => (P hx hx').2.2.1⟩
@@ -285,7 +284,7 @@ theorem exists_joint_flat_subcone {K : Type} [Field K] {W : FilteredSubspaceSyst
     · beta_reduce
       split_ifs with e
       exacts [e ▸ hx, (flat β).zero]
-    · exact (((flat α).finset_box_fold_eq_of_unique_nonzero (Finset.mem_univ α) (by simpa using hx)
+    · exact (((flat α).finset_box_fold_eq_of_unique_nonzero (Finset.mem_univ α) (by simp_all)
         fun β _ e => if_neg e).trans (if_pos rfl)).symm
   · rintro _ ⟨x, hx, rfl⟩
     exact ⟨(P hx hx).1, (fixed_over_variable_is_closed_cone _).1.finsetBoxFold fun α _ => (hN α _ (hx α)).2.mono fun _ _ e =>
@@ -299,7 +298,7 @@ variable [DecidableEq σ] [W.IsDense] (h : HasDisjointFlatWindows p η Λ) {E : 
   (hE : IsLocallyUniform fun ω α => E α ω)
 include h hE
 
-omit h [W.IsDense] in
+omit h in
 theorem uniform_of_fiberwise_coordinate_update {α γ : σ} (e : α ≠ γ) (β : (ZMod (p ^ n))ˣ) (κ : ZMod (p ^ n)) :
     IsLocallyUniform fun ω δ => Function.update E α (fun ω => β * E α ω + κ * E γ ω) δ ω := by
   let f : (σ → ZMod (p ^ n)) ≃ _ :=
@@ -378,7 +377,7 @@ def projectionAuxiliary {Γ : Type} (Z : DigitSampleSpace → Γ) (I : Finset Ri
 
 theorem projection_comparison_bound {Γ : Type} (Z : DigitSampleSpace → Γ) (I : Finset RichIndex) : Finite (projectionAuxiliary Z I) :=
   have := finite_renamingSubgroup I
-  Finite.of_injective (fun g : projectionAuxiliary Z I => (⟨g.1.1, g.2.2⟩ : renamingSubgroup I))
+  Finite.of_injective (fun g => (⟨g.1.1, g.2.2⟩ : renamingSubgroup I))
     fun _ _ e => Subtype.ext (Subtype.ext (congrArg Subtype.val e :))
 
 section Cone
@@ -398,8 +397,7 @@ theorem finite_stabilizer_project_eventually_le {Γ : Type} {Z : DigitSampleSpac
   have e : {y : X | ∀ g ∈ projectionAuxiliary Z I', g • y = y} =
       {y | ∀ g : DigitRenamingGroup, renameDigits g Z = Z → Renaming g.1 I' → g • y = y} :=
     Set.ext fun y => ⟨fun h g hg hr => h g ⟨hg, hr⟩, fun h g hg => h g hg.1 hg.2⟩
-  rw [projectSubgroupFixedPoints, e]
-  exact h I' hI'
+  grind
 
 /-- Applies the sampled subgroup element at each valid index and uses the original point beyond the sample. -/
 def extendSampledOrbit {S : Subgroup DigitRenamingGroup} {N : ℕ} (θ : Fin N → S) (u : X) (i : ℕ) : X :=
@@ -560,7 +558,7 @@ include hc
 omit [Infinite K] in
 private theorem frame_orthogonality_at_node (z : Fin k → M.F) (i : Fin k) :
     frameOrthogonality c z ((c i : K) : OnePoint K) = z i := by
-  have h : ∃ j, ((c j : K) : OnePoint K) = ((c i : K) : OnePoint K) := ⟨i, rfl⟩
+  have h : ∃ j, ((c j : K) : OnePoint K) = ((c i : K) : OnePoint K) := by simp
   rw [frameOrthogonality, dite_eq_left_of_eq_true (eq_true h)]
   exact congrArg z (hc (OnePoint.coe_injective h.choose_spec))
 omit [Infinite K] in
@@ -579,7 +577,7 @@ private theorem integer_node_conv_eq_of_node_agreement {z : Fin k → M.F} {w : 
 theorem integer_node_conv_dist_le_sum (z z' : Fin k → M.F) (s : ℤ) :
     dist (integerNodeProjectiveConv p c z s) (integerNodeProjectiveConv p c z' s) ≤ ∑ v, dist (z v) (z' v) := by
   rw [integer_node_conv_eq_projective_conv p z s, integer_node_conv_eq_projective_conv p z' s]
-  exact (dist_projective_conv_le p _ _ _ _).trans_eq (by simp only [sum_const_eq_card_mul hc, frame_orthogonality_at_node hc])
+  exact (dist_projective_conv_le p _ _ _ _).trans_eq (by simp [sum_const_eq_card_mul hc, frame_orthogonality_at_node hc])
 
 
 /-- A rank-preserving subspace map commutes with convolution at integer-labeled projective nodes. -/
@@ -644,7 +642,7 @@ theorem total_valuation_eq_one (W : FilteredSubspaceSystem K) : totalValuation (
 theorem dist_centered_eq_abs_mean (x : W.M.F) : dist x.centerBySlopeMoment x = |x.slopeMoment| := by
   have e := ValuedFiltration.dist_sq_eq_centered_add_mean_diff (total_valuation_eq_one W) x.centerBySlopeMoment x
   rw [ValuedFiltration.centered_idem (total_valuation_eq_one W), dist_self, ValuedFiltration.centered_mean_eq_zero (total_valuation_eq_one W)] at e
-  exact (pow_left_inj₀ dist_nonneg (abs_nonneg _) two_ne_zero).1 (by rw [sq_abs]; nlinarith)
+  exact (pow_left_inj₀ dist_nonneg (abs_nonneg _) two_ne_zero).1 (by simp_all)
 theorem stabilizer_fixed_project (Z : DigitSampleSpace → Γ) (x : W.M.F) : IsFixedOverVariable Z (projFixedOverVariable Z x) :=
   (proj_closed_cone_properties (fixed_over_variable_is_closed_cone Z).1 (fixed_over_variable_is_closed_cone Z).2 x).1
 
@@ -1025,8 +1023,8 @@ end Res
 variable [W.IsDense]
 theorem projection_norm_comparison {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') {a y b : W.M.F} (hN : IsNonpositiveOnFixedPoints a)
     (ha : IsFixedOverVariable Z a) (hy : IsFixedOverVariable Z' y) (hb : IsFixedOverVariable Z' b) : a ⊞₂ (y ⊞₂ b) = y ⊞₂ (a ⊞₂ b) := by
-  have zero : IsNonpositiveOnFixedPoints (0 : W.M.F) := fun q _ => (cone_pairing_zero_left q).le
-  simpa using ((box_product_identities_of_indep h zero hN (by simpa using hN) (fixed_over_variable_is_closed_cone Z).1.zero ha hy hb).2.2).symm
+  have zero : IsNonpositiveOnFixedPoints (0 : W.M.F) := by simp [IsNonpositiveOnFixedPoints]
+  simpa using ((box_product_identities_of_indep h zero hN (by simp_all) (fixed_over_variable_is_closed_cone Z).1.zero ha hy hb).2.2).symm
 end Shukta.DigitFiltrations.DigitFiltrationStabilizerProjection
 end
 end
@@ -1064,7 +1062,8 @@ theorem dist_centered_eq_abs_mean {L : Type*} [NormalizedCompleteValuedLattice L
     dist y.centerBySlopeMoment y = |y.slopeMoment| := by
   have h := ValuedFiltration.dist_sq_eq_centered_add_mean_diff hm y.centerBySlopeMoment y
   rw [ValuedFiltration.centered_idem hm, dist_self, ValuedFiltration.centered_mean_eq_zero hm] at h
-  rw [← Real.sqrt_sq dist_nonneg, h, ← Real.sqrt_sq_eq_abs]; ring_nf
+  rw [← Real.sqrt_sq dist_nonneg, h, ← Real.sqrt_sq_eq_abs]
+  ring_nf
 
 structure HasCompatibleProfile (η l : ℝ) : Prop where
   pos : 0 < η
@@ -1112,7 +1111,7 @@ def chartTransformedFamily (k : ℕ) (v : Fin k) : ℤ := -((v : ℕ) : ℤ)
 theorem interpolation_node_injective (K : Type*) [Ring K] (p : ℕ) [CharP K p] {k : ℕ} (hk : k ≤ p) :
     Function.Injective fun v => (chartTransformedFamily k v : K) := by
   intro v w h
-  simp only [chartTransformedFamily, Int.cast_neg, Int.cast_natCast, neg_inj] at h
+  simp [chartTransformedFamily, Int.cast_natCast, neg_inj] at h
   exact Fin.ext (((CharP.natCast_eq_natCast K p).1 h).eq_of_lt_of_lt (v.2.trans_le hk)
     (w.2.trans_le hk))
 
@@ -1125,8 +1124,8 @@ def configOfDistinctPoints {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
     (hk : Function.Injective fun v => (chartTransformedFamily k v : K))
     (z : Fin k → M.F) (R : ℕ) (hz : ∀ v, PolynomialFiltrations.IsBoundedIntegralFiltration (z v) R) : PolynomialFiltrations.DivisorFiltrationData M k where
   g v := castIntMatrix K !![1, ((v : ℕ) : ℤ); 0, 1]
-  det v := by simp [castIntMatrix, Matrix.det_fin_two]
-  pairwise_distinct_directions v w h e := h (hk (by simpa [castIntMatrix, chartTransformedFamily, eq_comm] using e))
+  det v := by simp [Matrix.det_fin_two]
+  pairwise_distinct_directions v w h e := h (hk (by simpa [chartTransformedFamily, eq_comm] using e))
   z := z
   R _ := R
   int := hz
@@ -1135,8 +1134,8 @@ theorem off_nodes_of_shear_matrices {K : Type} [Field K] {M : RankedSubspaceSyst
     (hg : ∀ v, D.g v = castIntMatrix K !![1, ((v : ℕ) : ℤ); 0, 1]) {Q : ℤ}
     (hQ : ∀ v : Fin k, ((Q + (v : ℕ) : ℤ) : K) ≠ 0) :
     D.IsOffDivisor ((Q : K), ((1 : ℤ) : K)) := by
-  refine ⟨fun h => by simpa using congrArg Prod.snd h, fun v => ?_⟩
-  simpa [PolynomialFiltrations.DivisorFiltrationData.windowLogLinearForm, hg, castIntMatrix, add_comm] using hQ v
+  refine ⟨fun h => by simp_all, fun v => ?_⟩
+  simp_all [PolynomialFiltrations.DivisorFiltrationData.windowLogLinearForm]
 
 variable {p : ℕ} [Fact p.Prime] [NeZero p] {auxBatchCount : PrimeFiberFilteredSystem p} {n j k : ℕ} {lam η α : ℝ}
   (S : GridCell auxBatchCount n lam η)

@@ -340,12 +340,7 @@ theorem scale_product_ne_zero_of_pos (sc : DigitApproximationScales) (g : IsScal
       · rw [div_le_div_iff₀ (by positivity) (by exact_mod_cast Nat.pos_of_ne_zero hc'.2.1)]
         nlinarith [(div_le_iff₀ hT0).1 h.1, (by exact_mod_cast hf i : (S.f i : ℝ) ≤ sc.n)]
 
-section
-
 attribute [-instance] Shukta.PrimeLocalFiltrationGeometry.instNeZeroNatPrimesPow
-
-
-end
 
 section Flat
 variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {𝒦 : Set X}
@@ -412,17 +407,12 @@ theorem cone_pairing_sub_le_norm_mul_dist {X : Type*} [MetricSpace X] [MetricCon
   have h := ConeCalculus.cone_pairing_four_point_bound x x' y 0
   aesop
 
-theorem log_ratio_bound_for_approximation (n : ℕ) (a b : ℕ → ℝ → ℝ≥0) : 0 ≤ logProfilePairing n a b :=
-  Finset.sum_nonneg fun m _ => setIntegral_nonneg measurableSet_Ioi fun μ hμ =>
-    div_nonneg (mul_nonneg (a m μ).2 (b m μ).2) (le_of_lt hμ)
-
 /-- The growth and error parameters give bounds on the approximation ratio and the auxiliary cutoffs. -/
 theorem approximation_ratio_bounds {G e : ℝ} (hG : 100 ≤ G) (he : 0 < e) (he1 : e ≤ 1 / 100) :
     10 ^ 4 ≤ G / e ∧ 1 ≤ e * (G / e) ∧ G ≤ (G / e) ^ 2 ∧ 20 * G * (1 + Real.log (G / e)) ≤ (G / e) ^ 2 ∧
       2000 * (G + 1) ≤ (G / e) ^ 2 ∧ 1 / (G / e) ^ 2 ≤ e ∧ 100 ≤ (G / e) ^ 2 := by
   have hEnumerationBound : e * (G / e) = G := by field_simp
-  set r := G / e
-  have hr : 10 ^ 4 ≤ r := by
+  have hr : 10 ^ 4 ≤ G / e := by
     nlinarith
   have hLogScaleBound := (Real.log_le_sub_one_of_pos (by linarith)).trans (by linarith)
   refine ⟨hr, by linarith, by nlinarith,
@@ -473,50 +463,14 @@ theorem ShuktaAnalyticData.exists_projective_comparison_of_profile (P : Nat.Prim
   simpa [Cone.assembleDigitBox] using Cone.neg_total_valuation_le_family_pairing (w.sys P hP) (σ := Unit) (A := fun _ => a)
     (F := fun ω _ => E ω) (fun _ => ha) (hE.comp (equal_fiber_sizes_of_equiv (Equiv.funUnique Unit _).symm)) B
 
-structure StepTruncationTransferData (w : ShuktaAnalyticData) (sc : DigitApproximationScales) (g : IsScaledIntegral) {σ : Type} [Fintype σ] [DecidableEq σ]
-    (S : σ → StepBoxUnion g) (hi : σ → ℝ) (q : σ → ℕ) [∀ α, NeZero (q α)] (J : ∀ α, w.HasApproximateProjectivePair sc (q α) (S α).prefixAggregate)
-    (P : Nat.Primes) (s : σ → ℝ) (cS : ℕ) where
-  sc' : DigitApproximationScales
-  refinedScale : DigitApproximationScales
-  cubedScale_params_eq : sc'.ω = sc.ω ∧ sc'.n = sc.n ∧ sc'.lo = sc.lo ∧ sc'.Y = sc.Y ∧ sc'.T = sc.T ^ 3
-  cubedScale_admissible : HasAccurateScaledWindow cS sc' g
-  refinedScale_params_eq : refinedScale.ω = sc.ω ∧ refinedScale.n = sc.n ∧ refinedScale.lo = sc.lo ∧ refinedScale.Y = sc.Y ∧ refinedScale.T = 2 * sc.T
-  e'' : refinedScale.e = (sc.T ^ 30)⁻¹
-  τ'' : refinedScale.τ ≤ sc.τ ∧ refinedScale.τ ≤ sc'.τ ∧ refinedScale.τ ≤ (sc.T ^ 40)⁻¹ ∧ sc'.τ ≤ (sc.T ^ 40)⁻¹
-  G'' : sc.G ≤ refinedScale.G ∧ sc'.G ≤ refinedScale.G
+structure StepTruncationTransferData where
   h : ℕ
-  D : σ → ℕ
-  intermModulus : σ → ℕ
+  D : ℕ
+  intermModulus : ℕ
   neZero_stepH : NeZero h
-  neZero_coarseD : ∀ α, NeZero (D α)
-  neZero_intermModulus : ∀ α, NeZero (intermModulus α)
-  neZero_coarse_mul_h_sq : ∀ α, NeZero (D α * h ^ 2)
-  pow_fortyOne_le_h : sc.T ^ 40 ≤ h
-  h_le : (h : ℝ) ≤ 2 * sc.T ^ 40
-  interm_mul_pow_le_q : ∀ α, (intermModulus α : ℝ) * sc.T ^ 40 ≤ q α
-  modulus_q_le_two_mul_coarse : ∀ α, (q α : ℝ) ≤ 2 * D α * sc.T ^ (12 * cS + 262)
-  cube_mul_h_mul_D_le_q : ∀ α, (P : ℝ) * h * D α * sc.T ^ 41 ≤ q α
-  level_mul_K_eta_le_log_q : ∀ α, sc.n * g.K * g.η ≤ Real.log (q α)
-  cubedScale_pow_le_coarse : ∀ α, sc'.Y ^ sc'.n * (g.β * sc'.T) ^ cS ≤ ((D α * h ^ 2 : ℕ) : ℝ)
-  coarse_mul_pow_le_interm : ∀ α, ((D α * h ^ 2 : ℕ) : ℝ) * sc'.T ^ cS ≤ intermModulus α
-  four_cube_mul_coarse_le_tau : ∀ α, 4 * (P : ℝ) * ((D α * h ^ 2 : ℕ) : ℝ) ≤ sc'.τ * intermModulus α
-  sum_log_moduli_le_cubedT : ∑ α, (Real.log (intermModulus α) + Real.log ((D α * h ^ 2 : ℕ) : ℝ)) ≤ sc'.T
-  four_card_mul_Y_pow_le_tau : ∀ α, 4 * sc'.Y ^ sc'.n ≤ sc'.τ * ((D α * h ^ 2 : ℕ) : ℝ)
-  unshiftedLiftPair : ∀ α, @ShuktaAnalyticData.HasApproximateProjectivePair w refinedScale (intermModulus α) (neZero_intermModulus α) (shiftedStepBoxProfile g (S α) (hi α) (s α) P (s α) 0)
-  shiftedLiftPair : ∀ α, @ShuktaAnalyticData.HasApproximateProjectivePair w refinedScale (D α * h ^ 2) (neZero_coarse_mul_h_sq α)
-    (shiftedStepBoxProfile g (S α) (hi α) (s α) P (s α) 1)
-  combined_shifted_lifts_approx : ∀ (U' : ∀ α, DigitSampleSpace → ZMod (intermModulus α)) (Y' : ∀ α, DigitSampleSpace → ZMod (D α * h ^ 2)),
-    (∀ α, @IsLocallyUniform _ (@ZMod.fintype _ (neZero_intermModulus α)) (U' α)) →
-    (∀ α, @IsLocallyUniform _ (@ZMod.fintype _ (neZero_coarse_mul_h_sq α)) (Y' α)) →
-    w.HasCenteredDigitBoxLift sc' (fun k : σ ⊕ σ => k.elim
-        (fun α => shiftedStepBoxProfile g (S α) (hi α) (s α) P (g.β * sc'.T) 0)
-        (fun α => shiftedStepBoxProfile g (S α) (hi α) (s α) P (g.β * sc'.T) 1))
-      (fun k : σ ⊕ σ => k.elim (fun α => liftModularBasisVector (U' α)) (fun α => liftModularBasisVector (Y' α)))
-      (finsetBoxFold Finset.univ fun k : σ ⊕ σ => k.elim
-        (fun α => (s α / (g.β * sc'.T)).toNNReal • (unshiftedLiftPair α).Y (U' α))
-        (fun α => (s α / (g.β * sc'.T)).toNNReal • (shiftedLiftPair α).Y (Y' α)))
-  refinedBaseLiftPair : ∀ α, w.HasApproximateProjectivePair refinedScale (q α) (S α).prefixAggregate
-  refinedBaseLift_eq : ∀ α, (refinedBaseLiftPair α).Y = (J α).Y
+  neZero_coarseD : NeZero D
+  neZero_intermModulus : NeZero intermModulus
+  neZero_coarse_mul_h_sq : NeZero (D * h ^ 2)
 
 attribute [instance] StepTruncationTransferData.neZero_stepH StepTruncationTransferData.neZero_coarseD StepTruncationTransferData.neZero_intermModulus StepTruncationTransferData.neZero_coarse_mul_h_sq
 

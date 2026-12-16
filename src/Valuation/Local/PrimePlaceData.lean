@@ -35,7 +35,8 @@ section
 variable {N : Type} [AlphabetFamily N] {Q : IndexedPartitionFiltration N → Prop} {f : FiltrationFunctional N} {x x' : IndexedPartitionFiltration N}
 
 theorem pair_input_valid (hx : Q x) (hx' : Q x') (ϑ : ℝ) : (commonRefinement x x' ϑ).IsAdmissibleInput Q :=
-  ⟨fun b ↦ by cases b; exacts [hx, hx'], fun _ ↦ ⟨true, fun _ ↦ rfl⟩⟩
+  ⟨fun b ↦ by cases b
+              exacts [hx, hx'], fun _ ↦ ⟨true, fun _ ↦ rfl⟩⟩
 theorem pair_val_flip_shift (h : UniformDegreeEstimates Q f) (hx : Q x) (hx' : Q x') (ϑ : ℝ) :
     f (commonRefinement x x' ϑ) = ϑ + f (commonRefinement x' x (-ϑ)) := by
   have := h.pairInput_eq_pair_shift_add hx hx' 0 ϑ
@@ -44,23 +45,25 @@ theorem pair_val_flip_shift (h : UniformDegreeEstimates Q f) (hx : Q x) (hx' : Q
 variable (f x x') in
 def scaledMidpointDistance (ϑ : ℝ) : ℝ := f (commonRefinement x x' ϑ) - ϑ + (f (commonRefinement x' x ϑ) - ϑ)
 
-private theorem pair_input_map_eq (φ : IndexedPartitionFiltration N → IndexedPartitionFiltration N) (ϑ : ℝ) :
+private theorem pair_input_map_eq φ (ϑ : ℝ) :
     (commonRefinement x x' ϑ).mapFiltrations φ = commonRefinement (φ x) (φ x') ϑ := by
-  simp only [mapFiltrations, commonRefinement, apply_ite]
+  simp [mapFiltrations, commonRefinement, apply_ite]
 
 theorem symPairExcess_move_invariant (h : UniformDegreeEstimates Q f) (hx : Q x) (hx' : Q x') {g : Equiv.Perm (ConfigSpace N)}
     (hg : IsFiniteRenaming g) : scaledMidpointDistance f (x.move g) (x'.move g) = scaledMidpointDistance f x x' := by
   funext ϑ
-  simp only [scaledMidpointDistance, ← h.move _ g (pair_input_valid hx hx' ϑ) hg, ← h.move _ g (pair_input_valid hx' hx ϑ) hg,
-    pair_input_map_eq]
+  simp [scaledMidpointDistance, ← h.move _ g (pair_input_valid hx hx' ϑ) hg, ← h.move _ g (pair_input_valid hx' hx ϑ) hg,
+  pair_input_map_eq]
 theorem symPairExcess_add_disjoint_eq (h : UniformDegreeEstimates HasFiniteFiltrationSupport f) {I I' : Finset N} (hI : x.IsSupportedFiltration I)
     (hI' : x'.IsSupportedFiltration I) {w : IndexedPartitionFiltration N} (hw' : w.IsSupportedFiltration I') (hd : Disjoint I I') :
     scaledMidpointDistance f (x.add w) (x'.add w) = scaledMidpointDistance f x x' := by
   funext ϑ
-  simp only [scaledMidpointDistance, ← h.context _ I I' w (pair_input_valid ⟨_, hI⟩ ⟨_, hI'⟩ ϑ)
-      (fun b ↦ by cases b; exacts [hI, hI']) ⟨_, hw'⟩ hw' hd,
-    ← h.context _ I I' w (pair_input_valid ⟨_, hI'⟩ ⟨_, hI⟩ ϑ) (fun b ↦ by cases b; exacts [hI', hI]) ⟨_, hw'⟩ hw' hd,
-    pair_input_map_eq]
+  simp [scaledMidpointDistance, ← h.context _ I I' w (pair_input_valid ⟨_, hI⟩ ⟨_, hI'⟩ ϑ)
+   (fun b ↦ by cases b
+               exacts [hI, hI']) ⟨_, hw'⟩ hw' hd,
+  ← h.context _ I I' w (pair_input_valid ⟨_, hI'⟩ ⟨_, hI⟩ ϑ) (fun b ↦ by cases b
+                                                                         exacts [hI', hI]) ⟨_, hw'⟩ hw' hd,
+  pair_input_map_eq]
 variable [DecidableEq N]
 
 theorem shift_loss_eq_integral_excess (R : LocalSubspaceRealization Q f) (h : UniformDegreeEstimates Q f) (hx : Q x) (hx' : Q x') {n n' : R.T.X}
@@ -97,7 +100,7 @@ theorem cubeInput_update_not_mem {A : Finset (Fin q)} {i : Fin q} (h : i ∉ A) 
   unfold modularBasisCoordinates IndexedPartitionFiltration.joinVal
   funext t
   have e (j) (hj : j ∈ A) : (x (update s i b j)).embedCopyFiltration j t = (x (s j)).embedCopyFiltration j t := by
-    rw [update_of_ne (ne_of_mem_of_not_mem hj h)]
+    grind
   split_ifs
   exacts [sup_congr rfl e, inf_congr rfl e]
 variable (hx : ∀ b, (x b).IsSupportedFiltration I)
@@ -130,7 +133,8 @@ theorem global_pair_val_eq_shift_add_excess (hx : x.HasFiniteFiltrationSupport) 
     Z.J (commonRefinement x x' ϑ) = ϑ + gaussianExcessIntegral (dist (Z.F x) (Z.F x')) ϑ := by
   obtain ⟨p, q, r, hc⟩ := Z.normal x x' hx hx'
   have law : jointSlopeMeasure (Z.F x) (Z.F x') = bivariateGaussianLaw p q r :=
-    measure_eq_of_real_Ici_prod_Ici fun a b ↦ by rw [joint_slope_real_Ici_prod_Ici, bivariateGaussianLaw_quadrant_eq, ← hc a b]; rfl
+    measure_eq_of_real_Ici_prod_Ici fun a b ↦ by rw [joint_slope_real_Ici_prod_Ici, bivariateGaussianLaw_quadrant_eq, ← hc a b]
+                                                 rfl
   have hd : dist (Z.F x) (Z.F x') ^ 2 = (p - q) ^ 2 + r ^ 2 := by
     rw [dist_sq_eq_slope_difference_moment, law, integral_sub_sq_bivariateGaussian]
   rw [Z.rep.pair_val_eq_shift_add_excess_integral isAdmissibleClass_finiteSupport Z.model hx hx' ϑ, law, integral_excess_bivariateGaussian hd]
@@ -147,14 +151,14 @@ theorem cubeInput_antipodal_dist_sq {q : ℕ} {I : Finset RichIndex} {x : Bool �
     dist (Z.F (modularBasisCoordinates x A s)) (Z.F (modularBasisCoordinates x A fun i ↦ !s i)) ^ 2 =
       A.card * dist (Z.F (x true)) (Z.F (x false)) ^ 2 := by
   induction A using Finset.induction_on with
-  | empty => simp [modularBasisCoordinates, joinVal_empty_eq_zero]
+  | empty => aesop
   | insert i A hi ih =>
     have h1 := (hx (s i)).embedCopyFiltration i
     have h2 := (hx !s i).embedCopyFiltration i
     have h3 := cubeInput_supp hx A s
     have h4 := cubeInput_supp hx A fun i ↦ !s i
     have hd := disjoint_copy_image_cube_supp (I := I) hi
-    simp only [cubeInput_insert]
+    simp [cubeInput_insert]
     rw [Z.add _ _ _ _ h1 h3 hd, Z.add _ _ _ _ h2 h4 hd, Indep.dist_sq_convolve_eq_add_of_indep (Z.prod.indep_generated_of_disjoint_supports hd) (SubspaceSystem.isClosedFamily_generatedSubspaces _) (SubspaceSystem.isClosedFamily_generatedSubspaces _) Z.rep.mass
       (fun a ↦ .gen ⟨_, a, ⟨_, h1⟩, h1, rfl⟩) (fun a ↦ .gen ⟨_, a, ⟨_, h3⟩, h3, rfl⟩)
       (fun a ↦ .gen ⟨_, a, ⟨_, h2⟩, h2, rfl⟩) (fun a ↦ .gen ⟨_, a, ⟨_, h4⟩, h4, rfl⟩)
@@ -163,8 +167,7 @@ theorem cubeInput_antipodal_dist_sq {q : ℕ} {I : Finset RichIndex} {x : Bool �
       (global_dist_sq_eq_two_integral_excess Z ⟨_, h1⟩ ⟨_, h2⟩).2,
       symPairExcess_copy_flip hx Z.model.degree_bounds_at_two_thousand i (s i), ← (global_dist_sq_eq_two_integral_excess Z ⟨_, hx true⟩ ⟨_, hx false⟩).2,
       card_insert_of_notMem hi]
-    push_cast
-    ring
+    grind
 variable {ℓ : ℕ} (hℓ : ℓ.Prime)
 include hℓ
 
@@ -173,21 +176,20 @@ theorem log_prime_mul_val_sub_prime_le {ρ κ : Type} [Fintype ρ] [DecidableEq 
     log ℓ * (Z.J s - Z.Δ ℓ s) ≤ C := by
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨sh, w, -, hw, le⟩ := Z.model.primeDefectBounds.star s hs {ℓ} (by simpa) ε hε
-  simp at le
-  linarith [hC sh w hw]
+  grind
 theorem symPairExcess_global_sub_two_le_prime (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) (ϑ : ℝ) :
     scaledMidpointDistance Z.J x x' ϑ - 2 ≤ scaledMidpointDistance (Z.Δ ℓ) x x' ϑ := by
   have c (y y') (hy : HasFiniteFiltrationSupport y) (hy' : HasFiniteFiltrationSupport y') :=
     log_prime_mul_val_sub_prime_le Z hℓ (pair_input_valid hy hy' ϑ) (C := log 2) fun sh w hw ↦ by
       have row := hw.row ()
-      simp only [sum_bool] at row
+      simp at row
       have partitionEntropy := binEntropy_le_log_two (p := w () true)
       rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, ← row, add_sub_cancel_left] at partitionEntropy
-      simpa [weightedLogEntropy, commonRefinement, sum_bool, Finset.univ_unique] using partitionEntropy
+      simpa [weightedLogEntropy, commonRefinement] using partitionEntropy
   have two : log 2 ≤ log ℓ := log_le_log two_pos (by exact_mod_cast hℓ.two_le)
   have := c x x' hx hx'
   have := c x' x hx' hx
-  simp only [scaledMidpointDistance]
+  simp [scaledMidpointDistance]
   nlinarith [log_pos one_lt_two]
 variable (R : LocalSubspaceRealization HasFiniteFiltrationSupport (Z.Δ ℓ))
 include R
@@ -202,12 +204,13 @@ theorem exists_prime_place_embedding : ∃ n : Subtype HasFiniteFiltrationSuppor
   refine ⟨pt, fun y y' ↦ ?_⟩
   have h := Z.model.primeDefectBounds.degree_bounds_at_two_thousand ℓ hℓ
   unfold scaledMidpointDistance
-  simp only [← shift_loss_eq_integral_excess R h y.2 y'.2 (hp y).1 (hp y').1, ← shift_loss_eq_integral_excess R h y'.2 y.2 (hp y').1 (hp y).1]
+  simp [← shift_loss_eq_integral_excess R h y.2 y'.2 (hp y).1 (hp y').1, ← shift_loss_eq_integral_excess R h y'.2 y.2 (hp y').1 (hp y).1]
   exact ⟨(ShiftedLatticeFiltration.integrableOn_shift_loss_pos _ _).add (ShiftedLatticeFiltration.integrableOn_shift_loss_pos _ _),
     fun _ _ hr ↦ add_le_add (rel_le_rel_of_right_ge _ (monotone_filtration_shift_orbit _ hr))
       (rel_le_rel_of_right_ge _ (monotone_filtration_shift_orbit _ hr)),
     fun _ ↦ add_nonneg (rel_nonneg _ _) (rel_nonneg _ _),
-    by rw [ShiftedLatticeFiltration.dist_eq_sqrt_integrated_shift_loss, sq_sqrt]; exact mul_nonneg zero_le_two (setIntegral_nonneg measurableSet_Ioi
+    by rw [ShiftedLatticeFiltration.dist_eq_sqrt_integrated_shift_loss, sq_sqrt]
+       exact mul_nonneg zero_le_two (setIntegral_nonneg measurableSet_Ioi
       fun r _ ↦ add_nonneg (rel_nonneg _ _) (rel_nonneg _ _))⟩
 /-- Hypercube CAT(0) comparison shows the prime excess integral dominates the global excess integral. -/
 theorem integral_global_excess_le_prime {I : Finset RichIndex} {x : Bool → IndexedPartitionFiltration RichIndex} (hx : ∀ b, (x b).IsSupportedFiltration I) :
@@ -218,7 +221,7 @@ theorem integral_global_excess_le_prime {I : Finset RichIndex} {x : Bool → Ind
   have cont : Continuous (scaledMidpointDistance Z.J (x true) (x false)) :=
     symPairExcess_global_eq_two_excess Z (plus true) (plus false) ▸ continuous_const.mul (continuous_gaussian_excess _)
   refine integral_Ioi_le_of_scaled_bound (global_dist_sq_eq_two_integral_excess Z (plus true) (plus false)).1 fun n hn ξ hξ ↦ ?_
-  have hDimPosReal : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hDimPosReal : (0 : ℝ) < n := by simp_all
   have pc (s : Fin (n ^ 2) → Bool) : (modularBasisCoordinates x .univ s).HasFiniteFiltrationSupport :=
     ⟨_, cubeInput_supp hx _ s⟩
   have diag (s : Fin (n ^ 2) → Bool) :
@@ -228,14 +231,14 @@ theorem integral_global_excess_le_prime {I : Finset RichIndex} {x : Bool → Ind
     have hCubeAntipodalDist : dist (Z.F (modularBasisCoordinates x .univ s)) (Z.F (modularBasisCoordinates x .univ fun i ↦ !s i)) =
         n * dist (Z.F (x true)) (Z.F (x false)) :=
       (sq_eq_sq₀ dist_nonneg (mul_nonneg hDimPosReal.le dist_nonneg)).1 (by
-        rw [cubeInput_antipodal_dist_sq Z hx, card_univ, Fintype.card_fin]; push_cast; ring)
+        rw [cubeInput_antipodal_dist_sq Z hx, card_univ, Fintype.card_fin]
+        grind)
     have low := scaled_intervalIntegral_sub_le_Ioi cont int nn hDimPosReal hξ fun t ↦ by
       have g := symPairExcess_global_sub_two_le_prime Z hℓ (pc s) (pc fun i ↦ !s i) (n * t)
-      simp only [symPairExcess_global_eq_two_excess Z (pc _) (pc _), hCubeAntipodalDist, gaussian_excess_scale_homog hDimPosReal.le] at g
-      simp only [symPairExcess_global_eq_two_excess Z (plus true) (plus false)]
+      simp [symPairExcess_global_eq_two_excess Z (pc _) (pc _), hCubeAntipodalDist, gaussian_excess_scale_homog hDimPosReal.le] at g
+      simp [symPairExcess_global_eq_two_excess Z (plus true) (plus false)]
       linarith
-    rw [hsq]
-    linarith
+    simp_all
   have key := (sum_le_sum fun s _ ↦ diag s).trans
     ((sum_cube_antipodal_dist_sq_le_edges _ fun s ↦ placeEmbed ⟨_, pc s⟩).trans_eq
       (sum_congr rfl fun s _ ↦ sum_congr rfl fun i _ ↦ by
@@ -246,15 +249,15 @@ theorem integral_global_excess_le_prime {I : Finset RichIndex} {x : Bool → Ind
 theorem prime_delta_pair_eq_global_of_nonneg (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) {ϑ : ℝ} (hStepNonneg : 0 ≤ ϑ) :
     Z.Δ ℓ (commonRefinement x x' ϑ) = Z.J (commonRefinement x x' ϑ) := by
   obtain ⟨I, hI⟩ := tight_of_eventual_support_bound (fun b : Bool ↦ if b then x else x')
-    fun b ↦ by cases b; exacts [hx', hx]
+    fun b ↦ by aesop
   have P := (exists_prime_place_embedding Z hℓ R).choose_spec ⟨x, hx⟩ ⟨x', hx'⟩
   have le (t : ℝ) := And.intro (Z.model.primeDefectBounds.le ℓ hℓ _ (pair_input_valid hx hx' t))
     (Z.model.primeDefectBounds.le ℓ hℓ _ (pair_input_valid hx' hx t))
   have e := eq_of_le_and_integral_ge_Ioi P.1 (global_dist_sq_eq_two_integral_excess Z hx hx').1
     (fun t ↦ add_le_add (sub_le_sub_right (le t).1 _) (sub_le_sub_right (le t).2 _))
     (integral_global_excess_le_prime Z hℓ R hI) P.2.1 (symPairExcess_global_eq_two_excess Z hx hx' ▸ continuous_const.mul (continuous_gaussian_excess _)) hStepNonneg
-  simp only [scaledMidpointDistance] at e
-  linarith [(le ϑ).1, (le ϑ).2]
+  simp [scaledMidpointDistance] at e
+  grind
 end
 variable (Z : ShuktaConstructionData) {ℓ : ℕ} (hℓ : ℓ.Prime) (R : LocalSubspaceRealization HasFiniteFiltrationSupport (Z.Δ ℓ)) (hp : HasGaussianPairFormula HasFiniteFiltrationSupport (Z.Δ ℓ))
   {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℤ) {x : κ → IndexedPartitionFiltration RichIndex} (hx : ∀ i, (x i).HasFiniteFiltrationSupport) (b : κ → ℝ)
@@ -281,16 +284,15 @@ theorem localLevelRank_zero_eq_global :
   have hg : Antitone G := fun t t' h ↦ subspace_rank_mono (monomial_span_mono _ fun i ↦ (Z.F (x i)).anti (by linarith))
   let c δ : FiltrationMatrixInput RichIndex ρ (κ ⊕ ρ) := ⟨fromCols v 1, Sum.elim x fun _ ↦ inducedConstruction, Sum.elim (-b) fun _ ↦ δ⟩
   have cv δ : (c δ).IsAdmissibleInput HasFiniteFiltrationSupport :=
-    ⟨rec hx fun _ ↦ isAdmissibleClass_finiteSupport.zero, fun j ↦ ⟨.inr j, fun j' ↦ by simp [c, one_apply]⟩⟩
+    ⟨rec hx fun _ ↦ isAdmissibleClass_finiteSupport.zero, fun j ↦ ⟨.inr j, fun j' ↦ rfl⟩⟩
   have S1 δ t : R.T.endomorphismRank (R.T.saturateSubspace (R.levelSubspace (c δ) t)) = if t ≤ δ then (card ρ : ℝ) else F t := by
-    simp only [LocalSubspaceRealization.levelSubspace, c]
+    simp [LocalSubspaceRealization.levelSubspace, c]
     rw [int_comb_fromCols_one_eq_sup_pow (V := R.upperRayWithBot inducedConstruction (t - δ)) v fun _ ↦ rfl,
       R.limitStep_zero_eq_ite isAdmissibleClass_finiteSupport U hp]
     by_cases h : t ≤ δ <;> simp [h, F, sup_eq_right.2 (m t).2, sat_rank_o_pow_eq_card]
   have S2 δ t : matrixFiltrationIntegrand (c δ).v (fun i ↦ Z.F ((c δ).x i)) (c δ).β t =
       (if t ≤ δ then (card ρ : ℝ) else G t) - if t < 0 then (card ρ : ℝ) else 0 := by
-    simp only [matrixFiltrationIntegrand, matrixSpanSubspace_eq_matrixSup, c, castIntMatrix, fromCols_map,
-      Matrix.map_one _ Int.cast_zero Int.cast_one]
+    simp [matrixFiltrationIntegrand, matrixSpanSubspace_eq_matrixSup, c, fromCols_map, Matrix.map_one _ Int.cast_zero Int.cast_one]
     rw [int_comb_fromCols_one_eq_sup_pow (V := (Z.F inducedConstruction).step (t - δ)) _ fun _ ↦ rfl, Z.rep.zero,
       zero_filtration_step]
     by_cases h : t ≤ δ <;> simp [h, G, rank_top_eq_card_mul_system_rank, Z.rep.mass]
@@ -327,7 +329,7 @@ theorem localLevelRank_zero_eq_global :
       refine le_of_mul_sub_const_le_mul (C := C / log ℓ) fun ξ hξ ↦ ?_
       have h := log_prime_mul_val_sub_prime_le Z hℓ (hc ξ hξ) hC
       rw [Z.model.scale s ξ hξ hs, ← le_div_iff₀' (log_pos (mod_cast hℓ.one_lt))] at h
-      linarith [(hB.2 1 ξ one_pos hξ).2.2]
+      grind
 end LocalRankComparison
 namespace ShuktaConstructionData
 variable (Z : ShuktaConstructionData)
@@ -356,7 +358,9 @@ theorem exists_prime_local_data {ℓ : ℕ} (hℓ : ℓ.Prime) : Nonempty (Z.Pri
   obtain ⟨R⟩ := nonempty_lattice_rep isAdmissibleClass_finiteSupport Z.model hu
   have hp := Z.prime_delta_has_gaussian_pair_formula hℓ R
   obtain ⟨b, hb⟩ := exists_saturated_subspace_embedding Z.M Z.rep.mass R.T (indexedStepFamily HasFiniteFiltrationSupport Z.F)
-    (fun p ↦ R.upperRayWithBot p.1.1 p.2) (by convert Z.gen; ext; simp [indexedStepFamily, stepSubspaceImage, eq_comm])
+    (fun p ↦ R.upperRayWithBot p.1.1 p.2) (by convert Z.gen
+                                              ext
+                                              simp [indexedStepFamily, stepSubspaceImage, eq_comm])
     (fun p ↦ (R.limitStep_pure_and_rank_eq_tail isAdmissibleClass_finiteSupport hu.degree_bounds_at_two_thousand hp p.1.2 p.2).1)
     ⟨(⟨inducedConstruction, isAdmissibleClass_finiteSupport.zero⟩, 0), by simp [indexedStepFamily, Z.rep.zero, zero_filtration_step],
       by simp [R.limitStep_zero_eq_ite isAdmissibleClass_finiteSupport hu.degree_bounds_at_two_thousand hp]⟩
@@ -384,10 +388,10 @@ variable {R : Type} [CommRing R] {M : SubspaceSystem.{u} R} {ρ κ κ' : Type} [
 
 theorem monomial_span_le_of_forall_map_le {v : Matrix ρ κ R} {U : κ → M.Sub Unit} {B : M.Sub ρ}
     (h : ∀ i, (U i).localFiltrationBoxDefect (fun j ↦ v j i) ≤ B) : matrixSupSubspace v U ≤ B :=
-  Finset.sup_le fun i _ ↦ h i
+  by simp_all [matrixSupSubspace]
 theorem matrixSup_fromCols_elim (v : Matrix ρ κ R) (v' : Matrix ρ κ' R) (U : κ ⊕ κ' → M.Sub Unit) :
     matrixSupSubspace (fromCols v v') U = matrixSupSubspace v (fun i ↦ U (.inl i)) ⊔ matrixSupSubspace v' fun i ↦ U (.inr i) := by
-  simp only [matrixSupSubspace, ← univ_disjSum_univ, sup_disjSum, fromCols_apply_inl, fromCols_apply_inr]
+  simp [matrixSupSubspace, ← univ_disjSum_univ, sup_disjSum, fromCols_apply_inl]
 theorem mem_int_comb_one_iff [DecidableEq ρ] {U : ρ → M.Sub Unit} {x : ρ → M.W} :
     x ∈ (matrixSupSubspace (1 : Matrix ρ ρ R) U).1 ↔ ∀ j, (fun _ : Unit ↦ x j) ∈ (U j).1 := by
   rw [subspace_restrict_le]
@@ -404,7 +408,7 @@ theorem mem_int_comb_one_iff [DecidableEq ρ] {U : ρ → M.Sub Unit} {x : ρ �
 theorem int_comb_one_inf_pow_eq [DecidableEq ρ] (U : ρ → M.Sub Unit) (V : M.Sub Unit) :
     matrixSupSubspace (1 : Matrix ρ ρ R) U ⊓ V.pow ρ = matrixSupSubspace 1 fun j ↦ V ⊓ U j := by
   ext x
-  simp only [coe_subspace_inf, Submodule.mem_inf, mem_int_comb_one_iff, mem_subspace_coordinate_power, forall_and, and_comm]
+  simp [coe_subspace_inf, mem_int_comb_one_iff, mem_subspace_coordinate_power, forall_and, and_comm]
 omit [Fintype ρ] in
 theorem full_col_rank_of_unit_cols [DecidableEq ρ] {v : Matrix ρ κ ℤ} (h : HasStdBasisCols v) : IsSplitSurjective v := by
   classical
@@ -459,7 +463,7 @@ theorem rank_int_comb_one_eq_sum [DecidableEq ρ] (U : ρ → M.Sub Unit) :
     subspaceRank (matrixSupSubspace (1 : Matrix ρ ρ K) U) = ∑ j, subspaceRank (U j) := by
   have e := subspace_restrict_le (1 : Matrix ρ ρ K) U
   have hp : (matrixSupSubspace (1 : Matrix ρ ρ K) U).map
-      (.of fun (p : Unit × ρ) j ↦ (1 : Matrix ρ ρ K) p.2 j) = indexedSubspaceProduct U := by
+      (.of fun p j ↦ (1 : Matrix ρ ρ K) p.2 j) = indexedSubspaceProduct U := by
     rw [e]
     refine (subspace_map_map_eq_mul _ _ _).trans ?_
     convert subspace_map_one (indexedSubspaceProduct U) using 2
@@ -502,7 +506,9 @@ theorem subgrad_le_of_step_shift_bound [DecidableEq ρ] (hm : M.totalValuation =
       subspaceRank (levelSubspace v y β a ⊔ ((y k).step (a - δ - β k)).localFiltrationBoxDefect fun j ↦ (v j k : K)) :=
     strictMono_subspace_rank.monotone <| monomial_span_le_of_forall_map_le fun i ↦ by
       rcases eq_or_ne i k with rfl | hi
-      · rw [show a - β' i = a - δ - β i by rw [hβ', Pi.add_apply, Pi.single_eq_same]; ring]; exact le_sup_right
+      · rw [show a - β' i = a - δ - β i by rw [hβ', Pi.add_apply, Pi.single_eq_same]
+                                           ring]
+        simp
       · exact le_sup_of_le_left (by simpa [hβ', hi] using step_col_defect_le_levelSubspace v y β a i)
   have I := matrixFiltrationIntegrand_integrable hm statusFlagWeight y
   have J := (I β').sub (I β)
@@ -510,11 +516,13 @@ theorem subgrad_le_of_step_shift_bound [DecidableEq ρ] (hm : M.totalValuation =
     rw [← integral_add_compl (s := Iic c) measurableSet_Iic J, compl_Iic]
     refine add_le_of_nonpos_of_le (setIntegral_nonpos measurableSet_Iic fun a ha ↦ ?_) (le_of_tendsto
       (intervalIntegral_tendsto_integral_Ioi c J.integrableOn tendsto_id) (eventually_atTop.2 ⟨c, fun T hT ↦ ?_⟩))
-    · simp only [Pi.sub_apply, matrixFiltrationIntegrand_eq_val_sub]; linarith [sup_eq_left.2 (h₁ a ha) ▸ hs a]
+    · simp [matrixFiltrationIntegrand_eq_val_sub]
+      linarith [sup_eq_left.2 (h₁ a ha) ▸ hs a]
     have hgs : IntervalIntegrable (fun a ↦ g (a - δ)) volume c T :=
       (hg.comp_monotone fun _ _ hab ↦ sub_le_sub_right hab δ).intervalIntegrable
     refine (integral_mono_on_of_le_Ioo hT J.intervalIntegrable (hgs.sub hg.intervalIntegrable) fun a ha ↦ by
-      simp only [Pi.sub_apply, matrixFiltrationIntegrand_eq_val_sub]; linarith [hs a, h₂ a ha.1]).trans ?_
+      simp [matrixFiltrationIntegrand_eq_val_sub]
+      grind).trans ?_
     rw [intervalIntegral.integral_sub hgs hg.intervalIntegrable, intervalIntegral.integral_comp_sub_right g δ,
       integral_interval_sub_interval_comm hg.intervalIntegrable hg.intervalIntegrable hg.intervalIntegrable]
     have h1 := integral_mono_on (μ := volume) (sub_le_self c hδ.le)
@@ -523,9 +531,9 @@ theorem subgrad_le_of_step_shift_bound [DecidableEq ρ] (hm : M.totalValuation =
     linarith [integral_nonneg (μ := volume) (sub_le_self T hδ.le) fun a _ ↦ hNonnegativeOrCompatible a]
   rw [integral_sub' (I β') (I β)] at hi
   have := hSubgradBound β'
-  rw [show ∑ i, sh i * (β' i - β i) = sh k * δ by simp [hβ', Pi.single_apply, mul_ite]] at this
+  rw [show ∑ i, sh i * (β' i - β i) = sh k * δ by simp [hβ', Pi.single_apply]] at this
   unfold matrixFiltrationDegree at this
-  exact le_of_mul_le_mul_right (by linarith) hδ
+  nlinarith
 /-- Ascending chain of subspaces from a box of filtration steps to ⊤ by adjoining columns of v. -/
 structure SubspaceSpanChain [DecidableEq ρ] {n : ℕ} (y : ρ → M.F) (b : ρ → ℝ) (v : Matrix ρ (Fin n) ℤ)
     (S : ℕ → M.Sub ρ) : Prop where
@@ -543,7 +551,7 @@ def scaledShiftCols (n : ℕ) (b : ρ → ℝ) (ξ ϑ : ℝ) : ρ ⊕ Fin n → 
 omit [Fintype ρ] [Fintype κ] in
 theorem hasStdBasisCols_fromCols_one [DecidableEq ρ] (v : Matrix ρ κ ℤ) :
     HasStdBasisCols (fromCols (1 : Matrix ρ ρ ℤ) v) :=
-  fun j ↦ ⟨.inl j, fun j' ↦ by simp [one_apply]⟩
+  fun j ↦ ⟨.inl j, fun j' ↦ rfl⟩
 namespace SubspaceSpanChain
 variable [DecidableEq ρ] {n : ℕ} {y : ρ → M.F} {b : ρ → ℝ} {v : Matrix ρ (Fin n) ℤ}
   {S : ℕ → M.Sub ρ}
@@ -551,20 +559,21 @@ variable [DecidableEq ρ] {n : ℕ} {y : ρ → M.F} {b : ρ → ℝ} {v : Matri
 include h
 
 theorem chain_step_le_succ (i : Fin n) : S i ≤ S (i + 1) := by
-  rw [h.succ i]; exact le_sup_left
+  rw [h.succ i]
+  simp
 theorem mono {i k : ℕ} (hik : i ≤ k) (hk : k ≤ n) : S i ≤ S k := by
   induction k, hik using Nat.le_induction with
-  | base => exact le_rfl
+  | base => simp
   | succ m _ ih => exact (ih (by omega)).trans (h.chain_step_le_succ ⟨m, by omega⟩)
 theorem col_defect_top_le_chain_succ (i : Fin n) : localFiltrationBoxDefect (fun j ↦ (v j i : K)) ⊤ ≤ S (i + 1) := by
-  rw [h.succ i]; exact le_sup_right
+  rw [h.succ i]
+  simp
 theorem sum_chain_rank_increments_eq_card (hm : M.totalValuation = 1) :
     ∑ k, Sum.elim (fun j ↦ subspaceRank ((y j).step (b j)))
       (fun i : Fin n ↦ subspaceRank (S (i + 1)) - subspaceRank (S i)) k = card ρ := by
   have e := sum_range_sub (fun i ↦ subspaceRank (S i)) n
   rw [h.last, rank_top_eq_card_mul_system_rank, hm, mul_one, h.zero, rank_int_comb_one_eq_sum, ← Fin.sum_univ_eq_sum_range] at e
-  simp only [sum_sum_type, elim_inl, elim_inr]
-  linarith
+  simp_all
 include hξ hStepNonneg
 
 theorem chain_le_levelSubspace_of_le_neg {k : ℕ} (hk : k ≤ n) {a : ℝ} (ha : a ≤ -(ϑ * k)) :
@@ -578,11 +587,11 @@ theorem chain_le_levelSubspace_of_le_neg {k : ℕ} (hk : k ≤ n) {a : ℝ} (ha 
     rw [div_le_iff₀ (mod_cast pos_iff_ne_zero.2 hξ)]
     linarith
   | succ m ih =>
-    refine (h.succ ⟨m, hk⟩).le.trans (sup_le (ih (by omega) (ha.trans (by push_cast; linarith))) ?_)
+    refine (h.succ ⟨m, hk⟩).le.trans (sup_le (ih (by omega) (ha.trans (by simp_all))) ?_)
     have hc := step_col_defect_le_levelSubspace (.fromCols 1 v) (scaledFiltrationCols n y ξ) (scaledShiftCols n b ξ ϑ) a (.inr ⟨m, hk⟩)
     rw [show scaledFiltrationCols n y ξ (.inr ⟨m, hk⟩) = 0 from rfl, zero_filtration_step, if_pos] at hc
-    · exact hc
-    simp only [scaledShiftCols, elim_inr]; push_cast at ha ⊢; linarith
+    · simp_all
+    aesop
 variable (hm : M.totalValuation = 1) {sh : ρ ⊕ Fin n → ℝ}
   (hSubgradBound : ∀ β', matrixFiltrationDegree (fromCols 1 v) (scaledFiltrationCols n y ξ) (scaledShiftCols n b ξ ϑ) +
       ∑ i, sh i * (β' i - scaledShiftCols n b ξ ϑ i) ≤
@@ -594,17 +603,18 @@ theorem subgrad_right_le_chain_rank_diff (i : Fin n) : sh (.inr i) ≤ subspaceR
   refine (subgrad_le_of_step_shift_bound
     (g := fun a ↦ if a ≤ -(ϑ * ((i : ℕ) + 1)) then subspaceRank (S (i + 1)) - subspaceRank (S i) else 0)
     (c := -(ϑ * ((i : ℕ) + 1))) hm (hasStdBasisCols_fromCols_one v) hSubgradBound (.inr i)
-    (fun a a' _ ↦ by beta_reduce; split_ifs <;> linarith)
-    (fun a ↦ by split_ifs <;> linarith)
+    (fun a a' _ ↦ by grind)
+    (fun a ↦ by positivity)
     hStepNonneg (fun a ha ↦ (subspace_vector_image_mono _ le_top).trans ((h.col_defect_top_le_chain_succ i).trans
-      (h.chain_le_levelSubspace_of_le_neg hξ hStepNonneg i.isLt (by push_cast; linarith)))) fun a ha ↦ ?_).trans
-    (by simp [hStepNonneg.le])
+      (h.chain_le_levelSubspace_of_le_neg hξ hStepNonneg i.isLt (by simp_all)))) fun a ha ↦ ?_).trans
+    (by aesop)
   rw [if_neg (not_le.2 ha), sub_zero]
   split_ifs with ha'
   · exact (sub_le_sub_right (strictMono_subspace_rank.monotone (sup_le_sup_left (subspace_vector_image_mono _ le_top) _)) _).trans
       ((rank_sup_diff_le_of_le (h.chain_le_levelSubspace_of_le_neg hξ hStepNonneg i.isLt.le (by linarith)) (localFiltrationBoxDefect (fun j ↦ (v j i : K)) ⊤)).trans_eq (by rw [h.succ]))
   · rw [show scaledFiltrationCols n y ξ (.inr i) = 0 from rfl, zero_filtration_step,
-      if_neg (not_le.2 (by simp only [scaledShiftCols, elim_inr]; linarith))]
+      if_neg (not_le.2 (by simp [scaledShiftCols]
+                           linarith))]
     simp [localFiltrationBoxDefect]
 theorem subgrad_left_le_shifted_step_rank (j : ρ) : sh (.inl j) ≤ subspaceRank ((y j).step (b j - (ϑ * n + 1) / ξ)) := by
   refine (subgrad_le_of_step_shift_bound (g := fun a ↦ subspaceRank ((y j).step ((a - scaledShiftCols n b ξ ϑ (.inl j)) / ξ)))
@@ -616,9 +626,8 @@ theorem subgrad_left_le_shifted_step_rank (j : ρ) : sh (.inl j) ≤ subspaceRan
     (le_of_eq ?_)
   · have hb := step_col_defect_le_levelSubspace (.fromCols 1 v) (scaledFiltrationCols n y ξ) (scaledShiftCols n b ξ ϑ) a (.inl j)
     simp only [scaledFiltrationCols, elim_inl, smul_filtration_step hξ] at hb ⊢
-    exact rank_sup_col_defect_diff_le _ ((y j).anti (by gcongr; linarith)) hb
-  · congr 2
-    simp only [scaledShiftCols, elim_inl]
+    exact rank_sup_col_defect_diff_le _ ((y j).anti (by bound)) hb
+  · simp [scaledShiftCols]
     field_simp
     ring
 end SubspaceSpanChain
@@ -653,12 +662,12 @@ theorem sum_rel_chain_cutoff_le_rel_low {n : ℕ} {P : ℕ → T.Sub ρ} {V : Fi
     ∑ i : Fin n, T.rel (P (i + 1)) (T.truncateAtLevel ϑ (P i ⊔ V i)) ≤ T.rel B (low (P 0) V ϑ) := by
   have ho : T.o.pow ρ ∈ _ := ClosedSubspaceSystem.base_pow_mem_closed
   obtain ⟨F, hF⟩ : ∃ F : ℕ → T.Sub ρ, F = fun k ↦
-      low (P 0) V ϑ ⊔ (range k).sup fun j ↦ T.approx_tensor_pow (ϑ * ((j : ℝ) + 1)) (P (j + 1)) := ⟨_, rfl⟩
+      low (P 0) V ϑ ⊔ (range k).sup fun j ↦ T.approx_tensor_pow (ϑ * ((j : ℝ) + 1)) (P (j + 1)) := by simp
   have hFs (k : ℕ) : F (k + 1) = F k ⊔ T.approx_tensor_pow (ϑ * ((k : ℝ) + 1)) (P (k + 1)) := by
-    simp only [hF, range_add_one, sup_insert]
+    simp [hF, range_add_one]
     ac_rfl
   refine (sum_le_sum (g := fun i : Fin n ↦ T.rel (F (i + 1)) (F i)) fun i _ ↦ ?_).trans ?_
-  · have hi : (i : ℕ) < n := i.2
+  · have hi := i.2
     have : (((i : ℕ) : ℝ) + 1) ≤ n := by exact_mod_cast hi
     have hP' := (hP (i + 1)).1
     have h := (T.C ρ).sup_mem (hP i).1 (hV i)
@@ -669,22 +678,22 @@ theorem sum_rel_chain_cutoff_le_rel_low {n : ℕ} {P : ℕ → T.Sub ρ} {V : Fi
     refine (T.rel_eq_of_inf_eq ((inf_assoc _ _ _).symm.trans (congrArg (· ⊓ _) (inf_eq_left.2
       ((shift_le_shift_iff_closed _ hP' ho).2 (hP _).2.1))))).trans_le (T.rel_le_rel_of_right_ge _ ?_)
     rw [hF]
-    simp only [low]
     refine sup_le (sup_le (sup_le (le_sup_of_le_left (mono 0 i (Nat.zero_le _) hi.le))
       (Finset.sup_le fun j _ ↦ ?_)) (le_sup_of_le_right (le_sup_of_le_right (shift_anti_closed (by nlinarith) ho))))
       (Finset.sup_le fun j hj ↦ le_sup_of_le_left ((T.shift_le_self_of_nonneg _ (by positivity) _ (hP _).1).trans
         (mono _ _ (mem_range.1 hj) hi.le)))
     rcases lt_trichotomy (j : ℕ) i with h | h | h
     · exact le_sup_of_le_left ((T.shift_le_self_of_nonneg _ (by positivity) _ (hV j)).trans ((hColLeChainSucc j).trans (mono _ _ h hi.le)))
-    · obtain rfl : j = i := Fin.ext h
+    · obtain rfl := Fin.ext h
       exact le_sup_of_le_right le_sup_left
     · have : ((i : ℕ) : ℝ) + 1 ≤ (j : ℕ) := by exact_mod_cast h
       exact le_sup_of_le_right (le_sup_of_le_right (((shift_le_shift_iff_closed _ (hV j) ho).2
         ((hColLeChainSucc j).trans (hP _).2.1)).trans (shift_anti_closed (by nlinarith) ho)))
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ T.rel (F (i + 1)) (F i)) n, sum_rel_monotone_chain_eq_telescope _
-    (monotone_nat_of_le_succ fun k ↦ le_sup_left.trans (hFs k).ge) n, show F 0 = low (P 0) V ϑ by simp [hF], ← T.rel_sup_right_eq B]
-  exact T.rel_le_rel_of_left_le (by rw [hF]; exact sup_le le_sup_right (Finset.sup_le fun j hj ↦
-      le_sup_of_le_left (by exact_mod_cast hB (j + 1) (mem_range.1 hj)))) _
+    (monotone_nat_of_le_succ fun k ↦ le_sup_left.trans (hFs k).ge) n, show F 0 = low (P 0) V ϑ by simp_all, ← T.rel_sup_right_eq B]
+  exact T.rel_le_rel_of_left_le (by rw [hF]
+                                    exact sup_le le_sup_right (Finset.sup_le fun j hj ↦
+      le_sup_of_le_left (by grind))) _
 theorem col_defect_loc_le_loc_col_defect {M : RankedSubspaceSystem.{0} ℚ} (b : SaturatedSubspaceEmbedding M T) (v : ρ → ℤ) (U : M.Sub Unit) :
     (b.localSubspaceOrderHom U).localFiltrationBoxDefect v ≤ b.localSubspaceOrderHom (U.localFiltrationBoxDefect fun j ↦ (v j : ℚ)) :=
   b.map (of fun j _ ↦ v j) U
@@ -710,9 +719,12 @@ theorem exists_lub_of_parametric_range {s : FiltrationMatrixInput RichIndex ρ �
     (by simpa only [rk] using matrixFiltrationIntegrand_integrable Z.rep.mass hs.2 (fun i ↦ Z.F (s.x i)) s.β)
   have hC := D.R.T.lattice_le_closed ρ hn
   refine ⟨n, fun a ↦ sup.2.1 _ ⟨a, rfl⟩, ?_⟩
-  have le : matrixSupSubspace s.v (fun i ↦ D.R.T.approx_tensor_pow (-s.β i) (D.R.U (s.x i))) ≤ n := monomial_span_le_of_forall_map_le fun i ↦ by
+  have hM := D.R.T.toShiftedLatticeSystem.matrixSupSubspace_mem_lattice (full_col_rank_of_unit_cols hs.2)
+    fun i ↦ shift_mem_lattice (-s.β i) (D.R.mem_unit_sublattice (hs.1 i))
+  have e' := signedRelRank_eq_defect_sub hn hM
+  rw [signedRelRank, D.R.T.rel_eq_zero_of_le (monomial_span_le_of_forall_map_le fun i ↦ by
     have csup := D.R.unitSubspace_is_sup_shifted_limitStep isAdmissibleClass_finiteSupport (Z.model.isDominatedLocalValuation_prime hℓ).degree_bounds_at_two_thousand (Z.prime_delta_has_gaussian_pair_formula hℓ D.R) (hs.1 i)
-    simp only [← D.loc_step_eq_limit _ _ (hs.1 i)] at csup
+    simp [← D.loc_step_eq_limit _ _ (hs.1 i)] at csup
     have hn' := D.R.T.shift_mem_closed (s.β i) n hC
     rw [← approx_tensor_pow_col_defect_comm _ _ csup.1, ← shift_zero_closed hC, ← neg_add_cancel (s.β i), shift_add_closed _ _ hC,
       shift_le_shift_iff_closed _ (col_defect_mem_C _ csup.1) hn']
@@ -724,11 +736,7 @@ theorem exists_lub_of_parametric_range {s : FiltrationMatrixInput RichIndex ρ �
       shift_add_closed _ _ h, shift_le_shift_iff_closed _ (D.R.T.shift_mem_closed _ _ h) hC]
     refine ((shift_le_shift_iff_closed _ h (pure _).1.1).2 ((col_defect_loc_le_loc_col_defect D.localizationMorphism _ _).trans
       (D.localizationMorphism.localSubspaceOrderHom.monotone ?_))).trans (sup.2.1 _ ⟨_, rfl⟩)
-    simpa only [add_sub_cancel_right] using step_col_defect_le_levelSubspace s.v (fun i ↦ Z.F (s.x i)) s.β (b + s.β i) i
-  have hM := D.R.T.toShiftedLatticeSystem.matrixSupSubspace_mem_lattice (full_col_rank_of_unit_cols hs.2)
-    fun i ↦ shift_mem_lattice (-s.β i) (D.R.mem_unit_sublattice (hs.1 i))
-  have e' := signedRelRank_eq_defect_sub hn hM
-  rw [signedRelRank, D.R.T.rel_eq_zero_of_le le, toReal_zero, sub_zero, D.R.value s hs,
+    simpa only [add_sub_cancel_right] using step_col_defect_le_levelSubspace s.v (fun i ↦ Z.F (s.x i)) s.β (b + s.β i) i), toReal_zero, sub_zero, D.R.value s hs,
     e.trans ((integral_congr_ae (.of_forall rk)).trans (global_val_eq_int_matrix_degree hs).symm)] at e'
   rw [← e', ofReal_toReal (ne_top_of_le_ne_top (add_ne_top.2 ⟨(D.R.T.fin n hn).1, (D.R.T.fin _ hM).2⟩)
     (D.R.T.rel_triangle_bound _ _ _))]
@@ -746,8 +754,9 @@ def admissibleWeightSet (sh : κ → ℝ) : Set (Matrix ρ κ ℝ) :=
     ∀ i, ∑ j, w j i ≤ sh i}
 
 theorem isClosed_admissibleWeightSet (sh : κ → ℝ) : IsClosed (admissibleWeightSet v sh) := by
-  simp only [admissibleWeightSet, setOf_and, setOf_forall]
-  repeat' first | apply IsClosed.inter | (apply isClosed_iInter; intro) | (apply isClosed_le <;> fun_prop) | (apply isClosed_eq <;> fun_prop)
+  simp [admissibleWeightSet, setOf_and, setOf_forall]
+  repeat' first | apply IsClosed.inter | (apply isClosed_iInter
+                                          intro) | (apply isClosed_le <;> fun_prop) | (apply isClosed_eq <;> fun_prop)
 theorem isCompact_admissibleWeightSet (sh : κ → ℝ) : IsCompact (admissibleWeightSet v sh) :=
   (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset (isClosed_admissibleWeightSet v sh) fun w hw j _ i _ ↦ ⟨hw.1 j i,
     (single_le_sum (fun i _ ↦ hw.1 j i) (mem_univ i)).trans (hw.2.2.1 j).le⟩
@@ -769,7 +778,7 @@ theorem exists_admissible_weight_entropy_sup {A : Type*} [Nonempty A] {sh : κ �
     have hClosedApproxSet (n) : IsClosed (t n) := (isClosed_admissibleWeightSet v _).inter (isClosed_le
       continuous_const ((continuous_ofReal.comp (continuous_matrix_entropy_bound v)).add continuous_const))
     obtain ⟨w, hw⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed t
-      (fun n w ⟨⟨h0, h1, h2, h3⟩, h4⟩ ↦ have hle := Nat.one_div_le_one_div (α := ℝ) n.le_succ
+      (fun n w ⟨⟨h0, h1, h2, h3⟩, h4⟩ ↦ have hle := by bound
         ⟨⟨h0, h1, h2, fun i ↦ (h3 i).trans (by linarith)⟩,
         h4.trans (add_le_add le_rfl (ofReal_le_ofReal hle))⟩)
       (fun n ↦ h a _ (by positivity))
@@ -845,7 +854,7 @@ theorem ShuktaConstructionData.exists_adelic_chain_entropy_bound (Z : ShuktaCons
         ((D ℓ).localizationMorphism.localSubspaceOrderHom (S i) ⊔ SubspaceSystem.Sub.localFiltrationBoxDefect (fun j => v j i) (D ℓ).R.T.o) ≤
       ENNReal.ofReal (weightedLogEntropy (Matrix.fromCols (1 : Matrix ρ ρ ℤ) v) w) := by
   choose x b hx hxb using hU
-  obtain rfl : U = fun j ↦ (Z.F (x j)).step (b j) := funext hxb
+  obtain rfl := funext hxb
   have h : SubspaceSpanChain (fun j ↦ Z.F (x j)) b v S := ⟨h0.trans (box_subspace_eq_int_comb_one _), hS, hn⟩
   obtain ⟨w, hw, hd⟩ := exists_admissible_weight_entropy_sup (v := fromCols 1 v) (h.sum_chain_rank_increments_eq_card Z.rep.mass).le
     (fun a : Finset Nat.Primes × ℝ ↦ ∑ ℓ ∈ a.1, ENNReal.ofReal (log ℓ) * shiftedChainDefectSum (D ℓ) v S (exp a.2)) fun a ε hε ↦ by
@@ -905,17 +914,15 @@ theorem ShuktaConstructionData.exists_adelic_chain_entropy_bound (Z : ShuktaCons
             D.R.T.approx_tensor_pow (exp t * b j) (D.R.U ((x j).scaleFiltration (exp t))) with hA₁
           set A₂ := matrixSupSubspace v fun i : Fin n ↦ D.R.T.approx_tensor_pow (ϑ * ((i : ℕ) + 1)) D.R.T.o with hA₂
           set L := low (D.localizationMorphism.localSubspaceOrderHom (S 0)) (fun i : Fin n ↦ localFiltrationBoxDefect (fun j ↦ v j i) D.R.T.o) ϑ
-          have hColPartLeOPow : A₂ ≤ D.R.T.o.pow ρ := monomial_span_le_of_forall_map_le fun i ↦ (vector_image_le_coordinate_pow _ _).trans
-            ((ClosedSubspaceSystem.shift_pow_closed _ base_pow_mem_closed).symm.le.trans (D.R.T.shift_le_self_of_nonneg _ (by positivity) _ ClosedSubspaceSystem.base_pow_mem_closed))
-          have hColPartLeLow : A₂ ≤ L := monomial_span_le_of_forall_map_le fun i ↦ by
-            rw [← approx_tensor_pow_col_defect_comm _ _ base_pow_mem_closed]
-            exact le_sup_of_le_left (le_sup_of_le_right (le_sup_of_le (mem_univ i) le_rfl))
           calc _ = D.R.T.rel ((A₁ ⊔ A₂) ⊓ D.R.T.o.pow ρ) L := by
                 congr 2
                 refine (AdelicEntropyBound.matrixSup_fromCols_elim _ _ _).trans ?_
                 simp [s, hA₁, hA₂, presentedSubspaceSystem, scaledShiftCols, D.R.U_zero]
             _ = D.R.T.rel (matrixSupSubspace 1 fun j ↦ D.R.approxStep (x j) (b j) t) L := by
-                rw [sup_comm, sup_inf_assoc_of_le _ hColPartLeOPow, D.R.T.rel_sup_eq_of_le hColPartLeLow, hA₁, int_comb_one_inf_pow_eq]
+                rw [sup_comm, sup_inf_assoc_of_le _ (monomial_span_le_of_forall_map_le fun i ↦ (vector_image_le_coordinate_pow _ _).trans
+            ((ClosedSubspaceSystem.shift_pow_closed _ base_pow_mem_closed).symm.le.trans (D.R.T.shift_le_self_of_nonneg _ (by positivity) _ ClosedSubspaceSystem.base_pow_mem_closed))), D.R.T.rel_sup_eq_of_le (monomial_span_le_of_forall_map_le fun i ↦ by
+            rw [← approx_tensor_pow_col_defect_comm _ _ base_pow_mem_closed]
+            exact le_sup_of_le_left (le_sup_of_le_right (le_sup_of_le (mem_univ i) le_rfl))), hA₁, int_comb_one_inf_pow_eq]
                 rfl
             _ ≤ _ := (AdelicEntropyBound.rel_int_comb_le_sum_rel _ _ _ _).trans (sum_le_sum fun j _ ↦ by
                 refine (D.R.T.rel_le_rel_of_right_ge _ ?_).trans
@@ -947,10 +954,14 @@ namespace ValuedFiltration
 variable {L : Type*} [NormalizedCompleteValuedLattice L] (y y' : ValuedFiltration L)
 theorem filtration_mean_modular : (y ⊔ y').slopeMoment + (y ⊓ y').slopeMoment = y.slopeMoment + y'.slopeMoment := by
   simp only [slope_moment_eq_integral_strict_center, ← integral_add (integrable_val_step_sub_strict_baseline _) (integrable_val_step_sub_strict_baseline _)]
-  congr 1 with a; simp only [step_sup_filtrations, step_inf_filtrations]; linarith [ContinuousValuedLattice.val_sup_add_val_inf (y.step a) (y'.step a)]
+  congr 1 with a
+  simp 
+  linarith [ContinuousValuedLattice.val_sup_add_val_inf (y.step a) (y'.step a)]
 
 theorem filtration_sup_inf_zero_distrib : (y ⊔ y') ⊓ 0 = y ⊓ 0 ⊔ y' ⊓ 0 := by
-  ext a; simp only [step_inf_filtrations, step_sup_filtrations, zero_filtration_step]; split_ifs <;> simp
+  ext a
+  simp [step_inf_filtrations, zero_filtration_step]
+  aesop
 end ValuedFiltration
 
 namespace ClosedSubspaceSystem
@@ -968,8 +979,8 @@ namespace SaturatedSubspaceEmbedding
 open ClosedSubspaceSystem
 variable {M : RankedSubspaceSystem.{0} ℚ} {T : ClosedSubspaceSystem} (b : SaturatedSubspaceEmbedding M T)
 
-private theorem local_subspace_mem_closed (S : M.Sub Unit) : b.localSubspaceOrderHom S ∈ T.C Unit := (b.pure S).1.1
-private theorem local_subspace_le_base (S : M.Sub Unit) : b.localSubspaceOrderHom S ≤ T.o := (b.pure S).1.2.1.trans_eq (ClosedSubspaceSystem.subspace_pow_unit_eq _)
+private theorem local_subspace_mem_closed S : b.localSubspaceOrderHom S ∈ T.C Unit := (b.pure S).1.1
+private theorem local_subspace_le_base S : b.localSubspaceOrderHom S ≤ T.o := (b.pure S).1.2.1.trans_eq (ClosedSubspaceSystem.subspace_pow_unit_eq _)
 
 def IsShiftedFiltrationSup (y : M.F) (n : T.Sub Unit) : Prop := T.IsClosedSup (range fun β ↦ T.approx_tensor_pow (-β) (b.localSubspaceOrderHom (y.step β))) n
 
@@ -977,12 +988,14 @@ variable {b} {y y' : M.F} {n n' : T.Sub Unit}
 
 theorem IsShiftedFiltrationSup.mono (h : b.IsShiftedFiltrationSup y n) (h' : b.IsShiftedFiltrationSup y' n') (le : y ≤ y') : n ≤ n' :=
   h.2.2 n' h'.1 <| by
-    rintro _ ⟨β, rfl⟩; exact ((shift_le_shift_iff_closed _ (b.local_subspace_mem_closed _) (b.local_subspace_mem_closed _)).2 (b.localSubspaceOrderHom.mono (le β))).trans (h'.2.1 _ ⟨β, rfl⟩)
+    rintro _ ⟨β, rfl⟩
+    exact ((shift_le_shift_iff_closed _ (b.local_subspace_mem_closed _) (b.local_subspace_mem_closed _)).2 (b.localSubspaceOrderHom.mono (le β))).trans (h'.2.1 _ ⟨β, rfl⟩)
 
 theorem IsShiftedFiltrationSup.translateLevels (h : b.IsShiftedFiltrationSup y n) (c : ℝ) : b.IsShiftedFiltrationSup (y.translateLevels c) (T.approx_tensor_pow (-c) n) := by
   have hc := b.local_subspace_mem_closed
   have e β : T.approx_tensor_pow (-β) (b.localSubspaceOrderHom ((y.translateLevels c).step β)) = T.approx_tensor_pow (-c) (T.approx_tensor_pow (-(β - c)) (b.localSubspaceOrderHom (y.step (β - c)))) := by
-    rw [step_translate_levels, ← shift_add_closed _ _ (hc _)]; congr 1; ring
+    rw [step_translate_levels, ← shift_add_closed _ _ (hc _)]
+    ring
   have hB {B} (hB : B ∈ T.C Unit) := T.shift_mem_closed c B hB
   refine ⟨T.shift_mem_closed _ n h.1, ?_, fun B hB' ub ↦ ?_⟩
   · rintro _ ⟨β, rfl⟩
@@ -1004,30 +1017,41 @@ variable (b) in
 theorem exists_local_lub_and_degree_eq_mean (y : M.F) : ∃ n ∈ T.L Unit, b.IsShiftedFiltrationSup y n ∧ T.integerMatrixDegreeDefect n = y.slopeMoment := by
   have f : (fun β ↦ T.endomorphismRank (b.localSubspaceOrderHom (y.step β)) - if β < 0 then (card Unit : ℝ) else 0) =
       fun β ↦ val (y.step β) - if β < 0 then Shukta.totalValuation (M.Sub Unit) else 0 := by
-    funext β; rw [(b.pure _).2, ← lattice_val_eq_subspace_rank, total_valuation_eq_total_mass, hm, card_unit, Nat.cast_one]
+    funext β
+    rw [(b.pure _).2, ← lattice_val_eq_subspace_rank, total_valuation_eq_total_mass, hm, card_unit, Nat.cast_one]
   obtain ⟨n, hn, hj, e⟩ := exists_lattice_closedSup_integral (fun β ↦ (b.pure (y.step β)).1)
-    (fun β β' h ↦ b.localSubspaceOrderHom.mono (y.anti h)) (by rw [f]; exact y.integrable_val_step_sub_strict_baseline)
+    (fun β β' h ↦ b.localSubspaceOrderHom.mono (y.anti h)) (by rw [f]
+                                                               exact y.integrable_val_step_sub_strict_baseline)
   exact ⟨n, hn, hj, by rw [e, f, ← slope_moment_eq_integral_strict_center]⟩
 
 theorem IsShiftedFiltrationSup.stepBoxUnion_mem_sublattice (h : b.IsShiftedFiltrationSup y n) : n ∈ T.L Unit ∧ T.integerMatrixDegreeDefect n = y.slopeMoment := by
   obtain ⟨n', hn', h', e⟩ := exists_local_lub_and_degree_eq_mean b hm y
-  rw [le_antisymm (h.2.2 _ h'.1 h'.2.1) (h'.2.2 _ h.1 h.2.1)]; exact ⟨hn', e⟩
+  rw [le_antisymm (h.2.2 _ h'.1 h'.2.1) (h'.2.2 _ h.1 h.2.1)]
+  simp_all
 
 theorem IsShiftedFiltrationSup.degree_inf_o_eq_inf_zero_mean (h : b.IsShiftedFiltrationSup y n) : T.integerMatrixDegreeDefect (n ⊓ T.o) = (y ⊓ 0).slopeMoment := by
   have ho : T.o ∈ T.C Unit := AdelicEntropyBound.base_pow_mem_closed
   have term β : T.approx_tensor_pow (-β) (b.localSubspaceOrderHom ((y ⊔ 0).step β)) =
       if β ≤ 0 then T.approx_tensor_pow (-β) T.o else T.approx_tensor_pow (-β) (b.localSubspaceOrderHom (y.step β)) := by
-    rw [step_sup_filtrations, zero_filtration_step]; split_ifs <;> simp [b.local_subspace_map_top hm, ClosedSubspaceSystem.subspace_pow_unit_eq]
+    rw [step_sup_filtrations, zero_filtration_step]
+    split_ifs <;> simp [b.local_subspace_map_top hm, ClosedSubspaceSystem.subspace_pow_unit_eq]
   have hz : b.IsShiftedFiltrationSup (y ⊔ 0) (n ⊔ T.o) := by
     refine ⟨(T.C Unit).sup_mem h.1 ho, ?_, fun B hB ub ↦ sup_le (h.2.2 B hB ?_) ?_⟩
-    · rintro _ ⟨β, rfl⟩; simp only [term]; split_ifs
+    · rintro _ ⟨β, rfl⟩
+      simp only [term]
+      split_ifs
       exacts [(T.shift_le_self_of_nonneg _ (by linarith) _ ho).trans le_sup_right, (h.2.1 _ ⟨β, rfl⟩).trans le_sup_left]
-    · rintro _ ⟨β, rfl⟩; have := ub _ ⟨β, rfl⟩; simp only [term] at this; split_ifs at this
+    · rintro _ ⟨β, rfl⟩
+      have := ub _ ⟨β, rfl⟩
+      simp only [term] at this
+      split_ifs at this
       exacts [((shift_le_shift_iff_closed _ (b.local_subspace_mem_closed _) ho).2 (b.local_subspace_le_base _)).trans this, this]
     · simpa [shift_zero_closed ho] using (term 0).symm.trans_le (ub _ ⟨0, rfl⟩)
   have e := defect_sup_add_inf (h.stepBoxUnion_mem_sublattice hm).1 origin_mem_unit_lattice
   have := filtration_mean_modular y 0
-  rw [(hz.stepBoxUnion_mem_sublattice hm).2, (h.stepBoxUnion_mem_sublattice hm).2, defect_base_pow_eq_zero] at e; rw [slope_moment_zero] at this; linarith
+  rw [(hz.stepBoxUnion_mem_sublattice hm).2, (h.stepBoxUnion_mem_sublattice hm).2, defect_base_pow_eq_zero] at e
+  rw [slope_moment_zero] at this
+  linarith
 
 theorem IsShiftedFiltrationSup.meet_closed (h : b.IsShiftedFiltrationSup y n) (h' : b.IsShiftedFiltrationSup y' n') (e : (y ⊔ y').slopeMoment ≤ T.integerMatrixDegreeDefect (n ⊔ n')) :
     b.IsShiftedFiltrationSup (y ⊓ y') (n ⊓ n') := by
@@ -1036,14 +1060,13 @@ theorem IsShiftedFiltrationSup.meet_closed (h : b.IsShiftedFiltrationSup y n) (h
   obtain ⟨l', d'⟩ := h'.stepBoxUnion_mem_sublattice hm
   have mod := defect_sup_add_inf l l'
   have := filtration_mean_modular y y'
-  rw [d, d'] at mod
   rwa [← eq_of_le_of_defect_le_closed hm' ((T.L Unit).inf_mem l l')
-    (le_inf (hj.mono h inf_le_left) (hj.mono h' inf_le_right)) (by rw [e']; linarith)]
+    (le_inf (hj.mono h inf_le_left) (hj.mono h' inf_le_right)) (by linarith)]
 
 theorem IsShiftedFiltrationSup.loc_step_zero_sup_le_inf_o_sup (h : b.IsShiftedFiltrationSup y n) (h' : b.IsShiftedFiltrationSup y' n')
     (e : (y ⊔ y').slopeMoment ≤ T.integerMatrixDegreeDefect (n ⊔ n')) : b.localSubspaceOrderHom (y.step 0 ⊔ y'.step 0) ≤ n ⊓ T.o ⊔ n' ⊓ T.o := by
   obtain ⟨N, hN, hj, -⟩ := exists_local_lub_and_degree_eq_mean b hm (y ⊔ y')
-  have ho {x} (hx : x ∈ T.L Unit) : x ⊓ T.o ∈ T.L Unit := (T.L Unit).inf_mem hx origin_mem_unit_lattice
+  have ho {x} (hx : x ∈ T.L Unit) := (T.L Unit).inf_mem hx origin_mem_unit_lattice
   have l := ho (h.stepBoxUnion_mem_sublattice hm).1
   have l' := ho (h'.stepBoxUnion_mem_sublattice hm).1
   have m1 := defect_sup_add_inf l l'
@@ -1052,14 +1075,15 @@ theorem IsShiftedFiltrationSup.loc_step_zero_sup_le_inf_o_sup (h : b.IsShiftedFi
   rw [← filtration_sup_inf_zero_distrib, inf_inf_inf_comm, inf_idem] at this
   rw [eq_of_le_of_defect_le_closed ((T.L Unit).sup_mem l l') (ho hN)
     (sup_le (inf_le_inf_right _ (h.mono hj le_sup_left)) (inf_le_inf_right _ (h'.mono hj le_sup_right)))
-    (by rw [hj.degree_inf_o_eq_inf_zero_mean hm]; linarith), ← step_sup_filtrations]
+    (by rw [hj.degree_inf_o_eq_inf_zero_mean hm]
+        linarith), ← step_sup_filtrations]
   exact le_inf (by simpa [shift_zero_closed (b.local_subspace_mem_closed _)] using hj.2.1 _ ⟨0, rfl⟩) (b.local_subspace_le_base _)
 end SaturatedSubspaceEmbedding
 namespace ShuktaConstructionData
 
 private theorem global_pairInput_eq_sup_shift_mean (Z : ShuktaConstructionData) {x x' : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) (β β' : ℝ) :
     Z.J (pairInput x β x' β') = ((Z.F x).translateLevels β ⊔ (Z.F x').translateLevels β').slopeMoment := by
-  have statusFlagWeight : HasStdBasisCols (pairInput x β x' β').v := fun _ ↦ ⟨false, fun _ ↦ by simp [pairInput]⟩
+  have statusFlagWeight : HasStdBasisCols (pairInput x β x' β').v := fun _ ↦ ⟨false, fun _ ↦ rfl⟩
   rw [← Z.rep.deg _ (pairInput_valid hx hx' β β'), integralDegreeFunctional_eq_degree, matrixFiltrationDegree_eq_shifted_zero Z.rep.mass statusFlagWeight,
     matrixFiltrationDegree_eq_mean Z.rep.mass statusFlagWeight]
   congr 1 with b
@@ -1095,7 +1119,7 @@ private theorem loc_step_sup_le_approxStep_sup {x x' : IndexedPartitionFiltratio
   have hX' := isAdmissibleClass_finiteSupport.scale hx' (exp_pos t)
   have h := ((unitSubspace_is_local_lub hℓ D hX).translateLevels (-(exp t * b))).loc_step_zero_sup_le_inf_o_sup Z.rep.mass
     ((unitSubspace_is_local_lub hℓ D hX').translateLevels (-(exp t * b'))) (eval_sup_shift_eq hℓ D hX hX' _ _).ge
-  simp only [step_translate_levels, zero_sub, neg_neg, step_eq hx, step_eq hx'] at h
+  simp [step_translate_levels, neg_neg, step_eq hx, step_eq hx'] at h
   exact h.trans (sup_le_sup (inf_comm _ _).le (inf_comm _ _).le)
 
 /-- The prime localization morphism preserves binary joins of filtration steps exactly. -/
@@ -1125,8 +1149,7 @@ theorem prime_local_rank_power_invariant {m : ℕ} (c : ReplicationScheme m) {ρ
     (Z.prime_delta_has_gaussian_pair_formula hℓ D.R) x₀ x₁ (fun o ↦ o.rec isAdmissibleClass_finiteSupport.zero fun i ↦ (c.hasFiniteSupport_replication_pow (h i)).2)
     (fun o ↦ o.rec isAdmissibleClass_finiteSupport.zero fun i ↦ (c.hasFiniteSupport_replication_pow (h i)).1) ⟨none, rfl, rfl⟩ 1 one_pos
     ?_ v some a zero_le_one
-  · simp only [one_mul] at key
-    exact key
+  · aesop
   intro ρ' κ' _ _ _ v' a' ξ β hξ hv'
   let y := fun i j ↦ ((a' i).elim inducedConstruction fun k ↦ x k j).scaleFiltration (ξ i)
   have hy i j : (y i j).IsSupportedFiltration (c.I j) := by
@@ -1135,7 +1158,7 @@ theorem prime_local_rank_power_invariant {m : ℕ} (c : ReplicationScheme m) {ρ
     exacts [isSupported_zeroFiltration, h _ j]
   have e i : (x₁ (a' i)).scaleFiltration (ξ i) = c.pow (y i) ∧
       (x₀ (a' i)).scaleFiltration (ξ i) = listAddFiltration (List.ofFn (y i)) := by
-    simp only [x₀, x₁, y]
+    simp [x₀, x₁, y]
     cases a' i <;>
       simp only [Option.elim, zeroFiltration_scale_eq (hξ i), c.replication_pow_zero, c.replication_pow_scale_comm (hξ i),
         and_self]
@@ -1179,10 +1202,10 @@ theorem PreservesPairInfRank.flat_locus_smul_directions {x y : ValuedFiltration 
   rcases eq_or_ne t 0 with rfl | t0
   · simp only [smul_eq_act_on_filtration, step_scale_filtration, ↓reduceIte, step_const_cut]
     split_ifs
-    · rw [ht, top_inf_eq, top_inf_eq, statusFlagWeight]
+    · simp_all
     · rw [map_bot_of_val_preserving f statusFlagWeight, bot_inf_eq, bot_inf_eq, NormalizedCompleteValuedLattice.val_bot, NormalizedCompleteValuedLattice.val_bot]
   · rw [smul_filtration_step t0]
-    exact h _ b
+    aesop
 end ValuedFiltration
 
 namespace FilteredSubspaceSystem
