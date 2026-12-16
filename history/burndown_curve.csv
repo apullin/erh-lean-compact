@@ -1,0 +1,29 @@
+timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
+2026-12-15T06:21:18Z,r00,3707,513631,8765469,0,"Original ERH import cone (3,707 modules), no-op build verified, axioms std-3"
+2026-12-15T06:41:03Z,r01,3707,487797,8296212,-469257,"C1 prune (1,805 chunks) + M89921/M29129 golfs + 616 scout renames + 78 module moves; build 1,114 s, axioms std-3"
+2026-12-15T07:09:14Z,r02,3266,423715,7133577,-1162635,"Kernel+ilean liveness prune: 3,294 dead chunks, 428 empty modules + 13 off-cone; build 901 s, axioms std-3"
+2026-12-15T07:41:38Z,r03,3265,432993,7120578,-12999,"All 35,964 remaining identifier tokens named (bijection, 9,903 docstrings) + prune pass 2; obf ids 35,962 -> 2 (alias only); axioms std-3 for both handles"
+2026-12-15T07:47:39Z,r04,3265,432274,7092607,-27971,"Golf wave 1: M61013 -70%, M98603 -58%, M65999 -46%, M27676 -40% (headers byte-identical); build 263 s, axioms std-3"
+2026-12-15T08:55:21Z,r05,3265,431217,7060464,-32143,"Golf wave 2: 7 modules (M92599 -83%, M08527 -69%, PrimeSumSmoothing -58%, ...); axioms std-3"
+2026-12-15T12:16:07Z,r06,299,428699,7012564,-47900,"Coalesced 3,265 -> 299 semantic modules (0 M#####), 16 areas; 44 exact-visibility repairs; golf w3/w4 (17 modules); 175 naming-QA renames; axioms std-3"
+2026-12-15T12:18:13Z,r07,299,428699,7012564,0,Spine conclusion module -> ZeroFree.HalfPlaneTheorem; README narrative chapter order; axioms std-3
+2026-12-15T14:21:18Z,r08,299,427823,6988313,-24251,Block-level golf on coalesced modules: 5 blocks (-50..-74%) + 1 singleton; below 7.0M tokens; axioms std-3
+2026-12-15T15:01:18Z,r09,299,427581,6978264,-10049,"Golf batch: IntervalShearData block -36%, SingleDigitSystems -42%, PrimePowerWindows -26%; axioms std-3"
+2026-12-15T15:23:01Z,r10,299,427197,6970020,-8244,"Block golf: LocalShearTransfer -71%, DivisorInterpolation -40%, ActiveSupportCompression -19%; axioms std-3"
+2026-12-15T15:51:36Z,r11,299,426828,6960971,-9049,"Golf: TiledProfileAssembly block -69%, ConstantMassInvariance -59%, GeodesicDistanceSpectrum block -12%; axioms std-3"
+2026-12-15T16:28:31Z,r12,299,426442,6949777,-11194,"Golf: ProjectivePairLowerBound -89%, NodeEnergyBounds -69% (), ThreeNodeBumps block -45%; axioms std-3"
+2026-12-15T17:12:58Z,r13,299,426075,6939587,-10190,"Golf: ExactShiftedPairings -73%, TruncationAndStability block -72%, PartitionedKernels block -57%; axioms std-3"
+2026-12-15T17:35:38Z,r14,299,425442,6922509,-17078,"Golf: 5 blocks (-36..-71%), -17,078 tokens; axioms std-3"
+2026-12-15T17:56:49Z,r15,299,423010,6880781,-41728,"Audit-driven refactors: PrimeComponents -59%, RationalMatrixBounds -22% (API types identical); axioms std-3"
+2026-12-15T18:17:12Z,r16,299,422399,6861675,-19106,"Golf: 6 blocks (-41..-75%), -19,106 tokens; axioms std-3"
+2026-12-15T19:34:53Z,r17,299,411594,6661178,-200497,"7 whole-file refactors (-23..-53% each, API types identical) + 1 golf block: -200.5K tokens; axioms std-3"
+2026-12-15T19:51:46Z,r18,299,407334,6569267,-91911,"4 whole-file refactors (-19..-56% each, API types identical; 2 implicit @[simp] lemmas restored); axioms std-3"
+2026-12-15T20:07:41Z,r19,299,407334,6569267,0,"Renamed the 4 non-[vw] obfuscated tokens (o097893, o153732, f670928 split per constant, n746359) + GeodesicDistanceAxioms; axioms std-3"
+2026-12-15T20:46:17Z,r20,299,403555,6466016,-103251,"36 block-golf block-golf results (31 modules, non-NFT): -103K tokens; axioms std-3"
+2026-12-15T21:43:11Z,r21,299,400471,6405365,-60651,"4 whole-file refactors (AdjustedDegreeAssembly -41%, PlaneNormLimits -19%, BinaryPartitionLifts -16%, CombinedDigitReductions -13%); axioms std-3"
+2026-12-15T22:44:35Z,r22,299,394306,6328250,-77115,dead-code prune (82 dead chunks) + 6 block-golf blocks + 10 salvaged refactors; axioms std-3
+2026-12-15T23:35:41Z,r23,299,382093,6170376,-157874,"14 refactors (BalancedProfiles -25K, ShiftStepBounds -21K, TiledWindowSums -21K, TrimmedWeights -15K, ...); 1 macro-referenced lemma restored; axioms std-3"
+2026-12-16T00:37:23Z,r24,299,374544,6064546,-105830,10 refactors (feeder wave 1) + 11 swept modules; 1 discharger-referenced lemma restored; axioms std-3
+2026-12-16T01:22:06Z,r25,299,363992,5934075,-130471,15 refactors (feeder wave 2 + 3 repaired) + 21 swept modules; CatZeroSpaces reverted (namespace move shadowed truncateRange); axioms std-3
+2026-12-16T02:48:44Z,r26,299,356137,5819104,-114971,12 refactors (11 recovered after an in-place script edit) + 71 small-module sweeps + 1 MetaGolfer; axioms std-3
+2026-12-16T03:28:45Z,r27,299,348401,5694889,-124215,14 refactors (wave 4) + 74 swept modules + 4 MetaGolfer; axioms std-3
