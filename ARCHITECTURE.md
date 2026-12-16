@@ -1,6 +1,6 @@
-# Architecture and Module Map (`r30`)
+# Architecture and Module Map (`r31`)
 
-The `ERH` import cone (`3,707` scrambled `M#####.lean` shards) has been pruned and coalesced into `299` named modules (`5,457,830` tokens) across 16 mathematical chapters in dependency order.
+The `ERH` import cone (`3,707` scrambled `M#####.lean` shards) has been pruned and coalesced into `299` named modules (`5,333,470` tokens) across 16 mathematical chapters in dependency order.
 
 ## Chapters (narrative order; modules within an area in dependency order)
 

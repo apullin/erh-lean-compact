@@ -30,3 +30,4 @@ timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
 2026-12-16T04:12:52Z,r28,299,344476,5630841,-64048,"8 refactors (QuarticSmoothing -17K, CombinedDigitReductions -17K, ...) + 3 MetaGolfer; MeasuredCells reverted (def body change); axioms std-3"
 2026-12-16T04:53:11Z,r29,299,337968,5549542,-81299,15 refactors (wave 5 + repaired holds) + MetaGolfer LatticeDegrees; axioms std-3
 2026-12-16T05:20:40Z,r30,299,331935,5457830,-91712,14 refactors (wave 6) + 6 MetaGolfer results; axioms std-3
+2026-12-16T05:37:10Z,r31,299,324548,5333470,-124360,merge 5-pass NumberFieldTransfer chapter (22 files; 3 cross-boundary lemma repairs); axioms std-3
