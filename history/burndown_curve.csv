@@ -28,3 +28,4 @@ timestamp_utc,milestone,files,lines,tokens,delta_tokens,note
 2026-12-16T02:48:44Z,r26,299,356137,5819104,-114971,12 refactors (11 recovered after an in-place script edit) + 71 small-module sweeps + 1 MetaGolfer; axioms std-3
 2026-12-16T03:28:45Z,r27,299,348401,5694889,-124215,14 refactors (wave 4) + 74 swept modules + 4 MetaGolfer; axioms std-3
 2026-12-16T04:12:52Z,r28,299,344476,5630841,-64048,"8 refactors (QuarticSmoothing -17K, CombinedDigitReductions -17K, ...) + 3 MetaGolfer; MeasuredCells reverted (def body change); axioms std-3"
+2026-12-16T04:53:11Z,r29,299,337968,5549542,-81299,15 refactors (wave 5 + repaired holds) + MetaGolfer LatticeDegrees; axioms std-3

@@ -12,7 +12,7 @@ public import Valuation.Routing.BatchWidthAmplification
 section
 @[expose] public section
 
-namespace Shukta.ValuationConstructions.ValuationContraction
+namespace Shukta.ValuationConstructions
 open Finset FiniteContractionCombinatorics Classical
 open TensorRestrictionTheory (BinaryCube)
 open W (F)
@@ -21,6 +21,7 @@ open Fintype (card)
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 noncomputable section
+namespace ValuationContraction
 open HasWeakValuationReduction
 
 /-- Requires routes of a fixed duration with bounds on squared edge congestion and terminal fiber counts. -/
@@ -95,23 +96,7 @@ theorem has_weak_valuation_reduction : HasWeakValuationReduction := fun C => ⟨
   obtain ⟨g, m, c₀, hb⟩ := exists_bounded_cube_routing hk
   exact ⟨_, weak_reduction_of_bounded_transport hb hβ hC⟩⟩
 
-end
-end Shukta.ValuationConstructions.ValuationContraction
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions
-open Finset FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Comp (DependsOnSingleBit binaryDigitsToNat natToBinaryDigits binary_digits_to_nat_of_nat binary_digits_to_nat_lt_two_pow binary_digits_to_nat_injective binary_digits_to_nat_eq_sum)
-open Fintype (card)
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
-noncomputable section
+end ValuationContraction
 
 open ValuationContraction
 
@@ -187,15 +172,6 @@ def HasLevelExtensionGadget (a e K n₀ : ℕ) : Prop := ∀ (baseValuation : Va
 private lemma one_le_polylog_factor (w : ℕ) : 1 ≤ subspaceRank w := by
   unfold subspaceRank; exact Nat.one_le_pow _ _ (Nat.succ_pos _)
 
-/-- Predicate asserting the existence of bounded pairs (φ₁, φ₂) realizing both core oracle properties for a permutation family. -/
-private def HasDualOracleFuncs {H G : Type} [Fintype H] [Fintype G] [AddCommGroup H] (fl : G → Equiv.Perm H)
-    (β ld K n₀ : ℕ) : Prop :=
-  ∀ D l C C' n : ℕ, 1 ≤ C → K * C ≤ C' → n₀ * (C + C') ^ 3 ≤ n → n ∣ 2 ^ l → K * n ≤ 2 ^ l → K * (C + C') * n ≤ D →
-    ∃ (a₁ a₂ : ℕ) (φ₁ : (Fin a₁ → F) → SignType × ℤ) (φ₂ : (Fin a₂ → F) → SignType × ℤ), a₁ + a₂ ≤ K * n ∧
-      (∀ v, |(φ₁ v).2| ≤ D) ∧ (∀ v, |(φ₂ v).2| ≤ D) ∧ ∀ (V : Val) (j : ℕ), V.HasValuationTableEntry j φ₁ → V.HasValuationTableEntry j φ₂ →
-        @HasBoundedFourCycleOracle V D j (mkCoreParams K C C' l) l (K * 2 ^ l * subspaceRank (2 ^ l)) ∧
-          @HasBoundedTranslationOracle V D j (mkCoreParams K C C' l) l (K * 2 ^ l * subspaceRank (2 ^ l)) _ _ _ _ _ fl β ld
-
 /-- Auxiliary natural-number inequality (C + C' + b) * n ≤ D from 1 ≤ C, 1 + b ≤ K, and K * (C + C') * n ≤ D. -/
 private lemma add_add_mul_le_denom {K C C' b n D : ℕ} (hC : 1 ≤ C) (hK : 1 + b ≤ K) (hD : K * (C + C') * n ≤ D) :
     (C + C' + b) * n ≤ D := by
@@ -204,10 +180,7 @@ private lemma add_add_mul_le_denom {K C C' b n D : ℕ} (hC : 1 ≤ C) (hK : 1 +
 
 /-- Auxiliary natural-number inequality c * (C + b) ≤ K * C from 1 ≤ C and c * (1 + b) ≤ K. -/
 private lemma mul_add_le_mul_of_le {c K C b : ℕ} (hC : 1 ≤ C) (hK : c * (1 + b) ≤ K) : c * (C + b) ≤ K * C := by
-  have h1 : C + b ≤ (1 + b) * C := by nlinarith
-  calc c * (C + b) ≤ c * ((1 + b) * C) := Nat.mul_le_mul_left _ h1
-    _ = c * (1 + b) * C := by ring
-    _ ≤ K * C := Nat.mul_le_mul_right _ hK
+  nlinarith [Nat.mul_le_mul_right C hK, Nat.mul_le_mul_left (c * b) hC]
 
 /-- Derives the first core oracle property HasBoundedFourCycleOracle for mkCoreParams from a gadget function φ. -/
 private lemma oracle_one_of_gadget {fourCycleGadgetConstant β K C C' n l D j : ℕ} {φ} (h : IsUniformFourCycleGadget 4 fourCycleGadgetConstant C C' β n φ) (hC : 1 ≤ C)
@@ -218,10 +191,7 @@ private lemma oracle_one_of_gadget {fourCycleGadgetConstant β K C C' n l D j : 
   have hq := h.2 V D j (2 ^ l) 4 hV (add_add_mul_le_denom hC (by omega) hD) hl (by nlinarith) le_rfl
   have hlg := one_le_polylog_factor (2 ^ l)
   refine HasBoundedFourCycleOracle.mono (bounded_four_cycle_oracle_of_gadget hq) ?_ ?_ ?_ ?_ ?_
-  · have : 1000 * (fourCycleGadgetConstant * 2 ^ l * subspaceRank (2 ^ l) + 2 ^ l) ≤ 1000 * (fourCycleGadgetConstant + 1) * 2 ^ l * subspaceRank (2 ^ l) := by
-      have : 2 ^ l ≤ 2 ^ l * subspaceRank (2 ^ l) := Nat.le_mul_of_pos_right _ hlg
-      nlinarith
-    exact this.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h2))
+  · nlinarith [Nat.mul_le_mul_right (2 ^ l * subspaceRank (2 ^ l)) h2, Nat.le_mul_of_pos_right (2 ^ l) hlg]
   · exact Nat.div_le_div_left (by omega) (by norm_num)
   · show (C + β) * 4 * 2 ^ l ≤ K * C * 2 ^ l
     exact Nat.mul_le_mul_right _ (by have := mul_add_le_mul_of_le (c := 4) (K := K) (b := β) hC (by omega); linarith)
@@ -243,28 +213,6 @@ private lemma oracle_two_of_gadget {k d β ld translationGadgetConstant b K C C'
   · exact Nat.div_le_div_left h1 h0
   · exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h1)
 
-/-- Constructs parameters K, n₀ satisfying HasDualOracleFuncs from the circuit-gadget hypotheses. -/
-private lemma exists_dual_oracle_funcs (h₁ : HasFourCycleDyadicApproximation) {k d β ld hLimitModelEquiv b translationGadgetConstant : ℕ} {g : Fin d → BinaryCube k} (h0 : 0 < translationGadgetConstant)
-    (hr : ∀ C C' n : ℕ, 1 ≤ C → translationGadgetConstant * (C + b) ≤ C' → hLimitModelEquiv * (C + C') ^ 3 ≤ n → ∃ φ, IsUniformTranslationGadget g β ld translationGadgetConstant C C' b n φ) :
-    ∃ K n₀, 1 ≤ K ∧ HasDualOracleFuncs (fun i => Equiv.addRight (g i)) β ld K n₀ := by
-  obtain ⟨hPlaneLiftWitness, fourCycleDigitAllowance, fourCycleGadgetConstant, hFourCycleConstantPositive, hq⟩ := exists_uniform_four_cycle_gadget h₁ 4
-  obtain ⟨K, hK1, hK2, hTranslationConstantFits, hTranslationPaddingFits⟩ : ∃ K, 160 * (1 + fourCycleDigitAllowance) ≤ K ∧ 1000 * (fourCycleGadgetConstant + 1) ≤ K ∧ translationGadgetConstant * (1 + b) ≤ K ∧ 16 + translationGadgetConstant ≤ K :=
-    ⟨160 * (1 + fourCycleDigitAllowance) + 1000 * (fourCycleGadgetConstant + 1) + translationGadgetConstant * (1 + b) + (16 + translationGadgetConstant), by omega, by omega, by omega, by omega⟩
-  have hb : 1 + b ≤ K := le_trans (Nat.le_mul_of_pos_left _ h0) hTranslationConstantFits
-  refine ⟨K, hPlaneLiftWitness + hLimitModelEquiv, by omega, ?_⟩
-  intro D l C C' n hC hHighParameterDominates hn hl hUniformLoadBound hD
-  have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hl)
-  obtain ⟨φ₁, hφ₁⟩ := hq C C' n hC
-    (by have := mul_add_le_mul_of_le (c := 160) (K := K) (b := fourCycleDigitAllowance) hC hK1; omega)
-    (le_trans (Nat.mul_le_mul_right _ (by omega)) hn)
-  obtain ⟨φ₂, hφ₂⟩ := hr C C' n hC (mul_add_le_mul_of_le hC hTranslationConstantFits |>.trans hHighParameterDominates)
-    (le_trans (Nat.mul_le_mul_right _ (by omega)) hn)
-  refine ⟨8 * n + 8, translationGadgetConstant * n, φ₁, φ₂, ?_, fun v => (hφ₁.1 v).trans (Nat.cast_le.mpr (add_add_mul_le_denom hC (by omega) hD)),
-    fun v => (hφ₂.1 v).trans (Nat.cast_le.mpr (add_add_mul_le_denom hC hb hD)), fun V j h1 h2 =>
-      ⟨oracle_one_of_gadget hφ₁ hC hK1 hK2 hl hUniformLoadBound hD V h1, oracle_two_of_gadget hφ₂ hC h0 (by omega) hb hl hUniformLoadBound hD V h2⟩⟩
-  have := Nat.mul_le_mul_right n hTranslationPaddingFits
-  nlinarith
-
 /-- Extends a valid valuation table across [i₀, i₀ + m) to include two bounded functions φ₁ and φ₂ with total width A. -/
 private lemma exists_extended_val_with_pair {baseValuation : Val} {D i₀ a₁ a₂ A : ℕ} (m : ℕ) (hV : baseValuation.HasBoundedValuationTable D 0 i₀)
     {φ₁ : (Fin a₁ → F) → SignType × ℤ} {φ₂ : (Fin a₂ → F) → SignType × ℤ} (hA : a₁ + a₂ ≤ A)
@@ -281,9 +229,7 @@ private lemma exists_extended_val_with_pair {baseValuation : Val} {D i₀ a₁ a
   · show card (baseValuation.valuationEntryIndex ⊕ ((Fin m ⊕ Fin m) ⊕ Empty)) ≤ _
     simp
     omega
-  · exact (((Val.hasFunc_constRangeVal (k := m) h1 h2).mono (V' := T) Val.le_joinVal_left).mono (V' := T.joinVal pad)
-      Val.le_joinVal_left).mono Val.le_joinVal_right
-  · exact (((Val.hasFunc_constRangeVal (k := m) h1 h2).mono (V' := T) Val.le_joinVal_right).mono (V' := T.joinVal pad)
+  all_goals exact (((Val.hasFunc_constRangeVal (k := m) h1 h2).mono (V' := T) (by first | exact Val.le_joinVal_left | exact Val.le_joinVal_right)).mono (V' := T.joinVal pad)
       Val.le_joinVal_left).mono Val.le_joinVal_right
 
 /-- Constructs an injective map from A into nonzero vectors of Fin hScaledFiltrationFixed → F whenever card A < 2 ^ hScaledFiltrationFixed. -/
@@ -294,19 +240,29 @@ private lemma exists_nonzero_code_embedding {A : Type} [Fintype A] {hScaledFiltr
   exact Option.some_ne_none k (e.injective (hk.trans he.symm))
 
 /-- Constructs a HasLevelExtensionGadget witness from dual oracle functions and a combinatorial Core. -/
-private lemma level_extension_gadget_of_core {H G : Type} [Fintype H] [Fintype G] [AddCommGroup H] {fl : G → Equiv.Perm H}
-    {β ld a e K n₀ : ℕ} (hK : 1 ≤ K) (hT : HasDualOracleFuncs fl β ld K n₀) (hc : Core a e fl β ld) : HasLevelExtensionGadget a e K n₀ := by
+private lemma level_extension_gadget_of_core (h₁ : HasFourCycleDyadicApproximation) {k d β ld hLimitModelEquiv b translationGadgetConstant a e : ℕ} {g : Fin d → BinaryCube k} (h0 : 0 < translationGadgetConstant)
+    (hr : ∀ C C' n : ℕ, 1 ≤ C → translationGadgetConstant * (C + b) ≤ C' → hLimitModelEquiv * (C + C') ^ 3 ≤ n → ∃ φ, IsUniformTranslationGadget g β ld translationGadgetConstant C C' b n φ)
+    (hc : Core a e (fun i => Equiv.addRight (g i)) β ld) : ∃ K n₀, 1 ≤ K ∧ HasLevelExtensionGadget a e K n₀ := by
+  obtain ⟨hPlaneLiftWitness, fourCycleDigitAllowance, fourCycleGadgetConstant, hFourCycleConstantPositive, hq⟩ := exists_uniform_four_cycle_gadget h₁ 4
+  obtain ⟨K, hK1, hK2, hTranslationConstantFits, hTranslationPaddingFits⟩ : ∃ K, 160 * (1 + fourCycleDigitAllowance) ≤ K ∧ 1000 * (fourCycleGadgetConstant + 1) ≤ K ∧ translationGadgetConstant * (1 + b) ≤ K ∧ 16 + translationGadgetConstant ≤ K :=
+    ⟨160 * (1 + fourCycleDigitAllowance) + 1000 * (fourCycleGadgetConstant + 1) + translationGadgetConstant * (1 + b) + (16 + translationGadgetConstant), by omega, by omega, by omega, by omega⟩
+  have hb : 1 + b ≤ K := le_trans (Nat.le_mul_of_pos_left _ h0) hTranslationConstantFits
+  have hK : 1 ≤ K := by omega
+  refine ⟨K, hPlaneLiftWitness + hLimitModelEquiv, hK, ?_⟩
   intro baseValuation D₁ i₀ l I C C' n M γ hScaledFiltrationFixed hBaseTableBounded hI hα hC hHighParameterDominates hn hl hUniformLoadBound hD hγ hActivityMultiplierLe hM hBaseCompatibilityBound
-  obtain ⟨a₁, a₂, φ₁, φ₂, ha, hb₁, hb₂, hXR⟩ := hT D₁ l C C' n hC hHighParameterDominates hn hl hUniformLoadBound hD
-  obtain ⟨V, hExtendedTableBounded, hExtendedArityEq, hExtendedRowCountBound, hExtendedValuationCompatibility, hEntryAtEachLevel⟩ := exists_extended_val_with_pair (e * I) hBaseTableBounded ha hb₁ hb₂
   have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hl)
+  obtain ⟨φ₁, hφ₁⟩ := hq C C' n hC
+    (by have := mul_add_le_mul_of_le (c := 160) (K := K) (b := fourCycleDigitAllowance) hC hK1; omega)
+    (le_trans (Nat.mul_le_mul_right _ (by omega)) hn)
+  obtain ⟨φ₂, hφ₂⟩ := hr C C' n hC (mul_add_le_mul_of_le hC hTranslationConstantFits |>.trans hHighParameterDominates)
+    (le_trans (Nat.mul_le_mul_right _ (by omega)) hn)
+  obtain ⟨V, hExtendedTableBounded, hExtendedArityEq, hExtendedRowCountBound, hExtendedValuationCompatibility, hEntryAtEachLevel⟩ := exists_extended_val_with_pair (A := K * n) (e * I) hBaseTableBounded
+    (by have := Nat.mul_le_mul_right n hTranslationPaddingFits; nlinarith) (fun v => (hφ₁.1 v).trans (Nat.cast_le.mpr (add_add_mul_le_denom hC (by omega) hD))) (fun v => (hφ₂.1 v).trans (Nat.cast_le.mpr (add_add_mul_le_denom hC hb hD)))
   have hlg := one_le_polylog_factor (2 ^ l)
-  have hs : 2 ^ l ≤ K * 2 ^ l * subspaceRank (2 ^ l) := by
-    calc 2 ^ l = 1 * 2 ^ l * 1 := by ring
-      _ ≤ K * 2 ^ l * subspaceRank (2 ^ l) := by gcongr
+  have hs : 2 ^ l ≤ K * 2 ^ l * subspaceRank (2 ^ l) := (Nat.le_mul_of_pos_left _ hK).trans (Nat.le_mul_of_pos_right _ hlg)
   have hD0 : 0 < D₁ := lt_of_lt_of_le (by positivity) hD
   obtain ⟨𝓜, hModelCardOrDefinition, hFactorArityBound, hbase, hSparsePresentationExists⟩ := hc baseValuation V D₁ i₀ l (K * 2 ^ l * subspaceRank (2 ^ l)) I (mkCoreParams K C C' l) hD0 hExtendedValuationCompatibility hBaseTableBounded hs hI hα
-    fun j h1 h2 => hXR V j (hEntryAtEachLevel j h1 h2).1 (hEntryAtEachLevel j h1 h2).2
+    fun j h1 h2 => ⟨oracle_one_of_gadget hφ₁ hC hK1 hK2 hl hUniformLoadBound hD V (hEntryAtEachLevel j h1 h2).1, oracle_two_of_gadget hφ₂ hC h0 (by omega) hb hl hUniformLoadBound hD V (hEntryAtEachLevel j h1 h2).2⟩
   obtain ⟨cd, hCodeInjective, hc0⟩ := exists_nonzero_code_embedding (A := 𝓜.gadgetIndex) (lt_of_le_of_lt hModelCardOrDefinition hBaseCompatibilityBound)
   let emb : ∀ k, 𝓜.ValuationRelationSlot k ↪ Fin (baseValuation.a + a + 1) := fun k =>
     (Fintype.equivFin _).toEmbedding.trans (Fin.castLEEmb (by have := hFactorArityBound k; omega))
@@ -332,26 +288,8 @@ theorem exists_level_extension_gadget (h₁ : HasFourCycleDyadicApproximation) (
   obtain ⟨k, hk, d, g, β, ld, hd, hGeneratorCountPowerLe, hβ, hCoordinateBound, hLimitModelEquiv, b, translationGadgetConstant, hKr, hr⟩ := hK₀ ν k₀
   obtain ⟨a, e, ha, he, hC⟩ := hUniformCoreExistence k hk (Fin d) (fun i => Equiv.addRight (g i)) β ld (by simpa) (by simpa) hβ
     (by simpa using hCoordinateBound)
-  obtain ⟨K, n₀, hK, hT⟩ := exists_dual_oracle_funcs h₁ hKr hr
-  exact ⟨a, e, K, n₀, ha, he, hK, level_extension_gadget_of_core hK hT hC⟩
-
-end
-end Shukta.ValuationConstructions
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions
-open Finset FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Comp (DependsOnSingleBit binaryDigitsToNat natToBinaryDigits binary_digits_to_nat_of_nat binary_digits_to_nat_lt_two_pow binary_digits_to_nat_injective binary_digits_to_nat_eq_sum)
-open Fintype (card)
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
-noncomputable section
+  obtain ⟨K, n₀, hK, hT⟩ := level_extension_gadget_of_core h₁ hKr hr hC
+  exact ⟨a, e, K, n₀, ha, he, hK, hT⟩
 
 /-- Stores the fixed constants for the core level extension and routing constructions. -/
 structure CoreConstructionConstants where
@@ -436,122 +374,8 @@ abbrev combinedValuation (φ : (Fin (8 * P.n + 8) → F) → SignType × ℤ) : 
   (Val.constRangeVal (P.secondStageEnd k + 1) ((P.H + 1) * (P.p k hFourthComparison).depth) φ).joinVal (Val.constRangeVal 0 (P.secondStageEnd k + 1) (readOffsetExponent P.d))
 end ValuationParamTuple
 
-structure FlatLocus (k : CoreConstructionConstants) (hFourthComparison : AmplificationConstants) (P : ValuationParamTuple) : Prop where
-  one_le_index1 : 1 ≤ P.I₁
-  three_le_two_pow_i1 : 0 + 3 ≤ 2 ^ P.I₁
-  one_le_first_core_scale : 1 ≤ P.Co
-  scaled_first_core_le_first_limit : k.K * P.Co ≤ P.firstCoreLimit
-  first_cubic_cost_le_core_period : k.n₀ * (P.Co + P.firstCoreLimit) ^ 3 ≤ P.no
-  first_period_dvd_first_width : P.no ∣ 2 ^ (P.l + 1)
-  scaled_first_period_le_first_width : k.K * P.no ≤ 2 ^ (P.l + 1)
-  first_core_cost_le_first_value_bound : k.K * (P.Co + P.firstCoreLimit) * P.no ≤ P.D₁
-  one_le_gamma1 : 1 ≤ P.γ₁
-  gamma1_le_two_pow_i1 : P.γ₁ ≤ 2 ^ P.I₁
-  first_index_bound_lt_pow_tag_bits : 6561 + k.a * P.I₁ < 2 ^ P.firstTagBits
-  scaled_gamma1_le_first_width : 2 ^ (k.a * P.I₁ + 1) * P.γ₁ ≤ 2 ^ (P.l + 1)
-  first_tag_cost_le_q1 : 6561 + k.a * P.I₁ + P.firstTagBits ≤ P.q₁
-  a_add_thousand_le_q1 : 0 + k.a + 1000 ≤ P.q₁
-  first_bit_count_le_q1 : P.l + 1 ≤ P.q₁
-  first_row_volume_le_y : 2 ^ (P.l + 1) * ((P.H + 1) * P.π + P.externalSlotCount) ≤ P.y
-  first_stage_load_le_two_pow_prefix : (0 + 3) ^ 2 * P.y * 2 ^ (k.a * P.I₁) ≤ 2 ^ P.T'
-  scaled_sigma1_le_n1 : 2 ^ (k.a * P.I₁) * P.σ₁ ≤ P.n₁
-  first_stage_cost_le_first_height : P.c₁ + 1 * (2 ^ (k.a * P.I₁) * P.n₁) * (4 * (k.K * 2 ^ (P.l + 1) * subspaceRank (2 ^ (P.l + 1))) + 3) + P.s ≤ P.firstHeight
-  first_core_params_valid : (mkCoreParams k.K P.Co P.firstCoreLimit (P.l + 1)).IsAdmissiblePartitionPair P.firstHeight (1 * (2 ^ (k.a * P.I₁) * P.n₁)) P.σ₁
-  first_stage_load_le_replica_capacity : 2 * (k.a * (P.I₁ + 2) * P.n₁ + P.γ₁ * (2 ^ (P.l + 1) * ((P.H + 1) * P.π + P.externalSlotCount) * 2 ^ P.T')) ≤
-    2 ^ P.T * ((P.H + 1) * card P.rowsPerClass) * (2 ^ (k.a * P.I₁ + 1) * P.γ₁)
-  one_le_y_param : 1 ≤ P.y
-  first_value_bound_pos : 0 < P.D₁
-  D1 : P.D₁ ≤ P.D
-  hH : P.h ≤ P.firstHeight
-  HH : P.firstHeight ≤ P.secondHeight
-  l1 : 0 < P.q
-  scaled_q_le_row_capacity : P.q * (P.H + 1) * 2 ^ (P.T / 2 + 3) ≤ (P.H + 1) * P.π
-  code_count_le_two_pow_time : (P.H + 1) * P.π + P.auxiliarySlotCount * 2 + P.externalSlotCount ≤ 2 ^ P.T
-  routing_cost_le_q_mul_spare_slots : k.cp * (Nat.log 2 P.q + 1) * (P.H + 1) * ((P.H + 1) * P.π) ≤ P.q * P.overflowSlotCount
-  spare_slots_le_row_count : P.overflowSlotCount ≤ (P.H + 1) * P.π
-  height_count_le_two_pow_row_bits : P.H + 1 ≤ 2 ^ P.b
-  row_bits_le_time : P.b ≤ P.T
-  time_ge_ten_pow_eight : 10 ^ 8 ≤ P.T
-  val_table_size_le_pow : 2 ^ (k.a * P.I₁) * P.n₁ ≤ P.k₀ * 2 ^ P.T
-  two_mul_denom_lt_pow : k.a * P.n₁ ≤ 2 ^ P.I₁ * (P.auxiliarySlotCount * 2 ^ P.T)
-  first_block_card_le_two_pow_time : card (P.FirstBlockIndex k) ≤ 2 ^ P.T
-  first_stage_work_le_setup_cost : (P.k₀ + k.e * P.I₁ + P.auxiliarySlotCount + P.externalSlotCount + (P.H + 1) * (P.π + card P.rowsPerClass *
-      (2 ^ (k.a * P.I₁ + 1) + card (P.FirstCoreIndex k) + card (P.FirstBlockIndex k)) + 1)) * (10 ^ 5 + 4 * 2 ^ (k.a * P.I₁ + 1) * P.γ₁ + P.firstTagBits +
-      (0 + k.a + 1) * (P.l + 1 + (k.a * P.I₁ + 1)) + 10 * P.T) ^ 1030 ≤ P.setupCost
-  setup_cost_le_two_pow_time : P.setupCost ≤ 2 ^ P.T
-  finite_alphabet_instance : 1 ≤ P.I₂
-  alphabet_auxiliary_instance : P.α k + 3 ≤ 2 ^ P.I₂
-  fintype_source_slots : 1 ≤ P.StatusWitnessCoordinates
-  scaled_second_core_le_second_limit : k.K * P.StatusWitnessCoordinates ≤ P.secondCoreLimit
-  second_cubic_cost_le_core_period : k.n₀ * (P.StatusWitnessCoordinates + P.secondCoreLimit) ^ 3 ≤ P.secondCorePeriod
-  second_period_dvd_second_width : P.secondCorePeriod ∣ 2 ^ P.l₂
-  scaled_second_period_le_second_width : k.K * P.secondCorePeriod ≤ 2 ^ P.l₂
-  second_core_cost_le_first_value_bound : k.K * (P.StatusWitnessCoordinates + P.secondCoreLimit) * P.secondCorePeriod ≤ P.D₁
-  one_le_gamma2 : 1 ≤ P.γ₂
-  gamma2_le_two_pow_i2 : P.γ₂ ≤ 2 ^ P.I₂
-  second_index_bound_lt_pow_tag_bits : 6561 + 2 * (k.e * P.I₁) * (4 * 4 ^ P.α k) + k.a * P.I₂ < 2 ^ P.secondTagBits
-  one_le_y2_param : 1 ≤ P.y₂ k
-  first_stage_card_le_y2 : card (P.FirstStageIndex k) ≤ P.y₂ k
-  second_stage_load_le_two_pow_time2 : (P.α k + 3) ^ 2 * P.y₂ k * 2 ^ (k.a * P.I₂) ≤ 2 ^ P.T₂
-  scaled_sigma3_le_n2 : 2 ^ (k.a * P.I₂) * P.σ₃ ≤ P.n₂ k
-  second_stage_cost_le_second_height : P.c₂ + P.W₀ * 2 ^ P.T * P.secondTableSize k * (4 * (k.K * 2 ^ P.l₂ * subspaceRank (2 ^ P.l₂)) + 3) + P.s ≤ P.secondHeight
-  second_core_params_valid : (mkCoreParams k.K P.StatusWitnessCoordinates P.secondCoreLimit P.l₂).IsAdmissiblePartitionPair P.secondHeight (P.W₀ * 2 ^ P.T * P.secondTableSize k) P.σ₂
-  second_stage_load_le_main_capacity : 2 * (k.a * (P.I₂ + 2) * P.n₂ k + P.γ₂ * (card (P.FirstStageIndex k) * 2 ^ P.T₂)) ≤ P.mainBranchWidth * (2 ^ (k.a * P.I₂ + 1) * P.γ₂)
-  second_stage_load_le_aux_capacity : 16 * k.a * 2 ^ (k.a * P.I₂) * P.n₂ k ≤ P.auxBranchWidth * 2 ^ (k.a * P.I₂ + 1)
-  branch_size_le_two_pow_lambda : ∀ b, 2 * (P.profilePairingBudget b * (2 ^ (k.a * P.I₂ + 1) + card (P.SecondStageIndex k)) + P.expandedFirstStageSize k + 1) ≤ 2 ^ P.Λ
-  second_table_size_lt_two_pow_lambda : P.secondTableSize k < 2 ^ P.Λ
-  q2_le_two_pow_lambda : P.q₂ k ≤ 2 ^ P.Λ
-  scaled_sigma2_le_sigma3_capacity : 2 * (k.e * P.I₂) * P.σ₂ ≤ P.σ₃ * (P.auxBatchCount * 2 ^ P.T)
-  batch_quintic_cost_le_x2 : (P.W₀ + P.auxBatchCount + 1) * P.T ^ 5 ≤ P.x₂
-  x2_le_two_pow_time : P.x₂ ≤ 2 ^ P.T
-  main_table_size_le_two_pow_time : P.W₀ * P.secondTableSize k ≤ 2 ^ P.T
-  first_storage_cost_le_c2 : P.c + P.localCharacterData k * 2 ^ P.T ≤ P.c₂
-  d1 : P.D₁ * P.secondStageSize k + P.secondStageSize k < 2 ^ P.d
-  d2 : 2 ^ P.d ≤ P.D
-  d3 : card (P.SecondStageIndex k) + (P.secondStageEnd k + 1) * (P.d + 1) + 3 ≤ P.supportBits
-  twice_branch_width_le_support_capacity : 2 * P.combinedBranchWidth ≤ P.W₃ * 2 ^ (2 * P.supportBits)
-  combined_cost_le_second_height : P.c + (P.localCharacterData k + (P.p₂ k).S) * 2 ^ P.T + 2 * (P.combinedBranchWidth * P.supportBits + 1) * 2 ^ P.T + P.s ≤ P.secondHeight
-  x1 : 1 ≤ P.C₀
-  param_x_le_two_pow_time : 32 * (hFourthComparison.x + 1 + 1) * (P.C₀ + hFourthComparison.β) ≤ P.C₀'
-  cubic_cost_le_amplification_period : hFourthComparison.n₀ * (P.C₀ + P.C₀') ^ 3 ≤ P.n
-  delta_le_base_volume_mul_two_pow_time : P.Δ ≤ P.v₀ * 2 ^ P.T
-  amplification_period_pos : 0 < P.n
-  amplification_period_le_time : P.n ≤ P.T
-  scaled_height_le_base_capacity : 256 * hFourthComparison.C * P.h ≤ P.C₀ * P.v₀ * 2 ^ P.T
-  scaled_c_sq_le_c0 : 512 * hFourthComparison.C ^ 2 ≤ P.C₀
-  scaled_core_width_le_c0_prime : 256 * hFourthComparison.C ^ 2 * (hFourthComparison.x + 2) * (P.C₀ + hFourthComparison.β) ≤ P.C₀'
-  core_period_cost_le_value_bound : (P.C₀ + P.C₀' + hFourthComparison.β) * P.n ≤ P.D
-  triple_time_pow_le_first_width : (P.T + P.T + P.T) ^ hFourthComparison.C₂ ≤ 2 ^ (P.l + 1)
-  first_table_volume_le_volume : (card P.rowsPerClass * card (P.FirstBlockIndex k) + (P.π + (P.overflowSlotCount + (P.auxiliarySlotCount * 2 + P.externalSlotCount)))) * 2 ^ (P.l + 1) ≤ P.v
-  first_table_min_volume_le_volume : 2 ^ (3 * P.T / 4 + hFourthComparison.C₂) * 2 ^ (P.l + 1) ≤ P.v
-  scaled_base_volume_le_volume : hFourthComparison.C₂ * P.v₀ ≤ P.v
-  scaled_volume_le_two_pow_time : hFourthComparison.C₂ * P.v ≤ 2 ^ P.T
-  triple_time_pow_le_second_width : (P.T + P.T + P.T) ^ hFourthComparison.C₂ ≤ P.secondTableWidth k
-  second_table_volume_le_volume : (P.W₀ + P.auxBatchCount) * P.secondTableWidth k ≤ P.v
-  second_table_min_volume_le_volume : 2 ^ (3 * P.T / 4 + hFourthComparison.C₂) * P.secondTableWidth k ≤ P.v
-  support_bits_le_time : P.supportBits ≤ P.T
-  support_bits_sq_le_z_pow : P.supportBits ^ 2 ≤ P.z ^ hFourthComparison.e'
-  support_constant_le_z : hFourthComparison.C₃ ≤ P.z
-  log_time_pow_le_length : (Nat.log 2 P.T + 2) ^ hFourthComparison.C₃ ≤ P.lam
-  support_threshold_le_kt : hFourthComparison.C₃ * (P.n + (Nat.log 2 P.T + 2) ^ 2) ≤ P.kt
-  support_defect_le_volume : P.W₃ * 2 ^ (2 * P.supportBits) * (P.supportBits + 1) ≤ P.v
-  support_min_volume_le_volume : 2 ^ (P.T / 2 + 2 * P.supportBits + P.kt) * P.T ^ hFourthComparison.C₃ ≤ P.v
-  support_base_volume_le_volume : hFourthComparison.C₃ * P.v₀ ≤ P.v
-  support_volume_le_two_pow_time : P.z ^ 2 * P.lam * P.v ≤ 2 ^ P.T
-  two_le_support_bits : 2 ≤ P.supportBits
-  fin : ∀ ε ψ cn φ, (∀ v, |(φ v).2| ≤ (P.D : ℤ)) → ContradictionParams (P.toContradictionSetup k ε ψ cn) (P.combinedValuation k hFourthComparison φ) (P.IsBiorthogonalPair k) (P.p k hFourthComparison) P.y (k.e * P.I₁)
-    (P.k₁ k) (P.r k hFourthComparison) P.h P.h₀ P.setupCost (k.cp * P.q ^ 2) P.c₁ P.c ((P.pre k).S + (P.pre k).cm) (P.firstStageSize k) P.g P.m₁ P.m₃
-    P.valuationTableBits P.w P.circuitSizeBound
 
 end
-end Shukta.ValuationConstructions
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions
 open DyadicBounds
 
 /-- Stores the auxiliary exponents used to choose the construction parameters as powers of two. -/
@@ -706,16 +530,6 @@ macro "compareChoicePowers " h:ident : tactic => `(tactic|
 macro "proveChoiceUpper " h:ident : tactic => `(tactic| (apply IsAtMostTwoPow.mono; (· deriveDyadicUpper); (· clear * - $h; compatible_line_hyp_of_ne $h)))
 macro "proveChoiceLower " h:ident : tactic => `(tactic| (apply shiftedOppositeStep.mono; (· deriveDyadicLower); (· clear * - $h; compatible_line_hyp_of_ne $h)))
 
-end Shukta.ValuationConstructions
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions
-open DyadicBounds
-
 private theorem exists_endomorphism_with_blocks (c : ℕ) : ∃ ν, 10000 ≤ ν ∧ c * ν ≤ 2 ^ ν := by
   obtain ⟨b₀, hb⟩ := @eventually_affine_pow_le_two_pow Val.elimChainWitness_empty c 1
   refine ⟨b₀ + 10000, by omega, ?_⟩
@@ -727,37 +541,6 @@ private theorem exists_endomorphism_with_blocks (c : ℕ) : ∃ ν, 10000 ≤ ν
 private def secondIndexCoefficient (a : ℕ) : ℕ := 464 + 2 * (12 * (a * 466) + 11)
 /-- Computes the coefficient of the base scale in the chosen exponent tau. -/
 private def tauCoefficient (a : ℕ) : ℕ := a * secondIndexCoefficient a + 1021 * (a * secondIndexCoefficient a + secondIndexCoefficient a) + 1
-
-/-- Constructs a valuation parameter tuple from the auxiliary exponents and the selected stage lengths. -/
-private def explicitValuationParams (k : CoreConstructionConstants) (g : ParameterExponents) (I₁ I₂ l l₂ T₂ T' : ℕ) : ValuationParamTuple :=
-  let T := T' + (l + 1)
-  { T', l, T₂, l₂, I₁, I₂
-    H := 2 ^ (10 * g.ζ) - 1, b := 10 * g.ζ, π := 2 ^ g.p, q := 2 ^ (22 * g.ζ)
-    overflowSlotCount := 2 ^ g.R, auxiliarySlotCount := 2 ^ g.R, externalSlotCount := 2 ^ g.R, k₀ := 2 ^ (g.A₁ + g.Γ + g.p + g.ζ), W₀ := 2 ^ g.w₀
-    y := 2 ^ (g.Γ + g.Ω), Co := 2 ^ (2 * g.A₁ + 2 * g.ζ), firstCoreLimit := 2 ^ (4 * g.A₁ + 3 * g.ζ)
-    no := 2 ^ (12 * g.A₁ + 10 * g.ζ), γ₁ := 2 ^ g.Γ, firstTagBits := g.ζ, σ₁ := 2 ^ g.s₁, q₁ := g.μ
-    StatusWitnessCoordinates := 2 ^ (3 * g.A₂ + 2 * I₂ + 3 * g.ζ), secondCoreLimit := 2 ^ (6 * g.A₂ + 4 * I₂ + 5 * g.ζ)
-    secondCorePeriod := 2 ^ (18 * g.A₂ + 12 * I₂ + 16 * g.ζ), γ₂ := 2 ^ I₂
-    secondTagBits := 4 * (0 + k.K * 2 ^ (12 * g.A₁ + 10 * g.ζ)) + g.ζ
-    σ₂ := 2 ^ g.s₂, σ₃ := 2 ^ (2 * g.A₁ + g.Γ + 2 * (l + 1) + I₂ + g.ζ)
-    D₁ := 2 ^ (25 * (g.A₂ + I₂)), D := 2 ^ (2 * l₂), d := 2 * l₂, valuation_scale_pos := Nat.two_pow_pos _
-    s := 2 ^ (g.Ω + T + 11 * g.ζ), Δ := 2 ^ (g.Ω + T), h₀ := 2 ^ (g.Ω + 22 * g.ζ)
-    h := 2 ^ (g.Ω + 22 * g.ζ) * 2 ^ T + 1
-    firstHeight := 2 ^ (g.Ω + T + g.A₁ + g.Γ + g.ζ), secondHeight := 2 ^ (g.Ω + T + g.A₂ + I₂ + 2 * g.ζ)
-    mainBranchWidth := 2 ^ (2 * g.A₁ + 2 * (l + 1) + I₂ + 2 * g.ζ), auxBranchWidth := 2 ^ (2 * g.A₁ + 2 * (l + 1) + 2 * I₂ + g.A₂ + 2 * g.ζ)
-    Λ := T₂ + l₂ + g.A₁ + (l + 1) + g.A₂ + I₂ + 2 * g.ζ
-    auxBatchCount := 2 ^ g.auxBatchExponent, x₂ := 2 ^ (g.w₀ + 5 * g.τ + g.ζ), supportBits := 2 ^ g.τ, W₃ := 2 ^ g.w₃
-    v₀ := 2 ^ g.Ω, v := 2 ^ (g.Ω + 5 * g.ζ), lam := 2 ^ g.ζ, z := 2 ^ g.ζ, kt := 2 ^ (74 * g.ζ)
-    C₀ := 2 ^ (23 * g.ζ), C₀' := 2 ^ (24 * g.ζ), n := 2 ^ (73 * g.ζ), setupCost := 2 ^ (g.p + 1032 * g.τ)
-    c₁ := 2 ^ (g.Ω + T + 23 * g.ζ), c := 2 ^ (g.Ω + T + g.Γ + 13 * g.ζ), c₂ := 2 ^ (g.Ω + T + g.Γ + 14 * g.ζ)
-    g := 2 ^ (g.Ω + T + 11 * g.ζ), m₁ := 2 ^ (g.Ω + T + g.Γ + 2 * g.ζ), m₃ := 2 ^ (g.Ω + T + 9 * g.ζ)
-    valuationTableBits := 2 ^ (74 * g.ζ), w := 3 * T, circuitSizeBound := 2 ^ (g.Ω + 167 * g.ζ) }
-
-/-- The explicit construction satisfies all prescribed dyadic identities given the upper bound on the small scale. -/
-private theorem explicit_params_dyadic_bounds (k : CoreConstructionConstants) {g : ParameterExponents} (hμ : IsAtMostTwoPow g.μ g.ν) (I₁ I₂ l l₂ T₂ T' : ℕ) :
-    PrimeScaleWindow (explicitValuationParams k g I₁ I₂ l l₂ T₂ T') g := by
-  constructor
-  all_goals first | exact hμ | exact Nat.sub_add_cancel Nat.one_le_two_pow | rfl
 
 /-- There is an exponent at least eight for which every compatible amplification tuple admits a parameter choice. -/
 theorem exists_exponent_for_param_choice (k : CoreConstructionConstants) (h1 : 1 ≤ k.a) (h3 : 1 ≤ k.K) : ∃ e', 8 ≤ e' ∧ ∀ hFourthComparison : AmplificationConstants, hFourthComparison.e' = e' →
@@ -814,22 +597,37 @@ theorem exists_exponent_for_param_choice (k : CoreConstructionConstants) (h1 : 1
   have hTwiceTauLe : 2 * τ ≤ hFourthComparison.e' * ζ := by
     rw [he, hTauFormula]; ring_nf; omega
   let g : ParameterExponents := ⟨ν, ζ, μ, τ, Γ, Ω, A₁, A₂, α₀, p, R, w₀, auxBatchExponent, w₃, s₁, s₂⟩
-  refine ⟨explicitValuationParams k g (Γ + 2 * ζ) I₂ l l₂ (A₁ + I₂ + A₂ + (l + 1) + ζ) (Ω + Γ + A₁ + ζ), g, ?_, ?_,
-    explicit_params_dyadic_bounds k hμ _ _ _ _ _ _, rfl, h3⟩
+  let T := Ω + Γ + A₁ + ζ + (l + 1)
+  refine ⟨{
+    T' := Ω + Γ + A₁ + ζ, l, T₂ := A₁ + I₂ + A₂ + (l + 1) + ζ, l₂, I₁ := Γ + 2 * ζ, I₂
+    H := 2 ^ (10 * g.ζ) - 1, b := 10 * g.ζ, π := 2 ^ g.p, q := 2 ^ (22 * g.ζ)
+    overflowSlotCount := 2 ^ g.R, auxiliarySlotCount := 2 ^ g.R, externalSlotCount := 2 ^ g.R, k₀ := 2 ^ (g.A₁ + g.Γ + g.p + g.ζ), W₀ := 2 ^ g.w₀
+    y := 2 ^ (g.Γ + g.Ω), Co := 2 ^ (2 * g.A₁ + 2 * g.ζ), firstCoreLimit := 2 ^ (4 * g.A₁ + 3 * g.ζ)
+    no := 2 ^ (12 * g.A₁ + 10 * g.ζ), γ₁ := 2 ^ g.Γ, firstTagBits := g.ζ, σ₁ := 2 ^ g.s₁, q₁ := g.μ
+    StatusWitnessCoordinates := 2 ^ (3 * g.A₂ + 2 * I₂ + 3 * g.ζ), secondCoreLimit := 2 ^ (6 * g.A₂ + 4 * I₂ + 5 * g.ζ)
+    secondCorePeriod := 2 ^ (18 * g.A₂ + 12 * I₂ + 16 * g.ζ), γ₂ := 2 ^ I₂
+    secondTagBits := 4 * (0 + k.K * 2 ^ (12 * g.A₁ + 10 * g.ζ)) + g.ζ
+    σ₂ := 2 ^ g.s₂, σ₃ := 2 ^ (2 * g.A₁ + g.Γ + 2 * (l + 1) + I₂ + g.ζ)
+    D₁ := 2 ^ (25 * (g.A₂ + I₂)), D := 2 ^ (2 * l₂), d := 2 * l₂, valuation_scale_pos := Nat.two_pow_pos _
+    s := 2 ^ (g.Ω + T + 11 * g.ζ), Δ := 2 ^ (g.Ω + T), h₀ := 2 ^ (g.Ω + 22 * g.ζ)
+    h := 2 ^ (g.Ω + 22 * g.ζ) * 2 ^ T + 1
+    firstHeight := 2 ^ (g.Ω + T + g.A₁ + g.Γ + g.ζ), secondHeight := 2 ^ (g.Ω + T + g.A₂ + I₂ + 2 * g.ζ)
+    mainBranchWidth := 2 ^ (2 * g.A₁ + 2 * (l + 1) + I₂ + 2 * g.ζ), auxBranchWidth := 2 ^ (2 * g.A₁ + 2 * (l + 1) + 2 * I₂ + g.A₂ + 2 * g.ζ)
+    Λ := A₁ + I₂ + A₂ + (l + 1) + ζ + l₂ + g.A₁ + (l + 1) + g.A₂ + I₂ + 2 * g.ζ
+    auxBatchCount := 2 ^ g.auxBatchExponent, x₂ := 2 ^ (g.w₀ + 5 * g.τ + g.ζ), supportBits := 2 ^ g.τ, W₃ := 2 ^ g.w₃
+    v₀ := 2 ^ g.Ω, v := 2 ^ (g.Ω + 5 * g.ζ), lam := 2 ^ g.ζ, z := 2 ^ g.ζ, kt := 2 ^ (74 * g.ζ)
+    C₀ := 2 ^ (23 * g.ζ), C₀' := 2 ^ (24 * g.ζ), n := 2 ^ (73 * g.ζ), setupCost := 2 ^ (g.p + 1032 * g.τ)
+    c₁ := 2 ^ (g.Ω + T + 23 * g.ζ), c := 2 ^ (g.Ω + T + g.Γ + 13 * g.ζ), c₂ := 2 ^ (g.Ω + T + g.Γ + 14 * g.ζ)
+    g := 2 ^ (g.Ω + T + 11 * g.ζ), m₁ := 2 ^ (g.Ω + T + g.Γ + 2 * g.ζ), m₃ := 2 ^ (g.Ω + T + 9 * g.ζ)
+    valuationTableBits := 2 ^ (74 * g.ζ), w := 3 * T, circuitSizeBound := 2 ^ (g.Ω + 167 * g.ζ) }, g, ?_, ?_,
+    by constructor <;> first | exact hμ | exact Nat.sub_add_cancel Nat.one_le_two_pow | rfl, rfl, h3⟩
   · exact ⟨hA₁, hA₂, hΓ, rfl, hα₀, hI₂, hl₂, hτ, hl, rfl, rfl, hw₀, hp, hR, hSampleInhabitation, rfl, hs₁, hs₂, rfl, rfl, rfl, rfl,
       rfl, rfl, rfl⟩
   · have hAuxiliaryNumericBound : 10 * l ≤ μ := by omega
     exact ⟨⟨hν, hZetaGap, hFirstIndexLeA1, hSecondIndexLeA2, hAuxiliaryNumericBound, hOmegaFormula⟩, ⟨node_count_mul_scale_le_prime, hSecondaryComparison⟩, hcon, hCthreeNuLeZeta, hTwiceTauLe, hThirdWidthExponent⟩
 
-end Shukta.ValuationConstructions
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions.Choice
-open DyadicBounds FiniteContractionCombinatorics Classical
+namespace Choice
+open FiniteContractionCombinatorics Classical
 open TensorRestrictionTheory (BinaryCube)
 open W (F)
 open Fintype (card)
@@ -885,10 +683,8 @@ theorem triple_time_le_pow_twice_tau : IsAtMostTwoPow (P.T + P.T + P.T) (2 * g.�
   rw [IsAtMostTwoPow, pow_add, ← h.approx_tensor_pow.supportBits] at hT; rw [IsAtMostTwoPow, two_mul, pow_add, ← h.approx_tensor_pow.supportBits]
   have : 196608 ≤ P.supportBits := by omega
   norm_num at hT; nlinarith
-theorem log_time_add_two_le_mu : Nat.log 2 P.T + 2 ≤ g.μ := by
-  have := (time_le_pow_tau_add_sixteen h).log_two_le_exponent; have := h.flat.order; omega
 theorem log_time_add_two_le_pow_nu : IsAtMostTwoPow (Nat.log 2 P.T + 2) g.ν := by
-  exact small h (log_time_add_two_le_mu h)
+  exact small h (by have := (time_le_pow_tau_add_sixteen h).log_two_le_exponent; have := h.flat.order; omega)
 theorem time_bit_length_le_pow_nu : IsAtMostTwoPow P.timeBitLength g.ν := by
   exact (log_time_add_two_le_pow_nu h).propagate_equality_of_le (Nat.le_succ _)
 theorem height_param_le_pow_row_bits : IsAtMostTwoPow P.H P.b := by
@@ -930,22 +726,6 @@ theorem second_stage_card_upper : IsAtMostTwoPow (card (P.SecondStageIndex k)) (
 theorem replica_card_eq_two_pow : IsExactTwoPow (card P.rowsPerClass) (g.w₀ + P.T₂ + P.l₂) := by
   rw [IsExactTwoPow, Fintype.card_prod, Fintype.card_fin, card_binary_cube_eq_two_pow, h.approx_tensor_pow.W₀, ← pow_add, add_assoc]
 
-end Shukta.ValuationConstructions.Choice
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions.Choice
-open DyadicBounds FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Fintype (card)
-
-variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents} (h : Choice k hFourthComparison P g)
-include h
-
 theorem n1_dyadic_upper : IsAtMostTwoPow P.n₁ (g.Γ + g.p + P.T + g.ν) := by
   unfold ValuationParamTuple.n₁; collectBasicChoiceBounds h; proveChoiceUpper h
 theorem n1_dyadic_lower : shiftedOppositeStep P.n₁ (g.Γ + g.p + P.T) := by
@@ -986,14 +766,6 @@ theorem second_table_width_lower : shiftedOppositeStep (P.secondTableWidth k) (P
   exact shiftedOppositeStep.propagate_equality_of_le (shiftedOppositeStep.propagate_equality_of_le first_stage_card_lower (Nat.le_mul_of_pos_left _ (by positivity))) (Nat.le_add_left _ _)
 theorem second_table_polylog_upper : IsAtMostTwoPow (subspaceRank (P.secondTableWidth k)) (3 * g.ν) := by
   exact IsAtMostTwoPow.subspaceRank (second_table_width_upper h) (small h (by compatible_line_hyp_of_ne h))
-theorem main_branch_cost_upper : IsAtMostTwoPow (P.expansionSizeBound k false) (P.T₂ + P.l₂ + g.A₁ + (P.l + 1) + g.ζ + 12 * g.ν) := by
-  simp only [ValuationParamTuple.expansionSizeBound, ValuationParamTuple.profilePairingBudget, cond]; collectBasicChoiceBounds h
-  have := q2_dyadic_upper h; have := second_table_size_upper h; have := second_stage_card_upper h; have := expanded_first_stage_size_upper h
-  proveChoiceUpper h
-theorem aux_branch_cost_upper : IsAtMostTwoPow (P.expansionSizeBound k true) (P.T₂ + P.l₂ + g.A₁ + (P.l + 1) + g.A₂ + P.I₂ + g.ζ + 12 * g.ν) := by
-  simp only [ValuationParamTuple.expansionSizeBound, ValuationParamTuple.profilePairingBudget, cond]; collectBasicChoiceBounds h
-  have := q2_dyadic_upper h; have := second_table_size_upper h; have := second_stage_card_upper h; have := expanded_first_stage_size_upper h
-  proveChoiceUpper h
 theorem combined_branch_width_upper : IsAtMostTwoPow P.combinedBranchWidth (g.w₀ + 2 * g.A₁ + 2 * (P.l + 1) + P.I₂ + 2 * g.ζ + 1) := by
   unfold ValuationParamTuple.combinedBranchWidth; collectBasicChoiceBounds h; proveChoiceUpper h
 theorem first_storage_upper : IsAtMostTwoPow (P.localCharacterData k) (g.Ω + g.ζ + 3 * g.ν) := by
@@ -1006,259 +778,68 @@ macro "collectStageBounds " h:ident : tactic => `(tactic|
    have := Choice.y2_dyadic_lower $h; have := Choice.first_stage_size_upper $h; have := Choice.n2_dyadic_upper $h; have := Choice.n2_dyadic_lower $h
    have := Choice.second_table_size_upper $h; have := Choice.second_stage_size_upper $h; have := Choice.q2_dyadic_upper $h; have := Choice.expanded_first_stage_size_upper $h
    have := Choice.second_table_width_upper $h; have := Choice.combined_branch_width_upper $h; have := Choice.first_storage_upper $h))
+macro "choiceCmp " h:ident : tactic => `(tactic| (collectStageBounds $h; compareChoicePowers $h))
 
-theorem second_budget_size_upper : IsAtMostTwoPow (P.p₂ k).s (g.Ω + 3 * g.ζ) := by
-  simp only [ValuationParamTuple.p₂]; collectStageBounds h; have := main_branch_cost_upper h; have := aux_branch_cost_upper h; proveChoiceUpper h
-theorem second_budget_alpha_upper : IsAtMostTwoPow (P.p₂ k).α (g.w₀ + 8 * g.τ) := by
-  simp only [ValuationParamTuple.p₂]; collectStageBounds h; proveChoiceUpper h
 theorem second_budget_storage_upper : IsAtMostTwoPow (P.p₂ k).S (g.Ω + 3 * g.ζ) := by
   simp only [ValuationParamTuple.p₂]; collectStageBounds h; proveChoiceUpper h
 theorem pre_budget_cm_upper : IsAtMostTwoPow (P.pre k).cm (g.Ω + 4 * g.ζ) := by
   simp only [ValuationParamTuple.pre, ValuationParamTuple.p₁, ValuationParamTuple.p₂, ValuationParamTuple.p₃, LevelExtensionBounds.budget_add_cm]; collectStageBounds h; proveChoiceUpper h
 theorem pre_budget_size_upper : IsAtMostTwoPow (P.pre k).s (g.Ω + 4 * g.ζ) := by
-  simp only [ValuationParamTuple.pre, ValuationParamTuple.p₁, ValuationParamTuple.p₃, LevelExtensionBounds.budget_add_size]; collectStageBounds h; have := second_budget_size_upper h; proveChoiceUpper h
+  simp only [ValuationParamTuple.pre, ValuationParamTuple.p₁, ValuationParamTuple.p₂, ValuationParamTuple.p₃, LevelExtensionBounds.budget_add_size, ValuationParamTuple.expansionSizeBound, ValuationParamTuple.profilePairingBudget, cond]; collectStageBounds h; proveChoiceUpper h
 theorem pre_budget_alpha_upper : IsAtMostTwoPow (P.pre k).α (g.w₀ + 9 * g.τ) := by
-  simp only [ValuationParamTuple.pre, ValuationParamTuple.p₁, ValuationParamTuple.p₃, LevelExtensionBounds.budget_add_alpha]; collectStageBounds h; have := second_budget_alpha_upper h; proveChoiceUpper h
+  simp only [ValuationParamTuple.pre, ValuationParamTuple.p₁, ValuationParamTuple.p₂, ValuationParamTuple.p₃, LevelExtensionBounds.budget_add_alpha]; collectStageBounds h; proveChoiceUpper h
 theorem pre_budget_storage_upper : IsAtMostTwoPow (P.pre k).S (g.Ω + 4 * g.ζ) := by
   simp only [ValuationParamTuple.pre, ValuationParamTuple.p₁, ValuationParamTuple.p₃, LevelExtensionBounds.budget_add_storage]; collectStageBounds h; have := second_budget_storage_upper h; proveChoiceUpper h
 
+local macro "unfoldP" : tactic => `(tactic| simp only [ValuationParamTuple.p, ValuationParamTuple.boundedExponentProfiles, ValuationParamTuple.encodedStatusWeight, ValuationParamTuple.digitAddressProfile, amplificationBudget, LevelExtensionBounds.budget_add_depth, LevelExtensionBounds.budget_add_cm, LevelExtensionBounds.budget_add_size, LevelExtensionBounds.budget_add_alpha, LevelExtensionBounds.budget_add_storage])
 theorem total_budget_depth_upper : IsAtMostTwoPow (P.p k hFourthComparison).depth (g.ζ + g.ν) := by
-  simp only [ValuationParamTuple.p, ValuationParamTuple.boundedExponentProfiles, ValuationParamTuple.encodedStatusWeight, ValuationParamTuple.digitAddressProfile, amplificationBudget, LevelExtensionBounds.budget_add_depth]; collectStageBounds h; proveChoiceUpper h
+  unfoldP; collectStageBounds h; proveChoiceUpper h
 theorem total_budget_cm_upper : IsAtMostTwoPow (P.p k hFourthComparison).cm (g.Ω + 8 * g.ζ + 2 * g.ν) := by
-  simp only [ValuationParamTuple.p, ValuationParamTuple.boundedExponentProfiles, ValuationParamTuple.encodedStatusWeight, ValuationParamTuple.digitAddressProfile, amplificationBudget, LevelExtensionBounds.budget_add_cm]; collectStageBounds h
+  unfoldP; collectStageBounds h
   have := pre_budget_storage_upper h; have := pre_budget_cm_upper h; have := second_table_polylog_upper h
   proveChoiceUpper h
 theorem total_budget_size_upper : IsAtMostTwoPow (P.p k hFourthComparison).s (g.Ω + 156 * g.ζ + 2 * g.ν) := by
-  simp only [ValuationParamTuple.p, ValuationParamTuple.boundedExponentProfiles, ValuationParamTuple.encodedStatusWeight, ValuationParamTuple.digitAddressProfile, amplificationBudget, LevelExtensionBounds.budget_add_size]; collectStageBounds h
+  unfoldP; collectStageBounds h
   have := pre_budget_storage_upper h; have := pre_budget_size_upper h; have := second_table_polylog_upper h
   proveChoiceUpper h
 theorem total_budget_alpha_upper : IsAtMostTwoPow (P.p k hFourthComparison).α (g.p + 12 * g.τ) := by
   have a₁ : IsAtMostTwoPow (P.v / 2 ^ (P.l + 1)) (g.p + 5 * g.ζ) :=
     (h.approx_tensor_pow.v.up.div_reindex_of_pos (shiftedOppositeStep.two_pow_self_bound _)).mono (by compatible_line_hyp_of_ne h)
   have a₂ : IsAtMostTwoPow (P.v / P.secondTableWidth k) (g.p + 5 * g.ζ) := (h.approx_tensor_pow.v.up.div_reindex_of_pos second_table_width_lower).mono (by compatible_line_hyp_of_ne h)
-  simp only [ValuationParamTuple.p, ValuationParamTuple.boundedExponentProfiles, ValuationParamTuple.encodedStatusWeight, ValuationParamTuple.digitAddressProfile, amplificationBudget, LevelExtensionBounds.budget_add_alpha]; collectStageBounds h
+  unfoldP; collectStageBounds h
   have := pre_budget_alpha_upper h
   proveChoiceUpper h
 theorem total_budget_storage_upper : IsAtMostTwoPow (P.p k hFourthComparison).S (g.Ω + 9 * g.ζ) := by
-  simp only [ValuationParamTuple.p, ValuationParamTuple.boundedExponentProfiles, ValuationParamTuple.encodedStatusWeight, ValuationParamTuple.digitAddressProfile, amplificationBudget, LevelExtensionBounds.budget_add_storage]; collectStageBounds h; proveChoiceUpper h
+  unfoldP; collectStageBounds h; proveChoiceUpper h
 
 theorem second_stage_end_upper : IsAtMostTwoPow (P.secondStageEnd k) (10 * g.ζ + 3 * g.ν) := by
   unfold ValuationParamTuple.secondStageEnd ValuationParamTuple.i₁ ValuationParamTuple.k₁; collectStageBounds h; proveChoiceUpper h
 theorem final_level_upper : IsAtMostTwoPow (P.r k hFourthComparison) (12 * g.ζ) := by
   unfold ValuationParamTuple.r; collectStageBounds h; have := second_stage_end_upper h; have := total_budget_depth_upper h; proveChoiceUpper h
 
-end Shukta.ValuationConstructions.Choice
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions.Choice
-open DyadicBounds FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Fintype (card)
-
-variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents} (h : Choice k hFourthComparison P g)
-include h
-
-theorem finite_alphabet_instance : 1 ≤ P.I₂ := by
-  compatible_line_hyp_of_ne h
-theorem alphabet_auxiliary_instance : P.α k + 3 ≤ 2 ^ P.I₂ := by
-  collectBasicChoiceBounds h; compareChoicePowers h
-theorem fintype_source_slots : 1 ≤ P.StatusWitnessCoordinates := by
-  exact (Choice.approx_tensor_pow h).StatusWitnessCoordinates.lo.sum_pairing_le_pairing
-theorem scaled_second_core_le_second_limit : k.K * P.StatusWitnessCoordinates ≤ P.secondCoreLimit := by
-  collectBasicChoiceBounds h; compareChoicePowers h
-theorem second_cubic_cost_le_core_period : k.n₀ * (P.StatusWitnessCoordinates + P.secondCoreLimit) ^ 3 ≤ P.secondCorePeriod := by
-  collectBasicChoiceBounds h; compareChoicePowers h
-theorem second_period_dvd_second_width : P.secondCorePeriod ∣ 2 ^ P.l₂ := by
-  rw [(Choice.approx_tensor_pow h).secondCorePeriod]; exact Nat.pow_dvd_pow 2 (by compatible_line_hyp_of_ne h)
-theorem scaled_second_period_le_second_width : k.K * P.secondCorePeriod ≤ 2 ^ P.l₂ := by
-  collectBasicChoiceBounds h; compareChoicePowers h
-theorem second_core_cost_le_first_value_bound : k.K * (P.StatusWitnessCoordinates + P.secondCoreLimit) * P.secondCorePeriod ≤ P.D₁ := by
-  collectBasicChoiceBounds h; compareChoicePowers h
-theorem one_le_gamma2 : 1 ≤ P.γ₂ := by
-  exact (Choice.approx_tensor_pow h).γ₂.lo.sum_pairing_le_pairing
-theorem gamma2_le_two_pow_i2 : P.γ₂ ≤ 2 ^ P.I₂ := by
-  exact (Choice.approx_tensor_pow h).γ₂.up
 theorem second_index_bound_lt_pow_tag_bits : 6561 + 2 * (k.e * P.I₁) * (4 * 4 ^ P.α k) + k.a * P.I₂ < 2 ^ P.secondTagBits := by
   rw [(Choice.lin h).secondTagBits]; collectBasicChoiceBounds h; compareChoicePowers h
-theorem one_le_y2_param : 1 ≤ P.y₂ k := by
-  exact (Choice.y2_dyadic_lower h).sum_pairing_le_pairing
-theorem first_stage_card_le_y2 : card (P.FirstStageIndex k) ≤ P.y₂ k := by
-  collectStageBounds h; compareChoicePowers h
-theorem second_stage_load_le_two_pow_time2 : (P.α k + 3) ^ 2 * P.y₂ k * 2 ^ (k.a * P.I₂) ≤ 2 ^ P.T₂ := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_sigma3_le_n2 : 2 ^ (k.a * P.I₂) * P.σ₃ ≤ P.n₂ k := by
-  collectStageBounds h; compareChoicePowers h
-theorem second_stage_cost_le_second_height : P.c₂ + P.W₀ * 2 ^ P.T * P.secondTableSize k * (4 * (k.K * 2 ^ P.l₂ * subspaceRank (2 ^ P.l₂)) + 3) + P.s ≤ P.secondHeight := by
-  collectStageBounds h; compareChoicePowers h
 theorem second_core_params_valid : (mkCoreParams k.K P.StatusWitnessCoordinates P.secondCoreLimit P.l₂).IsAdmissiblePartitionPair P.secondHeight (P.W₀ * 2 ^ P.T * P.secondTableSize k) P.σ₂ := by
   have hK := (Choice.K h); collectStageBounds h
-  have hC : shiftedOppositeStep (P.StatusWitnessCoordinates * 2 ^ P.l₂ / k.K) (3 * g.A₂ + 2 * P.I₂ + 3 * g.ζ + P.l₂ - g.ν) :=
-    shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul (IsExactTwoPow.lo ‹_›) (shiftedOppositeStep.two_pow_self_bound _)) ‹IsAtMostTwoPow k.K g.ν› (by omega) (by clear * - h; compatible_line_hyp_of_ne h)
-  have hC' : shiftedOppositeStep (P.secondCoreLimit * 2 ^ P.l₂ / k.K) (6 * g.A₂ + 4 * P.I₂ + 5 * g.ζ + P.l₂ - g.ν) :=
-    shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul (IsExactTwoPow.lo ‹_›) (shiftedOppositeStep.two_pow_self_bound _)) ‹IsAtMostTwoPow k.K g.ν› (by omega) (by clear * - h; compatible_line_hyp_of_ne h)
+  have hC := shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul h.approx_tensor_pow.StatusWitnessCoordinates.lo (shiftedOppositeStep.two_pow_self_bound P.l₂)) ‹IsAtMostTwoPow k.K g.ν› (by omega) (by clear * - h; compatible_line_hyp_of_ne h)
+  have hC' := shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul h.approx_tensor_pow.secondCoreLimit.lo (shiftedOppositeStep.two_pow_self_bound P.l₂)) ‹IsAtMostTwoPow k.K g.ν› (by omega) (by clear * - h; compatible_line_hyp_of_ne h)
   dsimp only [ValuationSplitBounds.IsAdmissiblePartitionPair, mkCoreParams]
   exact ⟨by compareChoicePowers h, by compareChoicePowers h⟩
-theorem second_stage_load_le_main_capacity :
-    2 * (k.a * (P.I₂ + 2) * P.n₂ k + P.γ₂ * (card (P.FirstStageIndex k) * 2 ^ P.T₂)) ≤ P.mainBranchWidth * (2 ^ (k.a * P.I₂ + 1) * P.γ₂) := by
-  collectStageBounds h; compareChoicePowers h
-theorem second_stage_load_le_aux_capacity : 16 * k.a * 2 ^ (k.a * P.I₂) * P.n₂ k ≤ P.auxBranchWidth * 2 ^ (k.a * P.I₂ + 1) := by
-  collectStageBounds h; compareChoicePowers h
-theorem branch_size_le_two_pow_lambda : ∀ b, 2 * (P.profilePairingBudget b * (2 ^ (k.a * P.I₂ + 1) + card (P.SecondStageIndex k)) + P.expandedFirstStageSize k + 1) ≤ 2 ^ P.Λ := by
-  collectStageBounds h; intro b; cases b <;> simp only [ValuationParamTuple.profilePairingBudget, cond] <;> compareChoicePowers h
-theorem second_table_size_lt_two_pow_lambda : P.secondTableSize k < 2 ^ P.Λ := by
-  collectStageBounds h; compareChoicePowers h
-theorem q2_le_two_pow_lambda : P.q₂ k ≤ 2 ^ P.Λ := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_sigma2_le_sigma3_capacity : 2 * (k.e * P.I₂) * P.σ₂ ≤ P.σ₃ * (P.auxBatchCount * 2 ^ P.T) := by
-  collectStageBounds h; compareChoicePowers h
-theorem batch_quintic_cost_le_x2 : (P.W₀ + P.auxBatchCount + 1) * P.T ^ 5 ≤ P.x₂ := by
-  collectStageBounds h; compareChoicePowers h
-theorem x2_le_two_pow_time : P.x₂ ≤ 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem main_table_size_le_two_pow_time : P.W₀ * P.secondTableSize k ≤ 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_storage_cost_le_c2 : P.c + P.localCharacterData k * 2 ^ P.T ≤ P.c₂ := by
-  collectStageBounds h; compareChoicePowers h
 
-theorem valuationDistance : P.D₁ * P.secondStageSize k + P.secondStageSize k < 2 ^ P.d := by
-  collectStageBounds h; compareChoicePowers h
-theorem two_pow_d_le_value_bound : 2 ^ P.d ≤ P.D := by
-  exact (Choice.approx_tensor_pow h).D.lo
 /-- The support bit count covers the second-stage indices and the levelwise valuation encoding. -/
 theorem second_encoding_cost_le_support_bits : card (P.SecondStageIndex k) + (P.secondStageEnd k + 1) * (P.d + 1) + 3 ≤ P.supportBits := by
   collectStageBounds h; have := Choice.second_stage_end_upper h; compareChoicePowers h
-theorem twice_branch_width_le_support_capacity : 2 * P.combinedBranchWidth ≤ P.W₃ * 2 ^ (2 * P.supportBits) := by
-  collectStageBounds h; have := Choice.combined_branch_width_upper h
-  apply le_of_forall_upper_bound (by deriveDyadicUpper) (by deriveDyadicLower)
-  clear * - h; have := (Choice.sc h).w₃; compatible_line_hyp_of_ne h
 theorem combined_cost_le_second_height : P.c + (P.localCharacterData k + (P.p₂ k).S) * 2 ^ P.T + 2 * (P.combinedBranchWidth * P.supportBits + 1) * 2 ^ P.T + P.s ≤ P.secondHeight := by
   collectStageBounds h; have := Choice.second_budget_storage_upper h; compareChoicePowers h
 
-end Shukta.ValuationConstructions.Choice
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions.Choice
-open DyadicBounds FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Fintype (card)
-
-variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents} (h : Choice k hFourthComparison P g)
-include h
-
-theorem one_le_core_scale_zero : 1 ≤ P.C₀ := by
-  collectStageBounds h; compareChoicePowers h
-theorem param_x_le_two_pow_time : 32 * (hFourthComparison.x + 1 + 1) * (P.C₀ + hFourthComparison.β) ≤ P.C₀' := by
-  collectStageBounds h; compareChoicePowers h
-theorem cubic_cost_le_amplification_period : hFourthComparison.n₀ * (P.C₀ + P.C₀') ^ 3 ≤ P.n := by
-  collectStageBounds h; compareChoicePowers h
-theorem delta_le_base_volume_mul_two_pow_time : P.Δ ≤ P.v₀ * 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem amplification_period_pos : 0 < P.n := by
-  collectStageBounds h; compareChoicePowers h
-theorem amplification_period_le_time : P.n ≤ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_height_le_base_capacity : 256 * hFourthComparison.C * P.h ≤ P.C₀ * P.v₀ * 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_c_sq_le_c0 : 512 * hFourthComparison.C ^ 2 ≤ P.C₀ := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_core_width_le_c0_prime : 256 * hFourthComparison.C ^ 2 * (hFourthComparison.x + 2) * (P.C₀ + hFourthComparison.β) ≤ P.C₀' := by
-  collectStageBounds h; compareChoicePowers h
 theorem core_period_cost_le_value_bound : (P.C₀ + P.C₀' + hFourthComparison.β) * P.n ≤ P.D := by
-  collectStageBounds h; compareChoicePowers h
-theorem triple_time_pow_le_first_width : (P.T + P.T + P.T) ^ hFourthComparison.C₂ ≤ 2 ^ (P.l + 1) := by
-  refine le_of_forall_upper_bound ((Choice.triple_time_le_pow_twice_tau h).pow _) (shiftedOppositeStep.two_pow_self_bound _) ?_
-  have := (Choice.lin h).l; omega
-theorem first_table_volume_le_volume : (card P.rowsPerClass * card (P.FirstBlockIndex k) + (P.π + (P.overflowSlotCount + (P.auxiliarySlotCount * 2 + P.externalSlotCount)))) * 2 ^ (P.l + 1) ≤ P.v := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_table_min_volume_le_volume : 2 ^ (3 * P.T / 4 + hFourthComparison.C₂) * 2 ^ (P.l + 1) ≤ P.v := by
-  refine le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.two_pow_self_bound _) (IsAtMostTwoPow.two_pow_self_bound _)) (Choice.approx_tensor_pow h).v.lo ?_
-  have := (Choice.sc h).constants_le_mu; compatible_line_hyp_of_ne h
-theorem scaled_base_volume_le_volume : hFourthComparison.C₂ * P.v₀ ≤ P.v := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_volume_le_two_pow_time : hFourthComparison.C₂ * P.v ≤ 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem triple_time_pow_le_second_width : (P.T + P.T + P.T) ^ hFourthComparison.C₂ ≤ P.secondTableWidth k := by
-  refine le_of_forall_upper_bound ((Choice.triple_time_le_pow_twice_tau h).pow _) Choice.second_table_width_lower ?_
-  have := (Choice.lin h).l; omega
-theorem second_table_volume_le_volume : (P.W₀ + P.auxBatchCount) * P.secondTableWidth k ≤ P.v := by
-  collectStageBounds h; compareChoicePowers h
-theorem second_table_min_volume_le_volume : 2 ^ (3 * P.T / 4 + hFourthComparison.C₂) * P.secondTableWidth k ≤ P.v := by
-  refine le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.two_pow_self_bound _) (Choice.second_table_width_upper h)) (Choice.approx_tensor_pow h).v.lo ?_
-  have := (Choice.sc h).constants_le_mu; compatible_line_hyp_of_ne h
-theorem support_bits_le_time : P.supportBits ≤ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem support_bits_sq_le_z_pow : P.supportBits ^ 2 ≤ P.z ^ hFourthComparison.e' := by
-  exact le_of_forall_upper_bound ((Choice.approx_tensor_pow h).supportBits.up.pow 2) ((Choice.approx_tensor_pow h).z.lo.pow _) (Choice.sc h).τ
-theorem support_constant_le_z : hFourthComparison.C₃ ≤ P.z := by
-  collectStageBounds h; compareChoicePowers h
-theorem log_time_pow_le_length : (Nat.log 2 P.T + 2) ^ hFourthComparison.C₃ ≤ P.lam := by
-  exact le_of_forall_upper_bound ((Choice.log_time_add_two_le_pow_nu h).pow _) (Choice.approx_tensor_pow h).lam.lo (Choice.sc h).ζ
-theorem support_threshold_le_kt : hFourthComparison.C₃ * (P.n + (Nat.log 2 P.T + 2) ^ 2) ≤ P.kt := by
-  collectStageBounds h; compareChoicePowers h
-theorem support_defect_le_volume : P.W₃ * 2 ^ (2 * P.supportBits) * (P.supportBits + 1) ≤ P.v := by
-  refine le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (Choice.approx_tensor_pow h).W₃.up (IsAtMostTwoPow.two_pow_self_bound _)) (IsAtMostTwoPow.add (Choice.approx_tensor_pow h).supportBits.up IsAtMostTwoPow.trivialObject))
-    (Choice.approx_tensor_pow h).v.lo ?_
-  have := (Choice.sc h).w₃; compatible_line_hyp_of_ne h
-theorem support_min_volume_le_volume : 2 ^ (P.T / 2 + 2 * P.supportBits + P.kt) * P.T ^ hFourthComparison.C₃ ≤ P.v := by
-  have hτ : hFourthComparison.C₃ * (g.τ + 16) ≤ hFourthComparison.C₃ * (2 * g.τ) := Nat.mul_le_mul_left _ (by compatible_line_hyp_of_ne h)
-  refine le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.two_pow_self_bound _) ((Choice.time_le_pow_tau_add_sixteen h).pow _)) (Choice.approx_tensor_pow h).v.lo ?_
-  have := (Choice.sc h).constants_le_mu; have := (Choice.sc h).kt; compatible_line_hyp_of_ne h
-theorem support_base_volume_le_volume : hFourthComparison.C₃ * P.v₀ ≤ P.v := by
-  collectStageBounds h; compareChoicePowers h
-theorem support_volume_le_two_pow_time : P.z ^ 2 * P.lam * P.v ≤ 2 ^ P.T := by
   collectStageBounds h; compareChoicePowers h
 theorem two_le_support_bits : 2 ≤ P.supportBits := by
   collectStageBounds h; compareChoicePowers h
 
-end Shukta.ValuationConstructions.Choice
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions.Choice
-open DyadicBounds FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Fintype (card)
-
-variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents} (h : Choice k hFourthComparison P g)
-include h
-
 theorem one_le_index1 : 1 ≤ P.I₁ := by
   compatible_line_hyp_of_ne h
 theorem three_le_two_pow_i1 : 0 + 3 ≤ 2 ^ P.I₁ := by
-  collectStageBounds h; compareChoicePowers h
-theorem one_le_first_core_scale : 1 ≤ P.Co := by
-  exact h.approx_tensor_pow.Co.lo.sum_pairing_le_pairing
-theorem scaled_first_core_le_first_limit : k.K * P.Co ≤ P.firstCoreLimit := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_cubic_cost_le_core_period : k.n₀ * (P.Co + P.firstCoreLimit) ^ 3 ≤ P.no := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_period_dvd_first_width : P.no ∣ 2 ^ (P.l + 1) := by
-  rw [show P.no = _ from h.approx_tensor_pow.no]; exact pow_dvd_pow 2 (by compatible_line_hyp_of_ne h)
-theorem scaled_first_period_le_first_width : k.K * P.no ≤ 2 ^ (P.l + 1) := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_core_cost_le_first_value_bound : k.K * (P.Co + P.firstCoreLimit) * P.no ≤ P.D₁ := by
-  collectStageBounds h; compareChoicePowers h
-theorem one_le_gamma1 : 1 ≤ P.γ₁ := by
-  exact h.approx_tensor_pow.γ₁.lo.sum_pairing_le_pairing
-theorem gamma1_le_two_pow_i1 : P.γ₁ ≤ 2 ^ P.I₁ := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_index_bound_lt_pow_tag_bits : 6561 + k.a * P.I₁ < 2 ^ P.firstTagBits := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_gamma1_le_first_width : 2 ^ (k.a * P.I₁ + 1) * P.γ₁ ≤ 2 ^ (P.l + 1) := by
   collectStageBounds h; compareChoicePowers h
 theorem first_tag_cost_le_q1 : 6561 + k.a * P.I₁ + P.firstTagBits ≤ P.q₁ := by
   compatible_line_hyp_of_ne h
@@ -1266,28 +847,14 @@ theorem a_add_thousand_le_q1 : 0 + k.a + 1000 ≤ P.q₁ := by
   have := h.sc.constants_le_mu; compatible_line_hyp_of_ne h
 theorem first_bit_count_le_q1 : P.l + 1 ≤ P.q₁ := by
   compatible_line_hyp_of_ne h
-theorem first_row_volume_le_y : 2 ^ (P.l + 1) * ((P.H + 1) * P.π + P.externalSlotCount) ≤ P.y := by
-  collectStageBounds h; compareChoicePowers h
 theorem first_stage_load_le_two_pow_prefix : (0 + 3) ^ 2 * P.y * 2 ^ (k.a * P.I₁) ≤ 2 ^ P.T' := by
-  collectStageBounds h; compareChoicePowers h
-theorem scaled_sigma1_le_n1 : 2 ^ (k.a * P.I₁) * P.σ₁ ≤ P.n₁ := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_stage_cost_le_first_height :
-    P.c₁ + 1 * (2 ^ (k.a * P.I₁) * P.n₁) * (4 * (k.K * 2 ^ (P.l + 1) * subspaceRank (2 ^ (P.l + 1))) + 3) + P.s ≤ P.firstHeight := by
   collectStageBounds h; compareChoicePowers h
 theorem first_core_params_valid : (mkCoreParams k.K P.Co P.firstCoreLimit (P.l + 1)).IsAdmissiblePartitionPair P.firstHeight (1 * (2 ^ (k.a * P.I₁) * P.n₁)) P.σ₁ := by
   have hK := h.K
-  have e₁ : shiftedOppositeStep (P.Co * 2 ^ (P.l + 1) / k.K) (2 * g.A₁ + 2 * g.ζ + (P.l + 1) - g.ν) :=
-    shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul h.approx_tensor_pow.Co.lo (shiftedOppositeStep.two_pow_self_bound _)) h.small_parameter_bounds.K (by omega) (by compatible_line_hyp_of_ne h)
-  have e₂ : shiftedOppositeStep (P.firstCoreLimit * 2 ^ (P.l + 1) / k.K) (4 * g.A₁ + 3 * g.ζ + (P.l + 1) - g.ν) :=
-    shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul h.approx_tensor_pow.firstCoreLimit.lo (shiftedOppositeStep.two_pow_self_bound _)) h.small_parameter_bounds.K (by omega) (by compatible_line_hyp_of_ne h)
+  have e₁ := shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul h.approx_tensor_pow.Co.lo (shiftedOppositeStep.two_pow_self_bound (P.l + 1))) h.small_parameter_bounds.K (by omega) (by compatible_line_hyp_of_ne h)
+  have e₂ := shiftedOppositeStep.div_reindex_of_pos (shiftedOppositeStep.mul h.approx_tensor_pow.firstCoreLimit.lo (shiftedOppositeStep.two_pow_self_bound (P.l + 1))) h.small_parameter_bounds.K (by omega) (by compatible_line_hyp_of_ne h)
   simp only [ValuationSplitBounds.IsAdmissiblePartitionPair, mkCoreParams]
   constructor <;> (collectStageBounds h; compareChoicePowers h)
-theorem first_stage_load_le_replica_capacity : 2 * (k.a * (P.I₁ + 2) * P.n₁ + P.γ₁ * (2 ^ (P.l + 1) * ((P.H + 1) * P.π + P.externalSlotCount) * 2 ^ P.T')) ≤
-    2 ^ P.T * ((P.H + 1) * card P.rowsPerClass) * (2 ^ (k.a * P.I₁ + 1) * P.γ₁) := by
-  collectStageBounds h; compareChoicePowers h
-theorem one_le_y_param : 1 ≤ P.y := by
-  exact h.approx_tensor_pow.y.lo.sum_pairing_le_pairing
 theorem first_value_bound_pos : 0 < P.D₁ := by
   exact h.approx_tensor_pow.D₁.lo.sum_pairing_le_pairing
 theorem first_value_bound_le_value_bound : P.D₁ ≤ P.D := by
@@ -1297,16 +864,10 @@ theorem base_height_le_first_height : P.h ≤ P.firstHeight := by
 theorem first_height_le_second_height : P.firstHeight ≤ P.secondHeight := by
   collectStageBounds h; compareChoicePowers h
 
-theorem scale_at_least_one : 0 < P.q := by
-  exact h.approx_tensor_pow.q.lo.sum_pairing_le_pairing
-theorem scaled_q_le_row_capacity : P.q * (P.H + 1) * 2 ^ (P.T / 2 + 3) ≤ (P.H + 1) * P.π := by
-  collectStageBounds h; compareChoicePowers h
 theorem code_count_le_two_pow_time : (P.H + 1) * P.π + P.auxiliarySlotCount * 2 + P.externalSlotCount ≤ 2 ^ P.T := by
   collectStageBounds h; compareChoicePowers h
 theorem routing_cost_le_q_mul_spare_slots : k.cp * (Nat.log 2 P.q + 1) * (P.H + 1) * ((P.H + 1) * P.π) ≤ P.q * P.overflowSlotCount := by
   have hq : IsAtMostTwoPow (Nat.log 2 P.q + 1) g.ν := h.small (by have := h.approx_tensor_pow.q.up.log_two_le_exponent; compatible_line_hyp_of_ne h)
-  collectStageBounds h; compareChoicePowers h
-theorem spare_slots_le_row_count : P.overflowSlotCount ≤ (P.H + 1) * P.π := by
   collectStageBounds h; compareChoicePowers h
 theorem height_count_le_two_pow_row_bits : P.H + 1 ≤ 2 ^ P.b := by
   collectStageBounds h; compareChoicePowers h
@@ -1314,35 +875,12 @@ theorem row_bits_le_time : P.b ≤ P.T := by
   compatible_line_hyp_of_ne h
 theorem time_ge_ten_pow_eight : 10 ^ 8 ≤ P.T := by
   collectStageBounds h; compareChoicePowers h
-theorem val_table_size_le_pow : 2 ^ (k.a * P.I₁) * P.n₁ ≤ P.k₀ * 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-theorem two_mul_denom_lt_pow : k.a * P.n₁ ≤ 2 ^ P.I₁ * (P.auxiliarySlotCount * 2 ^ P.T) := by
-  collectStageBounds h; compareChoicePowers h
-theorem first_block_card_le_two_pow_time : card (P.FirstBlockIndex k) ≤ 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
+
 theorem first_stage_work_le_setup_cost : (P.k₀ + k.e * P.I₁ + P.auxiliarySlotCount + P.externalSlotCount + (P.H + 1) * (P.π + card P.rowsPerClass *
       (2 ^ (k.a * P.I₁ + 1) + card (P.FirstCoreIndex k) + card (P.FirstBlockIndex k)) + 1)) *
       (10 ^ 5 + 4 * 2 ^ (k.a * P.I₁ + 1) * P.γ₁ + P.firstTagBits +
         (0 + k.a + 1) * (P.l + 1 + (k.a * P.I₁ + 1)) + 10 * P.T) ^ 1030 ≤ P.setupCost := by
   collectStageBounds h; compareChoicePowers h
-theorem setup_cost_le_two_pow_time : P.setupCost ≤ 2 ^ P.T := by
-  collectStageBounds h; compareChoicePowers h
-
-end Shukta.ValuationConstructions.Choice
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions.Choice
-open DyadicBounds FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Fintype (card)
-
-variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents} (h : Choice k hFourthComparison P g)
-include h
 
 section
 variable (ε ψ cn)
@@ -1353,15 +891,12 @@ theorem setup_main_code_card_upper : IsAtMostTwoPow (card (P.toContradictionSetu
 theorem setup_extra_code_card_upper : IsAtMostTwoPow (card (P.toContradictionSetup k ε ψ cn).AuxiliaryPayloadSlot) (g.R + 2) := by
   simp only [StatusSlotEmbedding.AuxiliaryPayloadSlot, Fintype.card_sum, Fintype.card_fin]
   exact (IsAtMostTwoPow.add h.approx_tensor_pow.overflowSlotCount.up (IsAtMostTwoPow.add h.approx_tensor_pow.auxiliarySlotCount.up h.approx_tensor_pow.externalSlotCount.up)).mono (by omega)
-omit h in
-theorem setup_expanded_card_eq : card (P.toContradictionSetup k ε ψ cn).ComplementPayloadIndex = P.H * (P.π * 2 ^ P.l) := by
-  simp only [StatusSlotEmbedding.ComplementPayloadIndex, Fintype.card_prod, Fintype.card_fin, card_binary_cube_eq_two_pow]
 theorem setup_expanded_card_upper : IsAtMostTwoPow (card (P.toContradictionSetup k ε ψ cn).ComplementPayloadIndex) (g.Ω + 10 * g.ζ) := by
-  rw [setup_expanded_card_eq]
+  simp only [StatusSlotEmbedding.ComplementPayloadIndex, Fintype.card_prod, Fintype.card_fin, card_binary_cube_eq_two_pow]
   collectBasicChoiceBounds h
   proveChoiceUpper h
 theorem setup_expanded_card_lower : shiftedOppositeStep (card (P.toContradictionSetup k ε ψ cn).ComplementPayloadIndex) (g.Ω + 9 * g.ζ + g.ν) := by
-  rw [setup_expanded_card_eq]
+  simp only [StatusSlotEmbedding.ComplementPayloadIndex, Fintype.card_prod, Fintype.card_fin, card_binary_cube_eq_two_pow]
   collectBasicChoiceBounds h
   have hb : shiftedOppositeStep P.H (P.b - 1) := by
     have := h.approx_tensor_pow.H
@@ -1392,14 +927,6 @@ theorem frame_height_eq_base_of_end_le {j : ℕ} (hj : P.secondStageEnd k ≤ j)
   have h2 : ¬ j < 1 + k.e * P.I₁ + (P.H + 1) * P.k₁ k := by omega
   simp [h1, h2]
 
-theorem frame_height_lt_word_capacity (j : ℕ) : (P.IsBiorthogonalPair k).H j < 2 ^ P.w := by
-  simp only [ValuationParamTuple.IsBiorthogonalPair]
-  collectBasicChoiceBounds h
-  split_ifs
-  · compareChoicePowers h
-  · compareChoicePowers h
-  · compareChoicePowers h
-  · compareChoicePowers h
 
 omit h in
 theorem abs_binary_valuation_le_two_pow (d : ℕ) (v : Fin (d + 1) → F) : |(readOffsetExponent d v).2| ≤ ((2 ^ d : ℕ) : ℤ) := by
@@ -1411,27 +938,15 @@ theorem abs_binary_valuation_le_two_pow (d : ℕ) (v : Fin (d + 1) → F) : |(re
   push_cast
   rw [abs_le]; constructor <;> linarith
 
-/-- A bounded terminal table gives a uniformly bounded combined valuation throughout the construction. -/
-theorem combined_valuation_has_bounded_table {φ} (hφ : ∀ v, |(φ v).2| ≤ (P.D : ℤ)) : (P.combinedValuation k hFourthComparison φ).HasBoundedValuationTable P.D 0 (P.r k hFourthComparison) := by
-  apply Val.HasBoundedValuationTable.joinVal
-  · exact Val.valid_constRangeVal hφ (Nat.zero_le _) (by unfold ValuationParamTuple.r; omega)
-  · refine Val.valid_constRangeVal (fun v => (abs_binary_valuation_le_two_pow _ v).trans ?_) le_rfl (by unfold ValuationParamTuple.r; omega)
-    exact_mod_cast (le_of_eq (h.approx_tensor_pow.D : P.D = 2 ^ P.d).symm)
 
 /-- The combined valuation table and its input words fit within the allocated bit count. -/
 theorem combined_table_size_le_two_pow_bits (φ) : card (P.combinedValuation k hFourthComparison φ).valuationEntryIndex * 2 ^ (P.combinedValuation k hFourthComparison φ).a ≤ 2 ^ P.valuationTableBits := by
   have hr : card (P.combinedValuation k hFourthComparison φ).valuationEntryIndex = P.r k hFourthComparison := by
-    show card (Fin ((P.H + 1) * (P.p k hFourthComparison).depth) ⊕ Fin (P.secondStageEnd k + 1)) = _
+    show card (Fin _ ⊕ Fin _) = _
     simp only [Fintype.card_sum, Fintype.card_fin, ValuationParamTuple.r]; omega
-  rw [hr]
-  show P.r k hFourthComparison * 2 ^ ((8 * P.n + 8) + (P.d + 1)) ≤ 2 ^ P.valuationTableBits
-  calc P.r k hFourthComparison * 2 ^ ((8 * P.n + 8) + (P.d + 1)) ≤ 2 ^ (12 * g.ζ) * 2 ^ ((8 * P.n + 8) + (P.d + 1)) :=
-        Nat.mul_le_mul_right _ h.final_level_upper
-    _ = 2 ^ (12 * g.ζ + ((8 * P.n + 8) + (P.d + 1))) := by rw [← pow_add]
-    _ ≤ 2 ^ P.valuationTableBits := Nat.pow_le_pow_right (by norm_num) ?_
-  rw [h.lin.valuationTableBits]
+  rw [hr, h.lin.valuationTableBits]
   collectBasicChoiceBounds h
-  compareChoicePowers h
+  exact le_of_forall_upper_bound (h.final_level_upper.mul (IsAtMostTwoPow.two_pow_self_bound (8 * P.n + 8 + (P.d + 1)))) (shiftedOppositeStep.two_pow_self_bound _) (by compareChoicePowers h)
 
 theorem height_div_value_bound_upper : IsAtMostTwoPow (P.h / P.D) (g.Ω + P.T) := by
   collectBasicChoiceBounds h
@@ -1458,154 +973,56 @@ local macro "collectContradictionBounds" : tactic => `(tactic|
    have := h.setup_aux_index_card_upper ε ψ cn; have := h.height_div_value_bound_upper; have := h.valuation_table_bits_upper; have := h.valuation_table_capacity_upper; have := h.word_bits_dyadic_upper
    have := h.pre_budget_storage_upper; have := h.pre_budget_cm_upper; have := h.total_budget_cm_upper; have := h.total_budget_size_upper; have := h.total_budget_alpha_upper; have := h.final_level_upper))
 
-/-- The setup budget covers the quintic time overhead for the main and auxiliary coordinate counts. -/
-theorem setup_quintic_cost_le_setup_cost : (P.k₀ + (P.H + 1) * (card (P.toContradictionSetup k ε ψ cn).ClassStatusCoordinate + 1) +
-    (k.cp * P.q ^ 2 + 1) * (card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition + 1)) * P.T ^ 5 ≤ P.setupCost := by
-  collectContradictionBounds
-  compareChoicePowers h
-/-- The circuit size bound covers setup work, repeated stage budgets and expanded coordinate costs. -/
-theorem total_circuit_cost_le_size_bound : 20 * P.setupCost * P.T ^ 4 + (P.H + 1) * ((P.p k hFourthComparison).s + card (P.toContradictionSetup k ε ψ cn).ComplementPayloadIndex) +
-    10 ^ 4 * 2 ^ P.l * ((k.cp * P.q ^ 2 + P.l + P.H + 2) * card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition +
-      (P.l + 2) * card (P.toContradictionSetup k ε ψ cn).AuxiliaryPayloadSlot) ≤ P.circuitSizeBound := by
-  collectContradictionBounds
-  compareChoicePowers h
-/-- The scaled circuit encoding cost and valuation bound fit strictly within the word capacity. -/
-theorem scaled_circuit_cost_lt_word_capacity : (10 ^ 5 * (P.circuitSizeBound + 2 ^ P.valuationTableBits) * (P.valuationTableBits + 1) ^ 3 + 1) * 2 ^ (P.valuationTableBits + P.T) + P.D < 2 ^ P.w := by
-  collectStageBounds h
-  have := h.valuation_table_bits_upper; have := h.valuation_table_capacity_upper
-  apply lt_of_separated_exponents
-  · deriveDyadicUpper
-  · deriveDyadicLower
-  · clear * - h
-    have := h.sc.kt
-    compatible_line_hyp_of_ne h
-theorem exists_bucket_transfer_check : 10 ^ 7 * (10 ^ 5 * (P.circuitSizeBound + 2 ^ P.valuationTableBits) * (P.valuationTableBits + 1) ^ 4 +
-    P.r k hFourthComparison * (P.T + P.r k hFourthComparison + 1) * (P.w + P.r k hFourthComparison + 1) + P.h₀ + card (P.toContradictionSetup k ε ψ cn).LiftedFiltration + P.T) ≤ P.y := by
-  collectContradictionBounds
-  compareChoicePowers h
-theorem total_alpha_cost_le_extra_capacity : 3 * P.setupCost * P.T ^ 2 + (P.H + 1) * (P.p k hFourthComparison).α + P.T ≤ 2 ^ (P.l + 1) * P.externalSlotCount := by
-  collectStageBounds h
-  have := h.total_budget_alpha_upper
-  compareChoicePowers h
-theorem encoded_input_volume_le_g : (P.k₀ + card (P.toContradictionSetup k ε ψ cn).AuxiliaryPayloadSlot * 2 ^ (P.l + 1) + card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition * 2 ^ P.l) * 2 ^ P.T ≤
-    P.g := by
-  collectContradictionBounds
-  compareChoicePowers h
-theorem replicated_cost_add_m3_le_m1 : card P.rowsPerClass * (card (P.FirstBlockIndex k) * 2 ^ (P.l + 1) + P.firstStageSize k) * 2 ^ P.T + P.m₃ ≤ P.m₁ := by
-  collectStageBounds h
-  compareChoicePowers h
-theorem stage_margin_le_c : (P.H + 3) * (P.g + P.m₁) ≤ P.c := by
-  collectBasicChoiceBounds h
-  compareChoicePowers h
-theorem combined_cm_cost_le_m3 : ((P.pre k).S + (P.pre k).cm + (P.p k hFourthComparison).cm) * 2 ^ P.T + P.h / P.D + 1 ≤ P.m₃ := by
-  collectStageBounds h
-  have := h.pre_budget_storage_upper; have := h.pre_budget_cm_upper; have := h.total_budget_cm_upper; have := h.height_div_value_bound_upper
-  compareChoicePowers h
-theorem final_margin_le_base_height : (P.H + 4) * (P.g + P.m₃) + P.s ≤ P.h := by
-  collectBasicChoiceBounds h
-  have hh : shiftedOppositeStep P.h (g.Ω + 22 * g.ζ + P.T) := by
-    unfold shiftedOppositeStep; rw [h.h, (h.approx_tensor_pow.h₀ : P.h₀ = _), ← pow_add]; omega
-  compareChoicePowers h
-/-- The main encoding count multiplied by the level factor fits within the binary reserve. -/
-theorem scaled_main_count_le_two_pow_s : 64 * P.r k hFourthComparison * 2 ^ (card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition * 2 ^ P.l * 2 ^ P.T) ≤ 2 ^ P.s := by
-  collectContradictionBounds
-  apply le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 6) (by norm_num)) h.final_level_upper) (IsAtMostTwoPow.two_pow_self_bound _)) (shiftedOppositeStep.two_pow_self_bound _)
-  compareChoicePowers h
-/-- The count of bounded valuation configurations and auxiliary encodings lies strictly below the prescribed exponential threshold. -/
-theorem valuation_count_lt_two_pow_delta : 4 * P.r k hFourthComparison * (2 * (P.D * P.h) + 1) ^ P.r k hFourthComparison *
-    2 ^ ((P.k₀ + card (P.toContradictionSetup k ε ψ cn).AuxiliaryPayloadSlot * 2 ^ (P.l + 1)) * 2 ^ P.T) *
-    (P.h + P.r k hFourthComparison + card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition * 2 ^ P.l * 2 ^ P.T + 9) < 2 ^ P.Δ := by
-  collectContradictionBounds
-  have hD : IsAtMostTwoPow (2 * (P.D * P.h) + 1) P.w := by proveChoiceUpper h
-  have hc : IsAtMostTwoPow (P.h + P.r k hFourthComparison + card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition * 2 ^ P.l * 2 ^ P.T + 9) P.w := by proveChoiceUpper h
-  apply lt_of_separated_exponents (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 2) (by norm_num)) h.final_level_upper) (IsAtMostTwoPow.pow hD _))
-    (IsAtMostTwoPow.two_pow_self_bound _)) hc) (shiftedOppositeStep.two_pow_self_bound _)
-  compareChoicePowers h
-end
-
 /-- A parameter choice and a bounded terminal valuation table supply all parameters required for the contradiction. -/
-theorem to_contradiction_params (ε ψ cn φ) (hφ : ∀ v, |(φ v).2| ≤ (P.D : ℤ)) : ContradictionParams (P.toContradictionSetup k ε ψ cn) (P.combinedValuation k hFourthComparison φ) (P.IsBiorthogonalPair k) (P.p k hFourthComparison) P.y
+theorem to_contradiction_params (φ) (hφ : ∀ v, |(φ v).2| ≤ (P.D : ℤ)) : ContradictionParams (P.toContradictionSetup k ε ψ cn) (P.combinedValuation k hFourthComparison φ) (P.IsBiorthogonalPair k) (P.p k hFourthComparison) P.y
     (k.e * P.I₁) (P.k₁ k) (P.r k hFourthComparison) P.h P.h₀ P.setupCost (k.cp * P.q ^ 2) P.c₁ P.c ((P.pre k).S + (P.pre k).cm) (P.firstStageSize k)
     P.g P.m₁ P.m₃ P.valuationTableBits P.w P.circuitSizeBound := by
+  unfold ValuationParamTuple.IsBiorthogonalPair
   exact {
     hr := rfl
     hh := h.h
     H0 := by simp [ValuationParamTuple.IsBiorthogonalPair]
     H1 := frame_height_eq_base_of_end_le (by simp [ValuationParamTuple.secondStageEnd, ValuationParamTuple.i₁])
     H2 := frame_height_eq_base_of_end_le (by unfold ValuationParamTuple.r; omega)
-    Hw := h.frame_height_lt_word_capacity
-    ok := h.combined_valuation_has_bounded_table hφ
+    Hw := fun j => by dsimp only; collectBasicChoiceBounds h; split_ifs <;> compareChoicePowers h
+    ok := (Val.valid_constRangeVal hφ (Nat.zero_le _) (by unfold ValuationParamTuple.r; omega)).joinVal (Val.valid_constRangeVal (fun v => (abs_binary_valuation_le_two_pow _ v).trans (by exact_mod_cast (h.approx_tensor_pow.D : P.D = 2 ^ P.d).ge)) le_rfl (by unfold ValuationParamTuple.r; omega))
     val_table_size_le_pow := h.combined_table_size_le_two_pow_bits φ
     two_mul_denom_lt_pow := lt_of_separated_exponents (IsAtMostTwoPow.mul IsAtMostTwoPow.pairInput h.approx_tensor_pow.D.up) (shiftedOppositeStep.two_pow_self_bound _) (by have := h.sc.kt; compatible_line_hyp_of_ne h)
     cells := h.height_count_le_two_pow_row_bits
     time_ge_ten_pow_eight := h.time_ge_ten_pow_eight
     layout_bits_le_time := h.row_bits_le_time
-    x1 := h.setup_quintic_cost_le_setup_cost ε ψ cn
-    param_x_le_two_pow_time := h.setup_cost_le_two_pow_time
+    x1 := by collectContradictionBounds; compareChoicePowers h
+    param_x_le_two_pow_time := by choiceCmp h
     faces := le_of_forall_upper_bound h.total_budget_storage_upper (h.setup_expanded_card_lower ε ψ cn) (by omega)
-    size := h.total_circuit_cost_le_size_bound ε ψ cn
-    width_bit_bound := h.scaled_circuit_cost_lt_word_capacity
-    budget_y_lower_bound := h.exists_bucket_transfer_check ε ψ cn
-    alpha_capacity_bound := h.total_alpha_cost_le_extra_capacity
+    size := by collectContradictionBounds; compareChoicePowers h
+    width_bit_bound := by collectContradictionBounds; apply lt_of_separated_exponents; (· deriveDyadicUpper); (· deriveDyadicLower); (· clear * - h; have := h.sc.kt; compatible_line_hyp_of_ne h)
+    budget_y_lower_bound := by collectContradictionBounds; compareChoicePowers h
+    alpha_capacity_bound := by collectContradictionBounds; compareChoicePowers h
     c1 := le_of_forall_upper_bound (IsAtMostTwoPow.add h.height_div_value_bound_upper IsAtMostTwoPow.trivialObject) h.approx_tensor_pow.c₁.lo (by compatible_line_hyp_of_ne h)
-    g1 := h.encoded_input_volume_le_g ε ψ cn
-    m1_lower_bound := h.replicated_cost_add_m3_le_m1
-    cost_lower_bound := h.stage_margin_le_c
-    m3_lower_bound := h.combined_cm_cost_le_m3
-    height_lower_bound := h.final_margin_le_base_height
-    acc := h.scaled_main_count_le_two_pow_s ε ψ cn
-    valuationFiltrationPairingSum := h.valuation_count_lt_two_pow_delta ε ψ cn }
-
-end Shukta.ValuationConstructions.Choice
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions
-
-/-- Projects a Choice witness to the full parameter-constraint structure FlatLocus. -/
-private theorem Choice.to_param_constraints {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents} (h : Choice k hFourthComparison P g) : FlatLocus k hFourthComparison P := by
-  exact ⟨
-    h.one_le_index1, h.three_le_two_pow_i1, h.one_le_first_core_scale, h.scaled_first_core_le_first_limit, h.first_cubic_cost_le_core_period, h.first_period_dvd_first_width, h.scaled_first_period_le_first_width, h.first_core_cost_le_first_value_bound,
-    h.one_le_gamma1, h.gamma1_le_two_pow_i1, h.first_index_bound_lt_pow_tag_bits, h.scaled_gamma1_le_first_width, h.first_tag_cost_le_q1, h.a_add_thousand_le_q1, h.first_bit_count_le_q1, h.first_row_volume_le_y,
-    h.first_stage_load_le_two_pow_prefix, h.scaled_sigma1_le_n1, h.first_stage_cost_le_first_height, h.first_core_params_valid, h.first_stage_load_le_replica_capacity, h.one_le_y_param, h.first_value_bound_pos, h.first_value_bound_le_value_bound,
-    h.base_height_le_first_height, h.first_height_le_second_height, h.scale_at_least_one, h.scaled_q_le_row_capacity, h.code_count_le_two_pow_time, h.routing_cost_le_q_mul_spare_slots, h.spare_slots_le_row_count, h.height_count_le_two_pow_row_bits,
-    h.row_bits_le_time, h.time_ge_ten_pow_eight, h.val_table_size_le_pow, h.two_mul_denom_lt_pow, h.first_block_card_le_two_pow_time, h.first_stage_work_le_setup_cost, h.setup_cost_le_two_pow_time, h.finite_alphabet_instance,
-    h.alphabet_auxiliary_instance, h.fintype_source_slots, h.scaled_second_core_le_second_limit, h.second_cubic_cost_le_core_period, h.second_period_dvd_second_width, h.scaled_second_period_le_second_width, h.second_core_cost_le_first_value_bound, h.one_le_gamma2,
-    h.gamma2_le_two_pow_i2, h.second_index_bound_lt_pow_tag_bits, h.one_le_y2_param, h.first_stage_card_le_y2, h.second_stage_load_le_two_pow_time2, h.scaled_sigma3_le_n2, h.second_stage_cost_le_second_height, h.second_core_params_valid,
-    h.second_stage_load_le_main_capacity, h.second_stage_load_le_aux_capacity, h.branch_size_le_two_pow_lambda, h.second_table_size_lt_two_pow_lambda, h.q2_le_two_pow_lambda, h.scaled_sigma2_le_sigma3_capacity, h.batch_quintic_cost_le_x2, h.x2_le_two_pow_time,
-    h.main_table_size_le_two_pow_time, h.first_storage_cost_le_c2, h.valuationDistance, h.two_pow_d_le_value_bound, h.second_encoding_cost_le_support_bits, h.twice_branch_width_le_support_capacity, h.combined_cost_le_second_height, h.one_le_core_scale_zero,
-    h.param_x_le_two_pow_time, h.cubic_cost_le_amplification_period, h.delta_le_base_volume_mul_two_pow_time, h.amplification_period_pos, h.amplification_period_le_time, h.scaled_height_le_base_capacity, h.scaled_c_sq_le_c0, h.scaled_core_width_le_c0_prime,
-    h.core_period_cost_le_value_bound, h.triple_time_pow_le_first_width, h.first_table_volume_le_volume, h.first_table_min_volume_le_volume, h.scaled_base_volume_le_volume, h.scaled_volume_le_two_pow_time, h.triple_time_pow_le_second_width, h.second_table_volume_le_volume,
-    h.second_table_min_volume_le_volume, h.support_bits_le_time, h.support_bits_sq_le_z_pow, h.support_constant_le_z, h.log_time_pow_le_length, h.support_threshold_le_kt, h.support_defect_le_volume, h.support_min_volume_le_volume,
-    h.support_base_volume_le_volume, h.support_volume_le_two_pow_time, h.two_le_support_bits, h.to_contradiction_params⟩
-
-set_option linter.unusedVariables false in
-/-- Produces a parameter tuple P satisfying all constraints FlatLocus for suitable exponent e' ≥ 8. -/
-theorem exists_valid_param_tuple (k : CoreConstructionConstants) (h1 : 1 ≤ k.a) (h2 : 1 ≤ k.e) (h3 : 1 ≤ k.K) : ∃ e', 8 ≤ e' ∧ ∀ hFourthComparison : AmplificationConstants, hFourthComparison.e' = e' →
-    0 < hFourthComparison.K → ∃ P, FlatLocus k hFourthComparison P := by
-  obtain ⟨e', hBasisEmbeddingOrPos, hc⟩ := exists_exponent_for_param_choice k h1 h3
-  refine ⟨e', hBasisEmbeddingOrPos, fun hFourthComparison hChosenExponent _ => ?_⟩
-  obtain ⟨P, g, hP⟩ := hc hFourthComparison hChosenExponent
-  exact ⟨P, hP.to_param_constraints⟩
-
-end Shukta.ValuationConstructions
-end
+    g1 := by collectContradictionBounds; compareChoicePowers h
+    m1_lower_bound := by collectContradictionBounds; compareChoicePowers h
+    cost_lower_bound := by collectContradictionBounds; compareChoicePowers h
+    m3_lower_bound := by collectContradictionBounds; compareChoicePowers h
+    height_lower_bound := by
+      collectBasicChoiceBounds h
+      have hh : shiftedOppositeStep P.h (g.Ω + 22 * g.ζ + P.T) := by
+        unfold shiftedOppositeStep; rw [h.h, (h.approx_tensor_pow.h₀ : P.h₀ = _), ← pow_add]; omega
+      compareChoicePowers h
+    acc := by
+      collectContradictionBounds
+      apply le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 6) (by norm_num)) h.final_level_upper) (IsAtMostTwoPow.two_pow_self_bound _)) (shiftedOppositeStep.two_pow_self_bound _)
+      compareChoicePowers h
+    valuationFiltrationPairingSum := by
+      collectContradictionBounds
+      have hD : IsAtMostTwoPow (2 * (P.D * P.h) + 1) P.w := by proveChoiceUpper h
+      have hc : IsAtMostTwoPow (P.h + P.r k hFourthComparison + card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition * 2 ^ P.l * 2 ^ P.T + 9) P.w := by proveChoiceUpper h
+      apply lt_of_separated_exponents (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 2) (by norm_num)) h.final_level_upper) (IsAtMostTwoPow.pow hD _))
+        (IsAtMostTwoPow.two_pow_self_bound _)) hc) (shiftedOppositeStep.two_pow_self_bound _)
+      compareChoicePowers h }
 end
 
-section
-@[expose] public section
 
-namespace Shukta.ValuationConstructions
-open Finset FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Comp (DependsOnSingleBit binaryDigitsToNat natToBinaryDigits binary_digits_to_nat_of_nat binary_digits_to_nat_lt_two_pow binary_digits_to_nat_injective binary_digits_to_nat_eq_sum)
-open Fintype (card)
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
+end Choice
 noncomputable section
 
 open ValuationContraction
@@ -1613,27 +1030,18 @@ open ValuationContraction
 lemma nonempty_cube_prod_add_equiv (m l : ℕ) : Nonempty (BinaryCube m × BinaryCube l ≃+ BinaryCube (m + l)) :=
   ⟨(LinearEquiv.ofFinrankEq (R := ZMod 2) _ _ (by simp)).toAddEquiv⟩
 
-variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple}
+variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConstants} {P : ValuationParamTuple} {g : ParameterExponents}
 
 private lemma param_frame_height_eq (j : ℕ) : (P.IsBiorthogonalPair k).H j =
     if j = 0 then P.h else if j < P.i₁ k then P.firstHeight else if j < P.secondStageEnd k then P.secondHeight else P.h := rfl
-private lemma one_le_first_stage_end : 1 ≤ P.i₁ k := by unfold ValuationParamTuple.i₁; omega
-private lemma first_stage_end_le_second_stage_end : P.i₁ k ≤ P.secondStageEnd k := by unfold ValuationParamTuple.secondStageEnd; omega
-
-lemma param_frame_flat_first_stage (h : FlatLocus k hFourthComparison P) : (P.IsBiorthogonalPair k).Flat 1 (1 + k.e * P.I₁) P.firstHeight :=
-  ⟨le_rfl, by rw [param_frame_height_eq, ite_eq_left rfl]; exact h.hH, fun j hj hj' => by
-    rw [param_frame_height_eq, ite_eq_right (by omega), ite_eq_left (show j < P.i₁ k from hj')]⟩
-lemma param_frame_flat_second_stage (h : FlatLocus k hFourthComparison P) : (P.IsBiorthogonalPair k).Flat (P.i₁ k) (P.secondStageEnd k) P.secondHeight := by
-  have := one_le_first_stage_end (k := k) (P := P)
-  refine ⟨this, ?_, fun j hj hj' => ?_⟩
-  · rcases Nat.eq_zero_or_pos (P.i₁ k - 1) with h0 | h0
-    · rw [param_frame_height_eq, ite_eq_left h0]; exact h.hH.trans h.HH
-    · rw [param_frame_height_eq, ite_eq_right (by omega), ite_eq_left (by omega)]; exact h.HH
-  · rw [param_frame_height_eq, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left hj']
+lemma param_frame_flat_first_stage (h : Choice k hFourthComparison P g) : (P.IsBiorthogonalPair k).Flat 1 (1 + k.e * P.I₁) P.firstHeight := by
+  have := h.base_height_le_first_height
+  refine ⟨le_rfl, ?_, fun j hj hj' => ?_⟩ <;> rw [param_frame_height_eq, ValuationParamTuple.i₁] <;> split_ifs <;> omega
+lemma param_frame_flat_second_stage (h : Choice k hFourthComparison P g) : (P.IsBiorthogonalPair k).Flat (P.i₁ k) (P.secondStageEnd k) P.secondHeight := by
+  have := h.base_height_le_first_height; have := h.first_height_le_second_height
+  refine ⟨by unfold ValuationParamTuple.i₁; omega, ?_, fun j hj hj' => ?_⟩ <;> rw [param_frame_height_eq] <;> unfold ValuationParamTuple.secondStageEnd ValuationParamTuple.i₁ at * <;> split_ifs <;> omega
 lemma param_frame_flat_tail (r) : (P.IsBiorthogonalPair k).Flat (P.secondStageEnd k + 1) r P.h := by
-  have := one_le_first_stage_end (k := k) (P := P); have := first_stage_end_le_second_stage_end (k := k) (P := P)
-  refine ⟨by omega, le_of_eq ?_, fun j hj hj' => ?_⟩ <;>
-    rw [param_frame_height_eq, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+  refine ⟨by omega, ?_, fun j hj hj' => ?_⟩ <;> rw [param_frame_height_eq] <;> unfold ValuationParamTuple.secondStageEnd ValuationParamTuple.i₁ at * <;> split_ifs <;> omega
 
 private lemma ValuationBoxBudget.budget_le_refl (p : ValuationBoxBudget) : p.Le p := ⟨le_rfl, le_rfl, le_rfl, le_rfl, le_rfl⟩
 private lemma ValuationBoxBudget.zero_add_budget_le (p : ValuationBoxBudget) : ValuationBoxBudget.Le (⟨0, 0, 0, 0, 0⟩ + p) p :=
@@ -1641,7 +1049,7 @@ private lemma ValuationBoxBudget.zero_add_budget_le (p : ValuationBoxBudget) : V
 private lemma ValuationBoxBudget.zero_add_budget_depth (p : ValuationBoxBudget) : (⟨0, 0, 0, 0, 0⟩ + p : ValuationBoxBudget).depth = p.depth := zero_add _
 
 /-- The single-table and short-interval support bounds combine into a joint box on the final flat interval. -/
-lemma box_joint_table_and_support (h : FlatLocus k hFourthComparison P) (X : HasSingleTableBoxBound hFourthComparison.x hFourthComparison.C hFourthComparison.C₂) (Y : HasShortIntervalPrimeSupport hFourthComparison.e' hFourthComparison.x hFourthComparison.C hFourthComparison.C₃) (hK : 0 < hFourthComparison.K) {φ}
+lemma box_joint_table_and_support (h : Choice k hFourthComparison P g) (X : HasSingleTableBoxBound hFourthComparison.x hFourthComparison.C hFourthComparison.C₂) (Y : HasShortIntervalPrimeSupport hFourthComparison.e' hFourthComparison.x hFourthComparison.C hFourthComparison.C₃) (hK : 0 < hFourthComparison.K) {φ}
     (hφ : IsUniformFourCycleGadget (hFourthComparison.x + 1) hFourthComparison.K P.C₀ P.C₀' hFourthComparison.β P.n φ) {J₁ J₂ Kv : Type} [Fintype J₁] [Fintype J₂] [Fintype Kv]
     (h1 : card J₁ ≤ card P.rowsPerClass * card (P.FirstBlockIndex k) + (P.π + (P.overflowSlotCount + (P.auxiliarySlotCount * 2 + P.externalSlotCount)))) (h2 : card J₂ ≤ P.W₀ + P.auxBatchCount)
     (h3 : card Kv ≤ P.secondTableWidth k) (i) (hi : P.secondStageEnd k + 1 ≤ i) (hr : i + (P.boundedExponentProfiles k hFourthComparison).depth ≤ P.r k hFourthComparison) :
@@ -1651,20 +1059,20 @@ lemma box_joint_table_and_support (h : FlatLocus k hFourthComparison P) (X : Has
         (groupedTagEqualityIndicator (Q := Fin P.W₃) (J := Fin (2 ^ (2 * P.supportBits))) (StatusCodeIndex := Fin (P.supportBits - 2)) (Kv := Fin 2)))) := by
   let _ : Val := P.combinedValuation k hFourthComparison φ
   have env : HasFourCycleDescentSetup (P.combinedValuation k hFourthComparison φ) (P.IsBiorthogonalPair k) hFourthComparison.x hFourthComparison.C P.T P.h (P.secondStageEnd k + 1) (P.r k hFourthComparison) P.v₀ hFourthComparison.K P.n :=
-    ⟨param_frame_flat_tail _, h.delta_le_base_volume_mul_two_pow_time, h.time_ge_ten_pow_eight, h.amplification_period_pos, h.amplification_period_le_time, hK, P.C₀, P.C₀', hFourthComparison.β, φ, hφ,
-      fun j h1 h2 => (Val.hasFunc_constRangeVal h1 h2).mono Val.le_joinVal_left, h.scaled_height_le_base_capacity, h.scaled_c_sq_le_c0, h.scaled_core_width_le_c0_prime, h.core_period_cost_le_value_bound⟩
+    ⟨param_frame_flat_tail _, (by show P.Δ ≤ _; choiceCmp h), h.time_ge_ten_pow_eight, (by choiceCmp h), (by choiceCmp h), hK, P.C₀, P.C₀', hFourthComparison.β, φ, hφ,
+      fun j h1 h2 => (Val.hasFunc_constRangeVal h1 h2).mono Val.le_joinVal_left, (by choiceCmp h), (by choiceCmp h), (by choiceCmp h), h.core_period_cost_le_value_bound⟩
   have e0 : (P.encodedStatusWeight hFourthComparison (2 ^ (P.l + 1))).depth = 3 * P.timeBitLength := rfl
   have e1 : (P.encodedStatusWeight hFourthComparison (P.secondTableWidth k)).depth = 3 * P.timeBitLength := rfl
   have hSecondDerivedBound : (P.digitAddressProfile hFourthComparison).depth = P.lam := rfl
   have e2 : (P.encodedStatusWeight hFourthComparison (P.secondTableWidth k) + P.digitAddressProfile hFourthComparison).depth = 3 * P.timeBitLength + P.lam := rfl
   have hFirstDerivedBound : (P.boundedExponentProfiles k hFourthComparison).depth = 3 * P.timeBitLength + (3 * P.timeBitLength + P.lam) := rfl
   have hF := param_frame_flat_tail (k := k) (P := P) (P.r k hFourthComparison)
-  have hConstantInputLowerScaleLimit := X _ _ _ _ _ _ _ _ _ env i _ (P.T + P.T) (2 ^ (P.l + 1)) P.v P.timeBitLength hi (by omega) rfl h.triple_time_pow_le_first_width h.first_table_volume_le_volume h.first_table_min_volume_le_volume h.scaled_base_volume_le_volume
-    h.scaled_volume_le_two_pow_time J₁ (Fin P.T ⊕ Fin P.T) (BinaryCube (P.l + 1)) h1 (by simp) (by simp)
+  have hConstantInputLowerScaleLimit := X _ _ _ _ _ _ _ _ _ env i _ (P.T + P.T) (2 ^ (P.l + 1)) P.v P.timeBitLength hi (by omega) rfl (le_of_forall_upper_bound (h.triple_time_le_pow_twice_tau.pow _) (shiftedOppositeStep.two_pow_self_bound _) (by have := h.lin.l; omega)) (by choiceCmp h) (le_of_forall_upper_bound ((IsAtMostTwoPow.two_pow_self_bound _).mul (IsAtMostTwoPow.two_pow_self_bound _)) h.approx_tensor_pow.v.lo (by clear * - h; have := h.sc.constants_le_mu; compatible_line_hyp_of_ne h)) (by choiceCmp h)
+    (by choiceCmp h) J₁ (Fin P.T ⊕ Fin P.T) (BinaryCube (P.l + 1)) h1 (by simp) (by simp)
   have hCombinedLookupBound := X _ _ _ _ _ _ _ _ _ env (i + (3 * P.timeBitLength + 0)) (P.W₀ + P.auxBatchCount) (P.T + P.T) (P.secondTableWidth k) P.v P.timeBitLength (by omega)
-    (by omega) rfl h.triple_time_pow_le_second_width h.second_table_volume_le_volume h.second_table_min_volume_le_volume h.scaled_base_volume_le_volume h.scaled_volume_le_two_pow_time J₂ (Fin P.T ⊕ Fin P.T) Kv h2 (by simp) h3
+    (by omega) rfl (le_of_forall_upper_bound (h.triple_time_le_pow_twice_tau.pow _) Choice.second_table_width_lower (by have := h.lin.l; omega)) (by choiceCmp h) (le_of_forall_upper_bound ((IsAtMostTwoPow.two_pow_self_bound _).mul h.second_table_width_upper) h.approx_tensor_pow.v.lo (by clear * - h; have := h.sc.constants_le_mu; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) J₂ (Fin P.T ⊕ Fin P.T) Kv h2 (by simp) h3
   have hDerivedScaleBound := Y _ _ _ _ _ _ _ _ _ env (i + (3 * P.timeBitLength + 0) + (3 * P.timeBitLength + 0)) P.W₃ P.supportBits P.kt P.z P.lam P.v (by omega)
-    (by omega) h.support_bits_le_time h.support_bits_sq_le_z_pow h.support_constant_le_z h.log_time_pow_le_length h.support_threshold_le_kt h.support_defect_le_volume h.support_min_volume_le_volume h.support_base_volume_le_volume h.support_volume_le_two_pow_time (Fin P.W₃) (Fin (2 ^ (2 * P.supportBits)))
+    (by omega) (by choiceCmp h) (le_of_forall_upper_bound (h.approx_tensor_pow.supportBits.up.pow 2) (h.approx_tensor_pow.z.lo.pow _) h.sc.τ) (by choiceCmp h) (le_of_forall_upper_bound (h.log_time_add_two_le_pow_nu.pow _) h.approx_tensor_pow.lam.lo h.sc.ζ) (by choiceCmp h) (le_of_forall_upper_bound ((h.approx_tensor_pow.W₃.up.mul (IsAtMostTwoPow.two_pow_self_bound _)).mul (h.approx_tensor_pow.supportBits.up.add IsAtMostTwoPow.trivialObject)) h.approx_tensor_pow.v.lo (by clear * - h; have := h.sc.w₃; compatible_line_hyp_of_ne h)) (le_of_forall_upper_bound ((IsAtMostTwoPow.two_pow_self_bound _).mul (h.time_le_pow_tau_add_sixteen.pow _)) h.approx_tensor_pow.v.lo (by clear * - h; have : hFourthComparison.C₃ * (g.τ + 16) ≤ hFourthComparison.C₃ * (2 * g.τ) := Nat.mul_le_mul_left _ (by compatible_line_hyp_of_ne h); have := h.sc.constants_le_mu; have := h.sc.kt; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) (Fin P.W₃) (Fin (2 ^ (2 * P.supportBits)))
     (Fin (P.supportBits - 2)) (Fin 2) (by simp) (by simp) (by have := h.two_le_support_bits; simp; omega)
   have hSingleTableIndicator : ∀ {J StatusCodeIndex Kv : Type} (x : BinaryCube P.T → J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F), IsSignValue (globalPairingIndicator x) := fun _ => IsSignValue.unitStep _
   have hConsistencyIndicator : ∀ x, IsSignValue (groupedTagEqualityIndicator (T := P.T) (Q := Fin P.W₃) (J := Fin (2 ^ (2 * P.supportBits))) (StatusCodeIndex := Fin (P.supportBits - 2))
@@ -1672,7 +1080,7 @@ lemma box_joint_table_and_support (h : FlatLocus k hFourthComparison P) (X : Has
   exact Box.both hConstantInputLowerScaleLimit (Box.both hCombinedLookupBound hDerivedScaleBound hSingleTableIndicator hConsistencyIndicator (hF.subtractProfiles (by omega) (by omega) (by omega))) hSingleTableIndicator
     (fun x => (hSingleTableIndicator _).mul (hConsistencyIndicator _)) (hF.subtractProfiles hi (by omega) (by omega))
 
-lemma gridStepJoin (h : FlatLocus k hFourthComparison P) (L : HasLevelExtensionGadget k.a k.e k.K k.n₀) (X : HasSingleTableBoxBound hFourthComparison.x hFourthComparison.C hFourthComparison.C₂) (Y : HasShortIntervalPrimeSupport hFourthComparison.e' hFourthComparison.x hFourthComparison.C hFourthComparison.C₃)
+lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGadget k.a k.e k.K k.n₀) (X : HasSingleTableBoxBound hFourthComparison.x hFourthComparison.C hFourthComparison.C₂) (Y : HasShortIntervalPrimeSupport hFourthComparison.e' hFourthComparison.x hFourthComparison.C hFourthComparison.C₃)
     (hK : 0 < hFourthComparison.K) {φ} (hφ : IsUniformFourCycleGadget (hFourthComparison.x + 1) hFourthComparison.K P.C₀ P.C₀' hFourthComparison.β P.n φ) {V₁ : Val} {E : (P.FirstStageIndex k → F) → ValuationLaurentAlgebra}
     (v1 : V₁.HasBoundedValuationTable P.D₁ 0 (1 + k.e * P.I₁)) (v2 : V₁.a = P.α k) (v3 : card V₁.valuationEntryIndex ≤ 2 * (k.e * P.I₁))
     (hE : @HasValuationPresentation V₁ _ (P.y₂ k) E) (ε ψ cn) (j : Fin (P.H + 1)) :
@@ -1684,30 +1092,26 @@ lemma gridStepJoin (h : FlatLocus k hFourthComparison P) (L : HasLevelExtensionG
   have hk₁ : P.k₁ k = k.e * P.I₂ + 1 := rfl
   obtain ⟨ε₂⟩ := nonempty_cube_prod_add_equiv P.T₂ P.l₂
   obtain ⟨-, E', -, -, -, hLeadingTermCondition, hGrowthEstimate, -, hS⟩ := L V₁ P.D₁ (1 + k.e * P.I₁ + j * P.k₁ k) P.l₂ P.I₂ P.StatusWitnessCoordinates P.secondCoreLimit P.secondCorePeriod
-    (k.a * P.I₂ + 1) P.γ₂ P.secondTagBits (v1.mono le_rfl le_rfl (by omega)) h.finite_alphabet_instance (by rw [v2]; exact h.alphabet_auxiliary_instance) h.fintype_source_slots h.scaled_second_core_le_second_limit h.second_cubic_cost_le_core_period
-    h.second_period_dvd_second_width h.scaled_second_period_le_second_width h.second_core_cost_le_first_value_bound h.one_le_gamma2 h.gamma2_le_two_pow_i2 le_rfl (by
+    (k.a * P.I₂ + 1) P.γ₂ P.secondTagBits (v1.mono le_rfl le_rfl (by omega)) (by clear * - h; compatible_line_hyp_of_ne h) (by rw [v2]; choiceCmp h) h.approx_tensor_pow.StatusWitnessCoordinates.lo.sum_pairing_le_pairing (by choiceCmp h) (by choiceCmp h)
+    (by rw [h.approx_tensor_pow.secondCorePeriod]; exact Nat.pow_dvd_pow 2 (by clear * - h; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) h.approx_tensor_pow.γ₂.lo.sum_pairing_le_pairing h.approx_tensor_pow.γ₂.up le_rfl (by
       rw [card_val_symbols_eq, v2]; have := h.second_index_bound_lt_pow_tag_bits; have := Nat.mul_le_mul_right (4 * 4 ^ P.α k) v3; omega)
   have hS' := hS P.T₂ (P.T₂ + P.l₂) (P.y₂ k) (P.n₂ k) P.σ₃ ε₂ (P.FirstStageIndex k)
-    ⟨P.IsBiorthogonalPair k, P.secondHeight, 1 + k.e * P.I₁ + j * P.k₁ k, P.W₀ * 2 ^ P.T, P.c₂, P.σ₂⟩ P.profilePairingBudget h.one_le_y2_param h.first_stage_card_le_y2
-    (by rw [v2]; rfl) (by rw [v2]; exact h.second_stage_load_le_two_pow_time2) h.scaled_sigma3_le_n2 h.D1 rfl
-    ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega)) h.second_stage_cost_le_second_height h.second_core_params_valid h.second_stage_load_le_main_capacity h.second_stage_load_le_aux_capacity
+    ⟨P.IsBiorthogonalPair k, P.secondHeight, 1 + k.e * P.I₁ + j * P.k₁ k, P.W₀ * 2 ^ P.T, P.c₂, P.σ₂⟩ P.profilePairingBudget h.y2_dyadic_lower.sum_pairing_le_pairing (by choiceCmp h)
+    (by rw [v2]; rfl) (by rw [v2]; choiceCmp h) (by choiceCmp h) h.first_value_bound_le_value_bound rfl
+    ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega)) (by show _ + _ + P.s ≤ _; choiceCmp h) h.second_core_params_valid (by simp only [ValuationParamTuple.profilePairingBudget, cond]; choiceCmp h) (by simp only [ValuationParamTuple.profilePairingBudget, cond]; choiceCmp h)
     (fun x => ∏ g, E (x g)) (@TranslationPresentationRules.loc V₁ (@extensionRules V₁) _ _ _ _ hE)
   clear hS
   revert E'
   rw [v2]
   intro E' hLeadingTermCondition hGrowthEstimate hS'
-  let e : BinaryCube (P.T₂ + P.l₂) × P.FirstStageIndex k ≃ (P.FirstStageIndex k × BinaryCube P.T₂) × BinaryCube P.l₂ :=
-    { toFun := fun p => ((p.2, (ε₂.symm p.1).1), (ε₂.symm p.1).2)
-      invFun := fun q => (ε₂ (q.1.2, q.2), q.1.1)
-      left_inv := fun p => by simp
-      right_inv := fun q => by simp }
+  let e := (Equiv.prodComm (BinaryCube (P.T₂ + P.l₂)) (P.FirstStageIndex k)).trans (((Equiv.refl _).prodCongr ε₂.toEquiv.symm).trans (Equiv.prodAssoc _ _ _).symm)
   have hX : card (BinaryCube (P.T₂ + P.l₂) × P.FirstStageIndex k) = P.expandedFirstStageSize k := by simp [ValuationParamTuple.expandedFirstStageSize]
   have hN := split_circuit_presentation_of_split (Λ := P.Λ) e (f := fun x : BinaryCube (P.T₂ + P.l₂) × P.FirstStageIndex k → F => ∏ g, E fun q => x (g, q)) hS'
-    (fun b => by rw [hX]; exact h.branch_size_le_two_pow_lambda b) h.second_table_size_lt_two_pow_lambda h.q2_le_two_pow_lambda
+    (fun b => by rw [hX]; cases b <;> simp only [ValuationParamTuple.profilePairingBudget, cond] <;> choiceCmp h) (by choiceCmp h) (by choiceCmp h)
   let _ : Val := P.combinedValuation k hFourthComparison φ
-  have hR := valuation_reduction_of_split_circuits (T := P.T) (auxBatchCount := P.auxBatchCount) (x := P.x₂) (Q := Fin P.W₀) hN hLeadingTermCondition h.time_ge_ten_pow_eight (by simp) h.scaled_sigma2_le_sigma3_capacity
-    (by simpa using h.batch_quintic_cost_le_x2) h.x2_le_two_pow_time (by simpa [ValuationParamTuple.secondTableSize] using h.main_table_size_le_two_pow_time)
-  have hRescaledBudget := hR.mono (c' := P.c + (P.localCharacterData k + 0) * 2 ^ P.T + (0 + 0) * 2 ^ P.T) (by have := h.first_storage_cost_le_c2; simp only [add_zero, zero_mul]; omega) rfl
+  have hR := valuation_reduction_of_split_circuits (T := P.T) (auxBatchCount := P.auxBatchCount) (x := P.x₂) (Q := Fin P.W₀) hN hLeadingTermCondition h.time_ge_ten_pow_eight (by simp) (by choiceCmp h)
+    (by simp only [Fintype.card_fin]; choiceCmp h) (by choiceCmp h) (by simp only [Fintype.card_fin]; choiceCmp h)
+  have hRescaledBudget := hR.mono (c' := P.c + (P.localCharacterData k + 0) * 2 ^ P.T + (0 + 0) * 2 ^ P.T) (by simp only [add_zero, zero_mul]; choiceCmp h) rfl
     (q := P.p₂ k) (by simp only [Fintype.card_fin, hX]; exact ValuationBoxBudget.budget_le_refl _)
   have shift_scale_tendsto_atTop : card (Fin P.W₀ × Fin (P.profilePairingBudget false) ⊕ Fin P.auxBatchCount × Fin (P.profilePairingBudget true)) = P.combinedBranchWidth := by simp [ValuationParamTuple.combinedBranchWidth, ValuationParamTuple.profilePairingBudget]
   have hs : (P.IsBiorthogonalPair k).s = P.s := rfl
@@ -1716,13 +1120,13 @@ lemma gridStepJoin (h : FlatLocus k hFourthComparison P) (L : HasLevelExtensionG
     (c := P.c + (P.localCharacterData k + 0) * 2 ^ P.T + (0 + 0) * 2 ^ P.T + ((P.p₂ k).S + (P.p₂ k).cm) * 2 ^ P.T)
     (h := P.secondHeight) (D₁ := P.D₁) (m := P.secondStageSize k) (d := P.d) (k := P.supportBits) (W := P.W₃)
     (J := Fin P.W₀ × Fin (P.profilePairingBudget false) ⊕ Fin P.auxBatchCount × Fin (P.profilePairingBudget true)) (E := E')
-    hGrowthEstimate h.first_value_bound_pos h.d1 h.d2 (fun j' hj' => (Val.hasFunc_constRangeVal (Nat.zero_le _) (by omega)).mono Val.le_joinVal_right)
+    hGrowthEstimate h.first_value_bound_pos (by choiceCmp h) h.approx_tensor_pow.D.lo (fun j' hj' => (Val.hasFunc_constRangeVal (Nat.zero_le _) (by omega)).mono Val.le_joinVal_right)
     (by
       show card (P.SecondStageIndex k) + (1 + k.e * P.I₁ + j * P.k₁ k + k.e * P.I₂ + 1) * (P.d + 1) + 3 ≤ P.supportBits
-      have := h.d3
+      have := h.second_encoding_cost_le_support_bits
       have := Nat.mul_le_mul_right (P.d + 1) (show 1 + k.e * P.I₁ + j * P.k₁ k + k.e * P.I₂ + 1 ≤ P.secondStageEnd k + 1 by omega)
       omega)
-    (by rw [shift_scale_tendsto_atTop]; exact h.twice_branch_width_le_support_capacity) ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega))
+    (by rw [shift_scale_tendsto_atTop]; collectStageBounds h; apply le_of_forall_upper_bound (by deriveDyadicUpper) (by deriveDyadicLower); clear * - h; have := h.sc.w₃; compatible_line_hyp_of_ne h) ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega))
     (by have := h.combined_cost_le_second_height; rw [shift_scale_tendsto_atTop, hs, hSecondBasisCoordinateEq]; simp only [add_zero, zero_add, zero_mul, add_mul] at *; omega)
   have hPairedFinalReduction := (hFinalStepReduction.mono le_rfl rfl (q := P.p₃) (by rw [shift_scale_tendsto_atTop]; exact ValuationBoxBudget.budget_le_refl _)).both
     (k := globalPairingIndicator (T := P.T) (J := Fin P.W₀ ⊕ Fin P.auxBatchCount) (StatusCodeIndex := Fin P.T ⊕ Fin P.T)
@@ -1740,62 +1144,44 @@ lemma gridStepJoin (h : FlatLocus k hFourthComparison P) (L : HasLevelExtensionG
   rw [hpe] at key
   exact key
 
-end
-end Shukta.ValuationConstructions
-end
-end
-
-section
-@[expose] public section
-
-namespace Shukta.ValuationConstructions
-open Finset FiniteContractionCombinatorics Classical
-open TensorRestrictionTheory (BinaryCube)
-open W (F)
-open Comp (DependsOnSingleBit binaryDigitsToNat natToBinaryDigits binary_digits_to_nat_of_nat binary_digits_to_nat_lt_two_pow binary_digits_to_nat_injective binary_digits_to_nat_eq_sum)
-open Fintype (card)
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
-noncomputable section
-
-open ValuationContraction
 
 /-- Derives False from the two incompatible incompressibility and circuit-lower-bound hypotheses. -/
 theorem false_of_incompressibility_hyps (h₁ : HasFourCycleDyadicApproximation) (h₂ : HasPermutationTensorApproximation) : False := by
   obtain ⟨a, e, K, n₀, ha, he, hK, L⟩ := exists_level_extension_gadget h₁ h₂
   obtain ⟨cp, hAuxiliaryComparison⟩ := exists_bounded_bucket_routing
-  obtain ⟨e', hBasisEmbeddingOrPos, hP⟩ := exists_valid_param_tuple ⟨a, e, K, n₀, cp⟩ ha he hK
+  obtain ⟨e', hBasisEmbeddingOrPos, hP⟩ := exists_exponent_for_param_choice ⟨a, e, K, n₀, cp⟩ ha hK
   obtain ⟨x, c, c₂, C, hc, hcx, hc₂, hCtwoSqLeTwoPow, hxC, hW⟩ := exists_three_step_width_amplification e'
   have hPositiveMargin : c ^ 8 ≤ x := (Nat.pow_le_pow_right (by omega) hBasisEmbeddingOrPos).trans hcx
   obtain ⟨C', hT⟩ := primeReductionLift hc hPositiveMargin hCtwoSqLeTwoPow hxC hc₂ hW
   obtain ⟨C₂, hX⟩ := exists_single_box_bound_of_batch_bound (hc.trans ((Nat.le_self_pow (by norm_num) c).trans hPositiveMargin)) hT
   obtain ⟨C₃, hY⟩ := exists_short_interval_prime_support (by omega) hc hcx hCtwoSqLeTwoPow hxC hc₂ hW hT
   obtain ⟨hPlaneLiftWitness, β, fourCycleGadgetConstant, hFourCycleConstantPositive, hq⟩ := exists_uniform_four_cycle_gadget h₁ (x + 1)
-  obtain ⟨P, h⟩ := hP ⟨e', x, C, C₂, C₃, hPlaneLiftWitness, β, fourCycleGadgetConstant⟩ rfl hFourCycleConstantPositive
+  obtain ⟨P, g, h⟩ := hP ⟨e', x, C, C₂, C₃, hPlaneLiftWitness, β, fourCycleGadgetConstant⟩ rfl
   set k : CoreConstructionConstants := ⟨a, e, K, n₀, cp⟩
-  obtain ⟨φ, hφ⟩ := hq P.C₀ P.C₀' P.n h.x1 h.param_x_le_two_pow_time h.cubic_cost_le_amplification_period
+  change HasLevelExtensionGadget k.a k.e k.K k.n₀ at L
+  obtain ⟨φ, hφ⟩ := hq P.C₀ P.C₀' P.n (by choiceCmp h) (by choiceCmp h) (by choiceCmp h)
   obtain ⟨ε⟩ := nonempty_cube_prod_add_equiv P.T' (P.l + 1)
-  obtain ⟨ψ, hψ, hΘ⟩ := hAuxiliaryComparison P.T (P.H + 1) P.π P.q P.b P.overflowSlotCount h.l1 (Nat.succ_pos _) h.height_count_le_two_pow_row_bits h.row_bits_le_time h.scaled_q_le_row_capacity
-    (le_trans (by omega) h.code_count_le_two_pow_time) h.routing_cost_le_q_mul_spare_slots h.spare_slots_le_row_count
+  obtain ⟨ψ, hψ, hΘ⟩ := hAuxiliaryComparison P.T (P.H + 1) P.π P.q P.b P.overflowSlotCount h.approx_tensor_pow.q.lo.sum_pairing_le_pairing (Nat.succ_pos _) h.height_count_le_two_pow_row_bits h.row_bits_le_time (by choiceCmp h)
+    (le_trans (by omega) h.code_count_le_two_pow_time) h.routing_cost_le_q_mul_spare_slots (by choiceCmp h)
   obtain ⟨cn⟩ : Nonempty (Fin (P.H + 1) × Fin P.π ⊕ Fin P.auxiliarySlotCount × Bool ⊕ Fin P.externalSlotCount ↪ BinaryCube P.T) :=
     Function.Embedding.nonempty_of_card_le (by simpa [Nat.mul_comm, Nat.add_assoc] using h.code_count_le_two_pow_time)
   have h0 : card (@Val.valuationEntryIndex Val.elimChainWitness_empty) = 0 := Fintype.card_eq_zero_iff.2 ⟨nofun⟩
   have hfac : card (@ValuationLocalRelation Val.elimChainWitness_empty) = 6561 := by rw [@card_val_symbols_eq Val.elimChainWitness_empty, h0]; simp
   obtain ⟨V₁, E, v1, v2, v3, -, hE, hTransferCircuitSize, hS⟩ := L Val.elimChainWitness_empty P.D₁ 1 (P.l + 1) P.I₁ P.Co P.firstCoreLimit P.no
-    (k.a * P.I₁ + 1) P.γ₁ P.firstTagBits nofun h.one_le_index1 h.three_le_two_pow_i1 h.one_le_first_core_scale h.scaled_first_core_le_first_limit h.first_cubic_cost_le_core_period h.first_period_dvd_first_width h.scaled_first_period_le_first_width h.first_core_cost_le_first_value_bound h.one_le_gamma1 h.gamma1_le_two_pow_i1 le_rfl
-    (by rw [hfac]; exact h.first_index_bound_lt_pow_tag_bits)
+    (k.a * P.I₁ + 1) P.γ₁ P.firstTagBits nofun h.one_le_index1 h.three_le_two_pow_i1 h.approx_tensor_pow.Co.lo.sum_pairing_le_pairing (by choiceCmp h) (by choiceCmp h) (by rw [h.approx_tensor_pow.no]; exact pow_dvd_pow 2 (by clear * - h; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) h.approx_tensor_pow.γ₁.lo.sum_pairing_le_pairing (by choiceCmp h) le_rfl
+    (by rw [hfac]; choiceCmp h)
   have hPl : card (P.toContradictionSetup k ε ψ cn).LiftedFiltration = 2 ^ (P.l + 1) * ((P.H + 1) * P.π + P.externalSlotCount) := by simp
-  refine false_of_contradiction_params (h.fin ε ψ cn φ fun v => (hφ.1 v).trans (by exact_mod_cast h.core_period_cost_le_value_bound)) (E := E) hψ
-    (fun Kv _ => ?_) (fun z => ⟨(valuation_norm_antitone_in_denom h.first_value_bound_pos h.D1 _).trans (hE z).1, (hE z).2⟩) (fun f hf => ?_)
+  refine false_of_contradiction_params (h.to_contradiction_params ε ψ cn φ fun v => (hφ.1 v).trans (by exact_mod_cast h.core_period_cost_le_value_bound)) (E := E) hψ
+    (fun Kv _ => ?_) (fun z => ⟨(valuation_norm_antitone_in_denom h.first_value_bound_pos h.first_value_bound_le_value_bound _).trans (hE z).1, (hE z).2⟩) (fun f hf => ?_)
     fun j => gridStepJoin h L hX hY hFourCycleConstantPositive hφ v1 v2 (by simpa [h0] using v3)
-      (hTransferCircuitSize P.q₁ h.scaled_gamma1_le_first_width (by rw [hfac]; exact h.first_tag_cost_le_q1) h.a_add_thousand_le_q1 h.first_bit_count_le_q1) ε ψ cn j
+      (hTransferCircuitSize P.q₁ (by choiceCmp h) (by rw [hfac]; exact h.first_tag_cost_le_q1) h.a_add_thousand_le_q1 h.first_bit_count_le_q1) ε ψ cn j
   · obtain ⟨Θ, hR, hx⟩ := hΘ Kv
     exact ⟨Θ, by simpa [Nat.mul_assoc] using hR, hx⟩
   · have hCountablySpanningIci := hS P.T' P.T P.y P.n₁ P.σ₁ ε (P.toContradictionSetup k ε ψ cn).LiftedFiltration ⟨P.IsBiorthogonalPair k, P.firstHeight, 1, 1, P.c₁, P.σ₁⟩
-      (fun b => cond b (16 * k.a * 2 ^ (k.a * P.I₁) * P.n₁) (2 ^ P.T * ((P.H + 1) * card P.rowsPerClass))) h.one_le_y_param
-      (hPl ▸ h.first_row_volume_le_y) rfl h.first_stage_load_le_two_pow_prefix h.scaled_sigma1_le_n1 h.D1 rfl (param_frame_flat_first_stage h) h.first_stage_cost_le_first_height h.first_core_params_valid (by rw [hPl]; exact h.first_stage_load_le_replica_capacity)
+      (fun b => cond b (16 * k.a * 2 ^ (k.a * P.I₁) * P.n₁) (2 ^ P.T * ((P.H + 1) * card P.rowsPerClass))) h.approx_tensor_pow.y.lo.sum_pairing_le_pairing
+      (by rw [hPl]; choiceCmp h) rfl h.first_stage_load_le_two_pow_prefix (by choiceCmp h) h.first_value_bound_le_value_bound rfl (param_frame_flat_first_stage h) (by show _ + _ + P.s ≤ _; choiceCmp h) h.first_core_params_valid (by rw [hPl]; simp only [cond]; choiceCmp h)
       (Nat.le_mul_of_pos_right _ (Nat.two_pow_pos _)) f hf
-    exact exists_circuit_routing_family_of_split hCountablySpanningIci le_rfl (by simp) h.val_table_size_le_pow h.two_mul_denom_lt_pow (Nat.two_pow_pos _) h.first_block_card_le_two_pow_time h.height_count_le_two_pow_row_bits h.time_ge_ten_pow_eight h.row_bits_le_time h.first_stage_work_le_setup_cost h.setup_cost_le_two_pow_time
+    exact exists_circuit_routing_family_of_split hCountablySpanningIci le_rfl (by simp) (by choiceCmp h) (by choiceCmp h) (Nat.two_pow_pos _) (by choiceCmp h) h.height_count_le_two_pow_row_bits h.time_ge_ten_pow_eight h.row_bits_le_time h.first_stage_work_le_setup_cost (by choiceCmp h)
 
 end
 end Shukta.ValuationConstructions
