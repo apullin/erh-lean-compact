@@ -104,6 +104,7 @@ theorem orthogonal_cone_box_product_formulas {𝒦 otherCone : Set M.F} (hCone :
   ⟨dist_sq_box_eq_of_orthogonal_cones hCone hOtherCone h hx hx' hy hy', pairing_box_eq_of_orthogonal_cones hCone hOtherCone h hx hx' hy hy',
     box_interchange_of_orthogonal_cones hCone hOtherCone h hx hx' hy hy'⟩
 
+-- @[keep_shukta_api]
 theorem two_generator_cone_is_additive (x x' : M.F) : IsFlatSubcone {y | ∃ a b : ℝ≥0, y = a • x ⊞₂ b • x'} := by
   refine ⟨⟨0, 0, by simp⟩,
     fun c _ ⟨a, b, h⟩ ↦ ⟨c * a, c * b, by rw [h, smul_box_distrib, mul_smul, mul_smul]⟩,
@@ -152,6 +153,7 @@ theorem ray_dist_smul (Ξ x y : M.F) (c : ℝ≥0) : commonRayDistance Ξ (c •
 theorem ray_equiv_of_common_shift_eq {Ξ x y : M.F} {t : ℝ≥0} (h : x ⊞₂ t • Ξ = y ⊞₂ t • Ξ) : IsReductionCompatible Ξ x y :=
   le_antisymm ((ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ dist_nonneg⟩ t).trans_eq (by simp [h])) (ray_dist_nonneg ..)
 
+-- @[keep_shukta_api]
 theorem IsReductionCompatible.slopeMeasure {Ξ x y : M.F} (h : IsReductionCompatible Ξ x y) :
     x.slopeMeasure = y.slopeMeasure ∧ radialNorm x = radialNorm y ∧ conePairing Ξ x = conePairing Ξ y := by
   obtain ⟨_, d, _, g⟩ := RankedSubspaceSystem.exists_asymptotic_filtration_model M Ξ
@@ -431,11 +433,14 @@ end LinearDigitRenamings
 
 variable (p : ℕ)
 
+-- @[keep_shukta_api]
 def reducedSubspaceHom (j : ℕ) {q : ℕ} (x : ZMod q) : ZMod (p ^ j) := (x.val : ZMod (p ^ j))
 
+-- @[keep_shukta_api]
 /-- Extracts the digit at a given position in the base expansion of the canonical modular representative. -/
 def zmodBaseDigit (i : ℕ) {q : ℕ} (x : ZMod q) : ZMod p := ((x.val / p ^ i : ℕ) : ZMod p)
 
+-- @[keep_shukta_api]
 /-- Drops the least significant digit of a prime-power residue and returns the remaining digits in the smaller residue ring. -/
 def dropLowestDigit (j : ℕ) (x : ZMod (p ^ (j + 1))) : ZMod (p ^ j) := ((x.val / p : ℕ) : ZMod (p ^ j))
 
@@ -476,6 +481,7 @@ private theorem dig {i j : ℕ} (h : i < j) (N : ℕ) : zmodBaseDigit p i (N : Z
   rw [zmodBaseDigit, ZMod.val_natCast, ← add_sub_of_le h.le, pow_add, mod_mul_right_div_self,
     ZMod.natCast_eq_natCast_iff', mod_mod_of_dvd _ (dvd_pow_self p (by omega))]
 
+-- @[keep_shukta_api]
 theorem zmod_digit_truncate {i j n : ℕ} (h : i < j) (h' : j ≤ n) (x : ZMod (p ^ n)) :
     zmodBaseDigit p i (reducedSubspaceHom p j x) = zmodBaseDigit p i x := dig h _
 
@@ -489,6 +495,7 @@ theorem lowest_digit_add {n : ℕ} (x y : ZMod (p ^ (n + 1))) :
 theorem lowest_digit_mul {n : ℕ} (x y : ZMod (p ^ (n + 1))) :
     zmodBaseDigit p 0 (x * y) = zmodBaseDigit p 0 x * zmodBaseDigit p 0 y := by simp [zmodBaseDigit]
 
+-- @[keep_shukta_api]
 theorem equal_fiber_sizes_truncate {j n : ℕ} (h : j ≤ n) : HasEqualFiberSizes (reducedSubspaceHom p j : ZMod (p ^ n) → _) := by
   convert equal_fiber_sizes_of_surjective_add_hom (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ j))).toAddMonoidHom
     (ZMod.ringHom_surjective _) using 1
@@ -506,6 +513,7 @@ theorem bijective_prime_power_digit_expansion (n : ℕ) :
       simpa [zmodBaseDigit, natCast_eq_natCast_iff'] using congrFun h ⟨k, hk⟩
   simpa [mod_eq_of_lt (val_lt _)] using e n le_rfl
 
+-- @[keep_shukta_api]
 theorem bijective_low_digit_and_drop (j : ℕ) :
     Function.Bijective fun x => (zmodBaseDigit p 0 x, dropLowestDigit p j x) := open Nat ZMod in by
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fun x y h ↦
@@ -521,6 +529,7 @@ private theorem efs {α β γ : Type} [Fintype α] [Fintype β] [Fintype γ] [Ad
 theorem equal_fiber_sizes_base_digit {i n : ℕ} (h : i < n) : HasEqualFiberSizes (zmodBaseDigit p i : ZMod (p ^ n) → _) :=
   efs (.ofBijective _ (bijective_prime_power_digit_expansion n)) (Pi.evalAddMonoidHom (fun _ : Fin n ↦ ZMod p) ⟨i, h⟩) (Function.surjective_eval _)
 
+-- @[keep_shukta_api]
 theorem equal_fiber_sizes_drop_lowest_digit (j : ℕ) : HasEqualFiberSizes (dropLowestDigit p j) :=
   efs (.ofBijective _ (bijective_low_digit_and_drop j)) (.snd (ZMod p) _) Prod.snd_surjective
 
@@ -957,6 +966,7 @@ private lemma rounded_power_integral_eq_periodic_avg {m : Measure ℝ} (hp : 1 <
   rw [← rpow_intCast, ← neg_sub (logb p l), ← logb_div hl.ne' h0.ne', fract, floor_neg,
     Int.cast_neg, neg_sub_neg, rpow_sub (by positivity), rpow_intCast, rpow_logb (by positivity) (by aesop) (div_pos hl h0)]
   field_simp
+-- @[keep_shukta_api]
 /-- Finite measures on one base interval with equal mass agree if all rounded-power quadratic integrals are ordered. -/
 theorem measure_eq_of_rounded_power_integral_le {m m' : Measure ℝ} [IsFiniteMeasure m] [IsFiniteMeasure m']
     (h : m (Set.Ico 1 (p : ℝ))ᶜ = 0) (h' : m' (Set.Ico 1 (p : ℝ))ᶜ = 0)
@@ -1270,6 +1280,7 @@ variable {Γ Δ Θ : Type}
 
 theorem uniform_event_prob_nonneg (A : DigitSampleSpace → Prop) : 0 ≤ uniformEventProb A := measureReal_nonneg
 theorem finite_entropy_formula (A : DigitSampleSpace → Prop) : uniformEventProb A ≤ 1 := measureReal_le_one
+-- @[keep_shukta_api]
 theorem uniform_event_prob_mono {A B : DigitSampleSpace → Prop} (h : ∀ ω, A ω → B ω) : uniformEventProb A ≤ uniformEventProb B :=
   measureReal_mono h
 theorem fin_prob_congr {A B : DigitSampleSpace → Prop} (h : ∀ ω, A ω ↔ B ω) : uniformEventProb A = uniformEventProb B := DigitProbabilityLemmas.fin_prob_congr h
@@ -1293,8 +1304,10 @@ theorem tight_of_eventual_support_bound {Z : DigitSampleSpace → Γ} {Z' : Digi
 
 theorem indep_const_of_local {Z : DigitSampleSpace → Γ} (h : Loc Z) : Indep Z fun _ => () :=
   ⟨h, local_const_variable (), by simp [uniformEventProb]⟩
+-- @[keep_shukta_api]
 theorem indep_of_left_factor {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} {Y : DigitSampleSpace → Θ} (h : Indep Z Z') (hY : IsDeterminedBy Y Z) :
     Indep Y Z' := h.mono hY (determined_by_refl Z')
+-- @[keep_shukta_api]
 theorem indep_of_right_factor {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} {Y : DigitSampleSpace → Θ} (h : Indep Z Z') (hY : IsDeterminedBy Y Z') :
     Indep Z Y := h.mono (determined_by_refl Z) hY
 theorem eventProb_indep_and_value_eq_mul {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') (P : Γ → Prop) (z : Δ) :
@@ -1431,6 +1444,7 @@ theorem indep_coordinate_digits_of_ne {l l' : ℕ} (ne : digitCoordinate q l ≠
 
 variable {m : ℕ} [NeZero q] [NeZero m]
 
+-- @[keep_shukta_api]
 /-- An independent bounded integer shift wraps a uniform residue with probability at most the shift bound divided by the modulus. -/
 theorem eventProb_modular_wrap_le {X : DigitSampleSpace → ZMod q} {V : DigitSampleSpace → ℤ} (hX : IsLocallyUniform X) (hi : Indep X V) {b : ℝ}
     (hb : ∀ ω, |(V ω : ℝ)| ≤ b) :
@@ -1471,9 +1485,12 @@ theorem exists_interval_subspace_order_map (hm : m ≤ q) {X : DigitSampleSpace 
 end Shukta.DigitFiltrations.DigitProbability
 -- REGION_A_END
 namespace Shukta.DigitFiltrations
+-- @[keep_shukta_api]
 def liftModularBasisVector {q : ℕ} (X : DigitSampleSpace → ZMod q) : DigitSampleSpace → ℤ := fun ω => ((X ω).val : ℤ)
+-- @[keep_shukta_api]
 /-- This reduces an integer-valued random variable pointwise into the specified residue ring. -/
 def reduceIntVariable (m : ℕ) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod m := fun ω => (V ω : ZMod m)
+-- @[keep_shukta_api]
 def shiftBy {q : ℕ} (X : DigitSampleSpace → ZMod q) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod q := fun ω => X ω + (V ω : ZMod q)
 instance instNeZeroNatValPrime_digitFiltration (p : Nat.Primes) : NeZero (p : ℕ) := ⟨p.2.ne_zero⟩
 
@@ -2313,6 +2330,7 @@ noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 
+-- @[keep_shukta_api]
 class FilteredSubspaceSystem.IsDense {K : Type} [Field K] (W : FilteredSubspaceSystem K) : Prop where
   dense : ∀ (ι : Type) [Fintype ι], W.M.generatedSubspaceClosure W.generatingFiltrationSteps ι = Set.univ
   has_nontrivial_field_element : ∃ α : K, α ≠ 0 ∧ α ≠ 1
@@ -2338,6 +2356,7 @@ def IsGeneratedAwaySubspace (I : Finset RichIndex) {ι} [Fintype ι] S :=
   S ∈ W.M.generatedSubspaceClosure (generatorsAwayFrom W I) ι
 /-- Each step belongs to the closed generated subspace system formed from generators supported away from the specified coordinates. -/
 def IsGeneratedAwayFiltration (I : Finset RichIndex) (y : W.M.F) := ∀ t, IsGeneratedAwaySubspace W I (y.step t)
+-- @[keep_shukta_api]
 def DigitBlock.IsOffDivisor (B : DigitBlock) (y : W.M.F) := IsGeneratedAwayFiltration W B.I (B.g⁻¹ • y)
 /-- All even moments are integrable and bounded by the corresponding centered Gaussian moments at the filtration's squared norm. -/
 def HasGaussianEvenMomentBounds {L : Type} [NormalizedCompleteValuedLattice L] (x : ValuedFiltration L) :=
@@ -2409,8 +2428,10 @@ end
 namespace Shukta.PrimeLocalFiltrationGeometry
 
 export Shukta.DigitFiltrations (DigitSampleSpace digitProductMeasure Loc uniformEventProb IsLocallyUniform Indep renameDigits)
+-- @[keep_shukta_api]
 abbrev finiteRenamingGroup := Shukta.finiteRenamingGroup RichIndex
 
+-- @[keep_shukta_api]
 structure ShiftScaleData where
   U : Ultrafilter ℕ
   hU : (U : Filter ℕ) ≤ atTop
@@ -2418,10 +2439,13 @@ structure ShiftScaleData where
   shift_scale_tendsto_atTop : Tendsto J atTop atTop
   n : ℕ
 
+-- @[keep_shukta_api]
 /-- A sequence of integer-valued variables on the digit probability space. -/
 abbrev IntegerRandomSequence := ℕ → DigitSampleSpace → ℤ
+-- @[keep_shukta_api]
 /-- A sequence of finite coordinate renamings acting pointwise on integer random variable sequences. -/
 abbrev RenamingSequence := ℕ → finiteRenamingGroup
+-- @[keep_shukta_api]
 /-- An integer coefficient at each natural-number index for pointwise operations on random variable sequences. -/
 abbrev IntegerCoefficientSequence := ℕ → ℤ
 
@@ -2429,6 +2453,7 @@ abbrev IntegerCoefficientSequence := ℕ → ℤ
 instance instFactPrimeOfNatPrimes (P : Nat.Primes) : Fact (P : ℕ).Prime := ⟨P.2⟩
 instance instNeZeroNatPrimesPow (P : Nat.Primes) n : NeZero ((P : ℕ) ^ n) := ⟨pow_ne_zero _ P.2.ne_zero⟩
 
+-- @[keep_shukta_api]
 inductive LiftedFiltration
   | fin (u : ℕ → ℕ)
   | inf (u : ℕ → ℕ)
@@ -2479,6 +2504,7 @@ namespace ProjectivePlaneEnergy
 /-- Evaluates the support of a shifted projective line in the chosen cell at the designated level. -/
 def specializedLineFiltration (X : ProjectiveDigitRealization a) (j : ℕ) c v :=
   (primeFieldFiltrationSupport fun s ↦ X.F (shiftedLineRepresentative v s)).gradedJetEvaluation j (0 : K) c
+-- @[keep_shukta_api]
 structure HasApproximateProjectivePair (X : ProjectiveDigitRealization a) (j : ℕ) (c : IntegralOppositePair M) (η : ℝ) : Prop where
   inv : ∀ g, a.actOnFiltration2 (reindexFinitaryAutomorphism p succIndexEmbedding g) c.z = c.z ∧ a.actOnFiltration2 (reindexFinitaryAutomorphism p succIndexEmbedding g) c.z' = c.z'
   pairwise_split : ∀ x, X.IsParallelToDigitBasis 0 x → ValuedFiltration.IsSplitAlongFiltration c.z c.z' x

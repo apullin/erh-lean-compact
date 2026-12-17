@@ -487,6 +487,7 @@ theorem folner_weight_scheme_vanishing : WeightedCopyScheme.HasApproximateProjec
   rw [divisorPairWeight_sq, div_le_iff₀ (by positivity)]
   nlinarith
 
+-- @[keep_shukta_api]
 /-- Approximate weight-preserving injection scaling weights by 1/√q outside an error set of mass ≤ δ. -/
 structure HasApproxScaleEmbed (W : WeightedCopyScheme) (q : ℕ) (δ : ℝ) (T : Finset ℕ) (e : Fin q × ℕ → ℕ) : Prop where
   sub : T ⊆ W.s
@@ -664,6 +665,7 @@ private theorem isPowerInvariant_of_folner_limit (P : LiftedShuktaModel) {f f' :
       abs_val_power_sub_sum_le_mul_delta P hf statusFlagWeight β c hδ.le hi hx)).trans ?_
   rw [zero_add, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   nlinarith
+-- @[keep_shukta_api]
 /-- Upgrades a lifted Shukta model to full ShuktaConstructionData via Gaussianizing ultralimit. -/
 theorem LiftedShuktaModel.nonempty_shukta_construction_data (P : LiftedShuktaModel) : Nonempty ShuktaConstructionData := by
   have h := Nat.hyperfilter_le_atTop
@@ -794,6 +796,7 @@ variable {N : Type} [AlphabetFamily N] {Q : IndexedPartitionFiltration N → Pro
 theorem pair_val_flip_shift (h : UniformDegreeEstimates Q f) (hx : Q x) (hx' : Q x') (ϑ : ℝ) :
     f (commonRefinement x x' ϑ) = ϑ + f (commonRefinement x' x (-ϑ)) := by
   simpa [h.pairInput_eq_pair_shift_add hx hx', h.pairInput_eq_pair_shift_add hx' hx, add_comm] using h.pair_input_comm hx hx' 0 ϑ
+-- @[keep_shukta_api]
 variable (f x x') in
 def scaledMidpointDistance (ϑ : ℝ) : ℝ := f (commonRefinement x x' ϑ) - ϑ + (f (commonRefinement x' x ϑ) - ϑ)
 
@@ -1101,6 +1104,7 @@ namespace PrimeLocalData
 variable {Z} {ℓ : ℕ} (hℓ : ℓ.Prime) (D : Z.PrimeLocalData ℓ)
 include hℓ
 theorem has_prime_shift_action : D.R.T.IsPadicScalingAt ℓ := D.R.has_prime_shift_action hℓ isAdmissibleClass_finiteSupport Z.model
+-- @[keep_shukta_api]
 theorem exists_equivariant_local_action (g : finiteRenamingGroup RichIndex) {ι : Type} [Fintype ι] (S : Z.M.Sub ι) :
     D.act.app g (D.localizationMorphism.localSubspaceOrderHom S) = D.localizationMorphism.localSubspaceOrderHom ((Z.toFilteredSubspaceSystem2.act.hom g).app ι S) := by
   refine D.localizationMorphism.exists_equivariant_local_action Z.rep.mass _ Z.toFilteredSubspaceSystem2.subspace_action_preserves_rank _ Z.gen ?_ g S
@@ -1825,6 +1829,7 @@ private theorem loc_step_sup_le_approxStep_sup {x x' : IndexedPartitionFiltratio
     (eval_sup_shift_eq hℓ D (hX hx) (hX hx') _ _).ge
   simpa [step_translate_levels, step_eq hx, step_eq hx', LocalSubspaceRealization.approxStep, inf_comm] using h
 
+-- @[keep_shukta_api]
 /-- The prime localization morphism preserves binary joins of filtration steps exactly. -/
 theorem loc_step_sup_exact {x x' : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) (b b' : ℝ) :
     D.localizationMorphism.localSubspaceOrderHom ((Z.F x).step b ⊔ (Z.F x').step b') =
@@ -1865,6 +1870,7 @@ theorem prime_local_rank_power_invariant {m : ℕ} (c : ReplicationScheme m) {ρ
   simpa only [one_mul, e] using Z.power_inv_prime_delta ℓ hℓ c v' y β hv' hy
 end PrimeLocalData
 end ShuktaConstructionData
+-- @[keep_shukta_api]
 structure ShuktaReductionData (A : FilteredSubspaceSystem ℚ) {T : ClosedSubspaceSystem} (b : SaturatedSubspaceEmbedding A.M T) (K : Type) [Field K] where
   res : FilteredSubspaceSystem K
   red : ∀ {ι : Type} [Fintype ι], A.M.Sub ι →o res.M.Sub ι
@@ -1910,6 +1916,7 @@ end ValuedFiltration
 namespace FilteredSubspaceSystem
 variable {K K' : Type} [Field K] [Field K'] (A : FilteredSubspaceSystem K)
 
+-- @[keep_shukta_api]
 /-- Structure certifying that an equivariant rank-preserving order hom transports a FilteredSubspaceSystem across fields. -/
 structure FilteredReductionHom (N : RankedSubspaceSystem.{0} K') (f : A.M.Sub Unit →o N.Sub Unit) (b : RankedSubspaceSystem.SubspaceSystemAction (finiteRenamingGroup RichIndex) N) : Prop where
   subspaceRank : ∀ S, RankedSubspaceSystem.subspaceRank (f S) = RankedSubspaceSystem.subspaceRank S
@@ -1966,6 +1973,7 @@ local notation "𝓗" S => And.left (And.left (D.localizationMorphism.pure S))
 local notation "𝓞" S => And.left (And.right (And.left (D.localizationMorphism.pure S)))
 local notation "𝓡" f:max S:max => f _ (𝓗 S) (𝓞 S)
 
+-- @[keep_shukta_api]
 /-- Produces ShuktaReductionData over ZMod P from prime-local realization data at P. -/
 theorem nonempty_zmod_reduction_data : Nonempty (ShuktaReductionData Z.toFilteredSubspaceSystem2 D.localizationMorphism (ZMod P)) := by
   have p := hP.1
@@ -2161,7 +2169,9 @@ theorem bot_mem_generating_filtration_steps (A : ArithmeticShukta) : (⊥ : A.M.
 theorem isGeneratedSubspace_of_mem_gen {U : A.M.Sub Unit} (h : U ∈ A.generatingFiltrationSteps) : A.IsGeneratedSubspace U := .gen h
 theorem isGeneratedSubspace_bot : A.IsGeneratedSubspace (⊥ : A.M.Sub ι) := .bot ι
 theorem isGeneratedSubspace_top : A.IsGeneratedSubspace (⊤ : A.M.Sub ι) := .top ι
+-- @[keep_shukta_api]
 theorem isGeneratedSubspace_inf {S S' : A.M.Sub ι} (h : A.IsGeneratedSubspace S) (h' : A.IsGeneratedSubspace S') : A.IsGeneratedSubspace (S ⊓ S') := h.inf h'
+-- @[keep_shukta_api]
 theorem isGeneratedSubspace_sup {S S' : A.M.Sub ι} (h : A.IsGeneratedSubspace S) (h' : A.IsGeneratedSubspace S') : A.IsGeneratedSubspace (S ⊔ S') := h.sup h'
 theorem isGeneratedSubspace_map (t : Matrix κ ι ℚ) {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) : A.IsGeneratedSubspace (S.map t : A.M.Sub κ) :=
   h.map t
@@ -2179,6 +2189,7 @@ theorem is_generated_coordinate_product {U : ι → A.M.Sub Unit} (h : ∀ j, A.
   rw [PolynomialFiltrations.coordinateProduct, ← Finset.inf_univ_eq_iInf]
   exact .generated_finset_inf _ fun j _ => (h j).comap _
 
+-- @[keep_shukta_api]
 theorem isGeneratedSubspace_act (g : finiteRenamingGroup RichIndex) {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) : A.IsGeneratedSubspace ((A.act.hom g).app ι S) :=
   h.generated_subspace_action g
 /-- Structural induction principle for generated subspaces of an ArithmeticShukta. -/
@@ -2209,6 +2220,7 @@ theorem IsFinitelyGeneratedFiltration.isFinitelyGeneratedFiltration_of_finset {s
 theorem IsFinitelyGeneratedFiltration.isFinitelyGeneratedFiltration_of_subset (hz : A.IsFinitelyGeneratedFiltration z)
     (h : ∀ a, y.step a = ⊤ ∨ y.step a = ⊥ ∨ ∃ b, z.step b = y.step a) :
     A.IsFinitelyGeneratedFiltration y := isFinitelyGeneratedFiltration_of_finset hz.1 (Set.forall_mem_range.2 hz.2) h
+-- @[keep_shukta_api]
 theorem IsFinitelyGeneratedFiltration.inducedConstruction : A.IsFinitelyGeneratedFiltration 0 := isFinitelyGeneratedFiltration_of_finset Set.finite_empty (by simp) fun a => by
   rw [ValuedFiltration.zero_filtration_step]
   grind
@@ -2221,6 +2233,7 @@ theorem IsFinitelyGeneratedFiltration.translateLevels (h : A.IsFinitelyGenerated
   h.isFinitelyGeneratedFiltration_of_subset fun _ => .inr (.inr ⟨_, rfl⟩)
 theorem IsFinitelyGeneratedFiltration.discretizeLevels (h : A.IsFinitelyGeneratedFiltration y) {δ : ℝ} (θ : ℝ) (hδ : 0 < δ) : A.IsFinitelyGeneratedFiltration (y.discretizeLevels δ θ hδ) :=
   h.isFinitelyGeneratedFiltration_of_subset fun _ => .inr (.inr ⟨_, rfl⟩)
+-- @[keep_shukta_api]
 theorem IsFinitelyGeneratedFiltration.actOnFiltration (h : A.IsFinitelyGeneratedFiltration y) (g : finiteRenamingGroup RichIndex) : A.IsFinitelyGeneratedFiltration (A.toFilteredSubspaceSystem.actOnFiltration g y) :=
   ⟨(h.1.image _).subset (Set.range_subset_iff.2 fun a => ⟨_, ⟨a, rfl⟩, rfl⟩),
     fun a => (h.2 a).generated_subspace_action g⟩
@@ -3801,6 +3814,7 @@ theorem subspace_class_reindex (e : ι ≃ κ) {S} (h : A.IsGeneratedSubspace S)
 theorem cls_eq_of_eventually_eq {S S' : A.M.Sub ι} (e : S = S') (h h') : inducedValuation S h = inducedValuation S' h' :=
   e ▸ rfl
 
+-- @[keep_shukta_api]
 @[elab_as_elim]
 theorem ShiftedSystemIso.unitStep {P : ShiftedSystemIso A → Prop}
     (h : ∀ (ι : Type) [Fintype ι] (S : A.M.Sub ι) (h : A.IsGeneratedSubspace S), P (inducedValuation S h))

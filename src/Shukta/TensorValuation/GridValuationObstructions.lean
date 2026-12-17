@@ -15,6 +15,7 @@ namespace Shukta
 namespace FourPointObstruction
 open ValuationConstructions RoutedStatusCoordinate
 
+-- @[keep_shukta_api]
 open Nat in
 /-- Failure of the tensor approximation obstruction rules out the projective-plane realization condition. -/
 theorem no_projective_plane_of_grid_reduction (h : ¬ HasTensorApproximationObstruction) : ¬ HasFourPointViolation cubicThresholds := by
@@ -2104,6 +2105,7 @@ theorem sum_norm_le_zonotope_growth {n} c (s : Fin n → EuclideanPlane) :
     rintro _ ⟨⟨b, t⟩, rfl⟩
     exact ⟨cons t b, by simp [sum_univ_succ]; abel⟩
 
+-- @[keep_shukta_api]
 theorem flat_growth_le_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y ≤ halfSupportIntegral y := by
   obtain ⟨n, p, hp, hy, _, hLen⟩ := exists_support_polygon y
   have h := F.two_growth_le_closed_polygon_length n p
@@ -2111,6 +2113,7 @@ theorem flat_growth_le_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y
   simp only [polygonEdge] at hLen
   linarith [F.flat_growth_le_of_convex_hull hy]
 
+-- @[keep_shukta_api]
 open Set in
 /-- Flat growth of a finite nonempty planar family equals its support semiperimeter. -/
 theorem flat_growth_eq_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y = halfSupportIntegral y := by
@@ -2130,6 +2133,7 @@ theorem flat_growth_eq_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y
 
 end Flat
 
+-- @[keep_shukta_api]
 /-- Derives the existence of an extremal flat package from the flat-existence hypothesis. -/
 theorem HasTensorApproximationObstruction.nonempty_extremal_flat_package (h : HasTensorApproximationObstruction) : Nonempty MinimalFlatValuationData := by
   obtain ⟨FZ, hFZ⟩ := h.implies_four_point_violation.proj_plane_conv_norm_sq_le

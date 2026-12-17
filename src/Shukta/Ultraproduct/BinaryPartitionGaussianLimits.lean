@@ -481,6 +481,7 @@ namespace LocalSubspaceRealization
 variable (R : LocalSubspaceRealization Q f)
 variable (hQ : IsAdmissibleFiltrationClass Q) (hf : UniformDegreeEstimates Q f) (hp : HasGaussianPairFormula Q f) {x : IndexedPartitionFiltration N}
 include hQ hf hp
+-- @[keep_shukta_api]
 open Fintype in
 /-- Sandwiches scaled local valuations between integrals of local shift defects and saturation ranks. -/
 theorem scaled_val_sandwich_integrals {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ) (hs : s.IsAdmissibleInput Q) :
@@ -538,6 +539,7 @@ private theorem global_val_eq_integral_level_rank (hs : s.IsAdmissibleInput Q) :
 
 end LocalSubspaceRealization
 
+-- @[keep_shukta_api]
 theorem LocalSubspaceRealization.scalar_extension_comparison (R : LocalSubspaceRealization Q J) (hQ : IsAdmissibleFiltrationClass Q) (h : IsGaussianDegreeSystem Q J Δ) :
     ∃ (M : RankedSubspaceSystem.{0} ℚ) (F : IndexedPartitionFiltration N → M.F), IsDegreeRealization Q J M F := by
   classical
@@ -571,6 +573,7 @@ theorem LocalSubspaceRealization.scalar_extension_comparison (R : LocalSubspaceR
       r.reduce_matrix_sup_subspace s.v fun i ↦ (R.limitStep_pure_and_rank_eq_tail hQ hf hp (hs.1 i) _).1.imp_right And.left]
     simp only [F, hs.1, matrixSupSubspace, Finset.sup_univ_eq_iSup]
     all_goals congr!
+-- @[keep_shukta_api]
 theorem IsGaussianDegreeSystem.scalar_extension_comparison (hQ : IsAdmissibleFiltrationClass Q) (h : IsGaussianDegreeSystem Q J Δ) :
     ∃ (M : RankedSubspaceSystem.{0} ℚ) (F : IndexedPartitionFiltration N → M.F), IsDegreeRealization Q J M F ∧
       ∀ (ι : Type) [Fintype ι], M.generatedSubspaceClosure (stepSubspaceImage Q F) ι = Set.univ := by
@@ -594,6 +597,7 @@ theorem fin_prob_eq_filter_card_div (p : Ω → Prop) [DecidablePred p] : unifor
 theorem fin_prob_congr {p q : Ω → Prop} (h : ∀ ω, p ω ↔ q ω) : uniformEventProb p = uniformEventProb q :=
   congrArg uniformEventProb (funext fun ω ↦ propext (h ω))
 
+-- @[keep_shukta_api]
 theorem uniform_event_prob_mono {p q : Ω → Prop} (h : ∀ ω, p ω → q ω) : uniformEventProb p ≤ uniformEventProb q := by
   classical
   simp [fin_prob_eq_filter_card_div]
@@ -1013,6 +1017,7 @@ theorem compat_of_sub_monotone_range (hw : Monotone w) (hx : x.ShiftedLatticeFil
   rw [truncate_eq_self_of_pos hSuppX hs, truncate_eq_self_of_pos hSuppY ht, hExpLogEquality, hSecondWitness]
   exact (le_total a b).imp (hw ·) (hw ·)
 
+-- @[keep_shukta_api]
 def cellGradeComplement (a : ℝ) (x : IndexedPartitionFiltration N) := restrictToDigitInterval fun t ↦ x (t + a)
 
 theorem tailInput_chain_and_supp (h : x.IsSupportedFiltration I) {a} (ha : 0 ≤ a) : (cellGradeComplement a x).ShiftedLatticeFiltration ∧ (cellGradeComplement a x).IsSupportedFiltration I := by
@@ -1810,6 +1815,7 @@ namespace Shukta
 open MetricCone CompleteCAT0Space
 universe u
 
+-- @[keep_shukta_api]
 open QuantileInnerProd in
 /-- Transfers existence of a binary pre-Shukta model to the general product space. -/
 theorem GaussianModel.nonempty_general_model_of_binary (m : GaussianModel BinaryIndex) : Nonempty (GaussianModel RichIndex) :=
@@ -2490,6 +2496,7 @@ theorem graded_shift_is_filtration_family (c : Fin C.n → ℝ) (y : M.F) :
       lattice_val_eq_subspace_rank] using
       C.rank_gradedTuple_diff_eq_sum (S := fun _ ↦ ⊤) (S' := fun j ↦ y.step (a + c j)) fun _ ↦ le_top
 
+-- @[keep_shukta_api]
 def shiftBy (c : Fin C.n → ℝ) (y : M.F) : C.gradedTarget.F := ValuedFiltration.ofSubspaceFamily _ (C.graded_shift_is_filtration_family c y)
 theorem shift_zero_le (y : M.F) : C.shiftBy 0 y = C.associatedGradedFiltration y := ValuedFiltration.ext (funext fun a ↦ by
   change _ = C.associatedGradedSubspace Unit (y.step a)
@@ -2554,6 +2561,7 @@ theorem StepsInClass.smul (c : SubspaceSystem.ClosedSubspaceSystem 𝒲) {y : M.
   · simpa using StepsInClass.inducedConstruction c
   · intro a
     simpa [ValuedFiltration.smul_filtration_step ht] using hy (a / t)
+-- @[keep_shukta_api]
 theorem StepsInClass.shiftBy (C : M.FiniteSubspaceChain) (c : Fin C.n → ℝ) {y} (hy : StepsInClass 𝒲 y) :
     StepsInClass (C.gradedTupleClass 𝒲) (C.shiftBy c y) :=
   fun _ ↦ ⟨_, fun _ ↦ hy _, rfl⟩
@@ -3076,6 +3084,7 @@ theorem integral_sq_le_of_linear_growth [IsProbabilityMeasure μ] (h2 : MemLp id
 
 variable (p q r : ℝ)
 
+-- @[keep_shukta_api]
 open ContinuousLinearMap in
 def upperTriangularBound :=
   (p • fst ℝ ℝ ℝ).prod (q • fst ℝ ℝ ℝ + r •
@@ -3103,6 +3112,7 @@ end CentralLimitGaussian
 open Complex Asymptotics ProbabilityTheory CompleteCAT0Space
 
 def WeightedCopyScheme.HasApproximateProjectivePair (W : ℕ → WeightedCopyScheme) := ∀ ε > 0, ∀ᶠ i in atTop, ∀ c ∈ (W i).s, (W i).w c ≤ ε
+-- @[keep_shukta_api]
 def WeightedCopyScheme.slopeMeasure (W : WeightedCopyScheme) (μ : Measure (ℝ × ℝ)) : Measure (ℝ × ℝ) :=
   (Measure.pi fun _ : W.s ↦ μ).map fun ω ↦ ∑ c : W.s, W.w c • ω c
 
@@ -3157,6 +3167,7 @@ private theorem integral_strongDual_sq_weighted_sum (h2 : MemLp id 2 μ) (h0 : �
     variance_of_integral_eq_zero hL.aemeasurable (integral_strongDual_eq_zero h2 h0 L)] at hVarBound
   simpa using hVarBound
 
+-- @[keep_shukta_api]
 open Finset in
 /-- Bivariate central limit theorem for vanishing-weight sums against linear-growth continuous test functions. -/
 theorem WeightedCopyScheme.HasApproximateProjectivePair.tendsto_integral_weighted_sum_gaussian {W : ℕ → WeightedCopyScheme} (hW : WeightedCopyScheme.HasApproximateProjectivePair W) (μ : Measure (ℝ × ℝ))
@@ -3354,6 +3365,7 @@ theorem joint_measure_copy_scale_eq_map (hx : x.IsSupportedFiltration I) (hx' : 
   rw [joint_slope_real_Ici_prod_Ici, ← ha g x s ⟨I, hx⟩, ← ha g x' t ⟨I, hx'⟩, ← map_inf ((a.hom g).app Unit)]
   exact (hlg g Unit _).symm
 
+-- @[keep_shukta_api]
 open IndexedPartitionFiltration in
 theorem joint_slope_measure_join_right (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I) {J : Type} [Fintype J] [DecidableEq J] {c : J → ℕ}
     (hc : Function.Injective c) {w : J → ℝ} (hw : ∀ k, 0 < w k) (s : Finset J) :

@@ -68,6 +68,7 @@ theorem even_coordinate_pair_support_disjoint {a b c d : ℕ} (h : a ≠ c ∧ a
     Disjoint (evenCoordinatePairSupport p j a b) (evenCoordinatePairSupport p j c d) := by
   simp [evenCoordinatePairSupport, even_residue_coord_eq_iff]
   omega
+-- @[keep_shukta_api]
 open ValuedFiltration in
 /-- A finite digit comparison frame packages opposite reference filtrations controlling relative distances on coordinate pairs and compatibility with digit models and complements. -/
 structure IsFiniteDigitComparisonFrame (W : PrimeFiberFilteredSystem p) (j d : ℕ) (Ξ oppositeFiltration : W.M.F) : Prop where
@@ -221,6 +222,7 @@ theorem IsFiniteDigitComparisonFrame.residue_sum_equiv_carryless_sum (R : IsFini
   funext ω
   simp [windowLogLinearForm]
 
+-- @[keep_shukta_api]
 open Function in
 theorem isSplitSurjective_fromRows_left (D : SingleDigitFiltrationSystem W) (hp : 3 ≤ p) {γ γ' : ℕ → ℝ → ℝ≥0} (hγ : ∀ i, IsDigitWeight p (γ i))
     (hγ' : ∀ i, IsDigitWeight p (γ' i)) (θ : ℝ≥0) {u ξ : W.M.F} (hu : IsFixedOverVariable (evenResiduePair p j 0 1) u)
@@ -578,6 +580,7 @@ theorem recover_at_three_points_eq_upper_add (h : FlatLocus p η l) : recoverAtT
   repeat rw [Real.coe_toNNReal _ $ by nlinarith [h.scale_at_least_one, h.width_pos, h.width_lt_one_quarter]]
   ring
 
+-- @[keep_shukta_api]
 /-- Records the two line weights, their window bounds, and the projective convolution identity at the test endpoint. -/
 structure IsThreePointConvolutionSplit (p : ℕ) [Fact p.Prime] (η l : ℝ) (mainLineWeight otherLineWeight : ℝ → ℝ≥0) : Prop where
   hp : IsDigitWeight p mainLineWeight
@@ -730,6 +733,7 @@ theorem box_shift_eq_with_independent_padding [W.IsDense] [AddCommGroup Γ] {x :
 end Shift
 
 variable {D : SingleDigitFiltrationSystem W} {G : PrimePowerFiltration W j}
+-- @[keep_shukta_api]
 structure FiniteGradedFamilyFiltration (O : SuccessorFiltrationRealization D η l G) (c : ℝ≥0) (a a' : ℝ → ℝ≥0) (u : W.M.F) : Prop where
   fix : IsFixedOverVariable (evenResiduePair p j 0 1) u
   lift_eventually_shear_matched : IsEventuallyShearMatched G 1 (constantCoordinateWeights {0, 1} c) u
@@ -803,6 +807,7 @@ private theorem endpoint_convolution_eq_line_lifts {η' l' : ℝ} {a b : ℝ →
       weighted_digits_box_carryless_shear D low low (fun _ _ _ ↦ le_rfl) hE one_ne_zero 2]
   simp [indicator_mul_window_and_complement, digit_carryless_linear_pair_combination]
 
+-- @[keep_shukta_api]
 open ProjectiveLiftEstimates in
 theorem projectiveConvolution {η' l' : ℝ} {mainLineWeight otherLineWeight : ℝ → ℝ≥0} (hb : IsThreePointConvolutionSplit p η' l' mainLineWeight otherLineWeight) {S : Set ℝ} (hS : MeasurableSet S)
     {x : PrimePowerFiltration W (j + 1)}
@@ -933,6 +938,7 @@ theorem lifted_digit_pairing_eq_zero {L L' : DigitSampleSpace → ZMod (p ^ (j +
   rcases lifted_prime_power_family_equivariant h hG with ⟨n, r⟩
   exact pairing_eq_zero_of_indep i (r _ a) (n.idempotent_fixes_image a) $ n.idempotent_fixes_image b
 variable {O} {mainLineWeight otherLineWeight : ℝ → ℝ≥0} {S : Set ℝ} {u : W.M.F}
+-- @[keep_shukta_api]
 structure ConfigurationConvergence (O : SuccessorFiltrationRealization D η l G) (u Φ : W.M.F) : Prop where
   mem_coordinate_matched_closure : Φ ∈ coordinateMatchedClosure G 1 {0, 1} (windowUpperNNReal η l)
   gradedTarget : O.gradedTarget Φ = gradedWindowPair O (residueBasisVector 0) (residueBasisVector 1)
@@ -1143,6 +1149,7 @@ theorem box_exchange_of_separating_coordinate {δ : ℝ → ℝ≥0} (hγ : IsDi
   grind only [cone_box_comm, digit_orthogonal_box_assoc]
 end DigitFiltrationModel
 variable [W.IsDense] {O : SuccessorFiltrationRealization D η l G} (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G) {u Φ : W.M.F}
+-- @[keep_shukta_api]
 theorem ConfigurationConvergence.replication_bound {ρ : ℝ≥0} {γ : ℝ → ℝ≥0}
     (w : IsDigitWeight p γ) (on : IsFixedOffCoordinates (evenCoordinatePairSupport p j 0 1) Φ)
     (approx : IsReductionCompatible (evenPairTruncationSum W j) Φ (windowPairModel D η l j ρ γ)) :
@@ -1257,6 +1264,7 @@ theorem graded_target_box_of_two_basis_pairs {ρ : ℝ≥0} {γ : ℝ → ℝ≥
     reduce_residue_vector_add, O.Z.vector_basis_shear_box hγ li0, ← smul_box_distrib, ← smul_box_distrib, e1.trans $ (congrArg O.gradedTarget e).trans (grad 1 0 1 r s).symm] <;>
     first | rfl | simp [reduce_residue_vector_add, reduce_residue_basis_vector]
 
+-- @[keep_shukta_api]
 theorem ConfigurationConvergence.idempotent_fixes_image {ρ : ℝ≥0} {γ : ℝ → ℝ≥0} (w : IsDigitWeight p γ)
     (on : IsFixedOffCoordinates (evenCoordinatePairSupport p j 0 1) Φ)
     (mem : Φ ∈ coordinateMatchedClosure G 1 {0, 1} ρ)
@@ -1760,6 +1768,7 @@ variable {E : ℕ → DigitSampleSpace → Γ} (hE : IsJointlyUniformDigitSequen
 
 include hE
 
+-- @[keep_shukta_api]
 theorem IsJointlyUniformDigitSequence.commonRefinement {a b : ℕ} (h : a ≠ b) : IsLocallyUniform (commonRefinement (E a) $ E b) :=
   DigitProbabilityLemmas.locally_uniform_comp_equiv (hE (Fin 2) ⟨![a, b], by simp_all⟩) (piFinTwoEquiv fun _ ↦ _)
 
@@ -2110,6 +2119,7 @@ theorem capped_scaled_bump_l2_error (h : FlatLocus p η l) {ρ : ℝ≥0} (hρ :
 variable [W.IsDense] {D : SingleDigitFiltrationSystem W} {G : PrimePowerFiltration W j} {O : SuccessorFiltrationRealization D η l G} (h : FlatLocus p η l)
   (hG : IsDiscriminantCoprimePrime D η l j G) {c ϱ : ℝ≥0} {β : ℝ → ℝ≥0} {x : PrimePowerFiltration W (j + 1)} (hx : O.Lift ϱ β x)
 include h hG hx
+-- @[keep_shukta_api]
 /-- A positive shift scalar bounded by the lower lift weight produces a lift with the top weight capped at that scalar. -/
 theorem lift_shifted_projection_capped (hc : c ≠ 0) (le : c ≤ ϱ) (hβ : ∀ μ, β μ ≤ ϱ) (supp : ∀ μ ∉ truncateAtLevel η l, β μ = 0) :
     O.Lift c ((fun _ ↦ c) ⊓ β) (shiftedProjection W c x) := by
@@ -2189,6 +2199,7 @@ section
 variable {j : ℕ} {D : SingleDigitFiltrationSystem W} {η l : ℝ} {G : PrimePowerFiltration W j}
   [W.IsDense]
 
+-- @[keep_shukta_api]
 /-- Shifting a scaled bump lift at the window center gives the corresponding capped bump lift. -/
 theorem SuccessorFiltrationRealization.lift_scaled_bump_shifted_projection (O : SuccessorFiltrationRealization D η l G) (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
     {q : PrimePowerFiltration W (j + 1)} (hq : O.Lift (windowUpperNNReal η l) (windowBump η l) q) {ρ : ℝ≥0} (hρ : 1 ≤ ρ) :
@@ -2215,6 +2226,7 @@ def IsWindowSuccessorStep (D : SingleDigitFiltrationSystem W) (η l : ℝ) {j : 
     dist (shiftedProjection W l.toNNReal (fun E ↦ ρ • q E) L) (l.toNNReal • G' L) ^ 2 ≤ l ^ 2 / ρ
 
 variable [W.IsDense]
+-- @[keep_shukta_api]
 structure IsFiniteStepPresentation (D : SingleDigitFiltrationSystem W) (η l : ℝ) where
   G : ∀ j, PrimePowerFiltration W j
   q : ∀ j, PrimePowerFiltration W (j + 1)
@@ -2276,18 +2288,22 @@ variable {i j n : ℕ} {E E' : DigitSampleSpace → ZMod (p ^ n)}
 
 theorem lower_truncation_uniform (h : j ≤ n) (hE : IsLocallyUniform E) : IsLocallyUniform (reducedSubspaceHom p j ∘ E) := hE.comp (equal_fiber_sizes_truncate h)
 
+-- @[keep_shukta_api]
 theorem joint_uniform_reduce_prime_power_pair (h : i ≤ n) (h' : j ≤ n) (hE : IsLocallyUniform (commonRefinement E E')) :
     IsLocallyUniform (commonRefinement (reducedSubspaceHom p i ∘ E) (reducedSubspaceHom p j ∘ E')) :=
   DigitCombination.joint_uniform_comp_uniform_maps hE (equal_fiber_sizes_truncate h) $ equal_fiber_sizes_truncate h'
 
 variable {x y : PrimePowerFiltration W j}
 
+-- @[keep_shukta_api]
 theorem lift_lift_eq_lift (h : i ≤ j) (h' : j ≤ n) (x : PrimePowerFiltration W i) : (x.up j).up n = x.up n :=
   funext fun _ ↦ congrArg x (funext fun _ ↦ zmod_truncate_truncate h h' _)
 
+-- @[keep_shukta_api]
 theorem lift_prime_power_equivariant (h : j ≤ n) (hx : IsEquivariantReplicationFamily x) : IsEquivariantReplicationFamily (x.up n) :=
   DigitCombination.equivariant_replication_comp_uniform hx $ equal_fiber_sizes_truncate h
 
+-- @[keep_shukta_api]
 theorem lift_prime_power_mono (h : j ≤ n) (le : Le x y) : Le (x.up n) (y.up n) :=
   DigitCombination.digit_le_comp_uniform_additive le (equal_fiber_sizes_truncate h) $ zmod_truncate_add h
 
@@ -2302,6 +2318,7 @@ variable {j : ℕ} {D : SingleDigitFiltrationSystem W} {η l : ℝ} {G : PrimePo
 
 include h hG
 
+-- @[keep_shukta_api]
 /-- The three point test kernel is nonpositive on fixed points and its theta restriction is the indexed bump lift. -/
 theorem test_kernel_nonpositive_and_cut_eq (hq : O.Lift (windowUpperNNReal η l) (windowBump η l) q) {S : Set ℝ} (hS : MeasurableSet S)
     (hA : truncateAtLevel η l ⊆ S) (hx : O.Lift l.toNNReal (S.indicator fun _ ↦ l.toNNReal) x) {E₁ E₂}
@@ -2337,6 +2354,7 @@ def spliceConfig {n} (x y : PrimePowerFiltration W n) (α : ℝ≥0) : PrimePowe
 
 abbrev PrimePowerFiltration.mul {n} (c : ℝ≥0) (x : PrimePowerFiltration W n) : PrimePowerFiltration W n := c • x
 
+-- @[keep_shukta_api]
 /-- Bundles the lifted prime power levels, prepended digit families, bump lifts, and their uniform estimates at a fixed ambient size. -/
 structure FiniteFiltrationAssembly (D : SingleDigitFiltrationSystem W) (n : ℕ) (η l : ℝ) where
   G : ℕ → PrimePowerFiltration W n
@@ -2587,6 +2605,7 @@ theorem joint_uniform_add_keep_second [Fintype Γ] [AddCommGroup Γ] {E E' : Dig
     IsLocallyUniform fun ω ↦ E ω + E' ω := (FiniteDigitModels.joint_uniform_add_keep_second h).joint_uniform_fst
 
 variable {K : Type} [Field K] {W : FilteredSubspaceSystem K}
+-- @[keep_shukta_api]
 theorem stabilizer_fixed_box {Z : DigitSampleSpace → Γ} {x y : W.M.F} (hx : IsFixedOverVariable Z x) (hy : IsFixedOverVariable Z y) : IsFixedOverVariable Z (x ⊞₂ y) :=
   (fixed_over_variable_is_closed_cone Z).1.box _ hx _ hy
 theorem stabilizer_fixed_project (Z : DigitSampleSpace → Γ) (u : W.M.F) : IsFixedOverVariable Z (projFixedOverVariable Z u) := FiniteDigitModels.proj_fixed_left Z u
@@ -2764,6 +2783,7 @@ open MetricCone
 section IntegerProjectiveNodes
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p.Prime] [CharP K p]
   [PerfectRing K p]
+-- @[keep_shukta_api]
 open Classical in
 /-- Evaluates projective convolution at an integer point using the given integer-labeled filtration steps. -/
 def integerNodeProjectiveConv {k : ℕ} (c : Fin k → ℤ) (z : Fin k → M.F) (s : ℤ) : M.F :=
@@ -2772,12 +2792,14 @@ def integerNodeProjectiveConv {k : ℕ} (c : Fin k → ℤ) (z : Fin k → M.F) 
     ((s : K) : OnePoint K)
 end IntegerProjectiveNodes
 
+-- @[keep_shukta_api]
 /-- Labels the three standard projective nodes by zero, two, and three. -/
 def standardTripleLabels : Fin 3 → ℕ := ![0, 2, 3]
 
 variable {p : ℕ} [Fact p.Prime] [NeZero p]
 
 
+-- @[keep_shukta_api]
 structure GridCell (auxBatchCount : PrimeFiberFilteredSystem p) (n : ℕ) (lam η : ℝ) where
   W : PrimeFiberFilteredSystem p
   [dense : W.IsDense]
@@ -2846,6 +2868,7 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {Γ Δ : Type
 
 
 
+-- @[keep_shukta_api]
 theorem standard_triple_labels_injective (hp : 7 ≤ p) :
     Function.Injective fun i ↦ ((standardTripleLabels i : ℤ) : AlgebraicClosure (ZMod p)) := by
   have h i : standardTripleLabels i ∈ Set.Iio p := by
@@ -2962,6 +2985,7 @@ namespace Shukta.DigitFiltrations.DigitWindowLifts
 open MetricCone
 
 
+-- @[keep_shukta_api]
 def chartTransformedFamily (k : ℕ) (v : Fin k) : ℤ := -((v : ℕ) : ℤ)
 
 theorem interpolation_node_injective (K : Type*) [Ring K] (p : ℕ) [CharP K p] {k : ℕ} (hk : k ≤ p) :
@@ -3490,6 +3514,7 @@ variable [W.IsDense]
 variable (O : SuccessorFiltrationRealization D η l G) (h : DigitFiltrations.FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
 include h hG
 variable {O} {u Φ : W.M.F}
+-- @[keep_shukta_api]
 theorem projectiveConvolution (hb : IsThreePointConvolutionSplit p η' l' mainLineWeight otherLineWeight) (hS : MeasurableSet S) {x : PrimePowerFiltration W (j + 1)}
     (hx : O.Lift l'.toNNReal (S.indicator fun _ ↦ l'.toNNReal) x) {g : PrimePowerFinitaryAut p j} (hg : Base g) :
     FiniteGradedFamilyFiltration O (recoverAtThreePoints p l') (S.indicator mainLineWeight) (S.indicator otherLineWeight) (realPlaceFourierKernel p (projectiveTestNodes p)
@@ -3504,6 +3529,7 @@ structure ConfigurationConvergence (O : SuccessorFiltrationRealization D η l G)
   cut : IsFixedOverVariable (evenResiduePair p j 0 1) Φ → restrictToDigitInterval W (thetaSeries η' l') u = Φ
 variable (h' : DigitFiltrations.FlatLocus p η' l')
 include h'
+-- @[keep_shukta_api]
 theorem exists_limit_of_valuation_cauchy (hb : IsThreePointConvolutionSplit p η' l' mainLineWeight otherLineWeight) (hS : MeasurableSet S) (hA : truncateAtLevel η' l' ⊆ S)
     (hu : FiniteGradedFamilyFiltration O (recoverAtThreePoints p l') (S.indicator mainLineWeight) (S.indicator otherLineWeight) u) : ∃ Φ, ConfigurationConvergence O η' l' u Φ := (FiniteDigitModels.exists_limit_of_valuation_cauchy h hG h' hb hS hA hu).imp
     fun _ ⟨mc, gt, on, approx, cut⟩ ↦ ⟨mc, gt, on, approx, cut⟩
@@ -3512,6 +3538,7 @@ namespace Shukta.DigitFiltrationSynthesis
 open MetricCone DigitFiltrations
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {j : ℕ} {D : SingleDigitFiltrationSystem W} {η l η' l' : ℝ} {G : PrimePowerFiltration W j}
 
+-- @[keep_shukta_api]
 /-- A constant successor lift on a containing set yields a bump lift for another flat window by restricting its projective test convolution. -/
 theorem exists_cross_window_bump_lift [W.IsDense] (O : SuccessorFiltrationRealization D η l G) (h : DigitFiltrations.FlatLocus p η l)
     (hG : IsDiscriminantCoprimePrime D η l j G) (h' : DigitFiltrations.FlatLocus p η' l') {S : Set ℝ} (hS : MeasurableSet S)

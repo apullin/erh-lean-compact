@@ -12,6 +12,7 @@ noncomputable section
 namespace Shukta
 universe u
 
+-- @[keep_shukta_api]
 /-- A complete metric space with midpoints satisfying the CAT(0) squared distance inequality. -/
 class CompleteCAT0Space (X : Type*) [MetricSpace X] : Prop extends CompleteSpace X where
   exists_cat0_midpoint : ∀ x y : X, ∃ m : X, ∀ z,
@@ -132,6 +133,7 @@ theorem dist_sq_geodesic_interpolate_le (x y z : X) {t : ℝ} (ht : t ∈ Icc (0
   (exists_geodesic_sq_dist_bound x y t).choose_spec ht z
 /-- A set contains the geodesic segment between every two of its points. -/
 def IsGeodesicConvex (K : Set X) : Prop := ∀ x ∈ K, ∀ y ∈ K, ∀ t ∈ Icc (0:ℝ) 1, geodesicInterpolate x y t ∈ K
+-- @[keep_shukta_api]
 /-- Expresses concavity of a real-valued function along every geodesic segment. -/
 def IsGeodesicConcave (f : X → ℝ) : Prop :=
   ∀ x y, ∀ t ∈ Icc (0:ℝ) 1, (1 - t) * f x + t * f y ≤ f (geodesicInterpolate x y t)
@@ -292,6 +294,7 @@ private theorem IsNonemptyClosedGeodesicConvex.image {Y : Type*} [MetricSpace Y]
     IsNonemptyClosedGeodesicConvex (f '' K) := ⟨hf.isClosedEmbedding.isClosedMap K h.closed, by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ t ht
     exact ⟨_, h.convex a ha b hb t ht, isometry_map_geodesic_interpolate hf a b ht⟩, h.ne.image f⟩
+-- @[keep_shukta_api]
 theorem IsNonemptyClosedGeodesicConvex.to_complete_cat0_subtype {K : Set X} (h : IsNonemptyClosedGeodesicConvex K) : CompleteCAT0Space K := haveI := h.closed.completeSpace_coe
   ⟨fun x y ↦ ⟨⟨_, h.convex _ x.2 _ y.2 _ half_rA⟩, fun z ↦ dist_sq_cat0_midpoint_le _ _ z.1⟩⟩
 end CompleteCAT0Space
@@ -751,6 +754,7 @@ theorem dist_sq_inductive_mean_le_div_count {x : ℕ → X} {p : X} {r : ℝ} (n
       mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg (hr _ le_rfl) 2) (sq_nonneg (1 / (n + 2 : ℝ)))]
 end CompleteCAT0Space
 
+-- @[keep_shukta_api]
 /-- Chooses the limit of a real-valued family along an ultrafilter. -/
 def realUltralimit {I : Type*} (𝒰 : Ultrafilter I) (f : I → ℝ) : ℝ := limUnder (𝒰 : Filter I) f
 
@@ -779,6 +783,7 @@ theorem exists_ultrafilter_diagonal_cutoff {I : Type*} (𝒰 : Ultrafilter I) (p
   filter_upwards [(eventually_all_finite (finite_lt_nat n)).2 fun k _ ↦ hp k] with i hi
   exact le_iInf₂ fun k hk ↦ Nat.cast_le.2 (not_lt.1 fun h ↦ hk (hi k h))
 
+-- @[keep_shukta_api]
 /-- A metric space with an origin and nonnegative scalar action satisfying homothetic distance and radial distance laws. -/
 class MetricCone (X : Type*) [MetricSpace X] extends Zero X, MulAction ℝ≥0 X where
   zero_smul' : ∀ x : X, (0 : ℝ≥0) • x = 0
@@ -787,21 +792,26 @@ class MetricCone (X : Type*) [MetricSpace X] extends Zero X, MulAction ℝ≥0 X
 
 namespace MetricCone
 variable {X : Type*} [MetricSpace X] [MetricCone X]
+-- @[keep_shukta_api]
 /-- Returns distance from the distinguished origin in the metric cone. -/
 def radialNorm (x : X) : ℝ := dist x 0
+-- @[keep_shukta_api]
 /-- Polarizes squared lengths and squared distance to define a real pairing on the metric cone. -/
 def conePairing (x y : X) : ℝ := (radialNorm x ^ 2 + radialNorm y ^ 2 - dist x y ^ 2) / 2
 variable [CompleteCAT0Space X]
 def box (x y : X) : X := (2 : ℝ≥0) • CompleteCAT0Space.mid x y
 scoped infixl:65 " ⊞₂ " => box
+-- @[keep_shukta_api]
 /-- A set contains zero, is closed under nonnegative scaling and cone addition, and has additive cone pairing within the set. -/
 structure IsFlatSubcone (K : Set X) : Prop where
   zero : (0 : X) ∈ K
   smul : ∀ (a : ℝ≥0), ∀ x ∈ K, a • x ∈ K
   box : ∀ x ∈ K, ∀ y ∈ K, x ⊞₂ y ∈ K
   add : ∀ x ∈ K, ∀ y ∈ K, ∀ z ∈ K, conePairing z (x ⊞₂ y) = conePairing z x + conePairing z y
+-- @[keep_shukta_api]
 /-- Describes the locus where the contributions of a pair of cone directions cancel under the cone pairing. -/
 def FlatLocus (n n' z : X) : Prop := conePairing z n + conePairing z n' = 0
+-- @[keep_shukta_api]
 /-- Folds cone addition over the first specified number of terms starting from zero. -/
 def iteratedBoxSum (x : ℕ → X) : ℕ → X
   | 0 => 0
@@ -814,24 +824,31 @@ section
 variable {X : Type*} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X]
 section Metric
 omit [CompleteCAT0Space X]
+-- @[keep_shukta_api]
 theorem dist_scale_cone_points (a : ℝ≥0) (x y : X) : dist (a • x) (a • y) = a * dist x y :=
   dist_smul_eq_mul_dist a x y
+-- @[keep_shukta_api]
 @[simp] theorem zero_smul_cone_point (x : X) : (0 : ℝ≥0) • x = 0 := zero_smul' x
 @[simp] theorem smul_cone_origin (a : ℝ≥0) : a • (0 : X) = 0 := by
   simpa using smul_smul a 0 (0 : X)
+-- @[keep_shukta_api]
 theorem radial_norm_nonneg (x : X) : 0 ≤ radialNorm x := dist_nonneg
 @[simp] theorem radial_norm_zero : radialNorm (0 : X) = 0 := dist_self _
 theorem radial_norm_eq_zero_iff {x : X} : radialNorm x = 0 ↔ x = 0 := dist_eq_zero
+-- @[keep_shukta_api]
 theorem radial_norm_smul (a : ℝ≥0) (x : X) : radialNorm (a • x) = a * radialNorm x := by
   simpa [radialNorm] using dist_smul_eq_mul_dist a x 0
+-- @[keep_shukta_api]
 theorem cone_pairing_comm (x y : X) : conePairing x y = conePairing y x := by
   simp [conePairing, dist_comm, add_comm]
+-- @[keep_shukta_api]
 theorem cone_pairing_self (x : X) : conePairing x x = radialNorm x ^ 2 := by
   simp [conePairing]
 @[simp] theorem cone_pairing_zero_right (x : X) : conePairing x 0 = 0 := by
   simp [conePairing, radialNorm]
 @[simp] theorem cone_pairing_zero_left (x : X) : conePairing 0 x = 0 := by
   rw [cone_pairing_comm, cone_pairing_zero_right]
+-- @[keep_shukta_api]
 theorem dist_sq_eq_norm_sq_sub_pairing (x y : X) : dist x y ^ 2 = radialNorm x ^ 2 + radialNorm y ^ 2 - 2 * conePairing x y := by
   unfold conePairing
   ring
@@ -853,6 +870,7 @@ theorem cone_pairing_map_isometry_zero {Y : Type*} [MetricSpace Y] [MetricCone Y
     (x y : X) : conePairing (f x) (f y) = conePairing x y := by
   simp [conePairing, radialNorm, ← h0, hf.dist_eq]
 namespace ConeCalculus
+-- @[keep_shukta_api]
 theorem dist_sq_eq_norm_sq_sub_pairing (x y : X) : dist x y ^ 2 = radialNorm x ^ 2 + radialNorm y ^ 2 - 2 * conePairing x y := MetricCone.dist_sq_eq_norm_sq_sub_pairing x y
 theorem eq_of_norm_sq_sum_le_pairing {x y : X} (h : radialNorm x ^ 2 + radialNorm y ^ 2 ≤ 2 * conePairing x y) : x = y :=
   dist_le_zero.1 (by nlinarith [dist_sq_eq_norm_sq_sub_pairing x y])
@@ -906,9 +924,11 @@ theorem cone_pairing_smul_left (a : ℝ≥0) (x y : X) : conePairing (a • x) y
   simp [conePairing, radial_norm_smul, dist_smul_eq_mul_dist]
   ring
 
+-- @[keep_shukta_api]
 theorem cone_pairing_smul_right (a : ℝ≥0) (x y : X) : conePairing x (a • y) = a * conePairing x y := by
   rw [cone_pairing_comm, cone_pairing_smul_left, cone_pairing_comm]
 
+-- @[keep_shukta_api]
 theorem cone_pairing_smul_smul (a b : ℝ≥0) (x y : X) : conePairing (a • x) (b • y) = a * b * conePairing x y := by
   rw [cone_pairing_smul_left, cone_pairing_smul_right, mul_assoc]
 
@@ -936,6 +956,7 @@ theorem norm_sq_geodesic_interpolate_rD (x y : X) {t : ℝ} (ht : t ∈ Icc (0:�
 
 theorem half_rD : (1 / 2 : ℝ) ∈ Icc (0:ℝ) 1 := half_rA
 
+-- @[keep_shukta_api]
 theorem cone_box_comm (x y : X) : x ⊞₂ y = y ⊞₂ x :=
   congrArg ((2 : ℝ≥0) • ·) (cat0_midpoint_comm x y)
 
@@ -945,11 +966,13 @@ theorem pairing_sum_le_pairing_box (z x y : X) : conePairing z x + conePairing z
   push_cast
   linarith
 
+-- @[keep_shukta_api]
 theorem radial_norm_sq_box (x y : X) : radialNorm (x ⊞₂ y) ^ 2 = radialNorm x ^ 2 + radialNorm y ^ 2 + 2 * conePairing x y := by
   rw [box, mid, radial_norm_smul, mul_pow, norm_sq_geodesic_interpolate_rD x y half_rD]
   push_cast
   ring
 
+-- @[keep_shukta_api]
 theorem dist_box_le_sum_dist (x y x' y' : X) : dist (x ⊞₂ y) (x' ⊞₂ y') ≤ dist x x' + dist y y' := by
   have := dist_geodesic_interpolate_le x y x' y' half_rD
   unfold box mid
@@ -966,6 +989,7 @@ theorem continuous_cone_box : Continuous fun p : X × X ↦ p.1 ⊞₂ p.2 := by
   rw [Prod.dist_eq]
   exact (dist_box_le_sum_dist ..).trans (by push_cast; grind)
 
+-- @[keep_shukta_api]
 theorem smul_box_distrib (a : ℝ≥0) (x y : X) : a • (x ⊞₂ y) = a • x ⊞₂ a • y := by
   unfold box mid
   rw [← smul_geodesic_interpolate a x y half_rD, smul_smul, smul_smul, mul_comm]
@@ -974,9 +998,11 @@ theorem smul_box_smul_same (a b : ℝ≥0) (x : X) : a • x ⊞₂ b • x = (a
   rw [box, mid, interpolate_smul_same_rD x a b ((a + b) / 2) half_rD (by push_cast; ring), smul_smul]
   field_simp
 
+-- @[keep_shukta_api]
 @[simp] theorem box_zero_right (x : X) : x ⊞₂ 0 = x := by
   simpa using smul_box_smul_same 1 0 x
 
+-- @[keep_shukta_api]
 @[simp] theorem box_zero_left (x : X) : 0 ⊞₂ x = x := by rw [cone_box_comm, box_zero_right]
 
 theorem geodesic_interpolate_eq_box (x y : X) {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) :
@@ -995,13 +1021,17 @@ theorem geodesic_interpolate_eq_box (x y : X) {t : ℝ} (ht : t ∈ Icc (0:ℝ) 
 
 namespace ConeCalculus
 theorem pairing_sum_le_pairing_box (z x y : X) : conePairing z x + conePairing z y ≤ conePairing z (x ⊞₂ y) := by apply MetricCone.pairing_sum_le_pairing_box
+-- @[keep_shukta_api]
 theorem radial_norm_sq_box (x y : X) : radialNorm (x ⊞₂ y) ^ 2 = radialNorm x ^ 2 + radialNorm y ^ 2 + 2 * conePairing x y := MetricCone.radial_norm_sq_box x y
+-- @[keep_shukta_api]
 theorem dist_box_le_sum_dist (x y x' y' : X) : dist (x ⊞₂ y) (x' ⊞₂ y') ≤ dist x x' + dist y y' := by apply MetricCone.dist_box_le_sum_dist
 /-- The mixed difference of the cone pairing is bounded by the product of the distances between the two pairs of inputs. -/
 theorem cone_pairing_four_point_bound (x x' y y' : X) :
     conePairing x y - conePairing x' y - conePairing x y' + conePairing x' y' ≤ dist x x' * dist y y' := by apply MetricCone.cone_pairing_four_point_bound
+-- @[keep_shukta_api]
 theorem smul_box_distrib (a : ℝ≥0) (x y : X) : a • (x ⊞₂ y) = a • x ⊞₂ a • y := by apply MetricCone.smul_box_distrib
 
+-- @[keep_shukta_api]
 theorem cone_pairing_smul_right (a : ℝ≥0) (x y : X) : conePairing x (a • y) = a * conePairing x y := by
   apply MetricCone.cone_pairing_smul_right
 
@@ -1049,6 +1079,7 @@ theorem box_smul_same_assoc (V x : X) (s r : ℝ≥0) : x ⊞₂ s • V ⊞₂ 
 
 end ConeCalculus
 
+-- @[keep_shukta_api]
 theorem dist_left_box_eq_radial_norm (x y : X) : dist x (x ⊞₂ y) = radialNorm y := by
   have e := dist_sq_eq_norm_sq_sub_pairing x (x ⊞₂ y)
   rw [radial_norm_sq_box, pairing_left_box] at e
@@ -1111,6 +1142,7 @@ theorem weighted_barycenter_pairing_bounds [Nonempty X] {ι : Type*} (s : Finset
 
 theorem mid_eq_half_smul_box (x y : X) : mid x y = (1 / 2 : ℝ≥0) • (x ⊞₂ y) := by
   norm_num [box, smul_smul]
+-- @[keep_shukta_api]
 theorem cone_pairing_sub_le_norm_mul_dist (x y y' : X) : conePairing x y - conePairing x y' ≤ radialNorm x * dist y y' := by
   simpa [radialNorm] using cone_pairing_four_point_bound x 0 y y'
 theorem abs_pairing_sub_le_norm_mul_dist (x y y' : X) : |conePairing x y - conePairing x y'| ≤ radialNorm x * dist y y' :=
@@ -1204,6 +1236,7 @@ theorem FlatLocus.pairing_sum_le_pairing_box (h : n ⊞₂ n' = 0) (hx : FlatLoc
   unfold FlatLocus at hz
   linarith [MetricCone.pairing_sum_le_pairing_box z x n]
 
+-- @[keep_shukta_api]
 theorem FlatLocus.dist_box_le_sum_dist (h : n ⊞₂ n' = 0) (hx : FlatLocus n n' x) (hy : FlatLocus n n' y) :
     dist (x ⊞₂ n) (y ⊞₂ n) = dist x y := by
   refine le_antisymm (by simpa using MetricCone.dist_box_le_sum_dist x n y n) ?_
@@ -1357,6 +1390,7 @@ theorem reindex_matrix_map {S : Type} [CommRing S] (φ : R →+* S) (f : κ → 
   simp [reindexMatrix]
 end Calculus
 
+-- @[keep_shukta_api]
 /-- Packages finite-coordinate submodule families closed under lattice operations and matrix images and preimages. -/
 structure SubspaceSystem (R : Type) [CommRing R] : Type (max 1 (u + 1)) where
   W : Type u
@@ -1409,7 +1443,9 @@ theorem coordinate_power_mem_system (ι : Type) [Fintype ι] (U : M.Sub Unit) :
     aesop
 def Sub.pow (ι : Type) [Fintype ι] (U : M.Sub Unit) : M.Sub ι :=
   ⟨⨅ i : ι, U.1.comap (LinearMap.pi fun _ ↦ LinearMap.proj i), coordinate_power_mem_system ι U⟩
+-- @[keep_shukta_api]
 def Sub.localFiltrationBoxDefect (v : ι → R) (U : M.Sub Unit) : M.Sub ι := U.map (Matrix.of fun i _ ↦ v i)
+-- @[keep_shukta_api]
 structure Hom (M N : SubspaceSystem.{u} R) where
   app : ∀ (ι : Type) [Fintype ι], BoundedLatticeHom (M.Sub ι) (N.Sub ι)
   app_map_eq : ∀ {ι κ} [Fintype ι] [Fintype κ] (t : Matrix κ ι R) A, app κ (A.map t) = (app ι A).map t
@@ -1429,6 +1465,7 @@ structure SubspacePreorder (M : SubspaceSystem.{u} R) where
 end SubspaceSystem
 namespace SubspaceSystem
 variable {R : Type} [CommRing R] {M : SubspaceSystem.{u} R}
+-- @[keep_shukta_api]
 inductive IsGeneratedSubspace (𝒰 : Set (M.Sub Unit)) : ∀ (ι : Type) [Fintype ι], M.Sub ι → Prop
   | gen {U} : U ∈ 𝒰 → IsGeneratedSubspace 𝒰 Unit U
   | bot (ι) [Fintype ι] : IsGeneratedSubspace 𝒰 ι ⊥
@@ -1442,6 +1479,7 @@ structure SubspaceSystem.SubspaceSystemAction {R : Type} [CommRing R] (G : Type)
   hom : G → M.Hom M
   one : ∀ ι [Fintype ι] A, (hom 1).app ι A = A
   mul : ∀ g h ι [Fintype ι] A, (hom (g * h)).app ι A = (hom g).app ι ((hom h).app ι A)
+-- @[keep_shukta_api]
 /-- Specifies the closure properties that make a family of coordinate submodules into a subspace system. -/
 structure IsSubspaceSystemFamily (R : Type) [CommRing R] (W : Type u) [AddCommGroup W] [Module R W]
     (D : ∀ ι : Type, Set (Submodule R (ι → W))) : Prop where
@@ -1486,8 +1524,10 @@ theorem mem_subspace_direct_sum {A : M.Sub ι} {B : M.Sub κ} {x} :
     x ∈ (A.degree_direct_sum_of_generated B).1 ↔ (fun i ↦ x (.inl i)) ∈ A.1 ∧ (fun k ↦ x (.inr k)) ∈ B.1 := Iff.rfl
 theorem mem_indexed_subspace_product {A : J → M.Sub ι} {x} : x ∈ (indexedSubspaceProduct A).1 ↔ ∀ j, (fun i ↦ x (i, j)) ∈ (A j).1 :=
   Submodule.mem_iInf _
+-- @[keep_shukta_api]
 theorem mem_subspace_coordinate_power {U : M.Sub Unit} {x} : x ∈ (U.pow ι).1 ↔ ∀ i, (fun _ : Unit ↦ x i) ∈ U.1 :=
   Submodule.mem_iInf _
+-- @[keep_shukta_api]
 theorem mem_subspace_vector_image {v : ι → R} {U : M.Sub Unit} {x} :
     x ∈ (U.localFiltrationBoxDefect v).1 ↔ ∃ w : M.W, (fun _ : Unit ↦ w) ∈ U.1 ∧ x = fun i ↦ v i • w := by
   rw [localFiltrationBoxDefect, mem_subspace_map]
@@ -1652,6 +1692,7 @@ theorem subspace_hom_app_pow (U : M.Sub Unit) : φ.app ι (U.pow ι) = (φ.app U
   simp only [Sub.subspace_pow_eq_inf_pullbacks, subspace_hom_app_finset_inf, φ.app_pullback_eq]
 theorem subspace_hom_app_vector_image (v : ι → R) (U : M.Sub Unit) : φ.app ι (U.localFiltrationBoxDefect v) = (φ.app Unit U).localFiltrationBoxDefect v :=
   φ.app_map_eq _ _
+-- @[keep_shukta_api]
 /-- Maps the generated subspace construction along a morphism that sends the source generators to generated subspaces. -/
 theorem mapGeneratedSubspace {𝒰 : Set (M.Sub Unit)} {𝒱 : Set (N.Sub Unit)}
     (h : ∀ U ∈ 𝒰, IsGeneratedSubspace 𝒱 Unit (φ.app Unit U))
@@ -1704,6 +1745,7 @@ def pullbackTensorValuation {H : Type} [Group H] (f : H →* G) : SubspaceSystem
 end SubspaceSystemAction
 end SubspaceSystem
 
+-- @[keep_shukta_api]
 /-- A lattice with a strictly monotone modular real valuation and order bounds realizing limits of bounded monotone valuation sequences. -/
 class ContinuousValuedLattice (L : Type*) [Lattice L] where
   val : L → ℝ
@@ -1716,9 +1758,11 @@ class ContinuousValuedLattice (L : Type*) [Lattice L] where
 export ContinuousValuedLattice (val)
 
 
+-- @[keep_shukta_api]
 /-- A complete lattice with a strictly monotone modular valuation normalized to zero at bottom. -/
 class NormalizedCompleteValuedLattice (L : Type*) extends CompleteLattice L, ContinuousValuedLattice L where
   val_bot : val (⊥ : L) = 0
+-- @[keep_shukta_api]
 /-- Returns the value of the top element of the valued complete lattice. -/
 def totalValuation (L : Type*) [NormalizedCompleteValuedLattice L] : ℝ := val (⊤ : L)
 
@@ -1742,6 +1786,7 @@ end LatticeUltraproduct
 namespace ContinuousValuedLattice
 variable {L : Type*} [Lattice L] [ContinuousValuedLattice L]
 def rel (a b : L) : ℝ := val a - val (a ⊓ b)
+-- @[keep_shukta_api]
 /-- Subtracts the valuation of the meet from that of the join to measure the distance between two lattice elements. -/
 def valuationDistance (a b : L) : ℝ := val (a ⊔ b) - val (a ⊓ b)
 theorem val_le_val_of_le {a b : L} (h : a ≤ b) : val a ≤ val b := strict.monotone h
@@ -1782,6 +1827,7 @@ theorem valuation_distance_eq_rel_add_rel (a b : L) : valuationDistance a b = re
 theorem valuation_distance_nonneg (a b : L) : 0 ≤ valuationDistance a b := sub_nonneg.mpr (val_le_val_of_le inf_le_sup)
 theorem valuation_distance_eq_sub_of_le {a b : L} (h : a ≤ b) : valuationDistance a b = val b - val a := by simp_all [valuationDistance]
 theorem val_sub_eq_rel_sub_rel (a b : L) : val a - val b = rel a b - rel b a := by simp [rel, inf_comm]
+-- @[keep_shukta_api]
 theorem abs_val_sub_val_le_valuation_distance (a b : L) : |val a - val b| ≤ valuationDistance a b := by grind only [abs_le, valuation_distance_eq_rel_add_rel, val_sub_eq_rel_sub_rel, rel_nonneg]
 theorem valuation_distance_inf_inf_le (a b c : L) : valuationDistance (a ⊓ c) (b ⊓ c) ≤ valuationDistance a b := by grind only [valuation_distance_eq_rel_add_rel, rel_inf_inf_le]
 /-- A monotone valuation-preserving map is nonexpansive for valuation distance. -/
@@ -1943,7 +1989,9 @@ open ContinuousValuedLattice in
   val_bot := h
 variable {L : Type*} [NormalizedCompleteValuedLattice L]
 open ContinuousValuedLattice
+-- @[keep_shukta_api]
 theorem val_nonneg_of_normalized (a : L) : 0 ≤ val a := val_bot (L := L) ▸ val_le_val_of_le bot_le
+-- @[keep_shukta_api]
 theorem val_le_total_valuation (a : L) : val a ≤ totalValuation L := val_le_val_of_le le_top
 theorem total_valuation_nonneg : 0 ≤ totalValuation L := val_nonneg_of_normalized ⊤
 theorem eq_bot_of_val_nonpos {a : L} (h : val a ≤ 0) : a = ⊥ :=
@@ -2166,6 +2214,7 @@ theorem ultralimit_order_comparison {L' : I → Type u} [∀ i, NormalizedComple
 
 end NormalizedCompleteValuedLattice.LatticeUltralimit
 
+-- @[keep_shukta_api]
 /-- A real-indexed antitone left-continuous filtration of a normalized complete valued lattice with exhaustive endpoints and integrable weighted tails. -/
 @[ext] structure ValuedFiltration (L : Type*) [NormalizedCompleteValuedLattice L] where
   step : ℝ → L
@@ -2544,6 +2593,7 @@ theorem is_filtration_two_cut (S : L) : IsValuedFiltration fun a : ℝ ↦ if a 
     (by simp [iSup_bool_eq]) using 2
   split_ifs <;> simp [iSup_bool_eq, iSup_eq_if, *]
 
+-- @[keep_shukta_api]
 /-- Assigns a lattice element to the intermediate step of the filtration with breakpoints zero and one. -/
 def unitStep (S : L) : ValuedFiltration L := ofSubspaceFamily (fun a ↦ if a ≤ 0 then ⊤ else if a ≤ 1 then S else ⊥) (is_filtration_two_cut S)
 theorem is_filtration_translate (x : ValuedFiltration L) (c : ℝ) : IsValuedFiltration fun a ↦ x.step (a - c) := by
@@ -2551,6 +2601,7 @@ theorem is_filtration_translate (x : ValuedFiltration L) (c : ℝ) : IsValuedFil
 
     (fun a b hb ↦ ⟨b + c, by linarith, by linarith⟩) (k := 2) two_pos ?_ ?_
   all_goals exact (eventually_ge_atTop (2 * |c|)).mono fun a ha ↦ by linarith [le_abs_self c, neg_abs_le c]
+-- @[keep_shukta_api]
 /-- Shifts filtration levels by evaluating each translated step at the original level minus the translation. -/
 def translateLevels (x : ValuedFiltration L) (c : ℝ) : ValuedFiltration L := ofSubspaceFamily (fun a ↦ x.step (a - c)) (is_filtration_translate x c)
 theorem is_filtration_scale (t : ℝ≥0) (x : ValuedFiltration L) :
@@ -2701,6 +2752,7 @@ def transportData (b a : L) [h : Fact (b ≤ a)] (x : ValuedFiltration L) : Valu
     (Subtype.ext (show ⊥ ⊓ a ⊔ b = b by simp)) x
 
 theorem step_const_cut (c a : ℝ) : (const c : ValuedFiltration L).step a = if a ≤ c then ⊤ else ⊥ := rfl
+-- @[keep_shukta_api]
 theorem step_unit_step (S : L) (a : ℝ) :
     (unitStep S).step a = if a ≤ 0 then ⊤ else if a ≤ 1 then S else ⊥ := rfl
 @[simp] theorem step_translate_levels (x : ValuedFiltration L) (c a : ℝ) : (x.translateLevels c).step a = x.step (a - c) := rfl
@@ -2719,12 +2771,15 @@ theorem step_const_eq_top_of_le {c a : ℝ} (h : a ≤ c) : (const c : ValuedFil
   if_pos h
 theorem step_const_eq_bot_of_lt {c a : ℝ} (h : c < a) : (const c : ValuedFiltration L).step a = ⊥ :=
   if_neg h.not_ge
+-- @[keep_shukta_api]
 theorem unit_step_eq_top_of_nonpos (S : L) {a : ℝ} (h : a ≤ 0) : (unitStep S).step a = ⊤ :=
   if_pos h
 theorem unit_step_eq_element_of_pos_le_one (S : L) {a : ℝ} (h₀ : 0 < a) (h₁ : a ≤ 1) : (unitStep S).step a = S :=
   (if_neg h₀.not_ge).trans (if_pos h₁)
+-- @[keep_shukta_api]
 theorem unit_step_eq_bot_of_one_lt (S : L) {a : ℝ} (h : 1 < a) : (unitStep S).step a = ⊥ :=
   (if_neg (one_pos.trans h).not_ge).trans (if_neg h.not_ge)
+-- @[keep_shukta_api]
 @[simp] theorem translate_levels_zero (x : ValuedFiltration L) : x.translateLevels 0 = x := by
   ext
   simp
@@ -2785,15 +2840,19 @@ theorem exists_filtration_pair_measure (x y : ValuedFiltration L) : ∃ ν : Mea
 
 /-- Assigns to a pair of filtrations the finite joint slope measure determined by valuations of intersections of their steps. -/
 def jointSlopeMeasure (x y : ValuedFiltration L) : Measure (ℝ × ℝ) := (exists_filtration_pair_measure x y).choose
+-- @[keep_shukta_api]
 /-- Assigns to a filtration its finite measure on real slopes, with upper-ray masses given by step valuations. -/
 def slopeMeasure (x : ValuedFiltration L) : Measure ℝ := (jointSlopeMeasure x x).map Prod.fst
+-- @[keep_shukta_api]
 /-- Integrates the slope against the filtration's slope measure to obtain its first moment. -/
 def slopeMoment (x : ValuedFiltration L) : ℝ := ∫ a, a ∂x.slopeMeasure
 /-- Integrates a degree along filtration steps with the top degree subtracted on nonpositive indices. -/
 def integratedFiltrationDegree (deg : L → ℝ) (x : ValuedFiltration L) : ℝ :=
   (∫ a in Ioi (0:ℝ), deg (x.step a)) + ∫ a in Iic (0:ℝ), (deg (x.step a) - deg ⊤)
 theorem val_le_val_of_le {a b : L} (h : a ≤ b) : val a ≤ val b := ContinuousValuedLattice.val_le_val_of_le h
+-- @[keep_shukta_api]
 theorem val_nonneg_of_normalized (a : L) : 0 ≤ val a := NormalizedCompleteValuedLattice.val_nonneg_of_normalized a
+-- @[keep_shukta_api]
 theorem val_le_total_valuation (a : L) : val a ≤ totalValuation L := NormalizedCompleteValuedLattice.val_le_total_valuation a
 
 instance instIsFiniteMeasureProdRealJointSlopeMeasure (x y : ValuedFiltration L) : IsFiniteMeasure (jointSlopeMeasure x y) := (exists_filtration_pair_measure x y).choose_spec.1
@@ -2948,11 +3007,13 @@ theorem exists_rational_pair_above_sum_le {c : ℝ} {p : ℝ × ℝ} (h : c < p.
   obtain ⟨r, hr, hr'⟩ := exists_rat_btwn (show c - q < p.2 by linarith)
   exact ⟨⟨(q, r), by linarith⟩, hq'.le, hr'.le⟩
 
+-- @[keep_shukta_api]
 /-- Joins paired steps over rational pairs whose coordinate sum exceeds the threshold. -/
 def sumThresholdSup (c : ℝ) : L := ⨆ q : RationalPairAboveSum c, cat0_four_point_bound x y q.toRealCoordinates
 
 end SlopeMeasureConvolution
 open SlopeMeasureConvolution
+-- @[keep_shukta_api]
 theorem joint_slope_measure_join_right (x y : ValuedFiltration L) :
     jointSlopeMeasure x (joinVal x y) = (jointSlopeMeasure x y).map fun p ↦ (p.1, p.1 + p.2) := by
   refine joint_slope_measure_eq_of_rectangle _ _ fun a b ↦ ?_
@@ -3086,6 +3147,7 @@ theorem is_admissible_reindexing_indicator {U : Set ℝ} (hU : IsUpperSet U) : I
     1, fun a ↦ by by_cases ha : a ∈ U <;> simp [ha]
                   positivity⟩
 
+-- @[keep_shukta_api]
 /-- A strictly increasing list of thresholds presents a filtration's nonbottom steps, starts at top, and bounds the indices of all nonbottom steps. -/
 structure IsFiniteStepPresentation (x : ValuedFiltration L) {n : ℕ} (β : Fin (n + 1) → ℝ) : Prop where
   strict : StrictMono β
@@ -3300,6 +3362,7 @@ def gridStepJoin (x y : ValuedFiltration L) (β : Fin (n + 1) → ℝ) (γ : Fin
 end IsScaledIntegral
 
 end SlopeMeasureConvolution
+-- @[keep_shukta_api]
 theorem integrated_degree_add_le_join (deg : L → ℝ) (S : Sublattice L) (h0 : deg ⊥ = 0)
     (sup : ∀ a ∈ S, ∀ b ∈ S, deg a + deg b ≤ deg (a ⊔ b) + deg (a ⊓ b)) {x y : ValuedFiltration L}
     (hx : (range x.step).Finite) (hy : (range y.step).Finite) (hxS : ∀ a, x.step a ∈ S)
@@ -3430,6 +3493,7 @@ theorem mixed_moment_unit_step_eq_integral (z : ValuedFiltration L) (S : L) :
   simp [indicator_apply]
 
 end SlopeMeasureConvolution
+-- @[keep_shukta_api]
 theorem slope_pairing_add_le_join (z : ValuedFiltration L) {x y : ValuedFiltration L} (hx : (range x.step).Finite)
     (hy : (range y.step).Finite) :
     slopePairing z x + slopePairing z y ≤ slopePairing z (joinVal x y) := by
@@ -3901,6 +3965,7 @@ theorem exists_subseq_ae_step_tendsto {x : ℕ → ValuedFiltration L} {y : Valu
     (.of_nonneg_of_le (fun _ ↦ filtration_distance_nonneg _ _) (fun n ↦ (hlt n).le)
       summable_geometric_two)).mono fun _ ha ↦ ha.tendsto_atTop_zero⟩
 end ValuedFiltration
+-- @[keep_shukta_api]
 def ValuedFiltration.centerBySlopeMoment {L : Type*} [NormalizedCompleteValuedLattice L] (y : ValuedFiltration L) : ValuedFiltration L := y.translateLevels (-y.slopeMoment)
 end Shukta
 end

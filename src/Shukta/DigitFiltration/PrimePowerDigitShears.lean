@@ -346,6 +346,7 @@ theorem single_digit_pairing_away_coord_zero (hγ : IsDigitWeight p γ) (hE : Is
   pairing_eq_zero_of_indep (indep_uniform_coord_of_excluded_index hE hi) ((is_equivariant_replication_family D hγ).replication_bound _ (trivialObject hE a))
     ((D.eqv γ hγ).idempotent_fixes_image (trivialObject hE a)) hy
 
+-- @[keep_shukta_api]
 open RankedSubspaceSystem ValuedFiltration in
 theorem exists_flat_representation (hE : IsLocallyUniform fun ω α ↦ E α ω) {J} [Fintype J] (a : J → σ)
     (γ : J → ℝ → ℝ≥0) (hγ : ∀ j, IsDigitWeight p (γ j)) :
@@ -496,6 +497,7 @@ theorem step_pairing_comp_sqrt_two_scale (hγ : IsDigitWeight p γ) : D.digitSte
   push_cast
   ring
 
+-- @[keep_shukta_api]
 open Real DigitReplication in
 /-- For primes at least three, the distinguished digit's step pairing equals its squared norm times the step rank of the remaining convolution. -/
 theorem step_pairing_eq_rank_mul_norm_sq (hp : 3 ≤ p) (hγ : IsDigitWeight p γ) :
@@ -606,6 +608,7 @@ private theorem even_moment_sum_recursion_with_error {Ω : Type} [MeasurableSpac
   rw [← sub_eq_zero, ← integral_sub ((hX j).mul hU).integrable_of_moment_or_weight ((hX j).mul (hX j)).integrable_of_moment_or_weight]
   simpa [mul_sub] using L j 1
 
+-- @[keep_shukta_api]
 open Finset ValuedFiltration DigitReplication RankedSubspaceSystem Flat in
 /-- The next even moment of a digit convolution is bounded by the current even moment times its squared norm and the Gaussian recursion factor. -/
 theorem digit_box_even_moment_recursion (hp : 3 ≤ p) {m : ℕ} (hm : m ≠ 0) : ∫ s, s ^ (2 * m + 2) ∂(D.digitBoxSum γ E).slopeMeasure ≤
@@ -648,6 +651,7 @@ theorem digit_box_even_moment_recursion (hp : 3 ≤ p) {m : ℕ} (hm : m ≠ 0) 
   rw [pow_add, show u⁻¹ ^ 2 + u⁻¹ = (1 + u⁻¹⁻¹) * (u ^ 2)⁻¹ by field_simp, mul_pow]
   field_simp
 
+-- @[keep_shukta_api]
 open ValuedFiltration in
 /-- For primes at least three, every admissibly weighted jointly uniform digit convolution satisfies the Gaussian even moment bounds. -/
 theorem digitBoxSum_has_gaussian_moment_bounds (hp : 3 ≤ p) : HasGaussianEvenMomentBounds (D.digitBoxSum γ E) := fun k ↦ ⟨by
@@ -677,6 +681,7 @@ namespace Shukta.DigitFiltrations
 open MetricCone
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p}
 
+-- @[keep_shukta_api]
 /-- A prime power filtration assigns a filtration to each residue valued input at the specified depth. -/
 abbrev PrimePowerFiltration (W : PrimeFiberFilteredSystem p) j := (DigitSampleSpace → ZMod (p ^ j)) → W.M.F
 /-- Convolves the full filtrations of all proper initial truncations of a prime power input. -/
@@ -689,6 +694,7 @@ def shifted_truncation_complement (W : PrimeFiberFilteredSystem p) j (B : DigitB
 def weightedDigitFiltration (D : SingleDigitFiltrationSystem W) j (γ : ℕ → ℝ → ℝ≥0) : PrimePowerFiltration W j := fun E ↦
   finsetBoxFold (Finset.range j) fun i ↦ D.specialFiberSingleDigitFiltration (γ i) (zmodBaseDigit p i ∘ E)
 abbrev PrimePowerFiltration.up {j} n (x : PrimePowerFiltration W j) : PrimePowerFiltration W n := fun E ↦ x (reducedSubspaceHom p j ∘ E)
+-- @[keep_shukta_api]
 /-- Convolves the full lowest digit filtration with a filtration evaluated on the remaining digits. -/
 def prependDigitFiltration {j : ℕ} (G : PrimePowerFiltration W j) : PrimePowerFiltration W (j + 1) := fun L ↦ kernelPartitionFiltration W (zmodBaseDigit p 0 ∘ L) ⊞₂ G (dropLowestDigit p j ∘ L)
 variable (D : SingleDigitFiltrationSystem W) (η l : ℝ)
@@ -704,6 +710,7 @@ def successorDigitWeight (j : ℕ) (ϱ : ℝ≥0) γ i :=
       * windowIndicator η l else 0
 def degreeDefect (j : ℕ) (ϱ : ℝ≥0) (γ : ℝ → ℝ≥0) : PrimePowerFiltration W (j + 1) := weightedDigitFiltration D (j + 1) (successorDigitWeight η l j ϱ γ)
 
+-- @[keep_shukta_api]
 structure IsDiscriminantCoprimePrime (j : ℕ) (G : PrimePowerFiltration W j) : Prop where
   is_equivariant_replication_family : IsEquivariantReplicationFamily G
   unit : ∀ (β : (ZMod (p ^ j))ˣ) E, IsLocallyUniform E → G (fun ω ↦ β * E ω) = G E
@@ -849,6 +856,7 @@ theorem level_approx_pull_forward {j n : ℕ} (h : j ≤ n) {E : DigitSampleSpac
     exact ray_equiv_box_direction (ih hx hx' hn) B.opposite_pairs B.opposite_pairs
       (f $ hx.mono t) d (f $ hx'.mono t) d
 
+-- @[keep_shukta_api]
 theorem IsReductionCompatible.zmodBaseDigit {j : ℕ} {E : DigitSampleSpace → ZMod (p ^ j)} (hE : IsLocallyUniform E) (hp : 3 ≤ p) {γ : ℕ → ℝ → ℝ≥0}
     (hγ : ∀ i, IsDigitWeight p (γ i)) {x : W.M.F} (h : IsReductionCompatible (truncationSumFiltration W j E) x (weightedDigitFiltration D j γ E)) :
     (∀ t : ℝ≥0, IsNonpositiveOnFixedPoints (x ⊞₂ t • truncationSumFiltration W j E)) ∧ HasGaussianEvenMomentBounds x := by
@@ -979,6 +987,7 @@ theorem box_complement_eq_full_and_orthogonal E (hE : IsLocallyUniform E) : G E 
     ← f, cone_pairing_comm, cone_box_comm, ConeCalculus.pairing_left_box, cone_pairing_comm, e]
   simp
 
+-- @[keep_shukta_api]
 theorem le_scaled_partition_of_weight_le : Le G (kernelPartitionFiltration W) :=
   digit_le_congr_on_uniform
     (digit_le_box_right_of_equivariant hG.is_equivariant_replication_family hG.is_equivariant_replication_family.eqv
@@ -1220,6 +1229,7 @@ def linearCombinationAtDigit {n : ℕ} {σ : Type} [Fintype σ] (i : ℕ) (a : �
     (E : σ → DigitSampleSpace → ZMod (p ^ n)) : DigitSampleSpace → ZMod p :=
   windowLogLinearForm (fun α ↦ zmodBaseDigit p 0 (a α)) fun α ↦ zmodBaseDigit p i ∘ E α
 
+-- @[keep_shukta_api]
 def indexedStep {n : ℕ} (q y : PrimePowerFiltration W n) (E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)) (s : OnePoint (ZMod p)) : W.M.F :=
   q (projectiveLinearDigit E₁ E₂ s) ⊞₂ y (projectiveComplementDigit E₁ E₂ s)
 
@@ -1378,6 +1388,7 @@ abbrev lowerFrameTruncation (i : ℕ) (E : σ → DigitSampleSpace → ZMod (p ^
 abbrev upperFrameDigits (i : ℕ) (E : σ → DigitSampleSpace → ZMod (p ^ n)) : DigitSampleSpace → {a : σ × Fin n // i ≤ a.2} → ZMod p :=
   fun ω a ↦ zmodBaseDigit p a.1.2 (E a.1.1 ω)
 
+-- @[keep_shukta_api]
 /-- A digit frame flat contains the prescribed single digit and coordinate subfamily filtrations and consists of nonnegative filtrations fixed by the frame. -/
 structure IsDigitFrameFlat (D : SingleDigitFiltrationSystem W) (E : σ → DigitSampleSpace → ZMod (p ^ n)) (𝒦 : Set W.M.F) : Prop where
   flat : IsFlatSubcone 𝒦
@@ -1393,6 +1404,7 @@ variable {D : SingleDigitFiltrationSystem W} {E : σ → DigitSampleSpace → ZM
 
 include h
 
+-- @[keep_shukta_api]
 omit [Fintype σ] in
 theorem reducedSubspaceHom (α : σ) {i : ℕ} (hi : i ≤ n) : kernelPartitionFiltration W (reducedSubspaceHom p i ∘ E α) ∈ 𝒦 := by
   refine h.discretized_realization_degree_bound _ (fun β k ↦ β = α ∧ k < i) fun ω ω' ↦ ?_
@@ -1670,6 +1682,7 @@ theorem fiber_congr_on_finset (h : ∀ v ∈ C, z v = z' v) (s) : realPlaceFouri
 variable {n n' : M.F} (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ v ∈ C, ValuedFiltration.IsSplitAlongFiltration n n' (z v))
 include hn hk
 
+-- @[keep_shukta_api]
 theorem plane_convolution_shift (c : ℝ≥0) (s) :
     realPlaceFourierKernel p C (fun v ↦ z v ⊞₂ c • n) s = realPlaceFourierKernel p C z s ⊞₂ ((C.card : ℝ≥0) * c) • n := by
   simpa [realPlaceFourierKernel, nsmul_eq_mul] using
@@ -1956,6 +1969,7 @@ end Flat
 variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} {σ Γ : Type} {Z : σ → DigitSampleSpace → Γ} {s : Finset σ}
   {x x' : σ → W.M.F}
 
+-- @[keep_shukta_api]
 /-- This predicate requires both filtrations and their convolution to be nonnegative and both filtrations to be fixed by the given input. -/
 structure IsFixedNonnegativePair (E : DigitSampleSpace → Γ) (x x' : W.M.F) : Prop where
   replication_bound : IsNonpositiveOnFixedPoints x
@@ -2760,6 +2774,7 @@ def oddIndexEmbedding : ℕ ↪ ℕ := ⟨fun l ↦ 2 * l + 1, fun _ _ h ↦ by 
 abbrev PrimePowerCoordinateModule (p j : ℕ) : Type := ℕ →₀ ZMod (p ^ (j + 1))
 /-- The group of finitely supported linear automorphisms over the prime power residue ring. -/
 abbrev PrimePowerFinitaryAut (p j : ℕ) := finitaryLinearAutomorphismGroup (ZMod (p ^ (j + 1)))
+-- @[keep_shukta_api]
 /-- Evaluates a finitely supported residue vector against the even coordinate functions. -/
 abbrev evalEvenResidueVector (a : PrimePowerCoordinateModule p j) : DigitSampleSpace → ZMod (p ^ (j + 1)) := constraintProjection _ evenIndexEmbedding a
 /-- The standard finitely supported basis vector in the prime power residue module. -/

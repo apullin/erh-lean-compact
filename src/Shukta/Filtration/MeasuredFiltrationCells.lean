@@ -29,6 +29,7 @@ open MetricCone ValuedFiltration
 theorem cell_empty_eq_bot : C.cell ∅ = ⊥ :=
   NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos ((C.val_cell_eq_measure_real _ .empty).trans_le measureReal_empty.le)
 
+-- @[keep_shukta_api]
 theorem cell_le_of_ae_subset {E F : Set Ω} (hE : MeasurableSet E) (hF : MeasurableSet F) (h : E ≤ᵐ[C.ν] F) :
     C.cell E ≤ C.cell F := by
   rw [← inf_eq_left, ← C.cell_inter_eq_inf E F hE hF]
@@ -144,6 +145,7 @@ theorem is_filtration_of_level_sets (f : Lp ℝ 2 C.ν) :
     exact mul_le_mul_of_nonneg_left (measureReal_mono fun ω (hω : ¬ a ≤ g ω) ↦
       show -a ≤ -g ω from neg_le_neg (not_le.1 hω).le) (abs_nonneg a)
 
+-- @[keep_shukta_api]
 /-- Realizes the given level data as a filtration, using measurable superlevel cells for square-integrable functions. -/
 def realizeFiltration (f : Lp ℝ 2 C.ν) : ValuedFiltration L :=
   ofSubspaceFamily _ (C.is_filtration_of_level_sets f)
@@ -484,6 +486,7 @@ def centralSublattice (K : Sublattice L) : Sublattice L where
   supClosed' := fun _ ⟨_, ha⟩ _ ⟨_, hb⟩ ↦ ⟨_, (ha.symm.meet_closed hb.symm).symm⟩
   infClosed' := fun _ ⟨_, ha⟩ _ ⟨_, hb⟩ ↦ ⟨_, ha.meet_closed hb⟩
 
+-- @[keep_shukta_api]
 open IsCentralComplementPair DistribLattice in
 theorem exists_cells_of_central_sublattice.{u} {L : Type u} [NormalizedCompleteValuedLattice L] {K : Sublattice L} (hb : ⊥ ∈ K)
     (ht : ⊤ ∈ K) (closed : valuationClosure (K : Set L) ⊆ K) :
@@ -639,6 +642,7 @@ theorem neg_level_cells_eq_opposite_steps {x x' : ValuedFiltration L} (h : IsOpp
     simpa [cell, iSup_step_eq_of_tendsto_from_right x statusFlagWeight lim] using (h.symm.isCompl_step_sup_opposite_strict a).symm), hU, compl_compl]
 end Cells
 
+-- @[keep_shukta_api]
 /-- A compatible opposite family admits a common measured-cell realization whose coordinate levels recover both signs of every family member. -/
 theorem exists_common_cell_realization {J : Type} {x x' : J → ValuedFiltration L} (h : IsCompatibleOppositeFamily x x') :
     ∃ C : MeasuredLatticeCells (J → ℝ) L, (∀ j a, C.cell {p | a ≤ p j} = (x j).step a ∧
@@ -666,6 +670,7 @@ namespace Shukta
 namespace ValuedFiltration
 variable {L : Type*} [NormalizedCompleteValuedLattice L]
 open MetricCone
+-- @[keep_shukta_api]
 theorem IsCompatibleOppositeFamily.exists_filtration_representation {J : Type} [Fintype J] {x x' : J → ValuedFiltration L} (h : IsCompatibleOppositeFamily x x') :
     ∃ (ν : Measure (J → ℝ)) (_ : IsFiniteMeasure ν) (realizeFiltration : Lp ℝ 2 ν → ValuedFiltration L), Isometry realizeFiltration ∧
       (∀ f g, realizeFiltration (f + g) = realizeFiltration f ⊞₂ realizeFiltration g) ∧ (∀ (c : ℝ≥0) f, realizeFiltration ((c : ℝ) • f) = c • realizeFiltration f) ∧
@@ -697,6 +702,7 @@ end Shukta
 
 namespace Shukta
 
+-- @[keep_shukta_api]
 open ShiftedValuedLattice ContinuousValuedLattice in
 /-- A point of a shifted valued lattice with an increasing shift orbit and integrable relative tails against the base point. -/
 @[ext] structure ShiftedLatticeFiltration (L : Type*) [Lattice L] [ShiftedValuedLattice L] where
@@ -715,6 +721,7 @@ theorem integrable_rel_base_shift_base : IntegrableOn
   integrableOn_zero.congr_fun
     (fun r hr ↦ (rel_eq_zero_of_le (base_le_shift_of_nonneg r (le_of_lt hr))).symm) measurableSet_Ioi
 def o : ShiftedLatticeFiltration L := ⟨ShiftedValuedLattice.base, ShiftedValuedLattice.base_le_shift_of_nonneg, integrable_rel_base_shift_base, integrable_rel_base_shift_base⟩
+-- @[keep_shukta_api]
 def integerMatrixDegreeDefect (F : ShiftedLatticeFiltration L) : ℝ := val F.pt
 end ShiftedLatticeFiltration
 namespace ShiftedValuedLattice
@@ -1685,6 +1692,7 @@ private theorem tendsto_lub_of_tendsto_rel {S : Set L} (ne : S.Nonempty) {M : L}
 variable (F G : ShiftedLatticeFiltration L) {τ : ℝ} (ht : τ ∈ Icc 0 1)
 include ht
 
+-- @[keep_shukta_api]
 /-- The shifted meets have a least upper bound satisfying the CAT(0) squared-distance inequality. -/
 theorem exists_shifted_meet_lub_cnbound : ∃ M : ShiftedLatticeFiltration L, IsLUB (range fun s ↦ (term F G τ s).pt) M.pt ∧
     ∀ H, dist H M ^ 2 ≤ (1 - τ) * dist H F ^ 2 + τ * dist H G ^ 2 - τ * (1 - τ) * dist F G ^ 2 := by
@@ -1742,6 +1750,7 @@ namespace Shukta
 
 namespace ShiftedLatticeFiltration
 variable {L : Type*} [Lattice L] [ShiftedValuedLattice L]
+-- @[keep_shukta_api]
 theorem to_complete_cat0_subtype : CompleteCAT0Space (ShiftedLatticeFiltration L) := by
   refine { toCompleteSpace := ShiftedLatticeGeodesics.completeSpace_of_lattice_limits, exists_cat0_midpoint := fun F G ↦ ?_ }
   obtain ⟨M, -, hM⟩ := ShiftedLatticeGeodesics.exists_shifted_meet_lub_cnbound F G (τ := 1 / 2) (by norm_num)
@@ -1761,6 +1770,7 @@ theorem geodesic_pt_isLUB_shifted_meets (F G : ShiftedLatticeFiltration L) {τ :
     ((pow_le_pow_iff_left₀ dist_nonneg (mul_nonneg h.1 d0) two_ne_zero).1 (by linarith))
     (by rw [dist_comm]
         exact (pow_le_pow_iff_left₀ dist_nonneg (mul_nonneg (by simp_all) d0) two_ne_zero).1 (by linarith))]
+-- @[keep_shukta_api]
 open CompleteCAT0Space in
 /-- A nonempty fixed-degree fiber is geodesically convex. -/
 theorem is_convex_nonempty_degree_fiber {c : ℝ} (ne : ∃ F : ShiftedLatticeFiltration L, F.integerMatrixDegreeDefect = c) :
@@ -1779,6 +1789,7 @@ end ShiftedLatticeFiltration
 
 namespace SharedLabelAssignment
 variable {Ω α β : Type*} [Fintype Ω]
+-- @[keep_shukta_api]
 open Classical in
 /-- Computes the probability of an event by dividing its cardinality by the cardinality of the finite sample space. -/
 def uniformEventProb (p : Ω → Prop) : ℝ := (Finset.univ.filter p).card / Fintype.card Ω
@@ -1972,6 +1983,7 @@ def IsEndomorphismGraph (Γ : M.Sub (Unit ⊕ Unit)) (f : M.W →ₗ[R] M.W) : P
 
 
 
+-- @[keep_shukta_api]
 def commonRefinement (Γ : M.Sub (Unit ⊕ Unit)) (a b : μ) : M.Sub μ :=
   Γ.pullbackTensorValuation (reindexMatrix R (Sum.elim (fun _ ↦ a) fun _ ↦ b))
 
@@ -2167,6 +2179,7 @@ theorem IsAdmissibleEndomorphism.add {f g : Module.End R M.W} (hf : M.IsAdmissib
   (admissible_iff_exists_graph.1 hf).elim fun _ hΓ ↦ (admissible_iff_exists_graph.1 hg).elim fun _ hΔ ↦ admissible_iff_exists_graph.2 (hΓ.add hΔ)
 theorem is_admissible_endomorphism_algebraMap (r : R) : M.IsAdmissibleEndomorphism (algebraMap R (Module.End R M.W) r) :=
   admissible_iff_exists_graph.2 (SubspaceGraphCalculus.is_endomorphism_graph_scalar r)
+-- @[keep_shukta_api]
 /-- Forms the subalgebra of linear endomorphisms whose graphs are admissible. -/
 def admissibleEndomorphismAlgebra (M : SubspaceSystem.{u} R) : Subalgebra R (Module.End R M.W) where
   carrier := {f | M.IsAdmissibleEndomorphism f}
@@ -2181,6 +2194,7 @@ private theorem is_chosen_endomorphism_graph (f : M.admissibleEndomorphismAlgebr
   fun _ ↦ mem_linear_graph_iff
 theorem endomorphism_map_mem (f : M.admissibleEndomorphismAlgebra) (A : M.Sub ι) : A.1.map (LinearMap.compLeft f.1 ι) ∈ M.D ι :=
   (SubspaceGraphCalculus.graph_map_comap_mem (is_chosen_endomorphism_graph f).coordinatewise).1 _ A.2
+-- @[keep_shukta_api]
 /-- Takes the admissible image under coordinatewise application of an endomorphism. -/
 def Sub.endomorphismImage (f : M.admissibleEndomorphismAlgebra) (A : M.Sub ι) : M.Sub ι :=
   ⟨A.1.map (LinearMap.compLeft f.1 ι), endomorphism_map_mem f A⟩
@@ -2197,13 +2211,16 @@ theorem Sub.mem_endomorphism_preimage_iff {f : M.admissibleEndomorphismAlgebra} 
 /-- Coordinatewise image and preimage under an admissible endomorphism form a Galois connection. -/
 theorem Sub.endomorphism_image_preimage_gc (f : M.admissibleEndomorphismAlgebra) : GaloisConnection (Sub.endomorphismImage (ι := ι) f) (Sub.endomorphismPreimage f) :=
   fun _ _ ↦ Submodule.map_le_iff_le_comap
+-- @[keep_shukta_api]
 theorem Sub.endomorphism_image_mul (f g : M.admissibleEndomorphismAlgebra) (A : M.Sub ι) :
     A.endomorphismImage (f * g) = (A.endomorphismImage g).endomorphismImage f :=
   Subtype.ext (Submodule.map_comp (LinearMap.compLeft g.1 ι) (LinearMap.compLeft f.1 ι) A.1)
 theorem Sub.endomorphism_image_one (A : M.Sub ι) : A.endomorphismImage 1 = A :=
   Subtype.ext (Submodule.map_id A.1)
+-- @[keep_shukta_api]
 theorem Sub.endomorphism_image_zero (A : M.Sub ι) : A.endomorphismImage 0 = ⊥ :=
   Subtype.ext (Submodule.map_zero A.1)
+-- @[keep_shukta_api]
 theorem Sub.endomorphism_image_add_le_sup (f g : M.admissibleEndomorphismAlgebra) (A : M.Sub ι) :
     A.endomorphismImage (f + g) ≤ A.endomorphismImage f ⊔ A.endomorphismImage g := by
   rintro _ ⟨x, hx, rfl⟩
@@ -2228,6 +2245,7 @@ theorem Sub.endomorphism_image_pow (f : M.admissibleEndomorphismAlgebra) (U : M.
 /-- Acts linearly by summing the entrywise endomorphism applications in each matrix row. -/
 def endomorphismMatrixAction (t : Matrix κ ι M.admissibleEndomorphismAlgebra) : (ι → M.W) →ₗ[R] (κ → M.W) :=
   LinearMap.pi fun k ↦ ∑ i, (t k i).1 ∘ₗ LinearMap.proj i
+-- @[keep_shukta_api]
 theorem endomorphism_matrix_action_apply (t : Matrix κ ι M.admissibleEndomorphismAlgebra) (x : ι → M.W) (k : κ) :
     endomorphismMatrixAction t x k = ∑ i, (t k i).1 (x i) := by
   simp [endomorphismMatrixAction]

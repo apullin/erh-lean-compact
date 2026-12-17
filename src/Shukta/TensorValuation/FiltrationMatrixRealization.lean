@@ -418,6 +418,7 @@ theorem tagged_contraction_reduces_to_copy : (taggedLeaveOneOutContraction c n l
       total_weight_mul, total_weight_indexed_product, WeightedTensor.total_weight_copy_label, total_weight_leave_one_out]
     rfl
 
+-- @[keep_shukta_api]
 variable {c} in
 /-- The row channel with its alphabet normalization is bounded by the leave-one-out channel plus the selector-copy correction. -/
 theorem channel_row_le_leave_one_out [Nonempty A] (hc : ∃ ω, c.T ω ≠ 0) {R : ℝ} (hR : c.placeRadius ≤ R) :
@@ -483,6 +484,7 @@ theorem leave_one_out_copy_channel_le (hδ : 0 ≤ δ) (hh : 0 ≤ h) (hc : ∃ 
   unfold valuationFiltrationPairingSum
   linarith [raw_pairing_channel_eq_add_normalizer F 0 (leaveOneOutTransfer c n δ h) (sumCopyFamily A)]
 
+-- @[keep_shukta_api]
 open Classical HeckeAnalyticTransfer Real Fintype in
 /-- The normalized row channel is bounded above by the leave-one-out copy pairing with explicit separation and radius corrections. -/
 theorem row_channel_le_leave_one_out_pairing (hδ : 0 ≤ δ) (hh : 0 ≤ h) (hc : ∃ ω, c.T ω ≠ 0) (hR : c.placeRadius ≤ R) :
@@ -1372,6 +1374,7 @@ theorem exp_shifted_base_le_endpoint_extension {δ : ℝ} (hd : 0 ≤ δ) (e : �
   · exact fun _ _ _ h ↦ congrArg some (h (inl $ inl $ inl none) (zero_add _))
   · exact fun _ _ _ h ↦ congrArg some (h (inl $ inr none) rfl)
 
+-- @[keep_shukta_api]
 open Fintype in
 /-- Shifting the base of the horizontal product pairing gives the stated two-sided comparison with the endpoint extension. -/
 theorem exp_shifted_base_pairing_bounds [Nonempty (FiniteProductCoordinates n)] {δ : ℝ} (hδ : 0 < δ) (hz : ∀ k r, 0 ≤ z k r) (hx : ∀ i r,
@@ -1528,6 +1531,7 @@ theorem tendsto_pairing_exp_norm_sq (ξ ζ : EuclideanSpace ℝ (Fin q)) :
     windowLogLinearForm, one_pow, mul_sum, ← sum_neg_distrib, ← sum_sub_distrib, ← sum_add_distrib]
   exact congrArg _ (sum_congr rfl fun r _ ↦ by ring)
 
+-- @[keep_shukta_api]
 open Real in
 /-- A Euclidean transfer limit determines the limit of the nonnegative horizontal product pairings after coordinate rescaling. -/
 theorem tendsto_product_copy_pairing_of_limit {r : TaggedMatrixValue _ _} (hr : IsMatrixTransferLimit F natHyperfilter 1 (euclideanProductTransfer n e) (euclideanProductTransfer n e) r)
@@ -1799,6 +1803,7 @@ end glue
 open scoped NNReal
 open EuclideanTransferModels
 
+-- @[keep_shukta_api]
 /-- Finite product-coordinate approximations with the prescribed entropy-weighted Gram matrix yield Gaussian paths in the limit rank. -/
 theorem gaussian_paths_of_coordinate_limits (F : Flat) {C R J : Type} {r : TaggedMatrixValue C R} {pc : J → ℝ → C} {pr : J → ℝ → R}
     {G : J → J → ℝ} {q : ℕ} (n : ℕ → Fin q → ℕ) (e : Fin q → ℝ) (he : ∀ i, 0 < e i)

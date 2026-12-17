@@ -872,6 +872,7 @@ theorem flat {u v} (statusFlagWeight : v ≠ 0) (hu : u ∉ projectiveLineSubspa
     Q.vector_equivariant g _ (digit_basis_vector_ne_zero 1), Q.vector_equivariant g _ (digit_basis_vector_ne_zero 0),
     map_add, h0, h1] at this
 
+-- @[keep_shukta_api]
 /-- Relates a finite dimensional coordinate subspace to a convolution built by adjoining independent coordinate lines. -/
 inductive IsSubspaceConvolution : CoordinateSubspace p → M.F → Prop
   | bot : IsSubspaceConvolution ⊥ 0
@@ -1139,6 +1140,7 @@ open RankedSubspaceSystem hiding SubspaceSystemAction
 open LinearMap (ker ker_smul)
 open DigitRealizationLemmas (coordinate_covector_basis_self_ne_zero)
 
+-- @[keep_shukta_api]
 /-- Packages stagewise shifted embeddings and an equivariant ultralimit used to construct the dual filtrations. -/
 structure EquivariantLimitData (O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)) (Q : PrimalDigitRealization O.a) where
   N : ℕ → RankedSubspaceSystem.{0} K
@@ -1439,6 +1441,7 @@ theorem IsOffDiagonalConvConstant.mixed_line_eq_of_functional_nonzero {d φ} (h�
 
 theorem IsOffDiagonalConvConstant.mixed_line_basis_eq (i) : mixedProjectiveLine Z X (e p i) = Z.f i ⊞₂ X.h i :=
   hf.mixed_line_eq_of_functional_nonzero h (coordinate_covector_is_finite i) (by simp)
+-- @[keep_shukta_api]
 def IsOffDiagonalConvConstant.sumThresholdSup : PrimalDigitRealization a where
   F := mixedProjectiveLine Z X
   vector_equivariant g d hd := by
@@ -1517,6 +1520,7 @@ def IsSharpStar (X : ProjectiveDigitRealization a) : Prop :=
 /-- The section at infinity built from the vector-indexed filtrations on the standard projective line. -/
 def vectorLineSection (X : ProjectiveDigitRealization a) : M.F := primeFieldSection (fun s ↦ X.F (projectiveDigitVector s)) infty
 def thetaSeries (X : ProjectiveDigitRealization a) : ℝ := radialNorm X.vectorLineSection ^ 2
+-- @[keep_shukta_api]
 /-- Measures the distance between projective midpoint filtrations scaled by the point count and by two. -/
 def scaledMidpointDistance (X L : ProjectiveDigitRealization a) : ℝ :=
   dist (((p : ℝ≥0) + 1) • X.projectivePointFiltration infty) ((2 : ℝ≥0) • L.projectivePointFiltration infty)
@@ -2002,6 +2006,7 @@ theorem eq_of_inf_cell_grades_eq (hS : IsSplitElement e.z e.z' S) (hT : IsSplitE
     (h : ∀ m ∈ cellGradeIndices e, S ⊓ gradedSlice e m = T ⊓ gradedSlice e m) : S = T :=
   (eq_sup_inf_cell_grades hS).trans ((sup_congr rfl h).trans (eq_sup_inf_cell_grades hT).symm)
 
+-- @[keep_shukta_api]
 /-- Forms the complement of the chosen cell grade by joining all the other grades. -/
 def cellGradeComplement (e : IntegralOppositePair M) (m : ℤ) : M.Sub Unit := ((cellGradeIndices e).erase m).sup (gradedSlice e)
 

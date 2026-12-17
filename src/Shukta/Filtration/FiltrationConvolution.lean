@@ -92,6 +92,7 @@ end FiltrationMetricGeometry
 section
 open FiltrationMetricGeometry
 
+-- @[keep_shukta_api]
 theorem to_complete_cat0_subtype : CompleteCAT0Space (ValuedFiltration L) := by
   have : CompleteSpace (ValuedFiltration L) := completeSpace_of_valuation_metric
   refine CompleteCAT0Space.complete_cat0_of_dense_midpoints dense_finite_range_filtrations fun x hx y hy ↦
@@ -122,6 +123,7 @@ theorem dist_scale_same_eq_abs_sub_mul s t (x : ValuedFiltration L) :
 
 end
 
+-- @[keep_shukta_api]
 instance instCompleteCAT0Space : CompleteCAT0Space (ValuedFiltration L) := to_complete_cat0_subtype
 
 instance instMetricCone : MetricCone (ValuedFiltration L) where
@@ -137,8 +139,10 @@ theorem ultralimit_cone_smul_compat : (0 : ValuedFiltration L) = const 0 := rfl
 
 theorem smul_eq_act_on_filtration t (x : ValuedFiltration L) : t • x = scaleFiltration t x := rfl
 
+-- @[keep_shukta_api]
 theorem zero_filtration_step a : (0 : ValuedFiltration L).step a = if a ≤ 0 then ⊤ else ⊥ := rfl
 
+-- @[keep_shukta_api]
 theorem smul_filtration_step {t : ℝ≥0} (ht : t ≠ 0) (x : ValuedFiltration L) a : (t • x).step a = x.step (a / t) :=
   step_scale_of_ne_zero ht x a
 
@@ -488,11 +492,13 @@ theorem unit_step_bot_eq_zero : unitStep (⊥ : L) = 0 :=
 theorem slope_moment_unit_step (S : L) : (unitStep S).slopeMoment = val S := by
   rw [← one_mul (unitStep S).slopeMoment, ← pairing_const_eq_mul_moment, ← unit_step_top_eq_const_one, pairing_unit_step_unit_step, top_inf_eq]
 
+-- @[keep_shukta_api]
 theorem slope_moment_zero : (0 : ValuedFiltration L).slopeMoment = 0 := by rw [← unit_step_bot_eq_zero, slope_moment_unit_step, NormalizedCompleteValuedLattice.val_bot]
 
 theorem slope_moment_const (c : ℝ) : (const c : ValuedFiltration L).slopeMoment = c * totalValuation L := by
   rw [← translate_zero_eq_const, slope_moment_translate, slope_moment_zero, zero_add]
 
+-- @[keep_shukta_api]
 theorem radial_norm_unit_step_sq (S : L) : radialNorm (unitStep S) ^ 2 = val S := by
   rw [← cone_pairing_self, pairing_unit_step_unit_step, inf_idem]
 
@@ -596,6 +602,7 @@ theorem integral_grid_step_eq_finset_sum {f : ℝ → ℝ} {δ} (hδ : 0 < δ) {
     ring
   · exact (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioc
 
+-- @[keep_shukta_api]
 /-- A subset containing top and bottom is closed under binary joins and meets and under limits in valuation distance. -/
 structure IsClosedValuedSublattice {L : Type*} [NormalizedCompleteValuedLattice L] (𝒟 : Set L) : Prop where
   top : ⊤ ∈ 𝒟
@@ -757,9 +764,11 @@ theorem joint_slope_measure_opposite (h : IsOppositeFiltration x x') : jointSlop
   filter_upwards [is_opposite_iff_ae_slope_sum_zero.1 h] with p hp
   exact Prod.ext rfl (by simp; linarith)
 end FiltrationPairingTheory
+-- @[keep_shukta_api]
 theorem IsOppositeFiltration.slopeMeasure {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') : x'.slopeMeasure = x.slopeMeasure.map Neg.neg := by
   rw [← joint_slope_snd_map_eq_slope_measure x x', joint_slope_measure_opposite h, Measure.map_map measurable_snd (by fun_prop)]
   rfl
+-- @[keep_shukta_api]
 theorem IsOppositeFiltration.slopeMoment {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') : x'.slopeMoment = -x.slopeMoment := by
   rw [ValuedFiltration.slopeMoment, h.slopeMeasure, integral_map (by fun_prop) (by fun_prop), integral_neg]
   rfl
@@ -986,6 +995,7 @@ theorem IsOppositeFiltration.pairing_box_eq_add_of_flat_locus (hx : IsSplitAlong
   (h.is_split_along_iff_flat_locus.1 hx).pairing_box_eq_add_of_flat_locus h (h.is_split_along_iff_flat_locus.1 hy)
 theorem IsOppositeFiltration.pairing_sum_le_pairing_box (hx : IsSplitAlongFiltration n n' x) (hz : IsSplitAlongFiltration n n' z) : conePairing z (x ⊞₂ n) = conePairing z x + conePairing z n :=
   (h.is_split_along_iff_flat_locus.1 hx).pairing_sum_le_pairing_box h (h.is_split_along_iff_flat_locus.1 hz)
+-- @[keep_shukta_api]
 theorem IsOppositeFiltration.dist_box_le_sum_dist (hx : IsSplitAlongFiltration n n' x) (hy : IsSplitAlongFiltration n n' y) : dist (x ⊞₂ n) (y ⊞₂ n) = dist x y :=
   (h.is_split_along_iff_flat_locus.1 hx).dist_box_le_sum_dist h (h.is_split_along_iff_flat_locus.1 hy)
 /-- Convolution associates with an opposite direction for filtrations whose steps split along the opposite pair. -/
@@ -1125,6 +1135,7 @@ theorem exists_left_step_val_approx (x : ValuedFiltration L) a {ε} (hε : 0 < �
   let ⟨b, h, hb⟩ := (((tendsto_val_step_nhdsWithin_left x a).eventually (gt_mem_nhds (lt_add_of_pos_right _ hε))).and self_mem_nhdsWithin).exists
   ⟨b, hb, h⟩
 
+-- @[keep_shukta_api]
 structure HasPrimeSupportInClosedInterval (x : ValuedFiltration L) (R : ℝ) : Prop where
   low : ∀ a ≤ -R, x.step a = ⊤
   high : ∀ a > R, x.step a = ⊥
@@ -1348,9 +1359,11 @@ theorem iInf_mem_subspace_system {ι : Type*} {a : ι → L} (ha : ∀ i, a i �
     rw [valuation_distance_eq_sub_of_le (Finset.le_inf fun i _ ↦ iInf_le a i)]
     linarith⟩
 
+-- @[keep_shukta_api]
 theorem zero_filtration_step t : (0 : ValuedFiltration L).step t ∈ 𝒟 := by
   grind [zero_filtration_step, h.top, h.bot]
 
+-- @[keep_shukta_api]
 theorem smul_filtration_step (c : ℝ≥0) {x : ValuedFiltration L} (hx : ∀ t, x.step t ∈ 𝒟) t : (c • x).step t ∈ 𝒟 := by
   rcases eq_or_ne c 0 with rfl | hc <;> simp_all [zero_smul_cone_point, ValuedFiltration.smul_filtration_step, h.zero_filtration_step]
 
@@ -1736,6 +1749,7 @@ end SlopeExcessIntegrals
 section HasAllAbsoluteMoments
 variable {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} {f g : Ω → ℝ}
 
+-- @[keep_shukta_api]
 /-- A measurable real-valued function has integrable absolute powers of every natural order. -/
 structure HasAllAbsoluteMoments (ν : Measure Ω) (f : Ω → ℝ) : Prop where
   profile_measurable : Measurable f

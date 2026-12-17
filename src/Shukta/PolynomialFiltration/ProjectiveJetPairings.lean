@@ -280,6 +280,7 @@ end CompletedSubspaceFamily
 abbrev CompletedFamilyFiltration Λ (M : RankedSubspaceSystem.{0} K) := ValuedFiltration (CompletedSubspaceFamily Λ M)
 
 namespace CompletedFamilyFiltration
+-- @[keep_shukta_api]
 open CompletedSubspaceFamily in
 def evaluationFiber (ξ : CompletedFamilyFiltration Λ M) (s : OnePoint K) : M.F := ValuedFiltration.mapValuationPreserving (ev s) (val_eval_eq_family_val s) (top_family_apply s) ξ
 open CompletedSubspaceFamily in
@@ -358,6 +359,7 @@ theorem lowerSemicontinuous_extended_degree : LowerSemicontinuous (CompletedFami
   rw [← pairing_opposite_sum_eq_integral]
   exact is_filtration_degree_support.lowerSemicontinuous_integrated_defect negative_degree_lattice_concave
 
+-- @[keep_shukta_api]
 structure IsDiscriminantCoprimePrime (x : CompletedSubspaceFamily Λ M) (f : ℕ) (𝔟 : SaturatedGradedFamily M) (ε : ℝ) : Prop where
   fin : 𝔟.HasBoundedDegreeDefect
   tendsto_of_approximation : valuationDistance x (gen Λ f 𝔟 fin) ≤ ε
@@ -984,6 +986,7 @@ theorem integrable_centered_local_pairing : Integrable (centeredStepValue (Compl
   simp only [centeredStepValue, completed_local_pairing_top, show (constantLift Λ z).slopeMoment = z.slopeMoment from slope_moment_map_valuation_preserving _ _ _ _]
   exacts [sub_le_sub_right (inner_const_le_subspace_pairing s z _) _, sub_le_sub_right (subspace_pairing_le_eval_inner s z _) _]
 
+-- @[keep_shukta_api]
 open CompletedFamilyFiltration CompletedSubspaceFamily ValuedFiltration in
 theorem tendsto_asymptotic_pairing_truncate : Tendsto (fun A ↦ asymptoticJetPairing s (z.truncateRange A) ξ) atTop (𝓝 (asymptoticJetPairing s z ξ)) := by
   have I := integrable_centered_local_pairing ξ s
@@ -1039,6 +1042,7 @@ end CompletedFiltrationPairings
 namespace CompletedFamilyFiltration
 theorem completed_filtration_pairing_zero : asymptoticJetPairing s (0 : M.F) ξ = 0 := by
   simp [asymptoticJetPairing, ValuedFiltration.integratedFiltrationDegree, CompletedSubspaceFamily.slope_pairing_zero]
+-- @[keep_shukta_api]
 open CompletedFiltrationPairings in
 theorem completed_pairing_sub_le_family_dist : asymptoticJetPairing s z ξ - asymptoticJetPairing s z η ≤ radialNorm z * dist ξ η :=
   le_of_tendsto_of_tendsto' ((tendsto_asymptotic_pairing_truncate ξ s z).sub (tendsto_asymptotic_pairing_truncate η s z))
@@ -1050,6 +1054,7 @@ theorem completed_pairing_sub_le_family_dist : asymptoticJetPairing s z ξ - asy
       rwa [completed_filtration_pairing_zero, completed_filtration_pairing_zero, sub_zero, sub_zero] at q) ξ η
 end CompletedFamilyFiltration
 namespace CompletedFiltrationPairings
+-- @[keep_shukta_api]
 @[fun_prop] theorem continuous_local_pairing : Continuous (CompletedFamilyFiltration.asymptoticJetPairing s z : CompletedFamilyFiltration Λ M → ℝ) :=
   (LipschitzWith.of_le_add_mul' (radialNorm z) fun ξ η ↦ by linarith [CompletedFamilyFiltration.completed_pairing_sub_le_family_dist ξ η s z]).continuous
 theorem continuous_filtration_eval : Continuous fun ξ : CompletedFamilyFiltration Λ M ↦ ξ.evaluationFiber s :=
@@ -1531,6 +1536,7 @@ theorem filtration_objective_le_reduced {M' : RankedSubspaceSystem.{0} K} (d : R
   have key := fun n ↦ (finite_degree_steps_to_completed (Λ := Λ) (c n) (f n)).inducedRankedMorphism N z d
   exact objective_ge_of_tendsto_lower_bounds N _ (((ValuedFiltration.lipschitzWith_map_valuation_preserving _ _ _).continuous.tendsto ξ).comp hc)
     (fun n ↦ (key n).1.has_finite_degree) hl fun n ↦ (hle n).trans ((finite_level_objective_le_completed N z _ _).trans (key n).2)
+-- @[keep_shukta_api]
 structure IsDegreeRealizingFiltration (N : Finset (OnePoint K)) (z : OnePoint K → M.F) (h : CompletedFamilyFiltration Λ M) : Prop where
   fin : h.HasFiniteFiltrationDegree
   le : ∀ ξ : CompletedFamilyFiltration Λ M, ξ.HasFiniteFiltrationDegree → divisorDegree N z ξ ≤ conePairing ξ h
@@ -1558,6 +1564,7 @@ theorem IsDegreeRealizingFiltration.objective_support_variation_bound {z' : OneP
       radialNorm h' ^ 2 - radialNorm h ^ 2 - 2 * (divisorDegree N z' h - divisorDegree N z h) ≤ 2 * (∑ v ∈ N, dist (z v) (z' v)) ^ 2 := by
   constructor <;> linarith [dist_comm h' h ▸ H.two_objective_sub_norm_sq_le H'.fin, H'.two_objective_sub_norm_sq_le H.fin, H.eq, H'.eq, objective_mixed_sub_le N z z' h h', sq_nonneg (2 * (∑ v ∈ N, dist (z v) (z' v)) - dist h h'), sq_nonneg (dist h h')]
 end CompletedFamilyFiltration
+-- @[keep_shukta_api]
 open FiltrationDegreeObjectives IsAdmissibleReindexing FiniteGradedFamilyFiltration CompletedFamilyFiltration in
 theorem DivisorFiltrationData.is_filtration_degree_support {k} (D : DivisorFiltrationData M k) Λ N (z : OnePoint K → M.F)
     (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd) (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0)
@@ -1811,6 +1818,7 @@ theorem matrix_map_const_product_le {t : Matrix κ ι K} {U : ι → M.Sub Unit}
 
 /-- Forms the product of filtration steps at the descending coefficient levels for a specified radius and jet order. -/
 def jetCoefficientProduct (z : M.F) (R e : ℕ) := coordinateProduct fun j : Fin e ↦ z.step (R - j)
+-- @[keep_shukta_api]
 def chartTransformedFamily (g : Matrix (Fin 2) (Fin 2) K) (z : M.F) (R e : ℕ) : M.Sub (Fin e) :=
   (jetCoefficientProduct z R e).map (homogeneousSubstitutionMatrix g e)
 

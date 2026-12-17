@@ -367,6 +367,7 @@ theorem cone_pairing_associated_graded_eq (x : M.F) : conePairing (c.inducedRank
 end IntegralOppositePair
 
 open OppositeFiltrationGrading
+-- @[keep_shukta_api]
 open SubspaceSystem Sub in
 theorem IntegralOppositePair.exists_idempotent_of_opposite_steps (c : IntegralOppositePair M) : ∃ π : ℤ → M.toSubspaceSystem.admissibleEndomorphismAlgebra, (∀ m, π m * π m = π m) ∧
     (∀ m m', m ≠ m' → π m * π m' = 0) ∧ ∑ m ∈ Finset.Icc (-(c.R : ℤ)) c.R, π m = 1 ∧
@@ -412,6 +413,7 @@ end SaturatedGradedFamily
 def SaturatedGradedFamily.gradedJetEvaluation (𝔟 : SaturatedGradedFamily M) (g : Matrix (Fin 2) (Fin 2) K) (c : IntegralOppositePair M) : M.Sub Unit :=
   ⨆ j : Fin (2 * c.R + 1), 𝔟.shiftedMeet g c.z c.R j ⊓ c.z'.step (j - c.R)
 
+-- @[keep_shukta_api]
 /-- A finite-range left-constant filtration of saturated graded families with bounded degree defect at each level. -/
 structure FiniteGradedFamilyFiltration (M : RankedSubspaceSystem.{0} K) where
   step : ℝ → SaturatedGradedFamily M
@@ -435,6 +437,7 @@ theorem is_filtration_of_monotone_family_image {L} [NormalizedCompleteValuedLatt
 open SaturatedGradedFamily in
 theorem evaluation_fiber_steps_is_filtration (p : K × K) : IsValuedFiltration fun a ↦ (c.step a).evaluationFiber p :=
   c.is_filtration_of_monotone_family_image (evaluationFiber · p) (fun _ _ h ↦ evaluation_fiber_mono h p) (evaluation_fiber_const _ p) (evaluation_fiber_const _ p)
+-- @[keep_shukta_api]
 def evaluationFiber (p : K × K) : M.F := (c.evaluation_fiber_steps_is_filtration p).actOnFiltration2
 open SaturatedGradedFamily in
 theorem jet_fiber_steps_is_filtration g (hg : g.det ≠ 0) q : IsValuedFiltration fun a ↦ (c.step a).jetFiber g q :=
@@ -452,6 +455,7 @@ def asymptoticJetPairing (g : Matrix (Fin 2) (Fin 2) K) z :=
   ∫ a, ((c.step a).asymptoticJetPairing g z - if a < 0 then z.slopeMoment else 0)
 end FiniteGradedFamilyFiltration
 
+-- @[keep_shukta_api]
 /-- A finite collection of distinct projective charts equipped with bounded integral filtrations prescribing local conditions. -/
 structure DivisorFiltrationData (M : RankedSubspaceSystem.{0} K) (k : ℕ) where
   g : Fin k → Matrix (Fin 2) (Fin 2) K
@@ -463,11 +467,14 @@ structure DivisorFiltrationData (M : RankedSubspaceSystem.{0} K) (k : ℕ) where
 
 namespace DivisorFiltrationData
 variable {k} (D : DivisorFiltrationData M k)
+-- @[keep_shukta_api]
 /-- The sum of the radii of the local filtration windows. -/
 def totalWindowRadius := ∑ v, D.R v
 def windowLogLinearForm (v : Fin k) (p : K × K) := D.g v 0 0 * p.1 + D.g v 0 1 * p.2
+-- @[keep_shukta_api]
 /-- A coordinate pair is off the divisor when it is nonzero and no specified first row vanishes on it. -/
 def IsOffDivisor (p : K × K) : Prop := p ≠ 0 ∧ ∀ v, D.windowLogLinearForm v p ≠ 0
+-- @[keep_shukta_api]
 /-- The coefficient subspace cut out by all local filtration conditions in their respective charts. -/
 def divisorConstrainedLevel e : M.Sub (Fin e) :=
   ⨅ v, (coordinateProduct fun j : Fin e ↦ (D.z v).step (D.R v - j)).map (homogeneousSubstitutionMatrix (D.g v) e)
@@ -546,6 +553,7 @@ private theorem matrix_map_eq_comap_inv_of_unit_det {n} {F} (hF : IsUnit F.det) 
 
 variable {g : Matrix (Fin 2) (Fin 2) K}
 
+-- @[keep_shukta_api]
 /-- The graded family obtained by applying the chart's homogeneous substitution to its coordinate subspaces. -/
 def chartTransformedFamily (g : Matrix (Fin 2) (Fin 2) K) (U : ℕ → M.Sub Unit) : GradedSubspaceFamily M := fun e ↦ (coordinateProductFamily U e).map (homogeneousSubstitutionMatrix g e)
 
@@ -916,6 +924,7 @@ theorem evaluation_fiber_steps_is_filtration p (hp : D.IsOffDivisor p) : IsValue
       ⟨-totalWindowRadius D, divisor_level_eval_eq_top D hp (by simp [signedRelRank, ceil_neg]; omega)⟩
       ⟨totalWindowRadius D + 1,
         (show signedRelRank D (totalWindowRadius D + 1) = 0 by simp [signedRelRank]) ▸ eval_zero_coeff p _⟩
+-- @[keep_shukta_api]
 open Classical in
 def evaluationFiber (p : K × K) : M.F := if hp : D.IsOffDivisor p then (D.evaluation_fiber_steps_is_filtration p hp).actOnFiltration2 else 0
 theorem divisor_evaluation_filtration_step {p} (hp : D.IsOffDivisor p) a : (D.evaluationFiber p).step a = (D.divisorConstrainedLevel (D.signedRelRank a)).map (homogeneousEvaluationMatrix p _) := by

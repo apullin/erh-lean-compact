@@ -166,6 +166,7 @@ variable {j j' : J} {p q s : ℝ} (hp : p ^ 2 = G j j) (hq : p * q = G j j')
   (hs : q ^ 2 + s ^ 2 = G j' j')
 include hp hq hs
 
+-- @[keep_shukta_api]
 /-- The rank of the intersection of the read steps is given by the corresponding bivariate Gaussian tail. -/
 theorem rank_read_inf_eq_gaussian_tail (a b : ℝ) : RankedSubspaceSystem.subspaceRank (M := W.N) (W.read Unit (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) 0 a) ⊓
     W.read Unit (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j') 0 b)) = bivariateGaussianTailProb p q s a b := by
@@ -1337,6 +1338,7 @@ theorem factor_path_has_gaussian_pair_law (he : ∀ {ι κ : Type} [Fintype ι] 
   exact (he _ _ m).trans (F.agree (fun k ↦ ⟨scaleFiltrationRay x (b k).2.1, (b k).2.2⟩)
     (fun i ↦ ⟨scaleFiltrationRay x (a i).2.1, (a i).2.2⟩) m (fun _ ↦ hx.scaleFiltrationRay _) fun _ ↦ hx.scaleFiltrationRay _)
 
+-- @[keep_shukta_api]
 open RankedSubspaceSystem in
 theorem read_digit_interval_is_residual_step (h : HasGaussianFiltrationMatrixLaws r₀) {x : IndexedPartitionFiltration BinaryIndex} (hx : IsSupportedValidFiltration I x) b :
     IsResidualStepSubspace hTestCont fr W (W.read Unit
@@ -1574,6 +1576,7 @@ open scoped NNReal ENNReal
 namespace Shukta.TensorValuations
 variable {r : TaggedMatrixValue (IndexedPartitionFiltration BinaryIndex) (IndexedPartitionFiltration BinaryIndex)}
 
+-- @[keep_shukta_api]
 open KroneckerSubspaceGeometry in
 theorem lift_limit_has_indep_prod (h : HasGaussianFiltrationMatrixLaws r) {ρ : MatrixValueRealization r} (m : FiltrationRayReadout ρ)
     (w : ∀ I I', Disjoint I I' → Nonempty (DisjointFiltrationProductModel r I I')) : HasIndependentSupports IndexedPartitionFiltration.ShiftedLatticeFiltration m.F :=
@@ -2295,6 +2298,7 @@ private theorem filtration_comparison_bound {O : Option ThresholdClass} (n : ℕ
   simp [split_term_eq_inl_of_depth_le (show a.depth ≤ n by omega), split_term_eq_inl_of_depth_le (show b.depth ≤ n by omega), hg]
   simp_all
 
+-- @[keep_shukta_api]
 open GeodesicTerm in
 /-- A valuation extends to a geodesic tensor valuation preserving the optional distance constraint. -/
 theorem exists_geodesic_extension_with_bound (O : Option ThresholdClass) (hF : F.HasOptionalDistanceBound O) :
@@ -2335,6 +2339,7 @@ theorem exists_geodesic_valuation_extension : ∃ (Q : Type) (G : GeodesicTensor
   obtain ⟨Q, G, i, h, -⟩ := F.exists_geodesic_extension_with_bound none (by simp [HasOptionalDistanceBound])
   aesop
 
+-- @[keep_shukta_api]
 /-- A valuation satisfying the prescribed distance bound admits a geodesic extension satisfying the same bound. -/
 theorem exists_admissible_geodesic_extension {O : ThresholdClass} (hF : F.dist_bound_of_difference_entropy O) :
     ∃ (Q : Type) (G : GeodesicTensorValuation Q) (i : P → Q), G.toTensorValuation.pullbackTensorValuation i = F ∧ G.dist_bound_of_difference_entropy O := by
@@ -2544,6 +2549,7 @@ theorem exists_barycenter_variance_bound (p : EuclideanPlane) (hp : ‖p‖ ≤ 
 end Shukta.ProjectivePlaneFiltrationData
 namespace Shukta
 
+-- @[keep_shukta_api]
 theorem HasFourPointViolation.proj_plane_conv_norm_sq_le {O} (h : HasFourPointViolation O) : HasRealizingFlatValuation O := by
   obtain ⟨F, hF, hlt⟩ := h
   obtain ⟨Q, G, i, rfl, hG⟩ := F.exists_admissible_geodesic_extension hF

@@ -93,6 +93,7 @@ def shiftedTwoColumnPairing {A : Type} [Fintype A] (l : ℝ) (c : HeckeAnalyticT
 variable (F : Flat) {S : Type} (𝒰 : Ultrafilter S) {𝒜 : S → Type} [∀ σ, Fintype (𝒜 σ)] {l P : ℝ}
   {c : ∀ σ, HeckeAnalyticTransfer (𝒜 σ)}
 
+-- @[keep_shukta_api]
 open HeckeAnalyticTransfer in
 /-- The leave-one-out row pairing has an ultralimit satisfying the stated power inequality in terms of the single and shifted two-column limits. -/
 theorem exists_leave_one_out_row_limit (hA : ∀ᶠ σ in (𝒰 : Filter S), Nonempty (𝒜 σ)) (hl : 0 < l)
@@ -258,6 +259,7 @@ theorem tendsto_amplified_input_place_radius (heps : 0 ≤ ε) (Ξ : ℕ) :
 variable (hF : F.IsPlacementHomogeneous) (hx : x.HasFiniteFiltrationSupport) (hσ : 0 < filtrationWindowNorm I x) (statusFlagWeight : HasGaussianTransferLimits F I x) (hε : 0 < ε)
 include hF hx hσ statusFlagWeight hε
 
+-- @[keep_shukta_api]
 open Real in
 /-- The Gaussian limits give the stated leave-one-out row lower bound eventually in both replication and discretization. -/
 theorem eventually_row_channel_ge_gaussian {ϑ : ℝ} (h0 : 0 < ϑ) (hStepNonneg : ϑ < 1 - scaledGaussianTail (filtrationWindowNorm I x) b) :
@@ -876,6 +878,7 @@ variable (P : HasCardinalityPowerBound H K') (Z : HasCardinalityPowerBound H K) 
 
 def pairingFactorization : Bool → WeightedTensor := Bool.rec triv (P.toSpectralWeightedTensor h h)
 
+-- @[keep_shukta_api]
 /-- The copied and conditional block tensors reduce to each other through the local splitting map. -/
 theorem copied_and_split_blocks_mutually_reduce :
     let C := ((P.moveSpectralAxis K ⊞ Z).toSpectralWeightedTensor h s).copyLabelWithEquality .o Sum.isLeft H.d
@@ -1046,6 +1049,7 @@ theorem exp_block_copy_cost_le_radius_factor {Q : Type} [Fintype Q] (q : Q → E
 def reweightSpectralBlockUnit (P : HasCardinalityPowerBound H K') (Z : HasCardinalityPowerBound H K) (h s : ℝ) : WeightedTensor :=
   ((diagonalLift H K ⊞ Z).toSpectralWeightedTensor h s).addCoordinateWeight .o fun x ↦ (pairingFactorization P h x.isLeft).channelRepresentative F
 
+-- @[keep_shukta_api]
 /-- A diagonal exponential comparison extends to every spectral sum after moving axes, with the squared radius factor. -/
 theorem spectral_le_of_diagonal_exp_le {P : HasCardinalityPowerBound H K'} {P' : HasCardinalityPowerBound H K''} (hP : (P.toSpectralWeightedTensor h h).T ≠ 0)
     (statusFlagWeight : P.ex F h h h ≤ P'.ex F h h h) (hG : 0 < G) (hh : 0 < h) (hR : 0 ≤ R)
@@ -1267,6 +1271,7 @@ theorem Le.iterate {A B C : HasCardinalityPowerBound H K} (h₁ : Le F h s G c (
 
 variable [Nonempty K] {Y : HasCardinalityPowerBound H K} {ι : Type} [Fintype ι] {J : ι → Y.O} {g : ℝ}
 
+-- @[keep_shukta_api]
 theorem identityRankArrow (hY : (unitIntervalQuotient H K).SpectralResolution Y)
     (hg : Y.ex F h h h ≤ (Y.subtractProfiles J).ex F h h h + Real.exp (g / h))
     (hh : 0 < h) (hs : h ≤ s) (hR : 0 ≤ R) (hd : ∀ l, ‖H.d l‖ ≤ R) (hG : s + Real.pi * R ≤ G)
@@ -1504,6 +1509,7 @@ noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
 open Real
 
+-- @[keep_shukta_api]
 open Fintype in
 /-- A bound on adjoining identity columns yields the stated spectral replication estimate for the original transfer matrix. -/
 theorem replication_bound_of_identity_extension (F : Flat) {A ι ρ : Type} [Fintype A] [Fintype ι] [Fintype ρ] [DecidableEq ρ]
@@ -1583,6 +1589,7 @@ def identityColumnRankDefect {C : Type} (r : TaggedMatrixValue C Unit) (c₀ : C
   Fintype.card ρ - ((r.N (fun _ : ρ ↦ ⟨(), 0⟩) (Sum.elim a fun _ : ρ ↦ ⟨c₀, 0⟩) (Matrix.fromCols v 1) : ℝ) -
     r.N (fun _ : ρ ↦ ⟨(), 0⟩) a v)
 
+-- @[keep_shukta_api]
 open SpectralTensorComparison in
 /-- Limits at separations `h` and `1` bound the rank defect of adjoining identity columns. -/
 theorem card_le_of_transfer_limits (F : Flat) {S C : Type} {𝒰 : Filter S} [𝒰.NeBot] {𝒜 : S → Type}
@@ -1832,6 +1839,7 @@ end unique
 
 attribute [local irreducible] IsMatrixTransferLimit
 
+-- @[keep_shukta_api]
 structure ShuktaAnalyticData (F : Flat) {S C : Type} (𝒱 : Ultrafilter S) {𝒜 : S → Type} [∀ σ, Fintype (𝒜 σ)]
     (u : C → ∀ σ, HeckeAnalyticTransfer (𝒜 σ)) (c₀ : C) (r : TaggedMatrixValue C Unit) : Prop where
   nonempty : ∀ᶠ σ in 𝒱, Nonempty (𝒜 σ)
@@ -1997,6 +2005,7 @@ private theorem identity_defect_power_le_scaled_rank (k : ℕ) : ∀ {C : Type} 
   simp [b, Tag.mul, mul_add]
 end powers
 
+-- @[keep_shukta_api]
 open AnalyticRankRealization in
 /-- The rank defect of adjoining the identity columns is bounded by the rank with contracted tag heights. -/
 theorem identity_defect_le_scaled_tag_rank {F : Flat} (hF : F.IsPlacementHomogeneous) {S C : Type} {𝒱 : Ultrafilter S} {𝒜 : S → Type}
@@ -2284,6 +2293,7 @@ theorem IsMirrorLimitOnSupport.dom_base_of_inr (hF : F.IsPlacementHomogeneous) (
         (.of_forall fun z ↦ (zero_filtration_tower_generated z).2) ?_
       exact .of_forall fun z ↦ (scale_centered_copy_pairing_zero hF (reciprocal_succ_mem_ioc z.1).1.le _ _).le
 
+-- @[keep_shukta_api]
 theorem IsMirrorLimitOnSupport.target (hF : F.IsPlacementHomogeneous) (h : IsMirrorLimitOnSupport F F' I r) (hx : IsSupportedValidFiltration I x)
     (hσ : 0 < filtrationWindowNorm I x) (statusFlagWeight : HasGaussianTransferLimits F I x) (b : ℝ) :
     IsGaussianTargetCut r (pairingComparisonKey I IndexedPartitionFiltration.inducedConstruction) (fun y ↦ pairingComparisonKey I (scaleFiltrationRay x y)) (filtrationWindowNorm I x) b
@@ -2308,6 +2318,7 @@ theorem IsMirrorLimitOnSupport.target (hF : F.IsPlacementHomogeneous) (h : IsMir
     h.mono fun _ hj ↦ hj.trans_eq (exp_pairing_eq_of_transfer_equiv ⟨.refl, .refl⟩
       zero_filtration_copy_equivalent).symm
 
+-- @[keep_shukta_api]
 open Option in
 /-- Evaluates the limit kernel on a column-augmented matrix [v | 1] as (exp c - 1) * r.N ... + card ρ. -/
 theorem IsMirrorLimitOnSupport.eval_fromCols_one_eq (hm : AreMirrorFlatValuations F F') (hF : F.IsPlacementHomogeneous) (hF' : F'.IsPlacementHomogeneous)
@@ -2377,6 +2388,7 @@ structure MirrorKernelPackage (F F' : Flat) (r₀ : TaggedMatrixValue (IndexedPa
 
 variable {r₀ : TaggedMatrixValue (IndexedPartitionFiltration BinaryIndex) (IndexedPartitionFiltration BinaryIndex)}
 
+-- @[keep_shukta_api]
 open IsMirrorLimitOnSupport in
 /-- Builds a local kernel extension on I from a MirrorKernelPackage and a symmetric limit kernel r. -/
 def MirrorKernelPackage.toLocalKernelExt (S : MirrorKernelPackage F F' r₀) (h : IsMirrorLimitOnSupport F F' I r) (hs : r.IsScalarShiftCompat) :
@@ -2449,6 +2461,7 @@ include hb ha
 
 end cover
 
+-- @[keep_shukta_api]
 /-- Constructs a disjoint product-coupling witness on disjoint finsets I and I' from a MirrorKernelPackage. -/
 theorem MirrorKernelPackage.nonempty_disjoint_product_coupling {r₀ : TaggedMatrixValue (IndexedPartitionFiltration BinaryIndex) (IndexedPartitionFiltration BinaryIndex)} (S : MirrorKernelPackage F F' r₀)
     (hd : Disjoint I I') :
@@ -2519,6 +2532,7 @@ end MirrorLimitRelations
 
 @[expose] public section
 
+-- @[keep_shukta_api]
 /-- Constructs the full asymptotic Shukta witness from an extremal flat package. -/
 theorem shukta_witness_of_extremal_flat (C : MinimalFlatValuationData) : ExistsBinaryGaussianModel := by
   have hF := C.left_normalized _ C.mem
@@ -2972,11 +2986,13 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
 
 end Sums
 
+-- @[keep_shukta_api]
 /-- Bounds the degree error arising from input and output dimensions and a uniform bound on matrix entries. -/
 def matrixDegreeError m n N := n * Real.log N + 2 * mulLogTwiceNat (m + n)
 
 variable {A} (d : ShuktaDegree A) {I : Nat.Primes → Type}
 
+-- @[keep_shukta_api]
 /-- Records a generated subspace, nonnegative local errors, a degree-adjusted aggregate budget, and distance bounds for the target reductions. -/
 structure HasAdelicReductionBudget (S : A.M.Sub ι) (X : ∀ P, I P → (A.res P).M.Sub ι) (ε : Nat.Primes → ℝ) (β : ℝ) :
     Prop where
@@ -3448,6 +3464,7 @@ namespace AbcNodeConfiguration
 variable {a b c : ℕ} {E : PolynomialFiltrations.DivisorFiltrationData A.M 4} {R₀ R₁ : ℕ} {ν} (h : AbcNodeConfiguration a b c E R₀ R₁ ν)
 include h
 
+-- @[keep_shukta_api]
 theorem totalWindowRadius : E.totalWindowRadius = 3 * R₀ + R₁ := by
   simp [PolynomialFiltrations.DivisorFiltrationData.totalWindowRadius, h.range, Fin.sum_univ_four]
   omega

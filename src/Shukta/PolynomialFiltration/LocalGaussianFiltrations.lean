@@ -675,6 +675,7 @@ theorem ae_nonneg_of_interval_integral_nonneg {g : ℝ → ℝ} (hg : Integrable
   simp only [Real.closedBall_eq_Icc, setAverage_eq]
   exact mul_nonneg (inv_nonneg.2 measureReal_nonneg) (hClosedIntervalIntegralNonneg _ _ (by linarith))
 
+-- @[keep_shukta_api]
 def unitStep (n : Measure ℝ) [IsFiniteMeasure n] {S : Set ℝ} (hS : MeasurableSet S) : Lp ℝ 2 n :=
   indicatorConstLp 2 hS (measure_ne_top n S) 1
 
@@ -866,6 +867,7 @@ theorem realization_step_rank_eq_gaussian {x} (hx : Q x) b : RankedSubspaceSyste
 theorem realization_measure_singleton_zero {x} (hx : Q x) (h0 : x ≠ IndexedPartitionFiltration.inducedConstruction) b : (F x).slopeMeasure {b} = 0 := by
   rw [realization_law_eq_gaussian r hQ h hx]
   exact gaussian_map_mul_singleton_zero (fun e ↦ h0 ((hQ.plus hx).norm_eq_zero_iff_eq_zeroFiltration.1 e)) b
+-- @[keep_shukta_api]
 open ValuedFiltration FiltrationMatrixInput Set ContinuousValuedLattice in
 theorem dist_sq_eq_norm_sq_sub_pairing {x x'} (hx : Q x) (hx' : Q x') :
     IntegrableOn (fun ϑ ↦ (J (commonRefinement x x' ϑ) - ϑ) + (J (commonRefinement x' x ϑ) - ϑ)) (Ioi 0) ∧
@@ -1203,6 +1205,7 @@ instance instPreorder : Preorder (ShiftedInputEntry Q) where
   le l l' := l.x = l'.x ∧ l.β ≤ l'.β
   le_refl _ := ⟨rfl, le_rfl⟩
   le_trans _ _ _ h h' := ⟨h.1.trans h'.1, h.2.trans h'.2⟩
+-- @[keep_shukta_api]
 /-- Shifts a valuation input entry or filtration component by a real parameter vector. -/
 def shiftBy (ϑ : ℝ) (l : ShiftedInputEntry Q) : ShiftedInputEntry Q := ⟨l.x, l.mem, l.β + ϑ⟩
 def presentedSubspaceSystem (v : Matrix ρ κ ℤ) (l : κ → ShiftedInputEntry Q) : FiltrationMatrixInput N ρ κ := ⟨v, fun i ↦ (l i).x, fun i ↦ (l i).β⟩
@@ -1528,6 +1531,7 @@ end ClosedSubspaceSystem
 
 open MeasureTheory
 
+-- @[keep_shukta_api]
 /-- Constructs a lattice representation for a functional f dominated by J with prime family Δ. -/
 theorem nonempty_lattice_rep (hQ : IsAdmissibleFiltrationClass Q) (h : IsGaussianDegreeSystem Q J Δ) (hf : IsDominatedLocalValuation Q J f) : Nonempty (LocalSubspaceRealization Q f) :=
   ⟨IsDominatedLocalValuation.toLocalSubspaceRealization (hf.toLocalPreModel hQ h).nonempty_profile_realization.some⟩

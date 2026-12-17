@@ -568,6 +568,7 @@ by
 
 variable {S C R : Type} {𝒜 : S → Type} [∀ σ, Fintype (𝒜 σ)]
 
+-- @[keep_shukta_api]
 /-- Vanishing place radii and eventual bounds for pair values yield a scalar-compatible matrix transfer ultralimit. -/
 theorem exists_matrix_transfer_ultralimit (𝒰 : Ultrafilter S) {s : ℝ} (hs : 0 < s) (u : C → ∀ σ, HeckeAnalyticTransfer (𝒜 σ)) (t : R → ∀
     σ, HeckeAnalyticTransfer (𝒜 σ))
@@ -2421,6 +2422,7 @@ private theorem exists_two_sided_copy_pairing_bound (F : Flat) (hx : IsSupported
     ((pairing_reduction_chain hp hq).exp_valuation_le F hG).trans ((exp_pairing_pullback_equiv F f _ _).trans_le
       ((key _ _ he.monotone h0 monotone_const fun _ => le_rfl).trans_eq (by simp)))⟩
 
+-- @[keep_shukta_api]
 /-- Two filtrations on the same finite support have eventually bounded finite exponential pairings at each positive scale. -/
 theorem eventually_bounded_filtration_pairing (F : Flat) {x y : IndexedPartitionFiltration BinaryIndex} (hx : IsSupportedValidFiltration I x) (hy : IsSupportedValidFiltration I y) {s : ℝ}
     (hs : 0 < s) : ∃ B, ∀ᶠ j in atTop, (commonRefinement s (filtrationTransfer I j y) (filtrationTransfer I j x)).ex F s ≤ B := by

@@ -2004,6 +2004,7 @@ lemma local_circuit_shifted_lookup {l T : ℕ} (τ : BinaryCube l → BinaryCube
 
 attribute [local instance] Val.elimChainWitness_empty
 
+-- @[keep_shukta_api]
 open Nat in
 /-- Bounded key multiplicities admit injective routing into key respecting slots and overflow slots, with a bounded circuit checking the payload transfer. -/
 theorem exists_bounded_bucket_routing : ∃ c, ∀ (T B π q b R : ℕ), 0 < q → 0 < B → B ≤ 2 ^ b → b ≤ T →

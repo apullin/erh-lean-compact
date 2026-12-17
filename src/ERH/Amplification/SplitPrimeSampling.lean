@@ -557,6 +557,7 @@ end ShuktaAnalysis.Field.GaloisShuktaAnalysis.ConditionalResidueCoupling
 namespace ShuktaAnalysis
 open Shukta
 
+-- @[keep_shukta_api]
 /-- There exists an arithmetic Shukta with exact localization of generating-step joins and Frobenius-invariant special-fiber ranks. -/
 theorem exists_frobenius_invariant_shukta : ∃ A : ArithmeticShukta, HasExactLocalStepJoins A ∧ Field.IsFrobeniusInvariant A :=
   nonempty_filtered_construction_model.some.toGaussianModel.nonempty_general_model_of_binary.some.nonempty_lifted_shukta_model.some.nonempty_shukta_construction_data.some.exists_exact_frobenius_shukta

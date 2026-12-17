@@ -996,6 +996,7 @@ private theorem smul_restriction_of_dvd {Q : Type} [Fintype Q] {a q : ℕ} (h : 
   obtain ⟨c, rfl⟩ := h
   simpa [smul_smul, mul_comm] using IsIntegralRestriction.int_smul_restriction (c : ℤ) ((a : ℚ) • T)
 
+-- @[keep_shukta_api]
 open Real in
 /-- Fixed-profile tensors decompose into bounded graph restrictions with controlled absolute mass and total logarithmic edge size. -/
 theorem exists_bounded_profile_decomposition {u J : ℕ} (shift_scale_tendsto_atTop : 0 < J) (L : Fin 3 → (CellLeg → Fin (2 ^ u)) → ℚ)
@@ -1201,6 +1202,7 @@ variable (F : TensorValuation P) {w : Ω → ℝ} (σ : Ω → Z → P)
 section finite
 variable [Fintype P] [DecidableEq P] [Fintype Z] [DecidableEq Z]
 
+-- @[keep_shukta_api]
 open Real TensorRestrictionTheory LiftedFiltration in
 /-- A finite tensor valuation extends to the enlarged point set below the weighted average of its pullbacks. -/
 theorem exists_dominated_extension_finite [Inhabited P] (hw : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) :
@@ -1301,6 +1303,7 @@ theorem HasFiniteWeightedExtensions.exists_extension_of_finite_extensions [Nonem
     (tendsto_const_nhds.congr' ((local_mem {x with y := Sum.inl ∘ x.y}).mono fun s hs ↦
       (hA s x hs).symm))
 
+-- @[keep_shukta_api]
 /-- Every tensor valuation on a nonempty base extends below a prescribed convex combination of pullbacks. -/
 theorem exists_dominated_extension_nonempty [Nonempty P] (hw : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) :
     ∃ G : TensorValuation (P ⊕ Z), G.pullbackTensorValuation Sum.inl = F ∧ ∀ x, G.val x ≤ slopeMoment F w σ x :=

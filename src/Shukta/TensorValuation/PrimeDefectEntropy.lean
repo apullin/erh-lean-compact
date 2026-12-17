@@ -155,6 +155,7 @@ theorem stabilized_padic_value_mul_le (hS : S ≠ 0) (hT : T ≠ 0) :
       asymptotic_padic_value_mul_le hℓ hG hRequiredSideCondition (tensor_mul_ne_zero hS z.to_rational_tensor_ne_zero) (tensor_mul_ne_zero hT w.to_rational_tensor_ne_zero),
       F.mul _ _ y z.to_rational_tensor_ne_zero w.to_rational_tensor_ne_zero]
 
+-- @[keep_shukta_api]
 def primeDefectFunctional : FixedIndexTensorValuation V where
   val T := stabilizedPadicTensorValue F ℓ G T y
   G := G
@@ -335,6 +336,7 @@ theorem bounded_presentation_equality_tensor {M : Type} [Fintype M] [DecidableEq
     cast_one]
 
 
+-- @[keep_shukta_api]
 theorem bounded_presentation_test_factors [Nonempty V] (hCoordinateOrder : Function.Injective ord) (z : EqualityTensorFactors V) :
     HasBoundedTensorPresentation z.toRationalTensor y ord 0 0 𝒢 := by
   obtain ⟨m, S, n⟩ := z
@@ -396,6 +398,7 @@ variable {primaryAlphabet Wo : V → Type} [∀ v, Fintype (primaryAlphabet v)] 
 
 end oriented
 
+-- @[keep_shukta_api]
 /-- Weighted prime defects for a bounded presentation. -/
 theorem HasBoundedTensorPresentation.sum_log_mul_primeDefect_le (C : MinimalFlatValuationData) [Nonempty V] {T : (∀ v, X v) → ℚ}
     (hT : Integral T) (h0 : T ≠ 0) {y : V → EuclideanPlane} {ord : V → ℕ} {h j G : ℝ}
@@ -470,6 +473,7 @@ section
 open PrimeWeightedTensorDefects
 variable {V : Type} {X : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
 
+-- @[keep_shukta_api]
 /-- Shows that the prime-ℓ defect functional satisfies the nonnegativity condition on all test tensors. -/
 theorem prime_gap_nonneg_on_test_tensors (C : MinimalFlatValuationData) [Nonempty V] {ℓ : ℕ} (hℓ : ℓ.Prime) (y : V → EuclideanPlane) {G : ℝ}
     (hG : Flat.halfSupportIntegral y ≤ G)
@@ -537,6 +541,7 @@ theorem sum_log_prime_mul_inf_gap_le (C : MinimalFlatValuationData) {T : (∀ v,
   unfold stabilizedPadicTensorValue
   linarith [hz ℓ, C.F.mul _ _ y h0 w.to_rational_tensor_ne_zero]
 
+-- @[keep_shukta_api]
 /-- Constructs the prime-ℓ defect functional structure on V from an extremal flat package C. -/
 def _root_.Shukta.MinimalFlatValuationData.primeDefectFunctional (C : MinimalFlatValuationData) [Nonempty V] {ℓ : ℕ} (hℓ : ℓ.Prime)
     (y : V → EuclideanPlane) (hy : 0 < Flat.halfSupportIntegral y) : FixedIndexTensorValuation V :=
@@ -2111,6 +2116,7 @@ private theorem log_ratio_bounds_of_cover_counts {k m lo hi A B : ℝ} (hk : 2 �
   simp (disch := positivity) only [log_mul] at a1 a2
   grind
 
+-- @[keep_shukta_api]
 open Fin BalancedWindowWord in
 /-- Adding a disjoint filtration preserves the corrected coupled value up to the explicit width, height, and covering errors. -/
 theorem coupled_val_add_disjoint_error [Fintype ρ] [Fintype κ] (hd : Disjoint I I') {x : κ → IndexedPartitionFiltration BinaryIndex}
@@ -2843,6 +2849,7 @@ noncomputable section
 namespace Shukta.TensorValuations
 variable {F : Flat} {I : Finset BinaryIndex} {E : Finset ℝ}
 
+-- @[keep_shukta_api]
 open HasSpliceSupportBounds FiltrationValuationLaws Tendsto PartitionFiltrationRays in
 theorem FiltrationLimitFamily.limit_degree_disjoint_context (Φ : FiltrationLimitFamily F I E) : IsDisjointContextInvariant I E Φ.q := by
   intro ρ κ R Q _ _ _ _ _ _ s s' M N x' hs hs' h hx' h' hd h1 h2

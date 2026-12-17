@@ -532,6 +532,7 @@ def unitIntervalQuotient (cd : ℕ → StatusCodeIndex → F) (indexedStep : R �
 variable {cd : ℕ → StatusCodeIndex → F} {indexedStep : R → Option (ℕ × Bool)} {σ τ k io : ℕ} {Ra : ((R ⊕ X) ⊕ unshiftedLiftPair × TableEntryCoordinate → F) → ValuationLaurentAlgebra}
   {Rb : ((R ⊕ X) ⊕ targetWitnessIndex × TableEntryCoordinate → F) → ValuationLaurentAlgebra}
 
+-- @[keep_shukta_api]
 /-- The rank routing kernel with aggregate fiber caps admits a circuit with explicit size and auxiliary coordinate bounds. -/
 theorem circuit_bounded_rank_routing {x sa sb : ℕ} (hl : ∀ r j, indexedStep r = some j → io ≤ j.1 ∧ j.1 < io + k) (e : StatusCodeIndex ≃ Fin (T + T))
     (ha : HasSignPresentation sa Ra) (hb : HasSignPresentation sb Rb) (hT : 10 ^ 8 ≤ T) (hR : card Q * card R ≤ 2 ^ T)
@@ -782,6 +783,7 @@ theorem split_circuit_presentation_of_split {P : ValuationExpansionParameters} {
     omega
   · exact bucket_kernel_eq_sum_assignments (hBucketPresentation κ hk) (ε x)
 
+-- @[keep_shukta_api]
 /-- A split presentation with bounded branch circuits gives a batched valuation circuit reduction with the stated budget. -/
 theorem valuation_reduction_of_split_circuits [Val] {P : ValuationExpansionParameters} {k σ₁ nR T auxBatchCount x : ℕ} {branchRowCount sz : Bool → ℕ} {X TableEntryCoordinate Q : Type}
     [Fintype X] [Fintype TableEntryCoordinate] [Fintype Q] {E : (TableEntryCoordinate → F) → ValuationLaurentAlgebra} {f : (X → F) → ValuationLaurentAlgebra}
@@ -876,6 +878,7 @@ theorem valuation_reduction_of_split_circuits [Val] {P : ValuationExpansionParam
         · exact (va _ (.inr (not_not.mp ‹_›)) _).symm
       · simp only [unitIntervalQuotient, src, Function.comp_def, Sum.elim_inl, prop_indicator_eq_zero_of_not hB, zero_mul, sum_const_zero]
 
+-- @[keep_shukta_api]
 /-- A lookup through bounded coordinate codes yields a circuit reduction, including the signed monomial lookup for bounded valuation kernels. -/
 theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Frame} {T i c h D₁ m d k W : ℕ} {J TableEntryCoordinate : Type} [Fintype J] [Fintype TableEntryCoordinate]
     {E : (TableEntryCoordinate → F) → ValuationLaurentAlgebra}

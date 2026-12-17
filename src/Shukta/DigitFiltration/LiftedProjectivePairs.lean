@@ -181,6 +181,7 @@ theorem box_assoc_on_compatible_points (hx : IsCompatibleWithBothPairs n₀ n₀
     x ⊞₂ y ⊞₂ c • (n₀ ⊞₂ n₁) = x ⊞₂ (y ⊞₂ c • (n₀ ⊞₂ n₁)) := by
   rw [T.shift (hx.1.box T.1 hy.1), T.shift hy.1, (A T.2 hx.2 hy.2).1, (A T.1 hx.1 (hy.1.box T.1 (T.3.smul c))).1]
 
+-- @[keep_shukta_api]
 theorem dist_box_le_sum_dist (hx : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' x) (hy : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' y) (c : ℝ≥0) :
     dist (x ⊞₂ c • (n₀ ⊞₂ n₁)) (y ⊞₂ c • (n₀ ⊞₂ n₁)) = dist x y := by
   rw [T.shift hx.1, T.shift hy.1, (A T.1 (hx.1.box T.1 (T.3.smul c)) (hy.1.box T.1 (T.3.smul c))).2, (A T.2 hx.2 hy.2).2]
@@ -193,6 +194,7 @@ theorem box_interchange_of_pairing_representers (hx : IsCompatibleWithBothPairs 
 theorem line_pairing_direction_and_compat (hx : MetricCone.FlatLocus n₀ n₀' x) : conePairing x (n₀ ⊞₂ n₁) = conePairing x n₀ + conePairing x n₁ := by
   rw [cone_box_comm, FlatLocus.pairing_sum_le_pairing_box T.1 T.3 hx, add_comm]
 
+-- @[keep_shukta_api]
 /-- Shifting every term by the scaled convolution of two compatible opposite directions shifts the projective convolution by the same direction times the cardinality. -/
 theorem plane_convolution_shift_by_two_pairs {C : Finset (OnePoint (ZMod p))} {z : OnePoint (ZMod p) → M.F}
     (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) (c : ℝ≥0) (s) :

@@ -263,6 +263,7 @@ theorem realization_sup (A B : M.Sub ι) : φ c (A ⊔ B) = φ c A ⊔ φ c B :=
     reindex_matrix_action_eq_funLeft, reindex_matrix_action_eq_funLeft]
   exact (H _ _).symm
 
+-- @[keep_shukta_api]
 /-- The specified submodules are closed under the operations of a subspace system. -/
 theorem realized_subspaces_closed : IsSubspaceSystemFamily R _ fun α ↦ range fun A ↦ φ c A := {
   bot_mem := fun _ _ ↦ ⟨⊥, realization_bot c⟩
@@ -295,6 +296,7 @@ open Filter Topology MeasureTheory
 open scoped NNReal ENNReal BigOperators
 namespace Shukta
 
+-- @[keep_shukta_api]
 /-- Equips a subspace system with an extended nonnegative relative rank satisfying the lattice and matrix laws. -/
 structure RelativeRankSubspaceSystem (R : Type) [CommRing R] extends SubspaceSystem.{u} R where
   rel : ∀ {ι : Type} [Fintype ι], toSubspaceSystem.Sub ι → toSubspaceSystem.Sub ι → ℝ≥0∞
@@ -304,6 +306,7 @@ structure RelativeRankSubspaceSystem (R : Type) [CommRing R] extends SubspaceSys
   rel_map : ∀ {ι κ} [Fintype ι] [Fintype κ] (t : Matrix κ ι R) (A : toSubspaceSystem.Sub ι) (B : toSubspaceSystem.Sub κ),
     rel (A.map t ⊔ B) B = rel A (B.pullbackTensorValuation t)
 
+-- @[keep_shukta_api]
 /-- Provides relative-rank limits for monotone and antitone sequences with finite total relative rank. -/
 structure RelativeRankSubspaceSystem.IsRelRankComplete {R : Type} [CommRing R] (M : RelativeRankSubspaceSystem.{u} R) : Prop where
   up : ∀ {ι} [Fintype ι] (A : ℕ → M.toSubspaceSystem.Sub ι), Monotone A → (⨆ n, M.rel (A n) (A 0)) ≠ ∞ →
@@ -311,14 +314,17 @@ structure RelativeRankSubspaceSystem.IsRelRankComplete {R : Type} [CommRing R] (
   down : ∀ {ι} [Fintype ι] (A : ℕ → M.toSubspaceSystem.Sub ι), Antitone A → (⨆ n, M.rel (A 0) (A n)) ≠ ∞ →
     ∃ B, (∀ n, M.rel B (A n) = 0) ∧ Tendsto (fun n ↦ M.rel (A n) B) atTop (𝓝 0)
 
+-- @[keep_shukta_api]
 /-- Equips a subspace system with a relative rank that detects order and admits bounded monotone limits. -/
 structure CompleteRelativeRankSystem (R : Type) [CommRing R] extends RelativeRankSubspaceSystem.{u} R where
   strict : ∀ {ι} [Fintype ι] {A B : toSubspaceSystem.Sub ι}, rel A B = 0 → A ≤ B
   complete : toRelativeRankSubspaceSystem.IsRelRankComplete
 
+-- @[keep_shukta_api]
 structure RankedSubspaceSystem (R : Type) [CommRing R] extends CompleteRelativeRankSystem.{u} R where
   fin : rel (⊤ : toSubspaceSystem.Sub Unit) ⊥ ≠ ∞
 
+-- @[keep_shukta_api]
 /-- States that an extended nonnegative relative rank satisfies the order, meet, additivity and matrix compatibility laws. -/
 structure IsRelativeRank {R : Type} [CommRing R] (M : SubspaceSystem.{u} R)
     (rel : ∀ {ι : Type} [Fintype ι], M.Sub ι → M.Sub ι → ℝ≥0∞) : Prop where
@@ -775,6 +781,7 @@ end Closure
 section Ultra
 variable {I : Type} (𝒰 : Ultrafilter I)
 
+-- @[keep_shukta_api]
 def realUltralimit (a : I → ℝ≥0∞) : ℝ≥0∞ := (𝒰.map a).lim
 
 theorem tendsto_real_ultralimit_of_bounded (a : I → ℝ≥0∞) : Tendsto a 𝒰 (𝓝 (realUltralimit 𝒰 a)) :=
@@ -821,6 +828,7 @@ theorem rel_matrix_comap_le (t : Matrix κ ι R) (A B : M.toSubspaceSystem.Sub �
 end RelativeRankSubspaceSystem
 namespace RelativeRankSubspaceSystem
 variable {R : Type} [CommRing R]
+-- @[keep_shukta_api]
 theorem exists_relative_rank_realization (M : RelativeRankSubspaceSystem.{u} R) (h : M.IsRelRankComplete) : ∃ (N : CompleteRelativeRankSystem.{u} R) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem),
     (∀ ι [Fintype ι], Function.Surjective (φ.app ι)) ∧
     ∀ ι [Fintype ι] (A B : M.toSubspaceSystem.Sub ι), N.rel (φ.app ι A) (φ.app ι B) = M.rel A B :=
@@ -1104,6 +1112,7 @@ namespace RankedSubspaceSystem
 variable {R : Type} [CommRing R] (M : RankedSubspaceSystem.{u} R)
 abbrev Sub (ι : Type) := M.toSubspaceSystem.Sub ι
 variable {M} {ι κ : Type} [Fintype ι] [Fintype κ]
+-- @[keep_shukta_api]
 /-- Computes the real rank of an admissible subspace from its relative rank over bottom. -/
 def subspaceRank (A : M.Sub ι) : ℝ := (M.rel A ⊥).toReal
 theorem exists_isLUB_ranked_subspaces (s : Set (M.Sub ι)) : ∃ b, IsLUB s b := @ContinuousValuedLattice.exists_isLUB_of_bounded_order _ _ RelativeRankTheory.ultralimitRelativeValuation _ s
@@ -1134,6 +1143,7 @@ instance instNormalizedCompleteValuedLatticeSub : NormalizedCompleteValuedLattic
   down := rank_limit_of_antitone_subspaces
   val_bot := subspace_rank_bot
 theorem lattice_val_eq_subspace_rank (A : M.Sub ι) : val A = subspaceRank A := rfl
+-- @[keep_shukta_api]
 def totalValuation (M : RankedSubspaceSystem.{u} R) : ℝ := subspaceRank (⊤ : M.Sub Unit)
 theorem rank_top_eq_card_mul_system_rank : subspaceRank (⊤ : M.Sub ι) = Fintype.card ι * M.totalValuation := open ENNReal in by
   rw [subspaceRank, RelativeRankTheory.rel_top_bot_eq_card_mul, toReal_mul, toReal_natCast]
@@ -1219,13 +1229,16 @@ theorem comp {ψ : N.toSubspaceSystem.Hom P.toSubspaceSystem} (h' : IsRankPreser
 
 theorem rel (A B : M.Sub ι) : N.rel (φ.app ι A) (φ.app ι B) = M.rel A B := by
   simp only [rel_eq_ofReal_lattice_rel, ContinuousValuedLattice.rel, ← SubspaceSystem.Hom.subspace_hom_app_inf, lattice_val_eq_subspace_rank, h ι]
+-- @[keep_shukta_api]
 open ContinuousValuedLattice in
 theorem valuationDistance (A B : M.Sub ι) : valuationDistance (L := N.Sub ι) (φ.app ι A) (φ.app ι B) = valuationDistance A B := by
   simp only [valuation_distance_eq_rel_add_rel, ← rel_toReal_eq_lattice_rel, h.rel]
+-- @[keep_shukta_api]
 theorem app_le_app_iff_of_order_reflecting {A B : M.Sub ι} : φ.app ι A ≤ φ.app ι B ↔ A ≤ B :=
   ⟨fun e ↦ M.strict ((h.rel A B).symm.trans (N.rel_eq_zero_of_le e)), φ.mono⟩
 theorem injective_app_of_rank_preserving : Function.Injective (φ.app ι) :=
   (OrderEmbedding.ofMapLEIff _ fun _ _ ↦ h.app_le_app_iff_of_order_reflecting).injective
+-- @[keep_shukta_api]
 theorem totalValuation : N.totalValuation = M.totalValuation := by simpa [RankedSubspaceSystem.totalValuation] using h Unit ⊤
 theorem rank_preserving_hom_app_iSup {J : Sort*} (A : J → M.Sub ι) :
     φ.app ι (⨆ j, A j) = (⨆ j, φ.app ι (A j) : N.Sub ι) :=
@@ -1275,6 +1288,7 @@ theorem opposite_map_filtration {x x' : M.F} (e : ValuedFiltration.IsOppositeFil
   e.mapValuationPreserving _ h _ <| (isometry_map_filtration φ h).dist_eq x x'
 end FiltrationTransport
 
+-- @[keep_shukta_api]
 structure SubspaceSystemAction (G : Type) [Group G] (M : RankedSubspaceSystem.{u} R) extends SubspaceSystem.SubspaceSystemAction G M.toSubspaceSystem where
   subspaceRank : ∀ g ι [Fintype ι] (S : M.Sub ι), subspaceRank (M := M) ((hom g).app ι S) = subspaceRank S
 namespace SubspaceSystemAction

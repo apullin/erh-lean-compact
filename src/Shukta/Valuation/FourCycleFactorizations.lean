@@ -924,6 +924,7 @@ def IsUniformTranslationGadget {k d : ℕ} (g : Fin d → BinaryCube k) (β ld K
     n ∣ 2 ^ l → K * n ≤ 2 ^ l → HasBoundedTranslationOracle D j ⟨C * 2 ^ l / K, (C + b) * 2 ^ l, C' * 2 ^ l / K, K * 2 ^ l * subspaceRank (2 ^ l)⟩ l
       (K * 2 ^ l * subspaceRank (2 ^ l)) (fun i ↦ Equiv.addRight (g i)) β ld
 
+-- @[keep_shukta_api]
 open TranslationGadgets in
 /-- The translation incompressibility hypothesis yields sparse generator families and uniform bounded gadgets in arbitrarily large cube dimensions. -/
 theorem exists_uniform_translation_gadget (h : HasPermutationTensorApproximation) : ∃ K₀ : ℕ, ∀ ν k₀ : ℕ, ∃ k ≥ k₀, ∃ (d : ℕ) (g : Fin d → BinaryCube k) (β ld : ℕ),
@@ -1369,6 +1370,7 @@ variable {l T T' z baseD factorNormExponent km width presentationIndexBudget : �
 
 open ConstraintSlot
 
+-- @[keep_shukta_api]
 open ExpansionParameters in
 theorem is_regular_kernel (h : ContainsValuationSymbols 𝓜 baseValuation) (hm : 2 * 2 ^ l ≤ factorNormExponent) (ha : baseValuation.a + 3 ≤ z) {P : ValuationExpansionParameters} {p : ValuationSplitBounds}
     (hV : baseValuation.HasBoundedValuationTable baseD 0 P.i₀) {D : Type} [Fintype D] (hD : 4 ≤ card D)
@@ -1586,6 +1588,7 @@ private lemma sparse_presentation_of_contracted_state {k k' nR N K hWindowFiltra
 
 end
 
+-- @[keep_shukta_api]
 /-- Obtains core parameters or the associated core construction from the stated valuation contraction data. -/
 theorem core_of_iterated_contraction (hR : HasIteratedContractionCore) (C : ℕ) : ∃ n k₀, ∀ k ≥ k₀, ∀ (G : Type) [Fintype G]
     (fl : G → Perm (BinaryCube k)) (β ld : ℕ),
@@ -2099,6 +2102,7 @@ def IsSplitBy (P : ValuationExpansionParameters) (k σ₁ nR hComplementComparis
 
 open HasDisjointFlatWindows
 
+-- @[keep_shukta_api]
 theorem projective_window_estimate {l a a' hScaledFiltrationFixed I n₀ k σ₁ J M γ : ℕ} {𝓜 : ValuationGadgetLibrary l} {P : ValuationExpansionParameters}
     (e : ∀ k, 𝓜.ValuationRelationSlot k ↪ Fin (a' + 1))
     {cd : 𝓜.gadgetIndex → Fin hScaledFiltrationFixed → F} (hc : cd.Injective) (h0 : ∀ k, cd k ≠ 0) {terminalInputIndex : Type} [Fintype terminalInputIndex]

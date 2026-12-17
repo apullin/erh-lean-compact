@@ -446,7 +446,7 @@ theorem DigitPatternLiftFamily.enlarge_residue_tolerance {w : ShuktaAnalyticData
 
 end ShuktaAnalyticData
 
-open IndicatorLiftBounds Set in
+open IndicatorLiftBounds Set IsLocallyUniform in
 set_option maxHeartbeats 800000 in
 /-- Interval indicator valuation entries yield digit pattern lift families with uniform polynomial bounds and inverse time errors. -/
 theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L] [IsGalois ℚ L] (h : HasIntervalIndicatorEntries L) :
@@ -554,7 +554,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
     have hcenter : IsNonpositiveOnFixedPoints (w.toRationalShuktaData.specialFiberDigitFiltration p n a $ Ebase ()) := by
       have h7 := ω.seven_le_supported_prime p hChosen
       have hN := (Cone.prime_power_digit_replication_family (w.toRationalShuktaData.sys p h7)
-        $ (hst.1 p hChosen).1 ()).replication_bound _ $ IsLocallyUniform.trivialObject hEbase.1 ()
+        $ (hst.1 p hChosen).1 ()).replication_bound _ $ trivialObject hEbase.1 ()
       rw [ShuktaAnalysis.ShuktaAnalyticData.specialFiberDigitFiltration, dite_eq_left h7]
       rw [nonpositive_on_fixed_iff_proj_eq_zero] at hN ⊢
       rw [← level_slice_centering_comm, hN, Core.core_map_zero]
@@ -580,7 +580,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
     have heqv := orbit_extension_equivariant_of_uniform hXbase hfixed
     refine ⟨⟨extendOnVariableOrbit Xbase (w.extensionRules z), heqv.1, fun X hX ↦ ?_, fun X hX ↦ heqv.1.idempotent_fixes_image hX, fun X hX ↦ ?_, fun X hX ↦ ?_⟩⟩
     all_goals
-      obtain ⟨g, rfl⟩ := IsLocallyUniform.conj hXbase hX
+      obtain ⟨g, rfl⟩ := conj hXbase hX
       rw [orbit_extension_apply_on_orbit hfixed g]
     · rw [← w.orthogonal_projection_rename_eq]
       exact (w.orthogonal_projection_decomposition _).1
@@ -718,6 +718,7 @@ theorem single_level_entries_of_theta_entries (L : Type) [Field L] [NumberField 
 namespace ShuktaAnalyticData
 variable (w : ShuktaAnalyticData L)
 
+open List in
 theorem fold_box_grid_approximation_bounds {ι : Type} (ω : PrimeWeightDistribution) (hω : w.HasFiniteSupportBound ω) (z u : ι → w.W.M.F) {N : ℕ}
     {δ R₁ S B₀ e₀ H K m : ℝ} (hδ : 0 < δ) (hOneLeToleranceMulScale : δ ≤ S) (hR₁ : 0 ≤ R₁) (hS : N * R₁ ≤ S) (hK : 0 < K)
     (hm : m = w.fieldConstant * S * log (2 * S / δ)) (hH : N * (B₀ + m) ≤ H) (l : List ι) (hl : l.length ≤ N)
@@ -732,13 +733,13 @@ theorem fold_box_grid_approximation_bounds {ι : Type} (ω : PrimeWeightDistribu
           l.length * √(8 * S * K) := by
   induction l with
   | nil =>
-    simp only [List.length_nil, Nat.cast_zero, zero_mul]
+    simp only [length_nil, Nat.cast_zero, zero_mul]
     refine ⟨RationalFiltrations.zero_filtration_finitely_generated _, zero_bounded_grid_filtration hδ, le_of_eq (RationalFiltrations.filtration_degree_zero_eq _), by simp [mean_zero_filtration],
       (dist_self _).le, ω.exceptional_weight_zero_of_support fun P _ ↦ by simp [w.reduced_subspace_hom_zero]⟩
   | cons i l ih =>
-    rw [List.length_cons] at hl
-    obtain ⟨hf, hg, hd, ha, ht⟩ := hz i List.mem_cons_self
-    obtain ⟨hf', hg', hd', ha', ht', hr⟩ := ih (by omega) fun j hj ↦ hz j (List.mem_cons_of_mem _ hj)
+    rw [length_cons] at hl
+    obtain ⟨hf, hg, hd, ha, ht⟩ := hz i mem_cons_self
+    obtain ⟨hf', hg', hd', ha', ht', hr⟩ := ih (by omega) fun j hj ↦ hz j (mem_cons_of_mem _ hj)
     have hk : (l.length : ℝ) + 1 ≤ N := mod_cast hl
     have hS0 := hδ.trans_le hOneLeToleranceMulScale
     have hB := (RationalFiltrations.number_field_filtration_degree_nonneg _ hf).trans hd
@@ -857,7 +858,7 @@ end ShuktaAnalyticData
 
 open GridLiftEstimates
 
-open ShuktaAnalyticData in
+open ShuktaAnalyticData Fintype in
 /-- Combining interval indicator lifts through the grid decomposition yields lift families for bounded grid profiles. -/
 theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : HasStepDigitPatternLifts L := by
   obtain ⟨C, hC⟩ := h
@@ -959,7 +960,7 @@ theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : Has
   have hc p : cf p ≤ 1 := tsub_le_self.trans $ hleOne _ _
   have hcard : s.card ≤ N := by aesop
   have hcard' : (s.card : ℝ) ≤ N := mod_cast hcard
-  have hΛ : (Fintype.card w.D : ℝ) * (8 * S * N ^ 3 * H) / δ ^ 3 ≤ sc.ω.Λ := by
+  have hΛ : (card w.D : ℝ) * (8 * S * N ^ 3 * H) / δ ^ 3 ≤ sc.ω.Λ := by
     grind
   have close X (hX : IsLocallyUniform X) :=
     w.nearby_rat_and_reduction_weighted_sum s hcard (by omega) (fun p ↦ (J p).Y X) cf sc.ω hsupp
@@ -997,7 +998,7 @@ theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : Has
   have heq : (fun m μ ↦ ∑ p ∈ s, cf p * aCell p m μ) = a := by
     funext m μ
     change (∑ p ∈ univ, cf p * aCell p m μ) = a m μ
-    rw [hg.eq_sum_initial_indicator_profiles ha m μ, sum_product, Fintype.sum_prod_type]
+    rw [hg.eq_sum_initial_indicator_profiles ha m μ, sum_product, sum_prod_type]
     simp only [sum_range]
     rfl
   have htol1 : (X ^ 4)⁻¹ ≤ (sc.T ^ (4 * d + 4))⁻¹ :=
@@ -1697,10 +1698,8 @@ theorem table_entry_modulus_bootstrap (L : Type) [Field L] [NumberField L] [IsGa
 
 end GaloisShuktaAnalysis
 end ShuktaAnalysis.Field
-end
 open MeasureTheory
 open scoped NNReal BigOperators NumberField
-noncomputable section
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field ShuktaAnalysis
 
@@ -1731,7 +1730,7 @@ open scoped NNReal BigOperators NumberField
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone Shukta.DigitFiltrations.DigitProbabilityLemmas ShuktaAnalysis.Field
 
-open Nat Fintype Set ShuktaAnalyticData Nat in
+open Nat Fintype Set ShuktaAnalyticData Nat Function in
 set_option maxHeartbeats 800000 in
 /-- Upgrades a flat-window valuation-table entry into a shifted bump profile entry via three-node projective convolution. -/
 theorem ShuktaAnalyticData.exists_shifted_bump_valuation_entry L [Field L] [NumberField L] [IsGalois ℚ L] (c₀ : ℕ) :
@@ -1836,8 +1835,8 @@ theorem ShuktaAnalyticData.exists_shifted_bump_valuation_entry L [Field L] [Numb
       (Sum.elim (fun (_ : Unit) ↦ V 6) (fun (_ : Unit) ↦ V 2)) := by
     refine ⟨hUniform P hP, ?_⟩
     rintro (⟨⟩ | ⟨⟩)
-    · simpa [V, lift, b, Function.comp_def, commonRefinement] using (approx 6 le_rfl P hP).2 ()
-    · simpa [V, lift, b, Function.comp_def, commonRefinement] using (approx 2 (by decide) P hP).2 ()
+    · simpa [V, lift, b, comp_def, commonRefinement] using (approx 6 le_rfl P hP).2 ()
+    · simpa [V, lift, b, comp_def, commonRefinement] using (approx 2 (by decide) P hP).2 ()
   have hOne := ThreeNodeBump.admissible_prime_weight_family hs1 hs1 hPl fun _ _ ↦
       ⟨hU, fun μ ↦ by simp_all⟩
   have nodes (v) :=
@@ -1935,14 +1934,14 @@ theorem ShuktaAnalyticData.exists_shifted_bump_valuation_entry L [Field L] [Numb
       have hL v : w.toRationalShuktaData.assembleDigitBox P 1 (fun _ : Unit ↦ singleLevelDigitProfile U)
           (fun _ ω ↦ A P ω - (6 - standardTripleLabels v : ℕ) * B P ω) =
             w.toRationalShuktaData.specialFiberSingleDigitFiltration P U fun ω ↦ a ω + standardTripleLabels v * b ω := by
-        fin_cases v <;> simp [ShuktaAnalyticData.multi_channel_digit_unit, w.toRationalShuktaData.special_fiber_digit_level_one h7 hU ⟨1, hU1⟩ (hu _), Function.comp_def, hc, a, b, standardTripleLabels, map_ofNat] <;> ring_nf
+        fin_cases v <;> simp [ShuktaAnalyticData.multi_channel_digit_unit, w.toRationalShuktaData.special_fiber_digit_level_one h7 hU ⟨1, hU1⟩ (hu _), comp_def, hc, a, b, standardTripleLabels, map_ofNat] <;> ring_nf
       have hinj := OnePoint.coe_injective.comp $ standard_triple_labels_injective h7
       have h1 ω : χ (A P ω) = a ω + 6 * b ω := by simp [a, b, map_ofNat]
       have h2 ω : χ (A P ω - 4 * B P ω) = a ω + 2 * b ω := by simp [a, b, map_ofNat]
                                                               ring
       simp only [ShuktaAnalyticData.multi_channel_digit_sum_unit, Sum.elim,
         w.toRationalShuktaData.special_fiber_digit_level_one h7 (hf P).1 ⟨3, by exact_mod_cast (hf P).2⟩ hAB.joint_uniform_fst,
-        w.toRationalShuktaData.special_fiber_digit_level_one h7 (hg P).1 ⟨3, by exact_mod_cast (hg P).2⟩ (hu 4), Function.comp_def, hc, h1, h2]
+        w.toRationalShuktaData.special_fiber_digit_level_one h7 (hg P).1 ⟨3, by exact_mod_cast (hg P).2⟩ (hu 4), comp_def, hc, h1, h2]
       have huni : IsLocallyUniform (commonRefinement a b) := locally_uniform_comp_equiv
         (WeightedDigitAssembly.joint_uniform_add_smul_fst_keep_snd hAB $ -6) $ χ.toEquiv.prodCongr χ.toEquiv
       obtain ⟨h₁, h₂, h₃, h₄, -, hh⟩ := hγ P hP

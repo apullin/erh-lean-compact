@@ -106,6 +106,7 @@ open MetricCone
 namespace RankPreservingSubspaceMorphism
 variable (d : RankPreservingSubspaceMorphism M N)
 @[simp] theorem filtration_action_step2 (x : M.F) (a : ℝ) : (d.actOnFiltration2 x).step a = d.gradedTarget Unit (x.step a) := rfl
+-- @[keep_shukta_api]
 include d in
 theorem totalValuation : N.totalValuation = M.totalValuation := by
   rw [RankedSubspaceSystem.totalValuation, RankedSubspaceSystem.totalValuation, ← d.image_top_eq_top Unit, d.preserves_subspace_rank]
@@ -280,6 +281,7 @@ theorem rel_complete_of_cauchy_centers {N : RelativeRankSubspaceSystem.{u} R} {�
   exact ⟨B, tendsto_nhds_of_cauchySeq_of_subseq hA hk.tendsto_atTop
     (tendsto_iff_edist_tendsto_0.2 (tendsto_nhds_bot_mono' hδ hB))⟩
 
+-- @[keep_shukta_api]
 theorem exists_relative_rank_realization
     (hc : ∃ s : ℕ → Set I, (∀ n, s n ∈ 𝒰) ∧ ∀ i, (∀ n, i ∈ s n) → (M i).IsRelRankComplete) :
     ∃ (N : CompleteRelativeRankSystem.{u} R) (φ : (indexedSubspaceProduct fun i ↦ (M i).toSubspaceSystem).Hom N.toSubspaceSystem),
@@ -1470,6 +1472,7 @@ private theorem iInf_convolution_dist_le_graded_bdd {x : M.F} {A : ℝ≥0} (hx 
   rw [hdist, hConvolutionClosed, hConvolutionClosed]
   simpa using dist_box_le_sum_dist (C.associatedGradedFiltration x) (C.associatedGradedFiltration W) (C.associatedGradedFiltration y) (C.associatedGradedFiltration W)
 
+-- @[keep_shukta_api]
 /-- For a chain built from steps of the direction filtration, the infimum of convolution distances is bounded by the graded distance. -/
 theorem iInf_convolution_dist_le_graded (x y : M.F) :
     ⨅ t : ℝ≥0, dist (x ⊞₂ t • V) (y ⊞₂ t • V) ≤ dist (C.associatedGradedFiltration x) (C.associatedGradedFiltration y) := by
@@ -1650,6 +1653,7 @@ theorem LatticeUltralimit.ultraproduct_graded_image_compatible (S : M.Sub ι) :
   exact (U.subspaceLatticeUltraproduct ι).compatible_ultraproduct_subspace (ultrafilter_bounded_replicate_filtration h1) (ultrafilter_bounded_replicate_filtration h2) fun i ↦
     (C i).replicated_graded_weights_compatible (v i) S
 
+-- @[keep_shukta_api]
 /-- An ultraproduct of chain gradings approximating the direction filtration by weights gives an asymptotic filtration model. -/
 theorem LatticeUltralimit.is_asymptotic_model_of_graded_limit (hC : ∀ i j, (C i).c j = ⊤ ∨ (C i).c j = ⊥ ∨ ∃ t, (C i).c j = V.step t) :
     IsAsymptoticFiltrationModel (U.inducedRankedMorphism fun i ↦ (C i).inducedRankedMorphism) V (U.filtrationUltralimit fun i ↦ (C i).gradedWeightFiltration fun j ↦ -v i j) := by
@@ -1678,6 +1682,7 @@ theorem dist_scaled_convolution_of_pairing_add {M : RankedSubspaceSystem.{u} R} 
     dist (x ⊞₂ t • V) (y ⊞₂ t • V) = dist x y :=
   dist_convolution_eq_of_pairing_add (by simp [cone_pairing_smul_left, e, mul_add])
 
+-- @[keep_shukta_api]
 /-- An invariant direction admits a model built from finite chain gradings with compatible replicated images and a fixed opposite filtration. -/
 theorem exists_chain_ultraproduct_model (M : RankedSubspaceSystem.{u} R) (V : M.F) {G : Type} [Group G] (a : SubspaceSystemAction G M)
     (hV : ∀ g, a.actOnFiltration2 g V = V) : ∃ (C : ℕ → M.FiniteSubspaceChain) (𝒰 : Ultrafilter ℕ) (N : RankedSubspaceSystem.{u} R)
@@ -1717,6 +1722,7 @@ theorem LatticeUltralimit.opposite_ultraproduct_morphism_eventually {M N : Ranke
   exact (U.subspaceLatticeUltraproduct Unit).opposite_ultraproduct_of_eventually (LatticeUltralimit.ultrafilter_bounded_morphism_filtration (𝒰 := 𝒰) d n)
     (LatticeUltralimit.ultrafilter_bounded_morphism_filtration (𝒰 := 𝒰) d n') h
 
+-- @[keep_shukta_api]
 open ValuedFiltration in
 /-- A group-invariant filtration admits an equivariant asymptotic model preserving compatible opposite pairs and providing compatible opposite directions at every replication. -/
 theorem exists_equivariant_asymptotic_model (M : RankedSubspaceSystem.{u} R) (V : M.F) {G : Type} [Group G] (a : SubspaceSystemAction G M)
@@ -1734,6 +1740,7 @@ theorem exists_equivariant_asymptotic_model (M : RankedSubspaceSystem.{u} R) (V 
 def SubspaceSystemAction.triv (G : Type) [Group G] (M : RankedSubspaceSystem.{u} R) : SubspaceSystemAction G M :=
   ⟨⟨fun _ ↦ SubspaceSystem.Hom.identityHom _, fun _ _ _ ↦ rfl, fun _ _ _ _ _ ↦ rfl⟩, fun _ _ _ _ ↦ rfl⟩
 
+-- @[keep_shukta_api]
 /-- Every filtration admits an asymptotic model for convolution along its direction. -/
 theorem exists_asymptotic_filtration_model (M : RankedSubspaceSystem.{u} R) (V : M.F) :
     ∃ (N : RankedSubspaceSystem.{u} R) (d : RankPreservingSubspaceMorphism M N) (V' : N.F), IsAsymptoticFiltrationModel d V V' :=
@@ -1784,6 +1791,7 @@ structure IsUniversalFilteredTuple {W : Type} [AddCommGroup W] [Module R W] (U :
 variable (R T) in
 abbrev DigitFiltrationRelations : Type := ∀ x : (ℕ → T) × Submodule R (ℕ → R), (ℕ → R) ⧸ x.2
 
+-- @[keep_shukta_api]
 /-- Collects coefficient vectors supported only at coordinates whose filtration labels are below the chosen cutoff. -/
 def filteredCoefficientSubmodule {ν : Type} (a : ν → T) (t : T) : Submodule R (ν → R) where
   carrier := {u | ∀ n, ¬a n ≤ t → u n = 0}
@@ -1878,6 +1886,7 @@ end
 section
 open Matrix
 
+-- @[keep_shukta_api]
 /-- Assigns real ranks to matrices with filtered columns and imposes monotonicity under row and filtered column maps and block bounds. -/
 structure OneSidedFilteredMatrixRank (R T : Type) [CommRing R] [Preorder T] where
   N : ∀ {ι κ : Type} [Fintype ι] [Fintype κ], (ι → T) → Matrix κ ι R → ℝ
@@ -2574,6 +2583,7 @@ section PP
 variable {M : SubspaceSystem.{u} K} {b : Module.Basis n K F} {S S' : Submodule K' (ι → K' ⊗[K] M.W)}
   {X X' : M.Sub (ι × n)} {T : Submodule K' (κ → K' ⊗[K] M.W)} {Y : M.Sub (κ × n)}
 
+-- @[keep_shukta_api]
 theorem app_le_app_iff_of_order_reflecting (h : HasFiniteFieldDescent b S X) (h' : HasFiniteFieldDescent b S' X') : S ≤ S' ↔ X ≤ X' := by
   obtain ⟨π, hπ⟩ := exists_linear_retraction_one F K'
   exact ⟨fun hS x hx ↦ tensor_projection_inclusion_eq b π hπ x ▸ h'.ret_mem _ (hS (h.inj_mem_extended x hx)) π,
@@ -3018,6 +3028,7 @@ private theorem lattice_dist_lt_of_rel_sum_lt {R : Type} [CommRing R] {N : Ranke
     ← ENNReal.toReal_add (relative_rank_ne_top _ _) (relative_rank_ne_top _ _)]
   exact ENNReal.toReal_lt_of_lt_ofReal h
 
+-- @[keep_shukta_api]
 open Hom in
 /-- Every ranked subspace system over a field admits a base change to any algebraic extension. -/
 theorem RankedSubspaceSystem.exists_algebraic_baseChange {K K' : Type} [Field K] [Field K'] [Algebra K K']

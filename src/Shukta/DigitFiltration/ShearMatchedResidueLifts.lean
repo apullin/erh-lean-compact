@@ -23,6 +23,7 @@ theorem uniform_pair_of_uniform_frame {R} [AddCommGroup R] [Fintype R] {E : σ �
   DigitProbabilityLemmas.locally_uniform_comp_equiv (hE.of_reindexing (injective_pair_iff_ne.2 hab))
     (finTwoArrowEquiv R)
 
+-- @[keep_shukta_api]
 /-- A constant mass digit filtration is regular, flat, bounded by the full filtration, invariant under units, and has the prescribed pairing mass. -/
 structure IsConstantMassDigitFiltration (x : PrimePowerFiltration W (j + 1)) (m : ℝ) : Prop where
   is_equivariant_replication_family : IsEquivariantReplicationFamily x
@@ -979,6 +980,7 @@ variable [W.IsDense] {D : SingleDigitFiltrationSystem W} {η l : ℝ} (h : FlatL
 
 include h hG
 
+-- @[keep_shukta_api]
 theorem submodule_lift_eq_adapted_sum {g : PrimePowerFinitaryAut p j} {s} (ha : IsAdaptedResidueBasis g s d IndicatorTermIndex) : submoduleFiltrationLift G IndicatorTermIndex d = selectedSuccessorBasisSum G g s d := by
   unfold submoduleFiltrationLift
   split
@@ -1550,6 +1552,7 @@ open MetricCone CompleteCAT0Space
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {j : ℕ}
 
+-- @[keep_shukta_api]
 /-- A successor realization packages the relative ultralimit and a projective system realizing residue lines and dual kernels. -/
 structure SuccessorFiltrationRealization (D : SingleDigitFiltrationSystem W) (η l : ℝ) (G : PrimePowerFiltration W j) where
   T : EquivariantRelativeUltralimit (evenBasisAction W j) (baseFiltrationAtDepth G)
@@ -1731,6 +1734,7 @@ variable {D : SingleDigitFiltrationSystem W} {η l : ℝ} (h : FlatLocus p η l)
 
 include h hG
 
+-- @[keep_shukta_api]
 theorem lifted_filtration_regular : IsEquivariantReplicationFamily (G.up (j + 1)) := (IsDiscriminantCoprimePrime.up_filtration_properties h hG j.le_succ).1
 
 theorem up_even_eval_nonnegative_fixed {a : PrimePowerCoordinateModule p j} (ha : reduceFinsuppModPrime a ≠ 0) :
@@ -2196,6 +2200,7 @@ theorem total_valuation_eq_one (i i' : ℕ) :
   rw [cone_pairing_comm _ x, cone_pairing_comm _ x]
   constructor <;> linarith [o.pairing_opposite_add_nonpos x, hz.1, hz.2,
     pairing_sum_le_pairing_box x a z, pairing_sum_le_pairing_box x y b]
+-- @[keep_shukta_api]
 theorem totalValuation (g : PrimePowerFinitaryAut p j) (i i' : ℕ) :
     conePairing (O.gradedTarget ((transformedCoordinateBlock evenIndexEmbedding g i).top W)) (O.Z.F γ (reduceFinsuppModPrime (basisImage g i'))) =
       (if i = i' then ∫ μ, (γ μ : ℝ) ∂O.Z.m else 0) ∧
@@ -2349,6 +2354,7 @@ theorem plane_base_norm_sq_lower_bound (c : ℝ≥0) (C : Finset (OnePoint (ZMod
   rw [hP]
   nlinarith [mul_nonneg (mul_nonneg (Nat.cast_nonneg C.card) c.coe_nonneg) (sub_nonneg.2 hlo),
     sq_nonneg (radialNorm b - C.card * c * radialNorm u)]
+-- @[keep_shukta_api]
 theorem slopeMeasure : O.Z.m = logDigitMeasure p := by
   rw [← D.digit_measure_eq_logDigitMeasure (le_trans (by norm_num) h.seven_le_prime), ← D.model_measure_eq evenIndexEmbedding]
   have hm := O.Z.vector_pairing_eq_basis_pairing (IsDigitWeight.const 1) (IsDigitWeight.const 1)
@@ -2969,6 +2975,7 @@ open MetricCone CompleteCAT0Space
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {j : ℕ} {D : SingleDigitFiltrationSystem W} {η l : ℝ} {G : PrimePowerFiltration W j}
 
+-- @[keep_shukta_api]
 structure SuccessorFiltrationRealization.Lift (O : SuccessorFiltrationRealization D η l G) (ϱ : ℝ≥0) (γ : ℝ → ℝ≥0)
     (q : PrimePowerFiltration W (j + 1)) : Prop where
   filtrationEntropyProfile : IsDigitWeight p γ
@@ -2996,6 +3003,7 @@ theorem IsLocallyUniform.exists_rename_pair_of_same_law (h₀ : IsLocallyUniform
     ∃ g : DigitRenamingGroup, DigitFiltrations.renameDigits g E₀ = E ∧ DigitFiltrations.renameDigits g secondReferenceInput = E' :=
   DigitProbabilityLemmas.exists_rename_pair_of_same_law h₀.1 h.1 fun c ↦ (h₀.2 c).trans (h.2 c).symm
 
+-- @[keep_shukta_api]
 theorem IsLocallyUniform.joint_uniform_fst (h : IsLocallyUniform (commonRefinement E E')) : IsLocallyUniform E := (locally_uniform_pair_iff.1 h).1
 
 theorem IsLocallyUniform.snd (h : IsLocallyUniform (commonRefinement E E')) : IsLocallyUniform E' := (locally_uniform_pair_iff.1 h).2.1
@@ -3011,6 +3019,7 @@ theorem IsLocallyUniform.shearTransform (h : IsLocallyUniform (commonRefinement 
   let ⟨v, w⟩ := i.shearTransform u e
   locally_uniform_pair_iff.2 ⟨v, u', w⟩
 
+-- @[keep_shukta_api]
 theorem IsLocallyUniform.joint_uniform_add_fiberwise [AddCommGroup Γ] (h : IsLocallyUniform (commonRefinement E E')) (κ : Δ → Γ) :
     IsLocallyUniform (commonRefinement (fun ω => E ω + κ (E' ω)) E') :=
   h.shearTransform fun d ↦ Equiv.addRight (κ d)

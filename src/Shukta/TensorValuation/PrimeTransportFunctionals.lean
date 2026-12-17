@@ -25,6 +25,7 @@ private theorem zero_transport_subgradient_empty_rows {ρ κ : Type} [Fintype ρ
   have h0 : J s = 0 := h s.β
   ⟨0, 0, by constructor <;> simp, fun β ↦ by simp [h0, h β]⟩
 
+-- @[keep_shukta_api]
 theorem FiltrationLimitFamily.limit_degree_block_shift (Φ : FiltrationLimitFamily F I E) : HasBlockShiftDegreeLaw I E Φ.q := by
   intro ρ κ ρ' κ' _ _ _ _ _ _ s0 s' c hs hs'
   have key (s : FiltrationMatrixInput BinaryIndex ρ κ) c (hs : s.IsAdmissibleInput (PrimeLocalData I E)) :
@@ -481,6 +482,7 @@ namespace Shukta.ValuationConstructions
 
 open FourPointObstruction
 
+-- @[keep_shukta_api]
 /-- Proves the flat-existence statement HasTensorApproximationObstruction by contradiction from the incompressibility theorem. -/
 theorem four_cycle_tensor_lower_bound : HasTensorApproximationObstruction := by
   by_contra
@@ -494,6 +496,7 @@ open Finset Filter Topology
 noncomputable section
 namespace Shukta.TensorValuations
 
+-- @[keep_shukta_api]
 open AdditiveMinorants in
 theorem exists_additive_majorant (I : Finset BinaryIndex) (E : Finset ℝ) (J : FiltrationFunctional BinaryIndex) (hAdditivityLaw : IsDegreeJoinAdditive I E J)
     (hdiag : HasDiagonalDegreeLaw I E J) (P : Finset ℕ) (hP : ∀ ℓ ∈ P, ℓ.Prime) (q : ℕ → FiltrationFunctional BinaryIndex)
@@ -818,6 +821,7 @@ attribute [instance] fintypePlaceIndex decidableEqPlaceIndex fiberFintype
 
 namespace HeckeAnalyticTransfer
 variable {A B : Type}
+-- @[keep_shukta_api]
 /-- Returns the supremum of the norms of the coordinate places. -/
 def placeRadius (e : HeckeAnalyticTransfer A) : ℝ := ⨆ l, ‖e.d l‖
 def integratedStepPenalty (e : HeckeAnalyticTransfer A) (x : ∀ l, e.X l) : ℝ := ∑ l, e.wt l (x l) + e.weightOffset
@@ -1874,6 +1878,7 @@ theorem attached_conditional_tensor_ne_zero : (a.attachConditionalTensor v₀ c 
   exact (congrArg (a.T x * ·) (specialization_apply_eq_reindexed_action (x := y _) (fun j l hj ↦ ite_eq_right hj)
     fun l ↦ ite_eq_left rfl)).trans_ne (_root_.mul_ne_zero hx (hy _))
 
+-- @[keep_shukta_api]
 /-- The channel of the source reweighted by branch representatives is bounded above by the conditional tensor channel. -/
 theorem reweighted_channel_le_conditional : (a.addCoordinateWeight v₀ fun x ↦ (Y (c x)).channelRepresentative F).channelRepresentative F ≤ (a.attachConditionalTensor v₀ c Y).channelRepresentative F := by
   refine channel_le_of_all_type_slices F (a := a.addCoordinateWeight v₀ fun x ↦ (Y (c x)).channelRepresentative F) ha v₀ c fun n k h ↦ ?_
@@ -2121,6 +2126,7 @@ theorem mul_exp_le_label_copy_of_transitive {Γ M Q : Type} [Group Γ] [Fintype 
     hT hw (by simpa using hc)
   simpa only [Function.update_self, channel_representative_up] using key
 
+-- @[keep_shukta_api]
 theorem exp_reweighted_le_conditional {M : Type} [Fintype M] (a : WeightedTensor) (v₀ : a.V) (c : a.X v₀ → M) (Y : M → WeightedTensor)
     (hY : ∀ m, (Y m).T ≠ 0) (hG : 0 < G) :
     (a.addCoordinateWeight v₀ fun x ↦ (Y (c x)).channelRepresentative F).ex F G ≤ (a.attachConditionalTensor v₀ c Y).ex F G :=

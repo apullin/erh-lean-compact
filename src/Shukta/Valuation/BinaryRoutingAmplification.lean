@@ -2613,6 +2613,7 @@ private lemma weak_reduction_of_bounded_transport {H G : Type} [Fintype H] [Fint
     simp only [Fintype.card_prod, Fintype.card_bool, Fintype.card_fin]
     nlinarith [mul_le_mul_right hRoutingCapacityUpper (card H), Nat.zero_le (card H * t * card J)]
 
+-- @[keep_shukta_api]
 /-- Establishes the weak valuation reduction property for cube permutation families. -/
 theorem has_weak_valuation_reduction : HasWeakValuationReduction := fun C ↦ ⟨4000 + C ^ 2 * 4000, fun k a d β ld hk hβ hC ↦ by
   obtain ⟨g, m, c, h⟩ := @FiniteFieldValuations.has_bounded_congestion_transport ⟨ZMod 2⟩ a k hk
@@ -2772,6 +2773,7 @@ private lemma level_extension_gadget_of_core (h₁ : HasFourCycleDyadicApproxima
       omega) hc') hParameterAdmissibility f hf
     exact projective_window_estimate emb hCodeInjective hc0 hP rfl hγ hActivityMultiplierLe hM profilePairingBudget (by simpa [Fintype.card_prod] using hInputBucketCapacity) hOutputBucketCapacity
 
+-- @[keep_shukta_api]
 /-- Constructs a HasLevelExtensionGadget witness from the two incompressibility hypotheses. -/
 theorem exists_level_extension_gadget (h₁ : HasFourCycleDyadicApproximation) (h₂ : HasPermutationTensorApproximation) : ∃ a e K n₀, 1 ≤ a ∧ 1 ≤ e ∧ 1 ≤ K ∧ HasLevelExtensionGadget a e K n₀ := by
   obtain ⟨K₀, hK₀⟩ := exists_uniform_translation_gadget h₂
@@ -3462,6 +3464,7 @@ local macro "collectContradictionBounds" : tactic => `(tactic|
    have := h.setup_aux_index_card_upper ε ψ cn; have := h.height_div_value_bound_upper; have := h.valuation_table_bits_upper; have := h.valuation_table_capacity_upper; have := h.word_bits_dyadic_upper
    have := h.pre_budget_storage_upper; have := h.pre_budget_cm_upper; have := h.total_budget_cm_upper; have := h.total_budget_size_upper; have := h.total_budget_alpha_upper; have := h.final_level_upper))
 
+-- @[keep_shukta_api]
 /-- A parameter choice and a bounded terminal valuation table supply all parameters required for the contradiction. -/
 theorem to_contradiction_params (φ) (hφ : ∀ v, |(φ v).2| ≤ (P.D : ℤ)) : ContradictionParams (P.toContradictionSetup k ε ψ cn) (P.combinedValuation k hFourthComparison φ) (P.IsBiorthogonalPair k) (P.p k hFourthComparison) P.y
     (k.e * P.I₁) (P.k₁ k) (P.r k hFourthComparison) P.h P.h₀ P.setupCost (k.cp * P.q ^ 2) P.c₁ P.c ((P.pre k).S + (P.pre k).cm) (P.firstStageSize k)
@@ -3569,6 +3572,7 @@ lemma box_joint_table_and_support (h : Choice k hFourthComparison P g) (X : HasS
   exact Box.both hConstantInputLowerScaleLimit (Box.both hCombinedLookupBound hDerivedScaleBound hSingleTableIndicator hConsistencyIndicator (hF.subtractProfiles (by omega) (by omega) (by omega))) hSingleTableIndicator
     (fun x ↦ (hSingleTableIndicator _).mul (hConsistencyIndicator _)) (hF.subtractProfiles hi (by omega) (by omega))
 
+-- @[keep_shukta_api]
 open ValuationParamTuple in
 lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGadget k.a k.e k.K k.n₀) (X : HasSingleTableBoxBound hFourthComparison.x hFourthComparison.C hFourthComparison.C₂) (Y : HasShortIntervalPrimeSupport hFourthComparison.e' hFourthComparison.x hFourthComparison.C hFourthComparison.C₃)
     (hK : 0 < hFourthComparison.K) {φ} (hφ : IsUniformFourCycleGadget (hFourthComparison.x + 1) hFourthComparison.K P.C₀ P.C₀' hFourthComparison.β P.n φ) {V₁ : Val} {E : (P.FirstStageIndex k → F) → ValuationLaurentAlgebra}
@@ -3635,6 +3639,7 @@ lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGa
   exact key
 
 
+-- @[keep_shukta_api]
 /-- Derives False from the two incompatible incompressibility and circuit-lower-bound hypotheses. -/
 theorem false_of_incompressibility_hyps (h₁ : HasFourCycleDyadicApproximation) (h₂ : HasPermutationTensorApproximation) : False := by
   obtain ⟨a, e, K, n₀, ha, he, hK, L⟩ := exists_level_extension_gadget h₁ h₂

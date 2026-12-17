@@ -689,6 +689,7 @@ theorem rel_generator_constraint_eq_scalar (a : C) (b : R) : ρ.M.rel (ρ.U a) (
     show (fun (_ : Unit) (_ : Unit) ↦ (1 : ℚ)) = (1 : Matrix Unit Unit ℚ) from rfl] using
     rel_high_low_eq_ones_value ρ (fun _ : Unit ↦ a) (fun _ : Unit ↦ b)
 
+-- @[keep_shukta_api]
 theorem ClosedCorrespondence.isometric_pair_rel_eq {ρ : MatrixValueRealization r} {ρ' : MatrixValueRealization r'} {b₀ : idxType → R} {c : ℝ≥0}
     (hN : ∀ {ι κ : Type} [Fintype ι] [Fintype κ] (b : κ → R) (a : ι → C) (m : Matrix κ ι ℚ),
       r'.N b a m = c * r.N b a m) {A B : ρ.Sub ι} {A' B' : ρ'.Sub ι}
@@ -1016,6 +1017,7 @@ end Shukta.TensorValuations.GaussianLatticeCalculus
 open Finset OrderDual
 open scoped ENNReal
 namespace Shukta.TensorValuations.GaussianLatticeCalculus
+-- @[keep_shukta_api]
 /-- A lattice relative rank detects order, is stable under the indicated meet and join operations, and adds on chains. -/
 structure LatticeRelativeRank (L : Type*) [Lattice L] where
   rel : L → L → ℝ≥0∞
@@ -1819,6 +1821,7 @@ private def dualGaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ
       inf_comm (σ.U v), inf_comm (ρ.U v), ← sup_sup_distrib_right, ← key, ENNReal.coe_one, one_mul] at H
     simpa [Function.comp_def, tag_neg_up_eq_up_neg] using! H
 
+-- @[keep_shukta_api]
 /-- The two opposite shifted constraint expressions have meet bounded by the central constraint. -/
 theorem symmetric_constraint_split_le ζ e d β (a : ι → Tag E) :
     (ρ.high a ⊓ ρ.K ⟨ζ + e, d - β⟩ ⊔ ρ.K ⟨ζ, d⟩) ⊓ (ρ.high a ⊓ ρ.K ⟨ζ - e, d + β⟩ ⊔ ρ.K ⟨ζ, d⟩) ≤
@@ -1954,6 +1957,7 @@ theorem layer_inf_generator_le_rebased_layer (e : E) (b : ℝ) (a a' : Tag E) : 
   gcongr
   exact inf_le_left.trans (restriction_mono_parameters ρ _ _ le_rfl hv)
 
+-- @[keep_shukta_api]
 /-- A generator constrained along a ray with larger slope than the threshold approaches containment in the corresponding directional layer. -/
 theorem constrained_generator_rel_layer_tendsto (e : E) (c : ℝ) {b b' : ℝ} (hb : b < b') :
     Tendsto (fun y : ℝ => ρ.M.rel (ρ.U ⟨0, c⟩ ⊓ ρ.K ⟨y • e, -(y * b')⟩) (ρ.selectedGradedLayers e b ⟨0, c⟩)) atTop (𝓝 0) := by
@@ -3025,6 +3029,7 @@ theorem ray_cut_rel_eq_gaussian_tail (j : J) (c b : ℝ) : ρ.M.rel (ρ.restrict
     ENNReal.ofReal_mul (Real.exp_nonneg c), hs]
   rfl
 
+-- @[keep_shukta_api]
 theorem ray_cut_inf_rel_eq_gaussian_tail (j j' : J) {p q s : ℝ} (hp : p ^ 2 = G j j) (hq : p * q = G j j')
     (hs : q ^ 2 + s ^ 2 = G j' j') (a b : ℝ) :
     ρ.M.rel (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) 0 a ⊓ ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j') 0 b) (ρ.K ⟨r₀, 0⟩) =
@@ -3088,6 +3093,7 @@ theorem exists_finite_ray_cuts_approx (j : J) {y : ℝ} (hy : 0 < y) (c : ℝ) {
   refine (ρ.M.rel_le_rel_of_left_le le_sup_left _).trans ((hC.isometric_pair_rel_eq e (H B)).le.trans ?_)
   rwa [sup_comm, rho'.M.rel_sup_eq_of_le le_sup_right]
 
+-- @[keep_shukta_api]
 /-- A source cut certificate identifies the ray cut with the source generator joined with the base. -/
 theorem source_cut_generator_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (hj : 0 < G j j) {b : ℝ} {u : C}
     (hu : IsGaussianSourceCut r c₀ (pr j) √(G j j) b u) (c : ℝ) :

@@ -1178,6 +1178,7 @@ private theorem assemble_overlap_rows {a : ℕ → ℝ → ℝ≥0}
   exact DigitFiltrations.finset_box_fold_congr_on fun m hm ↦ by
     rw [hrow, S.partial_digit_finset_sum_eq_box (fun k _ ↦ hγ _ k) (mem_range.1 hm) hE]
 
+-- @[keep_shukta_api]
 open Finset WeightedDigitAssembly in
 /-- Shifted pointwise domination of bounded digit profiles gives a graded shift relation with multiplier divisible by the prescribed prime power. -/
 theorem graded_shift_of_profile_dominance (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c) (i : Fin 2) (h : ∀ m, ∀ μ ∈ openDigitInterval p, a (m + i) μ ≤ c m μ)
@@ -1244,10 +1245,12 @@ open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone C
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D)
   {n} {a b c e : ℕ → ℝ → ℝ≥0} {E : DigitSampleSpace → ZMod (p ^ n)}
 
+-- @[keep_shukta_api]
 /-- Pointwise profile domination on the digit interval gives order domination of the assembled filtrations. -/
 theorem assemble_mono_of_digit_interval_le (ha : IsBoundedDecreasingDigitProfile n a) (hb : IsBoundedDecreasingDigitProfile n b) (h : ∀ i, ∀ μ ∈ openDigitInterval p, a i μ ≤ b i μ) :
     Le (assemblePrimePowerDigitFiltration S n a) (assemblePrimePowerDigitFiltration S n b) := WeightedDigitAssembly.shear_compatible_one_iff_le.1 (by simpa using Order.graded_shift_of_profile_dominance S ha hb 0 (fun m μ hμ ↦ by simpa using h m μ hμ) 1)
 
+-- @[keep_shukta_api]
 /-- A bound on the first digit weight gives an order bound by the corresponding multiple of the partition filtration. -/
 theorem assemble_le_smul_partition (ha : IsBoundedDecreasingDigitProfile n a) {ϱ : ℝ≥0} (h : ∀ μ ∈ openDigitInterval p, a 0 μ ≤ ϱ) :
     Le (assemblePrimePowerDigitFiltration S n a) fun E ↦ ϱ • kernelPartitionFiltration W E := by

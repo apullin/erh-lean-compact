@@ -33,14 +33,15 @@ open Real Metric in
 theorem DenseProjectiveStepFamily.profile_representation [IsAlgClosed K] (hM : M.totalValuation = 1) {X : ProjectiveDigitRealization a} (P : DenseProjectiveStepFamily X) :
     Nonempty (ProfileRepresentation X) := by
   have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
-  obtain ⟨l, hl, ha, hb⟩ := P.dense.exists_between (show (1 : ℝ≥0) < p by exact_mod_cast hp)
-  have hpos := zero_lt_one.trans ha
-  have h0 : (0 : ℝ) < l := hpos
+  have hp' : (1 : ℝ≥0) < p := by exact_mod_cast hp
+  obtain ⟨l, hl, ha, hb⟩ := P.dense.exists_between hp'
+  have hpos := one_pos.trans ha
+  have h0 := NNReal.coe_pos.2 hpos
   have step := P.is_projective_step_at_scale
   have sh := (step l hl).conv_triple_eq_self
   have b := P.base l hl
   have u : Le (P.P l) ((p : ℝ≥0) • P.P l) := by
-    simpa only [digit_realization_one_smul] using scaled_realization_le_of_le (P.P l) (s := 1) (by exact_mod_cast hp.le)
+    simpa [digit_realization_one_smul] using scaled_realization_le_of_le (P.P l) hp'.le
   let D := {t : ℝ | t ≤ l ∨ t.toNNReal ∈ P.Λ}
   suffices Nonempty (ConfigurationSpectrum.SpectralResolution X (P.P l) l D) by
     obtain ⟨R⟩ := this
@@ -48,15 +49,12 @@ theorem DenseProjectiveStepFamily.profile_representation [IsAlgClosed K] (hM : M
       fun S ↦ S.profile_representation (by simp_all) (by simpa) hM
     rcases le_or_gt x l with hx | hx
     · exact ⟨x, mem_ball_self hr, .inl hx⟩
-    obtain ⟨z, hz, hxz, hzr⟩ := P.dense.exists_between
-      ((toNNReal_lt_toNNReal_iff (by linarith)).2 (lt_add_of_pos_right x hr))
-    have := (toNNReal_lt_iff_lt_coe (by linarith)).1 hxz
-    have := lt_toNNReal_iff_coe_lt.1 hzr
-    exact ⟨z, by rw [mem_ball, dist_eq, abs_lt]
-                 grind, .inr (by simpa)⟩
-  let Q : ℝ → ProjectiveDigitRealization a := fun t ↦
+    obtain ⟨z, hz, h⟩ := dense_iff.1 P.dense x.toNNReal r hr
+    change dist (z : ℝ) (x.toNNReal : ℝ) < r at hz
+    exact ⟨z, by rwa [coe_toNNReal _ (h0.trans hx).le] at hz, .inr (by simpa)⟩
+  let Q (t : ℝ) :=
     if t ≤ l then P.P l else if p * (l : ℝ) ≤ t then (p : ℝ≥0) • P.P l else P.P t.toNNReal
-  have hX t (h : t ∈ P.Λ) := (step t h).le hM
+  have hX {t} (h : t ∈ P.Λ) := (step t h).le hM
   have mul (t : ℝ) : (p * t).toNNReal = (p : ℝ≥0) * t.toNNReal := by
     rw [toNNReal_mul (by positivity), toNNReal_natCast]
   have lt {s t : ℝ} (h : 0 < s) (e : s < t) := (toNNReal_lt_toNNReal_iff (h.trans e)).2 e
@@ -67,21 +65,19 @@ theorem DenseProjectiveStepFamily.profile_representation [IsAlgClosed K] (hM : M
     · exact ⟨⟨.reductionChain_refl _, u⟩, sh, l, hl, 1, (digit_realization_one_smul _).symm⟩
     · exact ⟨⟨u, .reductionChain_refl _⟩, (is_sharp_star_prime_smul_iff hM).2 sh, l, hl, p, rfl⟩
     have m := Or.resolve_left ht h
-    exact ⟨P.mono _ hl _ m hpos (by simpa using lt h0 (not_le.mp h))
+    exact ⟨P.mono _ hl _ m hpos ((lt_toNNReal_iff_coe_lt).2 (by grind))
       (by simpa [mul] using lt (by linarith) (not_le.mp k)), (step _ m).conv_triple_eq_self,
       _, m, 1, (digit_realization_one_smul _).symm⟩
+  choose x hx c hc using fun t h ↦ (H t h).2.2
   refine ConfigurationSpectrum.exists_interval_subspace_order_map hM Q sh b.symm ?_ ?_
     (fun t h ↦ (H t h).2.1) (fun t h ↦ (H t h).1.1) (fun t h ↦ (H t h).1.2) ?_
     (fun t _ h ↦ by simp [Q, h.le]) (fun t _ h ↦ by simp [Q, h, show ¬ t ≤ l by nlinarith]) ?_ ?_
   · intro t ht
-    obtain ⟨x, hx, c, e⟩ := (H t ht).2.2
-    rw [e]
-    exact ConfigurationSpectrum.compatible_smul_left (P.base _ hx).symm _
+    rw [hc t ht]
+    exact ConfigurationSpectrum.compatible_smul_left (P.base _ (hx t ht)).symm _
   · intro s hs t ht
-    obtain ⟨x, hx, c, e⟩ := (H s hs).2.2
-    obtain ⟨y, hy, d, f⟩ := (H t ht).2.2
-    rw [e, f]
-    exact (P.compat _ hx _ hy).smul _ _
+    rw [hc s hs, hc t ht]
+    exact (P.compat _ (hx s hs) _ (hx t ht)).smul _ _
   · intro s hs t ht hst
     rcases hst.eq_or_lt with rfl | hst
     · exact .reductionChain_refl _
@@ -90,31 +86,29 @@ theorem DenseProjectiveStepFamily.profile_representation [IsAlgClosed K] (hM : M
     by_cases j : p * (l : ℝ) ≤ t
     · grind
     have a := h0.trans (not_le.mp i)
-    have k := (not_le.mp i).trans hst
-    simp only [Q, i, j, k.not_ge, (hst.trans (not_le.mp j)).not_ge]
-    refine (P.mono _ (Or.resolve_left hs i) _ (Or.resolve_left ht k.not_ge) (toNNReal_pos.2 a) (lt a hst) ?_).1
-    rw [← mul]
-    exact lt (a.trans hst) (by nlinarith)
+    have m := (P.mono _ (Or.resolve_left hs i) _ (Or.resolve_left ht (by grind)) (toNNReal_pos.2 a)
+      (lt a hst) (by rw [← mul]; exact lt (a.trans hst) (by nlinarith))).1
+    grind
   · intro t ht
     unfold Q
     split_ifs with i j
     · exact (scaled_realization_le_of_le X (toNNReal_le_iff_le_coe.2 ((min_le_left _ _).trans i))).trans
-        (hX l hl).1 (ConfigurationSpectrum.compatible_smul_left b _)
+        (hX hl).1 (ConfigurationSpectrum.compatible_smul_left b _)
     · rw [min_eq_right j, mul, toNNReal_coe, ← digit_realization_smul_smul]
-      exact (hX l hl).1.smul _
+      exact (hX hl).1.smul _
     rw [min_eq_left (not_le.mp j).le]
-    exact (hX _ (Or.resolve_left ht i)).1
+    exact (hX (Or.resolve_left ht i)).1
   · intro t ht hlt
     rw [mul, ← digit_realization_smul_smul]
     unfold Q
     split_ifs with i j
     · rw [le_antisymm i hlt, toNNReal_coe]
-      exact (hX l hl).2
+      exact (hX hl).2
     · apply Le.smul
-      refine (hX l hl).2.trans ?_ (ConfigurationSpectrum.compatible_smul_right b.symm _)
+      refine (hX hl).2.trans ?_ (ConfigurationSpectrum.compatible_smul_right b.symm _)
       rw [digit_realization_smul_smul]
       exact scaled_realization_le_of_le X (by simpa [mul] using toNNReal_le_toNNReal j)
-    exact (hX _ (Or.resolve_left ht i)).2
+    exact (hX (Or.resolve_left ht i)).2
 
 end Shukta.DigitFiltrations
 open scoped NNReal
@@ -127,9 +121,6 @@ def on (γ : BoundedMeasurableProfile (p := p)) {A : Set ℝ} (hA : MeasurableSe
 open Real in
 protected def identityHom : BoundedMeasurableProfile (p := p) :=
   ⟨toNNReal, measurable_id.real_toNNReal, (p : ℝ).toNNReal, Set.forall_mem_image.2 fun _ h ↦ toNNReal_le_toNNReal h.2.le⟩
-def inducedValuation (γ : BoundedMeasurableProfile (p := p)) (n : ℤ) := {μ | γ.1 μ = μ * (p : ℝ) ^ n}
-theorem measurable_set_geometric_level (γ : BoundedMeasurableProfile (p := p)) (n : ℤ) : MeasurableSet (γ.inducedValuation n) :=
-  measurableSet_eq_fun γ.2.1.coe_nnreal_real (measurable_id.mul_const _)
 
 variable [Fact p.Prime] {t μ : ℝ}
 theorem one_lt_prime_real : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
@@ -169,15 +160,14 @@ theorem shortfall_sub_excess_eq : (γ.roundingShortfall.1 μ - γ.roundingExcess
   split_ifs <;> linarith
 
 omit hμ in
-theorem shortfall_mul_excess_eq_zero μ : γ.roundingShortfall.1 μ * γ.roundingExcess.1 μ = 0 := by
-  rcases le_total ((p + 1) / 2 * γ.1 μ) (γ.roundProfileUp.1 μ) with h | h
-  · exact mul_eq_zero_of_left (tsub_eq_zero_of_le h) _
-  · exact mul_eq_zero_of_right _ (tsub_eq_zero_of_le h)
+theorem shortfall_mul_excess_eq_zero (x y : ℝ≥0) : (x - y) * (y - x) = 0 :=
+  mul_eq_zero.2 ((le_total _ _).imp tsub_eq_zero_of_le tsub_eq_zero_of_le)
 
 theorem excess_add_shortfall_sq :
     (γ.roundingExcess.1 μ + γ.roundingShortfall.1 μ : ℝ) = |(p + 1) * γ.1 μ / 2 - roundUpGeometric p (γ.1 μ) μ| := by
   rw [← shortfall_sub_excess_eq γ hμ]
-  rcases mul_eq_zero.mp (shortfall_mul_excess_eq_zero γ μ) with e | e <;> simp [e]
+  rcases mul_eq_zero.mp (show γ.roundingShortfall.1 μ * γ.roundingExcess.1 μ = 0 from
+    shortfall_mul_excess_eq_zero _ _) with e | e <;> simp [e]
 
 
 end Shukta.DigitFiltrations.BoundedMeasurableProfile
@@ -192,65 +182,61 @@ namespace ProfileRepresentation
 open ProjectiveDigitRealization ConfigurationSpectrum
 variable [IsAlgClosed K] (hM : M.totalValuation = 1) {X : ProjectiveDigitRealization a} (B : ProfileRepresentation X)
 include hM
-private theorem profile_restrict_level_is_flat (γ : BoundedMeasurableProfile) {A : Set ℝ} (hA : MeasurableSet A) {n}
-    (h : A ⊆ γ.inducedValuation n) : (B.filtrationEntropyProfile (γ.on hA)).IsSharpStar := by
-  refine ((B.indicator_profile_is_flat A _ fun _ ↦ rfl).is_sharp_star_prime_zpow_smul hM n).congr hM
-    (configuration_eqv_symm (B.profile_image_eqv_of_eq_smul_on (γ := (BoundedMeasurableProfile.identityHom (p := p)).on hA) fun μ hμ ↦ ?_))
-  change A.indicator γ.1 μ = _ * A.indicator Real.toNNReal μ
-  by_cases hmA : μ ∈ A
-  · rw [Set.indicator_of_mem hmA, Set.indicator_of_mem hmA]
-    exact NNReal.eq <| by
-      rw [NNReal.coe_mul, Real.coe_toNNReal _ (by grind), h hmA]
-      push_cast
-      ring
-  simp_all
 open Set in
-private theorem profile_restrict_finite_levels_is_flat (γ : BoundedMeasurableProfile) (s : Finset ℤ)
-    (hs : MeasurableSet (⋃ n ∈ s, γ.inducedValuation n)) : (B.filtrationEntropyProfile (γ.on hs)).IsSharpStar := by
-  induction s using Finset.induction_on with
-  | empty =>
-    exact B.indicator_profile_is_flat ∅ _ fun μ ↦ by simp [BoundedMeasurableProfile.on]
-  | insert n s hn ih =>
-    have hA := s.measurableSet_biUnion fun n _ ↦ γ.measurable_set_geometric_level n
-    have hd := (γ.measurable_set_geometric_level n).diff hA
-    revert hs
-    rw [Finset.set_biUnion_insert, ← sdiff_union_self]
-    refine fun _ ↦ IsSharpStar.joinVal hM (B.add (γ.on hd) (γ.on hA) _ fun μ ↦
-      indicator_union_of_notMem_inter (fun h ↦ h.1.2 h.2) γ.1) ?_
-      (profile_restrict_level_is_flat hM B γ _ sdiff_subset) (ih _)
-    rw [B.cone_pairing_eq_joint_moment]
-    exact integral_eq_zero_of_ae (.of_forall fun μ ↦ by simp [BoundedMeasurableProfile.on, indicator]; grind)
 open Real Set BoundedMeasurableProfile in
 theorem image_is_flat_of_geometric_profile (γ : BoundedMeasurableProfile)
     (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ.1 μ = 0 ∨ ∃ n : ℤ, γ.1 μ = μ * (p : ℝ) ^ n) :
     (B.filtrationEntropyProfile γ).IsSharpStar := by
-  have := B.fin
-  have hA (N : ℕ) := (Finset.Icc (-(N : ℤ)) N).measurableSet_biUnion fun n _ ↦ γ.measurable_set_geometric_level n
+  let A (n : ℤ) := {μ : ℝ | γ.1 μ = μ * (p : ℝ) ^ n}
+  have m n : MeasurableSet (A n) :=
+    measurableSet_eq_fun γ.2.1.coe_nnreal_real (measurable_id.mul_const _)
+  have U (s : Finset ℤ) := s.measurableSet_biUnion fun n _ ↦ m n
+  have flat (s : Finset ℤ) (hs : MeasurableSet (⋃ i ∈ s, A i)) : (B.filtrationEntropyProfile (γ.on hs)).IsSharpStar := by
+    induction s using Finset.induction_on with
+    | empty => exact B.indicator_profile_is_flat ∅ _ fun μ ↦ by simp [on]
+    | insert n s _ ih =>
+      have d := (m n).diff (U s)
+      revert hs
+      rw [Finset.set_biUnion_insert, ← sdiff_union_self]
+      refine fun _ ↦ IsSharpStar.joinVal hM (B.add (γ.on d) (γ.on (U s)) _ fun μ ↦
+        indicator_union_of_notMem_inter (fun h ↦ h.1.2 h.2) γ.1) ?_ ?_ (ih _)
+      · rw [B.cone_pairing_eq_joint_moment]
+        exact integral_eq_zero_of_ae (.of_forall fun μ ↦ by simp [on, indicator]; grind)
+      refine ((B.indicator_profile_is_flat _ (BoundedMeasurableProfile.identityHom.on d) fun _ ↦ rfl).is_sharp_star_prime_zpow_smul hM n).congr hM
+        (configuration_eqv_symm (B.profile_image_eqv_of_eq_smul_on fun μ hμ ↦ ?_))
+      simp only [on, BoundedMeasurableProfile.identityHom, indicator]
+      split
+      · rename_i hi
+        apply NNReal.eq
+        rw [NNReal.coe_mul, coe_toNNReal _ (zero_le_one.trans hμ.1), hi.1]
+        push_cast; ring
+      simp
+  have hA (N : ℕ) := U (Finset.Icc (-(N : ℤ)) N)
   have hI := tendsto_integral_of_dominated_convergence (f := 0) (fun μ ↦ (γ.1 μ : ℝ) ^ 2)
     (fun n ↦ (((γ.on (hA n)).2.1.coe_nnreal_real.sub γ.2.1.coe_nnreal_real).pow_const 2).aestronglyMeasurable)
     (B.profile_value_bound γ).integrable_sq (fun n ↦ B.ae_mem_fundamental_interval.mono fun μ hμ ↦ ?_)
     (B.ae_mem_fundamental_interval.mono fun μ hμ ↦ ?_)
   · have hs := hI.sqrt
     simp only [Pi.sub_apply, Pi.zero_apply, integral_zero, sqrt_zero] at hs
-    have d n := B.dist_sq_eq_slope_difference_moment (γ.on (hA n)) γ
-    exact IsSharpStar.realization_le_of_tendsto hM
-      (fun N ↦ profile_restrict_finite_levels_is_flat hM B γ _ (hA N))
-      (tendsto_iff_dist_tendsto_zero.2 (hs.congr fun n ↦ (congrArg sqrt (d n).1).symm.trans (sqrt_sq dist_nonneg)))
-      (tendsto_iff_dist_tendsto_zero.2 (hs.congr fun n ↦ (congrArg sqrt (d n).2).symm.trans (sqrt_sq dist_nonneg)))
+    refine IsSharpStar.realization_le_of_tendsto hM (fun N ↦ flat _ (hA N)) ?_ ?_ <;>
+      refine tendsto_iff_dist_tendsto_zero.2 (hs.congr fun n ↦ ?_) <;>
+      simp [← (B.dist_sq_eq_slope_difference_moment _ γ).1,
+        dist_basis_dual_eq_dist_basis_vector (B.compat_of_isDominated _ γ)]
   · simp [on, indicator, apply_ite]
     split <;> simp
   rcases h μ hμ with h0 | ⟨n, hn⟩
   · simp [on, indicator, h0]
   refine tendsto_const_nhds.congr' ((eventually_ge_atTop n.natAbs).mono fun N hN ↦ ?_)
-  have hi : μ ∈ ⋃ i ∈ Finset.Icc (-(N : ℤ)) N, γ.inducedValuation i :=
+  have hi : μ ∈ ⋃ i ∈ Finset.Icc (-(N : ℤ)) N, A i :=
     mem_iUnion₂.2 ⟨n, Finset.mem_Icc.2 (by omega), hn⟩
   simp only [Pi.sub_apply, on, indicator_of_mem hi, sub_self]; simp
 /-- The star evaluation of a represented profile equals the projective line of the profile given by twice the absolute rounding deviation. -/
 theorem star_eq_image_of_rounding_deviation (γ : BoundedMeasurableProfile) (s) :
     (B.filtrationEntropyProfile γ).star 1 (primePointEmbedding p s) = (B.filtrationEntropyProfile ((γ.roundingExcess.add γ.roundingShortfall).smul 2)).projectivePointFiltration s := by
-  have le : ∀ {δ δ' : BoundedMeasurableProfile} {c : ℝ≥0}, (∀ μ ∈ Set.Ico (1 : ℝ) p, δ.1 μ ≤ c * δ'.1 μ) →
-      Le (B.filtrationEntropyProfile δ) (c • B.filtrationEntropyProfile δ') := fun {δ δ' c} h ↦
-    (B.profile_image_le_of_pointwise_le (γ' := δ'.smul c) h).congr (configuration_eqv_refl _) (B.profile_image_eqv_of_eq_smul_on fun _ _ ↦ rfl)
+  have le {δ δ' : BoundedMeasurableProfile} {c : ℝ≥0}
+      (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, δ.1 μ ≤ c * δ'.1 μ) :=
+    (B.profile_image_le_of_pointwise_le (γ' := δ'.smul c) h).congr (configuration_eqv_refl _)
+      (B.smul c δ' _ fun _ ↦ rfl)
   rw [(B.is_profile_sum_of_eq_add_on (γ := γ.roundingShortfall.smul 2) (γ' := γ.roundingExcess.smul 2) (sumProfile := (γ.roundingExcess.add γ.roundingShortfall).smul 2)
     fun _ _ ↦ (mul_add _ _ _).trans (add_comm _ _)).projectivePointFiltration s]
   refine star_eq_conv_of_orthogonal_sums hM (image_is_flat_of_geometric_profile hM B _ fun _ ↦ γ.rounded_profile_eq_zero_or_geom_level) (B.profile_image_le_of_pointwise_le fun _ ↦ γ.profile_le_rounded_profile)
@@ -267,10 +253,11 @@ theorem star_eq_image_of_rounding_deviation (γ : BoundedMeasurableProfile) (s) 
         dsimp only [BoundedMeasurableProfile.add, BoundedMeasurableProfile.smul]
         linarith [γ.shortfall_sub_excess_eq h, γ.coe_rounded_profile_apply h])
       (B.smul _ _ _ fun _ ↦ rfl) (configuration_eqv_refl _) (configuration_eqv_refl _)) s
-  rw [B.cone_pairing_eq_joint_moment, ← integral_zero ℝ ℝ]
-  refine integral_congr_ae (.of_forall fun μ ↦ ?_)
-  change ((2 * γ.roundingShortfall.1 μ : ℝ≥0) : ℝ) * ((2 * γ.roundingExcess.1 μ : ℝ≥0) : ℝ) = 0
-  rw [← NNReal.coe_mul, mul_mul_mul_comm, γ.shortfall_mul_excess_eq_zero, mul_zero, NNReal.coe_zero]
+  rw [B.cone_pairing_eq_joint_moment]
+  exact integral_eq_zero_of_ae (.of_forall fun μ ↦ by
+    simp [BoundedMeasurableProfile.smul, mul_mul_mul_comm, ← NNReal.coe_mul, BoundedMeasurableProfile.roundingShortfall,
+      BoundedMeasurableProfile.roundingExcess, BoundedMeasurableProfile.subNonnegativeProfile,
+      BoundedMeasurableProfile.shortfall_mul_excess_eq_zero])
 theorem energy_sq_eq_profile_rounding_energy γ : (B.filtrationEntropyProfile γ).S ^ 2 = γ.profileRoundingEnergy B.m := by
   rw [S, show (OnePoint.infty : OnePoint K) = primePointEmbedding p OnePoint.infty by rfl,
     star_eq_image_of_rounding_deviation hM B, midpoint_norm_sq, ← configuration_pairing_self, B.cone_pairing_eq_joint_moment, BoundedMeasurableProfile.profileRoundingEnergy, ← integral_div]
@@ -282,12 +269,11 @@ private theorem is_projective_step_of_rounding_sq_eq {γ δ} (hδ : (B.filtratio
     ((p + 1) * γ.1 μ / 2 - δ.1 μ : ℝ) ^ 2 = ((p + 1) * γ.1 μ / 2 - BoundedMeasurableProfile.roundUpGeometric p (γ.1 μ) μ) ^ 2) :
     HasSharpStarComparison (B.filtrationEntropyProfile γ) (B.filtrationEntropyProfile δ) := by
   refine ⟨B.compat_of_isDominated γ δ, hδ, (sq_eq_sq₀ (radial_norm_nonneg _) dist_nonneg).1 ?_⟩
-  have hx : γ.profileRoundingEnergy B.m = (∫ μ, ((p + 1) * γ.1 μ - 2 * δ.1 μ : ℝ) ^ 2 ∂B.m) / 2 := by
-    rw [BoundedMeasurableProfile.profileRoundingEnergy, ← integral_div]
-    exact B.profile_integral_congr_on_interval fun μ hμ ↦ by grind
-  change (B.filtrationEntropyProfile γ).S ^ 2 = scaledMidpointDistance (B.filtrationEntropyProfile γ) (B.filtrationEntropyProfile δ) ^ 2
-  rw [energy_sq_eq_profile_rounding_energy hM B, hx, B.profile_integral_comparison, scaled_midpoint_dist_sq_eq (B.compat_of_isDominated γ δ), ← configuration_pairing_self, ← configuration_pairing_self]
-  ring
+  change (B.filtrationEntropyProfile γ).S ^ 2 = scaledMidpointDistance _ _ ^ 2
+  rw [energy_sq_eq_profile_rounding_energy hM B, scaled_midpoint_dist_sq_eq (B.compat_of_isDominated γ δ), ← configuration_pairing_self, ← configuration_pairing_self]
+  refine Eq.trans ?_ ((congrArg (· / 2) (B.profile_integral_comparison (p + 1) 2 γ δ)).trans (by ring))
+  rw [BoundedMeasurableProfile.profileRoundingEnergy, ← integral_div]
+  exact B.profile_integral_congr_on_interval fun μ hμ ↦ by grind
 theorem rounded_profile_is_projective_step (γ : BoundedMeasurableProfile) : HasSharpStarComparison (B.filtrationEntropyProfile γ) (B.filtrationEntropyProfile γ.roundProfileUp) :=
   is_projective_step_of_rounding_sq_eq hM B (image_is_flat_of_geometric_profile hM B _ fun _ ↦ γ.rounded_profile_eq_zero_or_geom_level) fun μ hμ ↦ by rw [γ.coe_rounded_profile_apply hμ]
 theorem norm_sq_mixed_rounding_coords (γ : BoundedMeasurableProfile) (i) : radialNorm (B.realizeFiltration γ.roundingExcess γ.roundingShortfall i) ^ 2 = γ.profileRoundingEnergy B.m / 2 := by
@@ -322,9 +308,7 @@ theorem star_const_norm_sq_eq_integral l (hl : 0 < l) : radialNorm (X.star l One
   rw [star_smul_input_eq hM X l, ← (B.profile_image_const_eqv_smul l).star hM]
   change (B.filtrationEntropyProfile (const l)).S ^ 2 = _
   rw [energy_sq_eq_profile_rounding_energy hM B, profileRoundingEnergy]
-  exact integral_congr_ae (.of_forall fun μ ↦ by
-    dsimp only [const]
-    rw [roundUpGeometric, ite_eq_right (by linarith)])
+  simp [const, roundUpGeometric, hl.ne']
 end ProfileRepresentation
 end Shukta.DigitFiltrations
 open Filter Topology MeasureTheory Set
@@ -332,75 +316,44 @@ open scoped NNReal
 namespace Shukta.DigitFiltrations.RoundingMeasureAnalysis
 open BoundedMeasurableProfile
 variable {p : ℕ} [Fact p.Prime] {s t μ : ℝ}
-omit [Fact p.Prime] in
-theorem round_up_eq_of_pos (ht : 0 < t) μ :
-    roundUpGeometric p t μ = μ * (p : ℝ) ^ ⌈Real.logb p (t / μ)⌉ := by grind [roundUpGeometric]
 theorem round_up_eq_base_of_in_window (ht : 0 < t) (h1 : t ≤ μ) (h2 : μ < p * t) : roundUpGeometric p t μ = μ := by
   simpa using round_up_eq_of_geometric_window (n := 0) ht (ht.trans_le h1) (by simp_all)
-theorem eventually_round_up_eq_of_regular (ht : 0 < t) (hμ : 0 < μ) (h : roundUpGeometric p t μ ≠ t) :
-    ∀ᶠ s in 𝓝 t, roundUpGeometric p s μ = roundUpGeometric p t μ := by
-  have hp : (0 : ℝ) < p := one_pos.trans one_lt_prime_real
-  obtain ⟨h1, h2⟩ := round_up_mem_Ico_mul_prime ht hμ (p := p)
-  filter_upwards [Ioo_mem_nhds ((div_lt_iff₀ hp).2 (by linarith)) (h1.lt_of_ne' h)] with s hs
-  have h0 := (div_pos (ht.trans_le h1) hp).trans hs.1
-  have := (div_lt_iff₀ hp).1 hs.1
-  rw [round_up_eq_of_pos ht] at hs this ⊢
-  exact round_up_eq_of_geometric_window h0 hμ ⟨hs.2.le, by linarith⟩
 def nodePairingScore p t μ := |(p + 1) * t / 2 - roundUpGeometric p t μ|
 theorem rounding_dev_le_midpoint (ht : 0 ≤ t) (hμ : 0 < μ) : nodePairingScore p t μ ≤ (p + 1) / 2 * t := by
   rcases ht.eq_or_lt with rfl | ht
   · simp [nodePairingScore, roundUpGeometric]
   obtain ⟨h1, h2⟩ := round_up_mem_Ico_mul_prime ht hμ (p := p)
   grind [nodePairingScore]
-theorem rounding_dev_le_add_lipschitz (hs : 0 ≤ s) (ht : 0 ≤ t) (hμ : 0 < μ) :
-    nodePairingScore p t μ ≤ nodePairingScore p s μ + (p + 1) / 2 * |t - s| := by
-  rcases hs.eq_or_lt with rfl | hs
-  · simpa [abs_of_nonneg ht, nodePairingScore, roundUpGeometric] using rounding_dev_le_midpoint ht hμ
-  rcases ht.eq_or_lt with rfl | ht
+theorem rounding_dev_le_add_lipschitz (hμ : 0 < μ) :
+    LipschitzOnWith ((p + 1) / 2 : ℝ).toNNReal (nodePairingScore p · μ) (Ici 0) := by
+  refine .of_le_add_mul' _ fun t ht s hs ↦ ?_
+  rw [Real.dist_eq, ← abs_of_pos (by positivity : (0 : ℝ) < (p + 1) / 2), ← abs_mul]
+  rcases (mem_Ici.1 ht).eq_or_lt with rfl | ht
   · simp [nodePairingScore, roundUpGeometric]; positivity
-  obtain ⟨h1, h2⟩ := round_up_mem_Ico_mul_prime (p := p) (t := t) (by positivity) hμ
-  rw [← abs_of_pos (by positivity : (0 : ℝ) < (p + 1) / 2), ← abs_mul]
+  obtain ⟨h1, h2⟩ := round_up_mem_Ico_mul_prime ht hμ (p := p)
   by_cases k : t ≤ roundUpGeometric p s μ ∧ roundUpGeometric p s μ < p * t
-  · rw [round_up_eq_of_pos hs] at k
-    rw [nodePairingScore, round_up_eq_of_geometric_window (by positivity) hμ k,
-      nodePairingScore, round_up_eq_of_pos hs]
-    grind
-  grind [nodePairingScore]
-theorem abs_rounding_dev_sub_le (hs : 0 ≤ s) (ht : 0 ≤ t) (hμ : 0 < μ) :
-    |nodePairingScore p t μ - nodePairingScore p s μ| ≤ (p + 1) / 2 * |t - s| :=
-  abs_sub_le_iff.2 ⟨by linarith [rounding_dev_le_add_lipschitz hs ht hμ (p := p)],
-    by rw [abs_sub_comm t s]
-       linarith [rounding_dev_le_add_lipschitz ht hs hμ (p := p)]⟩
-theorem abs_rounding_dev_sq_sub_le (hs : 0 ≤ s) (ht : 0 ≤ t) (hμ : 0 < μ) :
-    |nodePairingScore p t μ ^ 2 - nodePairingScore p s μ ^ 2| ≤ ((p + 1) / 2) ^ 2 * ((t + s) * |t - s|) := by
-  rw [sq_sub_sq, abs_mul, abs_of_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _)),
-    sq, mul_mul_mul_comm, mul_add]
-  exact mul_le_mul (add_le_add (rounding_dev_le_midpoint ht hμ) (rounding_dev_le_midpoint hs hμ))
-    (abs_rounding_dev_sub_le hs ht hμ) (abs_nonneg _) (by positivity)
-omit [Fact p.Prime] in
-theorem rounding_dev_eq_base_mul (hμ : 0 < μ) : nodePairingScore p t μ = μ * nodePairingScore p (t / μ) 1 := by
-  have : (p + 1) * t / 2 - roundUpGeometric p t μ = μ * ((p + 1) * (t / μ) / 2 - roundUpGeometric p (t / μ) 1) := by
-    simp only [roundUpGeometric, div_eq_zero_iff, or_false]
+  · have hn : s ≠ 0 := by rintro rfl; simp [roundUpGeometric, ht.not_ge] at k
+    rw [roundUpGeometric, ite_eq_right hn] at k
+    rw [nodePairingScore, round_up_eq_of_geometric_window ht hμ k, nodePairingScore, roundUpGeometric, ite_eq_right hn]
     grind
   grind [nodePairingScore]
 open Real in
 theorem continuousOn_rounding_dev_base (ht : 0 ≤ t) : ContinuousOn (nodePairingScore p t) (Ioi 0) := by
-  have hL : LipschitzOnWith (toNNReal ((p + 1) / 2)) (nodePairingScore p · 1) (Ici 0) :=
-    .of_dist_le_mul fun u hu v statusFlagWeight ↦ by
-      rw [dist_eq, dist_eq, coe_toNNReal _ (by positivity)]
-      exact abs_rounding_dev_sub_le statusFlagWeight hu one_pos
-  exact (continuousOn_id.mul (hL.continuousOn.comp (continuousOn_const.div continuousOn_id
-    fun _ hx ↦ hx.ne') fun _ hx ↦ div_nonneg ht hx.le)).congr fun μ hμ ↦ rounding_dev_eq_base_mul hμ
+  refine (continuousOn_id.mul ((rounding_dev_le_add_lipschitz (p := p) one_pos).continuousOn.comp
+    (continuousOn_const.div continuousOn_id fun _ hx ↦ hx.ne') fun _ hx ↦ div_nonneg ht hx.le)).congr fun μ hμ ↦ ?_
+  have hm : 0 < μ := hμ
+  simp [nodePairingScore, roundUpGeometric, hm.ne']
+  conv_rhs => lhs; rw [← abs_of_pos hm]
+  rw [← abs_mul]
+  congr 1
+  grind
 section Integral
 variable {m : Measure ℝ} [IsFiniteMeasure m] (h : m (Ico 1 (p : ℝ))ᶜ = 0)
-omit [Fact p.Prime] [IsFiniteMeasure m] in
-theorem rounding_deviation_measurable (γ : BoundedMeasurableProfile (p := p)) : γ.profileRoundingEnergy m = ∫ μ, 2 * nodePairingScore p (γ.1 μ) μ ^ 2 ∂m := by
-  simp [profileRoundingEnergy, nodePairingScore]
 include h
 omit [Fact p.Prime] in
 theorem integrable_of_bdd_on_fundamental {f : ℝ → ℝ} (hf : Measurable f) (C : ℝ)
     (hC : ∀ μ ∈ Ico (1 : ℝ) p, |f μ| ≤ C) : Integrable f m :=
-  .of_bound hf.aestronglyMeasurable C (by filter_upwards [mem_ae_iff.2 h] with μ hμ using hC μ hμ)
+  .of_bound hf.aestronglyMeasurable C ((ae_iff.2 h).mono hC)
 theorem integrable_sq_rounding_dev_profile (γ : BoundedMeasurableProfile (p := p)) :
     Integrable (fun μ ↦ 2 * nodePairingScore p (γ.1 μ) μ ^ 2) m := by
   obtain ⟨B, hB⟩ := γ.2.2
@@ -429,42 +382,13 @@ private theorem integrable_continuousOn_fundamental {q : ℝ} {m : Measure ℝ} 
     {f : ℝ → ℝ} (hf : ContinuousOn f (Icc 1 q)) : Integrable f m := by
   rw [← Measure.restrict_eq_self_of_ae_mem ((ae_iff.2 h).mono fun _ ha ↦ Ico_subset_Icc_self ha)]
   exact hf.integrableOn_compact isCompact_Icc
-private theorem continuousOn_inv_fundamental_Icc {q} : ContinuousOn (fun a : ℝ ↦ a⁻¹) (Icc 1 q) :=
-  continuousOn_inv₀.mono fun _ hx ↦ (zero_lt_one.trans_le hx.1).ne'
 
 section MeasureTails
 variable {q : ℝ} {ν ν' : Measure ℝ} [IsFiniteMeasure ν] [IsFiniteMeasure ν']
-/-- Extracts the difference of closed tail masses as the negative derivative of the quadratic difference of integrated positive parts. -/
-theorem tail_sub_eq_neg_derivative (hν : Integrable (fun a ↦ a) ν) (hν' : Integrable (fun a ↦ a) ν') {α β γ : ℝ}
-    (e : ∀ l ∈ Icc 1 q, ∫ a, max (a - l) 0 ∂ν - ∫ a, max (a - l) 0 ∂ν' = α * l ^ 2 + β * l + γ)
-    {b} (hb : b ∈ Ioc 1 q) : ν.real (Ici b) - ν'.real (Ici b) = -(2 * α * b + β) := by
-  have h1 := (SlopeExcessIntegrals.tendsto_excess_diff_quotient_tail hν b).sub (SlopeExcessIntegrals.tendsto_excess_diff_quotient_tail hν' b)
-  have h2 := ((tendsto_inv_atTop_zero.sub_const (2 * b)).const_mul α).sub_const β
-  have hb1 : 0 < b - 1 := by linarith [hb.1]
-  rw [tendsto_nhds_unique (h1.congr' ?_) h2]; ring
-  filter_upwards [eventually_gt_atTop (b - 1)⁻¹] with ξ hξ
-  have hXiValueCondition := (inv_pos.2 hb1).trans hξ
-  have hinv := (inv_lt_comm₀ hXiValueCondition hb1).2 hξ
-  have e1 := e (b - ξ⁻¹) ⟨by linarith, by linarith [hb.2, inv_pos.2 hXiValueCondition]⟩
-  rw [← mul_sub, sub_sub_sub_comm, e1, e b ⟨hb.1.le, hb.2⟩]
-  field_simp; ring
-theorem measure_tail_eq_total_below_support (h : ν (Ico 1 q)ᶜ = 0) : ν.real (Ici 1) = ν.real univ :=
-  measureReal_congr (ae_eq_univ.2 (measure_mono_null (compl_subset_compl.2 Ico_subset_Ici_self) h))
-theorem measure_tail_eq_zero_above_support (h : ν (Ico 1 q)ᶜ = 0) : ν.real (Ici q) = 0 :=
-  (measureReal_eq_zero_iff).2 (measure_mono_null (by grind) h)
-/-- A linear difference of tail masses on the fundamental interval identifies the difference as a constant multiple of restricted Lebesgue measure. -/
-theorem measure_eq_add_volume_of_tail_eq (hq : 1 ≤ q) (h : ν (Ico 1 q)ᶜ = 0) (h' : ν' (Ico 1 q)ᶜ = 0) (c : ℝ≥0)
-    (e : ∀ b ∈ Icc 1 q, ν.real (Ici b) = ν'.real (Ici b) + c * (q - b)) :
-    ν = ν' + c • volume.restrict (Ico 1 q) := by
-  refine Measure.ext_of_Ici _ _ fun a ↦ (measureReal_eq_measureReal_iff).1 ?_
-  rw [measureReal_add_apply, measureReal_nnreal_smul_apply,
-    measureReal_restrict_apply₀ measurableSet_Ici.nullMeasurableSet]
-  have clip {m : Measure ℝ} (hm : m (Ico 1 q)ᶜ = 0) :
-      m.real (Ici a) = m.real (Ici (min q (max a 1))) :=
-    measureReal_congr ((ae_iff.2 hm).mono fun x hx ↦ by simp; grind)
-  rw [clip h, clip h', e _ ⟨by grind, min_le_left _ _⟩,
-    show Ici a ∩ Ico 1 q = Ico (max a 1) q by ext; simp; grind, Real.volume_real_Ico]
-  grind
+theorem measure_tail_eq_total_below_support (h : ν (Ico 1 q)ᶜ = 0) :
+    ν.real (Ici 1) = ν.real univ ∧ ν.real (Ici q) = 0 :=
+  ⟨measureReal_congr (ae_eq_univ.2 (measure_mono_null (compl_subset_compl.2 Ico_subset_Ici_self) h)),
+    (measureReal_eq_zero_iff).2 (measure_mono_null (by grind) h)⟩
 
 end MeasureTails
 
@@ -473,8 +397,9 @@ section
 variable {p : ℕ} {m m' : Measure ℝ} [IsFiniteMeasure m] [IsFiniteMeasure m']
   (h : m (Ico 1 (p : ℝ))ᶜ = 0) (h' : m' (Ico 1 (p : ℝ))ᶜ = 0)
 include h
-theorem weighted_measure_supported : wt m (Ico 1 (p : ℝ))ᶜ = 0 := withDensity_absolutelyContinuous m _ h
-theorem isFiniteMeasure_weighted : IsFiniteMeasure (wt m) := isFiniteMeasure_withDensity_ofReal (integrable_continuousOn_fundamental h continuousOn_id).2
+theorem weighted_measure_supported : wt m (Ico 1 (p : ℝ))ᶜ = 0 ∧ IsFiniteMeasure (wt m) :=
+  ⟨withDensity_absolutelyContinuous _ _ h,
+    isFiniteMeasure_withDensity_ofReal (integrable_continuousOn_fundamental h continuousOn_id).2⟩
 open ENNReal in
 theorem integral_weighted_eq_integral_mul (f : ℝ → ℝ) : ∫ a, f a ∂wt m = ∫ a, a * f a ∂m := by
   rw [wt, integral_withDensity_eq_integral_toReal_smul measurable_ofReal
@@ -512,104 +437,116 @@ theorem const_rounding_energy_eq_tail_integral {l : ℝ≥0} (hl : (l : ℝ) ∈
 include h'
 variable (e : ∀ l : ℝ≥0, 0 < l → (const (p := p) l).profileRoundingEnergy m = (const (p := p) l).profileRoundingEnergy m')
 include e
+-- @[keep_shukta_api]
 theorem measure_eq_of_energy_eq_of_mass_le (hle : m'.real univ ≤ m.real univ) : m = m' := by
   have hp : (1 : ℝ) < p := one_lt_prime_real
   have h1 := (sub_pos.2 hp).ne'
-  have := isFiniteMeasure_weighted h; have := isFiniteMeasure_weighted h'
-  have W := weighted_measure_supported h; have W' := weighted_measure_supported h'
+  obtain ⟨W, F⟩ := weighted_measure_supported h
+  obtain ⟨W', F'⟩ := weighted_measure_supported h'
+  let c := (p + 1) * (m.real univ - m'.real univ) / (2 * (p - 1))
+  have c0 : 0 ≤ c := div_nonneg (mul_nonneg (by positivity) (sub_nonneg.2 hle)) (by linarith)
+  let k := -(p * ((wt m).real univ - (wt m').real univ) / (p - 1))
   have d : ∀ l ∈ Icc 1 (p : ℝ), ∫ a, max (a - l) 0 ∂wt m - ∫ a, max (a - l) 0 ∂wt m' =
-      (p + 1) * (m.real univ - m'.real univ) / (4 * (p - 1)) * l ^ 2 +
-      -(p * ((wt m).real univ - (wt m').real univ) / (p - 1)) * l +
+      c / 2 * l ^ 2 +
+      k * l +
       p ^ 2 * (∫ a, a ∂wt m - ∫ a, a ∂wt m') / ((p + 1) * (p - 1)) := by
     intro l hl
     have hc := Real.coe_toNNReal l (zero_le_one.trans hl.1)
     have E := e l.toNNReal (Real.toNNReal_pos.2 (by linarith [hl.1]))
     rw [const_rounding_energy_eq_tail_integral h (by rwa [hc]), const_rounding_energy_eq_tail_integral h' (by rwa [hc]), hc] at E
-    linear_combination (norm := skip) (-1 / (2 * ((p : ℝ) + 1) * (p - 1))) * E
+    unfold c k
+    linear_combination (norm := (field_simp; ring)) (-1 / (2 * ((p : ℝ) + 1) * (p - 1))) * E
+  have s {b} (hb : b ∈ Ioc 1 (p : ℝ)) :
+      (wt m).real (Ici b) - (wt m').real (Ici b) = -(c * b + k) := by
+    have v := @SlopeExcessIntegrals.tendsto_excess_diff_quotient_tail
+    have h1 := (v (integrable_continuousOn_fundamental W continuousOn_id) b).sub
+      (v (integrable_continuousOn_fundamental W' continuousOn_id) b)
+    have h2 := ((tendsto_inv_atTop_zero.sub_const (2 * b)).const_mul (c / 2)).sub_const k
+    rw [tendsto_nhds_unique (h1.congr' ?_) h2]; ring
+    filter_upwards [eventually_gt_atTop (b - 1)⁻¹] with ξ hξ
+    have hx := (inv_pos.2 (sub_pos.2 hb.1)).trans hξ
+    have := inv_lt_of_inv_lt₀ (sub_pos.2 hb.1) hξ
+    have e1 := d (b - ξ⁻¹) ⟨by linarith, by linarith [hb.2, inv_pos.2 hx]⟩
+    rw [← mul_sub, sub_sub_sub_comm, e1, d b ⟨hb.1.le, hb.2⟩]
     field_simp; ring
-  have s := fun {b} hb ↦ tail_sub_eq_neg_derivative (integrable_continuousOn_fundamental W continuousOn_id)
-    (integrable_continuousOn_fundamental W' continuousOn_id) d (b := b) hb
   have hP := s ⟨hp, le_rfl⟩
-  rw [measure_tail_eq_zero_above_support W, measure_tail_eq_zero_above_support W'] at hP
-  have c0 : 0 ≤ (p + 1) * (m.real univ - m'.real univ) / (2 * (p - 1)) :=
-    div_nonneg (mul_nonneg (by positivity) (sub_nonneg.2 hle)) (by linarith)
-  have E := measure_eq_add_volume_of_tail_eq hp.le W W' _ fun b hb ↦ by
-    rw [Real.coe_toNNReal _ c0]
-    rcases hb.1.eq_or_lt with rfl | hb1
-    · rw [measure_tail_eq_total_below_support W, measure_tail_eq_total_below_support W']
-      linear_combination (norm := skip) (-((p : ℝ) - 1) / p) * hP
-      field_simp; ring
-    · linear_combination (norm := skip) s ⟨hb1, hb.2⟩ - hP
-      field_simp; ring
+  obtain ⟨A, Z⟩ := measure_tail_eq_total_below_support W
+  obtain ⟨A', Z'⟩ := measure_tail_eq_total_below_support W'
+  rw [Z, Z'] at hP
+  have E : wt m = wt m' + c.toNNReal • volume.restrict (Ico 1 (p : ℝ)) := by
+    have eq (b) (hb : b ∈ Icc 1 (p : ℝ)) :
+        (wt m).real (Ici b) = (wt m').real (Ici b) + c * (p - b) := by
+      rcases hb.1.eq_or_lt with rfl | hb1
+      · rw [A, A']
+        unfold k at hP
+        linear_combination (norm := (field_simp; ring)) (-((p : ℝ) - 1) / p) * hP
+      · linarith [s ⟨hb1, hb.2⟩]
+    refine Measure.ext_of_Ici _ _ fun a ↦ (measureReal_eq_measureReal_iff).1 ?_
+    rw [measureReal_add_apply, measureReal_nnreal_smul_apply,
+      measureReal_restrict_apply₀ measurableSet_Ici.nullMeasurableSet]
+    have clip {m : Measure ℝ} (hm : m (Ico 1 (p : ℝ))ᶜ = 0) :
+        m.real (Ici a) = m.real (Ici (min ↑p (max a 1))) :=
+      measureReal_congr ((ae_iff.2 hm).mono fun x hx ↦ by simp; grind)
+    rw [clip W, clip W', eq _ ⟨by grind, min_le_left _ _⟩, Real.coe_toNNReal _ c0,
+      show Ici a ∩ Ico 1 (p : ℝ) = Ico (max a 1) p by ext; simp; grind, Real.volume_real_Ico]
+    grind
+  have inv : ContinuousOn (fun a : ℝ ↦ a⁻¹) (Icc 1 p) :=
+    continuousOn_inv₀.mono fun _ hx ↦ (one_pos.trans_le hx.1).ne'
   have M := congrArg (fun κ ↦ ∫ a, a⁻¹ ∂κ) E
-  rw [integral_inv_weighted_eq_mass h, integral_add_measure (integrable_continuousOn_fundamental W' continuousOn_inv_fundamental_Icc)
-    ((continuousOn_inv_fundamental_Icc.integrableOn_compact isCompact_Icc).mono_set Ico_subset_Icc_self).smul_measure_nnreal,
+  rw [integral_inv_weighted_eq_mass h, integral_add_measure (integrable_continuousOn_fundamental W' inv)
+    ((inv.integrableOn_compact isCompact_Icc).mono_set Ico_subset_Icc_self).smul_measure_nnreal,
     integral_inv_weighted_eq_mass h', integral_smul_nnreal_measure, integral_Ico_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le hp.le, integral_inv_of_pos one_pos (by linarith), div_one,
     NNReal.smul_def, Real.coe_toNNReal _ c0, smul_eq_mul] at M
   have L := Real.lt_log_one_add_of_pos (sub_pos.2 hp)
   rw [add_sub_cancel, div_lt_iff₀ (by linarith)] at L
-  have hD : (m.real univ - m'.real univ) * (Real.log p * (p - 1 + 2) - 2 * (p - 1)) = 0 := by
-    linear_combination (norm := skip) (-2 * ((p : ℝ) - 1)) * M
-    field_simp; ring
-  have hD : m.real univ = m'.real univ := by rcases mul_eq_zero.1 hD with h0 | h0 <;> linarith
-  simp [hD] at E
+  have hd : c = 0 := by
+    by_contra hn
+    apply (mul_lt_mul_of_pos_left L (lt_of_le_of_ne c0 (Ne.symm hn))).not_ge
+    apply le_of_eq
+    unfold c at M ⊢
+    linear_combination (norm := (field_simp; ring)) -((p : ℝ) + 1) * M
+  simp [hd] at E
   rw [← withDensity_inv_cancel_weight h, E, withDensity_inv_cancel_weight h']
 
 end
 section
 variable {p : ℕ} [Fact p.Prime]
 
-theorem rounding_fixed_bases_subset_zpow {l} (hl : 0 < l) :
-    {μ | roundUpGeometric p l μ = l} ⊆ ⋃ n : ℤ, {l * (p : ℝ) ^ n} := by
-  intro μ (hμ : roundUpGeometric p l μ = l)
-  rw [round_up_eq_of_pos hl] at hμ
-  refine mem_iUnion.2 ⟨-⌈Real.logb p (l / μ)⌉, ?_⟩
-  rwa [mem_singleton_iff, zpow_neg,
-    eq_mul_inv_iff_mul_eq₀ (zpow_ne_zero _ (one_pos.trans one_lt_prime_real).ne')]
 
 /-- Takes the symmetric second difference of the squared rounding energy density and divides it by the perturbation size. -/
 def roundingSecondDifferenceQuotient p l g ε μ :=
   (2 * nodePairingScore p (l + ε * g : ℝ≥0) μ ^ 2 + 2 * nodePairingScore p (l - ε * g : ℝ≥0) μ ^ 2 -
     2 * (2 * nodePairingScore p l μ ^ 2)) / ε
 
-/-- The symmetric second difference quotient tends to zero from the right away from a rounding breakpoint. -/
-theorem tendsto_rounding_second_diff_quotient {l : ℝ≥0} (hl : 0 < l) g {μ} (hμ : 0 < μ)
-    (h : roundUpGeometric p l μ ≠ l) :
-    Tendsto (fun ε ↦ roundingSecondDifferenceQuotient p l g ε μ) (𝓝[>] 0) (𝓝 0) := by
-  have T : ∀ f : ℝ≥0 → ℝ≥0, Continuous f → f 0 = l →
-      ∀ᶠ ε in 𝓝[>] 0, roundUpGeometric p (f ε) μ = roundUpGeometric p l μ := fun f hf h0 ↦
-    nhdsWithin_le_nhds (((NNReal.continuous_coe.comp hf).tendsto' 0 l (by simp [h0])).eventually
-      (eventually_round_up_eq_of_regular (NNReal.coe_pos.2 hl) hμ h))
-  have hs : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, ε * g < l := nhdsWithin_le_nhds <|
-    ((continuous_id.mul continuous_const).tendsto' 0 0 (by simp)).eventually (gt_mem_nhds hl)
-  have hq : Tendsto (fun ε : ℝ≥0 ↦ ((p : ℝ) + 1) ^ 2 * g ^ 2 * ε) (𝓝[>] 0) (𝓝 0) :=
-    ((continuous_const.mul NNReal.continuous_coe).tendsto' 0 0 (by simp)).mono_left
-      nhdsWithin_le_nhds
-  refine hq.congr' ?_
-  filter_upwards [T (l + · * g) (by fun_prop) (by simp), T (l - · * g) (by fun_prop) (by simp), hs, self_mem_nhdsWithin] with ε h1 h2 hs hε
-  simp only [roundingSecondDifferenceQuotient, nodePairingScore, sq_abs]
-  rw [h1, h2, NNReal.coe_sub hs.le, NNReal.coe_add, NNReal.coe_mul]
-  field_simp [(NNReal.coe_pos.2 hε).ne']
-  ring
-
 theorem abs_rounding_second_diff_le l {g C ε} (hg : g ≤ C) (hε : 0 < ε) (hε₁ : ε ≤ 1)
     {μ} (hμ : 0 < μ) :
     |roundingSecondDifferenceQuotient p l g ε μ| ≤ 4 * (((p + 1) / 2) ^ 2 * ((2 * l + C) * C)) := by
-  have hε' := NNReal.coe_pos.2 hε
-  have hg' := mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.2 hg) ε.coe_nonneg
-  have hC : (ε : ℝ) * g ≤ C := by
-    simpa using NNReal.coe_le_coe.2 (mul_le_mul hε₁ hg zero_le zero_le_one)
-  have key : ∀ t : ℝ≥0, (t : ℝ) + l ≤ 2 * l + C → |(t : ℝ) - l| ≤ ε * C →
-      |nodePairingScore p t μ ^ 2 - nodePairingScore p l μ ^ 2| ≤ ((p + 1) / 2) ^ 2 * ((2 * l + C) * (ε * C)) :=
-    fun t h1 h2 ↦ (abs_rounding_dev_sq_sub_le l.coe_nonneg t.coe_nonneg hμ).trans (by gcongr)
-  have := l.coe_nonneg
-  have := C.coe_nonneg
-  have : (0 : ℝ) ≤ ε * g := by positivity
-  have up := key (l + ε * g) (by push_cast; linarith) (by push_cast; grind)
-  have dn := key (l - ε * g) (by rw [NNReal.coe_sub_def, NNReal.coe_mul]; grind)
-    (by rw [NNReal.coe_sub_def, NNReal.coe_mul]; grind)
-  rw [roundingSecondDifferenceQuotient, abs_div, abs_of_pos hε', div_le_iff₀ hε']
+  have he := NNReal.coe_pos.2 hε
+  have hc := NNReal.coe_le_coe.2 hε₁
+  have hg' := NNReal.coe_le_coe.2 hg
+  have key (t : ℝ≥0) (d : |(t : ℝ) - l| ≤ ε * g) :
+      |nodePairingScore p t μ ^ 2 - nodePairingScore p l μ ^ 2| ≤ ((p + 1) / 2) ^ 2 * ((2 * l + C) * (ε * C)) := by
+    have h : (t : ℝ) + l ≤ 2 * l + C := by
+      push_cast at hc
+      nlinarith [g.coe_nonneg, le_abs_self ((t : ℝ) - l)]
+    rw [sq_sub_sq, abs_mul, abs_of_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _)),
+      sq, mul_mul_mul_comm]
+    refine mul_le_mul ?_ ?_ (abs_nonneg _) (by positivity)
+    · refine (add_le_add (rounding_dev_le_midpoint t.coe_nonneg hμ)
+        (rounding_dev_le_midpoint l.coe_nonneg hμ)).trans ?_
+      rw [← mul_add]
+      gcongr
+    · have hL := (rounding_dev_le_add_lipschitz (p := p) hμ).dist_le_mul t t.coe_nonneg l l.coe_nonneg
+      rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (by positivity)] at hL
+      exact hL.trans (by gcongr; exact d.trans (by gcongr))
+  have up := key (l + ε * g) (by simp)
+  have dn := key (l - ε * g) (by
+    rw [NNReal.coe_sub_def, NNReal.coe_mul]
+    have := l.coe_nonneg
+    have : (0 : ℝ) ≤ ε * g := by positivity
+    grind)
+  rw [roundingSecondDifferenceQuotient, abs_div, abs_of_pos he, div_le_iff₀ he]
   rw [abs_le] at up dn ⊢
   constructor <;> linarith
 
@@ -627,33 +564,21 @@ theorem exists_circle_approx_integral_sq_lt (L : Set C(AddCircle T, ℝ)) (hL : 
   have hF : MemLp F 2 ν := .of_bound (hf.comp (measurable_subtype_coe.comp
     (AddCircle.measurableEquivIco T a).measurable)).aestronglyMeasurable C
     (ae_of_all _ fun x ↦ hC _ (AddCircle.equivIco T a x).2)
-  obtain ⟨g, hg, hg2⟩ := MemLp.exists_boundedContinuous_integral_rpow_sub_le two_pos
-    (by simpa using hF) (ε := ε / 4) (by positivity)
-  have hi : Integrable (fun x ↦ (F x - g x) ^ 2) ν := (hF.sub (by simpa using hg2)).integrable_sq
-  set N := ν.real univ
-  set η := min 1 (ε / (8 * (N + 1)))
-  have hη : 0 < η := by positivity
-  obtain ⟨θ, hθ, hd⟩ := Metric.mem_closure_iff.1
-    (by simp [hL] : g.toContinuousMap ∈ closure L) η hη
-  refine ⟨θ, hθ, ?_⟩
-  have hApproximationSizeBound : η ^ 2 * N ≤ ε / 8 := by
-    have : η * (8 * (N + 1)) ≤ ε := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
-    nlinarith [min_le_left 1 (ε / (8 * (N + 1))), measureReal_nonneg (μ := ν) (s := univ)]
-  simp_rw [rpow_two, norm_eq_abs, sq_abs] at hg
-  calc ∫ μ, (f μ - θ μ) ^ 2 ∂m = ∫ x, (F x - θ x) ^ 2 ∂ν := (integral_congr_ae ((ae_iff.2 h).mono
-          fun μ hμ ↦ by simp [F, AddCircle.liftIco_coe_apply hμ])).trans (integral_map AddCircle.measurable_mk'.aemeasurable
-          ((hF.aestronglyMeasurable.sub θ.continuous.aestronglyMeasurable).pow 2)).symm
-    _ ≤ ∫ x, (2 * (F x - g x) ^ 2 + 2 * η ^ 2) ∂ν := integral_mono_of_nonneg
-        (ae_of_all _ fun _ ↦ sq_nonneg _) ((hi.const_mul 2).add (integrable_const _))
-        (ae_of_all _ fun x ↦ by
-          have := (ContinuousMap.dist_apply_le_dist x).trans_lt hd
-          rw [dist_eq, abs_lt] at this
-          change -η < g x - θ x ∧ g x - θ x < η at this
-          nlinarith [sq_nonneg (F x - g x - (g x - θ x))])
-    _ < ε := by
-        rw [integral_add (hi.const_mul 2) (integrable_const _), integral_const_mul,
-          integral_const, smul_eq_mul]
-        nlinarith
+  have d := (ContinuousMap.toLp_denseRange ℝ ν ℝ (p := 2) (by simp)).dense_image
+    (ContinuousMap.toLp 2 ν ℝ).continuous (dense_iff_closure_eq.2 hL)
+  obtain ⟨_, ⟨θ, hθ, rfl⟩, hd⟩ := Metric.mem_closure_iff.1 (d (hF.toLp F)) _ (sqrt_pos.2 hε)
+  rw [lt_sqrt dist_nonneg, dist_eq_norm, ← real_inner_self_eq_norm_sq, L2.inner_def] at hd
+  refine ⟨θ, hθ, lt_of_eq_of_lt ?_ hd⟩
+  refine Eq.trans ?_ (integral_map AddCircle.measurable_mk'.aemeasurable
+    (L2.integrable_inner _ _).aestronglyMeasurable).symm
+  apply integral_congr_ae
+  filter_upwards [ae_iff.2 h, ae_of_ae_map AddCircle.measurable_mk'.aemeasurable
+    (Lp.coeFn_sub (hF.toLp F) (ContinuousMap.toLp 2 ν ℝ θ)),
+    ae_of_ae_map AddCircle.measurable_mk'.aemeasurable hF.coeFn_toLp,
+    ae_of_ae_map AddCircle.measurable_mk'.aemeasurable (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) ν θ)]
+    with x hx hs hf ht
+  rw [hs, Pi.sub_apply, hf, ht, real_inner_self_eq_norm_sq, norm_eq_abs, sq_abs]
+  simp [F, AddCircle.liftIco_coe_apply hx]
 end CircleApproximation
 variable {p : ℕ} (R : BoundedMeasurableProfile (p := p) → BoundedMeasurableProfile (p := p) → Prop)
 def IsDegreeRealization (θ : ℝ → ℝ) := ∃ γ γ', R γ γ' ∧ ∀ μ ∈ Ico (1 : ℝ) p, θ μ = γ.1 μ - γ'.1 μ
@@ -668,24 +593,6 @@ variable {R} [Fact p.Prime] (H : ClosedSubspaceSystem R) {θ θ' : ℝ → ℝ}
 theorem IsDegreeRealization.congr (h : IsDegreeRealization R θ) (e : ∀ μ ∈ Ico (1 : ℝ) p, θ' μ = θ μ) : IsDegreeRealization R θ' :=
   let ⟨γ, g', r, hθ⟩ := h; ⟨γ, g', r, fun μ hμ ↦ (e μ hμ).trans (hθ μ hμ)⟩
 instance fact_prime_sub_one_pos : Fact (0 < (p : ℝ) - 1) := ⟨sub_pos.2 one_lt_prime_real⟩
-theorem rounding_dev_midpoint_eq_zero_iff {μ ν} (hμ : μ ∈ Ico (1 : ℝ) p) (hν : ν ∈ Ico (1 : ℝ) p) :
-    nodePairingScore p (2 * μ / (p + 1)) ν = 0 ↔ ν = μ := by
-  have hp : (1 : ℝ) < p := one_lt_prime_real
-  have hNuNonneg := lt_of_lt_of_le one_pos hν.1
-  have hl : 0 < 2 * μ / (p + 1) := by have := hμ.1; positivity
-  have hmid : ((p : ℝ) + 1) * (2 * μ / (p + 1)) / 2 = μ := by field_simp
-  rw [nodePairingScore, hmid, abs_eq_zero, sub_eq_zero]
-  constructor
-  · intro h
-    rw [round_up_eq_of_pos hl] at h
-    have k := round_up_eq_of_geometric_window (p := p) (t := 1) one_pos hNuNonneg
-      (n := ⌈Real.logb p (2 * μ / (p + 1) / ν)⌉) (by rw [← h, mul_one]; exact hμ)
-    rw [← h, round_up_eq_base_of_in_window one_pos hν.1 (by simpa using hν.2)] at k
-    exact k
-  · rintro rfl
-    refine (round_up_eq_base_of_in_window hl ?_ ?_).symm
-    · rw [div_le_iff₀ (by linarith)]; nlinarith
-    · rw [← mul_div_assoc, lt_div_iff₀ (by linarith)]; nlinarith
 namespace ClosedSubspaceSystem
 include H
 theorem representable_add (h : IsDegreeRealization R θ) (h' : IsDegreeRealization R θ') : IsDegreeRealization R fun μ ↦ θ μ + θ' μ :=
@@ -705,10 +612,6 @@ theorem representable_max (h : IsDegreeRealization R θ) (h' : IsDegreeRealizati
 theorem representable_const (c : ℝ) : IsDegreeRealization R fun _ ↦ c :=
   (H.representable_real_smul c (θ := fun _ ↦ 1) ⟨_, _, H.one, fun μ _ ↦ by simp [const]⟩).congr
     fun μ _ ↦ by simp
-theorem representable_rounding_deviation {l : ℝ} (hl : 0 < l) : IsDegreeRealization R (nodePairingScore p l) := by
-  refine ⟨_, _, H.star l.toNNReal (by simpa), fun μ hμ ↦ ?_⟩
-  simp only [BoundedMeasurableProfile.add, NNReal.coe_add, excess_add_shortfall_sq _ hμ]
-  simp [const, nodePairingScore, hl.le]
 open AddCircle in
 /-- The representable continuous functions are dense on the additive circle of circumference p minus one. -/
 theorem dense_representable_circle_functions :
@@ -720,26 +623,48 @@ theorem dense_representable_circle_functions :
     ⟨_, by simpa using (equivIco _ 1 x).2, (equivIco _ 1).symm_apply_apply x⟩
   obtain ⟨μ, hμ, rfl⟩ := lift x
   obtain ⟨ν, hν, rfl⟩ := lift y
-  have hl : 0 < 2 * μ / (p + 1) := by have := hμ.1; positivity
-  let f := nodePairingScore p (2 * μ / (p + 1))
+  let l := 2 * μ / (p + 1)
+  have hl : 0 < l := by unfold l; have := hμ.1; positivity
+  let f := nodePairingScore p l
   have he : f 1 = f (1 + (p - 1)) := by
     have hp : (0 : ℝ) < p := one_pos.trans one_lt_prime_real
     have w := round_up_mem_Ico_mul_prime (p := p) hl hp
-    rw [round_up_eq_of_pos hl, ← zpow_one_add₀ hp.ne'] at w
+    rw [roundUpGeometric, ite_eq_right hl.ne', ← zpow_one_add₀ hp.ne'] at w
     simp only [f, nodePairingScore, add_sub_cancel]
-    rw [round_up_eq_of_geometric_window (n := 1 + ⌈Real.logb p (2 * μ / (p + 1) / p)⌉)
-      hl one_pos (by rwa [one_mul]), one_mul, round_up_eq_of_pos hl, zpow_one_add₀ hp.ne']
+    rw [round_up_eq_of_geometric_window (n := 1 + ⌈Real.logb p (l / p)⌉)
+      hl one_pos (by rwa [one_mul]), one_mul, roundUpGeometric, ite_eq_right hl.ne', zpow_one_add₀ hp.ne']
   let G : C(AddCircle ((p : ℝ) - 1), ℝ) := ⟨liftIco _ 1 f, liftIco_continuous he
     ((continuousOn_rounding_dev_base hl.le).mono fun _ hx ↦ one_pos.trans_le hx.1)⟩
   have G' {x : ℝ} (hx : x ∈ Ico (1 : ℝ) p) : G x = f x :=
     show liftIco ((p : ℝ) - 1) 1 f x = _ from liftIco_coe_apply (by rwa [add_sub_cancel])
-  by_cases e : ν = μ
-  · exact ⟨.const _ (v μ), H.representable_const (v μ), rfl, by simp [e]⟩
-  have hG : G ν ≠ 0 := by rw [G' hν]; exact mt (rounding_dev_midpoint_eq_zero_iff hμ hν).1 e
-  refine ⟨.const _ (v μ) + ((v ν - v μ) / G ν) • G, (H.representable_add (H.representable_const (v μ)) (H.representable_real_smul
-    ((v ν - v μ) / G ν) (H.representable_rounding_deviation hl))).congr fun z hz ↦ by simp [f, G' hz], ?_, ?_⟩
-  · simp [f, G' hμ, (rounding_dev_midpoint_eq_zero_iff hμ hμ).2 rfl]
-  · simp [hG]
+  have hz {ν} (hν : ν ∈ Ico (1 : ℝ) p) : G ν = 0 ↔ ν = μ := by
+    have hp : (1 : ℝ) < p := one_lt_prime_real
+    have hNuNonneg := one_pos.trans_le hν.1
+    have hmid : ((p : ℝ) + 1) * l / 2 = μ := by unfold l; field_simp
+    rw [G' hν]
+    unfold f
+    rw [nodePairingScore, hmid, abs_eq_zero, sub_eq_zero]
+    constructor
+    · intro h
+      rw [roundUpGeometric, ite_eq_right hl.ne'] at h
+      have k := round_up_eq_of_geometric_window (p := p) (t := 1) one_pos hNuNonneg
+        (n := ⌈Real.logb p (l / ν)⌉) (by rw [← h, mul_one]; exact hμ)
+      rw [← h, round_up_eq_base_of_in_window one_pos hν.1 (by simpa using hν.2)] at k
+      exact k
+    · rintro rfl
+      refine (round_up_eq_base_of_in_window hl ?_ ?_).symm
+      · unfold l; rw [div_le_iff₀ (by linarith)]; nlinarith
+      · unfold l; rw [← mul_div_assoc, lt_div_iff₀ (by linarith)]; nlinarith
+  have hG : IsDegreeRealization R fun z ↦ G z := by
+    refine ⟨_, _, H.star l.toNNReal (by simpa), fun z h ↦ ?_⟩
+    simp only [G' h, BoundedMeasurableProfile.add, NNReal.coe_add, excess_add_shortfall_sq _ h]
+    simp [f, const, nodePairingScore, hl.le]
+  refine ⟨.const _ (v μ) + ((v ν - v μ) / G ν) • G,
+    H.representable_add (H.representable_const (v μ)) (H.representable_real_smul _ hG), ?_, ?_⟩
+  · simp [(hz hμ).2 rfl]
+  · by_cases e : G ν = 0
+    · simp [(hz hν).1 e]
+    simp [e]
 theorem valuation_limit_comparison {m : Measure ℝ} [IsFiniteMeasure m]
     (h : m (Ico 1 (p : ℝ))ᶜ = 0) (γ : BoundedMeasurableProfile (p := p)) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ d', R δ d' ∧ ∫ μ, (γ.1 μ - (δ.1 μ - d'.1 μ : ℝ)) ^ 2 ∂m < ε := by
@@ -761,6 +686,7 @@ noncomputable section
 namespace Shukta.DigitFiltrations
 variable {p : ℕ} [Fact p.Prime]
 open RoundingMeasureAnalysis Set
+-- @[keep_shukta_api]
 theorem measure_eq_of_rounding_energies {m m' : Measure ℝ} [IsFiniteMeasure m] [IsFiniteMeasure m']
     (h : m (Ico 1 (p : ℝ))ᶜ = 0) (h' : m' (Ico 1 (p : ℝ))ᶜ = 0)
     (e : ∀ l : ℝ≥0, 0 < l → (BoundedMeasurableProfile.const (p := p) l).profileRoundingEnergy m =
@@ -775,8 +701,13 @@ theorem countable_nonregular_rounding_levels (m : Measure ℝ) [IsFiniteMeasure 
   rcases eq_zero_or_pos l with rfl | h0
   · exact .inl rfl
   refine .inr (mem_iUnion.2 (not_forall_not.1 fun hn ↦ hl ⟨h0,
-    measure_mono_null (rounding_fixed_bases_subset_zpow (NNReal.coe_pos.2 h0))
+    measure_mono_null (t := ⋃ n : ℤ, {(l : ℝ) * (p : ℝ) ^ n}) ?_
       (measure_iUnion_null fun n ↦ by simpa using hn n)⟩))
+  intro μ (hμ : BoundedMeasurableProfile.roundUpGeometric p l μ = l)
+  rw [BoundedMeasurableProfile.roundUpGeometric, ite_eq_right (NNReal.coe_pos.2 h0).ne'] at hμ
+  refine mem_iUnion.2 ⟨-⌈Real.logb p (l / μ)⌉, ?_⟩
+  rwa [mem_singleton_iff, zpow_neg,
+    eq_mul_inv_iff_mul_eq₀ (zpow_ne_zero _ (one_pos.trans BoundedMeasurableProfile.one_lt_prime_real).ne')]
 
 open BoundedMeasurableProfile in
 theorem tendsto_integral_rounding_second_diff (m : Measure ℝ) [IsFiniteMeasure m] (h : m (Ico 1 (p : ℝ))ᶜ = 0)
@@ -797,12 +728,41 @@ theorem tendsto_integral_rounding_second_diff (m : Measure ℝ) [IsFiniteMeasure
     (integrable_const _) (by
       filter_upwards [ae_iff.2 (by simpa using hl.2 : m {μ | ¬roundUpGeometric p l μ ≠ l} = 0),
         ae_iff.2 h] with μ hk hμ
-      exact tendsto_rounding_second_diff_quotient hl.1 _ (one_pos.trans_le hμ.1) hk)
+      have hμ := one_pos.trans_le hμ.1
+      have hl := hl.1
+      have ht := NNReal.coe_pos.2 hl
+      have event : ∀ᶠ s in 𝓝 (l : ℝ), roundUpGeometric p s μ = roundUpGeometric p l μ := by
+        have hp : (0 : ℝ) < p := one_pos.trans one_lt_prime_real
+        obtain ⟨h1, h2⟩ := round_up_mem_Ico_mul_prime ht hμ (p := p)
+        filter_upwards [Ioo_mem_nhds ((div_lt_iff₀ hp).2 (by linarith)) (h1.lt_of_ne' hk)] with s hs
+        have h0 := (div_pos (ht.trans_le h1) hp).trans hs.1
+        have := (div_lt_iff₀ hp).1 hs.1
+        rw [roundUpGeometric.eq_def p l, ite_eq_right ht.ne'] at hs this ⊢
+        exact round_up_eq_of_geometric_window h0 hμ ⟨hs.2.le, by linarith⟩
+      set g := γ.1 μ
+      have T (f : ℝ≥0 → ℝ≥0) (hf : Continuous f) (h0 : f 0 = l) :=
+        ((NNReal.continuous_coe.comp hf).tendsto' 0 l (by simp [h0])).eventually
+          event
+      have hs : ∀ᶠ ε : ℝ≥0 in 𝓝 0, ε * g < l :=
+        ((continuous_id.mul continuous_const).tendsto' 0 0 (by simp)).eventually (gt_mem_nhds hl)
+      have hq := ((continuous_const.mul NNReal.continuous_coe).tendsto' 0 0
+        (by simp) : Tendsto (fun ε : ℝ≥0 ↦ ((p : ℝ) + 1) ^ 2 * g ^ 2 * ε) (𝓝 0) (𝓝 0))
+      refine (hq.mono_left nhdsWithin_le_nhds).congr' ?_
+      filter_upwards [nhdsWithin_le_nhds (T (l + · * g) (by fun_prop) (by simp)),
+        nhdsWithin_le_nhds (T (l - · * g) (by fun_prop) (by simp)), nhdsWithin_le_nhds hs,
+        self_mem_nhdsWithin] with ε h1 h2 hs hε
+      dsimp only [Function.comp_apply] at h1 h2
+      simp only [Pi.mul_apply, roundingSecondDifferenceQuotient, RoundingMeasureAnalysis.nodePairingScore, sq_abs]
+      rw [h1, h2, NNReal.coe_sub hs.le, NNReal.coe_add, NNReal.coe_mul]
+      field_simp [(NNReal.coe_pos.2 hε).ne']
+      ring)
   rw [integral_zero] at hlim
   refine hlim.congr fun ε ↦ ?_
-  simp only [rounding_deviation_measurable]
+  simp only [RoundingMeasureAnalysis.nodePairingScore, sq_abs] at I
+  simp only [profileRoundingEnergy]
   rw [← integral_add, ← integral_const_mul, ← integral_sub, ← integral_div]
-  · rfl
+  · simp only [roundingSecondDifferenceQuotient, RoundingMeasureAnalysis.nodePairingScore, sq_abs]
+    rfl
   all_goals first | exact I _ | exact (I _).const_mul 2 | exact (I _).add (I _)
 
 end Shukta.DigitFiltrations
@@ -859,7 +819,9 @@ theorem profile_pair_conv_two_dirs_eq_excess (hst : s ≠ t) (hThirdDirectionNe 
       show ∀ x y : ℝ, x - y - (max (x-y) 0 - max (y-x) 0) = 0 by intros; grind]
   have c := (B.compat_of_isDominated (γ.subNonnegativeProfile g') (g'.subNonnegativeProfile γ)).cross_pairing_eq_zero_of_orthogonal (by
     rw [B.cone_pairing_eq_joint_moment]
-    exact integral_eq_zero_of_ae (.of_forall fun μ ↦ by rcases le_total (γ.1 μ) (g'.1 μ) with le | le <;> simp [BoundedMeasurableProfile.subNonnegativeProfile, tsub_eq_zero_of_le le]))
+    exact integral_eq_zero_of_ae (.of_forall fun μ ↦ by
+      simp [BoundedMeasurableProfile.subNonnegativeProfile, ← NNReal.coe_mul,
+        BoundedMeasurableProfile.shortfall_mul_excess_eq_zero]))
   have par := (congrArg₂ (· + ·) (c s t) (c s u)).trans (add_zero 0)
   rw [e _ hst, e _ hThirdDirectionNe, profilePairConvolution, profilePairConvolution,
     FlatLocus.box_translate_cancel_opposites (projective_point_filtrations_opposite _ htu) par par, ← one_add_one_eq_two, ← smul_box_smul_same,
@@ -877,47 +839,18 @@ theorem exists_act_normalized_vector_and_dual {d} {φ : DigitCovector p} (hφ : 
     fun i j ↦ by simp [Subsingleton.elim i j, inv_mul_cancel₀ hd]).imp fun _ hg ↦ hg 0
 /-- A closed set stable under scaling and convolution contains the first coordinate pair if it contains all sufficiently late swapped projective lines. -/
 theorem basis_pair_mem_cone_of_tail_lines (Y : ProjectiveDigitRealization a) {𝒦} (hc : IsClosed 𝒦)
-    (hs : ∀ (c : ℝ≥0), ∀ x ∈ 𝒦, c • x ∈ 𝒦) (hb : ∀ x ∈ 𝒦, ∀ y ∈ 𝒦, x ⊞₂ y ∈ 𝒦) (n : ℕ)
-    (h : ∀ l > n, ∀ s, a.actOnFiltration2 (finitaryBasisSwap p 1 l) (Y.projectivePointFiltration s) ∈ 𝒦) :
+    (hs : ∀ (c : ℝ≥0), ∀ x ∈ 𝒦, c • x ∈ 𝒦) (hb : ∀ x ∈ 𝒦, ∀ y ∈ 𝒦, x ⊞₂ y ∈ 𝒦)
+    (h : ∀ᶠ l in atTop, ∀ s, a.actOnFiltration2 (finitaryBasisSwap p 1 l) (Y.projectivePointFiltration s) ∈ 𝒦) :
     Y.f 0 ∈ 𝒦 ∧ Y.h 0 ∈ 𝒦 := by
+  obtain ⟨n, h⟩ := eventually_atTop.1 h
   obtain ⟨t0, t1⟩ := tendsto_point_swap_averages Y n
-  have sumThresholdSup : ∀ y : M.F, (1 / 2 : ℝ≥0) • y ∈ 𝒦 → y ∈ 𝒦 := fun y hy ↦ by
+  have half {y : M.F} (hy : (1 / 2 : ℝ≥0) • y ∈ 𝒦) : y ∈ 𝒦 := by
     simpa [_root_.smul_smul] using hs 2 _ hy
-  refine ⟨sumThresholdSup _ (hc.mem_of_tendsto t0 ?_), sumThresholdSup _ (hc.mem_of_tendsto t1 ?_)⟩ <;>
+  refine ⟨half (hc.mem_of_tendsto t0 ?_), half (hc.mem_of_tendsto t1 ?_)⟩ <;>
     exact .of_forall fun k ↦ by
       rw [inductive_mean_eq_smul_iterated_box]
       apply hs
       exact (k + 1).rec (by simpa [iteratedBoxSum] using hs 0 _ (h (n + 1) (by omega) .infty)) fun k ih ↦ hb _ ih _ (h _ (by omega) _)
-theorem cross_pairing_eq_zero_of_orthogonal (X : ProjectiveDigitRealization a) (g : finitaryDigitAutomorphisms p) {u : M.F}
-    (h : ∀ s t, s ≠ t → conePairing u (X.F (g.1 (projectiveDigitVector s))) + conePairing u (X.H (contragredientAction g (projectiveDigitCovector t))) = 0) (s) :
-    conePairing u (a.actOnFiltration2 g (X.projectivePointFiltration s)) = 0 := by
-  have pair : ∀ s t, s ≠ t → conePairing u (a.actOnFiltration2 g (X.projectivePointFiltration s)) + conePairing u (a.actOnFiltration2 g (X.projectivePointFiltration t)) = 0 :=
-    fun s t hst ↦ by
-    refine le_antisymm (pairing_sum_nonpos_of_box_eq_zero (by rw [← filtration_action_convolution, X.projective_point_filtrations_opposite hst]; exact map_filtration_zero _ _) u) ?_
-    simp only [act_projective_midpoint_eq, cone_pairing_smul_right]
-    push_cast
-    have hp := fun s ↦ pairing_sum_le_pairing_box u (X.F (g.1 (projectiveDigitVector s))) (X.H (contragredientAction g (projectiveDigitCovector s)))
-    linarith [h s t hst, h t s hst.symm, hp s, hp t]
-  obtain ⟨t, w, h1, h2, h3⟩ := exists_two_other_projective_points s
-  linarith [pair s t h1, pair s w h2, pair t w h3]
-theorem exists_translate_dist_sq_eq_two_norm_sq (g : finitaryDigitAutomorphisms p) {n} (hn : ∀ i < n, contragredientAction g (coordinateCovector p 0) (e p i) = 0) :
-    ∃ N, ∀ l > N, ∀ s, ∀ i < n, contragredientAction (g * finitaryBasisSwap p 1 l) (projectiveDigitCovector s) (e p i) = 0 := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 ((finitaryDigitAutomorphisms.eventually_fixes_coordinate_covectors g).and (eventually_gt_atTop n))
-  refine ⟨N, fun l hl s i hi ↦ ?_⟩
-  obtain ⟨hg, hln⟩ := hN l hl.le
-  have c0 : contragredientAction g (contragredientAction (finitaryBasisSwap p 1 l) (coordinateCovector p 0)) (e p i) = 0 := by
-    rw [finitaryBasisSwap, finitary_perm_action_coordinate_covector, Equiv.swap_apply_of_ne_of_ne zero_ne_one (by omega)]
-    exact hn i hi
-  have c1 : contragredientAction g (contragredientAction (finitaryBasisSwap p 1 l) (coordinateCovector p 1)) (e p i) = 0 := by
-    rw [finitaryBasisSwap, finitary_perm_action_coordinate_covector, Equiv.swap_apply_left, hg, coordinate_covector_apply_basis]
-    exact if_neg (by omega)
-  change contragredientAction g (contragredientAction (finitaryBasisSwap p 1 l) (projectiveDigitCovector s)) (e p i) = 0
-  induction s using OnePoint.rec with
-  | infty => exact c0
-  | coe c =>
-    simp only [projectiveDigitCovector, contragredientAction, LinearMap.sub_comp, LinearMap.smul_comp, LinearMap.sub_apply,
-      LinearMap.smul_apply] at c0 c1 ⊢
-    rw [c0, c1, _root_.smul_zero, sub_zero]
 variable (i : EquivariantRankEmbedding a b)
 theorem act_mem_filtration_embedding_range {z} (h : z ∈ Set.range i.actOnFiltration2) g :
     b.actOnFiltration2 g z ∈ Set.range i.actOnFiltration2 := by
@@ -928,13 +861,12 @@ include hf hh in
 /-- Pulls back the primal and dual families through the embedding when their base coordinates lie in its image. -/
 theorem is_projective_pair_of_inv_embedding :
     IsProjectiveDigitRealization a (fun v ↦ invFun i.actOnFiltration2 (Y.F v)) fun φ ↦ invFun i.actOnFiltration2 (Y.H φ) := by
-  have F' : ∀ {v}, v ≠ 0 → i.actOnFiltration2 (invFun i.actOnFiltration2 (Y.F v)) = Y.F v := fun {v} hv ↦ invFun_eq (by
-    obtain ⟨j, hj : coordinateCovector p j v ≠ 0⟩ := Finsupp.ne_iff.1 hv
-    obtain ⟨g, hg, -⟩ := exists_act_normalized_vector_and_dual (coordinate_covector_is_finite j) hj
+  have F' {v} (hv : v ≠ 0) : i.actOnFiltration2 (invFun i.actOnFiltration2 (Y.F v)) = Y.F v := invFun_eq (by
+    obtain ⟨g, hg⟩ := EquivariantFiltrationGeometry.exists_renaming_weightedCopies_move hv
     have := act_mem_filtration_embedding_range i hf g
-    rwa [Y.vector_equivariant g _ (digit_basis_vector_ne_zero 0), hg, Y.vector_smul_invariant _ _ (inv_ne_zero hj)] at this)
-  have H' : ∀ {φ}, IsFiniteNonzeroCovector p φ → i.actOnFiltration2 (invFun i.actOnFiltration2 (Y.H φ)) = Y.H φ := fun hφ ↦ invFun_eq (by
-    obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hφ.1
+    rwa [Y.vector_equivariant g _ (digit_basis_vector_ne_zero 0), hg] at this)
+  have H' {φ} (hφ : IsFiniteNonzeroCovector p φ) : i.actOnFiltration2 (invFun i.actOnFiltration2 (Y.H φ)) = Y.H φ := invFun_eq (by
+    obtain ⟨v, hv⟩ := ProjectivePlanePairs.exists_covector_apply_ne_zero hφ
     obtain ⟨g, -, hg⟩ := exists_act_normalized_vector_and_dual hφ hv
     have := act_mem_filtration_embedding_range i hh g
     rw [Y.covector_equivariant g _ (coordinate_covector_is_finite 0)] at this
@@ -942,9 +874,6 @@ theorem is_projective_pair_of_inv_embedding :
   have inj := (isometry_equivariant_embedding i).injective
   have pair := inner_embedding_eq i
   have rev : ∀ {x y}, IsOppositeFiltration (i.actOnFiltration2 x) (i.actOnFiltration2 y) → IsOppositeFiltration x y := (opposite_map_filtration _ _).1
-  have e2 : e p 0 + e p 1 ≠ 0 := fun h ↦ by simpa using congrArg (coordinateCovector p 0) h
-  have s2 : IsFiniteNonzeroCovector p (coordinateCovector p 0 + coordinateCovector p 1) := by
-    rw [← coordinate_dual_basis, ← coordinate_dual_basis, ← coordinate_dual_add]; exact coordinate_dual_is_finite_of_ne_zero e2
   refine ⟨fun g v hv ↦ inj (by
       rw [i.filtration_map_commutes_with_action, F' hv, F' (g.1.map_ne_zero_iff.2 hv), Y.vector_equivariant g v hv]),
     fun g φ hφ ↦ inj (by
@@ -953,8 +882,8 @@ theorem is_projective_pair_of_inv_embedding :
     fun c φ hc ↦ congrArg _ (Y.covector_smul_invariant c φ hc),
     (mean_embedding_eq i _).symm.trans ?_, rev ?_,
     (pair _ _).symm.trans ?_, (pair _ _).symm.trans ?_, (pair _ _).symm.trans ?_, inj ?_, inj ?_⟩
-  all_goals simp only [embedding_filtration_box, F' (digit_basis_vector_ne_zero 0), F' (digit_basis_vector_ne_zero 1), F' e2, H' (coordinate_covector_is_finite 0),
-    H' (coordinate_covector_is_finite 1), H' s2, Y.mean, Y.opposite_pairs, Y.basis_vector_pairing_zero, Y.basis_vector_dual_pairing_zero, Y.basis_dual_pairing_zero, Y.vector_basis_shear_box, Y.dual_basis_shear_box]
+  all_goals simp only [embedding_filtration_box, F' (digit_basis_vector_ne_zero 0), F' (digit_basis_vector_ne_zero 1), F' DigitRealizationLemmas.first_two_digit_basis_add_ne_zero, H' (coordinate_covector_is_finite 0),
+    H' (coordinate_covector_is_finite 1), H' DigitRealizationLemmas.is_finite_covector_add_first_two, Y.mean, Y.opposite_pairs, Y.basis_vector_pairing_zero, Y.basis_vector_dual_pairing_zero, Y.basis_dual_pairing_zero, Y.vector_basis_shear_box, Y.dual_basis_shear_box]
 end Shukta.DigitFiltrations.ConfigurationDescent
 namespace Shukta.DigitFiltrations
 open MetricCone CompleteCAT0Space ProjectiveComparison ConfigurationDescent ConfigurationSpectrum
@@ -1009,11 +938,6 @@ theorem profile_pair_mem_closed_conv_cone {p : ℕ} [Fact p.Prime] [Infinite K] 
     simp [BoundedMeasurableProfile.const]  <;>
     linarith [sq_nonneg ε, mono (Measure.le_add_right le_rfl), mono (Measure.le_add_left le_rfl)]
 
-theorem specialFiberDigitFiltration 𝒦 (hc : IsClosed 𝒦) (hs : ∀ (c : ℝ≥0), ∀ x ∈ 𝒦, c • x ∈ 𝒦)
-    (hb : ∀ x ∈ 𝒦, ∀ y ∈ 𝒦, x ⊞₂ y ∈ 𝒦) (hl : ∀ s, X.projectivePointFiltration s ∈ 𝒦)
-    (hf : ∀ l s, X.star l (primePointEmbedding p s) ∈ 𝒦) (γ s) : (B.filtrationEntropyProfile γ).projectivePointFiltration s ∈ 𝒦 :=
-  profile_pair_mem_closed_conv_cone hM hM B B _ (hc.preimage continuous_fst) (fun c x hx ↦ hs c x.1 hx)
-    (fun _ hx _ hy ↦ hb _ hx _ hy) hl hf γ s
 
 open ValuedFiltration LinearEquiv in
 /-- Compatibility of a subspace with the specified tail pairs forces orthogonality to both coordinate filtrations of each represented profile. -/
@@ -1024,23 +948,50 @@ theorem profile_coords_orthogonal_of_tail_compat (n : ℕ) (S : M.Sub Unit)
     conePairing (unitStep S) ((B.filtrationEntropyProfile γ).F d) = 0 ∧ conePairing (unitStep S) ((B.filtrationEntropyProfile γ).H φ) = 0 := by
   set Y := B.filtrationEntropyProfile γ
   obtain ⟨g, hg₁, hg₂⟩ := exists_act_normalized_vector_and_dual hφ hd
-  obtain ⟨N, hN⟩ := exists_translate_dist_sq_eq_two_norm_sq g (n := n) (hg₂ ▸ hn)
   have hs (u : M.F) (c : ℝ≥0) z (hz : 0 ≤ conePairing z u) : 0 ≤ conePairing (c • z) u := by
     rw [cone_pairing_smul_left]; exact mul_nonneg c.2 hz
   have hb (u z : M.F) (hz : 0 ≤ conePairing z u) w (hw : 0 ≤ conePairing w u) : 0 ≤ conePairing (z ⊞₂ w) u :=
     (add_nonneg hz hw).trans (by simpa only [cone_pairing_comm u] using pairing_sum_le_pairing_box u z w)
   obtain ⟨hF, hH⟩ := basis_pair_mem_cone_of_tail_lines Y
-    (closed_convex_pairing_nonneg (a.actOnFiltration2 g⁻¹ (unitStep S))).1 (hs _) (hb _) N fun l hl s ↦ by
+    (closed_convex_pairing_nonneg (a.actOnFiltration2 g⁻¹ (unitStep S))).1 (hs _) (hb _) (by
+      filter_upwards [finitaryDigitAutomorphisms.eventually_fixes_coordinate_covectors g,
+        eventually_gt_atTop n] with l hg hln s
+      have hN (t : OnePoint (ZMod p)) i (hi : i < n) :
+          contragredientAction (g * finitaryBasisSwap p 1 l) (projectiveDigitCovector t) (e p i) = 0 := by
+        let v := (g * finitaryBasisSwap p 1 l).1.symm (e p i)
+        have f j : coordinateCovector p j v =
+            contragredientAction g (coordinateCovector p (Equiv.swap 1 l j)) (e p i) := rfl
+        change projectiveDigitCovector t v = 0
+        cases t <;> simp [projectiveDigitCovector, f, Equiv.swap_apply_of_ne_of_ne zero_ne_one
+          (show 0 ≠ l by omega), hg, hg₂, hn i hi, show l ≠ i by omega]
       change 0 ≤ conePairing _ _
       rw [inner_prod_map_eq, ← SubspaceSystemAction.filtration_action_mul2, ← mul_inv_rev]
       suffices k : ∀ t, 0 ≤ conePairing (X.projectivePointFiltration t)
           (a.actOnFiltration2 (g * finitaryBasisSwap p 1 l)⁻¹ (unitStep S)) from
-        specialFiberDigitFiltration hM B _ (closed_convex_pairing_nonneg _).1 (hs _) (hb _) k
+        profile_pair_mem_closed_conv_cone hM hM B B _
+          ((closed_convex_pairing_nonneg _).1.preimage continuous_fst)
+          (fun c x hx ↦ hs _ c x.1 hx) (fun _ hx _ hy ↦ hb _ _ hx _ hy) k
           (fun l t ↦ le_trans (Finset.sum_nonneg fun v _ ↦ hs _ l _ (k _)) (sum_pairing_le_projective_conv ..)) γ s
       intro s
-      rw [← inner_prod_map_eq, cone_pairing_comm]; exact (cross_pairing_eq_zero_of_orthogonal X _ (fun s t hst ↦
-      h _ _ ((projective_covector_is_finite t).contragredientAction _) (hN l hl t) (by
-        rw [LinearMap.comp_apply, coe_coe, symm_apply_apply]; exact mt projective_covector_eval_eq_zero_iff.1 hst.symm)) s).ge
+      rw [← inner_prod_map_eq, cone_pairing_comm]
+      let G := g * finitaryBasisSwap p 1 l
+      let u := unitStep S
+      have H (s t) (hst : s ≠ t) : conePairing u (X.F (G.1 (projectiveDigitVector s))) +
+          conePairing u (X.H (contragredientAction G (projectiveDigitCovector t))) = 0 :=
+        h _ _ ((projective_covector_is_finite t).contragredientAction _) (hN t) (by
+          rw [LinearMap.comp_apply, coe_coe, symm_apply_apply]
+          exact mt projective_covector_eval_eq_zero_iff.1 hst.symm)
+      let f s := conePairing u (a.actOnFiltration2 G (X.projectivePointFiltration s))
+      have pair (s t) (hst : s ≠ t) : f s + f t = 0 := by
+        unfold f
+        refine le_antisymm (pairing_sum_nonpos_of_box_eq_zero (by rw [← filtration_action_convolution, X.projective_point_filtrations_opposite hst]; exact map_filtration_zero _ _) u) ?_
+        simp only [act_projective_midpoint_eq, cone_pairing_smul_right]
+        push_cast
+        have hp := fun s ↦ pairing_sum_le_pairing_box u (X.F (G.1 (projectiveDigitVector s))) (X.H (contragredientAction G (projectiveDigitCovector s)))
+        linarith [H s t hst, H t s hst.symm, hp s, hp t]
+      obtain ⟨t, w, h1, h2, h3⟩ := exists_two_other_projective_points s
+      change 0 ≤ f s
+      linarith [pair s t h1, pair s w h2, pair t w h3])
   have hEquivariantPointFormula : a.actOnFiltration2 g (Y.f 0) = Y.F d := by
     rw [← Y.vector_smul_invariant _ d (inv_ne_zero hd), ← hg₁]; exact Y.vector_equivariant g _ (digit_basis_vector_ne_zero 0)
   have hEvaluationRewrite : a.actOnFiltration2 g (Y.h 0) = Y.H φ := hg₂ ▸ Y.covector_equivariant g _ (coordinate_covector_is_finite 0)
@@ -1060,24 +1011,24 @@ theorem ProfileRepresentation.hom_preserves_generated_subspace [IsAlgClosed K] (
     rintro _ ⟨x, rfl⟩; exact ⟨_, map_filtration_smul _ _ c x⟩
   have hb : ∀ z ∈ range i.actOnFiltration2, ∀ w ∈ range i.actOnFiltration2, z ⊞₂ w ∈ range i.actOnFiltration2 := by
     rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩; exact ⟨_, map_filtration_convolution _ _ x y⟩
-  choose hf hh using fun γ ↦ basis_pair_mem_cone_of_tail_lines _ hc hs hb 0
-    fun _ _ s ↦ act_mem_filtration_embedding_range i (specialFiberDigitFiltration hN B _ hc hs hb
+  choose hf hh using fun γ ↦ basis_pair_mem_cone_of_tail_lines _ hc hs hb
+    <| .of_forall fun _ s ↦ act_mem_filtration_embedding_range i (profile_pair_mem_closed_conv_cone hN hN B B _
+      (hc.preimage continuous_fst) (fun c x hx ↦ hs c x.1 hx) (fun _ hx _ hy ↦ hb _ hx _ hy)
       (fun s ↦ ⟨_, (map_embedding_projective_point i X s).symm⟩) (fun l s ↦ ⟨_, (star_embedding_eq hM i X l _).symm⟩) γ s) _
   let P γ := (is_projective_pair_of_inv_embedding i (hf γ) (hh γ)).linearProductPullback
-  have inj : ∀ {Y Z : ProjectiveDigitRealization a}, (Y.mapAlongEmbedding i).Eqv (Z.mapAlongEmbedding i) → Y.Eqv Z := fun h ↦
+  have inj {Y Z : ProjectiveDigitRealization a} (h : (Y.mapAlongEmbedding i).Eqv (Z.mapAlongEmbedding i)) : Y.Eqv Z :=
     ⟨iso.injective h.1, iso.injective h.2⟩
-  have hObjectiveNonneg : ∀ γ, i.actOnFiltration2 ((P γ).f 0) = (B.filtrationEntropyProfile γ).f 0 := fun γ ↦ invFun_eq (hf γ)
-  have h0 : ∀ γ, i.actOnFiltration2 ((P γ).h 0) = (B.filtrationEntropyProfile γ).h 0 := fun γ ↦ invFun_eq (hh γ)
-  have hP' : ∀ γ, (B.filtrationEntropyProfile γ).Eqv ((P γ).mapAlongEmbedding i) := fun γ ↦ ⟨(hObjectiveNonneg γ).symm, (h0 γ).symm⟩
+  have hP' (γ) : (B.filtrationEntropyProfile γ).Eqv ((P γ).mapAlongEmbedding i) :=
+    ⟨(invFun_eq (hf γ)).symm, (invFun_eq (hh γ)).symm⟩
   refine ⟨⟨B.m, B.fin, B.supp, P, fun γ g' sumProfile e ↦ ?_, fun c γ g' e ↦ inj ?_,
-    fun γ g' ↦ (EquivariantEmbeddingLemmas.inner_embedding_eq i _ _).symm.trans ((congrArg₂ conePairing (hObjectiveNonneg γ) (hObjectiveNonneg g')).trans (B.cone_pairing_eq_joint_moment γ g')),
+    fun γ g' ↦ (EquivariantEmbeddingLemmas.inner_embedding_eq i _ _).symm.trans
+      ((congrArg₂ conePairing (hP' γ).1.symm (hP' g').1.symm).trans (B.cone_pairing_eq_joint_moment γ g')),
     inj (configuration_eqv_trans (configuration_eqv_symm (hP' _)) B.one),
     fun I γ e ↦ (is_sharp_star_embedding_iff hM i).1 ((B.indicator_profile_is_flat I γ e).congr hN (hP' γ))⟩⟩
-  · have s := B.add γ g' sumProfile e
-    refine ⟨(map_embedding_compatible_iff i).1 (s.1.congr (hP' γ) (hP' g')), iso.injective ?_,
-      iso.injective ?_⟩
-    · simpa only [EquivariantEmbeddingLemmas.embedding_filtration_box, hObjectiveNonneg] using s.2.1
-    · simpa only [EquivariantEmbeddingLemmas.embedding_filtration_box, h0] using s.2.2
+  · have s := configuration_sum_congr_eqv (B.add γ g' sumProfile e) (hP' _) (hP' _) (hP' _)
+    refine ⟨(map_embedding_compatible_iff i).1 s.1, iso.injective ?_, iso.injective ?_⟩ <;>
+      rw [EquivariantEmbeddingLemmas.embedding_filtration_box]
+    exacts [s.2.1, s.2.2]
   · rw [map_embedding_smul]
     exact configuration_eqv_trans (configuration_eqv_symm (hP' g')) (configuration_eqv_trans (B.smul c γ g' e) (configuration_eqv_smul (hP' γ) c))
 
@@ -1122,19 +1073,15 @@ variable {p : ℕ} [Fact p.Prime]
 def projectiveFrameComplement : OnePoint (ZMod p) → DigitVector p
   | OnePoint.infty => e p 0
   | (_ : ZMod p) => -e p 1
-/-- Chooses the coordinate functional dual to the first vector of the frame at the specified projective direction. -/
-def frameFirstFunctional : OnePoint (ZMod p) → DigitCovector p
-  | OnePoint.infty => coordinateCovector p 1
-  | (_ : ZMod p) => coordinateCovector p 0
 theorem frame_dual_apply_complement_ne_zero (s : OnePoint (ZMod p)) : projectiveDigitCovector s (projectiveFrameComplement s) ≠ 0 := by
-  induction s using OnePoint.rec <;> simp [projectiveDigitCovector, projectiveFrameComplement]
+  cases s <;> simp [projectiveDigitCovector, projectiveFrameComplement]
 /-- Realizes the chosen frame vectors and complementary functional by one coordinate automorphism. -/
 theorem exists_projective_frame_change s :
     ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = projectiveDigitVector s ∧ g.1 (e p 1) = projectiveFrameComplement s ∧
       contragredientAction g (coordinateCovector p 1) = projectiveDigitCovector s := by
-  refine (finitaryDigitAutomorphisms.exists_finitary_map_standard_frame ![projectiveDigitVector s, projectiveFrameComplement s] ![frameFirstFunctional s, projectiveDigitCovector s]
-    ?_ ?_).imp fun g hg ↦ ⟨(hg 0).1, (hg 1).1, (hg 1).2⟩ <;> induction s using OnePoint.rec <;>
-      simp [Fin.forall_fin_two, frameFirstFunctional, coordinate_covector_is_finite, projective_covector_is_finite] <;> simp [projectiveDigitVector, projectiveFrameComplement, projectiveDigitCovector]
+  exact EquivariantFiltrationGeometry.exists_act_basis_pair_and_dual (projective_vector_ne_zero s)
+    (projective_covector_is_finite s) (projective_covector_eval_eq_zero_iff.2 rfl)
+    (by cases s <;> simp [projectiveFrameComplement, projectiveDigitCovector])
 /-- Chooses a coordinate automorphism carrying the standard basis pair to the frame at the specified direction. -/
 def projectiveFrameChange (s : OnePoint (ZMod p)) := (exists_projective_frame_change s).choose
 theorem frame_change_first_basis (s : OnePoint (ZMod p)) : (projectiveFrameChange s).1 (e p 0) = projectiveDigitVector s :=
@@ -1148,24 +1095,24 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {a : SubspaceSyst
 open ProjectiveDigitRealization
 open Set Submodule in
 theorem span_eq_projective_frame_conv (X : ProjectiveDigitRealization a) s : X.V = X.F (projectiveDigitVector s) ⊞₂ X.F (projectiveFrameComplement s) :=
-  X.vector_box_eq_of_span_eq (LinearIndependent.pair_iff.2 fun s t h ↦
-    ⟨by simpa using congrArg (coordinateCovector p 0) h, by simpa using congrArg (coordinateCovector p 1) h⟩) (by
+  by
     induction s using OnePoint.rec with
-    | infty => simp only [projectiveDigitVector, projectiveFrameComplement]; rw [pair_comm]
+    | infty => exact cone_box_comm _ _
     | coe s =>
-      simp only [projectiveDigitVector, projectiveFrameComplement]
-      apply le_antisymm <;>
-        simp only [span_le, insert_subset_iff, singleton_subset_iff, SetLike.mem_coe, mem_span_pair] <;>
-        exact ⟨⟨1, s, by module⟩, ⟨0, -1, by module⟩⟩)
+      change X.V = X.F (projectiveDigitVector s) ⊞₂ X.F (-e p 1)
+      rw [← neg_one_smul (ZMod p), X.vector_smul_invariant _ _ (by simp)]
+      exact X.vector_box_eq_of_span_eq
+        (ProjectivePlanePairs.is_biorthogonal_pair_basis zero_ne_one).indep_generated_of_disjoint_supports
+        (ProjectivePlanePairs.span_digit_basis_eq_projective s)
 theorem span_configuration_sum {X Y Z : ProjectiveDigitRealization a} (h : IsRealizationBox X Y Z) : Z.V = X.V ⊞₂ Y.V := by
-  show Z.F (e p 0) ⊞₂ Z.F (e p 1) = (X.f 0 ⊞₂ X.f 1) ⊞₂ (Y.f 0 ⊞₂ Y.f 1)
-  rw [h.F (digit_basis_vector_ne_zero 0), h.F (digit_basis_vector_ne_zero 1)]
+  simp only [V, f, h.F (digit_basis_vector_ne_zero 0), h.F (digit_basis_vector_ne_zero 1)]
   exact DigitRealizationLemmas.vector_box_interchange_of_annihilates h.1 (coordinate_covector_is_finite 0) (by simp) (digit_basis_vector_ne_zero 1) (by simp)
 theorem dist_spans_le_twice_dist_first {X Y : ProjectiveDigitRealization a} (h : AreCompatibleRealizations X Y) : dist X.V Y.V ≤ 2 * dist (X.f 0) (Y.f 0) := by
-  have hs : dist (X.F (e p 1)) (Y.F (e p 1)) = dist (X.f 0) (Y.f 0) := by
-    refine (sq_eq_sq₀ dist_nonneg dist_nonneg).1 ?_
-    rw [dist_sq_eq_norm_sq_sub_pairing, dist_sq_eq_norm_sq_sub_pairing, X.vector_realization_norm_eq (digit_basis_vector_ne_zero 1), Y.vector_realization_norm_eq (digit_basis_vector_ne_zero 1), h.vector_pairing_eq_basis_pairing (digit_basis_vector_ne_zero 1)]
-  exact (dist_box_le_sum_dist _ _ _ _).trans_eq (by rw [hs]; ring)
+  have k := digit_basis_vector_ne_zero (p := p) 1
+  refine (dist_box_le_sum_dist (X.f 0) (X.F (e p 1)) (Y.f 0) (Y.F (e p 1))).trans_eq ?_
+  rw [two_mul, add_right_inj, ← sq_eq_sq₀ dist_nonneg dist_nonneg,
+    dist_sq_eq_norm_sq_sub_pairing, dist_sq_eq_norm_sq_sub_pairing,
+    X.vector_realization_norm_eq k, Y.vector_realization_norm_eq k, h.vector_pairing_eq_basis_pairing k]
 
 end Frames
 open ProjectiveDigitRealization Finset
@@ -1182,19 +1129,16 @@ theorem preserved_profile_pairs_are_opposite : ∀ g ∈ preservedProfilePairs B
   · exact (B.filtrationEntropyProfile δ).projective_point_filtrations_opposite h
   · exact (B.filtrationEntropyProfile δ).reversed_directions_are_opposite (projective_covector_is_finite s) (frame_dual_apply_complement_ne_zero s)
   · exact (B.filtrationEntropyProfile δ).plane_filtrations_are_opposite
-theorem frame_primal_compatible_with_pair (δ ψ s) :
-    ValuedFiltration.IsSplitAlongFiltration ((B.filtrationEntropyProfile δ).F (projectiveFrameComplement s)) ((B.filtrationEntropyProfile δ).H (projectiveDigitCovector s)) ((B.filtrationEntropyProfile ψ).F (projectiveDigitVector s)) :=
-  (B.compat_of_isDominated ψ δ).vector_parallel_of_kernel_or_line (projective_covector_is_finite s) (frame_dual_apply_complement_ne_zero s) (projective_vector_ne_zero s)
-    (.inl (projective_covector_eval_eq_zero_iff.2 rfl))
 theorem span_compatible_with_preserved_pairs (ψ) : ∀ g ∈ preservedProfilePairs B, ValuedFiltration.IsSplitAlongFiltration g.1 g.2 (B.filtrationEntropyProfile ψ).V := by
   rintro _ ⟨δ, ⟨s, t, h, rfl⟩ | ⟨s, rfl⟩ | rfl⟩
   · exact (mutual_filtration_parallelism ((B.filtrationEntropyProfile δ).projective_point_filtrations_opposite h) (B.filtrationEntropyProfile ψ).plane_filtrations_are_opposite
       ((B.compat_of_isDominated δ ψ).plane_parallel_set_contains_point_data s).1 ((B.compat_of_isDominated δ ψ).plane_parallel_set_contains_point_data t).1).1
   · rw [span_eq_projective_frame_conv _ s]
+    have h := frame_dual_apply_complement_ne_zero s
+    have v {v} (hv : v ≠ 0) := (B.compat_of_isDominated ψ δ).vector_parallel_of_kernel_or_line (projective_covector_is_finite s) h hv
     exact (preserved_profile_pairs_are_opposite B _ ⟨δ, .inr (.inl ⟨s, rfl⟩)⟩).is_split_along_box
-      (frame_primal_compatible_with_pair B δ ψ s)
-      ((B.compat_of_isDominated ψ δ).vector_parallel_of_kernel_or_line (projective_covector_is_finite s) (frame_dual_apply_complement_ne_zero s) (fun h ↦ frame_dual_apply_complement_ne_zero s (by rw [h, map_zero]))
-        (.inr ⟨1, (one_smul _ _).symm⟩))
+      (v (projective_vector_ne_zero s) (.inl (projective_covector_eval_eq_zero_iff.2 rfl)))
+      (v (fun e ↦ h (by rw [e, map_zero])) (.inr ⟨1, (one_smul _ _).symm⟩))
   · have k := (B.compat_of_isDominated ψ δ).plane_parallel_set_contains_point_data
     exact (B.filtrationEntropyProfile δ).plane_filtrations_are_opposite.is_split_along_box (by simpa only [ProjectiveComparison.standard_line_zero_eq_basis] using (k (0 : ZMod p)).2.1)
       (k OnePoint.infty).2.1
@@ -1202,18 +1146,30 @@ theorem span_compatible_with_preserved_pairs (ψ) : ∀ g ∈ preservedProfilePa
 def IsFrameOrthogonal (z : OnePoint (ZMod p) → M.F) :=
   ∀ δ s, conePairing (z s) ((B.filtrationEntropyProfile δ).F (projectiveFrameComplement s)) = 0 ∧ conePairing (z s) ((B.filtrationEntropyProfile δ).H (projectiveDigitCovector s)) = 0
 variable {B} {z : OnePoint (ZMod p) → M.F}
-theorem IsFrameOrthogonal.pairwise_split (hz : IsFrameOrthogonal B z) (δ s) :
-    ValuedFiltration.IsSplitAlongFiltration ((B.filtrationEntropyProfile δ).F (projectiveFrameComplement s)) ((B.filtrationEntropyProfile δ).H (projectiveDigitCovector s)) (z s) :=
-  ((preserved_profile_pairs_are_opposite B _ ⟨δ, .inr (.inl ⟨s, rfl⟩)⟩).is_split_along_iff_pairing_sum_zero _).2
-    (by simp [hz δ s])
+theorem IsFrameOrthogonal.pairwise_split (hz : IsFrameOrthogonal B z)
+    (σ : OppositePairExtension (preservedProfilePairs B)) (ψ s) :
+    let Y := B.filtrationEntropyProfile ψ
+    let f x := conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 x)
+    let v := Y.F (projectiveDigitVector s)
+    f Y.V = f v ∧ f (Y.projectivePointFiltration s) = f v / 2 := by
+  dsimp only
+  have o := σ.opposite_pairs (_, _) ⟨ψ, .inr (.inl ⟨s, rfl⟩)⟩
+  have hv := map_parallel_and_pairing_eq σ.d o ((B.compat_of_isDominated ψ ψ).vector_parallel_of_kernel_or_line
+    (projective_covector_is_finite s) (frame_dual_apply_complement_ne_zero s) (projective_vector_ne_zero s)
+    (.inl (projective_covector_eval_eq_zero_iff.2 rfl)))
+  have hw := map_parallel_and_pairing_eq σ.d o
+    (((is_opposite_of_map_is_opposite σ.d o).is_split_along_iff_pairing_sum_zero (z s)).2 (by simp [hz ψ s]))
+  have v := o.is_split_along_iff_flat_locus.1 hv.1
+  have w := o.is_split_along_iff_flat_locus.1 hw.1
+  rw [span_eq_projective_frame_conv _ s, σ.d.filtration_action_convolution hv.2.1,
+    FlatLocus.pairing_sum_le_pairing_box o v w, hw.2.1, (hz ψ s).1,
+    projectivePointFiltration, rank_morphism_map_smul, cone_pairing_smul_right, σ.d.filtration_action_convolution hv.2.2,
+    FlatLocus.pairing_sum_le_pairing_box o.symm v.symm w.symm, hw.2.2, (hz ψ s).2]
+  simp [div_eq_mul_inv, mul_comm]
 theorem IsFrameOrthogonal.line_pairing_direction_and_compat (hz : IsFrameOrthogonal B z) (σ : OppositePairExtension (preservedProfilePairs B)) (ψ s) :
     conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 (B.filtrationEntropyProfile ψ).V) =
-      conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 ((B.filtrationEntropyProfile ψ).F (projectiveDigitVector s))) := by
-  have o := σ.opposite_pairs (_, _) ⟨ψ, .inr (.inl ⟨s, rfl⟩)⟩
-  have hv := map_parallel_and_pairing_eq σ.d o (frame_primal_compatible_with_pair B ψ ψ s)
-  have hw := map_parallel_and_pairing_eq σ.d o (hz.pairwise_split ψ s)
-  rw [span_eq_projective_frame_conv _ s, σ.d.filtration_action_convolution hv.2.1,
-    FlatLocus.pairing_sum_le_pairing_box o (o.is_split_along_iff_flat_locus.1 hv.1) (o.is_split_along_iff_flat_locus.1 hw.1), hw.2.1, (hz ψ s).1, add_zero]
+      conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 ((B.filtrationEntropyProfile ψ).F (projectiveDigitVector s))) :=
+  (hz.pairwise_split σ ψ s).1
 /-- Sums the pairings of the mapped direction filtrations with the image of the profile span. -/
 def sumExtendedSpanPairings (z : OnePoint (ZMod p) → M.F) (σ : OppositePairExtension (preservedProfilePairs B)) (ψ : BoundedMeasurableProfile (p := p)) :=
   ∑ s, conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 (B.filtrationEntropyProfile ψ).V)
@@ -1235,15 +1191,13 @@ theorem IsFrameOrthogonal.line_norm_sq_le_sum_sq_sub_pairings [IsAlgClosed K] (h
   have hk : ((p : ℝ) + 1) * c = 2 := by rw [hc]; push_cast; field_simp
   have hd (s) : dist (F (z s)) (c • F (Y.projectivePointFiltration s)) ^ 2 ≤ radialNorm (z s) ^ 2 +
       c ^ 2 * (radialNorm (Y.f 0) ^ 2 / 2) - c * conePairing (F (z s)) (F Y.V) := by
-    have o := σ.opposite_pairs (_, _) ⟨u, .inr (.inl ⟨s, rfl⟩)⟩
-    have hv := map_parallel_and_pairing_eq σ.d o (frame_primal_compatible_with_pair B u u s)
-    have hw := map_parallel_and_pairing_eq σ.d o (hz.pairwise_split u s)
+    have h := hz.pairwise_split σ u s
+    dsimp only at h
     unfold F Y
-    rw [dist_sq_eq_norm_sq_sub_pairing, radial_norm_smul, rank_morphism_filtration_norm, rank_morphism_filtration_norm, cone_pairing_smul_right, mul_pow, midpoint_norm_sq,
-      hz.line_pairing_direction_and_compat σ u s, projectivePointFiltration, rank_morphism_map_smul, cone_pairing_smul_right,
-      σ.d.filtration_action_convolution hv.2.2,
-      FlatLocus.pairing_sum_le_pairing_box o.symm (o.is_split_along_iff_flat_locus.1 hv.1).symm (o.is_split_along_iff_flat_locus.1 hw.1).symm, hw.2.2, (hz u s).2]
-    push_cast; linarith
+    rw [dist_sq_eq_norm_sq_sub_pairing, radial_norm_smul, rank_morphism_filtration_norm,
+      rank_morphism_filtration_norm, cone_pairing_smul_right, mul_pow, midpoint_norm_sq,
+      h.1, h.2]
+    linarith
   have h4 := ((pow_le_pow_left₀ (radial_norm_nonneg _) ((projective_line_norm_le_reduction hM σ.d z).trans h2) 2).trans sq_sum_le_card_mul_sum_sq).trans
     (mul_le_mul_of_nonneg_left (sum_le_sum fun s (_ : s ∈ univ) ↦ hd s) (by positivity))
   simp only [F, Y, sum_sub_distrib, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, standard_triple_card, ← mul_sum, ← sumExtendedSpanPairings.eq_1, primeFieldSectionNorm] at h4 ⊢
@@ -1260,6 +1214,7 @@ theorem centered_profile_pairing_smul (σ : OppositePairExtension (preservedProf
     basisVectorPairing, h.1, rank_morphism_map_smul,
     cone_pairing_smul_right, ConfigurationSpectrum.configuration_pairing_smul_left, ← mul_sum]
   ring
+-- @[keep_shukta_api]
 def nonexpansive (B : ProfileRepresentation X) (z : OnePoint (ZMod p) → M.F) (c : BoundedMeasurableProfile (p := p)) :=
   2 * ∑ s, radialNorm (z s) + (p + 1) * radialNorm ((B.filtrationEntropyProfile c).f 0)
 /-- Bounds the centered profile pairing uniformly over all extensions preserving the designated opposite pairs. -/

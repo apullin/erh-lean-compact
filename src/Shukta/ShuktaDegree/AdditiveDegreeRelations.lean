@@ -286,6 +286,7 @@ structure MatrixFiltrationComparison (A : ArithmeticShukta) (ι κ₁ κ₂ μ �
 namespace MatrixFiltrationComparison
 variable {ι κ₁ κ₂ μ θ : Type} [Fintype ι] [Fintype κ₁] [Fintype κ₂] [Fintype μ] [Fintype θ]
   (c : MatrixFiltrationComparison A ι κ₁ κ₂ μ θ)
+-- @[keep_shukta_api]
 def valuationFiltrationPairingSum := A.matrixDefectLogSum c.g c.S + A.matrixDefectLogSum (leftBlockProjectionMatrix κ₁ κ₂) (integerMatrixSubspaceImage c.g c.S) - RankedSubspaceSystem.subspaceRank c.S * c.r - matrixLogRowSupport c.g -
   ∑ j, Real.binEntropy (RankedSubspaceSystem.subspaceRank (c.U j))
 open CertificateSubspaces RankedSubspaceSystem SubspaceDegreeConstruction in
@@ -1308,6 +1309,7 @@ instance instIsModularLatticeAdelicSubspace : IsModularLattice A.AdelicSubspace 
 def diagonalLift (S : A.M.Sub Unit) : A.AdelicSubspace := (S, fun ℓ ↦ A.localSubspaceOrderHom ℓ S)
 
 namespace AdelicSubspace
+-- @[keep_shukta_api]
 def unitStep (a : A.AdelicSubspace) (ℓ : Nat.Primes) : ℝ≥0∞ := (A.pl ℓ).T.rel (A.localSubspaceOrderHom ℓ a.1) (a.2 ℓ)
 
 structure IsDiscriminantCoprimePrime (a : A.AdelicSubspace) : Prop where
@@ -1399,6 +1401,7 @@ theorem adelic_convolution_admissible (d : ShuktaDegree A) (h : ∀ j, A.IsGener
 
 end ArithmeticShukta
 
+-- @[keep_shukta_api]
 theorem grid_filtration_one_iff_integer_steps {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {y : M.F} {R : ℕ} :
     IsBoundedGridFiltration y 1 R ↔ PolynomialFiltrations.IsBoundedIntegralFiltration y R := by
   simp [IsBoundedGridFiltration]
@@ -1642,6 +1645,7 @@ theorem degree_unit_direct_sum {U : ι → A.M.Sub Unit} (h : ∀ j, A.IsGenerat
                                                                                                          rfl,
     degree_indexed_direct_sum d ι U h]
 
+-- @[keep_shukta_api]
 theorem shukta_degree_bot : d.deg (⊥ : A.M.Sub ι) = 0 := by
   rw [← PolynomialFiltrations.coordinate_product_bot (J := ι), degree_unit_direct_sum d fun _ ↦ isGeneratedSubspace_bot]
   exact Finset.sum_eq_zero fun _ _ ↦
@@ -1703,6 +1707,7 @@ theorem matrix_log_defect_comp_with_kernel (hS : A.IsGeneratedSubspace S) (s : M
   rw [← localMatrixDefect_mul_add_ker_eq ℓ s t S, MatrixDefectCalculus.kernel_part_image_eq_image_kernel_part]
   rfl
 
+-- @[keep_shukta_api]
 theorem local_action_preserves_height_origin (hS : A.IsGeneratedSubspace S) {q : ℤ} (hq : q ≠ 0) (t : Matrix κ ι ℤ) :
     d.integerMatrixDegreeDefect S (q • t) = d.integerMatrixDegreeDefect S t + RankedSubspaceSystem.subspaceRank (integerMatrixSubspaceImage t S) * Real.log |(q : ℝ)| := by
   unfold ShuktaDegree.integerMatrixDegreeDefect
@@ -1818,6 +1823,7 @@ theorem int_degree_defect_left_projection_le {X : A.M.Sub (ι ⊕ κ)} (hX : A.I
   rw [MatrixDefectCalculus.left_projection_kernel_eq_embedded_flat, right_inclusion_image_eq_bot_sum, d.degree_direct_sum_of_generated _ _ isGeneratedSubspace_bot (isGeneratedSubspace_comap _ hX), shukta_degree_bot, zero_add]
   linarith [d.cut X hX]
 
+-- @[keep_shukta_api]
 open Fintype RankedSubspaceSystem in
 /-- Bounds the integer matrix degree defect by image rank times the logarithmic entry bound plus a dimension-dependent error. -/
 theorem degree_defect_le_of_entry_bound (hS : A.IsGeneratedSubspace S) {t : Matrix κ ι ℤ} {q : ℕ} (hq : q ≠ 0)
@@ -1873,7 +1879,9 @@ open ArithmeticShukta HasRoutingSizeBound SubspaceSystem.Sub
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ]
   {S S' : A.M.Sub ι}
 
+-- @[keep_shukta_api]
 theorem shukta_degree_bot : d.deg (⊥ : A.M.Sub ι) = 0 := HasRoutingSizeBound.shukta_degree_bot d
+-- @[keep_shukta_api]
 theorem shukta_degree_top : d.deg (⊤ : A.M.Sub ι) = 0 := by
   rw [← PolynomialFiltrations.coordinate_product_top (J := ι), degree_unit_direct_sum d fun _ ↦ isGeneratedSubspace_top]
   refine Finset.sum_eq_zero fun _ _ ↦ degree_zero_of_step_entropy_zero d (top_mem_generating_filtration_steps A) ?_
@@ -1983,6 +1991,7 @@ theorem rat_degree_defect_from_cols_image_le [DecidableEq μ] {S' : A.M.Sub μ} 
     d.rat_degree_defect_of_int_clearance hS hq hu, v, shuktaSubspaceDirectSum, matrix_map_direct_sum_fromCols, sup_eq_left.2 h]
   ring
 
+-- @[keep_shukta_api]
 open Real RankedSubspaceSystem in
 /-- Bounds a rational matrix degree defect using its entry bound and the dimensions. -/
 theorem rat_degree_defect_le_of_entry_bound (hS : A.IsGeneratedSubspace S) {t : Matrix κ ι ℚ} {N : ℝ} (hN : 0 < N) (ht : HasBoundedRatMatrixEntries t N) :
@@ -2342,6 +2351,7 @@ theorem integrable_degree_of_generated_filtration (h : A.IsFinitelyGeneratedFilt
   ValuedFiltration.integrable_apply_step_of_finite_range h.1 (fun S ↦ d.deg S) d.shukta_degree_bot d.shukta_degree_top
 theorem filtration_degree_nonneg (h : A.IsFinitelyGeneratedFiltration y) : 0 ≤ d.D y :=
   neg_nonneg.2 (integral_nonpos fun a ↦ d.nonpos _ (h.2 a))
+-- @[keep_shukta_api]
 theorem filtration_degree_action_eq (g : finiteRenamingGroup RichIndex) (h : A.IsFinitelyGeneratedFiltration y) : d.D (A.toFilteredSubspaceSystem.actOnFiltration g y) = d.D y := by
   simp [D, FilteredSubspaceSystem.filtration_action_step, d.act g _ (h.2 _)]
 
@@ -2392,8 +2402,10 @@ theorem adjusted_degree_split_with_local_defect (t : Matrix κ ι ℤ) (hS : A.I
   simp [localMatrixDefectAtPoint, mul_add, mul_sub, sum_add_distrib] at h2
   simp [localPointAdjustedDegree, integerMatrixDegreeDefect, matrixDefectLogSum] at h1 ⊢
   linarith
+-- @[keep_shukta_api]
 theorem adjusted_subspace_degree_trivial (S : A.M.Sub ι) : d.localPointAdjustedDegree (PrimeLocalPointFamily.triv A) S = d.deg S := by
   simp [localPointAdjustedDegree, PrimeLocalPointFamily.triv]
+-- @[keep_shukta_api]
 theorem adjusted_filtration_degree_trivial (y : A.M.F) : d.localPointAdjustedFiltrationDegree (PrimeLocalPointFamily.triv A) y = d.D y := by
   simp [localPointAdjustedFiltrationDegree, PrimeLocalPointFamily.triv]
 theorem adjusted_subspace_degree_bot : d.localPointAdjustedDegree ν (⊥ : A.M.Sub ι) = 0 := by
@@ -2421,6 +2433,7 @@ theorem adjusted_filtration_degree_eq_integral (h : A.IsFinitelyGeneratedFiltrat
     integral_finsetSum _ fun ℓ _ ↦ (hb ℓ).const_mul _]
   simp [integral_const_mul]
   ring
+-- @[keep_shukta_api]
 theorem adjusted_filtration_degree_eq_neg_sum (h : A.IsFinitelyGeneratedFiltration y) {R : ℕ} (hy : PolynomialFiltrations.IsBoundedIntegralFiltration y R) :
     d.localPointAdjustedFiltrationDegree ν y = -∑ i ∈ Finset.Ioc (-(R : ℤ)) R, d.localPointAdjustedDegree ν (y.step i) := by
   rw [d.adjusted_filtration_degree_eq_integral ν h, (grid_filtration_one_iff_integer_steps.2 hy).intervalIntegral_ite_neg_eq one_pos _ (d.adjusted_subspace_degree_bot ν) (d.adjusted_subspace_degree_top ν)
@@ -2432,6 +2445,7 @@ theorem _root_.Shukta.ArithmeticShukta.local_filtration_value_eq_integer_sum (�
   rw [local_filtration_value_eq_integral ℓ (hm.finite_range_of_finite_dependence one_pos) hn,
     hm.intervalIntegral_ite_neg_eq one_pos (fun S ↦ A.localSubspacePointValue ℓ S n) (local_subspace_point_value_bot ℓ n) (local_point_value_top_of_zero_defect ℓ hn) (r := R) (by simp)]
   simp
+-- @[keep_shukta_api]
 /-- The adjusted degree of the convolution is bounded by the sum of the input degrees plus the grid error. -/
 theorem adjusted_filtration_degree_box_le {C : ℝ} (hC : d.HasGridBoxDefectLowerBound C) (hδ : 0 < δ) (hR : δ ≤ R) (hLeftFiltrationGenerated : A.IsFinitelyGeneratedFiltration y) (hRightFiltrationGenerated : A.IsFinitelyGeneratedFiltration z)
     (hy : IsBoundedGridFiltration y δ R) (hz : IsBoundedGridFiltration z δ R) :

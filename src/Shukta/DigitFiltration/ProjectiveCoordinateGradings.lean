@@ -282,6 +282,7 @@ theorem stabilizes_of_all_grade_blocks {f} {S : M.Sub Unit} (h : ∀ i j, Stab (
 theorem grade_scalar_stabilizes_of_projections {S : M.Sub Unit} (hS : ∀ i, Stab (G.π i) S) (f : ℤ → K) : Stab (G.gradeScalarEndomorphism f) S := G.stabilizes_of_all_grade_blocks fun i j ↦ by
   rw [grade_projection_mul_scalar_end, smul_mul_assoc]
   exact ((hS i).mul (hS j)).smul _
+-- @[keep_shukta_api]
 def uniformEventProb (s : Set ℤ) := G.gradeScalarEndomorphism (s.indicator 1)
 open Classical in
 theorem grade_set_projection_mul_grade s (i : ℤ) : G.uniformEventProb s * G.π i = if i ∈ s then G.π i else 0 := by simp [uniformEventProb, grade_scalar_end_mul_projection, indicator_apply]

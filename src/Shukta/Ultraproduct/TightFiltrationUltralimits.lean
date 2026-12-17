@@ -750,6 +750,7 @@ theorem tight_of_eventually_fixed_slope_measure {μ : Measure ℝ} (h : ∀ᶠ i
     exact ⟨n, .of_forall fun _ ↦ by linarith⟩) (h.mono fun i hi ↦ hi.trans hi₀.symm)
 
 
+-- @[keep_shukta_api]
 /-- Combines the two compatible data sets using a common refinement or cutoff. -/
 theorem commonRefinement (hx : IsUltrafilterTight 𝒰 x) (hy : IsUltrafilterTight 𝒰 y) {ε : ℝ} (hε : 0 < ε) : ∃ A : ℝ≥0, ∀ᶠ i in (𝒰 : Filter I),
     dist (x i) ((x i).truncateRange A) ≤ ε ∧ dist (y i) ((y i).truncateRange A) ≤ ε := by

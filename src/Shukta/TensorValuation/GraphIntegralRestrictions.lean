@@ -1674,9 +1674,11 @@ theorem node_eval_image_eq_fiber_step (hp : E.IsOffDivisor (intPairToRatPair p))
   rw [E.divisor_evaluation_filtration_step hp, integerMatrixSubspaceImage, cast_int_binary_eval_matrix]
   congr 2 <;> simp [DivisorFiltrationData.signedRelRank]
 
+-- @[keep_shukta_api]
 theorem convolution_fiber_has_integral_cutoff (hp : E.IsOffDivisor (intPairToRatPair p)) : IsBoundedIntegralFiltration (E.evaluationFiber (intPairToRatPair p)) E.totalWindowRadius :=
   E.generated_fiber_eq_of_avoids_nodes hp ▸ E.convolution_fiber_has_integral_cutoff hp.1
 
+-- @[keep_shukta_api]
 theorem generated_fiber_mean_eq_sum (hp : E.IsOffDivisor (intPairToRatPair p)) : (E.evaluationFiber (intPairToRatPair p)).slopeMoment = ∑ v, (E.z v).slopeMoment :=
   E.generated_fiber_eq_of_avoids_nodes hp ▸ E.generated_fiber_mean_eq_sum hp.1
 
@@ -1708,6 +1710,7 @@ theorem abs_mean_le_of_integral_cutoff {y : A.M.F} {R : ℕ} (hy : IsBoundedInte
   (ValuedFiltration.abs_slope_moment_le_radial_norm (L := A.M.Sub Unit) A.mass y).trans
     ((grid_filtration_one_iff_integer_steps.2 hy).has_bounded_filtration_support.radial_norm_le_support_radius R.cast_nonneg A.mass.le)
 
+-- @[keep_shukta_api]
 theorem centered_norm_le_norm {y : A.M.F} {R : ℕ} (hy : IsBoundedIntegralFiltration y R) : radialNorm y.centerBySlopeMoment ≤ R := 
   (ValuedFiltration.centered_norm_le_norm (L := A.M.Sub Unit) A.mass y).trans
     ((grid_filtration_one_iff_integer_steps.2 hy).has_bounded_filtration_support.radial_norm_le_support_radius R.cast_nonneg A.mass.le)

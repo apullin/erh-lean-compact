@@ -291,6 +291,7 @@ theorem other_basis_family_outside_block {x : PrimePowerFiltration W (j + 1)} (h
           exact coordinate_dependsOn_singleton _ _)) (Finset.disjoint_singleton.2 fun h ↦ ?_)
   exact absurd (congrArg Prod.snd h) (by tauto)
 
+-- @[keep_shukta_api]
 theorem HasSupportOffResidueCoordinates.complCoordPartition {y : W.M.F} (hy : HasSupportOffResidueCoordinates p j y) (i : ℕ) : (transformedCoordinateBlock evenIndexEmbedding (1 : PrimePowerFinitaryAut p j) i).IsOffDivisor W y := by
   obtain ⟨I, hI, hA⟩ := hy
   change IsGeneratedAwayFiltration W {digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding i)} ((asymptoticSlope (p ^ (j + 1)) evenIndexEmbedding 1)⁻¹ • y)
@@ -423,6 +424,7 @@ theorem lift_plane_dist_eq_special_fiber_dist (g : PrimePowerFinitaryAut p j) (C
 
 end
 
+-- @[keep_shukta_api]
 /-- Interpolates between the base lift and a successor filtration by convolution with complementary coefficients. -/
 abbrev interpolateSuccessorFiltration (G : PrimePowerFiltration W j) (G' : PrimePowerFiltration W (j + 1)) (α : ℝ≥0) : PrimePowerFiltration W (j + 1) :=
   fun E ↦ (1 - α) • G.up (j + 1) E ⊞₂ α • G' E
@@ -864,14 +866,18 @@ theorem smul_eq_self_of_block_fiber_preserving {X : Type} [MulAction DigitRenami
   rw [mul_smul, mul_smul, smul_inv_smul] at this
   simp_all
 
+-- @[keep_shukta_api]
 theorem uniform_comp_bijective [Fintype Γ] [Fintype Δ] {E : DigitSampleSpace → Γ} (h : IsLocallyUniform E) {f : Γ → Δ}
     (hf : Function.Bijective f) :
     IsLocallyUniform (f ∘ E) :=
   h.comp (equal_fiber_sizes_of_equiv (Equiv.ofBijective f hf))
+-- @[keep_shukta_api]
 theorem determined_by_of_comp (Z : DigitSampleSpace → Γ) (f : Γ → Δ) : IsDeterminedBy (f ∘ Z) Z :=
   DigitProbabilityLemmas.determined_by_of_comp Z f
+-- @[keep_shukta_api]
 theorem determined_by_pair_left (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z (commonRefinement Z Z') :=
   DigitProbabilityLemmas.determined_by_pair_left Z Z'
+-- @[keep_shukta_api]
 theorem determined_by_pair_right (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z' (commonRefinement Z Z') :=
   DigitProbabilityLemmas.determined_by_pair_right Z Z'
 theorem block_support_of_input_fixed {B : DigitBlock} {Z : DigitSampleSpace → Γ} (h : B.Is Z) {y : W.M.F} (hy : IsFixedOverVariable Z y) : B.IsFinitelySupportedSubspace y :=
@@ -886,6 +892,7 @@ theorem dependsOn_of_digit_relation (h : DigitFiltrationRelations I e) : Depends
   depends_on_of_realizes_base_block h.is
 theorem indep_generated_of_disjoint_supports (h : DigitFiltrationRelations I e) (h' : DigitFiltrationRelations J w) (hd : Disjoint I J) : Indep e w :=
   indep_of_disjoint_coordinate_support h.dependsOn_of_digit_relation h'.dependsOn_of_digit_relation hd
+-- @[keep_shukta_api]
 theorem commonRefinement (h : DigitFiltrationRelations I e) (h' : DigitFiltrationRelations J w) (hd : Disjoint I J) : DigitFiltrationRelations (I ∪ J) (commonRefinement e w) :=
   ⟨locally_uniform_pair_iff.2 ⟨h.unitIntervalMeasure, h'.unitIntervalMeasure, h.indep_generated_of_disjoint_supports h' hd⟩, by
     rw [realizes_base_block_iff_ker_eq, ker_joint_eq_inf, realizes_base_block_iff_ker_eq.1 h.is,
@@ -1136,6 +1143,7 @@ theorem product_filtration_regular {x : (DigitSampleSpace → Γ) → W.M.F} {y 
     rfl,
     fun E hE ↦ product_filtration_nonnegative hx hy hE⟩
 
+-- @[keep_shukta_api]
 omit [W.IsDense] in
 theorem regular_filtration_nnreal_smul {x : (DigitSampleSpace → Γ) → W.M.F} (hx : IsEquivariantReplicationFamily x) (c : ℝ≥0) : IsEquivariantReplicationFamily fun e ↦ c • x e :=
   ⟨fun g E hE ↦ by rw [smul_comm, hx.eqv g E hE], fun E hE ↦ (hx.replication_bound E hE).smul c⟩

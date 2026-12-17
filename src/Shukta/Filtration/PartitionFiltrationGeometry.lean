@@ -108,9 +108,11 @@ structure ShiftedLatticeSystem (R : Type) [CommRing R] extends CompleteRelativeR
 namespace ShiftedLatticeSystem
 variable {R : Type} [CommRing R] (N : ShiftedLatticeSystem.{u} R) (ι : Type) [Fintype ι]
 open ENNReal
+-- @[keep_shukta_api]
 def integerMatrixDegreeDefect {ι : Type} [Fintype ι] (A : N.toSubspaceSystem.Sub ι) : ℝ :=
   (N.rel A (N.o.pow ι)).toReal - (N.rel (N.o.pow ι) A).toReal
 
+-- @[keep_shukta_api]
 theorem defect_base_pow_eq_zero : N.integerMatrixDegreeDefect (N.o.pow ι) = 0 := sub_self _
 section Basic
 variable {N ι} {A B : N.toSubspaceSystem.Sub ι}
@@ -328,6 +330,7 @@ def BinaryIndex : Type := ℕ
 instance instDecidableEqBinaryIndex : DecidableEq BinaryIndex := inferInstanceAs (DecidableEq ℕ)
 instance instAlphabetFamilyBinaryIndex : AlphabetFamily BinaryIndex := ⟨fun _ ↦ 2, fun _ ↦ le_rfl⟩
 
+-- @[keep_shukta_api]
 /-- Countable product index type whose coordinate alphabet sizes grow unboundedly. -/
 def RichIndex : Type := ℕ × ℕ
 instance instDecidableEqRichIndex : DecidableEq RichIndex := inferInstanceAs (DecidableEq (ℕ × ℕ))
@@ -345,9 +348,11 @@ variable {N}
 instance instNeZeroNatSize (n : N) : NeZero (AlphabetFamily.size n) := ⟨by have := AlphabetFamily.two_le n
                                                                            omega⟩
 
+-- @[keep_shukta_api]
 /-- Equivalence relation on configuration space identifying tuples that agree on a finite index set. -/
 def coordPartition (I : Finset N) : ConstraintTerm N := Setoid.ker fun (ω : ConfigSpace N) (n : I) ↦ ω n
 
+-- @[keep_shukta_api]
 /-- Equivalence relation on configuration space identifying tuples that agree outside a finite index set. -/
 def complCoordPartition (I : Finset N) : ConstraintTerm N := Setoid.ker fun (ω : ConfigSpace N) (n : {n // n ∉ I}) ↦ ω n
 
@@ -379,6 +384,7 @@ namespace IndexedPartitionFiltration
 /-- Partition obtained by joining a filtration step with the coordinate partition of a finite index set. -/
 def truncateToFinset (x : IndexedPartitionFiltration N) (I : Finset N) (t : ℝ) : ConstraintTerm N := x t ⊔ coordPartition I
 
+-- @[keep_shukta_api]
 /-- Predicate characterizing a monotone, left-constant, finite-range partition filtration supported on a finite index set. -/
 structure IsSupportedFiltration (x : IndexedPartitionFiltration N) (I : Finset N) : Prop where
   mono : Monotone x
@@ -458,6 +464,7 @@ def scaleColAndShift [DecidableEq κ] (s : FiltrationMatrixInput N ρ κ) (i : �
   ⟨fun j i' ↦ if i' = i then q * s.v j i' else s.v j i', s.x,
     fun i' ↦ if i' = i then s.β i' + c else s.β i'⟩
 
+-- @[keep_shukta_api]
 def commonRefinement (x x' : IndexedPartitionFiltration N) (ϑ : ℝ) : FiltrationMatrixInput N Unit Bool :=
   ⟨fun _ _ ↦ 1, fun b ↦ if b then x' else x, fun b ↦ if b then ϑ else 0⟩
 
@@ -483,6 +490,7 @@ noncomputable def weightedLogEntropy {ρ κ : Type} [Fintype ρ] [Fintype κ] (v
 def IsSubgradientAt {ρ κ : Type} [Fintype κ] (J : FiltrationFunctional N) (s : FiltrationMatrixInput N ρ κ) (sh : κ → ℝ) : Prop :=
   ∀ β, J s + ∑ i, sh i * (β i - s.β i) ≤ J (s.withShifts β)
 
+-- @[keep_shukta_api]
 structure UniformDegreeEstimates (Q : IndexedPartitionFiltration N → Prop) (f : FiltrationFunctional N) : Prop where
   add : ∀ {ρ κ ρ' κ' : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ']
     [Fintype κ'] (s : FiltrationMatrixInput N ρ κ) (s' : FiltrationMatrixInput N ρ' κ'), s.IsAdmissibleInput Q → s'.IsAdmissibleInput Q →
@@ -504,6 +512,7 @@ structure UniformDegreeEstimates (Q : IndexedPartitionFiltration N → Prop) (f 
   raise : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ) (c : ℝ),
     s.IsAdmissibleInput Q → f (s.withShifts fun i ↦ s.β i + c) = f s + Fintype.card ρ * c
 
+-- @[keep_shukta_api]
 /-- Axiom bundle for prime defect functionals satisfying uniform degree estimates and the adelic entropy bound. -/
 structure HasPrimeDefectBounds (Q : IndexedPartitionFiltration N → Prop) (J : FiltrationFunctional N) (Δ : ℕ → FiltrationFunctional N) : Prop where
   degree_bounds_at_two_thousand : ∀ ℓ, ℓ.Prime → UniformDegreeEstimates Q (Δ ℓ)
@@ -567,11 +576,13 @@ def integralDegreeFunctional {M : RankedSubspaceSystem.{u} K} (F : IndexedPartit
       if b < 0 then (card ρ : ℝ) else 0)
   else 0
 
+-- @[keep_shukta_api]
 /-- Set of unit subspaces arising as filtration steps of admissible filtrations supported on a finite set. -/
 def supportedStepSet {M : RankedSubspaceSystem.{u} K} (Q : IndexedPartitionFiltration N → Prop) (F : IndexedPartitionFiltration N → M.F) (I : Finset N) :
     Set (M.Sub Unit) :=
   {U | ∃ x a, Q x ∧ x.IsSupportedFiltration I ∧ U = (F x).step a}
 
+-- @[keep_shukta_api]
 open RankedSubspaceSystem in
 /-- Predicate asserting that subspaces generated on disjoint coordinate sets have multiplicative tensor-box rank. -/
 def HasIndependentSupports {M : RankedSubspaceSystem.{u} K} (Q : IndexedPartitionFiltration N → Prop) (F : IndexedPartitionFiltration N → M.F) : Prop :=
@@ -613,6 +624,7 @@ namespace Shukta
 namespace HasSpliceSupportBounds
 variable {N : Type} [AlphabetFamily N] {I I' : Finset N}
 
+-- @[keep_shukta_api]
 theorem coordPartition_iff {ω ω' : ConfigSpace N} : coordPartition I ω ω' ↔ ∀ n ∈ I, ω n = ω' n :=
   funext_iff.trans Subtype.forall
 
@@ -651,6 +663,7 @@ theorem renaming_mono_finset {g : Equiv.Perm (ConfigSpace N)} (hg : Renaming g I
     (em (n ∈ I)).elim (fun hI ↦ coordPartition_iff.1 (hg.2 ω ω' (coordPartition_anti h hw)) n hI) fun hI ↦
     (complCoordPartition_iff.1 (hg.1 ω) n hI).trans ((coordPartition_iff.1 hw n hn).trans (complCoordPartition_iff.1 (hg.1 ω') n hI).symm)⟩
 
+-- @[keep_shukta_api]
 theorem partition_move_iff {g : Equiv.Perm (ConfigSpace N)} {Y : ConstraintTerm N} {a b : ConfigSpace N} :
     ConstraintTerm.move g Y a b ↔ Y (g.symm a) (g.symm b) := Iff.rfl
 
@@ -908,6 +921,7 @@ def renamingSubgroup (I : Finset N) : Subgroup (Equiv.Perm (ConfigSpace N)) wher
   one_mem' := trivialObject I
   inv_mem' := renaming_inv
 
+-- @[keep_shukta_api]
 /-- Subgroup of configuration-space permutations consisting of all finitely supported renamings. -/
 def finiteRenamingGroup (N : Type) [AlphabetFamily N] [DecidableEq N] : Subgroup (Equiv.Perm (ConfigSpace N)) where
   carrier := {g | IsFiniteRenaming g}
@@ -1402,6 +1416,7 @@ variable {N : Type} [AlphabetFamily N] [DecidableEq N]
 namespace IndexedPartitionFiltration
 open PartitionSupport HasSpliceSupportBounds
 variable {I I' : Finset N} {x x' y : IndexedPartitionFiltration N}
+-- @[keep_shukta_api]
 theorem IsSupportedFiltration.isSupported_subset_mono (h : x.IsSupportedFiltration I) (le : I ⊆ I') : x.IsSupportedFiltration I' := isSupportedFiltration_mono h le
 theorem IsSupportedFiltration.geodesic_convex_inter (h : x.IsSupportedFiltration I) (h' : x.IsSupportedFiltration I') : x.IsSupportedFiltration (I ∩ I') :=
   { h with
@@ -1810,6 +1825,7 @@ theorem profileQuantile_mul_intervalIntegrable (p : IsEntropyProfile E e) (p' : 
   rw [norm_mul]
   exact mul_le_mul (hC h hh) (hC' h hh) (abs_nonneg _) ((abs_nonneg _).trans (hC h hh))
 
+-- @[keep_shukta_api]
 def slopeMeasure (E : ℝ) (e e' : ℝ → ℝ) : Measure (ℝ × ℝ) :=
   (volume.restrict (Ioc 0 E)).map fun h ↦ (profileQuantile e h, profileQuantile e' h)
 
@@ -2205,6 +2221,7 @@ theorem mem_presentation_eval_iff {d : FilteredMatrixPresentation R A ι} {y} : 
 theorem presentation_eval_pow (a : A) : (pow a ι).eval U = (U a).pow ι := Sub.ext fun y ↦ by
   classical simp [mem_presentation_eval_iff, mem_subspace_coordinate_power, pow]
 
+-- @[keep_shukta_api]
 theorem presentation_eval_map (t : Matrix κ ι R) (d : FilteredMatrixPresentation R A ι) : (d.map t).eval U = (d.eval U).map t := (subspace_map_map_eq_mul t d.p _).symm
 
 theorem presentation_eval_directSum (d : FilteredMatrixPresentation R A ι) (d' : FilteredMatrixPresentation R A κ) : (d.degree_direct_sum_of_generated d').eval U = (d.eval U).degree_direct_sum_of_generated (d'.eval U) := Sub.ext fun y ↦ by
@@ -2281,6 +2298,7 @@ open MeasureTheory
 open MetricCone CompleteCAT0Space
 set_option warn.classDefReducibility false
 
+-- @[keep_shukta_api]
 /-- Casts an integer matrix entrywise into a commutative ring. -/
 abbrev castIntMatrix (R : Type) [CommRing R] {ι κ : Type} (t : Matrix κ ι ℤ) : Matrix κ ι R := t.map (↑)
 
@@ -2559,6 +2577,7 @@ private theorem HasStdBasisCols.rightInverse [DecidableEq ρ] {v : Matrix ρ κ 
   ext i j
   simp [Matrix.mul_apply, hf, one_apply]
 
+-- @[keep_shukta_api]
 /-- Upper-tail probability of a centered Gaussian with given scale above a real threshold. -/
 def gaussianTailProb (d b : ℝ) : ℝ := (ProbabilityTheory.gaussianReal 0 1).real {z | b ≤ d * z}
 
@@ -3361,6 +3380,7 @@ theorem prod_measure_box_diff_le_rel {J : Type*} (s : Finset J) {U V : J → L} 
         linarith [ContinuousValuedLattice.val_le_val_of_le (by order : a ⊓ V k ⊔ a ⊓ exclLattice ≤ a ⊓ (exclLattice ⊔ V k))]))
     all_goals congr 1; ext ⟨u, v⟩; simp; tauto
 
+-- @[keep_shukta_api]
 theorem prod_measure_countable_boxes_le {J : Type*} [Countable J] (p q : J → WithBotPair) {W : L}
     (hW : ∀ j, pairedMeet y y' (p j) ⊓ pairedMeet z z' (q j) ≤ W) :
     ((jointSlopeMeasure y y').prod (jointSlopeMeasure z z')).real (⋃ j, cat0_four_point_bound (p j) ×ˢ cat0_four_point_bound (q j)) ≤ val W := by
@@ -3369,6 +3389,7 @@ theorem prod_measure_countable_boxes_le {J : Type*} [Countable J] (p q : J → W
     (tendsto_measure_iUnion_atTop fun _ _ h ↦ biUnion_subset_biUnion_left h)) fun s ↦ ?_
   simpa [rel, NormalizedCompleteValuedLattice.val_bot, measureReal_def] using h.prod_measure_box_diff_le_rel hy hz hy' hz' s (fun j ↦ .stepBoxUnion_single (p j)) (fun j ↦ .stepBoxUnion_single (q j)) (fun j _ ↦ hW j) .bottomStep .top .bottomStep (inf_le_left.trans bot_le)
 
+-- @[keep_shukta_api]
 theorem prod_measure_add_preimage_Ioi_le {S : Set (ℝ × ℝ)} {W : L}
     (hS : ∀ r s : ℝ × ℝ, r + s ∈ S → ∃ c₁ c₂, c₁ < r.1 + s.1 ∧ c₂ < r.2 + s.2 ∧ ∀ u v, c₁ < u → c₂ < v → (u, v) ∈ S)
     (hW : ∀ u v, (u, v) ∈ S → (y ⊞₂ z).step u ⊓ (y' ⊞₂ z').step v ≤ W) :
@@ -3574,6 +3595,7 @@ structure SubspaceSystem.ClosedSubspaceSystem {M : SubspaceSystem.{u} R} (𝒲 :
   sup : ∀ {ι} [Fintype ι], ∀ A ∈ 𝒲 ι, ∀ B ∈ 𝒲 ι, A ⊔ B ∈ 𝒲 ι
   map : ∀ {ι κ} [Fintype ι] [Fintype κ] (t : Matrix κ ι R), ∀ A ∈ 𝒲 ι, A.map t ∈ 𝒲 κ
   comap : ∀ {ι κ} [Fintype ι] [Fintype κ] (t : Matrix κ ι R), ∀ B ∈ 𝒲 κ, B.pullbackTensorValuation t ∈ 𝒲 ι
+-- @[keep_shukta_api]
 open SubspaceSystem IsGeneratedSubspace in
 theorem SubspaceSystem.isClosedFamily_generatedSubspaces {M : SubspaceSystem.{u} R} (𝒰 : Set (M.Sub Unit)) :
     ClosedSubspaceSystem fun ι _ ↦ {S | IsGeneratedSubspace 𝒰 ι S} :=
@@ -3656,6 +3678,7 @@ variable {y y' z z' : M.F} (hm : M.totalValuation = 1) (hy : ∀ a, y.step a ∈
   (hz : ∀ a, z.step a ∈ otherFamily Unit)
 include hm hy hz
 open ValuedFiltration Measure
+-- @[keep_shukta_api]
 open ValuedFiltration in
 theorem joint_measure_convolution_compat (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) (hz' : ∀ a, z'.step a ∈ otherFamily Unit) :
     jointSlopeMeasure (y ⊞₂ z) (y' ⊞₂ z') = ((jointSlopeMeasure y y').prod (jointSlopeMeasure z z')).map fun p ↦ p.1 + p.2 := by
@@ -3682,6 +3705,7 @@ theorem joint_measure_convolution_compat (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) 
       exacts [⟨c, r.2 + s.2 - 1, hc, by linarith, fun u v hu _ ↦ Or.inl ⟨hu, trivial⟩⟩, ⟨r.1 + s.1 - 1, c', by linarith, hc, fun u v _ hv ↦ Or.inr ⟨trivial, hv⟩⟩]
     · rcases huv with ⟨hc, -⟩ | ⟨-, hc⟩
       exacts [le_sup_of_le_left (inf_le_left.trans ((y ⊞₂ z).anti (le_of_lt hc))), le_sup_of_le_right (inf_le_right.trans ((y' ⊞₂ z').anti (le_of_lt hc)))]
+-- @[keep_shukta_api]
 theorem dist_sq_convolve_eq_add_of_indep (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) (hz' : ∀ a, z'.step a ∈ otherFamily Unit)
     (h0 : y.slopeMoment = y'.slopeMoment) : dist (y ⊞₂ z) (y' ⊞₂ z') ^ 2 = dist y y' ^ 2 + dist z z' ^ 2 := by
   have H (x x' : M.F) := (memLp_fst_joint_slope_measure x x').sub (memLp_snd_joint_slope_measure x x')
@@ -3702,6 +3726,7 @@ theorem dist_sq_convolve_eq_add_of_indep (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) 
   · exact ((sq y y').comp_fst _).add ((sq z z').comp_snd _)
 end RankedSubspaceSystem.Indep
 
+-- @[keep_shukta_api]
 /-- Disjointly supported generated subspace families are independent in rank. -/
 theorem HasIndependentSupports.indep_generated_of_disjoint_supports {N : Type} [AlphabetFamily N] [DecidableEq N] {K} [Field K]
     {M : RankedSubspaceSystem.{u} K} {Q : IndexedPartitionFiltration N → Prop} {F : IndexedPartitionFiltration N → M.F} (h : HasIndependentSupports Q F)

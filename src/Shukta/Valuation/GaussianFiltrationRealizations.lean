@@ -356,6 +356,7 @@ theorem GaussianModel.gaussianModel_lift_eq_convolve (m : GaussianModel N) {I : 
   simp [lift, ht, truncateToFinset, hx.2 (t - ϱ) (by linarith), QuantileInnerProd.coord_inf_complCoord_eq_bot]
 theorem GaussianModel.rep (m : GaussianModel N) : IsDegreeRealization IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) m.M m.F :=
   ⟨m.mass, (HasGaussianPairLaw.gaussianPairLaw_summary m.mass isAdmissibleClass_nonnegSupport m.normal).1, fun _ _ ↦ rfl⟩
+-- @[keep_shukta_api]
 /-- Every Gaussian model satisfies the full Gaussian degree system axioms. -/
 theorem GaussianModel.gaussianModel_isGaussianDegreeSystem (m : GaussianModel N) : IsGaussianDegreeSystem IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) m.Δ := by
   have facts := HasGaussianPairLaw.gaussianPairLaw_summary m.mass isAdmissibleClass_nonnegSupport m.normal
@@ -498,6 +499,7 @@ end SharedLabelAssignment
 
 namespace IndependentDecoupling
 
+-- @[keep_shukta_api]
 theorem exists_disjoint_copy_renaming (I : Finset RichIndex) : ∃ (I' : Finset RichIndex) (g : finiteRenamingGroup RichIndex), Disjoint I I' ∧
     Renaming g.1 (I ∪ I') ∧ (coordPartition I).move g.1 = coordPartition I' ∧ (complCoordPartition I).move g.1 = complCoordPartition I' := by
   obtain ⟨σ, hσ, -, hd, hfix⟩ := exists_disjoint_label_involution I I
@@ -514,6 +516,7 @@ open CompleteCAT0Space
 variable {L : Type*} [NormalizedCompleteValuedLattice L] (hm : totalValuation L = 1)
 include hm
 
+-- @[keep_shukta_api]
 theorem centered_mean_eq_zero (x : ValuedFiltration L) : x.centerBySlopeMoment.slopeMoment = 0 := by simp [centerBySlopeMoment, slope_moment_translate, hm]
 
 theorem centered_shift_eq (x : ValuedFiltration L) (c : ℝ) : (x.translateLevels c).centerBySlopeMoment = x.centerBySlopeMoment := by
@@ -525,17 +528,21 @@ theorem centered_innerProd_eq_sub_means (x y : ValuedFiltration L) : conePairing
   simp [centerBySlopeMoment, pairing_translate_left, pairing_translate_right, slope_moment_translate, hm]
   ring
 
+-- @[keep_shukta_api]
 theorem centered_norm_sq_eq_sub_mean_sq (x : ValuedFiltration L) : radialNorm x.centerBySlopeMoment ^ 2 = radialNorm x ^ 2 - x.slopeMoment ^ 2 := by
   simpa [cone_pairing_self, sq] using centered_innerProd_eq_sub_means hm x x
 
+-- @[keep_shukta_api]
 theorem dist_sq_eq_centered_add_mean_diff (x y : ValuedFiltration L) :
     dist x y ^ 2 = dist x.centerBySlopeMoment y.centerBySlopeMoment ^ 2 + (x.slopeMoment - y.slopeMoment) ^ 2 := by
   rw [dist_sq_eq_norm_sq_sub_pairing, dist_sq_eq_norm_sq_sub_pairing, centered_norm_sq_eq_sub_mean_sq hm, centered_norm_sq_eq_sub_mean_sq hm, centered_innerProd_eq_sub_means hm]; ring
 
+-- @[keep_shukta_api]
 theorem centered_dist_le_dist (x y : ValuedFiltration L) : dist x.centerBySlopeMoment y.centerBySlopeMoment ≤ dist x y := by
   rw [← sq_le_sq₀ dist_nonneg dist_nonneg, dist_sq_eq_centered_add_mean_diff hm x y]
   simp [sq_nonneg]
 
+-- @[keep_shukta_api]
 theorem centered_norm_le_norm (x : ValuedFiltration L) : radialNorm x.centerBySlopeMoment ≤ radialNorm x := by
   rw [← sq_le_sq₀ (radial_norm_nonneg _) (radial_norm_nonneg _), centered_norm_sq_eq_sub_mean_sq hm]
   simp [sq_nonneg]
@@ -562,6 +569,7 @@ open MetricCone CompleteCAT0Space
 set_option warn.classDefReducibility false
 universe u
 
+-- @[keep_shukta_api]
 open RankedSubspaceSystem in
 structure FilteredSubspaceSystem (K : Type) [Field K] where
   M : RankedSubspaceSystem.{0} K
@@ -587,6 +595,7 @@ structure FilteredSubspaceSystem (K : Type) [Field K] where
 namespace FilteredSubspaceSystem
 variable {K : Type} [Field K] (A : FilteredSubspaceSystem K)
 open IndexedPartitionFiltration ValuedFiltration
+-- @[keep_shukta_api]
 /-- Acts on a filtration by applying the rank-preserving symmetry to each step. -/
 def actOnFiltration g y := RankedSubspaceSystem.mapFiltration (A.act.hom g) (A.subspace_action_preserves_rank g Unit) y
 /-- The step of a transformed filtration is obtained by acting on the original step subspace. -/
@@ -617,18 +626,22 @@ theorem filtration_action_box g y z : A.actOnFiltration g (y ⊞₂ z) = A.actOn
 /-- The symmetry action commutes with scaling by a nonnegative real. -/
 theorem filtration_action_nnreal_smul g (ξ : ℝ≥0) y : A.actOnFiltration g (ξ • y) = ξ • A.actOnFiltration g y :=
   RankedSubspaceSystem.map_filtration_smul ..
+-- @[keep_shukta_api]
 /-- The symmetry action commutes with shifts of the filtration parameter. -/
 theorem filtration_action_shift g y c : A.actOnFiltration g (y.translateLevels c) = (A.actOnFiltration g y).translateLevels c :=
   rfl
+-- @[keep_shukta_api]
 /-- Acting by a symmetry leaves the mean of the filtration unchanged. -/
 theorem filtration_action_preserves_mean g y : (A.actOnFiltration g y).slopeMoment = y.slopeMoment := by
   unfold actOnFiltration RankedSubspaceSystem.mapFiltration
   exact slope_moment_map_valuation_preserving ..
+-- @[keep_shukta_api]
 /-- Acting simultaneously on two filtrations leaves their inner product unchanged. -/
 theorem filtration_action_preserves_inner g y z : conePairing (A.actOnFiltration g y) (A.actOnFiltration g z) = conePairing y z :=
   RankedSubspaceSystem.map_filtration_pairing ..
 /-- Collects the step subspaces of filtrations realized by admissible test functions. -/
 def generatingFiltrationSteps := {U | ∃ x a, IndexedPartitionFiltration.HasFiniteFiltrationSupport x ∧ U = (A.F x).step a}
+-- @[keep_shukta_api]
 /-- Asserts that a subspace is generated from admissible realization steps using the subspace operations. -/
 def IsGeneratedSubspace {ι} [Fintype ι] (S : A.M.Sub ι) := SubspaceSystem.IsGeneratedSubspace A.generatingFiltrationSteps ι S
 private abbrev summ := HasGaussianPairLaw.gaussianPairLaw_summary A.mass isAdmissibleClass_finiteSupport A.chain
@@ -778,6 +791,7 @@ theorem centered_filtration_eq_zero_of_fixed (prod : HasIndependentSupports Inde
     fix ▸ (A.filtration_action_isometry g).dist_eq y.centerBySlopeMoment w, dist_triangle y.centerBySlopeMoment w 0, (centered_dist_le_dist hm y z).trans_lt hz]
 end FilteredSubspaceSystem
 
+-- @[keep_shukta_api]
 structure ClosedSubspaceSystem extends ShiftedLatticeSystem.{0} ℤ where
   C : ∀ (ι : Type) [Fintype ι], Sublattice (toSubspaceSystem.Sub ι)
   lattice_le_closed : ∀ ι [Fintype ι], L ι ≤ C ι
@@ -1172,6 +1186,7 @@ theorem rel_shift_base_eq_truncate_add (le : B ≤ S) φ :
   rw [rel_inf_add_rel_sup_le S (le_sup_right : T.approx_tensor_pow φ (T.o.pow ι) ≤ T.truncateAtLevel φ B)]; congr 1
   rw [inf_comm, sup_inf_assoc_of_le _ le, sup_comm, T.rel_sup_eq_of_le inf_le_left]
 
+-- @[keep_shukta_api]
 /-- Relative rank of the intersection of a subspace with a shifted base power against a further shifted base power. -/
 def levelSliceRel (S : T.Sub ι) φ ϑ := T.rel (S ⊓ T.approx_tensor_pow φ (T.o.pow ι)) (T.approx_tensor_pow (φ + ϑ) (T.o.pow ι))
 
@@ -1862,6 +1877,7 @@ theorem isometric_pair_rel_eq (hI : IsIsometricGeneratorPair U V) (h : (S, S') �
 theorem isometric_pair_edist_eq (hI : IsIsometricGeneratorPair U V) (h : (S, S') ∈ chosenEndomorphismGraph U V ι) (h' : (T, T') ∈ chosenEndomorphismGraph U V ι) :
     edist S' T' = edist S T := congrArg₂ (· + ·) (hI.isometric_pair_rel_eq h h') (hI.isometric_pair_rel_eq h' h)
 
+-- @[keep_shukta_api]
 theorem app_le_app_iff_of_order_reflecting (hI : IsIsometricGeneratorPair U V) (h : (S, S') ∈ chosenEndomorphismGraph U V ι) (h' : (T, T') ∈ chosenEndomorphismGraph U V ι) : S' ≤ T' ↔ S ≤ T := by
   rw [le_iff_rel_eq_zero, le_iff_rel_eq_zero, hI.isometric_pair_rel_eq h h']
 
@@ -1985,6 +2001,7 @@ theorem isometric_pair_rel_eq (h : ClosedCorrespondence U V S S') (h' : ClosedCo
   rw [rel_eq_iSup_nat_truncate h.left h'.left, rel_eq_iSup_nat_truncate h.right h'.right]
   exact iSup_congr fun n ↦ c.isom.isometric_pair_rel_eq (h.truncateAtLevel n) (h'.truncateAtLevel n)
 
+-- @[keep_shukta_api]
 theorem app_le_app_iff_of_order_reflecting (h : ClosedCorrespondence U V S S') (h' : ClosedCorrespondence U V X X') : S' ≤ X' ↔ S ≤ X := by
   simp only [le_iff_rel_eq_zero (M := T.toCompleteRelativeRankSystem), c.isometric_pair_rel_eq h h']
 
@@ -2103,6 +2120,7 @@ universe u
 
 namespace ClosedSubspaceSystem
 
+-- @[keep_shukta_api]
 structure SubspaceSystemAction (T : ClosedSubspaceSystem) (Γ : Type) [Group Γ] where
   app : Γ → ∀ {ι : Type} [Fintype ι], T.Sub ι → T.Sub ι
   mem : ∀ g {ι} [Fintype ι], ∀ S ∈ T.C ι, app g S ∈ T.C ι
@@ -2123,6 +2141,7 @@ variable {T : ClosedSubspaceSystem} {Γ : Type} [Group Γ] (a : T.SubspaceSystem
   {S S' : T.Sub ι}
 theorem action_app_inv_app g (hS : S ∈ T.C ι) : a.app g (a.app g⁻¹ S) = S := by
   rw [← a.mul g g⁻¹ S hS, mul_inv_cancel, a.one S hS]
+-- @[keep_shukta_api]
 theorem app_le_app_iff_of_order_reflecting g (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : a.app g S ≤ a.app g S' ↔ S ≤ S' := by
   simp only [SubspaceEMetric.le_iff_rel_eq_zero (M := T.toCompleteRelativeRankSystem), a.rel g S hS S' hS']
 private theorem le_action_iff_inv_le g (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) :
@@ -2139,6 +2158,7 @@ theorem action_mem_lattice g (hS : S ∈ T.L ι) : a.app g S ∈ T.L ι := by
   have h := T.lattice_le_closed _ hS
   rw [mem_lattice_iff_rel_base_ne_top (a.mem g S h), ← a.o g ι, a.rel g _ base_pow_mem_closed _ h]
   exact (mem_lattice_iff_rel_base_ne_top h).1 hS
+-- @[keep_shukta_api]
 theorem integerMatrixDegreeDefect g (hS : S ∈ T.L ι) : T.toShiftedLatticeSystem.integerMatrixDegreeDefect (a.app g S) = T.toShiftedLatticeSystem.integerMatrixDegreeDefect S := by
   have h := T.lattice_le_closed _ hS
   unfold ShiftedLatticeSystem.integerMatrixDegreeDefect
@@ -2889,6 +2909,7 @@ theorem shifted_base_pow_eq_generator_pow (φ : ℝ) (ρ : Type) [Fintype ρ] : 
 
 end PreRealization
 
+-- @[keep_shukta_api]
 /-- Every abstract shift profile admits a lattice realization, which can be constructed from a preliminary realization. -/
 theorem PreRealization.nonempty_lattice_realization {τ : AbstractShiftProfile T} (R : τ.PreRealization) : Nonempty τ.LatticeRealization := by
   have hO (φ : ℝ) : R.sys.shiftedBasePow φ Unit = R.shiftedReference φ := by rw [R.shifted_base_pow_eq_generator_pow, subspace_pow_unit_eq]
@@ -2927,6 +2948,7 @@ theorem PreRealization.nonempty_lattice_realization {τ : AbstractShiftProfile T
         ENNReal.toReal_ofReal (FiniteProfileRealization.profile_rank_nonneg τ φ v l), ENNReal.toReal_zero, hComputedEstimate] at h
       linear_combination (norm := ring1!) h }⟩
 
+-- @[keep_shukta_api]
 variable (τ) in
 theorem nonempty_lattice_realization : Nonempty τ.LatticeRealization :=
   τ.nonempty_pre_realization.elim fun R ↦ R.nonempty_lattice_realization
@@ -3137,6 +3159,7 @@ structure IsDegreeRealization where
 open Classical in
 def mk' (A : ℕ → M.toSubspaceSystem.Sub ι) : (presentedSubspaceSystem hP).Sub ι := if h : Antitone A then ⟨quotientTowerImage P A, A, h, rfl⟩ else ⊥
 
+-- @[keep_shukta_api]
 include hP in
 theorem scalar_extension_comparison : Nonempty (IsDegreeRealization M P) := by
   obtain ⟨N, φ, hφ⟩ := (RelativeRankSubspaceSystem.ofSubspaceFamily (presentedSubspaceSystem hP) _ (is_relative_rank_of_rank_function hP)).exists_relative_rank_completion
@@ -3478,6 +3501,7 @@ theorem action_fixes_shift_base_pow (φ : ℝ) : approx_tensor_pow r φ ((pairCo
 variable (h : N.IsRegularShiftedSystem)
 include h
 
+-- @[keep_shukta_api]
 def closeGeneratedSubspaces : ClosedSubspaceSystem where
   toShiftedLatticeSystem := norm r h
   C ι _ := imC r ι
@@ -3623,6 +3647,7 @@ namespace AbstractShiftProfile
 variable {T : Type} [Preorder T] (τ : AbstractShiftProfile T)
 
 open ShiftedLatticeCompletion ClosedSubspaceSystem
+-- @[keep_shukta_api]
 theorem nonempty_profile_realization : Nonempty τ.Real := by
   obtain ⟨P⟩ := τ.nonempty_lattice_realization
   obtain ⟨r⟩ := scalar_extension_comparison (base_tower_antitone (N := P.N))
@@ -3695,6 +3720,7 @@ theorem truncateAtLevel_mem_lattice_of_closed {S : T.Sub ι} (hS : S ∈ T.C ι)
 theorem truncate_one_le_base_pow {S : T.Sub ι} (ho : S ≤ T.o.pow ι) : T.truncateAtLevel 1 S ≤ T.o.pow ι := sup_le ho lower_level_le
 theorem truncate_one_eq_of_lower_le {S : T.Sub ι} (h : low T ι ≤ S) : T.truncateAtLevel 1 S = S := sup_eq_left.2 h
 
+-- @[keep_shukta_api]
 structure Lift (T : ClosedSubspaceSystem) (R : Type) [CommRing R] where
   M : RankedSubspaceSystem.{0} R
   above : ∀ {ι : Type} [Fintype ι], M.Sub ι ↪o T.Sub ι
@@ -3726,6 +3752,7 @@ theorem interval_lift_direct_sum X (Y : l.M.Sub κ) :
     l.above (X.degree_direct_sum_of_generated Y : l.M.Sub (ι ⊕ κ)) = (l.above X).degree_direct_sum_of_generated (l.above Y) := by
   erw [subspace_direct_sum_eq_inf_pullbacks, ← reindex_matrix_map (Int.castRingHom R), ← reindex_matrix_map (Int.castRingHom R), l.lifted_subspace_inf, l.comap, l.comap, inf_inf_inf_comm, inf_idem, ← subspace_direct_sum_eq_inf_pullbacks,
     inf_eq_left.2 (direct_sum_le_base_pow (l.local_lift_le_base_pow X) (l.local_lift_le_base_pow Y))]
+-- @[keep_shukta_api]
 theorem totalValuation : l.M.totalValuation = 1 := by
   simp [RankedSubspaceSystem.totalValuation, l.subspaceRank, l.lift_top_eq_upper_product, isSaturated_base_pow_and_rank.2]
 

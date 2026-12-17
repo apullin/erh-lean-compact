@@ -415,6 +415,7 @@ theorem compatible_projective_conv {n n' : DigitFiltration M} (hn : IsOppositeFi
   rw [hD.z, smul_filtration_step hc]
   exact scaled_round_step_mem p (𝒟 := {S | IsSplitElement n n' S}) this.2.1 this.1 (hk _ (node_at_mem N v)) f _
 
+-- @[keep_shukta_api]
 /-- A common compatible filtration weighted separately at each node contributes its total weight to the convolution. -/
 theorem projective_conv_box_smul_common {n n' : DigitFiltration M} (hn : IsOppositeFiltration n n') (hk : ∀ v ∈ N, IsSplitAlongFiltration n n' (z v))
     (a : OnePoint K → ℝ≥0) :
@@ -1155,6 +1156,7 @@ instance instIsProbabilityMeasureRealSymmetricPairLaw (c : ℝ) : IsProbabilityM
   ⟨by simp only [symmetric_pair_law_apply, indicator_univ, Pi.one_apply]
       rw [one_add_one_eq_two, ENNReal.div_self two_ne_zero ENNReal.ofNat_ne_top]⟩
 
+-- @[keep_shukta_api]
 def sumThresholdSup (S : L) : ValuedFiltration L := (unitStep S).translateLevels (-(1 / 2))
 
 theorem centered_indicator_step (S : L) (a : ℝ) : (sumThresholdSup S).step a = if a ≤ -(1 / 2) then ⊤ else if a ≤ 1 / 2 then S else ⊥ := by grind [sumThresholdSup, step_translate_levels, step_unit_step]
@@ -2087,6 +2089,7 @@ structure ProjectiveFiltrationModel (M : RankedSubspaceSystem.{0} K) where
 namespace ProjectiveFiltrationModel
 variable (S : ProjectiveFiltrationModel M)
 
+-- @[keep_shukta_api]
 def indexedStep {Λ : ℝ≥0} (hΛ : Λ ≠ 0) (R : ℕ) : IntegralTriple M :=
   ⟨truncateToIntegralFiltration R (Λ • S.L₀), truncateToIntegralFiltration R ((Λ • S.L').translateLevels 1), truncateToIntegralFiltration R (Λ • S.L₁), R, truncate_to_integral_is_bounded _ _,
     truncate_to_integral_is_bounded _ _, truncate_to_integral_is_bounded _ _, fun m ↦ by
@@ -2153,6 +2156,7 @@ variable [Infinite K]
 
 variable (p : ℕ) [Fact p.Prime] [CharP K p]
 
+-- @[keep_shukta_api]
 theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × K} (statusFlagWeight : v ≠ 0)
     (hfix : ∀ (e : ℕ) (T : IntegralTriple M),
       let Λ : ℝ≥0 := p ^ e
@@ -2472,6 +2476,7 @@ section
 
 variable {M : RankedSubspaceSystem.{0} K}
 
+-- @[keep_shukta_api]
 /-- An invertible triangular flag change maps the upper flag to the prescribed flag and satisfies the binomial shift bound. -/
 structure IsTriangularFlagChange (G : IntegerProjectionGrading M) (P : ℤ → M.Sub Unit) (u w : M.toSubspaceSystem.admissibleEndomorphismAlgebra) : Prop where
   anti : Antitone P
@@ -2836,6 +2841,7 @@ variable [Infinite K] (N : Finset (OnePoint K)) (z : OnePoint K → DigitFiltrat
 
 def mapGenerated f := (Λ.Q f)⁻¹ • (scaledDivisorData Λ N z f).divisorFiltration.toCompletedFiltration Λ f
 
+-- @[keep_shukta_api]
 open CompletedFamilyFiltration IndexedConvolution in
 theorem rounded_level_is_objective_support (f : ℕ) : IsDegreeRealizingFiltration N (fun v ↦ indexedStep Λ f (z v)) (mapGenerated Λ N z f) := by
   classical
@@ -3055,6 +3061,7 @@ structure IsOppositeFamilyExtremizer (N : Finset (OnePoint K)) (z : OnePoint K �
 theorem IsOppositeFamilyExtremizer.mono (h : IsOppositeFamilyExtremizer N z n w) (hT : T ⊆ N) : IsOppositeFamilyExtremizer T z n w :=
   ⟨h.fin, h.norm, fun v statusFlagWeight ↦ h.con v (hT statusFlagWeight), h.dg⟩
 
+-- @[keep_shukta_api]
 theorem IsOppositeFamilyExtremizer.evaluationFiber (h : IsOppositeFamilyExtremizer N z n w) {v} (statusFlagWeight : v ∈ N) (hn : radialNorm (z v) = n) :
     w.evaluationFiber v = z v := by
   apply ConeCalculus.eq_of_norm_sq_sum_le_pairing
@@ -3230,6 +3237,7 @@ theorem exists_ultralimit_realization : ∃ V : RankedSubspaceSystem.LatticeUltr
       app_map_eq, ultraproduct_class_matrix_map,
       app_pullback_eq, ultraproduct_class_matrix_comap]
 include U h
+-- @[keep_shukta_api]
 theorem totalValuation : Ω.totalValuation = 1 :=
   tendsto_nhds_unique (U.exists_ultralimit_realization h).choose.tendsto_total_valuation_ultralimit
     (by simp [h])

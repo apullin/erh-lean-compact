@@ -283,6 +283,7 @@ open SuccessorBasisFiltrations
 open LiftBasisCoordinates
 variable [W.IsDense] (O : SuccessorFiltrationRealization D η l G) (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
 include h hG
+-- @[keep_shukta_api]
 theorem up_is_zero_weight_lift : O.Lift 1 0 (G.up (j + 1)) := ⟨IsDigitWeight.const 0, (hG.up_filtration_properties h j.le_succ).1, by simpa using (hG.up_filtration_properties h j.le_succ).2.2.1,
     fun L hL ↦ by simp [cone_pairing_self, PrimePowerFiltration.up, hG.radial_norm_sq_eq_weighted_rank_sum h (hL.comp (equal_fiber_sizes_truncate j.le_succ))], by rw [show O.Z.F 0 (Finsupp.single 0 1 : DigitVector p) = 0 from by simpa using O.Z.vector_smul_invariant (IsDigitWeight.const 1) 0 first_residue_basis_ne_zero, box_zero_right, one_smul],
     fun L hL ↦ (hG.prepend_and_up_equiv_weighted h hL).2⟩

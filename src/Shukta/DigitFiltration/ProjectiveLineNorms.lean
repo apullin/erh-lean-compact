@@ -1715,6 +1715,7 @@ section
 variable {a' : SubspaceSystemAction (finitaryDigitAutomorphisms p) N} (c : EquivariantRankMorphism (a.comp (reindexFinitaryAutomorphism p succIndexEmbedding)) a') (b' : N.F)
 local notation "cA" => c.toRankPreservingSubspaceMorphism.actOnFiltration2
 
+-- @[keep_shukta_api]
 /-- Forms a lifted line filtration by convolving its image with the chosen opposite filtration. -/
 def LiftedFiltration v := cA (Φ.H v) ⊞₂ b'
 variable {c b'}

@@ -24,6 +24,7 @@ def fiberEquationPolynomial (l : OnePoint k) f g := l.elim f fun v ↦ g - C v *
 /-- Uses root multiplicity at a finite point and degree deficit relative to the degree bound at infinity. -/
 def projectiveVanishingOrder (b : OnePoint k) (D : ℕ) (q : k[X]) :=
   b.elim (D - q.natDegree) fun v ↦ rootMultiplicity v q
+-- @[keep_shukta_api]
 open Classical in
 def valuation_node_pairing_bound (a : ℕ) (b l : OnePoint k) (f g : k[X]) : ℤ :=
   if fiberEquationPolynomial l f g = 0 then a else min (a : ℤ) (2 * projectiveVanishingOrder b (polynomialPairNatDegree f g) (fiberEquationPolynomial l f g) - a)
@@ -1138,6 +1139,7 @@ section
 
 variable {k : Type} [Field k] {ι : Type}
 
+-- @[keep_shukta_api]
 /-- The local vanishing and degree conditions defining sections for the prescribed filtration or divisor data. -/
 structure SectionConstraints (m : ι → ℕ) (N : Finset ι) (b l : ι → OnePoint k) (D : ℕ) (x y : k[X]) : Prop where
   first_degree_le : x.natDegree ≤ D
@@ -1338,6 +1340,7 @@ namespace Shukta.DigitFiltrations
 section Split
 variable {k : Type} [Field k] {ι : Type}
 open PolynomialSplitting
+-- @[keep_shukta_api]
 open PolynomialSplitting in
 /-- Even multiplicities at distinct nodes admit two sections with complementary degree deviations and prescribed determinant. -/
 theorem exists_even_section_splitting (n : ι → ℕ) (N : Finset ι) (b l : ι → OnePoint k) (hb : Set.InjOn b N) :
@@ -1390,6 +1393,7 @@ theorem exists_maximizer_nonneg_of_even (a : OnePoint k → ℕ) (ha : ∀ v, Ev
   have hG := (hax f g hfg).1 (by linear_combination f * hy - g * hx)
   refine ⟨f, g, ⟨hfg, fun f' g' h' ↦ ?_⟩, by omega⟩
   by_cases f' * y = g' * x <;> grind
+-- @[keep_shukta_api]
 /-- Two coprime pairs with positive scores for the same even weights are proportional. -/
 theorem cross_mul_eq_of_positive_scores {a : OnePoint k → ℕ} (ha : ∀ v, Even (a v)) {N : Finset (OnePoint k)}
     {f g f' g' : k[X]} (h : IsCoprime f g) (h' : IsCoprime f' g') (hp : 0 < projectiveDiagonalNodeScore a N f g)
@@ -1995,6 +1999,7 @@ open TensorProduct
 open PolynomialFiltrations
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {k : ℕ}
 
+-- @[keep_shukta_api]
 def indexedStep (D : DivisorFiltrationData M k) (v : Fin k) (a : ℤ) : Submodule K M.W := unitSubmodule ((D.z v).step a)
 
 private theorem node_matrix_coe (a : K) : projectiveChartMatrix (a : OnePoint K) = !![1, -a; 0, 1] := rfl
@@ -2365,6 +2370,7 @@ theorem maximizer_of_nonneg_r3 (ha : ∀ v, Even (a v)) (h : IsCoprime f g) (hp 
   by_cases f * y = g * x <;> by_cases f' * y = g' * x <;> grind
 
 
+-- @[keep_shukta_api]
 /-- A positive-score coprime pair induces the same projective map as every maximizing pair for even weights. -/
 theorem maximizer_map_eq_of_positive (ha : ∀ v, Even (a v)) (h : IsOptimalProjectivePolynomialPair a N f g) (h' : IsCoprime f' g')
     (hp : 0 < projectiveDiagonalNodeScore a N f' g') : evalProjectivePolynomialPair f g = evalProjectivePolynomialPair f' g' :=
@@ -2544,6 +2550,7 @@ open scoped NNReal
 section Real
 open ScoreAsymptotics
 variable {p : ℕ} [Fact p.Prime]
+-- @[keep_shukta_api]
 /-- A common nonnegative score limit exists for all maximizing sequences, with a common eventual projective map when the limit is positive. -/
 theorem exists_score_limit_and_stable_map (N : Finset (OnePoint (ZMod p))) (ω : OnePoint (ZMod p) → ℝ≥0) :
     ∃ (δ : ℝ≥0) (φ : _), ∀ f g : ℕ → (ZMod p)[X],
@@ -2589,6 +2596,7 @@ def limitPointMap (N : Finset (OnePoint (ZMod p))) (ω : OnePoint (ZMod p) → �
   (exists_score_limit_and_stable_map N ω).choose_spec.choose
 /-- The limiting normalized maximum score for a constant family of node weights. -/
 abbrev uniformLimitScore (N : Finset (OnePoint (ZMod p))) (ω : ℝ≥0) : ℝ≥0 := limitScore N fun _ ↦ ω
+-- @[keep_shukta_api]
 /-- The limiting projective map selected for a constant family of node weights. -/
 abbrev uniformLimitMap (N : Finset (OnePoint (ZMod p))) (ω : ℝ≥0) : OnePoint (ZMod p) → OnePoint (ZMod p) :=
   limitPointMap N fun _ ↦ ω
@@ -3319,6 +3327,7 @@ open Filter Topology
 open scoped NNReal
 open ScoreAsymptotics
 
+-- @[keep_shukta_api]
 def realizeFiltration (p : ℕ) (ω : ℝ≥0) (e : ℕ) : ℕ := 2 * ⌊(p : ℝ≥0) ^ e * ω / 2⌋₊
 
 
@@ -3664,6 +3673,7 @@ theorem down_add_levels (f e : ℕ) (s : OnePoint K) : Λ.inverseIterate (f + e)
 def downEmbedding (f : ℕ) : OnePoint K ↪ OnePoint K := ⟨Λ.inverseIterate f, Function.LeftInverse.injective (Λ.up_apply_inverse_iterate
     f)⟩
 
+-- @[keep_shukta_api]
 def indexedStep (f : ℕ) (x : DigitFiltration M) : DigitFiltration M := (Λ.Q f)⁻¹ • truncateToIntegralFiltration (f * Λ.q ^ f) (Λ.Q f • x)
 
 /-- Every indexed filtration becomes integral within the specified radius after multiplication by the level scale. -/

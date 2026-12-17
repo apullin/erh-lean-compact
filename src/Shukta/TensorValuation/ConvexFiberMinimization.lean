@@ -296,6 +296,7 @@ open Bornology Metric
 open PlanarSupport
 variable {K : Set EuclideanPlane} {p : EuclideanPlane}
 
+-- @[keep_shukta_api]
 /-- A point belongs to the set and maximizes a directional projection with a strictly positive quadratic penalty for departure from it. -/
 def IsQuadraticallyExposed (K : Set EuclideanPlane) (p : EuclideanPlane) : Prop :=
   p ∈ K ∧ ∃ ρ θ η : ℝ, 0 ≤ ρ ∧ 0 < η ∧

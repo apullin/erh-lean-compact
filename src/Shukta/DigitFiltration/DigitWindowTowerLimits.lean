@@ -32,6 +32,7 @@ end
 namespace Shukta.DigitFiltrations
 namespace InvariantSplitWitness
 
+-- @[keep_shukta_api]
 abbrev chartTransformedFamily p (s : ℤ) := ((s : ZMod p) : OnePoint (ZMod p))
 
 variable {p : ℕ} [Fact p.Prime] {k : ℕ} {c : Fin k → ℤ}
@@ -142,6 +143,7 @@ theorem lifted_pairing_le_log_overlap_mul (hj : j ≤ n) (hj' : j' ≤ n) (hE : 
   rw [← inner_prod_map_shift_eq_sub (D := D) h.seven_le_prime hE (isDigitWeight_windowIndicator η l) (isDigitWeight_windowIndicator η' l') hj]
   exact (pairing_le_of_ray_equiv hV (m η l j) (m η' l' j') (q h L hj) (q h' L' hj')).1
 
+-- @[keep_shukta_api]
 theorem level_log_width_le_pairing_of_subset (sub : truncateAtLevel η' l' ⊆ truncateAtLevel η l) (hj : j ≤ j') (hj' : j' ≤ n) (hE : IsLocallyUniform E) :
     j * windowLogWidth η' ≤ conePairing ((L'.G j).up n E) ((L.G j').up n E) := open PrimePowerLiftAssembly in by
   have hjn := hj.trans hj'
@@ -276,6 +278,7 @@ private theorem exists_window_cut (h : FlatLocus p η l) (L : IsFiniteStepPresen
   refine ⟨fun _ ↦ ⟨_, _, h1, e1, f1, L1, ?_⟩, fun _ ↦ ⟨_, _, h2, e2, f2, L2, ?_⟩⟩ <;>
     change _ ≤ conePairing u v <;> rw [split] <;> linarith [pairing_sum_le_pairing_box u a b, nn h1 L1, nn h2 L2]
 
+-- @[keep_shukta_api]
 theorem lifted_window_pairing_eq_overlap (h : FlatLocus p η l) (h' : FlatLocus p η' l')
     (L : IsFiniteStepPresentation D η l) (L' : IsFiniteStepPresentation D η' l') (hj : j ≤ n) (hj' : j' ≤ n)
     (hE : IsLocallyUniform E) :
@@ -316,6 +319,7 @@ namespace Shukta.DigitFiltrationSynthesis
 open MetricCone DigitFiltrations
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p}
 
+-- @[keep_shukta_api]
 structure FiltrationMatrixInput (D : SingleDigitFiltrationSystem W) where
   Z : (ℝ → ℝ≥0) → ∀ j, PrimePowerFiltration W j
   seven_le_prime : 7 ≤ p
@@ -333,6 +337,7 @@ structure FiltrationMatrixInput (D : SingleDigitFiltrationSystem W) where
 
 abbrev FiltrationMatrixInput.G {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) γ n j := (S.Z γ j).up n
 
+-- @[keep_shukta_api]
 inductive Cone {L : Type} [NormalizedCompleteValuedLattice L] (gen : Set (ValuedFiltration L)) : ValuedFiltration L → Prop
   | gen {y} : y ∈ gen → Cone gen y
   | zero : Cone gen 0
@@ -386,6 +391,7 @@ theorem partition_pairing_prefix_eq_level_mass (hE : IsLocallyUniform E) (h : Is
   rw [cone_pairing_comm, ← weighted_digits_one_eq_full hE, ← low_full,
     inner_prod_map_shift_eq_sub hp hE h isDigitWeight_one hj, min_eq_left hj]
   simp [digitWeightPairing, digitWeightMass]
+-- @[keep_shukta_api]
 theorem exists_compatible_span_frame (hE : IsLocallyUniform E) :
     HasCompatibleSpanGenerators (truncationSumFiltration W n E) (exists_extension_with_compatible_pair D hE).choose (weightedDigitFiltrationSet D E) (DigitFiltrationRelations D E) := by
   have ⟨ho, hs⟩ := (exists_extension_with_compatible_pair D hE).choose_spec
@@ -493,6 +499,7 @@ theorem limitTowerPairing (A' : DigitWeightTowerApproximation D γ') (hj : j ≤
 end DigitWeightTowerApproximation
 end WindowFiltrationLimits
 
+-- @[keep_shukta_api]
 open WindowFiltrationLimits in
 /-- A prime at least seven admits a filtration matrix input for the single digit system. -/
 theorem exists_filtration_realization (D : SingleDigitFiltrationSystem W) (hp : 7 ≤ p) : Nonempty (FiltrationMatrixInput D) := by
@@ -583,6 +590,7 @@ theorem lift_partial_digit_filtration (h : j ≤ j') (h' : j' ≤ n) : (S.G γ j
 theorem lifted_level_zero (hγ : IsSupportedDigitWeight p γ) (hE : IsLocallyUniform E) : S.G γ n 0 E = 0 :=
   S.zero γ _ hγ (PrimePowerLiftAssembly.lower_truncation_uniform (Nat.zero_le n) hE)
 
+-- @[keep_shukta_api]
 theorem lifted_filtration_regular (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) : IsEquivariantReplicationFamily (S.G γ n j) :=
   PrimePowerLiftAssembly.lift_prime_power_equivariant hj (S.is_equivariant_replication_family γ j hγ)
 
@@ -1142,6 +1150,7 @@ def assemblePrimePowerDigitFiltration {p : ℕ} [Fact p.Prime] {W : PrimeFiberFi
 /-- Places a real profile at level zero and sets all subsequent levels to zero. -/
 def singleLevelDigitProfile (γ : ℝ → ℝ≥0) : ℕ → ℝ → ℝ≥0 := fun m ↦ if m = 0 then γ else 0
 
+-- @[keep_shukta_api]
 structure PrimeWeightDistribution where
   S : Finset Nat.Primes
   w : Nat.Primes → ℝ
@@ -1167,6 +1176,7 @@ def HasSmallExceptionalPrimeWeight (ω : PrimeWeightDistribution) (ε : ℝ) (Q 
 
 end PrimeWeightDistribution
 
+-- @[keep_shukta_api]
 open Nat in
 structure ShuktaAnalyticData where
   A : ArithmeticShukta
@@ -1195,6 +1205,7 @@ def specialFiberSingleDigitFiltration (P : Nat.Primes) (γ : ℝ → ℝ≥0) (e
 end ShuktaAnalyticData
 
 
+-- @[keep_shukta_api]
 /-- Bundles arithmetic Shukta existence with exact local joins, degree existence, uniform degree estimates, and explicit digit interval criteria. -/
 structure ShuktaAnalysisPrerequisites : Prop where
   arith : ∃ A : ArithmeticShukta, HasExactLocalStepJoins A
@@ -1699,6 +1710,7 @@ theorem has_blockwise_adjusted_degree_bound {C : ℝ} (hC : 18 * 96 + 33 ≤ C) 
   linarith [bump_error_le_optimized_bound hs1 hs3 (by positivity) (by positivity) hr0 heq heps.le rfl ht, mul_le_mul_of_nonneg_left (show 1 ≤ 2 * R * L by nlinarith) (sq_nonneg β), (by positivity : 0 ≤ β * a * r),
     le_self_pow₀ hs1 two_ne_zero]
 
+-- @[keep_shukta_api]
 open FiniteJetPairings NodeReductionEstimates in
 /-- Proves that every ShuktaDegree on an ArithmeticShukta satisfies all axioms of the degree-2000 bound. -/
 theorem shuktaDegree_satisfies_bound_2000 : ∀ (A : ArithmeticShukta) (d : ShuktaDegree A), d.HasUniformShuktaDegreeBounds 2000 := fun _ d ↦
@@ -1898,6 +1910,7 @@ end
 namespace ShuktaAnalysis
 open Shukta TensorValuations ValuationConstructions DigitFiltrations UniformDegreeEstimates
 
+-- @[keep_shukta_api]
 /-- Constructs the foundational filtered model used to obtain the rational arithmetic Shukta. -/
 theorem nonempty_filtered_construction_model : ExistsBinaryGaussianModel :=
   shukta_witness_of_extremal_flat four_cycle_tensor_lower_bound.nonempty_extremal_flat_package.some
@@ -1987,6 +2000,7 @@ end
 section
 open MeasureTheory MetricCone
 
+-- @[keep_shukta_api]
 structure IsScaledIntegral where
   β : ℝ
   η : ℝ
@@ -2001,6 +2015,7 @@ def encodedInput (g : IsScaledIntegral) (i : ℕ) : Set ℝ := Set.Ioc (g.β * e
 
 end IsScaledIntegral
 
+-- @[keep_shukta_api]
 structure StepBoxUnion (g : IsScaledIntegral) where
   φ : ℕ → ℝ≥0
   f : ℕ → ℕ
@@ -2021,6 +2036,7 @@ def centeredRankIntegrand (μ : ℝ) : ℝ := ∑ i ∈ range g.K, (s.f i : ℝ)
 
 end StepBoxUnion
 
+-- @[keep_shukta_api]
 /-- Bundles prime weights, interval endpoints, digit depth, size budgets, and approximation tolerances. -/
 structure DigitApproximationScales where
   ω : PrimeWeightDistribution
@@ -2044,6 +2060,7 @@ structure DigitApproximationScales where
 
 
 
+-- @[keep_shukta_api]
 structure EquivariantLimitData (g : IsScaledIntegral) (L : ℕ) where
   rankProfile : ℕ → ℕ
   anti : Antitone rankProfile
@@ -2464,6 +2481,7 @@ def upperRawDigitProfile (t lam e : ℝ) (om : ℕ → ℝ → ℝ≥0) (n : ℕ
 def lowerRawDigitProfile (t lam e : ℝ) (om : ℕ → ℝ → ℝ≥0) (n : ℕ) : ℕ → ℝ → ℝ≥0 :=
   integerStep (fun e al longScaleRatio ω i ↦ if i < n then c' e al longScaleRatio ω n i else 0) t lam e om
 
+-- @[keep_shukta_api]
 /-- Bundles positive scales, error bounds, a sufficient digit depth, and the bounds on the profile and its consecutive differences. -/
 structure HasShiftProfileConditions (t lam e S : ℝ) (k i₀ n : ℕ) (om : ℕ → ℝ → ℝ≥0) : Prop where
   interval_scale_pos : 0 < t

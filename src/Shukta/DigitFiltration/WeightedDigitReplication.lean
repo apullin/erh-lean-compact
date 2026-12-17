@@ -57,12 +57,14 @@ variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} {ι : Type} [Fintyp
 local notation "𝔽" => W.M.F
 local notation "𝕊" => W.M.Sub
 
+-- @[keep_shukta_api]
 theorem IsNonpositiveOnFixedPoints.slopeMoment {x : W.M.F} (h : IsNonpositiveOnFixedPoints x) : x.slopeMoment = 0 := by
   have inv (c : ℝ) : IsGloballyDigitFixed ((0 : 𝔽).translateLevels c) := fun g => by
     rw [W.smul_eq_act_on_filtration, W.filtration_action_shift, W.filtration_action_zero]
   simpa [pairing_translate_right, le_antisymm_iff] using And.intro (h _ (inv 1)) (h _ (inv (-1)))
 theorem supported_realization_of_supported_input {I : Finset RichIndex} {x : IndexedPartitionFiltration RichIndex} (h : x.IsSupportedFiltration I) : IsFixedOffCoordinates I (W.F x) :=
   realization_supported_of_input_support h
+-- @[keep_shukta_api]
 /-- Replication bounds and finite support force nonpositive integrated rank on subspaces generated away from that support. -/
 theorem integrated_rank_nonpos_of_away {I : Finset RichIndex} {x : 𝔽} (hN : IsNonpositiveOnFixedPoints x) (hx : IsFixedOffCoordinates I x) {S : 𝕊 ι}
     (hS : SubspaceSystem.IsGeneratedSubspace (generatorsAwayFrom W I) ι S) : integratedFiltrationRank x S ≤ 0 := by
@@ -176,20 +178,24 @@ theorem admissible_realization_replication_bound {x : IndexedPartitionFiltration
   rw [e, hg]
   exact W.realizations_orthogonal_of_disjoint hy (hx n) (d n)
 
+-- @[keep_shukta_api]
 theorem partitionFiltration_replication_bound {Z : DigitSampleSpace → Γ} (h : Loc Z) : IsNonpositiveOnFixedPoints (kernelPartitionFiltration W Z) := admissible_realization_replication_bound $ kernel_partition_admissible_of_local h
 
+-- @[keep_shukta_api]
 /-- This records the replication bound for the indicated realization or family. -/
 theorem DigitBlock.replication_bound (B : DigitBlock) : IsNonpositiveOnFixedPoints (B.top W) ∧ IsNonpositiveOnFixedPoints (B.negateInput W) := by
   rw [B.partition_filtration_eq_box_complement]
   exact ⟨.g (partitionFiltration_replication_bound $ DigitProbabilityLemmas.local_restrict_digit_coordinates _) _,
     .g (admissible_realization_replication_bound ⟨_, IndexedPartitionFiltration.isSupported_negUnitStep le_top⟩) _⟩
 
+-- @[keep_shukta_api]
 /-- Orthogonality to invariant filtrations and the given replication bounds imply that the convolution of the two scaled terms is replication bounded. -/
 theorem replication_bound_smul_box {x x' : W.M.F} (h : IsNonpositiveOnFixedPoints x) (h' : IsNonpositiveOnFixedPoints x') (h'' : IsNonpositiveOnFixedPoints (x ⊞₂ x'))
     (h0 : ∀ p : W.M.F, IsGloballyDigitFixed p → conePairing x p = 0 ∧ conePairing x' p = 0) (a b : ℝ≥0) :
     IsNonpositiveOnFixedPoints (a • x ⊞₂ b • x') := by
   grind [IsNonpositiveOnFixedPoints, cone_pairing_comm, pairing_zero_on_two_generator_cone]
 
+-- @[keep_shukta_api]
 theorem IsReductionCompatible.replication_bound {Ξ oppositeFiltration x y : W.M.F} (hOppositeFiltrations : IsOppositeFiltration Ξ oppositeFiltration) (hy : IsSplitAlongFiltration Ξ oppositeFiltration y) (h : IsReductionCompatible Ξ x y)
     (hN : IsNonpositiveOnFixedPoints y) (hk : ∀ p : W.M.F, IsGloballyDigitFixed p → ValuedFiltration.IsSplitAlongFiltration Ξ oppositeFiltration p ∧ conePairing Ξ p = 0) (t : ℝ≥0) :
     IsNonpositiveOnFixedPoints (x ⊞₂ t • Ξ) := by
@@ -211,6 +217,7 @@ def IsApproxDigitLe [Fintype Γ] [AddCommGroup Γ] (δ : ℝ) (x y : (DigitSampl
 def Le [Fintype Γ] [AddCommGroup Γ] (x y : (DigitSampleSpace → Γ) → W.M.F) : Prop :=
   ∀ E E', IsLocallyUniform (commonRefinement E E') → x (fun ω => E ω + E' ω) ⊞₂ y E' = x E ⊞₂ y E'
 
+-- @[keep_shukta_api]
 /-- This family is equivariant and sends uniform random variables to replication-bounded filtrations. -/
 structure IsEquivariantReplicationFamily [Fintype Γ] (x : (DigitSampleSpace → Γ) → W.M.F) : Prop where
   eqv : Eqv x
@@ -218,6 +225,7 @@ structure IsEquivariantReplicationFamily [Fintype Γ] (x : (DigitSampleSpace →
 
 variable [W.IsDense]
 
+-- @[keep_shukta_api]
 theorem unitStep {I : Finset RichIndex} {U : W.M.Sub Unit} (hU : U ∈ supportedStepSet IndexedPartitionFiltration.HasFiniteFiltrationSupport W.F I) {ι : Type}
     [Fintype ι] {S : W.M.Sub ι} (hS : IsGeneratedAwaySubspace W I S) :
     subspaceRank (M := W.M) (S ⊓ SubspaceSystem.Sub.pow ι U) = subspaceRank S * subspaceRank U := by
@@ -303,6 +311,7 @@ theorem pairing_eq_zero_of_indep {Z : DigitSampleSpace → Γ} {Z' : DigitSample
   grind [h.exists_lift_of_slice_tuple_mem_up, → IsFixedOverVariable.on,
     IsFixedOverVariable.complCoordPartition, pairing_block_away_eq_zero]
 
+-- @[keep_shukta_api]
 theorem IsNonpositiveOnFixedPoints.pairing_invariant_eq_zero {x p : W.M.F} (hN : IsNonpositiveOnFixedPoints x) (hx : HasFiniteRenamingSupport x) (hp : IsGloballyDigitFixed p) : conePairing x p = 0 :=
   pairing_eq_zero_of_disjoint_support disjoint_bot_right hN hx.choose_spec fun g _ _ _ ↦ hp g
 
@@ -314,6 +323,7 @@ theorem box_dist_assoc_of_away {B : DigitBlock} {x y y' : W.M.F} (hN : IsNonposi
   simpa [cone_box_comm x] using And.intro (model_dist_eq_of_pairing_add _ _ _ e 1)
     (box_ray_shifts_of_pairing_additive _ _ _ e 1 0).symm
 
+-- @[keep_shukta_api]
 /-- Convolving with a replication-bounded element fixed by an independent variable is isometric and associative on filtrations fixed by the other variable. -/
 theorem box_dist_assoc_of_indep {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') {x y y' : W.M.F} (hN : IsNonpositiveOnFixedPoints x)
     (hx : IsFixedOverVariable Z x) (hy : IsFixedOverVariable Z' y) (hy' : IsFixedOverVariable Z' y') :
@@ -328,6 +338,7 @@ theorem replication_bound_box_away {B : DigitBlock} {x y : W.M.F} (hN : IsNonpos
   grind [B.is_closed_cone_away_from_block.1.box _ hy _ q, → box_dist_assoc_of_away,
     radial_norm_sq_box, pairing_block_away_eq_zero, IsNonpositiveOnFixedPoints]
 
+-- @[keep_shukta_api]
 /-- Convolution of a supported replication-bounded cone with away filtrations splits squared distances and pairings and commutes with componentwise convolution. -/
 theorem box_product_identities_of_cone {B : DigitBlock} {𝒦 : Set W.M.F} (hCone : IsBoxCone 𝒦) (hN : ∀ x ∈ 𝒦, IsNonpositiveOnFixedPoints x ∧ B.IsFinitelySupportedSubspace x)
     {x x' y y' : W.M.F} (hx : x ∈ 𝒦) (hx' : x' ∈ 𝒦) (hy : B.IsOffDivisor W y) (hy' : B.IsOffDivisor W y') :
@@ -336,6 +347,7 @@ theorem box_product_identities_of_cone {B : DigitBlock} {𝒦 : Set W.M.F} (hCon
   orthogonal_cone_box_product_formulas hCone B.is_closed_cone_away_from_block.1
     (by grind [pairing_block_away_eq_zero]) hx hx' hy hy'
 
+-- @[keep_shukta_api]
 /-- For independent variables the stated replication bounds yield the squared-distance, pairing, and convolution product identities. -/
 theorem box_product_identities_of_indep {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') {x x' y y' : W.M.F} (hN : IsNonpositiveOnFixedPoints x)
     (hN' : IsNonpositiveOnFixedPoints x') (hBoxReplicationBound : IsNonpositiveOnFixedPoints (x ⊞₂ x')) (hx : IsFixedOverVariable Z x) (hx' : IsFixedOverVariable Z x') (hy : IsFixedOverVariable Z' y)
@@ -354,6 +366,7 @@ private theorem pairing_box_indep_cancel {Z : DigitSampleSpace → Γ} {Z' : Dig
   simpa using (box_product_identities_of_indep h n (by simp [IsNonpositiveOnFixedPoints]) (by simpa) hx
     (fixed_over_variable_is_closed_cone Z).1.zero hy hz).2.1
 
+-- @[keep_shukta_api]
 /-- Convolving with a replication-bounded independent filtration preserves the invariant part and preserves replication boundedness when both inputs have it. -/
 theorem invariant_part_box_of_indep {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') {x y : W.M.F} (hN : IsNonpositiveOnFixedPoints x)
     (hx : IsFixedOverVariable Z x) (hy : IsFixedOverVariable Z' y) : projGloballyFixed (x ⊞₂ y) = projGloballyFixed y ∧ (IsNonpositiveOnFixedPoints y → IsNonpositiveOnFixedPoints (x ⊞₂ y)) := by
@@ -474,8 +487,11 @@ theorem complementPair {B : DigitBlock} {x setupCost : W.M.F} (hx : IsNonpositiv
 namespace StabilizerProjection
 
 section
+-- @[keep_shukta_api]
 theorem determined_by_pair_left (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z (commonRefinement Z Z') := DigitProbabilityLemmas.determined_by_pair_left Z Z'
+-- @[keep_shukta_api]
 theorem determined_by_pair_right (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z' (commonRefinement Z Z') := DigitProbabilityLemmas.determined_by_pair_right Z Z'
+-- @[keep_shukta_api]
 theorem determined_by_of_comp (f : Γ → Δ) (Z : DigitSampleSpace → Γ) : IsDeterminedBy (fun ω => f (Z ω)) Z := DigitProbabilityLemmas.determined_by_of_comp Z f
 theorem indep_right_fst_of_joint {Z : DigitSampleSpace → Γ} {Y : DigitSampleSpace → Δ} {Y' : DigitSampleSpace → Θ} (h : Indep Z (commonRefinement Y Y')) :
     Indep Z Y := DigitProbability.indep_of_right_factor h (determined_by_pair_left Y Y')
@@ -705,6 +721,7 @@ theorem dist_proj_joint_box_le_of_indep {Z₁ : DigitSampleSpace → Γ'} {Z₂ 
     ((hx.smul g).fixed_off_of_depends_on i) ((hy.smul g).fixed_off_of_depends_on j)
     (hN.g g) (smul_proj_over_variable g Z x ▸ hN₀.g g)
 
+-- @[keep_shukta_api]
 /-- Joint projection retains the full first replication-bounded independent filtration and projects only the second to the indicated factor. -/
 theorem proj_joint_box_of_indep {Z₁ : DigitSampleSpace → Γ} {Z₃ : DigitSampleSpace → Θ} {Z : DigitSampleSpace → Γ'} (h : Indep Z₁ Z₃)
     (integerNodeProjectiveConv : IsDeterminedBy Z Z₃) {x₁ u : W.M.F}
@@ -721,6 +738,7 @@ theorem proj_box_eq_proj_right_of_indep {Z₂ : DigitSampleSpace → Δ} {Z₃ :
 
 variable [Fintype Γ] [AddCommGroup Γ]
 
+-- @[keep_shukta_api]
 omit [W.IsDense] in
 theorem app_le_app_iff_of_order_reflecting {x y : (DigitSampleSpace → Γ) → W.M.F} : Le x y ↔ IsApproxDigitLe 0 x y := by simp [Le, IsApproxDigitLe]
 
@@ -749,6 +767,7 @@ omit [W.IsDense] in
 theorem partitionFiltration_is_equivariant_family : IsEquivariantReplicationFamily (kernelPartitionFiltration W : (DigitSampleSpace → Γ) → W.M.F) :=
   ⟨partitionFiltration_equivariant, fun _ h ↦ partitionFiltration_replication_bound h.1⟩
 
+-- @[keep_shukta_api]
 theorem Le.closed_under_nsmul {x y : (DigitSampleSpace → Γ) → W.M.F} (hx : Eqv x) (hy : Eqv y) (h : Le x y) (m : ℕ)
     {E E' : DigitSampleSpace → Γ}
     (hE : IsLocallyUniform (commonRefinement E E')) : x (fun ω => E ω + m • E' ω) ⊞₂ y E' = x E ⊞₂ y E' := by
@@ -788,6 +807,7 @@ theorem pairing_invariant_nonneg_of_self_le {x : (DigitSampleSpace → Γ) → W
     cone_box_comm, p, zero_add] at t
   simp_all
 
+-- @[keep_shukta_api]
 /-- Exact domination by a scaled partition filtration gives shear invariance in the presence of that scaled context partition. -/
 theorem box_shift_eq_of_le_scaled_partition {x : (DigitSampleSpace → Γ) → W.M.F} (hx : Eqv x) {ϱ : ℝ≥0} (h : Le x fun E ↦ ϱ • kernelPartitionFiltration W E)
     {E : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hE : IsLocallyUniform E) (hi : Indep E Z) (κ : Δ → Γ) : x
@@ -1138,6 +1158,7 @@ theorem dist_restrict_box_le_split_error [Fintype Γ] {T₁ : DigitSampleSpace �
   rw [dist_comm, dist_left_box_eq_radial_norm, radial_norm_smul, hn]
   exact le_add_of_nonneg_left (radial_norm_nonneg _)
 
+-- @[keep_shukta_api]
 /-- Restricting an independent scaled partition convolved with another filtration subtracts the restriction scale from the partition coefficient and restricts the other term. -/
 theorem restrict_box_scaled_partition_of_indep [Fintype Γ] {T₁ : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hT : IsLocallyUniform T₁) (h : Indep T₁ Z)
     {secondTableWidth : W.M.F} (h₂ : IsFixedOverVariable Z secondTableWidth) {θ ϱ : ℝ≥0} (hθ : θ ≤ ϱ) :
@@ -1199,6 +1220,7 @@ private theorem shiftedProjection_box_partition_eq_proj {y : (DigitSampleSpace �
     (box_dist_assoc_of_indep hLeftIndepJoint hxD hDiagValEq hShiftedPartitionFixed hAuxiliaryOutputFixedByJoint).2, cone_box_comm,
     ← MetricCone.smul_box_distrib, (partition_joint_eq_box_of_indep (hLeftIndepJoint.mono (fun _ _ h ↦ h) hS)).1]
 
+-- @[keep_shukta_api]
 /-- An equivariant input family yields a shifted projection dominated by the partition filtration with the prescribed scale. -/
 theorem shiftedProjection_le_scaled_partition {y : (DigitSampleSpace → Γ) → W.M.F} (hy : Eqv y) (l : ℝ≥0) :
     Le (shiftedProjection W l y) fun E ↦ l • kernelPartitionFiltration W E := by
@@ -1312,14 +1334,19 @@ end
 
 section Var
 variable {Γ Δ Γ' Δ' : Type}
+-- @[keep_shukta_api]
 theorem determined_by_of_comp (f : Γ → Δ) (Z : DigitSampleSpace → Γ) : IsDeterminedBy (f ∘ Z) Z := DigitProbabilityLemmas.determined_by_of_comp Z f
+-- @[keep_shukta_api]
 theorem determined_by_pair_left (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z (commonRefinement Z Z') :=
   DigitProbabilityLemmas.determined_by_pair_left Z Z'
+-- @[keep_shukta_api]
 theorem determined_by_pair_right (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z' (commonRefinement Z Z') :=
   DigitProbabilityLemmas.determined_by_pair_right Z Z'
 variable [Fintype Γ] [Fintype Δ] [Fintype Γ'] [Fintype Δ']
+-- @[keep_shukta_api]
 theorem uniform_comp_bijective {E : DigitSampleSpace → Γ} (h : IsLocallyUniform E) {f : Γ → Δ} (hf : Function.Bijective f) : IsLocallyUniform (f ∘ E) :=
   h.comp (equal_fiber_sizes_of_equiv (Equiv.ofBijective f hf))
+-- @[keep_shukta_api]
 theorem joint_uniform_comp_uniform_maps {E : DigitSampleSpace → Γ} {E' : DigitSampleSpace → Δ} (h : IsLocallyUniform (commonRefinement E E')) {f : Γ → Γ'} {f' : Δ → Δ'}
     (hf : HasEqualFiberSizes f) (hf' : HasEqualFiberSizes f') : IsLocallyUniform (commonRefinement (f ∘ E) (f' ∘ E')) := by
   obtain ⟨u, u', i⟩ := locally_uniform_pair_iff.1 h
@@ -1355,6 +1382,7 @@ theorem div_pow_eq_iff_high_digits_eq {i : ℕ} (hi : i ≤ j) {x y : ZMod (p ^ 
   rw [← val x, ← val y]
   refine congrArg ZMod.val (zmod_eq_of_all_digits_eq fun m hm ↦ ?_)
   simpa only [zmodBaseDigit, val, Nat.div_div_eq_div_mul, ← pow_add] using h (i + m) (by omega) (by omega)
+-- @[keep_shukta_api]
 theorem truncate_commutes_with_drop_digit {n : ℕ} (h : j ≤ n) (x : ZMod (p ^ (n + 1))) :
     reducedSubspaceHom p j (dropLowestDigit p n x) = dropLowestDigit p j (reducedSubspaceHom p (j + 1) x) := zmod_eq_of_all_digits_eq fun l hl => by
   rw [zmod_digit_truncate hl h, digit_drop_lowest_digit, digit_drop_lowest_digit, zmod_digit_truncate (by omega : l + 1 < j + 1) (by omega)]
@@ -1524,6 +1552,7 @@ open MetricCone CompleteCAT0Space
 
 variable {p : ℕ} [Fact p.Prime]
 
+-- @[keep_shukta_api]
 /-- This is a filtered subspace system over the algebraic closure of the prime residue field. -/
 abbrev PrimeFiberFilteredSystem (p : ℕ) [Fact p.Prime] := FilteredSubspaceSystem (AlgebraicClosure (ZMod p))
 
@@ -1803,6 +1832,7 @@ theorem uniform_linear_digit_of_ne_zero {d : DigitVector p} (hd : d ≠ 0) : IsL
   IsLocallyUniform.comp (uniform_digit_forms_of_linear_indep ι (fun _ : Unit ↦ d) (linearIndependent_unique_iff.2 hd))
     (equal_fiber_sizes_of_equiv (Equiv.funUnique Unit _))
 
+-- @[keep_shukta_api]
 theorem joint_uniform_of_independent_vectors {d d' : DigitVector p} (h : LinearIndependent (ZMod p) ![d, d']) :
     IsLocallyUniform (commonRefinement (constraintProjection p ι d) (constraintProjection p ι d')) :=
   IsLocallyUniform.comp (uniform_digit_forms_of_linear_indep ι ![d, d'] h) (equal_fiber_sizes_of_equiv (finTwoArrowEquiv _))
@@ -1929,6 +1959,7 @@ theorem exists_action_align_digit_frame (ι : ℕ ↪ ℕ) {n : ℕ} {B : DigitB
     simp [replicatedSupport, exists_iff]
 theorem isDigitWeight_one : IsDigitWeight p 1 := IsDigitWeight.const 1
 variable [W.IsDense]
+-- @[keep_shukta_api]
 def profile_representation (W : PrimeFiberFilteredSystem p) [W.IsDense] (ι : ℕ ↪ ℕ) : DigitFiltrationModel p W.M where
   M₀ := W.M
   mass := W.mass
@@ -2041,6 +2072,7 @@ open MetricCone CompleteCAT0Space SpecialFiberModel
 
 variable {p : ℕ} [Fact p.Prime]
 
+-- @[keep_shukta_api]
 /-- This packages a common digit measure, equivariant single-digit filtrations, and compatible line and hyperplane models for every embedding. -/
 structure SingleDigitFiltrationSystem (W : PrimeFiberFilteredSystem p) where
   specialFiberSingleDigitFiltration : (ℝ → ℝ≥0) → (DigitSampleSpace → ZMod p) → W.M.F
@@ -2092,6 +2124,7 @@ private theorem model_of_uniform_digit (D : SingleDigitFiltrationSystem W)
     (single_digit_eq_moved_model_F D hw (digit_basis_vector_ne_zero 0) hg).symm⟩
 
 
+-- @[keep_shukta_api]
 /-- A dense prime-fiber system admits the compatible single-digit filtrations and common measure. -/
 theorem exists_uniform_digit_model [W.IsDense] : Nonempty (SingleDigitFiltrationSystem W) := by
   let i := Function.Embedding.refl ℕ
@@ -2209,6 +2242,7 @@ theorem le (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ γ' μ) : Le (D.specia
 
 end Two
 
+-- @[keep_shukta_api]
 theorem le_scaled_partition_of_weight_le {ϱ : ℝ≥0} (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ ϱ) : Le (D.specialFiberSingleDigitFiltration γ) fun e => ϱ • kernelPartitionFiltration W e := by
   intro A B hAB
   have hb := (locally_uniform_pair_iff.1 hAB).2.1
@@ -2397,6 +2431,7 @@ open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
 open MetricCone CompleteCAT0Space
 
+-- @[keep_shukta_api]
 open RankedSubspaceSystem in
 structure Core {K : Type} [Field K] (W : FilteredSubspaceSystem K) where
   W' : FilteredSubspaceSystem K
@@ -2408,6 +2443,7 @@ structure Core {K : Type} [Field K] (W : FilteredSubspaceSystem K) where
   g : ∀ (g : DigitRenamingGroup) (y : W'.M.F), mapFiltration φ (subspaceRank Unit) (g • y) = g • mapFiltration φ (subspaceRank Unit) y
 attribute [instance] Core.dense
 
+-- @[keep_shukta_api]
 /-- A filtered subspace system over a field with an element distinct from zero and one admits a dense core. -/
 theorem nonempty_core_of_nontrivial_field {K} [Field K] (hK : ∃ α : K, α ≠ 0 ∧ α ≠ 1) (W : FilteredSubspaceSystem K) :
     Nonempty (Core W) := by
@@ -2417,9 +2453,11 @@ theorem nonempty_core_of_nontrivial_field {K} [Field K] (hK : ∃ α : K, α ≠
 namespace Core
 section Field
 variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} (c : Core W) {Γ : Type}
+-- @[keep_shukta_api]
 def levelSliceRel y := RankedSubspaceSystem.mapFiltration c.φ (c.subspaceRank Unit) y
 theorem isometry_core_filtration_map : Isometry c.levelSliceRel := RankedSubspaceSystem.isometry_map_filtration _ _
 theorem core_map_box x y : c.levelSliceRel (x ⊞₂ y) = c.levelSliceRel x ⊞₂ c.levelSliceRel y := RankedSubspaceSystem.map_filtration_convolution _ _ x y
+-- @[keep_shukta_api]
 theorem core_map_smul (t : ℝ≥0) x : c.levelSliceRel (t • x) = t • c.levelSliceRel x := RankedSubspaceSystem.map_filtration_smul _ _ t x
 theorem core_map_zero : c.levelSliceRel 0 = 0 := RankedSubspaceSystem.map_filtration_zero _ _
 theorem core_map_preserves_pairing_norm x y : conePairing (c.levelSliceRel x) (c.levelSliceRel y) = conePairing x y ∧ radialNorm (c.levelSliceRel x) = radialNorm x :=
@@ -3042,6 +3080,7 @@ theorem pairing_rescaled_digit_weights {c : ℝ≥0} (hc : 0 < c) (γ γ' : Boun
   simp [rescaledDigitWeight, Pi.smul_apply, Function.comp_apply, smul_eq_mul, NNReal.smul_def, ← integral_const_mul]
   ring
 
+-- @[keep_shukta_api]
 open Finset in
 /-- Disjoint blocks yield a digit model whose lines and hyperplanes are rescaled block convolutions of the original model at the transformed weights. -/
 theorem exists_rescaled_block_digit_model (B : DigitFiltrationModel p M) [Fintype L] [Nonempty L] {t : L → ℕ ↪ ℕ} (ht : HasLeaveOneOutProjection t)
@@ -3328,6 +3367,7 @@ variable {W : PrimeFiberFilteredSystem p} {σ : Type} [Fintype σ] {q : σ → �
 
 include hq hs ht
 
+-- @[keep_shukta_api]
 open RankedSubspaceSystem NNReal IsDigitWeight in
 theorem exists_common_model_for_digit_replication [DecidableEq σ] (D : SingleDigitFiltrationSystem W) :
     ∃ (M₀ : RankedSubspaceSystem.{0} (PrimeFieldClosure p)) (φ ψ : M₀.toSubspaceSystem.Hom W.M.toSubspaceSystem)

@@ -445,6 +445,7 @@ theorem isTableOrthogonal_table_pair_of_ne (B : ProfileRepresentation X) (γ γ'
   IsTableOrthogonal.box (fun δ ↦ ⟨DigitRealizationLemmas.basis_vector_mem_other_parallel_set (B.compat_of_isDominated γ δ) i j,
     DigitRealizationLemmas.basis_vector_pairing_eq_zero_of_ne (B.compat_of_isDominated γ δ) h⟩) (by simpa only [one_smul] using isTableOrthogonal_h_of_ne B γ' h 1)
 
+-- @[keep_shukta_api]
 theorem IsTableOrthogonal.realizeFiltration (h : IsTableOrthogonal B i u) (γ γ') :
     ValuedFiltration.IsSplitAlongFiltration (B.realizeFiltration γ γ' i) (B.realizeFiltration γ' γ i) u ∧ conePairing u (B.realizeFiltration γ γ' i) = 0 := by
   have hz δ δ' : conePairing u (B.realizeFiltration δ δ' i) = 0 := by
@@ -793,6 +794,7 @@ theorem nonneg_inner_of_step_nonneg {L} [NormalizedCompleteValuedLattice L] {x y
   rw [pairing_eq_integral_centered_step]
   exact integral_nonneg fun t ↦ by simp_all
 variable [Infinite K] [CharP K p] [PerfectRing K p] [Algebra (ZMod p) K] [IsAlgClosed K]
+-- @[keep_shukta_api]
 open BoundedMeasurableProfile in
 /-- Packages a projective filtration and an invariant element realizing opposite table pair elements. -/
 structure InvariantSplitWitness (σ : ProjectiveFiltrationModel K p) (l : ℝ≥0) (Φ : ApproximateProjectiveFiltration (l • σ.X) 0) (u : σ.S.src.M.F) : Prop where
@@ -956,8 +958,10 @@ set_option warn.classDefReducibility false
 noncomputable section
 namespace Shukta.DigitFiltrations
 
+-- @[keep_shukta_api]
 /-- The product space of digit assignments with an alphabet fixed at each coordinate. -/
 abbrev DigitSampleSpace := ConfigSpace RichIndex
+-- @[keep_shukta_api]
 /-- The group of admissible permutations of the digit sample space. -/
 abbrev DigitRenamingGroup := finiteRenamingGroup RichIndex
 /-- The product probability measure of independent uniform digits in their respective alphabets. -/
@@ -965,6 +969,7 @@ def digitProductMeasure : Measure DigitSampleSpace :=
   Measure.infinitePi fun m ↦ (PMF.uniformOfFintype (Fin (AlphabetFamily.size m))).toMeasure
 instance instIsProbabilityMeasureDigitSampleSpaceDigitProductMeasure : IsProbabilityMeasure digitProductMeasure := by unfold digitProductMeasure
                                                                                                                       infer_instance
+-- @[keep_shukta_api]
 def uniformEventProb (A : DigitSampleSpace → Prop) := digitProductMeasure.real {ω | A ω}
 open Classical in
 def cylProb (I : Finset RichIndex) (A : DigitSampleSpace → Prop) :=
@@ -973,11 +978,14 @@ def cylProb (I : Finset RichIndex) (A : DigitSampleSpace → Prop) :=
 section Defs
 variable {Γ Δ Θ : Type}
 def Loc (Z : DigitSampleSpace → Γ) := ∃ I : Finset RichIndex, DependsOn Z (I : Set RichIndex)
+-- @[keep_shukta_api]
 abbrev commonRefinement (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : DigitSampleSpace → Γ × Δ := fun ω ↦ (Z ω, Z' ω)
+-- @[keep_shukta_api]
 /-- Acts on digit random variables by precomposition with the inverse sample-space permutation. -/
 abbrev renameDigits (g : DigitRenamingGroup) (Z : DigitSampleSpace → Γ) : DigitSampleSpace → Γ := Z ∘ g.1.symm
 /-- Restricts a digit assignment to the coordinates in a finite set. -/
 def restrictDigitCoordinates (I : Finset RichIndex) : DigitSampleSpace → ((n : I) → Fin (AlphabetFamily.size (n : RichIndex))) := fun ω n ↦ ω n
+-- @[keep_shukta_api]
 /-- A local random variable takes each value in its finite target with equal probability. -/
 def IsLocallyUniform [Fintype Γ] (E : DigitSampleSpace → Γ) := Loc E ∧ ∀ c, uniformEventProb (fun ω ↦ E ω = c) = 1 / Fintype.card Γ
 def Indep (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) :=
@@ -991,6 +999,7 @@ def IsConditionallyIndependent (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSp
     uniformEventProb (fun ω ↦ Z ω = c ∧ E ω = e) * uniformEventProb (fun ω ↦ Z' ω = z ∧ E ω = e)
 /-- Two random variables have the same probabilities for every singleton outcome. -/
 def HasSameLaw (Z Z' : DigitSampleSpace → Γ) := ∀ c, uniformEventProb (fun ω ↦ Z ω = c) = uniformEventProb (fun ω ↦ Z' ω = c)
+-- @[keep_shukta_api]
 /-- The first random variable is constant on the fibers of the second. -/
 def IsDeterminedBy (Z' : DigitSampleSpace → Δ) (Z : DigitSampleSpace → Γ) := ∀ ω ω', Z ω = Z ω' → Z' ω = Z' ω'
 def H (Z : DigitSampleSpace → Γ) := ∑ᶠ c, Real.negMulLog (uniformEventProb fun ω ↦ Z ω = c)
@@ -1014,6 +1023,7 @@ def IsDigitBlockSwap (g : DigitRenamingGroup) (I I' : Finset RichIndex) : Prop :
   ∃ τ : ℕ → Equiv.Perm ℕ, g.1 = digitCoordinatePermutation τ ∧ (∀ n, permuteDigitIndex τ (permuteDigitIndex τ n) = n) ∧ I.image (permuteDigitIndex τ) = I' ∧
     ∀ n, n ∉ I → n ∉ I' → permuteDigitIndex τ n = n
 
+-- @[keep_shukta_api]
 /-- Represents a finite coordinate block transported by a permutation of the digit space. -/
 structure DigitBlock where
   g : DigitRenamingGroup
@@ -1067,6 +1077,7 @@ theorem depends_on_pair_union {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpa
     (h : DependsOn Z (I : Set RichIndex)) (h' : DependsOn Z' (I' : Set RichIndex)) :
     DependsOn (commonRefinement Z Z') ((I ∪ I' : Finset RichIndex) : Set RichIndex) := fun _ _ e ↦ Prod.ext (h.mono (by simp) e) (h'.mono (by simp) e)
 
+-- @[keep_shukta_api]
 theorem determined_by_of_comp (Z : DigitSampleSpace → Γ) (f : Γ → Δ) : IsDeterminedBy (fun ω ↦ f (Z ω)) Z :=
   by grind [IsDeterminedBy]
 
@@ -1118,10 +1129,12 @@ theorem depends_on_iff_kernel_support {Z : DigitSampleSpace → Γ} {I : Finset 
   rw [dependsOn_iff_factorsThrough]
   rfl
 
+-- @[keep_shukta_api]
 theorem Loc.local_of_determined_by {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Loc Z) (h' : IsDeterminedBy Z' Z) : Loc Z' := h.imp fun _ hI ↦ DigitProbabilityLemmas.depends_on_of_determined_by hI h'
 
 theorem Loc.comp {Z : DigitSampleSpace → Γ} (h : Loc Z) (f : Γ → Δ) : Loc (f ∘ Z) := h.imp fun _ hI _ _ e ↦ congrArg f (hI e)
 
+-- @[keep_shukta_api]
 theorem Loc.commonRefinement {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Loc Z) (h' : Loc Z') : Loc (commonRefinement Z Z') := let ⟨I, hi⟩ := h; let ⟨J, hj⟩ := h'
   ⟨I ∪ J, DigitProbabilityLemmas.depends_on_pair_union hi hj⟩
 
@@ -1148,6 +1161,7 @@ theorem rename_digits_eq_iff_mem_stabilizer {g : DigitRenamingGroup} {Z : DigitS
   ⟨fun h ω ↦ ker_def.2 (by simpa using (congrFun h (g.1 ω)).symm),
     fun h ↦ funext fun ω ↦ by simpa using (ker_def.1 (h (g.1.symm ω))).symm⟩
 
+-- @[keep_shukta_api]
 theorem Loc.renameDigits {Z : DigitSampleSpace → Γ} (h : Loc Z) (g : DigitRenamingGroup) : Loc (renameDigits g Z) :=
   (DigitProbabilityLemmas.tight_of_eventual_support_bound h g).imp fun _ h ↦ DigitProbabilityLemmas.depends_on_rename_of_renaming h.2 h.1
 
@@ -1237,6 +1251,7 @@ theorem locally_uniform_restrict_digits (I : Finset RichIndex) : IsLocallyUnifor
     (f := restrictDigitCoordinates I) I.measurable_restrict (measurableSet_singleton c)]
   rfl⟩
 
+-- @[keep_shukta_api]
 theorem IsLocallyUniform.renameDigits [Fintype Γ] {E : DigitSampleSpace → Γ} (h : IsLocallyUniform E) (g : DigitRenamingGroup) : IsLocallyUniform (renameDigits g E) :=
   ⟨h.1.renameDigits g, fun c ↦ h.2 c ▸ digit_event_prob_rename g (h.1.comp (· = c))⟩
 
@@ -1253,6 +1268,7 @@ theorem IsLocallyUniform.comp [Fintype Γ] [Fintype Δ] {E : DigitSampleSpace �
   field_simp
   exact_mod_cast hf c
 
+-- @[keep_shukta_api]
 theorem equal_fiber_sizes_of_equiv [Fintype Γ] [Fintype Δ] (e : Γ ≃ Δ) : HasEqualFiberSizes e := fun c ↦ by
   simp [Fintype.card_congr e, ← e.eq_symm_apply]
 
@@ -1266,6 +1282,7 @@ theorem equal_fiber_sizes_of_surjective_add_hom [Fintype Γ] [Fintype Δ] [AddCo
 
 namespace DigitProbabilityLemmas
 
+-- @[keep_shukta_api]
 theorem locally_uniform_comp_equiv [Fintype Γ] [Fintype Δ] {E : DigitSampleSpace → Γ} (h : IsLocallyUniform E) (e : Γ ≃ Δ) :
     IsLocallyUniform fun ω ↦ e (E ω) := IsLocallyUniform.comp h (equal_fiber_sizes_of_equiv e)
 
@@ -1282,9 +1299,11 @@ theorem event_prob_mul_of_indep {Z : DigitSampleSpace → Γ} {Z' : DigitSampleS
 
 theorem determined_by_refl (Z : DigitSampleSpace → Γ) : IsDeterminedBy Z Z := by simp [IsDeterminedBy]
 
+-- @[keep_shukta_api]
 theorem determined_by_pair_left (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z (commonRefinement Z Z') :=
   by grind [IsDeterminedBy]
 
+-- @[keep_shukta_api]
 theorem determined_by_pair_right (Z : DigitSampleSpace → Γ) (Z' : DigitSampleSpace → Δ) : IsDeterminedBy Z' (commonRefinement Z Z') :=
   by simp [IsDeterminedBy]
 
@@ -1300,6 +1319,7 @@ theorem locally_uniform_snd_of_pair [Fintype Γ] [Fintype Δ] {E : DigitSampleSp
 
 end DigitProbabilityLemmas
 
+-- @[keep_shukta_api]
 open Fintype DigitProbabilityLemmas in
 /-- The paired variable is uniform exactly when its two components are uniform and independent. -/
 theorem locally_uniform_pair_iff [Fintype Γ] [Fintype Δ] {E : DigitSampleSpace → Γ} {E' : DigitSampleSpace → Δ} :
@@ -1325,6 +1345,7 @@ theorem locally_uniform_pi_iff {σ : Type} [Fintype σ] [DecidableEq σ] {Γ : �
 theorem Indep.symm {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') : Indep Z' Z :=
   ⟨h.2.1, h.1, fun z c ↦ by rw [DigitProbabilityLemmas.fin_prob_congr fun _ ↦ and_comm, h.2.2 c z, mul_comm]⟩
 
+-- @[keep_shukta_api]
 theorem Indep.renameDigits {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') (g : DigitRenamingGroup) :
     Indep (renameDigits g Z) (renameDigits g Z') := by
   refine ⟨h.1.renameDigits g, h.2.1.renameDigits g, fun c z ↦ ?_⟩
@@ -1676,6 +1697,7 @@ theorem exists_fresh_uniform_block (Γ : Type) [Fintype Γ] [Nonempty Γ] I :
   exact ⟨_, J, hIJ, locally_uniform_comp_equiv (locally_uniform_restrict_digits J) e,
     Setoid.ext fun _ _ ↦ e.injective.eq_iff⟩
 
+-- @[keep_shukta_api]
 /-- Every nonempty finite target admits a uniform local variable independent of a prescribed local variable. -/
 theorem exists_uniform_indep_of_local Γ [Fintype Γ] [Nonempty Γ] {Z : DigitSampleSpace → Δ} (h : Loc Z) :
     ∃ E : DigitSampleSpace → Γ, IsLocallyUniform E ∧ Indep E Z := by
@@ -1809,6 +1831,7 @@ theorem coordinate_setoid_union_eq_inf (I J : Finset RichIndex) : coordPartition
 
 end DigitProbabilityLemmas
 
+-- @[keep_shukta_api]
 open DigitProbabilityLemmas DigitBlock in
 theorem Indep.exists_lift_of_slice_tuple_mem_up {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ}
     (h : Indep Z Z') : ∃ B : DigitBlock, B.IsDeterminedOnBlock Z ∧ B.IsLocalOffBlock Z' := by
@@ -1820,6 +1843,7 @@ theorem Indep.exists_lift_of_slice_tuple_mem_up {Z : DigitSampleSpace → Γ} {Z
   exact ⟨move g (replicatedSupport I1), e1 ▸ determined_on_moved_block (B := replicatedSupport I1) (depends_on_iff_kernel_support.1 h1) g,
     e2 ▸ local_off_moved_block (local_off_block_of_disjoint_support hI h2) g⟩
 
+-- @[keep_shukta_api]
 open DigitProbabilityLemmas DigitBlock in
 theorem IsLocallyUniform.exists_lift_of_slice_tuple_mem_up [Fintype Γ] {E : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hE : IsLocallyUniform E) (h : Indep E Z) :
     ∃ B : DigitBlock, B.Is E ∧ B.IsLocalOffBlock Z := by
@@ -1934,6 +1958,7 @@ theorem HasLeaveOneOutProjection.dist_le_of_near_minimizers (h : HasLeaveOneOutP
   obtain ⟨y, hy⟩ := hK.ne
   exact (dist_proj_le_dist_of_mem hK _ (by simpa using hs 0 y hy)).trans (hr i)
 
+-- @[keep_shukta_api]
 theorem HasLeaveOneOutProjection.slopeMoment (h : HasLeaveOneOutProjection x p) (hr : ∀ i, radialNorm (x i) ≤ r) (n : ℕ) :
     dist (inductiveMean x n) p ^ 2 ≤ r ^ 2 / (n + 1) := by
   refine dist_sq_inductive_mean_le_div_count n (fun i _ ↦ h.dist_le_of_near_minimizers hr i) fun i _ ↦ ?_
@@ -2102,12 +2127,14 @@ section Cone
 
 variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X]
 
+-- @[keep_shukta_api]
 /-- A set contains zero and is closed under nonnegative scaling and binary convolution. -/
 structure IsBoxCone (𝒦 : Set X) : Prop where
   zero : (0 : X) ∈ 𝒦
   smul : ∀ (c : ℝ≥0), ∀ x ∈ 𝒦, c • x ∈ 𝒦
   box : ∀ x ∈ 𝒦, ∀ y ∈ 𝒦, x ⊞₂ y ∈ 𝒦
 
+-- @[keep_shukta_api]
 def iteratedBoxSum (u : ℕ → X) : ℕ → X
   | 0 => 0
   | i + 1 => iteratedBoxSum u i ⊞₂ u i
@@ -2120,6 +2147,7 @@ def finsetBoxFold {σ : Type} (s : Finset σ) (u : σ → X) : X := (s.toList.ma
 
 def localSubspaceOrderHom (u : ℕ → X) (N : ℕ) : X := weightedBarycenter (range (N + 1)) (fun _ ↦ 1 / (N + 1 : ℝ)) u
 
+-- @[keep_shukta_api]
 def realizeFiltration (n n' : X) (α : ℝ) : X := α.toNNReal • n ⊞₂ (-α).toNNReal • n'
 
 theorem IsBoxCone.is_nonempty_closed_geodesic_convex {𝒦 : Set X} (h : IsBoxCone 𝒦) (hc : IsClosed 𝒦) : IsNonemptyClosedGeodesicConvex 𝒦 :=
@@ -2216,6 +2244,7 @@ open DigitProbabilityLemmas hiding rename_digits_mul depends_on_restrict_digit_c
 
 variable {X : Type} [MulAction DigitRenamingGroup X] {Γ Δ Θ : Type}
 
+-- @[keep_shukta_api]
 /-- A point is fixed by every digit renaming that fixes the specified random variable. -/
 def IsFixedOverVariable (Z : DigitSampleSpace → Γ) (y : X) : Prop := ∀ g : DigitRenamingGroup, renameDigits g Z = Z → g • y = y
 
@@ -2250,6 +2279,7 @@ theorem IsFixedOverVariable.smul {Z : DigitSampleSpace → Γ} {y : X} (h : IsFi
   fun k e ↦ smul_fixed_of_conjugate_fixed (h _ (by
     rw [rename_digits_mul, rename_digits_mul, e, rename_digits_inv_mul_cancel]))
 
+-- @[keep_shukta_api]
 theorem IsGloballyDigitFixed.idempotent_fixes_image {y : X} (h : IsGloballyDigitFixed y) (Z : DigitSampleSpace → Γ) : IsFixedOverVariable Z y :=
   fun g _ ↦ h g
 
@@ -2282,10 +2312,12 @@ theorem IsFixedOffCoordinates.renaming {I : Finset RichIndex} {y : X} (h : IsFix
   rw [← mul_smul, show k * g = g * k from Subtype.ext (StabilizerSubgroups.renaming_comm_of_disjoint hk hg hd.symm),
     mul_smul, h k J hk hd]
 
+-- @[keep_shukta_api]
 theorem DigitBlock.IsFinitelySupportedSubspace.finite_support_of_local_fixedness {B : DigitBlock} {y : X} (h : B.IsFinitelySupportedSubspace y) : HasFiniteRenamingSupport y :=
   ⟨_, smul_inv_smul B.g y ▸ (IsFixedOffCoordinates.mono h subset_union_left).renaming
     (B.g.2.choose_spec.mono subset_union_right)⟩
 
+-- @[keep_shukta_api]
 theorem IsFixedOverVariable.finite_support_of_local_fixedness {Z : DigitSampleSpace → Γ} {y : X} (h : IsFixedOverVariable Z y) (integerNodeProjectiveConv : Loc Z) : HasFiniteRenamingSupport y :=
   ⟨_, h.fixed_off_of_depends_on integerNodeProjectiveConv.choose_spec⟩
 
@@ -2324,6 +2356,7 @@ theorem DigitBlock.partition_iff_of_coordPartition {B B' : DigitBlock} (h : B.qu
     have := hS.2 c b (by grind [spliceConfig])
     grind
 
+-- @[keep_shukta_api]
 theorem Eqv.idempotent_fixes_image [Fintype Γ] {x : (DigitSampleSpace → Γ) → X} (h : Eqv x) {E : DigitSampleSpace → Γ}
     (hE : IsLocallyUniform E) : IsFixedOverVariable E (x E) := fun g hg ↦ by rw [h g E hE, hg]
 
@@ -2351,15 +2384,18 @@ theorem orbit_extension_equivariant_of_uniform [Fintype Γ] {E₀ : DigitSampleS
 
 variable [MetricSpace X] [MetricCone X] [CompleteCAT0Space X]
 
+-- @[keep_shukta_api]
 /-- Projects onto the fixed set of the stabilizer of a digit random variable. -/
 def projFixedOverVariable (Z : DigitSampleSpace → Γ) (u : X) : X := proj {y | IsFixedOverVariable Z y} u
 
+-- @[keep_shukta_api]
 /-- Projects a point onto the set fixed by every digit renaming. -/
 def projGloballyFixed (u : X) : X := proj {y | IsGloballyDigitFixed y} u
 
 /-- Projects a point onto the set fixed by all renamings with support disjoint from the specified coordinates. -/
 def projFixedOffSupport (I : Finset RichIndex) (u : X) : X := proj {y | IsFixedOffCoordinates I y} u
 
+-- @[keep_shukta_api]
 /-- A point has nonpositive pairing with every globally fixed point. -/
 def IsNonpositiveOnFixedPoints (x : X) : Prop := ∀ p : X, IsGloballyDigitFixed p → conePairing x p ≤ 0
 
@@ -2368,6 +2404,7 @@ variable [IsIsometricSMul DigitRenamingGroup X] [SMulCommClass DigitRenamingGrou
 theorem digit_smul_zero (g : DigitRenamingGroup) : g • (0 : X) = 0 := by
   simpa using smul_comm g (0 : ℝ≥0) (0 : X)
 
+-- @[keep_shukta_api]
 theorem smul_box_eq (g : DigitRenamingGroup) (x y : X) : g • (x ⊞₂ y) = g • x ⊞₂ g • y := by
   unfold MetricCone.box mid
   rw [smul_comm, smul_geodesic_interpolate g x y half_rA]
@@ -2387,6 +2424,7 @@ theorem common_fixed_set_is_closed_cone (S : Set DigitRenamingGroup) : IsBoxCone
     simp only [Set.ofPred_forall]
     exact isClosed_biInter fun g _ ↦ isClosed_eq (continuous_const_smul g) continuous_id⟩
 
+-- @[keep_shukta_api]
 theorem fixed_over_variable_is_closed_cone (Z : DigitSampleSpace → Γ) : IsBoxCone {y : X | IsFixedOverVariable Z y} ∧ IsClosed {y : X | IsFixedOverVariable Z y} :=
   common_fixed_set_is_closed_cone fun g ↦ renameDigits g Z = Z
 
@@ -2397,6 +2435,7 @@ theorem fixed_off_is_closed_cone (I : Finset RichIndex) : IsBoxCone {y : X | IsF
     {y : X | IsFixedOffCoordinates I y} := by
   simpa [IsFixedOffCoordinates] using common_fixed_set_is_closed_cone (X := X) {g | ∃ J, Renaming g.1 J ∧ Disjoint I J}
 
+-- @[keep_shukta_api]
 theorem block_fixed_set_is_closed_cone (B : DigitBlock) : IsBoxCone {y : X | B.IsFinitelySupportedSubspace y} ∧ IsClosed {y : X | B.IsFinitelySupportedSubspace y} := by
   simpa [↓Set.forall_mem_image, DigitBlock.IsFinitelySupportedSubspace, IsFixedOffCoordinates,
     mul_smul, smul_eq_iff_eq_inv_smul B.g] using common_fixed_set_is_closed_cone (X := X)
@@ -2417,6 +2456,7 @@ theorem global_proj_invariant_under_smul (g : DigitRenamingGroup) (u : X) : proj
   intro v hv
   simpa [hv g] using pairing_smul_eq g u v
 
+-- @[keep_shukta_api]
 theorem proj_over_eq_of_mutual_determination {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : IsDeterminedBy Z Z') (h' : IsDeterminedBy Z' Z)
     (u : X) : projFixedOverVariable Z u = projFixedOverVariable Z' u := by
   unfold projFixedOverVariable
@@ -2825,6 +2865,7 @@ theorem finsetBoxFold {σ : Type} {s : Finset σ} {v : σ → X} {χ : σ → X 
     ⟨hP.zero, fun z _ ↦ cone_pairing_zero_right z, 0, hP.zero, by simp⟩
     (fun _ _ _ _ a b ↦ box hP a b) h).congr fun z _ ↦ Finset.sum_apply z s χ
 
+-- @[keep_shukta_api]
 theorem realizeFiltration {n n' : X} (hn : n ∈ P) (hn' : n' ∈ P) (h : ∀ z ∈ P, FlatLocus n n' z) (α : ℝ) :
     IsConvolutionModel P (realizeFiltration n n' α) fun z ↦ α * conePairing z n := by
   refine (box hP (smul hP (φ := fun z ↦ conePairing z n) ⟨hn, fun _ _ ↦ rfl, n', hn', fun z hz ↦ eq_neg_of_add_eq_zero_right (h z hz)⟩ α.toNNReal)
