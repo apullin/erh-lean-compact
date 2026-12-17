@@ -1,272 +1,76 @@
 import Mathlib
 import ERH.HeckeArtin.HeckeRayCharacters
+import ERH.PrimeEstimate.QuarticPrimeDiscrepancy
 
-/-! Defines Hecke ray L-functions and Frobenius Dirichlet data, proves Poisson summation on fractional ideals, and uses unit-averaged theta Mellin transforms to continue regularized cone series. -/
+/-! Poisson summation on fractional ideals and the Mellin transform of their
+unit averages give the functional equation of the Dedekind zeta function. -/
 
-section
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
+noncomputable section
+namespace HeckeAnalysis.DedekindZetaFunctionalEquation2
 
-open Complex MeasureTheory
-
-private lemma summable_int_inv_one_add_abs_sq : Summable fun m : ℤ ↦ ((1 + |(m : ℝ)|) ^ 2)⁻¹ := by
-  simpa [summable_int_iff_summable_nat_and_neg, add_comm] using
-    (summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)
-
-private lemma summable_pi_prod_of_nonneg {ι} [Fintype ι] {g : ℤ → ℝ} (hg : Summable g) : Summable fun k : ι → ℤ ↦ ∏ i, g (k i) := by
-  have h := Integrable.fintype_prod (ι := ι) fun _ ↦ integrable_count_iff.mpr hg.norm
-  have hc : Measure.pi (fun _ : ι ↦ (Measure.count : Measure ℤ)) = Measure.count :=
-    Measure.ext_of_singleton (by simp)
-  rw [hc, integrable_count_iff] at h
-  exact h.of_norm
-
-/-- Gaussian decay along an injective affine coordinate map implies a product inverse-square bound in those coordinates. -/
-theorem affine_gaussian_le_product_decay {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (φ : (ι → ℝ) →ₗ[ℝ] E) (hφ : Function.Injective φ)
-    (C c : ℝ) (hc : 0 < c) x₀ (g : E → ℂ)
-    (hg : ∀ z, ‖g z‖ ≤ C * Real.exp (-c * ‖z‖ ^ 2)) :
-    ∃ C' : ℝ, (∀ t : ι → ℝ, ‖g (x₀ + φ t)‖ ≤ C' * ∏ i, ((1 + |t i|) ^ 2)⁻¹) ∧
-      Summable (fun k : ι → ℤ ↦ ‖g (x₀ + φ (fun i ↦ (k i : ℝ)))‖) := by
-  obtain ⟨K, -, hK⟩ := φ.injective_iff_antilipschitz.mp hφ
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hg 0)
-  let a : ℝ := Fintype.card ι * (K : ℝ)
-  let C' := C * Real.exp (c⁻¹ * a ^ 2 + 2 * a * ‖x₀‖)
-  have h (t : ι → ℝ) : ‖g (x₀ + φ t)‖ ≤ C' * ∏ i, ((1 + |t i|) ^ 2)⁻¹ := by
-    set y := x₀ + φ t
-    rw [Finset.prod_inv_distrib, le_mul_inv_iff₀ (by positivity), Finset.prod_pow]
-    grw [hg, Real.prod_one_add_le_exp_sum _ (fun _ ↦ abs_nonneg _)]
-    rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
-    dsimp [C']
-    gcongr C * Real.exp ?_
-    simp_rw [← Real.norm_eq_abs]
-    grw [Pi.sum_norm_apply_le_norm, nsmul_eq_mul,
-      ZeroHomClass.bound_of_antilipschitz φ hK t, ← add_sub_cancel_left x₀ (φ t), norm_sub_le]
-    linarith! [two_mul_le_add_mul_sq (a := ‖y‖) (b := a) hc]
-  exact ⟨C', h, ((summable_pi_prod_of_nonneg (ι := ι) summable_int_inv_one_add_abs_sq).mul_left C').of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) fun _ ↦ h _⟩
-
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-section
-namespace HeckeAnalysis
-
-open NumberField NumberField.InfinitePlace Complex
-
-
-
-namespace HeckeRayCharacter
-
-variable {K} [Field K] [NumberField K]
-
-
-
-
-
-end HeckeRayCharacter
-
-
-
-
-
-
-end HeckeAnalysis
-namespace HeckeAnalysis
-
-namespace DedekindZetaFunctionalEquation2
-
-open NumberField NumberField.InfinitePlace Complex
-
-variable {K} [Field K] [NumberField K]
-
-private abbrev RealPlaces (K : Type*) [Field K] := {v : InfinitePlace K // v.IsReal}
-private abbrev ComplexPlaces (K : Type*) [Field K] := {v : InfinitePlace K // v.IsComplex}
-
-/-- Multiplies the signs of an element at the selected real places. -/
-noncomputable def realPlaceSignProduct (A : Finset (RealPlaces K)) (x : K) :=
-  ∏ v ∈ A, if 0 < embedding_of_isReal v.2 x then (1 : ℂ) else -1
-
-/-- Forms the archimedean gamma product with a unit shift at the selected real places. -/
-noncomputable def parityGammaFactor (A : Finset (RealPlaces K)) s :=
-  Gammaℝ s ^ (nrRealPlaces K - A.card) * Gammaℝ (s + 1) ^ A.card * Gammaℂ s ^ nrComplexPlaces K
-
-private abbrev FI (K : Type*) [Field K] [NumberField K] :=
-  FractionalIdeal (nonZeroDivisors (𝓞 K)) K
-
-private abbrev ConePoints (S : Set K) :=
-  {x : K // x ∈ S ∧ mixedEmbedding K x ∈ mixedEmbedding.fundamentalCone K}
-
-private abbrev NonzeroPoints (S : Set K) := {x : K // x ∈ S ∧ x ≠ 0}
-
-/-- Sums weighted inverse powers of absolute field norms over elements in the fundamental cone. -/
-noncomputable def fundamentalConeDirichletSum (S : Set K) (W : K → ℂ) (s : ℂ) :=
-  ∑' x : ConePoints (S : Set K),
-    W x * ((|Algebra.norm ℚ (x : K)| : ℝ) : ℂ) ^ (-s)
-
-/-- Collects elements whose product with each element of the given set has integral trace. -/
-def traceDualSet (S : Set K) :=
-  {b | ∀ a ∈ S, ∃ z : ℤ, Algebra.trace ℚ K (a * b) = z}
-
-private noncomputable def thetaScale (A : Finset (RealPlaces K))
-    (y : InfinitePlace K → ℝ) : ℝ :=
-  (∏ v, y v ^ (-(v.mult : ℝ) / 2)) * ∏ v ∈ A, (y v.1)⁻¹
-
-/-- Evaluates the parity monomial times the weighted archimedean Gaussian on a field element. -/
-noncomputable def fieldGaussianTerm (A : Finset (RealPlaces K)) (a : K)
-    (Y : InfinitePlace K → ℝ) :=
-  (∏ v ∈ A, ((embedding_of_isReal v.2 a : ℝ) : ℂ)) *
-    exp (-((Real.pi * ∑ v : InfinitePlace K, (v.mult : ℝ) * Y v * v a ^ 2 : ℝ) : ℂ))
-
-noncomputable def thetaSeries (S : Set K) (w : K → ℂ) (A : Finset (RealPlaces K))
-    (y : InfinitePlace K → ℝ) :=
-  ∑' a : S, w a * fieldGaussianTerm A (a : K) y
-
-end DedekindZetaFunctionalEquation2
-
-namespace DedekindZetaFunctionalEquation2
-
-open NumberField NumberField.InfinitePlace NumberField.Units NumberField.Units.dirichletUnitTheorem
-  Complex MeasureTheory
-
-open scoped nonZeroDivisors
-
-variable {K} [Field K] [NumberField K]
-
-open scoped Classical in
-/-- Extends a log-space vector to all infinite places with zero multiplicity-weighted sum. -/
-noncomputable def balancedPlaceLog (y : logSpace K) v :=
-  if h : v = w₀ then -(2 / (w₀ : InfinitePlace K).mult) * ∑ w, y w else 2 * y ⟨v, h⟩ / v.mult
-
-/-- Exponentiates the extended logarithmic coordinate at the given infinite place. -/
-noncomputable def placeScaleFromLog (y : logSpace K) v :=
-  Real.exp (balancedPlaceLog y v)
-
-variable (K) in
-open scoped Classical in
-/-- Chooses the lattice fundamental domain associated with the basis of logarithmic units. -/
-noncomputable def unitLogFundamentalDomain :=
-  ZSpan.fundamentalDomain ((basisUnitLattice K).ofZLatticeBasis ℝ _)
-
-/-- Multiplies the exponentials of half the balanced place logs at the selected real places. -/
-noncomputable def thetaParityPrefactor (A : Finset (RealPlaces K)) y :=
-  ((∏ v ∈ A, Real.exp (balancedPlaceLog y v.1 / 2) : ℝ) : ℂ)
-
-private noncomputable def thetaIntegrand (S : Set K) (w : K → ℂ) (A : Finset (RealPlaces K))
-    (p : ℝ × logSpace K) :=
-  thetaParityPrefactor A p.2 * thetaSeries S w A (fun v ↦ p.1 * placeScaleFromLog p.2 v)
-
-open scoped Classical in
-/-- Integrates the scaled weighted theta series and its parity prefactor over the logarithmic unit fundamental domain. -/
-noncomputable def unitAveragedTheta (S : Set K) (w : K → ℂ) (A : Finset (RealPlaces K))
-    (t : ℝ) :=
-  ∫ y in unitLogFundamentalDomain K, thetaIntegrand S w A (t, y)
-
-private noncomputable def thetaConstantTerm (A : Finset (RealPlaces K)) (w : K → ℂ) : ℂ := by
-  classical
-  exact if A = ∅ then w 0 else 0
-
-variable (K) in
-open scoped Classical in
-/-- Gives the volume-weighted zero term of the averaged theta series when the real parity set is empty. -/
-noncomputable def averagedThetaConstant (w : K → ℂ) (A : Finset (RealPlaces K)) :=
-  thetaConstantTerm A w * (volume (unitLogFundamentalDomain K)).toReal
-
-variable (K) in
-/-- Rescales the complex parameter by half the field degree and adds half the real parity cardinality. -/
-noncomputable def thetaMellinParameter (A : Finset (RealPlaces K)) s :=
-  (Module.finrank ℚ K : ℂ) * s / 2 + (A.card : ℂ) / 2
-
-variable (K) in
-/-- Gives the theta inversion exponent as half the field degree plus the real parity cardinality. -/
-noncomputable def thetaInversionWeight (A : Finset (RealPlaces K)) :=
-  (Module.finrank ℚ K : ℝ) / 2 + A.card
-
-/-- Gives half the place multiplicity times the complex parameter plus one half at selected real places. -/
-private noncomputable def placeMellinExponent (A : Finset (RealPlaces K)) (s : ℂ)
-    (v : InfinitePlace K) : ℂ := by
-  classical
-  exact (v.mult : ℂ) * s / 2 +
-    (if ∃ h : v.IsReal, (⟨v, h⟩ : (RealPlaces K)) ∈ A then 1 / 2 else 0)
-
-open scoped Classical in
-/-- Combines the Gaussian, the real parity monomial, and the Mellin exponential in logarithmic archimedean coordinates. -/
-noncomputable def archimedeanMellinIntegrand (A : Finset (RealPlaces K)) (s : ℂ) (a : K)
-    (x : InfinitePlace K → ℝ) :=
-  fieldGaussianTerm A a (fun v ↦ Real.exp (x v)) *
-    exp (∑ v, placeMellinExponent A s v * (x v : ℂ))
-
-end DedekindZetaFunctionalEquation2
-
-end HeckeAnalysis
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-
-open NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Complex MeasureTheory
-
-open scoped Classical
-
-variable (K : Type*) [Field K] [NumberField K]
-
-/-- Pairs mixed-space vectors by the real coordinate products and twice the real parts of the complex coordinate products. -/
-noncomputable def mixedTracePairing (x y : mixedSpace K) :=
-  ∑ v, x.1 v * y.1 v + ∑ w, 2 * (x.2 w * y.2 w).re
-
-/-- Multiplies a mixed-space Gaussian with place-dependent scales by the selected real coordinates. -/
-noncomputable def mixedParityGaussian (A : Finset (RealPlaces K)) (y : InfinitePlace K → ℝ)
-    (z : mixedSpace K) :=
-  (∏ v ∈ A, ((z.1 v : ℝ) : ℂ)) *
-    exp (-((Real.pi * ∑ v : InfinitePlace K, v.mult * y v * normAtPlace v z ^ 2 : ℝ) : ℂ))
-
-private lemma mixedParityGaussian_split (A : Finset (RealPlaces K))
-    (y : InfinitePlace K → ℝ) (z : mixedSpace K) :
-    mixedParityGaussian K A y z = (∏ v ∈ A, (z.1 v : ℂ)) *
-      exp (-((Real.pi * (∑ v, y v.1 * z.1 v ^ 2 + ∑ w, 2 * y w.1 * ‖z.2 w‖ ^ 2) : ℝ) : ℂ)) := by
-  rw [mixedParityGaussian, sum_eq_sum_add_sum]
-  simp [mult_isReal, mult_isComplex, normAtPlace_apply_of_isReal (Subtype.prop _),
-    normAtPlace_apply_of_isComplex (Subtype.prop _), Real.norm_eq_abs]
-
-/-- Integrates a mixed-space function against the negative exponential character of the mixed trace pairing. -/
-noncomputable def mixedTraceFourier (g : mixedSpace K → ℂ) b :=
-  ∫ z, g z * exp (-((2 * Real.pi * mixedTracePairing K z b : ℝ) : ℂ) * I)
-
-open Complex MeasureTheory
-
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-
-open NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Complex MeasureTheory
-
+open NumberField NumberField.InfinitePlace Complex MeasureTheory
 open scoped Classical nonZeroDivisors
 
 variable {K : Type*} [Field K] [NumberField K]
 
-open Finset in
-private lemma norm_mixed_gaussian_le (A : Finset (RealPlaces K))
-    (y : InfinitePlace K → ℝ) (d : ℝ) (hd : 0 ≤ d) (hy : ∀ v, d ≤ y v) (z : mixedSpace K) :
-    ‖mixedParityGaussian K A y z‖ ≤ ‖z‖ ^ A.card * Real.exp (-(Real.pi * d * ‖z‖ ^ 2)) := by
+private abbrev RealPlaces (K : Type*) [Field K] := {v : InfinitePlace K // v.IsReal}
+private abbrev ComplexPlaces (K : Type*) [Field K] := {v : InfinitePlace K // v.IsComplex}
+private abbrev FI (K : Type*) [Field K] [NumberField K] := FractionalIdeal (𝓞 K)⁰ K
+private abbrev points (J : (FI K)ˣ) := ((J : FI K) : Set K)
+
+open FractionalIdeal in
+private def dualIdeal (J : (FI K)ˣ) : (FI K)ˣ :=
+  Units.mk0 (dual ℤ ℚ (J : FI K)) (dual_ne_zero ℤ ℚ J.ne_zero)
+
+private def scale (J : (FI K)ˣ) :=
+  Real.sqrt |(discr K : ℝ)| * (FractionalIdeal.absNorm (J : FI K) : ℝ)
+
+private def thetaScale (y : InfinitePlace K → ℝ) := ∏ v, y v ^ (-(v.mult : ℝ) / 2)
+
+private def fieldGaussianTerm (a : K) (y : InfinitePlace K → ℝ) :=
+  exp (-↑(Real.pi * ∑ v : InfinitePlace K, v.mult * y v * v a ^ 2 : ℝ))
+
+private def thetaSeries (J : (FI K)ˣ) (y : InfinitePlace K → ℝ) :=
+  ∑' a : points J, fieldGaussianTerm (a : K) y
+
+namespace assembledFiltration
+
+open NumberField.mixedEmbedding Finset
+
+/-- Pairs mixed-space vectors by the real coordinate products and twice the real parts of the complex coordinate products. -/
+private def mixedTracePairing (x y : mixedSpace K) :=
+  ∑ v, x.1 v * y.1 v + ∑ w, 2 * (x.2 w * y.2 w).re
+
+private def mixedGaussian (y : InfinitePlace K → ℝ) (z : mixedSpace K) :=
+  exp (-↑(Real.pi * ∑ v : InfinitePlace K, v.mult * y v * normAtPlace v z ^ 2 : ℝ))
+
+private lemma mixedGaussian_split (y : InfinitePlace K → ℝ) (z : mixedSpace K) :
+    mixedGaussian y z =
+      exp (-((Real.pi * (∑ v, y v.1 * z.1 v ^ 2 + ∑ w, 2 * y w.1 * ‖z.2 w‖ ^ 2) : ℝ) : ℂ)) := by
+  rw [mixedGaussian, sum_eq_sum_add_sum]
+  simp [mult_isReal, mult_isComplex, normAtPlace_apply_of_isReal (Subtype.prop _),
+    normAtPlace_apply_of_isComplex (Subtype.prop _), Real.norm_eq_abs]
+
+/-- Integrates a mixed-space function against the negative exponential character of the mixed trace pairing. -/
+private def mixedTraceFourier (g : mixedSpace K → ℂ) b :=
+  ∫ z, g z * exp (-((2 * Real.pi * mixedTracePairing z b : ℝ) : ℂ) * I)
+
+private lemma norm_mixed_gaussian_le (y : InfinitePlace K → ℝ) {d : ℝ}
+    (hd : 0 < d) (hy : ∀ v, d ≤ y v) (z : mixedSpace K) :
+    ‖mixedGaussian y z‖ ≤ Real.exp (-(Real.pi * d * ‖z‖ ^ 2)) := by
   have hE : d * ‖z‖ ^ 2 ≤ ∑ v : InfinitePlace K, (v.mult : ℝ) * y v * normAtPlace v z ^ 2 := by
     obtain ⟨w, _, hw⟩ := exists_mem_eq_sup' univ_nonempty (fun w ↦ normAtPlace w z)
     rw [norm_eq_sup'_normAtPlace, hw]
-    refine (mul_le_mul_of_nonneg_right ((hy w).trans (le_mul_of_one_le_left (hd.trans (hy w))
+    refine (mul_le_mul_of_nonneg_right ((hy w).trans (le_mul_of_one_le_left (hd.le.trans (hy w))
       (one_le_mult : (1 : ℝ) ≤ w.mult))) (sq_nonneg _)).trans ?_
     exact single_le_sum (f := fun v : InfinitePlace K ↦ (v.mult : ℝ) * y v * normAtPlace v z ^ 2)
-      (fun v _ ↦ by have := hd.trans (hy v); positivity) (mem_univ w)
-  rw [mixedParityGaussian, norm_mul, ← ofReal_neg, norm_exp_ofReal, norm_prod]
-  refine mul_le_mul ?_ (Real.exp_le_exp.mpr ?_) (Real.exp_pos _).le (by positivity)
-  · rw [← prod_const]
-    exact prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun v _ ↦
-      (norm_real _).le.trans ((norm_le_pi_norm z.1 v).trans (norm_fst_le z))
-  · simpa [mul_assoc] using neg_le_neg (mul_le_mul_of_nonneg_left hE Real.pi_pos.le)
+      (fun v _ ↦ by have := hd.le.trans (hy v); positivity) (mem_univ w)
+  rw [mixedGaussian, ← ofReal_neg, norm_exp_ofReal, mul_assoc]
+  exact Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left hE Real.pi_pos.le))
 
-open Finset in
-/-- The norm of a mixed parity Gaussian with positive scales admits a bound by a decaying exponential of the squared norm. -/
-theorem exists_mixed_gaussian_decay (A : Finset (RealPlaces K)) (hA : A = ∅) (y : InfinitePlace K → ℝ)
-    (hy : ∀ v, 0 < y v) :
-    ∃ C c : ℝ, 0 < c ∧ ∀ z, ‖mixedParityGaussian K A y z‖ ≤ C * Real.exp (-c * ‖z‖ ^ 2) := by
-  let m := univ.inf' univ_nonempty y
-  have hm : 0 < m := (lt_inf'_iff _).2 fun v _ ↦ hy v
-  refine ⟨1, Real.pi * m, by positivity, fun z ↦ ?_⟩
-  simpa [hA] using norm_mixed_gaussian_le A y m hm.le (fun v ↦ inf'_le _ (mem_univ v)) z
-
-open Complex MeasureTheory Filter Topology
-
-open Complex MeasureTheory
+private lemma mixed_gaussian_apply_embedding (y : InfinitePlace K → ℝ) a :
+    mixedGaussian y (mixedEmbedding K a) = fieldGaussianTerm a y := by
+  simp [mixedGaussian, fieldGaussianTerm]
 
 open scoped RealInnerProductSpace
 
@@ -289,87 +93,60 @@ theorem integral_complex_gaussian_fourier y (hy : 0 < y) b :
     ring_nf
     simp
 
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-
-open NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Complex MeasureTheory
-
-open scoped Classical nonZeroDivisors
-
-variable {K : Type*} [Field K] [NumberField K]
-
-/-- Gives the real-place Gaussian times its Fourier phase and the coordinate factor when selected by the parity set. -/
-private noncomputable def realPlaceFourierKernel (A : Finset (RealPlaces K)) (y : InfinitePlace K → ℝ)
-    (b : mixedSpace K) (v : (RealPlaces K)) (x : ℝ) :=
-  (if v ∈ A then (x : ℂ) else 1) * exp (-((Real.pi * y v.1 * x ^ 2 : ℝ) : ℂ)) *
-    exp (-((2 * Real.pi * (x * b.1 v) : ℝ) : ℂ) * I)
+private def realPlaceFourierKernel (y : InfinitePlace K → ℝ) (b : mixedSpace K) v (x : ℝ) :=
+  exp (-↑(Real.pi * y v.1 * x ^ 2 : ℝ)) * exp (-↑(2 * Real.pi * (x * b.1 v) : ℝ) * I)
 
 /-- Gives the complex-place Gaussian times its trace Fourier phase. -/
-private noncomputable def complexPlaceFourierKernel (y : InfinitePlace K → ℝ) (b : mixedSpace K)
+private def complexPlaceFourierKernel (y : InfinitePlace K → ℝ) (b : mixedSpace K)
     w u :=
   exp (-((Real.pi * (2 * y w.1) * ‖u‖ ^ 2 : ℝ) : ℂ)) *
     exp (-((2 * Real.pi * (2 * (u * b.2 w).re) : ℝ) : ℂ) * I)
 
-open Finset in
-private lemma fourier_integrand_eq_place_product A y
-    (b z : mixedSpace K) :
-    mixedParityGaussian K A y z * exp (-↑(2 * Real.pi * mixedTracePairing K z b : ℝ) * I) =
-      (∏ v, realPlaceFourierKernel A y b v (z.1 v)) * ∏ w, complexPlaceFourierKernel y b w (z.2 w) := by
-  simp only [realPlaceFourierKernel, complexPlaceFourierKernel, mixedParityGaussian_split, mixedTracePairing]
-  rw [prod_mul_distrib, prod_mul_distrib, prod_mul_distrib, Fintype.prod_ite_mem,
-    ← exp_sum, ← exp_sum, ← exp_sum, ← exp_sum]
-  simp only [mul_assoc, ← exp_add]
-  congr 2
-  simp [mul_sum, sum_mul, mul_add, add_mul]
+private lemma fourier_integrand_eq_place_product y (b z : mixedSpace K) :
+    mixedGaussian y z * exp (-↑(2 * Real.pi * mixedTracePairing z b : ℝ) * I) =
+      (∏ v, realPlaceFourierKernel y b v (z.1 v)) * ∏ w, complexPlaceFourierKernel y b w (z.2 w) := by
+  simp only [realPlaceFourierKernel, complexPlaceFourierKernel, mixedGaussian_split, mixedTracePairing,
+    prod_mul_distrib, ← exp_sum]
+  simp only [← exp_add]
+  congr 1
+  simp [mul_sum, mul_add, mul_assoc, mul_comm, mul_left_comm]
   ring
 
-
-
-/-- Evaluates the real-place Fourier kernel with the Gaussian or first moment formula according to the chosen parity. -/
-private lemma integral_real_place_fourier_kernel A y (hA : A = ∅)
-    (hy : ∀ v, 0 < y v) (b : mixedSpace K) v :
-    ∫ x, realPlaceFourierKernel A y b v x = (if v ∈ A then -I else 1) * (if v ∈ A then (((y v.1)⁻¹ : ℝ) : ℂ) else 1) *
-      (if v ∈ A then ((b.1 v : ℝ) : ℂ) else 1) * ((y v.1 ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) *
-      exp (-↑(Real.pi * (y v.1)⁻¹ * b.1 v ^ 2 : ℝ)) := by
-  subst hA
-  let y₀ := y v.1
-  let b₀ := b.1 v
-  have hy₀ := hy v.1
-  have h' := congrFun (fourier_gaussian_pi (b := (y₀ : ℂ)) (by simpa)) b₀
+private lemma integral_real_place_fourier_kernel y (hy : ∀ v, 0 < y v) (b : mixedSpace K) v :
+    ∫ x, realPlaceFourierKernel y b v x =
+      ((y v.1 ^ (-(1 : ℝ) / 2) : ℝ) : ℂ) * exp (-↑(Real.pi * (y v.1)⁻¹ * b.1 v ^ 2 : ℝ)) := by
+  let r := y v.1
+  let u := b.1 v
+  have hr : 0 < r := hy v.1
+  have h' := congrFun (fourier_gaussian_pi (b := (r : ℂ)) (by simpa)) u
   rw [Real.fourier_real_eq_integral_exp_smul, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by simp,
-    ← ofReal_cpow hy₀.le, one_div, ← ofReal_inv, ← Real.rpow_neg hy₀.le] at h'
-  simpa [realPlaceFourierKernel, y₀, b₀, neg_div, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm, smul_eq_mul] using h'
+    ← ofReal_cpow hr.le, one_div, ← ofReal_inv, ← Real.rpow_neg hr.le] at h'
+  simpa [realPlaceFourierKernel, r, u, neg_div, div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm, smul_eq_mul] using h'
 
-open Finset in
-/-- The mixed-space Fourier transform of a parity Gaussian is a reciprocal-scale Gaussian times explicit scale and phase factors. -/
-theorem mixed_trace_fourier_parity_gaussian (A : Finset (RealPlaces K))
-    (y : InfinitePlace K → ℝ) (hy : ∀ v, 0 < y v) (hA : A = ∅) (b : mixedSpace K) :
-    mixedTraceFourier K (mixedParityGaussian K A y) b =
-      (((2 : ℝ)⁻¹ ^ nrComplexPlaces K : ℝ) : ℂ) * (-I) ^ A.card *
-        (thetaScale A y : ℂ) *
-        mixedParityGaussian K A (fun v ↦ (y v)⁻¹) b := by
-  have h0 := fourier_integrand_eq_place_product A (fun v ↦ (y v)⁻¹) 0 b
-  simp only [mixedTracePairing, Prod.snd_zero, Prod.fst_zero, Pi.zero_apply, mul_zero, zero_re,
-    sum_const_zero, add_zero, ofReal_zero, neg_zero, exp_zero, mul_one, zero_mul,
-    realPlaceFourierKernel, complexPlaceFourierKernel] at h0
+/-- The complex-place factor of two will cancel the one in the covolume. -/
+private theorem mixed_trace_fourier_gaussian (y : InfinitePlace K → ℝ) (hy : ∀ v, 0 < y v) (b : mixedSpace K) :
+    mixedTraceFourier (mixedGaussian y) b =
+      ((2 : ℂ)⁻¹ ^ nrComplexPlaces K * (thetaScale y : ℂ)) * mixedGaussian (fun v ↦ (y v)⁻¹) b := by
+  have h0 := fourier_integrand_eq_place_product (fun v ↦ (y v)⁻¹) 0 b
+  simp [mixedTracePairing, realPlaceFourierKernel, complexPlaceFourierKernel] at h0
   have hc (t : ℝ) : t ^ (-(2 : ℝ) / 2) = t⁻¹ := by norm_num [Real.rpow_neg_one]
   simp only [mixedTraceFourier, fourier_integrand_eq_place_product]
-  let R (x : RealPlaces K → ℝ) := ∏ v, realPlaceFourierKernel A y b v (x v)
+  let R (x : RealPlaces K → ℝ) := ∏ v, realPlaceFourierKernel y b v (x v)
   let C (u : ComplexPlaces K → ℂ) := ∏ w, complexPlaceFourierKernel y b w (u w)
   change (∫ z, R z.1 * C z.2 ∂(volume.prod volume)) = _
   rw [integral_prod_mul R C]
   simp only [R, C, integral_fintype_prod_volume_eq_prod]
-  simp only [integral_real_place_fourier_kernel A y hA hy b, complexPlaceFourierKernel,
-    fun w : (ComplexPlaces K) ↦ integral_complex_gaussian_fourier (y w.1) (hy w.1) (b.2 w),
+  simp only [integral_real_place_fourier_kernel y hy b, complexPlaceFourierKernel,
+    fun w : ComplexPlaces K ↦ integral_complex_gaussian_fourier (y w.1) (hy w.1) (b.2 w),
     prod_mul_distrib]
   rw [h0, thetaScale, prod_eq_prod_mul_prod]
-  simp only [prod_mul_distrib, mult_isComplex, Nat.cast_ofNat, hc]
+  simp only [mult_isComplex, Nat.cast_ofNat, hc]
   simp [prod_mul_distrib]
   ring
 
-open Finset Algebra in
+open Algebra in
 theorem mixed_trace_pairing_eq_field_trace (a b : K) :
-    mixedTracePairing K (mixedEmbedding K a) (mixedEmbedding K b) = ((Algebra.trace ℚ K (a * b) : ℚ) : ℝ) := by
+    mixedTracePairing (mixedEmbedding K a) (mixedEmbedding K b) = ((Algebra.trace ℚ K (a * b) : ℚ) : ℝ) := by
   let x := a * b
   have h : ((trace ℚ K x : ℚ) : ℝ) = ∑ w : InfinitePlace K, (w.mult : ℝ) * (w.embedding x).re := by
     have ht := congrArg re (trace_eq_sum_embeddings (K := ℚ) (L := K) ℂ (x := x))
@@ -390,27 +167,26 @@ theorem mixed_trace_pairing_eq_field_trace (a b : K) :
       one_mul, ← map_mul, ← embedding_of_isReal_apply w.2, ofReal_re]
   simp [x]
 
-theorem mixed_gaussian_apply_embedding (A : Finset (RealPlaces K))
-    (y : InfinitePlace K → ℝ) a :
-    mixedParityGaussian K A y (mixedEmbedding K a) = fieldGaussianTerm A a y := by
-  simp [mixedParityGaussian, fieldGaussianTerm, mixedEmbedding_apply_isReal]
-
-
-open Prod Finset in
-private noncomputable def mixedTraceLinearMap (β : mixedSpace K) : mixedSpace K →ₗ[ℝ] ℝ where
-  toFun x := mixedTracePairing K x β
+open Prod in
+private def mixedTraceLinearMap (β : mixedSpace K) : mixedSpace K →ₗ[ℝ] ℝ where
+  toFun x := mixedTracePairing x β
   map_add' x y := by
     simp [mixedTracePairing, add_mul, add_re, sum_add_distrib, mul_add, -mul_re]
     ring
   map_smul' a x := by
     simp [mixedTracePairing, smul_eq_mul, real_smul, mul_assoc, mul_sum, mul_left_comm a, mul_add]
 
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
+private lemma summable_int_inv_one_add_abs_sq : Summable fun m : ℤ ↦ ((1 + |(m : ℝ)|) ^ 2)⁻¹ := by
+  simpa [summable_int_iff_summable_nat_and_neg, add_comm] using
+    (summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)
 
-open Complex MeasureTheory
+private lemma summable_pi_prod_of_nonneg {ι} [Fintype ι] {g : ℤ → ℝ} (hg : Summable g) : Summable fun k : ι → ℤ ↦ ∏ i, g (k i) := by
+  have h := Integrable.fintype_prod (ι := ι) fun _ ↦ integrable_count_iff.mpr hg.norm
+  have hc : Measure.pi (fun _ : ι ↦ (Measure.count : Measure ℤ)) = Measure.count :=
+    Measure.ext_of_singleton (by simp)
+  rw [hc, integrable_count_iff] at h
+  exact h.of_norm
 
-open Finset in
 private lemma inv_one_add_abs_sq_add_int_le R (hR : 0 ≤ R) (x : ℝ) (hx : |x| ≤ R) (m : ℤ) :
     ((1 + |x + m|) ^ 2)⁻¹ ≤ (1 + R) ^ 2 * ((1 + |(m : ℝ)|) ^ 2)⁻¹ := by
   have h1 : |(m : ℝ)| ≤ |x + m| + |x| := by
@@ -441,22 +217,21 @@ private lemma hasSum_integral_int_cube_translates {ι E : Type*} [Fintype ι] [N
   exact (measurePreserving_add_right volume (fun i ↦ (k i : ℝ))).setIntegral_preimage_emb
     (MeasurableEquiv.addRight _).measurableEmbedding g _
 
-open UnitAddTorus Finset UnitAddTorus in
+open UnitAddTorus in
 private lemma torus_fourier_coe {ι} [Fintype ι] (n : ι → ℤ) (x : ι → ℝ) :
     mFourier n (fun i ↦ (x i : UnitAddCircle)) =
       exp (↑(2 * Real.pi * ∑ i, (n i : ℝ) * x i : ℝ) * I) := by
   simp [mFourier, ← exp_sum, Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm]
 
-private noncomputable def gridFourier {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (n : ι → ℤ) :=
+private def gridFourier {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (n : ι → ℤ) :=
   ∫ u, F u * exp (-↑(2 * Real.pi * ∑ i, (n i : ℝ) * u i : ℝ) * I)
 
-open UnitAddTorus Finset Finset in
+open UnitAddTorus in
 /-- Poisson summation identifies the integer periodization with the Fourier series when the function has product decay and the sampled transform is summable. -/
 theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (hF : Continuous F)
     (C : ℝ) (hC : ∀ t, ‖F t‖ ≤ C * ∏ i, ((1 + |t i|) ^ 2)⁻¹)
     (hs : Summable (gridFourier F)) :
     HasSum (gridFourier F) (∑' k : ι → ℤ, F (fun i ↦ (k i : ℝ))) := by
-  classical
   let Q (t : ι → ℝ) := ∑' k : ι → ℤ, F (t + fun i ↦ (k i : ℝ))
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   have hcont : Continuous Q := by
@@ -525,23 +300,13 @@ theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (h
   have hn (n : ι → ℤ) : mFourier n (π 0) = 1 := by simp [π, mFourier]
   simpa [hP 0, Q, hc, hn, smul_eq_mul] using h
 
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-
-open NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Complex MeasureTheory
-
-open scoped Classical nonZeroDivisors
-
-variable {K : Type*} [Field K] [NumberField K]
-
 open Module Basis ZSpan in
-/-- An affine basis change expresses the coordinate Fourier integral through the mixed trace Fourier transform, a phase, and the reciprocal fundamental volume. -/
-theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
+/-- A basis change in the grid Fourier coefficient contributes the inverse covolume. -/
+private theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
     (e : Basis ι ℝ (mixedSpace K)) (g : mixedSpace K → ℂ)
-    (x₀ β : mixedSpace K) (k : ι → ℤ) (hβ : ∀ i, mixedTracePairing K (e i) β = k i) :
-    gridFourier (fun t ↦ g (x₀ + ∑ i, t i • e i)) k =
-      ((volume (fundamentalDomain e)).toReal : ℂ)⁻¹ *
-        exp (↑(2 * Real.pi * mixedTracePairing K x₀ β : ℝ) * I) * mixedTraceFourier K g β := by
+    (β : mixedSpace K) (k : ι → ℤ) (hβ : ∀ i, mixedTracePairing (e i) β = k i) :
+    gridFourier (fun t ↦ g (∑ i, t i • e i)) k =
+      ((volume (fundamentalDomain e)).toReal : ℂ)⁻¹ * mixedTraceFourier g β := by
   unfold gridFourier
   let φ : (ι → ℝ) ≃L[ℝ] mixedSpace K := e.equivFun.symm.toContinuousLinearEquiv
   let c := volume (fundamentalDomain e)
@@ -557,160 +322,132 @@ theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
         (fundamentalDomain_isBounded e).measure_lt_top.ne, one_smul]
   let L := mixedTraceLinearMap β
   let F (z : mixedSpace K) := g z * exp (-↑(2 * Real.pi * L z) * I)
-  let q := exp (↑(2 * Real.pi * L x₀) * I)
+  have H := integral_map_equiv φ.toHomeomorph.toMeasurableEquiv F (μ := volume)
+  change (∫ z, F z ∂Measure.map φ volume) = ∫ t, F (φ t) at H
+  rw [h3, integral_smul_measure, ENNReal.toReal_inv, real_smul, ofReal_inv] at H
+  change _ = (c.toReal : ℂ)⁻¹ * ∫ z, F z
   have hβ' (i) : L (e i) = (k i : ℝ) := hβ i
-  have H : (∫ t, F (x₀ + φ t)) = ∫ z, F (x₀ + z) ∂Measure.map φ volume :=
-    (integral_map_equiv φ.toHomeomorph.toMeasurableEquiv fun z ↦ F (x₀ + z)).symm
-  rw [h3, integral_smul_measure, integral_add_left_eq_self, ENNReal.toReal_inv, real_smul, ofReal_inv] at H
-  change _ = (c.toReal : ℂ)⁻¹ * q * ∫ z, F z
-  rw [mul_comm _ q, mul_assoc, ← H, ← integral_const_mul]
-  congr 1
-  funext t
-  simp only [F, q, φ, LinearEquiv.coe_toContinuousLinearEquiv', equivFun_symm_apply,
-    map_add, map_sum, map_smul, smul_eq_mul, hβ', mul_comm (t _)]
-  rw [mul_left_comm, ← exp_add]
-  push_cast
-  ring
+  rw [H]
+  simp only [F, φ, LinearEquiv.coe_toContinuousLinearEquiv', equivFun_symm_apply, map_sum,
+    map_smul, smul_eq_mul, hβ', mul_comm (k _ : ℝ)]
 
 /-- Identifies integer coordinate vectors with the set they span in a given rational basis. -/
-private noncomputable def intBasisSetEquiv {ι : Type*} [Fintype ι] (v : Module.Basis ι ℚ K)
+private def intBasisSetEquiv {ι : Type*} [Fintype ι] (v : Module.Basis ι ℚ K)
     (S : Set K) (hS : ∀ x, x ∈ S ↔ ∃ k : ι → ℤ, ∑ j, k j • v j = x) : (ι → ℤ) ≃ S :=
   Equiv.ofBijective (fun k ↦ ⟨∑ j, k j • v j, (hS _).2 ⟨k, rfl⟩⟩)
     ⟨fun k k' h ↦ funext fun j ↦ by simpa [Finsupp.single_apply, ← Int.cast_smul_eq_zsmul ℚ] using congrArg (fun x ↦ v.repr x j) (congrArg Subtype.val h),
      fun x ↦ let ⟨k, hk⟩ := (hS x).1 x.2; ⟨k, Subtype.ext hk⟩⟩
 
 open Int Submodule in
-/-- Poisson summation over a shifted fractional ideal for the parity Gaussian: the primal sum converges and equals the twisted trace-dual sum of its Fourier transform divided by the covolume. -/
-theorem poisson_sum_fractional_ideal (A : Finset (RealPlaces K)) (y : InfinitePlace K → ℝ)
-    (hy : ∀ v, 0 < y v) (hA : A = ∅) (M : FI K) (hM : M ≠ 0) (r : K) :
-    (Summable fun m : (M : Set K) ↦ mixedParityGaussian K A y (mixedEmbedding K (r + m))) ∧
-    HasSum (fun b : traceDualSet (M : Set K) ↦ (ZLattice.covolume (idealLattice K (Units.mk0 M hM)) : ℂ)⁻¹ *
-        (mixedTraceFourier K (mixedParityGaussian K A y) (mixedEmbedding K b) *
-          exp (↑(2 * Real.pi * (Algebra.trace ℚ K (r * b) : ℝ) : ℝ) * I)))
-      (∑' m : (M : Set K), mixedParityGaussian K A y (mixedEmbedding K (r + m))) := by
-  set g := mixedParityGaussian K A y
-  set J := Units.mk0 M hM
-  set b := basisOfFractionalIdeal K J
-  set e := fractionalIdealLatticeBasis K J
-  have he : ∀ i, e i = mixedEmbedding K (b i) := fractionalIdealLatticeBasis_apply K J
-  have hi : ∀ x, x ∈ (M : Set K) ↔ ∃ k : _ → ℤ, ∑ j, k j • b j = x := fun x ↦
-    (mem_span_basisOfFractionalIdeal K (I := J)).symm.trans <|
-      mem_span_range_iff_exists_fun ℤ
-  set β := fun k : _ → ℤ ↦ mixedEmbedding K (∑ j, k j • b.traceDual j)
-  set ψ := Fintype.linearCombination ℝ fun j ↦ mixedEmbedding K (b.traceDual j)
-  have hψ : ∀ k, ψ (fun i ↦ (k i : ℝ)) = β k := fun k ↦ by
-    simp [ψ, β, Fintype.linearCombination_apply, cast_smul_eq_zsmul]
-  have hpair : ∀ t i, mixedTracePairing K (ψ t) (e i) = t i := fun t i ↦ by
-    change mixedTraceLinearMap (e i) (ψ t) = t i
-    simp only [Fintype.linearCombination_apply, ψ, map_sum, map_smul, smul_eq_mul]
-    change (∑ j, t j * mixedTracePairing K (mixedEmbedding K (b.traceDual j)) (e i)) = _
-    simp [he, mixed_trace_pairing_eq_field_trace, apply_ite ((↑) : ℚ → ℝ)]
-  have hβk (k) (i) : mixedTracePairing K (e i) (β k) = k i := by
-    simpa [hψ, mixedTracePairing, mul_comm] using hpair (fun j ↦ (k j : ℝ)) i
-  obtain ⟨C, c, hc, hgd⟩ := exists_mixed_gaussian_decay A hA y hy
-  obtain ⟨C₂, c₂, hc₂, h₂⟩ := exists_mixed_gaussian_decay A hA (fun v ↦ (y v)⁻¹) fun v ↦ inv_pos.2 (hy v)
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ, ∀ z, mixedTraceFourier K g z = κ * mixedParityGaussian K A (fun v ↦ (y v)⁻¹) z :=
-    ⟨_, mixed_trace_fourier_parity_gaussian A y hy hA⟩
-  have hsD : Summable fun k ↦ ‖mixedTraceFourier K g (β k)‖ := by
-    obtain ⟨-, -, hs⟩ := affine_gaussian_le_product_decay ψ
-      (fun t t' h ↦ funext fun i ↦ by rw [← hpair t i, ← hpair t' i, h]) (‖κ‖ * C₂) c₂ hc₂ 0 (mixedTraceFourier K g)
-      fun z ↦ by rw [hκ, norm_mul, mul_assoc]
-                 exact mul_le_mul_of_nonneg_left (h₂ z) (norm_nonneg _)
-    simpa only [zero_add, hψ] using hs
-  obtain ⟨C', hC', hsF⟩ := affine_gaussian_le_product_decay e.equivFun.symm.toLinearMap
-    e.equivFun.symm.injective C c hc (mixedEmbedding K r) g hgd
-  simp only [LinearEquiv.coe_coe, Module.Basis.equivFun_symm_apply] at hC' hsF
-  let F (t : _ → ℝ) := g (mixedEmbedding K r + ∑ i, t i • e i)
-  have hint :=
-    funext fun n ↦ integral_basis_coords_eq_fourier e g (mixedEmbedding K r) (β n) n (hβk n)
-  have hP := poisson_sum_integer_grid F
-    (by simp only [F, g, mixedParityGaussian_split]; fun_prop) C' hC'  (by
-      rw [hint]
-      exact (hsD.mul_left ‖_‖).of_norm_bounded fun n ↦ by
-        rw [norm_mul, norm_mul, norm_exp_ofReal_mul_I, mul_one])
-  rw [hint] at hP
-  dsimp [F] at hP
-  let I := intBasisSetEquiv b _ hi
-  have hI (k) : (I k : K) = ∑ j, k j • b j := rfl
-  rw [← I.tsum_eq]
-  refine ⟨I.summable_iff.1 (Summable.of_norm ?_), ?_⟩
-  all_goals simp only [Function.comp_apply, hI, map_add, map_sum,
-    cast_smul_eq_zsmul, map_zsmul, he] at hP hsF ⊢
-  · simp_all
-  let E := intBasisSetEquiv b.traceDual (traceDualSet (M : Set K)) fun x ↦ by
-    have hb : M.coeToSubmodule.restrictScalars ℤ = span ℤ (Set.range b) :=
+private def grid (J : (FI K)ˣ) :=
+  intBasisSetEquiv (basisOfFractionalIdeal K J) (points J) fun _ ↦
+    (mem_span_basisOfFractionalIdeal K (I := J)).symm.trans (mem_span_range_iff_exists_fun ℤ)
+
+open Int in
+private lemma grid_apply (J : (FI K)ˣ) k :
+    mixedEmbedding K (grid J k) = ∑ i, (k i : ℝ) • fractionalIdealLatticeBasis K J i := by
+  change mixedEmbedding K (∑ i, k i • basisOfFractionalIdeal K J i) = _
+  simp [cast_smul_eq_zsmul]
+
+/-- A Gaussian on the lattice is dominated by a product of summable grid weights. -/
+private lemma grid_decay {ι : Type*} [Fintype ι] (e : Module.Basis ι ℝ (mixedSpace K))
+    {c : ℝ} (hc : 0 < c) :
+    ∃ C : ℝ, ∀ t : ι → ℝ, Real.exp (-(c * ‖∑ i, t i • e i‖ ^ 2)) ≤
+      C * ∏ i, ((1 + |t i|) ^ 2)⁻¹ := by
+  let φ := e.equivFun.symm.toLinearMap
+  obtain ⟨M, -, hM⟩ := φ.injective_iff_antilipschitz.mp e.equivFun.symm.injective
+  let a : ℝ := Fintype.card ι * (M : ℝ)
+  refine ⟨Real.exp (c⁻¹ * a ^ 2), fun t ↦ ?_⟩
+  rw [prod_inv_distrib, le_mul_inv_iff₀ (by positivity), prod_pow]
+  grw [Real.prod_one_add_le_exp_sum _ (fun _ ↦ abs_nonneg _)]
+  rw [← Real.exp_nat_mul, ← Real.exp_add, Real.exp_le_exp]
+  simp_rw [← Real.norm_eq_abs]
+  grw [Pi.sum_norm_apply_le_norm, nsmul_eq_mul, ZeroHomClass.bound_of_antilipschitz φ hM t]
+  rw [← e.equivFun_symm_apply]
+  linarith! [two_mul_le_add_mul_sq (a := ‖φ t‖) (b := a) hc]
+
+private lemma summable_gaussian (J : (FI K)ˣ) {c : ℝ} (hc : 0 < c) :
+    Summable fun a : points J ↦ Real.exp (-(c * ‖mixedEmbedding K a‖ ^ 2)) := by
+  obtain ⟨C, hC⟩ := grid_decay (fractionalIdealLatticeBasis K J) hc
+  rw [← (grid J).summable_iff]
+  refine ((summable_pi_prod_of_nonneg summable_int_inv_one_add_abs_sq).mul_left C).of_nonneg_of_le
+    (fun _ ↦ (Real.exp_pos _).le) fun k ↦ ?_
+  simpa only [Function.comp_apply, grid_apply] using hC (fun i ↦ k i)
+
+private lemma summable_gaussian_term (J : (FI K)ˣ) y (hy : ∀ v, 0 < y v) :
+    Summable fun a : points J ↦ fieldGaussianTerm (a : K) y := by
+  have hm : 0 < univ.inf' univ_nonempty y := (lt_inf'_iff _).2 fun v _ ↦ hy v
+  refine (summable_gaussian J (mul_pos Real.pi_pos hm)).of_norm_bounded fun a ↦ ?_
+  rw [← mixed_gaussian_apply_embedding]
+  exact norm_mixed_gaussian_le _ hm (fun v ↦ inf'_le _ (mem_univ _)) _
+
+open Submodule in
+/-- Poisson summation for a fractional ideal, in the trace-dual coordinates. -/
+private theorem theta_series_poisson_duality (J : (FI K)ˣ) y (hy : ∀ v, 0 < y v) :
+    thetaSeries J y =
+      (scale J : ℂ)⁻¹ * thetaScale y * thetaSeries (dualIdeal J) (fun v ↦ (y v)⁻¹) := by
+  let b := basisOfFractionalIdeal K J
+  let e := fractionalIdealLatticeBasis K J
+  let E := intBasisSetEquiv b.traceDual (points (dualIdeal J)) fun x ↦ by
+    have hb : (J : FI K).coeToSubmodule.restrictScalars ℤ = span ℤ (Set.range b) :=
       SetLike.ext fun _ ↦ (mem_span_basisOfFractionalIdeal K (I := J)).symm
-    rw [← show x ∈ (traceDual ℤ ℚ M.coeToSubmodule).restrictScalars ℤ ↔
-        x ∈ traceDualSet (M : Set K) by
-      change x ∈ traceDual ℤ ℚ M.coeToSubmodule ↔ _
-      simp [mem_traceDual, traceDualSet, Algebra.traceForm_apply, mul_comm, eq_comm],
-      traceDual_span_of_basis ℤ _ b hb, mem_span_range_iff_exists_fun ℤ]
-  rw [← E.hasSum_iff]
-  refine hP.congr_fun fun n ↦ ?_
-  have hE : mixedEmbedding K (E n) = β n := rfl
-  simp only [Function.comp_apply, ZLattice.covolume_eq_measure_fundamentalDomain _ _ (fundamentalDomain_idealLattice K J),
-    measureReal_def, ← mixed_trace_pairing_eq_field_trace, hE, mul_assoc,
-    mul_comm (mixedTraceFourier K g (β n))]
-  rfl
+    change x ∈ (FractionalIdeal.dual ℤ ℚ (J : FI K) : Submodule (𝓞 K) K).restrictScalars ℤ ↔ _
+    rw [FractionalIdeal.coe_dual ℤ ℚ J.ne_zero, traceDual_span_of_basis ℤ _ b hb,
+      mem_span_range_iff_exists_fun ℤ]
+  have hpair k i : mixedTracePairing (e i) (mixedEmbedding K (E k)) = (k i : ℝ) := by
+    rw [fractionalIdealLatticeBasis_apply, mixed_trace_pairing_eq_field_trace]
+    change ((Algebra.trace ℚ K (b i * ∑ j, k j • b.traceDual j) : ℚ) : ℝ) = _
+    simp only [mul_sum, mul_smul_comm, map_sum, map_zsmul, Module.Basis.trace_mul_traceDual]
+    simp
+  let F (t : _ → ℝ) := mixedGaussian y (∑ i, t i • e i)
+  have h : gridFourier F = fun k ↦ (scale J : ℂ)⁻¹ * thetaScale y *
+      fieldGaussianTerm (E k : K) (fun v ↦ (y v)⁻¹) := by
+    funext k
+    rw [integral_basis_coords_eq_fourier e _ _ k (hpair k),
+      mixed_trace_fourier_gaussian y hy, mixed_gaussian_apply_embedding]
+    have hv := covolume_idealLattice K J
+    rw [ZLattice.covolume_eq_measure_fundamentalDomain _ _ (fundamentalDomain_idealLattice K J),
+      measureReal_def] at hv
+    rw [hv, scale]
+    push_cast
+    field_simp
+  have hm : 0 < univ.inf' univ_nonempty y := (lt_inf'_iff _).2 fun v _ ↦ hy v
+  obtain ⟨C, hC⟩ := grid_decay e (mul_pos Real.pi_pos hm)
+  have hp := poisson_sum_integer_grid F (by simp only [F, mixedGaussian_split]; fun_prop)
+    C (fun t ↦ (norm_mixed_gaussian_le y hm (fun v ↦ inf'_le _ (mem_univ _)) _).trans (hC t)) (by
+      rw [h]
+      exact (E.summable_iff.2 (summable_gaussian_term _ _ (fun v ↦ inv_pos.mpr (hy v)))).mul_left _)
+  rw [h] at hp
+  rw [thetaSeries, ← (grid J).tsum_eq, thetaSeries, ← E.tsum_eq, ← tsum_mul_left, hp.tsum_eq]
+  simp only [← mixed_gaussian_apply_embedding, grid_apply, F, e]
 
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-namespace HeckeAnalysis
+end assembledFiltration
 
-namespace DedekindZetaFunctionalEquation2
+open NumberField.Units NumberField.Units.dirichletUnitTheorem assembledFiltration
 
-open NumberField NumberField.InfinitePlace Complex assembledFiltration
+/-- Extends a log-space vector to all infinite places with zero multiplicity-weighted sum. -/
+def balancedPlaceLog (y : logSpace K) v :=
+  if h : v = w₀ then -(2 / (w₀ : InfinitePlace K).mult) * ∑ w, y w else 2 * y ⟨v, h⟩ / v.mult
 
-open scoped nonZeroDivisors
+private def scaled (t : ℝ) (y : logSpace K) v := t * Real.exp (balancedPlaceLog y v)
 
-variable {K : Type*} [Field K] [NumberField K]
+variable (K) in
+/-- Chooses the lattice fundamental domain associated with the basis of logarithmic units. -/
+def unitLogFundamentalDomain :=
+  ZSpan.fundamentalDomain ((basisUnitLattice K).ofZLatticeBasis ℝ _)
 
-private noncomputable def thetaPoissonFactor (Λ : FI K)
-    (A : Finset (RealPlaces K)) : ℂ :=
-  (-I) ^ A.card / ((FractionalIdeal.absNorm Λ : ℂ) * (Real.sqrt |(discr K : ℝ)| : ℂ))
+private def unitAveragedTheta (J : (FI K)ˣ) (t : ℝ) :=
+  ∫ y in unitLogFundamentalDomain K, thetaSeries J (scaled t y)
 
-open Finset in
-/-- A periodic weighted theta series transforms to a trace-dual theta series with reciprocal scales, finite Fourier weights, and an explicit prefactor. -/
-theorem theta_series_poisson_duality (Λ M : FI K) (hΛ : Λ ≠ 0)
-    (A : Finset (RealPlaces K)) (w : K → ℂ) (hA : A = ∅) (hMΛ : M = Λ) (hw1 : w = fun _ ↦ 1)
-    (y : InfinitePlace K → ℝ) (hy : ∀ v, 0 < y v) :
-    thetaSeries (Λ : Set K) w A y =
-      thetaPoissonFactor Λ A *
-        (thetaScale A y : ℂ) *
-        thetaSeries (traceDualSet (M : Set K)) w A (fun v ↦ (y v)⁻¹) := by
-  cases hMΛ
-  subst hw1
-  simp_rw [thetaSeries, ← mixed_gaussian_apply_embedding, one_mul]
-  have P := (poisson_sum_fractional_ideal A y hy hA Λ hΛ 0).2
-  simp only [zero_add, zero_mul, map_zero, Rat.cast_zero, mul_zero, ofReal_zero, exp_zero, mul_one] at P
-  rw [← P.tsum_eq, ← tsum_mul_left]
-  refine tsum_congr fun b ↦ ?_
-  have h2 : ((Real.sqrt |(discr K : ℝ)| : ℝ) : ℂ) ≠ 0 := by simp [discr_ne_zero]
-  rw [mixed_trace_fourier_parity_gaussian A y hy hA,
-    mixedEmbedding.covolume_idealLattice, Units.val_mk0, thetaPoissonFactor]
-  push_cast
-  field_simp
+variable (K) in
+private def thetaConstant := ∫ _ in unitLogFundamentalDomain K, (1 : ℂ)
 
-end DedekindZetaFunctionalEquation2
-
-
-namespace DedekindZetaFunctionalEquation2
-
-open NumberField NumberField.InfinitePlace NumberField.Units NumberField.Units.dirichletUnitTheorem
-  Complex MeasureTheory
-
-open scoped nonZeroDivisors
-
-variable {K : Type*} [Field K] [NumberField K]
-
-open scoped Classical in
-open scoped Classical in
 theorem sum_mul_balanced_place_log_eq_zero (y : logSpace K) : ∑ v : InfinitePlace K, (v.mult : ℝ) * balancedPlaceLog y v = 0 := by
-  classical
   have hw : ∀ w : {w : InfinitePlace K // w ≠ w₀}, (w.1.mult : ℝ) * balancedPlaceLog y w.1 = 2 * y w := fun w ↦ by
-    rw [balancedPlaceLog, dif_neg w.2]
+    rw [balancedPlaceLog, dite_eq_right w.2]
     field_simp
   rw [Fintype.sum_eq_add_sum_subtype_ne _ w₀, Finset.sum_congr rfl fun w _ ↦ hw w,
-    balancedPlaceLog, dif_pos rfl, ← Finset.mul_sum]
+    balancedPlaceLog, dite_eq_left rfl, ← Finset.mul_sum]
   field_simp
   ring
 
@@ -726,111 +463,59 @@ theorem balanced_place_log_add_log_unit (y : logSpace K) (ε : (𝓞 K)ˣ) (v : 
     simp only [Pi.add_apply, Finset.sum_add_distrib, (sum_logEmbedding_component ε)]
     field_simp
     ring
-  · simp 
+  · simp
     field_simp
 
-open scoped Classical in
 theorem continuous_balanced_place_log (v : InfinitePlace K) : Continuous fun y : logSpace K ↦ balancedPlaceLog y v := by
   unfold balancedPlaceLog
   split_ifs <;> fun_prop
 
-/-- The balanced place logs are uniformly bounded on the unit lattice fundamental domain. -/
-theorem exists_balanced_log_bound_on_domain : ∃ R : ℝ, ∀ y ∈ unitLogFundamentalDomain K, ∀ v, |balancedPlaceLog y v| ≤ R := by
-  classical
-  have h : IsCompact (closure (unitLogFundamentalDomain K)) :=
-    (ZSpan.fundamentalDomain_isBounded _).isCompact_closure
-  obtain ⟨R, hR⟩ := h.exists_bound_of_continuousOn (f := balancedPlaceLog)
-    (continuous_pi continuous_balanced_place_log).continuousOn
-  exact ⟨R, fun y hy v ↦ by
-    simpa [Real.norm_eq_abs] using (norm_le_pi_norm (balancedPlaceLog y) v).trans (hR y (subset_closure hy))⟩
+private lemma gaussian_term_mul_unit_eq_log_shift (a : K) (t : ℝ) (y : logSpace K) (ε : (𝓞 K)ˣ) :
+    fieldGaussianTerm ((ε : K) * a) (scaled t y) =
+      fieldGaussianTerm a (scaled t (y + logEmbedding K (Additive.ofMul ε))) := by
+  simp only [scaled, fieldGaussianTerm, balanced_place_log_add_log_unit, Real.exp_add, two_mul,
+    Real.exp_log (pos_iff.mpr (coe_ne_zero ε)), map_mul, sq, mul_assoc, mul_left_comm, mul_comm]
 
-open Additive in
-/-- Multiplying the field element by a unit gives the log-translated Gaussian integrand times the unit's real sign product. -/
-theorem gaussian_term_mul_unit_eq_log_shift (A : Finset (RealPlaces K)) (hA : A = ∅) (a : K)
-    (t : ℝ) (y : logSpace K) (ε : (𝓞 K)ˣ) :
-    thetaParityPrefactor A y * fieldGaussianTerm A ((ε : K) * a) (fun v ↦ t * placeScaleFromLog y v) =
-      thetaParityPrefactor A (y + logEmbedding K (ofMul ε)) *
-        fieldGaussianTerm A a (fun v ↦ t * placeScaleFromLog (y + logEmbedding K (ofMul ε)) v) := by
-  subst hA
-  have hu : ∀ v, placeScaleFromLog (y + logEmbedding K (ofMul ε)) v =
-      placeScaleFromLog y v * v (ε : K) ^ 2 := fun v ↦ by
-    rw [placeScaleFromLog, placeScaleFromLog, balanced_place_log_add_log_unit, Real.exp_add, two_mul, Real.exp_add,
-      Real.exp_log (pos_iff.mpr (coe_ne_zero ε))]
-    ring
-  simp only [thetaParityPrefactor, fieldGaussianTerm, hu, map_mul, Finset.prod_empty, ofReal_one, mul_pow, mul_assoc]
-
-/-- The theta integrand is invariant under log-unit translation when its weights transform by the real sign character. -/
-theorem weighted_theta_log_unit_invariant (S : FI K) (w : K → ℂ)
-    (A : Finset (RealPlaces K)) (hA : A = ∅) (hw1 : w = fun _ ↦ 1)
-    (t : ℝ) (ε : (𝓞 K)ˣ) : Function.Periodic (fun y ↦ thetaIntegrand (S : Set K) w A (t, y)) (logEmbedding K (Additive.ofMul ε)) := by
+private lemma theta_log_unit_invariant (J : (FI K)ˣ) (t : ℝ) (ε : (𝓞 K)ˣ) :
+    Function.Periodic (fun y ↦ thetaSeries J (scaled t y)) (logEmbedding K (Additive.ofMul ε)) := by
   intro y
-  let e : (S : Set K) ≃ (S : Set K) := MulAction.toPerm (β := S.coeToSubmodule) ε
-  simp only [thetaIntegrand, thetaSeries, ← tsum_mul_left]
+  let e : points J ≃ points J := MulAction.toPerm (β := (J : FI K).coeToSubmodule) ε
+  simp only [thetaSeries]
   conv_rhs => rw [← e.tsum_eq]
-  refine tsum_congr fun a ↦ ?_
-  have hx : ((e a : S.coeToSubmodule) : K) = (ε : K) * a := rfl
-  rw [hx, mul_left_comm (thetaParityPrefactor A y), gaussian_term_mul_unit_eq_log_shift A hA]
-  simp [hw1, hA, realPlaceSignProduct]
+  exact tsum_congr fun a ↦ (gaussian_term_mul_unit_eq_log_shift (a : K) t y ε).symm
 
-open FractionalIdeal in
-/-- The trace dual of a nonzero fractional ideal is the underlying set of a nonzero fractional ideal. -/
-theorem exists_fractional_ideal_trace_dual (M : FI K) (hM : M ≠ 0) :
-    ∃ M' : FI K, M' ≠ 0 ∧ (M' : Set K) = traceDualSet (M : Set K) := by
-  refine ⟨dual ℤ ℚ M, dual_ne_zero ℤ ℚ hM, ?_⟩
-  ext x
-  simp [mem_dual hM, traceDualSet, mul_comm x, eq_comm]
-
-/-- Combining the Poisson scale factors at reciprocal scale gives the theta inversion power and the parity prefactor at the negated log vector. -/
-private lemma theta_scale_product_at_inv A (y : logSpace K) (t : ℝ) (ht : 0 < t) :
-    thetaParityPrefactor A y * (thetaScale A (fun v ↦ 1 / t * placeScaleFromLog y v) : ℂ) =
-      (t ^ thetaInversionWeight K A : ℝ) * thetaParityPrefactor A (-y) := by
-  have hY : ∀ v, 1 / t * placeScaleFromLog y v = Real.exp (balancedPlaceLog y v - Real.log t) := fun v ↦ by
-    rw [Real.exp_sub, Real.exp_log ht, placeScaleFromLog]
+private lemma theta_scale_product_at_inv (y : logSpace K) (t : ℝ) (ht : 0 < t) :
+    thetaScale (scaled (1 / t) y) = t ^ ((Module.finrank ℚ K : ℝ) / 2) := by
+  have hY : ∀ v, scaled (1 / t) y v = Real.exp (balancedPlaceLog y v - Real.log t) := fun v ↦ by
+    rw [Real.exp_sub, Real.exp_log ht, scaled]
     field_simp
   have h1 : ∑ v : InfinitePlace K, (balancedPlaceLog y v - Real.log t) * (-(v.mult : ℝ) / 2) =
       Real.log t * (Module.finrank ℚ K : ℝ) / 2 := by
     rw [← sum_mult_eq, Nat.cast_sum, Finset.mul_sum, Finset.sum_div, ← sub_eq_zero, ← Finset.sum_sub_distrib,
       ← mul_eq_zero_of_left (sum_mul_balanced_place_log_eq_zero y) (-1 / 2 : ℝ), Finset.sum_mul]
     grind
-  unfold thetaParityPrefactor thetaScale
-  simp only [← ofReal_mul]
-  congr 1
-  simp_rw [hY, ← Real.exp_mul, ← Real.exp_neg, balanced_place_log_neg, ← Real.exp_sum, ← Real.exp_add,
-    Real.rpow_def_of_pos ht]
-  rw [← Real.exp_add, h1, thetaInversionWeight]
-  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.sum_neg_distrib, ← Finset.sum_div]
-  ring
+  simp_rw [thetaScale, hY, ← Real.exp_mul, ← Real.exp_sum, h1, Real.rpow_def_of_pos ht, mul_div_assoc]
 
-open Finset in
-open scoped Classical in
 private lemma unitLogDomain_fundamental :
     IsAddFundamentalDomain (unitLattice K).toAddSubgroup (unitLogFundamentalDomain K) volume :=
   (basisUnitLattice K).ofZLatticeBasis_span ℝ (unitLattice K) ▸ ZSpan.isAddFundamentalDomain' _ volume
 
-/-- The unit-averaged theta series at reciprocal scale is an explicit power and root-of-unity factor times the dual unit-averaged series. -/
-theorem unit_averaged_theta_inv (Λ M : FI K) (hΛ : Λ ≠ 0) (hM : M ≠ 0)
-    (A : Finset (RealPlaces K)) (w : K → ℂ)
-    (hA : A = ∅) (hMΛ : M = Λ) (hw1 : w = fun _ ↦ 1) (t : ℝ) (ht : 0 < t) :
-    unitAveragedTheta (Λ : Set K) w A (1 / t) =
-      (thetaPoissonFactor Λ A * (t ^ thetaInversionWeight K A : ℝ)) *
-        unitAveragedTheta (traceDualSet (M : Set K)) w A t := by
-  obtain ⟨M', -, hM'⟩ := exists_fractional_ideal_trace_dual M hM
-  let h (y : logSpace K) := thetaIntegrand (traceDualSet (M : Set K)) w A (t, y)
-  classical
+private lemma unit_averaged_theta_inv (J : (FI K)ˣ) t (ht : 0 < t) :
+    unitAveragedTheta J (1 / t) =
+      ((scale J : ℂ)⁻¹ * (t ^ ((Module.finrank ℚ K : ℝ) / 2) : ℝ)) * unitAveragedTheta (dualIdeal J) t := by
+  let h (y : logSpace K) := thetaSeries (dualIdeal J) (scaled t y)
   have hF := unitLogDomain_fundamental (K := K)
   have : Countable (unitLattice K).toAddSubgroup := inferInstanceAs (Countable (unitLattice K))
   have hneg := (Measure.measurePreserving_neg volume).setIntegral_preimage_emb
     (MeasurableEquiv.neg _).measurableEmbedding (fun y ↦ h (-y)) (unitLogFundamentalDomain K)
   simp only [neg_neg] at hneg
-  have key (y) : thetaIntegrand (Λ : Set K) w A (1 / t, y) = (thetaPoissonFactor Λ A * (t ^ thetaInversionWeight K A : ℝ)) * h (-y) := by
-    unfold thetaIntegrand
-    rw [theta_series_poisson_duality Λ M hΛ A w hA hMΛ hw1 _ fun v ↦ by
-      unfold placeScaleFromLog
-      positivity, show (fun v ↦ (1 / t * placeScaleFromLog y v)⁻¹) =
-        fun v ↦ t * placeScaleFromLog (-y) v from funext fun v ↦ by
-          simp [placeScaleFromLog, balanced_place_log_neg, Real.exp_neg, mul_comm]]
-    conv_lhs => rw [← mul_assoc, mul_left_comm (thetaParityPrefactor A y), theta_scale_product_at_inv A y t ht]
-    simp [h, thetaIntegrand, mul_assoc]
+  have key y : thetaSeries J (scaled (1 / t) y) =
+      (scale J : ℂ)⁻¹ * (t ^ ((Module.finrank ℚ K : ℝ) / 2) : ℝ) * h (-y) := by
+    rw [theta_series_poisson_duality J _ (fun v ↦ by unfold scaled; positivity), theta_scale_product_at_inv y t ht]
+    unfold h
+    congr 2
+    funext v
+    simp [scaled, balanced_place_log_neg, Real.exp_neg, mul_comm]
   unfold unitAveragedTheta
   simp_rw [key]
   rw [integral_const_mul]
@@ -841,336 +526,315 @@ theorem unit_averaged_theta_inv (Λ M : FI K) (hΛ : Λ ≠ 0) (hM : M ≠ 0)
   · obtain ⟨u, -, hu⟩ := Submodule.mem_map.mp g.2
     show h (↑g + x) = h x
     rw [← hu, add_comm]
-    have := weighted_theta_log_unit_invariant M' w A hA hw1 t (Additive.toMul u) x
-    aesop
+    exact theta_log_unit_invariant _ t (Additive.toMul u) x
 
-private lemma summable_norm_pow_gaussian_on_lattice {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] (k : ℕ) (δ : ℝ)
-    (hδ : 0 < δ) :
-    Summable (fun z : L ↦ ‖(z : E)‖ ^ k * Real.exp (-(Real.pi * δ * ‖(z : E)‖ ^ 2))) := by
-  obtain ⟨r, hr⟩ := exists_lt (-(Module.finrank ℤ L : ℝ))
-  have h := (rpow_mul_exp_neg_mul_sq_isLittleO_exp_neg (mul_pos Real.pi_pos hδ) k).trans
-    (isLittleO_exp_neg_mul_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2) r)
-  have hn := tendsto_norm_comp_cofinite_atTop_of_isClosedEmbedding
-    (L.toAddSubgroup.isClosed_of_discreteTopology).isClosedEmbedding_subtypeVal
-  simpa [Function.comp_def, Real.rpow_natCast, neg_mul] using
-    summable_of_isBigO (ZLattice.summable_norm_rpow L r hr) (h.isBigO.comp_tendsto hn)
+open Set
 
-private noncomputable def fractionalIdealLatticePoint (S : FI K)
-    (hS : S ≠ 0) (a : (S : Set K)) : mixedEmbedding.idealLattice K (Units.mk0 S hS) :=
-  ⟨mixedEmbedding K a, ⟨a, rfl⟩⟩
+private lemma compact_domain : IsCompact (closure (unitLogFundamentalDomain K)) :=
+  (ZSpan.fundamentalDomain_isBounded _).isCompact_closure
 
-open scoped Classical in
-/-- A norm power times a decaying Gaussian is summable over the mixed embedding of a nonzero fractional ideal. -/
-private lemma summable_gaussian_on_fractional_ideal (S : FI K) (hS : S ≠ 0) (k : ℕ)
-    (δ : ℝ) (hδ : 0 < δ) :
-    Summable (fun a : (S : Set K) ↦ ‖mixedEmbedding K (a : K)‖ ^ k *
-      Real.exp (-(Real.pi * δ * ‖mixedEmbedding K (a : K)‖ ^ 2))) :=
-  (summable_norm_pow_gaussian_on_lattice _ k δ hδ).comp_injective
-    (i := fractionalIdealLatticePoint S hS)
-    fun a b h ↦ Subtype.ext (mixedEmbedding_injective K (congrArg Subtype.val h))
+private lemma scale_floor : ∃ d : ℝ, 0 < d ∧ ∀ y ∈ closure (unitLogFundamentalDomain K),
+    ∀ v, d ≤ Real.exp (balancedPlaceLog y v) := by
+  obtain ⟨R, hR⟩ := (compact_domain (K := K)).exists_bound_of_continuousOn (f := balancedPlaceLog)
+    (continuous_pi continuous_balanced_place_log).continuousOn
+  refine ⟨_, Real.exp_pos (-R), fun y hy v ↦ Real.exp_le_exp.2 ?_⟩
+  have h := (norm_le_pi_norm (balancedPlaceLog y) v).trans (hR y hy)
+  exact (abs_le.mp (Real.norm_eq_abs _ ▸ h)).1
 
-theorem summable_norm_field_gaussian_term (S : FI K) (hS : S ≠ 0)
-    (A : Finset (RealPlaces K)) (δ : ℝ) (hδ : 0 < δ) :
-    Summable (fun a : (S : Set K) ↦ ‖fieldGaussianTerm A (a : K) (fun _ ↦ δ)‖) :=
-  (summable_gaussian_on_fractional_ideal S hS A.card δ hδ).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-    fun a ↦ by
-      have h := assembledFiltration.norm_mixed_gaussian_le A _ δ hδ.le (fun _ ↦ le_rfl) (mixedEmbedding K (a : K))
-      rwa [assembledFiltration.mixed_gaussian_apply_embedding] at h
+private lemma theta_continuous (J : (FI K)ˣ) {r : ℝ} (hr : 0 < r) :
+    ContinuousOn (fun p : ℝ × logSpace K ↦ thetaSeries J (scaled p.1 p.2))
+      (Ici r ×ˢ closure (unitLogFundamentalDomain K)) := by
+  obtain ⟨d, hd, h⟩ := scale_floor (K := K)
+  have hc := continuous_balanced_place_log (K := K)
+  unfold thetaSeries
+  refine continuousOn_tsum (fun a ↦ Continuous.continuousOn ?_)
+    (summable_gaussian J (mul_pos Real.pi_pos (mul_pos hr hd))) fun a p hp ↦ ?_
+  · unfold fieldGaussianTerm scaled
+    fun_prop
+  rw [← mixed_gaussian_apply_embedding]
+  exact norm_mixed_gaussian_le _ (mul_pos hr hd)
+    (fun v ↦ mul_le_mul hp.1 (h _ hp.2 v) hd.le (hr.le.trans hp.1)) _
 
-variable (K) in
-open scoped Classical in
-private lemma measurableSet_unit_log_domain : MeasurableSet (unitLogFundamentalDomain K) :=
-  ZSpan.fundamentalDomain_measurableSet _
+private lemma theta_locally_integrable (J : (FI K)ˣ) :
+    LocallyIntegrableOn (unitAveragedTheta J) (Ioi 0) := by
+  intro t (ht : 0 < t)
+  refine ⟨Icc (t / 2) (t + 1), mem_nhdsWithin_of_mem_nhds (Icc_mem_nhds (by linarith) (by linarith)), ?_⟩
+  have hi := ((theta_continuous J (half_pos ht)).mono
+    (prod_mono (show Icc (t / 2) (t + 1) ⊆ _ from Icc_subset_Ici_self) Subset.rfl)).integrableOn_compact (μ := volume)
+      (isCompact_Icc.prod compact_domain)
+  have ha := hi.mono_set (prod_mono Subset.rfl subset_closure)
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at ha
+  exact ha.integral_prod_left
 
-variable (K) in
-open scoped Classical in
-private lemma volume_unit_log_domain_lt_top : volume (unitLogFundamentalDomain K) < ⊤ :=
-  (ZSpan.fundamentalDomain_isBounded _).measure_lt_top
+private abbrev NonzeroPoints (J : (FI K)ˣ) := {a : K // a ∈ points J ∧ a ≠ 0}
 
-private lemma norm_theta_parity_prefactor_le A (R : ℝ)
-    (y : logSpace K) (hy : ∀ v, |balancedPlaceLog y v| ≤ R) :
-    ‖thetaParityPrefactor A y‖ ≤ Real.exp (R / 2) ^ A.card := by
-  rw [thetaParityPrefactor, norm_real, Real.norm_eq_abs,
-    abs_of_pos (Finset.prod_pos fun _ _ ↦ Real.exp_pos _), ← Finset.prod_const]
-  exact Finset.prod_le_prod₀ (fun _ _ ↦ (Real.exp_pos _).le) fun v _ ↦
-    Real.exp_le_exp.mpr (by grind)
+/-- The zero term is 1, so the constant term is exactly the volume of the log domain. -/
+private lemma theta_sub_constant (J : (FI K)ˣ) {t} (ht : 0 < t) :
+    unitAveragedTheta J t - thetaConstant K =
+      ∫ y in unitLogFundamentalDomain K,
+        ∑' a : NonzeroPoints J, fieldGaussianTerm (a : K) (scaled t y) := by
+  have hi := ((theta_continuous J ht).comp
+    (by fun_prop : Continuous fun y : logSpace K ↦ (t, y)).continuousOn
+    (fun y (hy : y ∈ closure (unitLogFundamentalDomain K)) ↦ ⟨by simp, hy⟩)).integrableOn_compact (μ := volume) compact_domain
+  simp only [Function.comp_def] at hi
+  rw [unitAveragedTheta, thetaConstant, ← integral_sub (hi.mono_set subset_closure)
+    (integrableOn_const (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne)]
+  congr 1
+  funext y
+  let f (a : K) := fieldGaussianTerm a (scaled t y)
+  have hs := summable_gaussian_term J (scaled t y) fun v ↦ by unfold scaled; positivity
+  rw [thetaSeries, hs.tsum_eq_add_tsum_ite ⟨0, (J : FI K).zero_mem⟩,
+    show fieldGaussianTerm (0 : K) (scaled t y) = 1 by simp [fieldGaussianTerm], add_sub_cancel_left,
+    ← (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ points J) (· ≠ 0)).tsum_eq (fun a ↦ f a)]
+  refine (tsum_congr fun a ↦ ?_).trans (tsum_subtype {a : points J | (a : K) ≠ 0} (f ·)).symm
+  simp [Set.indicator, f, Subtype.ext_iff, ite_not]
 
-private lemma norm_weighted_gaussian_le_fixed_scale (A : Finset (RealPlaces K)) (w : K → ℂ) (B : ℝ)
-    (hw : ∀ a, ‖w a‖ ≤ B) (a : K) (δ : ℝ) (Y : InfinitePlace K → ℝ) (hY : ∀ v, δ ≤ Y v) :
-    ‖w a * fieldGaussianTerm A a Y‖ ≤ B * ‖fieldGaussianTerm A a (fun _ ↦ δ)‖ := by
-  simp only [fieldGaussianTerm, norm_mul, norm_exp, neg_re, ofReal_re]
-  refine mul_le_mul (hw a) (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _))
-    (by positivity) ((norm_nonneg _).trans (hw a))
-  bound
-
-private lemma norm_theta_series_le_gaussian_tsum (S : FI K) (hS : S ≠ 0) (w : K → ℂ)
-    (B : ℝ) (hw : ∀ a, ‖w a‖ ≤ B) (A : Finset (RealPlaces K)) (δ : ℝ)
-    (hδ : 0 < δ) (Y : InfinitePlace K → ℝ) (hY : ∀ v, δ ≤ Y v) :
-    Summable (fun a : (S : Set K) ↦ ‖w a * fieldGaussianTerm A (a : K) Y‖) ∧
-    ‖thetaSeries (S : Set K) w A Y‖ ≤ B * ∑' a : (S : Set K), ‖fieldGaussianTerm A (a : K) (fun _ ↦ δ)‖ := by
-  have hs := (summable_norm_field_gaussian_term S hS A δ hδ).mul_left B
-  have hb := fun a : (S : Set K) ↦ norm_weighted_gaussian_le_fixed_scale A w B hw a δ Y hY
-  have hs' := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hb hs
-  rw [thetaSeries, ← tsum_mul_left]
-  exact ⟨hs', (norm_tsum_le_tsum_norm hs').trans (Summable.tsum_le_tsum hb hs' hs)⟩
-
-/-- The weighted theta integrand is continuous on the region where the place scales have a common positive lower bound. -/
-private lemma continuousOn_weighted_theta_integrand (S : FI K) (hS : S ≠ 0) (w : K → ℂ)
-    (B : ℝ) (hw : ∀ a, ‖w a‖ ≤ B) A (δ : ℝ)
-    (hδ : 0 < δ) :
-    ContinuousOn (thetaIntegrand (S : Set K) w A) {p | ∀ v, δ ≤ p.1 * placeScaleFromLog p.2 v} := by
-  unfold thetaIntegrand
-  have := continuous_balanced_place_log (K := K)
-  refine (Continuous.continuousOn (by unfold thetaParityPrefactor
-                                      fun_prop)).mul ?_
-  simp_rw [thetaSeries]
-  refine continuousOn_tsum (u := fun a : (S : Set K) ↦ B * ‖fieldGaussianTerm A (a : K) (fun _ ↦ δ)‖)
-    (fun a ↦ (continuous_const.mul ?_).continuousOn)
-    ((summable_norm_field_gaussian_term S hS A δ hδ).mul_left B)
-    fun a p hp ↦ norm_weighted_gaussian_le_fixed_scale A w B hw a δ _ hp
-  simp [fieldGaussianTerm, placeScaleFromLog]
-  fun_prop
-
-open scoped Classical in
-/-- The unit-averaged theta series with bounded weights is continuous at positive scales. -/
-theorem continuousOn_unit_averaged_theta (S : FI K) (hS : S ≠ 0) (w : K → ℂ) (B : ℝ)
-    (hw : ∀ a, ‖w a‖ ≤ B) (A : Finset (RealPlaces K)) :
-    ContinuousOn (unitAveragedTheta (S : Set K) w A) (Set.Ioi 0) := by
-  obtain ⟨R, hR⟩ := exists_balanced_log_bound_on_domain (K := K)
-  have hF := measurableSet_unit_log_domain K
-  have :=
-    isFiniteMeasure_restrict.mpr (volume_unit_log_domain_lt_top K).ne
-  intro t₀ (ht₀ : 0 < t₀)
-  have hδ : 0 < t₀ / 2 * Real.exp (-R) := by positivity
-  have hmem : ∀ t, t₀ / 2 < t → ∀ y ∈ unitLogFundamentalDomain K, ∀ v,
-      t₀ / 2 * Real.exp (-R) ≤ t * placeScaleFromLog y v := fun t ht y hy v ↦
-    mul_le_mul ht.le (Real.exp_le_exp.mpr (abs_le.mp (hR y hy v)).1) (Real.exp_pos _).le (by linarith)
-  have hcont := continuousOn_weighted_theta_integrand S hS w B hw A _ hδ
-  have hnhds : ∀ᶠ t in nhds t₀, t₀ / 2 < t := Ioi_mem_nhds (by linarith)
-  refine ContinuousAt.continuousWithinAt (continuousAt_of_dominated (bound := fun _ ↦ Real.exp (R / 2) ^ A.card *
-      (B * ∑' a : (S : Set K), ‖fieldGaussianTerm A (a : K) (fun _ ↦ t₀ / 2 * Real.exp (-R))‖)) ?_ ?_
-      (integrable_const _) ?_)
-  · filter_upwards [hnhds] with t ht
-    exact (hcont.comp (by fun_prop : Continuous fun y : logSpace K ↦ (t, y)).continuousOn
-      fun y hy ↦ hmem t ht y hy).aestronglyMeasurable hF
-  · filter_upwards [hnhds] with t ht
-    exact ae_restrict_of_forall_mem hF fun y hy ↦ (norm_mul _ _).trans_le (mul_le_mul
-      (norm_theta_parity_prefactor_le A R y (hR y hy))
-      (norm_theta_series_le_gaussian_tsum S hS w B hw A _ hδ _ (hmem t ht y hy)).2 (norm_nonneg _) (by positivity))
-  · exact ae_restrict_of_forall_mem hF fun y hy ↦ (hcont.comp (by fun_prop : Continuous fun t : ℝ ↦ (t, y)).continuousOn
-      fun t ht ↦ hmem t ht y hy).continuousAt (Ioi_mem_nhds (by linarith))
-
-private lemma theta_zero_term (A : Finset (RealPlaces K)) (w : K → ℂ)
-    (y : logSpace K) (Y : InfinitePlace K → ℝ) :
-    thetaParityPrefactor A y * (w 0 * fieldGaussianTerm A 0 Y) = thetaConstantTerm A w := by
-  by_cases h : A = ∅ <;> simp [thetaConstantTerm, thetaParityPrefactor, fieldGaussianTerm, h]
-
-open scoped Classical in
-private lemma averagedThetaConstant_eq_integral (A : Finset (RealPlaces K)) (w : K → ℂ) :
-    averagedThetaConstant K w A = ∫ _ in unitLogFundamentalDomain K, thetaConstantTerm A w := by
-  simp [averagedThetaConstant, Measure.real, mul_comm]
-
-/-- The unit-averaged theta series minus its constant term decays exponentially as the scale tends to infinity. -/
-theorem unit_averaged_theta_sub_const_decay (S : FI K) (hS : S ≠ 0) (w : K → ℂ)
-    (B : ℝ) (hw : ∀ a, ‖w a‖ ≤ B) (A : Finset (RealPlaces K)) :
-    ∃ C c : ℝ, 0 < c ∧ ∀ t : ℝ, 1 ≤ t →
-      ‖unitAveragedTheta (S : Set K) w A t - averagedThetaConstant K w A‖ ≤ C * Real.exp (-c * t) := by
-  classical
-  obtain ⟨R, hR⟩ := exists_balanced_log_bound_on_domain (K := K)
-  have hF := measurableSet_unit_log_domain K
-  have hvol := volume_unit_log_domain_lt_top K
-  have := isFiniteMeasure_restrict.mpr hvol.ne
-  let δ := Real.exp (-R)
-  have hδ : 0 < δ := Real.exp_pos _
-  have hU (y) (hy : y ∈ unitLogFundamentalDomain K) (v) : δ ≤ placeScaleFromLog y v :=
-    Real.exp_le_exp.mpr (abs_le.mp (hR y hy v)).1
+open Filter in
+private lemma theta_decay (J : (FI K)ˣ) (r : ℝ) :
+    (fun t ↦ unitAveragedTheta J t - thetaConstant K) =O[atTop] (fun t : ℝ ↦ t ^ r) := by
+  obtain ⟨d, hd, h⟩ := scale_floor (K := K)
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp
-    (isOpen_discrete ({0} : Set (mixedEmbedding.idealLattice K (Units.mk0 S hS)))) 0 rfl
-  have hE (a : (S : Set K)) (ha : a ≠ ⟨0, S.zero_mem⟩) : ε ≤ ‖mixedEmbedding K a‖ := by
-    by_contra! h
-    have H : fractionalIdealLatticePoint S hS a = 0 := hball (Metric.mem_ball.mpr (by
-      rw [dist_zero_right]
-      exact h))
-    exact ha (Subtype.ext (mixedEmbedding_injective K (by
-      simpa [fractionalIdealLatticePoint] using congrArg Subtype.val H)))
-  let q (a : (S : Set K)) := ‖mixedEmbedding K (a : K)‖ ^ A.card * Real.exp (-(Real.pi * δ * ‖mixedEmbedding K (a : K)‖ ^ 2))
-  have hG := summable_gaussian_on_fractional_ideal S hS A.card δ hδ
-  let c := Real.pi * δ * ε ^ 2
-  let d := Real.exp (R / 2) ^ A.card
-  let C := B * Real.exp c * ∑' a, q a
-  have hB := (norm_nonneg _).trans (hw 0)
-  have hk := theta_zero_term A w
-  have hk' := averagedThetaConstant_eq_integral A w
-  refine ⟨d * C * volume.real (unitLogFundamentalDomain K), c, by dsimp [c]; positivity, fun t ht ↦ ?_⟩
-  let F (y : logSpace K) := thetaIntegrand (S : Set K) w A (t, y)
-  have hmem : ∀ y ∈ unitLogFundamentalDomain K, ∀ v, δ ≤ t * placeScaleFromLog y v := fun y hy v ↦ by
-    nlinarith [hU y hy v]
-  have hP (y) (hy : y ∈ unitLogFundamentalDomain K) : ‖F y - (thetaConstantTerm A w)‖ ≤ d * (C * Real.exp (-c * t)) := by
-    let Y v := t * placeScaleFromLog y v
-    change ‖thetaParityPrefactor A y * thetaSeries (S : Set K) w A Y - thetaConstantTerm A w‖ ≤ _
-    rw [← hk y Y, ← mul_sub, thetaSeries,
-      (norm_theta_series_le_gaussian_tsum S hS w B hw A _ hδ _ (hmem y hy)).1.of_norm.tsum_eq_add_tsum_ite
-        ⟨0, S.zero_mem⟩, add_sub_cancel_left, norm_mul]
-    refine mul_le_mul (norm_theta_parity_prefactor_le A R y (hR y hy)) ?_ (norm_nonneg _) (by positivity)
-    have hb : ∀ a : (S : Set K), ‖if a = ⟨0, S.zero_mem⟩ then 0 else
-        w a * fieldGaussianTerm A (a : K) Y‖ ≤
-        B * Real.exp c * Real.exp (-c * t) * q a :=
-        fun a ↦ by
-      split_ifs with h0
-      · rw [norm_zero]
-        positivity
-      dsimp [q, c]
-      rw [norm_mul, mul_assoc B, mul_assoc B]
-      have hG := assembledFiltration.norm_mixed_gaussian_le A Y (t * δ) (by positivity)
-        (fun v ↦ mul_le_mul_of_nonneg_left (hU y hy v) (by linarith)) (mixedEmbedding K a)
-      rw [assembledFiltration.mixed_gaussian_apply_embedding] at hG
-      refine mul_le_mul (hw a) (hG.trans ?_) (norm_nonneg _) hB
-      rw [← Real.exp_add, mul_left_comm (Real.exp _), ← Real.exp_add]
-      gcongr
-      nlinarith [mul_nonneg (mul_nonneg (mul_pos Real.pi_pos hδ).le (sub_nonneg.2 ht))
-        (sub_nonneg.2 (pow_le_pow_left₀ hε.le (hE a h0) 2))]
-    have hs := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hb (hG.mul_left _)
-    dsimp [C]
-    rw [mul_right_comm, ← tsum_mul_left]
-    exact (norm_tsum_le_tsum_norm hs).trans (Summable.tsum_le_tsum hb hs (hG.mul_left _))
-  have hm : AEStronglyMeasurable F (volume.restrict (unitLogFundamentalDomain K)) :=
-    ((continuousOn_weighted_theta_integrand S hS w B hw A _ hδ).comp
-      (by fun_prop : Continuous fun y : logSpace K ↦ (t, y)).continuousOn (fun y hy ↦ hmem y hy)).aestronglyMeasurable hF
-  have hI := (Integrable.of_bound (hm.sub aestronglyMeasurable_const) _ (ae_restrict_of_forall_mem hF hP)).add (integrable_const (thetaConstantTerm A w))
-  simp only [sub_add_cancel] at hI
-  have h := norm_setIntegral_le_of_norm_le_const hvol hP
-  rw [integral_sub hI (integrable_const (thetaConstantTerm A w))] at h
-  rw [hk']
-  exact h.trans_eq (by ring)
+    (isOpen_discrete ({0} : Set (mixedEmbedding.idealLattice K J))) 0 rfl
+  let c := Real.pi * d / 2
+  have hc : 0 < c := by unfold c; positivity
+  let q (a : NonzeroPoints J) := Real.exp (-(c * ‖mixedEmbedding K a‖ ^ 2))
+  have hq : Summable q := (summable_gaussian J hc).comp_injective
+    (i := fun a : NonzeroPoints J ↦ (⟨a, a.2.1⟩ : points J))
+    fun _ _ he ↦ Subtype.ext (by simpa using he)
+  refine (Asymptotics.IsBigO.of_bound ((∑' a, q a) * volume.real (unitLogFundamentalDomain K)) ?_).trans
+    (isLittleO_exp_neg_mul_rpow_atTop (mul_pos hc (pow_pos hε 2)) r).isBigO
+  filter_upwards [eventually_ge_atTop 1] with t ht
+  have ht' : 0 < t := lt_of_lt_of_le zero_lt_one ht
+  rw [theta_sub_constant J ht', Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), mul_right_comm]
+  refine norm_setIntegral_le_of_norm_le_const (ZSpan.fundamentalDomain_isBounded _).measure_lt_top
+    fun y hy ↦ tsum_of_norm_bounded (hq.hasSum.mul_right _) fun a ↦ ?_
+  have he : ε ≤ ‖mixedEmbedding K a‖ := by
+    by_contra! he
+    let z : mixedEmbedding.idealLattice K J := ⟨_, ⟨⟨a, a.2.1⟩, rfl⟩⟩
+    have hz : z = 0 := hball (Metric.mem_ball.mpr (by rw [dist_zero_right]; exact he))
+    exact a.2.2 (mixedEmbedding_injective K (by simpa [z] using congrArg Subtype.val hz))
+  rw [← mixed_gaussian_apply_embedding]
+  refine (norm_mixed_gaussian_le _ (mul_pos ht' hd)
+    (fun v ↦ mul_le_mul_of_nonneg_left (h _ (subset_closure hy) v) ht'.le) _).trans ?_
+  unfold q
+  rw [← Real.exp_add, Real.exp_le_exp]
+  unfold c at *
+  nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hε.le he 2) (mul_pos hc ht').le,
+    mul_nonneg (mul_pos hc (sq_pos_of_pos (hε.trans_le he))).le (sub_nonneg.mpr ht)]
 
-/-- The unit-averaged theta series and its dual form a weak functional equation pair with explicit weight, phase, and constant terms. -/
-theorem exists_weak_fe_pair_of_theta (Λ M : FI K) (hΛ : Λ ≠ 0) (hM : M ≠ 0)
-    (A : Finset (RealPlaces K)) (w : K → ℂ) (B : ℝ) (hw : ∀ a, ‖w a‖ ≤ B)
-    (hA : A = ∅) (hMΛ : M = Λ) (hw1 : w = fun _ ↦ 1) : ∃ P : WeakFEPair ℂ, P.f = unitAveragedTheta (Λ : Set K) w A ∧
-      P.g = unitAveragedTheta (traceDualSet (M : Set K)) w A ∧
-      P.k = thetaInversionWeight K A ∧ P.ε = thetaPoissonFactor Λ A ∧
-      P.f₀ = averagedThetaConstant K w A ∧ P.g₀ = averagedThetaConstant K w A := by
-  classical
-  obtain ⟨M', hM'0, hM'⟩ := exists_fractional_ideal_trace_dual M hM
-  have H : ∀ S : FI K, S ≠ 0 → ∀ u : K → ℂ, (∀ a, ‖u a‖ ≤ B) →
-      LocallyIntegrableOn (unitAveragedTheta (S : Set K) u A) (Set.Ioi 0) ∧ ∀ r : ℝ,
-        (fun t ↦ unitAveragedTheta (S : Set K) u A t - averagedThetaConstant K u A) =O[Filter.atTop]
-          (fun t : ℝ ↦ t ^ r) := fun S hS u hu ↦
-    ⟨(continuousOn_unit_averaged_theta S hS u B hu A).locallyIntegrableOn measurableSet_Ioi, fun r ↦ by
-      obtain ⟨C, c, hc, hb⟩ := unit_averaged_theta_sub_const_decay S hS u B hu A
-      refine (Asymptotics.IsBigO.of_bound C ?_).trans (isLittleO_exp_neg_mul_rpow_atTop hc r).isBigO
-      aesop⟩
-  have H' := H M' hM'0 _ hw
-  rw [hM'] at H'
-  have := Module.finrank_pos (R := ℚ) (M := K)
-  refine ⟨⟨_, _, _, _, _, _, (H Λ hΛ w hw).1, H'.1, ?_, ?_,
-    unit_averaged_theta_inv Λ M hΛ hM A w hA hMΛ hw1, (H Λ hΛ w hw).2, H'.2⟩,
-    rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · unfold thetaInversionWeight
-    positivity
-  · simp [thetaPoissonFactor, hΛ, discr_ne_zero]
+open FractionalIdeal in
+private theorem fractional_absNorm_pos (J : (FI K)ˣ) :
+    0 < (absNorm (J : FI K) : ℝ) :=
+  Rat.cast_pos.2 (lt_of_le_of_ne (absNorm_nonneg _)
+    (Ne.symm (mt absNorm_eq_zero_iff.mp J.ne_zero)))
 
-open scoped Classical
+private lemma scale_pos (J : (FI K)ˣ) : 0 < scale J :=
+  mul_pos (Real.sqrt_pos.2 (abs_pos.2 (by exact_mod_cast discr_ne_zero K))) (fractional_absNorm_pos J)
 
-open Additive in
-/-- Unfolds the nonnegative integral sum from the unit fundamental domain to full log space under almost everywhere measurability. -/
-private lemma tsum_lintegral_unfold_units_ae {X : Type*} [MeasurableSpace X] (μ : Measure X) [SFinite μ]
-    (S : FI K) (G : K → X × logSpace K → ENNReal)
-    (hG : ∀ a, AEMeasurable (G a) (μ.prod volume))
-    (hinv : ∀ (ε : (𝓞 K)ˣ), ∀ a ∈ S, ∀ p : X × logSpace K,
-      G ((ε : K) * a) p = G a (p.1, p.2 + logEmbedding K (ofMul ε))) :
-    ∑' b : NonzeroPoints (S : Set K), ∫⁻ p in Set.univ ×ˢ unitLogFundamentalDomain K, G b p ∂(μ.prod volume) =
-      ∑' a : ConePoints (S : Set K),
-        ∫⁻ p, G a p ∂(μ.prod volume) := by
-  have : Countable (unitLattice K).toAddSubgroup := inferInstanceAs (Countable (unitLattice K))
-  have hF := unitLogDomain_fundamental (K := K)
-  have hs : ∀ ℓ : (unitLattice K).toAddSubgroup, ∃ ε, logEmbedding K (ofMul ε) = ℓ := fun ℓ ↦ by
-    obtain ⟨x, -, hx⟩ := Submodule.mem_map.mp (show (ℓ : logSpace K) ∈ unitLattice K from ℓ.2)
+/-- The theta averages for an ideal and its trace dual have the same constant term. -/
+private def thetaPair (J : (FI K)ˣ) : WeakFEPair ℂ where
+  f := unitAveragedTheta J
+  g := unitAveragedTheta (dualIdeal J)
+  k := Module.finrank ℚ K / 2
+  ε := (scale J : ℂ)⁻¹
+  f₀ := thetaConstant K
+  g₀ := thetaConstant K
+  hf_int := theta_locally_integrable J
+  hg_int := theta_locally_integrable _
+  hk := half_pos (Nat.cast_pos.2 Module.finrank_pos)
+  hε := inv_ne_zero (ofReal_ne_zero.2 (scale_pos J).ne')
+  h_feq := unit_averaged_theta_inv J
+  hf_top := theta_decay J
+  hg_top := theta_decay _
+
+private instance instCountableNumberFieldForMellin : Countable K :=
+  (Module.finBasis ℚ K).equivFun.injective.countable
+
+private abbrev InverseClassIdeals (J : (FI K)ˣ) :=
+  {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = (ClassGroup.mk K J)⁻¹}
+
+private abbrev ConePoints (J : (FI K)ˣ) := InverseClassIdeals J × torsion K
+
+section
+open FractionalIdeal ClassGroup
+
+private lemma inverse_class_iff (J : (FI K)ˣ) (I : (Ideal (𝓞 K))⁰) :
+    ClassGroup.mk0 I = (ClassGroup.mk K J)⁻¹ ↔
+      ∃ x : K, ((J * mk0 K I : (FI K)ˣ) : FI K) = spanSingleton (𝓞 K)⁰ x := by
+  rw [← isPrincipal_iff, ← mk_eq_one_iff, map_mul, mk_mk0, mul_eq_one_iff_eq_inv']
+
+private def generator {J : (FI K)ˣ} (I : InverseClassIdeals J) :=
+  ((inverse_class_iff J I.1).mp I.2).choose
+
+private lemma span_generator {J : (FI K)ˣ} (I : InverseClassIdeals J) :
+    spanSingleton (𝓞 K)⁰ (generator I) = ((J * mk0 K I.1 : (FI K)ˣ) : FI K) :=
+  ((inverse_class_iff J I.1).mp I.2).choose_spec.symm
+
+private lemma generator_ne_zero {J : (FI K)ˣ} (I : InverseClassIdeals J) :
+    generator I ≠ 0 := spanSingleton_ne_zero_iff.mp ((span_generator I).trans_ne (_root_.Units.ne_zero _))
+
+/-- All nonzero elements of J are obtained uniquely from an inverse-class ideal and a unit.
+The logarithm of the unit will unfold the domain of integration. -/
+private theorem cone_class_equiv (J : (FI K)ˣ) :
+    ∃ e : InverseClassIdeals J × (𝓞 K)ˣ ≃ NonzeroPoints J,
+      ∀ p, (e p : K) = (p.2 : K) * generator p.1 := by
+  let span (x : K) := spanSingleton (𝓞 K)⁰ x
+  have h (I : InverseClassIdeals J) (u : (𝓞 K)ˣ) :
+      span (u • generator I) = (J : FI K) * (mk0 K I.1 : FI K) :=
+    (spanSingleton_eq_spanSingleton.2 ⟨u, rfl⟩).symm.trans (span_generator I)
+  let f (p : InverseClassIdeals J × (𝓞 K)ˣ) : NonzeroPoints J :=
+    ⟨p.2 • generator p.1, spanSingleton_le_iff_mem.1
+      ((h _ _).le.trans (mul_le_of_le_one_right' coeIdeal_le_one)),
+      mul_ne_zero (coe_ne_zero p.2) (generator_ne_zero p.1)⟩
+  refine ⟨Equiv.ofBijective f ⟨?_, ?_⟩, fun _ ↦ rfl⟩
+  · rintro ⟨I, u⟩ ⟨I', v⟩ he
+    have hu : u • generator I = v • generator I' := congrArg Subtype.val he
+    have hv := congrArg span hu
+    rw [h, h] at hv
+    obtain rfl : I = I' := Subtype.ext (Subtype.ext (coeIdeal_injective (mul_left_cancel₀ J.ne_zero hv)))
+    have := generator_ne_zero I
+    simp [_root_.Units.smul_def, Algebra.smul_def, this] at hu
     aesop
-  choose σ hσ using hs
-  let f : ConePoints (S : Set K) × _ →
-      NonzeroPoints (S : Set K) := fun p ↦ ⟨(σ p.2 : K) * p.1, (S : Submodule (𝓞 K) K).smul_mem (σ p.2 : 𝓞 K) p.1.2.1,
-    mul_ne_zero (coe_ne_zero _) fun h ↦ p.1.2.2.2 (by simp_all)⟩
-  have hsμ (u : (𝓞 K)ˣ) (x : K) : u • mixedEmbedding K x = mixedEmbedding K ((u : K) * x) := by simp
-  have hf : f.Bijective := by
-    refine ⟨?_, fun b ↦ ?_⟩
-    · rintro ⟨a, ℓ⟩ ⟨b, m⟩ h1
-      simp [f] at h1
-      have h2 := logEmbedding_eq_zero_iff.2 ((mixedEmbedding.fundamentalCone.unit_smul_mem_iff_mem_torsion a.2.2
-        ((σ m)⁻¹ * σ ℓ)).1 (by rw [mul_smul, hsμ, h1, ← hsμ, inv_smul_smul]
-                               aesop))
-      rw [ofMul_mul, ofMul_inv, map_add, map_neg, hσ, hσ, neg_add_eq_zero] at h2
-      aesop
-    · obtain ⟨u, hu⟩ := mixedEmbedding.fundamentalCone.exists_unit_smul_mem (x := mixedEmbedding K b)
-        (by aesop)
-      let ℓ : (unitLattice K).toAddSubgroup := ⟨_, ofMul u⁻¹, trivial, rfl⟩
-      have h := mixedEmbedding.fundamentalCone.torsion_smul_mem_of_mem hu (ζ := (σ ℓ)⁻¹ * u⁻¹)
-        (logEmbedding_eq_zero_iff.1 (by rw [ofMul_mul, ofMul_inv (σ ℓ), map_add, map_neg, hσ]
-                                        aesop))
-      rw [smul_smul, inv_mul_cancel_right, hsμ] at h
-      exact ⟨(⟨(σ ℓ)⁻¹ * b, (S : Submodule (𝓞 K) K).smul_mem ((σ ℓ)⁻¹ : (𝓞 K)ˣ) b.2.1, h⟩, ℓ), Subtype.ext (by aesop)⟩
-  rw [← (Equiv.ofBijective f hf).tsum_eq, ENNReal.tsum_prod']
-  refine tsum_congr fun a ↦ ?_
-  simp [f, hinv _ _ a.2.1, hσ]
-  rw [lintegral_prod_symm _ (hG a), hF.lintegral_eq_tsum'']
-  refine tsum_congr fun ℓ ↦ (setLIntegral_prod_symm _ ?_).trans ?_
-  · exact ((hG a).comp_quasiMeasurePreserving ((MeasurePreserving.id μ).prod
-      (measurePreserving_add_right volume _)).quasiMeasurePreserving).restrict
-  · simp only [Measure.restrict_univ, add_comm _ (ℓ : logSpace K)] <;> rfl
+  · intro a
+    obtain ⟨I, hI⟩ := le_one_iff_exists_coeIdeal.1 (show span a * (J : FI K)⁻¹ ≤ 1 by
+      rw [← mul_inv_cancel₀ J.ne_zero]
+      gcongr
+      exact spanSingleton_le_iff_mem.2 a.2.1)
+    have hJI : (J : FI K) * (I : FI K) = span a := by
+      rw [hI, mul_comm, mul_assoc, inv_mul_cancel₀ J.ne_zero, mul_one]
+    have hI0 : I ≠ 0 := fun he ↦ spanSingleton_ne_zero_iff.2 a.2.2 (show span a = 0 by simp [← hJI, he])
+    let I0 : (Ideal (𝓞 K))⁰ := ⟨I, mem_nonZeroDivisors_iff_ne_zero.2 hI0⟩
+    let i : InverseClassIdeals J := ⟨I0, (inverse_class_iff J I0).2 ⟨a, hJI⟩⟩
+    obtain ⟨u, hu⟩ := spanSingleton_eq_spanSingleton.1 ((span_generator i).trans hJI)
+    exact ⟨(i,u), Subtype.ext hu⟩
+
+end
+
+private def coneTerm (s : ℂ) (a : K) := ((|Algebra.norm ℚ a| : ℝ) : ℂ) ^ (-s)
+
+private lemma hasSum_ideal_norm {s} (hs : 1 < s.re) :
+    HasSum (fun I : (Ideal (𝓞 K))⁰ ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s)) (dedekindZeta K s) :=
+  (Equiv.subtypeEquivRight (fun _ ↦ mem_nonZeroDivisors_iff_ne_zero.symm)).hasSum_iff.1
+    (ShuktaAnalysis.hasSum_ideal_norm K hs)
+
+open FractionalIdeal Rat in
+/-- Each ideal of the inverse class occurs once for each torsion unit. -/
+private lemma hasSum_cone (J : (FI K)ˣ) {s} (hs : 1 < s.re) :
+    HasSum (fun a : ConePoints J ↦ coneTerm s (generator a.1))
+      ((absNorm (J : FI K) : ℂ) ^ (-s) *
+        (torsionOrder K * ∑' I : InverseClassIdeals J, (Ideal.absNorm I.1.1 : ℂ) ^ (-s))) := by
+  have hf : Summable fun I : InverseClassIdeals J ↦ (Ideal.absNorm I.1.1 : ℂ) ^ (-s) :=
+    (hasSum_ideal_norm (K := K) hs).summable.subtype _
+  have hp : Summable (fun p : InverseClassIdeals J × torsion K ↦ (Ideal.absNorm p.1.1.1 : ℂ) ^ (-s)) := by
+    apply Summable.of_norm
+    refine (summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).2 ⟨fun _ ↦ .of_finite, ?_⟩
+    simpa only [tsum_const, nsmul_eq_mul] using hf.norm.mul_left (Nat.card (torsion K) : ℝ)
+  convert (hp.hasSum.mul_left ((absNorm (J : FI K) : ℂ) ^ (-s))).congr_fun ?_ using 1
+  · rw [hp.tsum_prod]
+    simp [tsum_mul_left, nsmul_eq_mul, torsionOrder]
+  intro p
+  have hn := congrArg absNorm (span_generator p.1)
+  rw [absNorm_span_singleton, _root_.Units.val_mul, map_mul, coe_mk0, coeIdeal_absNorm] at hn
+  rw [coneTerm, ← cast_abs, hn, cast_mul, cast_natCast,
+    ← ofReal_ratCast, ofReal_mul, mul_cpow_ofReal_nonneg (fractional_absNorm_pos J).le
+      (Nat.cast_nonneg _), ofReal_natCast]
+
+private def coneSeries (J : (FI K)ˣ) s := ∑' a : ConePoints J, coneTerm s (generator a.1)
+
+open FractionalIdeal Finset in
+private theorem cone_family_eq_zeta {ι : Type*} [Fintype ι] (J : ι → (FI K)ˣ)
+    (hJ : Function.Bijective fun i ↦ ClassGroup.mk K (J i)) {s} (hs : 1 < s.re) :
+    ∑ i, (scale (J i) : ℂ) ^ s * coneSeries (J i) s =
+      (Real.sqrt |(discr K : ℝ)| : ℂ) ^ s * (torsionOrder K * dedekindZeta K s) := by
+  let e := (Equiv.ofBijective _ hJ).trans (Equiv.inv _)
+  have h := ((hasSum_ideal_norm (K := K) hs).tsum_fiberwise ClassGroup.mk0).tsum_eq
+  rw [tsum_fintype] at h
+  rw [← h, ← e.sum_comp, mul_sum, mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have ha := fractional_absNorm_pos (J i)
+  rw [coneSeries, (hasSum_cone (J i) hs).tsum_eq, scale, ofReal_mul,
+    mul_cpow_ofReal_nonneg (Real.sqrt_nonneg _) ha.le, cpow_neg, ← ofReal_ratCast]
+  have hn := (cpow_ne_zero_iff (y := s)).2 (Or.inl (ofReal_ne_zero.2 ha.ne'))
+  field_simp
+  rfl
+
+open Module in
+variable (K) in
+private def logCoords : (ℝ × logSpace K) ≃L[ℝ] (InfinitePlace K → ℝ) := by
+  let L : (ℝ × logSpace K) →ₗ[ℝ] (InfinitePlace K → ℝ) :=
+    { toFun p v := p.1 + balancedPlaceLog p.2 v
+      map_add' := by
+        intro x y
+        ext v
+        simp [balancedPlaceLog, Finset.sum_add_distrib]
+        split <;> ring
+      map_smul' := by
+        intro r x
+        ext v
+        simp [balancedPlaceLog, ← Finset.mul_sum]
+        split <;> ring }
+  have hi : Function.Injective L := by
+    refine (injective_iff_map_eq_zero L).2 fun p hp ↦ ?_
+    have h := sum_mul_balanced_place_log_eq_zero p.2
+    have hn : (finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 finrank_pos.ne'
+    have he v : balancedPlaceLog p.2 v = -p.1 := eq_neg_of_add_eq_zero_left (by
+      simpa [L, add_comm] using congrFun hp v)
+    simp_rw [he, ← Finset.sum_mul, ← Nat.cast_sum, sum_mult_eq] at h
+    have ht : p.1 = 0 := by simpa [hn] using h
+    refine Prod.ext ht (funext fun v ↦ ?_)
+    simpa [balancedPlaceLog, v.2, ht] using he v.1
+  have hd : finrank ℝ (ℝ × logSpace K) = finrank ℝ (InfinitePlace K → ℝ) := by
+    rw [finrank_prod, finrank_self, Units.finrank_eq_rank, finrank_fintype_fun_eq_card, Units.rank]
+    have := Fintype.card_pos (α := InfinitePlace K)
+    omega
+  exact (LinearEquiv.ofBijective L ⟨hi,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd).1 hi⟩).toContinuousLinearEquiv
+
+private instance logCoords_haar : (volume.map (logCoords K)).IsAddHaarMeasure :=
+  (logCoords K).isAddHaarMeasure_map (volume.prod volume)
 
 open Measure in
-/-- Equality of the distributions of two families transfers their integral sums. -/
-private lemma integral_tsum_eq_of_lintegral {ι κ Y : Type*} [Countable ι] [MeasurableSpace Y] {ν ν' : Measure Y}
-    {F : ι → Y → ℂ} {H : κ → Y → ℂ}
-    (h : ∀ T : ℂ → ENNReal, Measurable T → ∑' i, ∫⁻ y, T (F i y) ∂ν = ∑' k, ∫⁻ y, T (H k y) ∂ν')
-    (hfin : ∑' k, ∫⁻ y, ‖H k y‖ₑ ∂ν' ≠ ⊤) (hF : ∀ i, AEStronglyMeasurable (F i) ν)
-    (hH : ∀ k, AEStronglyMeasurable (H k) ν') :
-    Integrable (fun y ↦ ∑' i, F i y) ν ∧ (∫ y, ∑' i, F i y ∂ν) = ∑' k, ∫ y, H k y ∂ν' := by
-  let m i := map (F i) ν
-  let n k := map (H k) ν'
-  have hm : sum m = sum n := ext_of_lintegral _ fun T hT ↦ by
-    simpa only [lintegral_sum_measure, m, n, lintegral_map' hT.aemeasurable (hF _).aemeasurable,
-      lintegral_map' hT.aemeasurable (hH _).aemeasurable] using h T hT
-  have hI : Integrable (fun z : ℂ ↦ z) (sum n) := by
-    refine ⟨continuous_id.aestronglyMeasurable, ?_⟩
-    simpa [HasFiniteIntegral, n, lintegral_sum_measure, lintegral_map' measurable_enorm.aemeasurable
-      (hH _).aemeasurable] using hfin.lt_top
-  have hf := integral_sum_measure (hm.symm ▸ hI)
-  have hh := integral_sum_measure hI
-  simp only [m, fun i ↦ integral_map (f := fun z : ℂ ↦ z) (hF i).aemeasurable continuous_id.aestronglyMeasurable] at hf
-  simp only [n, fun i ↦ integral_map (f := fun z : ℂ ↦ z) (hH i).aemeasurable continuous_id.aestronglyMeasurable] at hh
-  have hF' := (h _ measurable_enorm).trans_ne hfin
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · exact (AEMeasurable.tsum fun i ↦ (hF i).aemeasurable).aestronglyMeasurable
-  · exact (lintegral_mono fun _ ↦ enorm_tsum_le_tsum_enorm).trans_lt
-      ((lintegral_tsum fun i ↦ (hF i).enorm).trans_lt hF'.lt_top)
-  · rw [integral_tsum hF hF', ← hf, hm, hh]
+variable (K) in
+/-- The change of log coordinates has a common positive Haar density for all ideals. -/
+private def jacobian : NNReal := addHaarScalarFactor (volume.map (logCoords K)) volume
 
-end DedekindZetaFunctionalEquation2
+open Measure in
+private lemma jacobian_pos : 0 < jacobian K :=
+  addHaarScalarFactor_pos_of_isAddHaarMeasure (volume.map (logCoords K)) volume
 
+private lemma integral_logCoords {f : (InfinitePlace K → ℝ) → ℂ} (hf : Integrable f) :
+    Integrable (fun p ↦ f (logCoords K p)) ∧
+    ∫ p, f (logCoords K p) = ((jacobian K : ℝ) : ℂ) * ∫ x, f x := by
+  let e := (logCoords K).toHomeomorph.toMeasurableEquiv
+  have hm : volume.map e = jacobian K • volume :=
+    Measure.isAddLeftInvariant_eq_smul (volume.map (logCoords K)) volume
+  change Integrable (f ∘ e) ∧ (∫ p, f (e p)) = _
+  rw [← integrable_map_equiv e, ← integral_map_equiv e, hm, integral_smul_nnreal_measure,
+    NNReal.smul_def, real_smul]
+  exact ⟨hf.smul_measure_nnreal, rfl⟩
 
-namespace DedekindZetaFunctionalEquation2
+private def gammaFactor (K : Type*) [Field K] [NumberField K] (s : ℂ) :=
+  Gammaℝ s ^ nrRealPlaces K * Gammaℂ s ^ nrComplexPlaces K
 
-open NumberField NumberField.InfinitePlace NumberField.Units NumberField.Units.dirichletUnitTheorem
-  Complex MeasureTheory
+private def normalization (K : Type*) [Field K] [NumberField K] :=
+  ((jacobian K : ℝ) : ℂ) * (2 : ℂ)⁻¹ ^ nrComplexPlaces K
 
-variable {K : Type*} [Field K] [NumberField K]
+private lemma normalization_ne_zero : normalization K ≠ 0 :=
+  mul_ne_zero (ofReal_ne_zero.2 (NNReal.coe_pos.2 jacobian_pos).ne') (pow_ne_zero _ (by simp))
 
-open scoped Classical Matrix
+private def gammaKernel (c : ℝ) (β : ℂ) (x : ℝ) :=
+  ((Real.exp (-(c * Real.exp x)) : ℝ) : ℂ) * exp (β * x)
 
 /-- Evaluates the integrable logarithmic gamma kernel as a gamma value times a negative power of the scale. -/
 theorem integral_exp_log_gamma (c : ℝ) (hc : 0 < c) (β : ℂ) (hβ : 0 < β.re) :
-    Integrable (fun x : ℝ ↦ ((Real.exp (-(c * Real.exp x)) : ℝ) : ℂ) * exp (β * x)) ∧
-    ∫ x : ℝ, ((Real.exp (-(c * Real.exp x)) : ℝ) : ℂ) * exp (β * x) = (c : ℂ) ^ (-β) * Gamma β := by
+    Integrable (gammaKernel c β) ∧ ∫ x, gammaKernel c β x = (c : ℂ) ^ (-β) * Gamma β := by
   set g : ℝ → ℂ := fun t ↦ (t : ℂ) ^ (β - 1) * exp (-((c : ℂ) * t)) with hg
   have H : ∫ t in Set.Ioi (0 : ℝ), g t = (c : ℂ) ^ (-β) * Gamma β := by
     rw [hg, integral_cpow_mul_exp_neg_mul_Ioi hβ hc, one_div,
       inv_cpow _ _ ((arg_ofReal_of_nonneg hc.le).trans_ne Real.pi_ne_zero.symm), cpow_neg]
-  have e : (fun x : ℝ ↦ ((Real.exp (-(c * Real.exp x)) : ℝ) : ℂ) * exp (β * x)) =
-      fun x ↦ Real.exp x • g (Real.exp x) := by
-    ext x
-    simp only [hg]
+  have e : gammaKernel c β = fun x ↦ Real.exp x • g (Real.exp x) := by
+    funext x
+    unfold gammaKernel g
     rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 (Real.exp_pos x).ne'), ← ofReal_log (Real.exp_pos x).le,
       Real.log_exp]
     simp [← exp_add]
@@ -1181,100 +845,44 @@ theorem integral_exp_log_gamma (c : ℝ) (hc : 0 < c) (β : ℂ) (hβ : 0 < β.r
   rw [integral_undef h] at H
   exact mul_ne_zero (cpow_ne_zero_iff.2 (.inl (ofReal_ne_zero.2 hc.ne'))) (Gamma_ne_zero_of_re_pos hβ) H.symm
 
+private def placeExponent (s : ℂ) (v : InfinitePlace K) := (v.mult : ℂ) * s / 2
+
+open Finset in
+private lemma prod_place_gamma (s : ℂ) :
+    ∏ v : InfinitePlace K, (((Real.pi * v.mult : ℝ) : ℂ) ^ (-placeExponent s v) *
+      Gamma (placeExponent s v)) = (2 : ℂ)⁻¹ ^ nrComplexPlaces K * gammaFactor K s := by
+  rw [prod_eq_prod_mul_prod]
+  simp [placeExponent, gammaFactor, Gammaℝ_def, Gammaℂ_def, mul_comm (2 : ℂ), mul_pow, inv_pow]
+  field_simp
+
 private lemma ofReal_cpow_eq_exp_log_mul {x : ℝ} (hx : 0 < x) (z : ℂ) :
     (x : ℂ) ^ z = exp (Real.log x * z) := by
   rw [cpow_def_of_ne_zero (by aesop), ← ofReal_log hx.le]
 
-private lemma archimedean_mellin_eq_place_product A (s : ℂ) (a : K)
-    x :
-    archimedeanMellinIntegrand A s a x = ((∏ v ∈ A, embedding_of_isReal v.2 a : ℝ) : ℂ) *
-      ∏ v, (((Real.exp (-((Real.pi * v.mult * v a ^ 2) * Real.exp (x v))) : ℝ) : ℂ) *
-        exp (placeMellinExponent A s v * (x v : ℂ))) := by
-  rw [Finset.prod_mul_distrib, ← exp_sum, ← ofReal_prod, ← Real.exp_sum, archimedeanMellinIntegrand,
-    fieldGaussianTerm, ← ofReal_prod, mul_assoc, ofReal_exp, ← ofReal_neg]
-  congr 4
-  rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-  grind
-
-private lemma sum_parity_half_indicator_mul A
-    (x : InfinitePlace K → ℂ) :
-    ∑ v : InfinitePlace K, (if ∃ h : v.IsReal, (⟨v, h⟩ : {v : InfinitePlace K // v.IsReal}) ∈ A
-      then (1 / 2 : ℂ) else 0) * x v = ∑ w ∈ A, x w.1 / 2 := by
-  have hf : Finset.univ.filter (fun v : InfinitePlace K ↦
-      ∃ h : v.IsReal, (⟨v, h⟩ : {v : InfinitePlace K // v.IsReal}) ∈ A) =
-      A.map (Function.Embedding.subtype _) := by
-    aesop
-  simp_rw [ite_mul, zero_mul]
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, hf, Finset.sum_map]
-  exact Finset.sum_congr rfl fun w _ ↦ by simp 
-                                          ring
-
-/-- The product of the embedding monomial and the logarithmic norm exponential equals the parity sign times the inverse norm power. -/
-private lemma place_mellin_norm_factor_eq_sign A (hA : A = ∅) (s : ℂ) (a : K)
-    (ha : a ≠ 0) :
-    ((∏ v ∈ A, embedding_of_isReal v.2 a : ℝ) : ℂ) *
-      exp (∑ v, placeMellinExponent A s v * (-2 * Real.log (v a))) =
-      realPlaceSignProduct A a * ((|Algebra.norm ℚ a| : ℝ) : ℂ) ^ (-s) := by
-  have hsum : ∑ v, placeMellinExponent A s v * (-2 * Real.log (v a)) =
-      ((Real.log (|Algebra.norm ℚ a| : ℝ) : ℝ) : ℂ) * (-s) +
-        ∑ w ∈ A, -((Real.log |embedding_of_isReal w.2 a| : ℝ) : ℂ) := by
-    rw [← Rat.cast_abs, ← prod_eq_abs_norm, Real.log_prod fun v _ ↦ pow_ne_zero v.mult ((fun v ↦ pos_iff.2 ha) v).ne']
-    simp only [placeMellinExponent, add_mul, Finset.sum_add_distrib, sum_parity_half_indicator_mul,
-      Real.log_pow]
-    push_cast
-    congr 1
-    · rw [Finset.sum_mul]
-      grind
-    · simp [hA]
-  rw [hsum, ofReal_cpow_eq_exp_log_mul (by simp_all)]
-  simp [hA, realPlaceSignProduct]
+private def logKernel (s : ℂ) (a : K) (v : InfinitePlace K) :=
+  gammaKernel (Real.pi * v.mult * v a ^ 2) (placeExponent s v)
 
 open Finset in
-private lemma prod_place_gamma_eq_parity_factor A (hA : A = ∅) (s : ℂ) :
-    ∏ v : InfinitePlace K, (((Real.pi * v.mult : ℝ) : ℂ) ^ (-placeMellinExponent A s v) * Gamma (placeMellinExponent A s v)) =
-      (2 : ℂ)⁻¹ ^ nrComplexPlaces K * parityGammaFactor A s := by
-  subst hA
-  rw [← Fintype.prod_subtype_mul_prod_subtype (fun v : InfinitePlace K ↦ v.IsReal)]
-  have hR : ∀ w : {v : InfinitePlace K // v.IsReal},
-      ((Real.pi * w.1.mult : ℝ) : ℂ) ^ (-placeMellinExponent ∅ s w.1) * Gamma (placeMellinExponent ∅ s w.1) =
-        Gammaℝ s := fun w ↦ by
-    simp [placeMellinExponent, Gammaℝ_def] <;> grind
-  have hC : ∀ w : {v : InfinitePlace K // ¬ v.IsReal},
-      ((Real.pi * w.1.mult : ℝ) : ℂ) ^ (-placeMellinExponent ∅ s w.1) * Gamma (placeMellinExponent ∅ s w.1) =
-        Gammaℂ s / 2 := fun w ↦ by
-    simp [placeMellinExponent, (not_isReal_iff_isComplex.1 w.2).mult_eq_two, Gammaℂ_def]
-    field_simp
-  simp_rw [hR, hC]
-  rw [prod_const, prod_const, card_univ, card_univ, Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ not_isReal_iff_isComplex),
-    parityGammaFactor, div_eq_mul_inv, mul_pow]
-  simp only [card_empty, Nat.sub_zero, pow_zero, mul_one]
-  ring
-
-/-- Evaluates the integrable archimedean Mellin kernel as a parity gamma factor times the signed inverse field norm power and a power of two. -/
-theorem integral_archimedean_mellin (A : Finset (RealPlaces K)) (hA : A = ∅) (s : ℂ) (hs : 0 < s.re)
-    (a : K) (ha : a ≠ 0) :
-    Integrable (archimedeanMellinIntegrand A s a) ∧
-    ∫ x, archimedeanMellinIntegrand A s a x = (2 : ℂ)⁻¹ ^ nrComplexPlaces K * parityGammaFactor A s * realPlaceSignProduct A a *
-      ((|Algebra.norm ℚ a| : ℝ) : ℂ) ^ (-s) := by
+private lemma integral_archimedean {s} (hs : 0 < s.re) {a : K} (ha : a ≠ 0) :
+    Integrable (fun x : InfinitePlace K → ℝ ↦ ∏ v, logKernel s a v (x v)) ∧
+      ∫ x : InfinitePlace K → ℝ, ∏ v, logKernel s a v (x v) =
+        (2 : ℂ)⁻¹ ^ nrComplexPlaces K * gammaFactor K s * coneTerm s a := by
   have hva : ∀ v : InfinitePlace K, 0 < v a := fun v ↦ pos_iff.2 ha
   have hm : ∀ v : InfinitePlace K, (0 : ℝ) < v.mult := fun v ↦ mod_cast mult_pos
   have hc : ∀ v : InfinitePlace K, 0 < Real.pi * v.mult * v a ^ 2 := fun v ↦ by
     have := hm v
     bound
-  have hf := fun v : InfinitePlace K ↦ integral_exp_log_gamma _ (hc v) (placeMellinExponent A s v) (by
+  have hf := fun v : InfinitePlace K ↦ integral_exp_log_gamma _ (hc v) (placeExponent s v) (by
     have := hm v
-    unfold placeMellinExponent
-    split_ifs <;> simp <;> positivity)
-  rw [funext (archimedean_mellin_eq_place_product A s a)]
-  refine ⟨(Integrable.fintype_prod (fun v ↦ (hf v).1)).const_mul _, ?_⟩
-  rw [integral_const_mul, integral_fintype_prod_volume_eq_prod (E := fun _ : InfinitePlace K ↦ ℝ)
-    (fun v (ξ : ℝ) ↦ ((Real.exp (-((Real.pi * v.mult * v a ^ 2) * Real.exp ξ)) : ℝ) : ℂ) *
-        exp (placeMellinExponent A s v * (ξ : ℂ)))]
-  simp_rw [fun v ↦ (hf v).2]
+    simp [placeExponent]
+    positivity)
+  refine ⟨Integrable.fintype_prod fun v ↦ (hf v).1, ?_⟩
+  rw [integral_fintype_prod_volume_eq_prod (logKernel s a)]
+  simp_rw [logKernel, fun v ↦ (hf v).2]
   have hsplit : ∀ v : InfinitePlace K,
-      ((Real.pi * v.mult * v a ^ 2 : ℝ) : ℂ) ^ (-placeMellinExponent A s v) * Gamma (placeMellinExponent A s v) =
-        (((Real.pi * v.mult : ℝ) : ℂ) ^ (-placeMellinExponent A s v) * Gamma (placeMellinExponent A s v)) *
-          exp (placeMellinExponent A s v * (-2 * Real.log (v a))) := fun v ↦ by
+      ((Real.pi * v.mult * v a ^ 2 : ℝ) : ℂ) ^ (-placeExponent s v) * Gamma (placeExponent s v) =
+        (((Real.pi * v.mult : ℝ) : ℂ) ^ (-placeExponent s v) * Gamma (placeExponent s v)) *
+          exp (placeExponent s v * (-2 * Real.log (v a))) := fun v ↦ by
     have h1 : (0 : ℝ) < Real.pi * v.mult := by simp_all
     rw [ofReal_cpow_eq_exp_log_mul (hc v), ofReal_cpow_eq_exp_log_mul h1,
       Real.log_mul h1.ne' (pow_ne_zero _ (hva v).ne'), Real.log_pow]
@@ -1282,679 +890,197 @@ theorem integral_archimedean_mellin (A : Finset (RealPlaces K)) (hA : A = ∅) (
     rw [mul_right_comm _ (Gamma _), ← exp_add]
     ring_nf
   simp_rw [hsplit]
-  rw [Finset.prod_mul_distrib, prod_place_gamma_eq_parity_factor A hA, ← exp_sum, mul_left_comm,
-    place_mellin_norm_factor_eq_sign A hA s a ha]
-  ring
-
-variable (K) in
-/-- Gives the diagonal scale for logarithmic coordinates, with scale one at the base place and twice the inverse multiplicity elsewhere. -/
-private noncomputable def placeLogDiagonalScale : InfinitePlace K → ℝ :=
-  fun v ↦ if v = w₀ then 1 else 2 / (v.mult : ℝ)
-
-variable (K) in
-/-- Returns the place multiplicity divided by the base multiplicity off the base place, where it returns zero. -/
-private noncomputable def relativePlaceMultiplicity : InfinitePlace K → ℝ :=
-  fun u ↦ if u = w₀ then 0 else (u.mult : ℝ) / ((w₀ : InfinitePlace K).mult : ℝ)
-
-variable (K) in
-/-- Returns one at the distinguished infinite place and zero at the other places. -/
-private noncomputable def basePlaceIndicator : InfinitePlace K → ℝ :=
-  Pi.single w₀ 1
-
-open Matrix in
-variable (K) in
-/-- Combines diagonal place scaling and two rank-one updates to encode the balanced logarithmic coordinate change. -/
-private noncomputable def placeLogCoordinateMatrix : Matrix (InfinitePlace K) (InfinitePlace K) ℝ :=
-  (1 + vecMulVec (1 - basePlaceIndicator K) (basePlaceIndicator K + relativePlaceMultiplicity K)) *
-    ((1 + vecMulVec (-basePlaceIndicator K) (relativePlaceMultiplicity K)) * diagonal (placeLogDiagonalScale K))
-
-open Matrix in
-private theorem place_log_matrix_mulVec_apply x (v : InfinitePlace K) :
-    (placeLogCoordinateMatrix K *ᵥ x) v = x w₀ + balancedPlaceLog (fun w ↦ x w.1) v := by
-  let d (v : InfinitePlace K) := placeLogDiagonalScale K v * x v
-  have hd : diagonal (placeLogDiagonalScale K) *ᵥ x = d := funext (mulVec_diagonal _ _)
-  have h : relativePlaceMultiplicity K ⬝ᵥ d = 2 / ((w₀ : InfinitePlace K).mult : ℝ) * ∑ w : {w : InfinitePlace K // w ≠ w₀}, x w := by
-    rw [dotProduct, Fintype.sum_eq_add_sum_subtype_ne _ (w₀ : InfinitePlace K), Finset.mul_sum]
-    simp [relativePlaceMultiplicity, placeLogDiagonalScale, d]
-    exact Finset.sum_congr rfl fun w _ ↦ by simp [w.2]
-                                            field_simp
-  have hz : relativePlaceMultiplicity K w₀ = 0 := by simp [relativePlaceMultiplicity]
-  simp only [placeLogCoordinateMatrix, ← mulVec_mulVec, add_mulVec, one_mulVec, vecMulVec_mulVec,
-    op_smul_eq_smul, hd, add_dotProduct, dotProduct_add, dotProduct_smul, dotProduct_neg, basePlaceIndicator,
-    single_dotProduct, dotProduct_single, h]
-  by_cases h' : v = w₀ <;> simp [h', hz, balancedPlaceLog, d, placeLogDiagonalScale] <;> ring
-
-
-
-open Fintype Matrix Module Finset in
-/-- The determinant of the place-log coordinate matrix is the field degree times two to the unit rank divided by two to the complex-place count. -/
-private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).det =
-    (finrank ℚ K : ℝ) * 2 ^ rank K / 2 ^ nrComplexPlaces K := by
-  have hm0 : ((w₀ : InfinitePlace K).mult : ℝ) ≠ 0 := mult_coe_ne_zero
-  have hn : (finrank ℚ K : ℝ) = ((w₀ : InfinitePlace K).mult : ℝ) +
-      ∑ w : {w : InfinitePlace K // w ≠ w₀}, ((w : InfinitePlace K).mult : ℝ) := by
-    rw [← sum_mult_eq, Nat.cast_sum,
-      sum_eq_add_sum_subtype_ne (fun w : InfinitePlace K ↦ (w.mult : ℝ)) w₀]
-  have hp : (2 : ℝ) ^ nrComplexPlaces K = ((w₀ : InfinitePlace K).mult : ℝ) *
-      ∏ w : {w : InfinitePlace K // w ≠ w₀}, ((w : InfinitePlace K).mult : ℝ) := by
-    rw [← prod_eq_mul_prod_subtype_ne (fun w : InfinitePlace K ↦ (w.mult : ℝ)) w₀,
-      prod_eq_prod_mul_prod]
-    simp
-  have hcard : card {w : InfinitePlace K // w ≠ w₀} = rank K := by
-    aesop
-  have h1 : (basePlaceIndicator K + relativePlaceMultiplicity K) ⬝ᵥ (1 - basePlaceIndicator K) =
-      (∑ w : {w : InfinitePlace K // w ≠ w₀}, ((w : InfinitePlace K).mult : ℝ)) /
-        ((w₀ : InfinitePlace K).mult : ℝ) := by
-    rw [dotProduct, sum_eq_add_sum_subtype_ne _ (w₀ : InfinitePlace K), sum_div]
-    simp [basePlaceIndicator, relativePlaceMultiplicity, Pi.single_apply]
-    grind
-  have h2 : relativePlaceMultiplicity K ⬝ᵥ (-basePlaceIndicator K) = 0 := by
-    simp [dotProduct_neg, dotProduct_single, relativePlaceMultiplicity, basePlaceIndicator]
-  have h3 : ∏ v, placeLogDiagonalScale K v = 2 ^ rank K /
-      ∏ w : {w : InfinitePlace K // w ≠ w₀}, ((w : InfinitePlace K).mult : ℝ) := by
-    rw [prod_eq_mul_prod_subtype_ne _ (w₀ : InfinitePlace K)]
-    have : ∀ w : {w : InfinitePlace K // w ≠ w₀}, placeLogDiagonalScale K w = 2 / ((w : InfinitePlace K).mult : ℝ) :=
-      fun w ↦ by grind [placeLogDiagonalScale]
-    rw [prod_congr rfl fun w _ ↦ this w]
-    simp [placeLogDiagonalScale]
-    simp_all
-  simp only [placeLogCoordinateMatrix, det_mul, vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
-    det_diagonal, h1, h2, h3, hn, hp]
+  rw [prod_mul_distrib, prod_place_gamma, ← exp_sum, coneTerm,
+    ofReal_cpow_eq_exp_log_mul (by simp_all), ← Rat.cast_abs, ← prod_eq_abs_norm,
+    Real.log_prod fun v _ ↦ pow_ne_zero v.mult (hva v).ne']
+  simp only [placeExponent, Real.log_pow]
+  push_cast
+  rw [sum_mul]
   grind
 
-private theorem det_place_log_matrix_pos : 0 < (placeLogCoordinateMatrix K).det := by
-  have := Module.finrank_pos (R := ℚ) (M := K)
-  rw [det_place_log_coordinate_matrix]
-  positivity
-
 variable (K) in
-/-- Identifies a scalar and a log-space vector with a vector on all infinite places by inserting the scalar at the base place. -/
-private noncomputable def joinLogCoordinates : (ℝ × logSpace K) ≃ᵐ (InfinitePlace K → ℝ) :=
-  ((MeasurableEquiv.funUnique {w : InfinitePlace K // w = w₀} ℝ).symm.prodCongr
-    (MeasurableEquiv.refl (logSpace K))).trans
-    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : InfinitePlace K ↦ ℝ) (· = w₀)).symm
+private def mellinParameter (s : ℂ) := (Module.finrank ℚ K : ℂ) * s / 2
 
-private theorem measurePreserving_join_log_coords : MeasurePreserving (joinLogCoordinates K) volume volume := by
-  have h1 : MeasurePreserving
-      (Prod.map ⇑(MeasurableEquiv.funUnique {w : InfinitePlace K // w = w₀} ℝ).symm id)
-      (volume : Measure (ℝ × logSpace K))
-      ((Measure.pi fun _ ↦ (volume : Measure ℝ)).prod
-        (Measure.pi fun _ ↦ (volume : Measure ℝ))) := (volume_preserving_funUnique _ ℝ).symm.prod (MeasurePreserving.id volume)
-  refine (measurePreserving_piEquivPiSubtypeProd (fun _ : InfinitePlace K ↦ (volume : Measure ℝ)) (· = w₀)).symm.comp ?_
-  convert h1
-  rfl
+private def mellinGaussian (s : ℂ) (a : K) (p : ℝ × logSpace K) :=
+  exp (mellinParameter K s * p.1) * fieldGaussianTerm a (scaled (Real.exp p.1) p.2)
 
-variable (K) in
-/-- Acts on infinite-place coordinates by the balanced-log coordinate change matrix. -/
-private noncomputable def placeLogLinearMap : (InfinitePlace K → ℝ) →ₗ[ℝ] (InfinitePlace K → ℝ) :=
-  Matrix.toLin' (placeLogCoordinateMatrix K)
-
-private theorem det_place_log_linear_map_ne_zero : LinearMap.det (placeLogLinearMap K) ≠ 0 := by
-  rw [placeLogLinearMap, LinearMap.det_toLin']
-  exact det_place_log_matrix_pos.ne'
-
-variable (K) in
-/-- Realizes the invertible place-log matrix as a measurable equivalence of the real infinite-place coordinate space. -/
-private noncomputable def placeLogMeasurableEquiv : (InfinitePlace K → ℝ) ≃ᵐ (InfinitePlace K → ℝ) :=
-  ((placeLogLinearMap K).equivOfDetNeZero det_place_log_linear_map_ne_zero).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-
-private theorem coordinate_change_eq_comp p :
-    (fun v ↦ p.1 + balancedPlaceLog p.2 v) = placeLogMeasurableEquiv K (joinLogCoordinates K p) := by
-  funext v
-  change _ = (placeLogCoordinateMatrix K *ᵥ joinLogCoordinates K p) v
-  rw [place_log_matrix_mulVec_apply, show joinLogCoordinates K p w₀ = p.1 by simp [joinLogCoordinates]; rfl,
-    show (fun w ↦ joinLogCoordinates K p w.1) = p.2 by funext w; simp [joinLogCoordinates, w.2]; rfl]
-
-open Measure in
-/-- The balanced logarithmic change of coordinates preserves integrability and rescales the integral. -/
-theorem integral_balanced_log_coordinates (h : (InfinitePlace K → ℝ) → ℂ) :
-    (Integrable (fun p : ℝ × logSpace K ↦ h (fun v ↦ p.1 + balancedPlaceLog p.2 v)) ↔ Integrable h) ∧
-    (∫ p : ℝ × logSpace K, h (fun v ↦ p.1 + balancedPlaceLog p.2 v)) =
-      (((2 : ℝ) ^ nrComplexPlaces K / (Module.finrank ℚ K * 2 ^ rank K) : ℝ) : ℂ) * ∫ x, h x := by
-  let e := (joinLogCoordinates K).trans (placeLogMeasurableEquiv K)
-  have hm : map e volume =
-      ENNReal.ofReal ((2 : ℝ) ^ nrComplexPlaces K / (Module.finrank ℚ K * 2 ^ rank K)) • volume := by
-    change map (placeLogMeasurableEquiv K ∘ joinLogCoordinates K) volume = _
-    rw [← map_map (placeLogMeasurableEquiv K).measurable (joinLogCoordinates K).measurable,
-      measurePreserving_join_log_coords.map_eq, show ⇑(placeLogMeasurableEquiv K) = ⇑(placeLogLinearMap K) from rfl,
-      map_linearMap_addHaar_eq_smul_addHaar volume (det_place_log_linear_map_ne_zero (K := K)), placeLogLinearMap,
-      LinearMap.det_toLin', abs_of_pos (inv_pos.mpr det_place_log_matrix_pos), det_place_log_coordinate_matrix, inv_div]
-  have := Module.finrank_pos (R := ℚ) (M := K)
-  simp only [coordinate_change_eq_comp]
-  change (Integrable (h ∘ e) ↔ _) ∧ (∫ p, h (e p)) = _
-  constructor
-  · rw [← integrable_map_equiv e h, hm, integrable_smul_measure (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-      ENNReal.ofReal_ne_top]
-  · rw [← integral_map_equiv e h, hm, integral_smul_measure, ENNReal.toReal_ofReal (by positivity), real_smul]
-
-/-- Realizes the real exponential as a nonnegative density for the logarithmic change of variables. -/
-private noncomputable def expJacobianNNReal (τ : ℝ) : NNReal := Real.toNNReal (Real.exp τ)
-
-private lemma measurable_exp_jacobian : Measurable expJacobianNNReal :=
-  Real.measurable_exp.real_toNNReal
-
-/-- The scalar exponential carries the Jacobian-weighted product measure to positive-half-line volume times log-space volume. -/
-private lemma map_exp_prod_log_measure :
-    ((volume : Measure ℝ).restrict (Set.Ioi 0)).prod (volume : Measure (logSpace K)) =
-      (((volume : Measure ℝ).prod (volume : Measure (logSpace K))).withDensity
-        (fun p ↦ (expJacobianNNReal p.1 : ENNReal))).map (Prod.map Real.exp id) := by
-  have : (volume.withDensity (fun τ ↦ (expJacobianNNReal τ : ENNReal))).map Real.exp =
-      (volume : Measure ℝ).restrict (Set.Ioi 0) := by
-    ext S hS
-    rw [Measure.map_apply Real.measurable_exp hS, withDensity_apply _ (Real.measurable_exp hS),
-      Measure.restrict_apply hS, ← Real.range_exp, ← Set.image_preimage_eq_inter_range, ← setLIntegral_one,
-      lintegral_image_eq_lintegral_abs_deriv_mul (Real.measurable_exp hS)
-        (fun x _ ↦ (Real.hasDerivAt_exp x).hasDerivWithinAt) Real.exp_injective.injOn]
-    aesop
-  rw [← this, ← prod_withDensity_left measurable_exp_jacobian.coe_nnreal_ennreal, ← Measure.map_prod_map _ _ Real.measurable_exp measurable_id,
-    Measure.map_id]
-
-private noncomputable def mellinGaussian (A : Finset (RealPlaces K)) (s : ℂ) (a : K)
-    (p : ℝ × logSpace K) :=
-  (p.1 : ℂ) ^ (thetaMellinParameter K A s - 1) *
-    (thetaParityPrefactor A p.2 * fieldGaussianTerm A a (fun v ↦ p.1 * placeScaleFromLog p.2 v))
-
-private lemma scaled_gaussian_eq_log_mellin_kernel A (s : ℂ) (a : K)
-    (τ : ℝ) (y : logSpace K) :
-    expJacobianNNReal τ • mellinGaussian A s a (Real.exp τ, y) =
-      archimedeanMellinIntegrand A s a (fun v ↦ τ + balancedPlaceLog y v) := by
-  dsimp [mellinGaussian]
-  rw [NNReal.smul_def, real_smul, expJacobianNNReal, Real.coe_toNNReal _ (Real.exp_pos _).le,
-    ofReal_cpow_eq_exp_log_mul (Real.exp_pos τ), Real.log_exp]
-  have hm : ∑ v : InfinitePlace K, (v.mult : ℂ) * (balancedPlaceLog y v : ℂ) = 0 := by
-    exact_mod_cast congrArg ((↑) : ℝ → ℂ) (sum_mul_balanced_place_log_eq_zero y)
+open Finset in
+private lemma mellinGaussian_eq (s : ℂ) (a : K) (p : ℝ × logSpace K) :
+    mellinGaussian s a p = ∏ v, logKernel s a v (logCoords K p v) := by
+  have hL v : logCoords K p v = p.1 + balancedPlaceLog p.2 v := rfl
+  have hm : ∑ v : InfinitePlace K, (v.mult : ℂ) * (balancedPlaceLog p.2 v : ℂ) = 0 := by
+    exact_mod_cast congrArg ((↑) : ℝ → ℂ) (sum_mul_balanced_place_log_eq_zero p.2)
   have hn : ∑ v : InfinitePlace K, (v.mult : ℂ) = (Module.finrank ℚ K : ℂ) := by
     rw [← sum_mult_eq]
     simp
-  have hsum : ∑ v, placeMellinExponent A s v * ((τ + balancedPlaceLog y v : ℝ) : ℂ) =
-      thetaMellinParameter K A s * τ + ∑ w ∈ A, ((balancedPlaceLog y w.1 : ℝ) : ℂ) / 2 := by
-    have h (v : InfinitePlace K) :
-        (v.mult : ℂ) * s / 2 * (↑(τ + balancedPlaceLog y v) : ℂ) =
-          (s / 2 * τ) * v.mult + (s / 2) * (v.mult * (balancedPlaceLog y v : ℂ)) := by
-      push_cast
+  have he : ∑ v, placeExponent s v * (logCoords K p v : ℂ) = mellinParameter K s * p.1 := by
+    have h (v : InfinitePlace K) : placeExponent s v * (logCoords K p v : ℂ) =
+        (s / 2 * p.1) * v.mult + (s / 2) * (v.mult * (balancedPlaceLog p.2 v : ℂ)) := by
+      rw [hL, placeExponent, ofReal_add]
       ring
-    simp_rw [placeMellinExponent, add_mul, h]
-    rw [Finset.sum_add_distrib, sum_parity_half_indicator_mul]
-    simp only [ofReal_add, add_div, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
-      nsmul_eq_mul, hm, hn, thetaMellinParameter]
+    simp_rw [h, sum_add_distrib, ← mul_sum, hm, hn, mellinParameter]
     ring
-  have hY : (fun v ↦ Real.exp τ * placeScaleFromLog y v) = fun v ↦ Real.exp (τ + balancedPlaceLog y v) := by
-    simp [placeScaleFromLog, Real.exp_add]
-  rw [archimedeanMellinIntegrand, hsum, hY, thetaParityPrefactor, ← Real.exp_sum, ofReal_exp,
-    ofReal_exp, ← mul_assoc, ← exp_add, exp_add (thetaMellinParameter K A s * τ), ofReal_sum]
-  push_cast
-  ring_nf
-
-/-- The scaled Gaussian Mellin integral over positive scales and log space equals the signed norm power times the parity gamma product and the field normalization. -/
-theorem integral_scaled_gaussian_mellin (A : Finset (RealPlaces K)) (hA : A = ∅) (s : ℂ)
-    (hs : 0 < s.re) (a : K) (ha : a ≠ 0) :
-    Integrable (mellinGaussian A s a) ((volume.restrict (Set.Ioi 0)).prod volume) ∧
-    ∫ p, mellinGaussian A s a p ∂((volume.restrict (Set.Ioi 0)).prod volume) =
-      ((Module.finrank ℚ K * 2 ^ rank K : ℝ) : ℂ)⁻¹ * parityGammaFactor A s * realPlaceSignProduct A a *
-        ((|Algebra.norm ℚ a| : ℝ) : ℂ) ^ (-s) := by
-  obtain ⟨hint, H⟩ := integral_archimedean_mellin A hA s hs a ha
-  have hmeas : Measurable (fun p : ℝ × logSpace K ↦ expJacobianNNReal p.1) :=
-    measurable_exp_jacobian.comp measurable_fst
-  have hΦ : MeasurableEmbedding (Prod.map Real.exp (id : logSpace K → logSpace K)) :=
-    (MeasurableEmbedding.of_measurable_inverse Real.measurable_exp
-      (by simp) Real.measurable_log Real.log_exp).prodMap
-      MeasurableEmbedding.id
-  rw [map_exp_prod_log_measure, hΦ.integrable_map_iff, integrable_withDensity_iff_integrable_smul hmeas,
-    hΦ.integral_map, integral_withDensity_eq_integral_smul hmeas]
-  refine ⟨((integral_balanced_log_coordinates _).1.mpr hint).congr
-      (ae_of_all _ fun p ↦ (scaled_gaussian_eq_log_mellin_kernel A s a p.1 p.2).symm),
-    (integral_congr_ae (ae_of_all _ fun p : ℝ × logSpace K ↦ scaled_gaussian_eq_log_mellin_kernel A s a p.1 p.2)).trans
-      ((integral_balanced_log_coordinates _).2.trans ?_)⟩
-  rw [H]
-  push_cast
-  rw [inv_pow]
-  field_simp
-
-end DedekindZetaFunctionalEquation2
-
-open NumberField NumberField.InfinitePlace IsDedekindDomain Complex
-
-namespace HeckeRayCharacter
-
-variable {K : Type*} [Field K] [NumberField K]
-
-
-
-
-end HeckeRayCharacter
-
-open NumberField NumberField.InfinitePlace IsDedekindDomain Complex
-
-namespace DedekindZetaComparison
-
-variable {K} [Field K] [NumberField K]
-
-open Finset Ideal in
-/-- The Dirichlet series with coefficients counting ideals by absolute norm is summable to the right of one. -/
-theorem lSeriesSummable_dedekind_coeff {s} (hs : 1 < s.re) :
-    LSeriesSummable (fun n ↦ (Nat.card {I : Ideal (𝓞 K) // absNorm I = n} : ℂ)) s := by
-  obtain ⟨l, hS⟩ : ∃ l, Filter.Tendsto (fun n : ℕ ↦
-      (∑ k ∈ Icc 1 n, (Nat.card {I : Ideal (𝓞 K) // absNorm I = k} : ℝ)) / (n : ℝ))
-      Filter.atTop (nhds l) := by
-    refine ⟨_, ((tendsto_norm_le_div_atTop₀ K).comp
-      tendsto_natCast_atTop_atTop).congr fun n ↦ ?_⟩
-    simp [Function.comp_apply, ← Nat.cast_sum]
-    congr
-    rw [← add_left_inj 1, ← card_norm_le_eq_card_norm_le_add_one,
-      show Icc 1 n = Ioc 0 n from Icc_succ_left_eq_Ioc _ _,
-      show 1 = Nat.card {I : Ideal (𝓞 K) // absNorm I = 0} by
-        simp [absNorm_eq_zero_iff],
-      sum_Ioc_add_eq_sum_Icc n.zero_le,
-      ← card_preimage_eq_sum_card_image_eq
-        (fun k _ ↦ finite_setOfPred_absNorm_eq k)]
-    simp [Set.coe_eq_subtype]
-  simpa using LSeriesSummable_of_sum_norm_bigO_and_nonneg (by
-    have h2 := (hS.isBigO_one ℝ).mul (Asymptotics.isBigO_refl (fun n : ℕ ↦ (n : ℝ)) Filter.atTop)
-    refine h2.congr' ?_ (Filter.Eventually.of_forall fun n ↦ by simp)
-    filter_upwards [Filter.eventually_ne_atTop 0] with n hn
-    simp_all) (fun n ↦ Nat.cast_nonneg _) zero_le_one hs
-
-end DedekindZetaComparison
-
-namespace DedekindZetaFunctionalEquation2
-
-open NumberField.Units NumberField.Units.dirichletUnitTheorem MeasureTheory
-
-open scoped nonZeroDivisors
-
-variable {K : Type*} [Field K] [NumberField K]
-
-private instance instCountableNumberFieldForMellin : Countable K :=
-  (Module.finBasis ℚ K).equivFun.injective.countable
-
-private abbrev InverseClassIdeals (J : (FI K)ˣ) :=
-  {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = (ClassGroup.mk K J)⁻¹}
-
-private noncomputable abbrev inverseNormPower (s : ℂ) (I : Ideal (𝓞 K)) : ℂ :=
-  ((Ideal.absNorm I : ℂ) ^ s)⁻¹
-
-open Ideal LSeries in
-/-- Groups the ideal sum into the norm fibers in the definition of the zeta function. -/
-private theorem hasSum_ideal_norm {s : ℂ} (hs : 1 < s.re) :
-    HasSum (fun I : (Ideal (𝓞 K))⁰ ↦ inverseNormPower s I.1)
-      (dedekindZeta K s) := by
-  let f := inverseNormPower (K := K) s
-  let e := Equiv.sigmaFiberEquiv (absNorm : Ideal (𝓞 K) → ℕ)
-  let Fiber (n : ℕ) := {I : Ideal (𝓞 K) // absNorm I = n}
-  let (n : ℕ) : Finite (Fiber n) :=
-    (finite_setOfPred_absNorm_eq n).to_subtype
-  have hs0 := ne_zero_of_one_lt_re hs
-  let c (n : ℕ) : ℂ := Nat.card (Fiber n)
-  have hterm (n : ℕ) : term c s n = c n * ((n : ℂ) ^ s)⁻¹ := by
-    rw [term_of_ne_zero' hs0, div_eq_mul_inv]
-  have hfiber (n : ℕ) (I : Fiber n) : f I = ((n : ℂ) ^ s)⁻¹ := by
-    aesop
-  have hsum : Summable f := by
-    apply Summable.of_norm
-    rw [← e.summable_iff]
-    refine (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).2 ⟨fun _ ↦ Summable.of_finite, ?_⟩
-    refine (DedekindZetaComparison.lSeriesSummable_dedekind_coeff (K := K) hs).norm.congr fun n ↦ ?_
-    change ‖term c s n‖ = ∑' I : Fiber n, ‖f I‖
-    simp_rw [hfiber n, tsum_const, nsmul_eq_mul, hterm, norm_mul, c, norm_natCast]
-  have h0 (I : Ideal (𝓞 K)) (h : I ∉ (Ideal (𝓞 K))⁰) : f I = 0 := by
-    aesop
-  exact (hasSum_subtype_iff_of_support_subset (Function.support_subset_iff'.2 h0)).2 (by
-    convert hsum.hasSum using 1
-    rw [← (hsum.hasSum.tsum_fiberwise (absNorm : Ideal (𝓞 K) → ℕ)).tsum_eq]
-    refine tsum_congr fun n ↦ ?_
-    change term c s n = ∑' I : Fiber n, f I
-    simp_rw [hfiber n, tsum_const, nsmul_eq_mul, hterm, c])
-
-open Units FractionalIdeal in
-open FractionalIdeal ClassGroup mixedEmbedding mixedEmbedding.fundamentalCone in
-/-- Cone elements in a fractional ideal correspond to nonzero integral ideals in its inverse
-class, with one choice of torsion unit for each element generating the same principal ideal. -/
-private theorem cone_class_equiv (J : (FI K)ˣ) :
-    ∃ e : InverseClassIdeals J × torsion K ≃
-      {x : K // x ∈ ((J : FI K) : Set K) ∧ mixedEmbedding K x ∈ fundamentalCone K},
-      ∀ p, spanSingleton (𝓞 K)⁰ (e p : K) = (J : FI K) * (mk0 K p.1.1 : FI K) := by
-  classical
-  let C := InverseClassIdeals J
-  let A := {x : K // x ∈ ((J : FI K) : Set K) ∧ mixedEmbedding K x ∈ fundamentalCone K}
-  let P (I : C) : (FI K)ˣ := J * mk0 K I.1
-  let span (x : K) := spanSingleton (𝓞 K)⁰ x
-  have hsmul (u : (𝓞 K)ˣ) (x : K) :
-      mixedEmbedding K (u • x) = u • mixedEmbedding K x := by
-    rw [smul_def, Algebra.smul_def, unitSMul_smul, map_mul]
-  have hspan (u : (𝓞 K)ˣ) (x : K) : span (u • x) = span x :=
-    (spanSingleton_eq_spanSingleton.2 ⟨u, rfl⟩).symm
-  have hclass (I : (Ideal (𝓞 K))⁰) :
-      ClassGroup.mk0 I = (ClassGroup.mk K J)⁻¹ ↔
-        ∃ x : K, ((J * mk0 K I : (FI K)ˣ) : FI K) = span x := by
-    rw [← isPrincipal_iff, ← mk_eq_one_iff, map_mul, mk_mk0, mul_eq_one_iff_eq_inv']
-  have hgen (I : C) : ∃ x : K, mixedEmbedding K x ∈ fundamentalCone K ∧ span x = (P I : FI K) := by
-    obtain ⟨x, hx⟩ := (hclass I.1).1 I.2
-    have hx0 := spanSingleton_ne_zero_iff.1 (hx ▸ (P I).ne_zero)
-    obtain ⟨u, hu⟩ := exists_unit_smul_mem (x := mixedEmbedding K x) (by
-      simp_all)
-    exact ⟨u • x, by simp_all, (hspan u x).trans hx.symm⟩
-  choose x hx hP using hgen
-  have hne {a : K} (ha : mixedEmbedding K a ∈ fundamentalCone K) : a ≠ 0 := by
-    have := norm_pos_of_mem ha
-    simp_all
-  let g (p : C × torsion K) : A :=
-    ⟨p.2.1 • x p.1, spanSingleton_le_iff_mem.1 (by
-      change span (p.2.1 • x p.1) ≤ _
-      rw [hspan, hP]
-      exact mul_le_of_le_one_right' coeIdeal_le_one),
-      by rw [hsmul]
-         exact torsion_smul_mem_of_mem (hx p.1) p.2.2⟩
-  have hg (p : C × torsion K) : span (g p) = (P p.1 : FI K) :=
-    by grind
-  have hinj : Function.Injective g := by
-    rintro ⟨I, u⟩ ⟨I', v⟩ h
-    have hs := (hg (I, u)).symm.trans ((congrArg (fun a : A ↦ span a) h).trans (hg (I', v)))
-    have hi : I = I' := by
-      apply Subtype.ext
-      apply Subtype.ext
-      exact coeIdeal_injective (mul_left_cancel₀ J.ne_zero hs)
-    subst I'
-    exact Prod.ext rfl (Subtype.ext (ext (by
-      have hv : u.1 • x I = v.1 • x I := congrArg Subtype.val h
-      simp only [smul_def, Algebra.smul_def] at hv
-      simp_all)))
-  exact ⟨Equiv.ofBijective g ⟨hinj, (by
-    intro a
-    have ha := hne a.2.2
-    obtain ⟨I, hI⟩ := le_one_iff_exists_coeIdeal.1 (show span a * (↑J : FI K)⁻¹ ≤ 1 by
-      rw [← mul_inv_cancel₀ J.ne_zero]
-      gcongr
-      exact spanSingleton_le_iff_mem.2 a.2.1)
-    have hJI : (J : FI K) * (I : FI K) = span a := by
-      rw [hI, mul_comm, mul_assoc, inv_mul_cancel₀ J.ne_zero, mul_one]
-    have hI0 : I ≠ 0 := by
-      intro he
-      exact spanSingleton_ne_zero_iff.2 ha (show span a = 0 by simp [← hJI, he])
-    let I₀ : (Ideal (𝓞 K))⁰ := ⟨I, mem_nonZeroDivisors_iff_ne_zero.2 hI0⟩
-    let i : C := ⟨I₀, (hclass I₀).2 ⟨a, hJI⟩⟩
-    obtain ⟨u, hu⟩ := spanSingleton_eq_spanSingleton.1 ((hP i).trans hJI)
-    have hut := (unit_smul_mem_iff_mem_torsion (hx i) u).1 (by grind)
-    exact ⟨(i, ⟨u, hut⟩), Subtype.ext hu⟩)⟩, hg⟩
-
-open FractionalIdeal Rat in
-/-- Inverse field norm powers on cone representatives of a nonzero fractional ideal are summable for real exponents greater than one. -/
-theorem summable_cone_field_norm_rpow (S : FI K) (hS : S ≠ 0) (σ : ℝ) (hs1 : 1 < σ) :
-    Summable (fun a : ConePoints (S : Set K) ↦ (|Algebra.norm ℚ (a : K)| : ℝ) ^ (-σ)) := by
-  obtain ⟨e, he⟩ := cone_class_equiv (Units.mk0 S hS)
-  have hf : Summable fun I : InverseClassIdeals (Units.mk0 S hS) ↦ ‖inverseNormPower σ I.1.1‖ :=
-    ((hasSum_ideal_norm (K := K) (s := σ) (by simpa)).summable.subtype _).norm
-  have hp : Summable fun p : InverseClassIdeals (Units.mk0 S hS) × torsion K ↦ ‖inverseNormPower σ p.1.1.1‖ :=
-    (summable_prod_of_nonneg fun _ ↦ norm_nonneg _).2 ⟨fun _ ↦ .of_finite, by
-      simpa only [tsum_const, nsmul_eq_mul] using hf.mul_left (Nat.card (torsion K) : ℝ)⟩
-  refine e.summable_iff.1 ((hp.mul_left (((absNorm S : ℚ) : ℝ) ^ (-σ))).congr fun p ↦ ?_)
-  have hn := congrArg absNorm (he p)
-  rw [absNorm_span_singleton, map_mul, coe_mk0, coeIdeal_absNorm] at hn
-  show _ = |((Algebra.norm ℚ (e p : K) : ℚ) : ℝ)| ^ (-σ)
-  rw [← cast_abs, hn, cast_mul, cast_natCast,
-    Real.mul_rpow (cast_nonneg.2 (absNorm_nonneg _)) (Nat.cast_nonneg _), norm_inv,
-    norm_natCast_cpow_of_re_ne_zero _ (s := σ) (ne_of_gt (by simp; linarith)), ofReal_re, Real.rpow_neg (Nat.cast_nonneg _)]
-  rfl
-
-omit [NumberField K] in
-open scoped Classical in
-open scoped Classical in
-/-- A sum on a set containing zero splits into the zero value and the sum over nonzero elements when the zeroed family is summable. -/
-private lemma tsum_subtype_eq_zero_add_nonzero {α : Type*} [AddCommMonoid α] [TopologicalSpace α] [T2Space α]
-    [ContinuousAdd α] (T : Set K) h0 (f : K → α)
-    (hs : Summable (Function.update (fun a : T ↦ f a) ⟨0, h0⟩ 0)) :
-    ∑' a : T, f a = f 0 + ∑' b : {b : K // b ∈ T ∧ b ≠ 0}, f b := by
-  rw [(Summable.tsum_eq_add_tsum_ite' (⟨0, h0⟩ : T) hs), ← (Equiv.subtypeSubtypeEquivSubtypeInter
-    (· ∈ T) (· ≠ 0)).tsum_eq (fun b ↦ f b)]
-  refine congrArg (f 0 + ·) ((tsum_congr fun a ↦ ?_).trans (tsum_subtype {a : T | (a : K) ≠ 0} (f ·)).symm)
-  aesop
-
-section
-open scoped Classical
-
-open Set Module Algebra Real Finset in
-/-- The absolute scaled Gaussian Mellin integral is the norm of the real-parameter gamma factor times the inverse field norm power. -/
-private theorem lintegral_enorm_scaled_mellin A (hA : A = ∅) s
-    (hs : 0 < s.re) (a : K) (ha : a ≠ 0) :
-    ∫⁻ p, ‖mellinGaussian A s a p‖ₑ
-        ∂((volume.restrict (Ioi 0)).prod volume) =
-      ‖((finrank ℚ K * 2 ^ rank K : ℝ) : ℂ)⁻¹ * parityGammaFactor A (s.re : ℂ)‖ₑ *
-        ENNReal.ofReal ((|norm ℚ a| : ℝ) ^ (-s.re)) := by
-  have hsq : realPlaceSignProduct A a * realPlaceSignProduct A a = 1 := by simp [hA, realPlaceSignProduct]
-  rw [← ofReal_integral_norm_eq_lintegral_enorm (integral_scaled_gaussian_mellin A hA s hs a ha).1,
-    ← abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _), ← norm_eq_abs, ← norm_real, ← integral_complex_ofReal,
-    integral_congr_ae (g := fun p ↦ realPlaceSignProduct A a * mellinGaussian A s.re a p) ?_,
-    integral_const_mul, (integral_scaled_gaussian_mellin A hA (s.re : ℂ) (by simp_all) a ha).2,
-    show ∀ x y z : ℂ, x * (y * x * z) = x * x * (y * z) from fun _ _ _ ↦ by ring, hsq, one_mul, ofReal_norm,
-    enorm_mul, ← ofReal_neg, ← ofReal_cpow (abs_nonneg _)]
-  · congr 1
-    rw [← ofReal_norm, norm_real, norm_of_nonneg (rpow_nonneg (abs_nonneg _) _)]
-  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)] with p hp
-    unfold mellinGaussian
-    rw [show thetaMellinParameter K A (s.re : ℂ) - 1 = (((thetaMellinParameter K A s).re - 1 : ℝ) : ℂ) by
-      apply Complex.ext <;> simp [thetaMellinParameter], ← ofReal_cpow (le_of_lt hp)]
-    simp only [thetaParityPrefactor, fieldGaussianTerm, norm_mul, norm_cpow_eq_rpow_re_of_pos hp, norm_real, norm_exp, norm_prod, sub_re]
-    have h2 : realPlaceSignProduct A a * ∏ v ∈ A, ((embedding_of_isReal v.2 a : ℝ) : ℂ) =
-        ((∏ v ∈ A, |embedding_of_isReal v.2 a| : ℝ) : ℂ) := by simp [hA, realPlaceSignProduct]
-    rw [show ∀ (sg T U P E : ℂ), sg * (T * (U * (P * E))) = T * (U * ((sg * P) * E)) from
-      fun _ _ _ _ _ ↦ by ring, h2]
-    simp only [Real.norm_eq_abs, neg_re, ofReal_re]
-    simp
-
-end
-
-open Set Algebra in
-/-- The Mellin transform of the constant-subtracted unit-averaged theta series converges to a normalized gamma factor times a cone Dirichlet series. -/
-theorem mellin_unit_averaged_theta (S : FI K) (hS : S ≠ 0) (w : K → ℂ)
-    (B : ℝ) (hw : ∀ a, ‖w a‖ ≤ B) (A : Finset (RealPlaces K))
-    (hw1 : w = fun _ ↦ 1) (hA : A = ∅) (s : ℂ) (hs : 1 < s.re) :
-    mellin (fun t ↦ unitAveragedTheta (S : Set K) w A t - averagedThetaConstant K w A) (thetaMellinParameter K A s) =
-      ((Module.finrank ℚ K * 2 ^ rank K : ℝ) : ℂ)⁻¹ * parityGammaFactor A s *
-        fundamentalConeDirichletSum (S : Set K) (fun a ↦ w a * realPlaceSignProduct A a) s := by
-  classical
-  have hs0 : 0 < s.re := by linarith
-  set G := fun b p ↦ w b * mellinGaussian A s b p with hIntegrandDef
-  have hMellinTermsMeasurable : ∀ b, Measurable (G b) := fun b ↦ measurable_const.mul
-    (((measurable_ofReal.comp measurable_fst).pow_const _).mul (Continuous.measurable (by
-      have hl := continuous_balanced_place_log (K := K)
-      unfold thetaParityPrefactor fieldGaussianTerm placeScaleFromLog
-      fun_prop)))
-  have hinv : ∀ (ε : (𝓞 K)ˣ), ∀ a ∈ S, ∀ p : ℝ × logSpace K,
-      G ((ε : K) * a) p = G a (p.1, p.2 + logEmbedding K (Additive.ofMul ε)) := by
-    intro ε a ha p
-    simp [hIntegrandDef, mellinGaussian, hw1]
-    rw [gaussian_term_mul_unit_eq_log_shift A hA]
-    simp [hA, realPlaceSignProduct]
-  have hfin : ∑' a : ConePoints (S : Set K),
-      ∫⁻ p, ‖G a p‖ₑ ∂((volume.restrict (Ioi 0)).prod volume) ≠ ⊤ := by
-    refine ne_top_of_le_ne_top ?_ (ENNReal.tsum_le_tsum fun a ↦ (le_of_eq (by
-      simp only [hIntegrandDef, enorm_mul (a := w _)]
-      rw [lintegral_const_mul' _ _ enorm_ne_top,
-        lintegral_enorm_scaled_mellin A hA s hs0 a (fun h ↦ by simpa [h] using mixedEmbedding.fundamentalCone.norm_pos_of_mem a.2.2)])).trans
-      (mul_le_mul_of_nonneg_right ((ofReal_norm (w a)).symm.trans_le (ENNReal.ofReal_le_ofReal (hw a))) zero_le))
-    rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_left,
-      ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
-        (summable_cone_field_norm_rpow S hS s.re hs)]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top enorm_ne_top ENNReal.ofReal_ne_top)
-  obtain ⟨hH, hU⟩ := integral_tsum_eq_of_lintegral (fun T hT ↦ tsum_lintegral_unfold_units_ae _ S (fun a p ↦ T (G a p))
-    (fun a ↦ (hT.comp (hMellinTermsMeasurable a)).aemeasurable) fun ε a ha p ↦ congrArg T (hinv ε a ha p))
-    hfin (fun b ↦ (hMellinTermsMeasurable b).aestronglyMeasurable) fun a ↦ (hMellinTermsMeasurable a).aestronglyMeasurable
-  rw [← Measure.prod_restrict, Measure.restrict_univ] at hH
-  rw [← Measure.prod_restrict, Measure.restrict_univ] at hU
-  let μ := volume.restrict (Ioi (0 : ℝ))
-  let ν := volume.restrict (unitLogFundamentalDomain K)
-  let H (p : ℝ × logSpace K) := ∑' b : NonzeroPoints (S : Set K), G b p
-  change Integrable H (μ.prod ν) at hH
-  have hAe : ∀ᵐ (t : ℝ) ∂μ, (t : ℂ) ^ (thetaMellinParameter K A s - 1) •
-      (unitAveragedTheta (S : Set K) w A t - averagedThetaConstant K w A) = ∫ y, H (t, y) ∂ν := by
-    filter_upwards [hH.prod_right_ae, ae_restrict_mem measurableSet_Ioi] with t hi (ht : 0 < t)
-    let z : ℂ := (t : ℂ) ^ (thetaMellinParameter K A s - 1)
-    obtain ⟨R, hR⟩ := exists_balanced_log_bound_on_domain (K := K)
-    have hL : (∫ y in unitLogFundamentalDomain K, z * thetaIntegrand (S : Set K) w A (t, y)) =
-        ∫ y in unitLogFundamentalDomain K, z * thetaConstantTerm A w + H (t, y) := by
-      apply integral_congr_ae
-      refine ae_restrict_of_forall_mem (measurableSet_unit_log_domain K) fun y hy ↦ ?_
-      let δ := t * Real.exp (-R)
-      have hδ : 0 < δ := by positivity
-      let Y (v : InfinitePlace K) := t * placeScaleFromLog y v
-      have hδ' (v : InfinitePlace K) : δ ≤ Y v :=
-        mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (abs_le.mp (hR y hy v)).1) ht.le
-      let f (b : K) := w b * fieldGaussianTerm A b Y
-      have hs :=
-        (norm_theta_series_le_gaussian_tsum S hS w B hw A δ hδ Y hδ').1.of_norm
-      change z * (thetaParityPrefactor A y * ∑' b : (S : Set K), f b) = _
-      rw [tsum_subtype_eq_zero_add_nonzero (S : Set K) S.zero_mem f (hs.update ⟨0,S.zero_mem⟩ 0),
-        mul_add, theta_zero_term A w y Y,
-        mul_add, ← tsum_mul_left, ← tsum_mul_left]
-      congr 1
-      exact tsum_congr fun b ↦ by dsimp [f, Y, H, G, z, mellinGaussian] <;> ring
-    have := isFiniteMeasure_restrict.mpr (volume_unit_log_domain_lt_top K).ne
-    rw [integral_const_mul, integral_add (integrable_const _) hi, integral_const_mul,
-      ← averagedThetaConstant_eq_integral] at hL
-    change z * unitAveragedTheta (S : Set K) w A t = _ at hL
-    rw [smul_eq_mul, mul_sub, hL, add_sub_cancel_left]
-  rw [mellin, integral_congr_ae hAe, ← integral_prod H hH, hU, fundamentalConeDirichletSum, ← tsum_mul_left]
-  refine tsum_congr fun a ↦ ?_
-  rw [integral_const_mul, (integral_scaled_gaussian_mellin A hA s hs0 a (fun h ↦ by simpa [h] using mixedEmbedding.fundamentalCone.norm_pos_of_mem a.2.2)).2]
-  ring
-
-/-- On the convergence half-plane, the rescaled Mellin transform multiplied by the pole-removing polynomial equals the entire part plus the explicit constant-term corrections. -/
-private lemma regularized_mellin_eq_on_re_gt_one (P : WeakFEPair ℂ) (n : ℕ) (hn : 0 < n) (a : ℕ) (hk : P.k = n / 2 + a)
-    (h0 : a = 0) s (hs : 1 < s.re) :
-    s * (s - 1) * P.Λ₀ ((n : ℂ) * s / 2 + (a : ℂ) / 2) - 2 / n * (s - 1) * P.f₀
-      + 2 / n * s * P.ε * P.g₀ =
-      s * (s - 1) * mellin (fun t ↦ P.f t - P.f₀) ((n : ℂ) * s / 2 + (a : ℂ) / 2) := by
-  have hs0 : s ≠ 0 := by rintro rfl
-                         norm_num at hs
-  have hs1 : (1 : ℂ) - s ≠ 0 := sub_ne_zero.2 (by aesop)
-  subst h0
-  have hnr : (0 : ℝ) < n := by simp_all
-  rw [(P.hasMellin (by
-    simp
-    nlinarith)).2]
-  have hWeightCastEq : (P.k : ℂ) = n / 2 := by simp_all
-  simp [WeakFEPair.Λ, hWeightCastEq, smul_eq_mul, zero_div, add_zero]
+  simp only [mellinGaussian, logKernel, gammaKernel, prod_mul_distrib, ← exp_sum,
+    ← ofReal_prod, ← Real.exp_sum, fieldGaussianTerm, hL, scaled, Real.exp_add]
+  rw [mul_comm, ofReal_exp, ← ofReal_neg, mul_sum, ← sum_neg_distrib]
   grind
 
-open Module WeakFEPair in
-open scoped Classical in
-/-- Periodic weights with prescribed unit parity yield entire completed cone Dirichlet series on a lattice and its trace dual, related by reflection. -/
-theorem exists_completed_cone_series_pair (K : Type*) [Field K] [NumberField K]
-    (Λ M : FI K) (A : Finset (RealPlaces K)) (w : K → ℂ) (B : ℝ) (hl : Λ ≠ 0) (hM : M ≠ 0) (hw : ∀ a, ‖w a‖ ≤ B)
-    (hA : A = ∅) (hMΛ : M = Λ) (hw1 : w = fun _ ↦ 1) : ∃ E Ê : ℂ → ℂ, Differentiable ℂ E ∧ Differentiable ℂ Ê ∧
-      (∀ s : ℂ, 1 < s.re →
-        E s = s * (s - 1) * parityGammaFactor A s * fundamentalConeDirichletSum (Λ : Set K) (fun a ↦ w a * realPlaceSignProduct A a) s) ∧
-      (∀ s : ℂ, 1 < s.re →
-        Ê s = s * (s - 1) * parityGammaFactor A s * fundamentalConeDirichletSum (traceDualSet (M : Set K))
-          (fun b ↦ w b * realPlaceSignProduct A b) s) ∧
-      ∀ s, E s = thetaPoissonFactor Λ A * Ê (1 - s) := by
-  obtain ⟨N, hDualIdealNeZero, hN⟩ := exists_fractional_ideal_trace_dual M hM
-  obtain ⟨P, hPf, hDualPairFunctionEq, hPairWeightEq, hPe, hPrimalPairConstantEq, hDualPairConstantEq⟩ :=
-    exists_weak_fe_pair_of_theta Λ M hl hM A w B hw hA hMΛ hw1
-  have hn : 0 < finrank ℚ K := finrank_pos
-  have hn2 : (finrank ℚ K : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-  have hk : P.k = finrank ℚ K / 2 + A.card := by simpa
-  have h0 : A.card = 0 := by simp [hA]
-  set C1 : ℂ := ((finrank ℚ K * 2 ^ rank K : ℝ) : ℂ) with hFieldNormalizationDef
-  have hMajorantConstantLower : C1 ≠ 0 := by
-    simp_all
-  have := P.differentiable_Λ₀
-  have := P.symm.differentiable_Λ₀
-  let E (Q : WeakFEPair ℂ) (s : ℂ) := C1 * (s * (s - 1) * Q.Λ₀ (thetaMellinParameter K A s)
-      - 2 / (finrank ℚ K : ℂ) * (s - 1) * Q.f₀ + 2 / (finrank ℚ K : ℂ) * s * Q.ε * Q.g₀)
-  refine ⟨E P, E P.symm, by dsimp [E, thetaMellinParameter]; fun_prop,
-    by dsimp [E, thetaMellinParameter]; fun_prop, fun s hs ↦ ?_, fun s hs ↦ ?_, fun s ↦ ?_⟩
-  · dsimp [E, thetaMellinParameter]
-    rw [regularized_mellin_eq_on_re_gt_one P _ hn _ hk h0 s hs, hPf, hPrimalPairConstantEq]
-    erw [mellin_unit_averaged_theta Λ hl w B hw A hw1 hA s hs]
-    grind
-  · dsimp [E, thetaMellinParameter]
-    rw [regularized_mellin_eq_on_re_gt_one P.symm _ hn _ hk h0 s hs]
-    simp only [symm_f, symm_f₀, hDualPairFunctionEq, hDualPairConstantEq, ← hN]
-    erw [mellin_unit_averaged_theta N hDualIdealNeZero _ B hw A hw1 hA s hs]
-    grind
-  · dsimp [E, thetaMellinParameter]
-    have h1 := P.functional_equation₀ ((finrank ℚ K : ℂ) * (1 - s) / 2 + (A.card : ℂ) / 2)
-    rw [show (P.k : ℂ) - ((finrank ℚ K : ℂ) * (1 - s) / 2 + (A.card : ℂ) / 2) =
-      (finrank ℚ K : ℂ) * s / 2 + (A.card : ℂ) / 2 by rw [hk]
-                                                      push_cast
-                                                      ring, smul_eq_mul] at h1
-    rw [← hPe]
-    simp only [symm_ε, symm_f₀, symm_g₀]
-    linear_combination C1 * (s * (s - 1) * h1 - 2 / (finrank ℚ K : ℂ) * (1 - s) * P.f₀ * mul_inv_cancel₀ P.hε)
+private lemma integral_mellinGaussian {s} (hs : 0 < s.re) {a : K} (ha : a ≠ 0) :
+    Integrable (mellinGaussian s a) ∧
+    ∫ p, mellinGaussian s a p = normalization K * gammaFactor K s * coneTerm s a := by
+  obtain ⟨hi, he⟩ := integral_archimedean hs ha
+  rw [funext (mellinGaussian_eq s a)]
+  obtain ⟨hi', ht⟩ := integral_logCoords hi
+  refine ⟨hi', ht.trans ?_⟩
+  rw [he, normalization]
+  ring
 
-end DedekindZetaFunctionalEquation2
+private lemma finite_mellin_sum (J : (FI K)ˣ) {s} (hs : 1 < s.re) :
+    ∑' a : ConePoints J, ∫⁻ p, ‖mellinGaussian s (generator a.1) p‖ₑ ≠ ⊤ := by
+  have hs' : 1 < (s.re : ℂ).re := hs
+  have he (a : ConePoints J) :
+      ∫⁻ p, ‖mellinGaussian s (generator a.1) p‖ₑ =
+        ‖normalization K * gammaFactor K s.re * coneTerm s.re (generator a.1)‖ₑ := by
+    have ha := generator_ne_zero a.1
+    rw [← ofReal_integral_norm_eq_lintegral_enorm (integral_mellinGaussian (zero_lt_one.trans hs) ha).1,
+      ← abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _), ← Real.norm_eq_abs, ← norm_real,
+      ← integral_complex_ofReal, ← (integral_mellinGaussian (zero_lt_one.trans hs') ha).2,
+      ofReal_norm]
+    congr 2
+    funext p
+    simp only [mellinGaussian, fieldGaussianTerm, norm_mul, norm_exp, neg_re, ofReal_re]
+    simp [mellinParameter]
+  simp_rw [he]
+  exact tsum_enorm_ne_top_iff_summable_norm.mpr
+    (((hasSum_cone J hs').summable.mul_left _).norm)
 
-namespace DedekindZetaFunctionalEquation2
+private lemma mellin_log (f : ℝ → ℂ) (s : ℂ) :
+    mellin f s = ∫ t : ℝ, exp (s * t) * f (Real.exp t) := by
+  rw [mellin, ← integral_comp_exp]
+  congr 1
+  funext t
+  rw [real_smul, smul_eq_mul, ofReal_cpow_eq_exp_log_mul (Real.exp_pos t), Real.log_exp,
+    ← mul_assoc, ofReal_exp, ← exp_add]
+  ring_nf
 
-open NumberField NumberField.InfinitePlace Complex
-
-open scoped nonZeroDivisors
-
-variable {K : Type*} [Field K] [NumberField K]
-
-local notation "Frac" K => FI K
-local notation "NonzeroIdeal" K => (Ideal (𝓞 K))⁰
+open Additive in
+/-- Unfold the unit translates of the log domain, retaining torsion in the cone. -/
+private theorem mellin_unit_averaged_theta (J : (FI K)ˣ) {s : ℂ} (hs : 1 < s.re) :
+    mellin (fun t ↦ unitAveragedTheta J t - thetaConstant K) (mellinParameter K s) =
+      normalization K * gammaFactor K s * coneSeries J s := by
+  have : Countable (unitLattice K).toAddSubgroup := inferInstanceAs (Countable (unitLattice K))
+  have hF := unitLogDomain_fundamental (K := K)
+  obtain ⟨g, hg⟩ := cone_class_equiv J
+  let L : (𝓞 K)ˣ ≃ torsion K × (unitLattice K).toAddSubgroup :=
+    Subgroup.groupEquivQuotientProdSubgroup.trans
+      (((ofMul.trans (logEmbeddingEquiv K).toEquiv).prodCongr (Equiv.refl _)).trans (Equiv.prodComm _ _))
+  have hL (u) : logEmbedding K (ofMul (L.symm u)) = (u.2 : logSpace K) :=
+    congrArg (fun p ↦ (p.2 : logSpace K)) (L.apply_symm_apply u)
+  let e : ConePoints J × (unitLattice K).toAddSubgroup ≃ NonzeroPoints J :=
+    (Equiv.prodAssoc _ _ _).trans (((Equiv.refl _).prodCongr L.symm).trans g)
+  have he (a : ConePoints J) (ℓ) :
+      (e (a, ℓ) : K) = (L.symm (a.2, ℓ) : K) * generator a.1 := hg _
+  let μ := (volume : Measure ℝ).prod (volume.restrict (unitLogFundamentalDomain K))
+  let F (b : NonzeroPoints J) := mellinGaussian s (b : K)
+  have hI {a : K} (ha : a ≠ 0) := (integral_mellinGaussian (zero_lt_one.trans hs) ha).1
+  have hi (b) : Integrable (F b) μ :=
+    (hI b.2.2).mono_measure (Measure.prod_mono le_rfl Measure.restrict_le_self)
+  have ht : ∑' b, ∫⁻ p, ‖F b p‖ₑ ∂μ ≠ ⊤ := by
+    rw [← e.tsum_eq, ENNReal.tsum_prod']
+    refine ne_of_eq_of_ne (tsum_congr fun a ↦ ?_) (finite_mellin_sum J hs)
+    rw [Measure.volume_eq_prod, lintegral_prod_symm _ (hI (generator_ne_zero a.1)).1.enorm,
+      hF.lintegral_eq_tsum'']
+    refine tsum_congr fun ℓ ↦ ?_
+    rw [lintegral_prod_symm _ (hi _).1.enorm]
+    simp [F, he, mellinGaussian, gaussian_term_mul_unit_eq_log_shift, hL,
+      AddSubgroup.vadd_def, add_comm]
+  have hall : Integrable (fun p ↦ ∑' b, F b p) μ :=
+    ⟨(AEMeasurable.tsum fun b ↦ (hi b).aemeasurable).aestronglyMeasurable,
+      (lintegral_mono fun _ ↦ enorm_tsum_le_tsum_enorm).trans_lt
+        ((lintegral_tsum fun b ↦ (hi b).1.enorm).trans_lt ht.lt_top)⟩
+  have hz : Summable fun b ↦ ∫ p, F b p ∂μ :=
+    (tsum_enorm_ne_top_iff_summable_norm.mp
+      ((ENNReal.tsum_le_tsum fun b ↦ enorm_integral_le_lintegral_enorm (F b)).trans_lt ht.lt_top).ne).of_norm
+  rw [mellin_log]
+  simp_rw [theta_sub_constant J (Real.exp_pos _), ← integral_const_mul, ← tsum_mul_left]
+  erw [← integral_prod _ hall, integral_tsum (fun b ↦ (hi b).1) ht, ← e.tsum_eq,
+    (hz.comp_injective e.injective).tsum_prod, coneSeries, ← tsum_mul_left]
+  refine tsum_congr fun a ↦ ?_
+  have h := hI (generator_ne_zero a.1)
+  rw [← (integral_mellinGaussian (zero_lt_one.trans hs) (generator_ne_zero a.1)).2,
+    Measure.volume_eq_prod, integral_prod_symm _ h, hF.integral_eq_tsum'' _ h.integral_prod_right]
+  refine tsum_congr fun ℓ ↦ ?_
+  simp only [Function.comp_apply]
+  rw [integral_prod_symm _ (hi _)]
+  simp [F, he, mellinGaussian, gaussian_term_mul_unit_eq_log_shift, hL,
+    AddSubgroup.vadd_def, add_comm]
 
 open FractionalIdeal in
-private theorem fractional_absNorm_pos (J : (Frac K)ˣ) :
-    0 < (absNorm (J : Frac K) : ℝ) :=
-  Rat.cast_pos.2 (lt_of_le_of_ne (absNorm_nonneg _)
-    (Ne.symm (mt absNorm_eq_zero_iff.mp J.ne_zero)))
+private lemma dualIdeal_mul_inv (J : (FI K)ˣ) : dualIdeal J = dualIdeal 1 * J⁻¹ :=
+  _root_.Units.ext (by rw [_root_.Units.val_mul, _root_.Units.val_inv_eq_inv_val]
+                       exact dual_eq_mul_inv ℤ ℚ (J : FI K))
 
-open FractionalIdeal Units Rat Summable in
-/-- Normalizing by the ideal norm leaves a sum depending only on its inverse ideal class. -/
-private theorem normalized_cone_eq_class_sum (J : (Frac K)ˣ) {s : ℂ} (hs : 1 < s.re) :
-    (absNorm (J : Frac K) : ℂ) ^ s * fundamentalConeDirichletSum ((J : Frac K) : Set K) (fun _ ↦ 1) s =
-      (torsionOrder K : ℂ) * ∑' I : InverseClassIdeals J,
-        inverseNormPower s I.1.1 := by
-  obtain ⟨e, he⟩ := cone_class_equiv J
-  unfold fundamentalConeDirichletSum
-  rw [← e.tsum_eq, ← tsum_mul_left]
-  have ha := fractional_absNorm_pos J
-  let f (I : InverseClassIdeals J) := inverseNormPower s I.1.1
-  have hf : Summable f := (hasSum_ideal_norm (K := K) hs).summable.subtype _
-  have hp : Summable (fun p : _ × torsion K ↦ f p.1) := by
-    apply of_norm
-    refine (summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).2 ⟨fun _ ↦ of_finite, ?_⟩
-    simpa only [tsum_const, nsmul_eq_mul] using hf.norm.mul_left (Nat.card (torsion K) : ℝ)
-  have hprod : (∑' p : _ × torsion K, f p.1) = (torsionOrder K : ℂ) * ∑' I, f I := by
-    rw [hp.tsum_prod]
-    simp [nsmul_eq_mul, tsum_mul_left, torsionOrder]
-  rw [← hprod]
-  refine tsum_congr fun p ↦ ?_
-  have hn := congrArg absNorm (he p)
-  rw [absNorm_span_singleton, map_mul, coe_mk0, coeIdeal_absNorm] at hn
-  rw [one_mul, ← cast_abs, hn, cast_mul, cast_natCast, ← ofReal_ratCast, ofReal_mul]
-  rw [mul_cpow_ofReal_nonneg ha.le (Nat.cast_nonneg _), cpow_neg, cpow_neg,
-    ← mul_assoc, mul_inv_cancel₀ (cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 ha.ne'))), one_mul, ofReal_natCast]
+open FractionalIdeal Rat in
+private lemma scale_dual (J : (FI K)ˣ) : scale (dualIdeal J) = (scale J)⁻¹ := by
+  have hs := Real.mul_self_sqrt (abs_nonneg (discr K : ℝ))
+  have hn : (absNorm (dual ℤ ℚ (1 : FI K)) : ℝ) = |(discr K : ℝ)|⁻¹ := by
+    rw [← inv_inv (dual ℤ ℚ (1 : FI K)),
+      ← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (L := K) (B := 𝓞 K), map_inv₀,
+      coeIdeal_absNorm, absNorm_differentIdeal K, cast_inv, cast_natCast, Nat.cast_natAbs, Int.cast_abs]
+  unfold scale dualIdeal
+  rw [_root_.Units.val_mk0, dual_eq_mul_inv, map_mul, map_inv₀, cast_mul, cast_inv, hn]
+  grind
 
-open ClassGroup FractionalIdeal in
-private theorem cone_family_eq_zeta {ι : Type*} [Fintype ι] (J : ι → (Frac K)ˣ)
-    (hJ : Function.Bijective fun i ↦ ClassGroup.mk K (J i)) {s : ℂ} (hs : 1 < s.re) :
-    ∑ i, (absNorm (J i : Frac K) : ℂ) ^ s * fundamentalConeDirichletSum ((J i : Frac K) : Set K) (fun _ ↦ 1) s =
-      (Units.torsionOrder K : ℂ) * dedekindZeta K s := by
-  classical
-  let e := (Equiv.ofBijective _ hJ).trans (Equiv.inv _)
-  have h := ((hasSum_ideal_norm (K := K) hs).tsum_fiberwise ClassGroup.mk0).tsum_eq
-  rw [tsum_fintype] at h
-  rw [← h, ← e.sum_comp, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ normalized_cone_eq_class_sum (J i) hs
+private lemma thetaPair_symm (J : (FI K)ˣ) : (thetaPair J).symm = thetaPair (dualIdeal J) := by
+  have hd : dualIdeal (dualIdeal J) = J := _root_.Units.ext (FractionalIdeal.dual_dual ℤ ℚ _)
+  simp [thetaPair, WeakFEPair.symm, hd, scale_dual]
 
-end DedekindZetaFunctionalEquation2
-end HeckeAnalysis
+/-- The two pole corrections come from the equal nonzero constant terms. -/
+private def completed (J : (FI K)ˣ) (s : ℂ) :=
+  s * (s - 1) * (thetaPair J).Λ₀ (mellinParameter K s) +
+    2 / (Module.finrank ℚ K : ℂ) * thetaConstant K * (s * (scale J : ℂ)⁻¹ - (s - 1))
+
+private theorem completed_entire (J : (FI K)ˣ) : Differentiable ℂ (completed J) := by
+  have := (thetaPair J).differentiable_Λ₀
+  unfold completed mellinParameter
+  fun_prop
+
+open Module in
+private theorem completed_eq (J : (FI K)ˣ) {s} (hs : 1 < s.re) :
+    completed J s = s * (s - 1) * (normalization K * gammaFactor K s * coneSeries J s) := by
+  have hn : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
+  have h := (thetaPair J).hasMellin (s := mellinParameter K s) (by
+    change (finrank ℚ K : ℝ) / 2 < _
+    simp [mellinParameter]
+    nlinarith)
+  have h0 := ne_zero_of_one_lt_re hs
+  have h1 : (1 : ℂ) - s ≠ 0 := sub_ne_zero.2 (by aesop)
+  rw [completed, ← mellin_unit_averaged_theta J hs]
+  erw [h.2]
+  unfold WeakFEPair.Λ
+  simp only [thetaPair, smul_eq_mul, mellinParameter, ofReal_div, ofReal_natCast, ofReal_ofNat]
+  grind
+
+private theorem completed_reflection (J : (FI K)ˣ) (s : ℂ) :
+    completed J (1 - s) = (scale J : ℂ)⁻¹ * completed (dualIdeal J) s := by
+  have h := (thetaPair J).functional_equation₀ (mellinParameter K s)
+  rw [show ((thetaPair J).k : ℂ) - mellinParameter K s = mellinParameter K (1 - s) by
+    simp [thetaPair, mellinParameter]; ring, thetaPair_symm, smul_eq_mul] at h
+  have hn := ofReal_ne_zero.2 (scale_pos J).ne'
+  rw [completed, h, completed, scale_dual, ofReal_inv, inv_inv]
+  change _ * ((scale J : ℂ)⁻¹ * _) + _ = _
+  grind
+
+end HeckeAnalysis.DedekindZetaFunctionalEquation2
 
 namespace HeckeAnalysis.HeckeAnalyticTransfer
 
-open DedekindZetaFunctionalEquation2 NumberField NumberField.InfinitePlace Complex ClassGroup FractionalIdeal Finset
-open scoped nonZeroDivisors
+open DedekindZetaFunctionalEquation2 NumberField NumberField.InfinitePlace Complex ClassGroup FractionalIdeal
+  Finset Function
 
-local notation "Frac" K => FractionalIdeal (𝓞 K)⁰ K
-
-open Rat Function in
 /-- Establishes the entire continuation and functional equation ξ(1 - s) = ξ(s) for the completed Dedekind zeta function of every number field. -/
 theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquation := by
   intro K _ _
-  classical
   choose R hR using (mk0_surjective (R := 𝓞 K))
   let J (c : ClassGroup (𝓞 K)) := mk0 K (R c)
   have hJ (c) : mk K (J c) = c := by aesop
@@ -1963,87 +1089,50 @@ theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquatio
   have hD : 0 < D := abs_pos.2 (by exact_mod_cast discr_ne_zero K)
   have hd : 0 < d := by positivity
   have hdsq : d * d = D := by aesop
-  let dualOne : (Frac K)ˣ := _root_.Units.mk0 (dual ℤ ℚ 1) (dual_ne_zero ℤ ℚ one_ne_zero)
-  let Jdual (L : (Frac K)ˣ) := dualOne * L⁻¹
-  have hdualIdeal (L : (Frac K)ˣ) : (Jdual L : Frac K) = dual ℤ ℚ (L : Frac K) := by
-    simpa only [Jdual, dualOne, _root_.Units.val_mk0, _root_.Units.val_mul, _root_.Units.val_inv_eq_inv_val]
-      using (dual_eq_mul_inv ℤ ℚ (L : Frac K)).symm
-  have hJbij : Bijective fun c ↦ mk K (J c) := by
-    simp_all
-  let e := (Equiv.inv _).trans (Equiv.mulLeft (mk K dualOne))
-  have hDbij : Bijective fun c ↦ mk K (Jdual (J c)) := by
-    convert e.bijective using 1
-    aesop
-  let a (L : (Frac K)ˣ) : ℝ := absNorm (L : Frac K)
-  have ha (L : (Frac K)ˣ) : 0 < a L := fractional_absNorm_pos L
-  have hdualNorm : a dualOne = D⁻¹ := by
-    change ((absNorm (dual ℤ ℚ (1 : Frac K)) : ℚ) : ℝ) = _
-    rw [← inv_inv (dual ℤ ℚ (1 : Frac K)),
-      ← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (L := K) (B := 𝓞 K), map_inv₀,
-      coeIdeal_absNorm, absNorm_differentIdeal K, cast_inv, cast_natCast, Nat.cast_natAbs, Int.cast_abs]
-  have hnorm (L : (Frac K)ˣ) : d * a (Jdual L) = (d * a L)⁻¹ := by
-    change d * ((absNorm (↑(dualOne * L⁻¹) : Frac K) : ℚ) : ℝ) = _
-    rw [_root_.Units.val_mul, _root_.Units.val_inv_eq_inv_val, map_mul, map_inv₀, cast_mul, cast_inv]
-    grind
-  have hp (c) := exists_completed_cone_series_pair K (J c) (J c) ∅ (fun _ ↦ 1) 1 (J c).ne_zero (J c).ne_zero
-    (by simp) rfl rfl rfl
-  choose E Ê hE hÊ hprimal hdual hfe using hp
-  let G (s : ℂ) := s * (s - 1) * parityGammaFactor (∅ : Finset {v : InfinitePlace K // v.IsReal}) s
-  have hEeq (c) (s : ℂ) (hs : 1 < s.re) :
-      E c s = G s * fundamentalConeDirichletSum ((J c : Frac K) : Set K) (fun _ ↦ 1) s := by
-    simpa [G, realPlaceSignProduct] using hprimal c s hs
-  have hÊeq (c) (s : ℂ) (hs : 1 < s.re) :
-      Ê c s = G s * fundamentalConeDirichletSum ((Jdual (J c) : Frac K) : Set K) (fun _ ↦ 1) s := by
-    have hset : traceDualSet ((J c : Frac K) : Set K) = ((Jdual (J c) : Frac K) : Set K) := by
-      ext x
-      simp [hdualIdeal, traceDualSet, mem_dual (J c).ne_zero, mul_comm x, eq_comm]
-    rw [hdual c s hs, hset]
-    simp [G, realPlaceSignProduct]
-  let w : ℂ := Units.torsionOrder K
-  let F (L : ClassGroup (𝓞 K) → (Frac K)ˣ) (B : ClassGroup (𝓞 K) → ℂ → ℂ) (s : ℂ) :=
-    ∑ c, ((d * a (L c) : ℝ) : ℂ) ^ s * B c s
-  have hdiff (L B) (hB : ∀ c, Differentiable ℂ (B c)) : Differentiable ℂ (F L B) :=
-    Differentiable.fun_sum fun c _ ↦
-      (differentiable_id.const_cpow (Or.inl (ofReal_ne_zero.2 (mul_pos hd (ha _)).ne'))).mul (hB c)
-  have hagree (L B) (hL : Bijective fun c ↦ mk K (L c))
-      (hB : ∀ c (s : ℂ), 1 < s.re →
-        B c s = G s * fundamentalConeDirichletSum ((L c : Frac K) : Set K) (fun _ ↦ 1) s)
-      (s : ℂ) (hs : 1 < s.re) :
-      F L B s = (d : ℂ) ^ s * G s * (w * dedekindZeta K s) := by
-    rw [show w * dedekindZeta K s = _ from (cone_family_eq_zeta L hL hs).symm, mul_sum]
+  let J' c := dualIdeal (J c)
+  have hj : Bijective fun c ↦ mk K (J c) := by simp [hJ]
+  have hj' : Bijective fun c ↦ mk K (J' c) := by
+    simp only [J', fun c ↦ dualIdeal_mul_inv (J c), map_mul, map_inv, hJ]
+    exact ((Equiv.inv (ClassGroup (𝓞 K))).trans (Equiv.mulLeft (mk K (dualIdeal 1)))).bijective
+  let F (L : ClassGroup (𝓞 K) → (FI K)ˣ) (s : ℂ) :=
+    ∑ c, (scale (L c) : ℂ) ^ s * completed (L c) s
+  have hdiff L : Differentiable ℂ (F L) := Differentiable.fun_sum fun c _ ↦
+    (differentiable_id.const_cpow (Or.inl (ofReal_ne_zero.2 (scale_pos (L c)).ne'))).mul (completed_entire _)
+  have hagree (L : ClassGroup (𝓞 K) → (FI K)ˣ) (hL : Bijective fun c ↦ mk K (L c)) (s : ℂ) (hs : 1 < s.re) :
+      F L s = s * (s - 1) * normalization K * gammaFactor K s *
+        ((d : ℂ) ^ s * (Units.torsionOrder K * dedekindZeta K s)) := by
+    rw [← cone_family_eq_zeta L hL hs, mul_sum]
     refine sum_congr rfl fun c _ ↦ ?_
-    rw [hB c s hs, ofReal_mul, mul_cpow_ofReal_nonneg hd.le (ha _).le]
-    simp only [a, ofReal_ratCast]
+    rw [completed_eq _ hs]
     ring
-  have hEq : F J E = F (fun c ↦ Jdual (J c)) Ê := by
-    refine AnalyticOnNhd.eq_of_eventuallyEq (fun z _ ↦ (hdiff J E hE).analyticAt z)
-      (fun z _ ↦ (hdiff _ Ê hÊ).analyticAt z) (z₀ := (2 : ℂ)) ?_
+
+  have hEq : F J = F J' := by
+    refine AnalyticOnNhd.eq_of_eventuallyEq (fun z _ ↦ (hdiff J).analyticAt z)
+      (fun z _ ↦ (hdiff J').analyticAt z) (z₀ := (2 : ℂ)) ?_
     filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds (by
       change (1 : ℝ) < (2 : ℂ).re
       norm_num)] with s hs
-    simp_all
-  have hrefl (s : ℂ) : F J E (1 - s) = F (fun c ↦ Jdual (J c)) Ê s := by
+    exact (hagree J hj s hs).trans (hagree J' hj' s hs).symm
+  refine ⟨fun s ↦ (normalization K * Units.torsionOrder K)⁻¹ * F J s,
+    (hdiff J).const_mul _, fun s ↦ ?_, fun s hs ↦ ?_⟩
+  · dsimp only
+    congr 1
+    conv_rhs => rw [hEq]
     refine sum_congr rfl fun c _ ↦ ?_
-    have hb : ((d * a (J c) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (mul_pos hd (ha _)).ne'
-    have hbase : (absNorm (J c : Frac K) : ℂ) * ((Real.sqrt |(discr K : ℝ)| : ℝ) : ℂ) =
-        ((d * a (J c) : ℝ) : ℂ) := by simp [ofReal_mul, a, d, D, mul_comm]
-    rw [hfe c (1 - s), thetaPoissonFactor, card_empty, pow_zero, sub_sub_cancel, hbase, hnorm, ofReal_inv,
-      inv_cpow_ofReal_nonneg (mul_nonneg hd.le (ha _).le), cpow_sub _ _ hb, cpow_one]
-    field_simp
-  refine ⟨fun s ↦ w⁻¹ * F J E s, (hdiff J E hE).const_mul _, fun s ↦ ?_, fun s hs ↦ ?_⟩
-  · simp_all
-  · change w⁻¹ * F J E s = _
-    rw [hagree J E hJbij hEeq s hs]
-    have hw : w ≠ 0 := Nat.cast_ne_zero.2 (Units.torsionOrder_ne_zero K)
+    have ha := scale_pos (J c)
+    dsimp [J']
+    rw [completed_reflection, scale_dual, ofReal_inv, inv_cpow_ofReal_nonneg ha.le,
+      cpow_sub _ _ (ofReal_ne_zero.2 ha.ne'), cpow_one]
+    field_simp [ofReal_ne_zero.2 ha.ne']
+  · have hw : (Units.torsionOrder K : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Units.torsionOrder_ne_zero K)
     have hdexp : (d : ℂ) ^ s = (D : ℂ) ^ (s / 2) := by
       rw [← hdsq, ofReal_mul, mul_cpow_ofReal_nonneg hd.le hd.le,
         ← cpow_add _ _ (ofReal_ne_zero.2 hd.ne')]
       simp
-    rw [hdexp]
-    dsimp [D, G]
-    simp only [parityGammaFactor, card_empty, Nat.sub_zero, pow_zero, mul_one]
+    dsimp only
+    rw [hagree J hj s hs, hdexp, gammaFactor]
+    have := normalization_ne_zero (K := K)
     grind
 
 end HeckeAnalysis.HeckeAnalyticTransfer
-end
 end

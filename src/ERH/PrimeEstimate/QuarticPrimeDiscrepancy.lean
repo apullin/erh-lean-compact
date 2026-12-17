@@ -200,6 +200,7 @@ theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : Lipsch
 end ShuktaAnalysis.LaplaceTails
 namespace ShuktaAnalysis
 
+section
 open Real MeasureTheory Filter Topology LaplaceTails
 
 /-- Integrates the forward translate of a function against a finite linear combination of decaying exponentials. -/
@@ -279,8 +280,6 @@ theorem laplace_exp_mixture_eq_sum {n : ℕ} {a r : Fin n → ℝ} {D : ℝ → 
   rw [integral_const_mul, (H k).2, hF, hF]
   ring
 
-open Real MeasureTheory Filter Topology
-
 /-- Divides one minus the fourth power of the positive part of one minus the input by the input. -/
 noncomputable def quarticSmoothingKernel (y : ℝ) :=
   (1 - (max (1 - y) 0) ^ 4) / y
@@ -289,18 +288,11 @@ noncomputable def quarticSmoothingKernel (y : ℝ) :=
 noncomputable def integratedQuarticKernel (y : ℝ) :=
   ∫ u in (0 : ℝ)..y, quarticSmoothingKernel u
 
-/-- States an eventual upper bound for every finite prime subsum of a smoothed increment with a power-saving error. -/
-def HasOneSidedPrimeEstimate (δ : ℝ) :=
-  ∃ C : ℝ, ∀ᶠ x in atTop, ∃ x' ≥ 2 * x, ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) →
-    ∑ p ∈ S, log p *
-        (integratedQuarticKernel (x / p) / x - integratedQuarticKernel (x' / p) / x') ≤
-      4 * log (x' / x) + C * x ^ (-δ)
-
 /-- Applies the exponential mixture with weights 12, negative 24, and 12 to the integrated prime discrepancy. -/
 noncomputable def smoothedPrimeDiscrepancy : ℝ → ℝ :=
   expMixtureTailIntegral ![12, -24, 12] ![1, 2, 3] integratedPrimeDiscrepancy
 
-open Real MeasureTheory Filter NumberField
+open NumberField
 
 section WeightedPrimeEstimates
 
@@ -372,8 +364,10 @@ noncomputable def smoothedWeightedPrimeDiscrepancy (a : ℕ → ℝ) (α : ℝ) 
   expMixtureTailIntegral ![12, -24, 12] ![1, 2, 3] (integratedWeightedPrimeDiscrepancy a α)
 
 end Weighted
+end
 
-open Filter Ideal NumberField Topology Asymptotics
+open NumberField
+open Ideal Filter Asymptotics
 
 variable (K : Type*) [Field K] [NumberField K]
 
@@ -384,193 +378,130 @@ theorem ideal_ne_bot_of_absNorm_ne_zero {I : Ideal (𝓞 K)} {n} (hI : absNorm I
 instance finite_ideals_of_absNorm n : Finite {I : Ideal (𝓞 K) // absNorm I = n} :=
   (finite_setOfPred_absNorm_eq n).to_subtype
 
-instance finite_nonzero_ideals_of_absNorm n :
-    Finite {I : {I : Ideal (𝓞 K) // I ≠ ⊥} // absNorm I.1 = n} :=
-  Finite.of_injective (fun I ↦ (⟨I.1.1, I.2⟩ : {I : Ideal (𝓞 K) // absNorm I = n}))
-    fun I J h ↦ by
-      aesop
-
-theorem card_nonzero_ideals_of_absNorm {n : ℕ} (hn : n ≠ 0) :
-    Nat.card {I : {I : Ideal (𝓞 K) // I ≠ ⊥} // absNorm I.1 = n} =
-      Nat.card {I : Ideal (𝓞 K) // absNorm I = n} :=
-  Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype fun h ↦ ideal_ne_bot_of_absNorm_ne_zero K h hn)
-
-instance isEmpty_nonzero_ideals_of_norm_zero :
-    IsEmpty {I : {I : Ideal (𝓞 K) // I ≠ ⊥} // absNorm I.1 = 0} :=
-  ⟨fun I ↦ I.1.2 (absNorm_eq_zero_iff.mp I.2)⟩
-
 theorem absNorm_nonzero_ideal_pos (I : {I : Ideal (𝓞 K) // I ≠ ⊥}) : 0 < absNorm I.1 :=
   Nat.pos_of_ne_zero fun h ↦ I.2 (absNorm_eq_zero_iff.mp h)
 
-/-- Inverse real powers of absolute ideal norms are summable when the exponent of the inverse power exceeds one. -/
-theorem summable_ideal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
-    Summable (fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ (absNorm I.1 : ℝ) ^ (-s)) := by
-  rw [← (Equiv.sigmaFiberEquiv fun I ↦ absNorm I.1).summable_iff]
-  refine (summable_sigma_of_nonneg fun _ ↦ rpow_nonneg (Nat.cast_nonneg _) _).2 ⟨fun n ↦ .of_finite,
-    .of_nonneg_of_le (fun n ↦ tsum_nonneg fun _ ↦ rpow_nonneg (Nat.cast_nonneg _) _) (fun n ↦ ?_)
+open Complex LSeries in
+/-- Group the ideal series by norm. The zero ideal contributes zero since `w ≠ 0`. -/
+theorem hasSum_ideal_norm {w} (hw : 1 < w.re) :
+    HasSum (fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ (absNorm I.1 : ℂ) ^ (-w)) (dedekindZeta K w) := by
+  let f (I : Ideal (𝓞 K)) := (absNorm I : ℂ) ^ (-w)
+  have hf n (I : {I : Ideal (𝓞 K) // absNorm I = n}) : f I = (n : ℂ) ^ (-w) := by
+    simp [f, I.2]
+  have hw0 := ne_zero_of_one_lt_re hw
+  have hs : Summable f := by
+    apply Summable.of_norm
+    rw [← (Equiv.sigmaFiberEquiv absNorm).summable_iff]
+    refine (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).2 ⟨fun _ ↦ .of_finite,
       (LSeriesSummable_of_sum_norm_bigO_and_nonneg
         (f := fun n ↦ (Nat.card {I : Ideal (𝓞 K) // absNorm I = n} : ℝ))
         (isBigO_atTop_natCast_rpow_of_tendsto_div_rpow (a := dedekindZeta_residue K) ?_)
-        (fun _ ↦ Nat.cast_nonneg _) zero_le_one (s := s) (by simp_all)).norm⟩
-  · rcases eq_or_ne n 0 with rfl | hn
+        (fun _ ↦ Nat.cast_nonneg _) zero_le_one hw).norm.congr fun n ↦ ?_⟩
     · simp
-    refine ((tsum_congr fun y ↦ by aesop).trans
-      (tsum_const ((n : ℝ) ^ (-s)))).trans_le ?_
-    rw [card_nonzero_ideals_of_absNorm K hn, LSeries.norm_term_eq]
-    simp [hn, rpow_neg, div_eq_mul_inv]
-  · simp 
-    refine ((tendsto_norm_le_div_atTop₀ K).comp tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
-    simp [← Nat.cast_sum]
-    congr
-    rw [← add_left_inj 1, ← card_norm_le_eq_card_norm_le_add_one,
-      show Finset.Icc 1 n = Finset.Ioc 0 n from Finset.Icc_succ_left_eq_Ioc _ _,
-      show 1 = Nat.card {I : Ideal (𝓞 K) // absNorm I = 0} by simp [absNorm_eq_zero_iff],
-      Finset.sum_Ioc_add_eq_sum_Icc n.zero_le,
-      ← Finset.card_preimage_eq_sum_card_image_eq (fun k _ ↦ finite_setOfPred_absNorm_eq k)]
-    simp [Set.coe_eq_subtype]
+      refine ((tendsto_norm_le_div_atTop₀ K).comp tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
+      simp [← Nat.cast_sum]
+      congr
+      rw [← add_left_inj 1, ← card_norm_le_eq_card_norm_le_add_one,
+        show Finset.Icc 1 n = Finset.Ioc 0 n from Finset.Icc_succ_left_eq_Ioc _ _,
+        show 1 = Nat.card {I : Ideal (𝓞 K) // absNorm I = 0} by simp [absNorm_eq_zero_iff],
+        Finset.sum_Ioc_add_eq_sum_Icc n.zero_le,
+        ← Finset.card_preimage_eq_sum_card_image_eq (fun k _ ↦ finite_setOfPred_absNorm_eq k)]
+      simp [Set.coe_eq_subtype]
+    · simp [hf, term_of_ne_zero' hw0, div_eq_mul_inv, cpow_neg, nsmul_eq_mul]
+
+  refine (hasSum_subtype_iff_of_support_subset (f := f)
+    (Function.support_subset_iff'.2 fun I h ↦ by simp [f, show I = ⊥ from not_not.mp h, hw0])).2 ?_
+  convert hs.hasSum using 1
+  rw [← (hs.hasSum.tsum_fiberwise absNorm).tsum_eq, dedekindZeta, LSeries]
+  refine tsum_congr fun n ↦ ?_
+  change _ = ∑' I : {I : Ideal (𝓞 K) // absNorm I = n}, f I
+  simp [hf, term_of_ne_zero' hw0, div_eq_mul_inv, cpow_neg, nsmul_eq_mul]
+
+/-- Inverse real powers of absolute ideal norms are summable when the exponent of the inverse power exceeds one. -/
+theorem summable_ideal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
+    Summable (fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ (absNorm I.1 : ℝ) ^ (-s)) :=
+  ((hasSum_ideal_norm K (w := s) (by simpa)).summable.norm).congr fun I ↦ by
+    rw [Complex.norm_natCast_cpow_of_pos (absNorm_nonzero_ideal_pos K I), Complex.neg_re, Complex.ofReal_re]
 
 /-- In the half-plane of absolute convergence, the Dedekind zeta function equals the sum of inverse norm powers over nonzero ideals. -/
 theorem dedekind_zeta_eq_tsum_nonzero_ideals {w} (hw : 1 < w.re) :
-    dedekindZeta K w = ∑' I : {I : Ideal (𝓞 K) // I ≠ ⊥}, (absNorm I.1 : ℂ) ^ (-w) := by
-  rw [← (((Equiv.sigmaFiberEquiv fun I ↦ absNorm I.1).hasSum_iff.mpr
-    ((summable_ideal_absNorm_rpow K hw).of_norm_bounded fun I ↦ ?_).hasSum).sigma
-      fun n ↦ Summable.of_finite.hasSum).tsum_eq, dedekindZeta, LSeries]
-  · refine tsum_congr fun n ↦ ?_
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    refine (((tsum_congr fun y ↦ by aesop).trans
-      (tsum_const ((n : ℂ) ^ (-w)))).trans ?_).symm
-    rw [card_nonzero_ideals_of_absNorm K hn, LSeries.term_def]
-    simp [hn, Complex.cpow_neg, div_eq_mul_inv]
-  · rw [Complex.norm_natCast_cpow_of_pos (absNorm_nonzero_ideal_pos K I), Complex.neg_re]
+    dedekindZeta K w = ∑' I : {I : Ideal (𝓞 K) // I ≠ ⊥}, (absNorm I.1 : ℂ) ^ (-w) :=
+  (hasSum_ideal_norm K hw).tsum_eq.symm
 
-end ShuktaAnalysis
-namespace ShuktaAnalysis
-
-open Filter Ideal NumberField UniqueFactorizationMonoid
-
-variable (K : Type*) [Field K] [NumberField K]
-
-theorem countable_ring_of_integers_ideals : Countable (Ideal (𝓞 K)) :=
-  (Equiv.sigmaFiberEquiv fun I ↦ absNorm I).surjective.countable
-
-/-- Assigns an ideal the rational prime indexed by an injective natural number code. -/
-noncomputable def idealPrimeIndex I :=
-  Nat.nth Nat.Prime ((@exists_injective_nat _ (countable_ring_of_integers_ideals K)).choose I)
-
-theorem injective_ideal_prime_index : Function.Injective (idealPrimeIndex K) :=
-  (Nat.nth_injective Nat.infinite_setOfPred_prime).comp
-    (@exists_injective_nat _ (countable_ring_of_integers_ideals K)).choose_spec
-
-/-- Encodes an ideal as the product of the rational primes assigned to its normalized factors. -/
-noncomputable def idealFactorCode I :=
-  ((normalizedFactors I).map (idealPrimeIndex K)).prod
-
-theorem normalizedFactors_ideal_factor_code I :
-    normalizedFactors (idealFactorCode K I) = (normalizedFactors I).map (idealPrimeIndex K) :=
-  normalizedFactors_prod_of_prime fun p hp ↦ by
-    obtain ⟨P, -, rfl⟩ := Multiset.mem_map.1 hp
-    exact (Nat.prime_nth_prime _).prime
-
-theorem injective_ideal_factor_code_nonzero : Function.Injective
-    (fun I : {I : Ideal (𝓞 K) // I ≠ ⊥} ↦ idealFactorCode K I.1) := fun I J h ↦ by
-  have := Multiset.map_injective (injective_ideal_prime_index K)
-    (by simpa only [normalizedFactors_ideal_factor_code] using congrArg normalizedFactors h)
-  exact Subtype.ext (by rw [← Ideal.prod_normalizedFactors_eq_self I.2, this, Ideal.prod_normalizedFactors_eq_self J.2])
-
-/-- At a rational prime assigned to a nonzero prime ideal, returns its inverse norm power and assigns zero otherwise. -/
-noncomputable def encodedPrimeIdealTerm (w : ℂ) : ℕ → ℂ :=
-  Function.extend (fun P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} ↦ idealPrimeIndex K P.1)
-    (fun P ↦ (absNorm P.1 : ℂ) ^ (-w)) 0
-
-/-- Defines multiplicative coefficients on natural numbers by extending the encoded prime ideal terms and assigning zero at zero. -/
-noncomputable def encodedIdealTerm (w : ℂ) : ℕ →*₀ ℂ where
-  toFun n := if n = 0 then 0 else n.factorization.prod fun p k ↦ encodedPrimeIdealTerm K w p ^ k
-  map_zero' := by simp
-  map_one' := by simp
-  map_mul' m n := by
-    rcases eq_or_ne m 0 with rfl | hm <;> rcases eq_or_ne n 0 with rfl | hn <;>
-      simp [*, Nat.factorization_mul, Finsupp.prod_add_index', pow_add]
-
-theorem encoded_ideal_term_at_nat_prime w {p} (hp : p.Prime) :
-    encodedIdealTerm K w p = encodedPrimeIdealTerm K w p := by
-  simp [encodedIdealTerm, hp.ne_zero, hp.factorization]
-
-theorem encoded_prime_term_at_prime_ideal w (P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥}) :
-    encodedIdealTerm K w (idealPrimeIndex K P.1) = (absNorm P.1 : ℂ) ^ (-w) :=
-  (encoded_ideal_term_at_nat_prime K w (Nat.prime_nth_prime _)).trans
-    (((injective_ideal_prime_index K).comp Subtype.val_injective).extend_apply _ _ P)
-
-theorem exists_prime_ideal_of_term_ne_zero {w p} (hp : Nat.Prime p) (h : encodedIdealTerm K w p ≠ 0) :
-    ∃ P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥}, idealPrimeIndex K P.1 = p :=
-  by_contra fun hn ↦ h ((encoded_ideal_term_at_nat_prime K w hp).trans (Function.extend_apply' _ _ _ hn))
-
-/-- Sends an ideal multiplicatively to its absolute norm raised to the negative complex parameter. -/
-noncomputable def idealNormCpowHom (w : ℂ) : Ideal (𝓞 K) →* ℂ where
-  toFun I := (absNorm I : ℂ) ^ (-w)
-  map_one' := by simp
-  map_mul' I J := by simp [Complex.natCast_mul_natCast_cpow]
-
-theorem encoded_ideal_term_eq_norm_cpow w {I} (hI : I ≠ ⊥) :
-    encodedIdealTerm K w (idealFactorCode K I) = (absNorm I : ℂ) ^ (-w) := by
-  change _ = idealNormCpowHom K w I
-  conv_rhs => rw [← Ideal.prod_normalizedFactors_eq_self hI]
-  rw [idealFactorCode, map_multiset_prod, map_multiset_prod, Multiset.map_map]
-  refine congrArg _ (Multiset.map_congr rfl fun P hP ↦ ?_)
-  have hp := prime_of_normalized_factor P hP
-  exact encoded_prime_term_at_prime_ideal K w ⟨P, isPrime_of_prime hp, hp.ne_zero⟩
-
-theorem exists_preimage_of_coeff_ne_zero w n (hn : encodedIdealTerm K w n ≠ 0) :
-    ∃ I : {I : Ideal (𝓞 K) // I ≠ ⊥}, idealFactorCode K I.1 = n := by
-  induction n using Nat.recOnMul with
-  | zero => simp_all
-  | one => exact ⟨⟨⊤, top_ne_bot⟩, by simp [idealFactorCode, ← one_eq_top]⟩
-  | prime p hp =>
-    obtain ⟨P, hP⟩ := exists_prime_ideal_of_term_ne_zero K hp hn
-    exact ⟨⟨P.1, P.2.2⟩, by
-      simp [← hP, idealFactorCode, normalizedFactors_irreducible (prime_of_isPrime P.2.2 P.2.1).irreducible]⟩
-  | mul a b ha hb =>
-    rw [map_mul, mul_ne_zero_iff] at hn
-    obtain ⟨⟨I, rfl⟩, J, rfl⟩ := And.imp ha hb hn
-    exact ⟨⟨I.1 * J.1, fun h ↦ (mul_eq_bot.1 h).elim I.2 J.2⟩, by
-      simp [idealFactorCode, normalizedFactors_mul I.2 J.2]⟩
-
-open Nat Complex in
-/-- Reindexes the logarithmic Euler factor sum from rational primes to nonzero prime ideals. -/
-theorem tsum_encoded_prime_logs w :
-    ∑' p : Primes, -log (1 - encodedIdealTerm K w p) =
-      ∑' P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥},
-        -log (1 - (absNorm P.1 : ℂ) ^ (-w)) := by
-  refine ((show Function.Injective fun P ↦
-      (⟨idealPrimeIndex K P.1, prime_nth_prime _⟩ : Primes) from fun P Q h ↦
-    Subtype.ext (injective_ideal_prime_index K (congrArg Subtype.val h))).tsum_eq
-      (f := fun p ↦ -log (1 - encodedIdealTerm K w p)) fun p hp ↦ ?_).symm.trans
-    (tsum_congr fun P ↦ ?_)
-  · obtain ⟨P, hP⟩ := exists_prime_ideal_of_term_ne_zero K (w := w) p.2 fun h ↦ hp (by simp_all)
-    aesop
-  · simp [encoded_prime_term_at_prime_ideal]
+open UniqueFactorizationMonoid
 
 open Complex in
 /-- Exponentiating the sum of logarithmic Euler factors over nonzero prime ideals gives the Dedekind zeta function to the right of one. -/
 theorem exp_tsum_prime_logs_eq_dedekind_zeta {w} (hw : 1 < w.re) :
     exp (∑' P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥},
       -log (1 - (absNorm P.1 : ℂ) ^ (-w))) = dedekindZeta K w := by
-  rw [← tsum_encoded_prime_logs K w, EulerProduct.exp_tsum_primes_log_eq_tsum
-      (((injective_ideal_factor_code_nonzero K).summable_iff fun n hn ↦ norm_eq_zero.2
-        (by_contra fun h ↦ hn (exists_preimage_of_coeff_ne_zero K w n h))).1
-        ((summable_ideal_absNorm_rpow K hw).congr fun I ↦ ?_)),
-    ← (injective_ideal_factor_code_nonzero K).tsum_eq (exists_preimage_of_coeff_ne_zero K w),
-    dedekind_zeta_eq_tsum_nonzero_ideals K hw]
-  · exact tsum_congr fun I ↦ encoded_ideal_term_eq_norm_cpow K w I.2
-  · rw [Function.comp_apply, encoded_ideal_term_eq_norm_cpow K w I.2,
-      norm_natCast_cpow_of_pos (absNorm_nonzero_ideal_pos K I), neg_re]
-
-end ShuktaAnalysis
-namespace ShuktaAnalysis
-
-open Filter Ideal NumberField
-
-variable (K : Type*) [Field K] [NumberField K]
+  -- Encode a prime ideal by its own rational prime and set the other Euler factors to one.
+  have : Countable (Ideal (𝓞 K)) :=
+    (Equiv.sigmaFiberEquiv fun I ↦ absNorm I).surjective.countable
+  obtain ⟨index, hi⟩ := Countable.exists_injective_nat (Ideal (𝓞 K))
+  let p (I) := Nat.nth Nat.Prime (index I)
+  have hp : Function.Injective p := (Nat.nth_injective Nat.infinite_setOfPred_prime).comp hi
+  let Pr := {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥}
+  let z : Ideal (𝓞 K) →* ℂ :=
+    { toFun I := (absNorm I : ℂ) ^ (-w)
+      map_one' := by simp
+      map_mul' I J := by simp [natCast_mul_natCast_cpow] }
+  let a := Function.extend (fun P : Pr ↦ p P.1) (fun P ↦ z P.1) 0
+  let f : ℕ →*₀ ℂ :=
+    { toFun n := if n = 0 then 0 else n.factorization.prod fun q k ↦ a q ^ k
+      map_zero' := by simp
+      map_one' := by simp
+      map_mul' m n := by
+        rcases eq_or_ne m 0 with rfl | hm <;> rcases eq_or_ne n 0 with rfl | hn <;>
+          simp [*, Nat.factorization_mul, Finsupp.prod_add_index', pow_add] }
+  have hf {q : ℕ} (hq : q.Prime) : f q = a q := by simp [f, hq.ne_zero, hq.factorization]
+  have he (P : Pr) : f (p P.1) = z P.1 :=
+    (hf (Nat.prime_nth_prime _)).trans ((hp.comp Subtype.val_injective).extend_apply _ _ P)
+  have hr {q : ℕ} (hq : q.Prime) (h : f q ≠ 0) : ∃ P : Pr, p P.1 = q :=
+    by_contra fun hn ↦ h ((hf hq).trans (Function.extend_apply' _ _ _ hn))
+  -- Unique factorization gives an injection with image containing the support of f.
+  let code (I : {I : Ideal (𝓞 K) // I ≠ ⊥}) := ((normalizedFactors I.1).map p).prod
+  have hn I : normalizedFactors (code I) = (normalizedFactors I.1).map p :=
+    normalizedFactors_prod_of_prime fun q hq ↦ by
+      obtain ⟨P, -, rfl⟩ := Multiset.mem_map.1 hq
+      exact (Nat.prime_nth_prime _).prime
+  have inj : Function.Injective code := fun I J h ↦ by
+    have := Multiset.map_injective hp (by simpa only [hn] using congrArg normalizedFactors h)
+    exact Subtype.ext (by rw [← Ideal.prod_normalizedFactors_eq_self I.2, this,
+      Ideal.prod_normalizedFactors_eq_self J.2])
+  have hs : HasSum f (dedekindZeta K w) := by
+    apply (inj.hasSum_iff ?_).mp
+    · refine (hasSum_ideal_norm K hw).congr_fun fun I ↦ ?_
+      change f (code I) = z I.1
+      conv_rhs => rw [← Ideal.prod_normalizedFactors_eq_self I.2]
+      dsimp only [code]
+      rw [map_multiset_prod, map_multiset_prod, Multiset.map_map]
+      refine congrArg _ (Multiset.map_congr rfl fun P hP ↦ ?_)
+      have h := prime_of_normalized_factor P hP
+      exact he ⟨P, isPrime_of_prime h, h.ne_zero⟩
+    intro n h
+    contrapose! h
+    induction n using Nat.recOnMul with
+    | zero => simp_all
+    | one => exact ⟨⟨⊤, top_ne_bot⟩, by simp [code, ← one_eq_top]⟩
+    | prime q hq =>
+      obtain ⟨P, rfl⟩ := hr hq h
+      exact ⟨⟨P.1, P.2.2⟩, by
+        simp [code, normalizedFactors_irreducible (prime_of_isPrime P.2.2 P.2.1).irreducible]⟩
+    | mul m n hm hn =>
+      rw [map_mul, mul_ne_zero_iff] at h
+      obtain ⟨⟨I, rfl⟩, J, rfl⟩ := And.imp hm hn h
+      exact ⟨⟨I.1 * J.1, fun h ↦ (mul_eq_bot.1 h).elim I.2 J.2⟩, by
+        simp [code, normalizedFactors_mul I.2 J.2]⟩
+  rw [← hs.tsum_eq, ← EulerProduct.exp_tsum_primes_log_eq_tsum hs.summable.norm]
+  congr 1
+  refine Eq.trans ?_ ((show Function.Injective fun P : Pr ↦
+      (⟨p P.1, Nat.prime_nth_prime _⟩ : Nat.Primes) from fun P Q h ↦
+        Subtype.ext (hp (congrArg Subtype.val h))).tsum_eq (f := fun q ↦ -log (1 - f q)) ?_)
+  · exact tsum_congr fun P ↦ by rw [he]; rfl
+  · intro q hq
+    obtain ⟨P, hP⟩ := hr q.2 fun h ↦ hq (by simp [h])
+    exact ⟨P, Subtype.ext hP⟩
 
 /-- Takes a logarithmic Euler factor and subtracts its linear term when the prime ideal has rational prime norm. -/
 noncomputable def eulerLogRemainder (P : Ideal (𝓞 K)) (w : ℂ) :=
@@ -600,11 +531,7 @@ theorem norm_euler_log_remainder_le {P : Ideal (𝓞 K)} (hP : P.IsPrime) (h0 : 
     ‖eulerLogRemainder K P w‖ ≤ 2 * (absNorm (under ℤ P) : ℝ) ^ (-(2 * σ)) := by
   have hℓ := absNorm_under_prime_of_ne_bot K hP h0
   have hf := absNorm_pow_inertiaDeg (under ℤ P) P
-  have hf0 : P.inertiaDeg ℤ ≠ 0 := by
-    rintro h
-    rw [h, pow_zero] at hf
-    have := two_le_prime_ideal_absNorm K hP h0
-    omega
+  have hf0 := (P.inertiaDeg_pos ℤ).ne'
   have h2 : (2 : ℝ) ≤ absNorm (under ℤ P) := by exact_mod_cast hℓ.two_le
   have hy : ((absNorm (under ℤ P) : ℝ) ^ (-σ)) ^ 2 = (absNorm (under ℤ P) : ℝ) ^ (-(2 * σ)) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]
@@ -691,10 +618,7 @@ theorem summable_prime_norm_under_rpow {s : ℝ} (hs : 1 < s) :
                 exact .of_finite,
       ((summable_nat_rpow.mpr (by linarith : -s < -1)).mul_left (Module.finrank ℚ K : ℝ)).of_nonneg_of_le
         (fun _ ↦ tsum_nonneg fun _ ↦ rpow_nonneg (Nat.cast_nonneg _) _) fun ℓ ↦ ?_⟩
-  have hc : ∀ y : {P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} // absNorm (under ℤ P.1) = ℓ},
-      (absNorm (under ℤ ((sigmaFiberEquiv fun P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} ↦
-        absNorm (under ℤ P.1)) ⟨ℓ, y⟩).1) : ℝ) ^ (-s) = (ℓ : ℝ) ^ (-s) := by simp_all
-  simp_rw [hc, tsum_const, nsmul_eq_mul]
+  rw [tsum_congr (g := fun _ ↦ (ℓ : ℝ) ^ (-s)) (fun y ↦ by simp [y.2]), tsum_const, nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast (finite_card_primes_over_norm_le K ℓ).2) (by positivity)
 
 /-- The logarithmic Euler factor remainders are summable to the right of one half. -/
@@ -764,77 +688,48 @@ lemma integral_fract_rpow_nonneg (σ : ℝ) :
   setIntegral_nonneg measurableSet_Ioi fun t ht ↦
     mul_nonneg (rpow_nonneg (le_of_lt ht) _) (truncated_fract_nonneg t)
 
-open Nat ZetaAsymptotics in
-lemma integral_fract_eq_zeta_tsum {σ} (hσ : 0 < σ) :
-    ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) * truncatedFract t = termTSum σ := by
-  have h1 : ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) * truncatedFract t =
-      ∫ t in Ioi (1 : ℝ), t ^ (-σ - 1) * truncatedFract t :=
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
-      (Ioi_subset_Ioi zero_le_one) fun x hx ↦ by rw [truncatedFract, indicator_of_notMem hx.2, mul_zero]
-  have hU : Ioi (1 : ℝ) = ⋃ n : ℕ, Ioc ((n : ℝ) + 1) ((n : ℝ) + 1 + 1) := by
-    ext x
-    simp 
-    refine ⟨fun hx ↦ ⟨⌈x⌉₊ - 2, ?_⟩, fun ⟨n, hn, _⟩ ↦ by linarith⟩
-    rw [cast_sub (by exact_mod_cast hx.trans_le (le_ceil x))]
-    push_cast
-    constructor <;> linarith [ceil_lt_add_one (by linarith : 0 ≤ x), le_ceil x]
-  have hint : IntegrableOn (fun t : ℝ ↦ t ^ (-σ - 1) * truncatedFract t) (Ioi 1) := by
-    refine Integrable.mono' (integrableOn_Ioi_rpow_of_lt (a := -σ - 1) (by linarith) one_pos)
-      ((measurable_id.pow_const _).mul measurable_truncated_fract).aestronglyMeasurable ?_
-    refine ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 1 < t) ↦ ?_
-    have h := rpow_nonneg (by linarith : (0 : ℝ) ≤ t) (-σ - 1)
-    rw [norm_mul, norm_of_nonneg h, norm_of_nonneg (truncated_fract_nonneg t)]
-    exact mul_le_of_le_one_right h (truncated_fract_le_one t)
-  rw [h1, hU] at *
-  rw [termTSum, ← (hasSum_integral_iUnion (fun n ↦ measurableSet_Ioc) (by
-    intro m n hmn
-    refine disjoint_left.2 fun x hxm hxn ↦ hmn ?_
-    have h1 : m < n + 1 := by exact_mod_cast (by grind : (m : ℝ) < n + 1)
-    have h2 : n < m + 1 := by exact_mod_cast (by grind : (n : ℝ) < m + 1)
-    omega) hint).tsum_eq]
-  refine tsum_congr fun n ↦ ?_
-  rw [term, intervalIntegral.integral_of_le (by simp),
-    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
-  push_cast
-  refine setIntegral_congr_fun measurableSet_Ioo fun x ⟨hx1, hx2⟩ ↦ ?_
-  have hfr : Int.fract x = x - (n + 1) :=
-    Int.fract_eq_iff.2 ⟨by linarith, by linarith, ⟨n + 1, by simp⟩⟩
-  rw [truncatedFract, indicator_of_mem (mem_Ioi.2 (by linarith)), hfr, show -σ - 1 = -(σ + 1) by ring,
-    rpow_neg (by linarith), div_eq_mul_inv, mul_comm]
-
-open Complex ZetaAsymptotics in
-lemma riemann_zeta_real_eq_fract_mellin {σ : ℝ} (hσ : 1 < σ) :
-    riemannZeta₁ σ = σ - σ * (σ - 1) * fractMellin σ := by
-  have h : (σ : ℂ) ≠ 1 := by aesop
-  have h1 : riemannZeta₁ σ = (σ - 1) * riemannZeta σ := by
-    rw [riemannZeta_eq_inv_sub_mul h, ← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.2 h), one_mul]
-  have h2 : riemannZeta σ = ((∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ σ : ℝ) : ℂ) := by
-    rw [zeta_eq_tsum_one_div_nat_add_one_cpow (by simp_all), ofReal_tsum]
-    refine tsum_congr fun n ↦ ?_
-    rw [ofReal_div, ofReal_one, ofReal_cpow (by positivity)]
+open Complex in
+private lemma fract_integral {s} (hs : 1 < s.re) :
+    riemannZeta₁ s = s - s * (s - 1) * fractMellin s := by
+  let f (x : ℝ) := (⌊x⌋₊ : ℂ) * (x : ℂ) ^ (-(s + 1))
+  have hz : riemannZeta s = s * ∫ x in Ioi 1, f x := by
+    rw [← LSeries_one_eq_riemannZeta hs, LSeries_eq_mul_integral' _ zero_le_one hs]
+    · simp [f]
     simp
-  have h3 := zeta_limit_aux1 hσ
-  have h4 := mul_one_div_cancel (show σ - 1 ≠ 0 by linarith)
-  rw [h1, h2, fract_mellin_real_eq_integral, integral_fract_eq_zeta_tsum (by linarith)]
-  exact_mod_cast (by nlinarith :
-    (σ - 1) * (∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ σ) = σ - σ * (σ - 1) * termTSum σ)
+    exact Asymptotics.isBigO_refl _ _
+  have hi : IntegrableOn f (Ioi 1) := by
+    by_contra h
+    rw [integral_undef h, mul_zero] at hz
+    exact riemannZeta_ne_zero_of_one_lt_re hs hz
+  have hm : fractMellin s = ∫ x in Ioi (1 : ℝ), (x : ℂ) ^ (-s) - f x := by
+    rw [fractMellin, mellin, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+      (Ioi_subset_Ioi zero_le_one) (fun x hx ↦ by simp [truncatedFract, hx.2])]
+    refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 1 < x) ↦ ?_
+    have h0 := zero_lt_one.trans hx
+    simp only [truncatedFract, indicator_of_mem (mem_Ioi.2 hx), smul_eq_mul, f, Int.fract,
+      ← Int.natCast_floor_eq_floor h0.le]
+    push_cast
+    have hx0 := ofReal_ne_zero.mpr h0.ne'
+    rw [show -(s + 1) = -s - 1 by ring, cpow_sub _ _ hx0, cpow_one]
+    field_simp
+  have hn : s ≠ 1 := by aesop
+  have hn' : (-s).re < -1 := by simp_all
+  rw [hm, integral_sub (integrableOn_Ioi_cpow_of_lt hn' one_pos) hi,
+    integral_Ioi_cpow_of_lt hn' one_pos, ofReal_one, one_cpow]
+  rw [riemannZeta_eq_inv_sub_mul hn] at hz
+  grind
 
 /-- The pole-removed Riemann zeta function has the stated fractional-part Mellin representation on the positive real-part half-plane. -/
 lemma riemann_zeta_regular_eq_fract_mellin {s : ℂ} (hs : 0 < s.re) :
     riemannZeta₁ s = s - s * (s - 1) * fractMellin s := by
   have hU : IsOpen {s : ℂ | 0 < s.re} := isOpen_lt continuous_const Complex.continuous_re
-  refine (differentiable_riemannZeta₁.differentiableOn.analyticOnNhd hU).eqOn_of_preconnected_of_frequently_eq
+  refine (differentiable_riemannZeta₁.differentiableOn.analyticOnNhd hU).eqOn_of_preconnected_of_eventuallyEq
     (DifferentiableOn.analyticOnNhd (fun z hz ↦ (differentiableAt_id.sub ((differentiableAt_id.mul
       (differentiableAt_id.sub_const 1)).mul (differentiableAt_fract_mellin hz))).differentiableWithinAt) hU)
     (convex_halfSpace_re_gt (r := 0)).isPreconnected (show (2 : ℂ) ∈ {s : ℂ | 0 < s.re} by norm_num) ?_ hs
-  have ht : Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝[>] 2) (𝓝[≠] 2) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (tendsto_nhdsWithin_of_tendsto_nhds (by simpa using Complex.continuous_ofReal.tendsto 2))
-      (eventually_nhdsWithin_of_forall fun x hx ↦ by
-        simp 
-        exact_mod_cast hx.ne')
-  exact ht.frequently (Eventually.frequently (eventually_nhdsWithin_of_forall fun x (hx : 2 < x) ↦
-    riemann_zeta_real_eq_fract_mellin (by linarith)))
+  filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
+    (show 1 < (2 : ℂ).re by norm_num)] with z hz
+  exact fract_integral hz
 
 /-- The Riemann zeta function has no real zero strictly between zero and one. -/
 theorem riemann_zeta_ne_zero_real_unit_interval {σ : ℝ} (h0 : 0 < σ) (h1 : σ < 1) :
@@ -875,14 +770,6 @@ theorem int_Ioc_symm_eq_Ico R : Finset.Ioc (-R) R = Finset.Ico (-R + 1) (R + 1) 
 
 end ShuktaAnalysis
 noncomputable section
-namespace ShuktaAnalysis.AdjacentProfileAveraging
-
-
-
-
-
-
-end ShuktaAnalysis.AdjacentProfileAveraging
 namespace ShuktaAnalysis
 
 /-- Appends a digit as the coefficient of the next prime-power place in a modular representative. -/
@@ -1095,77 +982,6 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
 
 end TripleWindowEstimates
 end ShuktaAnalysis
-namespace ShuktaAnalysis.ShiftedProfileRecurrence
-
-variable (e al longScaleRatio : ℝ) (ω : ℕ → ℝ) (n : ℕ)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-variable {e al longScaleRatio : ℝ} {ω : ℕ → ℝ} {n i₀ : ℕ}
-
-section
-open AdjacentProfileAveraging
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end
-namespace InterlacingIdentities
-
-
-
-
-
-
-
-
-
-end InterlacingIdentities
-
-open InterlacingIdentities
-
-
-
-
-
-
-
-end ShuktaAnalysis.ShiftedProfileRecurrence
-open scoped BigOperators
-namespace ShuktaAnalysis.NodeProfiles
-
-
-end ShuktaAnalysis.NodeProfiles
 end
 namespace ShuktaAnalysis
 
@@ -1236,33 +1052,19 @@ theorem card_infinite_place_grid_le (N : ℕ) : (infinitePlaceGrid (K := K) N).c
 end ShuktaAnalysis
 noncomputable section
 namespace ShuktaAnalysis.AdjacentProfileAveraging
-namespace SupportShiftBounds
-
-
-
-theorem support_shift_at_zero (γ : ℝ) om : finPredSaturating γ om 0 = om 0 + max γ 0 := if_pos rfl
-
-theorem support_shift_at_succ (γ : ℝ) om i : finPredSaturating γ om (i + 1) = om i := rfl
-
-end SupportShiftBounds
 open SupportShiftBounds
 
-
-
 theorem theta_iterate_le_succ_add_shift {γ e : ℝ} (he : 0 ≤ e) N i : geometricIteration γ e N i ≤ geometricIteration γ e N (i + 1) + max γ 0 := by
-  have hg := le_max_right γ 0
   induction N generalizing i with
   | zero => bound
   | succ N ih =>
-    have hp : finPredSaturating γ (geometricIteration γ e N) i ≤ geometricIteration γ e N i + max γ 0 := by
-      cases i <;> simp [finPredSaturating, ih]
     rw [theta_iterate_succ]
-    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, support_shift_at_succ, max_def (_ - e) 0]
-    split_ifs <;> linarith [ih i, ih (i + 1)]
-
-
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
+    grind [finPredSaturating]
 
 namespace SupportShiftBounds
+
+theorem support_shift_at_succ (γ : ℝ) om i : finPredSaturating γ om (i + 1) = om i := rfl
 
 theorem theta_iterate_zero_error_scale {γ : ℝ} (hγ : 0 ≤ γ) N : geometricIteration γ 0 N = fun i ↦ γ * geometricIteration 1 0 N i := by
   induction N with
@@ -1275,36 +1077,25 @@ theorem theta_iterate_zero_error_scale {γ : ℝ} (hγ : 0 ≤ γ) N : geometric
       grind [finPredSaturating]
     simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, hp, mul_add, mul_div_assoc', mul_max_of_nonneg _ _ hγ]
 
-
-
 end SupportShiftBounds
 
-theorem theta_iterate_between_scaled_bounds {γ e} (hγ : 0 ≤ γ) (he : 0 ≤ e) N i :
-    γ * geometricIteration 1 0 N i - e * N ≤ geometricIteration γ e N i ∧ geometricIteration γ e N i ≤ γ * geometricIteration 1 0 N i := by
-  have h1 : geometricIteration γ e N i ≤ geometricIteration γ 0 N i := by
-    induction N generalizing i with
-    | zero => aesop
-    | succ N ih =>
-      have hp : finPredSaturating γ (geometricIteration γ e N) i ≤ finPredSaturating γ (geometricIteration γ 0 N) i := by
-        grind [finPredSaturating]
-      rw [theta_iterate_succ, theta_iterate_succ]
-      simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
-      grind
-  have h2 := abs_le.1 (theta_iterate_zero_sub_total_error_le γ γ e 0 N i)
-  rw [theta_iterate_zero_error_scale hγ] at h1 h2
-  simp [abs_of_nonneg he] at h2
+theorem theta_iterate_lower {γ e} (hγ : 0 ≤ γ) (he : 0 ≤ e) N i :
+    γ * geometricIteration 1 0 N i - e * N ≤ geometricIteration γ e N i := by
+  have h := abs_le.1 (theta_iterate_zero_sub_total_error_le γ γ e 0 N i)
+  rw [theta_iterate_zero_error_scale hγ] at h
+  simp [abs_of_nonneg he] at h
   grind
 
-
+theorem theta_iterate_upper {γ e} (hγ : γ ≤ 1) (he : 0 ≤ e) N i :
+    geometricIteration γ e N i ≤ geometricIteration 1 0 N i := by
+  induction N generalizing i with
+  | zero => exact le_rfl
+  | succ N ih =>
+    rw [theta_iterate_succ, theta_iterate_succ]
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
+    grind [finPredSaturating]
 
 namespace SupportShiftBounds
-
-theorem theta_series_unit_eq_weighted_average {om : ℕ → ℝ} (h : ∀ i, 0 ≤ om i) i :
-    thetaSeries 1 0 om i = (finPredSaturating 1 om i + 2 * om i + om (i + 1)) / 4 := by
-  have hp : 0 ≤ finPredSaturating 1 om i := by
-    grind [finPredSaturating]
-  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile]
-  grind
 
 /-- Returns the adjacent gap of the unit theta iteration, with boundary value one at index zero. -/
 def thetaIterateGap (N : ℕ) : ℕ → ℝ
@@ -1316,110 +1107,54 @@ theorem theta_gap_succ_update (N k : ℕ) :
     thetaIterateGap (N + 1) (k + 1) = (thetaIterateGap N k + 2 * thetaIterateGap N (k + 1) + thetaIterateGap N (k + 1 + 1)) / 4 := by
   have hn := theta_iterate_nonneg 1 0 N
   simp [thetaIterateGap, theta_iterate_succ]
-  rw [theta_series_unit_eq_weighted_average hn, theta_series_unit_eq_weighted_average hn, support_shift_at_succ]
-  cases k <;> simp only [support_shift_at_zero, support_shift_at_succ, max_eq_left zero_le_one] <;> ring
+  cases k <;> simp [thetaSeries, backwardAverageProfile, forwardAverageProfile,
+    finPredSaturating] <;> grind
 
-/-- Returns the geometric decay factor in the finite-interval comparison for the theta recurrence. -/
-def thetaBarrierDecay (L : ℕ) := 1 - 2 / ((L : ℝ) + 2) ^ 2
-
-/-- Returns the quadratic factor in the finite-interval lower barrier for the theta gaps. -/
-def thetaBarrierQuadratic (L k : ℕ) := ((k : ℝ) + 1) * ((L : ℝ) + 1 - k)
-
-/-- Subtracts a decaying quadratic term from a linear profile to bound the theta gaps from below. -/
-def thetaGapLowerBarrier (L N k : ℕ) := 1 - (k : ℝ) / L - thetaBarrierDecay L ^ N * thetaBarrierQuadratic L k / ((L : ℝ) + 1)
-
-theorem theta_barrier_decay_nonneg (L : ℕ) : 0 ≤ thetaBarrierDecay L := by
-  rw [thetaBarrierDecay, sub_nonneg, div_le_one (by positivity)]
-  nlinarith [(L.cast_nonneg : (0 : ℝ) ≤ L)]
-
-theorem four_mul_theta_quadratic_le (L k : ℕ) : 4 * thetaBarrierQuadratic L k ≤ ((L : ℝ) + 2) ^ 2 := by
-  simp [thetaBarrierQuadratic]
-  nlinarith [sq_nonneg ((L : ℝ) - 2 * k)]
-
-theorem theta_barrier_decay_step (L N k : ℕ) : thetaBarrierDecay L ^ N * (thetaBarrierQuadratic L (k + 1) - 1 / 2) ≤ thetaBarrierDecay L ^ (N + 1) * thetaBarrierQuadratic L (k + 1) := by
-  have : 2 / ((L : ℝ) + 2) ^ 2 * thetaBarrierQuadratic L (k + 1) ≤ 1 / 2 := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-    linarith [four_mul_theta_quadratic_le L (k + 1)]
-  rw [pow_succ, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (by unfold thetaBarrierDecay
-                                      linarith) (pow_nonneg (theta_barrier_decay_nonneg L) N)
-
-theorem theta_barrier_quadratic_nonneg {L k : ℕ} (hk : k ≤ L + 1) : 0 ≤ thetaBarrierQuadratic L k := by
-  have : (k : ℝ) ≤ L + 1 := by exact_mod_cast hk
-  exact mul_nonneg (by positivity) (by linarith)
-
-open Nat in
-/-- The explicit finite-interval barrier is a lower bound for the adjacent gap of the theta iterate. -/
-theorem theta_barrier_le_iterate_gap L (hL : 1 ≤ L) N k (hk : k ≤ L + 1) : thetaGapLowerBarrier L N k ≤ thetaIterateGap N k := by
-  have h0 : (0 : ℝ) < L := by simpa
-  have h1 : (0 : ℝ) < (L : ℝ) + 1 := by linarith
-  have hz : ∀ N, thetaGapLowerBarrier L N 0 ≤ thetaIterateGap N 0 := fun N ↦ by
-    have := div_nonneg (mul_nonneg (pow_nonneg (theta_barrier_decay_nonneg L) N) (theta_barrier_quadratic_nonneg (zero_le (L + 1)))) h1.le
-    simp [thetaGapLowerBarrier, thetaIterateGap]
-    linarith
-  induction N generalizing k with
-  | zero =>
-    rcases k with _ | k
-    · simp_all
-    have hk' : (k : ℝ) + 1 ≤ L + 1 := by simp_all
-    have key : 1 - ((k + 1 : ℕ) : ℝ) / L ≤ thetaBarrierQuadratic L (k + 1) / ((L : ℝ) + 1) := by
-      rw [le_div_iff₀ h1, one_sub_div h0.ne', div_mul_eq_mul_div, div_le_iff₀ h0]
-      simp [thetaBarrierQuadratic]
-      nlinarith [mul_nonneg (mul_nonneg (show (0 : ℝ) ≤ k + 1 by positivity) h0.le) (show (0 : ℝ) ≤ L + 1 - (k + 1) by linarith)]
-    simp only [thetaGapLowerBarrier, thetaIterateGap, theta_iterate_zero, Pi.zero_apply, pow_zero, one_mul]
-    linarith
-  | succ N ih =>
-    rcases k with _ | k
-    · simp_all
-    rcases lt_or_ge k L with hkL | hkL
-    · have avg : (thetaGapLowerBarrier L N k + 2 * thetaGapLowerBarrier L N (k + 1) + thetaGapLowerBarrier L N (k + 1 + 1)) / 4 =
-          1 - ((k + 1 : ℕ) : ℝ) / L - thetaBarrierDecay L ^ N * (thetaBarrierQuadratic L (k + 1) - 1 / 2) / ((L : ℝ) + 1) := by
-        simp [thetaGapLowerBarrier, thetaBarrierQuadratic]
-        grind
-      rw [theta_gap_succ_update]
-      simp only [thetaGapLowerBarrier]
-      linarith [ih k (by omega), ih (k + 1) (by omega), ih (k + 1 + 1) (by omega), div_le_div_of_nonneg_right (theta_barrier_decay_step L N k) h1.le]
-    · obtain rfl : k = L := by omega
-      have hw : thetaBarrierQuadratic k (k + 1) = 0 := by simp [thetaBarrierQuadratic]
-      have h1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) / k := by rw [le_div_iff₀ h0]
-                                                      simp
-      have := sub_nonneg.2 (theta_iterate_antitone (γ := 1) le_rfl (N + 1) k.le_succ)
-      simp only [thetaGapLowerBarrier, thetaIterateGap, hw, mul_zero, zero_div]
-      linarith
-
-theorem theta_barrier_decay_pow_cube_le (L : ℕ) : thetaBarrierDecay L ^ ((L + 2) ^ 3) * (1 + 2 * ((L : ℝ) + 2)) ≤ 1 := by
-  have hM : (0 : ℝ) < L + 2 := by positivity
-  have hx : (0 : ℝ) ≤ 2 / ((L : ℝ) + 2) ^ 2 := by positivity
-  have hx1 : 2 / ((L : ℝ) + 2) ^ 2 ≤ 1 := by rw [div_le_one (by positivity)]
-                                             nlinarith
-  have e : (((L + 2) ^ 3 : ℕ) : ℝ) * (2 / ((L : ℝ) + 2) ^ 2) = 2 * (L + 2) := by
-    grind
-  have := mul_le_mul_of_nonneg_left (one_add_mul_le_pow (by linarith : (-2 : ℝ) ≤ 2 / ((L : ℝ) + 2) ^ 2) ((L + 2) ^ 3)) (pow_nonneg (theta_barrier_decay_nonneg L) ((L + 2) ^ 3))
-  rw [e, thetaBarrierDecay, ← mul_pow] at this
-  exact this.trans (pow_le_one₀ (by nlinarith) (by nlinarith))
 end SupportShiftBounds
 
 /-- After the specified cubic number of iterations, the adjacent gaps below the selected index are at least one half. -/
 theorem half_le_theta_iterate_gap (j : ℕ) {i} (hi : i < j) :
     1 / 2 ≤ geometricIteration 1 0 ((4 * j + 2) ^ 3) i - geometricIteration 1 0 ((4 * j + 2) ^ 3) (i + 1) := by
-  refine le_trans ?_ (theta_barrier_le_iterate_gap (4 * j) (by omega) _ (i + 1) (by omega))
-  have hb := theta_barrier_decay_pow_cube_le (4 * j)
-  have hp := pow_nonneg (theta_barrier_decay_nonneg (4 * j)) ((4 * j + 2) ^ 3)
-  have hw := four_mul_theta_quadratic_le (4 * j) (i + 1)
-  have hij : (i : ℝ) + 1 ≤ j := by exact_mod_cast hi
-  unfold thetaGapLowerBarrier
-  push_cast at hb hw ⊢
-  have t1 : ((i : ℝ) + 1) / (4 * j) ≤ 1 / 4 := by rw [div_le_iff₀ (by linarith)]
-                                                  linarith
-  have t2 : thetaBarrierDecay (4 * j) ^ ((4 * j + 2) ^ 3) * thetaBarrierQuadratic (4 * j) (i + 1) / (4 * j + 1) ≤ 1 / 4 := by
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith
-  linarith
+  -- The quadratic gains exactly one under the averaging step. On [0,M] the two
+  -- boundary gaps dominate it up to time M³, after scaling the gaps by M³.
+  let M := 4 * j + 2
+  have hm : (2 : ℝ) ≤ M := by simp [M]
+  have lower (n : ℕ) (hn : n ≤ M ^ 3) (k : ℕ) (hk : k ≤ M) :
+      (n : ℝ) - 2 * (M : ℝ) ^ 2 * k + 2 * (k : ℝ) ^ 2 ≤
+        (M : ℝ) ^ 3 * thetaIterateGap n k := by
+    induction n generalizing k with
+    | zero =>
+      rw [Nat.cast_zero]
+      have hk' : (k : ℝ) ≤ M := by exact_mod_cast hk
+      have h0 := Nat.cast_nonneg (α := ℝ) k
+      have hg : 0 ≤ thetaIterateGap 0 k := by cases k <;> simp [thetaIterateGap, theta_iterate_zero]
+      nlinarith [mul_nonneg (by positivity : 0 ≤ (M : ℝ) ^ 3) hg,
+        mul_le_mul_of_nonneg_right (show (k : ℝ) ≤ (M : ℝ) ^ 2 by nlinarith) h0]
+    | succ n ih =>
+      have h : ((n + 1 : ℕ) : ℝ) ≤ (M : ℝ) ^ 3 := by exact_mod_cast hn
+      cases k with
+      | zero => simpa [thetaIterateGap] using h
+      | succ k =>
+        rcases hk.eq_or_lt with he | hl
+        · rw [thetaIterateGap]
+          have hg := sub_nonneg.2 (theta_iterate_antitone (γ := 1) le_rfl (n + 1) k.le_succ)
+          refine le_trans ?_ (mul_nonneg (by positivity) hg)
+          rw [he]
+          nlinarith [mul_le_mul_of_nonneg_right hm (sq_nonneg (M : ℝ))]
+        · specialize ih (by omega)
+          have a := ih k (by omega)
+          have b := ih _ hk
+          have c := ih _ hl
+          rw [theta_gap_succ_update]
+          push_cast at b c ⊢
+          linarith
+  apply le_of_mul_le_mul_left _ (by positivity : 0 < (M : ℝ) ^ 3)
+  refine le_trans ?_ (lower _ le_rfl (i + 1) (by unfold M; omega))
+  have hi' : 4 * ((i : ℝ) + 1) ≤ M := by exact_mod_cast (by unfold M; omega : 4 * (i + 1) ≤ M)
+  push_cast
+  nlinarith [mul_le_mul_of_nonneg_right hi' (sq_nonneg (M : ℝ)), sq_nonneg ((i : ℝ) + 1)]
 
 namespace QuadraticBarrier
-
-/-- The barrier profile is twice the step size times the squared positive part of the remaining index distance. -/
-def quadraticBarrierProfile (e : ℝ) (B i : ℕ) := 2 * e * (max ((B : ℝ) - 1 - i) 0) ^ 2
 
 theorem theta_series_mono_input {γ γ' e : ℝ} (hγ : max γ 0 ≤ max γ' 0) {om otherProfile : ℕ → ℝ} (h : ∀ j, om j ≤ otherProfile j) i :
     thetaSeries γ e om i ≤ thetaSeries γ' e otherProfile i := by
@@ -1431,52 +1166,42 @@ theorem theta_series_mono_input {γ γ' e : ℝ} (hγ : max γ 0 ≤ max γ' 0) 
   unfold thetaSeries backwardAverageProfile forwardAverageProfile
   gcongr
 
-/-- The shifted quadratic barrier has the same truncated square formula with its cutoff increased by one. -/
-theorem shift_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) i :
-    finPredSaturating (2 * e * (2 * B - 1)) (quadraticBarrierProfile e B) i = 2 * e * (max ((B : ℝ) - i) 0) ^ 2 := by
-  have hB' : (1 : ℝ) ≤ B := by simp_all
-  rcases i with _ | j
-  · simp only [finPredSaturating, ↓reduceIte, quadraticBarrierProfile, Nat.cast_zero]
-    rw [max_eq_left (by nlinarith), max_eq_left (by nlinarith), max_eq_left (by nlinarith)]
-    ring
-  · simp [finPredSaturating, quadraticBarrierProfile, sub_sub, add_comm]
-
-/-- The quadratic barrier is a fixed point of the theta update at the corresponding input parameter. -/
-theorem theta_series_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) i :
-    thetaSeries (2 * e * (2 * B - 1)) e (quadraticBarrierProfile e B) i = quadraticBarrierProfile e B i := by
-  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, shift_quadratic_barrier he hB i, quadraticBarrierProfile]
-  rcases le_or_gt (i + 2) B with h | h
-  · have h : (i : ℝ) + 2 ≤ B := by exact_mod_cast h
-    rw [max_eq_left (by linarith : (0 : ℝ) ≤ B - i), max_eq_left (by linarith : (0 : ℝ) ≤ B - 1 - i),
-      max_eq_left (by linarith : (0 : ℝ) ≤ B - 1 - (i + 1)), max_eq_left (by nlinarith), max_eq_left (by nlinarith)]
-    ring
-  · have h : (B : ℝ) ≤ i + 1 := by exact_mod_cast (by omega : B ≤ i + 1)
-    have ha : max ((B : ℝ) - i) 0 ^ 2 ≤ 1 := by bound
-    rw [max_eq_right (by linarith : (B : ℝ) - 1 - i ≤ 0), max_eq_right (by linarith : (B : ℝ) - 1 - (i + 1) ≤ 0),
-      max_eq_right (by nlinarith), max_eq_right (by nlinarith)]
-    ring
-
-/-- The quadratic barrier bounds every theta iterate from above. -/
-theorem theta_iterate_bounds_of_barrier {γ e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) (hγ : max γ 0 ≤ max (2 * e * (2 * B - 1)) 0)
-    N i : geometricIteration γ e N i ≤ quadraticBarrierProfile e B i := by
-  induction N generalizing i with
-  | zero => unfold quadraticBarrierProfile
-            positivity
-  | succ N ih =>
-    rw [geometricIteration, Function.iterate_succ_apply']
-    exact (theta_series_mono_input hγ ih i).trans (theta_series_quadratic_barrier he hB i).le
-
 end QuadraticBarrier
 
 /-- For the specified step size and input bound, all theta iterates vanish at indices beyond the cutoff. -/
 theorem theta_iterate_zero_of_cutoff_le {γ : ℝ} (hγ : γ ≤ 1) {B : ℕ} (hB : 1 ≤ B) N {i} (hi : B ≤ i) :
     geometricIteration γ (1 / (2 * B)) N i = 0 := by
   have hB' : (1 : ℝ) ≤ B := by simp_all
-  have hi' : (B : ℝ) ≤ i := by simp_all
-  refine le_antisymm ((QuadraticBarrier.theta_iterate_bounds_of_barrier (by positivity) hB (max_le_max (hγ.trans ?_) le_rfl) N i).trans ?_) (theta_iterate_nonneg _ _ _ _)
-  · rw [mul_one_div, div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
-    linarith
-  grind [QuadraticBarrier.quadraticBarrierProfile]
+  have hb : (0 : ℝ) < B := by linarith
+  let q (k : ℕ) := max ((B : ℝ) - k) 0 ^ 2 / B
+  have main (i) : geometricIteration γ (1 / (2 * B)) N i ≤ q i := by
+    induction N generalizing i with
+    | zero => simp [theta_iterate_zero, q]
+              positivity
+    | succ N ih =>
+      rw [theta_iterate_succ]
+      refine (QuadraticBarrier.theta_series_mono_input (le_refl _) ih i).trans ?_
+      have hp : finPredSaturating γ q i ≤ max ((B : ℝ) - i + 1) 0 ^ 2 / B := by
+        cases i with
+        | zero =>
+          simp [finPredSaturating, q, max_eq_left (by linarith : (0 : ℝ) ≤ B + 1)]
+          field_simp
+          nlinarith [show max γ 0 ≤ 1 by grind]
+        | succ i => simp [finPredSaturating, q, sub_add_eq_sub_sub]
+      simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, q, Nat.cast_add, Nat.cast_one] at hp ⊢
+      rcases lt_or_ge i B with h | h
+      · have h1 : (i : ℝ) + 1 ≤ B := by exact_mod_cast h
+        rw [max_eq_left (by linarith)] at hp
+        rw [max_eq_left (by linarith : (0 : ℝ) ≤ B - i), max_eq_left (by linarith : (0 : ℝ) ≤ B - (i + 1))]
+        simp only [max_def] at hp ⊢
+        split_ifs <;> field_simp at hp ⊢ <;> nlinarith
+      · have h1 : (B : ℝ) ≤ i := by exact_mod_cast h
+        have h2 : max ((B : ℝ) - i + 1) 0 ^ 2 ≤ 1 := by bound
+        rw [max_eq_right (by linarith : (B : ℝ) - i ≤ 0), max_eq_right (by linarith : (B : ℝ) - (i + 1) ≤ 0)]
+        simp only [max_def] at hp h2 ⊢
+        split_ifs <;> field_simp at hp ⊢ <;> nlinarith
+  exact le_antisymm ((main i).trans (by simp [q, max_eq_right (sub_nonpos.mpr (Nat.cast_le.mpr hi))]))
+    (theta_iterate_nonneg _ _ _ _)
 
 end ShuktaAnalysis.AdjacentProfileAveraging
 open MeasureTheory
@@ -1492,61 +1217,6 @@ theorem triple_cutoff_le_zero {x y z : ℝ} (h : x ≤ 0 ∨ y ≤ 0 ∨ z ≤ 0
 
 theorem triple_cutoff_eq_one_of_one_le {x y z : ℝ} (hH : 1 ≤ x) (hU : 1 ≤ y) (hL : 1 ≤ z) : multisetCombination x y z = 1 := by
   grind [multisetCombination]
-
-open Set Real in
-/-- A measurable unit-bounded function supported in the two relative boundary strips has logarithmic integral at most three times the margin. -/
-theorem integral_div_le_of_boundary_support {lo hi de : ℝ} (hlo : 0 < lo) (hlh : lo < hi) (hde : 0 < de) (hMarginLeTenth : de ≤ 1 / 10)
-    {f : ℝ → ℝ} (hf : Measurable f) (hWitnessSideConditions : ∀ μ, 0 < μ → 0 ≤ f μ ∧ f μ ≤ 1)
-    (hout : ∀ μ, 0 < μ → μ ∉ Ioo lo hi → f μ = 0)
-    (hTorsionOrPointwiseSum : ∀ μ ∈ Icc (lo * (1 + de)) (hi * (1 - de)), f μ = 0) :
-    IntegrableOn (fun μ ↦ f μ / μ) (Ioi 0) ∧ ∫ μ in Ioi (0 : ℝ), f μ / μ ≤ 3 * de := by
-  have hhi := hlo.trans hlh
-  have hd : 0 < 1 - de := by linarith
-  have hB0 := mul_pos hhi hd
-  set A := Icc lo (lo * (1 + de)) with hA
-  set B := Icc (hi * (1 - de)) hi with hB
-  set g : ℝ → ℝ := fun μ ↦ A.indicator (fun _ ↦ 1 / lo) μ + B.indicator (fun _ ↦ 1 / (hi * (1 - de))) μ with hg
-  have hgA : Integrable (A.indicator fun _ ↦ 1 / lo) :=
-    (integrableOn_const (by simp_all)).integrable_indicator measurableSet_Icc
-  have hgB : Integrable (B.indicator fun _ ↦ 1 / (hi * (1 - de))) :=
-    (integrableOn_const (by simp_all)).integrable_indicator measurableSet_Icc
-  have hgi := hgA.add hgB
-  have h1 := indicator_nonneg (s := A) (f := fun _ ↦ 1 / lo) fun _ _ ↦ (one_div_pos.2 hlo).le
-  have h2 := indicator_nonneg (s := B) (f := fun _ ↦ 1 / (hi * (1 - de))) fun _ _ ↦ (one_div_pos.2 hB0).le
-  have hg0 : ∀ μ, 0 ≤ g μ := by grind
-  have key : ∀ μ, 0 < μ → 0 ≤ f μ / μ ∧ f μ / μ ≤ g μ := by
-    intro μ hμ
-    obtain ⟨h0, hf1⟩ := hWitnessSideConditions μ hμ
-    refine ⟨div_nonneg h0 hμ.le, ?_⟩
-    by_cases hfz : f μ = 0
-    · rw [hfz, zero_div]
-      grind
-    obtain ⟨hl, hh⟩ : μ ∈ Ioo lo hi := by grind
-    have := h1 μ
-    have := h2 μ
-    simp only [hg]
-    rcases lt_or_ge μ (lo * (1 + de)) with h | h
-    · rw [indicator_of_mem (show μ ∈ A from ⟨hl.le, h.le⟩)]
-      have : f μ / μ ≤ 1 / lo := by bound
-      linarith
-    · have h' : hi * (1 - de) < μ := by grind
-      rw [indicator_of_mem (show μ ∈ B from ⟨h'.le, hh.le⟩)]
-      have : f μ / μ ≤ 1 / (hi * (1 - de)) := by bound
-      linarith
-  have hfi : IntegrableOn (fun μ ↦ f μ / μ) (Ioi 0) :=
-    hgi.restrict.mono' (hf.div measurable_id).aestronglyMeasurable
-      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun μ hμ ↦ by
-        rw [norm_eq_abs, abs_of_nonneg (key μ hμ).1]
-        exact (key μ hμ).2))
-  refine ⟨hfi, (setIntegral_mono_on hfi hgi.integrableOn measurableSet_Ioi fun μ hμ ↦ (key μ hμ).2).trans
-    ((setIntegral_le_integral hgi (.of_forall hg0)).trans ?_)⟩
-  rw [integral_add' hgA hgB, integral_indicator_const _ measurableSet_Icc, integral_indicator_const _ measurableSet_Icc,
-    volume_real_Icc_of_le (by nlinarith), volume_real_Icc_of_le (by nlinarith), smul_eq_mul, smul_eq_mul]
-  have : (lo * (1 + de) - lo) * (1 / lo) = de := by grind
-  have : (hi - hi * (1 - de)) * (1 / (hi * (1 - de))) = de / (1 - de) := by grind
-  have : de / (1 - de) ≤ 2 * de := by rw [div_le_iff₀ hd]
-                                      nlinarith
-  linarith
 
 def valuationFiltrationPairingSum (t lam μ : ℝ) := 2 * min 1 (μ / t) - 2 * μ / lam - 1
 
@@ -1615,45 +1285,65 @@ theorem pairing_lower_cutoff_bounds {lo hi de t lam} (hlo : 0 < lo) (hde : 0 < d
     grind
 
 open AdjacentProfileAveraging in
-theorem pairing_iterate_le_unit_iterate {t lam e} (ht : 0 < t) (hRepresentativeConstraint : t ≤ lam) (he : 0 ≤ e) N i μ :
-    geometricIteration (valuationFiltrationPairingSum t lam μ) e N i ≤ geometricIteration 1 0 N i := by
-  have h3 := theta_iterate_nonneg 1 0 N i
-  rcases le_total 0 (valuationFiltrationPairingSum t lam μ) with hγ | hγ
-  · nlinarith [(theta_iterate_between_scaled_bounds hγ he N i).2, pairing_sum_le_one_of_step_le_lambda ht hRepresentativeConstraint μ]
-  · simp [theta_iterate_eq_zero_of_shift_nonpos hγ he, h3]
-
-open AdjacentProfileAveraging in
 theorem one_le_scaled_iterate {γ e de : ℝ} {N i : ℕ} (hde : 0 < de) (he : 0 ≤ e) (hγ : de / 6 ≤ γ)
     (hw : 1 / 2 ≤ geometricIteration 1 0 N i) (heN : e * N ≤ de / 50) :
     1 ≤ 20 / de * geometricIteration γ e N i := by
-  have hr := (theta_iterate_between_scaled_bounds (by linarith : 0 ≤ γ) he N i).1
+  have hr := theta_iterate_lower (by linarith : 0 ≤ γ) he N i
   rw [div_mul_eq_mul_div, le_div_iff₀ hde]
   nlinarith
 
-open Set Finset in
+open Set Real in
+/-- Bound the squared error separately on the two boundary strips, counting any overlap once. -/
 theorem window_aux {lo hi de : ℝ} {j : ℕ} (hlo : 0 < lo) (hlh : lo < hi) (hde : 0 < de) (hMarginLeTenth : de ≤ 1 / 10)
     {W : ℕ → ℝ → ℝ} (hW : ∀ i, Measurable fun μ ↦ W i μ) (h1 : ∀ i μ, 0 ≤ W i μ ∧ W i μ ≤ unitPaddedProduct j lo hi i μ)
     (h2 : ∀ i < j, ∀ μ ∈ Icc (lo * (1 + de)) (hi * (1 - de)), W i μ = 1) :
       (∀ i, IntegrableOn (fun μ ↦ (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ) (Ioi 0)) ∧
-      ∑ i ∈ range j, ∫ μ in Ioi (0 : ℝ), (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ ≤ 3 * j * de := by
-  have hP0 : ∀ i μ, ¬(i < j ∧ μ ∈ Ioo lo hi) → (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 = 0 := fun i μ h ↦ by
-    have hP : unitPaddedProduct j lo hi i μ = 0 := if_neg h
-    grind
-  have H : ∀ i, IntegrableOn (fun μ ↦ (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ) (Ioi 0) ∧
-      ∫ μ in Ioi (0 : ℝ), (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ ≤ 3 * de := fun i ↦
-    integral_div_le_of_boundary_support hlo hlh hde hMarginLeTenth (((hW i).sub (Measurable.ite ((MeasurableSet.const _).inter measurableSet_Ioo) measurable_const measurable_const)).pow_const 2)
-      (fun μ _ ↦ by
-        obtain ⟨a, b⟩ := h1 i μ
-        have : unitPaddedProduct j lo hi i μ ≤ 1 := by unfold unitPaddedProduct
-                                                       aesop
-        exact ⟨sq_nonneg _, by nlinarith⟩)
-      (fun μ _ hμ ↦ hP0 i μ fun h ↦ hμ h.2) fun μ hμ ↦ by
-        by_cases hij : i < j
-        · rw [h2 i hij μ hμ, show unitPaddedProduct j lo hi i μ = 1 from if_pos ⟨hij, (⟨by nlinarith [hμ.1], by nlinarith [hμ.2]⟩)⟩]
-          norm_num
-        simp_all
-  refine ⟨fun i ↦ (H i).1, (sum_le_sum fun i _ ↦ (H i).2).trans_eq ?_⟩
-  rw [sum_const, card_range, nsmul_eq_mul]
+      ∑ i ∈ Finset.range j, ∫ μ in Ioi (0 : ℝ), (W i μ - unitPaddedProduct j lo hi i μ) ^ 2 / μ ≤ 3 * j * de := by
+  let g (i : ℕ) x := (W i x - unitPaddedProduct j lo hi i x) ^ 2 / x
+  have H (i) : IntegrableOn (g i) (Ioi 0) ∧ ∫ x in Ioi 0, g i x ≤ 3 * de := by
+    have measurableP : Measurable (unitPaddedProduct j lo hi i) :=
+      Measurable.ite ((MeasurableSet.const _).inter measurableSet_Ioo) measurable_const measurable_const
+    have hhi := hlo.trans hlh
+    have hd : 0 < 1 - de := by linarith
+    have hB0 := mul_pos hhi hd
+    have strip {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
+        {s : Set ℝ} (hs : MeasurableSet s) (h : s ⊆ Icc a b) :
+        IntegrableOn (g i) s ∧ ∫ x in s, g i x ≤ (b - a) / a := by
+      have h0 : ∀ x ∈ s, ‖g i x‖ ≤ 1 / a := by
+        intro x hx
+        have hax := (h hx).1
+        have hx0 := ha.trans_le hax
+        obtain ⟨hp, hq⟩ := h1 i x
+        have : unitPaddedProduct j lo hi i x ≤ 1 := by grind [unitPaddedProduct]
+        have ht : (W i x - unitPaddedProduct j lo hi i x) ^ 2 ≤ 1 := by nlinarith
+        rw [norm_of_nonneg (div_nonneg (sq_nonneg _) hx0.le)]
+        bound
+      have hm := lt_of_le_of_lt (measure_mono h) (measure_Icc_lt_top (μ := volume))
+      refine ⟨.of_bound hm ((((hW i).sub measurableP).pow_const 2).div measurable_id).aestronglyMeasurable _
+        (ae_restrict_of_forall_mem hs h0), (le_abs_self _).trans
+          ((norm_setIntegral_le_of_norm_le_const hm h0).trans ?_)⟩
+      rw [one_div, div_eq_inv_mul, ← volume_real_Icc_of_le hab]
+      exact mul_le_mul_of_nonneg_left (measureReal_mono h (measure_Icc_lt_top.ne)) (by positivity)
+    let A := Icc lo (lo * (1 + de))
+    let B := Icc (hi * (1 - de)) hi
+    have hA := strip hlo (by nlinarith) (s := A) measurableSet_Icc Subset.rfl
+    have hB := strip hB0 (by nlinarith) (s := B \ A)
+      (measurableSet_Icc.diff measurableSet_Icc) sdiff_subset
+    have hz : ∀ x ∈ Ioi 0 \ (A ∪ (B \ A)), g i x = 0 := by
+      intro x hx
+      have : W i x = unitPaddedProduct j lo hi i x := by
+        obtain ⟨hp, hq⟩ := h1 i x
+        simp [A, B] at hx
+        grind [unitPaddedProduct]
+      simp [g, this]
+    refine ⟨(hA.1.union hB.1).of_forall_sdiff_eq_zero measurableSet_Ioi hz, ?_⟩
+    rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi (by grind) hz,
+      setIntegral_union disjoint_sdiff_right (measurableSet_Icc.diff measurableSet_Icc) hA.1 hB.1]
+    refine (add_le_add hA.2 hB.2).trans ?_
+    field_simp
+    nlinarith
+  refine ⟨fun i ↦ (H i).1, (Finset.sum_le_sum fun i _ ↦ (H i).2).trans_eq ?_⟩
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   ring
 
 open AdjacentProfileAveraging Set in
@@ -1691,7 +1381,7 @@ theorem theta_window_indicator_approx {lo hi de e : ℝ} j (hlo : 0 < lo) (hlh :
       · simp [theta_iterate_eq_zero_of_shift_nonpos (hLb.1 μ h) he]
       · simp [theta_iterate_eq_zero_of_shift_nonpos (hUb.1 μ (not_lt.1 fun h' ↦ hc ⟨hij, h, h'⟩)) he]
     · left
-      linarith [pairing_iterate_le_unit_iterate hH0 (by nlinarith : dualComponentData ≤ heightLambda) he ((4 * j + 2) ^ 3) i μ, hwa (not_lt.1 hij)]
+      linarith [theta_iterate_upper (pairing_sum_le_one_of_step_le_lambda hH0 (by nlinarith : dualComponentData ≤ heightLambda) μ) he ((4 * j + 2) ^ 3) i, hwa (not_lt.1 hij)]
   case h2 =>
     intro i hij μ hμ
     obtain ⟨hμ1, hμ2⟩ := hμ
@@ -1704,7 +1394,7 @@ theorem theta_window_indicator_approx {lo hi de e : ℝ} j (hlo : 0 < lo) (hlh :
       (one_le_scaled_iterate hde he (hLb.2 μ ⟨hμ1, h2⟩) hwi heN)
     obtain ⟨hγ0, hγ⟩ := one_sub_inv_le_pairing_sum_on_icc (N := (4 * j + 2) ^ 3) (by positivity) hlo hH0 hHlo hlH ⟨h1, h2⟩ (hw0 i)
       (theta_iterate_le_count_div_four le_rfl le_rfl _ i)
-    linarith [(theta_iterate_between_scaled_bounds hγ0 he ((4 * j + 2) ^ 3) i).1, hwa (show i + 1 ≤ j by omega)]
+    linarith [theta_iterate_lower hγ0 he ((4 * j + 2) ^ 3) i, hwa (show i + 1 ≤ j by omega)]
   have h := fun t l ↦ measurable_theta_iterate (measurable_valuation_pairing_sum t l) e ((4 * j + 2) ^ 3) i
   simp [thetaWindowProfile]
   fun_prop
