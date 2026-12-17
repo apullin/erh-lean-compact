@@ -278,7 +278,7 @@ private noncomputable def fractionalIdealBasisIndexEquiv (I : (FractionalIdeal (
     rw [← finrank_eq_card_chooseBasisIndex, ← finrank_eq_card_chooseBasisIndex,
       fractionalIdeal_rank])
 
-open FractionalIdeal Units in
+open FractionalIdeal Units AddSubgroup in
 /-- Nested nonzero fractional ideals have finite relative index, and the smaller ideal's norm is that index times the larger ideal's norm. -/
 theorem finiteIndex_and_absNorm_eq_index_mul (Λ M : FractionalIdeal (𝓞 K)⁰ K) (hΛ : Λ ≠ 0) (hM : M ≠ 0)
     (hSublatticeLe : M ≤ Λ) :
@@ -298,7 +298,7 @@ theorem finiteIndex_and_absNorm_eq_index_mul (Λ M : FractionalIdeal (𝓞 K)⁰
     det_basisOfFractionalIdeal_eq_absNorm K sublatticeUnit (fractionalIdealBasisIndexEquiv sublatticeUnit)
   have hrel : (((M : Submodule (𝓞 K) K).toAddSubgroup.relIndex
       (Λ : Submodule (𝓞 K) K).toAddSubgroup : ℕ) : ℚ) = |overlatticeBasis.det bM| :=
-    AddSubgroup.relIndex_eq_abs_det _ _ (fun x hx ↦ hSublatticeLe hx) bM overlatticeBasis
+    relIndex_eq_abs_det _ _ (fun x hx ↦ hSublatticeLe hx) bM overlatticeBasis
       (fractional_ideal_eq_basis_span sublatticeUnit _) (fractional_ideal_eq_basis_span overlatticeUnit _)
   have hmul : absNorm M =
       (((M : Submodule (𝓞 K) K).toAddSubgroup.relIndex
@@ -307,7 +307,7 @@ theorem finiteIndex_and_absNorm_eq_index_mul (Λ M : FractionalIdeal (𝓞 K)⁰
   have hNormNonzeroOrSign : absNorm M ≠ 0 := by
     simpa
   refine ⟨?_, hmul⟩
-  rw [AddSubgroup.finiteIndex_iff]
+  rw [finiteIndex_iff]
   intro h0
   apply hNormNonzeroOrSign
   rw [hmul]
@@ -1009,7 +1009,7 @@ open scoped Classical nonZeroDivisors
 
 variable {K : Type*} [Field K] [NumberField K]
 
-open Module in
+open Module Basis in
 /-- An affine basis change expresses the coordinate Fourier integral through the mixed trace Fourier transform, a phase, and the reciprocal fundamental volume. -/
 theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
     (e : Basis ι ℝ (mixedSpace K)) (g : mixedSpace K → ℂ)
@@ -1022,12 +1022,12 @@ theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
   set c := volume (ZSpan.fundamentalDomain e) with hc
   have h3 : Measure.map φ volume = c⁻¹ • volume := by
     rw [show (volume : Measure (ι → ℝ)) = (Pi.basisFun ℝ ι).addHaar by
-        rw [Basis.addHaar_def, Basis.parallelepiped_basisFun, addHaarMeasure_eq_volume_pi],
-      Basis.map_addHaar, show (Pi.basisFun ℝ ι).map φ.toLinearEquiv = e from
-        Basis.eq_of_apply_eq fun i ↦ by aesop,
+        rw [addHaar_def, parallelepiped_basisFun, addHaarMeasure_eq_volume_pi],
+      map_addHaar, show (Pi.basisFun ℝ ι).map φ.toLinearEquiv = e from
+        eq_of_apply_eq fun i ↦ by aesop,
       show (volume : Measure (mixedSpace K)) = c • e.addHaar by
-        rw [hc, measure_congr (ZSpan.fundamentalDomain_ae_parallelepiped e volume), Basis.addHaar_def,
-          ← Basis.coe_parallelepiped]
+        rw [hc, measure_congr (ZSpan.fundamentalDomain_ae_parallelepiped e volume), addHaar_def,
+          ← coe_parallelepiped]
         exact Measure.addHaarMeasure_unique volume e.parallelepiped,
       smul_smul, ENNReal.inv_mul_cancel (ZSpan.measure_fundamentalDomain_ne_zero e)
         (ZSpan.fundamentalDomain_isBounded e).measure_lt_top.ne, one_smul]
@@ -1046,7 +1046,7 @@ theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
   rw [mul_assoc, ← hG, ← ofReal_inv, ← ENNReal.toReal_inv, ← real_smul, ← h2]
   congr 1
   funext t
-  simp only [G, φ, LinearEquiv.coe_toContinuousLinearEquiv', Basis.equivFun_symm_apply,
+  simp only [G, φ, LinearEquiv.coe_toContinuousLinearEquiv', equivFun_symm_apply,
     mixed_trace_pairing_add_sum_smul, add_sub_cancel_left, hβ, mul_comm]
 
 /-- A field element lies in the trace dual of a nonzero fractional ideal exactly when it is an integer combination of the trace-dual basis. -/
@@ -2037,13 +2037,13 @@ private noncomputable def placeLogCoordinateMatrix : Matrix (InfinitePlace K) (I
     ((1 + replicateCol Unit (fun u ↦ -basePlaceIndicator K u) * replicateRow Unit (relativePlaceMultiplicity K)) *
       diagonal (placeLogDiagonalScale K))
 
-open Matrix in
+open Matrix Finset in
 private theorem one_add_rank_one_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
     (u r x : ι → ℝ) :
     (1 + replicateCol Unit u * replicateRow Unit r) *ᵥ x =
       fun i ↦ x i + u i * (r ⬝ᵥ x) := by
   funext i
-  simp [mulVec, dotProduct, mul_apply, Finset.mul_sum, mul_assoc, add_mul, Finset.sum_add_distrib, one_apply]
+  simp [mulVec, dotProduct, mul_apply, mul_sum, mul_assoc, add_mul, sum_add_distrib, one_apply]
 
 private theorem dot_relative_place_mult_diag (x : InfinitePlace K → ℝ) :
     relativePlaceMultiplicity K ⬝ᵥ (fun u ↦ placeLogDiagonalScale K u * x u) =
@@ -2077,7 +2077,7 @@ private theorem place_log_matrix_mulVec_apply x (v : InfinitePlace K) :
     balancedPlaceLog, h, ↓reduceIte, ↓reduceDIte] <;> ring
 
 
-open Fintype in
+open Fintype Matrix in
 /-- The determinant of the place-log coordinate matrix is the field degree times two to the unit rank divided by two to the complex-place count. -/
 private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).det =
     (Module.finrank ℚ K : ℝ) * 2 ^ rank K / 2 ^ nrComplexPlaces K := by
@@ -2109,8 +2109,8 @@ private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).d
     rw [Finset.prod_congr rfl fun w _ ↦ this w]
     simp [placeLogDiagonalScale]
     simp_all
-  rw [placeLogCoordinateMatrix, Matrix.det_mul, Matrix.det_mul, Matrix.det_one_add_replicateCol_mul_replicateRow,
-    Matrix.det_one_add_replicateCol_mul_replicateRow, Matrix.det_diagonal, h1, h2, h3, hn, hp]
+  rw [placeLogCoordinateMatrix, det_mul, det_mul, det_one_add_replicateCol_mul_replicateRow,
+    det_one_add_replicateCol_mul_replicateRow, det_diagonal, h1, h2, h3, hn, hp]
   grind
 
 private theorem det_place_log_matrix_pos : 0 < (placeLogCoordinateMatrix K).det := by
@@ -2305,24 +2305,24 @@ namespace DedekindZetaComparison
 
 variable {K} [Field K] [NumberField K]
 
-open Finset in
+open Finset Ideal in
 /-- The Dirichlet series with coefficients counting ideals by absolute norm is summable to the right of one. -/
 theorem lSeriesSummable_dedekind_coeff {s} (hs : 1 < s.re) :
-    LSeriesSummable (fun n ↦ (Nat.card {I : Ideal (𝓞 K) // Ideal.absNorm I = n} : ℂ)) s := by
+    LSeriesSummable (fun n ↦ (Nat.card {I : Ideal (𝓞 K) // absNorm I = n} : ℂ)) s := by
   obtain ⟨l, hS⟩ : ∃ l, Filter.Tendsto (fun n : ℕ ↦
-      (∑ k ∈ Icc 1 n, (Nat.card {I : Ideal (𝓞 K) // Ideal.absNorm I = k} : ℝ)) / (n : ℝ))
+      (∑ k ∈ Icc 1 n, (Nat.card {I : Ideal (𝓞 K) // absNorm I = k} : ℝ)) / (n : ℝ))
       Filter.atTop (nhds l) := by
-    refine ⟨_, ((Ideal.tendsto_norm_le_div_atTop₀ K).comp
+    refine ⟨_, ((tendsto_norm_le_div_atTop₀ K).comp
       tendsto_natCast_atTop_atTop).congr fun n ↦ ?_⟩
     simp [Function.comp_apply, ← Nat.cast_sum]
     congr
-    rw [← add_left_inj 1, ← Ideal.card_norm_le_eq_card_norm_le_add_one,
+    rw [← add_left_inj 1, ← card_norm_le_eq_card_norm_le_add_one,
       show Icc 1 n = Ioc 0 n from Icc_succ_left_eq_Ioc _ _,
-      show 1 = Nat.card {I : Ideal (𝓞 K) // Ideal.absNorm I = 0} by
-        simp [Ideal.absNorm_eq_zero_iff],
+      show 1 = Nat.card {I : Ideal (𝓞 K) // absNorm I = 0} by
+        simp [absNorm_eq_zero_iff],
       sum_Ioc_add_eq_sum_Icc n.zero_le,
       ← card_preimage_eq_sum_card_image_eq
-        (fun k _ ↦ Ideal.finite_setOfPred_absNorm_eq k)]
+        (fun k _ ↦ finite_setOfPred_absNorm_eq k)]
     simp [Set.coe_eq_subtype]
   simpa using LSeriesSummable_of_sum_norm_bigO_and_nonneg (by
     have h2 := (hS.isBigO_one ℝ).mul (Asymptotics.isBigO_refl (fun n : ℕ ↦ (n : ℝ)) Filter.atTop)
@@ -2358,12 +2358,12 @@ private theorem exists_torsion_mul_of_span_eq b a
     mixedEmbedding.unitSMul_smul, ← map_mul, hz2]
   simp_all
 
-open Equiv in
+open Equiv Ideal in
 private theorem summable_ideal_absNorm_rpow (σ : ℝ) (hs1 : 1 < σ) :
-    Summable (fun I : Ideal (𝓞 K) ↦ (Ideal.absNorm I : ℝ) ^ (-σ)) := by
+    Summable (fun I : Ideal (𝓞 K) ↦ (absNorm I : ℝ) ^ (-σ)) := by
   have h := DedekindZetaComparison.lSeriesSummable_dedekind_coeff (K := K) (s := (σ : ℂ)) (by simp_all)
   have hr : Summable (fun n : ℕ ↦
-      (Nat.card {I : Ideal (𝓞 K) // Ideal.absNorm I = n} : ℝ) * (n : ℝ) ^ (-σ)) := by
+      (Nat.card {I : Ideal (𝓞 K) // absNorm I = n} : ℝ) * (n : ℝ) ^ (-σ)) := by
     refine h.norm.congr fun n ↦ ?_
     rw [LSeries.norm_term_eq]
     rcases eq_or_ne n 0 with rfl | hn
@@ -2371,15 +2371,15 @@ private theorem summable_ideal_absNorm_rpow (σ : ℝ) (hs1 : 1 < σ) :
     · simp only [hn, ↓reduceIte]
       rw [ofReal_re, norm_natCast, Real.rpow_neg (Nat.cast_nonneg n),
         div_eq_mul_inv]
-  rw [← (sigmaFiberEquiv (fun I ↦ Ideal.absNorm I)).summable_iff]
+  rw [← (sigmaFiberEquiv (fun I ↦ absNorm I)).summable_iff]
   refine (summable_sigma_of_nonneg (fun _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)).mpr
     ⟨fun n ↦ ?_, ?_⟩
-  · have : Finite {I : Ideal (𝓞 K) // Ideal.absNorm I = n} :=
-      (Ideal.finite_setOfPred_absNorm_eq n).to_subtype
+  · have : Finite {I : Ideal (𝓞 K) // absNorm I = n} :=
+      (finite_setOfPred_absNorm_eq n).to_subtype
     exact Summable.of_finite
   · refine hr.congr fun n ↦ ?_
-    have hc : ∀ y : {I : Ideal (𝓞 K) // Ideal.absNorm I = n},
-        (Ideal.absNorm ((sigmaFiberEquiv (fun I ↦ Ideal.absNorm I)) ⟨n, y⟩) :
+    have hc : ∀ y : {I : Ideal (𝓞 K) // absNorm I = n},
+        (absNorm ((sigmaFiberEquiv (fun I ↦ absNorm I)) ⟨n, y⟩) :
           ℝ) ^ (-σ) = (n : ℝ) ^ (-σ) := by simp_all
     rw [tsum_congr hc, tsum_const, nsmul_eq_mul]
 
@@ -2890,7 +2890,7 @@ private abbrev InverseClassIdeals (J : (Frac K)ˣ) :=
 private noncomputable abbrev inverseNormPower (s : ℂ) (I : Ideal (𝓞 K)) : ℂ :=
   ((Ideal.absNorm I : ℂ) ^ s)⁻¹
 
-open Ideal in
+open Ideal LSeries in
 /-- Groups the ideal sum into the norm fibers in the definition of the zeta function. -/
 private theorem hasSum_ideal_norm {s : ℂ} (hs : 1 < s.re) :
     HasSum (fun I : NonzeroIdeal K ↦ inverseNormPower s I.1)
@@ -2902,8 +2902,8 @@ private theorem hasSum_ideal_norm {s : ℂ} (hs : 1 < s.re) :
     (finite_setOfPred_absNorm_eq n).to_subtype
   have hs0 := ne_zero_of_one_lt_re hs
   let c (n : ℕ) : ℂ := Nat.card (Fiber n)
-  have hterm (n : ℕ) : LSeries.term c s n = c n * ((n : ℂ) ^ s)⁻¹ := by
-    rw [LSeries.term_of_ne_zero' hs0, div_eq_mul_inv]
+  have hterm (n : ℕ) : term c s n = c n * ((n : ℂ) ^ s)⁻¹ := by
+    rw [term_of_ne_zero' hs0, div_eq_mul_inv]
   have hfiber (n : ℕ) (I : Fiber n) : f I = ((n : ℂ) ^ s)⁻¹ := by
     aesop
   have hsum : Summable f := by
@@ -2911,7 +2911,7 @@ private theorem hasSum_ideal_norm {s : ℂ} (hs : 1 < s.re) :
     rw [← e.summable_iff]
     refine (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).2 ⟨fun _ ↦ Summable.of_finite, ?_⟩
     refine (DedekindZetaComparison.lSeriesSummable_dedekind_coeff (K := K) hs).norm.congr fun n ↦ ?_
-    change ‖LSeries.term c s n‖ = ∑' I : Fiber n, ‖f I‖
+    change ‖term c s n‖ = ∑' I : Fiber n, ‖f I‖
     simp_rw [hfiber n, tsum_const, nsmul_eq_mul, hterm, norm_mul, c, norm_natCast]
   have h0 (I : Ideal (𝓞 K)) (h : I ∉ NonzeroIdeal K) : f I = 0 := by
     aesop
@@ -2919,21 +2919,21 @@ private theorem hasSum_ideal_norm {s : ℂ} (hs : 1 < s.re) :
     convert hsum.hasSum using 1
     rw [← (hsum.hasSum.tsum_fiberwise (absNorm : Ideal (𝓞 K) → ℕ)).tsum_eq]
     refine tsum_congr fun n ↦ ?_
-    change LSeries.term c s n = ∑' I : Fiber n, f I
+    change term c s n = ∑' I : Fiber n, f I
     simp_rw [hfiber n, tsum_const, nsmul_eq_mul, hterm, c])
 
-open Units in
+open Units FractionalIdeal in
 open FractionalIdeal ClassGroup mixedEmbedding mixedEmbedding.fundamentalCone in
 /-- Cone elements in a fractional ideal correspond to nonzero integral ideals in its inverse
 class, with one choice of torsion unit for each element generating the same principal ideal. -/
 private theorem cone_class_equiv (J : (Frac K)ˣ) :
     ∃ e : InverseClassIdeals J × torsion K ≃
       {x : K // x ∈ ((J : Frac K) : Set K) ∧ mixedEmbedding K x ∈ fundamentalCone K},
-      ∀ p, spanSingleton (𝓞 K)⁰ (e p : K) = (J : Frac K) * (FractionalIdeal.mk0 K p.1.1 : Frac K) := by
+      ∀ p, spanSingleton (𝓞 K)⁰ (e p : K) = (J : Frac K) * (mk0 K p.1.1 : Frac K) := by
   classical
   let C := InverseClassIdeals J
   let A := {x : K // x ∈ ((J : Frac K) : Set K) ∧ mixedEmbedding K x ∈ fundamentalCone K}
-  let P (I : C) : (Frac K)ˣ := J * FractionalIdeal.mk0 K I.1
+  let P (I : C) : (Frac K)ˣ := J * mk0 K I.1
   let span (x : K) := spanSingleton (𝓞 K)⁰ x
   have hsmul (u : (𝓞 K)ˣ) (x : K) :
       mixedEmbedding K (u • x) = u • mixedEmbedding K x := by
@@ -2942,8 +2942,8 @@ private theorem cone_class_equiv (J : (Frac K)ˣ) :
     (spanSingleton_eq_spanSingleton.2 ⟨u, rfl⟩).symm
   have hclass (I : NonzeroIdeal K) :
       ClassGroup.mk0 I = (ClassGroup.mk K J)⁻¹ ↔
-        ∃ x : K, ((J * FractionalIdeal.mk0 K I : (Frac K)ˣ) : Frac K) = span x := by
-    rw [← FractionalIdeal.isPrincipal_iff, ← mk_eq_one_iff, map_mul, mk_mk0, mul_eq_one_iff_eq_inv']
+        ∃ x : K, ((J * mk0 K I : (Frac K)ˣ) : Frac K) = span x := by
+    rw [← isPrincipal_iff, ← mk_eq_one_iff, map_mul, mk_mk0, mul_eq_one_iff_eq_inv']
   have hgen (I : C) : ∃ x : K, mixedEmbedding K x ∈ fundamentalCone K ∧ span x = (P I : Frac K) := by
     obtain ⟨x, hx⟩ := (hclass I.1).1 I.2
     have hx0 := spanSingleton_ne_zero_iff.1 (hx ▸ (P I).ne_zero)
@@ -2999,7 +2999,7 @@ private theorem fractional_absNorm_pos (J : (Frac K)ˣ) :
   Rat.cast_pos.2 (lt_of_le_of_ne (absNorm_nonneg _)
     (Ne.symm (mt absNorm_eq_zero_iff.mp J.ne_zero)))
 
-open FractionalIdeal Units in
+open FractionalIdeal Units Rat in
 /-- Normalizing by the ideal norm leaves a sum depending only on its inverse ideal class. -/
 private theorem normalized_cone_eq_class_sum (J : (Frac K)ˣ) {s : ℂ} (hs : 1 < s.re) :
     (absNorm (J : Frac K) : ℂ) ^ s * fundamentalConeDirichletSum ((J : Frac K) : Set K) (fun _ ↦ 1) s =
@@ -3022,7 +3022,7 @@ private theorem normalized_cone_eq_class_sum (J : (Frac K)ˣ) {s : ℂ} (hs : 1 
   refine tsum_congr fun p ↦ ?_
   have hn := congrArg absNorm (he p)
   rw [absNorm_span_singleton, map_mul, coe_mk0, coeIdeal_absNorm] at hn
-  rw [one_mul, ← Rat.cast_abs, hn, Rat.cast_mul, Rat.cast_natCast, ← ofReal_ratCast, ofReal_mul]
+  rw [one_mul, ← cast_abs, hn, cast_mul, cast_natCast, ← ofReal_ratCast, ofReal_mul]
   rw [mul_cpow_ofReal_nonneg ha.le (Nat.cast_nonneg _), cpow_neg, cpow_neg,
     ← mul_assoc, mul_inv_cancel₀ (cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 ha.ne'))), one_mul, ofReal_natCast]
 
@@ -3061,6 +3061,7 @@ open scoped nonZeroDivisors
 
 local notation "Frac" K => FractionalIdeal (𝓞 K)⁰ K
 
+open Rat in
 /-- Establishes the entire continuation and functional equation ξ(1 - s) = ξ(s) for the completed Dedekind zeta function of every number field. -/
 theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquation := by
   intro K _ _
@@ -3090,10 +3091,10 @@ theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquatio
     change ((absNorm (dual ℤ ℚ (1 : Frac K)) : ℚ) : ℝ) = _
     rw [← inv_inv (dual ℤ ℚ (1 : Frac K)),
       ← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (L := K) (B := 𝓞 K), map_inv₀,
-      coeIdeal_absNorm, absNorm_differentIdeal K, Rat.cast_inv, Rat.cast_natCast, Nat.cast_natAbs, Int.cast_abs]
+      coeIdeal_absNorm, absNorm_differentIdeal K, cast_inv, cast_natCast, Nat.cast_natAbs, Int.cast_abs]
   have hnorm (L : (Frac K)ˣ) : d * a (Jdual L) = (d * a L)⁻¹ := by
     change d * ((absNorm (↑(dualOne * L⁻¹) : Frac K) : ℚ) : ℝ) = _
-    rw [_root_.Units.val_mul, _root_.Units.val_inv_eq_inv_val, map_mul, map_inv₀, Rat.cast_mul, Rat.cast_inv]
+    rw [_root_.Units.val_mul, _root_.Units.val_inv_eq_inv_val, map_mul, map_inv₀, cast_mul, cast_inv]
     grind
   obtain ⟨_, _, hP⟩ := exists_completed_cone_series_pair K
   have hp (c) := hP (J c) (J c) ∅ (fun _ ↦ 1) 1 (J c).ne_zero (J c).ne_zero le_rfl

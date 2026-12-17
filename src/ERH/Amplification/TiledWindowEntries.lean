@@ -215,10 +215,6 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.of_reindexing {w : ShuktaAnaly
 
 namespace ValuationTableReindex
 
-theorem valuation_table_entry_mono {σ} [Fintype σ] [DecidableEq σ] {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ}
-    {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)] {B B' e e' : ℝ}
-    (h : w.HasValuationTableEntry ω S n a β q B e) (hB : B ≤ B') (he : e ≤ e') : w.HasValuationTableEntry ω S n a β q B' e' :=
-  h.mono hB he
 
 /-- Reindexes a valuation-table entry along a bijection between finite channel index types. -/
 theorem hasValuationTableEntry_reindex {σ σ' : Type} [Fintype σ] [DecidableEq σ] [Fintype σ'] [DecidableEq σ'] {w : ShuktaAnalyticData L}

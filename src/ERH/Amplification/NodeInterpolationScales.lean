@@ -633,8 +633,6 @@ def tripleDifferenceVariable (N' : ℕ) : DigitSampleSpace → ℤ := fun o ↦ 
 namespace PrimeWeightDistribution
 variable (ω : PrimeWeightDistribution)
 
-theorem sum_prime_weights_eq_one_of_superset {T : Finset Nat.Primes} (h : ω.S ⊆ T) : ∑ P ∈ T, ω.w P = 1 :=
-  (sum_subset h fun P _ ↦ ω.supp P).symm.trans ω.prime_weights_sum_one
 
 theorem HasSmallExceptionalPrimeWeight.mono {ε ε' : ℝ} {Q Q' : Nat.Primes → Prop} (h : ω.HasSmallExceptionalPrimeWeight ε Q) (hε : ε ≤ ε')
     (hQ : ∀ P ∈ ω.S, Q P → Q' P) : ω.HasSmallExceptionalPrimeWeight ε' Q' := by

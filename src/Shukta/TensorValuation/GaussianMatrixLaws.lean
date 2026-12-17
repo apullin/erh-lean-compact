@@ -268,8 +268,7 @@ theorem exists_ultralimit_of_bounded_dist {S : Type} (𝒰 : Ultrafilter S) (r :
       filter_upwards [eventually_all.2 fun k ↦ eventually_all.2 (hB k)] with σ hσ
       exact ⟨by simp, NNReal.coe_le_coe.1 ((((r σ).matrix_value_le_sum_scalars b a m).trans
         (sum_le_sum fun k _ ↦ sum_le_sum fun i _ ↦ hσ k i)).trans (Real.le_coe_toNNReal _))⟩
-    obtain ⟨x, -, hx⟩ := isCompact_Icc.ultrafilter_le_nhds (𝒰.map _) (le_principal_iff.2 this)
-    aesop
+    exact (isCompact_Icc.ultrafilter_le_nhds' (𝒰.map _) this).imp fun _ => And.right
   choose N hN using @ex
   refine ⟨{ N := N
             zero := fun b a ↦ tendsto_nhds_unique (hN b a 0)
@@ -660,10 +659,9 @@ private theorem mem_closure_of_continuous_pair_maps {α α' β β' γ γ' : Type
     {s : Set (α × α')} {t : Set (β × β')} {u : Set (γ × γ')} {a a' b b'}
     (ha : (a, a') ∈ closure s) (hb : (b, b') ∈ closure t) (f : α → β → γ) (f' : α' → β' → γ')
     (hf : Continuous fun p : α × β ↦ f p.1 p.2) (hf' : Continuous fun p : α' × β' ↦ f' p.1 p.2)
-    (h : ∀ p ∈ s, ∀ q ∈ t, (f p.1 q.1, f' p.2 q.2) ∈ u) : (f a b, f' a' b') ∈ closure u :=
-  map_mem_closure₂ (f := fun p q ↦ (f p.1 q.1, f' p.2 q.2))
-    ((hf.comp (continuous_fst.fst.prodMk continuous_snd.fst)).prodMk
-      (hf'.comp (continuous_fst.snd.prodMk continuous_snd.snd))) ha hb h
+    (h : ∀ p ∈ s, ∀ q ∈ t, (f p.1 q.1, f' p.2 q.2) ∈ u) : (f a b, f' a' b') ∈ closure u := by
+  refine map_mem_closure₂ (f := fun (p : α × α') (q : β × β') => (f p.1 q.1, f' p.2 q.2)) ?_ ha hb h
+  exact (hf.prodMap hf').comp (Homeomorph.prodProdProdComm ..).continuous
 
 section ops
 variable {M : CompleteRelativeRankSystem.{0} ℚ} {κ : Type} [Fintype κ] (t : Matrix κ ι ℚ)
@@ -1178,9 +1176,6 @@ theorem rel_sup_add_rel_inf_le_add (A B A' B' : L) :
 theorem rel_sup_left_le_sum (A A' B : L) : M.rel (A ⊔ A') B ≤ M.rel A B + M.rel A' B := by
   simpa using le_self_add.trans (M.rel_sup_add_rel_inf_le_add A B A' B)
 
-theorem rel_inf_right_le_sum (A B B' : L) : M.rel A (B ⊓ B') ≤ M.rel A B + M.rel A B' := by
-  simpa using le_add_self.trans (M.rel_sup_add_rel_inf_le_add A B A B')
-
 theorem rel_finset_sup_le_sum_to_fixed [OrderBot L] {J : Type*} (s : Finset J) (A : J → L) (B : L) :
     M.rel (s.sup A) B ≤ ∑ j ∈ s, M.rel (A j) B := by
   induction s using Finset.cons_induction with
@@ -1264,22 +1259,29 @@ theorem monotone_shifted_lattice_pair (T : L) (y : ℝ) : Monotone (commonRefine
   Prod.mk_le_mk.2 ⟨sup_le_sup_right (sup_le_sup (h.left_generator_monotone hab) (h.right_generator_monotone (by linarith))) _,
     inf_le_inf_right _ (inf_le_inf (h.left_constraint_monotone hab) (h.right_constraint_monotone (by linarith)))⟩
 
-theorem shift_le_pair_val (T : L) (y a : ℝ) : P (a - t * y) ≤ (commonRefinement P₀ P₁ Q₀ Q₁ B T y a).1 := by
-  have := h.col a (a - y)
-  rwa [show s * a + t * (a - y) = a - t * y by linear_combination a * h.hst] at this
-
-theorem left_grid_index_shift_le {η : ℝ} (hη : 0 ≤ η) {k l : ℕ} (hk : k ≤ l + 1) :
-    l * η ≤ (l + 1 : ℕ) * (η / s) - t * (k * η) := by
-  have ht := h.ht
-  have hk' : (k : ℝ) ≤ l + 1 := by exact_mod_cast hk
-  rw [le_sub_iff_add_le, mul_div_assoc', le_div_iff₀ h.hs]
-  obtain rfl : s = 1 - t := by linarith [h.hst]
-  push_cast
-  nlinarith [mul_nonneg h.hs.le hη, mul_nonneg (mul_nonneg ht.le hη) (sub_nonneg.2 hk'),
-    mul_nonneg (mul_nonneg (mul_nonneg ht.le ht.le) (Nat.cast_nonneg k)) hη]
+theorem left_grid_index_shift_le (T : L) {η : ℝ} (hη : 0 ≤ η) {k l : ℕ} (hk : k ≤ l + 1) :
+    P (l * η) ⊔ (P₀ (l * η) ⊔ B) ≤
+      (commonRefinement P₀ P₁ Q₀ Q₁ B T (k * η) ((l + 1 : ℕ) * (η / s))).1 := by
+  let a := (l + 1 : ℕ) * (η / s)
+  let y := k * η
+  have ha : l * η ≤ a - t * y := by
+    dsimp [a, y]
+    have ht := h.ht
+    have hk' : (k : ℝ) ≤ l + 1 := by exact_mod_cast hk
+    rw [le_sub_iff_add_le, mul_div_assoc', le_div_iff₀ h.hs]
+    obtain rfl : s = 1 - t := by linarith [h.hst]
+    push_cast
+    nlinarith [mul_nonneg h.hs.le hη, mul_nonneg (mul_nonneg ht.le hη) (sub_nonneg.2 hk'),
+      mul_nonneg (mul_nonneg (mul_nonneg ht.le ht.le) (Nat.cast_nonneg k)) hη]
+  have hP := h.col a (a - y)
+  rw [show s * a + t * (a - y) = a - t * y by linear_combination a * h.hst] at hP
+  have hh := h.left_generator_monotone (ha.trans (sub_le_self _ (mul_nonneg h.ht.le (by positivity : 0 ≤ y))))
+  exact sup_le ((h.interp_generator_monotone ha).trans hP) (by dsimp [commonRefinement]; order)
 
 theorem right_grid_index_shift_le {η : ℝ} (hη : 0 ≤ η) {k i q n : ℕ} (hq : t * n ≤ q) (hn : i + q + k ≤ n) :
-    i * (η / s) + t * (k * η) ≤ (i + q : ℕ) * η := by
+    s * (i * (η / s)) + t * (i * (η / s) + k * η) ≤ (i + q : ℕ) * η := by
+  rw [show s * (i * (η / s)) + t * (i * (η / s) + k * η) =
+    i * (η / s) + t * (k * η) by linear_combination i * (η / s) * h.hst]
   have ht := h.ht
   have hn' : (i : ℝ) + q + k ≤ n := by exact_mod_cast hn
   rw [mul_div_assoc', ← le_sub_iff_add_le, div_le_iff₀ h.hs]
@@ -1304,8 +1306,8 @@ theorem gaussian_pair_rel_bound {y a Λ : ℝ} (hy : 0 ≤ y) (h0 : 0 ≤ a) (ha
   simp [commonRefinement]
   rw [M.rel_inf_right_of_le_left (sup_le_sup_right (sup_le_sup (h.left_generator_monotone ha) (h.right_generator_monotone (by linarith))) _),
     M.rel_sup_left_of_le_right _ (le_inf (h.base_le_left_constraint_zero.trans (h.left_constraint_monotone h0)) (h.base_le_right_constraint_zero.trans (h.right_constraint_monotone (by linarith))))]
-  refine (M.rel_sup_left_le_sum _ _ _).trans ((add_le_add (M.rel_inf_right_le_sum _ _ _)
-    (M.rel_inf_right_le_sum _ _ _)).trans ((add_le_add (add_le_add (h.left_pair_rel_eq_exp _ _).le (h.left_right_pair_rel_le_exp _ _))
+  refine (M.rel_sup_left_le_sum _ _ _).trans ((add_le_add (M.dual_isDominated.rel_sup_left_le_sum _ _ _)
+    (M.dual_isDominated.rel_sup_left_le_sum _ _ _)).trans ((add_le_add (add_le_add (h.left_pair_rel_eq_exp _ _).le (h.left_right_pair_rel_le_exp _ _))
     (add_le_add (h.right_left_pair_rel_le_exp _ _) (h.right_pair_rel_eq_exp _ _).le)).trans ?_))
   rw [← ENNReal.ofReal_add, ← ENNReal.ofReal_add, ← ENNReal.ofReal_add]
   · refine ENNReal.ofReal_le_ofReal ?_
@@ -1322,54 +1324,50 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
   have hEtaPos : 0 < η := by positivity
   have hLogarithmicWidthBound : η ≤ 1 := min_le_left _ _
   have hLinearErrorLeThird : v * η ≤ ε / 3 := by
-    have : η ≤ ε / (3 * (v + 1)) := min_le_right _ _
-    rw [le_div_iff₀ (by positivity)] at this
+    have := (le_div_iff₀ (by positivity : 0 < 3 * (v + 1))).1 (min_le_right 1 (ε / (3 * (v + 1))))
     nlinarith
-  obtain ⟨k, hk⟩ := exists_nat_gt (3 * (v + 2 * C) / (ε * η))
-  have hδ : (v + 2 * C) * exp (-(k * η)) ≤ ε / 3 := by
-    have he := mul_le_mul_of_nonneg_right (add_one_le_exp (k * η)) (exp_pos (-(k * η))).le
-    rw [← exp_add, add_neg_cancel, exp_zero] at he
-    rw [div_lt_iff₀ (by positivity)] at hk
-    nlinarith [mul_lt_mul_of_pos_right hk (exp_pos (-(k * η))),
-      mul_le_mul_of_nonneg_left he hε.le, mul_nonneg hε.le (exp_pos (-(k * η))).le]
-  obtain ⟨N, hN⟩ := exists_nat_gt (3 * (2 * k + 3) * (v + (v + 2 * C) * exp (-(k * η))) / ε)
-  have hScalarNeZero : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hN
-  have hPointwiseFormula : v * (1 - η) ≤ v * exp (-η) :=
+  have htend : Filter.Tendsto (fun k : ℕ => (v + 2 * C) * exp (-(k * η))) Filter.atTop (nhds 0) :=
+    (by simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_natCast_atTop_atTop.atTop_mul_const hEtaPos)).const_mul (v + 2 * C)))
+  obtain ⟨k, hδ⟩ := (htend.eventually_lt_const (by positivity : 0 < ε / 3)).exists
+  let r := v + (v + 2 * C) * exp (-(k * η))
+  have hr : 0 ≤ r := by dsimp [r]; positivity
+  obtain ⟨N, hN⟩ := exists_nat_gt (3 * (2 * k + 3) * r / ε)
+  have hN0 : 0 < N := Nat.cast_pos.1 (lt_of_le_of_lt (by positivity) hN)
+  have hv : v * (1 - η) ≤ v * exp (-η) :=
     mul_le_mul_of_nonneg_left (by linarith [add_one_le_exp (-η)]) statusFlagWeight
-  have hRealMeasureMass : (N + 2 * k + 3) / N * (v + (v + 2 * C) * exp (-(k * η))) ≤
-      ε + v * exp (-η) := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hScalarNeZero]
+  have hmass : (N + 2 * k + 3) * r ≤ N * (ε + v * exp (-η)) := by
     rw [div_lt_iff₀ hε] at hN
-    nlinarith
+    have h := mul_le_mul_of_nonneg_left (show r ≤ v * exp (-η) + 2 * ε / 3 by dsimp [r]; linarith)
+      (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
+    linarith only [h, hN]
   have hη := hEtaPos.le
-  have hN0 : 0 < N := by exact_mod_cast hScalarNeZero
   have hs := h.hs
   have ht := h.ht
-  have hGridShiftNonneg : 0 ≤ (k : ℝ) * η := by positivity
-  set r := v + (v + 2 * C) * exp (-(k * η))
+  have hkη : 0 ≤ (k : ℝ) * η := by positivity
   set n := N + 2 * k + 1
   set p := ⌈s * n⌉₊
   set q := ⌈t * n⌉₊
   have hp : s * n ≤ p := Nat.le_ceil _
   have hq : t * n ≤ q := Nat.le_ceil _
   have e : s * n + t * n = n := by rw [← add_mul, h.hst, one_mul]
-  have hpq : n ≤ p + q := by exact_mod_cast (by linarith : (n : ℝ) ≤ p + q)
+  have hpq : n ≤ p + q := by simpa [e] using Nat.ceil_add_le (s * n) (t * n)
   have hpq' : p + q < n + 2 := by
-    have := Nat.ceil_lt_add_one (by positivity : 0 ≤ s * n)
-    have := Nat.ceil_lt_add_one (by positivity : 0 ≤ t * n)
-    exact_mod_cast (by push_cast
-                       linarith : ((p + q : ℕ) : ℝ) < n + 2)
+    exact_mod_cast (show (p : ℝ) + q < n + 2 by
+      linarith [Nat.ceil_lt_add_one (by positivity : 0 ≤ s * n),
+        Nat.ceil_lt_add_one (by positivity : 0 ≤ t * n)])
   set Λ := p * (η / s) + q * (η / t)
+  let T := P₀ Λ ⊔ P₁ Λ ⊔ B
   set f : L × L → ℝ≥0∞ := fun A ↦ M.rel A.1 A.2
   obtain ⟨z, hz, hsum⟩ := exists_chain_merge_sum_le
-    (x := fun i : ℕ ↦ commonRefinement P₀ P₁ Q₀ Q₁ B (P₀ Λ ⊔ P₁ Λ ⊔ B) (k * η) (i * (η / s)))
-    (y := fun j : ℕ ↦ commonRefinement P₁ P₀ Q₁ Q₀ B (P₀ Λ ⊔ P₁ Λ ⊔ B) (k * η) (j * (η / t))) f
+    (x := fun i : ℕ ↦ commonRefinement P₀ P₁ Q₀ Q₁ B T (k * η) (i * (η / s)))
+    (y := fun j : ℕ ↦ commonRefinement P₁ P₀ Q₁ Q₀ B T (k * η) (j * (η / t))) f
     (fun a b ↦ M.rel_sup_add_rel_inf_le_add a.1 a.2 b.1 b.2)
-    (fun i j hij ↦ h.monotone_shifted_lattice_pair _ _ (by gcongr))
-    (fun i j hij ↦ h.symm.monotone_shifted_lattice_pair _ _ (by gcongr))
+    (fun i j hij ↦ h.monotone_shifted_lattice_pair T _ (by gcongr))
+    (fun i j hij ↦ h.symm.monotone_shifted_lattice_pair T _ (by gcongr))
     p q
   obtain ⟨m, hm, hle⟩ := ENNReal.exists_le_of_sum_le (s := Ico (k + 1) (k + 1 + N))
-    (f := f ∘ z) (g := fun _ ↦ .ofReal ((N + 2 * k + 3) / N * r))
+    (f := f ∘ z) (g := fun _ ↦ .ofReal (ε + v * exp (-η)))
     (nonempty_Ico.2 (by omega)) (by
       rw [sum_const, Nat.card_Ico, nsmul_eq_mul, show k + 1 + N - (k + 1) = N by omega]
       calc _ ≤ ∑ m ∈ range (p + q), f (z m) :=
@@ -1379,20 +1377,21 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
           rw [Nat.cast_add, add_mul]
           refine add_le_add ((sum_le_card_nsmul _ _ (.ofReal r) fun i hi ↦ ?_).trans (by simp))
             ((sum_le_card_nsmul _ _ (.ofReal r) fun j hj ↦ ?_).trans (by simp))
-          · exact h.gaussian_pair_rel_bound hGridShiftNonneg (by positivity) (le_add_of_le_of_nonneg (by gcongr; grind) (by positivity))
-          have := h.symm.gaussian_pair_rel_bound (Λ := Λ) hGridShiftNonneg (by positivity : 0 ≤ (j : ℝ) * (η / t))
+          · exact h.gaussian_pair_rel_bound hkη (by positivity) (le_add_of_le_of_nonneg (by gcongr; grind) (by positivity))
+          have := h.symm.gaussian_pair_rel_bound (Λ := Λ) hkη (by positivity : 0 ≤ (j : ℝ) * (η / t))
             (le_add_of_nonneg_of_le (by positivity) (by gcongr; grind))
           grind
         _ ≤ ((N + 2 * k + 3 : ℕ) : ℝ≥0∞) * .ofReal r := by gcongr
-        _ = _ := by
+        _ ≤ _ := by
           rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast,
             ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-          grind)
+          push_cast
+          exact ENNReal.ofReal_le_ofReal hmass)
   simp only [mem_Ico] at hm
   obtain ⟨l, rfl⟩ : ∃ l, m = l + 1 := ⟨m - 1, by omega⟩
   refine ⟨l * η, by positivity, (M.rel_antitone_right _ (sup_le_sup_left (h.mQ (add_le_add le_rfl hLogarithmicWidthBound)) _)).trans
     ((ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).1 (le_trans ?_ (hle.trans
-    ((ENNReal.ofReal_le_ofReal hRealMeasureMass).trans (ENNReal.ofReal_add hε.le (by positivity)).le))))⟩
+    (ENNReal.ofReal_add hε.le (by positivity)).le)))⟩
   have hk : k ≤ l + 1 := by omega
   have hl : l + 1 < p + q := by omega
   have realizeFiltration : ∀ i j : ℕ, s * (i * (η / s)) + t * (j * (η / t)) = (i + j : ℕ) * η := by
@@ -1400,8 +1399,8 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
   set m := (P₀ (l * η) ⊔ B) ⊓ (P₁ (l * η) ⊔ B) with hm
   have low : P (l * η) ⊔ m ≤ (z (l + 1)).1 := by
     refine (Prod.le_def.1 (hz.ge (l + 1) hl (P (l * η) ⊔ m, ⊥)
-      (fun i _ j _ e ↦ Prod.le_def.2 ⟨?_, bot_le⟩) (fun _ ↦ Prod.le_def.2 ⟨?_, bot_le⟩)
-      (fun _ ↦ Prod.le_def.2 ⟨?_, bot_le⟩))).1
+      (fun i _ j _ e ↦ ⟨?_, bot_le⟩) (fun _ ↦ ⟨?_, bot_le⟩)
+      (fun _ ↦ ⟨?_, bot_le⟩))).1
     · have := h.col (i * (η / s)) (j * (η / t))
       rw [realizeFiltration, show i + j = l by omega] at this
       simp only [commonRefinement, Prod.fst_sup, hm]
@@ -1409,42 +1408,30 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
       · have := h.left_generator_monotone hi
         order
       have hj : (l * η : ℝ) ≤ j * (η / t) := by
+        have H := realizeFiltration i j
+        rw [show i + j = l by omega] at H
         by_contra! hc
-        have h7 := realizeFiltration i j
-        rw [show i + j = l by omega] at h7
         linarith [mul_lt_mul_of_pos_left hc ht, mul_le_mul_of_nonneg_left hi hs.le, (by grind : (s + t) * (l * η) = l * η)]
       have := h.right_generator_monotone hj
       order
-    · have h1 := (h.interp_generator_monotone (h.left_grid_index_shift_le hη hk)).trans (h.shift_le_pair_val (P₀ Λ ⊔ P₁ Λ ⊔ B) _ _)
-      have h2 := h.left_grid_index_shift_le hη (Nat.zero_le (l + 1))
-      simp only [commonRefinement, hm, Nat.cast_zero, zero_mul, mul_zero, sub_zero] at h1 h2 ⊢
-      have := h.left_generator_monotone h2
-      order
-    have h1 := (h.interp_generator_monotone (h.symm.left_grid_index_shift_le hη hk)).trans (h.symm.shift_le_pair_val (P₀ Λ ⊔ P₁ Λ ⊔ B) _ _)
-    have h2 := h.symm.left_grid_index_shift_le hη (Nat.zero_le (l + 1))
-    simp only [commonRefinement, hm, Nat.cast_zero, zero_mul, mul_zero, sub_zero] at h1 h2 ⊢
-    have := h.right_generator_monotone h2
-    order
+    · exact (sup_le_sup_left inf_le_left _).trans (h.left_grid_index_shift_le _ hη hk)
+    exact (sup_le_sup_left inf_le_right _).trans (h.symm.left_grid_index_shift_le _ hη hk)
   rw [show -η = l * η - (l * η + η) by ring, ← h.val, ← M.sup m, ← M.sup (P (l * η)), ← M.add le_sup_right le_sup_right, ← sup_assoc,
     M.sup]
   refine M.mono (by simp_all) ?_
   refine (Prod.le_def.1 (hz.le (l + 1) hl (⊤, Q (l * η + η)) (fun i _ j _ e ↦ ?_)
-    (fun i _ e ↦ ?_) (fun j _ e ↦ ?_))).2 <;> refine Prod.le_def.2 ⟨le_top, ?_⟩
+    (fun i _ e ↦ ?_) (fun j _ e ↦ ?_))).2 <;> refine ⟨le_top, ?_⟩
   · have := h.constraint_inf_sup_base_le_interpolate (Λ := Λ) (b := l * η + η) (by positivity) (by positivity)
-      ((realizeFiltration i j).le.trans (le_of_eq (by rw [e]
-                                                      push_cast
-                                                      ring)))
-    simp only [commonRefinement, Prod.snd_inf]
+      ((realizeFiltration i j).trans (by rw [e, Nat.cast_succ, add_mul, one_mul])).le
+    simp only [commonRefinement, Prod.snd_inf, T]
     order
-  · have := h.right_grid_index_shift_le hη hq (by omega : i + q + k ≤ n)
-    rw [e] at this
-    push_cast at this
-    exact h.constraint_inf_sup_base_le_interpolate (by positivity) (by positivity) (by linear_combination this + i * (η / s) * h.hst)
-  have := h.symm.right_grid_index_shift_le hη hp (by omega : j + p + k ≤ n)
-  rw [show j + p = l + 1 by omega] at this
-  push_cast at this
-  have := h.symm.constraint_inf_sup_base_le_interpolate (Λ := Λ) (b := l * η + η) (a' := j * (η / t) + k * η) (by positivity : 0 ≤ (j : ℝ) * (η / t)) (by positivity) (by linear_combination this + j * (η / t) * h.symm.hst)
-  rwa [sup_comm (P₁ Λ)] at this
+  · have H := h.right_grid_index_shift_le hη hq (by omega : i + q + k ≤ n)
+    rw [e, Nat.cast_succ, add_mul, one_mul] at H
+    exact h.constraint_inf_sup_base_le_interpolate (by positivity) (by positivity) H
+  have H := h.symm.right_grid_index_shift_le hη hp (by omega : j + p + k ≤ n)
+  rw [show j + p = l + 1 by omega, Nat.cast_succ, add_mul, one_mul] at H
+  simpa [commonRefinement, T, sup_comm (P₁ Λ)] using
+    h.symm.constraint_inf_sup_base_le_interpolate (Λ := Λ) (by positivity) (by positivity) H
 
 end GaussianInterpolationData
 end Shukta.TensorValuations.GaussianLatticeCalculus
@@ -1465,8 +1452,6 @@ def IsFiniteGeneratorJoin {T : Type} (U : T → L) (S : L) : Prop :=
 
 theorem IsFiniteConstraintMeet.trivialObject {T : Type} (K : T → L) (k : T) : IsFiniteConstraintMeet K (K k) :=
   ⟨Unit, inferInstance, fun _ ↦ k, by simp⟩
-theorem IsFiniteGeneratorJoin.trivialObject {T : Type} (U : T → L) (u : T) : IsFiniteGeneratorJoin U (U u) :=
-  IsFiniteConstraintMeet.trivialObject (L := Lᵒᵈ) U u
 theorem IsFiniteConstraintMeet.meet_closed {T : Type} {K : T → L} {B B' : L} (h : IsFiniteConstraintMeet K B) (h' : IsFiniteConstraintMeet K B') :
     IsFiniteConstraintMeet K (B ⊓ B') := by
   rcases h with ⟨i, _, a, rfl⟩
@@ -1474,9 +1459,8 @@ theorem IsFiniteConstraintMeet.meet_closed {T : Type} {K : T → L} {B B' : L} (
   use i ⊕ j, inferInstance, Sum.elim a b
   rw [← univ_disjSum_univ, inf_disjSum]
   rfl
-theorem IsFiniteGeneratorJoin.join_closed {T : Type} {U : T → L} {S S' : L} (h : IsFiniteGeneratorJoin U S) (h' : IsFiniteGeneratorJoin U S') :
-    IsFiniteGeneratorJoin U (S ⊔ S') :=
-  IsFiniteConstraintMeet.meet_closed (L := Lᵒᵈ) h h'
+theorem IsFiniteGeneratorJoin.join_closed {T : Type} (U : T → L) (u v : T) :
+    IsFiniteGeneratorJoin U (U u ⊔ U v) := ⟨Bool, inferInstance, fun b ↦ if b then u else v, by simp [Fintype.univ_bool]⟩
 
 /-- A relative rank lattice carries Gaussian pair values, convex interpolation inequalities, and compatible height shifts. -/
 structure GaussianRelativeRankLattice (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (L : Type) [Lattice L]
@@ -1529,7 +1513,7 @@ theorem exists_gaussian_interpolation_data (ξ scaleFactorAlt ζ : E) (c c' d : 
     ring_nf
   · intros
     refine' (F.inf_le_interp_constraint _ _ _ _ θ (by grind) _ $
-      join_closed (trivialObject ..) $ trivialObject ..).trans_eq _
+      join_closed ..).trans_eq _
     congr 2
     · module
     linarith
@@ -1604,7 +1588,7 @@ theorem shiftedProjection (ξ scaleFactorAlt : E) (c c' : ℝ) {θ : ℝ} (hθ :
   set P := F.U ⟨_ + _, _⟩
   let S := F.U ⟨ξ, c⟩ ⊔ P
   have hp := ENNReal.half_pos hε.ne'
-  rcases ((F.deep (S := S) (join_closed (trivialObject ..) $ trivialObject ..) hB).eventually_le_const hp).exists with ⟨R, hR⟩
+  rcases ((F.deep (S := S) (join_closed ..) hB).eventually_le_const hp).exists with ⟨R, hR⟩
   rcases lt_iff_exists_real_btwn.mp hp with ⟨_, -, hr, hr'⟩
   rcases F.exists_finite_meet_interpolation_error ξ scaleFactorAlt 0 c c' (-R)
     (show 0 < θ by grind) (by grind) (ofReal_pos.1 hr) with ⟨D, hD, hm⟩
@@ -1626,8 +1610,7 @@ theorem tendsto_rel_interpolated_generator (ξ scaleFactorAlt : E) (c c' : ℝ) 
   have hp : 0 < ε / 3 := by
     aesop
   rcases F.shiftedProjection ξ scaleFactorAlt c c' hθ hB hp with ⟨D, hD, -, h⟩
-  filter_upwards [(F.deep (join_closed (trivialObject _ ⟨ξ, c⟩) $
-    trivialObject _ ⟨scaleFactorAlt, c'⟩) hD).eventually_le_const hp] with R hR
+  filter_upwards [(F.deep (join_closed _ ⟨ξ, c⟩ ⟨scaleFactorAlt, c'⟩) hD).eventually_le_const hp] with R hR
   rw [inf_inf_distrib_right]
   refine' le_trans (F.rel_triangle_le ..) $ le_trans (add_le_add (le_trans (le_add_self.trans (F.rel_sup_add_rel_inf_le_add ..))
     $ add_le_add _ _) h) ε.add_thirds.le
@@ -2357,7 +2340,7 @@ variable {M : SubspaceSystem.{0} ℚ} {ι ι' κ μ : Type} [Fintype ι] [Fintyp
 theorem column_span_from_cols_eq_sup (q : Matrix μ ι ℚ) (q' : Matrix μ ι' ℚ) (U : ι → M.Sub Unit)
     (U' : ι' → M.Sub Unit) :
     componentwiseSubmodule (fromCols q q') (Sum.elim U U') = componentwiseSubmodule q U ⊔ componentwiseSubmodule q' U' :=
-  RelativeRankRealizations.column_span_from_cols_eq_sup q q' U U'
+  RelativeRankRealizations.column_span_from_cols_eq_sup ..
 
 theorem column_span_one_eq_row_constraint [DecidableEq κ] (K : κ → M.Sub Unit) :
     componentwiseSubmodule (1 : Matrix κ κ ℚ) K = replicateSubspace (1 : Matrix κ κ ℚ) K := by
@@ -2390,24 +2373,6 @@ def columnGeneratorPresentation (R : Type) (a : C) : FilteredMatrixPresentation 
 open Classical in
 /-- This presentation has constant output and selects the given row for its constraint. -/
 def rowConstraintPresentation (C : Type) (b : R) : FilteredMatrixPresentation C R := ⟨fun _ ↦ 1, of fun k _ ↦ if k = b then 1 else 0⟩
-
-theorem monotone_column_generator_presentation : Monotone (columnGeneratorPresentation R : C → FilteredMatrixPresentation C R) := by
-  classical
-  intro a a' h
-  refine ⟨single a' a 1, 0, fun c' c hc ↦ by simp_all [single_apply], fun _ _ hg ↦ by simp at hg,
-    ?_, by simp [columnGeneratorPresentation]⟩
-  ext c
-  simp [columnGeneratorPresentation, vecMul, dotProduct, single_apply, ite_and]
-  grind
-
-theorem monotone_row_constraint_presentation : Monotone (rowConstraintPresentation C : R → FilteredMatrixPresentation C R) := by
-  classical
-  intro b b' h
-  refine ⟨1, single b' b 1, fun c' c hc ↦ by simp_all [one_apply],
-    fun e' e he ↦ by simp_all [single_apply], by simp [rowConstraintPresentation], ?_⟩
-  ext k c
-  simp [rowConstraintPresentation, mul_apply, single_apply, one_apply]
-  grind
 
 section
 variable [DecidableEq κ] (a : ι → C) (b : κ → R) (t : Matrix κ ι ℚ)
@@ -2469,8 +2434,20 @@ theorem nonempty_realization_finite_labels : Nonempty (MatrixValueRealization r)
       RankedSubspaceSystem.subspaceRank (componentwiseSubmodule q (U ∘ τ)) = presentationRank r τ q := by
     rw [componentwiseSubmodule, Finset.sup_univ_eq_iSup]
     exact hM τ q
-  refine ⟨⟨M.toCompleteRelativeRankSystem, U ∘ columnGeneratorPresentation R, U ∘ rowConstraintPresentation C, hU.comp monotone_column_generator_presentation, hU.comp monotone_row_constraint_presentation,
+  refine ⟨⟨M.toCompleteRelativeRankSystem, U ∘ columnGeneratorPresentation R, U ∘ rowConstraintPresentation C, hU.comp ?_, hU.comp ?_,
     fun a b p q ↦ ?_⟩⟩
+  · intro a a' h
+    refine ⟨single a' a 1, 0, fun c' c hc ↦ by simp_all [single_apply], fun _ _ hg ↦ by simp at hg,
+      ?_, by simp [columnGeneratorPresentation]⟩
+    ext c
+    simp [columnGeneratorPresentation, vecMul, dotProduct, single_apply, ite_and]
+    grind
+  · intro b b' h
+    refine ⟨1, single b' b 1, fun c' c hc ↦ by simp_all [one_apply],
+      fun e' e he ↦ by simp_all [single_apply], by simp [rowConstraintPresentation], ?_⟩
+    ext k c
+    simp [rowConstraintPresentation, mul_apply, single_apply, one_apply]
+    grind
   simp only [Function.comp_assoc]
   have e : ∀ K : _ → M.Sub Unit, replicateSubspace p K = (componentwiseSubmodule 1 K).pullbackTensorValuation p := fun K ↦ by
     apply SubspaceSystem.Sub.subspace_eq_of_mem_iff
@@ -2570,11 +2547,6 @@ section
 section len
 variable {M : CompleteRelativeRankSystem.{0} ℚ}
 
-theorem rel_add_eq_sup_add_inf {A B K : M.toSubspaceSystem.Sub Unit} (hA : K ≤ A) (hB : K ≤ B) :
-    M.rel (A ⊔ B) K + M.rel (A ⊓ B) K = M.rel A K + M.rel B K := by
-  simpa [GaussianLatticeCalculus.subspaceLatticeRelativeRank] using
-    (GaussianLatticeCalculus.subspaceLatticeRelativeRank M).rel_sup_add_rel_inf_of_le hA hB
-
 variable {A B S T : M.toSubspaceSystem.Sub Unit} (W : FiniteFiltrationAssembly M A B)
 
 theorem read_inf_of_interval (hS : B ≤ S) (hS' : S ≤ A) (hT : B ≤ T) (hT' : T ≤ A) :
@@ -2659,16 +2631,13 @@ theorem opposite_tails_add_le_one (e : E) {b b' : ℝ} (hb : b' < b) : tailEnvel
   have hi : ρ.selectedGradedLayers e b ⟨0, 0⟩ ⊓ ρ.selectedGradedLayers (-e) (-b') ⟨0, 0⟩ ≤ ρ.K ⟨0, 0⟩ := by
     simpa using h.opposite_layer_sup_inf_le_base ρ e hb (fun _ : Unit ↦ ⟨0, 0⟩) fun _ : Unit ↦ ⟨0, 0⟩
   erw [← ENNReal.ofReal_le_ofReal_iff zero_le_one, ENNReal.ofReal_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg,
-    ofReal_tail_envelope_eq_rel h, ofReal_tail_envelope_eq_rel h, ← rel_add_eq_sup_add_inf
-      (base_le_origin_directional_layer ρ ..) (base_le_origin_directional_layer ρ ..), ρ.M.rel_eq_zero_of_le hi, add_zero,
+    ofReal_tail_envelope_eq_rel h, ofReal_tail_envelope_eq_rel h,
+    ρ.M.toRelativeRankSubspaceSystem.rel_add_eq_sup_add_inf
+      (base_le_origin_directional_layer ρ ..) (base_le_origin_directional_layer ρ ..),
+    sup_idem, inf_idem, ρ.M.rel_eq_zero_of_le hi, add_zero,
     ENNReal.ofReal_one, ← normalized_base_interval_rel_eq_one h ρ]
   exact ρ.M.rel_le_rel_of_left_le (sup_le (IsGaussianMatrixValue.selected_layer_le_generator ρ ..)
     (IsGaussianMatrixValue.selected_layer_le_generator ρ ..)) _
-
-theorem one_sub_tail_le_exp (e : E) (b : ℝ) : 1 - tailEnvelope ρ e b ≤ Real.exp (‖e‖ ^ 2 / 2) * Real.exp b := by
-  have := tail_bound_of_integral_comparison h ρ (-e) (-b)
-  rw [norm_neg, neg_neg] at this
-  linarith [one_le_opposite_tails_add h ρ e b]
 
 variable {ρ} (W : HasCompatibleProfile ρ)
 
@@ -2681,9 +2650,8 @@ theorem read_layer_val_eq_tail_envelope (e : E) (b : ℝ) : val (W.read Unit (ρ
 
 theorem is_filtration_of_projector_weights (e : E) : IsValuedFiltration fun b => W.read Unit (ρ.selectedGradedLayers e b ⟨0, 0⟩) := by
   have t : FiltrationConstructions.HasIntegrableWeightedTail (fun a ↦ Real.exp (-a)) :=
-    ⟨Real.tendsto_exp_atBot.comp tendsto_neg_atTop_atBot, by
-      refine IntegrableOn.congr_fun (Real.GammaIntegral_convergent two_pos) (fun a _ ↦ ?_) measurableSet_Ioi
-      simp [show (2 : ℝ) - 1 = 1 by norm_num, mul_comm]⟩
+    ⟨Real.tendsto_exp_neg_atTop_nhds_zero, by
+      simpa only [show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, mul_comm] using Real.GammaIntegral_convergent two_pos⟩
   have u := t.const_mul_of_profile_bound (Real.exp (‖e‖ ^ 2 / 2))
   refine FiltrationConstructions.is_filtration_of_weighted_tail_bounds
     (fun _ _ hb ↦ (W.read Unit).mono (ρ.restriction_mono_parameters _ _ le_rfl hb))
@@ -2700,7 +2668,11 @@ theorem is_filtration_of_projector_weights (e : E) : IsValuedFiltration fun b =>
     exact W.N.rel_eq_zero_of_le (hW.trans_le (iInf₂_le b' hb'))
   · rw [read_layer_val_eq_tail_envelope]; exact tail_bound_of_integral_comparison h ρ e a
   · rw [read_layer_val_eq_tail_envelope, normalized_read_total_val_eq_one h]
-    exact one_sub_tail_le_exp h ρ e (-a)
+    have := tail_bound_of_integral_comparison h ρ (-e) a
+    rw [norm_neg] at this
+    have H := one_le_opposite_tails_add h ρ e (-a)
+    rw [neg_neg] at H
+    linarith
 
 def exists_level_extension_gadget (e : E) : ValuedFiltration (W.N.Sub Unit) := ValuedFiltration.ofSubspaceFamily _ (is_filtration_of_projector_weights h W e)
 
@@ -2728,21 +2700,9 @@ private theorem divisor_pair_weight_eq_indicator (c b : ℝ) :
     divisorPairWeight c b = (Ici b).indicator fun _ => ENNReal.ofReal (Real.exp c) := by
   ext x; simp [divisorPairWeight, indicator_apply]
 
-theorem measurable_evaluation_profile (B : Finset ℝ) : Measurable (prefixAggregate φ B) :=
-  Monotone.measurable fun _ _ h => Finset.sup_mono_fun fun b _ => by
-    unfold divisorPairWeight; split_ifs <;> first | exact zero_le | exact le_rfl | linarith
-
-/-- Integrating the exponential of a continuous function is bounded by the supremum of integrals of its finite rational prefix approximants. -/
-theorem lintegral_exp_le_sup_rational_prefix (hφ : Continuous φ) (μ : Measure ℝ) :
-    ∫⁻ x, ENNReal.ofReal (Real.exp (φ x)) ∂μ ≤
-      ⨆ t : Finset ℚ, ∫⁻ x, prefixAggregate φ (t.image (↑)) x ∂μ := by
-  calc _ ≤ ∫⁻ x, ⨆ t : Finset ℚ, prefixAggregate φ (t.image (↑)) x ∂μ := lintegral_mono fun x ↦ by
-        obtain ⟨u, -, hu, lim⟩ := Real.exists_seq_rat_strictMono_tendsto x
-        exact le_of_tendsto'
-          (((ENNReal.continuous_ofReal.comp (Real.continuous_exp.comp hφ)).tendsto x).comp lim)
-          fun n ↦ le_iSup_of_le {u n} (by simp [prefixAggregate, divisorPairWeight, (hu n).le])
-    _ = _ := lintegral_iSup_directed_of_measurable (fun _ ↦ measurable_evaluation_profile _)
-        (Monotone.directed_le fun _ _ h _ ↦ Finset.sup_mono (Finset.image_subset_image h))
+theorem measurable_evaluation_profile (B : Finset ℝ) : Measurable (prefixAggregate φ B) := Monotone.measurable fun _ _ h => Finset.sup_mono_fun fun b _ => by
+    unfold divisorPairWeight
+    split_ifs <;> simp_all <;> order
 
 end prefixAggregate
 
@@ -2768,50 +2728,70 @@ theorem finite_layer_join_rel_eq_lintegral (hφ : Monotone φ) (e : E) (B : Fins
   | insert b B hlt ih =>
     rcases B.eq_empty_or_nonempty with rfl | hs
     · simpa [finiteLayerJoin, prefixAggregate, ρ.M.rel_sup_right_eq] using layer_rel_eq_lintegral_step h W e b (φ b)
-    obtain ⟨b', hb', last⟩ := B.exists_max_image id hs
-    simp only [id] at last
-    have hb := (hlt b' hb').le
-    have H := rel_add_eq_sup_add_inf (base_le_origin_directional_layer ρ e b ⟨0, φ b⟩)
-      (show ρ.K ⟨0, 0⟩ ≤ finiteLayerJoin ρ e φ B from le_sup_right)
-    have meet : ρ.selectedGradedLayers e b ⟨0, φ b⟩ ⊓ finiteLayerJoin ρ e φ B = ρ.selectedGradedLayers e b ⟨0, φ b'⟩ :=
-      le_antisymm ((h.layer_inf_generator_le_rebased_layer ρ e b _ _).trans' (inf_le_inf_left _ (sup_le (Finset.sup_le
-        fun c hc ↦ (ρ.restriction_mono_parameters _ _ (hφ (last c hc)) le_rfl).trans (IsGaussianMatrixValue.selected_layer_le_generator ρ e c ⟨0, φ b'⟩))
-          le_sup_right)))
-        (le_inf (ρ.restriction_mono_parameters _ _ (hφ hb) le_rfl)
-          ((ρ.restriction_mono_parameters _ _ le_rfl hb).trans (le_sup_of_le_left (Finset.le_sup (f := fun x ↦ ρ.selectedGradedLayers e x ⟨0, φ x⟩) hb'))))
-    rw [meet,
-      layer_rel_eq_lintegral_step h W, layer_rel_eq_lintegral_step h W, ih] at H
+    obtain ⟨m, hm, hmax⟩ := B.exists_max_image id hs
+    simp only [id] at hmax
+    have hmb := (hlt m hm).le
+    let L t c := ρ.selectedGradedLayers e t ⟨0, c⟩
+    let J := finiteLayerJoin ρ e φ B
+    have hb : ρ.K ⟨0, 0⟩ ≤ J := le_sup_right
+    have H := (ρ.M.toRelativeRankSubspaceSystem.rel_add_eq_sup_add_inf
+      (base_le_origin_directional_layer ρ e b ⟨0, φ b⟩) hb).symm
+    simp only [sup_idem, inf_idem] at H
+    have meet : L b (φ b) ⊓ J = L b (φ m) := by
+      apply le_antisymm
+      · refine ((h.layer_inf_generator_le_rebased_layer ρ e b _ _).trans' (inf_le_inf_left _ (sup_le (Finset.sup_le
+          fun c hc => ?_) le_sup_right)))
+        exact (ρ.restriction_mono_parameters _ _ (hφ (hmax c hc)) le_rfl).trans
+          (IsGaussianMatrixValue.selected_layer_le_generator ρ e c ⟨0, φ m⟩)
+      · exact le_inf (ρ.restriction_mono_parameters _ _ (hφ hmb) le_rfl)
+          ((ρ.restriction_mono_parameters _ _ le_rfl hmb).trans
+            (le_sup_of_le_left (Finset.le_sup (f := fun x => L x (φ x)) hm)))
+    change ρ.M.rel (L b (φ b) ⊔ J) _ + ρ.M.rel (L b (φ b) ⊓ J) _ = _ at H
+    rw [meet, layer_rel_eq_lintegral_step h W, layer_rel_eq_lintegral_step h W, ih] at H
     rw [finiteLayerJoin, Finset.sup_insert, sup_assoc]
     refine (ENNReal.add_left_inj ?_).1 (H.trans ?_)
-    · rw [← layer_rel_eq_lintegral_step h W]; exact IsGaussianMatrixValue.selected_layer_rel_ne_top ρ _ _ _ le_rfl
+    · rw [← layer_rel_eq_lintegral_step h W]
+      exact IsGaussianMatrixValue.selected_layer_rel_ne_top ρ _ _ _ le_rfl
     rw [← lintegral_add_left (by rw [divisor_pair_weight_eq_indicator]; exact measurable_const.indicator measurableSet_Ici),
       ← lintegral_add_left (measurable_evaluation_profile _)]
-    exact lintegral_congr fun x ↦ by
-      have key : divisorPairWeight (φ b) b x ⊓ prefixAggregate φ B x = divisorPairWeight (φ b') b x := by
-        unfold divisorPairWeight; split_ifs with hx
-        · have hs : prefixAggregate φ B x = ENNReal.ofReal (Real.exp (φ b')) := le_antisymm
-            (Finset.sup_le fun c hc ↦ by
-              rw [divisorPairWeight, ite_eq_left ((last c hc).trans (hb.trans hx))]; gcongr; exact hφ (last c hc))
-            ((ite_eq_left (hb.trans hx)).symm.trans_le (Finset.le_sup (f := fun c ↦ divisorPairWeight (φ c) c x) hb'))
-          rw [hs, inf_eq_right]; gcongr; exact hφ hb
-        · exact inf_le_left.antisymm zero_le
-      rw [← key]; unfold prefixAggregate; rw [Finset.sup_insert]; exact (max_add_min _ _).symm
+    refine lintegral_congr fun x => ?_
+    rw [← max_add_min (divisorPairWeight (φ b) b x) (prefixAggregate φ B x)]
+    simp only [prefixAggregate, Finset.sup_insert]
+    congr 1
+    change min (divisorPairWeight (φ b) b x) (prefixAggregate φ B x) = _
+    by_cases hx : b ≤ x
+    · have hm' := hmb.trans hx
+      have e : prefixAggregate φ B x = divisorPairWeight (φ m) m x :=
+        (Finset.sup_le fun a ha => by
+          simp [divisorPairWeight, (hmax a ha).trans hm', hm',
+            ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hφ (hmax a ha)))]).antisymm (Finset.le_sup (f := fun a => divisorPairWeight (φ a) a x) hm)
+      rw [e]
+      simp [divisorPairWeight, hx, hm', min_eq_right (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hφ hmb)))]
+    · simp [divisorPairWeight, hx]
 
 /-- A subspace approximated by finite directional layer joins has relative rank equal to the integral of the exponential profile. -/
 theorem rel_eq_lintegral_of_layer_approx (hφ : Monotone φ) (hφ' : Continuous φ) (e : E) {T : ρ.Sub Unit}
     (hK : ρ.K ⟨0, 0⟩ ≤ T) (below : ∀ b, ρ.selectedGradedLayers e b ⟨0, φ b⟩ ≤ T)
     (span : ∀ ε > (0 : ℝ≥0∞), ∃ B, ρ.M.rel T (finiteLayerJoin ρ e φ B) ≤ ε) :
     ρ.M.rel T (ρ.K ⟨0, 0⟩) = ∫⁻ x, ENNReal.ofReal (Real.exp (φ x)) ∂(exists_level_extension_gadget h W e).slopeMeasure := by
-  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
-    ((lintegral_exp_le_sup_rational_prefix hφ' _).trans (iSup_le fun t ↦ ?_))
+  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) ?_
   · obtain ⟨B, hB⟩ := span ε (ENNReal.coe_pos.2 hε)
     rw [add_comm]
     exact (ρ.M.rel_triangle_bound ..).trans (add_le_add hB
       ((finite_layer_join_rel_eq_lintegral h W hφ e B).trans_le (lintegral_mono fun x ↦ Finset.sup_le fun b _ ↦ by
         unfold divisorPairWeight; split_ifs with hb
         exacts [ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hφ hb)), zero_le])))
-  · rw [← finite_layer_join_rel_eq_lintegral h W hφ]
-    exact ρ.M.rel_le_rel_of_left_le (sup_le (Finset.sup_le fun b _ ↦ below b) hK) _
+  · let μ := (exists_level_extension_gadget h W e).slopeMeasure
+    calc _ ≤ ∫⁻ x, ⨆ t : Finset ℚ, prefixAggregate φ (t.image (↑)) x ∂μ := lintegral_mono fun x => by
+          obtain ⟨u, -, hu, lim⟩ := Real.exists_seq_rat_strictMono_tendsto x
+          exact le_of_tendsto'
+            (((ENNReal.continuous_ofReal.comp (Real.continuous_exp.comp hφ')).tendsto x).comp lim)
+            fun n => le_iSup_of_le {u n} (by simp [prefixAggregate, divisorPairWeight, (hu n).le])
+      _ = _ := lintegral_iSup_directed_of_measurable (fun _ => measurable_evaluation_profile _)
+          (Monotone.directed_le fun _ _ h _ => Finset.sup_mono (Finset.image_subset_image h))
+      _ ≤ _ := iSup_le fun t => by
+          rw [← finite_layer_join_rel_eq_lintegral h W hφ]
+          exact ρ.M.rel_le_rel_of_left_le (sup_le (Finset.sup_le fun b _ => below b) hK) _
 
 /-- The relative rank of the join of two tagged generators is the spectral exponential integral of the maximum of their shifted weights. -/
 theorem rel_sup_generators_eq_max_integral (ξ : E) (β β' : ℝ) : ρ.M.rel (ρ.U ⟨ξ, β⟩ ⊔ ρ.U ⟨0, β'⟩) (ρ.K ⟨0, 0⟩) =
@@ -2829,7 +2809,8 @@ theorem rel_sup_generators_eq_max_integral (ξ : E) (β β' : ℝ) : ρ.M.rel (�
   obtain ⟨t, ht⟩ := (h.selected_layer_decay ρ 0 (-ξ) β' (ENNReal.half_pos hε.ne')).exists
   refine ⟨insert (-t) B, ?_⟩
   rw [sup_assoc, ← ENNReal.add_halves ε, ← h.selected_graded_layers_sup ρ ξ (-t), neg_neg]
-  have H {z} (hz : z ∈ insert (-t) B) := Finset.le_sup (s := insert (-t) B) (f := fun x ↦ ρ.selectedGradedLayers ξ x ⟨0, max (x + β) β'⟩) hz
+  let A b := ρ.selectedGradedLayers ξ b ⟨0, max (b + β) β'⟩
+  have H {z} (hz : z ∈ insert (-t) B) := Finset.le_sup (f := A) hz
   refine (le_self_add.trans (ρ.M.rel_sup_add_rel_inf_le ..)).trans (add_le_add ((ρ.M.rel_le_rel_of_right_ge _ (sup_le
     (Finset.sup_le fun b hb ↦ ?_) le_sup_right)).trans hB) ((ρ.M.rel_sup_eq_of_le ?_ _).trans_le ((ρ.M.rel_le_rel_of_right_ge _ le_sup_right).trans ht)))
   · exact (ρ.restriction_mono_parameters _ _ (le_max_of_le_left (add_comm β b).le) le_rfl).trans
@@ -2856,27 +2837,19 @@ theorem joint_spectral_measure_pos_smul (ξ η : E) {s t : ℝ} (hs : 0 < s) (ht
   refine ValuedFiltration.joint_slope_measure_eq_of_rectangle _ _ fun a b ↦ ?_
   rw [map_measureReal_apply (by fun_prop) (measurableSet_Ici.prod measurableSet_Ici),
     spectral_step_pos_smul h W ξ hs, spectral_step_pos_smul h W η ht, ← ValuedFiltration.joint_slope_real_Ici_prod_Ici]
-  congr 1
-  ext p
-  simp [Prod.le_def, div_le_iff₀' hs, div_le_iff₀' ht]
+  rw [← Set.prod_preimage_eq, Set.preimage_const_mul_Ici₀ _ hs, Set.preimage_const_mul_Ici₀ _ ht]
 
 theorem spectral_measure_pos_smul (e : E) {y : ℝ} (hy : 0 < y) :
     (exists_level_extension_gadget h W (y • e)).slopeMeasure = (exists_level_extension_gadget h W e).slopeMeasure.map (y * ·) := by
   refine ValuedFiltration.slope_measure_eq_of_real_Ici _ fun a ↦ ?_
   rw [map_measureReal_apply (by fun_prop) measurableSet_Ici, spectral_step_pos_smul h W e hy,
-    ← ValuedFiltration.slope_measure_real_Ici]
-  congr 1
-  ext x
-  simp [div_le_iff₀' hy]
+    ← ValuedFiltration.slope_measure_real_Ici, Set.preimage_const_mul_Ici₀ _ hy]
 
 theorem spectral_measure_neg_eq_map_neg (e : E) : (exists_level_extension_gadget h W (-e)).slopeMeasure = (exists_level_extension_gadget h W e).slopeMeasure.map fun x => -x := by
   have low b := congrArg (1 - ·) (layer_measure_Ici_eq_tail h W e b)
   simp_rw [← probReal_compl_eq_one_sub measurableSet_Ici, compl_Ici] at low
-  have pre : ∀ c, (fun x : ℝ ↦ -x) ⁻¹' Ici c = Iic (-c) := fun c ↦ by
-    ext x
-    simp
   apply measure_real_eq_of_upper_tail_le <;> intro c c' hc <;>
-    rw [map_measureReal_apply measurable_neg measurableSet_Ici, pre, layer_measure_Ici_eq_tail]
+    rw [map_measureReal_apply measurable_neg measurableSet_Ici, neg_preimage, neg_Ici, layer_measure_Ici_eq_tail]
   · refine le_trans ?_ (measureReal_mono Iio_subset_Iic_self)
     rw [low, le_sub_iff_add_le']
     simpa using opposite_tails_add_le_one h ρ e (neg_lt_neg hc)
@@ -2888,24 +2861,22 @@ theorem spectral_measure_neg_eq_map_neg (e : E) : (exists_level_extension_gadget
 theorem lintegral_exp_mul_spectral_measure (e : E) (t : ℝ) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (t * x)) ∂(exists_level_extension_gadget h W e).slopeMeasure =
       ENNReal.ofReal (Real.exp ((t * ‖e‖) ^ 2 / 2)) := by
-  have pos : ∀ e : E, ∀ t > (0 : ℝ), ∫⁻ x, ENNReal.ofReal (Real.exp (t * x)) ∂(exists_level_extension_gadget h W e).slopeMeasure =
-      ENNReal.ofReal (Real.exp ((t * ‖e‖) ^ 2 / 2)) := fun e t ht ↦ by
-    have key := rel_eq_lintegral_of_layer_approx h W (φ := fun x ↦ 0 + x) (monotone_id.const_add 0)
-      (by fun_prop) (t • e) le_sup_right (fun b ↦ origin_layer_le_shifted_generator ρ _ b 0) fun ε hε ↦ by
-        obtain ⟨B, hB⟩ := h.exists_finite_layers_approx_generator ρ (t • e) 0 hε
-        refine ⟨B, ?_⟩
-        rw [finiteLayerJoin, sup_comm, ρ.M.rel_sup_eq_of_le le_sup_right]
-        exact hB
-    rw [rel_generator_sup_base_eq_gaussian h, spectral_measure_pos_smul h W e ht,
-      lintegral_map (by fun_prop) (by fun_prop), norm_smul, Real.norm_of_nonneg ht.le] at key
-    simpa using key.symm
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · have := pos (-e) (-t) (neg_pos.2 ht)
-    rw [spectral_measure_neg_eq_map_neg, lintegral_map (by fun_prop) (by fun_prop), norm_neg, neg_mul,
-      neg_sq] at this
-    simpa using this
-  · simp
-  · exact pos e t ht
+  wlog ht : 0 < t generalizing e t
+  · rcases (le_of_not_gt ht).lt_or_eq with hn | rfl
+    · have H := this (-e) (-t) (neg_pos.2 hn)
+      rw [spectral_measure_neg_eq_map_neg, lintegral_map (by fun_prop) (by fun_prop), norm_neg, neg_mul,
+        neg_sq] at H
+      simpa using H
+    · simp
+  have key := rel_eq_lintegral_of_layer_approx h W (φ := fun x ↦ 0 + x) (monotone_id.const_add 0)
+    (by fun_prop) (t • e) le_sup_right (fun b ↦ origin_layer_le_shifted_generator ρ _ b 0) fun ε hε ↦ by
+      obtain ⟨B, hB⟩ := h.exists_finite_layers_approx_generator ρ (t • e) 0 hε
+      refine ⟨B, ?_⟩
+      rw [finiteLayerJoin, sup_comm, ρ.M.rel_sup_eq_of_le le_sup_right]
+      exact hB
+  rw [rel_generator_sup_base_eq_gaussian h, spectral_measure_pos_smul h W e ht,
+    lintegral_map (by fun_prop) (by fun_prop), norm_smul, Real.norm_of_nonneg ht.le] at key
+  simpa using key.symm
 
 theorem integrable_exp_spectral_measure (e : E) (t : ℝ) :
     Integrable (fun x => Real.exp (t * x)) (exists_level_extension_gadget h W e).slopeMeasure :=
@@ -2923,15 +2894,10 @@ theorem spectral_measure_eq_scaled_gaussian (e : E) : (exists_level_extension_ga
     (Y := (‖e‖ * ·)) measurable_id (by fun_prop) (integrable_exp_spectral_measure h W e) (by
       ext t
       simp only [mgf, id, ← mul_assoc, integral_exp_mul_spectral_measure, standard_gaussian_mgf_eq])
-  rwa [Measure.map_id] at this
-
-theorem spectral_filtration_mean_zero (e : E) : (exists_level_extension_gadget h W e).slopeMoment = 0 := by
-  rw [ValuedFiltration.slopeMoment, spectral_measure_eq_scaled_gaussian, integral_map (by fun_prop) (by fun_prop), integral_const_mul,
-    integral_id_gaussianReal, mul_zero]
+  simpa using this
 
 theorem spectral_steps_inf_eq_read_inf (ξ η : E) (a b : ℝ) : (exists_level_extension_gadget h W ξ).step a ⊓ (exists_level_extension_gadget h W η).step b =
-    W.read Unit (ρ.selectedGradedLayers ξ a ⟨0, 0⟩ ⊓ ρ.selectedGradedLayers η b ⟨0, 0⟩) := by
-  exact (read_inf_of_interval W (base_le_origin_directional_layer ρ ..) (IsGaussianMatrixValue.selected_layer_le_generator ρ ..)
+    W.read Unit (ρ.selectedGradedLayers ξ a ⟨0, 0⟩ ⊓ ρ.selectedGradedLayers η b ⟨0, 0⟩) := (read_inf_of_interval W (base_le_origin_directional_layer ρ ..) (IsGaussianMatrixValue.selected_layer_le_generator ρ ..)
     (base_le_origin_directional_layer ρ ..) (IsGaussianMatrixValue.selected_layer_le_generator ρ ..)).symm
 
 /-- The spectral measure in the sum direction is the pushforward of the joint measure by addition. -/
@@ -2945,7 +2911,8 @@ theorem spectral_measure_add_eq_map_joint (ξ η : E) :
       rw [upperRayWithBot, smul_add, mul_add, ← add_assoc, ← sub_sub, inf_comm]
       exact le_trans (inf_le_inf_left _ (RelativeRankRealizations.cut_le_defining_term ρ _ _ _ _ hy))
         (le_trans (h.layer_inf_generator_le_rebased_layer ρ ..) (RelativeRankRealizations.cut_le_defining_term ρ _ _ _ _ hy)))
-    (by simp [spectral_filtration_mean_zero])
+    (by simp [ValuedFiltration.slopeMoment, spectral_measure_eq_scaled_gaussian h W,
+      gaussianReal_map_const_mul, integral_id_gaussianReal])
 
 /-- The joint directional law is bivariate Gaussian with the specified covariance factorization. -/
 theorem joint_spectral_measure_eq_gaussian (ξ η : E) {p q s : ℝ} (hp : p ^ 2 = ‖ξ‖ ^ 2) (hq : p * q = inner ℝ ξ η)
@@ -3080,10 +3047,6 @@ private theorem correspondence_ray_high_inf_low {ι κ : Type} [Fintype ι] [Fin
     h.hr, t, gaussianDirectionRay] using! GaussianLatticeCalculus.closed_correspondence_high_inf_low
       (ρ.pull (rayTagOrderHom pc) (rayTagOrderHom pr)) (ρ'.pull t t) (fun _ : Unit ↦ ⟨(j₀, 0), 0⟩) a b
 
-theorem correspondence_base_constraint : HasRealizationCorrespondence pc pr ξ j₀ ρ ρ' (ρ.K ⟨r₀, 0⟩) (ρ'.K ⟨0, 0⟩) := by
-  simpa [high, low] using
-    h.correspondence_ray_high_inf_low j₀ ρ ρ' Empty.elim Empty.elim
-
 theorem correspondence_ray_cut (j : J) (c b : ℝ) :
     HasRealizationCorrespondence pc pr ξ j₀ ρ ρ' (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b) (ρ'.selectedGradedLayers (ξ j) b ⟨0, c⟩) := by
   let t := rayTagOrderHom (gaussianDirectionRay ξ)
@@ -3093,15 +3056,6 @@ theorem correspondence_ray_cut (j : J) (c b : ℝ) :
   rw [pull_ray_cut_eq, pull_ray_cut_eq, h.hr] at e
   simpa [HasRealizationCorrespondence, gaussianDirectionRay, selectedGradedLayers,
     show upperRayWithBot 0 (ξ j) = gaussianDirectionRay ξ j from funext fun _ ↦ zero_add _] using e
-
-theorem correspondence_finset_sup_with_base {α : Type} (B : Finset α) {A : α → ρ.Sub Unit} {A' : α → ρ'.Sub Unit}
-    (hA : ∀ b, HasRealizationCorrespondence pc pr ξ j₀ ρ ρ' (A b) (A' b)) :
-    HasRealizationCorrespondence pc pr ξ j₀ ρ ρ' (B.sup A ⊔ ρ.K ⟨r₀, 0⟩) (B.sup A' ⊔ ρ'.K ⟨0, 0⟩) := by
-  induction B using Finset.cons_induction with
-  | empty => simpa using h.correspondence_base_constraint j₀ ρ ρ'
-  | cons b B _ ih =>
-    simp only [Finset.sup_cons, sup_assoc]
-    exact ClosedCorrespondence.sup (hA b) ih
 
 end FiltrationSplitting
 end
@@ -3113,15 +3067,8 @@ variable {L : Type*} [Lattice L] [IsModularLattice L] {U V K T : L}
 
 theorem sup_inf_assoc_lattice_bound : (U ⊔ K ⊓ T) ⊓ T ≤ U ⊓ T ⊔ K := by
   rw [sup_comm, sup_inf_assoc_of_le _ inf_le_right]
-  exact sup_le (le_sup_of_le_right inf_le_left) le_sup_left
+  order
 
-theorem inf_sup_le_of_constraint_inf_le (h : K ⊓ (U ⊔ V) ≤ T) : (U ⊔ K) ⊓ (V ⊓ T ⊔ K) ≤ U ⊓ T ⊔ K := by
-  rw [inf_comm, sup_comm (V ⊓ T), sup_inf_assoc_of_le _ le_sup_right]
-  refine sup_le le_sup_right (le_trans ?_ (sup_inf_assoc_lattice_bound (U := U) (K := K) (T := T)))
-  refine le_inf ?_ (inf_le_left.trans inf_le_right)
-  calc _ ≤ (U ⊔ K) ⊓ (U ⊔ V) := by order
-       _ = U ⊔ K ⊓ (U ⊔ V) := sup_inf_assoc_of_le _ le_sup_left
-       _ ≤ _ := sup_le_sup_left (le_inf inf_le_left h) _
 end lattice
 
 section len
@@ -3144,26 +3091,10 @@ theorem rel_tendsto_zero_of_scalar_decay {C R : Type} {r : TaggedMatrixValue C R
     {τ : ℝ → Tag R} {c δ : ℝ} (hδ : 0 < δ)
     (h : ∀ y ≥ (0 : ℝ), r.trivialObject (τ y) (u y) ≤ Real.exp (c - y * δ)) :
     ρ.M.IsReductionCompatible atTop (fun y => ρ.U (u y)) fun y => ρ.K (τ y) := by
-  refine .relTendsto_of_le_tendsto_zero (f := fun y ↦ ENNReal.ofReal (Real.exp (c - y * δ))) ?_ ?_
-  · simpa [sub_eq_add_neg] using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp (tendsto_atBot_add_const_left _ c
-      (tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const hδ))))
-  · filter_upwards [eventually_ge_atTop 0] with y hy
-    exact (ρ.rel_generator_constraint_eq_scalar _ _).trans_le (ENNReal.ofReal_le_ofReal (h y hy))
-
-theorem scaled_gaussian_tail_right_continuous {σ : ℝ} (hσ : 0 < σ) (b : ℝ) :
-    Tendsto (scaledGaussianTail σ) (𝓝[>] b) (𝓝 (scaledGaussianTail σ b)) := by
-  have hc : scaledGaussianTail σ = fun x ↦ 1 - cdf (gaussianReal 0 1) (x / σ) := by
-    ext x
-    have hs : {z : ℝ | x ≤ σ * z} = (Iio (x / σ))ᶜ := by
-      ext z; simp [div_le_iff₀ hσ, mul_comm]
-    have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
-    rw [scaledGaussianTail, hs, probReal_compl_eq_one_sub measurableSet_Iio, cdf_eq_real,
-      measureReal_congr Iio_ae_eq_Iic]
-  have := ((cdf (gaussianReal 0 1)).right_continuous (b / σ)).comp (x := b) (s := Ioi b)
-    (continuous_id.div_const σ).continuousWithinAt
-    fun x hx ↦ div_le_div_of_nonneg_right hx.le hσ.le
-  rw [hc]
-  exact tendsto_const_nhds.sub this.tendsto
+  refine .relTendsto_of_le_tendsto_zero ?_ ((eventually_ge_atTop 0).mono fun y hy =>
+    (ρ.rel_generator_constraint_eq_scalar ..).trans_le (ENNReal.ofReal_le_ofReal (h y hy)))
+  simpa [sub_eq_add_neg, ← mul_neg] using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp
+    (tendsto_atBot_add_const_left _ c (tendsto_id.atTop_mul_const_of_neg (neg_neg_of_pos hδ))))
 
 end
 end GaussianRayComparison
@@ -3219,7 +3150,7 @@ theorem ray_cut_rel_eq_gaussian_tail (j : J) (c b : ℝ) : ρ.M.rel (ρ.restrict
   obtain ⟨q, ξ, r', hC, -, -, hs⟩ := exists_common_filtration_splitting h hc hr
   obtain ⟨ρ'⟩ := r'.nonempty_matrix_value_realization
   obtain ⟨W⟩ := nonempty_normalized_rank_interval hC.1 ρ'
-  rw [hC.isometric_pair_rel_eq (hC.correspondence_ray_cut j ρ ρ' j c b) (hC.correspondence_base_constraint j ρ ρ'),
+  rw [hC.isometric_pair_rel_eq (hC.correspondence_ray_cut j ρ ρ' j c b) (by simpa [high, low] using hC.correspondence_ray_high_inf_low j ρ ρ' Empty.elim Empty.elim),
     hC.1.directional_layer_rel_height_scale, ← ofReal_tail_envelope_eq_rel hC.1 ρ', ← layer_measure_Ici_eq_tail hC.1 W,
     spectral_measure_eq_scaled_gaussian, map_measureReal_apply (by fun_prop) measurableSet_Ici,
     ENNReal.ofReal_mul (Real.exp_nonneg c), hs]
@@ -3233,7 +3164,7 @@ theorem ray_cut_inf_rel_eq_gaussian_tail (j j' : J) {p q s : ℝ} (hp : p ^ 2 = 
   obtain ⟨ρ'⟩ := r'.nonempty_matrix_value_realization
   obtain ⟨W⟩ := nonempty_normalized_rank_interval hC.1 ρ'
   refine (hC.isometric_pair_rel_eq (ClosedCorrespondence.inf (hC.correspondence_ray_cut j ρ ρ' j 0 a) (hC.correspondence_ray_cut j ρ ρ' j' 0 b))
-    (hC.correspondence_base_constraint j ρ ρ')).trans (?_ : ρ'.M.rel (ρ'.selectedGradedLayers (ξ j) a ⟨0, 0⟩ ⊓ ρ'.selectedGradedLayers (ξ j') b ⟨0, 0⟩) _ = _)
+    (by simpa [high, low] using hC.correspondence_ray_high_inf_low j ρ ρ' Empty.elim Empty.elim)).trans (?_ : ρ'.M.rel (ρ'.selectedGradedLayers (ξ j) a ⟨0, 0⟩ ⊓ ρ'.selectedGradedLayers (ξ j') b ⟨0, 0⟩) _ = _)
   rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top (IsGaussianMatrixValue.selected_layer_rel_ne_top ρ' (ξ j) a ⟨0, 0⟩ le_rfl) (ρ'.M.rel_le_rel_of_left_le inf_le_left _)),
     ← read_subspace_val_eq_rel_lower W (le_inf (base_le_origin_directional_layer ρ' (ξ j) a _) (base_le_origin_directional_layer ρ' (ξ j') b _))
     (inf_le_left.trans (IsGaussianMatrixValue.selected_layer_le_generator ρ' (ξ j) a ⟨0, 0⟩)),
@@ -3274,16 +3205,23 @@ theorem exists_finite_ray_cuts_approx (j : J) {y : ℝ} (hy : 0 < y) (c : ℝ) {
   obtain ⟨q, ξ, r', hC, -⟩ := exists_common_filtration_splitting h hc hr
   obtain ⟨ρ'⟩ := r'.nonempty_matrix_value_realization
   obtain ⟨B, hB⟩ := hC.gaussian_model_value.exists_finite_layers_approx_generator ρ' (y • ξ j) c hε
-  have H := hC.correspondence_ray_high_inf_low j ρ ρ' (fun _ : Unit ↦ ⟨(j, ⟨y, hy.le⟩), c⟩) Empty.elim
-  simp [high, low] at H
-  refine ⟨B.image (· / y), (ρ.M.rel_le_rel_of_left_le le_sup_left _).trans ((hC.isometric_pair_rel_eq H
-    (hC.correspondence_finset_sup_with_base j ρ ρ' (B.image (· / y))
-    fun b ↦ hC.correspondence_ray_cut j ρ ρ' j (c + y * b) b)).le.trans ?_)⟩
-  have e : ((fun b ↦ ρ'.selectedGradedLayers (ξ j) b ⟨0, c + y * b⟩) ∘ (· / y)) =
-      fun b ↦ ρ'.selectedGradedLayers (y • ξ j) b ⟨0, c + b⟩ := funext fun b ↦ by
-    rw [Function.comp_apply, mul_div_cancel₀ b hy.ne', ← graded_layer_smul_eq_pow_smul ρ' (ξ j) hy,
-      mul_div_cancel₀ b hy.ne']
-  rwa [Finset.sup_image, e, sup_comm, ρ'.M.rel_sup_eq_of_le le_sup_right]
+  let L b := ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) (c + y * (b / y)) (b / y)
+  let L' b := ρ'.selectedGradedLayers (y • ξ j) b ⟨0, c + b⟩
+  have H (S : Finset ℝ) : HasRealizationCorrespondence pc pr ξ j ρ ρ'
+      (S.sup L ⊔ ρ.K ⟨r₀, 0⟩) (S.sup L' ⊔ ρ'.K ⟨0, 0⟩) := by
+    induction S using Finset.cons_induction with
+    | empty => simpa [high, low] using hC.correspondence_ray_high_inf_low j ρ ρ' Empty.elim Empty.elim
+    | cons b S _ ih =>
+      simp only [Finset.sup_cons, sup_assoc]
+      apply ClosedCorrespondence.sup ?_ ih
+      simpa [HasRealizationCorrespondence, L, L', ← graded_layer_smul_eq_pow_smul ρ' (ξ j) hy, mul_div_cancel₀ _ hy.ne'] using
+        hC.correspondence_ray_cut j ρ ρ' j (c + b) (b / y)
+  have e := hC.correspondence_ray_high_inf_low j ρ ρ' (fun _ : Unit ↦ ⟨(j, ⟨y, hy.le⟩), c⟩) Empty.elim
+  simp [high, low, ray_tag_order_hom_apply, gaussianDirectionRay] at e
+  refine ⟨B.image (· / y), ?_⟩
+  rw [Finset.sup_image]
+  refine (ρ.M.rel_le_rel_of_left_le le_sup_left _).trans ((hC.isometric_pair_rel_eq e (H B)).le.trans ?_)
+  rwa [sup_comm, ρ'.M.rel_sup_eq_of_le le_sup_right]
 
 /-- A source cut certificate identifies the ray cut with the source generator joined with the base. -/
 theorem source_cut_generator_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (hj : 0 < G j j) {b : ℝ} {u : C}
@@ -3320,64 +3258,87 @@ theorem source_cut_generator_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (h
     gcongr; exact hu.mass
   simp [rel_generator_constraint_eq_scalar]
 
-/-- A subspace containing the right-hand cuts with no more than the limiting Gaussian mass is approached in relative rank by those cuts. -/
-private theorem tendsto_rel_right_ray_cut (j : J) (hj : 0 < G j j) {c b : ℝ} {Y : ρ.Sub Unit}
-    (above : ∀ b' > b, ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b' ≤ Y)
-    (len : ρ.M.rel Y (ρ.K ⟨r₀, 0⟩) ≤ ENNReal.ofReal (Real.exp c * scaledGaussianTail √(G j j) b)) :
-    ρ.M.IsReductionCompatible (𝓝[>] b) (fun _ => Y) fun b' => ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b' := by
-  refine relTendsto_of_le_tendsto_zero (by simpa using ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := Real.exp c * scaledGaussianTail √(G j j) b)).sub
-      ((scaled_gaussian_tail_right_continuous (Real.sqrt_pos.2 hj) b).const_mul (Real.exp c)))) ?_
-  filter_upwards [self_mem_nhdsWithin] with b' hb'
-  have e := ρ.M.rel_add (C := ρ.K ⟨r₀, 0⟩)
-    (RelativeRankRealizations.le_of_compatible_comparison ρ _ _ _ _ (by simp)) (above b' hb')
-  rw [ray_cut_rel_eq_gaussian_tail h hc hr ρ j c b'] at e
-  exact (ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top (e.symm.trans_le len)).trans_eq (ENNReal.ofReal_sub _ (mul_nonneg (Real.exp_nonneg c) measureReal_nonneg)).symm
-
 /-- A target cut certificate identifies the ray cut with the constrained origin generator joined with the base. -/
 theorem target_cut_inf_origin_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (hj : 0 < G j j) {b : ℝ} {τ : R}
     (hτ : IsGaussianTargetCut r r₀ (pc j) √(G j j) b τ) (c : ℝ) :
     ρ.U ⟨c₀, c⟩ ⊓ ρ.K ⟨τ, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩ = ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b := by
-  have hab : ∀ b' > b, ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b' ≤ ρ.U ⟨c₀, c⟩ ⊓ ρ.K ⟨τ, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩ := fun b' hb ↦ by
-    have h0 : ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b' ≤ ρ.U ⟨c₀, c⟩ ⊔ ρ.K ⟨r₀, 0⟩ := by
+  let U := ρ.U ⟨c₀, c⟩
+  let T := ρ.K ⟨τ, 0⟩
+  let K := ρ.K ⟨r₀, 0⟩
+  let X b := ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b
+  let V b' y := ρ.U ⟨pc j y, c - y * b'⟩
+  change U ⊓ T ⊔ K = X b
+  have hS b' y : K ⊓ (U ⊔ V b' y) ≤ T := by
+    simpa [high.eq_1] using inf_high_le_constraint_of_dominated ρ hτ.below 0 fun o : Bool ↦
+      if o then ⟨c₀, c⟩ else ⟨pc j y, c - y * b'⟩
+  have hab b' (hb : b < b') : X b' ≤ U ⊓ T ⊔ K := by
+    have h0 : X b' ≤ U ⊔ K := by
       simpa [hc] using (isGLB_digit_interval ρ ⟨r₀, 0⟩ (pc j) c b').1 ⟨0, le_rfl, rfl⟩
-    have hK : ρ.M.IsReductionCompatible atTop (fun y ↦ ρ.U ⟨pc j y, c - y * b'⟩) fun _ ↦ ρ.K ⟨τ, 0⟩ :=
+    have hK : ρ.M.IsReductionCompatible atTop (V b') fun _ ↦ T :=
       rel_tendsto_zero_of_scalar_decay ρ (c := c) (sub_pos.2 hb) fun y hy ↦ by
         rw [scalar_value_shift_eq_exp_mul hs, sub_zero]
         exact (mul_le_mul_of_nonneg_left (hτ.kill y hy) (Real.exp_nonneg _)).trans_eq
           (by rw [← Real.exp_add]; ring_nf)
-    have hX : ρ.M.IsReductionCompatible atTop (fun _ ↦ ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b')
-        fun y ↦ ρ.U ⟨pc j y, c - y * b'⟩ ⊓ ρ.K ⟨τ, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩ := by
+    have hX : ρ.M.IsReductionCompatible atTop (fun _ ↦ X b')
+        fun y ↦ V b' y ⊓ T ⊔ K := by
       refine relTendsto_of_le_tendsto_zero hK ?_
       filter_upwards [eventually_ge_atTop 0] with y hy
       refine (ρ.M.rel_le_rel_of_left_le (RelativeRankRealizations.cut_le_defining_term ρ _ _ _ _ hy) _).trans
         ((ρ.M.rel_sup_sup_le ..).trans_eq (ρ.M.rel_eq_rel_inf_right ..))
-    have hS : ∀ y, ρ.K ⟨r₀, 0⟩ ⊓ (ρ.U ⟨c₀, c⟩ ⊔ ρ.U ⟨pc j y, c - y * b'⟩) ≤ ρ.K ⟨τ, 0⟩ := fun y ↦ by
-      simpa [high.eq_1] using inf_high_le_constraint_of_dominated ρ hτ.below 0 fun o : Bool ↦
-        if o then ⟨c₀, c⟩ else ⟨pc j y, c - y * b'⟩
     exact closed_superlevel_of_degree_usc ρ.M <|
       ((propagate_equality_of_le (.of_forall fun _ ↦ h0)).relTendsto_inf_right hX).trans
-        (propagate_equality_of_le (.of_forall fun y ↦ inf_sup_le_of_constraint_inf_le (hS y)))
-  have hcb := fun b' (hb' : b < b') ↦ restriction_mono_parameters ρ ⟨r₀, 0⟩ (pc j) (c := c) le_rfl hb'.le
-  have hStructureIdentity : ρ.K ⟨r₀, 0⟩ ⊓ ρ.U ⟨c₀, c⟩ ≤ ρ.K ⟨τ, 0⟩ := by
-    simpa [high.eq_1] using
-      inf_high_le_constraint_of_dominated ρ hτ.below 0 fun _ : Unit ↦ ⟨c₀, c⟩
-  have e := RelativeRankRealizations.rel_inf_right_chain_add (M := ρ.M.toRelativeRankSubspaceSystem)
-    (ρ.U ⟨c₀, c⟩) (ρ.K ⟨τ, 0⟩) (ρ.K ⟨r₀, 0⟩)
-  rw [← ρ.M.rel_eq_rel_inf_right, ← inf_assoc, inf_right_comm, inf_comm _ (ρ.K ⟨r₀, 0⟩),
-    inf_eq_left.mpr hStructureIdentity, inf_comm, ρ.M.rel_eq_rel_inf_right] at e
-  have h1 : r.trivialObject ⟨r₀, 0⟩ ⟨c₀, c⟩ = Real.exp c := by simpa [hc] using gaussian_scalar_value_eq h hc hr j le_rfl c 0
+        (propagate_equality_of_le (.of_forall fun y ↦ by
+          rw [inf_comm, sup_comm (V b' y ⊓ T), sup_inf_assoc_of_le _ le_sup_right]
+          have h := hS b' y
+          have e := sup_inf_assoc_of_le K (show U ≤ U ⊔ V b' y from le_sup_left)
+          have k : (U ⊔ K ⊓ T) ⊓ T ≤ U ⊓ T ⊔ K := sup_inf_assoc_lattice_bound
+          order))
+  let F a := Real.exp c * scaledGaussianTail √(G j j) a
+  have hX b' : ρ.M.rel (X b') K = ENNReal.ofReal (F b') :=
+    ray_cut_rel_eq_gaussian_tail h hc hr ρ j c b'
+  have hbK b' : K ≤ X b' := RelativeRankRealizations.le_of_compatible_comparison ρ _ _ _ _ (fun _ _ => le_sup_right)
+  have hab' : X b ≤ U ⊓ T ⊔ K := by
+    apply closed_superlevel_of_degree_usc ρ.M (l := 𝓝[>] b)
+    have ht : Tendsto F (𝓝[>] b) (𝓝 (F b)) := by
+      let σ := √(G j j)
+      have hp : 0 < σ := Real.sqrt_pos.2 hj
+      let μ := gaussianReal 0 1
+      have : NullSingletonClass μ := nullSingletonClass_gaussianReal one_ne_zero
+      have he x : F x = Real.exp c * (1 - cdf μ (x / σ)) := congrArg (Real.exp c * ·) (by
+        rw [cdf_eq_real, ← measureReal_congr Iio_ae_eq_Iic, ← probReal_compl_eq_one_sub measurableSet_Iio, Set.compl_Iio]
+        exact congrArg μ.real (Set.preimage_const_mul_Ici₀ x hp))
+      rw [funext he]
+      exact (continuousWithinAt_const.sub (((cdf μ).right_continuous (b / σ)).comp
+        (f := fun x => x / σ) (by fun_prop) fun _ ha => div_le_div_of_nonneg_right (le_of_lt ha) hp.le)).tendsto.const_mul _
+    have ht' : ρ.M.IsReductionCompatible (𝓝[>] b) (fun _ => X b) X := by
+      have ht₀ := ENNReal.Tendsto.sub (tendsto_const_nhds (x := ENNReal.ofReal (F b)))
+        (ENNReal.tendsto_ofReal ht) (Or.inl ENNReal.ofReal_ne_top)
+      refine relTendsto_of_le_tendsto_zero (by simpa only [tsub_self] using ht₀) ?_
+      filter_upwards [self_mem_nhdsWithin] with b' hb'
+      have e := ρ.M.rel_add (hbK b') (show X b' ≤ X b from restriction_mono_parameters ρ _ _ le_rfl (le_of_lt hb'))
+      rw [hX b', hX b] at e
+      exact ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top e.ge
+    exact ht'.mono (by simp) (eventually_nhdsWithin_of_forall hab)
+  have hh : K ⊓ U ≤ T := (inf_le_inf_left K le_sup_left).trans (hS b 0)
+  have e := RelativeRankRealizations.rel_inf_right_chain_add (M := ρ.M.toRelativeRankSubspaceSystem) U T K
+  have he : U ⊓ (T ⊓ K) = U ⊓ K := by order
+  rw [ρ.M.rel_eq_of_inf_eq he] at e
+  have h1 : ρ.M.rel U K = ENNReal.ofReal (Real.exp c) := by
+    simpa [U, K, ← hc j, rel_generator_constraint_eq_scalar] using
+      congrArg ENNReal.ofReal (gaussian_scalar_value_eq h hc hr j le_rfl c 0)
   have h2 : ENNReal.ofReal (Real.exp c * (1 - scaledGaussianTail √(G j j) b)) ≤
-      ρ.M.rel (ρ.U ⟨c₀, c⟩) (ρ.K ⟨τ, 0⟩) := by
+      ρ.M.rel U T := by
+    dsimp only [U, T]
     rw [rel_generator_constraint_eq_scalar, scalar_value_shift_eq_exp_mul hs, sub_zero, ← hc j]
     gcongr; exact hτ.mass
-  rw [rel_generator_constraint_eq_scalar, h1] at e
-  refine le_antisymm (closed_superlevel_of_degree_usc ρ.M ((tendsto_rel_right_ray_cut h hc hr ρ j hj hab ?_).mono
-    (by simp) (eventually_nhdsWithin_of_forall hcb))) (closed_superlevel_of_degree_usc ρ.M
-    ((tendsto_rel_right_ray_cut h hc hr ρ j hj hcb (ray_cut_rel_eq_gaussian_tail h hc hr ρ j c b).le).mono
-    (by simp) (eventually_nhdsWithin_of_forall hab)))
-  rw [ρ.M.rel_sup_right_eq]
-  exact (ENNReal.le_sub_of_add_le_left ENNReal.ofReal_ne_top ((add_le_add h2 le_rfl).trans e.ge)).trans
-    (tsub_le_iff_right.2 (ENNReal.ofReal_add_le.trans_eq' (by congr 1; ring)))
+  rw [h1] at e
+  refine (le_antisymm ?_ hab')
+  have hm : ρ.M.rel (U ⊓ T ⊔ K) K ≤ ρ.M.rel (X b) K := by
+    rw [ρ.M.rel_sup_right_eq, hX]
+    refine (ENNReal.add_le_add_iff_left ENNReal.ofReal_ne_top).1 ((add_le_add h2 le_rfl).trans (e.ge.trans ?_))
+    exact ENNReal.ofReal_add_le.trans_eq' (by congr 1; dsimp [F]; ring)
+  exact (RelativeRankRealizations.le_sup_of_rel_le (M := ρ.M)
+    (by rwa [sup_eq_left.2 hab']) (by rw [hX]; exact ENNReal.ofReal_ne_top)).trans (sup_eq_left.2 (hbK b)).le
 
 end HasGaussianRayModel
 end
@@ -3495,106 +3456,70 @@ namespace Shukta.TensorValuations
 namespace PartitionFiltrationRays
 variable {I I' : Finset BinaryIndex} {x x' : IndexedPartitionFiltration BinaryIndex}
 
-/-- The step, support, monotonicity, and boundary conditions characterize a valid filtration on the given window. -/
-theorem supported_valid_filtration_of_steps (mono : Monotone x) (finite : (Set.range x).Finite)
-    (left : ∀ t, ∃ ε > 0, ∀ s ∈ Set.Ioc (t - ε) t, x s = x t) (high : ∃ t, x t = ⊤)
-    (pos : ∀ t, 0 < t → ConstraintTerm.IsFinitelySupportedSubspace (x t) I) (neg : ∀ t ≤ 0, x t = ⊥) : IsSupportedValidFiltration I x :=
-  have hon : x.IsSupportedFiltration I := ⟨mono, finite, left, ⟨0, neg 0 le_rfl⟩, high, pos, fun t ht => by
-    simp [IndexedPartitionFiltration.truncateToFinset, neg t ht, PartitionSupport.coord_inf_complCoord_eq_bot]⟩
-  ⟨⟨⟨I, hon⟩, neg⟩, hon⟩
-
 theorem supported_valid_filtration_mono (h : IsSupportedValidFiltration I x) (hI : I ⊆ I') : IsSupportedValidFiltration I' x := ⟨h.1, HasSpliceSupportBounds.isSupportedFiltration_mono h.2 hI⟩
 
-theorem zero_filtration_supported_valid (I : Finset BinaryIndex) : IsSupportedValidFiltration I IndexedPartitionFiltration.inducedConstruction :=
-  supported_valid_filtration_mono ⟨⟨⟨∅, HasSpliceSupportBounds.isSupported_zeroFiltration⟩, fun t ht => by simp [HasSpliceSupportBounds.zeroFiltration_apply, ht]⟩,
-    HasSpliceSupportBounds.isSupported_zeroFiltration⟩ I.empty_subset
+theorem zero_filtration_supported_valid (I : Finset BinaryIndex) : IsSupportedValidFiltration I IndexedPartitionFiltration.inducedConstruction := ⟨IndexedPartitionFiltration.isNonnegSupported_stepFiltration (I := I) le_top,
+    IndexedPartitionFiltration.isSupported_zeroFiltration⟩
 
-theorem ray_origin_eq_base (x : IndexedPartitionFiltration BinaryIndex) : scaleFiltrationRay x 0 = IndexedPartitionFiltration.inducedConstruction := by simp [scaleFiltrationRay]
+theorem ray_origin_eq_base (x : IndexedPartitionFiltration BinaryIndex) : scaleFiltrationRay x 0 = IndexedPartitionFiltration.inducedConstruction := ite_eq_left le_rfl
 
 theorem scale_filtration_ray_supported_valid (h : IsSupportedValidFiltration I x) (y : ℝ) : IsSupportedValidFiltration I (scaleFiltrationRay x y) := by
-  unfold scaleFiltrationRay; split_ifs with hy
+  unfold scaleFiltrationRay
+  split_ifs with hy
   · exact zero_filtration_supported_valid I
-  push_neg at hy
-  refine supported_valid_filtration_of_steps (fun s t hst => h.2.mono (div_le_div_of_nonneg_right hst hy.le))
-    (h.2.finite.subset (Set.range_comp_subset_range (· / y) x)) (fun t => ?_)
-    (h.2.high.imp' (· * y) fun t ht => by simp [IndexedPartitionFiltration.scaleFiltration, hy.ne', ht])
-    (fun t ht => h.2.pos _ (div_pos ht hy))
-    (fun t ht => h.1.2 _ (div_nonpos_of_nonpos_of_nonneg ht hy.le))
-  · obtain ⟨ε, hε, hc⟩ := h.2.left (t / y)
-    refine ⟨ε * y, mul_pos hε hy, fun s hs => hc _ ⟨?_, div_le_div_of_nonneg_right hs.2 hy.le⟩⟩
-    rw [sub_lt_comm, ← sub_div, div_lt_iff₀ hy]
-    linarith [hs.1]
+  have hy' := not_le.1 hy
+  have hs := h.2.scaleFiltration hy'
+  exact ⟨⟨⟨I, hs⟩, fun t ht => h.1.2 _ (div_nonpos_of_nonpos_of_nonneg ht hy'.le)⟩, hs⟩
 
 theorem scale_filtration_ray_valid (h : x.ShiftedLatticeFiltration) (y : ℝ) : (scaleFiltrationRay x y).ShiftedLatticeFiltration :=
   let ⟨_, hI⟩ := h.1; (scale_filtration_ray_supported_valid ⟨h, hI⟩ y).1
 
 theorem supported_valid_filtration_add_union (h : IsSupportedValidFiltration I x) (h' : IsSupportedValidFiltration I' x') : IsSupportedValidFiltration (I ∪ I') (x.add x') := by
-  replace h := supported_valid_filtration_mono h (by simp : I ⊆ I ∪ I')
-  replace h' := supported_valid_filtration_mono h' (by simp : I' ⊆ I ∪ I')
-  rw [show x.add x' = fun t => x t ⊓ x' t from funext fun t => by
-    unfold IndexedPartitionFiltration.add; split_ifs with ht
-    exacts [by simp [h.1.2 t ht, h'.1.2 t ht], rfl]]
-  refine supported_valid_filtration_of_steps (fun s t hst => inf_le_inf (h.2.mono hst) (h'.2.mono hst))
-    ((h.2.finite.image2 (· ⊓ ·) h'.2.finite).subset (Set.range_subset_iff.2 fun t => Set.mem_image2_of_mem ⟨t, rfl⟩ ⟨t, rfl⟩)) (fun t => ?_) ?_
-    (fun t ht => le_inf (h.2.pos t ht) (h'.2.pos t ht))
-    (fun t ht => by simp [h.1.2 t ht, h'.1.2 t ht])
-  · obtain ⟨a, ha, hc⟩ := h.2.left t
-    obtain ⟨b, hb, hc'⟩ := h'.2.left t
-    refine ⟨min a b, lt_min ha hb, fun s hs => ?_⟩
-    simp only [hc s (Set.Ioc_subset_Ioc_left (sub_le_sub_left (min_le_left a b) t) hs),
-      hc' s (Set.Ioc_subset_Ioc_left (sub_le_sub_left (min_le_right a b) t) hs)]
-  · obtain ⟨a, ha⟩ := h.2.high
-    obtain ⟨b, hb⟩ := h'.2.high
-    exact ⟨max a b, eq_top_iff.2 (le_inf (ha.symm.trans_le (h.2.mono (le_max_left a b)))
-      (hb.symm.trans_le (h'.2.mono (le_max_right a b))))⟩
+  have hn t (ht : t ≤ 0) : (x.add x') t = ⊥ := by
+    simp [IndexedPartitionFiltration.add, ht, h.1.2 t ht, h'.1.2 t ht]
+  let J := I ∪ I'
+  have h1 : x.IsSupportedFiltration J := h.2.isSupported_subset_mono Finset.subset_union_left
+  have h2 : x'.IsSupportedFiltration J := h'.2.isSupported_subset_mono Finset.subset_union_right
+  have hs := ((PartitionSupport.isSupportedChain_truncate h1).meet_closed
+    (PartitionSupport.isSupportedChain_truncate h2)).isSupportedFiltration_chainToFiltration
+  rw [Finset.union_idempotent] at hs
+  have he : PartitionSupport.chainToFiltration J (fun t =>
+      x.truncateToFinset J t ⊓ x'.truncateToFinset J t) = x.add x' := by
+    funext t
+    simp only [PartitionSupport.chainToFiltration, IndexedPartitionFiltration.add]
+    split_ifs with ht
+    · simp [IndexedPartitionFiltration.truncateToFinset, h.1.2 t ht, h'.1.2 t ht,
+        PartitionSupport.coord_inf_complCoord_eq_bot]
+    · rw [QuantileInnerProd.truncate_eq_self_of_pos h1 (not_le.1 ht),
+        QuantileInnerProd.truncate_eq_self_of_pos h2 (not_le.1 ht)]
+  exact ⟨⟨⟨_, he ▸ hs⟩, hn⟩, he ▸ hs⟩
 
 theorem supported_valid_filtration_move (h : IsSupportedValidFiltration I x) {g : Equiv.Perm (ConfigSpace BinaryIndex)} (hg : Renaming g I) :
     IsSupportedValidFiltration I (x.move g) := by
-  have hon := HasSpliceSupportBounds.isSupportedFiltration_move h.2 hg (by
-    classical
-    have hoff ω n (hn : n ∉ I) : g.symm ω n = ω n := by
-      simpa using (HasSpliceSupportBounds.complCoordPartition_iff.1 (hg.1 (g.symm ω)) n hn).symm
-    refine ⟨fun ω => HasSpliceSupportBounds.complCoordPartition_iff.2 (hoff ω),
-      fun ω ω' h => HasSpliceSupportBounds.coordPartition_iff.2 fun n hn => ?_⟩
-    let η := fun m => if m ∈ I then g.symm ω' m else g.symm ω m
-    have hη : g η = ω := funext fun m => by
-      by_cases hm : m ∈ I
-      · rw [HasSpliceSupportBounds.coordPartition_iff.1 (hg.2 η (g.symm ω')
-          (HasSpliceSupportBounds.coordPartition_iff.2 fun k hk => by simp [η, hk])) m hm, Equiv.apply_symm_apply, HasSpliceSupportBounds.coordPartition_iff.1 h m hm]
-      · rw [HasSpliceSupportBounds.complCoordPartition_iff.1 (hg.1 η) m hm]
-        simp [η, hm, hoff ω m hm]
-    rw [g.symm_apply_eq.2 hη.symm]
-    simp [η, hn])
-  refine ⟨⟨⟨I, hon⟩, fun t ht => ?_⟩, hon⟩
-  show HasSpliceSupportBounds.partitionMoveOrderIso g (x t) = ⊥
-  rw [h.1.2 t ht, map_bot]
+  have hs := HasSpliceSupportBounds.isSupportedFiltration_move h.2 hg (RenamingPerm.renaming_symm hg)
+  exact ⟨⟨⟨I, hs⟩, fun t ht => by
+    simpa [IndexedPartitionFiltration.move, h.1.2 t ht] using PartitionSupport.partition_move_bot g⟩, hs⟩
 
-theorem zero_filtration_add_identities (x : IndexedPartitionFiltration BinaryIndex) : x.add IndexedPartitionFiltration.inducedConstruction = x ∧ IndexedPartitionFiltration.inducedConstruction.add x = x := by
-  constructor <;> funext t <;> unfold IndexedPartitionFiltration.add <;> split_ifs <;> simp [HasSpliceSupportBounds.zeroFiltration_apply, *]
+theorem zero_filtration_add_identities (x : IndexedPartitionFiltration BinaryIndex) : x.add IndexedPartitionFiltration.inducedConstruction = x ∧ IndexedPartitionFiltration.inducedConstruction.add x = x := ⟨x.add_zeroFiltration_right, (IndexedPartitionFiltration.add_comm' _ _).trans x.add_zeroFiltration_right⟩
 
-theorem zeroFiltration_move_eq (g : Equiv.Perm (ConfigSpace BinaryIndex)) : (IndexedPartitionFiltration.inducedConstruction : IndexedPartitionFiltration BinaryIndex).move g = IndexedPartitionFiltration.inducedConstruction := by
-  funext t
-  show HasSpliceSupportBounds.partitionMoveOrderIso g _ = _
-  rw [HasSpliceSupportBounds.zeroFiltration_apply]
-  split_ifs <;> simp
+theorem zeroFiltration_move_eq (g : Equiv.Perm (ConfigSpace BinaryIndex)) : (IndexedPartitionFiltration.inducedConstruction : IndexedPartitionFiltration BinaryIndex).move g = IndexedPartitionFiltration.inducedConstruction := IndexedPartitionFiltration.zeroFiltration_move_eq g
 
 theorem scale_filtration_ray_move (x : IndexedPartitionFiltration BinaryIndex) (g : Equiv.Perm (ConfigSpace BinaryIndex)) (y : ℝ) :
     scaleFiltrationRay (x.move g) y = (scaleFiltrationRay x y).move g := by
-  unfold scaleFiltrationRay; split_ifs
+  unfold scaleFiltrationRay
+  split_ifs
   exacts [(zeroFiltration_move_eq g).symm, rfl]
 
 theorem scale_filtration_ray_add (x x' : IndexedPartitionFiltration BinaryIndex) (y : ℝ) : scaleFiltrationRay (x.add x') y = (scaleFiltrationRay x y).add (scaleFiltrationRay x' y) := by
-  unfold scaleFiltrationRay; split_ifs with hy
-  · exact (zero_filtration_add_identities _).1.symm
-  · funext t
-    simp [IndexedPartitionFiltration.add, IndexedPartitionFiltration.scaleFiltration, div_le_iff₀ (not_le.1 hy)]
+  unfold scaleFiltrationRay
+  split_ifs with hy
+  · exact (IndexedPartitionFiltration.add_zeroFiltration_right _).symm
+  · exact IndexedPartitionFiltration.add_scale_distrib (not_le.1 hy) x x'
 
-theorem isChainCompatible_refl (h : x.IsSupportedFiltration I) : IndexedPartitionFiltration.IsChainCompatible I x x :=
-  ⟨h, h, fun s t => (le_total s t).imp (QuantileInnerProd.truncateToFinset_mono h ·) (QuantileInnerProd.truncateToFinset_mono h ·)⟩
+theorem isChainCompatible_refl (h : x.IsSupportedFiltration I) : IndexedPartitionFiltration.IsChainCompatible I x x := by
+  simpa [IndexedPartitionFiltration.scale_filtration_one] using h.isChainCompatible_scale_pair zero_lt_one zero_lt_one
 
-theorem filtrationInnerProd_self_nonneg (I : Finset BinaryIndex) (x : IndexedPartitionFiltration BinaryIndex) : 0 ≤ IndexedPartitionFiltration.filtrationInnerProd I x x :=
-  intervalIntegral.integral_nonneg (Finset.expect_nonneg fun a _ => neg_nonneg.2 (Real.log_nonpos (by positivity) (by exact_mod_cast Finset.dens_le_one)))
-    fun _ _ => mul_self_nonneg _
+theorem filtrationInnerProd_self_nonneg (I : Finset BinaryIndex) (x : IndexedPartitionFiltration BinaryIndex) : 0 ≤ IndexedPartitionFiltration.filtrationInnerProd I x x := intervalIntegral.integral_nonneg (partitionEntropy_nonneg ..) fun _ _ => mul_self_nonneg _
 
 end PartitionFiltrationRays
 namespace FiltrationTransportLimits
@@ -3612,28 +3537,28 @@ def rowMarginalEntropy (π : ρ → κ → ℝ) : ℝ := ∑ r, Real.negMulLog (
 
 variable {v : Matrix ρ κ ℤ} {π : ρ → κ → ℝ}
 
-theorem IsSupportedMatrixDistribution.row_marginal_nonneg (h : IsSupportedMatrixDistribution v π) (r : ρ) : 0 ≤ ∑ i, π r i :=
-  sum_nonneg fun i _ => h.nonneg r i
-
-theorem IsSupportedMatrixDistribution.row_marginal_le_one (h : IsSupportedMatrixDistribution v π) (r : ρ) : ∑ i, π r i ≤ 1 :=
-  (single_le_sum (fun r _ => h.row_marginal_nonneg r) (mem_univ r)).trans
-    h.total.le
-
-theorem IsSupportedMatrixDistribution.distribution_entry_le_one (h : IsSupportedMatrixDistribution v π) (r : ρ) (i : κ) : π r i ≤ 1 :=
-  (single_le_sum (fun i _ => h.nonneg r i) (mem_univ i)).trans (h.row_marginal_le_one r)
+theorem IsSupportedMatrixDistribution.distribution_entry_le_one (h : IsSupportedMatrixDistribution v π) :
+    (∀ r, ∑ i, π r i ≤ 1) ∧ π ≤ 1 := by
+  have hr r := (single_le_sum (fun j _ => sum_nonneg fun i _ => h.nonneg j i) (mem_univ r)).trans h.total.le
+  exact ⟨hr, fun r i => (single_le_sum (fun j _ => h.nonneg r j) (mem_univ i)).trans (hr r)⟩
 
 theorem IsSupportedMatrixDistribution.weighted_column_sum_le_sum_abs (h : IsSupportedMatrixDistribution v π) (β : κ → ℝ) :
-    ∑ i, (∑ r, π r i) * β i ≤ ∑ i, |β i| :=
-  sum_le_sum fun i _ => by nlinarith [abs_nonneg (β i), le_abs_self (β i), sum_nonneg fun r (_ : r ∈ univ) => h.nonneg r i, (sum_le_sum fun r (_ : r ∈ univ) => single_le_sum (fun i _ => h.nonneg r i) (mem_univ i)).trans h.total.le]
+    ∑ i, (∑ r, π r i) * β i ≤ ∑ i, |β i| := by
+  have ht : ∑ i, ∑ r, π r i = 1 := sum_comm.trans h.total
+  have h0 i : 0 ≤ ∑ r, π r i := sum_nonneg fun r _ => h.nonneg r i
+  exact sum_le_sum fun i _ => by
+    have h1 := (single_le_sum (fun j _ => h0 j) (mem_univ i)).trans ht.le
+    nlinarith [h0 i, le_abs_self (β i), abs_nonneg (β i)]
 
 theorem IsSupportedMatrixDistribution.quadratic_load_bound (h : IsSupportedMatrixDistribution v π) :
     weightedLogEntropy v π - rowMarginalEntropy π ≤ ∑ r, ∑ i, (abs (Real.log |(v r i : ℝ)|) + 1) := by
-  unfold weightedLogEntropy rowMarginalEntropy
-  rw [← sum_sub_distrib]
-  refine sum_le_sum fun r _ => ?_
-  have key i (x : ℝ) : π r i * x + Real.negMulLog (π r i) ≤ |x| + 1 := by
-    nlinarith [Real.negMulLog_le_one_sub_self (h.nonneg r i), le_abs_self x, abs_nonneg x, h.nonneg r i, h.distribution_entry_le_one r i]
-  linarith [sum_le_sum fun i (_ : i ∈ univ) => key i (Real.log |(v r i : ℝ)|), Real.negMulLog_nonneg (h.row_marginal_nonneg r) (h.row_marginal_le_one r)]
+  obtain ⟨hr, hi⟩ := h.distribution_entry_le_one
+  refine (sub_le_self _ (sum_nonneg fun r _ =>
+    Real.negMulLog_nonneg (sum_nonneg fun i _ => h.nonneg r i) (hr r))).trans ?_
+  exact sum_le_sum fun r _ => sum_le_sum fun i _ => by
+    set l := Real.log |(v r i : ℝ)|
+    nlinarith [Real.negMulLog_le_one_sub_self (h.nonneg r i), (show π r i ≤ 1 from hi r i),
+      le_abs_self l, abs_nonneg l, h.nonneg r i]
 
 /-- A bounded height-scaled row entropy deficit gives a limiting transport weight and convergence of the column masses and conditional entropy. -/
 theorem exists_transport_limit_of_entropy_gap (u : Ultrafilter α) {π : α → ρ → κ → ℝ} {L : α → ℝ}
@@ -3643,41 +3568,39 @@ theorem exists_transport_limit_of_entropy_gap (u : Ultrafilter α) {π : α → 
       (∀ i, Tendsto (fun p => (Fintype.card ρ : ℝ) * ∑ r, π p r i) u (𝓝 (∑ r, w r i))) ∧
       Tendsto (fun p => Fintype.card ρ * (weightedLogEntropy v (π p) - rowMarginalEntropy (π p))) u
         (𝓝 (weightedLogEntropy v w)) := by
-  have hI : ∀ᶠ p in u, π p ∈ Set.Icc 0 1 :=
-    h.mono fun p hp => ⟨hp.1.nonneg, hp.1.distribution_entry_le_one⟩
-  obtain ⟨π₀, hx, ht⟩ :=
-    isCompact_Icc.ultrafilter_le_nhds' (u.map π) hI
-  have hc r i := tendsto_pi_nhds.1 (tendsto_pi_nhds.1 ht r) i
-  have hj : IsSupportedMatrixDistribution v π₀ := ⟨hx.1, fun r i statusFlagWeight => tendsto_nhds_unique
-    ((hc r i).congr' (h.mono fun p hp => hp.1.supp r i statusFlagWeight)) tendsto_const_nhds, tendsto_nhds_unique
-    ((tendsto_finsetSum univ fun r _ => tendsto_finsetSum univ fun i _ => hc r i).congr' (h.mono fun p hp => hp.1.total)) tendsto_const_nhds⟩
-  have hle :=
-    sub_nonpos.1 (le_of_tendsto_of_tendsto (tendsto_const_nhds.sub (tendsto_finsetSum univ fun r _ => (Real.continuous_negMulLog.tendsto _).comp (tendsto_finsetSum univ fun i _ => hc r i)))
-      (tendsto_const_nhds.div_atTop hL)
-      ((h.and (hL.eventually_gt_atTop 0)).mono fun p hp => (le_div_iff₀' hp.2).2 hp.1.2))
-  generalize hbc : (Fintype.card ρ : ℝ) = b at hle ⊢
-  have hb : 0 ≤ b := hbc ▸ Nat.cast_nonneg _
-  have e : Real.negMulLog b = -b * Real.log b := rfl
-  have hCoordinateFormula r : b * ∑ i, π₀ r i = 1 := by
-    by_contra hSideCondition
-    have hlt := sum_lt_sum
-      (fun r _ => Real.negMulLog_le_one_sub_self (mul_nonneg hb (hj.row_marginal_nonneg r)))
-      ⟨r, mem_univ r, Real.negMulLog_lt_one_sub_self (mul_nonneg hb (hj.row_marginal_nonneg r)) hSideCondition⟩
+  obtain ⟨p0, hx, ht⟩ := isCompact_Icc.ultrafilter_le_nhds' (u.map π)
+    (h.mono fun p hp => ⟨hp.1.nonneg, hp.1.distribution_entry_le_one.2⟩ :
+      ∀ᶠ p in u, π p ∈ Set.Icc 0 1)
+  have lim (f : (ρ → κ → ℝ) → ℝ) (hf : Continuous f) := (hf.tendsto p0).comp ht
+  have hj : IsSupportedMatrixDistribution v p0 := ⟨hx.1, fun r i e =>
+    tendsto_nhds_unique_of_eventuallyEq (lim (fun f => f r i) (by fun_prop)) tendsto_const_nhds
+      (h.mono fun p hp => hp.1.supp r i e),
+    tendsto_nhds_unique_of_eventuallyEq (lim (fun f => ∑ r, ∑ i, f r i) (by fun_prop))
+      tendsto_const_nhds (h.mono fun p hp => hp.1.total)⟩
+  let b : ℝ := Fintype.card ρ
+  have hle := sub_nonpos.1 (le_of_tendsto_of_tendsto
+    (tendsto_const_nhds.sub (lim rowMarginalEntropy (by unfold rowMarginalEntropy; fun_prop)))
+    (tendsto_const_nhds.div_atTop hL)
+    ((h.and (hL.eventually_gt_atTop 0)).mono fun p hp => (le_div_iff₀' hp.2).2 hp.1.2))
+  have hb : 0 ≤ b := Nat.cast_nonneg _
+  have hrow r : b * ∑ i, p0 r i = 1 := by
+    by_contra hn
+    have h0 r := mul_nonneg hb (sum_nonneg (s := univ) fun i _ => hx.1 r i)
+    have hlt := sum_lt_sum (fun r _ => Real.negMulLog_le_one_sub_self (h0 r))
+      ⟨r, mem_univ r, Real.negMulLog_lt_one_sub_self (h0 r) hn⟩
     simp only [Real.negMulLog_mul, sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, hj.total,
-      sum_const, card_univ, nsmul_eq_mul, hbc] at hlt
-    linarith [mul_le_mul_of_nonneg_left hle hb]
-  refine ⟨fun r i => b * π₀ r i, ⟨fun r i => mul_nonneg hb (hj.nonneg r i),
-    fun r i statusFlagWeight => by simp [hj.supp r i statusFlagWeight], fun r => by rw [← mul_sum, hCoordinateFormula],
+      sum_const, card_univ, nsmul_eq_mul] at hlt
+    rw [Real.negMulLog] at hlt
+    linarith! [mul_le_mul_of_nonneg_left hle hb]
+  refine ⟨fun r i => b * p0 r i, ⟨fun r i => mul_nonneg hb (hj.nonneg r i),
+    fun r i e => by simp [hj.supp r i e], fun r => by rw [← mul_sum, hrow],
     fun i => rfl⟩,
-    fun i => ?_, ?_⟩
-  · simp only [← mul_sum]
-    exact (tendsto_finsetSum univ fun r _ => hc r i).const_mul b
-  · rw [show weightedLogEntropy v (fun r i => b * π₀ r i) = b * (weightedLogEntropy v π₀ - rowMarginalEntropy π₀) by
-      have h0 : ∑ r, Real.negMulLog (b * ∑ i, π₀ r i) = 0 := sum_eq_zero fun r _ => by rw [hCoordinateFormula r, Real.negMulLog_one]
-      simp only [weightedLogEntropy, rowMarginalEntropy, Real.negMulLog_mul, mul_assoc, sum_add_distrib, ← sum_mul, ← mul_sum, hj.total] at h0 ⊢
-      linear_combination h0]
-    exact ((by unfold weightedLogEntropy rowMarginalEntropy; fun_prop : Continuous
-      fun f : ρ → κ → ℝ => b * (weightedLogEntropy v f - rowMarginalEntropy f)).tendsto π₀).comp ht
+    fun i => by simpa [← mul_sum] using (lim (fun f => ∑ r, f r i) (by fun_prop)).const_mul b, ?_⟩
+  rw [show weightedLogEntropy v (fun r i => b * p0 r i) = b * (weightedLogEntropy v p0 - rowMarginalEntropy p0) by
+    have h0 := sum_eq_zero (s := univ) fun r _ => congrArg Real.negMulLog (hrow r) |>.trans Real.negMulLog_one
+    simp only [weightedLogEntropy, rowMarginalEntropy, Real.negMulLog_mul, mul_assoc, sum_add_distrib, ← sum_mul, ← mul_sum, hj.total] at h0 ⊢
+    linear_combination h0]
+  exact (lim _ (AdelicEntropyBound.continuous_matrix_entropy_bound v |>.sub (by unfold rowMarginalEntropy; fun_prop))).const_mul b
 
 end FiltrationTransportLimits
 namespace AdditiveMinorants
@@ -3690,95 +3613,22 @@ variable {A ι : Type*} [AddCommGroup A]
 /-- The value at a sum is bounded above by the sum of the values. -/
 def IsSubadditiveFunctional (p : A → ℝ) : Prop := ∀ a b, p (a + b) ≤ p a + p b
 
-theorem IsSubadditiveFunctional.subadditive_zero_nonneg {p : A → ℝ} (hp : IsSubadditiveFunctional p) : 0 ≤ p 0 := by
-  simpa using hp 0 0
-
-theorem IsSubadditiveFunctional.neg_subadditive_neg_le {p : A → ℝ} (hp : IsSubadditiveFunctional p) (a : A) : -p (-a) ≤ p a := by
-  have h := hp a (-a)
-  rw [add_neg_cancel] at h
-  linarith [hp.subadditive_zero_nonneg]
-
-theorem IsSubadditiveFunctional.subadditive_succ_nsmul_le {p : A → ℝ} (hp : IsSubadditiveFunctional p) (n : ℕ) (a : A) :
-    p ((n + 1) • a) ≤ (n + 1) * p a := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [succ_nsmul]
-    push_cast
-    linarith [hp ((n + 1) • a) a]
-
-theorem valuation_distance_ultralimit_control {p : A → ℝ} (hp : IsSubadditiveFunctional p) (e : ι → A) (c : ι → ℝ)
-    (hc : ∀ s : Multiset ι, (s.map c).sum ≤ p (s.map e).sum) :
-    ∃ p' : A → ℝ, IsSubadditiveFunctional p' ∧ p' ≤ p ∧ ∀ i, p' (-e i) ≤ p 0 - c i := by
-  have bdd : ∀ a, BddBelow (Set.range fun s : Multiset ι =>
-      p (a + (s.map e).sum) - (s.map c).sum) := fun a => ⟨-p (-a), by
-    rintro _ ⟨s, rfl⟩
-    have h := hp (a + (s.map e).sum) (-a)
-    rw [show a + (s.map e).sum + -a = (s.map e).sum by abel] at h
-    linarith [hc s]⟩
-  refine ⟨fun a => ⨅ s : Multiset ι, p (a + (s.map e).sum) - (s.map c).sum,
-    fun a b => ?_, fun a => (ciInf_le (bdd a) 0).trans (by simp),
-    fun i => (ciInf_le (bdd _) {i}).trans (by simp)⟩
-  refine le_ciInf_add_ciInf fun s t => (ciInf_le (bdd _) (s + t)).trans ?_
-  simp only [Multiset.map_add, Multiset.sum_add, add_add_add_comm a b]
-  linarith [hp (a + (s.map e).sum) (b + (t.map e).sum)]
-
-/-- A subadditive function admits a subadditive minorant whose positive integer multiples are bounded by values on the corresponding multiples. -/
-theorem exists_subadditive_nsmul_minorant {p : A → ℝ} (hp : IsSubadditiveFunctional p) :
-    ∃ p' : A → ℝ, IsSubadditiveFunctional p' ∧ ∀ (n : ℕ) a, (n + 1) * p' a ≤ p ((n + 1) • a) := by
-  have bdd : ∀ a : A, BddBelow (Set.range fun n : ℕ => p ((n + 1) • a) / (n + 1)) :=
-    fun a => ⟨-p (-a), by
-      rintro _ ⟨n, rfl⟩
-      rw [le_div_iff₀ (by positivity)]
-      have h := hp.neg_subadditive_neg_le ((n + 1) • a)
-      rw [← smul_neg] at h
-      linarith [hp.subadditive_succ_nsmul_le n (-a)]⟩
-  refine ⟨fun a => ⨅ n : ℕ, p ((n + 1) • a) / (n + 1), fun a b => ?_, fun n a => ?_⟩
-  · refine le_ciInf_add_ciInf fun n m => (ciInf_le (bdd _) (n * m + n + m)).trans ?_
-    have e : ∀ x : A, (n * m + n + m + 1) • x = (m + 1) • (n + 1) • x := fun x => by
-      rw [smul_smul]; congr 1; ring
-    have hk : ((n * m + n + m : ℕ) : ℝ) + 1 = (n + 1) * (m + 1) := by push_cast; ring
-    rw [smul_add, e, e, smul_comm (m + 1) (n + 1) b, hk,
-      div_add_div _ _ (by positivity) (by positivity)]
-    gcongr
-    linarith [hp ((m + 1) • (n + 1) • a) ((n + 1) • (m + 1) • b),
-      hp.subadditive_succ_nsmul_le m ((n + 1) • a), hp.subadditive_succ_nsmul_le n ((m + 1) • b)]
-  · exact (le_div_iff₀' (by positivity)).1 (ciInf_le (bdd a) n)
-
-/-- A subadditive function with zero value at zero admits an additive minorant satisfying prescribed generator bounds under the multiset condition. -/
-theorem exists_additive_minorant_of_multiset {p : A → ℝ} (hp : IsSubadditiveFunctional p) (h0 : p 0 ≤ 0) (e : ι → A) (c : ι → ℝ)
-    (hc : ∀ s : Multiset ι, (s.map c).sum ≤ p (s.map e).sum) :
-    ∃ f : A →+ ℝ, (∀ a, f a ≤ p a) ∧ ∀ i, c i ≤ f (e i) := by
-  obtain ⟨q, hq, hqp, hGeneratorValueAtNeg⟩ := valuation_distance_ultralimit_control hp e c hc
-  obtain ⟨f, hfq, hf⟩ : ∃ f, f ≤ q ∧ Minimal IsSubadditiveFunctional f := by
-    refine (zorn_ge_nonempty₀ {f | IsSubadditiveFunctional f ∧ f ≤ q} (fun c hcs hc g hg => ?_) q
-      ⟨hq, le_rfl⟩).imp fun f hf => ⟨hf.1, hf.2.1.1, fun g hg hgf => hf.2.2 ⟨hg, hgf.trans hf.1⟩ hgf⟩
-    have : Nonempty c := ⟨⟨g, hg⟩⟩
-    have bdd : ∀ x, BddBelow (Set.range fun f : c => f.1 x) := fun x =>
-      ⟨-q (-x), by rintro _ ⟨⟨f, hf⟩, rfl⟩; linarith [(hcs hf).1.neg_subadditive_neg_le x, (hcs hf).2 (-x)]⟩
-    refine ⟨fun x => ⨅ f : c, f.1 x, ⟨fun a b => ?_, fun x => (ciInf_le (bdd x) ⟨g, hg⟩).trans
-      ((hcs hg).2 x)⟩, fun f hf x => ciInf_le (bdd x) ⟨f, hf⟩⟩
-    dsimp only
-    refine le_ciInf_add_ciInf fun u v => ?_
-    rcases hc.total u.2 v.2 with h | h
-    · linarith [ciInf_le (bdd (a + b)) v, (hcs v.2).1 a b, h a]
-    · linarith [ciInf_le (bdd (a + b)) u, (hcs u.2).1 a b, h b]
-  have odd (a : A) : f (-a) = -f a := by
-    obtain ⟨g, hg, hgf⟩ := exists_subadditive_nsmul_minorant hf.1
-    have hfg := hf.2 hg fun x => by simpa using hgf 0 x
-    obtain ⟨q', hq', hMinorantPointwiseLe, hLoweredValueAtNeg⟩ := valuation_distance_ultralimit_control hf.1 (fun _ : Unit => a) (fun _ => f a) fun s => by
-      simp only [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul]
-      cases Multiset.card s with
-      | zero => simpa using hf.1.subadditive_zero_nonneg
-      | succ k => push_cast; exact (mul_le_mul_of_nonneg_left (hfg a) (by positivity)).trans (hgf k a)
-    linarith [hf.2 hq' hMinorantPointwiseLe (-a), hLoweredValueAtNeg (), hf.1.neg_subadditive_neg_le a, hfq 0, hqp 0]
-  refine ⟨AddMonoidHom.mk' f fun a b => le_antisymm (hf.1 a b) ?_, fun a => (hfq a).trans (hqp a),
-    fun i => ?_⟩
-  · have h := hf.1 (-a) (-b)
-    rw [← neg_add, odd, odd, odd] at h
-    linarith
-  · show c i ≤ f (e i)
-    linarith [hGeneratorValueAtNeg i, hfq (-e i), odd (e i)]
+theorem valuation_distance_ultralimit_control {p : A → ℝ} (hp : IsSubadditiveFunctional p)
+    {D : Type*} [AddCommMonoid D] (e : D →+ A) (c : D →+ ℝ) (hc : ∀ d, c d ≤ p (e d)) :
+    ∃ p' : A → ℝ, IsSubadditiveFunctional p' ∧ p' ≤ p ∧ ∀ d, p' (-e d) ≤ p 0 - c d := by
+  let F a d := p (a + e d) - c d
+  have hb a : BddBelow (Set.range (F a)) := ⟨-p (-a), by
+    rintro _ ⟨d, rfl⟩
+    have h := hp (-a) (a + e d)
+    simp [← add_assoc] at h
+    dsimp [F]
+    linarith [hc d]⟩
+  refine ⟨fun a => ⨅ d, F a d, fun a b => ?_,
+    fun a => (ciInf_le (hb a) 0).trans_eq (by simp [F]),
+    fun d => (ciInf_le (hb _) d).trans_eq (by simp [F])⟩
+  refine le_ciInf_add_ciInf fun x y => (ciInf_le (hb _) (x + y)).trans ?_
+  simp only [F, map_add, add_add_add_comm a b]
+  linarith [hp (a + e x) (b + e y)]
 
 end
 section
@@ -3797,44 +3647,46 @@ theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a
     ∃ p : GrothendieckAddGroup M → ℝ, IsSubadditiveFunctional p ∧
       (∀ a b c, HasUniformTranslateBound q a b c → p (GrothendieckAddGroup.of a - GrothendieckAddGroup.of b) ≤ c) ∧
       ∀ a, q a ≤ p (GrothendieckAddGroup.of a) := by
-  let S ξ : Set ℝ := {c | ∃ a b, ξ + GrothendieckAddGroup.of b = GrothendieckAddGroup.of a ∧ HasUniformTranslateBound q a b c}
-  have hSideCondition (ξ) : (S ξ).Nonempty := by
-    obtain ⟨⟨a, b⟩, hab⟩ := (AddLocalization.addMonoidOf ⊤).surj ξ
+  let j := AddLocalization.addMonoidOf (M := M) ⊤
+  let S ξ : Set ℝ := {c | ∃ a b, ξ + j b = j a ∧ HasUniformTranslateBound q a b c}
+  have hne ξ : (S ξ).Nonempty := by
+    obtain ⟨⟨a, b⟩, hab⟩ := j.surj ξ
     obtain ⟨r, hr⟩ := hUniformPointwiseBound b
     exact ⟨q a - r, a, b, hab, fun u => by linarith [hsub a u, hr u]⟩
-  have hAdditivityLaw {ξ η c c'} (hc : c ∈ S ξ) (hc' : c' ∈ S η) : c + c' ∈ S (ξ + η) := by
+  have hadd {ξ η c c'} (hc : c ∈ S ξ) (hc' : c' ∈ S η) : c + c' ∈ S (ξ + η) := by
     obtain ⟨a, b, hab, h⟩ := hc
     obtain ⟨a', b', hab', h'⟩ := hc'
-    exact ⟨a + a', b + b', by rw [map_add, map_add, ← hab, ← hab']; abel, fun u => by have := h (a' + u); have := h' (b + u); abel_nf at *; linarith⟩
+    exact ⟨a + a', b + b', by simp only [map_add, add_add_add_comm ξ η, hab, hab'], fun u => by
+      have := h (a' + u)
+      have := h' (b + u)
+      simp only [add_assoc, add_left_comm a' b, add_left_comm b' b] at *
+      linarith⟩
   have hbdd (ξ) : BddBelow (S ξ) := by
-    obtain ⟨c', hc'⟩ := hSideCondition (-ξ)
+    obtain ⟨c', hc'⟩ := hne (-ξ)
     refine ⟨-c', fun c hc => ?_⟩
-    obtain ⟨a, b, hab, h⟩ := hAdditivityLaw hc hc'
+    obtain ⟨a, b, hab, h⟩ := hadd hc hc'
     rw [add_neg_cancel, zero_add] at hab
-    obtain ⟨z, hz⟩ := (AddLocalization.addMonoidOf ⊤).eq_iff_exists.1 hab
+    obtain ⟨z, hz⟩ := j.eq_iff_exists.1 hab
     have := h z
     rw [add_comm a, add_comm b, hz] at this
     linarith
   refine ⟨fun ξ => sInf (S ξ), fun ξ η => ?_,
     fun a b c h => csInf_le (hbdd _) ⟨a, b, sub_add_cancel _ _, h⟩,
-    fun a => le_csInf (hSideCondition _) fun c hc => ?_⟩
-  · exact sub_le_iff_le_add.1 (le_csInf (hSideCondition ξ) fun c hc => sub_le_comm.1
-      (le_csInf (hSideCondition η) fun c' hc' => sub_le_iff_le_add'.2 (csInf_le (hbdd _) (hAdditivityLaw hc hc'))))
+    fun a => le_csInf (hne _) fun c hc => ?_⟩
+  · dsimp only
+    rw [← csInf_add (hne ξ) (hbdd ξ) (hne η) (hbdd η)]
+    exact csInf_le_csInf (hbdd _) ((hne ξ).add (hne η)) (Set.add_subset_iff.2 fun _ hc _ hc' => hadd hc hc')
   · obtain ⟨a', b, hab, h⟩ := hc
-    obtain ⟨z, hz⟩ := (AddLocalization.addMonoidOf ⊤).eq_iff_exists.1 ((map_add _ _ _).trans hab)
-    obtain ⟨r, hr⟩ := hUniformPointwiseBound (z + b)
-    have h' (u) : q (a + (z + b) + u) ≤ q (z + b + u) + c := by
+    obtain ⟨z, hz⟩ := j.eq_iff_exists.1 ((map_add _ _ _).trans hab)
+    let d := (z : M) + b
+    obtain ⟨r, hr⟩ := hUniformPointwiseBound d
+    have h' u : q (a + d + u) ≤ q (d + u) + c := by
       have := h (z + u)
       rw [← add_assoc, add_comm a', ← hz] at this
-      abel_nf at this ⊢
-      linarith
-    have hn (n : ℕ) : q (z + b + n • a) ≤ q (z + b) + n * c := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [succ_nsmul', add_left_comm, ← add_assoc]
-        push_cast
-        linarith [h' (n • a)]
+      simpa [d, add_assoc, add_comm, add_left_comm] using this
+    have hn : Antitone fun n : ℕ => q (d + n • a) - n * c := antitone_nat_of_succ_le fun n => by
+      simp only [succ_nsmul', add_left_comm d, ← add_assoc, Nat.cast_succ]
+      linarith [h' (n • a)]
     have hk (k : ℕ) : 2 ^ k * q a ≤ q (2 ^ k • a) := by
       induction k with
       | zero => simp
@@ -3842,11 +3694,10 @@ theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a
         rw [pow_succ, pow_succ, mul_two, mul_two, add_nsmul]
         linarith [hDoublingLower (2 ^ k • a)]
     by_contra! hlt
-    obtain ⟨k, hk'⟩ := pow_unbounded_of_one_lt ((q (z + b) - r) / (q a - c)) one_lt_two
+    obtain ⟨k, hk'⟩ := pow_unbounded_of_one_lt ((q d - r) / (q a - c)) one_lt_two
     rw [div_lt_iff₀ (sub_pos.2 hlt)] at hk'
-    have := hn (2 ^ k)
-    push_cast at this
-    linarith [hr (2 ^ k • a), hk k]
+    linarith [show q (d + 2 ^ k • a) - 2 ^ k * c ≤ q d by simpa using hn (Nat.zero_le (2 ^ k)),
+      hr (2 ^ k • a), hk k]
 
 
 end
@@ -3857,8 +3708,8 @@ variable {M L : Type*} [AddCommMonoid M] [Fintype L] {w : L → ℝ} {B : AddSub
 
 theorem eq_of_weighted_sum_le_of_forall_le (hw : ∀ ℓ, 0 < w ℓ) {t : L → ℝ} {r : ℝ} (hle : ∀ ℓ, t ℓ ≤ r)
     (hDepthLeOutside : (∑ ℓ, w ℓ) * r ≤ ∑ ℓ, w ℓ * t ℓ) (ℓ : L) : t ℓ = r := by
-  refine (hle ℓ).antisymm (not_lt.1 fun h => (not_lt.2 hDepthLeOutside) ?_)
-  rw [sum_mul]
+  rw [sum_mul] at hDepthLeOutside
+  refine (hle ℓ).antisymm (not_lt.1 fun h => hDepthLeOutside.not_gt ?_)
   exact sum_lt_sum (fun i _ => mul_le_mul_of_nonneg_left (hle i) (hw i).le)
     ⟨ℓ, mem_univ _, mul_lt_mul_of_pos_left h (hw ℓ)⟩
 
@@ -3871,92 +3722,125 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
     ∃ Δ : L → M →+ ℝ, (∀ ℓ a b c, HasUniformTranslateBound (q ℓ) a b c → Δ ℓ a ≤ Δ ℓ b + c) ∧
       ∀ x ∈ B, x.2 ≤ ∑ ℓ, w ℓ * Δ ℓ x.1 := by
   classical
-  have h0 : ∀ ℓ, q ℓ 0 = 0 := fun ℓ => by have := hDoublingLower ℓ 0; rw [add_zero] at this; linarith
+  let W := ∑ ℓ, w ℓ
   let X : AddSubmonoid (M × ℝ) :=
-    { carrier := {x | (x.1, (∑ ℓ, w ℓ) * x.2) ∈ B ∧ ∀ ℓ, q ℓ x.1 ≤ x.2}
-      zero_mem' := ⟨by rw [Prod.snd_zero, mul_zero]; exact B.zero_mem, fun ℓ => (h0 ℓ).le⟩
-      add_mem' := fun {x y} hx hy => ⟨by rw [Prod.snd_add, mul_add]; exact B.add_mem hx.1 hy.1,
+    { carrier := {x | (x.1, W * x.2) ∈ B ∧ ∀ ℓ, q ℓ x.1 ≤ x.2}
+      zero_mem' := ⟨by rw [Prod.snd_zero, mul_zero]; exact B.zero_mem, fun ℓ => by
+        simpa [two_mul] using (hDoublingLower ℓ 0).symm.le⟩
+      add_mem' := fun {x y} hx hy => ⟨by simpa [mul_add] using B.add_mem hx.1 hy.1,
         fun ℓ => (hsub ℓ _ _).trans (add_le_add (hx.2 ℓ) (hy.2 ℓ))⟩ }
-  let P ℓ a := ⨅ x : X, (q ℓ (a + x.1.1) - x.1.2)
-  have hb : ∀ ℓ a, BddBelow (Set.range fun y : X => q ℓ (a + y.1.1) - y.1.2) := fun ℓ a => by
-    obtain ⟨d, r, hChosenWitnessMem, hSelectedPointEstimate, hrel⟩ := hUniformPointwiseBound a
-    refine ⟨r, ?_⟩
-    rintro _ ⟨y, rfl⟩
-    have h := X.add_mem (show (d, r) ∈ X from ⟨hChosenWitnessMem, hSelectedPointEstimate⟩) y.2
-    have := eq_of_weighted_sum_le_of_forall_le hw (t := fun ℓ => q ℓ _) h.2 (hB _ h.1) ℓ
-    simp only [Prod.fst_add, Prod.snd_add] at this
-    linarith [hrel ℓ y.1.1]
-  have hB' : ∀ x ∈ B, x.2 ≤ ∑ ℓ, w ℓ * P ℓ x.1 := by
-    intro x hx
-    refine le_of_forall_pos_le_add fun ε hε => ?_
-    have h1 : 0 < ∑ ℓ, w ℓ + 1 := by linarith [sum_nonneg fun ℓ (_ : ℓ ∈ univ) => (hw ℓ).le]
-    have h2 := div_mul_cancel₀ ε h1.ne'
-    have h3 := div_pos hε h1
-    choose d hd using fun ℓ => exists_lt_of_ciInf_lt (lt_add_of_pos_right (P ℓ x.1) h3)
-    obtain ⟨D, hD⟩ : ∃ D, D = ∑ ℓ, (d ℓ : M × ℝ) := ⟨_, rfl⟩
-    have hq : ∀ ℓ, q ℓ (x.1 + D.1) ≤ q ℓ (x.1 + (d ℓ).1.1) - (d ℓ).1.2 + D.2 := fun ℓ => by
-      have := (X.sum_mem fun localPrime (_ : localPrime ∈ univ.erase ℓ) => (d localPrime).2).2 ℓ
-      have := hsub ℓ (x.1 + (d ℓ).1.1) (∑ localPrime ∈ univ.erase ℓ, (d localPrime : M × ℝ)).1
-      rw [hD, ← add_sum_erase _ _ (mem_univ ℓ), Prod.fst_add, Prod.snd_add, ← add_assoc]
-      linarith
-    have hz := hB _ (B.add_mem hx (show D ∈ X from hD ▸ X.sum_mem fun ℓ _ => (d ℓ).2).1)
-    simp only [Prod.fst_add, Prod.snd_add] at hz
-    have : ∑ ℓ, w ℓ * q ℓ (x.1 + D.1) ≤
-        ∑ ℓ, w ℓ * P ℓ x.1 + (ε / (∑ ℓ, w ℓ + 1) + D.2) * ∑ ℓ, w ℓ := by
-      rw [mul_sum, ← sum_add_distrib]
-      exact sum_le_sum fun ℓ _ => by nlinarith [hq ℓ, hd ℓ, hw ℓ]
+  let m := (AddMonoidHom.fst M ℝ).comp X.subtype
+  let r := (AddMonoidHom.snd M ℝ).comp X.subtype
+  choose d t ht hq hd using hUniformPointwiseBound
+  let D a : X := ⟨(d a, t a), ht a, hq a⟩
+  have he ℓ (y : X) : q ℓ (m y) = r y :=
+    eq_of_weighted_sum_le_of_forall_le hw y.2.2 (hB _ y.2.1) ℓ
+  let F ℓ a (y : X) := q ℓ (a + m y) - r y
+  let P ℓ a := ⨅ y, F ℓ a y
+  have hstep ℓ b u (y : X) : F ℓ u (D b + y) + r (D b) ≤ F ℓ (b + u) y := by
+    have : q ℓ (m (D b) + (u + m y)) ≤ q ℓ (b + (u + m y)) + 0 := hd b ℓ _
+    simp only [F, map_add, ← add_assoc, add_left_comm u (m (D b))] at *
     linarith
-  have hle (ℓ a) {x} (hx : x ∈ X) : P ℓ a ≤ q ℓ (a + x.1) - x.2 := ciInf_le (hb ℓ a) ⟨x, hx⟩
-  have hT (ℓ) {a b c} (h : HasUniformTranslateBound (q ℓ) a b c) : HasUniformTranslateBound (P ℓ) a b c := fun u =>
-    sub_le_iff_le_add.1 (le_ciInf fun x => by
-      have := h (u + x.1.1)
-      simp only [← add_assoc] at this
-      linarith [hle ℓ (a + u) x.2])
+  have hb ℓ a : BddBelow (Set.range (F ℓ a)) := ⟨r (D a), by
+    rintro _ ⟨y, rfl⟩
+    simpa only [F, zero_add, add_zero, he, sub_self] using hstep ℓ a 0 y⟩
+  have hle ℓ a (x : X) : P ℓ a ≤ F ℓ a x := ciInf_le (hb ℓ a) x
+  let : Preorder X :=
+    { le := fun a b => ∃ c, b = a + c
+      le_refl := fun a => ⟨0, (add_zero a).symm⟩
+      le_trans := fun a b c ⟨u, hu⟩ ⟨v, hv⟩ => ⟨u + v, by simp [hv, hu, add_assoc]⟩ }
+  let : IsDirectedOrder X := ⟨fun a b => ⟨a + b, ⟨b, rfl⟩, ⟨a, add_comm a b⟩⟩⟩
+  have ha ℓ a : Antitone (F ℓ a) := by
+    rintro y _ ⟨z, rfl⟩
+    simp only [F, map_add, ← add_assoc]
+    linarith [hsub ℓ (a + m y) (m z), he ℓ z]
+  have hB' (x) (hx : x ∈ B) : x.2 ≤ ∑ ℓ, w ℓ * P ℓ x.1 :=
+    ge_of_tendsto' (tendsto_finsetSum univ fun ℓ _ =>
+      (tendsto_atTop_ciInf (ha ℓ x.1) (hb ℓ x.1)).const_mul (w ℓ)) fun y => by
+    simp only [F, mul_sub, sum_sub_distrib, ← sum_mul]
+    exact le_sub_iff_add_le.2 (hB _ (B.add_mem hx y.2.1))
   choose p hp hrel hqp using fun ℓ => exists_grothendieck_subadditive_bound (q := P ℓ)
-    (fun a b => sub_le_iff_le_add.1 (le_ciInf fun x => sub_le_comm.1 (le_ciInf fun y => by
-      have h1 := hle ℓ (a + b) (add_mem x.2 y.2)
-      have := hsub ℓ (a + x.1.1) (b + y.1.1)
-      rw [add_add_add_comm] at this
-      simp only [Prod.fst_add, Prod.snd_add] at h1
-      linarith)))
+    (fun a b => le_ciInf_add_ciInf fun x y => by
+      have h := hsub ℓ (a + m x) (b + m y)
+      rw [add_add_add_comm] at h
+      have := hle ℓ (a + b) (x + y)
+      simp only [F, map_add] at this
+      linarith)
     (fun a => le_ciInf fun x => by
-      have := (hDoublingLower ℓ (a + x.1.1)).ge
-      rw [add_add_add_comm, ← add_assoc] at this
-      linarith [hsub ℓ (a + a + x.1.1) x.1.1, x.2.2 ℓ, hle ℓ a x.2])
-    fun b => by
-      obtain ⟨d, r, hChosenWitnessMem, hSelectedPointEstimate, hrel⟩ := hUniformPointwiseBound b
-      exact ⟨r, fun u => (le_ciInf fun y => by
-          have := hle ℓ u (add_mem (show (d, r) ∈ X from ⟨hChosenWitnessMem, hSelectedPointEstimate⟩) y.2)
-          simp only [Prod.fst_add, Prod.snd_add, ← add_assoc] at this
-          rw [add_comm u] at this
-          linarith).trans ((hT ℓ (hrel ℓ) u).trans_eq (add_zero _))⟩
-  have hp0 : ∀ ℓ, p ℓ 0 = 0 := fun ℓ =>
-    (by simpa using hrel ℓ 0 0 0 fun _ => (add_zero _).ge : p ℓ 0 ≤ 0).antisymm (hp ℓ).subadditive_zero_nonneg
-  obtain ⟨f, hfP, hfB⟩ := exists_additive_minorant_of_multiset (p := fun ξ : L → GrothendieckAddGroup M =>
-      ∑ ℓ, w ℓ * p ℓ (ξ ℓ))
-    (fun ξ η => by
-      rw [← sum_add_distrib]
-      exact sum_le_sum fun ℓ _ => by
-        rw [← mul_add]; exact mul_le_mul_of_nonneg_left (hp ℓ _ _) (hw ℓ).le)
-    (by simp [hp0])
-    ((AddMonoidHom.pi fun _ => GrothendieckAddGroup.of.comp (AddMonoidHom.fst M ℝ)).comp
-      B.subtype) ((AddMonoidHom.snd M ℝ).comp B.subtype) fun s => by
-      rw [← map_multiset_sum, ← map_multiset_sum]
-      exact (hB' _ s.sum.2).trans
-        (sum_le_sum fun ℓ _ => mul_le_mul_of_nonneg_left (hqp ℓ _) (hw ℓ).le)
-  have hf1 : ∀ ℓ ξ, (w ℓ)⁻¹ * f (Pi.single ℓ ξ) ≤ p ℓ ξ := fun ℓ ξ => by
+      have h := (hDoublingLower ℓ (a + m x)).ge
+      rw [add_add_add_comm, ← add_assoc] at h
+      linarith [hsub ℓ (a + a + m x) (m x), he ℓ x, hle ℓ a x])
+    fun b => ⟨r (D b), fun u => le_ciInf fun y =>
+      (add_le_add_left (hle ℓ u (D b + y)) _).trans (hstep ℓ b u y)⟩
+  have hp0 ℓ : p ℓ 0 = 0 :=
+    (by simpa using hrel ℓ 0 0 0 fun _ => (add_zero _).ge : p ℓ 0 ≤ 0).antisymm
+      (by simpa using hp ℓ 0 0)
+  let J := GrothendieckAddGroup.of (M := M)
+  let E := L → GrothendieckAddGroup M
+  let e : B →+ E := (AddMonoidHom.pi fun _ => J.comp (AddMonoidHom.fst M ℝ)).comp B.subtype
+  let c := (AddMonoidHom.snd M ℝ).comp B.subtype
+  let Q (ξ : E) := ∑ ℓ, w ℓ * p ℓ (ξ ℓ)
+  have hQ : IsSubadditiveFunctional Q := fun ξ η => by
+    simp only [Q, ← sum_add_distrib, ← mul_add]
+    exact sum_le_sum fun ℓ _ => mul_le_mul_of_nonneg_left (hp ℓ _ _) (hw ℓ).le
+  have hQ0 : Q 0 = 0 := show Q (fun _ => 0) = 0 by simp [Q, hp0]
+  have hE (x : B) : c x ≤ Q (e x) := (hB' _ x.2).trans
+    (sum_le_sum fun ℓ _ => mul_le_mul_of_nonneg_left (hqp ℓ _) (hw ℓ).le)
+  obtain ⟨q, hq, hqp, hneg⟩ := valuation_distance_ultralimit_control hQ e c hE
+  obtain ⟨f, hfq, ⟨hf, -⟩, hm⟩ := zorn_ge_nonempty₀
+    {f | IsSubadditiveFunctional f ∧ f ≤ q} (fun c hcs hc g hg => by
+    have : Nonempty c := ⟨⟨g, hg⟩⟩
+    have bdd (x) : BddBelow (Set.range fun f : c => f.1 x) := ⟨-q (-x), by
+      rintro _ ⟨⟨g, hg⟩, rfl⟩
+      have h := (hcs hg).1 x (-x)
+      rw [add_neg_cancel] at h
+      linarith [(hcs hg).2 (-x), show 0 ≤ g 0 by simpa using (hcs hg).1 0 0]⟩
+    refine ⟨fun x => ⨅ f : c, f.1 x, ⟨fun a b => le_ciInf_add_ciInf fun u v => ?_,
+      fun x => (ciInf_le (bdd x) ⟨g, hg⟩).trans ((hcs hg).2 x)⟩, fun f hf x => ciInf_le (bdd x) ⟨f, hf⟩⟩
+    rcases hc.total u.2 v.2 with h | h
+    · exact (ciInf_le (bdd _) v).trans (((hcs v.2).1 a b).trans (add_le_add_left (h a) _))
+    · exact (ciInf_le (bdd _) u).trans (((hcs u.2).1 a b).trans (add_le_add_right (h b) _))) q ⟨hq, le_rfl⟩
+  have hf0 : f 0 = 0 :=
+    ((hfq 0).trans ((hqp 0).trans hQ0.le)).antisymm (by simpa using hf 0 0)
+  have hmin {g} (hg : IsSubadditiveFunctional g) (hgf : g ≤ f) := hm ⟨hg, hgf.trans hfq⟩ hgf
+  have hn a (n : ℕ) : f (n • a) = n * f a := by
+    have hu a (n : ℕ) : f (n • a) ≤ n * f a := by
+      simpa [Multiset.sum_replicate, nsmul_eq_mul] using
+        (Multiset.replicate n a).le_sum_of_subadditive f hf0.le hf
+    refine (hu a n).antisymm ?_
+    by_cases hz : n = 0
+    · simp [hz, hf0]
+    have hn : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hz
+    exact (le_div_iff₀' hn).1 (hmin (g := fun x => f (n • x) / n)
+      (fun a b => by simpa only [smul_add, add_div] using div_le_div_of_nonneg_right (hf (n • a) (n • b)) hn.le)
+      (fun a => (div_le_iff₀' hn).2 (hu a n)) a)
+  have odd a : f (-a) = -f a := by
+    obtain ⟨g, hg, hgf, ha⟩ := valuation_distance_ultralimit_control hf
+      (multiplesHom E a) (multiplesHom ℝ (f a)) (by simp [hn, nsmul_eq_mul])
+    refine ((hmin hg hgf _).trans ?_).antisymm ?_
+    · simpa [hf0] using ha 1
+    · simpa only [add_neg_cancel a, hf0, neg_le_iff_add_nonneg'] using hf a (-a)
+  let g : E →+ ℝ := AddMonoidHom.mk' f fun a b => (hf a b).antisymm
+    (by simpa only [← neg_add, odd, neg_le_neg_iff] using hf (-a) (-b))
+  have hfP : g ≤ Q := hfq.trans hqp
+  have hfB (x : B) : c x ≤ g (e x) := by
+    change c x ≤ f (e x)
+    linarith [hneg x, hfq (-e x), odd (e x)]
+  have hf1 ℓ ξ : (w ℓ)⁻¹ * g (Pi.single ℓ ξ) ≤ p ℓ ξ := by
     rw [inv_mul_le_iff₀ (hw ℓ)]
-    refine (hfP _).trans_eq ?_
-    rw [sum_eq_single ℓ (fun b _ hb => by simp [Pi.single_eq_of_ne hb, hp0]) (by simp),
-      Pi.single_eq_same]
-  refine ⟨fun ℓ => (AddMonoidHom.mulLeft (w ℓ)⁻¹).comp
-    ((f.comp (AddMonoidHom.single _ ℓ)).comp GrothendieckAddGroup.of),
+    simpa [Q, Pi.single_apply, apply_ite, hp0, mul_ite] using hfP (Pi.single ℓ ξ)
+  refine ⟨fun ℓ => ((AddMonoidHom.mulLeft (w ℓ)⁻¹).comp g).comp ((AddMonoidHom.single _ ℓ).comp J),
     fun ℓ a b c h => ?_, fun x hx => (hfB ⟨x, hx⟩).trans_eq ?_⟩
-  · have := (hf1 ℓ _).trans (hrel ℓ a b c (hT ℓ h))
-    rw [Pi.single_sub, map_sub, mul_sub] at this
-    exact sub_le_iff_le_add'.1 this
-  · exact (congrArg f (univ_sum_single fun _ : L => GrothendieckAddGroup.of x.1).symm).trans
-      ((map_sum f _ _).trans (sum_congr rfl fun ℓ _ => (mul_inv_cancel_left₀ (hw ℓ).ne' _).symm))
+  · simpa only [Pi.single_sub, map_sub, mul_sub, sub_le_iff_le_add',
+      AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, AddMonoidHom.single_apply] using
+      (hf1 ℓ _).trans (hrel ℓ a b c fun u => le_ciInf_add fun y => by
+        have H := h (u + m y)
+        simp only [← add_assoc] at H
+        linarith [hle ℓ (a + u) y])
+  · simp only [AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, AddMonoidHom.single_apply,
+      ← mul_assoc, fun ℓ => mul_inv_cancel₀ (hw ℓ).ne', one_mul, ← map_sum,
+      univ_sum_single (fun _ : L => J x.1)]
+    rfl
 
 end AdditiveMinorants
 end Shukta.TensorValuations

@@ -236,7 +236,7 @@ theorem roundedScaleBound (hI : HasIsometricPartitionEmbedding w.toNumberFieldLo
   have hd : dist v (finsetBoxFold univ fun i ↦  shearFiltrationMap (A i)) ≤ √N * err + 5 * N * δ := by
     linarith only [(dist_triangle _ _ _).trans (add_le_add hApprox hyb)]
   simp at hResultRational
-  have hNorm : radialNorm v ≤ √N * err + 5 * N * δ + √N * ζ :=
+  have hNorm :=
     (dist_triangle _ _ _).trans (add_le_add hd hb)
   have hS : S = N * (w.fieldConstant * R + 2) := rfl
   have hRS : R ≤ S := by nlinarith
@@ -1123,7 +1123,7 @@ include ha0 hc hX
 
 include ho
 
-open Classical ShuktaAnalyticData in
+open Classical ShuktaAnalyticData HasApproximateProjectivePair in
 theorem projective_component_pairings :
     |conePairing (w.projectiveComponentBoxSum restrictWitnessToImage J γ X) (kernelPartitionFiltration w.W X) - galoisProfileMass sc a γ| ≤ o ∧
     ∀ B : DigitBlock, radialNorm (B.top w.W) ^ 2 ≤ sc.T ^ 2 →
@@ -1161,7 +1161,7 @@ theorem projective_component_pairings :
       rw [cone_pairing_comm, ← ht]
       unfold y
       split
-      next h => exact HasApproximateProjectivePair.projective_dist_le_for_partition_box w (J ⟨(γ, τ), h⟩) hc hX
+      next h => exact projective_dist_le_for_partition_box w (J ⟨(γ, τ), h⟩) hc hX
       next h => simp [ha0 _ h, logTotalValuation]
                 positivity
     · rw [card_univ, nsmul_eq_mul]
@@ -1176,7 +1176,7 @@ theorem projective_component_pairings :
       rw [cone_pairing_comm]
       unfold y
       split
-      next h => exact HasApproximateProjectivePair.projective_radius_sq_le_of_entropy w (J ⟨(γ, τ), h⟩) hc hX B hB
+      next h => exact projective_radius_sq_le_of_entropy w (J ⟨(γ, τ), h⟩) hc hX B hB
       next h => simp [ha0 _ h, logTotalValuation]
                 positivity
 
@@ -1207,7 +1207,7 @@ theorem projective_component_norm_bounds (hSourceIndexRelation : o ≤ 1) :
   rw [hk] at hde
   have he1 := sc.error_le_scale_bound.trans (one_div_le_one_div_of_le (by norm_num) hT)
   have hω := (J ⟨(γ, τ), ht⟩).prime_support_in_coordinates
-  have hCardPos : (1 : ℝ) ≤ card w.D := hk ▸ hD1
+  have hCardPos := hk ▸ hD1
   have hdc := w.card_basis_index_le_field_constant
   have hFirstTermCompatible := sc.scale_le_size_bound
   have hτ := sc.mismatch_le_error_ratio_pow.trans
@@ -1249,7 +1249,7 @@ theorem projective_component_norm_bounds (hSourceIndexRelation : o ≤ 1) :
   obtain ⟨fiberCoords, hResidueApproxSpecification⟩ := w.exists_uniform_galois_digit_reductions hPrimeInCoordinates sc.n (q := fun _ : Unit ↦ coordinateModuli γ) (coordinateModuli γ) hPQ (fun _ ↦ le_rfl)
     (fun _ ↦ X) (DigitLiftEquivariance.uniform_unit_family hX)
   let E := fun τ' ↦ fiberCoords ((), τ')
-  have hJointUniformResidues : IsLocallyUniform (fun o τ ↦ E τ o) :=
+  have hJointUniformResidues :=
     uniform_family_comp_injective (E := fiberCoords) (i := fun τ ↦ ((), τ))
       (fun _ _ h ↦  congrArg Prod.snd h) (by convert hResidueApproxSpecification.1)
   have hu := hJointUniformResidues.trivialObject
@@ -1329,15 +1329,15 @@ end ProjectivePairAssembly
 
 namespace ShuktaAnalyticData
 
-open ProjectivePairAssembly in
+open ProjectivePairAssembly Real in
 /-- Constructs a joint realization from supported approximate projective pairs, with parts given by the component box sums and zero parts at unsupported components. -/
 theorem GradedSubspaceFamily.exists_realization_of_projective_pairs {sc sc' : DigitApproximationScales} {ν : Type} [Fintype ν] [DecidableEq ν] {coordinateModuli : ν → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
     {a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} (restrictWitnessToImage : Finset (ν × (L ≃ₐ[ℚ] L))) (ha0 : ∀ i ∉ restrictWitnessToImage, a i = 0)
     (J : ∀ i : restrictWitnessToImage, w.HasApproximateProjectivePair sc' i.1.2 (coordinateModuli i.1.1) (a i.1)) (hω : w.HasFiniteSupportBound sc.ω) (hc : w.fieldConstant ≤ sc'.T)
     (hSamePrimeWeights : sc'.ω = sc.ω) (hn : sc'.n = sc.n) (hτ : sc'.τ = sc.τ) (hY : sc'.Y = sc.Y) (hT : sc.T ≤ sc'.T)
     (hs : ∀ i, IsBoundedDecreasingDigitProfile sc.n (a i)) (hε : restrictWitnessToImage.card * sc'.e + sc.e / 2 ≤ 1 / 10)
-    (he : 3600 * restrictWitnessToImage.card * sc'.e ≤ sc.e) (hRepresentationEq : Real.log (sc'.G / sc'.e) ≤ sc.T)
-    (hN : (restrictWitnessToImage.card : ℝ) ≤ Real.exp sc.T) (hG : (50 * w.fieldConstant * (restrictWitnessToImage.card : ℝ) ^ 2 * sc.T) ^ 2 * sc'.G ≤ sc.G) {o : ℝ} (hSourceIndexRelation : o ≤ 1)
+    (he : 3600 * restrictWitnessToImage.card * sc'.e ≤ sc.e) (hRepresentationEq : log (sc'.G / sc'.e) ≤ sc.T)
+    (hN : (restrictWitnessToImage.card : ℝ) ≤ exp sc.T) (hG : (50 * w.fieldConstant * (restrictWitnessToImage.card : ℝ) ^ 2 * sc.T) ^ 2 * sc'.G ≤ sc.G) {o : ℝ} (hSourceIndexRelation : o ≤ 1)
     (ho : 1000 * (Fintype.card (L ≃ₐ[ℚ] L) : ℝ) ^ 2 * sc'.e * sc'.T ^ 2 ≤ o) :
     ∃ Λ : w.GradedSubspaceFamily sc ν coordinateModuli a o, (∀ γ X, Λ.part γ X = w.projectiveComponentBoxSum restrictWitnessToImage J γ X) ∧
       ∀ γ, (∀ τ', (γ, τ') ∉ restrictWitnessToImage) → Λ.part γ = 0 := by
@@ -1735,7 +1735,7 @@ theorem stage_moduli_bounds_of_capacity : ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ 
   have hProfileLeT : sc.T ≤ g.β * sc.T := by nlinarith
   have hBetaMulScaleGeOne : 1 < g.β * sc.T := by linarith
   have hx : 1 < frobeniusRoundingThreshold g sc.T := one_lt_pow₀ hBetaMulScaleGeOne (by norm_num)
-  have hP2 : 2 ≤ liftedRationalPrime p := p.1.P.2.two_le
+  have hP2 := p.1.P.2.two_le
   have hApproximationBound := (le_self_pow₀ (mod_cast one_le_two.trans hP2) (Nat.ne_of_gt w.one_le_card_basis_index)).trans (hH.natPrimeFactorSet p hp).2.2.1
   obtain ⟨hRoundingThresholdLePrimePower, hCeilingPowerLtPrimeMulThreshold, -⟩ := ceiling_prime_power_bounds hP2 hx
   have hu : (ceilingPrimePower (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) : ℝ) ≤ (g.β * sc.T) ^ 4 := by
@@ -1752,7 +1752,7 @@ theorem stage_moduli_bounds_of_capacity : ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ 
   rw [← pow_mul]
   exact pow_le_pow_right₀ hBetaMulScaleGeOne.le (by nlinarith)
 
-open Classical Sum in
+open Classical Sum Equiv in
 /-- The extended sample moduli satisfy the required size comparisons with the original moduli under the Frobenius rounding construction. -/
 theorem extended_sample_modulus_bounds (w : ShuktaAnalyticData L) (g : IsScaledIntegral) (T : ℝ) (n : ℕ) {κ : Type} [Fintype κ] [DecidableEq κ]
     (Ps : Finset (LiftedFiltration L)) (q : κ → ℕ) [∀ α, NeZero (q α)]
@@ -1770,21 +1770,21 @@ theorem extended_sample_modulus_bounds (w : ShuktaAnalyticData L) (g : IsScaledI
   obtain ⟨Z, hZ, hind⟩ := exists_uniform_indep_of_local C hXAlphaBound.1
   have hu := locally_uniform_pair_iff.mpr ⟨hXAlphaBound, hZ, hind.symm⟩
   let e : ((∀ α, modularBasisCoordinates w.D (q α) × Θ α) × C) ≃ ((∀ γ, A γ) × (∀ α, Θ α)) :=
-    ⟨fun r ↦ ((Equiv.sumPiEquivProdPi A).symm (fun α ↦ (r.1 α).1, r.2), fun α ↦ (r.1 α).2),
+    ⟨fun r ↦ ((sumPiEquivProdPi A).symm (fun α ↦ (r.1 α).1, r.2), fun α ↦ (r.1 α).2),
       fun r ↦ (fun α ↦ (r.1 (inl α), r.2 α), fun x ↦ r.1 (inr x)), fun _ ↦ rfl,
-      fun r ↦ Prod.ext ((Equiv.sumPiEquivProdPi A).symm_apply_apply r.1) rfl⟩
-  exact ⟨C, inferInstance, inferInstance, Z, fun γ o ↦ (Equiv.sumPiEquivProdPi A).symm (fun α ↦ X α o, Z o) γ,
+      fun r ↦ Prod.ext ((sumPiEquivProdPi A).symm_apply_apply r.1) rfl⟩
+  exact ⟨C, inferInstance, inferInstance, Z, fun γ o ↦ (sumPiEquivProdPi A).symm (fun α ↦ X α o, Z o) γ,
     hu, fun α ↦ rfl, fun x ↦ ⟨fun z ↦ z x, fun _ ↦ rfl⟩, DigitProbabilityLemmas.locally_uniform_comp_equiv hu e⟩
 
-open Sum in
+open Sum Finset in
 /-- The realization splits into original and auxiliary box sums, with an admissible auxiliary sum and squared norms given by sums of squared part norms. -/
 theorem GradedSubspaceFamily.realization_split_norm_sq_eq {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι]
     [DecidableEq ι] {coordinateModuli : κ ⊕ ι → ℕ} [∀ γ, NeZero (coordinateModuli γ)] {a : (κ ⊕ ι) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {o : ℝ}
     (Λ : w.GradedSubspaceFamily sc (κ ⊕ ι) coordinateModuli a o) (X : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (coordinateModuli γ)) (hX : IsLocallyUniform (fun t γ ↦ X γ t)) :
-    Λ.toRealCoordinates X = finsetBoxFold Finset.univ (fun α ↦ Λ.part (inl α) (X (inl α))) ⊞₂
-        finsetBoxFold Finset.univ (fun i ↦ Λ.part (inr i) (X (inr i))) ∧
-      IsNonpositiveOnFixedPoints (finsetBoxFold Finset.univ fun i ↦ Λ.part (inr i) (X (inr i))) ∧
-      radialNorm (finsetBoxFold Finset.univ fun i ↦ Λ.part (inr i) (X (inr i))) ^ 2 =
+    Λ.toRealCoordinates X = finsetBoxFold univ (fun α ↦ Λ.part (inl α) (X (inl α))) ⊞₂
+        finsetBoxFold univ (fun i ↦ Λ.part (inr i) (X (inr i))) ∧
+      IsNonpositiveOnFixedPoints (finsetBoxFold univ fun i ↦ Λ.part (inr i) (X (inr i))) ∧
+      radialNorm (finsetBoxFold univ fun i ↦ Λ.part (inr i) (X (inr i))) ^ 2 =
         ∑ i, radialNorm (Λ.part (inr i) (X (inr i))) ^ 2 ∧
       radialNorm (Λ.toRealCoordinates X) ^ 2 = ∑ γ, radialNorm (Λ.part γ (X γ)) ^ 2 := open Sum in by
   have hU := locally_uniform_pi_iff.1 hX

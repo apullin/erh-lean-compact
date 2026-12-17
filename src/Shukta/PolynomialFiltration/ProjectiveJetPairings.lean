@@ -1825,8 +1825,6 @@ theorem smul_shift_eq_shift_smul {n : ℕ} (hn : n ≠ 0) (x : M.F) a :
 variable {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0) (𝔟 : SaturatedGradedFamily M) {c c' : IntegralOppositePair M}
 include hg
 
-theorem specialization_eq_of_cell_filtrations (hz : c'.z = c.z) (hz' : c'.z' = c.z') : 𝔟.gradedJetEvaluation g c' = 𝔟.gradedJetEvaluation g c :=
-  SaturatedGradedFamily.cell_specialization_congr hg 𝔟 c hg (one_smul _ _).symm c' 0 (by simpa) (by simpa)
 
 open Matrix Fin in
 omit hg in

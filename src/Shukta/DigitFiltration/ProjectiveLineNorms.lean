@@ -19,8 +19,10 @@ open ProjectiveDigitRealization EquivariantFiltrationGeometry
 namespace ProjectivePlaneEnergy
 /-- Represents a projective point by the first vector plus its coordinate times the second vector, using the second vector at infinity. -/
 def projectiveLineRepresentative (u w : DigitVector p) (s : OnePoint (ZMod p)) := s.elim w fun t ↦ u + t • w
-theorem projective_vector_eq_include_rep : projectiveDigitVector = projectiveLineRepresentative (e p 0) (e p 1) := by funext s; cases s <;> rfl
-theorem shifted_line_first_basis_eq_standard : shiftedLineRepresentative (e p 0) = projectiveDigitVector := by funext s; cases s <;> simp [shiftedLineRepresentative, projectiveDigitVector]
+theorem projective_vector_eq_include_rep : projectiveDigitVector = projectiveLineRepresentative (e p 0) (e p 1) := by funext s
+                                                                                                                      cases s <;> rfl
+theorem shifted_line_first_basis_eq_standard : shiftedLineRepresentative (e p 0) = projectiveDigitVector := by funext s
+                                                                                                               cases s <;> simp [shiftedLineRepresentative, projectiveDigitVector]
 theorem standard_line_zero_eq_basis : projectiveDigitVector ((0 : ZMod p) : OnePoint (ZMod p)) = e p 0 := by simp [projectiveDigitVector]
 theorem act_line_representative (g : finitaryDigitAutomorphisms p) (u w : DigitVector p) (s) :
     g.1 (projectiveLineRepresentative u w s) = projectiveLineRepresentative (g.1 u) (g.1 w) s := by
@@ -37,7 +39,7 @@ theorem exists_act_first_basis_eq_point s : ∃ g : finitaryDigitAutomorphisms p
 theorem exists_act_basis_pair_of_coordinates {u w} {i k : ℕ} (h₁ : coordinateCovector p i u = 1) (h₂ : coordinateCovector p i w = 0)
     (h₃ : coordinateCovector p k u = 0) (h₄ : coordinateCovector p k w = 1) :
     ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = u ∧ g.1 (e p 1) = w :=
-  (exists_act_basis_pair_and_dual (fun h ↦ by simp [h] at h₁) (coordinate_covector_is_finite k) h₃ h₄).imp fun _ h ↦ ⟨h.1, h.2.1⟩
+  (exists_act_basis_pair_and_dual (fun h ↦ by simp_all) (coordinate_covector_is_finite k) h₃ h₄).imp fun _ h ↦ ⟨h.1, h.2.1⟩
 theorem act_shifted_line_representative g v (s) :
     (reindexFinitaryAutomorphism p succIndexEmbedding g).1 (shiftedLineRepresentative v s) = shiftedLineRepresentative (g.1 v) s := by
   cases s <;> simp [shiftedLineRepresentative, reindex_finitary_apply_embed, reindex_finitary_fixes_basis_off_range succIndexEmbedding g zero_not_mem_shift_range]
@@ -46,14 +48,14 @@ open OnePoint in
 theorem exists_gl_projective_scaling {r} (hr : r ≠ 0) : ∃ γ : GL (Fin 2) (ZMod p),
     γ • (infty : OnePoint (ZMod p)) = infty ∧
       ∀ s : ZMod p, γ • (s : OnePoint (ZMod p)) = (r * s : ZMod p) :=
-  ⟨.mkOfDetNeZero !![r, 0; 0, 1] (by simpa), by simp [smul_infty_eq_ite, smul_some_eq_ite, Matrix.GeneralLinearGroup.mkOfDetNeZero]⟩
+  ⟨.mkOfDetNeZero !![r, 0; 0, 1] (by simpa), by simp [smul_infty_eq_ite, smul_some_eq_ite]⟩
 open OnePoint in
 /-- A projective linear transformation swaps zero and infinity and acts by inversion on nonzero finite points. -/
 theorem exists_gl_projective_inversion : ∃ γ : GL (Fin 2) (ZMod p),
     γ • (infty : OnePoint (ZMod p)) = (0 : ZMod p) ∧
       γ • ((0 : ZMod p) : OnePoint (ZMod p)) = infty ∧
       ∀ s : ZMod p, s ≠ 0 → γ • (s : OnePoint (ZMod p)) = (s⁻¹ : ZMod p) :=
-  ⟨.mkOfDetNeZero !![0, 1; 1, 0] (by simp), by simp +contextual [smul_infty_eq_ite, smul_some_eq_ite, Matrix.GeneralLinearGroup.mkOfDetNeZero]⟩
+  ⟨.mkOfDetNeZero !![0, 1; 1, 0] (by simp), by simp +contextual [smul_infty_eq_ite, smul_some_eq_ite]⟩
 theorem exists_renaming_weightedCopies_move (s : OnePoint (ZMod p)) : ∃ (g : finitaryDigitAutomorphisms p) (γ : GL (Fin 2) (ZMod p)),
     γ • ((0 : ZMod p) : OnePoint (ZMod p)) = s ∧
       ∀ (Y : ProjectiveDigitRealization a) c, a.actOnFiltration2 g (Y.F (projectiveDigitVector c)) = Y.F (projectiveDigitVector (γ • c)) := by
@@ -92,7 +94,7 @@ theorem swap_dual_midpoint_eq_neg_point {γ : GL (Fin 2) (ZMod p)}
   rename_i t
   have hw : projectiveDigitCovector (t : OnePoint (ZMod p)) = coordinateDualCovector (t • e p 0 + (-1 : ZMod p) • e p 1) := by
     rw [coordinate_dual_add, coordinate_dual_smul, coordinate_dual_smul, coordinate_dual_basis, coordinate_dual_basis]
-    simp [projectiveDigitCovector, sub_eq_add_neg, _root_.neg_smul (M := DigitCovector p)]
+    simp [projectiveDigitCovector, sub_eq_add_neg]
   rw [h₂, hw, coeff_vector_coordinate_dual, ← X.vector_smul_invariant (-1) (projectiveDigitVector _) (by simp),
     ← X.covector_smul_invariant (-1) (projectiveDigitCovector _) (by simp)]
   · congr 3 <;> simp [projectiveDigitVector, projectiveDigitCovector, coordinate_dual_add, coordinate_dual_smul, LinearMap.add_comp, LinearMap.smul_comp, add_comm, _root_.neg_smul (M := DigitCovector p)]
@@ -120,12 +122,13 @@ theorem line_vector_inner_direction_eq_norm_sq (s) : conePairing (X.F (projectiv
   have h := congrArg (radialNorm · ^ 2) (X.point_box_half_plane_eq_components s).1
   have hl := X.realizations_compatible_self.projective_pairing_eq_if s s
   have hV : radialNorm X.V ^ 2 = 2 * radialNorm (X.f 0) ^ 2 := by
-    rw [V, radial_norm_sq_box, X.vector_realization_norm_eq (digit_basis_vector_ne_zero 1), X.basis_vector_pairing_zero]; ring
+    rw [V, radial_norm_sq_box, X.vector_realization_norm_eq (digit_basis_vector_ne_zero 1), X.basis_vector_pairing_zero]
+    ring
   rw [← (X.point_box_half_plane_eq_components s).1, cone_pairing_comm, (o.smul _).pairing_sum_le_pairing_box
     (o.is_split_along_scale_pair (X.realizations_compatible_self.plane_parallel_set_contains_point_data s).1 _) (o.is_split_along_scale_pair o.is_split_along_opposite_left _),
     cone_pairing_smul_right, cone_pairing_self, hV, cone_pairing_comm]
-  simp only [radial_norm_sq_box, radial_norm_smul, X.vector_realization_norm_eq (projective_vector_ne_zero s), cone_pairing_smul_right, mul_pow, hV] at h
-  simp [cone_pairing_self, basisVectorPairing] at hl
+  simp only [radial_norm_sq_box, radial_norm_smul, X.vector_realization_norm_eq (projective_vector_ne_zero s), cone_pairing_smul_right] at h
+  simp [cone_pairing_self] at hl
   push_cast at h ⊢
   linarith
 theorem line_vector_inner_second_basis_zero (s) : conePairing (X.F (projectiveDigitVector s)) (X.f 2) = 0 :=
@@ -572,7 +575,7 @@ theorem sum_project_over_image_eq {J : Type} [DecidableEq J] (h : I → J) A w :
     ∑ m ∈ univ.image h, F.p (A ∩ {k | h k = m}) w = F.p A w := by
   have e := F.sum_projectors_over_fibers h (univ.image h) A
   rw [show A ∩ {k | h k ∈ univ.image h} = A by simp] at e
-  simp [p, ← e, AddSubmonoidClass.coe_finsetSum]
+  simp [p, ← e]
 theorem mem_iff_coordinate_constraints : w ∈ unitSubmodule (F.E A) ↔ F.p A w = w :=
   (mem_idempotent_image_iff_fixed (x := fun _ : Unit ↦ w)
     (show F.P A * F.P A = F.P A by rw [sum_projectors_mul, Set.inter_self])).trans
@@ -702,7 +705,7 @@ theorem specialization_dist_le_four_mul_rank {c c' : IntegralOppositePair M} (hc
   have := SaturatedGradedFamily.specialization_dist_le_four_mul_rank hγ X c c' (F.isCompl_projector_images Bᶜ)
     (fun a ↦ by simp only [hc a, hc' a, projector_image_compatible_compl, and_self])
     fun a ↦ by
-      simp only [hc a, hc' a]
+      simp [hc a, hc' a]
       exact ⟨off fun n : ℤ ↦ a ≤ (n : ℝ), off fun n : ℤ ↦ a ≤ -(n : ℝ)⟩
   simpa
 variable {F}
@@ -942,7 +945,6 @@ theorem cell_specialization_pull {base : IntegralOppositePair M} (hbase : F.IsDe
   have hMatrixDetNeZero (t : OnePoint K) : (projectiveChartMatrix t).det ≠ 0 := by simp [projective_chart_det_eq_one]
   have hy (k) : |Λ.q * x k + w k| ≤ ((Λ.q * base.R + (Λ.q - 1) : ℕ) : ℤ) := by
     have h1 := abs_le.1 (hx k)
-    have h2 := hw k
     have h3 : (Λ.q : ℤ) * -base.R ≤ Λ.q * x k := by nlinarith
     have h4 : (Λ.q : ℤ) * x k ≤ Λ.q * base.R := by simp_all
     grind
@@ -956,13 +958,11 @@ theorem cell_specialization_pull {base : IntegralOppositePair M} (hbase : F.IsDe
   refine iSup_le fun j ↦ le_of_unit_submodule_le fun v statusFlagWeight ↦ ?_
   have hC : c'.z'.step ((j : ℕ) - (c'.R : ℝ)) = F.E {k | Λ.q * x k + w k ≤ (c'.R : ℤ) - (j : ℕ)} := by
     rw [← hc'.opposite_step_eq_lower_weight_image]
-    congr 1
-    push_cast
-    ring
+    simp
   simp only [mem_unit_inf_iff, mem_graded_piece_iff, hC, integerStep,
     hc'.add_degree_step, Fin.lt_def, Int.add_one_le_iff] at statusFlagWeight
   obtain ⟨⟨s, hTupleMem, hs, hd⟩, hl⟩ := statusFlagWeight
-  obtain rfl := (project_weight_iff (by simpa using hs j)).2 ⟨hd, hl⟩
+  obtain rfl := (project_weight_iff (by grind)).2 ⟨hd, hl⟩
   rw [SaturatedGradedFamily.frobenius_pull_jet_fiber] at hTupleMem
   have hExpandedIndexBound : ((c'.R : ℕ) : ℤ) = Λ.q * base.R + Λ.q - 1 := by
     omega
@@ -988,41 +988,39 @@ theorem cell_specialization_pull {base : IntegralOppositePair M} (hbase : F.IsDe
   have hix (b) : (stride b : ℕ) = Λ.q * b + r := rfl
   have hlt (b : Fin (2 * base.R + 1)) : (stride b : ℕ) < (j : ℕ) ↔ (b : ℕ) < d := by
     simp_all
-  have ht := mem_bundle_of_pull_stride X (hMatrixDetNeZero _) hRemainderCondition (m := 2 * base.R + 1) (by
-    linarith) hTupleMem stride hix
   have encodedInput (b : Fin (2 * base.R + 1)) k (hk : k ∈ {k | (c'.R : ℤ) - ((stride b : ℕ) : ℤ) +
       (if (stride b : ℕ) < (j : ℕ) then 1 else 0) ≤ Λ.q * x k + w k}) :
       (base.R : ℤ) - (b : ℕ) ≤ x k ∧
         (x k = base.R - (b : ℕ) → (Λ.q - 1 - r : ℤ) + (if (b : ℕ) < d then 1 else 0) ≤ w k) := by
-    simp only [mem_ofPred_eq, hlt] at hk
+    simp [mem_ofPred_eq, hlt] at hk
     rw [hix, e, add_assoc, mul_add_le_iff_index_lt_or_eq (by omega)
       (by omega) (hw k).1 (hw k).2] at hk
     omega
   set u := ∑ b : Fin (2 * base.R + 1), F.p {k | x k = base.R - (b : ℕ)} (s (stride b)) with hNormParameterDef
   have hu : u ∈ unitSubmodule (leadingFiber X (projectiveChartMatrix (Λ.up 1 s0)) base) :=
-    hbase.mem_leading.2 ⟨fun b ↦ s (stride b), ht, fun b ↦ unit_submodule_mono (F.projector_image_mono fun k hk ↦ (encodedInput b k hk).1)
+    hbase.mem_leading.2 ⟨fun b ↦ s (stride b), (mem_bundle_of_pull_stride X (hMatrixDetNeZero _) hRemainderCondition (m := 2 * base.R + 1) (by
+    linarith) hTupleMem stride hix), fun b ↦ unit_submodule_mono (F.projector_image_mono fun k hk ↦ (encodedInput b k hk).1)
       (hs (stride b)), rfl⟩
   convert mem_graded_target_iff_grade_mem (f := -x) (n := -((base.R : ℤ) - d))
     (mem_graded_target_iff_grade_mem (f := w) (n := Λ.q - 1 - r) hu (Submodule.sum_mem _ fun b _ ↦ F.project_mem_image_of_inter_subset (hs (stride b)) fun k hk hk' ↦ by
       have := (encodedInput b k hk).2 hk'
-      simp only [mem_ofPred_eq]
-      split_ifs at this <;> omega)) (by
+      grind)) (by
     rw [hNormParameterDef, map_sum]
     refine Submodule.sum_mem _ fun b _ ↦ ?_
     rw [F.project_project_eq_inter]
     refine F.project_mem_image_of_inter_subset (hs (stride b)) fun k hk ⟨h1, h2⟩ ↦ ?_
     have := (encodedInput b k hk).2 h2
-    simp only [mem_ofPred_eq, Pi.neg_apply] at h1 h2 ⊢
-    split_ifs at this <;> omega) using 1
+    simp at h1 h2 ⊢
+    omega) using 1
   rw [hNormParameterDef, map_sum, map_sum, Finset.sum_eq_single ⟨d, hb⟩ (fun b _ hb' ↦ ?_) (by simp)]
   rw [F.project_project_eq_inter, F.project_project_eq_inter, show stride ⟨d, hb⟩ = j from Fin.ext hj.symm]
   refine F.project_eq_of_agree_on_support (F.mem_iff_coordinate_constraints.2 (F.project_univ_apply _)) fun k _ ↦ ?_
-  simp only [mem_inter_iff, mem_ofPred_eq, Pi.neg_apply]
+  simp 
   rw [digit_eq k]
   constructor <;> intro h <;> omega
   rw [F.project_project_eq_inter, F.project_project_eq_inter, F.project_eq_zero_of_disjoint_support (F.mem_iff_coordinate_constraints.2 (F.project_univ_apply _)) fun k _ hk ↦ ?_]
   obtain ⟨⟨h1, -⟩, h3⟩ := hk
-  simp only [mem_ofPred_eq, Pi.neg_apply] at h1 h3
+  simp at h1 h3
   grind
 end ProjectorDecomposition
 
@@ -1123,13 +1121,13 @@ theorem is_split_of_step_eq_of_stable (F : ProjectorDecomposition M I) {c} {f : 
   intro a
   refine ⟨by
     rw [c.int.1 a, hz]
-    simp only [ceil_le], ?_⟩
+    simp [ceil_le], ?_⟩
   have hc := (opposite_steps_is_compl c.opposite_pairs c.int a).symm
   rw [hz] at hc
   rw [eq_compl_image_of_stable_compl F hc (hz' _)]
   congr 1
   ext k
-  simp [Set.mem_compl_iff, Set.mem_ofPred_eq, ← cast_neg, ← ceil_le]
+  simp [← cast_neg, ← ceil_le]
   omega
 /-- Fiberwise equality to projector images determines a weight stable subspace globally. -/
 theorem eq_projector_image_of_fiber_eq (F : ProjectorDecomposition M I) {S : M.Sub Unit} {m : I → ℤ} (hS : F.IsWeightStable m S)
@@ -1286,8 +1284,8 @@ theorem exists_common_filtration_splitting {Γ : Set ℝ}
   let G := ProjectorDecomposition.ofNestedProjectors Q _ (by
     have := (end_image_le_idem_image_iff (f := 1) (idem (a 0))).1 (by
       rw [image, step_truncate_range, NNReal.coe_natCast, ite_eq_left ((mono (Nat.zero_le i0.val)).trans_eq ((atFin i0).trans hi0))]
-      exact le_top)
-    rwa [mul_one] at this) (endomorphism_image_eq_bot_iff.1 (by
+      simp)
+    simpa) (endomorphism_image_eq_bot_iff.1 (by
     rw [show Q T.card = q (ϱ + 1) by simp [Q, a], image, step_truncate_range, NNReal.coe_natCast,
       ite_eq_right (by linarith), ite_eq_right (by linarith)])) mul
   have upper i : G.E {j | t i ≤ t j} = (α.truncateRange ϱ).step (t i) := by
@@ -1343,7 +1341,8 @@ theorem ProjectorDecomposition.val_projector_image_biUnion_le (F : ProjectorDeco
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, show {k | ∃ t ∈ insert a s, k ∈ A t} = A a ∪ {k | ∃ t ∈ s, k ∈ A t} by
       aesop]
-    exact le_trans (by rw [projector_image_union, ← val_sup_add_val_inf]; exact le_add_of_nonneg_right (val_nonneg_of_normalized _)) (add_le_add le_rfl ih)
+    exact le_trans (by rw [projector_image_union, ← val_sup_add_val_inf]
+                       exact le_add_of_nonneg_right (val_nonneg_of_normalized _)) (add_le_add le_rfl ih)
 
 def FiltrationSplitting.filteredCoefficientSubmodule {e : IntegralOppositePair M} {α α' : M.F} {ϱ : ℕ} {Γ : Set ℝ} (C : FiltrationSplitting e α α' ϱ Γ I)
     (Γ₀ : Set ℝ) δ := {k | ∃ t ∈ Γ₀, t - δ ≤ C.a k ∧ C.a k < t}
@@ -1378,7 +1377,7 @@ theorem is_split_rounded_pair_of_grid_subset (h1 : IsSplitAlongFiltration e.z e.
   refine C.is_split_of_step_eq_of_stable (fun n ↦ ?_) <|
     C.stable_of_generated_subspace _ (prime_grid_compatible_with_common_pair h j θ ϱ e.opposite_pairs h1 h2).2 (prime_grid_directions_compatible h j θ ϱ).2
   rw [show (primePowerGridCell p h j θ ϱ).z.step n = (α.truncateRange ϱ).step ((n - θ) / p ^ j) by
-    have key (m : ℤ) : (n : ℝ) - θ ≤ m ↔ (n : ℝ) ≤ m := by rw [← ceil_le, (ceil_eq_iff.2 ⟨by linarith [hθ.2], by linarith [hθ.1]⟩), cast_le]
+    have key (m : ℤ) : (n : ℝ) - θ ≤ m ↔ (n : ℝ) ≤ m := by rw [← ceil_le, (ceil_eq_iff.2 ⟨by linarith [hθ.2], by simp_all⟩), cast_le]
     have c1 := key (-(ϱ * p ^ j : ℕ))
     have c2 := key (ϱ * p ^ j : ℕ)
     push_cast at c1 c2
@@ -1395,9 +1394,9 @@ theorem is_split_of_fiberwise_pair_gluing {c : IntegralOppositePair M} {cs : ℤ
     (hf : ∀ k, C.IsDegreeRealization (cs (C.m k)) (f (C.m k))) : C.IsDegreeRealization c fun k ↦ f (C.m k) k := fun a ↦ by
   constructor
   refine C.eq_projector_image_of_fiber_eq (C.pairCompatibility (hc.pairwise_split.1 a)) (A := fun n ↦ {k | a ≤ f n k}) fun k ↦ ?_
-  simp only [C.graded_slice_eq_projector_image k, hc.eq (C.m k) a, hf k a]
+  simp [C.graded_slice_eq_projector_image k, hc.eq (C.m k) a, hf k a]
   refine C.eq_projector_image_of_fiber_eq (C.pairCompatibility (hc.pairwise_split.2 a)) (A := fun n ↦ {k | a ≤ -f n k}) fun k ↦ ?_
-  simp only [C.graded_slice_eq_projector_image k, hc.eq (C.m k) a, hf k a]
+  simp [C.graded_slice_eq_projector_image k, hc.eq (C.m k) a, hf k a]
 
 end FiltrationSplitting
 
@@ -1549,7 +1548,7 @@ theorem eventually_dist_gen_eval_project_le (ϱ f : ℕ) {X : SaturatedGradedFam
   filter_upwards [eventually_ge_atTop (f + max i2 i0), (tendsto_sub_atTop_nat f).eventually ev]
     with j' hj' hu'
   obtain ⟨i', rfl⟩ : ∃ i', j' = f + i' := by grind
-  simp only [Nat.add_sub_cancel_left] at hu'
+  simp at hu'
   obtain ⟨I, _, ⟨C⟩⟩ := exists_common_filtration_splitting p h ϱ e h1 h2 (Γ := clippedFloor ((p : ℝ) ^ (f + i')) 0 ∪
     clippedFloor ((p : ℝ) ^ (f + i0)) 0 ∪ Γ₁) (.subset (by
       simp only [Set.union_inter_distrib_right]
@@ -1566,7 +1565,7 @@ theorem eventually_dist_gen_eval_project_le (ϱ f : ℕ) {X : SaturatedGradedFam
     obtain ⟨m1, m2⟩ := C.level_mem_truncation_interval k
     refine abs_le.2 ⟨Int.le_floor.2 ?_, Int.floor_le_iff.2 ?_⟩ <;> push_cast <;> nlinarith
   obtain ⟨b, hR, hb⟩ := C.scalar_extension_comparison hx
-  have hxb : ∀ k, |x k| ≤ b.R := hR.symm ▸ hx
+  have hxb := hR.symm ▸ hx
   have hY : C.IsWeightStable C.m (GradedLeadingTerms.leadingFiber X (projectiveChartMatrix (0 : K)) b) :=
     ProjectorDecomposition.is_weight_stable_leading hb fun n ↦ stable_transformed_bundle_of_stable X
       (fun q ↦ endomorphism_image_le_iff.1 (hXe _ (C.pairwise_split n) q)) _ _
@@ -1906,7 +1905,7 @@ theorem sum_erase_pair_line_norm_defect_le [DecidableEq (OnePoint (ZMod p))] (z 
     rw [card_erase_of_mem hSecondMemErase, card_erase_of_mem (mem_univ a),
       card_univ, standard_triple_card, hc, Nat.add_sub_cancel, Nat.cast_pred (Fact.out : p.Prime).pos]
   have hsum := sum_le_sum fun s (_ : s ∈ (univ.erase a).erase b) ↦ term s
-  simp [← mul_sum, sum_add_distrib, sum_sub_distrib, nsmul_eq_mul, hcard] at hsum ⊢
+  simp [← mul_sum, sum_add_distrib, hcard] at hsum ⊢
   rw [cone_pairing_comm] at htwo
   nlinarith
 open Finset in
@@ -2110,7 +2109,7 @@ theorem exists_ext_lifted_lines (hb : radialNorm Φ.adjustedBasisAverage ^ 2 ≤
     (fun s s' h ↦ (lifted_line_inner_prod_eq_basis_pair Φ hb' h).trans hWitnessSideConditions) star (a := infty)
     (b := ((1 : ZMod p) : OnePoint (ZMod p))) (s := ((0 : ZMod p) : OnePoint (ZMod p)))
     (infty_ne_coe _) (infty_ne_coe _) (by simp)
-  simp [projectiveDigitVector, zero_smul, add_zero] at flat
+  simp [projectiveDigitVector] at flat
   let Q : PrimalDigitRealization a' :=
     { F := LiftedFiltration Φ c b'
       vector_equivariant := fun g d hd ↦ act_lifted_line Φ hb' g hd
@@ -2377,7 +2376,6 @@ theorem ProjectiveDigitRealization.nonempty_integral_realization (j : Equivarian
   have f1 := hVectorComponentCompatibility _ (digit_basis_vector_ne_zero 1)
   have h0 := hDualComponentCompatibility _ (coordinate_covector_is_finite 0)
   have h1 := hDualComponentCompatibility _ (coordinate_covector_is_finite 1)
-  have ne : e p 0 + e p 1 ≠ 0 := fun h ↦ by simpa using congrArg (coordinateCovector p 0) h
   refine ⟨{ F := F, H := H, vector_equivariant := fun g d hd ↦ inj ?_, covector_equivariant := fun g φ hφ ↦ inj ?_
             vector_smul_invariant := fun c d hc ↦ congrArg (invFun j.actOnFiltration2) (X.vector_smul_invariant c d hc)
             covector_smul_invariant := fun c φ hc ↦ congrArg (invFun j.actOnFiltration2) (X.covector_smul_invariant c φ hc)
@@ -2396,7 +2394,7 @@ theorem ProjectiveDigitRealization.nonempty_integral_realization (j : Equivarian
   exact X.basis_vector_dual_pairing_zero
   rw [← hEmbeddingPairingEq, h0, h1]
   exact X.basis_dual_pairing_zero
-  rw [box, box, hVectorComponentCompatibility _ ne, hObjectiveNonneg, f1]
+  rw [box, box, hVectorComponentCompatibility _ (fun h ↦ by simpa using congrArg (coordinateCovector p 0) h), hObjectiveNonneg, f1]
   exact X.vector_basis_shear_box
   rw [box, box, hDualComponentCompatibility _ (⟨fun h ↦ by simpa using congrArg (· (e p 0)) h,
     (eventually_ge_atTop 2).mono fun n hn ↦ by aesop⟩), h0, h1]
@@ -2700,8 +2698,7 @@ theorem ApproximateProjectiveFiltration.residual_inner_prod_swapped_dual_le (hM 
         change _ ≤ conePairing (X.h i) u
         rw [← Equiv.swap_apply_left 0 i, ← ProjectivePlaneEnergy.act_swap_dual_filtration, inner_prod_act_fixed hu]
     have st := hΦ N φ h v _ o.symm (fun x ↦ (split x).symm)
-    simp [fun x ↦ o.pairing_opposite_eq_neg (split x), (opposite_box_norm_pairing_dist o).1,
-   rank_hom_filtration_norm, isometric_hom_map_innerProd_eq, Finset.sum_neg_distrib] at st
+    simp [fun x ↦ o.pairing_opposite_eq_neg (split x), (opposite_box_norm_pairing_dist o).1, rank_hom_filtration_norm, isometric_hom_map_innerProd_eq] at st
     have hsum : ∑ s, conePairing (X.F (projectiveDigitVector s)) u ≤ 0 :=
       Finset.sum_nonpos fun s _ ↦ (hF _ (projective_vector_ne_zero s)).trans_le (pairing_lower_bound_nonpos_of_growth (fun n ↦ (X.reindexed_basis_sum_norm_sq (Function.Embedding.refl ℕ) n).1.le)
       fun i ↦ (hF _ (digit_basis_vector_ne_zero _)).ge)

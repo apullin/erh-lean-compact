@@ -614,8 +614,8 @@ structure IsClosedValuedSublattice {L : Type*} [NormalizedCompleteValuedLattice 
 namespace ValuedFiltration
 open MetricCone ContinuousValuedLattice NormalizedCompleteValuedLattice
 variable {L : Type*} [NormalizedCompleteValuedLattice L]
-theorem dist_unit_step_sq_eq_valuation_dist (S T : L) : dist (unitStep S) (unitStep T) ^ 2 = ContinuousValuedLattice.valuationDistance S T := by
-  rw [dist_sq_eq_norm_sq_sub_pairing, radial_norm_unit_step_sq, radial_norm_unit_step_sq, pairing_unit_step_unit_step, ContinuousValuedLattice.valuation_distance_eq_add_sub_inf]
+theorem dist_unit_step_sq_eq_valuation_dist (S T : L) : dist (unitStep S) (unitStep T) ^ 2 = valuationDistance S T := by
+  rw [dist_sq_eq_norm_sq_sub_pairing, radial_norm_unit_step_sq, radial_norm_unit_step_sq, pairing_unit_step_unit_step, valuation_distance_eq_add_sub_inf]
 
 namespace FiltrationPairingTheory
 

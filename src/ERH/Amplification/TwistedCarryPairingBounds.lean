@@ -1992,20 +1992,7 @@ theorem exists_int_digit_and_residue_lift (w : ShuktaAnalyticData L) {P : Nat.Pr
   · rw [ShuktaAnalyticData.TripleDivisorWitness.residue_embedding_eq_cast_tower (n := n) hP,
       w.prime_power_residue_eq_tower_hom hP, ZMod.castHom_apply, ZMod.cast_eq_val, Int.cast_natCast]
 
-open Real in
-theorem log_ceil_add_one_le_add_one {h T : ℝ} (h0 : 0 ≤ h) (hT : log (1 + h) ≤ T) :
-    log ((⌈h⌉₊ + 1 : ℕ) : ℝ) ≤ T + 1 := by
-  refine (log_le_log (by positivity) (y := 2 * (1 + h)) ?_).trans ?_
-  · push_cast
-    linarith [Nat.ceil_lt_add_one h0]
-  · rw [log_mul two_ne_zero (by positivity)]
-    linarith [log_two_lt_d9]
 
-open Finset Real in
-theorem log_sup_int_abs_add_one_le {k : ℕ} (hk : 0 < k) (c : Fin k → ℤ) {T : ℝ} (log_node_abs_le_sq : ∀ v, log (1 + |(c v : ℝ)|) ≤ T) :
-    log ((univ.sup (fun v => (c v).natAbs) + 1 : ℕ) : ℝ) ≤ T := by
-  obtain ⟨v, -, statusFlagWeight⟩ := exists_mem_eq_sup univ ⟨⟨0, hk⟩, mem_univ _⟩ (fun v ↦ (c v).natAbs)
-  simpa [statusFlagWeight, add_comm] using log_node_abs_le_sq v
 
 theorem mul_sq_mul_le_scale_pow_four {c S r X : ℝ} (hc : c ≤ S) (hr0 : 0 ≤ r) (hr : r ≤ S) (hQuantityNonneg : 0 ≤ X) (hX : X ≤ S) :
     c * r ^ 2 * X ≤ S ^ 4 := by
