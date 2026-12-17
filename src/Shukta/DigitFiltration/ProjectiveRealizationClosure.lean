@@ -196,11 +196,11 @@ theorem is_realization_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : I
     rw [← X.covector_equivariant g φ hφ]; exact map_filtration_smul _ _ t _
   vector_smul_invariant c d hc := by rw [X.vector_smul_invariant c d hc]
   covector_smul_invariant c φ hc := by rw [X.covector_smul_invariant c φ hc]
-  mean := by rw [ValuedFiltration.slope_moment_smul, X.mean, mul_zero]
+  mean := by simp [ValuedFiltration.slope_moment_smul, X.mean]
   opposite_pairs := X.opposite_pairs.smul t
-  basis_vector_pairing_zero := by rw [cone_pairing_smul_smul, X.basis_vector_pairing_zero, mul_zero]
-  basis_vector_dual_pairing_zero := by rw [cone_pairing_smul_smul, X.basis_vector_dual_pairing_zero, mul_zero]
-  basis_dual_pairing_zero := by rw [cone_pairing_smul_smul, X.basis_dual_pairing_zero, mul_zero]
+  basis_vector_pairing_zero := by simp [cone_pairing_smul_smul, X.basis_vector_pairing_zero]
+  basis_vector_dual_pairing_zero := by simp [cone_pairing_smul_smul, X.basis_vector_dual_pairing_zero]
+  basis_dual_pairing_zero := by simp [cone_pairing_smul_smul, X.basis_dual_pairing_zero]
   vector_basis_shear_box := by rw [← smul_box_distrib, ← smul_box_distrib, X.vector_basis_shear_box]
   dual_basis_shear_box := by rw [← smul_box_distrib, ← smul_box_distrib, X.dual_basis_shear_box]
 def smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : ProjectiveDigitRealization a := (is_realization_smul t X).linearProductPullback
@@ -214,7 +214,7 @@ theorem is_realization_box_of_compatible (h : AreCompatibleRealizations X Y) : I
   covector_equivariant g φ hφ := by rw [filtration_action_convolution, X.covector_equivariant g φ hφ, Y.covector_equivariant g φ hφ]
   vector_smul_invariant c d hc := by rw [X.vector_smul_invariant c d hc, Y.vector_smul_invariant c d hc]
   covector_smul_invariant c φ hc := by rw [X.covector_smul_invariant c φ hc, Y.covector_smul_invariant c φ hc]
-  mean := by rw [ValuedFiltration.slope_moment_box_add, X.mean, Y.mean, add_zero]
+  mean := by simp [ValuedFiltration.slope_moment_box_add, X.mean, Y.mean]
   opposite_pairs := Y.opposite_pairs.box X.opposite_pairs h.1 h.2.1
   basis_vector_pairing_zero := pairing_box_box_eq_zero_of_cross_zero X.opposite_pairs Y.opposite_pairs h.1 (basis_vector_mem_other_parallel_set X.realizations_compatible_self 0 1) (basis_vector_mem_other_parallel_set h.symm 0 1)
     (basis_vector_mem_other_parallel_set h 0 1) (basis_vector_mem_other_parallel_set Y.realizations_compatible_self 0 1) X.basis_vector_pairing_zero (basis_vector_pairing_eq_zero_of_ne h zero_ne_one) (basis_vector_pairing_eq_zero_of_ne h.symm
@@ -586,7 +586,7 @@ namespace EquivariantRankMorphism.RelatesRealizations
 open ProjectiveDigitRealization
 variable {d : EquivariantRankMorphism a b} {X Y Z : ProjectiveDigitRealization a} {X' Y' Z' : ProjectiveDigitRealization b}
 theorem pairwise_split (h : d.RelatesRealizations X X') : d.IsSplitAlongFiltration X := by
-  unfold IsSplitAlongFiltration; rw [← h.1, ← h.2]; exact X'.opposite_pairs
+  simpa [IsSplitAlongFiltration, h.1, h.2] using X'.opposite_pairs
 theorem F (h : d.RelatesRealizations X X') {v} (statusFlagWeight : v ≠ 0) : X'.F v = d.actOnFiltration2 (X.F v) :=
   (show Eqv X' (X.map d h.pairwise_split) from h).F statusFlagWeight
 theorem H (h : d.RelatesRealizations X X') {φ} (hφ : IsFiniteNonzeroCovector p φ) : X'.H φ = d.actOnFiltration2 (X.H φ) :=
@@ -611,9 +611,7 @@ theorem congr (h : d.RelatesRealizations X X') (hX : Eqv X Y) (hY : Eqv X' Y') :
 theorem compat_of_isDominated (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Y Y') (hc : AreCompatibleRealizations X Y) :
     AreCompatibleRealizations X' Y' ∧ basisVectorPairing X' Y' = basisVectorPairing X Y := by
   have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) ↦ map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h'.pairwise_split hz
-  have f₁ : X'.f 1 = d.actOnFiltration2 (X.f 1) := h.F (digit_basis_vector_ne_zero 1)
-  have h₁ : X'.h 1 = d.actOnFiltration2 (X.h 1) := h.H (coordinate_covector_is_finite 1)
-  rw [AreCompatibleRealizations, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, basisVectorPairing, basisVectorPairing, h'.1, h'.2, h.1, h.2, f₁, h₁]
+  rw [AreCompatibleRealizations, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, basisVectorPairing, basisVectorPairing, h'.1, h'.2, h.1, h.2, show X'.f 1 = d.actOnFiltration2 (X.f 1) from h.F (digit_basis_vector_ne_zero 1), show X'.h 1 = d.actOnFiltration2 (X.h 1) from h.H (coordinate_covector_is_finite 1)]
   exact ⟨⟨(k hc.1).1, (k hc.2.1).1, (k hc.2.2.1).1, (k hc.2.2.2).1⟩, (k hc.1).2.1⟩
 theorem smul (h : d.RelatesRealizations X X') (t : ℝ≥0) : d.RelatesRealizations (t • X) (t • X') :=
   ⟨(congrArg (t • ·) h.1).trans (rank_morphism_map_smul d.toRankPreservingSubspaceMorphism t _).symm,
@@ -625,12 +623,10 @@ theorem joinVal (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Y Y
     by rw [hs'.2.2, hs.2.2, h.2, h'.2]; exact (map_box_eq_of_pairing_le d.toRankPreservingSubspaceMorphism (k hs.1.2.1).2.2.le).symm⟩
 theorem box_complement_eq (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Z Z') (hs : IsRealizationBox X Y Z) (hs' : IsRealizationBox X' Y' Z') :
     d.RelatesRealizations Y Y' := by
-  have kf := X.opposite_pairs.is_split_along_box X.opposite_pairs.is_split_along_opposite_left hs.1.symm.1
-  have kh := X.opposite_pairs.is_split_along_box X.opposite_pairs.is_split_along_opposite_right hs.1.symm.2.1
   exact ⟨by rw [hs'.box_complement_eq.1, hs.box_complement_eq.1, h.2, h'.1, cone_box_comm (Z.f 0),
-      map_box_of_split d h.pairwise_split.symm (hs.2.1 ▸ kf.symm), cone_box_comm],
+      map_box_of_split d h.pairwise_split.symm (hs.2.1 ▸ (X.opposite_pairs.is_split_along_box X.opposite_pairs.is_split_along_opposite_left hs.1.symm.1).symm), cone_box_comm],
     by rw [hs'.box_complement_eq.2, hs.box_complement_eq.2, h.1, h'.2, cone_box_comm (Z.h 0),
-      map_box_of_split d h.pairwise_split (hs.2.2 ▸ kh), cone_box_comm]⟩
+      map_box_of_split d h.pairwise_split (hs.2.2 ▸ X.opposite_pairs.is_split_along_box X.opposite_pairs.is_split_along_opposite_right hs.1.symm.2.1), cone_box_comm]⟩
 theorem dual_isDominated (h : d.RelatesRealizations X X') : (d.transportData (matrixDefectLogSum p)).RelatesRealizations X.dual_isDominated X'.dual_isDominated := by
   simpa only [RelatesRealizations, dual_realization_vector_basis, dual_realization_dual_basis,
     restrict_action_filtration_map_eq] using And.intro h.2 h.1
@@ -668,8 +664,8 @@ private theorem sl2_det_formula_eq_one (g : SpecialLinearGroup (Fin 2) A) :
     g 0 0 * g 1 1 - g 0 1 * g 1 0 = 1 := by
   rw [← det_fin_two]; exact g.2
 private theorem sl2_ext_four_entries {g k : SpecialLinearGroup (Fin 2) A} (hFirstComponentCondition : g 0 0 = k 0 0)
-    (hWitnessSideConditions : g 0 1 = k 0 1) (hAuxiliaryNumericBound : g 1 0 = k 1 0) (hSecondComponentCondition : g 1 1 = k 1 1) : g = k :=
-  Subtype.ext (ext fun i j ↦ by fin_cases i <;> fin_cases j <;> assumption)
+    (hWitnessSideConditions : g 0 1 = k 0 1) (hAuxiliaryNumericBound : g 1 0 = k 1 0) (hSecondComponentCondition : g 1 1 = k 1 1) : g = k := by
+  ext i j <;> fin_cases i <;> fin_cases j <;> assumption
 private theorem sl2_mul_entry_eq (g k : SpecialLinearGroup (Fin 2) A) (i j : Fin 2) :
     (g * k) i j = g i 0 * k 0 j + g i 1 * k 1 j := by
   simp [mul_apply, Fin.sum_univ_two]
@@ -689,10 +685,9 @@ private theorem sl2_mul_entry_eq (g k : SpecialLinearGroup (Fin 2) A) (i j : Fin
 private theorem sl2_eq_upper_lower_upper_of_unit (g : SpecialLinearGroup (Fin 2) A) (c' : A)
     (hc : g 1 0 * c' = 1) :
     g = sl2UpperUnipotent ((g 0 0 - 1) * c') * sl2LowerUnipotent (g 1 0) * sl2UpperUnipotent ((g 1 1 - 1) * c') := by
-  have hd := sl2_det_formula_eq_one g
   apply sl2_ext_four_entries <;> simp [sl2_mul_entry_eq]
   · linear_combination (1 - g 0 0) * hc
-  · linear_combination (-g 0 1 + c' * (g 0 0 + g 1 1 - g 0 0 * g 1 1 - 1)) * hc - c' * hd
+  · linear_combination (-g 0 1 + c' * (g 0 0 + g 1 1 - g 0 0 * g 1 1 - 1)) * hc - c' * (sl2_det_formula_eq_one g)
   · linear_combination (1 - g 1 1) * hc
 open Subgroup in
 /-- Over a local ring, the lower and upper unipotent root groups generate the special linear group in two dimensions. -/
@@ -713,11 +708,9 @@ theorem sl2_root_groups_generate_of_local_ring [IsLocalRing A] :
   have m (x : A) : x ∈ IsLocalRing.maximalIdeal A ↔ ¬IsUnit x := IsLocalRing.mem_maximalIdeal x
   simp only [sl2_mul_entry_eq, sl2_lower_unipotent_entry10, sl2_lower_unipotent_entry11, one_mul]
   by_contra h
-  have h0 : g 0 0 ∈ IsLocalRing.maximalIdeal A := by
-    simpa using Ideal.sub_mem _ ((m _).2 h) ((m _).2 hc)
   refine (m 1).1 ?_ isUnit_one
   rw [← sl2_det_formula_eq_one g]
-  exact Ideal.sub_mem _ (Ideal.mul_mem_right _ _ h0) (Ideal.mul_mem_left _ _ ((m _).2 hc))
+  exact Ideal.sub_mem _ (Ideal.mul_mem_right _ _ (by simpa using Ideal.sub_mem _ ((m _).2 h) ((m _).2 hc))) (Ideal.mul_mem_left _ _ ((m _).2 hc))
 /-- An upper triangular special linear matrix factors into a diagonal torus element and an upper unipotent element. -/
 theorem exists_torus_mul_upper_of_triangular (g : SpecialLinearGroup (Fin 2) A) (h : g 1 0 = 0) :
     ∃ (t : Aˣ) (β : A), g = sl2DiagonalTorus t * sl2UpperUnipotent β := by
@@ -753,7 +746,7 @@ theorem sl2_unit_weyl_coe (t : Rˣ) :
 
 theorem unit_weyl_mul_weyl_one_inv_eq_torus (t : Rˣ) : unitWeylElement sl2LowerUnipotent sl2UpperUnipotent t * (unitWeylElement sl2LowerUnipotent sl2UpperUnipotent 1)⁻¹ = sl2DiagonalTorus t := by
   rw [mul_inv_eq_iff_eq_mul]
-  apply Subtype.ext
+  ext
   simp [sl2_unit_weyl_coe, sl2_diagonal_torus_coe]
 
 end LocalBaseChange
@@ -769,7 +762,7 @@ theorem weyl_element_mul_weyl_one_inv (t : Fˣ) :
   simpa only [← LocalBaseChange.field_weyl_eq_unit_weyl, Units.val_one] using LocalBaseChange.unit_weyl_mul_weyl_one_inv_eq_torus t
 private theorem weyl_one_mul_upper_unipotent (a : F) :
     rootDatumWeylElement (sl2LowerUnipotent (A := F)) sl2UpperUnipotent 1 * sl2UpperUnipotent (-a) = sl2LowerUnipotent a * rootDatumWeylElement (sl2LowerUnipotent (A := F)) sl2UpperUnipotent 1 := by
-  apply Subtype.ext
+  ext
   simp [sl2_weyl_one_matrix, LocalBaseChange.sl2_upper_unipotent_coe, LocalBaseChange.sl2_lower_unipotent_coe]
 
 end
@@ -864,10 +857,8 @@ private theorem bruhat_root_map_one (R : IsSL2RootDatum u v) : bruhatRootDatumMa
   rw [bruhat_map_of_lower_left_eq_zero (by simp)]; simp [rootDatumTorusElement, R.upper_root_zero_eq_one]
 private theorem bruhat_map_weyl_one (R : IsSL2RootDatum u v) :
     bruhatRootDatumMap u v (rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent 1) = rootDatumWeylElement u v 1 := by
-  have h (i j : Fin 2) : rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent (1 : F) i j = (!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) F) i j :=
-    congrFun (congrFun sl2_weyl_one_matrix i) j
-  rw [bruhat_map_of_lower_left_ne_zero (by simp [h])]
-  simp [h, R.upper_root_zero_eq_one]
+  rw [bruhat_map_of_lower_left_ne_zero (by simp [sl2_weyl_one_matrix])]
+  simp [sl2_weyl_one_matrix, R.upper_root_zero_eq_one]
 private theorem bruhat_map_upper_mul (R : IsSL2RootDatum u v) (β : F) (g : SpecialLinearGroup (Fin 2) F) :
     bruhatRootDatumMap u v (sl2UpperUnipotent β * g) = v β * bruhatRootDatumMap u v g := by
   rcases eq_or_ne (g 1 0) 0 with h | h
@@ -884,10 +875,8 @@ private theorem bruhat_map_upper_mul (R : IsSL2RootDatum u v) (β : F) (g : Spec
     ring
 private theorem bruhat_map_weyl_one_mul (R : IsSL2RootDatum u v) (g : SpecialLinearGroup (Fin 2) F) :
     bruhatRootDatumMap u v (rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent 1 * g) = rootDatumWeylElement u v 1 * bruhatRootDatumMap u v g := by
-  have h (i j : Fin 2) : rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent (1 : F) i j = (!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) F) i j :=
-    congrFun (congrFun sl2_weyl_one_matrix i) j
-  have e0 (j) : (rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent (1 : F) * g) 0 j = -g 1 j := by simp [sl2_mul_entry_eq, h]
-  have e1 (j) : (rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent (1 : F) * g) 1 j = g 0 j := by simp [sl2_mul_entry_eq, h]
+  have e0 (j) : (rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent (1 : F) * g) 0 j = -g 1 j := by simp [sl2_mul_entry_eq, sl2_weyl_one_matrix]
+  have e1 (j) : (rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent (1 : F) * g) 1 j = g 0 j := by simp [sl2_mul_entry_eq, sl2_weyl_one_matrix]
   have hMatrixDetNeZero := sl2_det_formula_eq_one g
   rcases eq_or_ne (g 1 0) 0 with hc | hc
   · rw [hc, mul_zero, sub_zero] at hMatrixDetNeZero
@@ -1053,9 +1042,7 @@ theorem exists_eval_add_uniformizer_mul {c : K} (r : restrictScalarsMatrix (c : 
   obtain ⟨f, hf⟩ := r
   let v := ev c ⟨f, hf⟩
   have hd := hf
-  have he : (f.num - Polynomial.C v * f.denom).IsRoot c := by
-    simp [v, ev, RatFunc.eval, div_mul_cancel₀ _ hd]
-  obtain ⟨q, hq⟩ := dvd_iff_isRoot.mpr he
+  obtain ⟨q, hq⟩ := dvd_iff_isRoot.mpr (show (f.num - Polynomial.C v * f.denom).IsRoot c by simp [v, ev, RatFunc.eval, div_mul_cancel₀ _ hd])
   have e := congrArg (algebraMap K[X] (RatFunc K)) hq
   simp only [map_sub, map_mul, RatFunc.algebraMap_X, RatFunc.algebraMap_C] at e
   refine ⟨algebraMap _ _ q / algebraMap _ _ f.denom, denom_div_eval_ne_zero q hd, ?_⟩
@@ -1241,11 +1228,11 @@ end PolynomialUnitFamily
 theorem sl2_ext_of_matrix_eq {g h : SpecialLinearGroup (Fin 2) R} (e : (g : Matrix (Fin 2) (Fin 2) R) = h) :
     g = h := Subtype.ext e
 theorem sl2_lower_unipotent_add (a b : R) : sl2LowerUnipotent (a + b) = sl2LowerUnipotent a * sl2LowerUnipotent b := by
-  apply Subtype.ext
+  ext
   simp [sl2_lower_unipotent_coe]
 
 theorem sl2_upper_unipotent_add (a b : R) : sl2UpperUnipotent (a + b) = sl2UpperUnipotent a * sl2UpperUnipotent b := by
-  apply Subtype.ext
+  ext
   simp [sl2_upper_unipotent_coe, add_comm]
 
 theorem sl2_map_lower_unipotent (f : P →+* R) (a : P) : SpecialLinearGroup.map f (sl2LowerUnipotent a) = sl2LowerUnipotent (f a) := by
@@ -1269,7 +1256,7 @@ theorem sl2_unit_weyl_mul_upper (t : Rˣ) (b : R) :
   linear_combination (-((t : R) * b)) * t.mul_inv
 
 theorem sl2_diagonal_torus_mul (s t : Rˣ) : sl2DiagonalTorus (s * t) = sl2DiagonalTorus s * sl2DiagonalTorus t := by
-  apply Subtype.ext
+  ext
   simp [sl2_diagonal_torus_coe, mul_comm]
 
 structure IsDegreeRealization (K A : Type) [Field K] [Ring A] [Algebra K A] where

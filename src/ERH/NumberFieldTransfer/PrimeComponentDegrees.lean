@@ -120,7 +120,7 @@ theorem fiber_card_le (P : Nat.Primes) (s : Finset (LiftedFiltration L)) (hs : �
     aesop
   · refine card_image_le.trans ?_
     change _ ≤ idealNormPrimeLog L Q (ker i)
-    simp [idealNormPrimeLog, ← Ideal.natAbs_pow_inertiaDeg ((Q : ℕ) : ℤ) (ker i), Int.natAbs_natCast, Nat.log_pow Q.2.one_lt]
+    simp [idealNormPrimeLog, ← Ideal.natAbs_pow_inertiaDeg ((Q : ℕ) : ℤ) (ker i), Nat.log_pow Q.2.one_lt]
 
 variable {κ : Type} [Fintype κ]
 
@@ -161,7 +161,7 @@ theorem sum_block_le [DecidableEq κ] (s : Finset (Ideal (𝓞 L))) (hs : ∀ I 
       · exact Ideal.mul_mem_right _ _ (d.hε0 n K hk hp hki)
     dsimp only
     rw [inf_assoc, inf_assoc Y, inf_eq_right.mpr le]
-    exact hf J (mem_insert_of_mem hj)
+    grind
 
 end Ext
 
@@ -189,7 +189,6 @@ theorem exists_field_shukta_package (L : Type) [Field L] [NumberField L] [IsGalo
   · intro p g κ κ' _ _ t S hS
     let d := h.liftedFiltrationComponentData p
     apply (d.primeBlockModel.J κ').injective
-    unfold PrimeLocalScalarExtension.ofComparison
     erw [d.ha g _ (ShiftedPrimeBlockConstruction.iso_matrix_image_mem_closed_block t S hS), ShiftedPrimeBlockConstruction.embed_iso_coefficient_matrix_image, ShiftedPrimeBlockConstruction.embed_iso_coefficient_matrix_image,
       d.ha g S hS, restrictedMatrixImage, restrictedMatrixImage,
       (h.A.localSubspaceAction p.1.P).map g _ _ hS.1]
@@ -223,11 +222,10 @@ theorem exists_field_shukta_package (L : Type) [Field L] [NumberField L] [IsGalo
     obtain rfl := hs p hq
     let d := h.liftedFiltrationComponentData p
     have emb {ι : Type} [Fintype ι] (U : h.W.M.Sub ι) := h.embed_localized_subspace_eq_block_inf p d.primeBlockModel d.hε d.hu U
-    unfold PrimeLocalScalarExtension.matrixDefectLogSum PrimeLocalScalarExtension.ofComparison
     erw [← d.primeBlockModel.embed_rel_eq_scale_mul, ShiftedPrimeBlockConstruction.embed_iso_coefficient_matrix_image, emb, emb,
       restricted_matrix_image_inf_block _ _ (h.rational_place_has_padic_scaling _) d.hε d.hu d.hu' t _ hB.1
         (h.localized_restriction_is_scalar_stable _ S) hB.2.1]
-    exact le_rfl
+    bound
 
 def Ext.binaryFormBasisPolynomial {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : Ext L) (τ : L ≃ₐ[ℚ] L) :
     Module.Basis h.D ℤ (𝓞 L) :=
@@ -388,9 +386,7 @@ theorem restrict_subspace_direct_sum_eq (S : h.W.M.Sub κ) (S' : h.W.M.Sub κ') 
     h.e (κ ⊕ κ') (S.degree_direct_sum_of_generated S') =
       reindexShuktaSubspace (Equiv.sumProdDistrib κ κ' h.D).symm (shuktaSubspaceDirectSum (h.e κ S) (h.e κ' S')) := by
   ext
-  simp only [subspace_direct_sum_eq_inf_pullbacks, map_inf, mem_subspace_inf_iff, h.restriction_embedding_comap,
-    restrict_scalars_reindex_matrix, mem_pullback_reindex_matrix,
-    HasRoutingSizeBound.mem_reindexShuktaSubspace_iff, shuktaSubspaceDirectSum]
+  simp only [subspace_direct_sum_eq_inf_pullbacks, map_inf, mem_subspace_inf_iff, h.restriction_embedding_comap, restrict_scalars_reindex_matrix, mem_pullback_reindex_matrix, HasRoutingSizeBound.mem_reindexShuktaSubspace_iff]
   rfl
 
 theorem field_degree_nonpos_of_generated (S : h.W.M.Sub κ) (hS : h.W.IsGeneratedSubspace S) : h.normalizedLevelObjective S ≤ 0 :=
@@ -530,7 +526,7 @@ theorem pullback_estimate (S : h.W.M.Sub κ') (hS : h.W.IsGeneratedSubspace S) (
     (isGeneratedSubspace_direct_sum isGeneratedSubspace_top hw))
   have key := adjusted_preimage_degree_lower_bound
     (t := restrictScalarsMatrix h.ω t) (d := h.deg) (ν := PrimeLocalPointFamily.triv h.A) hw hN ht s (disjoint_empty_right _)
-  simp only [h.deg.adjusted_subspace_degree_trivial, graphDegreeError, card_prod] at key nonpos
+  simp [h.deg.adjusted_subspace_degree_trivial, graphDegreeError] at key nonpos
   rw [← mul_assoc 2, ← add_mul, h.mul_log_twice_nat_mul_basis_card] at key
   push_cast at key
   unfold normalizedLevelObjective
@@ -914,7 +910,6 @@ theorem lattice_pairing_le_sum_truncated_ranks {K : Type} [NormalizedCompleteVal
     rcases le_or_gt a N with f | f
     · exact le_sup_of_le_right ((shift_anti_closed (neg_le_neg f) ha.1).trans
         ((shift_le_shift_iff_closed _ ha.1 (v.pure X).1).2 (v.localSubspaceOrderHom.monotone (h a e))))
-    dsimp only
     simp [ht a f, v.local_subspace_map_bot, shift_bot_eq_bot]
   have hnN := bound N ⊥ fun a ha ↦ (ht a ha).le
   rw [v.local_subspace_map_bot, shift_bot_eq_bot, sup_bot_eq] at hnN
@@ -984,7 +979,7 @@ theorem local_pairing_le_centered_red_pairing (Z : SubspaceReduction B ι R) (y 
     · rw [v.local_subspace_map_top, lattice_degree_origin_eq_degree_defect n.pt.2]
       simpa
     · intro a
-      simp [centered_mean_eq_zero ht, ite_self, sub_zero]
+      simp [centered_mean_eq_zero ht]
       -- Translate the support to [0, 2N] and compare the unit intervals in reverse order.
       let S := x.step a
       obtain ⟨r, hr⟩ := exists_bounded_support_of_finite_range hz
@@ -1018,7 +1013,7 @@ theorem local_pairing_le_centered_red_pairing (Z : SubspaceReduction B ι R) (y 
       grind
   · refine (LipschitzWith.of_dist_le_mul (K := (dist n ShiftedLatticeFiltration.o).toNNReal) fun x x' ↦ ?_).continuous
     have h := (v.centered_lift_metric_and_slope x x').2.2.2.2 _ _ hn v.defect_base_pow_eq_zero
-    simp [v.filtration_busemann_slope_at_origin, sub_zero] at h
+    simp [v.filtration_busemann_slope_at_origin] at h
     rw [Real.dist_eq, Real.coe_toNNReal _ dist_nonneg, mul_comm]
     exact h.trans (mul_le_mul_of_nonneg_right (centered_dist_le_dist v.total_valuation_eq_one _ _) dist_nonneg)
   · exact continuous_cone_pairing.comp
@@ -1438,8 +1433,8 @@ theorem integral_filtration_degree_eq_neg_sum {y : h.W.M.F} (hy : h.IsFinitelyGe
   congrArg Neg.neg (hR.intervalIntegral_ite_neg_eq (fun S ↦ h.normalizedLevelObjective S) h.field_degree_bot_eq_zero h.field_degree_top_eq_zero)
 
 open RankedSubspaceSystem in
-theorem unit_subspace_rank_le_one (S : h.W.M.Sub Unit) : subspaceRank S ≤ 1 := by
-  exact (strictMono_subspace_rank.monotone le_top).trans (by rw [rank_top_eq_card_mul_system_rank, h.W.mass]; simp)
+theorem unit_subspace_rank_le_one (S : h.W.M.Sub Unit) : subspaceRank S ≤ 1 := (strictMono_subspace_rank.monotone le_top).trans (by rw [rank_top_eq_card_mul_system_rank, h.W.mass]
+                                                                                                                                    simp)
 
 end LevelSubspaceEstimates
 namespace ModifiedNodeEvaluation.NodeEvaluationEstimates.NodeFactorProductHeights
@@ -1484,11 +1479,9 @@ theorem exists_restrict_scalars_house_bound : ∃ fieldConstant : ℝ, 1 ≤ fie
   refine ⟨max 1 (c * S), le_max_left _ _, fun t N hN p q ↦ ?_⟩
   have h0 := (house_nonneg _).trans (hN p.1 q.1)
   rw [restrict_scalars_matrix_integral_cast h.ω h.b h.b_eq]
-  simp only [Matrix.map_apply, Rat.cast_intCast, restrictScalarsMatrix]
-  have h1 : house ((t p.1 q.1 * h.ω q.2 : 𝓞 L) : L) ≤ N * S := by
-    push_cast
-    exact (house_mul_le _ _).trans (mul_le_mul (hN _ _) (hS q.2) (house_nonneg _) h0)
-  nlinarith [hω (t p.1 q.1 * h.ω q.2) p.2, le_max_right 1 (c * S), mul_le_mul_of_nonneg_left h1 hc]
+  simp [Rat.cast_intCast, restrictScalarsMatrix]
+  have h1 : house ((t p.1 q.1 * h.ω q.2 : 𝓞 L) : L) ≤ N * S := (house_mul_le _ _).trans (mul_le_mul (hN _ _) (hS q.2) (house_nonneg _) h0)
+  nlinarith [hω (t p.1 q.1 * h.ω q.2) p.2, le_max_right 1 (c * S)]
 
 end TraceCoordinateBounds
 
@@ -1502,20 +1495,20 @@ theorem node_entry_log_term_le {R H : ℕ} (hH : 1 ≤ H) {a : ℝ} (ha : 0 ≤ 
     (hp : p ≤ 4 * R) (hj : j ≤ 2 * R) (hm : m ≤ 10 * R) :
     p * (a + j * log (2 * H)) + 3 * mulLogTwiceNat m + 3 * m * log (Fintype.card h.D) ≤
       (4 * a + 608 + 30 * log (Fintype.card h.D)) * (((R : ℝ) + 1) ^ 2 * log (2 * H * ((R : ℝ) + 1))) := by
-  have hH : (1 : ℝ) ≤ H := by exact_mod_cast hH
-  have hR : (1 : ℝ) ≤ R := by exact_mod_cast (by omega : 1 ≤ R)
+  have hH : (1 : ℝ) ≤ H := by simp_all
+  have hR : (1 : ℝ) ≤ R := by bound
   have hp' : (p : ℝ) ≤ 4 * R := by exact_mod_cast hp
   have hj' : (j : ℝ) ≤ 2 * R := by exact_mod_cast hj
   have hm' : (m : ℝ) ≤ 10 * R := by exact_mod_cast hm
-  have hg : 0 ≤ log (2 * H) := log_nonneg (by linarith)
-  have hgℓ : log (2 * H) ≤ log (2 * H * ((R : ℝ) + 1)) := log_le_log (by linarith) (by nlinarith)
+  have hg : 0 ≤ log (2 * H) := by bound
+  have hgℓ : log (2 * H) ≤ log (2 * H * ((R : ℝ) + 1)) := by bound
   have hℓ : 1 ≤ log (2 * H * ((R : ℝ) + 1)) := by
     rw [le_log_iff_exp_le (by positivity)]
     nlinarith [exp_one_lt_d9]
   have hq : mulLogTwiceNat m ≤ m * (2 * m) := mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (Nat.cast_nonneg _)
   have hd : 0 ≤ log (Fintype.card h.D) := by positivity
   have h1 := (by nlinarith : (R : ℝ) ≤ ((R : ℝ) + 1) ^ 2).trans (le_mul_of_one_le_right (by positivity) hℓ)
-  nlinarith [mul_le_mul hp' (mul_le_mul hj' hgℓ hg (by linarith)) (by positivity) (by linarith), mul_le_mul_of_nonneg_left h1 ha, mul_le_mul_of_nonneg_left h1 hd, mul_le_mul hm' hm' (Nat.cast_nonneg m) (by linarith)]
+  nlinarith [mul_le_mul hp' (mul_le_mul hj' hgℓ hg (by linarith)) (by positivity) (by linarith), mul_le_mul_of_nonneg_left h1 ha]
 
 end NodePullbackLogBounds
 
@@ -1531,13 +1524,11 @@ theorem exists_node_pullback_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : �
   have hc : Fintype.card (IntegralNodeDegreeEstimates.NodeStepIndices E.R) = 2 * E.totalWindowRadius := IntegralNodeDegreeEstimates.card_node_step_indices E.R
   have key := h.toExt.pullback_estimate _ hw _ (one_le_mul_of_one_le_of_one_le data_const_le_T (one_le_pow₀ (by linarith)))
     (hnorm _ _ (house_integral_node_matrix_entry_le E.integralNodeMatrices E.bound E.R e)) ∅
-  simp only [Finset.sum_empty, zero_div] at key
+  simp only [Finset.sum_empty] at key
   rw [← node_subspace_eq_integral_pullback (algebraMap (𝓞 L) L) E.toDivisorFiltrationData E.integralNodeMatrices E.cast E.one e, hc, Fintype.card_fin,
     log_mul (by positivity) (by positivity), log_pow] at key
   have := NodePullbackLogBounds.node_entry_log_term_le h E.one_le ha (p := 2 * E.totalWindowRadius) (j := e - 1) (m := e + 2 * (2 * E.totalWindowRadius)) he1 hSecondLevelBound (by omega) (by omega) (by omega)
-  push_cast at key this
-  unfold nodePullbackDegreeBound
-  linarith
+  grind [nodePullbackDegreeBound]
 
 namespace ShiftedNodeSubspaceDegrees
 
@@ -1549,7 +1540,7 @@ omit [NumberField L] in
 theorem to_field_monomial_mul_matrix (i e e' : ℕ) :
     (toF (polynomialMulMatrix ((Polynomial.X : Polynomial (𝓞 L)) ^ i) e e') : Matrix (Fin e') (Fin e) L) =
       polynomialMulMatrix ((Polynomial.X : Polynomial L) ^ i) e e' := by
-  simp [toF, polynomial_mul_matrix_map]
+  simp [polynomial_mul_matrix_map]
 
 open PolynomialFiltrations in
 theorem sum_le_sum_add_of_ordered_entries {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (e e' i : ℕ) :
@@ -1569,7 +1560,8 @@ theorem sum_le_sum_add_of_ordered_entries {k : ℕ} (E : h.IntegralNumberFieldNo
     (SubspaceSystem.IsGeneratedSubspace.inf hG (SubspaceSystem.IsGeneratedSubspace.comap (polynomialMulMatrix ((Polynomial.X : Polynomial L) ^ i) e e') (SubspaceSystem.IsGeneratedSubspace.bot (Fin e'))))
   have ht : 0 ≤ h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω (polynomialMulMatrix ((Polynomial.X : Polynomial (𝓞 L)) ^ i) e e'))
       (h.e (Fin e) (E.divisorConstrainedLevel e)) / Fintype.card h.D := by
-    unfold ArithmeticShukta.matrixDefectLogSum ArithmeticShukta.localMatrixDefectReal; positivity
+    unfold ArithmeticShukta.matrixDefectLogSum ArithmeticShukta.localMatrixDefectReal
+    positivity
   simp at statusFlagWeight
   linarith
 
@@ -1600,11 +1592,9 @@ theorem exists_shifted_node_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ
   have hB := NodePullbackLogBounds.node_entry_log_term_le h E.one_le (a := 4) (by norm_num) (p := e + 2 * E.totalWindowRadius) (j := 0)
     (m := e + (e + 2 * E.totalWindowRadius)) he1 hSecondLevelBound (by omega) (by omega) (by omega)
   push_cast [Fintype.card_fin, Nat.add_sub_cancel_left] at key hB
-  have h2 : (0 : ℝ) ≤ 2 * E.totalWindowRadius + 1 := by positivity
   unfold nodeStepDegreeBound PolynomialFiltrations.DivisorFiltrationData.monomialGeneratedLevel
-  simp only [Nat.cast_one, log_one, mul_zero, add_zero]
-  nlinarith [mul_log_twice_nat_nonneg (e + (e + 2 * E.totalWindowRadius)), (by positivity : (0 : ℝ) ≤ (e + (e + 2 * E.totalWindowRadius)) * log (Fintype.card h.D)),
-    mul_nonneg hc (mul_nonneg (sq_nonneg ((E.totalWindowRadius : ℝ) + 1)) (node_height_radius_log_nonneg h E)), mul_nonneg hc (sum_node_degrees_nonneg h E)]
+  simp 
+  nlinarith [mul_log_twice_nat_nonneg (e + (e + 2 * E.totalWindowRadius)), (by positivity : (0 : ℝ) ≤ (e + (e + 2 * E.totalWindowRadius)) * log (Fintype.card h.D)), mul_nonneg hc (sum_node_degrees_nonneg h E)]
 
 namespace NodeFactorProductHeights
 
@@ -1623,20 +1613,18 @@ theorem house_node_factor_mul_entry_le {k} (E : h.IntegralNumberFieldNodeFamily 
     NumberField.house ((PolynomialFiltrations.polynomialMulMatrix (integralNodeFactorProduct E.integralNodeMatrices E.R) e e' r j : 𝓞 L) : L) ≤ (2 * (E.H : ℝ)) ^ (2 * E.totalWindowRadius) := by
   rw [NumberField.house, NumberField.canonicalEmbedding.norm_le_iff]
   intro τ
-  have hσ v a b : ‖(τ.comp (algebraMap (𝓞 L) L)) (E.integralNodeMatrices v a b)‖ ≤ E.H := (NumberField.norm_embedding_le_house _ τ).trans (E.bound v a b)
+  have hσ v a b := (NumberField.norm_embedding_le_house _ τ).trans (E.bound v a b)
   have key (s : Finset (Fin k)) n : ‖((∏ v ∈ s, PolynomialFiltrations.rowLinearPolynomial (E.integralNodeMatrices v) 0 ^ (2 * E.R v)).map (τ.comp (algebraMap (𝓞 L) L))).coeff n‖ ≤
       (2 * (E.H : ℝ)) ^ (∑ v ∈ s, 2 * E.R v) := by
     induction s using Finset.induction_on generalizing n with
-    | empty => by_cases hn : n = 0 <;> simp [Polynomial.coeff_one, hn]
+    | empty => aesop
     | insert w s hw ih =>
       rw [Finset.prod_insert hw, Finset.sum_insert hw, pow_add, mul_comm (_ ^ _) (Finset.prod s _), mul_comm ((2 * (E.H : ℝ)) ^ _)]
       simpa [PolynomialFiltrations.rowLinearPolynomial] using norm_coeff_mul_linear_pow_le ih (hσ w 0 0) (hσ w 0 1) (2 * E.R w) n
   have := key Finset.univ (r - j)
   rw [← Finset.mul_sum, Polynomial.coeff_map] at this
-  simp only [PolynomialFiltrations.polynomialMulMatrix, Polynomial.coeff_mul_X_pow']
-  split_ifs
-  · exact this
-  · simp
+  simp [PolynomialFiltrations.polynomialMulMatrix, Polynomial.coeff_mul_X_pow']
+  aesop
 
 end NodeFactorProductHeights
 
@@ -1653,14 +1641,13 @@ theorem exists_saturated_node_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : �
   have key := h.toExt.pullback_estimate (E.monomialGeneratedLevel e (e + 2 * E.totalWindowRadius))
     (PolynomialFiltrations.PolynomialFamilyGeneration.generated_subspace_iSup fun _ ↦ SubspaceSystem.IsGeneratedSubspace.map _ (node_constraint_subspace_generated h E e)) _
     (one_le_mul_of_one_le_of_one_le data_const_le_T (one_le_pow₀ (by linarith))) (hreg _ _ (house_node_factor_mul_entry_le h E e _)) ∅
-  simp only [Finset.sum_empty, zero_div] at key
+  simp at key
   rw [← node_factor_matrix_eq_integral_cast h E, log_mul (by positivity) (by positivity), log_pow] at key
   have := NodePullbackLogBounds.node_entry_log_term_le h E.one_le ha (p := e + 2 * E.totalWindowRadius) (j := 2 * E.totalWindowRadius)
     (m := e + 2 * (e + 2 * E.totalWindowRadius)) he1 hSecondLevelBound (by omega) le_rfl (by omega)
   push_cast [Fintype.card_fin] at key this
-  simp only [nodeStepDegreeBound, Nat.cast_one, log_one, mul_zero, add_zero, PolynomialFiltrations.DivisorFiltrationData.divisorGeneratedFamily,
-    min_eq_left (by omega : e ≤ 2 * E.totalWindowRadius + 1)]
-  nlinarith [mul_nonneg hc (sum_node_degrees_nonneg h E), mul_nonneg hc (mul_nonneg (sq_nonneg ((E.totalWindowRadius : ℝ) + 1)) (node_height_radius_log_nonneg h E)), (Nat.cast_nonneg E.totalWindowRadius : (0 : ℝ) ≤ _)]
+  simp only [nodeStepDegreeBound, Nat.cast_one, log_one, PolynomialFiltrations.DivisorFiltrationData.divisorGeneratedFamily, min_eq_left (by omega : e ≤ 2 * E.totalWindowRadius + 1)]
+  nlinarith [mul_nonneg hc (sum_node_degrees_nonneg h E), mul_nonneg hc (mul_nonneg (sq_nonneg ((E.totalWindowRadius : ℝ) + 1)) (node_height_radius_log_nonneg h E))]
 
 end ModifiedNodeEvaluation.NodeEvaluationEstimates
 end ShuktaAnalysis.Field
