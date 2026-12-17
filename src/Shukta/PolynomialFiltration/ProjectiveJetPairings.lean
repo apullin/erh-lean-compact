@@ -175,11 +175,9 @@ theorem family_eq_of_common_cofinite_limit (hx : Tendsto (fun s ↦ valuationDis
 end CofiniteComparison
 
 end CompletedFamilyMaps
-end PolynomialFiltrations
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
 open MetricCone CompleteCAT0Space
-namespace PolynomialFiltrations
 variable {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M : RankedSubspaceSystem.{0} K}
 
 namespace CompletedSubspaceFamily
@@ -654,7 +652,7 @@ theorem inner_to_completed_filtration : conePairing (c.toCompletedFiltration Λ 
   refine (lim.congr fun s ↦ ?_).limUnder_eq.symm
   simp [eval_to_completed_filtration, IsAdmissibleReindexing.inverse_iterate_apply_up]
   rfl
-open ValuedFiltration SaturatedGradedFamily in
+open ValuedFiltration SaturatedGradedFamily CompletedSubspaceFamily in
 theorem pairing_to_completed_filtration (s : OnePoint K) (z : M.F) :
     CompletedFamilyFiltration.asymptoticJetPairing s z (c.toCompletedFiltration Λ f) = c.asymptoticJetPairing (projectiveChartMatrix (Λ.inverseIterate f s)) (Λ.Q f • z) / Λ.Q f := by
   have hg := CompletedFamilyPairings.projective_matrix_det_ne_zero (Λ.inverseIterate f s)
@@ -664,8 +662,8 @@ theorem pairing_to_completed_filtration (s : OnePoint K) (z : M.F) :
     c.slope_pairing_eq_bundle_step_integral top, windowLogLinearForm, ← integral_div]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
   all_goals
-    rw [top, slope_moment_smul, ← CompletedSubspaceFamily.const_family_top, CompletedSubspaceFamily.pairing_const_family_eq_inner, pairing_unit_step_top_eq_moment]
-    simp only [toCompletedFiltration, IsValuedFiltration.filtration_action_step2, CompletedSubspaceFamily.completed_pairing_gen, normalizedLevelPairing]
+    rw [top, slope_moment_smul, ← const_family_top, pairing_const_family_eq_inner, pairing_unit_step_top_eq_moment]
+    simp only [toCompletedFiltration, IsValuedFiltration.filtration_action_step2, completed_pairing_gen, normalizedLevelPairing]
     split_ifs <;> simp [sub_div, ((CompletedFamilyPairings.level_scale_pos Λ f).ne')]
 /-- A finite family filtration gives a completed filtration of finite degree bounded by its normalized degree. -/
 theorem degree_to_completed_filtration_le : (c.toCompletedFiltration Λ f).HasFiniteFiltrationDegree ∧ (c.toCompletedFiltration Λ f).degreeDefect ≤ c.degreeDefect / Λ.Q f := by

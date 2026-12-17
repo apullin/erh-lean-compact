@@ -445,7 +445,7 @@ theorem exists_approx_uniform_reduction (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZer
     simp only [V, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, map_sub]
     rfl
 
-open Equiv in
+open Equiv Matrix in
 /-- The two variables from the triple divisor construction form a regular shift pair under the given window and modulus bounds. -/
 theorem triple_variable_is_regular_shift_pair (β : L ≃ₐ[ℚ] L) {S ζ' : ℝ} {n N' : ℕ} [NeZero Y] [NeZero N'] [NeZero (Y * N')] (hY : 2 ≤ Y)
     (hN : 2 ≤ N') (hS : 1 ≤ S) (hWindowBaseLeFromScale : S ^ 5 ≤ (Y : ℝ)) (hIn : w.HasFiniteSupportBound ω) (hShortPrimeSupport : ω.HasShortIntervalPrimeSupport Y ζ') (hζ : ζ' ≤ 1)
@@ -478,7 +478,7 @@ theorem triple_variable_is_regular_shift_pair (β : L ≃ₐ[ℚ] L) {S ζ' : �
       by_cases h : Y - 2 = M - 2 <;> simp [permuteDigitIndex, digitCoordinate, τ, h, swap_apply_def] <;> rfl)
     subst M
     refine ⟨g, ?_, ?_⟩ <;> funext o <;>
-      simp only [renameDigits, Function.comp_apply, V, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      simp only [renameDigits, Function.comp_apply, V, cons_val_zero, cons_val_one, cons_val_fin_one,
         U, U', liftBasisVariable, firstTripleCoordinates, secondTripleCoordinates, h0, h1, h2] <;> ring
   intro P hP
   obtain ⟨hlt, hp⟩ := hShortPrimeSupport P hP
@@ -530,7 +530,7 @@ theorem uniform_shifted_residue_wrap_prob_le {q : ℕ} [NeZero q] {X : DigitSamp
 
 variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {Y : ℕ} {ζ : ℝ}
 
-open ShuktaAnalyticData in
+open ShuktaAnalyticData TripleDivisorWitness in
 /-- The probability that either shifted basis vector leaves the complete residue blocks is bounded by summing the coordinate estimates. -/
 theorem paired_basis_wrap_prob_le (T : w.TripleDivisorWitness ω Y ζ) (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] (hY : 2 ≤ Y)
     (hN : 2 ≤ N') {Q : ℕ} (hQ : 0 < Q) (hQq : Q ≤ Y * N') {t : ℝ} {u u' : 𝓞 L}
@@ -551,8 +551,8 @@ theorem paired_basis_wrap_prob_le (T : w.TripleDivisorWitness ω Y ζ) (β : L �
     refine eventProb_le_add_of_covered
       (uniform_shifted_residue_wrap_prob_le (uniform_coordinate_of_joint_uniform (T.triple_coordinates_uniform β hY hN 1 (by decide)) j) ha hQ fun o ↦ (hb o j).1)
       (uniform_shifted_residue_wrap_prob_le (uniform_coordinate_of_joint_uniform (T.triple_coordinates_uniform β hY hN 2 (by decide)) j) ha hQ fun o ↦ (hb o j).2) fun x h1 h2 ↦ ?_
-    simp only [TripleDivisorWitness.tripleWindowVariable, Bool.false_eq_true,
-      ↓reduceIte, TripleDivisorWitness.U, TripleDivisorWitness.U',
+    simp only [tripleWindowVariable, Bool.false_eq_true,
+      ↓reduceIte, U, U',
       liftBasisVariable, map_add, Finsupp.add_apply, basis_repr_lift_modular_vector]
     tauto
   rw [card_univ, nsmul_eq_mul]
@@ -675,7 +675,7 @@ theorem ShuktaAnalyticData.valuation_table_entry_theta_iterate (w : ShuktaAnalyt
 
 private theorem inv_gap {S : ℝ} (hs : 100 ≤ S) {i j : ℕ} (h : i < j) :
     S⁻¹ ^ j ≤ S⁻¹ ^ i / 100 := by
-  have hi : S⁻¹ ≤ 100⁻¹ := inv_anti₀ (by norm_num) hs
+  have hi := inv_anti₀ (by norm_num) hs
   refine (pow_le_pow_of_le_one (by positivity) (by linarith) h).trans ?_
   rw [pow_succ, div_eq_mul_inv]
   gcongr
@@ -732,7 +732,7 @@ private theorem fiber_approx (w : ShuktaAnalyticData L) {ω : PrimeWeightDistrib
     have := mul_le_mul he (by linarith) (by positivity) (by linarith)
     show 20 * ν * sqrt (1 + log (ν * S)) + _ ≤ _
     nlinarith [gaussian_clip_threshold_le_budget hS hν hνS]
-  have hi : S⁻¹ ≤ 100⁻¹ := inv_anti₀ (by norm_num) hS
+  have hi := inv_anti₀ (by norm_num) hS
   have hj : 0 < S⁻¹ := by positivity
   have small (k : ℕ) (hk : 1 < k) : S⁻¹ ^ k ≤ S⁻¹ / 100 := by simpa using inv_gap hS hk
   have hthird : 1 / (3 * S) = S⁻¹ / 3 := by field_simp
@@ -1465,7 +1465,7 @@ private lemma exists_weighted_loss_le_of_average {Θ : Type} [Fintype Θ] [Nonem
   rw [← sum_filter] at he
   linarith [mul_le_mul_of_nonneg_right ((div_le_iff₀ (by positivity)).mp (h1 P hp)) hK]
 
-open ThetaStepEstimates in
+open ThetaStepEstimates NumberField in
 set_option maxHeartbeats 800000 in
 /-- A two-coordinate approximation yields one for the updated profiles with explicit degree growth and an additional error of two divided by the scale. -/
 theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
@@ -1516,8 +1516,8 @@ theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L
   have hkG :=
     (le_mul_of_one_le_right hk0.le ht1).trans (hkt.trans_le hConstructionWitness)
   have hH1 : 1 ≤ Hn :=
-    mod_cast (NumberField.one_le_house_of_isIntegral (NumberField.RingOfIntegers.isIntegral_coe _)
-      (fun h ↦ nodes.read ⟨0, hk1⟩ (NumberField.RingOfIntegers.coe_eq_zero_iff.mp h))).trans (nodes.pi_house_le_bound ⟨0, hk1⟩ 0 1)
+    mod_cast (one_le_house_of_isIntegral (RingOfIntegers.isIntegral_coe _)
+      (fun h ↦ nodes.read ⟨0, hk1⟩ (RingOfIntegers.coe_eq_zero_iff.mp h))).trans (nodes.pi_house_le_bound ⟨0, hk1⟩ 0 1)
   obtain ⟨y', hy', hgood_steps⟩ := w.exists_rational_double_partition_steps hreg hkG hσ hSigmaFixesCompl
     nodes.discretized_realization_degree_bound nodes.secondNodeCorrection nodes.plus
     nodes.radial_norm_le_support_radius hy le_rfl hB
@@ -2051,7 +2051,7 @@ private theorem valuation_entry_sum_swap {w : ShuktaAnalyticData L} {ω : PrimeW
       left_inv := fun c ↦ by funext γ; cases γ <;> rfl
       right_inv := fun c ↦ by funext γ; cases γ <;> rfl }
   let Y : (γ : σ ⊕ σ') → DigitSampleSpace → modularBasisCoordinates w.D (Sum.elim q q' γ) := fun γ o ↦ swapInteriorLabel (fun δ ↦ X δ o) γ
-  have hY : IsLocallyUniform fun o γ ↦ Y γ o := uniform_comp_equiv hX swapInteriorLabel
+  have hY := uniform_comp_equiv hX swapInteriorLabel
   have h1 := (h Y hY).of_reindexing hst (Equiv.sumComm σ σ')
   have e1 : (fun P ↦ Sum.elim (y P) (x P)) = fun P ↦ Sum.elim (x P) (y P) ∘ (Equiv.sumComm σ σ').symm := by
     funext P γ; cases γ <;> rfl
@@ -2092,7 +2092,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.shiftedProjection {w : ShuktaA
     exact lt_of_lt_of_le (by positivity) (hSmallerModulusPrimeBound α P₀ hP₀)
   have : ∀ α, NeZero (q' α) := fun α => ⟨fun h0 => by have := hSmallerModuliPos α
                                                       simp_all⟩
-  have hScaleGrowthBound := fun α =>
+  have hScaleGrowthBound := fun α ↦
     (le_div_iff₀ hScalePowerLowerBound).mp (Nat.floor_le (a := (q α : ℝ) / S ^ 20) (by positivity))
   have hq' : w.ShiftData ω S n q' := fun α => by
     refine ⟨?_, hSmallerModulusPrimeBound α⟩
@@ -2160,9 +2160,6 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.joinVal {w : ShuktaAnalyticDat
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end
-end
-@[expose] public section
-
 noncomputable section
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Real ThetaIterationBounds IntervalProfileBounds

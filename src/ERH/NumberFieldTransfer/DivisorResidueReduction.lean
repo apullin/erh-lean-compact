@@ -14,13 +14,13 @@ open scoped NNReal
 namespace ShuktaAnalysis.Field
 open Shukta MetricCone Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas
 
-open Set in
+open Set Set in
 theorem range_ncard_le_of_factors {α β : Type} {A : DigitSampleSpace → α} {Z : DigitSampleSpace → β} (h : IsDeterminedBy A Z)
     [Finite (range Z)] : (range A).ncard ≤ (range Z).ncard := by
   classical
   have h' : Function.FactorsThrough A Z := h
-  rw [← h'.extend_comp (fun _ ↦ A default), Set.range_comp]
-  exact Set.ncard_image_le (Set.toFinite _)
+  rw [← h'.extend_comp (fun _ ↦ A default), range_comp]
+  exact ncard_image_le (toFinite _)
 
 /-- Bounds the distance between original and quotient-box encoded partition filtrations via two-sided decoding failure probabilities. -/
 theorem dist_partFiltration_quotBox_enc_le {K : Type} [Field K] (W : FilteredSubspaceSystem K) {O} [CommRing O] {D : Type} [Fintype D]
@@ -270,7 +270,7 @@ theorem IsSaturated.graded_closure_eq_of_pullback_stable {K : Type} [Field K] {N
   exact (hp.comap_eq e _ rfl).le
 
 
-open RankedSubspaceSystem in
+open RankedSubspaceSystem GradedSaturation in
 /-- The ranks of graded subspaces bound the rank of evaluation at a nonzero homogeneous pair. -/
 theorem graded_eval_rank_le_growth {K} [Field K] {N} {a : GradedSubspaceFamily N} (h : a.IsLinearMulStable) {ρ}
     (hlg : ∀ e : ℕ, subspaceRank (a e) ≤ e * ρ) {p : K × K} (hp : p ≠ 0) e :
@@ -278,9 +278,9 @@ theorem graded_eval_rank_le_growth {K} [Field K] {N} {a : GradedSubspaceFamily N
   let L := subspaceRank (M := N) ((a e).map (homogeneousEvaluationMatrix p e))
   let r j := subspaceRank (a j)
   have step (j : ℕ) : r (e + j) + L ≤ r (e + j + 1) := by
-    have h₁ := GradedSaturation.rank_eq_evaluation_add_linear_kernel (M := N) hp (a (e + j + 1))
+    have h₁ := rank_eq_evaluation_add_linear_kernel (M := N) hp (a (e + j + 1))
     have h₂ := subspace_rank_mono (subspace_map_le_iff_le_pullback.1 (h p.2 (-p.1) (e + j)))
-    have h₃ := subspace_rank_mono (GradedSaturation.evaluation_images_monotone h hp (by omega : e ≤ e + j + 1))
+    have h₃ := subspace_rank_mono (evaluation_images_monotone h hp (by omega : e ≤ e + j + 1))
     linarith only [h₁, h₂, h₃]
   have ind (j : ℕ) : j * L ≤ r (e + j) := by
     induction j with
@@ -401,11 +401,11 @@ theorem reduced_jet_le_generated_jet {𝔟 : SaturatedGradedFamily M} (h : 𝔟.
   rw [GradedMatrixCalculus.jet_extract_map_eq_trunc_comap (by simp [projective_chart_det_eq_one])]
   exact le_iSup_of_le e (subspace_map_mono _ (subspace_pullback_mono _ ((Z.reduce_divisor_rank_degree_le h).2.2.2 e)))
 
-open RankedSubspaceSystem in
+open RankedSubspaceSystem Filter in
 /-- The ranks of the finite graded jet images converge to the rank of their supremum. -/
 theorem tendsto_rank_reduced_jet_images (𝔟 : SaturatedGradedFamily M) x (q : ℕ) :
-    Filter.Tendsto (fun e ↦ subspaceRank (M := R) ((Z.reducedGradedSteps 𝔟 e).map (jetExtractionMatrix (projectiveChartMatrix x) q e)))
-      Filter.atTop (nhds (subspaceRank (Z.reducedJetSubspace 𝔟 x q))) := by
+    Tendsto (fun e ↦ subspaceRank (M := R) ((Z.reducedGradedSteps 𝔟 e).map (jetExtractionMatrix (projectiveChartMatrix x) q e)))
+      atTop (nhds (subspaceRank (Z.reducedJetSubspace 𝔟 x q))) := by
   refine NormalizedCompleteValuedLattice.tendsto_val_iSup_of_monotone
     (a := fun e ↦ (Z.reducedGradedSteps 𝔟 e).map (jetExtractionMatrix (projectiveChartMatrix x) q e)) (monotone_nat_of_le_succ fun e ↦ ?_)
   rw [← inverse_jet_succ_mul_linear (by simp [projective_chart_det_eq_one]) q e, ← subspace_map_map_eq_mul]
@@ -418,7 +418,7 @@ theorem scalar_extension_order_nonneg {𝔟 : SaturatedGradedFamily M} (h : 𝔟
   unfold scalarExtensionOrderHom
   linarith
 
-open RankedSubspaceSystem SubspaceSystem.Sub in
+open RankedSubspaceSystem SubspaceSystem.Sub Nat in
 theorem scalar_extension_order_monotone {𝔟 : SaturatedGradedFamily M} (h : 𝔟.HasBoundedDegreeDefect) x : Monotone fun q ↦ Z.scalarExtensionOrderHom 𝔟 x q := by
   have hg : (projectiveChartMatrix x).det ≠ 0 := by simp [projective_chart_det_eq_one]
   refine monotone_nat_of_le_succ fun q ↦ ?_
@@ -429,10 +429,10 @@ theorem scalar_extension_order_monotone {𝔟 : SaturatedGradedFamily M} (h : �
     refine iSup_congr fun e ↦ ?_
     rw [subspace_map_map_eq_mul]
     unfold jetExtractionMatrix
-    rw [← Matrix.mul_assoc, GradedMatrixCalculus.trunc_mul_trunc_of_le (Nat.le_succ q)]
+    rw [← Matrix.mul_assoc, GradedMatrixCalculus.trunc_mul_trunc_of_le (le_succ q)]
   rw [this] at hsplit
   have shift_scale_tendsto_atTop := rank_eq_matrix_image_add_kernel (trunc _ q (q + 1)) ((Z.reduceGradedDivisor 𝔟).jetFiber (projectiveChartMatrix x) (q + 1))
-  simp only [(Z.reduceGradedDivisor 𝔟).trunc_map_jet_fiber_eq hg (Nat.le_succ q), (Z.reduceGradedDivisor 𝔟).rank_jet_fiber hg, (Z.reduce_divisor_rank_degree_le h).2.1] at shift_scale_tendsto_atTop
+  simp only [(Z.reduceGradedDivisor 𝔟).trunc_map_jet_fiber_eq hg (le_succ q), (Z.reduceGradedDivisor 𝔟).rank_jet_fiber hg, (Z.reduce_divisor_rank_degree_le h).2.1] at shift_scale_tendsto_atTop
   have hk := strictMono_subspace_rank.monotone
     (inf_le_inf_right (pullbackTensorValuation (trunc _ q (q + 1)) ⊥) (Z.reduced_jet_le_generated_jet h x (q + 1)))
   unfold scalarExtensionOrderHom
@@ -440,9 +440,9 @@ theorem scalar_extension_order_monotone {𝔟 : SaturatedGradedFamily M} (h : �
 
 end SubspaceReduction
 
-open MeasureTheory SaturatedGradedFamily Set in
-theorem integrable_apply_step_of_finite_range {𝔽 : Type} [Field 𝔽] {M : RankedSubspaceSystem.{0} 𝔽} (c : FiniteGradedFamilyFiltration M) (f : SaturatedGradedFamily M → ℝ) (htop : f (SaturatedGradedFamily.const ⊤) = 0)
-    (hbot : f (SaturatedGradedFamily.const ⊥) = 0) : MeasureTheory.Integrable fun a ↦ f (c.step a) := by
+open MeasureTheory SaturatedGradedFamily Set SaturatedGradedFamily in
+theorem integrable_apply_step_of_finite_range {𝔽 : Type} [Field 𝔽] {M : RankedSubspaceSystem.{0} 𝔽} (c : FiniteGradedFamilyFiltration M) (f : SaturatedGradedFamily M → ℝ) (htop : f (const ⊤) = 0)
+    (hbot : f (const ⊥) = 0) : MeasureTheory.Integrable fun a ↦ f (c.step a) := by
   simpa using PolynomialBundleEstimates.integrable_step_sub_strict_baseline c f hbot htop
 
 namespace SubspaceReduction
@@ -450,19 +450,19 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   {P : Nat.Primes} {𝔓} {B : PrimeLocalScalarExtension 𝔽 O M P 𝔓} {ι : O →+* primeFieldAlgClosure P} {R}
   (Z : SubspaceReduction B ι R)
 
-open Matrix in
+open Matrix RankedSubspaceSystem in
 /-- The stepwise scalar extension order of a divisor filtration is integrable at each residue point and truncation depth. -/
 theorem integrable_scalar_extension_order (c : FiniteGradedFamilyFiltration M) (x : OnePoint (primeFieldAlgClosure P)) (q : ℕ) :
     MeasureTheory.Integrable fun a ↦ Z.scalarExtensionOrderHom (c.step a) x q :=by
   open SaturatedGradedFamily SubspaceSystem.Sub in
-  refine integrable_apply_step_of_finite_range c (Z.scalarExtensionOrderHom · x q) ?_ (by simp [scalarExtensionOrderHom, reducedJetSubspace, reducedGradedSteps, const_bot_family_apply, red_bot_eq_bot, asymptotic_rank_const_family, RankedSubspaceSystem.subspace_rank_bot])
+  refine integrable_apply_step_of_finite_range c (Z.scalarExtensionOrderHom · x q) ?_ (by simp [scalarExtensionOrderHom, reducedJetSubspace, reducedGradedSteps, const_bot_family_apply, red_bot_eq_bot, asymptotic_rank_const_family, subspace_rank_bot])
   have hu := isUnit_iff_ne_zero.2 (homogeneous_substitution_det_ne_zero (by simp [projective_chart_det_eq_one] : (projectiveChartMatrix x).det ≠ 0) q)
   have : Z.reducedJetSubspace (const (⊤ : M.Sub Unit)) x q = ⊤ := by
     refine top_unique (le_iSup_of_le q ?_)
     simp only [reducedGradedSteps, const_top_family_apply, Z.reduction_top_eq_top2, jetExtractionMatrix]
     rw [← subspace_map_map_eq_mul, subspace_map_eq_pullback_inverse (nonsing_inv_mul _ hu) (mul_nonsing_inv _ hu), subspace_pullback_top, GradedMatrixCalculus.trunc_eq_polynomial_mul_one,
       GradedMatrixCalculus.polynomial_mul_one_square, subspace_map_one]
-  simp [scalarExtensionOrderHom, this, RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, asymptotic_rank_const_family, Z.residue_total_valuation_eq_one, B.total_valuation_eq_one]
+  simp [scalarExtensionOrderHom, this, rank_top_eq_card_mul_system_rank, asymptotic_rank_const_family, Z.residue_total_valuation_eq_one, B.total_valuation_eq_one]
 
 theorem integrated_reduction_order_nonneg (c : FiniteGradedFamilyFiltration M) (x : OnePoint (primeFieldAlgClosure P)) q : 0 ≤ Z.integratedReductionOrder c x q :=
   MeasureTheory.integral_nonneg fun a ↦ Z.scalar_extension_order_nonneg (c.deg a) x q
@@ -478,7 +478,7 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   {P : Nat.Primes} {𝔓} {B : PrimeLocalScalarExtension 𝔽 O M P 𝔓} {ι : O →+* primeFieldAlgClosure P} {R}
   (Z : SubspaceReduction B ι R)
 
-open RankedSubspaceSystem SubspaceSystem.Sub Finset in
+open RankedSubspaceSystem SubspaceSystem.Sub Finset Filter in
 theorem cube_weight_sum_le_presentation {𝔟 : SaturatedGradedFamily M} (h : 𝔟.HasBoundedDegreeDefect) V q :
     (Z.reduceGradedDivisor 𝔟).degreeDefect + ∑ x ∈ V, Z.scalarExtensionOrderHom 𝔟 x q ≤ 𝔟.degreeDefect := by
   obtain ⟨hfd, hrk, -, hsub⟩ := Z.reduce_divisor_rank_degree_le h
@@ -488,12 +488,12 @@ theorem cube_weight_sum_le_presentation {𝔟 : SaturatedGradedFamily M} (h : �
   let Q : ℕ := ∑ i : Fin V.card, q
   let b := Z.reduceGradedDivisor 𝔟
   have hK := b.tendsto_simultaneous_jet_rank g
-    (fun _ ↦ by simp [g, projective_chart_det_eq_one]) (Shukta.DigitFiltrations.node_first_rows_pairwise_independent V) (fun _ ↦ q) J
+    (fun _ ↦ by simp [g, projective_chart_det_eq_one]) (DigitFiltrations.node_first_rows_pairwise_independent V) (fun _ ↦ q) J
   have hj (i : Fin V.card) : b.jetFiber (g i) q ⊓ J i = J i :=
     inf_eq_right.2 (Z.reduced_jet_le_generated_jet h _ _)
   simp only [hj] at hK
   let f e := subspaceRank (b.b (e + Q) ⊓ ⨅ i, (J i).pullbackTensorValuation (jetExtractionMatrix (g i) q (e + Q)))
-  change Filter.Tendsto (fun e ↦ f e - subspaceRank (b.b e)) _ _ at hK
+  change Tendsto (fun e ↦ f e - subspaceRank (b.b e)) _ _ at hK
   have hle e : subspaceRank (𝔟.b (e + Q)) ≤ f e :=
     (Z.reduction_preserves_rank _).symm.le.trans (subspace_rank_mono
       (le_inf (hsub _) (le_iInf fun i ↦ subspace_map_le_iff_le_pullback.1 (le_iSup_of_le (e + Q) le_rfl))))
@@ -502,7 +502,7 @@ theorem cube_weight_sum_le_presentation {𝔟 : SaturatedGradedFamily M} (h : �
     simp [Q, J, x, scalarExtensionOrderHom, sum_sub_distrib]
     ring
   rw [he] at hK
-  have hh := le_of_tendsto_of_tendsto' (hfd.tendsto_defect_sequence.sub (h.tendsto_defect_sequence.comp (Filter.tendsto_add_atTop_nat Q)))
+  have hh := le_of_tendsto_of_tendsto' (hfd.tendsto_defect_sequence.sub (h.tendsto_defect_sequence.comp (tendsto_add_atTop_nat Q)))
     (hK.sub_const ((Q : ℝ) * 𝔟.endomorphismRank)) fun e ↦ by
       change (e : ℝ) * b.endomorphismRank - subspaceRank (b.b e) -
         (((e + Q : ℕ) : ℝ) * 𝔟.endomorphismRank - subspaceRank (𝔟.b (e + Q))) ≤
@@ -578,7 +578,7 @@ theorem truncated_divisor_pairing_le_red {𝔟 : SaturatedGradedFamily M} (h : �
   have hg' : (toF (𝔽 := 𝔽) g).det ≠ 0 := by
     change ((algebraMap O 𝔽).mapMatrix g).det ≠ 0
     rw [← RingHom.map_det, hg, map_one]; exact one_ne_zero
-  have hV : Z.red U = V := (Z.reduce_filtration_level_component z n).symm
+  have hV := (Z.reduce_filtration_level_component z n).symm
   have key (e : ℕ) : subspaceRank (J ⊓ U) ≤ subspaceRank J + subspaceRank (Jr ⊓ V) - subspaceRank (A e) := by
     let t := trunc O d e * homogeneousSubstitutionMatrix g.adjugate e
     let L := 𝔟.b e
@@ -587,7 +587,7 @@ theorem truncated_divisor_pairing_le_red {𝔟 : SaturatedGradedFamily M} (h : �
       change L.map (t.map (algebraMap O 𝔽)) ≤ _
       rw [← map_jet_eq_map_trunc_mul_adjugate (algebraMap O 𝔽) hg]
       exact (GradedMatrixCalculus.jet_extract_map_eq_trunc_comap hg' d _).trans_le (le_iSup_of_le e le_rfl)
-    have hA : A e ≤ Jr := (le_iSup A e).trans (Z.reduced_jet_le_generated_jet h x d)
+    have hA := (le_iSup A e).trans (Z.reduced_jet_le_generated_jet h x d)
     have hr := rank_inf_pullback_eq (toF t) L U
     have hs := rank_inf_pullback_eq (t.map ι) (Z.red L) V
     have hs' : (Z.red L).map (t.map ι) = A e := by
@@ -609,13 +609,14 @@ theorem truncated_divisor_pairing_le_red {𝔟 : SaturatedGradedFamily M} (h : �
   change subspaceRank (J ⊓ U) - n * 𝔟.endomorphismRank ≤ subspaceRank (Jr ⊓ V) - n * 𝔟.endomorphismRank + _
   linarith only [hk, ho, hr]
 
+open PolynomialBundleEstimates in
 private theorem integrable_centered_jet_pairing {K : Type} [Field K] {N : RankedSubspaceSystem.{0} K}
     (c : FiniteGradedFamilyFiltration N) {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0)
     {z : N.F} {n} (hz : IsBoundedIntegralFiltration z n) :
     MeasureTheory.Integrable fun a ↦ (c.step a).finiteJetPairing g z n - if a < 0 then z.slopeMoment else 0 :=
-  PolynomialBundleEstimates.integrable_step_sub_strict_baseline c (·.finiteJetPairing g z n)
-    (by rw [PolynomialBundleEstimates.const_bundle_cutoff_pairing_eq hg hz, FiltrationDegreeTheory.pairing_unit_step_bot_eq_zero])
-    (by rw [PolynomialBundleEstimates.const_bundle_cutoff_pairing_eq hg hz, ValuedFiltration.pairing_unit_step_top_eq_moment])
+  integrable_step_sub_strict_baseline c (·.finiteJetPairing g z n)
+    (by rw [const_bundle_cutoff_pairing_eq hg hz, FiltrationDegreeTheory.pairing_unit_step_bot_eq_zero])
+    (by rw [const_bundle_cutoff_pairing_eq hg hz, ValuedFiltration.pairing_unit_step_top_eq_moment])
 
 /-- Reduction bounds the truncated divisor filtration pairing by its residue field counterpart plus the integrated reduction order. -/
 theorem truncated_filtration_pairing_le_red c {g} (hg : g.det = 1)
@@ -637,7 +638,7 @@ theorem truncated_filtration_pairing_le_red c {g} (hg : g.det = 1)
   grind [Pi.add_apply]
 
 
-open OnePoint in
+open OnePoint Finset in
 /-- The infinity pairing minus degree plus the summed finite reduction orders is bounded above by every nonzero reduced divisor evaluation pairing. -/
 theorem infty_divisor_pairing_sub_deg_le {𝔟} (h : 𝔟.HasBoundedDegreeDefect) {y : M.F} {n} (hy : IsBoundedIntegralFiltration y n) V
     (hV : infty ∉ V) q {p} (hp : p ≠ 0) :
@@ -652,9 +653,9 @@ theorem infty_divisor_pairing_sub_deg_le {𝔟} (h : 𝔟.HasBoundedDegreeDefect
   have hG := Z.truncated_divisor_pairing_le_red h (g := g) (by simp [g]) (hg _ ι) hy (le_max_right q (2 * n))
   change 𝔟.finiteJetPairing (g.map (algebraMap O 𝔽)) y n ≤ _ at hG
   rw [hg] at hG
-  have hO := Finset.sum_le_sum fun x (_ : x ∈ V) ↦ Z.scalar_extension_order_monotone h x (le_max_left q (2 * n))
+  have hO := sum_le_sum fun x (_ : x ∈ V) ↦ Z.scalar_extension_order_monotone h x (le_max_left q (2 * n))
   have hB := Z.cube_weight_sum_le_presentation h (insert infty V) q'
-  rw [Finset.sum_insert hV] at hB
+  rw [sum_insert hV] at hB
   let D : DivisorFiltrationData R 1 :=
     ⟨fun _ ↦ projectiveChartMatrix infty, fun _ ↦ by simp [projective_chart_det_eq_one],
       fun v w ↦ absurd (Subsingleton.elim v w), fun _ ↦ Z.reduceFiltration y, fun _ ↦ n,
@@ -664,7 +665,7 @@ theorem infty_divisor_pairing_sub_deg_le {𝔟} (h : 𝔟.HasBoundedDegreeDefect
   simp only [DivisorFiltrationData.familyDivisorDegree, D, Fin.sum_univ_one] at hD
   linarith
 
-open PolynomialBundleEstimates MeasureTheory OnePoint in
+open PolynomialBundleEstimates MeasureTheory OnePoint FiniteGradedFamilyFiltration in
 /-- The infinity filtration pairing minus degree plus the summed finite reduction orders is bounded above by the reduced evaluation pairing. -/
 theorem infty_filtration_pairing_sub_deg_le c {y : M.F} {n} (hy : IsBoundedIntegralFiltration y n) V
     (hV : infty ∉ V) q {p} (hp : p ≠ 0) :
@@ -678,8 +679,8 @@ theorem infty_filtration_pairing_sub_deg_le c {y : M.F} {n} (hy : IsBoundedInteg
   rw [cone_pairing_comm, hip]
   refine Eq.trans_le ?_ (integral_mono ((hF.sub hD).add (integrable_finsetSum V hO)) hG fun a ↦ ?_)
   · simp only [integral_add' (hF.sub hD) (integrable_finsetSum V hO),
-      integral_sub' hF hD, integral_finsetSum V hO, FiniteGradedFamilyFiltration.finiteJetPairing,
-      FiniteGradedFamilyFiltration.degreeDefect, integratedReductionOrder]
+      integral_sub' hF hD, integral_finsetSum V hO, finiteJetPairing,
+      degreeDefect, integratedReductionOrder]
   have h := Z.infty_divisor_pairing_sub_deg_le (c.deg a) hy V hV q hp
   have hs : (Z.reducedDivisorEval c p).step a = (Z.reduceGradedDivisor (c.step a)).evaluationFiber p := rfl
   simp only [Pi.add_apply, Pi.sub_apply, hs, hm]
@@ -702,25 +703,25 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   {P : Nat.Primes} {𝔓} {B : PrimeLocalScalarExtension 𝔽 O M P 𝔓} {ι : O →+* primeFieldAlgClosure P} {R}
   (Z : SubspaceReduction B ι R)
 
-open SaturatedGradedFamily in
+open SaturatedGradedFamily RankedSubspaceSystem in
 theorem rank_inf_const_le_reduced_eval {𝔟 : SaturatedGradedFamily M} (h : 𝔟.HasBoundedDegreeDefect) U {p} (hp : p ≠ 0) :
-    (𝔟.meet_closed (const U)).endomorphismRank ≤ RankedSubspaceSystem.subspaceRank (M := R) ((Z.reduceGradedDivisor 𝔟).evaluationFiber p ⊓ Z.red U) := by
+    (𝔟.meet_closed (const U)).endomorphismRank ≤ subspaceRank (M := R) ((Z.reduceGradedDivisor 𝔟).evaluationFiber p ⊓ Z.red U) := by
   obtain ⟨-, hrk, -, -⟩ := Z.reduce_divisor_rank_degree_le (h.meet_closed (const_family_bounded_zero_defect U).1)
   rw [← hrk, ← rank_evaluation_fiber_eq_asymptotic _ hp]
-  exact RankedSubspaceSystem.subspace_rank_mono <| le_inf (evaluation_fiber_mono (Z.reduce_graded_divisor_mono (bundle_inf_le_left _ _)) p) ((evaluation_fiber_mono (by
+  exact subspace_rank_mono <| le_inf (evaluation_fiber_mono (Z.reduce_graded_divisor_mono (bundle_inf_le_left _ _)) p) ((evaluation_fiber_mono (by
     rw [← Z.reduce_graded_divisor_const]
     exact Z.reduce_graded_divisor_mono (bundle_inf_le_right _ _)) p).trans (evaluation_fiber_const _ p).le)
 
-open Set in
+open Set FiniteGradedFamilyFiltration in
 /-- The reduced divisor evaluation controls the pairing with a test filtration whose steps satisfy the stated rank comparisons. -/
 theorem divisor_step_pairing_le_reduced_eval {𝔟 : SaturatedGradedFamily M} (h : 𝔟.HasBoundedDegreeDefect)
     {p} (hp : p ≠ 0) {y : M.F} (hy : (range y.step).Finite) :
-    let d := FiniteGradedFamilyFiltration.constBundleFiltration y hy
+    let d := constBundleFiltration y hy
     d.windowLogLinearForm (fun u ↦ (𝔟.meet_closed u).endomorphismRank) ≤
       d.windowLogLinearForm (fun u ↦ val ((Z.reduceGradedDivisor 𝔟).evaluationFiber p ⊓
         (Z.reduceGradedDivisor u).evaluationFiber p)) := by
   open SaturatedGradedFamily RankedSubspaceSystem in
-  refine (FiniteGradedFamilyFiltration.constBundleFiltration y hy).bundle_step_integral_mono ?_ ?_ ?_ fun a ↦ ?_
+  refine (constBundleFiltration y hy).bundle_step_integral_mono ?_ ?_ ?_ fun a ↦ ?_
   · simp [bundle_inf_eq_right_of_le (const_bot_le_bundle _), const_bot_bundle_rank]
   · simp [Z.reduce_graded_divisor_const, Z.red_bot_eq_bot, evaluation_fiber_const, NormalizedCompleteValuedLattice.val_bot]
   · simp [bundle_inf_eq_left_of_le (bundle_le_const_top _), Z.reduce_graded_divisor_const, Z.red_top_eq_top,
@@ -728,18 +729,18 @@ theorem divisor_step_pairing_le_reduced_eval {𝔟 : SaturatedGradedFamily M} (h
       (Z.reduce_divisor_rank_degree_le h).2.1]
   · change (𝔟.meet_closed (const (y.step a))).endomorphismRank ≤ _
     have ha := Z.rank_inf_const_le_reduced_eval h (y.step a) hp
-    simpa [lattice_val_eq_subspace_rank, FiniteGradedFamilyFiltration.constBundleFiltration,
+    simpa [lattice_val_eq_subspace_rank, constBundleFiltration,
       Z.reduce_graded_divisor_const, evaluation_fiber_const] using ha
 
-open SaturatedGradedFamily in
+open SaturatedGradedFamily FiniteGradedFamilyFiltration in
 /-- For finite step range, the sum of node pairings is bounded by the reduced divisor evaluation paired with the reduced test filtration. -/
 theorem sum_pairing_le_red_eval_of_finite {k : ℕ} (D : DivisorFiltrationData M k) {p : primeFieldAlgClosure P × primeFieldAlgClosure P} (hp : p ≠ 0) {y : M.F}
     (hy : (Set.range y.step).Finite) : ∑ v, conePairing (D.z v) y ≤ conePairing (Z.reducedDivisorEval D.divisorFiltration p) (Z.reduceFiltration y) := by
   let c := D.divisorFiltration
-  let d := FiniteGradedFamilyFiltration.constBundleFiltration y hy
-  have h : ∑ v, conePairing (D.z v) y ≤ c.integratedMeetPairing d :=
+  let d := constBundleFiltration y hy
+  have h :=
     ge_of_tendsto' (c.tendsto_fiber_pairing_cofinite d) fun s ↦ by
-      rw [FiniteGradedFamilyFiltration.fiber_const_bundle_filtration]
+      rw [fiber_const_bundle_filtration]
       exact sum_pairing_le_pairing D _ (projective_coordinates_ne_zero s) y
   refine h.trans ?_
   let F (u : SaturatedGradedFamily M) := (Z.reduceGradedDivisor u).evaluationFiber p
@@ -749,13 +750,13 @@ theorem sum_pairing_le_red_eval_of_finite {k : ℕ} (D : DivisorFiltrationData M
     (Z.reduceFiltration_step_eq _ _).trans (hF (y.step a)).symm
   have mapint (x : FiniteGradedFamilyFiltration M) (f : SaturatedGradedFamily R → ℝ) :
       (Z.reduceDivisorFiltration x).windowLogLinearForm f = x.windowLogLinearForm (f ∘ Z.reduceGradedDivisor) := by
-    unfold FiniteGradedFamilyFiltration.windowLogLinearForm
+    unfold windowLogLinearForm
     change (∫ a, f (Z.reduceGradedDivisor (x.step a)) - if a ≤ 0 then f (const ⊤) else 0) = _
     simp only [Function.comp_apply, Z.reduce_graded_divisor_const, Z.red_top_eq_top]
   rw [(is_rank_scaled_fiber_map hp).mapped_pairing_eq_double_integral
     (c := Z.reduceDivisorFiltration c) (c' := Z.reduceDivisorFiltration d) (fun _ ↦ rfl) hm]
   simp only [mapint]
-  unfold FiniteGradedFamilyFiltration.integratedMeetPairing
+  unfold integratedMeetPairing
   change _ ≤ c.windowLogLinearForm fun b ↦ d.windowLogLinearForm fun u ↦ val (F b ⊓ F u)
   refine c.bundle_step_integral_mono ?_ ?_ ?_ fun a ↦ Z.divisor_step_pairing_le_reduced_eval (c.deg a) hp hy
   · exact d.bundle_step_integral_eq_zero fun u ↦ by simp [bundle_inf_eq_left_of_le (const_bot_le_bundle u), const_bot_bundle_rank]
@@ -786,20 +787,20 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   (Z : SubspaceReduction B ι R)
 
 
-open Finset in
+open Finset Fintype in
 /-- A nonnegative finite family whose sum is bounded by each entry times a deficient cardinality factor has total bounded by the slack divided by the margin. -/
 theorem sum_le_of_pointwise_ratio_margin {V : Type} [Fintype V] [Nonempty V] (f : V → ℝ) (hf : ∀ v, 0 ≤ f v)
-    {κ o θ} (hθ : 0 < θ) (hκ : κ ≤ (Fintype.card V : ℝ) * (1 - θ))
+    {κ o θ} (hθ : 0 < θ) (hκ : κ ≤ (card V : ℝ) * (1 - θ))
     (hNormOrOrbitWitness : ∀ v', ∑ v, f v ≤ κ * f v' + o) v : f v ≤ (1 + 1 / θ) * max o 0 := by
   obtain ⟨w, -, hw⟩ := exists_min_image univ f univ_nonempty
   have h1 := card_nsmul_le_sum _ f _ hw
   simp at h1
   have h2 := mul_le_mul_of_nonneg_right hκ (hf w)
   have h3 := hNormOrOrbitWitness w
-  have h4 := (le_div_iff₀ hθ).2 (show (Fintype.card V : ℝ) * f w * θ ≤ max o 0 by linarith [le_max_left o 0])
-  linarith [le_max_left o 0, mul_nonneg hθ.le (mul_nonneg (Nat.cast_nonneg (Fintype.card V)) (hf w)), single_le_sum (fun i _ ↦ hf i) (mem_univ v), div_eq_mul_one_div (max o 0) θ]
+  have h4 := (le_div_iff₀ hθ).2 (show (card V : ℝ) * f w * θ ≤ max o 0 by linarith [le_max_left o 0])
+  linarith [le_max_left o 0, mul_nonneg hθ.le (mul_nonneg (Nat.cast_nonneg (card V)) (hf w)), single_le_sum (fun i _ ↦ hf i) (mem_univ v), div_eq_mul_one_div (max o 0) θ]
 
-open OnePoint in
+open OnePoint Finset in
 /-- When the scale ratio lies below the cardinality by a positive relative margin, each integrated reduction order is bounded by the common error. -/
 theorem reduction_order_le_of_ratio_gap {k : ℕ} (D : DivisorFiltrationData M k) {lo hi : ℝ≥0} (hlo : 0 < lo) (hlh : lo ≤ hi) {θ : ℝ} (hθ : 0 < θ)
     (hParameterAtMostOne : θ ≤ 1) {V : Type} [Fintype V] [Nonempty V] (u : V → O) (hu : Function.Injective fun v ↦ ι (u v))
@@ -828,14 +829,14 @@ theorem reduction_order_le_of_ratio_gap {k : ℕ} (D : DivisorFiltrationData M k
       Z.reduced_eval_distribution_eq D.divisorFiltration hp (by simp : ((0 : 𝔽), (1 : 𝔽)) ≠ 0)]
   have cmp (c : ℝ≥0) (a b : M.F) (h : dist a (c • b) ≤ δ) :
       conePairing H (Z.reduceFiltration a) - r * δ ≤ c * conePairing H (Z.reduceFiltration b) := by
-    have hd : dist (Z.reduceFiltration a) (Z.reduceFiltration (c • b)) ≤ δ :=
+    have hd :=
       (Z.dist_reduce_filtration_le a (c • b)).trans h
     have h' := (MetricCone.cone_pairing_sub_le_norm_mul_dist H (Z.reduceFiltration a) (Z.reduceFiltration (c • b))).trans
       (mul_le_mul hR hd dist_nonneg ((radial_norm_nonneg H).trans hR))
     rw [Z.reduceFiltration_box_eq, cone_pairing_smul_right] at h'
     linarith
-  have hI := Z.infty_filtration_pairing_sub_deg_le D.divisorFiltration hy _ (show infty ∉ Finset.univ.image fun v ↦ (ι (u v) : OnePoint (primeFieldAlgClosure P)) by simp) q hp
-  rw [Finset.sum_image (fun a _ b _ hab ↦ hu (coe_injective hab)), cone_pairing_comm] at hI
+  have hI := Z.infty_filtration_pairing_sub_deg_le D.divisorFiltration hy _ (show infty ∉ univ.image fun v ↦ (ι (u v) : OnePoint (primeFieldAlgClosure P)) by simp) q hp
+  rw [sum_image (fun a _ b _ hab ↦ hu (coe_injective hab)), cone_pairing_comm] at hI
   have hg : (!![(1 : O), -u v'; 0, 1]).map ι = projectiveChartMatrix t := map_integral_shear_eq_affine_chart ι _
   have hJ := Z.truncated_filtration_pairing_le_red D.divisorFiltration (by simp) hg (hx v') hq
   let d := Z.reduceDivisorFiltration D.divisorFiltration
@@ -1022,7 +1023,7 @@ theorem local_val_nat_cast_eq_padic {n : ℕ} (hn : n ≠ 0) : B.val (n : O) = p
     obtain ⟨u, v, hu⟩ := Nat.isCoprime_iff_coprime.2 ((Nat.Prime.coprime_iff_not_dvd P.prop).2 hd).symm
     have h := congrArg (Int.cast : ℤ → O) hu
     push_cast at h
-    have h1 : (1 : O) ∈ 𝔓 := h ▸ 𝔓.add_mem
+    have h1 := h ▸ 𝔓.add_mem
       (𝔓.mul_mem_left _ ((hm₁ (Nat.cast_ne_zero.2 hm)).2 (by omega)))
       (𝔓.mul_mem_left _ ((hm₁ (Nat.cast_ne_zero.2 P.prop.ne_zero)).2 B.valuation_rational_prime_eq_one.ge))
     simpa [B.binary_complement_index_sum] using (hm₁ one_ne_zero).1 h1
@@ -1084,7 +1085,7 @@ namespace PrimeLocalScalarExtension
 variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] [Algebra O 𝔽] {M : RankedSubspaceSystem.{0} 𝔽}
   {P : Nat.Primes} {𝔓 : Ideal O} (B : PrimeLocalScalarExtension 𝔽 O M P 𝔓)
 
-open ClosedSubspaceSystem in
+open ClosedSubspaceSystem Finset in
 /-- The progression order sum is bounded by the full rank budget minus the reduced jet rank weighted by depth after the valuation loss. -/
 theorem sum_progression_orders_le_rank_defect {ι : O →+* primeFieldAlgClosure P} {R : RankedSubspaceSystem.{0} (primeFieldAlgClosure P)} (Z : SubspaceReduction B ι R) (𝔟 : SaturatedGradedFamily M)
     (u : O) {q} (hq : 1 ≤ q) (E e : ℕ)
@@ -1144,30 +1145,30 @@ theorem sum_progression_orders_le_rank_defect {ι : O →+* primeFieldAlgClosure
       _ ≤ _ := by
         simp_rw [hrow]
         let T := B.T
-        let R : Shukta.TensorValuations.GaussianLatticeCalculus.LatticeRelativeRank (T.Sub (Fin q)) :=
+        let R : TensorValuations.GaussianLatticeCalculus.LatticeRelativeRank (T.Sub (Fin q)) :=
           ⟨T.rel, T.rel_eq_zero_of_le, T.rel_eq_rel_inf_right,
             RelativeRankTheory.rel_sup_right_eq T.toRelativeRankSubspaceSystem, T.rel_add, T.strict⟩
         let F : InfTopHom (T.Sub (Fin q)) (T.Sub (Fin q)) :=
           ⟨⟨_, subspace_pullback_inf V⟩, subspace_pullback_top V⟩
         rw [← hU, subspace_pow_eq_inf_pullbacks]
-        change R.rel X (F (Finset.univ.inf _)) ≤ _
+        change R.rel X (F (univ.inf _)) ≤ _
         rw [map_finset_inf]
         simp_rw [← subspace_pullback_pullback_eq_mul]
-        exact R.rel_finset_inf_le_sum Finset.univ X _
-  have hX₀ : X ≤ B.T.o.pow (Fin q) :=
+        exact R.rel_finset_inf_le_sum univ X _
+  have hX₀ :=
     ((B.local_image_pullback_gc W).monotone_l hS.2.1).trans (B.iso_matrix_image_base_pow_le W)
   let f := B.T.local_scalar_map_eq_valuation_shift X
   have htf : t * f 1 ≤ f t := by
     have ht' := zero_lt_one.trans_le ht
     have h := LocalRankComparison.monotoneOn_local_shift_div hX hX₀
-      (show (1 : ℝ) ∈ Set.Ioi 0 from zero_lt_one) ht' ht
+      (zero_lt_one) ht' ht
     change f 1 / 1 ≤ f t / t at h
     rw [div_one, le_div_iff₀ ht'] at h
     simpa only [mul_comm] using h
   have hpoint (i : Fin q) := B.local_order_le_mul_endomorphism_rank 𝔟 (u + (P : ℕ) * (i : ℕ)) E.cast_nonneg e
-  have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ (hpoint i).1
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  have hm (i : Fin q) (_ : i ∈ Finset.univ) : B.T.rel (A i) U ≠ ⊤ := (hpoint i).2.2
+  have hsum := sum_le_sum fun i (_ : i ∈ univ) ↦ (hpoint i).1
+  simp only [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
+  have hm (i : Fin q) (_ : i ∈ univ) : B.T.rel (A i) U ≠ ⊤ := (hpoint i).2.2
   have h := ENNReal.toReal_mono (ENNReal.sum_ne_top.2 hm) hrel
   rw [ENNReal.toReal_sum hm] at h
   change f t ≤ _ at h
@@ -1279,7 +1280,7 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
   have hw : (0 : ℝ) < w := Nat.cast_pos.2 ((B.mem_prime_pow_iff_le_valuation _ hsu 1).1 (by simpa using hP))
   let I := B.localSubspaceOrderHom (𝔟.evaluationFiber (algebraMap O 𝔽 s, 1))
   have hI := B.local_image_pure_and_rank_eq (𝔟.evaluationFiber (algebraMap O 𝔽 s, 1))
-  have hrk : T.endomorphismRank I = 𝔟.endomorphismRank := hI.2.trans (𝔟.rank_evaluation_fiber_eq_asymptotic (by simp))
+  have hrk := hI.2.trans (𝔟.rank_evaluation_fiber_eq_asymptotic (by simp))
   have hg : G.det ≠ 0 := by simp [G, upperUnipotentShearMatrix, Matrix.det_fin_two]
   let H := 𝔟.jetFiber G n
   let U (i : ℕ) := z.step ((R : ℝ) - i)
@@ -1409,7 +1410,7 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
   nlinarith only [hb, (div_le_iff₀ hw).1 ho]
 
 
-open ValuedFiltration in
+open ValuedFiltration MeasureTheory in
 /-- The truncated filtration pairing minus the mean correction and integrated local order is bounded above by the local pairing at the congruent point. -/
 theorem truncated_pairing_sub_order_le_local (c : FiniteGradedFamilyFiltration M) {s u} (hThirdDirectionNe : s ≠ u) (hP : s - u ∈ 𝔓) {z : M.F} {R}
     (hz : IsBoundedIntegralFiltration z R) :
@@ -1431,15 +1432,15 @@ theorem truncated_pairing_sub_order_le_local (c : FiniteGradedFamilyFiltration M
   let f (a : ℝ) := (c.step a).finiteJetPairing g z R - if a < 0 then z.slopeMoment else 0
   let m (a : ℝ) := ContinuousValuedLattice.val (y.step a) - if a < 0 then totalValuation (M.Sub Unit) else 0
   let o (a : ℝ) := B.infimalLocalShearDefect (c.step a) s (2 * R)
-  have hF : MeasureTheory.Integrable f := SubspaceReduction.integrable_centered_jet_pairing c hg hz
+  have hF := SubspaceReduction.integrable_centered_jet_pairing c hg hz
   have hM := (integrable_val_step_sub_strict_baseline y).const_mul z.slopeMoment
-  have hO : MeasureTheory.Integrable o := integrable_apply_step_of_finite_range c
+  have hO := integrable_apply_step_of_finite_range c
     (B.infimalLocalShearDefect · s (2 * R)) (B.local_order_const_top ⊤ ..) (B.local_order_const_top ⊥ ..)
   have hD := ValuedFiltration.integrable_apply_step_of_finite_range hy
     (fun S ↦ v.T.latticeDegree (v.localSubspaceOrderHom S) n.pt.1)
     (by rw [v.local_subspace_map_bot]; exact v.T.lattice_degree_bot n.pt.2)
     (by rw [v.local_subspace_map_top, ClosedSubspaceSystem.SaturatedLatticeEmbedding.lattice_degree_origin_eq_degree_defect n.pt.2]; exact hn)
-  have hi := MeasureTheory.integral_mono (((hF.sub hM).sub hO).const_mul (w : ℝ)) hD fun a ↦ by
+  have hi := integral_mono (((hF.sub hM).sub hO).const_mul (w : ℝ)) hD fun a ↦ by
     change (w : ℝ) * (f a - z.slopeMoment * m a - o a) ≤ _
     have hval : ContinuousValuedLattice.val (y.step a) = (c.step a).endomorphismRank :=
       (RankedSubspaceSystem.lattice_val_eq_subspace_rank _).trans
@@ -1448,10 +1449,10 @@ theorem truncated_pairing_sub_order_le_local (c : FiniteGradedFamilyFiltration M
     · simp only [f, m, o, hval, hm, w, g, NNReal.coe_natCast]
       split_ifs <;> ring
     · rfl
-  have hsub := MeasureTheory.integral_sub (hF.sub hM) hO
+  have hsub := integral_sub (hF.sub hM) hO
   simp only [Pi.sub_apply] at hi hsub
-  rw [MeasureTheory.integral_const_mul, hsub, MeasureTheory.integral_sub hF hM,
-    MeasureTheory.integral_const_mul, ← slope_moment_eq_integral_strict_center,
+  rw [integral_const_mul, hsub, integral_sub hF hM,
+    integral_const_mul, ← slope_moment_eq_integral_strict_center,
     ← v.busemann_eq_integral_on_degree_zero y hy n hn] at hi
   have hc (r : ℝ≥0) : v.centeredFiltrationLift (r • z.centerBySlopeMoment) = v.centeredFiltrationLift (r • z) := by
     apply congrArg v.filtrationLift
@@ -1756,7 +1757,7 @@ theorem local_pairing_le_add_other_blocks (hI : HasIsometricPartitionEmbedding h
   let m := l.erase i
   have hmem {j : σ} (hj : j ∈ m) := hn.mem_erase_iff.1 hj
   have hP := List.pairwise_cons.1 (hp.perm (List.perm_cons_erase hi) (fun h ↦ h.symm))
-  have hd : Disjoint J (I i ∪ m.toFinset.biUnion I) := disjoint_union_right.2
+  have hd := disjoint_union_right.2
     ⟨hJ i hi, (disjoint_biUnion_right _ _ _).2 fun j hj ↦ hJ j (hmem (List.mem_toFinset.1 hj)).2⟩
   have hf := box_fold_mem_of_is_cone (fixed_over_variable_is_closed_cone _).1 u m fun j hj ↦
     fixed_by_coord_partition_mono (huf j) (subset_biUnion_of_mem I (List.mem_toFinset.2 hj))
@@ -1798,7 +1799,7 @@ theorem local_pairing_box_indep_le (hI : HasIsometricPartitionEmbedding h) (p : 
   have ha : IsNonpositiveOnFixedPoints a ∧ B.IsFinitelySupportedSubspace a := ⟨ht.smul t, hc.smul t _ hft⟩
   have ha' : IsNonpositiveOnFixedPoints a' ∧ B.IsFinitelySupportedSubspace a' := ⟨hn.smul t, hc.smul t _ hfn⟩
   obtain ⟨hq', hqa, hqa'⟩ := away_compatible_with_opposite ho ha ha' (hq.complCoordPartition hiB)
-  have hIsoT : IsFiniteSupportFiltrationImage h (B.top h.W) := eB ▸ finite_support_image_of_local_expansion hE.1
+  have hIsoT := eB ▸ finite_support_image_of_local_expansion hE.1
   have hIsoN := finite_support_image_negate_input (h := h) B
   have hx : (q ⊞₂ a).slopeMoment = 0 := by
     simp [ValuedFiltration.slope_moment_box_add, hScalarSignOrAnnihilation.slopeMoment, ha.1.slopeMoment]
@@ -1839,7 +1840,7 @@ theorem splice_joint_eq_box_of_indep {h : NumberFieldLocalShuktaData L} {Δ : ι
   refine finset_box_fold_congr_on fun j _ ↦ ?_
   rw [(partition_joint_eq_box_of_indep (hi j)).1, smul_box_distrib]
 
-open IndexedPartitionFiltration in
+open IndexedPartitionFiltration List in
 theorem bounded_splice_of_indep_family {h : NumberFieldLocalShuktaData L} (Z : ∀ j, DigitSampleSpace → Γ j) (integerNodeProjectiveConv : IsIndependentDigitFamily Z) t :
     IsFiniteSupportFiltrationImage h (spliceConfig h.W Z t) := by
   classical
@@ -1856,18 +1857,18 @@ theorem bounded_splice_of_indep_family {h : NumberFieldLocalShuktaData L} (Z : �
       exact fun _ ↦ ⟨inducedConstruction, ∅, isSupported_zeroFiltration, fun _ _ ↦ Finset.disjoint_empty_left _, h.W.realization_zero_test_function⟩
     | cons a l ih =>
       intro hnd
-      obtain ⟨p, J, hp, shift_scale_tendsto_atTop, hProjectionFixedByJoint⟩ := ih (List.nodup_cons.1 hnd).2
+      obtain ⟨p, J, hp, shift_scale_tendsto_atTop, hProjectionFixedByJoint⟩ := ih (nodup_cons.1 hnd).2
       by_cases h0 : t a = 0
       · exact ⟨p, J, hp, by simp_all, by simp_all⟩
       · have hon :=
           isSupported_stepFiltration (depends_on_iff_kernel_support.1 (hRenamedCoordinateSupport a))
         have hTestScalarRealPos : (0 : ℝ) < t a := by positivity
         have hCardinalityPos := hon.scaleFiltration hTestScalarRealPos
-        have hd := (shift_scale_tendsto_atTop a (List.nodup_cons.1 hnd).1).symm
+        have hd := (shift_scale_tendsto_atTop a (nodup_cons.1 hnd).1).symm
         refine ⟨((F (Setoid.ker (renameDigits g (Z a)))).scaleFiltration (t a)).add p, I a ∪ J, hCardinalityPos.add hp hd, ?_, ?_⟩
         · aesop
         · rw [h.W.add _ _ _ _ hCardinalityPos hp hd, h.W.scale _ _ h0 ⟨I a, hon⟩, hProjectionFixedByJoint,
-            List.map_cons, List.foldr_cons]
+            map_cons, foldr_cons]
           rfl
   obtain ⟨p, J, hp, -, hProjectionFixedByJoint⟩ := key Finset.univ.toList (Finset.nodup_toList _)
   have hf : p.HasFiniteFiltrationSupport := ⟨J, hp⟩

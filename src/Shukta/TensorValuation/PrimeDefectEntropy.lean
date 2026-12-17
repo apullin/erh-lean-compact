@@ -108,7 +108,7 @@ private theorem test_cost_le_of_product_equiv {ι : Type} [Fintype ι] [Decidabl
     asymptotic_padic_value_mul_test_le hℓ hG hRequiredSideCondition hS (z i).to_rational_tensor_ne_zero hU]
 
 omit hℓ hG hRequiredSideCondition in
-private theorem le_stabilized_padic_value_of_tests {a : ℝ}
+private theorem le_stabilized_padic_value_of_tests {a}
     (h : ∀ z : EqualityTensorFactors V, a ≤ valuationClosure F ℓ G (tensorProductLocalFactorization T z.toRationalTensor) y - F.val (placeTensor z.toRationalTensor y)) :
     a ≤ stabilizedPadicTensorValue F ℓ G T y :=
   le_csInf ⟨_, ⟨0, Fin.elim0, Fin.elim0⟩, rfl⟩ (by simp_all)
@@ -240,8 +240,7 @@ section TensorEquivalenceLaws
 variable {Z : V → Type} [∀ v, Fintype (Z v)]
   {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ}
 
-theorem replication_slope_of_alphabet_equiv (e : ∀ v, X v ≃ Y v) (h : ∀ x, S x = T fun v ↦ e v (x v)) {G : Flat}
-    {y : V → EuclideanPlane} {c : ℝ}
+theorem replication_slope_of_alphabet_equiv (e : ∀ v, X v ≃ Y v) (h : ∀ x, S x = T fun v ↦ e v (x v)) {G y c}
     (hT : HasTensorReplicationSlope G T y c) : HasTensorReplicationSlope G S y c :=
   (HasTensorReplicationSlope.extendFromDenseImage (fun v ↦ (e v).symm) (fun v ↦ (e v).symm.injective) (by simp_all)
     fun x _ v ↦ (e v).symm.surjective _).2 hT
@@ -306,7 +305,7 @@ theorem aux_log_size_prop_arrow_eq_sum (out : V → Prop) [DecidablePred out] :
   simp_all
 
 open Nat in
-theorem bounded_presentation_equality_tensor {M : Type} [Fintype M] [DecidableEq M] [Nonempty V] [Nonempty M] (hCoordinateOrder : Function.Injective ord) (U : Finset V) :
+theorem bounded_presentation_equality_tensor {M : Type} [Fintype M] [DecidableEq M] [Nonempty V] [Nonempty M] (hCoordinateOrder : Function.Injective ord) U :
     HasBoundedTensorPresentation (equalityTensor (A := M) U) y ord 0 0 𝒢 := by
   wlog hU : U.Nonempty generalizing U
   · convert this {Classical.arbitrary V} (by simp) using 1
@@ -354,7 +353,7 @@ theorem bounded_presentation_test_factors [Nonempty V] (hCoordinateOrder : Funct
     exact h.congr (And.symm (IntegrallyEquivalent.of_coordinate_equivs (fun _ ↦ (Fin.consEquiv fun i ↦ Fin (n i + 1)).symm)
       fun _ ↦ Fin.prod_univ_succ _))
 
-theorem exists_injective_order_with_first (t : V) : ∃ ord : V → ℕ, Function.Injective ord ∧ ∀ v ≠ t, ord t < ord v := by
+theorem exists_injective_order_with_first t : ∃ ord : V → ℕ, Function.Injective ord ∧ ∀ v ≠ t, ord t < ord v := by
   refine ⟨fun v ↦ if v = t then 0 else (Fintype.equivFin V v : ℕ) + 1, fun a b hab ↦ ?_,
     fun v statusFlagWeight ↦ by simp_all⟩
   by_cases ha : a = t <;> by_cases hb : b = t <;> simp_all [Fin.val_inj]
@@ -377,7 +376,7 @@ include hℓ hG hRequiredSideCondition
 end primeDefect
 
 /-- Shows that any two flats assign the same value to a EqualityTensorFactors test tensor. -/
-theorem flat_val_test_tensor_eq (F G : Flat) (z : EqualityTensorFactors V) (y : V → EuclideanPlane) :
+theorem flat_val_test_tensor_eq (F G : Flat) (z : EqualityTensorFactors V) y :
     F.val (placeTensor z.toRationalTensor y) = G.val (placeTensor z.toRationalTensor y) := by
   rw [EqualityTensorFactors.toRationalTensor, F.tensorFamilyProd _ (fun _ ↦ equality_tensor_ne_zero _), G.tensorFamilyProd _ (fun _ ↦ equality_tensor_ne_zero _)]
   refine sum_congr rfl fun i _ ↦ ?_
@@ -613,7 +612,7 @@ def weightedConditionalLogCount (w : A → B → ℝ) (n : ℕ) (π : A → B �
 
 open Nat in
 /-- The weight sum in a fixed joint type is bounded by the exponential of its weighted conditional log count. -/
-theorem sum_weight_le_exp_conditional_log (w : A → B → ℝ) (hn : 0 < n) (r : Fin n → A) (π : A → B → ℕ)
+theorem sum_weight_le_exp_conditional_log (w : A → B → ℝ) (hn : 0 < n) (r : Fin n → A) π
     (W : Finset (Fin n → B))
     (hπ : ∀ i ∈ W, indexedPairingMatrix r i = π) (hw : ∀ i ∈ W, ∀ k, 0 < w (r k) (i k)) :
     ∑ i ∈ W, ∏ k, w (r k) (i k) ≤ exp (weightedConditionalLogCount w n π) := by
@@ -662,7 +661,7 @@ variable {ρ κ : Type} [Fintype ρ] [Fintype κ] {I : Finset BinaryIndex} {E : 
   {s : FiltrationMatrixInput BinaryIndex ρ κ} {τ : BreakpointCoordinate E → κ ⊕ ρ → ℕ}
 
 omit [Fintype ρ] [Fintype κ] in
-theorem filtration_tensor_entry_injective {r r' : ρ} {i i' : κ} {ω ω' : BalancedWindowWord I j}
+theorem filtration_tensor_entry_injective {r r' i i' ω ω'}
     (h : filtrationTensorEntry s I E j r i ω = filtrationTensorEntry s I E j r' i' ω') :
     r = r' ∧ i = i' ∧ ω = ω' := by
   have h0 := congrFun h (.inl false)
@@ -670,7 +669,7 @@ theorem filtration_tensor_entry_injective {r r' : ρ} {i i' : κ} {ω ω' : Bala
   simp [filtrationTensorEntry, Sum.inl.injEq, Sum.inr.injEq] at h0 h1
   exact ⟨h1.1, h0.1, BalancedWindowWord.indexed_step_bot_injective h0.2⟩
 
-theorem encoded_input_apply_tensor_entry (r : ρ) (i : κ) (ω : BalancedWindowWord I j) :
+theorem encoded_input_apply_tensor_entry r i ω :
     encodedInput s I E j (filtrationTensorEntry s I E j r i ω) = s.v r i := by
   classical
   have key : ∀ r' i' ω', filtrationTensorEntry s I E j r i ω = filtrationTensorEntry s I E j r' i' ω' ↔
@@ -678,7 +677,7 @@ theorem encoded_input_apply_tensor_entry (r : ρ) (i : κ) (ω : BalancedWindowW
     fun _ _ _ => ⟨filtration_tensor_entry_injective, by simp_all⟩
   simp [encodedInput, key, ite_and]
 
-theorem exists_input_of_encoded_entry_ne_zero {z : BreakpointCoordinate E → FiltrationTensorLabel ρ κ I j} (h : encodedInput s I E j z ≠ 0) :
+theorem exists_input_of_encoded_entry_ne_zero {z} (h : encodedInput s I E j z ≠ 0) :
     ∃ r i ω, z = filtrationTensorEntry s I E j r i ω ∧ s.v r i ≠ 0 := by
   obtain ⟨r, -, h⟩ := exists_ne_zero_of_sum_ne_zero h
   obtain ⟨i, -, h⟩ := exists_ne_zero_of_sum_ne_zero h
@@ -703,17 +702,17 @@ structure IsSupportedMatrixWord (s : FiltrationMatrixInput BinaryIndex ρ κ) (�
 section
 variable {r : Fin n → ρ} {i : Fin n → κ}
 
-theorem filtration_word_label_counts (ω : Fin n → BalancedWindowWord I j) (v : BreakpointCoordinate E) :
+theorem filtration_word_label_counts (ω : Fin n → BalancedWindowWord I j) v :
     comparisonMap (fun a ↦ a.1) (indicatorTensor s E r i ω v) = comparisonMap (fun a ↦ a) fun k ↦ signedRelRank (r k) (i k) v := by
   rcases v with (_ | _) | _ <;> rfl
 
-theorem IsSupportedMatrixWord.filtration_layer_apply_eq_prod_entries (h : IsSupportedMatrixWord s τ r i) (ω : Fin n → BalancedWindowWord I j) :
+theorem IsSupportedMatrixWord.filtration_layer_apply_eq_prod_entries (h : IsSupportedMatrixWord s τ r i) ω :
     filtrationTensorLayer s I E j n τ (indicatorTensor s E r i ω) = ∏ k, (s.v (r k) (i k) : ℚ) :=
   (graded_layer_apply_of_profile_eq _ _ fun v ↦ (filtration_word_label_counts ω v).trans (h.type v)).trans
     (prod_congr rfl fun k _ ↦ encoded_input_apply_tensor_entry _ _ _)
 
 
-theorem exists_matrix_word_of_layer_entry {z : BreakpointCoordinate E → Fin n → FiltrationTensorLabel ρ κ I j} (h : filtrationTensorLayer s I E j n τ z ≠ 0) :
+theorem exists_matrix_word_of_layer_entry {z} (h : filtrationTensorLayer s I E j n τ z ≠ 0) :
     ∃ r i ω, IsSupportedMatrixWord s τ r i ∧ z = indicatorTensor s E r i ω := by
   choose r i ω hz statusFlagWeight using fun k ↦
     exists_input_of_encoded_entry_ne_zero (prod_ne_zero_iff.1 (tensor_pow_apply_ne_zero_of_layer h) k (mem_univ k))
@@ -758,8 +757,7 @@ def tensorSymmetryAt {V : Type} {X : V → Type} (T : (∀ v, X v) → ℚ) (v :
 def permuteWordLabel (g : Equiv.Perm (Fin (2 ^ j))) : Equiv.Perm (FiltrationTensorLabel ρ κ I j) :=
   (Equiv.refl _).prodCongr (g.arrowCongr (Equiv.refl _))
 
-theorem perm_tensor_label_apply_entry (g : Equiv.Perm (Fin (2 ^ j))) (r : ρ) (i : κ) (ω : BalancedWindowWord I j)
-    (v : BreakpointCoordinate E) :
+theorem perm_tensor_label_apply_entry g r i ω v :
     permuteWordLabel g (filtrationTensorEntry s I E j r i ω v) = filtrationTensorEntry s I E j r i (g • ω) v := by
   rcases v with (_ | _) | _ <;> rfl
 
@@ -771,9 +769,9 @@ private theorem endpoint_word_eq {A : Type} {f : A → κ ⊕ ρ} (hf : Function
   ⟨funext fun k ↦ hf (congrArg Prod.fst (congrFun h k)),
     funext fun k ↦ BalancedWindowWord.indexed_step_bot_injective (congrArg Prod.snd (congrFun h k))⟩
 
-theorem scale_parameter_pos (j : ℕ) : 0 < windowLogWidth j := by simp [windowLogWidth]
+theorem scale_parameter_pos j : 0 < windowLogWidth j := by simp [windowLogWidth]
 
-theorem breakpoint_positions_eq_chain_positions (E : Finset ℝ) (j : ℕ) (L : ℝ) :
+theorem breakpoint_positions_eq_chain_positions E j L :
     breakpointPositions E j L = tensorChainPositions (fun e : E ↦ e * windowLogWidth j) L := by
   funext v
   rcases v with (_ | _) | _ <;> rfl
@@ -783,8 +781,8 @@ variable {E : Type} [Fintype E] [DecidableEq E] {X : Bool ⊕ E → Type} [∀ v
   {T : (∀ v, X v) → ℚ}
 
 
-theorem log_support_le_of_label_cover (h0 : T ≠ 0) {v : Bool ⊕ E} {α : Type} (S : Finset α) (f : α → X v)
-    (h : ∀ x, T x ≠ 0 → ∃ a ∈ S, f a = x v) {c : ℝ} (hc : #S ≤ exp c) :
+theorem log_support_le_of_label_cover (h0 : T ≠ 0) {v} {α : Type} (S : Finset α) (f : α → X v)
+    (h : ∀ x, T x ≠ 0 → ∃ a ∈ S, f a = x v) {c} (hc : #S ≤ exp c) :
     logCoordinateSupport T v ≤ c := by
   classical
   obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
@@ -795,13 +793,13 @@ theorem log_support_le_of_label_cover (h0 : T ≠ 0) {v : Bool ⊕ E} {α : Type
 end projectiveFiberConstruction
 
 
-theorem card_word_type_eq_exp (A : Type) [Fintype A] (n : ℕ) :
+theorem card_word_type_eq_exp (A : Type) [Fintype A] n :
     (Fintype.card (Fin n → A) : ℝ) ≤ exp (n * log (Fintype.card A)) := by
   rw [Real.exp_nat_mul, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
   exact pow_le_pow_left₀ (by positivity) (Real.le_exp_log _) _
 
 theorem layer_source_log_support_le (h : filtrationTensorLayer s I E j n τ ≠ 0)
-    {A : Type} (f : A → κ ⊕ ρ) {b : Bool} (W : Finset (Fin n → A))
+    {A : Type} (f : A → κ ⊕ ρ) {b} (W : Finset (Fin n → A))
     (hw : ∀ r i, IsSupportedMatrixWord s τ r i → ∃ a ∈ W, ∀ k, f (a k) = signedRelRank (E := E) (r k) (i k) (.inl b))
     {c : ℝ} (hc : #W ≤ exp c) :
     logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl b) ≤ n * filteredLattice I j + c := by
@@ -850,7 +848,7 @@ theorem word_log_count_le_layer_target_support (h : filtrationTensorLayer s I E 
   aesop
 
 /-- The breakpoint support is bounded by the column log count term plus the column-weighted partition word log counts. -/
-theorem layer_breakpoint_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) (e : E) :
+theorem layer_breakpoint_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) e :
     logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inr e) ≤
       n * log (Fintype.card κ) + ∑ c, sourceColumnCount τ c * partitionWordLogCount (s.x c e) I j := by
   simp [mul_comm (sourceColumnCount τ _ : ℝ)]
@@ -870,14 +868,14 @@ theorem layer_breakpoint_log_support_le (hn : 0 < n) (h : filtrationTensorLayer 
   exact mul_le_mul_of_nonneg_right
     ((Nat.cast_le.2 (card_le_univ _)).trans (card_word_type_eq_exp κ n)) (Real.exp_pos _).le
 
-theorem scale_parameter_sq (j : ℕ) : windowLogWidth j ^ 2 = 2 / 2 ^ j :=
+theorem scale_parameter_sq j : windowLogWidth j ^ 2 = 2 / 2 ^ j :=
   Real.sq_sqrt (by positivity)
 
-theorem window_log_width_sq_le_two (j : ℕ) : windowLogWidth j ^ 2 ≤ 2 :=
+theorem window_log_width_sq_le_two j : windowLogWidth j ^ 2 ≤ 2 :=
   (scale_parameter_sq j).trans_le (div_le_self (by norm_num) (one_le_pow₀ (by norm_num)))
 
 
-theorem word_log_count_mul_width_sq_le (I : Finset BinaryIndex) (j : ℕ) :
+theorem word_log_count_mul_width_sq_le I j :
     filteredLattice I j * windowLogWidth j ^ 2 ≤ 2 * log (Fintype.card (WindowConfiguration I)) := by
   have := log_nat_cast_mono (Fintype.card_le_of_injective
     (Subtype.val : BalancedWindowWord I j → Fin (2 ^ j) → WindowConfiguration I) Subtype.val_injective)
@@ -1008,11 +1006,11 @@ variable {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] [DecidableEq 
 
 
 omit [Fintype ρ] [DecidableEq ρ] [Fintype κ] [DecidableEq κ] in
-theorem filtration_weights_eq_label_weights (s : FiltrationMatrixInput BinaryIndex ρ κ) (j : ℕ) : filtrationTensorWeights s I E j = fun v a ↦ filtrationLabelWeights s I E j v a.1 := by
+theorem filtration_weights_eq_label_weights (s : FiltrationMatrixInput BinaryIndex ρ κ) j : filtrationTensorWeights s I E j = fun v a ↦ filtrationLabelWeights s I E j v a.1 := by
   funext v a
   rcases v with (_ | _) | _ <;> rcases a with ⟨_ | _, _⟩ <;> rfl
 
-theorem encoded_input_ne_zero_of_admissible [Nonempty ρ] {s : FiltrationMatrixInput BinaryIndex ρ κ} {Q : IndexedPartitionFiltration BinaryIndex → Prop} (hs : s.IsAdmissibleInput Q) {j : ℕ}
+theorem encoded_input_ne_zero_of_admissible [Nonempty ρ] {s : FiltrationMatrixInput BinaryIndex ρ κ} {Q} (hs : s.IsAdmissibleInput Q) {j}
     (hj : #I ≤ j) :
     encodedInput s I E j ≠ 0 := by
   obtain ⟨r⟩ := ‹Nonempty ρ›
@@ -1020,14 +1018,14 @@ theorem encoded_input_ne_zero_of_admissible [Nonempty ρ] {s : FiltrationMatrixI
   obtain ⟨ω⟩ := BalancedWindowWord.nonempty_of_construction hj
   exact fun h0 ↦ by simpa [encoded_input_apply_tensor_entry, hi r] using congrFun h0 (filtrationTensorEntry s I E j r i ω)
 
-theorem integral_filtration_encoded_input (s : FiltrationMatrixInput BinaryIndex ρ κ) (j : ℕ) : Integral (encodedInput s I E j) := by
+theorem integral_filtration_encoded_input (s : FiltrationMatrixInput BinaryIndex ρ κ) j : Integral (encodedInput s I E j) := by
   intro z
   by_cases h : encodedInput s I E j z = 0
   · aesop
   obtain ⟨r, i, ω, rfl, -⟩ := exists_input_of_encoded_entry_ne_zero h
   exact ⟨_, encoded_input_apply_tensor_entry r i ω⟩
 
-theorem layer_endpoint_counts_sum_eq {s : FiltrationMatrixInput BinaryIndex ρ κ} {j n : ℕ} {τ} (h : filtrationTensorLayer s I E j n τ ≠ 0) :
+theorem layer_endpoint_counts_sum_eq {s : FiltrationMatrixInput BinaryIndex ρ κ} {j n τ} (h : filtrationTensorLayer s I E j n τ ≠ 0) :
     ∑ i, sourceColumnCount τ i = n ∧ ∑ r, matrixRowSupportCount τ r = n := by
   obtain ⟨r, i, -, ho⟩ := exists_supported_word_of_layer_ne_zero h
   exact ⟨by rw [← ho.localFiltrationBoxDefect, sum_letter_counts_eq_length], by rw [← ho.row, sum_letter_counts_eq_length]⟩
@@ -1035,13 +1033,13 @@ theorem layer_endpoint_counts_sum_eq {s : FiltrationMatrixInput BinaryIndex ρ �
 /-- This measures total size using the sum of absolute values of the relevant data. -/
 private def totalAbsSize (E : Finset ℝ) : ℝ := ∑ e ∈ E, |e|
 
-private theorem total_abs_size_nonneg (E : Finset ℝ) : 0 ≤ totalAbsSize E :=
+private theorem total_abs_size_nonneg E : 0 ≤ totalAbsSize E :=
   sum_nonneg fun e _ ↦ abs_nonneg e
 
-private theorem breakpoint_le_total_abs_size {e : ℝ} (he : e ∈ E) : e ≤ totalAbsSize E :=
+private theorem breakpoint_le_total_abs_size {e} (he : e ∈ E) : e ≤ totalAbsSize E :=
   (le_abs_self e).trans (single_le_sum (f := fun e ↦ |e|) (fun e _ ↦ abs_nonneg e) he)
 
-private theorem breakpoint_height_le_spread (E : Finset ℝ) (j : ℕ) {L : ℝ} (hL : 0 ≤ L) :
+private theorem breakpoint_height_le_spread E j {L : ℝ} (hL : 0 ≤ L) :
     L ≤ Flat.halfSupportIntegral (breakpointPositions E j L) := by
   rw [family_perimeter_eq_semiperimeter]
   simpa [breakpointPositions, EuclideanSpace.dist_eq, Real.sqrt_sq hL] using
@@ -1341,7 +1339,7 @@ def taggedTensor (b : ∀ v, X v → Bool) (o : V) (S : Finset V) (m₀ : M) (T 
 private def profileCount {A : Type} {n : ℕ} (b : A → Bool) (a : Fin n → A) : Finset (Fin n) :=
   {i | b (a i)}
 
-private theorem exists_code_for_restricted_coords (m₀ : M) (n n₁ : ℕ) :
+private theorem exists_code_for_restricted_coords (m₀ : M) n n₁ :
     ∃ (enc : Finset (Fin n) → (Fin n → M) → Fin n₁ → M)
       (dec : Finset (Fin n) → (Fin n₁ → M) → Fin n → M),
       ∀ P, #P = n₁ → (∀ μ μ', enc P μ = enc P μ' ↔ ∀ i ∈ P, μ i = μ' i) ∧
@@ -1363,8 +1361,8 @@ private theorem conditional_tensor_pow_apply z :
   congr 2
   grind
 
-private theorem selected_slots_eq_of_nonzero_pow (hb : ∀ x, T x ≠ 0 → ∀ v, b v (x v) = b o (x o)) {x : ∀ v, Fin n → X v}
-    (hx : approx_tensor_pow n T x ≠ 0) (v : V) : profileCount (b v) (x v) = profileCount (b o) (x o) := filter_congr fun i _ ↦ by rw [hb _ (prod_ne_zero_iff.1 hx i (mem_univ i)) v]
+private theorem selected_slots_eq_of_nonzero_pow (hb : ∀ x, T x ≠ 0 → ∀ v, b v (x v) = b o (x o)) {x}
+    (hx : approx_tensor_pow n T x ≠ 0) v : profileCount (b v) (x v) = profileCount (b o) (x o) := filter_congr fun i _ ↦ by rw [hb _ (prod_ne_zero_iff.1 hx i (mem_univ i)) v]
 
 private theorem weighted_count_add_conditional_bonus (φ : FixedIndexTensorValuation V) wt {τ : ∀ v, X v → ℕ}
     {x : ∀ v, Fin n → X v} (h : ∀ v, comparisonMap (fun a ↦ a) (x v) = τ v) :
@@ -1471,12 +1469,12 @@ variable (N : CombinedTransferPresentation V)
 
 def toRationalTensor (z : V → N.X) : ℚ := open Classical in ∑ u, if z = N.l u then N.c u else 0
 
-theorem presentation_tensor_apply_label (u : N.U) : N.toRationalTensor (N.l u) = N.c u := by
+theorem presentation_tensor_apply_label u : N.toRationalTensor (N.l u) = N.c u := by
   classical
   simp [toRationalTensor, N.inj.eq_iff]
 
 variable {N} in
-theorem exists_label_of_presentation_ne_zero {z : V → N.X} (h : N.toRationalTensor z ≠ 0) : ∃ u, z = N.l u := by
+theorem exists_label_of_presentation_ne_zero {z} (h : N.toRationalTensor z ≠ 0) : ∃ u, z = N.l u := by
   obtain ⟨u, -, hu⟩ := exists_ne_zero_of_sum_ne_zero h
   simp_all
 
@@ -1606,9 +1604,9 @@ variable {V : Type} [Fintype V] [DecidableEq V] (φ : FixedIndexTensorValuation 
 variable {X Y : V → Type} [∀ v, Fintype (X v)] [∀ v, Fintype (Y v)]
 
 /-- Extracting the nonzero minimal degree layer cannot increase the weighted tensor value. -/
-theorem weighted_val_minimal_grade_le {S T : (∀ v, X v) → ℚ} (d : ∀ v, X v → ℕ) (e : ℕ)
+theorem weighted_val_minimal_grade_le {S T : (∀ v, X v) → ℚ} (d : ∀ v, X v → ℕ) e
     (hT : ∀ x, T x ≠ 0 → e ≤ ∑ v, d v (x v))
-    (hS : ∀ x, S x = if ∑ v, d v (x v) = e then T x else 0) (h0 : S ≠ 0) (wt : ∀ v, X v → ℝ) :
+    (hS : ∀ x, S x = if ∑ v, d v (x v) = e then T x else 0) (h0 : S ≠ 0) wt :
     φ.weightedTensorValue S wt ≤ φ.weightedTensorValue T wt := by
   classical
   refine φ.weighted_val_le_of_int_poly_reduction (A := fun v a b ↦ if a = b then Polynomial.X ^ d v a else 0) (e := e)
@@ -1624,7 +1622,7 @@ theorem weighted_val_minimal_grade_le {S T : (∀ v, X v) → ℚ} (d : ∀ v, X
   simp_all
 
 theorem weighted_val_le_of_all_layers_le {Λ : V → Type} [∀ v, Fintype (Λ v)] {S : (∀ v, X v) → ℚ}
-    {T : (∀ v, Y v) → ℚ} (c : ∀ v, X v → Λ v) (c' : ∀ v, Y v → Λ v) (β β' : ∀ v, Λ v → ℝ)
+    {T : (∀ v, Y v) → ℚ} (c : ∀ v, X v → Λ v) (c' : ∀ v, Y v → Λ v) β β'
     (h0 : S ≠ 0)
     (h : ∀ n τ, selectedGradedLayers c S n τ ≠ 0 → selectedGradedLayers c' T n τ ≠ 0 ∧
       φ.val (selectedGradedLayers c S n τ) + profileWeight β τ ≤ φ.val (selectedGradedLayers c' T n τ) + profileWeight β' τ) :
@@ -1697,11 +1695,10 @@ def extendSetoidsByEquality (R : ColumnSetoidFamily κ E Ω) (S : Finset (Breakp
     fun h ↦ ⟨(R q).symm' h.1, fun hq ↦ (h.2 hq).symm⟩,
     fun h h' ↦ ⟨(R q).trans' h.1 h'.1, fun hq ↦ (h.2 hq).trans (h'.2 hq)⟩⟩
 
-theorem extend_setoids_rel_iff {R : ColumnSetoidFamily κ E Ω} {S : Finset (BreakpointCoordinate E)} {q} {a b : Ω × M} :
+theorem extend_setoids_rel_iff {R : ColumnSetoidFamily κ E Ω} {S q a b} :
     extendSetoidsByEquality R S M q a b ↔ R q a.1 b.1 ∧ (setoidKeyCoordinate q ∈ S → a.2 = b.2) := Iff.rfl
 
-theorem extend_column_coordinate_rel_iff {R : ColumnSetoidFamily κ E Ω} {S : Finset (BreakpointCoordinate E)} (ho : .inl false ∈ S) (i : κ)
-    (p : BreakpointCoordinate E) (a b : Ω × M) :
+theorem extend_column_coordinate_rel_iff {R : ColumnSetoidFamily κ E Ω} {S : Finset (BreakpointCoordinate E)} (ho : .inl false ∈ S) i p a b :
     columnCoordinateSetoid (extendSetoidsByEquality R S M) i p a b ↔ columnCoordinateSetoid R i p a.1 b.1 ∧ (p ∈ S → a.2 = b.2) := by
   rcases p with (_ | _) | e
   · exact Prod.ext_iff.trans (and_congr_right fun _ ↦ (imp_iff_right ho).symm)
@@ -1721,7 +1718,7 @@ def splitProfile (R : ColumnSetoidFamily κ E Ω) : (ρ × κ × Ω) ⊕ C.P.U �
   | .inl (r, i, ω), p => .inl (signedRelRank r i p, {ω' | columnCoordinateSetoid R i p ω ω'})
   | .inr u, p => .inr (C.P.l u p)
 
-theorem coupled_matrix_label_eq_iff (R : ColumnSetoidFamily κ E Ω) (r r' : ρ) (i i' : κ) (ω ω' : Ω) (p : BreakpointCoordinate E) :
+theorem coupled_matrix_label_eq_iff (R : ColumnSetoidFamily κ E Ω) r r' i i' ω ω' p :
     C.splitProfile R (.inl (r, i, ω)) p = C.splitProfile R (.inl (r', i', ω')) p ↔
       signedRelRank r i p = signedRelRank r' i' p ∧ columnCoordinateSetoid R i p ω ω' := by
   simp only [splitProfile, Sum.inl.injEq, Prod.mk.injEq]
@@ -1730,14 +1727,6 @@ theorem coupled_matrix_label_eq_iff (R : ColumnSetoidFamily κ E Ω) (r r' : ρ)
   set s := columnCoordinateSetoid R i p
   exact ⟨fun h ↦ (Set.ext_iff.1 h ω').2 (s.refl' ω'), fun h ↦ Set.ext fun x ↦ ⟨s.trans' (s.symm' h), s.trans' h⟩⟩
 
-theorem coupled_labels_injective (R : ColumnSetoidFamily κ E Ω) : Function.Injective (C.splitProfile R) := by
-  rintro (⟨r, i, ω⟩ | u) (⟨r', i', ω'⟩ | u') h
-  · obtain ⟨⟨⟩, h0 : ω = ω'⟩ := (C.coupled_matrix_label_eq_iff ..).1 (congrFun h (.inl false))
-    obtain ⟨⟨⟩, -⟩ := (C.coupled_matrix_label_eq_iff ..).1 (congrFun h (.inl true))
-    simp_all
-  any_goals cases congrFun h (.inl false)
-  exact congrArg _ (C.P.inj (funext fun p ↦ Sum.inr_injective (congrFun h p)))
-
 variable [Fintype ρ] [Fintype κ] [Fintype Ω] [Fintype Ω']
 
 def budget_y_lower_bound (R : ColumnSetoidFamily κ E Ω) : CombinedTransferPresentation (BreakpointCoordinate E) where
@@ -1745,7 +1734,13 @@ def budget_y_lower_bound (R : ColumnSetoidFamily κ E Ω) : CombinedTransferPres
   X := ((κ ⊕ ρ) × Set Ω) ⊕ C.P.X
   c := Sum.elim (fun u ↦ C.v u.1 u.2.1) C.P.c
   l := C.splitProfile R
-  inj := C.coupled_labels_injective R
+  inj := by
+    rintro (⟨r, i, ω⟩ | u) (⟨r', i', ω'⟩ | u') h
+    · obtain ⟨⟨⟩, h0 : ω = ω'⟩ := (C.coupled_matrix_label_eq_iff ..).1 (congrFun h (.inl false))
+      obtain ⟨⟨⟩, -⟩ := (C.coupled_matrix_label_eq_iff ..).1 (congrFun h (.inl true))
+      simp_all
+    any_goals cases congrFun h (.inl false)
+    exact congrArg _ (C.P.inj (funext fun p ↦ Sum.inr_injective (congrFun h p)))
 
 def wt (R : ColumnSetoidFamily κ E Ω) (β : κ → ℝ) : (C.budget_y_lower_bound R).X → ℝ := Sum.elim (fun a ↦ Sum.elim β 0 a.1) C.auxiliarySourceWeight
 
@@ -1763,15 +1758,15 @@ theorem coupled_val_le_of_shift_le_add [Nonempty Ω] (R : ColumnSetoidFamily κ 
   exacts [h i, le_add_of_nonneg_right hc]
 
 /-- An injective embedding that reflects the required equivalence relations gives a comparison of the coupled presentation values. -/
-theorem coupled_val_le_of_setoid_embedding [Nonempty Ω'] {R' : ColumnSetoidFamily κ E Ω'} {R : ColumnSetoidFamily κ E Ω} (e : Ω' → Ω)
-    (he : Function.Injective e) (h : ∀ q a b, R q (e a) (e b) → R' q a b) (β : κ → ℝ) :
+theorem coupled_val_le_of_setoid_embedding [Nonempty Ω'] {R' : ColumnSetoidFamily κ E Ω'} {R : ColumnSetoidFamily κ E Ω} e
+    (he : Function.Injective e) (h : ∀ q a b, R q (e a) (e b) → R' q a b) β :
     C.coupledPresentationVal R' β ≤ C.coupledPresentationVal R β := by
   have hs : ∀ i p a b, columnCoordinateSetoid R i p (e a) (e b) → columnCoordinateSetoid R' i p a b := by
     rintro i ((_ | _) | _) a b hab
     exacts [he hab, h _ _ _ hab, h _ _ _ hab]
-  refine CombinedTransferPresentation.val_le_log_card_assignments (N := C.budget_y_lower_bound R) (N' := C.budget_y_lower_bound R') _ _
+  refine CombinedTransferPresentation.val_le_log_card_assignments _ _
     (Sum.map (fun u ↦ (u.1, u.2.1, e u.2.2)) id) (by rintro (_ | _) <;> rfl) ?_ ?_ (C.exists_nonzero_coupled_coeff R')
-    (by rintro (_ | _) <;> exact le_rfl)
+    (by rintro (_ | _) <;> rfl)
   · rintro (⟨r, i, a⟩ | u) (⟨r', i', b⟩ | u') v statusFlagWeight
     · exact (C.coupled_matrix_label_eq_iff ..).2 (((C.coupled_matrix_label_eq_iff ..).1 statusFlagWeight).imp_right (hs _ _ _ _))
     all_goals simp_all [budget_y_lower_bound, splitProfile]
@@ -1783,15 +1778,15 @@ theorem coupled_val_le_of_setoid_embedding [Nonempty Ω'] {R' : ColumnSetoidFami
     · exact ⟨.inr u, rfl⟩
 
 theorem coupled_val_eq_of_setoid_equiv [Nonempty Ω'] {R' : ColumnSetoidFamily κ E Ω'} {R : ColumnSetoidFamily κ E Ω} (e : Ω' ≃ Ω)
-    (h : ∀ q a b, R q (e a) (e b) ↔ R' q a b) (β : κ → ℝ) : C.coupledPresentationVal R' β = C.coupledPresentationVal R β := by
+    (h : ∀ q a b, R q (e a) (e b) ↔ R' q a b) β : C.coupledPresentationVal R' β = C.coupledPresentationVal R β := by
   have : Nonempty Ω := .map e ‹_›
   refine le_antisymm (C.coupled_val_le_of_setoid_embedding e e.injective (fun q a b ↦ (h q a b).1) β)
     (C.coupled_val_le_of_setoid_embedding e.symm e.symm.injective (fun q a b hab ↦ ?_) β)
   simpa using (h q _ _).2 hab
 
 open CombinedTransferPresentation in
-theorem coupled_val_eq_add_label_shift [Nonempty Ω] {k : ℕ} [Nonempty (Fin k)] (R : ColumnSetoidFamily κ E Ω) {S : Finset (BreakpointCoordinate E)}
-    (ho : .inl false ∈ S) (β : κ → ℝ) :
+theorem coupled_val_eq_add_label_shift [Nonempty Ω] {k} [Nonempty (Fin k)] (R : ColumnSetoidFamily κ E Ω) {S : Finset (BreakpointCoordinate E)}
+    (ho : .inl false ∈ S) β :
     C.coupledPresentationVal (extendSetoidsByEquality R S (Fin k)) β = C.coupledPresentationVal R fun i ↦ β i + C.φ.g S * Real.log k := by
   classical
   obtain ⟨m₀⟩ := ‹Nonempty (Fin k)›
@@ -1817,10 +1812,10 @@ theorem coupled_val_eq_add_label_shift [Nonempty Ω] {k : ℕ} [Nonempty (Fin k)
     all_goals simp [cat, budget_y_lower_bound, splitProfile]
 
 /-- Adjoining several independent equality alphabets is equivalent to raising each source weight by the sum of their log contributions. -/
-theorem coupled_val_eq_add_multilabel_shifts [Nonempty Ω] (R : ColumnSetoidFamily κ E Ω) {q : ℕ} (n : Fin q → ℕ) (hn : ∀ k, 0 < n k)
+theorem coupled_val_eq_add_multilabel_shifts [Nonempty Ω] (R : ColumnSetoidFamily κ E Ω) {q} (n : Fin q → ℕ) (hn : ∀ k, 0 < n k)
     (S : Fin q → Finset (BreakpointCoordinate E)) (ho : ∀ k, .inl false ∈ S k)
     {R' : ColumnSetoidFamily κ E (Ω × ∀ k, Fin (n k))}
-    (h : ∀ p a b, R' p a b ↔ R p a.1 b.1 ∧ ∀ k, setoidKeyCoordinate p ∈ S k → a.2 k = b.2 k) (β : κ → ℝ) :
+    (h : ∀ p a b, R' p a b ↔ R p a.1 b.1 ∧ ∀ k, setoidKeyCoordinate p ∈ S k → a.2 k = b.2 k) β :
     C.coupledPresentationVal R' β = C.coupledPresentationVal R fun i ↦ β i + ∑ k, C.φ.g (S k) * Real.log (n k) := by
   induction q generalizing Ω with
   | zero =>
@@ -1842,9 +1837,9 @@ theorem coupled_val_eq_add_multilabel_shifts [Nonempty Ω] (R : ColumnSetoidFami
 
 end ExpansionParameters
 
-def endpointBounds (E : Finset ℝ) : Finset (BreakpointCoordinate E) := {.inl false, .inl true}
+def endpointBounds E : Finset (BreakpointCoordinate E) := {.inl false, .inl true}
 
-def baseTower (E : Finset ℝ) : Finset (BreakpointCoordinate E) := univ.erase (.inl true)
+def baseTower E : Finset (BreakpointCoordinate E) := univ.erase (.inl true)
 
 theorem source_mem_endpoint_bounds : .inl false ∈ endpointBounds E := by simp [endpointBounds]
 
@@ -1859,11 +1854,6 @@ variable (C : ExpansionParameters ρ κ E) [Fintype ρ] [Fintype κ] [Fintype Ω
   (hτ : ∀ c q a b, R' q (τ c a) (τ c b) ↔ R q a b) (ht : ∀ a b, R none a b → a = b)
   (ht' : ∀ a b, R' none a b → a = b)
 open Classical
-
-private theorem coupled_val_le_of_target_separation [Nonempty Ω'] {e : Ω' → Ω}
-    (h : ∀ q a b, R q (e a) (e b) → R' q a b) (hsep : ∀ a b, R' none a b → a = b) (β : κ → ℝ) :
-    C.coupledPresentationVal R' β ≤ C.coupledPresentationVal R β :=
-  C.coupled_val_le_of_setoid_embedding e (fun a b he ↦ hsep _ _ (h none _ _ (he ▸ (R none).refl' _))) h β
 
 include hτ ht' in
 /-- A positive lower bound on cover multiplicity gives a coupled value comparison with an endpoint logarithmic gain. -/
@@ -1886,22 +1876,21 @@ theorem coupled_cover_val_lower_multiplicity {lo : ℕ} (h0 : 0 < lo) (hlo : ∀
     obtain rfl := setoid_key_mem_endpoints_iff.1 hq
     obtain rfl := ht' _ _ h1
     grind
-  have h := C.coupled_val_le_of_target_separation key
-    (fun a b h ↦ Prod.ext (ht' _ _ h.1) (h.2 (setoid_key_mem_endpoints_iff.2 rfl))) β
-  rwa [C.coupled_val_eq_add_label_shift _ source_mem_endpoint_bounds, C.coupled_val_eq_add_label_shift _ (mem_univ _)] at h
+  have h := C.coupled_val_le_of_setoid_embedding e (fun a b h ↦ have h := key none a b (h ▸ Setoid.refl' _ _)
+    Prod.ext (ht' _ _ h.1) (h.2 (setoid_key_mem_endpoints_iff.2 rfl))) key β
+  simpa only [C.coupled_val_eq_add_label_shift, source_mem_endpoint_bounds, mem_univ] using h
 
 open Real in
 include hτ ht ht' in
 /-- An upper bound on cover multiplicity gives a coupled value comparison with explicit endpoint and off-target logarithmic terms. -/
-theorem coupled_cover_val_upper_multiplicity [Nonempty (Fin m)] {hi : ℕ} (hhi : ∀ x, #{c | ∃ ω, τ c ω = x} ≤ hi) (β : κ → ℝ) :
+theorem coupled_cover_val_upper_multiplicity [Nonempty (Fin m)] {hi} (hhi : ∀ x, #{c | ∃ ω, τ c ω = x} ≤ hi) (β : κ → ℝ) :
     (C.coupledPresentationVal R fun i ↦ β i + C.φ.g (endpointBounds E) * log m) ≤
       C.coupledPresentationVal R' fun i => β i + C.φ.g (baseTower E) * log m + C.φ.g (endpointBounds E) * log hi := by
   have : Nonempty (Fin hi) :=
     ⟨⟨0, (card_pos.2 ⟨Classical.arbitrary (Fin m), mem_filter.2 ⟨mem_univ _, Classical.arbitrary Ω, rfl⟩⟩).trans_le (hhi _)⟩⟩
   have num x : {c // ∃ ω, τ c ω = x} ↪ Fin hi :=
     (Function.Embedding.nonempty_of_card_le (by simpa [Fintype.card_subtype] using hhi x)).some
-  have hnum x y (s : {c // ∃ ω, τ c ω = x}) (t : {c // ∃ ω, τ c ω = y}) (hxy : x = y)
-      (h : num x s = num y t) : s.1 = t.1 := by
+  have hnum x y s t (hxy : x = y) (h : num x s = num y t) : s.1 = t.1 := by
     aesop
   let e (a : Ω × Fin m) : (Ω' × Fin hi) × Fin m := ((τ a.2 a.1, num _ ⟨a.2, a.1, rfl⟩), a.2)
   have key : ∀ q a b, extendSetoidsByEquality (extendSetoidsByEquality R' (endpointBounds E) (Fin hi)) (baseTower E) (Fin m) q (e a) (e b) →
@@ -1912,9 +1901,9 @@ theorem coupled_cover_val_upper_multiplicity [Nonempty (Fin m)] {hi : ℕ} (hhi 
       · exact hnum _ _ ⟨c, ω, rfl⟩ ⟨c', ω', rfl⟩ (ht' _ _ h1) (h2 (setoid_key_mem_endpoints_iff.2 rfl))
       · exact h3 (by simp [baseTower, setoidKeyCoordinate])
     exact ⟨(hτ c q ω ω').1 h1, fun _ ↦ rfl⟩
-  have h := C.coupled_val_le_of_target_separation key
-    (fun a b h ↦ Prod.ext (ht _ _ h.1) (h.2 (setoid_key_mem_endpoints_iff.2 rfl))) β
-  rwa [C.coupled_val_eq_add_label_shift _ source_mem_endpoint_bounds, C.coupled_val_eq_add_label_shift _ source_mem_off_target, C.coupled_val_eq_add_label_shift _ source_mem_endpoint_bounds] at h
+  have h := C.coupled_val_le_of_setoid_embedding e (fun a b h ↦ have h := key none a b (h ▸ Setoid.refl' _ _)
+    Prod.ext (ht _ _ h.1) (h.2 (setoid_key_mem_endpoints_iff.2 rfl))) key β
+  simpa only [C.coupled_val_eq_add_label_shift, source_mem_endpoint_bounds, source_mem_off_target] using h
 
 end ExpansionParameters
 open Flat (halfSupportIntegral)
@@ -1935,24 +1924,23 @@ namespace IsFiniteStepPresentation
 variable {n : ℕ} {e : Fin (n + 1) → ℝ} (h : IsFiniteStepPresentation E n e)
 include h
 
-theorem exists_index_of_breakpoint_mem {a : ℝ} (ha : a ∈ E) : ∃ α : Fin n, e α.succ = a := by
+theorem exists_index_of_breakpoint_mem {a} (ha : a ∈ E) : ∃ α : Fin n, e α.succ = a := by
   rw [← h.image] at ha
   simp_all
 
-theorem entropyProfile_nonneg (k : Fin (n + 1)) : 0 ≤ e k :=
+theorem entropyProfile_nonneg k : 0 ≤ e k :=
   h.zero.symm.trans_le (h.mono.monotone (Fin.zero_le _))
 
-theorem sum_pairing_le_pairing (a : ℝ) (ha : a ∈ E) : 0 < a := by
+theorem sum_pairing_le_pairing a (ha : a ∈ E) : 0 < a := by
   obtain ⟨α, rfl⟩ := h.exists_index_of_breakpoint_mem ha
   exact h.zero.symm.trans_lt (h.mono (Fin.succ_pos α))
 
-theorem breakpoint_le_last (a : ℝ) (ha : a ∈ E) : a ≤ e (Fin.last n) := by
+theorem breakpoint_le_last a (ha : a ∈ E) : a ≤ e (Fin.last n) := by
   obtain ⟨α, rfl⟩ := h.exists_index_of_breakpoint_mem ha
   exact h.mono.monotone (Fin.le_last _)
 
-theorem breakpoint_eq_zero_or_mem (k : Fin (n + 1)) : e k = 0 ∨ e k ∈ E := by
-  refine Fin.cases (.inl h.zero) (fun α ↦ .inr ?_) k
-  exact h.image ▸ mem_image_of_mem _ (mem_univ α)
+theorem breakpoint_eq_zero_or_mem k : e k = 0 ∨ e k ∈ E :=
+  Fin.cases (.inl h.zero) (fun α ↦ .inr (h.image ▸ mem_image_of_mem _ (mem_univ α))) k
 
 open Fin in
 theorem sum_slice_ranks_le : ∑ α : Fin n, (e α.succ - e α.castSucc) = e (last n) := by
@@ -1971,20 +1959,20 @@ end IsFiniteStepPresentation
 
 open Classical in
 /-- This includes both endpoints and all breakpoint coordinates at or below the threshold. -/
-def breakpointPrefix (E : Finset ℝ) (y : ℝ) : Finset (BreakpointCoordinate E) :=
+def breakpointPrefix E (y : ℝ) : Finset (BreakpointCoordinate E) :=
   {p | ∀ a, p = .inr a → (a : ℝ) ≤ y}
 
-theorem endpoint_mem_breakpoint_prefix {y : ℝ} (b : Bool) : .inl b ∈ breakpointPrefix E y := by
+theorem endpoint_mem_breakpoint_prefix {y} b : .inl b ∈ breakpointPrefix E y := by
   simp [breakpointPrefix]
 
 theorem breakpoint_mem_prefix_iff {y : ℝ} {a : E} : .inr a ∈ breakpointPrefix E y ↔ (a : ℝ) ≤ y := by
   simp only [breakpointPrefix, mem_filter, mem_univ, true_and]
   simp
 
-theorem univ_eq_prefix_of_breakpoints_le {y : ℝ} (hy : ∀ a ∈ E, a ≤ y) : univ = breakpointPrefix E y := by
+theorem univ_eq_prefix_of_breakpoints_le {y} (hy : ∀ a ∈ E, a ≤ y) : univ = breakpointPrefix E y := by
   grind [breakpointPrefix]
 
-private theorem scaled_horizontal_mem_segment {a y : ℝ} (ha : 0 < a) (hy : a ≤ y) (w : ℝ) :
+private theorem scaled_horizontal_mem_segment {a y : ℝ} (ha : 0 < a) (hy : a ≤ y) w :
     (!₂[a * w, 0] : EuclideanPlane) ∈ segment ℝ 0 !₂[y * w, 0] := by
   have hy0 := ha.trans_le hy
   refine ⟨1 - a / y, a / y, by bound, (div_pos ha hy0).le,
@@ -1992,10 +1980,6 @@ private theorem scaled_horizontal_mem_segment {a y : ℝ} (ha : 0 < a) (hy : a �
   ext i
   fin_cases i <;> simp
   field_simp
-
-private theorem dist_ultralimit_representatives (a b c d : ℝ) :
-    dist (!₂[a, b] : EuclideanPlane) !₂[c, d] = √((a - c) ^ 2 + (b - d) ^ 2) := by
-  simp [EuclideanSpace.dist_eq, Real.dist_eq]
 
 private theorem euclidean_zero_eq_pair : (0 : EuclideanPlane) = !₂[0, 0] := by
   ext i
@@ -2010,11 +1994,9 @@ theorem breakpoint_prefix_spread_eq (hL : 0 ≤ L) (hy : y = 0 ∨ y ∈ E) :
       (L + y * windowLogWidth j + √(L ^ 2 + (y * windowLogWidth j) ^ 2)) / 2 := by
   trans halfSupportIntegral ![(0 : EuclideanPlane), !₂[0, L], !₂[y * windowLogWidth j, 0]]
   · apply le_antisymm <;> apply family_perimeter_le_of_hull_mem
-    · rintro ⟨(_ | _) | a, statusFlagWeight⟩
-      · exact subset_convexHull ℝ _ ⟨0, rfl⟩
-      · exact subset_convexHull ℝ _ ⟨1, rfl⟩
-      · refine segment_subset_convexHull ?_ ?_ (scaled_horizontal_mem_segment (hE _ a.2) (breakpoint_mem_prefix_iff.1 statusFlagWeight) _)
-        exacts [⟨0, rfl⟩, ⟨2, rfl⟩]
+    · rintro ⟨(_ | _) | a, h⟩
+      exacts [subset_convexHull ℝ _ ⟨0, rfl⟩, subset_convexHull ℝ _ ⟨1, rfl⟩,
+        segment_subset_convexHull (by exact ⟨0, rfl⟩) (by exact ⟨2, rfl⟩) (scaled_horizontal_mem_segment (hE _ a.2) (breakpoint_mem_prefix_iff.1 h) _)]
     · intro v
       fin_cases v
       · exact subset_convexHull ℝ _ ⟨⟨.inl false, endpoint_mem_breakpoint_prefix _⟩, rfl⟩
@@ -2024,18 +2006,7 @@ theorem breakpoint_prefix_spread_eq (hL : 0 ≤ L) (hy : y = 0 ∨ y ∈ E) :
           simp [breakpointPositions, euclidean_zero_eq_pair]
         · exact subset_convexHull ℝ _ ⟨⟨.inr ⟨y, hy⟩, breakpoint_mem_prefix_iff.2 le_rfl⟩, rfl⟩
   rw [family_perimeter_three_points, euclidean_zero_eq_pair]
-  simp [dist_ultralimit_representatives, Real.sqrt_sq hL, Real.sqrt_sq (mul_nonneg (hy.elim (·.ge) fun h ↦ (hE y h).le) (scale_parameter_pos j).le), add_comm, add_left_comm, add_assoc]
-
-theorem off_target_spread_le_width (hy0 : 0 ≤ y) (hy : ∀ a ∈ E, a ≤ y) :
-    halfSupportIntegral (fun v : baseTower E ↦ breakpointPositions E j L v) ≤ y * windowLogWidth j := by
-  refine (family_perimeter_le_of_hull_mem _ ![(0 : EuclideanPlane), !₂[y * windowLogWidth j, 0]] ?_).trans_eq ?_
-  · rintro ⟨(_ | _) | a, statusFlagWeight⟩
-    · exact subset_convexHull ℝ _ ⟨0, rfl⟩
-    · simp [baseTower] at statusFlagWeight
-    · refine segment_subset_convexHull ?_ ?_ (scaled_horizontal_mem_segment (hE _ a.2) (hy _ a.2) _)
-      exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
-  rw [family_perimeter_two_points, euclidean_zero_eq_pair]
-  simp [dist_ultralimit_representatives, Real.sqrt_sq (mul_nonneg hy0 (scale_parameter_pos j).le)]
+  simp [EuclideanSpace.dist_eq, Real.dist_eq, Real.sqrt_sq hL, Real.sqrt_sq (mul_nonneg (hy.elim (·.ge) fun h ↦ (hE y h).le) (scale_parameter_pos j).le), add_comm, add_left_comm, add_assoc]
 
 omit hE
 
@@ -2050,7 +2021,7 @@ include h he hL
 
 open Fin in
 /-- The geometric exponent of a breakpoint prefix lies between its linear approximation and that approximation plus a quadratic height error. -/
-theorem breakpoint_prefix_exponent_bounds (k : Fin (n + 1)) : L + e k * windowLogWidth j / 2 ≤ φ.g (breakpointPrefix E (e k)) ∧
+theorem breakpoint_prefix_exponent_bounds k : L + e k * windowLogWidth j / 2 ≤ φ.g (breakpointPrefix E (e k)) ∧
     φ.g (breakpointPrefix E (e k)) ≤ L + e k * windowLogWidth j / 2 + (e (last n) * windowLogWidth j) ^ 2 / (4 * L) := by
   rw [h _ (endpoint_mem_breakpoint_prefix _), breakpoint_prefix_spread_eq he.sum_pairing_le_pairing j hL.le (he.breakpoint_eq_zero_or_mem k)]
   have h1 : L ≤ √(L ^ 2 + (e k * windowLogWidth j) ^ 2) :=
@@ -2079,21 +2050,27 @@ theorem full_breakpoint_exponent_le : φ.g univ ≤ L + e (last n) * windowLogWi
   linarith
 
 omit hL in
-theorem off_target_exponent_le : φ.g (baseTower E) ≤ e (Fin.last n) * windowLogWidth j := by
+open Fin in
+theorem off_target_exponent_le : φ.g (baseTower E) ≤ e (last n) * windowLogWidth j := by
   rw [h _ source_mem_off_target]
-  exact off_target_spread_le_width he.sum_pairing_le_pairing j (he.entropyProfile_nonneg _) he.breakpoint_le_last
+  refine (family_perimeter_le_of_hull_mem _ ![(0 : EuclideanPlane), !₂[e (last n) * windowLogWidth j, 0]] ?_).trans_eq ?_
+  · rintro ⟨(_ | _) | a, h⟩
+    exacts [subset_convexHull ℝ _ ⟨0, rfl⟩, by simp [baseTower] at h,
+      segment_subset_convexHull (by exact ⟨0, rfl⟩) (by exact ⟨1, rfl⟩) (scaled_horizontal_mem_segment (he.sum_pairing_le_pairing _ a.2) (he.breakpoint_le_last _ a.2) _)]
+  rw [family_perimeter_two_points, euclidean_zero_eq_pair]
+  simp [EuclideanSpace.dist_eq, Real.dist_eq, Real.sqrt_sq (mul_nonneg (he.entropyProfile_nonneg _) (scale_parameter_pos j).le)]
 
 end HasBreakpointExponents
 end
 variable {I : Finset BinaryIndex} {j : ℕ} {L : ℝ}
 
 /-- This uses equality at the target and the kernels of the partition label maps at each column-breakpoint pair. -/
-def filtrationWordSetoids (x : κ → IndexedPartitionFiltration BinaryIndex) (I : Finset BinaryIndex) (E : Finset ℝ) (j : ℕ) : ColumnSetoidFamily κ E (BalancedWindowWord I j)
+def filtrationWordSetoids (x : κ → IndexedPartitionFiltration BinaryIndex) I E j : ColumnSetoidFamily κ E (BalancedWindowWord I j)
   | none => ⊥
   | some q => Setoid.ker (BalancedWindowWord.indexedStep (x q.1 q.2))
 
 /-- This takes the product of an existing column setoid family with the relations induced by another partition filtration. -/
-def adjoinFiltrationSetoids (R : ColumnSetoidFamily κ E Ω) (x' : IndexedPartitionFiltration BinaryIndex) (I : Finset BinaryIndex) (j : ℕ) :
+def adjoinFiltrationSetoids (R : ColumnSetoidFamily κ E Ω) (x' : IndexedPartitionFiltration BinaryIndex) I j :
     ColumnSetoidFamily κ E (Ω × BalancedWindowWord I j) := fun q ↦
   (R q).prod (filtrationWordSetoids (fun _ ↦ x') I E j q)
 
@@ -2134,20 +2111,20 @@ theorem exists_filtration_setoid_frame (he : IsFiniteStepPresentation E n e) (hx
     rw [← h, mul_sum]
     grind
 
-open Real in
+open Real Fin in
 /-- Adjoining a partition filtration amounts to a common weight shift bounded by its integrated entropy and an explicit inverse-height error. -/
 theorem ExpansionParameters.exists_shift_of_adjoin_setoids (C : ExpansionParameters ρ κ E) [Fintype ρ] [Fintype κ] [Fintype Ω] [Nonempty Ω]
     (R : ColumnSetoidFamily κ E Ω) (hC : HasBreakpointExponents C.φ j L) (he : IsFiniteStepPresentation E n e) (hL : 0 < L) (hx : x'.ShiftedLatticeFiltration)
     (hE : HasFiltrationBreakpoints x' E) (hj : #I ≤ j) :
-    ∃ γ : ℝ, (∀ β, C.coupledPresentationVal (adjoinFiltrationSetoids R x' I j) β = C.coupledPresentationVal R fun i ↦ β i + γ) ∧
+    ∃ γ, (∀ β, C.coupledPresentationVal (adjoinFiltrationSetoids R x' I j) β = C.coupledPresentationVal R fun i ↦ β i + γ) ∧
       L * filteredLattice I j + integratedWordEntropy x' I j ≤ γ ∧
       γ ≤ L * filteredLattice I j + integratedWordEntropy x' I j +
-        e (Fin.last n) ^ 2 * log (Fintype.card (WindowConfiguration I)) / L := by
+        e (last n) ^ 2 * log (Fintype.card (WindowConfiguration I)) / L := by
   obtain ⟨N, fr, hfr, hsum⟩ := exists_filtration_setoid_frame (κ := κ) he hx hE hj
   have := BalancedWindowWord.nonempty_of_construction hj
   have := fr.symm.nonempty
-  have hN (k) := Fin.pos_iff_nonempty.2 ⟨fr (Classical.arbitrary _) k⟩
-  have log_node_abs_le_sq (k) : 0 ≤ log (N k) := by positivity
+  have hN k := pos_iff_nonempty.2 ⟨fr (Classical.arbitrary _) k⟩
+  have log_node_abs_le_sq k : 0 ≤ log (N k) := by positivity
   have hWordLogCountDecomposition : filteredLattice I j = ∑ k, log (N k) := by
     rw [filteredLattice, Fintype.card_congr fr, Fintype.card_pi]
     push_cast [Fintype.card_fin]
@@ -2166,8 +2143,8 @@ theorem ExpansionParameters.exists_shift_of_adjoin_setoids (C : ExpansionParamet
     gcongr _ + ?_
     rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hL]
     nlinarith [mul_le_mul_of_nonneg_left (FiltrationTensorCounts.word_log_count_mul_width_sq_le I j)
-        (mul_nonneg (sq_nonneg (e (Fin.last n))) hL.le),
-      mul_nonneg (mul_nonneg (sq_nonneg (e (Fin.last n))) hL.le)
+        (mul_nonneg (sq_nonneg (e (last n))) hL.le),
+      mul_nonneg (mul_nonneg (sq_nonneg (e (last n))) hL.le)
         (log_natCast_nonneg (Fintype.card (WindowConfiguration I)))]
 
 end Shukta.TensorValuations.FiltrationTensorPresentations
@@ -2203,21 +2180,20 @@ private theorem indexed_step_smul_eq_iff (Y : ConstraintTerm BinaryIndex) (g : E
   exact ⟨fun e i ↦ by simpa using e (g i), fun e i ↦ e _⟩
 
 /-- After independent slot permutations, the product setoid on split words agrees with the sum-filtration setoid. -/
-private theorem product_setoid_split_rel_iff (h : I ⊆ J) (h' : I' ⊆ J) (shift_scale_tendsto_atTop : J ⊆ I ∪ I')
-    (hE : ∀ a ∈ E, 0 < a)
+private theorem product_setoid_split_rel_iff (hE : ∀ a ∈ E, 0 < a)
     {x : κ → IndexedPartitionFiltration BinaryIndex} {x' : IndexedPartitionFiltration BinaryIndex} (hx : ∀ i, (x i).IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I')
-    (g g' : Equiv.Perm (Fin (2 ^ j))) q (a b : BalancedWindowWord J j) :
-    adjoinFiltrationSetoids (filtrationWordSetoids x I E j) x' I' j q (g • a.transportData h, g' • a.transportData h') (g • b.transportData h, g' • b.transportData h') ↔
-      filtrationWordSetoids (fun i ↦ (x i).add x') J E j q a b := by
+    (g g' : Equiv.Perm (Fin (2 ^ j))) q (a b : BalancedWindowWord (I ∪ I') j) :
+    adjoinFiltrationSetoids (filtrationWordSetoids x I E j) x' I' j q (g • a.transportData subset_union_left, g' • a.transportData subset_union_right) (g • b.transportData subset_union_left, g' • b.transportData subset_union_right) ↔
+      filtrationWordSetoids (fun i ↦ (x i).add x') (I ∪ I') E j q a b := by
   rcases q with _ | ⟨i, t⟩
-  · exact ⟨fun e ↦ BalancedWindowWord.split_injective_of_cover h h' shift_scale_tendsto_atTop
+  · exact ⟨fun e ↦ BalancedWindowWord.split_injective_of_cover subset_union_left subset_union_right Subset.rfl
       (Prod.ext (smul_left_cancel _ e.1) (smul_left_cancel _ e.2)),
       by rintro rfl
          simp⟩
   · have ht := hE t t.2
     show _ = _ ∧ _ = _ ↔ a.indexedStep ((x i).add x' t) = b.indexedStep ((x i).add x' t)
     rw [indexed_step_smul_eq_iff, indexed_step_smul_eq_iff, show (x i).add x' t = x i t ⊓ x' t from if_neg ht.not_ge,
-      BalancedWindowWord.indexed_step_inf_eq_iff_split h h' ((hx i).pos t ht) (hx'.pos t ht)]
+      BalancedWindowWord.indexed_step_inf_eq_iff_split subset_union_left subset_union_right ((hx i).pos t ht) (hx'.pos t ht)]
 
 private theorem log_ratio_bounds_of_cover_counts {k m lo hi A B : ℝ} (hk : 2 ≤ k) (hm : 0 < m) (hhi : 0 < hi)
     (hA : 0 < A) (hB : 0 < B)
@@ -2242,56 +2218,47 @@ private theorem log_ratio_bounds_of_cover_counts {k m lo hi A B : ℝ} (hk : 2 �
     log_mul hw0.ne' hm.ne'] at a2
   grind
 
-/-- Integrated word entropy is additive on disjoint supports up to an error of order width times exponent. -/
-private theorem integrated_word_entropy_add_error (hd : Disjoint I I') {n : ℕ} {e : Fin (n + 1) → ℝ} (he : IsFiniteStepPresentation E n e) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ j, #(I ∪ I') ≤ j → ∀ x x' : IndexedPartitionFiltration BinaryIndex, PrimeLocalData (I ∪ I') E x →
-      PrimeLocalData (I ∪ I') E x' → x.IsSupportedFiltration I → x'.IsSupportedFiltration I' →
-        integratedWordEntropy (x.add x') (I ∪ I') j ≤ integratedWordEntropy x I j + integratedWordEntropy x' I' j ∧
-        integratedWordEntropy x I j + integratedWordEntropy x' I' j ≤ integratedWordEntropy (x.add x') (I ∪ I') j + K * (windowLogWidth j * (j + 1)) := by
-  obtain ⟨C, hC⟩ := partition_word_count_inf_error I I' hd
-  refine ⟨e (Fin.last n) * |C| / 2, by have := he.entropyProfile_nonneg (Fin.last n)
-                                       positivity,
-    fun j hj x x' hx hx' hxI hSuppExtra ↦ ?_⟩
-  have hS (y) (hy : PrimeLocalData (I ∪ I') E y) :=
-    integrated_word_entropy_eq_step_sum hy.1.1 e he.mono he.zero (he.image ▸ hy.2.2)
-  have hs (α : Fin n) := he.mono (Fin.castSucc_lt_succ (i := α))
-  have hpos (α : Fin n) := (he.entropyProfile_nonneg _).trans_lt (hs α)
-  have := (scale_parameter_pos j).le
-  have hAdditivityLaw (α : Fin n) : x.add x' (e α.succ) = x (e α.succ) ⊓ x' (e α.succ) :=
-    if_neg (hpos α).not_ge
-  have hStepEntropyAddBounds (α : Fin n) := hC j hj _ _ (hxI.pos _ (hpos α)) (hSuppExtra.pos _ (hpos α))
-  rw [hS x hx, hS x' hx', hS _ (prime_local_data_add hx hx'), ← mul_add, ← sum_add_distrib]
-  constructor
-  · refine mul_le_mul_of_nonneg_left (sum_le_sum fun α _ ↦ ?_) (by positivity)
-    rw [← mul_add, hAdditivityLaw α]
-    simp_all
-  · rw [show e (Fin.last n) * |C| / 2 * (windowLogWidth j * (j + 1)) =
-        windowLogWidth j / 2 * ∑ α : Fin n, (e α.succ - e α.castSucc) * (|C| * (j + 1)) by
-      rw [← sum_mul, he.sum_slice_ranks_le]
-      ring, ← mul_add, ← sum_add_distrib]
-    refine mul_le_mul_of_nonneg_left (sum_le_sum fun α _ ↦ ?_) (by positivity)
-    rw [← mul_add, ← mul_add, hAdditivityLaw α]
-    refine mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 (hs α).le)
-    have := mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity : (0 : ℝ) ≤ j + 1)
-    linarith [(hStepEntropyAddBounds α).2]
-
 open Fin in
 /-- Adding a disjoint filtration preserves the corrected coupled value up to the explicit width, height, and covering errors. -/
 theorem coupled_val_add_disjoint_error [Fintype ρ] [Fintype κ] (hd : Disjoint I I') {x : κ → IndexedPartitionFiltration BinaryIndex}
     {x' : IndexedPartitionFiltration BinaryIndex} (hx : ∀ i, PrimeLocalData (I ∪ I') E (x i)) (hx' : PrimeLocalData (I ∪ I') E x')
     (h : ∀ i, (x i).IsSupportedFiltration I) (h' : x'.IsSupportedFiltration I') :
-    ∃ K K' : ℝ, ∀ (j : ℕ) (L : ℝ) (C : ExpansionParameters ρ κ E) (β : κ → ℝ), #(I ∪ I') + 1 ≤ j → 0 < L →
+    ∃ K K', ∀ j (L : ℝ) (C : ExpansionParameters ρ κ E) (β : κ → ℝ), #(I ∪ I') + 1 ≤ j → 0 < L →
       HasBreakpointExponents C.φ j L →
       |(C.coupledPresentationVal (filtrationWordSetoids (fun i ↦ (x i).add x') (I ∪ I') E j) fun i ↦
           β i - integratedWordEntropy ((x i).add x') (I ∪ I') j) -
         C.coupledPresentationVal (filtrationWordSetoids x I E j) fun i ↦ β i - integratedWordEntropy (x i) I j + L * (filteredLattice (I ∪ I') j - filteredLattice I j)| ≤
       L * (2 / 2 ^ j) + K * (windowLogWidth j * (j + 1)) + K' / L := by
   obtain ⟨n, e, he⟩ := exists_filtration_representation hx'.2.2.1
-  obtain ⟨K, hK0, hK⟩ := integrated_word_entropy_add_error hd he
+  obtain ⟨C₀, hC₀⟩ := partition_word_count_inf_error I I' hd
   obtain ⟨c, hc⟩ := exists_balanced_split_translate_cover subset_union_left subset_union_right hd Subset.rfl
-  refine ⟨K + e (last n) * c, e (last n) ^ 2 * log (Fintype.card (WindowConfiguration I')),
+  refine ⟨e (last n) * |C₀| / 2 + e (last n) * c, e (last n) ^ 2 * log (Fintype.card (WindowConfiguration I')),
     fun j L C β hj hL hC ↦ ?_⟩
   have hj' : #(I ∪ I') ≤ j := by omega
+  have hKj i : integratedWordEntropy ((x i).add x') (I ∪ I') j ≤ integratedWordEntropy (x i) I j + integratedWordEntropy x' I' j ∧
+      integratedWordEntropy (x i) I j + integratedWordEntropy x' I' j ≤ integratedWordEntropy ((x i).add x') (I ∪ I') j + e (last n) * |C₀| / 2 * (windowLogWidth j * (j + 1)) := by
+    have hS y (hy : PrimeLocalData (I ∪ I') E y) :=
+      integrated_word_entropy_eq_step_sum hy.1.1 e he.mono he.zero (he.image ▸ hy.2.2)
+    have hs α := he.mono (castSucc_lt_succ (i := α))
+    have hpos α := (he.entropyProfile_nonneg _).trans_lt (hs α)
+    have := (scale_parameter_pos j).le
+    have hAdditivityLaw (α : Fin n) : (x i).add x' (e α.succ) = x i (e α.succ) ⊓ x' (e α.succ) :=
+      if_neg (hpos α).not_ge
+    have hStepEntropyAddBounds α := hC₀ j hj' _ _ ((h i).pos _ (hpos α)) (h'.pos _ (hpos α))
+    rw [hS _ (hx i), hS x' hx', hS _ (prime_local_data_add (hx i) hx'), ← mul_add, ← sum_add_distrib]
+    constructor
+    · refine mul_le_mul_of_nonneg_left (sum_le_sum fun α _ ↦ ?_) (by positivity)
+      rw [← mul_add, hAdditivityLaw α]
+      simp_all
+    · rw [show e (last n) * |C₀| / 2 * (windowLogWidth j * (j + 1)) =
+          windowLogWidth j / 2 * ∑ α : Fin n, (e α.succ - e α.castSucc) * (|C₀| * (j + 1)) by
+        rw [← sum_mul, he.sum_slice_ranks_le]
+        ring, ← mul_add, ← sum_add_distrib]
+      refine mul_le_mul_of_nonneg_left (sum_le_sum fun α _ ↦ ?_) (by positivity)
+      rw [← mul_add, ← mul_add, hAdditivityLaw α]
+      refine mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 (hs α).le)
+      have := mul_le_mul_of_nonneg_right (le_abs_self C₀) (by positivity : (0 : ℝ) ≤ j + 1)
+      linarith [(hStepEntropyAddBounds α).2]
   have hExtraWindowCardLe := (card_le_card subset_union_right).trans hj'
   haveI := BalancedWindowWord.nonempty_of_construction ((card_le_card subset_union_left).trans hj')
   haveI := BalancedWindowWord.nonempty_of_construction hExtraWindowCardLe
@@ -2301,7 +2268,7 @@ theorem coupled_val_add_disjoint_error [Fintype ρ] [Fintype κ] (hd : Disjoint 
   have hm : 0 < m := hPositiveMultiplicity.trans_le (hc0.1.trans ((card_filter_le _ _).trans_eq (by simp)))
   haveI := pos_iff_nonempty.1 hm
   have hτ := fun c ↦
-    product_setoid_split_rel_iff subset_union_left subset_union_right Subset.rfl hx'.2.2.1 h h' (g c).1 (g c).2
+    product_setoid_split_rel_iff hx'.2.2.1 h h' (g c).1 (g c).2
   obtain ⟨γ, hγ, hContextShiftLower, hContextShiftUpper⟩ := C.exists_shift_of_adjoin_setoids (filtrationWordSetoids x I E j) hC he hL hx'.1 hx'.2.2 hExtraWindowCardLe
   have lc := log_ratio_bounds_of_cover_counts (le_self_pow₀ (by norm_num) (by omega)) (by simpa)
     (by exact_mod_cast hPositiveMultiplicity.trans_le (hc0.1.trans hc0.2)) (by positivity) (by positivity) h1 h2
@@ -2312,7 +2279,6 @@ theorem coupled_val_add_disjoint_error [Fintype ρ] [Fintype κ] (hd : Disjoint 
     nlinarith [log_two_lt_d9, (by positivity : (0 : ℝ) ≤ j * c)]
   have := he.entropyProfile_nonneg (last n)
   have := (scale_parameter_pos j).le
-  have hKj := fun i ↦ hK j hj' (x i) x' (hx i) hx' (h i) h'
   rw [abs_sub_le_iff]
   constructor
   · have up := C.coupled_cover_val_upper_multiplicity _ hτ (fun _ _ ↦ id) (fun _ _ ↦ Prod.ext_iff.2)
@@ -2329,7 +2295,7 @@ theorem coupled_val_add_disjoint_error [Fintype ρ] [Fintype κ] (hd : Disjoint 
     simp [hC.endpoint_baseline_eq he hL, hγ] at approximation_constraint
     refine sub_le_iff_le_add'.2 (approximation_constraint.trans (C.coupled_val_le_of_shift_le_add _ (by positivity) fun i ↦ ?_))
     have := mul_le_mul_of_nonneg_right (hC.full_breakpoint_exponent_le he hL) (log_natCast_nonneg m)
-    have : 0 ≤ K * (windowLogWidth j * (j + 1)) + e (last n) ^ 2 * log (Fintype.card (WindowConfiguration I')) / L :=
+    have : 0 ≤ e (last n) * |C₀| / 2 * (windowLogWidth j * (j + 1)) + e (last n) ^ 2 * log (Fintype.card (WindowConfiguration I')) / L :=
       by positivity
     simp only [filteredLattice] at *
     linarith [(hKj i).1, mul_le_mul_of_nonneg_left lc.1 hL.le,
@@ -2340,20 +2306,15 @@ open Finset Filter Topology
 variable {ρ κ ρ' κ' : Type} [Fintype ρ] [Fintype κ] [Fintype ρ'] [Fintype κ'] {E : Finset ℝ}
   {I : Finset BinaryIndex} {j : ℕ}
 
-omit [Fintype ρ] [Fintype κ] in
-theorem filtration_tensor_entry_injective (s : FiltrationMatrixInput BinaryIndex ρ κ) (I : Finset BinaryIndex) (E : Finset ℝ) (j : ℕ) :
-    Function.Injective fun u : ρ × κ × BalancedWindowWord I j ↦ filtrationTensorEntry s I E j u.1 u.2.1 u.2.2 :=
-  fun _ _ h ↦ let ⟨h1, h2, h3⟩ := FiltrationTensorCounts.filtration_tensor_entry_injective h; Prod.ext h1 (Prod.ext h2 h3)
-
 /-- This presents the filtration tensor by its matrix coefficients and the labels of balanced words. -/
-def filtrationTensorPresentation (s : FiltrationMatrixInput BinaryIndex ρ κ) (I : Finset BinaryIndex) (E : Finset ℝ) (j : ℕ) : CombinedTransferPresentation (BreakpointCoordinate E) where
+def filtrationTensorPresentation (s : FiltrationMatrixInput BinaryIndex ρ κ) (I : Finset BinaryIndex) E (j : ℕ) : CombinedTransferPresentation (BreakpointCoordinate E) where
   U := ρ × κ × BalancedWindowWord I j
   X := FiltrationTensorLabel ρ κ I j
   c u := s.v u.1 u.2.1
   l u := filtrationTensorEntry s I E j u.1 u.2.1 u.2.2
-  inj := filtration_tensor_entry_injective s I E j
+  inj _ _ h := let ⟨h1, h2, h3⟩ := FiltrationTensorCounts.filtration_tensor_entry_injective h; Prod.ext h1 (Prod.ext h2 h3)
 
-theorem presentation_val_eq_encoded_input_val (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (s : FiltrationMatrixInput BinaryIndex ρ κ) :
+theorem presentation_val_eq_encoded_input_val φ (s : FiltrationMatrixInput BinaryIndex ρ κ) :
     (filtrationTensorPresentation s I E j).val φ (.inl false) (filtrationTensorWeights s I E j (.inl false)) =
       φ.weightedTensorValue (encodedInput s I E j) (filtrationTensorWeights s I E j) := by
   unfold CombinedTransferPresentation.val
@@ -2365,11 +2326,11 @@ theorem presentation_val_eq_encoded_input_val (φ : FixedIndexTensorValuation (B
   aesop
 
 /-- This packages a matrix with the auxiliary tensor presentation and source weights of a second filtration input. -/
-def filtrationJoinPresentation (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (v : Matrix ρ κ ℤ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (I : Finset BinaryIndex) (j : ℕ)
+def filtrationJoinPresentation (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (v : Matrix ρ κ ℤ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') I j
     (h : (∃ r i, v r i ≠ 0) ∨ ∃ u, (filtrationTensorPresentation s' I E j).c u ≠ 0) : ExpansionParameters ρ κ E :=
   ⟨φ, v, filtrationTensorPresentation s' I E j, filtrationTensorWeights s' I E j (.inl false), h⟩
 
-open ExpansionParameters in
+open ExpansionParameters FiltrationMatrixInput in
 /-- The weighted valuation of a joined input equals the coupled presentation value with entropy-corrected shifts. -/
 theorem join_weighted_val_eq_coupled_val (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (hj : #I ≤ j)
     (h : (∃ r i, s.v r i ≠ 0) ∨ ∃ u, (filtrationTensorPresentation s' I E j).c u ≠ 0) :
@@ -2384,7 +2345,7 @@ theorem join_weighted_val_eq_coupled_val (φ : FixedIndexTensorValuation (Breakp
       fun ⟨u, hu⟩ ↦ ⟨.inr u, hu⟩) ?_).symm
   · rintro ⟨r | r, i | i, ω⟩ hu
     · exact absurd ⟨.inl (r, i, ω), rfl⟩ hu
-    iterate 2 simp [filtrationTensorPresentation, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile]
+    iterate 2 simp [filtrationTensorPresentation, joinVal, initialIndicatorProfile]
     · exact absurd ⟨.inr (r, i, ω), rfl⟩ hu
   on_goal 2 =>
     rintro (⟨r, i, ω⟩ | ⟨r, i, ω⟩) (⟨r', i', ω'⟩ | ⟨r', i', ω'⟩) v
@@ -2394,22 +2355,22 @@ theorem join_weighted_val_eq_coupled_val (φ : FixedIndexTensorValuation (Breakp
       iterate 2
         change _ ↔ _ ∧ ω = ω'
         simp [filtrationTensorPresentation, filtrationTensorEntry, signedRelRank, BalancedWindowWord.indexed_step_bot_injective.eq_iff]
-      · simp only [filtrationTensorPresentation, filtrationTensorEntry, signedRelRank, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, Prod.mk.injEq]
+      · simp only [filtrationTensorPresentation, filtrationTensorEntry, signedRelRank, joinVal, initialIndicatorProfile, Prod.mk.injEq]
         aesop
     all_goals rcases v with (_ | _) | a
   all_goals
     (try rintro (⟨r, i, ω⟩ | ⟨r, i, ω⟩)) <;>
       simp [budget_y_lower_bound, wt, splitProfile,
       signedRelRank, filtrationTensorPresentation, filtrationTensorEntry, filtrationTensorWeights,
-      filtrationJoinPresentation, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile]
+      filtrationJoinPresentation, joinVal, initialIndicatorProfile]
 
 /-- The finite-width, word-count, and inverse-height errors all vanish along the filtration limit filter. -/
-theorem tendsto_filtration_context_error_zero (K K' : ℝ) :
+theorem tendsto_filtration_context_error_zero K K' :
     Tendsto (fun p ↦ (p.1 : ℝ) * (2 / 2 ^ p.2) + K * (windowLogWidth p.2 * (p.2 + 1)) + K' / p.1)
       filtrationLimitFilter (𝓝 0) := by
-  have h2 : Tendsto (fun j : ℕ ↦ (2 : ℝ) / 2 ^ j) atTop (𝓝 0) :=
+  have h2 : Tendsto (fun j ↦ (2 : ℝ) / 2 ^ j) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
-  have hw : Tendsto (fun j : ℕ ↦ windowLogWidth j * (j + 1)) atTop (𝓝 0) := by
+  have hw : Tendsto (fun j ↦ windowLogWidth j * (j + 1)) atTop (𝓝 0) := by
     have h := (((tendsto_pow_const_div_const_pow_of_one_lt 2 one_lt_two).comp
       (tendsto_add_atTop_nat 1)).const_mul 4).sqrt
     rw [mul_zero, sqrt_zero] at h
@@ -2421,10 +2382,9 @@ theorem tendsto_filtration_context_error_zero (K K' : ℝ) :
     (f := fun L j : ℕ ↦ (L : ℝ) * (2 / 2 ^ j) + K * (windowLogWidth j * (j + 1))) (.of_forall fun L ↦ by
       simpa using ((h2.const_mul (L : ℝ)).add (hw.const_mul K)).mono_left Nat.hyperfilter_le_atTop)
   rw [← add_zero (0 : ℝ)]
-  exact hj.add (((tendsto_const_div_atTop_nhds_zero_nat K').comp tendsto_fst).mono_left
-    (curry_le_prod (m := (hyperfilter ℕ : Filter ℕ))))
+  exact hj.add (((tendsto_const_div_atTop_nhds_zero_nat K').comp tendsto_fst).mono_left curry_le_prod)
 
-theorem eventually_height_pos_word_exponent_ge (j₀ : ℕ) : ∀ᶠ p in filtrationLimitFilter, 0 < p.1 ∧ j₀ ≤ p.2 :=
+theorem eventually_height_pos_word_exponent_ge j₀ : ∀ᶠ p in filtrationLimitFilter, 0 < p.1 ∧ j₀ ≤ p.2 :=
   eventually_curry_iff.2 ((eventually_gt_atTop 0).mono fun L hL ↦
     ((eventually_ge_atTop j₀).filter_mono Nat.hyperfilter_le_atTop).mono fun j hj ↦ ⟨hL, hj⟩)
 
@@ -2452,8 +2412,7 @@ theorem encoded_input_ne_zero_of_matrix {s : FiltrationMatrixInput BinaryIndex �
   obtain ⟨⟨r, i, ω⟩, hu⟩ := exists_nonzero_filtration_coeff (E := E) h hj
   exact Function.ne_iff.2 ⟨_, (encoded_input_apply_tensor_entry r i ω).trans_ne hu⟩
 
-omit [Fintype ρ] [Fintype κ] in
-theorem admissible_matrix_ne_zero [DecidableEq ρ] [Nonempty ρ] {s : FiltrationMatrixInput BinaryIndex ρ κ} {Q : IndexedPartitionFiltration BinaryIndex → Prop}
+theorem admissible_matrix_ne_zero [DecidableEq ρ] [Nonempty ρ] {s : FiltrationMatrixInput BinaryIndex ρ κ} {Q}
     (hs : s.IsAdmissibleInput Q) :
     s.v ≠ 0 := fun h0 ↦ by
   inhabit ρ
@@ -2461,7 +2420,7 @@ theorem admissible_matrix_ne_zero [DecidableEq ρ] [Nonempty ρ] {s : Filtration
   simp_all
 
 /-- Injective row and column embeddings preserve the value when all other entries vanish and column decorations agree. -/
-theorem filtration_val_eq_of_zero_padding {s : FiltrationMatrixInput BinaryIndex ρ κ} {σ : FiltrationMatrixInput BinaryIndex ρ' κ'} {f : ρ → ρ'} {g : κ → κ'}
+theorem filtration_val_eq_of_zero_padding {s : FiltrationMatrixInput BinaryIndex ρ κ} {σ : FiltrationMatrixInput BinaryIndex ρ' κ'} {f g}
     (hf : Function.Injective f)
     (hg : Function.Injective g) (statusFlagWeight : ∀ r i, σ.v (f r) (g i) = s.v r i)
     (h0 : ∀ r i, σ.v r i ≠ 0 → r ∈ Set.range f ∧ i ∈ Set.range g) (hx : ∀ i, σ.x (g i) = s.x i)
@@ -2546,7 +2505,7 @@ private def offDiagonalEntryGrade : BreakpointCoordinate E → FiltrationTensorL
 
 open FiltrationMatrixInput in
 /-- The weighted value of the block diagonal input is at most the value with the additional upper triangular block. -/
-theorem filtration_join_val_le_triangular (s : FiltrationMatrixInput BinaryIndex ρ κ) (u : Matrix ρ κ' ℤ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ')
+theorem filtration_join_val_le_triangular (s : FiltrationMatrixInput BinaryIndex ρ κ) u (s' : FiltrationMatrixInput BinaryIndex ρ' κ')
     (hs : (s.joinVal s').v ≠ 0) (hj : #I ≤ j) :
     filtrationWeightedVal φ (s.joinVal s') I j ≤ filtrationWeightedVal φ (s.initialIndicatorProfile u s') I j := by
   refine weighted_val_minimal_grade_le φ offDiagonalEntryGrade 1 (fun x hx ↦ ?_) (fun x ↦ ?_) (encoded_input_ne_zero_of_matrix hs hj) _
@@ -2591,7 +2550,6 @@ private def filtrationMatrixChangeKernel (p : Matrix ρ' ρ ℤ) (q : Matrix κ 
   | .inr _, a, ((_, l), m) => if a = (.inl m, l) then 1 else 0
   | _, _, _ => 0
 
-omit [Fintype ρ] [Fintype κ] [Fintype κ'] in
 open Classical in
 private theorem prod_matrix_change_kernel_apply {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (p)
     q (hq : ∀ i i', q i i' ≠ 0 → s.x i = s'.x i') (m₀ r i ω m) x :
@@ -2605,9 +2563,7 @@ private theorem prod_matrix_change_kernel_apply {s : FiltrationMatrixInput Binar
     rw [sum_eq_single r' ?_ (by simp), if_pos rfl, Fintype.prod_sum_type, Fintype.prod_bool]
     · simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx]
     · exact fun b _ hb ↦ if_neg fun h ↦ hb (FiltrationTensorCounts.filtration_tensor_entry_injective h).1.symm
-  rw [sum_eq_zero fun r' _ ↦ ?_]
-  swap
-  · simp_all
+  rw [sum_eq_zero fun r' _ ↦ by simp_all]
   by_contra hSideCondition
   have statusFlagWeight := fun v ↦ prod_ne_zero_iff.1 hSideCondition v (mem_univ v)
   have ho := statusFlagWeight (.inl false)
@@ -2615,9 +2571,8 @@ private theorem prod_matrix_change_kernel_apply {s : FiltrationMatrixInput Binar
   rcases h : x (.inl true) with ⟨_ | r', l'⟩ <;> simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, h] at ho ht
   refine hx' ⟨r', funext fun v ↦ ?_⟩
   rcases v with (_ | _) | e
-  · aesop
-  · aesop
-  · simpa [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx] using statusFlagWeight (.inr e)
+  iterate 2 aesop
+  simpa [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx] using statusFlagWeight (.inr e)
 
 open Fintype in
 /-- A compatible matrix transformation raises the weighted filtration value by at most the off-target exponent times the log column count. -/
@@ -2629,7 +2584,7 @@ theorem filtration_val_matrix_change_le {s : FiltrationMatrixInput BinaryIndex �
   letI := Classical.decEq κ'
   let k (u' : ρ' × κ' × BalancedWindowWord I j) (u : (ρ × κ × BalancedWindowWord I j) × κ') :=
     if u'.2.1 = u.2 ∧ u'.2.2 = u.1.2.2 then p u'.1 u.1.1 * q u.1.2.1 u.2 else 0
-  refine ((presentation_val_eq_encoded_input_val φ s').symm.trans_le (presentation_val_le_of_factorized_map (N := (filtrationTensorPresentation s I E j).cat (fun _ ↦ true) source_mem_off_target m₀) (N' := filtrationTensorPresentation s' I E j) (w := fun a ↦ filtrationTensorWeights s I E j (.inl false) a.1) φ
+  refine ((presentation_val_eq_encoded_input_val φ s').symm.trans_le (presentation_val_le_of_factorized_map (N := (filtrationTensorPresentation s I E j).cat (fun _ ↦ true) source_mem_off_target m₀) (w := fun a ↦ filtrationTensorWeights s I E j (.inl false) a.1) φ
     (.inl false) (filtrationMatrixChangeKernel p q) (fun u' u ↦ k u' u.1) ?_ ?_ (exists_nonzero_filtration_coeff hs' hj) ?_)).trans_eq
     ((equality_extension_val_eq_add_log φ source_mem_off_target m₀ (exists_nonzero_filtration_coeff hs hj) _).trans
       (congrArg (· + φ.g (baseTower E) * Real.log (card κ')) (presentation_val_eq_encoded_input_val φ s)))
@@ -2668,7 +2623,7 @@ private theorem card_image_eq_of_relabel_fibers {A B : Type} [Fintype A] [Decida
     show ker (f ∘ e) = ker g from ext h]
 
 open IndexedPartitionFiltration in
-theorem filtration_join_val_renaming (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') {g : Equiv.Perm (ConfigSpace BinaryIndex)}
+theorem filtration_join_val_renaming (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') {g}
     (hg : Renaming g I) (hs : s.v ≠ 0 ∨ s'.v ≠ 0) (hj : #I ≤ j) :
     filtrationWeightedVal φ ((s.mapFiltrations (move g)).joinVal s') I j = filtrationWeightedVal φ (s.joinVal s') I j := by
   have := BalancedWindowWord.nonempty_of_construction hj
@@ -2738,7 +2693,7 @@ theorem filtration_val_scale_col_shift_eq (ha : a ≠ 0)
         grind
     rw [filtration_layer_scale_col_eq, hs, weighted_count_scale_col_shift]
     ring
-  rw [filtrationWeightedVal, filtrationWeightedVal, filtration_weights_eq_label_weights, filtration_weights_eq_label_weights]
+  simp only [filtrationWeightedVal, filtration_weights_eq_label_weights]
   exact le_antisymm
     (weighted_val_le_of_all_layers_le φ _ _ _ _ (encoded_input_ne_zero_of_matrix hs' hj) fun n τ hp ↦
       ⟨(hSideCondition n τ).1 hp, (key n τ ((hSideCondition n τ).1 hp)).le⟩)
@@ -2753,13 +2708,11 @@ theorem tendsto_window_width_zero : Tendsto (fun p ↦ windowLogWidth p.2) filtr
     (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)).sqrt.comp (tendsto_atTop.2 fun j ↦ (eventually_height_pos_word_exponent_ge j).mono fun p hp ↦ hp.2)
 
 theorem tendsto_limit_height_atTop : Tendsto (fun p ↦ (p.1 : ℝ)) filtrationLimitFilter atTop :=
-  tendsto_natCast_atTop_atTop.comp <| tendsto_atTop.2 fun b ↦
-    eventually_curry_iff.2 <|
-      (eventually_ge_atTop b).mono fun _ h ↦ Eventually.of_forall fun _ ↦ h
+  (tendsto_natCast_atTop_atTop.comp tendsto_fst).mono_left curry_le_prod
 
 /-- An eventual comparison with width and inverse-height errors yields an inequality between the ultralimits. -/
 theorem ultralimit_le_of_vanishing_errors {f g : ℕ × ℕ → ℝ} {a b : ℝ} (hf : Tendsto f filtrationLimitUltrafilter (𝓝 a))
-    (hg : Tendsto g filtrationLimitUltrafilter (𝓝 b)) (K K' : ℝ)
+    (hg : Tendsto g filtrationLimitUltrafilter (𝓝 b)) K K'
     (h : ∀ᶠ p in filtrationLimitFilter, f p ≤ g p + K * windowLogWidth p.2 + K' / p.1) : a ≤ b := by
   have hle := Ultrafilter.of_le filtrationLimitFilter
   have h1 := (hg.add ((tendsto_window_width_zero.const_mul K).mono_left hle)).add
@@ -2825,7 +2778,7 @@ section aux
 variable {ρ κ ρ' κ' : Type} [Fintype ρ] [Fintype κ] [Fintype ρ'] [Fintype κ']
 
 open Fintype in
-private theorem weighted_val_eq_normalized_add_center [Nonempty ρ] (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (s : FiltrationMatrixInput BinaryIndex ρ κ) (j : ℕ) (L : ℝ) :
+private theorem weighted_val_eq_normalized_add_center [Nonempty ρ] (φ : FixedIndexTensorValuation (BreakpointCoordinate E)) (s : FiltrationMatrixInput BinaryIndex ρ κ) j L :
     filtrationWeightedVal φ s I j =
     normalizedFiltrationVal φ s I j L / card ρ + L * (Real.log (card ρ) + filteredLattice I j) := by
   rw [normalizedFiltrationVal, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 card_ne_zero)]
@@ -2839,7 +2792,7 @@ private theorem FiltrationLimitFamily.limit_degree_eq_zero_of_empty_rows [IsEmpt
 
 open Fintype in
 private theorem FiltrationLimitFamily.q_le_of_val_le {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'}
-    (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) (hc : card ρ' = card ρ) (K : ℝ)
+    (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) (hc : card ρ' = card ρ) K
     (h : ∀ p : ℕ × ℕ, 0 < p.1 ∧ #I ≤ p.2 → Nonempty ρ → filtrationWeightedVal (Φ.Φ p) s' I p.2 ≤ filtrationWeightedVal (Φ.Φ p) s I p.2 + K * windowLogWidth p.2) :
     Φ.q s' ≤ Φ.q s := by
   refine ultralimit_le_of_vanishing_errors (Φ.tendsto_normalized_val_to_limit hs') (Φ.tendsto_normalized_val_to_limit hs) (card ρ * K) 0 ?_
@@ -2848,8 +2801,7 @@ private theorem FiltrationLimitFamily.q_le_of_val_le {s : FiltrationMatrixInput 
   rw [hc, zero_div, add_zero, mul_assoc, ← mul_add]
   rcases isEmpty_or_nonempty ρ with hρ | hρ
   · simp
-  · have := h p hp hρ
-    nlinarith
+  · nlinarith [h p hp hρ]
 
 private theorem FiltrationLimitFamily.q_eq_of_val_eq {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'}
     (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) (hc : Fintype.card ρ' = Fintype.card ρ)
@@ -2879,7 +2831,7 @@ end aux
 namespace FiltrationLimitFamily
 variable (Φ : FiltrationLimitFamily F I E)
 
-private theorem family_has_breakpoint_exponents (p : ℕ × ℕ) :
+private theorem family_has_breakpoint_exponents p :
     HasBreakpointExponents (Φ.Φ p) p.2 p.1 := by
   intro S hS
   have : Nonempty S := ⟨⟨_, hS⟩⟩
@@ -2892,12 +2844,11 @@ theorem full_exponent_eq_scale {p : ℕ × ℕ} (hp : 0 < p.1) : (Φ.Φ p).g uni
   aesop
 
 theorem exists_family_scale_width_bounds (hE : ∀ e ∈ E, 0 < e) :
-    ∃ K : ℝ, (∀ p : ℕ × ℕ, 0 < p.1 → p.1 ≤ (Φ.Φ p).G ∧ (Φ.Φ p).G ≤ p.1 + K * windowLogWidth p.2) ∧
-      ∀ p : ℕ × ℕ, (Φ.Φ p).g (baseTower E) ≤ K * windowLogWidth p.2 := by
+    ∃ K, (∀ p : ℕ × ℕ, 0 < p.1 → p.1 ≤ (Φ.Φ p).G ∧ (Φ.Φ p).G ≤ p.1 + K * windowLogWidth p.2) ∧
+      ∀ p, (Φ.Φ p).g (baseTower E) ≤ K * windowLogWidth p.2 := by
   obtain ⟨n, e, he⟩ := exists_filtration_representation hE
   refine ⟨e (Fin.last n), fun p hp ↦ ⟨?_, ?_⟩, fun p ↦ (family_has_breakpoint_exponents Φ p).off_target_exponent_le he⟩
-  · rw [Φ.scale_eq_breakpoint_spread p hp]
-    exact breakpoint_height_le_spread E p.2 p.1.cast_nonneg
+  · exact Φ.scale_eq_breakpoint_spread p hp ▸ breakpoint_height_le_spread E p.2 p.1.cast_nonneg
   · rw [← full_exponent_eq_scale Φ hp]
     exact (family_has_breakpoint_exponents Φ p).full_breakpoint_exponent_le he (Nat.cast_pos.2 hp)
 
@@ -2966,11 +2917,8 @@ theorem limit_degree_self_join : IsDegreeSelfJoinHomogeneous I E Φ.q := by
   dsimp only [filtrationWeightedVal] at hd
   rw [normalizedFiltrationVal, normalizedFiltrationVal, card_sum, hd, zero_div, zero_mul, add_zero, add_zero, Nat.cast_add,
     ← two_mul, Real.log_mul two_ne_zero (Nat.cast_ne_zero.2 card_ne_zero)]
-  have hG : (p.1 : ℝ) ≤ (Φ.Φ p).G := by
-    rw [Φ.scale_eq_breakpoint_spread p hp.1]
-    exact breakpoint_height_le_spread E p.2 p.1.cast_nonneg
-  nlinarith [hG,
-    mul_nonneg (Nat.cast_nonneg (card ρ)) (Real.log_nonneg one_le_two)]
+  have hG : (p.1 : ℝ) ≤ (Φ.Φ p).G := Φ.scale_eq_breakpoint_spread p hp.1 ▸ breakpoint_height_le_spread E p.2 p.1.cast_nonneg
+  nlinarith [mul_nonneg (Nat.cast_nonneg (card ρ)) (Real.log_nonneg one_le_two)]
 
 theorem limit_degree_prime_scale_invariant {ℓ : ℕ} (hℓ : ℓ ≠ 0)
     (h : ∀ p : ℕ × ℕ, 0 < p.1 → ∀ {X : BreakpointCoordinate E → Type} [∀ v, Fintype (X v)] (T : (∀ v, X v) → ℚ),
@@ -3017,7 +2965,6 @@ theorem FiltrationLimitFamily.limit_degree_disjoint_context (Φ : FiltrationLimi
     rw [Real.norm_eq_abs, ← mul_sub, abs_mul, abs_of_nonneg hc, sub_sub_sub_cancel_right]
     gcongr
     grind
-  have hB p : HasBreakpointExponents (Φ.Φ p) p.2 p.1 := fun S h ↦ have : Nonempty S := ⟨⟨_, h⟩⟩; (Φ.local_size_eq p S).trans (F.flat_growth_eq_perimeter _)
   have hI i := isSupportedFiltration_mono (h i) hK'
   obtain ⟨A, A', ha⟩ := coupled_val_add_disjoint_error (ρ := ρ) hK hs.1 hx' hI h'
   obtain ⟨B, B', hb⟩ := coupled_val_add_disjoint_error (ρ := ρ) hK hs.1
@@ -3033,7 +2980,7 @@ theorem FiltrationLimitFamily.limit_degree_disjoint_context (Φ : FiltrationLimi
   have hj' := Nat.le_of_succ_le hj
   exact key (by positivity) (join_weighted_val_eq_coupled_val _ (s.mapFiltrations fun x ↦ x.add x') s' hj' (hSideCondition _ hj'))
     (join_weighted_val_eq_coupled_val _ s s' hj' (hSideCondition _ hj'))
-    (ha j L _ s.β hj (cast_pos.2 hL) (hB _)) (hb j L _ s.β hj (cast_pos.2 hL) (hB _))
+    (ha j L _ s.β hj (cast_pos.2 hL) (Φ.family_has_breakpoint_exponents _)) (hb j L _ s.β hj (cast_pos.2 hL) (Φ.family_has_breakpoint_exponents _))
 
 end Shukta.TensorValuations
 namespace Shukta.TensorValuations.FiltrationTransportLimits
@@ -3046,7 +2993,7 @@ theorem eventually_height_two_and_window_card : ∀ᶠ p in filtrationLimitFilte
   simp_all
 
 theorem tendsto_limit_height_atTop : Tendsto (fun p ↦ (p.1 : ℝ)) filtrationLimitFilter atTop :=
-  (tendsto_natCast_atTop_atTop.comp tendsto_fst).mono_left curry_le_prod
+  FiltrationValuationLaws.tendsto_limit_height_atTop
 
 theorem filtration_ultrafilter_le_filter : (filtrationLimitUltrafilter : Filter (ℕ × ℕ)) ≤ filtrationLimitFilter := Ultrafilter.of_le _
 

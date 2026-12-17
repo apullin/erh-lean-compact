@@ -93,6 +93,12 @@ private theorem nonempty_of_family_perimeter_pos (hy : 0 < Flat.halfSupportInteg
   by_contra! h
   exact hy.ne' (by rw [Subsingleton.elim y fun _ ↦ 0, family_perimeter_const])
 
+private theorem hull_growth_le {U : Type} [Fintype U] [DecidableEq U] (p : U → pointFamilyHull y) :
+    F.g (Subtype.val ∘ p) ≤ Flat.halfSupportIntegral y := by
+  rw [flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter,
+    ← semiperimeter_convex_hull (finite_range y).isBounded]
+  exact semiperimeter_mono (range_subset_iff.2 fun a ↦ (p a).2) (isBounded_convexHull.2 (finite_range y).isBounded)
+
 section
 variable (h0 : T ≠ 0) (hy : 0 < Flat.halfSupportIntegral y)
 include h0 hy
@@ -101,13 +107,12 @@ include h0 hy
 private theorem exists_hull_val_of_spec_bounds (node : A → B) (pos : A → pointFamilyHull y) {s} {r}
     (h : ∀ n : ℕ, HasTensorSpecializationUpperBound F.toTensorValuation (T.approx_tensor_pow n) y node (Subtype.val ∘ pos) (n * s) r) :
     ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y), ψ.ExtendsTensorValuation F.toTensorValuation Subtype.val id ∧
-      ψ.val T (hullPoint y) ≤ s ∧ ∀ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) ≤ r b := by
-  have := nonempty_of_family_perimeter_pos hy
-  refine exists_val_of_specialization_bounds F.toTensorValuation Subtype.val hy ?_ h0 (hullPoint y) node pos s r h
-  intro U _ _ p
-  rw [flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter, ← semiperimeter_convex_hull (finite_range y).isBounded]
-  exact semiperimeter_mono (range_subset_iff.2 fun a ↦ (p a).2)
-    ((finite_range y).isCompact_convexHull ℝ).isBounded
+      ψ.val T (hullPoint y) ≤ s ∧ ∀ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) ≤ r b :=
+  letI := nonempty_of_family_perimeter_pos hy
+  exists_val_of_specialization_bounds F.toTensorValuation Subtype.val hy
+    (fun _ _ _ ↦ hull_growth_le F) h0 (hullPoint y) node pos s r h
+
+
 
 theorem exists_minimizer_with_gap {K : B → Set EuclideanPlane} (hK : IsCompactConvexFiberFamily (pointFamilyHull y) K) :
     ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y), IsNonnegSquareIntegrable F K ψ ∧ ψ.val T (hullPoint y) = combinedRealization F T y K := by
@@ -160,9 +165,7 @@ theorem exists_binary_spec_near_realization {ε : ℝ} (hε : 0 < ε) : ∃ ν >
     simp [nodeFiberImage, p, hullPoint]
   obtain ⟨ψ, hψ, hv, hI⟩ := exists_hull_val_of_spec_bounds F h0 hy fst p
     (r := fun _ ↦ Flat.halfSupportIntegral y) fun n ↦ specialization_bound_of_value_bound F.toTensorValuation y _ _
-      (by
-        rw [flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter]
-        exact semiperimeter_mono (by rintro _ ⟨v | p, rfl⟩ <;> exact ⟨_, rfl⟩) (finite_range y).isBounded)
+      (by simpa only [Sum.comp_elim, show Subtype.val ∘ hullPoint y = y from rfl] using hull_growth_le F (Sum.elim (hullPoint y) p))
       (specialization_bound_of_binary_bounds F.toTensorValuation y (fun ν hν u θ hθ hc ↦ (h ν hν u θ hθ hc).le) n)
   have hadm := realization_of_surjective_node_info F hy hψ fst_surjective p
     fun b ↦ (hI b).trans_eq (by rw [hrange, family_perimeter_eq_semiperimeter])
@@ -266,9 +269,7 @@ theorem exists_finite_hulls_realization_le {K : B → Set EuclideanPlane} (hK : 
       have : Nonempty {a : Σ b, U i b // a.1 = b} := ⟨⟨⟨b, x, hx⟩, rfl⟩⟩
       let qb := fun a : {a : Σ b, U i b // a.1 = b} ↦ q i a
       have hb := block_info_le_semiperimeter_add_gap hy (hΨ i) b ((S b).finite_toSet.isCompact_convexHull ℝ).isBounded
-        pos hp qb (fun a ↦ by
-          rcases a with ⟨⟨b', x⟩, rfl⟩
-          exact hsub b' ⟨x, hm i ⟨b', x⟩, rfl⟩)
+        pos hp qb (by rintro ⟨⟨b, x⟩, rfl⟩; exact hsub b ⟨x, hUK i b x.2, rfl⟩)
       have hr : range (Subtype.val ∘ qb) =
           exists_three_step_width_amplification (c b) τ '' (U i b : Set EuclideanPlane) := by
         ext z
@@ -333,33 +334,34 @@ theorem IsQuadraticallyExposed.semiperimeter_sdiff_ball_lt (hp : IsQuadratically
 theorem exists_exposed_finset_perimeter_ge (hK : IsCompact K) (hSideCondition : K.Nonempty) {ε : ℝ} (hε : 0 < ε) :
     ∃ P : Finset EuclideanPlane, P.Nonempty ∧ (∀ p ∈ P, IsQuadraticallyExposed K p) ∧ supportSemiperimeter K - ε ≤ supportSemiperimeter P := by
   obtain ⟨R, hR, hRK⟩ := hK.isBounded.exists_pos_norm_le
-  obtain ⟨δ, hδ, hPiRadiusEqHalfError⟩ : ∃ δ, 0 < δ ∧ Real.pi * δ = ε / 2 :=
-    ⟨ε / 2 / Real.pi, by positivity, mul_div_cancel₀ _ Real.pi_ne_zero⟩
-  have hη : 0 < δ / R ^ 2 := by positivity
+  let δ := ε / 2 / Real.pi
+  let η := δ / R ^ 2
+  have hη : 0 < η := by positivity
   have hExposedPointsBounded : IsBounded {p | IsQuadraticallyExposed K p} := hK.isBounded.subset fun p hp ↦ hp.1
   have key : ∀ θ, ∃ p ∈ {p | IsQuadraticallyExposed K p}, fixedPart K θ ≤ directionalProjection θ p + δ := fun θ ↦ by
-    have hc : Continuous fun q : EuclideanPlane ↦ directionalProjection θ q + δ / R ^ 2 * ‖q‖ ^ 2 := by
+    have hc : Continuous fun q : EuclideanPlane ↦ directionalProjection θ q + η * ‖q‖ ^ 2 := by
       unfold directionalProjection
       fun_prop
     obtain ⟨p, hp, hmax⟩ := hK.exists_isMaxOn hSideCondition hc.continuousOn
     have hm := isMaxOn_iff.1 hmax
     refine ⟨p, ?_, support_le_of_projection_le hSideCondition fun q hq ↦ ?_⟩
-    · obtain ⟨ρ, φ, hρ, ha, hb⟩ : ∃ ρ φ : ℝ, 0 ≤ ρ ∧ ρ * Real.cos φ = Real.cos θ + 2 * (δ / R ^ 2) * p 0 ∧
-          ρ * Real.sin φ = Real.sin θ + 2 * (δ / R ^ 2) * p 1 :=
-        ⟨_, _, norm_nonneg _, Complex.norm_mul_cos_arg ⟨_, _⟩, Complex.norm_mul_sin_arg ⟨_, _⟩⟩
-      refine ⟨hp, ρ, φ, _, hρ, hη, fun q hq ↦ ?_⟩
+    · let z : ℂ := ⟨Real.cos θ + 2 * η * p 0, Real.sin θ + 2 * η * p 1⟩
+      refine ⟨hp, ‖z‖, z.arg, _, norm_nonneg _, hη, fun q hq ↦ ?_⟩
       have h1 := hm q hq
+      have ha := Complex.norm_mul_cos_arg z
+      have hb := Complex.norm_mul_sin_arg z
+      dsimp only [z] at ha hb
       simp only [directionalProjection, PiLp.sub_apply, dist_eq_norm, plane_norm_sq_eq_sum_sq] at h1 ⊢
       linear_combination h1 + (q 0 - p 0) * ha + (q 1 - p 1) * hb
     have h2 : ‖p‖ ^ 2 ≤ R ^ 2 := by nlinarith [hRK p hp, norm_nonneg p]
     nlinarith [hm q hq, mul_nonneg hη.le (sq_nonneg ‖q‖), mul_le_mul_of_nonneg_left h2 hη.le,
-      div_mul_cancel₀ δ (pow_pos hR 2).ne']
+      show η * R ^ 2 = δ from div_mul_cancel₀ δ (pow_pos hR 2).ne']
   have hLimitOrBound := semiperimeter_le_of_support_offset hK.isBounded hExposedPointsBounded 0 δ fun θ ↦ by
     obtain ⟨p, hp, hle⟩ := key θ
     linarith [projection_le_support_of_mem hExposedPointsBounded hp θ, projection_zero θ]
   obtain ⟨S, hFiniteSetNonempty, hSampleSubsetExposed, hS⟩ := exists_finset_semiperimeter_ge hExposedPointsBounded ((key 0).imp fun _ h ↦ h.1)
     (half_pos hε)
-  exact ⟨S, hFiniteSetNonempty, hSampleSubsetExposed, by linarith⟩
+  exact ⟨S, hFiniteSetNonempty, hSampleSubsetExposed, by linarith [mul_div_cancel₀ (ε / 2) Real.pi_ne_zero]⟩
 
 variable {B : Type} [Fintype B]
 
@@ -551,8 +553,7 @@ theorem windowLogLinearForm [DecidableEq B] (t : Pair node pointClass classNode 
         (Set.mem_union_left _ ⟨k b θ, ⟨hBaseCompatibilityBound, hc⟩, rfl⟩) θ
     · rw [h.pair_gap_zero_of_not_selected (mem_filter.1 hj).2 fun hi ↦ by simp [hc] at hi,
         mul_zero]
-  · rw [sum_eq_single_of_mem
-      (s := univ.filter fun j : Pair node pointClass classNode ↦ node j.tagKey = b) (h.selectedPair hc)
+  · rw [sum_eq_single_of_mem (s := s) (h.selectedPair hc)
       (mem_filter.2 ⟨mem_univ _, hBaseCompatibilityBound⟩) fun j hj hSideCondition ↦ ?_]
     · have hy := projection_le_support_of_mem hB
         (Set.mem_union_right _ ⟨h.selectedPair hc, hBaseCompatibilityBound, rfl⟩) θ
@@ -643,17 +644,15 @@ theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
       (¬(K b).Subsingleton → P.Nonempty ∧ supportSemiperimeter (K b) - ε ≤ supportSemiperimeter P) ∧
       ∀ p ∈ P, IsQuadraticallyExposed (K b) p ∧ (K b).Nontrivial := fun b ↦ by
     by_cases h : (K b).Subsingleton
-    · exact ⟨∅, fun _ ↦ rfl, fun h' ↦ (h' h).elim, by simp⟩
-    · obtain ⟨P, hSideCondition, hs, hV⟩ := exists_exposed_finset_perimeter_ge (hK b).2.1 (hK b).1 hε
-      exact ⟨P, fun h' ↦ (h h').elim, fun _ ↦ ⟨hSideCondition, hV⟩,
-        fun p hp ↦ ⟨hs p hp, not_subsingleton_iff.1 h⟩⟩
+    · exact ⟨∅, by simp [h]⟩
+    obtain ⟨P, hn, hs, hV⟩ := exists_exposed_finset_perimeter_ge (hK b).2.1 (hK b).1 hε
+    exact ⟨P, by simp [h, hn, hV, not_subsingleton_iff.1 h]; exact hs⟩
   choose P hSingletonSamplesEmpty hNonsingletonSamplesCapturePerimeter hPs using hS
-  have h1 : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ b, ∀ p ∈ P b, (∀ q ∈ P b, p ≠ q → 2 * r ≤ dist p q) ∧ (K b \ ball p r).Nonempty :=
-    eventually_all.2 fun b ↦ (eventually_all_finset _).2 fun p hp ↦ ((eventually_all_finset _).2 fun q _ ↦
-        eventually_imp_distrib_left.2 fun hpq ↦ eventually_const_mul_radius_le 2 (dist_pos.2 hpq)).and <| by
+  have h1 := eventually_all.2 fun b ↦ (eventually_all_finset (P b)).2 fun p hp ↦ ((eventually_all_finset (P b)).2 fun q _ ↦
+        eventually_imp_distrib_left.2 fun hpq ↦ eventually_const_mul_radius_le 2 (dist_pos.2 (show (p : EuclideanPlane) ≠ q from hpq))).and <| by
       obtain ⟨q, hq, hqp⟩ := (hPs b p hp).2.exists_ne p
       exact (eventually_const_mul_radius_le 1 (dist_pos.2 hqp)).mono fun r h ↦
-        ⟨q, hq, fun hb ↦ by linarith [mem_ball.1 hb]⟩
+        show (K b \ ball p r).Nonempty from ⟨q, hq, fun hb ↦ by linarith [mem_ball.1 hb]⟩
   obtain ⟨r, ⟨happ, hMappedStepMeasurable⟩, hr0 : 0 < r⟩ := ((h1.and
     (eventually_const_mul_radius_le ((∑ b, ((P b).card : ℝ)) * Real.pi) hε)).and self_mem_nhdsWithin).exists
   have hg :=
@@ -661,20 +660,19 @@ theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
       (sub_pos.2 ((hPs b p hp).1.semiperimeter_sdiff_ball_lt (hK b).2.1.isBounded hr0 (happ b p hp).2))
   obtain ⟨γ₀, profile_gap_bounds, hγ⟩ := (hg.and self_mem_nhdsWithin).exists
   refine ⟨γ₀, hγ, fun S hS ↦ ?_⟩
-  have : ∀ b, ∃ V : Finset EuclideanPlane, V.Nonempty ∧ S b ⊆ V ∧ P b ⊆ V ∧ (V : Set EuclideanPlane) ⊆ K b ∧ supportSemiperimeter (K b) - γ₀ ≤ supportSemiperimeter V ∧
-      ∀ p ∈ P b, ∃ q ∈ V, q ∉ ball p r := fun b ↦ by
-    choose o ho using fun p hp ↦ (happ b p hp).2
-    obtain ⟨N, hRepresentativeFamilyCondition, hApproxSubset, hSamplePerimeterLower⟩ := exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 hγ
-    refine ⟨N ∪ S b ∪ P b ∪ (P b).attach.image fun p ↦ o p.1 p.2, hRepresentativeFamilyCondition.mono fun x hx ↦ by simp [hx],
-      fun x hx ↦ by simp [hx], fun x hx ↦ by simp [hx], ?_,
-      hSamplePerimeterLower.trans (semiperimeter_mono (fun x hx ↦ by simp [hx]) (finite_toSet _).isBounded),
-      fun p hp ↦ ⟨o p hp, mem_union_right _ (mem_image_of_mem _ (mem_attach _
-        ⟨p, hp⟩)), (ho p hp).2⟩⟩
-    simp only [coe_union, coe_image, union_subset_iff, image_subset_iff]
-    exact ⟨⟨⟨hApproxSubset, hS b⟩, fun p hp ↦ (hPs b p hp).1.1⟩, fun p _ ↦ (ho p.1 p.2).1⟩
-  choose V hSideCondition hSumSubspaceGenerated hSumResultsCompatible hVK hMoveCoordEq hout using this
-  let R (a : Σ b, V b) (i : Σ b, P b) := a.1 = i.1 ∧ ↑a.2 ∈ ball (i.2 : EuclideanPlane) r
-  obtain ⟨pointClass, hcap⟩ : ∃ pointClass : (Σ b, V b) → Option (Σ b, P b), ∀ a i, pointClass a = some i ↔ R a i := by
+  choose o ho using fun b p hp ↦ (happ b p hp).2
+  choose N hN hNK hNε using fun b ↦ exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 hγ
+  let V b := N b ∪ S b ∪ P b ∪ (P b).attach.image fun p ↦ o b p.1 p.2
+  have hNV b : N b ⊆ V b := fun x hx ↦ by simp [V, hx]
+  have hPV b : P b ⊆ V b := fun x hx ↦ by simp [V, hx]
+  have hV b := (hN b).mono (hNV b)
+  have hVK b : (V b : Set EuclideanPlane) ⊆ K b := by
+    simp only [V, coe_union, coe_image, Set.union_subset_iff, Set.image_subset_iff]
+    exact ⟨⟨⟨hNK b, hS b⟩, fun p hp ↦ (hPs b p hp).1.1⟩, fun p _ ↦ (ho b p.1 p.2).1⟩
+  let A := Σ b, V b
+  let C := Σ b, P b
+  let R (a : A) (i : C) := a.1 = i.1 ∧ ↑a.2 ∈ ball (i.2 : EuclideanPlane) r
+  obtain ⟨pointClass, hcap⟩ : ∃ pointClass : A → Option C, ∀ a i, pointClass a = some i ↔ R a i := by
     have uniq : ∀ a i i', R a i → R a i' → i = i' := by
       rintro ⟨b, v⟩ ⟨c, p, hp⟩ ⟨c', q, hq⟩ ⟨rfl, h⟩ ⟨rfl, h'⟩
       rw [mem_ball] at h h'
@@ -686,28 +684,29 @@ theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
     split_ifs with h
     · exact Option.some_inj.trans ⟨fun e ↦ e ▸ h.choose_spec, fun hi ↦ uniq a _ _ h.choose_spec hi⟩
     · exact ⟨nofun, fun hi ↦ (h ⟨i, hi⟩).elim⟩
-  let pos : (Σ b, V b) → EuclideanPlane := fun a ↦ a.2
-  have hSampleFiberImageEq : ∀ b, pos '' {a | a.1 = b} = V b := fun b ↦ by
+  let pos : A → EuclideanPlane := fun a ↦ a.2
+  have hSampleFiberImageEq b : pos '' {a | a.1 = b} = V b := by
     ext q
-    refine ⟨?_, fun hq ↦ ⟨⟨b, q, hq⟩, rfl, rfl⟩⟩
-    rintro ⟨⟨c, v, h⟩, rfl, rfl⟩
-    exact h
-  have transportSlotNode : ∀ b, {a : Σ b, V b | a.1 = b}.Nonempty := fun b ↦
-    let ⟨v, statusFlagWeight⟩ := hSideCondition b
+    simp [A, pos, Set.mem_image, Sigma.exists]
+  have hpt b (hb : (K b).Subsingleton) : supportSemiperimeter (V b : Set EuclideanPlane) = 0 := by
+    obtain ⟨v, hv⟩ := hV b
+    rw [(hb.anti (hVK b)).eq_singleton_of_mem hv, semiperimeter_singleton]
+  have transportSlotNode : ∀ b, {a : A | a.1 = b}.Nonempty := fun b ↦
+    let ⟨v, statusFlagWeight⟩ := hV b
     ⟨⟨b, v, statusFlagWeight⟩, rfl⟩
-  have hMarkedSampleHasClass : ∀ b, ∀ p (hp : p ∈ P b), pointClass ⟨b, p, hSumResultsCompatible b hp⟩ ≠ none := fun b p hp ↦ by
+  have hMarkedSampleHasClass : ∀ b, ∀ p (hp : p ∈ P b), pointClass ⟨b, p, hPV b hp⟩ ≠ none := fun b p hp ↦ by
     rw [(hcap _ ⟨b, p, hp⟩).2 ⟨rfl, mem_ball_self hr0⟩]
     exact Option.some_ne_none _
-  have hOutsideClassNonempty : ∀ i : Σ b, P b, (outsideClassFiber Sigma.fst pointClass Sigma.fst i).Nonempty := fun i ↦
-    let ⟨q, hq, hqr⟩ := hout i.1 i.2 i.2.2
-    ⟨⟨i.1, q, hq⟩, rfl, fun h ↦ hqr ((hcap _ _).1 h).2⟩
+  have hOutsideClassNonempty : ∀ i : C, (outsideClassFiber Sigma.fst pointClass Sigma.fst i).Nonempty := fun i ↦
+    ⟨⟨i.1, _, mem_union_right _ (mem_image_of_mem _ (mem_attach _ i.2))⟩, rfl,
+      fun h ↦ (ho i.1 i.2 i.2.2).2 ((hcap _ _).1 h).2⟩
   choose k hk using fun b ↦ exists_measurable_support_selector pos (toFinite _) (transportSlotNode b)
   choose x hx using fun i ↦ exists_measurable_support_selector pos (toFinite _) (hOutsideClassNonempty i)
   have hM : PairedSupportSelectors Sigma.fst pos pointClass Sigma.fst k x :=
     ⟨fun a i h ↦ ((hcap a i).1 h).1, hk, hx⟩
   letI : Fintype (Pair Sigma.fst pointClass Sigma.fst) := Subtype.fintype _
   refine ⟨{
-      A := Σ b, V b, C := Σ b, P b, J := Pair Sigma.fst pointClass Sigma.fst,
+      A := A, C := C, J := Pair Sigma.fst pointClass Sigma.fst,
       node := Sigma.fst, pos, pointClass, classNode := Sigma.fst, tagKey := Pair.tagKey,
       transportClass := Pair.profilePairingBudget, valuationMonomial := fun j ↦ pos j.outsideEndpoint, γ := fun j ↦ j.divisorPairWeight pos k x,
       pt := fun b ↦ decide (K b).Subsingleton },
@@ -715,10 +714,8 @@ theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
       decide_eq_false fun hs ↦ ne_empty_of_mem i.2.2 (hSingletonSamplesEmpty _ hs), fun b hb ↦ ?_,
       fun j ↦ subset_convexHull ℝ _ ⟨j.outsideEndpoint, j.2.2.1.trans (hM.pair_source_node_eq_class_node j).symm, rfl⟩, fun j ↦ ?_,
       fun j ↦ ?_, fun i ↦ ?_, fun t _ ↦ hM.windowLogLinearForm t, fun i ↦ ?_, ?_,
-      fun b ↦ ?_⟩, fun b ↦ ⟨(coe_subset.2 (hSumSubspaceGenerated b)).trans (hSampleFiberImageEq b).ge, (hSampleFiberImageEq b).le.trans (hVK b)⟩⟩
-  · obtain ⟨v, statusFlagWeight⟩ := hSideCondition b
-    dsimp only [ConvexTensorNodeData.fiberPositions, nodeFiberImage]
-    rw [hSampleFiberImageEq, ((of_decide_eq_true hb).anti (hVK b)).eq_singleton_of_mem statusFlagWeight, semiperimeter_singleton]
+      fun b ↦ ?_⟩, fun b ↦ ⟨(coe_subset.2 (fun x hx ↦ by simp [V, hx])).trans (hSampleFiberImageEq b).ge, (hSampleFiberImageEq b).le.trans (hVK b)⟩⟩
+  · simpa only [ConvexTensorNodeData.fiberPositions, nodeFiberImage, hSampleFiberImageEq] using hpt b (of_decide_eq_true hb)
   · exact dist_pos.2 fun he ↦ j.2.2.2 ((hcap _ _).2 ⟨j.2.2.1, (show (j.1.2.1.2 : EuclideanPlane) = j.1.2.2.2 from he) ▸ ((hcap _ _).1 j.2.1).2⟩)
   · unfold Pair.divisorPairWeight Pair.maskedProjectionGap
     refine div_nonneg (intervalIntegral.integral_nonneg (by positivity) fun θ _ ↦
@@ -729,7 +726,8 @@ theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
     rw [hM.sum_weighted_values_eq_sum_fibers i, hSampleFiberImageEq]
     refine le_trans ?_ (sub_le_sub_left (semiperimeter_mono ?_
       ((hK i.1).2.1.isBounded.subset (diff_subset (t := ball (i.2 : EuclideanPlane) r)))) _)
-    · linarith [hMoveCoordEq i.1, profile_gap_bounds i.1 i.2 i.2.2]
+    · linarith [profile_gap_bounds i.1 i.2 i.2.2,
+        (hNε i.1).trans (semiperimeter_mono (coe_subset.2 (hNV i.1)) (toFinite _).isBounded)]
     · rintro _ ⟨⟨c, v, statusFlagWeight⟩, ⟨rfl, hc⟩, rfl⟩
       exact ⟨hVK _ statusFlagWeight, fun hb ↦ hc ((hcap _ _).2 ⟨rfl, hb⟩)⟩
   · dsimp only [ConvexTensorNodeData.cellGradeComplement, ConvexTensorNodeData.fiberPositions, ConvexTensorNodeData.classTransportWeight, nodeFiberImage]
@@ -743,19 +741,19 @@ theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
         ?_).trans (by rw [semiperimeter_singleton, zero_add])
       rintro _ ⟨a, ha, rfl⟩
       exact ⟨_, rfl, (mem_ball.1 ((hcap a i).1 ha).2).le⟩
-    · simp [mul_assoc]
+    · simp [C, mul_assoc]
   · dsimp only [ConvexTensorNodeData.fiberPositions, nodeFiberImage]
     rw [hSampleFiberImageEq]
     by_cases hs : (K b).Subsingleton
-    · obtain ⟨v, statusFlagWeight⟩ := hSideCondition b
+    · obtain ⟨v, statusFlagWeight⟩ := hV b
       refine ⟨⟨⟨b, v, statusFlagWeight⟩, rfl, Or.inr (decide_eq_true hs)⟩, ?_⟩
-      rw [(hs.anti (hVK b)).eq_singleton_of_mem statusFlagWeight, semiperimeter_singleton]
+      rw [hpt b hs]
       exact le_trans (by linarith) (semiperimeter_nonneg (toFinite _).isBounded)
     · obtain ⟨⟨p, hp⟩, hSampleCapturesPerimeter⟩ := hNonsingletonSamplesCapturePerimeter b hs
-      refine ⟨⟨⟨b, p, hSumResultsCompatible b hp⟩, rfl, Or.inl (hMarkedSampleHasClass b p hp)⟩,
+      refine ⟨⟨⟨b, p, hPV b hp⟩, rfl, Or.inl (hMarkedSampleHasClass b p hp)⟩,
         le_trans ?_ (semiperimeter_mono (K := P b) (fun q hq ↦ ?_) (toFinite _).isBounded)⟩
       · linarith [semiperimeter_mono (hVK b) (hK b).2.1.isBounded]
-      · exact ⟨⟨b, q, hSumResultsCompatible b hq⟩, ⟨rfl, Or.inl (hMarkedSampleHasClass b q hq)⟩, rfl⟩
+      · exact ⟨⟨b, q, hPV b hq⟩, ⟨rfl, Or.inl (hMarkedSampleHasClass b q hq)⟩, rfl⟩
 end
 
 section
@@ -817,26 +815,17 @@ def unitStep (p : Prop) : ℚ := if p then 1 else 0
 section ind
 variable {p q : Prop}
 
-theorem prop_indicator_eq_one_of (h : p) : unitStep p = 1 := if_pos h
-theorem prop_indicator_eq_zero_of_not (h : ¬p) : unitStep p = 0 := if_neg h
-@[simp] theorem prop_indicator_true_eq_one : unitStep True = 1 := prop_indicator_eq_one_of trivial
-@[simp] theorem prop_indicator_false_eq_zero : unitStep False = 0 := prop_indicator_eq_zero_of_not not_false
-theorem prop_indicator_congr_iff (h : p ↔ q) : unitStep p = unitStep q := propext h ▸ rfl
-theorem indicator_rat_eq_ite [Decidable p] : unitStep p = if p then 1 else 0 := by
-  unfold unitStep; congr
-theorem prop_of_indicator_rat_ne_zero (h : unitStep p ≠ 0) : p := by simpa [unitStep] using h
+@[simp] theorem prop_indicator_true_eq_one : unitStep True = 1 := ite_eq_left trivial
+@[simp] theorem prop_indicator_false_eq_zero : unitStep False = 0 := ite_eq_right not_false
 
-theorem indicator_and_eq_mul : unitStep (p ∧ q) = unitStep p * unitStep q := by
-  unfold unitStep; split_ifs <;> simp_all
+theorem indicator_and_eq_mul : unitStep (p ∧ q) = unitStep p * unitStep q :=
+  (ValuationConstructions.prop_indicator_mul (K := ℚ) p q).symm
 
-theorem prod_prop_indicator {ι : Type} [Fintype ι] (r : ι → Prop) : ∏ i, unitStep (r i) = unitStep (∀ i, r i) := by
-  unfold unitStep; split_ifs <;> simp_all [prod_ite_zero]
+theorem prod_prop_indicator {ι : Type} [Fintype ι] (r : ι → Prop) : ∏ i, unitStep (r i) = unitStep (∀ i, r i) :=
+  ValuationConstructions.prod_prop_indicator r
 
-theorem sum_indicator_eq_left_mul {ι : Type} [Fintype ι] (a : ι) (g : ι → ℚ) : ∑ i, unitStep (i = a) * g i = g a := by
-  classical simp [unitStep]
-
-theorem sum_indicator_eq_right_mul {ι : Type} [Fintype ι] (a : ι) (g : ι → ℚ) : ∑ i, unitStep (a = i) * g i = g a := by
-  classical simp [unitStep]
+private theorem ite_eq_unitStep_mul [Decidable p] (a : ℚ) : (if p then a else 0) = unitStep p * a := by
+  simp [unitStep, ite_mul]
 
 end ind
 
@@ -854,30 +843,24 @@ omit [Fintype H]
 variable [Fintype Y] {S : H → Prop} {f' : H → Y' → ℚ} {f : H → Y → ℚ}
 
 theorem Loc.joinVal {τ : Type} [Fintype τ] (a : Y' → τ → ℚ) (r : Y' → τ → Y)
-    (h : ∀ h, S h → ∀ y', f' h y' = ∑ i, a y' i * f h (r y' i)) : Loc S f' f :=
-  ⟨fun y' y ↦ ∑ i, unitStep (y = r y' i) * a y' i, fun k hk y' ↦ by
-    simp only [h k hk y', sum_mul, mul_assoc]; rw [sum_comm]; simp [sum_indicator_eq_left_mul]⟩
-
-theorem Loc.subst (a : Y' → ℚ) (r : Y' → Y) (h : ∀ h, S h → ∀ y', f' h y' = a y' * f h (r y')) :
-    Loc S f' f :=
-  Loc.joinVal (τ := Unit) (Function.const _ ∘ a) (Function.const _ ∘ r) (by simpa)
+    (h : ∀ h, S h → ∀ y', f' h y' = ∑ i, a y' i * f h (r y' i)) : Loc S f' f := by
+  classical
+  exact ⟨fun y' y ↦ ∑ i, unitStep (y = r y' i) * a y' i, fun k hk y' ↦ by
+    simp_rw [h k hk y', sum_mul, mul_assoc]
+    rw [sum_comm]
+    simp [unitStep, ite_mul]⟩
 
 theorem Loc.local_map_of_coordinate_reindex (r : Y' → Y) (h : ∀ h, S h → ∀ y', f' h y' = f h (r y')) : Loc S f' f :=
-  Loc.subst (fun _ ↦ 1) r (by simpa)
-
-/-- Extracts the local key from the shared labels or uses key indicators to realize a local coefficient map. -/
-theorem Loc.slotKey {Φ : Type} [Fintype Φ] (φ : H → Φ) (σ : Φ → Y) (G : Y' → Φ → ℚ)
-    (hf : ∀ h, S h → ∀ k, f h (σ k) = unitStep (k = φ h))
-    (hf' : ∀ h, S h → ∀ y', f' h y' = G y' (φ h)) : Loc S f' f :=
-  Loc.joinVal G (fun _ ↦ σ) fun k hk y' ↦ by classical simp [hf k hk, hf' k hk, unitStep]
+  ⟨fun y' y ↦ unitStep (y = r y'), fun k hk y' ↦ (h k hk y').trans (ValuationConstructions.sum_indicator_eq_right_apply _ _).symm⟩
 
 /-- A coefficient family constant on equivalence classes is obtained by a local map from the corresponding class indicators. -/
-theorem Loc.local_map_of_equiv_class_indicator {R : Y → Y → Prop} (hR : Equivalence R) (φ : H → Y) (G : Y → Y' → ℚ)
-    (hG : ∀ a b, R a b → G a = G b) (hf : ∀ h, S h → ∀ y, f h y = unitStep (R y (φ h)))
+theorem Loc.local_map_of_equiv_class_indicator (R : Setoid Y) (φ : H → Y) (G : Y → Y' → ℚ)
+    (hG : ∀ a b, R.r a b → G a = G b) (hf : ∀ h, S h → ∀ y, f h y = unitStep (R.r y (φ h)))
     (hf' : ∀ h, S h → ∀ y', f' h y' = G (φ h) y') : Loc S f' f := by
   classical
-  exact Loc.slotKey (Quotient.mk ⟨R, hR⟩ ∘ φ) Quotient.out (fun y' k ↦ k.lift (G · y') fun a b hab ↦ congrFun (hG a b hab) y')
-    (fun h hh k ↦ (hf h hh _).trans (prop_indicator_congr_iff (Quotient.eq_mk_iff_out (s := ⟨R, hR⟩)).symm)) hf'
+  refine Loc.joinVal (fun y' (k : Quotient R) ↦ k.lift (G · y') fun a b hab ↦ congrFun (hG a b hab) y')
+    (fun _ ↦ Quotient.out) fun h hh y' ↦ ?_
+  simp [hf h hh, ← Quotient.eq_mk_iff_out (s := R), hf' h hh, unitStep]
 
 end loc
 
@@ -891,18 +874,18 @@ theorem resolution_of_latent_local_maps [∀ p, Fintype (X p)] {c' : H' → ℚ}
   simp only [applyLocalMatrices, HasMatchedSlot, mul_sum]
   rw [sum_comm]
   refine Fintype.sum_equiv e _ _ fun h ↦ ?_
+  rw [← hc]
   by_cases h0 : c' h = 0
-  · simp [← hc, h0]
-  · rw [← hc]
-    simp only [hL _ h h0, prod_univ_sum, Fintype.piFinset_univ, mul_sum, prod_mul_distrib]
-    exact sum_congr rfl fun _ _ ↦ mul_left_comm _ _ _
+  · simp [h0]
+  simp [hL _ h h0, Fintype.prod_sum, mul_sum, prod_mul_distrib, mul_left_comm]
 
 omit [DecidableEq P] in
 theorem latent_sum_mul_eq_prod_sum (c : H → ℚ) (f : ∀ p, H → X p → ℚ) (c' : H' → ℚ) (f' : ∀ p, H' → X' p → ℚ) :
     tensorProductLocalFactorization (HasMatchedSlot c f) (HasMatchedSlot c' f') =
       HasMatchedSlot (fun h : H × H' ↦ c h.1 * c' h.2) fun p h x ↦ f p h.1 x.1 * f' p h.2 x.2 := by
-  funext z
-  simp only [tensorProductLocalFactorization, HasMatchedSlot, sum_mul_sum, Fintype.sum_prod_type, prod_mul_distrib, mul_assoc, mul_comm, mul_left_comm]
+  ext x
+  simp [tensorProductLocalFactorization, HasMatchedSlot, sum_mul_sum, Fintype.sum_prod_type,
+    prod_mul_distrib, mul_mul_mul_comm]
 
 omit [DecidableEq P] in
 theorem tensor_prod_latent_sums {ι : Type} [Fintype ι] [DecidableEq ι] {H : ι → Type} [∀ i, Fintype (H i)]
@@ -910,20 +893,18 @@ theorem tensor_prod_latent_sums {ι : Type} [Fintype ι] [DecidableEq ι] {H : �
     tensorFamilyProd (fun i ↦ HasMatchedSlot (fun _ ↦ 1) (f i)) =
       HasMatchedSlot (fun _ : ∀ i, H i ↦ 1) fun p h (x : ∀ i, X i p) ↦ ∏ i, f i p (h i) (x i) := by
   funext z
-  simp only [tensorFamilyProd, HasMatchedSlot, one_mul, prod_univ_sum, Fintype.piFinset_univ]
+  simp only [tensorFamilyProd, HasMatchedSlot, one_mul, Fintype.prod_sum]
   exact sum_congr rfl fun _ _ ↦ prod_comm
 
 omit [Fintype P] in
 theorem flat_growth_eq_image_semiperimeter (F : Flat) (y : P → EuclideanPlane) (S : Finset P) :
     F.g (fun v : S ↦ y v) = supportSemiperimeter (y '' S) := by
-  rcases S.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
-  · rw [TensorValuation.g, F.val_eq_zero_of_constant_placement, zero_div, coe_empty, Set.image_empty]
-    · exact le_antisymm (semiperimeter_nonneg Bornology.isBounded_empty)
-        ((semiperimeter_mono (Set.empty_subset {0}) Bornology.isBounded_singleton).trans_eq (semiperimeter_singleton 0))
-    · intro u; simpa using u.2
-  · haveI : Nonempty S := ⟨⟨a, ha⟩⟩
-    rw [F.flat_growth_eq_perimeter, family_perimeter_eq_semiperimeter]
-    congr 1; ext; simp
+  classical
+  rw [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter]
+  congr 1
+  ext
+  simp
+
 
 /-- Forms a copy tensor by summing over a shared label required to agree with the coordinates on the chosen subset. -/
 def copyOnSubsetTensor (A : Type) [Fintype A] (S : Finset P) : (P → A) → ℚ :=
@@ -938,9 +919,7 @@ theorem exists_smul_subset_copy_eq {A : Type} [Fintype A] [DecidableEq A] [Nonem
     simp [copyOnSubsetTensor, HasMatchedSlot, equalityTensor]
   · refine ⟨1, one_ne_zero, funext fun x ↦ ?_⟩
     simp only [copyOnSubsetTensor, HasMatchedSlot, one_mul, prod_prop_indicator, one_smul]
-    rw [Fintype.sum_eq_single (x u) fun l hl ↦ prop_indicator_eq_zero_of_not fun h ↦ hl (h u hu).symm]
-    exact (prop_indicator_congr_iff ⟨fun h a ha b hb ↦ (h a ha).trans (h b hb).symm,
-      fun h p hp ↦ h p hp u hu⟩).trans indicator_rat_eq_ite
+    rw [Fintype.sum_eq_single (x u)] <;> grind [equalityTensor, unitStep]
 
 theorem subset_copy_tensor_ne_zero {A : Type} [Fintype A] [Nonempty A] (S : Finset P) : copyOnSubsetTensor A S ≠ 0 := by
   classical
@@ -959,13 +938,8 @@ def HasEuclideanLineProfile {N : Type} {L : N → Type} (S : N → Finset P) (p 
 
 omit [Fintype P] [DecidableEq P] in
 theorem equivalence_subset_label_agreement {N : Type} {L : N → Type} (S : N → Finset P) (p : P) :
-    Equivalence (HasEuclideanLineProfile (L := L) S p) :=
-  ⟨fun _ _ _ ↦ rfl, fun h n hn ↦ (h n hn).symm, fun h h' n hn ↦ (h n hn).trans (h' n hn)⟩
-
-theorem equivalence_prod_rel {R : Y → Y → Prop} {R' : Y' → Y' → Prop} (h : Equivalence R)
-    (h' : Equivalence R') : Equivalence fun a b : Y × Y' ↦ R a.1 b.1 ∧ R' a.2 b.2 :=
-  ⟨fun _ ↦ ⟨h.refl _, h'.refl _⟩, fun e ↦ ⟨h.symm e.1, h'.symm e.2⟩,
-    fun e e' ↦ ⟨h.trans e.1 e'.1, h'.trans e.2 e'.2⟩⟩
+    Equivalence (HasEuclideanLineProfile (L := L) S p) := by
+  constructor <;> unfold HasEuclideanLineProfile <;> grind
 
 section budget_y_lower_bound
 variable {N : Type} [Fintype N] [DecidableEq N] (L : N → Type) [∀ n, Fintype (L n)]
@@ -975,8 +949,8 @@ def budget_y_lower_bound : (P → ∀ n, L n) → ℚ := HasMatchedSlot (fun _ :
 
 omit [DecidableEq P] in
 theorem multicopy_tensor_eq_prod : budget_y_lower_bound L S = tensorFamilyProd (X := fun n (_ : P) ↦ L n) fun n ↦ copyOnSubsetTensor (L n) (S n) := by
-  refine Eq.trans ?_ (tensor_prod_latent_sums fun n p (l x : L n) ↦ unitStep (p ∈ S n → x = l)).symm
-  simp only [budget_y_lower_bound, HasEuclideanLineProfile, prod_prop_indicator]
+  simpa only [budget_y_lower_bound, HasEuclideanLineProfile, copyOnSubsetTensor, prod_prop_indicator] using
+    (tensor_prod_latent_sums fun n p (l x : L n) ↦ unitStep (p ∈ S n → x = l)).symm
 
 variable [∀ n, Nonempty (L n)]
 
@@ -1014,12 +988,6 @@ theorem slot_not_in_empty_classes (q : Q D) : ¬IsSlotInClasses ∅ q := by simp
 theorem slot_in_insert_classes_iff {H : Finset D.C} {i : D.C} {q : Q D} :
     IsSlotInClasses (insert i H) q ↔ augmentedSlotClass D q = some i ∨ IsSlotInClasses H q := by simp [IsSlotInClasses]
 
-theorem slot_in_singleton_class_iff {i : D.C} {q : Q D} : IsSlotInClasses {i} q ↔ augmentedSlotClass D q = some i := by simp [IsSlotInClasses]
-
-theorem slot_not_in_classes_of_class_not_mem {H : Finset D.C} {i : D.C} (hi : i ∉ H) {q : Q D}
-    (hq : augmentedSlotClass D q = some i) :
-    ¬IsSlotInClasses H q := fun ⟨_, hi', h⟩ ↦ hi (by rwa [Option.some.inj (hq.symm.trans h)])
-
 section good
 variable [Fintype B] [DecidableEq B] {ε γ₀ : ℝ} (hD : D.IsDiscriminantCoprimePrime ε γ₀)
 include hD
@@ -1028,11 +996,6 @@ omit [Fintype B] in
 theorem node_eq_class_node_of_slot_class {i : D.C} : ∀ {q : Q D}, augmentedSlotClass D q = some i → countTermClass D q = D.classNode i := by
   rintro (a | j | j) h
   exacts [hD.class_node_compatibility a i h, hD.class_node_compatibility _ _ ((hD.source_class_eq_transport_class j).trans h), nomatch h]
-
-omit [Fintype B] in
-theorem slot_not_active_of_class_not_mem {H : Finset D.C} {i : D.C} (hi : i ∉ H) {q : Q D}
-    (hq : augmentedSlotClass D q = some i) : ¬IsDerivableSubspace H q :=
-  fun h ↦ h.elim (slot_not_in_classes_of_class_not_mem hi hq) fun h ↦ by simp [node_eq_class_node_of_slot_class hD hq, hD.class_node_is_nonpoint] at h
 
 end good
 
@@ -1057,28 +1020,20 @@ open Classical in
 def wrappedSlotIndex (a : Prop) (q : Q D) (k x : SlotLabelPair t) (o : IteratedAugmentedIndex t) : ℚ :=
   if a then post t q k o else unitStep (x = k)
 
-theorem wrapped_slot_eq_post_of_active {a : Prop} (h : a) (q : Q D) (k x : SlotLabelPair t) (o : IteratedAugmentedIndex t) :
-    wrappedSlotIndex t a q k x o = post t q k o := if_pos h
-
-theorem wrapped_slot_eq_indicator_of_inactive {a : Prop} (h : ¬a) (q : Q D) (k x : SlotLabelPair t) (o : IteratedAugmentedIndex t) :
-    wrappedSlotIndex t a q k x o = unitStep (x = k) := if_neg h
-
 def allocateSlots (a : Prop) (q : Q D) (ι₀ : Z₀) (k x : Z₀ → SlotLabelPair t) (o : IteratedAugmentedIndex t) : ℚ :=
   wrappedSlotIndex t a q (k ι₀) (x ι₀) o * unitStep (∀ ι, ι ≠ ι₀ → x ι = k ι)
 
 theorem allocate_slots_eq_indicator_of_inactive {a : Prop} (h : ¬a) (q : Q D) (ι₀ : Z₀) (k x : Z₀ → SlotLabelPair t) (o : IteratedAugmentedIndex t) :
     allocateSlots t a q ι₀ k x o = unitStep (x = k) := by
-  unfold allocateSlots
-  rw [wrapped_slot_eq_indicator_of_inactive t h, ← indicator_and_eq_mul]
-  exact prop_indicator_congr_iff ⟨fun ⟨h0, h1⟩ ↦ funext fun ι ↦ (eq_or_ne ι ι₀).elim (· ▸ h0) (h1 ι),
-    fun e ↦ by subst e; simp⟩
+  rw [allocateSlots, wrappedSlotIndex, if_neg h, ← indicator_and_eq_mul]
+  exact ValuationConstructions.prop_indicator_congr_iff ((and_forall_ne ι₀).trans funext_iff.symm)
+
 
 /-- Assigns a local factor using the slot's shared key and class status, with unit factors on original coordinates. -/
 def indicatorTensorFactor (V : Type) (H : Finset D.C) : V ⊕ Q D → SharedLabelAssignment t → SlotLabelPair t × IteratedAugmentedIndex t → ℚ :=
   Sum.elim (fun _ _ _ ↦ 1) fun q e x ↦ wrappedSlotIndex t (IsSlotInClasses H q) q (slotKey t q e) x.1 x.2
 
-def indicatorTensor [Fintype B] [DecidableEq B] (V : Type) [Fintype V] (H : Finset D.C) :
-    (V ⊕ Q D → SlotLabelPair t × IteratedAugmentedIndex t) → ℚ :=
+def indicatorTensor [Fintype B] [DecidableEq B] (V : Type) [Fintype V] (H : Finset D.C) :=
   HasMatchedSlot (fun _ ↦ 1) (indicatorTensorFactor t V H)
 
 section swap
@@ -1093,50 +1048,29 @@ def coordinateSwapAutomorphism (e : SharedLabelAssignment t × (Z₀ → SharedL
 theorem swap_slot_assignments_involutive (e : SharedLabelAssignment t × (Z₀ → SharedLabelAssignment t)) : coordinateSwapAutomorphism t c (coordinateSwapAutomorphism t c e) = e := by
   ext <;> simp only [coordinateSwapAutomorphism] <;> unfold Option.elim <;> split <;> simp_all
 
-theorem slot_key_swap_main (e : SharedLabelAssignment t × (Z₀ → SharedLabelAssignment t)) (q : Q D) :
-    slotKey t q (coordinateSwapAutomorphism t c e).1 = (c (countTermClass D q)).elim (slotKey t q e.1) fun ι ↦ slotKey t q (e.2 ι) := by
-  cases h : c (countTermClass D q) <;> rcases q with a | j | j <;> simp_all [slotKey, coordinateSwapAutomorphism, countTermClass]
-
-theorem slot_key_swap_aux (e : SharedLabelAssignment t × (Z₀ → SharedLabelAssignment t)) (q : Q D) (ι : Z₀) :
-    slotKey t q ((coordinateSwapAutomorphism t c e).2 ι) =
-      if c (countTermClass D q) = some ι then slotKey t q e.1 else slotKey t q (e.2 ι) := by
-  by_cases h : c (countTermClass D q) = some ι <;> rcases q with a | j | j <;> simp_all [slotKey, coordinateSwapAutomorphism, countTermClass]
-
-theorem slot_keys_swap_of_some (e : SharedLabelAssignment t × (Z₀ → SharedLabelAssignment t)) (q : Q D) {ι : Z₀} (h : c (countTermClass D q) = some ι) :
-    (fun ι' ↦ slotKey t q ((coordinateSwapAutomorphism t c e).2 ι')) =
-      Function.update (fun ι' ↦ slotKey t q (e.2 ι')) ι (slotKey t q e.1) := by
-  funext i
-  rw [slot_key_swap_aux, h, Function.update_apply]
-  split_ifs <;> simp_all
-
-theorem slot_keys_unchanged_of_swap_none (e : SharedLabelAssignment t × (Z₀ → SharedLabelAssignment t)) (q : Q D) (h : c (countTermClass D q) = none) :
-    (fun ι' ↦ slotKey t q ((coordinateSwapAutomorphism t c e).2 ι')) = fun ι' ↦ slotKey t q (e.2 ι') := by
-  simp [slot_key_swap_aux, h]
+private theorem slot_key_swap (e : SharedLabelAssignment t × (Z₀ → SharedLabelAssignment t)) (q : Q D) :
+    (slotKey t q (coordinateSwapAutomorphism t c e).1 = (c (countTermClass D q)).elim (slotKey t q e.1) fun ι ↦ slotKey t q (e.2 ι)) ∧
+    ((fun j ↦ slotKey t q ((coordinateSwapAutomorphism t c e).2 j)) =
+      (c (countTermClass D q)).elim (fun j ↦ slotKey t q (e.2 j))
+        (fun i ↦ Function.update (fun j ↦ slotKey t q (e.2 j)) i (slotKey t q e.1))) := by
+  cases h : c (countTermClass D q) <;> rcases q with a | k | k <;>
+    simp_all [slotKey, coordinateSwapAutomorphism, countTermClass, funext_iff, Function.update_apply] <;>
+    intro j <;> split <;> simp_all [eq_comm]
 
 /-- Exchanges the designated blockwise shared assignments with their selected copies and reorders the accompanying factors. -/
 def swapSlotAssignmentsEquiv {G : Type} (c : G → B → Option Z₀) :
     (G × (Z₀ → SharedLabelAssignment t)) × SharedLabelAssignment t ≃ SharedLabelAssignment t × G × (Z₀ → SharedLabelAssignment t) where
-  toFun h := ((coordinateSwapAutomorphism t (c h.1.1) (h.2, h.1.2)).1, h.1.1, (coordinateSwapAutomorphism t (c h.1.1) (h.2, h.1.2)).2)
-  invFun h := ((h.2.1, (coordinateSwapAutomorphism t (c h.2.1) (h.1, h.2.2)).2), (coordinateSwapAutomorphism t (c h.2.1) (h.1, h.2.2)).1)
+  toFun h :=
+    let z := coordinateSwapAutomorphism t (c h.1.1) (h.2, h.1.2)
+    (z.1, h.1.1, z.2)
+  invFun h :=
+    let z := coordinateSwapAutomorphism t (c h.2.1) (h.1, h.2.2)
+    ((h.2.1, z.2), z.1)
   left_inv h := by simp only [Prod.mk.eta, swap_slot_assignments_involutive]
   right_inv h := by simp only [Prod.mk.eta, swap_slot_assignments_involutive]
 
-theorem indicator_update_eq_mul (x k : Z₀ → SlotLabelPair t) (ι : Z₀) (y : SlotLabelPair t) :
-    unitStep (Function.update x ι y = k) = unitStep (y = k ι) * unitStep (∀ ι', ι' ≠ ι → x ι' = k ι') := by
-  rw [Function.update_eq_iff, indicator_and_eq_mul]
-
 open Function in
-theorem indicator_update_eq_off_index (x k : Z₀ → SlotLabelPair t) (ι : Z₀) (y l : SlotLabelPair t) :
-    unitStep (∀ ι', ι' ≠ ι → update x ι y ι' = update k ι l ι') =
-      unitStep (∀ ι', ι' ≠ ι → x ι' = k ι') := by
-  simp +contextual [update_apply]
-
 open Function in
-theorem indicator_update_both_eq_mul (x k : Z₀ → SlotLabelPair t) (ι : Z₀) (y l : SlotLabelPair t) :
-    unitStep (update x ι y = update k ι l) =
-      unitStep (y = l) * unitStep (∀ ι', ι' ≠ ι → x ι' = k ι') := by
-  simp +contextual [indicator_update_eq_mul, update_apply]
-
 open Function in
 theorem allocate_slots_update_off_index (a : Prop) (q : Q D) {ι₀ ι : Z₀} (h : ι₀ ≠ ι) (k x : Z₀ → SlotLabelPair t)
     (y l : SlotLabelPair t) (o : IteratedAugmentedIndex t) :
@@ -1145,12 +1079,8 @@ theorem allocate_slots_update_off_index (a : Prop) (q : Q D) {ι₀ ι : Z₀} (
   simp only [allocateSlots, update_of_ne h]
   rw [mul_left_comm, mul_assoc]
   congr 1
-  rw [← indicator_and_eq_mul, ← indicator_and_eq_mul]
-  refine prop_indicator_congr_iff ⟨fun ⟨h1, h2⟩ ↦ ⟨fun i h' ↦ ?_, by simpa using h2 ι h.symm⟩,
-    fun ⟨h1, h2⟩ ↦ ⟨h1 ι h.symm, fun i h' ↦ by simp [update_apply, h1 i h', h2]⟩⟩
-  rcases eq_or_ne i ι with rfl | h''
-  · exact h1
-  · simpa [update_of_ne h''] using h2 i h'
+  simp only [← indicator_and_eq_mul, update_apply]
+  exact ValuationConstructions.prop_indicator_congr_iff (by grind)
 
 end swap
 
@@ -1187,8 +1117,7 @@ variable [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] [∀ v, Fintype (X�
   [DecidableEq Z₀] [Fintype W₀]
 
 /-- Sums the product of original tensor weights and local slot factors after processing the designated classes. -/
-def partialTransportTensor (s : B → Finset Z₀) (H : Finset D.C) :
-    (∀ p, projectiveFiberConstruction (fun v ↦ X v × X₀ v) (fun _ : Q D ↦ DigitSampleSpace Z₀ W₀ t) p) → ℚ :=
+def partialTransportTensor (s : B → Finset Z₀) (H : Finset D.C) :=
   HasMatchedSlot (wt t T T₀ s) (slotExpansionFactor t (IsDerivableSubspace H) (IsSlotInClasses H) fun q z ↦ z (countTermClass D q))
 end
 
@@ -1213,31 +1142,19 @@ variable [Fintype V] {r r' : Q D → Prop}
   simp [selectedSlotFinset]
 
 theorem slot_finset_mono (h : ∀ q, r q → r' q) : selectedSlotFinset V r ⊆ selectedSlotFinset V r' := by
-  rintro (v | q) hp <;> simp at hp ⊢
-  exact h q hp
+  rintro (v | q) <;> simp +contextual [h]
 
 theorem augmented_positions_image_slot_finset (y : V → EuclideanPlane) : D.augmentedPositions y '' (selectedSlotFinset V r : Finset _) = augmentedSlotPosition D '' {q | r q} := by
   ext x
-  constructor
-  · rintro ⟨v | q, hp, rfl⟩ <;> simp at hp
-    exact ⟨q, hp, rfl⟩
-  · rintro ⟨q, hq, rfl⟩
-    exact ⟨.inr q, by simpa, rfl⟩
+  simp [Set.mem_image, Sum.exists, ConvexTensorNodeData.augmentedPositions, augmentedSlotPosition]
 
-theorem bounded_augmented_slot_image (r : Q D → Prop) : Bornology.IsBounded (augmentedSlotPosition D '' {q | r q}) :=
-  (Set.toFinite _).isBounded
-
-theorem bounded_fiber_positions (b : B) : Bornology.IsBounded (D.fiberPositions b) :=
-  ((Set.toFinite _).image _).isBounded
+private theorem finite_fiber_positions (D : ConvexTensorNodeData B) (b : B) : (D.fiberPositions b).Finite :=
+  (Set.toFinite _).image _
 
 theorem sample_slot_image_eq_fiber_positions (b : B) : augmentedSlotPosition D '' {q | q.isLeft ∧ countTermClass D q = b} = D.fiberPositions b := by
   ext x
-  constructor
-  · rintro ⟨a | j, ⟨hl, hn⟩, rfl⟩
-    · exact ⟨a, hn, rfl⟩
-    · cases hl
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨.inl a, ⟨rfl, ha⟩, rfl⟩
+  simp [ConvexTensorNodeData.fiberPositions, nodeFiberImage, Set.mem_image, Sum.exists,
+    countTermClass, augmentedSlotPosition]
 
 theorem transport_slots_semiperimeter (j : D.J) :
     supportSemiperimeter (augmentedSlotPosition D '' {q | q = .inr (.inl j) ∨ q = .inr (.inr j)}) = D.presentationRank j := by
@@ -1245,21 +1162,13 @@ theorem transport_slots_semiperimeter (j : D.J) :
   rw [Set.image_pair, ← Matrix.range_cons_cons_empty _ _ ![], ← family_perimeter_eq_semiperimeter, family_perimeter_two_points]
   rfl
 
-/-- The augmented slots carrying a class have semiperimeter at most that of the original points carrying the class. -/
-theorem class_slot_semiperimeter_le_sample [Fintype B] [DecidableEq B] {ε γ₀ : ℝ} (hD : D.IsDiscriminantCoprimePrime ε γ₀) (i : D.C) :
-    supportSemiperimeter (augmentedSlotPosition D '' {q | augmentedSlotClass D q = some i}) ≤ supportSemiperimeter (D.pos '' {a | D.pointClass a = some i}) := by
-  refine semiperimeter_mono ?_ (Set.toFinite _).isBounded
-  rintro _ ⟨a | j | j, hq, rfl⟩
-  · exact ⟨a, hq, rfl⟩
-  · exact ⟨D.tagKey j, (hD.source_class_eq_transport_class j).trans hq, rfl⟩
-  · cases hq
-
 /-- The semiperimeter of any set of augmented slots in one block is bounded by the block's semiperimeter. -/
 theorem slot_image_semiperimeter_le_fiber [Fintype B] [DecidableEq B] {ε γ₀ : ℝ} (hD : D.IsDiscriminantCoprimePrime ε γ₀) {b : B}
     (h : ∀ q, r q → countTermClass D q = b) :
     supportSemiperimeter (augmentedSlotPosition D '' {q | r q}) ≤ supportSemiperimeter (D.fiberPositions b) := by
-  rw [← semiperimeter_convex_hull (bounded_fiber_positions b)]
-  refine semiperimeter_mono ?_ (isBounded_convexHull.2 (bounded_fiber_positions b))
+  have hb := (finite_fiber_positions D b).isBounded
+  rw [← semiperimeter_convex_hull hb]
+  refine semiperimeter_mono ?_ (isBounded_convexHull.2 hb)
   rintro _ ⟨a | j | j, hq, rfl⟩
   iterate 2 exact subset_convexHull ℝ _ ⟨_, h _ hq, rfl⟩
   obtain rfl : D.transportNode j = b := h _ hq
@@ -1287,25 +1196,18 @@ theorem empty_indicator_dominates_copy_product :
       (indicatorTensor t V ∅) := by
   rw [budget_y_lower_bound, budget_y_lower_bound, latent_sum_mul_eq_prod_sum, indicatorTensor]
   refine resolution_of_latent_local_maps (Equiv.refl _) (fun _ ↦ mul_one 1) fun p ↦ ?_
-  rcases p with v | a | j | j
-  · exact Loc.local_map_of_coordinate_reindex (fun _ ↦ Classical.arbitrary _) fun h _ y ↦ by
+  rcases p with v | q
+  · exact Loc.local_map_of_coordinate_reindex (fun _ ↦ Classical.arbitrary _) fun _ _ _ ↦ by
       simp [HasEuclideanLineProfile, indicatorTensorFactor]
-  · exact Loc.slotKey (slotKey t _) (fun k ↦ (k, Classical.arbitrary _))
-      (fun y k ↦ unitStep (y.1 (D.node a) = k.1)) (fun h _ k ↦ wrapped_slot_eq_indicator_of_inactive t (slot_not_in_empty_classes _) _ _ _ _)
-      fun h _ y ↦ by simp [HasEuclideanLineProfile, slotKey, countTermClass]
-  all_goals
-    exact Loc.slotKey (slotKey t _) (fun k ↦ (k, Classical.arbitrary _))
-      (fun y k ↦ unitStep (y.2 j = k.2)) (fun h _ k ↦ wrapped_slot_eq_indicator_of_inactive t (slot_not_in_empty_classes _) _ _ _ _)
-      fun h _ y ↦ by simp [HasEuclideanLineProfile, slotKey, countTermClass]
-
-theorem empty_indicator_tensor_ne_zero : indicatorTensor t V ∅ ≠ 0 :=
-  (empty_indicator_dominates_copy_product t).target_ne_zero (tensor_mul_ne_zero (multicopy_tensor_ne_zero _ _) (multicopy_tensor_ne_zero _ _))
-
-theorem sum_label_cost_le_empty_indicator_val (F : Flat) (y : V → EuclideanPlane) :
-    ∑ b, t.pad_with_identity b ≤ F.val (placeTensor (indicatorTensor t V ∅) (D.augmentedPositions y)) := by
-  refine Eq.trans_le ?_ (F.transportData (empty_indicator_dominates_copy_product t) _)
-  rw [F.mul _ _ _ (multicopy_tensor_ne_zero _ _) (multicopy_tensor_ne_zero _ _), sum_label_cost_eq]
-  simp only [val_multicopy_tensor_eq_sum, augmented_positions_image_slot_finset, sample_slot_image_eq_fiber_positions, transport_slots_semiperimeter]
+  refine Loc.joinVal (τ := SlotLabelPair t) (fun y k ↦ match q with
+    | .inl a => unitStep (y.1 (D.node a) = k.1)
+    | .inr (.inl j) | .inr (.inr j) => unitStep (y.2 j = k.2))
+    (fun _ k ↦ (k, Classical.arbitrary _)) fun h _ y ↦ ?_
+  rw [Fintype.sum_eq_single (slotKey t q h)]
+  · rcases q with a | j | j <;> simp [HasEuclideanLineProfile, indicatorTensorFactor, wrappedSlotIndex,
+      slot_not_in_empty_classes, slotKey, countTermClass]
+  · intro k hk
+    simp [indicatorTensorFactor, wrappedSlotIndex, slot_not_in_empty_classes, unitStep, hk]
 
 def IsSplitAlongFiltration (H : Finset D.C) : Q D → Prop
   | .inr (.inr j) => D.transportClass j ∈ H
@@ -1313,13 +1215,11 @@ def IsSplitAlongFiltration (H : Finset D.C) : Q D → Prop
 
 /-- Rewrites the local indicator tensor factors by sharing the transport label at the source and applying its coefficient at the target. -/
 def pairedTransportFactor (H : Finset D.C) : V ⊕ Q D → SharedLabelAssignment t × IteratedAugmentedIndex t → SlotLabelPair t × IteratedAugmentedIndex t → ℚ
-  | .inl _, _, _ => 1
-  | .inr (.inl a), h, x => wrappedSlotIndex t (IsSlotInClasses H (.inl a)) (.inl a) (slotKey t (.inl a) h.1) x.1 x.2
   | .inr (.inr (.inl j)), h, x =>
     unitStep (x.2 j = h.2 j) * if D.transportClass j ∈ H then 1 else unitStep (x.1 = slotKey t (.inr (.inl j)) h.1)
   | .inr (.inr (.inr j)), h, x => unitStep (x.1 = slotKey t (.inr (.inr j)) h.1) *
     if D.transportClass j ∈ H then t.η j (h.1.1 (D.transportNode j)) (h.2 j) (h.1.2 j) else 1
-
+  | p, h, x => indicatorTensorFactor t V H p h.1 x
 
 theorem indicator_tensor_eq_paired_factor_sum (H : Finset D.C) : indicatorTensor t V H = HasMatchedSlot (fun _ ↦ 1) (pairedTransportFactor t H) := by
   funext x
@@ -1328,17 +1228,12 @@ theorem indicator_tensor_eq_paired_factor_sum (H : Finset D.C) : indicatorTensor
   rw [Fintype.sum_eq_single fun j ↦ (x (.inr (.inr (.inl j)))).2 j]
   · simp only [Fintype.prod_sum_type, ← prod_mul_distrib]
     refine congrArg₂ _ rfl (congrArg₂ _ rfl (prod_congr rfl fun j _ ↦ ?_))
-    dsimp only [indicatorTensorFactor, pairedTransportFactor, Sum.elim_inr]
-    rw [wrapped_slot_eq_indicator_of_inactive t target_slot_not_in_classes]
-    by_cases hj : D.transportClass j ∈ H
-    · rw [wrapped_slot_eq_post_of_active t (source_slot_in_classes_iff.2 hj)]
-      simp [hj, post, slotKey, mul_comm]
-    · rw [wrapped_slot_eq_indicator_of_inactive t (mt source_slot_in_classes_iff.1 hj)]
-      simp [hj]
+    by_cases hj : D.transportClass j ∈ H <;>
+      simp [indicatorTensorFactor, pairedTransportFactor, wrappedSlotIndex, source_slot_in_classes_iff,
+        target_slot_not_in_classes, hj, post, slotKey, mul_comm]
   · intro o ho
     obtain ⟨j, hj⟩ := Function.ne_iff.1 ho
-    exact prod_eq_zero (mem_univ (.inr (.inr (.inl j))))
-      (mul_eq_zero_of_left (prop_indicator_eq_zero_of_not (Ne.symm hj)) _)
+    exact prod_eq_zero (mem_univ (.inr (.inr (.inl j)))) (by simp [pairedTransportFactor, unitStep, Ne.symm hj])
 
 /-- The indicator tensor reduces to a product of shared-label copy tensors supported on the appropriate active and inactive slots. -/
 theorem indicator_tensor_reduces_to_copies (H : Finset D.C) :
@@ -1350,27 +1245,19 @@ theorem indicator_tensor_reduces_to_copies (H : Finset D.C) :
         selectedSlotFinset V fun q : Q D ↦ q = .inr (.inl j) ∨ (D.transportClass j ∈ H ∧ q = .inr (.inr j)))) := by
   rw [indicator_tensor_eq_paired_factor_sum, budget_y_lower_bound, budget_y_lower_bound, budget_y_lower_bound, latent_sum_mul_eq_prod_sum, latent_sum_mul_eq_prod_sum]
   refine resolution_of_latent_local_maps (Equiv.refl _) (fun _ ↦ by simp) fun p ↦ Loc.local_map_of_equiv_class_indicator
-    (equivalence_prod_rel (equivalence_prod_rel (equivalence_subset_label_agreement _ p) (equivalence_subset_label_agreement _ p))
-      (equivalence_subset_label_agreement _ p)) id (pairedTransportFactor t H p) ?_ (fun h _ y ↦ by rw [indicator_and_eq_mul, indicator_and_eq_mul] <;> rfl)
+    (((Setoid.mk _ (equivalence_subset_label_agreement _ p)).prod ⟨_, equivalence_subset_label_agreement _ p⟩).prod
+      ⟨_, equivalence_subset_label_agreement _ p⟩) id (pairedTransportFactor t H p) ?_ (fun h _ y ↦ by
+      simp only [Setoid.r, id_eq, Equiv.refl_apply, indicator_and_eq_mul]; rfl)
     fun _ _ _ ↦ rfl
   rintro a b ⟨⟨h1, h2⟩, h3⟩
   funext x
-  rcases p with v | c | j | j
+  rcases p with v | q
   · rfl
-  · by_cases hA : IsSlotInClasses H (.inl c)
-    · simp only [pairedTransportFactor, wrapped_slot_eq_post_of_active t hA]; rfl
-    · simp only [pairedTransportFactor, slotKey, h1 (D.node c) (inr_mem_slot_finset_iff.2 ⟨hA, rfl⟩)]
-  · have hFirstDerivedBound := h3 j (inr_mem_slot_finset_iff.2 (Or.inl rfl))
-    by_cases hj : D.transportClass j ∈ H
-    · simp only [pairedTransportFactor, if_pos hj, hFirstDerivedBound]
-    · simp only [pairedTransportFactor, if_neg hj, slotKey, hFirstDerivedBound,
-        h1 (D.transportNode j) (inr_mem_slot_finset_iff.2 ⟨mt source_slot_in_classes_iff.1 hj, rfl⟩),
-        h2 j (inr_mem_slot_finset_iff.2 (Or.inr ⟨hj, rfl⟩))]
-  · have e2 := h2 j (inr_mem_slot_finset_iff.2 (Or.inl rfl))
-    by_cases hj : D.transportClass j ∈ H
-    · simp only [pairedTransportFactor, if_pos hj, slotKey, e2, h1 (D.transportNode j) (inr_mem_slot_finset_iff.2 ⟨hj, rfl⟩),
-        h3 j (inr_mem_slot_finset_iff.2 (Or.inr ⟨hj, rfl⟩))]
-    · simp only [pairedTransportFactor, if_neg hj, slotKey, e2]
+  rcases q with c | j | j <;>
+    simp [HasEuclideanLineProfile, IsSplitAlongFiltration, countTermClass, source_slot_in_classes_iff] at h1 h2 h3
+  · by_cases hc : IsSlotInClasses H (.inl c) <;>
+      simp [pairedTransportFactor, indicatorTensorFactor, wrappedSlotIndex, hc, post, slotKey, h1]
+  all_goals by_cases hj : D.transportClass j ∈ H <;> simp [pairedTransportFactor, hj, slotKey, h1, h2, h3]
 
 open Real in
 /-- The indicator tensor valuation is bounded by the copy costs of the surviving slots with a correction for processed transport alphabets. -/
@@ -1380,45 +1267,47 @@ theorem val_indicator_tensor_le_slot_cost (F : Flat) (y : V → EuclideanPlane) 
         ∑ j, D.presentationRank j * log (Fintype.card t.endpointAlphabet) - ∑ j with D.transportClass j ∈ H,
           D.presentationRank j * (log (Fintype.card t.endpointAlphabet) - log (Fintype.card (t.Dc j))) := by
   refine (F.transportData (indicator_tensor_reduces_to_copies t H) _).trans_eq ?_
-  rw [F.mul _ _ _ (tensor_mul_ne_zero (multicopy_tensor_ne_zero _ _) (multicopy_tensor_ne_zero _ _)) (multicopy_tensor_ne_zero _ _),
-    F.mul _ _ _ (multicopy_tensor_ne_zero _ _) (multicopy_tensor_ne_zero _ _), val_multicopy_tensor_eq_sum, val_multicopy_tensor_eq_sum, val_multicopy_tensor_eq_sum, sum_filter,
-    add_assoc, add_sub_assoc, ← sum_sub_distrib, ← sum_add_distrib]
-  simp only [augmented_positions_image_slot_finset]
+  simp (disch := solve_by_elim [tensor_mul_ne_zero, multicopy_tensor_ne_zero]) only
+    [F.mul, val_multicopy_tensor_eq_sum, augmented_positions_image_slot_finset, sum_filter]
+  rw [add_assoc, add_sub_assoc, ← sum_sub_distrib, ← sum_add_distrib]
   congr 1
   refine sum_congr rfl fun j _ ↦ ?_
-  by_cases hj : D.transportClass j ∈ H <;>
-    simp [hj, or_comm, semiperimeter_singleton, transport_slots_semiperimeter] <;> ring
+  split <;> simp_all [or_comm, semiperimeter_singleton, transport_slots_semiperimeter] <;> ring
 
 variable {ε γ₀ : ℝ} (hD : D.IsDiscriminantCoprimePrime ε γ₀)
 include hD
 
-theorem empty_indicator_val_le_label_cost (F : Flat) (y : V → EuclideanPlane) :
-    F.val (placeTensor (indicatorTensor t V ∅) (D.augmentedPositions y)) ≤ ∑ b, t.pad_with_identity b := by
-  refine (val_indicator_tensor_le_slot_cost t F y ∅).trans ?_
-  simp only [sum_label_cost_eq, notMem_empty, filter_false, sum_empty, sub_zero, add_le_add_iff_right]
-  gcongr
-  exact slot_image_semiperimeter_le_fiber hD fun q h ↦ h.2
-
-/-- The surviving slot semiperimeter in a processed class's block is at most the original block semiperimeter minus the class weight. -/
-theorem single_class_slot_perimeter_le (i : D.C) :
-    supportSemiperimeter (augmentedSlotPosition D '' {q | IsSplitAlongFiltration {i} q ∧ countTermClass D q = D.classNode i}) ≤
-      supportSemiperimeter (D.fiberPositions (D.classNode i)) - D.classTransportWeight i := by
-  refine (semiperimeter_mono ?_ ((Set.toFinite _).union (Set.toFinite _)).isBounded).trans (hD.rem i)
-  rintro _ ⟨a | j | j, ⟨hk, hn⟩, rfl⟩
-  · exact Or.inl ⟨a, ⟨hn, fun h ↦ hk ⟨i, mem_singleton_self i, h⟩⟩, rfl⟩
-  · exact Or.inl ⟨D.tagKey j,
-      ⟨hn, fun h ↦ hk ⟨i, mem_singleton_self i, (hD.source_class_eq_transport_class j).symm.trans h⟩⟩, rfl⟩
-  · exact Or.inr ⟨j, mem_singleton.1 hk, rfl⟩
+private theorem empty_indicator_val_eq_label_cost (F : Flat) (y : V → EuclideanPlane) :
+    indicatorTensor t V ∅ ≠ 0 ∧
+      F.val (placeTensor (indicatorTensor t V ∅) (D.augmentedPositions y)) = ∑ b, t.pad_with_identity b := by
+  have hr := empty_indicator_dominates_copy_product (V := V) t
+  refine ⟨hr.target_ne_zero (tensor_mul_ne_zero (multicopy_tensor_ne_zero _ _) (multicopy_tensor_ne_zero _ _)), le_antisymm ?_ ?_⟩
+  · refine (val_indicator_tensor_le_slot_cost t F y ∅).trans ?_
+    simp only [sum_label_cost_eq, notMem_empty, filter_false, sum_empty, sub_zero, add_le_add_iff_right]
+    gcongr
+    exact slot_image_semiperimeter_le_fiber hD fun _ h ↦ h.2
+  · refine Eq.trans_le ?_ (F.transportData hr _)
+    simp (disch := exact multicopy_tensor_ne_zero _ _) only
+      [F.mul, sum_label_cost_eq, val_multicopy_tensor_eq_sum, augmented_positions_image_slot_finset,
+        sample_slot_image_eq_fiber_positions, transport_slots_semiperimeter]
 
 /-- Processing a single class lowers the indicator tensor's valuation bound by its class distance defect. -/
 theorem singleton_indicator_val_le_cost_sub (F : Flat) (y : V → EuclideanPlane) (i : D.C) :
     F.val (placeTensor (indicatorTensor t V {i}) (D.augmentedPositions y)) ≤ ∑ b, t.pad_with_identity b - t.distanceDefect i := by
-  have hL : 0 ≤ Real.log (Fintype.card t.InteractionLabel) := Real.log_natCast_nonneg _
+  have hL := Real.log_natCast_nonneg (Fintype.card t.InteractionLabel)
+  have hs : supportSemiperimeter (augmentedSlotPosition D '' {q | IsSplitAlongFiltration {i} q ∧ countTermClass D q = D.classNode i}) ≤
+      supportSemiperimeter (D.fiberPositions (D.classNode i)) - D.classTransportWeight i := by
+    refine (semiperimeter_mono ?_ ((Set.toFinite _).union (Set.toFinite _)).isBounded).trans (hD.rem i)
+    rintro _ ⟨a | j | j, ⟨hk, hn⟩, rfl⟩
+    · exact Or.inl ⟨a, ⟨hn, fun h ↦ hk ⟨i, mem_singleton_self i, h⟩⟩, rfl⟩
+    · exact Or.inl ⟨D.tagKey j,
+        ⟨hn, fun h ↦ hk ⟨i, mem_singleton_self i, (hD.source_class_eq_transport_class j).symm.trans h⟩⟩, rfl⟩
+    · exact Or.inr ⟨j, mem_singleton.1 hk, rfl⟩
   refine (val_indicator_tensor_le_slot_cost t F y {i}).trans ?_
   rw [sum_label_cost_eq, HasDualOracleFuncs.distanceDefect, ← add_sum_erase _ _ (mem_univ (D.classNode i)),
     ← add_sum_erase _ _ (mem_univ (D.classNode i))]
   simp only [mem_singleton]
-  linarith [mul_le_mul_of_nonneg_right (single_class_slot_perimeter_le hD i) hL,
+  linarith [mul_le_mul_of_nonneg_right hs hL,
     sum_le_sum fun b (_ : b ∈ univ.erase (D.classNode i)) ↦ mul_le_mul_of_nonneg_right
       (slot_image_semiperimeter_le_fiber hD (r := fun q ↦ IsSplitAlongFiltration {i} q ∧ countTermClass D q = b) fun q h ↦ h.2) hL]
 
@@ -1429,50 +1318,7 @@ def CellsAgreeOnSubspace (S : Finset P) (c : ∀ p, X p → M) (x : ∀ p, X p) 
 
 variable [Fintype P]
 
-/-- Extending each local constraint factors as an agreement indicator times the original latent sum. -/
-theorem latent_constraint_eq_agreement_mask [Fintype H] (w : H → ℚ) {f : ∀ p, H → X p → ℚ} {c : B → ∀ p, X p → M}
-    {S S' : B → Finset P} {ζ : B → H → M} (hS : ∀ b, (S b).Nonempty) (hExtendedConstraint : ∀ b, S b ⊆ S' b)
-    (hf : ∀ b, ∀ u ∈ S b, ∀ h x, f u h x ≠ 0 → c b u x = ζ b h) (x : ∀ p, X p) :
-    HasMatchedSlot w (fun p h x ↦ f p h x * unitStep (∀ b, p ∈ S' b → c b p x = ζ b h)) x =
-      unitStep (∀ b, CellsAgreeOnSubspace (S' b) (c b) x) * HasMatchedSlot w f x := by
-  simp only [HasMatchedSlot, mul_sum]
-  refine sum_congr rfl fun h _ ↦ ?_
-  rw [prod_mul_distrib, prod_prop_indicator]
-  by_cases h0 : ∏ p, f p h (x p) = 0
-  · simp [h0]
-  have key : (∀ p b, p ∈ S' b → c b p (x p) = ζ b h) ↔ ∀ b, CellsAgreeOnSubspace (S' b) (c b) x :=
-    ⟨fun H b u hu v statusFlagWeight ↦ (H u b hu).trans (H v b statusFlagWeight).symm, fun H p b hp ↦ by
-      obtain ⟨u, hu⟩ := hS b
-      exact (H b p hp u (hExtendedConstraint b hu)).trans
-        (hf b u hu h (x u) (prod_ne_zero_iff.1 h0 u (mem_univ u)))⟩
-  rw [prop_indicator_congr_iff key]
-  ring
-
-theorem latent_sum_ne_zero_of_constraint [Fintype H] {w : H → ℚ} {f : ∀ p, H → X p → ℚ}
-    {c : B → ∀ p, X p → M} {S S' : B → Finset P} {ζ : B → H → M} (hS : ∀ b, (S b).Nonempty)
-    (hExtendedConstraint : ∀ b, S b ⊆ S' b) (hf : ∀ b, ∀ u ∈ S b, ∀ h x, f u h x ≠ 0 → c b u x = ζ b h)
-    (h0 : (HasMatchedSlot w fun p h x ↦ f p h x * unitStep (∀ b, p ∈ S' b → c b p x = ζ b h)) ≠ 0) :
-    HasMatchedSlot w f ≠ 0 :=
-  fun h ↦ h0 (funext fun x ↦ by simp [latent_constraint_eq_agreement_mask w hS hExtendedConstraint hf x, h])
-
 variable [DecidableEq P] [∀ p, Fintype (X p)] [Fintype M]
-
-/-- Imposing agreement at one additional site costs at most the increase in semiperimeter times the logarithmic label count. -/
-theorem val_agreement_insert_le_width_growth (F : Flat) (y : P → EuclideanPlane) (T : (∀ p, X p) → ℚ) (c : ∀ p, X p → M) {S : Finset P}
-    (hS : S.Nonempty)    (hT : ∀ x, T x ≠ 0 → CellsAgreeOnSubspace S c x) (q : P) :
-    F.val (placeTensor (fun x ↦ unitStep (CellsAgreeOnSubspace (insert q S) c x) * T x) y) ≤
-      F.val (placeTensor T y) +
-        (supportSemiperimeter (y '' (insert q S : Finset P)) - supportSemiperimeter (y '' S)) * Real.log (Fintype.card M) := by
-  classical
-  rw [← flat_growth_eq_image_semiperimeter F y, ← flat_growth_eq_image_semiperimeter F y]
-  refine (F.transportData (SpectralResolution.sub' (fun v a ↦ (a, c v a)) fun x ↦ ?_) y).trans
-    (F.val_copy_label_le_increment T y S hS c hT q)
-  simp only [unitStep, ite_mul, one_mul, zero_mul]
-  refine if_congr ⟨fun h u hu ↦ h u (mem_insert_of_mem hu) q (mem_insert_self q S),
-    fun h u hu v statusFlagWeight ↦ ?_⟩ rfl rfl
-  have e := fun w hw ↦
-    (mem_insert.1 hw).elim (fun h ↦ h ▸ rfl) (h w)
-  exact (e u hu).trans (e v statusFlagWeight).symm
 
 /-- Extending an agreement constraint to a larger set costs at most its semiperimeter increase times the logarithmic label count. -/
 theorem val_agreement_union_le_width_growth (F : Flat) (y : P → EuclideanPlane) (T : (∀ p, X p) → ℚ) (c : ∀ p, X p → M)
@@ -1481,59 +1327,76 @@ theorem val_agreement_union_le_width_growth (F : Flat) (y : P → EuclideanPlane
     F.val (placeTensor (fun x ↦ unitStep (CellsAgreeOnSubspace (R ∪ S) c x) * T x) y) ≤
       F.val (placeTensor T y) +
         (supportSemiperimeter (y '' (R ∪ S : Finset P)) - supportSemiperimeter (y '' S)) * Real.log (Fintype.card M) := by
+  classical
   induction R using Finset.induction_on with
   | empty =>
-    rw [empty_union, sub_self, zero_mul, add_zero]
-    refine (congrArg (fun T ↦ F.val (placeTensor T y)) (funext fun x ↦ ?_)).le
-    by_cases h0 : T x = 0
-    · simp [h0]
-    · simp [prop_indicator_eq_one_of (hT x h0)]
+    have e x : unitStep (CellsAgreeOnSubspace S c x) * T x = T x := by
+      grind [unitStep]
+    simp [e]
   | @insert a R ha ih =>
-    have h1 := val_agreement_insert_le_width_growth F y (fun x ↦ unitStep (CellsAgreeOnSubspace (R ∪ S) c x) * T x) c
-      (hS.mono subset_union_right)
-      (fun x hx ↦ prop_of_indicator_rat_ne_zero (left_ne_zero_of_mul hx)) a
-    have h2 : (fun x ↦ unitStep (CellsAgreeOnSubspace (insert a (R ∪ S)) c x) * (unitStep (CellsAgreeOnSubspace (R ∪ S) c x) * T x)) =
-        fun x ↦ unitStep (CellsAgreeOnSubspace (insert a R ∪ S) c x) * T x := funext fun x ↦ by
-      rw [← mul_assoc, ← indicator_and_eq_mul, insert_union, prop_indicator_congr_iff (and_iff_left_of_imp fun h u hu v statusFlagWeight ↦
-        h u (mem_insert_of_mem hu) v (mem_insert_of_mem statusFlagWeight))]
-    rw [h2, ← insert_union] at h1
-    linarith
-
-/-- Simultaneously extending a finite family of agreement constraints costs at most the sum of their semiperimeter increases times logarithmic label count. -/
-theorem val_agreement_family_le_width_growth (F : Flat) (y : P → EuclideanPlane) (T : (∀ p, X p) → ℚ) (c : B → ∀ p, X p → M)
-    {S S' : B → Finset P} (hS : ∀ b, (S b).Nonempty) (hExtendedConstraint : ∀ b, S b ⊆ S' b)
-    (hT : ∀ x, T x ≠ 0 → ∀ b, CellsAgreeOnSubspace (S b) (c b) x)
-    (β : Finset B) :
-    F.val (placeTensor (fun x ↦ unitStep (∀ b ∈ β, CellsAgreeOnSubspace (S' b) (c b) x) * T x) y) ≤
-      F.val (placeTensor T y) +
-        (∑ b ∈ β, (supportSemiperimeter (y '' S' b) - supportSemiperimeter (y '' S b))) * Real.log (Fintype.card M) := by
-  classical
-  induction β using Finset.induction_on with
-  | empty => simp
-  | @insert a β ha ih =>
-    have h1 := val_agreement_union_le_width_growth F y (fun x ↦ unitStep (∀ b ∈ β, CellsAgreeOnSubspace (S' b) (c b) x) * T x) (c a) (hS a)
-      (fun x hx ↦ hT x (right_ne_zero_of_mul hx) a) (S' a)
-    have h2 : (fun x ↦ unitStep (CellsAgreeOnSubspace (S' a) (c a) x) *
-        (unitStep (∀ b ∈ β, CellsAgreeOnSubspace (S' b) (c b) x) * T x)) =
-        fun x ↦ unitStep (∀ b ∈ insert a β, CellsAgreeOnSubspace (S' b) (c b) x) * T x := funext fun x ↦ by
-      rw [prop_indicator_congr_iff (forall_mem_insert _ _ _), indicator_and_eq_mul, mul_assoc]
-    rw [union_eq_left.2 (hExtendedConstraint a), h2] at h1
-    rw [sum_insert ha]
+    let P' := R ∪ S
+    let A x := unitStep (CellsAgreeOnSubspace P' c x) * T x
+    have hv := F.val_copy_label_le_increment A y P' (hS.mono subset_union_right) c
+      (fun _ h ↦ ValuationConstructions.prop_of_indicator_ne_zero (left_ne_zero_of_mul h)) a
+    simp only [flat_growth_eq_image_semiperimeter] at hv
+    have hr := (F.transportData (SpectralResolution.sub' (fun v u ↦ (u, c v u))
+      (S := fun x ↦ unitStep (CellsAgreeOnSubspace (insert a P') c x) * T x) fun x ↦ by
+        simp only [A, unitStep, ite_mul, one_mul, zero_mul]
+        split_ifs <;> simp_all [CellsAgreeOnSubspace]) y).trans hv
+    simp only [P', ← insert_union] at hr
+    change F.val (placeTensor A y) ≤ _ at ih
     linarith
 
 /-- Enforcing the extended agreement constraints raises the latent tensor valuation by at most the sum of the block semiperimeter increases times logarithmic label count. -/
 theorem val_extended_latent_constraints_le [Fintype H] [Fintype B] (F : Flat) (y : P → EuclideanPlane) (w : H → ℚ)
     {f : ∀ p, H → X p → ℚ} (c : B → ∀ p, X p → M) {S S' : B → Finset P} (ζ : B → H → M)
     (hS : ∀ b, (S b).Nonempty) (hExtendedConstraint : ∀ b, S b ⊆ S' b)
-    (hf : ∀ b, ∀ u ∈ S b, ∀ h x, f u h x ≠ 0 → c b u x = ζ b h) :
-    F.val (placeTensor (HasMatchedSlot w fun p h x ↦ f p h x * unitStep (∀ b, p ∈ S' b → c b p x = ζ b h)) y) ≤
-      F.val (placeTensor (HasMatchedSlot w f) y) +
-        (∑ b, (supportSemiperimeter (y '' S' b) - supportSemiperimeter (y '' S b))) * Real.log (Fintype.card M) := by
-  convert val_agreement_family_le_width_growth F y (HasMatchedSlot w f) c hS hExtendedConstraint (fun x hx b u hu v statusFlagWeight ↦ by
+    (hf : ∀ b, ∀ u ∈ S b, ∀ h x, f u h x ≠ 0 → c b u x = ζ b h) {E : ℝ}
+    (hE : ∑ b, (supportSemiperimeter (y '' S' b) - supportSemiperimeter (y '' S b)) ≤ E) :
+    let A := HasMatchedSlot w fun p h x ↦ f p h x * unitStep (∀ b, p ∈ S' b → c b p x = ζ b h)
+    (A ≠ 0 → HasMatchedSlot w f ≠ 0) ∧
+      F.val (placeTensor A y) ≤ F.val (placeTensor (HasMatchedSlot w f) y) +
+        E * Real.log (Fintype.card M) := by
+  intro A
+  let T := HasMatchedSlot w f
+  let L (β : Finset B) (x : ∀ p, X p) := unitStep (∀ b ∈ β, CellsAgreeOnSubspace (S' b) (c b) x) * T x
+  have hf' (x : ∀ p, X p) h (hx : ∏ p, f p h (x p) ≠ 0) b u (hu : u ∈ S b) :=
+    hf b u hu h _ (prod_ne_zero_iff.1 hx _ (mem_univ _))
+  have e : A = L univ := by
+    funext x
+    simp only [A, L, T, mem_univ, true_implies, HasMatchedSlot, mul_sum]
+    refine sum_congr rfl fun h _ ↦ ?_
+    rw [prod_mul_distrib, prod_prop_indicator]
+    by_cases hz : ∏ p, f p h (x p) = 0
+    · simp [hz]
+    choose u hu using hS
+    have key : (∀ p b, p ∈ S' b → c b p (x p) = ζ b h) ↔ ∀ b, CellsAgreeOnSubspace (S' b) (c b) x :=
+      ⟨fun e b p hp q hq ↦ (e p b hp).trans (e q b hq).symm, fun e p b hp ↦
+        (e b p hp (u b) (hExtendedConstraint b (hu b))).trans (hf' x h hz b _ (hu b))⟩
+    simp [key, mul_comm, mul_assoc]
+  rw [e]
+  refine ⟨fun h e ↦ h (funext fun x ↦ by simp [L, T, e]), ?_⟩
+  have hT x (hx : T x ≠ 0) b : CellsAgreeOnSubspace (S b) (c b) x := by
     obtain ⟨h, -, hh⟩ := exists_ne_zero_of_sum_ne_zero hx
-    have hp := prod_ne_zero_iff.1 (right_ne_zero_of_mul hh)
-    exact (hf b u hu h _ (hp u (mem_univ u))).trans (hf b v statusFlagWeight h _ (hp v (mem_univ v))).symm) univ using 4
-  simpa using latent_constraint_eq_agreement_mask w hS hExtendedConstraint hf _
+    exact fun u hu v hv ↦ (hf' x h (right_ne_zero_of_mul hh) b u hu).trans
+      (hf' x h (right_ne_zero_of_mul hh) b v hv).symm
+  have hβ (β : Finset B) :
+      F.val (placeTensor (L β) y) ≤
+        F.val (placeTensor T y) +
+          (∑ b ∈ β, (supportSemiperimeter (y '' S' b) - supportSemiperimeter (y '' S b))) * Real.log (Fintype.card M) := by
+    classical
+    induction β using Finset.induction_on with
+    | empty => simp [L]
+    | @insert a β ha ih =>
+      have h1 := val_agreement_union_le_width_growth F y (L β)
+        (c a) (hS a) (fun x hx ↦ hT x (right_ne_zero_of_mul hx) a) (S' a)
+      dsimp only [L] at h1 ih ⊢
+      simp_rw [union_eq_left.2 (hExtendedConstraint a), ← mul_assoc, ← indicator_and_eq_mul] at h1
+      rw [sum_insert ha]
+      simp_rw [forall_mem_insert]
+      linarith
+  refine (hβ univ).trans ?_
+  gcongr
 end
 
 section
@@ -1580,12 +1443,6 @@ def restrictToSampleSlot {Y : V → Type} {M : Type} : ∀ p : V ⊕ D.A,
   | .inl _, x => x
   | .inr _, x => x
 
-theorem attach_labels_apply_eq_indicator {A M : Type} (node : A → B) (allowedLabels : B → Finset M) z w x : T.attachIndexedLabels node allowedLabels z w x =
-      unitStep ((∀ b, (z b).2 ∈ allowedLabels b) ∧ ∀ a, x (.inr a) = (z (node a)).2) *
-        T (fun b ↦ (z b).1) w fun v ↦ x (.inl v) := by
-  simp only [GradedSubspaceFamily.attachIndexedLabels, unitStep]
-  split_ifs <;> simp
-
 theorem block_triple_mem_allowed b w l (ι : Z₀) :
     (w, l, pointBlockIndexOption D b ι) ∈ allowedBlockTriples Z₀ W₀ t b := by
   unfold allowedBlockTriples pointBlockIndexOption; split_ifs <;> simp
@@ -1599,37 +1456,38 @@ theorem triple_factor_sum_eq_specialization x :
     (fun (i : (((B → Z₀) × (B → W₀)) × (B → Z₀ → t.InteractionLabel)) × (B → Z)) b ↦
       ((i.2 b, i.1.1.1 b), i.1.1.2 b, i.1.2 b, pointBlockIndexOption D b (i.1.1.1 b))) (fun i j h ↦ ?_) _ _
       (fun z hz ↦ ?_) fun _ ↦ rfl)
-  · simp only [HasMatchedSlot, Fintype.sum_prod_type]
-    rw [Fintype.sum_eq_single (fun v ↦ x (.inl v)) fun outsideEndpoint hxv ↦
-      sum_eq_zero fun _ _ ↦ sum_eq_zero fun _ _ ↦ sum_eq_zero fun _ _ ↦ by
-        obtain ⟨v, statusFlagWeight⟩ := Function.ne_iff.1 hxv
-        rw [Fintype.prod_sum_type, prod_eq_zero (mem_univ v) (prop_indicator_eq_zero_of_not fun e ↦ statusFlagWeight e.symm), zero_mul,
-          mul_zero]]
+  · simp only [HasMatchedSlot, Fintype.sum_prod_type, Fintype.prod_sum_type, blockTripleFactor,
+      prod_prop_indicator, ← (funext_iff (f := fun v ↦ x (.inl v))), mul_left_comm _ (unitStep _), ← mul_sum]
+    rw [show (∑ u, unitStep ((fun v ↦ x (.inl v)) = u) * _) = _ from
+      ValuationConstructions.sum_indicator_eq_left_apply (fun v ↦ x (.inl v)) _]
     refine sum_congr rfl fun z0 _ ↦ sum_congr rfl fun weightOffset _ ↦ sum_congr rfl fun l _ ↦ ?_
     simp only [blockTripleWeight, specializeAtBlockLabels, GradedSubspaceFamily.specializeParameters, mul_sum, sum_mul]
     refine sum_congr rfl fun firstParamAssignment _ ↦ ?_
-    simp [attach_labels_apply_eq_indicator, GradedSubspaceFamily.tensorProductLocalFactorization, tensorProductLocalFactorization, restrictToSampleSlot, block_triple_mem_allowed, Fintype.prod_sum_type, blockTripleFactor, localPrimeTriple, countTermClass,
+    simp [GradedSubspaceFamily.attachIndexedLabels, GradedSubspaceFamily.tensorProductLocalFactorization, tensorProductLocalFactorization, restrictToSampleSlot, block_triple_mem_allowed, localPrimeTriple, countTermClass,
       prod_mul_distrib, prod_prop_indicator, Sum.forall]
-    ring
+    grind [unitStep, block_triple_mem_allowed]
   · ext <;> simp_all [funext_iff]
   · obtain ⟨b, hb⟩ : ∃ b, (z b).2.2.2 ≠ pointBlockIndexOption D b (z b).1.2 := by
       by_contra! H
       exact hz ⟨(((fun b ↦ (z b).1.2, fun b ↦ (z b).2.1), fun b ↦ (z b).2.2.1),
         fun b ↦ (z b).1.1),
         funext fun b ↦ by simp [← H]⟩
-    rw [prod_eq_zero (mem_univ b) (by rw [prop_indicator_eq_zero_of_not hb, mul_zero]), zero_mul]
+    rw [prod_eq_zero (mem_univ b) (by simp [unitStep, hb]), zero_mul]
+
+private theorem log_card_function {I A : Type} [Fintype I] [Fintype A] [Fintype (I → A)] :
+    Real.log (Fintype.card (I → A)) = Fintype.card I * Real.log (Fintype.card A) := by
+  rw [Fintype.card_eq_nat_card, Nat.card_fun]
+  simp
 
 open Real in
 variable (Z₀ W₀) in
 theorem log_card_allowed_triples_nonpoint_le {b} (hb : ¬D.pt b) : log (allowedBlockTriples Z₀ W₀ t b).card ≤
     log (Fintype.card W₀) + Fintype.card Z₀ * log (Fintype.card t.InteractionLabel) := by
   rw [allowedBlockTriples, if_neg hb]
-  simp only [card_product, card_univ, card_singleton, mul_one, Fintype.card_fun, Nat.cast_mul,
-    Nat.cast_pow]
-  rcases (Fintype.card W₀).eq_zero_or_pos with h | h
-  · simp [h]
-    positivity
-  · rw [log_mul (by positivity) (by positivity), log_pow]
+  simp only [card_product, card_univ, card_singleton, mul_one, Nat.cast_mul]
+  by_cases h : Fintype.card W₀ = 0
+  · simp [h]; positivity
+  · rw [log_mul (by exact_mod_cast h) (by positivity), log_card_function]
 
 /-- Extracts the label at an augmented slot and returns none at an original tensor coordinate. -/
 def slotLabelOption {Y : V → Type} {M : Type} : ∀ p : V ⊕ Q D, projectiveFiberConstruction Y (fun _ : Q D ↦ M) p → Option M
@@ -1657,8 +1515,8 @@ theorem base_partial_tensor_reduces_to_copies :
   rintro (v | q)
   · exact Loc.local_map_of_coordinate_reindex (fun y ↦ (y, fun _ _ ↦ Classical.arbitrary _)) fun h _ y ↦ by
       simp [slotExpansionFactor, consistentBlockTripleFactor, blockTripleFactor, HasEuclideanLineProfile, compressCubeSupport]
-  refine Loc.local_map_of_equiv_class_indicator (equivalence_prod_rel eq_equivalence (equivalence_subset_label_agreement
-    (fun j ↦ selectedSlotFinset V fun q : Q D ↦ q = .inr (.inl j) ∨ q = .inr (.inr j)) (.inr q)))
+  refine Loc.local_map_of_equiv_class_indicator ((Setoid.mk _ eq_equivalence).prod ⟨_, equivalence_subset_label_agreement
+    (fun j ↦ selectedSlotFinset V fun q : Q D ↦ q = .inr (.inl j) ∨ q = .inr (.inr j)) (.inr q)⟩)
     (fun h ↦ (localPrimeTriple t (compressCubeSupport t h).1 (countTermClass D q), (compressCubeSupport t h).2))
     (fun y o ↦ unitStep (q.isLeft → o.1.2 = y.1.1) * unitStep (IsDerivableSubspace ∅ q → some o.1.1 = y.1.2.2) *
       unitStep (o.2.1 = fun ι ↦ slotKey t q (fun _ ↦ y.1.2.1 ι, fun j ↦ y.2 j ι))) ?_
@@ -1668,19 +1526,15 @@ theorem base_partial_tensor_reduces_to_copies :
     subst h1
     rcases q with a | j | j <;> simp [slotKey, hl]
   · simp only [consistentBlockTripleFactor, blockTripleFactor, slotLabelOption, inr_mem_slot_finset_iff, Option.some_inj, ← indicator_and_eq_mul]
-    exact prop_indicator_congr_iff (by grind)
-  · have hg : IsDerivableSubspace ∅ q → (localPrimeTriple t (compressCubeSupport t h).1 (countTermClass D q)).2.2 = some (h.1.2.1 (countTermClass D q)) :=
-      fun hH => if_pos (hH.resolve_left (slot_not_in_empty_classes q)).2
-    simp only [slotExpansionFactor, gen, allocate_slots_eq_indicator_of_inactive t (slot_not_in_empty_classes q)]
-    exact congrArg₂ (· * ·) (congrArg₂ (· * ·) rfl (prop_indicator_congr_iff (imp_congr_right fun hH ↦ by
-      rw [hg hH, Option.some_inj]))) (congrArg (fun k ↦ unitStep (o.2.1 = k)) (funext fun ι ↦ by
-        rcases q with a | j | j <;> rfl))
-
+    exact ValuationConstructions.prop_indicator_congr_iff (by simp only [Setoid.r]; grind)
+  · simp only [slotExpansionFactor, gen, allocate_slots_eq_indicator_of_inactive t (slot_not_in_empty_classes q)]
+    rcases q with a | j | j <;>
+      simp +contextual [slot_not_in_empty_classes, IsDerivableSubspace, localPrimeTriple, compressCubeSupport,
+        countTermClass, pointBlockIndexOption, slotKey]
 
 /-- Builds slot factors for processing the selected class at one fixed auxiliary index. -/
-def processClassAtIndex (ι : Z₀) :
-    ∀ p, SlotExpansionData Z₀ W₀ X X₀ t → projectiveFiberConstruction (fun v ↦ X v × X₀ v) (fun _ : Q D ↦ DigitSampleSpace Z₀ W₀ t) p → ℚ :=
-  slotExpansionFactor t (IsDerivableSubspace (insert i H)) (IsSlotInClasses (insert i H)) fun q z ↦ if augmentedSlotClass D q = some i then ι else z
+def processClassAtIndex (ι : Z₀) :=
+  slotExpansionFactor (X := X) (X₀ := X₀) (W₀ := W₀) t (IsDerivableSubspace (insert i H)) (IsSlotInClasses (insert i H)) fun q z ↦ if augmentedSlotClass D q = some i then ι else z
     (countTermClass D q)
 
 def imageUnderEmbedding :=
@@ -1698,98 +1552,71 @@ theorem drop_index_weight_eq_indicator_mul b ι h :
     wt t T T₀ (drop s b ι) h = unitStep (h.1.2.1 b ≠ ι) * wt t T T₀ s h := by
   simp only [wt, ← mul_assoc, ← indicator_and_eq_mul]
   congr 2
-  refine prop_indicator_congr_iff ?_
+  refine ValuationConstructions.prop_indicator_congr_iff ?_
   rw [drop, Function.forall_update_iff s fun b' S ↦ h.1.2.1 b' ∈ S, mem_erase]
   grind
 
-
-theorem process_class_factor_of_other_slot (ι : Z₀) {q} (hq : augmentedSlotClass D q ≠ some i) (h : SlotExpansionData Z₀ W₀ X X₀ t) x :
+private theorem process_class_factor (ι : Z₀) (q : Q D) (h : SlotExpansionData Z₀ W₀ X X₀ t) x :
     processClassAtIndex t H i ι (.inr q) h x =
-      slotExpansionFactor t (IsDerivableSubspace H) (IsSlotInClasses H) (fun q z ↦ z (countTermClass D q)) (.inr q) h x := by
-  simp [processClassAtIndex, slotExpansionFactor, IsDerivableSubspace, slot_in_insert_classes_iff, hq]
-
-theorem process_class_factor_of_matching_slot (ι : Z₀) {q} (hq : augmentedSlotClass D q = some i) (h : SlotExpansionData Z₀ W₀ X X₀ t) x :
-    processClassAtIndex t H i ι (.inr q) h x = unitStep (q.isLeft → x.1.2 = h.1.2.2 (countTermClass D q)) * unitStep (x.1.1 = ι) *
-      (post t q (slotKey t q (h.2 ι)) x.2.2 *
-        unitStep (∀ ι', ι' ≠ ι → x.2.1 ι' = slotKey t q (h.2 ι'))) := by
-  simp [processClassAtIndex, slotExpansionFactor, gen, allocateSlots, wrapped_slot_eq_post_of_active t trivial, hq, IsDerivableSubspace, slot_in_insert_classes_iff]
+      if augmentedSlotClass D q = some i then
+        gen t True True q ι (h.1.2.2 (countTermClass D q)) (fun j ↦ slotKey t q (h.2 j)) x
+      else slotExpansionFactor t (IsDerivableSubspace H) (IsSlotInClasses H)
+        (fun q z ↦ z (countTermClass D q)) (.inr q) h x := by
+  by_cases hq : augmentedSlotClass D q = some i <;>
+    simp [processClassAtIndex, slotExpansionFactor, IsDerivableSubspace, slot_in_insert_classes_iff, hq]
 
 variable {ε γ₀ Φ : ℝ} (hD : D.IsDiscriminantCoprimePrime ε γ₀)
 include hD
 section
 variable (F : Flat) (y : V → EuclideanPlane)
 
-omit [Fintype B] [DecidableEq V] in
-theorem node_fiber_nonempty (b : B) : (selectedSlotFinset V fun q : Q D ↦ q.isLeft ∧ countTermClass D q = b).Nonempty := by
-  obtain ⟨a, rfl⟩ := hD.exists_output_row_eq_input b
-  exact ⟨.inr (.inl a), inr_mem_slot_finset_iff.2 ⟨rfl, rfl⟩⟩
-
 theorem val_base_eq_zero [Fintype W]
     (hΦ : HasTensorSpecializationUpperBound F.toTensorValuation (T.tensorProductLocalFactorization T₀) y D.node D.pos Φ fun b ↦ supportSemiperimeter (D.fiberPositions b))
     (h0 : partialTransportTensor t T T₀ s ∅ ≠ 0) : F.val (placeTensor (partialTransportTensor t T T₀ s ∅) (D.augmentedPositions y)) ≤
       Φ + (∑ b, supportSemiperimeter (D.fiberPositions b)) * Real.log (Fintype.card W₀) + Fintype.card Z₀ * ∑ b, t.pad_with_identity b := by
-  have hres := base_partial_tensor_reduces_to_copies t T T₀ s
-  have hK : HasMatchedSlot (blockTripleWeight t T T₀ s) (consistentBlockTripleFactor t) ≠ 0 := fun h ↦
-    hres.target_ne_zero h0 (by rw [h]; funext; simp [tensorProductLocalFactorization])
-  have hf : ∀ b, ∀ u ∈ selectedSlotFinset V (fun q ↦ q.isLeft ∧ countTermClass D q = b), ∀ (h : BlockTripleExpansionData Z₀ W₀ X X₀ t) x,
-      blockTripleFactor t u h x ≠ 0 → slotLabelOption u x = some (localPrimeTriple t h b) := by
-    rintro b (v | q) hu h x hx
-    · cases inl_not_mem_slot_finset v hu
-    · obtain ⟨hl, rfl⟩ := inr_mem_slot_finset_iff.1 hu
-      exact congrArg some (prop_of_indicator_rat_ne_zero hx hl)
-  have hL : baseTripleSpecialization t T T₀ s ≠ 0 := fun h => latent_sum_ne_zero_of_constraint (node_fiber_nonempty hD)
-    (fun b => slot_finset_mono fun q h => h.2) hf hK (funext fun z => by rw [triple_factor_sum_eq_specialization, h]; rfl)
-  obtain ⟨N, hN, v1⟩ : ∃ N ≤ (0 : ℝ), F.val (placeTensor (HasMatchedSlot (blockTripleWeight t T T₀ s) (consistentBlockTripleFactor t)) (D.augmentedPositions y)) ≤
-      F.val (placeTensor (HasMatchedSlot (blockTripleWeight t T T₀ s) (blockTripleFactor t)) (D.augmentedPositions y)) + N := by
-    refine ⟨_, mul_nonpos_iff.2 (.inr ⟨sum_nonpos fun b _ => ?_, Real.log_natCast_nonneg _⟩),
-      val_extended_latent_constraints_le F _ _ (fun _ => slotLabelOption) (fun b h => some (localPrimeTriple t h b)) (node_fiber_nonempty hD)
-        (fun b => slot_finset_mono fun q h => h.2) hf⟩
-    rw [augmented_positions_image_slot_finset, augmented_positions_image_slot_finset, sample_slot_image_eq_fiber_positions]
-    linarith [slot_image_semiperimeter_le_fiber hD (r := fun q => countTermClass D q = b) fun _ h => h]
-  have v3 := F.val_le_of_weighted_reindex (Sum.map id Sum.inl) (HasMatchedSlot (blockTripleWeight t T T₀ s) (blockTripleFactor t)) (baseTripleSpecialization t T T₀ s)
-    (fun _ _ => 1) restrictToSampleSlot (fun z => by rw [triple_factor_sum_eq_specialization]; simp) (D.augmentedPositions y)
-  rw [show D.augmentedPositions y ∘ Sum.map id Sum.inl = Sum.elim y D.pos by ext (_|_) <;> rfl] at v3
-  have hBaseTripleValLe : F.val (placeTensor (baseTripleSpecialization t T T₀ s) (Sum.elim y D.pos)) ≤
-      Φ + ∑ b, supportSemiperimeter (D.fiberPositions b) * Real.log (allowedBlockTriples Z₀ W₀ t b).card := hΦ _ _ _ _ hL
-  have hTotalBlockLabelCostLe : ∑ b, supportSemiperimeter (D.fiberPositions b) * Real.log (allowedBlockTriples Z₀ W₀ t b).card ≤
-      ∑ b, (supportSemiperimeter (D.fiberPositions b) * Real.log (Fintype.card W₀) +
-        Fintype.card Z₀ * (supportSemiperimeter (D.fiberPositions b) * Real.log (Fintype.card t.InteractionLabel))) :=
-    sum_le_sum fun b _ => by
-      by_cases hb : D.pt b
-      · simp [hD.point_fiber_semiperimeter_zero b hb]
-      · nlinarith [log_card_allowed_triples_nonpoint_le Z₀ W₀ t hb, semiperimeter_nonneg (bounded_fiber_positions (D := D) b)]
-  rw [sum_add_distrib] at hTotalBlockLabelCostLe
-  have v6 : F.val (placeTensor (pairingTensor t Z₀ V) (D.augmentedPositions y)) =
-      ∑ j, (Fintype.card Z₀ : ℝ) * (D.presentationRank j * Real.log (Fintype.card t.endpointAlphabet)) := by
-    rw [pairingTensor, val_multicopy_tensor_eq_sum]
-    exact sum_congr rfl fun j _ => by
-      rw [augmented_positions_image_slot_finset, transport_slots_semiperimeter, Fintype.card_fun, Nat.cast_pow, Real.log_pow]; ring
+  let p := D.augmentedPositions y
+  let w := blockTripleWeight t T T₀ s
+  have hr := base_partial_tensor_reduces_to_copies t T T₀ s
+  obtain ⟨hne, hv⟩ := val_extended_latent_constraints_le F p w
+    (S := fun b ↦ selectedSlotFinset V fun q ↦ q.isLeft ∧ countTermClass D q = b)
+    (f := blockTripleFactor t) (fun _ ↦ slotLabelOption) (fun b h ↦ some (localPrimeTriple t h b)) (fun b ↦ by
+      obtain ⟨a, rfl⟩ := hD.exists_output_row_eq_input b
+      exact ⟨.inr (.inl a), by simp [countTermClass]⟩)
+    (fun b ↦ slot_finset_mono (r' := (countTermClass D · = b)) fun _ h ↦ h.2) (by
+      rintro b (v | q) hu h x hx
+      · exact (inl_not_mem_slot_finset v hu).elim
+      obtain ⟨hl, rfl⟩ := inr_mem_slot_finset_iff.1 hu
+      exact congrArg some (ValuationConstructions.prop_of_indicator_ne_zero hx hl)) (E := 0) (by
+      simp only [p, augmented_positions_image_slot_finset, sample_slot_image_eq_fiber_positions]
+      exact sum_nonpos fun b _ ↦ sub_nonpos.mpr (slot_image_semiperimeter_le_fiber hD fun _ h ↦ h))
+  change HasMatchedSlot w (consistentBlockTripleFactor t) ≠ 0 → _ at hne
+  have hL : baseTripleSpecialization t T T₀ s ≠ 0 := fun h ↦
+    hne (fun e ↦ hr.target_ne_zero h0 (by ext; simp [w, e, tensorProductLocalFactorization]))
+      (funext fun z ↦ by simp [w, triple_factor_sum_eq_specialization, h])
+  have hv' := F.val_le_of_weighted_reindex (Sum.map id Sum.inl) _
+    (baseTripleSpecialization t T T₀ s) (fun _ _ ↦ 1) restrictToSampleSlot
+    (fun z ↦ by simpa using triple_factor_sum_eq_specialization t T T₀ s z) p
+  rw [show p ∘ Sum.map id Sum.inl = Sum.elim y D.pos by ext (_|_) <;> rfl] at hv'
+  have hbase : F.val (placeTensor (baseTripleSpecialization t T T₀ s) (Sum.elim y D.pos)) ≤ _ :=
+    hΦ _ (allowedBlockTriples Z₀ W₀ t) _ _ hL
+  simp only [zero_mul, add_zero] at hv
+  change F.val (placeTensor (HasMatchedSlot w (consistentBlockTripleFactor t)) p) ≤ _ at hv
+  let L b := supportSemiperimeter (D.fiberPositions b)
+  let ℓ := Real.log (Fintype.card t.InteractionLabel)
+  have hc b : L b * Real.log (allowedBlockTriples Z₀ W₀ t b).card ≤ L b * Real.log (Fintype.card W₀) +
+      Fintype.card Z₀ * (L b * ℓ) := by
+    by_cases hb : D.pt b
+    · simp [L, hD.point_fiber_semiperimeter_zero b hb]
+    · nlinarith [log_card_allowed_triples_nonpoint_le Z₀ W₀ t hb, semiperimeter_nonneg (finite_fiber_positions D b).isBounded]
+  have hcost := sum_le_sum (fun b (_ : b ∈ univ) ↦ hc b)
+  simp only [sum_add_distrib, L, ℓ] at hcost
+  have hh := (F.transportData hr p).trans (F.val_tensor_mul_le_add _ _ _)
+  simp_rw [p, pairingTensor, val_multicopy_tensor_eq_sum, augmented_positions_image_slot_finset,
+    transport_slots_semiperimeter, log_card_function, mul_left_comm _ (Fintype.card Z₀ : ℝ)] at hh
+  dsimp only [w, p] at hv hv' ⊢
   rw [sum_label_cost_eq, sum_mul, mul_add, mul_sum, mul_sum]
-  linarith [F.transportData hres (D.augmentedPositions y),
-    F.val_tensor_mul_le_add (HasMatchedSlot (blockTripleWeight t T T₀ s) (consistentBlockTripleFactor t)) (pairingTensor t Z₀ V) (D.augmentedPositions y)]
+  linarith
 end
-
-/-- The expansion over chosen indices splits into the processed tensor plus the contributions from deleting each chosen index. -/
-theorem expanded_tensor_eq_processed_add_drops : imageUnderEmbedding t T T₀ s H i = partialTransportTensor t T T₀ s (insert i H) + ∑ ι, deletedIndexTensor t T T₀ s H i ι := by
-  funext x
-  simp only [imageUnderEmbedding, partialTransportTensor, deletedIndexTensor, HasMatchedSlot, Pi.add_apply, Finset.sum_apply, drop_index_weight_eq_indicator_mul,
-    Fintype.sum_prod_type (α₁ := SlotExpansionData Z₀ W₀ X X₀ t)]
-  conv_rhs => rw [sum_comm]
-  rw [← sum_add_distrib]
-  refine sum_congr rfl fun h _ ↦ ?_
-  have hn : ∏ p, processClassAtIndex t H i (h.1.2.1 (D.classNode i)) p h (x p) =
-      ∏ p, slotExpansionFactor t (IsDerivableSubspace (insert i H)) (IsSlotInClasses (insert i H)) (fun q z ↦ z (countTermClass D q)) p h (x p) := by
-    refine prod_congr rfl ?_
-    rintro (v | q) -
-    · rfl
-    simp only [processClassAtIndex, slotExpansionFactor]
-    split_ifs with hq <;> simp [node_eq_class_node_of_slot_class hD, hq]
-  rw
-    [← hn, ← sum_indicator_eq_right_mul (h.1.2.1 (D.classNode i)) fun ι ↦ wt t T T₀ s h * ∏ p, processClassAtIndex t H i ι p h (x
-      p),
-    ← sum_add_distrib]
-  refine sum_congr rfl fun ι _ ↦ ?_
-  by_cases e : h.1.2.1 (D.classNode i) = ι <;> simp [e]
 
 variable {H i} (hi : i ∉ H)
 include hi
@@ -1797,9 +1624,9 @@ include hi
 theorem unprocessed_class_slot_factor {q} (hq : augmentedSlotClass D q = some i) (h : SlotExpansionData Z₀ W₀ X X₀ t) x :
     slotExpansionFactor t (IsDerivableSubspace H) (IsSlotInClasses H) (fun q z ↦ z (countTermClass D q)) (.inr q) h x =
       unitStep (q.isLeft → x.1.2 = h.1.2.2 (countTermClass D q)) * unitStep (x.2.1 = fun ι ↦ slotKey t q (h.2 ι)) := by
-  simp only [slotExpansionFactor, gen]
-  rw [allocate_slots_eq_indicator_of_inactive t (slot_not_in_classes_of_class_not_mem hi hq),
-    prop_indicator_eq_one_of fun h' ↦ absurd h' (slot_not_active_of_class_not_mem hD hi hq), mul_one]
+  have hc : ¬IsSlotInClasses H q := by simp [IsSlotInClasses, hq, hi]
+  simp only [slotExpansionFactor, gen, allocate_slots_eq_indicator_of_inactive t hc]
+  simp [IsDerivableSubspace, hc, node_eq_class_node_of_slot_class hD hq, hD.class_node_is_nonpoint]
 
 open Loc in
 /-- The class expansion reduces to the previous partial tensor times a copy tensor on the class slots. -/
@@ -1813,17 +1640,14 @@ theorem expanded_tensor_reduces_to_class_copy [Nonempty Z₀] :
   by_cases hq : augmentedSlotClass D q = some i
   · refine joinVal (fun y (k : SlotLabelPair t) ↦ post t q k y.2.2)
       (fun y k ↦ ((y.1, Function.update y.2.1 y.1.1 k, y.2.2), y.1.1)) fun h _ y ↦ ?_
-    simp only [Equiv.refl_apply, process_class_factor_of_matching_slot t H i _ hq, unprocessed_class_slot_factor t hD hi hq, inr_mem_slot_finset_iff, hq,
-      true_implies, indicator_update_eq_mul]
-    by_cases hy : y.1.1 = h.2
-    · rw [Fintype.sum_eq_single (slotKey t q (h.1.2 y.1.1))]
-      · simp [hy]
-        ring
-      · intro k hk
-        simp [prop_indicator_eq_zero_of_not hk]
-    · simp [prop_indicator_eq_zero_of_not hy]
+    simp only [Equiv.refl_apply, process_class_factor, unprocessed_class_slot_factor t hD hi hq,
+      inr_mem_slot_finset_iff, hq, if_true, gen, allocateSlots, wrappedSlotIndex, true_implies,
+      Function.update_eq_iff, indicator_and_eq_mul, ← mul_assoc]
+    classical
+    by_cases hy : y.1.1 = h.2 <;>
+      simp [unitStep, hy, mul_ite, mul_comm]
   · exact local_map_of_coordinate_reindex (fun y ↦ (y, Classical.arbitrary Z₀)) fun h _ y ↦ by
-      simp [process_class_factor_of_other_slot t H i h.2 hq, hq]
+      simp [process_class_factor, hq]
 
 open Loc in
 /-- The deleted-index tensor times the base indicator reduces to the singleton indicator times the previously processed tensor with that index removed. -/
@@ -1836,34 +1660,27 @@ theorem deleted_index_tensor_mul_reduces (ι : Z₀) : SpectralResolution (tenso
     · simp [hz]
     simp [wt, coordinateSwapAutomorphism, show ∀ b, only (D.classNode i) ι b ≠ some (h.1.1.2.1 b) by grind [only]]
   rintro (v | q)
-  · exact local_map_of_coordinate_reindex (fun x ↦ (x.2, x.1)) fun h _ x ↦ by simp [processClassAtIndex, slotExpansionFactor, indicatorTensorFactor, swapSlotAssignmentsEquiv]
+  · exact local_map_of_coordinate_reindex Prod.swap fun h _ x ↦ by simp [processClassAtIndex, slotExpansionFactor, indicatorTensorFactor, swapSlotAssignmentsEquiv]
+  have hq' : IsSlotInClasses {i} q ↔ augmentedSlotClass D q = some i := by simp [IsSlotInClasses]
+  refine joinVal (τ := Unit) (fun x _ ↦ unitStep (augmentedSlotClass D q = some i → x.1.1.1 = ι))
+    (fun x _ ↦ if countTermClass D q = D.classNode i then
+      ((x.1.2.1 ι, x.1.2.2), (x.1.1, Function.update x.1.2.1 ι x.2.1, x.1.2.2))
+      else x.swap) fun h hS x ↦ ?_
+  simp only [Fintype.sum_unique, process_class_factor, indicatorTensorFactor, Sum.elim_inr,
+    swapSlotAssignmentsEquiv, Equiv.coe_fn_mk, slot_key_swap, hq', wrappedSlotIndex, if_neg (slot_not_in_empty_classes q)]
   by_cases hn : countTermClass D q = D.classNode i
-  · have hc : only (D.classNode i) ι (countTermClass D q) = some ι := by simp [only, hn]
-    refine subst (fun x ↦ unitStep (augmentedSlotClass D q = some i → x.1.1.1 = ι))
-      (fun x ↦ ((x.1.2.1 ι, x.1.2.2), (x.1.1, Function.update   x.1.2.1 ι x.2.1, x.1.2.2)))
-      fun h hS x ↦ ?_
-    by_cases hq : augmentedSlotClass D q = some i
-    · simp [process_class_factor_of_matching_slot t H i ι hq, indicatorTensorFactor, swapSlotAssignmentsEquiv, hq, unprocessed_class_slot_factor    t hD hi hq, slot_key_swap_main, hc,
-        slot_keys_swap_of_some t _ _ q hc, indicator_update_both_eq_mul, wrapped_slot_eq_indicator_of_inactive                     t (slot_not_in_empty_classes q),
-        wrapped_slot_eq_post_of_active t (slot_in_singleton_class_iff.2 hq)]
-      ring
-    have hSideCondition : h.1.1.2.1 (countTermClass D q) ≠ ι := by
-      rw [hn]; exact prop_of_indicator_rat_ne_zero (left_ne_zero_of_mul (by            rwa [mul_one, drop_index_weight_eq_indicator_mul] at hS))
-    have key := allocate_slots_update_off_index t (IsSlotInClasses H q) q hSideCondition (fun ι' ↦     slotKey t q (h.1.2 ι')) x.1.2.1 x.2.1
-      (slotKey t q h.2) x.1.2.2
+  · by_cases hq : augmentedSlotClass D q = some i
+    · simp +contextual [hn, hq, only, gen, allocateSlots, wrappedSlotIndex, unprocessed_class_slot_factor t hD hi hq,
+        Function.update_eq_iff, indicator_and_eq_mul, slot_key_swap] <;> ring
+    have hOff : h.1.1.2.1 (D.classNode i) ≠ ι := fun e ↦ hS (by simp [drop_index_weight_eq_indicator_mul, e])
+    simp [hn, hq, only, slotExpansionFactor, gen, slot_key_swap]
+    have key := allocate_slots_update_off_index t (IsSlotInClasses H q) q hOff
+      (fun j ↦ slotKey t q (h.1.2 j)) x.1.2.1 x.2.1 (slotKey t q h.2) x.1.2.2
     beta_reduce at key
-    simp [process_class_factor_of_other_slot t H i ι hq, indicatorTensorFactor, swapSlotAssignmentsEquiv, slotExpansionFactor, gen,    hq, slot_key_swap_main, hc,
-      slot_keys_swap_of_some t _ _ q hc, wrapped_slot_eq_indicator_of_inactive t (slot_not_in_empty_classes                     q), wrapped_slot_eq_indicator_of_inactive t
-        (hq ∘ slot_in_singleton_class_iff.1)]
-    linear_combination (-(unitStep (q.isLeft → x.1.1.2 = h.1.1.2.2 (countTermClass D q)) *
-      unitStep (IsDerivableSubspace H q → x.1.1.1 = h.1.1.2.1 (countTermClass D q)))) * key
-  · have hq := hn ∘ node_eq_class_node_of_slot_class hD
-    have hc : only (D.classNode i) ι (countTermClass D q) = none := by simp [only, hn]
-    exact local_map_of_coordinate_reindex (fun x ↦ (x.2, x.1)) fun h _ x ↦ by
-      simp [process_class_factor_of_other_slot t H i ι hq, indicatorTensorFactor, swapSlotAssignmentsEquiv, slotExpansionFactor, slot_key_swap_main, hc,
-        slot_keys_unchanged_of_swap_none t _ _ q hc, wrapped_slot_eq_indicator_of_inactive t (slot_not_in_empty_classes q), wrapped_slot_eq_indicator_of_inactive t
-          (hq ∘ slot_in_singleton_class_iff.1)]
-      ring
+    rw [mul_left_comm (unitStep _) (_ * _), key, ← mul_assoc]
+  · have hq : augmentedSlotClass D q ≠ some i := hn ∘ node_eq_class_node_of_slot_class hD
+    simp [hn, hq, only, Prod.swap, slotExpansionFactor, slot_key_swap]
+    ring
 
 variable (F : Flat) (y : V → EuclideanPlane) {U : ℝ}
   (hU : ∀ s, partialTransportTensor t T T₀ s H ≠ 0 → F.val (placeTensor (partialTransportTensor t T T₀ s H) (D.augmentedPositions y)) ≤ U)
@@ -1876,40 +1693,56 @@ theorem val_step_eq_measure_superlevel [Nonempty V] [Nonempty Z₀] {G : ℝ} (h
     (hs : G * log (Fintype.card Z₀) ≤ t.distanceDefect i) (h0 : partialTransportTensor t T T₀ s (insert i H) ≠ 0) :
     F.val (placeTensor (partialTransportTensor t T T₀ s (insert i H)) (D.augmentedPositions y)) ≤
       U + supportSemiperimeter (D.pos '' {a | D.pointClass a = some i}) * log (Fintype.card Z₀) + G * log 2 := by
-  have hPointwiseMajorant := (F.flat_growth_le_perimeter _).trans hG
-  have h2 := log_nonneg one_le_two
+  let p := D.augmentedPositions y
+  let A := imageUnderEmbedding t T T₀ s H i
+  let R := ∑ ι, deletedIndexTensor t T T₀ s H i ι
+  let C := supportSemiperimeter (D.pos '' {a | D.pointClass a = some i}) * log (Fintype.card Z₀)
+  have hg : F.g p ≤ G := (F.flat_growth_le_perimeter _).trans hG
   have hL := log_natCast_nonneg (Fintype.card Z₀)
-  have hV := mul_nonneg (semiperimeter_nonneg (Set.toFinite (D.pos '' {a | D.pointClass a = some i})).isBounded) hL
-  have hGroupVolumeUpper := mul_nonneg ((F.triple_valuation_exponent_nonneg _).trans hPointwiseMajorant) h2
-  have hI (h0 : imageUnderEmbedding t T T₀ s H i ≠ 0) : F.val (placeTensor (imageUnderEmbedding t T T₀ s H i) (D.augmentedPositions y)) ≤
-      U + supportSemiperimeter (D.pos '' {a | D.pointClass a = some i}) * log (Fintype.card Z₀) := by
+  have hC : 0 ≤ C := mul_nonneg (semiperimeter_nonneg (Set.toFinite _).isBounded) hL
+  have hA (h : A ≠ 0) : F.val (placeTensor A p) ≤ U + C := by
     have hr := expanded_tensor_reduces_to_class_copy t T T₀ s hD hi
-    have hn : partialTransportTensor t T T₀ s H ≠ 0 := fun e ↦ hr.target_ne_zero h0 (by rw [e]; funext; simp [tensorProductLocalFactorization])
-    refine (F.transportData hr _).trans ((F.val_tensor_mul_le_add _ _ _).trans (add_le_add (hU s hn) ?_))
+    refine ((F.transportData hr _).trans (F.val_tensor_mul_le_add _ _ _)).trans (add_le_add
+      (hU s fun e ↦ hr.target_ne_zero h (by ext; simp [e, tensorProductLocalFactorization])) ?_)
     rw [val_subset_copy_eq_semiperimeter, augmented_positions_image_slot_finset]
-    exact mul_le_mul_of_nonneg_right (class_slot_semiperimeter_le_sample hD i) (log_natCast_nonneg _)
-  have hR : ∑ ι, deletedIndexTensor t T T₀ s H i ι ≠ 0 →
-      F.val (placeTensor (-∑ ι, deletedIndexTensor t T T₀ s H i ι) (D.augmentedPositions y)) ≤ U := fun hw ↦ by
+    refine mul_le_mul_of_nonneg_right (semiperimeter_mono ?_ (Set.toFinite _).isBounded) hL
+    rintro _ ⟨a | j | j, hq, rfl⟩
+    · exact ⟨a, hq, rfl⟩
+    · exact ⟨D.tagKey j, (hD.source_class_eq_transport_class j).trans hq, rfl⟩
+    · cases hq
+  obtain ⟨he, heval⟩ := empty_indicator_val_eq_label_cost t hD F y
+  have hR (h : -R ≠ 0) : F.val (placeTensor (-R) p) ≤ U + C := by
     rw [← neg_one_smul ℚ, F.smul (by norm_num)]
-    refine (F.comparison_bound_of_compatibility _ _ (s := U - t.distanceDefect i) (fun ι h0 ↦ by
-      have hr := deleted_index_tensor_mul_reduces t T T₀ s hD hi ι
-      have he := empty_indicator_tensor_ne_zero (V := V) t
-      have h1 := (F.transportData hr (D.augmentedPositions y)).trans (F.val_tensor_mul_le_add _ _ _)
-      rw [F.mul _ _ _ h0 he] at h1
-      linarith [singleton_indicator_val_le_cost_sub t hD F y i, sum_label_cost_le_empty_indicator_val t F y,
-        hU _ fun e ↦ hr.target_ne_zero (tensor_mul_ne_zero h0 he) (by rw [e]; funext; simp [tensorProductLocalFactorization])]) hw).trans ?_
-    linarith [mul_le_mul_of_nonneg_right hPointwiseMajorant hL]
-  rw [← add_neg_cancel_right (partialTransportTensor t T T₀ s (insert i H)) (∑ ι, deletedIndexTensor t T T₀ s H i ι),
-    ← expanded_tensor_eq_processed_add_drops t T T₀ s H i hD] at h0 ⊢
-  by_cases hGradedIndep : imageUnderEmbedding t T T₀ s H i = 0
-  · rw [hGradedIndep, zero_add] at h0 ⊢
-    linarith [hR fun e ↦ h0 (by simp [e])]
-  by_cases hw : ∑ ι, deletedIndexTensor t T T₀ s H i ι = 0
-  · rw [hw, neg_zero, add_zero]
-    linarith [hI hGradedIndep]
-  exact (F.add _ _ _ hGradedIndep (neg_ne_zero.2 hw) h0).trans (add_le_add (max_le (hI hGradedIndep)
-    ((hR hw).trans (by linarith))) ((div_mul_cancel₀ _ (log_pos one_lt_two).ne').symm.trans_le
-    (mul_le_mul_of_nonneg_right hPointwiseMajorant h2)))
+    refine (F.comparison_bound_of_compatibility _ _ (s := U - t.distanceDefect i) (fun ι hι ↦ ?_) (neg_ne_zero.mp h)).trans ?_
+    · have hr := deleted_index_tensor_mul_reduces t T T₀ s hD hi ι
+      have hv := (F.transportData hr p).trans (F.val_tensor_mul_le_add _ _ _)
+      rw [F.mul _ _ _ hι he, heval] at hv
+      linarith [singleton_indicator_val_le_cost_sub t hD F y i,
+        hU (drop s (D.classNode i) ι) fun e ↦ hr.target_ne_zero (tensor_mul_ne_zero hι he) (by ext; simp [e, tensorProductLocalFactorization])]
+    · linarith [mul_le_mul_of_nonneg_right hg hL]
+  have e : (∑ b : Bool, cond b (-R) A) = partialTransportTensor t T T₀ s (insert i H) := by
+    rw [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, add_comm, ← sub_eq_add_neg, sub_eq_iff_eq_add]
+    funext x
+    simp only [A, R, imageUnderEmbedding, partialTransportTensor, deletedIndexTensor, HasMatchedSlot, Pi.add_apply, Finset.sum_apply, drop_index_weight_eq_indicator_mul,
+      Fintype.sum_prod_type (α₁ := SlotExpansionData Z₀ W₀ X X₀ t)]
+    conv_rhs => rw [sum_comm]
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun h _ ↦ ?_
+    rw [← sub_eq_iff_eq_add, ← sum_sub_distrib, Fintype.sum_eq_single (h.1.2.1 (D.classNode i))]
+    · simp only [ne_self_iff_false, prop_indicator_false_eq_zero, zero_mul, sub_zero]
+      congr 1
+      refine prod_congr rfl ?_
+      rintro (v | q) -
+      · rfl
+      simp only [processClassAtIndex, slotExpansionFactor]
+      split_ifs with hq <;> simp [node_eq_class_node_of_slot_class hD, hq]
+    · intro j hj
+      simp [unitStep, Ne.symm hj]
+  rw [← e]
+  refine (F.comparison_bound_of_compatibility _ p (Bool.forall_bool.2 ⟨hA, hR⟩) (e ▸ h0)).trans ?_
+  norm_num only [Fintype.card_bool, Nat.cast_ofNat]
+  gcongr
+
 end
 
 end ConvexTensorSlotEstimates
@@ -1926,25 +1759,9 @@ def parameterCopyFactor (hz : Q D → Prop) :
   | .inl v, h, x => unitStep (x = h.1 v)
   | .inr q, h, x => unitStep (q.isLeft → x.2 = h.2.2 (countTermClass D q)) * unitStep (hz q → x.1 = h.2.1 (countTermClass D q))
 
-def embedCopyFiltration (hz : Q D → Prop) :
-    (∀ p, projectiveFiberConstruction X₀ (fun _ : Q D ↦ Z₀ × W₀) p) → ℚ :=
+def embedCopyFiltration (hz : Q D → Prop) :=
   HasMatchedSlot (fun h ↦ U h.2.1 h.2.2 h.1) (parameterCopyFactor hz)
 
-
-theorem copy_embed_sample_apply_eq_sum (x) : embedCopyFiltration U (fun q ↦ q.isLeft) x =
-    ∑ z : B → Z₀, ∑ w : B → W₀, unitStep (∀ a, x (.inr (.inl a)) = (z (D.node a), w (D.node a))) *
-      U z w fun v ↦ x (.inl v) := by
-  simp only [embedCopyFiltration, HasMatchedSlot, Fintype.sum_prod_type, Fintype.prod_sum_type, parameterCopyFactor, countTermClass, Sum.elim_inl,
-    Sum.isLeft_inl, Sum.isLeft_inr, eq_self_iff_true, Bool.false_eq_true, false_implies,
-    true_implies, prop_indicator_true_eq_one, mul_one, prod_const_one, Prod.ext_iff, forall_and, indicator_and_eq_mul]
-  simp only [prod_mul_distrib, prod_prop_indicator]
-  rw [Fintype.sum_eq_single fun v ↦ x (.inl v)]
-  · simp [mul_comm]
-  · exact fun _ h ↦ by simp [prop_indicator_eq_zero_of_not (mt funext h.symm)]
-
-theorem nodeProj_eq_ite_section (x) : U.parameterNodeTensor D.node x =
-    ∑ z : B → Z₀, ∑ w : B → W₀, unitStep (∀ a, x (.inr a) = (z (D.node a), w (D.node a))) *
-      U z w fun v ↦ x (.inl v) := Fintype.sum_congr _ _ fun z ↦ Fintype.sum_congr _ _ fun w ↦ by simp [unitStep]
 
 def stepRankOscillation {Y M} :
     ∀ p : V ⊕ Q D, (∀ p' : V ⊕ D.A, projectiveFiberConstruction Y (fun _ ↦ M) p') → projectiveFiberConstruction Y (fun _ : Q D ↦ M) p
@@ -1953,16 +1770,21 @@ def stepRankOscillation {Y M} :
 
 theorem node_tensor_push_reduces_to_copy_embed :
     SpectralResolution (push (Sum.map id Sum.inl) (U.parameterNodeTensor D.node)) (embedCopyFiltration (D := D) U fun _ ↦ True) := by
-  have key (z) : ∑ ι : Z₀, unitStep (ι = z) = 1 := by simpa using sum_indicator_eq_left_mul z fun _ ↦ (1 : ℚ)
+  classical
   refine (SpectralResolution.sub' (T := embedCopyFiltration U fun q ↦ q.isLeft) stepRankOscillation fun z ↦ ?_).trans ?_
-  · rw [copy_embed_sample_apply_eq_sum, push, nodeProj_eq_ite_section] <;> rfl
+  · simp [embedCopyFiltration, HasMatchedSlot, Fintype.sum_prod_type, Fintype.prod_sum_type,
+      parameterCopyFactor, countTermClass, prod_mul_distrib, prod_prop_indicator]
+    rw [Fintype.sum_eq_single (fun v ↦ z (.inl v) (.inl v))]
+    · simp [push, GradedSubspaceFamily.parameterNodeTensor, stepRankOscillation,
+        ite_eq_unitStep_mul, Prod.ext_iff, forall_and, indicator_and_eq_mul, mul_comm]
+    · exact fun _ h ↦ by simp [stepRankOscillation, unitStep, mt funext h.symm]
   unfold embedCopyFiltration
   refine resolution_of_latent_local_maps (Equiv.refl _) (fun _ ↦ rfl) fun p ↦ ?_
   rcases p with v | a | j | j
   iterate 2 exact Loc.local_map_of_coordinate_reindex id fun _ _ _ ↦ by simp [parameterCopyFactor]
   all_goals
     refine Loc.joinVal (τ := Z₀) (fun _ _ ↦ 1) (fun y ι ↦ (ι, y.2)) fun _ _ _ ↦ ?_
-  all_goals simp [parameterCopyFactor, key]
+  all_goals simp [parameterCopyFactor, unitStep]
 
 
 /-- Combines equality factors on original coordinates with fully processed transport factors on augmented slots. -/
@@ -1970,7 +1792,7 @@ def specializedTransportFactor : ∀ p, (∀ v, X v) × SharedLabelAssignment t 
   | .inl v, h, x => unitStep (x = h.1 v)
   | .inr q, h, x => wrappedSlotIndex t (IsSlotInClasses univ q) q (slotKey t q h.2) x.1 x.2
 
-def generated_subspace_action : (∀ p, projectiveFiberConstruction X (fun _ : Q D ↦ SlotLabelPair t × IteratedAugmentedIndex t) p) → ℚ :=
+def generated_subspace_action :=
   HasMatchedSlot (fun h ↦ specializeAtBlockLabels t T h.2.1 h.1) (specializedTransportFactor t)
 
 /-- Inserts actual specialization coordinates into the larger slot input family, filling unused entries with arbitrary values. -/
@@ -1988,30 +1810,23 @@ theorem wrapped_sample_slot_eq_indicator (a l l' m o) :
 theorem specialized_tensor_reduces_to_action : SpectralResolution (t.applySpecializationData T) (generated_subspace_action t T) := .sub' (embedSpecializedSlotInput t) fun x ↦ by
   unfold HasDualOracleFuncs.applySpecializationData
   simp only [generated_subspace_action, HasMatchedSlot, Fintype.sum_prod_type, Fintype.prod_sum_type, specializedTransportFactor, embedSpecializedSlotInput, slotKey,
-    wrapped_sample_slot_eq_indicator, source_slot_in_classes_iff, target_slot_not_in_classes, mem_univ, wrapped_slot_eq_post_of_active, wrapped_slot_eq_indicator_of_inactive, not_false_eq_true, post,
-    Function.update_self, Prod.mk.injEq, eq_self_iff_true, true_and]
+    wrapped_sample_slot_eq_indicator]
+  simp only [wrappedSlotIndex, source_slot_in_classes_iff, target_slot_not_in_classes, mem_univ, if_true, if_false, post,
+    Function.update_self, Prod.mk.injEq, true_and]
   simp only [prod_prop_indicator]
   rw [Fintype.sum_eq_single fun v ↦ x (.inl v)]
   · refine Fintype.sum_congr _ _ fun l ↦ ?_
     rw [Fintype.sum_eq_single fun j ↦ x (.inr (.inr (.inr j)))]
-    · simp only [eq_self_iff_true, implies_true, prop_indicator_true_eq_one, one_mul, mul_one, specializeAtBlockLabels]
-      split_ifs with hc
-      · rw [prop_indicator_eq_one_of hc]; ring
-      · rw [prop_indicator_eq_zero_of_not hc]; ring
-    · exact fun m hm ↦ by simp [prop_indicator_eq_zero_of_not (mt funext hm.symm)]
-  · exact fun _ h ↦ by simp [prop_indicator_eq_zero_of_not (mt funext h.symm)]
+    · simp only [implies_true, prop_indicator_true_eq_one, one_mul, mul_one, specializeAtBlockLabels]
+      simp only [ite_eq_unitStep_mul]
+      ring
+    · exact fun m hm ↦ by simp [unitStep, mt funext hm.symm]
+  · exact fun _ h ↦ by simp [unitStep, mt funext h.symm]
 
 variable [DecidableEq Z₀]
 
-def unitIntervalQuotient : (∀ p, projectiveFiberConstruction (fun v ↦ X v × X₀ v) (fun _ : Q D ↦ DigitSampleSpace Z₀ W₀ t) p) → ℚ :=
+def unitIntervalQuotient :=
   HasMatchedSlot (wt t T U fun _ ↦ univ) (slotExpansionFactor t (fun _ ↦ True) (IsSlotInClasses univ) fun q z ↦ z (countTermClass D q))
-
-def box_pair_exchange_identity : (((∀ v, X₀ v) × (B → Z₀) × (B → W₀)) × (∀ v, X v) × SharedLabelAssignment t) × (Z₀ → SharedLabelAssignment t) ≃
-    SlotExpansionData Z₀ W₀ X X₀ t × SharedLabelAssignment t where
-  toFun h := (((fun v ↦ (h.1.2.1 v, h.1.1.1 v), h.1.1.2), h.2), h.1.2.2)
-  invFun h := (((fun v ↦ (h.1.1.1 v).2, h.1.1.2), fun v ↦ (h.1.1.1 v).1, h.2), h.1.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
 
 open Function in
 theorem restrict_prod_to_gridProd_nodeProj :
@@ -2021,83 +1836,69 @@ theorem restrict_prod_to_gridProd_nodeProj :
   unfold embedCopyFiltration generated_subspace_action indicatorTensor unitIntervalQuotient
   rw [tensor_prod_latent_sums (fun (_ : Z₀) ↦ indicatorTensorFactor t V ∅)]
   simp only [latent_sum_mul_eq_prod_sum]
-  refine resolution_of_latent_local_maps ((box_pair_exchange_identity t).trans (swapSlotAssignmentsEquiv t
-    fun g b ↦ some (g.2.1 b))) (fun h ↦ ?_) ?_
-  · simp [wt, box_pair_exchange_identity, swapSlotAssignmentsEquiv, coordinateSwapAutomorphism]
+  refine resolution_of_latent_local_maps ((Equiv.mk
+    (fun h ↦ (((fun v ↦ (h.1.2.1 v, h.1.1.1 v), h.1.1.2), h.2), h.1.2.2))
+    (fun h ↦ (((fun v ↦ (h.1.1.1 v).2, h.1.1.2), fun v ↦ (h.1.1.1 v).1, h.2), h.1.2))
+    (fun _ ↦ rfl) (fun _ ↦ rfl)).trans (swapSlotAssignmentsEquiv t fun g b ↦ some (g.2.1 b))) (fun h ↦ ?_) ?_
+  · simp [wt, swapSlotAssignmentsEquiv, coordinateSwapAutomorphism]
   rintro (v | q)
   · refine Loc.local_map_of_coordinate_reindex (fun y ↦ (Classical.arbitrary _, y.1.2, y.1.1)) fun h _ y ↦ ?_
-    simp [parameterCopyFactor, specializedTransportFactor, indicatorTensorFactor, slotExpansionFactor, box_pair_exchange_identity, swapSlotAssignmentsEquiv, indicator_and_eq_mul, mul_comm]
+    simp [parameterCopyFactor, specializedTransportFactor, indicatorTensorFactor, slotExpansionFactor, swapSlotAssignmentsEquiv, indicator_and_eq_mul, mul_comm]
   refine Loc.local_map_of_coordinate_reindex (fun y ↦ (y.2 y.1.1.1, y.1.1,
     update (fun ι ↦ (y.2 ι).1) y.1.1.1 y.1.2.1, y.1.2.2)) fun h _ y ↦ ?_
-  obtain ⟨⟨⟨-, z, w⟩, -, en⟩, σ⟩ := h
-  obtain ⟨⟨⟨ι, w'⟩, k, o⟩, κ⟩ := y
-  simp only [parameterCopyFactor, specializedTransportFactor, indicatorTensorFactor, slotExpansionFactor, gen, Sum.elim_inr, Equiv.trans_apply, box_pair_exchange_identity, swapSlotAssignmentsEquiv,
-    Equiv.coe_fn_mk, wrapped_slot_eq_indicator_of_inactive t (slot_not_in_empty_classes q), slot_key_swap_main, Option.elim_some]
-  rw [slot_keys_swap_of_some t (fun b ↦ some (z b)) (en, σ) q rfl]
-  by_cases h : ι = z (countTermClass D q)
-  · subst h
-    rw [allocateSlots, indicator_update_eq_off_index, prod_prop_indicator, update_self, update_self]
-    have : unitStep (∀ i, (κ i).1 = slotKey t q (σ i)) = unitStep (_ ∧ _) :=
-      prop_indicator_congr_iff ⟨fun h => ⟨h (z (countTermClass D q)), fun i (_ : i ≠ _) ↦ h i⟩, fun h i ↦ by
-        by_cases hi : i = z (countTermClass D q); exacts [hi ▸ h.1, h.2 i hi]⟩
-    rw [this, indicator_and_eq_mul]
-    ring
-  · simp [h]
+  simp only [parameterCopyFactor, specializedTransportFactor, indicatorTensorFactor, slotExpansionFactor, gen, Sum.elim_inr, Equiv.trans_apply, swapSlotAssignmentsEquiv,
+    Equiv.coe_fn_mk, wrappedSlotIndex, if_neg (slot_not_in_empty_classes q), slot_key_swap, Option.elim_some]
+  by_cases he : y.1.1.1 = h.1.1.2.1 (countTermClass D q)
+  · rw [he, allocateSlots, prod_prop_indicator, update_self, update_self,
+      ← and_forall_ne (p := fun j ↦ (y.2 j).1 = slotKey t q (h.2 j)) (h.1.1.2.1 (countTermClass D q)),
+      indicator_and_eq_mul, wrappedSlotIndex]
+    simp +contextual <;> ring
+  · simp [he]
 
 /-- Extracts the auxiliary index at an augmented slot and uses the supplied default on original coordinates. -/
 def slotAuxiliaryIndex {Y} (ι : Z₀) : ∀ p : V ⊕ Q D, projectiveFiberConstruction Y (fun _ : Q D ↦ DigitSampleSpace Z₀ W₀ t) p → Z₀
   | .inl _, _ => ι
   | .inr _, x => x.1.1
 
-/-- The full transport tensor is the fully processed expansion with agreement indicators enforcing the original block index. -/
-theorem full_transport_eq_agreement_sum (c : B → Z₀) : unitIntervalQuotient t T U = HasMatchedSlot (wt t T U fun _ ↦ univ) fun p h x ↦
-    slotExpansionFactor t (IsDerivableSubspace univ) (IsSlotInClasses univ) (fun q z ↦ z (countTermClass D q)) p h x *
-      unitStep (∀ b, p ∈ selectedSlotFinset V (fun q ↦ countTermClass D q = b) → slotAuxiliaryIndex t (c b) p x = h.1.2.1 b) := by
-  unfold unitIntervalQuotient
-  congr 1
-  funext p h x
-  rcases p with v | q
-  · simp [slotExpansionFactor]
-  · by_cases hq : x.1.1 = h.1.2.1 (countTermClass D q) <;> simp [slotExpansionFactor, gen, slotAuxiliaryIndex, hq]
-
 theorem marked_node_slot_active {a} (ha : D.IsMarkedOrPointNode a) : IsDerivableSubspace univ (.inl a : Q D) := by
-  rcases ha with h | h
-  exacts [.inl ⟨_, mem_univ _, (Option.ne_none_iff_exists'.1 h).choose_spec⟩, .inr ⟨rfl, h⟩]
+  simpa [ConvexTensorNodeData.IsMarkedOrPointNode, IsDerivableSubspace, IsSlotInClasses, augmentedSlotClass, countTermClass,
+    Option.ne_none_iff_exists'] using ha
 
 variable {ε γ : ℝ} (hD : D.IsDiscriminantCoprimePrime ε γ) (F : Flat) (y : V → EuclideanPlane)
 include hD
-
-theorem active_block_slots_nonempty (b) : (selectedSlotFinset V fun q : Q D ↦ IsDerivableSubspace univ q ∧ countTermClass D q = b).Nonempty := by
-  obtain ⟨a, rfl, ha⟩ := (hD.replicateTensorAlongLabels b).1
-  exact ⟨.inr (.inl a), inr_mem_slot_finset_iff.2 ⟨marked_node_slot_active ha, rfl⟩⟩
-
-/-- The semiperimeter loss from keeping only active slots in one block is at most the sample error. -/
-theorem fiber_perimeter_sub_active_le (b) :
-    supportSemiperimeter (augmentedSlotPosition D '' {q | countTermClass D q = b}) - supportSemiperimeter (augmentedSlotPosition D '' {q | IsDerivableSubspace univ q ∧ countTermClass D q = b}) ≤ ε := by
-  have h2 : supportSemiperimeter (D.pos '' {a | D.node a = b ∧ D.IsMarkedOrPointNode a}) ≤
-      supportSemiperimeter (augmentedSlotPosition D '' {q | IsDerivableSubspace univ q ∧ countTermClass D q = b}) :=
-    semiperimeter_mono (by rintro _ ⟨a, ⟨rfl, ha⟩, rfl⟩; exact ⟨.inl a, ⟨marked_node_slot_active ha, rfl⟩, rfl⟩)
-      (bounded_augmented_slot_image _)
-  linarith [(hD.replicateTensorAlongLabels b).2, slot_image_semiperimeter_le_fiber hD (r := (countTermClass D · = b)) fun _ ↦ id]
 
 /-- The full transport tensor bounds a nonzero fully processed tensor from below up to the explicit block agreement cost. -/
 theorem full_transport_val_le_processed (c : B → Z₀) (h0 : unitIntervalQuotient t T U ≠ 0) : partialTransportTensor t T U (fun _ ↦ univ) univ ≠ 0 ∧
     F.val (placeTensor (unitIntervalQuotient t T U) (D.augmentedPositions y)) ≤
       F.val (placeTensor (partialTransportTensor t T U (fun _ ↦ univ) univ) (D.augmentedPositions y)) +
       Fintype.card B * ε * Real.log (Fintype.card Z₀) := by
-  have hS := active_block_slots_nonempty (V := V) hD
-  rw [full_transport_eq_agreement_sum t T U c] at h0 ⊢
-  refine ⟨latent_sum_ne_zero_of_constraint hS ?e ?f h0, (val_extended_latent_constraints_le F (D.augmentedPositions y) (wt t T U fun _ ↦ univ) (fun b ↦ slotAuxiliaryIndex t (c b))
-    (fun b h ↦ h.1.2.1 b) hS ?e ?f).trans (add_le_add le_rfl
-    (mul_le_mul_of_nonneg_right ?_ (Real.log_natCast_nonneg _)))⟩
-  case e => exact fun b ↦ slot_finset_mono fun _ h ↦ h.2
-  case f =>
-    rintro b (v | q) hu h x hx
-    · exact absurd hu (inl_not_mem_slot_finset v)
-    obtain ⟨hq, rfl⟩ := inr_mem_slot_finset_iff.1 hu
-    exact prop_of_indicator_rat_ne_zero (right_ne_zero_of_mul (left_ne_zero_of_mul hx)) hq
-  simp only [augmented_positions_image_slot_finset]
-  simpa using sum_le_card_nsmul univ _ ε fun b _ ↦ fiber_perimeter_sub_active_le hD b
+  have h := val_extended_latent_constraints_le F (D.augmentedPositions y) (wt t T U fun _ ↦ univ)
+    (f := slotExpansionFactor t (IsDerivableSubspace univ) (IsSlotInClasses univ) fun q z ↦ z (countTermClass D q))
+    (fun b ↦ slotAuxiliaryIndex t (c b)) (fun b h ↦ h.1.2.1 b)
+    (S' := fun b ↦ selectedSlotFinset V fun q ↦ countTermClass D q = b)
+    (S := fun b ↦ selectedSlotFinset V fun q ↦ IsDerivableSubspace univ q ∧ countTermClass D q = b)
+    (fun b ↦ by
+      obtain ⟨a, rfl, ha⟩ := (hD.replicateTensorAlongLabels b).1
+      exact ⟨.inr (.inl a), inr_mem_slot_finset_iff.2 ⟨marked_node_slot_active ha, rfl⟩⟩)
+    (fun _ ↦ slot_finset_mono fun _ h ↦ h.2) (by
+      rintro b (v | q) hu h x hx
+      · exact absurd hu (inl_not_mem_slot_finset v)
+      obtain ⟨hq, rfl⟩ := inr_mem_slot_finset_iff.1 hu
+      exact ValuationConstructions.prop_of_indicator_ne_zero (right_ne_zero_of_mul (left_ne_zero_of_mul hx)) hq)
+    (E := Fintype.card B * ε) (by
+      simp only [augmented_positions_image_slot_finset]
+      refine (sum_le_sum (g := fun _ ↦ ε) fun b _ ↦ ?_).trans_eq (by simp [nsmul_eq_mul])
+      have hm := semiperimeter_mono (K' := augmentedSlotPosition D '' {q | IsDerivableSubspace univ q ∧ countTermClass D q = b})
+        (K := D.pos '' {a | D.node a = b ∧ D.IsMarkedOrPointNode a})
+        (by rintro _ ⟨a, ⟨rfl, ha⟩, rfl⟩; exact ⟨.inl a, ⟨marked_node_slot_active ha, rfl⟩, rfl⟩)
+        (Set.toFinite _).isBounded
+      linarith [(hD.replicateTensorAlongLabels b).2, slot_image_semiperimeter_le_fiber hD (r := (countTermClass D · = b)) fun _ ↦ id])
+  dsimp only at h
+  refine (fun e : unitIntervalQuotient t T U = _ ↦ ⟨h.1 (fun he ↦ h0 (e.trans he)), by rw [e]; exact h.2⟩) ?_
+  refine congrArg (HasMatchedSlot _) (funext fun p ↦ funext fun h ↦ funext fun x ↦ ?_)
+  rcases p with v | q
+  · simp [slotExpansionFactor]
+  · by_cases hq : x.1.1 = h.1.2.1 (countTermClass D q) <;> simp [slotExpansionFactor, gen, slotAuxiliaryIndex, hq]
 
 /-- The sum of the node tensor and specialized tensor values is bounded by the fully processed tensor value with explicit copy and agreement corrections. -/
 theorem node_add_transport_val_le_processed (h0 : U ≠ 0) (hact : t.applySpecializationData T ≠ 0) : partialTransportTensor t T U (fun _ ↦ univ) univ ≠ 0 ∧
@@ -2105,31 +1906,31 @@ theorem node_add_transport_val_le_processed (h0 : U ≠ 0) (hact : t.applySpecia
       F.val (placeTensor (partialTransportTensor t T U (fun _ ↦ univ) univ) (D.augmentedPositions y)) +
         Fintype.card B * ε * Real.log (Fintype.card Z₀) +
           (1 - Fintype.card Z₀) * ∑ b, t.pad_with_identity b := by
-  obtain ⟨c, -⟩ := Function.ne_iff.1 h0
-  have hc := (node_tensor_push_reduces_to_copy_embed (D := D) U).target_ne_zero (push_tensor_ne_zero (by
-    obtain ⟨z, w, ξ, h⟩ : ∃ z w ξ, U z w ξ ≠ 0 := by simpa [funext_iff] using h0
-    have key (z' : B → Z₀) (w' : B → W₀) : unitStep (∀ a, (z (D.node a), w (D.node a)) =
-        (z' (D.node a), w' (D.node a))) = unitStep (w = w' ∧ z = z') :=
-      prop_indicator_congr_iff ⟨fun hh ↦ ⟨funext (hD.exists_output_row_eq_input.forall.2 fun a ↦ (Prod.mk.inj (hh a)).2),
-        funext (hD.exists_output_row_eq_input.forall.2 fun a ↦ (Prod.mk.inj (hh a)).1)⟩, fun ⟨h1, h2⟩ _ ↦ by rw [h1, h2]⟩
-    intro hc
-    have e := congrFun hc fun | .inl v => ξ v | .inr a => (z (D.node a), w (D.node a))
-    simp only [nodeProj_eq_ite_section, key, indicator_and_eq_mul, mul_assoc, sum_indicator_eq_right_mul, Pi.zero_apply] at e
-    exact h e) _)
-  have ha := (specialized_tensor_reduces_to_action t T).target_ne_zero hact
-  have he := empty_indicator_tensor_ne_zero (V := V) t
-  have hR := (restrict_prod_to_gridProd_nodeProj t T U).target_ne_zero (tensor_mul_ne_zero (tensor_mul_ne_zero hc ha) (tensor_family_prod_ne_zero fun _ ↦ he))
-  have hf : unitIntervalQuotient t T U ≠ 0 := fun h ↦ hR (by funext x; simp [tensorProductLocalFactorization, h])
-  obtain ⟨hn, statusFlagWeight⟩ := full_transport_val_le_processed t T U hD F y c hf
-  have h1 := F.transportData (restrict_prod_to_gridProd_nodeProj t T U) (D.augmentedPositions y)
-  rw [F.mul _ _ _ (tensor_mul_ne_zero hc ha) (tensor_family_prod_ne_zero fun _ ↦ he), F.mul _ _ _ hc ha,
-    F.tensorFamilyProd _ (fun _ ↦ he),
-    F.mul _ _ _ he hf, le_antisymm (empty_indicator_val_le_label_cost t hD F y) (sum_label_cost_le_empty_indicator_val t F y)] at h1
-  have h2 := F.transportData (node_tensor_push_reduces_to_copy_embed (D := D) U) (D.augmentedPositions y)
-  rw [F.push', show D.augmentedPositions y ∘ Sum.map id Sum.inl = Sum.elim y D.pos by
-    funext p; rcases p with v | a <;> rfl] at h2
+  classical
+  let p := D.augmentedPositions y
+  have r := node_tensor_push_reduces_to_copy_embed (D := D) U
+  have s := specialized_tensor_reduces_to_action t T
+  have q := restrict_prod_to_gridProd_nodeProj t T U
+  obtain ⟨z, w, x, hx⟩ := ParameterizedTensorReduction.parameter_tensor_ne_zero_iff.1 h0
+  have hc := r.target_ne_zero (push_tensor_ne_zero (by
+    refine Function.ne_iff.2 ⟨(fun | .inl v => x v | .inr a => (z (D.node a), w (D.node a))), ?_⟩
+    have key (z' : B → Z₀) (w' : B → W₀) :
+        (∀ a, z (D.node a) = z' (D.node a) ∧ w (D.node a) = w' (D.node a)) ↔ z = z' ∧ w = w' := by
+      simp only [forall_and, funext_iff, hD.exists_output_row_eq_input.forall]
+    simpa [GradedSubspaceFamily.parameterNodeTensor, key, ite_and, sum_ite_irrel, sum_ite_eq] using hx) _)
+  have ha := s.target_ne_zero hact
+  obtain ⟨he, hv⟩ := empty_indicator_val_eq_label_cost t hD F y
+  have hm := tensor_mul_ne_zero hc ha
+  have hp := tensor_family_prod_ne_zero (ι := Z₀) fun _ ↦ he
+  have hf : unitIntervalQuotient t T U ≠ 0 := fun h ↦ q.target_ne_zero (tensor_mul_ne_zero hm hp)
+    (by ext; simp [tensorProductLocalFactorization, h])
+  obtain ⟨hn, hb⟩ := full_transport_val_le_processed t T U hD F y z hf
+  have h1 := F.transportData q p
+  rw [F.mul _ _ _ hm hp, F.mul _ _ _ hc ha, F.tensorFamilyProd _ (fun _ ↦ he), F.mul _ _ _ he hf, hv] at h1
+  have h2 := F.transportData r p
+  rw [F.push', show p ∘ Sum.map id Sum.inl = Sum.elim y D.pos by ext (_ | _) <;> rfl] at h2
   simp only [sum_const, card_univ, nsmul_eq_mul] at h1
-  exact ⟨hn, by linarith [F.transportData (specialized_tensor_reduces_to_action t T) (D.augmentedPositions y)]⟩
+  exact ⟨hn, by linarith [F.transportData s p]⟩
 
 end ConvexTensorSlotEstimates
 open Filter Topology
@@ -2150,23 +1951,26 @@ theorem node_add_transport_val_le_spec_bound (F : Flat) [Nonempty V] {D : Convex
         (1 + Fintype.card B) * ε * Real.log (Fintype.card Z₀) +
           Fintype.card D.C * (G * Real.log 2) := by
   classical
-  have key : ∀ H s, ConvexTensorSlotEstimates.partialTransportTensor t T T₀ s H ≠ 0 →
-      F.val (placeTensor (ConvexTensorSlotEstimates.partialTransportTensor t T T₀ s H) (D.augmentedPositions y)) ≤
-        Φ + (∑ b, supportSemiperimeter (D.fiberPositions b)) * Real.log (Fintype.card W₀) + Fintype.card Z₀ * ∑ b, t.pad_with_identity b +
-          (∑ i ∈ H, supportSemiperimeter (D.pos '' {a | D.pointClass a = some i})) * Real.log (Fintype.card Z₀) +
-            H.card * (G * Real.log 2) := by
-    intro H
+  let L := Real.log (Fintype.card Z₀)
+  let C := ∑ b, t.pad_with_identity b
+  let p := D.augmentedPositions y
+  let A := ConvexTensorSlotEstimates.partialTransportTensor t T T₀
+  let M := Φ + (∑ b, supportSemiperimeter (D.fiberPositions b)) * Real.log (Fintype.card W₀) + Fintype.card Z₀ * C
+  let w (i : D.C) := supportSemiperimeter (D.pos '' {a | D.pointClass a = some i})
+  have key (H : Finset D.C) : ∀ s, A s H ≠ 0 →
+      F.val (placeTensor (A s H) p) ≤ M + (∑ i ∈ H, w i) * L + H.card * (G * Real.log 2) := by
     induction H using Finset.induction_on with
-    | empty => intro s h; simpa using ConvexTensorSlotEstimates.val_base_eq_zero t T T₀ s hD F y hΦ h
+    | empty => intro s h; simpa [M] using ConvexTensorSlotEstimates.val_base_eq_zero t T T₀ s hD F y hΦ h
     | @insert i H hi ih =>
       intro s h
-      haveI : Nonempty Z₀ := ⟨(Function.ne_iff.1 h0).choose (D.classNode i)⟩
-      have := ConvexTensorSlotEstimates.val_step_eq_measure_superlevel t T T₀ s hD hi F y ih hG (hs i) h
+      have := Nonempty.intro ((Function.ne_iff.1 h0).choose (D.classNode i))
+      have hk := ConvexTensorSlotEstimates.val_step_eq_measure_superlevel t T T₀ s hD hi F y ih hG (hs i) h
       push_cast [sum_insert hi, card_insert_of_notMem hi]
-      linarith
-  obtain ⟨hN, productAlphabetTransfer⟩ := ConvexTensorSlotEstimates.node_add_transport_val_le_processed t T T₀ hD F y h0 hact
-  have hk := key univ _ hN
+      linarith only [hk]
+  obtain ⟨hn, hb⟩ := ConvexTensorSlotEstimates.node_add_transport_val_le_processed t T T₀ hD F y h0 hact
+  have hk := key univ _ hn
   rw [card_univ] at hk
+  dsimp only [M, C, L, w, A, p] at hk
   linarith [mul_le_mul_of_nonneg_right hD.small (Real.log_natCast_nonneg (Fintype.card Z₀))]
 
 end
@@ -2174,25 +1978,6 @@ namespace TransportSpecializationBounds
 variable {B Z W Z' W' V P : Type} {X X' : V → Type} [Fintype B] [DecidableEq B] [Fintype Z]
   [Fintype W] [Fintype Z'] [Fintype W'] [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
   [∀ v, Fintype (X' v)] {G : ℝ}
-
-/-- Compatible parameter and coordinate substitutions bound the valuation of a nonzero reindexed tensor by its original value. -/
-theorem val_le_of_param_and_coord_subst (ψ : ParameterizedTensorValuation P B G) {S : GradedSubspaceFamily B Z' W' V X'} {T : GradedSubspaceFamily B Z W V X} (e : Z' ≃ Z)
-    (k : W' → W) (g : ∀ v, X' v → X v)
-    (h : ∀ z w x, S z w x = T (fun b ↦ e (z b)) (fun b ↦ k (w b)) fun v ↦ g v (x v))
-    (hS : S ≠ 0) (y) :
-    ψ.val S y ≤ ψ.val T y := by
-  classical
-  let U : GradedSubspaceFamily B Z' W' V X := fun z w x ↦ T (fun b ↦ e (z b)) (fun b ↦ k (w b)) x
-  have hU : U ≠ 0 := fun h0 ↦ hS <| funext fun z => funext fun w => funext fun x =>
-    (h z w x).trans (congrFun (congrFun (congrFun h0 z) w) fun v => g v (x v))
-  refine (ψ.res y ⟨fun v a b => if b = g v a then 1 else 0, fun z w x => ?_⟩ hS).trans
-    (ψ.step y ⟨fun _ => e.symm, fun _ _ w => k w, fun _ _ _ => 1, fun z w x => ?_⟩ hU)
-  · rw [h, apply_local_matrices_weighted_subst (fun _ _ => 1) g]
-    simp [U]
-  · rw [sum_eq_single fun b => e (z b)]
-    · simp [U]
-    · exact fun z' _ hz => if_neg fun h' => hz (funext fun b => e.symm_apply_eq.1 (h' b))
-    · simp
 
 variable (D : ConvexTensorNodeData B)
 
@@ -2239,8 +2024,7 @@ instance fintypeTransportSlotFiber (p : FlatLocus D V) : Fintype (transportSlotF
 
 open Classical in
 /-- Builds the augmented tensor as a product of the shared-label attachment and the endpoint copy tensor. -/
-def transportSlotBox (T : GradedSubspaceFamily B Z W V X) : GradedSubspaceFamily B ((Z × InteractionLabel) × Unit) (W × Unit) (FlatLocus D V) fun _ ↦
-    (∀ p, projectiveFiberConstruction X (fun _ : StationaryOrTransportSlot D ↦ InteractionLabel) p) × ∀ e, projectiveFiberConstruction Dc (fun _ : D.J ↦ endpointAlphabet) e :=
+def transportSlotBox (T : GradedSubspaceFamily B Z W V X) :=
   ((T.attachIndexedLabels (transportSlotNode D) fun _ ↦ (univ : Finset InteractionLabel)).push (embedBaseAndTransportSlots D)).tensorProductLocalFactorization
     (GradedSubspaceFamily.ofOrdinaryTensor B (graphTensor (endpointBounds D) (projectiveFiberConstruction Dc fun _ ↦ endpointAlphabet)))
 
@@ -2258,36 +2042,26 @@ theorem transport_slot_box_apply_eq_attach (T : GradedSubspaceFamily B Z W V X) 
   classical
   simp only [transportSlotBox, attachTransportSlots, GradedSubspaceFamily.tensorProductLocalFactorization, GradedSubspaceFamily.push, GradedSubspaceFamily.attachIndexedLabels, GradedSubspaceFamily.ofOrdinaryTensor, tensorProductLocalFactorization, push, graphTensor,
     mem_univ, implies_true, true_and, ite_zero_mul_ite_zero, mul_one]
-  refine if_congr ⟨fun ⟨h1, h2⟩ ↦ ⟨fun a ha ↦ ?_, fun j ↦ ?_⟩,
-    fun ⟨h1, h2⟩ ↦ ⟨?_, ?_⟩⟩ rfl rfl
-  · simp only [coordinateSubstitution, dif_pos ha]
-    exact h1 (.inl ⟨a, ha⟩)
-  · exact Prod.ext (h1 (.inr j)) (Prod.ext (h2 (.inl j)).symm (h2 (.inr j)))
-  · rintro (⟨a, ha⟩ | j)
-    · have := h1 a ha
-      simp only [coordinateSubstitution, dif_pos ha] at this
-      exact this
-    · exact congrArg Prod.fst (h2 j)
-  · rintro (j | j)
-    · exact (congrArg (·.2.1) (h2 j)).symm
-    · exact congrArg (·.2.2) (h2 j)
+  apply if_congr ?_ rfl rfl
+  simp +contextual [Sum.forall, Subtype.forall, transportSlotNode, embedBaseAndTransportSlots, embedTransportSlot,
+    endpointBounds, coordinateSubstitution, Prod.ext_iff, forall_and]
+  grind
 
 open Function in
 theorem attach_univ_labels_ne_zero {A} {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0) (node : A → B) :
     T.attachIndexedLabels node (fun _ ↦ (univ : Finset InteractionLabel)) ≠ 0 := by
-  obtain ⟨z, w, x, hx⟩ : ∃ z w x, T z w x ≠ 0 := by simpa [funext_iff] using h0
+  obtain ⟨z, w, x, hx⟩ := ParameterizedTensorReduction.parameter_tensor_ne_zero_iff.1 h0
   have m := Classical.arbitrary InteractionLabel
-  refine ne_iff.2 ⟨fun b ↦ (z b, m), ne_iff.2 ⟨w, ne_iff.2
-    ⟨Sum.rec (motive := fun p ↦ projectiveFiberConstruction X (fun _ ↦ InteractionLabel) p) x fun _ ↦ m, ?_⟩⟩⟩
+  refine ParameterizedTensorReduction.parameter_tensor_ne_zero_iff.2 ⟨fun b ↦ (z b, m), w, (fun | .inl v => x v | .inr _ => m), ?_⟩
   simp only [GradedSubspaceFamily.attachIndexedLabels]
   rwa [if_pos ⟨fun _ ↦ mem_univ _, fun _ ↦ rfl⟩]
 
 open Function in
 theorem relabel_parameter_tensor_ne_zero {V'} [Fintype V'] [DecidableEq V'] {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0)
-    (f : V → V') : T.push f ≠ 0 := by
-  obtain ⟨z, hz⟩ := ne_iff.1 h0
-  obtain ⟨w, hw⟩ := ne_iff.1 hz
-  exact ne_iff.2 ⟨z, ne_iff.2 ⟨w, push_tensor_ne_zero hw f⟩⟩
+    (f : V → V') : T.push f ≠ 0 :=
+  let ⟨z, w, x, hx⟩ := ParameterizedTensorReduction.parameter_tensor_ne_zero_iff.1 h0
+  ParameterizedTensorReduction.parameter_tensor_ne_zero_iff.2 ⟨z, w, fun _ ↦ x, hx⟩
+
 
 theorem transport_endpoint_fiber_nonempty : ∀ e, Nonempty (projectiveFiberConstruction Dc (fun _ : D.J ↦ endpointAlphabet) e) := by
   rintro (j | j)
@@ -2306,10 +2080,6 @@ theorem transport_slot_box_ne_zero {T : GradedSubspaceFamily B Z W V X} (h0 : T 
   exact ne_iff.2 ⟨fun b ↦ (z b, ()), ne_iff.2
     ⟨fun b ↦ (w b, ()), tensor_mul_ne_zero hw (transport_endpoint_copy_ne_zero D endpointAlphabet Dc)⟩⟩
 
-theorem attach_transport_slots_ne_zero {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0) : attachTransportSlots D InteractionLabel endpointAlphabet Dc T ≠ 0 := fun h ↦
-  transport_slot_box_ne_zero D InteractionLabel endpointAlphabet Dc h0 <| funext fun z ↦ funext fun w ↦ funext fun x ↦
-    (transport_slot_box_apply_eq_attach D InteractionLabel endpointAlphabet Dc T z w x).trans (congrFun (congrFun (congrFun h _) _) _)
-
 open Fintype in
 /-- The augmented tensor valuation bounds the original valuation plus block information and both endpoint distance costs. -/
 theorem transport_slot_val_ge_sum_cost (hG : 0 < G) (ψ : ParameterizedTensorValuation P B G) {F : TensorValuation P} (hF : ψ.ExtendsTensorValuation F id id)
@@ -2323,17 +2093,17 @@ theorem transport_slot_val_ge_sum_cost (hG : 0 < G) (ψ : ParameterizedTensorVal
   classical
   haveI := transport_endpoint_fiber_nonempty D endpointAlphabet Dc
   have hL := attach_univ_labels_ne_zero InteractionLabel h0 (transportSlotNode D)
-  have hp : π ∘ embedBaseAndTransportSlots D = Sum.elim (fun v ↦ π (.inl (.inl v))) fun h ↦ π (embedTransportSlot D h) :=
-    funext fun p ↦ by cases p <;> rfl
-  have hSecondDerivedBound := hF (graphTensor (endpointBounds D (V := V)) (projectiveFiberConstruction Dc fun _ ↦ endpointAlphabet)) π
-  rw [Function.id_comp] at hSecondDerivedBound
-  refine le_trans (le_of_eq ?_) (val_le_of_param_and_coord_subst ψ (Equiv.prodUnique (Z × InteractionLabel) Unit) Prod.fst
-    (coordinateSubstitution D InteractionLabel endpointAlphabet Dc) (transport_slot_box_apply_eq_attach D InteractionLabel endpointAlphabet Dc T) (transport_slot_box_ne_zero D InteractionLabel endpointAlphabet Dc h0) π)
-  rw [transportSlotBox, ψ.mul π (relabel_parameter_tensor_ne_zero hL _) ?_, ψ.push _ π hL, hp,
+  have hGraph := hF (graphTensor (endpointBounds D (V := V)) (projectiveFiberConstruction Dc fun _ ↦ endpointAlphabet)) π
+  simp only [Function.id_comp] at hGraph
+  refine (le_of_eq ?_).trans (ParameterizedTensorReduction.parameter_val_mono_reduction ψ
+    (.coordinateSubstitution (Equiv.prodUnique (Z × InteractionLabel) Unit) Prod.fst
+      (g := fun x p ↦ coordinateSubstitution D InteractionLabel endpointAlphabet Dc p (x p))
+      (fun v _ _ h ↦ congrArg _ (h v rfl)) (transport_slot_box_apply_eq_attach D InteractionLabel endpointAlphabet Dc T)))
+  rw [transportSlotBox, ψ.mul π (relabel_parameter_tensor_ne_zero hL _)
+    (ParameterizedTensorReduction.of_ordinary_tensor_ne_zero_iff.2 (transport_endpoint_copy_ne_zero D endpointAlphabet Dc)), ψ.push _ π hL, embedBaseAndTransportSlots, Sum.comp_elim,
     ψ.val_attach_labels_eq_add_info hG h0 _ _ _ (fun _ ↦ (univ : Finset InteractionLabel)) fun _ ↦ univ_nonempty,
-    hSecondDerivedBound, F.graphTensor, sum_sum_type, card_univ, sum_mul, sum_add_distrib]
-  · rfl
-  exact fun h ↦ transport_endpoint_copy_ne_zero D endpointAlphabet Dc (congrFun (congrFun h fun _ ↦ ()) fun _ ↦ ())
+    hGraph, F.graphTensor, sum_sum_type, card_univ, sum_mul, sum_add_distrib]
+  rfl
 
 end TransportSpecializationBounds
 end
@@ -2439,42 +2209,43 @@ theorem exists_uniform_transport_gap_penalty (hγ : 0 < γ₀) (hG : 0 < G) (T :
     ∃ lam : ℕ, ∀ (t : D.J → Set.Icc (0 : ℝ) 1) (ψ : ParameterizedTensorValuation R B G),
       ψ.ExtendsTensorValuation F.toTensorValuation Subtype.val id →
         e₀ - η + κ * primeDefect D (fun j ↦ t j) ≤ ψ.val T y + lam * ∑ b, informationGap hD hc hR ψ t b := by
-  by_contra! hSideCondition
-  choose hTightFamilySmul approximatingValuations hψs hlt using hSideCondition
-  set C := e₀ + κ * ∑ b, supportSemiperimeter (D.fiberPositions b) with hChosenConstructionEq
-  have hComparisonUpperBound (n : ℕ) : (n : ℝ) * ∑ b, informationGap hD hc hR (approximatingValuations n) (hTightFamilySmul n) b < C := by
-    linarith [hlt n, (approximatingValuations n).entropyProfile_nonneg T y, hChosenConstructionEq,
-      mul_le_mul_of_nonneg_left (transport_defect_le_total_perimeter (D := D) fun j ↦ (hTightFamilySmul n j : ℝ)) hκ]
+  by_contra! hcng
+  choose ts ψs hψs hlt using hcng
+  set C := e₀ + κ * ∑ b, supportSemiperimeter (D.fiberPositions b) with hC
+  have hn n b := transport_information_gap_nonneg F hD hc hR hγ (hψs n) (ts n) b
+  have hbound (n : ℕ) : (n : ℝ) * ∑ b, informationGap hD hc hR (ψs n) (ts n) b < C := by
+    linarith [hlt n, (ψs n).entropyProfile_nonneg T y, hC,
+      mul_le_mul_of_nonneg_left (transport_defect_le_total_perimeter (D := D) fun j ↦ (ts n j : ℝ)) hκ]
   set 𝒰 := of (atTop : Filter ℕ)
-  obtain ⟨ψ', hlim⟩ := ParameterizedTensorValuation.exists_limit_of_valuation_cauchy hG 𝒰 approximatingValuations
-  obtain ⟨t', -, scalarExtensionGaloisAction⟩ := isCompact_univ.ultrafilter_le_nhds (map hTightFamilySmul 𝒰) (by simp)
-  have hts' : Tendsto (fun n j ↦ (hTightFamilySmul n j : ℝ)) 𝒰 (𝓝 fun j ↦ (t' j : ℝ)) :=
-    ((continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)).tendsto t').comp scalarExtensionGaloisAction
+  obtain ⟨ψ', hlim⟩ := ParameterizedTensorValuation.exists_limit_of_valuation_cauchy hG 𝒰 ψs
+  obtain ⟨t', -, ht⟩ := isCompact_univ.ultrafilter_le_nhds (map ts 𝒰) (by simp)
+  have hts' : Tendsto (fun n j ↦ (ts n j : ℝ)) 𝒰 (𝓝 fun j ↦ (t' j : ℝ)) :=
+    ((continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)).tendsto t').comp ht
   have h0 : shift D (fun j ↦ (t' j : ℝ)) (fun j ↦ t' j) = 0 := by simp [shift]
-  have hSecondWitness b : nodeFiberImage (transportSlotNode D) (Subtype.val ∘ transportPositionInHull hD hc hR t') b = D.transportedFiberPositions (fun j ↦ t' j) b :=
+  have hW b : nodeFiberImage (transportSlotNode D) (Subtype.val ∘ transportPositionInHull hD hc hR t') b = D.transportedFiberPositions (fun j ↦ t' j) b :=
     transport_slot_fiber_image_eq _ b
   have hadm := realization_of_surjective_node_info F hG (fun T' y' ↦ tendsto_nhds_unique
     ((hlim _ _).congr fun n ↦ hψs n T' y') tendsto_const_nhds) (transport_slot_node_surjective hD hγ)
     (transportPositionInHull hD hc hR t') fun b ↦ by
-    have hf : Tendsto (fun n ↦ (approximatingValuations n).I b fun a : {a // transportSlotNode D a = b} ↦ transportPositionInHull hD hc hR t' a)
+    have hf : Tendsto (fun n ↦ (ψs n).I b fun a : {a // transportSlotNode D a = b} ↦ transportPositionInHull hD hc hR t' a)
         𝒰 (𝓝 (ψ'.I b fun a : {a // transportSlotNode D a = b} ↦ transportPositionInHull hD hc hR t' a)) :=
       (hlim (GradedSubspaceFamily.binaryBlockCopyTensor b _) _).div_const _
     have hg := (((tendsto_const_div_atTop_nhds_zero_nat C).mono_left (of_le _)).add
       (((continuous_transported_semiperimeter b).tendsto _).comp hts')).add
       (((continuous_transport_displacement (D := D) fun j ↦ (t' j : ℝ)).tendsto _).comp hts')
-    rw [h0, zero_add, add_zero, ← hSecondWitness] at hg
+    rw [h0, zero_add, add_zero, ← hW] at hg
     refine le_of_tendsto_of_tendsto hf hg
-      (Eventually.mono (of_le _ (eventually_ge_atTop 1)) fun n hn ↦ ?_)
-    have h2 := (single_le_sum (fun b _ ↦ transport_information_gap_nonneg F hD hc hR hγ (hψs n) (hTightFamilySmul n) b)
-      (mem_univ b)).trans ((le_div_iff₀' (Nat.cast_pos.2 hn)).2 (hComparisonUpperBound n).le)
+      (Eventually.mono (of_le _ (eventually_ge_atTop 1)) fun n hpos ↦ ?_)
+    have h2 := (single_le_sum (fun b _ ↦ hn n b)
+      (mem_univ b)).trans ((le_div_iff₀' (Nat.cast_pos.2 hpos)).2 (hbound n).le)
     rw [informationGap] at h2
     dsimp only [Function.comp_apply]
-    linarith [transport_block_info_le_add_shift F hD hc hR hG (hψs n) (hTightFamilySmul n) t' b]
-  simp only [hSecondWitness] at hadm
+    linarith [transport_block_info_le_add_shift F hD hc hR hG (hψs n) (ts n) t' b]
+  simp only [hW] at hadm
   have := le_of_tendsto_of_tendsto' (hlim T y)
     ((((continuous_transport_perimeter_defect.tendsto _).comp hts').const_mul κ).const_add (e₀ - η)) fun n ↦ by
     dsimp only [Function.comp_apply]
-    linarith [hlt n, mul_nonneg n.cast_nonneg (sum_nonneg fun b (_ : b ∈ univ) ↦ transport_information_gap_nonneg F hD hc hR hγ (hψs n) (hTightFamilySmul n) b)]
+    linarith [hlt n, mul_nonneg n.cast_nonneg (sum_nonneg fun b (_ : b ∈ univ) ↦ hn n b)]
   linarith [h t' ψ' hadm]
 
 /-- Compatible parameter reindexing transports specialization data while preserving costs and defects and giving a spectral resolution. -/
@@ -2653,21 +2424,15 @@ variable (u : B → (Fin n → Z × InteractionLabel) → Fin n → W) (θ : B �
   (φ : D.J → type_of% x₀ → ℚ)
 
 open Fintype in
-private theorem log_card_fintype_fun (A : Type) [Fintype A] (n : ℕ) [inst : Fintype (Fin n → A)] :
-    Real.log (card (Fin n → A)) = n * Real.log (card A) := by
-  rw [card_eq_nat_card, Nat.card_fun]
-  simp
-
 open Real in
 theorem sum_induced_power_label_cost : ∑ b, (inducedPowerSpecialization u θ φ x₀).pad_with_identity b =
     n * (log (Fintype.card InteractionLabel) * ∑ b, supportSemiperimeter (D.fiberPositions b) +
       log (Fintype.card endpointAlphabet) * ∑ j, D.presentationRank j) := by
-  have h : ∀ b, (inducedPowerSpecialization u θ φ x₀).pad_with_identity b = n * (log (Fintype.card InteractionLabel) * supportSemiperimeter (D.fiberPositions b) +
-      log (Fintype.card endpointAlphabet) * ∑ j with D.transportNode j = b, D.presentationRank j) := fun b ↦ by
-    dsimp only [HasDualOracleFuncs.pad_with_identity, inducedPowerSpecialization]
-    rw [log_card_fintype_fun, log_card_fintype_fun]; ring
-  rw [sum_congr rfl fun b _ ↦ h b, ← mul_sum, sum_add_distrib, ← mul_sum, ← mul_sum,
-    sum_fiberwise]
+  rw [ConvexTensorSlotEstimates.sum_label_cost_eq]
+  change (∑ b, _ * log (Fintype.card (Fin n → InteractionLabel))) +
+    (∑ j, _ * log (Fintype.card (Fin n → endpointAlphabet))) = _
+  simp only [ConvexTensorSlotEstimates.log_card_function, Fintype.card_fin, ← sum_mul]
+  ring
 
 open Real in
 /-- The induced specialization defect dominates the power-scaled class weight when the transport alphabet sizes satisfy the stated upper bounds. -/
@@ -2675,9 +2440,9 @@ theorem class_defect_ge_scaled_weight (hD : D.IsDiscriminantCoprimePrime ε γ�
     log (Fintype.card endpointAlphabet) + (log (Fintype.card InteractionLabel) - κ) * D.γ j / D.presentationRank j) (i : D.C) :
     κ * n * D.classTransportWeight i ≤ (inducedPowerSpecialization u θ φ x₀).distanceDefect i := by
   dsimp only [HasDualOracleFuncs.distanceDefect, inducedPowerSpecialization]
-  rw [log_card_fintype_fun, log_card_fintype_fun, ConvexTensorNodeData.classTransportWeight, mul_sum, mul_sum, ← sum_add_distrib]
+  simp only [ConvexTensorSlotEstimates.log_card_function, Fintype.card_fin, ConvexTensorNodeData.classTransportWeight]
+  rw [mul_sum, mul_sum, ← sum_add_distrib]
   refine sum_le_sum fun j _ ↦ ?_
-  rw [log_card_fintype_fun]
   have hL := hD.transport_length_pos j
   have h1 := mul_le_mul_of_nonneg_left (ha j) hL.le
   rw [mul_add, mul_div_assoc', mul_div_cancel_left₀ _ hL.ne'] at h1
@@ -2696,9 +2461,7 @@ theorem exists_transport_specialization_val_ge {T : GradedSubspaceFamily B Z W V
       (∀ i, κ * n * D.classTransportWeight i ≤ t.distanceDefect i) ∧
       ∑ b, t.pad_with_identity b + n * (e₀ - ε') ≤ F.val (placeTensor (t.applySpecializationData (T.approx_tensor_pow n)) (D.augmentedPositions y)) := by
   have hc : Convex ℝ (pointFamilyHull y) := convex_convexHull ℝ _
-  obtain ⟨v₀⟩ : Nonempty V := by
-    by_contra! hSideCondition
-    simp [Flat.halfSupportIntegral] at hy
+  obtain ⟨v₀⟩ := nonempty_of_family_perimeter_pos hy
   have h3 : 0 < ε' / 3 := by positivity
   obtain ⟨l₀, hl₀⟩ :=
     exists_uniform_transport_gap_penalty F hD hc hR hγ hy T (hullPoint y) hκ h3 h
@@ -2713,15 +2476,10 @@ theorem exists_transport_specialization_val_ge {T : GradedSubspaceFamily B Z W V
   have : ∀ j, Nonempty (Fin (d j)) := fun j ↦ ⟨⟨0, (hd j).1⟩⟩
   by_contra! hcon
   obtain ⟨ψ, hψ, rayClassCharacterData⟩ := exists_val_of_contraction_bounds F.toTensorValuation Subtype.val hy
-    (fun V' _ _ y' ↦ by
-      rcases isEmpty_or_nonempty V' with hV | hV
-      · rw [TensorValuation.g, F.val_eq_zero_of_constant_placement _ _ fun u ↦ isEmptyElim u, zero_div]
-        exact family_perimeter_nonneg y
-      · refine (F.flat_growth_le_perimeter _).trans ?_
-        have hb := (Set.finite_range y).isBounded
-        rw [family_perimeter_eq_semiperimeter, family_perimeter_eq_semiperimeter, ← semiperimeter_convex_hull hb]
-        exact semiperimeter_mono (by rintro _ ⟨v, rfl⟩; exact (y' v).2) (isBounded_convexHull.2 hb)) (hullPoint y v₀)
-    (attach_transport_slots_ne_zero D (Fin l) (Fin m) (fun j ↦ Fin (d j)) h0)
+    (fun _ _ _ ↦ hull_growth_le F) (hullPoint y v₀)
+    (fun (h : attachTransportSlots D (Fin l) (Fin m) (fun j ↦ Fin (d j)) T = 0) ↦
+      transport_slot_box_ne_zero D (Fin l) (Fin m) (fun j ↦ Fin (d j)) h0
+      (by ext z w x; simp [transport_slot_box_apply_eq_attach, h]))
     (Sum.map (augmentedPositionsInHull hD hc hR (hullPoint y)) id)
     (Real.log l * ∑ b, supportSemiperimeter (D.fiberPositions b) + Real.log m * ∑ j, D.presentationRank j + (e₀ - ε')) (by
       intro n u θ φ hn hφ hSideCondition
@@ -2790,8 +2548,6 @@ variable [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] [Fintype A] [Decidab
 section transportFiberGeometry
 variable {D : ConvexTensorNodeData B} {ε γ₀ : ℝ}
 
-theorem finite_node_fiber_positions (D : ConvexTensorNodeData B) (b : B) : (D.fiberPositions b).Finite := (Set.toFinite _).image _
-
 omit [Fintype B] in
 theorem node_fiber_nonempty (hD : D.IsDiscriminantCoprimePrime ε γ₀) (b : B) : (D.fiberPositions b).Nonempty :=
   let ⟨a, ha⟩ := hD.exists_output_row_eq_input b
@@ -2816,7 +2572,7 @@ theorem tensor_prod_convexHull_bound (hR : ∀ b, D.fiberPositions b ⊆ pointFa
     HasTensorSpecializationUpperBound F.toTensorValuation ((T.approx_tensor_pow N).tensorProductLocalFactorization (T.approx_tensor_pow n)) y D.node D.pos
       ((N + n) * combinedRealization F T y fun b ↦ convexHull ℝ (D.fiberPositions b)) fun b ↦ supportSemiperimeter (D.fiberPositions b) := by
   have hB : IsCompactConvexFiberFamily (pointFamilyHull y) fun b ↦ convexHull ℝ (D.fiberPositions b) := fun b ↦
-    ⟨(node_fiber_nonempty hD b).convexHull, (finite_node_fiber_positions D b).isCompact_convexHull (𝕜 := ℝ),
+    ⟨(node_fiber_nonempty hD b).convexHull, (ConvexTensorSlotEstimates.finite_fiber_positions D b).isCompact_convexHull (𝕜 := ℝ),
       convex_convexHull ℝ _,
       convexHull_min (hR b) (convex_convexHull ℝ _)⟩
   obtain ⟨ψ, hψ, statusFlagWeight⟩ := exists_minimizer_with_gap F h0 hy hB
@@ -2824,7 +2580,7 @@ theorem tensor_prod_convexHull_bound (hR : ∀ b, D.fiberPositions b ⊆ pointFa
   have hn := CompactConvexSpecialization.tensor_power_ne_zero h0 n
   have := IsNonnegSquareIntegrable.specialization_bound_of_realization F hy hψ (tensor_mul_ne_zero hN hn) (hullPoint y) D.node
     (fun a ↦ ⟨D.pos a, hR _ ⟨a, rfl, rfl⟩⟩) fun a ↦ subset_convexHull ℝ _ ⟨a, rfl, rfl⟩
-  simp only [ψ.mul _ hN hn, ψ.pow, statusFlagWeight, ← add_mul, semiperimeter_convex_hull (finite_node_fiber_positions D _).isBounded] at this
+  simp only [ψ.mul _ hN hn, ψ.pow, statusFlagWeight, ← add_mul, semiperimeter_convex_hull (ConvexTensorSlotEstimates.finite_fiber_positions D _).isBounded] at this
   exact this
 
 open Set in
@@ -2953,7 +2709,7 @@ theorem exists_tensor_power_slice_ge (F : Flat) [Nonempty V] {T : GradedSubspace
     have hR := fun b ↦ (hFiberWitnessBounds b).2
     have hP := realization_antitone_fibers F h0 hy (convex_hulls_of_finite_subsets_admissible hK (fun b ↦ (S b).finite_toSet)
       (fun b ↦ coe_nonempty.2 (hS b).1) fun b ↦ (hS b).2).1
-      (convex_hulls_of_finite_subsets_admissible hK (finite_node_fiber_positions D) (node_fiber_nonempty hD) hR).1 fun b ↦ convexHull_mono (hFiberWitnessBounds b).1
+      (convex_hulls_of_finite_subsets_admissible hK (ConvexTensorSlotEstimates.finite_fiber_positions D) (node_fiber_nonempty hD) hR).1 fun b ↦ convexHull_mono (hFiberWitnessBounds b).1
     have := amplified_node_val_le F h0 hy hD hg (fun b ↦ (hR b).trans (hK b).2.2.2) (Nat.cast_pos.1 hScalarSignOrAnnihilation)
       (κ := c / q) (by positivity)
       (by rw [div_mul_cancel₀ _ hScalarSignOrAnnihilation.ne', h2, div_mul_cancel₀ _ hg.ne']; nlinarith)

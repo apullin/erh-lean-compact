@@ -2216,36 +2216,7 @@ variable (p q : ValuationBoxBudget)
 @[simp] lemma budget_add_storage : (p + q).S = p.S + q.S := rfl
 end mono_of_fixed_level_budget
 
-lemma frame_flat_subinterval {IsBiorthogonalPair : Frame} {i0 i1 i e h : ℕ} (H : IsBiorthogonalPair.Flat i0 i1 h) (a : i0 ≤ i) (b : i + e ≤ i1) :
-    IsBiorthogonalPair.Flat i (i + e) h := by grind [Frame.Flat]
-
-
 variable [V : Val] {IsBiorthogonalPair : Frame} {T h i W W' N N' τ τ' v v' b b' k : ℕ} {p q : ValuationBoxBudget}
-
-lemma HasGroupedPairingBoxes.mono (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p W N τ v) (e : p.Le q) (hF : IsBiorthogonalPair.Flat i (i + q.depth) h) (h1 : W' ≤ W) (h2 : N' ≤ N)
-    (h3 : τ' ≤ τ) (h4 : v' ≤ v) : HasGroupedPairingBoxes IsBiorthogonalPair T h i q W' N' τ' v' := fun Q J StatusCodeIndex Kv _ _ _ _ a b c d ↦
-  (H Q J StatusCodeIndex Kv (a.trans h1) (b.trans h2) (c.trans h3) (d.trans h4)).mono e hF
-
-lemma HasGroupedTagEqualityBoxes.mono (H : HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i p W N b) (e : p.Le q) (hF : IsBiorthogonalPair.Flat i (i + q.depth) h) (h1 : W' ≤ W) (h2 : N' ≤ N)
-    (h3 : b' ≤ b) : HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i q W' N' b' := fun Q J StatusCodeIndex Kv _ _ _ _ a b c ↦
-  (H Q J StatusCodeIndex Kv (a.trans h1) (b.trans h2) (c.trans h3)).mono e hF
-
-lemma HasGroupedTagEqualityBoxes.sumCopyFamily (hN : N ≤ 2 ^ k) : HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i ⟨0, 0, W * (1000 * N * (b + 1) * (k + 1) ^ 2), 0, 0⟩ W N b := by
-  intro Q J _ _ _ _ _ _ hQ hJ hb
-  refine Box.ofSubspaceFamily ?_ fun x ↦ .finiteProduct fun g ↦ .finiteProduct fun q ↦ .unitStep _
-  let := Val.elimChainWitness_empty
-  refine HasProgrammedValuationFamily.localExpansion (valuation_presentation_mono_size (presentation_prod_uniform_size fun q ↦ valuation_presentation_reindex (bounded_circuit_tag_implies_payload_eq (hJ.trans hN)) fun p ↦ (q, p)) ?_)
-  gcongr
-
-/-- A consistency box with sufficient width yields a batch box after adding the table encoding costs. -/
-lemma HasGroupedTagEqualityBoxes.to_batch_box_of_width_bound (H : HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i p W N b) (hN : N ≤ 2 ^ k) (hb : τ + v + 2 * k + 3 ≤ b) :
-    HasGroupedPairingBoxes IsBiorthogonalPair T h i (p + ⟨0, W * N * b, W * N * b + W * N * b, 0, 0⟩) W N τ v := by
-  intro Q J StatusCodeIndex Kv _ _ _ _ hQ shift_scale_tendsto_atTop ht statusFlagWeight
-  refine Box.use ((batch_table_reduction_linear_cost T k Q J StatusCodeIndex Kv (shift_scale_tendsto_atTop.trans hN)).mono ?_ le_rfl ?_) (H _ _ _ _ hQ shift_scale_tendsto_atTop ?_)
-  · bound
-  · bound
-  · simp
-    omega
 
 /-- Two consecutive batch boxes on a flat frame yield a consistency box with the combined sorting costs. -/
 lemma consistency_box_of_two_batch_boxes {G β L B n d t1 t2 s a : ℕ} (hFirstPairingComparison : 0 < G) (hBlockSizePos : 0 < β) (hUnitValueCondition : 0 < B) (hN : N ≤ G * B * β)
@@ -2268,95 +2239,54 @@ namespace LevelExtensionBounds
 
 variable {V : Val} {IsBiorthogonalPair : Frame} {x c c2 C C' T h i0 i1 v0 K n : ℕ}
 
-lemma reductionChain (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n) (c1 : 1 ≤ c) (hChainX : c ≤ x)
-    (hOneLeCtwo : 1 ≤ c2) {k w Λ R : ℕ} {p : ValuationBoxBudget} (hn : n ∣ w) (hn' : 48 * n ≤ w) (r : ℕ) :
+/-- Amplify a tag equality box by converting it to a batch at the end of the chain. -/
+lemma reductionChain (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n)
+    (c1 : 1 ≤ c) (cx : c ≤ x) (xC : x ≤ C) (c21 : 1 ≤ c2) {k w Λ R b : ℕ} {p : ValuationBoxBudget}
+    (hn : n ∣ w) (hw : 48 * n ≤ w) (ht : C * R ≤ 2 ^ T) (r : ℕ) :
     ∀ i U N τ, i0 ≤ i → i + (3 * r + p.depth) ≤ i1 →
     c2 ^ r * N ≤ 2 ^ k → 2 * k ≤ τ → C * (τ + r * C + 1) ≤ w → 2 ^ (T / 2 + C) ≤ U →
-    C * (c ^ r * (c2 ^ r * U * N)) ≤ 2 ^ T → T ≤ N → v0 ≤ c2 ^ r * U * N * w →
-    c2 ^ r * U * N * (x ^ r * w) ≤ R →
-    subspaceRank (x ^ r * w) ≤ Λ → HasGroupedPairingBoxes IsBiorthogonalPair T h (i + 3 * r) p (c ^ r * U) (c2 ^ r * N) (τ + r * C) w →
-    HasGroupedPairingBoxes IsBiorthogonalPair T h i (⟨3 * r, r * (C * K * R * Λ), r * (C * K * R * Λ), 0, r * (x * R)⟩ + p)
+    T ≤ N → v0 ≤ c2 ^ r * U * N * w → c2 ^ r * U * N * (x ^ r * w) ≤ R →
+    subspaceRank (x ^ r * w) ≤ Λ → τ + r * C + w + 2 * k + 3 ≤ b → c ^ r * U * 2 ^ k * b ≤ R →
+    HasGroupedTagEqualityBoxes IsBiorthogonalPair T h (i + 3 * r) p (c ^ r * U) (2 ^ k) b →
+    HasGroupedPairingBoxes IsBiorthogonalPair T h i (p + levelExtensionBudget K (3 * r) ((r * C + 2) * Λ * R))
       (c2 ^ r * U) N τ (x ^ r * w) := by
-  have := E.2.2.2.1
-  have x1 := c1.trans hChainX
-  induction r with
-  | zero =>
-    intro i U N τ hi hi' _ _ _ _ _ _ _ _ _ B
-    simp at B
-    refine HasGroupedPairingBoxes.mono B ?_ (frame_flat_subinterval E.1 hi (by simp_all)) (by simp) le_rfl le_rfl
-      (by simp)
-    simp [ValuationBoxBudget.Le]
-  | succ r ih =>
-    intro i U N τ hi hi' hN hk hw hU hV hT statusFlagWeight hR hLam B
-    have hLeftExtremizer := Nat.le_mul_of_pos_left w (Nat.one_le_pow r x x1)
-    have hScaledPowerMono := mul_le_mul_left (pow_le_pow_right' x1 (Nat.le_succ r)) w
-    have hlg := le_trans (BatchWidthAmplification.subspace_rank_mono hScaledPowerMono) hLam
-    have hSecondaryRatePos := Nat.one_le_pow (r + 1) _ hOneLeCtwo
-    have hRescaledBudget : x * (c2 ^ (r + 1) * U * N * (x ^ r * w)) ≤ R := by grind
-    have hReducedVolumeLe := le_trans (Nat.le_mul_of_pos_left _ x1) hRescaledBudget
-    have I := ih (i + 3) (c * U) (c2 * N) (τ + C) (by omega) (by omega) (Eq.trans_le (by ring) hN)
-      (by omega) (Eq.trans_le (by ring) hw) (hU.trans (Nat.le_mul_of_pos_left U c1))
-      (Eq.trans_le (by ring) hV) (hT.trans (Nat.le_mul_of_pos_left N hOneLeCtwo))
-      (statusFlagWeight.trans ((Nat.le_mul_of_pos_left _ c1).trans_eq (by ring)))
-      (Eq.trans_le (by ring) (le_trans (mul_le_mul_left hChainX _) hRescaledBudget)) hlg
-      (by grind)
-    have J := H V IsBiorthogonalPair T h i0 i1 v0 K n E i (c2 ^ (r + 1) * U) _ N k τ (x ^ r * w) _ hi (by omega)
-      (le_trans (Nat.le_mul_of_pos_left N hSecondaryRatePos) hN) hk
-      (le_trans (mul_le_mul_right (Nat.add_le_add_right (Nat.le_add_right _ _) 1) C) (hw.trans hLeftExtremizer))
-      (hn.mul_left _) (hn'.trans hLeftExtremizer) (hU.trans (Nat.le_mul_of_pos_left U hSecondaryRatePos))
-      (le_trans (mul_le_mul_right (Nat.le_mul_of_pos_left _ (Nat.one_le_pow _ _ c1)) C) hV)
-      (hT.trans (Nat.le_mul_of_pos_right N (by omega))) (statusFlagWeight.trans (mul_le_mul_right hLeftExtremizer _))
-      (le_of_eq (by ring)) I
-    have := mul_le_mul' (mul_le_mul_right hReducedVolumeLe (C * K)) hlg
-    have := mul_le_mul_right hReducedVolumeLe x
-    refine HasGroupedPairingBoxes.mono J ?_ (frame_flat_subinterval E.1 hi (by simp_all)) le_rfl le_rfl le_rfl
-      (le_of_eq (by ring))
-    simp [ValuationBoxBudget.Le, budget_add_depth, budget_add_cm, budget_add_alpha, budget_add_storage, stepCostProfile, add_one_mul]
-    omega
-
-def shiftedCellLabel (C : ℕ) : ℕ := 5 * C + 60
-
-/-- A multiple of the required period satisfies the amplification lower bounds and a linear upper bound. -/
-lemma exists_divisible_width_le_linear {k r : ℕ} (n0 : 0 < n) (hn : n ≤ k) (hr : r * C + 1 ≤ k) :
-    ∃ w, n ∣ w ∧ 48 * n ≤ w ∧ C * (4 * k + r * C + 1) ≤ w ∧ k ≤ w ∧
-      4 * k + r * C + w + 2 * (2 * k) + 3 ≤ shiftedCellLabel C * k := by
-  refine ⟨n * ((5 * C + 48) * k / n + 1), dvd_mul_right _ _, ?_⟩
-  have h1 := Nat.lt_mul_div_succ ((5 * C + 48) * k) n0
-  have h2 := Nat.mul_div_le ((5 * C + 48) * k) n
-  have h3 : C * (4 * k + r * C + 1) ≤ C * (5 * k) := by nlinarith
-  unfold shiftedCellLabel
+  obtain ⟨hF, _, _, n0, _, K0, _⟩ := id E
+  have x1 := c1.trans cx
+  induction r <;> intro i U N τ hi hi' hN hk hcost hU hT hv hR hL hb hB B
+  · simp at hN hb hB B ⊢
+    intro Q J S Z _ _ _ _ hQ hJ hs hz
+    have h := hJ.trans hN
+    have := Nat.le_mul_of_pos_left R (mul_pos K0 ((BatchWidthAmplification.polylog_factor_pos _).trans_le hL))
+    refine Box.mono (Box.use ((batch_table_reduction_linear_cost T k Q J S Z h).mono
+      (le_trans ?_ hB) le_rfl (le_trans ?_ hB)) (B _ _ _ _ hQ h ?_)) ?_
+      (hF.subtractProfiles hi (by omega) (by simp_all [levelExtensionBudget]))
+    all_goals first | (gcongr <;> omega) | (simp [ValuationBoxBudget.Le, levelExtensionBudget]; grind)
+  rename_i r ih
+  have hw' := Nat.le_mul_of_pos_left w (Nat.one_le_pow r x x1)
+  have hlg := (BatchWidthAmplification.subspace_rank_mono (mul_le_mul_left (pow_le_pow_right' x1 (Nat.le_succ r)) w)).trans hL
+  have h2 := Nat.one_le_pow (r + 1) _ c21
+  have hr : x * (c2 ^ (r + 1) * U * N * (x ^ r * w)) ≤ R := by grind
+  have hr' := (Nat.le_mul_of_pos_left _ x1).trans hr
+  have I := ih (i + 3) (c * U) (c2 * N) (τ + C) (by omega) (by omega)
+    (Eq.trans_le (by ring) hN) (by omega) (Eq.trans_le (by ring) hcost)
+    (hU.trans (Nat.le_mul_of_pos_left U c1)) (hT.trans (Nat.le_mul_of_pos_left N c21))
+    (hv.trans ((Nat.le_mul_of_pos_left _ c1).trans_eq (by ring)))
+    (Eq.trans_le (by ring) ((mul_le_mul_left cx _).trans hr)) hlg (by grind) (by grind) (by grind)
+  have J := H _ _ _ _ _ _ _ _ _ E i (c2 ^ (r + 1) * U) _ N k τ (x ^ r * w) _ hi (by omega)
+    ((Nat.le_mul_of_pos_left N h2).trans hN) hk (le_trans (by gcongr; omega) (hcost.trans hw'))
+    (hn.mul_left _) (hw.trans hw') (hU.trans (Nat.le_mul_of_pos_left U h2))
+    (le_trans (mul_le_mul_right ((Nat.le_mul_of_pos_right _ (by omega)).trans hr') C) ht)
+    (hT.trans (Nat.le_mul_of_pos_right N (by omega))) (hv.trans (mul_le_mul_right hw' _))
+    (le_of_eq (by ring)) I
+  have := mul_le_mul' (mul_le_mul_right hr' (C * K)) hlg
+  have := mul_le_mul' xC hr' |>.trans (Nat.le_mul_of_pos_right _ ((BatchWidthAmplification.polylog_factor_pos _).trans_le hL))
+  rw [pow_succ' x, mul_assoc x]
+  refine BatchWidthAmplification.batch_box_mono_budget J ?_ (hF.subtractProfiles hi (by omega)
+    (by simp [levelExtensionBudget]; omega))
+  simp [ValuationBoxBudget.Le, stepCostProfile, levelExtensionBudget]
   grind
 
-/-- Iterated three-step amplification converts a later consistency box into a batch box with the stated resource budget. -/
-lemma batch_box_of_iterated_extension (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n) (c1 : 1 ≤ c) (hChainX : c ≤ x)
-    (xC : x ≤ C)
-    (hOneLeCtwo : 1 ≤ c2) {i U N k r w Λ R : ℕ} {p : ValuationBoxBudget} (hn : n ∣ w) (hn' : 48 * n ≤ w)
-    (hw : C * (4 * k + r * C + 1) ≤ w) (hw' : 4 * k + r * C + w + 2 * (2 * k) + 3 ≤ shiftedCellLabel C * k)
-    (hi : i0 ≤ i) (hi' : i + (3 * r + p.depth) ≤ i1) (hN : c2 ^ r * N ≤ 2 ^ (2 * k))
-    (hU : 2 ^ (T / 2 + C) ≤ U) (hTimeLeRowWidth : T ≤ N)
-    (statusFlagWeight : v0 ≤ c2 ^ r * U * N * w) (hR : c2 ^ r * U * N * (x ^ r * w) ≤ R)
-    (hR' : c ^ r * U * 2 ^ (2 * k) * (shiftedCellLabel C * k) ≤ R) (hT : C * R ≤ 2 ^ T) (hLam : subspaceRank (x ^ r * w) ≤ Λ)
-    (B : HasGroupedTagEqualityBoxes IsBiorthogonalPair T h (i + 3 * r) p (c ^ r * U) (2 ^ (2 * k)) (shiftedCellLabel C * k)) :
-    HasGroupedPairingBoxes IsBiorthogonalPair T h i (p + levelExtensionBudget K (3 * r) ((r * C + 2) * Λ * R)) (c2 ^ r * U) N (4 * k) (x ^ r * w) := by
-  have weightOffset : 0 < w := by grind
-  have hPolylogMajorantPos := (BatchWidthAmplification.polylog_factor_pos _).trans_le hLam
-  have hV := (mul_le_mul_left (pow_le_pow_left' hChainX r) (c2 ^ r * U * N)).trans
-    (le_trans (Nat.le_mul_of_pos_right _ weightOffset) (Eq.trans_le (by ring) hR))
-  have I := reductionChain H E c1 hChainX hOneLeCtwo hn hn' r i U N (4 * k) hi (by simp_all)
-    hN (by omega) hw hU (le_trans (mul_le_mul_right hV C) hT) hTimeLeRowWidth statusFlagWeight hR hLam (HasGroupedPairingBoxes.mono (q := p + ⟨0, R, R + R, 0, 0⟩) (HasGroupedTagEqualityBoxes.to_batch_box_of_width_bound B le_rfl hw')
-    (by simp [ValuationBoxBudget.Le]
-        omega)
-    (frame_flat_subinterval E.1 (by omega) (by simp
-                                               omega)) le_rfl hN le_rfl le_rfl)
-  have := Nat.le_mul_of_pos_left R (mul_pos E.2.2.2.2.2.1 hPolylogMajorantPos)
-  have := mul_le_mul_right (mul_le_mul_left (xC.trans (Nat.le_mul_of_pos_right C hPolylogMajorantPos)) R) r
-  have : K * ((r * C + 2) * Λ * R) = r * (C * K * R * Λ) + 2 * (K * Λ * R) := by ring
-  have : (r * C + 2) * Λ * R = r * (C * Λ * R) + 2 * (Λ * R) := by ring
-  refine HasGroupedPairingBoxes.mono I ?_ (frame_flat_subinterval E.1 hi (by simp [levelExtensionBudget]
-                                                                             omega)) le_rfl le_rfl le_rfl
-    le_rfl
-  simp [ValuationBoxBudget.Le, levelExtensionBudget]
-  omega
+def shiftedCellLabel (C : ℕ) : ℕ := 5 * C + 60
 
 /-- The uniform amplification bound gives a batch box with a prescribed sufficiently large logarithmic depth. -/
 lemma batch_box_of_log_depth_bound (H : ReductionLiftData x C C') (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n) {i W N τ w l Λ R : ℕ}
@@ -2368,33 +2298,28 @@ lemma batch_box_of_log_depth_bound (H : ReductionLiftData x C C') (E : HasFourCy
     HasGroupedPairingBoxes IsBiorthogonalPair T h i (levelExtensionBudget K (3 * l) (2 * C' * l * Λ * R)) W N τ (x ^ l * w) := by
   have := E.2.2.1
   have hUniformIndexBounds := Nat.le_pow_clog one_lt_two N
-  have := (Nat.clog_le_iff_le_pow one_lt_two).2 hN
+  have := Nat.clog_le_of_le_pow hN
   generalize hL : Nat.log 2 (Nat.clog 2 N) + 1 = L
-  have := Nat.log_mul_base (n := T * 2) one_lt_two (by omega)
-  have := Nat.log_mul_base (n := T) one_lt_two (by omega)
-  have := Nat.log_mono_right (b := 2) (by omega : Nat.clog 2 N ≤ T * 2 * 2)
-  obtain ⟨d, rfl⟩ : ∃ d, l = L + d := ⟨l - L, by omega⟩
-  have hX : x ^ (L + d) * w = x ^ L * (x ^ d * w) := by ring
-  have hAuxiliaryUpperBound := (mul_le_mul_left (mul_le_mul_right (BatchWidthAmplification.two_pow_clog_le_twice_of_pos hRowCountPos) W) (x ^ (L + d) * w)).trans
-    (Eq.trans_le (by ring) (mul_le_mul_right hR 2))
-  have J := H V IsBiorthogonalPair T h i0 i1 v0 K n E i W N _ τ (x ^ d * w) L
-    (W * 2 ^ Nat.clog 2 N * (x ^ (L + d) * w)) hi (by omega) hL.symm hUniformIndexBounds
-    ((mul_le_mul_right (pow_le_pow_left' (by omega) 5) C').trans
-      (hw.trans (Nat.le_mul_of_pos_left w (Nat.one_le_pow d x x1))))
-    (hn.mul_left _) (le_of_eq (by simp_all)) (by rw [hX]
-                                                 gcongr) (statusFlagWeight.trans (by gcongr))
-    (le_trans (mul_le_mul_right hAuxiliaryUpperBound C') hT)
-  rw [← hX] at J
-  have hPolylogMajorantPos := (BatchWidthAmplification.polylog_factor_pos _).trans_le hLam
-  have :=
-    mul_le_mul' (mul_le_mul' (mul_le_mul_right (Nat.le_add_right L d) (C' * K)) hAuxiliaryUpperBound) hLam
-  have := (mul_le_mul' (mul_le_mul_right (Nat.le_add_right L d) C') hAuxiliaryUpperBound).trans
-    (Nat.le_mul_of_pos_right _ hPolylogMajorantPos)
-  have : C' * K * (L + d) * (2 * R) * Λ = K * (2 * C' * (L + d) * Λ * R) := by ring
-  have : C' * (L + d) * (2 * R) * Λ = 2 * C' * (L + d) * Λ * R := by ring
-  refine HasGroupedPairingBoxes.mono J ?_ (frame_flat_subinterval E.1 hi (by simpa)) le_rfl le_rfl le_rfl le_rfl
+  have := Nat.lt_pow_succ_log_self one_lt_two T
+  have := Nat.log_lt_of_lt_pow' (by omega) (show Nat.clog 2 N < 2 ^ (Nat.log 2 T + 1 + 2) by
+    rw [pow_add]; omega)
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (by omega : L ≤ l)
+  have hx : x ^ (L + d) * w = x ^ L * (x ^ d * w) := by ring
+  have hv : W * 2 ^ Nat.clog 2 N * (x ^ L * (x ^ d * w)) ≤ 2 * R := by
+    rw [← hx]
+    exact (mul_le_mul_left (mul_le_mul_right (BatchWidthAmplification.two_pow_clog_le_twice_of_pos hRowCountPos) _) _).trans
+      (Eq.trans_le (by ring) (mul_le_mul_right hR 2))
+  have J := H _ _ _ _ _ _ _ _ _ E i W N _ τ (x ^ d * w) L _ hi (by omega) hL.symm hUniformIndexBounds
+    (le_trans (by gcongr; omega) (hw.trans (Nat.le_mul_of_pos_left w (Nat.one_le_pow d x x1))))
+    (hn.mul_left _) hv (le_trans (by gcongr) hv) (by omega) hT
+  rw [← hx] at J
+  have hl' := (BatchWidthAmplification.polylog_factor_pos _).trans_le hLam
+  refine BatchWidthAmplification.batch_box_mono_budget J ?_ (E.1.subtractProfiles hi (by omega) hi')
+  have m := Nat.le_add_right L d
+  have := mul_le_mul_right (mul_le_mul' m hLam) (C' * K * R)
+  have := mul_le_mul_right (mul_le_mul' m hl') (C' * R)
   simp [ValuationBoxBudget.Le, amplificationBudget, levelExtensionBudget]
-  omega
+  grind
 
 def integerMatrixDegreeDefect (W k : ℕ) : ℕ := W * 2 ^ (2 * k) * (k + 1)
 
@@ -2404,41 +2329,8 @@ def HasLevelExtensionGadget (V : Val) (IsBiorthogonalPair : Frame) (T h i0 i1 K 
       ∀ p : ValuationBoxBudget, i + (p.depth + E) ≤ i1 → HasGroupedTagEqualityBoxes IsBiorthogonalPair T h (i + e) p W' (2 ^ (2 * (k / μ))) (b * (k / μ)) →
         HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i (p + levelExtensionBudget K E (D * integerMatrixDegreeDefect W k)) W (2 ^ (2 * k)) (b * k)
 
-lemma exists_partition_with_bounded_fibers {γ L k k' : ℕ} (hGammaNonnegOrPos : 0 < γ) (hExponentNonneg : 0 < L) (h : L * γ ≤ 2 ^ k') (hk : k' ≤ k) :
-    ∃ B G, 0 < B ∧ 0 < G ∧ L * 2 ^ k' ≤ B ∧ γ * B ≤ 2 ^ (2 * k') ∧
-      G * 2 ^ (2 * k') = 8 * 2 ^ (2 * k) ∧ 4 * 2 ^ (2 * k) ≤ G * (γ * B) ∧
-      G * (γ * B) ≤ 8 * 2 ^ (2 * k) := by
-  have hM : γ ≤ 2 ^ (2 * k') := (Nat.le_mul_of_pos_left γ hExponentNonneg).trans
-    (h.trans (pow_le_pow_right' one_le_two (by omega)))
-  have e : 2 ^ (2 * (k - k') + 3) * 2 ^ (2 * k') = 8 * 2 ^ (2 * k) := by
-    rw [← pow_add, show 2 * (k - k') + 3 + 2 * k' = 2 * k + 3 by omega, pow_add]
-    ring
-  have hb := Nat.le_mul_of_pos_right γ (Nat.div_pos hM hGammaNonnegOrPos)
-  have hm := Nat.div_add_mod (2 ^ (2 * k')) γ
-  have hl := Nat.mod_lt (2 ^ (2 * k')) hGammaNonnegOrPos
-  have hd := Nat.mul_div_le (2 ^ (2 * k')) γ
-  refine ⟨2 ^ (2 * k') / γ, 2 ^ (2 * (k - k') + 3), Nat.div_pos hM hGammaNonnegOrPos, by positivity,
-    (Nat.le_div_iff_mul_le hGammaNonnegOrPos).2 ?_, hd, e, ?_, ?_⟩
-  · rw [two_mul, pow_add]
-    linarith [mul_le_mul_right h (2 ^ k')]
-  · nlinarith [mul_le_mul_right (show 2 ^ (2 * k') ≤ 2 * (γ * (2 ^ (2 * k') / γ)) by linarith)
-      (2 ^ (2 * (k - k') + 3))]
-  · rw [← e]
-    simpa
-
 /-- Scales the linear width coefficient to accommodate a reduction of the row exponent by the given factor. -/
 def blockLengthFactor (C μ : ℕ) : ℕ := 2 * μ * shiftedCellLabel C + 1
-
-/-- The block length at the reduced exponent covers the original width and satisfies the amplification and growth bounds. -/
-lemma scaled_block_length_bounds {μ X k k' : ℕ} (hThresholdSign : 0 < μ) (hZeroIndexInstance : 0 < k') (h1 : μ * k' ≤ k) (h2 : k ≤ 2 * μ * k')
-    (hX : (4 * shiftedCellLabel C + 2) * μ ≤ X) : shiftedCellLabel C * k + 1 ≤ blockLengthFactor C μ * k' ∧
-      blockLengthFactor C μ * k' + shiftedCellLabel C * k + 1 ≤ X * k' ∧
-      blockLengthFactor C μ * (k' + 1) ≤ 2 * (2 * shiftedCellLabel C + 1) * (k + 1) := by
-  unfold blockLengthFactor
-  generalize shiftedCellLabel C = c at *
-  have hPairingSelfFormula := Nat.le_mul_of_pos_right μ hZeroIndexInstance
-  split_ands <;> nlinarith [mul_le_mul_right h1 c, mul_le_mul_right h2 c,
-    mul_le_mul_left hX k', mul_le_mul_right (hPairingSelfFormula.trans h1) c]
 
 set_option maxHeartbeats 1000000 in
 lemma exists_level_extension_gadget (H : HasThreeStepWidthAmplification x c c2 C) (H' : ReductionLiftData x C C') (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n)
@@ -2450,127 +2342,132 @@ lemma exists_level_extension_gadget (H : HasThreeStepWidthAmplification x c c2 C
     (hW2 : 2 ^ (T / 2 + C') ≤ W0) (hv1 : (C' + 1) * v0 ≤ v1) :
     HasLevelExtensionGadget V IsBiorthogonalPair T h i0 i1 K (shiftedCellLabel C) μ (3 * r) (32 * (2 * shiftedCellLabel C + 1) * c ^ r) (3 * r + 3 * l)
       ((r * C + 2 + 2 * C' * l + 3 * 10 ^ 8) * Λ * (8 * blockLengthFactor C μ * x ^ r * shiftedCellLabel C)) k0 W0 v1 := by
-  intro i W k hi hk hExponentLeTime hW statusFlagWeight hD
-  obtain ⟨-, -, hLargeTimeBound, n0, -, K0, -⟩ := id E
+  intro i W k hi hk kt hW hv hD
+  obtain ⟨hF, _, hT, n0, _, K0, _⟩ := id E
   have x0 : 0 < x := by omega
-  have hCPowLeXPow := pow_le_pow_left' hChainX r
-  have hCPowPos := pow_pos (by omega : 0 < c) r
-  have hCtwoPowPos := pow_pos (by omega : 0 < c2) r
-  have hSixtyLeWidthFactor : 60 ≤ shiftedCellLabel C := by unfold shiftedCellLabel
-                                                           omega
-  have hLambdaPos := (BatchWidthAmplification.polylog_factor_pos _).trans_le hLam
-  generalize hk' : k / μ = k'
-  have hScaleLeWeightedCard : μ * k' ≤ k := hk' ▸ Nat.mul_div_le k μ
-  have hCastUpper : k < μ * (k' + 1) := hk' ▸ Nat.lt_mul_div_succ k hThresholdSign
-  have hKappaLeReducedExponent : κ ≤ k' := hk' ▸ (Nat.le_div_iff_mul_le hThresholdSign).2 (by omega)
-  have hSecondaryComparison : k' ≤ k := hk' ▸ Nat.div_le_self k μ
-  have hZeroIndexInstance : 0 < k' := by omega
-  have hMu1 : μ ≤ μ * k' := Nat.le_mul_of_pos_right μ hZeroIndexInstance
-  obtain ⟨L1, L2, hBlockLengthSuccLe⟩ := scaled_block_length_bounds hThresholdSign hZeroIndexInstance hScaleLeWeightedCard (by linarith) hX
-  obtain ⟨w, hWitnessNormIdentity, hBlockWidthCondition, hStepCostLeWidth, hIndexWidthFits, hwc⟩ :=
-    exists_divisible_width_le_linear (C := C) (r := r) n0 (by omega : n ≤ k') (by omega)
+  have cx := pow_le_pow_left' hChainX r
+  have c0 := Nat.one_le_pow r _ c1
+  have c20 := Nat.one_le_pow r _ hOneLeCtwo
+  have lp := (BatchWidthAmplification.polylog_factor_pos _).trans_le hLam
+  set j := k / μ
+  have hj : κ ≤ j := (Nat.le_div_iff_mul_le hThresholdSign).2 (by omega)
+  have jm : μ * j ≤ k := Nat.mul_div_le k μ
+  have jk : j ≤ k := Nat.div_le_self k μ
+  have j0 : 0 < j := by omega
+  have hm := Nat.le_mul_of_pos_right μ j0
+  have kj : k ≤ 2 * μ * j := by linarith [show k < μ * (j + 1) from Nat.lt_mul_div_succ _ hThresholdSign]
+  set b := shiftedCellLabel C
+  have b60 : 60 ≤ b := by unfold b shiftedCellLabel; omega
   set L := blockLengthFactor C μ
-  have hExponentNonneg : 0 < L := by grind
-  have hBlockSizePos : 0 < x ^ l * w0 := by bound
-  obtain ⟨B, G, hUnitValueCondition, hFirstPairingComparison, hCompatibilityEstimate, hGammaMulBlockLe, hG, hIntegrandFormula, hGroupVolumeUpper⟩ := exists_partition_with_bounded_fibers
-    (mul_pos (by omega) hCtwoPowPos) hExponentNonneg (hBlockFactorLeTwoPow.trans (pow_le_pow_right' one_le_two hKappaLeReducedExponent)) hSecondaryComparison
-  generalize hR : 8 * L * x ^ r * shiftedCellLabel C * integerMatrixDegreeDefect W k = R
-  rw [mul_assoc _ (8 * L * x ^ r * shiftedCellLabel C), hR] at hD ⊢
-  have hSuccLeScaledExponent : k + 1 ≤ L * k' := by have := mul_le_mul_left hSixtyLeWidthFactor k
-                                                    omega
-  have hWidthLeTimeMulFactor : w ≤ shiftedCellLabel C * T := by have := mul_le_mul_right (hSecondaryComparison.trans hExponentLeTime) (shiftedCellLabel C)
-                                                                omega
-  have hv0 : (C' + 1) * v0 ≤ integerMatrixDegreeDefect W k := by omega
-  have hvol : integerMatrixDegreeDefect W k ≤ W * (L * w) * (G * (4 * (x ^ l * w0) * c2 ^ r * B)) := by
-    have := mul_le_mul_right (mul_le_mul' (hSuccLeScaledExponent.trans (mul_le_mul_right hIndexWidthFits L))
-      (show 2 ^ (2 * k) ≤ G * (4 * (x ^ l * w0) * c2 ^ r * B) by omega)) W
+  have L0 : 0 < L := Nat.succ_pos _
+  have ⟨L1, L2, L3⟩ : b * k + 1 ≤ L * j ∧ L * j + b * k + 1 ≤ x ^ r * j ∧
+      L * (j + 1) ≤ 2 * (2 * b + 1) * (k + 1) := by
+    have : L = 2 * μ * b + 1 := rfl
+    rw [this]
+    have := Nat.le_mul_of_pos_left j hThresholdSign
+    split_ands <;> linarith [mul_le_mul_right jm b, mul_le_mul_right kj b,
+      mul_le_mul_left hX j, mul_le_mul_right (hm.trans jm) b]
+  let m := (5 * C + 48) * j
+  let w := n * (m / n + 1)
+  have nw : n ∣ w := dvd_mul_right _ _
+  have ⟨hw, hcost, jw, wb⟩ : 48 * n ≤ w ∧ C * (4 * j + r * C + 1) ≤ w ∧ j ≤ w ∧
+      4 * j + r * C + w + 2 * (2 * j) + 3 ≤ b * j := by
+    have := Nat.lt_mul_div_succ m n0
+    have := Nat.mul_div_le m n
+    have : C * (4 * j + r * C + 1) ≤ C * (5 * j) := by gcongr; omega
+    unfold w b shiftedCellLabel
+    unfold m at *
+    grind
+  set u := x ^ l * w0
+  have u0 : 0 < u := by unfold u; bound
+  let a := 4 * u * c2 ^ r
+  have a0 : 0 < a := by unfold a; positivity
+  have ha : L * a ≤ 2 ^ j := hBlockFactorLeTwoPow.trans (pow_le_pow_right' one_le_two hj)
+  set B := 2 ^ (2 * j) / a
+  have hB : L * 2 ^ j ≤ B := (Nat.le_div_iff_mul_le a0).2 (by
+    rw [two_mul, pow_add]; linarith [mul_le_mul_right ha (2 ^ j)])
+  have B0 : 0 < B := lt_of_lt_of_le (by positivity) hB
+  set G := 8 * 2 ^ (2 * (k - j))
+  have G0 : 0 < G := by positivity
+  have hG : G * 2 ^ (2 * j) = 8 * 2 ^ (2 * k) := by
+    unfold G
+    rw [mul_assoc, ← pow_add, show 2 * (k - j) + 2 * j = 2 * k by omega]
+  have hB' : a * B ≤ 2 ^ (2 * j) := Nat.mul_div_le _ _
+  have hmax := (mul_le_mul_right hB' G).trans_eq hG
+  have hmin : 4 * 2 ^ (2 * k) ≤ G * (a * B) := by
+    have := Nat.le_mul_of_pos_right a B0
+    have : 2 ^ (2 * j) < a * (B + 1) := Nat.lt_mul_div_succ _ a0
+    linarith [mul_le_mul_right (show 2 ^ (2 * j) ≤ 2 * (a * B) by linarith) G]
+  unfold a at hB' hmax hmin
+  generalize hR : 8 * L * x ^ r * b * integerMatrixDegreeDefect W k = R
+  rw [mul_assoc _ (8 * L * x ^ r * b), hR] at hD ⊢
+  have bk := mul_le_mul_left b60 k
+  have kw : k + 1 ≤ L * j := by omega
+  have wt : w ≤ b * T := by have := mul_le_mul_right (jk.trans kt) b; omega
+  have xl := mul_le_mul_right jw (x ^ r)
+  have sz : x ^ r * w + 4 * j + (2 * k + 3) ≤ 2 * (x ^ r * w) := by omega
+  have vmin : integerMatrixDegreeDefect W k ≤ W * (L * w) * (G * (4 * u * c2 ^ r * B)) := by
     unfold integerMatrixDegreeDefect
-    linarith
-  have hExpandedGroupVolumeLe : W * L * (G * (4 * (x ^ l * w0) * c2 ^ r * B)) * (x ^ r * w) ≤ R := by
-    have := mul_le_mul_right (show k' ≤ k + 1 by omega) (shiftedCellLabel C)
-    have := mul_le_mul_right (mul_le_mul' (show w ≤ shiftedCellLabel C * (k + 1) by omega) hGroupVolumeUpper)
-      (W * L * x ^ r)
+    rw [mul_right_comm]
+    gcongr <;> [exact kw.trans (by gcongr); omega]
+  have vmax : W * L * (G * (4 * u * c2 ^ r * B)) * (x ^ r * w) ≤ R := by
     rw [← hR]
     unfold integerMatrixDegreeDefect
-    linarith
-  have hComplexSumBound : x ^ r * w + 4 * k' + (2 * k + 3) ≤ 2 * (x ^ r * w) := by
-    have := mul_le_mul_right hIndexWidthFits (x ^ r)
-    have := mul_le_mul_left hSixtyLeWidthFactor k
-    omega
-  have integerNodeProjectiveConv : c2 ^ r * G * (2 * B) ≤ 4 * 2 ^ (2 * k) := by
-    linarith [mul_le_mul_right (show 1 ≤ x ^ l * w0 by omega) (c2 ^ r * G * B)]
-  have hPositiveMargin : 2 ^ (2 * k + 3) = 8 * 2 ^ (2 * k) := by ring
-  have hCostLeMulLambda := Nat.le_mul_of_pos_right (r * C + 2 + 2 * C' * l + 3 * 10 ^ 8) hLambdaPos
-  have hXC : C ≤ (r * C + 2 + 2 * C' * l + 3 * 10 ^ 8) * Λ := by
-    have := Nat.le_mul_of_pos_left C hBoundaryCase
-    omega
-  have hTwiceCostLeBudgetFactor : 2 * C' ≤ (r * C + 2 + 2 * C' * l + 3 * 10 ^ 8) * Λ := by
-    have := Nat.le_mul_of_pos_right (2 * C') (show 0 < l by omega)
-    omega
-  have hBaseVolumeCoeffMono := mul_le_mul_left (show C' ≤ C' + 1 by omega) v0
-  have hxv := Nat.le_mul_of_pos_left (W * (L * w) * (G * (4 * (x ^ l * w0) * c2 ^ r * B)))
-    (pow_pos x0 r)
-  have hShiftedSizeLeWidth := mul_le_mul_right (mul_le_mul' hCPowLeXPow (show k' ≤ k + 1 by omega))
-    (8 * (W * L * shiftedCellLabel C * 2 ^ (2 * k)))
-  have hDoublePowLeQuadPow := Nat.pow_le_pow_right two_pos (show 2 * k' ≤ 4 * k' by omega)
-  have hTripleTimeExpBound := Nat.pow_le_pow_right two_pos (show 2 * k + 3 ≤ 3 * T by omega)
-  have hsA := mul_le_mul_right (mul_le_mul' (show L + 1 ≤ 2 * L by omega) hComplexSumBound)
-    (10 ^ 8 * W * (c2 ^ r * G * (2 * B) * (x ^ l * w0)))
-  have hLiftedSequenceImage := mul_le_mul_right hComplexSumBound (10 * L * W * (c2 ^ r * G * (2 * B) * (x ^ l * w0)))
-  have e1 : c ^ r * (W * L * G) * 2 ^ (2 * k') * (k' + 1) =
-      8 * 2 ^ (2 * k) * (c ^ r * W * L * (k' + 1)) := by grind
-  have e2 : c ^ r * (W * L * G) * 2 ^ (2 * k') * (shiftedCellLabel C * k') =
-      8 * 2 ^ (2 * k) * (c ^ r * W * L * (shiftedCellLabel C * k')) := by grind
-  refine ⟨c ^ r * (W * L * G), ?_, ?_, ?_, fun p hp cellKernel ↦ ?_⟩
-  · linarith [Nat.le_mul_of_pos_left (W * L * G) hCPowPos,
-      Nat.le_mul_of_pos_right W (mul_pos hExponentNonneg hFirstPairingComparison)]
-  · have := Nat.le_mul_of_pos_left (L * (k' + 1)) hCPowPos
-    have := mul_le_mul_right (show k' ≤ k' + 1 by omega) L
-    have := mul_le_mul_right (show k + 1 ≤ 8 * (c ^ r * (L * (k' + 1))) by omega)
-      (W * 2 ^ (2 * k))
+    have := mul_le_mul_right (show j ≤ k + 1 by omega) b
+    linarith [mul_le_mul_right (mul_le_mul' (show w ≤ b * (k + 1) by omega) hmax) (W * L * x ^ r)]
+  have hsize : c2 ^ r * G * (2 * B) ≤ 4 * 2 ^ (2 * k) := by
+    linarith [Nat.le_mul_of_pos_left (c2 ^ r * G * B) u0]
+  have h8 : 2 ^ (2 * k + 3) = 8 * 2 ^ (2 * k) := by ring
+  have := Nat.le_mul_of_pos_right (r * C + 2 + 2 * C' * l + 3 * 10 ^ 8) lp
+  have := Nat.le_mul_of_pos_left C hBoundaryCase
+  have := Nat.le_mul_of_pos_right (2 * C') (show 0 < l by omega)
+  have := mul_le_mul_left (Nat.le_succ C') v0
+  have := Nat.le_mul_of_pos_left (W * (L * w) * (G * (4 * u * c2 ^ r * B))) (pow_pos x0 r)
+  have := mul_le_mul_right (mul_le_mul' (show L + 1 ≤ 2 * L by omega) sz)
+    (10 ^ 8 * W * (c2 ^ r * G * (2 * B) * u))
+  have := mul_le_mul_right sz (10 * L * W * (c2 ^ r * G * (2 * B) * u))
+  have e : c ^ r * (W * L * G) * 2 ^ (2 * j) = 8 * 2 ^ (2 * k) * (c ^ r * W * L) := by clear * - hG; grind
+  have wl := Nat.le_mul_of_pos_right W L0
+  have wg := wl.trans (Nat.le_mul_of_pos_right _ G0)
+  refine ⟨c ^ r * (W * L * G), wg.trans (Nat.le_mul_of_pos_left _ c0), ?_, ?_, fun p hp B' ↦ ?_⟩
+  · have := Nat.le_mul_of_pos_left (L * (j + 1)) c0
+    have := mul_le_mul_right (show j ≤ j + 1 by omega) L
     unfold integerMatrixDegreeDefect
-    linarith
-  · have := mul_le_mul_right hBlockLengthSuccLe (16 * c ^ r * (W * 2 ^ (2 * k)))
-    unfold integerMatrixDegreeDefect
-    linarith
-  have S := batch_box_of_iterated_extension H E c1 hChainX xC hOneLeCtwo (U := W * L * G) (N := 2 * (2 * B * (x ^ l * w0))) hWitnessNormIdentity hBlockWidthCondition
-    hStepCostLeWidth hwc hi (by omega) (by linarith)
-    (by linarith [Nat.le_mul_of_pos_right W (mul_pos hExponentNonneg hFirstPairingComparison)])
-    (by linarith [mul_le_mul' hUnitValueCondition (hT0.trans (Nat.le_mul_of_pos_left w0 (pow_pos x0 l)))])
-    (by grind)
-    (by linarith) (by rw [e2, ← hR]
-                      unfold integerMatrixDegreeDefect
-                      linarith)
-    (le_trans (mul_le_mul_left hXC R) hD)
-    (le_trans (BatchWidthAmplification.subspace_rank_mono (le_trans (mul_le_mul_right hWidthLeTimeMulFactor _) (Nat.le_mul_of_pos_left _ hBlockSizePos))) hLam) cellKernel
-  have EncodedInteraction := batch_box_of_log_depth_bound H' E (i := i + (p.depth + 3 * r))
-    (N := 2 * (c2 ^ r * G * (2 * B)))
-    (τ := 2 * k + 3) (w := w0 * (x ^ r * w)) (R := R) (by omega) (by omega) hl (by positivity)
-    (by omega) (by omega) x0 (hn.mul_right _)
-    (hw0.trans (Nat.le_mul_of_pos_right _ (mul_pos (pow_pos x0 r) (by omega))))
-    (hW2.trans (hW.trans (Nat.le_mul_of_pos_right W hExponentNonneg))) (by linarith) (by linarith)
-    (le_trans (le_of_eq (by ring)) (le_trans (mul_le_mul_left hTwiceCostLeBudgetFactor R) hD))
-    (le_trans (BatchWidthAmplification.subspace_rank_mono ((mul_assoc _ _ _).symm.le.trans
-      (mul_le_mul_right (mul_le_mul_right hWidthLeTimeMulFactor _) _))) hLam)
-  have Rx := consistency_box_of_two_batch_boxes (n := 2 * B)
-    (t1 := 4 * k') (t2 := 2 * k + 3) (s := 2 * 10 ^ 8 * R) (a := 10 * R)
-    (N := 2 ^ (2 * k)) (W := W) (p := p + levelExtensionBudget K (3 * r) ((r * C + 2) * Λ * R))
-    (q := levelExtensionBudget K (3 * l) (2 * C' * l * Λ * R)) (mul_pos hCtwoPowPos hFirstPairingComparison) hBlockSizePos hUnitValueCondition (by linarith) L1
-    (L2.trans (mul_le_mul_right hIndexWidthFits _)) (by omega)
-    (by linarith [mul_le_mul_right hCtwoPowPos (4 * B * (x ^ l * w0)), Nat.zero_le (B * (x ^ l * w0))])
-    (integerNodeProjectiveConv.trans (by omega))
-    (by linarith) (by linarith)
-    (HasGroupedPairingBoxes.mono S ⟨le_rfl, le_rfl, le_rfl, le_rfl, le_rfl⟩ (frame_flat_subinterval E.1 hi (by simp [levelExtensionBudget]
-                                                                                                               omega))
-      (le_of_eq (by ring)) le_rfl le_rfl le_rfl)
-    (HasGroupedPairingBoxes.mono EncodedInteraction ⟨le_rfl, le_rfl, le_rfl, le_rfl, le_rfl⟩ (frame_flat_subinterval E.1 (by omega)
-      (by simp [levelExtensionBudget]
-          omega))
-      le_rfl (le_of_eq (by ring)) le_rfl (mul_assoc _ _ _).le)
-    (frame_flat_subinterval E.1 hi (by simp [levelExtensionBudget]
-                                       omega))
-  refine HasGroupedTagEqualityBoxes.mono Rx ?_ (frame_flat_subinterval E.1 hi (by simpa)) le_rfl le_rfl le_rfl
-  have := Nat.le_mul_of_pos_left R (mul_pos K0 hLambdaPos)
+    rw [e]
+    linarith [mul_le_mul_right (show k + 1 ≤ 8 * (c ^ r * (L * (j + 1))) by omega) (W * 2 ^ (2 * k))]
+  · unfold integerMatrixDegreeDefect
+    rw [e]
+    linarith [mul_le_mul_right L3 (16 * c ^ r * (W * 2 ^ (2 * k)))]
+  have tu : T ≤ u := hT0.trans (Nat.le_mul_of_pos_left _ (pow_pos x0 _))
+  have S := reductionChain H E c1 hChainX xC hOneLeCtwo (k := 2 * j) nw hw
+    (le_trans (by gcongr; omega) hD) r i (W * L * G) (2 * (2 * B * u)) (4 * j) hi
+    (by omega) (by linarith) (by omega) hcost (by omega)
+    (by linarith [mul_le_mul' B0 tu])
+    (by grind) (by linarith)
+    (le_trans (BatchWidthAmplification.subspace_rank_mono (le_trans (mul_le_mul_right wt _) (Nat.le_mul_of_pos_left _ u0))) hLam)
+    wb (by rw [e, ← hR]; unfold integerMatrixDegreeDefect
+           linarith [mul_le_mul_right (mul_le_mul' cx (show j ≤ k + 1 by omega)) (8 * (W * L * b * 2 ^ (2 * k)))]) B'
+  have := Nat.pow_le_pow_right two_pos (show 2 * k + 3 ≤ 3 * T by omega)
+  have J := batch_box_of_log_depth_bound H' E (i := i + (p.depth + 3 * r)) (W := W * L)
+    (N := 2 * (c2 ^ r * G * (2 * B))) (τ := 2 * k + 3) (w := w0 * (x ^ r * w)) (R := R)
+    (by omega) (by omega) hl (by positivity) (by omega) (by omega) x0 (hn.mul_right _)
+    (hw0.trans (by bound)) (by omega) (by rw [← mul_assoc (x ^ l) w0]; change _ ≤ _ * (u * _) ; linarith)
+    (by rw [← mul_assoc (x ^ l) w0]; change _ * (u * _) ≤ _; linarith)
+    (le_trans (le_of_eq (by ring)) (le_trans (mul_le_mul_left (show 2 * C' ≤ _ by omega) R) hD))
+    (le_trans (BatchWidthAmplification.subspace_rank_mono (le_trans (mul_assoc _ _ _).ge (by gcongr))) hLam)
+  have := Nat.pow_le_pow_right two_pos (show 2 * j ≤ 4 * j by omega)
+  rw [show c2 ^ r * (W * L * G) = W * (L * (c2 ^ r * G)) by ring] at S
+  rw [← mul_assoc (x ^ l) w0] at J
+  have Rx := consistency_box_of_two_batch_boxes (n := 2 * B) (s := 2 * 10 ^ 8 * R) (a := 10 * R)
+    (N := 2 ^ (2 * k)) (mul_pos c20 G0) u0 B0 (by linarith) L1
+    (L2.trans (mul_le_mul_right jw _)) (by omega)
+    (by linarith [mul_le_mul_right c20 (4 * B * u), Nat.zero_le (B * u)])
+    (by omega) (by linarith) (by linarith) S J
+    (hF.subtractProfiles hi (by omega) (by simp [levelExtensionBudget]; omega))
+  intro Q J S Z _ _ _ _ a b c
+  refine (Rx Q J S Z a b c).mono ?_ (hF.subtractProfiles hi (by omega) hp)
+  clear * - K0 lp
+  have := Nat.le_mul_of_pos_left R (mul_pos K0 lp)
   simp [ValuationBoxBudget.Le, levelExtensionBudget]
   grind
 
@@ -2583,97 +2480,78 @@ lemma inf_steps_le_shifted_fiber_step {b μ e A E D k0 W0 v1 : ℕ} (H : HasLeve
   induction j <;> intro i W k hi hj hk hT hW statusFlagWeight hY <;> rcases le_or_gt k k0 with hIndexPos | hIndexPos
   any_goals
     guard_hyp hIndexPos : k ≤ k0
-    refine HasGroupedTagEqualityBoxes.mono (HasGroupedTagEqualityBoxes.sumCopyFamily le_rfl)
-      ⟨zero_le, zero_le, ?_, le_rfl, zero_le⟩ (frame_flat_subinterval hF hi hj)
-      le_rfl le_rfl le_rfl
-    dsimp only
+    intro Q J S Z _ _ _ _ hQ hJ hb
+    refine Box.mono (Box.ofSubspaceFamily ?_ fun _ ↦ .finiteProduct fun _ ↦ .finiteProduct fun _ ↦ .unitStep _)
+      ⟨zero_le, zero_le, le_rfl, le_rfl, zero_le⟩ (hF.subtractProfiles hi (by omega) hj)
+    let := Val.elimChainWitness_empty
+    refine HasProgrammedValuationFamily.localExpansion (valuation_presentation_mono_size
+      (presentation_prod_uniform_size fun q ↦ valuation_presentation_reindex
+        (bounded_circuit_tag_implies_payload_eq hJ) fun p ↦ (q, p)) ?_)
     calc _ ≤ W * (1000 * 2 ^ (2 * k) * ((b + 1) * (k + 1)) * (2 * (k0 + 1)) ^ 2) := by
-          gcongr <;> [nlinarith; omega]
+          gcongr <;> first | omega | nlinarith
       _ = 1 * (1 * (4000 * (b + 1)) * integerMatrixDegreeDefect W k) * (k0 + 1) ^ 2 := by unfold integerMatrixDegreeDefect
                                                                                           ring
       _ ≤ _ := by gcongr <;> first | assumption | exact Nat.one_le_pow _ _ (by omega)
   · simp_all
   rename_i j ih
   rw [add_one_mul] at hj
-  generalize hY' : A ^ (j + 1) * D * integerMatrixDegreeDefect W k = Y
-  generalize hz : D * integerMatrixDegreeDefect W k = z
-  have hTwiceZLeTarget : 2 * z ≤ Y := by
-    rw [← hz, ← hY', pow_succ, mul_assoc]
-    exact mul_le_mul_left (le_mul_of_one_le_of_le (Nat.one_le_pow _ _ (by omega)) A2) _
-  obtain ⟨W', hW', hv', hA', hs⟩ := H i W k hi hIndexPos hT hW statusFlagWeight (by omega)
-  generalize hy : A ^ j * D * integerMatrixDegreeDefect W' (k / μ) = y
-  have hTwiceYLeTarget : 2 * y ≤ Y := by
-    rw [← hy, ← hY', pow_succ]
-    linarith [mul_le_mul_right hA' (A ^ j * D)]
+  have h1 := Nat.one_le_pow j A (by omega)
+  have h2 := mul_le_mul_left (mul_le_mul_left (le_mul_of_one_le_of_le h1 A2) D) (integerMatrixDegreeDefect W k)
+  rw [pow_succ] at hY ⊢
+  obtain ⟨W', hW', hv', hA', hs⟩ := H i W k hi hIndexPos hT hW statusFlagWeight
+    (le_trans (mul_le_mul_left (Nat.le_mul_of_pos_left _ (mul_pos h1 (by omega : 0 < A))) _) hY)
+  have h3 := mul_le_mul_right hA' (A ^ j * D)
+  have hyz : A ^ j * D * integerMatrixDegreeDefect W' (k / μ) + D * integerMatrixDegreeDefect W k ≤
+      A ^ j * A * D * integerMatrixDegreeDefect W k := by linarith
   have B := ih (i + e) W' (k / μ) (by omega) (by omega)
     ((Nat.div_lt_iff_lt_mul hThresholdSign).2 (by simpa)) (le_trans (Nat.div_le_self _ _) hT)
     (hW.trans hW') (statusFlagWeight.trans hv') (by omega)
-  rw [hy] at B
-  have hyz : y + z ≤ Y := by omega
-  refine HasGroupedTagEqualityBoxes.mono (hs _ (by simp_all) B) ⟨?_, ?_, ?_, le_rfl, ?_⟩
-    (frame_flat_subinterval hF hi (by linarith)) le_rfl le_rfl le_rfl <;>
-    simp only [budget_add_depth, budget_add_cm, budget_add_size, budget_add_storage, levelExtensionBudget, add_one_mul, hz] <;>
+  intro Q J S Z _ _ _ _ a b c
+  refine (hs _ (by simp_all) B Q J S Z a b c).mono ⟨?_, ?_, ?_, le_rfl, ?_⟩
+    (hF.subtractProfiles hi (by omega) (by linarith)) <;>
+    simp [levelExtensionBudget, add_one_mul] <;>
     linarith [mul_le_mul_right hyz K,
       mul_le_mul_left (mul_le_mul_right hyz K) ((k0 + 1) ^ 2),
-      Nat.le_mul_of_pos_right (K * z) (by positivity : 0 < (k0 + 1) ^ 2)]
+      Nat.le_mul_of_pos_right (K * (D * integerMatrixDegreeDefect W k)) (by positivity : 0 < (k0 + 1) ^ 2)]
 
 /-- Some iteration depth and exponent reduction factor satisfy both the amplification requirement and the polynomial growth constraint. -/
 lemma exists_depth_and_shrink_factor {e x c : ℕ} (a d : ℕ) (a0 : 0 < a) (d0 : 0 < d) (param_x_le_two_pow_time : 2 ≤ x) (h : c ^ e ≤ x) :
     ∃ r μ, 0 < r ∧ 2 ≤ μ ∧ d * μ ≤ x ^ r ∧ (a * c ^ r) ^ e ≤ μ ^ 2 := by
-  generalize hm : a ^ e * d = m
-  have hDLeMultiplier := hm ▸ Nat.le_mul_of_pos_left d (pow_pos a0 e)
-  generalize hMu : x ^ (2 * m) / d = μ
-  have hAuxiliaryIdentity : 2 * m ≤ μ := by
-    rw [← hMu, Nat.le_div_iff_mul_le d0]
-    have h2 : 2 * m ≤ 2 ^ m := by
-      have := Nat.lt_pow_self (n := m - 1) one_lt_two
-      have e2 : 2 ^ m = 2 * 2 ^ (m - 1) := by rw [← pow_succ']
-                                              grind
-      omega
-    calc _ ≤ 2 ^ m * 2 ^ m := by nlinarith
-      _ = 2 ^ (2 * m) := by ring
-      _ ≤ x ^ (2 * m) := by gcongr
-  refine ⟨2 * m, μ, by omega, by omega, hMu ▸ Nat.mul_div_le _ _, ?_⟩
-  calc _ = a ^ e * (c ^ e) ^ (2 * m) := by
-        ring
-    _ ≤ a ^ e * x ^ (2 * m) := by gcongr
-    _ ≤ a ^ e * (d * (μ + 1)) := by gcongr
-                                    rw [← hMu]
-                                    exact (Nat.lt_mul_div_succ _ d0).le
-    _ ≤ μ ^ 2 := by nlinarith
+  let m := a ^ e * d
+  have m0 : 0 < m := by unfold m; positivity
+  have ha := pow_pos a0 e
+  have hm : m ≤ x ^ m := (Nat.lt_pow_self (by omega)).le
+  refine ⟨2 * m, a ^ e * x ^ m, by omega, ?_, ?_, ?_⟩
+  · exact (param_x_le_two_pow_time.trans (Nat.le_self_pow m0.ne' _)).trans (Nat.le_mul_of_pos_left _ ha)
+  · rw [mul_left_comm, two_mul, pow_add, ← mul_assoc]
+    exact mul_le_mul_left hm _
+  calc _ = a ^ e * (c ^ e) ^ (2 * m) := by ring
+    _ ≤ (a ^ e) ^ 2 * x ^ (2 * m) := mul_le_mul' (Nat.le_self_pow (by decide) _) (pow_le_pow_left' h _)
+    _ = _ := by ring
 
-/-- The amplification factor raised to the logarithmic iteration count is bounded by the square of the target. -/
-lemma pow_log_succ_le_sq_of_pow_bounds {e A μ k z : ℕ} (e1 : 1 ≤ e) (hA : A ^ e ≤ μ ^ 2) (hk : k ^ 2 ≤ z ^ e) (hNonnegExpressionEqZero : 1 ≤ z)
-    (hz : A ≤ z) : A ^ (Nat.log μ k + 1) ≤ z ^ 2 := by
-  have hL : A ^ Nat.log μ k ≤ z := by
-    rcases Nat.eq_zero_or_pos k with rfl | hZeroIndexInstance
-    · simp_all
-    rw [← Nat.pow_le_pow_iff_left (by omega : e ≠ 0)]
-    calc _ = (A ^ e) ^ Nat.log μ k := by ring
-      _ ≤ (μ ^ 2) ^ Nat.log μ k := by gcongr
-      _ = (μ ^ Nat.log μ k) ^ 2 := by ring
-      _ ≤ k ^ 2 := pow_le_pow_left' (Nat.pow_log_le_self μ (by omega)) _
-      _ ≤ z ^ e := hk
-  rw [pow_succ, sq]
-  gcongr
-
-lemma scaled_quintic_le_two_pow_linear {x a n T l : ℕ} (code_count_le_two_pow_time : 3 ≤ l) (hT : T ≤ 2 ^ l) (hn : n ≤ T) :
-    x ^ (l + 1) * (n * (a * (7 * T) ^ 5)) ≤ 2 ^ ((2 * x + a + 11) * l) := by
-  have hx : x ^ (l + 1) ≤ (2 ^ x) ^ (2 * l) :=
-    (pow_le_pow_left' Nat.lt_two_pow_self.le _).trans
-      (Nat.pow_le_pow_right (by positivity) (by omega))
-  have h7 :=
-    le_trans (by norm_num : 7 ≤ 2 ^ 3) (pow_le_pow_right' one_le_two code_count_le_two_pow_time)
-  calc _ ≤ (2 ^ x) ^ (2 * l) * (2 ^ l * (2 ^ (a * l) * (2 ^ l * 2 ^ l) ^ 5)) := by
-        gcongr
-        · omega
-        · exact Nat.lt_two_pow_self.le.trans (pow_le_pow_right' one_le_two (Nat.le_mul_of_pos_right a (by omega)))
-    _ = 2 ^ ((2 * x + a + 11) * l) := by ring
-
-lemma level_rank_le_mul_asymptotic_rank {y g l : ℕ} (l1 : 1 ≤ l) (h : y ≤ 2 ^ (g * l)) : subspaceRank y ≤ (g + 1) ^ 3 * l ^ 3 := by
-  have h1 := (Nat.log_mono_right h).trans (Nat.log_pow one_lt_two _).le
-  unfold subspaceRank
-  rw [← mul_pow]
+lemma scaled_quintic_le_two_pow_linear {T n l : ℕ} (x a y : ℕ)
+    (l3 : 3 ≤ l) (t : T ≤ 2 ^ l) (hn : n ≤ T) :
+    let w := n * (a * (7 * T) ^ 5)
+    let g := 2 * x + a + 11
+    x ^ (l + 1) * w ≤ 2 ^ (g * l) ∧
+    subspaceRank (x ^ (l + 1) * w * (y * T)) ≤ (g + y + 1 + 1) ^ 3 * l ^ 3 := by
+  intro w g
+  have small : ∀ a, a ≤ 2 ^ (a * l) := fun a ↦ Nat.lt_two_pow_self.le.trans
+    (pow_le_pow_right' one_le_two (Nat.le_mul_of_pos_right a (by omega)))
+  have hb : x ^ (l + 1) * w ≤ 2 ^ (g * l) := by
+    unfold w
+    have hx : x ^ (l + 1) ≤ (2 ^ x) ^ (2 * l) :=
+      (pow_le_pow_left' Nat.lt_two_pow_self.le _).trans (Nat.pow_le_pow_right (by positivity) (by omega))
+    calc _ ≤ (2 ^ x) ^ (2 * l) * (2 ^ l * (2 ^ (a * l) * (2 ^ l * 2 ^ l) ^ 5)) := by
+            have := (by decide : 7 ≤ 2 ^ 3).trans (pow_le_pow_right' one_le_two l3)
+            have := small a
+            gcongr <;> omega
+      _ = _ := by unfold g; ring
+  have hy : x ^ (l + 1) * w * (y * T) ≤ 2 ^ ((g + y + 1) * l) := by
+    exact (mul_le_mul' hb (mul_le_mul' (small _) t)).trans_eq (by ring)
+  refine ⟨hb, ?_⟩
+  have := (Nat.log_mono_right hy).trans_eq (Nat.log_pow one_lt_two _)
+  rw [subspaceRank, ← mul_pow]
   bound
 
 end LevelExtensionBounds
@@ -2695,107 +2573,109 @@ open LevelExtensionBounds in
 /-- Three-step width amplification and the batch bound yield a uniform short-interval prime support constant. -/
 theorem exists_short_interval_prime_support {e x c c₂ C C' : ℕ} (h0 : 1 ≤ e) (h1 : 2 ≤ c) (h2 : c ^ e ≤ x) (h3 : c₂ ^ 2 ≤ 2 ^ C)
     (h4 : x ≤ C) (h5 : 2 ≤ c₂) (H : HasThreeStepWidthAmplification x c c₂ C) (H' : ReductionLiftData x C C') : ∃ C'', HasShortIntervalPrimeSupport e x C C'' := by
-  have hChainX : c ≤ x := le_trans (Nat.le_self_pow (by omega) c) h2
-  obtain ⟨r, μ, hBoundaryCase, μ2, hX, hA⟩ :=
-    exists_depth_and_shrink_factor (32 * (2 * shiftedCellLabel C + 1)) (4 * shiftedCellLabel C + 2) (by omega) (by omega) (by omega) h2
-  set A := 32 * (2 * shiftedCellLabel C + 1) * c ^ r with hCoordinateRangeMap
-  set P := blockLengthFactor C μ * 4 * c₂ ^ r with hBlockFactorEq
+  have cx := (Nat.le_self_pow (by omega : e ≠ 0) c).trans h2
+  set b := shiftedCellLabel C with eb
+  obtain ⟨r, μ, r0, μ2, hX, hA⟩ := exists_depth_and_shrink_factor (32 * (2 * b + 1)) (4 * b + 2)
+    (by omega) (by omega) (by omega) h2
+  set A := 32 * (2 * b + 1) * c ^ r with eA
+  set P := blockLengthFactor C μ * 4 * c₂ ^ r
   set g := 2 * x + (C' + 1) + 11
-  set G := g + x ^ r * shiftedCellLabel C + 1 + 1 with hG
-  set D1 := 8 * blockLengthFactor C μ * x ^ r * shiftedCellLabel C with hD1
+  set G := g + x ^ r * b + 1 + 1 with eG
+  set D1 := 8 * blockLengthFactor C μ * x ^ r * b with eD
   set γ := r * C + 1 + P + g
-  set δ := (r * C + 2 + 4 * C' + 3 * 10 ^ 8) * G ^ 3 * D1 with hDl
+  set δ := (r * C + 2 + 4 * C' + 3 * 10 ^ 8) * G ^ 3 * D1
   set C'' := γ * μ + A + (δ + 4) + (3 * r + 8) + 2 * (C' + 1) + C
   refine ⟨C'', ?_⟩
-  intro V IsBiorthogonalPair T h i0 i1 v0 K n E i W k k0 z lam v hi hGradeOrdering hk hReflectedParameterEq hz hConstructionWitness hk0 statusFlagWeight hv' hv0 hT'
-  set l := Nat.log 2 T + 2 with hl
+  intro V F T h i0 i1 v0 K n E i W k k0 z lam v hi hi' hk hsq hz hlam hk0 hw hv hv0 ht
+  set l := Nat.log 2 T + 2
   set w := n * ((C' + 1) * (7 * T) ^ 5)
-  set M := 2 ^ (2 * k) * (k + 1) with hCapacityDefinitionOrBound
-  rw [mul_assoc] at statusFlagWeight
-  obtain ⟨hF, -, hTimeThreshold, n0, hComplementComparison, K0, -⟩ := id E
-  have code_count_le_two_pow_time : 3 ≤ l := by have := Nat.log_pos (n := T) one_lt_two (by omega)
-                                                omega
-  have hT : T ≤ 2 ^ l :=
-    (Nat.lt_pow_succ_log_self one_lt_two T).le.trans (pow_le_pow_right' one_le_two (by omega))
-  have lp : ∀ a ≤ C'', l ^ a ≤ lam := fun a ha ↦ (pow_le_pow_right' (by omega) ha).trans hConstructionWitness
-  have hDivisorAddSqPos : 0 < n + l ^ 2 := by omega
-  have hSupportConstLeCutoff : C'' ≤ k0 := le_trans (Nat.le_mul_of_pos_right _ hDivisorAddSqPos) hk0
-  have hb := scaled_quintic_le_two_pow_linear (x := x) (a := C' + 1) code_count_le_two_pow_time hT hComplementComparison
+  obtain ⟨hF, _, hT, n0, hn, K0, _⟩ := id E
+  have l3 : 3 ≤ l := by have := Nat.log_pos (n := T) one_lt_two (by omega); omega
+  have t : T ≤ 2 ^ l := (Nat.lt_pow_succ_log_self one_lt_two T).le.trans (by gcongr; omega)
+  have lp : ∀ a k, a + k ≤ C'' → a * l ^ k ≤ lam := by
+    intro a k hak
+    exact (mul_le_mul_left (Nat.lt_pow_self (by omega : 1 < l)).le _).trans
+      (by rw [← pow_add]; exact (pow_le_pow_right' (by omega) hak).trans hlam)
+  have hk' := le_trans (Nat.le_mul_of_pos_right _ (by omega)) hk0
+  obtain ⟨hb, rank⟩ := scaled_quintic_le_two_pow_linear x (C' + 1) (x ^ r * b) l3 t hn
+  rw [mul_assoc (x ^ r)] at rank
   have hw1 : (C' + 1) * (7 * T) ^ 5 ≤ w := Nat.le_mul_of_pos_left _ n0
-  have hP : P + g * l ≤ γ * (n + l ^ 2) := by
-    grind
-  have hy : x ^ (l + 1) * w * (x ^ r * (shiftedCellLabel C * T)) ≤ 2 ^ ((g + x ^ r * shiftedCellLabel C + 1) * l) := by
-    calc _ ≤ 2 ^ (g * l) * (2 ^ (x ^ r * shiftedCellLabel C * l) * 2 ^ l) := by
-          rw [← mul_assoc (x ^ r)]
-          exact mul_le_mul' hb (mul_le_mul' (Nat.lt_two_pow_self.le.trans
-            (pow_le_pow_right' one_le_two (Nat.le_mul_of_pos_right _ (by omega)))) hT)
-      _ = _ := by ring
-  have hGroupedTransferCircuit := exists_level_extension_gadget (l := l + 1) (w0 := w) (κ := γ * (n + l ^ 2)) (k0 := k0)
-    (W0 := 2 ^ (T / 2 + k0)) H H' E (by omega) hChainX h4 (by omega)
-    hBoundaryCase (by omega) hX (by omega) (Dvd.intro _ rfl)
-    (le_trans (mul_le_mul_left (Nat.le_succ C') _) hw1)
-    ((le_trans (by omega : T ≤ 7 * T) (Nat.le_self_pow (n := 5) (by norm_num) _)).trans
-      (le_trans (Nat.le_mul_of_pos_left _ (by omega)) hw1))
-    (level_rank_le_mul_asymptotic_rank (by omega) hy)
-    (by rw [mul_right_comm]
-        exact le_trans (mul_le_mul_left (by omega) _) hk0)
+  change _ ≤ G ^ 3 * l ^ 3 at rank
+  have J := exists_level_extension_gadget (κ := γ * (n + l ^ 2)) (k0 := k0) (l := l + 1)
+    (W0 := 2 ^ (T / 2 + k0)) H H' E (by omega) cx h4 (by omega)
+    r0 (by omega) hX (by omega) (show n ∣ w from dvd_mul_right n _)
+    (le_trans (by gcongr; omega) hw1) (le_trans ((show T ≤ 7 * T by omega).trans (Nat.le_self_pow (n := 5) (by decide) _))
+      ((Nat.le_mul_of_pos_left _ (by omega)).trans hw1)) rank
+    (by rw [mul_right_comm]; exact le_trans (by gcongr; omega) hk0)
     (le_trans (Nat.le_add_right n _) (Nat.le_mul_of_pos_left _ (by omega)))
-    (le_trans (by omega : r * C + 1 ≤ γ) (Nat.le_mul_of_pos_right _ hDivisorAddSqPos))
-    (calc _ = P * (x ^ (l + 1) * w) := by ring
+    (le_trans (by omega : r * C + 1 ≤ γ) (Nat.le_mul_of_pos_right _ (by omega)))
+    (calc _ = P * (x ^ (l + 1) * w) := by unfold P; ring
       _ ≤ 2 ^ P * 2 ^ (g * l) := mul_le_mul' Nat.lt_two_pow_self.le hb
-      _ ≤ _ := by rw [← pow_add]
-                  gcongr)
+      _ ≤ _ := by
+        rw [← pow_add]
+        gcongr
+        grind)
     (pow_le_pow_right' one_le_two (by omega)) (pow_le_pow_right' one_le_two (by omega)) le_rfl
-  rw [← hCoordinateRangeMap, ← hG, ← hD1] at hGroupedTransferCircuit
-  generalize hDegreeImageBound : (r * C + 2 + 2 * C' * (l + 1) + 3 * 10 ^ 8) * (G ^ 3 * l ^ 3) * D1 = D at hGroupedTransferCircuit
-  have hBaseCostLeD : 4000 * (shiftedCellLabel C + 1) ≤ D := by
-    rw [← hDegreeImageBound, hD1]
+  rw [← eb, ← eA, ← eD] at J
+  generalize hd : (r * C + 2 + 2 * C' * (l + 1) + 3 * 10 ^ 8) * (G ^ 3 * l ^ 3) * D1 = D at J
+  have base : 4000 * (b + 1) ≤ D := by
+    rw [← hd, eD]
     unfold blockLengthFactor
-    have : 1 ≤ G ^ 3 * l ^ 3 := by grind
-    have : 1 ≤ x ^ r := by bound
-    calc _ ≤ 3 * 10 ^ 8 * 1 * (8 * 1 * 1 * shiftedCellLabel C) := by unfold shiftedCellLabel
-                                                                     omega
+    have : 0 < G ^ 3 * l ^ 3 := mul_pos (pow_pos (Nat.succ_pos _) _) (pow_pos (by omega) _)
+    have : 0 < x ^ r := pow_pos (by omega) _
+    calc _ ≤ 3 * 10 ^ 8 * 1 * (8 * 1 * 1 * b) := by unfold b shiftedCellLabel; omega
       _ ≤ _ := by gcongr <;> omega
-  have hCostLeLength : D ≤ lam := by
-    rw [← hDegreeImageBound]
+  have dl : D ≤ lam := by
+    rw [← hd]
+    refine le_trans ?_ (lp δ 4 (by omega))
     calc _ ≤ (r * C + 2 + 4 * C' + 3 * 10 ^ 8) * l * (G ^ 3 * l ^ 3) * D1 := by
-          gcongr
-          grind
-      _ = δ * l ^ 4 := by ring
-      _ ≤ l ^ δ * l ^ 4 := mul_le_mul_left (Nat.lt_pow_self (by omega)).le _
-      _ ≤ lam := by rw [← pow_add]
-                    exact lp _ (by omega)
+            gcongr
+            clear * - l3
+            grind
+      _ = _ := by unfold δ; ring
   have hj : (Nat.log μ k + 1) * (3 * r + 3 * (l + 1)) ≤ lam := by
-    have := le_trans (Nat.log_anti_left (n := k) one_lt_two μ2) (Nat.log_mono_right (b := 2) hk)
-    calc _ ≤ l * (3 * r + 3 * (l + 1)) := mul_le_mul_left (by omega) _
-      _ ≤ (3 * r + 6) * l ^ 2 := by grind
-      _ ≤ l ^ (3 * r + 6) * l ^ 2 := mul_le_mul_left (Nat.lt_pow_self (by omega)).le _
-      _ ≤ lam := by rw [← pow_add]
-                    exact lp _ (by omega)
-  have hM : 0 < M := by positivity
-  have hPowLeAvailableWidth : 2 ^ (T / 2 + k0) ≤ v / M := (Nat.le_div_iff_mul_le hM).2 (by
-    calc _ = 2 ^ (T / 2 + 2 * k + k0) * (k + 1) := by ring
-      _ ≤ 2 ^ (T / 2 + 2 * k + k0) * T ^ C'' := Nat.mul_le_mul_left _
-          (le_trans (by rw [sq]
-                        have := mul_le_mul_right (by omega : 2 ≤ T) T
-                        omega :
-            k + 1 ≤ T ^ 2) (pow_le_pow_right' (by omega) (by omega)))
-      _ ≤ v := hv')
-  have hValidTagPairing : integerMatrixDegreeDefect (v / M) k = v / M * M := by unfold integerMatrixDegreeDefect
-                                                                                ring
-  have hTerminalRelation := Nat.div_mul_le_self v M
-  have h7 := Nat.lt_div_mul_add (a := v) hM
-  have hPositiveMargin : M ≤ v / M * M := Nat.le_mul_of_pos_left _ (Nat.one_le_two_pow.trans hPowLeAvailableWidth)
-  rw [← hValidTagPairing] at hTerminalRelation h7 hPositiveMargin
-  have hArithmeticRewrite : 2 * ((C' + 1) * v0) ≤ v := by
-    grind
-  have hScaledPowerMono := mul_le_mul' (mul_le_mul' (pow_log_succ_le_sq_of_pow_bounds h0 hA hReflectedParameterEq (by omega) (by omega)) hCostLeLength) hTerminalRelation
-  have hK : K * _ ≤ z ^ 2 * lam * K * v := (mul_le_mul_right hScaledPowerMono K).trans_eq (by ring)
-  exact HasGroupedTagEqualityBoxes.mono (inf_steps_le_shifted_fiber_step hGroupedTransferCircuit hF (by omega) (by omega) (by omega)
-    (le_trans (by omega : 2 ≤ 32 * (2 * shiftedCellLabel C + 1)) (Nat.le_mul_of_pos_right _ (Nat.one_le_pow _ _ (by omega)))) hBaseCostLeD (Nat.log μ k + 1) i (v / M) k hi
-    (by omega) (Nat.lt_pow_succ_log_self (by omega) k) hk hPowLeAvailableWidth (by omega) (hScaledPowerMono.trans hT')) ⟨hj, hK, mul_le_mul_left hK _, le_rfl, hScaledPowerMono⟩
-    (frame_flat_subinterval hF hi hGradeOrdering) ((Nat.le_div_iff_mul_le hM).2 statusFlagWeight) le_rfl
-    (Nat.le_mul_of_pos_left _ (by bound))
+    have := (Nat.log_anti_left (n := k) one_lt_two μ2).trans (Nat.log_mono_right hk)
+    calc _ ≤ l * (3 * r + 3 * (l + 1)) := by gcongr; omega
+      _ ≤ (3 * r + 6) * l ^ 2 := by clear * - l3; grind
+      _ ≤ _ := lp _ _ (by omega)
+  set M := 2 ^ (2 * k) * (k + 1)
+  rw [mul_assoc] at hw
+  have m0 : 0 < M := by positivity
+  have width : 2 ^ (T / 2 + k0) ≤ v / M := (Nat.le_div_iff_mul_le m0).2 (by
+    calc _ = 2 ^ (T / 2 + 2 * k + k0) * (k + 1) := by unfold M; ring
+      _ ≤ _ := by
+        refine le_trans ?_ hv
+        gcongr
+        refine le_trans ?_ (pow_le_pow_right' (by omega) (by omega : 2 ≤ C''))
+        rw [sq]; exact le_trans (by omega) (mul_le_mul_left (by omega : 2 ≤ T) _))
+  have up : integerMatrixDegreeDefect (v / M) k ≤ v := by
+    rw [integerMatrixDegreeDefect, mul_assoc]
+    exact Nat.div_mul_le_self v M
+  have lo : (C' + 1) * v0 ≤ integerMatrixDegreeDefect (v / M) k := by
+    rw [integerMatrixDegreeDefect, mul_assoc]
+    have := Nat.lt_div_mul_add (a := v) m0
+    have := Nat.le_mul_of_pos_left M (Nat.one_le_two_pow.trans width)
+    have : 2 * ((C' + 1) * v0) ≤ v := by rw [← mul_assoc]; exact le_trans (by gcongr; omega) hv0
+    change _ ≤ v / M * M
+    omega
+  have az : A ^ (Nat.log μ k + 1) ≤ z ^ 2 := by
+    rw [pow_succ, sq]
+    refine mul_le_mul' ?_ (by omega)
+    rcases Nat.eq_zero_or_pos k with rfl | k0'
+    · simp; omega
+    rw [← Nat.pow_le_pow_iff_left (by omega : e ≠ 0)]
+    calc _ = (A ^ e) ^ Nat.log μ k := by ring
+      _ ≤ (μ ^ 2) ^ Nat.log μ k := by gcongr
+      _ = (μ ^ Nat.log μ k) ^ 2 := by ring
+      _ ≤ _ := (pow_le_pow_left' (Nat.pow_log_le_self μ k0'.ne') _).trans hsq
+  have cost := mul_le_mul' (mul_le_mul' az dl) up
+  have hK : K * _ ≤ z ^ 2 * lam * K * v := (mul_le_mul_right cost K).trans_eq (by ring)
+  have A2 : 2 ≤ A := (show 2 ≤ 32 * (2 * b + 1) by omega).trans (Nat.le_mul_of_pos_right _ (Nat.one_le_pow _ _ (by omega)))
+  intro Q U S Z _ _ _ _ a d f
+  exact (inf_steps_le_shifted_fiber_step J hF K0 (by omega) (by omega)
+    A2 base _ i _ k hi ((add_le_add le_rfl hj).trans hi') (Nat.lt_pow_succ_log_self (by omega) k) hk width lo (cost.trans ht)
+    Q U S Z (a.trans ((Nat.le_div_iff_mul_le m0).2 hw)) d (f.trans (Nat.le_mul_of_pos_left _ (by unfold b shiftedCellLabel; omega)))).mono
+    ⟨hj, hK, mul_le_mul_left hK _, le_rfl, cost⟩ (hF.subtractProfiles hi (by omega) hi')
 end
 end
 end Shukta.ValuationConstructions
@@ -2825,12 +2705,8 @@ theorem lt_of_separated_exponents (hx : IsAtMostTwoPow x n) (hy : shiftedOpposit
   hx.trans_lt ((Nat.pow_lt_pow_right one_lt_two h).trans_le hy)
 theorem IsAtMostTwoPow.mono (hx : IsAtMostTwoPow x n) (h : n ≤ m) : IsAtMostTwoPow x m :=
   hx.trans (pow_le_pow_right' one_le_two h)
-theorem IsAtMostTwoPow.propagate_equality_of_le (hy : IsAtMostTwoPow y n) (h : x ≤ y) : IsAtMostTwoPow x n :=
-  h.trans hy
 theorem shiftedOppositeStep.mono (hx : shiftedOppositeStep x n) (h : m ≤ n) : shiftedOppositeStep x m :=
   le_trans (pow_le_pow_right' one_le_two h) hx
-theorem shiftedOppositeStep.propagate_equality_of_le (hx : shiftedOppositeStep x n) (h : x ≤ y) : shiftedOppositeStep y n :=
-  hx.trans h
 
 theorem IsAtMostTwoPow.inducedConstruction : IsAtMostTwoPow 0 0 :=
   zero_le
@@ -2852,16 +2728,10 @@ theorem IsAtMostTwoPow.pow (hx : IsAtMostTwoPow x n) (k : ℕ) : IsAtMostTwoPow 
   bound
 theorem IsAtMostTwoPow.div_reindex_of_pos (hx : IsAtMostTwoPow x n) (hy : shiftedOppositeStep y m) : IsAtMostTwoPow (x / y) (n - m) :=
   Nat.div_le_of_le_mul <| hx.trans <| (pow_le_pow_right' one_le_two (by omega)).trans <| (pow_add 2 m (n - m)).trans_le (mul_le_mul_left hy _)
-theorem IsAtMostTwoPow.log_two_le_exponent (hx : IsAtMostTwoPow x n) : Nat.log 2 x ≤ n :=
-  (Nat.log_mono_right hx).trans_eq (Nat.log_pow one_lt_two n)
 theorem IsAtMostTwoPow.subspaceRank (hx : IsAtMostTwoPow x n) (hn : IsAtMostTwoPow (n + 1) m) : IsAtMostTwoPow (subspaceRank x) (3 * m) := by
   rw [IsAtMostTwoPow, Shukta.ValuationConstructions.subspaceRank, mul_comm, pow_mul]
-  exact pow_le_pow_left' (le_trans (Nat.succ_le_succ hx.log_two_le_exponent) hn) 3
+  exact pow_le_pow_left' (le_trans (Nat.succ_le_succ ((Nat.log_mono_right hx).trans_eq (Nat.log_pow one_lt_two _))) hn) 3
 
-theorem shiftedOppositeStep.of_one_le_at_exponent_zero (h : 1 ≤ x) : shiftedOppositeStep x 0 :=
-  h
-theorem shiftedOppositeStep.sum_pairing_le_pairing (h : shiftedOppositeStep x n) : 1 ≤ x :=
-  Nat.one_le_two_pow.trans h
 theorem shiftedOppositeStep.two_pow_self_bound (n : ℕ) : shiftedOppositeStep (2 ^ n) n :=
   le_rfl
 theorem shiftedOppositeStep.mul (hx : shiftedOppositeStep x n) (hy : shiftedOppositeStep y m) : shiftedOppositeStep (x * y) (n + m) := by
@@ -2873,8 +2743,6 @@ theorem shiftedOppositeStep.pow (hx : shiftedOppositeStep x n) (k : ℕ) : shift
 theorem shiftedOppositeStep.div_reindex_of_pos (hx : shiftedOppositeStep x n) (hy : IsAtMostTwoPow y m) (h0 : 0 < y) (h : m ≤ n) : shiftedOppositeStep (x / y) (n - m) :=
   (Nat.le_div_iff_mul_le h0).2 <| (mul_le_mul_right hy _).trans <| by rw [← pow_add, Nat.sub_add_cancel h]
                                                                       simpa
-theorem shiftedOppositeStep.subspaceRank (x : ℕ) : shiftedOppositeStep (subspaceRank x) 0 :=
-  Nat.one_le_pow _ _ (Nat.succ_pos _)
 
 
 macro "deriveDyadicUpper" : tactic => `(tactic| repeat' with_reducible first
@@ -2909,30 +2777,16 @@ private def HasQuadraticallyBoundedRouting {H G : Type} [Fintype H] [Fintype G] 
       2 * (1000 * ∑ u, predicateCard (loc · = u) ^ 2 + c₀) ∧
     ∀ v, card H * predicateCard (pos m · = v) ^ 2 ≤ 1000 * ∑ u, predicateCard (loc · = u) ^ 2 + c₀
 
-/-- Cubes admit a finite family of translations and a time horizon with bounded squared routing loads. -/
-private lemma exists_bounded_cube_routing {k a : ℕ} (hk : k ≤ a * a) :
-    ∃ (g : Fin (2 * 4 ^ a) → BinaryCube k) (m c₀ : ℕ), HasQuadraticallyBoundedRouting g m c₀ := by
-  obtain ⟨g, m, C, hC⟩ := @FiniteFieldValuations.has_bounded_congestion_transport ⟨ZMod 2⟩ a k hk
-  refine ⟨g, m, C, fun E _ loc ↦ ?_⟩
-  obtain ⟨pos, mv, h0, h1, h2, h3⟩ := hC E loc
-  refine ⟨pos, mv, h0, h1, ?_, fun v ↦ ?_⟩
-  · rw [Fintype.card_fin, mul_assoc]
-    exact mul_le_mul_right (by simpa only [predicate_card_eq_filter_card] using h2) 2
-  · simpa [predicate_card_eq_filter_card] using h3 v
-
 /-- Bounded translation transport supplies weak valuation reduction with a constant depending quadratically on the relative auxiliary width. -/
 private lemma weak_reduction_of_bounded_transport {H G : Type} [Fintype H] [Fintype G] [AddCommGroup H]
     {g : G → H} {m c₀ : ℕ} (hb : HasQuadraticallyBoundedRouting g m c₀) {C d β ld : ℕ} (hβ : 0 < β)
     (hC : ld * d ≤ C * β) :
     generatedSubspaceClosure (fun o => Equiv.addRight (g o)) d β ld (4000 + C ^ 2 * 4000) := by
   have hH : 0 < card H := Fintype.card_pos
-  obtain ⟨t, ht⟩ : ∃ t, t = 2 * (card H * card H) + card H * β := ⟨_, rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c, c = 8 * m + 9 + card H * (t + 2) + 2 * c₀ +
-    C ^ 2 * (2 * c₀ + 2 * (card H * t ^ 2)) := ⟨_, rfl⟩
+  set t := 2 * (card H * card H) + card H * β with ht
+  set c := 8 * m + 9 + card H * (t + 2) + 2 * c₀ + C ^ 2 * (2 * c₀ + 2 * (card H * t ^ 2)) with hc
   refine ⟨c, fun J _ a b ↦ ?_⟩
-  have hHeckeValueNeZero : (8 * m + 9) * (card J + 1) + card H * (t + 2) * (card J + 1) ≤
-      c * (card J + 1) := by
-    rw [← Nat.add_mul]; exact mul_le_mul_left (by omega) _
+  have := mul_le_mul_left (show 8 * m + 9 + card H * (t + 2) ≤ c by omega) (card J + 1)
   have mul_le_scaled_pow_add : ∀ p : J × Bool → Prop, predicateCard p ≤ card J * 2 := fun p ↦ by
     unfold predicateCard; exact (card_filter_le _ _).trans_eq (by simp)
   obtain ⟨pos, mv, h0, h1, h2, h3⟩ := hb (J × Bool) fun e ↦ cond e.2 a b e.1
@@ -2944,21 +2798,21 @@ private lemma weak_reduction_of_bounded_transport {H G : Type} [Fintype H] [Fint
     le_of_mul_le_mul_left
       (le_trans (le_trans (hcc u w) (by have := hv₀ u (mem_univ _); omega)) hr1) hH
   have hX : card H * (r * β) ≤ predicateCard (pos m · = v₀) + t := by omega
-  have hRoutingCapacityUpper : card H * (r * β) ≤ card J * 2 + t := hX.trans (by have := mul_le_scaled_pow_add (pos m · = v₀); omega)
+  have hRoutingCapacityUpper : card H * (r * β) ≤ card J * 2 + t := hX.trans (add_le_add (mul_le_scaled_pow_add _) le_rfl)
   have hS := sum_endpoint_fiber_counts_sq_le a b
   refine ⟨r, fun p ↦ ∑ i : Fin m, predicateCard fun e ↦ pos i e = p.1 ∧ mv i e = some p.2, ?_, fun p ↦ ?_,
     ?_, fun 𝓦 Λ cl rightEqualityCoordinate ↦ ?_⟩
-  · have := le_trans (Nat.le_mul_of_pos_right r hβ) (le_trans (Nat.le_mul_of_pos_left _ hH) hRoutingCapacityUpper)
-    nlinarith [Nat.le_mul_of_pos_left t hH, Nat.zero_le (card H * (t + 2) * card J)]
+  · have := Nat.le_mul_of_pos_right r hβ
+    have := Nat.le_mul_of_pos_left (r * β) hH
+    have := Nat.le_mul_of_pos_left t hH
+    grind
   · refine le_trans (sum_le_sum fun i _ ↦ mul_le_scaled_pow_add _) ?_
-    simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
-    nlinarith [Nat.zero_le (m * card J), Nat.zero_le (card H * (t + 2) * (card J + 1))]
+    simp
+    grind
   · dsimp only
-    have k := translation_routing_energy_le (M := predicateCard (pos m · = v₀)) hC hX
-    have hComplementaryIdentity : C ^ 2 * (2 * (card H * predicateCard (pos m · = v₀) ^ 2) + 2 * (card H * t ^ 2)) ≤
-        C ^ 2 * (4000 * (∑ u, predicateCard (a · = u) ^ 2 + ∑ u, predicateCard (b · = u) ^ 2) +
-          (2 * c₀ + 2 * (card H * t ^ 2))) :=
-      mul_le_mul_right (by have := h3 v₀; omega) _
+    have := translation_routing_energy_le (M := predicateCard (pos m · = v₀)) hC hX
+    have := mul_le_mul_right (h3 v₀) (2 * C ^ 2)
+    have := mul_le_mul_right hS (2000 * C ^ 2)
     nlinarith [Nat.zero_le (card H * (t + 2)), Nat.zero_le m]
   · have hw := walk_has_edge_factorization (𝓦 := 𝓦) g h1 m
     rw [h0] at hw
@@ -2969,8 +2823,14 @@ private lemma weak_reduction_of_bounded_transport {H G : Type} [Fintype H] [Fint
 
 /-- Establishes the weak valuation reduction property for cube permutation families. -/
 theorem has_weak_valuation_reduction : HasWeakValuationReduction := fun C ↦ ⟨4000 + C ^ 2 * 4000, fun k a d β ld hk hβ hC ↦ by
-  obtain ⟨g, m, c₀, hb⟩ := exists_bounded_cube_routing hk
-  exact ⟨_, weak_reduction_of_bounded_transport hb hβ hC⟩⟩
+  obtain ⟨g, m, c, h⟩ := @FiniteFieldValuations.has_bounded_congestion_transport ⟨ZMod 2⟩ a k hk
+  refine ⟨_, weak_reduction_of_bounded_transport (g := g) (m := m) (c₀ := c) ?_ hβ hC⟩
+  intro E _ loc
+  obtain ⟨pos, mv, h0, h1, h2, h3⟩ := h E loc
+  refine ⟨pos, mv, h0, h1, ?_, fun v ↦ ?_⟩
+  · rw [Fintype.card_fin, mul_assoc]
+    exact mul_le_mul_right (by simpa only [predicate_card_eq_filter_card] using h2) 2
+  · simpa [predicate_card_eq_filter_card] using h3 v⟩
 
 end ValuationContraction
 
@@ -2985,30 +2845,24 @@ open ValuationContraction
 section
 variable {V V' V'' : Val} {D D' lo lo' hi hi' k j a : ℕ} {φ : (Fin a → F) → SignType × ℤ}
 /-- Shows that constRangeVal lo k φ realizes φ at every index j with lo ≤ j < lo + k. -/
-lemma Val.hasFunc_constRangeVal (h1 : lo ≤ j) (h2 : j < lo + k) : (Val.constRangeVal lo k φ).HasValuationTableEntry j φ := by
-  exact ⟨⟨j - lo, by omega⟩, Function.Embedding.refl _, show lo + (j - lo) = j by omega, fun v ↦ rfl⟩
+lemma Val.hasFunc_constRangeVal (h1 : lo ≤ j) (h2 : j < lo + k) : (Val.constRangeVal lo k φ).HasValuationTableEntry j φ :=
+  ⟨⟨j - lo, by omega⟩, .refl _, Nat.add_sub_of_le h1, fun v ↦ rfl⟩
 /-- Verifies validity of constRangeVal lo k φ on [lo', hi) when |φ| ≤ D and [lo, lo + k) ⊆ [lo', hi). -/
 lemma Val.valid_constRangeVal (h : ∀ v, |(φ v).2| ≤ D) (h1 : lo' ≤ lo) (h2 : lo + k ≤ hi) : (Val.constRangeVal lo k φ).HasBoundedValuationTable D lo' hi := by
-  intro (t : Fin k)
-  exact ⟨show lo' ≤ lo + (t : ℕ) by omega, show lo + (t : ℕ) < hi by omega, h⟩
+  exact fun t ↦ ⟨le_add_right h1, (Nat.add_lt_add_left t.isLt _).trans_le h2, h⟩
 /-- Shows that the left valuation table embeds into joinVal V V'. -/
-lemma Val.le_joinVal_left : V.Le (V.joinVal V') := by
-  intro t
-  exact ⟨.inl t, Fin.castAddEmb _, rfl, fun v ↦ rfl⟩
+lemma Val.le_joinVal_left : V.Le (V.joinVal V') :=
+  fun t ↦ ⟨.inl t, Fin.castAddEmb _, rfl, fun v ↦ rfl⟩
 /-- Shows that the right valuation table embeds into joinVal V V'. -/
-lemma Val.le_joinVal_right : V'.Le (V.joinVal V') := by
-  intro t
-  exact ⟨.inr t, Fin.natAddEmb _, rfl, fun v ↦ rfl⟩
+lemma Val.le_joinVal_right : V'.Le (V.joinVal V') :=
+  fun t ↦ ⟨.inr t, Fin.natAddEmb _, rfl, fun v ↦ rfl⟩
 lemma Val.HasValuationTableEntry.mono {κ : Type} {ψ : (κ → F) → SignType × ℤ} (h : V.HasValuationTableEntry j ψ) (h' : V.Le V') : V'.HasValuationTableEntry j ψ := by
   obtain ⟨t, e, h1, h2⟩ := h
   obtain ⟨t', e', hNormalizationStep, h2'⟩ := h' t
   exact ⟨t', e.trans e', hNormalizationStep ▸ h1, fun v ↦ by rw [h2', h2]; rfl⟩
 lemma Val.HasBoundedValuationTable.joinVal (h : V.HasBoundedValuationTable D lo hi) (h' : V'.HasBoundedValuationTable D lo hi) : (V.joinVal V').HasBoundedValuationTable D lo hi := by
-  rintro (t | t)
-  · obtain ⟨a, b, c⟩ := h t
-    exact ⟨a, b, fun v ↦ c _⟩
-  · obtain ⟨a, b, c⟩ := h' t
-    exact ⟨a, b, fun v ↦ c _⟩
+  rintro (t | t) <;> [obtain ⟨a,b,c⟩ := h t; obtain ⟨a,b,c⟩ := h' t] <;> exact ⟨a,b,fun _ ↦ c _⟩
+
 lemma Val.HasBoundedValuationTable.mono (h : V.HasBoundedValuationTable D lo hi) (h0 : D ≤ D') (h1 : lo' ≤ lo) (h2 : hi ≤ hi') : V.HasBoundedValuationTable D' lo' hi' := by
   intro t
   obtain ⟨a, b, c⟩ := h t
@@ -3044,114 +2898,87 @@ def HasLevelExtensionGadget (a e K n₀ : ℕ) : Prop := ∀ (baseValuation : Va
           (10 ^ 5 + 4 * 2 ^ (a * I + 1) * γ + hScaledFiltrationFixed + (baseValuation.a + a + 1) * (l + (a * I + 1))) (2 ^ M) profilePairingBudget E
           fun x : Pl × BinaryCube T' → BinaryBlock l => f fun g q => x (q, (ε.symm g).1) (ε.symm g).2
 
-/-- Auxiliary natural-number inequality (C + C' + b) * n ≤ D from 1 ≤ C, 1 + b ≤ K, and K * (C + C') * n ≤ D. -/
-private lemma add_add_mul_le_denom {K C C' b n D : ℕ} (hC : 1 ≤ C) (hK : 1 + b ≤ K) (hD : K * (C + C') * n ≤ D) :
-    (C + C' + b) * n ≤ D := by
-  have : C + C' + b ≤ K * (C + C') := by nlinarith
-  exact le_trans (mul_le_mul_left this n) hD
-
 /-- Auxiliary natural-number inequality c * (C + b) ≤ K * C from 1 ≤ C and c * (1 + b) ≤ K. -/
 private lemma mul_add_le_mul_of_le {c K C b : ℕ} (hC : 1 ≤ C) (hK : c * (1 + b) ≤ K) : c * (C + b) ≤ K * C := by
   nlinarith [mul_le_mul_left hK C, mul_le_mul_right hC (c * b)]
-
-/-- Derives the first core oracle property HasBoundedFourCycleOracle for mkCoreParams from a gadget function φ. -/
-private lemma oracle_one_of_gadget {fourCycleGadgetConstant β K C C' n l D j : ℕ} {φ} (h : IsUniformFourCycleGadget 4 fourCycleGadgetConstant C C' β n φ) (hC : 1 ≤ C)
-    (h1 : 160 * (1 + β) ≤ K) (h2 : 1000 * (fourCycleGadgetConstant + 1) ≤ K) (hl : n ∣ 2 ^ l) (hn : K * n ≤ 2 ^ l)
-    (hD : K * (C + C') * n ≤ D) (V : Val) (hV : V.HasValuationTableEntry j φ) :
-    @HasBoundedFourCycleOracle V D j (mkCoreParams K C C' l) l (K * 2 ^ l * subspaceRank (2 ^ l)) := by
-  have hGadgetConstantAtLeastFortyEight : 48 ≤ K := by omega
-  have hq := h.2 V D j (2 ^ l) 4 hV (add_add_mul_le_denom hC (by omega) hD) hl (by nlinarith) le_rfl
-  have hlg := BatchWidthAmplification.polylog_factor_pos (2 ^ l)
-  refine HasBoundedFourCycleOracle.mono (bounded_four_cycle_oracle_of_gadget hq) ?_ ?_ ?_ ?_ ?_
-  · nlinarith [mul_le_mul_left h2 (2 ^ l * subspaceRank (2 ^ l)), Nat.le_mul_of_pos_right (2 ^ l) hlg]
-  · exact Nat.div_le_div_left (by omega) (by norm_num)
-  · show (C + β) * 4 * 2 ^ l ≤ K * C * 2 ^ l
-    exact mul_le_mul_left (by have := mul_add_le_mul_of_le (c := 4) (K := K) (b := β) hC (by omega); linarith) _
-  · exact Nat.div_le_div_left (by omega) (by norm_num)
-  · show fourCycleGadgetConstant * 2 ^ l * subspaceRank (2 ^ l) ≤ K * 2 ^ l * subspaceRank (2 ^ l)
-    exact mul_le_mul_left (mul_le_mul_left (by omega) _) _
-
-/-- Derives the second core oracle property HasBoundedTranslationOracle for mkCoreParams from a shift-equivariant gadget φ. -/
-private lemma oracle_two_of_gadget {k d β ld translationGadgetConstant b K C C' n l D j : ℕ} {g : Fin d → BinaryCube k} {φ}
-    (h : IsUniformTranslationGadget g β ld translationGadgetConstant C C' b n φ) (hC : 1 ≤ C) (h0 : 0 < translationGadgetConstant) (h1 : translationGadgetConstant ≤ K) (h2 : 1 + b ≤ K) (hl : n ∣ 2 ^ l)
-    (hn : K * n ≤ 2 ^ l) (hD : K * (C + C') * n ≤ D) (V : Val) (hV : V.HasValuationTableEntry j φ) :
-    @HasBoundedTranslationOracle V D j (mkCoreParams K C C' l) l (K * 2 ^ l * subspaceRank (2 ^ l)) _ _ _ _ _ (fun i ↦ Equiv.addRight (g i)) β ld := by
-  have hr := h.2 V D j l hV (add_add_mul_le_denom hC h2 hD) hl (le_trans (mul_le_mul_left h1 n) hn)
-  refine HasBoundedTranslationOracle.mono hr ?_ ?_ ?_ ?_ ?_
-  · exact mul_le_mul_left (mul_le_mul_left h1 _) _
-  · exact Nat.div_le_div_left h1 h0
-  · show (C + b) * 2 ^ l ≤ K * C * 2 ^ l
-    exact mul_le_mul_left (by simpa using mul_add_le_mul_of_le (c := 1) hC (by simpa using h2)) _
-  · exact Nat.div_le_div_left h1 h0
-  · exact mul_le_mul_left (mul_le_mul_left h1 _) _
-
-/-- Extends a valid valuation table across [i₀, i₀ + m) to include two bounded functions φ₁ and φ₂ with total width A. -/
-private lemma exists_extended_val_with_pair {baseValuation : Val} {D i₀ a₁ a₂ A : ℕ} (m : ℕ) (hV : baseValuation.HasBoundedValuationTable D 0 i₀)
-    {φ₁ : (Fin a₁ → F) → SignType × ℤ} {φ₂ : (Fin a₂ → F) → SignType × ℤ} (hA : a₁ + a₂ ≤ A)
-    (h₁ : ∀ v, |(φ₁ v).2| ≤ D) (h₂ : ∀ v, |(φ₂ v).2| ≤ D) :
-    ∃ V : Val, V.HasBoundedValuationTable D 0 (i₀ + m) ∧ V.a = baseValuation.a + A ∧ card V.valuationEntryIndex ≤ card baseValuation.valuationEntryIndex + 2 * m ∧ baseValuation.Le V ∧
-      ∀ j, i₀ ≤ j → j < i₀ + m → V.HasValuationTableEntry j φ₁ ∧ V.HasValuationTableEntry j φ₂ := by
-  let pad : Val := ⟨A - (a₁ + a₂), Empty, nofun, nofun⟩
-  let T := (Val.constRangeVal i₀ m φ₁).joinVal (Val.constRangeVal i₀ m φ₂)
-  refine ⟨baseValuation.joinVal (T.joinVal pad), ?_, ?_, ?_, Val.le_joinVal_left, fun j h1 h2 ↦ ⟨?_, ?_⟩⟩
-  · exact (hV.mono le_rfl le_rfl (by omega)).joinVal
-      (((Val.valid_constRangeVal h₁ (zero_le) le_rfl).joinVal (Val.valid_constRangeVal h₂ (zero_le) le_rfl)).joinVal fun t ↦ t.elim)
-  · show baseValuation.a + (a₁ + a₂ + (A - (a₁ + a₂))) = baseValuation.a + A
-    omega
-  · show card (baseValuation.valuationEntryIndex ⊕ ((Fin m ⊕ Fin m) ⊕ Empty)) ≤ _
-    simp
-    omega
-  all_goals exact (((Val.hasFunc_constRangeVal (k := m) h1 h2).mono (V' := T) (by first | exact Val.le_joinVal_left | exact Val.le_joinVal_right)).mono (V' := T.joinVal pad)
-      Val.le_joinVal_left).mono Val.le_joinVal_right
-
-/-- Constructs an injective map from A into nonzero vectors of Fin hScaledFiltrationFixed → F whenever card A < 2 ^ hScaledFiltrationFixed. -/
-private lemma exists_nonzero_code_embedding {A : Type} [Fintype A] {hScaledFiltrationFixed : ℕ} (h : card A < 2 ^ hScaledFiltrationFixed) :
-    ∃ cd : A → Fin hScaledFiltrationFixed → F, cd.Injective ∧ ∀ k, cd k ≠ 0 := by
-  obtain ⟨e, he⟩ := exists_option_bit_encoding_zero (K := Fin hScaledFiltrationFixed) (by simpa using h)
-  refine ⟨fun a ↦ e (some a), fun a b hab ↦ Option.some_injective _ (e.injective hab), fun k hk ↦ ?_⟩
-  exact Option.some_ne_none k (e.injective (hk.trans he.symm))
 
 /-- Constructs a HasLevelExtensionGadget witness from dual oracle functions and a combinatorial Core. -/
 private lemma level_extension_gadget_of_core (h₁ : HasFourCycleDyadicApproximation) {k d β ld hLimitModelEquiv b translationGadgetConstant a e : ℕ} {g : Fin d → BinaryCube k} (h0 : 0 < translationGadgetConstant)
     (hr : ∀ C C' n : ℕ, 1 ≤ C → translationGadgetConstant * (C + b) ≤ C' → hLimitModelEquiv * (C + C') ^ 3 ≤ n → ∃ φ, IsUniformTranslationGadget g β ld translationGadgetConstant C C' b n φ)
     (hc : Core a e (fun i => Equiv.addRight (g i)) β ld) : ∃ K n₀, 1 ≤ K ∧ HasLevelExtensionGadget a e K n₀ := by
   obtain ⟨hPlaneLiftWitness, fourCycleDigitAllowance, fourCycleGadgetConstant, hFourCycleConstantPositive, hq⟩ := exists_uniform_four_cycle_gadget h₁ 4
-  obtain ⟨K, hK1, hK2, hTranslationConstantFits, hTranslationPaddingFits⟩ : ∃ K, 160 * (1 + fourCycleDigitAllowance) ≤ K ∧ 1000 * (fourCycleGadgetConstant + 1) ≤ K ∧ translationGadgetConstant * (1 + b) ≤ K ∧ 16 + translationGadgetConstant ≤ K :=
-    ⟨160 * (1 + fourCycleDigitAllowance) + 1000 * (fourCycleGadgetConstant + 1) + translationGadgetConstant * (1 + b) + (16 + translationGadgetConstant), by omega, by omega, by omega, by omega⟩
+  set K := 160 * (1 + fourCycleDigitAllowance) + 1000 * (fourCycleGadgetConstant + 1) +
+    translationGadgetConstant * (1 + b) + (16 + translationGadgetConstant)
+  have hTranslationConstantFits : translationGadgetConstant * (1 + b) ≤ K := by omega
   have hb : 1 + b ≤ K := le_trans (Nat.le_mul_of_pos_left _ h0) hTranslationConstantFits
   have hK : 1 ≤ K := by omega
   refine ⟨K, hPlaneLiftWitness + hLimitModelEquiv, hK, ?_⟩
   intro baseValuation D₁ i₀ l I C C' n M γ hScaledFiltrationFixed hBaseTableBounded hI hα hC hHighParameterDominates hn hl hUniformLoadBound hD hγ hActivityMultiplierLe hM hBaseCompatibilityBound
   have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hl)
   obtain ⟨φ₁, hφ₁⟩ := hq C C' n hC
-    (by have := mul_add_le_mul_of_le (c := 160) (K := K) (b := fourCycleDigitAllowance) hC hK1; omega)
+    (by have := mul_add_le_mul_of_le (c := 160) (K := K) (b := fourCycleDigitAllowance) hC (by omega); omega)
     (le_trans (mul_le_mul_left (by omega) _) hn)
   obtain ⟨φ₂, hφ₂⟩ := hr C C' n hC (mul_add_le_mul_of_le hC hTranslationConstantFits |>.trans hHighParameterDominates)
     (le_trans (mul_le_mul_left (by omega) _) hn)
-  obtain ⟨V, hExtendedTableBounded, hExtendedArityEq, hExtendedRowCountBound, hExtendedValuationCompatibility, hEntryAtEachLevel⟩ := exists_extended_val_with_pair (A := K * n) (e * I) hBaseTableBounded
-    (by have := mul_le_mul_left hTranslationPaddingFits n; nlinarith) (fun v ↦ (hφ₁.1 v).trans (Nat.cast_le.mpr (add_add_mul_le_denom hC (by omega) hD))) (fun v ↦ (hφ₂.1 v).trans (Nat.cast_le.mpr (add_add_mul_le_denom hC hb hD)))
-  have hlg := BatchWidthAmplification.polylog_factor_pos (2 ^ l)
-  have hs : 2 ^ l ≤ K * 2 ^ l * subspaceRank (2 ^ l) := le_trans (Nat.le_mul_of_pos_left _ hK) (Nat.le_mul_of_pos_right _ hlg)
+  have boundD : ∀ t, 1 + t ≤ K → (C + C' + t) * n ≤ D₁ :=
+    fun t ht ↦ le_trans (mul_le_mul_left (by nlinarith only [hC, ht]) _) hD
+  have dq := boundD fourCycleDigitAllowance (by omega)
+  have dt := boundD b hb
+  let m := e * I
+  let R := (Val.constRangeVal i₀ m φ₁).joinVal (Val.constRangeVal i₀ m φ₂)
+  let pad : Val := ⟨K * n - R.a, Empty, nofun, nofun⟩
+  let V := baseValuation.joinVal (R.joinVal pad)
+  have ok : V.HasBoundedValuationTable D₁ 0 (i₀ + m) :=
+    (hBaseTableBounded.mono le_rfl le_rfl (by omega)).joinVal
+      (((Val.valid_constRangeVal (fun v ↦ (hφ₁.1 v).trans (Nat.cast_le.mpr dq)) zero_le le_rfl).joinVal
+        (Val.valid_constRangeVal (fun v ↦ (hφ₂.1 v).trans (Nat.cast_le.mpr dt)) zero_le le_rfl)).joinVal fun t ↦ t.elim)
+  have arity : V.a = baseValuation.a + K * n := by
+    have hr : R.a ≤ K * n := by
+      show 8 * n + 8 + translationGadgetConstant * n ≤ _
+      nlinarith [mul_le_mul_left (by omega : 16 + translationGadgetConstant ≤ K) n]
+    exact congrArg (baseValuation.a + ·) (Nat.add_sub_of_le hr)
+  have hs := (Nat.le_mul_of_pos_left (2 ^ l) hK).trans (Nat.le_mul_of_pos_right _ (BatchWidthAmplification.polylog_factor_pos (2 ^ l)))
   have hD0 : 0 < D₁ := lt_of_lt_of_le (by positivity) hD
-  obtain ⟨𝓜, hModelCardOrDefinition, hFactorArityBound, hbase, hSparsePresentationExists⟩ := hc baseValuation V D₁ i₀ l (K * 2 ^ l * subspaceRank (2 ^ l)) I (mkCoreParams K C C' l) hD0 hExtendedValuationCompatibility hBaseTableBounded hs hI hα
-    fun j h1 h2 ↦ ⟨oracle_one_of_gadget hφ₁ hC hK1 hK2 hl hUniformLoadBound hD V (hEntryAtEachLevel j h1 h2).1, oracle_two_of_gadget hφ₂ hC h0 (by omega) hb hl hUniformLoadBound hD V (hEntryAtEachLevel j h1 h2).2⟩
-  obtain ⟨cd, hCodeInjective, hc0⟩ := exists_nonzero_code_embedding (A := 𝓜.gadgetIndex) (lt_of_le_of_lt hModelCardOrDefinition hBaseCompatibilityBound)
+  obtain ⟨𝓜, hModelCardOrDefinition, hFactorArityBound, hbase, hSparsePresentationExists⟩ := hc baseValuation V D₁ i₀ l (K * 2 ^ l * subspaceRank (2 ^ l)) I (mkCoreParams K C C' l) hD0 Val.le_joinVal_left hBaseTableBounded hs hI hα
+    fun j h1 h2 ↦ by
+      obtain ⟨u, v⟩ : V.HasValuationTableEntry j φ₁ ∧ V.HasValuationTableEntry j φ₂ := by
+        constructor <;> exact (((Val.hasFunc_constRangeVal (k := m) h1 h2).mono (V' := R)
+          (by first | exact Val.le_joinVal_left | exact Val.le_joinVal_right)).mono
+            (V' := R.joinVal pad) Val.le_joinVal_left).mono Val.le_joinVal_right
+      have h4 := hφ₁.2 V D₁ j (2 ^ l) 4 u dq hl
+        ((mul_le_mul_left (by omega) _).trans hUniformLoadBound) le_rfl
+      have ht := hφ₂.2 V D₁ j l v dt hl
+        ((mul_le_mul_left (by omega) _).trans hUniformLoadBound)
+      refine ⟨HasBoundedFourCycleOracle.mono (bounded_four_cycle_oracle_of_gadget h4) ?_ ?_ ?_ ?_ ?_,
+        HasBoundedTranslationOracle.mono ht ?_ ?_ ?_ ?_ ?_⟩
+      · have k : 1000 * (fourCycleGadgetConstant + 1) ≤ K := by omega
+        nlinarith [mul_le_mul_left k (2 ^ l * subspaceRank (2 ^ l)), Nat.le_mul_of_pos_right (2 ^ l) (BatchWidthAmplification.polylog_factor_pos (2 ^ l))]
+      all_goals try exact Nat.div_le_div_left (by omega) (by omega)
+      all_goals try exact mul_le_mul_left (mul_le_mul_left (by omega) _) _
+      · show (C + fourCycleDigitAllowance) * 4 * 2 ^ l ≤ K * C * 2 ^ l
+        rw [mul_comm _ 4]
+        exact mul_le_mul_left (mul_add_le_mul_of_le hC (by omega)) _
+      · show (C + b) * 2 ^ l ≤ K * C * 2 ^ l
+        exact mul_le_mul_left (by nlinarith only [hb, hC]) _
+  obtain ⟨f, hf⟩ := exists_option_bit_encoding_zero (A := 𝓜.gadgetIndex) (K := Fin hScaledFiltrationFixed)
+    (by simpa using hModelCardOrDefinition.trans_lt hBaseCompatibilityBound)
+  let cd := fun a ↦ f (some a)
+  have hCodeInjective : cd.Injective := f.injective.comp (Option.some_injective _)
+  have hc0 : ∀ k, cd k ≠ 0 := fun k hk ↦ Option.some_ne_none k (f.injective (hk.trans hf.symm))
   let emb : ∀ k, 𝓜.ValuationRelationSlot k ↪ Fin (baseValuation.a + a + 1) := fun k ↦
     (Fintype.equivFin _).toEmbedding.trans (Fin.castLEEmb (by have := hFactorArityBound k; omega))
-  have hM' : a * I + 1 ≤ M := by omega
-  refine ⟨V, evalGroupedGadgetProduct emb cd (a * I + 1) M γ, hExtendedTableBounded, hExtendedArityEq, hExtendedRowCountBound, grouped_gadget_eval_zero emb cd hc0, fun x ↦ ?_, fun q h1 h2 h3 h4 ↦ ?_,
+  refine ⟨V, evalGroupedGadgetProduct emb cd (a * I + 1) M γ, ok, arity,
+    by change card (baseValuation.valuationEntryIndex ⊕ ((Fin m ⊕ Fin m) ⊕ Empty)) ≤ _; simp [m]; omega, grouped_gadget_eval_zero emb cd hc0, fun x ↦ ?_, fun q h1 h2 h3 h4 ↦ ?_,
     fun T' T y n₁ σ₁ ε Pl _ P profilePairingBudget hy hPl hn₁ hT' hσ hSubsetOfIndexSet hi₀ hFloorLeScaledBeta hc' hParameterAdmissibility hInputBucketCapacity hOutputBucketCapacity f hf ↦ ?_⟩
-  · exact grouped_gadget_norm_and_support emb cd hCodeInjective (fun k x ↦ ⟨(hbase k).radial_norm_le_support_radius hExtendedTableBounded (fun r ↦ x r.1 r.2),
-      (hbase k).support_in hExtendedTableBounded (fun r ↦ x r.1 r.2)⟩) hM' x
-  · have h5 : a * I + 1 ≤ l := by
-      have : 2 ^ (a * I + 1) ≤ 2 ^ l := le_trans (Nat.le_mul_of_pos_right _ hγ) h1
-      exact (Nat.pow_le_pow_iff_right (by norm_num)).1 this
-    exact presentation_grouped_gadget_product emb cd hbase hM' hγ h1 (by omega) (by omega) h4 h5 hs
+  · exact grouped_gadget_norm_and_support emb cd hCodeInjective (fun k x ↦ ⟨(hbase k).radial_norm_le_support_radius ok (fun r ↦ x r.1 r.2),
+      (hbase k).support_in ok (fun r ↦ x r.1 r.2)⟩) hM x
+  · have h5 := (Nat.pow_le_pow_iff_right one_lt_two).1 ((Nat.le_mul_of_pos_right _ hγ).trans h1)
+    exact presentation_grouped_gadget_product emb cd hbase hM hγ h1 (by omega) (by omega) h4 h5 hs
   · have hP := hSparsePresentationExists T' T y n₁ σ₁ ε Pl P hy hPl hn₁ hT' hσ hSubsetOfIndexSet hi₀ hFloorLeScaledBeta (le_trans (by
       show _ + _ * (2 ^ l + 2 * (K * 2 ^ l * subspaceRank (2 ^ l)) + K * 2 ^ l * subspaceRank (2 ^ l) + 3) + _ ≤ _
       gcongr
       omega) hc') hParameterAdmissibility f hf
-    exact projective_window_estimate emb hCodeInjective hc0 hP rfl hγ hActivityMultiplierLe hM' profilePairingBudget (by simpa [Fintype.card_prod] using hInputBucketCapacity) hOutputBucketCapacity
+    exact projective_window_estimate emb hCodeInjective hc0 hP rfl hγ hActivityMultiplierLe hM profilePairingBudget (by simpa [Fintype.card_prod] using hInputBucketCapacity) hOutputBucketCapacity
 
 /-- Constructs a HasLevelExtensionGadget witness from the two incompressibility hypotheses. -/
 theorem exists_level_extension_gadget (h₁ : HasFourCycleDyadicApproximation) (h₂ : HasPermutationTensorApproximation) : ∃ a e K n₀, 1 ≤ a ∧ 1 ≤ e ∧ 1 ≤ K ∧ HasLevelExtensionGadget a e K n₀ := by
@@ -3508,7 +3335,7 @@ variable {k : CoreConstructionConstants} {hFourthComparison : AmplificationConst
 include h
 
 theorem small {x : ℕ} (hx : x ≤ g.μ) : IsAtMostTwoPow x g.ν := by
-  exact h.approx_tensor_pow.μ.propagate_equality_of_le hx
+  exact hx.trans h.approx_tensor_pow.μ
 
 /-- Collects the parameters bounded by the common small power of two. -/
 structure SmallParameterBounds (k : CoreConstructionConstants) (hFourthComparison : AmplificationConstants) (P : ValuationParamTuple) (g : ParameterExponents) : Prop where
@@ -3543,7 +3370,7 @@ theorem small_parameter_bounds : SmallParameterBounds k hFourthComparison P g :=
 macro "unpackChoiceBounds " h:ident : tactic => `(tactic| (cases Choice.approx_tensor_pow $h; cases Choice.small_parameter_bounds $h))
 
 theorem core_k_ge_pow_zero : shiftedOppositeStep k.K 0 := by
-  exact shiftedOppositeStep.of_one_le_at_exponent_zero h.K
+  exact h.K
 theorem time_le_pow_tau_add_sixteen : IsAtMostTwoPow P.T (g.τ + 16) := by
   have fl := h.flat; have := fl.T; have := fl.order
   rw [IsAtMostTwoPow, pow_add, ← h.approx_tensor_pow.supportBits]; omega
@@ -3556,11 +3383,11 @@ theorem triple_time_le_pow_twice_tau : IsAtMostTwoPow (P.T + P.T + P.T) (2 * g.�
   have : 196608 ≤ P.supportBits := by omega
   norm_num at hT; nlinarith
 theorem log_time_add_two_le_pow_nu : IsAtMostTwoPow (Nat.log 2 P.T + 2) g.ν := by
-  exact small h (by have := (time_le_pow_tau_add_sixteen h).log_two_le_exponent; have := h.flat.order; omega)
+  exact small h (by have := (Nat.log_mono_right (time_le_pow_tau_add_sixteen h)).trans_eq (Nat.log_pow one_lt_two _); have := h.flat.order; omega)
 theorem time_bit_length_le_pow_nu : IsAtMostTwoPow P.timeBitLength g.ν := by
-  exact (log_time_add_two_le_pow_nu h).propagate_equality_of_le (Nat.le_succ _)
+  exact (Nat.le_succ _).trans (log_time_add_two_le_pow_nu h)
 theorem height_param_le_pow_row_bits : IsAtMostTwoPow P.H P.b := by
-  exact h.approx_tensor_pow.H.up.propagate_equality_of_le (Nat.le_succ _)
+  exact (Nat.le_succ _).trans h.approx_tensor_pow.H.up
 theorem base_height_dyadic_upper : IsAtMostTwoPow P.h (g.Ω + P.T + 22 * g.ζ + 1) := by
   rw [h.h]; unpackChoiceBounds h; proveChoiceUpper h
 theorem alpha_dyadic_upper : IsAtMostTwoPow (P.α k) (12 * g.A₁ + 10 * g.ζ + 2 * g.ν) := by
@@ -3585,7 +3412,7 @@ theorem card_binary_cube_eq_two_pow (n : ℕ) : card (BinaryCube n) = 2 ^ n := b
 theorem first_block_card_upper : IsAtMostTwoPow (card (P.FirstBlockIndex k)) (g.A₁ + 3 * g.ν) := by
   rw [card_grouped_output_slots le_rfl]; unpackChoiceBounds h; proveChoiceUpper h
 theorem first_core_card_upper : IsAtMostTwoPow (card (P.FirstCoreIndex k)) (2 * g.A₁ + g.Γ + 7 * g.ν) := by
-  refine IsAtMostTwoPow.propagate_equality_of_le ?_ (card_grouped_gadget_register_le le_rfl); unpackChoiceBounds h; proveChoiceUpper h
+  refine le_trans (card_grouped_gadget_register_le le_rfl) ?_; unpackChoiceBounds h; proveChoiceUpper h
 theorem first_stage_card_upper : IsAtMostTwoPow (card (P.FirstStageIndex k)) (g.A₁ + (P.l + 1) + 4 * g.ν) := by
   rw [Fintype.card_sum, Fintype.card_prod (P.FirstBlockIndex k), card_binary_cube_eq_two_pow]; have := first_core_card_upper h; have := first_block_card_upper h; collectBasicChoiceBounds h; proveChoiceUpper h
 omit h in
@@ -3594,7 +3421,7 @@ theorem first_stage_card_lower : shiftedOppositeStep (card (P.FirstStageIndex k)
   exact le_add_left (Nat.le_mul_of_pos_left _ (by positivity))
 theorem second_stage_card_upper : IsAtMostTwoPow (card (P.SecondStageIndex k)) (g.A₂ + P.l₂ + 4 * g.ν) := by
   rw [Fintype.card_sum, Fintype.card_prod (GroupedOutputSlot _ _), card_binary_cube_eq_two_pow, card_grouped_output_slots le_rfl]; collectBasicChoiceBounds h
-  refine IsAtMostTwoPow.propagate_equality_of_le ?_ (Nat.add_le_add_right (card_grouped_gadget_register_le le_rfl) _); proveChoiceUpper h
+  refine le_trans (Nat.add_le_add_right (card_grouped_gadget_register_le le_rfl) _) ?_; proveChoiceUpper h
 theorem replica_card_eq_two_pow : IsExactTwoPow (card P.rowsPerClass) (g.w₀ + P.T₂ + P.l₂) := by
   rw [IsExactTwoPow, Fintype.card_prod, Fintype.card_fin, card_binary_cube_eq_two_pow, h.approx_tensor_pow.W₀, ← pow_add, add_assoc]
 
@@ -3602,15 +3429,15 @@ theorem n1_dyadic_upper : IsAtMostTwoPow P.n₁ (g.Γ + g.p + P.T + g.ν) := by
   unfold ValuationParamTuple.n₁; collectBasicChoiceBounds h; proveChoiceUpper h
 theorem n1_dyadic_lower : shiftedOppositeStep P.n₁ (g.Γ + g.p + P.T) := by
   unfold ValuationParamTuple.n₁; collectBasicChoiceBounds h
-  have : shiftedOppositeStep (0 + 3) 0 := shiftedOppositeStep.of_one_le_at_exponent_zero (by omega)
+  have : shiftedOppositeStep (0 + 3) 0 := by unfold shiftedOppositeStep; omega
   proveChoiceLower h
 theorem y2_dyadic_upper : IsAtMostTwoPow (P.y₂ k) (g.A₁ + g.Γ + (P.l + 1) + 60 * g.ν) := by
   unfold ValuationParamTuple.y₂; collectBasicChoiceBounds h; proveChoiceUpper h
 theorem y2_dyadic_lower : shiftedOppositeStep (P.y₂ k) (g.A₁ + g.Γ + (P.l + 1)) := by
   unfold ValuationParamTuple.y₂; collectBasicChoiceBounds h
-  have := shiftedOppositeStep.subspaceRank (2 ^ (P.l + 1))
-  have : shiftedOppositeStep (k.a * P.I₁ + 2) 0 := shiftedOppositeStep.of_one_le_at_exponent_zero (by omega)
-  have : shiftedOppositeStep P.q₁ 0 := shiftedOppositeStep.of_one_le_at_exponent_zero (by have := h.lin.q₁; have := h.sc.constants_le_mu; omega)
+  have : shiftedOppositeStep (subspaceRank (2 ^ (P.l + 1))) 0 := BatchWidthAmplification.polylog_factor_pos _
+  have : shiftedOppositeStep (k.a * P.I₁ + 2) 0 := by unfold shiftedOppositeStep; omega
+  have : shiftedOppositeStep P.q₁ 0 := by unfold shiftedOppositeStep; have := h.lin.q₁; have := h.sc.constants_le_mu; omega
   proveChoiceLower h
 theorem first_stage_size_upper : IsAtMostTwoPow (P.firstStageSize k) (g.A₁ + g.Γ + (P.l + 1) + 10 * g.ν) := by
   unfold ValuationParamTuple.firstStageSize; collectBasicChoiceBounds h; proveChoiceUpper h
@@ -3620,7 +3447,7 @@ theorem n2_dyadic_upper : IsAtMostTwoPow (P.n₂ k) (g.A₁ + P.I₂ + (P.l + 1)
 theorem n2_dyadic_lower : shiftedOppositeStep (P.n₂ k) (g.A₁ + g.Γ + (P.l + 1) + P.T₂) := by
   unfold ValuationParamTuple.n₂; collectBasicChoiceBounds h
   have := y2_dyadic_lower h
-  have : shiftedOppositeStep (P.α k + 3) 0 := shiftedOppositeStep.of_one_le_at_exponent_zero (by omega)
+  have : shiftedOppositeStep (P.α k + 3) 0 := by unfold shiftedOppositeStep; omega
   proveChoiceLower h
 theorem second_table_size_upper : IsAtMostTwoPow (P.secondTableSize k) (g.A₂ + g.A₁ + P.I₂ + (P.l + 1) + P.T₂) := by
   unfold ValuationParamTuple.secondTableSize; collectBasicChoiceBounds h; have := n2_dyadic_upper h; proveChoiceUpper h
@@ -3635,7 +3462,7 @@ theorem second_table_width_upper : IsAtMostTwoPow (P.secondTableWidth k) (P.T₂
 omit h in
 theorem second_table_width_lower : shiftedOppositeStep (P.secondTableWidth k) (P.l + 1) := by
   unfold ValuationParamTuple.secondTableWidth ValuationParamTuple.expandedFirstStageSize
-  exact shiftedOppositeStep.propagate_equality_of_le (shiftedOppositeStep.propagate_equality_of_le first_stage_card_lower (Nat.le_mul_of_pos_left _ (by positivity))) (Nat.le_add_left _ _)
+  exact le_add_left (first_stage_card_lower.trans (Nat.le_mul_of_pos_left _ (by positivity)))
 theorem second_table_polylog_upper : IsAtMostTwoPow (subspaceRank (P.secondTableWidth k)) (3 * g.ν) := by
   exact IsAtMostTwoPow.subspaceRank (second_table_width_upper h) (small h (by compatible_line_hyp_of_ne h))
 theorem combined_branch_width_upper : IsAtMostTwoPow P.combinedBranchWidth (g.w₀ + 2 * g.A₁ + 2 * (P.l + 1) + P.I₂ + 2 * g.ζ + 1) := by
@@ -3728,7 +3555,7 @@ theorem first_core_params_valid : (mkCoreParams k.K P.Co P.firstCoreLimit (P.l +
   simp only [ValuationSplitBounds.IsAdmissiblePartitionPair, mkCoreParams]
   constructor <;> (collectStageBounds h; compareChoicePowers h)
 theorem first_value_bound_pos : 0 < P.D₁ := by
-  exact h.approx_tensor_pow.D₁.lo.sum_pairing_le_pairing
+  exact (Nat.one_le_two_pow.trans h.approx_tensor_pow.D₁.lo)
 theorem first_value_bound_le_value_bound : P.D₁ ≤ P.D := by
   collectStageBounds h; compareChoicePowers h
 theorem base_height_le_first_height : P.h ≤ P.firstHeight := by
@@ -3739,7 +3566,7 @@ theorem first_height_le_second_height : P.firstHeight ≤ P.secondHeight := by
 theorem code_count_le_two_pow_time : (P.H + 1) * P.π + P.auxiliarySlotCount * 2 + P.externalSlotCount ≤ 2 ^ P.T := by
   collectStageBounds h; compareChoicePowers h
 theorem routing_cost_le_q_mul_spare_slots : k.cp * (Nat.log 2 P.q + 1) * (P.H + 1) * ((P.H + 1) * P.π) ≤ P.q * P.overflowSlotCount := by
-  have hq : IsAtMostTwoPow (Nat.log 2 P.q + 1) g.ν := h.small (by have := h.approx_tensor_pow.q.up.log_two_le_exponent; compatible_line_hyp_of_ne h)
+  have hq : IsAtMostTwoPow (Nat.log 2 P.q + 1) g.ν := h.small (by have := (Nat.log_mono_right h.approx_tensor_pow.q.up).trans_eq (Nat.log_pow one_lt_two _); compatible_line_hyp_of_ne h)
   collectStageBounds h; compareChoicePowers h
 theorem height_count_le_two_pow_row_bits : P.H + 1 ≤ 2 ^ P.b := by
   collectStageBounds h; compareChoicePowers h
@@ -3834,7 +3661,7 @@ theorem valuation_table_capacity_upper : IsAtMostTwoPow (2 ^ P.valuationTableBit
   omega
 theorem word_bits_dyadic_upper : IsAtMostTwoPow P.w (g.τ + g.ν) := by
   rw [h.lin.w]
-  exact (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 2) (by norm_num : 3 ≤ 2 ^ 2)) h.time_le_pow_tau_add_sixteen).mono (by have := h.sc.order.1; omega)
+  exact (IsAtMostTwoPow.mul (by decide : 3 ≤ 2 ^ 2) h.time_le_pow_tau_add_sixteen).mono (by have := h.sc.order.1; omega)
 
 section
 variable (ε ψ cn)
@@ -3882,13 +3709,13 @@ theorem to_contradiction_params (φ) (hφ : ∀ v, |(φ v).2| ≤ (P.D : ℤ)) :
       compareChoicePowers h
     acc := by
       collectContradictionBounds
-      apply le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 6) (by norm_num)) h.final_level_upper) (IsAtMostTwoPow.two_pow_self_bound _)) (shiftedOppositeStep.two_pow_self_bound _)
+      apply le_of_forall_upper_bound (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.two_pow_self_bound 6) h.final_level_upper) (IsAtMostTwoPow.two_pow_self_bound _)) (shiftedOppositeStep.two_pow_self_bound _)
       compareChoicePowers h
     valuationFiltrationPairingSum := by
       collectContradictionBounds
       have hD : IsAtMostTwoPow (2 * (P.D * P.h) + 1) P.w := by proveChoiceUpper h
       have hc : IsAtMostTwoPow (P.h + P.r k hFourthComparison + card (P.toContradictionSetup k ε ψ cn).LayoutBucketPosition * 2 ^ P.l * 2 ^ P.T + 9) P.w := by proveChoiceUpper h
-      apply lt_of_separated_exponents (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.propagate_equality_of_le (IsAtMostTwoPow.two_pow_self_bound 2) (by norm_num)) h.final_level_upper) (IsAtMostTwoPow.pow hD _))
+      apply lt_of_separated_exponents (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.mul (IsAtMostTwoPow.two_pow_self_bound 2) h.final_level_upper) (IsAtMostTwoPow.pow hD _))
         (IsAtMostTwoPow.two_pow_self_bound _)) hc) (shiftedOppositeStep.two_pow_self_bound _)
       compareChoicePowers h }
 end
@@ -3964,11 +3791,11 @@ lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGa
   have hk₁ : P.k₁ k = k.e * P.I₂ + 1 := rfl
   obtain ⟨ε₂⟩ := nonempty_cube_prod_add_equiv P.T₂ P.l₂
   obtain ⟨-, E', -, -, -, hLeadingTermCondition, hGrowthEstimate, -, hS⟩ := L V₁ P.D₁ (1 + k.e * P.I₁ + j * P.k₁ k) P.l₂ P.I₂ P.StatusWitnessCoordinates P.secondCoreLimit P.secondCorePeriod
-    (k.a * P.I₂ + 1) P.γ₂ P.secondTagBits (v1.mono le_rfl le_rfl (by omega)) (by clear * - h; compatible_line_hyp_of_ne h) (by rw [v2]; choiceCmp h) h.approx_tensor_pow.StatusWitnessCoordinates.lo.sum_pairing_le_pairing (by choiceCmp h) (by choiceCmp h)
-    (by rw [h.approx_tensor_pow.secondCorePeriod]; exact Nat.pow_dvd_pow 2 (by clear * - h; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) h.approx_tensor_pow.γ₂.lo.sum_pairing_le_pairing h.approx_tensor_pow.γ₂.up le_rfl (by
+    (k.a * P.I₂ + 1) P.γ₂ P.secondTagBits (v1.mono le_rfl le_rfl (by omega)) (by clear * - h; compatible_line_hyp_of_ne h) (by rw [v2]; choiceCmp h) (Nat.one_le_two_pow.trans h.approx_tensor_pow.StatusWitnessCoordinates.lo) (by choiceCmp h) (by choiceCmp h)
+    (by rw [h.approx_tensor_pow.secondCorePeriod]; exact Nat.pow_dvd_pow 2 (by clear * - h; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) (Nat.one_le_two_pow.trans h.approx_tensor_pow.γ₂.lo) h.approx_tensor_pow.γ₂.up le_rfl (by
       rw [card_val_symbols_eq, v2]; have := h.second_index_bound_lt_pow_tag_bits; have := mul_le_mul_left v3 (4 * 4 ^ P.α k); omega)
   have hS' := hS P.T₂ (P.T₂ + P.l₂) (P.y₂ k) (P.n₂ k) P.σ₃ ε₂ (P.FirstStageIndex k)
-    ⟨P.IsBiorthogonalPair k, P.secondHeight, 1 + k.e * P.I₁ + j * P.k₁ k, P.W₀ * 2 ^ P.T, P.c₂, P.σ₂⟩ P.profilePairingBudget h.y2_dyadic_lower.sum_pairing_le_pairing (by choiceCmp h)
+    ⟨P.IsBiorthogonalPair k, P.secondHeight, 1 + k.e * P.I₁ + j * P.k₁ k, P.W₀ * 2 ^ P.T, P.c₂, P.σ₂⟩ P.profilePairingBudget (Nat.one_le_two_pow.trans h.y2_dyadic_lower) (by choiceCmp h)
     (by rw [v2]; rfl) (by rw [v2]; choiceCmp h) (by choiceCmp h) h.first_value_bound_le_value_bound rfl
     ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega)) (by show _ + _ + P.s ≤ _; choiceCmp h) h.second_core_params_valid (by simp only [ValuationParamTuple.profilePairingBudget, cond]; choiceCmp h) (by simp only [ValuationParamTuple.profilePairingBudget, cond]; choiceCmp h)
     (fun x ↦ ∏ g, E (x g)) (@TranslationPresentationRules.loc V₁ (@extensionRules V₁) _ _ _ _ hE)
@@ -4033,14 +3860,14 @@ theorem false_of_incompressibility_hyps (h₁ : HasFourCycleDyadicApproximation)
   change HasLevelExtensionGadget k.a k.e k.K k.n₀ at L
   obtain ⟨φ, hφ⟩ := hq P.C₀ P.C₀' P.n (by choiceCmp h) (by choiceCmp h) (by choiceCmp h)
   obtain ⟨ε⟩ := nonempty_cube_prod_add_equiv P.T' (P.l + 1)
-  obtain ⟨ψ, hψ, hΘ⟩ := hAuxiliaryComparison P.T (P.H + 1) P.π P.q P.b P.overflowSlotCount h.approx_tensor_pow.q.lo.sum_pairing_le_pairing (Nat.succ_pos _) h.height_count_le_two_pow_row_bits h.row_bits_le_time (by choiceCmp h)
+  obtain ⟨ψ, hψ, hΘ⟩ := hAuxiliaryComparison P.T (P.H + 1) P.π P.q P.b P.overflowSlotCount (Nat.one_le_two_pow.trans h.approx_tensor_pow.q.lo) (Nat.succ_pos _) h.height_count_le_two_pow_row_bits h.row_bits_le_time (by choiceCmp h)
     (le_trans (by omega) h.code_count_le_two_pow_time) h.routing_cost_le_q_mul_spare_slots (by choiceCmp h)
   obtain ⟨cn⟩ : Nonempty (Fin (P.H + 1) × Fin P.π ⊕ Fin P.auxiliarySlotCount × Bool ⊕ Fin P.externalSlotCount ↪ BinaryCube P.T) :=
     Function.Embedding.nonempty_of_card_le (by simpa [Nat.mul_comm, Nat.add_assoc] using h.code_count_le_two_pow_time)
   have h0 : card (@Val.valuationEntryIndex Val.elimChainWitness_empty) = 0 := Fintype.card_eq_zero_iff.2 ⟨nofun⟩
   have hfac : card (@ValuationLocalRelation Val.elimChainWitness_empty) = 6561 := by rw [@card_val_symbols_eq Val.elimChainWitness_empty, h0]; simp
   obtain ⟨V₁, E, v1, v2, v3, -, hE, hTransferCircuitSize, hS⟩ := L Val.elimChainWitness_empty P.D₁ 1 (P.l + 1) P.I₁ P.Co P.firstCoreLimit P.no
-    (k.a * P.I₁ + 1) P.γ₁ P.firstTagBits nofun h.one_le_index1 h.three_le_two_pow_i1 h.approx_tensor_pow.Co.lo.sum_pairing_le_pairing (by choiceCmp h) (by choiceCmp h) (by rw [h.approx_tensor_pow.no]; exact pow_dvd_pow 2 (by clear * - h; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) h.approx_tensor_pow.γ₁.lo.sum_pairing_le_pairing (by choiceCmp h) le_rfl
+    (k.a * P.I₁ + 1) P.γ₁ P.firstTagBits nofun h.one_le_index1 h.three_le_two_pow_i1 (Nat.one_le_two_pow.trans h.approx_tensor_pow.Co.lo) (by choiceCmp h) (by choiceCmp h) (by rw [h.approx_tensor_pow.no]; exact pow_dvd_pow 2 (by clear * - h; compatible_line_hyp_of_ne h)) (by choiceCmp h) (by choiceCmp h) (Nat.one_le_two_pow.trans h.approx_tensor_pow.γ₁.lo) (by choiceCmp h) le_rfl
     (by rw [hfac]; choiceCmp h)
   have hPl : card (P.toContradictionSetup k ε ψ cn).LiftedFiltration = 2 ^ (P.l + 1) * ((P.H + 1) * P.π + P.externalSlotCount) := by simp
   refine false_of_contradiction_params (h.to_contradiction_params ε ψ cn φ fun v ↦ (hφ.1 v).trans (by exact_mod_cast h.core_period_cost_le_value_bound)) (E := E) hψ
@@ -4050,7 +3877,7 @@ theorem false_of_incompressibility_hyps (h₁ : HasFourCycleDyadicApproximation)
   · obtain ⟨Θ, hR, hx⟩ := hΘ Kv
     exact ⟨Θ, by simpa [Nat.mul_assoc] using hR, hx⟩
   · have hCountablySpanningIci := hS P.T' P.T P.y P.n₁ P.σ₁ ε (P.toContradictionSetup k ε ψ cn).LiftedFiltration ⟨P.IsBiorthogonalPair k, P.firstHeight, 1, 1, P.c₁, P.σ₁⟩
-      (fun b ↦ cond b (16 * k.a * 2 ^ (k.a * P.I₁) * P.n₁) (2 ^ P.T * ((P.H + 1) * card P.rowsPerClass))) h.approx_tensor_pow.y.lo.sum_pairing_le_pairing
+      (fun b ↦ cond b (16 * k.a * 2 ^ (k.a * P.I₁) * P.n₁) (2 ^ P.T * ((P.H + 1) * card P.rowsPerClass))) (Nat.one_le_two_pow.trans h.approx_tensor_pow.y.lo)
       (by rw [hPl]; choiceCmp h) rfl h.first_stage_load_le_two_pow_prefix (by choiceCmp h) h.first_value_bound_le_value_bound rfl (param_frame_flat_first_stage h) (by show _ + _ + P.s ≤ _; choiceCmp h) h.first_core_params_valid (by rw [hPl]; simp only [cond]; choiceCmp h)
       (Nat.le_mul_of_pos_right _ (Nat.two_pow_pos _)) f hf
     exact exists_circuit_routing_family_of_split hCountablySpanningIci le_rfl (by simp) (by choiceCmp h) (by choiceCmp h) (Nat.two_pow_pos _) (by choiceCmp h) h.height_count_le_two_pow_row_bits h.time_ge_ten_pow_eight h.row_bits_le_time h.first_stage_work_le_setup_cost (by choiceCmp h)
