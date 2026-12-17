@@ -207,7 +207,7 @@ namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-open Classical Finset Function in
+open Classical Finset Function Equiv in
 set_option maxHeartbeats 800000 in
 /-- Prime weighted digit comparisons control the distance between the global divisor evaluation at infinity and the target with swapped digit profiles. -/
 theorem dist_infty_eval_le_of_local_lifts (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {n : ℕ} {T exclSet suppCut τ ε e e₁ R B : ℝ} (hT : 1 ≤ T)
@@ -235,7 +235,7 @@ theorem dist_infty_eval_le_of_local_lifts (w : ShuktaAnalyticData L) {ω : Prime
     {exceptionalPrimeWeight : ℝ} {x : w.W.M.F} (hx₀ : x.slopeMoment = 0) (hxA : w.HasNearbyRationalFiltration x R B e)
     (hx : ω.HasSmallExceptionalPrimeWeight exceptionalPrimeWeight fun P ↦ ∀ E' : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ n),
       w.IsApproximateGaloisResidueFamily P n τ E' V →
-      dist (w.reducedSubspaceHom P x) (w.toRationalShuktaData.assembleDigitBox P n (b ∘ Equiv.swap (none, indexedStep) (some (.inr j), indexedStep)) E') ≤ e)
+      dist (w.reducedSubspaceHom P x) (w.toRationalShuktaData.assembleDigitBox P n (b ∘ swap (none, indexedStep) (some (.inr j), indexedStep)) E') ≤ e)
     (hε : exceptionalPrimeWeight + (k + 1) * ε ≤ 1 / 2) (hτ : 0 ≤ τ)
     (hSmallProbParam : 8 * Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) * τ ≤ 1 / 2)
     (hΛ : ((k + 2) * (R + B + T + 100)) ^ 10 ≤ ω.Λ) :
@@ -269,7 +269,7 @@ theorem dist_infty_eval_le_of_local_lifts (w : ShuktaAnalyticData L) {ω : Prime
       (hN ▸ hk) hgap (zero_lt_one.trans_le hProfileCapGeOne) E hE'
     let core := w.core P
     let Y := realPlaceFourierKernel (P : ℕ) N (extendFamilyToOnePoint f) OnePoint.infty
-    let U := Cone.assembleDigitBox S n b (fun o a ↦ E (Equiv.swap i j' a) o)
+    let U := Cone.assembleDigitBox S n b (fun o a ↦ E (swap i j' a) o)
     let nd v : OnePoint (primeFieldAlgClosure P) := (cN v : primeFieldAlgClosure P)
     let Z t := if h : ∃ v, nd v = t then w.reducedSubspaceHom P (D.z h.choose) else 0
     have hcast v : primePointEmbedding (K := primeFieldAlgClosure P) (P : ℕ) (chartTransformedFamily (P : ℕ) (cN v)) = nd v :=
@@ -295,10 +295,10 @@ theorem dist_infty_eval_le_of_local_lifts (w : ShuktaAnalyticData L) {ω : Prime
       rwa [ShuktaAnalyticData.specialFiberMultiDigit_eq_core_levelSlice _ P h7] at h
     have hsecond := (core.isometry_core_filtration_map.dist_eq Y ((k : ℝ≥0) • U)).le.trans hinff
     have hlast : dist (core.levelSliceRel ((k : ℝ≥0) • U)) (w.reducedSubspaceHom P ((k : ℝ≥0) • x)) ≤ k * e := by
-      have hU := Cone.multi_filtration_reindex_equiv S (Equiv.swap i j') (a := b ∘ Equiv.swap i j')
+      have hU := Cone.multi_filtration_reindex_equiv S (swap i j') (a := b ∘ swap i j')
         (fun _ ↦ hb _) hE'
       simp at hU
-      have hU' : core.levelSliceRel U = w.toRationalShuktaData.assembleDigitBox P n (b ∘ Equiv.swap i j') E := by
+      have hU' : core.levelSliceRel U = w.toRationalShuktaData.assembleDigitBox P n (b ∘ swap i j') E := by
         dsimp only [U]
         rw [ShuktaAnalyticData.specialFiberMultiDigit_eq_core_levelSlice _ P h7, hU]
         rfl
@@ -426,7 +426,7 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
   [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
   {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
 
-open Classical Equiv ShuktaAnalyticData in
+open Classical Equiv ShuktaAnalyticData Sum in
 /-- The normalized centered divisor evaluation at infinity approximates the scaled near minimizer for the swapped profiles within beta divided by T to the ninth. -/
 theorem dist_infty_eval_le_of_swapped_profiles {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
     (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
@@ -459,8 +459,8 @@ theorem dist_infty_eval_le_of_swapped_profiles {c' : ℕ} (hc' : 1 ≤ c') (hc :
     (HasNearbyRationalFiltration.mono w hxA (le_add_of_nonneg_left hR) (le_add_of_nonneg_left hB) le_rfl)
     ?_ hExc hI.hτ ((mul_le_mul_of_nonneg_left hI.tau_le_tau_cap (by positivity)).trans hI.tau_cap_small) hLam).trans hnum
   refine mono _ hxP le_rfl fun P _ h E hE ↦ ?_
-  have hs : @swap (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) (Classical.decEq _) (none, shearProfileData.τ) (some (Sum.inr shearProfileData.j), shearProfileData.τ) =
-      swap (none, shearProfileData.τ) (some (Sum.inr shearProfileData.j), shearProfileData.τ) := by congr; exact Subsingleton.elim _ _
+  have hs : @swap (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) (Classical.decEq _) (none, shearProfileData.τ) (some (inr shearProfileData.j), shearProfileData.τ) =
+      swap (none, shearProfileData.τ) (some (inr shearProfileData.j), shearProfileData.τ) := by congr; exact Subsingleton.elim _ _
   rw [← hs]
   exact h E ⟨hE.1, fun α t ↦ (hE.2 α t).trans (by linarith only [sc.mismatch_tolerance_pos])⟩
 
@@ -471,7 +471,7 @@ open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnaly
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-open GaloisNodeAssembly Real in
+open GaloisNodeAssembly Real ShuktaAnalyticData in
 /-- Constructs divisor-interpolation data avoiding a finite set F of size at most 2. -/
 theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
     ∃ c : ℕ, ∀ (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral), w.HasAccurateFieldWindow c sc g →
@@ -495,7 +495,7 @@ theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
   obtain ⟨cN, hcN, hcb⟩ := exists_neg_int_nodes_disjoint k F hF
   have hBeta := (one_le_pow₀ h1).trans hw.1.2.2.2.1
   have hc : c' ≤ 2000 * (c' + 100) := by omega
-  have hLift := hL w sc g (ShuktaAnalyticData.HasAccurateFieldWindow.mono w hc hw)
+  have hLift := hL w sc g (HasAccurateFieldWindow.mono w hc hw)
     hw.2.2.1.prime_support_in_coordinates hfield σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli
     { shearProfileData with
       coord_modulus_bounds γ := ⟨le_trans (by
@@ -558,7 +558,7 @@ theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
         ShearInterpolationBudgets.shear_interpolation_budget_bounds (c' := c') le_rfl hw shearProfileData hk hI
       have hTSq := le_self_pow₀ (n := 2) h1 two_ne_zero
       have hLamNonneg := ω.prime_weight_normalizer_pos.le
-      obtain ⟨hxMean, hxA, hxP⟩ := ShuktaAnalyticData.rescaled_filtration_prime_approx w sc shearProfileData.prefixAggregate hx hA
+      obtain ⟨hxMean, hxA, hxP⟩ := rescaled_filtration_prime_approx w sc shearProfileData.prefixAggregate hx hA
       have hd := ((w.card_basis_index_le_field_constant.trans hfield).trans
         (le_self_pow₀ h1 (by decide : 60 ≠ 0))).trans hkT
       have hC : (card w.D : ℝ) * (2 * T ^ 2) ≤ 4 * ((k : ℝ) + 1) ^ 2 * (T ^ 2 + 1) := by
@@ -581,7 +581,7 @@ theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
         (by simpa [a, FinitePointPairing.house_smul_ringOfIntegers] using huT)
         cN hI.hc hI.log_node_abs_le_sq D hI.hg
         (fun v ↦ (hI.hR v).trans (le_add_of_nonneg_right hdG)) hI.hfin (fun v ↦ (hI.hD v).trans (le_add_of_nonneg_right hdG))
-        hxMean (ShuktaAnalyticData.HasNearbyRationalFiltration.mono w hxA (le_add_of_nonneg_left hR) (le_add_of_nonneg_left hB) le_rfl)
+        hxMean (HasNearbyRationalFiltration.mono w hxA (le_add_of_nonneg_left hR) (le_add_of_nonneg_left hB) le_rfl)
         (by
           refine le_trans ?_ hExc
           simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]

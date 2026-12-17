@@ -87,7 +87,7 @@ private theorem sum_weighted_le_of_prime_fibers (s : Finset (LiftedFiltration L)
       ring
     _ ≤ _ := by gcongr; exact hf P hP
 
-open ENNReal Nat in
+open ENNReal Nat ArithmeticShukta in
 /-- Bounds the weighted sum of local matrix defects by the normalized ambient defect. -/
 theorem sum_weighted_matrix_defects_le {κ κ' : Type} [Fintype κ] [Fintype κ'] X (hX : h.W.IsGeneratedSubspace X)
     (t : Matrix κ' κ (𝓞 L)) :
@@ -102,12 +102,12 @@ theorem sum_weighted_matrix_defects_le {κ κ' : Type} [Fintype κ] [Fintype κ'
   refine ⟨hfin, fun s ↦ ?_⟩
   have hP P : ∑ q ∈ s with q.1.P = P, ((h.unitPaddedProduct q).matrixDefectLogSum t X).toReal ≤
       h.A.localMatrixDefectReal P (restrictScalarsMatrix h.ω t) (h.e κ X) := by
-    rw [ArithmeticShukta.localMatrixDefectReal_eq_toReal, ← toReal_sum fun q _ ↦ hfin q]
+    rw [localMatrixDefectReal_eq_toReal, ← toReal_sum fun q _ ↦ hfin q]
     exact toReal_mono (localMatrixDefect_ne_top_of_logSum _ hE)
       (h.sum_local_defects_le_rational_defect P _ (fun q hq ↦ (Finset.mem_filter.1 hq).2) t X)
   refine (sum_weighted_le_of_prime_fibers h s _ _ (fun P _ ↦ hP P)).trans ?_
   gcongr
-  exact (ArithmeticShukta.summable_log_mul_localMatrixDefect hE).sum_le_tsum _
+  exact (summable_log_mul_localMatrixDefect hE).sum_le_tsum _
     (fun P _ ↦ mul_nonneg (Real.log_natCast_nonneg _) toReal_nonneg)
 
 end EvaluationRankLossBounds
@@ -460,14 +460,14 @@ def swapBasisProductIndex (κ D J : Type) : (κ × D) × J ≃ (κ × J) × D wh
 
 variable (h : Ext L)
 
-open SubspaceSystem Sub in
+open SubspaceSystem Sub Equiv in
 /-- Restriction of scalars commutes with indexed subspace products after exchanging the product index and the basis coordinate. -/
 theorem restrict_indexed_subspace_product_eq {κ J : Type} [Fintype κ] [DecidableEq κ] [Fintype J] [DecidableEq J] (A : J → h.W.M.Sub κ) :
     h.e (κ × J) (indexedSubspaceProduct A) = ArithmeticShukta.reindexShuktaSubspace (swapBasisProductIndex κ h.D J) (indexedSubspaceProduct fun j ↦ h.e κ (A j)) := by
   show _ = map (reindexingPermutationMatrix ℚ (swapBasisProductIndex κ h.D J)) (indexedSubspaceProduct fun j ↦ h.e κ (A j))
   rw [indexed_product_eq_inf_pullbacks A, map_finset_inf, perm_eq_reindex, subspace_map_eq_pullback_inverse (by
-    rw [reindex_matrix_mul, Equiv.self_comp_symm, reindex_matrix_id]) (by
-    rw [reindex_matrix_mul, Equiv.symm_comp_self, reindex_matrix_id]),
+    rw [reindex_matrix_mul, self_comp_symm, reindex_matrix_id]) (by
+    rw [reindex_matrix_mul, symm_comp_self, reindex_matrix_id]),
     indexed_product_eq_inf_pullbacks (fun j ↦ h.e κ (A j))]
   simp only [Finset.inf_eq_iInf, RankedSubspaceSystem.matrix_comap_iInf]
   refine iInf_congr fun j ↦ iInf_congr fun _ ↦ ?_
@@ -1013,7 +1013,7 @@ variable (h : NumberFieldLocalShuktaData L)
 
 open AdjustedGridDegrees
 
-open GridBoxPairingTest in
+open GridBoxPairingTest Finset in
 theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDefectLowerBound fieldConstant := by
   open ValuedFiltration Real in
   refine ⟨96, fun fieldConstant data_const_le_T y z δ R hδ hMeshLeRadius hLeftFiltrationGenerated hRightFiltrationGenerated my hGridBound ν s hs ↦ ?_⟩
@@ -1038,7 +1038,7 @@ theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDef
     have hN := DiscreteLatticeConvolution.int_convolution_sum_lower_bound hY hZ hq (hYt.trans hZt.symm) h.W.IsGeneratedSubspace
       (fun j ↦ ⟨hLeftFiltrationGenerated.2 _, hRightFiltrationGenerated.2 _⟩) (fun _ _ ↦ .sup) (fun _ _ ↦ .inf) _ hbot 4
       (adjusted_step_degree_sup_inf h ν s u hs hL)
-    rw [Finset.sum_add_distrib] at hN
+    rw [sum_add_distrib] at hN
     have hy' := my.grid_filtration_floor_radius hδ
     have hz' := hGridBound.grid_filtration_floor_radius hδ
     rw [hy'.intervalIntegral_ite_neg_eq hδ _ hbot htop le_rfl, hz'.intervalIntegral_ite_neg_eq hδ _ hbot htop le_rfl,
@@ -1061,7 +1061,7 @@ theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDef
     simp only [centerBySlopeMoment, pairing_translate_right, slope_moment_box_add,
       cone_pairing_comm (h.reduceFiltration p y ⊞₂ h.reduceFiltration p z)]
     ring
-  simp_rw [hg, mul_sub, mul_add, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+  simp_rw [hg, mul_sub, mul_add, sum_sub_distrib, sum_add_distrib]
   have hl : 0 ≤ R * log (2 * R / δ) :=
     mul_nonneg hR.le (log_nonneg (by rw [le_div_iff₀ hδ]; linarith))
   nlinarith
@@ -1453,20 +1453,20 @@ theorem common_level_pullback_factor_prod_eq {L} [Field L] [NumberField L] [IsGa
   push_cast
   ring
 
-open GradedMatrixCalculus RankedSubspaceSystem in
+open GradedMatrixCalculus RankedSubspaceSystem Finset in
 /-- The rank increase across a common level transition is bounded by the sum of the ranks in the added node steps. -/
 theorem common_level_succ_rank_le {L} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L} {k} (E : h.IntegralNumberFieldNodeFamily k) s n e :
     subspaceRank (commonLevelSubspace E s (n + 1) (e + ∑ v, s v)) ≤
-      subspaceRank (commonLevelSubspace E s n e) + ∑ v, ∑ i ∈ Finset.range (s v),
+      subspaceRank (commonLevelSubspace E s n e) + ∑ v, ∑ i ∈ range (s v),
         subspaceRank ((E.z v).step (((n + 1 : ℤ) : ℝ) * s v - i)) := by
   classical
   let m := e + ∑ v, s v
   let S := commonLevelSubspace E s (n + 1) m
   obtain ⟨-, hj⟩ := simultaneous_jet_matrix_exact (M := h.W.M) E.g E.det E.pairwise_distinct_directions s e
   have ht := pullback_bot_polynomial_mul_matrix (M := h.W.M)
-    (Finset.prod_ne_zero_iff.mpr fun v _ ↦ pow_ne_zero _ (HomogeneousPolynomialMatrices.first_row_polynomial_ne_zero (E.det v)))
+    (prod_ne_zero_iff.mpr fun v _ ↦ pow_ne_zero _ (HomogeneousPolynomialMatrices.first_row_polynomial_ne_zero (E.det v)))
     e (∑ v, s v) ((natDegree_prod_le _ _).trans
-      (Finset.sum_le_sum fun v _ ↦ HomogeneousPolynomialMatrices.row_linear_polynomial_pow_degree_le _ 0 _))
+      (sum_le_sum fun v _ ↦ HomogeneousPolynomialMatrices.row_linear_polynomial_pow_degree_le _ 0 _))
   erw [rank_eq_kernel_part_add_image_rank ht hj S, common_level_pullback_factor_prod_eq E s n e, add_comm]
   gcongr
   let U v (j : ℕ) := (E.z v).step (((n + 1) * s v : ℤ) - j : ℝ)
@@ -1482,7 +1482,7 @@ theorem common_level_succ_rank_le {L} [Field L] [NumberField L] [IsGalois ℚ L]
     exact trunc_map_coordinate_product_family_le (fun i j hij ↦ (E.z v).anti (by gcongr)) _ _
   refine (subspace_rank_mono hle).trans_eq ?_
   rw [rank_jet_block_product]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  refine sum_congr rfl fun v _ ↦ ?_
   rw [coordinateProductFamily, rank_coordinate_product_eq_sum, Fin.sum_univ_eq_sum_range (fun i ↦ subspaceRank (U v i))]
   simp [U]
 
@@ -1588,7 +1588,7 @@ def transitionCombinationPolynomial (c : Fin e ⊕ (Σ v, Fin (s v)) → L) :=
 theorem node_first_row_const_ne_zero (h₀ : E.IsOffDivisor (0, 1)) v : E.g v 0 1 ≠ 0 := by
   simpa [DivisorFiltrationData.windowLogLinearForm] using (h₀.2 v)
 
-open Sum in
+open Sum Matrix in
 /-- The transition matrix has trivial scalar kernel under the off-node and size conditions. -/
 theorem transition_matrix_mul_vec_eq_zero_imp (h₀ : E.IsOffDivisor (0, 1)) (he : 2 * ∑ v, s v + 1 ≤ e)
     {c} (hc : (levelTransitionMatrix E s e).mulVec c = 0) : c = 0 := by
@@ -1606,14 +1606,14 @@ theorem transition_matrix_mul_vec_eq_zero_imp (h₀ : E.IsOffDivisor (0, 1)) (he
     ext r
     by_cases hr : r < e + ∑ v, s v
     · have := congrFun hc ⟨r, hr⟩
-      simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, levelTransitionMatrix, elim_inl, elim_inr, Pi.zero_apply] at this
+      simp only [mulVec, dotProduct, Fintype.sum_sum_type, levelTransitionMatrix, elim_inl, elim_inr, Pi.zero_apply] at this
       simp only [transitionCombinationPolynomial, mul_sum, coeff_add, finsetSum_coeff, coeff_C_mul, coeff_zero]
       grind [mul_left_comm]
     · exact coeff_eq_zero_of_natDegree_lt (by omega)
   have hd := interpolation_coeff_eq_zero_of_relation (fun v ↦ ((nodeRowPair E v 0).2, (nodeRowPair E v 0).1))
     (fun v ↦ ((nodeRowPair E v 1).2, (nodeRowPair E v 1).1)) s (transitionNodeExponent s e) (node_first_row_const_ne_zero E h₀)
     (fun v ↦ pair_linear_is_coprime_of_cross_ne fun h ↦ E.det v (by
-      rw [Matrix.det_fin_two]
+      rw [det_fin_two]
       simp_all [nodeRowPair]))
     (fun v u hvu ↦ pair_linear_is_coprime_of_cross_ne fun h ↦ E.pairwise_distinct_directions hvu (by simp_all [nodeRowPair]))
     (reflect (e - 1) (∑ j : Fin e, C (c (inl j)) * X ^ (j : ℕ))) (fun p ↦ c (inr p)) (by

@@ -533,13 +533,13 @@ private lemma le_of_two_sided_power_comparisons {a b c : ℝ} {N : ℕ} (hN : N 
     simpa using (ha n _ (Nat.lt_pow_succ_log_self one_lt_two _).le).trans ((pow_succ' c _).trans_le
       (mul_le_mul_of_nonneg_left (hb' n _ (Nat.pow_log_le_self 2 (pow_ne_zero n hN))) hc))
 
-open Real in
+open Real Fintype in
 /-- Coordinate equality constraints give a power law in the size of the alphabet. -/
 private lemma CoordinateSubspace.equality_indicator_valuation_eq_card_pow (h : CoordinateSubspace φ)
     [Nonempty X] {I : Type} (a b : I → V) :
     let P (A : Type) (x : V → A) : K := unitStep (∀ i, x (a i) = x (b i))
     let e := log (φ (ofFiniteTensor (P Bool))) / log 2
-    φ (ofFiniteTensor (P X)) = (Fintype.card X : ℝ) ^ e := by
+    φ (ofFiniteTensor (P X)) = (card X : ℝ) ^ e := by
   intro P e
   have h1 {A : Type} [Fintype A] (a : A) :=
     h.one_le_of_nonzero_evaluation (P A) (fun _ ↦ a) (by simp [P])
@@ -553,15 +553,15 @@ private lemma CoordinateSubspace.equality_indicator_valuation_eq_card_pow (h : C
     funext x
     simp only [P, approx_tensor_pow, prod_prop_indicator, funext_iff]
     rw [forall_comm]
-  have m (A B : Type) [Fintype A] [Fintype B] (hc : Fintype.card A ≤ Fintype.card B) :=
+  have m (A B : Type) [Fintype A] [Fintype B] (hc : card A ≤ card B) :=
     And.intro (h.subtractProfiles (S := P A) (T := P B) (fun _ ↦ (Function.Embedding.nonempty_of_card_le hc).some)
       fun _ ↦ by simp [P]) (rpow_le_rpow (by positivity) (Nat.cast_le.2 hc) he)
   have p (n k : ℕ) := m (Fin k → Bool) (Fin n → X)
   have q (n k : ℕ) := m (Fin n → X) (Fin k → Bool)
   simp [hp, hB, ← rpow_pow_comm, forall_and] at p q
   exact le_antisymm
-    (le_of_two_sided_power_comparisons Fintype.card_ne_zero (by positivity) (by positivity) q.1 p.2)
-    (le_of_two_sided_power_comparisons Fintype.card_ne_zero
+    (le_of_two_sided_power_comparisons card_ne_zero (by positivity) (by positivity) q.1 p.2)
+    (le_of_two_sided_power_comparisons card_ne_zero
       (zero_lt_one.trans_le (h1 (Classical.ofNonempty : X))) (by positivity) q.2 p.1)
 
 lemma CoordinateSubspace.triple_indicator_valuation_eq_card_pow (h : CoordinateSubspace φ) [Nonempty X] (u v w) :
@@ -570,15 +570,15 @@ lemma CoordinateSubspace.triple_indicator_valuation_eq_card_pow (h : CoordinateS
   simpa [Bool.forall_bool] using
     h.equality_indicator_valuation_eq_card_pow (X := X) (fun _ : Bool ↦ u) (fun i ↦ if i then w else v)
 
-open Real in
+open Real Fintype in
 private lemma CoordinateSubspace.triple_card_comparisons (h : CoordinateSubspace φ) {r : ℝ} (u v w) :
-    ((Fintype.card X : ℝ) ≤ 2 ^ r →
+    ((card X : ℝ) ≤ 2 ^ r →
       φ (ofFiniteTensor (localParameter K X u v w)) ≤ 2 ^ (r * g φ u v w)) ∧
-    (2 ^ r ≤ (Fintype.card X : ℝ) →
+    (2 ^ r ≤ (card X : ℝ) →
       2 ^ (r * g φ u v w) ≤ φ (ofFiniteTensor (localParameter K X u v w))) := by
   cases isEmpty_or_nonempty X
   · simp [show localParameter K X u v w = 0 from funext fun x ↦ isEmptyElim (x default), h.zero,
-      Fintype.card_eq_zero, (rpow_pos_of_pos two_pos r).not_ge, rpow_nonneg]
+      card_eq_zero, (rpow_pos_of_pos two_pos r).not_ge, rpow_nonneg]
   rw [h.triple_indicator_valuation_eq_card_pow, rpow_mul zero_le_two]
   constructor <;> exact fun hr ↦ rpow_le_rpow (by positivity) hr (h.triple_valuation_exponent_nonneg u v w)
 
@@ -1134,7 +1134,7 @@ lemma unfold {F : Type} [AddCommGroup F] [Module (ZMod 2) F] [Finite F] {n s : �
     congr 2
     apply t.injective
     ext : 1 <;> simp [p, c, map_add] <;> abel
-  refine ⟨_, inferInstance, ⟨((e.symm Classical.ofNonempty).1, 0)⟩, fun k ↦ .ofBijective (p k)
+  refine ⟨_, inferInstance, ⟨((e.symm ofNonempty).1, 0)⟩, fun k ↦ .ofBijective (p k)
     (Finite.injective_iff_bijective.1 fun o o' ho ↦ congrArg Prod.fst
         (ε.injective ((π k).injective (a₁ := ε (o, (t (v k o'.1)).2)) (a₂ := ε (o', _))
     (by rw [hp, hp, ho, add_comm])))), ε,
@@ -1347,6 +1347,7 @@ lemma equal_key_payload_of_sorted_consistency (hk : Monotone key) (u) : ∀ it :
     induction P using cube_cons_zero_one_cases <;> induction Q using cube_cons_zero_one_cases
     exacts [hh 0 _ _ hPQ, cross _ _ hPQ, (cross _ _ hPQ.symm).symm, hh 1 _ _ hPQ]
 
+open Set in
 /-- A comparator network of length at most the square of the dimension plus one tests equal key consistency. -/
 theorem quadratic_consistency_network_exists : HasQuadraticConsistencyNetwork := by
   have data u : ((∀ b, (gridBoxEstimate b u).length = u) ∧ (binarySortingNetwork u).length ≤ u ^ 2) ∧
@@ -1357,12 +1358,12 @@ theorem quadratic_consistency_network_exists : HasQuadraticConsistencyNetwork :=
   let L := binarySortingNetwork u ++ gridBoxEstimate 1 u
   refine ⟨L, by simp [L, (data u).1.1]; nlinarith [(data u).1.2], ?_⟩
   intro α β _ _ key hk it
-  suffices HasConsistentComparatorPayloads key L it ↔ Set.InjOn key (Set.range it) by
-    simpa [Set.InjOn, Set.forall_mem_range] using this
+  suffices HasConsistentComparatorPayloads key L it ↔ InjOn key (range it) by
+    simpa [InjOn, forall_mem_range] using this
   constructor
   · intro hp
-    have hinj : Set.InjOn key (Set.range (geometricIteration (binarySortingNetwork u) it)) := by
-      simpa [Set.InjOn, Set.forall_mem_range] using equal_key_payload_of_sorted_consistency hk u _
+    have hinj : InjOn key (range (geometricIteration (binarySortingNetwork u) it)) := by
+      simpa [InjOn, forall_mem_range] using equal_key_payload_of_sorted_consistency hk u _
         (binary_sorting_network_sorts u it) (comparator_consistency_append_tail _ _ _ hp)
     exact hinj.mono (exists_output_eq_input_of_toggle _ (data u).2.2 it)
   · clear_value L
@@ -2404,7 +2405,7 @@ lemma IsGeodesicDistanceProfile.flat (hL : IsGeodesicDistanceProfile S L) : ∃ 
   rcases I.specialFiberDigitFiltration hD (f 0) with ⟨U, w, hU, hw, limD⟩
   have unscale {g : ℝ → ℝ} {c} (l : Tendsto g F (𝓝 c)) :
       Tendsto (fun e ↦ e⁻¹ * (e * g e)) U (𝓝 c) :=
-    (l.mono_left hU).congr' (Filter.Eventually.mono (hU pos) fun e h ↦ by simp [← mul_assoc, h.ne'])
+    (l.mono_left hU).congr' (Eventually.mono (hU pos) fun e h ↦ by simp [← mul_assoc, h.ne'])
   have lim_le {f g : ℝ → ℝ} {a b} (hf : Tendsto (fun e ↦ e⁻¹ * f e) U (𝓝 a))
       (hg : Tendsto (fun e ↦ e⁻¹ * g e) U (𝓝 b)) (h : ∀ᶠ e in F, f e ≤ g e) : a ≤ b :=
     le_of_tendsto_of_tendsto hf hg (by
@@ -2483,7 +2484,7 @@ lemma IsGeodesicDistanceProfile.flat (hL : IsGeodesicDistanceProfile S L) : ∃ 
     have equal z z' k (hk : ∀ᶠ e in F, D (z.1 e) (z'.1 e) = k * D (X.1 e) (Y.1 e)) :
         w z z' = k * w X Y :=
       tendsto_nhds_unique_of_eventuallyEq (limD z z') ((limD X Y).const_mul k)
-        (Filter.Eventually.mono (hU hk) fun e h ↦ by simp [h, mul_left_comm])
+        (Eventually.mono (hU hk) fun e h ↦ by simp [h, mul_left_comm])
     have tri := I.upperTriangularBound hw
     constructor <;> linarith [I.self hw O, tri X U Z, tri Z U Y, tri X Z Y, I.comm hw U Z,
       equal X U _ E.2.1, equal U Y _ E.2.2]
@@ -3035,9 +3036,10 @@ lemma geodesic_midpoint_sq_distance_le {γ : ℝ → Z} {l : ℝ} (hFirstCoordin
   rw [n0, n.2.2] at p
   field_simp at p
   linarith
+open Set in
 private lemma segment_sq_dist_le {γ : ℝ → Z} {L : ℝ} (hL : 0 ≤ L)
-    (g : ∀ a ∈ Set.Icc (0:ℝ) 1, ∀ b ∈ Set.Icc (0:ℝ) 1, D (γ a) (γ b) = |a - b| * L)
-    {r} (hr : r ∈ Set.Icc (0:ℝ) 1) (z) :
+    (g : ∀ a ∈ Icc (0:ℝ) 1, ∀ b ∈ Icc (0:ℝ) 1, D (γ a) (γ b) = |a - b| * L)
+    {r} (hr : r ∈ Icc (0:ℝ) 1) (z) :
     D (γ r) z ^ 2 ≤ (1 - r) * D (γ 0) z ^ 2 + r * D (γ 1) z ^ 2 - r * (1 - r) * L ^ 2 :=
   open Set Real in by
   have I := spec_has_geodesic_distance_xs K
@@ -3396,7 +3398,7 @@ lemma cat (h : Spec K Z D) {x v r c} (hr : r ∈ Icc (0:ℝ) 1) (e : M.IsProport
     exact (I.dist_eq_of_eq_zero hY hz _).trans (hi ..)
   simpa [lift c r hr e, lift x 0 (by simp) (by simp [M.IsProportionalSegmentPoint, I.self h]),
     lift v 1 (by simp) (by simp [M.IsProportionalSegmentPoint, I.self h])] using
-      LiftedFiltration.segment_sq_dist_le hY (I.nonneg h x v) g hr (i z)
+      segment_sq_dist_le hY (I.nonneg h x v) g hr (i z)
 
 end TensorMetricGeometry.IsGeodesicParameterization
 end
