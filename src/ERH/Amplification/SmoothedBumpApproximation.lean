@@ -238,7 +238,7 @@ private theorem ShuktaAnalyticData.indicator_entry_of_three_theta_entries (w : S
          + min ((20 / de).toNNReal * thetaProfile j e stepL scaleL i μ) 1 - 2) : ℝ≥0) : ℝ) =
       thetaWindowProfile j de e stepH scaleH stepU scaleU stepL scaleL i μ := fun i μ ↦ by
     rw [theta_window_eq_pos_part_form j hde he]
-    simp [NNReal.coe_sub_def, NNReal.coe_add, NNReal.coe_min, coe_mul, coe_one, coe_ofNat, hres, geometricIteration, coe_toNNReal _ (AdjacentProfileAveraging.theta_iterate_nonneg _ _ _ _)]
+    simp [NNReal.coe_sub_def, coe_add, NNReal.coe_min, coe_mul, coe_one, coe_ofNat, hres, geometricIteration, coe_toNNReal _ (AdjacentProfileAveraging.theta_iterate_nonneg _ _ _ _)]
   obtain ⟨hp1, -, -, hintegral⟩ := theta_window_indicator_approx j hlo hlh hde hdeMax he heSmall hH hU hL
   have hle := fun i μ ↦ (hb_eq i μ).trans_le (hp1 i μ).2
   have windowLeOne i μ := (hle i μ).trans (c := 1) (by unfold unitPaddedProduct
@@ -444,7 +444,7 @@ theorem DigitPatternLiftFamily.enlarge_residue_tolerance {w : ShuktaAnalyticData
 
 end ShuktaAnalyticData
 
-open IndicatorLiftBounds in
+open IndicatorLiftBounds Set in
 set_option maxHeartbeats 800000 in
 /-- Interval indicator valuation entries yield digit pattern lift families with uniform polynomial bounds and inverse time errors. -/
 theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L] [IsGalois ℚ L] (h : HasIntervalIndicatorEntries L) :
@@ -497,7 +497,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
   have hbasePow : (100 * T ^ 2) ^ entryExponent ≤ (100 * T ^ 2) ^ (entryExponent + 4) := by bound
   have hwindow : (hi * S) ^ entryExponent ≤ (hi * S) ^ (entryExponent + 4) := pow_le_pow_right₀ hD.one_le_upper_mul_scale $ by omega
   have hhi0 : 0 ≤ hi := by linarith
-  have hentry : w.HasValuationTableEntry ω S n (fun (_ : Primes) (_ : Unit) ↦ initialIndicatorProfile j (Set.Ioc lo hi)) β (fun _ ↦ q)
+  have hentry : w.HasValuationTableEntry ω S n (fun (_ : Primes) (_ : Unit) ↦ initialIndicatorProfile j (Ioc lo hi)) β (fun _ ↦ q)
       (hi * (100 * T ^ 2) ^ entryExponent) (100 * T ^ 2)⁻¹ := by
     rcases eq_zero_or_pos j with rfl | hj
     · exact fun X _ ↦ (w.valuation_witness_zero_profiles ω hS0.le n _).mono (by positivity) (by positivity)
@@ -519,7 +519,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
         (hwindow.trans $ hD.upper_scale_pow_le_lambda_pow.trans hweight) ((mul_le_mul (pow_le_pow_left₀ hstart hYbase n)
         (hwindow.trans hD.upper_scale_pow_le_lambda_pow) (by positivity) hYPowLower).trans hmod) $ hqExp.trans $ exp_le_exp.2 hprofile
   have hcost := mul_le_mul_of_nonneg_left hbasePow hhi0
-  let a := initialIndicatorProfile j $ Set.Ioc lo hi
+  let a := initialIndicatorProfile j $ Ioc lo hi
   let e := (100 * T ^ 2)⁻¹
   have hB := hcost.trans hD.indicator_cost_le_growth
   have herr : 0 ≤ e := by positivity
@@ -570,7 +570,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
     have hs0 := sqrt_pos.2 hsqpos
     have hErrorLeRoot : e ≤ s := by nlinarith [mul_self_sqrt hsqpos.le]
     have hreductions : w.HasApproximateDigitReductions ω n a β Xbase (w.extensionRules z) (3 * (s + 1 / S)) (matrixDefectLogSum S) (3 * (s + 1 / S)) := by
-      refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω (by
+      refine mono ω (by
       simpa only [s, e, div_sqrt] using ω.exceptional_weight_le_of_weighted_sum (K := s) hf0 hs0 hsum) (by linarith) fun P hP hfP E hE ↦ ?_
       have hd := hfd P hP (fun _ ↦ E) ⟨uniform_unit_family hE.1, fun _ ↦ hE.2⟩
       rw [multi_channel_digit_unit] at hd
@@ -588,7 +588,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
                                              linarith⟩
     · -- Pull a residue approximation back along the inverse action.
       have hV := w.local_lift_modular_basis_variable (β := β) hXbase.1
-      refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω hreductions le_rfl fun P hP hQ E hE ↦ ?_
+      refine mono ω hreductions le_rfl fun P hP hQ E hE ↦ ?_
       let V := w.liftBasisVariable β Xbase
       have hInv : w.IsApproximateUniformReduction P n (matrixDefectLogSum S) (renameDigits g⁻¹ E) V := by
         change w.IsApproximateUniformReduction P n (matrixDefectLogSum S) E (renameDigits g V) at hE
@@ -858,6 +858,7 @@ end ShuktaAnalyticData
 
 open GridLiftEstimates
 
+open ShuktaAnalyticData in
 /-- Combining interval indicator lifts through the grid decomposition yields lift families for bounded grid profiles. -/
 theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : HasStepDigitPatternLifts L := by
   obtain ⟨C, hC⟩ := h
@@ -917,7 +918,7 @@ theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : Has
         nlinarith only [this, hstepPos, (abs_le.mp (abs_exp_sub_one_sub_id_le (x := g.η) (by grind))).2]) $ by positivity)
       (fun P hP ↦ ⟨(hc.trans hlo).trans (sc.has_bounded_filtration_support P hP).1,
         (sc.has_bounded_filtration_support P hP).2⟩)
-      (ShuktaAnalyticData.HasTripleDivisorWindow.mono w (inv_anti₀ (by positivity) hr) hw)
+      (HasTripleDivisorWindow.mono w (inv_anti₀ (by positivity) hr) hw)
       (hy.trans hTX) (hc.trans hweight) ((mul_le_mul_of_nonneg_left hc $ by positivity).trans hq)
       (hqExp.trans $ exp_le_exp.2 hTX)
     exact ⟨(J.mono w le_rfl (mul_le_mul_of_nonneg_right hl' $ by positivity) le_rfl le_rfl le_rfl).choose⟩
@@ -963,7 +964,7 @@ theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : Has
     grind
   have close X (hX : IsLocallyUniform X) :=
     w.nearby_rat_and_reduction_weighted_sum s hcard (by omega : 1 ≤ N) (fun p ↦ (J p).Y X) cf sc.ω hsupp
-      (fun p _ ↦ ShuktaAnalyticData.DigitPatternLiftFamily.slopeMoment w (J p) hX)
+      (fun p _ ↦ DigitPatternLiftFamily.slopeMoment w (J p) hX)
       (fun p _ ↦ (J p).approx X hX) (fun p _ ↦ hc p) hR (by positivity)
       (by positivity) (inv_le_one_of_one_le₀ hX1) (by positivity : 0 < δ) rfl hΛ
   have hδ : 0 ≤ δ := by positivity
@@ -971,7 +972,7 @@ theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : Has
   have hscale := mul_le_mul_of_nonneg_right hcard' (show 0 ≤ X⁻¹ by positivity)
   have Jsum : w.DigitPatternLiftFamily sc.ω β q sc.n (fun m μ ↦ ∑ p ∈ s, cf p * aCell p m μ)
       (2 * S) H (30 * N * X⁻¹ + δ) (X ^ 4)⁻¹ (N * X⁻¹ + δ) := by
-    refine ⟨Y, ?_, ?_, ?_, fun X hX ↦ ShuktaAnalyticData.HasNearbyRationalFiltration.mono w (close X hX).1 le_rfl le_rfl (by linarith), ?_⟩
+    refine ⟨Y, ?_, ?_, ?_, fun X hX ↦ HasNearbyRationalFiltration.mono w (close X hX).1 le_rfl le_rfl (by linarith), ?_⟩
     · intro u E hE
       simp only [Y, smul_finset_box_fold, smul_comm u, (J _).eqv u E hE]
     · intro X hX
@@ -1702,9 +1703,6 @@ theorem table_entry_modulus_bootstrap (L : Type) [Field L] [NumberField L] [IsGa
 end GaloisShuktaAnalysis
 end ShuktaAnalysis.Field
 end
-end
-@[expose] public section
-
 open MeasureTheory
 open scoped NNReal BigOperators NumberField
 noncomputable section
@@ -1717,7 +1715,7 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 namespace ThreeNodeBudget
 
 open Classical PolynomialFiltrations ThreeNodeBump Finset ShuktaAnalyticData Real ZMod OnePoint Function in
-theorem dist_three_node_bump_reduction (w : ShuktaAnalyticData L) (P : Nat.Primes) {l : ℝ} (hl : 0 < l)
+theorem dist_three_node_bump_reduction (w : ShuktaAnalyticData L) (P : Primes) {l : ℝ} (hl : 0 < l)
     {x : w.W.M.F} {y : (w.A.res P).M.F} {B : ℝ}
     (h : dist (w.reducedSubspaceHom P x) (l.toNNReal • y) ≤ l * B) :
     dist (w.reducedSubspaceHom P (l⁻¹.toNNReal • x)) y ≤ B := by
@@ -1943,12 +1941,12 @@ theorem ShuktaAnalyticData.exists_shifted_bump_valuation_entry L [Field L] [Numb
       have hL v : w.toRationalShuktaData.assembleDigitBox P 1 (fun _ : Unit ↦ singleLevelDigitProfile U)
           (fun _ ω ↦ A P ω - (6 - standardTripleLabels v : ℕ) * B P ω) =
             w.toRationalShuktaData.specialFiberSingleDigitFiltration P U fun ω ↦ a ω + standardTripleLabels v * b ω := by
-        fin_cases v <;> simp [ShuktaAnalysis.ShuktaAnalyticData.multi_channel_digit_unit, w.toRationalShuktaData.special_fiber_digit_level_one h7 hU ⟨1, hU1⟩ (hu _), Function.comp_def, hc, a, b, standardTripleLabels, map_ofNat] <;> ring_nf
+        fin_cases v <;> simp [ShuktaAnalyticData.multi_channel_digit_unit, w.toRationalShuktaData.special_fiber_digit_level_one h7 hU ⟨1, hU1⟩ (hu _), Function.comp_def, hc, a, b, standardTripleLabels, map_ofNat] <;> ring_nf
       have hinj := OnePoint.coe_injective.comp $ standard_triple_labels_injective h7
       have h1 ω : χ (A P ω) = a ω + 6 * b ω := by simp [a, b, map_ofNat]
       have h2 ω : χ (A P ω - 4 * B P ω) = a ω + 2 * b ω := by simp [a, b, map_ofNat]
                                                               ring
-      simp only [ShuktaAnalysis.ShuktaAnalyticData.multi_channel_digit_sum_unit, Sum.elim,
+      simp only [ShuktaAnalyticData.multi_channel_digit_sum_unit, Sum.elim,
         w.toRationalShuktaData.special_fiber_digit_level_one h7 (hf P).1 ⟨3, by exact_mod_cast (hf P).2⟩ hAB.joint_uniform_fst,
         w.toRationalShuktaData.special_fiber_digit_level_one h7 (hg P).1 ⟨3, by exact_mod_cast (hg P).2⟩ (hu 4), Function.comp_def, hc, h1, h2]
       have huni : IsLocallyUniform (commonRefinement a b) := DigitProbabilityLemmas.locally_uniform_comp_equiv
@@ -2039,7 +2037,7 @@ theorem approx_bound_single_bump (L : Type) [Field L] [NumberField L] [IsGalois 
   have hl2 : (2 : ℝ) ≤ l := by linarith
   have hA : ∀ i j, i ≤ j → l ^ i ≤ a ^ j := fun i j h ↦ (pow_le_pow_left₀ (by linarith) hla i).trans (pow_le_pow_right₀ (by linarith) h)
   have hG := fun j hj ↦ (hA j 4 hj).trans haG
-  have hlP : ∀ j ≤ c, ∀ P ∈ ω.S, l ^ j ≤ P := fun j hj P hP ↦ (hA j c hj).trans (hW P hP).1
+  have hlP := fun j hj P hP ↦ (hA j c hj).trans (hW P hP).1
   have hPT := fun P hP ↦ (Real.log_le_iff_le_exp $ by exact_mod_cast P.prop.pos).2 (hW P hP).2
   have hK : ∀ x ≤ 250 * T, (card w.D : ℝ) * x ≤ S := fun x hx ↦ by
     linarith [mul_le_mul_of_nonneg_left hx (Nat.cast_nonneg $ card w.D), mul_le_mul_of_nonneg_right (w.card_basis_index_le_field_constant.trans hw) (by linarith : 0 ≤ 250 * T), hTS 4 (by omega)]

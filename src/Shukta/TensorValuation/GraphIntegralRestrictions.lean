@@ -104,9 +104,6 @@ protected theorem HasLocalTensorFactorization.tensorFamilyProd {ι : Type} [Fint
     (graph_tensor_merge_parallel_edges (A := fun e ↦ ∀ i, Fin (n i e)) id fun e ↦ by simp [filter_eq'])
 
 end Shukta
-end
-@[expose] public section
-
 open Finset Function Fintype
 
 namespace Shukta.FourPointObstruction.FourCycleContraction
@@ -126,7 +123,7 @@ theorem term_eq_contraction_sum {N : ℕ} (t : FourCycleTensorPresentation N) (x
 theorem abs_cycle_contract_le [Fintype A] [Fintype B] (T : Fin 4 → X → A → B → SignType)
     (x : Fin 4 → X) :
     |contractTensorWithCovector T x| ≤ (card A * card B : ℕ) ^ 2 := by
-  simp only [contractTensorWithCovector, ← Fintype.sum_prod_type']
+  simp only [contractTensorWithCovector, ← sum_prod_type']
   refine (abs_sum_le_sum_abs ..).trans ((sum_le_card_nsmul _ _ 1 fun _ _ ↦ ?_).trans_eq ?_)
   · simp [← SignType.coe_mul]
     exact (by decide : ∀ s : SignType, |(s : ℤ)| ≤ 1) _
@@ -197,7 +194,7 @@ theorem HasCycleApproximation.zeroPadBits [DecidableEq X] [DecidableEq Y] [Finty
     simp only [endpointFactorization, p1, ← e.injective.eq_iff, Prod.ext_iff]
     aesop
   rw [hc, sum_prod_type]
-  simp only [Int.cast_mul, mul_div_assoc, ← sum_mul, ← Int.cast_sum, hs, ← mul_sum]
+  simp only [cast_mul, mul_div_assoc, ← sum_mul, ← cast_sum, hs, ← mul_sum]
   rw [mul_left_comm, ← mul_sub, ← mul_sub, abs_mul]
   exact (mul_le_of_le_one_left (abs_nonneg _) (by unfold endpointFactorization
                                                   aesop)).trans
@@ -509,9 +506,6 @@ theorem HasBoundedRestrictionSum.unpackInputCoordinates {B : ι → (∀ v, X v)
         rw [← (e a).symm.prod_comp, ← (e c).symm.prod_comp]).trans_bounded_restriction hp
 
 end Shukta.IsTensorValuation
-end
-@[expose] public section
-
 open Finset Real Function
 
 namespace Shukta.OrderDual
@@ -536,9 +530,6 @@ theorem subset_product_eq_pow_reindex {k n : ℕ} (a : Fin k ↪ Fin n) (S : (�
   simp [unpackInputCoordinates, approx_tensor_pow]
 
 end Shukta.OrderDual
-end
-@[expose] public section
-
 open Finset Real Function
 
 namespace Shukta
@@ -759,7 +750,7 @@ variable {A : V → Type} [∀ v, Fintype (A v)] {o : Option ι} {g : ∀ v, A v
 
 end
 
-open IsAsymptoticApproxRestriction in
+open IsAsymptoticApproxRestriction Sigma in
 /-- Componentwise asymptotic approximations combine into an approximation of the sum from the direct sum of integral nonzero targets. -/
 theorem approx_sum_from_direct_sum {W : ι → V → Type} [∀ i v, Fintype (W i v)] {S : ι → (∀ v, X v) → ℚ}
     {T : ∀ i, (∀ v, W i v) → ℚ} (hT : ∀ i, Integral (T i) ∧ T i ≠ 0) (h : ∀ i, IsAsymptoticApproxRestriction O (S i) (T i)) :
@@ -776,11 +767,11 @@ theorem approx_sum_from_direct_sum {W : ι → V → Type} [∀ i v, Fintype (W 
   let F (i : ι) (j : Option ι) : (∀ v, D j v) → ℚ :=
     match j with | none => R i | some k => T k
   have hr (i : ι) (j : Option ι) : IsIntegralRestriction (tensorDirectSummand (F i) j) (F i j) :=
-    .extendFromDenseImage (fun v ↦ Sigma.mk (β := fun j ↦ D j v) j) (fun _ ↦ sigma_mk_injective)
+    .extendFromDenseImage (fun v ↦ mk (β := fun j ↦ D j v) j) (fun _ ↦ sigma_mk_injective)
       (tensor_summand_apply_mk _ _) fun _ h ↦ mem_mk_range_of_summand_ne_zero h
   have htag (i : ι) (j : Option ι) z (hz : tensorDirectSummand (F i) j z ≠ 0) v : (z v).1 = j :=
     let ⟨_, ha⟩ := mem_mk_range_of_summand_ne_zero hz v
-    congrArg Sigma.fst ha.symm
+    congrArg fst ha.symm
   have ht i := (hr i (some i)).preserves_integrality (hT i).1
   have hsub i : SpectralResolution (T i) (tensorDirectSummand (F i) (some i)) :=
     .sub' (fun _ x ↦ ⟨some i, x⟩) fun x ↦ (tensor_summand_apply_mk (F i) (some i) x).symm
@@ -1140,6 +1131,7 @@ def HasFiniteFieldDescent (A : P → Type) (A' : P ⊕ Z → Type) (H : ℝ) (T 
   ∀ (C : ∀ v, A' v → Y v → ℤ) (a₀ : ∀ v, A' v) (e : ∀ p, A p → A' (.inl p)),
     HasBoundedDenomRestriction H (fun x ↦ applyLocalMatrices (fun v a b ↦ (C v a b : ℚ)) T (ev a₀ e x)) U
 
+open Fintype in
 /-- An approximation transfers through fixed-coordinate evaluation when the target powers split into uniformly bounded pieces admitting evaluation restrictions. -/
 theorem approx_eval_of_power_decomposition {B' : (∀ v, A' v) → ℚ} {T : (∀ v, Y v) → ℚ} {U : (∀ p, D p) → ℚ}
     (hU : Integral U)
@@ -1149,14 +1141,14 @@ theorem approx_eval_of_power_decomposition {B' : (∀ v, A' v) → ℚ} {T : (�
         (∀ y, |(valuationEntryIndex b y : ℝ)| ≤ H ^ n) ∧ HasFiniteFieldDescent (fun p ↦ Fin n → A p) (fun v ↦ Fin n → A' v)
         (H ^ n) (valuationEntryIndex b) (approx_tensor_pow n U)) :
     IsAsymptoticApproxRestriction O (fun x => B' (ev a₀ e x)) U := by
-  let K := max 1 (Fintype.card (∀ v, Y v) : ℝ) * H
+  let K := max 1 (card (∀ v, Y v) : ℝ) * H
   have hK : H ≤ K := le_mul_of_one_le_left (by linarith) (le_max_left ..)
   refine IsAsymptoticApproxRestriction.of_exponential_height_approx hU (log K) fun η hη ↦ ?_
   refine (ThresholdClass.HasLiftThreshold.exceptional_bound_of_comparison (h (η / 2) (by positivity))
-    (O.eventually_ge_constant_threshold (max 1 (Fintype.card β / (η / 2))))).mono ?_
+    (O.eventually_ge_constant_threshold (max 1 (card β / (η / 2))))).mono ?_
   rintro C - n ⟨hB, hn⟩ θ
   obtain ⟨hn, hβ⟩ := max_le_iff.1 hn
-  have hb : (Fintype.card β : ℝ) ≤ exp (η / 2 * n) :=
+  have hb :=
     ((div_le_iff₀' (half_pos hη)).1 hβ).trans (TensorApproxBounds.self_le_real_exp _)
   obtain ⟨J, hJ, M, d, Z, hZ⟩ := hB θ
   obtain ⟨R, hR, h⟩ := split n (mod_cast hn)
@@ -1175,7 +1167,7 @@ theorem approx_eval_of_power_decomposition {B' : (∀ v, A' v) → ℚ} {T : (�
       (mul_le_mul_of_nonneg_right (le_max_right ..) (by linarith)) _
   · have h₁ : approx_tensor_pow n (fun x ↦ B' (ev a₀ e x)) x = approx_tensor_pow n B' (ε x) :=
       prod_congr rfl fun i _ ↦ congrArg B' (funext fun v ↦ by cases v <;> rfl)
-    rw [h₁, Fintype.sum_prod_type]
+    rw [h₁, sum_prod_type]
     convert hZ (ε x) using 3
     simp [hR, applySignMatrices, apply_local_matrices_sum, div_eq_mul_inv, mul_sum, mul_comm]
 
@@ -1292,8 +1284,6 @@ theorem approx_power_by_profile_direct_sum {X : P → Type} [∀ p, Fintype (X p
           fun h p p' ↦ g.injective (funext fun i ↦ h i p p')⟩ rfl rfl
 
 end Shukta.WeightedValuationExtension
-end
-@[expose] public section
 open Real
 
 namespace Shukta.FourPointObstruction.GridTensorApproximation
@@ -1329,7 +1319,7 @@ theorem exists_log_cost_le_linear (K a : ℝ) (hK : 0 ≤ K) (ha : 1 ≤ a) {η 
   have hM1 : 1 ≤ M := le_max_left _ _
   have hKM : K * (log a + 3) ≤ η * M := (div_le_iff₀' hη).1 (le_max_right _ _)
   refine ⟨M ^ 3, fun C hC n hn ↦ ?_⟩
-  have hCardNatPos : 0 ≤ n := le_trans (by positivity) hn
+  have hCardNatPos := le_trans (by positivity) hn
   obtain ⟨t, hPositiveOrNonneg, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ t ^ 3 = n :=
     ⟨n ^ ((3 : ℕ) : ℝ)⁻¹, by positivity, rpow_inv_natCast_pow hCardNatPos three_ne_zero⟩
   have hScaledConstantLe :=
@@ -1544,9 +1534,6 @@ theorem coarse_target_signed_dist_drop_ge (hm : 2 ≤ m) (i : Fin 2) (b : Bool) 
     linarith
 
 end Shukta.RoutedStatusCoordinate.GridCoordinateGeometry
-end
-@[expose] public section
-
 open Finset Fintype
 
 namespace Shukta
@@ -1605,9 +1592,6 @@ theorem split_decay_le_half_of_card_ge {c : ℝ} {K : ℕ} (hc : 2 * 3 ^ (2 * K 
 end MirrorTensorReduction
 
 end Shukta
-end
-@[expose] public section
-
 noncomputable section
 namespace Shukta
 
@@ -1659,7 +1643,7 @@ theorem cast_int_binary_basis_matrix (g : Matrix (Fin 2) (Fin 2) ℤ) (e : ℕ) 
 theorem sum_smul_columns_mem {R : Type} [CommRing R] {M : SubspaceSystem.{0} R} {ι κ : Type} [Fintype ι] {t : Matrix κ ι R} {x : ι → M.W}
     {N : M.Sub Unit} {i : κ} (h : ∀ j, (t i j • fun _ : Unit ↦ x j) ∈ N.1) :
     (fun _ : Unit ↦ generated_subspace_action M.W t x i) ∈ N.1 := by
-  simpa [generated_subspace_action_apply, Finset.sum_fn] using N.1.sum_mem fun j _ ↦ h j
+  simpa [generated_subspace_action_apply, sum_fn] using N.1.sum_mem fun j _ ↦ h j
 
 theorem mul_smul_mem_of_smul_mem {R : Type} [CommRing R] {M : SubspaceSystem.{0} R} {N : M.Sub Unit} {a : R} {x : Unit → M.W}
     (h : a • x ∈ N.1) (b : R) : (a * b) • x ∈ N.1 := by
@@ -1703,7 +1687,7 @@ theorem sum_signed_interval_eq_reverse_range (R : ℕ) (f : ℝ → ℝ) :
   refine sum_nbij' (fun j : ℕ ↦ (R : ℤ) - j) (fun i : ℤ ↦ ((R : ℤ) - i).toNat) ?_ ?_ ?_ ?_ ?_ <;> intro j hj <;> simp at hj ⊢ <;> omega
 
 theorem sum_integer_step_ranks_eq {y : A.M.F} {R : ℕ} (hy : IsBoundedIntegralFiltration y R) :
-    ∑ j ∈ Finset.range (2 * R), RankedSubspaceSystem.subspaceRank (y.step (R - j)) = R + y.slopeMoment := by
+    ∑ j ∈ range (2 * R), RankedSubspaceSystem.subspaceRank (y.step (R - j)) = R + y.slopeMoment := by
   rw [← hy.degree_realization_endpoint_identity, A.mass, mul_one, add_comm]
 
 open Finset in
@@ -1714,10 +1698,10 @@ theorem sum_triangular_eq_weighted_sum (a : ℕ → ℝ) (n : ℕ) :
 
 /-- The sum of the section ranks minus their order-weighted fiber ranks equals the squared fiber norm minus the squared total radius. -/
 theorem sum_jet_rank_diff_eq_norm_sq (hp : E.IsOffDivisor (intPairToRatPair p)) :
-    ∑ j ∈ Finset.range (2 * E.totalWindowRadius), (RankedSubspaceSystem.subspaceRank (E.divisorConstrainedLevel j) - j * RankedSubspaceSystem.subspaceRank ((E.evaluationFiber (intPairToRatPair p)).step (E.totalWindowRadius - j))) =
+    ∑ j ∈ range (2 * E.totalWindowRadius), (RankedSubspaceSystem.subspaceRank (E.divisorConstrainedLevel j) - j * RankedSubspaceSystem.subspaceRank ((E.evaluationFiber (intPairToRatPair p)).step (E.totalWindowRadius - j))) =
       radialNorm (E.evaluationFiber (intPairToRatPair p)) ^ 2 - E.totalWindowRadius ^ 2 := by
   simp [E.generated_rank_eq_sum_fiber_step_ranks hp.1, E.generated_fiber_eq_of_avoids_nodes hp, sum_triangular_eq_weighted_sum]
-  rw [(convolution_fiber_has_integral_cutoff E hp).radial_norm_sq_eq_weighted_rank_sum, A.mass, mul_one, add_sub_cancel_left, ← Finset.sum_sub_distrib]
+  rw [(convolution_fiber_has_integral_cutoff E hp).radial_norm_sq_eq_weighted_rank_sum, A.mass, mul_one, add_sub_cancel_left, ← sum_sub_distrib]
   ring
 
 theorem abs_mean_le_of_integral_cutoff {y : A.M.F} {R : ℕ} (hy : IsBoundedIntegralFiltration y R) : |y.slopeMoment| ≤ R := 

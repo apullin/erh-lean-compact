@@ -22,7 +22,7 @@ theorem admissible_shift_modulus_mono {κ idxType : ℕ} {ω : PrimeWeightDistri
     (hw : 1 ≤ wd) (hm : 1 ≤ (m : ℝ)) (hκ : idxType ≤ κ) (h : IsAdmissibleShiftModulus κ ω m ℓ S wd 1 q) :
     IsAdmissibleShiftModulus idxType ω m ℓ S wd 1 q := ⟨fun P hP ↦ le_trans (by bound) (h.1 P hP), h.2⟩
 
-open Real in
+open Real RegimeBounds in
 /-- Derives basic scale, split-count, and modulus inequalities from the grid-window parameter structure. -/
 theorem grid_params_basic_bounds {κ : ℕ} {ω : PrimeWeightDistribution} {g : IsScaledIntegral} {L m h k Y : ℕ} {ℓ S G wd : ℝ}
     (hR : PrimeWindowRegime κ ω g L m h k Y ℓ S G wd) (hκ : 31 ≤ κ) :
@@ -42,13 +42,13 @@ theorem grid_params_basic_bounds {κ : ℕ} {ω : PrimeWeightDistribution} {g : 
     grw [hR.two_pow_channels_le, ← hR.mesh_pow_le_scale,
       ← pow_le_pow_right₀ hm1 (show 13 ≤ 40 * κ by omega)]
     nlinarith
-  refine ⟨hs, by grw [← RegimeBounds.scale_pow_ten_le_width hR]
+  refine ⟨hs, by grw [← scale_pow_ten_le_width hR]
                  bound, hm1,
     by linarith [hR.log_bound_ge_two_hundred], by nlinarith,
-    (RegimeBounds.channel_error_budget_bounds hR le_rfl (by positivity)).1, by bound,
+    (channel_error_budget_bounds hR le_rfl (by positivity)).1, by bound,
     by grw [← le_self_pow₀ hs (by decide)]
        linarith, ?_, fun q hq ↦
-      ⟨hq.2, by positivity, (RegimeBounds.shift_data_of_admissible_modulus hR hq Unit).1 ()⟩⟩
+      ⟨hq.2, by positivity, (shift_data_of_admissible_modulus hR hq Unit).1 ()⟩⟩
   · intro x hx hxG
     have hSG : S ^ 31 ≤ G := (pow_le_pow_right₀ hs (by decide)).trans hG
     have := (le_self_pow₀ hs (by decide)).trans hG
@@ -121,7 +121,7 @@ theorem grid_degree_budget_le_pow {κ idxType : ℕ} {ω : PrimeWeightDistributi
   linear_combination A * B * (M * (by nlinarith : ℓ * (2 * ℓ) ≤ M * M) + pow_le_pow_right₀ hm1 (by decide : 3 ≤ 6) + hA) +
     B * (A + 1) * (by bound : 1 ≤ A) + A ^ 2 * B * hY
 
-open Real in
+open Real RegimeBounds in
 /-- Bounds the square-root total approximation error for split tiled windows by m^-2 times the split count. -/
 theorem sqrt_grid_l2_error_le_inv_sq {κ : ℕ} {ω : PrimeWeightDistribution} {g : IsScaledIntegral} {L m h k Y : ℕ} {ℓ S G wd : ℝ}
     (hR : PrimeWindowRegime κ ω g L m h k Y ℓ S G wd) (hκ : 31 ≤ κ) {e₁ : ℝ}
@@ -130,12 +130,12 @@ theorem sqrt_grid_l2_error_le_inv_sq {κ : ℕ} {ω : PrimeWeightDistribution} {
         10 ^ 4 * (((2 ^ h : ℕ) : ℝ) * ((2 ^ h : ℕ) : ℝ)) ^ 2 *
           (((2 ^ h : ℕ) : ℝ) * ((m : ℝ) ^ 30)⁻¹ + 1 / S + e₁) * ℓ) ≤
       ((m : ℝ) ^ 2)⁻¹ * sqrt (((2 ^ h : ℕ) : ℝ) * ((2 ^ h : ℕ) : ℝ)) := by
-  obtain ⟨hS, hm, -⟩ := RegimeBounds.regime_basic hR
+  obtain ⟨hS, hm, -⟩ := regime_basic hR
   have hl := hR.log_bound_ge_two_hundred
   push_cast
   rw [sqrt_mul_self (by positivity), sqrt_le_left (by positivity), mul_pow (_⁻¹), ← sq]
   grw [he₁]
-  refine le_trans ?_ (RegimeBounds.channel_error_budget_bounds hR (by positivity) le_rfl).2.2.2.2
+  refine le_trans ?_ (channel_error_budget_bounds hR (by positivity) le_rfl).2.2.2.2
   gcongr
   · grw [hR.log_step_le_one_fiftieth]
     set M := (m : ℝ)
@@ -157,14 +157,14 @@ open scoped NNReal BigOperators
 namespace ShuktaAnalysis
 namespace IntervalIndicatorTelescoping
 
-open Set in
+open Set Finset in
 theorem sum_Ioc_indicator_eq_Ioc_indicator {M : Type*} [AddCommMonoid M] {x : ℕ → ℝ} (hx : Monotone x) {a b : ℕ} (hab : a ≤ b)
     (f : ℝ → M) (μ : ℝ) :
-    ∑ i ∈ Finset.Ico a b, (Ioc (x i) (x (i + 1))).indicator f μ = (Ioc (x a) (x b)).indicator f μ := by
+    ∑ i ∈ Ico a b, (Ioc (x i) (x (i + 1))).indicator f μ = (Ioc (x a) (x b)).indicator f μ := by
   induction b, hab using Nat.le_induction with
   | base => simp
   | succ b hab ih =>
-    rw [Finset.sum_Ico_succ_top hab, ih, ← Ioc_union_Ioc_eq_Ioc (hx hab) (hx b.le_succ),
+    rw [sum_Ico_succ_top hab, ih, ← Ioc_union_Ioc_eq_Ioc (hx hab) (hx b.le_succ),
       indicator_union_of_disjoint (Ioc_disjoint_Ioc_of_le le_rfl)]
 
 end IntervalIndicatorTelescoping
@@ -175,7 +175,7 @@ open Real in
 /-- Collapses the sum of consecutive exponential grid-cell indicators into the indicator of a single half-open interval. -/
 theorem sum_grid_cell_indicator_eq_Ioc (g : IsScaledIntegral) {i₀ i₁ : ℕ} (h : i₀ ≤ i₁) (μ : ℝ) :
     ∑ i ∈ Finset.Ico i₀ i₁, (g.encodedInput i).indicator (fun _ ↦ (1 : ℝ)) μ =
-      (Set.Ioc (g.β * exp (i₀ * g.η)) (g.β * exp (i₁ * g.η))).indicator (fun _ => (1 : ℝ)) μ := by
+      (Set.Ioc (g.β * exp (i₀ * g.η)) (g.β * exp (i₁ * g.η))).indicator (fun _ ↦ (1 : ℝ)) μ := by
   have := IntervalIndicatorTelescoping.sum_Ioc_indicator_eq_Ioc_indicator (x := fun i : ℕ ↦ g.β * exp (i * g.η))
     (by have := g.log_step_pos; have := g.base_scale_pos; intro i j h; dsimp; gcongr) h (fun _ ↦ (1 : ℝ)) μ
   simpa
@@ -192,8 +192,6 @@ theorem measurable_tiled_window (e : ℝ → ℝ) (η h β : ℝ) (j₁ j₂ : �
 
 end TiledWindowSupport
 end ShuktaAnalysis
-end
-noncomputable section
 open scoped BigOperators
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas
@@ -203,8 +201,7 @@ theorem IsIndependentDigitFamily.of_coordwise_factors {σ} [Fintype σ] {Γ Δ :
   obtain ⟨g, I, hd, hI⟩ := h.exists_disjoint_support_realization
   have hloc := fun α ↦ (h.1 α).local_of_determined_by (hY α)
   refine ⟨hloc, fun c ↦ ?_⟩
-  have key := (show IsIndependentDigitFamily fun α ↦ renameDigits g (Y α) from
-    independent_family_of_disjoint_support (I := I) (fun α ↦ depends_on_of_determined_by (hI α) fun ω ω' hω ↦ hY α _ _ hω) hd).2 c
+  have key := (independent_family_of_disjoint_support (I := I) (fun α ↦ depends_on_of_determined_by (hI α) fun ω ω' hω ↦ hY α _ _ hω) hd).2 c
   exact (digit_event_prob_rename g ((Loc.indexedSubspaceProduct hloc).comp (fun y ↦ ∀ α, y α = c α))).symm.trans
     (key.trans (Finset.prod_congr rfl fun α _ ↦ digit_event_prob_rename g ((hloc α).comp (· = c α))))
 
@@ -247,7 +244,7 @@ theorem jointly_indep_sum_of_pairs {ι : Type} [Fintype ι] {Γ Δ : ι → Type
 theorem uniformEventProb_exists_le_sum {ι : Type} (s : Finset ι) (A : ι → DigitSampleSpace → Prop) :
     uniformEventProb (fun ω ↦ ∃ i ∈ s, A i ω) ≤ ∑ i ∈ s, uniformEventProb (A i) := by
   unfold uniformEventProb
-  convert MeasureTheory.measureReal_biUnion_finset_le s fun i ↦ {ω | A i ω} using 2
+  convert measureReal_biUnion_finset_le s fun i ↦ {ω | A i ω} using 2
   ext
   simp
 
@@ -276,9 +273,6 @@ end Line
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 noncomputable section
 namespace ShuktaAnalysis
 
@@ -429,13 +423,13 @@ theorem EquivariantLimitData.exists_endpoints_eq_sum_indicator {g : IsScaledInte
     have := ha n' (a n')
     grind
   have hGridCellMem : ∀ i, g.encodedInput i = Set.Ioc (x i) (x (i + 1)) := by aesop
-  have hxa : Monotone fun d => x (a d) := hx.comp hm
-  refine ⟨fun d => x (a d), hxa, fun d => by simpa [x] using hx (Nat.zero_le (a d)), fun d => ⟨a d, ha0 d, rfl⟩, ?_, ?_⟩
+  have hxa : Monotone fun d ↦ x (a d) := hx.comp hm
+  refine ⟨fun d ↦ x (a d), hxa, fun d ↦ by simpa [x] using hx (Nat.zero_le (a d)), fun d ↦ ⟨a d, ha0 d, rfl⟩, ?_, ?_⟩
   · aesop
   funext m μ
-  have hs : (range L).filter (fun i => m < t.binomialLayer i) = Ico (a m) L := by
+  have hs : (range L).filter (fun i ↦ m < t.binomialLayer i) = Ico (a m) L := by
     grind
-  have hs' : (range n').filter (fun d => m < d + 1) = Ico m n' := by
+  have hs' : (range n').filter (fun d ↦ m < d + 1) = Ico m n' := by
     aesop
   simp [EquivariantLimitData.prefixRankDropProfile]
   rw [← sum_filter, hs]
@@ -445,9 +439,6 @@ theorem EquivariantLimitData.exists_endpoints_eq_sum_indicator {g : IsScaledInte
   · rw [IntervalIndicatorTelescoping.sum_Ioc_indicator_eq_Ioc_indicator hxa hmn _ μ, htop]
   · rw [Ico_eq_empty_of_le (by omega), sum_empty, le_antisymm (ha0 m) (htop ▸ hm (by omega))]
     simp
-
-end ShuktaAnalysis
-namespace ShuktaAnalysis
 
 open Real in
 /-- Constructs scaled analytic regime parameters and modulus admissibility bounds from scale and integral hypotheses. -/
@@ -510,7 +501,7 @@ theorem exists_scaled_regime_and_modulus_bounds (κ : ℕ) (hκ : 10 ≤ κ) :
                                                                                exact (pow_le_pow_right₀ hB (by linarith)).trans hΛ⟩,
     hm6, h200, by grw [← hℓc, show 200 * ℓ ≤ ℓ ^ 2 by nlinarith, ← pow_mul]; bound,
     hκ, le_rfl, (log_le_log (by positivity) (pow_le_pow_left₀ (by positivity) mB _)).trans (hlB _ (by linarith)),
-    hlB _ (by linarith), fun P hP => (log_le_log (Nat.cast_pos.2 P.2.pos) (hb P hP).2).trans hY,
+    hlB _ (by linarith), fun P hP ↦ (log_le_log (Nat.cast_pos.2 P.2.pos) (hb P hP).2).trans hY,
     fun P hP => (hsh P hP).imp_right (·.trans (by gcongr
                                                   rw [← pow_mul]
                                                   grind)),
@@ -541,7 +532,7 @@ theorem exists_scaled_regime_and_modulus_bounds (κ : ℕ) (hκ : 10 ≤ κ) :
     by rw [← pow_mul]
        exact pow_le_pow_right₀ m1 (by linarith), ?_,
     he.trans (inv_anti₀ (by positivity) (Q _ _ (by linarith))),
-    fun q hq hlq => ⟨fun P hP => (hPY P hP _).trans hq, hlq⟩, fun q hq hlq => ⟨fun P hP => (hPY P hP 1).trans (by simpa), hlq⟩⟩
+    fun q hq hlq ↦ ⟨fun P hP ↦ (hPY P hP _).trans hq, hlq⟩, fun q hq hlq ↦ ⟨fun P hP ↦ (hPY P hP 1).trans (by simpa), hlq⟩⟩
   have := sc.entropy_drop_pos
   rw [matrixDefectLogSum, inv_pow, ← pow_mul]
   grw [sc.mismatch_le_error_ratio_pow, div_le_self this.le T1, he, inv_pow, ← pow_mul]
@@ -622,10 +613,10 @@ theorem quarticSmoothing_le_sum_stepSlice {α : ℕ} (hα : α < A) {μ : ℝ} (
   field_simp at this ⊢
   nlinarith
 
-open Real in
+open Real Finset in
 /-- Bounds the sum of tiled equivariant limit slices above by the scaled quartic smoothing kernel. -/
 theorem sum_limitSlice_le_quarticSmoothing {α : ℕ} (hα : α < A) {μ : ℝ} (hμ : 2 * g.gridEndpoint L ≤ μ) :
-    ∑ a ∈ Finset.range A, (stepBoxLimitData h α a hα).limitRankIntegrand (r α * μ) ≤
+    ∑ a ∈ range A, (stepBoxLimitData h α a hα).limitRankIntegrand (r α * μ) ≤
       A * quarticTileWeight m * quarticSmoothingKernel (μ / wd) + 100 * A := by
   obtain ⟨-, -, hM, -, hΩ⟩ := quarticTile_bounds h.m_ge
   obtain ⟨hr, -⟩ := h.scale_factor_mem_Icc α hα
@@ -645,7 +636,7 @@ theorem sum_limitSlice_le_quarticSmoothing {α : ℕ} (hα : α < A) {μ : ℝ} 
   by_cases hex : ∃ i < g.K, r α * μ ∈ g.encodedInput i
   swap
   · push Not at hex
-    simp only [grid_indicator_sum_eq_zero g _ hex, Finset.sum_const_zero]
+    simp only [grid_indicator_sum_eq_zero g _ hex, sum_const_zero]
     exact hC
   obtain ⟨i, hi, hxi⟩ := hex
   simp only [grid_indicator_sum_eq_of_mem g _ hi hxi]
@@ -694,9 +685,6 @@ theorem sum_initialTileLevel_le_quarticWeight : ∑ a ∈ range A, (initialStepB
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 open MeasureTheory
 open scoped NNReal BigOperators
 noncomputable section
@@ -740,7 +728,7 @@ theorem eight_mul_m_mul_wd_le_sq (hR : PrimeWindowRegime κ ω g L m h k Y ℓ S
     8 * ((m : ℝ) * wd) ≤ (m : ℝ) ^ 2 * wd := by
   nlinarith [hR.m_ge, mul_pos (by linarith [hR.m_ge] : (0:ℝ) < m) hR.widthParam_pos]
 
-open Real in
+open Real IsScaledIntegral in
 /-- Constructs tiled step-extension data from exponential endpoint bounds in a scaled analytic regime. -/
 theorem tiled_extension_data_of_exp_bounds (hR : PrimeWindowRegime κ ω g L m h k Y ℓ S G wd) {iA tileEnd : ℕ → ℕ}
     (hE : ∀ α < 2 ^ h, iA α ≤ tileEnd α ∧ tileEnd α ≤ g.K ∧
@@ -778,7 +766,7 @@ theorem tiled_extension_data_of_exp_bounds (hR : PrimeWindowRegime κ ω g L m h
       by_contra! hi
       have := g.log_step_pos
       have := g.base_scale_pos
-      have : g.β * exp (iA α * g.η) ≤ g.gridEndpoint L := by unfold IsScaledIntegral.gridEndpoint IsScaledIntegral.gridRatioPower; gcongr
+      have : g.β * exp (iA α * g.η) ≤ g.gridEndpoint L := by unfold gridEndpoint gridRatioPower; gcongr
       linarith [hR.eight_mul_stepCutoff_le_m_mul_wd, stepCutoff_pos g L]
     lower_scale_ratio_ge α hα := by
       rw [div_le_div_iff₀ (by positivity) (by nlinarith [(hr α hα).1])]
@@ -827,9 +815,6 @@ theorem four_mul_twoHundred_ell_pow_le {ℓ : ℝ} {κ' κ c : ℕ} (hℓ : 200 
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 noncomputable section
 namespace ShuktaAnalysis.TwoStageScaleEstimates
 open NNReal Real Finset PrimeWeightDistribution
@@ -972,9 +957,6 @@ theorem boxLift_lambda_and_error_bounds {T β Λ : ℝ} {ch cS N : ℕ} (hT : 10
 
 end ShuktaAnalysis.TwoStageScaleEstimates
 end
-end
-@[expose] public section
-
 open scoped NNReal BigOperators
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.MetricCone
@@ -995,7 +977,7 @@ theorem factor_mul_pow_bounds_of_large_exp {T β B τ baseFactorW X : ℝ} {ch c
   have ht : T ≤ β * T := by nlinarith
   have hb : β ≤ β * T := by nlinarith
   have h : 1 ≤ β * T := by linarith
-  have hx : 0 ≤ X := le_trans (by positivity) hScaledPowerMono
+  have hx := le_trans (by positivity) hScaledPowerMono
   grw [← hτ, min_mul_of_nonneg _ _ hx, le_min_iff, ← hScaledPowerMono]
   and_intros
   · grw [← pow_le_pow_right₀ h (show 3 * cS ≤ E by omega), pow_mul, mul_pow β T 3]
@@ -1022,7 +1004,7 @@ open Shukta Shukta.DigitFiltrations Shukta.MetricCone
 
 variable {K : Type} [Field K] (W : FilteredSubspaceSystem K)
 
-open Real Set Fintype in
+open Real Set Fintype DigitProbabilityLemmas in
 /-- Bounds the distance between two local partition filtrations by twice the Fano bound on disagreement probability. -/
 theorem dist_partitionFiltration2_le_two_fano {Γ} [Fintype Γ] {Z Z' : DigitSampleSpace → Γ} (h : Loc Z) (h' : Loc Z') {τ T}
     (hτ : uniformEventProb (fun ω ↦ Z ω ≠ Z' ω) ≤ τ) (hτ2 : τ ≤ 1 / 2) (hT : log (card Γ) ≤ T) :
@@ -1031,7 +1013,7 @@ theorem dist_partitionFiltration2_le_two_fano {Γ} [Fintype Γ] {Z Z' : DigitSam
     (ncard_le_card _).trans_eq Nat.card_eq_fintype_card
   have e : ∀ {A B : DigitSampleSpace → Γ}, Loc A → Loc B → uniformEventProb (fun ω ↦ A ω ≠ B ω) ≤ τ →
       H (commonRefinement A B) - H B ≤ binEntropy τ + τ * T := fun {A B} hA hB hAB ↦ by
-    have h0 : 0 ≤ uniformEventProb (fun ω ↦ A ω ≠ B ω) := DigitProbabilityLemmas.uniform_event_prob_nonneg _
+    have h0 : 0 ≤ uniformEventProb (fun ω ↦ A ω ≠ B ω) := uniform_event_prob_nonneg _
     linarith [joint_sub_entropy_le_error_bound hA hB (hc A), binEntropy_strictMonoOn.monotoneOn ⟨h0, by linarith⟩ ⟨h0.trans hAB, by linarith⟩ hAB,
       mul_le_mul hAB hT (log_natCast_nonneg _) (h0.trans hAB)]
   have hs :=
@@ -1039,7 +1021,7 @@ theorem dist_partitionFiltration2_le_two_fano {Γ} [Fintype Γ] {Z Z' : DigitSam
       (entropy_le_of_fiber_imp (h'.commonRefinement h) fun _ _ e ↦ congrArg Prod.swap e)
   refine (dist_partition_le_joint_entropy h h').trans ?_
   rw [two_mul]
-  exact add_le_add (sqrt_le_sqrt (e h h' hτ)) (sqrt_le_sqrt (hs ▸ e h' h ((DigitProbabilityLemmas.fin_prob_congr fun _ ↦ ne_comm).trans_le hτ)))
+  exact add_le_add (sqrt_le_sqrt (e h h' hτ)) (sqrt_le_sqrt (hs ▸ e h' h ((fin_prob_congr fun _ ↦ ne_comm).trans_le hτ)))
 
 section Box
 
@@ -1092,10 +1074,11 @@ theorem partitionFiltration2_pi_eq_finset_box {I : ι → Finset RichIndex} (hRe
 open Finset in
 theorem loc_pi_of_forall_loc (hL : ∀ j, Loc (Z j)) : Loc fun ω j ↦ Z j ω := Loc.indexedSubspaceProduct hL
 
+open List in
 theorem levelSliceRel_spliceConfig (c : Core W) (hL : ∀ j, Loc (Z j)) t : c.levelSliceRel (spliceConfig c.W' Z t) = spliceConfig W Z t := by
   unfold spliceConfig finsetBoxFold
   induction (Finset.univ : Finset ι).toList <;>
-    simp_all only [List.map_nil, List.map_cons, List.foldr_nil, List.foldr_cons, c.core_map_zero,
+    simp_all only [map_nil, map_cons, foldr_nil, foldr_cons, c.core_map_zero,
       c.core_map_box, c.core_map_smul, c.core_map_partitionFiltration (hL _)]
 
 /-- Constructs a flat subcone in the core filtration space containing all partition filtrations of an independent family. -/
@@ -1261,11 +1244,11 @@ theorem centered_lift_dist_le_cone_dist {y y' x x' : ValuedFiltration 𝔏} (hy 
   exact (abs_sub_le _ _ _).trans (add_le_add ((abs_lift_pairing_error_le v hy (dz v x) (dz v x')).trans
     (mul_le_mul_of_nonneg_left (v.dist_place_map_le x x') (radial_norm_nonneg y))) h)
 
-open Real in
-private theorem gap {x u : ValuedFiltration 𝔏} (hx : x.slopeMoment = 0) (hu : u.slopeMoment = 0) {s : ℝ} (hs' : s ∈ Set.Ioo 0 1) :
+open Real Set in
+private theorem gap {x u : ValuedFiltration 𝔏} (hx : x.slopeMoment = 0) (hu : u.slopeMoment = 0) {s : ℝ} (hs' : s ∈ Ioo 0 1) :
     dist (v.centeredFiltrationLift (x ⊞₂ u)) (geodesicInterpolate (v.centeredFiltrationLift x) (v.centeredFiltrationLift (s.toNNReal⁻¹ • u)) s) ≤
       s * radialNorm x + √(radialNorm x ^ 2 * s + 2 * integratedDegreeDefect v u x) := by
-  have hs := Set.Ioo_subset_Icc_self hs'
+  have hs := Ioo_subset_Icc_self hs'
   obtain ⟨hs0, hs1⟩ := hs'
   have ht : ((s.toNNReal⁻¹ : ℝ≥0) : ℝ) * s = 1 := by rw [NNReal.coe_inv, coe_toNNReal _ hs0.le, inv_mul_cancel₀ hs0.ne']
   have ht' := mul_inv_cancel₀ (toNNReal_pos.2 hs0).ne'
@@ -1327,7 +1310,7 @@ private theorem centered_lift_ray_pairing_bound {x y : ValuedFiltration 𝔏}
   rw [h, ← dist_geodesic_interpolate_right x y ht]
   exact v.dist_place_map_le ..
 
-open ShiftedLatticeFiltration in
+open ShiftedLatticeFiltration ValuedFiltration in
 theorem centered_lift_pairing_of_ray_bounds {y u : ValuedFiltration 𝔏} (hy : y.slopeMoment = 0) (hu : u.slopeMoment = 0)
     (hiso : ∀ t : ℝ≥0, dist (v.centeredFiltrationLift (t • y)) (v.centeredFiltrationLift (t • u)) = t * dist y u) {n : v.T.toShiftedLatticeSystem.X}
     (hn : v.integerMatrixDegreeDefect n = 0) : v.b y n + v.b u n ≤ v.b (y ⊞₂ u) n := by
@@ -1344,9 +1327,9 @@ theorem centered_lift_pairing_of_ray_bounds {y u : ValuedFiltration 𝔏} (hy : 
   have h := dist_sq_geodesic_interpolate_le (v.centeredFiltrationLift ((t * 2) • y))
     (v.centeredFiltrationLift ((t * 2) • u)) n half_rD
   rw [← hm, hiso] at h
-  have hw : (y ⊞₂ u).slopeMoment = 0 := by simp [ValuedFiltration.slope_moment_box_add, hy, hu]
+  have hw : (y ⊞₂ u).slopeMoment = 0 := by simp [slope_moment_box_add, hy, hu]
   simp only [busemannQuotient, zero_mul, zero_smul', v.centered_filtration_lift_zero, smul_smul,
-    dist_comm o, v.dist_centered_lift_origin, ValuedFiltration.centered_filtration_smul, radial_norm_smul,
+    dist_comm o, v.dist_centered_lift_origin, centered_filtration_smul, radial_norm_smul,
     center_eq_self_of_slope_moment_zero, hy, hu, hw, ← add_div, mul_div_assoc']
   apply div_le_div_of_nonneg_right _ (by positivity)
   simp only [mul_pow, radial_norm_sq_box]
@@ -1586,7 +1569,7 @@ theorem uniformEventProb_not {A} (hA : Loc A) : uniformEventProb (fun ω ↦ ¬ 
   simpa [uniformEventProb] using! MeasureTheory.measureReal_compl (μ := digitProductMeasure)
     (DigitProbabilityLemmas.measurable_set_of_local_event hA)
 
-open DigitProbabilityLemmas Nat Finset Fintype in
+open DigitProbabilityLemmas Nat Finset Fintype Prod in
 /-- Constructs a uniform coupling measurable with respect to an independent pair (T, R) preserving a mismatch probability bound. -/
 theorem exists_coupled_uniform_approx {Γ₁ Γ} [Fintype Γ₁] [Fintype Γ] [AddCommGroup Γ] {T : DigitSampleSpace → Γ₁} {R : DigitSampleSpace → Γ}
     (hT : IsLocallyUniform T) (hR : IsLocallyUniform R) (hi : Indep T R) (κ : Γ₁ → Γ) {E' : DigitSampleSpace → Γ} (hE : IsLocallyUniform E') {τ}
@@ -1594,11 +1577,11 @@ theorem exists_coupled_uniform_approx {Γ₁ Γ} [Fintype Γ₁] [Fintype Γ] [A
     ∃ (E'' : DigitSampleSpace → Γ) (Z : DigitSampleSpace → Γ₁), IsLocallyUniform (commonRefinement E'' Z) ∧ IsDeterminedBy (commonRefinement E'' Z) (commonRefinement T R) ∧
       IsDeterminedBy (commonRefinement T R) (commonRefinement E'' Z) ∧ uniformEventProb (fun ω ↦ E'' ω ≠ κ (T ω)) ≤ τ := by
   classical
-  obtain ⟨g, hg⟩ := exists_equiv_maximal_fiber_overlap (fun p : Γ₁ × Γ ↦ κ p.1) (Prod.snd : Γ₁ × Γ → Γ)
+  obtain ⟨g, hg⟩ := exists_equiv_maximal_fiber_overlap (fun p : Γ₁ × Γ ↦ κ p.1) (snd : Γ₁ × Γ → Γ)
   have ht := locally_uniform_pair_iff.mpr ⟨hT, hR, hi⟩
   refine ⟨fun ω ↦ (g (T ω, R ω)).2, fun ω ↦ (g (T ω, R ω)).1,
-    locally_uniform_comp_equiv ht (g.trans (Equiv.prodComm ..)), fun _ _ h ↦ congrArg (Prod.swap ∘ g) h,
-    fun _ _ h ↦ g.injective (congrArg Prod.swap h), ?_⟩
+    locally_uniform_comp_equiv ht (g.trans (Equiv.prodComm ..)), fun _ _ h ↦ congrArg (swap ∘ g) h,
+    fun _ _ h ↦ g.injective (congrArg swap h), ?_⟩
   have hA : Loc (fun ω ↦ E' ω = κ (T ω)) := (hE.1.commonRefinement hT.1).comp (fun p ↦ p.1 = κ p.2)
   have hB : Loc (fun ω ↦ (g (T ω, R ω)).2 = κ (T ω)) := ht.1.comp fun p ↦ (g p).2 = κ p.1
   rw [uniformEventProb_not hA] at hτ
@@ -1631,7 +1614,7 @@ open MetricCone Shukta.PolynomialFiltrations
 
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {k : ℕ}
 
-open Fin in
+open Fin FiniteGradedFamilyFiltration in
 /-- Lower-bounds the projective node pairing by half the squared-norm increment minus the squared norm of the added node. -/
 theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D' : DivisorFiltrationData M (k + 1)) (hg : ∀ v : Fin k, D'.g v.castSucc = D.g v)
     (hz : ∀ v : Fin k, D'.z v.castSucc = D.z v) (hR : ∀ v : Fin k, D'.R v.castSucc = D.R v)
@@ -1665,11 +1648,11 @@ theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D
   have hElementBoundOrMem : nd (last k) ∈ N := by grind
   unfold CompletedFamilyFiltration.divisorDegree at hConvDiffIneq
   rw [hD0, sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib, Finset.sum_eq_single_of_mem _ hElementBoundOrMem, Finset.sum_eq_single_of_mem _ hElementBoundOrMem,
-    show z0 (nd (last k)) = 0 from if_pos rfl, ← hz', CompletedFamilyFiltration.completed_filtration_pairing_zero, sub_zero, FiniteGradedFamilyFiltration.pairing_to_completed_filtration,
-    ← cone_pairing_self, ← cone_pairing_self, FiniteGradedFamilyFiltration.inner_to_completed_filtration, FiniteGradedFamilyFiltration.inner_to_completed_filtration,
-    FiniteGradedFamilyFiltration.generic_self_pairing_eq_fiber_norm_sq _ hp, FiniteGradedFamilyFiltration.generic_self_pairing_eq_fiber_norm_sq _ hp, dist_comm (0 : M.F)] at hConvDiffIneq
-  · rw [← FiniteGradedFamilyFiltration.slope_pairing_eq_at_cutoff (D'.det _) D.divisorFiltration (D'.int _)]
-    simp [FiniteGradedFamilyFiltration.asymptoticJetPairing, radialNorm, SaturatedGradedFamily.slope_pairing_eq_of_row_smul (by simp [projective_chart_det_eq_one]) _ (D'.det _)
+    show z0 (nd (last k)) = 0 from if_pos rfl, ← hz', CompletedFamilyFiltration.completed_filtration_pairing_zero, sub_zero, pairing_to_completed_filtration,
+    ← cone_pairing_self, ← cone_pairing_self, inner_to_completed_filtration, inner_to_completed_filtration,
+    generic_self_pairing_eq_fiber_norm_sq _ hp, generic_self_pairing_eq_fiber_norm_sq _ hp, dist_comm (0 : M.F)] at hConvDiffIneq
+  · rw [← slope_pairing_eq_at_cutoff (D'.det _) D.divisorFiltration (D'.int _)]
+    simp [asymptoticJetPairing, radialNorm, SaturatedGradedFamily.slope_pairing_eq_of_row_smul (by simp [projective_chart_det_eq_one]) _ (D'.det _)
         (FiltrationDegreeObjectives.exists_smul_first_row_of_point_root D' (hExtKernelZero (last k))).choose_spec] at hConvDiffIneq ⊢
     linarith
   all_goals intro s _ hs
@@ -1702,16 +1685,16 @@ def scaledNodalPoly (P q : ℕ) : Polynomial ℤ := ∏ j ∈ Finset.range q, (X
 
 def signedBinomWeight (q i : ℕ) : ℤ := (-1) ^ (q - 1 - i) * ((q - 1).choose i : ℤ)
 
-open Finset in
+open Finset Nat in
 theorem prod_erase_range_sub_eq_factorial (i n : ℕ) :
     (∏ j ∈ (range (i + n + 1)).erase i, ((i : ℤ) - j)) * (-1) ^ n = i.factorial * n.factorial := by
   induction n with
   | zero =>
     have h : ∏ j ∈ range i, ((i : ℤ) - j) = i.factorial := by
-      induction i <;> simp [prod_range_succ', Nat.factorial_succ, *, mul_comm]
+      induction i <;> simp [prod_range_succ', factorial_succ, *, mul_comm]
     simp [range_add_one, h]
   | succ n ih =>
-    rw [← add_assoc, range_add_one, erase_insert_of_ne (by omega), prod_insert (by simp), Nat.factorial_succ]
+    rw [← add_assoc, range_add_one, erase_insert_of_ne (by omega), prod_insert (by simp), factorial_succ]
     grind
 
 open Finset in
@@ -1753,7 +1736,7 @@ theorem trunc_mul_unipotent_sym_eq_coeff (v : ℤ) {q e : ℕ} (i : Fin q) (j : 
       omega
     grind
 
-open Matrix in
+open Matrix Finset in
 /-- Factors the arithmetic-progression Vandermonde matrix over Z with controlled P-adic determinant valuation and explicit reduction mod P. -/
 theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) {q : ℕ} (hq : 1 ≤ q) (e : ℕ) :
     ∃ (reducedVandermonde : Matrix (Fin q) (Fin e) ℤ) (V L : Matrix (Fin q) (Fin q) ℤ),
@@ -1763,7 +1746,7 @@ theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) 
   have := Fact.mk hP
   have hMinRatioMono : (scaledNodalPoly P q).Monic := monic_prod_of_monic _ _ fun j _ ↦ monic_X_sub_C _
   have hNodalNatDegree : (scaledNodalPoly P q).natDegree = q := by
-    rw [scaledNodalPoly, natDegree_finsetProd_X_sub_C_eq_card, Finset.card_range]
+    rw [scaledNodalPoly, natDegree_finsetProd_X_sub_C_eq_card, card_range]
   have hr (j : ℕ) : ((X + C v) ^ j %ₘ scaledNodalPoly P q).natDegree < q :=
     (natDegree_modByMonic_lt _ hMinRatioMono fun h ↦ by aesop).trans_eq hNodalNatDegree
   refine ⟨of fun i j ↦ ((X + C v) ^ (j : ℕ) %ₘ scaledNodalPoly P q).coeff i,
@@ -1773,8 +1756,8 @@ theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) 
     have h : eval ((P : ℤ) * i) ((X + C v) ^ (j : ℕ) %ₘ scaledNodalPoly P q) = eval ((P : ℤ) * i) ((X + C v) ^ (j : ℕ)) :=
       eval₂_modByMonic_eq_self_of_root (by
         rw [scaledNodalPoly, eval₂_finset_prod]
-        exact Finset.prod_eq_zero (Finset.mem_range.2 i.2) (by simp))
-    rw [eval_eq_sum_range' (hr j), Finset.sum_range] at h
+        exact prod_eq_zero (mem_range.2 i.2) (by simp))
+    rw [eval_eq_sum_range' (hr j), sum_range] at h
     simpa [mul_apply, arithProgVandermonde, mul_comm, add_comm] using h.symm
   · ext k m
     have h := congrArg (coeff · k) (scaled_monomial_lagrange_expansion P hP.ne_zero m.2)
@@ -1942,16 +1925,16 @@ theorem IsScaledIntegral.scaled_grid_endpoint_succ (g : IsScaledIntegral) (i : �
   rw [mul_assoc, ← exp_add]
   ring_nf
 
-open Finset in
+open Finset Set in
 
 /-- The truncated pairing integral is bounded by the grid pairing sum plus the accumulated mesh error. -/
 theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S : StepBoxUnion g) {hi s : ℝ} {P : ℕ} (hs : 0 ≤ s)
     (hφ1 : ∀ i, S.φ i = 1) (hhi : 0 ≤ hi) {c d : ℝ} (hc : 4 * hi / P ≤ c) {φ : ℝ → ℝ}
-    (hφ : ∀ μ ∈ Set.Ioc c d, min (S.centeredRankIntegrand μ * μ) s / μ = φ μ) :
-    (∫ μ in Set.Ioc c d, φ μ) - 2 * g.η * s * (g.K * g.η) ≤ S.valuationFiltrationPairingSum hi s P := by
+    (hφ : ∀ μ ∈ Ioc c d, min (S.centeredRankIntegrand μ * μ) s / μ = φ μ) :
+    (∫ μ in Ioc c d, φ μ) - 2 * g.η * s * (g.K * g.η) ≤ S.valuationFiltrationPairingSum hi s P := by
   have hint (i : ℕ) :
       IntegrableOn (fun μ : ℝ ↦ min ((S.f i : ℝ) * μ) s / μ) (g.encodedInput i) := by
-    refine (ContinuousOn.integrableOn_Icc ?_).mono_set Set.Ioc_subset_Icc_self
+    refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioc_subset_Icc_self
     exact ContinuousOn.div ((continuous_const.mul continuous_id).min continuous_const).continuousOn
       continuousOn_id fun x hx ↦ ((mul_pos g.base_scale_pos (Real.exp_pos _)).trans_le hx.1).ne'
   have he (μ : ℝ) :
@@ -1960,8 +1943,8 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
     by_cases h : ∃ i < g.K, μ ∈ g.encodedInput i
     · obtain ⟨i₀, hi₀, hμ⟩ := h
       rw [sum_eq_single_of_mem i₀ (mem_range.2 hi₀) fun i _ hi ↦ by
-        simp [Set.indicator_of_notMem fun h ↦ hi (StepGadgetThresholdLemmas.scaleBin_index_eq_of_mem h hμ)]]
-      simp [S.eq_on_cell hi₀ hμ, Set.indicator_of_mem hμ]
+        simp [indicator_of_notMem fun h ↦ hi (StepGadgetThresholdLemmas.scaleBin_index_eq_of_mem h hμ)]]
+      simp [S.eq_on_cell hi₀ hμ, indicator_of_mem hμ]
     · push_neg at h
       rw [(S.eq_zero_off h).2, zero_mul, min_eq_left hs, zero_div]
       exact (sum_eq_zero fun i hi ↦ by simp_all).symm
@@ -1986,20 +1969,20 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
     refine (le_abs_self _).trans ?_
     rw [← Real.norm_eq_abs]
     refine (norm_setIntegral_le_of_norm_le_const (C := min ((S.f i : ℝ) * lo) s / lo)
-      ((measure_mono Set.inter_subset_left).trans_lt measure_Ioc_lt_top) ?_).trans ?_
+      ((measure_mono inter_subset_left).trans_lt measure_Ioc_lt_top) ?_).trans ?_
     · rintro μ ⟨⟨hm, -⟩, -⟩
       have hp := hlo.trans hm
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), ← min_div_div_right hp.le,
         ← min_div_div_right hlo.le, mul_div_cancel_right₀ _ hp.ne', mul_div_cancel_right₀ _ hlo.ne']
       gcongr
-    grw [measureReal_mono Set.inter_subset_left measure_Ioc_lt_top.ne, Real.volume_real_Ioc_of_le hle,
+    grw [measureReal_mono inter_subset_left measure_Ioc_lt_top.ne, Real.volume_real_Ioc_of_le hle,
       ← mul_sub_one, ← mul_assoc, div_mul_cancel₀ _ hlo.ne']
     have e := Real.exp_bound' hη.le (by linarith [g.log_step_le_one_fiftieth]) (n := 2) (by decide)
     norm_num [Finset.sum_range_succ] at e
     have : 0 ≤ min ((S.f i : ℝ) * lo) s := by positivity
     nlinarith [min_le_right ((S.f i : ℝ) * lo) s,
       mul_le_mul_of_nonneg_left (min_le_right ((S.f i : ℝ) * lo) s) (sq_nonneg g.η)]
-  · have : g.encodedInput i ∩ Set.Ioc c d = ∅ := Set.eq_empty_iff_forall_notMem.2 fun μ ⟨⟨_, hμ⟩, hμ'⟩ ↦ by
+  · have : g.encodedInput i ∩ Ioc c d = ∅ := eq_empty_iff_forall_notMem.2 fun μ ⟨⟨_, hμ⟩, hμ'⟩ ↦ by
       rw [g.scaled_grid_endpoint_succ i] at hμ
       have h3 : 0 ≤ 3 * hi / P := by positivity
       have : 3 * hi / P * (4 / 3) = 4 * hi / P := by ring
@@ -2009,16 +1992,16 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
 private theorem grid_base_lt_of_mem_cell {g : IsScaledIntegral} {i : ℕ} {μ : ℝ} (hμ : μ ∈ g.encodedInput i) : g.β < μ :=
   (le_mul_of_one_le_right g.base_scale_pos.le (Real.one_le_exp (mul_nonneg (Nat.cast_nonneg i) g.log_step_pos.le))).trans_lt hμ.1
 
-open Real in
+open Real Set in
 private theorem exists_mem_exponential_grid_cell (g : IsScaledIntegral) {a b : ℕ} {μ : ℝ} (h1 : g.β * exp (a * g.η) < μ)
     (h2 : μ ≤ g.β * exp (b * g.η)) : ∃ i, a ≤ i ∧ i < b ∧ μ ∈ g.encodedInput i := by
   have := g.base_scale_pos
   have := g.log_step_pos
   have h : a ≤ b := le_of_not_gt fun h ↦ (h1.trans_le h2).not_ge (by gcongr)
   have e := TiledWindowSupport.sum_grid_cell_indicator_eq_Ioc g h μ
-  rw [Set.indicator_of_mem (Set.mem_Ioc.2 ⟨h1, h2⟩)] at e
+  rw [indicator_of_mem (mem_Ioc.2 ⟨h1, h2⟩)] at e
   by_contra! hn
-  rw [Finset.sum_eq_zero fun i hi ↦ Set.indicator_of_notMem
+  rw [Finset.sum_eq_zero fun i hi ↦ indicator_of_notMem
     (hn i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2) _] at e
   exact zero_ne_one e
 
@@ -2033,32 +2016,33 @@ private theorem EquivariantLimitData.limit_threshold_eq_on_grid_cell {g : IsScal
   · rw [grid_indicator_sum_eq_zero g _ (fun i hi h ↦ hj (StepGadgetThresholdLemmas.scaleBin_index_eq_of_mem h hμ ▸ hi)),
       t.zero j (by omega), Nat.cast_zero]
 
+open Real in
 /-- Combines normalized depth estimates with valuation pairing bounds over a family of equivariant limits and a finite prime set. -/
 theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsScaledIntegral} {L : ℕ} (rankProfile : σ → EquivariantLimitData g L) (iA tileEnd : σ → ℕ)
     (hK : g.K ≤ 2 * L) (hL : ∀ α, L ≤ iA α ∧ iA α ≤ tileEnd α ∧ tileEnd α ≤ g.K)
     (h1 : ∀ α i, iA α ≤ i → i < tileEnd α → (rankProfile α).rankProfile i = 1) (h0 : ∀ α i, tileEnd α ≤ i → (rankProfile α).rankProfile i = 0)
     {r : σ → ℝ} {F : σ → ℝ → ℝ} {m c M j₀ vr w a idxType B top ϑ : ℝ}
     (hD : ∀ α, DepthProfileBounds (r α) (rankProfile α).n (F α) (rankProfile α).limitRankIntegrand m c M j₀ vr a top)
-    (hCoordinateRealization : vr = Real.exp (L * g.η)) (hBeyondThreshold : j₀ = g.β * vr) (hH : ∀ α, r α * a = g.β * Real.exp (tileEnd α * g.η))
+    (hCoordinateRealization : vr = exp (L * g.η)) (hBeyondThreshold : j₀ = g.β * vr) (hH : ∀ α, r α * a = g.β * exp (tileEnd α * g.η))
     (hw : 0 < w) (hm : 0 < m) (ha : a = m ^ 2 * w) (hKappaSubLe : 0 ≤ idxType) (hIndexTimesStartDivWidthLe : idxType * j₀ / w ≤ 1) (hB : 0 ≤ B)
     (hF : ∀ μ, 2 * j₀ ≤ μ → (∑ α, r α) * idxType * quarticSmoothingKernel (μ / w) - Fintype.card σ * B ≤
       ∑ α, r α * F α (r α * μ))
     (ht : ∀ μ, 2 * j₀ ≤ μ → ∑ α, r α * (rankProfile α).limitRankIntegrand (r α * μ) ≤
       (∑ α, r α) * idxType * quarticSmoothingKernel (μ / w) + Fintype.card σ * B)
     (hn : ∑ α, r α * ((rankProfile α).n : ℝ) ≤ 4 * (∑ α, r α) * idxType + Fintype.card σ * B)
-    (Ps : Finset Nat.Primes) (hP : ∀ P ∈ Ps, ∀ α, 4 * (r α * a) / (P : ℕ) ≤ g.β * Real.exp (iA α * g.η))
+    (Ps : Finset Nat.Primes) (hP : ∀ P ∈ Ps, ∀ α, 4 * (r α * a) / (P : ℕ) ≤ g.β * exp (iA α * g.η))
     (hStepNonneg : 0 ≤ ϑ) (s : σ → Nat.Primes → ℝ)
     (hs : ∀ α, ∀ P ∈ Ps, s α P = depth (F α) (rankProfile α).limitRankIntegrand j₀ vr (r α * a / (P : ℕ)) ∨
       (s α P = 0 ∧ depth (F α) (rankProfile α).limitRankIntegrand j₀ vr (r α * a / (P : ℕ)) ≤ ϑ)) :
-    (∑ α, r α) * idxType * a * ∑ P ∈ Ps, Real.log (P : ℕ) *
+    (∑ α, r α) * idxType * a * ∑ P ∈ Ps, log (P : ℕ) *
         (integratedQuarticKernel (m ^ 2 / (P : ℕ)) / m ^ 2 -
           integratedQuarticKernel (vr * m ^ 2 / (P : ℕ)) / (vr * m ^ 2)) -
-      ∑ P ∈ Ps, Real.log (P : ℕ) * (∑ α, (4 * (rankProfile α).n * (g.β * Real.exp (iA α * g.η)) / (P : ℕ) +
-          ϑ * Real.log (r α * a / g.β) + 4 * g.η * s α P * (g.K * g.η)) +
+      ∑ P ∈ Ps, log (P : ℕ) * (∑ α, (4 * (rankProfile α).n * (g.β * exp (iA α * g.η)) / (P : ℕ) +
+          ϑ * log (r α * a / g.β) + 4 * g.η * s α P * (g.K * g.η)) +
         Fintype.card σ * (2 * B + 100) * a / (P : ℕ)) ≤
-    ∑ P ∈ Ps, Real.log (P : ℕ) * ∑ α, ((g.intervalBlockBox (iA α) (tileEnd α)).valuationFiltrationPairingSum (r α * a) (s α P) (P : ℕ) +
-      ((rankProfile α).rankDropPrefixBox (iA α)).valuationFiltrationPairingSum (g.β * Real.exp (iA α * g.η)) (s α P) (P : ℕ) -
-      s α P * Real.log (P : ℕ)) := by
+    ∑ P ∈ Ps, log (P : ℕ) * ∑ α, ((g.intervalBlockBox (iA α) (tileEnd α)).valuationFiltrationPairingSum (r α * a) (s α P) (P : ℕ) +
+      ((rankProfile α).rankDropPrefixBox (iA α)).valuationFiltrationPairingSum (g.β * exp (iA α * g.η)) (s α P) (P : ℕ) -
+      s α P * log (P : ℕ)) := by
   rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
   gcongr with P hPs
   rw [mul_left_comm, ← mul_sub]
@@ -2088,7 +2072,7 @@ theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsSc
   let b := B.centeredRankIntegrand
   let t := T.centeredRankIntegrand
   let f μ := b μ + t μ
-  let E (i : ℕ) := g.β * Real.exp (i * g.η)
+  let E (i : ℕ) := g.β * exp (i * g.η)
   let x := E iA
   let H := r * a
   let D := depth F rankProfile.limitRankIntegrand j₀ vr
@@ -2143,17 +2127,17 @@ theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsSc
     by_cases h : μ ≤ g.β
     · rw [limit (h.trans (e0 ▸ em (Nat.zero_le L))), limit (show vr * μ ≤ E L by
         rw [hCoordinateRealization]
-        simpa only [E, mul_comm g.β] using mul_le_mul_of_nonneg_left h (Real.exp_nonneg (L * g.η))), sub_self]
+        simpa only [E, mul_comm g.β] using mul_le_mul_of_nonneg_left h (exp_nonneg (L * g.η))), sub_self]
       exact fn μ
     · obtain ⟨i, -, hi, hc⟩ := exists_mem_exponential_grid_cell g (a := 0)
         (by simp_all) (hm.2.trans_eq hH)
       obtain ⟨hb, ht⟩ := cell (hi.trans_le htA) hc
       change _ ≤ b μ + t μ
-      have hc' : Real.exp (L * g.η) * μ ∈ g.encodedInput (i + L) := by
+      have hc' : exp (L * g.η) * μ ∈ g.encodedInput (i + L) := by
         obtain ⟨hl, hu⟩ := hc
         rw [g.scaled_grid_endpoint_succ i] at hu
-        have := Real.exp_pos (L * g.η)
-        rw [IsScaledIntegral.encodedInput, g.scaled_grid_endpoint_succ (i + L), Nat.cast_add, add_mul, Real.exp_add]
+        have := exp_pos (L * g.η)
+        rw [IsScaledIntegral.encodedInput, g.scaled_grid_endpoint_succ (i + L), Nat.cast_add, add_mul, exp_add]
         exact ⟨by nlinarith, by nlinarith⟩
       rw [rankProfile.limit_threshold_eq_on_grid_cell hc, hCoordinateRealization,
         rankProfile.limit_threshold_eq_on_grid_cell hc', hb, ht]
@@ -2165,14 +2149,14 @@ theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsSc
         simp [h, hh, hi, h1 i hh hi, h0 (i + L) (by omega)]
   have main := depth_integral_le_truncated_integrals fn fb
     (B.measurable_centered_rank_integrand.add T.measurable_centered_rank_integrand)
-    (fun μ hm => by simp [f, off fun i _ hc => hm.not_gt (grid_base_lt_of_mem_cell hc)])
-    (fun μ hm => by grind)
+    (fun μ hm ↦ by simp [f, off fun i _ hc ↦ hm.not_gt (grid_base_lt_of_mem_cell hc)])
+    (fun μ hm ↦ by grind)
     (depth_monotoneOn_pos hD) db hβ
     (e0 ▸ (em (Nat.zero_le iA)).trans xH) hx xH (by exact_mod_cast hP)
     hSamplingBoxNormLtPrime hStepNonneg hs
-  have G₁ := B.truncated_integral_le_pairing_sum (P := P) hs0 (fun _ ↦ rfl) hx.le le_rfl (d := x) (φ := fun μ => min (μ * f μ) s / μ) fun μ hμ => by
+  have G₁ := B.truncated_integral_le_pairing_sum (P := P) hs0 (fun _ ↦ rfl) hx.le le_rfl (d := x) (φ := fun μ ↦ min (μ * f μ) s / μ) fun μ hμ ↦ by
     simp only [f, t0 μ hμ.2, add_zero, mul_comm μ (b μ), b]
-  have G₂ := T.truncated_integral_le_pairing_sum hs0 (fun _ ↦ rfl) hH0.le hSamplingBoxNormLtPrime (d := H) (φ := fun μ => min μ s / μ) fun μ hμ => by
+  have G₂ := T.truncated_integral_le_pairing_sum hs0 (fun _ ↦ rfl) hH0.le hSamplingBoxNormLtPrime (d := H) (φ := fun μ ↦ min μ s / μ) fun μ hμ ↦ by
     rw [show T.centeredRankIntegrand μ = 1 from (bt hμ).2, one_mul]
   linarith
 

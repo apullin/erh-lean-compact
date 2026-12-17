@@ -125,7 +125,7 @@ theorem exists_compatible_pairing_scales (a : ℕ) (ha : 20 ≤ a) (hc₁ : 4 * 
              weight_normalizer_ge_error_ratio := le_trans (pow_le_pow_left₀ (by positivity) (by
                rw [div_le_div_iff₀ (by positivity) (by positivity)]
                linarith [mul_le_mul_of_nonneg_left hK (by positivity : 0 ≤ sc.T * sc.G * (sc.T ^ a)⁻¹)]) 20) hΛ }
-  refine ⟨s, s₁, sU, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨⟨⟨le_rfl, hI⟩, hCA.1⟩, hCA⟩⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+  refine ⟨s, s₁, sU, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨⟨⟨le_rfl, hI⟩, hCA.1⟩, hCA⟩⟩, by and_intros <;> rfl,
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, mul_le_mul_of_nonneg_right h6 hu, ?_, s.log_G_div_e_le_scaleT⟩⟩
   dsimp only [s, sU]
   linarith [mul_le_mul_of_nonneg_right h6 hu, one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 100) hT]
@@ -184,7 +184,6 @@ theorem core_map_comparison (hH : HasStepDigitPatternLifts L) (a : ℕ) :
   have lift β b (q : ℕ) [NeZero q] (hb : IsBoundedDecreasingDigitProfile s.n b) (hs : D.g.IsLogGridStepProfile b) (hle : ∀ m μ, b m μ ≤ 1) (hl : D.N₀ ≤ q) (hu : q ≤ commonModulus) : Nonempty (w.HasApproximateProjectivePair s β q b) := by
     have hq : s.Y ^ s.n * (D.g.β * s.T) ^ (cH + 2) ≤ q := by
       rw [hY, hn]
-      have := zero_le_one.trans hY₀
       apply le_trans _ (D.aux_prime_product_lower_bound.trans (by exact_mod_cast hl))
       grw [hBase, ← pow_mul]
       gcongr 2
@@ -266,11 +265,8 @@ namespace ShuktaAnalysis.Field.PrimePowerResidueTower.LargeTowerDigitReductions.
 open Shukta Shukta.DigitFiltrations ShuktaAnalysis.Field.GaloisShuktaAnalysis
 
 theorem scale_tau_le_one (sc : DigitApproximationScales) : sc.τ ≤ 1 := by
-  have hT : 0 < sc.T := by linarith [sc.hundred_le_scale]
-  apply sc.mismatch_le_error_ratio_pow.trans
-  apply pow_le_one₀ (div_nonneg sc.entropy_drop_pos.le hT.le)
-  rw [div_le_one hT]
-  linarith [sc.errorParam_le_one_div_hundred, sc.hundred_le_scale]
+  have := sc.hundred_le_scale
+  exact sc.mismatch_le_error_ratio_pow.trans (pow_le_one₀ (div_nonneg sc.entropy_drop_pos.le (by linarith)) ((div_le_one (by linarith)).2 (by linarith [sc.errorParam_le_one_div_hundred])))
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower.LargeTowerDigitReductions.AuxiliaryConstraintCoordinates
 
@@ -292,7 +288,6 @@ theorem exists_indep_prime_power_digits {sc : DigitApproximationScales} {P}
   have hP0 : (0 : ℝ) ≤ P := Nat.cast_nonneg _
   have h := pow_le_pow_left₀ hP0 (sc.has_bounded_filtration_support P hPsc).2 sc.n
   have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
-  have hτ := sc.mismatch_tolerance_pos
   have hτ1 := PrimePowerResidueTower.LargeTowerDigitReductions.AuxiliaryConstraintCoordinates.scale_tau_le_one sc
   have hd' : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.one_le_card_basis_index
   have := pow_nonneg hP0 sc.n
@@ -331,28 +326,6 @@ open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field ShuktaAnalys
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (w : ShuktaAnalyticData L)
 
-open List in
-/-- A duplicate free list supported on two distinguished indices reduces to their conditional box convolution. -/
-theorem foldr_box_eq_box_of_support_pair {X ι : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] [DecidableEq ι] (u : ι → X) {a b}
-    (hab : a ≠ b) : ∀ l : List ι, l.Nodup → (∀ i ∈ l, i ≠ a → i ≠ b → u i = 0) →
-      (l.map u).foldr (· ⊞₂ ·) 0 = (if a ∈ l then u a else 0) ⊞₂ (if b ∈ l then u b else 0) := by
-  intro l
-  induction l with
-  | nil => simp
-  | cons i l ih =>
-    intro hnd hz
-    rw [nodup_cons] at hnd
-    rw [map_cons, foldr_cons, ih hnd.2 fun j hj ↦ hz j (mem_cons_of_mem _ hj)]
-    by_cases hia : i = a
-    · subst hia
-      simp [hnd.1, Ne.symm hab]
-    by_cases hib : i = b
-    · subst hib
-      simp only [hnd.1, hab, if_false, box_zero_right, mem_cons, true_or, false_or, if_true]
-      exact cone_box_comm _ _
-    rw [hz i mem_cons_self hia hib, box_zero_left]
-    simp [Ne.symm hia, Ne.symm hib]
-
 open Finset in
 /-- The special fiber sum of the combined profile equals the box convolution of the tile and limit filtrations. -/
 theorem special_fiber_sum_eq_tile_box_limit (P : Nat.Primes) (n : ℕ) (g : IsScaledIntegral) (σ : L ≃ₐ[ℚ] L) {Lp : ℕ} (rankProfile : EquivariantLimitData g Lp)
@@ -370,10 +343,10 @@ theorem special_fiber_sum_eq_tile_box_limit (P : Nat.Primes) (n : ℕ) (g : IsSc
     · dsimp only
       convert w.toRationalShuktaData.fiber_digit_filtration_weighted_sum P univ ![g.intervalBlockDigitProfile iA tileEnd, rankProfile.prefixRankDropProfile iA] 1
         (fun i _ ↦ by fin_cases i <;> simpa) (hE _) using 2
-      · rw [← IsScaledIntegral.interval_block_box_prefix_aggregate g htA, ← EquivariantLimitData.rank_drop_box_prefix_aggregate rankProfile hIndexLtGridTop]
+      · rw [← g.interval_block_box_prefix_aggregate htA, ← rankProfile.rank_drop_box_prefix_aggregate hIndexLtGridTop]
         funext m μ
         simp only [StepBoxUnion.prefixAggregate, galoisIndexedStepBoxes, IsScaledIntegral.intervalBlockBox, EquivariantLimitData.rankDropPrefixBox, if_true,
-          Fin.sum_univ_two, Pi.one_apply, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+          Fin.sum_univ_two, Pi.one_apply, one_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
         rw [← sum_add_distrib]
         refine sum_congr rfl fun i _ ↦ ?_
         by_cases h : i < iA
@@ -386,10 +359,9 @@ theorem special_fiber_sum_eq_tile_box_limit (P : Nat.Primes) (n : ℕ) (g : IsSc
       funext m μ
       simp [StepBoxUnion.prefixAggregate, galoisIndexedStepBoxes, h1]
   · unfold finsetBoxFold
-    rw [foldr_box_eq_box_of_support_pair _ (fun h ↦ hσ (congrArg Prod.snd h).symm : ((), (1 : L ≃ₐ[ℚ] L)) ≠ ((), σ)) _ (nodup_toList _)
-      fun i _ h1 h2 ↦ ?_]
+    rw [foldr_box_eq_pair_of_support_two _ (fun h ↦ hσ (congrArg Prod.snd h).symm : ((), (1 : L ≃ₐ[ℚ] L)) ≠ ((), σ)) (fun i h1 h2 ↦ ?_) _ (nodup_toList _)]
     · simp only [mem_toList, mem_univ, ite_true]
-      rw [← IsScaledIntegral.interval_block_box_prefix_aggregate g htA, ← EquivariantLimitData.rank_drop_box_prefix_aggregate rankProfile hIndexLtGridTop]
+      rw [← g.interval_block_box_prefix_aggregate htA, ← rankProfile.rank_drop_box_prefix_aggregate hIndexLtGridTop]
       congr 2 <;> funext m μ <;>
         simp [StepBoxUnion.prefixAggregate, galoisIndexedStepBoxes, IsScaledIntegral.intervalBlockBox, EquivariantLimitData.rankDropPrefixBox, hσ, Ne.symm hσ]
     · have ha : i.2 ≠ 1 := fun h ↦ h1 (Prod.ext rfl h)
@@ -409,11 +381,8 @@ private theorem residue_family_coordinate {ν} [Fintype ν] {P : Nat.Primes} {n 
     {E : ν × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ n)} {V : ν → DigitSampleSpace → 𝓞 L}
     (hE : w.IsApproximateGaloisResidueFamily P n ε E V) i {q : ℕ}
     (Z : DigitSampleSpace → modularBasisCoordinates w.D q) (hV : V i.1 = w.liftBasisVariable 1 Z) :
-    w.IsApproximateUniformReduction P n ε (E i) (w.liftBasisVariable i.2 Z) := by
-  refine ⟨uniform_coordinate_of_joint_uniform hE.1 i, ?_⟩
-  have h := hE.2 i.1 i.2
-  rw [hV] at h
-  simpa only [← w.lift_basis_variable_eq_galois_smul] using h
+    w.IsApproximateUniformReduction P n ε (E i) (w.liftBasisVariable i.2 Z) :=
+  ⟨uniform_coordinate_of_joint_uniform hE.1 i, by simpa only [hV, ← w.lift_basis_variable_eq_galois_smul] using hE.2 i.1 i.2⟩
 
 open Real in
 /-- A special fiber decomposition into two terms yields approximate digit reductions for the box convolution of their lifts. -/
@@ -428,12 +397,10 @@ theorem digit_reduction_box_of_fiber_identity (sc : DigitApproximationScales) (�
     (Y : DigitSampleSpace → modularBasisCoordinates w.D q) (hY : IsLocallyUniform Y) :
     w.HasCenteredDigitBoxLift sc a (fun _ ↦ w.liftBasisVariable 1 Y) (J₁.Y Y ⊞₂ J₂.Y Y) := by
   have hT := sc.hundred_le_scale
-  have hTG := sc.scale_le_size_bound
   have hep := sc.entropy_drop_pos
   have he1 := sc.errorParam_le_one_div_hundred
   have hdc := w.card_basis_index_le_field_constant
   have hd1 : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.one_le_card_basis_index
-  have hc1 := hd1.trans hdc
   obtain ⟨S, hS⟩ : ∃ S : ℝ, S = ((2 : ℕ) : ℝ) * (G₀ + 2) := ⟨_, rfl⟩
   have hS2 : S = 2 * G₀ + 4 := by rw [hS]; push_cast; ring
   have hl0 : 0 ≤ log (2 * S / e₀) := log_nonneg (by rw [le_div_iff₀ he₀]; linarith)
@@ -473,8 +440,7 @@ theorem digit_reduction_box_of_fiber_identity (sc : DigitApproximationScales) (�
   rw [hx] at hBW hRL
   refine ⟨hx ▸ w.special_fiber_digit_sum_reindex Finset.univ u (fun i _ ↦ (hu0 i).1),
     ShuktaAnalyticData.HasNearbyRationalFiltration.mono w hBW (by linarith) hBG (by push_cast; linarith), ?_⟩
-  refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono (ω := sc.ω) (PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison (ω := sc.ω) (PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison (ω := sc.ω) (J₁.names Y hY) (J₂.names Y hY)) hRL)
-    (by linarith) ?_
+  refine (((J₁.names Y hY).exceptional_bound_of_comparison _ (J₂.names Y hY)).exceptional_bound_of_comparison _ hRL).mono _ (by linarith) ?_
   rintro P _ ⟨⟨h₁, h₂⟩, hm⟩ E hE
   convert_to dist (w.reducedSubspaceHom P (J₁.Y Y ⊞₂ J₂.Y Y))
       (w.toRationalShuktaData.specialFiberDigitFiltration P sc.n a₁ (E ((), 1)) ⊞₂ w.toRationalShuktaData.specialFiberDigitFiltration P sc.n a₂ (E ((), σ))) ≤ sc.e using 2
@@ -492,18 +458,15 @@ private theorem shrink_lift_tolerance {sc sc' : DigitApproximationScales} (hω :
   rw [hω, hn]
   exact J.mono w le_rfl le_rfl le_rfl hτ le_rfl
 
-open List in
 /-- An approximate projective pair supplies digit reductions for its evaluation on a uniform sample. -/
 theorem digit_reduction_of_projective_pair {sc : DigitApproximationScales} {β : L ≃ₐ[ℚ] L} {q : ℕ} [NeZero q] {a : ℕ → ℝ → ℝ≥0}
     (J : w.HasApproximateProjectivePair sc β q a) {X : DigitSampleSpace → modularBasisCoordinates w.D q} (hX : IsLocallyUniform X) :
     w.HasCenteredDigitBoxLift sc (singleAutomorphismProfile β fun _ : Unit ↦ a) (fun _ ↦ w.liftBasisVariable 1 X) (J.Y X) := by
   classical
   refine ⟨J.toDigitPatternLiftFamily.slopeMoment w hX, J.approx X hX, ?_⟩
-  refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono sc.ω (J.names X hX)
-    (sc.errorParam_le_one_div_hundred.trans (by norm_num)) fun P _ hP E hE ↦ ?_
+  refine (J.names X hX).mono _ (sc.errorParam_le_one_div_hundred.trans (by norm_num)) fun P _ hP E hE ↦ ?_
   change dist _ (w.toRationalShuktaData.assembleDigitBox P sc.n _ E) ≤ _
-  rw [w.productSpecialFiber_singleGalois_eq_box β P sc.n (b := fun _ : Unit ↦ a) (fun _ ↦ J.prefixAggregate) E hE.1, Finset.univ_unique]
-  simp only [finsetBoxFold, Finset.toList_singleton, map_cons, map_nil, foldr_cons, foldr_nil, box_zero_right]
+  rw [w.productSpecialFiber_singleGalois_eq_box β P sc.n (b := fun _ : Unit ↦ a) (fun _ ↦ J.prefixAggregate) E hE.1, Finset.univ_unique, finset_box_fold_singleton]
   exact hP _ (residue_family_coordinate w hE ((), β) X rfl)
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.CombinedDigitReductions
@@ -530,7 +493,7 @@ theorem equivariant_combined_evaluation (w : ShuktaAnalyticData L) {sc : DigitAp
   generalize (Finset.univ : Finset (L ≃ₐ[ℚ] L)).toList = l
   induction l with
   | nil => intro g E _; simp [digit_smul_zero]
-  | cons a l ih => simp only [List.map_cons, List.foldr_cons]; exact Eqv.box (J a).eqv ih
+  | cons a l ih => exact Eqv.box (J a).eqv ih
 
 /-- The pairing of a combined evaluation with a partition of its input is independent of the uniform sample chosen. -/
 theorem combined_pairing_eq_of_uniform (w : ShuktaAnalyticData L) {sc : DigitApproximationScales} {q : ℕ} [NeZero q] {a}
@@ -545,19 +508,15 @@ theorem combined_norm_le_card_mul_two_sqrt (w : ShuktaAnalyticData L) {sc : Digi
     (J : w.GaloisProjectiveLiftFamily sc q a) {X} (hX : IsLocallyUniform X) :
     radialNorm (w.boxGaloisLifts J X) ≤ (Fintype.card (L ≃ₐ[ℚ] L) : ℝ) * (2 * √sc.T) := by
   unfold ShuktaAnalyticData.boxGaloisLifts
-  refine (ZeroWeightPairingBounds.radial_norm_finset_box_le_sum w _ _).trans ?_
-  refine (sum_le_sum fun τ' _ ↦ ShuktaAnalyticData.HasApproximateProjectivePair.radial_norm_le_support_radius w (J τ') hX).trans ?_
+  refine (ZeroWeightPairingBounds.radial_norm_finset_box_le_sum w _ _).trans ((sum_le_sum fun τ' _ ↦ (J τ').radial_norm_le_support_radius w hX).trans ?_)
   rw [sum_const, card_univ, nsmul_eq_mul]
 
 /-- A mismatch probability at most the inverse fortieth power gives a Fano bound of twice the inverse tenth power. -/
 theorem fano_bound_le_two_inv_pow_ten {T x} (hT : 100 ≤ T) (hx0 : 0 ≤ x) (hx : x ≤ (T ^ 40)⁻¹) :
     fanoBound x (T ^ 20) ≤ 2 * (T ^ 10)⁻¹ := by
-  have h0 : 0 < T := by linarith
   refine FanoErrorBounds.fano_bound_le_two_mul_of_pow_four hx0 (by positivity) (hx.trans ?_) (by rwa [inv_pow, ← pow_mul]) ?_
   · rw [one_div]; exact inv_anti₀ two_pos ((by linarith : (2 : ℝ) ≤ T).trans (le_self_pow₀ (by linarith) (by norm_num)))
-  · calc x * T ^ 20 ≤ (T ^ 40)⁻¹ * T ^ 20 := mul_le_mul_of_nonneg_right hx (by positivity)
-      _ = (T ^ 20)⁻¹ := by field_simp
-      _ = ((T ^ 10)⁻¹) ^ 2 := by rw [inv_pow, ← pow_mul]
+  · exact (mul_le_mul_of_nonneg_right hx (by positivity)).trans_eq (by field_simp)
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.CombinedEvaluationBounds
 open MeasureTheory
@@ -570,23 +529,15 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {w : ShuktaAnalyt
 
 namespace IndependentDigitBoxes
 
-open ZMod in
-theorem cast_val_eq_cast_val_mod_of_dvd {m0 componentModulus q : ℕ} [NeZero componentModulus] (hd : m0 ∣ componentModulus) (x : ZMod q) :
-    ((x.val : ℕ) : ZMod m0) = ((((x.val : ZMod componentModulus)).val : ℕ) : ZMod m0) := by
-  rw [val_natCast]
-  conv_rhs => rw [← natCast_mod]
-  rw [Nat.mod_mod_of_dvd _ hd, natCast_mod]
-
 theorem truncated_outer_factors_through_prefix {D : Type} [Fintype D] {m0 M v₁ componentModulus q : ℕ} [NeZero componentModulus] (hA : componentModulus = m0 * M * v₁)
     (Y : DigitSampleSpace → modularBasisCoordinates D q) :
     IsDeterminedBy (fun o ↦ truncatedOuterDigits m0 M v₁ componentModulus (Y o)) (fun o ↦ lowerFrameTruncation componentModulus (Y o)) := by
   intro o o' h
-  have hd : m0 ∣ componentModulus := ⟨M * v₁, by rw [hA]; ring⟩
-  simp only [truncatedOuterDigits]
-  refine Prod.ext (funext fun j ↦ by simp only [h]) (funext fun j ↦ ?_)
-  show (((Y o j).val : ℕ) : ZMod m0) = (((Y o' j).val : ℕ) : ZMod m0)
-  rw [cast_val_eq_cast_val_mod_of_dvd hd (Y o j), cast_val_eq_cast_val_mod_of_dvd hd (Y o' j)]
-  exact congrArg (fun t : ZMod componentModulus ↦ ((t.val : ℕ) : ZMod m0)) (congrFun h j)
+  subst hA
+  refine Prod.ext (by simp only [truncatedOuterDigits, h]) (funext fun j ↦ ?_)
+  have := congrFun h j
+  simp only [truncatedOuterDigits, lowerFrameTruncation, ZMod.natCast_eq_natCast_iff'] at this ⊢
+  rw [← Nat.mod_mod_of_dvd _ ((Nat.dvd_mul_right m0 M).mul_right v₁), this, Nat.mod_mod_of_dvd _ ((Nat.dvd_mul_right m0 M).mul_right v₁)]
 
 end IndependentDigitBoxes
 
@@ -628,10 +579,8 @@ theorem dist_replicated_box_middle_eval_le (D : ReplicatedDigitPairingData w c c
     (pow_le_pow_right₀ hSummationOrLowerBound (by omega : 2 ≤ a)).trans (pow_le_pow_left₀ (by linarith) hBetaMulScaleGeOne a)
   have hScaleTLtLower : s.T < s.lo := by nlinarith
   have hlo : 1 < s.lo := by linarith
-  have hclo := lt_of_le_of_lt hc hScaleTLtLower
   have hm0 := w.uniform_field_degree_estimates.clearing_integer_le_constant
-  have hA : componentModulus α = w.m0 * D.M α * D.v₁ := by
-    rw [D.component_modulus_factorization α]; simp only [ReplicatedDigitPairingData.M, ReplicatedDigitPairingData.N₀]; ring
+  have hA := PrefixProbeFiltrations.component_modulus_eq_base_mul_M_mul_v D α
   have hq := D.full_modulus_eq_component_mul_tail α
   obtain ⟨hUniformPrefixDigits, hUniformTailDigits, hlt⟩ := locally_uniform_pair_iff.1 (uniform_prefix_tail_digits hA hq hY)
   obtain ⟨hUniformMiddleDigits, hUniformSplitOuter, hMiddleIndepSplitOuter⟩ := (locally_uniform_pair_iff (E := fun o ↦ middleDigits w.m0 (D.M α) (Y o))
@@ -682,11 +631,11 @@ theorem dist_replicated_box_middle_eval_le (D : ReplicatedDigitPairingData w c c
       split_ifs
       exacts [(JB α).le_one k μ, by simp]
     · rw [card_fun, ZMod.card, Nat.cast_pow, Real.log_pow]
-      have hl := Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne (D.v' α))) (Nat.cast_le.2 (Nat.le_of_dvd (Nat.pos_of_ne_zero (NeZero.ne _)) (Dvd.intro_left _ hq.symm)) : ((D.v' α : ℕ) : ℝ) ≤ commonModulus)
+      have hl := Real.log_le_log (by exact_mod_cast NeZero.pos (D.v' α)) (Nat.cast_le.2 (Nat.le_of_dvd (NeZero.pos _) (Dvd.intro_left _ hq.symm)) : ((D.v' α : ℕ) : ℝ) ≤ commonModulus)
       have hlq := (JB α).log_modulus_le_budget
       have hTopPowFourLeG := s.scale_le_size_bound
       have := mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg (card w.D))
-      push_cast at this ⊢
+      push_cast
       linarith
     · intro _
       rw [DigitProbabilityLemmas.digit_prob_eq_zero_of_false fun t ht ↦ ht (by
@@ -709,18 +658,18 @@ theorem dist_replicated_box_middle_eval_le (D : ReplicatedDigitPairingData w c c
     have h0 : 0 ≤ 50 * w.fieldConstant * sU.T * s.G := by positivity
     have hd2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (Nat.cast_nonneg _) (by linarith) 2 : (card w.D : ℝ) ^ 2 ≤ ((card w.D : ℝ) + 2) ^ 2) h0
     have h4 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) (by linarith) 2 : (2 : ℝ) ^ 2 ≤ ((card w.D : ℝ) + 2) ^ 2) h0
-    have hNewPrimeSupportValid : w.HasFiniteSupportBound sU.ω := by rw [hFiberCondition, ← hω]; exact (tileProjectivePair α).prime_support_in_coordinates
+    have hNewPrimeSupportValid : w.HasFiniteSupportBound sU.ω := hFiberCondition ▸ hω ▸ (tileProjectivePair α).prime_support_in_coordinates
     choose ζ hζ using fun τ₀ ↦ CombinedDigitReductions.shrink_lift_tolerance w hFiberCondition hn' hτ' (J α τ₀).toDigitPatternLiftFamily
-    have hx := ShuktaAnalyticData.near_minimizer_of_digit_lift_box_sum w (sc := sU) (ν := Unit) (ι := L ≃ₐ[ℚ] L) Finset.univ
+    have hx := w.near_minimizer_of_digit_lift_box_sum (sc := sU) (ν := Unit) (ι := L ≃ₐ[ℚ] L) Finset.univ
       (by rw [Finset.card_univ, w.card_basis_index_eq_finrank, ← IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card]) hd1 (fun τ₀ ↦ ((), τ₀)) (fun i _ j _ h ↦ congrArg Prod.snd h)
       (fun i ↦ (galoisIndexedStepBoxes D.σ (D.g.intervalBlockBox (D.iA α) (D.tileEnd α)) ((D.rankProfile α).rankDropPrefixBox (D.iA α)) i.2).prefixAggregate) (fun i h ↦ absurd rfl (h i.2 (Finset.mem_univ _)))
-      (fun i ↦ by rw [hn']; exact (J α i.2).prefixAggregate) ζ hNewPrimeSupportValid he0.le _ (fun _ _ ↦ hmid) (fun _ ↦ w.liftBasisVariable 1 fun o ↦ middleDigits w.m0 (D.M α) (Y o)) (fun _ _ ↦ rfl)
+      (fun i ↦ hn' ▸ (J α i.2).prefixAggregate) ζ hNewPrimeSupportValid he0.le _ (fun _ _ ↦ hmid) (fun _ ↦ w.liftBasisVariable 1 fun o ↦ middleDigits w.m0 (D.M α) (Y o)) (fun _ _ ↦ rfl)
       he0 hTotalErrorLeOne hBasisEmbeddingOrPos (by linarith) log_node_abs_le_sq (by linarith [Real.add_one_le_exp sU.T]) (by linarith)
     simp only [hζ] at hx
     have hA1 := h1 ▸ (tileProjectivePair α).prefixAggregate
     obtain ⟨J₀, hJ₀⟩ : ∃ J' : w.DigitPatternLiftFamily s.ω 1 (componentModulus α) 1 (D.g.intervalBlockDigitProfile (D.iA α) (D.tileEnd α)) s.G s.G s.e s.τ s.e, J'.Y = (tileProjectivePair α).Y := by
       rw [← hω, ← h1, ← hG, ← he, ← hτ]; exact ⟨(tileProjectivePair α).toDigitPatternLiftFamily, rfl⟩
-    obtain ⟨J₁', hJ₁'⟩ := ShuktaAnalyticData.DigitPatternLiftFamily.raise_order_at_node w hA1 J₀ s.one_le_digit_depth
+    obtain ⟨J₁', hJ₁'⟩ := J₀.raise_order_at_node w hA1 s.one_le_digit_depth
     obtain ⟨K₁, hK₁⟩ := CombinedDigitReductions.shrink_lift_tolerance w hFiberCondition hn' hτ' J₁'
     obtain ⟨K₂, hK₂⟩ := CombinedDigitReductions.shrink_lift_tolerance w hFiberCondition hn' hτ' (twistedPrefixPair α).toDigitPatternLiftFamily
     have hx' := CombinedDigitReductions.digit_reduction_box_of_fiber_identity w sU D.σ _ K₁ K₂
@@ -728,9 +677,9 @@ theorem dist_replicated_box_middle_eval_le (D : ReplicatedDigitPairingData w c c
         ⟨hA1.1, hA1.2.1, hA1.2.2.1, fun m hm ↦ hA1.2.2.2 m (sU.one_le_digit_depth.trans hm)⟩ (hn' ▸ (twistedPrefixPair α).prefixAggregate) E hE)
       hNewPrimeSupportValid he0 (by linarith [mul_le_mul_of_nonneg_right hd1' he0.le]) (by linarith) log_node_abs_le_sq (by linarith) _ hUniformPrefixDigits
     rw [hK₁, hK₂, hJ₁', hJ₀] at hx'
-    refine w.dist_box_near_minimizers_affine_le hNewPrimeSupportValid (hc.trans hUT.ge) (ν := Unit) (fun i ↦ by rw [hn']; exact (J α i.2).prefixAggregate)
+    refine w.dist_box_near_minimizers_affine_le hNewPrimeSupportValid (hc.trans hUT.ge) (ν := Unit) (fun i ↦ hn' ▸ (J α i.2).prefixAggregate)
       (fun i k μ ↦ (J α i.2).le_one k μ) hx hx' hDecompositionEq.1 hDecompositionEq ?_ (fun _ c ↦ outerDigitShift (w.binaryFormBasisPolynomial 1) w.m0 (D.M α) c) (m := w.m0)
-      (Nat.pos_of_ne_zero (NeZero.ne w.m0)) (by rw [hLowerEndpointDef]; linarith) ?_ ?_
+      (NeZero.pos w.m0) (by rw [hLowerEndpointDef]; linarith) ?_ ?_
     · rw [card_prod, card_fun, card_fun, ZMod.card, ZMod.card]
       push_cast
       rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
@@ -751,7 +700,7 @@ theorem dist_replicated_box_middle_eval_le (D : ReplicatedDigitPairingData w c c
       linarith [sU.mismatch_tolerance_pos]
     · intro P hP
       exact CombinedDigitReductions.exists_indep_prime_power_digits w (hNewPrimeSupportValid hP)
-        hP (by rw [hY', hn', hτeq]; exact (J α 1).hat) hmid hDecompositionEq.1 hind
+        hP (hY' ▸ hn' ▸ hτeq ▸ (J α 1).hat) hmid hDecompositionEq.1 hind
 
 end AuxiliaryPairingBounds
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
@@ -793,17 +742,6 @@ open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field.GaloisShukta
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {g : IsScaledIntegral} {n R : ℕ} {τ₀ τ₁ : L ≃ₐ[ℚ] L} {ϑ : ℝ}
 
-theorem _root_.ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShiftedLatticeFiltration.bounded_decreasing_prefix_profile (C : ShiftedLatticeFiltration g n R τ₀ τ₁ ϑ) r τ' :
-    IsBoundedDecreasingDigitProfile n (C.S r τ').prefixAggregate :=
-  (C.S r τ').prefix_aggregate_bounded_decreasing fun i ↦ C.final_family_le_partition r τ' i
-
-theorem _root_.ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShiftedLatticeFiltration.prefix_aggregate_of_zero_steps (C : ShiftedLatticeFiltration g n R τ₀ τ₁ ϑ) τ' :
-    (C.S 0 τ').prefixAggregate = 0 := by
-  funext m μ
-  unfold StepBoxUnion.prefixAggregate
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [C.binary_eq_zero_of_ne_nonzero τ' i, if_neg (by omega)]
-
 section HasApproximateDigitReductions
 variable {D : Type} [Fintype D] [DecidableEq D] {b : Module.Basis D ℤ (𝓞 L)} {c} (G : PrimePowerResidueTower b c)
 
@@ -813,21 +751,15 @@ def digitCoordinate r (hr : r < G.n) (j : ℕ) : Option (Fin r ⊕ Fin (G.n - r)
 
 theorem level_of_slot_encode {r} (hr : r < G.n) {j : ℕ} (hj : j ≤ G.n) : G.levelOfSlot r (G.digitCoordinate r hr j) = j := by
   unfold digitCoordinate
-  split_ifs with h1 h2 h3 <;> simp [levelOfSlot] <;> omega
+  split_ifs <;> simp [levelOfSlot] <;> omega
 
 theorem profile_at_encoded_level (C : ShiftedLatticeFiltration g n G.n τ₀ τ₁ ϑ) {r : ℕ} (hr : r < G.n) j τ' :
     G.profileAtSlot C r (G.digitCoordinate r hr j, τ') = (C.S (G.n - j) τ').prefixAggregate := by
+  have : G.n - G.levelOfSlot r (G.digitCoordinate r hr j) = G.n - j := by
+    unfold digitCoordinate
+    split_ifs <;> simp [levelOfSlot] <;> omega
   unfold profileAtSlot
-  by_cases hj : j ≤ G.n
-  · rw [G.level_of_slot_encode hr hj]
-  · have h : G.levelOfSlot r (G.digitCoordinate r hr j) = G.n := by
-      unfold digitCoordinate
-      split_ifs with h1 h2 h3 <;> simp [levelOfSlot] <;> omega
-    rw [h, Nat.sub_self, show G.n - j = 0 by omega]
-
-theorem digit_coordinate_eq_iff_copy_eq {r : ℕ} (hr : r < G.n) {i j : ℕ} (hi : i ≤ G.n) (hj : j ≤ G.n) (h : G.digitCoordinate r hr i = G.digitCoordinate r hr j) :
-    i = j := by
-  rw [← G.level_of_slot_encode hr hi, ← G.level_of_slot_encode hr hj, h]
+  rw [this]
 
 theorem encode_level_of_slot {r : ℕ} (hr : r < G.n) (α : Option (Fin r ⊕ Fin (G.n - r))) (hα : G.levelOfSlot r α < G.n) :
     G.digitCoordinate r hr (G.levelOfSlot r α) = α := by
@@ -849,8 +781,7 @@ theorem lift_family_eval_cast_profile {w : GaloisShuktaAnalysis.ShuktaAnalyticDa
   rfl
 
 theorem card_galois_eq_card_basis (w : ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShuktaAnalyticData L) : Fintype.card (L ≃ₐ[ℚ] L) = Fintype.card w.D := by
-  rw [w.card_basis_index_eq_finrank, ← Nat.card_eq_fintype_card]
-  exact IsGalois.card_aut_eq_finrank ℚ L
+  rw [w.card_basis_index_eq_finrank, ← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank]
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower
 namespace ShuktaAnalysis.Field.PrimePowerResidueTower
@@ -897,7 +828,6 @@ theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnaly
       (ν (G.inputEvaluation w (fun r τ' ↦ (C.S r τ').prefixAggregate) inputLiftFamily)) ≤
       G.n * g.β / sc.T := by
   classical
-  have hD : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.one_le_card_basis_index
   let q (input : Bool) (k : ℕ) := if input then G.inputModulus k else optionModulus k
   haveI (input : Bool) (k : ℕ) : NeZero (q input k) := by
     cases input <;> dsimp [q] <;> infer_instance
@@ -915,7 +845,7 @@ theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnaly
   have hSplice : ∀ r (hr : r < G.n) h, r ≤ h → h ≤ r + 1 →
       w.HasCenteredDigitBoxLift sc (G.profileAtSlot C r) (G.familyAtCut r (G.spliceTowerValues v r) (G.spliceTowerValues v h r)) (Q h) := by
     intro r hr h h1 h2
-    have hmem : ∀ i ∈ s, i.1 < G.n := fun _ hi ↦ Finset.mem_range.1 (Finset.mem_product.1 hi).1
+    have hmem : ∀ i ∈ s, i.1 < G.n := by simp [s]
     have hZ : ∀ k < G.n, IsLocallyUniform (Z (decide (k < h)) k) := fun k hk ↦ by
       cases decide (k < h)
       exacts [hu k hk, G.uniform_input_marginal hk]
@@ -927,14 +857,15 @@ theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnaly
     have key := w.near_minimizer_of_digit_lift_box_sum (sc := sc) s
       (by rw [Finset.card_product, Finset.card_range, Finset.card_univ, card_galois_eq_card_basis w]; exact Nat.mul_le_mul_right _ (Nat.le_succ _))
       (Nat.mul_pos (Nat.succ_pos _) w.card_basis_index_pos) e
-      (fun i hi j hj h ↦ Prod.ext (G.digit_coordinate_eq_iff_copy_eq hr (hmem i hi).le (hmem j hj).le (congrArg Prod.fst h)) (congrArg (fun p ↦ p.2) h))
+      (fun i hi j hj h ↦ Prod.ext ((G.level_of_slot_encode hr (hmem i hi).le).symm.trans ((congrArg (G.levelOfSlot r ∘ Prod.fst) h).trans (G.level_of_slot_encode hr (hmem j hj).le))) (congrArg (fun p ↦ p.2) h))
       (G.profileAtSlot C r) (fun α hα ↦ by
         by_cases h : G.levelOfSlot r α.1 < G.n
-        · exact (hα (G.levelOfSlot r α.1, α.2) (Finset.mem_product.2 ⟨Finset.mem_range.2 h, Finset.mem_univ _⟩)
+        · exact (hα (G.levelOfSlot r α.1, α.2) (by simp [s, h])
             (Prod.ext (G.encode_level_of_slot hr α.1 h) rfl)).elim
         · show (C.S (G.n - G.levelOfSlot r α.1) α.2).prefixAggregate = 0
           rw [show G.n - G.levelOfSlot r α.1 = 0 by omega]
-          exact C.prefix_aggregate_of_zero_steps _) (fun α ↦ C.bounded_decreasing_prefix_profile _ _) J' hF.scale_capacity_bound.2.2.1.2.1
+          funext m μ
+          exact Finset.sum_eq_zero fun i _ ↦ by rw [C.binary_eq_zero_of_ne_nonzero _ i, if_neg (by omega)]) (fun _ ↦ (C.S _ _).prefix_aggregate_bounded_decreasing (C.final_family_le_partition _ _)) J' hF.scale_capacity_bound.2.2.1.2.1
       (le_trans (Finset.sum_nonneg fun P _ ↦ sc.ω.nonneg P) ((J (decide (0 < h)) 0 1).names (Z _ 0) (hZ 0 (Nat.zero_lt_of_lt hr))))
       (fun i ↦ Z (decide (i.1 < h)) i.1) (fun i hi ↦ hZ i.1 (hmem i hi)) (G.familyAtCut r (G.spliceTowerValues v r) (G.spliceTowerValues v h r))
       (fun i hi ↦ by
@@ -946,17 +877,14 @@ theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnaly
       hF.lift_error_pos (by push_cast; linarith [hF.share]) (by push_cast; linarith [hF.total_lift_error_le_scale]) hF.one_le_lift_capacity hF.log_lift_ratio_le_T
       (by push_cast; nlinarith [hF.card_le, Real.add_one_le_exp sc.T]) (by push_cast; linarith [hF.lift_capacity_le_scale])
     simpa only [hY] using key
-  let f (h : ℕ) := ν (Q h)
   have step := fun k hk ↦ by
     apply hPlaceSingleStep k hk
     · simpa only [spliceTowerValues, ite_eq_left (Nat.lt_succ_self k)] using hSplice k hk (k + 1) (Nat.le_succ _) le_rfl
     · simpa only [spliceTowerValues, ite_eq_right (lt_irrefl k)] using hSplice k hk k le_rfl (Nat.le_succ _)
   have hn : Q G.n = G.inputEvaluation w _ inputLiftFamily :=
     finset_box_fold_congr_on fun p hp ↦ congrArg (fun input ↦ (J input p.1 p.2).Y (Z input p.1)) (decide_eq_true (Finset.mem_range.1 (Finset.mem_product.1 hp).1))
-  have hb := (dist_le_range_sum_dist f G.n).trans (Finset.sum_le_sum fun i hi ↦ step i (Finset.mem_range.1 hi))
-  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_div_assoc] at hb
-  unfold f at hb
-  rwa [hn] at hb
+  rw [← hn, mul_div_assoc]
+  exact (dist_le_range_sum_dist (fun h ↦ ν (Q h)) G.n).trans ((Finset.sum_le_sum fun i hi ↦ step i (Finset.mem_range.1 hi)).trans_eq (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]))
 
 /-- The box sum of the tower evaluations admits the approximate reductions prescribed by the step profiles. -/
 private theorem digit_reduction_tower_box_sum (w : GaloisShuktaAnalysis.ShuktaAnalyticData L) {sc : DigitApproximationScales} (G : PrimePowerResidueTower (w.binaryFormBasisPolynomial 1) w.fieldConstant)
@@ -976,15 +904,9 @@ private theorem digit_reduction_tower_box_sum (w : GaloisShuktaAnalysis.ShuktaAn
   let e : ℕ × (L ≃ₐ[ℚ] L) → Fin G.n × (L ≃ₐ[ℚ] L) :=
     fun levelTwist ↦ (if h : levelTwist.1 < G.n then ⟨levelTwist.1, h⟩ else ⟨0, hnpos⟩, levelTwist.2)
   have he : ∀ k (hk : k < G.n) τ', e (k, τ') = (⟨k, hk⟩, τ') := fun k hk τ' ↦ by simp only [e, dif_pos hk]
-  have hmem : ∀ i ∈ s, i.1 < G.n := fun i hi ↦ Finset.mem_range.1 (Finset.mem_product.1 hi).1
+  have hmem : ∀ i ∈ s, i.1 < G.n := by simp [s]
   let J : ∀ i : ℕ × (L ≃ₐ[ℚ] L), w.DigitPatternLiftFamily sc.ω (e i).2 (q i.1) sc.n (a (e i)) G₀ G₀ e₀ sc.τ ε₀ :=
     fun i ↦ liftFamily (G.n - ((e i).1 : ℕ)) i.1 i.2
-  have hPointwiseRewrite : (finsetBoxFold s fun i ↦ (J i).Y (Z i.1)) =
-      finsetBoxFold s fun levelTwist ↦ (liftFamily (G.n - levelTwist.1) levelTwist.1 levelTwist.2).Y (Z levelTwist.1) := by
-    refine finset_box_fold_congr_on fun i hi ↦ ?_
-    obtain ⟨k, τ'⟩ := i
-    show (liftFamily (G.n - ((e (k, τ')).1 : ℕ)) k τ').Y (Z k) = _
-    rw [he k (hmem _ hi) τ']
   have key := w.near_minimizer_of_digit_lift_box_sum (sc := sc) (q := fun i ↦ q i.1) s
     (by rw [Finset.card_product, Finset.card_range, Finset.card_univ, card_galois_eq_card_basis w]; exact Nat.mul_le_mul_right _ (Nat.le_succ _))
     (Nat.mul_pos (Nat.succ_pos _) w.card_basis_index_pos) e
@@ -995,8 +917,8 @@ private theorem digit_reduction_tower_box_sum (w : GaloisShuktaAnalysis.ShuktaAn
       rfl)
     a (by
       rintro ⟨k, τ'⟩ hα
-      refine absurd ?_ (hα ((k : ℕ), τ') (Finset.mem_product.2 ⟨Finset.mem_range.2 k.2, Finset.mem_univ _⟩))
-      rw [he k k.2]) (fun α ↦ C.bounded_decreasing_prefix_profile _ _) J
+      refine absurd ?_ (hα ((k : ℕ), τ') (by simp [s]))
+      rw [he k k.2]) (fun _ ↦ (C.S _ _).prefix_aggregate_bounded_decreasing (C.final_family_le_partition _ _)) J
     hF.scale_capacity_bound.2.2.1.2.1 hε₀ (fun i ↦ Z i.1) (fun i hi ↦ integerNodeProjectiveConv i.1 (hmem i hi)) V
     (by
       rintro ⟨k, τ'⟩ hi
@@ -1005,7 +927,11 @@ private theorem digit_reduction_tower_box_sum (w : GaloisShuktaAnalysis.ShuktaAn
     hF.one_le_lift_capacity hF.log_lift_ratio_le_T
     (by push_cast; nlinarith [hF.card_le, Real.add_one_le_exp sc.T, Nat.cast_nonneg (α := ℝ) (Fintype.card w.D)])
     (by push_cast; linarith [hF.lift_capacity_le_scale])
-  rwa [hPointwiseRewrite] at key
+  convert key using 1
+  refine finset_box_fold_congr_on fun i hi ↦ ?_
+  obtain ⟨k, τ'⟩ := i
+  show _ = (liftFamily (G.n - ((e (k, τ')).1 : ℕ)) k τ').Y (Z k)
+  rw [he k (hmem _ hi) τ']
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower
 namespace ShuktaAnalysis.Field.PrimePowerResidueTower
@@ -1032,14 +958,10 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
   obtain ⟨c₀, H⟩ := hR
   refine ⟨c₀, fun w sc g p₀ τ₀ τ₁ G C G₀ e₀ ε₀ hF inputLiftFamily ↦ ?_⟩
   let ν := fun y : w.W.M.F ↦ (w.toPlaceEmbedding p₀).centeredFiltrationLift (g.β.toNNReal • y)
-  have hc : ∀ k < G.n,
-    (∀ x x' : w.W.M.F, w.HasCenteredDigitBoxLift sc (G.profileAtSlot C k) (G.familyAtCut k (G.largeHybrid k) (w.liftBasisVariable 1 (G.X k))) x →
-      w.HasCenteredDigitBoxLift sc (G.profileAtSlot C k) (G.familyAtCut k (G.largeHybrid k) (G.has_nontrivial_field_element k)) x' →
-      dist (ν x') (ν x) ≤ g.β / sc.T) ∧
-    ∀ c' : ℤ, (c' = 0 ∨ c' = 1) →
-    ∀ x x' : w.W.M.F, w.HasCenteredDigitBoxLift sc (G.profileAtSlot C k) (G.familyAtCut k (G.smallHybrid c' k) (w.liftBasisVariable 1 (G.X k))) x →
-      w.HasCenteredDigitBoxLift sc (G.profileAtSlot C k) (G.familyAtCut k (G.smallHybrid c' k) (G.small (G.scaledRTop c') k)) x' →
-      dist (ν x') (ν x) ≤ g.β / sc.T := open TowerCoordinateSplit in fun k hk ↦ by
+  let S k f v := ∀ x x' : w.W.M.F, w.HasCenteredDigitBoxLift sc (G.profileAtSlot C k) (G.familyAtCut k f (w.liftBasisVariable 1 (G.X k))) x →
+    w.HasCenteredDigitBoxLift sc (G.profileAtSlot C k) (G.familyAtCut k f v) x' → dist (ν x') (ν x) ≤ g.β / sc.T
+  have hc : ∀ k < G.n, S k (G.largeHybrid k) (G.has_nontrivial_field_element k) ∧
+    ∀ c' : ℤ, (c' = 0 ∨ c' = 1) → S k (G.smallHybrid c' k) (G.small (G.scaledRTop c') k) := open TowerCoordinateSplit in fun k hk ↦ by
     classical
     let r := G.n - 1 - k
     let σ := stepAutomorphism G.n τ₀ τ₁ r
@@ -1049,13 +971,13 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
     have e1 : G.n - G.levelOfSlot k none = r + 1 := by simp only [levelOfSlot, r]; omega
     have e2 : G.n - G.levelOfSlot k (some (.inr j)) = r := by simp only [levelOfSlot, hj0, r]; omega
     have hU := uniform_pair_and_remaining_selected G hk
-    have stepBound := H w sc g hF.scale_capacity_bound p₀ (by rw [hF.place_prime_eq_tower_prime]; exact hF.base_prime_le_T) (Fin k) (Fin (G.n - k)) j
+    have stepBound := H w sc g hF.scale_capacity_bound p₀ (hF.place_prime_eq_tower_prime ▸ hF.base_prime_le_T) (Fin k) (Fin (G.n - k)) j
       (by rw [card_option, card_sum, card_fin, card_fin, Nat.add_sub_of_le hk.le]; push_cast; nlinarith [hF.card_le, Nat.cast_nonneg (α := ℝ) (card w.D)]) σ
       (fun i ↦ C.S (G.n - G.levelOfSlot k i.1) i.2) (fun _ _ ↦ C.field_equiv_apply_eq_pow _ _ _) (fun _ _ ↦ C.final_family_le_partition _ _ _) (C.l r) (C.Lw r)
-      (fun i h1 h2 ↦ by beta_reduce; rw [e1, e2, C.active_profile_step _ hr i, if_pos ⟨h1, h2⟩])
-      (fun i h ↦ by beta_reduce; rw [e1, e2, C.active_profile_step _ hr i, if_neg (by omega), add_zero])
+      (fun i h1 h2 ↦ by rw [e1, e2, C.active_profile_step _ hr i, if_pos ⟨h1, h2⟩])
+      (fun i h ↦ by rw [e1, e2, C.active_profile_step _ hr i, if_neg (by omega), add_zero])
       (by rw [hF.place_prime_eq_tower_prime]; exact C.middle_regime_residual _ hr)
-      (fun τ' hτ' i ↦ by beta_reduce; rw [e1, e2, C.inactive_profile_unchanged _ hr τ' hτ'])
+      (fun τ' hτ' i ↦ by rw [e1, e2, C.inactive_profile_unchanged _ hr τ' hτ'])
       (G.inputModulus k) (LowerInputs G k) (UpperInputs G k) (G.X k) (low G k) (high G k)
       (card_lower_inputs_le_exp_T hF k) (card_upper_inputs_le_exp_T hF k) hU
     have hX := hU.1.comp fun t ↦ liftModularBasisVector (w.binaryFormBasisPolynomial 1) t.1
@@ -1077,9 +999,9 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
           exact dvd_pow_self _ (by have := G.one_le_tower_exponent; omega))
         (log_one_add_house_zero_le_T hF) (log_one_add_house_stride_le_T hF hk)
         (w.liftBasisVariable 1 (G.X k)) (G.has_nontrivial_field_element k) hX
-        (by rw [← G.lift_reduce_large_eq hk.le]; exact (G.uniform_large_coords hk.le).1.comp (liftModularBasisVector (w.binaryFormBasisPolynomial 1)))
+        (G.lift_reduce_large_eq hk.le ▸ (G.uniform_large_coords hk.le).1.comp (liftModularBasisVector (w.binaryFormBasisPolynomial 1)))
         (by rw [DigitProbabilityLemmas.digit_prob_eq_zero_of_false fun o h ↦ h (by simp)]; linarith [sc.mismatch_tolerance_pos])
-        (by rw [e]; exact (G.prob_large_step_failure_le hk).trans (dim_div_u_le_tau_quarter hF)) x x' hx hx'
+        (e ▸ (G.prob_large_step_failure_le hk).trans (dim_div_u_le_tau_quarter hF)) x x' hx hx'
     · rw [show ∀ v, G.familyAtCut k (G.smallHybrid c' k) v = fun α ↦ α.elim v fun γ ↦ w.liftBasisVariable 1 (smallSideSample G c' k γ) from fun v ↦ funext fun α ↦ by
         rcases α with _ | a | j
         exacts [rfl, (lift_small_side_eq_hybrid G hc' hk (.inl a)).symm, (lift_small_side_eq_hybrid G hc' hk (.inr j)).symm]] at hx hx'
@@ -1096,7 +1018,7 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
           · rw [smul_mul', map_mul, hF.twisted_pi_reduces_to_zero k hk, zero_mul])
         (log_one_add_house_zero_le_T hF) (log_one_add_house_small_coeff_le_T hF hk hc')
         (w.liftBasisVariable 1 (G.X k)) (G.small (G.scaledRTop c') k) hX
-        (by rw [← G.lift_reduce_small_eq hc' hk]; exact (G.uniform_small_coords hc' hk).1.comp (liftModularBasisVector (w.binaryFormBasisPolynomial 1)))
+        (G.lift_reduce_small_eq hc' hk ▸ (G.uniform_small_coords hc' hk).1.comp (liftModularBasisVector (w.binaryFormBasisPolynomial 1)))
         (by rw [DigitProbabilityLemmas.digit_prob_eq_zero_of_false fun o h ↦ h (by simp)]; linarith [sc.mismatch_tolerance_pos])
         (by
           rw [e]
@@ -1130,7 +1052,7 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
   let smallEval (c' : ℤ) := finsetBoxFold indices fun i ↦
     (J i).Y fun o ↦ reduceBasisCoords (w.binaryFormBasisPolynomial 1) (G.inputModulus i.1) (G.small (G.scaledRTop c') i.1 o)
   let P₁ := finsetBoxFold indices fun i ↦ (J i).Y (renameDigits γ₀ (renameDigits γ (G.X i.1)))
-  have hmem : ∀ i ∈ indices, i.1 < G.n := fun _ hi ↦ Finset.mem_range.1 (Finset.mem_product.1 hi).1
+  have hmem : ∀ i ∈ indices, i.1 < G.n := by simp [indices]
   have hTopMomentZero : G.small (G.scaledRTop 0) = G.small (fun _ ↦ 0) := by
     congr 1
     funext o
@@ -1157,10 +1079,9 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
       if j = G.n then fun o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial 1) (G.R o) else G.small (G.scaledRTop c') j
     have statusFlagWeight : ∀ j < G.n, v j = G.small (G.scaledRTop c') j := fun j hj ↦ if_neg (by omega)
     have key := place_dist_le_of_tower_step_bounds w G C hF ν v G.inputModulus inputLiftFamily inputLiftFamily
-      (fun j hj ↦ by rw [statusFlagWeight j hj]; exact G.uniform_small_coords hc' hj)
-      (fun j hj ↦ by rw [statusFlagWeight j hj]; exact G.lift_reduce_small_eq hc' hj)
-      (fun k hk x x' h1 h2 ↦ (hc k hk).2 c' hc' x x' h1
-        (by rw [statusFlagWeight k hk] at h2; exact h2))
+      (fun j hj ↦ statusFlagWeight j hj ▸ G.uniform_small_coords hc' hj)
+      (fun j hj ↦ statusFlagWeight j hj ▸ G.lift_reduce_small_eq hc' hj)
+      (fun k hk x x' h1 h2 ↦ (hc k hk).2 c' hc' x x' h1 (statusFlagWeight k hk ▸ h2))
     rwa [finset_box_fold_congr_on fun levelTwist hTagWidthCapacity ↦ by
       rw [statusFlagWeight levelTwist.1 (hmem levelTwist hTagWidthCapacity)]] at key
   have hd : (1 : ℝ) ≤ card w.D := by exact_mod_cast w.one_le_card_basis_index
@@ -1171,26 +1092,23 @@ theorem place_dist_large_and_shifted_inputs_le (hR : HasLocalDigitIncrementEstim
     have hω := hF.scale_capacity_bound.2.2.1.2.1
     have hScaledRTopOne : G.scaledRTop 1 = w.liftBasisVariable 1 G.R := by
       funext o
-      show ((1 : ℤ) : 𝓞 L) * _ = _
-      rw [Int.cast_one, one_mul]
-    have hu : (0 : ℝ) < G.u := by exact_mod_cast pow_pos G.q₀.2.pos G.e
-    refine GaloisShuktaAnalysis.ShuktaAnalyticData.HasCenteredDigitBoxLift.dist_le_of_near_minimizers w
+      simp [scaledRTop]
+    have hu : (0 : ℝ) < G.u := by exact_mod_cast NeZero.pos G.u
+    refine ShuktaAnalyticData.HasCenteredDigitBoxLift.dist_le_of_near_minimizers w
       (digit_reduction_tower_box_sum w G C hF hnpos G.inputModulus inputLiftFamily (fun k ↦ renameDigits γ₀ (renameDigits γ (G.X k)))
         (fun k hk ↦ ((G.uniform_input_marginal hk).renameDigits γ).renameDigits γ₀) (fun α ↦ w.liftBasisVariable 1 (renameDigits γ₀ (renameDigits γ (G.X α)))) fun α ↦ rfl)
       (digit_reduction_tower_box_sum w G C hF hnpos G.inputModulus inputLiftFamily (fun k o ↦ reduceBasisCoords (w.binaryFormBasisPolynomial 1) (G.inputModulus k) (G.small (G.scaledRTop 1) k o))
         (fun k hk ↦ G.uniform_small_coords (Or.inr rfl) hk) (fun α ↦ G.small (G.scaledRTop 1) α) fun α ↦ (G.lift_reduce_small_eq (Or.inr rfl) α.2).symm)
       hω ((le_self_pow₀ (hd.trans w.card_basis_index_le_field_constant) (by norm_num)).trans hF.scale_capacity_bound.2.2.2) (fun α ↦ ?_) (fun P hP ↦ ?_)
-    · beta_reduce
-      rw [hγ α α.2, hScaledRTopOne]
+    · rw [hγ α α.2, hScaledRTopOne]
       refine (hShiftRFailureLe α α.2).trans ?_
       rw [div_le_iff₀ hu]
       nlinarith [(div_le_iff₀ hu).1 hF.tower_carry_error_le_tau, Nat.cast_nonneg (α := ℝ) G.n]
-    · have hQR : (0 : ℝ) < (G.rModulus : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne G.rModulus)
+    · have hQR : (0 : ℝ) < (G.rModulus : ℝ) := by exact_mod_cast NeZero.pos G.rModulus
       have hR := TowerCoordinateSplit.OmittedLevelReductions.coe_r_modulus_le_base G
       have hh := hF.prime_power_error_le_tau_eighth P hP
       have hX : (card w.D : ℝ) * ((P : ℕ) : ℝ) ^ sc.n / (G.rModulus : ℝ) ≤ sc.τ / 32 := by
-        rw [show 4 * ((G.n : ℝ) + 1) * (card w.D : ℝ) * ((P : ℕ) : ℝ) ^ sc.n / (G.rModulus : ℝ) =
-            4 * ((G.n : ℝ) + 1) * ((card w.D : ℝ) * ((P : ℕ) : ℝ) ^ sc.n / (G.rModulus : ℝ)) by ring] at hh
+        rw [mul_assoc, mul_div_assoc] at hh
         have hx0 : 0 ≤ (card w.D : ℝ) * ((P : ℕ) : ℝ) ^ sc.n / (G.rModulus : ℝ) := by positivity
         nlinarith [Nat.cast_nonneg (α := ℝ) G.n]
       have hCU := (G.unitIntervalMeasure.comp (equal_fiber_sizes_of_surjective_add_hom (AddMonoidHom.fst _ _) Prod.fst_surjective) :)
@@ -1250,7 +1168,6 @@ theorem digit_reduction_of_two_disjoint_blocks (w : ShuktaAnalyticData L) {sc} {
   clear h
   classical
   have hT := sc.hundred_le_scale
-  have hTG := sc.scale_le_size_bound
   have hep := sc.entropy_drop_pos
   have he1 := sc.errorParam_le_one_div_hundred
   have hd1 : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.one_le_card_basis_index
@@ -1442,8 +1359,8 @@ theorem exists_large_tower_digit_reductions (w : GaloisShuktaAnalysis.ShuktaAnal
   intro P hP
   have hP' := hF.scale_capacity_bound.2.2.1.2.1 hP
   haveI : NeZero ((P : ℕ) ^ sc.n) := ⟨pow_ne_zero _ P.2.ne_zero⟩
-  have hQ : (0 : ℝ) < G.rModulus := by exact_mod_cast pos_of_ne_zero (NeZero.ne _)
-  have hu : (0 : ℝ) < G.u := by exact_mod_cast pos_of_ne_zero (NeZero.ne _)
+  have hQ : (0 : ℝ) < G.rModulus := by exact_mod_cast NeZero.pos _
+  have hu : (0 : ℝ) < G.u := by exact_mod_cast NeZero.pos _
   have hCombinedCardBound := TowerCoordinateSplit.OmittedLevelReductions.coe_r_modulus_le_base G
   have hd : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.one_le_card_basis_index
   have hh : 4 * ((G.n : ℝ) + 1) * Fintype.card w.D * (((P : ℕ) ^ sc.n : ℕ) : ℝ) / G.rModulus ≤ sc.τ / 8 := by
@@ -1571,7 +1488,7 @@ theorem dist_large_eval_head_box_tail_le {g : IsScaledIntegral} {p₀ : LiftedFi
         by_cases hk : (k : ℕ) = 0
         · exact (h₁ τ' (Finset.mem_univ _) (Prod.ext (Fin.ext hk.symm) rfl)).elim
         · exact (h₂ (k, τ') (by simp [s₂, hk]) (he k k.2 τ')).elim)
-      (fun α ↦ C.bounded_decreasing_prefix_profile _ _) (largeLiftFamily G.n 0) J hω
+      (fun _ ↦ (C.S _ _).prefix_aggregate_bounded_decreasing (C.final_family_le_partition _ _)) (largeLiftFamily G.n 0) J hω
       (le_trans (Finset.sum_nonneg fun P _ ↦ sc.ω.nonneg P) ((largeLiftFamily (G.n - 0) 0 1).names (indepCoords 0) (G.uniform_large_coords (Nat.zero_le _))))
       (fun _ ↦ indepCoords 0) (fun _ _ ↦ G.uniform_large_coords (Nat.zero_le _)) (fun i ↦ indepCoords i.1)
       (fun i hi ↦ G.uniform_large_coords (hT i hi).1.le) V (fun _ _ ↦ (G.lift_reduce_large_eq (Nat.zero_le _)).symm)
@@ -1833,7 +1750,7 @@ theorem tower_inner_prod_le_inv_two_T (hR : HasLocalDigitIncrementEstimate L) : 
     have h2 : sc'.T ≤ sc'.T ^ 2 := by nlinarith [sc'.hundred_le_scale]
     linarith [mul_le_mul_of_nonneg_left hJ (inv_nonneg.2 (pow_nonneg hT0.le 40))]
   have hCM : (G.N : ℝ) * w.fieldConstant ^ 2 * A * N₀ / G.M 0 ≤ (sc.T ^ 40)⁻¹ := by
-    rw [div_le_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne (G.M 0))), ← div_eq_inv_mul, le_div_iff₀ (by positivity)]
+    rw [div_le_iff₀ (by exact_mod_cast NeZero.pos (G.M 0)), ← div_eq_inv_mul, le_div_iff₀ (by positivity)]
     exact hA2
   obtain ⟨gc, residueCopies, hLevelRepresentationFormula, hScaledWindowGeOne, hBlockProfilesMutuallyCompatible⟩ := G.exists_fresh_disjoint_copy_sequence hN₀ hA0 hA1
   set copyMismatch : ℝ := (G.n : ℝ) / G.u + G.N * w.fieldConstant ^ 2 * A * N₀ / G.M 0
@@ -1881,7 +1798,6 @@ theorem tower_inner_prod_le_inv_two_T (hR : HasLocalDigitIncrementEstimate L) : 
   have hLogShearHouseLe : 12 ≤ Real.log (G.u : ℝ) := by
     rw [Real.le_log_iff_exp_le hu0]
     have h := Real.exp_one_lt_d9
-    have h0 := (Real.exp_pos 1).le
     calc Real.exp 12 = Real.exp 1 ^ 12 := by rw [← Real.exp_nat_mul]; norm_num
       _ ≤ 2.7182818286 ^ 12 := by gcongr
       _ ≤ 100 ^ 4 := by norm_num
@@ -2338,7 +2254,6 @@ namespace ScaleParamBounds
 /-- Bounds the combined exceptional prime weight by one half under polynomial scale separation. -/
 theorem exceptional_weight_sum_le_half {t K Λ : ℝ} (ht : 100 ≤ t) (hK0 : 0 ≤ K) (hK : K ≤ t ^ 61) (hΛ : t ^ 187 ≤ Λ) :
     1 / 10 + (K + 1) * ((t ^ 190)⁻¹ + 4 * (K + 1) ^ 2 * (t ^ 2 + 1) / Λ) ≤ 1 / 2 := by
-  have ht0 : 0 < t := by linarith
   have ht1 : 1 ≤ t := by linarith
   have hK1 : K + 1 ≤ 2 * t ^ 61 := by linarith [one_le_pow₀ ht1 (n := 61)]
   have ht2 : 10000 ≤ t ^ 2 := by nlinarith
@@ -2358,11 +2273,9 @@ theorem scale_param_budget_bounds {T β MatchesOrbitActivity e hi : ℝ} {c k : 
     0 ≤ β * T ^ 2 ∧ 0 ≤ MatchesOrbitActivity * e ∧ MatchesOrbitActivity * e ≤ β / T ^ 10 ∧ 0 ≤ β * (T ^ 190)⁻¹ ∧ β * (T ^ 190)⁻¹ ≤ β / T ^ 10 ∧
       ((⌈2 * MatchesOrbitActivity * T ^ 4⌉₊ + 4 : ℕ) : ℝ) ≤ 3 * β * T ^ 6 ∧ 2 * hi / k ≤ β / T ^ 2 ∧ 1 ≤ β / T ^ 10 ∧
       T ^ 200 ≤ β := by
-  have hpos : 0 < T := by linarith
   have h1 : 1 ≤ T := by linarith
   have hp {m : ℕ} (hm : m ≤ c) : T ^ m ≤ β := (pow_le_pow_right₀ h1 hm).trans hβ
   have hb := (one_le_pow₀ h1).trans hβ
-  have hb0 : 0 ≤ β := by linarith
   refine ⟨by positivity, by positivity, ?_, by positivity, ?_, ?_, ?_, ?_, hp hc⟩
   · grw [hScaleLeBetaTSq, he, ← pow_le_pow_right₀ h1 (show 12 ≤ c by omega)]
     field_simp
@@ -2372,7 +2285,6 @@ theorem scale_param_budget_bounds {T β MatchesOrbitActivity e hi : ℝ} {c k : 
     norm_num
   · push_cast
     have hceil := Nat.ceil_lt_add_one (show 0 ≤ 2 * MatchesOrbitActivity * T ^ 4 by positivity)
-    have hmul := mul_le_mul_of_nonneg_right hScaleLeBetaTSq (show 0 ≤ T ^ 4 by positivity)
     have hT6 : 100 ≤ T ^ 6 := hT.trans (by bound)
     nlinarith [mul_le_mul_of_nonneg_right hb (show 0 ≤ T ^ 6 by positivity)]
   · rw [div_le_div_iff₀ (lt_of_lt_of_le (by positivity) hk) (by positivity)]

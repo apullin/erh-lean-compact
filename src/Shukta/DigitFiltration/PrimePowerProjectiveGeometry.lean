@@ -2045,46 +2045,27 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {ι κ : Type} [F
 /-- Bounds the source rank when its matrix image is contained in the join of two target subspaces. -/
 theorem rank_le_of_map_le_sup t {A : M.Sub ι} {B Z : M.Sub κ} (h : A.map t ≤ B ⊔ Z) :
     subspaceRank A ≤ subspaceRank (M := M) (A ⊓ Z.pullbackTensorValuation t) + subspaceRank B := by
-  have h₂ := rank_eq_matrix_image_add_kernel t (A ⊓ Z.pullbackTensorValuation t)
-  rw [subspace_inf_pullback_map, inf_assoc, inf_eq_right.2 (subspace_pullback_mono t bot_le)] at h₂
-  linarith [rank_eq_matrix_image_add_kernel t A, subspace_rank_modular (A.map t) Z, subspace_rank_modular B Z, subspace_rank_nonneg (B ⊓ Z),
-    subspace_rank_mono (sup_le h le_sup_right : A.map t ⊔ Z ≤ B ⊔ Z)]
+  have hr := ENNReal.toReal_mono (relative_rank_ne_top _ _) (M.rel_le_rel_of_left_le h Z)
+  rw [M.rel_matrix_map_eq_comap, M.rel_sup_right_eq, rel_toReal_eq_lattice_rel, rel_toReal_eq_lattice_rel] at hr
+  simp only [ContinuousValuedLattice.rel, lattice_val_eq_subspace_rank] at hr
+  linarith [subspace_rank_nonneg (B ⊓ Z)]
 
 open HasMatrixSplitGain in
 theorem row_filtration_le_of_row_smul {g g' : Matrix (Fin 2) (Fin 2) K} (hg' : g'.det ≠ 0) {c : K} (h : g 0 = c • g' 0)
     {A : ℕ → M.Sub Unit} (hA : Monotone A) e : coordinateProductFamily g A e ≤ coordinateProductFamily g' A e := by
   have hl : rowLinearPolynomial g 0 = C c * rowLinearPolynomial g' 0 := by
-    simp only [rowLinearPolynomial, congrFun h 0, congrFun h 1, Pi.smul_apply, smul_eq_mul, C_mul]; ring
+    simp [rowLinearPolynomial, h]; ring
   have hm := map_binary_basis_le_of_divisibility g hg' (A := A) (A' := A) LinearMap.id (e := e) (e' := e) id
     (fun i r hir ↦ hA hir) fun i hi ↦ ⟨C c ^ i * rowLinearPolynomial g 1 ^ (e - 1 - i), degree_lt_of_natDegree_lt ?_, ?_⟩
   · rwa [polynomial_linear_map_matrix_id, subspace_map_one] at hm
-  · refine (natDegree_mul_le.trans ?_).trans_lt (show e - 1 - i < e - id i by simp; omega)
-    rw [← C_pow, natDegree_C, zero_add]
-    exact row_linear_polynomial_pow_degree_le g 1 _
+  · rw [← C_pow]
+    exact (natDegree_C_mul_le ..).trans_lt ((row_linear_polynomial_pow_degree_le g 1 _).trans_lt (by simp; omega))
   · rw [LinearMap.id_apply, binaryFormBasisPolynomial, hl, mul_pow, id]; ring
-
-theorem rank_le_sum_evaluation_ranks {a : GradedSubspaceFamily M} {p} (hp : p ≠ 0)
-    (h : ∀ e, (a (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix p.2 (-p.1) e) ≤ a e) e :
-    subspaceRank (a e) ≤ ∑ r ∈ Finset.range e, subspaceRank (M := M) ((a (r + 1)).map (homogeneousEvaluationMatrix p (r + 1))) := by
-  induction e with
-  | zero => simp [show a 0 = ⊥ from Subtype.ext Submodule.eq_bot_of_subsingleton, subspace_rank_bot]
-  | succ e ih =>
-    have hk : a (e + 1) ⊓ pullbackTensorValuation (homogeneousEvaluationMatrix p (e + 1)) ⊥ =
-        (pullbackTensorValuation (linearPolynomialMulMatrix p.2 (-p.1) e) (a (e + 1))).map (linearPolynomialMulMatrix p.2 (-p.1) e) := by
-      rw [pullback_bot_homogeneous_evaluation hp, inf_comm, ← subspace_inf_pullback_map, top_inf_eq]
-    have h₁ := hk ▸ rank_eq_matrix_image_add_kernel (homogeneousEvaluationMatrix p (e + 1)) (a (e + 1))
-    rw [Finset.sum_range_succ]
-    linarith [subspace_rank_matrix_map_le (linearPolynomialMulMatrix p.2 (-p.1) e) ((a (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix p.2 (-p.1) e)),
-      subspace_rank_mono (h e)]
 
 variable {k : ℕ} (D : DivisorFiltrationData M k)
 
 /-- Multiplies the specified powers of the first row polynomials in the configuration. -/
 def rowPolynomialProduct (i : ℕ) : K[X] := ∏ v, rowLinearPolynomial (D.g v) 0 ^ i
-
-theorem nat_degree_prod_row_powers_le s i : (∏ v ∈ s, rowLinearPolynomial (D.g v) 0 ^ i).natDegree ≤ s.card * i := by
-  refine (natDegree_prod_le _ _).trans ?_
-  simpa using Finset.sum_le_card_nsmul _ _ _ fun v _ ↦ HasMatrixSplitGain.row_linear_polynomial_pow_degree_le (D.g v) 0 i
 
 /-- Forms a polynomial multiplication preimage of the common row constraint intersected with a constant subspace product. -/
 def rowPolynomialPreimage (S : M.Sub Unit) (i : ℕ) : GradedSubspaceFamily M := fun e ↦
@@ -2097,9 +2078,7 @@ theorem mem_row_preimage_of_mem_steps {S : M.Sub Unit} {i e : ℕ} {x : Fin e �
   refine Submodule.mem_inf.2 ⟨?_, by
     rw [GradedSaturation.coordinate_product_const_eq_pow] at hS ⊢
     exact matrix_map_pow_le _ _ ⟨x, hS, rfl⟩⟩
-  rw [DivisorFiltrationData.divisorConstrainedLevel, ← inf_univ_eq_iInf, coe_subspace_finset_inf, inf_univ_eq_iInf,
-    Submodule.mem_iInf]
-  intro v
+  refine (GradedMatrixCalculus.mem_iInf_subspace_iff ..).2 fun v ↦ ?_
   refine map_binary_basis_le_of_divisibility (D.g v) (D.det v)
     (A := fun r ↦ (D.z v).step (D.R v - (i + r : ℕ)))
     (A' := fun j : ℕ ↦ (D.z v).step (D.R v - j))
@@ -2107,7 +2086,8 @@ theorem mem_row_preimage_of_mem_steps {S : M.Sub Unit} {i e : ℕ} {x : Fin e �
     (fun r j hj ↦ (D.z v).anti (by gcongr))
     (fun r hr ↦ ⟨(∏ w ∈ univ.erase v, rowLinearPolynomial (D.g w) 0 ^ i) * rowLinearPolynomial (D.g v) 1 ^ (e - 1 - r),
       degree_lt_of_natDegree_lt ?_, ?_⟩) ⟨x, hx v, rfl⟩
-  · refine (natDegree_mul_le.trans (add_le_add (nat_degree_prod_row_powers_le D _ i)
+  · refine (natDegree_mul_le.trans (add_le_add ((natDegree_prod_le _ _).trans
+      (sum_le_card_nsmul _ _ _ fun w _ ↦ row_linear_polynomial_pow_degree_le (D.g w) 0 i))
       (row_linear_polynomial_pow_degree_le (D.g v) 1 _))).trans_lt ?_
     have := Nat.le_mul_of_pos_left i v.pos
     simp [Nat.sub_one_mul]
@@ -2121,55 +2101,45 @@ open SaturatedGradedFamily Finset in
 /-- Bounds the polynomial preimage rank by a sum of ranks associated with the specified nonzero direction. -/
 theorem rank_row_preimage_le_sum_steps (S : M.Sub Unit) (i : ℕ) {p} (hp : p ≠ 0) e :
     subspaceRank (rowPolynomialPreimage D S i e) ≤ ∑ r ∈ range e, subspaceRank (M := M) (S ⊓ (D.divisorFiltration.evaluationFiber p).step (D.totalWindowRadius - (k * i + r : ℕ))) := by
-  obtain ⟨s, hs⟩ : ∃ s : K, ∀ v, (rowLinearPolynomial (D.g v) 0).eval s ≠ 0 := by
-    have hprod : ∏ v, rowLinearPolynomial (D.g v) 0 ≠ 0 :=
-      Finset.prod_ne_zero_iff.2 fun v _ ↦ HomogeneousPolynomialMatrices.first_row_polynomial_ne_zero (D.det v)
-    by_contra! h
-    exact hprod (funext fun s ↦ by simpa [eval_prod, Finset.prod_eq_zero_iff] using h s)
-  have hq : ((s, 1) : K × K) ≠ 0 := by simp
-  let P := rowPolynomialProduct D i
-  have hd : P.natDegree ≤ k * i := by
-    simpa [P, rowPolynomialProduct] using nat_degree_prod_row_powers_le D Finset.univ i
-  have hP : HomogeneousPolynomialMatrices.val (s, 1) (k * i) P ≠ 0 := by
-    have he : P.eval s ≠ 0 := by simp [P, rowPolynomialProduct, eval_prod, prod_eq_zero_iff, hs, pow_eq_zero_iff']
-    rw [eval_eq_sum_range' (n := k * i + 1) (by omega)] at he
-    simp only [HomogeneousPolynomialMatrices.homogeneous_eval_eq_coeff_sum, Prod.fst, Prod.snd, one_pow, mul_one]
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ s ^ j * P.coeff j)]
-    simpa [mul_comm] using he
-  have hoff : D.IsOffDivisor (-s, -1) := ⟨by simp,
-    fun v statusFlagWeight ↦ hs v (by
-      simp only [DivisorFiltrationData.windowLogLinearForm] at statusFlagWeight
-      simp [rowLinearPolynomial]
-      linear_combination -statusFlagWeight)⟩
-  have hstep e : (rowPolynomialPreimage D S i (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix 1 (-s) e) ≤ rowPolynomialPreimage D S i e := by
-    have hc : polynomialMulMatrix P (e + 1) (k * i + e + 1) * linearPolynomialMulMatrix 1 (-s) e =
-        linearPolynomialMulMatrix 1 (-s) (k * i + e) * polynomialMulMatrix P e (k * i + e) := by
-      rw [linear_mul_matrix_eq_polynomial_mul, linear_mul_matrix_eq_polynomial_mul,
-        GradedMatrixCalculus.polynomial_mul_matrix_mul _ (by linarith [natDegree_linear_le (a := (1 : K)) (b := -s)]) _,
-        GradedMatrixCalculus.polynomial_mul_matrix_mul _ (by omega) _, mul_comm P]
-    rw [rowPolynomialPreimage, rowPolynomialPreimage, ← add_assoc, subspace_pullback_pullback_eq_mul, hc, ← subspace_pullback_pullback_eq_mul, subspace_pullback_inf,
-      D.divisor_level_comap_off_divisor hoff,
-      GradedSubspaceFamily.const_graded_family_saturated S 1 (-s) (k * i + e) fun h ↦ one_ne_zero (congrArg Prod.fst h)]
-  refine (rank_le_sum_evaluation_ranks hq hstep e).trans (sum_le_sum fun r _ ↦ ?_)
-  set n := k * i + (r + 1) with hn
-  set b : SaturatedGradedFamily M := (D.saturatedDivisorFamily n).meet_closed (const S)
-  have himage : (rowPolynomialPreimage D S i (r + 1)).map (homogeneousEvaluationMatrix (s, 1) (r + 1)) ≤ b.evaluationFiber (s, 1) := by
-    refine le_trans ?_ (le_iSup (fun e ↦ (b.b e).map (homogeneousEvaluationMatrix (s, 1) e)) n)
-    rw [← matrix_map_unit_smul hP.isUnit _ _,
-      ← PolynomialFamilyGeneration.evaluation_mul_polynomial_mul_matrix (s, 1) (e := r + 1) (e' := n) hd (by omega),
-      ← subspace_map_map_eq_mul]
-    exact subspace_map_mono _ ((matrix_map_comap_le _ _).trans
-      (inf_le_inf_right _ (D.divisor_level_le_generated_of_le le_rfl)))
-  have hfiber : b.evaluationFiber p ≤ S ⊓ (D.divisorFiltration.evaluationFiber p).step (D.totalWindowRadius - (k * i + r : ℕ)) := by
-    have hidx : D.signedRelRank ((D.totalWindowRadius : ℝ) - ((k * i + r : ℕ) : ℝ)) = n := by
-      rw [DivisorFiltrationData.signedRelRank, Int.ceil_sub_natCast, Int.ceil_natCast]
-      omega
-    rw [D.generated_fiber_step_eq, hidx, inf_comm]
-    exact le_inf (evaluation_fiber_mono (subspace_le_iff_coe_le.2 fun _ ↦ inf_le_left) p)
-      ((evaluation_fiber_mono (subspace_le_iff_coe_le.2 fun _ ↦ inf_le_right) p).trans (evaluation_fiber_const S p).le)
-  calc _ ≤ subspaceRank (b.evaluationFiber (s, 1)) := subspace_rank_mono himage
-    _ = subspaceRank (b.evaluationFiber p) := by rw [rank_evaluation_fiber_eq_asymptotic b hq, rank_evaluation_fiber_eq_asymptotic b hp]
-    _ ≤ _ := subspace_rank_mono hfiber
+  have hP : GradedSaturation.IsLinearFormProduct (rowPolynomialProduct D i) (k * i) := by
+    unfold rowPolynomialProduct
+    rw [prod_pow]
+    induction i with
+    | zero => simpa using (GradedSaturation.IsLinearFormProduct.one (K := K))
+    | succ i ih =>
+      rw [pow_succ', Nat.mul_succ]
+      exact (GradedSaturation.is_linear_form_product_finset
+        (fun v ↦ (D.g v 0 0, D.g v 0 1)) (PolynomialBundleEstimates.substituted_linear_coeffs_ne_zero D)).mul ih
+  induction e with
+  | zero => simp [GradedSaturation.rank_fin_zero_subspace]
+  | succ e ih =>
+    obtain ⟨s, he, hs⟩ := ((hP.eventually_eval_product_comap_le (M := M) (e + 1)).and
+      (Filter.eventually_all.2 fun v ↦ GradedSaturation.eventually_linear_form_eval_ne_zero
+        (PolynomialBundleEstimates.substituted_linear_coeffs_ne_zero D v))).exists
+    let q := toRealCoordinates s
+    have hq : q ≠ 0 := projective_coordinates_ne_zero s
+    rw [GradedSaturation.rank_eq_evaluation_add_linear_kernel hq, sum_range_succ, add_comm]
+    refine add_le_add ((subspace_rank_mono ?_).trans ih) ?_
+    · have hoff : D.IsOffDivisor (-q.1, -q.2) := by
+        refine ⟨neg_ne_zero.2 hq, fun v ↦ ?_⟩
+        simpa only [DivisorFiltrationData.windowLogLinearForm, mul_neg, ← neg_add, neg_ne_zero] using hs v
+      have hd := hP.linear_form_product_nat_degree_le
+      rw [rowPolynomialPreimage, rowPolynomialPreimage, ← add_assoc, subspace_pullback_pullback_eq_mul,
+        linear_mul_matrix_eq_polynomial_mul, GradedMatrixCalculus.polynomial_mul_matrix_mul _
+          (by linarith [natDegree_linear_le (a := q.2) (b := -q.1)]) _, mul_comm (rowPolynomialProduct D i),
+        ← GradedMatrixCalculus.polynomial_mul_matrix_mul (e' := k * i + e) _ (Nat.add_le_add_right hd e) _,
+        ← linear_mul_matrix_eq_polynomial_mul, ← subspace_pullback_pullback_eq_mul, subspace_pullback_inf,
+        D.divisor_level_comap_off_divisor hoff,
+        GradedSubspaceFamily.const_graded_family_saturated S _ _ _ (GradedSaturation.rotated_pair_ne_zero hq)]
+    · let b := D.saturatedDivisorFamily (k * i + e + 1)
+      conv_rhs => rw [D.generated_fiber_step_eq, PolynomialBundleEstimates.cutoff_index_sub_nat, inf_comm, ← evaluation_fiber_const S p]
+      refine le_trans ?_ (asymptotic_inf_rank_le_fiber_rank b (const S) hp)
+      rw [← rank_evaluation_fiber_eq_asymptotic _ hq, rowPolynomialPreimage]
+      apply subspace_rank_mono
+      rw [add_comm (e + 1)] at he
+      refine (he _).trans ((subspace_map_mono _ ?_).trans
+        (le_iSup (fun n ↦ ((b.meet_closed (const S)).b n).map (homogeneousEvaluationMatrix q n)) (k * i + (e + 1))))
+      exact inf_le_inf_right _ (D.divisor_level_le_generated_of_le le_rfl)
 
 end FiltrationRankBounds
 end Shukta.PolynomialFiltrations
@@ -2210,18 +2180,6 @@ theorem exists_projection_pythagorean m : ∃ π, IsFiltrationSliceProjection c 
     rwa [integerStep, Int.cast_add, Int.cast_one]
   · exact fun S hS w hw ↦ (c.exists_idempotent_of_opposite_steps.choose_spec.2.2.2.2.2.2 S).1 hS m ⟨_, hw, rfl⟩
 
-theorem next_step_inf_common_slice_eq_bot (m : ℤ) : c.z.step (m + 1) ⊓ commonFiltrationSlice c m = ⊥ := by
-  obtain ⟨π, hπ⟩ := exists_projection_pythagorean c m
-  refine eq_bot_iff.2 (le_of_unit_submodule_le fun w hw ↦ mem_unit_bot_iff.2 ?_)
-  obtain ⟨hn, hs⟩ := mem_unit_inf_iff.1 hw
-  exact (hπ.fix w hs).symm.trans (hπ.zero w hn)
-
-open GradedLeadingTerms in
-theorem common_slice_eq_bot_below_radius {m : ℤ} (h : m < -c.R) : commonFiltrationSlice c m = ⊥ := by
-  refine eq_bot_iff.2 (inf_le_right.trans_eq ?_)
-  simpa only [integerStep, Int.cast_neg] using
-    integer_step_eq_bot_of_radius_lt c.second_filtration_is_integral (m := -m) (by omega)
-
 /-- Bounds the sum of ranks of subspaces lying in distinct common slices and in a fixed ambient subspace. -/
 theorem sum_rank_le_of_le_common_slices {T} {Y : ℕ → M.Sub Unit} N (hT : ∀ i < N, Y i ≤ T)
     (hY : ∀ i, Y i ≤ commonFiltrationSlice c (c.R - i)) : ∑ i ∈ Finset.range N, subspaceRank (Y i) ≤ subspaceRank T := by
@@ -2231,8 +2189,8 @@ theorem sum_rank_le_of_le_common_slices {T} {Y : ℕ → M.Sub Unit} N (hT : ∀
     | succ n ih =>
       have hd : Y n ⊓ (Finset.range n).sup Y = ⊥ := by
         rw [inf_comm]
-        refine eq_bot_iff.2 ((inf_le_inf (Finset.sup_le fun i hi ↦ ?_) (hY n)).trans
-          (next_step_inf_common_slice_eq_bot c (c.R - n)).le)
+        refine eq_bot_iff.2 ((inf_le_inf (Finset.sup_le fun i hi ↦ ?_) ((hY n).trans inf_le_right)).trans
+          (c.opposite_pairs.step_inf_filtrations (a := ↑((c.R : ℤ) - n) + 1) (by linarith)).le)
         refine (hY i).trans (inf_le_left.trans (c.z.anti ?_))
         exact_mod_cast Int.add_one_le_iff.2 (by have := Finset.mem_range.1 hi; omega : (c.R : ℤ) - n < c.R - i)
       have h := subspace_rank_modular (Y n) ((Finset.range n).sup Y)
@@ -2254,12 +2212,14 @@ theorem IsFiltrationSliceProjection.project_slice_mem_line_evaluation {𝔟 : Sa
     (hκ : generated_subspace_action M.W (homogeneousSubstitutionMatrix g e) κ ∈ (𝔟.b e).1) {i : Fin e}
     (h : ∀ i' : Fin e, (fun _ ↦ κ i') ∈ (c.z.step (c.R - i' + if (i' : ℕ) < i then 1 else 0)).1)
     {π} (hπ : IsFiltrationSliceProjection c (c.R - i) π) : (fun _ ↦ π (κ i)) ∈ (𝔟.gradedJetEvaluation g c).1 := by
+  have hm := (mem_unit_inf_iff.1 (hπ.mem (κ i))).2
   by_cases hi : (i : ℕ) ≤ 2 * c.R
   · let q := 2 * c.R + 1
-    let j : Fin q := ⟨i, by dsimp [q]; omega⟩
-    have hc : (((c.R : ℤ) - (i : ℕ) : ℤ) : ℝ) = (c.R : ℝ) - (i : ℕ) := by push_cast; ring
+    let j : Fin q := ⟨i, Nat.lt_succ_of_le hi⟩
+    push_cast at hm
+    rw [neg_sub] at hm
     refine (le_iSup (fun l : Fin q ↦ 𝔟.shiftedMeet g c.z c.R l ⊓ c.z'.step (l - c.R)) j)
-      (Submodule.mem_inf.2 ⟨?_, ?_⟩)
+      (Submodule.mem_inf.2 ⟨?_, hm⟩)
     · rw [SaturatedGradedFamily.shiftedMeet]
       refine mem_unit_sup_iff_exists_sub.2 ⟨κ i, mem_unit_matrix_image_iff.2 ?_, ?_⟩
       · refine ⟨generated_subspace_action M.W (trunc K q e) κ, Submodule.mem_inf.2 ⟨?_, ?_⟩, ?_⟩
@@ -2270,25 +2230,19 @@ theorem IsFiltrationSliceProjection.project_slice_mem_line_evaluation {𝔟 : Sa
           by_cases hl : (l : ℕ) < e <;> simp only [hl, ↓reduceDIte]
           exacts [h ⟨l, hl⟩, Submodule.zero_mem _]
         · rw [GradedLeadingTerms.matrix_action_pi_component j, matrix_action_trunc_eq_ite _ _, dif_pos i.isLt]
-      · have hs := hπ.sub (κ i) (by rw [hc]; simpa using h i)
-        change π (κ i) - κ i ∈ (c.z.step ((c.R : ℝ) - (i : ℕ) + 1)).unitSubmodule
-        rw [← neg_sub (κ i) (π (κ i)), ← hc]
+      · have hs := hπ.sub (κ i) (by simpa using h i)
+        rw [← neg_sub (κ i)]
+        push_cast at hs
         exact neg_mem hs
-    · change (fun _ : Unit ↦ π (κ i)) ∈ (c.z'.step (((i : ℕ) : ℝ) - c.R)).1
-      rw [← neg_sub, ← hc]
-      exact (Submodule.mem_inf.1 (hπ.mem (κ i))).2
-  · have hm := hπ.mem (κ i)
-    rw [common_slice_eq_bot_below_radius c (m := c.R - i) (by omega)] at hm
-    exact (Submodule.mem_bot K).1 hm ▸ Submodule.zero_mem _
+  · rw [← Int.cast_neg, OppositeFiltrationGrading.integral_step_eq_bot_of_lt c.second_filtration_is_integral
+      (by omega), mem_unit_bot_iff] at hm
+    rw [show π (κ i) = 0 from hm]; exact Submodule.zero_mem _
 
 open Finset in
 private theorem sum_range_descending_eq_triangular k : ∑ i ∈ range k, ((k : ℝ) - i) = k * (k + 1) / 2 := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    simp only [sum_range_succ, Nat.cast_succ, add_sub_right_comm _ (1 : ℝ), sum_add_distrib, ih,
-      sum_const, card_range, nsmul_eq_mul, mul_one]
-    ring
+  rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, ← Nat.cast_sum, sum_range_id,
+    ← Nat.choose_two_right, Nat.cast_choose_two]
+  ring
 
 variable {x : M.F} {R : ℕ}
 
@@ -2299,9 +2253,7 @@ private theorem weighted_sum_step_ranks_eq_moments (hx : IsBoundedIntegralFiltra
       (radialNorm x ^ 2 + (2 * (N - R) + 1) * x.slopeMoment + (N - R) * (N - R + 1) * M.totalValuation) / 2 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
   have htop (i : ℕ) : subspaceRank (x.step (R - (2 * R + i : ℕ))) = M.totalValuation := by
-    have ht := hx.2.1 ▸ x.anti (show (R : ℝ) - (2 * R + i : ℕ) ≤ -R by push_cast; linarith)
-    rw [top_unique ht, rank_top_eq_card_mul_system_rank]
-    simp
+    exact congrArg subspaceRank (top_unique (hx.2.1 ▸ x.anti (by push_cast; linarith)))
   have hm := hx.radial_norm_sq_eq_weighted_rank_sum
   simp_rw [mul_sub, sub_right_comm (2 * (R : ℝ)) _ 1, sub_mul, mul_assoc, sum_sub_distrib, ← mul_sum] at hm
   rw [sum_range_add]
@@ -2576,29 +2528,21 @@ theorem has_approx_projective_pair_prime_grid (hM : M.totalValuation = 1) (X : P
   rw [prime_grid_cell_congr_opposite_pair h' X.opposite_pairs (shifted_action_preserves_first_basis X g) (shifted_action_preserves_first_dual X g)] at hc
   exact ⟨hc.1.symm, hc.2.symm⟩
 variable (X : ProjectiveDigitRealization a) (j : ℕ) (c : IntegralOppositePair M)
-theorem specialized_line_first_basis_eq : specializedLineFiltration X j c (e p 0) = (primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)).gradedJetEvaluation j (0 : K) c := by
-  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard]
-theorem norm_vector_line_eq_section_norm : radialNorm X.vectorLineSection = primeFieldSectionNorm fun s ↦ X.F (projectiveDigitVector s) := rfl
 theorem specialized_line_smul_eq_of_ne_zero {r : ZMod p} (hr : r ≠ 0) v : specializedLineFiltration X j c (r • v) = specializedLineFiltration X j c v := by
   obtain ⟨γ, h₁, h₂⟩ := exists_gl_projective_scaling hr
   rw [specializedLineFiltration, specializedLineFiltration, funext (shifted_line_filtration_smul_eq_gl X hr h₁ h₂ v), ← prime_point_zero (K := K) (p := p),
     specialize_prime_field_support_gl (fun s ↦ X.F (shiftedLineRepresentative v s)), h₂, mul_zero]
-theorem law_specialized_line_eq_vector_line : (specializedLineFiltration X j c (e p 0)).slopeMeasure = X.vectorLineSection.slopeMeasure := by
-  rw [specialized_line_first_basis_eq, law_specialized_prime_field_support]; rfl
 theorem norm_specialized_line_eq_vector_line : radialNorm (specializedLineFiltration X j c (e p 0)) = radialNorm X.vectorLineSection := by
-  rw [specialized_line_first_basis_eq, norm_specialized_prime_field_support]; rfl
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard, norm_specialized_prime_field_support]; rfl
 theorem mean_specialized_line_eq_zero : (specializedLineFiltration X j c (e p 0)).slopeMoment = 0 := by
-  have hs : X.vectorLineSection.slopeMoment = 0 := by
-    change (primeFieldSection (fun s ↦ X.F (projectiveDigitVector s)) OnePoint.infty).slopeMoment = 0
-    rw [mean_prime_field_section_eq_sum]
-    exact Finset.sum_eq_zero fun s _ ↦ X.realization_mean_zero_and_norm (projective_vector_ne_zero s)
-  rw [← hs]; simp only [ValuedFiltration.slopeMoment, law_specialized_line_eq_vector_line]
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard, ValuedFiltration.slopeMoment,
+    law_specialized_prime_field_support, ← ValuedFiltration.slopeMoment, mean_prime_field_section_eq_sum]
+  exact Finset.sum_eq_zero fun s _ ↦ X.realization_mean_zero_and_norm (projective_vector_ne_zero s)
 theorem truncation_dist_specialized_line_eq (A : ℝ≥0) : dist (specializedLineFiltration X j c (e p 0)) ((specializedLineFiltration X j c (e p 0)).truncateRange A) =
     dist X.vectorLineSection (X.vectorLineSection.truncateRange A) := by
-  have h₁ := ValuedFiltration.dist_truncate_sq_eq_tail_integral A (specializedLineFiltration X j c (e p 0))
-  have h₂ := ValuedFiltration.dist_truncate_sq_eq_tail_integral A X.vectorLineSection
-  rw [law_specialized_line_eq_vector_line] at h₁
-  exact (pow_left_inj₀ dist_nonneg dist_nonneg two_ne_zero).mp (h₁.trans h₂.symm)
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard]
+  exact SplitFiltrationApproximation.dist_truncate_eq_of_same_rank_profile
+    (law_specialized_prime_field_support _ _ _ _) A
 open RankedSubspaceSystem in
 theorem grid_specialized_line_hom θ ϱ (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
     (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) {n n' : N.F}
@@ -2607,7 +2551,7 @@ theorem grid_specialized_line_hom θ ϱ (φ : M.toSubspaceSystem.Hom N.toSubspac
       conePairing (mapFiltration φ hφ (specializedLineFiltration X j (primePowerGridCell p X.opposite_pairs j θ ϱ) (e p 0))) n := by
   obtain ⟨c', hz, hz'⟩ := cell_retraction_map_compatible (primePowerGridCell p X.opposite_pairs j θ ϱ) φ hφ
   have hc := (mutual_filtration_parallelism c'.opposite_pairs hn (hz ▸ hk _) (hz' ▸ hk _)).1
-  rw [specialized_line_first_basis_eq, specialized_prime_field_support_hom _ j _ _ φ hφ c' hz hz']
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard, specialized_prime_field_support_hom _ j _ _ φ hφ c' hz hz']
   exact sum_inner_le_specialized_support_inner _ j _ hc
 namespace HasApproximateProjectivePair
 variable {X j c} {η : ℝ} (h : HasApproximateProjectivePair X j c η)
@@ -2621,109 +2565,108 @@ theorem specialized_line_equivariant (g : finitaryDigitAutomorphisms p) {v} (sta
   exact X.vector_equivariant _ _ (shifted_line_representative_ne_zero statusFlagWeight s)
 theorem sum_pairing_le_pairing {Z : M.F} (integerNodeProjectiveConv : X.IsParallelToDigitBasis 0 Z) :
     ∑ s, conePairing (X.F (projectiveDigitVector s)) Z ≤ conePairing (specializedLineFiltration X j c (e p 0)) Z := by
-  rw [specialized_line_first_basis_eq]; exact sum_inner_le_specialized_support_inner _ j _ (h.pairwise_split Z integerNodeProjectiveConv)
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard]; exact sum_inner_le_specialized_support_inner _ j _ (h.pairwise_split Z integerNodeProjectiveConv)
 /-- The specialized line filtration has the stated pairing with the distinguished direction and is compatible with its opposite pair. -/
 theorem line_pairing_direction_and_compat : conePairing (specializedLineFiltration X j c (e p 0)) X.V = (p + 1) * radialNorm (X.f 0) ^ 2 ∧
     FlatLocus X.V X.V' (specializedLineFiltration X j c (e p 0)) := by
   have hk := specialized_support_pairing_common (z := fun s ↦ X.F (projectiveDigitVector s)) j (0 : K) X.plane_filtrations_are_opposite
     (line_vector_direction_compatible X) (h.pairwise_split _ (first_basis_direction_compatible X)) (h.pairwise_split _ (first_basis_opposite_direction_compat X))
-  rw [specialized_line_first_basis_eq]
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard]
   exact ⟨by rw [hk.1, Finset.sum_congr rfl fun s _ ↦ line_vector_inner_direction_eq_norm_sq X s, sum_const_prime_field_projective_line], hk.2.2⟩
 omit [Infinite K] [Algebra (ZMod p) K] in
 /-- The pairing defect against the first opposite pair is bounded by twice the approximation tolerance times the test norm. -/
 theorem pairing_defect_le_of_cell_compatible {y : M.F} (hy : ValuedFiltration.IsSplitAlongFiltration c.z c.z' y) :
     integratedDegreeDefect (X.f 0) (X.h 0) y ≤ 2 * η * radialNorm y := by
-  set q := ((IsAdmissibleReindexing.frobeniusAction K p).Q j)⁻¹
-  have hq : conePairing y (q • c.z) + conePairing y (q • c.z') = 0 := by
-    rw [cone_pairing_smul_right, cone_pairing_smul_right, ← mul_add, (c.opposite_pairs.is_split_along_iff_pairing_sum_zero y).1 hy, mul_zero]
-  have d₁ := (le_abs_self _).trans ((abs_pairing_sub_le_norm_mul_dist y (q • c.z) (X.f 0)).trans
-    (mul_le_mul_of_nonneg_left h.tendsto_of_approximation (radial_norm_nonneg y)))
-  have d₂ := (le_abs_self _).trans ((abs_pairing_sub_le_norm_mul_dist y (q • c.z') (X.h 0)).trans
-    (mul_le_mul_of_nonneg_left h.opposite_approx_dist_le (radial_norm_nonneg y)))
-  change -(conePairing y (X.f 0) + conePairing y (X.h 0)) ≤ 2 * η * radialNorm y
-  linarith
-theorem specialized_line_pairing_defect_le : integratedDegreeDefect (X.f 0) (X.h 0) (specializedLineFiltration X j c (e p 0)) ≤ 2 * η * radialNorm X.vectorLineSection := by
-  rw [← norm_specialized_line_eq_vector_line X j c]
-  exact h.pairing_defect_le_of_cell_compatible (by rw [specialized_line_first_basis_eq]; exact CompletedFamilyFiltration.cell_specialization_compatible (primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)) j _ c)
-theorem specialized_line_inner_second_eq_add : conePairing (specializedLineFiltration X j c (e p 0)) (X.f 1) =
-    conePairing (specializedLineFiltration X j c (e p 0)) (X.h 0) + (p + 1) * radialNorm (X.f 0) ^ 2 := by
-  rw [second_basis_eq_first_dual_box_direction X, FlatLocus.pairing_sum_le_pairing_box X.plane_filtrations_are_opposite (first_dual_compatible_direction_pair X) h.line_pairing_direction_and_compat.2, h.line_pairing_direction_and_compat.1]
-theorem pairing_defect_second_eq_first : integratedDegreeDefect (X.f 1) (X.h 1) (specializedLineFiltration X j c (e p 0)) =
-    integratedDegreeDefect (X.f 0) (X.h 0) (specializedLineFiltration X j c (e p 0)) := by
-  have hV := h.line_pairing_direction_and_compat.2
-  change -(_ + _) = -(_ + _)
-  rw [second_basis_eq_first_dual_box_direction X, second_dual_eq_first_box_opp_direction X, FlatLocus.pairing_sum_le_pairing_box X.plane_filtrations_are_opposite (first_dual_compatible_direction_pair X) hV,
-    FlatLocus.pairing_sum_le_pairing_box ((cone_box_comm _ _).trans X.plane_filtrations_are_opposite) (first_vector_compatible_direction_pair X).symm hV.symm]
-  unfold FlatLocus at hV
-  linarith
-theorem pairing_defect_third_nonpos : integratedDegreeDefect (X.f 2) (X.h 2) (specializedLineFiltration X j c (e p 0)) ≤ 0 := by
-  have hn : ValuedFiltration.IsOppositeFiltration (X.f 2) (X.h 2) := X.reversed_directions_are_opposite (coordinate_covector_is_finite 2) (by simp)
-  have hk := specialized_support_pairing_common (z := fun s ↦ X.F (projectiveDigitVector s)) j (0 : K) hn
-    (fun s ↦ (hn.is_split_along_iff_pairing_sum_zero _).2 (by rw [line_vector_inner_second_basis_zero, line_vector_inner_second_dual_zero, add_zero]))
-    (h.pairwise_split _ (first_basis_vector_compatible X 2)) (h.pairwise_split _ (first_basis_dual_compatible X 2))
-  rw [specialized_line_first_basis_eq]; change -(_ + _) ≤ 0; rw [hk.2.2, neg_zero]
+  have bound {u v : M.F} (hd : dist u v ≤ η) :=
+    (cone_pairing_sub_le_norm_mul_dist y u v).trans (mul_le_mul_of_nonneg_left hd (radial_norm_nonneg y))
+  have h1 := bound h.tendsto_of_approximation
+  have h2 := bound h.opposite_approx_dist_le
+  rw [cone_pairing_smul_right] at h1 h2
+  unfold integratedDegreeDefect
+  linear_combination h1 + h2 - ↑(((IsAdmissibleReindexing.frobeniusAction K p).Q j)⁻¹) *
+    (c.opposite_pairs.is_split_along_iff_pairing_sum_zero y).1 hy
 omit [Infinite K] [Algebra (ZMod p) K] in
 theorem entropyProfile_nonneg : 0 ≤ η := dist_nonneg.trans h.tendsto_of_approximation
 theorem pairCompatibility (i : ℕ) (hi : i ≤ 2) :
     integratedDegreeDefect (X.f i) (X.h i) (specializedLineFiltration X j c (e p 0)) ≤ 2 * η * radialNorm X.vectorLineSection := by
+  have hd := h.pairing_defect_le_of_cell_compatible
+    (CompletedFamilyFiltration.cell_specialization_compatible (primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)) j (0 : K) c)
+  rw [← norm_specialized_line_eq_vector_line X j c, specializedLineFiltration, shifted_line_first_basis_eq_standard]
   interval_cases i
-  · exact h.specialized_line_pairing_defect_le
-  · exact h.pairing_defect_second_eq_first.le.trans h.specialized_line_pairing_defect_le
-  · exact h.pairing_defect_third_nonpos.trans (mul_nonneg (mul_nonneg zero_le_two h.entropyProfile_nonneg) (radial_norm_nonneg _))
+  · exact hd
+  · have hv := h.line_pairing_direction_and_compat.2
+    rw [specializedLineFiltration, shifted_line_first_basis_eq_standard] at hv
+    unfold integratedDegreeDefect at hd ⊢
+    rw [second_basis_eq_first_dual_box_direction X, second_dual_eq_first_box_opp_direction X,
+      FlatLocus.pairing_sum_le_pairing_box X.plane_filtrations_are_opposite (first_dual_compatible_direction_pair X) hv,
+      FlatLocus.pairing_sum_le_pairing_box ((cone_box_comm _ _).trans X.plane_filtrations_are_opposite) (first_vector_compatible_direction_pair X).symm hv.symm]
+    unfold FlatLocus at hv
+    linarith
+  · have hn : ValuedFiltration.IsOppositeFiltration (X.f 2) (X.h 2) := X.reversed_directions_are_opposite (coordinate_covector_is_finite 2) (by simp)
+    have hk := specialized_support_pairing_common (z := fun s ↦ X.F (projectiveDigitVector s)) j (0 : K) hn
+      (fun s ↦ (hn.is_split_along_iff_pairing_sum_zero _).2 (by rw [line_vector_inner_second_basis_zero, line_vector_inner_second_dual_zero, add_zero]))
+      (h.pairwise_split _ (first_basis_vector_compatible X 2)) (h.pairwise_split _ (first_basis_dual_compatible X 2))
+    rw [integratedDegreeDefect, hk.2.2, neg_zero]
+    exact mul_nonneg (mul_nonneg zero_le_two h.entropyProfile_nonneg) (radial_norm_nonneg _)
 /-- The error in the sum of the first two basis pairings is bounded by twice the approximation tolerance times the line section norm. -/
 theorem abs_basis_pairing_sum_sub_le :
     |conePairing (specializedLineFiltration X j c (e p 0)) (X.f 0) + conePairing (specializedLineFiltration X j c (e p 0)) (X.f 1) -
       (p + 1) * radialNorm (X.f 0) ^ 2| ≤ 2 * η * radialNorm X.vectorLineSection := by
-  have d₀ := h.specialized_line_pairing_defect_le
-  unfold integratedDegreeDefect at d₀
-  have hle := X.opposite_pairs.pairing_opposite_add_nonpos (specializedLineFiltration X j c (e p 0))
-  rw [h.specialized_line_inner_second_eq_add, abs_le]; constructor <;> linarith
+  rw [second_basis_eq_first_dual_box_direction X,
+    FlatLocus.pairing_sum_le_pairing_box X.plane_filtrations_are_opposite (first_dual_compatible_direction_pair X) h.line_pairing_direction_and_compat.2,
+    h.line_pairing_direction_and_compat.1, ← add_assoc, add_sub_cancel_right,
+    abs_of_nonpos (X.opposite_pairs.pairing_opposite_add_nonpos _)]
+  exact h.pairCompatibility 0 (by decide)
 end HasApproximateProjectivePair
-open CompletedFamilyFiltration in
-theorem line_support_pairing_eq_at_zero (Y : ProjectiveDigitRealization a) s :
-    asymptoticJetPairing (primePointEmbedding p s) (Y.F (projectiveDigitVector s)) (primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)) =
-      asymptoticJetPairing (0 : K) (Y.f 0) (primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)) := by
-  classical
-  obtain ⟨g, γ, hγ, hLineActionTransport⟩ := exists_renaming_weightedCopies_move (a := a) s
-  have hY := hLineActionTransport Y ((0 : ZMod p) : OnePoint (ZMod p))
-  rw [standard_line_zero_eq_basis, hγ] at hY
-  have hSupportHomIdentity : (primeFieldFiltrationSupport fun t ↦ X.F (projectiveDigitVector t)).hom (a.hom g) (a.subspaceRank g Unit) =
-      (primeFieldFiltrationSupport fun t ↦ X.F (projectiveDigitVector t)).changeProjectiveCoordinates (γ.map (algebraMap (ZMod p) K)) := by
-    rw [← prime_field_support_hom, ← prime_field_support_gl]
-    exact congrArg primeFieldFiltrationSupport (funext fun t ↦ hLineActionTransport X t)
-  rw [← hY, SubspaceSystemAction.actOnFiltration2, ← hγ, prime_field_point_map_gl_smul, ← (gl_action_filtration_invariants _
-    (primeFieldFiltrationSupport fun t ↦ X.F (projectiveDigitVector t)) _ _ _).2.2, ← hSupportHomIdentity, slope_pairing_map_eq, prime_point_zero]
-omit [Infinite K] [CharP K p] [PerfectRing K p] [Algebra (ZMod p) K] in
-theorem dist_line_vectors_eq_box_norm {Y : ProjectiveDigitRealization a} (hY : X.IsParallelToDigitBasis 0 (Y.f 0)) s :
-    dist (X.F (projectiveDigitVector s)) (Y.F (projectiveDigitVector s)) = radialNorm (Y.f 0 ⊞₂ X.h 0) := by
-  obtain ⟨g, γ, hγ, hLineActionTransport⟩ := exists_renaming_weightedCopies_move (a := a) s
-  rw [← hγ, ← hLineActionTransport, ← hLineActionTransport, standard_line_zero_eq_basis, SubspaceSystemAction.actOnFiltration2, SubspaceSystemAction.actOnFiltration2, (isometry_rank_hom_filtration_map _ _).dist_eq]
-  have e := FlatLocus.dist_box_le_sum_dist ((cone_box_comm _ _).trans X.opposite_pairs) (FlatLocus.symm ((X.opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 hY))
-    (mem_flat_locus_of_box_eq_zero X.opposite_pairs).symm
-  rw [show X.f 0 ⊞₂ X.h 0 = 0 from X.opposite_pairs] at e
-  rw [dist_comm, ← e]; rfl
 open CompletedFamilyFiltration in
 variable {X j c} in
 /-- Bounds the energy of the comparison object by the reference energy, a first-order pairing term, and the stated quadratic error. -/
 theorem HasApproximateProjectivePair.quadraticEnergyBound {η : ℝ} (h : HasApproximateProjectivePair X j c η) {Y : ProjectiveDigitRealization a} (hY : X.IsParallelToDigitBasis 0 (Y.f 0)) :
     Y.thetaSeries ≤ X.thetaSeries + 2 * (p + 1) * conePairing (specializedLineFiltration X j c (e p 0)) (Y.f 0 ⊞₂ X.h 0) +
       2 * ((p + 1) * radialNorm (Y.f 0 ⊞₂ X.h 0)) ^ 2 + 4 * (p + 1) * η * radialNorm X.vectorLineSection := by
-  have env := ((prime_field_support_is_objective_support fun s ↦ X.F (projectiveDigitVector s)).objective_support_variation_bound (prime_field_support_is_objective_support fun s ↦ Y.F (projectiveDigitVector s))).2
-  simp only [divisorDegree, sum_prime_field_image_eq, extend_prime_field_tests_apply, line_support_pairing_eq_at_zero, dist_line_vectors_eq_box_norm X hY, sum_const_prime_field_projective_line, norm_prime_field_support_eq_section,
-    ← norm_vector_line_eq_section_norm] at env
-  have g₁ := pairing_sub_le_cell_specialization (ξ := primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)) (j := j)
+  classical
+  let A := primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)
+  have move (Z : ProjectiveDigitRealization a) s :
+      asymptoticJetPairing (primePointEmbedding p s) (Z.F (projectiveDigitVector s)) A =
+        asymptoticJetPairing (0 : K) (Z.f 0) A ∧
+      dist (X.F (projectiveDigitVector s)) (Z.F (projectiveDigitVector s)) = dist (X.f 0) (Z.f 0) := by
+    obtain ⟨g, γ, hγ, ht⟩ := exists_renaming_weightedCopies_move (a := a) s
+    refine ⟨?_, by rw [← hγ, ← ht, ← ht, standard_line_zero_eq_basis, a.dist_group_act_eq]⟩
+    have hm : A.hom (a.hom g) (a.subspaceRank g Unit) =
+        A.changeProjectiveCoordinates (γ.map (algebraMap (ZMod p) K)) := by
+      unfold A
+      rw [ ← prime_field_support_hom, ← prime_field_support_gl]
+      exact congrArg primeFieldFiltrationSupport (funext (ht X))
+    rw [← hγ, ← ht, standard_line_zero_eq_basis, SubspaceSystemAction.actOnFiltration2,
+      prime_field_point_map_gl_smul, ← (gl_action_filtration_invariants _ A _ _ _).2.2,
+      ← hm, slope_pairing_map_eq, prime_point_zero]
+  have hd := FlatLocus.dist_box_le_sum_dist ((cone_box_comm _ _).trans X.opposite_pairs)
+    (FlatLocus.symm ((X.opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 hY))
+    (mem_flat_locus_of_box_eq_zero X.opposite_pairs).symm
+  rw [show X.f 0 ⊞₂ X.h 0 = 0 from X.opposite_pairs, dist_comm (Y.f 0), ← radialNorm] at hd
+  change radialNorm (Y.f 0 ⊞₂ X.h 0) = dist (X.f 0) (Y.f 0) at hd
+  unfold A at move
+  have env := ((prime_field_support_is_objective_support fun s ↦ X.F (projectiveDigitVector s)).objective_support_variation_bound
+    (prime_field_support_is_objective_support fun s ↦ Y.F (projectiveDigitVector s))).2
+  simp only [divisorDegree, sum_prime_field_image_eq, extend_prime_field_tests_apply, fun z s ↦ (move z s).1,
+    fun s ↦ (move Y s).2, ← hd, sum_const_prime_field_projective_line, norm_prime_field_support_eq_section] at env
+  have g₁ := pairing_sub_le_cell_specialization (ξ := A) (j := j)
     (s := (0 : K)) (c := c) (Y.f 0)
-  rw [cell_retract_compatible_eq_self c (h.pairwise_split _ hY), ← specialized_line_first_basis_eq, cone_pairing_comm] at g₁
-  have g₂ := (slope_pairing_sub_le_dist_mul_norm (primeFieldFiltrationSupport fun s ↦ X.F (projectiveDigitVector s)) (0 : K)
+  rw [cell_retract_compatible_eq_self c (h.pairwise_split _ hY), cone_pairing_comm] at g₁
+  have g₂ := (slope_pairing_sub_le_dist_mul_norm A (0 : K)
     (((IsAdmissibleReindexing.frobeniusAction K p).Q j)⁻¹ • c.z) (X.f 0)).trans (mul_le_mul_of_nonneg_right h.tendsto_of_approximation (radial_norm_nonneg _))
-  rw [norm_prime_field_support_eq_section, ← norm_vector_line_eq_section_norm] at g₂
-  have g₃ := (le_abs_self _).trans ((abs_pairing_sub_le_norm_mul_dist (specializedLineFiltration X j c (e p 0))
+  rw [norm_prime_field_support_eq_section] at g₂
+  have g₃ := (cone_pairing_sub_le_norm_mul_dist (specializedLineFiltration X j c (e p 0))
     (Y.f 0 ⊞₂ ((IsAdmissibleReindexing.frobeniusAction K p).Q j)⁻¹ • c.z') (Y.f 0 ⊞₂ X.h 0)).trans
     (mul_le_mul_of_nonneg_left ((dist_box_le_sum_dist _ _ _ _).trans (by simpa using h.opposite_approx_dist_le))
-      (radial_norm_nonneg _)))
+      (radial_norm_nonneg _))
   rw [norm_specialized_line_eq_vector_line] at g₃
+  rw [specializedLineFiltration, shifted_line_first_basis_eq_standard] at g₃ ⊢
   have hp : (0 : ℝ) ≤ p + 1 := by positivity
-  change radialNorm Y.vectorLineSection ^ 2 ≤ radialNorm X.vectorLineSection ^ 2 + _ + _ + _
+  unfold thetaSeries
+  unfold vectorLineSection at g₃ ⊢
+  unfold primeFieldSectionNorm at env g₂
+  unfold A at g₁ g₂
   nlinarith [mul_le_mul_of_nonneg_left (add_le_add (add_le_add g₁ g₂) g₃) hp]
 end ProjectivePlaneEnergy
 end Shukta.DigitFiltrations
@@ -2748,11 +2691,8 @@ def exponentFinsupp (m : TernaryDegreeIndices n) := Finsupp.equivFunOnFinite.sym
 
 @[simp] theorem exponent_finsupp_apply (m : TernaryDegreeIndices n) i : exponentFinsupp m i = m.1 i := rfl
 
-theorem exponent_finsupp_injective : Function.Injective (exponentFinsupp : TernaryDegreeIndices n → _) := fun m m' h ↦
-  Subtype.ext <| funext fun i ↦ by simpa using DFunLike.congr_fun h i
-
-theorem degree_exponent_finsupp (m : TernaryDegreeIndices n) : (exponentFinsupp m).degree = n := by
-  simp [Finsupp.degree_eq_sum, ternary_exponent_sum_eq_degree]
+theorem exponent_finsupp_injective : Function.Injective (exponentFinsupp : TernaryDegreeIndices n → _) :=
+  Finsupp.equivFunOnFinite.symm.injective.comp Subtype.val_injective
 
 theorem sum_permuted_exponents_eq_degree (σ : Equiv.Perm (Fin 3)) (m : TernaryDegreeIndices n) : m.1 (σ 0) + m.1 (σ 1) + m.1 (σ 2) = n := by
   simpa [Fin.sum_univ_three] using (Equiv.sum_comp σ m.1).trans (ternary_exponent_sum_eq_degree m)
@@ -2767,45 +2707,33 @@ theorem homogeneous_eq_sum_coordinate_monomials {f : MvPolynomial (Fin 3) K} (hf
     simp [exponent_finsupp_injective.eq_iff]
   · rw [hf.coeff_eq_zero hd]
     exact (Finset.sum_eq_zero fun m _ ↦
-      ite_eq_right_iff.2 fun hm ↦ absurd (hm ▸ degree_exponent_finsupp m) hd).symm
+      ite_eq_right_iff.2 fun hm ↦ (hd (by rw [← hm]; simp [Finsupp.degree_eq_sum, ternary_exponent_sum_eq_degree])).elim).symm
 
-def windowLogLinearForm (g : Matrix (Fin 3) (Fin 3) K) r := ∑ i, C (g r i) * X i
+def windowLogLinearForm (l : Fin 3 → K) := ∑ i, C (l i) * X i
 def localFiltrationBoxDefect (g : Matrix (Fin 3) (Fin 3) K) (a : Fin 3 → ℕ) :=
-  ∏ r, windowLogLinearForm g r ^ a r
+  ∏ r, windowLogLinearForm (g r) ^ a r
 
-theorem sym_power_entry_eq_monomial_coeff (g : Matrix (Fin 3) (Fin 3) K) (m m' : TernaryDegreeIndices n) :
-    ternarySymPowerMatrix g n m m' = (localFiltrationBoxDefect g m'.1).coeff (exponentFinsupp m) := rfl
-
-theorem linear_form_isHomogeneous_one (g : Matrix (Fin 3) (Fin 3) K) r :
-    (windowLogLinearForm g r).IsHomogeneous 1 :=
+theorem linear_form_isHomogeneous_one (l : Fin 3 → K) : (windowLogLinearForm l).IsHomogeneous 1 :=
   IsHomogeneous.sum _ _ _ fun _ _ ↦ isHomogeneous_C_mul_X _ _
 
 theorem prod_row_forms_is_homogeneous (g : Matrix (Fin 3) (Fin 3) K) (m : TernaryDegreeIndices n) :
     (localFiltrationBoxDefect g m.1).IsHomogeneous n := by
-  simpa [ternary_exponent_sum_eq_degree, localFiltrationBoxDefect] using IsHomogeneous.prod Finset.univ (fun r ↦ windowLogLinearForm g r ^ m.1 r) _
-    fun r _ ↦ (linear_form_isHomogeneous_one g r).pow (m.1 r)
-
-theorem row_form_eq_X_of_row_singleton {g : Matrix (Fin 3) (Fin 3) K} {r i : Fin 3} (h : g r = Pi.single i 1) :
-    windowLogLinearForm g r = X i := by
-  simp [windowLogLinearForm, h, Pi.single_apply]
-
-theorem prod_X_pow_eq_exponent_monomial (m : TernaryDegreeIndices n) :
-    (∏ r, X r ^ m.1 r : MvPolynomial (Fin 3) K) = monomial (exponentFinsupp m) 1 := by
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-  rfl
+  simpa [ternary_exponent_sum_eq_degree, localFiltrationBoxDefect] using IsHomogeneous.prod Finset.univ (fun r ↦ windowLogLinearForm (g r) ^ m.1 r) _
+    fun r _ ↦ (linear_form_isHomogeneous_one (g r)).pow (m.1 r)
 
 private theorem monomial_eq_C_mul_prod_X_pow (k : TernaryDegreeIndices n) c :
     monomial (exponentFinsupp k) c = C c * ∏ r, (X r : MvPolynomial (Fin 3) K) ^ k.1 r := by
-  rw [prod_X_pow_eq_exponent_monomial, C_mul_monomial, mul_one]
+  rw [monomial_eq, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  rfl
 
 theorem ternary_sym_power_one : ternarySymPowerMatrix (1 : Matrix (Fin 3) (Fin 3) K) n = 1 := by
   ext m m'
-  simp [sym_power_entry_eq_monomial_coeff, localFiltrationBoxDefect, windowLogLinearForm, Matrix.one_apply, prod_X_pow_eq_exponent_monomial, coeff_monomial,
-    exponent_finsupp_injective.eq_iff, eq_comm]
+  simp [ternarySymPowerMatrix, Matrix.one_apply, coeff_prod_X_pow, Finsupp.ext_iff,
+    Finsupp.indicator_apply, Subtype.ext_iff, funext_iff]
 
 open Finset in
 theorem aeval_row_form_eq_mul_row_form (g γ : Matrix (Fin 3) (Fin 3) K) r :
-    aeval (windowLogLinearForm γ) (windowLogLinearForm g r) = windowLogLinearForm (g * γ) r := by
+    aeval (fun i ↦ windowLogLinearForm (γ i)) (windowLogLinearForm (g r)) = windowLogLinearForm ((g * γ) r) := by
   simp only [windowLogLinearForm, map_sum, map_mul, aeval_C, aeval_X, algebraMap_eq, Matrix.mul_apply,
     mul_sum, sum_mul, mul_assoc]
   exact sum_comm
@@ -2815,9 +2743,10 @@ theorem ternary_sym_power_mul (g γ : Matrix (Fin 3) (Fin 3) K) :
   ext m m'
   have hc : localFiltrationBoxDefect (g * γ) m'.1 = ∑ k : TernaryDegreeIndices n, C ((localFiltrationBoxDefect g m'.1).coeff (exponentFinsupp k)) * localFiltrationBoxDefect γ k.1 := by
     simpa only [map_sum, monomial_eq_C_mul_prod_X_pow, map_mul, aeval_C, algebraMap_eq, map_prod, map_pow,
-      aeval_X, aeval_row_form_eq_mul_row_form, localFiltrationBoxDefect] using congrArg (aeval (windowLogLinearForm γ)) (homogeneous_eq_sum_coordinate_monomials (prod_row_forms_is_homogeneous g m'))
-  simp only [sym_power_entry_eq_monomial_coeff, hc, coeff_sum, coeff_C_mul, Matrix.mul_apply]
-  simp [mul_comm]
+      aeval_X, aeval_row_form_eq_mul_row_form, localFiltrationBoxDefect] using congrArg (aeval (fun i ↦ windowLogLinearForm (γ i))) (homogeneous_eq_sum_coordinate_monomials (prod_row_forms_is_homogeneous g m'))
+  change (localFiltrationBoxDefect (g * γ) m'.1).coeff (exponentFinsupp m) = _
+  rw [hc, coeff_sum, Matrix.mul_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ (coeff_C_mul ..).trans (mul_comm ..)
 
 def up (i : Fin 3) (m : TernaryDegreeIndices n) : TernaryDegreeIndices (n + 1) :=
   mk (m.1 + Pi.single i 1) (by simp [Finset.sum_add_distrib, ternary_exponent_sum_eq_degree])
@@ -2826,25 +2755,12 @@ theorem up_exponent_apply i (m : TernaryDegreeIndices n) (k : Fin 3) :
     (up i m).1 k = m.1 k + if k = i then 1 else 0 := by
   simp [up, mk, Pi.single_apply]
 
-theorem embed_digit_vector_injective (i : Fin 3) : Function.Injective (up i : TernaryDegreeIndices n → _) := fun m m' h ↦
-  Subtype.ext <| funext fun k ↦ by simpa [up_exponent_apply] using congrFun (congrArg Subtype.val h) k
-
 theorem exists_up_eq_of_exponent_ne_zero {i} {m : TernaryDegreeIndices (n + 1)} (h : m.1 i ≠ 0) : ∃ m', up i m' = m := by
   have hle : Pi.single i 1 ≤ m.1 := fun k ↦ by
     rcases eq_or_ne k i with rfl | hk <;> simp [*, Nat.one_le_iff_ne_zero]
   have hs : ∑ k, (m.1 - Pi.single i 1 : Fin 3 → ℕ) k = n := by
     simp [Finset.sum_tsub_distrib _ fun k _ ↦ hle k, ternary_exponent_sum_eq_degree]
   exact ⟨mk _ hs, Subtype.ext (funext fun k ↦ Nat.sub_add_cancel (hle k))⟩
-
-theorem sym_power_entry_up_up {g : Matrix (Fin 3) (Fin 3) K} {r i : Fin 3} (h : g r = Pi.single i 1)
-    (m m' : TernaryDegreeIndices n) : ternarySymPowerMatrix g (n + 1) (up i m) (up r m') = ternarySymPowerMatrix g n m m' := by
-  have hcol : localFiltrationBoxDefect g (up r m').1 = localFiltrationBoxDefect g m'.1 * X i := by
-    simp only [localFiltrationBoxDefect, up_exponent_apply, pow_add, Finset.prod_mul_distrib]
-    simp [← row_form_eq_X_of_row_singleton h, pow_ite]
-  have he : exponentFinsupp (up i m) = exponentFinsupp m + Finsupp.single i 1 := by
-    ext k
-    simp [up_exponent_apply, Finsupp.single_apply, eq_comm]
-  rw [sym_power_entry_eq_monomial_coeff, sym_power_entry_eq_monomial_coeff, hcol, he, coeff_mul_X]
 
 variable {W : Type} [AddCommGroup W] [Module K W]
 
@@ -2854,9 +2770,17 @@ theorem action_comp_up_of_row_singleton {g : Matrix (Fin 3) (Fin 3) K} {r i : Fi
     generated_subspace_action W (ternarySymPowerMatrix g (n + 1)) y ∘ up i = generated_subspace_action W (ternarySymPowerMatrix g n) (y ∘ up r) := by
   funext m
   simp only [Function.comp_apply, generated_subspace_action_apply]
-  refine (Fintype.sum_of_injective (up r) (embed_digit_vector_injective r) _ _ (fun x hx ↦ ?_) fun x ↦ ?_).symm
+  refine (Fintype.sum_of_injective (up r) (fun _ _ e ↦ Subtype.ext (add_right_cancel (congrArg Subtype.val e))) _ _ (fun x hx ↦ ?_) fun x ↦ ?_).symm
   · rw [hy x (not_ne_iff.1 fun h0 ↦ hx (exists_up_eq_of_exponent_ne_zero h0)), smul_zero]
-  · rw [sym_power_entry_up_up h]
+  · have he : exponentFinsupp (up i m) = exponentFinsupp m + Finsupp.single i 1 := by
+      ext k
+      simp [up_exponent_apply, Finsupp.single_apply, eq_comm]
+    have hcol : localFiltrationBoxDefect g (up r x).1 = localFiltrationBoxDefect g x.1 * X i := by
+      simp only [localFiltrationBoxDefect, up_exponent_apply, pow_add, Finset.prod_mul_distrib]
+      simp [windowLogLinearForm, h, Pi.single_apply, pow_ite]
+    change _ = (localFiltrationBoxDefect g (up r x).1).coeff (exponentFinsupp (up i m)) • _
+    rw [hcol, he, coeff_mul_X]
+    rfl
 
 def slice (σ : Equiv.Perm (Fin 3)) {d : ℕ} (hd : d ≤ n) (r : Fin (d + 1)) : TernaryDegreeIndices n :=
   mk (fun i ↦ ![(r : ℕ), d - r, n - d] (σ.symm i)) (by
@@ -2881,10 +2805,6 @@ theorem exponent_eq_of_first_third_eq (σ : Equiv.Perm (Fin 3)) {m m' : TernaryD
   refine Subtype.ext (funext fun k ↦ ?_)
   obtain ⟨j, rfl⟩ := σ.surjective k
   fin_cases j <;> assumption
-
-theorem exponent_slice_injective (σ : Equiv.Perm (Fin 3)) {d : ℕ} (hd : d ≤ n) :
-    Function.Injective (slice σ hd) := fun r r' h ↦
-  Fin.ext (by rw [← slice_exponent_first σ hd r, ← slice_exponent_first σ hd r', h])
 
 theorem exists_measure_of_slice_difference (σ : Equiv.Perm (Fin 3)) {d : ℕ} (hd : d ≤ n) {m : TernaryDegreeIndices n}
     (h : m.1 (σ 2) = n - d) : ∃ r, slice σ hd r = m := by
@@ -2927,7 +2847,7 @@ variable {g : Matrix (Fin 3) (Fin 3) K} {σ τ : Equiv.Perm (Fin 3)} {h : Matrix
 theorem IsPermutedBlockMatrix.dehomogenize_prod_row_forms (hg : IsPermutedBlockMatrix g σ τ h) (a : Fin 3 → ℕ) : dehomogenizeToBivariate K τ (localFiltrationBoxDefect g a) =
     Polynomial.monomial (a (σ 2)) (rowLinearPolynomial h 0 ^ a (σ 0) * rowLinearPolynomial h 1 ^ a (σ 1)) := by
   have e : ∀ j k, g (σ j) (τ k) = _ := fun j k ↦ congrFun (congrFun hg j) k
-  have hl : ∀ j, dehomogenizeToBivariate K τ (windowLogLinearForm g (σ j)) =
+  have hl : ∀ j, dehomogenizeToBivariate K τ (windowLogLinearForm (g (σ j))) =
       ![Polynomial.C (rowLinearPolynomial h 0), Polynomial.C (rowLinearPolynomial h 1), Polynomial.X] j := by
     intro j
     rw [windowLogLinearForm, ← Equiv.sum_comp τ, Fin.sum_univ_three]
@@ -2940,18 +2860,16 @@ theorem IsPermutedBlockMatrix.dehomogenize_prod_row_forms (hg : IsPermutedBlockM
 /-- For a permuted block matrix, restricting the three variable action to a slice gives the two variable action of its block. -/
 theorem IsPermutedBlockMatrix.sym_power_action_comp_slice (hg : IsPermutedBlockMatrix g σ τ h) {d : ℕ} (hd : d ≤ n) (y : TernaryDegreeIndices n → W) :
     generated_subspace_action W (ternarySymPowerMatrix g n) y ∘ slice τ hd = generated_subspace_action W (homogeneousSubstitutionMatrix h (d + 1)) (y ∘ slice σ hd) := by
-  have hT : ∀ (r : Fin (d + 1)) (m' : TernaryDegreeIndices n), ternarySymPowerMatrix g n (slice τ hd r) m' =
-      if m'.1 (σ 2) = n - d then (rowLinearPolynomial h 0 ^ m'.1 (σ 0) * rowLinearPolynomial h 1 ^ m'.1 (σ 1)).coeff (r : ℕ)
-      else 0 := by
-    intro r m'
-    rw [sym_power_entry_eq_monomial_coeff, ← dehomogenize_coeff_coeff_eq τ (prod_row_forms_is_homogeneous g m') (slice τ hd r), hg.dehomogenize_prod_row_forms,
-      slice_exponent_third, slice_exponent_first, Polynomial.coeff_monomial]
-    split_ifs <;> simp
   funext r
-  simp only [Function.comp_apply, generated_subspace_action_apply, hT, ite_smul, zero_smul]
-  refine (Fintype.sum_of_injective (slice σ hd) (exponent_slice_injective σ hd) _ _
-    (fun x hx ↦ ite_eq_right_iff.2 fun h2 ↦ absurd (exists_measure_of_slice_difference σ hd h2) hx) fun x ↦ ?_).symm
-  simp [slice_exponent_first, slice_exponent_second, slice_exponent_third, homogeneousSubstitutionMatrix]
+  have hT (m' : TernaryDegreeIndices n) : ternarySymPowerMatrix g n (slice τ hd r) m' =
+      ((dehomogenizeToBivariate K τ (localFiltrationBoxDefect g m'.1)).coeff (n - d)).coeff r := by
+    simpa only [slice_exponent_third, slice_exponent_first] using!
+      (dehomogenize_coeff_coeff_eq τ (prod_row_forms_is_homogeneous g m') (slice τ hd r)).symm
+  simp only [Function.comp_apply, generated_subspace_action_apply, hT, hg.dehomogenize_prod_row_forms, Polynomial.coeff_monomial]
+  refine (Fintype.sum_of_injective (slice σ hd) (fun i j e ↦ Fin.ext (by rw [← slice_exponent_first σ hd i, e, slice_exponent_first])) _ _
+    (fun x hx ↦ ?_) fun x ↦ ?_).symm
+  · rw [if_neg (fun h2 ↦ hx (exists_measure_of_slice_difference σ hd h2))]; simp
+  · simp [slice_exponent_first, slice_exponent_second, slice_exponent_third, homogeneousSubstitutionMatrix]
 
 end TernaryPolynomial
 open Polynomial
@@ -2959,69 +2877,26 @@ namespace TernaryFiltrationEstimates
 open MetricCone CompleteCAT0Space PolynomialFiltrations SubspaceSystem.Sub RankedSubspaceSystem
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
 
-theorem sum_range_cast_eq_mul_sub_div_two s : ∑ j ∈ Finset.range s, (j : ℝ) = s * (s - 1) / 2 := by
-  induction s with
-  | zero => simp
-  | succ s ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-
-theorem integral_step_eq_top_of_le {x : M.F} {R : ℕ} (h : IsBoundedIntegralFiltration x R) {a : ℝ} (ha : a ≤ -R) : x.step a = ⊤ :=
-  top_le_iff.1 (h.2.1 ▸ x.anti ha)
-
-open Finset in
-theorem sum_step_deficit_eq_total {x : M.F} {c} (h : IsBoundedIntegralFiltration x c) :
-    ∑ j ∈ range (2 * c), (M.totalValuation - subspaceRank (x.step (c - j))) = totalRankDeficit x c := by
-  rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, ← h.degree_realization_endpoint_identity]
-  delta totalRankDeficit; push_cast; ring
-
-open Finset in
-/-- The weighted sum of step rank deficits over the integral range equals the first rank deficit moment. -/
-theorem sum_weighted_step_deficit_eq {x : M.F} {c} (h : IsBoundedIntegralFiltration x c) :
-    ∑ j ∈ range (2 * c), (j : ℝ) * (M.totalValuation - subspaceRank (x.step (c - j))) = weightedRankDeficit x c := by
-  have h2 := h.radial_norm_sq_eq_weighted_rank_sum
-  have h4 : ∑ i ∈ range (2 * c), (2 * (c - i : ℝ) - 1) * subspaceRank (x.step (c - i)) =
-      (2 * c - 1) * ∑ i ∈ range (2 * c), subspaceRank (x.step (c - i)) -
-        2 * ∑ i ∈ range (2 * c), (i : ℝ) * subspaceRank (x.step (c - i)) := by
-    rw [mul_sum, mul_sum, ← sum_sub_distrib]
-    exact sum_congr rfl fun i _ ↦ by ring
-  rw [h4] at h2
-  simp only [mul_sub, sum_sub_distrib, ← sum_mul, sum_range_cast_eq_mul_sub_div_two]
-  delta weightedRankDeficit; push_cast at *
-  linear_combination (-1 / 2 : ℝ) * h2 + ((2 * c - 1) / 2 : ℝ) * h.degree_realization_endpoint_identity
-
 open Finset in
 /-- The triangular sum of step deficits is the cutoff length times the total rank deficit minus its first moment. -/
 theorem sum_step_deficit_triangle_eq {x : M.F} {c} (h : IsBoundedIntegralFiltration x c) {q} (hq : 2 * c ≤ q) :
     ∑ d ∈ range q, ∑ j ∈ range (d + 1), (M.totalValuation - subspaceRank (x.step (c - j))) =
       q * totalRankDeficit x c - weightedRankDeficit x c := by
-  have hz : ∀ j ∈ Ico (2 * c) q, ((q : ℝ) - j) * (M.totalValuation - subspaceRank (x.step (c - j))) = 0 := by
-    intro j hj
-    have : (2 * c : ℝ) ≤ j := by exact_mod_cast (mem_Ico.1 hj).1
-    rw [integral_step_eq_top_of_le h (by linarith)]
-    simp only [RankedSubspaceSystem.totalValuation, sub_self, mul_zero]
-  rw [PolynomialBundleEstimates.sum_range_sum_range_succ_eq_weighted, ← sum_range_add_sum_Ico _ hq, sum_eq_zero hz, add_zero]
-  simp_rw [sub_mul, sum_sub_distrib, ← mul_sum, sum_step_deficit_eq_total h, sum_weighted_step_deficit_eq h]
+  rw [PolynomialBundleEstimates.sum_range_sum_range_succ_eq_weighted]
+  simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, FiltrationRankBounds.sum_range_descending_eq_triangular,
+    FiltrationRankBounds.weighted_sum_step_ranks_eq_moments h hq, totalRankDeficit, weightedRankDeficit]
+  ring
 
 variable {n : ℕ}
 
 /-- Multivariate polynomials over the field in three indexed variables. -/
 abbrev TernaryPolynomial K [Field K] : Type := MvPolynomial (Fin 3) K
-def windowLogLinearForm (l : Fin 3 → K) : TernaryPolynomial K := ∑ i, MvPolynomial.C (l i) * MvPolynomial.X i
-/-- Multiplies the linear forms specified by the matrix rows, each raised to its given exponent. -/
-def productRowPowers (g : Matrix (Fin 3) (Fin 3) K) (m : Fin 3 → ℕ) := ∏ r, windowLogLinearForm (g r) ^ m r
 /-- Collects the coefficients at the selected total degree of an indexed family of ternary polynomials. -/
 def homogeneousCoefficientMatrix {ι : Type} (f : ι → TernaryPolynomial K) n : Matrix (TernaryDegreeIndices n) ι K := fun m j ↦
   (f j).coeff (Finsupp.equivFunOnFinite.symm m.1)
 
-theorem ternary_sym_power_eq_coeff_matrix (g : Matrix (Fin 3) (Fin 3) K) (n : ℕ) : ternarySymPowerMatrix g n = homogeneousCoefficientMatrix (fun m : TernaryDegreeIndices n ↦ productRowPowers g m.1) n := rfl
-
 theorem ternary_exponent_sum_eq_degree (m : TernaryDegreeIndices n) : m.1 0 + m.1 1 + m.1 2 = n := by
-  simpa [Fin.sum_univ_three] using (Finset.mem_piAntidiag.1 m.2).1
-
-theorem linear_form_isHomogeneous_one (l : Fin 3 → K) : (windowLogLinearForm l).IsHomogeneous 1 :=
-  MvPolynomial.IsHomogeneous.sum _ _ _ fun i _ ↦ MvPolynomial.isHomogeneous_C_mul_X (l i) i
-
-theorem row_power_product_isHomogeneous (g : Matrix (Fin 3) (Fin 3) K) (m : TernaryDegreeIndices n) : (productRowPowers g m.1).IsHomogeneous n :=
-  TernaryPolynomial.prod_row_forms_is_homogeneous g m
+  simpa [Fin.sum_univ_three] using TernaryPolynomial.ternary_exponent_sum_eq_degree m
 
 open Finset in
 theorem sum_ternary_indices_eq_triangle (f : ℕ → ℝ) n :
@@ -3041,9 +2916,6 @@ theorem sum_ternary_indices_eq_triangle (f : ℕ → ℝ) n :
   · simp at hx ⊢
     congr 1
     omega
-
-theorem card_ternary_degree_indices (n : ℕ) : (Fintype.card (TernaryDegreeIndices n) : ℝ) = ((n + 2).choose 2 : ℕ) := by
-  simpa [← Nat.sum_range_add_choose] using sum_ternary_indices_eq_triangle (fun _ ↦ (1 : ℝ)) n
 
 open Finset in
 /-- The codimension of the ternary filtered subspace is its total rank deficit times the degree plus one, minus the weighted deficit. -/
@@ -3065,36 +2937,23 @@ def subspaceCodimension (A : M.Sub ι) := subspaceRank (⊤ : M.Sub ι) - subspa
 theorem codim_comap_eq_map_top_defect (t : Matrix κ ι K) B :
     subspaceCodimension (M := M) (B.pullbackTensorValuation t) = subspaceCodimension B - subspaceCodimension (M := M) (map t ⊤ ⊔ B) := by
   have h := congrArg ENNReal.toReal (M.rel_map t ⊤ B)
-  rw [rel_toReal_eq_lattice_rel, rel_toReal_eq_lattice_rel] at h
-  simp only [ContinuousValuedLattice.rel, lattice_val_eq_subspace_rank, inf_of_le_right (le_sup_right : B ≤ map t ⊤ ⊔ B), top_inf_eq] at h
-  simp only [subspaceCodimension]
+  simp only [rel_toReal_eq_lattice_rel, ContinuousValuedLattice.rel, lattice_val_eq_subspace_rank,
+    inf_of_le_right (le_sup_right : B ≤ map t ⊤ ⊔ B), top_inf_eq] at h
+  unfold subspaceCodimension
   linarith
 
 /-- A surjective block projection with the stated image inclusions bounds the target codimension defect by the source defect. -/
 theorem codim_defect_le_of_projection {t : Matrix κ ι K} {t' : Matrix κ' ι' K} {J : Matrix κ' κ K} {B : M.Sub κ} {B' : M.Sub κ'}
     (exists_output_row_eq_input : map J (⊤ : M.Sub κ) = ⊤) (ht : map J (map t (⊤ : M.Sub ι)) ≤ map t' ⊤) (hB : B.map J ≤ B') :
     subspaceCodimension B' - subspaceCodimension (M := M) (B'.pullbackTensorValuation t') ≤ subspaceCodimension B - subspaceCodimension (M := M) (B.pullbackTensorValuation t) := by
-  have h1 := rank_eq_matrix_image_add_kernel J (⊤ : M.Sub κ)
-  have h2 := rank_eq_matrix_image_add_kernel J (map t ⊤ ⊔ B)
-  have h3 := strictMono_subspace_rank.monotone (inf_le_inf_right (pullbackTensorValuation J (⊥ : M.Sub κ')) (le_top (a := map t ⊤ ⊔ B)))
-  have h4 := strictMono_subspace_rank.monotone (show map J (map t ⊤ ⊔ B) ≤ map t' ⊤ ⊔ B' by rw [subspace_map_sup]; exact sup_le_sup ht hB)
-  rw [exists_output_row_eq_input] at h1
-  rw [codim_comap_eq_map_top_defect t B, codim_comap_eq_map_top_defect t' B']
-  simp only [subspaceCodimension]
-  linarith
+  simp only [codim_comap_eq_map_top_defect, sub_sub_cancel]
+  have h := M.rel_image_le_of_val_control J ⊤ (map t ⊤ ⊔ B)
+  rw [exists_output_row_eq_input, subspace_map_sup] at h
+  have h' := ENNReal.toReal_mono (relative_rank_ne_top _ _) ((M.rel_le_rel_of_right_ge ⊤ (sup_le_sup ht hB)).trans h)
+  simpa [rel_toReal_eq_lattice_rel, ContinuousValuedLattice.rel, subspaceCodimension, lattice_val_eq_subspace_rank] using h'
 
 section Blocks
 variable {J : Type} [Fintype J] {τ : J → Type} [∀ j, Fintype (τ j)] {f : ∀ j, τ j → ι}
-
-open GradedMatrixCalculus in
-/-- A direct sum over a bijective block indexing has codimension equal to the sum of the block codimensions. -/
-theorem codim_block_direct_sum_eq_sum (hf : Function.Bijective fun p : Σ j, τ j ↦ f p.1 p.2) (A : ∀ j, M.Sub (τ j)) :
-    subspaceCodimension (blockSubspaceProduct f A) = ∑ j, subspaceCodimension (A j) := by
-  have htop : blockSubspaceProduct f (fun j ↦ (⊤ : M.Sub (τ j))) = ⊤ := by
-    simp only [blockSubspaceProduct, subspace_pullback_top, iInf_top]
-  have h := rank_block_product_eq_sum hf fun j ↦ (⊤ : M.Sub (τ j))
-  rw [htop] at h
-  simp only [subspaceCodimension, Finset.sum_sub_distrib, h, rank_block_product_eq_sum hf A]
 
 open Finset in
 theorem codim_iInf_le_sum (A : J → M.Sub ι) : subspaceCodimension (M := M) (indexedSubspaceProduct A) = ∑ j, subspaceCodimension (A j) := by
@@ -3118,21 +2977,17 @@ theorem sum_block_defects_le_total_defect {L X V τ : Type} [Fintype L] [Fintype
     of fun p q ↦ if p.2 = ℓ q.2 q.1.2 then S q.2 p.1 q.1.1 else 0
   have hJ' : ∀ z s v x,
       generated_subspace_action M.W J' z ((s, v), x) = generated_subspace_action M.W (J x) (fun i ↦ z (i, ℓ x v)) s := by
-    intro z s v x
-    simp only [generated_subspace_action_apply, J', of_apply, Fintype.sum_prod_type, ite_smul, zero_smul, sum_ite_eq',
-      mem_univ, ite_true]
+    intros
+    simp [generated_subspace_action_apply, J', Fintype.sum_prod_type, ite_smul]
   have hMatrixRightInverse : J' * S' = 1 := by
     ext ⟨⟨s, v⟩, x⟩ ⟨⟨s', v'⟩, x'⟩
-    simp only [J', S', mul_apply, of_apply, Fintype.sum_prod_type, ite_mul, mul_ite, zero_mul,
-      mul_zero, sum_ite_eq', mem_univ, ite_true, sum_ite_irrel, sum_const_zero]
+    simp [J', S', mul_apply, Fintype.sum_prod_type, ite_mul, mul_ite, sum_ite_irrel]
     rw [← mul_apply, hS, one_apply]
-    by_cases hx : x = x'
-    · subst hx
-      simp only [ite_true, (hℓ x).eq_iff, one_apply, Prod.mk.injEq, and_true]
-      split_ifs <;> simp_all
-    · simp [hx]
-  have exists_output_row_eq_input : map J' (⊤ : M.Sub (ι × L)) = ⊤ :=
-    top_unique (subspace_le_iff_coe_le.2 fun y _ ↦ ⟨generated_subspace_action M.W S' y, trivial, by rw [generated_action_apply_apply_eq_mul, hMatrixRightInverse, generated_subspace_action_one_apply]⟩)
+    split_ifs <;> simp_all [one_apply, (hℓ _).eq_iff]
+  have exists_output_row_eq_input : map J' (⊤ : M.Sub (ι × L)) = ⊤ := by
+    apply top_unique
+    simpa only [subspace_map_map_eq_mul, hMatrixRightInverse, subspace_map_one] using
+      subspace_map_mono J' (le_top (a := map S' (⊤ : M.Sub _)))
   have ht : map J' (map (reindexMatrix K Prod.fst) (⊤ : M.Sub ι)) ≤ map (reindexMatrix K fun q : (τ × V) × X ↦ (q.1.1, q.2)) ⊤ := by
     rintro _ ⟨_, ⟨w, -, rfl⟩, rfl⟩
     refine ⟨fun p ↦ generated_subspace_action M.W (J p.2) w p.1, trivial, funext fun ⟨⟨s, v⟩, x⟩ ↦ ?_⟩
@@ -3142,25 +2997,21 @@ theorem sum_block_defects_le_total_defect {L X V τ : Type} [Fintype L] [Fintype
     refine mem_indexed_subspace_product.2 fun x ↦ mem_indexed_subspace_product.2 fun v ↦ ?_
     have := subspace_le_iff_coe_le.1 (hB x v) ⟨_, mem_indexed_subspace_product.1 hz (ℓ x v), rfl⟩
     simpa only [hJ'] using this
-  have h1 : (indexedSubspaceProduct E).pullbackTensorValuation (reindexMatrix K Prod.fst) = ⨅ l, E l := ext fun z ↦ by
-    simp only [mem_pullback_reindex_matrix, mem_indexed_subspace_product, GradedMatrixCalculus.mem_iInf_subspace_iff, Function.comp_apply]
-  have h2 : (indexedSubspaceProduct fun x ↦ indexedSubspaceProduct (B x)).pullbackTensorValuation (reindexMatrix K fun q : (τ × V) × X ↦ (q.1.1, q.2)) =
-      indexedSubspaceProduct fun x ↦ ⨅ v, B x v := ext fun z ↦ by
-    simp only [mem_pullback_reindex_matrix, mem_indexed_subspace_product, GradedMatrixCalculus.mem_iInf_subspace_iff, Function.comp_apply]
   have key := codim_defect_le_of_projection exists_output_row_eq_input ht hB'
-  rw [h1, h2] at key
-  simp only [codim_iInf_le_sum] at key
   rw [sum_sub_distrib]
-  linarith
+  simp only [codim_iInf_le_sum] at key
+  rw [← codim_iInf_le_sum (fun x ↦ ⨅ v, B x v)]
+  convert key using 2 <;> congr 1 <;> refine ext fun z ↦ ?_ <;>
+    simp only [mem_pullback_reindex_matrix, mem_indexed_subspace_product, GradedMatrixCalculus.mem_iInf_subspace_iff, Function.comp_apply]
 
 
 def jetFiber (H : Matrix (Fin 3) (Fin 3) K) : TernaryPolynomial K →ₐ[K] K[X][X] :=
   MvPolynomial.aeval fun r ↦ C (C (H r 2)) + X * C (C (H r 0) * X + C (H r 1))
 
 open Matrix in
-theorem jet_substitution_linear_form (H : Matrix (Fin 3) (Fin 3) K) (l : Fin 3 → K) : jetFiber H (windowLogLinearForm l) =
+theorem jet_substitution_linear_form (H : Matrix (Fin 3) (Fin 3) K) (l : Fin 3 → K) : jetFiber H (TernaryPolynomial.windowLogLinearForm l) =
     C (C (vecMul l H 2)) + X * C (C (vecMul l H 0) * X + C (vecMul l H 1)) := by
-  simp only [jetFiber, windowLogLinearForm, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X, vecMul, dotProduct,
+  simp only [jetFiber, TernaryPolynomial.windowLogLinearForm, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X, vecMul, dotProduct,
     Fin.sum_univ_three, Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_add]
   ring
 
@@ -3194,82 +3045,43 @@ theorem homogeneous_jet_mul_coeff_matrix {ι : Type} (H : Matrix (Fin 3) (Fin 3)
   exact Finset.sum_congr rfl fun m _ ↦ mul_comm _ _
 
 def gradedChainComparison q (A : ∀ e, M.Sub (Fin e)) : M.Sub (TriangularJetIndices q) :=
-  GradedMatrixCalculus.blockSubspaceProduct (fun (d : Fin q) (i : Fin (d + 1)) ↦ (⟨d, i⟩ : TriangularJetIndices q)) fun d ↦ A (d + 1)
-
-theorem mem_jet_block_product_iff {q} {A : ∀ e, M.Sub (Fin e)} {x} :
-    x ∈ (gradedChainComparison q A).1 ↔ ∀ d : Fin q, (fun i ↦ x ⟨d, i⟩) ∈ (A (d + 1)).1 :=
-  GradedMatrixCalculus.mem_block_subspace_product_iff _
-
-theorem codim_jet_block_product_eq_sum (q : ℕ) (A : ∀ e, M.Sub (Fin e)) :
-    subspaceCodimension (gradedChainComparison q A) = ∑ d ∈ Finset.range q, subspaceCodimension (A (d + 1)) := by
-  rw [gradedChainComparison, codim_block_direct_sum_eq_sum (f := fun (d : Fin q) (i : Fin (d + 1)) ↦ (⟨d, i⟩ : TriangularJetIndices q)) Function.bijective_id]
-  exact Fin.sum_univ_eq_sum_range (fun d ↦ subspaceCodimension (A (d + 1))) q
-
-theorem iInf_jet_block_product {V : Type} [Fintype V] (q : ℕ) (A : V → ∀ e, M.Sub (Fin e)) :
-    ⨅ v, gradedChainComparison q (A v) = gradedChainComparison q fun e ↦ ⨅ v, A v e := by
-  simp only [gradedChainComparison, GradedMatrixCalculus.blockSubspaceProduct, matrix_comap_iInf]; exact iInf_comm
-
-/-- When the transformed linear form has zero constant coordinate, the jet coefficient factors by the prescribed power with the stated degree bound. -/
-theorem jet_coeff_eq_linear_pow_mul {H : Matrix (Fin 3) (Fin 3) K} {l : Fin 3 → K} {g : Matrix (Fin 2) (Fin 2) K} {c : K}
-    (hl : Matrix.vecMul l H = ![c * g 0 0, c * g 0 1, 0]) j F d :
-    ∃ f : K[X], f.degree < (d + 1 - j : ℕ) ∧ (jetFiber H (windowLogLinearForm l ^ j * F)).coeff d = rowLinearPolynomial g 0 ^ j * f := by
-  have hWeightedIntegrandEstimate : jetFiber H (windowLogLinearForm l) = X * C (C c * rowLinearPolynomial g 0) := by
-    rw [jet_substitution_linear_form, hl]; show _ = X * C (C c * (C (g 0 0) * X + C (g 0 1))); simp; ring
-  rw [map_mul, _root_.map_pow, hWeightedIntegrandEstimate, mul_pow, ← C_pow, mul_pow, ← C_pow, mul_assoc, coeff_X_pow_mul', coeff_C_mul]
-  split_ifs with hActiveInequality
-  · refine ⟨C (c ^ j) * (jetFiber H F).coeff (d - j), HasMatrixSplitGain.degree_lt_of_natDegree_lt ?_, by ring⟩
-    exact (natDegree_C_mul_le _ _).trans_lt (by have := jet_coeff_natDegree_le H F (d - j); omega)
-  · exact ⟨0, by simp, by simp⟩
+  GradedMatrixCalculus.jetBlockProduct (fun d : Fin q ↦ d + 1) fun d ↦ A (d + 1)
 
 open HasMatrixSplitGain in
 /-- The jet image of the ternary filtered subspace lies in the product of binary filtered blocks under the stated row relation. -/
 theorem map_filtered_subspace_le_jet_blocks {H g : Matrix (Fin 3) (Fin 3) K} {g' : Matrix (Fin 2) (Fin 2) K} (hg' : g'.det ≠ 0) {c : K}
     (hl : Matrix.vecMul (g 0) H = ![c * g' 0 0, c * g' 0 1, 0]) (z : M.F) (R q n : ℕ) :
     (ternaryFilteredSubspace g z R n).map (homogeneousJetMatrix H q n) ≤ gradedChainComparison q (coordinateProductFamily g' fun j ↦ z.step (R - j)) := by
-  rw [ternaryFilteredSubspace, subspace_map_map_eq_mul, ternary_sym_power_eq_coeff_matrix, homogeneous_jet_mul_coeff_matrix H q fun m ↦ row_power_product_isHomogeneous g m]
+  rw [ternaryFilteredSubspace, subspace_map_map_eq_mul]
+  let F := fun m : TernaryDegreeIndices n ↦ TernaryPolynomial.localFiltrationBoxDefect g m.1
+  erw [homogeneous_jet_mul_coeff_matrix H q (f := F) (TernaryPolynomial.prod_row_forms_is_homogeneous g)]
   rintro _ ⟨x, hx, rfl⟩
-  have hx' := (mem_coordinate_product_iff _ x).1 hx
-  have hsum : generated_subspace_action M.W (triangularJetCoeffMatrix H q fun m : TernaryDegreeIndices n ↦ productRowPowers g m.1) x =
-      ∑ m, fun a ↦ triangularJetCoeffMatrix H q (fun m : TernaryDegreeIndices n ↦ productRowPowers g m.1) a m • x m := by
-    funext a; rw [generated_subspace_action_apply, Finset.sum_apply]
-  rw [hsum]
-  refine Submodule.sum_mem _ fun m _ ↦ mem_jet_block_product_iff.2 fun d ↦ ?_
-  obtain ⟨f, hf, hcoeff⟩ := jet_coeff_eq_linear_pow_mul hl (m.1 0) (windowLogLinearForm (g 1) ^ m.1 1 * windowLogLinearForm (g 2) ^ m.1 2) d
-  have statusFlagWeight : (fun i : Fin (d + 1) ↦ triangularJetCoeffMatrix H q (fun m : TernaryDegreeIndices n ↦ productRowPowers g m.1) ⟨d, i⟩ m • x m) =
-      coeffVectorOfScalarMultiples ((d : ℕ) + 1) (rowLinearPolynomial g' 0 ^ m.1 0 * f) (x m) := by
-    funext i; simp only [triangularJetCoeffMatrix, coeffVectorOfScalarMultiples, productRowPowers, Fin.prod_univ_three, mul_assoc, hcoeff]
-  rw [statusFlagWeight]
-  refine row_pow_mul_coeff_vector_mem hg' _ (fun r hr ↦ subspace_le_iff_coe_le.1 (z.anti ?_) (hx' m)) hf
-  linarith [(by exact_mod_cast hr : (m.1 0 : ℝ) ≤ r)]
+  rw [show generated_subspace_action M.W (triangularJetCoeffMatrix H q F) x =
+      ∑ m, fun a ↦ triangularJetCoeffMatrix H q F a m • x m by ext; simp [generated_subspace_action_apply]]
+  refine Submodule.sum_mem _ fun m _ ↦ (GradedMatrixCalculus.mem_block_subspace_product_iff _).2 fun d ↦ ?_
+  obtain ⟨f, hf, he⟩ : ∃ f : K[X], f.degree < (d + 1 - m.1 0 : ℕ) ∧
+      (jetFiber H (F m)).coeff d = rowLinearPolynomial g' 0 ^ m.1 0 * f := by
+    have h0 : jetFiber H (TernaryPolynomial.windowLogLinearForm (g 0)) = X * C (C c * rowLinearPolynomial g' 0) := by
+      rw [jet_substitution_linear_form, hl]
+      simp [rowLinearPolynomial]; ring
+    simp only [F, TernaryPolynomial.localFiltrationBoxDefect, Fin.prod_univ_three, mul_assoc]
+    rw [map_mul, _root_.map_pow, h0, mul_pow, ← C_pow, mul_pow, ← C_pow, mul_assoc, coeff_X_pow_mul', coeff_C_mul]
+    split_ifs
+    · rw [mul_assoc, mul_left_comm]
+      refine ⟨_, degree_lt_of_natDegree_lt ?_, rfl⟩
+      exact (natDegree_C_mul_le ..).trans_lt ((jet_coeff_natDegree_le ..).trans_lt (by omega))
+    · exact ⟨0, by simp, by simp⟩
+  simp only [Function.comp_def, triangularJetCoeffMatrix, he]
+  exact row_pow_mul_coeff_vector_mem hg' _ (w := x m) (i := m.1 0) (fun r hr ↦ subspace_le_iff_coe_le.1 (z.anti (by gcongr)) ((mem_coordinate_product_iff _ x).1 hx m)) hf
 
 
 open Matrix in
 /-- For an invertible chart, its inverse rows substitute to the two coordinate monomials and the constant one. -/
 theorem jet_substitution_inverse_rows {H : Matrix (Fin 3) (Fin 3) K} (hH : H.det ≠ 0) :
-    jetFiber H (windowLogLinearForm (H⁻¹ 0)) = X * C X ∧ jetFiber H (windowLogLinearForm (H⁻¹ 1)) = X ∧ jetFiber H (windowLogLinearForm (H⁻¹ 2)) = 1 := by
+    jetFiber H (TernaryPolynomial.windowLogLinearForm (H⁻¹ 0)) = X * C X ∧ jetFiber H (TernaryPolynomial.windowLogLinearForm (H⁻¹ 1)) = X ∧ jetFiber H (TernaryPolynomial.windowLogLinearForm (H⁻¹ 2)) = 1 := by
   have e : ∀ r, vecMul (H⁻¹ r) H = (1 : Matrix (Fin 3) (Fin 3) K) r := fun r ↦ by
     rw [← mul_apply_eq_vecMul, nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hH)]
   refine ⟨?_, ?_, ?_⟩ <;> simp [jet_substitution_linear_form, e]
-
-private theorem coeff_eq_of_X_pow_dvd_sub {A : Type} [CommRing A] {G G' : A[X]} {q e : ℕ}
-    (h : X ^ q ∣ G - G') (he : e < q) : G.coeff e = G'.coeff e := by
-  simpa [sub_eq_zero] using X_pow_dvd_iff.1 h e he
-
-open Matrix in
-/-- For two charts separated by a linear form, a homogeneous polynomial has unit truncated jet in the first and zero constant jet in the second. -/
-theorem exists_pairwise_jet_separator {H H' : Matrix (Fin 3) (Fin 3) K} (hH : H.det ≠ 0) {l : Fin 3 → K}
-    (h₁ : vecMul l H 2 = 1) (h₀ : vecMul l H' 2 = 0) q :
-    ∃ u : TernaryPolynomial K, u.IsHomogeneous q ∧ X ^ q ∣ jetFiber H u - 1 ∧ X ∣ jetFiber H' u := by
-  set m := windowLogLinearForm (H⁻¹ 2)
-  refine ⟨m ^ q - (m - windowLogLinearForm l) ^ q, ?_, ?_, ?_⟩
-  · convert ((linear_form_isHomogeneous_one _).pow q).sub (((linear_form_isHomogeneous_one _).sub (linear_form_isHomogeneous_one _)).pow q) using 1
-    simp
-  · rw [map_sub, _root_.map_pow, _root_.map_pow, map_sub, (jet_substitution_inverse_rows hH).2.2, jet_substitution_linear_form, h₁]
-    refine ⟨-(-C (C (vecMul l H 0) * X + C (vecMul l H 1))) ^ q, ?_⟩
-    simp only [_root_.map_one]
-    ring
-  · refine dvd_trans ?_ (map_dvd (jetFiber H') (sub_dvd_pow_sub_pow m (m - windowLogLinearForm l) q))
-    simp [jet_substitution_linear_form, h₀]
 
 section
 variable {P : Type} [Fintype P] [DecidableEq P] {H : P → Matrix (Fin 3) (Fin 3) K} (hH : ∀ x, (H x).det ≠ 0)
@@ -3280,55 +3092,59 @@ open Finset in
 /-- There exists a homogeneous polynomial whose truncated jet equals one at the selected chart and zero at the other charts. -/
 theorem exists_homogeneous_jet_separator (q : ℕ) (x : P) : ∃ u : TernaryPolynomial K, u.IsHomogeneous ((Fintype.card P - 1) * (q * q)) ∧
     ∀ y, X ^ q ∣ jetFiber (H y) u - if y = x then 1 else 0 := by
-  choose! w hw using fun y hy ↦ (pairwise_distinct_directions x y (Ne.symm hy)).elim fun _ h ↦ exists_pairwise_jet_separator (hH x) h.1 h.2 q
+  choose! l hl hl' using fun y hy ↦ pairwise_distinct_directions x y (Ne.symm hy)
+  let m := TernaryPolynomial.windowLogLinearForm ((H x)⁻¹ 2)
+  let w y := m ^ q - (m - TernaryPolynomial.windowLogLinearForm (l y)) ^ q
   refine ⟨∏ y ∈ univ.erase x, w y ^ q, ?_, fun z ↦ ?_⟩
-  · simpa [card_erase_of_mem, card_univ] using
-      MvPolynomial.IsHomogeneous.prod (univ.erase x) (fun y ↦ w y ^ q)
-        (fun _ ↦ q * q) fun y hy ↦ (hw y (ne_of_mem_erase hy)).1.pow q
+  · have hm : m.IsHomogeneous 1 := TernaryPolynomial.linear_form_isHomogeneous_one _
+    simpa [card_erase_of_mem] using
+      MvPolynomial.IsHomogeneous.prod (univ.erase x) (fun y ↦ w y ^ q) _ fun y _ ↦
+        ((hm.pow q).sub ((hm.sub (TernaryPolynomial.linear_form_isHomogeneous_one (l y))).pow q)).pow q
   rw [map_prod]
   split_ifs with hz
-  · subst hz
-    refine prod_induction _ (fun a ↦ X ^ q ∣ a - 1) (fun a _ ha hb ↦ by convert dvd_add (hb.mul_left a) ha using 1; ring) (by simp) fun y hy ↦ ?_
+  · subst z
+    refine prod_induction _ (fun a ↦ X ^ q ∣ a - 1)
+      (fun a _ ha hb ↦ by convert dvd_add (hb.mul_left a) ha using 1; ring) (by simp) fun y hy ↦ ?_
     rw [_root_.map_pow]
-    exact dvd_trans (hw y (ne_of_mem_erase hy)).2.1 (by simpa using sub_dvd_pow_sub_pow _ (1 : K[X][X]) q)
+    refine dvd_trans ?_ (by simpa using sub_dvd_pow_sub_pow (jetFiber (H x) (w y)) (1 : K[X][X]) q)
+    simp [w, m, (jet_substitution_inverse_rows (hH x)).2.2, jet_substitution_linear_form, hl y (ne_of_mem_erase hy)]
+    apply pow_dvd_pow_of_dvd
+    simp
   · rw [sub_zero, ← mul_prod_erase _ _ (mem_erase.2 ⟨hz, mem_univ z⟩), _root_.map_pow]
-    exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (hw z hz).2.2 q) _
+    refine dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (dvd_trans ?_
+      (map_dvd (jetFiber (H z)) (sub_dvd_pow_sub_pow m (m - TernaryPolynomial.windowLogLinearForm (l z)) q))) q) _
+    simp [jet_substitution_linear_form, hl' z hz]
 
 /-- At sufficiently high homogeneous degree, the chart jet maps admit right inverses that vanish under all other chart jet maps. -/
 theorem exists_orthogonal_jet_sections (q : ℕ) {n : ℕ} (hn : (Fintype.card P - 1) * (q * q) + q ≤ n) :
     ∃ S : P → Matrix (TernaryDegreeIndices n) (TriangularJetIndices q) K, ∀ x y, homogeneousJetMatrix (H x) q n * S y = if x = y then 1 else 0 := by
   choose u hu hSeparatorCondition using exists_homogeneous_jet_separator hH pairwise_distinct_directions q
   generalize (Fintype.card P - 1) * (q * q) = D at hn hu
-  let F : P → TriangularJetIndices q → TernaryPolynomial K := fun y a ↦
-    u y * windowLogLinearForm ((H y)⁻¹ 0) ^ (a.2 : ℕ) * windowLogLinearForm ((H y)⁻¹ 1) ^ ((a.1 : ℕ) - a.2) * windowLogLinearForm ((H y)⁻¹ 2) ^ (n - D - a.1)
-  have hF : ∀ y a, (F y a).IsHomogeneous n := fun y a ↦ by
-    convert (((hu y).mul ((linear_form_isHomogeneous_one _).pow _)).mul ((linear_form_isHomogeneous_one _).pow _)).mul
-      ((linear_form_isHomogeneous_one _).pow _) using 1
+  let m (a : TriangularJetIndices q) : TernaryDegreeIndices (n - D) :=
+    TernaryPolynomial.mk ![(a.2 : ℕ), (a.1 : ℕ) - a.2, n - D - a.1] (by simp [Fin.sum_univ_three]; omega)
+  let G y a := TernaryPolynomial.localFiltrationBoxDefect (H y)⁻¹ (m a).1
+  let F y a := u y * G y a
+  have hf y a : (F y a).IsHomogeneous n := by
+    convert (hu y).mul (TernaryPolynomial.prod_row_forms_is_homogeneous (H y)⁻¹ (m a)) using 1
     omega
   refine ⟨fun y ↦ homogeneousCoefficientMatrix (F y) n, fun x y ↦ ?_⟩
-  rw [homogeneous_jet_mul_coeff_matrix _ _ (hF y)]
-  ext a b
-  simp only [triangularJetCoeffMatrix]
-  rw [coeff_eq_of_X_pow_dvd_sub (G' := if x = y then C (X ^ (b.2 : ℕ)) * X ^ (b.1 : ℕ) else 0) ?_ a.1.2]
-  · split_ifs with hxy
-    · rw [coeff_C_mul_X_pow, Matrix.one_apply]
-      obtain ⟨d, i⟩ := a
-      obtain ⟨d', i'⟩ := b
-      rcases eq_or_ne d d' with rfl | hd
-      · simp [coeff_X_pow, Fin.ext_iff]
-      · simp [hd, Fin.val_inj]
-    · simp
-  split_ifs with hxy
-  · subst hxy
+  rw [homogeneous_jet_mul_coeff_matrix _ _ (hf y)]
+  ext ⟨d, i⟩ ⟨e, j⟩
+  have he := X_pow_dvd_iff.1 ((hSeparatorCondition y x).mul_right (jetFiber (H x) (G y ⟨e, j⟩))) _ d.isLt
+  rw [sub_mul, coeff_sub, sub_eq_zero] at he
+  simp only [triangularJetCoeffMatrix, F, map_mul, he]
+  by_cases h : x = y
+  · subst y
     obtain ⟨h0, h1, h2⟩ := jet_substitution_inverse_rows (hH x)
-    have hb : (b.2 : ℕ) ≤ b.1 := by omega
-    have hp : (X * C X : K[X][X]) ^ (b.2 : ℕ) * X ^ ((b.1 : ℕ) - b.2) = C (X ^ (b.2 : ℕ)) * X ^ (b.1 : ℕ) := by
-      rw [mul_pow, C_pow, mul_comm (X ^ (b.2 : ℕ) : K[X][X]), mul_assoc, ← pow_add, Nat.add_sub_cancel' hb]
-    simp only [F, map_mul, _root_.map_pow, h0, h1, h2, one_pow, mul_one, mul_assoc, hp, ← sub_one_mul]
-    exact dvd_mul_of_dvd_left (by simpa using hSeparatorCondition x x) _
-  · simp only [sub_zero, F, map_mul, _root_.map_pow]
-    apply_rules [dvd_mul_of_dvd_left]
-    simpa [hxy] using hSeparatorCondition y x
+    simp only [if_true, one_mul, G, TernaryPolynomial.localFiltrationBoxDefect, Fin.prod_univ_three,
+      m, TernaryPolynomial.mk, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      map_mul, _root_.map_pow, h0, h1, h2, one_pow, mul_one]
+    rw [mul_pow, mul_comm (X ^ (j : ℕ) : K[X][X]), mul_assoc, ← pow_add, Nat.add_sub_cancel' (by omega),
+      ← C_pow, coeff_C_mul_X_pow, Matrix.one_apply]
+    rcases eq_or_ne d e with rfl | hd
+    · simp [coeff_X_pow, Fin.ext_iff]
+    · simp [hd, Fin.val_inj]
+  · simp [h]
 
 end
 
@@ -3337,18 +3153,13 @@ abbrev binaryFilteredJetBlocks (g : Matrix (Fin 2) (Fin 2) K) (z : M.F) (R q : �
   gradedChainComparison q (HasMatrixSplitGain.coordinateProductFamily g fun j ↦ z.step (R - j))
 
 open Finset in
-theorem codim_eq_sum_coordinate_rank_deficit {e : ℕ} {A : M.Sub (Fin e)} {a : ℕ → ℝ} (h : subspaceRank A = ∑ j ∈ range e, a j) :
-    subspaceCodimension A = ∑ j ∈ range e, (M.totalValuation - a j) := by
-  rw [subspaceCodimension, h, rank_top_eq_card_mul_system_rank, Fintype.card_fin, sum_sub_distrib, sum_const,
-    card_range, nsmul_eq_mul]
-
-/-- The binary jet block codimension is the cutoff times the total rank deficit minus the weighted deficit. -/
-theorem codim_binary_jet_blocks_eq {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0) {z : M.F} {R} (hz : IsBoundedIntegralFiltration z R) {q}
-    (hq : 2 * R ≤ q) : subspaceCodimension (binaryFilteredJetBlocks g z R q) = q * totalRankDeficit z R - weightedRankDeficit z R := by
-  refine (codim_jet_block_product_eq_sum _ _).trans ((Finset.sum_congr rfl fun d _ ↦ codim_eq_sum_coordinate_rank_deficit ?_).trans (sum_step_deficit_triangle_eq hz hq))
-  rw [HasMatrixSplitGain.coordinateProductFamily, GradedMatrixCalculus.rank_matrix_map_of_trivial_kernel (GradedMatrixCalculus.pullback_bot_of_det_ne (homogeneous_substitution_det_ne_zero hg _)), rank_coordinate_product_eq_sum,
-    Fin.sum_univ_eq_sum_range (fun j ↦ subspaceRank (z.step (R - j)))]
-
+theorem codim_binary_jet_blocks_eq {z : M.F} {R q} (hz : IsBoundedIntegralFiltration z R) (hq : 2 * R ≤ q)
+    {A : ∀ e, M.Sub (Fin e)} (ha : ∀ e, subspaceRank (A e) = ∑ j ∈ range e, subspaceRank (z.step (R - j))) :
+    subspaceCodimension (gradedChainComparison q A) = q * totalRankDeficit z R - weightedRankDeficit z R := by
+  rw [← sum_step_deficit_triangle_eq hz hq, subspaceCodimension, gradedChainComparison,
+    GradedMatrixCalculus.rank_jet_block_product, ← Fin.sum_univ_eq_sum_range]
+  simp only [rank_top_eq_card_mul_system_rank, Fintype.card_sigma, Fintype.card_fin, Nat.cast_sum,
+    sum_mul, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, ha]
 section
 variable [Infinite K]
 
@@ -3359,9 +3170,18 @@ theorem jet_intersection_defect_eq_weighted {k : ℕ} (D : DivisorFiltrationData
       weightedRankDeficit (D.divisorFiltration.evaluationFiber s) D.totalWindowRadius - ∑ v, weightedRankDeficit (D.z v) (D.R v) := by
   have hR v : 2 * D.R v ≤ q :=
     (Nat.mul_le_mul_left 2 (single_le_sum (by simp) (mem_univ v))).trans hq
-  rw [sum_congr rfl fun v _ ↦ codim_binary_jet_blocks_eq (D.det v) (D.int v) (hR v), iInf_jet_block_product, codim_jet_block_product_eq_sum]
-  simp only [show ∀ e, (⨅ v, HasMatrixSplitGain.coordinateProductFamily (D.g v) (fun j ↦ (D.z v).step (D.R v - j)) e) = D.divisorConstrainedLevel e from fun _ ↦ rfl]
-  rw [sum_congr rfl fun d _ ↦ codim_eq_sum_coordinate_rank_deficit (D.generated_rank_eq_sum_fiber_step_ranks hs (d + 1)), sum_step_deficit_triangle_eq (D.convolution_fiber_has_integral_cutoff hs) hq]
+  have hv v : subspaceCodimension (binaryFilteredJetBlocks (D.g v) (D.z v) (D.R v) q) =
+      q * totalRankDeficit (D.z v) (D.R v) - weightedRankDeficit (D.z v) (D.R v) := by
+    apply codim_binary_jet_blocks_eq (D.int v) (hR v)
+    intro e
+    rw [HasMatrixSplitGain.coordinateProductFamily, GradedMatrixCalculus.rank_matrix_map_of_trivial_kernel
+      (GradedMatrixCalculus.pullback_bot_of_det_ne (homogeneous_substitution_det_ne_zero (D.det v) _)),
+      rank_coordinate_product_eq_sum, Fin.sum_univ_eq_sum_range (fun j ↦ subspaceRank ((D.z v).step (D.R v - j)))]
+  have hi : (⨅ v, binaryFilteredJetBlocks (D.g v) (D.z v) (D.R v) q) = gradedChainComparison q D.divisorConstrainedLevel := by
+    simp only [binaryFilteredJetBlocks, gradedChainComparison, GradedMatrixCalculus.jetBlockProduct,
+      GradedMatrixCalculus.blockSubspaceProduct, DivisorFiltrationData.divisorConstrainedLevel, matrix_comap_iInf]
+    exact iInf_comm
+  rw [sum_congr rfl fun v _ ↦ hv v, hi, codim_binary_jet_blocks_eq (D.convolution_fiber_has_integral_cutoff hs) hq (D.generated_rank_eq_sum_fiber_step_ranks hs)]
   rw [show totalRankDeficit (D.divisorFiltration.evaluationFiber s) D.totalWindowRadius = ∑ v, totalRankDeficit (D.z v) (D.R v) by simp only [totalRankDeficit, D.generated_fiber_mean_eq_sum hs, DivisorFiltrationData.totalWindowRadius,
     Nat.cast_sum, sum_sub_distrib, sum_mul], sum_sub_distrib, mul_sum]
   ring
@@ -3375,27 +3195,20 @@ theorem prime_field_jet_defect_eq_weighted {y : OnePoint (ZMod p) → M.F} {R : 
     ∑ t, subspaceCodimension (binaryFilteredJetBlocks (projectiveChartMatrix (primePointEmbedding p t)) (y t) R q) - subspaceCodimension (⨅ t, binaryFilteredJetBlocks (projectiveChartMatrix (primePointEmbedding p t)) (y t) R q) =
       weightedRankDeficit (roundedConv (primeFieldProjectivePoints p K) (extendPrimeFieldTests p y) R OnePoint.infty) ((p + 1) * R) - ∑ t, weightedRankDeficit (y t) R := by
   classical
-  let σ : OnePoint (ZMod p) ≃ ↥(primeFieldProjectivePoints p K) := Equiv.ofBijective
-    (fun t ↦ ⟨primePointEmbedding p t, mem_map_of_mem _ (mem_univ t)⟩)
-    ⟨fun t t' h ↦ (primePointEmbedding p).injective (congrArg Subtype.val h), fun w ↦ by
-      obtain ⟨t, -, ht⟩ := mem_map.1 w.2
-      exact ⟨t, Subtype.ext ht⟩⟩
-  let e : Fin (primeFieldProjectivePoints p K).card ≃ OnePoint (ZMod p) := (primeFieldProjectivePoints p K).equivFin.symm.trans σ.symm
-  have he v : ((primeFieldProjectivePoints p K).equivFin.symm v).1 = primePointEmbedding p (e v) := (congrArg Subtype.val (σ.apply_symm_apply _)).symm
-  set D := nodeDivisorData (primeFieldProjectivePoints p K) (extendPrimeFieldTests p y) R with hD
-  have hg v : D.g v = projectiveChartMatrix (primePointEmbedding p (e v)) := by simp only [D, nodeDivisorData, he]
-  have hz v : D.z v = y (e v) := by
-    simp only [D, nodeDivisorData, he, extendPrimeFieldTests, Function.leftInverse_invFun (primePointEmbedding p).injective (e v), (hy (e v)).truncateToIntegralFiltration]
-  have hR v : D.R v = R := rfl
-  have hAggregateEquality : D.totalWindowRadius = (p + 1) * R := by
-    change ∑ _ : Fin (primeFieldProjectivePoints p K).card, R = _
-    rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, primeFieldProjectivePoints, map_univ_prime_field_points]
-  have key := jet_intersection_defect_eq_weighted D (projective_coordinates_ne_zero (OnePoint.infty : OnePoint K)) (q := q) (by rw [hAggregateEquality]; exact hq)
-  simp only [hg, hz, hR, hAggregateEquality] at key
-  rw [roundedConv, ← hD]
-  convert key using 2 <;> try exact (Fintype.sum_equiv e _ _ fun _ ↦ rfl).symm
-  · exact congrArg subspaceCodimension (e.iInf_comp (g := fun t ↦ binaryFilteredJetBlocks (projectiveChartMatrix (primePointEmbedding p t)) (y t) R q)).symm
-  · push_cast; ring
+  let T := primeFieldProjectivePoints p K
+  let σ : OnePoint (ZMod p) ≃ ↥T :=
+    (Equiv.subtypeUnivEquiv mem_univ).symm.trans (equivMap (primePointEmbedding p) univ)
+  let e := σ.trans T.equivFin
+  have he t : (T.equivFin.symm (e t)).1 = primePointEmbedding p t :=
+    congrArg Subtype.val (T.equivFin.symm_apply_apply (σ t))
+  let D := nodeDivisorData T (extendPrimeFieldTests p y) R
+  have hR : D.totalWindowRadius = (p + 1) * R := by
+    change ∑ _ : Fin T.card, R = _
+    rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, show T.card = p + 1 from map_univ_prime_field_points]
+  have key := jet_intersection_defect_eq_weighted D (projective_coordinates_ne_zero (OnePoint.infty : OnePoint K)) (q := q) (hR.symm ▸ hq)
+  rw [← e.sum_comp, ← e.iInf_comp, hR, ← e.sum_comp (fun v ↦ weightedRankDeficit (D.z v) (D.R v))] at key
+  simp only [D, nodeDivisorData, he, ProjectivePlaneEnergy.extend_prime_field_tests_apply, fun t ↦ (hy t).truncateToIntegralFiltration, Nat.cast_mul, Nat.cast_add, Nat.cast_one] at key
+  exact key
 
 end
 variable (p : ℕ) [Fact p.Prime] [Algebra (ZMod p) K]
@@ -3415,23 +3228,14 @@ theorem line_point_param_injective (x : PlaneLineIndex p) : Function.Injective (
   rcases x with j | ⟨a, b⟩ <;> induction t using OnePoint.rec <;> induction t' using OnePoint.rec <;>
     simp_all [shiftedLineRepresentative]
 
-private theorem sum_onePoint_eq_infty_add_sum {β : Type} [AddCommMonoid β] (g : OnePoint (ZMod p) → β) :
-    ∑ t, g t = g OnePoint.infty + ∑ a : ZMod p, g a := Fintype.sum_option g
-
 open Fintype in
 /-- Summing over all line parameters counts each projective point exactly p plus one times. -/
 theorem sum_incidence_eq_mul_point_sum (f : PlanePointIndex p → ℝ) : ∑ x, ∑ t, f (shiftedLineRepresentative x t) = (p + 1) * ∑ l, f l := by
-  have shift : ∀ s b : ZMod p, ∑ a : ZMod p, f (some ((s : OnePoint (ZMod p)), a + s * b)) =
-      ∑ c : ZMod p, f (some ((s : OnePoint (ZMod p)), c)) := fun s b ↦
-    sum_equiv (Equiv.addRight (s * b)) _ _ fun _ ↦ rfl
-  have off : ∑ a : ZMod p, ∑ b : ZMod p, ∑ s : ZMod p, f (some ((s : OnePoint (ZMod p)), a + s * b)) =
-      p * ∑ s : ZMod p, ∑ c : ZMod p, f (some ((s : OnePoint (ZMod p)), c)) := by
-    rw [Finset.sum_comm, Finset.sum_congr rfl fun b _ ↦ Finset.sum_comm]
-    simp only [shift, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-  simp only [sum_sum_type, sum_prod_type, sum_option, sum_onePoint_eq_infty_add_sum, shiftedLineRepresentative,
-    OnePoint.elim_infty, OnePoint.elim_some]
-  simp only [Finset.sum_add_distrib, off, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-  ring
+  have off := PlaneNormEstimates.sum_const_except_eq_card_sub_one_mul (fun j a ↦ f (some (j, a)))
+  simp only [sum_sum_type, sum_prod_type, sum_option, PlaneNormEstimates.sum_onePoint_eq_infty_add_sum,
+    shiftedLineRepresentative, OnePoint.elim_infty, OnePoint.elim_some, Finset.sum_add_distrib,
+    Finset.sum_const, Finset.card_univ, ZMod.card, standard_triple_card, Nat.cast_add, Nat.cast_one, nsmul_eq_mul] at off ⊢
+  linear_combination off
 
 variable (K) in
 /-- Assigns a coordinate matrix to each projective point, with the identity at the distinguished point. -/
@@ -3459,68 +3263,21 @@ theorem point_row_mul_line_matrix (x : PlaneLineIndex p) (t : OnePoint (ZMod p))
     [induction j using OnePoint.rec; skip; induction j using OnePoint.rec; skip] <;> ext i <;> fin_cases i <;>
     simp [shiftedLineRepresentative, pointCoordinateMatrix, planeIncidenceMatrix, lineCoordinateMatrix, projectiveChartMatrix, primePointEmbedding, vecMul, dotProduct, Fin.sum_univ_three]
 
-open Matrix Finset in
-/-- A nonzero minor of two last columns yields a row that pairs to one with the first column and zero with the second. -/
-theorem exists_vec_mul_of_minor_ne_zero {H H' : Matrix (Fin 3) (Fin 3) K} (h : ∃ i j, H i 2 * H' j 2 ≠ H j 2 * H' i 2) :
-    ∃ l, vecMul l H 2 = 1 ∧ vecMul l H' 2 = 0 := by
-  obtain ⟨i, j, hij⟩ := h
-  set D := H i 2 * H' j 2 - H j 2 * H' i 2
-  have hD := sub_ne_zero.2 hij
-  have ev : ∀ G : Matrix (Fin 3) (Fin 3) K,
-      vecMul (fun k ↦ ((if k = i then H' j 2 else 0) - (if k = j then H' i 2 else 0)) / D) G 2 =
-        (G i 2 * H' j 2 - G j 2 * H' i 2) / D := fun G ↦ by
-    simp only [vecMul, dotProduct, div_mul_eq_mul_div, sub_mul, ite_mul, zero_mul, ← sum_div,
-      sum_sub_distrib, sum_ite_eq', mem_univ, ite_true]
-    ring
-  refine ⟨_, (ev H).trans (div_self hD), (ev H').trans ?_⟩
-  rw [mul_comm (H' i 2), sub_self, zero_div]
-
 /-- Distinct projective lines admit a row vector whose transformed last coordinates are one and zero, respectively. -/
 theorem exists_vec_mul_separating_lines (x y : PlaneLineIndex p) (h : x ≠ y) :
     ∃ l, Matrix.vecMul l (lineCoordinateMatrix K x) 2 = 1 ∧ Matrix.vecMul l (lineCoordinateMatrix K y) 2 = 0 := by
-  apply exists_vec_mul_of_minor_ne_zero
+  let H := lineCoordinateMatrix K x
+  let G := lineCoordinateMatrix K y
+  suffices ∃ i j, H i 2 * G j 2 ≠ H j 2 * G i 2 by
+    obtain ⟨i, j, hij⟩ := this
+    refine ⟨(H i 2 * G j 2 - H j 2 * G i 2)⁻¹ • (Pi.single i (G j 2) - Pi.single j (G i 2)), ?_, ?_⟩ <;>
+      simp [Matrix.smul_vecMul, Matrix.sub_vecMul, Matrix.single_vecMul, H, G, mul_comm, sub_ne_zero.2 hij]
+  unfold H G
   have inj := (algebraMap (ZMod p) K).injective
-  rcases x with j | ⟨a, b⟩ <;> rcases y with j' | ⟨a', b'⟩
-  · induction j using OnePoint.rec <;> induction j' using OnePoint.rec
-    · exact absurd rfl h
-    iterate 2 exact ⟨1, 2, by simp [lineCoordinateMatrix]⟩
-    rename_i s' s
-    have hs : s ≠ s' := fun e ↦ h (by rw [e])
-    exact ⟨1, 2, by simp [lineCoordinateMatrix, inj.eq_iff, hs.symm]⟩
-  · induction j using OnePoint.rec
-    exacts [⟨0, 1, by simp [lineCoordinateMatrix]⟩, ⟨0, 2, by simp [lineCoordinateMatrix]⟩]
-  · induction j' using OnePoint.rec
-    exacts [⟨0, 1, by simp [lineCoordinateMatrix]⟩, ⟨0, 2, by simp [lineCoordinateMatrix]⟩]
-  · by_cases ha : a = a'
-    · subst ha
-      have hb : b ≠ b' := fun e ↦ h (by rw [e])
-      exact ⟨0, 2, by simp [lineCoordinateMatrix, inj.eq_iff, hb.symm]⟩
-    · exact ⟨0, 1, by simp [lineCoordinateMatrix, inj.eq_iff, Ne.symm ha]⟩
-
-open Finset Filter in
-/-- Gives an eventual lower bound for the rank of the intersection of projective point constraints using the line evaluation moments. -/
-theorem eventually_le_rank_bound [Infinite K] {z : PlanePointIndex p → M.F} {R : ℕ} (hz : ∀ l, IsBoundedIntegralFiltration (z l) R) : ∀ᶠ n : ℕ in atTop,
-    ((n + 2).choose 2 : ℕ) * M.totalValuation - (n + 1) * ∑ l, totalRankDeficit (z l) R - p * ∑ l, weightedRankDeficit (z l) R +
-      ∑ x, weightedRankDeficit (roundedConv (primeFieldProjectivePoints p K) (extendPrimeFieldTests p fun t ↦ z (shiftedLineRepresentative x t)) R OnePoint.infty) ((p + 1) * R) ≤
-    subspaceRank (⨅ l, ternaryFilteredSubspace (pointCoordinateMatrix K l) (z l) R n : M.Sub (TernaryDegreeIndices n)) := by
-  classical
-  set q := 2 * ((p + 1) * R)
-  filter_upwards [eventually_ge_atTop ((Fintype.card (PlaneLineIndex p) - 1) * (q * q) + q),
-    eventually_ge_atTop (2 * R)] with n hn hn2
-  obtain ⟨S, hS⟩ := exists_orthogonal_jet_sections (H := lineCoordinateMatrix K) det_line_coordinate_matrix_ne_zero exists_vec_mul_separating_lines q hn
-  have loc := sum_block_defects_le_total_defect (M := M) (fun l ↦ ternaryFilteredSubspace (pointCoordinateMatrix K l) (z l) R n) shiftedLineRepresentative line_point_param_injective
-    (fun x ↦ homogeneousJetMatrix (lineCoordinateMatrix K x) q n) S hS (fun x t ↦ binaryFilteredJetBlocks (projectiveChartMatrix (primePointEmbedding p t)) (z (shiftedLineRepresentative x t)) R q)
-    fun x t ↦ by
-      obtain ⟨c, hc⟩ := point_row_mul_line_matrix (K := K) x t
-      exact map_filtered_subspace_le_jet_blocks (by rw [projective_chart_det_eq_one]; exact one_ne_zero) hc _ R q n
-  rw [sum_congr rfl fun x _ ↦ prime_field_jet_defect_eq_weighted (fun t ↦ hz (shiftedLineRepresentative x t)) le_rfl,
-    sum_sub_distrib, sum_incidence_eq_mul_point_sum fun l ↦ weightedRankDeficit (z l) R] at loc
-  have col : ∀ l, subspaceCodimension (ternaryFilteredSubspace (pointCoordinateMatrix K l) (z l) R n) = (n + 1) * totalRankDeficit (z l) R - weightedRankDeficit (z l) R :=
-    fun l ↦ codim_ternary_filtered_subspace (det_point_coordinate_matrix_ne_zero l) (hz l) (by omega)
-  simp only [col, sum_sub_distrib, ← mul_sum] at loc
-  unfold subspaceCodimension at loc
-  rw [rank_top_eq_card_mul_system_rank, card_ternary_degree_indices] at loc
-  linarith
+  rcases x with j | ⟨a, b⟩ <;> rcases y with k | ⟨c, d⟩ <;>
+    try induction j using OnePoint.rec
+  all_goals try induction k using OnePoint.rec
+  all_goals simp_all [Fin.exists_fin_succ, lineCoordinateMatrix, inj.eq_iff, ne_eq, eq_comm] <;> grind
 
 end TernaryFiltrationEstimates
 open Filter MetricCone CompleteCAT0Space PolynomialFiltrations
@@ -3531,17 +3288,34 @@ theorem ProjectivePlaneFiltrationData.eventually_le_rank_bound (P : ProjectivePl
     ((n + 2).choose 2 : ℕ) * M.totalValuation - (n + 1) * (totalRankDeficit P.c.z P.c.R + ∑ j, ∑ a, totalRankDeficit (P.z j a) P.c.R) -
       p * (weightedRankDeficit P.c.z P.c.R + ∑ j, ∑ a, weightedRankDeficit (P.z j a) P.c.R) +
       (∑ j, weightedRankDeficit (P.directionSectionAtInfinity j) ((p + 1) * P.c.R) + ∑ a, ∑ b, weightedRankDeficit (P.affineIncidenceSection a b) ((p + 1) * P.c.R)) ≤
-    RankedSubspaceSystem.subspaceRank (P.E n) := by
+    RankedSubspaceSystem.subspaceRank (P.E n) := open TernaryFiltrationEstimates RankedSubspaceSystem in by
   let z : TernaryFiltrationEstimates.PlanePointIndex p → M.F := fun l ↦ l.elim P.c.z fun x ↦ P.z x.1 x.2
   have hz : ∀ l, IsBoundedIntegralFiltration (z l) P.c.R := fun l ↦ l.rec P.c.int fun _ ↦ P.int _ _
-  filter_upwards [TernaryFiltrationEstimates.eventually_le_rank_bound hz] with n hn
-  refine (le_of_eq_of_le ?_ hn).trans_eq (congrArg _ ((iInf_option _).trans (congrArg _ iInf_prod)))
-  rw [sum_option, sum_option, sum_prod_type, sum_prod_type,
-    sum_sum_type, sum_prod_type]
-  refine congrArg (_ + ·) (congrArg₂ (· + ·) (sum_congr rfl fun j _ ↦ ?_)
-    (sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_))
-  all_goals refine congrArg₂ weightedRankDeficit (congrArg (roundedConv _ · _ _) (congrArg (extendPrimeFieldTests p) ?_)) rfl
-  all_goals exact funext fun t ↦ by cases t <;> rfl
+  classical
+  let R := P.c.R
+  set q := 2 * ((p + 1) * R)
+  filter_upwards [eventually_ge_atTop ((Fintype.card (PlaneLineIndex p) - 1) * (q * q) + q),
+    eventually_ge_atTop (2 * R)] with n hn hn2
+  obtain ⟨S, hS⟩ := exists_orthogonal_jet_sections (H := lineCoordinateMatrix K) det_line_coordinate_matrix_ne_zero exists_vec_mul_separating_lines q hn
+  have loc := sum_block_defects_le_total_defect (M := M) (fun l ↦ ternaryFilteredSubspace (pointCoordinateMatrix K l) (z l) R n) TernaryFiltrationEstimates.shiftedLineRepresentative line_point_param_injective
+    (fun x ↦ homogeneousJetMatrix (lineCoordinateMatrix K x) q n) S hS (fun x t ↦ binaryFilteredJetBlocks (projectiveChartMatrix (primePointEmbedding p t)) (z (TernaryFiltrationEstimates.shiftedLineRepresentative x t)) R q)
+    fun x t ↦ by
+      obtain ⟨c, hc⟩ := point_row_mul_line_matrix (K := K) x t
+      exact map_filtered_subspace_le_jet_blocks (by rw [projective_chart_det_eq_one]; exact one_ne_zero) hc _ R q n
+  rw [sum_congr rfl fun x _ ↦ prime_field_jet_defect_eq_weighted (fun t ↦ hz (TernaryFiltrationEstimates.shiftedLineRepresentative x t)) le_rfl,
+    sum_sub_distrib, sum_incidence_eq_mul_point_sum fun l ↦ weightedRankDeficit (z l) R] at loc
+  unfold subspaceCodimension at loc
+  rw [sum_congr rfl fun l _ ↦ codim_ternary_filtered_subspace (det_point_coordinate_matrix_ne_zero l) (hz l)
+    (show 2 * R ≤ n + 1 by omega), sum_sub_distrib, ← mul_sum] at loc
+  rw [rank_top_eq_card_mul_system_rank, show (Fintype.card (TernaryDegreeIndices n) : ℝ) = ((n + 2).choose 2 : ℕ) by
+    simpa [← Nat.sum_range_add_choose] using sum_ternary_indices_eq_triangle (fun _ ↦ (1 : ℝ)) n] at loc
+  have elim (a : PlanePointIndex p) (f : ZMod p → PlanePointIndex p) (t : OnePoint (ZMod p)) :
+      z (t.elim a f) = t.elim (z a) (fun i ↦ z (f i)) := by cases t <;> rfl
+  simp only [sum_option, sum_prod_type, sum_sum_type, iInf_option, iInf_prod, TernaryFiltrationEstimates.shiftedLineRepresentative, elim] at loc
+  unfold ProjectivePlaneFiltrationData.E ProjectivePlaneFiltrationData.directionSectionAtInfinity
+    ProjectivePlaneFiltrationData.affineIncidenceSection directionLineTests affineIncidenceTests
+  simp only [z, pointCoordinateMatrix, Option.elim_none, Option.elim_some, R] at loc
+  linarith
 end Shukta.DigitFiltrations
 end
 end

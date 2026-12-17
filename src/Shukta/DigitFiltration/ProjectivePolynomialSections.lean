@@ -122,7 +122,7 @@ variable (G : IntegerProjectionGrading M) {f g : M.toSubspaceSystem.admissibleEn
 theorem endomorphism_ext_grade_blocks (h : ∀ a b, G.π a * f * G.π b = G.π a * g * G.π b) : f = g :=
   G.endomorphism_ext_mul_grade_left fun a ↦ G.endomorphism_ext_mul_grade_right fun b ↦ h a b
 
-open Finset in
+open Finset RankedSubspaceSystem in
 /-- A product of two endomorphisms is the sum of the contributions from the middle grades supporting both factors. -/
 theorem mul_eq_sum_grade_blocks s (h : ∀ m ∉ s, f * G.π m = 0 ∨ G.π m * g = 0) :
     f * g = ∑ m ∈ s, f * G.π m * g := by
@@ -132,7 +132,7 @@ theorem mul_eq_sum_grade_blocks s (h : ∀ m ∉ s, f * G.π m = 0 ∨ G.π m * 
   refine endomorphism_eq_zero_of_rank_tendsto G.tendsto_rank_one_sub_sum_projections ((eventually_ge_atTop s).mono fun t ht ↦ ?_)
   have : f * g - ∑ m ∈ s, f * G.π m * g = f * (1 - ∑ i ∈ t, G.π i) * g := by
     rw [sum_subset ht fun m _ hm ↦ zero m hm, mul_sub, sub_mul, mul_one, mul_sum, sum_mul]
-  exact this ▸ (RankedSubspaceSystem.endomorphism_rank_mul_le_factors _ _).1.trans (RankedSubspaceSystem.endomorphism_rank_mul_le_factors _ _).2
+  exact this ▸ (endomorphism_rank_mul_le_factors _ _).1.trans (endomorphism_rank_mul_le_factors _ _).2
 
 /-- If nonzero blocks follow an injective index map, multiplying by the input projection equals projecting the output to its image grade. -/
 theorem mul_projection_eq_of_block_support {σ : ℤ → ℤ} (h : ∀ a b, a ≠ σ b → G.π a * f * G.π b = 0) (hσ : Function.Injective σ)
@@ -840,14 +840,14 @@ theorem GradedRootOperators.exists_measure_of_left_cont_tail (S : GradedRootOper
   have : (1 : ℝ) ≤ N := by exact_mod_cast h₁
   nlinarith [mul_nonneg (sub_nonneg.2 this) (RankedSubspaceSystem.subspace_rank_nonneg (S.upperGradeSubspace N))]
 
-open LocalBaseChange in
+open LocalBaseChange Subgroup in
 /-- A multiplicatively closed property holding for both root groups holds for every special linear matrix over a local ring. -/
 private theorem sl2_induction_on_root_groups {A} [CommRing A] [IsLocalRing A]
     {p : SpecialLinearGroup (Fin 2) A → Prop} (hl : ∀ a, p (sl2LowerUnipotent a)) (hu : ∀ a, p (sl2UpperUnipotent a))
     (hm : ∀ g h, p g → p h → p (g * h)) g : p g := by
   have h0 : sl2LowerUnipotent (0 : A) = 1 := by simpa using sl2_lower_unipotent_add (0 : A) 0
   have hu0 : sl2UpperUnipotent (0 : A) = 1 := by simpa using sl2_upper_unipotent_add (0 : A) 0
-  induction sl2_root_groups_generate_of_local_ring (A := A) ▸ Subgroup.mem_top g using Subgroup.closure_induction'' with
+  induction sl2_root_groups_generate_of_local_ring (A := A) ▸ mem_top g using closure_induction'' with
   | mem x hx => rcases hx with ⟨a, rfl⟩ | ⟨a, rfl⟩; exacts [hl a, hu a]
   | inv_mem x hx =>
     rcases hx with ⟨a, rfl⟩ | ⟨a, rfl⟩
@@ -1094,9 +1094,6 @@ end Shukta.DigitFiltrations.PolynomialSplitting
 end
 end
 end
-end
-
-section
 @[expose] public section
 
 open MeasureTheory Filter Topology Polynomial
@@ -1147,25 +1144,27 @@ theorem HasRegularSpecialization.eq_of_same_limit_data {c : K} {w : RatFunc K �
   linear_combination this
 def PolynomialSL2Representation.IsEndomorphismStable {n : ℕ} (R : PolynomialSL2Representation K W n) (S : Submodule K W) :=
   ∀ l, (∀ x ∈ S, R.U l x ∈ S) ∧ ∀ x ∈ S, R.V l x ∈ S
+open Submodule in
 private theorem base_change_smul_mem_regular_subspace {s S r}
     (hr : r ∈ restrictScalarsMatrix s) {T : End K W} (hT : ∀ x ∈ S, T x ∈ S)
     {w} (hw : w ∈ regularTensorSubspace s S) : r • T.baseChange (RatFunc K) w ∈ regularTensorSubspace s S := by
-  induction hw using Submodule.span_induction with
+  induction hw using span_induction with
   | mem w h =>
     obtain ⟨r', x, hr', hx, rfl⟩ := h
     rw [LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul]
-    exact Submodule.subset_span ⟨_, _, mem_projective_valuation_ring_iff.1 (mul_mem hr (mem_projective_valuation_ring_iff.2 hr')), hT x hx, rfl⟩
+    exact subset_span ⟨_, _, mem_projective_valuation_ring_iff.1 (mul_mem hr (mem_projective_valuation_ring_iff.2 hr')), hT x hx, rfl⟩
   | zero => simp
   | add _ _ _ _ h h' => simpa using add_mem h h'
-  | smul a _ _ h => rw [LinearMap.map_smul_of_tower, smul_comm]; exact Submodule.smul_mem _ a h
+  | smul a _ _ h => rw [LinearMap.map_smul_of_tower, smul_comm]; exact smul_mem _ a h
+open Submodule in
 private theorem HasRegularSpecialization.hasSum_dirichlet_expansion {c : K} (a : restrictScalarsMatrix (c : OnePoint K)) s (T : ℕ → End K W) {w x}
     (h : HasRegularSpecialization c w x) :
     HasRegularSpecialization c (∑ l ∈ s, a.1 ^ l • (T l).baseChange (RatFunc K) w) (∑ l ∈ s, ev c a ^ l • T l x) := by
   obtain ⟨v, hv, rfl⟩ := h
   choose r' hr' e using fun l ↦ exists_eval_add_uniformizer_mul (a ^ l)
   refine ⟨∑ l ∈ s, (r' l ⊗ₜ T l x + a.1 ^ l • (T l).baseChange _ v), sum_mem fun l _ ↦ add_mem
-    (Submodule.subset_span ⟨_, _, mem_projective_valuation_ring_iff.1 (hr' l), Submodule.mem_top, rfl⟩)
-    (base_change_smul_mem_regular_subspace (pow_mem a.2 l) (fun _ _ ↦ Submodule.mem_top) hv), ?_⟩
+    (subset_span ⟨_, _, mem_projective_valuation_ring_iff.1 (hr' l), mem_top, rfl⟩)
+    (base_change_smul_mem_regular_subspace (pow_mem a.2 l) (fun _ _ ↦ mem_top) hv), ?_⟩
   rw [tmul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   have key : (a.1 ^ l) ⊗ₜ[K] T l x = 1 ⊗ₜ (ev c a ^ l • T l x) + (RatFunc.X - RatFunc.C c) • (r' l ⊗ₜ T l x) := by
@@ -1460,8 +1459,6 @@ end
 
 end Shukta.DigitFiltrations.PolynomialSplitting
 namespace Shukta.DigitFiltrations
-section
-
 section Split
 variable {k : Type} [Field k] {ι : Type}
 open PolynomialSplitting
@@ -1484,8 +1481,8 @@ theorem score_dichotomy_of_split {n : ι → ℕ} {N : Finset ι} {b l : ι → 
     {G : ℕ} {x y x' y' : k[X]} (hG : G ≤ ∑ v ∈ N, n v) (h : SatisfiesNodeMultiplicityBounds n N b l (∑ v ∈ N, n v - G) x y)
     (h' : SatisfiesNodeMultiplicityBounds n N b l (∑ v ∈ N, n v + G) x' y') (hd : x * y' - y * x' = finiteNodeMultiplicityProduct n N b)
     {f g : k[X]} (hfg : IsCoprime f g) :
-    (f * y = g * x → nodePairingScore (fun v => 2 * n v) N b l f g = 2 * G) ∧
-      (f * y ≠ g * x → nodePairingScore (fun v => 2 * n v) N b l f g ≤ -(2 * G)) := by
+    (f * y = g * x → nodePairingScore (fun v ↦ 2 * n v) N b l f g = 2 * G) ∧
+      (f * y ≠ g * x → nodePairingScore (fun v ↦ 2 * n v) N b l f g ≤ -(2 * G)) := by
   have hs : ∑ v ∈ N, 2 * n v = 2 * ∑ v ∈ N, n v := (mul_sum ..).symm
   have h0 := hd ▸ node_factor_product_double n N b ▸ node_factor_product_ne_zero _ N b
   rw [score_eq_sum_sub_twice_adjusted_degree]
@@ -1530,7 +1527,7 @@ theorem pair_map_eq_of_cross_mul_eq {f g f' g' : k[X]} (h : IsCoprime f g) (h' :
     (e : f * g' = f' * g) : evalProjectivePolynomialPair f g = evalProjectivePolynomialPair f' g' := by
   obtain ⟨c, rfl, rfl⟩ :=
     exists_common_mul_of_cross_eq h (e.trans (mul_comm _ _))
-  obtain ⟨u, hu, rfl⟩ := Polynomial.isUnit_iff.1 (h'.isUnit_of_dvd' (dvd_mul_right c f)
+  obtain ⟨u, hu, rfl⟩ := isUnit_iff.1 (h'.isUnit_of_dvd' (dvd_mul_right c f)
     (dvd_mul_right c g))
   funext s
   simp [evalProjectivePolynomialPair, polynomialPairNatDegree, natDegree_C_mul hu.ne_zero, coeff_C_mul, eval_mul, projective_ratio_mul_cancel hu.ne_zero]
@@ -1542,8 +1539,6 @@ theorem abs_score_sub_le_sum (a a' : OnePoint k → ℕ) (N : Finset (OnePoint k
   unfold valuation_node_pairing_bound
   grind
 end Split
-
-end
 
 end Shukta.DigitFiltrations
 namespace Shukta.DigitFiltrations.RationalSectionTransfer
@@ -1656,7 +1651,7 @@ theorem map_mem_of_regular_tmul {V : Type} [AddCommGroup V] [Module K V] [Module
 theorem regular_smul_mem_regular_tensors {s : OnePoint K} {S : Submodule K W} {r : RatFunc K} (hr : r ∈ shiftedReference s) {w}
     (hw : w ∈ regularTensorSubspace s S) : r • w ∈ regularTensorSubspace s S :=
   map_mem_of_regular_tmul (r • LinearMap.id) _ (fun r' hr' x hx ↦ by
-    simpa [TensorProduct.smul_tmul'] using tmul_mem_regular_tensor_subspace (mul_mem hr hr') hx) hw
+    simpa [smul_tmul'] using tmul_mem_regular_tensor_subspace (mul_mem hr hr') hx) hw
 
 /-- Base change carries regular tensors into the target regular tensor space whenever the original map respects the coefficient subspaces. -/
 theorem base_change_mem_regular_tensors {s : OnePoint K} {S S' : Submodule K W} (f : Module.End K W) (hf : ∀ x ∈ S, f x ∈ S')
@@ -1683,7 +1678,7 @@ variable {c : K} {w w' : RatFunc K ⊗[K] W} {x x' : W}
 theorem has_value_tensor_add (h : HasRegularSpecialization c w x) (h' : HasRegularSpecialization c w' x') : HasRegularSpecialization c (w + w') (x + x') := by
   obtain ⟨u, hu, rfl⟩ := h
   obtain ⟨u', hu', rfl⟩ := h'
-  exact ⟨u + u', add_mem hu hu', by rw [TensorProduct.tmul_add, smul_add]
+  exact ⟨u + u', add_mem hu hu', by rw [tmul_add, smul_add]
                                     abel⟩
 theorem has_value_finset_sum {J : Type} (s : Finset J) {w : J → RatFunc K ⊗[K] W} {x : J → W}
     (h : ∀ j ∈ s, HasRegularSpecialization c (w j) (x j)) : HasRegularSpecialization c (∑ j ∈ s, w j) (∑ j ∈ s, x j) := by
@@ -1695,8 +1690,8 @@ theorem mem_regular_of_has_value (h : HasRegularSpecialization c w x) : w ∈ re
 theorem has_value_poly_tmul (c : K) (p : K[X]) (x : W) : HasRegularSpecialization c (polyToRatFunc p ⊗ₜ[K] x) (p.eval c • x) := by
   refine ⟨polyToRatFunc (p /ₘ (X - C c)) ⊗ₜ x, tmul_mem_regular_tensor_subspace (poly_mem_regular_at_coe c _) Submodule.mem_top, ?_⟩
   conv_lhs => rw [← modByMonic_add_div p (X - C c), modByMonic_X_sub_C_eq_C_eval]
-  rw [map_add, map_mul, poly_to_rat_X_sub_C, add_tmul, TensorProduct.smul_tmul', smul_eq_mul, TensorProduct.tmul_smul,
-    TensorProduct.smul_tmul', Algebra.smul_def, mul_one]
+  rw [map_add, map_mul, poly_to_rat_X_sub_C, add_tmul, smul_tmul', smul_eq_mul, tmul_smul,
+    smul_tmul', Algebra.smul_def, mul_one]
   simp
 theorem has_value_parameter_smul_zero (hw : w ∈ regularTensorSubspace (c : OnePoint K) (⊤ : Submodule K W)) : HasRegularSpecialization c (localParameter c • w) 0 :=
     ⟨w, hw, by simp⟩
@@ -1704,7 +1699,7 @@ theorem has_value_poly_smul (p : K[X]) (h : HasRegularSpecialization c w x) : Ha
   obtain ⟨u, hu, rfl⟩ := h
   have h₁ := has_value_tensor_add (has_value_poly_tmul c p x) (has_value_parameter_smul_zero (regular_smul_mem_regular_tensors (poly_mem_regular_at_coe c p) hu))
   rw [add_zero] at h₁
-  rwa [smul_add, TensorProduct.smul_tmul', smul_eq_mul, mul_one, smul_comm]
+  rwa [smul_add, smul_tmul', smul_eq_mul, mul_one, smul_comm]
 theorem has_value_base_change (f : Module.End K W) (h : HasRegularSpecialization c w x) : HasRegularSpecialization c (f.baseChange (RatFunc K) w) (f x) := by
   obtain ⟨u, hu, rfl⟩ := h
   exact ⟨f.baseChange (RatFunc K) u, base_change_mem_regular_tensors f (fun _ _ ↦ Submodule.mem_top) hu,
@@ -1737,15 +1732,16 @@ theorem param_pow_smul_mem_regular {R : ℕ} (hz : ∀ a : ℤ, (R : ℤ) < a �
     · rw [LinearMap.smul_apply, LinearMap.id_apply, smul_smul, ← zpow_natCast, ← zpow_add₀ (local_parameter_ne_zero c)]
       exact regular_smul_mem_regular_tensors (local_param_zpow_mem_regular c (by omega)) (tmul_mem_regular_tensor_subspace hr Submodule.mem_top)
     simp_all) hw
+open Subalgebra in
 /-- A functional annihilating a filtration step satisfies the corresponding local pole bound on lattice elements. -/
 theorem param_zpow_mul_coord_mem_regular (anti : Antitone z) {a : ℤ} {φ : Module.Dual K W} (hφ : ∀ x ∈ z a, φ x = 0) {w}
     (hw : w ∈ filteredLattice c z) : localParameter c ^ (a - 1) * co φ w ∈ shiftedReference (c : OnePoint K) :=
-  map_mem_of_lattice_generators (localParameter c ^ (a - 1) • co φ) (Subalgebra.toSubmodule (shiftedReference (c : OnePoint K))) (fun b r hr x hx ↦ by
-    rw [LinearMap.smul_apply, coord_tmul, smul_smul, Subalgebra.mem_toSubmodule, smul_eq_mul]
+  map_mem_of_lattice_generators (localParameter c ^ (a - 1) • co φ) (toSubmodule (shiftedReference (c : OnePoint K))) (fun b r hr x hx ↦ by
+    rw [LinearMap.smul_apply, coord_tmul, smul_smul, mem_toSubmodule, smul_eq_mul]
     rcases le_or_gt a b with hb | hb
     · simp [hφ x (anti hb hx)]
     · rw [← zpow_add₀ (local_parameter_ne_zero c)]
-      exact mul_mem (local_param_zpow_mem_regular c (by omega)) (Subalgebra.smul_mem _ hr _)) hw
+      exact mul_mem (local_param_zpow_mem_regular c (by omega)) (smul_mem _ hr _)) hw
 end filteredLattice
 
 structure SectionConstraints {k : ℕ} (b : Fin k → K) (z : Fin k → ℤ → Submodule K W) (c : ℤ) (w : RatFunc K ⊗[K] W) : Prop where
@@ -1796,7 +1792,7 @@ structure RelatesRealizations {k : ℕ} (b : Fin k → K) (κ : Fin k → Specia
 structure IsDegreeRealization (K W : Type) [Field K] [AddCommGroup W] [Module K W] (m : ℕ) extends PolynomialSL2Representation K W m where
   idem : ∀ i, π i * π i = π i
   mul_eq_zero_of_ne : ∀ i j, i ≠ j → π i * π j = 0
-  out : ∀ i ∉ Finset.Ico (-(m : ℤ)) m, π i = 0
+  out : ∀ i ∉ Ico (-(m : ℤ)) m, π i = 0
   upper_coeff_shifts_projection : ∀ i (l : ℕ), π (i + l) * V l = V l * π i
 
 namespace IsDegreeRealization
@@ -1907,7 +1903,7 @@ private theorem smul_poly_to_rat (c : K) (p : K[X]) : c • polyToRatFunc p = po
   (map_smul (IsScalarTower.toAlgHom K K[X] (RatFunc K)) c p).symm
 variable (K) in
 def pairCopyEmbed (e : ℕ) : (Fin e → W) →ₗ[K] RatFunc K ⊗[K] W :=
-  ∑ i : Fin e, TensorProduct.mk K (RatFunc K) W (polyToRatFunc (X ^ (i : ℕ))) ∘ₗ LinearMap.proj i
+  ∑ i : Fin e, mk K (RatFunc K) W (polyToRatFunc (X ^ (i : ℕ))) ∘ₗ LinearMap.proj i
 theorem coeff_tensor_apply (e : ℕ) (x : Fin e → W) : pairCopyEmbed K e x = ∑ i : Fin e, polyToRatFunc (X ^ (i : ℕ) : K[X]) ⊗ₜ x i := by
   simp [pairCopyEmbed]
 
@@ -1920,7 +1916,7 @@ theorem coeff_tensor_matrix_eq_sum {J : Type} [Fintype J] {e : ℕ} (f : J → K
   refine sum_congr rfl fun j _ ↦ ?_
   rcases h j with hd | h0
   · simp only [smul_tmul', ← sum_tmul]
-    rw [sum_fin (fun i a ↦ a • polyToRatFunc (X ^ i)) (by simp) hd, Polynomial.sum]
+    rw [sum_fin (fun i a ↦ a • polyToRatFunc (X ^ i)) (by simp) hd, sum]
     simp only [smul_poly_to_rat, smul_X_eq_monomial, ← map_sum]
     exact congrArg (polyToRatFunc · ⊗ₜ x j) (sum_monomial_eq _)
   simp_all
@@ -2025,16 +2021,16 @@ def clear (h : a.IsLinearMulStable) : Submodule (RatFunc K) (RatFunc K ⊗[K] M.
 /-- The submodule of ambient vectors corresponding to a subspace indexed by the singleton type. -/
 def unitSubmodule (A : M.Sub Unit) : Submodule K M.W := A.1.comap (LinearMap.pi fun _ ↦ LinearMap.id)
 theorem mem_unit_submodule_iff {A : M.Sub Unit} {x : M.W} : x ∈ unitSubmodule A ↔ (fun _ ↦ x) ∈ A.1 := Iff.rfl
-theorem unit_submodule_mono {A B : M.Sub Unit} (h : A ≤ B) : unitSubmodule A ≤ unitSubmodule B := fun _ hx ↦ (show A.1 ≤ B.1 from h) hx
+theorem unit_submodule_mono {A B : M.Sub Unit} (h : A ≤ B) : unitSubmodule A ≤ unitSubmodule B := fun _ hx ↦ (h) hx
 theorem le_of_unit_submodule_le {A B : M.Sub Unit} (h : ∀ x ∈ unitSubmodule A, x ∈ unitSubmodule B) : A ≤ B :=
-  show A.1 ≤ B.1 from fun y hy ↦ h (y ()) hy
+  fun y hy ↦ h (y ()) hy
 
 /-- Evaluating a regular element of the denominator-cleared section space gives an element of the corresponding fiber. -/
 theorem value_mem_fiber_of_mem_clear [IsAlgClosed K] (𝔟 : SaturatedGradedFamily M) {s : K} {w} (hw : w ∈ clear 𝔟.sat.mul) {x : M.W} (hx : HasRegularSpecialization s w x) :
     x ∈ unitSubmodule (𝔟.evaluationFiber (s, 1)) := by
   obtain ⟨q, hq, hI⟩ := hw
   obtain ⟨q₀, hq₀, hnd⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd q hq s
-  have hs : q₀.eval s ≠ 0 := fun h0 ↦ hnd (dvd_iff_isRoot.2 h0)
+  have hs := fun h0 ↦ hnd (dvd_iff_isRoot.2 h0)
   obtain ⟨e, y, hy, he⟩ := IsPolynomialSection.cancel_poly_of_regular_at_roots 𝔟.sat (pow_ne_zero (q.rootMultiplicity s) (X_sub_C_ne_zero s)) (fun c hc ↦ by
     simp [sub_eq_zero] at hc
     exact hc.1 ▸ regular_smul_mem_regular_tensors (poly_mem_regular_at_coe s q₀) (mem_regular_of_has_value hx)) (by rwa [smul_smul, ← map_mul, ← hq₀])
@@ -2072,7 +2068,7 @@ theorem diagonal_eq_sum_of_bounded (hG : G.HasBoundedGradeSupport m) (f : ℤ �
     · rfl
     · rw [proj_eq_zero_of_outside_bounds hG h, _root_.smul_zero]
 /-- The projections in the bounded grading interval sum to the identity on ambient vectors. -/
-theorem sum_proj_apply_of_bounded (hG : G.HasBoundedGradeSupport m) (x : M.W) : ∑ i ∈ Finset.Ico (-(m : ℤ)) m, (G.π i).1 x = x := by
+theorem sum_proj_apply_of_bounded (hG : G.HasBoundedGradeSupport m) (x : M.W) : ∑ i ∈ Ico (-(m : ℤ)) m, (G.π i).1 x = x := by
   simpa using congrArg (fun f ↦ f.1 x) ((diagonal_eq_sum_of_bounded hG 1).symm.trans G.grade_scalar_endomorphism_one)
 /-- The steps of a nonzero even multiple of the base filtration are explicit integer grading tails. -/
 theorem even_smul_base_step {n : ℕ} (hn : n ≠ 0) (a : ℝ) :
@@ -2080,6 +2076,7 @@ theorem even_smul_base_step {n : ℕ} (hn : n ≠ 0) (a : ℝ) :
   rw [ValuedFiltration.smul_filtration_step (by simp_all), IntegerProjectionGrading.grading_filtration_step]
   simp
 private theorem zero_even_smul_base : (((2 * 0 : ℕ) : ℝ≥0) • G.gradingFiltration) = 0 := by simp
+open IntegerProjectionGrading in
 /-- A nonzero grade component of a vector in a scaled filtration step bounds the step index by its weight. -/
 theorem step_le_weight_of_proj_ne_zero {n : ℕ} {a : ℝ} {x : M.W} (hx : x ∈ unitSubmodule ((((2 * n : ℕ) : ℝ≥0) • G.gradingFiltration).step a)) {i : ℤ}
     (hi : (G.π i).1 x ≠ 0) : a ≤ n * (2 * i + 1) := by
@@ -2090,10 +2087,10 @@ theorem step_le_weight_of_proj_ne_zero {n : ℕ} {a : ℝ} {x : M.W} (hx : x ∈
     · exact absurd (by rw [congrFun ((Submodule.mem_bot _).1 (mem_unit_submodule_iff.1 hx)) (), Pi.zero_apply, map_zero]) hi
   · rw [even_smul_base_step hn] at hx
     have hc := not_lt.1 fun h ↦ hi (by
-      rw [IntegerProjectionGrading.upper_grade_subspace_eq_proj_image, mem_unit_submodule_iff] at hx
+      rw [upper_grade_subspace_eq_proj_image, mem_unit_submodule_iff] at hx
       obtain ⟨y, -, hy⟩ := hx
       have e : G.π i * G.uniformEventProb (Set.Ici ⌈a / (2 * n) - 1 / 2⌉) = 0 := by
-        rw [IntegerProjectionGrading.uniformEventProb, IntegerProjectionGrading.grade_projection_mul_scalar_end, Set.indicator_of_notMem (fun h' ↦ absurd (Set.mem_Ici.1 h') (not_le.2 h)), zero_smul]
+        rw [uniformEventProb, grade_projection_mul_scalar_end, Set.indicator_of_notMem (fun h' ↦ absurd (Set.mem_Ici.1 h') (not_le.2 h)), zero_smul]
       rw [← congrFun hy ()]
       simpa using congrArg (fun z ↦ z.1 (y ())) e)
     rw [Int.ceil_le, sub_le_iff_le_add, div_le_iff₀ (by positivity)] at hc
@@ -2189,16 +2186,17 @@ theorem mem_generated_space_iff {e : ℕ} {x : Fin e → M.W} : x ∈ (D.divisor
   rw [← hg v, SubspaceSystem.Sub.mem_subspace_map]
   simp [mem_coordinate_product_iff, indexedStep, mem_unit_submodule_iff]
 
+open Submodule in
 /-- Coefficient tensors of generated sections lie in the rational section span under the degree bound. -/
 theorem coeff_tensor_mem_gen_of_span {e e' : ℕ} (he : e ≤ e') {x : Fin e' → M.W} (hx : x ∈ (D.monomialGeneratedLevel e e').1) {c : ℤ}
     (hc : c + e ≤ D.totalWindowRadius + 1) : pairCopyEmbed K e' x ∈ gen b (indexedStep D) c := by
   rw [DivisorFiltrationData.monomialGeneratedLevel, RankedSubspaceSystem.coe_subspace_iSup_of_finite] at hx
-  refine Submodule.iSup_induction _ (motive := fun x ↦ pairCopyEmbed K e' x ∈ gen b (indexedStep D) c) hx (fun i y hy ↦ ?_)
+  refine iSup_induction _ (motive := fun x ↦ pairCopyEmbed K e' x ∈ gen b (indexedStep D) c) hx (fun i y hy ↦ ?_)
     (by simp) (fun _ _ hy hy' ↦ by aesop)
   obtain ⟨x, hx, rfl⟩ := SubspaceSystem.Sub.mem_subspace_map.1 hy
   rw [coeff_tensor_mul_matrix (by rw [natDegree_X_pow]
                                   omega)]
-  refine Submodule.smul_mem _ _ ((Submodule.smul_mem_iff _ (inv_ne_zero (poly_to_rat_ne_zero (node_denominator_ne_zero _ _)))).1 (Submodule.subset_span (s := {w | SectionConstraints b (indexedStep D) c w}) ⟨fun v ↦ ?_, fun s hs ↦ regular_smul_mem_regular_tensors (inv_poly_mem_regular_of_eval_ne (node_denominator_eval_ne_of_off D.R hs))
+  refine smul_mem _ _ ((smul_mem_iff _ (inv_ne_zero (poly_to_rat_ne_zero (node_denominator_ne_zero _ _)))).1 (subset_span (s := {w | SectionConstraints b (indexedStep D) c w}) ⟨fun v ↦ ?_, fun s hs ↦ regular_smul_mem_regular_tensors (inv_poly_mem_regular_of_eval_ne (node_denominator_eval_ne_of_off D.R hs))
     (by rw [coeff_tensor_apply]
         exact sum_mem fun i _ ↦ tmul_mem_regular_tensor_subspace (poly_mem_regular_at_coe s _) trivial), ?_⟩))
   · obtain ⟨u, hu, rfl⟩ := (mem_generated_space_iff hg).1 hx v
@@ -2238,6 +2236,7 @@ theorem local_coeff_mem_node_step {e : ℕ} (v : Fin k) {u : Fin e → M.W} {w} 
   grind
 
 variable [IsAlgClosed K]
+open SaturatedGradedFamily in
 /-- Values of regular elements in the generated rational section space lie in the corresponding divisor fiber step. -/
 theorem value_mem_divisor_fiber_step {c : ℤ} {w} (hw : w ∈ gen b (indexedStep D) c) {s : K} {x : M.W} (hx : HasRegularSpecialization s w x) :
     x ∈ unitSubmodule ((D.divisorFiltration.evaluationFiber (s, 1)).step c) := by
@@ -2246,15 +2245,15 @@ theorem value_mem_divisor_fiber_step {c : ℤ} {w} (hw : w ∈ gen b (indexedSte
                                                                     omega
   refine ⟨nodeDenominator b D.R, node_denominator_ne_zero _ _, D.signedRelRank c, ?_⟩
   generalize D.signedRelRank c = e at he ⊢
-  have hc : ∀ u, u ∈ clear (SaturatedGradedFamily.const (⊤ : M.Sub Unit)).sat.mul := fun u ↦ by
+  have hc : ∀ u, u ∈ clear (const (⊤ : M.Sub Unit)).sat.mul := fun u ↦ by
     induction u with
     | tmul r x =>
       rw [← mul_one r, ← smul_eq_mul, ← smul_tmul']
-      exact Submodule.smul_mem _ r ⟨1, one_ne_zero, 1, fun _ ↦ x, by rw [SaturatedGradedFamily.const_top_family_apply]
+      exact Submodule.smul_mem _ r ⟨1, one_ne_zero, 1, fun _ ↦ x, by rw [const_top_family_apply]
                                                                      simp, by simp [coeff_tensor_apply]⟩
     | add u v hu h' => aesop
   obtain ⟨q, hq, hI⟩ := hc (polyToRatFunc (nodeDenominator b D.R) • w)
-  obtain ⟨e0, y, -, hy⟩ := IsPolynomialSection.cancel_poly_of_regular_at_roots (SaturatedGradedFamily.const (⊤ : M.Sub Unit)).sat hq (fun s _ ↦ by
+  obtain ⟨e0, y, -, hy⟩ := IsPolynomialSection.cancel_poly_of_regular_at_roots (const (⊤ : M.Sub Unit)).sat hq (fun s _ ↦ by
     rcases em (∃ v, s = b v) with ⟨v, rfl⟩ | hs
     · obtain ⟨q, -, hDenomFactorization⟩ := exists_node_denominator_cofactor D.R (node_coords_injective hg) v
       rw [hDenomFactorization, map_mul, map_pow, poly_to_rat_X_sub_C, mul_comm, mul_smul]
@@ -2279,7 +2278,7 @@ theorem value_mem_divisor_fiber_step {c : ℤ} {w} (hw : w ∈ gen b (indexedSte
       zpow_mul_div_mem_infty_iff c h0 (node_denominator_ne_zero b D.R)] at hm
     exact hc ▸ coeff_eq_zero_of_natDegree_lt (by omega)
   obtain ⟨x, hx⟩ : ∃ x, pairCopyEmbed K e x = pairCopyEmbed K e0 y := ⟨_, by
-    rw [coeff_tensor_matrix_eq_sum (fun j : Fin e0 ↦ X ^ (j : ℕ)) (PolynomialFiltrations.trunc K e e0) (fun r j ↦ (coeff_X_pow _ _).symm) y
+    rw [coeff_tensor_matrix_eq_sum (fun j : Fin e0 ↦ X ^ (j : ℕ)) (trunc K e e0) (fun r j ↦ (coeff_X_pow _ _).symm) y
       fun j ↦ (lt_or_ge (j : ℕ) e).imp HasMatrixSplitGain.polynomial_X_pow_degree_lt (hy0 j), coeff_tensor_apply]⟩
   refine ⟨x, SubspaceSystem.Sub.subspace_le_iff_coe_le.1 (D.divisor_level_le_generated_of_le le_rfl) ((mem_generated_space_iff hg).2 fun v ↦ ?_), hy.trans hx.symm⟩
   have hChangeOfBasisEq : generated_subspace_action M.W (homogeneousSubstitutionMatrix (projectiveChartMatrix (b v : OnePoint K)) e)
@@ -2290,17 +2289,18 @@ theorem value_mem_divisor_fiber_step {c : ℤ} {w} (hw : w ∈ gen b (indexedSte
   rw [← coeff_tensor_change_origin, hChangeOfBasisEq, hx, hy]
 
 
+open DivisorFiltrationData in
 theorem action_commutes_with_map {c : ℤ} {s : K} {x : M.W} (hx : x ∈ unitSubmodule ((D.divisorFiltration.evaluationFiber (s, 1)).step c)) :
     ∃ w ∈ gen b (indexedStep D) c, HasRegularSpecialization s w x := by
   change x ∈ unitSubmodule ((D.saturatedDivisorFamily (D.signedRelRank c)).evaluationFiber (s, 1)) at hx
-  rw [DivisorFiltrationData.divisor_generated_eval_eq_diagonal _ _ (by simp : ((s, 1) : K × K) ≠ 0), mem_unit_submodule_iff, SubspaceSystem.Sub.mem_subspace_map] at hx
+  rw [divisor_generated_eval_eq_diagonal _ _ (by simp : ((s, 1) : K × K) ≠ 0), mem_unit_submodule_iff, SubspaceSystem.Sub.mem_subspace_map] at hx
   obtain ⟨y, hy, hxy⟩ := hx
   refine ⟨pairCopyEmbed K (D.signedRelRank c) y, ?_, ?_⟩
   · by_cases h : c + (D.signedRelRank c : ℤ) ≤ D.totalWindowRadius + 1
     · have h' := coeff_tensor_mem_gen_of_span hg ((min_le_left _ _).trans (Nat.le_add_right _ (2 * D.totalWindowRadius))) hy (c := c) (by omega)
-      rw [coeff_tensor_mul_matrix (le_of_eq (by rw [clearing_poly_eq_double_node_denom hg, natDegree_node_denominator, DivisorFiltrationData.totalWindowRadius, mul_sum]))] at h'
+      rw [coeff_tensor_mul_matrix (le_of_eq (by rw [clearing_poly_eq_double_node_denom hg, natDegree_node_denominator, totalWindowRadius, mul_sum]))] at h'
       exact (Submodule.smul_mem_iff _ (poly_to_rat_ne_zero (clearing_poly_eq_double_node_denom hg ▸ node_denominator_ne_zero _ _))).1 h'
-    · have h0 : D.signedRelRank c = 0 := by simp [DivisorFiltrationData.signedRelRank] at h ⊢
+    · have h0 : D.signedRelRank c = 0 := by simp [signedRelRank] at h ⊢
                                             omega
       rw [coeff_tensor_apply, sum_eq_zero  fun i _ ↦ absurd i.isLt (by omega)]
       simp
@@ -2315,7 +2315,7 @@ variable {K : Type} [Field K] {k : ℕ} {b : Fin k → K} {l : Fin k → OnePoin
 section Entries
 variable {A : Type} [CommRing A] (g g' : SpecialLinearGroup (Fin 2) A) (t : Aˣ)
 theorem sl2_mul_entry (i j : Fin 2) : (g * g') i j = g i 0 * g' 0 j + g i 1 * g' 1 j := by
-  simp [Matrix.mul_apply]
+  simp [mul_apply]
 theorem sl2_inv_entries : g⁻¹ 0 0 = g 1 1 ∧ g⁻¹ 0 1 = -g 0 1 ∧ g⁻¹ 1 0 = -g 1 0 ∧ g⁻¹ 1 1 = g 0 0 := by
   simp [adjugate_fin_two]
 theorem diag_inv_mul_entries (j : Fin 2) :
@@ -2427,7 +2427,7 @@ theorem fiber_eq_box_of_section_split {x y x' y' : K[X]} (hG : G ≤ ∑ v, n v)
   have e₀ : g 0 0 = polyToRatFunc f * ℓ := by grind
   have e₁ : g 1 0 = polyToRatFunc f' * ℓ := by grind
   have hBasePos : ℓ ≠ 0 := by grind
-  have hinv : ℓ⁻¹ * ℓ = 1 := inv_mul_cancel₀ hBasePos
+  have hinv := inv_mul_cancel₀ hBasePos
   obtain ⟨β, hβ⟩ : ∃ β, β = -ℓ * (polyToRatFunc a * g 0 1 + polyToRatFunc c * g 1 1) := ⟨_, rfl⟩
   have hM : ∀ i j, (g * (sl2DiagonalTorus (Units.mk0 ℓ hBasePos) * sl2UpperUnipotent β)) i j = polyToRatFunc (!![f, -c; f', a] i j) := by
     simp only [Fin.forall_fin_two, sl2_mul_entry]
@@ -2496,10 +2496,10 @@ theorem SpecialLinearFiltrationAction.fiber_eq_box_of_maximizer (S : SpecialLine
     (hz : ∀ v, D'.z v = ((2 * n v : ℕ) : ℝ≥0) • S.projectiveOrbitFiltration (l v) ⊞₂ D.z v)
     {f g : K[X]} (hfg : IsCoprime f g)
     (hScoreMaximal : ∀ f' g', IsCoprime f' g' →
-      nodePairingScore (fun v => 2 * n v) Finset.univ (fun v => (b v : OnePoint K)) l f' g' ≤
-      nodePairingScore (fun v => 2 * n v) Finset.univ (fun v => (b v : OnePoint K)) l f g) (s : K) :
+      nodePairingScore (fun v ↦ 2 * n v) univ (fun v ↦ (b v : OnePoint K)) l f' g' ≤
+      nodePairingScore (fun v ↦ 2 * n v) univ (fun v ↦ (b v : OnePoint K)) l f g) (s : K) :
     D'.divisorFiltration.evaluationFiber (s, 1) =
-      ((nodePairingScore (fun v => 2 * n v) Finset.univ (fun v => (b v : OnePoint K)) l f g).toNat : ℝ≥0) •
+      ((nodePairingScore (fun v ↦ 2 * n v) univ (fun v ↦ (b v : OnePoint K)) l f g).toNat : ℝ≥0) •
       S.projectiveOrbitFiltration (evalProjectivePolynomialPair f g s) ⊞₂ D.divisorFiltration.evaluationFiber (s, 1) := by
   classical
   have hb : Set.InjOn (fun v ↦ (b v : OnePoint K)) (univ : Finset (Fin k)) :=
@@ -2608,9 +2608,6 @@ theorem score_expand_prime (a : OnePoint (ZMod p) → ℕ) (N : Finset (OnePoint
 
 end Expand
 
-end
-
-section
 open Filter Topology
 open scoped NNReal
 
@@ -2691,11 +2688,11 @@ theorem weight_sub_error_le_normalized_wt (e : ℕ) (v : OnePoint (ZMod p)) : (�
   rw [le_div_iff₀ (prime_pow_real_pos e), sub_mul, div_mul_cancel₀ _ (prime_pow_real_pos e).ne']
   linarith [(wt_le_and_lt_add_two ω e v).2]
 
-theorem tendsto_const_div_prime_pow (c : ℝ) : Tendsto (fun e : ℕ => c / (p : ℝ) ^ e) atTop (𝓝 0) :=
+theorem tendsto_const_div_prime_pow (c : ℝ) : Tendsto (fun e : ℕ ↦ c / (p : ℝ) ^ e) atTop (𝓝 0) :=
   tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt (by exact_mod_cast (Fact.out : p.Prime).one_lt))
 
 /-- Dividing the even rounded weight by the corresponding prime power recovers the original weight in the limit. -/
-theorem tendsto_normalized_wt (v : OnePoint (ZMod p)) : Tendsto (fun e => (wt p ω e v : ℝ) / p ^ e) atTop (𝓝 (ω v)) :=
+theorem tendsto_normalized_wt (v : OnePoint (ZMod p)) : Tendsto (fun e ↦ (wt p ω e v : ℝ) / p ^ e) atTop (𝓝 (ω v)) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using tendsto_const_nhds.sub (tendsto_const_div_prime_pow (p := p) 2))
     tendsto_const_nhds (weight_sub_error_le_normalized_wt ω · v) (normalized_weight_le ω · v)
 
@@ -2772,14 +2769,14 @@ def limitPointMap (N : Finset (OnePoint (ZMod p))) (ω : OnePoint (ZMod p) → �
     OnePoint (ZMod p) → OnePoint (ZMod p) :=
   (exists_score_limit_and_stable_map N ω).choose_spec.choose
 /-- The limiting normalized maximum score for a constant family of node weights. -/
-abbrev uniformLimitScore (N : Finset (OnePoint (ZMod p))) (ω : ℝ≥0) : ℝ≥0 := limitScore N fun _ => ω
+abbrev uniformLimitScore (N : Finset (OnePoint (ZMod p))) (ω : ℝ≥0) : ℝ≥0 := limitScore N fun _ ↦ ω
 /-- The limiting projective map selected for a constant family of node weights. -/
 abbrev uniformLimitMap (N : Finset (OnePoint (ZMod p))) (ω : ℝ≥0) : OnePoint (ZMod p) → OnePoint (ZMod p) :=
-  limitPointMap N fun _ => ω
+  limitPointMap N fun _ ↦ ω
 variable (N : Finset (OnePoint (ZMod p))) (ω ω' : OnePoint (ZMod p) → ℝ≥0)
 /-- Normalized maximizing scores converge to the limit score, and positive limit score forces eventual equality with the selected projective map. -/
 theorem maximizer_limit_spec (f g : ℕ → (ZMod p)[X]) (h : ∀ e, IsOptimalProjectivePolynomialPair (wt p ω e) N (f e) (g e)) :
-    Tendsto (fun e => (projectiveDiagonalNodeScore (wt p ω e) N (f e) (g e) : ℝ) / p ^ e) atTop (𝓝 (limitScore N ω)) ∧
+    Tendsto (fun e ↦ (projectiveDiagonalNodeScore (wt p ω e) N (f e) (g e) : ℝ) / p ^ e) atTop (𝓝 (limitScore N ω)) ∧
       (0 < limitScore N ω → ∀ᶠ e in atTop, evalProjectivePolynomialPair (f e) (g e) = limitPointMap N ω) :=
   (exists_score_limit_and_stable_map N ω).choose_spec.choose_spec f g h
 private theorem tendsto_max_score_div_prime_pow :
@@ -2788,7 +2785,7 @@ private theorem tendsto_max_score_div_prime_pow :
   exact (maximizer_limit_spec N ω F G hb).1.congr fun e ↦ by rw [max_score_eq_of_maximizer (hb e)]
 /-- A fixed coprime pair with positive normalized expansion limit determines both the limit score and the limiting projective map. -/
 theorem limit_of_positive_expanded_score {f g : (ZMod p)[X]} (h : IsCoprime f g) {δ : ℝ} (hδ : 0 < δ)
-    (hl : Tendsto (fun e => (projectiveDiagonalNodeScore (wt p ω e) N (expand _ (p ^ e) f) (expand _ (p ^ e) g) : ℝ) /
+    (hl : Tendsto (fun e ↦ (projectiveDiagonalNodeScore (wt p ω e) N (expand _ (p ^ e) f) (expand _ (p ^ e) g) : ℝ) /
       p ^ e) atTop (𝓝 δ)) : (limitScore N ω : ℝ) = δ ∧ limitPointMap N ω = evalProjectivePolynomialPair f g := by
   have hc e : IsCoprime (expand (ZMod p) (p ^ e) f) (expand _ (p ^ e) g) := h.map (expand _ (p ^ e)).toRingHom
   have hpos :=
@@ -2828,8 +2825,8 @@ theorem limit_score_le_sum_weights : limitScore N ω ≤ ∑ v ∈ N, ω v := by
   gcongr
   exact_mod_cast score_le_sum_weights (wt p ω e) N (F e) (G e)
 /-- Multiplying every weight by the prime scales the limit score and preserves the selected map whenever the score is positive. -/
-theorem limit_score_and_map_prime_mul : limitScore N (fun v => p * ω v) = p * limitScore N ω ∧
-    (0 < limitScore N ω → limitPointMap N (fun v => p * ω v) = limitPointMap N ω) := by
+theorem limit_score_and_map_prime_mul : limitScore N (fun v ↦ p * ω v) = p * limitScore N ω ∧
+    (0 < limitScore N ω → limitPointMap N (fun v ↦ p * ω v) = limitPointMap N ω) := by
   have h1 := tendsto_nhds_unique (tendsto_max_score_div_prime_pow N (p * ω ·))
       ((((tendsto_max_score_div_prime_pow N ω).comp (tendsto_add_atTop_nat 1)).const_mul (p : ℝ)).congr fun e ↦ by
     simp [wt_prime_mul_eq_succ, pow_succ']
@@ -3185,25 +3182,26 @@ open ProjectiveCoordinates
 variable {k : Type} [Field k] [DecidableEq k] {ι : Type}
 /-- The degree-bounded polynomial obtained by homogeneous substitution of a general linear matrix into the source coordinates. -/
 def mobiusPullback (γ : GL (Fin 2) k) (D : ℕ) (q : k[X]) : k[X] := subtractProfiles γ D q
+open OnePoint in
 /-- Changing source coordinates preserves coprimality and transports the weighted score and projective map by precomposition. -/
 theorem score_and_map_source_transform (γ : GL (Fin 2) k) (a : ι → ℕ) (N : Finset ι) (b l : ι → OnePoint k)
     {f g : k[X]}
     (h : IsCoprime f g) : IsCoprime (mobiusPullback γ (polynomialPairNatDegree f g) f) (mobiusPullback γ (polynomialPairNatDegree f g) g) ∧
       nodePairingScore a N b l (mobiusPullback γ (polynomialPairNatDegree f g) f) (mobiusPullback γ (polynomialPairNatDegree f g) g) =
-        nodePairingScore a N (fun v => γ • b v) l f g ∧
+        nodePairingScore a N (fun v ↦ γ • b v) l f g ∧
       ∀ s, evalProjectivePolynomialPair (mobiusPullback γ (polynomialPairNatDegree f g) f) (mobiusPullback γ (polynomialPairNatDegree f g) g) s =
         evalProjectivePolynomialPair f g (γ • s) := by
   unfold mobiusPullback
-  have e := pair_degree_eq_of_val_infty_ne (natDegree_mobius_subst_le γ _ f) (natDegree_mobius_subst_le γ _ g) (subst_pair_vals_ne_zero γ h OnePoint.infty)
+  have e := pair_degree_eq_of_val_infty_ne (natDegree_mobius_subst_le γ _ f) (natDegree_mobius_subst_le γ _ g) (subst_pair_vals_ne_zero γ h infty)
   refine ⟨?_, ?_, fun s ↦ ?_⟩
   · obtain ⟨a, b, hab⟩ := id h
-    obtain ⟨c, hc0, hc⟩ := subst_point_factor_of_smul γ (γ⁻¹ • OnePoint.infty)
+    obtain ⟨c, hc0, hc⟩ := subst_point_factor_of_smul γ (γ⁻¹ • infty)
     rw [smul_inv_smul] at hc
     change subtractProfiles γ 1 1 = _ at hc
     have h1 := mobius_subst_linear_pow γ (L := 1) (by simp) (max a.natDegree b.natDegree + polynomialPairNatDegree f g)
     rw [one_pow, hc, ← hab, mobius_subst_add, mobius_subst_mul γ (le_max_left _ _) (natDegree_left_le_pair_degree f g),
       mobius_subst_mul γ (le_max_right _ _) (natDegree_right_le_pair_degree f g)] at h1
-    refine coprime_of_coprime_linear_comb h1 ((subst_pair_vals_ne_zero γ h (γ⁻¹ • OnePoint.infty)).imp ?_ ?_) <;>
+    refine coprime_of_coprime_linear_comb h1 ((subst_pair_vals_ne_zero γ h (γ⁻¹ • infty)).imp ?_ ?_) <;>
       exact fun hv ↦ ((isCoprime_mul_unit_left_left (isUnit_C.2 hc0.isUnit) _ _).2
         (coprime_point_factor_of_val_ne_zero (natDegree_mobius_subst_le γ _ _) hv)).pow_left
   · simp only [nodePairingScore, e]
@@ -3246,7 +3244,7 @@ omit [DecidableEq k] in
 /-- Field extension preserves the weighted score and commutes with the associated projective map. -/
 theorem score_and_map_field_extension {k' : Type} [Field k'] (φ : k →+* k') (a : ι → ℕ) (N : Finset ι)
     (b l : ι → OnePoint k)
-    (f g : k[X]) : nodePairingScore a N (fun v => (b v).map φ) (fun v => (l v).map φ) (f.map φ) (g.map φ) =
+    (f g : k[X]) : nodePairingScore a N (fun v ↦ (b v).map φ) (fun v ↦ (l v).map φ) (f.map φ) (g.map φ) =
       nodePairingScore a N b l f g ∧
       ∀ s, evalProjectivePolynomialPair (f.map φ) (g.map φ) (s.map φ) = (evalProjectivePolynomialPair f g s).map φ := ⟨by simp [nodePairingScore, pair_degree_map, node_score_map],
     fun s ↦ by cases s <;> simp [evalProjectivePolynomialPair, pair_degree_map, ← projective_ratio_map]⟩
@@ -3268,14 +3266,15 @@ theorem natDegree_left_le_pair_degree (f g : k[X]) : f.natDegree ≤ polynomialP
 theorem natDegree_right_le_pair_degree (f g : k[X]) : g.natDegree ≤ polynomialPairNatDegree f g := le_max_right _ _
 
 
+open OnePoint in
 /-- The sum of projective vanishing orders of a nonzero polynomial over a finite set is bounded by its declared degree. -/
 theorem sum_projective_order_le {D : ℕ} {q : k[X]} (hq : q ≠ 0) (hD : q.natDegree ≤ D)
     (N : Finset (OnePoint k)) :
     ∑ v ∈ N, projectiveVanishingOrder v D q ≤ D := by
   classical
-  let e : k ↪ OnePoint k := ⟨(↑), OnePoint.coe_injective⟩
-  let S : Finset k := N.preimage (↑) OnePoint.coe_injective.injOn
-  calc ∑ v ∈ N, projectiveVanishingOrder v D q ≤ ∑ v ∈ insert OnePoint.infty (S.map e), projectiveVanishingOrder v D q :=
+  let e : k ↪ OnePoint k := ⟨(↑), coe_injective⟩
+  let S : Finset k := N.preimage (↑) coe_injective.injOn
+  calc ∑ v ∈ N, projectiveVanishingOrder v D q ≤ ∑ v ∈ insert infty (S.map e), projectiveVanishingOrder v D q :=
         sum_le_sum_of_subset fun v hv ↦ by cases v <;> simp_all [S, e]
     _ = (D - q.natDegree) + ∑ x ∈ S, q.roots.count x := by
         aesop
@@ -3571,14 +3570,15 @@ theorem triple_involution_smul_of_eq (h2 : (2 : k) ≠ 0) (s t : k) (hs : s ≠ 
   simp [OnePoint.smul_some_eq_ite, triple_involution_val]
   grind
 
+open OnePoint in
 /-- The only projective fixed points of the chosen involution are six and two. -/
 theorem triple_involution_fixed_points (h2 : (2 : k) ≠ 0) {s : OnePoint k} (hs : tripleInvolution h2 • s = s) :
     s = (6 : k) ∨ s = (2 : k) := by
   cases s with
-  | infty => simp [triple_involution_val, OnePoint.smul_infty_eq_ite] at hs
+  | infty => simp [triple_involution_val, smul_infty_eq_ite] at hs
   | coe x =>
-    have hx : x + -4 ≠ 0 := fun hx ↦ by simp [triple_involution_val, OnePoint.smul_some_eq_ite, hx] at hs
-    simp [triple_involution_val, OnePoint.smul_some_eq_ite, hx] at hs
+    have hx : x + -4 ≠ 0 := fun hx ↦ by simp [triple_involution_val, smul_some_eq_ite, hx] at hs
+    simp [triple_involution_val, smul_some_eq_ite, hx] at hs
     have : (x - 6) * (x - 2) = 0 := by grind
     rcases mul_eq_zero.1 this with h | h <;> simp [sub_eq_zero.1 h]
 
@@ -3639,7 +3639,7 @@ variable {p : ℕ} [Fact p.Prime] (N : Finset (OnePoint (ZMod p))) (ω : ℝ≥0
 
 /-- A uniform affine bound on all finite scores yields an upper bound on their normalized limit. -/
 theorem uniform_limit_le_of_score_bound {b c : ℝ} (h : ∀ (e : ℕ) (f g : (ZMod p)[X]), IsCoprime f g →
-    (projectiveDiagonalNodeScore (fun _ => realizeFiltration p ω e) N f g : ℝ) ≤ b * p ^ e + c) : (uniformLimitScore N ω : ℝ) ≤ b := by
+    (projectiveDiagonalNodeScore (fun _ ↦ realizeFiltration p ω e) N f g : ℝ) ≤ b * p ^ e + c) : (uniformLimitScore N ω : ℝ) ≤ b := by
   obtain ⟨f, g, hfg⟩ := exists_maximizer_sequence (fun _ ↦ ω) N
   refine le_of_tendsto_of_tendsto' (maximizer_limit_spec _ _ f g hfg).1 (by simpa using tendsto_const_nhds.add (tendsto_const_div_prime_pow (p := p) c)) fun e ↦ ?_
   have hp := prime_pow_real_pos (p := p) e
@@ -3663,13 +3663,14 @@ theorem uniform_limit_eq_of_identity_pos (h : 0 < N.card * min (ω : ℝ) (2 - �
   exact ⟨this.1, this.2.trans (funext fun s ↦ by cases s <;> simp [evalProjectivePolynomialPair, polynomialPairNatDegree, projectiveRatio, coeff_one])⟩
 
 
+open Set in
 /-- The explicit positive uniform score formula extends to both endpoints of the interval by continuity. -/
 theorem uniform_limit_eq_on_closed_interval {u v : ℝ≥0} (huv : u < v)
-    (h : ∀ x ∈ Set.Ioo u v, 0 < N.card * min (x : ℝ) (2 - x) - 2) (hω : ω ∈ Set.Icc u v) :
+    (h : ∀ x ∈ Ioo u v, 0 < N.card * min (x : ℝ) (2 - x) - 2) (hω : ω ∈ Icc u v) :
     (uniformLimitScore N ω : ℝ) = N.card * min (ω : ℝ) (2 - ω) - 2 := by
   have heq :
-      Set.EqOn (fun x ↦ (uniformLimitScore N x : ℝ)) (fun x ↦ N.card * min (x : ℝ) (2 - x) - 2)
-          (Set.Ioo u v) :=
+      EqOn (fun x ↦ (uniformLimitScore N x : ℝ)) (fun x ↦ N.card * min (x : ℝ) (2 - x) - 2)
+          (Ioo u v) :=
     fun x hx ↦ (uniform_limit_eq_of_identity_pos N x (h x hx)).1
   exact heq.closure (LipschitzWith.of_dist_le_mul (K := N.card) fun x y ↦ by
       rw [Real.dist_eq, NNReal.dist_eq]
@@ -3812,7 +3813,7 @@ def roundedConv (N : Finset (OnePoint K)) (z : OnePoint K → DigitFiltration M)
 open Classical in
 /-- The rounded divisor data obtained by transporting nodes and scaling their filtrations at a specified level. -/
 def scaledDivisorData (Λ : IsAdmissibleReindexing K) (N : Finset (OnePoint K)) (z : OnePoint K → DigitFiltration M) (f : ℕ) : DivisorFiltrationData M (N.image (Λ.inverseIterate f)).card :=
-  nodeDivisorData (N.image (Λ.inverseIterate f)) (fun v => Λ.Q f • z (Λ.up f v)) (f * Λ.q ^ f)
+  nodeDivisorData (N.image (Λ.inverseIterate f)) (fun v ↦ Λ.Q f • z (Λ.up f v)) (f * Λ.q ^ f)
 /-- The normalized fiber evaluation of scaled divisor data at the transported projective point. -/
 def convApprox (Λ : IsAdmissibleReindexing K) (N : Finset (OnePoint K)) (z : OnePoint K → DigitFiltration M) (s : OnePoint K) (f : ℕ) : DigitFiltration M :=
   (Λ.Q f)⁻¹ • (scaledDivisorData Λ N z f).divisorFiltration.evaluationFiber (toRealCoordinates (Λ.inverseIterate f s))
@@ -3908,7 +3909,7 @@ theorem dist_indexed_round_conv_le : dist (indexedRoundConv nd y R s) (indexedRo
   dist_generated_fibers_le_sum (indexedDivisorData nd y R) (indexedDivisorData nd y' R') rfl (toRealCoordinates s) (projective_coordinates_ne_zero s)
 
 /-- The sum of the rounded input pairings with a fixed filtration is bounded by the convolution pairing. -/
-theorem sum_pairing_le_indexed_round_conv (u : DigitFiltration M) : ∑ v, conePairing (truncateToIntegralFiltration R (y v)) u ≤ conePairing (indexedRoundConv nd y R s) u := PolynomialFiltrations.sum_pairing_le_pairing (indexedDivisorData nd y R) (toRealCoordinates s) (projective_coordinates_ne_zero s) u
+theorem sum_pairing_le_indexed_round_conv (u : DigitFiltration M) : ∑ v, conePairing (truncateToIntegralFiltration R (y v)) u ≤ conePairing (indexedRoundConv nd y R s) u := sum_pairing_le_pairing (indexedDivisorData nd y R) (toRealCoordinates s) (projective_coordinates_ne_zero s) u
 
 /-- The degree of the indexed rounded convolution is the sum of the rounded input degrees. -/
 theorem degree_indexed_round_conv : (indexedRoundConv nd y R s).slopeMoment = ∑ v, (truncateToIntegralFiltration R (y v)).slopeMoment := (indexedDivisorData nd y R).generated_fiber_mean_eq_sum (projective_coordinates_ne_zero s)
@@ -3924,12 +3925,13 @@ theorem indexed_round_conv_shift (q : Fin k → ℤ) (h : ∀ v, truncateToInteg
   simpa [indexedRoundConv] using generated_fiber_shift_of_embedding (indexedDivisorData nd y R) (indexedDivisorData nd y' R') (.refl _) q (fun v ↦ ⟨1, (one_smul K _).symm⟩) h
     (fun w hw ↦ absurd ⟨w, rfl⟩ hw) (toRealCoordinates s) 1 one_ne_zero
 
+open RankedSubspaceSystem in
 /-- Rank-preserving subspace homomorphisms commute with the indexed rounded convolution. -/
 theorem indexed_round_conv_map_hom {M' : RankedSubspaceSystem.{0} K} (φ : M.toSubspaceSystem.Hom M'.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := M') (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A) :
-    indexedRoundConv nd (fun v ↦ RankedSubspaceSystem.mapFiltration φ hφ (y v)) R s = RankedSubspaceSystem.mapFiltration φ hφ (indexedRoundConv nd y R s) :=
-  generated_fiber_map_eq φ hφ (indexedDivisorData nd y R) (indexedDivisorData nd (fun v ↦ RankedSubspaceSystem.mapFiltration φ hφ (y v)) R) rfl
-    (fun v ↦ by simp [indexedDivisorData, truncateToIntegralFiltration, ← RankedSubspaceSystem.map_filtration_truncate]
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := M') (φ.app Unit A) = subspaceRank A) :
+    indexedRoundConv nd (fun v ↦ mapFiltration φ hφ (y v)) R s = mapFiltration φ hφ (indexedRoundConv nd y R s) :=
+  generated_fiber_map_eq φ hφ (indexedDivisorData nd y R) (indexedDivisorData nd (fun v ↦ mapFiltration φ hφ (y v)) R) rfl
+    (fun v ↦ by simp [indexedDivisorData, truncateToIntegralFiltration, ← map_filtration_truncate]
                 rfl) (toRealCoordinates s)
 
 /-- The rounded convolution at two distinct nodes is the box sum of the two rounded inputs. -/
@@ -3998,7 +4000,7 @@ theorem indexed_round_conv_frobenius (e : ℕ) {targetNodes : Fin k ↪ OnePoint
     indexedRoundConv targetNodes y' R' s = (p : ℝ≥0) ^ e • indexedRoundConv nd y R ((Λ).up e s) := by
   unfold indexedRoundConv
   rw [← projective_coordinates_up_one]
-  exact PolynomialFiltrations.frobeniusAction p e (indexedDivisorData nd y R) (indexedDivisorData targetNodes y' R') (toRealCoordinates s) (projective_coordinates_ne_zero s)
+  exact frobeniusAction p e (indexedDivisorData nd y R) (indexedDivisorData targetNodes y' R') (toRealCoordinates s) (projective_coordinates_ne_zero s)
     (fun v i ↦ (congrArg (fun t ↦ projectiveChartMatrix t 0 i) (h v)).trans (projective_chart_up_one_eq_map p e (targetNodes v) i)) hz
 
 end
@@ -4032,7 +4034,7 @@ def indexedStep (f : ℕ) (x : DigitFiltration M) : DigitFiltration M := (Λ.Q f
 /-- Every indexed filtration becomes integral within the specified radius after multiplication by the level scale. -/
 def IsScaledIntegral (f : ℕ) (w : Fin k → DigitFiltration M) (R : ℕ) : Prop := ∀ v, IsBoundedIntegralFiltration (Λ.Q f • w v) R
 
-theorem scaled_round_is_integral (f : ℕ) (y : Fin k → DigitFiltration M) : IsScaledIntegral Λ f (fun v => indexedStep Λ f (y v)) (f * Λ.q ^ f) := by
+theorem scaled_round_is_integral (f : ℕ) (y : Fin k → DigitFiltration M) : IsScaledIntegral Λ f (fun v ↦ indexedStep Λ f (y v)) (f * Λ.q ^ f) := by
   intro v
   simpa only [indexedStep, smul_inv_smul₀ (level_scale_ne_zero Λ f)] using truncate_to_integral_is_bounded _ (Λ.Q f • y v)
 
@@ -4052,7 +4054,7 @@ theorem dist_scaled_round_le (f : ℕ) (x : DigitFiltration M) : dist x (indexed
   refine (dist_triangle x (x.truncateRange f) _).trans (add_le_add le_rfl ?_)
   rw [indexedStep, truncateToIntegralFiltration, hc, ValuedFiltration.truncate_smul_mul_eq hQ]
   nth_rw 1 [← inv_smul_smul₀ hQ (x.truncateRange f)]
-  rw [MetricCone.dist_smul_eq_mul_dist, NNReal.coe_inv, div_eq_inv_mul]
+  rw [dist_smul_eq_mul_dist, NNReal.coe_inv, div_eq_inv_mul]
   gcongr
   exact (ValuedFiltration.dist_discretize_le_grid_mul_sqrt_val one_pos _).trans_eq (one_mul _)
 
@@ -4060,7 +4062,7 @@ variable [Infinite K]
 
 /-- The indexed rounded convolution after transporting the nodes and normalizing the scaled filtrations. -/
 def scaledConv (f : ℕ) (nd : Fin k ↪ OnePoint K) (w : Fin k → DigitFiltration M) (R : ℕ) (s : OnePoint K) : DigitFiltration M :=
-  (Λ.Q f)⁻¹ • indexedRoundConv (nd.trans (downEmbedding Λ f)) (fun v => Λ.Q f • w v) R (Λ.inverseIterate f s)
+  (Λ.Q f)⁻¹ • indexedRoundConv (nd.trans (downEmbedding Λ f)) (fun v ↦ Λ.Q f • w v) R (Λ.inverseIterate f s)
 
 /-- The normalized indexed convolution approximation with radius determined by the level and its scaling factor. -/
 def indexedConvApprox (nd : Fin k ↪ OnePoint K) (y : Fin k → DigitFiltration M) (s : OnePoint K) (f : ℕ) : DigitFiltration M :=
@@ -4085,13 +4087,13 @@ theorem frobenius_scale_eq_prime_pow (f : ℕ) : (Λ).Q f = (p : ℝ≥0) ^ f :=
   simp [IsAdmissibleReindexing.Q, IsAdmissibleReindexing.frobeniusAction]
 
 omit [Infinite K] in
-theorem tendsto_frobenius_scale_atTop : Tendsto (fun f => ((Λ).Q f : ℝ)) atTop atTop := by
+theorem tendsto_frobenius_scale_atTop : Tendsto (fun f ↦ ((Λ).Q f : ℝ)) atTop atTop := by
   simp [frobenius_scale_eq_prime_pow, NNReal.coe_pow]
   exact tendsto_pow_atTop_atTop_of_one_lt (by exact_mod_cast (Fact.out : p.Prime).one_lt)
 
 omit [Infinite K] in
 /-- Normalized rounding at increasing prime power levels converges to the original filtration. -/
-theorem tendsto_scaled_round (x : DigitFiltration M) : Tendsto (fun f => indexedStep Λ f x) atTop (𝓝 x) := by
+theorem tendsto_scaled_round (x : DigitFiltration M) : Tendsto (fun f ↦ indexedStep Λ f x) atTop (𝓝 x) := by
   rw [tendsto_iff_dist_tendsto_zero]
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun f ↦ (dist_comm _ _).trans_le (dist_scaled_round_le _ f x)) ?_
   simpa using (tendsto_const_nhds (x := √M.totalValuation)).div_atTop (tendsto_frobenius_scale_atTop (K := K) p)
@@ -4120,9 +4122,9 @@ theorem dist_scaled_conv_le {f f' R R' : ℕ} {w w' : Fin k → DigitFiltration 
   have h₁ : IsScaledIntegral Λ (f + f') w (p ^ f' * R) := h.lift f'
   have h₂ : IsScaledIntegral Λ (f + f') w' (p ^ f * R') := add_comm f' f ▸ h'.lift f
   simp [scaledConv]
-  rw [MetricCone.dist_smul_eq_mul_dist, NNReal.coe_inv]
+  rw [dist_smul_eq_mul_dist, NNReal.coe_inv]
   grw [dist_indexed_round_conv_le]
-  simp [mul_sum, (h₁ _).truncateToIntegralFiltration, (h₂ _).truncateToIntegralFiltration, MetricCone.dist_smul_eq_mul_dist, ← mul_assoc,
+  simp [mul_sum, (h₁ _).truncateToIntegralFiltration, (h₂ _).truncateToIntegralFiltration, dist_smul_eq_mul_dist, ← mul_assoc,
     inv_mul_cancel₀ (NNReal.coe_ne_zero.2 (level_scale_ne_zero _ (f + f'))), one_mul]
 
 /-- The distance between approximations at different levels is bounded by the sum of their input approximation distances. -/
@@ -4164,7 +4166,7 @@ theorem dist_indexed_conv_le : dist (indexedConv p nd y s) (indexedConv p nd y' 
 
 /-- Coordinatewise convergence of finitely many inputs implies convergence of their indexed convolution. -/
 theorem tendsto_indexed_conv {α : Type*} {l : Filter α} {w : α → Fin k → DigitFiltration M} {y : Fin k → DigitFiltration M}
-    (h : ∀ v, Tendsto (w · v) l (𝓝 (y v))) : Tendsto (fun n => indexedConv p nd (w n) s) l (𝓝 (indexedConv p nd y
+    (h : ∀ v, Tendsto (w · v) l (𝓝 (y v))) : Tendsto (fun n ↦ indexedConv p nd (w n) s) l (𝓝 (indexedConv p nd y
         s)) := by
   rw [tendsto_iff_dist_tendsto_zero]
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ dist_indexed_conv_le p nd (w n) y s) ?_

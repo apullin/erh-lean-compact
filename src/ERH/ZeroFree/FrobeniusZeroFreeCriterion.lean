@@ -122,12 +122,13 @@ theorem integrated_weighted_discrep_one_eq :
   ext
   simp [integratedWeightedPrimeDiscrepancy, integratedPrimeDiscrepancy, weighted_log_smoothed_one_eq]
 
+open Finset in
 /-- When the finite prime cutoff dominates the exponential argument, the prime sum can be expressed using a logarithmic filter. -/
 theorem sum_primes_floor_exp_eq_log_filter {u : ℝ} {N : ℕ} (hN : exp u < N + 1) (w : ℕ → ℝ) :
-    ∑ p ∈ Finset.Ioc 0 ⌊exp u⌋₊ with p.Prime, w p =
+    ∑ p ∈ Ioc 0 ⌊exp u⌋₊ with p.Prime, w p =
       ∑ p ∈ primesUpTo N, if log p ≤ u then w p else 0 := by
-  rw [primesUpTo, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.filter_filter]
-  refine Finset.sum_congr ?_ fun _ _ ↦ rfl
+  rw [primesUpTo, sum_ite, sum_const_zero, add_zero, filter_filter]
+  refine sum_congr ?_ fun _ _ ↦ rfl
   have key : ∀ p : ℕ, 0 < p → (p ≤ ⌊exp u⌋₊ ↔ log p ≤ u) := fun p hp ↦ by
     rw [Nat.le_floor_iff (exp_pos u).le, log_le_iff_le_exp (by simp_all)]
   have hle := Nat.lt_succ_iff.mp
@@ -183,18 +184,19 @@ theorem hasDerivAt_shifted_pos_part {a u : ℝ} (h : a ≠ u) :
       filter_upwards [eventually_lt_nhds h] with v statusFlagWeight
       grind)
 
+open Chebyshev in
 /-- The derivative of the log smoothed prime sum in log coordinates equals Chebyshev theta away from logarithmic breakpoints. -/
 theorem hasDerivAt_log_smoothed_sum_exp {u : ℝ} (hu : u ∉ range fun n : ℕ ↦ log (n : ℝ)) :
-    HasDerivAt (fun v ↦ logSmoothedPrimeSum (exp v)) (Chebyshev.theta (exp u)) u := by
+    HasDerivAt (fun v ↦ logSmoothedPrimeSum (exp v)) (theta (exp u)) u := by
   obtain ⟨N, hN⟩ := exists_nat_gt (exp u)
   have hEventuallyLocal : (fun v ↦ ∑ p ∈ primesUpTo N, log p * max (v - log p) 0) =ᶠ[𝓝 u]
       fun v ↦ logSmoothedPrimeSum (exp v) := by
     filter_upwards [continuous_exp.continuousAt.eventually_lt continuousAt_const hN] with v statusFlagWeight
     simpa [weighted_log_smoothed_one_eq] using
       (weighted_log_smoothed_eq_finite_ramps (fun _ ↦ 1) (u := v) (N := N) (by linarith)).symm
-  have hθ : Chebyshev.theta (exp u) =
+  have hθ : theta (exp u) =
       ∑ p ∈ primesUpTo N, log p * (if log p < u then 1 else 0) := by
-    rw [Chebyshev.theta, sum_primes_floor_exp_eq_log_filter (N := N) (by linarith)]
+    rw [theta, sum_primes_floor_exp_eq_log_filter (N := N) (by linarith)]
     grind
   rw [hθ]
   refine HasDerivAt.congr_of_eventuallyEq ?_ hEventuallyLocal.symm
@@ -207,19 +209,20 @@ theorem log_smoothed_sum_exp_eq_zero {u : ℝ} (hu : u ≤ 0) : logSmoothedPrime
   rw [← weighted_log_smoothed_one_eq, weighted_log_smoothed_eq_finite_ramps _ h1]
   rfl
 
+open Chebyshev in
 theorem log_smoothed_sum_exp_le_log_four_mul (u : ℝ) : logSmoothedPrimeSum (exp u) ≤ log 4 * exp u := by
   have h4 : 0 ≤ log (4 : ℝ) := by positivity
   rcases le_or_gt u 0 with hu | hu
   · rw [log_smoothed_sum_exp_eq_zero hu]
     positivity
-  have hint : IntervalIntegrable (fun v ↦ Chebyshev.theta (exp v)) volume 0 u :=
-    (Chebyshev.theta_mono.comp exp_monotone).intervalIntegrable
+  have hint : IntervalIntegrable (fun v ↦ theta (exp v)) volume 0 u :=
+    (theta_mono.comp exp_monotone).intervalIntegrable
   have hle :=
     intervalIntegral.integral_mono_on hu.le hint
       ((by fun_prop : Continuous fun v ↦ log 4 * exp v).intervalIntegrable 0 u)
-      fun v _ ↦ Chebyshev.theta_le_log4_mul_x (exp_pos v).le
+      fun v _ ↦ theta_le_log4_mul_x (exp_pos v).le
   rw [(integral_eq_of_hasDerivAt_off_countable_of_le (fun v ↦ logSmoothedPrimeSum (exp v))
-    (fun v ↦ Chebyshev.theta (exp v)) hu.le (countable_range _)
+    (fun v ↦ theta (exp v)) hu.le (countable_range _)
     (weighted_log_smoothed_one_eq ▸ continuous_weighted_smoothed_sum_exp (fun _ ↦ 1) :
       Continuous fun v ↦ logSmoothedPrimeSum (exp v)).continuousOn (fun x hx ↦ hasDerivAt_log_smoothed_sum_exp hx.2) hint), log_smoothed_sum_exp_eq_zero le_rfl, intervalIntegral.integral_const_mul, integral_exp,
     exp_zero, sub_zero] at hle
@@ -390,6 +393,7 @@ theorem IsPrimeShareDistribution.distribution_entry_le_one {Γ} [Fintype Γ] {sh
     (h : IsPrimeShareDistribution sh) c (p : ℕ) : sh c p ≤ 1 :=
   (Finset.single_le_sum (fun c' _ ↦ h.1 c' p) (Finset.mem_univ c)).trans (h.2.1 p)
 
+open Finset in
 /-- A truncated prime grid estimate gives a weighted prime grid estimate by controlling the kernel tail and the relative endpoint error. -/
 theorem weighted_prime_grid_of_truncated_grid {Γ : Type*} [Fintype Γ] {sh : Γ → ℕ → ℝ} (hSubgradBound : IsPrimeShareDistribution sh)
     {𝒬 : Set ℕ} {δ : ℝ} (hδ : 0 < δ) (base_error_le_comparison_error : δ ≤ 1 / 2) (h : HasTruncatedPrimeGridEstimate sh 𝒬 δ) :
@@ -404,7 +408,7 @@ theorem weighted_prime_grid_of_truncated_grid {Γ : Type*} [Fintype Γ] {sh : Γ
   set e := x ^ (-δ)
   have hx1 : (1 : ℝ) ≤ x := by linarith
   have hx0 : (0 : ℝ) < x := by linarith
-  have hxq : x ≤ (q : ℝ) :=
+  have hxq :=
     le_trans (by simpa using rpow_le_rpow_of_exponent_le hx1 hA) hShiftDataOrModulusBound
   set X := (q : ℝ) * x with hX
   have hX1 : x ≤ X := by nlinarith
@@ -415,7 +419,7 @@ theorem weighted_prime_grid_of_truncated_grid {Γ : Type*} [Fintype Γ] {sh : Γ
   have hComparisonInputOffsetZero : 0 < x' := by linarith
   have hQuantityNonneg : 0 < X := by linarith
   have hFirstLowerBound : 1 ≤ Z := by nlinarith
-  rw [← Finset.sum_filter_add_sum_filter_not S (fun p ↦ p ≤ ⌊Z⌋₊)]
+  rw [← sum_filter_add_sum_filter_not S (fun p ↦ p ≤ ⌊Z⌋₊)]
   set U := S.filter (fun p ↦ p ≤ ⌊Z⌋₊)
   set V := S.filter (fun p ↦ ¬ p ≤ ⌊Z⌋₊)
   have hU : ∀ p ∈ U, p.Prime := by grind
@@ -423,13 +427,13 @@ theorem weighted_prime_grid_of_truncated_grid {Γ : Type*} [Fintype Γ] {sh : Γ
   have hAboveCutoffPrimeSumBound := (share_sum_le_ramp_integral hV (hSubgradBound.distribution_entry_le_one c) hx1 hX1).trans
     (quartic_density_tail_integral_le hx1 hX1 hFirstLowerBound (finite_log_prime_ramp_sum_nonneg V)
       (finite_ramp_sum_le_log_smoothed_sum hV) fun v hv ↦ by
-        refine Finset.sum_eq_zero fun p hp ↦ ?_
-        have hlt := log_lt_log (by linarith) (Nat.lt_of_floor_lt (not_le.1 (Finset.mem_filter.1 hp).2))
+        refine sum_eq_zero fun p hp ↦ ?_
+        have hlt := log_lt_log (by linarith) (Nat.lt_of_floor_lt (not_le.1 (mem_filter.1 hp).2))
         grind)
-  have hBelowCutoffReplacementBound := le_trans (Finset.sum_le_sum_of_subset_of_nonneg (s := U)
+  have hBelowCutoffReplacementBound := le_trans (sum_le_sum_of_subset_of_nonneg (s := U)
     (by grind) (fun p hp _ ↦ mul_nonneg (mul_nonneg (hSubgradBound.1 c p) (log_natCast_nonneg p))
       (normalized_quartic_sub_nonneg hx1 hBaseScaleLeIntermediate
-        (Nat.cast_pos.mpr (Finset.mem_filter.mp hp).2.pos)))) hUniformUpperOrConvexity
+        (Nat.cast_pos.mpr (mem_filter.mp hp).2.pos)))) hUniformUpperOrConvexity
   have hBelowCutoffPrimeSumBound := (share_sum_le_ramp_integral hU (hSubgradBound.distribution_entry_le_one c) hIntermediateScaleGeOne
     hIntermediateScaleLeUpper).trans (quartic_density_increment_integral_le hIntermediateScaleGeOne
       hIntermediateScaleLeUpper (finite_log_prime_ramp_sum_nonneg U)
@@ -558,6 +562,7 @@ open Real MeasureTheory Filter Topology LaplaceTails
 
 open Real MeasureTheory Filter Topology Set LaplaceTails
 
+open Matrix in
 theorem exp_mixture_eq_log_quartic_deriv {u : ℝ} (hu : 0 ≤ u) :
     ∑ k, (![12, -24, 12] : Fin 3 → ℝ) k * rexp (-(![1, 2, 3] : Fin 3 → ℝ) k * u) =
       logQuarticCutoffDeriv 0 u := by
@@ -569,7 +574,7 @@ theorem exp_mixture_eq_log_quartic_deriv {u : ℝ} (hu : 0 ≤ u) :
   have h3 : rexp (-3 * u) = rexp (-u) ^ 3 := by
     rw [pow_succ, sq, ← exp_add, ← exp_add]
     ring
-  simp [Fin.sum_univ_three, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+  simp [Fin.sum_univ_three, cons_val_two, head_cons, tail_cons]
   grind [logQuarticCutoffDeriv]
 
 theorem abs_four_sub_log_quartic_cutoff_le (T v : ℝ) : |4 - logQuarticCutoff T v| ≤ 12 * rexp (T - v) := by
@@ -764,7 +769,7 @@ theorem laplace_weighted_discrep_eq_dirichlet {a : ℕ → ℝ} {α : ℝ} (ha :
         rw [Complex.norm_real, norm_eq_abs]
         exact abs_weighted_discrep_le_two_add_abs ha ha' α t)
   have hs0 : s ≠ 0 := by aesop
-  have h := LaplaceTails.integrableOn_laplace_of_lipschitz
+  have h := integrableOn_laplace_of_lipschitz
     (lipschitz_integrated_weighted_discrep ha ha' α) hs
   have hv (x : ℝ) : HasDerivAt (fun t : ℝ ↦ -Complex.exp (-s * t) / s)
       (Complex.exp (-s * x)) x := by
@@ -785,6 +790,7 @@ theorem laplace_weighted_discrep_eq_dirichlet {a : ℕ → ℝ} {α : ℝ} (ha :
   simp [integratedWeightedPrimeDiscrepancy, integral_neg, mul_div_assoc', integral_div]
   ring
 
+open Finset in
 theorem smoothed_weighted_discrep_finset_sum {ι : Type*} (s : Finset ι) {a : ι → ℕ → ℝ} {α : ι → ℝ}
     (ha : ∀ i p, 0 ≤ a i p) (ha' : ∀ i p, a i p ≤ 1) (hα : ∀ i, 0 ≤ α i) (hα' : ∀ i, α i ≤ 1)
     {t : ℝ} (ht : 0 ≤ t) :
@@ -794,20 +800,21 @@ theorem smoothed_weighted_discrep_finset_sum {ι : Type*} (s : Finset ι) {a : �
   rw [← integral_finsetSum]
   swap
   · intro i _
-    simp_rw [Finset.sum_mul, mul_assoc]
+    simp_rw [sum_mul, mul_assoc]
     refine integrable_finsetSum _ fun k _ ↦ Integrable.const_mul
       (integrableOn_exp_mul_translate (lipschitz_integrated_weighted_discrep (ha i) (ha' i) (α i)) ?_ ht) _
     fin_cases k <;> norm_num
   refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
-  rw [← Finset.mul_sum]
+  rw [← mul_sum]
   unfold integratedWeightedPrimeDiscrepancy
   rw [← intervalIntegral.integral_finsetSum fun i _ ↦
     (continuous_normalized_weighted_discrep (a i) (α i)).intervalIntegrable ..]
   congr 1
   refine intervalIntegral.integral_congr fun v _ ↦ ?_
-  simp [weightedLogSmoothedPrimeSum, Finset.sum_mul]
-  rw [Finset.sum_comm]
+  simp [weightedLogSmoothedPrimeSum, sum_mul]
+  rw [sum_comm]
 
+open Finset in
 /-- For finitely supported weights, the smoothed discrepancy at zero reference density approaches a constant with error bounded by a linear times exponential term. -/
 theorem exists_limit_finite_weight_discrep {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p)
     (ha' : ∀ p, a p ≤ 1) (hfin : (Function.support a).Finite) :
@@ -824,12 +831,12 @@ theorem exists_limit_finite_weight_discrep {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ 
       intro p hp
       have h0 : a p = 0 := by
         by_contra hn
-        exact hp (Finset.mem_subtype.mpr (hfin.mem_toFinset.mpr hn))
+        exact hp (mem_subtype.mpr (hfin.mem_toFinset.mpr hn))
       simp_all)] at h
-  simp_rw [mul_sub, Finset.sum_sub_distrib] at h
+  simp_rw [mul_sub, sum_sub_distrib] at h
   rw [sub_add_eq_sub_sub, h, sub_right_comm, sub_self, zero_sub, abs_neg,
-    Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p hp ↦ ?_)
+    sum_mul, sum_mul, sum_mul]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun p hp ↦ ?_)
   have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast p.property.one_lt.le
   have hy := div_pos he (by linarith : (0 : ℝ) < p)
   have hk := (integrated_quartic_le_four_add_log hy).trans
@@ -863,13 +870,14 @@ theorem IsPrimeShareDistribution.finite_support_prime_share_complement (h : IsPr
   refine h.2.2.subset fun p hp ↦ ?_
   aesop
 
+open Fintype in
 /-- The smoothed prime discrepancy is a sum of class weighted discrepancies and a correction from the complement of their prime shares. -/
 theorem smoothed_prime_discrep_eq_share_sum [Nonempty Γ] (h : IsPrimeShareDistribution sh) {t} (ht : 0 ≤ t) :
-    smoothedPrimeDiscrepancy t = ∑ c, smoothedWeightedPrimeDiscrepancy (sh c) (1 / Fintype.card Γ) t +
+    smoothedPrimeDiscrepancy t = ∑ c, smoothedWeightedPrimeDiscrepancy (sh c) (1 / card Γ) t +
       smoothedWeightedPrimeDiscrepancy (fun p ↦ if p.Prime then 1 - ∑ c, sh c p else 0) 0 t := by
   have hsum := smoothed_weighted_discrep_finset_sum (ι := Option Γ) Finset.univ
     (a := fun i ↦ Option.elim i (fun p ↦ if p.Prime then 1 - ∑ c, sh c p else 0) sh)
-    (α := fun i ↦ Option.elim i 0 fun _ ↦ 1 / (Fintype.card Γ : ℝ))
+    (α := fun i ↦ Option.elim i 0 fun _ ↦ 1 / (card Γ : ℝ))
     (fun i ↦ by cases i
                 exact fun p ↦ (h.prime_share_complement_bounds p).1
                 exact h.1 _)
@@ -879,10 +887,10 @@ theorem smoothed_prime_discrep_eq_share_sum [Nonempty Γ] (h : IsPrimeShareDistr
     (fun i ↦ by cases i <;> simp [Option.elim])
     (fun i ↦ by cases i
                 exact zero_le_one
-                exact (div_le_one (by positivity)).mpr (by exact_mod_cast Fintype.card_pos (α := Γ)))
+                exact (div_le_one (by positivity)).mpr (by exact_mod_cast card_pos (α := Γ)))
     ht
-  simp only [Fintype.sum_option, Option.elim] at hsum
-  have hα : (0 : ℝ) + ∑ _c : Γ, 1 / (Fintype.card Γ : ℝ) = 1 := by
+  simp only [sum_option, Option.elim] at hsum
+  have hα : (0 : ℝ) + ∑ _c : Γ, 1 / (card Γ : ℝ) = 1 := by
     simp
   rw [← smoothed_weighted_discrep_const_one, add_comm, ← hsum]
   unfold smoothedWeightedPrimeDiscrepancy integratedWeightedPrimeDiscrepancy
@@ -930,6 +938,7 @@ theorem quartic_prime_diff_le_log_div {x x' p : ℝ} (hp : 1 ≤ p) (hpx : p ≤
   rw [integrated_quartic_eq_log_add ((one_le_div (by linarith : 0 < p)).2 hpx)]
   bound
 
+open Finset in
 /-- A weighted prime grid estimate and reciprocal mass in power windows imply a one sided prime estimate. -/
 theorem one_sided_prime_estimate_of_grid {Γ : Type*} [Fintype Γ] [Nonempty Γ] {sh : Γ → ℕ → ℝ}
     (hSubgradBound : IsPrimeShareDistribution sh) {𝒬 : Set ℕ} (hPowerWindowReciprocalMass : HasReciprocalMassInPowerWindows 𝒬) {δ : ℝ} (hδ : 0 < δ) (base_error_le_comparison_error : δ ≤ 1 / 2)
@@ -953,38 +962,39 @@ theorem one_sided_prime_estimate_of_grid {Γ : Type*} [Fintype Γ] [Nonempty Γ]
   have hLogModulusLeTime : log (q * x / x) = log q := by
     field_simp
   rw [hLogModulusLeTime]
-  rw [← Finset.sum_filter_add_sum_filter_not S (· ∈ F)]
-  have hMain := Finset.sum_le_sum (s := Finset.univ) fun c _ ↦
+  rw [← sum_filter_add_sum_filter_not S (· ∈ F)]
+  have hMain := sum_le_sum (s := univ) fun c _ ↦
     hxC q hPrimeInWindowSet hShiftDataOrModulusBound hModulusFactorRel c
-      (S.filter (· ∉ F)) (fun p hp ↦ hS p (Finset.mem_filter.mp hp).1)
-  rw [Finset.sum_comm, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hMain
+      (S.filter (· ∉ F)) (fun p hp ↦ hS p (mem_filter.mp hp).1)
+  rw [sum_comm, sum_const, card_univ, nsmul_eq_mul] at hMain
   refine le_trans (add_le_add ?_ ?_) (b := M * (49 / 12 * x ^ (-δ)) +
     Fintype.card Γ * (4 / Fintype.card Γ * log q + C * x ^ (-δ))) ?_
-  · refine (Finset.sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left
+  · refine (sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left
       (quartic_prime_diff_le_log_div
-        (by exact_mod_cast (hS p (Finset.mem_inter.mp hp).1).one_lt.le)
-        (le_trans (by exact_mod_cast Finset.le_sup (f := id) (Finset.mem_inter.mp hp).2) hxF) (by nlinarith))
+        (by exact_mod_cast (hS p (mem_inter.mp hp).1).one_lt.le)
+        (le_trans (by exact_mod_cast le_sup (f := id) (mem_inter.mp hp).2) hxF) (by nlinarith))
       (log_natCast_nonneg p)).trans ?_
-    rw [← Finset.sum_mul]
-    exact mul_le_mul (Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right
+    rw [← sum_mul]
+    exact mul_le_mul (sum_le_sum_of_subset_of_nonneg inter_subset_right
       fun p _ _ ↦ log_natCast_nonneg p) (log_add_const_div_le_neg_rpow hx1 base_error_le_comparison_error)
         (by bound) hNormNonzeroOrSign
-  · refine le_trans (le_of_eq (Finset.sum_congr rfl fun p hp ↦ ?_)) hMain
+  · refine le_trans (le_of_eq (sum_congr rfl fun p hp ↦ ?_)) hMain
     have hu : ∑ c, sh c p = 1 := by
       simp_all
-    rw [← Finset.sum_mul, ← Finset.sum_mul, hu, one_mul]
+    rw [← sum_mul, ← sum_mul, hu, one_mul]
   · field_simp
     linarith
 
 variable {Γ} [Fintype Γ] {sh : Γ → ℕ → ℝ}
 
+open Fintype in
 /-- A weighted prime grid estimate gives an eventual exponentially small upper bound for logarithmic discrepancy increments at prime shifts. -/
 theorem HasWeightedPrimeGridEstimate.eventually_log_discrep_increment_le [Nonempty Γ] (hSubgradBound : IsPrimeShareDistribution sh) {𝒬 : Set ℕ} {δ : ℝ}
     (base_error_le_comparison_error : δ ≤ 1) (h : HasWeightedPrimeGridEstimate sh 𝒬 δ) :
     ∃ A : ℝ, 1 ≤ A ∧ ∀ B : ℝ, ∃ C : ℝ, ∀ᶠ t : ℝ in atTop, ∀ q ∈ 𝒬, rexp (A * t) ≤ q →
       (q : ℝ) ≤ rexp (B * t) → ∀ c : Γ,
-        smoothedWeightedPrimeDiscrepancy (sh c) (1 / Fintype.card Γ) (t + log q) -
-          smoothedWeightedPrimeDiscrepancy (sh c) (1 / Fintype.card Γ) t ≤ C * rexp (-δ * t) := by
+        smoothedWeightedPrimeDiscrepancy (sh c) (1 / card Γ) (t + log q) -
+          smoothedWeightedPrimeDiscrepancy (sh c) (1 / card Γ) t ≤ C * rexp (-δ * t) := by
   obtain ⟨A, hA, hB⟩ := h
   refine ⟨A, hA, fun B ↦ ?_⟩
   obtain ⟨C, hC⟩ := hB B
@@ -992,9 +1002,9 @@ theorem HasWeightedPrimeGridEstimate.eventually_log_discrep_increment_le [Nonemp
   filter_upwards [tendsto_exp_atTop.eventually hC, eventually_ge_atTop 0] with t ht ht0 q hq hl hu c
   have h1 := (one_le_exp (mul_nonneg (by linarith) ht0)).trans hl
   have h2 := exp_pos t
-  have h3 := smoothed_weighted_discrep_sub_eq (α := 1 / Fintype.card Γ) (hSubgradBound.1 c)
+  have h3 := smoothed_weighted_discrep_sub_eq (α := 1 / card Γ) (hSubgradBound.1 c)
     (hSubgradBound.distribution_entry_le_one c) (by positivity) (by rw [div_le_one (by positivity)]
-                                                                    exact_mod_cast Fintype.card_pos (α := Γ))
+                                                                    exact_mod_cast card_pos (α := Γ))
     (one_le_exp ht0) (show exp t ≤ q * exp t by nlinarith)
   rw [log_mul (by linarith) h2.ne', log_exp, add_comm, mul_div_cancel_right₀ _ h2.ne'] at h3
   have h4 := tsum_primes_le_of_finset_le (ht q hq (by rwa [← exp_mul, mul_comm])
@@ -1071,15 +1081,16 @@ theorem integrableOn_laplace_first_moment {g : ℝ → ℂ} {σ₀ : ℝ}
 theorem isOpen_re_gt_half_plane (σ₀ : ℝ) : IsOpen {s : ℂ | σ₀ < s.re} :=
   isOpen_lt continuous_const Complex.continuous_re
 
+open Complex in
 /-- Differentiating the half line Laplace transform inserts minus the integration variable in the integrand. -/
 theorem hasDerivAt_half_line_laplace {g : ℝ → ℂ} {σ₀ : ℝ}
     (hint : ∀ σ : ℝ, σ₀ < σ →
-      IntegrableOn (fun t : ℝ ↦ g t * Complex.exp (-(σ : ℂ) * t)) (Ioi 0))
+      IntegrableOn (fun t : ℝ ↦ g t * exp (-(σ : ℂ) * t)) (Ioi 0))
     {s : ℂ} (hs : σ₀ < s.re) :
     HasDerivAt (halfLineLaplace g) (halfLineLaplace (fun t ↦ -(t : ℂ) * g t) s) s := by
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi 0))
-    (F := fun (z : ℂ) (t : ℝ) ↦ g t * Complex.exp (-z * t))
-    (F' := fun (z : ℂ) (t : ℝ) ↦ (-(t : ℂ) * g t) * Complex.exp (-z * t))
+    (F := fun (z : ℂ) (t : ℝ) ↦ g t * exp (-z * t))
+    (F' := fun (z : ℂ) (t : ℝ) ↦ (-(t : ℂ) * g t) * exp (-z * t))
     ((isOpen_re_gt_half_plane ((s.re + σ₀) / 2)).mem_nhds (show (s.re + σ₀) / 2 < s.re by linarith))
     (Eventually.mono ((isOpen_re_gt_half_plane σ₀).mem_nhds hs) fun z hz ↦
       (integrableOn_cexp_of_real_laplace hint hz).1)
@@ -1087,7 +1098,7 @@ theorem hasDerivAt_half_line_laplace {g : ℝ → ℂ} {σ₀ : ℝ}
     (integrableOn_cexp_of_real_laplace (integrableOn_laplace_first_moment hint) hs).1
     ?_ (integrableOn_laplace_first_moment hint _ (by linarith : σ₀ < (s.re + σ₀) / 2)).norm ?_).2
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht z hz
-    rw [norm_mul, norm_mul (-(t : ℂ) * g t), Complex.norm_exp, Complex.norm_exp]
+    rw [norm_mul, norm_mul (-(t : ℂ) * g t), norm_exp, norm_exp]
     refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (norm_nonneg _)
     simp 
     nlinarith [mem_Ioi.1 ht]
@@ -1112,13 +1123,14 @@ theorem iteratedDeriv_half_line_laplace (n : ℕ) : ∀ {g : ℝ → ℂ} {σ₀
   | zero => simp
   | succ n ih =>
     intro g σ₀ hg s hs
-    rw [iteratedDeriv_succ', Filter.EventuallyEq.iteratedDeriv_eq n (Eventually.mono
+    rw [iteratedDeriv_succ', EventuallyEq.iteratedDeriv_eq n (Eventually.mono
       ((isOpen_re_gt_half_plane σ₀).mem_nhds hs) fun z hz ↦ (hasDerivAt_half_line_laplace hg hz).deriv),
       ih (integrableOn_laplace_first_moment hg) hs]
     ring
 
 open Real MeasureTheory Filter Topology Set Nat
 
+open ENNReal in
 /-- For an eventually nonnegative function, a summable series of weighted moments gives Laplace integrability at the shifted real parameter. -/
 theorem laplace_integrable_of_moment_series {f : ℝ → ℝ} {a r T : ℝ} (hr : 0 ≤ r) (hT : 0 ≤ T)
     (hpos : ∀ t, T < t → 0 ≤ f t)
@@ -1168,14 +1180,14 @@ theorem laplace_integrable_of_moment_series {f : ℝ → ℝ} {a r T : ℝ} (hr 
         exact he.mul_right _
       simp only
       rw [enorm_eq_ofReal (mul_nonneg (hpos t ht) (exp_pos _).le), ← hs.tsum_eq,
-        ENNReal.ofReal_tsum_of_nonneg (fun n ↦ hTaylorIntegrandsNonnegOnTail n t ht) hs.summable]),
+        ofReal_tsum_of_nonneg (fun n ↦ hTaylorIntegrandsNonnegOnTail n t ht) hs.summable]),
       lintegral_tsum (fun n ↦ ((hTaylorIntegrandsIntegrable n).mono_set hTailSubsetPositiveAxis).aemeasurable.ennreal_ofReal)]
     simp_rw [(fun n ↦
       (ofReal_integral_eq_lintegral_ofReal ((hTaylorIntegrandsIntegrable n).mono_set hTailSubsetPositiveAxis)
         ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hTaylorIntegrandsNonnegOnTail n t ht)).symm)]
-    rw [← ENNReal.ofReal_tsum_of_nonneg
+    rw [← ofReal_tsum_of_nonneg
       (fun n ↦ setIntegral_nonneg measurableSet_Ioi (fun t ht ↦ hTaylorIntegrandsNonnegOnTail n t ht)) htail]
-    exact ENNReal.ofReal_lt_top
+    exact ofReal_lt_top
   have hShiftedLaplaceIntegrableInitial := IntegrableOn.congr_fun ((h0.mono_set hsub).bdd_mul
       (by fun_prop : Continuous fun t : ℝ ↦ rexp (r * t)).aestronglyMeasurable (by
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
@@ -1423,14 +1435,15 @@ theorem tendsto_damped_bump_convolution_zero (hG : LipschitzOnWith L G (Ici 0))
       unfold dampedPositiveAxis indicator
       split_ifs <;> fun_prop) 0) nhdsWithin_le_nhds))
 
+open Complex in
 /-- The Fourier integral over a positive Laplace vertical line tends to the imaginary axis integral as the real part tends to zero. -/
 theorem tendsto_bump_laplace_integral_boundary (hF : ContinuousOn F {s : ℂ | 0 ≤ s.re}) (T : ℝ) :
-    Tendsto (fun σ : ℝ ↦ ∫ ξ : ℝ, fourierBump ξ * Complex.exp (2 * π * (T * ξ) * Complex.I) *
-        F (σ + 2 * π * ξ * Complex.I)) (𝓝[>] 0)
-      (𝓝 (∫ ξ : ℝ, fourierBump ξ * Complex.exp (2 * π * (T * ξ) * Complex.I) *
-        F (2 * π * ξ * Complex.I))) := by
+    Tendsto (fun σ : ℝ ↦ ∫ ξ : ℝ, fourierBump ξ * exp (2 * π * (T * ξ) * I) *
+        F (σ + 2 * π * ξ * I)) (𝓝[>] 0)
+      (𝓝 (∫ ξ : ℝ, fourierBump ξ * exp (2 * π * (T * ξ) * I) *
+        F (2 * π * ξ * I))) := by
   obtain ⟨B, hB⟩ := ((isCompact_Icc.prod hasCompactSupport_fourier_bump).image
-    (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (z.1 : ℂ) + 2 * π * z.2 * Complex.I)).exists_bound_of_continuousOn
+    (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (z.1 : ℂ) + 2 * π * z.2 * I)).exists_bound_of_continuousOn
     (hF.mono (by rintro _ ⟨z, hz, rfl⟩
                  simpa using hz.1.1))
   refine tendsto_integral_filter_of_dominated_convergence _
@@ -1440,7 +1453,7 @@ theorem tendsto_bump_laplace_integral_boundary (hF : ContinuousOn F {s : ℂ | 0
   · filter_upwards [Ioo_mem_nhdsGT one_pos] with σ hσ
     refine .of_forall fun ξ ↦ ?_
     by_cases hξ : ξ ∈ tsupport fourierBump
-    · simpa [Complex.norm_exp, mul_comm B] using mul_le_mul_of_nonneg_left
+    · simpa [norm_exp, mul_comm B] using mul_le_mul_of_nonneg_left
         (hB _ ⟨(σ, ξ), ⟨⟨le_of_lt hσ.1, le_of_lt hσ.2⟩, hξ⟩, rfl⟩) (norm_nonneg (fourierBump ξ))
     · simp [image_eq_zero_of_notMem_tsupport hξ]
   · exact Tendsto.const_mul _ ((hF _ (by simp)).tendsto.comp (tendsto_nhdsWithin_iff.2
@@ -1719,14 +1732,14 @@ theorem exists_integrable_weighted_discrep_tail {δ : ℝ} (hδ : 0 < δ) (base_
       primeDiscrepancyLaplaceNumerator, add_sub_cancel_right]
     grind
   set A := primeDiscrepancyLaplaceNumerator g R
-  have hAn : ∀ s : ℂ, 0 ≤ s.re → AnalyticAt ℂ A s := fun s hs =>
+  have hAn : ∀ s : ℂ, 0 ≤ s.re → AnalyticAt ℂ A s := fun s hs ↦
     analyticAt_prime_discrep_numerator hh hR hR' (by linarith) (riemannZeta_ne_zero_of_one_le_re (by simp_all))
   have hA0 := hAn 0 (by simp)
   have hreal : ((A 0).re : ℂ) = A 0 := by
     refine Complex.ext (by simp) ?_
-    have ht : Tendsto (fun σ : ℝ => (A σ).im) (𝓝[>] 0) (𝓝 (A 0).im) := (Complex.continuous_im.tendsto _).comp
+    have ht : Tendsto (fun σ : ℝ ↦ (A σ).im) (𝓝[>] 0) (𝓝 (A 0).im) := (Complex.continuous_im.tendsto _).comp
       (hA0.continuousAt.tendsto.comp ((Complex.continuous_ofReal.tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds))
-    rw [Complex.ofReal_im, tendsto_nhds_unique ht (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun σ hσ => ?_))]
+    rw [Complex.ofReal_im, tendsto_nhds_unique ht (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun σ hσ ↦ ?_))]
     have e : ∫ t in Ioi 0, (integratedPrimeDiscrepancy t : ℂ) * Complex.exp (-(σ : ℂ) * t) =
         ((∫ t in Ioi 0, integratedPrimeDiscrepancy t * rexp (-σ * t) : ℝ) : ℂ) := by
       rw [← integral_complex_ofReal]
@@ -1735,10 +1748,10 @@ theorem exists_integrable_weighted_discrep_tail {δ : ℝ} (hδ : 0 < δ) (base_
     simp_all
   set c := (A 0).re
   have hlim : Tendsto integratedPrimeDiscrepancy atTop (𝓝 c) := by
-    have hG : LipschitzOnWith L (fun t => integratedPrimeDiscrepancy t - c) (Ici 0) := fun x hx y hy => by
+    have hG : LipschitzOnWith L (fun t ↦ integratedPrimeDiscrepancy t - c) (Ici 0) := fun x hx y hy ↦ by
       aesop
-    simpa using (tendsto_zero_of_laplace_boundary hG (fun s hs =>
-      (analyticAt_dslope_of_analyticAt hA0 (hAn s hs)).continuousAt.continuousWithinAt) fun s hs => by
+    simpa using (tendsto_zero_of_laplace_boundary hG (fun s hs ↦
+      (analyticAt_dslope_of_analyticAt hA0 (hAn s hs)).continuousAt.continuousWithinAt) fun s hs ↦ by
         have e : (fun t => ((integratedPrimeDiscrepancy t - c : ℝ) : ℂ) * Complex.exp (-s * t)) =
             fun t => (integratedPrimeDiscrepancy t : ℂ) * Complex.exp (-s * t) - (c : ℂ) * Complex.exp (-s * t) := by
           funext t
@@ -1885,7 +1898,7 @@ theorem eventually_exists_exp_window_log_gap {𝒬 : Set ℕ} (h : HasReciprocal
   have hρ : 0 < ρ := exp_pos _
   set kf : ℕ → ℕ := fun q ↦ ⌊log q / η⌋₊
   have hmem : ∀ q ∈ (Finset.Icc ⌈rexp (t * A)⌉₊ ⌊rexp (t * B)⌋₊).filter (· ∈ 𝒬),
-      rexp (A * t) ≤ q ∧ (q : ℝ) ≤ rexp (B * t) ∧ q ∈ 𝒬 := fun q hq => by
+      rexp (A * t) ≤ q ∧ (q : ℝ) ≤ rexp (B * t) ∧ q ∈ 𝒬 := fun q hq ↦ by
     rw [Finset.mem_filter, Finset.mem_Icc] at hq
     exact ⟨by simpa [mul_comm] using Nat.ceil_le.mp hq.1.1,
       by simpa [mul_comm] using (Nat.le_floor_iff (exp_pos _).le).mp hq.1.2, hq.2⟩
@@ -2043,6 +2056,7 @@ theorem exists_subexp_reduction {S : ℝ → ℝ} {L : NNReal} {𝒬 : Set ℕ} 
     linarith [abs_sub_le (S s) (S (p + j * d)) (S p),
       mul_le_mul_of_nonneg_left (by nlinarith : s - (p + j * d) ≤ η) L.coe_nonneg]
 
+open Finset in
 /-- A Lipschitz function with exponentially small increments along the prescribed logarithmic shifts converges with an error of the same exponential rate. -/
 theorem tendsto_with_exp_error_of_log_shifts {S : ℝ → ℝ} {L : NNReal} {𝒬 : Set ℕ} {A σ : ℝ}
     (hS : LipschitzOnWith L S (Ici 0)) (hPowerWindowReciprocalMass : HasReciprocalMassInPowerWindows 𝒬) (hA : 0 < A) (hσ : 0 < σ)
@@ -2081,35 +2095,35 @@ theorem tendsto_with_exp_error_of_log_shifts {S : ℝ → ℝ} {L : NNReal} {�
       have hIndexPos : (0 : ℝ) ≤ k * t := by positivity
       have := hNextTimeGeDouble (P k) (hStartAboveThreshold.trans (by linarith))
       linarith
-  have hIterateExpLeGeometric : ∀ k : ℕ, rexp (-(σ / 4) * P k) ≤ r ^ (k + 1) := fun k => by
+  have hIterateExpLeGeometric : ∀ k : ℕ, rexp (-(σ / 4) * P k) ≤ r ^ (k + 1) := fun k ↦ by
     rw [radiusOrDecayDef, ← exp_nat_mul, exp_le_exp]
     push_cast
     linarith [mul_le_mul_of_nonneg_left (hIterateLinearLowerBound k) hσ.le]
-  have hGeomOrGeodesic : ∀ n : ℕ, ∑ j ∈ Finset.range n, r ^ (j + 1) ≤ 2 * r := by
+  have hGeomOrGeodesic : ∀ n : ℕ, ∑ j ∈ range n, r ^ (j + 1) ≤ 2 * r := by
     intro n
-    have hg : (∑ j ∈ Finset.range n, r ^ j) * (1 - r) ≤ 1 := by
+    have hg : (∑ j ∈ range n, r ^ j) * (1 - r) ≤ 1 := by
       linarith [pow_nonneg hr0.le n, geom_sum_mul r n]
-    simp_rw [pow_succ', ← Finset.mul_sum]
+    simp_rw [pow_succ', ← mul_sum]
     nlinarith
-  have hinv : ∀ k : ℕ, |S (P k) - S t| ≤ K * ∑ j ∈ Finset.range k, r ^ (j + 1) ∧
+  have hinv : ∀ k : ℕ, |S (P k) - S t| ≤ K * ∑ j ∈ range k, r ^ (j + 1) ∧
       ∀ s : ℝ, t ≤ s → s ≤ P k →
-        |S s - S t| ≤ K * ∑ j ∈ Finset.range k, r ^ (j + 1) + L * η := by
+        |S s - S t| ≤ K * ∑ j ∈ range k, r ^ (j + 1) + L * η := by
     intro k
     induction k with
     | zero =>
-      refine ⟨by simp_all, fun s hs1 hs2 => ?_⟩
+      refine ⟨by simp_all, fun s hs1 hs2 ↦ ?_⟩
       rw [le_antisymm (by simp_all) hs1]
       simp_all
     | succ k ih =>
       have hTPowKPos : T ≤ P k := by linarith [hIterateLinearLowerBound k, (by positivity : (0 : ℝ) ≤ k * t)]
       have hb' := mul_le_mul_of_nonneg_left (hIterateExpLeGeometric k) hK0
       have hpos : 0 ≤ K * r ^ (k + 1) := by positivity
-      rw [Finset.sum_range_succ, mul_add, hPs]
-      refine ⟨by linarith [hNextStepExpBound _ hTPowKPos, abs_sub_le (S (hParallelToFirstPair (P k))) (S (P k)) (S t)], fun s hs1 hs2 => ?_⟩
+      rw [sum_range_succ, mul_add, hPs]
+      refine ⟨by linarith [hNextStepExpBound _ hTPowKPos, abs_sub_le (S (hParallelToFirstPair (P k))) (S (P k)) (S t)], fun s hs1 hs2 ↦ ?_⟩
       rcases le_total s (P k) with hs | hs
       · grind
       · linarith [(hT (P k) hTPowKPos).2 s hs (by grind), abs_sub_le (S s) (S (P k)) (S t)]
-  refine ⟨t, fun n hn => ?_⟩
+  refine ⟨t, fun n hn ↦ ?_⟩
   rw [dist_eq]
   have := mul_nonneg (Nat.cast_nonneg ⌈n⌉₊) (by linarith : (0 : ℝ) ≤ t - 1)
   linarith [(hinv ⌈n⌉₊).2 n hn (by linarith [hIterateLinearLowerBound ⌈n⌉₊, Nat.le_ceil n]),
@@ -2163,7 +2177,7 @@ theorem exists_weighted_prime_series_extension {a : ℕ → ℝ} {α δ ℓ : �
     have h0 : s ≠ 0 := by aesop
     field_simp at this
     linear_combination -this / 24
-  refine ⟨fun w ↦ w ^ 2 * V (w - 1) + (w + 1) * α, fun w hw ↦ ?_, fun w hw => ?_⟩
+  refine ⟨fun w ↦ w ^ 2 * V (w - 1) + (w + 1) * α, fun w hw ↦ ?_, fun w hw ↦ ?_⟩
   · have := (LaplaceContinuation.hasDerivAt_half_line_laplace hI
       (show -δ < (w - 1).re by simp at hw ⊢
                                linarith)).differentiableAt
@@ -2434,8 +2448,8 @@ theorem intermediate_zeta_zero_free_of_grid (L : Type*) [Field L] [NumberField L
     Finset.mem_range_succ_iff.2 (Nat.le_of_dvd (by simp [D, discr_ne_zero]) hd)
   set r : ℕ → ℝ := fun p ↦ (degreeOnePrimeCount K p : ℝ) with hr
   have hr' : ∀ p, p.Prime → ¬ p ∣ D → r p = n / m * ∑ c ∈ W, arithmeticFrobeniusShare L c p :=
-    fun p hp hpD => degree_one_count_eq_sum_frob_shares L K hp (mt Int.natCast_dvd.1 hpD)
-  set g : ℕ → ℂ := fun p => ((r p - n / m * ∑ c ∈ W, arithmeticFrobeniusShare L c p : ℝ) : ℂ) with hg
+    fun p hp hpD ↦ degree_one_count_eq_sum_frob_shares L K hp (mt Int.natCast_dvd.1 hpD)
+  set g : ℕ → ℂ := fun p ↦ ((r p - n / m * ∑ c ∈ W, arithmeticFrobeniusShare L c p : ℝ) : ℂ) with hg
   have hg0 : ∀ p ∉ S, p.Prime → g p = 0 := fun p hpS hp => by
     simp [g, hr' p hp (mt (hD p) hpS)]
   have hsplit : logMul (primeOnlyCoeffs fun p => (degreeOnePrimeCount K p : ℂ)) =

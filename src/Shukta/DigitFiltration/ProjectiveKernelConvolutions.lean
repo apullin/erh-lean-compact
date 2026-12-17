@@ -180,12 +180,12 @@ end Lattice
 
 variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K}
 
-open ValuedFiltration in
-theorem HasStepsFrom.cone_pairing_associated_graded_eq (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) {x b z : M.F} (h : HasStepsFrom z b)
+open ValuedFiltration RankedSubspaceSystem in
+theorem HasStepsFrom.cone_pairing_associated_graded_eq (d : RankPreservingSubspaceMorphism M N) {x b z : M.F} (h : HasStepsFrom z b)
     (hx : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 b) ≤ conePairing x b) : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 z) = conePairing x z := by
   have l := joint_slope_measure_map_of_pairing_le _ _ _ hx
   rw [cone_pairing_eq_joint_moment, cone_pairing_eq_joint_moment, joint_slope_measure_eq_of_rectangle x z (μ := jointSlopeMeasure (d.actOnFiltration2 x) (d.actOnFiltration2 z)) fun s t ↦ ?_]
-  simp only [joint_slope_real_Ici_prod_Ici, RankedSubspaceSystem.RankPreservingSubspaceMorphism.filtration_action_step2]; rcases h t with e | e | ⟨r, e⟩ <;> rw [e]
+  simp only [joint_slope_real_Ici_prod_Ici, RankPreservingSubspaceMorphism.filtration_action_step2]; rcases h t with e | e | ⟨r, e⟩ <;> rw [e]
   · simp only [d.image_top_eq_top, inf_top_eq]; exact d.preserves_subspace_rank Unit _
   · simp only [d.morphism_image_bot, inf_bot_eq, NormalizedCompleteValuedLattice.val_bot]
   have := congrArg (fun μ : Measure (ℝ × ℝ) ↦ μ.real (Set.Ici s ×ˢ Set.Ici r)) l
@@ -207,7 +207,7 @@ theorem cell_retract_filtration_compatible x : ValuedFiltration.IsSplitAlongFilt
 theorem cell_retract_eq_of_compatible {x} (h : ValuedFiltration.IsSplitAlongFiltration c.z c.z' x) : c.inducedRankedMorphism.actOnFiltration2 x = x :=
   ValuedFiltration.ext (funext fun a ↦ c.associated_graded_eq_of_compatible (h a))
 
-open ValuedFiltration in
+open ValuedFiltration Int in
 /-- Convolving with a sufficiently large multiple of the forward cell filtration gives a filtration compatible with the cell. -/
 theorem compatible_box_large_smul {x : M.F} {B} (hx : HasPrimeSupportInClosedInterval x B) {Λ : ℝ≥0} (h₀ : Λ ≠ 0)
     (hΛ : 2 * B ≤ Λ) : IsSplitAlongFiltration c.z c.z' (x ⊞₂ Λ • c.z) := fun s ↦ by
@@ -219,9 +219,9 @@ theorem compatible_box_large_smul {x : M.F} {B} (hx : HasPrimeSupportInClosedInt
   refine subspace_compatible_of_step_comparable c.opposite_pairs fun a ↦ ?_
   rcases le_or_gt a ⌈(s - B) / Λ⌉ with le | gt
   · exact .inl (hi.trans ((c.int.1 _).le.trans (c.z.anti le)))
-  · have : ((⌈(s - B) / Λ⌉ : ℤ) : ℝ) + 1 ≤ ⌈a⌉ := by exact_mod_cast Int.lt_ceil.2 gt
+  · have : ((⌈(s - B) / Λ⌉ : ℤ) : ℝ) + 1 ≤ ⌈a⌉ := by exact_mod_cast lt_ceil.2 gt
     refine .inr ((c.int.1 a).le.trans ((c.z.anti ?_).trans lo))
-    linarith [Int.le_ceil ((s - B) / Λ)]
+    linarith [le_ceil ((s - B) / Λ)]
 
 /-- After convolution with a sufficiently large multiple of the forward cell filtration, retraction leaves the result unchanged. -/
 theorem retract_box_large_smul_eq {x : M.F} {B} (hx : ValuedFiltration.HasPrimeSupportInClosedInterval x B) {Λ : ℝ≥0} (h₀ : Λ ≠ 0)
@@ -230,9 +230,9 @@ theorem retract_box_large_smul_eq {x : M.F} {B} (hx : ValuedFiltration.HasPrimeS
   rw [← cell_retract_eq_of_compatible c (compatible_box_large_smul c hx h₀ hΛ), map_box_eq_of_pairing_le, rank_morphism_map_smul, hz]
   rw [rank_morphism_map_smul, hz, cone_pairing_smul_right, cone_pairing_smul_right, c.cone_pairing_associated_graded_eq]
 
-open ValuedFiltration in
+open ValuedFiltration RankedSubspaceSystem in
 /-- A one-sided inner product bound and compatibility of the reduced image with the reduced opposite pair suffice for the reduction to ignore retraction. -/
-theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z')) {x}
+theorem reduction_retract_eq_of_inner_le (d : RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z')) {x}
     (hip : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 c.z) ≤ conePairing x c.z)
     (hk : IsSplitAlongFiltration (d.actOnFiltration2 c.z) (d.actOnFiltration2 c.z') (d.actOnFiltration2 x)) : d.actOnFiltration2 (c.inducedRankedMorphism.actOnFiltration2 x) = d.actOnFiltration2 x := by
   have lim :=
@@ -249,7 +249,7 @@ theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservin
     rw [map_box_eq_of_pairing_le d (by rw [rank_morphism_map_smul, cone_pairing_smul_right, cone_pairing_smul_right, kin.2.1]),
       map_box_eq_of_pairing_le d (by rw [rank_morphism_map_smul, cone_pairing_smul_right, cone_pairing_smul_right, hip]), rank_morphism_map_smul] at e
     exact (hd.smul Λ).box_cancel_opposite_translation (hd.is_split_along_scale_pair kin.1 Λ) (hd.is_split_along_scale_pair (HasStepsFrom.pairwise_split (fun a ↦ by
-      simp only [RankedSubspaceSystem.RankPreservingSubspaceMorphism.filtration_action_step2]; rcases hs a with e | e | ⟨t, e⟩ <;> rw [e]
+      simp only [RankPreservingSubspaceMorphism.filtration_action_step2]; rcases hs a with e | e | ⟨t, e⟩ <;> rw [e]
       exacts [.inl (d.image_top_eq_top Unit), .inr (.inl d.morphism_image_bot), .inr (.inr ⟨t, rfl⟩)]) hd hk) Λ) e
   have l₁ := (((lipschitz_rank_morphism_filtration_map d).continuous.comp (lipschitz_rank_morphism_filtration_map c.inducedRankedMorphism).continuous).tendsto x).comp lim
   exact tendsto_nhds_unique (l₁.congr e) (((lipschitz_rank_morphism_filtration_map d).continuous.tendsto x).comp lim)
@@ -280,11 +280,11 @@ theorem exists_opposite_grid_approximation {b b' : M.F} (h : ValuedFiltration.Is
   obtain ⟨c, -, hz, hk'⟩ := PolynomialFiltrations.exists_common_cell_realization h (inv_ne_zero (Nat.cast_ne_zero.2 hk)) 0 (k * k)
   exact ⟨c, by rw [hz, inv_inv, ValuedFiltration.translate_levels_zero], fun x hx a ↦ hk' _ (hx a)⟩
 
-open PolynomialFiltrations in
+open PolynomialFiltrations ValuedFiltration in
 private theorem round_step_map_of_extremes {x} {y} (f : M.Sub Unit → N.Sub Unit) (ht : f ⊤ = ⊤)
     (hb : f ⊥ = ⊥) (h : ∀ a, y.step a = f (x.step a)) R a :
     (truncateToIntegralFiltration R y).step a = f ((truncateToIntegralFiltration R x).step a) := by
-  simp only [truncateToIntegralFiltration, ValuedFiltration.step_discretize_levels, ValuedFiltration.step_truncate_range, h]
+  simp only [truncateToIntegralFiltration, step_discretize_levels, step_truncate_range, h]
   split_ifs <;> simp [ht, hb]
 
 theorem reduction_comm_bounded_round (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) R x :
@@ -310,17 +310,18 @@ include h in
 theorem pairCompatibility : ValuedFiltration.IsSplitAlongFiltration b b' c.z' :=
   (mutual_filtration_parallelism h c.opposite_pairs (hc.pairwise_split b h.is_split_along_opposite_left) (hc.pairwise_split b' h.is_split_along_opposite_right)).2
 
-theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b')) {x}
-    (hip : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 b) ≤ conePairing x b) (hx : ValuedFiltration.IsSplitAlongFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b') (d.actOnFiltration2 x)) :
+open ValuedFiltration in
+theorem reduction_retract_eq_of_inner_le (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b')) {x}
+    (hip : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 b) ≤ conePairing x b) (hx : IsSplitAlongFiltration (d.actOnFiltration2 b) (d.actOnFiltration2 b') (d.actOnFiltration2 x)) :
     d.actOnFiltration2 (c.inducedRankedMorphism.actOnFiltration2 x) = d.actOnFiltration2 x := by
   have r := map_parallel_and_pairing_eq d hd (hc.pairCompatibility (is_opposite_of_map_is_opposite d hd))
   obtain ⟨e, he⟩ := exists_opposite_grid_approximation hd hk
   have h₁ : e.z = d.actOnFiltration2 c.z := by rw [he.z, hc.z, reduction_comm_bounded_round, rank_morphism_map_smul]
   have s : HasStepsFrom c.z b := fun a ↦ by
     rw [hc.z]
-    simp only [PolynomialFiltrations.truncateToIntegralFiltration, ValuedFiltration.step_discretize_levels, ValuedFiltration.step_truncate_range]
+    simp only [PolynomialFiltrations.truncateToIntegralFiltration, step_discretize_levels, step_truncate_range]
     split_ifs
-    exacts [.inl rfl, .inr (.inr ⟨_, ValuedFiltration.smul_filtration_step (Nat.cast_ne_zero.2 hk) b _⟩), .inr (.inl rfl)]
+    exacts [.inl rfl, .inr (.inr ⟨_, smul_filtration_step (Nat.cast_ne_zero.2 hk) b _⟩), .inr (.inl rfl)]
   have ho := opposite_ultraproduct_morphism_eventually d c.opposite_pairs (by rw [cone_pairing_comm, s.cone_pairing_associated_graded_eq d r.2.1.le, cone_pairing_comm])
   have h₂ := opposite_eq_of_compatible_opposite e.opposite_pairs (h₁ ▸ ho) (he.pairwise_split _ r.1)
   exact OppositeFiltrationReduction.reduction_retract_eq_of_inner_le c d ho (s.cone_pairing_associated_graded_eq d hip).le (h₁ ▸ h₂ ▸ he.pairwise_split _ hx)
@@ -348,8 +349,7 @@ variable {G : Type} [Group G]
 /-- Testing a bounded family against a convergent sequence differs from testing against its limit by a term tending to zero. -/
 private theorem tendsto_inner_sub_of_bounded_norm {y u : ℕ → M.F} {v} {B : ℝ}
     (hy : ∀ n, radialNorm (y n) ≤ B) (hu : Tendsto u atTop (𝓝 v)) :
-    Tendsto (fun n ↦ conePairing (y n) (u n) - conePairing (y n) v) atTop (𝓝 0) := by
-  exact squeeze_zero_norm (fun n ↦ (abs_pairing_sub_le_norm_mul_dist _ _ _).trans (mul_le_mul_of_nonneg_right (hy n) dist_nonneg))
+    Tendsto (fun n ↦ conePairing (y n) (u n) - conePairing (y n) v) atTop (𝓝 0) := squeeze_zero_norm (fun n ↦ (abs_pairing_sub_le_norm_mul_dist _ _ _).trans (mul_le_mul_of_nonneg_right (hy n) dist_nonneg))
     (by simpa using (tendsto_iff_dist_tendsto_zero.1 hu).const_mul B)
 
 section IsBoundedGridFiltration
@@ -492,8 +492,8 @@ theorem exists_equivariant_opposite_extension (O : EquivariantRankedObject K G) 
       RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism V V' ∧ ∀ g, O'.a.actOnFiltration2 g V' = V' := by
   obtain ⟨N, d, V', a', gradedTarget, commutes_with_action, fix, -⟩ := RankedSubspaceSystem.exists_equivariant_asymptotic_model O.M V ⟨O.a.toSubspaceSystemAction, O.a.subspaceRank⟩ hV
   exact ⟨⟨N, ⟨a'.toSubspaceSystemAction, a'.subspaceRank⟩, (ambient_rank_eq_of_rank_morphism d).trans O.one⟩, ⟨d, commutes_with_action⟩, V', gradedTarget, fix⟩
-open ValuedFiltration in
-theorem reduction_preserves_compatible_opposites {M N : RankedSubspaceSystem.{0} K} {c : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {V V'} (h : RankedSubspaceSystem.IsAsymptoticFiltrationModel c V V')
+open ValuedFiltration RankedSubspaceSystem in
+theorem reduction_preserves_compatible_opposites {M N : RankedSubspaceSystem.{0} K} {c : RankPreservingSubspaceMorphism M N} {V V'} (h : IsAsymptoticFiltrationModel c V V')
     {x x' : M.F} (ho : IsOppositeFiltration x x') (hk : IsSplitAlongFiltration x x' V) : IsOppositeFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') ∧
       IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') (c.actOnFiltration2 V) ∧ IsSplitAlongFiltration (c.actOnFiltration2 x) (c.actOnFiltration2 x') V' := by
   have o := c.opposite_morphism_of_dist_eq ho (h.model_dist_eq_of_pairing_add (by
@@ -503,11 +503,11 @@ theorem reduction_preserves_compatible_opposites {M N : RankedSubspaceSystem.{0}
   have e₃ := (o.is_split_along_iff_pairing_sum_zero _).1 k
   refine ⟨o, k, (o.is_split_along_iff_pairing_sum_zero _).2 ?_⟩
   rw [cone_pairing_comm (c.actOnFiltration2 V), cone_pairing_comm (c.actOnFiltration2 V)] at e₃; rw [cone_pairing_comm V', cone_pairing_comm V']; linarith
-open ValuedFiltration in
+open ValuedFiltration RankedSubspaceSystem in
 theorem exists_extension_with_opposite_retract S b b' (h : IsOppositeFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b'))
     (hb : ∀ g, S.src.a.actOnFiltration2 g b = b) (hb' : ∀ g, S.src.a.actOnFiltration2 g b' = b') :
     ∃ (T : EquivariantRankArrow K G) (E : Ext S T) (c : EquivariantRankMorphism S.src.a T.src.a),
-      RankedSubspaceSystem.IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism b (E.i.actOnFiltration2 b') ∧ (∀ x, IsSplitAlongFiltration b b' x → c.actOnFiltration2 x = E.i.actOnFiltration2 x) ∧
+      IsAsymptoticFiltrationModel c.toRankPreservingSubspaceMorphism b (E.i.actOnFiltration2 b') ∧ (∀ x, IsSplitAlongFiltration b b' x → c.actOnFiltration2 x = E.i.actOnFiltration2 x) ∧
       ∀ x, conePairing (S.d.actOnFiltration2 x) (S.d.actOnFiltration2 b) ≤ conePairing x b → IsSplitAlongFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b') (S.d.actOnFiltration2 x) →
         T.d.actOnFiltration2 (c.actOnFiltration2 x) = E.i'.actOnFiltration2 (S.d.actOnFiltration2 x) := by
   have hInducedComparison := is_opposite_of_map_is_opposite S.d.toRankPreservingSubspaceMorphism h
@@ -525,7 +525,7 @@ theorem exists_extension_with_opposite_retract S b b' (h : IsOppositeFiltration 
     refine ⟨tendsto_nhds_unique ?_ (l.1.mono_left Nat.hyperfilter_le_atTop),
       tendsto_nhds_unique ?_ (l.2.mono_left Nat.hyperfilter_le_atTop)⟩ <;>
       rw [(lim x).2, E.source_embedding_eq_ultralimit] <;> exact E.U.ultralimit_extensionality one (lim x).1 (CAT0SegmentEquality.const _)
-  obtain ⟨N, g, V', hg⟩ := RankedSubspaceSystem.exists_asymptotic_filtration_model S.src.M b
+  obtain ⟨N, g, V', hg⟩ := exists_asymptotic_filtration_model S.src.M b
   have opposite_pairs : IsOppositeFiltration (D.actOnFiltration2 b) (E.i.actOnFiltration2 b') := hDistinguishedImageEq ▸ (opposite_map_filtration _ _).2 hInducedComparison
   have ps x : IsSplitAlongFiltration (D.actOnFiltration2 b) (E.i.actOnFiltration2 b') (D.actOnFiltration2 x) := (opposite_pairs.is_split_along_iff_pairing_sum_zero _).2
     (by rw [hDistinguishedImageEq, (hOppositePairingLimits x).1, (hOppositePairingLimits x).2, add_neg_cancel])
@@ -658,7 +658,7 @@ theorem section_norm_le_sum_erase_shifted (h : IsOppositeFiltration n n') (hk : 
   simp only [↓reduceIte, hza, zero_smul', box_zero_right, one_smul, show n ⊞₂ n' = 0 from h, radial_norm_zero, zero_add]
   exact sum_congr rfl fun v statusFlagWeight ↦ by simp [ne_of_mem_erase statusFlagWeight, box_zero_right]
 
-open Finset in
+open Finset Real in
 /-- Equal squared norms and common off-diagonal pairings yield the stated quadratic upper bound on the squared section norm. -/
 theorem section_norm_sq_le_of_constant_gram {q : ℕ} (hq : N.card = q + 1) (h0 : 0 < q) {m t : ℝ}
     (hm : ∀ v ∈ N, radialNorm (z v) ^ 2 = m) (ht : ∀ v ∈ N, ∀ v' ∈ N, v ≠ v' → conePairing (z v) (z v') = t) (s) :
@@ -678,10 +678,10 @@ theorem section_norm_sq_le_of_constant_gram {q : ℕ} (hq : N.card = q + 1) (h0 
   have hle := (norm_conv_le_norm_conv_map p N z s d s).trans (section_norm_le_sum_erase_shifted (z := fun v ↦ d.actOnFiltration2 (z v)) g.opposite_pairs
     (fun v _ ↦ g.pairwise_split _) ha rfl (c := c) (by rw [hq]; push_cast; simpa using hScaleTimesCardEq) s)
   rw [sum_congr rfl fun v statusFlagWeight ↦
-    show radialNorm _ = √X by rw [← hsq v statusFlagWeight, Real.sqrt_sq (radial_norm_nonneg _)], sum_const,
+    show radialNorm _ = √X by rw [← hsq v statusFlagWeight, sqrt_sq (radial_norm_nonneg _)], sum_const,
     card_erase_of_mem ha, hq, nsmul_eq_mul, Nat.add_sub_cancel] at hle
   refine (pow_le_pow_left₀ (radial_norm_nonneg _) hle 2).trans_eq ?_
-  rw [mul_pow, Real.sq_sqrt hX]
+  rw [mul_pow, sq_sqrt hX]
   linear_combination (m * (q * c + 1) + 2 * q * t) * hScaleTimesCardEq
 
 /-- The signed shifts by an orthogonal opposite direction increase the squared section norm by the stated cardinality-weighted squared norm. -/
@@ -697,7 +697,7 @@ theorem section_norm_sq_box_signed_shift (h : ValuedFiltration.IsOppositeFiltrat
   rcases eq_or_ne v a with rfl | hva <;> simp [*, box_zero_right]
 
 end ShiftedSectionNorms
-open RankedSubspaceSystem in
+open RankedSubspaceSystem SubspaceSystemAction in
 /-- Convolution with an orthogonal equal-norm opposite family increases the squared section norm by at most the squared cardinality factor times its common norm squared. -/
 theorem section_box_norm_sq_le_of_orthogonal (hM : M.totalValuation = 1) {m} (hy : IsEqualNormOppositeFamily N y m) (h2 : 2 ≤ N.card)
     (h0 : ∀ v ∈ N, ∀ v' ∈ N, conePairing (z v) (y v') = 0) (s) :
@@ -705,8 +705,8 @@ theorem section_box_norm_sq_le_of_orthogonal (hM : M.totalValuation = 1) {m} (hy
       radialNorm (projectiveConv p N z s) ^ 2 + (N.card - 2) ^ 2 * m ^ 2 := by
   classical
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 h2
-  obtain ⟨T, E, ⟨c, _⟩, hg, hc, -⟩ := exists_extension_with_opposite_retract (⟨M, { SubspaceSystemAction.triv Unit M with }, hM⟩ : EquivariantRankedObject K Unit).identityRankArrow (y a) (y b) (hy.opposite_pairs a ha b hb hab)
-    (fun _ ↦ SubspaceSystemAction.filtration_action_one2 _) fun _ ↦ SubspaceSystemAction.filtration_action_one2 _
+  obtain ⟨T, E, ⟨c, _⟩, hg, hc, -⟩ := exists_extension_with_opposite_retract (⟨M, { triv Unit M with }, hM⟩ : EquivariantRankedObject K Unit).identityRankArrow (y a) (y b) (hy.opposite_pairs a ha b hb hab)
+    (fun _ ↦ filtration_action_one2 _) fun _ ↦ filtration_action_one2 _
   have hNormNonneg : ∀ v ∈ N, conePairing (c.actOnFiltration2 (z v)) (c.actOnFiltration2 (y a)) = 0 := fun v statusFlagWeight ↦ by
     rw [hg.cone_pairing_eq_joint_moment, h0 v statusFlagWeight a ha]
   have hyv : ∀ v ∈ N, v ≠ a → c.actOnFiltration2 (y v) = E.i.actOnFiltration2 (y b) := fun v statusFlagWeight hva ↦ by
@@ -822,11 +822,6 @@ end ProjectiveDigitRealization
 end Shukta.DigitFiltrations
 end
 end
-end
-end
-
-section
-section
 @[expose] public section
 
 open Module Submodule
@@ -1080,25 +1075,26 @@ theorem shifted_subspace_inner_prod_ge_rank (le : B ≤ E) (le' : B' ≤ E) (hC 
   linarith [pairing_le_rank_morphism_pairing c (integratedStepPenalty Q B) (integratedStepPenalty Q B'), inner_prod_subspace_eq_of_le hQ hC, cone_pairing_comm (integratedStepPenalty Q C) (integratedStepPenalty Q B),
     inner_prod_subspace_sub_rank_mono hQ hC' (ξ := integratedStepPenalty Q B) (t := 0) fun u _ u0 ↦
       (cone_pairing_comm _ _).trans_ge ((is_subspace_convolution_choice (B := B)).coordinate_inner_prod_subspace_nonneg u0)]
-open LinearMap in
+open LinearMap ValuedFiltration in
 theorem coordinate_opposite_shifted_kernel (hu : u ∈ E) (hφ : φ u ≠ 0) :
-    ValuedFiltration.IsOppositeFiltration (c.actOnFiltration2 (Q.F u)) (c.actOnFiltration2 (integratedStepPenalty Q (E ⊓ ker φ)) ⊞₂ V') := by
+    IsOppositeFiltration (c.actOnFiltration2 (Q.F u)) (c.actOnFiltration2 (integratedStepPenalty Q (E ⊓ ker φ)) ⊞₂ V') := by
   rw [← line_sup_inf_ker_eq_of_apply_ne_zero hu hφ, is_subspace_convolution_choice.eq_of_same_limit_data hQ (is_subspace_convolution_choice.step (by simp_all : u ∉ E ⊓ ker φ))] at h
-  unfold ValuedFiltration.IsOppositeFiltration
+  unfold IsOppositeFiltration
   rw [← h.opposite_pairs.symm.box_assoc_of_split_along (h.pairwise_split _).symm (h.pairwise_split _).symm, ← map_box_eq_of_pairing_le c]
   · exact h.opposite_pairs
   simp only [conePairing, rank_morphism_filtration_norm, h.model_dist_eq_of_pairing_add ((cone_pairing_self _).trans (FiltrationUltralimitTheory.radial_norm_box_sq_eq_pairing_sum _ _)), le_refl]
+open LinearMap in
 /-- An incidence configuration gives two vanishing pairings, one with the second coordinate image and one with the shifted kernel filtration. -/
 theorem inner_prod_zero_of_kernel_incidence (hu : u ∈ E) (statusFlagWeight : v ∈ E) (u0 : u ≠ 0) (h₀ : ψ u = 0) (h₁ : ψ v ≠ 0) :
     conePairing (c.actOnFiltration2 (Q.F u)) (c.actOnFiltration2 (Q.F v)) = 0 ∧
-      conePairing (c.actOnFiltration2 (Q.F u)) (c.actOnFiltration2 (integratedStepPenalty Q (E ⊓ LinearMap.ker ψ)) ⊞₂ V') = 0 := by
-  have hl := (span_singleton_le_iff_mem u (E ⊓ LinearMap.ker ψ)).2 ⟨hu, h₀⟩
+      conePairing (c.actOnFiltration2 (Q.F u)) (c.actOnFiltration2 (integratedStepPenalty Q (E ⊓ ker ψ)) ⊞₂ V') = 0 := by
+  have hl := (span_singleton_le_iff_mem u (E ⊓ ker ψ)).2 ⟨hu, h₀⟩
   have h1 := inner_prod_subspace_eq_of_le hQ hl
   have h2 := inner_prod_subspace_eq_of_le hQ (hl.trans inf_le_left)
   rw [subspace_conv_span_singleton hQ u0] at h1 h2
   have := (coordinate_opposite_shifted_kernel hQ h statusFlagWeight h₁).pairing_opposite_add_nonpos (c.actOnFiltration2 (Q.F u))
   rw [inner_prod_map_shift_eq_sub h] at this ⊢
-  constructor <;> linarith [pairing_le_rank_morphism_pairing c (Q.F u) (integratedStepPenalty Q (E ⊓ LinearMap.ker ψ)),
+  constructor <;> linarith [pairing_le_rank_morphism_pairing c (Q.F u) (integratedStepPenalty Q (E ⊓ ker ψ)),
     (coordinate_inner_prod_nonneg Q u0 fun e : v = 0 ↦ h₁ (e ▸ map_zero ψ)).trans (pairing_le_rank_morphism_pairing c (Q.F u) (Q.F v))]
 open LinearMap in
 /-- Under the incidence hypotheses, shifted kernel filtrations are orthogonal and convolve to the shifted intersection filtration. -/
@@ -1129,10 +1125,6 @@ end Shukta.DigitFiltrations.Top
 end
 end
 end
-end
-
-section
-section
 @[expose] public section
 
 open Filter Topology Module Submodule
@@ -1197,7 +1189,7 @@ theorem nonempty_equivariant_limit_data (hQ : Q.HasNonpositivePairingOnFixedTail
     · refine (hg g).mono fun n hn ↦ ?_
       change (b n).actOnFiltration2 (π n) ((c n).actOnFiltration2 (x n) ⊞₂ V' n) = _
       rw [show π n = ⟨g, hn⟩ by simp [π, hn],
-        RankedSubspaceSystem.SubspaceSystemAction.filtration_action_convolution, (hc n).2.2.1]
+        SubspaceSystemAction.filtration_action_convolution, (hc n).2.2.1]
       exact congrArg (· ⊞₂ V' n) (ValuedFiltration.ext (funext fun t ↦
         ((hc n).2.1 ⟨g, hn⟩ Unit ((x n).step t)).symm))
 
@@ -1246,7 +1238,7 @@ theorem is_projective_pair_of_kernel_limits :
         L.filtrationUltralimit (fun n ↦
           (T.c n).actOnFiltration2 (integratedStepPenalty Q (A p n ⊓ ker ψ ⊓ ker θ)) ⊞₂ T.V' n) := by
     have ev := ((eventually_mem_initial_coordinate_span u).and (eventually_mem_initial_coordinate_span v)).mono
-      fun n hn ↦ Top.kernel_shift_conv_eq_inter hQ (T.transportByMap n) hn.1 hn.2 hθ hu hv
+      fun n hn ↦ kernel_shift_conv_eq_inter hQ (T.transportByMap n) hn.1 hn.2 hθ hu hv
     have ht := T.ultralimit_admissible_shifted_kernel hQ (mt (congrArg (· u)) hθ)
     have hs := T.ultralimit_admissible_shifted_kernel hQ (coordinate_covector_is_finite 1).1
     exact ⟨inner_prod_ultralimit_eq_zero T ht hs (ev.mono fun _ h ↦ h.1),
@@ -1322,10 +1314,6 @@ theorem PrimalDigitRealization.exists_extend_lines_to_projective_pair (O : Equiv
 end Shukta.DigitFiltrations
 end
 end
-end
-end
-
-section
 @[expose] public section
 
 open Filter Topology MeasureTheory
@@ -1391,9 +1379,6 @@ theorem IsOffDiagonalConvConstant.dual_isDominated (h : IsOffDiagonalConvConstan
 end Shukta.DigitFiltrations.ProjectiveComparison
 end
 end
-end
-
-section
 @[expose] public section
 
 open scoped NNReal
@@ -1520,21 +1505,21 @@ variable {M N : RankedSubspaceSystem.{0} K} {a : SubspaceSystemAction (finitaryD
 open Classical in
 /-- Evaluates the section built from filtrations indexed by all projective points over the prime field. -/
 def primeFieldSection (z : OnePoint (ZMod p) → M.F) (t : OnePoint K) : M.F :=
-  projectiveConv p (Finset.univ.map (primePointEmbedding p)) (fun v ↦ z (Function.invFun (primePointEmbedding p) v)) t
+  projectiveConv p (univ.map (primePointEmbedding p)) (fun v ↦ z (invFun (primePointEmbedding p) v)) t
 /-- The norm of the prime-field section evaluated at infinity. -/
-def primeFieldSectionNorm (z : OnePoint (ZMod p) → M.F) : ℝ := radialNorm (primeFieldSection z OnePoint.infty)
+def primeFieldSectionNorm (z : OnePoint (ZMod p) → M.F) : ℝ := radialNorm (primeFieldSection z infty)
 namespace ProjectiveDigitRealization
 def star (X : ProjectiveDigitRealization a) (l : ℝ≥0) (t : OnePoint K) : M.F := primeFieldSection (fun s ↦ l • X.projectivePointFiltration s) t
-def S (X : ProjectiveDigitRealization a) : ℝ := radialNorm (X.star 1 OnePoint.infty)
+def S (X : ProjectiveDigitRealization a) : ℝ := radialNorm (X.star 1 infty)
 /-- The star norm attains the bound given by the prime minus one times the midpoint norm. -/
 def IsSharpStar (X : ProjectiveDigitRealization a) : Prop :=
-  radialNorm (X.star 1 OnePoint.infty) = (p - 1) * radialNorm (X.projectivePointFiltration OnePoint.infty)
+  radialNorm (X.star 1 infty) = (p - 1) * radialNorm (X.projectivePointFiltration infty)
 /-- The section at infinity built from the vector-indexed filtrations on the standard projective line. -/
-def vectorLineSection (X : ProjectiveDigitRealization a) : M.F := primeFieldSection (fun s ↦ X.F (projectiveDigitVector s)) OnePoint.infty
+def vectorLineSection (X : ProjectiveDigitRealization a) : M.F := primeFieldSection (fun s ↦ X.F (projectiveDigitVector s)) infty
 def thetaSeries (X : ProjectiveDigitRealization a) : ℝ := radialNorm X.vectorLineSection ^ 2
 /-- Measures the distance between projective midpoint filtrations scaled by the point count and by two. -/
 def scaledMidpointDistance (X L : ProjectiveDigitRealization a) : ℝ :=
-  dist (((p : ℝ≥0) + 1) • X.projectivePointFiltration OnePoint.infty) ((2 : ℝ≥0) • L.projectivePointFiltration OnePoint.infty)
+  dist (((p : ℝ≥0) + 1) • X.projectivePointFiltration infty) ((2 : ℝ≥0) • L.projectivePointFiltration infty)
 /-- A compatible sharp family realizes the original star norm as the distance between their scaled midpoints. -/
 structure HasSharpStarComparison (X P : ProjectiveDigitRealization a) : Prop where
   compat : AreCompatibleRealizations X P
@@ -1544,9 +1529,9 @@ end ProjectiveDigitRealization
 
 section NodeProfiles
 omit [Infinite K] [CharP K p] [PerfectRing K p]
-theorem invFun_prime_field_point_apply (s : OnePoint (ZMod p)) : Function.invFun (primePointEmbedding (K := K) p) (primePointEmbedding p s) = s := leftInverse_invFun (primePointEmbedding p).injective s
+theorem invFun_prime_field_point_apply (s : OnePoint (ZMod p)) : invFun (primePointEmbedding (K := K) p) (primePointEmbedding p s) = s := leftInverse_invFun (primePointEmbedding p).injective s
 
-theorem map_univ_prime_field_points : (Finset.univ.map (primePointEmbedding (K := K) p)).card = p + 1 := by simp [standard_triple_card]
+theorem map_univ_prime_field_points : (univ.map (primePointEmbedding (K := K) p)).card = p + 1 := by simp [standard_triple_card]
 
 private theorem three_le_card_prime_field_image : 3 ≤ (univ.map (primePointEmbedding (K := K) p)).card := by
   rw [map_univ_prime_field_points]
@@ -1559,12 +1544,13 @@ private theorem ProjectiveDigitRealization.midpoints_equal_norm_opposite (X : Pr
 
 end NodeProfiles
 theorem projective_norm_eq_support_norm (z : OnePoint (ZMod p) → M.F) :
-    primeFieldSectionNorm z = radialNorm (complexPlaceFourierKernel p (Finset.univ.map (primePointEmbedding p)) fun v ↦ z (Function.invFun (primePointEmbedding p) v)) := (norm_projective_support_eq_section_norm
+    primeFieldSectionNorm z = radialNorm (complexPlaceFourierKernel p (univ.map (primePointEmbedding p)) fun v ↦ z (invFun (primePointEmbedding p) v)) := (norm_projective_support_eq_section_norm
         p _ _ infty).symm
 
-theorem projective_line_norm_hom (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) =
-    RankedSubspaceSystem.subspaceRank A)
-    (z : OnePoint (ZMod p) → M.F) : primeFieldSectionNorm (fun s ↦ RankedSubspaceSystem.mapFiltration φ h (z s)) = primeFieldSectionNorm z := by simp [primeFieldSectionNorm, primeFieldSection, projective_conv_map_hom, rank_hom_filtration_norm]
+open RankedSubspaceSystem in
+theorem projective_line_norm_hom (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) =
+    subspaceRank A)
+    (z : OnePoint (ZMod p) → M.F) : primeFieldSectionNorm (fun s ↦ mapFiltration φ h (z s)) = primeFieldSectionNorm z := by simp [primeFieldSectionNorm, primeFieldSection, projective_conv_map_hom, rank_hom_filtration_norm]
 
 theorem projective_line_norm_gl (γ : GL (Fin 2) (ZMod p)) (z : OnePoint (ZMod p) → M.F) : primeFieldSectionNorm (fun s ↦ z (γ • s)) =
     primeFieldSectionNorm z := by
@@ -1590,7 +1576,7 @@ theorem projective_line_norm_prime_smul (z : OnePoint (ZMod p) → M.F) : primeF
 theorem ProjectiveDigitRealization.star_norm_eq_projective_line_norm (X : ProjectiveDigitRealization a) : X.S = primeFieldSectionNorm X.projectivePointFiltration := by simp [S, star, primeFieldSectionNorm]
 
 theorem ProjectiveDigitRealization.is_sharp_star_iff_star_norm_eq (X : ProjectiveDigitRealization a) : X.IsSharpStar ↔ X.S = (p - 1) * radialNorm (X.projectivePointFiltration
-    OnePoint.infty) := Iff.rfl
+    infty) := Iff.rfl
 
 variable [IsAlgClosed K]
 theorem projective_line_norm_le_reduction (hM : M.totalValuation = 1) (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (z : OnePoint (ZMod p) → M.F) :
@@ -1682,8 +1668,8 @@ theorem vector_line_norm_sq_eq_star_add (X : ProjectiveDigitRealization a) : X.t
   ring
 
 /-- The star norm increases by at most the projective point count times the distance between the midpoint filtrations. -/
-theorem star_norm_le_add_midpoint_dist (X Y : ProjectiveDigitRealization a) : X.S ≤ Y.S + (p + 1) * dist (X.projectivePointFiltration OnePoint.infty) (Y.projectivePointFiltration
-    OnePoint.infty) := by
+theorem star_norm_le_add_midpoint_dist (X Y : ProjectiveDigitRealization a) : X.S ≤ Y.S + (p + 1) * dist (X.projectivePointFiltration infty) (Y.projectivePointFiltration
+    infty) := by
   simpa [star_norm_eq_projective_line_norm, dist_midpoint_eq_of_points X Y _ infty, standard_triple_card] using
     projective_norm_le_add_sum_dist hM X.projectivePointFiltration Y.projectivePointFiltration
 
@@ -1711,14 +1697,14 @@ theorem star_norm_le_scaled_midpoint_dist (X : ProjectiveDigitRealization a) (h 
     ← NNReal.coe_natCast, ← NNReal.coe_one, ← NNReal.coe_add, ← dist_scale_cone_points, _root_.smul_smul]
   field_simp
 
-theorem is_sharp_star_of_le (h : (p - 1) * radialNorm (X.projectivePointFiltration OnePoint.infty) ≤ X.S) : X.IsSharpStar :=
+theorem is_sharp_star_of_le (h : (p - 1) * radialNorm (X.projectivePointFiltration infty) ≤ X.S) : X.IsSharpStar :=
     le_antisymm (show X.S ≤ _ by
   rw [star_norm_eq_projective_line_norm, projective_norm_eq_support_norm]
   convert X.midpoints_equal_norm_opposite.support_norm_le_card_sub_two_mul
     (le_of_succ_le three_le_card_prime_field_image) using 1
   norm_num [standard_triple_card, ← sub_sub_eq_add_sub]) h
 
-theorem is_sharp_star_of_sq_le (h : (p - 1) ^ 2 * radialNorm (X.projectivePointFiltration OnePoint.infty) ^ 2 ≤ X.S ^ 2) :
+theorem is_sharp_star_of_sq_le (h : (p - 1) ^ 2 * radialNorm (X.projectivePointFiltration infty) ^ 2 ≤ X.S ^ 2) :
     X.IsSharpStar := by
   apply is_sharp_star_of_le hM
   apply le_of_pow_le_pow_left₀ two_ne_zero dist_nonneg
@@ -1727,7 +1713,7 @@ theorem is_sharp_star_of_sq_le (h : (p - 1) ^ 2 * radialNorm (X.projectivePointF
 open Classical in
 /-- Recovers the filtration from its restriction to three projective points under the stated compatibility conditions. -/
 theorem IsSharpStar.recoverAtThreePoints (h : X.IsSharpStar) (T : Finset (OnePoint (ZMod p))) (hT : T.card = 3) (s) :
-    projectiveConv p (T.map (primePointEmbedding p)) (fun v ↦ X.projectivePointFiltration (Function.invFun (primePointEmbedding p) v)) (primePointEmbedding p s) = X.projectivePointFiltration s := by
+    projectiveConv p (T.map (primePointEmbedding p)) (fun v ↦ X.projectivePointFiltration (invFun (primePointEmbedding p) v)) (primePointEmbedding p s) = X.projectivePointFiltration s := by
   obtain ⟨w, hw⟩ := X.midpoints_equal_norm_opposite.exists_extremizer_of_support_bound three_le_card_prime_field_image
     (by norm_num [standard_triple_card, ← sub_sub_eq_add_sub, ← projective_norm_eq_support_norm, ← star_norm_eq_projective_line_norm]
         exact h.ge)
@@ -1836,8 +1822,8 @@ theorem norm_group_act_eq (x : M.F) : radialNorm (a.actOnFiltration2 g x) = radi
 theorem group_act_box (x y : M.F) : a.actOnFiltration2 g (x ⊞₂ y) = a.actOnFiltration2 g x ⊞₂ a.actOnFiltration2 g y := map_filtration_convolution _ _ x y
 theorem generated_subspace_action_smul_apply (t : ℝ≥0) (x : M.F) : a.actOnFiltration2 g (t • x) = t • a.actOnFiltration2 g x := map_filtration_smul _ _ t x
 theorem mean_group_act_eq (x : M.F) : (a.actOnFiltration2 g x).slopeMoment = x.slopeMoment := isometric_hom_map_mean_eq _ _ x
-theorem group_act_preserves_compatibility {x y z : M.F} (h : ValuedFiltration.IsSplitAlongFiltration x y z) :
-    ValuedFiltration.IsSplitAlongFiltration (a.actOnFiltration2 g x) (a.actOnFiltration2 g y) (a.actOnFiltration2 g z) := (isometric_hom_preserves_convolution _ _).2 h
+theorem group_act_preserves_compatibility {x y z : M.F} (h : IsSplitAlongFiltration x y z) :
+    IsSplitAlongFiltration (a.actOnFiltration2 g x) (a.actOnFiltration2 g y) (a.actOnFiltration2 g z) := (isometric_hom_preserves_convolution _ _).2 h
 
 end Action
 
@@ -1858,7 +1844,7 @@ theorem exists_act_basis_pair_and_dual {j v : DigitVector p} {ψ : DigitCovector
 /-- Distinct projective points give representatives that are images of the first two basis vectors under a single group element. -/
 theorem exists_act_basis_projective_pair {s t : OnePoint (ZMod p)} (h : s ≠ t) :
     ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = projectiveDigitVector s ∧ g.1 (e p 1) = projectiveDigitVector t := by
-  have ht : projectiveDigitCovector s (projectiveDigitVector (p := p) t) ≠ 0 := fun h' ↦ h (projective_covector_eval_eq_zero_iff.1 h')
+  have ht := fun h' ↦ h (projective_covector_eval_eq_zero_iff.1 h')
   exact (exists_act_basis_pair_and_dual (j := projectiveDigitVector s) (v := projectiveDigitVector t) (fun h0 ↦ (fun h' ↦ h (projective_covector_eval_eq_zero_iff.1 h').symm) (by simp_all))
     ((projective_covector_is_finite s).smul (inv_ne_zero ht)) (by simp [projective_covector_eval_eq_zero_iff.2 rfl]) (by simp_all)).imp fun _ h ↦ ⟨h.1, h.2.1⟩
 theorem zero_not_mem_shift_range : 0 ∉ Set.range succIndexEmbedding := by simp
@@ -1880,9 +1866,9 @@ theorem shifted_action_fixes_first_vector_step (g : finitaryDigitAutomorphisms p
   (G.vector_equivariant _ _ (digit_basis_vector_ne_zero 0)).trans (congrArg G.F (reindex_finitary_fixes_basis_off_range succIndexEmbedding g zero_not_mem_shift_range))
 theorem shifted_action_fixes_first_dual_step (g : finitaryDigitAutomorphisms p) : a.actOnFiltration2 (reindexFinitaryAutomorphism p succIndexEmbedding g) (G.h 0) = G.h 0 :=
   (G.covector_equivariant _ _ (coordinate_covector_is_finite 0)).trans (congrArg G.H (reindex_finitary_fixes_covector_off_range succIndexEmbedding g zero_not_mem_shift_range))
-theorem is_opposite_basis_filtrations (i : ℕ) : ValuedFiltration.IsOppositeFiltration (G.f i) (G.h i) := G.reversed_directions_are_opposite (coordinate_covector_is_finite i) (by simp)
+theorem is_opposite_basis_filtrations (i : ℕ) : IsOppositeFiltration (G.f i) (G.h i) := G.reversed_directions_are_opposite (coordinate_covector_is_finite i) (by simp)
 theorem shifted_filtrations_opposite_of_eval_ne {v : DigitVector p} {ψ : DigitCovector p} (hψ : IsFiniteNonzeroCovector p ψ) (h : ψ v ≠ 0) :
-    ValuedFiltration.IsOppositeFiltration (G.F (embedDigitVector succIndexEmbedding v)) (G.H (embedDigitCovector succIndexEmbedding ψ)) := G.reversed_directions_are_opposite (hψ.embedDigitCovector succIndexEmbedding) (by simp_all)
+    IsOppositeFiltration (G.F (embedDigitVector succIndexEmbedding v)) (G.H (embedDigitCovector succIndexEmbedding ψ)) := G.reversed_directions_are_opposite (hψ.embedDigitCovector succIndexEmbedding) (by simp_all)
 theorem shifted_vector_filtration_normalize {v : DigitVector p} {ψ : DigitCovector p} (h : ψ v ≠ 0) :
     G.F (embedDigitVector succIndexEmbedding ((ψ v)⁻¹ • v)) = G.F (embedDigitVector succIndexEmbedding v) := by
   rw [map_smul, G.vector_smul_invariant _ _ (inv_ne_zero h)]
@@ -1933,25 +1919,23 @@ variable {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p.Prime]
 theorem inv_prime_pow_ne_zero (j : ℕ) : ((p : ℝ≥0) ^ j)⁻¹ ≠ 0 := by
   simp [(Fact.out : p.Prime).ne_zero]
 /-- Chooses an integral cell approximating an opposite pair at the given prime-power scale, shift, and cutoff. -/
-def primePowerGridCell {n n' : M.F} (h : ValuedFiltration.IsOppositeFiltration n n') (j : ℕ) (θ : ℝ) (ϱ : ℕ) : PolynomialFiltrations.IntegralOppositePair M :=
+def primePowerGridCell {n n' : M.F} (h : IsOppositeFiltration n n') (j : ℕ) (θ : ℝ) (ϱ : ℕ) : IntegralOppositePair M :=
   (exists_common_cell_realization h (inv_prime_pow_ne_zero p j) θ (ϱ * p ^ j)).choose
-def gradedSlice (e : PolynomialFiltrations.IntegralOppositePair M) (m : ℤ) : M.Sub Unit := e.z.step m ⊓ e.z'.step (-m)
+def gradedSlice (e : IntegralOppositePair M) (m : ℤ) : M.Sub Unit := e.z.step m ⊓ e.z'.step (-m)
 /-- A cell is assembled from a family of cells when both filtrations agree with the prescribed component on each graded piece of the splitting cell. -/
-structure IsCellwiseAssembly (e c : PolynomialFiltrations.IntegralOppositePair M) (cs : ℤ → PolynomialFiltrations.IntegralOppositePair M) : Prop where
-  pairwise_split : ValuedFiltration.IsSplitAlongFiltration e.z e.z' c.z ∧ ValuedFiltration.IsSplitAlongFiltration e.z e.z' c.z'
+structure IsCellwiseAssembly (e c : IntegralOppositePair M) (cs : ℤ → IntegralOppositePair M) : Prop where
+  pairwise_split : IsSplitAlongFiltration e.z e.z' c.z ∧ IsSplitAlongFiltration e.z e.z' c.z'
   eq : ∀ m t, c.z.step t ⊓ gradedSlice e m = (cs m).z.step t ⊓ gradedSlice e m ∧
     c.z'.step t ⊓ gradedSlice e m = (cs m).z'.step t ⊓ gradedSlice e m
 /-- Each pair is opposite and both filtrations in the second pair are compatible with the first pair. -/
 structure AreCompatibleOppositePairs (α α' β β' : M.F) : Prop where
-  first_pair_opposite : ValuedFiltration.IsOppositeFiltration α α'
-  second_pair_opposite : ValuedFiltration.IsOppositeFiltration β β'
-  pairwise_split : ValuedFiltration.IsSplitAlongFiltration α α' β ∧ ValuedFiltration.IsSplitAlongFiltration α α' β'
-end
-section
+  first_pair_opposite : IsOppositeFiltration α α'
+  second_pair_opposite : IsOppositeFiltration β β'
+  pairwise_split : IsSplitAlongFiltration α α' β ∧ IsSplitAlongFiltration α α' β'
 variable {M : RankedSubspaceSystem.{0} K} (e : IntegralOppositePair M) {S T : M.Sub Unit}
 
 /-- The integer indices from the negative cell radius through the positive cell radius. -/
-def cellGradeIndices (e : PolynomialFiltrations.IntegralOppositePair M) : Finset ℤ := Finset.Icc (-(e.R : ℤ)) e.R
+def cellGradeIndices (e : IntegralOppositePair M) : Finset ℤ := Icc (-(e.R : ℤ)) e.R
 
 private theorem idempotent_fixes_image {f : M.toSubspaceSystem.admissibleEndomorphismAlgebra} (hf : f * f = f) {x}
     (hx : x ∈ (endomorphismImage f (⊤ : M.Sub Unit)).1) : (fun i ↦ f.1 (x i)) = x := by
@@ -2037,7 +2021,7 @@ theorem eq_inf_grade_sup_inf_complement (hS : IsSplitElement e.z e.z' S) (m : �
   refine le_antisymm ((eq_sup_inf_cell_grades hS).le.trans (Finset.sup_le fun k hk ↦ ?_))
     (sup_le inf_le_left inf_le_left)
   obtain rfl | hIndexEq := eq_or_ne k m
-  exacts [le_sup_left, (inf_le_inf_left S (Finset.le_sup (f := gradedSlice e) (mem_erase.2 ⟨hIndexEq, hk⟩))).trans le_sup_right]
+  exacts [le_sup_left, (inf_le_inf_left S (le_sup (f := gradedSlice e) (mem_erase.2 ⟨hIndexEq, hk⟩))).trans le_sup_right]
 
 theorem cell_grade_compatible_with_pair {c : IntegralOppositePair M} (hc : IsSplitAlongFiltration e.z e.z' c.z ∧ IsSplitAlongFiltration e.z e.z' c.z') (m : ℤ) :
     IsSplitElement c.z c.z' (gradedSlice e m) ∧ IsSplitElement c.z c.z' (cellGradeComplement e m) :=
@@ -2255,7 +2239,7 @@ private theorem cell_order_map_const_eq_of_compatible (h : IsSplitElement c.z c.
     ((cell_specialization_const (det_fin_two_ne_zero _) _ A).trans ((c.smul _).associated_graded_eq_of_compatible (h.smul _)))
 
 theorem CellsAgreeOnSubspace.cellSpecializationOrderMap (h : CellsAgreeOnSubspace A c c') {y : CompletedSubspaceFamily Λ M} (hy : y ≤ constantLift Λ A) :
-    CompletedSubspaceFamily.cellSpecializationOrderMap j s c y = CompletedSubspaceFamily.cellSpecializationOrderMap j s c' y := by
+    cellSpecializationOrderMap j s c y = cellSpecializationOrderMap j s c' y := by
   refine eq_of_valuation_distance_eq_zero (le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_)
     (valuation_distance_nonneg ..))
   obtain ⟨i, 𝔟, hApproximationComparison, tendsto_of_approximation⟩ := exists_near_generator_from_level j y (half_pos hε)
@@ -2328,7 +2312,7 @@ theorem le_clamped_floor_iff {R : ℕ} {x : ℝ} {k : ℤ} :
   rw [clampedFloor, Int.le_floor, le_max_iff, le_min_iff]
 
 theorem clamped_floor_mem_Icc (R : ℕ) (x : ℝ) : clampedFloor R x ∈ Finset.Icc (-(R : ℤ)) R := by
-  refine Finset.mem_Icc.2 ⟨le_clamped_floor_iff.2 (.inl (by simp)), ?_⟩
+  refine mem_Icc.2 ⟨le_clamped_floor_iff.2 (.inl (by simp)), ?_⟩
   rw [clampedFloor, Int.floor_le_iff]
   push_cast
   grind
@@ -2412,6 +2396,7 @@ private def roundingMismatchSet (J i : ℕ) : Set (ℝ × ℝ) :=
 private theorem measurableSet_rounding_mismatch (J i : ℕ) : MeasurableSet (roundingMismatchSet J i) :=
   (measurableSet_eq_fun (Int.measurable_floor.comp (by fun_prop))
     (Int.measurable_floor.comp (by fun_prop))).compl
+open Int in
 private theorem exists_integer_in_mismatch_interval {J i : ℕ} (shift_scale_tendsto_atTop : 0 < J) {q : ℝ × ℝ} (h : q ∈ roundingMismatchSet J i) :
     ∃ k : ℤ, J * q.2 < (J * k - i : ℤ) ∧ ((J * k - i : ℤ) : ℝ) < J * q.2 + 1 := by
   have hJ' : (0 : ℝ) < J := by simp_all
@@ -2420,15 +2405,15 @@ private theorem exists_integer_in_mismatch_interval {J i : ℕ} (shift_scale_ten
     grind
   have g₀ : 0 ≤ (d - ⌊d⌋) / J := by bound
   have g₁ : (d - ⌊d⌋) / J < 1 / J :=
-    div_lt_div_of_pos_right (by linarith [Int.lt_floor_add_one d]) hJ'
+    div_lt_div_of_pos_right (by linarith [lt_floor_add_one d]) hJ'
   set k := ⌊q.1 + (i - ⌊d⌋) / J⌋
-  have hi : (k : ℝ) < q.2 + i / J + 1 / J := by linarith [Int.floor_le (q.1 + (i - ⌊d⌋) / J)]
+  have hi : (k : ℝ) < q.2 + i / J + 1 / J := by linarith [floor_le (q.1 + (i - ⌊d⌋) / J)]
   refine ⟨k, ?_, ?_⟩ <;> push_cast <;>
-    nlinarith [mul_lt_mul_of_pos_left (Int.floor_lt.1 (lt_of_le_of_ne (Int.floor_mono (by linarith)) (Ne.symm h))) hJ', mul_lt_mul_of_pos_left hi hJ', mul_one_div_cancel hJ'.ne', mul_div_cancel₀ (i : ℝ) hJ'.ne']
+    nlinarith [mul_lt_mul_of_pos_left (floor_lt.1 (lt_of_le_of_ne (floor_mono (by linarith)) (Ne.symm h))) hJ', mul_lt_mul_of_pos_left hi hJ', mul_one_div_cancel hJ'.ne', mul_div_cancel₀ (i : ℝ) hJ'.ne']
 private theorem pairwise_disjoint_rounding_mismatch {J : ℕ} :
     Pairwise (Function.onFun Disjoint fun i : Fin J ↦ roundingMismatchSet J i) := by
   intro i i' ne
-  refine Set.disjoint_left.2 fun q h h' ↦ ne ?_
+  refine disjoint_left.2 fun q h h' ↦ ne ?_
   obtain ⟨k, hk, hk'⟩ := exists_integer_in_mismatch_interval i.pos h
   obtain ⟨l, hl, hl'⟩ := exists_integer_in_mismatch_interval i.pos h'
   push_cast at hk hk' hl hl'
@@ -2443,11 +2428,12 @@ private theorem pairwise_disjoint_rounding_mismatch {J : ℕ} :
   · nlinarith
   · omega
   nlinarith
+open Int in
 /-- Outside the rounding mismatch set, the clamped floors agree after applying the stated integer correction. -/
 private theorem clamped_floor_shift_eq_of_no_mismatch {Q ϱ a b : ℝ} {J R R' : ℕ} (hQ : 1 ≤ Q) (hR : (R : ℝ) = ϱ * Q)
     (hR' : (R' : ℝ) = 2 * J * R) (i : Fin J) (ha : |a| ≤ ϱ - 1) (hb : |b| ≤ ϱ - 1)
     (h : (Q * a, Q * -b) ∉ roundingMismatchSet J i) {m : ℤ} (hm : m = clampedFloor R' (Q * J * (a + b) + 0)) :
-    clampedFloor R (Q * a + Int.fract ((((i : ℕ) : ℝ) - m) / J)) + ⌊(((i : ℕ) : ℝ) - m) / J⌋ =
+    clampedFloor R (Q * a + fract ((((i : ℕ) : ℝ) - m) / J)) + ⌊(((i : ℕ) : ℝ) - m) / J⌋ =
       clampedFloor R (Q * -b + (i : ℕ) / J) := by
   have shift_scale_tendsto_atTop : (0 : ℝ) < J := Nat.cast_pos.2 i.pos
   obtain ⟨a₁, a₂⟩ := abs_le.1 ha
@@ -2461,18 +2447,18 @@ private theorem clamped_floor_shift_eq_of_no_mismatch {Q ϱ a b : ℝ} {J R R' :
     constructor <;> nlinarith [mul_nonneg pa.1 shift_scale_tendsto_atTop.le, mul_nonneg pb.1 shift_scale_tendsto_atTop.le,
       mul_nonneg pa.2 shift_scale_tendsto_atTop.le, mul_nonneg pb.2 shift_scale_tendsto_atTop.le]
   set y := (((i : ℕ) : ℝ) - m) / J
-  have y₀ := And.intro (Int.fract_nonneg y) (Int.fract_lt_one y)
+  have y₀ := And.intro (fract_nonneg y) (fract_lt_one y)
   have i₀ := And.intro (by positivity : (0 : ℝ) ≤ ((i : ℕ) : ℝ) / J)
     ((div_lt_one shift_scale_tendsto_atTop).2 (by exact_mod_cast i.2) : ((i : ℕ) : ℝ) / J < 1)
   rw [clamped_floor_eq_floor_of_abs_le (abs_le.2 ⟨by linarith, by linarith⟩),
     clamped_floor_eq_floor_of_abs_le (abs_le.2 ⟨by linarith, by linarith⟩),
-    ← Int.floor_add_intCast, add_assoc, Int.fract_add_floor]
+    ← floor_add_intCast, add_assoc, fract_add_floor]
   simp only [roundingMismatchSet, not_not] at h
   grind
 variable {M : RankedSubspaceSystem.{0} K} {p : ℕ} [Fact p.Prime] {Λ : IsAdmissibleReindexing K}
   {α α' β β' : M.F}
-theorem AreCompatibleOppositePairs.box_opposite_pairs_in_common_flat (H : AreCompatibleOppositePairs α α' β β') : ValuedFiltration.IsOppositeFiltration (α ⊞₂ β) (α' ⊞₂ β') ∧
-    ValuedFiltration.IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') α ∧ ValuedFiltration.IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') α' := by
+theorem AreCompatibleOppositePairs.box_opposite_pairs_in_common_flat (H : AreCompatibleOppositePairs α α' β β') : IsOppositeFiltration (α ⊞₂ β) (α' ⊞₂ β') ∧
+    IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') α ∧ IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') α' := by
   obtain ⟨h1, h2, h3⟩ := H
   obtain ⟨u, v⟩ := h2.parallel_set_reciprocal_of_opposites h1 h3.1 h3.2
   have par := fun z ↦ (h2.is_split_along_iff_pairing_sum_zero z).1
@@ -2531,7 +2517,7 @@ theorem exists_assembled_grid_dist_sum_le (hM : M.totalValuation = 1) (H : AreCo
   have hScaledErrorBudget : A * τ ≤ ε / 12 := by rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
                                                  nlinarith
   obtain ⟨J, shift_scale_tendsto_atTop⟩ := exists_nat_ge (1 / τ ^ 2)
-  have hJ₀ : (0 : ℝ) < J := lt_of_lt_of_le (by positivity) shift_scale_tendsto_atTop
+  have hJ₀ := lt_of_lt_of_le (by positivity) shift_scale_tendsto_atTop
   obtain ⟨cutoffThreshold, hTailBoundEventually⟩ := eventually_atTop.1 ((tendsto_measure_tail_exception_zero (ν := ν) (Φ.profile_measurable ha)
     (Φ.profile_measurable hb)).eventually_le_const (by positivity : 0 < τ ^ 2))
   refine ⟨cutoffThreshold, J, Nat.cast_pos.1 hJ₀, fun ϱ hShiftNonneg j ↦ ?_⟩
@@ -2604,7 +2590,7 @@ theorem reduction_inf_cell_grade {e : IntegralOppositePair M} {e' : IntegralOppo
     rw [hz, hz']
     exact le_inf (g inf_le_left) ((g inf_le_right).trans (g.map_inf_le _ _))
   have hr : cellGradeIndices e' = cellGradeIndices e := by grind [cellGradeIndices]
-  exact (ContinuousValuedLattice.eq_of_le_of_val_le (le m)
+  exact (eq_of_le_of_val_le (le m)
     ((sum_eq_sum_iff_of_le fun m _ ↦ ContinuousValuedLattice.val_le_val_of_le (le m)).1 (by
     rw [← hr, ← val_eq_sum_val_inf_cell_grades hS', hr, show val (d.gradedTarget Unit S) = val S from d.preserves_subspace_rank Unit S,
       val_eq_sum_val_inf_cell_grades hS]
@@ -2625,41 +2611,42 @@ theorem sum_inner_eq_of_grade_permutations {ι : Type} [Fintype ι] {e : Integra
   rw [← integral_finsetSum _ fun i _ ↦ integrable_centered_weighted_tail _ _,
     ← integral_finsetSum _ fun i _ ↦ integrable_centered_weighted_tail _ _]
   simp_all
+open Int in
 private theorem exists_finitary_perm_agrees_on_prefix {J : ℕ} (shift_scale_tendsto_atTop : 0 < J) (m : ℤ) :
     ∃ σ : Fin J → Fin J, Function.Bijective σ ∧
-    ∀ i : Fin J, Int.fract ((((i : ℕ) : ℝ) - m) / J) = ((σ i : ℕ) : ℝ) / J := by
+    ∀ i : Fin J, fract ((((i : ℕ) : ℝ) - m) / J) = ((σ i : ℕ) : ℝ) / J := by
   have hJ' : (0 : ℤ) < J := by simp_all
   have r : ∀ i : Fin J, 0 ≤ (((i : ℕ) : ℤ) - m) % J ∧ (((i : ℕ) : ℤ) - m) % J < J :=
-    fun i ↦ ⟨Int.emod_nonneg _ hJ'.ne', Int.emod_lt_of_pos _ hJ'⟩
+    fun i ↦ ⟨emod_nonneg _ hJ'.ne', emod_lt_of_pos _ hJ'⟩
   refine ⟨fun i ↦ ⟨((((i : ℕ) : ℤ) - m) % J).toNat, by simp_all⟩,
     Finite.injective_iff_bijective.1 fun i i' e ↦ Fin.ext ?_, fun i ↦ ?_⟩
-  · have e' : Int.ModEq J (((i : ℕ) : ℤ) - m) (((i' : ℕ) : ℤ) - m) := by
+  · have e' : ModEq J (((i : ℕ) : ℤ) - m) (((i' : ℕ) : ℤ) - m) := by
       simp at e
-      rw [Int.ModEq, ← Int.toNat_of_nonneg (r i).1, ← Int.toNat_of_nonneg (r i').1, e]
+      rw [ModEq, ← toNat_of_nonneg (r i).1, ← toNat_of_nonneg (r i').1, e]
     have := e'.add_right m
-    rw [sub_add_cancel, sub_add_cancel, Int.ModEq, Int.emod_eq_of_lt (by omega) (by omega),
-      Int.emod_eq_of_lt (by omega) (by omega)] at this
+    rw [sub_add_cancel, sub_add_cancel, ModEq, emod_eq_of_lt (by omega) (by omega),
+      emod_eq_of_lt (by omega) (by omega)] at this
     simp_all
   · rw [show ((i : ℕ) : ℝ) - m = ((((i : ℕ) : ℤ) - m : ℤ) : ℝ) by simp,
-      Int.fract_div_intCast_eq_div_intCast_mod]
+      fract_div_intCast_eq_div_intCast_mod]
     congr 1
-    exact_mod_cast (Int.toNat_of_nonneg (r i).1).symm
+    exact_mod_cast (toNat_of_nonneg (r i).1).symm
 variable {p : ℕ} [Fact p.Prime]
 variable {n n' : M.F} (h : IsOppositeFiltration n n') (j : ℕ) (θ : ℝ) (ϱ : ℕ)
 theorem prime_power_grid_cell_forward_eq :
     (primePowerGridCell p h j θ ϱ).z = truncateToIntegralFiltration (ϱ * p ^ j) ((((p : ℝ≥0) ^ j) • n).translateLevels θ) :=
   (is_prime_power_grid_cell p h j θ ϱ).z
-theorem compatible_with_prime_grid_of_pair {x} (hx : ValuedFiltration.IsSplitAlongFiltration n n' x) :
-    ValuedFiltration.IsSplitAlongFiltration (primePowerGridCell p h j θ ϱ).z (primePowerGridCell p h j θ ϱ).z' x :=
+theorem compatible_with_prime_grid_of_pair {x} (hx : IsSplitAlongFiltration n n' x) :
+    IsSplitAlongFiltration (primePowerGridCell p h j θ ϱ).z (primePowerGridCell p h j θ ϱ).z' x :=
   (is_prime_power_grid_cell p h j θ ϱ).pairwise_split hx
-theorem prime_grid_directions_compatible : ValuedFiltration.IsSplitAlongFiltration n n' (primePowerGridCell p h j θ ϱ).z ∧ ValuedFiltration.IsSplitAlongFiltration n n' (primePowerGridCell p h j θ ϱ).z' :=
+theorem prime_grid_directions_compatible : IsSplitAlongFiltration n n' (primePowerGridCell p h j θ ϱ).z ∧ IsSplitAlongFiltration n n' (primePowerGridCell p h j θ ϱ).z' :=
   (is_prime_power_grid_cell p h j θ ϱ).pairCompatibility
-theorem prime_grid_compatible_with_common_pair {u u'} (hu : ValuedFiltration.IsOppositeFiltration u u') (h₁ : ValuedFiltration.IsSplitAlongFiltration u u' n)
-    (h₂ : ValuedFiltration.IsSplitAlongFiltration u u' n') :
-    ValuedFiltration.IsSplitAlongFiltration u u' (primePowerGridCell p h j θ ϱ).z ∧ ValuedFiltration.IsSplitAlongFiltration u u' (primePowerGridCell p h j θ ϱ).z' :=
+theorem prime_grid_compatible_with_common_pair {u u'} (hu : IsOppositeFiltration u u') (h₁ : IsSplitAlongFiltration u u' n)
+    (h₂ : IsSplitAlongFiltration u u' n') :
+    IsSplitAlongFiltration u u' (primePowerGridCell p h j θ ϱ).z ∧ IsSplitAlongFiltration u u' (primePowerGridCell p h j θ ϱ).z' :=
   (is_prime_power_grid_cell p h j θ ϱ).grid_cell_compatible_with_common_pair hu h₁ h₂
 theorem prime_power_grid_cell_hom (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A)
     (h' : IsOppositeFiltration (mapFiltration φ hφ n) (mapFiltration φ hφ n')) :
     (primePowerGridCell p h' j θ ϱ).z = mapFiltration φ hφ (primePowerGridCell p h j θ ϱ).z ∧
       (primePowerGridCell p h' j θ ϱ).z' = mapFiltration φ hφ (primePowerGridCell p h j θ ϱ).z' := by
@@ -2677,17 +2664,17 @@ theorem dist_rescaled_prime_grid_le (hM : M.totalValuation = 1) (hθ : θ ∈ Se
     ((abs_of_nonneg hθ.1).trans_le hθ.2.le) (ϱ := ϱ) (by linarith)
 /-- A uniform step distance bound controls the filtration distance up to the two truncation errors. -/
 theorem dist_le_truncation_add_sqrt_step_dist (hTotalValuationOne : M.totalValuation = 1) {x y : M.F} {η : ℝ}
-    (hxy : ∀ t, ContinuousValuedLattice.valuationDistance (x.step t) (y.step t) ≤ η)
+    (hxy : ∀ t, valuationDistance (x.step t) (y.step t) ≤ η)
     (A : ℝ≥0) : dist x y ≤ dist x (x.truncateRange A) + dist y (y.truncateRange A) + 2 * A * √η :=
   dist_le_truncation_add_step_error hxy A
 variable [Infinite K] [CharP K p] [PerfectRing K p]
 variable {α α' β β' : M.F}
 /-- Compatible assembled cells approximate the target specializations on average, with a bounded rounded convolution as the splitting filtration. -/
-theorem exists_prime_grid_assembly_approx (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : ValuedFiltration.IsOppositeFiltration β' β)
-    (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, ValuedFiltration.IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K) {ε : ℝ}
+theorem exists_prime_grid_assembly_approx (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : IsOppositeFiltration β' β)
+    (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ cutoffThreshold J : ℕ, 0 < J ∧ ∀ ϱ ≥ cutoffThreshold, ∀ j, ∃ (e : PolynomialFiltrations.IntegralOppositePair M) (c : Fin J → PolynomialFiltrations.IntegralOppositePair M),
-      (∀ S, ValuedFiltration.IsSplitElement (α ⊞₂ β) (α' ⊞₂ β') S → ValuedFiltration.IsSplitElement e.z e.z' S) ∧
+    ∃ cutoffThreshold J : ℕ, 0 < J ∧ ∀ ϱ ≥ cutoffThreshold, ∀ j, ∃ (e : IntegralOppositePair M) (c : Fin J → IntegralOppositePair M),
+      (∀ S, IsSplitElement (α ⊞₂ β) (α' ⊞₂ β') S → IsSplitElement e.z e.z' S) ∧
       (∃ (κ : ℝ≥0) (R : ℕ), e.z = truncateToIntegralFiltration R (κ • (α ⊞₂ β))) ∧
       (∀ i, IsCellwiseAssembly e (c i) fun m ↦ primePowerGridCell p H.first_pair_opposite j (Int.fract ((((i : ℕ) : ℝ) - m) / J)) ϱ) ∧
       ∑ i, dist (ξ.gradedJetEvaluation j s (c i)) (ξ.gradedJetEvaluation j s (primePowerGridCell p hβ j ((i : ℕ) / J) ϱ)) ≤ J * ε := by
@@ -2695,10 +2682,10 @@ theorem exists_prime_grid_assembly_approx (hM : M.totalValuation = 1) (H : AreCo
   exact ⟨cutoffThreshold, J, shift_scale_tendsto_atTop, fun ϱ hShiftNonneg j ↦ let ⟨e, c, κ, R, _, he, hc, tendsto_of_approximation⟩ := main ϱ hShiftNonneg j
     ⟨e, c, he.preserves_compatible_subspaces, ⟨κ, R, by rw [he.z, translate_levels_zero]⟩, hc, tendsto_of_approximation⟩⟩
 /-- At every level and sufficiently large cutoff, shifts can be chosen so the reduced pairing for the second pair is bounded by the first plus tolerance. -/
-theorem exists_shifts_pairing_comparison (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : ValuedFiltration.IsOppositeFiltration β' β)
-    (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, ValuedFiltration.IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K)
-    (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) (hd : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 (α ⊞₂ β)) (d.actOnFiltration2 (α' ⊞₂ β'))) (z : N.F)
-    (hz : ValuedFiltration.IsSplitAlongFiltration (d.actOnFiltration2 (α ⊞₂ β)) (d.actOnFiltration2 (α' ⊞₂ β')) z) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_shifts_pairing_comparison (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : IsOppositeFiltration β' β)
+    (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K)
+    (d : RankPreservingSubspaceMorphism M N) (hd : IsOppositeFiltration (d.actOnFiltration2 (α ⊞₂ β)) (d.actOnFiltration2 (α' ⊞₂ β'))) (z : N.F)
+    (hz : IsSplitAlongFiltration (d.actOnFiltration2 (α ⊞₂ β)) (d.actOnFiltration2 (α' ⊞₂ β')) z) {ε : ℝ} (hε : 0 < ε) :
     ∃ cutoffThreshold : ℕ, ∀ ϱ ≥ cutoffThreshold, ∀ j, ∃ θ ∈ Set.Ico (0 : ℝ) 1, ∃ θ' ∈ Set.Ico (0 : ℝ) 1,
       conePairing (d.actOnFiltration2 (ξ.gradedJetEvaluation j s (primePowerGridCell p hβ j θ' ϱ))) z - ε ≤
         conePairing (d.actOnFiltration2 (ξ.gradedJetEvaluation j s (primePowerGridCell p H.first_pair_opposite j θ ϱ))) z := by
@@ -2757,7 +2744,7 @@ open scoped ENNReal
 variable {M : RankedSubspaceSystem.{0} K}
 
 /-- The triples of natural exponents with the prescribed total degree. -/
-abbrev TernaryDegreeIndices (n : ℕ) : Type := ↥(Finset.piAntidiag (Finset.univ : Finset (Fin 3)) n)
+abbrev TernaryDegreeIndices (n : ℕ) : Type := ↥(piAntidiag (univ : Finset (Fin 3)) n)
 /-- The coefficient matrix of the substitution by a three by three matrix on homogeneous ternary polynomials. -/
 def ternarySymPowerMatrix (g : Matrix (Fin 3) (Fin 3) K) (n : ℕ) : Matrix (TernaryDegreeIndices n) (TernaryDegreeIndices n) K := fun m m' ↦
   (∏ r, (∑ i, MvPolynomial.C (g r i) * MvPolynomial.X i) ^ m'.1 r : MvPolynomial (Fin 3) K).coeff
@@ -2775,7 +2762,7 @@ variable (p : ℕ) [Fact p.Prime] [Algebra (ZMod p) K]
 def planeIncidenceMatrix (j : OnePoint (ZMod p)) (a : ZMod p) : Matrix (Fin 3) (Fin 3) K :=
   j.elim !![algebraMap _ K a, 0, 1; 1, 0, 0; 0, 1, 0] fun s ↦ !![algebraMap _ K a, 1, algebraMap _ K s; 1, 0, 0; 0, 0, 1]
 /-- The finite set of projective points in the image of the prime-field embedding. -/
-def primeFieldProjectivePoints (K : Type) [Field K] [Algebra (ZMod p) K] : Finset (OnePoint K) := Finset.univ.map (primePointEmbedding p)
+def primeFieldProjectivePoints (K : Type) [Field K] [Algebra (ZMod p) K] : Finset (OnePoint K) := univ.map (primePointEmbedding p)
 /-- Assigns a test filtration to each projective point using a chosen inverse of the prime-field point embedding. -/
 def extendPrimeFieldTests (y : OnePoint (ZMod p) → M.F) : OnePoint K → M.F := fun v ↦ y (Function.invFun (primePointEmbedding p) v)
 end
@@ -2790,7 +2777,7 @@ def shiftedLineRepresentative (v : DigitVector p) : OnePoint (ZMod p) → DigitV
 open Classical in
 /-- Constructs the objective support for the full prime-field projective line. -/
 def primeFieldFiltrationSupport (z : OnePoint (ZMod p) → M.F) : FrobeniusFamilyFiltration p M :=
-  complexPlaceFourierKernel p (Finset.univ.map (primePointEmbedding p)) fun v ↦ z (Function.invFun (primePointEmbedding p) v)
+  complexPlaceFourierKernel p (univ.map (primePointEmbedding p)) fun v ↦ z (Function.invFun (primePointEmbedding p) v)
 /-- Specializes the support of the shifted projective line in the chosen prime-power grid cell. -/
 def ProjectiveDigitRealization.specializedShiftedLineSupport (X : ProjectiveDigitRealization a) (j : ℕ) (θ : ℝ) (ϱ : ℕ) (v : DigitVector p) : M.F :=
   (primeFieldFiltrationSupport fun s ↦ X.F (shiftedLineRepresentative v s)).gradedJetEvaluation j (0 : K) (primePowerGridCell p X.opposite_pairs j θ ϱ)
@@ -2819,7 +2806,7 @@ end NodeProfiles
 
 variable (z z' : OnePoint (ZMod p) → M.F)
 theorem eval_prime_field_support_eq_section (t : OnePoint K) : (primeFieldFiltrationSupport z).evaluationFiber t = primeFieldSection z t := eval_projective_support_eq_section p _ _ t
-theorem prime_field_support_is_objective_support : CompletedFamilyFiltration.IsDegreeRealizingFiltration (primeFieldProjectivePoints p K) (extendPrimeFieldTests p z) (primeFieldFiltrationSupport z) := projective_limit_is_objective_support p _ _
+theorem prime_field_support_is_objective_support : IsDegreeRealizingFiltration (primeFieldProjectivePoints p K) (extendPrimeFieldTests p z) (primeFieldFiltrationSupport z) := projective_limit_is_objective_support p _ _
 theorem norm_prime_field_support_eq_section : radialNorm (primeFieldFiltrationSupport z) = primeFieldSectionNorm z := norm_projective_support_eq_section_norm p _ _ OnePoint.infty
 theorem dist_prime_field_support_le_sum_dist : dist (primeFieldFiltrationSupport z) (primeFieldFiltrationSupport z') ≤ ∑ s, dist (z s) (z' s) := by
   simpa only [sum_prime_field_image_eq, extend_prime_field_tests_apply] using (prime_field_support_is_objective_support z).dist_le_of_near_minimizers (prime_field_support_is_objective_support z')
@@ -2842,13 +2829,13 @@ theorem sum_inner_le_prime_support_inner (y : M.F) : ∑ s, conePairing (z s) y 
   simp [extend_prime_field_tests_apply] at h
   exact h.trans_eq (cone_pairing_comm _ _)
 theorem prime_field_support_hom (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A) :
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) :
     primeFieldFiltrationSupport (fun s ↦ mapFiltration φ hφ (z s)) = (primeFieldFiltrationSupport z).hom φ hφ :=
   projective_support_hom p _ _ φ hφ
 theorem prime_field_support_gl [DecidableEq K] (γ : GL (Fin 2) (ZMod p)) :
     primeFieldFiltrationSupport (fun s ↦ z (γ • s)) = (primeFieldFiltrationSupport z).changeProjectiveCoordinates (γ.map (algebraMap (ZMod p) K)) := by
   classical
-  refine CompletedFamilyFiltration.completed_filtration_ext_eval _ _ fun t ↦ ?_
+  refine completed_filtration_ext_eval _ _ fun t ↦ ?_
   rw [CompletedFamilyFiltration.change_coordinates_evaluation_fiber, eval_prime_field_support_eq_section, eval_prime_field_support_eq_section]
   set γ' := γ.map (algebraMap (ZMod p) K)
   have hinv : ∀ u, γ'⁻¹ • primePointEmbedding (K := K) p u = primePointEmbedding p (γ⁻¹ • u) := fun u ↦ by rw [prime_field_point_map_gl_smul, map_inv]
@@ -2865,7 +2852,7 @@ theorem prime_field_support_box_common_shift {n n' : M.F} (hn : IsOppositeFiltra
     (forall_prime_field_projective_points fun s ↦ by aesop) (fun _ ↦ t)
   simp [card_prime_field_projective_points] at h
   simpa
-theorem prime_field_section_box_common_shift {n n' : M.F} (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ s, ValuedFiltration.IsSplitAlongFiltration n n' (z s)) (t : ℝ≥0)
+theorem prime_field_section_box_common_shift {n n' : M.F} (hn : IsOppositeFiltration n n') (hk : ∀ s, IsSplitAlongFiltration n n' (z s)) (t : ℝ≥0)
     (v : OnePoint K) :
     primeFieldSection (fun s ↦ z s ⊞₂ t • n) v = primeFieldSection z v ⊞₂ ((p + 1) * t) • n := by
   have h := projective_conv_box_smul_common p (primeFieldProjectivePoints p K) (extendPrimeFieldTests p z) v hn
@@ -2875,25 +2862,25 @@ theorem prime_field_section_box_common_shift {n n' : M.F} (hn : ValuedFiltration
 theorem projective_line_norm_gl (γ : GL (Fin 2) (ZMod p)) : primeFieldSectionNorm (fun s ↦ z (γ • s)) = primeFieldSectionNorm z :=
   DigitFiltrations.projective_line_norm_gl γ z
 theorem prime_field_section_norm_map (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A) :
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) :
     primeFieldSectionNorm (fun s ↦ mapFiltration φ hφ (z s)) = primeFieldSectionNorm z :=
   projective_line_norm_hom φ hφ z
 
 omit [Infinite K] in
-theorem cell_retract_compatible_eq_self (c : IntegralOppositePair M) {y : M.F} (h : ValuedFiltration.IsSplitAlongFiltration c.z c.z' y) : c.inducedRankedMorphism.actOnFiltration2 y = y :=
+theorem cell_retract_compatible_eq_self (c : IntegralOppositePair M) {y : M.F} (h : IsSplitAlongFiltration c.z c.z' y) : c.inducedRankedMorphism.actOnFiltration2 y = y :=
   eq_of_step_eq_on_dense dense_univ fun a _ ↦ c.associated_graded_eq_of_compatible (h a)
 omit [Infinite K] in
 theorem cell_retraction_map_compatible (c : IntegralOppositePair M) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A) :
-    ∃ c' : IntegralOppositePair N, c'.z = RankedSubspaceSystem.mapFiltration φ hφ c.z ∧ c'.z' = RankedSubspaceSystem.mapFiltration φ hφ c.z' := by
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) :
+    ∃ c' : IntegralOppositePair N, c'.z = mapFiltration φ hφ c.z ∧ c'.z' = mapFiltration φ hφ c.z' := by
   obtain ⟨h₁, h₂, h₃⟩ := c.int
   refine ⟨⟨mapFiltration φ hφ c.z, mapFiltration φ hφ c.z', c.R, RankedSubspaceSystem.opposite_map_filtration φ hφ c.opposite_pairs,
-    fun a ↦ ?_, ?_, ?_⟩, rfl, rfl⟩ <;> simp only [RankedSubspaceSystem.map_filtration_step, h₂, h₃, SubspaceSystem.Hom.subspace_hom_app_top, SubspaceSystem.Hom.subspace_hom_app_bot]
+    fun a ↦ ?_, ?_, ?_⟩, rfl, rfl⟩ <;> simp only [map_filtration_step, h₂, h₃, SubspaceSystem.Hom.subspace_hom_app_top, SubspaceSystem.Hom.subspace_hom_app_bot]
   simp_all
 theorem cell_retraction_image_eq_of_compatible (c : IntegralOppositePair M) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A) (c' : IntegralOppositePair N)
-    (hz : c'.z = RankedSubspaceSystem.mapFiltration φ hφ c.z) (hz' : c'.z' = RankedSubspaceSystem.mapFiltration φ hφ c.z') (y : M.F) :
-    RankedSubspaceSystem.mapFiltration φ hφ (c.inducedRankedMorphism.actOnFiltration2 y) = c'.inducedRankedMorphism.actOnFiltration2 (RankedSubspaceSystem.mapFiltration φ hφ y) := by
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) (c' : IntegralOppositePair N)
+    (hz : c'.z = mapFiltration φ hφ c.z) (hz' : c'.z' = mapFiltration φ hφ c.z') (y : M.F) :
+    mapFiltration φ hφ (c.inducedRankedMorphism.actOnFiltration2 y) = c'.inducedRankedMorphism.actOnFiltration2 (mapFiltration φ hφ y) := by
   have e : (constantLift (IsAdmissibleReindexing.trivialObject K) y).hom φ hφ = constantLift _ (mapFiltration φ hφ y) :=
     rfl
   have h := cell_specialization_hom (constantLift (IsAdmissibleReindexing.trivialObject K) y) 0 OnePoint.infty c φ hφ c' hz hz'
@@ -2905,7 +2892,7 @@ theorem specialize_prime_field_support_gl (γ : GL (Fin 2) (ZMod p)) (u : OnePoi
   classical
   rw [prime_field_support_gl, CompletedFamilyFiltration.cell_specialization_gl_equivariant, prime_field_point_map_gl_smul]
 theorem specialized_prime_field_support_hom (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A)
     (c' : IntegralOppositePair N) (hz : c'.z = mapFiltration φ hφ c.z) (hz' : c'.z' = mapFiltration φ hφ c.z') :
     mapFiltration φ hφ ((primeFieldFiltrationSupport z).gradedJetEvaluation j s c) =
       (primeFieldFiltrationSupport fun s ↦ mapFiltration φ hφ (z s)).gradedJetEvaluation j s c' := by
@@ -2920,15 +2907,15 @@ theorem inner_const_le_specialization_inner (ξ : FrobeniusFamilyFiltration p M)
     conePairing ξ (constantLift _ y) ≤ conePairing (ξ.gradedJetEvaluation j s c) y := by
   simpa only [cell_specialization_const_filtration, cell_retract_compatible_eq_self c hy] using inner_le_cell_specialization_inner ξ (constantLift _ y) j s c
 /-- Against a cell-compatible test, the specialized support pairs at least as strongly as the sum of the original projective tests. -/
-theorem sum_inner_le_specialized_support_inner {y : M.F} (hy : ValuedFiltration.IsSplitAlongFiltration c.z c.z' y) :
+theorem sum_inner_le_specialized_support_inner {y : M.F} (hy : IsSplitAlongFiltration c.z c.z' y) :
     ∑ s, conePairing (z s) y ≤ conePairing ((primeFieldFiltrationSupport z).gradedJetEvaluation j s c) y :=
   (sum_inner_le_prime_support_inner z y).trans (inner_const_le_specialization_inner j s (primeFieldFiltrationSupport z) hy)
 variable {z} {n n' : M.F}
 /-- The specialized support and the support paired with a constant filtration both realize the sum of pairings in a common compatible direction. -/
-theorem specialized_support_pairing_common (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ s, ValuedFiltration.IsSplitAlongFiltration n n' (z s))
-    (h₁ : ValuedFiltration.IsSplitAlongFiltration c.z c.z' n) (h₂ : ValuedFiltration.IsSplitAlongFiltration c.z c.z' n') :
+theorem specialized_support_pairing_common (hn : IsOppositeFiltration n n') (hk : ∀ s, IsSplitAlongFiltration n n' (z s))
+    (h₁ : IsSplitAlongFiltration c.z c.z' n) (h₂ : IsSplitAlongFiltration c.z c.z' n') :
     conePairing ((primeFieldFiltrationSupport z).gradedJetEvaluation j s c) n = ∑ s, conePairing (z s) n ∧
-      conePairing (primeFieldFiltrationSupport z) (CompletedFamilyFiltration.constantLift _ n) = ∑ s, conePairing (z s) n ∧ FlatLocus n n' ((primeFieldFiltrationSupport z).gradedJetEvaluation j s c) := by
+      conePairing (primeFieldFiltrationSupport z) (constantLift _ n) = ∑ s, conePairing (z s) n ∧ FlatLocus n n' ((primeFieldFiltrationSupport z).gradedJetEvaluation j s c) := by
   have : ∑ s, conePairing (z s) n + ∑ s, conePairing (z s) n' = 0 := sum_add_distrib.symm.trans (sum_eq_zero fun u _ ↦ (hn.is_split_along_iff_pairing_sum_zero (z u)).1 (hk u))
   have := sum_inner_le_specialized_support_inner z j s h₂
   have := hn.pairing_opposite_add_nonpos ((primeFieldFiltrationSupport z).gradedJetEvaluation j s c)
@@ -2936,8 +2923,8 @@ theorem specialized_support_pairing_common (hn : ValuedFiltration.IsOppositeFilt
   have := sum_inner_le_prime_support_inner z n
   grind [FlatLocus]
 /-- Convolving with a common compatible direction before specialization is cancelled by adding the corresponding multiple of its opposite afterward. -/
-theorem specialized_support_shift_cancel (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ s, ValuedFiltration.IsSplitAlongFiltration n n' (z s))
-    (h₁ : ValuedFiltration.IsSplitAlongFiltration c.z c.z' n) (h₂ : ValuedFiltration.IsSplitAlongFiltration c.z c.z' n') (t : ℝ≥0) :
+theorem specialized_support_shift_cancel (hn : IsOppositeFiltration n n') (hk : ∀ s, IsSplitAlongFiltration n n' (z s))
+    (h₁ : IsSplitAlongFiltration c.z c.z' n) (h₂ : IsSplitAlongFiltration c.z c.z' n') (t : ℝ≥0) :
     (primeFieldFiltrationSupport fun s ↦ z s ⊞₂ t • n).gradedJetEvaluation j s c ⊞₂ ((p + 1) * t) • n' =
       (primeFieldFiltrationSupport z).gradedJetEvaluation j s c := by
   obtain ⟨e₁, e₂, embedTransportSlot⟩ := specialized_support_pairing_common j s hn hk h₁ h₂
@@ -2983,11 +2970,11 @@ def ConstraintTerm (η : ℝ) (Y : ProjectiveDigitRealization a) : Prop :=
     2 * ((p + 1) * radialNorm (Y.f 0 ⊞₂ X.h 0)) ^ 2 + η * (1 + radialNorm (Y.f 0 ⊞₂ X.h 0)) ^ 2
 def IsEndomorphismStable (η : ℝ) : Prop :=
   ∀ (N : RankedSubspaceSystem.{0} K) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (h : ∀ ι [Fintype ι] (A : M.Sub ι), RankedSubspaceSystem.subspaceRank (M := N) (φ.app ι A) = RankedSubspaceSystem.subspaceRank A) (n n' : N.F),
-    ValuedFiltration.IsOppositeFiltration n n' →
-    (∀ x, ValuedFiltration.IsSplitAlongFiltration n n' (RankedSubspaceSystem.mapFiltration φ (h Unit) x)) →
-    ∑ s, conePairing (RankedSubspaceSystem.mapFiltration φ (h Unit) (X.F (projectiveDigitVector s))) n - η * radialNorm n ≤
-      conePairing (RankedSubspaceSystem.mapFiltration φ (h Unit) Φ.H₀) n
+    (h : ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (M := N) (φ.app ι A) = subspaceRank A) (n n' : N.F),
+    IsOppositeFiltration n n' →
+    (∀ x, IsSplitAlongFiltration n n' (mapFiltration φ (h Unit) x)) →
+    ∑ s, conePairing (mapFiltration φ (h Unit) (X.F (projectiveDigitVector s))) n - η * radialNorm n ≤
+      conePairing (mapFiltration φ (h Unit) Φ.H₀) n
 theorem is_convergent_basis_average : IsSwapInvariantSequence fun n ↦ Φ.H (e p n) := fun i j ↦
   ⟨a.actOnFiltration2 (reindexFinitaryAutomorphism p succIndexEmbedding (finitaryBasisSwap p i j)), isometry_rank_hom_filtration_map _ _, map_filtration_smul _ _, fun n ↦
     (Φ.covector_equivariant _ _ (digit_basis_vector_ne_zero n)).trans (congrArg Φ.H (finitary_permutation_apply_basis _ _ n))⟩
@@ -3059,10 +3046,6 @@ end Shukta.DigitFiltrations
 end
 end
 end
-end
-
-section
-section
 @[expose] public section
 
 open Filter Topology MeasureTheory
@@ -3471,18 +3454,19 @@ theorem le_of_mixed_line_pairing_le (h : AreCompatibleRealizations X Z) (hN : mi
 
 variable [IsAlgClosed K] (hM : M.totalValuation = 1)
 include hM
+open Fact in
 theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P ∧ Le P ((p : ℝ≥0) • X) := by
   let L := (p : ℝ≥0)⁻¹ • P
   have hP : (p : ℝ≥0) • L = P := by
     change (p : ℝ≥0) • ((p : ℝ≥0)⁻¹ • P) = P
-    rw [digit_realization_smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero), digit_realization_one_smul]
+    rw [digit_realization_smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 (out : p.Prime).ne_zero), digit_realization_one_smul]
   have hc : AreCompatibleRealizations L X := by simpa [digit_realization_one_smul, L] using h.compat.symm.smul _ 1
   have hx v (hv : v ∈ primeFieldProjectivePoints p K) := norm_extended_line_eq_infty X v hv
   have h0 := embedded_direction_mem_prime_grid (K := K) (p := p) (0 : ZMod p)
   have hi := embedded_direction_mem_prime_grid (K := K) (p := p) OnePoint.infty
   have h1 := embedded_direction_mem_prime_grid (K := K) (p := p) (1 : ZMod p)
   have hne := (primePointEmbedding (K := K) p).injective.ne onePoint_zero_ne_infty
-  have hp : (2 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).two_le
+  have hp : (2 : ℝ) ≤ p := by exact_mod_cast (out : p.Prime).two_le
   have hscale : ((p : ℝ≥0) + 1) * (2 / ((p : ℝ≥0) + 1)) = 2 := mul_div_cancel₀ _ (by positivity)
   obtain ⟨φ, hφ⟩ := exists_common_slope_witness_of_norm (Finset.card_pos.2 ⟨_, hi⟩)
     (z₀ := fun v ↦ (2 / ((p : ℝ≥0) + 1)) • indexedStep P v) (x := indexedStep X)
@@ -3499,12 +3483,12 @@ theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P 
     have key := (hφ.eventually_le_rank_bound hw (norm_extended_line_eq_infty P)
       (fun v hv ↦ by rw [hx v hv]) (inner_prod_extended_lines_eq_half h.compat.symm) h0 hi h1 hne).2
       (by rw [coe_card_mapped_prime_field_points]; push_cast; field_simp)
-      (by rw [div_lt_one (by positivity)]; exact_mod_cast (Fact.out : p.Prime).two_le.trans_lt (lt_add_one p))
+      (by rw [div_lt_one (by positivity)]; exact_mod_cast (out : p.Prime).two_le.trans_lt (lt_add_one p))
     simp only [indexedStep, invFun_prime_field_point_apply] at key
     unfold mixedLinePairing
     rw [midpoint_norm_sq] at key
     linarith [cone_pairing_self (X.f 0)]
-  have hLP : L.IsSharpStar := (is_sharp_star_prime_smul_iff hM).1 (hP.symm ▸ h.conv_triple_eq_self)
+  have hLP := (is_sharp_star_prime_smul_iff hM).1 (hP.symm ▸ h.conv_triple_eq_self)
   obtain ⟨w, hw⟩ := exists_extremizer_of_support_bound hLP
   rw [← hP] at hφ
   simp [projective_point_filtration_smul, ← mul_smul] at hφ
@@ -3512,7 +3496,7 @@ theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P 
     (fun v hv ↦ by rw [hx v hv]) (inner_prod_extended_lines_eq_half hc) h0 hi h1 hne).1
     (by rw [coe_card_mapped_prime_field_points]; push_cast; grind)
     (by rw [div_mul_eq_mul_div, one_lt_div (by positivity)]; linarith)
-  have hLX : Le L X := le_of_mixed_line_pairing_le hc (by
+  have hLX := le_of_mixed_line_pairing_le hc (by
     simp only [indexedStep, invFun_prime_field_point_apply] at key
     unfold mixedLinePairing
     rw [midpoint_norm_sq, show basisVectorPairing L X = basisVectorPairing X L from cone_pairing_comm _ _] at key
@@ -3522,7 +3506,6 @@ theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P 
 end ProjectiveDigitRealization
 
 end Shukta.DigitFiltrations
-end
 end
 end
 end
