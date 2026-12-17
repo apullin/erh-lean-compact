@@ -104,20 +104,6 @@ def universalFiltrationStep (fieldConstant : Option terminalInputIndex → Exter
   Sum.elim (fun a ↦ Sum.elim (fun k ↦ cond a.1 (c (a.2.1.1, .inr (a.2.1.2, k.map id .inl))) 0)
     a.2.2) fun a ↦ Sum.elim (Sum.elim (fieldConstant (some a.1)) 0) a.2
 
-lemma encoded_slot_key_eq_decoded_status {fieldConstant : Option terminalInputIndex → ExternalTagCodeIndex → F} {edgeSlotLabel : Option AuxiliaryTagIndex → AuxiliaryTagCodeIndex → F} (h0 : fieldConstant none = 0)
-    (hReindexedWeightCondition : edgeSlotLabel none = 0) (fixedEntries : ValuationRowIndex → fixedEntryIndex → F) (tg : ValuationRowIndex → SourceSlotIndex → Option (terminalInputIndex ⊕ AuxiliaryTagIndex × Bool))
-    (a : TaggedPayloadCoordinate (ValuationRowIndex × SourceSlotIndex) terminalInputIndex l) :
-    universalFiltrationStep fieldConstant (encodedBucketBit fieldConstant edgeSlotLabel fixedEntries tg) a = decodeStatus fieldConstant edgeSlotLabel (name (eraseAuxiliarySide tg) a) := by
-  rcases a with ⟨_ | _, ⟨j, s⟩, p⟩ | ⟨o, p⟩ <;> ext ((k | k) | k) <;>
-    simp [universalFiltrationStep, encodedBucketBit, decodeStatus, name, eraseAuxiliarySide, *] <;>
-    rcases tg j s with _ | o | ⟨t, b⟩ <;> simp [*]
-
-/-- An assignment has the prescribed fixed entries and equal payloads whenever the encoded slot keys coincide. -/
-def IsEncodedBucketAssignment (fieldConstant : Option terminalInputIndex → ExternalTagCodeIndex → F) (c : RankTagEncoding ValuationRowIndex fixedEntryIndex SourceSlotIndex ExternalTagCodeIndex AuxiliaryTagCodeIndex → F) (x : terminalInputIndex → BinaryBlock l)
-    (w : ValuationRowIndex × (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) → F) :=
-  (∀ k : ValuationRowIndex × fixedEntryIndex, w (k.1, .inl k.2) = c (k.1, .inl k.2)) ∧
-    ∀ a b : TaggedPayloadCoordinate (ValuationRowIndex × SourceSlotIndex) terminalInputIndex l, universalFiltrationStep fieldConstant c a = universalFiltrationStep fieldConstant c b → bitCoord (allocateSlots w) x a = bitCoord (allocateSlots w) x b
-
 lemma card_tag_payload_index_le [Fintype terminalInputIndex] [Fintype ValuationRowIndex] [Fintype fixedEntryIndex] [Fintype SourceSlotIndex] :
     card (TaggedPayloadCoordinate (ValuationRowIndex × SourceSlotIndex) terminalInputIndex l) ≤ 2 * (card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) + card (terminalInputIndex × BinaryCube l)) := by
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_bool]
@@ -156,11 +142,19 @@ lemma budget_y_lower_bound [Fintype terminalInputIndex] [Fintype AuxiliaryTagInd
       haveI := hι a
       rcases a with ⟨_ | _, s, p⟩ | ⟨o, p⟩ <;> dsimp [bitCoord, allocateSlots] <;>
         first | exact .quadraticEnergyBound _ | exact .const _)
+  have henc (fixedEntries : ValuationRowIndex → fixedEntryIndex → F)
+      (tg : ValuationRowIndex → SourceSlotIndex → Option (terminalInputIndex ⊕ AuxiliaryTagIndex × Bool))
+      (a : TaggedPayloadCoordinate (ValuationRowIndex × SourceSlotIndex) terminalInputIndex l) :
+      universalFiltrationStep fieldConstant (encodedBucketBit fieldConstant edgeSlotLabel fixedEntries tg) a =
+        decodeStatus fieldConstant edgeSlotLabel (name (eraseAuxiliarySide tg) a) := by
+    rcases a with ⟨_ | _, ⟨j, s⟩, p⟩ | ⟨o, p⟩ <;> ext ((k | k) | k) <;>
+      simp [universalFiltrationStep, encodedBucketBit, decodeStatus, name, eraseAuxiliarySide, *] <;>
+      cases tg j s <;> simp [*]
   refine valuation_presentation_congr (valuation_presentation_mono_size
     ((hF.reindexSubspace (inl ∘ inl)).use (presentation_and_indicator hA hB)) ?_) fun z ↦
     prop_indicator_congr_iff (by
       simp only [rc, rw, rx, elim_inl, elim_inr, SatisfiesTask,
-        encoded_slot_key_eq_decoded_status h0 hReindexedWeightCondition,
+        henc,
         (decode_status_injective fieldConstant edgeSlotLabel).eq_iff]
       simp [funext_iff, encodedBucketBit])
   simp only [show card ((Fin Λ ⊕ Fin Λ) ⊕ Fin l) = Λ + Λ + l by simp, Fintype.card_unit]
@@ -369,15 +363,6 @@ lemma not_fiber_cap_iff_window_excess (hl : ∀ r j, indexedStep r = some j → 
   have := weight_zero_or_index_in_window hl
   grind [IsDiscriminantCoprimePrime]
 
-lemma fiber_weight_bound_iff_window (hl : ∀ r j, indexedStep r = some j → i₀ ≤ j.1 ∧ j.1 < i₀ + k) (κ : J → R → F) :
-    (∀ j, ∑ q, comparisonMap indexedStep (κ q) j ≤ σ) ↔ ∀ i : Fin k × Bool, ∑ q, comparisonMap indexedStep (κ q) (indexedDigitValue i₀ i) ≤ σ := by
-  constructor
-  · bound
-  intro h j
-  rcases weight_zero_or_index_in_window hl j with h | ⟨i, rfl⟩
-  · simp_all
-  bound
-
 /-- An aggregate weight cap across a finite index window bounds the number of rows that exceed the individual cap. -/
 lemma card_overloaded_rows_le {σ₁ N : ℕ} (hl : ∀ r j, indexedStep r = some j → i₀ ≤ j.1 ∧ j.1 < i₀ + k) (h : 2 * k * σ ≤ σ₁ * N)
     {κ : J → R → F} (hκ : ∀ j, ∑ q, comparisonMap indexedStep (κ q) j ≤ σ) : selectedCard (fun q ↦ ¬ IsDiscriminantCoprimePrime σ₁ indexedStep (κ q)) ≤ N := by
@@ -427,8 +412,16 @@ lemma local_circuit_fiber_weight_caps {Q : Type} [Fintype Q] (hl : ∀ r j, inde
   · simp [sum_add_distrib, ← mul_sum, mul_comm 2]
     gcongr
     apply sum_card_window_fibers_le
-  intro
-  rw [prod_prop_indicator, fiber_weight_bound_iff_window hl]
+  intro x
+  have hfib : (∀ j, ∑ q : BinaryCube T × Q, comparisonMap indexedStep (κ (x q.1) q.2) j ≤ σ) ↔
+      ∀ i : Fin k × Bool, ∑ q : BinaryCube T × Q, comparisonMap indexedStep (κ (x q.1) q.2) (indexedDigitValue i₀ i) ≤ σ := by
+    constructor
+    · bound
+    intro h j
+    rcases weight_zero_or_index_in_window hl j with h | ⟨i, rfl⟩
+    · simp_all
+    bound
+  rw [prod_prop_indicator, hfib]
   simp only [comparison_weight_eq_fiber_weight, wt, card_filter, sum_prod_type]
 
 def decodeStatus (e : StatusCodeIndex ≃ Fin w) (n : ℕ) t := natToBinaryDigits w n (e t)
@@ -723,18 +716,14 @@ lemma bounded_circuit_batch_status_kernel [V : Val] (hV : ∀ j ≤ i, V.HasValu
   exact (HasValuationPresentation.mul h1 (HasValuationPresentation.val (flag 0) (flag 1) (flag 1)
     fun a b _ ↦ (signIndicator a b : ValuationLaurentAlgebra))).mono le_rfl fun y ↦ rfl
 
-def universalFiltrationStep (e : TableEntryCoordinate ⊕ GadgetAuxiliaryCoordinate i d ↪ StatusCodeIndex) (y : (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIndex J i d → F) (j : J) : StatusCodeIndex → F :=
-  Function.extend e (fun a ↦ y (Sum.elim (fun k ↦ .inl (j, k)) (fun a ↦ .inr (.inr (j, .inl a))) a)) 0
-
-def framePairingData (e : TableEntryCoordinate ⊕ GadgetAuxiliaryCoordinate i d ↪ StatusCodeIndex) (β : (TableEntryCoordinate → F) → (GadgetAuxiliaryCoordinate i d → F) → SignType) (t : StatusCodeIndex → F) : Fin 2 → F :=
-  decodeStatus (β (fun k ↦ t (e (.inl k))) fun a ↦ t (e (.inr a)))
-
 variable {Q N : Type} [Fintype Q] {role : Q × N → J ⊕ (StatusCodeIndex → F)}
 
 /-- Combines row tags, sign flags, and the auxiliary sign codebook into a pairing input. -/
 def assembleSignedLookupRows (role : Q × N → J ⊕ (StatusCodeIndex → F)) (e : TableEntryCoordinate ⊕ GadgetAuxiliaryCoordinate i d ↪ StatusCodeIndex) (β : (TableEntryCoordinate → F) → (GadgetAuxiliaryCoordinate i d → F) → SignType)
     (y : (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIndex J i d → F) : Q × N × (StatusCodeIndex ⊕ Fin 2) → F :=
-  resolveSlotSource role (framePairingData e β) (universalFiltrationStep e y) fun j k ↦ y (.inr (.inr (j, .inr k)))
+  resolveSlotSource role (fun t ↦ decodeStatus (β (fun k ↦ t (e (.inl k))) fun a ↦ t (e (.inr a))))
+    (fun j ↦ Function.extend e (fun a ↦ y (Sum.elim (fun k ↦ .inl (j, k)) (fun a ↦ .inr (.inr (j, .inl a))) a)) 0)
+    fun j k ↦ y (.inr (.inr (j, .inr k)))
 
 end budget_y_lower_bound
 
@@ -825,8 +814,7 @@ theorem valuation_reduction_of_split_circuits [Val] {P : ValuationExpansionParam
     fun z ↦ have : IsSignValue (unitIntervalQuotient (decodeStatus finSumFinEquiv) indexedStep P.σ σ₁ Ra Rb z) := .mul (.unitStep _) (.mul (.unitStep _) (.mul (.finiteProduct fun j ↦ .mul (.unitStep _) (.isLeftConst_ite_le (.unitStep _) (sa _))) (.finiteProduct fun j ↦ .isLeftConst_ite_le (sb _) (.unitStep _)))); ⟨by simpa using this.radial_norm_le_support_radius, this.support_in⟩,
     ?_, fun h ↦ ?_⟩
   · simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
-    nlinarith [Nat.mul_le_mul_left (card Q) (by omega : 2 ≤ T),
-      Nat.mul_le_mul_left auxBatchCount (by omega : 2 ≤ T)]
+    nlinarith
   · simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
     have a1 : 2 * k * (T + 1) ^ 2 ≤ 10 * ((k + 1) * T ^ 2) := by
       nlinarith [Nat.mul_le_mul_left k (by nlinarith : (T + 1) ^ 2 ≤ 4 * T ^ 2)]
@@ -908,7 +896,7 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
         omega)
   have e2 : 2 ^ (2 * k) = 2 * 2 ^ (2 * k - 1) := by rw [← pow_succ']
                                                     grind
-  have hp : 2 ^ (k - 2) ≤ 2 ^ (2 * k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hp : 2 ^ (k - 2) ≤ 2 ^ (2 * k - 1) := by gcongr <;> omega
   rw [e2, mul_left_comm] at h4
   obtain ⟨role, hRoleCoverage⟩ := exists_role_assignment_of_card (J := J) (Q := Fin W) (N := Fin (2 ^ (2 * k))) (AuxiliaryTagIndex := Fin (k - 2) → F)
     (n := 2 ^ (2 * k - 1)) (by simp_all) (by simp
@@ -930,7 +918,7 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
   refine ⟨PairingAuxiliaryIndex J i d, inferInstance, fun y ↦ ∏ g, budget_y_lower_bound (y g), assembleSignedLookupRows role e β, hS,
     (HasProgrammedValuationFamily.localExpansion (I := Unit) (T := T) (bounded_circuit_batch_status_kernel hV)).mono ?_ le_rfl fun _ _ ↦ rfl, hL,
     fun ⟨q, n, k⟩ ↦ by
-      simp only [assembleSignedLookupRows, resolveSlotSource, universalFiltrationStep]
+      simp only [assembleSignedLookupRows, resolveSlotSource]
       rcases role (q, n) with j | t <;> rcases k with k | k <;> simp only [Sum.elim_inl, Sum.elim_inr]
       exacts [single_bit_extend_zero_reindex _ _ _, DependsOnSingleBit.quadraticEnergyBound _, DependsOnSingleBit.const _, DependsOnSingleBit.const _], fun h' => ?_⟩
   · nlinarith
@@ -946,7 +934,7 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
       have hz (s : Unit → F) : s () = 0 ↔ s = 0 := ⟨fun h ↦ funext fun _ ↦ h, by simp_all⟩
       rw [sum_function_on_sum_type]
       simp only [assembleSignedLookupRows, prod_role_pairings_eq_lookup hRoleCoverage, budget_y_lower_bound,
-        framePairingData, universalFiltrationStep, e.injective.extend_apply, Sum.elim_inl, Sum.elim_inr,
+        e.injective.extend_apply, Sum.elim_inl, Sum.elim_inr,
         hz, mul_assoc, ← prod_mul_distrib, ← mul_sum, sum_indicator_eq_right_apply]
       rw [sum_prod_function_curry (f := fun w ↦ ∏ j, G j (w j)), sum_prod_dependent_assignments]
       refine prod_congr rfl fun j _ ↦ ?_
@@ -1049,10 +1037,6 @@ lemma overflow_source_eq_some_iff (hI : p.HasInjectiveSlotPlacement) {r : Fin �
     · rintro ⟨o, ho, -, rfl⟩
       rw [hI.inj (h.choose_spec.1.trans ho.symm)]
   grind
-
-lemma direct_source_eq_some_iff {u : Fin 𝓛.auxiliarySlotCount × Bool ⊕ Fin 𝓛.externalSlotCount} : p.resolveSlotSource c g (.inr (.inr (.inr u))) = some n ↔
-    p.slotClassOf (g, .inr u) = some c ∧ (g, .inr u) = n := by
-  simp [resolveSlotSource]
 
 /-- Maps a normalized source to its corresponding routed position. -/
 def routedSlotOf (p : ValuationRoutingProfile 𝓛) (n : 𝓛.IsNormalizedCoordinateModel) : BinaryCube 𝓛.T × 𝓛.PairingSlotIndex :=

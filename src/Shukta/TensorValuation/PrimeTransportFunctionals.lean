@@ -52,7 +52,7 @@ theorem FiltrationLimitFamily.limit_degree_block_shift (Φ : FiltrationLimitFami
 
 theorem FiltrationLimitFamily.bump_filtration_le_scaled_partition (Φ : FiltrationLimitFamily F I E) (Z : GaussianFiltrationModel F) : IsDegreeBoundedBy I E Φ.q (integralDegreeFunctional Z.F) :=
   fun s hs ↦ le_of_tendsto_of_tendsto (Φ.tendsto_normalized_val_to_limit hs) ((Z.link s I E hs).mono_left filtration_ultrafilter_le_filter)
-    ((eventually_height_two_and_window_card.filter_mono filtration_ultrafilter_le_filter).mono fun p hp ↦
+    (filtration_ultrafilter_le_filter <| eventually_height_two_and_window_card.mono fun p hp ↦
       normalized_val_mono_on_integral hs hp.2 _ (Φ.le p))
 
 variable (C : MinimalFlatValuationData) {ℓ : ℕ} (hℓ : ℓ.Prime)
@@ -109,9 +109,9 @@ theorem eventually_bdd_prime_normalized_val (Z : GaussianFiltrationModel C.F) {�
     exacts [rfl, breakpoint_spread_pos_of_height_pos _ (by linarith)]
   simp only [sum_singleton] at h3
   have := normalized_val_mono_on_integral (ψ := fixedIndexValuation _ _) hs hp.2 p.1 (prime_breakpoint_val_le_flat_val (E := E) C hℓ p)
-  have h4 := (le_div_iff₀' (Real.log_pos (by exact_mod_cast hℓ.one_lt))).2 (h3.trans (add_le_add (mul_le_mul_of_nonneg_left
+  have h4 := (le_div_iff₀' (Real.log_pos (Nat.one_lt_cast.2 hℓ.one_lt))).2 (h3.trans (add_le_add (mul_le_mul_of_nonneg_left
     (h2.normalized_counts_is_distribution h1.pos h1.ne).quadratic_load_bound (by positivity)) (div_le_one_of_le₀ hK1 (by linarith))))
-  exact abs_le_max_abs_abs (by linarith) (by linarith)
+  grind
 
 /-- This packages the prime breakpoint functionals and their uniform bounds as a filtration limit family. -/
 def primeFiltrationLimitFamily (Z : GaussianFiltrationModel C.F) (I : Finset BinaryIndex) (E : Finset ℝ) : FiltrationLimitFamily C.F I E where
@@ -201,8 +201,9 @@ theorem ShiftedSystemIso.joinVal {α β : Type} {s s' t t'} (h : @ShiftedSystemI
   let ⟨a, b, k⟩ := ht
   ⟨e.sumCongr a, g.sumCongr b, h.joinVal k⟩
 
-theorem join_inputs_iso_assoc (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (t : FiltrationMatrixInput BinaryIndex thirdRowType thirdTargetIndex) :
-    ShiftedSystemIso ((s.joinVal s').joinVal t) (s.joinVal (s'.joinVal t)) :=
+theorem join_inputs_iso_assoc (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ')
+    (t : FiltrationMatrixInput BinaryIndex thirdRowType thirdTargetIndex) (u : Matrix ρ κ' ℤ) :
+    ShiftedSystemIso ((s.initialIndicatorProfile u s').joinVal t) (s.initialIndicatorProfile (Matrix.fromCols u 0) (s'.joinVal t)) :=
   ⟨.sumAssoc .., .sumAssoc .., by constructor <;> aesop⟩
 
 def elimChainWitness_empty : FiltrationMatrixInput BinaryIndex Empty Empty := FiltrationMatrixInput.diagonalEmbedding Empty.elim Empty.elim
@@ -269,7 +270,9 @@ theorem scale_class_add_eq_join [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fint
     {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) :
     inducedValuation hs + inducedValuation hs' = inducedValuation (hs.joinVal hs') := rfl
 
-theorem IsScaleClass.quotient_add_assoc (a b c : IsScaleClass I E) : a + b + c = a + (b + c) := Quotient.inductionOn₃ a b c fun x y z ↦ Quotient.sound (join_inputs_iso_assoc x.s y.s z.s)
+theorem IsScaleClass.quotient_add_assoc (a b c : IsScaleClass I E) : a + b + c = a + (b + c) := Quotient.inductionOn₃ a b c fun x y z ↦ Quotient.sound (by
+    change ShiftedSystemIso _ _
+    simpa only [FiltrationMatrixInput.joinVal, Matrix.fromCols_zero] using join_inputs_iso_assoc x.s y.s z.s 0)
 
 theorem IsScaleClass.quotient_add_comm (a b : IsScaleClass I E) : a + b = b + a :=
   Quotient.inductionOn₂ a b fun x y ↦ Quotient.sound
@@ -365,7 +368,7 @@ theorem transport_height_diagonal [Fintype ρ] [DecidableEq ρ] (hdiag : HasDiag
   by_cases e : j = i
   · subst i
     simpa [sum_eq_single_of_mem j (mem_univ j) (fun i _ hi ↦ off i hi.symm)] using hw.row j
-  simp [e, off i e, one_apply]
+  simp_all
 
 open Real in
 /-- The finite prime bounds are equivalent to bounding each admissible transport height by the weighted sum of prime functionals. -/
@@ -413,42 +416,38 @@ attribute [local simp] scale_class_add_eq_join sub_eq_iff_eq_add' in
 /-- A compatible additive lift inherits the original prime defect bounds under the subadditivity hypothesis. -/
 theorem prime_defect_bounds_of_additive_lift (hq : HasPrimeDegreeLaws I E q J ℓ) (hsub : IsDegreeJoinSubadditive I E q) : HasPrimeDegreeLaws I E (liftScaleClassFunctional Δ) J ℓ := by
   let A := AdmissibleFiltrationInput I E
-  have lift_le (a b : A) (c : ℝ) (h : ∀ t : A, q (a.s.joinVal t.s) - q (b.s.joinVal t.s) ≤ c) :=
-    sub_le_iff_le_add'.mpr (hΔ (inducedValuation a.valid) (inducedValuation b.valid) c
-      fun u ↦ u.unitStep fun ht ↦ sub_le_iff_le_add'.mp (h ⟨ht⟩))
-  have lift_eq (a b : A) {c : ℝ} (h : ∀ t : A, q (a.s.joinVal t.s) - q (b.s.joinVal t.s) = c)
-      (u : IsScaleClass I E) : Δ (inducedValuation a.valid + u) - Δ (inducedValuation b.valid + u) = c := by
-    simp only [map_add, add_sub_add_right_eq_sub]
-    exact (lift_le a b c fun t ↦ (h t).le).antisymm
-      (by linarith [lift_le b a (-c) fun t ↦ by linarith [h t]])
+  have lift_le (a b : A) {c : ℝ} (h : ∀ t : A, q (a.s.joinVal t.s) ≤ q (b.s.joinVal t.s) + c) :=
+    hΔ (inducedValuation a.valid) (inducedValuation b.valid) c fun u ↦ u.unitStep fun ht ↦ h ⟨ht⟩
+  have lift_eq (a b : A) {c : ℝ} (h : ∀ t : A, q (a.s.joinVal t.s) = q (b.s.joinVal t.s) + c)
+      (u : IsScaleClass I E) : Δ (inducedValuation a.valid + u) = Δ (inducedValuation b.valid + u) + c := by
+    simp only [map_add]
+    linarith [lift_le a b fun t ↦ (h t).le, lift_le b a (c := -c) fun t ↦ by linarith [h t]]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun s hs ↦ le_trans ?_ (hq.le s hs)⟩
   · refine fun s s' p p' m hs hs' h1 h2 hv hm ↦ ?_
     classical
     simpa using
-      lift_le ⟨hs'⟩ ⟨hs⟩ 0 fun t ↦ sub_nonpos.mpr (by
+      lift_le ⟨hs'⟩ ⟨hs⟩ (c := 0) fun t ↦ by
+        rw [add_zero]
         refine hq.mono _ _ (fromBlocks p 0 0 1) (fromBlocks p' 0 0 1) (fromBlocks m 0 0 1)
           (hs.joinVal t.valid) (hs'.joinVal t.valid) ?_ ?_ ?_ ?_
         iterate 3 simp [fromBlocks_multiply, h1, h2, joinVal, initialIndicatorProfile, hv]
         rintro (i | i) (j | j) h <;> simp [one_apply] at h
         · exact hm i j h
-        · subst j
-          exact ⟨rfl, le_rfl⟩)
+        · aesop
   · refine fun s u s' hs hs' hu ↦ ?_
     simpa using
-      lift_le ⟨hs.joinVal hs'⟩ ⟨hu⟩ 0 fun t ↦ sub_nonpos.mpr (by
-        have ht := t.valid
-        have hu' := hu.joinVal ht
-        let upper := s.initialIndicatorProfile (fromCols u 0) (s'.joinVal t.s)
-        have H : ShiftedSystemIso ((s.initialIndicatorProfile u s').joinVal t.s) upper :=
-          ⟨.sumAssoc .., .sumAssoc .., by constructor <;> aesop⟩
-        have ht' := hs'.joinVal ht
-        have hv : upper.IsAdmissibleInput (PrimeLocalData I E) := by
+      lift_le ⟨hs.joinVal hs'⟩ ⟨hu⟩ (c := 0) fun t ↦ by
+        rw [add_zero]
+        have hu' := hu.joinVal t.valid
+        have H := join_inputs_iso_assoc s s' t.s u
+        have ht' := hs'.joinVal t.valid
+        have hv : (s.initialIndicatorProfile (fromCols u 0) (s'.joinVal t.s)).IsAdmissibleInput (PrimeLocalData I E) := by
           obtain ⟨e, g, h⟩ := H
           exact ⟨fun i ↦ by simpa [h.x] using hu'.1 (g.symm i),
             fun j ↦ (hu'.2 (e.symm j)).imp' g fun i hi k ↦ by simpa [h.v] using hi (e.symm k)⟩
-        rw [ShiftedSystemIso.eq hq.mono ⟨(hs.joinVal hs').joinVal ht⟩ ⟨hs.joinVal ht'⟩ (join_inputs_iso_assoc s s' t.s),
+        rw [ShiftedSystemIso.eq hq.mono ⟨(hs.joinVal hs').joinVal t.valid⟩ ⟨hs.joinVal ht'⟩ (by simpa only [FiltrationMatrixInput.joinVal, Matrix.fromCols_zero] using join_inputs_iso_assoc s s' t.s 0),
           ShiftedSystemIso.eq hq.mono ⟨hu'⟩ ⟨hv⟩ H]
-        exact hq.upperTriangularBound _ _ _ hs ht' hv)
+        exact hq.upperTriangularBound _ _ _ hs ht' hv
   · refine fun s i hs hi ↦ ?_
     simpa using
       lift_eq ⟨hi⟩ ⟨hs⟩ (c := 0) (by
@@ -457,22 +456,21 @@ theorem prime_defect_bounds_of_additive_lift (hq : HasPrimeDegreeLaws I E q J �
         have e : (s.scaleColAndShift i ℓ 1).joinVal t.s = (s.joinVal t.s).scaleColAndShift (.inl i) ℓ 1 := by
           unfold joinVal initialIndicatorProfile scaleColAndShift
           congr 1
-          · ext ⟨⟩ ⟨⟩ <;> simp [fromBlocks]
-          · ext ⟨⟩ <;> simp
-        rw [sub_eq_zero, e]
+          all_goals aesop
+        rw [add_zero, e]
         exact hq.prime _ _ (hs.joinVal t.valid) (e ▸ hi.joinVal t.valid)) 0
   · refine fun s t g hs ht hg ↦ ?_
     simpa using
       lift_eq { s := s.mapFiltrations (IndexedPartitionFiltration.move g), valid := ⟨fun i ↦ prime_local_data_renaming (hs.1 i) hg, hs.2⟩ } ⟨hs⟩
-        (fun u ↦ sub_eq_zero.mpr (hq.move s u.s g hs u.valid hg)) (inducedValuation ht)
+        (c := 0) (fun u ↦ by simpa using hq.move s u.s g hs u.valid hg) (inducedValuation ht)
   · refine fun s t a b x hs ht ha hx hb hd hi hj ↦ ?_
     simpa using
       lift_eq { s := s.mapFiltrations (·.add x), valid := ⟨fun i ↦ prime_local_data_add (hs.1 i) hx, hs.2⟩ } ⟨hs⟩
-        (fun u ↦ sub_eq_zero.mpr (hq.context s u.s a b x hs u.valid ha hx hb hd hi hj)) (inducedValuation ht)
+        (c := 0) (fun u ↦ by simpa using hq.context s u.s a b x hs u.valid ha hx hb hd hi hj) (inducedValuation ht)
   · refine fun s t c hs ht ↦ ?_
     simpa using
       lift_eq { s := s.withShifts fun i ↦ s.β i + c, valid := hs } ⟨hs⟩
-        (fun u ↦ sub_eq_iff_eq_add'.mpr (hq.raise s u.s c hs u.valid)) (inducedValuation ht)
+        (fun u ↦ hq.raise s u.s c hs u.valid) (inducedValuation ht)
   · simpa using
       hΔ (inducedValuation hs) 0 (q s) fun u ↦ u.unitStep fun ht ↦ by
         rw [zero_add, add_comm _ (q s)]
@@ -504,7 +502,7 @@ theorem exists_additive_majorant (I : Finset BinaryIndex) (E : Finset ℝ) (J : 
     ∃ Δ : ℕ → FiltrationFunctional BinaryIndex, (∀ ℓ ∈ P, HasPrimeDegreeLaws I E (Δ ℓ) J ℓ ∧ IsDegreeJoinAdditive I E (Δ ℓ) ∧ HasDiagonalDegreeLaw I E (Δ ℓ)) ∧
       HasPrimeGapEntropyBound I E J P Δ := by
   classical
-  have hw (ℓ : P) := Real.log_pos (by exact_mod_cast (hP ℓ ℓ.2).one_lt : 1 < ((ℓ : ℕ) : ℝ))
+  have hw (ℓ : P) := Real.log_pos (Nat.one_lt_cast.2 (hP ℓ ℓ.2).one_lt)
   obtain ⟨D, hD, hB⟩ := exists_additive_bounds_of_cofinality
     (B := transportHeightSubmonoid hAdditivityLaw hdiag (∑ ℓ : P, Real.log (ℓ : ℕ))) hw
     (fun ℓ ↦ evalScaleClassFunctional (hq ℓ ℓ.2).1.mono)
@@ -520,10 +518,7 @@ theorem exists_additive_majorant (I : Finset BinaryIndex) (E : Finset ℝ) (J : 
       exact ChainFromFiltration.le (e := .sumCongr (.refl _) (.refl _)) (hq ℓ ℓ.2).1.mono ⟨hd.joinVal ht⟩ ⟨hs.joinVal ht⟩
         (ChainFromFiltration.joinVal (e := id) (g := g)
           ⟨fun j i ↦ Matrix.one_apply.trans (hg i j).symm, fun _ ↦ rfl, fun _ ↦ rfl⟩ (by constructor <;> aesop)))
-    (fun x hx ↦ by
-      obtain ⟨a, ha, h⟩ := hx
-      rw [ha]
-      exact prime_bounds_iff_transport_height_le.1 hLineNormSqIneq _ a.valid _ h)
+    (fun _ ⟨a, ha, h⟩ ↦ ha.symm ▸ prime_bounds_iff_transport_height_le.1 hLineNormSqIneq _ a.valid _ h)
   let Δ : ℕ → FiltrationFunctional BinaryIndex := fun ℓ ↦ if h : ℓ ∈ P then liftScaleClassFunctional (D ⟨ℓ, h⟩) else fun _ ↦ 0
   have hS : HasPrimeGapEntropyBound I E J P Δ := prime_bounds_iff_transport_height_le.2 fun s hs r hr ↦
     (hB (AdditiveMinorants.inducedValuation hs, r) ⟨⟨hs⟩, rfl, hr⟩).trans_eq (sum_congr rfl fun ℓ _ => by
@@ -579,11 +574,6 @@ variable {I : Finset BinaryIndex} {E : Finset ℝ} {f : FiltrationFunctional Bin
   (hs : s.IsAdmissibleInput (PrimeLocalData I E))
 include h hs
 
-theorem box_cancel_opposite_translation {t : FiltrationMatrixInput BinaryIndex ρ κ}
-    (ht : t.IsAdmissibleInput (PrimeLocalData I E))
-    (e : f (t.joinVal s) = f (s.joinVal s)) : f t = f s := by
-  simpa [h.2.1 _ _ ht hs, h.2.1 _ _ hs hs] using e
-
 end EquivariantRankArrow
 
 /-- Takes the real ultralimit of a family of filtration functionals at each matrix input. -/
@@ -627,13 +617,13 @@ theorem uniform_degree_estimates_of_ultralimit : UniformDegreeEstimates IndexedP
     obtain ⟨i, hi⟩ := hg
     filter_upwards [h, ex.valid hs, ex.names i] with a ha hv he
     have hr := HasSpliceSupportBounds.renaming_mono_finset hi he
-    exact ha.box_cancel_opposite_translation hv ⟨fun i ↦ prime_local_data_renaming (hv.1 i) hr, hv.2⟩
-      (ha.1.move s s g hv hv hr)
+    have e := ha.2.1 (s.mapFiltrations (IndexedPartitionFiltration.move g)) s ⟨fun i ↦ prime_local_data_renaming (hv.1 i) hr, hv.2⟩ hv
+    exact add_right_cancel (b := f a s) (by simpa only [e, ha.2.1 s s hv hv] using ha.1.move s s g hv hv hr)
   context s I1 I2 x' hs hI hx' hSuppExtra hd := by
     refine real_ultralimit_congr_eventuallyEq ?_
     filter_upwards [h, ex.valid hs, ex.discretized_realization_degree_bound hx', ex.names I1, ex.names I2] with a ha hv hl e1 e2
-    exact ha.box_cancel_opposite_translation hv ⟨fun i ↦ prime_local_data_add (hv.1 i) hl, hv.2⟩
-      (ha.1.context s s I1 I2 x' hv hv hI hl hSuppExtra hd e1 e2)
+    have e := ha.2.1 (s.mapFiltrations (·.add x')) s ⟨fun i ↦ prime_local_data_add (hv.1 i) hl, hv.2⟩ hv
+    exact add_right_cancel (b := f a s) (by simpa only [e, ha.2.1 s s hv hv] using ha.1.context s s I1 I2 x' hv hv hI hl hSuppExtra hd e1 e2)
   raise s c hs := by
     refine real_ultralimit_eq_of_tendsto (((tendsto_ultralimit_filtration_value h ex hs).add_const _).congr' ?_)
     filter_upwards [h, ex.valid hs] with a ha hv
@@ -663,14 +653,15 @@ theorem exists_prime_defect_bounds_of_finite (J : FiltrationFunctional BinaryInd
   let A := Finset BinaryIndex × Finset ℝ × Finset ℕ
   let U := of (atTop : Filter A)
   have hU (a : A) : ∀ᶠ b in U.toFilter, a ≤ b := of_le atTop (eventually_ge_atTop a)
-  choose Δ hΔ using fun a : A ↦
-    h a.1 (a.2.1.filter (0 < ·)) (a.2.2.filter Nat.Prime) fun _ hℓ ↦ (mem_filter.1 hℓ).2
-  have ex : IsExhaustiveDiscretization U Prod.fst (fun a ↦ a.2.1.filter (0 < ·)) :=
+  let E (a : A) := a.2.1.filter (0 < ·)
+  let P (a : A) := a.2.2.filter Nat.Prime
+  choose Δ hΔ using fun a ↦ h a.1 (E a) (P a) fun _ hℓ ↦ (mem_filter.1 hℓ).2
+  have ex : IsExhaustiveDiscretization U Prod.fst E :=
     ⟨fun i ↦ (hU (i, ∅, ∅)).mono fun a ha ↦ ha.1,
       fun e0 hE ↦ (hU (∅, e0, ∅)).mono fun a ha e he ↦ mem_filter.2 ⟨ha.2.1 he, hE e he⟩,
       fun a e he ↦ (mem_filter.1 he).2⟩
   have cov (ℓ : ℕ) (hl : ℓ.Prime) := (hU (∅, ∅, {ℓ})).mono fun a ha ↦
-    show ℓ ∈ a.2.2.filter Nat.Prime from mem_filter.2 ⟨ha.2.2 (mem_singleton_self ℓ), hl⟩
+    show ℓ ∈ P a from mem_filter.2 ⟨ha.2.2 (mem_singleton_self ℓ), hl⟩
   have hst ℓ hl := (cov ℓ hl).mono fun a ha ↦ (hΔ a).1 ℓ ha
   refine ⟨fun ℓ ↦ ultralimitFiltrationFunctional U fun a ↦ Δ a ℓ,
     fun ℓ hl ↦ uniform_degree_estimates_of_ultralimit (hst ℓ hl) ex,
@@ -1018,27 +1009,15 @@ open Classical in
 def stepRankOscillation (x₀ x' : ∀ v, X' v) (o : Option S.Z) (v : V') : X' v :=
   if some (S.p' v) = o then x' v else x₀ v
 
-theorem step_rank_oscillation_at_place (x₀ x' : ∀ v, X' v) (v : V') : stepRankOscillation S x₀ x' (some (S.p' v)) v = x' v :=
-  if_pos rfl
-
-theorem eq_step_rank_oscillation_of_nonzero [Zero K] [One K] {x₀ : ∀ v, X' v} {ζ : Option S.Z → ∀ v, X v}
-    {η : Option S.Z → ∀ v, X' v} (h : ∀ o, framePairingData S x₀ o (ζ o) (η o) ≠ 0) :
-    η = stepRankOscillation S x₀ fun v ↦ η (some (S.p' v)) v := by
-  classical
-  funext o v
-  unfold stepRankOscillation
-  split_ifs with hv
-  exacts [hv ▸ rfl, (ite_ne_right_iff.1 (h o)).1 v hv]
-
-theorem frame_pairing_data_on_spliced_input [Zero K] [One K] (x₀ x' : ∀ v, X' v) (ζ : Option S.Z → ∀ v, X v)
-    (o : Option S.Z) : framePairingData S x₀ o (ζ o) (stepRankOscillation S x₀ x' o) =
-      o.elim 1 fun z ↦ S.A z (fun v ↦ ζ (some (S.p v)) v) x' := by
-  classical
-  have hc : ∀ v, some (S.p' v) ≠ o → stepRankOscillation S x₀ x' o v = x₀ v := fun v h ↦ if_neg h
-  rw [framePairingData, if_pos hc]
+theorem frame_pairing_data_on_spliced_input [Zero K] [One K] (x₀ : ∀ v, X' v)
+    (ζ : Option S.Z → ∀ v, X v) (η : Option S.Z → ∀ v, X' v) (o : Option S.Z)
+    (h : ∀ v, some (S.p' v) ≠ o → η o v = x₀ v) :
+    framePairingData S x₀ o (ζ o) (η o) =
+      o.elim 1 fun z ↦ S.A z (fun v ↦ ζ (some (S.p v)) v) (fun v ↦ η (some (S.p' v)) v) := by
+  rw [framePairingData, if_pos h]
   cases o
   · rfl
-  · exact S.loc _ _ _ _ _ (fun v h ↦ by rw [h]) fun v h ↦ if_pos (congrArg some h)
+  · exact S.loc _ _ _ _ _ (fun _ hv ↦ by rw [hv]) (fun _ hv ↦ by rw [hv])
 
 /-- The sum over padded block assignments collapses to the sum over the single assembled assignment. -/
 theorem sum_prod_frame_pairing_eq [CommSemiring K] [Fintype V'] [DecidableEq V'] [DecidableEq S.Z]
@@ -1046,13 +1025,19 @@ theorem sum_prod_frame_pairing_eq [CommSemiring K] [Fintype V'] [DecidableEq V']
     ∑ η : Option S.Z → ∀ v, X' v, (∏ o, framePairingData S x₀ o (ζ o) (η o)) *
         t (fun v ↦ η (some (S.p' v)) v) =
       ∑ x', (∏ z, S.A z (fun v ↦ ζ (some (S.p v)) v) x') * t x' := by
-  refine (Fintype.sum_of_injective (stepRankOscillation S x₀) (fun x₁ x₂ hx ↦ funext fun v ↦ ?_) _ _
+  refine (Fintype.sum_of_injective (stepRankOscillation S x₀) (fun _ _ hx ↦ funext fun v ↦ ?_) _ _
     (fun η hη ↦ ?_) fun x' ↦ ?_).symm
-  · rw [← step_rank_oscillation_at_place S x₀ x₁, hx, step_rank_oscillation_at_place]
-  · by_contra hSideCondition
-    exact hη ⟨_, (eq_step_rank_oscillation_of_nonzero S fun o h0 ↦ hSideCondition (by
-      rw [prod_eq_zero (mem_univ o) h0, zero_mul])).symm⟩
-  · simp only [frame_pairing_data_on_spliced_input, step_rank_oscillation_at_place, Fintype.prod_option, Option.elim, one_mul]
+  · simpa [stepRankOscillation] using congrFun (congrFun hx (some (S.p' v))) v
+  · by_contra h
+    have h' o : framePairingData S x₀ o (ζ o) (η o) ≠ 0 :=
+      fun e ↦ left_ne_zero_of_mul h (prod_eq_zero (mem_univ o) e)
+    refine hη ⟨(fun v ↦ η (some (S.p' v)) v), funext fun o ↦ funext fun v ↦ ?_⟩
+    unfold stepRankOscillation
+    split
+    · grind
+    · exact (((@ite_ne_right_iff _ _ (Classical.propDecidable _) _ _).1 (h' o)).1 _ ‹_›).symm
+  · have e o := frame_pairing_data_on_spliced_input S x₀ ζ (stepRankOscillation S x₀ x') o fun _ h ↦ if_neg h
+    simp only [e, stepRankOscillation, if_true, Fintype.prod_option, Option.elim, one_mul]
 end placewiseFactorization
 
 theorem divisorDegree.target_ne_zero (h : a.divisorDegree b) (h0 : a.T ≠ 0) : b.T ≠ 0 := fun hb ↦ by
@@ -1063,10 +1048,6 @@ theorem divisorDegree.channel_representative_le (F : Flat) (h : a.divisorDegree 
   classical
   have hb := divisorDegree.target_ne_zero h h0
   obtain ⟨S, e, hc, hw⟩ := h
-  have hGroupedTensorNonzero : ∀ {W : Type} {Z : W → Type} {U : Type} (q : W → U) {R : (∀ v, Z v) → ℚ},
-      R ≠ 0 → push q R ≠ 0 := by
-    intro _ _ _ _ _ hR h
-    exact hR (funext fun x ↦ congrFun h fun _ v ↦ x v)
   have fib : ∀ {W : Type} [Fintype W] {Z : W → Type} (q : W → S.Z) (w : ∀ v, Z v → ℝ)
       (ζ : Option S.Z → ∀ v, Z v),
       ∑ o, ∑ v with some (q v) = o, w v (ζ o v) = ∑ v, w v (ζ (some (q v)) v) := fun q w ζ ↦ by
@@ -1076,29 +1057,25 @@ theorem divisorDegree.channel_representative_le (F : Flat) (h : a.divisorDegree 
   let y : Option S.Z → EuclideanPlane := fun o ↦ o.elim 0 S.place
   have hExpLogEquality := weighted_val_push F.toTensorValuation (some ∘ S.p) h0 y a.wt
   have hSecondWitness := weighted_val_push F.toTensorValuation (some ∘ S.p') hb y b.wt
-  rw [show y ∘ (some ∘ S.p) = a.y from (funext S.hp).symm] at hExpLogEquality
-  rw [show y ∘ (some ∘ S.p') = b.y from (funext S.hp').symm] at hSecondWitness
+  simp only [Function.comp_def, y, Option.elim, ← S.hp, ← S.hp'] at hExpLogEquality hSecondWitness
   unfold channelRepresentative
   rw [← hExpLogEquality, ← hSecondWitness]
   have key := (weighted_val_le_of_rational_reduction F.toTensorValuation y
     (ws := fun o α ↦ ∑ v with (some ∘ S.p) v = o, a.wt v (α v))
     (wt := fun o α ↦ ∑ v with (some ∘ S.p') v = o, b.wt v (α v) + if o = none then b.weightOffset - a.weightOffset else 0)
-    (fun o α β ↦ framePairingData S x₀ o α β) e ?_ (hGroupedTensorNonzero (some ∘ S.p) h0) fun ζ η hη hA ↦ ?_).trans
-    (FixedIndexTensorValuation.weighted_val_le_add_of_weight_bound _ (hGroupedTensorNonzero (some ∘ S.p') hb)
+    (fun o α β ↦ framePairingData S x₀ o α β) e ?_ (Shukta.push_tensor_ne_zero h0 (some ∘ S.p)) fun ζ η hη hA ↦ ?_).trans
+    (FixedIndexTensorValuation.weighted_val_le_add_of_weight_bound _ (Shukta.push_tensor_ne_zero hb (some ∘ S.p'))
       (comparisonWeight := fun o α ↦ ∑ v with (some ∘ S.p') v = o, b.wt v (α v)) (c := b.weightOffset - a.weightOffset)
       fun _ _ ↦ by simp [sum_add_distrib])
-  · linarith
+  · simp only [Function.comp_def, y, Option.elim] at key
+    linarith
   · intro ζ i hi
     simpa [push] using (congrArg (Polynomial.coeff · i)
       (sum_prod_frame_pairing_eq S _ ζ fun x' ↦ Polynomial.C (b.T x'))).trans (hc _ i hi)
-  · have hs := eq_step_rank_oscillation_of_nonzero S hA
-    have := hw (fun v ↦ ζ (some (S.p v)) v) (fun v ↦ η (some (S.p' v)) v) hη fun z ↦ by
-      have h1 := frame_pairing_data_on_spliced_input S x₀ (fun v ↦ η (some (S.p' v)) v) ζ (some z)
-      rw [← hs] at h1
-      have h2 := hA (some z)
-      rwa [h1] at h2
+  · have := hw _ _ hη fun z ↦
+      (frame_pairing_data_on_spliced_input S x₀ ζ η (some z) ((@ite_ne_right_iff _ _ (Classical.propDecidable _) _ _).1 (hA _)).1) ▸ hA (some z)
     simp only [Function.comp_apply, fib, sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
-    simp only [integratedStepPenalty] at this
+    simp only [integratedStepPenalty, Function.comp_apply] at this
     linarith
 
 open Polynomial in
@@ -1108,17 +1085,7 @@ theorem IsGridStep.degreeObjective (h : a.IsGridStep b) : a.divisorDegree b := b
     fun z _ _ _ _ h h' ↦ congrArg _ (S.loc z _ _ _ _ h h')⟩, 0,
     fun x i hi ↦ ?_, fun x x' hb hA ↦ hw x x' hb fun z ↦ C_ne_zero.1 (hA z)⟩
   obtain rfl := Nat.le_zero.1 hi
-  have : ∑ x', (∏ z, C (S.A z x x')) * C (b.T x') =
-      C (a.T x) := by
-    simp only [hT x, map_sum, map_mul, map_prod]
-  simpa using congrArg (coeff · 0) this
-
-theorem IsGridStep.target_ne_zero (h : a.IsGridStep b) (h0 : a.T ≠ 0) : b.T ≠ 0 := divisorDegree.target_ne_zero (IsGridStep.degreeObjective h) h0
-
-theorem IsGridStep.channel_representative_le (F : Flat) (h : a.IsGridStep b) (h0 : a.T ≠ 0) : a.channelRepresentative F ≤ b.channelRepresentative F :=
-  divisorDegree.channel_representative_le F (IsGridStep.degreeObjective h) h0
-
-
+  simp [← map_prod, ← map_mul, ← map_sum, hT x]
 
 /-- A placewise relation assigning a unique supported target to each supported source gives a weight-compatible tensor reduction. -/
 theorem IsGridStep.of_functional_placewise_relation (S : PlacewiseTensorKernel Prop a.X b.X a.y b.y)
@@ -1134,7 +1101,7 @@ theorem IsGridStep.of_functional_placewise_relation (S : PlacewiseTensorKernel P
   by_cases hx : a.T x = 0
   · rw [hx, sum_eq_zero fun x' _ ↦ ite_eq_right_iff.2 fun hr ↦ ?_]
     by_contra hb
-    exact hb ((hT x x' hb hr).1.symm.trans hx)
+    grind
   · obtain ⟨x', hb, hr⟩ := hex x hx
     rw [sum_eq_single x' (fun x₂ _ h2 ↦ ite_eq_right_iff.2 fun hr₂ ↦ ?_) (by simp), if_pos hr, (hT x x' hb hr).1]
     by_contra hb₂
@@ -1148,44 +1115,24 @@ theorem IsGridStep.of_coordinate_pullback (h : b.V → a.V) (hy : ∀ v, b.y v =
   refine ⟨⟨a.V, a.y, id, h, fun _ ↦ rfl, hy,
     fun u x x' ↦ f u (x u) * if ∀ v, h v = u → x' v = r v (x (h v)) then 1 else 0,
     fun u x₁ x₂ x₁' x₂' e e' ↦ ?_⟩, fun x ↦ ?_, fun x x' hb hA ↦ ?_⟩
-  · rw [e u rfl, if_congr (forall_congr' fun v ↦ imp_congr_right fun statusFlagWeight ↦ by
-      rw [e' v statusFlagWeight, e (h v) statusFlagWeight]) rfl rfl]
-  · have hi : ∀ x' : ∀ v, b.X v, (∏ u, if ∀ v, h v = u → x' v = r v (x (h v)) then 1 else 0) =
-        if x' = fun v ↦ r v (x (h v)) then (1 : ℚ) else 0 := fun x' ↦ by
-      rw [Fintype.prod_boole]
-      exact if_congr ⟨fun H ↦ funext fun v ↦ H _ v rfl, fun H u v _ ↦ H ▸ rfl⟩ rfl rfl
-    simp only [prod_mul_distrib, hi]
-    simp only [mul_ite, mul_one, mul_zero, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true, hT x]
+  · grind
+  · have hi (x' : ∀ v, b.X v) : (∀ u v, h v = u → x' v = r v (x (h v))) ↔
+        x' = fun v ↦ r v (x (h v)) :=
+      ⟨fun H ↦ funext fun v ↦ H _ v rfl, fun H u v _ ↦ H ▸ rfl⟩
+    simp only [prod_mul_distrib, Fintype.prod_boole, hi]
+    simp_all
   · obtain rfl : x' = fun v ↦ r v (x (h v)) := funext fun v ↦
       (ite_ne_right_iff.1 (right_ne_zero_of_mul (hA (h v)))).1 v rfl
     exact hw x (hT x ▸ mul_ne_zero (prod_ne_zero_iff.2 fun u _ ↦ left_ne_zero_of_mul (hA u)) hb)
 
-/-- A coordinate pullback on the supported inputs gives a reduction when it reproduces tensor coefficients and increases weights. -/
-theorem IsGridStep.of_supported_coordinate_pullback (h : b.V → a.V) (hy : ∀ v, b.y v = a.y (h v)) (p : ∀ v, a.X v → Prop)
-    (r : ∀ v, a.X (h v) → b.X v) (hT : ∀ z, (∀ v, p v (z v)) → a.T z = b.T fun v ↦ r v (z (h v)))
-    (h0 : ∀ z, a.T z ≠ 0 → ∀ v, p v (z v))
-    (hw : ∀ z, a.T z ≠ 0 → a.integratedStepPenalty z ≤ b.integratedStepPenalty fun v ↦ r v (z (h v))) : a.IsGridStep b := by
-  classical
-  refine IsGridStep.of_coordinate_pullback h hy (fun v x ↦ if p v x then 1 else 0) r (fun z ↦ ?_) hw
-  rw [Fintype.prod_boole]
-  split_ifs with hp
-  · simp [hT z hp]
-  · simpa using mt (h0 z) hp
-
 theorem total_weight_mul (a b : WeightedTensor) (z : ∀ v, (a.mul b).X v) :
     (a.mul b).integratedStepPenalty z = a.integratedStepPenalty (fun v ↦ z (.inl v)) + b.integratedStepPenalty fun v ↦ z (.inr v) := by
-  rw [WeightedTensor.integratedStepPenalty, show ∑ v, (a.mul b).wt v (z v) = _ from Fintype.sum_sum_type _]
-  simp only [integratedStepPenalty, mul]
-  ring
+  change (∑ v : a.V ⊕ b.V, _) + _ = _
+  rw [Fintype.sum_sum_type]
+  exact add_add_add_comm ..
 
 open Flat (halfSupportIntegral)
 variable (F : Flat)
-
-theorem flat_growth_eq_perimeter {V : Type} [Fintype V] [DecidableEq V] (y : V → EuclideanPlane) : F.g y = halfSupportIntegral y := by
-  rcases isEmpty_or_nonempty V with hV | hV
-  · obtain rfl : y = fun _ ↦ 0 := funext hV.elim
-    rw [family_perimeter_const, TensorValuation.g, F.val_eq_zero_of_constant_placement _ _ fun u ↦ hV.elim u, zero_div]
-  · exact F.flat_growth_eq_perimeter y
 
 theorem channel_representative_of_empty (hV : IsEmpty a.V) (ha : a.T ≠ 0) : a.channelRepresentative F = a.weightOffset := by
   rw [channelRepresentative, show a.wt = 0 from funext hV.elim, FixedIndexTensorValuation.weighted_val_zero_weight_eq _ ha]
@@ -1197,40 +1144,34 @@ theorem mul_tensor_ne_zero (ha : a.T ≠ 0) (hb : b.T ≠ 0) : (a.mul b).T ≠ 0
   exact Function.ne_iff.2 ⟨Sum.rec (motive := (a.mul b).X) x x', _root_.mul_ne_zero hx hx'⟩
 
 theorem channel_representative_mul (ha : a.T ≠ 0) (hb : b.T ≠ 0) : (a.mul b).channelRepresentative F = a.channelRepresentative F + b.channelRepresentative F := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 ha
-  obtain ⟨x', hx'⟩ := Function.ne_iff.1 hb
+  classical
+  obtain ⟨x, -⟩ := Function.ne_iff.1 ha
+  obtain ⟨x', -⟩ := Function.ne_iff.1 hb
+  let X := (∀ i, a.X i) × (∀ i, b.X i)
+  let y := (a.mul b).y
+  let φ := fixedIndexValuation F.toTensorValuation y
+  let wa (v : a.V ⊕ b.V) (z : ∀ i, a.X i) := ∑ i : a.V with Sum.inl i = v, a.wt i (z i)
+  let wb (v : a.V ⊕ b.V) (z : ∀ i, b.X i) := ∑ i : b.V with Sum.inr i = v, b.wt i (z i)
+  let W v (z : X) := wa v z.1 + wb v z.2
+  let f : ∀ v, (a.mul b).X v → X :=
+    fun | .inl i, z => (Function.update x i z, x') | .inr j, z => (x, Function.update x' j z)
+  let g : ∀ v, X → (a.mul b).X v := fun | .inl i, z => z.1 i | .inr j, z => z.2 j
+  have fg v z : g v (f v z) = z := by cases v <;> exact Function.update_self ..
+  have w v z : W v z = (a.mul b).wt v (g v z) := by cases v <;> simp [W, wa, wb, g, mul, filter_eq']
+  have ha' := Shukta.push_tensor_ne_zero ha (Sum.inl (β := b.V))
+  have hb' := Shukta.push_tensor_ne_zero hb (Sum.inr (α := a.V))
+  let T := tensorProductLocalFactorization (push Sum.inl a.T) (push Sum.inr b.T)
+  have hT (z : a.V ⊕ b.V → X) : T z = (a.mul b).T (fun v ↦ g v (z v)) := rfl
   have e := le_antisymm
-    ((fixedIndexValuation F.toTensorValuation (a.mul b).y).weighted_val_le_of_coordinate_map (T := tensorProductLocalFactorization (push Sum.inl a.T) (push Sum.inr b.T))
-      (Sum.rec (motive := fun v ↦ (a.mul b).X v → _) (fun v z ↦ (Function.update x v z, x'))
-        fun v z ↦ (x, Function.update x' v z))
-      (fun z ↦ by
-        simp only [tensorProductLocalFactorization, push, mul]
-        congr 1 <;> congr 1 <;> funext v
-        exacts [(Function.update_self (β := a.X) v (z (.inl v)) x).symm,
-          (Function.update_self (β := b.X) v (z (.inr v)) x').symm])
-      (mul_tensor_ne_zero ha hb) (ws := (a.mul b).wt) fun v z ↦ by
-        cases v with
-        | inl v => simpa [mul, filter_eq'] using
-            (congrArg (a.wt v) (Function.update_self v z x)).ge
-        | inr v => simpa [mul, filter_eq'] using
-            (congrArg (b.wt v) (Function.update_self v z x')).ge)
-    ((fixedIndexValuation F.toTensorValuation (a.mul b).y).weighted_val_le_of_coordinate_map (T := (a.mul b).T)
-      (Sum.rec (motive := fun v ↦ _ → (a.mul b).X v) (fun v p ↦ p.1 v) fun v p ↦ p.2 v)
-      (fun _ ↦ rfl) (Function.ne_iff.2 ⟨fun _ ↦ (x, x'), _root_.mul_ne_zero hx hx'⟩)
-      (ws := fun (v : a.V ⊕ b.V) p ↦ (∑ u with Sum.inl u = v, a.wt u (p.1 u)) +
-        ∑ u with Sum.inr u = v, b.wt u (p.2 u))
-      fun v z ↦ by cases v <;> simp [WeightedTensor.mul, filter_eq'])
-  have k := weighted_val_tensor_product F.toTensorValuation (a.mul b).y (S := push Sum.inl a.T)
-    (T := push Sum.inr b.T) (Function.ne_iff.2 ⟨fun (_ : a.V ⊕ b.V) ↦ x, hx⟩)
-    (Function.ne_iff.2 ⟨fun (_ : a.V ⊕ b.V) ↦ x', hx'⟩)
-    (fun (v : a.V ⊕ b.V) q ↦ ∑ u with Sum.inl u = v, a.wt u (q u))
-    fun (v : a.V ⊕ b.V) q ↦ ∑ u with Sum.inr u = v, b.wt u (q u)
-  beta_reduce at k
-  have := (e.trans k).trans (congrArg₂ (· + ·) (weighted_val_push F.toTensorValuation Sum.inl ha (a.mul b).y a.wt)
-    (weighted_val_push F.toTensorValuation Sum.inr hb (a.mul b).y b.wt))
-  change _ = (fixedIndexValuation F.toTensorValuation a.y).weightedTensorValue a.T a.wt + (fixedIndexValuation F.toTensorValuation b.y).weightedTensorValue b.T b.wt at this
-  simp only [channelRepresentative]
-  linarith [show (a.mul b).weightOffset = a.weightOffset + b.weightOffset from rfl]
+    (φ.weighted_val_le_of_coordinate_map f (fun z ↦ ((hT _).trans (congrArg (a.mul b).T (funext fun v ↦ fg v (z v)))).symm)
+      (mul_tensor_ne_zero ha hb) (wt := W) fun v z ↦ ((w v (f v z)).trans (congrArg ((a.mul b).wt v) (fg v z))).ge)
+    (φ.weighted_val_le_of_coordinate_map g hT (Shukta.tensor_mul_ne_zero ha' hb') (ws := W) fun v z ↦ (w v z).le)
+  have h := (e.trans (weighted_val_tensor_product F.toTensorValuation y ha' hb' wa wb)).trans
+    (congrArg₂ (· + ·) (weighted_val_push F.toTensorValuation Sum.inl ha y a.wt)
+      (weighted_val_push F.toTensorValuation Sum.inr hb y b.wt))
+  unfold channelRepresentative
+  rw [h]
+  exact add_add_add_comm ..
 
 open Classical in
 @[reducible] def indexedSubspaceProduct {M : Type} [Fintype M] (Y : M → WeightedTensor) : WeightedTensor where
@@ -1252,42 +1193,36 @@ theorem indexed_product_tensor_ne_zero {M : Type} [Fintype M] {Y : M → Weighte
 
 theorem indexed_product_reduces_to_reindex {M M' : Type} [Fintype M] [Fintype M'] (e : M' ≃ M) (Y : M → WeightedTensor) :
     (indexedSubspaceProduct Y).IsGridStep (indexedSubspaceProduct fun m ↦ Y (e m)) := by
-  refine IsGridStep.of_supported_coordinate_pullback (fun p ↦ ⟨e p.1, p.2⟩) (fun _ ↦ rfl) (fun _ _ ↦ True) (fun _ x ↦ x)
-    (fun z _ ↦ (e.prod_comp fun m ↦ (Y m).T fun l ↦ z ⟨m, l⟩).symm) (fun _ _ _ ↦ trivial)
-    fun z _ ↦ ?_
+  refine IsGridStep.of_coordinate_pullback (fun p ↦ ⟨e p.1, p.2⟩) (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x)
+    (fun z ↦ by simpa using (e.prod_comp fun m ↦ (Y m).T fun l ↦ z ⟨m, l⟩).symm) fun z _ ↦ ?_
   rw [total_weight_indexed_product, total_weight_indexed_product]
   exact (e.sum_comp _).ge
 
-/-- Identifies the indices of an option-indexed product with those of its head and remaining product. -/
-private def optionProductIndex {M : Type} [Fintype M] (Y : Option M → WeightedTensor) :
-    (indexedSubspaceProduct Y).V → ((Y none).mul (indexedSubspaceProduct fun m ↦ Y (some m))).V
-  | ⟨none, l⟩ => .inl l
-  | ⟨some m, l⟩ => .inr ⟨m, l⟩
-
-/-- Casts a coordinate value across the identification between an option-indexed product and its head and tail. -/
-private def optionProductCoordinate {M : Type} [Fintype M] (Y : Option M → WeightedTensor) :
-    ∀ p, ((Y none).mul (indexedSubspaceProduct fun m ↦ Y (some m))).X (optionProductIndex Y p) → (indexedSubspaceProduct Y).X p
-  | ⟨none, _⟩, x => x
-  | ⟨some _, _⟩, x => x
-
 theorem channel_option_product_eq_head_mul {M : Type} [Fintype M] (Y : Option M → WeightedTensor) (h : ∀ m, (Y m).T ≠ 0) :
     (indexedSubspaceProduct Y).channelRepresentative F = ((Y none).mul (indexedSubspaceProduct fun m ↦ Y (some m))).channelRepresentative F := by
-  refine le_antisymm (IsGridStep.channel_representative_le F ?_ (indexed_product_tensor_ne_zero h))
-    (IsGridStep.channel_representative_le F ?_ (mul_tensor_ne_zero (h none) (indexed_product_tensor_ne_zero fun m ↦ h (some m))))
-  · refine IsGridStep.of_supported_coordinate_pullback (Sum.elim (fun l ↦ ⟨none, l⟩) fun p ↦ ⟨some p.1, p.2⟩)
-      (fun v ↦ by cases v <;> rfl) (fun _ _ ↦ True)
-      (Sum.rec (motive := fun v ↦ (indexedSubspaceProduct Y).X (Sum.elim (fun l ↦ ⟨none, l⟩)
-        (fun p ↦ ⟨some p.1, p.2⟩) v) → ((Y none).mul (indexedSubspaceProduct fun m ↦ Y (some m))).X v)
-        (fun _ ↦ id) fun _ ↦ id)
-      (fun z _ ↦ Fintype.prod_option _) (fun _ _ _ ↦ trivial) fun z _ ↦ by
-      rw [total_weight_mul, total_weight_indexed_product, Fintype.sum_option]
-      exact add_le_add le_rfl (total_weight_indexed_product (fun m ↦ Y (some m)) fun p ↦ z ⟨some p.1, p.2⟩).ge
-  · refine IsGridStep.of_supported_coordinate_pullback (optionProductIndex Y) (fun p ↦ by rcases p with ⟨_ | m, l⟩ <;> rfl)
-      (fun _ _ ↦ True) (optionProductCoordinate Y) (fun z _ ↦ (Fintype.prod_option fun o ↦
-        (Y o).T fun l ↦ optionProductCoordinate Y ⟨o, l⟩ (z (optionProductIndex Y ⟨o, l⟩))).symm)
-      (fun _ _ _ ↦ trivial) fun z _ ↦ by
-      rw [total_weight_mul, total_weight_indexed_product Y, Fintype.sum_option]
-      exact add_le_add le_rfl (total_weight_indexed_product _ _).le
+  let t := indexedSubspaceProduct fun m ↦ Y (some m)
+  let a := indexedSubspaceProduct Y
+  let b := (Y none).mul t
+  let f : b.V → a.V := Sum.elim (fun l ↦ ⟨none, l⟩) fun p ↦ ⟨some p.1, p.2⟩
+  let g : a.V → b.V := fun | ⟨none, l⟩ => .inl l | ⟨some m, l⟩ => .inr ⟨m, l⟩
+  let cf : ∀ v, a.X (f v) → b.X v := fun | .inl _, x => x | .inr _, x => x
+  let cg : ∀ v, b.X (g v) → a.X v := fun | ⟨none, _⟩, x => x | ⟨some _, _⟩, x => x
+  change a.channelRepresentative F = b.channelRepresentative F
+  refine le_antisymm (divisorDegree.channel_representative_le F (IsGridStep.degreeObjective ?_) (indexed_product_tensor_ne_zero h))
+    (divisorDegree.channel_representative_le F (IsGridStep.degreeObjective ?_) (mul_tensor_ne_zero (h none) (indexed_product_tensor_ne_zero fun m ↦ h (some m))))
+  · refine IsGridStep.of_coordinate_pullback f (fun v ↦ by cases v <;> rfl) (fun _ _ ↦ 1) cf
+      (fun z ↦ by simp only [prod_const_one, one_mul]; exact Fintype.prod_option _) fun z _ ↦ ?_
+    dsimp only [a, b, f, cf, t] at *
+    rw [total_weight_mul, total_weight_indexed_product, Fintype.sum_option]
+    exact add_le_add le_rfl (total_weight_indexed_product (fun m ↦ Y (some m)) fun p ↦ z ⟨some p.1, p.2⟩).ge
+  · refine IsGridStep.of_coordinate_pullback g (fun p ↦ by rcases p with ⟨_ | m, l⟩ <;> rfl) (fun _ _ ↦ 1) cg
+      (fun z ↦ by
+        simp only [prod_const_one, one_mul]
+        exact (Fintype.prod_option fun o ↦ (Y o).T fun l ↦ cg ⟨o, l⟩ (z (g ⟨o, l⟩))).symm)
+      fun z _ ↦ ?_
+    dsimp only [a, b, g, cg, t] at *
+    rw [total_weight_mul, total_weight_indexed_product Y, Fintype.sum_option]
+    exact add_le_add le_rfl (total_weight_indexed_product _ _).le
 
 open Fintype IsGridStep in
 /-- The channel representative of a finite product of nonzero tensors is the sum of the representatives. -/
@@ -1299,8 +1234,8 @@ theorem channel_representative_indexed_product {M : Type} [Fintype M] (Y : M →
     ?_ ?_ ?_ M
   · intro α β _ e ih Y h
     let : Fintype α := ofEquiv β e.symm
-    have h1 := channel_representative_le F (indexed_product_reduces_to_reindex e Y) (indexed_product_tensor_ne_zero h)
-    have h2 := channel_representative_le F (indexed_product_reduces_to_reindex e.symm fun m ↦ Y (e m)) (indexed_product_tensor_ne_zero fun _ ↦ h _)
+    have h1 := divisorDegree.channel_representative_le F (IsGridStep.degreeObjective (indexed_product_reduces_to_reindex e Y)) (indexed_product_tensor_ne_zero h)
+    have h2 := divisorDegree.channel_representative_le F (IsGridStep.degreeObjective (indexed_product_reduces_to_reindex e.symm fun m ↦ Y (e m))) (indexed_product_tensor_ne_zero fun _ ↦ h _)
     simp only [Equiv.apply_symm_apply] at h2
     rw [le_antisymm h1 h2, ih _ fun _ ↦ h _]
     exact sum_equiv e _ _ fun _ ↦ rfl
@@ -1319,14 +1254,10 @@ theorem channel_representative_indexed_product {M : Type} [Fintype M] (Y : M →
   wt v x := ∑ i, a.wt v (x i)
   weightOffset := n * a.weightOffset
 
-theorem channel_representative_pow (ha : a.T ≠ 0) (n : ℕ) : (pow a n).channelRepresentative F = n * a.channelRepresentative F := by
-  simp only [channelRepresentative, pow, FixedIndexTensorValuation.weighted_tensor_pow_val_eq_mul _ ha]
-  ring
+theorem channel_representative_pow (ha : a.T ≠ 0) (n : ℕ) : (pow a n).channelRepresentative F = n * a.channelRepresentative F := by simp [channelRepresentative, FixedIndexTensorValuation.weighted_tensor_pow_val_eq_mul _ ha, mul_add]
 
 theorem total_weight_tensor_pow (a : WeightedTensor) (n : ℕ) (z : ∀ v, (pow a n).X v) :
-    (pow a n).integratedStepPenalty z = ∑ i, a.integratedStepPenalty fun v ↦ z v i := by
-  simp only [integratedStepPenalty, pow, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  rw [sum_comm]
+    (pow a n).integratedStepPenalty z = ∑ i, a.integratedStepPenalty fun v ↦ z v i := by simp [integratedStepPenalty, pow, sum_add_distrib, sum_comm (γ := Fin n), nsmul_eq_mul]
 
 open Classical in
 @[reducible] def indexedStep (a : WeightedTensor) (u : a.V) {M : Type} (c : a.X u → M) (n : ℕ) (k : M → ℕ) :
@@ -1337,26 +1268,27 @@ open Classical in
 theorem channel_le_of_all_type_slices (ha : a.T ≠ 0) (u : a.V) {M : Type} (c : a.X u → M) {s : ℝ}
     (h : ∀ n k, (indexedStep a u c n k).T ≠ 0 → (indexedStep a u c n k).channelRepresentative F ≤ n * s) : a.channelRepresentative F ≤ s := by
   rw [channelRepresentative, ← le_sub_iff_add_le]
-  refine FixedIndexTensorValuation.weighted_tensor_value_le _ ha fun n τ hP ↦ ?_
-  obtain ⟨z₀, hz₀⟩ := Function.ne_iff.1 hP
-  have hτ := profile_eq_of_graded_layer_ne_zero hz₀
-  have hk : ∀ z : ∀ v, Fin n → a.X v, (∀ v, comparisonMap (fun x ↦ x) (z v) = τ v) →
-      comparisonMap c (z u) = comparisonMap c (z₀ u) :=
-    fun z hz ↦ label_counts_eq_of_symbol_counts_eq c ((hz u).trans (hτ u).symm)
-  generalize comparisonMap c (z₀ u) = k at hk
-  have key := (fixedIndexValuation F.toTensorValuation a.y).val_add_weight_le_of_slice_subst (T := (indexedStep a u c n k).T) (n := 1)
-    (wt := (indexedStep a u c n k).wt) (w := profileWeight a.wt τ) (fun _ x _ ↦ x)
-    (fun v x ↦ comparisonMap (fun x ↦ x) x = τ v)
-    (fun z hz ↦ (graded_layer_apply_of_profile_eq _ _ hz).trans ((ite_eq_left (hk z hz)).symm.trans
-      (Fin.prod_univ_one fun _ ↦ (indexedStep a u c n k).T z).symm))
-    (fun _ ↦ graded_layer_apply_of_profile_ne _ _) (fun z hz ↦ by rw [profile_weight_eq_sum_coord_weights a.wt hz]; simp) hP
-  have hL : (indexedStep a u c n k).T ≠ 0 :=
-    Function.ne_iff.2 ⟨z₀, by simpa [indexedStep, hk z₀ hτ, graded_layer_apply_of_profile_eq _ _ hτ] using hz₀⟩
-  have h0 : (indexedStep a u c n k).channelRepresentative F = (fixedIndexValuation F.toTensorValuation a.y).weightedTensorValue (indexedStep a u c n k).T (indexedStep a u c n k).wt +
-    n * a.weightOffset := rfl
-  rw [Nat.cast_one, one_mul] at key
-  change (fixedIndexValuation F.toTensorValuation a.y).val (selectedGradedLayers (fun _ x ↦ x) a.T n τ) + _ ≤ _ at key
-  linarith [h n k hL]
+  let φ := fixedIndexValuation F.toTensorValuation a.y
+  refine φ.weighted_tensor_value_le ha fun n τ hp ↦ ?_
+  obtain ⟨z, hz⟩ := Function.ne_iff.1 hp
+  let k := comparisonMap c (z u)
+  let b := indexedStep a u c n k
+  have hτ := profile_eq_of_graded_layer_ne_zero hz
+  have he (x : ∀ v, Fin n → a.X v) (hx : ∀ v, comparisonMap id (x v) = τ v) :
+      selectedGradedLayers (fun _ x ↦ x) a.T n τ x = b.T x := by
+    rw [graded_layer_apply_of_profile_eq (fun _ x ↦ x) a.T hx]
+    exact (ite_eq_left (label_counts_eq_of_symbol_counts_eq c ((hx u).trans (hτ u).symm))).symm
+  have hn : b.T ≠ 0 := Function.ne_iff.2 ⟨z, he z hτ ▸ hz⟩
+  have hk := φ.val_add_weight_le_of_slice_subst (T := b.T) (n := 1) (wt := b.wt) (w := profileWeight a.wt τ)
+    (fun _ x _ ↦ x) (fun v x ↦ comparisonMap id x = τ v)
+    (fun x hx ↦ by rw [approx_tensor_pow, Fin.prod_univ_one]; exact he x hx)
+    (fun _ ↦ graded_layer_apply_of_profile_ne _ _)
+    (fun x hx ↦ by
+      simp only [Fin.sum_univ_one]
+      exact (profile_weight_eq_sum_coord_weights a.wt hx).le) hp
+  have H : φ.weightedTensorValue b.T b.wt + n * a.weightOffset ≤ n * s := h n k hn
+  simp only [Nat.cast_one, one_mul] at hk
+  linarith!
 
 section applySpecializationData
 variable {ι : Type} {L : ι → Type} {X : ∀ i, L i → Type} [∀ i, Fintype (L i)]
@@ -1376,7 +1308,7 @@ theorem active_branch_ne_none_iff (h : applySpecializationData i T z ≠ 0) (p :
   obtain ⟨j, l⟩ := p
   refine ⟨fun hz ↦ of_not_not fun hj ↦ hz (h0 j l (Ne.symm hj)), ?_⟩
   rintro rfl
-  simp [(ite_ne_right_iff.1 hx).1]
+  simp_all
 end applySpecializationData
 
 section compress
@@ -1388,23 +1320,22 @@ def IsOptionFiberPacking (P : Finset (Fin n)) (h : #P = k) (η : Fin n → Optio
 
 variable {P : Finset (Fin n)} {h : #P = k} {η η' : Fin n → Option A} {ξ scaleFactorAlt : Fin k → A}
 
-theorem exists_order_emb_eq_of_mem (h : #P = k) {i : Fin n} (hi : i ∈ P) : ∃ j, P.orderEmbOfFin h j = i := by
-  rwa [← Set.mem_range, range_orderEmbOfFin]
-
 theorem IsOptionFiberPacking.packing_ne_none_iff_mem (hc : IsOptionFiberPacking P h η ξ) (i : Fin n) : η i ≠ none ↔ i ∈ P := by
   refine ⟨fun hi ↦ of_not_not (mt (hc.1 i) hi), fun hi ↦ ?_⟩
-  obtain ⟨j, rfl⟩ := exists_order_emb_eq_of_mem h hi
+  obtain ⟨j, rfl⟩ := (range_orderEmbOfFin P h).ge hi
   simp [hc.2 j]
 
-theorem IsOptionFiberPacking.descent_eq_of_subspace_eq (hc : IsOptionFiberPacking P h η ξ) (hc' : IsOptionFiberPacking P h η' ξ) : η = η' := by
-  funext i
-  by_cases hi : i ∈ P
-  · obtain ⟨j, rfl⟩ := exists_order_emb_eq_of_mem h hi
-    rw [hc.2, hc'.2]
-  · rw [hc.1 i hi, hc'.1 i hi]
-
-theorem IsOptionFiberPacking.descent_subspace_unique (hc : IsOptionFiberPacking P h η ξ) (hc' : IsOptionFiberPacking P h η scaleFactorAlt) : ξ = scaleFactorAlt :=
-  funext fun j ↦ Option.some_injective _ ((hc.2 j).symm.trans (hc'.2 j))
+theorem IsOptionFiberPacking.descent_eq_of_subspace_eq
+    (hc : IsOptionFiberPacking P h η ξ) (hc' : IsOptionFiberPacking P h η' scaleFactorAlt) : η = η' ↔ ξ = scaleFactorAlt := by
+  constructor
+  · rintro rfl
+    exact funext fun j ↦ Option.some.inj ((hc.2 j).symm.trans (hc'.2 j))
+  · rintro rfl
+    funext i
+    by_cases hi : i ∈ P
+    · obtain ⟨j, rfl⟩ := (range_orderEmbOfFin P h).ge hi
+      rw [hc.2, hc'.2]
+    · rw [hc.1 i hi, hc'.1 i hi]
 
 theorem exists_option_fiber_packing (h : #P = k) (ξ : Fin k → A) : ∃ η, IsOptionFiberPacking P h η ξ := by
   refine ⟨Function.extend (P.orderEmbOfFin h) (some ∘ ξ) fun _ ↦ none, fun i hi ↦ ?_,
@@ -1431,35 +1362,32 @@ variable {M : Type} [Fintype M] {n : ℕ} (Y : M → WeightedTensor)
 open Classical in
 def evaluationFiber (ω : Fin n → M) (m : M) : Finset (Fin n) := {i | ω i = m}
 
-omit [Fintype M] in
-theorem value_mem_fiber_of_mem_clear {ω : Fin n → M} {m : M} {i : Fin n} : i ∈ evaluationFiber ω m ↔ ω i = m := by
-  simp [evaluationFiber]
-
 variable {ω : Fin n → M} {k : M → ℕ} (h : ∀ m, #(evaluationFiber ω m) = k m)
   {η : ∀ p : Σ m, (Y m).V, Fin n → Option ((Y p.1).X p.2)}
   {ξ : ∀ p : Σ m, (Y m).V, Fin (k p.1) → (Y p.1).X p.2}
   (hc : ∀ p, IsOptionFiberPacking (evaluationFiber ω p.1) (h p.1) (η p) (ξ p))
 include hc
 
-/-- The product of active branch coefficients equals the product obtained from the packed branch fibers. -/
-theorem prod_active_branch_eq_fiber_prod : ∏ i, applySpecializationData (X := fun m ↦ (Y m).X) (ω i) (Y (ω i)).T (fun p ↦ η p i) =
-    (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).T ξ := by
-  classical
-  rw [← prod_fiberwise univ ω]
-  refine prod_congr rfl fun m _ ↦ ?_
-  change ∏ i ∈ evaluationFiber ω m, _ = _
-  rw [prod_congr rfl fun i hi ↦ by rw [value_mem_fiber_of_mem_clear.1 hi], prod_orderEmb (h m)]
-  refine prod_congr rfl fun j _ ↦
-    specialization_apply_eq_reindexed_action (fun m' l hm ↦ (hc ⟨m', l⟩).1 _ ?_) fun l ↦ (hc ⟨m, l⟩).2 j
-  rw [value_mem_fiber_of_mem_clear, value_mem_fiber_of_mem_clear.1 (orderEmbOfFin_mem _ (h m) j)]
-  exact fun e ↦ hm e.symm
-
-theorem sum_branch_weights_eq_product_weight : ∑ i, ((Y (ω i)).weightOffset + ∑ p : Σ m, (Y m).V, (η p i).elim 0 ((Y p.1).wt p.2)) =
-    (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).integratedStepPenalty ξ := by
-  rw [sum_add_distrib, add_comm]
-  refine congrArg₂ (· + ·) (sum_comm.trans (sum_congr rfl fun p _ ↦ (hc p).sum_eq_sum_enumeration _)) ?_
-  refine (sum_labels_eq_weighted_count id ω fun m ↦ (Y m).weightOffset).trans (sum_congr rfl fun m _ ↦ ?_)
-  rw [mul_comm, show comparisonMap id ω m = k m from h m]
+/-- Evaluates the branch tensor and its weight on the same packed fibers. -/
+theorem prod_active_branch_eq_fiber_prod :
+    let b := indexedSubspaceProduct fun m ↦ pow (Y m) (k m)
+    (∏ i, applySpecializationData (X := fun m ↦ (Y m).X) (ω i) (Y (ω i)).T (fun p ↦ η p i)) = b.T ξ ∧
+    (∑ i, ((Y (ω i)).weightOffset + ∑ p : Σ m, (Y m).V, (η p i).elim 0 ((Y p.1).wt p.2))) = b.integratedStepPenalty ξ := by
+  dsimp only
+  constructor
+  · classical
+    rw [← prod_fiberwise univ ω]
+    refine prod_congr rfl fun m _ ↦ ?_
+    change ∏ i ∈ evaluationFiber ω m, _ = _
+    rw [prod_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2], prod_orderEmb (h m)]
+    refine prod_congr rfl fun j _ ↦
+      specialization_apply_eq_reindexed_action (fun m' l hm ↦ (hc ⟨m', l⟩).1 _ ?_) fun l ↦ (hc ⟨m, l⟩).2 j
+    intro hi
+    exact hm ((mem_filter.1 hi).2.symm.trans (mem_filter.1 (orderEmbOfFin_mem _ (h m) j)).2)
+  · rw [sum_add_distrib, add_comm]
+    refine congrArg₂ (· + ·) (sum_comm.trans (sum_congr rfl fun p _ ↦ (hc p).sum_eq_sum_enumeration _)) ?_
+    refine (sum_labels_eq_weighted_count id ω fun m ↦ (Y m).weightOffset).trans (sum_congr rfl fun m _ ↦ ?_)
+    rw [mul_comm, show comparisonMap id ω m = k m from h m]
 
 end Shukta.TensorValuations.WeightedTensorReduction
 namespace Shukta.TensorValuations.WeightedTensorReduction
@@ -1480,46 +1408,42 @@ theorem copy_valuation_ge_of_transitive {V : Type} {X : V → Type} [Fintype V] 
       (fixedIndexValuation F.toTensorValuation y).weightedTensorValue (attachCommonTag {u} q c T) fun v a => wt v a.1 := by
   classical
   rw [← le_sub_iff_add_le]
-  refine (fixedIndexValuation F.toTensorValuation y).weighted_val_le_of_all_layers_le h0 wt fun n τ hτ ↦ ?_
-  set b : V → ℝ := fun v ↦ ∑ l, wt v l * (τ v l : ℝ)
-  have hTransferCircuitSize : SpectralResolution (selectedGradedLayers (fun _ a ↦ a) T n τ) (restrictToDigitInterval T wt n b) :=
-    resolution_of_restricted_subst (fun v a ↦ HasSymbolCounts a (τ v)) (fun _ a ↦ a) (fun x hx => by
-      beta_reduce at hx
-      have hs : ∀ v, ∑ i, wt v (x v i) = b v := fun v ↦ (hx v).sum_eq_sum_enumeration (wt v)
-      simp [graded_layer_apply_eq_count_ite, restrictToDigitInterval, hx, hs])
-      fun x hx => (symbol_counts_and_factors_of_layer_ne hx).1
-  have hGrowthOrNonneg := hTransferCircuitSize.target_ne_zero hτ
-  haveI : IsPretransitive (Fin n → Γ) (Fin n → I) :=
+  let φ := fixedIndexValuation F.toTensorValuation y
+  refine φ.weighted_val_le_of_all_layers_le h0 wt fun n τ hτ ↦ ?_
+  let b v := ∑ l, wt v l * (τ v l : ℝ)
+  let R := restrictToDigitInterval T wt n b
+  have hR : SpectralResolution (selectedGradedLayers (fun _ a ↦ a) T n τ) R :=
+    resolution_of_restricted_subst (fun v a ↦ HasSymbolCounts a (τ v)) (fun _ a ↦ a)
+      (fun x hx ↦ by simp [R, graded_layer_apply_eq_count_ite, restrictToDigitInterval, hx, b, fun v ↦ (hx v).sum_eq_sum_enumeration (wt v)])
+      fun _ hx ↦ (symbol_counts_and_factors_of_layer_ne hx).1
+  have hn := hR.target_ne_zero hτ
+  have : IsPretransitive (Fin n → Γ) (Fin n → I) :=
     ⟨fun x x' ↦ ⟨_, funext fun i ↦ (exists_smul_eq Γ (x i) (x' i)).choose_spec⟩⟩
+  let c' (v : V) (a : Fin n → X v) := c v ∘ a
   have h2 := val_le_copy_label_of_coord_support F (fun v ↦ MonoidHom.mk' (fun g : Fin n → Γ ↦
-      Equiv.piCongrRight fun i ↦ ρ v (g i)) fun g g' => by ext; simp [Equiv.Perm.mul_apply])
-    (restrictToDigitInterval T wt n b) hGrowthOrNonneg (fun g x => by simp [restrictToDigitInterval, approx_tensor_pow, hw, hT]) S (by
+    Equiv.piCongrRight fun i ↦ ρ v (g i)) fun g g' ↦ by ext; simp [Equiv.Perm.mul_apply])
+    R hn (fun g x ↦ by simp [R, restrictToDigitInterval, approx_tensor_pow, hw, hT]) S (by
       intro v hv x a
-      have hs : ∀ w, ∑ i, wt w (update x v a w i) = ∑ i, wt w (x w i) := fun w => by
-        rcases eq_or_ne w v with rfl | h
-        · simp [hS' _ hv]
+      have hs w : ∑ i, wt w (update x v a w i) = ∑ i, wt w (x w i) := by
+        by_cases h : w = v
+        · simp_all
         · rw [update_of_ne h]
-      have hp : approx_tensor_pow n T (update x v a) = approx_tensor_pow n T x := prod_congr rfl fun i _ => by
-        show T (fun w => update x v a w i) = T fun w => x w i
-        rw [show (fun w => update x v a w i) = update (fun w => x w i) v (a i) from
-          funext fun w => apply_update (fun w (z : Fin n → X w) => z i) x v a w, hS v hv]
-      simp only [restrictToDigitInterval, hs, hp]) hu (fun v a i => c v (a i))
-    (fun g x => funext fun i => by simp [hc, Pi.smul_apply']) y q
-  have hsup : ∀ z, attachCommonTag {u} q (fun v a i => c v (a i)) (restrictToDigitInterval T wt n b) z ≠ 0 →
-      ∀ v, ∑ i, wt v ((z v).1 i) = b v := fun z hz v => by_contra fun statusFlagWeight => hz (by
-        simp only [attachCommonTag, restrictToDigitInterval]; split_ifs with h1 h2 <;> first | rfl | exact absurd (h2 v) statusFlagWeight)
-  have h3 := (fixedIndexValuation F.toTensorValuation y).val_add_weight_le_of_pow_subst
-    ((tensor_reduces_to_common_tag (c := c) (singleton_nonempty u) (by simp) q).target_ne_zero h0) (fun v a => wt v a.1)
-    ((tensor_reduces_to_common_tag (singleton_nonempty u) (by simp) q).target_ne_zero hGrowthOrNonneg)
-    (fun v (z : (Fin n → X v) × (Fin n → I)) => ∑ i, wt v (z.1 i) = b v)
-    (fun _ z i => (z.1 i, z.2 i))
-    (fun z hz => by
-      beta_reduce at hz; rw [tensor_pow_common_tag_apply]; simp [attachCommonTag, restrictToDigitInterval, hz])
-    hsup (w := ∑ v, b v) fun z hz => (sum_congr rfl fun v _ => (hsup z hz v).symm).le
+      have he i : (fun w ↦ update x v a w i) = update (fun w ↦ x w i) v (a i) :=
+        funext (apply_update (fun _ z ↦ z i) x v a)
+      simp only [R, restrictToDigitInterval, hs, approx_tensor_pow, he, hS v hv])
+    hu c' (fun g x ↦ funext fun i ↦ by simp [c', hc, Pi.smul_apply']) y q
+  have hsup z (hz : attachCommonTag {u} q c' R z ≠ 0) :=
+    (ite_ne_right_iff.1 (ite_ne_right_iff.1 hz).2).1
+  have h3 := φ.val_add_weight_le_of_pow_subst
+    ((tensor_reduces_to_common_tag (c := c) (singleton_nonempty u) (by simp) q).target_ne_zero h0) (fun v a ↦ wt v a.1)
+    ((tensor_reduces_to_common_tag (c := c') (singleton_nonempty u) (by simp) q).target_ne_zero hn)
+    (fun v (z : (Fin n → X v) × (Fin n → I)) ↦ ∑ i, wt v (z.1 i) = b v)
+    (fun _ z i ↦ (z.1 i, z.2 i))
+    (fun z hz ↦ by rw [tensor_pow_common_tag_apply]; simp [c', R, Function.comp_def, attachCommonTag, restrictToDigitInterval, hz])
+    hsup (w := ∑ v, b v) fun z hz ↦ (sum_congr rfl fun v _ ↦ (hsup z hz v).symm).le
   rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow] at h2
-  have h1 := F.toTensorValuation.transportData hTransferCircuitSize y
-  simp only [fixed_index_valuation_val] at h3 ⊢
-  have h4 : profileWeight wt τ = ∑ v, b v := rfl
+  have h1 := F.toTensorValuation.transportData hR y
+  simp only [φ, fixed_index_valuation_val, profileWeight, R, c', b] at h1 h2 h3 ⊢
   linarith
 
 variable (F : Flat) (a : WeightedTensor) {M Q : Type} [Fintype M] [Fintype Q] [DecidableEq Q] (v₀ : a.V)
@@ -1530,13 +1454,6 @@ open Classical in
 /-- Restricts the enlarged tensor to assignments whose labels agree with the source label at every selected new coordinate. -/
 def partialCopyTensor (D : Finset Q) (z : ∀ v, (a.copyLabelWithEquality v₀ c q).X v) : ℚ :=
   if ∀ p ∈ D, z (.inr p) = c (z (.inl v₀)) then a.T fun v ↦ z (.inl v) else 0
-
-/-- Combines the original support indices and selected copy indices in their disjoint sum. -/
-def copySupport (S : Finset a.V) (D : Finset Q) : Finset (a.copyLabelWithEquality v₀ c q).V := S.disjSum D
-
-private theorem copied_label_eq_of_tensor_ne_zero {D : Finset Q} {z : ∀ v, (a.copyLabelWithEquality v₀ c q).X v}
-    (h : partialCopyTensor a v₀ c q D z ≠ 0) : ∀ p ∈ D, z (.inr p) = c (z (.inl v₀)) :=
-  fun p hp ↦ by_contra fun hn ↦ h (by rw [partialCopyTensor, if_neg fun h' ↦ hn (h' p hp)])
 
 theorem total_weight_copy_label (z : ∀ v, (a.copyLabelWithEquality v₀ c q).X v) :
     (a.copyLabelWithEquality v₀ c q).integratedStepPenalty z = a.integratedStepPenalty fun v ↦ z (.inl v) := by
@@ -1554,69 +1471,62 @@ theorem partial_copy_tensor_insert (D : Finset Q) (p : Q) (z : ∀ v, (a.copyLab
   simp [partialCopyTensor, ite_and]
 
 theorem copy_support_insert (S : Finset a.V) (D : Finset Q) (p : Q) :
-    copySupport a v₀ c q S (insert p D) = insert (.inr p) (copySupport a v₀ c q S D) := by
-  unfold copySupport WeightedTensor.copyLabelWithEquality
-  ext (v | v) <;> simp
+    S.disjSum (insert p D) = insert (.inr p) (S.disjSum D) := by
+  aesop
 
 theorem copy_support_empty_place_measure (S : Finset a.V) :
-    (halfSupportIntegral fun v : copySupport a v₀ c q S ∅ ↦ (a.copyLabelWithEquality v₀ c q).y v) = halfSupportIntegral fun v : S ↦ a.y v :=
-  family_perimeter_eq_of_range_eq _ _ (by ext; unfold copySupport WeightedTensor.copyLabelWithEquality; simp [Sum.exists])
-
-theorem copy_support_univ_place_measure (S : Finset a.V) :
-    (halfSupportIntegral fun v : copySupport a v₀ c q S univ ↦ (a.copyLabelWithEquality v₀ c q).y v) =
-      halfSupportIntegral (Sum.elim (fun v : S ↦ a.y v) q) :=
-  family_perimeter_eq_of_range_eq _ _ (by ext; unfold copySupport WeightedTensor.copyLabelWithEquality; simp [Sum.exists])
+    (halfSupportIntegral fun v : S.disjSum (∅ : Finset Q) ↦ Sum.elim a.y q v) = halfSupportIntegral fun v : S ↦ a.y v :=
+  family_perimeter_eq_of_range_eq _ _ (by ext; simp)
 
 theorem reduces_to_partial_label_copy (D : Finset Q) (m₀ : ∀ p ∉ D, M) :
     a.IsGridStep ((a.copyLabelWithEquality v₀ c q).replaceTensor (partialCopyTensor a v₀ c q D)) := by
+  classical
   refine IsGridStep.of_functional_placewise_relation ⟨a.V ⊕ Q, Sum.elim a.y q, Sum.inl, id, fun _ ↦ rfl, fun _ ↦ rfl,
     fun z x x' ↦ Sum.elim (fun v ↦ x' (.inl v) = x v)
       (fun p ↦ ∀ hp : p ∉ D, x' (.inr p) = m₀ p hp) z,
     ?_⟩ ?_ ?_ ?_
-  · rintro (v | p) x₁ x₂ x₁' x₂' h h'
-    · simp [h v rfl, h' (.inl v) rfl]
-    · simp [h' (.inr p) rfl]
+  · grind
   · intro x x' h0 hA
     obtain rfl : (fun v ↦ x' (.inl v)) = x := funext fun v ↦ hA (.inl v)
-    exact ⟨(if_pos (copied_label_eq_of_tensor_ne_zero a v₀ c q h0)).symm, (total_weight_copy_label a v₀ c q x').ge⟩
+    exact ⟨(ite_eq_left (ite_ne_right_iff.1 h0).1).symm, (total_weight_copy_label a v₀ c q x').ge⟩
   · intro x x₁ x₂ h1 h2 hA1 hA2
     ext (v | p)
-    · exact (hA1 (.inl v)).trans (hA2 (.inl v)).symm
+    · aesop
     · by_cases hp : p ∈ D
-      · rw [copied_label_eq_of_tensor_ne_zero a v₀ c q h1 p hp, copied_label_eq_of_tensor_ne_zero a v₀ c q h2 p hp]
-        exact congrArg c ((hA1 (.inl v₀)).trans (hA2 (.inl v₀)).symm)
-      · exact (hA1 (.inr p) hp).trans (hA2 (.inr p) hp).symm
+      · rw [(ite_ne_right_iff.1 h1).1 p hp, (ite_ne_right_iff.1 h2).1 p hp]
+        aesop
+      · aesop
   · intro x hx
     refine ⟨fun | .inl v => x v | .inr p => if hp : p ∈ D then c (x v₀) else m₀ p hp, ?_, ?_⟩
     · simp only [replaceTensor]
       rwa [partialCopyTensor, if_pos fun p hp ↦ by simp [hp]; rfl]
-    · rintro (v | p)
-      exacts [rfl, fun hp ↦ dif_neg hp]
+    · grind
 
 theorem partial_copy_tensor_ne_zero (h0 : a.T ≠ 0) (D : Finset Q) : partialCopyTensor a v₀ c q D ≠ 0 := by
   obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
   refine Function.ne_iff.2 ⟨fun | .inl v => x v | .inr _ => c (x v₀), ?_⟩
   simp [partialCopyTensor]
-  exact ⟨fun _ _ ↦ rfl, hx⟩
+  aesop
 
 theorem reduces_to_full_label_copy : a.IsGridStep (a.copyLabelWithEquality v₀ c q) := by
   have := reduces_to_partial_label_copy a v₀ c q univ fun p hp ↦ (hp (mem_univ p)).elim
   rwa [partial_copy_tensor_univ] at this
 
 /-- Evaluates the channel representative when label agreement is enforced at a selected subset of the new coordinates. -/
-def partialCopyChannel (D : Finset Q) : ℝ := ((a.copyLabelWithEquality v₀ c q).replaceTensor (partialCopyTensor a v₀ c q D)).channelRepresentative F
-
-private theorem partial_copy_channel_eq_valuation (D : Finset Q) : partialCopyChannel F a v₀ c q D =
-    (fixedIndexValuation F.toTensorValuation (a.copyLabelWithEquality v₀ c q).y).weightedTensorValue (partialCopyTensor a v₀ c q D) (a.copyLabelWithEquality v₀ c q).wt + a.weightOffset := rfl
+def partialCopyChannel (D : Finset Q) : ℝ :=
+  let b := a.copyLabelWithEquality v₀ c q
+  (fixedIndexValuation F.toTensorValuation b.y).weightedTensorValue (partialCopyTensor a v₀ c q D) b.wt + a.weightOffset
 
 theorem partial_copy_channel_empty (h0 : a.T ≠ 0) : partialCopyChannel F a v₀ c q ∅ = a.channelRepresentative F := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
-  exact le_antisymm (IsGridStep.channel_representative_le F (IsGridStep.of_supported_coordinate_pullback Sum.inl (fun _ ↦ rfl) (fun _ _ ↦ True) (fun _ x ↦ x)
-      (fun z _ ↦ if_pos (by simp)) (fun _ _ _ ↦ trivial) fun z _ ↦ (total_weight_copy_label a v₀ c q z).le) (partial_copy_tensor_ne_zero a v₀ c q h0 ∅))
-    (IsGridStep.channel_representative_le F (reduces_to_partial_label_copy a v₀ c q ∅ fun _ _ ↦ c (x v₀)) h0)
+  change ((a.copyLabelWithEquality v₀ c q).replaceTensor (partialCopyTensor a v₀ c q ∅)).channelRepresentative F = _
+  obtain ⟨x, _⟩ := Function.ne_iff.1 h0
+  exact le_antisymm (divisorDegree.channel_representative_le F (IsGridStep.degreeObjective (IsGridStep.of_coordinate_pullback Sum.inl (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x)
+      (fun _ ↦ by simp [replaceTensor, partialCopyTensor]) fun z _ ↦ (total_weight_copy_label a v₀ c q z).le)) (partial_copy_tensor_ne_zero a v₀ c q h0 ∅))
+    (divisorDegree.channel_representative_le F (IsGridStep.degreeObjective (reduces_to_partial_label_copy a v₀ c q ∅ fun _ _ ↦ c (x v₀))) h0)
 
 theorem partial_copy_channel_univ : partialCopyChannel F a v₀ c q univ = (a.copyLabelWithEquality v₀ c q).channelRepresentative F := by
-  rw [partialCopyChannel, partial_copy_tensor_univ]; rfl
+  rw [partialCopyChannel, partial_copy_tensor_univ]
+  rfl
 
 variable (c : ∀ v, a.X v → M)
 
@@ -1628,35 +1538,38 @@ theorem channel_copy_le_of_label_agreement (h0 : a.T ≠ 0) (S : Finset a.V)
     (h₀ : v₀ ∈ S) : (a.copyLabelWithEquality v₀ (c v₀) q).channelRepresentative F ≤ a.channelRepresentative F +
       (halfSupportIntegral (Sum.elim (fun v : S ↦ a.y v) q) - halfSupportIntegral fun v : S ↦ a.y v) *
       Real.log (Fintype.card M) := by
-  rw [← partial_copy_channel_univ, ← copy_support_univ_place_measure a v₀ (c v₀) q S]
+  rw [← partial_copy_channel_univ, family_perimeter_eq_of_range_eq (Sum.elim (fun v : S ↦ a.y v) q)
+    (fun v : S.disjSum (univ : Finset Q) ↦ Sum.elim a.y q v) (by ext; simp)]
   induction (univ : Finset Q) using Finset.induction_on with
   | empty => simp [partial_copy_channel_empty F a v₀ _ q h0, copy_support_empty_place_measure]
   | @insert p D _ ih =>
     classical
-    have hU : ∀ z, partialCopyTensor a v₀ (c v₀) q D z ≠ 0 → ∀ u ∈ copySupport a v₀ (c v₀) q S D,
-        copyOnSubsetTensor a v₀ q c u (z u) = c v₀ (z (.inl v₀)) := by
-      rintro z hz (v | p') hu
-      · exact hc (fun v ↦ z (.inl v)) (fun h' ↦ hz (by rw [partialCopyTensor, h', ite_self])) v (inl_mem_disjSum.1 hu) v₀ h₀
-      · exact copied_label_eq_of_tensor_ne_zero a v₀ (c v₀) q hz p' (inr_mem_disjSum.1 hu)
-    have hf : ∀ z, partialCopyTensor a v₀ (c v₀) q (insert p D) z = attachCommonTag (copySupport a v₀ (c v₀) q S D) (.inr p)
-        (copyOnSubsetTensor a v₀ q c) (partialCopyTensor a v₀ (c v₀) q D) fun v ↦ (z v, copyOnSubsetTensor a v₀ q c v (z v)) := by
-      intro z
-      simp only [partial_copy_tensor_insert, attachCommonTag]
+    let b := a.copyLabelWithEquality v₀ (c v₀) q
+    let T := partialCopyTensor a v₀ (c v₀) q
+    let R : Finset b.V := S.disjSum D
+    let C := copyOnSubsetTensor a v₀ q c
+    have hn := partial_copy_tensor_ne_zero a v₀ (c v₀) q h0
+    have hU z (hz : T D z ≠ 0) : ∀ u ∈ R, C u (z u) = c v₀ (z (.inl v₀)) := by
+      obtain ⟨h, h0⟩ := ite_ne_right_iff.1 hz
+      rintro (v | p') hu
+      · exact hc _ h0 v (inl_mem_disjSum.1 hu) v₀ h₀
+      · exact h _ (inr_mem_disjSum.1 hu)
+    have hf z : T (insert p D) z = attachCommonTag R (.inr p) C (T D) fun v ↦ (z v, C v (z v)) := by
+      simp only [T, partial_copy_tensor_insert, attachCommonTag]
       split_ifs with hA hB hB
       · rfl
       · by_contra hz; exact hB fun u hu ↦ (hU z hz u hu).trans hA.symm
       · exact (hA (hB _ (inl_mem_disjSum.2 h₀)).symm).elim
       · rfl
-    have h1 := (fixedIndexValuation F.toTensorValuation (a.copyLabelWithEquality v₀ (c v₀) q).y).weighted_val_le_of_coordinate_map
-      (fun v x ↦ (x, copyOnSubsetTensor a v₀ q c v x)) hf
-      (partial_copy_tensor_ne_zero a v₀ (c v₀) q h0 _) (ws := (a.copyLabelWithEquality v₀ (c v₀) q).wt)
-      (wt := fun v x ↦ (a.copyLabelWithEquality v₀ (c v₀) q).wt v x.1) fun _ _ ↦ le_rfl
-    have h2 := weighted_common_tag_val_le F.toTensorValuation (S := copySupport a v₀ (c v₀) q S D) (c := copyOnSubsetTensor a v₀ q c)
-      (partial_copy_tensor_ne_zero a v₀ (c v₀) q h0 D) (a.copyLabelWithEquality v₀ (c v₀) q).y (a.copyLabelWithEquality v₀ (c v₀) q).wt
+    have h1 := (fixedIndexValuation F.toTensorValuation b.y).weighted_val_le_of_coordinate_map
+      (fun v x ↦ (x, C v x)) hf (hn _) (ws := b.wt) (wt := fun v x ↦ b.wt v x.1) fun _ _ ↦ le_rfl
+    have h2 := weighted_common_tag_val_le F.toTensorValuation (S := R) (c := C) (hn D) b.y b.wt
       ⟨.inl v₀, inl_mem_disjSum.2 h₀⟩ (fun x hx u hu v hv ↦ (hU x hx u hu).trans (hU x hx v hv).symm) (.inr p)
-    rw [flat_growth_eq_perimeter, flat_growth_eq_perimeter, ← copy_support_insert] at h2
-    simp only [partial_copy_channel_eq_valuation] at *
-    linarith
+    dsimp only [R] at h2
+    simp only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, ← family_perimeter_eq_semiperimeter] at h2
+    erw [← copy_support_insert] at h2
+    simp only [partialCopyChannel, b, T, C] at *
+    linarith!
 
 section
 variable {Γ : Type} [Group Γ] [MulAction Γ M] [MulAction.IsPretransitive Γ M]
@@ -1669,53 +1582,60 @@ include h0 hT hw hc
 /-- A transitive equivariant label gives a lower bound on the channel increment from copying it to new places. -/
 theorem channel_add_le_copy_of_transitive : a.channelRepresentative F + (halfSupportIntegral (Sum.elim a.y q) - halfSupportIntegral a.y) * Real.log (Fintype.card M) ≤
     (a.copyLabelWithEquality v₀ (c v₀) q).channelRepresentative F := by
-  rw [family_perimeter_eq_of_range_eq (Sum.elim a.y q) (Sum.elim (fun v : (univ : Finset a.V) ↦ a.y v) q) (by ext; simp [Sum.exists]),
-    family_perimeter_eq_of_range_eq a.y (fun v : (univ : Finset a.V) ↦ a.y v) (by ext; simp), ← partial_copy_channel_univ, ← copy_support_univ_place_measure a v₀ (c v₀) q univ]
+  rw [family_perimeter_eq_of_range_eq (Sum.elim a.y q)
+      (fun v : (univ : Finset a.V).disjSum (univ : Finset Q) ↦ Sum.elim a.y q v) (by ext; simp),
+    family_perimeter_eq_of_range_eq a.y (fun v : (univ : Finset a.V) ↦ a.y v) (by ext; simp), ← partial_copy_channel_univ]
   induction (univ : Finset Q) using Finset.induction_on with
   | empty => simp [partial_copy_channel_empty F a v₀ _ q h0, copy_support_empty_place_measure]
   | @insert p D hp ih =>
     classical
-    have hR : ∀ x x' : ∀ v, (a.copyLabelWithEquality v₀ (c v₀) q).X v, (∀ v, x (.inl v) = x' (.inl v)) →
+    let b := a.copyLabelWithEquality v₀ (c v₀) q
+    let T := partialCopyTensor a v₀ (c v₀) q
+    let R : Finset b.V := (univ : Finset a.V).disjSum D
+    let C := copyOnSubsetTensor a v₀ q c
+    have hn := partial_copy_tensor_ne_zero a v₀ (c v₀) q h0 D
+    have hR : ∀ x x' : ∀ v, b.X v, (∀ v, x (.inl v) = x' (.inl v)) →
         (∀ p ∈ D, x (.inr p) = x' (.inr p)) →
-        partialCopyTensor a v₀ (c v₀) q D x = partialCopyTensor a v₀ (c v₀) q D x' := by
+        T D x = T D x' := by
       intro x x' h1 h2
-      simp +contextual [partialCopyTensor, h1, h2]
-    let ρ' : ∀ v, Γ →* Equiv.Perm ((a.copyLabelWithEquality v₀ (c v₀) q).X v) := Sum.rec ρ fun _ ↦ MulAction.toPermHom Γ M
-    let f : ∀ v, (a.copyLabelWithEquality v₀ (c v₀) q).X v × M → (a.copyLabelWithEquality v₀ (c v₀) q).X v := fun
+      simp +contextual [T, partialCopyTensor, h1, h2]
+    let ρ' : ∀ v, Γ →* Equiv.Perm (b.X v) := Sum.rec ρ fun _ ↦ MulAction.toPermHom Γ M
+    let f : ∀ v, b.X v × M → b.X v := fun
       | .inl _ => Prod.fst
       | .inr p' => fun x ↦ if p' = p then x.2 else x.1
-    have h1 := copy_valuation_ge_of_transitive F ρ' (partial_copy_tensor_ne_zero a v₀ (c v₀) q h0 D) (fun g x ↦ by
+    have h1 := copy_valuation_ge_of_transitive F ρ' (hn) (fun g x ↦ by
         unfold partialCopyTensor
         congr 1
         · refine propext (forall₂_congr fun p' _ ↦ ?_)
           show g • @id M (x (.inr p')) = c v₀ (ρ v₀ g (x (.inl v₀))) ↔ _
           exact (Eq.congr_right (hc g _)).trans (smul_left_cancel_iff g)
-        · exact hT g fun v ↦ x (.inl v)) (wt := (a.copyLabelWithEquality v₀ (c v₀) q).wt)
-      (by rintro (v | _) g x; exacts [hw v g x, rfl]) (copySupport a v₀ (c v₀) q univ D)
+        · aesop) (wt := b.wt)
+      (by rintro (v | _) g x; exacts [hw v g x, rfl]) R
       (by
         rintro (v | p') hv x m
         · exact (hv (inl_mem_disjSum.2 (mem_univ v))).elim
         · exact hR _ _ (fun v ↦ Function.update_of_ne Sum.inl_ne_inr _ _) fun p'' hp'' ↦
             Function.update_of_ne (fun h ↦ hv (inr_mem_disjSum.2 (by cases h; exact hp''))) _ _)
       (by rintro (v | _) hv m; exacts [(hv (inl_mem_disjSum.2 (mem_univ v))).elim, rfl])
-      (inl_mem_disjSum.2 (mem_univ v₀)) (copyOnSubsetTensor a v₀ q c) hc (a.copyLabelWithEquality v₀ (c v₀) q).y (.inr p)
-    have hT' := (tensor_reduces_to_common_tag (c := copyOnSubsetTensor a v₀ q c) (singleton_nonempty (Sum.inl v₀))
-      (fun _ _ u hu v hv ↦ by rw [mem_singleton.1 hu, mem_singleton.1 hv]) (.inr p)).target_ne_zero
-      (partial_copy_tensor_ne_zero a v₀ (c v₀) q h0 D)
-    have hf : ∀ z, attachCommonTag {.inl v₀} (.inr p) (copyOnSubsetTensor a v₀ q c) (partialCopyTensor a v₀ (c v₀) q D) z =
-        partialCopyTensor a v₀ (c v₀) q (insert p D) fun v ↦ f v (z v) := by
+      (inl_mem_disjSum.2 (mem_univ v₀)) C hc b.y (.inr p)
+    have hT' := (tensor_reduces_to_common_tag (c := C) (singleton_nonempty (Sum.inl v₀))
+      (fun _ _ _ hu _ hv ↦ by rw [mem_singleton.1 hu, mem_singleton.1 hv]) (.inr p)).target_ne_zero hn
+    have hf : ∀ z, attachCommonTag {.inl v₀} (.inr p) C (T D) z =
+        T (insert p D) fun v ↦ f v (z v) := by
       intro z
+      dsimp only [T, b] at hR ⊢
       rw [partial_copy_tensor_insert, hR (fun v ↦ f v (z v)) (fun v ↦ (z v).1) (fun _ ↦ rfl)
         fun p' hp' ↦ if_neg fun h : p' = p ↦ hp (h ▸ hp')]
-      simp only [attachCommonTag, copyOnSubsetTensor, f, eq_self_iff_true, ↓reduceIte]
+      simp only [attachCommonTag, C, copyOnSubsetTensor, f, ↓reduceIte]
       exact if_congr ⟨fun h ↦ (h _ (mem_singleton_self _)).symm,
         fun h u hu ↦ by obtain rfl := mem_singleton.1 hu; exact h.symm⟩ rfl rfl
-    have h2 := (fixedIndexValuation F.toTensorValuation (a.copyLabelWithEquality v₀ (c v₀) q).y).weighted_val_le_of_coordinate_map f hf hT'
-      (ws := fun v x ↦ (a.copyLabelWithEquality v₀ (c v₀) q).wt v x.1) (wt := (a.copyLabelWithEquality v₀ (c v₀) q).wt)
+    have h2 := (fixedIndexValuation F.toTensorValuation b.y).weighted_val_le_of_coordinate_map f hf hT'
+      (ws := fun v x ↦ b.wt v x.1) (wt := b.wt)
       (by rintro (_ | _) _ <;> rfl)
-    rw [← copy_support_insert] at h1
-    simp only [partial_copy_channel_eq_valuation] at *
-    linarith
+    dsimp only [R] at h1
+    erw [← copy_support_insert] at h1
+    simp only [partialCopyChannel, b, T, C] at *
+    linarith!
 end
 
 end Shukta.TensorValuations.WeightedTensorReduction
@@ -1726,26 +1646,23 @@ variable (F : Flat) (a : WeightedTensor) {M : Type} (v₀ : a.V) (c : a.X v₀ �
 
 open Classical in
 theorem type_slice_ne_zero_imp {a : WeightedTensor} {v₀ : a.V} {c : a.X v₀ → M} {n : ℕ} {k : M → ℕ}
-    {z : ∀ v, Fin n → a.X v} (hz : (indexedStep a v₀ c n k).T z ≠ 0) : comparisonMap c (z v₀) = k ∧ approx_tensor_pow n a.T z ≠ 0 :=
-        by
-  dsimp only [indexedStep] at hz
-  split_ifs at hz with h
-  exacts [⟨h, hz⟩, absurd rfl hz]
+    {z : ∀ v, Fin n → a.X v} (hz : (indexedStep a v₀ c n k).T z ≠ 0) : comparisonMap c (z v₀) = k ∧ approx_tensor_pow n a.T z ≠ 0 := by
+  simpa [indexedStep, ite_ne_right_iff] using hz
 
 theorem channel_slice_le_pow (ha : a.T ≠ 0) {n : ℕ} {k : M → ℕ} (h : (indexedStep a v₀ c n k).T ≠ 0) :
-    (indexedStep a v₀ c n k).channelRepresentative F ≤ n * a.channelRepresentative F :=
-  (IsGridStep.channel_representative_le F (IsGridStep.of_supported_coordinate_pullback (a := indexedStep a v₀ c n k) (b := pow a n) id (fun _ ↦ rfl)
-    (fun v x ↦ ∀ h : v = v₀, comparisonMap c (h ▸ x) = k) (fun _ x ↦ x) (fun _ hz ↦ ite_eq_left (hz v₀
-        rfl))
-    (fun _ hz v statusFlagWeight ↦ by subst v; exact (type_slice_ne_zero_imp hz).1) fun _ _ ↦ le_rfl) h).trans (channel_representative_pow F
-        ha n).le
+    (indexedStep a v₀ c n k).channelRepresentative F ≤ n * a.channelRepresentative F := by
+  classical
+  refine (divisorDegree.channel_representative_le F (IsGridStep.degreeObjective ?_) h).trans (channel_representative_pow F ha n).le
+  refine IsGridStep.of_coordinate_pullback (b := pow a n) id (fun _ ↦ rfl)
+    (fun v x ↦ if ∀ e : v = v₀, comparisonMap c (e ▸ x) = k then 1 else 0) (fun _ x ↦ x) (fun z ↦ ?_) fun _ _ ↦ le_rfl
+  rw [Fintype.prod_boole]
+  have e : (∀ v, ∀ e : v = v₀, comparisonMap c (e ▸ z v) = k) ↔ comparisonMap c (z v₀) = k :=
+    by grind
+  simp_all
 
-theorem total_weight_add_coordinate (g : a.X v₀ → ℝ) (x : ∀ v, a.X v) : (a.addCoordinateWeight v₀ g).integratedStepPenalty x = a.integratedStepPenalty x + g (x v₀) :=
-    by
-  show ∑ v, (a.wt v (x v) + if h : v = v₀ then g (h ▸ x v) else 0) + a.weightOffset = ∑ v, a.wt v (x v) +
-      a.weightOffset + _
-  rw [sum_add_distrib, sum_dite_eq', ite_eq_left (mem_univ _)]
-  ring
+theorem total_weight_add_coordinate (g : a.X v₀ → ℝ) (x : ∀ v, a.X v) : (a.addCoordinateWeight v₀ g).integratedStepPenalty x = a.integratedStepPenalty x + g (x v₀) := by
+  change (∑ v, (a.wt v (x v) + if h : v = v₀ then g (h ▸ x v) else 0)) + a.weightOffset = _
+  simp [integratedStepPenalty, sum_add_distrib, sum_dite_eq', add_right_comm]
 
 variable [Fintype M]
 
@@ -1753,65 +1670,81 @@ open IsGridStep in
 /-- Adding a label-dependent weight shifts a fixed-type channel representative by the sum of the multiplicities times those weights. -/
 theorem reweighted_type_slice_channel (g : M → ℝ) {n : ℕ} {k : M → ℕ} (h : (indexedStep a v₀ c n k).T ≠ 0) :
     (indexedStep (a.addCoordinateWeight v₀ fun x ↦ g (c x)) v₀ c n k).channelRepresentative F = (indexedStep a v₀ c n k).channelRepresentative F + ∑ m, k m * g m := by
-  have e (z : ∀ v, Fin n → a.X v) (hz : (indexedStep a v₀ c n k).T z ≠ 0) :
-      (indexedStep (a.addCoordinateWeight v₀ fun x ↦ g (c x)) v₀ c n k).integratedStepPenalty z = ((indexedStep a v₀ c n k).up (∑ m, k m * g
-          m)).integratedStepPenalty z := by
-    rw [show ((indexedStep a v₀ c n k).up _).integratedStepPenalty z = (pow a n).integratedStepPenalty z + _ from (add_assoc _ _ _).symm]
-    change (pow (a.addCoordinateWeight v₀ fun x ↦ g (c x)) n).integratedStepPenalty z = _
-    rw [total_weight_tensor_pow]
+  let b := indexedStep a v₀ c n k
+  let d := indexedStep (a.addCoordinateWeight v₀ fun x ↦ g (c x)) v₀ c n k
+  let C := ∑ m, k m * g m
+  have e (z : ∀ v, Fin n → a.X v) (hz : b.T z ≠ 0) :
+      d.integratedStepPenalty z = b.integratedStepPenalty z + C := by
     refine (total_weight_tensor_pow (a.addCoordinateWeight v₀ fun x ↦ g (c x)) n z).trans ?_
     refine (sum_congr rfl fun i _ ↦ total_weight_add_coordinate a v₀ (fun x ↦ g (c x)) fun v ↦ z v i).trans ?_
-    rw [sum_add_distrib, sum_labels_eq_weighted_count c (z v₀) g, (type_slice_ne_zero_imp hz).1]
-    simp only [mul_comm]
-  have s₁ : (indexedStep (a.addCoordinateWeight v₀ fun x ↦ g (c x)) v₀ c n k).IsGridStep ((indexedStep a v₀ c n k).up _) :=
-    of_supported_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ True) (fun _ x ↦ x) (fun _ _ ↦ rfl) (fun _ _ _ ↦ ⟨⟩) fun z hz ↦ (e z hz).le
-  have s₂ : ((indexedStep a v₀ c n k).up _).IsGridStep (indexedStep (a.addCoordinateWeight v₀ fun x ↦ g (c x)) v₀ c n k) :=
-    of_supported_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ True) (fun _ x ↦ x) (fun _ _ ↦ rfl) (fun _ _ _ ↦ ⟨⟩) fun z hz ↦ (e z hz).ge
-  exact le_antisymm ((channel_representative_le F s₁ h).trans_eq (add_assoc _ _ _).symm)
-    ((add_assoc _ _ _).trans_le (channel_representative_le F s₂ h))
+    rw [show b.integratedStepPenalty z = _ from total_weight_tensor_pow a n z]
+    simp [sum_add_distrib, C, sum_labels_eq_weighted_count c, (type_slice_ne_zero_imp hz).1, mul_comm]
+  have hw (z) (hz : b.T z ≠ 0) : ∑ v, d.wt v (z v) = (∑ v, b.wt v (z v)) + C := by
+    have := e z hz
+    change _ + b.weightOffset = _ + b.weightOffset + C at this
+    linarith
+  let φ := fixedIndexValuation F.toTensorValuation a.y
+  have h₁ := φ.weighted_val_le_add_of_weight_bound h fun z hz ↦ (hw z hz).le
+  have h₂ := φ.weighted_val_le_add_of_weight_bound h (c := -C) fun z hz ↦
+    show (∑ v, b.wt v (z v)) ≤ (∑ v, d.wt v (z v)) + -C by rw [hw z hz]; linarith
+  change φ.weightedTensorValue b.T d.wt + b.weightOffset = φ.weightedTensorValue b.T b.wt + b.weightOffset + C
+  linarith
 
 variable (Y : M → WeightedTensor)
 
 theorem total_weight_conditional_tensor (z : ∀ v, (a.attachConditionalTensor v₀ c Y).X v) : (a.attachConditionalTensor v₀ c Y).integratedStepPenalty z =
     a.integratedStepPenalty (fun v ↦ z (.inl v)) +
-      ((Y (c (z (.inl v₀)))).weightOffset + ∑ p : Σ m, (Y m).V, (z (.inr p)).elim 0 ((Y p.1).wt p.2)) :=
-  (congrArg (· + _) (Fintype.sum_sum_type fun v ↦ (a.attachConditionalTensor v₀ c Y).wt v (z v))).trans <| (add_right_comm _ _ _).trans ((congrArg (· + _) (total_weight_add_coordinate a v₀ (fun x ↦ (Y (c x)).weightOffset) fun v ↦ z (.inl v))).trans (add_assoc _ _ _))
+      ((Y (c (z (.inl v₀)))).weightOffset + ∑ p : Σ m, (Y m).V, (z (.inr p)).elim 0 ((Y p.1).wt p.2)) := by
+  have h := total_weight_add_coordinate a v₀ (fun x ↦ (Y (c x)).weightOffset) fun v ↦ z (.inl v)
+  unfold integratedStepPenalty at h ⊢
+  change (∑ v : a.V ⊕ Σ m, (Y m).V, _) + _ = _
+  rw [Fintype.sum_sum_type]
+  exact (add_right_comm _ _ _).trans ((congrArg (· + _) h).trans (add_assoc ..))
 
 variable {a v₀ c Y} {n : ℕ} {k : M → ℕ} {z : ∀ v, Fin n → (a.attachConditionalTensor v₀ c Y).X v}
 
 theorem pattern (hz : (indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k).T z ≠ 0) :
     (∀ m, #(evaluationFiber (fun i ↦ c (z (.inl v₀) i)) m) = k m) ∧
-      ∀ (p : Σ m, (Y m).V) i, z (.inr p) i ≠ none ↔ i ∈ evaluationFiber (fun i ↦ c (z (.inl v₀) i)) p.1 :=
-  ⟨congrFun (type_slice_ne_zero_imp hz).1, fun p i ↦ (active_branch_ne_none_iff (right_ne_zero_of_mul (prod_ne_zero_iff.1 (type_slice_ne_zero_imp hz).2 i (mem_univ _))) p).trans (value_mem_fiber_of_mem_clear (ω := fun i ↦ c (z (.inl v₀) i))).symm⟩
+      ∀ (p : Σ m, (Y m).V) i, z (.inr p) i ≠ none ↔ i ∈ evaluationFiber (fun i ↦ c (z (.inl v₀) i)) p.1 := by
+  obtain ⟨e, hz⟩ := type_slice_ne_zero_imp hz
+  refine ⟨congrFun e, fun p i ↦ (active_branch_ne_none_iff
+    (right_ne_zero_of_mul (prod_ne_zero_iff.1 hz i (mem_univ _))) p).trans ?_⟩
+  simp [evaluationFiber, eq_comm]
 
 private theorem option_fiber_packing_congr {A n k} {P P' : Finset (Fin n)} {h : #P = k} {h' : #P' = k} {η : _ →
     Option A}
     {ξ} (e : P = P') (hc : IsOptionFiberPacking P h η ξ) : IsOptionFiberPacking P' h' η ξ := by
   subst e; exact hc
 
-private theorem fiber_eq_box_of_maximizer (hz : (indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k).T z ≠ 0) {ω : Fin n → M}
-    (hω : ∀ i, c (z (.inl v₀) i) = ω i) {p P} {hP : #P = k p.1} {ξ}
-    (hc : IsOptionFiberPacking P hP (z (.inr p)) ξ) : P = evaluationFiber ω p.1 := by
+private theorem fiber_eq_box_of_maximizer (hz : (indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k).T z ≠ 0)
+    {p : Σ m, (Y m).V} {ξ} (hc : ∃ P h, IsOptionFiberPacking P h (z (.inr p)) ξ) :
+    IsOptionFiberPacking (evaluationFiber (fun i ↦ c (z (.inl v₀) i)) p.1) ((pattern hz).1 p.1) (z (.inr p)) ξ := by
+  obtain ⟨P, hP, hc⟩ := hc
+  refine option_fiber_packing_congr ?_ hc
   ext i
-  exact (hc.packing_ne_none_iff_mem i).symm.trans (((pattern hz).2 p i).trans (by simp only [value_mem_fiber_of_mem_clear, hω]))
+  exact (hc.packing_ne_none_iff_mem i).symm.trans ((pattern hz).2 p i)
 
 variable (h : ∀ m, #(evaluationFiber (fun i ↦ c (z (.inl v₀) i)) m) = k m)
   {ξ : ∀ p : Σ m, (Y m).V, Fin (k p.1) → (Y p.1).X p.2}
   (hc : ∀ p, IsOptionFiberPacking (evaluationFiber (fun i ↦ c (z (.inl v₀) i)) p.1) (h p.1) (z (.inr p)) (ξ p))
 include hc
 
-theorem conditional_slice_tensor_factorization : (indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k).T z =
-    (indexedStep a v₀ c n k).T (fun v ↦ z (.inl v)) * (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).T ξ := by
-  have hk : comparisonMap c (z (.inl v₀)) = k := funext h
-  simp only [approx_tensor_pow, ite_eq_left hk, WeightedTensor.attachConditionalTensor, prod_mul_distrib]
-  congr 1
-  exact prod_active_branch_eq_fiber_prod Y h hc
-
-theorem conditional_slice_weight_factorization : (indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k).integratedStepPenalty z =
-    (indexedStep a v₀ c n k).integratedStepPenalty (fun v ↦ z (.inl v)) + (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).integratedStepPenalty ξ := by
-  refine (total_weight_tensor_pow (a.attachConditionalTensor v₀ c Y) n z).trans ((sum_congr rfl fun i _ ↦ total_weight_conditional_tensor a v₀ c Y
-      _).trans ?_)
-  exact sum_add_distrib.trans (congrArg₂ (· + ·) (total_weight_tensor_pow a n _).symm (sum_branch_weights_eq_product_weight Y h hc))
+theorem conditional_slice_tensor_factorization :
+    let u := indexedStep a v₀ c n k
+    let v := indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k
+    let w := indexedSubspaceProduct fun m ↦ pow (Y m) (k m)
+    v.T z = u.T (fun i ↦ z (.inl i)) * w.T ξ ∧
+    v.integratedStepPenalty z = u.integratedStepPenalty (fun i ↦ z (.inl i)) + w.integratedStepPenalty ξ := by
+  dsimp only
+  have e := prod_active_branch_eq_fiber_prod Y h hc
+  constructor
+  · have hk : comparisonMap c (z (.inl v₀)) = k := funext h
+    simp only [approx_tensor_pow, ite_eq_left hk, WeightedTensor.attachConditionalTensor, prod_mul_distrib]
+    congr 1
+    exact e.1
+  · exact (total_weight_tensor_pow (a.attachConditionalTensor v₀ c Y) n z).trans <|
+      (sum_congr rfl fun i _ ↦ total_weight_conditional_tensor a v₀ c Y _).trans <|
+      sum_add_distrib.trans (congrArg₂ (· + ·) (total_weight_tensor_pow a n _).symm e.2)
 
 omit hc
 variable (a v₀ c Y n k)
@@ -1826,24 +1759,16 @@ theorem slice_product_reduces_to_conditional :
       | .inr p => ∃ P h, IsOptionFiberPacking P h (x' (.inr p)) (x (.inr p)),
     by rintro (v | p) x₁ x₂ x₁' x₂' h h' <;> dsimp only <;> rw [h _ rfl, h' _ rfl]⟩ ?_ ?_ ?_
   · intro x x' hx' hA
-    have hc p : IsOptionFiberPacking (evaluationFiber (fun i ↦ c (x' (.inl v₀) i)) p.1) ((pattern hx').1 p.1) (x' (.inr p)) (x
-        (.inr p)) := by
-      obtain ⟨P, hP, hc⟩ := hA (.inr p)
-      exact option_fiber_packing_congr (fiber_eq_box_of_maximizer hx' (fun _ ↦ rfl) hc) hc
-    have e := funext fun v ↦ (hA (.inl v)).symm
-    rw [conditional_slice_tensor_factorization _ hc, conditional_slice_weight_factorization _ hc, e, total_weight_mul]
+    have h := conditional_slice_tensor_factorization _ fun p ↦ fiber_eq_box_of_maximizer hx' (hA (.inr p))
+    rw [h.1, h.2, funext (fun v ↦ (hA (.inl v)).symm), total_weight_mul]
     exact ⟨rfl, le_rfl⟩
   · intro x x₁ x₂ h₁ h₂ hA₁ hA₂
-    have e₁ v : x (.inl v) = x₁ (.inl v) := hA₁ (.inl v)
-    have e₂ v : x (.inl v) = x₂ (.inl v) := hA₂ (.inl v)
+    have e v : x₁ (.inl v) = x₂ (.inl v) := (hA₁ (.inl v)).symm.trans (hA₂ (.inl v))
     funext v
     rcases v with v | p
-    · rw [← e₁, ← e₂]
-    · obtain ⟨P₁, hP₁, hc₁⟩ := hA₁ (.inr p)
-      obtain ⟨P₂, hP₂, hc₂⟩ := hA₂ (.inr p)
-      obtain rfl := fiber_eq_box_of_maximizer (ω := fun i ↦ c (x (.inl v₀) i)) h₁ (fun i ↦ by rw [e₁]) hc₁
-      obtain rfl := fiber_eq_box_of_maximizer (ω := fun i ↦ c (x (.inl v₀) i)) h₂ (fun i ↦ by rw [e₂]) hc₂
-      exact hc₁.descent_eq_of_subspace_eq hc₂
+    · exact e v
+    · exact ((option_fiber_packing_congr (by rw [e v₀]) (fiber_eq_box_of_maximizer h₁ (hA₁ (.inr p)))).descent_eq_of_subspace_eq
+        (fiber_eq_box_of_maximizer h₂ (hA₂ (.inr p)))).2 rfl
   · intro x hx
     have hk :=
       congrFun (type_slice_ne_zero_imp (left_ne_zero_of_mul hx)).1
@@ -1852,7 +1777,7 @@ theorem slice_product_reduces_to_conditional :
       | .inl v => x (.inl v)
       | .inr p => η p
     refine ⟨x', ?_, fun | .inl v => rfl | .inr p => ⟨_, _, hη p⟩⟩
-    rw [conditional_slice_tensor_factorization (z := x') hk hη]; exact hx
+    rw [(conditional_slice_tensor_factorization (z := x') hk hη).1]; exact hx
 
 open Classical in
 /-- Copies the chosen source label to every coordinate place of every branch tensor. -/
@@ -1860,11 +1785,11 @@ def copyLabelsToBranchPlaces : WeightedTensor := a.copyLabelWithEquality v₀ c 
 
 variable {a v₀ c Y n k} in
 theorem fiber_label_slice_copies_source {x : ∀ v, Fin n → (copyLabelsToBranchPlaces a v₀ c Y).X v}
-    (hx : (indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k).T x ≠ 0) (p : Σ m, (Y m).V) :
-    x (.inr p) = fun i ↦ c (x (.inl v₀) i) := by
-  funext i
-  by_contra hSideCondition
-  exact prod_ne_zero_iff.1 (type_slice_ne_zero_imp hx).2 i (mem_univ _) (ite_eq_right fun h' ↦ hSideCondition (h' p))
+    (hx : (indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k).T x ≠ 0) :
+    (∀ p : Σ m, (Y m).V, x (.inr p) = fun i ↦ c (x (.inl v₀) i)) ∧ comparisonMap c (x (.inl v₀)) = k := by
+  classical
+  obtain ⟨e, ht⟩ := type_slice_ne_zero_imp hx
+  exact ⟨fun p ↦ funext fun i ↦ (ite_ne_right_iff.1 (prod_ne_zero_iff.1 ht i (mem_univ i))).1 p, e⟩
 
 variable {a v₀ c Y n k} in
 theorem fiber_label_slice_tensor_eq {x : ∀ v, Fin n → (copyLabelsToBranchPlaces a v₀ c Y).X v}
@@ -1874,15 +1799,12 @@ theorem fiber_label_slice_tensor_eq {x : ∀ v, Fin n → (copyLabelsToBranchPla
   congr 1
   exact prod_congr rfl fun i _ ↦ ite_eq_left fun p ↦ congrFun (hx p) i
 
-open Classical in
-theorem fiber_label_slice_weight (x : ∀ v, Fin n → (copyLabelsToBranchPlaces a v₀ c Y).X v) :
-    (indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k).integratedStepPenalty x = (indexedStep a v₀ c n k).integratedStepPenalty fun v ↦ x (.inl v) :=
-  (total_weight_tensor_pow (copyLabelsToBranchPlaces a v₀ c Y) n x).trans ((sum_congr rfl fun _ _ ↦ total_weight_copy_label a v₀ c _ _).trans
-    (total_weight_tensor_pow a n _).symm)
-
 /-- The conditional type slice reduces to the product of the copied-label slice and the branch powers. -/
 theorem conditional_slice_reduces_to_copy : (indexedStep (a.attachConditionalTensor v₀ c Y) (.inl v₀) c n k).IsGridStep
     ((indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k).mul (indexedSubspaceProduct fun m ↦ pow (Y m) (k m))) := by
+  let B := indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k
+  let d := B.mul (indexedSubspaceProduct fun m ↦ pow (Y m) (k m))
+  change WeightedTensor.IsGridStep _ d
   refine IsGridStep.of_functional_placewise_relation ⟨_, (a.attachConditionalTensor v₀ c Y).y, id, Sum.elim id Sum.inr, fun _ ↦ rfl,
     by rintro ((v | p) | p) <;> rfl,
     fun s x x' ↦ match s with
@@ -1890,65 +1812,53 @@ theorem conditional_slice_reduces_to_copy : (indexedStep (a.attachConditionalTen
       | .inr p => ∃ h, IsOptionFiberPacking (evaluationFiber (x' (.inl (.inr p))) p.1) h (x (.inr p)) (x' (.inr p)),
     by
       rintro (v | p) x₁ x₂ x₁' x₂' h h' <;> dsimp only
-      · rw [h _ rfl, h' (.inl (.inl v)) rfl]
-      · rw [h _ rfl, h' (.inl (.inr p)) rfl, h' (.inr p) rfl]⟩ ?_ ?_ ?_
+      all_goals grind⟩ ?_ ?_ ?_
   · intro x x' hx' hA
     have e v : x (.inl v) = x' (.inl (.inl v)) := hA (.inl v)
-    have hs := fiber_label_slice_copies_source (left_ne_zero_of_mul hx')
-    have hk : ∀ m, #(evaluationFiber (fun i ↦ c (x (.inl v₀) i)) m) = k m :=
-      congrFun ((e v₀).symm ▸ (type_slice_ne_zero_imp (left_ne_zero_of_mul hx')).1)
-    have hc p : IsOptionFiberPacking (evaluationFiber (fun i ↦ c (x (.inl v₀) i)) p.1) (hk p.1) (x (.inr p)) (x' (.inr p)) :=
-        by
-      obtain ⟨h, hc⟩ := hA (.inr p)
-      refine option_fiber_packing_congr ?_ hc
-      rw [hs p, ← e]
-      rfl
-    have e' := funext e
+    obtain ⟨hs, he⟩ := fiber_label_slice_copies_source (left_ne_zero_of_mul hx')
+    have hk : comparisonMap c (x (.inl v₀)) = k := (e v₀).symm ▸ he
+    have H := conditional_slice_tensor_factorization (a := a) (v₀ := v₀) (Y := Y) (z := x)
+      (congrFun hk) (ξ := fun p ↦ x' (.inr p)) fun p ↦ by
+      obtain ⟨_, hc⟩ := hA (.inr p)
+      exact option_fiber_packing_congr (by rw [hs p, ← e]; rfl) hc
     refine ⟨?_, ?_⟩
-    · rw [conditional_slice_tensor_factorization hk hc, e']
-      exact congrArg (· * _) (fiber_label_slice_tensor_eq (x := fun v ↦ x' (.inl v)) hs).symm
-    · rw [conditional_slice_weight_factorization hk hc, total_weight_mul, e']
-      exact (congrArg (· + _) (fiber_label_slice_weight a v₀ c Y n k fun v ↦ x' (.inl v)).symm).le
+    · rw [H.1, funext e, ← fiber_label_slice_tensor_eq (x := fun v ↦ x' (.inl v)) hs]
+      rfl
+    · classical
+      rw [H.2, funext e, total_weight_mul]
+      let z (v : (copyLabelsToBranchPlaces a v₀ c Y).V) : Fin n → (copyLabelsToBranchPlaces a v₀ c Y).X v := x' (.inl v)
+      exact add_le_add ((total_weight_tensor_pow a n (fun v ↦ z (.inl v))).trans
+        ((sum_congr rfl fun i _ ↦ (total_weight_copy_label a v₀ c _ (fun v ↦ z v i)).symm).trans
+          (total_weight_tensor_pow (copyLabelsToBranchPlaces a v₀ c Y) n z).symm)).le le_rfl
   · intro x x₁ x₂ h₁ h₂ hA₁ hA₂
-    have e₁ v : x (.inl v) = x₁ (.inl (.inl v)) := hA₁ (.inl v)
-    have e₂ v : x (.inl v) = x₂ (.inl (.inl v)) := hA₂ (.inl v)
-    have s₁ := fiber_label_slice_copies_source (left_ne_zero_of_mul h₁)
-    have s₂ := fiber_label_slice_copies_source (left_ne_zero_of_mul h₂)
+    have e v : x₁ (.inl (.inl v)) = x₂ (.inl (.inl v)) := (hA₁ (.inl v)).symm.trans (hA₂ (.inl v))
+    have s₁ := (fiber_label_slice_copies_source (left_ne_zero_of_mul h₁)).1
+    have s₂ := (fiber_label_slice_copies_source (left_ne_zero_of_mul h₂)).1
     funext v
     rcases v with (v | p) | p
-    · rw [← e₁, ← e₂]
-    · rw [s₁, s₂, ← e₁, ← e₂]
+    · exact e v
+    · aesop
     · obtain ⟨h₁', hc₁⟩ := hA₁ (.inr p)
       obtain ⟨h₂', hc₂⟩ := hA₂ (.inr p)
-      exact (option_fiber_packing_congr (by rw [s₁ p, s₂ p, ← e₁, ← e₂]) hc₁).descent_subspace_unique hc₂
+      exact ((option_fiber_packing_congr (by rw [s₁ p, s₂ p, e]) hc₁).descent_eq_of_subspace_eq hc₂).1 rfl
   · intro x hx
     obtain ⟨hk, hpat⟩ := pattern hx
     choose ξ hξ using fun p : Σ m, (Y m).V ↦ exists_packing_of_option_support (hk p.1) (hpat p)
-    let x' : ∀ v, ((indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k).mul (indexedSubspaceProduct fun m ↦ pow (Y m) (k m))).X v
-        :=
-      fun
-        | .inl (.inl v) => x (.inl v)
-        | .inl (.inr _) => fun i ↦ c (x (.inl v₀) i)
-        | .inr p => ξ p
-    refine ⟨x', ?_, fun | .inl v => rfl | .inr p => ⟨hk p.1, hξ p⟩⟩
-    have := conditional_slice_tensor_factorization hk hξ ▸ hx
-    exact (congrArg (· * _) (fiber_label_slice_tensor_eq (x := fun v ↦ x' (.inl v)) fun _ ↦ rfl)).trans_ne this
-
-private theorem tensor_pow_ne_zero {b : WeightedTensor} (hb : b.T ≠ 0) (m : ℕ) : (pow b m).T ≠ 0 := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hb
-  exact Function.ne_iff.2 ⟨fun v _ ↦ x v, by simp only [approx_tensor_pow, prod_const]; exact pow_ne_zero _ hx⟩
-
-private theorem left_tensor_ne_zero_of_mul {b b' : WeightedTensor} (h : (b.mul b').T ≠ 0) : b.T ≠ 0 := fun h0 ↦
-  h (funext fun x ↦ mul_eq_zero_of_left (congrFun h0 _) _)
+    let z : ∀ v, B.X v := fun | .inl v => x (.inl v) | .inr _ => fun i ↦ c (x (.inl v₀) i)
+    refine ⟨Sum.rec z ξ, ?_, fun | .inl v => rfl | .inr p => ⟨hk p.1, hξ p⟩⟩
+    change B.T z * _ ≠ 0
+    rw [fiber_label_slice_tensor_eq (fun _ ↦ rfl), ← (conditional_slice_tensor_factorization hk hξ).1]
+    exact hx
 
 variable {a Y} (ha : a.T ≠ 0) (hY : ∀ m, (Y m).T ≠ 0)
 include hY
 
-theorem branch_power_product_tensor_ne_zero : (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).T ≠ 0 :=
-  indexed_product_tensor_ne_zero fun m ↦ tensor_pow_ne_zero (hY m) _
-
-theorem channel_branch_power_product : (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).channelRepresentative F = ∑ m, k m * (Y m).channelRepresentative F :=
-  (channel_representative_indexed_product F _ fun m ↦ tensor_pow_ne_zero (hY m) _).trans (sum_congr rfl fun m _ ↦ channel_representative_pow F (hY m) _)
+theorem branch_power_product_tensor_ne_zero :
+    (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).T ≠ 0 ∧
+    (indexedSubspaceProduct fun m ↦ pow (Y m) (k m)).channelRepresentative F = ∑ m, k m * (Y m).channelRepresentative F :=
+  have hn m := Shukta.tensor_power_ne_zero (hY m) (k m)
+  ⟨indexed_product_tensor_ne_zero hn, (channel_representative_indexed_product F _ hn).trans
+    (sum_congr rfl fun m _ ↦ channel_representative_pow F (hY m) _)⟩
 
 include ha
 
@@ -1966,32 +1876,34 @@ theorem attached_conditional_tensor_ne_zero : (a.attachConditionalTensor v₀ c 
 theorem reweighted_channel_le_conditional : (a.addCoordinateWeight v₀ fun x ↦ (Y (c x)).channelRepresentative F).channelRepresentative F ≤ (a.attachConditionalTensor v₀ c Y).channelRepresentative F := by
   refine channel_le_of_all_type_slices F (a := a.addCoordinateWeight v₀ fun x ↦ (Y (c x)).channelRepresentative F) ha v₀ c fun n k h ↦ ?_
   replace h : (indexedStep a v₀ c n k).T ≠ 0 := h
-  have hm := WeightedTensorReduction.mul_tensor_ne_zero h (branch_power_product_tensor_ne_zero k hY)
-  have hs := slice_product_reduces_to_conditional a v₀ c Y n k
+  obtain ⟨hb, e⟩ := branch_power_product_tensor_ne_zero F k hY
+  have hm := WeightedTensorReduction.mul_tensor_ne_zero h hb
+  have hs := IsGridStep.degreeObjective (slice_product_reduces_to_conditional a v₀ c Y n k)
   refine (reweighted_type_slice_channel F a v₀ c (fun m ↦ (Y m).channelRepresentative F) h).trans_le ?_
-  rw [← channel_branch_power_product F k hY, ← channel_representative_mul F h (branch_power_product_tensor_ne_zero k hY)]
-  exact (IsGridStep.channel_representative_le F hs hm).trans
-    (channel_slice_le_pow F (a.attachConditionalTensor v₀ c Y) (.inl v₀) c (attached_conditional_tensor_ne_zero v₀ c ha hY) (IsGridStep.target_ne_zero hs hm))
+  rw [← e, ← channel_representative_mul F h hb]
+  exact (divisorDegree.channel_representative_le F hs hm).trans
+    (channel_slice_le_pow F (a.attachConditionalTensor v₀ c Y) (.inl v₀) c (attached_conditional_tensor_ne_zero v₀ c ha hY) (divisorDegree.target_ne_zero hs hm))
 
 /-- The conditional tensor channel is bounded above by the copied-label channel with the branch representatives added as weights. -/
 theorem conditional_channel_le_reweighted_copy :
     (a.attachConditionalTensor v₀ c Y).channelRepresentative F ≤ ((copyLabelsToBranchPlaces a v₀ c Y).addCoordinateWeight (.inl v₀) fun x ↦ (Y (c x)).channelRepresentative F).channelRepresentative F := by
   refine channel_le_of_all_type_slices F (attached_conditional_tensor_ne_zero v₀ c ha hY) (.inl v₀) c fun n k h ↦ ?_
-  have hs := conditional_slice_reduces_to_copy a v₀ c Y n k
-  have hl := left_tensor_ne_zero_of_mul (IsGridStep.target_ne_zero hs h)
-  refine (IsGridStep.channel_representative_le F hs h).trans ?_
-  rw [channel_representative_mul F hl (branch_power_product_tensor_ne_zero k hY), channel_branch_power_product F k hY, ← reweighted_type_slice_channel F (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c _ hl]
-  have ht : (copyLabelsToBranchPlaces a v₀ c Y).T ≠ 0 := by classical exact IsGridStep.target_ne_zero (reduces_to_full_label_copy a v₀ c _) ha
+  have hs := IsGridStep.degreeObjective (conditional_slice_reduces_to_copy a v₀ c Y n k)
+  obtain ⟨hb, e⟩ := branch_power_product_tensor_ne_zero F k hY
+  have hl : (indexedStep (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c n k).T ≠ 0 :=
+    fun h0 ↦ divisorDegree.target_ne_zero hs h (funext fun z ↦ mul_eq_zero_of_left (congrFun h0 _) _)
+  refine (divisorDegree.channel_representative_le F hs h).trans ?_
+  rw [channel_representative_mul F hl hb, e, ← reweighted_type_slice_channel F (copyLabelsToBranchPlaces a v₀ c Y) (.inl v₀) c _ hl]
+  have ht : (copyLabelsToBranchPlaces a v₀ c Y).T ≠ 0 := by classical exact divisorDegree.target_ne_zero (IsGridStep.degreeObjective (reduces_to_full_label_copy a v₀ c _)) ha
   exact channel_slice_le_pow F ((copyLabelsToBranchPlaces a v₀ c Y).addCoordinateWeight (.inl v₀) fun x ↦ (Y (c x)).channelRepresentative F) (.inl v₀) c ht hl
 
 omit ha hY in
 theorem copy_reweight_reduces_to_reweight_copy {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q → EuclideanPlane) (g : a.X v₀ → ℝ) :
-    ((a.copyLabelWithEquality v₀ c q).addCoordinateWeight (.inl v₀) g).IsGridStep ((a.addCoordinateWeight v₀ g).copyLabelWithEquality v₀ c q) :=
-  IsGridStep.of_supported_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ True) (fun _ x ↦ x) (fun _ _ ↦ rfl) (fun _ _ _ ↦
-      trivial)
-    fun z _ ↦ ((total_weight_add_coordinate (a.copyLabelWithEquality v₀ c q) (.inl v₀) g z).trans ((congrArg (· + _) (total_weight_copy_label a v₀ c
-        q z)).trans
-      ((total_weight_add_coordinate a v₀ g _).symm.trans (total_weight_copy_label (a.addCoordinateWeight v₀ g) v₀ c q z).symm))).le
+    ((a.copyLabelWithEquality v₀ c q).addCoordinateWeight (.inl v₀) g).IsGridStep ((a.addCoordinateWeight v₀ g).copyLabelWithEquality v₀ c q) := by
+  refine IsGridStep.of_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x)
+    (fun _ ↦ by simp only [prod_const_one, one_mul]; rfl) fun z _ ↦ le_of_eq ?_
+  exact (total_weight_add_coordinate _ _ _ _).trans <| (congrArg (· + _) (total_weight_copy_label a v₀ c q z)).trans
+    ((total_weight_copy_label (a.addCoordinateWeight v₀ g) v₀ c q z).trans (total_weight_add_coordinate a v₀ g _)).symm
 
 end Shukta.TensorValuations.WeightedTensorReduction
 end
@@ -2012,55 +1924,14 @@ open Real in
 theorem sum_exp_div_le_of_larger_scale {ι : Type} [Fintype ι] {γ : ι → ℝ} {Γ g G : ℝ} (hG : 0 < G)
     (h : G ≤ g) (hs : ∑ i, exp (γ i / g) ≤ exp (Γ / g)) :
     ∑ i, exp (γ i / G) ≤ exp (Γ / G) := by
-  have hg := hG.trans_le h
-  have hd := sub_nonneg.2 (one_div_le_one_div_of_le hG h)
-  have hγ (i : ι) : γ i ≤ Γ := (div_le_div_iff_of_pos_right hg).1 <| exp_le_exp.1 <|
-    (single_le_sum (fun j _ ↦ (exp_pos (γ j / g)).le) (mem_univ i)).trans hs
-  calc ∑ i, exp (γ i / G) = ∑ i, exp (γ i / g) * exp (γ i * (1 / G - 1 / g)) :=
-        sum_congr rfl fun i _ ↦ by rw [← exp_add]; ring_nf
-    _ ≤ (∑ i, exp (γ i / g)) * exp (Γ * (1 / G - 1 / g)) := by
-        rw [sum_mul]; gcongr; apply hγ
-    _ ≤ exp (Γ / G) := by
-        grw [hs]; rw [← exp_add]; ring_nf; rfl
-
-open Real in
-/-- At a scale bounded by the measure of the agreement support, the exponentials of distinct label slices sum to at most the original exponential. -/
-theorem sum_exp_label_slices_le (F : Flat) (a : WeightedTensor) {M ι : Type} [DecidableEq M] [Fintype ι]
-    (S : Finset a.V) (c : ∀ v, a.X v → M)
-    (hc : ∀ x, a.T x ≠ 0 → ∀ u ∈ S, ∀ v ∈ S, c u (x u) = c v (x v)) {v₀ : a.V} (h₀ : v₀ ∈ S)
-    {G : ℝ} (hG : 0 < G) (h : G ≤ halfSupportIntegral fun v : S ↦ a.y v) (e : ι → M)
-    (hT : ∀ i, (fun x ↦ if c v₀ (x v₀) = e i then a.T x else 0) ≠ 0)
-    (he : Function.Injective e) :
-    ∑ i, exp ((a.replaceTensor fun x ↦ if c v₀ (x v₀) = e i then a.T x else 0).channelRepresentative F / G) ≤
-      exp (a.channelRepresentative F / G) := by
-  classical
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · simp [exp_nonneg]
-  have hg : 0 < F.g fun v : S ↦ a.y v := by rw [flat_growth_eq_perimeter]; exact hG.trans_le h
-  have key := tagged_sum_val_ge_log_sum_exp (S := S) (m₀ := i₀) F.toTensorValuation a.y hT hg
-    (fun v z ↦ a.wt v z.1)
-  have hp := (fixedIndexValuation F.toTensorValuation a.y).weighted_val_le_of_restricted_subst (T := a.T) (tagged_tensor_sum_ne_zero (m₀ := i₀) ⟨v₀, h₀⟩
-      (T := fun i x ↦ if c v₀ (x v₀) = e i then a.T x else 0) (hT i₀))
-    (fun v z ↦ if v ∈ S then c v z.1 = e z.2 else z.2 = i₀) (fun _ ↦ Prod.fst) ?_ ?_ a.wt
-  · have hs := (log_le_iff_le_exp (sum_pos (fun i _ ↦ exp_pos _) ⟨i₀, mem_univ _⟩)).1
-      ((le_div_iff₀ hg).2 (by linarith [key.trans hp]))
-    simp only [channelRepresentative, replaceTensor, add_div, exp_add, ← sum_mul]
-    gcongr
-    exact sum_exp_div_le_of_larger_scale hG (by rwa [flat_growth_eq_perimeter]) hs
-  · intro z hz
-    rw [tagged_tensor_sum_apply_of_mem h₀]
-    by_cases hx : a.T (fun v ↦ (z v).1) = 0
-    · simp [hx]
-    have statusFlagWeight (u) (hu : u ∈ S) : c u (z u).1 = e (z u).2 := by simpa [hu] using hz u
-    rw [ite_eq_left ⟨fun u hu ↦ he ((statusFlagWeight u hu).symm.trans ((hc _ hx u hu v₀ h₀).trans (statusFlagWeight v₀ h₀))),
-      fun u hu ↦ by simpa [hu] using hz u⟩]
-    simp [statusFlagWeight v₀ h₀]
-  · intro z hz v
-    rw [tagged_tensor_sum_apply_of_mem h₀] at hz
-    split_ifs at hz with hFiberConstraint hComponentIdentity <;> try exact absurd rfl hz
-    split_ifs with hVertexInAgreementSupport
-    · rw [hFiberConstraint.1 v hVertexInAgreementSupport, ← hComponentIdentity]; exact hc _ hz v hVertexInAgreementSupport v₀ h₀
-    · exact hFiberConstraint.2 v hVertexInAgreementSupport
+  have hh t : (∑ i, exp ((γ i - Γ) / t)) ≤ 1 ↔ (∑ i, exp (γ i / t)) ≤ exp (Γ / t) := by
+    simp only [sub_div, exp_sub, ← sum_div, div_le_one (exp_pos _)]
+  have H := (hh g).2 hs
+  refine (hh G).1 ((sum_le_sum (g := fun i ↦ exp ((γ i - Γ) / g)) fun i _ ↦ exp_le_exp.2 ?_).trans H)
+  have hi := (single_le_sum (f := fun j ↦ exp ((γ j - Γ) / g)) (fun _ _ ↦ exp_nonneg _) (mem_univ i)).trans H
+  rw [← exp_zero, exp_le_exp, ← zero_div g, div_le_div_iff_of_pos_right (hG.trans_le h)] at hi
+  simp only [div_eq_mul_inv]
+  exact mul_le_mul_of_nonpos_left (inv_anti₀ hG h) hi
 
 end Shukta.TensorValuations.WeightedTensorReduction
 namespace Shukta.TensorValuations
@@ -2105,10 +1976,10 @@ theorem exp_channel_eq_rpow (hG : 0 < G) {G' : ℝ} (hG' : 0 < G') (a : Weighted
 theorem channel_representative_up (a : WeightedTensor) (c : ℝ) : (a.up c).channelRepresentative F = a.channelRepresentative F + c :=
   (add_assoc _ _ _).symm
 theorem exp_channel_up (a : WeightedTensor) (c : ℝ) : (a.up c).ex F G = Real.exp (c / G) * a.ex F G := by
-  by_cases ha : a.T = 0
-  · rw [exp_channel_zero_of_tensor_zero F G ha, exp_channel_zero_of_tensor_zero F G (a := a.up c) ha, mul_zero]
-  rw [exp_channel_eq_of_tensor_ne_zero F G ha, exp_channel_eq_of_tensor_ne_zero F G (a := a.up c) ha, channel_representative_up, ← Real.exp_add, add_div,
-    add_comm]
+  classical
+  unfold ex
+  change (if a.T = 0 then 0 else _) = _
+  by_cases h : a.T = 0 <;> simp [h, channel_representative_up, add_div, Real.exp_add, mul_comm]
 
 theorem IsTensorReducible.trans (h : a.IsTensorReducible b) (h' : b.IsTensorReducible c) : a.IsTensorReducible c := Relation.ReflTransGen.trans h h'
 theorem IsGridStep.integerMatrixSubspaceImage (h : a.IsGridStep b) : a.IsTensorReducible b := Relation.ReflTransGen.single h
@@ -2118,15 +1989,17 @@ theorem IsTensorReducible.of_coordinate_pullback (h : b.V → a.V) (hy : ∀ v, 
     (hw : ∀ z, a.T z ≠ 0 → a.integratedStepPenalty z ≤ b.integratedStepPenalty fun v ↦ r v (z (h v))) : a.IsTensorReducible b :=
   (IsGridStep.of_coordinate_pullback h hy f r hT hw).integerMatrixSubspaceImage
 
-private theorem IsTensorReducible.both (h : a.IsTensorReducible b) (h0 : a.T ≠ 0) : b.T ≠ 0 ∧ a.channelRepresentative F ≤ b.channelRepresentative F := by
+private theorem IsTensorReducible.both (h : a.IsTensorReducible b) (h0 : a.T ≠ 0) :
+    b.T ≠ 0 ∧ ∀ F : Flat, a.channelRepresentative F ≤ b.channelRepresentative F := by
   induction h with
-  | refl => exact ⟨h0, le_rfl⟩
+  | refl => exact ⟨h0, fun _ ↦ le_rfl⟩
   | tail _ hs ih =>
-    exact ⟨IsGridStep.target_ne_zero hs ih.1, ih.2.trans (IsGridStep.channel_representative_le F hs ih.1)⟩
+    have hs := IsGridStep.degreeObjective hs
+    exact ⟨divisorDegree.target_ne_zero hs ih.1, fun F ↦ (ih.2 F).trans (divisorDegree.channel_representative_le F hs ih.1)⟩
 
-theorem IsTensorReducible.channel_representative_le (h : a.IsTensorReducible b) (h0 : a.T ≠ 0) : a.channelRepresentative F ≤ b.channelRepresentative F := (h.both F h0).2
+theorem IsTensorReducible.channel_representative_le (h : a.IsTensorReducible b) (h0 : a.T ≠ 0) : a.channelRepresentative F ≤ b.channelRepresentative F := (h.both h0).2 F
 theorem IsTensorReducible.exp_valuation_le (h : a.IsTensorReducible b) (hG : 0 < G) : a.ex F G ≤ b.ex F G :=
-  exp_channel_le_of_channel_le F hG (h.both F)
+  exp_channel_le_of_channel_le F hG fun h0 ↦ ⟨(h.both h0).1, (h.both h0).2 F⟩
 theorem divisorDegree.exp_valuation_le (h : a.divisorDegree b) (hG : 0 < G) : a.ex F G ≤ b.ex F G :=
   exp_channel_le_of_channel_le F hG fun h0 ↦
     ⟨divisorDegree.target_ne_zero h h0, divisorDegree.channel_representative_le F h h0⟩
@@ -2152,7 +2025,7 @@ theorem channel_action_unit_eq_log_card {V : Type} [Fintype V] [DecidableEq V] (
   have h0 : (toActionUnit M y).T ≠ 0 := Function.ne_iff.2 ⟨fun _ ↦ Classical.arbitrary M,
     (by simp [hT, equalityTensor] : (toActionUnit M y).T (fun _ => Classical.arbitrary M) = 1).trans_ne one_ne_zero⟩
   rw [channelRepresentative, show (toActionUnit M y).wt = 0 from rfl, FixedIndexTensorValuation.weighted_val_zero_weight_eq _ h0, hT]
-  exact (add_zero _).trans ((F.toActionUnit (A := M) y).trans (by rw [flat_growth_eq_perimeter]))
+  exact (add_zero _).trans ((F.toActionUnit (A := M) y).trans (by rw [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter]))
 
 open Real in
 /-- Above the place measure scale, the exponential value of a sum of tensors is subadditive. -/
@@ -2164,7 +2037,7 @@ theorem exp_tensor_sum_le_sum_exp {ι : Type} [Fintype ι] (a : WeightedTensor) 
       exp ((fixedIndexValuation F.toTensorValuation a.y).weightedTensorValue U a.wt / G) * exp (a.weightOffset / G) := fun U hU ↦ by
     rw [exp_channel_eq_of_tensor_ne_zero F G hU, ← exp_add, ← add_div]; rfl
   rw [e _ hs]
-  refine (mul_le_mul_of_nonneg_right (FixedIndexTensorValuation.exp_weighted_sum_val_le_sum_exp _ T a.wt (by simpa [fixedIndexValuation, flat_growth_eq_perimeter] using h)
+  refine (mul_le_mul_of_nonneg_right (FixedIndexTensorValuation.exp_weighted_sum_val_le_sum_exp _ T a.wt (by simpa [fixedIndexValuation, CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter] using h)
     hG hs) (by positivity)).trans ?_
   rw [sum_mul]
   exact (sum_le_sum fun m hm ↦ (e _ (mem_filter.1 hm).2).ge).trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ exp_channel_nonneg F G _)
@@ -2174,14 +2047,47 @@ open Classical in
 theorem sum_exp_slices_le_of_agreement {M : Type} [Fintype M] (a : WeightedTensor) (S : Finset a.V) (c : ∀ v, a.X v → M)
     (hc : a.HasAgreeingLabels S c) {v₀ : a.V} (h₀ : v₀ ∈ S) (hG : 0 < G) (h : G ≤ halfSupportIntegral fun v : S ↦ a.y v) :
     ∑ m, (a.replaceTensor fun x ↦ if c v₀ (x v₀) = m then a.T x else 0).ex F G ≤ a.ex F G := by
+  let T (m : M) (x : ∀ v, a.X v) := if c v₀ (x v₀) = m then a.T x else 0
+  let U (m : M) := a.replaceTensor (T m)
+  change ∑ m, (U m).ex F G ≤ _
   by_cases ha : a.T = 0
   · rw [exp_channel_zero_of_tensor_zero F G ha]
     exact (sum_eq_zero fun m _ ↦ exp_channel_zero_of_tensor_zero F G (by
       funext x; show ite _ _ _ = (0 : ℚ); split_ifs <;> [exact congr_fun ha x; rfl])).le
-  rw [exp_channel_eq_of_tensor_ne_zero F G ha, ← Fintype.sum_subtype_add_sum_subtype
-    (fun m ↦ (fun x ↦ if c v₀ (x v₀) = m then a.T x else 0) = 0), Fintype.sum_eq_zero _ fun m ↦ exp_channel_zero_of_tensor_zero F G m.2, zero_add]
-  exact (sum_congr rfl fun m _ ↦ exp_channel_eq_of_tensor_ne_zero F G m.2).trans_le
-    (sum_exp_label_slices_le F a S c hc h₀ hG h Subtype.val (fun i ↦ i.2) Subtype.val_injective)
+  rw [exp_channel_eq_of_tensor_ne_zero F G ha, ← Fintype.sum_subtype_add_sum_subtype (fun m ↦ T m = 0),
+    Fintype.sum_eq_zero _ (fun m ↦ exp_channel_zero_of_tensor_zero F G m.2), zero_add]
+  refine (sum_congr rfl fun i _ ↦ exp_channel_eq_of_tensor_ne_zero F G i.2).trans_le ?_
+  let I := {m : M // T m ≠ 0}
+  change ∑ i : I, Real.exp ((U i).channelRepresentative F / G) ≤ _
+  have hT (i : I) : T i ≠ 0 := i.2
+  rcases isEmpty_or_nonempty I with hI | ⟨⟨i₀⟩⟩
+  · simp [Real.exp_nonneg]
+  have hg : 0 < F.g fun v : S ↦ a.y v := by simpa only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter] using hG.trans_le h
+  have key := WeightedTensorSlices.tagged_sum_val_ge_log_sum_exp (S := S) (m₀ := i₀) F.toTensorValuation a.y hT hg
+    (fun v z ↦ a.wt v z.1)
+  have hp := (fixedIndexValuation F.toTensorValuation a.y).weighted_val_le_of_restricted_subst (T := a.T) (WeightedTensorSlices.tagged_tensor_sum_ne_zero (m₀ := i₀) ⟨v₀, h₀⟩
+      (T := fun i : I ↦ T i) (hT i₀))
+    (fun v z ↦ if v ∈ S then c v z.1 = z.2.val else z.2 = i₀) (fun _ ↦ Prod.fst) ?_ ?_ a.wt
+  · have hs := (Real.log_le_iff_le_exp (sum_pos (fun i _ ↦ Real.exp_pos _) ⟨i₀, mem_univ _⟩)).1
+      ((le_div_iff₀ hg).2 (by linarith [key.trans hp]))
+    simp only [U, channelRepresentative, replaceTensor, add_div, Real.exp_add, ← sum_mul]
+    gcongr
+    exact sum_exp_div_le_of_larger_scale hG (by simpa only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter] using h) hs
+  · intro z hz
+    rw [WeightedTensorSlices.tagged_tensor_sum_apply_of_mem h₀]
+    by_cases hx : a.T (fun v ↦ (z v).1) = 0
+    · simp [T, hx]
+    have statusFlagWeight (u) (hu : u ∈ S) : c u (z u).1 = (z u).2.val := by simpa [hu] using hz u
+    rw [ite_eq_left ⟨fun u hu ↦ Subtype.val_injective ((statusFlagWeight u hu).symm.trans ((hc _ hx u hu v₀ h₀).trans (statusFlagWeight v₀ h₀))),
+      fun u hu ↦ by simpa [hu] using hz u⟩]
+    simp [T, statusFlagWeight v₀ h₀]
+  · intro z hz v
+    rw [WeightedTensorSlices.tagged_tensor_sum_apply_of_mem h₀] at hz
+    simp only [T] at hz
+    split_ifs at hz with hFiberConstraint hComponentIdentity <;> try exact absurd rfl hz
+    split_ifs with hVertexInAgreementSupport
+    · rw [hFiberConstraint.1 v hVertexInAgreementSupport, ← hComponentIdentity]; exact hc _ hz v hVertexInAgreementSupport v₀ h₀
+    · exact hFiberConstraint.2 v hVertexInAgreementSupport
 
 /-- An agreed label bounds the exponential value of the copied tensor by the original value times the support expansion factor. -/
 theorem exp_label_copy_le_mul {M Q : Type} [Fintype M] [Fintype Q] [DecidableEq Q] (a : WeightedTensor) (S : Finset a.V)
@@ -2207,12 +2113,11 @@ theorem mul_exp_le_label_copy_of_transitive {Γ M Q : Type} [Group Γ] [Fintype 
     a.ex F G * Real.exp ((halfSupportIntegral (Sum.elim a.y q) - halfSupportIntegral a.y) * Real.log (Fintype.card M) / G) ≤
       (a.copyLabelWithEquality v₀ c q).ex F G := by
   rw [mul_comm, ← exp_channel_up]
-  refine exp_channel_le_of_channel_le F hG fun ha ↦ ⟨IsGridStep.target_ne_zero (reduces_to_full_label_copy a v₀ c q) ha, ?_⟩
+  refine exp_channel_le_of_channel_le F hG fun ha ↦ ⟨((reduction_chain_to_label_copy a v₀ c q).both ha).1, ?_⟩
   obtain ⟨x, -⟩ := Function.ne_iff.1 ha
   have key := channel_add_le_copy_of_transitive F a v₀ q (Function.update (fun _ _ ↦ c (x v₀)) v₀ c) ρ ha
     hT hw (by simpa using hc)
-  simp only [Function.update_self] at key
-  rw [channel_representative_up]; exact key
+  simpa only [Function.update_self, channel_representative_up] using key
 
 theorem exp_reweighted_le_conditional {M : Type} [Fintype M] (a : WeightedTensor) (v₀ : a.V) (c : a.X v₀ → M) (Y : M → WeightedTensor)
     (hY : ∀ m, (Y m).T ≠ 0) (hG : 0 < G) :
@@ -2229,11 +2134,11 @@ theorem exp_conditional_le_reweighted_mul {M : Type} [Fintype M] (a : WeightedTe
         halfSupportIntegral fun v : S ↦ a.y v) * Real.log (Fintype.card M) / G) := by
   refine (exp_channel_le_of_channel_le F hG fun h0 ↦ ?_).trans (exp_label_copy_le_mul F (a.addCoordinateWeight v₀ _) S c hc h₀ _ hG)
   have ha : a.T ≠ 0 := fun ha ↦ h0 (funext fun z ↦ mul_eq_zero_of_left (congrFun ha _) _)
-  have hs := copy_reweight_reduces_to_reweight_copy v₀ (c v₀) (fun p : Σ m, (Y m).V ↦ (Y p.1).y p.2)
-    fun x ↦ (Y (c v₀ x)).channelRepresentative F
-  have h1 := IsGridStep.target_ne_zero (reduces_to_full_label_copy a v₀ (c v₀)
-    fun p : Σ m, (Y m).V ↦ (Y p.1).y p.2) ha
-  exact ⟨IsGridStep.target_ne_zero hs h1, (conditional_channel_le_reweighted_copy F v₀ (c v₀) ha hY).trans (IsGridStep.channel_representative_le F hs h1)⟩
+  let q (p : Σ m, (Y m).V) := (Y p.1).y p.2
+  have h1 := ((reduction_chain_to_label_copy a v₀ (c v₀) q).both ha).1
+  have hs := (copy_reweight_reduces_to_reweight_copy v₀ (c v₀) q
+    (fun x ↦ (Y (c v₀ x)).channelRepresentative F)).integerMatrixSubspaceImage.both h1
+  exact ⟨hs.1, (conditional_channel_le_reweighted_copy F v₀ (c v₀) ha hY).trans (hs.2 F)⟩
 
 open Real Set in
 /-- The exponential channel value of interpolated places and weights is bounded by the weighted geometric mean of the endpoint values. -/
@@ -2249,8 +2154,7 @@ theorem exp_channel_log_convex (a : WeightedTensor) (y y' : a.V → EuclideanPla
   simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at statusFlagWeight
   have E : ∀ y w c, (a.replacePlacesAndWeights y w c).ex F G = exp (((fixedIndexValuation F.toTensorValuation y).weightedTensorValue a.T w + c) / G) :=
     fun _ _ _ => exp_channel_eq_of_tensor_ne_zero F G ha
-  rw [E, E, E, ← exp_mul, ← exp_mul, ← exp_add,
-    exp_le_exp, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+  simp only [E, ← exp_mul, ← exp_add, exp_le_exp, div_mul_eq_mul_div, ← add_div]
   gcongr ?_ / _
   linarith
 
@@ -2278,28 +2182,24 @@ theorem AreMirrorFlatValuations.symm {F F' : Flat} (h : AreMirrorFlatValuations 
 open Classical in
 def fiberField (p : Prop) : ℚ := if p then 1 else 0
 
-theorem fiber_field_eq_one_of_true {p : Prop} (h : p) : fiberField p = 1 := by simp [fiberField, h]
 theorem fiber_field_eq_zero_of_false {p : Prop} (h : ¬p) : fiberField p = 0 := by simp [fiberField, h]
-theorem fiber_field_ne_zero_iff {p : Prop} : fiberField p ≠ 0 ↔ p := by
-  by_cases h : p <;> simp [fiberField, h]
+theorem fiber_field_ne_zero_iff {p : Prop} : fiberField p ≠ 0 ↔ p := by simp [fiberField, ite_ne_right_iff]
 theorem ite_eq_fiber_field_mul {p : Prop} {_ : Decidable p} (c : ℚ) :
     (if p then c else 0) = fiberField p * c := by
   by_cases h : p <;> simp [fiberField, h]
 theorem fiber_field_and (p q : Prop) : fiberField (p ∧ q) = fiberField p * fiberField q := by
   by_cases hp : p <;> by_cases hq : q <;> simp [fiberField, hp, hq]
 theorem fiber_field_forall {J : Type} [Fintype J] (p : J → Prop) : fiberField (∀ j, p j) = ∏ j, fiberField (p j) := by
-  by_cases h : ∀ j, p j
-  · simp [fiber_field_eq_one_of_true h, fiber_field_eq_one_of_true (h _)]
-  · obtain ⟨j, hj⟩ := not_forall.1 h
-    rw [fiber_field_eq_zero_of_false h, prod_eq_zero (mem_univ j) (fiber_field_eq_zero_of_false hj)]
+  classical
+  simp only [fiberField, Fintype.prod_boole]
+  split_ifs <;> simp_all
 theorem sum_indicator_eq_left_mul_of_fintype_arg {J : Type} {_ : Fintype J} (a : J) (f : J → ℚ) :
     ∑ j, fiberField (j = a) * f j = f a := by
-  rw [sum_eq_single a (fun j _ hj ↦ by rw [fiber_field_eq_zero_of_false hj, zero_mul]) (by simp),
-    fiber_field_eq_one_of_true rfl, one_mul]
+  classical
+  simp [fiberField, ite_mul]
 theorem sum_indicator_eq_right_mul_of_fintype_arg {J : Type} {_ : Fintype J} (a : J) (f : J → ℚ) :
     ∑ j, fiberField (a = j) * f j = f a := by
-  rw [sum_eq_single a (fun j _ hj ↦ by rw [fiber_field_eq_zero_of_false (Ne.symm hj), zero_mul]) (by simp),
-    fiber_field_eq_one_of_true rfl, one_mul]
+  simpa only [eq_comm] using sum_indicator_eq_left_mul_of_fintype_arg a f
 
 section kernels
 variable {V V' W W' C : Type} {X : V → Type} {X' : V' → Type} {Y : W → Type} {Y' : W' → Type}
@@ -2335,7 +2235,7 @@ theorem forall_indicator_mem_local_kernels {J : Type} [Finite J] (z : J → Eucl
   have := Fintype.ofFinite J
   simp only [hP, fiber_field_forall]
   exact local_kernel_prod_mem _ fun j _ ↦
-    IsLocalAtSite.stepBoxUnion_mem_sublattice fun x₁ x₂ x₁' x₂' h₁ h₂ ↦ congrArg fiberField (h j x₁ x₂ x₁' x₂' h₁ h₂)
+    IsLocalAtSite.stepBoxUnion_mem_sublattice fun _ _ _ _ h₁ h₂ ↦ congrArg fiberField (h j _ _ _ _ h₁ h₂)
 
 /-- Pulling back both arguments by place-compatible coordinate maps preserves membership in the local kernel submonoid. -/
 theorem local_kernel_mem_of_place_pullback {K : (∀ v, X v) → (∀ v, X' v) → ℚ} (h : K ∈ localKernelSubmonoid X X' y y')
@@ -2367,16 +2267,15 @@ theorem exists_local_kernel_finset_prod {K : (∀ v, X v) → (∀ v, X' v) → 
     obtain ⟨z₁, hz₁, hK⟩ : ∃ z₁ ∈ Z, IsLocalAtSite y y' z₁ K :=
       if hPlaceMem : z ∈ Z then ⟨z, hPlaceMem, hz⟩
       else ⟨z₀, h₀, fun _ _ _ _ _ _ ↦ hz _ _ _ _ (fun v e ↦ absurd (e ▸ hy v) hPlaceMem) fun v e ↦ absurd (e ▸ hy' v) hPlaceMem⟩
-    refine ⟨fun z x x' ↦ if z = z₁ then K x x' else 1, fun z x₁ x₂ x₁' x₂' h₁ h₂ ↦ ?_, fun x x' ↦ by simp [prod_ite_eq', hz₁]⟩
-    by_cases e : z = z₁
-    · subst e; simpa using hK _ _ _ _ h₁ h₂
-    · simp [e]
+    refine ⟨fun z x x' ↦ if z = z₁ then K x x' else 1, ?_, by simp [prod_ite_eq', hz₁]⟩
+    intro z
+    by_cases e : z = z₁ <;> simp [e, IsLocalAtSite] at hK ⊢ <;> exact hK
   | one => exact ⟨fun _ _ _ ↦ 1, fun _ _ _ _ _ _ _ ↦ rfl, fun _ _ ↦ by simp⟩
   | mul K K' _ _ ih ih' =>
     obtain ⟨A, hA, hK⟩ := ih
     obtain ⟨A', hA', hK'⟩ := ih'
-    exact ⟨fun z x x' ↦ A z x x' * A' z x x', fun z x₁ x₂ x₁' x₂' h₁ h₂ ↦ by simp only [hA z _ _ _ _ h₁ h₂, hA' z _ _ _ _ h₁ h₂],
-      fun x x' ↦ by simp [hK, hK', prod_mul_distrib]⟩
+    exact ⟨fun z x x' ↦ A z x x' * A' z x x', fun z _ _ _ _ h₁ h₂ ↦
+      congrArg₂ (· * ·) (hA z _ _ _ _ h₁ h₂) (hA' z _ _ _ _ h₁ h₂), by simp [hK, hK', prod_mul_distrib]⟩
 
 /-- Placewise kernel expansions with a support condition are equivalent to expansions by a single kernel in the generated submonoid. -/
 theorem placewise_expansion_iff_local_kernel [Fintype V] [Fintype V'] [Fintype (∀ v, X' v)] {A : Type}
@@ -2408,10 +2307,7 @@ theorem WeightedTensor.reduces_of_local_kernel {a b : WeightedTensor} {K : (∀ 
   obtain ⟨S, hS, hw'⟩ := (placewise_expansion_iff_local_kernel (A := Unit) (fun _ ↦ a.T) (fun _ ↦ b.T) _).2 ⟨K, hK, fun _ ↦ hT, fun _ ↦ hw⟩
   exact ⟨S, hS (), hw' ()⟩
 
-theorem WeightedTensor.IsTensorReducible.target_ne_zero {a b : WeightedTensor} (h : a.IsTensorReducible b) (h0 : a.T ≠ 0) : b.T ≠ 0 := by
-  induction h with
-  | refl => exact h0
-  | tail _ hs ih => exact WeightedTensorReduction.IsGridStep.target_ne_zero hs ih
+theorem WeightedTensor.IsTensorReducible.target_ne_zero {a b : WeightedTensor} (h : a.IsTensorReducible b) (h0 : a.T ≠ 0) : b.T ≠ 0 := (h.both h0).1
 
 theorem WeightedTensor.exp_channel_eq_of_mutual_reduction (F : Flat) (G : ℝ) {a b : WeightedTensor} (h : a.IsTensorReducible b) (h' : b.IsTensorReducible a) :
     a.ex F G = b.ex F G := by
@@ -2434,11 +2330,13 @@ theorem refl_trans_gen_pi_of_finite {P : Type} [Finite P] {α : P → Type 1} {r
   | @insert p s hp ih =>
     rw [piecewise_insert]
     refine ih.trans ?_
-    have := (h p).lift (update (s.piecewise b a) p) (p := fun a b : ∀ p, α p ↦ ∀ p, r p (a p) (b p)) fun x y hxy q ↦ by
-      by_cases hq : q = p
-      · subst hq; simpa using hxy
-      · simpa [update_of_ne hq] using hr q _
-    rwa [← piecewise_eq_of_notMem s b a hp, onFun, update_eq_self] at this
+    nth_rw 1 [← update_eq_self p (s.piecewise b a)]
+    rw [piecewise_eq_of_notMem s b a hp]
+    apply (h p).lift (update (s.piecewise b a) p)
+    intro x y hxy q
+    by_cases hq : q = p
+    · subst q; simpa using hxy
+    · simpa [update_of_ne hq] using hr q _
 
 end Shukta.TensorValuations
 namespace Shukta.TensorValuations.HeckeAnalyticTransfer
@@ -2465,8 +2363,8 @@ theorem Loc.of_local_weighted_pullback {e e' : HeckeAnalyticTransfer A} (ψ : (�
     (hw : ∀ ω x, e.T ω x ≠ 0 → e.integratedStepPenalty x ≤ e'.integratedStepPenalty (ψ x)) : e.Loc e' := by
   refine ⟨_, local_kernel_mul_mem hf (forall_indicator_mem_local_kernels e'.d (fun l x x' ↦ x' l = ψ x l)
       (fun l _ _ _ _ h h' ↦ by dsimp only; rw [h' l rfl, hψ l _ _ h]) fun _ _ ↦ funext_iff), fun ω x ↦ ?_, fun ω x x' _ hK ↦ ?_⟩
-  · rw [hT, ← sum_indicator_eq_left_mul_of_fintype_arg (ψ x) fun x' ↦ f x * e'.T ω x']
-    exact sum_congr rfl fun _ _ ↦ by ring
+  · rw [hT]
+    simp only [mul_assoc, mul_left_comm (f x), sum_indicator_eq_left_mul_of_fintype_arg]
   · obtain rfl := fiber_field_ne_zero_iff.1 (right_ne_zero_of_mul hK)
     exact hw ω x (hT ω x ▸ mul_ne_zero (left_ne_zero_of_mul hK) ‹_›)
 
@@ -2538,11 +2436,11 @@ theorem Loc.mul {e e' : HeckeAnalyticTransfer A} {f f' : HeckeAnalyticTransfer B
     (e.mul f).Loc (e'.mul f') := by
   obtain ⟨K, hK, hT, hw⟩ := h
   obtain ⟨K', hK', hT', hw'⟩ := h'
-  refine ⟨_, local_kernel_mul_mem (local_kernel_mem_of_place_pullback hK id (fun (x : ∀ v, (e.mul f).X v) l ↦ x (.inl l))
-      (fun (x : ∀ v, (e'.mul f').X v) l ↦ x (.inl l)) (fun _ _ _ h ↦ h _ rfl)
+  refine ⟨_, local_kernel_mul_mem (local_kernel_mem_of_place_pullback hK id (W := (e.mul f).L) (W' := (e'.mul f').L)
+      (fun x l ↦ x (.inl l)) (fun x l ↦ x (.inl l)) (fun _ _ _ h ↦ h _ rfl)
       fun _ _ _ h ↦ h _ rfl) (local_kernel_mem_of_place_pullback hK' id
-      (fun (x : ∀ v, (e.mul f).X v) l ↦ x (.inr l))
-      (fun (x : ∀ v, (e'.mul f').X v) l ↦ x (.inr l))
+      (W := (e.mul f).L) (W' := (e'.mul f').L)
+      (fun x l ↦ x (.inr l)) (fun x l ↦ x (.inr l))
       (fun _ _ _ h ↦ h _ rfl) fun _ _ _ h ↦ h _ rfl),
     fun ω x ↦ ?_, fun ω x x' h0 hK0 ↦ ?_⟩
   · refine (congrArg₂ (· * ·) (hT ω.1 _) (hT' ω.2 _)).trans ?_
@@ -2567,11 +2465,9 @@ theorem mirror_transfer_involutive (e : HeckeAnalyticTransfer A) : e.transpose_o
 
 theorem IsTensorReducible.lift {e e' : HeckeAnalyticTransfer A} (h : e.IsTensorReducible e') (Φ : HeckeAnalyticTransfer A → HeckeAnalyticTransfer B)
     (hΦ : ∀ e e', e.NonzeroPlacesIncluded e' → e.Loc e' → (Φ e).NonzeroPlacesIncluded (Φ e') ∧ (Φ e).Loc (Φ e')) :
-    (Φ e).IsTensorReducible (Φ e') := by
-  unfold IsTensorReducible at h ⊢
-  induction h with
-  | refl => exact .refl
-  | tail _ hs ih => exact ih.tail (mem_step_iff_projections_below_zero.2 ((mem_step_iff_projections_below_zero.1 hs).elim (hΦ _ _)))
+    (Φ e).IsTensorReducible (Φ e') :=
+  Relation.ReflTransGen.lift Φ (fun _ _ hs ↦
+    mem_step_iff_projections_below_zero.2 ((mem_step_iff_projections_below_zero.1 hs).elim (hΦ _ _))) _ _ h
 
 variable {ι P : Type} [Fintype ι] [Fintype P]
 
@@ -2607,10 +2503,9 @@ theorem pair_copy_embed_injective : Function.Injective (pairCopyEmbed a i) :=
 
 theorem total_weight_pair_copy_embed : (unitPaddedProduct a).integratedStepPenalty (pairCopyEmbed a i y) = (a i).integratedStepPenalty y := by
   show ∑ o : Option (Σ j, (a j).L), (unitPaddedProduct a).wt o (pairCopyEmbed a i y o) + 0 = _
-  rw [Fintype.sum_option, Fintype.sum_sigma, sum_eq_single i (fun j _ h ↦ sum_eq_zero fun l _ ↦
-    (congrArg ((unitPaddedProduct a).wt _) (pair_copy_embed_other_branch y h l)).trans rfl) (by simp), add_zero, add_comm]
-  exact congrArg₂ (· + ·)
-    (sum_congr rfl fun l _ ↦ (congrArg ((unitPaddedProduct a).wt _) (pair_copy_embed_same_branch y l)).trans rfl) rfl
+  rw [Fintype.sum_option, Fintype.sum_sigma, sum_eq_single i (fun j _ h ↦ by simp [pair_copy_embed_other_branch y h, unitPaddedProduct]) (by simp), add_zero, add_comm]
+  simp [pair_copy_embed_same_branch, integratedStepPenalty, unitPaddedProduct]
+  rfl
 end emb
 
 theorem padded_tensor_eq_sum_embeddings (a : ι → HeckeAnalyticTransfer A) (ω : ι × A) (z) :
@@ -2635,8 +2530,8 @@ theorem padded_tensor_zero_of_tag_ne {a : ι → HeckeAnalyticTransfer A} {ω : 
 theorem sum_padded_tensor_eq_sum_at_tag [Fintype A] (a : ι → HeckeAnalyticTransfer A) (f : ι × A → ℚ) (z : ∀ o, (unitPaddedProduct a).X o) :
     ∑ α, f α * (unitPaddedProduct a).T α z = ∑ ω, f (z none, ω) * (unitPaddedProduct a).T (z none, ω) z := by
   rw [Fintype.sum_prod_type]
-  exact sum_eq_single (show ι from z none) (fun b _ hb ↦ sum_eq_zero fun ω _ ↦ by
-    rw [padded_tensor_zero_of_tag_ne (ω := (b, ω)) (Ne.symm hb), mul_zero]) fun h => absurd (mem_univ _) h
+  exact Fintype.sum_eq_single (show ι from z none) fun b hb ↦ sum_eq_zero fun ω _ ↦ by
+    rw [padded_tensor_zero_of_tag_ne (ω := (b, ω)) hb.symm, mul_zero]
 
 theorem pair_copy_embed_mem_lattice (a : ι → HeckeAnalyticTransfer A) (i : ι) :
     (fun z y ↦ fiberField (z = pairCopyEmbed a i y)) ∈ localKernelSubmonoid (unitPaddedProduct a).X (a i).X (unitPaddedProduct a).d (a i).d := by
@@ -2647,8 +2542,8 @@ theorem pair_copy_embed_mem_lattice (a : ι → HeckeAnalyticTransfer A) (i : ι
   rcases o with _ | ⟨j, l⟩
   · rfl
   rcases eq_or_ne j i with rfl | hj
-  · rw [pair_copy_embed_same_branch, pair_copy_embed_same_branch, h' l rfl]
-  · rw [pair_copy_embed_other_branch _ hj, pair_copy_embed_other_branch _ hj]
+  · simp only [pair_copy_embed_same_branch, h' l rfl]
+  · simp only [pair_copy_embed_other_branch _ hj]
 
 theorem padded_pullback_reduces_to_branch (a : ι → HeckeAnalyticTransfer A) (i : ι) : ((unitPaddedProduct a).pullbackTensorValuation (Prod.mk i)).Loc (a i) :=
   ⟨_, pair_copy_embed_mem_lattice a i, fun ω z ↦ padded_tensor_eq_sum_embeddings a (i, ω) z, fun ω z y _ h ↦ by
@@ -2697,8 +2592,9 @@ theorem padded_pullback_reduces_to_reindex (a : ι → HeckeAnalyticTransfer A) 
     rcases eq_or_ne q p with rfl | hq
     · exact absurd (congrArg Sigma.fst he).symm hi
     · exact absurd (pair_copy_embed_other_branch (a := fun p ↦ a (g p)) y hq l') hn
-  · obtain h | h := H (some (.inl ⟨p, l⟩)) <;> rw [pair_copy_embed_same_branch] at h
-    exacts [absurd h (Option.some_ne_none _), h]
+  · have h := H (some (.inl ⟨p, l⟩))
+    simp [pair_copy_embed_same_branch] at h
+    exact h
   rintro (_ | ⟨q, l⟩ | ⟨i, l⟩)
   · exact h0
   · rcases eq_or_ne q p with rfl | hq
@@ -2712,49 +2608,43 @@ theorem padded_pullback_reduces_to_reindex (a : ι → HeckeAnalyticTransfer A) 
 private def IsPaddedBranchPresentAt (a : ι → HeckeAnalyticTransfer A) (i : ι) (z : EuclideanPlane) (x : ∀ o, (unitPaddedProduct a).X o) : Prop :=
   (z = 0 → x none = i) ∧ ∀ l, (a i).d l = z → x (some ⟨i, l⟩) ≠ none
 
-private def IsSupportedPartitionChain (a : ι → HeckeAnalyticTransfer A) (i : ι) (z : EuclideanPlane) (x : ∀ o, (unitPaddedProduct a).X o) (y : ∀ l, (a i).X l) :
-    Prop :=
-  ∀ l, (a i).d l = z → x (some ⟨i, l⟩) = some (y l)
-
-/-- Every coordinate of the chosen branch at the specified place is empty. -/
-private def IsPaddedBranchAbsentAt (a : ι → HeckeAnalyticTransfer A) (i : ι) (z : EuclideanPlane) (x : ∀ o, (unitPaddedProduct a).X o) : Prop :=
-  ∀ l, (a i).d l = z → x (some ⟨i, l⟩) = none
+private def IsSupportedPartitionChain (a : ι → HeckeAnalyticTransfer A) (i : ι) (z : EuclideanPlane) (x : ∀ o, (unitPaddedProduct a).X o)
+    (y : ∀ l, Option ((a i).X l)) : Prop := ∀ l, (a i).d l = z → x (some ⟨i, l⟩) = y l
 
 open Classical in
 /-- Extends one local branch kernel by matching active entries and enforcing empty entries in inactive branches. -/
 private def paddedBranchKernelFactor (a a' : ι → HeckeAnalyticTransfer A) (i : ι)
     (B : (∀ l, (a i).X l) → (∀ l, (a' i).X l) → ℚ) (z : EuclideanPlane)
     (x : ∀ o, (unitPaddedProduct a).X o) (x' : ∀ o, (unitPaddedProduct a').X o) : ℚ :=
-  if IsPaddedBranchPresentAt a' i z x' then if h : ∃ p : _ × _, IsSupportedPartitionChain a i z x p.1 ∧ IsSupportedPartitionChain a' i z x' p.2 then B h.choose.1 h.choose.2 else 0 else
-    fiberField (IsPaddedBranchAbsentAt a i z x)
+  if IsPaddedBranchPresentAt a' i z x' then if h : ∃ p : (∀ l, (a i).X l) × (∀ l, (a' i).X l), IsSupportedPartitionChain a i z x (fun l ↦ some (p.1 l)) ∧ IsSupportedPartitionChain a' i z x' (fun l ↦ some (p.2 l)) then B h.choose.1 h.choose.2 else 0 else
+    fiberField (IsSupportedPartitionChain a i z x (fun _ ↦ none))
 
 section factor
 variable {a a' : ι → HeckeAnalyticTransfer A} {i : ι} {B : (∀ l, (a i).X l) → (∀ l, (a' i).X l) → ℚ} {z : EuclideanPlane}
 
 private theorem padded_branch_predicates_place_local {x₁ x₂ : ∀ o, (unitPaddedProduct a).X o} (h : ∀ o, (unitPaddedProduct a).d o = z → x₁ o = x₂ o) :
-    IsPaddedBranchPresentAt a i z x₁ = IsPaddedBranchPresentAt a i z x₂ ∧ IsSupportedPartitionChain a i z x₁ = IsSupportedPartitionChain a i z x₂ ∧
-      IsPaddedBranchAbsentAt a i z x₁ = IsPaddedBranchAbsentAt a i z x₂ := by
+    IsPaddedBranchPresentAt a i z x₁ = IsPaddedBranchPresentAt a i z x₂ ∧ IsSupportedPartitionChain a i z x₁ = IsSupportedPartitionChain a i z x₂ := by
   have e : ∀ l, (a i).d l = z → x₁ (some ⟨i, l⟩) = x₂ (some ⟨i, l⟩) := fun l ↦ h (some ⟨i, l⟩)
   have e0 : z = 0 → x₁ none = x₂ none := fun hz ↦ h none hz.symm
-  refine ⟨?_, funext fun y ↦ ?_, ?_⟩ <;> simp +contextual only [IsPaddedBranchPresentAt, IsSupportedPartitionChain, IsPaddedBranchAbsentAt, e, e0]
+  refine ⟨?_, funext fun y ↦ ?_⟩ <;> simp +contextual only [IsPaddedBranchPresentAt, IsSupportedPartitionChain, e, e0]
 
 private theorem padded_branch_kernel_factor_local : IsLocalAtSite (unitPaddedProduct a).d (unitPaddedProduct a').d z (paddedBranchKernelFactor a a' i B z) := by
   intro x₁ x₂ x₁' x₂' h h'
-  obtain ⟨-, e₁, e₂⟩ := padded_branch_predicates_place_local (i := i) h
-  obtain ⟨s, e₁', -⟩ := padded_branch_predicates_place_local (i := i) h'
+  obtain ⟨-, e₁⟩ := padded_branch_predicates_place_local (i := i) h
+  obtain ⟨s, e₂⟩ := padded_branch_predicates_place_local (i := i) h'
   unfold paddedBranchKernelFactor
-  rw [e₁, e₂, s, e₁']
+  rw [e₁, s, e₂]
 
 private theorem padded_factor_on_other_branch {j : ι} (hj : i ≠ j) (hz : z = 0 ∨ ∃ l, (a' i).d l = z)
     (x) (y') :
-    paddedBranchKernelFactor a a' i B z x (pairCopyEmbed a' j y') = fiberField (IsPaddedBranchAbsentAt a i z x) := if_neg fun ⟨h0, h1⟩ ↦ hz.elim (fun hz ↦ hj (h0 hz).symm) fun ⟨l, hl⟩ ↦ h1 l hl (pair_copy_embed_other_branch y' hj l)
+    paddedBranchKernelFactor a a' i B z x (pairCopyEmbed a' j y') = fiberField (IsSupportedPartitionChain a i z x (fun _ ↦ none)) := if_neg fun ⟨h0, h1⟩ ↦ hz.elim (fun hz ↦ hj (h0 hz).symm) fun ⟨l, hl⟩ ↦ h1 l hl (pair_copy_embed_other_branch y' hj l)
 
 private theorem padded_present (y' : ∀ l, (a' i).X l) : IsPaddedBranchPresentAt a' i z (pairCopyEmbed a' i y') :=
   ⟨fun _ ↦ rfl, fun l _ ↦ (pair_copy_embed_same_branch y' l).trans_ne (Option.some_ne_none _)⟩
 
 private theorem padded_factor_on_matching_embeddings (hB : IsLocalAtSite (a i).d (a' i).d z B) (y) (y') :
     paddedBranchKernelFactor a a' i B z (pairCopyEmbed a i y) (pairCopyEmbed a' i y') = B y y' := by
-  have h : ∃ p : _ × _, IsSupportedPartitionChain a i z (pairCopyEmbed a i y) p.1 ∧ IsSupportedPartitionChain a' i z (pairCopyEmbed a' i y') p.2 :=
+  have h : ∃ p : (∀ l, (a i).X l) × (∀ l, (a' i).X l), IsSupportedPartitionChain a i z (pairCopyEmbed a i y) (fun l ↦ some (p.1 l)) ∧ IsSupportedPartitionChain a' i z (pairCopyEmbed a' i y') (fun l ↦ some (p.2 l)) :=
     ⟨(y, y'), fun l _ => pair_copy_embed_same_branch y l, fun l _ ↦ pair_copy_embed_same_branch y' l⟩
   rw [paddedBranchKernelFactor, if_pos (padded_present y'), dif_pos h]
   exact hB _ _ _ _
@@ -2784,11 +2674,11 @@ theorem padded_product_local_reduction {a a' : ι → HeckeAnalyticTransfer A} (
   have hE : ∀ i y y', L (pairCopyEmbed a i y) (pairCopyEmbed a' i y') = K i y y' := fun i y y' => by
     have h0 : pairCopyEmbed a i y none = pairCopyEmbed a' i y' none := rfl
     dsimp only [L]
-    rw [hExpansionFormula, fiber_field_eq_one_of_true h0, one_mul,
+    rw [hExpansionFormula, fiberField, ite_eq_left h0, one_mul,
       prod_eq_single i (fun j _ hj => prod_eq_one fun z hz => ?_) (by simp)]
     · exact prod_congr rfl fun z _ => padded_factor_on_matching_embeddings (hB i z) y y'
-    · rw [padded_factor_on_other_branch hj (by simpa [Z] using hz),
-        fiber_field_eq_one_of_true (show IsPaddedBranchAbsentAt a j z (pairCopyEmbed a i y) from fun l _ => pair_copy_embed_other_branch y hj l)]
+    · rw [padded_factor_on_other_branch hj (by simpa [Z] using hz), fiberField]
+      exact ite_eq_left fun l _ ↦ pair_copy_embed_other_branch y hj l
   have hL : ∀ i x y', L x (pairCopyEmbed a' i y') ≠ 0 → ∃ y, x = pairCopyEmbed a i y := fun i x y' hx => by
     simp only [L, mul_ne_zero_iff, prod_ne_zero_iff, fiber_field_ne_zero_iff] at hx
     choose y hy using fun l => padded_factor_ne_zero_imp_present (hx.2 i (mem_univ i) _ (integerNodeProjectiveConv i l)) rfl
@@ -2850,18 +2740,19 @@ theorem total_weight_contract_transfers (s : ℝ) (t : HeckeAnalyticTransfer B) 
     (contractTransfers s t u k).integratedStepPenalty z = t.integratedStepPenalty (fun l ↦ z (.inl l)) + u.integratedStepPenalty fun l ↦ z (.inr l) :=
   HeckeAnalyticTransfer.total_weight_mul t u z
 
-private theorem contract_tensor_eq_linear_combination (s : ℝ) (t : HeckeAnalyticTransfer B) (u : HeckeAnalyticTransfer A) (k : B → A → ℚ) (z) :
-    (contractTransfers s t u k).T z =
-      (((t.shift !₂[0, s]).mul u).windowLogLinearForm fun _ : Unit ↦ Function.uncurry k).T () z := by
-  simp only [contractTransfers, HeckeAnalyticTransfer.windowLogLinearForm, HeckeAnalyticTransfer.mul, HeckeAnalyticTransfer.shift, Fintype.sum_prod_type, Function.uncurry_apply_pair,
-    mul_assoc]
-
 theorem contract_of_local_reductions {s : ℝ} {t t' : HeckeAnalyticTransfer B} {u u' : HeckeAnalyticTransfer A} (h : t.Loc t') (h' : u.Loc u')
     (k : B → A → ℚ) : (contractTransfers s t u k).IsGridStep (contractTransfers s t' u' k) := by
+  let e (t : HeckeAnalyticTransfer B) (u : HeckeAnalyticTransfer A) :=
+    ((t.shift !₂[0, s]).mul u).windowLogLinearForm fun _ : Unit ↦ Function.uncurry k
+  have hE (t u) (x) : (contractTransfers s t u k).T x = (e t u).T () x := by
+    simp only [e, contractTransfers, HeckeAnalyticTransfer.windowLogLinearForm, HeckeAnalyticTransfer.mul,
+      HeckeAnalyticTransfer.shift, Fintype.sum_prod_type, Function.uncurry_apply_pair, mul_assoc]
   obtain ⟨K, hK, hT, hw⟩ := h
-  obtain ⟨K, hK, hT, hw⟩ := ((show (t.shift !₂[0, s]).Loc (t'.shift !₂[0, s]) from ⟨K, local_kernel_mem_of_place_pullback hK (· + !₂[0, s]) id id (fun v _ _ h ↦ h v rfl) (fun v _ _ h ↦ h v rfl), hT, hw⟩).mul h').windowLogLinearForm fun _ : Unit ↦ Function.uncurry k
-  exact WeightedTensor.reduces_of_local_kernel hK (fun x ↦ by simp only [contract_tensor_eq_linear_combination]; exact hT () x)
-    fun x x' h0 ↦ hw () x x' (by simpa only [contract_tensor_eq_linear_combination] using h0)
+  have h : (t.shift !₂[0, s]).Loc (t'.shift !₂[0, s]) :=
+    ⟨K, local_kernel_mem_of_place_pullback hK (· + !₂[0, s]) id id (fun v _ _ h ↦ h v rfl) (fun v _ _ h ↦ h v rfl), hT, hw⟩
+  obtain ⟨K, hK, hT, hw⟩ : (e t u).Loc (e t' u') := (h.mul h').windowLogLinearForm _
+  exact WeightedTensor.reduces_of_local_kernel hK (fun x ↦ by simp only [hE]; exact hT () x)
+    fun x x' h0 ↦ hw () x x' (by simpa only [hE] using h0)
 
 theorem contract_reduction_chain {s : ℝ} {t t' : HeckeAnalyticTransfer B} {u u' : HeckeAnalyticTransfer A} (h : t.IsTensorReducible t') (h' : u.IsTensorReducible u')
     (k : B → A → ℚ) : (contractTransfers s t u k).IsTensorReducible (contractTransfers s t' u' k) :=
@@ -2885,8 +2776,7 @@ theorem contract_eq_diagonal_of_combination (s : ℝ) (t : HeckeAnalyticTransfer
   show (contractTransfers s t u k).replaceTensor (contractTransfers s t u k).T = (contractTransfers s t u k).replaceTensor _
   congr 1; funext z
   simp only [contractTransfers, HeckeAnalyticTransfer.windowLogLinearForm, mul_assoc, sum_indicator_eq_right_mul_of_fintype_arg]
-  simp only [mul_sum]
-  exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
+  simp only [mul_sum, mul_left_comm]
 
 theorem contract_reduces_of_target_combination {s : ℝ} (t : HeckeAnalyticTransfer B) {u : HeckeAnalyticTransfer A} {u' : HeckeAnalyticTransfer A'} {k : B → A → ℚ}
     {k' : B → A' → ℚ} (h : (u.windowLogLinearForm k).Loc (u'.windowLogLinearForm k')) : (contractTransfers s t u k).IsGridStep (contractTransfers s t u' k') := by
@@ -3016,13 +2906,15 @@ omit [Fintype A] in
 open Classical in
 theorem HeckeAnalyticTransfer.reindexed_padding_reduces_to_tagged (a : ι → HeckeAnalyticTransfer A) (f : P → ι) :
     (unitPaddedProduct fun p ↦ a (f p)).Loc ((unitPaddedProduct a).indexedStep (Prod.map f id) Prod.fst (unitPaddedProduct a).d) := by
-  let φ (x' : ∀ l, ((unitPaddedProduct a).indexedStep (Prod.map f id) Prod.fst (unitPaddedProduct a).d).X l) :
-      ∀ o, (unitPaddedProduct fun p ↦ a (f p)).X o :=
-    Option.rec (motive := fun o ↦ (unitPaddedProduct fun p ↦ a (f p)).X o) (x' (.inr none)) fun r ↦
-      if x' (.inr (some ⟨f r.1, r.2⟩)) = r.1 then x' (.inl (some ⟨f r.1, r.2⟩)) else none
+  let e := unitPaddedProduct a
+  let φ (x' : ∀ l, (e.indexedStep (Prod.map f id) Prod.fst e.d).X l) :
+      ∀ o, (unitPaddedProduct fun p ↦ a (f p)).X o
+    | none => x' (.inr none)
+    | some ⟨p, l⟩ => if x' (.inr (some ⟨f p, l⟩)) = p then x' (.inl (some ⟨f p, l⟩)) else none
   have hφ (p : P) (y : ∀ l, (a (f p)).X l) :
-      φ (Sum.rec (pairCopyEmbed a (f p) y) fun _ ↦ p) = pairCopyEmbed _ p y := (eq_pair_copy_embed_iff (a := fun p ↦ a (f p)) (i := p) y).2 ⟨rfl, fun j l hj ↦ ite_eq_right_iff.2 fun h ↦ absurd h.symm hj,
-      fun l ↦ (ite_eq_left_iff.2 fun h ↦ absurd rfl h).trans (pair_copy_embed_same_branch y l)⟩
+      φ (Sum.rec (pairCopyEmbed a (f p) y) fun _ ↦ p) = pairCopyEmbed _ p y :=
+    (eq_pair_copy_embed_iff (a := fun p ↦ a (f p)) (i := p) y).2 ⟨rfl, fun _ _ hj ↦ ite_eq_right hj.symm,
+      fun l ↦ (ite_eq_left rfl).trans (pair_copy_embed_same_branch y l)⟩
   refine Loc.of_finite_target_expansion (P := fun ω : P × A ↦ ∀ l, (a (f ω.1)).X l)
     (fun ω y ↦ Sum.rec (pairCopyEmbed a (f ω.1) y) fun _ ↦ ω.1) (fun ω y ↦ (a (f ω.1)).T ω.2 y)
     (fun ω x' ↦ ?_) (K := fun x x' ↦ fiberField (x = φ x')) ?_ (fun ω x ↦ ?_) fun ω x y _ hK ↦ ?_
@@ -3082,7 +2974,7 @@ theorem exp_contract_le_of_branch_mixing (s : ℝ) (t : HeckeAnalyticTransfer B)
       rw [Fintype.sum_prod_type, sum_comm]
       refine sum_congr rfl fun i' _ ↦ ?_
       rw [sum_comm]
-      exact sum_congr rfl fun a _ ↦ sum_congr rfl fun i _ ↦ by ring
+      simp only [mul_assoc, mul_comm]
   have log_node_abs_le_sq : Real.log (Fintype.card P) ≤ Real.log (Fintype.card (ι × ι')) := by
     rcases (Fintype.card P).eq_zero_or_pos with h0 | h0
     · rw [h0, Nat.cast_zero, Real.log_zero]; positivity

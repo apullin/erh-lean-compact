@@ -363,23 +363,14 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} (t : Matrix κ ι
 
 abbrev chosenEndomorphismGraph : M.Sub (ι ⊕ κ) := (⊤ : M.Sub ι).degree_direct_sum_of_generated Λ ⊓ pullbackTensorValuation (graphComparison t) ⊥
 
-omit [DecidableEq ι] in
-theorem mem_linear_graph_iff {x : ι ⊕ κ → M.W} : x ∈ (chosenEndomorphismGraph t Λ).1 ↔
-    (fun k ↦ x (.inr k)) ∈ Λ.1 ∧ generated_subspace_action M.W t (fun i ↦ x (.inl i)) = fun k ↦ x (.inr k) := by
+theorem endomorphism_graph_map_inl_top : (chosenEndomorphismGraph t Λ).map (fromCols (1 : Matrix ι ι K) (0 : Matrix ι κ K)) = Λ.pullbackTensorValuation t := ext fun y ↦ by
   simp [graphComparison, mem_subspace_direct_sum, generated_action_fromCols_apply, generated_subspace_action_neg_apply, add_neg_eq_zero]
+  exact ⟨fun ⟨z, ⟨h1, h2⟩, h3⟩ ↦ by subst h3; rwa [h2], fun h ↦ ⟨Sum.elim y (generated_subspace_action M.W t y), ⟨h, rfl⟩, rfl⟩⟩
 
-theorem endomorphism_graph_map_inl_top : (chosenEndomorphismGraph t Λ).map (fromCols (1 : Matrix ι ι K) (0 : Matrix ι κ K)) = Λ.pullbackTensorValuation t := by
-  refine ext fun y ↦ ⟨fun ⟨x, hx, e⟩ ↦ ?_, fun hy ↦ ⟨Sum.elim y (generated_subspace_action M.W t y), (mem_linear_graph_iff t Λ).2 ⟨hy, rfl⟩, by simp [generated_action_fromCols_apply]⟩⟩
-  obtain ⟨h1, h2⟩ := (mem_linear_graph_iff t Λ).1 hx
-  subst e
-  simpa [generated_action_fromCols_apply, h2] using h1
-
-theorem graph_inf_left_projection_kernel_bot : chosenEndomorphismGraph t Λ ⊓ pullbackTensorValuation (fromCols (1 : Matrix ι ι K) (0 : Matrix ι κ K)) ⊥ = ⊥ := by
-  refine eq_bot_iff.2 fun x ⟨hg, hp⟩ ↦ ?_
-  have h0 : (fun i ↦ x (.inl i)) = 0 := by simpa [generated_action_fromCols_apply] using hp
-  have hx := h0 ▸ (mem_linear_graph_iff t Λ).1 hg
+theorem graph_inf_left_projection_kernel_bot : chosenEndomorphismGraph t Λ ⊓ pullbackTensorValuation (fromCols (1 : Matrix ι ι K) (0 : Matrix ι κ K)) ⊥ = ⊥ := eq_bot_iff.2 fun x ⟨hg, hp⟩ ↦ by
+  simp [graphComparison, mem_subspace_direct_sum, generated_action_fromCols_apply, generated_subspace_action_neg_apply, add_neg_eq_zero] at hg hp
   ext (i | k)
-  exacts [congrFun h0 i, by simpa using congrFun hx.2.symm k]
+  exacts [congrFun hp i, by simpa [hp] using congrFun hg.2.symm k]
 
 theorem endomorphism_graph_rank_eq_unit_rank : RankedSubspaceSystem.subspaceRank (chosenEndomorphismGraph t Λ) = RankedSubspaceSystem.subspaceRank (M := M) (Λ.pullbackTensorValuation t) := by
   rw [rank_eq_matrix_image_add_kernel (fromCols (1 : Matrix ι ι K) 0), endomorphism_graph_map_inl_top, graph_inf_left_projection_kernel_bot, subspace_rank_bot, add_zero]
@@ -596,18 +587,6 @@ theorem node_reduction_rank_gain_le_defect {P : Nat.Primes} {E' : DivisorFiltrat
   rw [localMatrixDefectReal_eq_toReal]
   linarith
 
-/-- Bounds adjusted node degree from below using input degrees, the graph-image degree, and finite local defects outside the point support. -/
-theorem adjusted_node_degree_ge_graph_defects (ν : PrimeLocalPointFamily A) {e m : ℕ} (hR : 1 ≤ E.totalWindowRadius) (he : e ≤ 3 * m) (hm : E.totalWindowRadius ≤ m)
-    (s : Finset Nat.Primes) (hs : Disjoint s ν.supp) :
-    ∑ v, -d.localPointAdjustedFiltrationDegree ν (E.z v) - d.localPointAdjustedDegree ν (integerMatrixSubspaceImage (nodeGraphMatrix E e) (sourceDirectSum E e)) + ∑ ℓ ∈ s, log ℓ * A.localMatrixDefectReal ℓ
-        (nodeGraphMatrix E e) (sourceDirectSum E e) -
-      90 * m ^ 2 * log (2 * E.H * m) ≤ d.localPointAdjustedDegree ν (E.divisorConstrainedLevel e) := by
-  have hh := one_le_height_of_positive_radius E hR
-  have key := adjusted_preimage_degree_lower_bound _ d ν (node_step_direct_sum_generated E)
-    (one_le_pow₀ (by norm_cast; omega)) (node_matrix_entries_bounded E e) s hs
-  rw [adjusted_degree_node_steps_eq_sum, ← node_subspace_eq_coefficient_preimage E.toDivisorFiltrationData E.cast E.one, Fintype.card_fin, card_node_step_indices] at key
-  exact (sub_le_sub_left (dimension_error_le_log_bound he hm (hR.trans hm) hh) _).trans key
-
 /-- Above twice the total radius, adjusted node degree bounds the negative sum of adjusted input filtration degrees up to a logarithmic error. -/
 theorem adjusted_node_degree_ge_filtration_sum (ν : PrimeLocalPointFamily A) {e : ℕ} (he : 2 * E.totalWindowRadius ≤ e) :
     ∑ v, -d.localPointAdjustedFiltrationDegree ν (E.z v) - 90 * e ^ 2 * Real.log (2 * E.H * e) ≤ d.localPointAdjustedDegree ν (E.divisorConstrainedLevel e) := by
@@ -626,15 +605,21 @@ theorem adjusted_node_degree_ge_filtration_sum (ν : PrimeLocalPointFamily A) {e
     rw [integerMatrixSubspaceImage, cast_int_graph_matrix, sourceDirectSum, graphComparison, matrix_map_direct_sum_fromCols,
       cast_integral_node_coefficient_matrix E.toDivisorFiltrationData E.cast E.one]
     exact eq_top_iff.2 ((simultaneous_jet_matrix_exact E.g E.det E.pairwise_distinct_directions (fun v ↦ 2 * E.R v) l).1.ge.trans le_sup_left)
-  simpa [him, d.adjusted_subspace_degree_top] using adjusted_node_degree_ge_graph_defects E d ν (e := e) (m := e) hR
-      (by omega) (by omega) ∅ (disjoint_empty_left _)
+  have hh := one_le_height_of_positive_radius E hR
+  have key := adjusted_preimage_degree_lower_bound _ d ν (node_step_direct_sum_generated E)
+    (one_le_pow₀ (by norm_cast; omega)) (node_matrix_entries_bounded E e) ∅ (disjoint_empty_left _)
+  rw [adjusted_degree_node_steps_eq_sum, ← node_subspace_eq_coefficient_preimage E.toDivisorFiltrationData E.cast E.one, Fintype.card_fin, card_node_step_indices] at key
+  simpa [him, d.adjusted_subspace_degree_top] using (sub_le_sub_left (dimension_error_le_log_bound (R := E.totalWindowRadius) (m := e) (by omega) (by omega) (by omega) hh) _).trans key
 
 /-- The node degree bounds the negative input filtration degrees plus finite prime-local graph losses up to a quadratic logarithmic error. -/
 theorem node_degree_ge_with_local_defects (hR : 1 ≤ E.totalWindowRadius) {e : ℕ} (he : e ≤ 2 * E.totalWindowRadius + 1) (s : Finset Nat.Primes) :
     ∑ v, -d.D (E.z v) + ∑ P ∈ s, A.localMatrixDefectReal P (nodeGraphMatrix E e) (sourceDirectSum E e) * Real.log P -
       90 * E.totalWindowRadius ^ 2 * Real.log (2 * E.H * E.totalWindowRadius) ≤ d.deg (E.divisorConstrainedLevel e) := by
-  have key := adjusted_node_degree_ge_graph_defects E d (PrimeLocalPointFamily.triv A) (e := e) hR (by omega) le_rfl s
-    (disjoint_empty_right s)
+  have hh := one_le_height_of_positive_radius E hR
+  have key := adjusted_preimage_degree_lower_bound _ d (.triv A) (node_step_direct_sum_generated E)
+    (one_le_pow₀ (by norm_cast; omega)) (node_matrix_entries_bounded E e) s (disjoint_empty_right s)
+  rw [adjusted_degree_node_steps_eq_sum, ← node_subspace_eq_coefficient_preimage E.toDivisorFiltrationData E.cast E.one, Fintype.card_fin, card_node_step_indices] at key
+  replace key := (sub_le_sub_left (dimension_error_le_log_bound (R := E.totalWindowRadius) (by omega) le_rfl hR hh) _).trans key
   simp only [d.adjusted_subspace_degree_trivial, d.adjusted_filtration_degree_trivial, mul_comm (log _)] at key
   linarith [d.nonpos _ (isGeneratedSubspace_map (castIntMatrix ℚ (nodeGraphMatrix E e))
     (isGeneratedSubspace_direct_sum isGeneratedSubspace_top (node_step_direct_sum_generated E)))]
@@ -807,25 +792,18 @@ open ProbabilityTheory
 theorem integrable_pow_standard_gaussian (n : ℕ) : Integrable (fun z : ℝ => z ^ n) (gaussianReal 0 1) := integrable_pow_of_mem_interior_integrableExpSet (by simp) n
 
 
-/-- Each standard Gaussian moment of order two higher equals the lower moment multiplied by one plus the lower order. -/
-theorem standard_gaussian_moment_recursion (n : ℕ) :
-    ∫ z, z ^ (n + 2) ∂gaussianReal 0 1 = (n + 1) * ∫ z, z ^ n ∂gaussianReal 0 1 := by
-  have h := iteratedDeriv_mgf_zero (X := id) (μ := gaussianReal 0 1) (by simp)
-  simp [mgf_id_gaussianReal] at h
-  rw [← h, ← h, iteratedDeriv_succ', show deriv (fun t : ℝ ↦ exp (t ^ 2 / 2)) = fun t ↦ t * exp (t ^ 2 / 2) by
-    ext x
-    convert ((hasDerivAt_pow 2 x).div_const 2).exp.deriv using 1
-    simp; ring, iteratedDeriv_fun_mul (by fun_prop) (by fun_prop)]
-  simp [iteratedDeriv_fun_id_zero, ite_mul]
-
 /-- The even moment of a standard Gaussian is the odd double factorial of the preceding index. -/
 theorem standard_gaussian_even_moment (k : ℕ) :
     ∫ z, z ^ (2 * k) ∂gaussianReal 0 1 = Nat.doubleFactorial (2 * k - 1) := by
+  have h := iteratedDeriv_mgf_zero (X := id) (μ := gaussianReal 0 1) (by simp)
+  simp [mgf_id_gaussianReal] at h
   induction' k with k ih
   · simp
-  rw [mul_add_one, standard_gaussian_moment_recursion, ih, Nat.add_sub_assoc Nat.one_lt_two.le, Nat.doubleFactorial_add_one]
-  push_cast
-  ring
+  rw [mul_add_one, ← h, iteratedDeriv_succ', show deriv (fun t : ℝ ↦ exp (t ^ 2 / 2)) = fun t ↦ t * exp (t ^ 2 / 2) by
+    ext x
+    convert ((hasDerivAt_pow 2 x).div_const 2).exp.deriv using 1
+    simp; ring, iteratedDeriv_fun_mul (by fun_prop) (by fun_prop)]
+  simp [iteratedDeriv_fun_id_zero, ite_mul, h, ih, Nat.doubleFactorial_add_one]
 
 theorem doubleFactorial_odd_le_pow (k : ℕ) : Nat.doubleFactorial (2 * k - 1) ≤ (2 * k) ^ k := by
   induction' k with k ih
@@ -873,29 +851,6 @@ def HasHalfScaleTensorObstruction : Prop :=
   ∃ (δ : ℝ) (C : ℕ), 0 < δ ∧ ∃ᶠ N : ℕ in Filter.atTop, ∀ J : ℕ, (J : ℝ) ≤ 2 ^ (δ * N) →
     ¬ HasFourCycleTensorApproximation N J (1 / 2) (1 / 2 ^ (C * N))
 
-theorem HasFourCycleTensorApproximation.tensor_approximation_scale_pow_two {N J : ℕ} {θ acc : ℝ} (k : ℕ) (H : HasFourCycleTensorApproximation N J θ acc) :
-    HasFourCycleTensorApproximation N J (2 ^ k * θ) (2 ^ k * acc) := by
-  obtain ⟨t, Z, h⟩ := H
-  let t' j :=
-    if k ≤ (t j).h then { t j with h := (t j).h - k } else { t j with table := 0 }
-  have key j x : ∃ w : ℤ, ↑w = 2 ^ k * (t j).evalTensorPresentation x - (t' j).evalTensorPresentation x := by
-    simp [t']
-    split_ifs with hk
-    · use 0
-      simp [FourCycleTensorPresentation.evalTensorPresentation, pow_sub₀ (2 : ℝ) two_ne_zero hk]
-      field_simp
-      ring
-    apply Subring.mem_bot.1
-    simp [FourCycleTensorPresentation.evalTensorPresentation]
-    rw [← mul_div_assoc, mul_div_right_comm, div_eq_mul_inv, ← pow_sub₀ (2 : ℝ) two_ne_zero (not_le.1 hk).le]
-    refine mul_mem (pow_mem (by norm_num) _) ?_
-    repeat' first | apply sum_mem; intros | apply mul_mem | rw [← SignType.intCast_cast]; apply intCast_mem
-  choose W hW using key
-  refine ⟨t', fun x ↦ 2 ^ k * Z x + ∑ j, W j x, fun x ↦ ?_⟩
-  have := abs_le.1 (h x)
-  simp [hW, abs_le, ← mul_sum]
-  constructor <;> nlinarith [pow_pos (two_pos (α := ℝ)) k]
-
 theorem HasFourCycleTensorApproximation.mono {N J : ℕ} {θ acc acc' : ℝ} (h : acc ≤ acc')
     (H : HasFourCycleTensorApproximation N J θ acc) : HasFourCycleTensorApproximation N J θ acc' :=
   let ⟨t, Z, ht⟩ := H; ⟨t, Z, fun x ↦ (ht x).trans h⟩
@@ -905,8 +860,29 @@ theorem HasHalfScaleTensorObstruction.tensor_obstruction_of_half_scale (H : HasH
   obtain ⟨δ, C, hd, hN⟩ := H
   refine ⟨δ, C + 1, hd, (hN.and_eventually (Filter.eventually_ge_atTop 1)).mono ?_⟩
   rintro N ⟨hN, h1⟩ J hJ hR
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (show (C + 1) * N ≠ 0 by positivity)
-  have h := hR.tensor_approximation_scale_pow_two m
+  obtain ⟨k, hm⟩ := Nat.exists_eq_succ_of_ne_zero (show (C + 1) * N ≠ 0 by positivity)
+  have sc {θ acc : ℝ} (H : HasFourCycleTensorApproximation N J θ acc) : HasFourCycleTensorApproximation N J (2 ^ k * θ) (2 ^ k * acc) := by
+    obtain ⟨t, Z, h⟩ := H
+    let t' j :=
+      if k ≤ (t j).h then { t j with h := (t j).h - k } else { t j with table := 0 }
+    have key j x : ∃ w : ℤ, ↑w = 2 ^ k * (t j).evalTensorPresentation x - (t' j).evalTensorPresentation x := by
+      simp [t']
+      split_ifs with hk
+      · use 0
+        simp [FourCycleTensorPresentation.evalTensorPresentation, pow_sub₀ (2 : ℝ) two_ne_zero hk]
+        field_simp
+        ring
+      apply Subring.mem_bot.1
+      simp [FourCycleTensorPresentation.evalTensorPresentation]
+      rw [← mul_div_assoc, mul_div_right_comm, div_eq_mul_inv, ← pow_sub₀ (2 : ℝ) two_ne_zero (not_le.1 hk).le]
+      refine mul_mem (pow_mem (by norm_num) _) ?_
+      repeat' first | apply sum_mem; intros | apply mul_mem | rw [← SignType.intCast_cast]; apply intCast_mem
+    choose W hW using key
+    refine ⟨t', fun x ↦ 2 ^ k * Z x + ∑ j, W j x, fun x ↦ ?_⟩
+    have := abs_le.1 (h x)
+    simp [hW, abs_le, ← mul_sum]
+    constructor <;> nlinarith [pow_pos (two_pos (α := ℝ)) k]
+  have h := sc hR
   rw [hm, pow_succ] at h
   field_simp at h
   refine hN J hJ (h.mono ?_)
@@ -1122,9 +1098,6 @@ end Flat
 
 def HasRealizingFlatValuation (O : ThresholdClass) : Prop := ∃ F : Flat, F.dist_bound_of_difference_entropy O
 
-/-- A flat tensor valuation exists that respects approximation with unrestricted thresholds. -/
-abbrev HasUnrestrictedRealizingFlat : Prop := HasRealizingFlatValuation ThresholdClass.allThresholds
-
 def Flat.HasPrimePowerTensorApproximants (F : Flat) (x : HasInjectiveSlotPlacement EuclideanPlane) (S : Finset ℕ) (s H c : ℝ) : Prop :=
   ∃ᶠ m : ℕ in atTop, ∃ (b : ℕ → ℕ) (y : ℕ → (∀ v, Fin m → x.X v) → ℚ),
     (∀ p ∈ S, Integral (y p) ∧ (∀ z, |(y p z : ℝ)| ≤ Real.exp (H * m)) ∧
@@ -1250,10 +1223,6 @@ theorem apply_local_matrices_smul (A : ∀ v, X v → Y v → ℚ) (c : ℚ) (T 
   funext x
   simp [applyLocalMatrices, mul_sum, mul_left_comm]
 
-theorem apply_local_matrices_zero (A : ∀ v, X v → Y v → ℚ) : applyLocalMatrices A (0 : (∀ v, Y v) → ℚ) = 0 := by
-  funext x
-  simp [applyLocalMatrices]
-
 theorem apply_local_matrices_sum {ι : Type} (s : Finset ι) (A : ∀ v, X v → Y v → ℚ) (T : ι → (∀ v, Y v) → ℚ) :
     applyLocalMatrices A (∑ i ∈ s, T i) = ∑ i ∈ s, applyLocalMatrices A (T i) := by
   funext x
@@ -1314,18 +1283,6 @@ theorem apply_local_matrices_weighted_subst [∀ v, DecidableEq (Y v)] (a : ∀ 
     applyLocalMatrices (fun v x y => if y = g v x then a v x else 0) T x
       = (∏ v, a v (x v)) * T fun v => g v (x v) := by
   simp [applyLocalMatrices, prod_ite_zero, ← funext_iff]
-
-/-- Entrywise matrix and tensor bounds give a contraction bound involving the product of the alphabet sizes. -/
-theorem abs_apply_local_matrices_le {A : ∀ v, X v → Y v → ℚ} {T : (∀ v, Y v) → ℚ} {a : V → ℝ} {t : ℝ}
-    (hA : ∀ v x y, |(A v x y : ℝ)| ≤ a v) (hT : ∀ y, |(T y : ℝ)| ≤ t) (x) :
-    |(applyLocalMatrices A T x : ℝ)| ≤ (∏ v, a v * Fintype.card (Y v)) * t := by
-  unfold applyLocalMatrices
-  push_cast
-  refine (abs_sum_le_sum_abs ..).trans ((sum_le_card_nsmul _ _ ((∏ v, a v) * t) fun y _ ↦ ?_).trans_eq ?_)
-  · rw [abs_mul, abs_prod]
-    gcongr <;> first | apply hA | apply hT | exact prod_nonneg fun v _ ↦ (abs_nonneg _).trans (hA v (x v) (y v))
-  · simp [prod_mul_distrib]
-    ring
 
 theorem tensor_pow_eq_family_prod (n : ℕ) (T : (∀ v, X v) → ℚ) :
     approx_tensor_pow n T = tensorFamilyProd (X := fun _ : Fin n => X) fun _ => T := rfl
@@ -1441,10 +1398,6 @@ theorem apply_local_matrices_equality_mul [Nonempty V] {A : Type} [Fintype A] [D
 The matrix operations below use only the subring laws. The bottom and top
 subrings give the integral and rational interfaces. Inclusion of subrings
 then gives the passage from an integral restriction to a rational one. -/
-
-/-- One tensor is obtained from another by local matrices with entries in the specified rational subring. -/
-def IsTensorRestrictionOver (R : Subring ℚ) (S : (∀ v, X v) → ℚ) (T : (∀ v, Y v) → ℚ) : Prop :=
-  ∃ A : ∀ v, X v → Y v → ℚ, (∀ v x y, A v x y ∈ R) ∧ S = applyLocalMatrices A T
 
 variable {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {U : (∀ v, Z v) → ℚ}
 
@@ -1601,7 +1554,7 @@ protected theorem SpectralResolution.smul [Nonempty V] (c : ℚ) (T : (∀ v, X 
 theorem SpectralResolution.target_ne_zero {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (h : SpectralResolution S T) (hS : S ≠ 0) : T ≠ 0 := by
   rintro rfl
   obtain ⟨A, hA⟩ := h
-  exact hS ((funext hA).trans (apply_local_matrices_zero A))
+  exact hS ((funext hA).trans (funext fun _ ↦ by simp [applyLocalMatrices]))
 
 /-- Every pure tensor is a rational restriction of any nonzero tensor on a nonempty vertex set. -/
 theorem SpectralResolution.pure_tensor_of_ne_zero [Nonempty V] (a : ∀ v, X v → ℚ) {T : (∀ v, Y v) → ℚ} (hT : T ≠ 0) :

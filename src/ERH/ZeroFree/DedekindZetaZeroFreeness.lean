@@ -61,7 +61,7 @@ theorem slope_bounds_iterated_frobenius (hτ : S.D.shearProfileData.τ = 1)
     ← frobeniusFactorNNReal.eq_def] at pull
   have hup (v : C) :
       (primeClosureFrobeniusAction p.1.P).up (liftedResidueDegree p - 1) (S.E.toRealCoordinates v) = S.D.toRealCoordinates v := by
-    simp [toRealCoordinates, IteratedFrobeniusPullback.frobenius_up_point_eq, hQ, hτ, S.residue_representatives_eq]
+    simp [toRealCoordinates, frobenius_up_point_eq, hQ, hτ, S.residue_representatives_eq]
   set D := S.D
   have baseBound := S.outer_scale_ge_hundred
   have scaleBound := sc.hundred_le_scale
@@ -226,14 +226,14 @@ open MeasureTheory Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltratio
 open DigitProbabilityLemmas in
 /-- The right partition and the finite representative partition convolve to the reduced top of the joint block. -/
 theorem infty_and_finite_probes_box_eq_top (v : C) :
-    S.E.residuePartitionFiltration S.E.Y ⊞₂ S.E.residuePartitionFiltration (fun o => (S.E.movedBoxCoordinate v o, S.E.shearProfileData.T₀ o)) = w.reduceFiltration p (S.B.top w.W) := by
+    S.E.residuePartitionFiltration S.E.Y ⊞₂ S.E.residuePartitionFiltration (fun o ↦ (S.E.movedBoxCoordinate v o, S.E.shearProfileData.T₀ o)) = w.reduceFiltration p (S.B.top w.W) := by
   classical
   have hB := S.hB
   rw [← S.X_eq, ← S.left_tuple_samples_eq, ← S.right_samples_eq] at hB
   let E := S.E.shearProfileData
   have h := locally_uniform_comp_equiv E.unitIntervalMeasure (Equiv.prodAssoc _ _ _).symm
   have hi := h.indep_generated_of_disjoint_supports.mono (determined_by_refl _) (E.inr_factors_through_T1 ())
-  have hind : Indep S.E.Y (commonRefinement (S.E.movedBoxCoordinate v) E.T₀) :=
+  have hind :=
     (hi.shearTransform h.joint_uniform_fst fun y ↦ Equiv.prodCongr
       (Equiv.addRight (reduceBasisCoords (w.binaryFormBasisPolynomial 1) N (S.E.ul v * liftModularBasisVector (w.binaryFormBasisPolynomial 1) y)))
       (.refl _)).2.symm
@@ -250,7 +250,7 @@ theorem infty_and_finite_probes_box_eq_top (v : C) :
   exact hSlopeFamilyProperties.symm.trans (hc.trans hr.symm)
 
 
-open Finset in
+open Finset Function in
 set_option maxHeartbeats 800000 in
 /-- The base and placed sections pair by at most the pairing of their witnesses plus the inverse-thirty-first-power error. -/
 theorem base_placed_pairing_le_witness_pairing (ζ : CompletedFamilyFiltration (primeClosureFrobeniusAction p.1.P) (w.A.res p.1.P).M) (tripleWindowVariable HI : ℝ≥0) (baseAndLeftProfileMass distinguishedProfileMass : ℝ)
@@ -278,10 +278,10 @@ theorem base_placed_pairing_le_witness_pairing (ζ : CompletedFamilyFiltration (
   have hShiftPairingErrorNonneg : 0 ≤ S.shiftPairingError := by unfold shiftPairingError
                                                                 positivity
   have ho1 : (0 : ℝ) ≤ B ^ (-200 : ℤ) := by positivity
-  have hinj : Function.Injective E.toRealCoordinates := fun a b h => E.inj (OnePoint.coe_injective h)
-  let pick := Function.invFun E.toRealCoordinates
-  have hleft (v : C) : Function.invFun E.toRealCoordinates (E.toRealCoordinates v) = v :=
-    Function.leftInverse_invFun hinj v
+  have hinj : Injective E.toRealCoordinates := fun a b h ↦ E.inj (OnePoint.coe_injective h)
+  let pick := invFun E.toRealCoordinates
+  have hleft (v : C) : invFun E.toRealCoordinates (E.toRealCoordinates v) = v :=
+    leftInverse_invFun hinj v
   let V := univ.image E.toRealCoordinates
   have hInfinityOutsideResidueSet : (OnePoint.infty : OnePoint (primeFieldAlgClosure p.1.P)) ∉ V := by
     simp [V, ResidueSlopeData.toRealCoordinates]
@@ -403,7 +403,7 @@ theorem slope_bounds_of_equal_twists (hτ : S.E.shearProfileData.τ = S.D.shearP
       bound
     nlinarith
 
-open Real in
+open Real ResidueSlopeData in
 set_option maxHeartbeats 800000 in
 /-- Bounds the pairing of equally twisted sections by the reduced base pairing plus an inverse power error. -/
 theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = S.D.shearProfileData.τ) (hη : S.comparisonBase⁻¹ ≤ g.η) (hLogarithmicWidthBound : g.η ≤ 1)
@@ -442,7 +442,7 @@ theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = 
   have hk := E.index_pos
   have hTp : 0 < sc.T := by linarith [sc.hundred_le_scale]
   have hO : 0 ≤ Or := by
-    simp [Or, ResidueSlopeData.infinityOrderBound, ResidueSlopeData.localProfileTolerance]
+    simp [Or, infinityOrderBound, localProfileTolerance]
     positivity
   let swapLoss := E.o + Or / (E.cur.k * E.shearProfileData.MatchesOrbitActivity) +
       E.lo * S.realizationError + g.β * (radialNorm y + 1) * sc.T ^ (-8 : ℤ) + g.β * Or / (E.cur.k * E.shearProfileData.MatchesOrbitActivity ^ 2)
@@ -463,7 +463,7 @@ theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = 
     (by
       rw [show ε / (1 - θ) = β from mul_div_cancel_left₀ _ hgap.ne']
       refine le_trans ?_ (E.swapped_norm_sq_le_infty_slope hOr _ S.updated_section_realizes_swap β E.shearProfileData.beta_le_scale)
-      have h1 : 0 ≤ E.o := by unfold ResidueSlopeData.o; positivity
+      have h1 : 0 ≤ E.o := by unfold o; positivity
       have h2 : 0 ≤ Or / (E.cur.k * E.shearProfileData.MatchesOrbitActivity) := by positivity
       rw [show (β : ℝ) = g.β from rfl]
       dsimp only [swapLoss, y]
@@ -499,7 +499,7 @@ theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = 
   rw [radial_norm_smul] at hNormSqLePairing
   apply le_of_mul_le_mul_left _ (show 0 < (ε : ℝ) from hEps0)
   unfold Φ
-  simp only [Or, y, swapLoss, ResidueSlopeData.o, ResidueSlopeData.localProfileTolerance] at hNormSqLePairing hnum ⊢
+  simp only [Or, y, swapLoss, o, localProfileTolerance] at hNormSqLePairing hnum ⊢
   linarith! only [hNormSqLePairing, hnum]
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates.FrobeniusShiftStep
@@ -512,7 +512,7 @@ open Shukta Shukta.DigitFiltrations ShuktaAnalysis.Field
 
 variable {D : Type} [Fintype D] [DecidableEq D] {ν κ : Type} [Fintype ν] [DecidableEq ν] [Fintype κ] [DecidableEq κ]
 
-open Set in
+open Set Equiv in
 /-- A jointly uniform family remains uniform when regrouped into a selected coordinate, a fresh target, and the remaining selected coordinates. -/
 theorem uniform_pair_and_remaining_selected (coordinateModuli : ν → ℕ) [∀ γ, NeZero (coordinateModuli γ)] {pos : κ → ν} (hpos : Function.Injective pos) {α₀ : κ}
     {y : ν} (hy : y ∉ Set.range pos) (X : ∀ γ, DigitSampleSpace → modularBasisCoordinates D (coordinateModuli γ)) (h : IsLocallyUniform (fun o γ ↦ X γ o)) :
@@ -522,8 +522,8 @@ theorem uniform_pair_and_remaining_selected (coordinateModuli : ν → ℕ) [∀
     rintro (_ | _ | a) (_ | _ | b) hab <;> simp only [f, Option.elim] at hab <;> grind [Function.Injective]
   have h1 := PatchedFamilyEstimates.uniform_family_comp_injective coordinateModuli f hf X h
   exact DigitProbabilityLemmas.locally_uniform_comp_equiv h1
-    (Equiv.piOptionEquivProd.trans ((Equiv.prodCongr (.refl _) Equiv.piOptionEquivProd).trans
-      ((Equiv.prodAssoc _ _ _).symm.trans (Equiv.prodCongr (Equiv.prodComm _ _) (.refl _)))))
+    (piOptionEquivProd.trans ((prodCongr (.refl _) piOptionEquivProd).trans
+      ((prodAssoc _ _ _).symm.trans (prodCongr (prodComm _ _) (.refl _)))))
 
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates.SelectedTupleUniformity
@@ -609,8 +609,7 @@ theorem FrobeniusComparisonData.to_shift_step_of_upper_bound (EncodedInteraction
 
 end
 
-open Fintype in
-open Real in
+open Fintype Real in
 /-- Provides a uniform threshold for the coordinate pairing comparison, either via Frobenius pullback or with equal Galois twists. -/
 theorem exists_coordinate_bound (hH : HasStepDigitPatternLifts L) :
     ∃ c₀ : ℕ, 1000 ≤ c₀ ∧ ∀ c : ℕ, c₀ ≤ c → ∀ cF : ℕ, c ≤ cF →
@@ -779,8 +778,7 @@ theorem pow_pred_mul_le_half {x y P : ℝ} {f : ℕ} (hx : 0 ≤ x) (hf : 1 ≤ 
   rw [show P ^ f = P ^ (f - 1) * P by rw [← pow_succ, Nat.sub_add_cancel hf]]
   nlinarith [(div_le_iff₀ hP).1 h, pow_nonneg hP.le (f - 1)]
 
-open Real in
-open Classical Real in
+open Real Classical Real Function in
 /-- Chains single-step shifts from slot sc.n to slot 2 * sc.n + 1, bounding the inner-product increase. -/
 theorem inner_prod_mid_le_last_add (hH : HasStepDigitPatternLifts L) : ∃ localPairingThreshold : ℕ, 10 ≤ localPairingThreshold ∧ ∀ c₂ : ℕ, localPairingThreshold ≤ c₂ → ∀ cF : ℕ, c₂ ≤ cF → ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c →
     ∀ (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral) (σ : L ≃ₐ[ℚ] L) (κ : Type) [Fintype κ] [DecidableEq κ]
@@ -829,21 +827,21 @@ theorem inner_prod_mid_le_last_add (hH : HasStepDigitPatternLifts L) : ∃ local
     dsimp only [N, idx]
     rw [frobeniusStageIndex, if_neg hk]
     exact h1 c (by omega) w sc g σ κ iA tileEnd S q J Θ X V Ps s hyp U p hp α _
-  have hGridLevelLeBetaTSq : ∀ i, i ≤ g.K → scaledGridLevel g i ≤ g.β * sc.T ^ 2 := fun i hi =>
+  have hGridLevelLeBetaTSq : ∀ i, i ≤ g.K → scaledGridLevel g i ≤ g.β * sc.T ^ 2 := fun i hi ↦
     (gridLevel_mono g hi).trans (mul_le_mul_of_nonneg_left (hGridSpacingBound.trans (by nlinarith)) g.base_scale_pos.le)
   let F (pos : κ → FrobeniusStageIndex κ Ps sc.n) :=
     conePairing (w.reduceFiltration p (U.lv.Λ.toRealCoordinates U.lv.extendedSamples))
-      (w.reduceFiltration p (K.U.projectiveFamilyBoxSum (fun α => N (pos α))
-        (K.projective_family_moduli_of_admissible fun α => hContextWeightsAdmissible.2 (pos α)) fun α => U.lv.extendedSamples (pos α)))
+      (w.reduceFiltration p (K.U.projectiveFamilyBoxSum (fun α ↦ N (pos α))
+        (K.projective_family_moduli_of_admissible fun α ↦ hContextWeightsAdmissible.2 (pos α)) fun α ↦ U.lv.extendedSamples (pos α)))
   have hch := le_add_nat_mul_of_succ_step (fun j => F (idx j)) sc.n (sc.n + 1) _ (by
     intro j hj1 hj2
     let f (M : Finset κ) (α : κ) := if α ∈ M then idx (j + 1) α else idx j α
     have h := le_add_card_mul_of_update_step (F ∘ f) _ (by
       intro a0 M ha0
       let pos := f M
-      have e : Function.update pos a0 (idx (j + 1) a0) = f (insert a0 M) := by
+      have e : update pos a0 (idx (j + 1) a0) = f (insert a0 M) := by
         funext α
-        simp only [f, pos, Function.update_apply, Finset.mem_insert]
+        simp only [f, pos, update_apply, Finset.mem_insert]
         split_ifs <;> grind
       change F pos ≤ F (f (insert a0 M)) + _
       rw [← e]
@@ -852,7 +850,7 @@ theorem inner_prod_mid_le_last_add (hH : HasStepDigitPatternLifts L) : ∃ local
       have hslot {k : ℕ} {α α' : κ} (hk : k ≤ 2 * sc.n + 1) (h : idx k α = pos α') : α = α' := by
         dsimp only [pos, f] at h
         split_ifs at h <;> exact (frob_stage_index_inj hk (by omega) h).2
-      have hinj : Function.Injective pos := by
+      have hinj : Injective pos := by
         intro α α' h
         change (if α ∈ M then idx (j + 1) α else idx j α) = _ at h
         split_ifs at h <;> exact hslot (by omega) h
@@ -917,7 +915,7 @@ theorem inner_prod_mid_le_last_add (hH : HasStepDigitPatternLifts L) : ∃ local
             (exp_le_one_iff.2 (by linarith [g.log_step_pos, (extendScaleGrid g sc.T).log_step_pos])), ?_⟩
         rw [mul_comm]
         exact pow_pred_mul_le_half hPositiveMultiplicity hf hPrimeCastPos hsplit.1)
-    simpa [f, Function.comp_def] using h)
+    simpa [f, comp_def] using h)
   rw [show sc.n + (sc.n + 1) = 2 * sc.n + 1 by ring] at hch
   grind
 
@@ -954,7 +952,7 @@ theorem dist_reductions_le_of_mixed_shifts (hH : HasStepDigitPatternLifts L) : �
   have heval (S) (n : κ → ℕ) (hn) (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (n α))
       (hm : ∀ α, M S α = n α) (hx : ∀ α, HEq (V S α) (X α)) : G S = F n hn X := by
     cases funext hm
-    have h : V S = X := funext fun α ↦ eq_of_heq (hx α)
+    have h := funext fun α ↦ eq_of_heq (hx α)
     subst X
     rfl
   let ε := 2 * (4 * sc.T ^ (-9 : ℤ))
@@ -1027,27 +1025,27 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
       (DigitProbabilityLemmas.locally_uniform_comp_equiv hX f)
       (IsLocallyUniform.joint_uniform_fst (DigitProbabilityLemmas.locally_uniform_comp_equiv hUniformInputExists e2))
     have hPointwiseRewrite : k • Λ.toRealCoordinates X = Λ.toRealCoordinates X := by
-      rw [ShearEquivariance.smul_weight_realization_eq Λ X (fun γ => renameDigits k (X γ)) hEachCoordinateUniform k (fun γ => rfl)]
+      rw [ShearEquivariance.smul_weight_realization_eq Λ X (fun γ ↦ renameDigits k (X γ)) hEachCoordinateUniform k (fun γ ↦ rfl)]
       unfold ShuktaAnalyticData.GradedSubspaceFamily.toRealCoordinates
       congr 1
       funext γ
       by_cases h : γ ∈ Set.range rankProfile
       · obtain ⟨α, rfl⟩ := h
         simp [hVanishing α]
-      · exact congrArg (Λ.part γ) (funext fun o => congrFun (congrFun hk o) ⟨γ, h⟩)
-    have hActionOnSelectedEvaluation : k • B (fun α => X (rankProfile α)) = B X0 := by
+      · exact congrArg (Λ.part γ) (funext fun o ↦ congrFun (congrFun hk o) ⟨γ, h⟩)
+    have hActionOnSelectedEvaluation : k • B (fun α ↦ X (rankProfile α)) = B X0 := by
       simp only [B, ShuktaAnalyticData.ApproximateProjectivePairFamily.projectiveFamilyBoxSum]
       rw [smul_finset_box_fold]
       congr 1
       funext α
       rw [(K.U.projectivePairAtModulus α _ _ _).eqv k _ (hEachCoordinateUniform (rankProfile α))]
-      exact congrArg _ (funext fun o => congrFun (congrFun hk' o) α)
+      exact congrArg _ (funext fun o ↦ congrFun (congrFun hk' o) α)
     dsimp only [A, C, Q]
     have red (y : w.W.M.F) : w.reduceFiltration p (k • y) = k • w.reduceFiltration p y :=
       NumberFieldLocalShuktaData.reduceFiltration_dist_eq _ _ k y
     rw [← pairing_smul_eq k, ← red, ← red, hPointwiseRewrite, hActionOnSelectedEvaluation]
   have hshift := CoordinatePatching.pairing_shift_eq_pairing_sub_shift K Λ X pos hSourcePositionsInjective hpos ω W hInputSideIndep
-  have hQuotientGapNat := fun α => by exact_mod_cast hQuotientGapReal α
+  have hQuotientGapNat := fun α ↦ by exact_mod_cast hQuotientGapReal α
   have hT := K.T_eq
   have hComparisonBaseGeHundred := K.outer_scale_ge_hundred
   have hInvBetaLeTolerance := K.scale_capacity_bound.1.1.2
@@ -1072,8 +1070,8 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
   have hchain : dist D C ≤ card κ * (2 * (4 * sc.T ^ (-9 : ℤ))) := by
     rcases isEmpty_or_nonempty κ with hκ | ⟨⟨a1⟩⟩
     · simp [D, C, B, ShuktaAnalyticData.ApproximateProjectivePairFamily.projectiveFamilyBoxSum]
-    · refine hc2 c hc cF w sc g comparisonBase σ p κ K (fun α => coordinateModuli (rankProfile α)) (fun α => coordinateModuli (pos α)) hft hpos X0
-        Y (fun α => coordinateModuli (pos α) / s) Z hIterationScaleProductBound hQuotientGapNat hMixedUniformWithNextQuotient hSpliceConfigEq (s : 𝓞 L) ?_ ?_ fun α => (hpr α).trans (hTwist α)
+    · refine hc2 c hc cF w sc g comparisonBase σ p κ K (fun α ↦ coordinateModuli (rankProfile α)) (fun α ↦ coordinateModuli (pos α)) hft hpos X0
+        Y (fun α ↦ coordinateModuli (pos α) / s) Z hIterationScaleProductBound hQuotientGapNat hMixedUniformWithNextQuotient hSpliceConfigEq (s : 𝓞 L) ?_ ?_ fun α ↦ (hpr α).trans (hTwist α)
       · rw [K.frob, map_natCast, (CharP.cast_eq_zero_iff (primeFieldAlgClosure p.1.P) (p.1.P : ℕ) s).mpr hPs]
         exact zero_pow p.1.P.2.ne_zero
       · have hh : NumberField.house (((s : 𝓞 L) : L)) = s := by
@@ -1092,7 +1090,7 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
     (mul_le_mul_of_nonneg_left (dist_comm D C ▸ hchain) (radial_norm_nonneg A))
   nlinarith only [le_abs_self (conePairing A C - conePairing A D), hab]
 
-open DigitProbabilityLemmas in
+open DigitProbabilityLemmas ThirtiethPowerBounds in
 theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximationScales) {T₂ N E : ℝ} {k : ℕ} (h2 : T₂ = sc.T ^ 30) (hk : (k : ℝ) ≤ sc.T)
     (hE : E = (sc.n + 1) * k * (sc.T ^ 30)⁻¹ + 2 * k * (4 * T₂ ^ (-9 : ℤ)) * N) (hScalarNeZero : 0 ≤ N) (hN2 : N ^ 2 ≤ sc.T ^ 6) :
     sc.T * √(2 * E + T₂ ^ (-10 : ℤ)) + T₂ ^ (-10 : ℤ) + k * T₂ ^ (-4 : ℤ) ≤ sc.T ^ (-10 : ℤ) := by
@@ -1101,11 +1099,11 @@ theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximati
   have hT := sc.hundred_le_scale
   have ht : 0 < T := by linarith
   have hN : N ≤ T ^ 3 := by nlinarith [pow_nonneg ht.le 3]
-  have z (a b : ℤ) (h : a < b) := ThirtiethPowerBounds.zpow_le_div_hundred_of_succ_le hT (show a + 1 ≤ b by omega)
+  have z (a b : ℤ) (h : a < b) := zpow_le_div_hundred_of_succ_le hT (show a + 1 ≤ b by omega)
   have m (q : ℕ) (a : ℤ) : T ^ q * T ^ a = T ^ ((q : ℤ) + a) := by
     rw [zpow_add₀ ht.ne', zpow_natCast]
   have m1 (a : ℤ) : T * T ^ a = T ^ (1 + a) := by rw [zpow_add₀ ht.ne', zpow_one]
-  simp only [ThirtiethPowerBounds.zpow_thirtieth_power, Int.reduceMul]
+  simp only [zpow_thirtieth_power, Int.reduceMul]
   set E := ((sc.n : ℝ) + 1) * k * (T ^ 30)⁻¹ + 2 * k * (4 * T ^ (-270 : ℤ)) * N
   have he : E ≤ 2 * T ^ (-28 : ℤ) + 8 * T ^ (-266 : ℤ) := calc
     _ ≤ 2 * T * T * T ^ (-30 : ℤ) + 2 * T * (4 * T ^ (-270 : ℤ)) * T ^ 3 := by
@@ -1149,7 +1147,7 @@ theorem LevelWeightEstimates.defect_le_of_distance_drop (sc : DigitApproximation
     nlinarith
   exact (add_le_add hA hB).trans_eq (by ring)
 
-open Classical Real in
+open Classical Real Finset in
 /-- Establishes the main prime-fiber upper bound for a non-identity Galois automorphism σ ≠ 1. -/
 theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ localPairingThreshold : ℕ, 10 ≤ localPairingThreshold ∧ ∀ c₂ : ℕ, localPairingThreshold ≤ c₂ → ∀ cF : ℕ, c₂ ≤ cF → ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c →
     ∀ (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral) (σ : L ≃ₐ[ℚ] L) (κ : Type) [Fintype κ] [DecidableEq κ]
@@ -1197,7 +1195,7 @@ theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ loc
   have hdisj : ∀ a b, pos a ≠ rankProfile b := fun _ _ h ↦ by
     have := (frob_stage_index_inj (by omega) le_rfl h).1
     omega
-  have hStepEstimate : ∀ a, F.part (rankProfile a) = 0 := fun a => by
+  have hStepEstimate : ∀ a, F.part (rankProfile a) = 0 := fun a ↦ by
     rw [show rankProfile a = _ from slotIndex_two_mul_add_one P a]
     exact U.lv.terminal_stage_part_eq_zero P a
   have hF := hb2 c (by omega) w sc g σ κ iA tileEnd S q J Θ X V Ps s hyp U p hp
@@ -1268,8 +1266,8 @@ theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ loc
     have hsum : ∑ α, (t α : ℝ) * log (Nat.card (𝓞 L ⧸ RingHom.ker p.1.ι)) - υ ≤
         ∑ α, (t α : ℝ) * r + d * B ^ (-4 : ℤ) := by
       dsimp only [υ, d]
-      rw [he, ← Finset.sum_sub_distrib, ← Finset.card_univ, ← nsmul_eq_mul, ← Finset.sum_const, ← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun α _ ↦ ?_
+      rw [he, ← sum_sub_distrib, ← card_univ, ← nsmul_eq_mul, ← sum_const, ← sum_add_distrib]
+      refine sum_le_sum fun α _ ↦ ?_
       have h1 := mul_le_mul_of_nonneg_left
         (residue_window_profile_bounds I (K.iA α) hR).1 (t α).2
       have h2 := mul_le_of_le_one_left he0 (ht α)
@@ -1279,8 +1277,8 @@ theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ loc
   have hB := FrobeniusPairingComparison.local_residue_splice_pairing_upper w p Apos hMiddleSlotsUniform A s' t m hst
   have hScaledSumIdentity : (m : ℝ) * ∑ α, (t α : ℝ) * r =
       ∑ α, s α p * r := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun α _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun α _ => ?_
     have h := congrArg (fun f => ((f α : ℝ≥0) : ℝ)) hst
     simp only [Pi.smul_apply, smul_eq_mul, NNReal.coe_mul, s', coe_toNNReal _ (hyp.weights α p).1] at h
     rw [← mul_assoc, ← h]
@@ -1311,7 +1309,7 @@ theorem mul_inv_pow_fifty_le_div_two_T {β T k n : ℝ} (hT : 100 ≤ T) (hβ : 
       nlinarith [mul_le_mul_of_nonneg_left h47 (mul_nonneg hβ (pow_nonneg h0.le 3))]
 
 
-open Classical Real in
+open Classical Real Finset in
 /-- Proves the prime-fiber upper bound for every prime p ∈ Ps in a level-system witness U. -/
 theorem prime_fiber_bound_of_level_system (hH : HasStepDigitPatternLifts L) : ∃ localPairingThreshold : ℕ, 10 ≤ localPairingThreshold ∧ ∀ c₂ : ℕ, localPairingThreshold ≤ c₂ → ∀ cF : ℕ, c₂ ≤ cF → ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c →
     ∀ (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral) (σ : L ≃ₐ[ℚ] L) (κ : Type) [Fintype κ] [DecidableEq κ]
@@ -1348,8 +1346,8 @@ theorem prime_fiber_bound_of_level_system (hH : HasStepDigitPatternLifts L) : �
   let A (α : κ) := 200 * sc.n * log (b * T) * b * exp (iA α * g.η) / (p.1.P : ℕ)
   have hD : ∑ α, (sc.n : ℝ) * (16 * log (b * T ^ 61) * (5 * scaledGridLevel g (iA α) / (liftedRationalPrime p : ℝ)) +
       b * (T ^ 50)⁻¹) ≤ (∑ α, A α) + b / (2 * T) := by
-    simp only [mul_add, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    refine add_le_add (Finset.sum_le_sum fun α _ ↦ ?_) hRequiredEstimate
+    simp only [mul_add, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul]
+    refine add_le_add (sum_le_sum fun α _ ↦ ?_) hRequiredEstimate
     have h := mul_le_mul_of_nonneg_right log_node_abs_le_sq
       (by positivity : 0 ≤ sc.n * (b * exp (iA α * g.η)) / (p.1.P : ℕ))
     dsimp only [A]
@@ -1357,9 +1355,9 @@ theorem prime_fiber_bound_of_level_system (hH : HasStepDigitPatternLifts L) : �
     convert h using 1 <;> ring
   have hR : frobeniusPairingError sc g iA Θ s p = (∑ α, s α p * (log (liftedRationalPrime p : ℝ) + 3 * g.η)) +
       (∑ α, s α p * log (Fintype.card (Θ α))) + (∑ α, A α) + b / T := by
-    simp only [A, frobeniusPairingError, ← Finset.sum_add_distrib]
+    simp only [A, frobeniusPairingError, ← sum_add_distrib]
     congr 1
-    exact Finset.sum_congr rfl fun α _ ↦ by ring
+    exact sum_congr rfl fun α _ ↦ by ring
   have hTargetNonzero : 0 < T := by linarith
   have hq : b / (4 * T) + b / (2 * T) ≤ b / T := by
     field_simp

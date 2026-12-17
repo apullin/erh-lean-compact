@@ -1977,8 +1977,7 @@ theorem filtrationInnerProd_add_self_disjoint (h : x.IsSupportedFiltration I) (h
 
 /-- The quantile self inner product is invariant under enlarging the support finset. -/
 theorem filtrationInnerProd_eq_of_subset (h : x.IsSupportedFiltration I) (le : I ⊆ I') : filtrationInnerProd I' x x = filtrationInnerProd I x x := by
-  have := filtrationInnerProd_add_self_disjoint h (isSupported_zeroFiltration (I := I' \ I)) Finset.disjoint_sdiff
-  rwa [add_zeroFiltration_right, filtrationInnerProd_zero_right, add_zero, Finset.union_sdiff_of_subset le] at this
+  simpa [add_zeroFiltration_right, filtrationInnerProd_zero_right, Finset.union_sdiff_of_subset le] using filtrationInnerProd_add_self_disjoint h (isSupported_zeroFiltration (I := I' \ I)) Finset.disjoint_sdiff
 
 end Shukta.QuantileInnerProd
 namespace Shukta
@@ -2028,9 +2027,9 @@ theorem chainCompatible_and_innerProd_step {Y Y' : ConstraintTerm N} (h : Y.IsFi
     aesop
   rw [filtrationInnerProd, intervalIntegral_congr_entropy_Ioc (v := (Iic (partitionEntropy I Y')).indicator 1) fun r hr ↦ by
     rw [quantile_stepFiltration h hr, quantile_stepFiltration h' hr, indicator_apply]
-    split_ifs <;> simp_all <;> linarith [partitionEntropy_anti I le], intervalIntegral.integral_of_le (partitionEntropy_nonneg _ _),
+    split_ifs <;> simp_all <;> linarith [partitionEntropy_anti I le], integral_of_le (partitionEntropy_nonneg _ _),
     MeasureTheory.integral_indicator_one measurableSet_Iic,
-    MeasureTheory.measureReal_restrict_apply measurableSet_Iic, Iic_inter_Ioc_of_le (partitionEntropy_anti I (h.trans le)),
+    MeasureTheory.measureReal_restrict_apply measurableSet_Iic, Iic_inter_Ioc_of_le (partitionEntropy_anti I h'),
     volume_real_Ioc_of_le (partitionEntropy_nonneg _ _), sub_zero]
 
 theorem filtrationInnerProd_symm (I : Finset N) (x x' : IndexedPartitionFiltration N) : filtrationInnerProd I x x' = filtrationInnerProd I x' x := by
@@ -2179,7 +2178,7 @@ namespace FilteredMatrixPresentation
 variable {R : Type} [CommRing R] {A ι κ : Type} [Fintype ι] [Fintype κ] {M : SubspaceSystem.{u} R}
 
 def eval (d : FilteredMatrixPresentation R A ι) (U : A → M.Sub Unit) : M.Sub ι :=
-  ((Sub.indexedSubspaceProduct fun j ↦ U (d.a j)).pullbackTensorValuation (reindexMatrix R Prod.snd) ⊓ pullbackTensorValuation d.k ⊥).map d.p
+  ((indexedSubspaceProduct fun j ↦ U (d.a j)).pullbackTensorValuation (reindexMatrix R Prod.snd) ⊓ pullbackTensorValuation d.k ⊥).map d.p
 
 /-- Predicate asserting right-invertibility of a matrix or joint surjectivity of a subspace presentation. -/
 def IsSplitSurjective (d : FilteredMatrixPresentation R A ι) : Prop := ∀ y z, ∃ x, generated_subspace_action R d.k x = y ∧ generated_subspace_action R d.p x = z
@@ -2201,15 +2200,15 @@ variable (U : A → M.Sub Unit)
 
 theorem mem_presentation_eval_iff {d : FilteredMatrixPresentation R A ι} {y} : y ∈ (d.eval U).1 ↔
     ∃ x, (∀ j, (fun _ ↦ x j) ∈ (U (d.a j)).1) ∧ generated_subspace_action M.W d.k x = 0 ∧ generated_subspace_action M.W d.p x = y := by
-  simp [eval, Sub.mem_indexed_subspace_product, and_assoc]
+  simp [eval, mem_indexed_subspace_product, and_assoc]
 
 theorem presentation_eval_pow (a : A) : (pow a ι).eval U = (U a).pow ι := Sub.ext fun y ↦ by
-  classical simp [mem_presentation_eval_iff, Sub.mem_subspace_coordinate_power, pow]
+  classical simp [mem_presentation_eval_iff, mem_subspace_coordinate_power, pow]
 
-theorem presentation_eval_map (t : Matrix κ ι R) (d : FilteredMatrixPresentation R A ι) : (d.map t).eval U = (d.eval U).map t := (Sub.subspace_map_map_eq_mul t d.p _).symm
+theorem presentation_eval_map (t : Matrix κ ι R) (d : FilteredMatrixPresentation R A ι) : (d.map t).eval U = (d.eval U).map t := (subspace_map_map_eq_mul t d.p _).symm
 
 theorem presentation_eval_directSum (d : FilteredMatrixPresentation R A ι) (d' : FilteredMatrixPresentation R A κ) : (d.degree_direct_sum_of_generated d').eval U = (d.eval U).degree_direct_sum_of_generated (d'.eval U) := Sub.ext fun y ↦ by
-  simp only [mem_presentation_eval_iff, Sub.mem_subspace_direct_sum, FilteredMatrixPresentation.degree_direct_sum_of_generated, generated_action_fromBlocks_apply, generated_subspace_action_zero_apply, add_zero, zero_add, sum_elim_eq_zero_iff]
+  simp only [mem_presentation_eval_iff, mem_subspace_direct_sum, FilteredMatrixPresentation.degree_direct_sum_of_generated, generated_action_fromBlocks_apply, generated_subspace_action_zero_apply, add_zero, zero_add, sum_elim_eq_zero_iff]
   constructor
   · rintro ⟨x, hx, hk, rfl⟩
     aesop
@@ -2261,7 +2260,7 @@ open Function in
 theorem exists_normal_form_presentation (d : FilteredMatrixPresentation R A ι) :
     ∃ (n m : ℕ) (a : Fin n → A) (k : Matrix (Fin m) (Unit × Fin n) R) (p : Matrix ι (Unit × Fin n) R),
       (d.IsSplitSurjective → Surjective (generated_subspace_action R (fromRows k p))) ∧ ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit),
-        d.eval U = (Sub.indexedSubspaceProduct (fun j ↦ U (a j)) ⊓ pullbackTensorValuation k ⊥).map p := by
+        d.eval U = (indexedSubspaceProduct (fun j ↦ U (a j)) ⊓ pullbackTensorValuation k ⊥).map p := by
   let e := Fintype.equivFin d.ν
   let f := Fintype.equivFin d.μ
   let E : Unit × Fin _ ≃ d.ν := (Equiv.punitProd _).trans e.symm
@@ -2269,7 +2268,7 @@ theorem exists_normal_form_presentation (d : FilteredMatrixPresentation R A ι) 
   · obtain ⟨x, hx, hx'⟩ := h (w ∘ .inl ∘ f) (w ∘ .inr)
     exact ⟨x ∘ E, by ext (i | i) <;> simp [generated_action_fromRows_apply, generated_action_submatrix_apply, comp_def, hx, hx']⟩
   · refine Sub.ext fun y ↦ ?_
-    simp [mem_presentation_eval_iff, Sub.mem_indexed_subspace_product, generated_action_submatrix_apply, and_assoc]
+    simp [mem_presentation_eval_iff, mem_indexed_subspace_product, generated_action_submatrix_apply, and_assoc]
     refine (E.symm.arrowCongr (.refl _)).exists_congr fun x ↦ ?_
     simp [Equiv.arrowCongr_apply, E, comp_def, funext_iff]
     exact and_congr e.symm.forall_congr_right.symm (and_congr f.symm.forall_congr_right.symm Iff.rfl)
@@ -2392,56 +2391,48 @@ theorem SubspaceSystem.isGeneratedSubspace_iff_exists_term {M : SubspaceSystem.{
 open SubspacePresentation.FilteredMatrixPresentation in
 attribute [local simp] presentation_eval_pow presentation_eval_map presentation_eval_directSum presentation_eval_infComapTerm SubspaceSystem.Sub.subspace_pow_unit_eq
 
-open SubspacePresentation in
-private theorem SubspaceTerm.exists_presentation_eq_eval {ι : Type} [Fintype ι] (w : SubspaceTerm R A ι) : ∃ d : FilteredMatrixPresentation R (Option A) ι,
-    ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), w.eval U = d.eval fun o ↦ o.elim ⊤ U := by
-  classical
-  induction w
-  case' gen a => refine ⟨.pow (some a) Unit, ?_⟩
-  case' bot ι => refine ⟨.map 0 (.pow none Unit), ?_⟩
-  case' inf _ _ h h' =>
-    obtain ⟨⟨d, hd⟩, d', hd'⟩ := And.intro h h'
-    refine ⟨d.infComapTerm 1 d', ?_⟩
-  case' sup _ _ h h' =>
-    obtain ⟨⟨d, hd⟩, d', hd'⟩ := And.intro h h'
-    refine ⟨.map (Matrix.fromCols 1 1) (d.degree_direct_sum_of_generated d'), ?_⟩
-  case' map t _ h =>
-    obtain ⟨d, hd⟩ := h
-    refine ⟨d.map t, ?_⟩
-  case' comap t _ h =>
-    obtain ⟨d, hd⟩ := h
-    refine ⟨(FilteredMatrixPresentation.pow none _).infComapTerm t d, ?_⟩
-  all_goals intro M U; simp [SubspaceTerm.eval, SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, *]
-
-open SubspacePresentation in
-private theorem PositiveSubspaceTerm.exists_presentation_eq_eval {ι : Type} [Fintype ι] (e : PositiveSubspaceTerm R A ι) : ∃ d : FilteredMatrixPresentation R A ι, d.IsSplitSurjective ∧
-    ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), e.eval U = d.eval U := by
-  induction e
-  case' gen a => refine ⟨.pow a Unit, FilteredMatrixPresentation.isSplitSurjective_pow a, ?_⟩
-  case' degree_direct_sum_of_generated _ _ h h' =>
-    obtain ⟨⟨d, o, hd⟩, d', o', hd'⟩ := And.intro h h'
-    refine ⟨_, o.degree_direct_sum_of_generated o', ?_⟩
-  case' map t ht _ h =>
-    obtain ⟨d, o, hd⟩ := h
-    refine ⟨_, o.map (isSplitSurjective_iff_surjective_action.1 ht), ?_⟩
-  case' infComapTerm t _ _ h h' =>
-    obtain ⟨⟨d, o, hd⟩, d', o', hd'⟩ := And.intro h h'
-    refine ⟨_, o.infComapTerm t o', ?_⟩
-  all_goals intro M U; simp [PositiveSubspaceTerm.eval, *]
-
 theorem SubspaceTerm.exists_fin_subspace_presentation {ι : Type} [Fintype ι] (w : SubspaceTerm R A ι) :
     ∃ (n m : ℕ) (a : Fin n → Option A) (k : Matrix (Fin m) (Unit × Fin n) R) (p : Matrix ι (Unit × Fin n) R),
       ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit),
-        w.eval U = (SubspaceSystem.Sub.indexedSubspaceProduct (fun j ↦ (a j).elim ⊤ U) ⊓ SubspaceSystem.Sub.pullbackTensorValuation k ⊥).map p := by
-  obtain ⟨d, hd⟩ := SubspaceTerm.exists_presentation_eq_eval.{u} w
-  obtain ⟨n, m, a, k, p, -, h⟩ := SubspacePresentation.FilteredMatrixPresentation.exists_normal_form_presentation.{u} d
+        w.eval U = (SubspaceSystem.Sub.indexedSubspaceProduct (fun j ↦ (a j).elim ⊤ U) ⊓ SubspaceSystem.Sub.pullbackTensorValuation k ⊥).map p := open SubspacePresentation in by
+  obtain ⟨d, hd⟩ : ∃ d : FilteredMatrixPresentation R (Option A) ι, ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), w.eval U = d.eval fun o ↦ o.elim ⊤ U := by
+    classical
+    induction w
+    case' gen a => refine ⟨.pow (some a) Unit, ?_⟩
+    case' bot ι => refine ⟨.map 0 (.pow none Unit), ?_⟩
+    case' inf _ _ h h' =>
+      obtain ⟨⟨d, hd⟩, d', hd'⟩ := And.intro h h'
+      refine ⟨d.infComapTerm 1 d', ?_⟩
+    case' sup _ _ h h' =>
+      obtain ⟨⟨d, hd⟩, d', hd'⟩ := And.intro h h'
+      refine ⟨.map (Matrix.fromCols 1 1) (d.degree_direct_sum_of_generated d'), ?_⟩
+    case' map t _ h =>
+      obtain ⟨d, hd⟩ := h
+      refine ⟨d.map t, ?_⟩
+    case' comap t _ h =>
+      obtain ⟨d, hd⟩ := h
+      refine ⟨(FilteredMatrixPresentation.pow none _).infComapTerm t d, ?_⟩
+    all_goals intro M U; simp [SubspaceTerm.eval, SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, *]
+  obtain ⟨n, m, a, k, p, -, h⟩ := FilteredMatrixPresentation.exists_normal_form_presentation.{u} d
   exact ⟨n, m, a, k, p, fun M U ↦ (hd M U).trans (h M _)⟩
 theorem PositiveSubspaceTerm.exists_fin_subspace_presentation {ι : Type} [Fintype ι] (e : PositiveSubspaceTerm R A ι) :
     ∃ (n m : ℕ) (a : Fin n → A) (k : Matrix (Fin m) (Unit × Fin n) R) (p : Matrix ι (Unit × Fin n) R),
       IsSplitSurjective (Matrix.fromRows k p) ∧ ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit),
-        e.eval U = (SubspaceSystem.Sub.indexedSubspaceProduct (fun j ↦ U (a j)) ⊓ SubspaceSystem.Sub.pullbackTensorValuation k ⊥).map p := by
-  obtain ⟨d, hd, he⟩ := PositiveSubspaceTerm.exists_presentation_eq_eval.{u} e
-  obtain ⟨n, m, a, k, p, ho, h⟩ := SubspacePresentation.FilteredMatrixPresentation.exists_normal_form_presentation.{u} d
+        e.eval U = (SubspaceSystem.Sub.indexedSubspaceProduct (fun j ↦ U (a j)) ⊓ SubspaceSystem.Sub.pullbackTensorValuation k ⊥).map p := open SubspacePresentation in by
+  obtain ⟨d, hd, he⟩ : ∃ d : FilteredMatrixPresentation R A ι, d.IsSplitSurjective ∧ ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), e.eval U = d.eval U := by
+    induction e
+    case' gen a => refine ⟨.pow a Unit, FilteredMatrixPresentation.isSplitSurjective_pow a, ?_⟩
+    case' degree_direct_sum_of_generated _ _ h h' =>
+      obtain ⟨⟨d, o, hd⟩, d', o', hd'⟩ := And.intro h h'
+      refine ⟨_, o.degree_direct_sum_of_generated o', ?_⟩
+    case' map t ht _ h =>
+      obtain ⟨d, o, hd⟩ := h
+      refine ⟨_, o.map (isSplitSurjective_iff_surjective_action.1 ht), ?_⟩
+    case' infComapTerm t _ _ h h' =>
+      obtain ⟨⟨d, o, hd⟩, d', o', hd'⟩ := And.intro h h'
+      refine ⟨_, o.infComapTerm t o', ?_⟩
+    all_goals intro M U; simp [PositiveSubspaceTerm.eval, *]
+  obtain ⟨n, m, a, k, p, ho, h⟩ := FilteredMatrixPresentation.exists_normal_form_presentation.{u} d
   exact ⟨n, m, a, k, p, isSplitSurjective_iff_surjective_action.2 (ho hd), fun M U ↦ (he M U).trans (h M U)⟩
 
 open RankedSubspaceSystem in
@@ -2505,7 +2496,7 @@ theorem PositiveSubspaceTerm.positiveTerm_defect_and_rel_scale (N N' : ShiftedLa
     {ι : Type} [Fintype ι] (e e' : PositiveSubspaceTerm R A ι) : N'.integerMatrixDegreeDefect (e.eval U') = c * N.integerMatrixDegreeDefect (e.eval U) ∧
       N'.rel (e.eval U') (e'.eval U') = c * N.rel (e.eval U) (e'.eval U) := open SubspaceSystem.Sub ShiftedLatticeSystem Matrix in by
   classical
-  have key : ∀ f : PositiveSubspaceTerm R A ι, N'.integerMatrixDegreeDefect (f.eval U') = c * N.integerMatrixDegreeDefect (f.eval U) := fun f => by
+  have key (f : PositiveSubspaceTerm R A ι) : N'.integerMatrixDegreeDefect (f.eval U') = c * N.integerMatrixDegreeDefect (f.eval U) := by
     obtain ⟨n, m, a, k, p, ho, hf⟩ := PositiveSubspaceTerm.exists_fin_subspace_presentation.{u} f
     have hk : IsSplitSurjective k :=
       let ⟨s, hs⟩ := ho
@@ -2528,10 +2519,7 @@ theorem PositiveSubspaceTerm.positiveTerm_defect_and_rel_scale (N N' : ShiftedLa
         rw [hf]
         exact eq_sub_of_add_eq E.symm
       all_goals simp [fromCols_mul_fromRows]
-    have h1 := h _ a ho'
-    have h2 := h _ a (IsSplitSurjective.componentwiseSubmodule.2 hk)
-    simp only [subspace_restrict_le] at h1 h2
-    simpa only [H N U hU, H N' U' hU', mul_sub] using! congrArg₂ (· - ·) h1 h2
+    simpa only [subspace_restrict_le, H N U hU, H N' U' hU', mul_sub] using! congrArg₂ (· - ·) (h _ a ho') (h _ a (IsSplitSurjective.componentwiseSubmodule.2 hk))
   refine ⟨key e, ?_⟩
   have := key (.infComapTerm 1 e e')
   simp [PositiveSubspaceTerm.eval] at this
@@ -2567,10 +2555,9 @@ private theorem HasStdBasisCols.rightInverse [DecidableEq ρ] {v : Matrix ρ κ 
     ∃ s : Matrix (Unit × κ) ρ K, (of fun i (p : Unit × κ) ↦ (v i p.2 : K)) * s = 1 := by
   classical
   choose f hf using h
-  refine ⟨(1 : Matrix (Unit × κ) (Unit × κ) K).submatrix (Equiv.refl _) (fun j ↦ ((), f j)), ?_⟩
-  rw [mul_submatrix_one (Equiv.refl _)]
+  refine ⟨(1 : Matrix (Unit × κ) (Unit × κ) K).submatrix id (fun j ↦ ((), f j)), ?_⟩
   ext i j
-  simp [hf, one_apply]
+  simp [Matrix.mul_apply, hf, one_apply]
 
 /-- Upper-tail probability of a centered Gaussian with given scale above a real threshold. -/
 def gaussianTailProb (d b : ℝ) : ℝ := (ProbabilityTheory.gaussianReal 0 1).real {z | b ≤ d * z}
@@ -2587,12 +2574,11 @@ omit [Fintype κ] [Fintype κ']
 theorem matrixSpanSubspace_mono (v : Matrix ρ κ ℤ) : Monotone (matrixSpanSubspace (M := M) v) := fun _ _ h ↦
   iSup_mono fun i ↦ subspace_map_mono _ (h i)
 
-theorem matrixSpanSubspace_bot (v : Matrix ρ κ ℤ) : matrixSpanSubspace (M := M) v ⊥ = ⊥ := by
+theorem matrixSpanSubspace_bot (v : Matrix ρ κ ℤ) : matrixSpanSubspace (M := M) v (fun _ ↦ ⊥) = ⊥ := by
   simp [matrixSpanSubspace, localFiltrationBoxDefect]
 
-theorem matrixSpanSubspace_top_of_stdCols [Fintype κ] [DecidableEq ρ] {v : Matrix ρ κ ℤ} (statusFlagWeight : HasStdBasisCols v) : matrixSpanSubspace (M := M) v ⊤ = ⊤ := by
+theorem matrixSpanSubspace_top_of_stdCols [Fintype κ] [DecidableEq ρ] {v : Matrix ρ κ ℤ} (statusFlagWeight : HasStdBasisCols v) : matrixSpanSubspace (M := M) v (fun _ ↦ ⊤) = ⊤ := by
   obtain ⟨s, hs⟩ := statusFlagWeight.rightInverse (K := K)
-  change matrixSpanSubspace v (fun _ ↦ (⊤ : M.Sub Unit)) = ⊤
   rw [matrixSpanSubspace_eq_matrixSup, subspace_restrict_le, indexed_product_const_eq_pow, subspace_coordinate_power_top]
   have e := matrix_map_pow_of_right_inverse hs (⊤ : M.Sub Unit)
   simp only [subspace_coordinate_power_top] at e
@@ -2675,15 +2661,13 @@ end MatrixFiltration
 open MatrixFiltration
 variable [Fintype ρ] [DecidableEq ρ] [Fintype κ] {v : Matrix ρ κ ℤ}
 
-theorem is_filtration_finset_threshold_sup (statusFlagWeight : HasStdBasisCols v) (y : κ → M.F) (β : κ → ℝ) :
-    IsValuedFiltration fun b ↦ matrixSpanSubspace v fun i ↦ (y i).step (b - β i) := by
-  simpa only [ValuedFiltration.step_translate_levels] using
-    ValuedFiltration.is_filtration_of_finite_product_map (matrixSpanSubspace_mono v) (matrixSpanSubspace_top_of_stdCols statusFlagWeight) (matrixSpanSubspace_bot v)
-    (rank_matrixSpan_sub_le_of_le v) fun i ↦ (y i).translateLevels (β i)
 
 /-- Filtration object in the subspace lattice associated to a matrix with standard basis columns and shifted unit filtrations. -/
 def matrixFiltrationObj (statusFlagWeight : HasStdBasisCols v) (y : κ → M.F) (β : κ → ℝ) : ValuedFiltration (M.Sub ρ) :=
-  ValuedFiltration.ofSubspaceFamily (fun b ↦ matrixSpanSubspace v fun i ↦ (y i).step (b - β i)) (is_filtration_finset_threshold_sup statusFlagWeight y β)
+  ValuedFiltration.ofSubspaceFamily (fun b ↦ matrixSpanSubspace v fun i ↦ (y i).step (b - β i)) (by
+    simpa only [ValuedFiltration.step_translate_levels] using
+      ValuedFiltration.is_filtration_of_finite_product_map (matrixSpanSubspace_mono v) (matrixSpanSubspace_top_of_stdCols statusFlagWeight) (matrixSpanSubspace_bot v)
+      (rank_matrixSpan_sub_le_of_le v) fun i ↦ (y i).translateLevels (β i))
 
 theorem matrixFiltrationObj_step (statusFlagWeight : HasStdBasisCols v) (y : κ → M.F) (β : κ → ℝ) (b : ℝ) :
     (matrixFiltrationObj statusFlagWeight y β).step b = matrixSpanSubspace v fun i ↦ (y i).step (b - β i) := rfl
@@ -2704,9 +2688,6 @@ open MeasureTheory Set
 
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{u} K} {ρ κ : Type} [Fintype ρ] [Fintype κ] {A : Type}
 
-/-- Rank of the matrix-span subspace at a given real level for shifted unit filtrations. -/
-def matrixFiltrationRank (v : Matrix ρ κ ℤ) (a : κ → Option A) (w : A → M.F) (β : κ → ℝ) (b : ℝ) : ℝ :=
-  RankedSubspaceSystem.subspaceRank (matrixSpanSubspace v fun i ↦ ((a i).elim 0 w).step (b - β i))
 
 variable [DecidableEq ρ]
 
@@ -2729,8 +2710,7 @@ variable [DecidableEq ρ] {v : Matrix ρ κ ℤ} (hm : M.totalValuation = 1) (st
 include hm statusFlagWeight
 theorem matrixFiltrationIntegrand_integrable (y : κ → M.F) (β : κ → ℝ) : Integrable (matrixFiltrationIntegrand v y β) := by
   have e := ValuedFiltration.integrable_val_step_sub_strict_baseline (matrixFiltrationObj statusFlagWeight y β)
-  rw [subspace_lattice_rank_eq_card_mul hm] at e
-  exact e
+  rwa [subspace_lattice_rank_eq_card_mul hm] at e
 
 theorem matrixFiltrationDegree_eq_shifted_zero (y : κ → M.F) (β : κ → ℝ) : matrixFiltrationDegree v y β = matrixFiltrationDegree v (fun i ↦ (y i).translateLevels (β i)) 0 := by
   simp [matrixFiltrationDegree, matrixFiltrationIntegrand, ValuedFiltration.step_translate_levels, sub_zero]
@@ -2791,17 +2771,16 @@ end
 open Set in
 private theorem jointMeasure_union_rays_eq_val_sup {L} [NormalizedCompleteValuedLattice L] (x y : ValuedFiltration L) a b :
     (ValuedFiltration.jointSlopeMeasure x y).real (Ici a ×ˢ univ ∪ univ ×ˢ Ici b) = val (x.step a ⊔ y.step b) :=
-  open Set ContinuousValuedLattice ValuedFiltration in by
+  open ContinuousValuedLattice ValuedFiltration in by
   have e := measureReal_union_add_inter (μ := jointSlopeMeasure x y) (s := Ici a ×ˢ univ)
     (MeasurableSet.univ.prod (measurableSet_Ici (a := b)))
   rw [prod_inter_prod, inter_univ, univ_inter, joint_slope_real_Ici_prod_Ici, joint_slope_real_Ici_prod_univ, joint_slope_real_univ_prod_Ici] at e
   linarith [val_sup_add_val_inf (x.step a) (y.step b)]
 
-open Set in
 /-- Two-column matrix-filtration degree equals the expectation of the shifted maximum under the joint filtration measure. -/
 theorem matrixFiltrationDegree_pair_eq_max (hm : M.totalValuation = 1) (y y' : M.F) (ϑ : ℝ) :
     matrixFiltrationDegree (fun (_ : Unit) (_ : Bool) ↦ 1) (fun b ↦ if b then y' else y) (fun b ↦ if b then ϑ else 0) =
-      ∫ p, max p.1 (p.2 + ϑ) ∂ValuedFiltration.jointSlopeMeasure y y' := open ValuedFiltration in by
+      ∫ p, max p.1 (p.2 + ϑ) ∂ValuedFiltration.jointSlopeMeasure y y' := open ValuedFiltration Set in by
   have hv : HasStdBasisCols (ρ := Unit) (κ := Bool) fun _ _ ↦ 1 := by simp [HasStdBasisCols]
   let J := matrixFiltrationObj hv (fun b ↦ if b then y' else y) fun b ↦ if b then ϑ else 0
   have hw b : J.step b = y.step b ⊔ y'.step (b - ϑ) := by
@@ -2810,15 +2789,12 @@ theorem matrixFiltrationDegree_pair_eq_max (hm : M.totalValuation = 1) (y y' : M
       show (Matrix.of fun _ _ ↦ (1 : K) : Matrix Unit Unit K) = 1 from Matrix.ext fun _ _ ↦ rfl, sup_comm]
   have hmax : Measurable fun p : ℝ × ℝ ↦ max p.1 (p.2 + ϑ) := by fun_prop
   rw [matrixFiltrationDegree_eq_mean hm hv, slopeMoment, (slope_measure_eq_of_real_Ici J fun a ↦ by
-    have e : (fun p ↦ max p.1 (p.2 + ϑ)) ⁻¹' Ici a =
-        Ici a ×ˢ univ ∪ univ ×ˢ Ici (a - ϑ) := by
-      ext p; simp [le_max_iff]
-    rw [map_measureReal_apply hmax measurableSet_Ici, e, hw, jointMeasure_union_rays_eq_val_sup y y'])]
+    rw [map_measureReal_apply hmax measurableSet_Ici, show (fun p ↦ max p.1 (p.2 + ϑ)) ⁻¹' Ici a =
+        Ici a ×ˢ univ ∪ univ ×ˢ Ici (a - ϑ) by ext p; simp [le_max_iff], hw, jointMeasure_union_rays_eq_val_sup y y'])]
   exact integral_map hmax.aemeasurable measurable_id.aestronglyMeasurable
 
-open RankedSubspaceSystem in
 theorem matrixFiltrationDegree_one_eq_sum [DecidableEq ρ] (hm : M.totalValuation = 1) (y : ρ → M.F) (β : ρ → ℝ) :
-    matrixFiltrationDegree (1 : Matrix ρ ρ ℤ) y β = ∑ j, ((y j).slopeMoment + β j) := open ValuedFiltration in by
+    matrixFiltrationDegree (1 : Matrix ρ ρ ℤ) y β = ∑ j, ((y j).slopeMoment + β j) := open ValuedFiltration RankedSubspaceSystem in by
   simp only [← show ∀ j, ((y j).translateLevels (β j)).slopeMoment = (y j).slopeMoment + β j from fun j ↦ by
     simp [slope_moment_translate, total_valuation_eq_total_mass, hm]]
   simp only [slope_moment_eq_integral_strict_center, matrixFiltrationDegree, ← integral_finsetSum _ fun j _ ↦ integrable_val_step_sub_strict_baseline _]
@@ -2835,22 +2811,21 @@ theorem tendsto_matrixSpan_rank_of_degree {I : Type*} (l : Filter I) {A : Type} 
         (𝓝 (matrixFiltrationDegree v (fun k ↦ (a k).elim 0 z) β)))
     (v : Matrix ρ κ ℤ) (a : κ → Option (A × ℝ)) :
     Tendsto (fun i ↦ subspaceRank (matrixSpanSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily (y i)))) l
-      (𝓝 (subspaceRank (matrixSpanSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily z)))) := by
+      (𝓝 (subspaceRank (matrixSpanSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily z)))) := open ValuedFiltration in by
   classical
   let a' (k : κ) := (a k).map Prod.fst
   let β (k : κ) := (a k).elim 1 fun p ↦ -p.2
+  let R {P : RankedSubspaceSystem.{u} K} (w : A → P.F) b := subspaceRank (matrixSpanSubspace v fun i ↦ ((a' i).elim 0 w).step (b - β i))
   have e0 {L : RankedSubspaceSystem.{u} K} (w : A → L.F) :
-      subspaceRank (matrixSpanSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily w)) =
-        matrixFiltrationRank v a' w β 0 := by
+      subspaceRank (matrixSpanSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily w)) = R w 0 := by
+    dsimp only [R]
     congr 2
     funext k
-    cases hk : a k <;> simp [hk, a', β, filtrationStepFamily, ValuedFiltration.zero_filtration_step]
+    cases hk : a k <;> simp [hk, a', β, filtrationStepFamily, zero_filtration_step]
   simp only [e0]
-  let R {P : RankedSubspaceSystem.{u} K} (w : A → P.F) := matrixFiltrationRank v a' w β
   have hanti {P : RankedSubspaceSystem.{u} K} (w : A → P.F) : Antitone (R w) := fun _ _ h ↦
     subspace_rank_mono (matrixSpanSubspace_mono v fun i ↦ ((a' i).elim 0 w).anti (by linarith))
   have cont : ContinuousAt (R z) 0 := by
-    let f := R z
     let g k c := val (((a' k).elim 0 z).step (c - β k))
     let G c := ∑ k, g k c
     have hg k : ContinuousAt (g k) 0 := by
@@ -2858,48 +2833,36 @@ theorem tendsto_matrixSpan_rank_of_degree {I : Type*} (l : Filter I) {A : Type} 
       cases a k with
       | none =>
         refine ContinuousAt.congr (f := fun _ ↦ val (⊤ : N.Sub Unit)) continuousAt_const ?_
-        filter_upwards [Iio_mem_nhds (show (0 : ℝ) < 1 by norm_num)] with c hc
-        simp [ValuedFiltration.zero_filtration_step, sub_nonpos.2 hc.out.le]
+        filter_upwards [Iio_mem_nhds (zero_lt_one' ℝ)] with c hc
+        simp [zero_filtration_step, sub_nonpos.2 hc.out.le]
       | some p =>
-        simpa [Function.comp_def] using (ValuedFiltration.continuousAt_val_step_of_no_atom _ (hAtomlessLaw p.1 p.2)).comp_of_eq
+        simpa [Function.comp_def] using (continuousAt_val_step_of_no_atom _ (hAtomlessLaw p.1 p.2)).comp_of_eq
           (continuous_sub_right (-p.2)).continuousAt (by simp)
-    have H {c d : ℝ} (hcd : c ≤ d) : |f c - f d| ≤ |G c - G d| :=
+    have H {c d : ℝ} (hcd : c ≤ d) : |R z c - R z d| ≤ |G c - G d| :=
       abs_le_abs_of_nonneg (sub_nonneg.2 (hanti z hcd)) (by
-        simpa [G, g, ← Finset.sum_sub_distrib, lattice_val_eq_subspace_rank, f, R, matrixFiltrationRank] using
+        simpa [G, g, ← Finset.sum_sub_distrib, lattice_val_eq_subspace_rank, R] using
           rank_matrixSpan_sub_le_of_le v _ _ fun i ↦ ((a' i).elim 0 z).anti (sub_le_sub_right hcd (β i)))
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun c ↦ ?_)
+    exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun c ↦ (le_total c 0).elim H fun h ↦ by rw [norm_sub_rev, abs_sub_comm]; exact H h)
       (tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_finsetSum Finset.univ fun k _ ↦ hg k)))
-    rcases le_total c 0 with h | h
-    · exact H h
-    · rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_sub_comm, abs_sub_comm (G c)]
-      exact H h
   have hInt s t (hst : s ≤ t) :
       Tendsto (fun i ↦ ∫ r in s..t, R (y i) r) l (𝓝 (∫ r in s..t, R z r)) := by
     let V := Matrix.fromCols v (1 : Matrix ρ ρ ℤ)
     let a₀ := Sum.elim a' (fun _ : ρ ↦ none)
     let B (φ : ℝ) := Sum.elim β (fun _ : ρ ↦ φ)
     have hv : HasStdBasisCols V := fun j ↦ ⟨.inr j, fun _ ↦ rfl⟩
-    let D {P : RankedSubspaceSystem.{u} K} (w : A → P.F) φ :=
-      matrixFiltrationDegree V (fun i ↦ (a₀ i).elim 0 w) (B φ)
     have H {P : RankedSubspaceSystem.{u} K} (hm : P.totalValuation = 1) (w : A → P.F) :
-        ∫ r in s..t, R w r = (t - s) * Fintype.card ρ - (D w t - D w s) := by
-      have hr φ r : matrixFiltrationRank V a₀ w (B φ) r =
+        ∫ r in s..t, R w r = (t - s) * Fintype.card ρ - (matrixFiltrationDegree V (fun i ↦ (a₀ i).elim 0 w) (B t) - matrixFiltrationDegree V (fun i ↦ (a₀ i).elim 0 w) (B s)) := by
+      have hr φ r : subspaceRank (matrixSpanSubspace V fun i ↦ ((a₀ i).elim 0 w).step (r - B φ i)) =
           if r ≤ φ then (Fintype.card ρ : ℝ) else R w r := by
-        simp [V, a₀, B, R, matrixFiltrationRank, matrixSpanSubspace_fromCols, ValuedFiltration.zero_filtration_step]
-        split_ifs
-        · rw [show matrixSpanSubspace (M := P) (1 : Matrix ρ ρ ℤ) (fun _ => ⊤) = ⊤ from
-            matrixSpanSubspace_top_of_stdCols (fun j => ⟨j, fun _ => rfl⟩), sup_top_eq,
-            rank_top_eq_card_mul_system_rank, hm, mul_one]
-        · rw [show matrixSpanSubspace (M := P) (1 : Matrix ρ ρ ℤ) (fun _ => ⊥) = ⊥ from matrixSpanSubspace_bot _, sup_bot_eq]
-      unfold D
+        simp [V, a₀, B, R, matrixSpanSubspace_fromCols, zero_filtration_step]
+        split_ifs <;> simp [matrixSpanSubspace_top_of_stdCols (v := (1 : Matrix ρ ρ ℤ)) fun j ↦ ⟨j, fun _ ↦ rfl⟩, matrixSpanSubspace_bot, rank_top_eq_card_mul_system_rank, hm]
       rw [eq_sub_iff_add_eq, ← eq_sub_iff_add_eq', ← smul_eq_mul, ← intervalIntegral.integral_const,
         ← intervalIntegral.integral_sub intervalIntegrable_const (hanti w).intervalIntegrable,
         matrixFiltrationDegree, matrixFiltrationDegree, ← integral_sub, intervalIntegral.integral_of_le hst,
         ← integral_indicator measurableSet_Ioc]
       · congr 1
         funext r
-        show matrixFiltrationRank V a₀ w _ r - _ - (matrixFiltrationRank V a₀ w _ r - _) = _
-        simp [hr, Set.indicator_apply]
+        simp [matrixFiltrationIntegrand, hr, Set.indicator_apply]
         grind
       all_goals exact matrixFiltrationIntegrand_integrable hm hv _ _
     simp only [H (hM _) (y _), H hN z]
@@ -2961,8 +2924,7 @@ theorem integralDegree_mono_of_factor {ρ' κ' : Type} [DecidableEq ρ] [Fintype
   · obtain ⟨hx, hb⟩ := hq i j hq'
     have hle : V j ≤ U i := by
       simpa [V, U, hx] using (F (s'.x j)).anti (sub_le_sub_left hb b)
-    apply (le_iSup_of_le i le_rfl : _ ≤ matrixSpanSubspace s.v U)
-    exact mem_subspace_vector_image.2 ⟨_, hle ((V j).1.smul_mem _ hy), rfl⟩
+    exact (le_iSup_of_le i le_rfl : _ ≤ matrixSpanSubspace s.v U) (mem_subspace_vector_image.2 ⟨_, hle ((V j).1.smul_mem _ hy), rfl⟩)
 
 /-- The integral degree functional increases when adding an off-diagonal upper block. -/
 theorem integralDegree_upper_block_ge {ρ' κ' : Type} [DecidableEq ρ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ'] (s : FiltrationMatrixInput N ρ κ)
@@ -2987,9 +2949,8 @@ theorem integralDegree_shift_const [DecidableEq ρ] (s : FiltrationMatrixInput N
   rw [e, slope_moment_translate, subspace_lattice_rank_eq_card_mul hm]
   ring
 
-open FiltrationMatrixInput in
 theorem integralDegree_scaleCol_zero_shift [DecidableEq κ] (s : FiltrationMatrixInput N ρ κ) (i : κ) (q : ℤ) (hq : q ≠ 0) :
-    integralDegreeFunctional F (s.scaleColAndShift i q 0) = integralDegreeFunctional F s := open SubspaceSystem.Sub in by
+    integralDegreeFunctional F (s.scaleColAndShift i q 0) = integralDegreeFunctional F s := open SubspaceSystem.Sub FiltrationMatrixInput in by
   have e (U : κ → M.Sub Unit) : matrixSpanSubspace (s.scaleColAndShift i q 0).v U = matrixSpanSubspace s.v U :=
     iSup_congr fun k ↦ by
       by_cases hk : k = i
@@ -3168,11 +3129,10 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
   have hT j b : 0 ≤ T j b := indicator_nonneg (fun _ _ ↦
     mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.2 (val_le_val_of_le (z.anti (by field_simp; linarith))))) b
   let Z (w : κ → M.F) i := ϱ • z ⊞₂ w i
-  let D {P : RankedSubspaceSystem.{u} K} (w : κ → P.F) := matrixFiltrationDegree v w 0
-  have key : D (Z y) - D (d.actOnFiltration2 ∘ Z y) ≤ ε / 3 := by
+  have key : matrixFiltrationDegree v (Z y) 0 - matrixFiltrationDegree v (d.actOnFiltration2 ∘ Z y) 0 ≤ ε / 3 := by
     have I₁ := matrixFiltrationIntegrand_integrable hm statusFlagWeight (Z y) 0
     have I₂ := matrixFiltrationIntegrand_integrable hm' statusFlagWeight (d.actOnFiltration2 ∘ Z y) 0
-    simp only [D, matrixFiltrationDegree]
+    simp only [matrixFiltrationDegree]
     rw [← integral_sub I₁ I₂]
     refine (integral_mono (I₁.sub I₂) (integrable_finsetSum univ fun j _ ↦ I j) fun b ↦ ?_).trans (le_of_eq_of_le ?_ hl.le)
     · simp only [matrixFiltrationIntegrand, Pi.sub_apply, Pi.zero_apply, sub_zero, sub_sub_sub_cancel_right]
@@ -3201,7 +3161,7 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
     (sum_le_sum fun i _ ↦ (dist_box_le_sum_dist _ _ _ _).trans (by rw [dist_self, zero_add]))
   have e2 := (abs_sub_matrixFiltrationDegree_le hm' statusFlagWeight (d.actOnFiltration2 ∘ y) (d.actOnFiltration2 ∘ w) 0).trans
     (sum_le_sum fun i _ ↦ (d.lipschitz_filtration_morphism.dist_le_mul _ _).trans (by rw [NNReal.coe_one, one_mul]))
-  dsimp only [D, Z, Function.comp_def] at key e1
+  dsimp only [Z, Function.comp_def] at key e1
   linarith [abs_le.1 e1, abs_le.1 e2]
 
 end Shukta
@@ -3482,7 +3442,6 @@ theorem exists_preimage_filtration_of_steps {y : N.F} (hy : ∀ a, y.step a ∈ 
     ValuedFiltration.ext (funext hg)⟩
 variable (M : RankedSubspaceSystem.{u} R) (𝒰 : Set (M.Sub Unit)) {ι : Type} [hι : Fintype ι]
 
-theorem gen_subspace_rank_eq (A : (M.gen 𝒰).Sub ι) : subspaceRank (M := M) ((M.generatedSubsystemInclusion 𝒰).app ι A) = subspaceRank A := rfl
 
 theorem mem_range_gen_incl_iff {A : M.Sub ι} :
     A ∈ range ((M.generatedSubsystemInclusion 𝒰).app ι) ↔ A ∈ M.generatedSubspaceClosure 𝒰 ι := by

@@ -13,15 +13,6 @@ namespace EquivariantTensorLabels
 variable {V X I J P G : Type} [Fintype V] [DecidableEq V] [Fintype X] [Fintype I] [DecidableEq I]
   [Fintype J] [DecidableEq J] [Group G] [MulAction G I]
 
-/-- Attaching a consistent global label at one coordinate gives a spectral resolution. -/
-theorem spectral_resolution_attach_global_label (S : (V → X) → ℚ) (j : (V → X) → J) (q : V) :
-    SpectralResolution S fun z : V → X × J ↦
-      if j (fun v ↦ (z v).1) = (z q).2 then S fun v ↦ (z v).1 else 0 := by
-  have h := SpectralResolution.spectral_restriction_single_site_sum (X := fun _ : V ↦ X) q (fun _ (_ : J) ↦ (1 : ℚ))
-    fun m x ↦ if j x = m then S x else 0
-  simp only [one_mul, sum_ite_eq, mem_univ, ite_true] at h
-  exact h
-
 theorem eq_tensor_erase_apply {p u : V} (hu : u ≠ p) (z : V → J) :
     equalityTensor (univ.erase p) z = if ∀ a, a ≠ p → z a = z u then 1 else 0 := by
   grind [equalityTensor]
@@ -34,19 +25,21 @@ theorem twisted_pair_val_le_first_log (hG : FrameActionData G T u c) (first : Bo
       F.val (placeTensor (pairInput T u c) (prependTwoPositions q p y)) +
         F.g (prependTensorPosition (if first then q else p) y) * Real.log (Fintype.card J) := by
   choose r hr hc using hG
-  let o : Option (Option V) := if first then some none else none
-  let t : Option (Option V) := if first then none else some none
-  refine le_trans (F.transportData (spectral_resolution_attach_global_label _ (fun z ↦ (z (some (some u))).2) t) _) <| le_trans
-    (F.transportData ?_ _) <| le_trans (F.val_tensor_mul_le_add (pairInput T u c) (equalityTensor (A := J) (univ.erase o)) _) ?_
-  · unfold o t
-    cases first <;> simp only [Bool.false_eq_true, if_false, if_true]
-    refine SpectralResolution.sub' (fun a z ↦ a.elim z.1 fun b ↦ b.elim ((z.1.1.1, w z.2 • z.1.1.2), z.2)
+  let o := if first then some (none : Option V) else none
+  let t := if first then none else some (none : Option V)
+  have hs := SpectralResolution.spectral_restriction_single_site_sum (X := fun _ ↦ (X × I) × J) t (fun _ (_ : J) ↦ (1 : ℚ))
+    fun m z ↦ if (z (some (some u))).2 = m then inverseTwistMatrix w T u c z else 0
+  simp at hs
+  refine (F.transportData hs _).trans ((F.transportData ?_ _).trans
+    ((F.val_tensor_mul_le_add (pairInput T u c) (equalityTensor (A := J) (univ.erase o)) _).trans ?_))
+  · cases first <;> simp only [o, t, Bool.false_eq_true, if_false, if_true]
+    refine .sub' (fun a z ↦ a.elim z.1 fun b ↦ b.elim ((z.1.1.1, w z.2 • z.1.1.2), z.2)
         fun v ↦ ((r (w z.1.2) v z.1.1.1, z.1.1.2), z.1.2)) ?_
     swap
-    refine SpectralResolution.sub' (fun a z ↦ a.elim ((z.1.1.1, (w z.2)⁻¹ • z.1.1.2), z.2) fun _ ↦ z.1) ?_
+    refine .sub' (fun a z ↦ a.elim ((z.1.1.1, (w z.2)⁻¹ • z.1.1.2), z.2) fun _ ↦ z.1) ?_
     all_goals
       intro z
-      simp only [inverseTwistMatrix, pairInput, tensorProductLocalFactorization,
+      simp only [siteIndexedTensor, inverseTwistMatrix, pairInput, tensorProductLocalFactorization,
         eq_tensor_erase_apply (u := some (some u)) (p := none) (by simp),
         eq_tensor_erase_apply (u := some (some u)) (p := some none) (by simp), Option.forall, Option.elim,
         eq_inv_smul_iff, hc, mul_ite, mul_one, mul_zero, ← ite_and]
@@ -56,39 +49,6 @@ theorem twisted_pair_val_le_first_log (hG : FrameActionData G T u c) (first : Bo
     all_goals grind [smul_left_cancel_iff]
   rw [F.val_equality_tensor_finset, F.g_eq_of_range_eq (y' := prependTensorPosition (if first then q else p) y) (by
     cases first <;> ext <;> simp [o, Option.exists])]
-/-- Restricting to at least half the labels preserves nonvanishing and loses at most a logarithmic covering overhead. -/
-theorem restricted_label_val_ge_of_half_cover [Nonempty I] [MulAction.IsPretransitive G I] (hG : FrameActionData G T u c) (h0 : T ≠ 0)
-    {A : Finset I} (hA : 2 * #Aᶜ ≤ Fintype.card I) {R : ℕ} (hR : Fintype.card I < 2 ^ R)
-    (y' : Option V → P) :
-    attachTensorLabel (interSupportStabilizer A T u c) u c ≠ 0 ∧
-      F.val (placeTensor (attachTensorLabel T u c) y') - F.g y' * Real.log R ≤
-        F.val (placeTensor (attachTensorLabel (interSupportStabilizer A T u c) u c) y') := by
-  obtain ⟨g, κ, hkappa⟩ := exists_compact_cover_grid_slices G hA hR
-  choose r hr hc using fun k ↦ hG (g k)
-  let a (k : Fin R) (o : Option V) (b : X × I) : ℚ :=
-    o.elim (if κ b.2 = k then 1 else 0) fun _ ↦ 1
-  let r' (k : Fin R) (o : Option V) (b : X × I) : X × I :=
-    o.elim (b.1, g k • b.2) fun v ↦ (r k v b.1, b.2)
-  have hS (k : Fin R) (z : Option V → X × I) :
-      (if κ (z none).2 = k then attachTensorLabel T u c z else 0) =
-        (∏ o, a k o (z o)) * attachTensorLabel (interSupportStabilizer A T u c) u c fun o ↦ r' k o (z o) := by
-    simp only [a, r', Fintype.prod_option, Option.elim, prod_const_one, mul_one, attachTensorLabel, interSupportStabilizer,
-      hc, hr, smul_left_cancel_iff]
-    by_cases hk : κ (z none).2 = k
-    · subst k; split_ifs <;> grind
-    · simp [hk]
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
-  have hn : attachTensorLabel T u c ≠ 0 := Function.ne_iff.2
-    ⟨fun o ↦ (o.elim (x u) x, c (x u)), by simpa [attachTensorLabel] using hx⟩
-  refine ⟨fun h ↦ hn (funext fun z ↦ by simpa [h] using hS (κ (z none).2) z), ?_⟩
-  have hsum : (∑ k, fun z ↦ if κ (z none).2 = k then attachTensorLabel T u c z else 0) =
-      attachTensorLabel T u c := funext fun z ↦ by simp [Finset.sum_apply]
-  have := F.comparison_bound_of_compatibility (fun k z ↦ if κ (z none).2 = k then attachTensorLabel T u c z else 0) y'
-    (s := F.val (placeTensor (attachTensorLabel (interSupportStabilizer A T u c) u c) y'))
-    (fun k _ ↦ F.val_le_of_weighted_reindex id _ _ (a k) (r' k) (hS k) y')
-    (by rw [hsum]; exact hn)
-  rw [hsum, Fintype.card_fin] at this
-  linarith
 end EquivariantTensorLabels
 namespace EquivariantTensorLabels
 variable {V X I G : Type} [Fintype V] [DecidableEq V] [Fintype X] [Fintype I] [DecidableEq I]
@@ -106,67 +66,57 @@ theorem midpoint_label_val_increment_le (hG : FrameActionData G T u c) (h0 : T �
         F.val (placeTensor (attachTensorLabel T u c) (prependTensorPosition p y)) := by
   obtain ⟨m, w, A, hFirstIndexLowerBound, hCoordinateInSupport, hA, hinj⟩ := exists_large_collision_free_family G I
   have hm : 0 < m := by have := Fintype.card_pos (α := I); omega
-  have := Fin.pos_iff_nonempty.1 hm
   have hEncodingRecoversIndex := (convexOn_prepended_flat_val F (inverseTwistMatrix w T u c) (prependTensorPosition p y)).2 (Set.mem_univ a)
     (Set.mem_univ b) one_half_pos.le one_half_pos.le (add_halves 1)
   simp only [← mid, smul_eq_mul] at hEncodingRecoversIndex
-  have hc := F.monotoneMajorant _ (prependTensorPosition p y) univ univ_nonempty
-    (fun j ↦ restricted_label_val_ge_of_half_cover F.toTensorValuation T u c hG h0 (hA j) hR (prependTensorPosition p y)) ‹Nonempty (Fin m)›.some
-  rw [F.g_eq_of_range_eq (y := fun v : (univ : Finset (Option V)) ↦ prependTensorPosition p y v) (y' := prependTensorPosition p y) (by ext; simp)] at hc
+  let f j := attachTensorLabel (interSupportStabilizer (A j) T u c) u c
+  let t := attachTensorLabel T u c
+  let y' := prependTensorPosition p y
+  have hc := F.monotoneMajorant f y' univ univ_nonempty
+    (s := F.val (placeTensor t y') - F.g y' * log R) (fun j ↦ by
+      obtain ⟨g, κ, hkappa⟩ := exists_compact_cover_grid_slices G (hA j) hR
+      choose r hr hc using fun k ↦ hG (g k)
+      let a (k : Fin R) (o : Option V) (b : X × I) : ℚ :=
+        o.elim (if κ b.2 = k then 1 else 0) fun _ ↦ 1
+      let r' (k : Fin R) (o : Option V) (b : X × I) : X × I :=
+        o.elim (b.1, g k • b.2) fun v ↦ (r k v b.1, b.2)
+      have hS (k : Fin R) (z : Option V → X × I) :
+          (if κ (z none).2 = k then t z else 0) =
+            (∏ o, a k o (z o)) * f j fun o ↦ r' k o (z o) := by
+        simp only [t, f, a, r', Fintype.prod_option, Option.elim, prod_const_one, mul_one, attachTensorLabel, interSupportStabilizer,
+          hc, hr, smul_left_cancel_iff]
+        split_ifs <;> grind
+      obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
+      have hn : t ≠ 0 := Function.ne_iff.2
+        ⟨fun o ↦ (o.elim (x u) x, c (x u)), by simpa [t, attachTensorLabel] using hx⟩
+      refine ⟨fun h ↦ hn (funext fun z ↦ by simpa [h] using hS (κ (z none).2) z), ?_⟩
+      have hsum : (∑ k, fun z ↦ if κ (z none).2 = k then t z else 0) =
+          t := funext fun z ↦ by simp [Finset.sum_apply]
+      have := F.comparison_bound_of_compatibility (fun k z ↦ if κ (z none).2 = k then t z else 0) y'
+        (fun k _ ↦ F.transportData (.subtractProfiles (a k) (r' k) (hS k)) y') (by rwa [hsum])
+      rw [hsum, Fintype.card_fin] at this
+      linarith!) ⟨0, hm⟩
+  unfold y' t f at hc
+  rw [F.g_eq_of_range_eq (V := ↥(univ : Finset (Option V))) (y' := prependTensorPosition p y) (by ext; simp)] at hc
   have hmid := hc.trans (F.val_le_of_weighted_reindex Option.join _ (inverseTwistMatrix w T u c)
     (fun o b ↦ o.elim (if b.1.2 ∈ A b.2 then 1 else 0)
       fun v ↦ if v = u then (if c b.1.1 ∈ A b.2 then 1 else 0) else 1)
     (fun o b ↦ o.elim ((b.1.1, w b.2 • b.1.2), b.2) fun _ ↦ b)
     (fun z ↦ by
-      rw [sum_eq_single (z (some u)).2 (fun m _ hm ↦ if_neg fun hz ↦ hm (hz.1 _ (mem_univ _)).symm) (by simp)]
-      by_cases hj : (z none).2 = (z (some u)).2 <;> simp [attachTensorLabel, interSupportStabilizer, inverseTwistMatrix, Fintype.prod_option, Option.forall, hj]
-      · split_ifs <;> simp_all
-      · intro h4 h5
-        exact Eq.symm (if_neg fun ⟨_, h3, hTerminalRelation⟩ ↦
-          hj (hinj _ _ _ h4 (h3 ▸ h5) (hTerminalRelation.trans (by rw [h3]))).symm)) _)
+      rw [Fintype.sum_eq_single (z (some u)).2 (fun m hm ↦ if_neg fun hz ↦ hm (hz.1 _ (mem_univ _)).symm)]
+      simp [attachTensorLabel, interSupportStabilizer, inverseTwistMatrix, Fintype.prod_option, Option.forall]
+      split_ifs <;> grind) _)
   rw [← show prependTwoPositions p p y = prependTensorPosition p y ∘ Option.join from
     funext fun o ↦ by rcases o with _ | _ | _ <;> rfl] at hmid
   have h1 := twisted_pair_val_le_first_log F.toTensorValuation w T u c y a p hG true
   have h2 := twisted_pair_val_le_first_log F.toTensorValuation w T u c y b p hG false
-  simp only [Bool.false_eq_true, ↓reduceIte] at h1 h2
-  rw [Fintype.card_fin] at h1 h2 hmid
-  have l1 : log m ≤ log (Fintype.card I) :=
-    log_le_log (by exact_mod_cast hm) (by exact_mod_cast hCoordinateInSupport)
+  simp only [Bool.false_eq_true, ↓reduceIte, Fintype.card_fin] at h1 h2 hmid
+  have l1 : log m ≤ log (Fintype.card I) := by gcongr
   have scaled_q_le_row_capacity : log (Fintype.card I) ≤ log 2 + log m := by
     rw [← log_mul (by norm_num) (by positivity)]
-    exact log_le_log (by exact_mod_cast Fintype.card_pos) (by exact_mod_cast hFirstIndexLowerBound)
+    gcongr; exact_mod_cast hFirstIndexLowerBound
   linarith [two_le_residue_prime T u c F ha, pair_input_comm T u c F.toTensorValuation y b p, two_le_residue_prime T u c F hp, mul_le_mul_of_nonneg_left l1 (F.triple_valuation_exponent_nonneg (prependTensorPosition a y)),
     mul_le_mul_of_nonneg_left scaled_q_le_row_capacity (F.triple_valuation_exponent_nonneg (prependTensorPosition p y))]
-
-theorem add_degree_step (hG : FrameActionData G T u c) (h0 : T ≠ 0) (ha : a ∈ segment ℝ (y u) p)
-    (hp : p ∈ segment ℝ (y u) b) (mid : p = (1 / 2 : ℝ) • a + (1 / 2 : ℝ) • b) :
-    (F.g (prependTensorPosition p y) - F.g (prependTensorPosition a y)) * Real.log (Fintype.card I) ≤
-      F.val (placeTensor (attachTensorLabel T u c) (prependTensorPosition b y)) -
-        F.val (placeTensor (attachTensorLabel T u c) (prependTensorPosition p y)) := by
-  refine sub_nonpos.1 (nonpos_of_nat_mul_le_log (C := F.g (prependTensorPosition p y) * (Real.log 2 + 2 * Real.log (Fintype.card I)))
-    (D := 2 * F.g (prependTensorPosition p y)) fun k hk ↦ ?_)
-  have : MulAction.IsPretransitive (Fin k → G) (Fin k → I) :=
-    ⟨fun x z ↦ by choose g hg using fun n ↦ MulAction.exists_smul_eq G (x n) (z n); exact ⟨g, funext hg⟩⟩
-  have hR : Fintype.card (Fin k → I) < 2 ^ (Fintype.card I * k) := by
-    rw [Fintype.card_fun, Fintype.card_fin, pow_mul]
-    exact Nat.pow_lt_pow_left Nat.lt_two_pow_self (by omega)
-  have act : FrameActionData (Fin k → G) (approx_tensor_pow k T) u fun (x : Fin k → X) n ↦ c (x n) := by
-    intro g
-    choose r hr hc using fun n ↦ hG (g n)
-    exact ⟨fun v x n ↦ r n v (x n), fun x ↦ Fintype.prod_congr _ _ fun n ↦ hr n _,
-      fun x ↦ funext fun n ↦ hc n (x n)⟩
-  have pow (y' : Option V → EuclideanPlane) :
-      F.val (placeTensor (attachTensorLabel (approx_tensor_pow k T) u fun (x : Fin k → X) n ↦ c (x n)) y') =
-        k * F.val (placeTensor (attachTensorLabel T u c) y') := by
-    rw [← F.pow]
-    refine (F.congr (IntegrallyEquivalent.of_coordinate_equivs (fun _ ↦ Equiv.arrowProdEquivProdArrow _ _ _)
-      fun x ↦ ?_) y').symm
-    simp [approx_tensor_pow, attachTensorLabel, Finset.prod_ite_zero, funext_iff]
-  have := midpoint_label_val_increment_le F act (tensor_power_ne_zero h0 k) ha hp mid hR
-  rw [pow, pow, Fintype.card_fun, Fintype.card_fin] at this
-  push_cast at this
-  rw [Real.log_pow, Real.log_mul (by positivity) (by positivity)] at this
-  nlinarith
 
 open AffineMap in
 private theorem line_map_mem_segment_of_param_le (o b : EuclideanPlane) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
@@ -187,12 +137,35 @@ theorem val_add_label_log_le_attach (h0 : T ≠ 0) (hG : FrameActionData G T u c
     ((continuousOn_univ.1 ((convexOn_prepended_flat_val F _ y).continuousOn isOpen_univ)).comp lineMap_continuous)
     ((((continuousOn_univ.1 ((convexOn_prepended_flat_val F _ y).continuousOn isOpen_univ)).div_const _).comp lineMap_continuous).mul
       continuous_const) fun η r heta hr hr1 ↦ by
-      have := add_degree_step F hG h0
+      let p := lineMap (y u) b r
+      refine sub_nonpos.1 (nonpos_of_nat_mul_le_log (C := F.g (prependTensorPosition p y) * (log 2 + 2 * log (Fintype.card I)))
+        (D := 2 * F.g (prependTensorPosition p y)) fun k hk ↦ ?_)
+      have : MulAction.IsPretransitive (Fin k → G) (Fin k → I) :=
+        ⟨fun x z ↦ by choose g hg using fun n ↦ MulAction.exists_smul_eq G (x n) (z n); exact ⟨g, funext hg⟩⟩
+      have hR : Fintype.card (Fin k → I) < 2 ^ (Fintype.card I * k) := by
+        rw [Fintype.card_fun, Fintype.card_fin, pow_mul]
+        exact Nat.pow_lt_pow_left Nat.lt_two_pow_self (by omega)
+      have act : FrameActionData (Fin k → G) (approx_tensor_pow k T) u fun (x : Fin k → X) n ↦ c (x n) := by
+        intro g
+        choose r hr hc using fun n ↦ hG (g n)
+        exact ⟨fun v x n ↦ r n v (x n), fun x ↦ Fintype.prod_congr _ _ fun n ↦ hr n _,
+          fun x ↦ funext fun n ↦ hc n (x n)⟩
+      have pow (y' : Option V → EuclideanPlane) :
+          F.val (placeTensor (attachTensorLabel (approx_tensor_pow k T) u fun (x : Fin k → X) n ↦ c (x n)) y') =
+            k * F.val (placeTensor (attachTensorLabel T u c) y') := by
+        rw [← F.pow]
+        refine (F.congr (IntegrallyEquivalent.of_coordinate_equivs (fun _ ↦ Equiv.arrowProdEquivProdArrow _ _ _)
+          fun x ↦ ?_) y').symm
+        simp [approx_tensor_pow, attachTensorLabel, prod_ite_zero, funext_iff]
+      have := midpoint_label_val_increment_le F act (tensor_power_ne_zero h0 k)
         (line_map_mem_segment_of_param_le (y u) b (sub_nonneg.2 hr) (by linarith) (heta.trans_le hr))
         (line_map_mem_segment_of_param_le (y u) b (by linarith) (le_add_of_nonneg_right heta.le)
           (by linarith))
-        (by simp [lineMap_apply_module]; module)
-      linarith
+        (by simp [lineMap_apply_module]; module) hR
+      rw [pow, pow, Fintype.card_fun, Fintype.card_fin] at this
+      push_cast at this
+      rw [log_pow, log_mul (by positivity) (by positivity)] at this
+      nlinarith
   have hr : Set.range (prependTensorPosition (y u) y) = Set.range y := by
     ext; simp [Option.exists]; exact fun h ↦ ⟨u, h⟩
   simp only [lineMap_apply_zero, lineMap_apply_one, F.g_eq_of_range_eq hr] at key
@@ -220,14 +193,13 @@ theorem val_le_copy_label_of_coord_support (F : Flat) {G I : Type} [Group G] [Fi
       | insert a D _ ih =>
         rw [disjoint_insert_left, piecewise_insert]; exact fun hD ↦ (hS a hD.1 _ _).trans (ih hD.2)
     rw [← key Sᶜ disjoint_compl_left]
-    congr 1 with v; by_cases statusFlagWeight : v ∈ S <;> simp [statusFlagWeight, h]
+    congr 1 with v; simp [piecewise]; grind
   have : Nonempty I := ⟨c u (x0 u)⟩
   have : Nonempty S := ⟨⟨u, hu⟩⟩
   have : Nonempty (insert q S : Finset V) := ⟨⟨q, mem_insert_self q S⟩⟩
   let h : V → S := fun v ↦ if statusFlagWeight : v ∈ S then ⟨v, statusFlagWeight⟩ else ⟨u, hu⟩
-  have hh : ∀ v (statusFlagWeight : v ∈ S), h v = ⟨v, statusFlagWeight⟩ := fun v statusFlagWeight ↦ by simp [h, statusFlagWeight]
-  have hT' : push h T ≠ 0 := fun e ↦ hx0 (congrFun e fun _ ↦ x0)
-  have key := val_add_label_log_le_attach F hT' (u := ⟨u, hu⟩) (c := fun x ↦ c u (x u))
+  have hh v (hv : v ∈ S) : h v = ⟨v, hv⟩ := dif_pos hv
+  have key := val_add_label_log_le_attach F (push_tensor_ne_zero h0 h) (u := ⟨u, hu⟩) (c := fun x ↦ c u (x u))
     (fun g ↦ ⟨fun _ x v ↦ ρ v g (x v), fun z ↦ hT g _, fun a ↦ hc g _⟩)
     (fun s : S ↦ y s) (y q)
   rw [F.g_eq_of_range_eq (y' := fun v : (insert q S : Finset V) ↦ y v)
@@ -236,10 +208,9 @@ theorem val_le_copy_label_of_coord_support (F : Flat) {G I : Type} [Group G] [Fi
     (fun s ↦ update x0 s) (fun z ↦ by
       rw [prod_const_one, one_mul]; exact agree fun v statusFlagWeight ↦ by rw [hh v statusFlagWeight]; simp) y)
     le_rfl).trans (key.trans ?_)
-  let k : Option S → V := fun o ↦ o.elim q Subtype.val
-  have hk : y ∘ k = prependTensorPosition (y q) fun s : S ↦ y s := funext fun o ↦ by cases o <;> rfl
-  rw [← hk, ← F.push' k]
-  refine F.transportData (SpectralResolution.sub' (fun v a ↦ ((a (some (h v))).1 v, (a none).2)) fun x ↦ ?_) y
+  let k (o : Option S) := o.elim q Subtype.val
+  rw [show prependTensorPosition (y q) (fun s : S ↦ y s) = y ∘ k by ext (_|_) <;> rfl, ← F.push']
+  refine F.transportData (.sub' (fun v a ↦ ((a (some (h v))).1 v, (a none).2)) fun x ↦ ?_) y
   · simp only [push, attachTensorLabel, attachCommonTag, mem_singleton, forall_eq, hh u hu, k, Option.elim]
     exact if_congr Iff.rfl (agree fun v statusFlagWeight ↦ by rw [hh v statusFlagWeight]) rfl
 
@@ -304,24 +275,14 @@ theorem spectral_resolution_weighted_labels [∀ p, Fintype (Z p)] (w : Ω → �
   simp only [hS, applyLocalMatrices, transportPosition, mul_sum, mul_ite, mul_zero]
   rw [sum_comm]
   refine sum_congr rfl fun x _ ↦ ?_
-  rw [sum_eq_single (fun p ↦ f p x) (fun b _ hb ↦ if_neg fun e ↦ hb (funext e)) (by simp)]
-  simp only [Fintype.prod_boole, ite_mul, one_mul, zero_mul, implies_true, ↓reduceIte]
+  rw [Fintype.sum_eq_single (fun p ↦ f p x) fun b hb ↦ if_neg fun e ↦ hb (funext e)]
+  simp [Fintype.prod_boole]
   congr 1
   exact propext (forall_congr' fun p ↦
     ⟨fun hp ↦ ⟨x, rfl, hp⟩, fun ⟨x', e, hp⟩ ↦ hR p _ x' x e hp⟩)
-
-theorem exists_labels_of_weighted_tensor_ne_zero {w : Ω → ℚ} {f : ∀ p, Ω → Z p} {z : ∀ p, Z p} (h : transportPosition w f z ≠ 0) :
+theorem exists_labels_of_weighted_tensor_ne_zero {w f} {z : ∀ p, Z p} (h : transportPosition (Ω := Ω) w f z ≠ 0) :
     ∃ x, ∀ p, z p = f p x :=
   let ⟨x, _, hx⟩ := exists_ne_zero_of_sum_ne_zero h; ⟨x, by_contra fun hc ↦ hx (if_neg hc)⟩
-
-theorem weighted_label_tensor_ne_zero {w : Ω → ℚ} {f : ∀ p, Ω → Z p} (hw : w ≠ 0)
-    (hf : ∀ x x', (∀ p, f p x = f p x') → x = x') :
-    transportPosition w f ≠ 0 := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hw
-  intro H
-  have h := congrFun H fun p ↦ f p x
-  rw [transportPosition, sum_eq_single x (fun b _ hb ↦ if_neg fun e ↦ hb (hf x b e).symm) (by simp)] at h
-  exact hx (by simpa using h)
 
 /-- Replacing each label by a constant or a coarsening at the same position can only decrease the tensor valuation. -/
 theorem label_tensor_val_le_of_coarsening {Q : Type} (F : TensorValuation Q) [∀ p, Fintype (Z p)] [∀ p, Fintype (Z' p)]
@@ -339,11 +300,9 @@ theorem label_tensor_val_le_of_coarsening {Q : Type} (F : TensorValuation Q) [�
       ?_ fun z ↦ ?_) y
     · rintro p z x x' hx hz p' rfl
       exact (hz p' rfl).trans ((hpi p').elim (fun hc ↦ hc x x') fun hk ↦ hk.2 x x' hx)
-    · simp only [push, transportPosition]
-      refine sum_congr rfl fun x _ ↦ ?_
+    · refine sum_congr rfl fun x _ ↦ ?_
       congr 1
-      exact propext
-        ⟨fun H _ p' hp ↦ hp ▸ H p', fun H p' ↦ H _ p' rfl⟩
+      grind [push]
   rcases hpi p' with hc | ⟨hy, -⟩
   · obtain h0 | h0 :=
       Nat.le_one_iff_eq_zero_or_eq_one.1
@@ -361,54 +320,35 @@ def setoidTensorVal (G : Flat) (w : Ω → ℚ) (y : P → EuclideanPlane) (κ :
 
 /-- This intersects the selected coordinate setoids with a fixed setoid and preserves the other coordinates. -/
 def refineSetoids (κ : P → Setoid Ω) (N : Finset P) (σ : Setoid Ω) (p : P) : Setoid Ω :=
-  if p ∈ N then κ p ⊓ σ else κ p
+  κ p ⊓ if p ∈ N then σ else ⊤
 
 def integerMatrixDegreeDefect (y : P → EuclideanPlane) (S : Finset P) : ℝ := supportSemiperimeter (y '' S)
 
 theorem bit_support_antitone {s s' : Setoid Ω} (h : s ≤ s') : bitSupport s' ≤ bitSupport s := by
-  have hc :=
-    Nat.card_le_card_of_surjective (Quotient.map id h) fun q ↦
-      Quotient.inductionOn q fun a ↦ ⟨⟦a⟧, rfl⟩
+  have hc := Nat.card_le_card_of_surjective _ (Quotient.map_surjective (f := id) h Function.surjective_id)
   unfold bitSupport
   rcases (Nat.card (Quotient s')).eq_zero_or_pos with h0 | h0
-  · rw [h0]; simp [Real.log_natCast_nonneg]
-  · exact Real.log_le_log (by exact_mod_cast h0) (by exact_mod_cast hc)
+  · rw [h0]; simp [ Real.log_natCast_nonneg]
+  gcongr
 
 theorem refine_setoids_apply_of_mem (κ : P → Setoid Ω) (q : P) (σ : Setoid Ω) (p : P) (a b : Ω) :
     refineSetoids κ {q} σ p a b ↔ κ p a b ∧ (p = q → σ a b) := by
   by_cases h : p = q
   · rw [refineSetoids, if_pos (mem_singleton.2 h)]
     exact Setoid.inf_iff_and.trans (by simp [h])
-  rw [refineSetoids, if_neg (by simpa using h)]
+  rw [refineSetoids, if_neg (by simpa using h), inf_top_eq]
   simp [h]
-theorem refine_setoids_le_original (κ : P → Setoid Ω) (N : Finset P) (σ : Setoid Ω) (p : P) :
-    refineSetoids κ N σ p ≤ κ p := by unfold refineSetoids; split <;> simp
-theorem le_refine_setoids_of_le_inf {κ : P → Setoid Ω} {N : Finset P} {σ s : Setoid Ω} {p : P} (h : s ≤ κ p)
-    (h' : p ∈ N → s ≤ σ) :
-    s ≤ refineSetoids κ N σ p := by
-  unfold refineSetoids
-  split_ifs <;> simp_all
 
 theorem refine_setoids_insert (κ : P → Setoid Ω) (N : Finset P) (q : P) (σ : Setoid Ω) :
     refineSetoids κ (insert q N) σ = refineSetoids (refineSetoids κ N σ) {q} σ := by
   funext p
-  unfold refineSetoids
-  split_ifs <;> simp_all
-
-theorem subtype_spread_eq_degree_defect (y : P → EuclideanPlane) (S : Finset P) : (halfSupportIntegral fun v : S ↦ y v) = integerMatrixDegreeDefect y S := by
-  rw [family_perimeter_eq_semiperimeter, integerMatrixDegreeDefect, Set.image_eq_range]
-  rfl
+  simp [refineSetoids]; split_ifs <;> simp_all
 
 theorem degree_defect_le_of_mem_convex_hull {y : P → EuclideanPlane} {S : Finset P} {y' : P' → EuclideanPlane}
     (h : ∀ p ∈ S, y p ∈ convexHull ℝ (Set.range y')) :
     integerMatrixDegreeDefect y S ≤ halfSupportIntegral y' := by
-  rw [← subtype_spread_eq_degree_defect]
+  rw [integerMatrixDegreeDefect, Set.image_eq_range, ← family_perimeter_eq_semiperimeter]
   exact family_perimeter_le_of_hull_mem _ _ fun v ↦ h v v.2
-
-theorem spread_le_degree_defect_of_range {y : P → EuclideanPlane} {S : Finset P} {y' : P' → EuclideanPlane} (h : ∀ i, ∃ p ∈ S, y p = y' i) :
-    halfSupportIntegral y' ≤ integerMatrixDegreeDefect y S := by
-  rw [← subtype_spread_eq_degree_defect]
-  exact family_perimeter_le_of_hull_mem _ _ fun i ↦ subset_convexHull ℝ _ (let ⟨p, hp, e⟩ := h i; ⟨⟨p, hp⟩, e⟩)
 
 variable (G : Flat) (w : Ω → ℚ)
 
@@ -416,14 +356,10 @@ variable (G : Flat) (w : Ω → ℚ)
 theorem setoid_val_le_of_coordinate_coarsening [Nonempty P] {y : P → EuclideanPlane} {y' : P' → EuclideanPlane} {κ : P → Setoid Ω}
     {κ' : P' → Setoid Ω}
     (h : ∀ p', κ' p' = ⊤ ∨ ∃ p, y p = y' p' ∧ κ p ≤ κ' p') : setoidTensorVal G w y' κ' ≤ setoidTensorVal G w y κ :=
-  label_tensor_val_le_of_coarsening G.toTensorValuation w _ _ y y' fun p' ↦ (h p').elim (fun hp ↦ ⟨Classical.arbitrary P, .inl fun x x' ↦ Quotient.sound (by rw [hp]; trivial)⟩) fun ⟨p, hy, hk⟩ ↦
-      ⟨p, .inr ⟨hy, fun x x' e ↦ Quotient.sound (hk (Quotient.exact e))⟩⟩
-
-theorem label_tensor_val_eq_ker_setoid_val [Nonempty P] [∀ p, Fintype (Z p)] (f : ∀ p, Ω → Z p) (y : P → EuclideanPlane) :
-    G.val (placeTensor (transportPosition w f) y) = setoidTensorVal G w y fun p ↦ Setoid.ker (f p) :=
-  le_antisymm
-    (label_tensor_val_le_of_coarsening G.toTensorValuation w _ f y y fun p ↦ ⟨p, .inr ⟨rfl, fun _ _ e ↦ Quotient.exact e⟩⟩)
-    (label_tensor_val_le_of_coarsening G.toTensorValuation w f _ y y fun p ↦ ⟨p, .inr ⟨rfl, fun _ _ e ↦ Quotient.sound e⟩⟩)
+  label_tensor_val_le_of_coarsening G.toTensorValuation w _ _ y y' fun p' ↦ by
+    rcases h p' with he | ⟨p, hy, hk⟩
+    · exact ⟨Classical.ofNonempty, .inl fun _ _ ↦ Quotient.sound (by rw [he]; trivial)⟩
+    exact ⟨p, .inr ⟨hy, fun _ _ e ↦ Quotient.sound (hk (Quotient.exact e))⟩⟩
 
 end TensorChainEstimates
 end
@@ -453,15 +389,14 @@ private theorem copy_quotient_label_eq_weight_sum {S : Finset P} (hS : S.Nonempt
 private theorem refine_setoids_le_refining_setoid {N : Finset P} {u : P} (h : u ∉ N → κ u ≤ σ) :
     refineSetoids κ N σ u ≤ σ := by
   unfold refineSetoids
-  split_ifs with hN
-  exacts [inf_le_right, h hN]
+  split <;> simp_all
 
 /-- Refining selected setoids costs at most the added geometric spread times the log size of the refining quotient. -/
 theorem setoid_refinement_val_upper {S : Finset P} (hS : S.Nonempty) (h : ∀ u ∈ S, κ u ≤ σ) (N : Finset P) :
     setoidTensorVal G w y (refineSetoids κ N σ) ≤ setoidTensorVal G w y κ + (integerMatrixDegreeDefect y (N ∪ S) - integerMatrixDegreeDefect y S) * bitSupport σ := by
   classical
   induction N using Finset.induction_on with
-  | empty => simp [show refineSetoids κ ∅ σ = κ from funext fun p ↦ if_neg (notMem_empty p)]
+  | empty => simp [show refineSetoids κ ∅ σ = κ by funext p; simp [refineSetoids]]
   | insert q N hq ih =>
     rw [refine_setoids_insert, insert_union]
     unfold setoidTensorVal bitSupport integerMatrixDegreeDefect at *
@@ -494,8 +429,9 @@ def IsTransitiveModuloSetoid (Γ : Type) [Group Γ] [MulAction Γ Ω] (s : Setoi
 theorem IsSmulInvariantSetoid.refineSetoids (h : ∀ p, IsSmulInvariantSetoid Γ (κ p)) (hsig : IsSmulInvariantSetoid Γ σ) (N : Finset P) (p : P) :
     IsSmulInvariantSetoid Γ (refineSetoids κ N σ p) := by
   unfold TensorChainEstimates.refineSetoids
-  split_ifs
-  exacts [fun g x z hx ↦ (Setoid.inf_iff_and.1 hx).imp (h p g x z) (hsig g x z), h p]
+  split
+  · exact fun g x z hx ↦ hx.imp (h p g x z) (hsig g x z)
+  simpa using h p
 
 /-- The group action descends to the quotient of an invariant setoid. -/
 @[reducible] def IsSmulInvariantSetoid.quotientMulAction {s : Setoid Ω} (h : IsSmulInvariantSetoid Γ s) : MulAction Γ (Quotient s) where
@@ -521,15 +457,22 @@ theorem setoid_refinement_val_lower (hw : ∀ (g : Γ) x, w (g • x) = w x) (h0
   haveI : IsPretransitive Γ (Quotient σ) :=
     ⟨fun a b ↦ Quotient.inductionOn₂ a b fun x x2 ↦ (hsig' x x2).imp fun _ ↦ Quotient.sound⟩
   induction N using Finset.induction_on with
-  | empty => simp [show refineSetoids κ ∅ σ = κ from funext fun p ↦ if_neg (notMem_empty p)]
+  | empty => simp [show refineSetoids κ ∅ σ = κ by funext p; simp [refineSetoids]]
   | insert q N hq ih =>
     rw [refine_setoids_insert, insert_union]
-    unfold setoidTensorVal bitSupport at *
+    unfold setoidTensorVal bitSupport integerMatrixDegreeDefect at *
     have hk := IsSmulInvariantSetoid.refineSetoids hkappa hsig N
     have hh := refine_setoids_le_refining_setoid (N := N) fun _ ↦ h
-    have hg := val_le_copy_label_of_coord_support G (fun p ↦ (hk p).reindexShuktaSubspace) (transportPosition w fun p ↦ Quotient.mk (refineSetoids κ N σ p))
-      (weighted_label_tensor_ne_zero h0 fun x x2 hx ↦ hsep x x2 fun p ↦ refine_setoids_le_original κ N σ p (Quotient.exact (hx p))) (fun g x ↦ by
-      unfold transportPosition
+    let f p := Quotient.mk (refineSetoids κ N σ p)
+    have hn : transportPosition w f ≠ 0 := by
+      obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
+      apply Function.ne_iff.2
+      refine ⟨fun p ↦ f p x, ?_⟩
+      rw [transportPosition, Fintype.sum_eq_single x]
+      · simpa using hx
+      exact fun z hz ↦ if_neg fun e ↦ hz (hsep x z fun p ↦ (inf_le_left : refineSetoids κ N σ p ≤ κ p) (Quotient.exact (e p))).symm
+    have hg := val_le_copy_label_of_coord_support G (fun p ↦ (hk p).reindexShuktaSubspace) _ hn (fun g x ↦ by
+      unfold transportPosition f
       rw [← Equiv.sum_comp (toPerm g)]
       refine sum_congr rfl fun x2 _ ↦ ?_
       simp only [toPerm_apply, hw, show ∀ p z, Quotient.mk (refineSetoids κ N σ p) (g • z) =
@@ -540,8 +483,9 @@ theorem setoid_refinement_val_lower (hw : ∀ (g : Γ) x, w (g • x) = w x) (h0
         Quotient.sound (Setoid.eq_top_iff.1 (by simp [refineSetoids, hv.1, hS v hv.2]) b c))]) (mem_union_right N hu)
       (fun p a ↦ Quotient.mk σ a.out) (fun g x ↦ Quotient.inductionOn x fun b ↦
         (Quotient.sound (hh (Quotient.mk_out (g • b)))).trans (congrArg (g • ·) (Quotient.sound (hh (Quotient.mk_out b)))).symm) y q
-    rw [subtype_spread_eq_degree_defect, subtype_spread_eq_degree_defect, Fintype.card_eq_nat_card] at hg
-    refine le_trans (by linarith) (hg.trans (G.transportData (spectral_resolution_weighted_labels w _ (fun p (z : Quotient (refineSetoids κ N σ p) × Quotient σ) x ↦
+    simp only [family_perimeter_eq_semiperimeter, Fintype.card_eq_nat_card] at hg
+    simp only [Set.image_eq_range] at ih ⊢
+    refine le_trans (by linarith!) (hg.trans (G.transportData (spectral_resolution_weighted_labels w _ (fun p (z : Quotient (refineSetoids κ N σ p) × Quotient σ) x ↦
       z.1 = Quotient.mk (refineSetoids κ N σ p) x ∧ (p = q → z.2 = Quotient.mk σ x)) (fun p z x x2 e hz ↦ ?_)
       fun z ↦ (copy_quotient_label_eq_weight_sum w (singleton_nonempty u)
         (fun v hv ↦ by rw [mem_singleton.1 hv]; exact hh) q z).trans
@@ -563,19 +507,25 @@ def projectivePointFiltration (T : (∀ v, X v) → ℚ) (v : V) : Setoid (HasSp
 
 variable {T : (∀ v, X v) → ℚ}
 
-private theorem support_label_tensor_eq_full_sum {P : Type} [Fintype P] (π : P → V) :
-    (transportPosition (indicatorTensor T) fun p x ↦ x.1 (π p)) = transportPosition T fun p x ↦ x (π p) := by
-  funext z
-  unfold transportPosition indicatorTensor
-  rw [← sum_filter_of_ne (p := (T · ≠ 0)) fun x _ ↦ mt fun h ↦ by simp [h],
-    ← sum_subtype_eq_sum_filter, subtype_univ]
+private theorem support_label_tensor_eq_full_sum {P : Type} [Fintype P] [DecidableEq P] (G : Flat)
+    (π : P → V) (y : P → EuclideanPlane) :
+    G.val (placeTensor (transportPosition T fun p x ↦ x (π p)) y) =
+      setoidTensorVal G (indicatorTensor T) y fun p ↦ projectivePointFiltration T (π p) := by
+  have e : (transportPosition (indicatorTensor T) fun p x ↦ x.1 (π p)) =
+      transportPosition T fun p x ↦ x (π p) := by
+    funext z
+    unfold transportPosition indicatorTensor
+    rw [← sum_filter_of_ne (p := (T · ≠ 0)) fun x _ ↦ mt fun h ↦ by simp [h],
+      ← sum_subtype_eq_sum_filter, subtype_univ]
+  rw [← e]
+  exact le_antisymm
+    (label_tensor_val_le_of_coarsening G.toTensorValuation _ _ _ _ _ fun p ↦ ⟨p, .inr ⟨rfl, fun _ _ e ↦ Quotient.exact e⟩⟩)
+    (label_tensor_val_le_of_coarsening G.toTensorValuation _ _ _ _ _ fun p ↦ ⟨p, .inr ⟨rfl, fun _ _ e ↦ Quotient.sound e⟩⟩)
 
 variable (G : Flat)
 
 theorem tensor_val_eq_support_setoid_val [Nonempty V] (y : V → EuclideanPlane) : G.val (placeTensor T y) = setoidTensorVal G (indicatorTensor T) y (projectivePointFiltration T) := by
-  have h := label_tensor_val_eq_ker_setoid_val G (indicatorTensor T) (fun v x ↦ x.1 v) y
-  rw [support_label_tensor_eq_full_sum] at h
-  refine Eq.trans ?_ h
+  refine Eq.trans ?_ (support_label_tensor_eq_full_sum G id y)
   congr 2
   funext z
   exact ((Fintype.sum_eq_single z fun x hx ↦ if_neg fun h ↦ hx (funext h).symm).trans (by simp)).symm
@@ -583,8 +533,7 @@ theorem tensor_val_eq_support_setoid_val [Nonempty V] (y : V → EuclideanPlane)
 theorem replicate_val_eq_support_setoid_val [Nonempty V] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
     (y : V × A → EuclideanPlane) :
     G.val (placeTensor (diagonalReplicateTensor T A) y) = setoidTensorVal G (indicatorTensor T) y fun p ↦ projectivePointFiltration T p.1 := by
-  refine Eq.trans ?_ (label_tensor_val_eq_ker_setoid_val G (indicatorTensor T) (fun p x ↦ x.1 p.1) y)
-  rw [support_label_tensor_eq_full_sum]
+  refine Eq.trans ?_ (support_label_tensor_eq_full_sum G Prod.fst y)
   congr 2
   funext z
   exact sum_congr rfl fun _ _ ↦ by congr 1
@@ -614,15 +563,6 @@ theorem source_setoid_le_chain_setoid (h : IsEquivariantTensorChain T ξ Y Γ ρ
     projectivePointFiltration T (.inl false) ≤ projectivePointFiltration T (.inr e) :=
   fun x z hx ↦ h.coordinateSubstitution x.1 z.1 x.2 z.2 hx e
 
-theorem tensor_support_setoid_invariant (h : IsEquivariantTensorChain T ξ Y Γ ρ) (v : Bool ⊕ E) :
-    letI := tensorSupportMulAction h; IsSmulInvariantSetoid Γ (projectivePointFiltration T v) :=
-  fun g _ _ hx ↦ congrArg (ρ v g) hx
-
-theorem tensor_support_quotient_transitive (h : IsEquivariantTensorChain T ξ Y Γ ρ) (v : Bool ⊕ E) :
-    letI := tensorSupportMulAction h; IsTransitiveModuloSetoid Γ (projectivePointFiltration T v) := by
-  rcases v with s | e
-  exacts [fun x z ↦ h.trans s x.1 z.1 x.2 z.2, fun x z ↦ (h.trans false x.1 z.1 x.2 z.2).imp fun _ hg ↦ source_setoid_le_chain_setoid h e hg]
-
 end chain
 end TensorChainEstimates
 end
@@ -638,29 +578,21 @@ private def supportedEntropyProfile (T : (∀ v, X v) → ℚ) (ξ : E → ℝ) 
 
 private theorem intervalIntegrable_chain_support (a b : ℝ) : IntervalIntegrable (supportedEntropyProfile T ξ) MeasureTheory.volume a b :=
   Antitone.intervalIntegrable fun s s' h ↦ ciSup_mono (Set.finite_range _).bddAbove fun e ↦ by
-    split_ifs with h1 h2
-    exacts [le_rfl, absurd (h.trans h1) h2, Real.log_natCast_nonneg _, le_rfl]
+    split_ifs <;> first | exact Real.log_natCast_nonneg _ | order
 
-private theorem integral_chain_support_add_le {m : ℝ} {e : E} (h : m ≤ ξ e) :
-    (∫ s in (0 : ℝ)..m, supportedEntropyProfile T ξ s) + (ξ e - m) * logCoordinateSupport T (.inr e) ≤
-      ∫ s in (0 : ℝ)..ξ e, supportedEntropyProfile T ξ s := by
-  rw [← intervalIntegral.integral_add_adjacent_intervals (intervalIntegrable_chain_support 0 m) (intervalIntegrable_chain_support m (ξ e))]
-  gcongr
-  simpa using intervalIntegral.integral_mono_on h intervalIntegrable_const (intervalIntegrable_chain_support m _)
-    fun s hs ↦ le_ciSup_of_le (Set.finite_range _).bddAbove e (if_pos hs.2).ge
 open Set Real in
 private theorem half_integral_le_chain_support (hxi : ∀ e, ξ e ≤ Y) {m : ℝ} (h0 : 0 ≤ m) (hm : m ≤ Y) :
     (∫ s in (0 : ℝ)..m, supportedEntropyProfile T ξ s) / 2 ≤ integratedChainSupport T ξ := by
-  have hY : ∫ s in Ioi (0 : ℝ), supportedEntropyProfile T ξ s = ∫ s in (0 : ℝ)..Y, supportedEntropyProfile T ξ s := by
-    rw [intervalIntegral.integral_of_le (h0.trans hm)]
-    refine MeasureTheory.setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
-      Ioc_subset_Ioi_self fun s hs ↦ ?_
-    have h := lt_of_not_ge fun e ↦ hs.2 ⟨hs.1, e⟩
-    simp [supportedEntropyProfile, fun e ↦ (hxi e).trans_lt h |>.not_ge, iSup_const_zero]
-  show _ ≤ (∫ s in Ioi (0 : ℝ), supportedEntropyProfile T ξ s) / 2
-  rw [hY, ← intervalIntegral.integral_add_adjacent_intervals (intervalIntegrable_chain_support 0 m) (intervalIntegrable_chain_support m Y)]
-  linarith [intervalIntegral.integral_nonneg (f := supportedEntropyProfile T ξ) (μ := MeasureTheory.volume) hm fun s _ ↦
-    iSup_nonneg fun e ↦ ite_nonneg (log_natCast_nonneg _) le_rfl]
+  have it := intervalIntegrable_chain_support (T := T) (ξ := ξ)
+  change _ ≤ (∫ s in Ioi (0 : ℝ), supportedEntropyProfile T ξ s) / 2
+  rw [MeasureTheory.setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+        (Ioc_subset_Ioi_self : Ioc 0 Y ⊆ Ioi 0) ?_, ← intervalIntegral.integral_of_le (h0.trans hm),
+      ← intervalIntegral.integral_add_adjacent_intervals (it 0 m) (it m Y)]
+  · gcongr
+    exact le_add_of_nonneg_right (intervalIntegral.integral_nonneg hm fun s _ ↦
+      iSup_nonneg fun e ↦ ite_nonneg (log_natCast_nonneg _) le_rfl)
+  intro s hs
+  simp [supportedEntropyProfile, show ∀ e, ¬ s ≤ ξ e from fun e h ↦ hs.2 ⟨hs.1, h.trans (hxi e)⟩, iSup_const_zero]
 
 /-- The geometric spread of the three positions is half the perimeter of their right triangle. -/
 theorem spread_right_triangle {L : ℝ} (hL : 0 ≤ L) (m : ℝ) :
@@ -698,7 +630,7 @@ private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T �
   | empty =>
     refine ⟨.inl false, 0, ?_, le_rfl, h.parameter_nonneg, fun e _ ↦ ⟨(h.range e).1, source_setoid_le_chain_setoid h e⟩, ?_⟩
     · ext i; fin_cases i <;> simp [tensorChainPositions]
-    rw [show (0 : ℝ) ^ 2 = 0 by norm_num, add_zero, sqrt_sq hL, intervalIntegral.integral_same]
+    simp [sqrt_sq hL]
     set y := tensorChainPositions ξ L
     let κ : Bool ⊕ E → Setoid (HasSpliceSupportBounds T) := fun p ↦ if p = .inl true then ⊥ else ⊤
     have ht := setoid_refinement_val_upper G (indicatorTensor T) y (S := {.inl true}) (κ := κ) (σ := projectivePointFiltration T (.inl false))
@@ -714,9 +646,7 @@ private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T �
       refine (setoid_val_le_of_coordinate_coarsening G _ (y := fun _ : Unit ↦ y (.inl true)) (κ := fun _ ↦ ⊥) ?_).trans_eq
         (G.val_eq_zero_of_constant_placement _ _ fun _ _ ↦ rfl)
       intro p
-      by_cases hp : p = .inl true
-      · exact .inr ⟨(), by subst hp; rfl, bot_le⟩
-      exact .inl (if_neg hp)
+      by_cases hp : p = .inl true <;> simp [κ, hp]
     refine (setoid_val_le_of_coordinate_coarsening G _ fun p ↦ .inr ⟨p, rfl, ?_⟩).trans (ht.trans (by linarith))
     rcases p with (_ | _) | e <;> simp [refineSetoids, partialChainSetoids, κ]
   | insert a s _ hmax ih =>
@@ -733,24 +663,30 @@ private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T �
         simp only [S, mem_insert, mem_singleton] at hv
         rcases hv with rfl | rfl | rfl
         exacts [source_setoid_le_chain_setoid h a, bot_le, hk]) {.inr a}
-    have h1 : halfSupportIntegral ![0, !₂[0, L], !₂[m, 0]] ≤ integerMatrixDegreeDefect y S := spread_le_degree_defect_of_range fun i ↦ by
-      fin_cases i
-      exacts [⟨.inl false, by simp [S], rfl⟩, ⟨.inl true, by simp [S], rfl⟩, ⟨u, by simp [S], hu⟩]
+    have h1 : integerMatrixDegreeDefect y S = halfSupportIntegral ![0, !₂[0, L], !₂[m, 0]] := by
+      simp [integerMatrixDegreeDefect, S, hu, family_perimeter_eq_semiperimeter,
+        Matrix.range_cons]
+      congr 1; ext; simp [y, tensorChainPositions]; tauto
     have h2 : integerMatrixDegreeDefect y ({.inr a} ∪ S) ≤ halfSupportIntegral ![0, !₂[0, L], !₂[ξ a, 0]] := degree_defect_le_of_mem_convex_hull fun p hp ↦ by
       simp only [S, mem_union, mem_insert, mem_singleton] at hp
       rcases hp with rfl | rfl | rfl | rfl
       exacts [subset_convexHull ℝ _ ⟨2, rfl⟩, subset_convexHull ℝ _ ⟨0, rfl⟩,
         subset_convexHull ℝ _ ⟨1, rfl⟩, hu ▸ horizontal_mem_endpoint_triangle h0 hm]
-    rw [spread_right_triangle hL, abs_of_nonneg h0] at h1
+    rw [h1, spread_right_triangle hL, abs_of_nonneg h0, ← log_coordinate_support_eq_bit_support] at ht
     rw [spread_right_triangle hL, abs_of_nonneg (h0.trans hm)] at h2
-    rw [← log_coordinate_support_eq_bit_support] at ht
     refine (setoid_val_le_of_coordinate_coarsening G _ fun p ↦ .inr ⟨p, rfl, ?_⟩).trans (ht.trans ?_)
     · rcases p with (_ | _) | e <;> simp [refineSetoids, partialChainSetoids] <;> split_ifs <;> simp_all
     have hn : 0 ≤ logCoordinateSupport T (.inr a) := log_natCast_nonneg _
     have hla := bit_support_antitone (source_setoid_le_chain_setoid h a)
     rw [← log_coordinate_support_eq_bit_support, ← log_coordinate_support_eq_bit_support] at hla
     have hsq : √(L ^ 2 + m ^ 2) ≤ √(L ^ 2 + ξ a ^ 2) := sqrt_le_sqrt (by nlinarith)
-    linarith [integral_chain_support_add_le (T := T) hm, mul_le_mul_of_nonneg_right h1 hn, mul_le_mul_of_nonneg_right h2 hn, mul_le_mul_of_nonneg_left hla (sub_nonneg.2 hsq)]
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_chain_support 0 m) (intervalIntegrable_chain_support m (ξ a))]
+    have hI := intervalIntegral.integral_mono_on hm (intervalIntegrable_const (c := logCoordinateSupport T (.inr a)))
+      (intervalIntegrable_chain_support (T := T) (ξ := ξ) m _)
+      fun s hs ↦ le_ciSup_of_le (Set.finite_range _).bddAbove a (if_pos hs.2).ge
+    rw [intervalIntegral.integral_const, smul_eq_mul] at hI
+    linarith [mul_le_mul_of_nonneg_right h2 hn, mul_le_mul_of_nonneg_left hla (sub_nonneg.2 hsq)]
 
 /-- The tensor chain value is bounded by the source log support times the height, the integrated support, and an inverse-height error. -/
 theorem tensor_chain_val_upper (h : IsEquivariantTensorChain T ξ Y Γ ρ) (G : Flat) {L : ℝ} (hL : 0 < L) :
@@ -777,32 +713,34 @@ open Nat Setoid in
 theorem exists_fiber_complement [Nonempty Ω] {σ τ : Setoid Ω} (hs : IsSmulInvariantSetoid Γ σ) (htau : IsSmulInvariantSetoid Γ τ)
     (ht : IsTransitiveModuloSetoid Γ τ) (h : σ ≤ τ) :
     ∃ ρ : Setoid Ω, σ ≤ ρ ∧ τ ⊓ ρ ≤ σ ∧ bitSupport ρ + bitSupport τ ≤ bitSupport σ := by
-  obtain ⟨x0⟩ : Nonempty Ω := inferInstance
+  letI := hs.quotientMulAction
+  letI := htau.quotientMulAction
   let π : Quotient σ → Quotient τ := Quotient.map id h
-  have hp : ∀ (g : Γ) a, π (hs.reindexShuktaSubspace g a) = htau.reindexShuktaSubspace g (π a) := fun g a ↦
-    Quotient.inductionOn a fun _ ↦ rfl
-  have hg : ∀ b : Quotient τ, ∃ g : Γ, htau.reindexShuktaSubspace g b = ⟦x0⟧ := fun b ↦
-    Quotient.inductionOn b fun x ↦ (ht x x0).imp fun _ ↦ Quotient.sound
-  choose g hg using hg
-  let Fib := {a // π a = ⟦x0⟧}
-  let r : Quotient σ → Fib := fun a ↦ ⟨hs.reindexShuktaSubspace (g (π a)) a, by rw [hp, hg]⟩
-  let f : Ω → Fib := fun x ↦ r ⟦x⟧
+  have hp (g : Γ) (a) : π (g • a) = g • π a := Quotient.inductionOn a fun _ ↦ rfl
+  let b := (⟦Classical.arbitrary Ω⟧ : Quotient τ)
+  choose g hg using fun a : Quotient τ ↦ show ∃ g : Γ, g • a = b from
+    Quotient.inductionOn a fun x ↦ (ht x _).imp fun _ ↦ Quotient.sound
+  let r (a : Quotient σ) := g (π a) • a
+  let f (x : Ω) := r ⟦x⟧
   refine ⟨ker f, fun x z hx ↦ congrArg r (Quotient.sound hx), fun x z hx ↦ ?_, ?_⟩
-  · have e := congrArg Subtype.val hx.2
-    simp only [f, r, show π ⟦x⟧ = π ⟦z⟧ from Quotient.sound hx.1] at e
-    exact Quotient.exact ((hs.reindexShuktaSubspace _).injective e)
-  have hb : ∀ b (a : Fib), π (hs.reindexShuktaSubspace (g b)⁻¹ a) = b := fun b a ↦ by
-    rw [hp, a.2, ← hg b, ← Equiv.Perm.mul_apply, ← map_mul]; simp
-  have hinj : Function.Injective fun p : Quotient τ × Quotient (ker f) ↦
-      hs.reindexShuktaSubspace (g p.1)⁻¹ (kerLift f p.2).1 := by
-    rintro ⟨b, a⟩ ⟨c, d⟩ e
-    obtain rfl : b = c := (hb b _).symm.trans ((congrArg π e).trans (hb c _))
-    exact Prod.ext rfl (kerLift_injective f (Subtype.ext ((hs.reindexShuktaSubspace _).injective e)))
-  have : Nonempty (Quotient τ) := ⟨⟦x0⟧⟩
-  have : Nonempty (Quotient (ker f)) := ⟨⟦x0⟧⟩
+  · have e : f x = f z := hx.2
+    unfold f r at e
+    rw [show π ⟦x⟧ = π ⟦z⟧ from Quotient.sound hx.1] at e
+    exact Quotient.exact (smul_left_cancel _ e)
+  have hb (a) (z : Quotient (ker f)) : π ((g a)⁻¹ • kerLift f z) = a := by
+    induction z using Quotient.inductionOn with
+    | _ x => change π ((g a)⁻¹ • r ⟦x⟧) = a
+             unfold r
+             rw [hp, hp, hg, inv_smul_eq_iff, hg]
+  have hinj : Function.Injective fun p : Quotient (ker f) × Quotient τ ↦ (g p.2)⁻¹ • kerLift f p.1 := by
+    rintro ⟨a, c⟩ ⟨d, e⟩ he
+    obtain rfl : c = e := (hb c a).symm.trans ((congrArg π he).trans (hb e d))
+    exact Prod.ext (kerLift_injective f (smul_left_cancel _ he)) rfl
+  have : Nonempty (Quotient τ) := ⟨b⟩
+  have : Nonempty (Quotient (ker f)) := ⟨⟦Classical.arbitrary Ω⟧⟩
   unfold bitSupport
   rw [← Real.log_mul (cast_pos.2 card_pos).ne' (cast_pos.2 card_pos).ne']
-  exact Real.log_le_log (mul_pos (cast_pos.2 card_pos) (cast_pos.2 card_pos)) (by rw [mul_comm]; exact_mod_cast (card_prod _ _).symm.trans_le (card_le_card_of_injective _ hinj))
+  exact Real.log_le_log (mul_pos (cast_pos.2 card_pos) (cast_pos.2 card_pos)) (by exact_mod_cast (card_prod _ _).symm.trans_le (card_le_card_of_injective _ hinj))
 
 open Pointwise Set in
 /-- The geometric defect of a Cartesian product mapped by addition is the sum of the separate defects. -/
@@ -831,6 +769,9 @@ theorem replicated_val_le_of_ordered_setoids [Nonempty Ω] [Nonempty A] (hs : �
   classical
   let val t := setoidTensorVal G w (fun p ↦ y p.1 + k p.2) (identityRankArrow s B t)
   let d := halfSupportIntegral k - halfSupportIntegral (k ∘ (inl : A → A ⊕ C))
+  have hc : halfSupportIntegral (k ∘ (inl : A → A ⊕ C)) ≤ halfSupportIntegral k :=
+    family_perimeter_le_of_hull_mem _ _ fun a ↦ subset_convexHull ℝ _ ⟨_, rfl⟩
+  have hd : 0 ≤ d := sub_nonneg.2 hc
   have step (u) (hu : u ∈ B) {τ : Setoid Ω} (htau : IsSmulInvariantSetoid Γ τ)
       (ht : IsTransitiveModuloSetoid Γ τ) (h : s u ≤ τ)
       (hnext : ∀ v ∈ B, s v ≤ s u ∨ τ ≤ s v) :
@@ -849,14 +790,9 @@ theorem replicated_val_le_of_ordered_setoids [Nonempty Ω] [Nonempty A] (hs : �
       (.product ⟨u, hTailConstraint⟩ hM) hle (D ×ˢ univ)
     rw [union_eq_left.2 (product_subset_product_right (subset_univ _)), degree_defect_minkowski_product y k ⟨u, hTailConstraint⟩
       univ_nonempty, degree_defect_minkowski_product y k ⟨u, hTailConstraint⟩ hM] at tell
-    have e1 : integerMatrixDegreeDefect k univ = halfSupportIntegral k := by simp [family_perimeter_eq_semiperimeter, integerMatrixDegreeDefect]
-    have e2 : integerMatrixDegreeDefect k M = halfSupportIntegral (k ∘ (inl : A → A ⊕ C)) := by
-      simp [M, family_perimeter_eq_semiperimeter, integerMatrixDegreeDefect, Set.range_comp]
-    have hc : halfSupportIntegral (k ∘ (inl : A → A ⊕ C)) ≤ halfSupportIntegral k :=
-      family_perimeter_le_of_hull_mem _ _ fun a ↦ subset_convexHull ℝ _ ⟨_, rfl⟩
     have hk : ∀ p : V × (A ⊕ C), refineSetoids (identityRankArrow s B τ) (D ×ˢ univ) ρ p ≤ identityRankArrow s B (s u) p := by
       rintro ⟨v, c | c⟩
-      · exact refine_setoids_le_original _ _ _ _
+      · exact inf_le_left
       by_cases statusFlagWeight : v ∈ B
       swap
       · simp [identityRankArrow, statusFlagWeight]
@@ -866,31 +802,22 @@ theorem replicated_val_le_of_ordered_setoids [Nonempty Ω] [Nonempty A] (hs : �
       simp [refineSetoids, D, identityRankArrow, statusFlagWeight, hvu, sup_eq_left.2 hh, sup_eq_left.2 (h.trans hh)]
     have anti := setoid_val_le_of_coordinate_coarsening G w (y := fun p : V × (A ⊕ C) ↦ y p.1 + k p.2) fun p ↦ .inr ⟨p, rfl, hk p⟩
     have hcb := mul_le_mul_of_nonneg_left hCubeCardinality (sub_nonneg.2 hc)
-    rw [e1, e2] at tell
+    simp [M, integerMatrixDegreeDefect, ← Set.range_comp, ← family_perimeter_eq_semiperimeter] at tell
     unfold val d
     linarith
-  induction hn : (B.filter fun v ↦ ¬ s v ≤ s u).card using Nat.strong_induction_on
-    generalizing u with
-  | _ n ih =>
-    rcases (B.filter fun v ↦ ¬ s v ≤ s u).eq_empty_or_nonempty with hE | hE
-    · have := step u hu (fun _ _ _ _ ↦ trivial) (fun _ _ ↦ ⟨1, trivial⟩) le_top fun v statusFlagWeight ↦
-        .inl (not_not.1 (filter_eq_empty_iff.1 hE statusFlagWeight))
-      rw [bitSupport, Nat.card_eq_one_iff_unique.2
-        ⟨Quotient.subsingleton_iff.2 rfl, ⟨⟦Classical.arbitrary Ω⟧⟩⟩, Nat.cast_one, Real.log_one] at this
-      unfold val d at this
-      linarith
-    obtain ⟨z, hMinimizerMemFilter, hMinimizerCondition⟩ := exists_min_image _ ξ hE
-    obtain ⟨hSelectedIndexMem, hz⟩ := mem_filter.1 hMinimizerMemFilter
-    have hle := (le_total (ξ u) (ξ z)).elim (hxi u hu z hSelectedIndexMem) fun hh ↦
-      absurd (hxi z hSelectedIndexMem u hu hh) hz
-    have hlt : (B.filter fun v ↦ ¬ s v ≤ s z).card < n := hn ▸ card_lt_card
-      ⟨fun v hv ↦ mem_filter.2 ⟨(mem_filter.1 hv).1, fun hh ↦ (mem_filter.1 hv).2 (hh.trans hle)⟩,
-        fun hh ↦ (mem_filter.1 (hh hMinimizerMemFilter)).2 le_rfl⟩
-    have ih2 := ih _ hlt (u := z) hSelectedIndexMem rfl
-    have step := step u hu (hs z) (ht z hSelectedIndexMem) hle fun v hv ↦
-      or_iff_not_imp_left.2 fun hc ↦ hxi z hSelectedIndexMem v hv (hMinimizerCondition v (mem_filter.2 ⟨hv, hc⟩))
-    unfold val d at step
-    linarith
+  have wf := (Set.finite_range ξ).wellFoundedOn (r := (· > ·))
+  induction u using (Set.wellFoundedOn_range.1 wf).induction with
+  | _ u ih =>
+    rcases (B.filter fun v ↦ ξ u < ξ v).eq_empty_or_nonempty with he | he
+    · exact le_trans (le_add_of_nonneg_right (mul_nonneg hd (Real.log_natCast_nonneg _)))
+        (step u hu (τ := ⊤) (fun _ _ _ _ ↦ trivial) (fun _ _ ↦ ⟨1, trivial⟩) le_top
+          fun v hv ↦ .inl (hxi v hv u hu (not_lt.1 (filter_eq_empty_iff.1 he hv))))
+    obtain ⟨z, hz, hmin⟩ := exists_min_image _ ξ he
+    obtain ⟨hb, ht'⟩ := mem_filter.1 hz
+    have key := step u hu (hs z) (ht z hb) (hxi u hu z hb ht'.le) fun v hv ↦
+      (le_or_gt (ξ v) (ξ u)).imp (hxi v hv u hu) fun h ↦ hxi z hb v hv (hmin _ (mem_filter.2 ⟨hv, h⟩))
+    unfold val d at key
+    linarith [ih z ht' hb]
 end TensorChainEstimates
 end
 section
@@ -908,21 +835,6 @@ structure IsAnchoredPositionBox (k : A → EuclideanPlane) (q : A) (ϖ : ℝ) : 
 
 private def hat (k : A → EuclideanPlane) (ϖ : ℝ) : A ⊕ Fin 2 → EuclideanPlane := Sum.elim k ![!₂[-ϖ, -0], !₂[0, -0]]
 
-private def toPlaceEmbedding (ξ : E → ℝ) (L : ℝ) (k : A → EuclideanPlane) (ϖ : ℝ) (p : (Bool ⊕ E) × (A ⊕ Fin 2)) : EuclideanPlane :=
-  tensorChainPositions ξ L p.1 + hat k ϖ p.2
-
-private def encodedInput (q : A) : Bool ⊕ E → (Bool ⊕ E) × (A ⊕ Fin 2)
-  | .inl true => (.inl true, .inl q)
-  | v => (v, .inr 1)
-
-private theorem place_embedding_on_selected_coords (h : IsAnchoredPositionBox k q ϖ) (v : Bool ⊕ E) :
-    toPlaceEmbedding ξ L k ϖ (encodedInput q v) = tensorChainPositions ξ (L + k q 1) v := by
-  rcases v with ((_ | _) | e) <;> ext i <;> fin_cases i <;>
-    simp [toPlaceEmbedding, encodedInput, hat, tensorChainPositions, h.right, add_comm]
-
-private theorem place_embedding_left_anchor : toPlaceEmbedding ξ L k ϖ (.inl false, .inr 0) = !₂[-ϖ, 0] := by
-  simp [toPlaceEmbedding, hat, tensorChainPositions]
-
 open Function in
 /-- Diagonal replication of a tensor chain has a lower bound with source and target support terms and explicit geometric errors. -/
 theorem tensor_chain_replication_lower (h : IsEquivariantTensorChain T ξ Y Γ ρ) (G : Flat) (hk : IsAnchoredPositionBox k q ϖ) (hL : 0 < L) :
@@ -936,8 +848,14 @@ theorem tensor_chain_replication_lower (h : IsEquivariantTensorChain T ξ Y Γ �
   letI := tensorSupportMulAction h
   have hwid : 0 ≤ ϖ := by linarith [(hk.box q).1, hk.right]
   have hq := (hk.box q).2.2
+  have hi (v) : IsSmulInvariantSetoid Γ (projectivePointFiltration T v) :=
+    fun g _ _ hx ↦ congrArg (ρ v g) hx
+  have ht (v) : IsTransitiveModuloSetoid Γ (projectivePointFiltration T v) := by
+    rcases v with s | e
+    exacts [fun x z ↦ h.trans s x.1 z.1 x.2 z.2, fun x z ↦
+      (h.trans false x.1 z.1 x.2 z.2).imp fun _ hg ↦ source_setoid_le_chain_setoid h e hg]
   have hs := replicated_val_le_of_ordered_setoids G (indicatorTensor T) (tensorChainPositions ξ L) (hat k ϖ) (B := {.inl true}ᶜ)
-    (tensor_support_setoid_invariant h) (fun v _ ↦ tensor_support_quotient_transitive h v) (Sum.elim (fun _ ↦ -1) ξ) (by
+    hi (fun v _ ↦ ht v) (Sum.elim (fun _ ↦ -1) ξ) (by
       rintro ((_ | _) | e) hb ((_ | _) | e') hb' hle
       all_goals first | exact le_rfl | exact source_setoid_le_chain_setoid h e' | exact fun x z hx ↦ h.chain _ _ x.2 z.2 e e' hle hx | linarith [(h.range e).1, show ξ e ≤ -1 from hle] | simp at hb hb') (u := .inl false) (by simp)
   have hc := perimeter_add_bottom_pair k (a := -ϖ) (a' := 0) (d := 0)
@@ -946,92 +864,80 @@ theorem tensor_chain_replication_lower (h : IsEquivariantTensorChain T ξ Y Γ �
     rw [hat, hc, ← upper_add_lower_support_integral]; ring
   rw [show hat k ϖ ∘ Sum.inl = k from rfl, e2, ← log_coordinate_support_eq_bit_support] at hs
   let s := projectivePointFiltration T
-  let y := toPlaceEmbedding ξ L k ϖ
-  let S := univ.image (encodedInput (E := E) q)
-  let κ (p : (Bool ⊕ E) × (A ⊕ Fin 2)) := if p ∈ S then s p.1 else ⊤
-  let l : (Bool ⊕ E) × (A ⊕ Fin 2) := (.inl false, .inr 0)
-  let R := univ.image fun a : A ↦ ((.inl true : Bool ⊕ E), (.inl a : A ⊕ Fin 2))
-  have mem (v) : encodedInput q v ∈ S := mem_image_of_mem _ (mem_univ _)
-  have sel (v) : κ (encodedInput q v) = s v := by
-    rw [show κ _ = _ from if_pos (mem v)]
-    rcases v with (_ | _) | e <;> rfl
+  let t := tensorChainPositions ξ (L + k q 1)
+  let b := (!₂[-ϖ, 0] : EuclideanPlane)
+  let z (a : A) := (!₂[0, L + k q 1] : EuclideanPlane) + (k a + -k q)
+  let y := Sum.elim t fun o : Option A ↦ o.elim b z
+  let S := univ.image (Sum.inl : Bool ⊕ E → _ ⊕ Option A)
+  let l := (Sum.inr none : (Bool ⊕ E) ⊕ Option A)
+  let R := univ.image fun a : A ↦ (Sum.inr (some a) : (Bool ⊕ E) ⊕ Option A)
+  let κ := Sum.elim s fun _ : Option A ↦ ⊤
   have hinv (p) : IsSmulInvariantSetoid Γ (κ p) := by
-    unfold κ
-    split
-    exacts [tensor_support_setoid_invariant h _, fun _ _ _ _ ↦ trivial]
-  have hsep (x x') (hx : ∀ p, κ p x x') : x = x' := by
-    apply Subtype.ext
-    funext v
-    exact (show s v x x' from sel v ▸ hx (encodedInput q v))
-  have s0 := (tensor_val_eq_support_setoid_val G (tensorChainPositions ξ (L + k q 1))).trans_le
-    (setoid_val_le_of_coordinate_coarsening G _ (y := y) (κ := κ) fun v ↦ Or.inr ⟨encodedInput q v, place_embedding_on_selected_coords hk v, (sel v).le⟩)
-  have s1 := setoid_refinement_val_lower G y (fun g x ↦ h.inv g x.1) hw hinv hsep
-    (tensor_support_setoid_invariant h (.inl false)) (tensor_support_quotient_transitive h (.inl false)) (S := S) (fun _ hp ↦ if_neg hp) (u := encodedInput q (.inl false))
-    (mem _) (sel _).le {l}
+    cases p
+    exacts [hi _, fun _ _ _ _ ↦ trivial]
+  have sep (x x') (hx : ∀ p, κ p x x') : x = x' :=
+    Subtype.ext (funext fun v ↦ hx (.inl v))
+  have s0 := (tensor_val_eq_support_setoid_val (T := T) G t).trans_le
+    (setoid_val_le_of_coordinate_coarsening G _ (y := y) (κ := κ) fun v ↦ .inr ⟨.inl v, rfl, le_rfl⟩)
+  have s1 := setoid_refinement_val_lower G y (fun g x ↦ h.inv g x.1) hw hinv sep
+    (hi (.inl false)) (ht _) (S := S) (by rintro (_|_) <;> simp [S, κ])
+    (u := .inl (.inl false)) (by simp [S]) le_rfl {l}
   have s2 := setoid_refinement_val_lower G y (fun g x ↦ h.inv g x.1) hw
-    (IsSmulInvariantSetoid.refineSetoids hinv (tensor_support_setoid_invariant h (.inl false)) {l})
-    (fun x x' hx ↦ hsep x x' fun p ↦ refine_setoids_le_original _ _ _ p (hx p))
-    (tensor_support_setoid_invariant h (.inl true)) (tensor_support_quotient_transitive h (.inl true))
-    (S := {l} ∪ S)
-    (fun p hp ↦ by simp [mem_union, not_or] at hp; simp [refineSetoids, κ, hp])
-    (u := encodedInput q (.inl true)) (mem_union_right _ (mem _))
-    ((refine_setoids_le_original ..).trans (sel _).le)
-    R
+    (IsSmulInvariantSetoid.refineSetoids hinv (hi (.inl false)) {l})
+    (fun x x' hx ↦ sep x x' fun p ↦ (hx p).1) (hi (.inl true)) (ht _)
+    (S := {l} ∪ S) (by rintro (_|_) <;> simp [S, κ, l, refineSetoids] <;> grind)
+    (u := .inl (.inl true)) (by simp [S]) inf_le_left R
+  have hH := add_pos_of_pos_of_nonneg hL hq
   have c1 : ϖ / 2 ≤ integerMatrixDegreeDefect y ({l} ∪ S) - integerMatrixDegreeDefect y S := by
-    have hH : 0 ≤ L + k q 1 := by linarith
-    have he := perimeter_insert_diff_eq_triangle (tensorChainPositions ξ (L + k q 1)) (u := .inl false) (v := .inl true) rfl rfl
-      (by rintro ((_ | _) | e) <;> simp [tensorChainPositions, fun e ↦ (h.range e).1, hH]) !₂[-ϖ, 0] (by simp [hwid, hH])
-    rw [spread_right_triangle hH, abs_neg, abs_of_nonneg hwid, neg_sq] at he
-    have h3 : L + k q 1 ≤ √((L + k q 1) ^ 2 + ϖ ^ 2) :=
-      (le_abs_self _).trans (Real.abs_le_sqrt (by nlinarith))
+    have he := perimeter_insert_diff_eq_triangle t (u := .inl false) (v := .inl true) rfl rfl
+      (by rintro ((_ | _) | e) <;> simp [t, tensorChainPositions, fun e ↦ (h.range e).1, hH.le]) !₂[-ϖ, 0] (by simp [hwid, hH.le])
+    rw [spread_right_triangle hH.le, abs_neg, abs_of_nonneg hwid, neg_sq] at he
+    have h3 := Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (a := (L + k q 1)^2) (sq_nonneg ϖ))
     simp [family_perimeter_eq_semiperimeter, Option.range_elim] at he
-    simp [integerMatrixDegreeDefect, y, S, l, Set.image_image, ← Set.range_comp,
-      comp_def, place_embedding_left_anchor, place_embedding_on_selected_coords hk]
+    simp [integerMatrixDegreeDefect, y, S, l, b, ← Set.range_comp, comp_def]
     linarith
   have c2 : upperSupportIntegral k - k q 1 - halfSupportIntegral k * (Y / L) ^ 2 - halfSupportIntegral k * (ϖ / L) ≤
     integerMatrixDegreeDefect y (R ∪ ({l} ∪ S)) - integerMatrixDegreeDefect y ({l} ∪ S) := by
     have hY := h.parameter_nonneg
     have hV := family_perimeter_nonneg k
-    have hH : 0 < L + k q 1 := by linarith
-    set base := update (tensorChainPositions ξ (L + k q 1)) (.inl true) !₂[-ϖ, 0] with hbase
+    set base := update t (.inl true) b with hbase
     have ht := perimeter_translate_union_lower_bound base (fun a ↦ k a + -k q) (δ := halfSupportIntegral k) hH hwid hY (by
-        rintro ((_ | _) | e) <;> simp [hbase, tensorChainPositions, hwid, hY]
+        rintro ((_ | _) | e) <;> simp [hbase, b, t, tensorChainPositions, hwid, hY]
         · linarith
         · constructor <;> linarith [h.range e]) ⟨q, add_neg_cancel _⟩ fun a ↦
       ⟨by simp [(hk.box a).2.1, hk.right], by
         rw [← sub_eq_add_neg, ← dist_eq_norm, family_perimeter_eq_semiperimeter]
         exact dist_le_semiperimeter_of_mem (Set.finite_range k).isBounded ⟨a, rfl⟩ ⟨q, rfl⟩⟩
-    have g1 : halfSupportIntegral k * (Y / (L + k q 1)) ^ 2 ≤ halfSupportIntegral k * (Y / L) ^ 2 := by gcongr; linarith
-    have g2 : halfSupportIntegral k * (ϖ / (L + k q 1)) ≤ halfSupportIntegral k * (ϖ / L) := by gcongr; linarith
     rw [upper_support_integral_translate k (-k q), PiLp.neg_apply] at ht
+    have e : (halfSupportIntegral k * (Y / (L + k q 1)) ^ 2 + halfSupportIntegral k * (ϖ / (L + k q 1))) ≤
+        halfSupportIntegral k * (Y / L) ^ 2 + halfSupportIntegral k * (ϖ / L) := by gcongr <;> linarith
     refine le_trans (by linarith) (sub_le_sub
-      (spread_le_degree_defect_of_range (y' := Sum.elim base fun i ↦ !₂[0, L + k q 1] + (k i + -k q)) fun i ↦ ?_)
+      (show halfSupportIntegral (Sum.elim base z) ≤ integerMatrixDegreeDefect y (R ∪ ({l} ∪ S)) from ?_)
       (degree_defect_le_of_mem_convex_hull (y' := fun o : Option (Bool ⊕ E) ↦ o.elim !₂[0, L + k q 1] base) fun p hp ↦
         subset_convexHull ℝ _ ?_))
-    · rcases i with ((_ | _) | e) | a
-      · exact ⟨_, mem_union_right _ (mem_union_right _ (mem (.inl false))), by simp [y, place_embedding_on_selected_coords hk, hbase]⟩
-      · exact ⟨l, by simp, by simp [y, l, place_embedding_left_anchor, hbase]⟩
-      · exact ⟨_, mem_union_right _ (mem_union_right _ (mem (.inr e))), by simp [y, place_embedding_on_selected_coords hk, hbase]⟩
-      · exact ⟨(.inl true, .inl a), by simp [R], by ext i; fin_cases i <;> simp [y, toPlaceEmbedding, hat, tensorChainPositions, hk.right] <;> ring⟩
+    · rw [family_perimeter_eq_semiperimeter]
+      apply semiperimeter_mono _ (Set.finite_range _ |>.subset (Set.image_subset_range ..)).isBounded
+      rintro _ ⟨i, rfl⟩
+      rcases i with v | a
+      · by_cases hv : v = .inl true
+        · exact ⟨l, by simp, by simp [hbase, hv, y, l]⟩
+        exact ⟨.inl v, by simp [S], by simp [y, hbase, hv]⟩
+      exact ⟨.inr (some a), by simp [R], rfl⟩
     · rcases mem_union.1 hp with hp | hp
-      · rw [mem_singleton.1 hp]; exact ⟨some (.inl true), by simp [y, l, place_embedding_left_anchor, hbase]⟩
-      · obtain ⟨v, -, rfl⟩ := mem_image.1 hp
-        unfold y
-        rw [place_embedding_on_selected_coords hk]
-        by_cases h : v = .inl true
-        · exact ⟨none, by subst h; rfl⟩
-        exact ⟨some v, by simp [hbase, h]⟩
-  rw [← log_coordinate_support_eq_bit_support] at s1 s2
-  refine le_of_add_le_add_right (le_trans (by linarith [mul_le_mul_of_nonneg_right c1 (show 0 ≤ logCoordinateSupport T (.inl false) from Real.log_natCast_nonneg _), mul_le_mul_of_nonneg_right c2 (show 0 ≤ logCoordinateSupport T (.inl true) from Real.log_natCast_nonneg _)]) ((s2.trans (setoid_val_le_of_coordinate_coarsening G _ fun p ↦ .inr ⟨p, rfl,
-    le_refine_setoids_of_le_inf (le_refine_setoids_of_le_inf ?_ fun h' ↦ ?_) fun h' ↦ ?_⟩)).trans (hs.trans (add_le_add ?_ le_rfl))))
-  · unfold κ
-    split
-    · rename_i hp
+      · rw [mem_singleton.1 hp]; exact ⟨some (.inl true), by simp [y, l, hbase]⟩
       obtain ⟨v, -, rfl⟩ := mem_image.1 hp
-      rcases v with (_ | _) | e <;> simp [encodedInput, identityRankArrow, s, source_setoid_le_chain_setoid h]
-    · exact le_top
-  · rw [mem_singleton.1 h']; simp [l, identityRankArrow]
-  · obtain ⟨a, -, rfl⟩ := mem_image.1 h'; exact le_rfl
+      by_cases hv : v = .inl true
+      · exact ⟨none, by subst v; rfl⟩
+      exact ⟨some v, by simp [y, hbase, hv]⟩
+  rw [← log_coordinate_support_eq_bit_support] at s1 s2
+  have hn i : 0 ≤ logCoordinateSupport T (.inl i) := Real.log_natCast_nonneg _
+  refine le_of_add_le_add_right (le_trans (by linarith [mul_le_mul_of_nonneg_right c1 (hn false), mul_le_mul_of_nonneg_right c2 (hn true)]) ((s2.trans (setoid_val_le_of_coordinate_coarsening G _ ?_)).trans (hs.trans (add_le_add ?_ le_rfl))))
+  · rintro (((_|_)|e)|(_|a))
+      <;> [refine .inr ⟨(.inl false, .inr 1), ?_, ?_⟩; refine .inr ⟨(.inl true, .inl q), ?_, ?_⟩; refine .inr ⟨(.inr e, .inr 1), ?_, ?_⟩; refine .inr ⟨(.inl false, .inr 0), ?_, ?_⟩; refine .inr ⟨(.inl true, .inl a), ?_, ?_⟩]
+    all_goals
+      first
+      | solve | simp [κ, l, R, refineSetoids, s, identityRankArrow, source_setoid_le_chain_setoid h]
+      | ext i; fin_cases i <;> simp [t, y, b, z, hat, tensorChainPositions, hk.right] <;> ring
   · rw [replicate_val_eq_support_setoid_val]
     refine setoid_val_le_of_coordinate_coarsening G _ fun ⟨v, i⟩ ↦ ?_
     rcases i with a | i
@@ -1049,8 +955,9 @@ open Classical in
 theorem diagonal_replicate_apply (T : (∀ v, X v) → ℚ) (a0 : A) (z : ∀ p : V × A, X p.1) :
     diagonalReplicateTensor T A z =
       if ∀ v a, z (v, a) = z (v, a0) then T fun v ↦ z (v, a0) else 0 := by
-  rw [diagonalReplicateTensor, sum_eq_single fun v ↦ z (v, a0)]
-  exacts [if_congr ⟨fun h v a ↦ h (v, a), fun h p ↦ h p.1 p.2⟩ rfl rfl, fun x _ hx ↦ if_neg fun h ↦ hx (funext fun v ↦ (h (v, a0)).symm), by simp]
+  rw [diagonalReplicateTensor, Fintype.sum_eq_single fun v ↦ z (v, a0)]
+  · simp [Prod.forall]
+  exact fun x hx ↦ if_neg fun h ↦ hx (funext fun v ↦ (h (v, a0)).symm)
 
 def replicateTensorAlongLabels (h : V × A → P) (T : (∀ v, X v) → ℚ) (x : P → ∀ v, X v) : ℚ :=
   diagonalReplicateTensor T A fun p ↦ x (h p) p.1
@@ -1118,18 +1025,14 @@ theorem flat_val_centered_mean_le_sum (G : Flat) {ι : Type} [Fintype ι] [Nonem
     (o : ι → EuclideanPlane) (centeredMeanPosition : V → EuclideanPlane) (hm : ∀ v, ∑ i, (y i v - o i) = (Fintype.card ι : ℝ) • centeredMeanPosition v) :
     Fintype.card ι * G.val (placeTensor T centeredMeanPosition) ≤ ∑ i, G.val (placeTensor T (y i)) := by
   have hN : (0 : ℝ) < Fintype.card ι := by positivity
-  have hCenteredMeanPositionEq : centeredMeanPosition = ∑ i, (Fintype.card ι : ℝ)⁻¹ • fun v ↦ y i v - o i := by
-    funext v
-    simp only [Finset.sum_apply, Pi.smul_apply, ← smul_sum, hm, smul_smul, inv_mul_cancel₀ hN.ne',
-      one_smul]
-  have ht : ∀ i, G.val (placeTensor T fun v ↦ y i v - o i) = G.val (placeTensor T (y i)) := fun i ↦ by
-    simpa [sub_eq_add_neg] using G.val_translate_eq (placeTensor T (y i)) (-o i)
   have h := (G.convex_on_val_placement T).map_sum_le (t := univ) (w := fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
-    (p := fun i v ↦ y i v - o i) (fun _ _ ↦ inv_nonneg.2 hN.le)
-    (by simp [hN.ne'])
-    fun _ _ ↦ Set.mem_univ _
-  simp only [smul_eq_mul, ← hCenteredMeanPositionEq, ht, ← mul_sum] at h
-  rwa [← div_eq_inv_mul, le_div_iff₀' hN] at h
+    (p := fun i v ↦ y i v - o i) (by intros; positivity) (by simp [hN.ne']) fun _ _ ↦ trivial
+  rw [← le_div_iff₀' hN, div_eq_inv_mul, mul_sum]
+  refine le_trans ?_ (h.trans_eq (sum_congr rfl fun i _ ↦ ?_))
+  · apply le_of_eq
+    congr 2 with v
+    simp [Finset.sum_apply, ← smul_sum, hm, smul_smul, hN.ne']
+  exact congrArg (_ * ·) (G.val_translate_eq (placeTensor T (y i)) (-o i))
 end TensorReplication
 end
 section
@@ -1141,10 +1044,6 @@ variable {V : Type} {X Y : V → Type} [Fintype V] [DecidableEq V] [∀ v, Finty
 section diagonalReplicateTensor
 variable {A : Type} [Fintype A]
 
-private theorem diagonal_replicate_tensor_ne_zero [Nonempty A] {T : (∀ v, X v) → ℚ} (hT : T ≠ 0) :
-    diagonalReplicateTensor T A ≠ 0 :=
-  fun e ↦ replicate_tensor_along_labels_ne_zero Prod.snd hT (funext fun x ↦ congrFun e _)
-
 end diagonalReplicateTensor
 
 theorem HasTensorReplicationSlope.tensorProductLocalFactorization {G : Flat} {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {y : V → EuclideanPlane} {c c' : ℝ}
@@ -1153,9 +1052,12 @@ theorem HasTensorReplicationSlope.tensorProductLocalFactorization {G : Flat} {S 
   intro A _ _ _ k
   rw [show diagonalReplicateTensor (Shukta.tensorProductLocalFactorization S T) A = Shukta.tensorProductLocalFactorization (diagonalReplicateTensor S A) (diagonalReplicateTensor T A) by
       funext z
-      simp only [Shukta.tensorProductLocalFactorization, diagonal_replicate_apply _ (Classical.arbitrary A)]
-      split_ifs <;> first | rfl | (simp only [Prod.ext_iff, forall_and] at *; tauto) | simp,
-    G.mul _ _ _ hS hT, G.mul _ _ _ (diagonal_replicate_tensor_ne_zero hS) (diagonal_replicate_tensor_ne_zero hT)]
+      simp [Shukta.tensorProductLocalFactorization, diagonal_replicate_apply _ (Classical.arbitrary A),
+        ← ite_and, ite_mul, mul_ite]
+      congr 1; grind,
+    G.mul _ _ _ hS hT, G.mul (diagonalReplicateTensor S A) (diagonalReplicateTensor T A) _
+      (fun e ↦ replicate_tensor_along_labels_ne_zero Prod.snd hS (funext fun x ↦ congrFun e _))
+      (fun e ↦ replicate_tensor_along_labels_ne_zero Prod.snd hT (funext fun x ↦ congrFun e _))]
   linarith [h A k, h' A k]
 
 theorem HasTensorReplicationSlope.approx_tensor_pow {G : Flat} {T : (∀ v, X v) → ℚ} {y : V → EuclideanPlane} {c : ℝ} (hT : T ≠ 0)
@@ -1179,10 +1081,7 @@ theorem replication_slope_equality_tensor (G : Flat) {M : Type} [Fintype M] [Dec
   have hi (v : V) (i) : v ∈ D i ↔ idx v = i := by
     cases i with
     | none => simp [D, idx]
-    | some u =>
-      have := mem_compl.1 u.2
-      by_cases h : v ∈ S <;> simp [D, idx, h, Subtype.ext_iff] <;> grind
-  have hn (v : V) (hv : v ∈ S) : idx v = none := dif_pos hv
+    | some u => have := mem_compl.1 u.2; simp [D, idx, Subtype.ext_iff]; grind
   have hD : ∀ i, (D i).Nonempty := fun i ↦ i.rec hS fun _ ↦ singleton_nonempty _
   have hres : SpectralResolution (tensorFamilyProd fun i ↦ equalityTensor (A := M) (D i ×ˢ (univ : Finset A)))
       (diagonalReplicateTensor (equalityTensor (A := M) S) A) := by
@@ -1190,17 +1089,9 @@ theorem replication_slope_equality_tensor (G : Flat) {M : Type} [Fintype M] [Dec
     rw [tensorFamilyProd, diagonal_replicate_apply _ a0]
     simp only [equalityTensor, Fintype.prod_boole, ← ite_and, Prod.forall, mem_product, mem_univ, and_true, hi]
     congr 1
-    refine propext ⟨fun hc ↦ ⟨fun v a ↦ hc _ v a rfl v a0 rfl, fun v hv w hw ↦ by
-      rw [hn v hv, hn w hw]; exact hc none v a0 (hn v hv) w a0 (hn w hw)⟩, ?_⟩
-    rintro ⟨ha, hs⟩ i v a hv w b hw
-    have h1 := ha v a
-    have h2 := ha w b
-    rw [hv] at h1
-    rw [hw] at h2
-    rw [h1, h2]
-    cases i <;> simp [← hi, D] at hv hw
-    · simpa [hn v hv, hn w hw] using hs _ hv _ hw
-    · rw [hv, hw]
+    have he (i) (v w : V) (hv : idx v = i) (hw : idx w = i) : v = w ∨ v ∈ S ∧ w ∈ S := by
+      cases i <;> simp [← hi, D] at hv hw <;> grind
+    grind
   have hp (i) := degree_defect_minkowski_product y k (hD i) univ_nonempty
   unfold integerMatrixDegreeDefect at hp
   have hle := G.transportData hres fun p : V × A ↦ y p.1 + k p.2
@@ -1222,13 +1113,12 @@ theorem HasTensorReplicationSlope.extendFromDenseImage {G : Flat} {S : (∀ v, X
     obtain ⟨a0⟩ := ‹Nonempty A›
     have h' : ∀ z, diagonalReplicateTensor S A (fun p ↦ e p.1 (z p)) = diagonalReplicateTensor T A z := fun z ↦ by
       rw [diagonal_replicate_apply _ a0, diagonal_replicate_apply _ a0, h]
-      congr 1
-      exact propext (forall_congr' fun v ↦ forall_congr' fun _ ↦ (he v).eq_iff)
+      congr 1; grind [Function.Injective]
     refine ⟨IsIntegralRestriction.extendFromDenseImage (fun p ↦ e p.1) (fun p ↦ he p.1) h' fun x hx ⟨v, a⟩ ↦ ?_,
       IsIntegralRestriction.sub' (fun p ↦ e p.1) fun z ↦ (h' z).symm⟩
-    rw [diagonal_replicate_apply _ a0] at hx
-    split_ifs at hx with hc
-    exacts [hc v a ▸ h0 _ hx v, (hx rfl).elim]
+    rw [diagonal_replicate_apply _ a] at hx
+    split_ifs at hx
+    exacts [h0 _ hx v, (hx rfl).elim]
   exact forall₅_congr fun A _ _ _ k ↦ by rw [G.congr hE, G.congr (hA A)]
 
 section chain
@@ -1275,32 +1165,26 @@ private theorem replication_val_quadratic_lower (hD : 0 ≤ D) (hδ : 0 ≤ δ) 
   have hp : 0 ≤ B / L := by unfold B; positivity
   have hch : G.val (placeTensor T (tensorChainPositions ξ L)) + (logCoordinateSupport T (.inl true) - 2 * (B / L)) * k q 1 ≤
       G.val (placeTensor T (tensorChainPositions ξ (L + k q 1))) := by
-    let η := k q 1
-    have heη : 0 ≤ η := heta
-    have hs : 0 < L / 2 + η := by unfold η; linarith
+    set η := k q 1
+    have hs : 0 < L / 2 + η := by positivity
     have hc := (G.convex_on_val_placement T).2 (mem_univ (tensorChainPositions ξ (L / 2)))
-      (mem_univ (tensorChainPositions ξ (L + η))) (div_nonneg (show 0 ≤ η from heta) hs.le)
-      (div_nonneg (by linarith : (0 : ℝ) ≤ L / 2) hs.le) (by field_simp [hs.ne'] <;> ring)
+      (mem_univ (tensorChainPositions ξ (L + η))) (div_nonneg heta hs.le)
+      (div_nonneg (half_pos hl).le hs.le) (by field_simp; ring)
     have hy : (η / (L / 2 + η)) • tensorChainPositions ξ (L / 2) +
         (L / 2 / (L / 2 + η)) • tensorChainPositions ξ (L + η) = tensorChainPositions ξ L := by
       funext v; ext i
-      rcases v with (_ | _) | e <;> fin_cases i <;> simp [tensorChainPositions] <;> field_simp [hs.ne'] <;> ring
+      rcases v with (_ | _) | e <;> fin_cases i <;> simp [tensorChainPositions] <;> field_simp <;> ring
     simp only [hy, smul_eq_mul, div_mul_eq_mul_div, ← add_div, le_div_iff₀ hs] at hc
-    unfold η at hc
     have hu := h.inf_le_convolution_of_add_eq G (L := L / 2) (by linarith)
     refine le_of_mul_le_mul_left ?_ (half_pos hl)
-    have he := div_mul_cancel₀ B hl.ne'
-    nlinarith [hQ false, congrArg (· * k q 1) he]
+    nlinarith [hQ false, congrArg (· * η) (div_mul_cancel₀ B hl.ne')]
   obtain ⟨a, ha⟩ := hUniformPointwiseBound
   obtain ⟨b, hb⟩ := hk.left
   have htl : logCoordinateSupport T (.inl true) - B / L ≤ logCoordinateSupport T (.inl false) := by
-    have hi := tensor_chain_val_upper h G hl
-    have h1 : logCoordinateSupport T (.inl false) * Y ^ 2 / (4 * L) ≤ Q := by
-      rw [div_le_iff₀ (by positivity)]
-      nlinarith [hQ false]
-    refine le_of_mul_le_mul_left ?_ hl
-    rw [mul_sub, mul_div_cancel₀ _ hl.ne']
-    linarith
+    refine sub_le_comm.mp ((le_div_iff₀ hl).2 ?_)
+    have h1 := div_le_iff₀ (show 0 < 4 * L by positivity) |>.2
+      ((hQ false).trans (show Q ≤ Q * (4 * L) by nlinarith))
+    linarith [tensor_chain_val_upper h G hl]
   have hV := family_perimeter_nonneg k
   have hd : ∀ i j n, k i n - k j n ≤ halfSupportIntegral k := fun i j n ↦ by
     rw [family_perimeter_eq_semiperimeter]
@@ -1308,7 +1192,8 @@ private theorem replication_val_quadratic_lower (hD : 0 ≤ D) (hδ : 0 ≤ δ) 
       (dist_le_semiperimeter_of_mem (finite_range k).isBounded ⟨i, rfl⟩ ⟨j, rfl⟩))
   have hAnchorHeightLeSpread : k q 1 ≤ halfSupportIntegral k := by linarith [hd q a 1]
   have hWidthLeSpread : ϖ ≤ halfSupportIntegral k := by linarith [hd q b 0, hk.right]
-  have hwV : lowerSupportIntegral k ≤ halfSupportIntegral k := by linarith [upper_add_lower_support_integral k, y_coord_le_upper_support_integral k q, (hk.box q).2.2]
+  have hwV : lowerSupportIntegral k ≤ halfSupportIntegral k := by
+    linarith [upper_add_lower_support_integral k, y_coord_le_upper_support_integral k q]
   have hY : (Y / L) ^ 2 * logCoordinateSupport T (.inl true) ≤ B / L := by
     rw [div_pow, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hl]
     have hB : Q ≤ B * L := by unfold B; nlinarith
@@ -1330,37 +1215,38 @@ theorem IsEquivariantTensorChain.primeReductionLift (h : IsEquivariantTensorChai
     ReductionLiftData T (tensorChainPositions ξ L) (L * logCoordinateSupport T (.inl true) + integratedChainSupport T ξ - D)
       (logCoordinateSupport T (.inl true) - 4 * (D + δ + Q) / L) := by
   intro G hf A _ _ _ k
-  let y := tensorChainPositions ξ L
+  set y := tensorChainPositions ξ L
+  set D' := diagonalReplicateTensor T A
+  let f (p : A → EuclideanPlane) := fun x : (Bool ⊕ E) × A ↦ y x.1 + p x.2
   let C := logCoordinateSupport T (.inl true) / L
   have hC : 0 ≤ C := div_nonneg (Real.log_natCast_nonneg _) (by linarith)
-  have h0 : G.val (placeTensor (diagonalReplicateTensor T A) fun p ↦ y p.1) ≤ G.val (placeTensor T y) := by
+  have h0 : G.val (placeTensor D' (f 0)) ≤ G.val (placeTensor T y) := by
+    simp only [D', f, Pi.zero_apply, add_zero]
     rw [replicate_val_eq_support_setoid_val, tensor_val_eq_support_setoid_val]
-    exact setoid_val_le_of_coordinate_coarsening G _ fun p ↦ Or.inr ⟨p.1, rfl, le_rfl⟩
+    exact setoid_val_le_of_coordinate_coarsening G _ fun p ↦ .inr ⟨p.1, rfl, le_rfl⟩
   refine le_of_forall_pos_le_add fun ε heps ↦ ?_
   have hpos : 0 < C * halfSupportIntegral k ^ 2 + 1 := by positivity
   obtain ⟨τ, hWeightNonneg, htau1, hScaledErrorLe⟩ : ∃ τ : ℝ, 0 < τ ∧ τ ≤ 1 ∧ τ * (C * halfSupportIntegral k ^ 2 + 1) ≤ ε :=
     ⟨_, lt_min one_pos (div_pos heps hpos), min_le_left _ _, (le_div_iff₀ hpos).1 (min_le_right _ _)⟩
-  have hEncodingRecoversIndex := (G.convex_on_val_placement (diagonalReplicateTensor T A)).2 (mem_univ fun p : (Bool ⊕ E) × A ↦ y p.1)
-    (mem_univ fun p : (Bool ⊕ E) × A ↦ y p.1 + k p.2) (sub_nonneg.2 htau1) hWeightNonneg.le (sub_add_cancel 1 τ)
-  have hy : ((1 - τ) • fun p : (Bool ⊕ E) × A ↦ y p.1) + (τ • fun p : (Bool ⊕ E) × A ↦ y p.1 + k p.2) =
-      fun p ↦ y p.1 + τ • k p.2 := by
-    funext p; simp only [Pi.add_apply, Pi.smul_apply]; module
-  simp only [hy, smul_eq_mul] at hEncodingRecoversIndex
-  let z := fun a ↦ τ • k a
+  let z a := τ • k a
+  have hconv := (G.convex_on_val_placement D').2 (mem_univ (f 0)) (mem_univ (f k))
+    (sub_nonneg.2 htau1) hWeightNonneg.le (sub_add_cancel 1 τ)
+  rw [show (1 - τ) • f 0 + τ • f k = f z by ext; simp [f, z]; ring, smul_eq_mul, smul_eq_mul] at hconv
   obtain ⟨q, hq⟩ := exists_max fun a ↦ z a 0
   obtain ⟨b, hb⟩ := exists_min fun a ↦ z a 0
   obtain ⟨m, hm⟩ := exists_min fun a ↦ z a 1
   have hs := replication_val_quadratic_lower h G hL hPayloadReindexFormula hQ hf hD hδ (k := fun a ↦ z a + !₂[-z q 0, -z m 1]) (q := q)
     (ϖ := z q 0 - z b 0) ⟨fun a ↦ ⟨by simp; linarith [hb a], by simp; linarith [hq a],
       by simp; linarith [hm a]⟩, ⟨b, by simp; ring⟩, by simp⟩ ⟨m, by simp⟩
-  have ht := G.val_translate_eq (placeTensor (diagonalReplicateTensor T A) fun p ↦ tensorChainPositions ξ L p.1 + z p.2) !₂[-z q 0, -z m 1]
-  change G.val (placeTensor (diagonalReplicateTensor T A) fun p ↦ tensorChainPositions ξ L p.1 + z p.2 + _) = _ at ht
+  have ht := G.val_translate_eq (placeTensor D' (f z)) !₂[-z q 0, -z m 1]
+  change G.val (placeTensor D' fun p ↦ y p.1 + z p.2 + _) = _ at ht
   simp only [add_assoc] at ht
   rw [family_perimeter_translate, ht] at hs
   unfold z at hs
   rw [family_perimeter_smul_nonneg k hWeightNonneg.le] at hs
   unfold C at hScaledErrorLe
-  unfold y at h0 hEncodingRecoversIndex
+  change _ ≤ G.val (placeTensor D' (f k)) + ε
+  unfold y D' at *
   nlinarith [mul_le_mul_of_nonneg_left h0 (sub_nonneg.2 htau1)]
 end chain
 end
@@ -1444,22 +1330,6 @@ private theorem gridNodeMap_shift_eq_inr (q : V → Fin m) (v : V) (a : NodeSect
   simp only [gridNodeMap, dif_pos h]
   rw [gridShiftAt_injective v h.choose_spec]
 
-open Classical in
-/-- Evaluates the node projection S.parameterNodeTensor via a section a₀ as an indicator of constancy along fibers of node. -/
-private theorem nodeProj_eq_ite_section {B Z W P : Type} {X : P → Type} [Fintype B] [DecidableEq B]
-    [Fintype Z] [Fintype W] (S : GradedSubspaceFamily B Z W P X) {node : A → B} (a₀ : NodeSections node)
-    (x : ∀ p, projectiveFiberConstruction X (fun _ : A ↦ Z × W) p) :
-    S.parameterNodeTensor node x = if ∀ b a, node a = b → x (.inr a) = x (.inr (a₀ b)) then
-      S (fun b ↦ (x (.inr (a₀ b))).1) (fun b ↦ (x (.inr (a₀ b))).2) fun v ↦ x (.inl v)
-    else 0 := by
-  rw [GradedSubspaceFamily.parameterNodeTensor, ← Fintype.sum_prod_type',
-    Fintype.sum_eq_single ((fun b ↦ (x (.inr (a₀ b))).1), fun b ↦ (x (.inr (a₀ b))).2)]
-  · congr 1
-    exact propext
-      ⟨fun h b a ha ↦ by subst ha; simpa using h a, fun h a ↦ by simpa using h _ a rfl⟩
-  · exact fun _ hz ↦ if_neg fun h ↦ hz (by simp [h, (a₀ _).2])
-
-
 /-- Produces a tensor power ν and binary slice of gridProdTensor achieving flat value at least ν * ((m + 1)^|V| * G.val T - ε). -/
 theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, primaryAlphabet v × Wo v) → ℚ} (h0 : T ≠ 0) (y : V → EuclideanPlane)
     {c : ℝ} (hReplicationSlope : HasTensorReplicationSlope G T y c) {R : ℕ} (hR : 0 < R)
@@ -1468,22 +1338,25 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
       ν * ((m + 1) ^ Fintype.card V * G.val (placeTensor T y) - ε) ≤
         G.val (placeTensor (((gridProdTensor T m R).approx_tensor_pow ν).specializeParameters u θ) fun s => gridPairPos y s.1) := by
   have := Fin.pos_iff_nonempty.1 hR
-  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 h0
-  have hReindexedWeightCondition : gridProdTensor T m R ≠ 0 := fun h ↦ hx₀ <| by
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
+  have hReindexedWeightCondition : gridProdTensor T m R ≠ 0 := fun h ↦ hx <| by
     obtain ⟨t, -, ht⟩ := prod_eq_zero_iff.1 (congr_fun₃ h
-      (fun _ ↦ (fun v ↦ (x₀ v).1, ⟨0, hR⟩)) (fun _ v ↦ (x₀ v).2) fun s ↦ x₀ s.1.2)
+      (fun _ ↦ (fun v ↦ (x v).1, ⟨0, hR⟩)) (fun _ v ↦ (x v).2) fun s ↦ x s.1.2)
     convert ht using 2
     funext v
     split_ifs <;> rfl
   refine exists_tensor_power_slice_ge G hReindexedWeightCondition _ _ (fun A _ _ node pos hn ↦ ?_) hε
   rw [Fintype.card_pi, Nat.cast_prod, Real.log_prod fun v _ ↦
-    Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨(x₀ v).2⟩).ne']
+    Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨(x v).2⟩).ne']
   have hLimitOrBound : 0 ≤ ∑ b, supportSemiperimeter (nodeFiberImage node pos b) :=
     sum_nonneg fun b _ => semiperimeter_nonneg ((Set.toFinite {a | node a = b}).image pos).isBounded
   have : Nonempty (NodeSections node) := ⟨fun b => ⟨_, (hn b).choose_spec⟩⟩
-  have h3 : (m + 1) ^ Fintype.card V * G.val (placeTensor T y) + (∑ q, supportSemiperimeter (nodeFiberImage node pos q)) * c ≤ ∑ t,
-      G.val (placeTensor (diagonalReplicateTensor T (NodeSections node))
-        (Sum.elim (fun s => gridPairPos y s.1) pos ∘ gridNodeMap node t)) := by
+  let Y := Sum.elim (fun s : GridBoundaryIndex V m ↦ gridPairPos y s.1) pos
+  let D := diagonalReplicateTensor T (NodeSections node)
+  let p t := Y ∘ gridNodeMap node t
+  refine le_trans (b := (∑ t, G.val (placeTensor D (p t))) +
+    (∑ q, supportSemiperimeter (nodeFiberImage node pos q)) * Real.log R) ?_ ?_
+  ·
     set N : ℝ := (m + 1) ^ Fintype.card V
     have hN : 0 < N := by positivity
     set P : EuclideanPlane := ∑ q : V → Fin m, ∑ u, ((q u : ℕ) + 1 : ℝ) • y u with hP
@@ -1492,14 +1365,13 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
         N⁻¹ * ∑ q, supportSemiperimeter (nodeFiberImage node pos q) := by
       simp_rw [smul_sub, sub_eq_add_neg]
       rw [family_perimeter_translate, family_perimeter_smul_nonneg _ (inv_nonneg.2 hN.le), spread_of_section_position_sums hn]
-    have hc : (Fintype.card (V → Fin (m + 1)) : ℝ) = N := by simp [N]
-    have h2 := flat_val_centered_mean_le_sum G (diagonalReplicateTensor T (NodeSections node))
-      (fun t => Sum.elim (fun s : GridBoundaryIndex V m => gridPairPos y s.1) pos ∘ gridNodeMap node t)
+    have hcard : (Fintype.card (V → Fin (m + 1)) : ℝ) = N := by simp [N]
+    have h2 := flat_val_centered_mean_le_sum G D p
       (fun t => ∑ u, ((t u : ℕ) : ℝ) • y u) (fun p => y p.1 + N⁻¹ • (∑ q, pos (p.2 q) - P))
-      fun p => by
-        have e : ∑ t, (Sum.elim (fun s : GridBoundaryIndex V m => gridPairPos y s.1) pos (gridNodeMap node t p) -
-            gridPairPos y (t, p.1)) = ∑ q, pos (p.2 q) - ∑ q : V → Fin m, ∑ u, ((q u : ℕ) + 1 : ℝ) • y u := by
-          obtain ⟨v, a⟩ := p
+      fun v' => by
+        have e : ∑ t, (p t v' - gridPairPos y (t, v'.1)) = ∑ q, pos (v'.2 q) - P := by
+          unfold p Y P
+          obtain ⟨v, a⟩ := v'
           rw [← sum_sub_distrib]
           refine (Fintype.sum_of_injective _ (gridShiftAt_injective v) _ _ (fun t ht => ?_) fun q => ?_).symm
           · simp [gridNodeMap, fun q => mt (⟨q, ·⟩) ht]
@@ -1507,82 +1379,76 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
               ((q u : ℕ) + 1 : ℝ) • y u - if u = v then y u else 0 := by
             by_cases hu : u = v <;> simp [gridShiftAt, hu, add_smul]
           simp [gridNodeMap_shift_eq_inr, gridPairPos, e, sum_sub_distrib]
-        simp only [Function.comp, gridPairPos, sub_add_eq_sub_sub, sum_sub_distrib, sum_const,
-          card_univ, ← Nat.cast_smul_eq_nsmul ℝ, hc] at e ⊢
+        simp only [p, Y, Function.comp, gridPairPos, sub_add_eq_sub_sub, sum_sub_distrib, sum_const,
+          card_univ, ← Nat.cast_smul_eq_nsmul ℝ, hcard] at e ⊢
         rw [smul_add, smul_smul, mul_inv_cancel₀ hN.ne', one_smul, hP, ← e]
         abel
     rw [hk] at h1
     have h3 := mul_le_mul_of_nonneg_left h1 hN.le
     rw [mul_add, mul_left_comm, mul_inv_cancel_left₀ hN.ne'] at h3
-    rw [hc] at h2
-    linarith
-  have h4 : ∑ t, G.val (placeTensor (diagonalReplicateTensor T (NodeSections node)) (Sum.elim (fun s => gridPairPos y s.1) pos ∘ gridNodeMap node t)) +
-      (∑ q, supportSemiperimeter (nodeFiberImage node pos q)) * Real.log R ≤
-        G.val (placeTensor ((gridProdTensor T m R).parameterNodeTensor node) (Sum.elim (fun s => gridPairPos y s.1) pos)) := by
-    have h1 t := replicate_tensor_along_labels_ne_zero (gridNodeMap node t) h0
+    rw [hcard] at h2
+    linarith [mul_le_mul_of_nonneg_left hc hLimitOrBound]
+  · have h1 t := replicate_tensor_along_labels_ne_zero (gridNodeMap node t) h0
     have h2 q :
         equalityTensor (V := GridBoundaryIndex V m ⊕ A) (A := Fin R) (({a | node a = q} : Finset A).map .inr) ≠ 0 :=
       equality_tensor_ne_zero _
-    refine le_trans ?_ (G.mono _ _ _ ?_ (tensor_mul_ne_zero (tensor_family_prod_ne_zero h1) (tensor_family_prod_ne_zero h2)))
-    · rw [G.mul _ _ _ (tensor_family_prod_ne_zero h1) (tensor_family_prod_ne_zero h2), G.tensorFamilyProd _ h1, G.tensorFamilyProd _ h2, sum_mul]
+    have hf := tensor_family_prod_ne_zero h1
+    have he := tensor_family_prod_ne_zero h2
+    refine le_trans ?_ (G.mono _ _ _ ?_ (tensor_mul_ne_zero hf he))
+    · rw [G.mul _ _ _ hf he, G.tensorFamilyProd _ h1, G.tensorFamilyProd _ h2, sum_mul]
       exact add_le_add (sum_le_sum fun t _ => diagonal_val_le_label_replication G.toTensorValuation _ T _)
         (sum_congr rfl fun q _ => by
           rw [G.val_equality_tensor_finset, ConvexTensorSlotEstimates.flat_growth_eq_image_semiperimeter, Fintype.card_fin]
           congr 2 with p
           simp [nodeFiberImage]).le
-    obtain ⟨a₀⟩ := this
-    have ha₀ b : node (a₀ b : A) = b := (a₀ b).2
-    refine SpectralResolution.sub' (fun
-      | .inl s => fun x => x.1 s.1.1 s.1.2
-      | .inr a => fun x => ((fun v => (x.1 (gridShiftAt (node a) v) v).1, x.2 (node a)),
-          fun v => (x.1 (gridShiftAt (node a) v) v).2)) fun x => ?_
-    rw [nodeProj_eq_ite_section _ a₀]
-    simp only [tensorProductLocalFactorization, tensorFamilyProd]
-    split_ifs with hP
-    · refine Eq.trans ?_ (mul_one _)
-      congr 1
-      · simp only [gridProdTensor]
-        refine prod_congr rfl fun t _ => ?_
-        rw [replicateTensorAlongLabels, diagonal_replicate_apply T a₀, if_pos]
-        · congr 1
-          funext v
-          by_cases h : ∃ q, gridShiftAt q v = t
-          · rw [gridNodeMap, dif_pos h, dif_pos h]
-            simp [ha₀, h.choose_spec]
-          · rw [gridNodeMap, dif_neg h, dif_neg h]
-        · intro v a
-          by_cases h : ∃ q, gridShiftAt q v = t
-          · obtain ⟨q, rfl⟩ := h
-            have := hP q (a q) (a q).2
-            simp only [Prod.mk.injEq, funext_iff, gridNodeMap_shift_eq_inr, (a q).2, ha₀] at this ⊢
-            exact Prod.ext (this.1.1 v) (this.2 v)
-          · simp [gridNodeMap, dif_neg h]
-      · refine prod_eq_one fun q _ => ?_
-        rw [equalityTensor, if_pos]
-        simp only [mem_map, mem_filter, mem_univ, true_and,
-          Function.Embedding.inr_apply]
-        rintro _ ⟨a, rfl, rfl⟩ _ ⟨a', ha', rfl⟩
-        have h1 := hP _ a rfl
-        have h2 := hP _ a' ha'
-        simp only [Prod.mk.injEq, ha₀, ha'] at h1 h2
-        rw [h1.1.2, h2.1.2]
-    ·
-      push_neg at hP
-      obtain ⟨_, a, rfl, hSideCondition⟩ := hP
-      by_cases statusFlagWeight : ∀ v, (x (.inr a)).1 (gridShiftAt (node a) v) v =
-        (x (.inr (a₀ (node a)))).1 (gridShiftAt (node a) v) v
-      · refine mul_eq_zero_of_right _ (prod_eq_zero (mem_univ (node a)) ?_)
-        rw [equalityTensor, if_neg]
-        intro h
-        have hl := h (.inr a) (by simp) (.inr (a₀ (node a))) (by simp [ha₀])
-        exact hSideCondition (by simp [ha₀, statusFlagWeight, hl])
-      · push_neg at statusFlagWeight
-        obtain ⟨v, statusFlagWeight⟩ := statusFlagWeight
-        refine mul_eq_zero_of_left (prod_eq_zero (mem_univ (gridShiftAt (node a) v)) ?_) _
-        rw [replicateTensorAlongLabels, diagonal_replicate_apply T a₀, if_neg]
-        intro h
-        exact statusFlagWeight (by simpa [gridNodeMap_shift_eq_inr] using h v (Function.update a₀ (node a) ⟨a, rfl⟩))
-  linarith [mul_le_mul_of_nonneg_left hc hLimitOrBound]
+    obtain ⟨a0⟩ := this
+    have ha0 b : node (a0 b : A) = b := (a0 b).2
+    let read (a : A) (x : ((V → Fin (m+1)) → ∀ v, primaryAlphabet v × Wo v) × ((V → Fin m) → Fin R)) :=
+      ((fun v => (x.1 (gridShiftAt (node a) v) v).1, x.2 (node a)),
+        fun v => (x.1 (gridShiftAt (node a) v) v).2)
+    refine .sub' (Sum.rec (fun s x => x.1 s.1.1 s.1.2) read) fun x => ?_
+    let v b := read (a0 b) (x (.inr (a0 b)))
+    rw [GradedSubspaceFamily.parameterNodeTensor, ← Fintype.sum_prod_type',
+      Fintype.sum_eq_single ((fun b ↦ (v b).1), fun b ↦ (v b).2)]
+    swap
+    · exact fun _ hz ↦ if_neg fun h ↦ hz (by simp [v, h, ha0])
+    simp only [tensorProductLocalFactorization, tensorFamilyProd, replicateTensorAlongLabels,
+      diagonal_replicate_apply T a0, equalityTensor, Fintype.prod_ite_zero, prod_const_one,
+      mul_ite, mul_one, mul_zero, ← ite_and, v, read, ha0]
+    congr 1
+    · apply propext
+      constructor
+      · rintro ⟨he, hd⟩ a
+        have hv v := hd (gridShiftAt (node a) v) v (Function.update a0 (node a) ⟨a, rfl⟩)
+        simp only [gridNodeMap_shift_eq_inr, Function.update_self] at hv
+        have hl := he (node a) (.inr a) (by simp) (.inr (a0 (node a))) (by simp [ha0])
+        simp [hv, hl, ha0]
+      intro h
+      constructor
+      swap
+      · intro t v a
+        by_cases ht : ∃ q, gridShiftAt q v = t
+        · obtain ⟨q, rfl⟩ := ht
+          have hh := h (a q)
+          generalize hg : node (a q) = p at hh
+          obtain rfl := hg.symm.trans (a q).2
+          simp only [Prod.mk.injEq, funext_iff, gridNodeMap_shift_eq_inr, ha0] at hh ⊢
+          exact Prod.ext (hh.1.1 v) (hh.2 v)
+        simp [gridNodeMap, ht]
+      simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.inr_apply]
+      rintro q _ ⟨a, rfl, rfl⟩ _ ⟨b, hb, rfl⟩
+      have ha := h a
+      have hc := h b
+      simp only [Prod.mk.injEq, ha0] at ha hc
+      rw [ha.1.2, ← hb, hc.1.2, hb]
+    unfold gridProdTensor
+    refine prod_congr rfl fun t _ ↦ ?_
+    congr 1
+    funext v
+    unfold gridNodeMap
+    split_ifs with h
+    · simp [h.choose_spec]
+    rfl
 
 end GridNodeProjection
 end
