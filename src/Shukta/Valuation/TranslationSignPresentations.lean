@@ -286,7 +286,7 @@ end HasSeparationRankBound
 open W (F)
 /-- Bounds the separation rank across a Boolean partition of the input coordinates by a power of two. -/
 def HasSplitLogRankBound {Λ : Type} (sd : Λ → Bool) (b : ℝ) (T : (Λ → F) → ValuationLaurentAlgebra) : Prop :=
-  HasSeparationRankBound (2 ^ b) fun x y : Λ → F => T fun j => cond (sd j) y x j
+  HasSeparationRankBound (2 ^ b) fun x y : Λ → F ↦ T fun j ↦ cond (sd j) y x j
 namespace HasSplitLogRankBound
 variable {Λ Λ' J : Type} {sd : Λ → Bool} {b b' : ℝ} {T T' : (Λ → F) → ValuationLaurentAlgebra}
 lemma mono (h : HasSplitLogRankBound sd b T) (e : b ≤ b') : HasSplitLogRankBound sd b' T :=
@@ -301,7 +301,7 @@ lemma subtractProfiles {reindexedSide : Λ' → Bool} (h : HasSplitLogRankBound 
   (HasSeparationRankBound.comp h g g).congr fun x y ↦ congrArg T <| funext fun i ↦ by
     aesop
 lemma reindexSubspace {reindexedSide : Λ' → Bool} (h : HasSplitLogRankBound sd b T) (r : Λ → Λ') (e : ∀ i, reindexedSide (r i) = sd i) :
-    HasSplitLogRankBound reindexedSide b fun x => T fun i => x (r i) :=
+    HasSplitLogRankBound reindexedSide b fun x ↦ T fun i ↦ x (r i) :=
   h.subtractProfiles (fun x i ↦ x (r i)) fun i _ _ hxy ↦ hxy _ (e i)
 lemma localExpansion (p : Bool) (h : ∀ x y, (∀ j, sd j = p → x j = y j) → T x = T y) : HasSplitLogRankBound sd 0 T := by
   refine ⟨Unit, inferInstance, fun _ x ↦ cond p 1 (T x), fun _ y ↦ cond p (T y) 1, by simp, ?_⟩
@@ -552,7 +552,7 @@ def HasValuationStepComparison (IsBiorthogonalPair : Frame) (h i k c : ℕ) {Z T
   ∀ (extendedSamples rightSampleType : Type) [Fintype extendedSamples] [Fintype rightSampleType] (n : ℝ) (L : extendedSamples → rightSampleType → Z → T → T → ValuationLaurentAlgebra), HasContractionKernelBounds IsBiorthogonalPair.D i c n L
       →
     IsReductionCompatible IsBiorthogonalPair.s h k (k * IsBiorthogonalPair.ρ h (i + k) * n * card T / 2 ^ IsBiorthogonalPair.Δ)
-      (fun xl rightSample => pairCompatibility IsBiorthogonalPair.H i (contractValuationKernel L Φ xl rightSample)) fun xl rightSample => pairCompatibility IsBiorthogonalPair.H (i + k) (contractValuationKernel L Φ' xl rightSample)
+      (fun xl rightSample ↦ pairCompatibility IsBiorthogonalPair.H i (contractValuationKernel L Φ xl rightSample)) fun xl rightSample ↦ pairCompatibility IsBiorthogonalPair.H (i + k) (contractValuationKernel L Φ' xl rightSample)
 
 namespace HasValuationStepComparison
 variable {IsBiorthogonalPair : Frame} {h i k k' c c' : ℕ} {Z Z' T T' : Type} [Fintype Z] [Fintype Z'] [Fintype T]
@@ -610,8 +610,8 @@ lemma step_comparison_of_split_truncation {Y U : Type} [Fintype Y] [Fintype U] {
     (hL : ∀ z a b y, HasValuationSupportIn 0 i (L z a b y)) (hn : ∀ z a b, ∑ y, radialNorm IsBiorthogonalPair.D (L z a b y) ≤ 2 ^ m)
     (hg : ∀ z a b y u, IsValuationIndicatorSplit IsBiorthogonalPair.D i p (I z a b y u) (g z a b y u)) (hU : card U ≤ u)
     (hc : c + m + u * (p.m + 2) + IsBiorthogonalPair.s ≤ h') (hp : p.IsAdmissiblePartitionPair h' u σ) :
-    HasValuationStepComparison IsBiorthogonalPair h i 1 c (fun z a b => ∑ y, L z a b y * ∏ u, unitStep (I z a b y u))
-      fun z a b => ∑ y, L z a b y * ∑ st : U → ValuationSplitState, unitStep (HasBoundedSplitStateCounts σ st) * ∏ u, g z a b y u (st u) := by
+    HasValuationStepComparison IsBiorthogonalPair h i 1 c (fun z a b ↦ ∑ y, L z a b y * ∏ u, unitStep (I z a b y u))
+      fun z a b ↦ ∑ y, L z a b y * ∑ st : U → ValuationSplitState, unitStep (HasBoundedSplitStateCounts σ st) * ∏ u, g z a b y u (st u) := by
   intro _ _ _ _ n E l
   have := l.left.entropyProfile_nonneg
   refine .low_rank_comparison_of_close (by unfold Frame.ρ
@@ -630,8 +630,8 @@ lemma drop {m : ℕ} {leftRankCorrection rightRankCorrection : Z → T → T →
     (e : ∀ z a b, Φ z a b = Φ' z a b + leftRankCorrection z a b + rightRankCorrection z a b)
     (he : ∀ z a b, HasValuationSupportIn 0 i (Φ' z a b) ∧ HasValuationSupportIn 0 i (leftRankCorrection z a b) ∧ HasValuationSupportIn 0 i (rightRankCorrection z a b))
     (hn : ∀ z a b, radialNorm IsBiorthogonalPair.D (leftRankCorrection z a b) ≤ 2 ^ m ∧ radialNorm IsBiorthogonalPair.D (rightRankCorrection z a b) ≤ 2 ^ m) (hc : c + m ≤ h)
-    (hl : HasSeparationRankBound (card T / 2 ^ IsBiorthogonalPair.Δ) fun a (q : Z × T) => leftRankCorrection q.1 a q.2)
-    (hr : HasSeparationRankBound (card T / 2 ^ IsBiorthogonalPair.Δ) fun (q : Z × T) b => rightRankCorrection q.1 q.2 b) : HasValuationStepComparison IsBiorthogonalPair h i 1 c Φ Φ' := by
+    (hl : HasSeparationRankBound (card T / 2 ^ IsBiorthogonalPair.Δ) fun a (q : Z × T) ↦ leftRankCorrection q.1 a q.2)
+    (hr : HasSeparationRankBound (card T / 2 ^ IsBiorthogonalPair.Δ) fun (q : Z × T) b ↦ rightRankCorrection q.1 q.2 b) : HasValuationStepComparison IsBiorthogonalPair h i 1 c Φ Φ' := by
   intro _ _ _ _ n L l
   have B {K r} (w : HasSeparationRankBound r (contractValuationKernel L K)) s v :=
     let S := l.valuation_support_contraction le_rfl s
@@ -669,8 +669,8 @@ lemma densitySubgraph {A : Type} [Fintype A] {m : ℕ} (H : HasValuationStepComp
     ValuationLaurentAlgebra)
     (r : Z' → T' → T' → A → Z) (he : ∀ z a b y, HasValuationSupportIn 0 i (M z a b y))
     (hn : ∀ z a b, ∑ y, radialNorm IsBiorthogonalPair.D (M z a b y) ≤ 2 ^ m) :
-    HasValuationStepComparison IsBiorthogonalPair h i k c (fun z (a b : T' × T) => ∑ y, M z a.1 b.1 y * Φ (r z a.1 b.1 y) a.2 b.2)
-      fun z a b => ∑ y, M z a.1 b.1 y * Φ' (r z a.1 b.1 y) a.2 b.2 := by
+    HasValuationStepComparison IsBiorthogonalPair h i k c (fun z (a b : T' × T) ↦ ∑ y, M z a.1 b.1 y * Φ (r z a.1 b.1 y) a.2 b.2)
+      fun z a b ↦ ∑ y, M z a.1 b.1 y * Φ' (r z a.1 b.1 y) a.2 b.2 := by
   intro _ _ _ _ n L l
   let f {V} : (V × Z × T) × Z' × T' × A → _ :=
     fun ⟨⟨y, _, b⟩, w, u, _⟩ ↦ (y, w, u, b)
@@ -713,7 +713,7 @@ lemma densitySubgraph {A : Type} [Fintype A] {m : ℕ} (H : HasValuationStepComp
   exact sum_comm
 
 lemma step_comparison_reindex_equiv (H : HasValuationStepComparison IsBiorthogonalPair h i k c Φ Φ') (e : T' ≃ T) :
-    HasValuationStepComparison IsBiorthogonalPair h i k c (fun z a b => Φ z (e a) (e b)) fun z a b => Φ' z (e a) (e b) := by
+    HasValuationStepComparison IsBiorthogonalPair h i k c (fun z a b ↦ Φ z (e a) (e b)) fun z a b ↦ Φ' z (e a) (e b) := by
   intro X Y _ _ n L l
   rw [Fintype.card_congr e]
   refine (H X Y n (fun x y z a b ↦ L x y z (e.symm a) (e.symm b))
@@ -744,8 +744,8 @@ theorem path_contraction_comparison_of_steps {IsBiorthogonalPair : Frame} {Γ Bu
     (standardTripleLabels : ∀ j z a b, radialNorm IsBiorthogonalPair.D (FourCycleExtendedLabel j z a b) ≤ 2 ^ m) (hReplacementTransitionNorm : ∀ j z a b, radialNorm IsBiorthogonalPair.D (replacementTransitionKernel j z a b) ≤ 2 ^ m)
     (hΓ : card Γ ≤ 2 ^ g) (hS : card BucketPayloadArray ≤ 2 ^ g) (hc : (B + 2) * (g + m) ≤ c) :
     IsReductionCompatible IsBiorthogonalPair.s h (B * k) (B * k * IsBiorthogonalPair.ρ h (i + B * k) * card Γ * card BucketPayloadArray / 2 ^ IsBiorthogonalPair.Δ)
-      (fun xl rightSample => pairCompatibility IsBiorthogonalPair.H i (projectiveLineSubspace e Ll Lr FourCycleExtendedLabel xl rightSample))
-      fun xl rightSample => pairCompatibility IsBiorthogonalPair.H (i + B * k) (projectiveLineSubspace e Ll Lr replacementTransitionKernel xl rightSample) := by
+      (fun xl rightSample ↦ pairCompatibility IsBiorthogonalPair.H i (projectiveLineSubspace e Ll Lr FourCycleExtendedLabel xl rightSample))
+      fun xl rightSample ↦ pairCompatibility IsBiorthogonalPair.H (i + B * k) (projectiveLineSubspace e Ll Lr replacementTransitionKernel xl rightSample) := by
   let shiftedMeet (e : BucketPayloadArray ≃ O × T) (C : Γ × O × O → T → T → ValuationLaurentAlgebra) γ s t :=
     C (γ, (e s).1, (e t).1) (e s).2 (e t).2
   have f (K : _ → _) x y :=
@@ -863,8 +863,8 @@ theorem add_degree_step (H : HasTruncatedValuationExpansion p k f indexedStep V)
     (hU : card U ≤ u) (hc : p.c + p.Q * m + p.Q * u * (t.m + 2) + p.IsBiorthogonalPair.s ≤ p.h) (ht : t.IsAdmissiblePartitionPair p.h
         (p.Q * u) p.σ) :
     HasTruncatedValuationExpansion p (k + 1) (R := R ⊕ U × (Bool ⊕ B)) f
-      (Sum.elim indexedStep fun r => r.2.elim (fun c => some (p.i₀ + k, c)) fun _ => none)
-      fun ω x => ∑ a, M (fun r => ω (.inl r)) x a * ∏ u, g' (fun r => ω (.inl r)) x a u fun b => ω
+      (Sum.elim indexedStep fun r ↦ r.2.elim (fun c ↦ some (p.i₀ + k, c)) fun _ ↦ none)
+      fun ω x ↦ ∑ a, M (fun r ↦ ω (.inl r)) x a * ∏ u, g' (fun r ↦ ω (.inl r)) x a u fun b ↦ ω
           (.inr (u, b)) := by
   refine ⟨?_, fun Q _ hQ L hL hN ↦ ?_⟩
   · rintro (r | ⟨u, c | b⟩) j e <;> simp at e
@@ -919,8 +919,8 @@ theorem rw (H : HasTruncatedValuationExpansion p k f indexedStep V) {Z T Y Q : T
     (hQ : card Q ≤ p.Q) (M : Z → T → T → Y → ValuationLaurentAlgebra) (r : Z → T → T → Y → Q → X)
     (he : ∀ z a b y, HasValuationSupportIn 0 p.i₀ (M z a b y)) (hn : ∀ z a b, ∑ y, radialNorm p.IsBiorthogonalPair.D (M z a b y) ≤ 2 ^ m) (hc
         : c + m ≤ p.c) :
-    HasValuationStepComparison p.IsBiorthogonalPair h p.i₀ k c (fun z a b => ∑ y, M z a b y * ∏ q, f (r z a b y q))
-      fun z a b => ∑ y, M z a b y * ∑ κ : Q → R → F, unitStep (∀ j, ∑ q, comparisonMap indexedStep (κ q) j ≤ p.σ) *
+    HasValuationStepComparison p.IsBiorthogonalPair h p.i₀ k c (fun z a b ↦ ∑ y, M z a b y * ∏ q, f (r z a b y q))
+      fun z a b ↦ ∑ y, M z a b y * ∑ κ : Q → R → F, unitStep (∀ j, ∑ q, comparisonMap indexedStep (κ q) j ≤ p.σ) *
         ∏ q, V (κ q) (r z a b y q) := by
   intro _ _ _ _ n E l
   have := l.left.entropyProfile_nonneg
@@ -951,8 +951,8 @@ variable {X BatchIndex : Type} {J z : ℕ}
 def DigitBlock.clippedFractionalDigit (B : DigitBlock X J z) (lo hi : ℕ) (c : Fin 3) (k : Fin (z + 1)) (x : X) : SignType × ℤ :=
   ![(B.dg false k x, (lo : ℤ) - k.1), (B.dg true k x, -((hi : ℤ) + k.1)), (-B.dg false k x, (lo : ℤ) - k.1)] c
 def DigitBlock.term (B : DigitBlock X J z) (lo hi i : ℕ) (I : X → Prop) (x : X) : IndicatorTermIndex J z → ValuationLaurentAlgebra :=
-  Sum.elim (fun j => (B.t j x : ValuationLaurentAlgebra) * mono i (1, -B.h j)) fun o =>
-    o.elim (unitStep (I x)) fun d => mono i (B.clippedFractionalDigit lo hi d.1 d.2 x)
+  Sum.elim (fun j ↦ (B.t j x : ValuationLaurentAlgebra) * mono i (1, -B.h j)) fun o ↦
+    o.elim (unitStep (I x)) fun d ↦ mono i (B.clippedFractionalDigit lo hi d.1 d.2 x)
 def DigitBlock.Spec (B : DigitBlock X J z) (lo hi acc : ℕ) (I : X → Prop) : Prop :=
   (∀ j, -(lo : ℤ) ≤ B.h j ∧ B.h j < hi) ∧ ∀ x, (unitStep (I x) : ℚ) = ∑ j, (2 : ℚ) ^ B.h j * B.t j x +
       ∑ k, ((B.dg false k x : ℤ) : ℚ) * 2 ^ ((k.1 : ℤ) - lo) + ∑ k, ((B.dg true k x : ℤ) : ℚ) * 2 ^ (hi + k.1) ∧
@@ -996,6 +996,7 @@ private def DigitBlock.lowerDigitContribution (B : DigitBlock X J z) (lo : ℕ) 
 
 variable [Fintype BatchIndex] {κ : ℕ}
 
+open DigitBlock in
 /-- Regroups the product expansion by the Boolean mask indicating which factors choose a low-digit term. -/
 private lemma sum_by_low_digit_support (h : B.Spec lo hi acc I) (x : BatchIndex → X) (w : ℕ → Prop)
     {L : IndicatorTermIndex J z → Prop} (e : L = IsLowDigitTailTerm ∨ L = IsMainExpansionTerm) :
@@ -1007,10 +1008,10 @@ private lemma sum_by_low_digit_support (h : B.Spec lo hi acc I) (x : BatchIndex 
       ∑ s, unitStep (v = decide ((∃ k, s = .inr (some (0, k))))) * (unitStep (L s) * ev (B.term lo hi i I x s)) =
         cond v (B.lowerDigitContribution lo x) (unitStep (I x) - B.lowerDigitContribution lo x) := by
     have E := (h.2 x).1
-    simp [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_three, DigitBlock.term, DigitBlock.clippedFractionalDigit,
+    simp [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_three, term, clippedFractionalDigit,
       eval_valuation_mul, eval_valuation_prop_indicator, evaluation_images_monotone, eval_valuation_int_cast, -zpow_neg]
     rcases e with rfl | rfl <;> cases v <;> simp [IsLowDigitTailTerm, IsMainExpansionTerm,
-      DigitBlock.lowerDigitContribution, unitStep, mul_comm, ← zpow_natCast] at E ⊢ <;> linarith
+      lowerDigitContribution, unitStep, mul_comm, ← zpow_natCast] at E ⊢ <;> linarith
   simp_rw [← key, Fintype.prod_sum, mul_sum]
   rw [sum_comm]
   simp_rw [prod_mul_distrib, prod_prop_indicator, ← funext_iff, mul_left_comm _ (unitStep (_ = _)), sum_indicator_eq_right_apply, ← mul_assoc, prop_indicator_mul]
@@ -1930,8 +1931,8 @@ lemma sumCopyFamily [Fintype κ] (time_ge_ten_pow_eight : 10 ^ 8 ≤ T) {f : I �
   grind
   all_goals
     simp [Q, U, Y, show card R = 24 from rfl]
-    have h i := Nat.mul_le_mul_left (x * T ^ i) time_ge_ten_pow_eight
-    have t i := Nat.mul_le_mul_left (T ^ i) h1
+    have h i := mul_le_mul_left (x * T ^ i) time_ge_ten_pow_eight
+    have t i := mul_le_mul_left (T ^ i) h1
     nlinarith [h 0, h 1, h 2, h 3, t 0, t 1, t 2, t 3]
 lemma gradeScalarEndomorphism [Fintype κ] (time_ge_ten_pow_eight : 10 ^ 8 ≤ T) {μ : Type} [Fintype μ]
     {Φ : I → (BinaryCube T → ι ⊕ κ → F) → ValuationLaurentAlgebra} (H : HasProgrammedValuationFamily s α Φ)
@@ -1990,7 +1991,7 @@ lemma shiftedReference.commonRefinement {ν' : (R → F) → α} (h : shiftedRef
   let ⟨I, _, μ, dec, h1, h2, h3⟩ := h
   let ⟨I', _, μ', dec', h1', h2', h3'⟩ := h'
   ⟨I ⊕ I', inferInstance, fun ω ↦ elim (μ ω) $ μ' ω,
-    fun b ↦ (dec $ b ∘ inl, dec' $ b ∘ inr), by simpa [pow_add] using Nat.mul_le_mul h1 h1', fun ω ↦ Prod.ext (h2 ω) $ h2' ω, valuation_presentation_congr (presentation_and_indicator (valuation_presentation_reindex h3 $ Sum.map id inl) $ valuation_presentation_reindex h3' $ Sum.map id inr)
+    fun b ↦ (dec $ b ∘ inl, dec' $ b ∘ inr), by simpa [pow_add] using mul_le_mul h1 h1', fun ω ↦ Prod.ext (h2 ω) $ h2' ω, valuation_presentation_congr (presentation_and_indicator (valuation_presentation_reindex h3 $ Sum.map id inl) $ valuation_presentation_reindex h3' $ Sum.map id inr)
       $ by simp [funext_iff, Sum.forall]⟩
 variable {z : ℕ} [hz : Fact (2 ≤ z)] {Γ : ExpansionParameters (Fin z) z}
 lemma contraction_budget_mono (h : c ≤ c') : Γ.expansionSizeBound c ≤ Γ.expansionSizeBound c' := expansion_size_mono h
@@ -2160,17 +2161,18 @@ lemma HasBitGraphPresentation.selectActiveValue {J V : Type} [Fintype J] [Fintyp
   valuation_presentation_congr (has_active_compaction_presentation _ J V σ n _ _ _ h (fun j ↦ quadraticEnergyBound $ inl $ act j) (fun j k ↦ quadraticEnergyBound $ .inl $ val j k)
     fun i k ↦ quadraticEnergyBound $ .inr (i, k)) $ by simp [funext_iff]
 
+open ValuationContraction in
 lemma HasBoundedBitDecoder.reindexMatrix {Λ : Type} [Fintype Λ] {ν : (R → F) → N} {σ : Λ → (R → F) → N'} (h : HasBoundedBitDecoder m S ν)
     (h' : ∀ i, HasBoundedBitDecoder m S (σ i)) (sl : N → Option Λ) (g : N → Option N' → F) :
     HasBitGraphPresentation ((card Λ + 1) * (2 * (m + S) + 16 * (2 ^ m) ^ 2)) fun ω (_ : Unit) ↦ g (ν ω) ((sl (ν ω)).map (σ · ω)) := by
   have encode {A : Type} {f : (R → F) → A} : HasBoundedBitDecoder m S f →
-      ValuationContraction.shiftedReference (2 ^ m) S f := fun ⟨I, _, μ, d, hm, he⟩ ↦
+      shiftedReference (2 ^ m) S f := fun ⟨I, _, μ, d, hm, he⟩ ↦
     ⟨I, _, μ, d, two_pow_mono_exponent hm, he⟩
   refine (presentation_forall_indicator (p := fun (o : Option Λ) x ↦ sl (ν fun i ↦ x $ .inl i) = o →
     x (.inr ()) = g (ν fun i ↦ x $ .inl i) (o.map (σ · fun i ↦ x $ .inl i))) fun o ↦ ?_).mono (by simp; rfl)
     $ by simp [funext_iff, Unique.forall_iff]
-  have hs : ValuationContraction.shiftedReference (2 ^ m) S (fun ω ↦ o.map (σ · ω)) := by
-    cases o; exacts [(ValuationContraction.shiftedReference.const none).mono Nat.one_le_two_pow zero_le, (encode $ h' _).map some]
+  have hs : shiftedReference (2 ^ m) S (fun ω ↦ o.map (σ · ω)) := by
+    cases o; exacts [(shiftedReference.const none).mono Nat.one_le_two_pow zero_le, (encode $ h' _).map some]
   obtain ⟨I, _, μ, dec, hI, he, hg⟩ := (encode h).commonRefinement hs
   let test (a : F) (q : N × Option N') : ValuationLaurentAlgebra := unitStep (sl q.1 = o → a = g q.1 q.2)
   refine valuation_presentation_congr (valuation_presentation_mono_size
@@ -2309,7 +2311,7 @@ theorem presentation_grouped_gadget_product [Val] {s q : ℕ} (h : ∀ k, HasBlo
     unfold N
     nlinarith [Nat.one_le_two_pow (n := p.1.1)]
   have : Fact (2 ≤ q) := ⟨by omega⟩
-  have hs1 : 1 ≤ s := le_trans Nat.one_le_two_pow hTerminalRelation
+  have hs1 := le_trans Nat.one_le_two_pow hTerminalRelation
   have cons := tag_consistency_bound_holds R (Option $ Fin N × Fin (a + 1) ⊕ Fin (2 ^ p.1.1 * 1)) (Fin J) (BinaryCube l) (l + q)
     (fun y j ↦ j.elim 0 (elim (fun t k ↦ y $ slot false t.1 $ inr $ inr (t.2, k))
       fun o k ↦ y $ slot true o $ inr $ inr (0, k)))
@@ -2518,7 +2520,7 @@ def HasLocalCompletionForm {U C : Type} [Fintype U] [Fintype C] {z : ℕ} (N : �
 lemma HasBoundedLocalContraction.tailExceptionalSet [Fintype P] {z Z : ℕ} (h : HasBoundedLocalContraction N en n g) (hn : ∀ p, n p ≤ z) (integerNodeProjectiveConv : N ≤ Z) :
     ∃ lv, ∃ op : V → Fin Z → _,
       HasLocalCompletionForm (U := P × Fin z ⊕ Fin Z) (card V * N) en n g inl lv op := by
-  have : Val := Val.elimChainWitness_empty
+  have := Val.elimChainWitness_empty
   obtain ⟨Θ, C, _, _, k, hh, A, h1, h2, h3, h4, h5⟩ := h
   obtain ⟨f⟩ : Nonempty (Θ ↪ Fin Z) := nonempty_of_card_le $ by simp; omega
   obtain ⟨f'⟩ : Nonempty (C ↪ Fin Z) := nonempty_of_card_le $ by simp; omega
@@ -2785,6 +2787,7 @@ def HasGuardedLocalContraction {𝓦 : LocalFactorSystem} {Λ U C : Type} [Finty
   (∀ v c, 𝓦.IsAdmissibleLocalFactor _ (op v c)) ∧ ∑ v, (predicateCard (lv v) + predicateCard (op v · ≠ 1)) ≤ N ∧
     ∀ x, g x = ∑ y : localVertexType → U → 𝓦.W, (∏ v, unitStep (∀ u, ¬ lv v u → y v u = 0) *
       ∏ c, op v c (Sum.elim (x v) (y v))) * unitStep (g' fun v ↦ elim (x v) (y v))
+open Equiv in
 /-- A compatible stage absorbs guarded local contractions along injective vertex placements under the stated decoder bounds. -/
 lemma CompatStage.compat_stage_of_guarded_local_form {U C' : Type} [Fintype U] [Fintype C'] (hU : HasCardinalityPowerBound 𝒜.z c₂ U) (hC : HasCardinalityPowerBound 𝒜.z c₂ C')
     (vertexPlacement : Q → localVertexType → orbitIndex → X) (statusFlagWeight : ∀ q v, (vertexPlacement q v).Injective)
@@ -2859,9 +2862,9 @@ lemma CompatStage.compat_stage_of_guarded_local_form {U C' : Type} [Fintype U] [
     split_ifs with hP <;> simp [IsSaturated, hP]
   rw [hPositiveMargin κ x]
   conv_rhs =>
-    rw [← Equiv.sum_comp ((Equiv.piCongrRight fun _ : X ↦
-        Equiv.sumArrowEquivProdArrow Λ ((Q × localVertexType) × U) 𝒜.W).trans
-      (Equiv.arrowProdEquivProdArrow _ _ _)).symm, sum_prod_type]
+    rw [← sum_comp ((piCongrRight fun _ : X ↦
+        sumArrowEquivProdArrow Λ ((Q × localVertexType) × U) 𝒜.W).trans
+      (arrowProdEquivProdArrow _ _ _)).symm, sum_prod_type]
   refine Fintype.sum_congr _ _ fun a ↦ ?_
   beta_reduce
   rw [← prod_prod_type' (f := fun q o ↦ g q o κ fun v ↦ a $ vertexPlacement q v o)]
@@ -2875,7 +2878,7 @@ lemma CompatStage.compat_stage_of_guarded_local_form {U C' : Type} [Fintype U] [
           v))))).trans
     (Fintype.sum_congr _ _ fun b ↦ ?_))
   simp [extendedActivityMask, extendedLocalOperation, hi.extend_apply, prod_prod_type, prod_mul_distrib]; ring
-  simp [Equiv.piCongrRight, Equiv.arrowProdEquivProdArrow, Equiv.sumArrowEquivProdArrow, pl, hS, prod_sum_type, prod_prod_type,
+  simp [piCongrRight, arrowProdEquivProdArrow, sumArrowEquivProdArrow, pl, hS, prod_sum_type, prod_prod_type,
     Sum.elim_map, Function.comp_def, ← prop_indicator_mul, ← prod_prop_indicator, prod_mul_distrib]
   ring
 
@@ -3029,7 +3032,7 @@ lemma HasBoundedEqualityPresentation.reindexEquality (h : HasBoundedEqualityPres
   ⟨R, Λ, _, _, fun k ↦ cl $ e k, fun k o ↦ n (e k) $ ψ k o, indexedStep, V, h1, h2,
     h3.congr fun ω a ↦ by simp only [H]; exact congrArg _ $ propext (e.surjective.forall.trans
       (forall_congr' fun k ↦ (ψ k).surjective.forall)).symm, fun _ _ ↦ h4 _ _, fun _ _ ↦ h5 _ _, fun ω hω ↦
-    (Fintype.sum_equiv e _ _ fun k ↦ by exact Fintype.sum_equiv (ψ k) _ _ fun _ ↦ rfl).trans_le $ h6 ω hω⟩
+    (Fintype.sum_equiv e _ _ fun k ↦ by exact sum_equiv (ψ k) _ _ fun _ ↦ rfl).trans_le $ h6 ω hω⟩
 
 lemma HasBoundedEqualityPresentation.conditionalPermutation {e : D → Bool → Equiv.Perm X} (h : HasBoundedEqualityPresentation 𝒜 c nR N (fun k b ↦ e k b) K Ψ) (q : D' ≃ D) :
     HasBoundedEqualityPresentation 𝒜 c nR N (conditionalPermutation fun k ↦ e (q k) true * (e (q k) false)⁻¹) K Ψ :=
@@ -3709,7 +3712,7 @@ end FourCycleReduction
 abbrev contractLocalValuation (D exteriorLabel : Type) :=
   Σ q : OrdinaryInteractionTriple D exteriorLabel ⊕ ExceptionalInteractionIndex D exteriorLabel, Fin (q.elim (fun _ ↦ 640) fun _ ↦ 1279)
 
-open FourCycleReduction in
+open FourCycleReduction HasCardinalityPowerBound in
 theorem star (D exteriorLabel : Type) [Fintype D] [Fintype exteriorLabel] (c : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ c', ∀ (𝒜 : ValuationContractionParameters) (X : Type) [Fintype X] (π : D → Equiv.Perm X) nR N K (B : ℕ) (Ψ : ℝ),
     𝒜.HasBoundedValuationTable → 𝒜.k < 𝒜.km →
@@ -3779,7 +3782,7 @@ theorem star (D exteriorLabel : Type) [Fintype D] [Fintype exteriorLabel] (c : �
       encodedStatusWeight, fourCycleBlockProduct, prod_mul_distrib, prod_prop_indicator]
     rfl
   have fin_prod_eight_has_bounded_index : HasCardinalityPowerBound 𝒜.z (1 + 8) (Fin 𝒜.z × Fin 8) :=
-    .finiteProduct .fin ((HasCardinalityPowerBound.constantLift _).mono (card_fin 8).le)
+    .finiteProduct .fin ((constantLift _).mono (card_fin 8).le)
   have hSmall (k o) := (hO k o).comp (inl (β := U × (Bool ⊕ Unit)))
   have hm (o : X) : HasSmallDecodedRange 𝒜.Γ c1 (decodedCycleLoadProfile n' bit o) := by
     refine HasSmallDecodedRange.indexedSubspaceProduct fun g ↦ ?_
@@ -3796,18 +3799,18 @@ theorem star (D exteriorLabel : Type) [Fintype D] [Fintype exteriorLabel] (c : �
     linarith [mul_le_mul_right (K + 1) $ show 2 * c2 ≤ c' by omega]
   have hC : HasCardinalityPowerBound 𝒜.z (2 + 1) (Option $ Fin 𝒜.z) := by
     simpa [HasCardinalityPowerBound] using
-      HasCardinalityPowerBound.fin.joinVal (z := 𝒜.z) (HasCardinalityPowerBound.constantLift Unit)
+      fin.joinVal (z := 𝒜.z) (constantLift Unit)
   -- Place the factors at the four vertices, charging only the active slots.
   have hFactors := CompatStage.compat_stage_of_guarded_local_form
     (𝒜 := 𝒜.next 1) (c₁ := 19 * c1 + 6000) (N' := 13 * B + 4 * card E * card X)
-    (((HasCardinalityPowerBound.constantLift Bool).mono card_bool.le).finiteProduct HasCardinalityPowerBound.fin) hC (fourCycleVertexAt π)
+    (((constantLift Bool).mono card_bool.le).finiteProduct fin) hC (fourCycleVertexAt π)
     (fun g v x y h ↦ (exceptionalLegPermutations π g v).injective $ congrArg Prod.fst h) (fun g o v u ↦
       ((hm o).map fun μ ↦ IsActiveFourCycleSlot (baseChangeSubmodule (μ g).1) ((μ g).2 $ !opt μ) v u).mono $ by omega)
     (fun g o v j ↦ by
       have hμ := hm o
       rcases j with _ | j
       refine ((hμ.bounded_description_count (fun j ↦ bit ((g, o), j))
-        (fun j μ b ↦ ¬ IsValidActivityCode (j < baseChangeSubmodule (μ g).1) b) HasCardinalityPowerBound.fin).map
+        (fun j μ b ↦ ¬ IsValidActivityCode (j < baseChangeSubmodule (μ g).1) b) fin).map
           fun m _ ↦ (unitStep (m = 0) : ValuationLaurentAlgebra)).mono ?_ |>.congr
         fun ω ↦ funext fun w ↦ ?_
       simp; omega

@@ -195,7 +195,7 @@ theorem IsDigitWeight.profile_value_bound {γ : ℝ → ℝ≥0} (h : IsDigitWei
     ((ProjectiveDigit.ae_mem_fundamental_interval hm).mono fun μ hμ ↦ by simpa using hϱ ⟨μ, hμ, rfl⟩)
 theorem isDigitWeight_simpleFunc (f : SimpleFunc ℝ ℝ≥0) : IsDigitWeight p f :=
   ⟨f.measurable, (f.finite_range.subset (Set.image_subset_range _ _)).bddAbove⟩
-open Set SimpleFunc Eventually in
+open Set SimpleFunc Eventually NNReal in
 /-- Every digit weight admits nonnegative simple-function approximations whose squared integral error tends to zero under a finite measure supported on the prime interval. -/
 theorem IsDigitWeight.exists_simpleFunc_weight_L2_approx {γ : ℝ → ℝ≥0} (h : IsDigitWeight p γ) {m : Measure ℝ} [IsFiniteMeasure m]
     (hm : m (Ico 1 (p : ℝ))ᶜ = 0) : ∃ f : ℕ → SimpleFunc ℝ ℝ≥0,
@@ -205,11 +205,11 @@ theorem IsDigitWeight.exists_simpleFunc_weight_L2_approx {γ : ℝ → ℝ≥0} 
     tendsto_integral_of_dominated_convergence
     (fun μ ↦ (γ μ : ℝ) ^ 2) (fun n ↦ by have := h.1; fun_prop) (h.profile_value_bound hm).integrable_sq
     (fun n ↦ of_forall fun μ ↦ ?_)
-    (of_forall fun μ ↦ ((NNReal.continuous_coe.tendsto _).comp
+    (of_forall fun μ ↦ ((continuous_coe.tendsto _).comp
       (tendsto_approxOn h.1 (mem_univ (0 : ℝ≥0)) (x := μ) (by simp))
         |>.sub_const _).pow 2)⟩
   have h' := edist_approxOn_le h.1 (mem_univ (0 : ℝ≥0)) μ n
-  simp only [edist_dist, NNReal.dist_eq] at h'
+  simp only [edist_dist, dist_eq] at h'
   rw [Real.norm_eq_abs, abs_pow, ← sq_abs (γ μ : ℝ)]
   exact pow_le_pow_left₀ (abs_nonneg _) (by simpa using h') 2
 
@@ -268,7 +268,7 @@ theorem IsFixedOverVariable.fixed_step_inf_sup_indicators {Z : DigitSampleSpace 
     rw [ValuedFiltration.map_valuation_preserving_unit_step]
     simp only [OrderHom.coe_mk, SubspaceSystem.Hom.subspace_hom_app_inf, SubspaceSystem.Hom.subspace_hom_app_sup, H hy g hg, H hz g hg]
 
-open IndexedPartitionFiltration ConstraintTerm Setoid in
+open IndexedPartitionFiltration ConstraintTerm Setoid SubspaceSystem in
 /-- An independent partition and a fixed filtration have step intersection rank equal to the product of their individual step ranks. -/
 theorem rank_partition_step_inf_of_indep [W.IsDense] {E : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (h : Indep E Z) {y : W.M.F}
     (hy : IsFixedOverVariable Z y) a b :
@@ -281,9 +281,9 @@ theorem rank_partition_step_inf_of_indep [W.IsDense] {E : DigitSampleSpace → �
   have hP (x : W.M.F) (c : ℝ) : (W.act.hom B.g⁻¹).app Unit (x.step c) = (B.g⁻¹ • x).step c := rfl
   have key := unitStep (ι := Unit) (⟨F (ker (renameDigits B.g⁻¹ E)), a, ⟨B.I, isSupported_stepFiltration hY⟩, isSupported_stepFiltration hY, rfl⟩ :
     (kernelPartitionFiltration W (renameDigits B.g⁻¹ E)).step a ∈ supportedStepSet HasFiniteFiltrationSupport W.F B.I) (hy.complCoordPartition hoff b)
-  rw [SubspaceSystem.Sub.subspace_pow_unit_eq] at key
+  rw [Sub.subspace_pow_unit_eq] at key
   calc _ = RankedSubspaceSystem.subspaceRank ((B.g⁻¹ • y).step b ⊓ (kernelPartitionFiltration W (renameDigits B.g⁻¹ E)).step a) := by
-        rw [← hF, inf_comm, ← hP, ← hP, ← SubspaceSystem.Hom.subspace_hom_app_inf, W.subspace_action_preserves_rank]
+        rw [← hF, inf_comm, ← hP, ← hP, ← Hom.subspace_hom_app_inf, W.subspace_action_preserves_rank]
         rfl
     _ = _ := by
         rw [key, ← hF, ← hP, ← hP, W.subspace_action_preserves_rank, W.subspace_action_preserves_rank]
@@ -574,7 +574,7 @@ variable {σ : Type} [Fintype σ] [DecidableEq σ] {γ : σ → ℝ → ℝ≥0}
   {E : σ → DigitSampleSpace → ZMod p} (hE : IsLocallyUniform fun ω α ↦ E α ω)
 include hγ hE
 
-open Finset ValuedFiltration Flat in
+open Finset ValuedFiltration Flat Equiv in
 /-- The next even moment of a represented digit sum is controlled by the preceding moment times the second moment plus a sum of high individual moments. -/
 private theorem even_moment_sum_recursion_with_error {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω} [IsFiniteMeasure ν]
     {Φ : ValuedFiltration.Flat (W.M.Sub Unit) ν} {X : σ → Ω → ℝ} (rep : ∀ α, Φ.Rep (X α) (D.specialFiberSingleDigitFiltration (γ α) (E α)))
@@ -597,16 +597,16 @@ private theorem even_moment_sum_recursion_with_error {Ω : Type} [MeasurableSpac
     exact (D.integral_mul_joint_test_eq_zero (hγ j) (hE.trivialObject j) hR.1 hz hz h0 h0 (rep j) (r j) (r j)).1
       (F := (·.1 ^ n)) (by fun_prop) ((hX j).mul ((hV j).pow n)).integrable_of_moment_or_weight
   convert even_sum_moment_le_variance_bound hX (fun j ↦ by positivity) hδ m L fun j ↦ integral_sq_mul_eq_mul_integral (rep j) (r j)
-    (fun a ↦ D.step_pairing_eq_rank_mul_norm_sq (fun i : {i // i ≠ j} ↦ hγ i) (hE.of_reindexing (Equiv.optionSubtypeNe j).injective) a hp (hγ j))
+    (fun a ↦ D.step_pairing_eq_rank_mul_norm_sq (fun i : {i // i ≠ j} ↦ hγ i) (hE.of_reindexing (optionSubtypeNe j).injective) a hp (hγ j))
     (F := (· ^ (2 * m))) (by fun_prop) (((hX j).pow 2).mul ((hV j).pow _)).integrable_of_moment_or_weight
     ((hV j).pow _).integrable_of_moment_or_weight using 5
-  simp only [Equiv.optionSubtypeNe_none, radial_norm_sq_eq_weighted_rank_sum (rep _), sq, sum_mul]
+  simp only [optionSubtypeNe_none, radial_norm_sq_eq_weighted_rank_sum (rep _), sq, sum_mul]
   rw [integral_finsetSum _ fun j _ ↦ ((hX j).mul hU).integrable_of_moment_or_weight]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [← sub_eq_zero, ← integral_sub ((hX j).mul hU).integrable_of_moment_or_weight ((hX j).mul (hX j)).integrable_of_moment_or_weight]
   simpa [mul_sub] using L j 1
 
-open Finset ValuedFiltration DigitReplication RankedSubspaceSystem in
+open Finset ValuedFiltration DigitReplication RankedSubspaceSystem Flat in
 /-- The next even moment of a digit convolution is bounded by the current even moment times its squared norm and the Gaussian recursion factor. -/
 theorem digit_box_even_moment_recursion (hp : 3 ≤ p) {m : ℕ} (hm : m ≠ 0) : ∫ s, s ^ (2 * m + 2) ∂(D.digitBoxSum γ E).slopeMeasure ≤
     (2 * m + 1) * (radialNorm (D.digitBoxSum γ E) ^ 2 * ∫ s, s ^ (2 * m) ∂(D.digitBoxSum γ E).slopeMeasure) := by
@@ -627,7 +627,7 @@ theorem digit_box_even_moment_recursion (hp : 3 ≤ p) {m : ℕ} (hm : m ≠ 0) 
     D.single_digit_comp_prime_power_scale (hγ _) (hE'.trivialObject _) (n := 2 * N) (hq.symm.trans (by ring))] at law
   obtain ⟨ν, _, Φ, rep⟩ := D.exists_flat_representation hE' (·) (fun j ↦ γ j.1) fun j ↦ hγ j.1
   have J k : ∫ s, s ^ k ∂(D.digitBoxSum γ E).slopeMeasure = ∫ ω, (∑ j, (c : ℝ) * ω j) ^ k ∂ν := by
-    rw [digitBoxSum, law, Flat.integral_prod_measure_eq_quantile
+    rw [digitBoxSum, law, integral_prod_measure_eq_quantile
       (rep_finset_sum_of_rep_box _ fun α ↦ Φ.smul c (rep_finset_sum_of_rep_box _ fun l ↦ rep ⟨α, l⟩)) (F := (· ^ k)) (by fun_prop)]
     simp only [Fintype.sum_sigma, mul_sum]
   have B j k : ∫ ω, ((c : ℝ) * ω j) ^ k ∂ν =
@@ -636,7 +636,7 @@ theorem digit_box_even_moment_recursion (hp : 3 ≤ p) {m : ℕ} (hm : m ≠ 0) 
     have u' := hE'.trivialObject j
     obtain ⟨g, hg⟩ := conj' u.1 u'.1 (DigitProbabilityLemmas.same_law_of_locally_uniform u u')
     rw [← (law_mean_invariant_under_action g _).1, D.eqv (γ j.1) (hγ j.1) g _ u, hg,
-      Flat.integral_prod_measure_eq_quantile (rep j) (F := (· ^ k)) (by fun_prop), ← integral_const_mul]
+      integral_prod_measure_eq_quantile (rep j) (F := (· ^ k)) (by fun_prop), ← integral_const_mul]
     simp only [mul_pow]
   have key := D.even_moment_sum_recursion_with_error (X := fun j (ω : _ → ℝ) ↦ c * ω j) (fun j ↦ (hγ j.1).smul c) hE'
     (fun j ↦ by rw [D.smul (hγ j.1) (hE'.trivialObject j) c]; exact Φ.smul c (rep j)) hp (inv_pos.2 u0) m
@@ -1201,7 +1201,7 @@ theorem exists_extension_preserving_plane_conv (V : M.F) :
         conePairing V (realPlaceFourierKernel p C z s) ≤ ∑ v ∈ C, conePairing V (z v) →
           d.actOnFiltration2 (realPlaceFourierKernel p C z s) = realPlaceFourierKernel p C (fun v ↦ d.actOnFiltration2 (z v)) s :=
   let ⟨N, d, V', _, h⟩ :=
-    exists_equivariant_plane_conv_extension ⟨(RankedSubspaceSystem.SubspaceSystemAction.triv Unit M).toSubspaceSystemAction, fun _ _ _ _ ↦ rfl⟩ V fun _ ↦ rfl
+    exists_equivariant_plane_conv_extension ⟨(SubspaceSystemAction.triv Unit M).toSubspaceSystemAction, fun _ _ _ _ ↦ rfl⟩ V fun _ ↦ rfl
   ⟨N, d, V', h.1, h.2.2.2⟩
 end
 
@@ -1554,7 +1554,7 @@ private theorem independent_two_generator_folds (h : IsIndependentDigitFamily Z)
 /-- Convolving two independent coordinate sums after scaling the second distributes into the corresponding coordinatewise convolutions. -/
 theorem box_smul_convolution_of_indep (h : IsIndependentDigitFamily Z) (hx : ∀ α, IsNonpositiveOnFixedPoints (x α) ∧ IsFixedOverVariable (Z α) (x α))
     (hV : ∀ α, IsNonpositiveOnFixedPoints (V α) ∧ IsFixedOverVariable (Z α) (V α)) (hs : ∀ α, IsNonpositiveOnFixedPoints (x α ⊞₂ V α)) (t : ℝ≥0) :
-    finsetBoxFold univ x ⊞₂ t • finsetBoxFold univ V = finsetBoxFold univ fun α => x α ⊞₂ t • V α := by
+    finsetBoxFold univ x ⊞₂ t • finsetBoxFold univ V = finsetBoxFold univ fun α ↦ x α ⊞₂ t • V α := by
   rw [smul_box_fold_finset]
   exact (independent_two_generator_folds h hx hV hs t).2.2
 
@@ -1649,7 +1649,7 @@ theorem frame_equiv_of_rowwise_digit_models {E : σ → DigitSampleSpace → ZMo
     digit_carryless_frame_combination _ _ hi']
   refine box_shift_eq_of_le_scaled_partition (D.eqv _ (hγ α i))
     (D.le_scaled_partition_of_weight_le (hγ α i) fun μ hμ ↦ (hρ α i μ hμ).trans
-      (Finset.single_le_sum (f := fun q ↦ ρ q.1 q.2) (a := (α, i)) (fun _ _ ↦ zero_le) (mem_product.2 ⟨mem_univ α, hi⟩))) ?_ ?_ κ
+      (single_le_sum (f := fun q ↦ ρ q.1 q.2) (a := (α, i)) (fun _ _ ↦ zero_le) (mem_product.2 ⟨mem_univ α, hi⟩))) ?_ ?_ κ
   · change IsLocallyUniform (linearCombinationAtDigit i (g α) E)
     rw [← digit_carryless_frame_combination _ _ hi']
     exact (locally_uniform_pi_iff.1 (uniform_full_digit_tuple (hA.unitIntervalMeasure hE))).1 (α, ⟨i, hi'⟩)
@@ -1856,7 +1856,7 @@ include hE
 theorem carryless_projective_pair_uniform : IsLocallyUniform (commonRefinement (carrylessProjectiveLine E₁ E₂ s) (projectiveComplementDigit E₁ E₂ s)) :=
   uniform_pair_of_uniform_frame.1 ((projective_frame_same_truncation_fibers E₁ E₂ s).unitIntervalMeasure (uniform_pair_of_uniform_frame.2 hE))
 
-open Fin in
+open Fin Matrix in
 /-- Two relatively modeled projective components convolve to a filtration modeled by the corresponding weighted carryless pair. -/
 theorem projective_pair_equiv_carryless (hp : 3 ≤ p) {γ γ' : ℕ → ℝ → ℝ≥0} (hγ : ∀ i, IsDigitWeight p (γ i))
     (hγ' : ∀ i, IsDigitWeight p (γ' i)) {x y : W.M.F} (hx : IsFixedOverVariable (projectiveLinearDigit E₁ E₂ s) x)
@@ -1866,7 +1866,7 @@ theorem projective_pair_equiv_carryless (hp : 3 ≤ p) {γ γ' : ℕ → ℝ →
     IsReductionCompatible (frameTruncationSum W _ ![E₁, E₂]) (x ⊞₂ y)
       (weightedDigitFiltration D _ γ (carrylessProjectiveLine E₁ E₂ s) ⊞₂ weightedDigitFiltration D _ γ' (projectiveComplementDigit E₁ E₂ s)) := by
   have hl := projective_frame_matrix_rows E₁ E₂ s
-  simpa only [fin_two_filtration_convolution, Matrix.cons_val_zero, Matrix.cons_val_one, carryless_second_row_eq_complement, carrylessProjectiveLine] using frame_equiv_of_rowwise_digit_models (D := D) (uniform_pair_of_uniform_frame.2 hE)
+  simpa only [fin_two_filtration_convolution, cons_val_zero, cons_val_one, carryless_second_row_eq_complement, carrylessProjectiveLine] using frame_equiv_of_rowwise_digit_models (D := D) (uniform_pair_of_uniform_frame.2 hE)
       (projective_frame_matrix_is_unit _ s) (γ := ![γ, γ']) (forall_fin_two.2 ⟨hγ, hγ'⟩) (x := ![x, y])
       (forall_fin_two.2 ⟨hl.1 ▸ hx, hl.2 ▸ hy⟩) (forall_fin_two.2 ⟨hl.1 ▸ hParallelToFirstPair, hl.2 ▸ ny⟩) hp
 
@@ -1996,7 +1996,7 @@ theorem indep_convolution_pairing_and_box (integerNodeProjectiveConv : IsIndepen
       (finsetBoxFold univ fun i : s ↦ u i) = finsetBoxFold s u := by
     obtain ⟨K, hK, hmem⟩ := exists_flat_of_indep_fixed_family integerNodeProjectiveConv hu
     exact (hK.finset_box_map_embedding e (t := univ) fun i _ ↦ hmem i i.2).symm.trans (congrArg (fun t ↦ finsetBoxFold t u) he)
-  rw [← Finset.sum_coe_sort s (fun i ↦ conePairing (x i) (x' i))]
+  rw [← sum_coe_sort s (fun i ↦ conePairing (x i) (x' i))]
   simpa only [one_smul, fold h₁, fold h₂, fold h₃] using
     independent_two_generator_folds integerNodeProjectiveConv (fun i ↦ h₁ i i.2) (fun i ↦ h₂ i i.2) (fun i ↦ (h₃ i i.2).1) 1
 
