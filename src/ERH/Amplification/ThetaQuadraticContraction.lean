@@ -45,7 +45,7 @@ theorem indicator_auxiliary_scale_bounds {c C : ℕ} {S T hi} (hC : 3000 * (c + 
       log ((hi * (T ^ 24) ^ (c + 20)) ^ 3) ≤ T ^ 2 ∧ log (T ^ 24) ≤ T ^ 2 ∧
       12 * (T ^ 24) ^ 20 ≤ (hi * S) ^ C := by
   grw [← hTS]
-  simp (disch := positivity) [log_pow, log_mul, mul_pow, ← pow_mul]
+  simp (disch := positivity) [log_mul, mul_pow, ← pow_mul]
   grw [hLogHiLeT, log_le_self (by positivity), ← show T ^ 2 ≤ T ^ 24 by bound]
   and_intros
   -- Absorb the factor 12 in the last inequality into one more power of T.
@@ -146,16 +146,16 @@ theorem ceil_ratio_multiple_bounds {c} {T lo hi lam} (hT : 100 ≤ T) (hlo : 0 <
     (T ^ 24) ^ c ≤ ((⌈lam / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ : ℕ) : ℝ) ∧
       ((⌈lam / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ : ℕ) : ℝ) ≤ 40 * (hi / lo) * (T ^ 24) ^ (c + 1) ∧
       lo / (4 * (T ^ 24) ^ c) ≤ lam / ((⌈lam / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ : ℕ) : ℝ) := by
-  have hP : (1 : ℝ) ≤ (T ^ 24) ^ c := one_le_pow₀ (one_le_pow₀ (by linarith))
+  have hP : (1 : ℝ) ≤ (T ^ 24) ^ c := by bound
   obtain ⟨h1, -, h3, h4⟩ := ceil_mul_ceil_bounds hlo hWindowLowerEndpointLe hP
   have hhi : 0 < hi := by nlinarith [pow_pos (by linarith : (0 : ℝ) < T) 5]
-  have h5 : lam / lo ≤ 8 * T ^ 5 * (hi / lo) := by rw [← mul_div_assoc]; gcongr
+  have h5 : lam / lo ≤ 8 * T ^ 5 * (hi / lo) := by rw [← mul_div_assoc]
+                                                   gcongr
   push_cast
   refine ⟨h1, ?_, ?_⟩
   · rw [pow_succ _ c]
-    linarith [mul_le_mul_of_nonneg_right h5 (by positivity : (0 : ℝ) ≤ (T ^ 24) ^ c),
-      mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ T) (by norm_num : 5 ≤ 24))
-        (by positivity : (0 : ℝ) ≤ hi / lo * (T ^ 24) ^ c), (by positivity : (0 : ℝ) ≤ T ^ 24 * (hi / lo * (T ^ 24) ^ c))]
+    linarith [mul_le_mul_of_nonneg_right h5 (by positivity : (0 : ℝ) ≤ (T ^ 24) ^ c), mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ T) (by norm_num : 5 ≤ 24))
+        (by positivity : (0 : ℝ) ≤ hi / lo * (T ^ 24) ^ c)]
   · rw [div_le_div_iff₀ (by positivity) (by linarith)]
     linarith
 
@@ -167,15 +167,15 @@ theorem lower_cutoff_count_bounds {c} {T lo hi} (hT : 100 ≤ T) (hlo : 0 < lo) 
       lo ≤ 2 * lo * (1 - 1 / ((8 * ⌈hi / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ + 1 : ℕ) : ℝ)) ∧
       ((8 * ⌈hi / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ + 1 : ℕ) : ℝ) *
           (2 * lo * (1 - 1 / ((8 * ⌈hi / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ + 1 : ℕ) : ℝ))) ≤ 66 * hi * (T ^ 24) ^ (c + 1) := by
-  have hP : (1 : ℝ) ≤ (T ^ 24) ^ c := one_le_pow₀ (one_le_pow₀ (by linarith))
+  have hP : (1 : ℝ) ≤ (T ^ 24) ^ c := by bound
   obtain ⟨h1, h2, h3, h4⟩ := ceil_mul_ceil_bounds hlo hlh.le hP
   have h5 : (2 : ℝ) ≤ 8 * ⌈hi / lo⌉₊ * ⌈(T ^ 24) ^ c⌉₊ + 1 := by linarith
-  have h6 : (1 : ℝ) ≤ T ^ 24 := one_le_pow₀ (by linarith)
+  have h6 : (1 : ℝ) ≤ T ^ 24 := by bound
   have hhi : 0 < hi := by linarith
   push_cast
   rw [mul_div_assoc, pow_succ _ c]
   refine ⟨by linarith, by linarith, ?_, by nlinarith [one_div_le_one_div_of_le (by norm_num) h5], ?_⟩
-  · nlinarith [one_le_mul_of_one_le_of_one_le ((one_le_div hlo).mpr hlh.le) hP]
+  · nlinarith
   · rw [mul_left_comm, mul_one_sub, mul_one_div_cancel (by linarith)]
     nlinarith [mul_le_mul_of_nonneg_left h6 (by positivity : (0 : ℝ) ≤ hi * (T ^ 24) ^ c)]
 
@@ -196,20 +196,19 @@ theorem window_scale_powers_of_ratio_bounds {c C : ℕ} {S T lo hi lam : ℝ} {Y
   have h0 : (0 : ℝ) ≤ hi * (T ^ 24) ^ (c + 1) := by positivity
   have hl : lam ≤ hi * (T ^ 24) ^ (c + 2) := by
     rw [pow_succ _ (c + 1)]
-    linarith [mul_le_mul_of_nonneg_left hR h0]
+    nlinarith
   refine ⟨?_, ?_, hl⟩
   · calc ((k : ℝ) * T ^ 24) ^ c ≤ ((S * (hi / lo)) ^ (c + 3)) ^ c := by
           gcongr
           calc (k : ℝ) * T ^ 24 ≤ 40 * (hi / lo * T ^ 24) * (T ^ 24) ^ (c + 1) := by
-                nlinarith [mul_le_mul_of_nonneg_right hk (by positivity : (0 : ℝ) ≤ T ^ 24)]
-            _ ≤ S * (hi / lo) * (S * (hi / lo)) * (S * (hi / lo)) ^ (c + 1) := by gcongr <;> linarith
+                nlinarith
+            _ ≤ S * (hi / lo) * (S * (hi / lo)) * (S * (hi / lo)) ^ (c + 1) := by bound
             _ = _ := by ring
       _ ≤ lo / (4 * (T ^ 24) ^ c) := by
           rw [← pow_mul, le_div_iff₀ (by positivity)]
           calc _ ≤ (S * (hi / lo)) ^ ((c + 3) * c) * (S * (hi / lo)) ^ (c + 1) := by
                 rw [pow_succ' _ c]
-                gcongr
-                linarith
+                bound
             _ ≤ lo := by
                 rw [← pow_add]
                 exact (pow_le_pow_right₀ (by linarith) (by nlinarith)).trans hX
@@ -218,9 +217,8 @@ theorem window_scale_powers_of_ratio_bounds {c C : ℕ} {S T lo hi lam : ℝ} {Y
           gcongr
           calc lam ≤ hi * (T ^ 24) ^ (c + 2) := hl
             _ ≤ hi ^ (c + 2) * S ^ (c + 2) := by
-                gcongr
-                exact le_self_pow₀ (by linarith) (by omega)
-            _ = _ := (mul_pow ..).symm
+                bound
+            _ = _ := by ring
       _ ≤ Y := by
           rw [← pow_mul]
           exact (pow_le_pow_right₀ (by nlinarith) (by nlinarith)).trans hY
@@ -233,37 +231,36 @@ open ShuktaAnalysis.AdjacentProfileAveraging
 theorem theta_series_mono_input {γ γ' e} {om otherProfile} (hγ : γ ≤ γ') (hom : om ≤ otherProfile) :
     thetaSeries γ e om ≤ thetaSeries γ' e otherProfile := fun i ↦ by
   unfold thetaSeries backwardAverageProfile forwardAverageProfile finPredSaturating
-  split_ifs <;> gcongr <;> first | apply hom | assumption
+  bound
 
 theorem theta_series_max_zero γ e om : thetaSeries (max γ 0) e om = thetaSeries γ e om := by
   funext i
-  simp only [thetaSeries, backwardAverageProfile, finPredSaturating, max_eq_left (le_max_right γ 0)]
+  simp [thetaSeries, backwardAverageProfile, finPredSaturating]
 
 theorem signed_basis_filtration_smul {τ} (hτ : 0 < τ) γ e om :
     thetaSeries (τ * γ) (τ * e) (τ • om) = τ • thetaSeries γ e om := by
   have hm : ∀ x : ℝ, max (τ * x) 0 = τ * max x 0 := fun x ↦ by rw [mul_max_of_nonneg _ _ hτ.le, mul_zero]
   funext i
-  simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating, Pi.smul_apply,
-    smul_eq_mul, hm, ← mul_add, mul_div_assoc, ← mul_sub, ← mul_ite]
+  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating, smul_eq_mul, hm, ← mul_add, mul_div_assoc, ← mul_sub, ← mul_ite]
 
 theorem geometric_iteration_succ_eq_theta_series γ e N : geometricIteration γ e (N + 1) = thetaSeries γ e (geometricIteration γ e N) :=
   Function.iterate_succ_apply' (thetaSeries γ e) N 0
 
 theorem geometric_iteration_nonneg γ e N : 0 ≤ geometricIteration γ e N := by
   cases N
-  · exact le_rfl
+  · aesop
   · exact fun i ↦ by
-      simp only [geometric_iteration_succ_eq_theta_series, Pi.zero_apply, thetaSeries, backwardAverageProfile,
-        forwardAverageProfile]
+      simp [geometric_iteration_succ_eq_theta_series, thetaSeries, backwardAverageProfile, forwardAverageProfile]
       positivity
 
 theorem theta_iterate_monotone_gamma e N : Monotone fun γ : ℝ ↦ geometricIteration γ e N := fun γ γ' h ↦ by
   induction N with
-  | zero => exact le_rfl
-  | succ N ih => simp only [geometric_iteration_succ_eq_theta_series]; exact theta_series_mono_input h ih
+  | zero => aesop
+  | succ N ih => simp [geometric_iteration_succ_eq_theta_series]
+                 exact theta_series_mono_input h ih
 
 theorem theta_iterate_eq_zero_of_nonpos {γ e} (hγ : γ ≤ 0) (he : 0 ≤ e) N : geometricIteration γ e N = 0 := by
-  have hm : max (-e) 0 = 0 := max_eq_right (by linarith)
+  have hm : max (-e) 0 = 0 := by simp_all
   induction N with
   | zero => rfl
   | succ N ih =>
@@ -273,8 +270,8 @@ theorem theta_iterate_eq_zero_of_nonpos {γ e} (hγ : γ ≤ 0) (he : 0 ≤ e) N
 
 theorem theta_iterate_zero_error_scale {τ} (hτ : 0 < τ) γ e N : geometricIteration (τ * γ) (τ * e) N = τ • geometricIteration γ e N := by
   induction N with
-  | zero => exact (smul_zero τ).symm
-  | succ N ih => simp only [geometric_iteration_succ_eq_theta_series, ih, signed_basis_filtration_smul hτ]
+  | zero => simp [geometricIteration]
+  | succ N ih => simp [geometric_iteration_succ_eq_theta_series, ih, signed_basis_filtration_smul hτ]
 
 theorem theta_iterate_antitone_index γ e N : Antitone (geometricIteration γ e N) := by
   induction N with
@@ -282,18 +279,14 @@ theorem theta_iterate_antitone_index γ e N : Antitone (geometricIteration γ e 
   | succ N ih =>
     rw [geometric_iteration_succ_eq_theta_series]
     refine antitone_nat_of_succ_le fun i ↦ ?_
-    simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating, Nat.add_one_ne_zero,
-      ↓reduceIte, Nat.add_sub_cancel]
-    gcongr
-    all_goals try split_ifs with h
-    all_goals first | exact ih (by omega) | (subst h; linarith [le_max_right γ 0])
+    simp only [thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating, ↓reduceIte]
+    bound
 
 theorem continuous_theta_iterate_gamma e N i : Continuous fun γ : ℝ ↦ geometricIteration γ e N i := by
   induction N generalizing i with
   | zero => simp [geometricIteration, continuous_const]
   | succ N ih =>
-    simp only [geometric_iteration_succ_eq_theta_series, thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating]
-    have := ih 0; have := ih i; have := ih (i + 1); have := ih (i - 1)
+    simp [geometric_iteration_succ_eq_theta_series, thetaSeries, backwardAverageProfile, forwardAverageProfile, finPredSaturating]
     split_ifs <;> fun_prop
 
 /-- The natural cutoff is the floor of the input divided by four times the step plus one half. -/
@@ -319,30 +312,25 @@ theorem gamma_eq_of_cutoff_parts {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e) :
   ring
 
 theorem fixed_profile_zero_of_cutoff_le {γ e : ℝ} {i : ℕ} (hi : cutoffIndex γ e ≤ i) : interpolatedFixedProfile γ e i = 0 := by
-  have : (cutoffIndex γ e : ℝ) ≤ i := by exact_mod_cast hi
+  have : (cutoffIndex γ e : ℝ) ≤ i := by simp_all
   unfold interpolatedFixedProfile truncatedQuadraticProfile
-  rw [max_eq_right (by linarith), max_eq_right (by push_cast; linarith)]
-  ring
+  grind
 
 theorem fixed_profile_at_offset {γ e : ℝ} {j s : ℕ} (h : cutoffIndex γ e = j + s + 1) :
     interpolatedFixedProfile γ e j =
       2 * e * ((1 - cutoffFraction γ e) * (s : ℝ) ^ 2 + cutoffFraction γ e * ((s : ℝ) + 1) ^ 2) := by
-  have : (0 : ℝ) ≤ s := s.cast_nonneg
   unfold interpolatedFixedProfile truncatedQuadraticProfile
   rw [h]
-  push_cast
-  rw [max_eq_left (by linarith), max_eq_left (by linarith)]
-  ring
+  grind
 
 /-- The interpolated quadratic profile is a fixed point of the theta update for nonnegative input and positive step size. -/
 theorem theta_series_interpolated_fixed {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e) :
     thetaSeries γ e (interpolatedFixedProfile γ e) = interpolatedFixedProfile γ e := by
   funext i
   obtain ⟨hy0, hy1⟩ := cutoff_fraction_mem_ico γ e
-  have h1 : 0 ≤ 1 - cutoffFraction γ e := by linarith
   have := mul_lt_mul_of_pos_left hy1 he
   have key : ∀ t : ℕ, 0 ≤ e * (1 - cutoffFraction γ e) * (t * (t + 1)) + e * cutoffFraction γ e * ((t + 1) * (t + 2)) :=
-    fun t ↦ by positivity
+    by bound
   show (max ((finPredSaturating γ (interpolatedFixedProfile γ e) i + interpolatedFixedProfile γ e i) / 2 - e) 0 +
       max ((interpolatedFixedProfile γ e i + interpolatedFixedProfile γ e (i + 1)) / 2 - e) 0) / 2 = interpolatedFixedProfile γ e i
   rcases le_or_gt (cutoffIndex γ e) i with hib | hib
@@ -359,8 +347,7 @@ theorem theta_series_interpolated_fixed {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < 
         · rw [fixed_profile_zero_of_cutoff_le hk]
           positivity
         · rw [fixed_profile_at_offset (j := k) (s := 0) (by omega)]
-          push_cast
-          linarith
+          simp
     rw [fixed_profile_zero_of_cutoff_le hib, fixed_profile_zero_of_cutoff_le (by omega : cutoffIndex γ e ≤ i + 1),
       max_eq_right (by linarith), max_eq_right (by linarith)]
     ring
@@ -373,19 +360,17 @@ theorem theta_series_interpolated_fixed {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < 
         push_cast at hg
         show interpolatedFixedProfile γ e 0 + max γ 0 = _
         rw [max_eq_left hγ, fixed_profile_at_offset hs]
-        linear_combination hg
+        linarith
       · show interpolatedFixedProfile γ e k = _
         rw [fixed_profile_at_offset (j := k) (s := s + 1) (by omega)]
-        push_cast
-        ring
+        grind
     rw [hQ, fixed_profile_at_offset hs, max_eq_left (by linarith [key s])]
     rcases s with _ | t
-    · rw [fixed_profile_zero_of_cutoff_le (by omega : cutoffIndex γ e ≤ i + 1), max_eq_right (by push_cast; nlinarith)]
-      push_cast
-      ring
-    · rw [fixed_profile_at_offset (j := i + 1) (s := t) (by omega), max_eq_left (by push_cast; linarith [key t])]
-      push_cast
-      ring
+    · rw [fixed_profile_zero_of_cutoff_le (by omega : cutoffIndex γ e ≤ i + 1), max_eq_right (by linarith)]
+      linarith
+    · rw [fixed_profile_at_offset (j := i + 1) (s := t) (by omega), max_eq_left (by push_cast
+                                                                                    linarith [key t])]
+      grind
 
 /-- The squared positive parts at the half-shifted and unshifted indices bound the scaled interpolated fixed profile. -/
 theorem scaled_fixed_profile_le_sq {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e) (i : ℕ) :
@@ -395,19 +380,18 @@ theorem scaled_fixed_profile_le_sq {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e) (i
   have h1 : 0 ≤ 1 - cutoffFraction γ e := by linarith
   have hg := gamma_eq_of_cutoff_parts hγ he
   rcases le_or_gt (cutoffIndex γ e) i with hib | hib
-  · have hb : (cutoffIndex γ e : ℝ) ≤ i := by exact_mod_cast hib
+  · have hb : (cutoffIndex γ e : ℝ) ≤ i := by simpa
     rw [fixed_profile_zero_of_cutoff_le hib, mul_zero, max_eq_right (by
-      nlinarith [mul_le_mul_of_nonneg_left hb he.le, mul_lt_mul_of_pos_left hy1 he])]
-    exact ⟨by norm_num, by positivity⟩
+      nlinarith)]
+    simp
   · obtain ⟨s, hs⟩ : ∃ s, cutoffIndex γ e = i + s + 1 := ⟨cutoffIndex γ e - i - 1, by omega⟩
-    have hs0 : (0 : ℝ) ≤ s := s.cast_nonneg
     rw [hs] at hg
     push_cast at hg
-    have h2 : γ - 4 * e * (i + 1 / 2) = 4 * e * (s + cutoffFraction γ e) := by linear_combination hg
-    have h3 : γ - 4 * e * i = 4 * e * (s + cutoffFraction γ e) + 2 * e := by linear_combination hg
+    have h2 : γ - 4 * e * (i + 1 / 2) = 4 * e * (s + cutoffFraction γ e) := by linarith
+    have h3 : γ - 4 * e * i = 4 * e * (s + cutoffFraction γ e) + 2 * e := by linarith
     rw [fixed_profile_at_offset hs, h2, h3, max_eq_left (by positivity), max_eq_left (by positivity)]
     constructor <;> nlinarith [mul_nonneg (mul_nonneg he.le he.le) (mul_nonneg hy0 h1),
-      mul_nonneg (mul_self_nonneg e) (sq_nonneg (cutoffFraction γ e)), mul_nonneg (mul_self_nonneg e) hs0,
+      mul_nonneg (mul_self_nonneg e) (sq_nonneg (cutoffFraction γ e)), mul_nonneg (mul_self_nonneg e) s.cast_nonneg,
       mul_self_nonneg e]
 
 private theorem fixed_profile_le_sq {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e) (i : ℕ) :
@@ -420,8 +404,8 @@ theorem theta_iterate_le_fixed_profile {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e
   induction N with
   | zero =>
     obtain ⟨hy0, hy1⟩ := cutoff_fraction_mem_ico γ e
-    have : 0 ≤ 1 - cutoffFraction γ e := by linarith
-    exact fun i ↦ by unfold interpolatedFixedProfile truncatedQuadraticProfile; positivity
+    exact fun i ↦ by unfold interpolatedFixedProfile truncatedQuadraticProfile
+                     positivity
   | succ n ih =>
     rw [geometric_iteration_succ_eq_theta_series, ← theta_series_interpolated_fixed hγ he]
     exact theta_series_mono_input le_rfl ih
@@ -449,13 +433,12 @@ theorem theta_sub_le_neighbor_average {γ e} {om otherProfile} (h : om ≤ other
       ((otherProfile (i - 1) - om (i - 1)) + 2 * (otherProfile i - om i) + (otherProfile (i + 1) - om (i + 1))) / 4 := by
   have hp : finPredSaturating γ otherProfile i - finPredSaturating γ om i = otherProfile (i - 1) - om (i - 1) := by
     unfold finPredSaturating
-    split_ifs with hi <;> simp [hi]
+    aesop
   have := h i
   have := h (i - 1)
   have := h (i + 1)
   unfold thetaSeries backwardAverageProfile forwardAverageProfile
-  simp only [max_def]
-  split_ifs <;> linarith
+  grind
 
 theorem cast_barrier_radius (γ e : ℝ) : (barrierRadius γ e : ℝ) = cutoffIndex γ e + 2 := by
   simp [barrierRadius]
@@ -464,9 +447,9 @@ theorem barrier_weight_le_radius_sq (γ e : ℝ) (i : ℕ) : barrierWeight γ e 
   sub_le_self _ (sq_nonneg _)
 
 theorem one_le_barrier_weight {γ e : ℝ} {i : ℕ} (hi : i ≤ cutoffIndex γ e) : 1 ≤ barrierWeight γ e i := by
-  have : (i : ℝ) ≤ cutoffIndex γ e := by exact_mod_cast hi
+  have : (i : ℝ) ≤ cutoffIndex γ e := by simp_all
   rw [barrierWeight, cast_barrier_radius]
-  nlinarith [(i.cast_nonneg : (0 : ℝ) ≤ i)]
+  nlinarith
 
 /-- The weighted neighboring average of the barrier weight equals its central value minus one half. -/
 theorem barrier_average_eq_sub_half (γ e : ℝ) (i : ℕ) :
@@ -476,12 +459,12 @@ theorem barrier_average_eq_sub_half (γ e : ℝ) (i : ℕ) :
 
 theorem contraction_rate_nonneg (γ e : ℝ) : 0 ≤ contractionRate γ e := by
   rw [contractionRate, cast_barrier_radius, sub_nonneg, div_le_one (by positivity)]
-  nlinarith [((cutoffIndex γ e).cast_nonneg : (0 : ℝ) ≤ cutoffIndex γ e)]
+  bound
 
 theorem barrier_sub_half_le_rate_mul (γ e : ℝ) (i : ℕ) :
     (barrierWeight γ e (i - 1) + 2 * barrierWeight γ e i + barrierWeight γ e (i + 1)) / 4 ≤
       contractionRate γ e * barrierWeight γ e i := by
-  have hM : 0 < (barrierRadius γ e : ℝ) ^ 2 := by rw [cast_barrier_radius]; positivity
+  have hM : 0 < (barrierRadius γ e : ℝ) ^ 2 := by bound
   have h1 := barrier_weight_le_radius_sq γ e i
   have h2 : 1 / (2 * (barrierRadius γ e : ℝ) ^ 2) * barrierWeight γ e i ≤ 1 / 2 := by
     rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
@@ -502,7 +485,7 @@ theorem fixed_sub_iterate_le_geometric {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e
   induction n generalizing i with
   | zero =>
     show 8 * e * (_ - 0) ≤ _
-    nlinarith [fixed_profile_le_sq hγ he i, one_le_barrier_weight hi, sq_nonneg γ]
+    nlinarith [fixed_profile_le_sq hγ he i, one_le_barrier_weight hi]
   | succ n ih =>
     by_cases hib : cutoffIndex γ e ≤ i
     · rw [fixed_profile_zero_of_cutoff_le hib, theta_iterate_zero_of_floor_le hγ he _ hib, sub_self, mul_zero]
@@ -525,37 +508,36 @@ theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he
     (hγ : γ ≤ 7 / 3) (hGammaMulBlockLe : γ / (4 * e) ≤ ((B : ℝ) + 5) / 2) {n} (hn : core_existence_of_weak_reduction B ≤ n) (i : ℕ) :
     (max (γ - 4 * e * (i + 1 / 2) - e) 0) ^ 2 ≤ 8 * e * geometricIteration γ e n i ∧
       8 * e * geometricIteration γ e n i ≤ (max (γ - 4 * e * i) 0) ^ 2 := by
-  have he0 : 0 < e := by rw [he]; positivity
+  have he0 : 0 < e := by bound
   have : 0 ≤ geometricIteration γ e n i := geometric_iteration_nonneg γ e n i
   have hsq := (scaled_fixed_profile_le_sq hNondegeneracyBound he0 i).1
   refine ⟨?_, (mul_le_mul_of_nonneg_left (theta_iterate_le_fixed_profile hNondegeneracyBound he0 n i)
     (by positivity)).trans (scaled_fixed_profile_le_sq hNondegeneracyBound he0 i).2⟩
   rcases le_or_gt (γ - 4 * e * (i + 1 / 2) - e) 0 with hae | hae
-  · rw [max_eq_right hae]
-    nlinarith
+  · simp_all
   rw [max_eq_left hae.le]
   rw [max_eq_left (by linarith)] at hsq
   rcases le_or_gt i (cutoffIndex γ e) with hib | hib
   · have : γ ^ 2 * contractionRate γ e ^ n * barrierWeight γ e i ≤ e ^ 2 := by
-      have hB' : (2 : ℝ) ≤ B := by exact_mod_cast hB
+      have hB' : (2 : ℝ) ≤ B := by simp_all
       have hρ := contraction_rate_nonneg γ e
       have hW := zero_le_one.trans (one_le_barrier_weight hib)
-      have h0 : (0 : ℝ) < barrierRadius γ e := by rw [cast_barrier_radius]; positivity
+      have h0 : (0 : ℝ) < barrierRadius γ e := by bound
       have hb : (cutoffIndex γ e : ℝ) ≤ γ / (4 * e) + 1 / 2 := Nat.floor_le (by positivity)
-      have hR : (barrierRadius γ e : ℝ) ≤ B + 4 := by rw [cast_barrier_radius]; linarith
+      have hR : (barrierRadius γ e : ℝ) ≤ B + 4 := by rw [cast_barrier_radius]
+                                                      linarith
       have hL : 0 ≤ log (24 * ((B : ℝ) + 4) ^ 4) :=
-        log_nonneg (one_le_mul_of_one_le_of_one_le (by norm_num) (one_le_pow₀ (by linarith)))
+        by bound
       have hq : contractionRate γ e ^ n ≤ (24 * ((B : ℝ) + 4) ^ 4)⁻¹ := by
         calc contractionRate γ e ^ n ≤ exp (-(1 / (2 * (barrierRadius γ e : ℝ) ^ 2))) ^ n :=
               pow_le_pow_left₀ hρ (one_sub_le_exp_neg _) n
           _ = exp (-(n / (2 * (barrierRadius γ e : ℝ) ^ 2))) := by
               rw [← exp_nat_mul]
-              congr 1
-              ring
+              field_simp
           _ ≤ exp (-log (24 * ((B : ℝ) + 4) ^ 4)) := by
               gcongr
               rw [le_div_iff₀ (by positivity)]
-              have : (core_existence_of_weak_reduction B : ℝ) ≤ n := by exact_mod_cast hn
+              have : (core_existence_of_weak_reduction B : ℝ) ≤ n := by simp_all
               unfold core_existence_of_weak_reduction at this
               have := Nat.le_ceil (2 * ((B : ℝ) + 4) ^ 2 * log (24 * ((B : ℝ) + 4) ^ 4))
               nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h0.le hR 2) hL]
@@ -597,25 +579,29 @@ def weightedBoxProfile (B₁ : ℕ) (μ : ℝ) (i : ℕ) :=
 def profileHeightBound B₁ := 6 * Real.log (boxScale B₁)
 
 private lemma box_scale_cast B₁ : (boxScale B₁ : ℝ) = 4 * ((B₁ : ℝ) + 1) := by
-  unfold boxScale; push_cast; ring
+  unfold boxScale
+  simp
 
 private lemma box_scale_pos B₁ : (0 : ℝ) < boxScale B₁ := by
-  rw [box_scale_cast]; positivity
+  bound
 
 private lemma box_step_pos (B : ℕ) : 0 < boxStep B := by
-  unfold boxStep; positivity
+  unfold boxStep
+  positivity
 
 private lemma box_intercept_pos (B : ℕ) : 0 < boxIntercept B := by
-  unfold boxIntercept; positivity
+  unfold boxIntercept
+  positivity
 
 private lemma box_intercept_le_seven_thirds {B : ℕ} (hB : 2 ≤ B) : boxIntercept B ≤ 7 / 3 := by
-  have hCellRewriteBounds : (2 : ℝ) ≤ B := by exact_mod_cast hB
+  have hCellRewriteBounds : (2 : ℝ) ≤ B := by simp_all
   unfold boxIntercept
   rw [div_le_iff₀ (by positivity)]
   linarith
 
 private lemma box_coefficient_nonneg (B : ℕ) : 0 ≤ Real.log (1 + 1 / (B : ℝ)) * (8 * boxStep B) :=
-  mul_nonneg (Real.log_nonneg (le_add_of_nonneg_right (by positivity))) (by unfold boxStep; positivity)
+  mul_nonneg (Real.log_nonneg (le_add_of_nonneg_right (by positivity))) (by unfold boxStep
+                                                                            positivity)
 
 open Real in
 private lemma sum_log_edge_sizes_le (n : ℕ) :
@@ -624,14 +610,11 @@ private lemma sum_log_edge_sizes_le (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rcases n.eq_zero_or_pos with rfl | hn
-    · rw [Finset.Icc_eq_empty (by norm_num), Finset.sum_empty]
-      exact log_nonneg (by norm_num)
+    · positivity
     · rw [Finset.sum_Icc_succ_top (by omega)]
       have : log ((n : ℝ) + 1) + log (1 + 1 / ((n + 1 : ℕ) : ℝ)) = log (((n + 1 : ℕ) : ℝ) + 1) := by
         rw [← log_mul (by positivity) (by positivity)]
-        congr 1
-        push_cast
-        field_simp
+        grind
       linarith
 
 theorem box_profile_antitone_index (B₁ : ℕ) μ : Antitone (weightedBoxProfile B₁ μ) := fun i j hij ↦
@@ -639,13 +622,13 @@ theorem box_profile_antitone_index (B₁ : ℕ) μ : Antitone (weightedBoxProfil
 
 theorem box_profile_antitone_mu (B₁ i : ℕ) : Antitone fun μ : ℝ ↦ weightedBoxProfile B₁ μ i := fun μ ν hμν ↦
   Finset.sum_le_sum fun B _ ↦ mul_le_mul_of_nonneg_left
-    (theta_iterate_monotone_gamma _ _ (by unfold boxGamma; gcongr) i) (box_coefficient_nonneg B)
+    (theta_iterate_monotone_gamma _ _ (by unfold boxGamma
+                                          gcongr) i) (box_coefficient_nonneg B)
 
 open Finset Real in
 /-- The logarithmically weighted sum of box iterates is bounded by the uniform profile height for nonnegative inputs. -/
 theorem box_profile_le_height_bound {B₁ : ℕ} (hB₁ : 2 ≤ B₁) {μ} (hμ : 0 ≤ μ) i :
     weightedBoxProfile B₁ μ i ≤ profileHeightBound B₁ := by
-  unfold weightedBoxProfile profileHeightBound
   calc _ ≤ ∑ B ∈ Icc 2 B₁, log (1 + 1 / (B : ℝ)) * 6 :=
         sum_le_sum fun B hB ↦ by
           have he := box_step_pos B
@@ -658,33 +641,31 @@ theorem box_profile_le_height_bound {B₁ : ℕ} (hB₁ : 2 ≤ B₁) {μ} (hμ 
             (log_nonneg (le_add_of_nonneg_right (by positivity)))
     _ ≤ 6 * log (boxScale B₁) := by
         rw [← sum_mul]
-        have : (B₁ : ℝ) + 1 ≤ boxScale B₁ := by rw [box_scale_cast]; linarith [(B₁.cast_nonneg : (0 : ℝ) ≤ B₁)]
+        have : (B₁ : ℝ) + 1 ≤ boxScale B₁ := by rw [box_scale_cast]
+                                                linarith
         linarith [(sum_log_edge_sizes_le B₁).trans (log_le_log (by positivity) this)]
 
 /-- The weighted box profile vanishes when the input reaches one third of the box scale. -/
 theorem box_profile_eq_zero_of_mu_ge {B₁ : ℕ} {μ} (hμ : (boxScale B₁ : ℝ) / 3 ≤ μ) i :
     weightedBoxProfile B₁ μ i = 0 := by
-  unfold weightedBoxProfile
   refine Finset.sum_eq_zero fun B hB ↦ ?_
-  have : (2 : ℝ) ≤ B := by exact_mod_cast (Finset.mem_Icc.mp hB).1
+  have : (2 : ℝ) ≤ B := by simp_all
   have h1 : 4 * (B : ℝ) / 3 ≤ 4 * B * μ / boxScale B₁ := by
     rw [le_div_iff₀ (box_scale_pos B₁)]
     nlinarith
   have h2 : boxIntercept B ≤ 4 * (B : ℝ) / 3 := by
     rw [boxIntercept, div_le_iff₀ (by positivity)]
     nlinarith
-  have hγ : boxGamma B₁ B μ ≤ 0 := max_le (by linarith) le_rfl
-  rw [theta_iterate_eq_zero_of_nonpos hγ (box_step_pos B).le]
+  rw [theta_iterate_eq_zero_of_nonpos (by grind [boxGamma]) (box_step_pos B).le]
   simp
 
 open Finset in
 /-- The weighted box profile vanishes once the index reaches one eighth of the box scale plus two. -/
 theorem box_profile_eq_zero_of_index_ge {B₁ : ℕ} {μ} (hμ : 0 < μ) {i : ℕ}
     (hi : (boxScale B₁ : ℝ) / 8 + 2 ≤ i) : weightedBoxProfile B₁ μ i = 0 := by
-  unfold weightedBoxProfile
   refine sum_eq_zero fun B hB ↦ ?_
-  have : (2 : ℝ) ≤ B := by exact_mod_cast (mem_Icc.mp hB).1
-  have hB' : (B : ℝ) ≤ B₁ := by exact_mod_cast (mem_Icc.mp hB).2
+  have : (2 : ℝ) ≤ B := by simp_all
+  have hB' : (B : ℝ) ≤ B₁ := by simp_all
   have := box_scale_pos B₁
   have he := box_step_pos B
   have h0 : 0 ≤ boxGamma B₁ B μ := le_max_right _ _
@@ -692,11 +673,10 @@ theorem box_profile_eq_zero_of_index_ge {B₁ : ℕ} {μ} (hμ : 0 < μ) {i : �
     (lt_div_iff₀ (by positivity)).mp (max_lt (sub_lt_self _ (by positivity)) (box_intercept_pos B))
   have h2 : boxGamma B₁ B μ / (4 * boxStep B) = boxGamma B₁ B μ * ((B : ℝ) + 1) / 2 := by
     unfold boxStep
-    field_simp
-    ring
+    grind
   rw [box_scale_cast] at hi
   have hfix : cutoffIndex (boxGamma B₁ B μ) (boxStep B) < i + 1 :=
-    (Nat.floor_lt (by positivity)).mpr (by rw [h2]; push_cast; linarith)
+    (Nat.floor_lt (by positivity)).mpr (by grind)
   rw [theta_iterate_zero_of_floor_le h0 he _ (by omega)]
   simp
 
@@ -707,11 +687,12 @@ def supportedEntropyProfile (m v μ : ℝ) := ∫⁻ u in Ioo 0 (μ / 2), digitK
 
 theorem entropy_integrand_zero_of_nonpos {m v u} (h : 1 - 2 * u - 4 * v / (m * u) ≤ 0) :
     digitKernelEnergy m v u = 0 := by
-  simp [digitKernelEnergy, max_eq_right h]
+  simp_all [digitKernelEnergy]
 
 theorem supported_entropy_antitone_v {m v v'} (hm : 0 < m) (statusFlagWeight : v ≤ v') μ :
     supportedEntropyProfile m v' μ ≤ supportedEntropyProfile m v μ :=
-  setLIntegral_mono' measurableSet_Ioo fun u hu ↦ ENNReal.ofReal_le_ofReal (by have := hu.1; gcongr)
+  setLIntegral_mono' measurableSet_Ioo fun u hu ↦ ENNReal.ofReal_le_ofReal (by have := hu.1
+                                                                               gcongr)
 
 open Real in
 theorem supported_entropy_le_log_ratio {m v μ} (hm : 0 < m) (statusFlagWeight : 0 < v) (hμ : 0 < μ) :
@@ -729,13 +710,12 @@ theorem supported_entropy_le_log_ratio {m v μ} (hm : 0 < m) (statusFlagWeight :
     · refine (entropy_integrand_zero_of_nonpos (not_lt.1 fun H ↦ h ⟨?_, ?_⟩)).le
       · rw [div_lt_iff₀ hm]
         linarith [(div_lt_one (by positivity)).1 (by linarith : 4 * v / (m * u) < 1)]
-      · rw [lt_div_iff₀ two_pos]
-        exact lt_min (by linarith [hu.2]) (by linarith)
+      grind
   rcases le_or_gt (min μ 1 / 2) (4 * v / m) with h | h
-  · simp [Ioo_eq_empty_of_le h]
+  · simp_all
   rw [← ofReal_integral_eq_lintegral_ofReal, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le h.le, integral_one_div_of_pos ha (ha.trans h),
-    show min μ 1 / 2 / (4 * v / m) = m * min μ 1 / (8 * v) by field_simp; ring]
+    show min μ 1 / 2 / (4 * v / m) = m * min μ 1 / (8 * v) by grind]
   · exact (ContinuousOn.integrableOn_Icc (continuousOn_const.div continuousOn_id
       fun x hx ↦ (ha.trans_le hx.1).ne')).mono_set Ioo_subset_Icc_self
   · exact (ae_restrict_mem measurableSet_Ioo).mono fun u hu ↦ (one_div_pos.2 (ha.trans hu.1)).le
@@ -753,13 +733,13 @@ theorem entropy_superlevel_subset_ioo {m c μ v} (hm : 0 < m) (hv : 0 < v)
   rw [lt_log_iff_exp_lt (by positivity), lt_div_iff₀ (by positivity)] at h1 h2
   rw [exp_zero] at h2
   rw [exp_neg, ← div_eq_mul_inv, lt_div_iff₀ (exp_pos c)]
-  constructor <;> linarith
+  grind
 
 theorem volume_entropy_superlevel_le {m c μ b : ℝ} (hb : 0 ≤ b)
     (h : ∀ v, 0 < v → ENNReal.ofReal c < supportedEntropyProfile m v μ → v < b) : depth m c μ ≤ b :=
   calc depth m c μ ≤ (volume (Ioo 0 b)).toReal :=
         ENNReal.toReal_mono (by simp) (measure_mono fun v ⟨hv, h'⟩ ↦ ⟨hv, h v hv h'⟩)
-    _ = b := by simp [hb]
+    _ = b := by simp_all
 
 theorem volume_entropy_superlevel_ne_top {m} (hm : 0 < m) c μ :
     volume {v : ℝ | 0 < v ∧ ENNReal.ofReal c < supportedEntropyProfile m v μ} ≠ ⊤ :=
@@ -804,7 +784,7 @@ theorem integrable_on_depth_ioi {m μ} (hm : 0 < m) (hμ : 0 < μ) :
 /-- The layer cake identity expresses the integral of depth as the real value of the supported entropy integral. -/
 private theorem integral_depth_eq_lintegral_entropy {m μ} (hm : 0 < m) (hμ : 0 < μ) :
     ∫ c in Ioi 0, depth m c μ = (∫⁻ v in Ioi 0, supportedEntropyProfile m v μ).toReal := by
-  have hfin v (hv : 0 < v) : supportedEntropyProfile m v μ ≠ ⊤ :=
+  have hfin v (hv : 0 < v) :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (supported_entropy_le_log_ratio hm hv hμ)
   rw [setLIntegral_congr_fun measurableSet_Ioi fun v hv ↦ (ENNReal.ofReal_toReal (hfin v hv)).symm,
     lintegral_eq_lintegral_meas_lt _ (ae_of_all _ fun v ↦ ENNReal.toReal_nonneg)
@@ -844,36 +824,32 @@ private theorem lintegral_entropy_integrand_eq_cubic {m u} (hm : 0 < m) (hu : 0 
     setLIntegral_congr_fun measurableSet_Ioc (g := fun v ↦ ENNReal.ofReal ((a - k * v) ^ 2 / u))
       fun v hv ↦ by rw [max_eq_left (by linarith [(le_div_iff₀ hk).1 hv.2])],
     ← ofReal_integral_eq_lintegral_ofReal (Continuous.integrableOn_Ioc (by fun_prop))
-      (by filter_upwards with v; positivity),
+      (by filter_upwards with v
+          positivity),
     ← intervalIntegral.integral_of_le hT.le,
     intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun v ↦ (a - k * v) ^ 3 * (-1 / (3 * k * u)))
       (fun x _ ↦ by
         convert (((hasDerivAt_id' x).const_mul k).const_sub a |>.pow 3).mul_const (-1 / (3 * k * u)) using 1
-        field_simp
-        ring)
+        grind)
       (Continuous.intervalIntegrable (by fun_prop) _ _), max_eq_left ha.le, hk']
-  congr 1
-  field_simp
-  ring
+  grind
 
 private theorem lintegral_cubic_eq_quartic {m s} (hm : 0 < m) (hs : 0 ≤ s) (hs' : s ≤ 1 / 2) :
     ∫⁻ u in Ioc 0 s, ENNReal.ofReal (m * (max (1 - 2 * u) 0) ^ 3 / 12) =
       ENNReal.ofReal (m / 96 * (1 - (1 - 2 * s) ^ 4)) := by
   rw [setLIntegral_congr_fun measurableSet_Ioc (g := fun u ↦ ENNReal.ofReal (m * (1 - 2 * u) ^ 3 / 12))
-      fun u hu ↦ by rw [max_eq_left (by linarith [hu.2])],
+      fun u hu ↦ by rw [max_eq_left (by grind)],
     ← ofReal_integral_eq_lintegral_ofReal (Continuous.integrableOn_Ioc (by fun_prop))
       (by
         filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
-        have : 0 ≤ 1 - 2 * u := by linarith [hu.2]
+        have : 0 ≤ 1 - 2 * u := by grind
         positivity),
     ← intervalIntegral.integral_of_le hs,
     intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun u ↦ (1 - 2 * u) ^ 4 * (-m / 96))
       (fun x _ ↦ by
         convert (((hasDerivAt_id' x).const_mul (2 : ℝ)).const_sub 1 |>.pow 4).mul_const (-m / 96) using 1
-        push_cast
-        ring)
+        linarith)
       (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  congr 1
   ring
 
 /-- The positive-parameter integral of the supported entropy profile is the extended real image of an explicit truncated quartic expression. -/
@@ -886,13 +862,12 @@ private theorem lintegral_supported_entropy_eq_quartic {m μ} (hm : 0 < m) (hμ 
   rcases le_or_gt μ 1 with h1 | h1
   · rw [lintegral_cubic_eq_quartic hm (by positivity) (by linarith),
       max_eq_left (by linarith : (0 : ℝ) ≤ 1 - μ)]
-    congr 2
-    ring
+    field_simp
   · rw [← Ioc_union_Ioc_eq_Ioc (by norm_num : (0 : ℝ) ≤ 1 / 2) (by linarith : (1 : ℝ) / 2 ≤ μ / 2),
       lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl),
       lintegral_cubic_eq_quartic hm (by norm_num) le_rfl,
       setLIntegral_congr_fun measurableSet_Ioc (g := fun _ ↦ 0) fun u hu ↦ by
-        simp [max_eq_right (by linarith [hu.1] : 1 - 2 * u ≤ 0)],
+        simp [max_eq_right (by grind : 1 - 2 * u ≤ 0)],
       lintegral_zero, add_zero, max_eq_right (by linarith : 1 - μ ≤ 0)]
     norm_num
 
@@ -901,7 +876,7 @@ theorem integral_depth_eq_quartic {m μ} (hm : 0 < m) (hμ : 0 < μ) :
     ∫ c in Ioi 0, depth m c μ = m / 96 * (1 - (max (1 - μ) 0) ^ 4) := by
   rw [integral_depth_eq_lintegral_entropy hm hμ, lintegral_supported_entropy_eq_quartic hm hμ,
     ENNReal.toReal_ofReal]
-  exact mul_nonneg (by positivity) (sub_nonneg.2 (pow_le_one₀ (le_max_right _ _) (max_le (by linarith) zero_le_one)))
+  bound
 
 open Real in
 /-- The depth integral above a threshold exceeding the logarithmic scale is bounded by the smaller of the input and one. -/
@@ -910,7 +885,7 @@ theorem integral_depth_tail_le_min {m μ Ω} (hm : 1 ≤ m) (hμ : 0 < μ) (hSam
   have hm0 : 0 < m := by linarith
   have : m * exp (-Ω) ≤ 1 := by
     rw [← exp_log hm0, ← exp_add]
-    exact exp_le_one_iff.2 (by linarith)
+    simp_all
   refine (integral_mono ((integrable_on_depth_ioi hm0 hμ).mono_set
     (Ioi_subset_Ioi ((log_nonneg hm).trans hSampleInhabitation)))
     ((integrableOn_exp_neg_Ioi Ω).const_mul _) fun c ↦ depth_le_exp_bound_all_thresholds hm0 hμ).trans ?_
@@ -922,7 +897,7 @@ theorem supported_entropy_eq_sum_intervals {B₁ : ℕ} {m μ : ℝ} (hm : m = 4
     (hj : 1 ≤ j) :
     supportedEntropyProfile m (j * μ) μ = ∑ B ∈ Finset.Icc 2 B₁,
       ∫⁻ u in Ioo (2 * B * μ / m) ((2 * B + 2) * μ / m), digitKernelEnergy m (j * μ) u := by
-  have hm0 : 0 < m := by rw [hm]; positivity
+  have hm0 : 0 < m := by linarith
   have hz : ∀ a ≤ 4 * μ / m, ∫⁻ u in Ioc 0 a, digitKernelEnergy m (j * μ) u = 0 := fun a ha ↦
     (setLIntegral_congr_fun measurableSet_Ioc fun u hu ↦ entropy_integrand_zero_of_nonpos (by
       have := hu.1
@@ -931,25 +906,23 @@ theorem supported_entropy_eq_sum_intervals {B₁ : ℕ} {m μ : ℝ} (hm : m = 4
         (one_le_div (by positivity)).2 (by nlinarith [(Nat.one_le_cast.2 hj : (1 : ℝ) ≤ j)])
       linarith)).trans lintegral_zero
   rw [supportedEntropyProfile, setLIntegral_congr Ioo_ae_eq_Ioc,
-    show μ / 2 = (2 * (B₁ : ℝ) + 2) * μ / m by rw [hm, eq_div_iff (by positivity)]; ring]
+    show μ / 2 = (2 * (B₁ : ℝ) + 2) * μ / m by grind]
   clear hm
   induction B₁ with
-  | zero => rw [hz _ (by gcongr; norm_num)]; simp
+  | zero => bound
   | succ N ih =>
     rcases N with _ | N
-    · rw [hz _ (by norm_num)]; simp
+    · bound
     rw [Finset.sum_Icc_succ_top (by omega), ← ih, setLIntegral_congr Ioo_ae_eq_Ioc,
-      show 2 * ((N + 1 + 1 : ℕ) : ℝ) * μ / m = (2 * ((N + 1 : ℕ) : ℝ) + 2) * μ / m by push_cast; ring,
+      show 2 * ((N + 1 + 1 : ℕ) : ℝ) * μ / m = (2 * ((N + 1 : ℕ) : ℝ) + 2) * μ / m by grind,
       ← lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl),
-      Ioc_union_Ioc_eq_Ioc (by positivity) (div_le_div_of_nonneg_right (by push_cast; linarith) hm0.le)]
+      Ioc_union_Ioc_eq_Ioc (by positivity) (div_le_div_of_nonneg_right (by simp_all) hm0.le)]
 
 /-- The logarithmic measure of a box interval equals the logarithm of one plus the reciprocal of its index. -/
 theorem integral_inv_box_interval_eq_log {m μ : ℝ} (hm : 0 < m) (hμ : 0 < μ) {B : ℕ} (hB : 1 ≤ B) :
     ∫ u in Ioo (2 * B * μ / m) ((2 * B + 2) * μ / m), u⁻¹ = Real.log (1 + 1 / B) := by
-  have hB' : (0 : ℝ) < B := by exact_mod_cast hB
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by gcongr; linarith),
+  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by bound),
     integral_inv_of_pos (by positivity) (by positivity)]
-  congr 1
   field_simp
 
 end ShuktaAnalysis.StepBoxUnion

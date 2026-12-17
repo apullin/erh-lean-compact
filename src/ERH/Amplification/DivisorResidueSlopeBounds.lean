@@ -73,10 +73,6 @@ theorem shearTransform (hH : HasStepDigitPatternLifts L) : HasLocalShearPlaceInv
   have hGaloisFixesIntegralCasts : ∀ n : ℤ, shearProfileData.τ • (n : 𝓞 L) = n := fun n ↦
     map_intCast (MulSemiringAction.toRingHom _ (𝓞 L) shearProfileData.τ) n
   let ul : ZMod (p.1.P : ℕ) → 𝓞 L := fun v ↦ (((v.val : ℕ) : ℤ) : 𝓞 L)
-  have hRepresentativeHouseBound : ∀ v, NumberField.house (ul v : L) ≤ sc.T ^ 62 := fun v ↦ by
-    change NumberField.house (algebraMap (𝓞 L) L (((v.val : ℕ) : ℤ) : 𝓞 L)) ≤ _
-    rw [map_intCast, NumberField.house_intCast, abs_of_nonneg (Int.natCast_nonneg v.val), Int.cast_natCast]
-    exact (le_trans (by exact_mod_cast (ZMod.val_lt v).le) hpT).trans (le_self_pow₀ hSummationOrLowerBound (by norm_num))
   have hOrderControl := integrated_order_le_beta_sq_pow40 P (le_max_right _ _) hScaleIntegralRegime p
     (C := ZMod (p.1.P : ℕ)) (by rwa [ZMod.card]) ul (by
     intro v v' h
@@ -86,7 +82,10 @@ theorem shearTransform (hH : HasStepDigitPatternLifts L) : HasLocalShearPlaceInv
     simpa using h) (fun v v' h ↦ by
     have := Int.cast_injective (α := 𝓞 L) ((hGaloisFixesIntegralCasts _).symm.trans h)
     have := (P.nodes_in_neg_interval v').2
-    omega) hRepresentativeHouseBound
+    omega) (fun v ↦ by
+    change NumberField.house (algebraMap (𝓞 L) L (((v.val : ℕ) : ℤ) : 𝓞 L)) ≤ _
+    rw [map_intCast, NumberField.house_intCast, abs_of_nonneg (Int.natCast_nonneg v.val), Int.cast_natCast]
+    exact (le_trans (by exact_mod_cast (ZMod.val_lt v).le) hpT).trans (le_self_pow₀ hSummationOrLowerBound (by norm_num)))
     (fun v ↦ ShearCongruenceBounds.nat_shear_lift_mismatch_le shearProfileData (le_max_right _ _) hpT (ZMod.val_lt v).le)
     hScalePowLeLo hlh hLogHiLeT hCharacterizingCondition (by rwa [ZMod.card]) 0 q
   rw [show p.1.ι (shearProfileData.τ • ul 0) = p.1.ι (shearProfileData.τ • u) by rw [hu]
@@ -586,7 +585,7 @@ theorem geometricProfileSum (v : C) :
   set q : ℕ := coordinateModuli (.inr D.shearProfileData.j)
   set r : ℝ := w.fieldConstant ^ 2 * Fintype.card w.D * sc.T ^ 62 * q with hr
   refine (prob_lift_translate_ne_add_le (w.binaryFormBasisPolynomial 1) D.shearProfileData.unitIntervalMeasure.joint_uniform_fst (DigitProbability.indep_of_right_factor D.shearProfileData.unitIntervalMeasure.indep_generated_of_disjoint_supports fun o o' h ↦ by
-      simp only [ShuktaAnalyticData.liftBasisVariable, D.shearProfileData.inr_factors_through_T1 D.shearProfileData.j o o' (congrArg Prod.snd h)]) (B := ⌈r⌉₊) fun o ↦ Finset.sup_le fun i _ ↦ ?_).trans ?_
+      simp [ShuktaAnalyticData.liftBasisVariable, D.shearProfileData.inr_factors_through_T1 D.shearProfileData.j o o' (congrArg Prod.snd h)]) (B := ⌈r⌉₊) fun o ↦ Finset.sup_le fun i _ ↦ ?_).trans ?_
   · have h := ModularShearBounds.abs_repr_mul_lift_le_basis_house w (D.ul v) (D.pi_house_le_bound v) (D.shearProfileData.U (.inr D.shearProfileData.j) o) i
     rw [← Int.cast_abs, ← cast_natAbs] at h
     exact_mod_cast h.trans (le_ceil r)
@@ -636,7 +635,7 @@ theorem lower_left_profile_eq_scaled_left_mass : D.shearProfileData.divisorConst
 
 theorem empty_profile_eq_scaled_base_mass : D.shearProfileData.divisorConstrainedLevel D.lo ∅ = D.lo * D.shearProfileData.MatchesOrbitActivity * D.baseProfileMass := by
   rw [lower_profile_eq_sum_scaled_masses]
-  simp only [scaled_profile_mass_eq_scale_mul, ← Finset.mul_sum]
+  simp [scaled_profile_mass_eq_scale_mul, ← Finset.mul_sum]
   unfold baseProfileMass
   ring
 
@@ -676,7 +675,7 @@ theorem lower_pairing (v : C) {Γ : Type} [Fintype Γ] [DecidableEq Γ] {Z : Dig
   refine le_trans ?_ ((mul_le_mul_of_nonneg_left hNormEstimate (NNReal.coe_nonneg s)).trans hcc)
   rw [mul_sub, ← mul_assoc, show (s : ℝ) * D.lo = t by nlinarith]
   exact sub_le_sub_left (mul_le_of_le_one_left (by unfold o
-                                                   positivity) (by exact_mod_cast hs)) _
+                                                   positivity) (by simp_all)) _
 
 /-- At a residue representative and below the lower level, the slope pairing bounds the scaled left mass up to error. -/
 theorem left_mass_le_slope_at_residue (v : C) (t : ℝ≥0) (ht : (t : ℝ) ≤ D.lo) :
@@ -728,7 +727,6 @@ theorem fiber_error (q : L × L) (hq : q ≠ 0) (x : w.W.M.F)
       (D.shearProfileData.MatchesOrbitActivity.toNNReal • w.reduceFiltration p x) ≤ D.shearProfileData.MatchesOrbitActivity * (2 / sc.T ^ 9) ∧
     |radialNorm (D.cur.D.divisorFiltration.evaluationFiber q) / (D.cur.k * D.shearProfileData.MatchesOrbitActivity) -
       radialNorm (w.reduceFiltration p x)| ≤ 2 / sc.T ^ 9 := by
-  have hk := D.index_pos
   have hA := D.activity_pos
   have ht : 1 ≤ sc.T := by linarith [sc.hundred_le_scale]
   have hbound : g.β / sc.T ^ 100 + g.β / sc.T ^ 9 ≤ D.shearProfileData.MatchesOrbitActivity * (2 / sc.T ^ 9) := by
@@ -738,7 +736,7 @@ theorem fiber_error (q : L × L) (hq : q ≠ 0) (x : w.W.M.F)
     norm_num
   have hr := ((w.res p).dist_reduce_filtration_le _ _).trans (((dist_triangle _ _ _).trans (add_le_add (by
     rw [dist_scale_cone_points, dist_comm, IsGridStep.dist_centered_eq_abs_mean, NNReal.coe_inv, NNReal.coe_natCast,
-      inv_mul_le_iff₀ hk, ← mul_div_assoc]
+      inv_mul_le_iff₀ D.index_pos, ← mul_div_assoc]
     exact D.cur.mean q hq) hd)).trans hbound)
   rw [(w.res p).reduceFiltration_box_eq D.shearProfileData.MatchesOrbitActivity.toNNReal] at hr
   refine ⟨hr, ?_⟩
@@ -1229,10 +1227,10 @@ theorem integral_gap_le_of_contracted_window (hFiberWitnessBounds : IsContracted
   have hi' (m) : IntegrableOn (f m) (Ioi (0 : ℝ)) := by
     refine Integrable.mono' hb.restrict ?_ (ae_of_all _ fun μ ↦ (bound μ).1 m)
     obtain ⟨A, B, hA, hB, -⟩ := h
-    simp only [f, hA, hB]
+    simp [f, hA, hB]
     exact (measurable_const.mul ((measurable_evaluation_profile _ m).sub (measurable_evaluation_profile _ m))).aestronglyMeasurable
   unfold SingleShearTransferDatum.D₁ profileDiffIntegralSum
-  simp [SingleShearTransferDatum.b, hFiberWitnessBounds.1, hFiberWitnessBounds.2.2.2.2.2.2.2, NNReal.coe_mul, Real.coe_toNNReal _ (show 0 ≤ shearProfileData.MatchesOrbitActivity from hs), ← mul_sub]
+  simp [SingleShearTransferDatum.b, hFiberWitnessBounds.1, hFiberWitnessBounds.2.2.2.2.2.2.2, Real.coe_toNNReal _ (show 0 ≤ shearProfileData.MatchesOrbitActivity from hs), ← mul_sub]
   change ∑ m ∈ Finset.range sc.n, ∫ μ in Ioi (0 : ℝ), f m μ ≤ s * hi
   rw [← integral_finsetSum _ fun m _ ↦ hi' m]
   refine (integral_mono (integrable_finsetSum _ fun m _ ↦ hi' m) hb.restrict (fun μ ↦ (bound μ).2)).trans ?_
@@ -1292,7 +1290,7 @@ theorem dist_reduced_frame_le_of_residue_zero (hH : HasStepDigitPatternLifts L) 
   let coordinateModuli := FrameComparisons.coordinateCutSide N extraModulus
   let updatedModuli := FrameComparisons.coordinateCutSide N' extraModulus
   let X : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (coordinateModuli γ) := by bound
-  let X' : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (updatedModuli γ) := FrameComparisons.coordinateBasisVectors updatedSamples Z
+  let X' : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (updatedModuli γ) := by bound
   let x : κ ⊕ Unit := .inl α₀
   let y : κ ⊕ Unit := .inr ()
   have hxy : x ≠ y := Sum.inl_ne_inr
@@ -1308,7 +1306,6 @@ theorem dist_reduced_frame_le_of_residue_zero (hH : HasStepDigitPatternLifts L) 
   have hSummationOrLowerBound : 1 ≤ sc.T := by linarith [sc.hundred_le_scale]
   have hQ : (extraModulus : ℝ) * sc.T ^ c ≤ N α₀ := by
     have h3 := pow_le_pow_left₀ (by norm_num) hBaseScaleGeHundred 3
-    have hb2 : 1 ≤ g.β ^ 2 := one_le_pow₀ hOneLeScale
     have h2 : (2 : ℝ) ≤ g.β ^ 2 * comparisonBase ^ 3 := by nlinarith
     have hΓ : 2 * sc.T ^ c ≤ (K.Γ : ℝ) := by
       have := K.cube_scale_le_rounding_parameter
@@ -1342,13 +1339,12 @@ theorem dist_reduced_frame_le_of_residue_zero (hH : HasStepDigitPatternLifts L) 
         exacts [hLogGrowthParameterDef α (fun e ↦ h (by grind)), HEq.rfl])
   have hVn : ∀ o, D.shearProfileData.V none o = w.liftBasisVariable 1 (fixedEntryIndex α₀) o := congrFun (congrArg (w.liftBasisVariable 1) hFiberWitnessBounds.2.2.1)
   have hRightLiftEqAuxiliaryLift : ∀ o, D.shearProfileData.V (some (.inr ())) o = w.liftBasisVariable 1 Z o := congrFun (congrArg (w.liftBasisVariable 1) hFiberWitnessBounds.2.2.2.2.2.1)
-  have hmF : D.shearProfileData.τ • m ∈ D.F := by rw [hFiberWitnessBounds.1, hF]; exact Finset.mem_singleton_self _
   have hm0 := hFiberWitnessBounds.1 ▸ hm
-  have key := (dist_triangle_left _ _ _).trans ((add_le_add (D.dist_residue_fiber_le_of_shear m (fun v' h ↦ D.cur.nodes_disjoint_forbidden v' (h ▸ hmF)) hLogHouseLeScaleSq D.c₀
+  have key := (dist_triangle_left _ _ _).trans ((add_le_add (D.dist_residue_fiber_le_of_shear m (fun v' h ↦ D.cur.nodes_disjoint_forbidden v' (h ▸ (by rw [hFiberWitnessBounds.1, hF]
+                                                                                                                                                       simp))) hLogHouseLeScaleSq D.c₀
     (by rw [hm0, D.zero_representative_eq, _root_.smul_zero, map_zero]) (w.liftBasisVariable 1 (X' x))
     ((hUniformMovedX x).1.comp fun q ↦ liftModularBasisVector (w.binaryFormBasisPolynomial 1) q)
-    (by convert hpr using 3; rw [hVn, hRightLiftEqAuxiliaryLift]
-        rfl) _ hx')
+    (by grind) _ hx')
     (D.dist_residue_fiber_le_of_shear 0 (fun v' h ↦ by
       rw [_root_.smul_zero] at h
       have := (D.cur.nodes_in_neg_interval v').2
@@ -1356,8 +1352,7 @@ theorem dist_reduced_frame_le_of_residue_zero (hH : HasStepDigitPatternLifts L) 
       omega) (by simp [NumberField.house] <;> positivity) D.c₀ (by rw [D.zero_representative_eq]) (w.liftBasisVariable 1 (X x))
       ((hSeqDefectEq x).1.comp fun q ↦ liftModularBasisVector (w.binaryFormBasisPolynomial 1) q)
       (by
-        rw [DigitProbabilityLemmas.digit_prob_eq_zero_of_false fun o h ↦ h (by rw [zero_mul, add_zero]
-                                                                               exact (hVn o).symm)]
+        rw [DigitProbabilityLemmas.digit_prob_eq_zero_of_false fun o h ↦ h (by grind)]
         linarith [(inv_pos.2 g.base_scale_pos).le.trans K.scale_capacity_bound.1.1.2]) _ hx)).trans_eq (two_mul _).symm)
   rwa [e₀, e₁] at key
 
@@ -1418,13 +1413,12 @@ theorem int_shear_wrap_prob_le (w : ShuktaAnalyticData L) {q q' : ℕ} [NeZero q
     {Y : DigitSampleSpace → modularBasisCoordinates w.D q'} (hXY : IsLocallyUniform (commonRefinement X Y)) (u : ℤ) :
     uniformEventProb (fun o ↦ w.liftBasisVariable 1 (w.translateBasisVariable 1 X (fun o ↦ (u : 𝓞 L) * w.liftBasisVariable 1 Y o)) o ≠ w.liftBasisVariable 1 X o + (u : 𝓞 L) * w.liftBasisVariable 1 Y o) ≤
       (Fintype.card w.D : ℝ) * u.natAbs * q' / q := by
-  have hX := (locally_uniform_pair_iff.1 hXY).1
   have hB : ∀ o, basisCoeffMaxAbs (w.binaryFormBasisPolynomial 1) ((u : 𝓞 L) * liftModularBasisVector (w.binaryFormBasisPolynomial 1) (Y o)) ≤ u.natAbs * q' := by
     intro o
     refine Finset.sup_le fun j _ ↦ ?_
     rw [← zsmul_eq_mul, map_zsmul, Finsupp.smul_apply, basis_repr_lift_modular_vector, smul_eq_mul, Int.natAbs_mul]
     exact Nat.mul_le_mul_left _ ((Int.natAbs_natCast _).trans_le (ZMod.val_lt (Y o j)).le)
-  refine (prob_lift_translate_ne_add_le (w.binaryFormBasisPolynomial 1) hX ((locally_uniform_pair_iff.1 hXY).2.2.mono (determined_by_refl X) (fun a b h ↦ by simp_all)) hB).trans (le_of_eq ?_)
+  refine (prob_lift_translate_ne_add_le (w.binaryFormBasisPolynomial 1) ((locally_uniform_pair_iff.1 hXY).1) ((locally_uniform_pair_iff.1 hXY).2.2.mono (determined_by_refl X) (fun a b h ↦ by simp_all)) hB).trans (le_of_eq ?_)
   grind
 
 open Set in
@@ -1486,13 +1480,12 @@ theorem perturbed_sample_uniformity_and_error (hG : IsFrobeniusShiftInput K coor
       have hs := hG.side h.choose
       rw [h.choose_spec] at hs
       refine le_trans (le_of_eq (DigitProbabilityLemmas.fin_prob_congr fun o ↦ ?_)) (hb.trans ?_)
-      · simp only [shiftSelectedModularSamples, liftAtSelectedPosition, dite_eq_left h, cast_one, Int.cast_one, one_mul]
+      · simp [shiftSelectedModularSamples, liftAtSelectedPosition, dite_eq_left h, cast_one, one_mul]
       · rw [div_le_iff₀ (by exact_mod_cast pos_of_ne_zero (NeZero.ne (coordinateModuli γ)))]
         linarith
     · rw [DigitProbabilityLemmas.digit_prob_eq_zero_of_false]
       · linarith [sc.mismatch_tolerance_pos]
-      · intro o
-        simp [shiftSelectedModularSamples, liftAtSelectedPosition, dite_eq_right h, cast_one, one_mul, add_zero, not_not]
+      · simp [shiftSelectedModularSamples, liftAtSelectedPosition, dite_eq_right h, cast_one, one_mul, not_not]
   · intro g hg
     show g • finsetBoxFold Finset.univ (fun γ ↦ Λ.part γ (X γ)) = finsetBoxFold Finset.univ (fun γ ↦ Λ.part γ (X γ))
     rw [smul_finset_box_fold]
@@ -1631,9 +1624,7 @@ theorem exists_tensor_power_slice_ge (hH : HasStepDigitPatternLifts L) :
     case refine_3 =>
       obtain ⟨hTorsionOrPointwiseSum, hConstantLeThreshold, hlo, hSideVariableLocal, hAuxiliaryInputUniform, hcard⟩ := hm c (by omega) cF hcF w sc g comparisonBase σ p κ K ν coordinateModuli a realizationError Λ X pos ω W hG
       obtain ⟨hXs, hSeqDefectEq, hpr, hfix⟩ := perturbed_sample_uniformity_and_error hG
-      have hc0 := (Λ.realization_is_near_minimizer hSeqDefectEq).1
-      have hReductionComparison := reduce_box_indep_partition w p hfix hc0 ((locally_uniform_pair_iff.1 hG.joint_shift_samples_uniform).2.2) hSideVariableLocal
-      rw [hBlockRealizesInput.top, ← hReductionComparison, ← reduce_filtration_smul]
+      rw [hBlockRealizesInput.top, ← (reduce_box_indep_partition w p hfix ((Λ.realization_is_near_minimizer hSeqDefectEq).1) ((locally_uniform_pair_iff.1 hG.joint_shift_samples_uniform).2.2) hSideVariableLocal), ← reduce_filtration_smul]
       refine (NumberFieldLocalShuktaData.reduceFiltration_inner_eq (h := w.toNumberFieldLocalShuktaData) p _ _).trans ?_
       rw [smul_box_eq, smul_partitionFiltration k hSideVariableLocal, hStabilizerFixesVariable, ShearEquivariance.smul_weight_realization_eq Λ X (shiftSelectedModularSamples w X pos W) hSeqDefectEq k hk]
       refine w.dist_box_near_minimizers_affine_le hTorsionOrPointwiseSum hConstantLeThreshold (fun i ↦ (hG.stage_profiles_admissible.1 i).1) (fun i m μ ↦ (hG.stage_profiles_admissible.1 i).2.2 m μ)

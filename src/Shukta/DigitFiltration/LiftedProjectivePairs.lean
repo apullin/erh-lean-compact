@@ -113,12 +113,16 @@ theorem Lift.lift_box_eq_projective_pair (hq : O.Lift ϱ γ q) {E₁ E₂} (hE :
   | infty =>
     exact hq.partitionStabilizer h hG (g 0 1) _ (g 1 1) (g 1 0) hE.swap hs
       (by convert hd.neg using 1
-          ring) (funext fun ω ↦ by simp [windowLogLinearForm] ; ring) (funext fun ω ↦ by simp [windowLogLinearForm] ; ring)
+          ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
+                                   ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
+                                                            ring)
   | coe s =>
     refine hq.partitionStabilizer h hG (g 0 0)
       (g 0 1 - s.val * g 0 0) (g 1 0) (g 1 1 - s.val * g 1 0) (hE.joint_uniform_add_fiberwise (s.val * ·)) ?_
       (by convert hd using 1
-          ring) (funext fun ω ↦ by simp [windowLogLinearForm] ; ring) (funext fun ω ↦ by simp [windowLogLinearForm] ; ring)
+          ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
+                                   ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
+                                                            ring)
     rw [lowest_digit_eq_reduction, map_sub, map_mul, map_natCast, ZMod.natCast_zmod_val, ← lowest_digit_eq_reduction,
       ← lowest_digit_eq_reduction]
     simp_all
@@ -217,7 +221,7 @@ theorem dist_lifted_realization (ha : IsDigitWeight p a) (ha' : IsDigitWeight p 
     dist (B.F a d) (B.F a' d) ^ 2 = ∫ μ, ((a μ : ℝ) - a' μ) ^ 2 ∂B.m := by
   have i : ∀ {g g'}, IsDigitWeight p g → IsDigitWeight p g' → Integrable (fun μ ↦ (g μ * g' μ : ℝ)) B.m :=
     fun hg hg' ↦ ProjectiveDigit.integrable_slope_product hg hg' B.measure_compl_digit_interval
-  simp only [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, B.vector_pairing_eq_basis_pairing _ _ hd, ha, ha']
+  simp [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, B.vector_pairing_eq_basis_pairing _ _ hd, ha, ha']
   rw [← integral_add (i ha ha) (i ha' ha'), ← integral_const_mul, ← integral_sub]
   · ring
   · simp_all
@@ -236,7 +240,8 @@ theorem indep_line_box_dist_sq_add (hd : LinearIndependent (ZMod p) ![d, d']) (h
   have hx' := (hm a' 0 ha').1
   have hy' := (hm b' 1 hb').1
   simp at hx hy hx' hy'
-  simp [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, *, hK.box, hK.add, LinearIndependent.pair_symm_iff.1 hd, B.pairing_F_F_eq_zero_of_independent] ; ring
+  simp [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, *, hK.box, hK.add, LinearIndependent.pair_symm_iff.1 hd, B.pairing_F_F_eq_zero_of_independent] 
+  ring
 
 end DigitFiltrationModel
 

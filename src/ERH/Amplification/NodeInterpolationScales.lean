@@ -25,17 +25,18 @@ theorem pair_linear_polynomial_nat_degree_le (p : R × R) : (pairLinearPolynomia
 
 theorem symm_power_matrix_one_eq_one (γ : Matrix (Fin 2) (Fin 2) K) : PolynomialFiltrations.homogeneousSubstitutionMatrix γ 1 = 1 := by
   ext i j
-  fin_cases i; fin_cases j
+  fin_cases i
+  fin_cases j
   simp [PolynomialFiltrations.homogeneousSubstitutionMatrix]
 
 namespace LinearFactorInterpolation
 
 theorem coeff_zero_pair_linear_mul (p : R × R) (Q : R[X]) : (pairLinearPolynomial p * Q).coeff 0 = p.2 * Q.coeff 0 := by
-  simp [pairLinearPolynomial, add_mul, mul_assoc]
+  simp [pairLinearPolynomial]
 
 theorem coeff_succ_pair_linear_mul (p : R × R) (Q : R[X]) (r : ℕ) :
     (pairLinearPolynomial p * Q).coeff (r + 1) = p.1 * Q.coeff r + p.2 * Q.coeff (r + 1) := by
-  simp [pairLinearPolynomial, add_mul, mul_assoc, coeff_C_mul, coeff_X_mul]
+  simp [pairLinearPolynomial, add_mul, mul_assoc]
 
 theorem nat_degree_pair_linear_pow_le (p : R × R) (j : ℕ) : (pairLinearPolynomial p ^ j).natDegree ≤ j :=
   natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left j (pair_linear_polynomial_nat_degree_le p))
@@ -65,7 +66,7 @@ theorem reflect_pair_linear_prod_pow {ι : Type} [DecidableEq ι] (S : Finset ι
 theorem pair_linear_is_coprime_of_cross_ne {p q : K × K} (h : p.1 * q.2 ≠ p.2 * q.1) : IsCoprime (pairLinearPolynomial p) (pairLinearPolynomial q) := by
   refine ⟨C (q.1 / (p.2 * q.1 - p.1 * q.2)), C (-p.1 / (p.2 * q.1 - p.1 * q.2)), ?_⟩
   rw [← C_1, ← div_self (sub_ne_zero.2 h.symm)]
-  simp only [pairLinearPolynomial, div_eq_mul_inv, C_mul, C_neg, C_sub]
+  simp [pairLinearPolynomial, div_eq_mul_inv, C_mul, C_neg]
   ring
 
 theorem pair_linear_not_dvd_nonzero_const {p : K × K} (hp : p.1 ≠ 0) {c : K} (hc : c ≠ 0) : ¬ pairLinearPolynomial p ∣ C c := fun h ↦ by
@@ -94,8 +95,8 @@ theorem interpolation_coeff_eq_zero_of_relation {k : ℕ} (m m' : Fin k → K ×
   rintro ⟨u, ⟨j, hj⟩⟩ hp
   by_cases hu : u = v
   · subst hu
-    rcases lt_or_gt_of_ne (fun e : j = i ↦ ne_of_mem_erase hp (by subst e; rfl)) with hlt | hgt
-    · simp [ih j hlt hj]
+    rcases lt_or_gt_of_ne (fun e : j = i ↦ ne_of_mem_erase hp (by simp_all)) with hlt | hgt
+    · simp_all
     · exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (pow_dvd_pow _ hgt) _) _) _
   · exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_right ((pow_dvd_pow _ (by omega : i + 1 ≤ 3 * s v)).trans
       (dvd_prod_of_mem (fun u' ↦ pairLinearPolynomial (m u') ^ (3 * s u')) (mem_erase.2 ⟨Ne.symm hu, mem_univ v⟩))) _) _
@@ -120,8 +121,6 @@ theorem transition_basis_total_exponent_eq (he : 2 * ∑ v, s v + 1 ≤ e) (p : 
     (p.2 : ℕ) + (transitionNodeExponent s e p.1 - p.2) + ∑ u ∈ univ.erase p.1, 3 * s u = e + ∑ v, s v - 1 := by
   have h1 := sum_erase_add univ (fun u ↦ 3 * s u) (mem_univ p.1)
   have h2 : ∑ u, 3 * s u = 3 * ∑ u, s u := by rw [mul_sum]
-  have h3 : s p.1 ≤ ∑ u, s u := single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ _)
-  have h4 := p.2.2
   unfold transitionNodeExponent
   omega
 
@@ -163,23 +162,19 @@ theorem map_augmented_direct_sum_eq_image {S : A.M.Sub ι} {B : A.M.Sub κ} (G :
     rw [mem_subspace_direct_sum] at hx
     rw [mem_subspace_pullback, generated_action_fromCols_apply, generated_subspace_action_one_apply]
     refine Submodule.add_mem _ (mem_subspace_map.2 ⟨_, hx.1, rfl⟩) ?_
-    exact (subspace_le_iff_coe_le.1 hB) hx.2
+    aesop
   · rw [subspace_map_le_iff_le_pullback, subspace_le_iff_coe_le]
     intro a ha
-    rw [mem_subspace_pullback]
     refine mem_subspace_map.2 ⟨Sum.elim a 0, ?_, ?_⟩
-    · rw [mem_subspace_direct_sum]
-      exact ⟨ha, Submodule.zero_mem _⟩
+    · exact ⟨ha, Submodule.zero_mem _⟩
     · rw [generated_action_fromCols_apply, generated_subspace_action_one_apply]
-      ext k
-      simp
+      aesop
 
 theorem augmented_kernel_inf_proj_kernel_bot (S : A.M.Sub ι) (B : A.M.Sub κ) (G : Matrix κ ι ℚ) :
     S.degree_direct_sum_of_generated B ⊓ pullbackTensorValuation (Matrix.fromCols G 1) ⊥ ⊓
         pullbackTensorValuation (Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ)) ⊥ = ⊥ := by
   ext x
-  simp only [coe_subspace_inf, coe_subspace_bot, Submodule.mem_inf, mem_subspace_pullback, Submodule.mem_bot,
-    generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply, add_zero]
+  simp only [coe_subspace_inf, Submodule.mem_inf, mem_subspace_pullback, generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply, add_zero]
   constructor
   · rintro ⟨⟨-, h1⟩, h2⟩
     rw [h2, map_zero, zero_add] at h1
@@ -196,15 +191,10 @@ theorem augmented_kernel_inf_proj_kernel_bot (S : A.M.Sub ι) (B : A.M.Sub κ) (
 theorem le_projected_augmented_kernel {S S' : A.M.Sub ι} (hle : S' ≤ S) (G : Matrix κ ι ℚ) :
     S' ≤ (S.degree_direct_sum_of_generated (S'.map G) ⊓ pullbackTensorValuation (Matrix.fromCols G 1) ⊥).map
       (Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ)) := by
-  rw [subspace_le_iff_coe_le]
   intro a ha
   refine mem_subspace_map.2 ⟨Sum.elim a (-(generated_subspace_action A.M.W G a)), ?_, ?_⟩
-  · simp only [coe_subspace_inf, Submodule.mem_inf, mem_subspace_direct_sum, mem_subspace_pullback, coe_subspace_bot,
-      Submodule.mem_bot, generated_action_fromCols_apply, generated_subspace_action_one_apply]
-    refine ⟨⟨(subspace_le_iff_coe_le.1 hle) ha, ?_⟩, ?_⟩
-    · exact Submodule.neg_mem _ (mem_subspace_map.2 ⟨a, ha, rfl⟩)
-    · funext k
-      simp
+  · simp only [coe_subspace_inf, Submodule.mem_inf, mem_subspace_direct_sum, mem_subspace_pullback, coe_subspace_bot, generated_action_fromCols_apply]
+    aesop
   · rw [generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply]
     simp
 
@@ -227,25 +217,25 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
   have hAuxiliaryInclusion : B ≤ S.map G := subspace_map_mono _ hle
   have hSmallerImageRankEq := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S'
   have hInjectiveImageRankEq := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S
-  have hScalarNeZero : (N : ℚ) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
-  have hPositiveNormOrScale : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+  have hScalarNeZero : (N : ℚ) ≠ 0 := by positivity
+  have hPositiveNormOrScale : (0 : ℝ) < N := by simpa
   have key := d.rat_defect_scale_cols_kernel_identity hS hB G (1 : Matrix κ κ ℚ) hScalarNeZero
   set scaledAugmentedMatrix : Matrix κ (ι ⊕ κ) ℚ := Matrix.fromCols G ((N : ℚ) • (1 : Matrix κ κ ℚ)) with hConstructedExpressionEq
   have hnorm : HasBoundedRatMatrixEntries scaledAugmentedMatrix N := by
     intro k j
     cases j with
-    | inl i => simpa [hConstructedExpressionEq] using hIntegerMatrixEntryBound k i
+    | inl i => aesop
     | inr k' =>
       by_cases hk : k = k'
-      · subst hk; simp [hConstructedExpressionEq]
-      · simp [hConstructedExpressionEq, Matrix.one_apply_ne hk]
+      · simp_all
+      simp_all
   have hScaledAugmentedImageLe : X.map scaledAugmentedMatrix ≤ S.map G := by
     rw [subspace_map_le_iff_le_pullback, subspace_le_iff_coe_le]
     intro x hx
     rw [hGrowthVariableDef, mem_subspace_direct_sum] at hx
     rw [mem_subspace_pullback, hConstructedExpressionEq, generated_action_fromCols_apply, generated_subspace_action_smul_apply, generated_subspace_action_one_apply]
     refine Submodule.add_mem _ (mem_subspace_map.2 ⟨_, hx.1, rfl⟩) (Submodule.smul_mem _ _ ?_)
-    exact (subspace_le_iff_coe_le.1 hAuxiliaryInclusion) hx.2
+    bound
   have bN := d.rat_degree_defect_le_of_entry_bound hX hPositiveNormOrScale hnorm
   have fractionalIdealBasis := d.rat_defect_left_projection_le (X := X ⊓ pullbackTensorValuation scaledAugmentedMatrix ⊥)
     (isGeneratedSubspace_inf hX (isGeneratedSubspace_comap _ isGeneratedSubspace_bot))
@@ -261,38 +251,40 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
     rw [← hProjectionIntCast, d.rat_degree_defect_int_cast hK]
   have hAugmentedImageEqOriginal : integerMatrixSubspaceImage t1 X = integerMatrixSubspaceImage g S := by
     show X.map (castIntMatrix ℚ t1) = S.map G
-    rw [hAugmentedMatrixIntCast]; exact map_augmented_direct_sum_eq_image G hAuxiliaryInclusion
-  have hAugmentedMatrixKernelEq : integerMatrixKernelPart t1 X = K := by
-    show X ⊓ pullbackTensorValuation (castIntMatrix ℚ t1) ⊥ = K
     rw [hAugmentedMatrixIntCast]
+    exact map_augmented_direct_sum_eq_image G hAuxiliaryInclusion
+  have hAugmentedMatrixKernelEq : integerMatrixKernelPart t1 X = K := by
+    grind
   have hProjectionKernelBot : integerMatrixKernelPart pr K = ⊥ := by
     show K ⊓ pullbackTensorValuation (castIntMatrix ℚ pr) ⊥ = ⊥
-    rw [hProjectionIntCast]; exact augmented_kernel_inf_proj_kernel_bot S B G
+    rw [hProjectionIntCast]
+    exact augmented_kernel_inf_proj_kernel_bot S B G
   have hKernelRankEqSmaller : subspaceRank K = subspaceRank S' := by
     have h1 := rank_eq_matrix_image_add_kernel (Matrix.fromCols G 1) X
     rw [map_augmented_direct_sum_eq_image G hAuxiliaryInclusion] at h1
     have h2 := subspace_rank_direct_sum S B
-    have h3 := hInjectiveImageRankEq
-    rw [hGrowthMajorantDef]; linarith
+    linarith
   have hKernelProjectionEqSubspace : integerMatrixSubspaceImage pr K = S' := by
     have hle' : S' ≤ integerMatrixSubspaceImage pr K := by
       show S' ≤ K.map (castIntMatrix ℚ pr)
-      rw [hProjectionIntCast]; exact le_projected_augmented_kernel hle G
-    have hProjectedKernelRankLe : subspaceRank (integerMatrixSubspaceImage pr K) ≤ subspaceRank S' := by
+      rw [hProjectionIntCast]
+      exact le_projected_augmented_kernel hle G
+    exact (eq_of_le_of_rank_ge hle' (by
       have h1 := rank_eq_matrix_image_add_kernel (castIntMatrix ℚ pr) K
       have h2 : K ⊓ pullbackTensorValuation (castIntMatrix ℚ pr) ⊥ = ⊥ := hProjectionKernelBot
       rw [h2, subspace_rank_bot] at h1
-      show subspaceRank (K.map (castIntMatrix ℚ pr)) ≤ subspaceRank S'
-      linarith
-    exact (eq_of_le_of_rank_ge hle' hProjectedKernelRankLe).symm
+      linarith)).symm
   have e1 : d.integerMatrixDegreeDefect X t1 = d.deg S + d.deg B - d.deg K - d.deg (integerMatrixSubspaceImage g S) + A.matrixDefectLogSum t1 X := by
-    unfold ShuktaDegree.integerMatrixDegreeDefect; rw [hAugmentedMatrixKernelEq, hAugmentedImageEqOriginal, d.degree_direct_sum_of_generated S B hS hB]
+    unfold ShuktaDegree.integerMatrixDegreeDefect
+    rw [hAugmentedMatrixKernelEq, hAugmentedImageEqOriginal, d.degree_direct_sum_of_generated S B hS hB]
   have e2 : d.integerMatrixDegreeDefect K pr = d.deg K - d.deg S' + A.matrixDefectLogSum pr K := by
-    unfold ShuktaDegree.integerMatrixDegreeDefect; rw [hProjectionKernelBot, hKernelProjectionEqSubspace, shukta_degree_bot d]; ring
+    unfold ShuktaDegree.integerMatrixDegreeDefect
+    rw [hProjectionKernelBot, hKernelProjectionEqSubspace, shukta_degree_bot d]
+    ring
   rw [subspace_map_one, hSmallerImageRankEq, Rat.cast_natCast, abs_of_nonneg (Nat.cast_nonneg N), v1, v2, e1, e2] at key
   rw [card_sum, show card ι + card κ + card κ = card ι + 2 * card κ by ring] at bN
   nlinarith [SubspaceDegreeConstruction.defect_nonneg_of_generated t1 hX, SubspaceDegreeConstruction.defect_nonneg_of_generated pr hK, bN, fractionalIdealBasis, key, monotone_log_size_bound (show card ι + card κ ≤ card ι + 2 * card κ by omega),
-    mul_le_mul_of_nonneg_right ((subspace_rank_mono hScaledAugmentedImageLe).trans_eq hInjectiveImageRankEq) (log_nonneg (by exact_mod_cast hN : (1 : ℝ) ≤ N))]
+    mul_le_mul_of_nonneg_right ((subspace_rank_mono hScaledAugmentedImageLe).trans_eq hInjectiveImageRankEq) (log_nonneg (by simp_all : (1 : ℝ) ≤ N))]
 
 end
 
@@ -305,11 +297,10 @@ theorem sum_five_shift_sub_le_five (w : ℤ → ℝ) (h0 : ∀ j, 0 ≤ w j) (h1
     | zero => simp
     | succ T ih =>
       rw [sum_range_succ, ih]
-      simp only [sum_range_succ, sum_range_zero]
-      push_cast
-      ring_nf
+      simp [sum_range_succ, sum_range_zero]
+      grind
   rw [key]
-  exact (sum_le_sum fun j _ ↦ by linarith [h1 (c + j), h0 (c + T + j)] : _ ≤ ∑ j ∈ range 5, (1 : ℝ)).trans (by simp)
+  exact (sum_le_sum fun j _ ↦ by grind : _ ≤ ∑ j ∈ range 5, (1 : ℝ)).trans (by simp)
 
 /-- The dimension-log cost of a level cut of size three times the total weight plus one is bounded by a logarithmic width term. -/
 theorem level_cut_dimension_log_le {sg : ℕ} (hsg : 1 ≤ sg) :
@@ -319,9 +310,10 @@ theorem level_cut_dimension_log_le {sg : ℕ} (hsg : 1 ≤ sg) :
   have hc : 2 ^ Nat.clog 2 (3 * sg + 1) = 2 * 2 ^ (Nat.clog 2 (3 * sg + 1)).pred := by
     rw [← pow_succ', Nat.pred_eq_sub_one, Nat.sub_add_cancel (Nat.clog_pos (by norm_num) (by omega))]
   rw [mul_assoc]
-  refine mul_le_mul (by norm_cast; omega) ?_ (by positivity) (by positivity)
+  refine mul_le_mul (by norm_cast
+                        omega) ?_ (by positivity) (by positivity)
   rw [add_comm (1 : ℝ), ← Nat.cast_succ, ← log_pow]
-  exact log_le_log (by positivity) (by exact_mod_cast (show 2 ^ (Nat.clog 2 (3 * sg + 1) + 1) ≤ 24 * sg by rw [pow_succ]; omega))
+  exact log_le_log (by positivity) (by exact_mod_cast (show 2 ^ (Nat.clog 2 (3 * sg + 1) + 1) ≤ 24 * sg by omega))
 
 section
 open Polynomial PolynomialFiltrations PolynomialFiltrations.GradedMatrixCalculus PolynomialFiltrations.PolynomialFamilyGeneration PolynomialFiltrations.HomogeneousPolynomialMatrices SubspaceSystem.Sub
@@ -342,12 +334,12 @@ theorem node_multiset_poly_nat_degree_le (m : Multiset (Fin k)) : (nodeMultisetP
   induction m using Multiset.induction_on with
   | empty => simp [nodeMultisetPolynomial]
   | cons v m ih =>
-    simp only [nodeMultisetPolynomial, Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons] at ih ⊢
-    exact (natDegree_mul_le).trans (by have := row_linear_polynomial_nat_degree_le (D.g v) 0; omega)
+    simp [nodeMultisetPolynomial, Multiset.prod_cons, Multiset.card_cons] at ih ⊢
+    exact natDegree_mul_le.trans (by have := row_linear_polynomial_nat_degree_le (D.g v) 0
+                                     omega)
 
 theorem partial_saturation_empty_eq_constraint (e : ℕ) : partialSaturationSubspace D e 0 e = D.divisorConstrainedLevel e := by
-  simp only [partialSaturationSubspace, nodeMultisetPolynomial, Multiset.map_zero, Multiset.prod_zero, Multiset.card_zero, Nat.add_zero,
-    polynomial_mul_one_square, D.divisor_span_same_level]
+  simp [partialSaturationSubspace, nodeMultisetPolynomial, Multiset.map_zero, Multiset.prod_zero, Multiset.card_zero, polynomial_mul_one_square, D.divisor_span_same_level]
   exact subspace_pullback_one _
 
 open Multiset in
@@ -358,18 +350,17 @@ theorem partial_saturation_full_eq_saturated {e : ℕ} (he : e ≤ 2 * D.totalWi
     simp only [card_replicate]
     rfl
   have hProductEstimate : nodeMultisetPolynomial D (saturationNodeMultiset D) = D.divisorVanishingPolynomial := by
-    simp [nodeMultisetPolynomial, saturationNodeMultiset, map_bind, prod_bind, DivisorFiltrationData.divisorVanishingPolynomial,
-      prod_eq_multiset_prod]
-  simp only [partialSaturationSubspace, hProductEstimate, DivisorFiltrationData.divisorGeneratedFamily, min_eq_left he]
-  rw [hcard]
+    simp [nodeMultisetPolynomial, saturationNodeMultiset, map_bind, DivisorFiltrationData.divisorVanishingPolynomial, prod_eq_multiset_prod]
+  simp [partialSaturationSubspace, hProductEstimate, DivisorFiltrationData.divisorGeneratedFamily]
+  grind
 
 theorem shifted_node_span_map_linear_le {e e' : ℕ} (he : e ≤ e') (α β : K) :
     (D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e') ≤ D.monomialGeneratedLevel e (e' + 1) := by
   rw [matrix_map_le_iff_le_comap, DivisorFiltrationData.monomialGeneratedLevel, DivisorFiltrationData.monomialGeneratedLevel]
   refine iSup_le fun i ↦ ?_
-  have hi := i.isLt
   rw [← matrix_map_le_iff_le_comap, subspace_map_map_eq_mul, linear_mul_matrix_eq_polynomial_mul,
-    polynomial_mul_matrix_mul _ (by rw [natDegree_X_pow]; omega)]
+    polynomial_mul_matrix_mul _ (by rw [natDegree_X_pow]
+                                    omega)]
   have hsplit : (C α * X + C β) * X ^ (i : ℕ) = C α * X ^ ((i : ℕ) + 1) + C β * X ^ (i : ℕ) := by ring
   rw [hsplit, polynomial_mul_matrix_add, polynomial_mul_matrix_C_mul, polynomial_mul_matrix_C_mul]
   refine (FiniteJetPairings.matrix_map_add_le_sup _ _ _).trans (sup_le ?_ ?_)
@@ -388,8 +379,9 @@ theorem partial_saturation_cons_eq_pullback (e : ℕ) (v : Fin k) (m : Multiset 
   have h1 := natDegree_linear_le (a := D.g v 0 0) (b := D.g v 0 1)
   have hUniformBudgetWitness : rowLinearPolynomial (D.g v) 0 * (m.map fun w ↦ rowLinearPolynomial (D.g w) 0).prod =
       (m.map fun w ↦ rowLinearPolynomial (D.g w) 0).prod * (C (D.g v 0 0) * X + C (D.g v 0 1)) := by
-    rw [mul_comm]; rfl
-  simp only [partialSaturationSubspace, nodeMultisetPolynomial, Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons]
+    rw [mul_comm]
+    rfl
+  simp [partialSaturationSubspace, nodeMultisetPolynomial, Multiset.map_cons, Multiset.prod_cons]
   rw [subspace_pullback_pullback_eq_mul, linear_mul_matrix_eq_polynomial_mul, polynomial_mul_matrix_mul _ (by omega), hUniformBudgetWitness, Multiset.card_cons,
     show N + (Multiset.card m + 1) = N + 1 + Multiset.card m by omega]
 
@@ -416,18 +408,15 @@ theorem shifted_node_span_pullback_transverse {α β : K} (h : D.IsOffDivisor (�
     exact h.1 (by simp)
   have hq : C α * X + C β ≠ 0 := fun h0 ↦ hab (by simpa using And.intro (congrArg (coeff · 1) h0) (congrArg (coeff · 0) h0))
   refine le_antisymm ?_ (matrix_map_le_iff_le_comap.1 (shifted_node_span_map_linear_le D he α β))
-  have hC : (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e') ≤ D.divisorConstrainedLevel e' := by
-    rw [← D.divisor_level_comap_off_divisor h e']
-    exact subspace_pullback_mono _ (D.divisor_span_le_constrained_level (by omega))
-  have hActionCompatibility : ((D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e')).map (linearPolynomialMulMatrix α β e') ≤
-      (D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e') := by
-    rw [← D.divisor_span_succ_inf_linear_image hab he]
-    exact le_inf (matrix_map_comap_le _ _) (subspace_map_mono _ hC)
   have hinj : pullbackTensorValuation (M := M.toSubspaceSystem) (linearPolynomialMulMatrix α β e') ⊥ = ⊥ := by
     rw [linear_mul_matrix_eq_polynomial_mul]
     exact pullback_bot_polynomial_mul_matrix hq e' 1 natDegree_linear_le
   calc (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e')
-      ≤ ((D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e')).pullbackTensorValuation (linearPolynomialMulMatrix α β e') := matrix_map_le_iff_le_comap.1 hActionCompatibility
+      ≤ ((D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e')).pullbackTensorValuation (linearPolynomialMulMatrix α β e') := matrix_map_le_iff_le_comap.1 (by
+    rw [← D.divisor_span_succ_inf_linear_image hab he]
+    exact le_inf (matrix_map_comap_le _ _) (subspace_map_mono _ (by
+    rw [← D.divisor_level_comap_off_divisor h e']
+    exact subspace_pullback_mono _ (D.divisor_span_le_constrained_level (by omega)))))
     _ = D.monomialGeneratedLevel e e' := by rw [pullback_map_eq_sup_ker, hinj, sup_bot_eq]
 
 open Multiset in
@@ -583,36 +572,35 @@ theorem IsScaledIntegral.step_indicator_sum_eq_of_mem (g : IsScaledIntegral) (p 
     (hi₀ : i₀ < g.K) {μ : ℝ} (hμ : μ ∈ g.encodedInput i₀) :
     ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = if p i₀ then c i₀ else 0 := by
   rw [sum_eq_single i₀ (fun b _ hb ↦ ?_) fun h ↦ absurd (mem_range.2 hi₀) h]
-  · simp [indicator_of_mem hμ]
+  · simp_all
   · simp [indicator_of_notMem (disjoint_right.1 (g.disjoint_log_grid_intervals hb) hμ)]
 
 theorem IsScaledIntegral.step_indicator_sum_eq_zero_of_outside (g : IsScaledIntegral) (p : ℕ → Prop) [DecidablePred p] (c : ℕ → ℝ≥0) {μ : ℝ}
     (hμ : ∀ i < g.K, μ ∉ g.encodedInput i) :
     ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = 0 :=
-  sum_eq_zero fun i hi ↦ by simp [Set.indicator_of_notMem (hμ i (mem_range.1 hi))]
+  by simp_all
 
 theorem IsScaledIntegral.interval_block_box_prefix_aggregate (g : IsScaledIntegral) {i₀ i₁ : ℕ} (h : i₁ ≤ g.K) :
     (g.intervalBlockBox i₀ i₁).prefixAggregate = g.intervalBlockDigitProfile i₀ i₁ := by
   funext m μ
-  simp only [StepBoxUnion.prefixAggregate, IsScaledIntegral.intervalBlockDigitProfile, IsScaledIntegral.intervalBlockBox, one_mul]
+  simp [StepBoxUnion.prefixAggregate, IsScaledIntegral.intervalBlockDigitProfile, IsScaledIntegral.intervalBlockBox]
   split_ifs with hm
-  · subst hm
-    exact (sum_subset (fun i hi ↦ by simp at hi ⊢; omega) fun i _ hi ↦ by simp only [mem_Ico] at hi; simp [hi]).symm.trans
-      (sum_congr rfl fun i hi ↦ by simp only [mem_Ico] at hi; simp [hi])
-  · exact sum_eq_zero fun i _ ↦ if_neg (by split_ifs <;> omega)
+  · exact (sum_subset (fun i hi ↦ by grind) fun i _ hi ↦ by simp_all).symm.trans
+      (sum_congr rfl fun i hi ↦ by simp_all)
+  aesop
 
 theorem EquivariantLimitData.rank_drop_box_prefix_aggregate {g : IsScaledIntegral} {L : ℕ} (t : EquivariantLimitData g L) {iA : ℕ} (h : iA ≤ g.K) :
     (t.rankDropPrefixBox iA).prefixAggregate = t.prefixRankDropProfile iA := by
   funext m μ
-  simp only [StepBoxUnion.prefixAggregate, EquivariantLimitData.prefixRankDropProfile, EquivariantLimitData.rankDropPrefixBox, one_mul]
-  exact (sum_subset (range_mono h) fun i _ hi ↦ by simp [mem_range.not.1 hi]).symm.trans
-    (sum_congr rfl fun i hi ↦ by simp [mem_range.1 hi])
+  simp only [EquivariantLimitData.rankDropPrefixBox, one_mul]
+  exact (sum_subset (range_mono h) fun i _ hi ↦ by grind).symm.trans
+    (sum_congr rfl fun i hi ↦ by simp_all)
 
 theorem StepBoxUnion.prefix_aggregate_is_log_grid_step {g : IsScaledIntegral} (S : StepBoxUnion g) : g.IsLogGridStepProfile S.prefixAggregate := by
   refine ⟨fun m i hi μ hμ μ' hμ' ↦ ?_, fun m μ hμ ↦ ?_⟩
   · exact (g.step_indicator_sum_eq_of_mem (fun i ↦ m < S.f i) S.φ hi hμ).trans
       (g.step_indicator_sum_eq_of_mem (fun i ↦ m < S.f i) S.φ hi hμ').symm
-  · exact g.step_indicator_sum_eq_zero_of_outside (fun i ↦ m < S.f i) S.φ hμ
+  simp_all [prefixAggregate]
 
 theorem StepBoxUnion.prefix_aggregate_le_one {g : IsScaledIntegral} (S : StepBoxUnion g) (m : ℕ) (μ : ℝ) : S.prefixAggregate m μ ≤ 1 := by
   by_cases h : ∃ i < g.K, μ ∈ g.encodedInput i
@@ -623,8 +611,8 @@ theorem StepBoxUnion.prefix_aggregate_le_one {g : IsScaledIntegral} (S : StepBox
 
 theorem StepBoxUnion.prefix_aggregate_bounded_decreasing {g : IsScaledIntegral} (S : StepBoxUnion g) {n : ℕ} (h : ∀ i, S.f i ≤ n) : IsBoundedDecreasingDigitProfile n S.prefixAggregate :=
   ⟨fun m ↦ measurable_sum _ fun i _ ↦ Measurable.ite (MeasurableSet.const _) ((measurable_const.indicator measurableSet_Ioc).const_mul _) measurable_const,
-    ⟨1, S.prefix_aggregate_le_one⟩, fun m μ ↦ sum_le_sum fun i _ ↦ by split_ifs <;> first | exact le_rfl | positivity | omega,
-    fun m hm ↦ funext fun μ ↦ sum_eq_zero fun i _ ↦ if_neg (by have := h i; omega)⟩
+    ⟨1, S.prefix_aggregate_le_one⟩, fun m μ ↦ sum_le_sum fun i _ ↦ by bound,
+    fun m hm ↦ funext fun μ ↦ sum_eq_zero fun i _ ↦ if_neg (by grind)⟩
 
 
 
@@ -650,13 +638,11 @@ theorem sum_prime_weights_eq_one_of_superset {T : Finset Nat.Primes} (h : ω.S �
 theorem HasSmallExceptionalPrimeWeight.mono {ε ε' : ℝ} {Q Q' : Nat.Primes → Prop} (h : ω.HasSmallExceptionalPrimeWeight ε Q) (hε : ε ≤ ε')
     (hQ : ∀ P ∈ ω.S, Q P → Q' P) : ω.HasSmallExceptionalPrimeWeight ε' Q' := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun P hP ↦ ?_) fun P _ _ ↦ ω.nonneg P) (h.trans hε)
-  simp only [mem_filter] at hP ⊢
-  exact ⟨hP.1, mt (hQ P hP.1) hP.2⟩
+  aesop
 
 theorem exceptional_weight_zero_of_support {Q : Nat.Primes → Prop} (h : ∀ P ∈ ω.S, Q P) : ω.HasSmallExceptionalPrimeWeight 0 Q := by
   unfold HasSmallExceptionalPrimeWeight
-  rw [sum_filter]
-  exact (sum_eq_zero fun P hP ↦ by simp [h P hP]).le
+  simp_all
 
 theorem HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison {ε ε' : ℝ} {Q Q' : Nat.Primes → Prop} (h : ω.HasSmallExceptionalPrimeWeight ε Q) (h' : ω.HasSmallExceptionalPrimeWeight ε' Q') :
     ω.HasSmallExceptionalPrimeWeight (ε + ε') fun P ↦ Q P ∧ Q' P := by
@@ -666,13 +652,13 @@ theorem HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison {ε ε' :
   rw [← sum_add_distrib]
   refine sum_le_sum fun P _ ↦ ?_
   have := ω.nonneg P
-  split_ifs <;> first | linarith | (exfalso; tauto)
+  aesop
 
 theorem exceptional_weight_finset_forall {ι : Type} (s : Finset ι) (ε : ι → ℝ) (Q : ι → Nat.Primes → Prop)
     (h : ∀ i ∈ s, ω.HasSmallExceptionalPrimeWeight (ε i) (Q i)) : ω.HasSmallExceptionalPrimeWeight (∑ i ∈ s, ε i) fun P ↦ ∀ i ∈ s, Q i P := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact exceptional_weight_zero_of_support ω fun P _ i hi ↦ by simp at hi
+  | empty => simp [HasSmallExceptionalPrimeWeight]
   | insert a s ha ih =>
     rw [sum_insert ha]
     exact HasSmallExceptionalPrimeWeight.mono ω (HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison ω (h a (mem_insert_self a s))
@@ -687,8 +673,9 @@ theorem exceptional_weight_le_of_log_sum (f : Nat.Primes → ℝ) (hf : ∀ P, 0
   refine le_trans (sum_le_sum (g := fun P ↦ f P * log P / (K * ω.Λ)) fun P hP ↦ ?_) ?_
   · rw [mem_filter, not_lt] at hP
     calc ω.w P ≤ log P / ω.Λ := ω.prime_weight_le_log_ratio P hP.1
-      _ = K * log P / (K * ω.Λ) := (mul_div_mul_left _ _ hK.ne').symm
-      _ ≤ f P * log P / (K * ω.Λ) := by have := hP.2; gcongr
+      _ = K * log P / (K * ω.Λ) := by field_simp
+      _ ≤ f P * log P / (K * ω.Λ) := by have := hP.2
+                                        gcongr
   · rw [← sum_div]
     gcongr
     exact le_trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun P _ _ ↦ mul_nonneg (hf P) (hl P)) hB
@@ -708,16 +695,16 @@ theorem HasSmallExceptionalPrimeWeight.exists_le_weighted_average {ε B : ℝ} {
   by_contra hc
   push_neg at hc
   unfold HasSmallExceptionalPrimeWeight at h
-  have h' : ∑ P ∈ ω.S.filter (fun P ↦ ¬ Q P), ω.w P ≤ ε := by convert h
   have h0 := fun P ↦ mul_nonneg (ω.nonneg P) (hg P)
   have hW := sum_filter_add_sum_filter_not ω.S Q ω.w
   have hG := sum_filter_add_sum_filter_not ω.S Q fun P ↦ ω.w P * g P
   rw [ω.prime_weights_sum_one] at hW
-  obtain ⟨P₀, hP₀, hw₀⟩ := exists_lt_of_sum_lt (s := ω.S.filter Q) (f := 0) (g := ω.w) (by simp; linarith)
+  obtain ⟨P₀, hP₀, hw₀⟩ := exists_lt_of_sum_lt (s := ω.S.filter Q) (f := 0) (g := ω.w) (by simp
+                                                                                           linarith)
   have h2 : ∑ P ∈ ω.S.filter Q, ω.w P * (B / (1 - ε)) < ∑ P ∈ ω.S.filter Q, ω.w P * g P := by
     refine sum_lt_sum (fun P hP ↦ ?_) ⟨P₀, hP₀, ?_⟩ <;> rw [mem_filter] at *
     · exact mul_le_mul_of_nonneg_left (hc P hP.1 hP.2).le (ω.nonneg P)
-    · exact mul_lt_mul_of_pos_left (hc P₀ hP₀.1 hP₀.2) hw₀
+    simp_all
   rw [← sum_mul] at h2
   have := mul_le_mul_of_nonneg_right (show 1 - ε ≤ ∑ P ∈ ω.S.filter Q, ω.w P by linarith)
     (div_nonneg ((sum_nonneg fun P _ ↦ h0 P).trans hB) (by linarith : (0 : ℝ) ≤ 1 - ε))
@@ -743,15 +730,13 @@ theorem exists_uniform_second_of_event_bound [Fintype Γ] [Fintype Δ] [Nonempty
     (loc_map_pair hV hV fun a _ ↦ a.2) (τ := τ + τ₀) fun A ↦ by
       have h1 := eventProb_le_add_disagreement (fun o ↦ (Ê o, (V o).2)) V (· ∈ A)
       have h2 : (uniformEventProb fun o ↦ (Ê o, (V o).2) ≠ V o) = uniformEventProb fun o ↦ Ê o ≠ (V o).1 :=
-        fin_prob_congr fun o ↦ by simp [Prod.ext_iff]
+        by grind
       have h3 := hMeasureSliceBounds A.toFinset
       have h4 : (𝔼 c : Δ, uniformEventProb fun o ↦ (Ê o, c) ∈ A) = A.toFinset.card / Fintype.card (Γ × Δ) := by
         simp_rw [fun c : Δ ↦ eventProb_uniform_eq_indicator_average hDualEntire (fun g ↦ (g, c) ∈ A)]
         rw [expect_comm, ← expect_product', univ_product_univ, expect_eq_sum_div_card, card_univ]
-        congr 1
         simp
-      simp only [Set.mem_toFinset] at h3
-      linarith
+      grind
   exact ⟨Z, locally_uniform_pair_iff.2 ⟨hDualEntire, hZ, hi.symm⟩, h⟩
 
 open Fintype in
@@ -762,17 +747,16 @@ theorem pushforward_prob_le_uniform_add_bad {α : Type} [Fintype α] [Fintype Γ
   classical
   set S : Finset α := univ.filter fun a ↦ φ a ∈ A ∧ a ∈ G
   have h1 : uniformEventProb (fun o ↦ φ (T o) ∈ A) ≤ uniformEventProb (fun o ↦ T o ∈ S) + uniformEventProb (fun o ↦ T o ∉ G) :=
-    DigitProbability.eventProb_le_add_of_covered fun o hB hC hA ↦ hB (by simp [S, hA, not_not.1 hC])
+    DigitProbability.eventProb_le_add_of_covered fun o hB hC hA ↦ hB (by aesop)
   have h2 : uniformEventProb (fun o ↦ T o ∈ S) = S.card / card α := by
     rw [DigitProbabilityLemmas.event_prob_of_locally_uniform hT (· ∈ S)]
     simp [SharedLabelAssignment.uniformEventProb]
-  have h3 : S.card ≤ A.card := card_le_card_of_injOn φ (fun a ha ↦ by simp_all [S]) fun a ha b hb ↦ hφ (by simp_all [S]) (by simp_all [S])
+  have h3 : S.card ≤ A.card := card_le_card_of_injOn φ (fun a ha ↦ by aesop) fun a ha b hb ↦ hφ (by aesop) (by aesop)
   have h4 : (S.card : ℝ) / card α ≤ A.card / card Γ := by
     rcases Nat.eq_zero_or_pos (card Γ) with h0 | h0
     · have := A.card_le_univ
-      simp [show S.card = 0 by omega, show A.card = 0 by omega]
-    · exact (div_le_div_of_nonneg_right (by exact_mod_cast h3) (by positivity)).trans
-        (div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast h0) (by exact_mod_cast hc))
+      simp_all
+    gcongr
   linarith
 
 end

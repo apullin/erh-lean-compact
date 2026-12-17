@@ -127,7 +127,7 @@ theorem WeaklyConvergesMeasure.tendsto_integral_of_uniform_sq_tails (h : WeaklyC
   have hc := clamp_comp (mul_nonneg hK0 (by positivity : 0 ≤ 1 + 2 * A ^ 2)) hf
   have key (ν : Measure E) [IsFiniteMeasure ν] (int : Integrable (fun p ↦ ‖p‖ ^ 2) ν) :
       |∫ p, f p ∂ν - ∫ p, restrictToDigitInterval (K * (1 + 2 * A ^ 2)) (f p) ∂ν| ≤ 2 * K * ∫ p, squaredNormExcess A p ∂ν := by
-    rw [← integral_sub (integrable_of_quadratic_growth (K := K) (K' := K) int hf fun p ↦ by linarith [hK p])
+    rw [← integral_sub (integrable_of_quadratic_growth (K := K) (K' := K) int hf fun p ↦ by grind)
       (integrable_continuous_of_bounded hc.1 hc.2), ← integral_const_mul, ← Real.norm_eq_abs]
     refine norm_integral_le_of_norm_le ((integrable_squared_norm_excess int A).const_mul _) (.of_forall fun p ↦ ?_)
     have h3 : 0 ≤ K * squaredNormExcess A p := mul_nonneg hK0 (sq_nonneg _)
@@ -168,8 +168,6 @@ theorem nonpos_on_Icc_of_midpoint_and_endpoints {g : ℝ → ℝ} {x z : ℝ} (h
   obtain ⟨w, ⟨hw, hChosenValueIdentity : g w = g m⟩, hExtremalWitnessProperty⟩ := (isCompact_Icc.of_isClosed_subset
     (cont.preimage_isClosed_of_isClosed isClosed_Icc isClosed_singleton)
     inter_subset_left).exists_isLeast ⟨m, hm, rfl⟩
-  have hxw : x < w := by grind
-  have hwz : w < z := by grind
   set d := min (w - x) (z - w)
   have hlo : g (w - d) < g m := by grind
   grind
@@ -455,7 +453,7 @@ theorem integrable_rel_steps (x y : ValuedFiltration L) : Integrable fun a ↦ r
   refine ((integrable_val_step_sub_strict_baseline x).norm.add (integrable_val_step_sub_strict_baseline y).norm).mono'
     ((strict.monotone.comp_antitone x.anti).measurable.sub (strict.monotone.comp_antitone (x.anti.inf y.anti)).measurable).aestronglyMeasurable
     (.of_forall fun a ↦ ?_)
-  simp [Pi.add_apply, abs_of_nonneg (rel_nonneg _ _)]
+  simp [abs_of_nonneg (rel_nonneg _ _)]
   split_ifs
   · rw [rel_eq_val_sup_sub]
     linarith [neg_abs_le (val (y.step a) - totalValuation L), abs_nonneg (val (x.step a) - totalValuation L),
@@ -509,7 +507,8 @@ theorem is_filtration_of_finite_product_map {L' : Type*} [NormalizedCompleteValu
   have hs {g : κ → ℝ → ℝ} (hg : ∀ i, HasIntegrableWeightedTail (g i)) :
       HasIntegrableWeightedTail fun a ↦ ∑ i, g i a :=
     ⟨by simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hg i).lim,
-      by simp only [Finset.mul_sum]; exact integrable_finsetSum _ fun i _ ↦ (hg i).int⟩
+      by simp [Finset.mul_sum]
+         exact integrable_finsetSum _ fun i _ ↦ (hg i).int⟩
   refine is_filtration_of_weighted_tail_bounds (fun a b hab ↦ mono fun i ↦ (y i).anti hab) (fun a ↦ ?_)
     (hs fun i ↦ has_weighted_tail_val_step (y i))
     (hs fun i ↦ has_weighted_tail_reflected_deficit (y i)) (.of_forall fun a ↦ ?_) (.of_forall fun a ↦ ?_)

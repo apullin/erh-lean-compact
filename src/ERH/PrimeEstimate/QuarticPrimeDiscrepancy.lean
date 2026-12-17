@@ -133,7 +133,7 @@ theorem exp_tail_integral_eq_integral_Ioi (r : ℝ) D t :
   unfold expTailIntegral
   rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
   refine Eq.trans ?_ (integral_add_left_eq_self _ t)
-  simp [indicator_apply, mem_Ioi, lt_add_iff_pos_right, add_sub_cancel_left]
+  simp [indicator_apply, lt_add_iff_pos_right]
 
 /-- The Laplace transform of an exponential tail integral is a divided difference of the original Laplace transform. -/
 theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : LipschitzWith L D) {r : ℝ}
@@ -175,9 +175,8 @@ theorem laplace_exp_tail_eq_div_diff {D : ℝ → ℝ} {L : NNReal} (hD : Lipsch
     intro v hv
     have hf : ∀ t, f t v = (Set.Iio v).indicator
         (fun t ↦ ((rexp (-r * v) * D v : ℝ) : ℂ) * Complex.exp ((r - s) * t)) t := fun t ↦ by
-      simp [f, Set.indicator_apply, Set.mem_Iio, Set.mem_Ioi]
-      · push_cast
-        have e1 : Complex.exp (-(r : ℂ) * (v - t)) * Complex.exp (-s * t) =
+      simp [f, Set.indicator_apply]
+      · have e1 : Complex.exp (-(r : ℂ) * (v - t)) * Complex.exp (-s * t) =
             Complex.exp (-(r : ℂ) * v) * Complex.exp ((r - s) * t) := by
           rw [← Complex.exp_add, ← Complex.exp_add]
           ring_nf
@@ -421,7 +420,7 @@ theorem summable_ideal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
     simp [hn, rpow_neg, div_eq_mul_inv]
   · simp 
     refine ((tendsto_norm_le_div_atTop₀ K).comp tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
-    simp [Function.comp_apply, Nat.cast_le, ← Nat.cast_sum]
+    simp [← Nat.cast_sum]
     congr
     rw [← add_left_inj 1, ← card_norm_le_eq_card_norm_le_add_one,
       show Finset.Icc 1 n = Finset.Ioc 0 n from Finset.Icc_succ_left_eq_Ioc _ _,
@@ -709,7 +708,7 @@ theorem differentiableOn_euler_log_remainder :
     DifferentiableOn ℂ (fun w ↦ ∑' P : {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥},
       eulerLogRemainder K P.1 w) {w : ℂ | 1 / 2 < w.re} := by
   intro w₀ hw₀
-  obtain ⟨σ, h1, h2⟩ := exists_between (hw₀)
+  obtain ⟨σ, h1, h2⟩ := exists_between hw₀
   have hU : IsOpen {w : ℂ | σ < w.re} := isOpen_lt continuous_const Complex.continuous_re
   exact ((Complex.differentiableOn_tsum_of_summable_norm
     ((summable_prime_norm_under_rpow K (s := 2 * σ) (by linarith)).mul_left 2)
@@ -1007,7 +1006,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
     rw [le_log_iff_exp_le (by positivity)]
     linarith [exp_one_lt_three]
   have lq : (j + 6) * log (2 * y) ≤ S / 2 := by
-    simpa [log_pow] using
+    simpa using
       (log_le_log (by positivity) hq).trans hlq
   have j0 : 0 ≤ j := by positivity
   have ns : j ≤ S := by nlinarith only [lq, lb, j0]
@@ -1017,7 +1016,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
     calc
       _ ≤ (2 * y) ^ (n + 2) := by
         rw [pow_add, pow_two]
-        nlinarith only [pow_le_pow_left₀ p0.le p2 n, sq_nonneg y, pow_nonneg p0.le n]
+        nlinarith only [pow_le_pow_left₀ p0.le p2 n, pow_nonneg p0.le n]
       _ ≤ _ := pow_le_pow_right₀ (by linarith) (by omega)
   have pnext : p ^ (n + 1) ≤ N := by
     rw [pow_succ']
@@ -1035,7 +1034,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
     field_simp
     nlinarith only [pn, budget, y0]
   have d2 : d ≤ 1 / 8 := by linarith [small 0 1200]
-  have m0 : 0 ≤ m := by dsimp [m, matrixDefectLogSumENNReal, originEvaluationDefectSum]
+  have m0 : 0 ≤ m := by dsimp [m, matrixDefectLogSumENNReal]
                         positivity
   have m1 : m ≤ u ^ 196 := by
     change 4 * (2 * p ^ n / N) + 4 * p ^ (n + 1) / (y * N) + 16 * w / y ≤ _
@@ -1053,7 +1052,7 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
       have h' := negMulLog_le_one_sub_self (show 0 ≤ 1 - a ^ 2 by linarith)
       dsimp only [A]
       nth_rw 1 [← a2]
-      norm_num [binEntropy_eq_negMulLog_add_negMulLog_one_sub, negMulLog_def, log_pow] at h h' ⊢
+      norm_num [binEntropy_eq_negMulLog_add_negMulLog_one_sub, negMulLog_def] at h h' ⊢
       nlinarith only [e, h, h', a0, lp, d0, d1, s0.le, shift 1 1199 1200,
         small 600 1199]
     unfold tripleProjectionError
@@ -1086,14 +1085,13 @@ theorem triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 �
   · linarith [small 20 1200]
   · linarith [small 0 196]
   · unfold reciprocalBlockError
-    nlinarith only [radius, ki, sq_nonneg S, shift 2 298 300, small 60 65, small 60 298]
+    nlinarith only [radius, ki, shift 2 298 300, small 60 65, small 60 298]
   · bound
   · bound
   · refine root ?_
     nlinarith only [ki, invBound ht, c3, small 30 300, small 30 1000, sq_nonneg (S ^ 2), shift 4 26 30, small 16 26]
   · field_simp
-    nlinarith only [k4, pow_le_pow_right₀ k1 (by decide : 2 ≤ 4), le_self_pow₀ k1 (by decide : 2 ≠ 0),
-      sq_nonneg S, shift 2 998 1000, small 8 998, pow_nonneg u0 8, w2]
+    nlinarith only [k4, pow_le_pow_right₀ k1 (by decide : 2 ≤ 4), le_self_pow₀ k1 (by decide : 2 ≠ 0), shift 2 998 1000, small 8 998, w2]
 
 end TripleWindowEstimates
 end ShuktaAnalysis
@@ -1227,7 +1225,7 @@ theorem card_infinite_place_grid_le (N : ℕ) : (infinitePlaceGrid (K := K) N).c
   have hI : (Icc (-(N : ℤ)) N).card = 2 * N + 1 := by
     simp
     omega
-  simp [apply_ite card, card_product, hI]
+  simp [apply_ite card, hI]
   rw [prod_ite, prod_const, prod_const, ← pow_two, ← pow_mul, ← pow_add,
     ← card_add_two_mul_card_eq_rank, mul_comm 2]
   congr 2
@@ -1275,7 +1273,7 @@ theorem theta_iterate_zero_error_scale {γ : ℝ} (hγ : 0 ≤ γ) N : geometric
     funext i
     have hp : finPredSaturating γ (fun k ↦ γ * geometricIteration 1 0 N k) i = γ * finPredSaturating 1 (geometricIteration 1 0 N) i := by
       grind [finPredSaturating]
-    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, sub_zero, hp, mul_add, mul_div_assoc', mul_max_of_nonneg _ _ hγ]
+    simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, hp, mul_add, mul_div_assoc', mul_max_of_nonneg _ _ hγ]
 
 
 
@@ -1357,7 +1355,7 @@ theorem theta_barrier_le_iterate_gap L (hL : 1 ≤ L) N k (hk : k ≤ L + 1) : t
   have h1 : (0 : ℝ) < (L : ℝ) + 1 := by linarith
   have hz : ∀ N, thetaGapLowerBarrier L N 0 ≤ thetaIterateGap N 0 := fun N ↦ by
     have := div_nonneg (mul_nonneg (pow_nonneg (theta_barrier_decay_nonneg L) N) (theta_barrier_quadratic_nonneg (zero_le (L + 1)))) h1.le
-    simp [thetaGapLowerBarrier, thetaIterateGap, cast_zero, zero_div]
+    simp [thetaGapLowerBarrier, thetaIterateGap]
     linarith
   induction N generalizing k with
   | zero =>
@@ -1446,7 +1444,7 @@ theorem shift_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B
 /-- The quadratic barrier is a fixed point of the theta update at the corresponding input parameter. -/
 theorem theta_series_quadratic_barrier {e : ℝ} (he : 0 ≤ e) {B : ℕ} (hB : 1 ≤ B) i :
     thetaSeries (2 * e * (2 * B - 1)) e (quadraticBarrierProfile e B) i = quadraticBarrierProfile e B i := by
-  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, shift_quadratic_barrier he hB i, quadraticBarrierProfile, Nat.cast_one]
+  simp [thetaSeries, backwardAverageProfile, forwardAverageProfile, shift_quadratic_barrier he hB i, quadraticBarrierProfile]
   rcases le_or_gt (i + 2) B with h | h
   · have h : (i : ℝ) + 2 ≤ B := by exact_mod_cast h
     rw [max_eq_left (by linarith : (0 : ℝ) ≤ B - i), max_eq_left (by linarith : (0 : ℝ) ≤ B - 1 - i),
@@ -1545,8 +1543,7 @@ theorem integral_div_le_of_boundary_support {lo hi de : ℝ} (hlo : 0 < lo) (hlh
   rw [integral_add' hgA hgB, integral_indicator_const _ measurableSet_Icc, integral_indicator_const _ measurableSet_Icc,
     Real.volume_real_Icc_of_le (by nlinarith), Real.volume_real_Icc_of_le (by nlinarith), smul_eq_mul, smul_eq_mul]
   have : (lo * (1 + de) - lo) * (1 / lo) = de := by grind
-  have : (hi - hi * (1 - de)) * (1 / (hi * (1 - de))) = de / (1 - de) := by field_simp
-                                                                            ring
+  have : (hi - hi * (1 - de)) * (1 / (hi * (1 - de))) = de / (1 - de) := by grind
   have : de / (1 - de) ≤ 2 * de := by rw [div_le_iff₀ hd]
                                       nlinarith
   linarith

@@ -43,10 +43,10 @@ structure CertificateTransfer {p : ℕ} [Fact p.Prime] (W : PrimeFiberFilteredSy
 theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : PrimeFiberFilteredSystem p) {n : ℕ} {I₀ : Finset RichIndex} {firstDigitInput secondDigitInput : DigitSampleSpace → ZMod (p ^ n)}
     (hDualEntire : IsLocallyUniform (commonRefinement firstDigitInput secondDigitInput)) {ρ' : Type} [Fintype ρ'] [Nonempty ρ'] [DecidableEq ρ']
     (φ : ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))) → ZMod (p ^ (n + 1)) × ZMod (p ^ n) × ρ' × ρ')
-    {ExceptionalInteractionIndex : Set ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex)))} (hφ : Set.InjOn φ ExceptionalInteractionIndex)
+    {ExceptionalInteractionIndex : Set _} (hφ : Set.InjOn φ ExceptionalInteractionIndex)
     (hc : Fintype.card (ZMod (p ^ (n + 1)) × ZMod (p ^ n) × ρ' × ρ') ≤
       Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))))
-    (ℓ localPrime : ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))) → ℤ) (dec : ZMod (p ^ (n + 1)) × ρ' → ℤ)
+    (ℓ localPrime : _ → ℤ) (dec : _ → ℤ)
     (hUniformFamilyEstimate : Function.Injective dec) (hℓ : ∀ x ∈ ExceptionalInteractionIndex, ℓ x = dec ((φ x).1, (φ x).2.2.1))
     (hAuxiliaryConstraint : ∀ x ∈ ExceptionalInteractionIndex, localPrime x = dec ((φ x).1 + (p : ZMod (p ^ (n + 1))) * (((φ x).2.1.val : ℕ) : ZMod (p ^ (n + 1))),
       (φ x).2.2.2))
@@ -60,8 +60,7 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
   classical
   haveI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   haveI := Fintype.card_pos_iff.mp (Fintype.card_pos.trans_le hc)
-  let G : (ZMod (p ^ n) × ZMod (p ^ n)) × (ZMod p × ρ' × ρ') → ZMod (p ^ (n + 1)) × ZMod (p ^ n) × ρ' × ρ' :=
-    fun t ↦ (appendPrimeDigit p n t.1.1 t.2.1, t.1.2, t.2.2.1, t.2.2.2)
+  let G := fun t : (ZMod (p ^ n) × ZMod (p ^ n)) × (ZMod p × ρ' × ρ') ↦ (appendPrimeDigit p n t.1.1 t.2.1, t.1.2, t.2.2.1, t.2.2.2)
   have hG : Function.Bijective G := by
     rw [Fintype.bijective_iff_injective_and_card]
     refine ⟨?_, by simp only [Fintype.card_prod, ZMod.card]; ring⟩
@@ -103,9 +102,7 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
   obtain ⟨e, he, hUniformExtensionIndep⟩ := exists_uniform_indep_of_local (ZMod p) integerNodeProjectiveConv.1
   have hShearedCoordinatesAndNoiseUniform : IsLocallyUniform (commonRefinement (commonRefinement (fun o ↦ (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o, secondDigitInput o)) Z) e) :=
     locally_uniform_pair_iff.2 ⟨integerNodeProjectiveConv, he, hUniformExtensionIndep.symm⟩
-  let F : ((ZMod (p ^ n) × ZMod (p ^ n)) × (ZMod p × ρ' × ρ')) × ZMod p →
-      ZMod (p ^ (n + 1)) × ZMod (p ^ (n + 1)) × ρ' × ρ' :=
-    fun t ↦ (appendPrimeDigit p n t.1.1.1 t.1.2.1, appendPrimeDigit p n t.1.1.2 t.2, t.1.2.2.1, t.1.2.2.2)
+  let F := fun t : ((ZMod (p ^ n) × ZMod (p ^ n)) × (ZMod p × ρ' × ρ')) × ZMod p ↦ (appendPrimeDigit p n t.1.1.1 t.1.2.1, appendPrimeDigit p n t.1.1.2 t.2, t.1.2.2.1, t.1.2.2.2)
   have hF : Function.Bijective F := by
     rw [Fintype.bijective_iff_injective_and_card]
     refine ⟨?_, by simp only [Fintype.card_prod, ZMod.card]; ring⟩
@@ -115,32 +112,23 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
     have := @append_prime_digit_injective p n _ (y, d') (y₂, d₂') h.2.1
     simp_all
   have hEdgeJointUniform := DigitProbabilityLemmas.locally_uniform_comp_equiv hShearedCoordinatesAndNoiseUniform (Equiv.ofBijective F hF)
-  have key : ∀ A : DigitSampleSpace → Prop, (∀ o, (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o, secondDigitInput o) = (V o).1 → Z o = (V o).2 →
+  have key : ∀ A, (∀ o, (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o, secondDigitInput o) = (V o).1 → Z o = (V o).2 →
       restrictDigitCoordinates I₀ o ∈ ExceptionalInteractionIndex → ¬ A o) → uniformEventProb A ≤ 4 * τ₀ + 2 * uniformEventProb (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex) := by
     intro A hA
-    have s1 : uniformEventProb A ≤ uniformEventProb (fun o ↦ (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o, secondDigitInput o) ≠ (V o).1) +
-        uniformEventProb (fun o ↦ Z o ≠ (V o).2 ∨ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex) := by
-      refine DigitProbability.eventProb_le_add_of_covered ?_
-      simp_all
-    have s2 : uniformEventProb (fun o ↦ Z o ≠ (V o).2 ∨ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex) ≤
-        uniformEventProb (fun o ↦ Z o ≠ (V o).2) + uniformEventProb (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex) := by
-      refine DigitProbability.eventProb_le_add_of_covered ?_
-      simp_all
-    linarith
+    linarith [DigitFiltrationStabilizerProjection.eventProb_le_add_of_covered (A := A) h0 (DigitFiltrationStabilizerProjection.event_prob_or_le_add hCombinedProfilePairing
+      (le_refl (uniformEventProb fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex))) (by simp_all)]
   have hDecodeLiftOfAgreement : ∀ o, (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o, secondDigitInput o) = (V o).1 → Z o = (V o).2 →
       (appendPrimeDigit p n (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o) (Z o).1, secondDigitInput o, (Z o).2.1, (Z o).2.2) =
         φ (restrictDigitCoordinates I₀ o) := by
     grind
-  have hτ' : 0 ≤ 4 * τ₀ + 2 * uniformEventProb (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex) := by
-    linarith [DigitProbability.uniform_event_prob_nonneg (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex)]
-  have log_node_abs_le_sq : ∀ k : ℕ, k ≤ Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))) →
+  have hτ' := add_nonneg (mul_nonneg zero_le_four hMismatchToleranceNonneg) (mul_nonneg zero_le_two (DigitProbability.uniform_event_prob_nonneg (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex)))
+  have log_node_abs_le_sq : ∀ k, k ≤ Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))) →
       Real.log k ≤ Real.log (Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex)))) + 2 := by
     intro k hk
-    have := Real.log_natCast_nonneg (Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))))
-    rcases Nat.eq_zero_or_pos k with rfl | hIndexPos
+    rcases k.eq_zero_or_pos with rfl | h
     · simp only [Nat.cast_zero, Real.log_zero]
-      linarith
-    · linarith [Real.log_le_log (by exact_mod_cast hIndexPos) (Nat.cast_le.mpr hk)]
+      linarith [Real.log_natCast_nonneg (Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))))]
+    · linarith [Real.log_le_log (by exact_mod_cast h) (Nat.cast_le.mpr hk)]
   have r₀ := Classical.arbitrary ρ'
   have hDecodedAlphabetCardLe : Fintype.card (ZMod (p ^ (n + 1)) × ρ') ≤
       Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))) := by
@@ -148,10 +136,6 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
       a.2, r₀)) ?_) hc
     intro a b h
     grind
-  have hDecoderEntropyBound : ∀ f : ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex))) → ℤ,
-      Real.log (Finset.univ.image f).card ≤
-        Real.log (Fintype.card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex)))) + 2 :=
-    by grind
   refine ⟨{
     ρ := ρ'
     E₁ := fun o ↦ appendPrimeDigit p n (firstDigitInput o + (v : ZMod (p ^ n)) * secondDigitInput o) (Z o).1
@@ -170,7 +154,7 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
       (DigitProbability.loc_map_pair hShearedCoordinatesAndNoiseUniform.1 (DigitProbability.local_const_variable ()) fun t _ ↦ (appendPrimeDigit p n t.1.1.1 t.1.2.1, t.1.2.2.1))
       dec (Function.invFun dec) (Finset.univ.image ℓ) Finset.univ
       (fun o ↦ Finset.mem_image_of_mem ℓ (Finset.mem_univ _)) (fun _ ↦ Finset.mem_univ _) hτ'
-      (key _ ?_) (key _ ?_) (hDecoderEntropyBound ℓ) (log_node_abs_le_sq _ (by rw [Finset.card_univ]; exact hDecodedAlphabetCardLe))
+      (key _ ?_) (key _ ?_) (by grind) (log_node_abs_le_sq _ (Finset.card_univ.trans_le hDecodedAlphabetCardLe))
     · grind
     · intro o hA hB hG hSideCondition
       apply hSideCondition
@@ -182,7 +166,7 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
         (p : ZMod (p ^ (n + 1))) * appendPrimeDigit p n t.1.1.2 t.2, t.1.2.2.2))
       dec (Function.invFun dec) (Finset.univ.image localPrime) Finset.univ
       (fun o ↦ Finset.mem_image_of_mem localPrime (Finset.mem_univ _)) (fun _ ↦ Finset.mem_univ _) hτ'
-      (key _ ?_) (key _ ?_) (hDecoderEntropyBound localPrime) (log_node_abs_le_sq _ (by rw [Finset.card_univ]; exact hDecodedAlphabetCardLe))
+      (key _ ?_) (key _ ?_) (by grind) (log_node_abs_le_sq _ (Finset.card_univ.trans_le hDecodedAlphabetCardLe))
     all_goals
       intro o hA hB hG
       have hm : (p : ZMod (p ^ (n + 1))) * appendPrimeDigit p n (secondDigitInput o) (e o) =
@@ -202,7 +186,7 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
       (DigitProbability.loc_map_pair hShearedCoordinatesAndNoiseUniform.1 hDualEntire.1 fun t e' ↦ (appendPrimeDigit p n t.1.1.1 t.1.2.1, e'.2, t.1.2.2.1, t.1.2.2.2))
       (Function.invFunOn φ ExceptionalInteractionIndex) φ Finset.univ Finset.univ
       (fun _ ↦ Finset.mem_univ _) (fun _ ↦ Finset.mem_univ _) hτ'
-      (key _ ?_) (key _ ?_) (log_node_abs_le_sq _ (by rw [Finset.card_univ])) (log_node_abs_le_sq _ (by rw [Finset.card_univ]; exact hc))
+      (key _ ?_) (key _ ?_) (log_node_abs_le_sq _ Finset.card_univ.le) (log_node_abs_le_sq _ (Finset.card_univ.trans_le hc))
     · intro o hA hB hG hSideCondition
       apply hSideCondition
       have hx := hDecodeLiftOfAgreement o hA hB
@@ -308,29 +292,18 @@ namespace AnalyticSupportNorms
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
 /-- Enlarging the auxiliary window costs at most the basis cardinality times the original log size plus a constant. -/
+theorem two_le_triple_fiber_card (w : ShuktaAnalyticData L) {Y N' : ℕ} (hY : 2 ≤ Y) (hN : 2 ≤ N') : 2 ≤ w.tripleFiberCard Y N' := by
+  rw [ShuktaAnalyticData.tripleFiberCard, Nat.le_div_iff_mul_le (by omega)]
+  calc 2 * Y ≤ (Y * N') ^ 1 := by nlinarith
+    _ ≤ _ := Nat.pow_le_pow_right (by nlinarith) w.card_basis_index_pos
+
 theorem log_enlarged_window_le (w : ShuktaAnalyticData L) {Y N' : ℕ} (hY : 2 ≤ Y) (hN : 2 ≤ N') :
     2 * Real.log ((Y : ℝ) * w.tripleFiberCard Y N') ≤
       2 * (Fintype.card w.D : ℝ) * Real.log ((Y * N' : ℕ) : ℝ) + 2 := by
-  have key : Real.log ((Y : ℝ) * w.tripleFiberCard Y N') ≤
-      (Fintype.card w.D : ℝ) * Real.log ((Y * N' : ℕ) : ℝ) := by
-    rw [← Real.log_pow]
-    rcases Nat.eq_zero_or_pos (Y * w.tripleFiberCard Y N') with h0 | hpos
-    · have hReindexedWeightCondition : (Y : ℝ) * w.tripleFiberCard Y N' = 0 := by exact_mod_cast h0
-      rw [hReindexedWeightCondition, Real.log_zero]
-      exact Real.log_nonneg (one_le_pow₀ (by exact_mod_cast Nat.mul_pos (by omega) (by omega)))
-    · apply Real.log_le_log (by exact_mod_cast hpos)
-      exact_mod_cast (by
-    unfold ShuktaAnalyticData.tripleFiberCard
-    exact Nat.mul_div_le _ _)
+  have h := two_le_triple_fiber_card w hY hN
+  have := Real.log_le_log (by exact_mod_cast Nat.mul_pos (by omega) (by omega)) (show (Y : ℝ) * w.tripleFiberCard Y N' ≤ ((Y * N' : ℕ) : ℝ) ^ Fintype.card w.D by exact_mod_cast Nat.mul_div_le _ _)
+  rw [Real.log_pow] at this
   linarith
-
-theorem two_le_triple_fiber_card (w : ShuktaAnalyticData L) {Y N' : ℕ} (hY : 2 ≤ Y) (hN : 2 ≤ N') : 2 ≤ w.tripleFiberCard Y N' := by
-  unfold ShuktaAnalyticData.tripleFiberCard
-  obtain ⟨e, he⟩ : ∃ e, Fintype.card w.D = e + 1 := ⟨_, (Nat.succ_pred_eq_of_pos w.card_basis_index_pos).symm⟩
-  rw [he, pow_succ, show (Y * N') ^ e * (Y * N') = Y * (N' * (Y * N') ^ e) by ring,
-    Nat.mul_div_cancel_left _ (by omega)]
-  have h1 : 1 ≤ (Y * N') ^ e := by bound
-  nlinarith
 
 end AnalyticSupportNorms
 namespace NodeHeightBounds
@@ -339,34 +312,28 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {w : ShuktaAnalyt
   (T : w.TripleDivisorWitness ω Y ζ)
 
 
-theorem basis_repr_sampling_box_point (β : L ≃ₐ[ℚ] L) {H' : ℕ} (j : w.D → Fin H') (c : w.D) :
+theorem basis_repr_sampling_box_point β {H'} (j : w.D → Fin H') c :
     (w.binaryFormBasisPolynomial β).repr (w.basisSamplingBoxPoint β j) c = (((j c : ℕ) + 1 : ℕ) : ℤ) := by
   rw [ShuktaAnalyticData.basisSamplingBoxPoint, Module.Basis.repr_sum_self]
 
-theorem house_grid_basis_element_le (β : L ≃ₐ[ℚ] L) {H' : ℕ} (j : w.D → Fin H') (hc : 0 ≤ w.fieldConstant) :
-    NumberField.house ((w.basisSamplingBoxPoint β j : 𝓞 L) : L) ≤ w.fieldConstant * (Fintype.card w.D * H') := by
+theorem house_grid_basis_element_le β {H'} (j : w.D → Fin H') (hc : 0 ≤ w.fieldConstant) :
+    NumberField.house (w.basisSamplingBoxPoint β j : L) ≤ w.fieldConstant * (Fintype.card w.D * H') := by
   refine (w.uniform_field_degree_estimates.house β (w.basisSamplingBoxPoint β j)).2.trans ?_
   gcongr
-  calc ∑ c, (|((w.binaryFormBasisPolynomial β).repr (w.basisSamplingBoxPoint β j) c : ℝ)|) ≤ ∑ _c : w.D, (H' : ℝ) := by
-        refine Finset.sum_le_sum fun c _ ↦ ?_
-        rw [basis_repr_sampling_box_point]
-        have hj := (j c).isLt
-        exact_mod_cast hj
-    _ = Fintype.card w.D * H' := by simp
+  refine (Finset.sum_le_card_nsmul _ _ (H' : ℝ) fun c _ ↦ ?_).trans_eq (by simp)
+  rw [basis_repr_sampling_box_point]
+  exact_mod_cast (j c).isLt
 
-theorem house_scaled_grid_basis_element_le (β : L ≃ₐ[ℚ] L) {H' : ℕ} (j : w.D → Fin H') (hc : 0 ≤ w.fieldConstant)
+theorem house_scaled_grid_basis_element_le β {H'} (j : w.D → Fin H') (hc : 0 ≤ w.fieldConstant)
     (hd : (Fintype.card w.D : ℝ) ≤ w.fieldConstant) :
     NumberField.house ((T.m₀ : L) * (w.basisSamplingBoxPoint β j : L)) ≤ w.fieldConstant ^ 3 * H' := by
   rw [NumberField.house_nat_mul]
-  calc (T.m₀ : ℝ) * NumberField.house ((w.basisSamplingBoxPoint β j : 𝓞 L) : L)
-        ≤ w.fieldConstant * (w.fieldConstant * (Fintype.card w.D * H')) := mul_le_mul T.divisor_multiplier_le_field_constant (house_grid_basis_element_le (w := w) β j hc) (NumberField.house_nonneg _) hc
-    _ ≤ w.fieldConstant * (w.fieldConstant * (w.fieldConstant * H')) := by gcongr
-    _ = w.fieldConstant ^ 3 * H' := by ring
+  refine (mul_le_mul T.divisor_multiplier_le_field_constant (house_grid_basis_element_le (w := w) β j hc) (NumberField.house_nonneg _) hc).trans ?_
+  linarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hd (Nat.cast_nonneg H')) hc) hc]
 
-theorem house_window_shift_le : NumberField.house ((T.H : 𝓞 L) : L) ≤ w.fieldConstant * w.idealNormRoot Y := (NumberField.canonicalEmbedding.norm_le_iff _ _).2 fun φ ↦ (T.emb φ).2
 
-theorem node_value_eq_flag_shift_add_grid (β : L ≃ₐ[ℚ] L) {H' : ℕ} (b : Bool × (w.D → Fin H')) :
-    ((T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : 𝓞 L) : L) =
+theorem node_value_eq_flag_shift_add_grid β {H'} (b : Bool × (w.D → Fin H')) :
+    (T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : L) =
       (if b.1 then (T.H : L) else 0) + (T.m₀ : L) * (w.basisSamplingBoxPoint β b.2 : L) := by
   aesop
 
@@ -377,7 +344,7 @@ namespace ProjectiveNodeScaling
 open Classical in
 /-- Scaling all finite node coordinates by the same nonzero factor leaves convolution at zero unchanged. -/
 theorem projective_conv_zero_scale_nodes {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p.Prime] [CharP K p]
-    [PerfectRing K p] {k : ℕ} (κ : K) (hκ : κ ≠ 0) (c : Fin k → K) (hc : Function.Injective c)
+    [PerfectRing K p] {k} (κ : K) (hκ : κ ≠ 0) (c : Fin k → K) (hc : Function.Injective c)
     (z : Fin k → M.F) :
     projectiveConv p (Finset.univ.image fun j ↦ ((κ * c j : K) : OnePoint K))
         (fun v ↦ if h : ∃ j, ((κ * c j : K) : OnePoint K) = v then z h.choose else 0) ((0 : K) : OnePoint K) =
@@ -385,10 +352,8 @@ theorem projective_conv_zero_scale_nodes {K : Type} [Field K] [Infinite K] {M : 
         (fun v ↦ if h : ∃ j, ((c j : K) : OnePoint K) = v then z h.choose else 0) ((0 : K) : OnePoint K) := by
   let γ : GL (Fin 2) K :=
     Matrix.GeneralLinearGroup.mkOfDetNeZero !![κ, 0; 0, 1] (by simp_all)
-  have hDigitWeightMeasurable : (γ : Matrix (Fin 2) (Fin 2) K) = !![κ, 0; 0, 1] := rfl
-  have hγ : ∀ y : K, γ • (y : OnePoint K) = ((κ * y : K) : OnePoint K) := by
-    intro y
-    rw [OnePoint.smul_some_eq_ite, hDigitWeightMeasurable]
+  have hγ (y : K) : γ • (y : OnePoint K) = ((κ * y : K) : OnePoint K) := by
+    rw [OnePoint.smul_some_eq_ite, show (γ : Matrix (Fin 2) (Fin 2) K) = !![κ, 0; 0, 1] from rfl]
     simp
   rw [← (projective_conv_gl_action (p := p) (N := Finset.univ.image fun j ↦ ((c j : K) : OnePoint K))
     (z := fun v ↦ if h : ∃ j, ((c j : K) : OnePoint K) = v then z h.choose else 0)
@@ -462,7 +427,7 @@ def repairNodeTuple (β : L ≃ₐ[ℚ] L) (hk : k ≤ H') (x : Fin k → (Bool 
     Fin k → (Bool × (w.D → Fin H')) × G :=
   if Function.Injective (fun i ↦ T.chartTransformedFamily (w.taggedBasisBoxPoint β (x i).1)) then x else w.canonicalNodeTuple hk
 
-theorem repaired_node_values_injective (β : L ≃ₐ[ℚ] L) (hD : 0 < Fintype.card w.D) (hk : k ≤ H')
+theorem repaired_node_values_injective β (hD : 0 < Fintype.card w.D) (hk : k ≤ H')
     (x : Fin k → (Bool × (w.D → Fin H')) × G) :
     Function.Injective (fun i ↦ T.chartTransformedFamily (w.taggedBasisBoxPoint β (T.repairNodeTuple β hk x i).1)) := by
   unfold repairNodeTuple
@@ -479,7 +444,7 @@ theorem repaired_node_values_injective (β : L ≃ₐ[ℚ] L) (hD : 0 < Fintype.
     rw [← Finset.smul_sum, ← Finset.smul_sum] at hij
     aesop
 
-theorem node_encoding_local (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] (l : Bool × 𝓞 L) : Loc (T.tripleWindowVariable β N' l) := by
+theorem node_encoding_local β {N' : ℕ} [NeZero Y] [NeZero N'] l : Loc (T.tripleWindowVariable β N' l) := by
   obtain ⟨I₀, h₀⟩ := T.triple_shift_variables_local β (N' := N') 0
   obtain ⟨I₁, h₁⟩ := T.triple_shift_variables_local β (N' := N') 1
   refine ⟨I₀ ∪ I₁, fun x y hxy ↦ ?_⟩
@@ -490,35 +455,21 @@ theorem node_encoding_local (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero
   unfold tripleWindowVariable tripleDifferenceQuotient
   grind
 
-theorem encoded_node_filtration_norm_le (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] (hY : 2 ≤ Y) (hN : 2 ≤ N')
-    (l : Bool × 𝓞 L) :
-    radialNorm (w.W.F (IndexedPartitionFiltration.F (Setoid.ker (T.tripleWindowVariable β N' l)))) ≤
-      Real.sqrt (2 * (Fintype.card w.D : ℝ) * Real.log ((Y * N' : ℕ) : ℝ) + 2) := by
-  rw [show Setoid.ker (T.tripleWindowVariable β N' l) = Setoid.ker (T.timeBitLength β N' l) from Setoid.ext fun _ _ ↦ (ringIntegersIntoInt L).injective.eq_iff.symm]
-  exact (T.radial_norm_window_partition_le w.W β hY hN l).trans (Real.sqrt_le_sqrt (AnalyticSupportNorms.log_enlarged_window_le w hY hN))
-
-theorem analytic_compl_has_finite_support {N' : ℕ} {θ : ℝ≥0} (hθ : 0 < θ) (g : DigitRenamingGroup) :
-    (((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration θ).move g.1).HasFiniteFiltrationSupport := NodeHeightBounds.moved_support_compl_has_finite_support Y (w.tripleFiberCard Y N') hθ g
-
 theorem analytic_compl_norm_le_log_card {N' : ℕ} (hY : 2 ≤ Y) (hN : 2 ≤ N') {θ : ℝ≥0} (hθ : 0 < θ) (hθ₁ : θ ≤ 1) (g : DigitRenamingGroup) :
     radialNorm (w.W.F (((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration θ).move g.1)) ≤
       Real.sqrt (2 * (Fintype.card w.D : ℝ) * Real.log ((Y * N' : ℕ) : ℝ) + 2) := by
   have hR := interval_partitions_and_compl_norm_le w.W hY (AnalyticSupportNorms.two_le_triple_fiber_card w hY hN)
   have hs : ((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration θ).HasFiniteFiltrationSupport :=
     isAdmissibleClass_finiteSupport.scale (digit_complement_input_admissible _) (by simp_all)
-  rw [(FilteredSubspaceSystem.realization_mean_zero_and_norm _ (analytic_compl_has_finite_support (w := w) (Y := Y) (N' := N') hθ g)).2, hs.norm_move_eq g.2, (digit_complement_input_admissible _).norm_scale_eq_mul (by simp_all),
+  rw [(FilteredSubspaceSystem.realization_mean_zero_and_norm _ (isAdmissibleClass_finiteSupport.move hs g.2)).2, hs.norm_move_eq g.2, (digit_complement_input_admissible _).norm_scale_eq_mul (by simp_all),
     ← (FilteredSubspaceSystem.realization_mean_zero_and_norm w.W (digit_complement_input_admissible _)).2]
-  calc (θ : ℝ) * radialNorm (w.W.F (IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')))
-      ≤ 1 * radialNorm (w.W.F (IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N'))) :=
-        mul_le_mul_of_nonneg_right (by simp_all) dist_nonneg
-    _ = radialNorm (digitSupportComplement w.W (w.fieldTripleSupport Y N')) := one_mul _
-    _ ≤ Real.sqrt (2 * Real.log ((Y : ℝ) * w.tripleFiberCard Y N')) := by aesop
-    _ ≤ _ := Real.sqrt_le_sqrt (AnalyticSupportNorms.log_enlarged_window_le w hY hN)
+  calc _ ≤ radialNorm (digitSupportComplement w.W (w.fieldTripleSupport Y N')) := mul_le_of_le_one_left dist_nonneg (by simp_all)
+    _ ≤ _ := hR.2.2.trans (Real.sqrt_le_sqrt (AnalyticSupportNorms.log_enlarged_window_le w hY hN))
 
 /-- Builds the integral matrices and filtration inputs for a sampled configuration, using the fallback tuple when needed. -/
-def sampledNodeData (β : L ≃ₐ[ℚ] L) (N' : ℕ) [NeZero Y] [NeZero N'] (t : ℝ) (θ : ℝ≥0) (hY : 2 ≤ Y) (hN : 2 ≤ N')
+def sampledNodeData β (N' : ℕ) [NeZero Y] [NeZero N'] (t : ℝ) (θ : ℝ≥0) (hY : 2 ≤ Y) (hN : 2 ≤ N')
     (hD : 0 < Fintype.card w.D) (hk : k ≤ H') (hθ : 0 < θ) (hθ₁ : θ ≤ 1)
-    (hHouseEstimate : ∀ b : Bool × (w.D → Fin H'), NumberField.house ((T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : 𝓞 L) : L) ≤ (Y : ℝ) ^ 2)
+    (hHouseEstimate : ∀ b : Bool × (w.D → Fin H'), NumberField.house (T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : L) ≤ (Y : ℝ) ^ 2)
     (hUpdatedPushFromSelector : ∀ b : Bool × (w.D → Fin H'), T.chartTransformedFamily (w.taggedBasisBoxPoint β b) ≠ 0)
     (x : Fin k → (Bool × (w.D → Fin H')) × G) :
     ProjectiveNodeData w (Y ^ 2) t (k * t) (Real.sqrt (2 * (Fintype.card w.D : ℝ) * Real.log ((Y * N' : ℕ) : ℝ) + 2)) where
@@ -530,14 +481,16 @@ def sampledNodeData (β : L ≃ₐ[ℚ] L) (N' : ℕ) [NeZero Y] [NeZero N'] (t 
   node_count_mul_step_eq_scale := rfl
   discretized_realization_degree_bound i := IndexedPartitionFiltration.F (Setoid.ker (T.tripleWindowVariable β N' (w.taggedBasisBoxPoint β (T.repairNodeTuple β hk x i).1)))
   secondNodeCorrection i := ((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration θ).move ((T.repairNodeTuple β hk x i).2 : DigitRenamingGroup).1
-  plus i := ⟨kernel_partition_admissible_of_local (T.node_encoding_local β _), analytic_compl_has_finite_support (w := w) (Y := Y) (N' := N') hθ _⟩
-  radial_norm_le_support_radius i := ⟨T.encoded_node_filtration_norm_le β hY hN _, analytic_compl_norm_le_log_card (w := w) (N' := N') hY hN hθ hθ₁ _⟩
+  plus i := ⟨kernel_partition_admissible_of_local (T.node_encoding_local β _), NodeHeightBounds.moved_support_compl_has_finite_support Y (w.tripleFiberCard Y N') hθ _⟩
+  radial_norm_le_support_radius i := ⟨by
+    rw [show Setoid.ker (T.tripleWindowVariable β N' _) = Setoid.ker (T.timeBitLength β N' _) from Setoid.ext fun _ _ ↦ (ringIntegersIntoInt L).injective.eq_iff.symm]
+    exact (T.radial_norm_window_partition_le w.W β hY hN _).trans (Real.sqrt_le_sqrt (AnalyticSupportNorms.log_enlarged_window_le w hY hN)), analytic_compl_norm_le_log_card (w := w) (N' := N') hY hN hθ hθ₁ _⟩
   read i := by simpa using hUpdatedPushFromSelector _
 
-theorem house_sampled_interval_node_le (β : L ≃ₐ[ℚ] L) {S : ℝ} (hc1 : 100 ≤ w.fieldConstant) (hd : (Fintype.card w.D : ℝ) ≤ w.fieldConstant)
+theorem house_sampled_interval_node_le β {S : ℝ} (hc1 : 100 ≤ w.fieldConstant) (hd : (Fintype.card w.D : ℝ) ≤ w.fieldConstant)
     (hζ : ζ ≤ S⁻¹ ^ 300) (hS : 100 ≤ S) (h3 : 3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S ≤ w.idealNormRoot Y)
     (h2 : 2 * w.fieldConstant * w.idealNormRoot Y ≤ (Y : ℝ) ^ 2) (b : Bool × (w.D → Fin (w.fieldSamplingBoxWidth Y S))) :
-    NumberField.house ((T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : 𝓞 L) : L) ≤ (Y : ℝ) ^ 2 := by
+    NumberField.house (T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : L) ≤ (Y : ℝ) ^ 2 := by
   have hc : 0 ≤ w.fieldConstant := by linarith
   have hCardMulLoEq := mul_nonneg hc (by nlinarith)
   have hm := NodeHeightBounds.house_scaled_grid_basis_element_le T β b.2 hc hd
@@ -545,30 +498,28 @@ theorem house_sampled_interval_node_le (β : L ≃ₐ[ℚ] L) {S : ℝ} (hc1 : 1
   rw [NodeHeightBounds.node_value_eq_flag_shift_add_grid]
   rcases b with ⟨_ | _, j⟩ <;> simp
   · linarith
-  · linarith [NodeHeightBounds.house_window_shift_le T, NumberField.house_add_le ((T.H : 𝓞 L) : L) ((T.m₀ : L) * (w.basisSamplingBoxPoint β j : L))]
+  · linarith [(show NumberField.house (T.H : L) ≤ _ from (NumberField.canonicalEmbedding.norm_le_iff _ _).2 fun φ ↦ (T.emb φ).2), NumberField.house_add_le (T.H : L) ((T.m₀ : L) * (w.basisSamplingBoxPoint β j : L))]
 
-theorem sampled_interval_node_ne_zero (β : L ≃ₐ[ℚ] L) {S : ℝ} (hc1 : 100 ≤ w.fieldConstant) (hd : (Fintype.card w.D : ℝ) ≤ w.fieldConstant)
+theorem sampled_interval_node_ne_zero β {S : ℝ} (hc1 : 100 ≤ w.fieldConstant) (hd : (Fintype.card w.D : ℝ) ≤ w.fieldConstant)
     (hS : 100 ≤ S) (hc : w.fieldConstant ^ 10 ≤ S) (h3 : 3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S ≤ w.idealNormRoot Y)
     (b : Bool × (w.D → Fin (w.fieldSamplingBoxWidth Y S))) :
     T.chartTransformedFamily (w.taggedBasisBoxPoint β b) ≠ 0 := by
   have hc0 : 0 ≤ w.fieldConstant := by linarith
   obtain ⟨val_table_size_le_pow, two_mul_denom_lt_pow⟩ := b
   obtain ⟨c0⟩ := (w.binaryFormBasisPolynomial β).index_nonempty
-  have hn : 1 ≤ w.fieldSamplingBoxWidth Y S := by
-    have := (two_mul_denom_lt_pow c0).isLt
-    omega
+  have hn : 1 ≤ w.fieldSamplingBoxWidth Y S := Nat.one_le_of_lt (two_mul_denom_lt_pow c0).isLt
   have hu0 : w.basisSamplingBoxPoint β two_mul_denom_lt_pow ≠ 0 := by
     intro h
     have h' := NodeHeightBounds.basis_repr_sampling_box_point β two_mul_denom_lt_pow c0
     grind
   cases val_table_size_le_pow
-  · simpa [ShuktaAnalyticData.TripleDivisorWitness.chartTransformedFamily, ShuktaAnalyticData.taggedBasisBoxPoint] using mul_ne_zero (Nat.cast_ne_zero.2 T.divisor_multiplier_pos.ne') hu0
+  · simpa [chartTransformedFamily, taggedBasisBoxPoint] using mul_ne_zero (Nat.cast_ne_zero.2 T.divisor_multiplier_pos.ne') hu0
   · intro h0
     have hz := congrArg (fun x : 𝓞 L ↦ (x : L)) h0
     rw [NodeHeightBounds.node_value_eq_flag_shift_add_grid] at hz
     have hNormNonneg : (T.H : L) + (T.m₀ : L) * (w.basisSamplingBoxPoint β two_mul_denom_lt_pow : L) = 0 := by simp_all
     obtain ⟨φ⟩ := (inferInstance : Nonempty (L →+* ℂ))
-    have hFirstCoordinateFormula : (T.H : L) = -((T.m₀ : L) * (w.basisSamplingBoxPoint β two_mul_denom_lt_pow : L)) := by grind
+    have hFirstCoordinateFormula := eq_neg_of_add_eq_zero_left hNormNonneg
     have h1 := (T.emb φ).1
     have h2 : ‖φ (T.H : L)‖ ≤ w.fieldConstant ^ 3 * w.fieldSamplingBoxWidth Y S := by
       rw [hFirstCoordinateFormula, map_neg, norm_neg]
@@ -589,60 +540,56 @@ theorem sampled_interval_node_ne_zero (β : L ≃ₐ[ℚ] L) {S : ℝ} (hc1 : 10
       mul_le_mul_of_nonneg_left (Nat.floor_le (mul_nonneg hr (pow_nonneg (inv_nonneg.2 (by linarith)) _))) (by positivity)
     nlinarith
 
-theorem local_scale_cast_ne_zero {P : Nat.Primes} {n : ℕ} (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) :
+theorem local_scale_cast_ne_zero {P : Nat.Primes} {n} (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) :
     (((T.localScaleFactor P n).val : ℕ) : primeFieldAlgClosure P) ≠ 0 := by
   obtain ⟨u, hu⟩ := (T.perturbed_residue_eq_prime_mul_unit hIn hP hn).1
   have hcop := ZMod.val_coe_unit_coprime u
   rw [hu] at hcop
-  rw [Ne, CharP.cast_eq_zero_iff (primeFieldAlgClosure P) (P : ℕ)]
+  rw [Ne, CharP.cast_eq_zero_iff (primeFieldAlgClosure P) ↑P]
   exact fun h ↦ P.2.ne_one (Nat.Coprime.eq_one_of_dvd (Nat.Coprime.coprime_dvd_right (dvd_pow_self _ (Nat.succ_ne_zero n)) hcop).symm h)
 
 /-- The sampled node package has discriminant coprime to the prime exactly when the repaired tuple has valid residue classes. -/
-theorem sampled_discriminant_coprime_iff_valid (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] {t : ℝ} {θ : ℝ≥0} (hY : 2 ≤ Y)
+theorem sampled_discriminant_coprime_iff_valid β {N' : ℕ} [NeZero Y] [NeZero N'] {t θ} (hY : 2 ≤ Y)
     (hN : 2 ≤ N') (hD : 0 < Fintype.card w.D) (hk : k ≤ H') (hθ : 0 < θ) (hθ₁ : θ ≤ 1)
-    (hHouseEstimate : ∀ b : Bool × (w.D → Fin H'), NumberField.house ((T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : 𝓞 L) : L) ≤ (Y : ℝ) ^ 2)
-    (hUpdatedPushFromSelector : ∀ b : Bool × (w.D → Fin H'), T.chartTransformedFamily (w.taggedBasisBoxPoint β b) ≠ 0) {P : Nat.Primes} {n : ℕ} (hIn : w.HasFiniteSupportBound ω)
+    (hHouseEstimate : ∀ b : Bool × (w.D → Fin H'), NumberField.house (T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : L) ≤ (Y : ℝ) ^ 2)
+    (hUpdatedPushFromSelector : ∀ b : Bool × (w.D → Fin H'), T.chartTransformedFamily (w.taggedBasisBoxPoint β b) ≠ 0) {P : Nat.Primes} {n} (hIn : w.HasFiniteSupportBound ω)
     (hP : P ∈ ω.S) (hn : 1 ≤ n) {N'' : Finset (ZMod P)}
-    (hoff : ∀ b : Bool × (w.D → Fin H'), ((T.assemblePairingCoordinates P n (w.taggedBasisBoxPoint β b) : ℤ) : ZMod P) ∉ N'')
+    (hoff : ∀ b : Bool × (w.D → Fin H'), (T.assemblePairingCoordinates P n (w.taggedBasisBoxPoint β b) : ZMod P) ∉ N'')
     (x : Fin k → (Bool × (w.D → Fin H')) × G) :
     (T.sampledNodeData β N' t θ hY hN hD hk hθ hθ₁ hHouseEstimate hUpdatedPushFromSelector x).IsDiscriminantCoprimePrime P ↔
-      IsValidClassTuple (DigitFiltrationRelations.residueClassAtSample (P : ℕ) (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G) (DigitFiltrationRelations.admissibleResidueClasses (P : ℕ) N'') (T.repairNodeTuple β hk x) := by
+      IsValidClassTuple (DigitFiltrationRelations.residueClassAtSample ↑P (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G) (DigitFiltrationRelations.admissibleResidueClasses ↑P N'') (T.repairNodeTuple β hk x) := by
   classical
   set D := T.sampledNodeData β N' t θ hY hN hD hk hθ hθ₁ hHouseEstimate hUpdatedPushFromSelector x
   set y := T.repairNodeTuple β hk x
   have hZeroComparison : ∀ i, D.integralNodeMatrices i = !![1, -T.chartTransformedFamily (w.taggedBasisBoxPoint β (y i).1); 0, 1] := fun _ ↦ rfl
   have hSp := hIn hP
-  have hι : ∀ x, w.coordinateResidueOrZero P x = w.ι P hSp x := fun x ↦ by simp [ShuktaAnalyticData.coordinateResidueOrZero, hSp]
-  set κ : primeFieldAlgClosure P := (((T.localScaleFactor P n).val : ℕ) : primeFieldAlgClosure P) with hκ
-  have hEnergyOrPenaltyNonneg : κ ≠ 0 := T.local_scale_cast_ne_zero hIn hP hn
-  let f : Fin D.k → ZMod (P : ℕ) := fun i ↦ ((T.assemblePairingCoordinates P n (w.taggedBasisBoxPoint β (y i).1) : ℤ) : ZMod (P : ℕ))
-  let e : ZMod (P : ℕ) → OnePoint (primeFieldAlgClosure P) := fun c ↦
-    ((κ * algebraMap (ZMod (P : ℕ)) (primeFieldAlgClosure P) c : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))
+  have hι : ∀ x, w.coordinateResidueOrZero P x = w.ι P hSp x := fun x ↦ by simp [coordinateResidueOrZero, hSp]
+  set κ := (((T.localScaleFactor P n).val : ℕ) : primeFieldAlgClosure P)
+  have hEnergyOrPenaltyNonneg := T.local_scale_cast_ne_zero hIn hP hn
+  let f : Fin D.k → ZMod ↑P := fun i ↦ (T.assemblePairingCoordinates P n (w.taggedBasisBoxPoint β (y i).1) : ZMod ↑P)
+  let e := fun c ↦
+    ((κ * algebraMap (ZMod ↑P) (primeFieldAlgClosure P) c : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))
   have he : Function.Injective e := fun a b h ↦
-    (algebraMap (ZMod (P : ℕ)) (primeFieldAlgClosure P)).injective (mul_right_injective₀ hEnergyOrPenaltyNonneg (OnePoint.coe_injective h))
+    (algebraMap (ZMod ↑P) (primeFieldAlgClosure P)).injective (mul_right_injective₀ hEnergyOrPenaltyNonneg (OnePoint.coe_injective h))
   have transportSlotNode : D.chartTransformedFamily P = e ∘ f := by
     funext i
     simp only [ProjectiveNodeData.chartTransformedFamily, hZeroComparison i, f]
     simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hι, map_one, map_neg, one_ne_zero, if_false, div_one, neg_neg, T.window_coefficient_residue_factor hIn hP hn, map_intCast]
     rfl
-  let r : ZMod (P : ℕ) → OnePoint (PrimeFieldClosure (P : ℕ)) := fun c ↦ primePointEmbedding (K := PrimeFieldClosure (P : ℕ)) (P : ℕ) (c : OnePoint (ZMod (P : ℕ)))
-  have hr : Function.Injective r := fun a b h ↦ OnePoint.coe_injective ((primePointEmbedding (K := PrimeFieldClosure (P : ℕ)) (P : ℕ)).injective h)
-  have hd : DigitFiltrationRelations.residueClassAtSample (P : ℕ) (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G ∘ y = r ∘ f := rfl
+  let r := fun c : ZMod ↑P ↦ primePointEmbedding (K := PrimeFieldClosure ↑P) ↑P (c : OnePoint (ZMod ↑P))
+  have hr : Function.Injective r := fun a b h ↦ OnePoint.coe_injective ((primePointEmbedding (K := PrimeFieldClosure ↑P) ↑P).injective h)
+  have hd : DigitFiltrationRelations.residueClassAtSample ↑P (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G ∘ y = r ∘ f := rfl
   unfold ProjectiveNodeData.IsDiscriminantCoprimePrime IsValidClassTuple
   rw [transportSlotNode, hd]
   refine and_congr ((he.of_comp_iff f).trans (hr.of_comp_iff f).symm) (forall_congr' fun i ↦ ?_)
   have h0 : ((0 : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P)) = e 0 := by aesop
   rw [h0, Function.comp_apply, he.ne_iff]
-  show f i ≠ 0 ↔ r (f i) ∈ DigitFiltrationRelations.admissibleResidueClasses (P : ℕ) N''
-  constructor
-  · intro h
-    exact ⟨f i, rfl, hoff _, h⟩
-  · rintro ⟨c, hc, -, hc0⟩ h
-    aesop
+  show f i ≠ 0 ↔ r (f i) ∈ DigitFiltrationRelations.admissibleResidueClasses ↑P N''
+  exact ⟨fun h ↦ ⟨f i, rfl, hoff _, h⟩, fun ⟨c, hc, _, hc0⟩ h ↦ by aesop⟩
 
-theorem repair_node_tuple_eq_of_valid (β : L ≃ₐ[ℚ] L) {P : Nat.Primes} {n : ℕ} (hk : k ≤ H') {N'' : Finset (ZMod P)}
+theorem repair_node_tuple_eq_of_valid β {P : Nat.Primes} {n} (hk : k ≤ H') {N'' : Finset (ZMod P)}
     {x : Fin k → (Bool × (w.D → Fin H')) × G}
-    (hx : IsValidClassTuple (DigitFiltrationRelations.residueClassAtSample (P : ℕ) (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G) (DigitFiltrationRelations.admissibleResidueClasses (P : ℕ) N'') x) :
+    (hx : IsValidClassTuple (DigitFiltrationRelations.residueClassAtSample ↑P (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G) (DigitFiltrationRelations.admissibleResidueClasses ↑P N'') x) :
     T.repairNodeTuple β hk x = x := by
   unfold repairNodeTuple
   rw [if_pos]
@@ -652,93 +599,88 @@ theorem repair_node_tuple_eq_of_valid (β : L ≃ₐ[ℚ] L) {P : Nat.Primes} {n
 
 
 /-- The reduced two-coordinate assembly is the box sum of the core images of the first and rescaled second assemblies. -/
-theorem reduced_pair_assembly_eq_core_boxes {P : Nat.Primes} (h7 : 7 ≤ (P : ℕ)) {n : ℕ} (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n)
-    {a c : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c) {E : Fin 2 → DigitSampleSpace → ZMod ((P : ℕ) ^ n)}
+theorem reduced_pair_assembly_eq_core_boxes {P : Nat.Primes} (h7 : 7 ≤ (P : ℕ)) {n} (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n)
+    {a c} (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c) {E : Fin 2 → DigitSampleSpace → ZMod (↑P ^ n)}
     (hE : IsLocallyUniform (commonRefinement (E 0) (E 1))) :
     w.toRationalShuktaData.assembleDigitBox P n ![a, c] E =
       (w.core P).levelSliceRel (assemblePrimePowerDigitFiltration (w.sys P h7) n a (E 0)) ⊞₂ (w.core P).levelSliceRel (assemblePrimePowerDigitFiltration (w.sys P h7) n c (T.rescaleDifferenceResidue P n (E 1))) := by
-  have hu : IsUnit (ZMod.castHom (pow_dvd_pow (P : ℕ) (Nat.le_succ n)) (ZMod ((P : ℕ) ^ n))
+  have hu : IsUnit (ZMod.castHom (pow_dvd_pow (P : ℕ) (Nat.le_succ n)) (ZMod (↑P ^ n))
       (T.localScaleFactor P n * (T.divisorResidue P n)⁻¹)) := by
     apply IsUnit.map
     refine (T.perturbed_residue_eq_prime_mul_unit hIn hP hn).1.mul ?_
-    exact isUnit_iff_exists_inv.2 ⟨T.divisorResidue P n, by rw [mul_comm]
-                                                            exact ZMod.mul_inv_of_unit _ (T.divisor_residue_is_unit (n := n) hIn hP)⟩
+    exact isUnit_iff_exists_inv.2 ⟨_, ZMod.inv_mul_of_unit _ (T.divisor_residue_is_unit (n := n) hIn hP)⟩
   obtain ⟨u, hu'⟩ := hu
-  have h2 : T.rescaleDifferenceResidue P n (E 1) = fun o ↦ (u : ZMod ((P : ℕ) ^ n)) * E 1 o := by
+  have h2 : T.rescaleDifferenceResidue P n (E 1) = fun o ↦ (u : ZMod (↑P ^ n)) * E 1 o := by
     aesop
   rw [h2, Cone.assemble_prime_power_unit_mul (w.sys P h7) hc u (IsLocallyUniform.snd hE)]
   simp only [ShuktaAnalyticData.assembleDigitBox, FiniteDigitModels.finset_box_fold_split_two, ShuktaAnalyticData.specialFiberDigitFiltration, dif_pos h7]
   rfl
 
 /-- The reduced evaluation of the sampled data at zero agrees with convolution on the corresponding prime-fiber steps. -/
-theorem reduce_sampled_eval_zero_eq_conv (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] {P : Nat.Primes} (h7 : 7 ≤ (P : ℕ))
-    {n : ℕ} (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) {om : ℕ → ℝ → ℝ≥0} (hom : IsBoundedDecreasingDigitProfile n om)
-    {E : Fin 2 → DigitSampleSpace → ZMod ((P : ℕ) ^ n)} (hE : IsLocallyUniform (commonRefinement (E 0) (E 1))) {t e : ℝ} (hY : 2 ≤ Y) (hN : 2 ≤ N')
+theorem reduce_sampled_eval_zero_eq_conv β {N' : ℕ} [NeZero Y] [NeZero N'] {P : Nat.Primes} (h7 : 7 ≤ (P : ℕ))
+    {n} (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) {om} (hom : IsBoundedDecreasingDigitProfile n om)
+    {E : Fin 2 → DigitSampleSpace → ZMod (↑P ^ n)} (hE : IsLocallyUniform (commonRefinement (E 0) (E 1))) {t e : ℝ} (hY : 2 ≤ Y) (hN : 2 ≤ N')
     (hD : 0 < Fintype.card w.D) (hk : k ≤ H') (hθ : 0 < (1 / 2 + e.toNNReal : ℝ≥0))
     (hθ₁ : (1 / 2 + e.toNNReal : ℝ≥0) ≤ 1)
-    (hHouseEstimate : ∀ b : Bool × (w.D → Fin H'), NumberField.house ((T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : 𝓞 L) : L) ≤ (Y : ℝ) ^ 2)
+    (hHouseEstimate : ∀ b : Bool × (w.D → Fin H'), NumberField.house (T.chartTransformedFamily (w.taggedBasisBoxPoint β b) : L) ≤ (Y : ℝ) ^ 2)
     (hUpdatedPushFromSelector : ∀ b : Bool × (w.D → Fin H'), T.chartTransformedFamily (w.taggedBasisBoxPoint β b) ≠ 0) (x : Fin k → (Bool × (w.D → Fin H')) × G)
     (hTermBitBound : (T.sampledNodeData (G := G) β N' t (1 / 2 + e.toNNReal) hY hN hD hk hθ hθ₁ hHouseEstimate hUpdatedPushFromSelector x).IsDiscriminantCoprimePrime P) :
     (T.sampledNodeData (G := G) β N' t (1 / 2 + e.toNNReal) hY hN hD hk hθ hθ₁ hHouseEstimate hUpdatedPushFromSelector x).projectiveNodeAverage P (w.A.res P)
         (w.toRationalShuktaData.assembleDigitBox P n ![om, om] E) =
       (w.core P).levelSliceRel (((k : ℝ) * t).toNNReal⁻¹ •
-        (tupleClassFourierKernel (P : ℕ) (DigitFiltrationRelations.residueClassAtSample (P : ℕ) (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G)
+        (tupleClassFourierKernel ↑P (DigitFiltrationRelations.residueClassAtSample ↑P (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G)
           (DigitFiltrationRelations.sampleStepFiltration (w.sys P h7) n om (E 0) (T.rescaleDifferenceResidue P n (E 1)) t e (w.fieldTripleSupport Y N') G (T.timeBitLength β N' ∘ w.taggedBasisBoxPoint β))
-          (T.repairNodeTuple β hk x)).evaluationFiber ((0 : PrimeFieldClosure (P : ℕ)) : OnePoint (PrimeFieldClosure (P : ℕ)))) := by
-  set D := T.sampledNodeData (G := G) β N' t (1 / 2 + e.toNNReal) hY hN hD hk hθ hθ₁ hHouseEstimate hUpdatedPushFromSelector x with hPowerConstantDef
-  set x' := T.repairNodeTuple β hk x with hx'
+          (T.repairNodeTuple β hk x)).evaluationFiber ((0 : PrimeFieldClosure ↑P) : OnePoint (PrimeFieldClosure ↑P))) := by
+  set D := T.sampledNodeData (G := G) β N' t (1 / 2 + e.toNNReal) hY hN hD hk hθ hθ₁ hHouseEstimate hUpdatedPushFromSelector x
+  set x' := T.repairNodeTuple β hk x
   have hSelectedWitnessCondition := hIn hP
-  set c : Fin k → ℤ := fun j ↦ T.assemblePairingCoordinates P n (w.taggedBasisBoxPoint β (x' j).1) with hc
-  set residueNodeScale : primeFieldAlgClosure P := (((T.localScaleFactor P n).val : ℕ) : primeFieldAlgClosure P) with hResidueNodeScaleDef
+  set c := fun j ↦ T.assemblePairingCoordinates P n (w.taggedBasisBoxPoint β (x' j).1) with hc
+  set residueNodeScale := (((T.localScaleFactor P n).val : ℕ) : primeFieldAlgClosure P) with hResidueNodeScaleDef
   have hZeroComparison : ∀ j, D.integralNodeMatrices j = !![1, -T.chartTransformedFamily (w.taggedBasisBoxPoint β (x' j).1); 0, 1] := by aesop
-  have transportSlotNode : ∀ j, D.chartTransformedFamily P j = ((residueNodeScale * ((c j : ℤ) : primeFieldAlgClosure P) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P)) := by
+  have transportSlotNode : ∀ j, D.chartTransformedFamily P j = ((residueNodeScale * (c j : primeFieldAlgClosure P) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P)) := by
     simp [ProjectiveNodeData.chartTransformedFamily, hZeroComparison, coordinateResidueOrZero, hSelectedWitnessCondition, T.window_coefficient_residue_factor hIn hP hn, hResidueNodeScaleDef, hc]
-  have hEnergyOrPenaltyNonneg : residueNodeScale ≠ 0 := T.local_scale_cast_ne_zero hIn hP hn
-  have hinj : Function.Injective fun j ↦ ((c j : ℤ) : AlgebraicClosure (ZMod (P : ℕ))) := by
+  have hEnergyOrPenaltyNonneg := T.local_scale_cast_ne_zero hIn hP hn
+  have hinj : Function.Injective fun j ↦ (c j : AlgebraicClosure (ZMod ↑P)) := by
     intro a b hab
     apply hTermBitBound.1
     grind
   have hu := T.reduced_pair_assembly_eq_core_boxes h7 hIn hP hn hom hom hE
-  have hRealSplitScaleFormula := NNReal.coe_pos.2 hθ
   have hReducedSupportStepEq : ∀ j, (w.A.res P).F (D.secondNodeCorrection j) =
       (1 / 2 + e.toNNReal) • (((x' j).2 : DigitRenamingGroup) • digitSupportComplement (w.A.res P) (w.fieldTripleSupport Y N')) := by
     intro j
     show (w.A.res P).F (((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration ((1 / 2 + e.toNNReal : ℝ≥0) : ℝ)).move
       ((x' j).2 : DigitRenamingGroup).1) = _
     obtain ⟨I, hI⟩ := digit_complement_input_admissible (w.fieldTripleSupport Y N')
-    have hps : ((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration ((1 / 2 + e.toNNReal : ℝ≥0) : ℝ)).HasFiniteFiltrationSupport := ⟨I, hI.scaleFiltration hRealSplitScaleFormula⟩
+    have hps : ((IndexedPartitionFiltration.negUnitStepFiltration ⊤ (w.fieldTripleSupport Y N')).scaleFiltration ((1 / 2 + e.toNNReal : ℝ≥0) : ℝ)).HasFiniteFiltrationSupport := ⟨I, hI.scaleFiltration (NNReal.coe_pos.2 hθ)⟩
     rw [← FilteredSubspaceSystem.act_on_realized_test_function _ _ hps, FilteredSubspaceSystem.scale _ _ _ hθ.ne' ⟨I, hI⟩, FilteredSubspaceSystem.filtration_action_nnreal_smul,
       FilteredSubspaceSystem.smul_eq_act_on_filtration]
     rfl
-  have hKernelCondition : ∀ l, Setoid.ker (T.timeBitLength β N' l) = Setoid.ker (T.tripleWindowVariable β N' l) := fun _ ↦
-    Setoid.ext fun _ _ ↦ (ringIntegersIntoInt L).injective.eq_iff
   have hFullFiltrationConvolution : ∀ l, (w.core P).levelSliceRel (kernelPartitionFiltration (w.core P).W' (T.timeBitLength β N' l)) =
       (w.A.res P).F (IndexedPartitionFiltration.F (Setoid.ker (T.tripleWindowVariable β N' l))) := by
     intro l
     have h := Core.core_map_partitionFiltration (w.core P) (T.node_encoding_local β (N' := N') l)
     unfold kernelPartitionFiltration at h ⊢
-    rw [hKernelCondition]
+    rw [show Setoid.ker (T.timeBitLength β N' l) = Setoid.ker (T.tripleWindowVariable β N' l) from Setoid.ext fun _ _ ↦ (ringIntegersIntoInt L).injective.eq_iff]
     exact h
   have hpj : ∀ j, D.discretized_realization_degree_bound j = IndexedPartitionFiltration.F (Setoid.ker (T.tripleWindowVariable β N' (w.taggedBasisBoxPoint β (x' j).1))) := fun j ↦ rfl
-  have hReducedNodesScaledLabels := funext transportSlotNode
   unfold ProjectiveNodeData.projectiveNodeAverage tupleClassFourierKernel
   rw [eval_projective_support_eq_section, Core.core_map_smul]
   congr 1
-  rw [hReducedNodesScaledLabels]
-  refine (ProjectiveNodeScaling.projective_conv_zero_scale_nodes (P : ℕ) residueNodeScale hEnergyOrPenaltyNonneg (fun j ↦ ((c j : ℤ) : primeFieldAlgClosure P)) hinj
+  rw [funext transportSlotNode]
+  refine (ProjectiveNodeScaling.projective_conv_zero_scale_nodes ↑P residueNodeScale hEnergyOrPenaltyNonneg (fun j ↦ (c j : primeFieldAlgClosure P)) hinj
     (fun j ↦ t.toNNReal • ((w.toRationalShuktaData.assembleDigitBox P n ![om, om] E ⊞₂ (w.A.res P).F (D.discretized_realization_degree_bound j)) ⊞₂
       (w.A.res P).F (D.secondNodeCorrection j)))).trans ?_
-  refine (projective_conv_zero_eq_integer_conv (P : ℕ) (fun j ↦ (((c j : ℤ) : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))) c (fun j ↦ rfl)
+  refine (projective_conv_zero_eq_integer_conv ↑P (fun j ↦ ((c j : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))) c (fun j ↦ rfl)
     (fun j ↦ t.toNNReal • ((w.toRationalShuktaData.assembleDigitBox P n ![om, om] E ⊞₂ (w.A.res P).F (D.discretized_realization_degree_bound j)) ⊞₂
       (w.A.res P).F (D.secondNodeCorrection j)))).trans ?_
-  refine Eq.trans ?_ (congrArg (w.core P).levelSliceRel (projective_conv_zero_eq_integer_conv (P : ℕ)
-    (fun j ↦ DigitFiltrationRelations.residueClassAtSample (P : ℕ) (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G (x' j)) c (by
+  refine Eq.trans ?_ (congrArg (w.core P).levelSliceRel (projective_conv_zero_eq_integer_conv ↑P
+    (fun j ↦ DigitFiltrationRelations.residueClassAtSample ↑P (T.assemblePairingCoordinates P n ∘ w.taggedBasisBoxPoint β) G (x' j)) c (by
     intro j
     simp [DigitFiltrationRelations.residueClassAtSample, primePointEmbedding, hc]) fun j ↦
       DigitFiltrationRelations.sampleStepFiltration (w.sys P h7) n om (E 0) (T.rescaleDifferenceResidue P n (E 1)) t e (w.fieldTripleSupport Y N') G (T.timeBitLength β N' ∘ w.taggedBasisBoxPoint β)
         (x' j))).symm
   rw [level_slice_integer_node_conv (w.core P) c hinj]
-  exact congrArg (fun z ↦ integerNodeProjectiveConv (P : ℕ) c z 0) (by
+  exact congrArg (fun z ↦ integerNodeProjectiveConv ↑P c z 0) (by
     funext j
     rw [hReducedSupportStepEq j, hu, hpj j, ← hFullFiltrationConvolution]
     simp only [DigitFiltrationRelations.sampleStepFiltration, equalProfilePairFiltration, Core.core_map_smul, Core.core_map_box, Core.core_map_action, level_slice_support_complement]
@@ -746,14 +688,14 @@ theorem reduce_sampled_eval_zero_eq_conv (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZe
 
 
 /-- The arithmetic interval nodes satisfy the shear-lift relation with quantitative endpoint averaging and residue atom bounds. -/
-theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] {S : ℝ} {P : Nat.Primes} {n k : ℕ}
-    (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) (hY : 2 ≤ Y) (hN : 2 ≤ N') (hImageMonotone : Y < (P : ℕ))
-    (hWindowBaseLtPrime : (P : ℕ) ≤ 2 * Y) (hQ : (P : ℕ) ^ (n + 1) ≤ Y * N') (hS : 100 ≤ S) (hc : w.fieldConstant ^ 10 ≤ S)
+theorem interval_nodes_satisfy_shear_lift_law β {N' : ℕ} [NeZero Y] [NeZero N'] {S : ℝ} {P : Nat.Primes} {n k}
+    (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) (hY : 2 ≤ Y) (hN : 2 ≤ N') (hImageMonotone : Y < ↑P)
+    (hWindowBaseLtPrime : ↑P ≤ 2 * Y) (hQ : ↑P ^ (n + 1) ≤ Y * N') (hS : 100 ≤ S) (hc : w.fieldConstant ^ 10 ≤ S)
     (hc1 : 100 ≤ w.fieldConstant) (hd : (Fintype.card w.D : ℝ) ≤ w.fieldConstant) (hζ : ζ ≤ S⁻¹ ^ 300)
-    {E : Fin 2 → DigitSampleSpace → ZMod ((P : ℕ) ^ n)} (hE : w.IsApproximateUniformResidueFamily P n (TripleWindowEstimates.originEvaluationDefectSum P n N') E (T.V β N'))
+    {E} (hE : w.IsApproximateUniformResidueFamily P n (TripleWindowEstimates.originEvaluationDefectSum P n N') E (T.V β N'))
     (hτ : w.fieldTripleMismatchBudget S P n Y N' ≤ 1) (hParameterLowerBound : 1 ≤ w.fieldSamplingBoxWidth Y S) (h3 : 3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S ≤ w.idealNormRoot Y)
     (hSamplingBoxNormLtPrime : (2 * w.fieldConstant ^ 3 * w.fieldSamplingBoxWidth Y S) ^ Fintype.card w.D < P)
-    (hk : 2 * w.fieldSamplingBoxWidth Y S ^ Fintype.card w.D + k ≤ (P : ℕ))
+    (hk : 2 * w.fieldSamplingBoxWidth Y S ^ Fintype.card w.D + k ≤ ↑P)
     (hNormPreservation : Real.sqrt (2 * Real.log ((Y : ℝ) * w.tripleFiberCard Y N')) ≤ S) :
     DigitFiltrationRelations.CertificateTransfer (w.core P).W' n (E 0) (T.rescaleDifferenceResidue P n (E 1)) (w.fieldTripleSupport Y N') (T.unusedGridResidues β P n (w.fieldSamplingBoxWidth Y S) k)
       (w.fieldTripleEntropyRadius S P n Y N') (w.gridTranslationError Y S) (1 / (w.fieldSamplingBoxWidth Y S : ℝ)) S
@@ -768,9 +710,9 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
     have hSelectedWitnessCondition := hIn hP
     have hP0 := P.2.pos
     haveI : NeZero (P : ℕ) := ⟨hP0.ne'⟩
-    have hEvaluationScalePos : 0 < (P : ℕ) ^ (n + 1) := pow_pos hP0 _
+    have hEvaluationScalePos := pow_pos hP0 (n + 1)
     have hLocalComponentIdentity : 1 ≤ Y := by omega
-    obtain ⟨c₁, hc₁⟩ : ∃ c, c = Y * N' / (P : ℕ) ^ (n + 1) := ⟨_, rfl⟩
+    obtain ⟨c₁, hc₁⟩ : ∃ c, c = Y * N' / ↑P ^ (n + 1) := ⟨_, rfl⟩
     have hBlockMultiplierPos := hc₁ ▸ Nat.div_pos hQ hEvaluationScalePos
     haveI : NeZero c₁ := ⟨hBlockMultiplierPos.ne'⟩
     have hcle := hc₁ ▸ Nat.div_mul_le_self _ _
@@ -778,14 +720,14 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
     obtain ⟨ρ', hPrependLiftShearMatched, secondStageEnd, iN, triple_shift_estimate, hCoordinateEquivReduction⟩ := ModularKernelCoordinates.exists_matrix_splitting_of_exactness w β hSelectedWitnessCondition n c₁
     obtain ⟨hVectorLimitIdentity, hFirstInputIdentity⟩ : ∃ f, f = T.tripleWindowVariable β N' (false, u) := ⟨_, rfl⟩
     obtain ⟨Lt, hShiftedInputIdentity⟩ : ∃ f, f = T.tripleWindowVariable β N' (true, u + T.u P) := ⟨_, rfl⟩
-    have hInputPartitionEncoding : ∀ (l : Bool × 𝓞 L) (o : DigitSampleSpace),
+    have hInputPartitionEncoding : ∀ l o,
         T.tripleWindowVariable β N' l (extendFromDenseImage (w.fieldTripleSupport Y N') (restrictDigitCoordinates (w.fieldTripleSupport Y N') o)) = T.tripleWindowVariable β N' l o := by
       intro l o
       exact (ringIntegersIntoInt L).injective (T.encoded_window_factors_through_support β hY hN l _ o (restrict_digits_fill_eq _ _))
-    obtain ⟨modularCoordinatesOfInteger, hFirstIndexLtFrame⟩ : ∃ f : 𝓞 L → modularBasisCoordinates w.D (c₁ * (P : ℕ) ^ (n + 1)),
-        f = reduceBasisCoords (w.binaryFormBasisPolynomial β) (c₁ * (P : ℕ) ^ (n + 1)) := ⟨_, rfl⟩
-    have hiv : ∀ z : 𝓞 L, (∀ j, 0 ≤ (w.binaryFormBasisPolynomial β).repr z j ∧
-        (w.binaryFormBasisPolynomial β).repr z j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) → liftModularBasisVector (w.binaryFormBasisPolynomial β) (modularCoordinatesOfInteger z) = z := by
+    obtain ⟨modularCoordinatesOfInteger, hFirstIndexLtFrame⟩ : ∃ f,
+        f = reduceBasisCoords (w.binaryFormBasisPolynomial β) (c₁ * ↑P ^ (n + 1)) := ⟨_, rfl⟩
+    have hiv : ∀ z, (∀ j, 0 ≤ (w.binaryFormBasisPolynomial β).repr z j ∧
+        (w.binaryFormBasisPolynomial β).repr z j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) → liftModularBasisVector (w.binaryFormBasisPolynomial β) (modularCoordinatesOfInteger z) = z := by
       intro z hz
       refine (w.binaryFormBasisPolynomial β).ext_elem fun j ↦ ?_
       rw [basis_repr_lift_modular_vector, hFirstIndexLtFrame]
@@ -793,40 +735,39 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
       rw [ZMod.val_intCast]
       exact Int.emod_eq_of_lt (hz j).1 (hz j).2
     obtain ⟨kernelLabelOfInteger, hBlockRestrictions⟩ : ∃ f, f = fun z ↦ (triple_shift_estimate.symm (modularCoordinatesOfInteger z)).2 := ⟨_, rfl⟩
-    have hMaskCodecLaws : ∀ z : 𝓞 L, (∀ j, 0 ≤ (w.binaryFormBasisPolynomial β).repr z j ∧
-        (w.binaryFormBasisPolynomial β).repr z j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) → triple_shift_estimate (w.readIndexedCoordinate P (n + 1) z, kernelLabelOfInteger z) = modularCoordinatesOfInteger z := by
+    have hMaskCodecLaws : ∀ z, (∀ j, 0 ≤ (w.binaryFormBasisPolynomial β).repr z j ∧
+        (w.binaryFormBasisPolynomial β).repr z j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) → triple_shift_estimate (w.readIndexedCoordinate P (n + 1) z, kernelLabelOfInteger z) = modularCoordinatesOfInteger z := by
       grind
-    obtain ⟨dec, hEdgeDecoderDef⟩ : ∃ f : ZMod ((P : ℕ) ^ (n + 1)) × ρ' → ℤ,
+    obtain ⟨dec, hEdgeDecoderDef⟩ : ∃ f,
         f = fun ar ↦ ringIntegersIntoInt L (liftModularBasisVector (w.binaryFormBasisPolynomial β) (triple_shift_estimate ar)) := ⟨_, rfl⟩
-    have hLiftRecoversBoundedInteger : ∀ z : 𝓞 L, (∀ j, 0 ≤ (w.binaryFormBasisPolynomial β).repr z j ∧
-        (w.binaryFormBasisPolynomial β).repr z j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) → dec (w.readIndexedCoordinate P (n + 1) z, kernelLabelOfInteger z) = ringIntegersIntoInt L z := by
+    have hLiftRecoversBoundedInteger : ∀ z, (∀ j, 0 ≤ (w.binaryFormBasisPolynomial β).repr z j ∧
+        (w.binaryFormBasisPolynomial β).repr z j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) → dec (w.readIndexedCoordinate P (n + 1) z, kernelLabelOfInteger z) = ringIntegersIntoInt L z := by
       grind
     have hUniformFamilyEstimate : Function.Injective dec := by
       intro a b h
       rw [hEdgeDecoderDef] at h
-      exact triple_shift_estimate.injective (ShuktaAnalysis.Field.lift_modular_basis_vector_injective (w.binaryFormBasisPolynomial β) ((ringIntegersIntoInt L).injective h))
+      exact triple_shift_estimate.injective (lift_modular_basis_vector_injective (w.binaryFormBasisPolynomial β) ((ringIntegersIntoInt L).injective h))
     have hShiftedInputReductionAdd : ∀ o, w.readIndexedCoordinate P (n + 1) (Lt o) = w.readIndexedCoordinate P (n + 1) (hVectorLimitIdentity o) +
-        ((P : ℕ) : ZMod ((P : ℕ) ^ (n + 1))) *
-          ((((T.normalizedDifferenceResidue β N' P n o).val : ℕ) : ZMod ((P : ℕ) ^ n)).val : ZMod ((P : ℕ) ^ (n + 1))) := by
+        ((P : ℕ) : ZMod (↑P ^ (n + 1))) *
+          ((((T.normalizedDifferenceResidue β N' P n o).val : ℕ) : ZMod (↑P ^ n)).val : ZMod (↑P ^ (n + 1))) := by
       intro o
       rw [ShearEdgeConstruction.prime_mul_lift_reduction_eq, hShiftedInputIdentity, hFirstInputIdentity, T.triple_window_residue_eq_affine β hIn hP hn, T.triple_window_residue_eq_affine β hIn hP hn, T.normalized_coefficient_add_prime hIn hP hn]
       ring
     obtain ⟨good, hTermBitBound⟩ : ∃ g, g = fun o ↦ ∀ j,
-        (0 ≤ (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity o) j ∧ (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity o) j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) ∧
-        (0 ≤ (w.binaryFormBasisPolynomial β).repr (Lt o) j ∧ (w.binaryFormBasisPolynomial β).repr (Lt o) j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) :=
+        (0 ≤ (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity o) j ∧ (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity o) j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) ∧
+        (0 ≤ (w.binaryFormBasisPolynomial β).repr (Lt o) j ∧ (w.binaryFormBasisPolynomial β).repr (Lt o) j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) :=
       ⟨_, rfl⟩
-    obtain ⟨φ, hFirstMellinNormDef⟩ : ∃ f : ((m : w.fieldTripleSupport Y N') → Fin (AlphabetFamily.size (m : RichIndex))) →
-        ZMod ((P : ℕ) ^ (n + 1)) × ZMod ((P : ℕ) ^ n) × ρ' × ρ',
-        f = fun x ↦ (w.readIndexedCoordinate P (n + 1) (hVectorLimitIdentity (extendFromDenseImage _ x)),
-          (((T.normalizedDifferenceResidue β N' P n (extendFromDenseImage _ x)).val : ℕ) : ZMod ((P : ℕ) ^ n)),
+    obtain ⟨φ, hFirstMellinNormDef⟩ : ∃ f,
+        f = fun x ↦ (w.readIndexedCoordinate P (n + 1) (hVectorLimitIdentity (extendFromDenseImage (w.fieldTripleSupport Y N') x)),
+          (((T.normalizedDifferenceResidue β N' P n (extendFromDenseImage _ x)).val : ℕ) : ZMod (↑P ^ n)),
           kernelLabelOfInteger (hVectorLimitIdentity (extendFromDenseImage _ x)), kernelLabelOfInteger (Lt (extendFromDenseImage _ x))) := ⟨_, rfl⟩
-    obtain ⟨ExceptionalInteractionIndex, hOriginalTagsValid⟩ : ∃ G : Set ((m : w.fieldTripleSupport Y N') → Fin (AlphabetFamily.size (m : RichIndex))),
-        G = {x | good (extendFromDenseImage _ x)} := ⟨_, rfl⟩
+    obtain ⟨ExceptionalInteractionIndex, hOriginalTagsValid⟩ : ∃ G,
+        G = {x | good (extendFromDenseImage (w.fieldTripleSupport Y N') x)} := ⟨_, rfl⟩
     have hGoodSupportCoordinatesInRange : ∀ x ∈ ExceptionalInteractionIndex, ∀ j,
         (0 ≤ (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity (extendFromDenseImage _ x)) j ∧
-          (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity (extendFromDenseImage _ x)) j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) ∧
+          (w.binaryFormBasisPolynomial β).repr (hVectorLimitIdentity (extendFromDenseImage _ x)) j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) ∧
         (0 ≤ (w.binaryFormBasisPolynomial β).repr (Lt (extendFromDenseImage _ x)) j ∧
-          (w.binaryFormBasisPolynomial β).repr (Lt (extendFromDenseImage _ x)) j < ((c₁ * (P : ℕ) ^ (n + 1) : ℕ) : ℤ)) := by
+          (w.binaryFormBasisPolynomial β).repr (Lt (extendFromDenseImage _ x)) j < ((c₁ * ↑P ^ (n + 1) : ℕ) : ℤ)) := by
       grind
     have hφ : Set.InjOn φ ExceptionalInteractionIndex := by
       intro x hx x' hx' h
@@ -843,48 +784,19 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
       rw [hShiftedInputIdentity] at hSecondInputEqualOnFiber
       have := PairedInputRecovery.support_coordinates_eq_of_paired_inputs T β hY hN hP u hFirstInputEqualOnFiber hSecondInputEqualOnFiber
       rwa [restrict_digits_fill_eq, restrict_digits_fill_eq] at this
-    obtain ⟨ℓ, hLogParameterSpec⟩ : ∃ f : ((m : w.fieldTripleSupport Y N') → Fin (AlphabetFamily.size (m : RichIndex))) → ℤ,
-        f = fun x ↦ ringIntegersIntoInt L (hVectorLimitIdentity (extendFromDenseImage _ x)) := ⟨_, rfl⟩
-    obtain ⟨localPrime, hSecondSupportEncoderDef⟩ : ∃ f : ((m : w.fieldTripleSupport Y N') → Fin (AlphabetFamily.size (m : RichIndex))) → ℤ,
-        f = fun x ↦ ringIntegersIntoInt L (Lt (extendFromDenseImage _ x)) := ⟨_, rfl⟩
-    have hℓ : ∀ x ∈ ExceptionalInteractionIndex, ℓ x = dec ((φ x).1, (φ x).2.2.1) := by
-      grind
-    have hAuxiliaryConstraint : ∀ x ∈ ExceptionalInteractionIndex, localPrime x = dec ((φ x).1 + ((P : ℕ) : ZMod ((P : ℕ) ^ (n + 1))) *
-        (((φ x).2.1.val : ℕ) : ZMod ((P : ℕ) ^ (n + 1))), (φ x).2.2.2) := by
-      grind
+    obtain ⟨ℓ, hLogParameterSpec⟩ : ∃ f,
+        f = fun x ↦ ringIntegersIntoInt L (hVectorLimitIdentity (extendFromDenseImage (w.fieldTripleSupport Y N') x)) := ⟨_, rfl⟩
+    obtain ⟨localPrime, hSecondSupportEncoderDef⟩ : ∃ f,
+        f = fun x ↦ ringIntegersIntoInt L (Lt (extendFromDenseImage (w.fieldTripleSupport Y N') x)) := ⟨_, rfl⟩
     have hSupportAlphabetCardEq := ShearEncodingCardinality.card_analytic_support_alphabet w hY hN
-    have hcard : Fintype.card (ZMod ((P : ℕ) ^ (n + 1)) × ZMod ((P : ℕ) ^ n) × ρ' × ρ') ≤
-        Fintype.card ((m : w.fieldTripleSupport Y N') → Fin (AlphabetFamily.size (m : RichIndex))) := by
-      rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, ZMod.card, ZMod.card, hSupportAlphabetCardEq]
-      exact ShearEncodingCardinality.lift_alphabet_card_le_support_card hd hLocalComponentIdentity hImageMonotone (by
-        have h := Fintype.card_congr triple_shift_estimate
-        rw [Fintype.card_prod, ZMod.card, card_modular_basis_coordinates] at h
-        rw [mul_comm]
-        exact h) hcle
     have hTransportedCoupling := T.residue_approx_normalized_triple β hIn hP hn hE
     have hDualEntire : IsLocallyUniform (commonRefinement (E 0) (T.rescaleDifferenceResidue P n (E 1))) :=
-      locally_uniform_comp_equiv hTransportedCoupling.1 (piFinTwoEquiv fun _ ↦ ZMod ((P : ℕ) ^ n))
-    have hCoordinateReductionFormula : ∀ (i : Fin 2) (o : DigitSampleSpace),
+      locally_uniform_comp_equiv hTransportedCoupling.1 (piFinTwoEquiv fun _ ↦ ZMod (↑P ^ n))
+    have hCoordinateReductionFormula : ∀ i o,
         T.normalizedTripleResiduePair β N' P n i (extendFromDenseImage (w.fieldTripleSupport Y N') (restrictDigitCoordinates (w.fieldTripleSupport Y N') o)) = T.normalizedTripleResiduePair β N' P n i o :=
       fun i o ↦ apply_fill_restrict_of_depends_on (T.normalized_triple_depends_on_support β hY hN i) o
-    have hCoordinateApproximation : uniformEventProb (fun o ↦ (E 0 o, T.rescaleDifferenceResidue P n (E 1) o) ≠
-        ((((φ (restrictDigitCoordinates (w.fieldTripleSupport Y N') o)).1.val : ℕ) : ZMod ((P : ℕ) ^ n)) -
-          ((T.assemblePairingCoordinates P n (false, u) : ℤ) : ZMod ((P : ℕ) ^ n)) * (φ (restrictDigitCoordinates (w.fieldTripleSupport Y N') o)).2.1,
-          (φ (restrictDigitCoordinates (w.fieldTripleSupport Y N') o)).2.1)) ≤ 2 * TripleWindowEstimates.originEvaluationDefectSum P n N' := by
-      have h0 := hTransportedCoupling.2 0
-      have h1 := hTransportedCoupling.2 1
-      calc _ ≤ uniformEventProb (fun o ↦ E 0 o ≠ reduceIntVariable ((P : ℕ) ^ n) (T.normalizedTripleResiduePair β N' P n 0) o) +
-            uniformEventProb (fun o ↦ T.rescaleDifferenceResidue P n (E 1) o ≠ reduceIntVariable ((P : ℕ) ^ n) (T.normalizedTripleResiduePair β N' P n 1) o) := by
-            refine DigitProbability.eventProb_le_add_of_covered fun o h1 h2 ho ↦ ho ?_
-            rw [not_not.1 h1, not_not.1 h2, hFirstMellinNormDef]
-            simp only [reduceIntVariable]
-            rw [← hCoordinateReductionFormula 0 o, ← hCoordinateReductionFormula 1 o]
-            simp only [normalizedTripleResiduePair, Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_natCast]
-            rw [hFirstInputIdentity, T.triple_window_residue_eq_affine β hIn hP hn, ShearEdgeConstruction.reduce_shear_sub_cancel]
-        _ ≤ TripleWindowEstimates.originEvaluationDefectSum P n N' + TripleWindowEstimates.originEvaluationDefectSum P n N' := add_le_add h0 h1
-        _ = 2 * TripleWindowEstimates.originEvaluationDefectSum P n N' := by ring
     have hFiltrationLawMass : uniformEventProb (fun o ↦ restrictDigitCoordinates (w.fieldTripleSupport Y N') o ∉ ExceptionalInteractionIndex) ≤
-        2 * Fintype.card w.D * (2 * (4 * w.fieldConstant ^ 7 * S⁻¹ ^ 200) + ((P : ℕ) ^ (n + 1) : ℕ) / ((Y : ℝ) * N')) := by
+        2 * Fintype.card w.D * (2 * (4 * w.fieldConstant ^ 7 * S⁻¹ ^ 200) + (↑P ^ (n + 1) : ℕ) / ((Y : ℝ) * N')) := by
       have hb := ResidueWrapBounds.paired_basis_wrap_prob_le T β hY hN hEvaluationScalePos hQ (t := 4 * w.fieldConstant ^ 7 * S⁻¹ ^ 200) (u := u)
         (u' := u + T.u P) (fun o j ↦ WindowShiftHeights.basis_repr_shift_products_le T β hP hY hN hS hζ hu o j)
       rw [← hc₁] at hb
@@ -898,8 +810,22 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
     have hCellWeightUpperEstimate : 4 * TripleWindowEstimates.originEvaluationDefectSum P n N' + 2 * uniformEventProb (fun o ↦ restrictDigitCoordinates (w.fieldTripleSupport Y N') o ∉ ExceptionalInteractionIndex) ≤ w.fieldTripleMismatchBudget S P n Y N' := by
       unfold fieldTripleMismatchBudget
       grind
-    have hτ' := hCellWeightUpperEstimate.trans hτ
-    obtain ⟨M⟩ := DigitFiltrationRelations.exists_shear_edge_of_partial_encoding (w.core P).W' hDualEntire φ hφ hcard ℓ localPrime dec hUniformFamilyEstimate hℓ hAuxiliaryConstraint (T.assemblePairingCoordinates P n (false, u)) hMismatchToleranceNonneg hCoordinateApproximation hτ'
+    obtain ⟨M⟩ := DigitFiltrationRelations.exists_shear_edge_of_partial_encoding (w.core P).W' hDualEntire φ hφ (by
+      rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, ZMod.card, ZMod.card, hSupportAlphabetCardEq]
+      exact ShearEncodingCardinality.lift_alphabet_card_le_support_card hd hLocalComponentIdentity hImageMonotone (by
+        have h := Fintype.card_congr triple_shift_estimate
+        rw [Fintype.card_prod, ZMod.card, card_modular_basis_coordinates] at h
+        rw [mul_comm]
+        exact h) hcle) ℓ localPrime dec hUniformFamilyEstimate (by grind) (by grind) (T.assemblePairingCoordinates P n (false, u)) hMismatchToleranceNonneg (by
+      calc _ ≤ uniformEventProb (fun o ↦ E 0 o ≠ reduceIntVariable (↑P ^ n) (T.normalizedTripleResiduePair β N' P n 0) o) +
+            uniformEventProb (fun o ↦ T.rescaleDifferenceResidue P n (E 1) o ≠ reduceIntVariable (↑P ^ n) (T.normalizedTripleResiduePair β N' P n 1) o) := by
+            refine DigitProbability.eventProb_le_add_of_covered fun o h1 h2 ho ↦ ho ?_
+            rw [not_not.1 h1, not_not.1 h2, hFirstMellinNormDef]
+            simp only [reduceIntVariable]
+            rw [← hCoordinateReductionFormula 0 o, ← hCoordinateReductionFormula 1 o]
+            simp only [normalizedTripleResiduePair, Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_natCast]
+            rw [hFirstInputIdentity, T.triple_window_residue_eq_affine β hIn hP hn, ShearEdgeConstruction.reduce_shear_sub_cancel]
+        _ ≤ _ := (add_le_add (hTransportedCoupling.2 0) (hTransportedCoupling.2 1)).trans_eq (two_mul _).symm) (hCellWeightUpperEstimate.trans hτ)
     simp only [hLogParameterSpec, hSecondSupportEncoderDef, hFirstInputIdentity, hShiftedInputIdentity, hInputPartitionEncoding] at M
     refine ⟨{ M with tendsto_of_approximation := M.tendsto_of_approximation.trans ?h, opposite_approx_dist_le := M.opposite_approx_dist_le.trans ?h, joint_partition_dist_le := M.joint_partition_dist_le.trans ?h }⟩
     have hM1 := one_le_two.trans (AnalyticSupportNorms.two_le_triple_fiber_card w hY hN)
@@ -910,10 +836,9 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
     · positivity
     · rw [hSupportAlphabetCardEq]
       linarith [ShearEncodingCardinality.log_mul_sq_le_twice_log_mul hLocalComponentIdentity hM1]
-  have zmod_reduce_int_add_congruence {m k : ℕ} (hd : m ∣ k) {a b : ℤ} {c : ℕ} (h : ((a : ℤ) : ZMod k) = ((b : ℤ) : ZMod k) + (c : ZMod k)) : ((a : ℤ) : ZMod m) = ((b : ℤ) : ZMod m) + (c : ZMod m) := by
-    have := congrArg (ZMod.castHom hd (ZMod m)) h
-    simpa [map_add] using this
-  have house_grid_and_translated_grid_le (j : w.D → Fin (w.fieldSamplingBoxWidth Y S)) : NumberField.house ((w.basisSamplingBoxPoint β j : 𝓞 L) : L) ≤ 3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S ∧
+  have zmod_reduce_int_add_congruence {m k : ℕ} (hd : m ∣ k) {a b : ℤ} {c : ℕ} (h : (a : ZMod k) = (b : ZMod k) + (c : ZMod k)) : (a : ZMod m) = (b : ZMod m) + (c : ZMod m) := by
+    simpa [map_add] using congrArg (ZMod.castHom hd (ZMod m)) h
+  have house_grid_and_translated_grid_le (j : w.D → Fin (w.fieldSamplingBoxWidth Y S)) : NumberField.house (w.basisSamplingBoxPoint β j : L) ≤ 3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S ∧
         NumberField.house ((w.basisSamplingBoxPoint β j - T.u P : 𝓞 L) : L) ≤ 3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S := by
     have hr : 0 ≤ w.idealNormRoot Y := by unfold idealNormRoot
                                           positivity
@@ -922,30 +847,29 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
       bound
     have hSizeComparedToOne : (1 : ℝ) ≤ w.fieldSamplingBoxWidth Y S := by simp_all
     have hInversePowerBound : S⁻¹ ^ 300 ≤ S⁻¹ ^ 200 := pow_le_pow_of_le_one (inv_nonneg.mpr (by linarith)) (inv_le_one_of_one_le₀ (by linarith)) (by norm_num)
-    have hu : NumberField.house ((T.u P : 𝓞 L) : L) ≤ 2 * w.fieldSamplingBoxWidth Y S := by
-      calc NumberField.house ((T.u P : 𝓞 L) : L) ≤ ζ * w.idealNormRoot Y := T.local_perturbation_house_le P hP
+    have hu : NumberField.house (T.u P : L) ≤ 2 * w.fieldSamplingBoxWidth Y S := by
+      calc NumberField.house (T.u P : L) ≤ ζ * w.idealNormRoot Y := T.local_perturbation_house_le P hP
         _ ≤ 2 * w.fieldSamplingBoxWidth Y S := by nlinarith
     have hc0 : 0 ≤ w.fieldConstant := by linarith
     have shift_scale_tendsto_atTop := NodeHeightBounds.house_grid_basis_element_le β j hc0
     have hcd := mul_le_mul_of_nonneg_left hd hc0
-    have hJ2 : NumberField.house ((w.basisSamplingBoxPoint β j : 𝓞 L) : L) ≤ 2 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S := by
+    have hJ2 : NumberField.house (w.basisSamplingBoxPoint β j : L) ≤ 2 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S := by
       nlinarith
     have hGridScaleComparison : 2 * (w.fieldSamplingBoxWidth Y S : ℝ) ≤ w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S :=
       mul_le_mul_of_nonneg_right (by nlinarith) (by linarith)
     exact ⟨by linarith, by linarith [GridEndpointBounds.house_sub_le_add_house (w.basisSamplingBoxPoint β j) (T.u P)]⟩
-  have h0 := hParameterLowerBound
-  have hCrossBlockCase : ∀ u : 𝓞 L, ((T.assemblePairingCoordinates P n (true, u) : ℤ) : ZMod ((P : ℕ) ^ (n + 1))) =
-      ((T.assemblePairingCoordinates P n (false, u - T.u P) : ℤ) : ZMod ((P : ℕ) ^ (n + 1))) + ((P : ℕ) : ZMod ((P : ℕ) ^ (n + 1))) := by
+  have hCrossBlockCase : ∀ u, (T.assemblePairingCoordinates P n (true, u) : ZMod (↑P ^ (n + 1))) =
+      (T.assemblePairingCoordinates P n (false, u - T.u P) : ZMod (↑P ^ (n + 1))) + ((P : ℕ) : ZMod (↑P ^ (n + 1))) := by
     intro u
     have e := T.normalized_coefficient_add_prime hIn hP hn (u - T.u P)
     rwa [sub_add_cancel] at e
-  have hFlagSlopeCongruenceModPrime : ∀ u : 𝓞 L, ((T.assemblePairingCoordinates P n (true, u) : ℤ) : ZMod (P : ℕ)) =
-      ((T.assemblePairingCoordinates P n (false, u - T.u P) : ℤ) : ZMod (P : ℕ)) := by
+  have hFlagSlopeCongruenceModPrime : ∀ u, (T.assemblePairingCoordinates P n (true, u) : ZMod ↑P) =
+      (T.assemblePairingCoordinates P n (false, u - T.u P) : ZMod ↑P) := by
     intro u
     have e := zmod_reduce_int_add_congruence (dvd_pow_self _ (by omega)) (hCrossBlockCase u)
     rwa [ZMod.natCast_self, add_zero] at e
-  have hFlagSlopeCongruenceModPrimePow : ∀ u : 𝓞 L, ((T.assemblePairingCoordinates P n (true, u) : ℤ) : ZMod ((P : ℕ) ^ n)) =
-      ((T.assemblePairingCoordinates P n (false, u - T.u P) + (P : ℕ) : ℤ) : ZMod ((P : ℕ) ^ n)) := by
+  have hFlagSlopeCongruenceModPrimePow : ∀ u, (T.assemblePairingCoordinates P n (true, u) : ZMod (↑P ^ n)) =
+      ((T.assemblePairingCoordinates P n (false, u - T.u P) + (P : ℕ) : ℤ) : ZMod (↑P ^ n)) := by
     intro u
     have e := zmod_reduce_int_add_congruence (pow_dvd_pow _ (Nat.le_succ n)) (hCrossBlockCase u)
     simp_all
@@ -956,26 +880,22 @@ theorem interval_nodes_satisfy_shear_lift_law (β : L ≃ₐ[ℚ] L) {N' : ℕ} 
     have e := hBoundedInputLift _ (house_grid_and_translated_grid_le j).2
     simp_all
   refine
-    { endpoint_family_nonempty := ⟨(false, fun _ ↦ ⟨0, h0⟩)⟩
-      edge_family_nonempty := ⟨fun _ ↦ ⟨0, h0⟩⟩
-      eq_of_matching_invariants := ?_, edge := ?_, endpointBounds := ?_, law := ?_, atom := ?_, off := ?_, label_partition_norm_le := ?_, endpoint_lift_at_prime_power := ?_ }
-  · intro j
-    have e := hFlagSlopeCongruenceModPrime (w.basisSamplingBoxPoint β j + T.u P)
-    rw [add_sub_cancel_right] at e
-    simpa
-  · intro j
-    exact hBoundedInputLift _ (house_grid_and_translated_grid_le j).1
+    { endpoint_family_nonempty := ⟨(false, fun _ ↦ ⟨0, hParameterLowerBound⟩)⟩
+      edge_family_nonempty := ⟨fun _ ↦ ⟨0, hParameterLowerBound⟩⟩
+      eq_of_matching_invariants := fun j ↦ by
+        have e := hFlagSlopeCongruenceModPrime (w.basisSamplingBoxPoint β j + T.u P)
+        rw [add_sub_cancel_right] at e
+        simpa
+      edge := fun j ↦ hBoundedInputLift _ (house_grid_and_translated_grid_le j).1
+      endpointBounds := ?_
+      law := T.expect_tagged_grid_le_shifted_expect β hIn hP hS hc hζ hParameterLowerBound
+      atom := T.normalized_grid_residue_fiber_le β hIn hP hn hParameterLowerBound (by linarith) hSamplingBoxNormLtPrime
+      off := (T.unused_grid_residues_card_and_avoid β P n (w.fieldSamplingBoxWidth Y S) k hk).2
+      label_partition_norm_le := fun l ↦ (T.radial_norm_window_partition_le (w.core P).W' β hY hN l).trans hNormPreservation
+      endpoint_lift_at_prime_power := ?_ }
   · rintro ⟨_ | _, j⟩
     · exact ⟨_, _, rfl, .inl (hBoundedInputLift _ (house_grid_and_translated_grid_le j).1)⟩
     · exact ⟨_, _, (hFlagSlopeCongruenceModPrime _).symm, .inr (hSecondEndpointEdgesExist j)⟩
-  · intro f C hf
-    exact T.expect_tagged_grid_le_shifted_expect β hIn hP hS hc hζ hParameterLowerBound f C hf
-  · intro c
-    exact T.normalized_grid_residue_fiber_le β hIn hP hn hParameterLowerBound (by linarith) hSamplingBoxNormLtPrime c
-  · intro θ
-    exact (T.unused_grid_residues_card_and_avoid β P n (w.fieldSamplingBoxWidth Y S) k hk).2 θ
-  · intro l
-    exact (T.radial_norm_window_partition_le (w.core P).W' β hY hN l).trans hNormPreservation
   · rintro ⟨_ | _, j⟩
     · exact ⟨_, _, .inl ⟨rfl, hBoundedInputLift _ (house_grid_and_translated_grid_le j).1⟩⟩
     · exact ⟨_, _, .inr ⟨(hFlagSlopeCongruenceModPrimePow _).symm, hSecondEndpointEdgesExist j⟩⟩
@@ -1026,7 +946,7 @@ theorem node_box_norm_le_of_profile_caps {b c X Y}
   exact box_assemblies_norm_le_six_mul_sq exteriorLabel F.hw F.hM F.hn F.hnp hb hc
     (fun i μ ↦ (h₁ i μ).trans hcap) (fun i μ ↦ (h₂ i μ).trans hcap) hU
 
-theorem augmented_pair_step_norm_le (x : Λ × G) :
+theorem augmented_pair_step_norm_le x :
     radialNorm (sampleStepFiltration exteriorLabel n om firstDigitInput secondDigitInput t e I₀ G Lv x) ≤ 8 * t * M ^ 2 := by
   unfold sampleStepFiltration
   set u := equalProfilePairFiltration exteriorLabel n om firstDigitInput secondDigitInput
@@ -1060,7 +980,7 @@ theorem comparison_kernel_norm_le : radialNorm F.T.β.η ≤ 7 * M ^ 2 := by
   have hbox := node_box_norm_le_of_profile_caps F hb.1 hb.2.1
     (fun i μ ↦ (shift_digit_profiles_le_budget F.hyps i μ).1)
     (fun i μ ↦ (shift_digit_profiles_le_budget F.hyps i μ).2.1)
-    (Shukta.DigitFiltrations.projective_pair_uniform_and_equivalent F.unitIntervalMeasure (.infty : OnePoint (ZMod p))).1
+    (projective_pair_uniform_and_equivalent F.unitIntervalMeasure (.infty : OnePoint (ZMod p))).1
   have h := (IsGridStep.radial_norm_le_add_dist _ _).trans (add_le_add hbox hs)
   rw [norm_completed_filtration_eval] at h
   nlinarith [F.combined_error_le_total_sq, F.hδ1, F.hη, F.support_error_nonneg, F.hM]
@@ -1068,8 +988,6 @@ theorem comparison_kernel_norm_le : radialNorm F.T.β.η ≤ 7 * M ^ 2 := by
 end ShearGraphNormBounds
 
 open ShearGraphNormBounds
-
-theorem sample_step_norm_le (F : ShearGraphEstimateData exteriorLabel n firstDigitInput secondDigitInput t lam e S k i₀ om I₀ G N' ν a a' sl Lv ε₁ δ' δ M η stabilityMargin ζ ρ) (θ : Θ × G) : radialNorm (sampleStepFiltration exteriorLabel n om firstDigitInput secondDigitInput t e I₀ G (Lv ∘ ν) θ) ≤ 8 * t * M ^ 2 := augmented_pair_step_norm_le F (ν θ.1, θ.2)
 
 theorem node_fourier_score_sub_le_dist (F : ShearGraphEstimateData exteriorLabel n firstDigitInput secondDigitInput t lam e S k i₀ om I₀ G N' ν a a' sl Lv ε₁ δ' δ M η stabilityMargin ζ ρ) s w w' :
     nodeFourierScore exteriorLabel n firstDigitInput secondDigitInput t lam e om F.T.β.η s w - nodeFourierScore exteriorLabel n firstDigitInput secondDigitInput t lam e om F.T.β.η s w' ≤
@@ -1079,7 +997,7 @@ theorem node_fourier_score_sub_le_dist (F : ShearGraphEstimateData exteriorLabel
   have hz := node_box_norm_le_of_profile_caps F hb.1 hb.2
     (fun i μ ↦ (shift_digit_profiles_le_budget F.hyps i μ).2.2.1)
     (fun i μ ↦ (shift_digit_profiles_le_budget F.hyps i μ).2.2.2.1)
-    (Shukta.DigitFiltrations.projective_pair_uniform_and_equivalent F.unitIntervalMeasure
+    (projective_pair_uniform_and_equivalent F.unitIntervalMeasure
       (Function.invFun (primePointEmbedding p) s)).1
   have ht := F.hyps.interval_scale_pos.le
   have hz' := (radial_norm_smul t.toNNReal _).le.trans (mul_le_mul_of_nonneg_left hz t.toNNReal.2)
@@ -1103,12 +1021,12 @@ theorem expect_node_pairing_sub_score_le (F : ShearGraphEstimateData exteriorLab
   have hwn := radial_norm_nonneg w
   have := F.lifts.edge_family_nonempty
   have hδ := F.total_error_nonneg
-  let s (l : Λ) : OnePoint (ZMod p) := ((sl l : ℤ) : ZMod p)
+  let s l : OnePoint (ZMod p) := (sl l : ZMod p)
   let emb := primePointEmbedding (K := PrimeFieldClosure p) p
-  let score (l : Λ) := nodeFourierScore exteriorLabel n firstDigitInput secondDigitInput t lam e om F.T.β.η (emb (s l))
-  let avg (l : Λ) := supportComplementSlopeAverage I₀ G (s l) t.toNNReal w (1 / 2 + e.toNNReal)
+  let score l := nodeFourierScore exteriorLabel n firstDigitInput secondDigitInput t lam e om F.T.β.η (emb (s l))
+  let avg l := supportComplementSlopeAverage I₀ G (s l) t.toNNReal w (1 / 2 + e.toNNReal)
     (equalProfilePairFiltration exteriorLabel n om firstDigitInput secondDigitInput ⊞₂ kernelPartitionFiltration W (Lv l))
-  let f (l : Λ) := if emb (s l) ∈ A' then avg l - score l w else 0
+  let f l := if emb (s l) ∈ A' then avg l - score l w else 0
   refine le_trans (b := 𝔼 x, f (ν x)) (le_of_eq ?_) ?_
   · rw [← univ_product_univ, expect_product]
     refine expect_congr rfl fun x _ ↦ ?_
@@ -1132,7 +1050,7 @@ theorem expect_node_pairing_sub_score_le (F : ShearGraphEstimateData exteriorLab
     grind
   have hlaw := F.lifts.law f _ hBound
   have hsq := (sqrt_le_sqrt F.combined_error_le_total_sq).trans_eq (sqrt_sq hδ)
-  have hj : (𝔼 j : J, (f (a j) + f (a' j)) / 2) ≤ t * radialNorm w * (100 * M ^ 2 * δ) := by
+  have hj : (𝔼 j, (f (a j) + f (a' j)) / 2) ≤ t * radialNorm w * (100 * M ^ 2 * δ) := by
     refine expect_le univ_nonempty fun j _ ↦ ?_
     have hs : s (a' j) = s (a j) := congrArg OnePoint.some (F.lifts.eq_of_matching_invariants j)
     simp only [f, hs]
@@ -1436,7 +1354,7 @@ theorem expect_kernel_norm_sq_sub_energy_le (F : ShearGraphEstimateData exterior
   have hOneLeScaledCube : 1 ≤ 32 * M ^ 3 := by bound
   have hR := expect_kernel_norm_sq_le_score cls step (admissibleResidueClasses p N') k score
     (ℓ := 8 * t * M ^ 2) (localPrime := 13 * t * M ^ 2) (ε := 10 ^ 4 * t * lam * M ^ 4 * (δ + ζ))
-    (sample_step_norm_le F) (node_fourier_score_sub_le_dist F) (by positivity)
+    (fun θ ↦ ShearGraphNormBounds.augmented_pair_step_norm_le F (ν θ.1, θ.2)) (node_fourier_score_sub_le_dist F) (by positivity)
     (by have := F.total_error_nonneg
         have := F.window_error_nonneg
         positivity) (fun w hw A' hA' ↦ expect_node_pairing_sub_score_le F w hw A' hA')
@@ -1659,7 +1577,7 @@ theorem dist_eval_zero_le_twenty_sq (F : ShearGraphEstimateData exteriorLabel n 
     rw [eval_projective_support_eq_section]
     refine (norm_projective_conv_le_sum p _ _ _).trans ((Finset.sum_le_card_nsmul _ _ (8 * t * M ^ 2) fun v _ ↦ ?_).trans ?_)
     · split_ifs
-      · exact sample_step_norm_le F _
+      · exact ShearGraphNormBounds.augmented_pair_step_norm_le F (ν _, _)
       · simp
         positivity
     · rw [nsmul_eq_mul]

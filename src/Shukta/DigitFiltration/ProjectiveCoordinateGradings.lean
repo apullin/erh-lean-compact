@@ -35,7 +35,9 @@ theorem basis_mem_supported_iff {i} {s : Finset ℕ} : e p i ∈ tensorFunctiona
   simp [e, mem_supported]
 theorem supported_inf_coord_ker s (i : ℕ) :
     tensorFunctional p s ⊓ LinearMap.ker (coordinateCovector p i) = tensorFunctional p (s.erase i) := by
-  ext v; simp [mem_supported', coordinateCovector]; grind
+  ext v
+  simp [mem_supported', coordinateCovector]
+  grind
 theorem eventually_mem_initial_coordinate_span (v : DigitVector p) : ∀ᶠ n in atTop, v ∈ A p n :=
   eventually_atTop.2 <| v.support.exists_nat_subset_range.imp fun _ h _ hn ↦ h.trans (Finset.range_mono hn)
 
@@ -44,7 +46,7 @@ theorem finrank_line_sup_of_not_mem {B : CoordinateSubspace p} [FiniteDimensiona
   have h := finrank_sup_add_finrank_inf_eq (projectiveLineSubspace d) B
   rw [(disjoint_span_singleton_of_notMem hd).symm.eq_bot, finrank_bot, add_zero,
     finrank_span_singleton (by aesop), add_comm] at h
-  exact_mod_cast h
+  simp_all
 theorem line_sup_inf_ker_eq_of_apply_ne_zero {B} {d} {φ : DigitCovector p} (hd : d ∈ B) (h : φ d ≠ 0) :
     projectiveLineSubspace d ⊔ B ⊓ LinearMap.ker φ = B := by
   rw [inf_comm B, ← sup_inf_assoc_of_le _ (span_singleton_le_iff_mem .. |>.2 hd),
@@ -63,7 +65,7 @@ theorem not_mem_line_sup_of_independent {C : CoordinateSubspace p} {u v} (hu : u
 theorem finite_subspace_induction_on_span {P : CoordinateSubspace p → Prop} {C B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] (le : C ≤ B)
     (base : P C) (step : ∀ D d, D ≤ B → d ∈ B → d ∉ D → P D → P (projectiveLineSubspace d ⊔ D)) : P B := by
   rcases le.eq_or_lt with rfl | h
-  · exact base
+  · simp_all
   obtain ⟨d, hd, hn⟩ := SetLike.exists_of_lt h
   have hl := sup_le (span_singleton_le_iff_mem .. |>.2 hd) le
   exact finite_subspace_induction_on_span hl (step C d le hd hn base) step
@@ -78,17 +80,15 @@ set_option maxHeartbeats 400000 in
 open Fin Set in
 theorem exists_dual_eval_eq_one {B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] {d} (hd : d ∉ B) :
     ∃ φ : DigitCovector p, IsFiniteNonzeroCovector p φ ∧ φ d = 1 ∧ ∀ v ∈ B, φ v = 0 := by
-  have := Free.of_divisionRing (ZMod p) B
   let b := finBasis (ZMod p) B
   let v := B.subtype ∘ b
   have hs : span (ZMod p) (range v) = B := by
     simp only [v, range_comp, span_image, b.span_eq, map_subtype_top]
-  have hli : LinearIndependent (ZMod p) v := by
+  obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors (Fin.cons d v)
+    (linearIndependent_finCons.2 ⟨(by
     refine linearIndependent_iff'ₛ.2 fun s f g hfg i hi ↦ linearIndependent_iff'ₛ.1 b.linearIndependent s f g ?_ i hi
     apply Subtype.val_injective
-    exact (map_sum B.subtype (fun i ↦ f i • b i) s).trans (hfg.trans (map_sum B.subtype (fun i ↦ g i • b i) s).symm)
-  obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors (Fin.cons d v)
-    (linearIndependent_finCons.2 ⟨hli, hs.symm ▸ hd⟩)
+    simpa), hs.symm ▸ hd⟩)
   refine ⟨φ 0, hφ 0, h 0 0, fun _ hv ↦ (span_le (p := LinearMap.ker (φ 0))).2 ?_ (hs.ge hv)⟩
   rintro _ ⟨i, rfl⟩
   simpa [(succ_ne_zero i).symm] using h 0 i.succ
@@ -96,7 +96,7 @@ theorem exists_translate_dist_sq_eq_two_norm_sq {B : CoordinateSubspace p} [Fini
     ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = d ∧
       ∀ᶠ n in atTop, ∀ v ∈ B.map (g⁻¹).1.toLinearMap, (finitaryBasisSwap p 0 n).1 v = v := by
   obtain ⟨φ, hφ, hφd, hB⟩ := exists_dual_eval_eq_one hd
-  obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame ![d] ![φ] (by simpa using hφ) (by simpa using hφd)
+  obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame ![d] ![φ] (by simp_all) (by simp_all)
   simp at hg
   refine ⟨g, hg.1, ?_⟩
   obtain ⟨s, hs⟩ := FG.of_finite (N := B.map (g⁻¹).1.toLinearMap)
@@ -110,7 +110,7 @@ theorem exists_common_covering_system {u v} (statusFlagWeight : v ≠ 0) (hu : u
   obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors ![u, v] <|
     linearIndependent_fin2.2 ⟨statusFlagWeight, by simpa [mem_span_singleton] using hu⟩
   obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame _ φ hφ h
-  exact ⟨g, (hg 0).1, (hg 1).1⟩
+  aesop
 
 def partitionStabilizer (B : CoordinateSubspace p) : Subgroup (finitaryDigitAutomorphisms p) where
   carrier := {g | ∀ v, g.1 v ∈ B ↔ v ∈ B}
@@ -216,7 +216,7 @@ def HasBoundedGradeSupport (n : ℕ) : Prop := ∀ i : ℤ, i < -n ∨ n ≤ i �
 theorem grade_projection_mul_eq_if (i j : ℤ) : G.π i * G.π j = if i = j then G.π i else 0 := by split_ifs with h <;> grind only [G.idem, G.mul_eq_zero_of_ne]
 theorem sum_mul_grade_projection_eq (a : ℤ → M.toSubspaceSystem.admissibleEndomorphismAlgebra) {s} {i} (hi : i ∈ s) :
     (∑ j ∈ s, a j * G.π j) * G.π i = a i * G.π i := by
-  simp [sum_mul, mul_assoc, grade_projection_mul_eq_if, mul_ite, hi]
+  simp [sum_mul, mul_assoc, grade_projection_mul_eq_if, hi]
 theorem summable_grade_projection_ranks : Summable fun i : ℤ ↦ subspaceRank (endomorphismImageTop (G.π i)) := by
   apply G.sq.of_norm_bounded_eventually
   filter_upwards [eventually_cofinite_ne 0] with i hi
@@ -227,15 +227,11 @@ theorem tendsto_rank_one_sub_sum_projections : Tendsto (fun s : Finset ℤ ↦ e
     0) := by
   let e (s : Finset ℤ) := ∑ i ∈ s, π G i
   have sum_mul_subset {s t} (h : s ⊆ t) : e t * e s = e s := by
-    simp only [e, mul_sum]
+    simp [e, mul_sum]
     exact sum_congr rfl fun i hi ↦ by simpa using G.sum_mul_grade_projection_eq (fun _ ↦ 1) (h hi)
   have idem s := sum_mul_subset (subset_refl s)
-  have hm : Monotone fun s ↦ endomorphismImageTop (e s) :=
-    fun _ t h ↦ (end_image_le_idem_image_iff (idem t)).2 (sum_mul_subset h)
-  have ht : ⨆ s, endomorphismImageTop (e s) = ⊤ :=
-    top_unique $ G.total.ge.trans $ iSup_le fun i ↦ le_iSup_of_le {i} (by simp [e])
-  have hl := (NormalizedCompleteValuedLattice.tendsto_val_iSup_of_monotone hm).const_sub (val (⊤ : M.Sub Unit))
-  rw [ht, sub_self] at hl
+  have hl := (NormalizedCompleteValuedLattice.tendsto_val_iSup_of_monotone (fun _ t h ↦ (end_image_le_idem_image_iff (idem t)).2 (sum_mul_subset h))).const_sub (val (⊤ : M.Sub Unit))
+  rw [(top_unique $ G.total.ge.trans $ iSup_le fun i ↦ le_iSup_of_le {i} (by aesop)), sub_self] at hl
   exact hl.congr fun s ↦ sub_eq_of_eq_add' (rank_add_rank_of_is_compl (is_compl_idempotent_image (idem s))).symm
 theorem summable_shifted_grade_second_moment (t : ℝ) : Summable fun i : ℤ ↦ (i + t) ^ 2 * subspaceRank (endomorphismImageTop (G.π i)) := by
   refine Summable.of_nonneg_of_le (fun i ↦ mul_nonneg (sq_nonneg _) (subspace_rank_nonneg _))
@@ -283,10 +279,9 @@ theorem stabilizes_of_all_grade_blocks {f} {S : M.Sub Unit} (h : ∀ i j, Stab (
       dsimp only [b]
       bound, two_mul]
     exact (endomorphism_rank_add_le _ _).trans (add_le_add (endomorphism_rank_mul_le_factors _ _).1 (endomorphism_rank_mul_le_factors _ _).2)
-  · have hs : Stab (b s) S := by
-      simp only [b, e, sum_mul, mul_sum]
-      exact Stab.joinVal fun i _ ↦ Stab.joinVal fun j _ ↦ h j i
-    simpa only [add_sub_cancel] using (endomorphism_image_add_le_sup (b s) (f - b s) S).trans (sup_le_sup hs (subspace_image_le_endomorphism_image _ _))
+  · simpa only [add_sub_cancel] using (endomorphism_image_add_le_sup (b s) (f - b s) S).trans (sup_le_sup (by
+      simp [b, e, sum_mul, mul_sum]
+      exact Stab.joinVal fun i _ ↦ Stab.joinVal fun j _ ↦ h j i) (subspace_image_le_endomorphism_image _ _))
 theorem grade_scalar_stabilizes_of_projections {S : M.Sub Unit} (hS : ∀ i, Stab (G.π i) S) (f : ℤ → K) : Stab (G.gradeScalarEndomorphism f) S := G.stabilizes_of_all_grade_blocks fun i j ↦ by
   rw [grade_projection_mul_scalar_end, smul_mul_assoc]
   exact ((hS i).mul (hS j)).smul _
@@ -322,8 +317,8 @@ theorem image_lower_grade_eq_iSup f (i : ℤ) : (G.lowerGradeSubspace i).endomor
 theorem stabilizes_projections_iff_splits (S : M.Sub Unit) : (∀ i, Stab (G.π i) S) ↔ ∀ i, S = S ⊓ G.upperGradeSubspace i ⊔ S ⊓ G.lowerGradeSubspace i
     := by
   have q (i : ℤ) := SubspaceSystem.endomorphism_stable_iff_idempotent_split (G.grade_set_projection_idempotent (Ici i)) S
-  simp only [← endomorphismImageTop.eq_def, one_sub_grade_set_projection, compl_Ici, ← upper_grade_subspace_eq_proj_image, ← lower_grade_subspace_eq_proj_image] at q
-  simp only [← q]
+  simp [← endomorphismImageTop.eq_def, one_sub_grade_set_projection, ← upper_grade_subspace_eq_proj_image, ← lower_grade_subspace_eq_proj_image] at q
+  simp [← q]
   exact ⟨fun h i ↦ G.grade_scalar_stabilizes_of_projections h _, fun h i ↦ G.grade_tail_projection_sub_succ i ▸ Stab.subtractProfiles (h i) (h (i + 1))⟩
 /-- Reverses the integer grading by replacing each index with its negative minus one. -/
 def reverseIntegerGrading : IntegerProjectionGrading M where
@@ -356,7 +351,7 @@ theorem tendsto_index_mul_upper_grade_rank : Tendsto (fun n : ℕ ↦ (n : ℝ) 
   split_ifs with h
   · gcongr
     exact_mod_cast h
-  · positivity
+  positivity
 theorem iInf_upper_grade_eq_bot : ⨅ i, G.upperGradeSubspace i = ⊥ := by
   apply NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos
   refine ge_of_tendsto (tendsto_index_mul_upper_grade_rank G) ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
@@ -375,7 +370,6 @@ theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G
     rw [upper_grade_subspace_eq_proj_image]
     refine (ofReal_le_ofReal (H.rank_grade_set_projection_le_tsum _)).trans_eq ?_
     rw [ofReal_tsum_of_nonneg (fun _ ↦ indicator_nonneg (fun _ _ ↦ subspace_rank_nonneg _) _) (H.summable_grade_projection_ranks.indicator _)]
-    refine tsum_congr fun l ↦ ?_
     simp +contextual [indicator_apply, c, ceil_le, apply_ite]
   refine ⟨ha G, fun a ↦ ?_, (hs.iSup_comp _).trans ?_, (hs.iInf_comp _).trans G.iInf_upper_grade_eq_bot, pos G, ?_⟩
   · refine le_antisymm (le_iInf₂ fun _ h ↦ ha G h.le) ?_
@@ -390,7 +384,7 @@ theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G
     sub_eq_of_eq_add' (rank_add_rank_of_is_compl (G.isCompl_steps_of_atomless_level (c a))).symm,
     norm_mul, Real.norm_of_nonpos h.le, Real.norm_of_nonneg (subspace_rank_nonneg _), reverse_grading_upper_eq_lower]
   refine mul_le_mul_of_nonneg_left (subspace_rank_mono (G.lower_grade_subspace_monotone ?_)) (neg_nonneg.2 h.le)
-  exact le_neg.2 (ceil_le.2 (by push_cast; linarith [hc a]))
+  exact le_neg.2 (ceil_le.2 (by grind))
 theorem lower_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G.lowerGradeSubspace (-⌈a - 1 / 2⌉) := by simpa only [reverse_grading_upper_eq_lower] using upper_grade_steps_form_filtration G.reverseIntegerGrading
 /-- The decreasing filtration obtained by rounding to half-integer thresholds and taking the upper graded tails. -/
 def gradingFiltration : M.F := G.upper_grade_steps_form_filtration.actOnFiltration2
@@ -419,7 +413,7 @@ theorem HasBoundedGradeSupport.scaled_grading_has_integral_cutoff {G : IntegerPr
     refine ⟨fun _ ↦ trivial, ?_, iSup₂_eq_bot.2 fun l hl ↦ endomorphism_image_eq_bot_iff.2 (h l (.inr (by omega)))⟩
     have hb : G.lowerGradeSubspace (-n) = ⊥ :=
       iSup₂_eq_bot.2 fun l hl ↦ endomorphism_image_eq_bot_iff.2 (h l (.inl hl))
-    simpa [hb, neg_ediv_of_dvd, Nat.cast_mul] using (G.isCompl_steps_of_atomless_level (-n)).sup_eq_top
+    simpa [hb, neg_ediv_of_dvd] using (G.isCompl_steps_of_atomless_level (-n)).sup_eq_top
   simpa [smul_smul, mul_comm, mul_left_comm] using H.smul m
 /-- Complementary monotone chains with full range and summable squared rank drops determine an integer projection grading. -/
 theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Antitone A) (hC : Monotone C) (h : ∀ i,
@@ -439,7 +433,7 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
       rwa [sub_mul, one_mul, sub_eq_self, mul_sub, mul_one, sub_eq_zero, eq_comm] at H
   let d (i : ℤ) := e i - e (i + 1)
   have md (i j) : e i * d j = if i ≤ j then d j else 0 := by
-    simp only [d, mul_sub, mul, max_def]
+    simp [d, mul_sub, mul, max_def]
     split_ifs <;> first | omega | simp [show i = j + 1 by omega] | simp
   have dd (i j) : d i * d j = if i = j then d j else 0 := by
     rw [sub_mul, md, md]
@@ -448,7 +442,7 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
   have r i := eq_sub_of_add_eq (endomorphism_rank_add_of_orthogonal (hd i) (idem (i + 1))
     (by simp [d, sub_mul, mul])
     ((md (i + 1) i).trans (ite_eq_right (by omega)))).symm
-  simp [← rank_endomorphism_image_eq, d, sub_add_cancel, im] at r
+  simp [← rank_endomorphism_image_eq, im] at r
   have small := NormalizedCompleteValuedLattice.tendsto_val_iInf_of_antitone hA
   simp_rw [bot, lattice_val_eq_subspace_rank, subspace_rank_bot, ← im] at small
   -- Telescope on symmetric intervals and let the rank at the right endpoint tend to zero.
@@ -465,8 +459,7 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
   have tail i : e i = G.uniformEventProb (Ici i) :=
     G.endomorphism_ext_mul_grade_right fun j ↦ by
       simpa only [G.grade_set_projection_mul_grade, Set.mem_Ici] using md i j
-  simp only [tail, one_sub_grade_set_projection, compl_Ici, ← upper_grade_subspace_eq_proj_image,
-    ← lower_grade_subspace_eq_proj_image] at im imC
+  simp [tail, one_sub_grade_set_projection, ← upper_grade_subspace_eq_proj_image, ← lower_grade_subspace_eq_proj_image] at im imC
   exact ⟨G, im, imC⟩
 end IntegerProjectionGrading
 open Int ValuedFiltration in
@@ -788,9 +781,7 @@ private theorem dual_shear_box_eq (X : ProjectiveDigitRealization a) {φ ψ} (h�
   obtain ⟨g, -, -, rfl, rfl⟩ := fr.exists_finitary_map_normalized_pair h₁ h₂
   rw [← LinearMap.add_comp, ← X.covector_equivariant g _ (by
     refine ⟨DFunLike.ne_iff.2 ⟨e p 0, by simp⟩, (eventually_gt_atTop 1).mono fun n hn ↦ ?_⟩
-    have h0 : (0 : ℕ) ≠ n := by omega
-    have h1 : (1 : ℕ) ≠ n := by omega
-    simp [h0, h1]),
+    aesop),
     ← action_on_basis_dual_filtration, ← action_on_basis_dual_filtration, ← filtration_action_convolution, ← filtration_action_convolution, X.dual_basis_shear_box]
 
 /-- The convolution of the filtrations for an independent vector pair depends only on the spanned plane. -/
@@ -837,8 +828,6 @@ theorem const_pairings_zero_of_stabilized_pairs (X : ProjectiveDigitRealization 
   have c n (hn : n ≥ N) : conePairing (unitStep S) (X.F (e p n)) = conePairing (unitStep S) (X.F v) ∧
       conePairing (unitStep S) (X.H (coordinateCovector p n)) = -conePairing (unitStep S) (X.F v) := by
     obtain ⟨hVanishesAtBasisIndex, ψ', hψ', hv', hn'⟩ := hN n hn
-    have hIntersectionComparison := h _ _ hVanishesAtBasisIndex hψ' hn'
-    have hComplementaryIdentity := h _ _ statusFlagWeight hψ' hv'
     have hDerivedCompatibility := h _ _ hVanishesAtBasisIndex (coordinate_covector_is_finite n) (basis_covector_eval_self_ne_zero n)
     grind [IsSplitElement]
   let ι : ℕ ↪ ℕ := ⟨fun i ↦ i + N, add_left_injective N⟩
@@ -849,7 +838,6 @@ theorem const_pairings_zero_of_stabilized_pairs (X : ProjectiveDigitRealization 
   have scaled_q_le_row_capacity := pairing_lower_bound_nonpos_of_growth (x := X.h ∘ ι) (ξ := unitStep S) (t := -conePairing (unitStep S) (X.F v))
     (fun k ↦ (b k).2.le) fun i ↦ by rw [cone_pairing_comm ((X.h ∘ ι) i)]
                                     aesop
-  have k := h v ψ statusFlagWeight hψ h'
   grind [IsSplitElement]
 
 theorem projective_point_filtrations_opposite (X : ProjectiveDigitRealization a) {s t} (h : s ≠ t) : ValuedFiltration.IsOppositeFiltration (X.projectivePointFiltration s) (X.projectivePointFiltration t) := by
@@ -970,7 +958,7 @@ private theorem action_swap_zero_infty_point (X : ProjectiveDigitRealization a) 
   have v0 : X.F (projectiveDigitVector ((0 : ZMod p) : OnePoint (ZMod p))) = X.f 0 := by simp [projectiveDigitVector]
   have hObjectiveNonneg : X.H (projectiveDigitCovector ((0 : ZMod p) : OnePoint (ZMod p))) = X.h 1 := by
     rw [show projectiveDigitCovector ((0 : ZMod p) : OnePoint (ZMod p)) =
-      (-1 : ZMod p) • coordinateCovector p 1 by simp [projectiveDigitCovector] <;> exact (neg_one_smul _ _).symm]
+      (-1 : ZMod p) • coordinateCovector p 1 by simp [projectiveDigitCovector]]
     exact X.covector_smul_invariant _ _ (neg_ne_zero.mpr one_ne_zero)
   have hInftyVectorFiltration : X.F (projectiveDigitVector (infty : OnePoint (ZMod p))) = X.f 1 := rfl
   have hCoordinateIdentification : X.H (projectiveDigitCovector (infty : OnePoint (ZMod p))) = X.h 0 := rfl
