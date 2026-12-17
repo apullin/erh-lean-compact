@@ -1446,7 +1446,7 @@ variable {J : Type} [Fintype J] {n : ℕ}
 def HasContiguousKeyFibers {R : Type} (e : J ≃ Fin n) (k : J → R) : Prop :=
   ∀ s s' s'', e s ≤ e s' → e s' ≤ e s'' → k s = k s'' → k s' = k s
 
-open Tuple in
+open Tuple Nat in
 lemma quadratic_consistency_network_exists {C : Type} [Fintype C] [Nonempty C] (e : J ≃ Fin (n + 1)) {T : ℕ} (hn : n + 1 ≤ 2 ^ T)
     (hC : card C ≤ T + 1) : ∃ σ : (J → C → F) → J ≃ J, (∀ c : J → C → F, HasContiguousKeyFibers e fun s ↦ c (σ c s)) ∧
       HasValuationPresentation (10 ^ 5 * (n + 1) * (T + 1) ^ 3) fun x : Bool × J × C → F ↦
@@ -1468,8 +1468,8 @@ lemma quadratic_consistency_network_exists {C : Type} [Fintype C] [Nonempty C] (
       fun q : Bool × Fin (n + 1) × C ↦ (q.1, e.symm q.2.1, q.2.2)
     refine HasValuationPresentation.mono h1 ?_ fun x ↦ ?_
     · simp only [Fintype.card_prod, Fintype.card_fin]
-      have := Nat.mul_le_mul_left n hC
-      nlinarith [Nat.zero_le (n * T), Nat.zero_le (n * T * T), Nat.zero_le (n * T * T * T), Nat.zero_le (T * T * T)]
+      have := mul_le_mul_left n hC
+      nlinarith [zero_le (n * T), zero_le (n * T * T), zero_le (n * T * T * T), zero_le (T * T * T)]
     · rw [← hS]
       exact prop_indicator_congr_iff ⟨fun H s t ↦ by simpa using H (e s) t, fun H p t ↦ by simpa using H (e.symm p) t⟩
 
@@ -1521,10 +1521,11 @@ lemma exists_source_of_transferred_bit {O G P C : Type} [Fintype O] {Ψ : O → 
     by_contra! hn
     simp [transferLeftPayload, actOnFiltration, activeFiberSum, hn] at e
 
+open Fin in
 lemma HasContiguousKeyFibers.extendLocalStructure {R : Type} {e : J ≃ Fin n} {k : J → R} (h : HasContiguousKeyFibers e k) (r : R) (m j : ℕ) :
     m * selectedCard (fun s ↦ k s = r ∧ (e s : ℕ) % m = j) ≤ selectedCard (k · = r) + m := by
   set f : J → ℕ := fun s ↦ (e s : ℕ)
-  have hi : Function.Injective f := Fin.val_injective.comp e.injective
+  have hi : Function.Injective f := val_injective.comp e.injective
   have key := Comp.extendLocalStructure (q := m) (j := j) ((univ.filter (k · = r)).image f) ?_
   · rw [filter_image, card_image_of_injective _ hi, card_image_of_injective _ hi, filter_filter] at key
     unfold selectedCard
@@ -1535,7 +1536,7 @@ lemma HasContiguousKeyFibers.extendLocalStructure {R : Type} {e : J ≃ Fin n} {
     obtain ⟨sc, hc, rfl⟩ := hc
     have hx := lt_of_le_of_lt hxc (e sc).2
     refine ⟨e.symm ⟨x, hx⟩, ?_, by simp [f]⟩
-    rw [h hLeftStepsInClass (e.symm ⟨x, hx⟩) sc (by simpa [f, Fin.le_def] using hax) (by simpa [f, Fin.le_def] using hxc)
+    rw [h hLeftStepsInClass (e.symm ⟨x, hx⟩) sc (by simpa [f, le_def] using hax) (by simpa [f, le_def] using hxc)
       (ha.trans hc.symm), ha]
 
 def shift (e : J ≃ Fin n) (m : ℕ) (ι : ℕ → BinaryCube T) : J ⊕ J' → BinaryCube T := Sum.elim (fun s ↦ ι (e s % m)) 0
@@ -1989,12 +1990,12 @@ lemma circuit_greedy_match_and_fiber_sum (constantSetExponent : List (Equiv.Perm
 
 end GreedyPermutationMatching
 
-open GreedyPermutationMatching in
+open GreedyPermutationMatching List in
 /-- An injective partial matching respects active keys, bounds the unmatched count on one side of each key class, and admits a bounded routing circuit. -/
 theorem exists_bounded_key_matching : ∃ c, FiltrationLift.HasBoundedPartialMatching c := by
   refine ⟨801, fun J KeyCoordinate Kv _ _ _ q hq ↦ ?_⟩
   obtain ⟨g, hg⟩ := exists_perms_connecting_large_sets (J := J) q
-  refine ⟨fun k ↦ greedyPermMatch (fun a s ↦ ∀ t, k (false, a, some t) = k (true, s, some t)) (List.ofFn g)
+  refine ⟨fun k ↦ greedyPermMatch (fun a s ↦ ∀ t, k (false, a, some t) = k (true, s, some t)) (ofFn g)
     (fun a ↦ k (false, a, none)) (fun s ↦ k (true, s, none)), fun _ _ _ _ ↦ greedy_match_injective_on_hits,
     fun _ _ _ ↦ active_related_of_match_eq_some, fun k γ ↦ ?_, ?_⟩
   · by_contra! hc
@@ -2002,10 +2003,10 @@ theorem exists_bounded_key_matching : ∃ c, FiltrationLift.HasBoundedPartialMat
     simp at ha hs
     exact perm_avoids_unmatched_pair (a := a) (s := g r a) ha.1
       hs.1 (fun t ↦ (ha.2.1 t).trans (hs.2.1 t).symm) ha.2.2 hs.2.2 (g r) (by simp) rfl
-  · refine (circuit_greedy_match_and_fiber_sum (List.ofFn g)
+  · refine (circuit_greedy_match_and_fiber_sum (ofFn g)
       (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ _ ↦ .quadraticEnergyBound _)
       (fun _ _ ↦ .quadraticEnergyBound _) (fun _ _ ↦ .quadraticEnergyBound _) fun _ _ ↦ .quadraticEnergyBound _).mono ?_ fun _ ↦ rfl
-    rw [List.length_ofFn]; nlinarith [Nat.le_mul_of_pos_left (card J * (card KeyCoordinate + card Kv + 1)) (Nat.one_le_pow 2 q hq)]
+    rw [length_ofFn]; nlinarith [Nat.le_mul_of_pos_left (card J * (card KeyCoordinate + card Kv + 1)) (Nat.one_le_pow 2 q hq)]
 
 attribute [local instance] Val.elimChainWitness_empty
 
@@ -2427,7 +2428,7 @@ theorem shifted_meet_box_of_reduction [Val] {IsBiorthogonalPair : Frame} {𝓛 :
 
 lemma batch_product_reduction_of_reindex {Q TableEntryCoordinate : Type} [Fintype Q] {t : ℕ} (E : (TableEntryCoordinate → F) → ValuationLaurentAlgebra) :
     HasAuxiliaryCircuitReduction 0 0 0 (batchRowProduct (T := T) (J := Q × BinaryCube t) E)
-      (batchRowProduct (J := Q) fun x : BinaryCube t × TableEntryCoordinate → F ↦ ∏ g, E fun k => x (g, k)) := by
+      (batchRowProduct (J := Q) fun x : BinaryCube t × TableEntryCoordinate → F ↦ ∏ g, E fun k ↦ x (g, k)) := by
   convert HasAuxiliaryCircuitReduction.comp (T := T) (fun y (j : Q × BinaryCube t × TableEntryCoordinate) ↦ y ((j.1, j.2.1), j.2.2)) (fun _ ↦ .quadraticEnergyBound _) using 1
   funext x
   simp only [batchRowProduct, Fintype.prod_prod_type]

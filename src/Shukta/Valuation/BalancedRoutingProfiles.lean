@@ -48,9 +48,6 @@ lemma HasCircuitGraphOn.ext (h : HasCircuitGraphOn valid s a) {Ψ : (κ ⊕ μ �
   rw [← elim_comp_inl_inr c]
   by_cases c ∘ inl = a x <;> simp_all [elim_map, -elim_comp_inl_inr, elim_eq_iff]
 
-lemma HasCircuitGraphOn.append_graph_of_circuit_comp (h : HasCircuitGraphOn valid s a) {f : (κ → F) → μ → F} (h' : HasBitGraphPresentation s' f) (e : ∀ x, valid x → g x = f (a x)) :
-    HasCircuitGraphOn valid (s + s') fun x ↦ elim (a x) (g x) := h.ext h' (by aesop)
-
 lemma HasCircuitGraphOn.proj [Fintype κ] [Fintype μ] (h : HasCircuitGraphOn valid s a) (r : μ → κ) :
     HasCircuitGraphOn valid (card κ + (s + card μ)) fun x k ↦ a x (r k) := by
   rcases h with ⟨f, hf, H⟩
@@ -119,8 +116,8 @@ lemma HasBitGraphPresentation.circuit_weight_le_indicator {J : Type} [Fintype J]
       funext_iff, bit_eq_indicator_iff_one_iff, -lt_min_iff, ← le_iff_lt_or_eq,
       normalized_weight_le, Unique.forall_iff, Function.comp_def]
 
-lemma HasBitGraphPresentation.admissible_of_realization [Fintype ι] {R : Type} [Fintype R] (e : R ↪ ι) {indexedStep : R → Option (ℕ × Bool)} {i₀ k w : ℕ} (σ : ℕ)
-    (hl : ∀ r j, indexedStep r = some j → i₀ ≤ j.1 ∧ j.1 < i₀ + k) (hw : card ι + 2 * k < 2 ^ w) :
+lemma HasBitGraphPresentation.admissible_of_realization [Fintype ι] {R : Type} [Fintype R] (e : R ↪ ι) {indexedStep : R → Option (ℕ × Bool)} {start k w : ℕ} (σ : ℕ)
+    (hl : ∀ r j, indexedStep r = some j → start ≤ j.1 ∧ j.1 < start + k) (hw : card ι + 2 * k < 2 ^ w) :
     HasBitGraphPresentation (5000 * (card ι + k + 1) * (w + 1)) fun x (_ : Unit) ↦
       unitStep ((∀ p, (¬ ∃ r, e r = p) → x p = 0) ∧ IsDiscriminantCoprimePrime σ indexedStep fun r ↦ x (e r)) := open RankBasedRouting Fintype Sum in by
   let L := {p : ι // ¬ ∃ r, e r = p}
@@ -203,16 +200,16 @@ namespace HasBoundedCongestionTransport
 variable {𝓛 : StatusSlotEmbedding} {terminalInputIndex AuxiliaryTagIndex AuxiliaryTagCodeIndex ι κ : Type}
 
 /-- Encodes an optional source by a presence bit and its status code. -/
-def optionalSourceCode (z : Option 𝓛.IsNormalizedCoordinateModel) : Option 𝓛.StatusCodeIndex → F := z.elim 0 fun n k ↦ k.elim 1 (𝓛.decodeStatus n)
+def optionalSourceCode (z : Option 𝓛.IsNormalizedCoordinateModel) (k : Option 𝓛.StatusCodeIndex) : F := z.elim 0 fun n ↦ k.elim 1 (𝓛.decodeStatus n)
 /-- Encodes an optional class by a presence flag and the binary digits of its class index. -/
-def optionalClassCode (z : Option (Fin (𝓛.H + 1))) : Option (Fin 𝓛.b) → F := z.elim 0 fun c k ↦ k.elim 1 (natToBinaryDigits 𝓛.b c)
+def optionalClassCode (z : Option (Fin (𝓛.H + 1))) (k : Option (Fin 𝓛.b)) : F := z.elim 0 fun c ↦ k.elim 1 (natToBinaryDigits 𝓛.b c)
 
 private lemma optional_code_with_flag_injective {A K : Type} {e : A → K → F} (he : e.Injective) :
-    (fun o : Option A ↦ o.elim 0 fun t (k : Option K) ↦ k.elim 1 (e t)).Injective := by
+    (fun (o : Option A) (k : Option K) ↦ o.elim 0 fun t ↦ k.elim 1 (e t)).Injective := by
   intro o o' h
   have h0 := congrFun h none
   cases o <;> cases o' <;> simp at h0 ⊢
-  exact he (funext fun k ↦ by simpa using congrFun h (some k))
+  exact he (funext fun k ↦ congrFun h (some k))
 
 lemma optional_source_code_injective : (optionalSourceCode (𝓛 := 𝓛)).Injective := optional_code_with_flag_injective fun _ _ h ↦
   Prod.ext (funext fun k ↦ congrFun h (inl k)) (𝓛.cn.injective (funext fun k ↦ congrFun h (inr k)))
@@ -256,8 +253,8 @@ def enumerateAuxiliaryTag (tg : 𝓛.ValuationRowIndex → 𝓛.SourceSlotIndex 
   (selectActiveIndex (activeTag tg)
     (equivFin _ i)).bind fun s ↦ ((tg s.1 s.2).bind Sum.getRight?).map Prod.fst
 
-lemma aux_lookup_valid_of_capacity [Fintype AuxiliaryTagIndex] {fixedEntries : 𝓛.ValuationRowIndex → 𝓛.fixedEntryIndex → F} {tg : 𝓛.ValuationRowIndex → 𝓛.SourceSlotIndex → Option (terminalInputIndex ⊕ AuxiliaryTagIndex × Bool)}
-    {E : (𝓛.TableEntryCoordinate → F) → ValuationLaurentAlgebra} {v : (terminalInputIndex → BinaryBlock (𝓛.l + 1)) → ValuationLaurentAlgebra} (hw : HasBucketKernelPresentation E fixedEntries tg v)
+lemma aux_lookup_valid_of_capacity [Fintype AuxiliaryTagIndex] {fixedEntries v} {tg : 𝓛.ValuationRowIndex → 𝓛.SourceSlotIndex → Option (terminalInputIndex ⊕ AuxiliaryTagIndex × Bool)}
+    {E : (𝓛.TableEntryCoordinate → F) → ValuationLaurentAlgebra} (hw : HasBucketKernelPresentation E fixedEntries tg v)
     (h : #{s : 𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex | ∃ t, tg s.1 s.2 = some (inr t)} ≤ 𝓛.auxiliarySlotCount * 2 ^ 𝓛.T) :
     HasAuxiliaryTagLookup tg (enumerateAuxiliaryTag tg) := by
   have key : ∀ i t, enumerateAuxiliaryTag tg i = some t ↔ ∃ p : 𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex, tg p.1 p.2 = some (inr (t, true)) ∧
@@ -273,9 +270,8 @@ lemma aux_lookup_valid_of_capacity [Fintype AuxiliaryTagIndex] {fixedEntries : �
       exact ⟨p, ⟨by simp [hp], hr⟩, by simp [hp]⟩
   refine ⟨fun i i' t h h' ↦ ?_, fun t ↦ ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨j, s, hs⟩ ↦ ?_⟩⟩
   · obtain ⟨p, hp, hr⟩ := (key i t).1 h
-    obtain ⟨p', hp', hr'⟩ := (key i' t).1 h'
-    obtain ⟨e1, e2⟩ := source_tag_hit_unique hw hp hp'
-    obtain rfl : p = p' := Prod.ext e1 e2
+    obtain ⟨other, hother, hr'⟩ := (key i' t).1 h'
+    obtain rfl : p = other := Prod.ext_iff.mpr (source_tag_hit_unique hw hp hother)
     exact (equivFin _).injective (Fin.ext (hr.symm.trans hr'))
   · obtain ⟨p, hp, -⟩ := (key i t).1 hi
     exact ⟨p.1, p.2, hp⟩
@@ -299,19 +295,19 @@ variable (hw : ∀ x, valid x → HasBucketKernelPresentation E (fixedEntries x)
 include hw ho c0 c1 hr
 
 /-- A bounded graph can be extended by computing the normalized source code of every table slot. -/
-lemma append_source_code_graph (h : HasCircuitGraphOn valid s a) (k₀ : κ)
+lemma append_source_code_graph (h : HasCircuitGraphOn valid s a) (base : κ)
     (rk : 𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex → (Bool ⊕ 𝓛.StatusCodeIndex) ⊕ Option AuxiliaryTagCodeIndex ⊕ Unit → κ)
     (hk : ∀ x, valid x → ∀ p k, a x (rk p k) = encodeSidedBucketTag (externalTagEmbedding ν) edgeSlotLabel (tg x p.1 p.2) k)
     (h1 : 2 * (card (𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex) + card (HasApproximatePairingLowerBound 𝓛)) ≤ N) (h2 : N ≤ 2 ^ σ) (h3 : card AuxiliaryTagCodeIndex + 4 * 𝓛.T + 1000 ≤ q)
     (h4 : σ + 1 ≤ q) : HasCircuitGraphOn valid (s + N * q ^ 4) fun x ↦ elim (a x) fun p : (𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex) × Option 𝓛.StatusCodeIndex ↦
       optionalSourceCode ((profileOfBucketTags ν (lookup x) (fixedEntries x) (tg x)).src p.1.1 p.1.2) p.2 := by
-  have : Nonempty κ := ⟨k₀⟩
+  have : Nonempty κ := ⟨base⟩
   refine h.bounded_reduction_via_encoded_lookup (D := 𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex ⊕ HasApproximatePairingLowerBound 𝓛 × Bool) (fun y j k ↦ y (rk j k))
     (fun y d k ↦ d.elim (fun j ↦ elim (fun c ↦ y (rk j (inl c))) (fun _ ↦ 0) k)
       fun i ↦ elim (fun _ ↦ 0) (elim (fun w ↦ y (auxCoord i.1 w)) fun _ ↦ cond i.2 (y (auxCoord i.1 none)) 0) k)
     (fun y d k ↦ d.elim (fun j ↦ y (rk j (inl (k.elim (inl true) inr))))
       fun i ↦ y (auxCoord i.1 none) * optionalSourceCode (some (i.1.1, inr (inl (i.1.2, i.2)))) k)
-    (fun j k ↦ quadraticEnergyBound _) ?_ ?_ (encode_sided_bucket_tag_injective (externalTagEmbedding ν) edgeSlotLabel) (fun x z k ↦ optionalSourceCode (z.bind (sourceOfTag ν (lookup x))) k)
+    (fun j k ↦ quadraticEnergyBound _) ?_ ?_ (encode_sided_bucket_tag_injective (externalTagEmbedding ν) edgeSlotLabel) (fun x z ↦ optionalSourceCode (z.bind (sourceOfTag ν (lookup x))))
     (fun x j ↦ tg x j.1 j.2)
     (fun x d ↦ d.elim (fun j ↦ ((tg x j.1 j.2).bind Sum.getLeft?).map inl)
       fun i ↦ (lookup x i.1).map fun t ↦ inr (t, i.2))
@@ -340,16 +336,16 @@ lemma append_source_code_graph (h : HasCircuitGraphOn valid s a) (k₀ : κ)
     omega
 
 /-- A bounded graph with source codes can be extended by reading the class of each normalized slot. -/
-lemma append_slot_class_graph (h : HasCircuitGraphOn valid s a) (k₀ : κ) (sourceCoord : 𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex → Option 𝓛.StatusCodeIndex → κ)
+lemma append_slot_class_graph (h : HasCircuitGraphOn valid s a) (base : κ) (sourceCoord : 𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex → Option 𝓛.StatusCodeIndex → κ)
     (hs : ∀ x, valid x → ∀ p k, a x (sourceCoord p k) = optionalSourceCode ((profileOfBucketTags ν (lookup x) (fixedEntries x) (tg x)).src p.1 p.2) k)
     (h1 : card 𝓛.IsNormalizedCoordinateModel + card (𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex) + 1 ≤ N) (h2 : N ≤ 2 ^ σ) (h3 : 𝓛.b + 2 * 𝓛.T + 1000 ≤ q)
     (h4 : σ + 1 ≤ q) : HasCircuitGraphOn valid (s + N * q ^ 4) fun x ↦ elim (a x) fun p : 𝓛.IsNormalizedCoordinateModel × Option (Fin 𝓛.b) ↦
       optionalClassCode ((profileOfBucketTags ν (lookup x) (fixedEntries x) (tg x)).slotClassOf p.1) p.2 := by
-  have : Nonempty κ := ⟨k₀⟩
+  have : Nonempty κ := ⟨base⟩
   refine (h.bounded_reduction_via_encoded_lookup (Q := 𝓛.IsNormalizedCoordinateModel) (D := Option (𝓛.ValuationRowIndex × 𝓛.SourceSlotIndex))
     (fun y n k ↦ n.2.elim (fun _ ↦ 1) (elim (fun r ↦ y (auxCoord (n.1, r.1) none)) fun _ ↦ 1) * optionalSourceCode (some n) k)
     (fun y d k ↦ d.elim 0 fun p ↦ y (sourceCoord p k)) (fun y d k ↦ d.elim 0 fun p ↦ y (sourceCoord p none) * optionalClassCode (some p.1.2.1) k)
-    ?_ ?_ ?_ optional_source_code_injective (fun x z k ↦ optionalClassCode (z.bind (profileOfBucketTags ν (lookup x) (fixedEntries x) (tg x)).slotClassOf) k)
+    ?_ ?_ ?_ optional_source_code_injective (fun x z ↦ optionalClassCode (z.bind (profileOfBucketTags ν (lookup x) (fixedEntries x) (tg x)).slotClassOf))
     (fun x n ↦ if resolveSlotSource ν (lookup x) n = none then none else some n)
     (fun x d ↦ d.bind fun p ↦ (profileOfBucketTags ν (lookup x) (fixedEntries x) (tg x)).src p.1 p.2) ?_ ?_ ?_ ?_ h2 ?_ h4
     (by omega)).le le_rfl ?_
@@ -395,17 +391,18 @@ theorem control (hF : HasBitGraphPresentation s fun x ↦ encodedBucketBit (exte
   have hs := h1.allocateSlots
   have hn := h1.replicatedSupport
   have ht := Nat.one_le_two_pow (n := 𝓛.T)
-  have h0 := hF.on.append_graph_of_circuit_comp (valid := valid) (HasBitGraphPresentation.bit_graph_of_finite_bit_function (Empty.elim : Empty → _) fun _ ↦ (1 : F))
-    (g := fun _ (_ : Unit) ↦ 1) fun _ _ ↦ rfl
+  have h0 := hF.on.ext (valid := valid) (HasBitGraphPresentation.bit_graph_of_finite_bit_function (Empty.elim : Empty → _) fun _ ↦ (1 : F))
+    (g := fun _ (_ : Unit) ↦ 1) (by simp)
   have : Fact (2 ≤ q) := ⟨by omega⟩
-  have hA := h0.append_graph_of_circuit_comp (s' := 3 * N * q ^ 4)
+  have hA := h0.ext (s' := 3 * N * q ^ 4)
     (g := fun x (p : Fin (card (HasApproximatePairingLowerBound 𝓛)) × Option AuxiliaryTagCodeIndex) ↦
       edgeSlotLabel (enumerateAuxiliaryTag (tg x) ((equivFin _).symm p.1)) p.2)
-    ((HasBitGraphPresentation.selectActiveValue (hs.trans (show N ≤ 2 ^ σ by omega))
+    (valuation_presentation_mono_size (HasBitGraphPresentation.selectActiveValue (hs.trans (show N ≤ 2 ^ σ by omega))
       (fun j ↦ inl (j.1, inr (j.2, inr (inr ()))))
-      fun j k ↦ inl (j.1, inr (j.2, inr (inl k)))).le
-      (by simp only [card_option]; nb) fun _ ↦ rfl) (by
-      intro x _
+      fun j k ↦ inl (j.1, inr (j.2, inr (inl k))))
+      (by simp only [card_option]; nb)) (by
+      intro x _ b
+      refine prop_indicator_congr_iff (congrArg (b = ·) ?_).to_iff
       funext p
       simp only [select_active_value_eq_option_elim, elim_inl, enumerateAuxiliaryTag,
         Equiv.apply_symm_apply, encodedBucketBit, elim_inr, indicator_eq_one_prop]
@@ -436,10 +433,7 @@ theorem control (hF : HasBitGraphPresentation s fun x ↦ encodedBucketBit (exte
     apply Nat.add_le_add_left
     nb
   funext ⟨g, o⟩
-  rcases o with _ | ⟨⟨c, w⟩, l | ⟨sl, statusBitQuery⟩⟩ | ⟨u, hScaledFiltrationFixed⟩ <;> try rfl
-  · rcases e : (profileOfBucketTags ν (enumerateAuxiliaryTag (tg x)) (fixedEntries x) (tg x)).src (g, c, w) sl with _ | n <;>
-      simp [ValuationRoutingProfile.routingReadout, optionalSourceCode, e]
-  · rcases e : (profileOfBucketTags ν (enumerateAuxiliaryTag (tg x)) (fixedEntries x) (tg x)).slotClassOf (g, u) with _ | n <;> simp [ValuationRoutingProfile.routingReadout, optionalClassCode, e]
+  rcases o with _ | ⟨k, _ | _⟩ | _ <;> rfl
 
 end HasBoundedCongestionTransport
 end
@@ -539,11 +533,11 @@ lemma HasBitGraphPresentation.exists_circuit_balanced_row_perm {A C I rCopies So
       exact ⟨eq_nat_to_binary_digits_of_value_eq, fun e ↦ by rw [e]; exact binary_digits_to_nat_of_nat (hw (fun i ↦ y (inl i)) p)⟩
   obtain ⟨f, finj, hf⟩ := exists_order_for_balanced_columns A C
   let : LinearOrder I := LinearOrder.lift' (fun i ↦ f (rowEquiv.symm i)) (finj.comp rowEquiv.symm.injective)
-  obtain ⟨σ', hσ1, h2'⟩ := HasBitGraphPresentation.binarySortingNetwork (I := I) (Kv := rCopies ⊕ Fin τ) (h := τ) (τ := τ) inr (by omega)
-  refine ⟨fun x ↦ σ' (g1 x), fun x c ↦ ?_, ((hg1.comp h2').comp (HasBitGraphPresentation.bitSupport fun k ↦
+  obtain ⟨perm, hσ1, hsort⟩ := HasBitGraphPresentation.binarySortingNetwork (I := I) (Kv := rCopies ⊕ Fin τ) (h := τ) (τ := τ) inr (by omega)
+  refine ⟨fun x ↦ perm (g1 x), fun x c ↦ ?_, ((hg1.comp hsort).comp (HasBitGraphPresentation.bitSupport fun k ↦
     HasBitGraphPresentation.bit_graph_of_finite_bit_function (fun _ : Unit ↦ (k.1, inl k.2)) fun y ↦ y ())).le ?_ fun x ↦ rfl⟩
-  · rw [← (rowEquiv.trans (σ' (g1 x))).sum_comp fun i ↦ wt fun s ↦ x (i, ac s)]
-    exact hf (fun p ↦ wt fun s ↦ x (σ' (g1 x) (rowEquiv p), ac s)) _ (fun p ↦ normalized_weight_le _) (fun p q hpq ↦ by
+  · rw [← (rowEquiv.trans (perm (g1 x))).sum_comp fun i ↦ wt fun s ↦ x (i, ac s)]
+    exact hf (fun p ↦ wt fun s ↦ x (perm (g1 x) (rowEquiv p), ac s)) _ (fun p ↦ normalized_weight_le _) (fun p q hpq ↦ by
         simpa only [g1, elim_inr, binary_digits_to_nat_of_nat (hw x _)] using hσ1 (g1 x) (rowEquiv p) (rowEquiv q) (by
           show f (rowEquiv.symm (rowEquiv p)) < f (rowEquiv.symm (rowEquiv q)); simpa using hpq)) c
   · simp only [card_prod, card_sum, card_fin, card_unit]
@@ -591,14 +585,14 @@ theorem exists_bounded_profile_of_bucket_kernel (c0 : edgeSlotLabel none = 0) (c
     ⟨fun s ↦ inr (s, inl (inl false)), fun a b h ↦ by simpa using h⟩
   let rowEquiv : (BinaryCube 𝓛.T × 𝓛.rowsPerClass) × Fin (𝓛.H + 1) ≃ 𝓛.ValuationRowIndex :=
     (Equiv.prodAssoc _ _ _).trans ((Equiv.refl _).prodCongr (Equiv.prodComm _ _))
-  obtain ⟨σ', hb, hn⟩ := HasBitGraphPresentation.exists_circuit_balanced_row_perm (q := q ^ 2) rowEquiv ac hR h2 (by nlinarith)
+  obtain ⟨perm, hb, hn⟩ := HasBitGraphPresentation.exists_circuit_balanced_row_perm (q := q ^ 2) rowEquiv ac hR h2 (by nlinarith)
   let enc x := encodedBucketBit (externalTagEmbedding ν) edgeSlotLabel (fixedEntries x) (tg x)
-  let τ x := σ' (enc x)
+  let τ x := perm (enc x)
   have hw' := fun x hx ↦ bucket_presentation_perm_rows (hw x hx) (τ x)
-  have h2' : 3 * N ≤ 2 ^ σ := by nlinarith
+  have hcap : 3 * N ≤ 2 ^ σ := by nlinarith
   have ho := fun x hx ↦ aux_lookup_valid_of_capacity (hw' x hx) ((card_equiv ((τ x).prodCongr (Equiv.refl _)) (by simp)).trans_le (hc x hx))
   refine ⟨fun x ↦ profileOfBucketTags ν (enumerateAuxiliaryTag fun j ↦ tg x (τ x j)) (fun j ↦ fixedEntries x (τ x j)) fun j ↦ tg x (τ x j),
-    fun x hx ↦ ?_, control hw' c0 c1 ((hF.comp hn).le ?_ fun _ ↦ rfl) ho h1 h2' h3⟩
+    fun x hx ↦ ?_, control hw' c0 c1 ((hF.comp hn).le ?_ fun _ ↦ rfl) ho h1 hcap h3⟩
   · refine ⟨bounded_table_of_balanced_tags (ho x hx) (hw' x hx) h4 fun c ↦ ?_, profile_valuation_eq_bucket_kernel (ho x hx) (hw' x hx)⟩
     have := hb (enc x) c
     rw [card_fin] at this
@@ -675,7 +669,7 @@ theorem exists_circuit_routing_family_of_split {𝓛 : StatusSlotEmbedding} {P :
         (pairCompatibility P.IsBiorthogonalPair.H (P.i₀ + k)
           (∑ y, L y * ∑ κ, unitStep (digitProductMeasure.good κ) * (digitProductMeasure.routing_profile_of_endpoint_degree κ).val E (𝓛.gatherLiftedPayload y))) := by
   obtain ⟨R, AuxiliaryTagIndex, _, _, indexedStep, V, hR, hStructuralCompatibility, hEntryOrPresentationBound, hS⟩ := h
-  have hT : 1000000 ≤ 𝓛.T := le_trans (by norm_num) h5
+  have hT : 1000000 ≤ 𝓛.T := by omega
   set A := 𝓛.k₀ + k + 𝓛.auxiliarySlotCount + 𝓛.externalSlotCount +
     (𝓛.H + 1) * (𝓛.π + card 𝓛.rowsPerClass * (u + card 𝓛.fixedEntryIndex + card 𝓛.SourceSlotIndex) + 1) with hA
   set q := q₀ + 10 * 𝓛.T with hq
@@ -690,7 +684,7 @@ theorem exists_circuit_routing_family_of_split {𝓛 : StatusSlotEmbedding} {P :
     Function.Embedding.nonempty_of_card_le (by rw [hcard]; omega)
   obtain ⟨profile, hProfile, hGraph⟩ := exists_bounded_profile_of_bucket_kernel
     (valid := fun κ ↦ (∀ p, (¬ ∃ r, e r = p) → κ p = 0) ∧ IsDiscriminantCoprimePrime P.σ indexedStep fun r ↦ κ (e r))
-    c0 c1 (hF.reindexSubspace fun r ↦ e r) (fun κ hκ ↦ hw _ (.inr hκ.2))
+    c0 c1 (hF.reindexSubspace e) (fun κ hκ ↦ hw _ (.inr hκ.2))
     (fun κ hκ ↦ Nat.le_of_mul_le_mul_left ((hc _ hκ.2).trans h3) hG) hV a1 (by simp; omega) h4
   have hqMin : 10000 ≤ q := by omega
   have ha : 5000 * (card (BinaryCube 𝓛.T × Fin 𝓛.k₀) + k + 1) * (2 * 𝓛.T + 1 + 1) ≤
@@ -769,7 +763,7 @@ def routedStatusFiberSum (g : BinaryCube 𝓛.T) (k : 𝓛.RoutedStatusCoordinat
   activeFiberSum (fun _ ↦ 1) (𝓛.ψ p.slotClassBits) (fun o ↦ 𝓛.readNormalizedSlotCode (p.routingReadout o.1) o.1 (inl o.2) k.2) (g, k.1)
 
 open StatusSlotEmbedding in
-lemma status_update_fixed_iff_profile {c : Fin (𝓛.H + 1)} {g : BinaryCube 𝓛.T} {d : 𝓛.PairingSlotIndex → 𝓛.SlotCodeCoordinate → F}
+lemma status_update_fixed_iff_profile {c g} {d : 𝓛.PairingSlotIndex → 𝓛.SlotCodeCoordinate → F}
     (h : ∀ i, 𝓛.RealizesSource c (d i) (p.resolveSlotSource c g i)) (y : 𝓛.ClassStatusCoordinate → F) :
     (∀ k, y k = 𝓛.updateClassStatus c (p.routingReadout g) d y k) ↔ ∀ k, y k = p.routedStatusTable c g k := by
   let u := 𝓛.updateClassStatus c (p.routingReadout g) d y
@@ -793,7 +787,7 @@ lemma status_update_fixed_iff_profile {c : Fin (𝓛.H + 1)} {g : BinaryCube �
 variable (hb : 𝓛.H + 1 ≤ 2 ^ 𝓛.b)
 include hb
 
-lemma slot_code_active_iff_class_eq (c : Fin (𝓛.H + 1)) (g : BinaryCube 𝓛.T) (u : 𝓛.NormalizedSlotKind) :
+lemma slot_code_active_iff_class_eq (c g u) :
     𝓛.slotActive c (𝓛.readNormalizedSlotCode (p.routingReadout g) g u) ↔ p.slotClassOf (g, u) = some c := by
   unfold StatusSlotEmbedding.slotActive StatusSlotEmbedding.readNormalizedSlotCode
   rcases e : p.slotClassOf (g, u) with _ | c' <;> simp [routingReadout, e]
@@ -804,14 +798,14 @@ variable {p} (ok : p.HasBoundedValuationTable)
 include ok
 
 omit hb in
-lemma profile_readout_eq_class_bit (g : BinaryCube 𝓛.T) (q : 𝓛.LayoutBucketPosition) (t : Fin 𝓛.b) : p.routingReadout g (inr (inl q, some t)) = p.slotClassBits (g, q) t := by
+lemma profile_readout_eq_class_bit (g q t) : p.routingReadout g (inr (inl q, some t)) = p.slotClassBits (g, q) t := by
   obtain ⟨c, hc⟩ := Option.ne_none_iff_exists'.mp (ok.2.1 g q)
   simp [routingReadout, slotClassBits, hc]
 
 lemma card_decoded_class_fiber_le (c : Fin (𝓛.H + 1)) : #{o | binaryDigitsToNat (p.slotClassBits o) = c} ≤ (𝓛.π + 1) * 2 ^ 𝓛.T := by
   simpa only [slot_class_bits_eq_iff ok hb] using ok.2.2.2.2 c
 
-lemma slot_class_decode_lt (o : BinaryCube 𝓛.T × 𝓛.LayoutBucketPosition) : binaryDigitsToNat (p.slotClassBits o) < 𝓛.H + 1 := by
+lemma slot_class_decode_lt (o) : binaryDigitsToNat (p.slotClassBits o) < 𝓛.H + 1 := by
   obtain ⟨c, hc⟩ := Option.ne_none_iff_exists'.mp (ok.2.1 o.1 o.2)
   exact (slot_class_bits_eq_iff ok hb o c).2 hc ▸ c.2
 
@@ -819,7 +813,7 @@ variable (hψ : 𝓛.HasInjectiveBucketRouting)
 include hψ
 
 /-- A routed fiber code represents the unique source in the requested class when that source exists. -/
-lemma routed_fiber_code_realizes_source (c : Fin (𝓛.H + 1)) (g : BinaryCube 𝓛.T) (a : 𝓛.LayoutBucketPosition ⊕ Fin 𝓛.overflowSlotCount) {S : BinaryCube 𝓛.T × 𝓛.LayoutBucketPosition → Prop}
+lemma routed_fiber_code_realizes_source (c g a) {S : BinaryCube 𝓛.T × 𝓛.LayoutBucketPosition → Prop}
     {_ : Decidable (∃ o, S o)} (hS : ∀ o, S o ↔ 𝓛.ψ p.slotClassBits o = (g, a) ∧ p.slotClassOf (o.1, inl o.2) = some c) :
     𝓛.RealizesSource c (fun k ↦ p.routedStatusFiberSum g (a, k))
       (if h : ∃ o, S o then some (h.choose.1, inl h.choose.2) else none) := by
@@ -841,7 +835,7 @@ lemma routed_fiber_code_realizes_source (c : Fin (𝓛.H + 1)) (g : BinaryCube �
     · exact (zero_ne_one ((sum_eq_zero fun j _ ↦ by rw [prop_indicator_eq_zero_of_not fun hj ↦ IsEligiblePermMatch ⟨j, hj.2⟩, zero_mul]).symm.trans hA.1)).elim
 
 open StatusSlotEmbedding in
-lemma assembled_codes_realize_sources (c : Fin (𝓛.H + 1)) (g : BinaryCube 𝓛.T) (i : 𝓛.PairingSlotIndex) :
+lemma assembled_codes_realize_sources (c g i) :
     𝓛.RealizesSource c (𝓛.assembleClassSlotCodes c (p.routingReadout g) g (p.routedStatusFiberSum g) i) (p.resolveSlotSource c g i) := by
   rcases i with s | q | r | u
   · rcases hs : p.src (g, c, s.1) s.2 with _ | n <;>
@@ -941,7 +935,7 @@ namespace ValuationRoutingProfile
 variable {𝓛 : StatusSlotEmbedding} {p : ValuationRoutingProfile 𝓛} (hb : 𝓛.H + 1 ≤ 2 ^ 𝓛.b) (ok : p.HasBoundedValuationTable)
 include hb ok
 
-lemma status_constraints_iff_profile_bits (hψ : 𝓛.HasInjectiveBucketRouting) (g : BinaryCube 𝓛.T) (y : 𝓛.PermutationStatusData → F) :
+lemma status_constraints_iff_profile_bits (hψ : 𝓛.HasInjectiveBucketRouting) (g y) :
     𝓛.IsRoutingStatusAssignment y 1 (p.routingReadout g) (p.routedStatusFiberSum g) g ↔
       (fun k ↦ y (inr k)) = bitSupport p g := by
   have ht r : p.routingReadout g (inr (inr (inl (r, false)), none)) = unitStep (p.slotClassOf (g, inr (inl (r, false))) ≠ none) := by
@@ -1041,7 +1035,7 @@ def bucketCheckCoord (s : F) (e : Fin (𝓛.H + 1 + 1)) : 𝓛.LayoutBucketPosit
     (elim (fun q ↦ inr (inr (e, q, k.2))) fun r ↦ inr (inl (inr (inl r, Fin.cons s k.2)))))
 
 /-- A bounded local circuit checks one endpoint transfer using the extended constraint coordinates. -/
-lemma exists_bucket_transfer_check [V : Val] {c : ℕ} (hn : 𝓛.HasBoundedRoutingCircuit c) (hb : 𝓛.H + 1 ≤ 2 ^ 𝓛.b) (s : F) (e : Fin (𝓛.H + 1 + 1)) :
+lemma exists_bucket_transfer_check [V : Val] {c : ℕ} (hn : 𝓛.HasBoundedRoutingCircuit c) (hb : 𝓛.H + 1 ≤ 2 ^ 𝓛.b) (s e) :
     ∃ Θ : (BinaryCube 𝓛.T → ExtendedConstraintCoordinate 𝓛 → F) → ValuationLaurentAlgebra, HasTranslationValuationPresentation (c * card 𝓛.LayoutBucketPosition * (2 ^ 𝓛.l + (𝓛.T + 1) ^ 4)) Θ ∧
       ∀ p : ValuationRoutingProfile 𝓛, p.HasBoundedValuationTable → ∀ w γ u, Θ (extendedConstraintInput p w γ u) = p.bucketTransferIndicator s γ (payloadAtLeadingBit s w) (readBucketPathStage u e) := by
   obtain ⟨Θ, hΘ, statusFlagWeight⟩ := hn (BinaryCube 𝓛.l)
@@ -1067,10 +1061,7 @@ lemma exists_aux_payload_check_circuit [V : Val] : ∃ Θ : (BinaryCube 𝓛.T �
     rcases j with ⟨j, r | a⟩
     · exact presentation_ternary_predicate (quadraticEnergyBound _) (quadraticEnergyBound _) (quadraticEnergyBound (inr (inr (inr r)))) fun a b _ ↦ a ≠ 1 → b = 0
     · exact presentation_ternary_predicate (quadraticEnergyBound _) (quadraticEnergyBound _) (quadraticEnergyBound (inl (inl (inr a, j)))) fun a b _ ↦ a = b
-  refine ⟨fun x ↦ ∏ g, unitStep (∀ j, P j (x g)),
-    translation_presentation_mono_congr (translation_presentation_prod_shifts (valuation_presentation_reindex hP fun i ↦ ((0 : BinaryCube 𝓛.T), i))) le_rfl fun x ↦ by simp only [add_zero], ?_⟩
-  intro p w γ u
-  dsimp only
+  refine ⟨_, extensionRules.loc hP, fun p w γ u ↦ ?_⟩
   rw [prod_prop_indicator]
   refine prop_indicator_congr_iff (forall_congr' fun g ↦ ?_)
   simp only [Prod.forall, Sum.forall, P, extendedConstraintInput, bitSupport, externalPayloadAt, elim_inl, elim_inr, ne_eq, binary_indicator_eq_one_iff, not_not, forall_and]
@@ -1081,7 +1072,7 @@ def projectCellCoords (c : Fin (𝓛.H + 1)) : 𝓛.CompletedSubspaceFamily ⊕ 
       fun k ↦ inl (inr (inr (cond k.1 c.succ c.castSucc, (c, k.2.1), k.2.2)))))
     fun k ↦ inl (inr (inr (cond k.1 c.succ c.castSucc, (c.succAbove k.2.1, k.2.2.1), k.2.2.2)))
 
-lemma read_cell_inputs_eq_stitched_slices (p : ValuationRoutingProfile 𝓛) (w γ u) (c : Fin (𝓛.H + 1)) : (fun g i ↦ extendedConstraintInput p w γ u g (projectCellCoords c i)) =
+lemma read_cell_inputs_eq_stitched_slices (p : ValuationRoutingProfile 𝓛) (w γ u c) : (fun g i ↦ extendedConstraintInput p w γ u g (projectCellCoords c i)) =
     ofWeightedSteps (p.liftResidueRepresentative c (γ, (𝓛.splitBucketClass c (readBucketPathStage u c.castSucc)).1, (𝓛.splitBucketClass c (readBucketPathStage u c.succ)).1))
       (𝓛.splitBucketClass c (readBucketPathStage u c.castSucc)).2 (𝓛.splitBucketClass c (readBucketPathStage u c.succ)).2 := by
   funext g i
@@ -1101,8 +1092,6 @@ def term (P : CircuitRoutingFamily 𝓛 x) (cellKernel : Fin (𝓛.H + 1) → (B
     p.bucketTransferIndicator 1 γ (payloadAtLeadingBit 1 w) (readBucketPathStage u (.last _)) *
     ∏ c, cellKernel c fun g i ↦ extendedConstraintInput p w γ u g (projectCellCoords c i)
 
-lemma empty_valuation_table_le (V : Val) : elimChainWitness_empty.Le V := fun t ↦ Empty.elim t
-
 variable [V : Val] {cellKernel : Fin (𝓛.H + 1) → (BinaryCube 𝓛.T → 𝓛.CompletedSubspaceFamily ⊕ Bool × 𝓛.ComplementPayloadIndex → F) → ValuationLaurentAlgebra}
 
 open HasProgrammedValuationFamily in
@@ -1115,7 +1104,7 @@ lemma circuit_projection_summand (hc : HasStatusGraphBudget 𝓛 x sc statusAuxB
   obtain ⟨auxPayloadChecker, val_table_size_le_pow, two_mul_denom_lt_pow⟩ := exists_aux_payload_check_circuit (𝓛 := 𝓛)
   obtain ⟨firstTransferChecker, l1, scaled_q_le_row_capacity⟩ := exists_bucket_transfer_check hn hb 0 0
   obtain ⟨auxiliaryFiberFamily, r1, r2⟩ := exists_bucket_transfer_check hn hb 1 (.last _)
-  have routedStatusTable := (lift' (empty_valuation_table_le V) hc).reindexSubspace
+  have routedStatusTable := (lift_circuit_bound_from_base_valuation (V := V) hc).reindexSubspace
     (κ := ExtendedConstraintCoordinate 𝓛) (elim (fun k ↦ inl (inr (inl (inl k)))) inr)
   have cells := finiteProduct fun c ↦ ((hB c).reindexApproximation fun _ : CircuitRoutingFamily 𝓛 x ↦ ()).reindexSubspace (projectCellCoords c)
   have budget_y_lower_bound := routedStatusTable.mul ((ofSubspaceFamily (extensionRules.mul (extensionRules.mul val_table_size_le_pow l1) r1)).mul cells)
@@ -1137,7 +1126,7 @@ lemma circuit_projection_summand (hc : HasStatusGraphBudget 𝓛 x sc statusAuxB
 lemma circuit_gather_lifted_payload (𝓛 : StatusSlotEmbedding) : HasProgrammedTranslationPresentation (1000 * (𝓛.l + 2) * 2 ^ (𝓛.l + 1) * (card 𝓛.LayoutBucketPosition + 𝓛.externalSlotCount)) 𝓛.T
     fun y : BinaryCube 𝓛.T → 𝓛.LiftedFiltration ⊕ LiftedPayloadCoordinate 𝓛 → F ↦
       unitStep ((fun g k ↦ y g (inr k)) = fun g (k : LiftedPayloadCoordinate 𝓛) ↦ 𝓛.gatherLiftedPayload (fun g i ↦ y g (inl i)) (g, k.1) k.2) := by
-  refine ((HasProgrammedValuationFamily.lift' (empty_valuation_table_le V) (circuit_selected_block_transpose 𝓛.ε (𝓛.LayoutBucketPosition ⊕ Fin 𝓛.externalSlotCount) fun _ ↦ True)).reindexSubspace
+  refine ((HasProgrammedValuationFamily.lift_circuit_bound_from_base_valuation (V := V) (circuit_selected_block_transpose 𝓛.ε (𝓛.LayoutBucketPosition ⊕ Fin 𝓛.externalSlotCount) fun _ ↦ True)).reindexSubspace
     (Sum.map id fun k ↦ (k.1, k.2.1))).mono (by simp) le_rfl fun _ y ↦ prop_indicator_congr_iff ⟨fun h ↦ ?_, fun h g a q j ↦ ?_⟩
   · funext g k
     simpa [StatusSlotEmbedding.gatherLiftedPayload] using h (𝓛.ε.symm g).1 (𝓛.ε.symm g).2 k.1 ⟨k.2, trivial⟩

@@ -353,13 +353,13 @@ theorem BoundedLevel.joinVal {r r' : ℝ} (h : BoundedLevel J W s r) (h' : Bound
 
 end sum
 
-open Matrix in
+open Matrix FiltrationMatrixInput in
 /-- A diagonal input satisfies the transport height inequality at the scaled sum of its diagonal shifts. -/
 theorem transport_height_diagonal [Fintype ρ] [DecidableEq ρ] (hdiag : HasDiagonalDegreeLaw I E J) {x : ρ → IndexedPartitionFiltration BinaryIndex}
-    (hx : ∀ j, PrimeLocalData I E (x j)) (β : ρ → ℝ) : BoundedLevel J W (FiltrationMatrixInput.diagonalEmbedding x β) (W * ∑ j, β j) := by
+    (hx : ∀ j, PrimeLocalData I E (x j)) (β : ρ → ℝ) : BoundedLevel J W (diagonalEmbedding x β) (W * ∑ j, β j) := by
   intro sh w _ hw
   rw [hdiag x β hx]
-  suffices w = 1 by simp [this, weightedLogEntropy, FiltrationMatrixInput.diagonalEmbedding, one_apply, apply_ite]
+  suffices w = 1 by simp [this, weightedLogEntropy, diagonalEmbedding, one_apply, apply_ite]
   ext j i
   have off (i) (e : j ≠ i) := hw.supp j i (one_apply_ne e)
   by_cases e : j = i
@@ -525,18 +525,18 @@ theorem exists_additive_majorant (I : Finset BinaryIndex) (E : Finset ℝ) (J : 
       rw [ha]
       exact prime_bounds_iff_transport_height_le.1 hLineNormSqIneq _ a.valid _ h)
   let Δ : ℕ → FiltrationFunctional BinaryIndex := fun ℓ ↦ if h : ℓ ∈ P then liftScaleClassFunctional (D ⟨ℓ, h⟩) else fun _ ↦ 0
-  have hS : HasPrimeGapEntropyBound I E J P Δ := prime_bounds_iff_transport_height_le.2 fun s hs r hr =>
+  have hS : HasPrimeGapEntropyBound I E J P Δ := prime_bounds_iff_transport_height_le.2 fun s hs r hr ↦
     (hB (AdditiveMinorants.inducedValuation hs, r) ⟨⟨hs⟩, rfl, hr⟩).trans_eq (sum_congr rfl fun ℓ _ => by
       simp [Δ, ℓ.2, lift_scale_class_functional_apply _ hs])
   have hp (ℓ : ℕ) (h : ℓ ∈ P) : HasPrimeDegreeLaws I E (Δ ℓ) J ℓ := by
     simp only [Δ, dif_pos h]
     exact prime_defect_bounds_of_additive_lift (hD ⟨ℓ, h⟩) (hq ℓ h).1 (hq ℓ h).2.1
-  refine ⟨Δ, fun ℓ h => ⟨hp ℓ h, fun s s' hs ht => ?_, fun x β hx => ?_⟩, hS⟩
+  refine ⟨Δ, fun ℓ h ↦ ⟨hp ℓ h, fun s s' hs ht ↦ ?_, fun x β hx ↦ ?_⟩, hS⟩
   · simpa only [Δ, dif_pos h, scale_class_add_eq_join, ← lift_scale_class_functional_apply (D ⟨ℓ, h⟩)] using
       (D ⟨ℓ, h⟩).map_add (AdditiveMinorants.inducedValuation hs) (AdditiveMinorants.inducedValuation ht)
   have hd := FiltrationMatrixInput.diag_input_valid hx β
-  exact eq_of_weighted_sum_le_of_forall_le hw (t := fun ℓ : P => Δ ℓ _)
-    (fun ℓ => ((hp ℓ ℓ.2).le _ hd).trans_eq (hdiag x β hx))
+  exact eq_of_weighted_sum_le_of_forall_le hw (t := fun ℓ : P ↦ Δ ℓ _)
+    (fun ℓ ↦ ((hp ℓ ℓ.2).le _ hd).trans_eq (hdiag x β hx))
     (prime_bounds_iff_transport_height_le.1 hS _ hd _ (transport_height_diagonal hdiag hx β)) ⟨ℓ, h⟩
 
 namespace DegreeUltralimits
@@ -653,7 +653,7 @@ theorem GaussianFiltrationModel.integral_degree_diagonal {F : Flat} (Z : Gaussia
   refine (matrixFiltrationDegree_one_eq_sum Z.mass (fun j ↦ Z.F (x j)) β).trans ?_
   simp [DegreeUltralimits.gaussian_image_centered Z.normal (hx _).1 (hx _).2.1]
 
-open DegreeUltralimits in
+open DegreeUltralimits Ultrafilter in
 /-- Compatible prime defect bounds on all finite discretizations yield a global family of prime defect functionals. -/
 theorem exists_prime_defect_bounds_of_finite (J : FiltrationFunctional BinaryIndex)
     (h : ∀ (I : Finset BinaryIndex) (E : Finset ℝ) (P : Finset ℕ), (∀ ℓ ∈ P, ℓ.Prime) →
@@ -661,8 +661,8 @@ theorem exists_prime_defect_bounds_of_finite (J : FiltrationFunctional BinaryInd
       (∀ ℓ ∈ P, HasPrimeDegreeLaws I E (Δ ℓ) J ℓ ∧ IsDegreeJoinAdditive I E (Δ ℓ) ∧ HasDiagonalDegreeLaw I E (Δ ℓ)) ∧ HasPrimeGapEntropyBound I E J P Δ) :
     ∃ Δ, HasPrimeDefectBounds IndexedPartitionFiltration.ShiftedLatticeFiltration J Δ := by
   let A := Finset BinaryIndex × Finset ℝ × Finset ℕ
-  let U := Ultrafilter.of (atTop : Filter A)
-  have hU (a : A) : ∀ᶠ b in U.toFilter, a ≤ b := Ultrafilter.of_le atTop (eventually_ge_atTop a)
+  let U := of (atTop : Filter A)
+  have hU (a : A) : ∀ᶠ b in U.toFilter, a ≤ b := of_le atTop (eventually_ge_atTop a)
   choose Δ hΔ using fun a : A ↦
     h a.1 (a.2.1.filter (0 < ·)) (a.2.2.filter Nat.Prime) fun _ hℓ ↦ (mem_filter.1 hℓ).2
   have ex : IsExhaustiveDiscretization U Prod.fst (fun a ↦ a.2.1.filter (0 < ·)) :=
@@ -1289,7 +1289,7 @@ theorem channel_option_product_eq_head_mul {M : Type} [Fintype M] (Y : Option M 
       rw [total_weight_mul, total_weight_indexed_product Y, Fintype.sum_option]
       exact add_le_add le_rfl (total_weight_indexed_product _ _).le
 
-open Fintype in
+open Fintype IsGridStep in
 /-- The channel representative of a finite product of nonzero tensors is the sum of the representatives. -/
 theorem channel_representative_indexed_product {M : Type} [Fintype M] (Y : M → WeightedTensor) (h : ∀ m, (Y m).T ≠ 0) :
     (indexedSubspaceProduct Y).channelRepresentative F = ∑ m, (Y m).channelRepresentative F := by
@@ -1299,8 +1299,8 @@ theorem channel_representative_indexed_product {M : Type} [Fintype M] (Y : M →
     ?_ ?_ ?_ M
   · intro α β _ e ih Y h
     let : Fintype α := ofEquiv β e.symm
-    have h1 := IsGridStep.channel_representative_le F (indexed_product_reduces_to_reindex e Y) (indexed_product_tensor_ne_zero h)
-    have h2 := IsGridStep.channel_representative_le F (indexed_product_reduces_to_reindex e.symm fun m ↦ Y (e m)) (indexed_product_tensor_ne_zero fun _ ↦ h _)
+    have h1 := channel_representative_le F (indexed_product_reduces_to_reindex e Y) (indexed_product_tensor_ne_zero h)
+    have h2 := channel_representative_le F (indexed_product_reduces_to_reindex e.symm fun m ↦ Y (e m)) (indexed_product_tensor_ne_zero fun _ ↦ h _)
     simp only [Equiv.apply_symm_apply] at h2
     rw [le_antisymm h1 h2, ih _ fun _ ↦ h _]
     exact sum_equiv e _ _ fun _ ↦ rfl
@@ -1466,11 +1466,11 @@ namespace Shukta.TensorValuations.WeightedTensorReduction
 open WeightedTensor WeightedTensorSlices
 open Flat (halfSupportIntegral)
 
-open Function in
+open Function MulAction in
 /-- Under transitive equivariance, adding a label copy increases the weighted valuation by at least the specified support increment. -/
 theorem copy_valuation_ge_of_transitive {V : Type} {X : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
     (F : Flat) {Γ I : Type} [Group Γ] [Fintype I] [DecidableEq I] [MulAction Γ I]
-    [MulAction.IsPretransitive Γ I] (ρ : ∀ v, Γ →* Equiv.Perm (X v)) {T : (∀ v, X v) → ℚ}
+    [IsPretransitive Γ I] (ρ : ∀ v, Γ →* Equiv.Perm (X v)) {T : (∀ v, X v) → ℚ}
     (h0 : T ≠ 0) (hT : ∀ g x, T (fun v ↦ ρ v g (x v)) = T x) {wt : ∀ v, X v → ℝ}
     (hw : ∀ v g x, wt v (ρ v g x) = wt v x) (S : Finset V)
     (hS : ∀ v ∉ S, ∀ x a, T (update x v a) = T x) (hS' : ∀ v ∉ S, ∀ a, wt v a = 0)
@@ -1485,14 +1485,14 @@ theorem copy_valuation_ge_of_transitive {V : Type} {X : V → Type} [Fintype V] 
   have hTransferCircuitSize : SpectralResolution (selectedGradedLayers (fun _ a ↦ a) T n τ) (restrictToDigitInterval T wt n b) :=
     resolution_of_restricted_subst (fun v a ↦ HasSymbolCounts a (τ v)) (fun _ a ↦ a) (fun x hx => by
       beta_reduce at hx
-      have hs : ∀ v, ∑ i, wt v (x v i) = b v := fun v => (hx v).sum_eq_sum_enumeration (wt v)
+      have hs : ∀ v, ∑ i, wt v (x v i) = b v := fun v ↦ (hx v).sum_eq_sum_enumeration (wt v)
       simp [graded_layer_apply_eq_count_ite, restrictToDigitInterval, hx, hs])
       fun x hx => (symbol_counts_and_factors_of_layer_ne hx).1
   have hGrowthOrNonneg := hTransferCircuitSize.target_ne_zero hτ
-  haveI : MulAction.IsPretransitive (Fin n → Γ) (Fin n → I) :=
-    ⟨fun x x' => ⟨_, funext fun i => (MulAction.exists_smul_eq Γ (x i) (x' i)).choose_spec⟩⟩
-  have h2 := val_le_copy_label_of_coord_support F (fun v => MonoidHom.mk' (fun g : Fin n → Γ =>
-      Equiv.piCongrRight fun i => ρ v (g i)) fun g g' => by ext; simp [Equiv.Perm.mul_apply])
+  haveI : IsPretransitive (Fin n → Γ) (Fin n → I) :=
+    ⟨fun x x' ↦ ⟨_, funext fun i ↦ (exists_smul_eq Γ (x i) (x' i)).choose_spec⟩⟩
+  have h2 := val_le_copy_label_of_coord_support F (fun v ↦ MonoidHom.mk' (fun g : Fin n → Γ ↦
+      Equiv.piCongrRight fun i ↦ ρ v (g i)) fun g g' => by ext; simp [Equiv.Perm.mul_apply])
     (restrictToDigitInterval T wt n b) hGrowthOrNonneg (fun g x => by simp [restrictToDigitInterval, approx_tensor_pow, hw, hT]) S (by
       intro v hv x a
       have hs : ∀ w, ∑ i, wt w (update x v a w i) = ∑ i, wt w (x w i) := fun w => by
@@ -1830,7 +1830,7 @@ theorem slice_product_reduces_to_conditional :
         (.inr p)) := by
       obtain ⟨P, hP, hc⟩ := hA (.inr p)
       exact option_fiber_packing_congr (fiber_eq_box_of_maximizer hx' (fun _ ↦ rfl) hc) hc
-    have e : (fun v ↦ x' (.inl v)) = fun v ↦ x (.inl v) := funext fun v ↦ (hA (.inl v)).symm
+    have e := funext fun v ↦ (hA (.inl v)).symm
     rw [conditional_slice_tensor_factorization _ hc, conditional_slice_weight_factorization _ hc, e, total_weight_mul]
     exact ⟨rfl, le_rfl⟩
   · intro x x₁ x₂ h₁ h₂ hA₁ hA₂
@@ -1845,7 +1845,7 @@ theorem slice_product_reduces_to_conditional :
       obtain rfl := fiber_eq_box_of_maximizer (ω := fun i ↦ c (x (.inl v₀) i)) h₂ (fun i ↦ by rw [e₂]) hc₂
       exact hc₁.descent_eq_of_subspace_eq hc₂
   · intro x hx
-    have hk : ∀ m, #(evaluationFiber (fun i ↦ c (x (.inl v₀) i)) m) = k m :=
+    have hk :=
       congrFun (type_slice_ne_zero_imp (left_ne_zero_of_mul hx)).1
     choose η hη using fun p : Σ m, (Y m).V ↦ exists_option_fiber_packing (hk p.1) (x (.inr p))
     let x' : ∀ v, Fin n → (a.attachConditionalTensor v₀ c Y).X v := fun
@@ -2235,16 +2235,16 @@ theorem exp_conditional_le_reweighted_mul {M : Type} [Fintype M] (a : WeightedTe
     fun p : Σ m, (Y m).V ↦ (Y p.1).y p.2) ha
   exact ⟨IsGridStep.target_ne_zero hs h1, (conditional_channel_le_reweighted_copy F v₀ (c v₀) ha hY).trans (IsGridStep.channel_representative_le F hs h1)⟩
 
-open Real in
+open Real Set in
 /-- The exponential channel value of interpolated places and weights is bounded by the weighted geometric mean of the endpoint values. -/
 theorem exp_channel_log_convex (a : WeightedTensor) (y y' : a.V → EuclideanPlane) (w w' : ∀ v, a.X v → ℝ) (c c' : ℝ) {θ : ℝ}
-    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (hG : 0 < G) :
+    (hθ : θ ∈ Icc (0 : ℝ) 1) (hG : 0 < G) :
     (a.replacePlacesAndWeights ((1 - θ) • y + θ • y') ((1 - θ) • w + θ • w') ((1 - θ) * c + θ * c')).ex F G ≤
       (a.replacePlacesAndWeights y w c).ex F G ^ (1 - θ) * (a.replacePlacesAndWeights y' w' c').ex F G ^ θ := by
   by_cases ha : a.T = 0
   · simp only [show ∀ y w c, (a.replacePlacesAndWeights y w c).ex F G = 0 from fun _ _ _ ↦ exp_channel_zero_of_tensor_zero F G ha]
     positivity
-  have statusFlagWeight := (convexOn_weighted_flat_val F ha).2 (Set.mem_univ (y, w)) (Set.mem_univ (y', w'))
+  have statusFlagWeight := (convexOn_weighted_flat_val F ha).2 (mem_univ (y, w)) (mem_univ (y', w'))
     (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)
   simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul] at statusFlagWeight
   have E : ∀ y w c, (a.replacePlacesAndWeights y w c).ex F G = exp (((fixedIndexValuation F.toTensorValuation y).weightedTensorValue a.T w + c) / G) :=
@@ -2419,7 +2419,7 @@ theorem WeightedTensor.exp_channel_eq_of_mutual_reduction (F : Flat) (G : ℝ) {
   · simp [ex, h0, by_contra fun hb ↦ h'.target_ne_zero hb h0]
   · simp [ex, h0, h.target_ne_zero h0, le_antisymm (h.channel_representative_le F h0) (h'.channel_representative_le F (h.target_ne_zero h0))]
 
-open Relation in
+open Relation Function in
 /-- For a finite index type, coordinatewise finite reductions give a finite sequence of simultaneous reductions when each relation is reflexive. -/
 theorem refl_trans_gen_pi_of_finite {P : Type} [Finite P] {α : P → Type 1} {r : ∀ p, α p → α p → Prop}
     (hr : ∀ p a, r p a a) {a b : ∀ p, α p} (h : ∀ p, ReflTransGen (r p) (a p) (b p)) :
@@ -2434,11 +2434,11 @@ theorem refl_trans_gen_pi_of_finite {P : Type} [Finite P] {α : P → Type 1} {r
   | @insert p s hp ih =>
     rw [piecewise_insert]
     refine ih.trans ?_
-    have := (h p).lift (Function.update (s.piecewise b a) p) (p := fun a b : ∀ p, α p ↦ ∀ p, r p (a p) (b p)) fun x y hxy q ↦ by
+    have := (h p).lift (update (s.piecewise b a) p) (p := fun a b : ∀ p, α p ↦ ∀ p, r p (a p) (b p)) fun x y hxy q ↦ by
       by_cases hq : q = p
       · subst hq; simpa using hxy
-      · simpa [Function.update_of_ne hq] using hr q _
-    rwa [← piecewise_eq_of_notMem s b a hp, Function.onFun, Function.update_eq_self] at this
+      · simpa [update_of_ne hq] using hr q _
+    rwa [← piecewise_eq_of_notMem s b a hp, onFun, update_eq_self] at this
 
 end Shukta.TensorValuations
 namespace Shukta.TensorValuations.HeckeAnalyticTransfer
@@ -2747,8 +2747,7 @@ private theorem padded_branch_kernel_factor_local : IsLocalAtSite (unitPaddedPro
 
 private theorem padded_factor_on_other_branch {j : ι} (hj : i ≠ j) (hz : z = 0 ∨ ∃ l, (a' i).d l = z)
     (x) (y') :
-    paddedBranchKernelFactor a a' i B z x (pairCopyEmbed a' j y') = fiberField (IsPaddedBranchAbsentAt a i z x) := by
-  exact if_neg fun ⟨h0, h1⟩ ↦ hz.elim (fun hz ↦ hj (h0 hz).symm) fun ⟨l, hl⟩ ↦ h1 l hl (pair_copy_embed_other_branch y' hj l)
+    paddedBranchKernelFactor a a' i B z x (pairCopyEmbed a' j y') = fiberField (IsPaddedBranchAbsentAt a i z x) := if_neg fun ⟨h0, h1⟩ ↦ hz.elim (fun hz ↦ hj (h0 hz).symm) fun ⟨l, hl⟩ ↦ h1 l hl (pair_copy_embed_other_branch y' hj l)
 
 private theorem padded_present (y' : ∀ l, (a' i).X l) : IsPaddedBranchPresentAt a' i z (pairCopyEmbed a' i y') :=
   ⟨fun _ ↦ rfl, fun l _ ↦ (pair_copy_embed_same_branch y' l).trans_ne (Option.some_ne_none _)⟩
@@ -2777,9 +2776,9 @@ theorem padded_product_local_reduction {a a' : ι → HeckeAnalyticTransfer A} (
   · rintro (_ | ⟨i, l⟩)
     exacts [.inl rfl, (ho i l).imp id fun ⟨l', h'⟩ ↦ ⟨some ⟨i, l'⟩, h'⟩]
   let Z i := insert 0 (univ.image (a' i).d)
-  have integerNodeProjectiveConv : ∀ i l, (a i).d l ∈ Z i := fun i l => by simpa [Z] using ho i l
+  have integerNodeProjectiveConv : ∀ i l, (a i).d l ∈ Z i := fun i l ↦ by simpa [Z] using ho i l
   choose B hB hExpansionFormula using fun i => exists_local_kernel_finset_prod (hK i) (Z i) (mem_insert_self 0 _) (integerNodeProjectiveConv i)
-    fun l => by simp [Z]
+    fun l ↦ by simp [Z]
   let L (x : ∀ o, (unitPaddedProduct a).X o) (x' : ∀ o, (unitPaddedProduct a').X o) :=
     fiberField (x none = x' none) * ∏ i, ∏ z ∈ Z i, paddedBranchKernelFactor a a' i (B i z) z x x'
   have hE : ∀ i y y', L (pairCopyEmbed a i y) (pairCopyEmbed a' i y') = K i y y' := fun i y y' => by

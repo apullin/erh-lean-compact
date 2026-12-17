@@ -1391,7 +1391,7 @@ universe u
 namespace IndexedPartitionFiltration
 variable {I I' : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex} (k : ℕ)
 theorem bitSupport_disjoint_of_disjoint (h : Disjoint I I') : Disjoint (RichIndex.bitSupport k I) (RichIndex.bitSupport k I') :=
-  Finset.disjoint_left.2 fun b hb hb' ↦ by
+  Finset.disjoint_left.2 fun _ hb hb' ↦ by
     obtain ⟨n, hn, j, -, rfl⟩ := mem_bitSupport_iff.1 hb
     obtain ⟨n', hn', j', -, e⟩ := mem_bitSupport_iff.1 hb'
     exact Finset.disjoint_left.1 h hn ((bitCoord_injective e).1 ▸ hn')
@@ -1405,18 +1405,41 @@ end IndexedPartitionFiltration
 namespace SubspaceTerm
 variable {R : Type} [CommRing R] {A ι κ : Type} [Fintype ι] [Fintype κ]
 
-theorem exists_term_finset_inf {J : Type} (s : Finset J) (w : J → SubspaceTerm R A ι) :
-    ∃ w' : SubspaceTerm R A ι, ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), w'.eval U = s.inf fun j ↦ (w j).eval U := by
-  induction s using Finset.cons_induction with
-  | empty => exact ⟨.comap 0 (.bot ι), fun M U ↦ by simp [eval]⟩
-  | cons j s hj ih => exact ⟨.inf (w j) ih.choose, fun M U ↦ by simp [eval, ih.choose_spec]⟩
+private theorem exists_supported_eval {M : SubspaceSystem.{u} R} (U : A → M.Sub Unit)
+    {p : A → Prop} {S : M.Sub ι} (hS : SubspaceSystem.IsGeneratedSubspace (U '' {a | p a}) ι S) :
+    ∃ w : SubspaceTerm R A ι, w.eval U = S ∧
+      ∀ {J : Type*} {l : Filter J} {M' : J → SubspaceSystem.{u} R}
+        {𝒰 : ∀ j ι [Fintype ι], Set ((M' j).Sub ι)}
+        (c : ∀ j, SubspaceSystem.ClosedSubspaceSystem (𝒰 j)) (V : ∀ j, A → (M' j).Sub Unit),
+        (∀ a, p a → ∀ᶠ j in l, V j a ∈ 𝒰 j Unit) → ∀ᶠ j in l, w.eval (V j) ∈ 𝒰 j ι := by
+  induction hS
+  case gen h =>
+    obtain ⟨a, ha, rfl⟩ := h
+    exact ⟨.gen a, rfl, fun _ _ e ↦ e a ha⟩
+  case bot ι _ => exact ⟨.bot ι, rfl, fun c _ _ ↦ .of_forall fun j ↦ (c j).bot ι⟩
+  case' inf _ _ h h' | sup _ _ h h' =>
+    rcases And.intro h h' with ⟨⟨w, rfl, e⟩, v, rfl, f⟩
+    first | refine ⟨.inf w v, rfl, ?_⟩ | refine ⟨.sup w v, rfl, ?_⟩
+    intro J l M' 𝒰 c V h
+    exact ((e c V h).and (f c V h)).mono fun j hj ↦ by first | exact (c j).inf _ hj.1 _ hj.2 | exact (c j).sup _ hj.1 _ hj.2
+  case' map t _ _ h | comap t _ _ h =>
+    rcases h with ⟨w, rfl, e⟩
+    first | refine ⟨.map t w, rfl, ?_⟩ | refine ⟨.comap t w, rfl, ?_⟩
+    intro J l M' 𝒰 c V h
+    exact (e c V h).mono fun j hj ↦ by first | exact (c j).map t _ hj | exact (c j).comap t _ hj
 
 theorem exists_term_repeat_subspace (w : SubspaceTerm R A ι) (κ : Type) [Fintype κ] : ∃ w' : SubspaceTerm R A (ι × κ),
     ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), w'.eval U = SubspaceSystem.Sub.indexedSubspaceProduct fun _ : κ ↦ w.eval U := by
-  obtain ⟨v, statusFlagWeight⟩ :=
-    exists_term_finset_inf Finset.univ fun j : κ ↦ comap (reindexMatrix R fun i : ι ↦ (i, j)) w
-  exact ⟨v, fun M U ↦ by rw [statusFlagWeight, SubspaceSystem.Sub.indexed_product_eq_inf_pullbacks]
-                         rfl⟩
+  let q (j : κ) := comap (reindexMatrix R fun i : ι ↦ (i,j)) w
+  have h (s : Finset κ) : ∃ v : SubspaceTerm R A (ι × κ), ∀ (M : SubspaceSystem.{u} R)
+      (U : A → M.Sub Unit), v.eval U = s.inf fun j ↦ (q j).eval U := by
+    induction s using Finset.cons_induction with
+    | empty => exact ⟨.comap (0 : Matrix Unit (ι × κ) R) (.bot Unit), fun _ _ ↦ by simp [eval]⟩
+    | cons j s hj ih =>
+      obtain ⟨v, hv⟩ := ih
+      exact ⟨.inf (q j) v, fun M U ↦ by simp [eval, hv]⟩
+  obtain ⟨v, hv⟩ := h Finset.univ
+  exact ⟨v, fun M U ↦ by rw [hv, SubspaceSystem.Sub.indexed_product_eq_inf_pullbacks]; rfl⟩
 
 theorem exists_term_tensor_subspace (w : SubspaceTerm R A ι) (w' : SubspaceTerm R A κ) : ∃ v : SubspaceTerm R A (ι × κ),
     ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), v.eval U = (w.eval U).subspaceTensorBox (w'.eval U) := by
@@ -1434,25 +1457,14 @@ theorem exists_term_of_generated_subspace {M : RankedSubspaceSystem.{u} K} {F : 
     (hS : SubspaceSystem.IsGeneratedSubspace (supportedStepSet Q F A) ι S) : ∃ w : SubspaceTerm K ({x // Q x} × ℝ) ι, w.eval (indexedStepFamily Q F) = S ∧
       ∀ (M' : RankedSubspaceSystem.{u} K) (F' : IndexedPartitionFiltration N → M'.F) (𝒰 : Set (M'.Sub Unit)),
         (∀ x a, Q x → x.IsSupportedFiltration A → (F' x).step a ∈ 𝒰) → SubspaceSystem.IsGeneratedSubspace 𝒰 ι (w.eval (indexedStepFamily Q F')) := by
-  induction hS with
-  | gen hU =>
-    obtain ⟨x, a, hx, hA, rfl⟩ := hU
-    exact ⟨.gen (⟨x, hx⟩, a), rfl, fun _ _ _ h ↦ .gen (h x a hx hA)⟩
-  | bot ι => exact ⟨.bot ι, rfl, fun _ _ _ _ ↦ .bot ι⟩
-  | inf _ _ ih ih' =>
-    obtain ⟨w, rfl, hw⟩ := ih
-    obtain ⟨w', rfl, hw'⟩ := ih'
-    exact ⟨.inf w w', rfl, fun M' F' 𝒰 h ↦ (hw M' F' 𝒰 h).inf (hw' M' F' 𝒰 h)⟩
-  | sup _ _ ih ih' =>
-    obtain ⟨w, rfl, hw⟩ := ih
-    obtain ⟨w', rfl, hw'⟩ := ih'
-    exact ⟨.sup w w', rfl, fun M' F' 𝒰 h ↦ (hw M' F' 𝒰 h).sup (hw' M' F' 𝒰 h)⟩
-  | map t _ ih =>
-    obtain ⟨w, rfl, hw⟩ := ih
-    exact ⟨.map t w, rfl, fun M' F' 𝒰 h ↦ (hw M' F' 𝒰 h).map t⟩
-  | comap t _ ih =>
-    obtain ⟨w, rfl, hw⟩ := ih
-    exact ⟨.comap t w, rfl, fun M' F' 𝒰 h ↦ (hw M' F' 𝒰 h).comap t⟩
+  obtain ⟨w, hw, he⟩ := SubspaceTerm.exists_supported_eval (indexedStepFamily Q F)
+    (p := fun a ↦ a.1.1.IsSupportedFiltration A) (hS.mono (by
+      rintro _ ⟨x, a, hx, hA, rfl⟩
+      exact .gen ⟨(⟨x, hx⟩, a), hA, rfl⟩))
+  refine ⟨w, hw, fun M' F' 𝒰 h ↦ eventually_pure.1 ?_⟩
+  exact he (l := pure ()) (fun _ ↦ SubspaceSystem.isClosedFamily_generatedSubspaces 𝒰)
+    (fun _ ↦ indexedStepFamily Q F')
+    (fun ⟨⟨x, hx⟩, a⟩ hA ↦ .of_forall fun _ ↦ .gen (h x a hx hA))
 
 end Shukta
 end
@@ -1466,18 +1478,20 @@ variable {I : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex}
 
 theorem pull_zero_eq_zero (k : ℕ) : (inducedConstruction : IndexedPartitionFiltration RichIndex).pull k = inducedConstruction := by
   funext t
-  simp [pull, inducedConstruction, F]
-  aesop
+  by_cases h : t ≤ 0 <;> simp [IndexedPartitionFiltration.pull, inducedConstruction, F, h, Setoid.ext_iff]
 
 theorem pull_is_chain (hx : x.ShiftedLatticeFiltration) (k : ℕ) : (x.pull k).ShiftedLatticeFiltration :=
   (pull_chain_and_supp k hx.1.choose_spec).1
 
+private theorem sqrt_chain_inner {N : Type} [AlphabetFamily N] [DecidableEq N]
+    {I : Finset N} {x : IndexedPartitionFiltration N} (hx : x.IsSupportedFiltration I) :
+    √(filtrationInnerProd I x x) = x.norm :=
+  hx.norm_sq_eq_innerProd ▸ Real.sqrt_sq (filtration_norm_nonneg x)
+
 theorem tendsto_pull_norm (hx : x.ShiftedLatticeFiltration) : Tendsto (fun k ↦ (x.pull k).norm) atTop (𝓝 x.norm) := by
   obtain ⟨I, hI⟩ := hx.1
-  have lim := (tendsto_chain_inner_pull hx hx hI hI).sqrt
-  rw [← hI.norm_sq_eq_innerProd, Real.sqrt_sq (filtration_norm_nonneg x)] at lim
-  refine lim.congr fun k ↦ ?_
-  rw [← (pull_chain_and_supp k hI).2.norm_sq_eq_innerProd, Real.sqrt_sq (filtration_norm_nonneg _)]
+  simpa only [sqrt_chain_inner hI, fun k ↦ sqrt_chain_inner (pull_chain_and_supp k hI).2] using
+    (tendsto_chain_inner_pull hx hx hI hI).sqrt
 
 variable (m : GaussianModel BinaryIndex)
 
@@ -1500,41 +1514,12 @@ theorem tendsto_realization_pull_limit (hx : x.ShiftedLatticeFiltration) : Tends
   linarith
 
 
-/-- Normalize a tail of the pullbacks to a common Gaussian law before taking the limit. -/
-theorem limit_atomless (hx : x.ShiftedLatticeFiltration) (ne : x ≠ inducedConstruction) (b : ℝ) :
-    (limitFiltration m x).slopeMeasure {b} = 0 := by
-  have hd := (filtration_norm_nonneg x).lt_of_ne' (mt hx.1.norm_eq_zero_iff_eq_zeroFiltration.mp ne)
-  obtain ⟨n, hn⟩ := eventually_atTop.1 ((tendsto_pull_norm hx).eventually (lt_mem_nhds hd))
-  let u := fun k : ℕ ↦ x.pull (k + n)
-  have hu (k) : 0 < (u k).norm := hn _ le_add_self
-  have hd' k := div_pos hd (hu k)
-  let d (k) : ℝ≥0 := ⟨_, (hd' k).le⟩
-  let y k := (u k).scaleFiltration (d k)
-  have hy k : (y k).ShiftedLatticeFiltration := isAdmissibleClass_nonnegSupport.scale (pull_is_chain hx _) (hd' k)
-  have ey k : (y k).norm = x.norm :=
-    ((pull_is_chain hx _).1.norm_scale_eq_mul (hd' k)).trans (div_mul_cancel₀ _ (hu k).ne')
-  have t := tendsto_add_atTop_nat n
-  have td : Tendsto d atTop (𝓝 1) := by
-    rw [← NNReal.tendsto_coe]
-    simpa [div_self hd.ne'] using! tendsto_const_nhds.div ((tendsto_pull_norm hx).comp t) hd.ne' (a := x.norm)
-  have rank k a :=
-    (m.rep.realization_step_rank_eq_gaussian isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem (hy k) a).trans (by rw [ey])
-  rw [ValuedFiltration.law_eq_of_tendsto_step_rank_eq (by
-    have l := (continuous_cone_smul.tendsto _).comp (td.prodMk_nhds ((tendsto_realization_pull_limit m hx).comp t))
-    rw [one_smul] at l
-    exact l.congr fun k ↦ (m.rep.realization_scale_eq_smul isAdmissibleClass_nonnegSupport
-      m.gaussianModel_isGaussianDegreeSystem (pull_is_chain hx _) (ne_of_gt (show 0 < d k from hd' k))).symm) (tendsto_const_nhds (x := m.F (y 0))) fun k a ↦
-    (rank k a).trans (rank 0 a).symm]
-  exact m.rep.realization_measure_singleton_zero isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem (hy 0)
-    (fun e ↦ hd.ne' (by rw [← ey 0, e, norm_zeroFiltration_eq_zero])) b
-
 structure HasNearbyRationalFiltration (y : ℕ → IndexedPartitionFiltration BinaryIndex) (x : IndexedPartitionFiltration RichIndex) : Prop where
   chain : x.ShiftedLatticeFiltration
   tendsto : Tendsto (fun k ↦ m.F (y k)) atTop (𝓝 (limitFiltration m x))
   zero : x = inducedConstruction → ∀ k, y k = inducedConstruction
 
-theorem hasNearbyRationalFiltration_pull (hx : x.ShiftedLatticeFiltration) : HasNearbyRationalFiltration m (fun k ↦ x.pull k) x :=
-  ⟨hx, tendsto_realization_pull_limit m hx, fun h k ↦ by rw [h, pull_zero_eq_zero]⟩
+theorem hasNearbyRationalFiltration_pull (hx : x.ShiftedLatticeFiltration) : HasNearbyRationalFiltration m (fun k ↦ x.pull k) x := ⟨hx, tendsto_realization_pull_limit m hx, fun e ↦ e.symm ▸ pull_zero_eq_zero⟩
 
 section
 variable {A : Type} {x : A → IndexedPartitionFiltration RichIndex} {y : A → ℕ → IndexedPartitionFiltration BinaryIndex}
@@ -1549,18 +1534,53 @@ theorem degree_limit {ρ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype A]
     (h i).tendsto.dist (tendsto_const_nhds (x := limitFiltration m (x i)))
 
 open RankedSubspaceSystem SubspaceSystem.Sub in
-theorem span_limit (h : ∀ i, HasNearbyRationalFiltration m (y i) (x i)) (z : A) (hz : x z = inducedConstruction)
+theorem span_limit (h : ∀ i, HasNearbyRationalFiltration m (y i) (x i)) 
     {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℚ) (a : κ → Option (A × ℝ)) :
     Tendsto (fun k ↦ subspaceRank (M := m.M) (matrixSupSubspace v fun i ↦
       (a i).elim ⊤ (filtrationStepFamily fun j ↦ m.F (y j k)))) atTop
       (𝓝 (subspaceRank (M := m.M) (matrixSupSubspace v fun i ↦
-        (a i).elim ⊤ (filtrationStepFamily fun j ↦ limitFiltration m (x j))))) :=
-  GaussianExcessLaw.tendsto_rat_matrix_rank_of_int_degree atTop (fun _ ↦ m.M) (fun _ ↦ m.mass)
-    (fun k j ↦ m.F (y j k)) m.M m.mass (fun j ↦ limitFiltration m (x j)) (fun j ↦ x j = inducedConstruction)
-    (a₀ := z) hz (fun k j hj ↦ by rw [(h j).zero hj, m.rep.zero])
-    (fun j hj ↦ by simp [hj, limitFiltration, pull_zero_eq_zero, tendsto_const_nhds.limUnder_eq, m.rep.zero])
-    (fun j ↦ limit_atomless m (h j).chain)
-    (fun v a β hv ↦ degree_limit m v hv (fun i ↦ h (a i)) β) v a
+        (a i).elim ⊤ (filtrationStepFamily fun j ↦ limitFiltration m (x j))))) := by
+  let X : Option A → _ := fun i ↦ i.elim inducedConstruction x
+  let Y : Option A → ℕ → _ := fun i k ↦ i.elim (inducedConstruction.pull k) (fun i ↦ y i k)
+  have H : ∀ i, HasNearbyRationalFiltration m (Y i) (X i) :=
+    fun i ↦ i.rec (hasNearbyRationalFiltration_pull m isAdmissibleClass_nonnegSupport.zero) h
+  have e (f : A → m.M.F) : filtrationStepFamily f = fun p ↦ (f p.1).step p.2 := funext fun ⟨_, _⟩ ↦ rfl
+  simpa [X, Y, Option.elim_map, Function.comp_def, filtrationStepFamily, e] using
+    GaussianExcessLaw.tendsto_rat_matrix_rank_of_int_degree atTop (fun _ ↦ m.M) (fun _ ↦ m.mass)
+      (fun k j ↦ m.F (Y j k)) m.M m.mass (fun j ↦ limitFiltration m (X j)) (fun j ↦ X j = inducedConstruction)
+      (a₀ := none) rfl (fun k j hj ↦ by rw [(H j).zero hj, m.rep.zero])
+      (fun j hj ↦ by simp [hj, limitFiltration, pull_zero_eq_zero, tendsto_const_nhds.limUnder_eq, m.rep.zero])
+      (fun j ne b ↦ by
+        let x := X j
+        have hx : x.ShiftedLatticeFiltration := (H j).chain
+        have G := m.gaussianModel_isGaussianDegreeSystem
+        have Q := isAdmissibleClass_nonnegSupport (N := BinaryIndex)
+        have hd := (filtration_norm_nonneg x).lt_of_ne' (mt hx.1.norm_eq_zero_iff_eq_zeroFiltration.mp ne)
+        obtain ⟨n, hn⟩ := eventually_atTop.1 ((tendsto_pull_norm hx).eventually (lt_mem_nhds hd))
+        let u := fun k : ℕ ↦ x.pull (k + n)
+        have hu (k) : 0 < (u k).norm := hn _ le_add_self
+        have hd' k := div_pos hd (hu k)
+        let d k : ℝ≥0 := ⟨_, (hd' k).le⟩
+        let y k := (u k).scaleFiltration (d k)
+        have chain k : (u k).ShiftedLatticeFiltration := pull_is_chain hx _
+        have hy k : (y k).ShiftedLatticeFiltration := Q.scale (chain k) (hd' k)
+        have ey k : (y k).norm = x.norm :=
+          ((chain k).1.norm_scale_eq_mul (hd' k)).trans (div_mul_cancel₀ _ (hu k).ne')
+        have t := tendsto_add_atTop_nat n
+        have td : Tendsto d atTop (𝓝 1) := by
+          rw [← NNReal.tendsto_coe]
+          simpa [div_self hd.ne'] using! tendsto_const_nhds.div ((tendsto_pull_norm hx).comp t) hd.ne' (a := x.norm)
+        have rank k a := ey k ▸ m.rep.realization_step_rank_eq_gaussian Q G (hy k) a
+        rw [ValuedFiltration.law_eq_of_tendsto_step_rank_eq (by
+          have l := (continuous_cone_smul.tendsto _).comp (td.prodMk_nhds ((tendsto_realization_pull_limit m hx).comp t))
+          rw [one_smul] at l
+          exact l.congr fun k ↦ (m.rep.realization_scale_eq_smul Q G (chain k) (show d k ≠ 0 from ne_of_gt (hd' k))).symm) (tendsto_const_nhds (x := m.F (y 0))) fun k a ↦
+          (rank k a).trans (rank 0 a).symm]
+        exact m.rep.realization_measure_singleton_zero Q G (hy 0)
+          (fun e ↦ hd.ne' (by rw [← ey 0, e, norm_zeroFiltration_eq_zero])) b)
+      (fun v a β hv ↦ degree_limit m v hv (fun i ↦ H (a i)) β) v
+      (fun i ↦ (a i).map fun p ↦ (some p.1, p.2))
+
 end
 
 theorem exists_nearby_binary_renaming {κ : Type} [Finite κ] {x : κ → IndexedPartitionFiltration RichIndex} (hx : ∀ i, (x i).ShiftedLatticeFiltration)
@@ -1582,37 +1602,16 @@ theorem exists_nearby_binary_renaming {κ : Type} [Finite κ] {x : κ → Indexe
     exact lt_of_le_of_lt (hF (RichIndex.bitSupport k (I₀ ∪ I)) _ _ (fun ω ω' hω ↦ (Renaming.renaming_inv hg).2 _ _ (cyl_le_comap_approx subset_rfl hω))
       (fun ω ω' hω ↦ cyl_le_comap_approx subset_rfl ((Renaming.renaming_inv (hh k)).2 _ _ hω)) ((le_abs_self _).trans (by simpa using (hK k hk).le)))
       (half_lt_self hε)
-  simp [(hx i).1.norm_eq_zero_iff_eq_zeroFiltration.1 (by
-  rw [← (hx i).1.norm_move_eq ⟨I₀, hI₀⟩, e, norm_zeroFiltration_eq_zero]), pull_zero_eq_zero, zeroFiltration_move_eq]
-
-theorem tendsto_int_matrix_rank_of_nearby {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℤ)
-    {x : κ → IndexedPartitionFiltration RichIndex}
-    {y : κ → ℕ → IndexedPartitionFiltration BinaryIndex} (h : ∀ i, HasNearbyRationalFiltration m (y i) (x i)) (a : κ → ℝ) :
-    Tendsto (fun k ↦ RankedSubspaceSystem.subspaceRank (matrixSpanSubspace v fun i ↦ (m.F (y i k)).step (a i))) atTop
-      (𝓝 (RankedSubspaceSystem.subspaceRank (matrixSpanSubspace v fun i ↦ (limitFiltration m (x i)).step (a i)))) := by
-  let X (i : Option κ) := i.elim inducedConstruction x
-  let Y (i : Option κ) (k : ℕ) := i.elim (inducedConstruction.pull k) (fun i ↦ y i k)
-  have H : ∀ i, HasNearbyRationalFiltration m (Y i) (X i) := by
-    rintro (_ | i)
-    exacts [hasNearbyRationalFiltration_pull m isAdmissibleClass_nonnegSupport.zero, h i]
-  simp [matrixSpanSubspace_eq_matrixSup]
-  exact span_limit m H none rfl (castIntMatrix ℚ v) fun i ↦ some (some i, a i)
+  have z := congrArg (move g⁻¹) e
+  rw [← move_mul, inv_mul_cancel, move_one_eq_self, zeroFiltration_move_eq] at z
+  simp [z, pull_zero_eq_zero, zeroFiltration_move_eq]
 
 theorem tendsto_term_eval_rank {ι : Type} [Fintype ι] (w : SubspaceTerm ℚ ({x : IndexedPartitionFiltration RichIndex // x.ShiftedLatticeFiltration} × ℝ) ι) :
     Tendsto (fun k ↦ RankedSubspaceSystem.subspaceRank (M := m.M)
         (w.eval (indexedStepFamily IndexedPartitionFiltration.ShiftedLatticeFiltration fun x ↦ m.F (x.pull k)))) atTop
       (𝓝 (RankedSubspaceSystem.subspaceRank (M := m.M) (w.eval (indexedStepFamily IndexedPartitionFiltration.ShiftedLatticeFiltration (limitFiltration m))))) := SubspaceTerm.tendsto_subspaceTerm_rank atTop (fun _ ↦ m.M) _ m.M _
     (fun v a ↦ span_limit m (fun i : {x : IndexedPartitionFiltration RichIndex // x.ShiftedLatticeFiltration} ↦
-      hasNearbyRationalFiltration_pull m i.2) ⟨_, isAdmissibleClass_nonnegSupport.zero⟩ rfl v a) w
-
-theorem chain_inner_gram_schmidt_identities {N} [AlphabetFamily N] [DecidableEq N] {I : Finset N} {x x' : IndexedPartitionFiltration N}
-    (hc : IsChainCompatible I x x') : x.norm ^ 2 = filtrationInnerProd I x x ∧ x.norm * (filtrationInnerProd I x x' / x.norm) =
-        filtrationInnerProd I x x' ∧
-      (filtrationInnerProd I x x' / x.norm) ^ 2 + √(filtrationInnerProd I x' x' - (filtrationInnerProd I x x' / x.norm) ^ 2) ^ 2 =
-          filtrationInnerProd I x' x' := by
-  have hA := hc.1.norm_sq_eq_innerProd
-  rw [← Real.sqrt_sq (filtration_norm_nonneg x), hA]
-  exact cholesky_pair_params (hA ▸ sq_nonneg _) ((hc.2.1.norm_sq_eq_innerProd) ▸ sq_nonneg _) (filtrationInnerProd_cauchy_schwarz hc.1 hc.2.1)
+      hasNearbyRationalFiltration_pull m i.2) v a) w
 
 end Shukta.GaussianLawContinuity
 end
@@ -1639,12 +1638,6 @@ theorem push_indicator (k : A) (s : FiltrationMatrixInput N ρ κ) (u : Matrix �
     pushInput p k I (s.initialIndicatorProfile u t) = (pushInput p k I s).initialIndicatorProfile u (pushInput p k I t) :=
   congrArg (FiltrationMatrixInput.mk _ · _) (funext fun i ↦ by aesop)
 
-theorem initialIndicatorProfile_supp {s : FiltrationMatrixInput N ρ κ} {s' : FiltrationMatrixInput N ρ' κ'} (h : s.IsFinitelySupportedSubspace I) (h' : s'.IsFinitelySupportedSubspace I)
-    u :
-    (s.initialIndicatorProfile u s').IsFinitelySupportedSubspace I := by
-  rintro (i | i)
-  exacts [h i, h' i]
-
 structure InputLimit (l : Filter A) (Q : IndexedPartitionFiltration N → Prop)
     (p : A → Finset N → IndexedPartitionFiltration N → IndexedPartitionFiltration M)
     (f : FiltrationFunctional M) (g : FiltrationFunctional N) : Prop where
@@ -1652,10 +1645,11 @@ structure InputLimit (l : Filter A) (Q : IndexedPartitionFiltration N → Prop)
     s.IsAdmissibleInput Q → s.IsFinitelySupportedSubspace I → Tendsto (fun k ↦ f (pushInput p k I s)) l (𝓝 (g s))
 
 def PreservesInputs (l : Filter A) (Q : IndexedPartitionFiltration N → Prop)
-    (p : A → Finset N → IndexedPartitionFiltration N → IndexedPartitionFiltration M) :=
+    (p : A → Finset N → IndexedPartitionFiltration N → IndexedPartitionFiltration M)
+    (Q' : IndexedPartitionFiltration M → Prop := IndexedPartitionFiltration.ShiftedLatticeFiltration) :=
   ∀ {ρ κ : Type} [DecidableEq ρ] [Fintype κ] {s : FiltrationMatrixInput N ρ κ} {I},
     s.IsAdmissibleInput Q → s.IsFinitelySupportedSubspace I →
-      ∀ᶠ k in l, (pushInput p k I s).IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration
+      ∀ᶠ k in l, (pushInput p k I s).IsAdmissibleInput Q'
 
 variable [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
   {s : FiltrationMatrixInput N ρ κ} {s' : FiltrationMatrixInput N ρ' κ'}
@@ -1673,79 +1667,89 @@ theorem common_support (hs : s.IsAdmissibleInput Q) (ht : s'.IsAdmissibleInput Q
 variable [l.NeBot]
 include lim ok
 
-theorem InputLimit.uniform (hf : UniformDegreeEstimates IndexedPartitionFiltration.ShiftedLatticeFiltration f)
+omit ok in
+private theorem InputLimit.convex {Q' : IndexedPartitionFiltration M → Prop} (holds : PreservesInputs l Q p Q')
+    {Δ} (hf : IsGaussianDegreeSystem Q' f Δ) (hs : s.IsAdmissibleInput Q) :
+    ConvexOn ℝ Set.univ fun β ↦ g (s.withShifts β) := by
+  obtain ⟨I, on⟩ := input_support hQ hs
+  have t β := lim.tendsto (s := s.withShifts β) hs on
+  exact ⟨convex_univ, fun β _ β' _ a b ha hb hab ↦
+    le_of_tendsto_of_tendsto (t _) (((t β).const_mul a).add ((t β').const_mul b))
+      ((holds hs on).mono fun k h ↦ (hf.convex (pushInput p k I s) h).2 trivial trivial ha hb hab)⟩
+
+omit ok in
+theorem InputLimit.uniform {Q' : IndexedPartitionFiltration M → Prop} (holds : PreservesInputs l Q p Q') (hf : UniformDegreeEstimates Q' f)
     (mv : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ)
       (r : Equiv.Perm (ConfigSpace N)), s.IsAdmissibleInput Q → IsFiniteRenaming r → g (s.mapFiltrations (move r)) = g s)
     (ctx : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ) (I J : Finset N)
       (x : IndexedPartitionFiltration N), s.IsAdmissibleInput Q → s.IsFinitelySupportedSubspace I → Q x →
-      x.IsSupportedFiltration J → Disjoint I J → g (s.mapFiltrations fun y ↦ y.add x) = g s) :
+      x.IsSupportedFiltration J → Disjoint I J →
+      ∀ᶠ k in l, f (pushInput p k (I ∪ J) (s.mapFiltrations fun y ↦ y.add x)) = f (pushInput p k I s)) :
     UniformDegreeEstimates Q g := by
   refine ⟨fun s t hs ht ↦ ?_, fun x β hx ↦ ?_, fun s t u v q hs ht hu hv e hq ↦ ?_,
-    fun s u t hs ht hb ↦ ?_, mv, ctx, fun s c hs ↦ ?_⟩
+    fun s u t hs ht hb ↦ ?_, mv, ?_, fun s c hs ↦ ?_⟩
   · obtain ⟨I, a, b⟩ := common_support hQ hs ht
-    refine tendsto_nhds_unique_of_eventuallyEq (lim.tendsto (hs.joinVal ht) (initialIndicatorProfile_supp a b 0))
+    refine tendsto_nhds_unique_of_eventuallyEq (lim.tendsto (hs.joinVal ht) (Sum.rec a b))
       ((lim.tendsto hs a).add (lim.tendsto ht b)) ?_
-    filter_upwards [ok hs a, ok ht b] with k h h'
+    filter_upwards [holds hs a, holds ht b] with k h h'
     rw [FiltrationMatrixInput.joinVal, push_indicator]
     exact hf.add _ _ h h'
   · have hs := FiltrationMatrixInput.diag_input_valid hx β
     obtain ⟨I, a⟩ := input_support hQ hs
     exact tendsto_nhds_unique_of_eventuallyEq (lim.tendsto hs a) tendsto_const_nhds
-      ((ok hs a).mono fun k h ↦ hf.diag _ β h.1)
+      ((holds hs a).mono fun k h ↦ hf.diag _ β h.1)
   · obtain ⟨I, a, b⟩ := common_support hQ hs ht
     refine le_of_tendsto_of_tendsto (lim.tendsto ht b) (lim.tendsto hs a) ?_
-    filter_upwards [ok hs a, ok ht b] with k h h'
+    filter_upwards [holds hs a, holds ht b] with k h h'
     exact hf.mono _ _ u v q h h' hu hv e fun i j hij ↦
       ⟨congrArg (p k I) (hq i j hij).1, (hq i j hij).2⟩
   · obtain ⟨I, a, b⟩ := common_support hQ hs ht
-    have c := initialIndicatorProfile_supp a b u
-    refine le_of_tendsto_of_tendsto (lim.tendsto (hs.joinVal ht) (initialIndicatorProfile_supp a b 0))
-      (lim.tendsto hb c) ?_
-    filter_upwards [ok hs a, ok ht b, ok hb c] with k h h' h''
+    refine le_of_tendsto_of_tendsto (lim.tendsto (hs.joinVal ht) (Sum.rec a b))
+      (lim.tendsto hb (Sum.rec a b)) ?_
+    filter_upwards [holds hs a, holds ht b, holds hb (Sum.rec a b)] with k h h' h''
     simp [FiltrationMatrixInput.joinVal, push_indicator] at h'' ⊢
     exact hf.upperTriangularBound _ u _ h h' h''
+  · intro ρ κ _ _ _ s I J x hs on hx ox hd
+    exact tendsto_nhds_unique_of_eventuallyEq
+      (lim.tendsto ⟨fun i ↦ hQ.add (hs.1 i) hx (on i) ox hd, hs.2⟩ (fun i ↦ (on i).add ox hd))
+      (lim.tendsto hs on) (ctx s I J x hs on hx ox hd)
   · obtain ⟨I, a⟩ := input_support hQ hs
     exact tendsto_nhds_unique_of_eventuallyEq (lim.tendsto (s := s.withShifts fun i ↦ s.β i + c) hs a)
-      ((lim.tendsto hs a).add_const _) ((ok hs a).mono fun _ h ↦ hf.raise _ c h)
+      ((lim.tendsto hs a).add_const _) ((holds hs a).mono fun _ h ↦ hf.raise _ c h)
 
-theorem InputLimit.scaleColAndShift [DecidableEq κ] {i : κ} {q : ℤ} {c : ℝ}
-    (hf : ∀ s : FiltrationMatrixInput M ρ κ, s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration → (s.scaleColAndShift i q c).IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration →
+omit ok in
+theorem InputLimit.scaleColAndShift {Q' : IndexedPartitionFiltration M → Prop} (holds : PreservesInputs l Q p Q') [DecidableEq κ] {i : κ} {q : ℤ} {c : ℝ}
+    (hf : ∀ s : FiltrationMatrixInput M ρ κ, s.IsAdmissibleInput Q' → (s.scaleColAndShift i q c).IsAdmissibleInput Q' →
       f (s.scaleColAndShift i q c) = f s)
     (hs : s.IsAdmissibleInput Q) (hs' : (s.scaleColAndShift i q c).IsAdmissibleInput Q) : g (s.scaleColAndShift i q c) = g s := by
   obtain ⟨I, a⟩ := input_support hQ hs
   refine tendsto_nhds_unique_of_eventuallyEq (lim.tendsto hs' a) (lim.tendsto hs a) ?_
-  filter_upwards [ok hs a, ok hs' a] with k h h'
+  filter_upwards [holds hs a, holds hs' a] with k h h'
   exact hf _ h h'
 
-theorem InputLimit.primeDefectBounds {Δ : ℕ → FiltrationFunctional M} {D : ℕ → FiltrationFunctional N}
-    (h : HasPrimeDefectBounds IndexedPartitionFiltration.ShiftedLatticeFiltration f Δ)
+omit ok in
+theorem InputLimit.primeDefectBounds {Q' : IndexedPartitionFiltration M → Prop}
+    (holds : PreservesInputs l Q p Q') {Δ : ℕ → FiltrationFunctional M} {D : ℕ → FiltrationFunctional N}
+    (h : HasPrimeDefectBounds Q' f Δ)
     (conv : ∀ i : ℕ, i.Prime → InputLimit l Q p (Δ i) (D i))
     (deg : ∀ i : ℕ, i.Prime → UniformDegreeEstimates Q (D i)) : HasPrimeDefectBounds Q g D := by
-  refine ⟨deg, fun j hj _ _ _ _ _ _ s i hs hs' ↦ (conv j hj).scaleColAndShift hQ ok (fun s hs hs' ↦ h.prime j hj s i hs hs') hs hs', fun j hj _ _ _ _ _ s hs ↦ ?_, ?_⟩
+  refine ⟨deg, fun j hj _ _ _ _ _ _ s i hs hs' ↦ (conv j hj).scaleColAndShift hQ holds (fun s hs hs' ↦ h.prime j hj s i hs hs') hs hs', fun j hj _ _ _ _ _ s hs ↦ ?_, ?_⟩
   · obtain ⟨I, a⟩ := input_support hQ hs
     exact le_of_tendsto_of_tendsto ((conv j hj).tendsto hs a) (lim.tendsto hs a)
-      ((ok hs a).mono fun _ u ↦ h.le j hj _ u)
+      ((holds hs a).mono fun _ u ↦ h.le j hj _ u)
   intro ρ κ _ _ _ s hs P hP ε he
   obtain ⟨I, a⟩ := input_support hQ hs
-  obtain ⟨sh, w, sub, hw, bound⟩ := exists_limit_subgradient_forall_eps l s.v s.β
-    (fun k β ↦ f (pushInput p k I (s.withShifts β))) (fun β ↦ g (s.withShifts β))
-    (fun k ↦ ∑ j ∈ P, Real.log j * (f (pushInput p k I s) - Δ j (pushInput p k I s)))
-    (∑ j ∈ P, Real.log j * (g s - D j s)) (fun β ↦ lim.tendsto (s := s.withShifts β) hs a)
-    (tendsto_finsetSum _ fun j hj ↦ ((lim.tendsto hs a).sub ((conv j (hP j hj)).tendsto hs a)).const_mul _)
-    ((ok hs a).mono fun _ u ↦ h.star _ u P hP)
-  bound
+  obtain ⟨sh, w, b, c, d⟩ := exists_limit_subgradient_forall_eps l s.v s.β _ _ _ _
+    (fun β ↦ lim.tendsto (s := s.withShifts β) hs a)
+    (tendsto_finsetSum P fun j hj ↦ ((lim.tendsto hs a).sub ((conv j (hP j hj)).tendsto hs a)).const_mul (Real.log j))
+    ((holds hs a).mono fun _ u ↦ h.star _ u P hP)
+  exact ⟨sh, w, b, c, d.trans (le_add_of_nonneg_right he.le)⟩
 end
 
 namespace GaussianLawContinuity
 open IndexedPartitionFiltration BinaryPartitionApprox
 
 variable {ρ κ ρ' κ' : Type}
-
-/-- Applies the k-bit pullback coordinatewise to the partition inputs of a matrix input. -/
-def pullMatrixInput (k : ℕ) (s : FiltrationMatrixInput RichIndex ρ κ) : FiltrationMatrixInput BinaryIndex ρ κ := ⟨s.v, fun i ↦ (s.x i).pull k, s.β⟩
-
-theorem pullMatrixInput_valid [DecidableEq ρ] {s : FiltrationMatrixInput RichIndex ρ κ} (h : s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration) (k : ℕ) :
-    (pullMatrixInput k s).IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration := ⟨fun i ↦ pull_is_chain (h.1 i) k, h.2⟩
 
 variable [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ'] {m : GaussianModel BinaryIndex}
   {f : FiltrationFunctional BinaryIndex} {f' : FiltrationFunctional RichIndex}
@@ -1765,44 +1769,31 @@ abbrev IsPullbackLimit := InputLimit atTop IndexedPartitionFiltration.ShiftedLat
 
 theorem pull_valid : PreservesInputs atTop IndexedPartitionFiltration.ShiftedLatticeFiltration
     (fun k (_ : Finset RichIndex) ↦ pull k) :=
-  fun hs _ ↦ .of_forall (pullMatrixInput_valid hs)
-
-/-- Pointwise limit of a binary valuation evaluated on k-bit pulled-back matrix inputs. -/
-def pullbackLimitVal (f : FiltrationFunctional BinaryIndex) : FiltrationFunctional RichIndex := fun s ↦ limUnder atTop fun k ↦ f (pullMatrixInput k s)
-
-/-- Any dominated binary valuation converges along k-bit pullbacks to its limit valuation. -/
-theorem isPullbackLimit_of_dominated (hf : IsDominatedLocalValuation IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) f) : IsPullbackLimit f (pullbackLimitVal f) := by
-  refine ⟨fun {ρ κ _ _ _ s _} hs _ ↦ CauchySeq.tendsto_limUnder ?_⟩
-  rw [cauchySeq_iff_tendsto_dist_atTop_0, ← prod_atTop_atTop_eq]
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ dominated_val_dist_le_sum_filt_dist hf hs.2 (fun i ↦ pull_is_chain (hs.1 i) p.1) (fun i ↦ pull_is_chain (hs.1 i) p.2) s.β) ?_
-  simpa using tendsto_finsetSum Finset.univ fun i _ ↦
-    ((tendsto_realization_pull_limit m (hs.1 i)).comp tendsto_fst).dist ((tendsto_realization_pull_limit m (hs.1 i)).comp tendsto_snd)
+  fun hs _ ↦ .of_forall fun k ↦ ⟨fun i ↦ pull_is_chain (hs.1 i) k, hs.2⟩
 
 namespace IsPullbackLimit
 variable (lim : IsPullbackLimit f f') (hf : IsDominatedLocalValuation IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) f)
 include lim hf
 
-theorem move (s : FiltrationMatrixInput RichIndex ρ κ) (g : Equiv.Perm (ConfigSpace RichIndex))
-    (hs : s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration) (hg : IsFiniteRenaming g) : f' (s.mapFiltrations (IndexedPartitionFiltration.move g)) = f' s := by
-  obtain ⟨h, hh, happ⟩ := exists_nearby_binary_renaming m hs.1 hg
-  have hs' : (s.mapFiltrations (IndexedPartitionFiltration.move g)).IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration := ⟨fun i ↦ (happ i).chain, hs.2⟩
-  obtain ⟨I, on⟩ := input_support isAdmissibleClass_nonnegSupport hs
-  obtain ⟨J, on'⟩ := input_support isAdmissibleClass_nonnegSupport hs'
-  refine tendsto_nhds_unique (lim.tendsto hs' on') ((lim.tendsto hs on).congr_dist ?_)
-  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ (congrArg (dist · _) (hf.degree_bounds_at_two_thousand.move (pullMatrixInput k s) (h k) (pullMatrixInput_valid hs k) (hh k))).symm.trans_le
-    (dominated_val_dist_le_sum_filt_dist hf hs.2 (fun i ↦ isAdmissibleClass_nonnegSupport.move (pull_is_chain (hs.1 i) k) (hh k))
-      (fun i ↦ pull_is_chain (happ i).chain k) s.β)) ?_
-  simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (happ i).tendsto.dist (tendsto_realization_pull_limit m (happ i).chain)
 
 theorem degree_bounds_at_two_thousand : UniformDegreeEstimates IndexedPartitionFiltration.ShiftedLatticeFiltration f' := by
-  refine lim.uniform isAdmissibleClass_nonnegSupport pull_valid hf.degree_bounds_at_two_thousand (lim.move hf) ?_
-  intro ρ κ _ _ _ s I I' x' hs on hx' right_supported hd
-  refine tendsto_nhds_unique_of_eventuallyEq (lim.tendsto ⟨fun i ↦ isAdmissibleClass_nonnegSupport.add (hs.1 i) hx' (on i) right_supported hd, hs.2⟩ (fun i ↦ (on i).add right_supported hd))
-    (lim.tendsto hs on) (.of_forall fun k ↦ ?_)
-  simp [pushInput, FiltrationMatrixInput.mapFiltrations, pull_add_eq]
-  exact hf.degree_bounds_at_two_thousand.context (pullMatrixInput k s) (RichIndex.bitSupport k I) (RichIndex.bitSupport k I') (x'.pull k) (pullMatrixInput_valid hs k)
-    (fun i ↦ (pull_chain_and_supp k (on i)).2) (pull_is_chain hx' k) (pull_chain_and_supp k right_supported).2
-    (bitSupport_disjoint_of_disjoint k hd)
+  refine lim.uniform isAdmissibleClass_nonnegSupport pull_valid hf.degree_bounds_at_two_thousand ?_ ?_
+  · intro ρ κ _ _ _ s g hs hg
+    obtain ⟨h, hh, happ⟩ := exists_nearby_binary_renaming m hs.1 hg
+    have hs' : (s.mapFiltrations (IndexedPartitionFiltration.move g)).IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration := ⟨fun i ↦ (happ i).chain, hs.2⟩
+    obtain ⟨I, on, on'⟩ := common_support isAdmissibleClass_nonnegSupport hs hs'
+    refine tendsto_nhds_unique (lim.tendsto hs' on') ((lim.tendsto hs on).congr_dist
+      (squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ (congrArg (dist · _) (hf.degree_bounds_at_two_thousand.move (pushInput (fun j _ x ↦ x.pull j) k I s) (h k) ⟨fun i ↦ pull_is_chain (hs.1 i) k, hs.2⟩ (hh k))).symm.trans_le
+      (dominated_val_dist_le_sum_filt_dist hf hs.2 (fun i ↦ isAdmissibleClass_nonnegSupport.move (pull_is_chain (hs.1 i) k) (hh k))
+        (fun i ↦ pull_is_chain (happ i).chain k) s.β)) ?_))
+    simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (happ i).tendsto.dist (tendsto_realization_pull_limit m (happ i).chain)
+  · intro ρ κ _ _ _ s I I' x' hs on hx' right_supported hd
+    refine .of_forall fun k ↦ ?_
+    have p i := pull_chain_and_supp k (on i)
+    have e := pull_chain_and_supp k right_supported
+    simpa [pushInput, FiltrationMatrixInput.mapFiltrations, pull_add_eq] using
+      hf.degree_bounds_at_two_thousand.context (pushInput (fun j _ x ↦ x.pull j) k I s) _ _ _ ⟨fun i ↦ (p i).1, hs.2⟩
+        (fun i ↦ (p i).2) e.1 e.2 (bitSupport_disjoint_of_disjoint k hd)
 end IsPullbackLimit
 
 end GaussianLawContinuity
@@ -1818,75 +1809,84 @@ universe u
 /-- Transfers existence of a binary pre-Shukta model to the general product space. -/
 theorem GaussianModel.nonempty_general_model_of_binary (m : GaussianModel BinaryIndex) : Nonempty (GaussianModel RichIndex) :=
   open GaussianLawContinuity IndexedPartitionFiltration BinaryPartitionApprox ContinuousValuedLattice in
+  let D (i : ℕ) : FiltrationFunctional RichIndex := fun s ↦
+    limUnder atTop fun k ↦ m.Δ i (pushInput (fun j _ x ↦ x.pull j) k ∅ s)
+  have hP i (hi : Nat.Prime i) : IsPullbackLimit (m.Δ i) (D i) := by
+    have hf := m.gaussianModel_isGaussianDegreeSystem.isDominatedLocalValuation_prime hi
+    refine ⟨fun {ρ κ _ _ _ s _} hs _ ↦ CauchySeq.tendsto_limUnder ?_⟩
+    rw [cauchySeq_iff_tendsto_dist_atTop_0, ← prod_atTop_atTop_eq]
+    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ dominated_val_dist_le_sum_filt_dist hf hs.2 (fun i ↦ pull_is_chain (hs.1 i) p.1) (fun i ↦ pull_is_chain (hs.1 i) p.2) s.β) ?_
+    have l i := tendsto_realization_pull_limit m (hs.1 i)
+    simpa using tendsto_finsetSum Finset.univ fun i _ ↦ ((l i).comp tendsto_fst).dist ((l i).comp tendsto_snd)
   ⟨⟨m.M, m.mass, limitFiltration m, fun v x a g hx hg ↦ by
     obtain ⟨h, hh, ap⟩ := exists_nearby_binary_renaming m hx hg
-    refine tendsto_nhds_unique (tendsto_int_matrix_rank_of_nearby m v ap a) ?_
-    refine (tendsto_int_matrix_rank_of_nearby m v (fun i ↦ hasNearbyRationalFiltration_pull m (hx i)) a).congr fun k ↦ ?_
+    have rank {z : _ → _} {y : _ → ℕ → _} (H : ∀ i, HasNearbyRationalFiltration m (y i) (z i)) :=
+      span_limit m H (castIntMatrix ℚ v) fun i ↦ some (i, a i)
+    simp only [Option.elim_some, filtrationStepFamily, ← matrixSpanSubspace_eq_matrixSup] at rank
+    refine tendsto_nhds_unique (rank ap) ((rank fun i ↦ hasNearbyRationalFiltration_pull m (hx i)).congr fun k ↦ ?_)
     exact (m.move v (fun i ↦ (x i).pull k) a (h k) (fun i ↦ pull_is_chain (hx i) k) (hh k)).symm, by
     intro I x x' hx hx' hc p q r hp hq hr a b
-    have c := chain_inner_gram_schmidt_identities hc
-    rw [← bivariateGaussianLaw_quadrant_eq, bivariateGaussianLaw_eq_of_cov (hp.trans c.1.symm) (hq.trans c.2.1.symm)
-        (hr.trans c.2.2.symm)]
-    have corner :=
-                fun k a b ↦ by
+    have chol {N : Type} [AlphabetFamily N] [DecidableEq N] {J} {y z : IndexedPartitionFiltration N}
+        (h : IsChainCompatible J y z) :=
+      cholesky_pair_params (h.1.norm_sq_eq_innerProd ▸ sq_nonneg _) (h.2.1.norm_sq_eq_innerProd ▸ sq_nonneg _)
+        (filtrationInnerProd_cauchy_schwarz h.1 h.2.1)
+    have c := chol hc
+    simp only [sqrt_chain_inner hc.1] at c
+    rw [← bivariateGaussianLaw_quadrant_eq,
+      bivariateGaussianLaw_eq_of_cov (hp.trans c.1.symm) (hq.trans c.2.1.symm) (hr.trans c.2.2.symm)]
+    have corner k a b := by
       have hk : IsChainCompatible (RichIndex.bitSupport k I) (x.pull k) (x'.pull k) := by
-          obtain ⟨hI, hI', hc⟩ := hc
-          obtain ⟨c, hJ⟩ := pull_chain_and_supp k hI
-          obtain ⟨c', hJ'⟩ := pull_chain_and_supp k hI'
-          refine ⟨hJ, hJ', fun s t ↦ ?_⟩
-          rcases le_or_gt s 0 with hs | hs
-          · left
-            rw [trunc_input_nonpos_eq_cyl c hs]
-            exact le_sup_right
-          rcases le_or_gt t 0 with ht | ht
-          · right
-            rw [trunc_input_nonpos_eq_cyl c' ht]
-            exact le_sup_right
-          rw [QuantileInnerProd.truncate_eq_self_of_pos hJ hs, QuantileInnerProd.truncate_eq_self_of_pos hJ' ht,
-            pull_eq_residue_block_product, pull_eq_residue_block_product, comapInput_of_pos hs, comapInput_of_pos ht]
-          have e := hc s t
-          rw [QuantileInnerProd.truncate_eq_self_of_pos hI hs, QuantileInnerProd.truncate_eq_self_of_pos hI' ht] at e
-          exact e.imp (subspace_pullback_mono _ ·) (subspace_pullback_mono _ ·)
-      have d := chain_inner_gram_schmidt_identities hk
-      exact m.normal _ _ _ (pull_is_chain hx k) (pull_is_chain hx' k) hk _ _ _ d.1 d.2.1 d.2.2 a b
+        obtain ⟨c, hJ⟩ := pull_chain_and_supp k hc.1
+        obtain ⟨c', hJ'⟩ := pull_chain_and_supp k hc.2.1
+        refine ⟨hJ, hJ', fun s t ↦ ?_⟩
+        rcases le_or_gt s 0 with hs | hs
+        · exact .inl (by rw [trunc_input_nonpos_eq_cyl c hs]; exact le_sup_right)
+        rcases le_or_gt t 0 with ht | ht
+        · exact .inr (by rw [trunc_input_nonpos_eq_cyl c' ht]; exact le_sup_right)
+        have e := hc.2.2 s t
+        rw [QuantileInnerProd.truncate_eq_self_of_pos hc.1 hs, QuantileInnerProd.truncate_eq_self_of_pos hc.2.1 ht] at e
+        rw [QuantileInnerProd.truncate_eq_self_of_pos hJ hs, QuantileInnerProd.truncate_eq_self_of_pos hJ' ht]
+        simp only [pull_eq_residue_block_product, comapInput_of_pos, hs, ht]
+        exact e.imp (subspace_pullback_mono _ ·) (subspace_pullback_mono _ ·)
+      have p := chol hk
+      simp only [sqrt_chain_inner hk.1] at p
+      exact m.normal _ _ _ (pull_is_chain hx k) (pull_is_chain hx' k) hk _ _ _ p.1 p.2.1 p.2.2 a b
     have hq' : Tendsto (fun k ↦ filtrationInnerProd (RichIndex.bitSupport k I) (x.pull k) (x'.pull k) / (x.pull k).norm) atTop
         (𝓝 (filtrationInnerProd I x x' / x.norm)) := by
       by_cases h0 : x.norm = 0
       · obtain rfl := hx.1.norm_eq_zero_iff_eq_zeroFiltration.1 h0
-        simp only [pull_zero_eq_zero, norm_zeroFiltration_eq_zero, div_zero]
-        bound
+        simpa [pull_zero_eq_zero, norm_zeroFiltration_eq_zero] using tendsto_const_nhds (x := (0 : ℝ))
       · exact (tendsto_chain_inner_pull hx hx' hc.1 hc.2.1).div (tendsto_pull_norm hx) h0
     have hr' := ((tendsto_chain_inner_pull hx' hx' hc.2.1 hc.2.1).sub (hq'.pow 2)).sqrt
-    have law : ValuedFiltration.jointSlopeMeasure (limitFiltration m x) (limitFiltration m x') = bivariateGaussianLaw x.norm (filtrationInnerProd I x x' / x.norm)
-        √(filtrationInnerProd I x' x' - (filtrationInnerProd I x x' / x.norm) ^ 2) := by
-      refine measure_prod_eq_of_tail_and_weak_lim (fun k ↦ bivariateGaussianLaw _ _ _) (fun a b ↦ ?_)
-        (fun f hf pointwise_bound ↦ tendsto_integral_bivariateGaussian (tendsto_pull_norm hx) hq' hr' hf pointwise_bound)
-      simp only [ValuedFiltration.joint_slope_real_Ici_prod_Ici, bivariateGaussianLaw_quadrant_eq, ← corner]
-      exact tendsto_term_eval_rank m (.inf (.gen (⟨x, hx⟩, a)) (.gen (⟨x', hx'⟩, b)))
+    have law := measure_prod_eq_of_tail_and_weak_lim (ν := ValuedFiltration.jointSlopeMeasure (limitFiltration m x) (limitFiltration m x'))
+      (fun k ↦ bivariateGaussianLaw _ _ _)
+      (fun a b ↦ by
+        rw [ValuedFiltration.joint_slope_real_Ici_prod_Ici]
+        simp only [bivariateGaussianLaw_quadrant_eq, ← corner]
+        exact tendsto_term_eval_rank m (.inf (.gen (⟨x, hx⟩, a)) (.gen (⟨x', hx'⟩, b))))
+      (fun _ ↦ tendsto_integral_bivariateGaussian (tendsto_pull_norm hx) hq' hr')
     rw [← law, ValuedFiltration.joint_slope_real_Ici_prod_Ici]
     rfl, fun I I' x x' hx hx' on right_supported hd ↦ by
     refine tendsto_nhds_unique (tendsto_realization_pull_limit m (isAdmissibleClass_nonnegSupport.add hx hx' on right_supported hd)) ?_
     refine ((continuous_cone_box.tendsto _).comp
         ((tendsto_realization_pull_limit m hx).prodMk_nhds (tendsto_realization_pull_limit m hx'))).congr
       fun k ↦ ?_
-    obtain ⟨c, o⟩ := pull_chain_and_supp k on
-    obtain ⟨c', o'⟩ := pull_chain_and_supp k right_supported
-    rw [Function.comp_apply, pull_add_eq, m.add _ _ _ _ c c' o o' (bitSupport_disjoint_of_disjoint k hd)], by
+    have c := pull_chain_and_supp k on
+    have d := pull_chain_and_supp k right_supported
+    rw [Function.comp_apply, pull_add_eq, m.add _ _ _ _ c.1 d.1 c.2 d.2 (bitSupport_disjoint_of_disjoint k hd)], by
     intro I I' hd ι κ _ _ S T hS hT
     obtain ⟨w, rfl, hw⟩ := exists_term_of_generated_subspace hS
     obtain ⟨w', rfl, hw'⟩ := exists_term_of_generated_subspace hT
-    obtain ⟨v, statusFlagWeight⟩ := SubspaceTerm.exists_term_tensor_subspace.{0} w w'
-    have lim := tendsto_term_eval_rank m v
-    simp only [statusFlagWeight] at lim
-    refine tendsto_nhds_unique lim (((tendsto_term_eval_rank m w).mul (tendsto_term_eval_rank m w')).congr fun k ↦ ?_)
-    have steps : ∀ {J : Finset RichIndex} (x : IndexedPartitionFiltration RichIndex) (a : ℝ), x.ShiftedLatticeFiltration → x.IsSupportedFiltration J →
-        (m.F (x.pull k)).step a ∈ supportedStepSet IndexedPartitionFiltration.ShiftedLatticeFiltration m.F (RichIndex.bitSupport k J) := fun x a hx on ↦
-      ⟨x.pull k, a, pull_is_chain hx k, (pull_chain_and_supp k on).2, rfl⟩
-    exact (m.prod _ _ (bitSupport_disjoint_of_disjoint k hd) _ _ (hw m.M _ _ steps) (hw' m.M _ _ steps)).symm,
-    pullbackLimitVal ∘ m.Δ, have hP :=
-      fun _ hℓ ↦ isPullbackLimit_of_dominated (m.gaussianModel_isGaussianDegreeSystem.isDominatedLocalValuation_prime hℓ)
-    (⟨fun {ρ κ _ _ _ s _} hs _ ↦ by simp only [integralDegreeFunctional_eq_degree]
-                                    exact degree_limit m s.v hs.2 (fun i ↦ hasNearbyRationalFiltration_pull m (hs.1 i)) s.β⟩ :
+    obtain ⟨v, hv⟩ := SubspaceTerm.exists_term_tensor_subspace.{0} w w'
+    refine tendsto_nhds_unique (by simpa only [hv] using tendsto_term_eval_rank m v) (((tendsto_term_eval_rank m w).mul (tendsto_term_eval_rank m w')).congr fun k ↦ ?_)
+    refine (m.prod _ _ (bitSupport_disjoint_of_disjoint k hd) _ _ (hw _ _ _ ?_) (hw' _ _ _ ?_)).symm <;>
+      intro z a _ on <;>
+      obtain ⟨c, s⟩ := pull_chain_and_supp k on <;>
+      exact ⟨_, a, c, s, rfl⟩,
+    D,
+    (⟨fun hs _ ↦ by
+        simp only [integralDegreeFunctional_eq_degree]
+        exact degree_limit m _ hs.2 (fun i ↦ hasNearbyRationalFiltration_pull m (hs.1 i)) _⟩ :
       IsPullbackLimit (integralDegreeFunctional m.F) (integralDegreeFunctional (limitFiltration m))).primeDefectBounds isAdmissibleClass_nonnegSupport pull_valid m.primeDefectBounds hP
       fun _ hp ↦ (hP _ hp).degree_bounds_at_two_thousand (m.gaussianModel_isGaussianDegreeSystem.isDominatedLocalValuation_prime hp)⟩⟩
 /-- Intermediate Shukta model over finitely supported inputs with exact lift and disjoint-additivity laws. -/
@@ -1925,16 +1925,15 @@ variable {N : Type} [AlphabetFamily N] [DecidableEq N] {ρ κ ρ' κ' : Type} {I
 
 abbrev up (ϱ : ℝ) (I : Finset N) (s : FiltrationMatrixInput N ρ κ) := s.mapFiltrations (lift ϱ I)
 
-theorem up_pair_input ϱ (x x' : IndexedPartitionFiltration N) ϑ :
-    up ϱ I (FiltrationMatrixInput.commonRefinement x x' ϑ) = FiltrationMatrixInput.commonRefinement (x.lift ϱ I) (x'.lift ϱ I) ϑ := congrArg (FiltrationMatrixInput.mk _ · _) (funext fun b ↦ by aesop)
-theorem pair_input_supp {x x'} (h : x.IsSupportedFiltration I) (h' : x'.IsSupportedFiltration I) ϑ :
-    (FiltrationMatrixInput.commonRefinement x x' ϑ).IsFinitelySupportedSubspace I := by
-  rintro (_ | _)
-  exacts [h, h']
+theorem up_pair_input (f : IndexedPartitionFiltration N → IndexedPartitionFiltration N)
+    (x y : IndexedPartitionFiltration N) t :
+    (FiltrationMatrixInput.commonRefinement x y t).mapFiltrations f =
+      FiltrationMatrixInput.commonRefinement (f x) (f y) t :=
+  congrArg (FiltrationMatrixInput.mk _ · _) (funext fun b ↦ by cases b <;> rfl)
+
 theorem pair_input_valid {Q : IndexedPartitionFiltration N → Prop} {x x'} (h : Q x) (h' : Q x') ϑ :
-    (FiltrationMatrixInput.commonRefinement x x' ϑ).IsAdmissibleInput Q :=
-  ⟨by rintro (_ | _)
-      exacts [h, h'], fun _ ↦ ⟨false, fun _ ↦ rfl⟩⟩
+    (FiltrationMatrixInput.commonRefinement x x' ϑ).IsAdmissibleInput Q := FiltrationMatrixInput.pairInput_valid h h' 0 ϑ
+
 variable [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
   {s : FiltrationMatrixInput N ρ κ} {s' : FiltrationMatrixInput N ρ' κ'}
 
@@ -1978,32 +1977,27 @@ theorem isLiftFilterLimit_of_conv (hl : l ≤ atTop) (hf : UniformDegreeEstimate
     simpa [FiltrationMatrixInput.mapFiltrations, add_zeroFiltration_right] using (eventually_val_up_add_disjoint_eq hf hs on (isSupported_zeroFiltration (I := J \ I)) Finset.disjoint_sdiff)
   refine ha.congr' (Eventually.filter_mono hl ?_)
   filter_upwards [u hε I, u on (Classical.epsilon s.IsFinitelySupportedSubspace)] with ϱ h h'
-  rw [Finset.union_comm] at h'
-  exact h.symm.trans h'
+  exact h.symm.trans (Finset.union_comm I _ ▸ h')
 namespace IsLiftFilterLimit
 variable [l.NeBot] (lim : IsLiftFilterLimit l f f') (hl : l ≤ atTop) (hf : UniformDegreeEstimates IndexedPartitionFiltration.ShiftedLatticeFiltration f)
 include lim hl hf
 
-theorem move (s : FiltrationMatrixInput N ρ κ) (g : Equiv.Perm (ConfigSpace N))
-    (hs : s.IsAdmissibleInput HasFiniteFiltrationSupport)
-    (hg : IsFiniteRenaming g) : f' (s.mapFiltrations (move g)) = f' s := by
-  obtain ⟨J, shift_scale_tendsto_atTop⟩ := hg
-  obtain ⟨I, hI⟩ := input_support isAdmissibleClass_finiteSupport hs
-  have hK : Renaming g (I ∪ J) := shift_scale_tendsto_atTop.mono Finset.subset_union_right
-  have on : s.IsFinitelySupportedSubspace (I ∪ J) := fun i ↦ (hI i).isSupported_subset_mono Finset.subset_union_left
-  refine tendsto_nhds_unique_of_eventuallyEq (lim.tendsto ⟨fun i ↦ (hs.1 i).move ⟨J, shift_scale_tendsto_atTop⟩, hs.2⟩
-    (fun i ↦ (on i).move hK.renaming_fixes_coord_and_compl.1 hK.renaming_fixes_coord_and_compl.2))
-    (lim.tendsto hs on) (Eventually.filter_mono hl ?_)
-  filter_upwards [lift_valid le_rfl hs on] with ϱ statusFlagWeight
-  exact (congrArg (fun x ↦ f (FiltrationMatrixInput.mk s.v x s.β))
-    (funext fun i ↦ (lift_move_comm hK ϱ (s.x i)).symm)).trans
-    (hf.move _ g statusFlagWeight ⟨_, hK⟩)
 theorem degree_bounds_at_two_thousand : UniformDegreeEstimates HasFiniteFiltrationSupport f' := by
-  refine lim.uniform isAdmissibleClass_finiteSupport (lift_valid hl) hf (lim.move hl hf) ?_
-  intro ρ κ _ _ _ s I J x hs on _ ox hd
-  have a := fun i ↦ (on i).add ox hd
-  exact tendsto_nhds_unique_of_eventuallyEq (lim.tendsto ⟨fun i ↦ ⟨_, a i⟩, hs.2⟩ a) (lim.tendsto hs on)
-    ((eventually_val_up_add_disjoint_eq hf hs on ox hd).filter_mono hl)
+  refine lim.uniform isAdmissibleClass_finiteSupport (lift_valid hl) hf ?_ ?_
+  · intro ρ κ _ _ _ s g hs hg
+    obtain ⟨J, shift_scale_tendsto_atTop⟩ := hg
+    obtain ⟨I, hI⟩ := input_support isAdmissibleClass_finiteSupport hs
+    have hK : Renaming g (I ∪ J) := shift_scale_tendsto_atTop.mono Finset.subset_union_right
+    have on : s.IsFinitelySupportedSubspace (I ∪ J) := fun i ↦ (hI i).isSupported_subset_mono Finset.subset_union_left
+    refine tendsto_nhds_unique_of_eventuallyEq (lim.tendsto ⟨fun i ↦ (hs.1 i).move ⟨J, shift_scale_tendsto_atTop⟩, hs.2⟩
+      (fun i ↦ (on i).move hK.renaming_fixes_coord_and_compl.1 hK.renaming_fixes_coord_and_compl.2))
+      (lim.tendsto hs on) (Eventually.filter_mono hl ?_)
+    filter_upwards [lift_valid le_rfl hs on] with ϱ statusFlagWeight
+    exact (congrArg (fun x ↦ f (FiltrationMatrixInput.mk s.v x s.β))
+      (funext fun i ↦ (lift_move_comm hK ϱ (s.x i)).symm)).trans
+      (hf.move _ g statusFlagWeight ⟨_, hK⟩)
+  · exact fun s I J x hs on _ ox hd ↦
+      (eventually_val_up_add_disjoint_eq hf hs on ox hd).filter_mono hl
 end IsLiftFilterLimit
 
 end Shukta.LiftLimitConstruction
@@ -2012,12 +2006,6 @@ open IndexedPartitionFiltration MetricCone
 
 variable {N : Type} [AlphabetFamily N] [DecidableEq N] (m : GaussianModel N) {ρ κ : Type} [Fintype ρ]
   [DecidableEq ρ] [Fintype κ] {I : Finset N} {s : FiltrationMatrixInput N ρ κ}
-
-theorem val_up_le_val_of_chain (hs : s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration) (on : s.IsFinitelySupportedSubspace I) (η : ℝ≥0) :
-    integralDegreeFunctional m.F (up η I s) ≤ integralDegreeFunctional m.F s := by
-  simp [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.mapFiltrations, fun i ↦ m.gaussianModel_lift_eq_convolve (hs.1 i) (on i) η]
-  refine (degree_convolve_le_add_mean m.mass hs.2 _ _ _).trans_eq ?_
-  simp [ValuedFiltration.slope_moment_smul, (m.rep.degree_realization_endpoint_identity isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem (isNonnegSupported_stepFiltration (I := I) le_rfl)).1]
 
 /-- Threshold above which common lifts of a finite family of inputs become compatible chains. -/
 structure HasLiftThreshold (cutoffThreshold : ℝ) (I : Finset N) {κ : Type} (x : κ → IndexedPartitionFiltration N) : Prop where
@@ -2028,78 +2016,31 @@ structure HasLiftThreshold (cutoffThreshold : ℝ) (I : Finset N) {κ : Type} (x
 theorem antitoneOn_val_up_of_threshold {cutoffThreshold : ℝ} (h : HasLiftThreshold cutoffThreshold I s.x) (statusFlagWeight : HasStdBasisCols s.v) :
     AntitoneOn (fun ϱ ↦ integralDegreeFunctional m.F (up ϱ I s)) (Set.Ici cutoffThreshold) := by
   intro a ha b _ hab
-  have hb : up b I s = up (b - a).toNNReal I (up a I s) := by
-    simp [FiltrationMatrixInput.mapFiltrations, (h.on _).lift_lift_eq_add, Real.coe_toNNReal _ (sub_nonneg.2 hab), add_sub_cancel]
-  simp only [hb]
-  exact val_up_le_val_of_chain m (s := up a I s) ⟨h.chain a ha, statusFlagWeight⟩
-    (fun i ↦ (h.on i).lift (h.nonneg.trans ha)) _
+  obtain ⟨t, rfl⟩ : ∃ t : ℝ≥0, b = a + t := ⟨(b - a).toNNReal, by simp [Real.coe_toNNReal _ (sub_nonneg.2 hab)]⟩
+  have e i : m.F ((s.x i).lift (a + t) I) = t • m.F (.F (coordPartition I)) ⊞₂ m.F ((s.x i).lift a I) := by
+    rw [← (h.on i).lift_lift_eq_add a t]
+    exact m.gaussianModel_lift_eq_convolve (h.chain a ha i) ((h.on i).lift (h.nonneg.trans ha)) t
+  simp only [integralDegreeFunctional_eq_degree]
+  change matrixFiltrationDegree s.v (fun i ↦ m.F ((s.x i).lift (a + t) I)) s.β ≤ _
+  simp only [e]
+  refine (degree_convolve_le_add_mean m.mass statusFlagWeight _ _ _).trans_eq ?_
+  simp only [ValuedFiltration.slope_moment_smul, (m.rep.degree_realization_endpoint_identity isAdmissibleClass_nonnegSupport
+    m.gaussianModel_isGaussianDegreeSystem (isNonnegSupported_stepFiltration (I := I) le_rfl)).1, mul_zero, add_zero]
+  rfl
 
 variable {m} {f : FiltrationFunctional N}
 
 theorem bounded_val_up_of_dominated (hf : IsDominatedLocalValuation IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) f) (on : s.IsFinitelySupportedSubspace I)
     (statusFlagWeight : HasStdBasisCols s.v) :
     ∃ c, HasLiftThreshold c I s.x ∧ ∃ a b, ∀ ϱ, c ≤ ϱ → f (up ϱ I s) ∈ Set.Icc a b := by
-  obtain ⟨a, ha⟩ := eventually_atTop.1 (eventually_all.2 fun i ↦ (on i).eventually_nonneg_lift)
-  have h : HasLiftThreshold (max a 0) I s.x := ⟨le_max_right _ _, on, fun ϱ hShiftNonneg ↦ ha ϱ ((le_max_left _ _).trans hShiftNonneg)⟩
+  obtain ⟨a, ha⟩ := eventually_atTop.1 ((eventually_ge_atTop 0).and
+    (eventually_all.2 fun i ↦ (on i).eventually_nonneg_lift))
+  have h : HasLiftThreshold a I s.x := ⟨(ha a le_rfl).1, on, fun k hk ↦ (ha k hk).2⟩
   choose c hc using id statusFlagWeight
-  refine ⟨_, h, ∑ j, s.β (c j), integralDegreeFunctional m.F (up (max a 0) I s), fun ϱ hShiftNonneg ↦ ?_⟩
+  refine ⟨_, h, ∑ j, s.β (c j), integralDegreeFunctional m.F (up a I s), fun ϱ hShiftNonneg ↦ ?_⟩
   have rayClassCharacterData : (up ϱ I s).IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration := ⟨h.chain ϱ hShiftNonneg, statusFlagWeight⟩
   exact ⟨hf.degree_bounds_at_two_thousand.sum_basis_col_shifts_le_functional _ c rayClassCharacterData hc, (hf.le _ rayClassCharacterData).trans
     (antitoneOn_val_up_of_threshold m h statusFlagWeight le_rfl hShiftNonneg hShiftNonneg)⟩
-
-/-- The global valuation converges monotonically along atTop as the common lift tends to infinity. -/
-theorem isLiftFilterLimit_atTop_global (m : GaussianModel N) :
-    IsLiftFilterLimit atTop (integralDegreeFunctional m.F) (liftFilterLimitVal atTop (integralDegreeFunctional m.F)) := by
-  refine isLiftFilterLimit_of_conv le_rfl m.gaussianModel_isGaussianDegreeSystem.degree_bounds_at_two_thousand fun {ρ κ _ _ _ s I} hs on ↦ ?_
-  obtain ⟨cutoffThreshold, h, a, _, hab⟩ := bounded_val_up_of_dominated m.gaussianModel_isGaussianDegreeSystem.densitySubgraph on hs.2
-  let g := fun ϱ ↦ integralDegreeFunctional m.F (up (max ϱ cutoffThreshold) I s)
-  refine ⟨_, (tendsto_atTop_ciInf (f := g) (fun a b hab' ↦ antitoneOn_val_up_of_threshold m h hs.2
-    (le_max_right _ _) (le_max_right _ _) (max_le_max hab' le_rfl))
-    ⟨a, Set.forall_mem_range.2 fun _ ↦ (hab _ (le_max_right _ _)).1⟩).congr' ?_⟩
-  filter_upwards [eventually_ge_atTop cutoffThreshold] with ϱ hShiftNonneg
-  aesop
-
-/-- Assembles the atTop global limit and ultrafilter prime limits into a full valuation model. -/
-theorem lift_limit_is_shukta_val_model (m : GaussianModel N) {𝒰 : Ultrafilter ℝ} (h𝒰 : (𝒰 : Filter ℝ) ≤ atTop) :
-    IsGaussianDegreeSystem HasFiniteFiltrationSupport (liftFilterLimitVal atTop (integralDegreeFunctional m.F)) fun ℓ ↦ liftFilterLimitVal 𝒰 (m.Δ ℓ) :=
-  have lim := isLiftFilterLimit_atTop_global m
-  have hm := m.gaussianModel_isGaussianDegreeSystem
-  have conv := fun i hi ↦
-    have hf := hm.isDominatedLocalValuation_prime hi
-    isLiftFilterLimit_of_conv h𝒰 hf.degree_bounds_at_two_thousand fun {ρ κ _ _ _ s I} hs on ↦ by
-      obtain ⟨cutoffThreshold, -, a, b, hab⟩ := bounded_val_up_of_dominated hf on hs.2
-      exact (isCompact_Icc.ultrafilter_le_nhds (𝒰.map fun ϱ ↦ m.Δ i (up ϱ I s))
-        (le_principal_iff.2 (((eventually_ge_atTop cutoffThreshold).filter_mono h𝒰).mono hab))).imp
-        fun _ ↦ And.right
-  { degree_bounds_at_two_thousand := lim.degree_bounds_at_two_thousand le_rfl hm.degree_bounds_at_two_thousand
-    primeDefectBounds := (⟨fun hs on ↦ (lim.tendsto hs on).mono_left h𝒰⟩ : IsLiftFilterLimit 𝒰 _ _).primeDefectBounds
-      isAdmissibleClass_finiteSupport (lift_valid h𝒰) m.primeDefectBounds conv
-      fun i hi ↦ (conv i hi).degree_bounds_at_two_thousand h𝒰 (m.primeDefectBounds.degree_bounds_at_two_thousand i hi)
-    unit := fun _ i q hq ↦ lim.scaleColAndShift isAdmissibleClass_finiteSupport (lift_valid le_rfl) fun t ↦
-      hm.unit t i q hq
-    scale := fun s ξ hξ hs ↦ by
-      obtain ⟨I, on⟩ := input_support isAdmissibleClass_finiteSupport hs
-      have hs' : (s.scaleFiltration ξ).IsAdmissibleInput HasFiniteFiltrationSupport := ⟨fun i ↦ isAdmissibleClass_finiteSupport.scale (hs.1 i) hξ, hs.2⟩
-      have e : ∀ ϱ, up (ξ * ϱ) I (s.scaleFiltration ξ) = (up ϱ I s).scaleFiltration ξ := fun ϱ ↦ by
-        simp [FiltrationMatrixInput.mapFiltrations, FiltrationMatrixInput.scaleFiltration, lift_scale_comm hξ]
-      refine tendsto_nhds_unique ((lim.tendsto hs' fun i ↦ (on i).scaleFiltration hξ).comp
-        (tendsto_id.const_mul_atTop hξ)) (((lim.tendsto hs on).const_mul ξ).congr' ?_)
-      filter_upwards [lift_valid le_rfl hs on] with ϱ statusFlagWeight
-      exact (hm.scale (up ϱ I s) _ hξ statusFlagWeight).symm.trans (congrArg (integralDegreeFunctional m.F) (e ϱ).symm)
-    convex := fun s hs ↦ by
-      obtain ⟨I, on⟩ := input_support isAdmissibleClass_finiteSupport hs
-      refine ⟨convex_univ, fun β _ β' _ a b ha hb hab ↦ ?_⟩
-      have t := fun β ↦ lim.tendsto (s := s.withShifts β) hs on
-      refine le_of_tendsto_of_tendsto (t _) (((t β).const_mul a).add ((t β').const_mul b)) ?_
-      filter_upwards [lift_valid le_rfl hs on] with ϱ statusFlagWeight
-      exact (hm.convex (up ϱ I s) statusFlagWeight).2 trivial trivial ha hb hab
-    pair := fun I x x' ϑ _ _ hc ↦ by
-      refine tendsto_nhds_unique (lim.tendsto (pair_input_valid ⟨I, hc.1⟩ ⟨I, hc.2.1⟩ ϑ) (pair_input_supp hc.1 hc.2.1 ϑ)) (tendsto_const_nhds.congr' ?_)
-      filter_upwards [hc.1.eventually_nonneg_lift, hc.2.1.eventually_nonneg_lift, eventually_ge_atTop 0]
-        with ϱ h1 h2 h0
-      have hl := hc.lift h0
-      change _ = integralDegreeFunctional m.F (up ϱ I (FiltrationMatrixInput.commonRefinement x x' ϑ))
-      rw [up_pair_input, hm.pair I _ _ ϑ h1 h2 hl.1, hl.2] }
 
 end Shukta.LiftLimitConstruction
 end
@@ -2115,23 +2056,51 @@ universe u
 namespace GaussianModel
 variable (m : GaussianModel RichIndex)
 /-- Produces a valuation model whose global component is the atTop lift limit of a general model. -/
-theorem exists_lift_limit_val_model : ∃ (J : FiltrationFunctional RichIndex) (Δ : ℕ → FiltrationFunctional RichIndex), m.HasLiftLimit J ∧ IsGaussianDegreeSystem IndexedPartitionFiltration.HasFiniteFiltrationSupport J Δ := by
-  refine ⟨_, _, ?_, LiftLimitConstruction.lift_limit_is_shukta_val_model m (Ultrafilter.of_le (atTop : Filter ℝ))⟩
-  exact fun _ _ hs on ↦ (LiftLimitConstruction.isLiftFilterLimit_atTop_global m).tendsto hs on
+theorem exists_lift_limit_val_model : ∃ (J : FiltrationFunctional RichIndex) (Δ : ℕ → FiltrationFunctional RichIndex), m.HasLiftLimit J ∧ IsGaussianDegreeSystem IndexedPartitionFiltration.HasFiniteFiltrationSupport J Δ :=
+  open LiftLimitConstruction IndexedPartitionFiltration in
+  let 𝒰 := Ultrafilter.of (atTop : Filter ℝ)
+  have h𝒰 := Ultrafilter.of_le (atTop : Filter ℝ)
+  have hm := m.gaussianModel_isGaussianDegreeSystem
+  have lim := isLiftFilterLimit_of_conv (l := atTop) le_rfl hm.degree_bounds_at_two_thousand fun {ρ κ _ _ _ s I} hs on ↦ by
+    obtain ⟨cutoffThreshold, h, a, _, hab⟩ := bounded_val_up_of_dominated m.gaussianModel_isGaussianDegreeSystem.densitySubgraph on hs.2
+    let g := fun ϱ ↦ integralDegreeFunctional m.F (up (max ϱ cutoffThreshold) I s)
+    refine ⟨_, (tendsto_atTop_ciInf (f := g) (fun a b hab' ↦ antitoneOn_val_up_of_threshold m h hs.2
+      (le_max_right _ _) (le_max_right _ _) (max_le_max hab' le_rfl))
+      ⟨a, Set.forall_mem_range.2 fun _ ↦ (hab _ (le_max_right _ _)).1⟩).congr' ?_⟩
+    exact (eventually_ge_atTop cutoffThreshold).mono fun ϱ hϱ ↦ by simp [g, max_eq_left hϱ]
+  have conv := fun i hi ↦
+    have hf := hm.isDominatedLocalValuation_prime hi
+    isLiftFilterLimit_of_conv h𝒰 hf.degree_bounds_at_two_thousand fun {ρ κ _ _ _ s I} hs on ↦ by
+      obtain ⟨cutoffThreshold, -, a, b, hab⟩ := bounded_val_up_of_dominated hf on hs.2
+      exact (isCompact_Icc.ultrafilter_le_nhds (𝒰.map fun ϱ ↦ m.Δ i (up ϱ I s))
+        (le_principal_iff.2 (((eventually_ge_atTop cutoffThreshold).filter_mono h𝒰).mono hab))).imp
+        fun _ ↦ And.right
+  ⟨_, _, fun _ _ hs on ↦ lim.tendsto hs on,
+    { degree_bounds_at_two_thousand := lim.degree_bounds_at_two_thousand le_rfl hm.degree_bounds_at_two_thousand
+      primeDefectBounds := (⟨fun hs on ↦ (lim.tendsto hs on).mono_left h𝒰⟩ : IsLiftFilterLimit 𝒰 _ _).primeDefectBounds
+        isAdmissibleClass_finiteSupport (lift_valid h𝒰) m.primeDefectBounds conv
+        fun i hi ↦ (conv i hi).degree_bounds_at_two_thousand h𝒰 (m.primeDefectBounds.degree_bounds_at_two_thousand i hi)
+      unit := fun _ i q hq ↦ lim.scaleColAndShift isAdmissibleClass_finiteSupport (lift_valid le_rfl) fun t ↦
+        hm.unit t i q hq
+      scale := fun s ξ hξ hs ↦ by
+        obtain ⟨I, on⟩ := input_support isAdmissibleClass_finiteSupport hs
+        have hs' : (s.scaleFiltration ξ).IsAdmissibleInput HasFiniteFiltrationSupport := ⟨fun i ↦ isAdmissibleClass_finiteSupport.scale (hs.1 i) hξ, hs.2⟩
+        have e : ∀ ϱ, up (ξ * ϱ) I (s.scaleFiltration ξ) = (up ϱ I s).scaleFiltration ξ := fun ϱ ↦ by
+          simp [FiltrationMatrixInput.mapFiltrations, FiltrationMatrixInput.scaleFiltration, lift_scale_comm hξ]
+        refine tendsto_nhds_unique ((lim.tendsto hs' fun i ↦ (on i).scaleFiltration hξ).comp
+          (tendsto_id.const_mul_atTop hξ)) (((lim.tendsto hs on).const_mul ξ).congr' ?_)
+        filter_upwards [lift_valid le_rfl hs on] with ϱ statusFlagWeight
+        exact (hm.scale (up ϱ I s) _ hξ statusFlagWeight).symm.trans (congrArg (integralDegreeFunctional m.F) (e ϱ).symm)
+      convex := fun _ ↦ lim.convex isAdmissibleClass_finiteSupport (lift_valid le_rfl) hm
+      pair := fun I x x' ϑ _ _ hc ↦ by
+        refine tendsto_nhds_unique (lim.tendsto (pair_input_valid ⟨I, hc.1⟩ ⟨I, hc.2.1⟩ ϑ) (fun b ↦ Bool.rec hc.1 hc.2.1 b)) (tendsto_const_nhds.congr' ?_)
+        filter_upwards [hc.1.eventually_nonneg_lift, hc.2.1.eventually_nonneg_lift, eventually_ge_atTop 0]
+          with ϱ h1 h2 h0
+        have hl := hc.lift h0
+        change _ = integralDegreeFunctional m.F (up ϱ I (FiltrationMatrixInput.commonRefinement x x' ϑ))
+        rw [up, up_pair_input, hm.pair I _ _ ϑ h1 h2 hl.1, hl.2] }⟩
 
 open LiftLimitConstruction IndexedPartitionFiltration
-
-private theorem lift_pair_val_mem_Icc {I : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex} {cutoffThreshold ϱ : ℝ} (h0 : 0 ≤ cutoffThreshold)
-    (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I) (hc : ∀ ϱ, cutoffThreshold ≤ ϱ → (x.lift ϱ I).ShiftedLatticeFiltration ∧ (x'.lift ϱ I).ShiftedLatticeFiltration)
-    (hShiftNonneg : cutoffThreshold ≤ ϱ) ϑ :
-    integralDegreeFunctional m.F (FiltrationMatrixInput.commonRefinement (x.lift ϱ I) (x'.lift ϱ I) ϑ) - ϑ ∈
-      Set.Icc 0 (integralDegreeFunctional m.F (FiltrationMatrixInput.commonRefinement (x.lift cutoffThreshold I) (x'.lift cutoffThreshold I) ϑ) - ϑ) := by
-  have le := antitoneOn_val_up_of_threshold m ⟨h0, pair_input_supp hx hx' ϑ,
-      fun t ht b ↦ by cases b <;> simp [FiltrationMatrixInput.commonRefinement, hc t ht]⟩ (pair_input_valid ⟨I, hx⟩ ⟨I, hx'⟩ ϑ
-    (Q := HasFiniteFiltrationSupport)).2 le_rfl hShiftNonneg hShiftNonneg
-  simp [up_pair_input] at le
-  exact ⟨sub_nonneg.2 (m.gaussianModel_isGaussianDegreeSystem.degree_bounds_at_two_thousand.shift_le_pair_val
-    (hc ϱ hShiftNonneg).1 (hc ϱ hShiftNonneg).2 ϑ), sub_le_sub le le_rfl⟩
 
 variable {m} {J : FiltrationFunctional RichIndex} {Δ : ℕ → FiltrationFunctional RichIndex} (shift_scale_tendsto_atTop : m.HasLiftLimit J) (h : IsGaussianDegreeSystem IndexedPartitionFiltration.HasFiniteFiltrationSupport J Δ)
   {M : RankedSubspaceSystem.{0} ℚ} {F : IndexedPartitionFiltration RichIndex → M.F} (r : IsDegreeRealization IndexedPartitionFiltration.HasFiniteFiltrationSupport J M F)
@@ -2139,34 +2108,36 @@ variable {m} {J : FiltrationFunctional RichIndex} {Δ : ℕ → FiltrationFuncti
 include shift_scale_tendsto_atTop h r
 theorem HasLiftLimit.ultralimit_map_compatibility {I : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex} (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I) :
     Tendsto (fun ϱ : ℝ ↦ dist (m.F (x.lift ϱ I)) (m.F (x'.lift ϱ I))) atTop (𝓝 (dist (F x) (F x'))) := by
-  obtain ⟨cutoffThreshold, hTailBoundEventually⟩ := eventually_atTop.1
+  obtain ⟨c₀, hc⟩ := eventually_atTop.1
     ((hx.eventually_nonneg_lift.and hx'.eventually_nonneg_lift).and (eventually_ge_atTop (0 : ℝ)))
-  have hc := fun ϱ hShiftNonneg ↦ (hTailBoundEventually ϱ hShiftNonneg).1
-  have h0 := (hTailBoundEventually cutoffThreshold le_rfl).2
-  have hLiftDistInt := fun ϱ hShiftNonneg ↦
-    (hc ϱ hShiftNonneg).elim (m.rep.dist_sq_eq_norm_sq_sub_pairing isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem)
-  have lim {y z : IndexedPartitionFiltration RichIndex} (a : y.IsSupportedFiltration I) (b : z.IsSupportedFiltration I) (t : ℝ) :=
-    (shift_scale_tendsto_atTop _ I (pair_input_valid ⟨I, a⟩ ⟨I, b⟩ t) (pair_input_supp a b t)).congr
-      (f₂ := fun k ↦ integralDegreeFunctional m.F (FiltrationMatrixInput.commonRefinement (y.lift k I) (z.lift k I) t))
-      fun k ↦ by rw [← up_pair_input]
-  have hsq : Tendsto (fun ϱ : ℝ ↦ dist (m.F (x.lift ϱ I)) (m.F (x'.lift ϱ I)) ^ 2) atTop
-      (𝓝 (dist (F x) (F x') ^ 2)) := by
+  have h0 := (hc c₀ le_rfl).2
+  have chains k hk := (hc k hk).1
+  have bounds {y z : IndexedPartitionFiltration RichIndex} (a : y.IsSupportedFiltration I) (b : z.IsSupportedFiltration I)
+      (c : ∀ k ≥ c₀, (y.lift k I).ShiftedLatticeFiltration ∧ (z.lift k I).ShiftedLatticeFiltration)
+      {k} (hk : c₀ ≤ k) t := by
+    have e := antitoneOn_val_up_of_threshold m ⟨h0, Bool.rec a b,
+        fun k hk ↦ Bool.rec (c k hk).1 (c k hk).2⟩
+      (pair_input_valid ⟨I, a⟩ ⟨I, b⟩ t (Q := HasFiniteFiltrationSupport)).2 le_rfl hk hk
+    exact And.intro (sub_nonneg.2 (m.gaussianModel_isGaussianDegreeSystem.degree_bounds_at_two_thousand.shift_le_pair_val
+      (c k hk).1 (c k hk).2 t)) (by simpa only [up_pair_input] using sub_le_sub_right e t)
+  have hLiftDistInt k hk :=
+    (chains k hk).elim (m.rep.dist_sq_eq_norm_sq_sub_pairing isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem)
+  have lim {y z : IndexedPartitionFiltration RichIndex} (a : y.IsSupportedFiltration I) (b : z.IsSupportedFiltration I) t :=
+    (shift_scale_tendsto_atTop _ I (pair_input_valid ⟨I, a⟩ ⟨I, b⟩ t) (fun q ↦ Bool.rec a b q)).congr
+      fun k ↦ congrArg (integralDegreeFunctional m.F) (up_pair_input (lift k I) y z t)
+  have hsq : Tendsto (fun ϱ : ℝ ↦ dist (m.F (x.lift ϱ I)) (m.F (x'.lift ϱ I)) ^ 2)
+      atTop (𝓝 (dist (F x) (F x') ^ 2)) := by
     rw [(r.dist_sq_eq_norm_sq_sub_pairing isAdmissibleClass_finiteSupport h ⟨I, hx⟩ ⟨I, hx'⟩).2]
-    refine ((tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ (hLiftDistInt cutoffThreshold le_rfl).1
+    refine ((tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ (hLiftDistInt c₀ le_rfl).1
       (.of_forall fun t ↦ ((lim hx hx' t).sub_const t).add ((lim hx' hx t).sub_const t))).const_mul 2).congr' ?_
-    all_goals filter_upwards [eventually_ge_atTop cutoffThreshold] with k hk
+    all_goals filter_upwards [eventually_ge_atTop c₀] with k hk
     · exact (hLiftDistInt k hk).1.aestronglyMeasurable
     · refine .of_forall fun t ↦ ?_
-      have a := lift_pair_val_mem_Icc m h0 hx hx' hc hk t
-      have b := lift_pair_val_mem_Icc m h0 hx' hx (fun t ht ↦ (hc t ht).symm) hk t
+      have a := bounds hx hx' chains hk t
+      have b := bounds hx' hx (fun t ht ↦ (chains t ht).symm) hk t
       exact (Real.norm_of_nonneg (add_nonneg a.1 b.1)).trans_le (add_le_add a.2 b.2)
     simp_all
   simpa only [Real.sqrt_sq dist_nonneg] using hsq.sqrt
-
-theorem HasLiftLimit.common_lift_preserves_distance (ϱ : ℝ≥0) I x x' (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I) :
-    dist (F (x.lift ϱ I)) (F (x'.lift ϱ I)) = dist (F x) (F x') := tendsto_nhds_unique (shift_scale_tendsto_atTop.ultralimit_map_compatibility h r (hx.lift ϱ.coe_nonneg) (hx'.lift ϱ.coe_nonneg))
-    (((shift_scale_tendsto_atTop.ultralimit_map_compatibility h r hx hx').comp (tendsto_atTop_add_const_left atTop (ϱ : ℝ) tendsto_id)).congr
-      fun t ↦ by simp [id, hx.lift_lift_eq_add, hx'.lift_lift_eq_add])
 
 omit shift_scale_tendsto_atTop in
 private theorem norm_sq {I : Finset RichIndex} {x : IndexedPartitionFiltration RichIndex} (hx : x.IsSupportedFiltration I) :
@@ -2180,30 +2151,31 @@ private theorem inner_realization_eq_chain_inner {I : Finset RichIndex} {x x' : 
     isAdmissibleClass_finiteSupport h ⟨I, hc.1⟩ ⟨I, hc.2.1⟩ hc, l2Dist_sq_eq_innerProd_expand hc.1 hc.2.1]
   ring
 
-private theorem HasLiftLimit.lift_limit_dist_sq_add_disjoint {I I' : Finset RichIndex} {x y x' y' : IndexedPartitionFiltration RichIndex} (hx : x.IsSupportedFiltration I)
-    (hy : y.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I') (hy' : y'.IsSupportedFiltration I') (hd : Disjoint I I') :
-    dist (F (x.add x')) (F (y.add y')) ^ 2 = dist (F x) (F y) ^ 2 + dist (F x') (F y') ^ 2 := by
-  refine tendsto_nhds_unique
-    (((shift_scale_tendsto_atTop.ultralimit_map_compatibility h r (hx.add hx' hd) (hy.add hy' hd)).pow 2).congr' ?_)
-    (((shift_scale_tendsto_atTop.ultralimit_map_compatibility h r hx hy).pow 2).add ((shift_scale_tendsto_atTop.ultralimit_map_compatibility h r hx' hy').pow 2))
-  filter_upwards [eventually_ge_atTop 0, hx.eventually_nonneg_lift, hy.eventually_nonneg_lift,
-    hx'.eventually_nonneg_lift, hy'.eventually_nonneg_lift] with ϱ h0 c c' d d'
-  rw [add_lift_distrib_disjoint hx hx' hd h0, add_lift_distrib_disjoint hy hy' hd h0, m.add I I' _ _ c d (hx.lift h0) (hx'.lift h0) hd,
-    m.add I I' _ _ c' d' (hy.lift h0) (hy'.lift h0) hd]
-  exact RankedSubspaceSystem.Indep.dist_sq_convolve_eq_add_of_indep (m.prod.indep_generated_of_disjoint_supports hd) (SubspaceSystem.isClosedFamily_generatedSubspaces _) (SubspaceSystem.isClosedFamily_generatedSubspaces _) m.mass
-    (fun a ↦ SubspaceSystem.IsGeneratedSubspace.gen ⟨_, a, c, hx.lift h0, rfl⟩) (fun a ↦ SubspaceSystem.IsGeneratedSubspace.gen ⟨_, a, d, hx'.lift h0, rfl⟩)
-    (fun a ↦ SubspaceSystem.IsGeneratedSubspace.gen ⟨_, a, c', hy.lift h0, rfl⟩) (fun a ↦ SubspaceSystem.IsGeneratedSubspace.gen ⟨_, a, d', hy'.lift h0, rfl⟩)
-    ((m.rep.degree_realization_endpoint_identity isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem c).1.trans
-      (m.rep.degree_realization_endpoint_identity isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem c').1.symm)
-
 theorem HasLiftLimit.add (I I' : Finset RichIndex) (x x' : IndexedPartitionFiltration RichIndex) (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I')
     (hd : Disjoint I I') : F (x.add x') = F x ⊞₂ F x' := by
-  have d0 := shift_scale_tendsto_atTop.lift_limit_dist_sq_add_disjoint h r hx isSupported_zeroFiltration hx' isSupported_zeroFiltration hd
-  have d1 := shift_scale_tendsto_atTop.lift_limit_dist_sq_add_disjoint h r hx hx hx' isSupported_zeroFiltration hd
-  have d2 := shift_scale_tendsto_atTop.lift_limit_dist_sq_add_disjoint h r hx isSupported_zeroFiltration hx' hx' hd
-  have d3 := shift_scale_tendsto_atTop.lift_limit_dist_sq_add_disjoint h r hx isSupported_zeroFiltration isSupported_zeroFiltration hx' hd
-  have hZeroAddEq : inducedConstruction.add x' = x' := by rw [IndexedPartitionFiltration.add_comm', add_zeroFiltration_right]
-  simp [add_zeroFiltration_right, hZeroAddEq, r.zero, ← radialNorm.eq_1, dist_comm (0 : M.F)] at d0 d1 d2 d3
+  have eq {y z u} (hy : IsSupportedFiltration y I) (hz : IsSupportedFiltration z I') (hu : IsSupportedFiltration u I') :
+      dist (F (x.add z)) (F (y.add u)) ^ 2 = dist (F x) (F y) ^ 2 + dist (F z) (F u) ^ 2 := by
+    have lim {J x y} (hx : IsSupportedFiltration x J) (hy : IsSupportedFiltration y J) :=
+      (shift_scale_tendsto_atTop.ultralimit_map_compatibility h r hx hy).pow 2
+    refine tendsto_nhds_unique ((lim (hx.add hz hd) (hy.add hu hd)).congr' ?_)
+      ((lim hx hy).add (lim hz hu))
+    filter_upwards [eventually_ge_atTop 0, hx.eventually_nonneg_lift, hy.eventually_nonneg_lift,
+      hz.eventually_nonneg_lift, hu.eventually_nonneg_lift] with ϱ h0 c c' d d'
+    rw [add_lift_distrib_disjoint hx hz hd h0, add_lift_distrib_disjoint hy hu hd h0, m.add I I' _ _ c d (hx.lift h0) (hz.lift h0) hd,
+      m.add I I' _ _ c' d' (hy.lift h0) (hu.lift h0) hd]
+    refine RankedSubspaceSystem.Indep.dist_sq_convolve_eq_add_of_indep (m.prod.indep_generated_of_disjoint_supports hd)
+      (SubspaceSystem.isClosedFamily_generatedSubspaces _) (SubspaceSystem.isClosedFamily_generatedSubspaces _) m.mass ?_ ?_ ?_ ?_ ?_
+    all_goals try (intro a; exact .gen ⟨_, a, by assumption, by first | exact hx.lift h0 | exact hy.lift h0 | exact hz.lift h0 | exact hu.lift h0, rfl⟩)
+    have mean {z : IndexedPartitionFiltration RichIndex} (hc : z.ShiftedLatticeFiltration) :
+        (m.F z).slopeMoment = 0 :=
+      (m.rep.degree_realization_endpoint_identity isAdmissibleClass_nonnegSupport m.gaussianModel_isGaussianDegreeSystem hc).1
+    exact (mean c).trans (mean c').symm
+  have d0 := eq isSupported_zeroFiltration hx' isSupported_zeroFiltration
+  have d1 := eq hx hx' isSupported_zeroFiltration
+  have d2 := eq isSupported_zeroFiltration hx' hx'
+  have d3 := eq isSupported_zeroFiltration isSupported_zeroFiltration hx' 
+  simp [add_zeroFiltration_right, IndexedPartitionFiltration.add_comm' inducedConstruction, r.zero,
+    ← radialNorm.eq_1, dist_comm (0 : M.F)] at d0 d1 d2 d3
   refine ConeCalculus.eq_box_of_norm_sq_and_pairing_bounds ?_ ?_ <;>
     simp only [radial_norm_sq_box, conePairing] <;> linarith
 
@@ -2236,13 +2208,8 @@ abbrev up ι [Fintype ι] (j : Fin C.n) : M.Sub ι := pow ι (C.c j.castSucc)
 abbrev low ι [Fintype ι] (j : Fin C.n) : M.Sub ι := pow ι (C.c j.succ)
 
 def shiftedMeet (j : Fin C.n) (S : M.Sub ι) := S ⊓ C.up ι j ⊔ C.low ι j
-theorem low_le_slice j (S : M.Sub ι) : C.low ι j ≤ C.shiftedMeet j S := le_sup_right
 theorem slice_le_up j (S : M.Sub ι) : C.shiftedMeet j S ≤ C.up ι j := sup_le inf_le_right (C.chain_succ_pow_le_castSucc_pow j)
-theorem cell_le_of_ae_subset j {S S' : M.Sub ι} (h : S ≤ S') : C.shiftedMeet j S ≤ C.shiftedMeet j S' := sup_le_sup_right (inf_le_inf_right _ h) _
 theorem slice_eq_self_of_between {j} {S} (h : C.low ι j ≤ S) (h' : S ≤ C.up ι j) : C.shiftedMeet j S = S := by simp_all [shiftedMeet]
-theorem slice_eq_up_of_up_le {j} {S : M.Sub ι} (h : C.up ι j ≤ S) : C.shiftedMeet j S = C.up ι j := by rw [shiftedMeet, inf_eq_right.2 h, sup_eq_left.2 (C.chain_succ_pow_le_castSucc_pow j)]
-theorem slice_eq_low_of_le_low {j} {S : M.Sub ι} (h : S ≤ C.low ι j) : C.shiftedMeet j S = C.low ι j := by rw [shiftedMeet, sup_eq_right.2 (inf_le_left.trans h)]
-
 /-- Project a separate subspace in each layer of the graded quotient. -/
 def gridStepJoin (S : Fin C.n → M.Sub ι) : C.gradedTarget.Sub ι :=
   CompleteRelativeRankSystem.transportData C.chain_lower_product_le_upper (relative_rank_ne_top _ _) (unitPaddedProduct S)
@@ -2258,97 +2225,66 @@ theorem lift_grid (S : Fin C.n → M.Sub ι) :
 theorem gradedTupleSubspace_mono {S S' : Fin C.n → M.Sub ι} (h : ∀ j, C.shiftedMeet j (S j) ≤ C.shiftedMeet j (S' j)) :
     C.gridStepJoin S ≤ C.gridStepJoin S' := by
   apply ranked_lift_le_iff.1
-  rw [lift_grid, lift_grid]
+  simp only [lift_grid]
   exact RankedSubquotientCalculus.unit_padded_product_mono h
 
-theorem gradedTupleSubspace_congr {S S' : Fin C.n → M.Sub ι} (h : ∀ j, C.shiftedMeet j (S j) = C.shiftedMeet j (S' j)) :
-    C.gridStepJoin S = C.gridStepJoin S' := injective_ranked_lift (by rw [lift_grid, lift_grid, funext h])
+theorem gradedTupleSubspace_congr {X : C.gradedTarget.Sub ι} {S Y : Fin C.n → M.Sub ι}
+    (h : lift X = unitPaddedProduct Y) (e : ∀ j, Y j = C.shiftedMeet j (S j)) :
+    X = C.gridStepJoin S :=
+  injective_ranked_lift (by rw [h, lift_grid, funext e])
 
-theorem gradedTupleSubspace_eq_top_of_up_le {S : Fin C.n → M.Sub ι} (h : ∀ j, C.up ι j ≤ S j) : C.gridStepJoin S = ⊤ := by
-  apply injective_ranked_lift
-  erw [lift_grid, ranked_lift_top, replicate_product_eq_unit_padded_pow]
-  exact congrArg _ (funext fun j ↦ C.slice_eq_up_of_up_le (h j))
+theorem graded_diag_eq_gradedTupleSubspace (S : M.Sub ι) : C.associatedGradedSubspace ι S = C.gridStepJoin fun _ ↦ S := C.gradedTupleSubspace_congr (C.lift_associated_graded_eq_clamped_product S) fun _ ↦ rfl
 
-theorem gradedTupleSubspace_eq_bot_of_le_low {S : Fin C.n → M.Sub ι} (h : ∀ j, S j ≤ C.low ι j) : C.gridStepJoin S = ⊥ := by
-  apply injective_ranked_lift
-  erw [lift_grid, ranked_lift_bot, replicate_product_eq_unit_padded_pow]
-  exact congrArg _ (funext fun j ↦ C.slice_eq_low_of_le_low (h j))
-
-theorem graded_diag_eq_gradedTupleSubspace (S : M.Sub ι) : C.associatedGradedSubspace ι S = C.gridStepJoin fun _ ↦ S := by
-  apply injective_ranked_lift
-  rw [lift_grid]
-  exact C.lift_associated_graded_eq_clamped_product S
+private theorem grid_bot : C.gridStepJoin (fun _ ↦ (⊥ : M.Sub ι)) = ⊥ :=
+  (C.graded_diag_eq_gradedTupleSubspace ⊥).symm.trans C.inducedRankedMorphism.morphism_image_bot
+private theorem grid_top : C.gridStepJoin (fun _ ↦ (⊤ : M.Sub ι)) = ⊤ :=
+  (C.graded_diag_eq_gradedTupleSubspace ⊤).symm.trans (C.inducedRankedMorphism.image_top_eq_top ι)
 
 /-- The rank of a graded tuple is the sum of the rank increments in its layers. -/
 theorem rank_gradedTupleSubspace_eq_sum (S : Fin C.n → M.Sub ι) :
-    subspaceRank (M := C.gradedTarget) (C.gridStepJoin S) = ∑ j, (subspaceRank (C.shiftedMeet j (S j)) - subspaceRank (C.low ι j)) :=
-  AssociatedGradedCalculus.rank_graded_eq_sum_of_lift_components C (C.lift_grid S)
+    subspaceRank (M := C.gradedTarget) (C.gridStepJoin S) =
+      ∑ j, (subspaceRank (S j ⊓ C.up ι j) - subspaceRank (S j ⊓ C.low ι j)) := by
+  rw [AssociatedGradedCalculus.rank_graded_eq_sum_of_lift_components C (C.lift_grid S)]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have e := subspace_rank_modular (S j ⊓ C.up ι j) (C.low ι j)
+  rw [inf_assoc, inf_eq_right.2 (C.chain_succ_pow_le_castSucc_pow j)] at e
+  unfold shiftedMeet
+  linarith
 
 theorem gradedTupleSubspace_inf (S S' : Fin C.n → M.Sub ι) :
-    C.gridStepJoin S ⊓ C.gridStepJoin S' = C.gridStepJoin fun j ↦ C.shiftedMeet j (S j) ⊓ C.shiftedMeet j (S' j) := by
-  apply injective_ranked_lift
-  erw [ranked_lift_inf, lift_grid, lift_grid, lift_grid, unit_padded_product_inf]
-  exact congrArg _ (funext fun j ↦ (C.slice_eq_self_of_between
-    (le_inf (C.low_le_slice j _) (C.low_le_slice j _)) (inf_le_left.trans (C.slice_le_up j _))).symm)
-
-theorem gradedTupleSubspace_sup (S S' : Fin C.n → M.Sub ι) :
-    C.gridStepJoin S ⊔ C.gridStepJoin S' = C.gridStepJoin fun j ↦ C.shiftedMeet j (S j) ⊔ C.shiftedMeet j (S' j) := by
-  apply injective_ranked_lift
-  erw [ranked_lift_sup, lift_grid, lift_grid, lift_grid, unit_padded_product_sup]
-  exact congrArg _ (funext fun j ↦ (C.slice_eq_self_of_between
-    (le_sup_of_le_left (C.low_le_slice j _)) (sup_le (C.slice_le_up j _) (C.slice_le_up j _))).symm)
+    C.gridStepJoin S ⊓ C.gridStepJoin S' = C.gridStepJoin fun j ↦ C.shiftedMeet j (S j) ⊓ C.shiftedMeet j (S' j) := C.gradedTupleSubspace_congr (by erw [ranked_lift_inf, lift_grid, lift_grid, unit_padded_product_inf])
+    fun j ↦ (C.slice_eq_self_of_between (le_inf le_sup_right le_sup_right)
+      (inf_le_left.trans (C.slice_le_up j _))).symm
 
 open RankedSubquotientCalculus (matrixWithIdentityFactor matrix_identity_factor_action)
+
+private theorem unitPaddedProduct_eq_indexed (S : Fin C.n → M.Sub ι) :
+    unitPaddedProduct S = indexedSubspaceProduct (fun p : Unit × Fin C.n ↦ S p.2) := by
+  ext x
+  simp only [mem_unit_padded_product_iff, mem_indexed_subspace_product, Prod.forall]
+  exact ⟨fun h a j ↦ by cases a; exact h j, fun h j ↦ h () j⟩
 
 theorem gradedTupleSubspace_map (t : Matrix κ ι R) (S : Fin C.n → M.Sub ι) :
     (C.gridStepJoin S).map t = C.gridStepJoin fun j ↦ (S j ⊓ C.up ι j).map t := by
   have pre (S : Fin C.n → M.Sub ι) : (unitPaddedProduct S).map (matrixWithIdentityFactor _ t) = unitPaddedProduct fun j ↦ (S j).map t := by
-    ext x
-    simp [mem_unit_padded_product_iff, matrix_identity_factor_action]
-    refine ⟨fun ⟨y, hy, e⟩ j ↦ ⟨_, hy j, e ▸ rfl⟩, fun h ↦ ?_⟩
-    choose y hy hyx using h
-    exact ⟨fun p ↦ y p.2.2 p.1, hy, funext fun p ↦ congrFun (hyx p.2.2) p.1⟩
-  apply injective_ranked_lift
-  erw [ranked_lift_matrix_map, lift_grid, pre, replicate_product_eq_unit_padded_pow, unit_padded_product_sup, lift_grid]
-  congr 1
-  funext j
+    rw [unitPaddedProduct_eq_indexed, unitPaddedProduct_eq_indexed, RankedSubquotientCalculus.product_subspace_map_kronecker]
+  refine C.gradedTupleSubspace_congr (by
+    erw [ranked_lift_matrix_map, lift_grid, pre, replicate_product_eq_unit_padded_pow, unit_padded_product_sup]) fun j ↦ ?_
   rw [shiftedMeet, shiftedMeet, subspace_map_sup, sup_assoc, sup_eq_right.2 (matrix_map_pow_le t _),
     inf_eq_left.2 ((subspace_map_mono t inf_le_right).trans (matrix_map_pow_le t _))]
 
-theorem gradedTupleSubspace_comap (t : Matrix κ ι R) (S : Fin C.n → M.Sub κ) :
-    (C.gridStepJoin S).pullbackTensorValuation t = C.gridStepJoin fun j ↦ (C.shiftedMeet j (S j)).pullbackTensorValuation t := by
-  have pre (Y : Fin C.n → M.Sub κ) :
-      (unitPaddedProduct Y).pullbackTensorValuation (matrixWithIdentityFactor _ t) =
-        unitPaddedProduct fun j ↦ (Y j).pullbackTensorValuation t := by
-    ext
-    simp [mem_unit_padded_product_iff, matrix_identity_factor_action]
-  apply injective_ranked_lift
-  erw [ranked_lift_matrix_comap, lift_grid, pre, replicate_product_eq_unit_padded_pow, unit_padded_product_inf, lift_grid]
-  congr 1
-  funext j
-  exact (sup_eq_left.2 (le_inf (subspace_map_le_iff_le_pullback.1
-    ((matrix_map_pow_le t _).trans (C.low_le_slice j _))) (C.chain_succ_pow_le_castSucc_pow j))).symm
-
 theorem rank_associated_graded_subspace S : subspaceRank (M := C.gradedTarget) (C.associatedGradedSubspace ι S) = subspaceRank S := (C.exists_rank_preserving_graded_map ι).choose_spec.1 S
-theorem graded_diag_top : C.associatedGradedSubspace ι ⊤ = ⊤ := (C.exists_rank_preserving_graded_map ι).choose_spec.2.1
-theorem graded_system_mass_eq : C.gradedTarget.totalValuation = M.totalValuation :=
-  (congrArg subspaceRank (C.graded_diag_top (ι := Unit))).symm.trans (C.rank_associated_graded_subspace ⊤)
-
 end FiniteSubspaceChain
 end RankedSubspaceSystem
 variable {R : Type} [CommRing R] {ι κ : Type} [Fintype ι] [Fintype κ]
 
 theorem SubspaceSystem.Sub.mem_tensor_subspace_iff {M : SubspaceSystem.{u} R} {S : M.Sub ι} {T} {x : ι × κ → M.W} :
     x ∈ (S.subspaceTensorBox T).1 ↔ (∀ k, (fun i ↦ x (i, k)) ∈ S.1) ∧ ∀ i, (fun k ↦ x (i, k)) ∈ T.1 := by
-  refine Submodule.mem_inf.trans (and_congr mem_indexed_subspace_product ?_)
-  refine mem_subspace_pullback.trans (mem_indexed_subspace_product.trans ?_)
-  refine forall_congr' fun i ↦ iff_of_eq (congrArg (· ∈ T.1) (funext fun k ↦ ?_))
-  refine (generated_subspace_action_apply _ x (k, i)).trans ((Fintype.sum_eq_single (i, k) fun q hq ↦ ?_).trans ?_)
-  · aesop
-  simp
-private theorem tensor_subspace_le_pow {M : SubspaceSystem.{u} R} {S : M.Sub ι} {T : M.Sub κ} {U : M.Sub Unit}
-    (h : S ≤ U.pow ι) : S.subspaceTensorBox T ≤ U.pow (ι × κ) := fun _ hx ↦
-  mem_subspace_coordinate_power.2 fun p ↦ mem_subspace_coordinate_power.1 (h ((mem_tensor_subspace_iff.1 hx).1 p.2)) p.1
+  classical
+  have e : (fun (p : κ × ι) (q : ι × κ) ↦ if p = q.swap then (1 : R) else 0) = reindexMatrix R Prod.swap := by
+    ext p q
+    simp only [reindexMatrix, ← Prod.swap_eq_iff_eq_swap, eq_comm (a := p)]
+  simp [subspaceTensorBox, e, mem_indexed_subspace_product]
 
 namespace SubspaceSystem.ClosedSubspaceSystem
 variable {M : SubspaceSystem.{u} R} {𝒲 : ∀ (ι : Type) [Fintype ι], Set (M.Sub ι)} (c : SubspaceSystem.ClosedSubspaceSystem 𝒲)
@@ -2400,84 +2336,92 @@ theorem action_proj_mem_shifted_fiber_step (c : SubspaceSystem.ClosedSubspaceSys
   c.sup _ (c.inf _ hS _ (c.coordinate_power_mem_system (hC _))) _ (c.coordinate_power_mem_system (hC _))
 
 theorem gradedTupleClass_is_closed (c : SubspaceSystem.ClosedSubspaceSystem 𝒲) (hC : ∀ j, C.c j ∈ 𝒲 Unit) : SubspaceSystem.ClosedSubspaceSystem (C.gradedTupleClass 𝒲) where
-  bot ι _ := ⟨fun _ ↦ ⊥, fun _ ↦ c.bot ι, (C.gradedTupleSubspace_eq_bot_of_le_low fun _ ↦ bot_le).symm⟩
+  bot ι _ := ⟨fun _ ↦ ⊥, fun _ ↦ c.bot ι, (C.grid_bot).symm⟩
   inf := by
-    rintro ι _ _ ⟨S, hS, rfl⟩ _ ⟨S', hS', rfl⟩
-    exact ⟨_, fun j ↦ c.inf _ (action_proj_mem_shifted_fiber_step c hC j (hS j)) _ (action_proj_mem_shifted_fiber_step c hC j (hS' j)), C.gradedTupleSubspace_inf S
-        S'⟩
+    rintro ι _ _ ⟨S, hS, rfl⟩ _ ⟨T, hT, rfl⟩
+    exact ⟨_, fun j ↦ c.inf _ (mem j (hS j)) _ (mem j (hT j)), C.gradedTupleSubspace_inf S T⟩
   sup := by
-    rintro ι _ _ ⟨S, hS, rfl⟩ _ ⟨S', hS', rfl⟩
-    exact ⟨_, fun j ↦ c.sup _ (action_proj_mem_shifted_fiber_step c hC j (hS j)) _ (action_proj_mem_shifted_fiber_step c hC j (hS' j)), C.gradedTupleSubspace_sup S
-        S'⟩
+    rintro ι _ _ ⟨S, hS, rfl⟩ _ ⟨T, hT, rfl⟩
+    refine ⟨_, fun j ↦ c.sup _ (mem j (hS j)) _ (mem j (hT j)), C.gradedTupleSubspace_congr
+      (by erw [CompleteRelativeRankSystem.ranked_lift_sup, lift_grid, lift_grid, unit_padded_product_sup]) fun j ↦ ?_⟩
+    exact (C.slice_eq_self_of_between (le_sup_of_le_left le_sup_right) (sup_le (C.slice_le_up j _) (C.slice_le_up j _))).symm
   map := by
     rintro ι κ _ _ t _ ⟨S, hS, rfl⟩
     exact ⟨_, fun j ↦ c.map t _ (c.inf _ (hS j) _ (c.coordinate_power_mem_system (hC _))), C.gradedTupleSubspace_map t S⟩
   comap := by
     rintro ι κ _ _ t _ ⟨S, hS, rfl⟩
-    exact ⟨_, fun j ↦ c.comap t _ (action_proj_mem_shifted_fiber_step c hC j (hS j)), C.gradedTupleSubspace_comap t S⟩
-private theorem slice_eq_sup_low_of_le_up {j} {Z : M.Sub ι} (h : Z ≤ C.up ι j) : C.shiftedMeet j Z = Z ⊔ C.low ι j := by
-  simp_all [shiftedMeet]
-theorem slice_tensor_eq_sup_low (j : Fin C.n) (S : M.Sub ι) (T : M.Sub κ) :
-    (C.shiftedMeet j S).subspaceTensorBox (C.shiftedMeet j T) = (C.shiftedMeet j S).subspaceTensorBox T ⊔ C.low (ι × κ) j := by
-  refine le_antisymm (fun x hx ↦ ?_) (sup_le (fun x hx ↦ ?_) fun x hx ↦ ?_)
-  · obtain ⟨hcol, hCoordinateFormula⟩ := mem_tensor_subspace_iff.1 hx
-    choose a ha b hb e using fun i ↦ Submodule.mem_sup.1 (hCoordinateFormula i)
-    refine Submodule.mem_sup.2 ⟨fun p ↦ a p.1 p.2,
-      mem_tensor_subspace_iff.2 ⟨fun k ↦ ?_, fun i ↦ (Submodule.mem_inf.1 (ha i)).1⟩, fun p ↦ b p.1 p.2,
-      mem_subspace_coordinate_power.2 fun p ↦ mem_subspace_coordinate_power.1 (hb p.1) p.2, funext fun p ↦ congrFun (e p.1) p.2⟩
-    exact (funext fun i ↦ eq_sub_of_add_eq (congrFun (e i) k)) ▸ sub_mem (hcol k) (C.low_le_slice j S (mem_subspace_coordinate_power.2 fun i ↦ mem_subspace_coordinate_power.1 (hb i) k))
-  · obtain ⟨hcol, hCoordinateFormula⟩ := mem_tensor_subspace_iff.1 hx
-    exact mem_tensor_subspace_iff.2 ⟨hcol, fun i ↦ (le_sup_left : T ⊓ C.up κ j ≤ C.shiftedMeet j T)
-      (Submodule.mem_inf.2 ⟨hCoordinateFormula i, mem_subspace_coordinate_power.2 fun k ↦ mem_subspace_coordinate_power.1 (tensor_subspace_le_pow (C.slice_le_up j S) hx) (i, k)⟩)⟩
-  · exact mem_tensor_subspace_iff.2 ⟨fun k ↦ C.low_le_slice j S (mem_subspace_coordinate_power.2 fun i ↦ mem_subspace_coordinate_power.1 hx (i, k)),
-      fun i ↦ C.low_le_slice j T (mem_subspace_coordinate_power.2 fun k ↦ mem_subspace_coordinate_power.1 hx (i, k))⟩
-theorem slice_tensor_inf_low_eq (j : Fin C.n) (S : M.Sub ι) (T : M.Sub κ) :
-    (C.shiftedMeet j S).subspaceTensorBox T ⊓ C.low (ι × κ) j = (C.low ι j).subspaceTensorBox T := by
-  refine le_antisymm (fun x hx ↦ ?_) (le_inf (fun x hx ↦ ?_) (tensor_subspace_le_pow le_rfl))
-  · obtain ⟨hx, hl⟩ := Submodule.mem_inf.1 hx
-    exact mem_tensor_subspace_iff.2 ⟨fun k ↦ mem_subspace_coordinate_power.2 fun i ↦ mem_subspace_coordinate_power.1 hl (i, k), (mem_tensor_subspace_iff.1 hx).2⟩
-  · obtain ⟨hcol, hCoordinateFormula⟩ := mem_tensor_subspace_iff.1 hx
-    exact mem_tensor_subspace_iff.2 ⟨fun k ↦ C.low_le_slice j S (hcol k), hCoordinateFormula⟩
-private theorem mem_lift_tensor {S : C.gradedTarget.Sub ι} {T : C.gradedTarget.Sub κ} {x : (ι × κ) × Unit × Fin C.n → M.W} :
-    x ∈ (C.strictThresholdStep (S.subspaceTensorBox T)).1 ↔
-      (∀ k, (fun p ↦ x ((p.1, k), p.2)) ∈ (C.strictThresholdStep S).1) ∧
-       ∀ i, (fun p ↦ x ((i, p.1), p.2)) ∈ (C.strictThresholdStep T).1 := by
-  refine ⟨fun ⟨h, hx⟩ ↦ ?_, fun ⟨hs, ht⟩ ↦ ?_⟩
-  · obtain ⟨ha, hb⟩ := mem_tensor_subspace_iff.1 hx
-    exact ⟨fun k ↦ ⟨fun i ↦ h (i,k), ha k⟩, fun i ↦ ⟨fun k ↦ h (i,k), hb i⟩⟩
-  · exact ⟨fun p ↦ (hs p.2).choose p.1, mem_tensor_subspace_iff.2
-      ⟨fun k ↦ (hs k).choose_spec, fun i ↦ (ht i).choose_spec⟩⟩
-
-theorem gradedTupleSubspace_tensor_diag (S : Fin C.n → M.Sub ι) (T : M.Sub κ) :
-    (C.gridStepJoin S).subspaceTensorBox (C.associatedGradedSubspace κ T) = C.gridStepJoin fun j ↦ (C.shiftedMeet j (S j)).subspaceTensorBox T := by
-  have key : ∀ j, C.shiftedMeet j ((C.shiftedMeet j (S j)).subspaceTensorBox T) = (C.shiftedMeet j (S j)).subspaceTensorBox (C.shiftedMeet j T) := fun j
-      ↦ by
-    rw [slice_eq_sup_low_of_le_up (tensor_subspace_le_pow (C.slice_le_up j _)), slice_tensor_eq_sup_low]
-  apply C.injective_lifted_subspace
-  ext
-  rw [mem_lift_tensor, graded_diag_eq_gradedTupleSubspace]
-  simp [strictThresholdStep, lift_grid, mem_unit_padded_product_iff, key, mem_tensor_subspace_iff]
-  aesop
-
+    refine ⟨_, fun j ↦ c.comap t _ (mem j (hS j)), ?_⟩
+    have pre (Y : Fin C.n → M.Sub κ) :
+        (unitPaddedProduct Y).pullbackTensorValuation (RankedSubquotientCalculus.matrixWithIdentityFactor _ t) =
+          unitPaddedProduct fun j ↦ (Y j).pullbackTensorValuation t := by
+      ext; simp [mem_unit_padded_product_iff, RankedSubquotientCalculus.matrix_identity_factor_action]
+    refine C.gradedTupleSubspace_congr (by
+      erw [CompleteRelativeRankSystem.ranked_lift_matrix_comap, lift_grid, pre, replicate_product_eq_unit_padded_pow, unit_padded_product_inf]) fun j ↦ ?_
+    exact (sup_eq_left.2 (le_inf (subspace_map_le_iff_le_pullback.1
+        ((matrix_map_pow_le t _).trans le_sup_right)) (C.chain_succ_pow_le_castSucc_pow j))).symm
+where mem {ι : Type} [Fintype ι] j {S : M.Sub ι} (hS : S ∈ 𝒲 ι) :=
+  action_proj_mem_shifted_fiber_step c hC j hS
 variable (h : M.Indep 𝒲 otherFamily) (c : SubspaceSystem.ClosedSubspaceSystem 𝒲) (c' : SubspaceSystem.ClosedSubspaceSystem otherFamily) (hC : ∀ j, C.c j ∈ 𝒲 Unit)
 include h c hC
 /-- Passing to the associated graded quotient preserves independence between the tuple and diagonal classes. -/
 theorem graded_indep_tuple_diag : C.gradedTarget.Indep (C.gradedTupleClass 𝒲) (C.gradedDiagClass otherFamily) := by
   rintro ι κ _ _ _ ⟨S, hS, rfl⟩ _ ⟨T, hT, rfl⟩
-  rw [gradedTupleSubspace_tensor_diag, rank_gradedTupleSubspace_eq_sum, rank_gradedTupleSubspace_eq_sum, C.rank_associated_graded_subspace, Finset.sum_mul]
+  have e : AssociatedGradedCalculus.lift C ((C.gridStepJoin S).subspaceTensorBox (C.associatedGradedSubspace κ T)) =
+      unitPaddedProduct fun j ↦ (C.shiftedMeet j (S j)).subspaceTensorBox (C.shiftedMeet j T) := by
+    change C.strictThresholdStep _ = _
+    ext x
+    trans (∀ k, (fun p ↦ x ((p.1, k), p.2)) ∈ (C.strictThresholdStep (C.gridStepJoin S)).1) ∧
+      ∀ i, (fun p ↦ x ((i, p.1), p.2)) ∈ (C.strictThresholdStep (C.associatedGradedSubspace κ T)).1
+    · refine ⟨fun ⟨h, hx⟩ ↦ ?_, fun ⟨hs, ht⟩ ↦ ?_⟩
+      · obtain ⟨ha, hb⟩ := mem_tensor_subspace_iff.1 hx
+        exact ⟨fun k ↦ ⟨fun i ↦ h (i,k), ha k⟩, fun i ↦ ⟨fun k ↦ h (i,k), hb i⟩⟩
+      · exact ⟨fun p ↦ (hs p.2).choose p.1, mem_tensor_subspace_iff.2
+          ⟨fun k ↦ (hs k).choose_spec, fun i ↦ (ht i).choose_spec⟩⟩
+    · rw [graded_diag_eq_gradedTupleSubspace]
+      simp [strictThresholdStep, lift_grid, mem_unit_padded_product_iff, mem_tensor_subspace_iff]
+      aesop
+  rw [AssociatedGradedCalculus.rank_graded_eq_sum_of_lift_components C e,
+    AssociatedGradedCalculus.rank_graded_eq_sum_of_lift_components C (C.lift_grid S),
+    C.rank_associated_graded_subspace, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have m := subspace_rank_modular ((C.shiftedMeet j (S j)).subspaceTensorBox T) (C.low (ι × κ) j)
-  rw [slice_tensor_inf_low_eq, h _ (action_proj_mem_shifted_fiber_step c hC j (hS j)) _ hT, h _ (c.coordinate_power_mem_system (hC _)) _ hT] at m
-  rw [slice_eq_sup_low_of_le_up (tensor_subspace_le_pow (C.slice_le_up j _)), sub_mul]
+  let P := C.shiftedMeet j (S j)
+  let B := C.low (ι × κ) j
+  have e := subspace_rank_modular (P.subspaceTensorBox T) B
+  have low : P.subspaceTensorBox T ⊓ B = (C.low ι j).subspaceTensorBox T := by
+    ext x
+    simp only [B, coe_subspace_inf, Submodule.mem_inf, mem_tensor_subspace_iff, mem_subspace_coordinate_power]
+    exact ⟨fun ⟨h, e⟩ ↦ ⟨fun k i ↦ e (i, k), h.2⟩,
+      fun ⟨h, e⟩ ↦ ⟨⟨fun k ↦ Submodule.mem_sup_right (mem_subspace_coordinate_power.2 (h k)), e⟩,
+        fun p ↦ h p.2 p.1⟩⟩
+  have hP : P ∈ 𝒲 ι := action_proj_mem_shifted_fiber_step c hC j (hS j)
+  rw [low, h P hP T hT,
+    h _ (c.coordinate_power_mem_system (hC _)) _ hT] at e
+  have sup : P.subspaceTensorBox (C.shiftedMeet j T) =
+      P.subspaceTensorBox T ⊔ B := open Submodule in by
+    refine le_antisymm (fun x hx ↦ ?_) (sup_le (fun x hx ↦ ?_) fun x hx ↦ ?_)
+    · obtain ⟨hcol, hCoordinateFormula⟩ := mem_tensor_subspace_iff.1 hx
+      choose a ha b hb e using fun i ↦ mem_sup.1 (hCoordinateFormula i)
+      refine mem_sup.2 ⟨fun p ↦ a p.1 p.2,
+        mem_tensor_subspace_iff.2 ⟨fun k ↦ ?_, fun i ↦ (mem_inf.1 (ha i)).1⟩, fun p ↦ b p.1 p.2,
+        mem_subspace_coordinate_power.2 fun p ↦ mem_subspace_coordinate_power.1 (hb p.1) p.2, funext fun p ↦ congrFun (e p.1) p.2⟩
+      exact (funext fun i ↦ eq_sub_of_add_eq (congrFun (e i) k)) ▸
+        sub_mem (hcol k) (mem_sup_right (mem_subspace_coordinate_power.2 fun i ↦ mem_subspace_coordinate_power.1 (hb i) k))
+    · obtain ⟨hcol, hCoordinateFormula⟩ := mem_tensor_subspace_iff.1 hx
+      exact mem_tensor_subspace_iff.2 ⟨hcol, fun i ↦ (le_sup_left : T ⊓ C.up κ j ≤ C.shiftedMeet j T)
+        (mem_inf.2 ⟨hCoordinateFormula i, mem_subspace_coordinate_power.2 fun k ↦ mem_subspace_coordinate_power.1 (C.slice_le_up j (S j) (hcol k)) i⟩)⟩
+    · exact mem_tensor_subspace_iff.2 ⟨fun k ↦ mem_sup_right (mem_subspace_coordinate_power.2 fun i ↦ mem_subspace_coordinate_power.1 hx (i, k)),
+        fun i ↦ mem_sup_right (mem_subspace_coordinate_power.2 fun k ↦ mem_subspace_coordinate_power.1 hx (i, k))⟩
+  rw [sup, sub_mul]
   linarith
+
 include c'
 theorem graded_diag_sup_of_indep {S S' : M.Sub ι} (hS : S ∈ otherFamily ι) (hS' : S' ∈ otherFamily ι) :
     C.associatedGradedSubspace ι (S ⊔ S') = C.associatedGradedSubspace ι S ⊔ C.associatedGradedSubspace ι S' := by
-  simp [graded_diag_eq_gradedTupleSubspace, gradedTupleSubspace_sup]
-  refine C.gradedTupleSubspace_congr fun j ↦ ?_
-  rw [C.slice_eq_self_of_between (le_sup_of_le_left (C.low_le_slice j S)) (sup_le (C.slice_le_up j S)
-      (C.slice_le_up j S')),
-    shiftedMeet, shiftedMeet, shiftedMeet, Indep.indep_sup_inf_pow_distrib h.symm c' c hS hS' (hC _), sup_sup_sup_comm, sup_idem]
+  rw [C.graded_diag_eq_gradedTupleSubspace (S ⊔ S')]
+  refine (C.gradedTupleSubspace_congr (by erw [CompleteRelativeRankSystem.ranked_lift_sup,
+    graded_diag_eq_gradedTupleSubspace, graded_diag_eq_gradedTupleSubspace, lift_grid, lift_grid, unit_padded_product_sup]) fun j ↦ ?_).symm
+  simp only [shiftedMeet, Indep.indep_sup_inf_pow_distrib h.symm c' c hS hS' (hC _), sup_sup_sup_comm, sup_idem]
+
 theorem graded_diag_inf_of_indep {S S'} (hS : S ∈ otherFamily ι) (hS' : S' ∈ otherFamily ι) :
     C.associatedGradedSubspace ι (S ⊓ S') = C.associatedGradedSubspace ι S ⊓ C.associatedGradedSubspace ι S' := by
   refine eq_of_le_of_rank_ge ((C.associatedGradedSubspace ι).monotone.map_inf_le S S') ?_
@@ -2488,21 +2432,10 @@ theorem graded_diag_inf_of_indep {S S'} (hS : S ∈ otherFamily ι) (hS' : S' �
 theorem graded_diag_map_of_indep (t : Matrix κ ι R) {S : M.Sub ι} (hS : S ∈ otherFamily ι) :
     C.associatedGradedSubspace κ (S.map t) = (C.associatedGradedSubspace ι S).map t := by
   simp [graded_diag_eq_gradedTupleSubspace, gradedTupleSubspace_map]
-  refine C.gradedTupleSubspace_congr fun j ↦ ?_
+  refine C.gradedTupleSubspace_congr (C.lift_grid _) fun j ↦ ?_
   rw [shiftedMeet, shiftedMeet, ← Indep.map_inf_pow_eq_of_indep h.symm c' c t hS (hC _), inf_assoc, inf_idem]
-theorem graded_diag_comap_of_indep t {S} (hS : S ∈ otherFamily κ) :
-    C.associatedGradedSubspace ι (S.pullbackTensorValuation t) = (C.associatedGradedSubspace κ S).pullbackTensorValuation t := by
-  refine eq_of_le_of_rank_ge (C.graded_subspace_comap_le t S) ?_
-  have e2 : (⊤ : C.gradedTarget.Sub ι).map t = C.associatedGradedSubspace κ ((⊤ : M.Sub ι).map t) := by
-    rw [graded_diag_map_of_indep h c c' hC t (c'.top_mem_subspace_system ι), C.graded_diag_top]
-  rw [ScalarRestrictionCalculus.rank_comap_eq_top_add_sub_sup, e2,
-    ← graded_diag_sup_of_indep h c c' hC (c'.map t ⊤ (c'.top_mem_subspace_system ι)) hS,
-    ← C.graded_diag_top]
-  simp [C.rank_associated_graded_subspace, ScalarRestrictionCalculus.rank_comap_eq_top_add_sub_sup]
-
 theorem gradedDiagClass_is_closed : SubspaceSystem.ClosedSubspaceSystem (C.gradedDiagClass otherFamily) where
-  bot ι _ := ⟨⊥, c'.bot ι, by rw [graded_diag_eq_gradedTupleSubspace]
-                              exact (C.gradedTupleSubspace_eq_bot_of_le_low fun _ ↦ bot_le).symm⟩
+  bot ι _ := ⟨⊥, c'.bot ι, (C.inducedRankedMorphism.morphism_image_bot (ι := ι)).symm⟩
   inf := by
     rintro ι _ _ ⟨S, hS, rfl⟩ _ ⟨S', hS', rfl⟩
     exact ⟨_, c'.inf _ hS _ hS', (graded_diag_inf_of_indep h c c' hC hS hS').symm⟩
@@ -2514,15 +2447,15 @@ theorem gradedDiagClass_is_closed : SubspaceSystem.ClosedSubspaceSystem (C.grade
     exact ⟨_, c'.map t _ hS, (graded_diag_map_of_indep h c c' hC t hS).symm⟩
   comap := by
     rintro ι κ _ _ t _ ⟨S, hS, rfl⟩
-    exact ⟨_, c'.comap t _ hS, (graded_diag_comap_of_indep h c c' hC t hS).symm⟩
-theorem slice_inf_le_slice_of_indep (j : Fin C.n) {U V} (hU : U ∈ 𝒲 Unit) (hV : V ∈ otherFamily Unit) :
-    C.shiftedMeet j U ⊓ C.shiftedMeet j V ≤ C.shiftedMeet j (U ⊓ V) := by
-  have e := Indep.indep_sup_inf_pow_distrib h c c' (c.inf _ hU _ (c.coordinate_power_mem_system (hC j.castSucc))) (c.coordinate_power_mem_system (hC
-      j.succ)) hV
-  rw [subspace_pow_unit_eq V] at e
-  exact (inf_le_inf_left _ (sup_le_sup_right inf_le_left _)).trans ((inf_sup_assoc_of_le V (C.low_le_slice j U)).symm.trans_le
-    ((congrArg (· ⊔ C.low Unit j) e).trans_le (sup_le (sup_le (le_sup_of_le_left (inf_right_comm _ _ _).le)
-      (inf_le_left.trans (C.low_le_slice j _))) (C.low_le_slice j _))))
+    refine ⟨_, c'.comap t _ hS, Eq.symm ?_⟩
+    refine eq_of_le_of_rank_ge (C.graded_subspace_comap_le t S) ?_
+    have ht := c'.top_mem_subspace_system ι
+    have top : C.associatedGradedSubspace ι ⊤ = ⊤ := C.inducedRankedMorphism.image_top_eq_top ι
+    have e := graded_diag_map_of_indep h c c' hC t ht
+    rw [top] at e
+    rw [ScalarRestrictionCalculus.rank_comap_eq_top_add_sub_sup, ← e,
+      ← graded_diag_sup_of_indep h c c' hC (c'.map t ⊤ ht) hS, ← top]
+    simp [C.rank_associated_graded_subspace, ScalarRestrictionCalculus.rank_comap_eq_top_add_sub_sup]
 end FiniteSubspaceChain
 end RankedSubspaceSystem
 open MeasureTheory Filter Topology MetricCone
@@ -2531,95 +2464,72 @@ variable {M : RankedSubspaceSystem.{u} R}
 namespace FiniteSubspaceChain
 variable (C : M.FiniteSubspaceChain)
 
-theorem rank_gradedTuple_le_sum_up (S : Fin C.n → M.Sub ι) :
-    subspaceRank (M := C.gradedTarget) (C.gridStepJoin S) = ∑ j, (subspaceRank (S j ⊓ C.up ι j) - subspaceRank (S j ⊓ C.low ι j)) := by
-  rw [rank_gradedTupleSubspace_eq_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have := subspace_rank_modular (S j ⊓ C.up ι j) (C.low ι j)
-  rw [inf_assoc, inf_eq_right.2 (C.chain_succ_pow_le_castSucc_pow j)] at this
-  rw [shiftedMeet]
-  linarith
-
 theorem rank_gradedTuple_diff_eq_sum {S S' : Fin C.n → M.Sub ι} (h : ∀ j, S' j ≤ S j) :
     subspaceRank (M := C.gradedTarget) (C.gridStepJoin S) - subspaceRank (M := C.gradedTarget) (C.gridStepJoin S') ≤ ∑ j, (subspaceRank (S j) - subspaceRank (S' j)) := by
-  rw [rank_gradedTuple_le_sum_up, rank_gradedTuple_le_sum_up, ← Finset.sum_sub_distrib]
+  rw [rank_gradedTupleSubspace_eq_sum, rank_gradedTupleSubspace_eq_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  have m := subspace_rank_modular (S j ⊓ C.up ι j) (S' j)
-  rw [inf_right_comm, inf_eq_right.2 (h j)] at m
-  linarith [strictMono_subspace_rank.monotone (sup_le (inf_le_left (b := C.up ι j)) (h j)),
-    strictMono_subspace_rank.monotone (inf_le_inf_right (C.low ι j) (h j))]
+  have e := subspace_rank_modular (S j ⊓ C.up ι j) (S' j)
+  rw [inf_right_comm, inf_eq_right.2 (h j)] at e
+  have u : (S j ⊓ C.up ι j) ⊔ S' j ≤ S j := sup_le inf_le_left (h j)
+  linarith [subspace_rank_mono u, subspace_rank_mono (inf_le_inf_right (C.low ι j) (h j))]
 
 theorem graded_shift_is_filtration_family (c : Fin C.n → ℝ) (y : M.F) :
     IsValuedFiltration (L := C.gradedTarget.Sub Unit) fun a ↦ C.gridStepJoin fun j ↦ y.step (a + c j) := by
   refine ValuedFiltration.is_filtration_of_summed_val_bounds (fun j ↦ y.translateLevels (-c j)) (fun a b hab ↦ C.gradedTupleSubspace_mono fun j ↦
-    C.cell_le_of_ae_subset j (y.anti (by linarith))) (fun a b hab ↦ ?_) (fun a ↦ ?_) (fun a ↦ ?_) <;>
+    sup_le_sup_right (inf_le_inf_right _ (y.anti (by linarith))) _) (fun a b hab ↦ ?_) (fun a ↦ ?_) (fun a ↦ ?_) <;>
     simp only [ValuedFiltration.step_translate_levels, sub_neg_eq_add, lattice_val_eq_subspace_rank]
   · exact C.rank_gradedTuple_diff_eq_sum fun j ↦ y.anti (by linarith)
-  · simpa [C.gradedTupleSubspace_eq_bot_of_le_low (S := fun _ ↦ (⊥ : M.Sub Unit)) fun _ ↦ bot_le, subspace_rank_bot] using
+  · simpa [C.grid_bot, subspace_rank_bot] using
       C.rank_gradedTuple_diff_eq_sum (S' := fun _ ↦ ⊥) (S := fun j ↦ y.step (a + c j)) fun _ ↦ bot_le
-  · simpa [C.gradedTupleSubspace_eq_top_of_up_le (S := fun _ ↦ (⊤ : M.Sub Unit)) fun _ ↦ le_top, Shukta.totalValuation,
+  · simpa [C.grid_top, Shukta.totalValuation,
       lattice_val_eq_subspace_rank] using
       C.rank_gradedTuple_diff_eq_sum (S := fun _ ↦ ⊤) (S' := fun j ↦ y.step (a + c j)) fun _ ↦ le_top
 
 def shiftBy (c : Fin C.n → ℝ) (y : M.F) : C.gradedTarget.F := ValuedFiltration.ofSubspaceFamily _ (C.graded_shift_is_filtration_family c y)
-theorem graded_shift_step_eq (c : Fin C.n → ℝ) y a : (C.shiftBy c y).step a = C.gridStepJoin fun j ↦ y.step (a + c j) := rfl
-theorem graded_diag_filt_step_eq y a : (C.associatedGradedFiltration y).step a = C.associatedGradedSubspace Unit (y.step a) := rfl
 theorem shift_zero_le (y : M.F) : C.shiftBy 0 y = C.associatedGradedFiltration y := ValuedFiltration.ext (funext fun a ↦ by
-  simp [graded_shift_step_eq, graded_diag_filt_step_eq, graded_diag_eq_gradedTupleSubspace, add_zero])
-theorem graded_diag_filt_smul (t : ℝ≥0) y : C.associatedGradedFiltration (t • y) = t • C.associatedGradedFiltration y :=
-  ValuedFiltration.map_valuation_preserving_smul _ _ _ t y
-theorem graded_diag_filt_mean_eq y : (C.associatedGradedFiltration y).slopeMoment = y.slopeMoment := ValuedFiltration.slope_moment_map_valuation_preserving _ _ _ y
-theorem graded_diag_filt_measure_eq y : (C.associatedGradedFiltration y).slopeMeasure = y.slopeMeasure := ValuedFiltration.slope_measure_map_valuation_preserving _ _ _ y
-
+  change _ = C.associatedGradedSubspace Unit (y.step a)
+  simp [shiftBy, ValuedFiltration.ofSubspaceFamily, graded_diag_eq_gradedTupleSubspace, add_zero])
 def exists_level_extension_gadget (c : Fin C.n → ℝ) : ℝ := ∑ j, c j * (subspaceRank (C.up Unit j) - subspaceRank (C.low Unit j))
 
-private theorem graded_shift_mean_eq_sum_inner c (y : M.F) : (C.shiftBy c y).slopeMoment = ∑ j,
-    (conePairing (ValuedFiltration.unitStep (C.c j.castSucc)) (y.translateLevels (-c j)) - conePairing (ValuedFiltration.unitStep (C.c j.succ)) (y.translateLevels (-c j))) := by
-  have hm : Shukta.totalValuation (C.gradedTarget.Sub Unit) = ∑ j : Fin C.n, (subspaceRank (C.c j.castSucc) - subspaceRank (C.c j.succ)) := by
-    rw [Shukta.totalValuation, lattice_val_eq_subspace_rank, ← C.gradedTupleSubspace_eq_top_of_up_le (S := fun _ ↦ ⊤) fun _ ↦ le_top, rank_gradedTuple_le_sum_up]
-    simp only [top_inf_eq, subspace_pow_unit_eq]
-  have i := fun U j ↦ ValuedFiltration.integrable_centered_val_inf_step (L := M.Sub Unit) U (y.translateLevels (-c j))
-  simp only [ValuedFiltration.pairing_unit_step_eq_integral_val_inf]
-  rw [Finset.sum_congr rfl fun j _ ↦ (integral_sub (i _ j) (i _ j)).symm, ← integral_finsetSum,
-    ValuedFiltration.slope_moment_eq_integral_centered_val]
-  · refine integral_congr_ae (.of_forall fun a ↦ ?_)
-    simp only [graded_shift_step_eq, lattice_val_eq_subspace_rank, rank_gradedTuple_le_sum_up, hm, ValuedFiltration.step_translate_levels, sub_neg_eq_add, subspace_pow_unit_eq, inf_comm (C.c _)]
-    split_ifs <;> simp only [Finset.sum_sub_distrib, sub_zero]
-    ring
-  fun_prop
+theorem graded_shift_mean_eq_sub_gadget (c : Fin C.n → ℝ) (y : M.F) : (C.shiftBy c y).slopeMoment = y.slopeMoment - C.exists_level_extension_gadget c := open ValuedFiltration Finset in by
+  have inner : (C.shiftBy c y).slopeMoment = ∑ j,
+      (conePairing (unitStep (C.c j.castSucc)) (y.translateLevels (-c j)) - conePairing (unitStep (C.c j.succ)) (y.translateLevels (-c j))) := by
+    have hm : Shukta.totalValuation (C.gradedTarget.Sub Unit) = ∑ j : Fin C.n, (subspaceRank (C.c j.castSucc) - subspaceRank (C.c j.succ)) := by
+      rw [Shukta.totalValuation, lattice_val_eq_subspace_rank, ← C.grid_top, rank_gradedTupleSubspace_eq_sum]
+      simp only [top_inf_eq, subspace_pow_unit_eq]
+    have i := fun U j ↦ integrable_centered_val_inf_step (L := M.Sub Unit) U (y.translateLevels (-c j))
+    simp only [pairing_unit_step_eq_integral_val_inf]
+    rw [sum_congr rfl fun j _ ↦ (integral_sub (i _ j) (i _ j)).symm, ← integral_finsetSum,
+      slope_moment_eq_integral_centered_val]
+    · refine integral_congr_ae (.of_forall fun a ↦ ?_)
+      simp only [shiftBy, lattice_val_eq_subspace_rank, rank_gradedTupleSubspace_eq_sum, hm, step_translate_levels, sub_neg_eq_add, subspace_pow_unit_eq, inf_comm (C.c _)]
+      split_ifs <;> simp only [sum_sub_distrib, sub_zero]
+      ring
+    fun_prop
 
-theorem graded_shift_mean_eq_sub_gadget (c : Fin C.n → ℝ) (y : M.F) : (C.shiftBy c y).slopeMoment = y.slopeMoment - C.exists_level_extension_gadget c := by
-  have t₁ := Fin.sum_univ_castSucc fun i ↦ conePairing (ValuedFiltration.unitStep (C.c i)) y
-  have t₂ := Fin.sum_univ_succ fun i ↦ conePairing (ValuedFiltration.unitStep (C.c i)) y
-  simp only [C.last, C.first, ValuedFiltration.unit_step_bot_eq_zero, cone_pairing_zero_left, ValuedFiltration.unit_step_top_eq_const_one, ValuedFiltration.pairing_const_eq_mul_moment] at t₁ t₂
-  simp only [graded_shift_mean_eq_sum_inner, ValuedFiltration.pairing_translate_right, ValuedFiltration.slope_moment_unit_step, exists_level_extension_gadget, subspace_pow_unit_eq, lattice_val_eq_subspace_rank, mul_sub, neg_mul, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+  have t₁ := Fin.sum_univ_castSucc fun i ↦ conePairing (unitStep (C.c i)) y
+  have t₂ := Fin.sum_univ_succ fun i ↦ conePairing (unitStep (C.c i)) y
+  simp only [C.last, C.first, unit_step_bot_eq_zero, cone_pairing_zero_left, unit_step_top_eq_const_one, pairing_const_eq_mul_moment] at t₁ t₂
+  simp only [inner, pairing_translate_right, slope_moment_unit_step, exists_level_extension_gadget, subspace_pow_unit_eq, lattice_val_eq_subspace_rank, mul_sub, neg_mul, sum_sub_distrib, sum_add_distrib, sum_neg_distrib]
   linarith
 
 theorem graded_shift_box_eq_shift_add (c c' : Fin C.n → ℝ) {y z : M.F}
     (h : ∀ j a b, C.shiftedMeet j (y.step a) ⊓ C.shiftedMeet j (z.step b) ≤ C.shiftedMeet j (y.step a ⊓ z.step b)) :
-    C.shiftBy c y ⊞₂ C.shiftBy c' z = C.shiftBy (c + c') (y ⊞₂ z) := by
-  refine ValuedFiltration.box_eq_of_step_inf_le_of_moment_le (fun a b ↦ ?_) (le_of_eq ?_)
-  · rw [graded_shift_step_eq, graded_shift_step_eq, graded_shift_step_eq, gradedTupleSubspace_inf]
-    refine C.gradedTupleSubspace_mono fun j ↦
-      (C.cell_le_of_ae_subset j ((h j _ _).trans (C.cell_le_of_ae_subset j (ValuedFiltration.step_inf_le_box_step_add y z _ _)))).trans_eq ?_
-    rw [C.slice_eq_self_of_between (C.low_le_slice j _) (C.slice_le_up j _), Pi.add_apply, add_add_add_comm]
-  · simp [graded_shift_mean_eq_sub_gadget, ValuedFiltration.slope_moment_box_add, exists_level_extension_gadget, add_mul, Finset.sum_add_distrib]
+    C.shiftBy c y ⊞₂ C.shiftBy c' z = C.shiftBy (c + c') (y ⊞₂ z) := open ValuedFiltration in by
+  refine box_eq_of_step_inf_le_of_moment_le (fun a b ↦ ?_) (le_of_eq ?_)
+  · simp only [shiftBy, gradedTupleSubspace_inf]
+    refine C.gradedTupleSubspace_mono fun j ↦ ?_
+    rw [C.slice_eq_self_of_between (le_inf le_sup_right le_sup_right) (inf_le_left.trans (C.slice_le_up j _)),
+      Pi.add_apply, ← add_add_add_comm]
+    refine (h j _ _).trans ?_
+    exact sup_le_sup_right (inf_le_inf_right _ (step_inf_le_box_step_add y z _ _)) _
+  · simp [graded_shift_mean_eq_sub_gadget, slope_moment_box_add, exists_level_extension_gadget, add_mul, Finset.sum_add_distrib]
     ring
 
 theorem graded_shift_zero_box_eq (c c' : Fin C.n → ℝ) (y : M.F) : C.shiftBy c 0 ⊞₂ C.shiftBy c' y = C.shiftBy (c + c') y := by
   rw [C.graded_shift_box_eq_shift_add c c' fun j a b ↦ ?_, cone_box_comm, box_zero_right]
   rw [ValuedFiltration.zero_filtration_step]
   aesop
-
-/-- A shift of zero places the opposite weight on each graded layer. -/
-theorem shift_zero (c : Fin C.n → ℝ) :
-    C.shiftBy c 0 = C.gradedWeightFiltration fun j ↦ -c j := by
-  refine ValuedFiltration.ext (funext fun a ↦ C.injective_lifted_subspace ?_)
-  rw [graded_shift_step_eq, graded_weight_filtration_step, lift_selected_graded_layers, strictThresholdStep, lift_grid]
-  congr 1
-  funext j
-  simp only [shiftedMeet, subspace_pow_unit_eq, ValuedFiltration.zero_filtration_step, chooseChainEndpoint, le_neg_iff_add_nonpos_right]
-  split <;> simp [C.successor_step_le_bound]
 
 end FiniteSubspaceChain
 
@@ -2636,11 +2546,9 @@ theorem StepsInClass.inducedConstruction (c : SubspaceSystem.ClosedSubspaceSyste
   exacts [c.top_mem_subspace_system Unit, c.bot Unit]
 theorem StepsInClass.smul (c : SubspaceSystem.ClosedSubspaceSystem 𝒲) {y : M.F} (hy : StepsInClass 𝒲 y) (t : ℝ≥0) : StepsInClass 𝒲 (t • y) := by
   rcases eq_or_ne t 0 with rfl | ht
-  · rw [zero_smul']
-    exact StepsInClass.inducedConstruction c
+  · simpa using StepsInClass.inducedConstruction c
   · intro a
-    rw [ValuedFiltration.smul_filtration_step ht]
-    aesop
+    simpa [ValuedFiltration.smul_filtration_step ht] using hy (a / t)
 theorem StepsInClass.shiftBy (C : M.FiniteSubspaceChain) (c : Fin C.n → ℝ) {y} (hy : StepsInClass 𝒲 y) :
     StepsInClass (C.gradedTupleClass 𝒲) (C.shiftBy c y) :=
   fun _ ↦ ⟨_, fun _ ↦ hy _, rfl⟩
@@ -2659,15 +2567,23 @@ theorem exists_chain_from_filt_norm_le (T : M.F) (ϱ : ℝ≥0) {η} (hη : 0 < 
   obtain ⟨C, c, hC, hn⟩ := exists_graded_weight_approximation (ϱ • T) hη
   refine ⟨C, c, fun j ↦ ?_, ?_⟩
   · rcases hC j with e | e | ⟨a, e⟩
-    · simp_all
-    · simp_all
+    · exact .inl e
+    · exact .inr (.inl e)
     rcases eq_or_ne ϱ 0 with rfl | hShiftNonneg
     · rw [e, zero_smul', ValuedFiltration.zero_filtration_step]
       aesop
     · exact .inr (.inr ⟨a / ϱ, by rw [e, ValuedFiltration.smul_filtration_step hShiftNonneg]⟩)
-  · have he := dist_box_le_sum_dist (C.associatedGradedFiltration (ϱ • T)) (C.shiftBy c 0) (C.gradedWeightFiltration c) (C.shiftBy c 0)
+  · have hz : C.shiftBy c 0 = C.gradedWeightFiltration fun j ↦ -c j := by
+      refine ValuedFiltration.ext (funext fun a ↦ C.injective_lifted_subspace ?_)
+      simp only [shiftBy, ValuedFiltration.ofSubspaceFamily]
+      rw [graded_weight_filtration_step, lift_selected_graded_layers, strictThresholdStep, lift_grid]
+      congr 1
+      funext j
+      simp only [shiftedMeet, subspace_pow_unit_eq, ValuedFiltration.zero_filtration_step, chooseChainEndpoint, le_neg_iff_add_nonpos_right]
+      split <;> simp [C.successor_step_le_bound]
+    have he := dist_box_le_sum_dist (C.associatedGradedFiltration (ϱ • T)) (C.shiftBy c 0) (C.gradedWeightFiltration c) (C.shiftBy c 0)
     rw [dist_self, add_zero, cone_box_comm, ← C.shift_zero_le, C.graded_shift_zero_box_eq, add_zero,
-      C.shift_zero, C.opposite_graded_weight_neg c] at he
+      hz, C.opposite_graded_weight_neg c] at he
     rw [← C.shift_zero_le] at hn
     grind [radialNorm]
 
@@ -2676,28 +2592,29 @@ include h c c'
 theorem Indep.box_assoc_of_split_along {x y z : M.F} (hx : StepsInClass 𝒲 x) (hy : StepsInClass 𝒲 y) (hz : StepsInClass otherFamily z) :
     x ⊞₂ y ⊞₂ z = x ⊞₂ (y ⊞₂ z) := by
   refine ValuedFiltration.box_assoc_of_finset_sup_distrib fun s d t ↦ le_of_eq ?_
-  suffices key : (s.sup fun a ↦ x.step a ⊓ y.step (d - a)) ∈ 𝒲 Unit ∧
-      (s.sup fun a ↦ x.step a ⊓ y.step (d - a)) ⊓ z.step t = s.sup fun a ↦ x.step a ⊓ y.step (d - a) ⊓ z.step t from
-    key.2
+  let p a := x.step a ⊓ y.step (d - a)
+  suffices key : s.sup p ∈ 𝒲 Unit ∧ s.sup p ⊓ z.step t = s.sup fun a ↦ p a ⊓ z.step t from key.2
   induction s using Finset.induction_on with
   | empty => exact ⟨c.bot Unit, by simp⟩
   | insert b s _ ih =>
-    have hb := c.inf _ (hx b) _ (hy (d - b))
-    simp 
+    have hb : p b ∈ 𝒲 Unit := c.inf _ (hx b) _ (hy (d - b))
+    simp only [Finset.sup_insert]
     exact ⟨c.sup _ hb _ ih.1, by simpa only [subspace_pow_unit_eq, ih.2] using h.indep_sup_inf_pow_distrib c c' hb ih.1 (hz t)⟩
 
 variable {C : M.FiniteSubspaceChain} (hC : ∀ j, C.c j ∈ 𝒲 Unit)
 include hC
 theorem FiniteSubspaceChain.graded_shift_box_indep_eq (l : Fin C.n → ℝ) {y z : M.F} (hy : StepsInClass 𝒲 y) (hz : StepsInClass otherFamily z) :
     C.shiftBy l (y ⊞₂ z) = C.shiftBy l y ⊞₂ C.associatedGradedFiltration z := by
-  have e := C.graded_shift_box_eq_shift_add l 0 fun j a b ↦ slice_inf_le_slice_of_indep h c c' hC j (hy a) (hz b)
-  rw [add_zero, shift_zero_le] at e
-  simp_all
-theorem FiniteSubspaceChain.graded_diag_box_of_indep {y z : M.F} (hy : StepsInClass otherFamily y) (hz : StepsInClass otherFamily z) :
-    C.associatedGradedFiltration (y ⊞₂ z) = C.associatedGradedFiltration y ⊞₂ C.associatedGradedFiltration z := by
-  refine (ValuedFiltration.box_eq_of_step_inf_le_of_moment_le (fun a b ↦ (graded_diag_inf_of_indep h c c' hC (hy a) (hz b)).symm.le.trans
-    ((C.associatedGradedSubspace Unit).mono (ValuedFiltration.step_inf_le_box_step_add y z a b))) ?_).symm
-  rw [graded_diag_filt_mean_eq, graded_diag_filt_mean_eq, graded_diag_filt_mean_eq, ValuedFiltration.slope_moment_box_add]
+  simpa [shift_zero_le] using
+    (C.graded_shift_box_eq_shift_add l 0 fun j a b ↦ by
+      have e := h.indep_sup_inf_pow_distrib c c'
+        (c.inf _ (hy a) _ (c.coordinate_power_mem_system (hC j.castSucc)))
+        (c.coordinate_power_mem_system (hC j.succ)) (hz b)
+      rw [subspace_pow_unit_eq (z.step b)] at e
+      change C.shiftedMeet j (y.step a) ⊓ (z.step b) = _ at e
+      refine (inf_le_inf_left _ (sup_le_sup_right inf_le_left (C.low Unit j))).trans ?_
+      rw [← inf_sup_assoc_of_le (z.step b) (show C.low Unit j ≤ C.shiftedMeet j (y.step a) from le_sup_right), e, inf_right_comm (y.step a), sup_assoc, shiftedMeet]
+      exact sup_le_sup_left (sup_eq_right.2 inf_le_left).le _).symm
 end Classes
 
 section Degree
@@ -2706,12 +2623,12 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{u} K} {ρ κ : Type} [F
 include hm
 
 theorem FiniteSubspaceChain.abs_gadget_le_graded_shift_norm {V : M.F} (hV : V.slopeMoment = 0) : |C.exists_level_extension_gadget l| ≤ radialNorm (C.shiftBy l V) := by
-  simpa [C.graded_shift_mean_eq_sub_gadget, hV] using ValuedFiltration.abs_slope_moment_le_radial_norm (L := C.gradedTarget.Sub Unit) (C.graded_system_mass_eq.trans hm) (C.shiftBy l V)
+  simpa [C.graded_shift_mean_eq_sub_gadget, hV] using ValuedFiltration.abs_slope_moment_le_radial_norm (L := C.gradedTarget.Sub Unit) (C.inducedRankedMorphism.totalValuation.trans hm) (C.shiftBy l V)
 
 include statusFlagWeight
 theorem FiniteSubspaceChain.int_matrix_degree_graded_shift_eq (y : κ → M.F) (β : κ → ℝ) :
     matrixFiltrationDegree v (fun i ↦ C.shiftBy l (y i)) β = matrixFiltrationDegree v (fun i ↦ C.associatedGradedFiltration (y i)) β - Fintype.card ρ * C.exists_level_extension_gadget l := by
-  have hg := C.graded_system_mass_eq.trans hm
+  have hg := C.inducedRankedMorphism.totalValuation.trans hm
   have u₁ := degree_convolve_le_add_mean hg statusFlagWeight (C.shiftBy l 0) (fun i ↦ C.associatedGradedFiltration (y i)) β
   have u₂ := degree_convolve_le_add_mean hg statusFlagWeight (C.shiftBy (-l) 0) (fun i ↦ C.shiftBy l (y i)) β
   simp only [← C.shift_zero_le, C.graded_shift_zero_box_eq, add_zero, neg_add_cancel, C.graded_shift_mean_eq_sub_gadget, ValuedFiltration.slope_moment_zero, exists_level_extension_gadget, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib] at u₁ u₂ ⊢
@@ -2722,7 +2639,8 @@ include hη
 theorem FiniteSubspaceChain.int_matrix_degree_graded_shift_le (y : κ → M.F) (β : κ → ℝ) :
     matrixFiltrationDegree v (fun i ↦ C.shiftBy l (y i)) β ≤ matrixFiltrationDegree v y β + Fintype.card ρ * η := by
   rw [int_matrix_degree_graded_shift_eq hm statusFlagWeight C l y β]
-  have e₁ : matrixFiltrationDegree v (fun i ↦ C.associatedGradedFiltration (y i)) β ≤ matrixFiltrationDegree v y β := degree_map_le_of_contraction hm statusFlagWeight C.inducedRankedMorphism y β
+  have e := degree_map_le_of_contraction hm statusFlagWeight C.inducedRankedMorphism y β
+  simp only [C.induced_morphism_filtration_eq] at e
   nlinarith [neg_le_abs (C.exists_level_extension_gadget l)]
 /-- Lower-bounds the shifted graded matrix degree from a uniform lower bound over convolutions with T. -/
 theorem FiniteSubspaceChain.int_matrix_degree_graded_shift_ge {T : M.F} (hT : T.slopeMoment = 0) (hAtomlessLaw : ∀ a, T.slopeMeasure {a} = 0) (hC : C.ChainFromFiltration T) (y : κ → M.F)
@@ -2766,36 +2684,43 @@ theorem exists_independent_split_approx (hm : M.totalValuation = 1) (h : M.Indep
     (na' : ∀ a, T'.slopeMeasure {a} = 0) ϱ {η} (hη : 0 < η) : Nonempty (IndependentSplitApprox 𝒲 otherFamily T T' ϱ η) := by
   obtain ⟨C, l, hC, hn⟩ := exists_chain_from_filt_norm_le T ϱ hη
   have hChainMemClass := hC.stepBoxUnion_mem_sublattice c hT
-  have hg := C.graded_system_mass_eq.trans hm
+  have hg := C.inducedRankedMorphism.totalValuation.trans hm
   have cc := gradedTupleClass_is_closed c hChainMemClass
   have cg := gradedDiagClass_is_closed h c c' hChainMemClass
   have hi : C.gradedTarget.Indep (C.gradedDiagClass otherFamily) (C.gradedTupleClass 𝒲) := Indep.symm (graded_indep_tuple_diag h c hChainMemClass)
   have hl := (abs_gadget_le_graded_shift_norm hm C l (by rw [ValuedFiltration.slope_moment_smul, m₀, mul_zero])).trans hn
   obtain ⟨D, l', hD, hn'⟩ := exists_chain_from_filt_norm_le (C.associatedGradedFiltration T') ϱ hη
   have hDegreeOrRankCondition := hD.stepBoxUnion_mem_sublattice cg (hT'.associatedGradedFiltration C)
-  have hl' := (abs_gadget_le_graded_shift_norm hg D l' (by rw [ValuedFiltration.slope_moment_smul, graded_diag_filt_mean_eq, m₀', mul_zero])).trans hn'
-  have hf : ∀ {y y' : M.F}, StepsInClass 𝒲 y → StepsInClass otherFamily y' →
-      D.associatedGradedFiltration (C.shiftBy l y) ⊞₂ D.shiftBy l' (C.associatedGradedFiltration y') = D.shiftBy l' (C.shiftBy l (y ⊞₂ y')) := fun hy hy' ↦ by
+  have mean : (C.associatedGradedFiltration T').slopeMoment = 0 := (C.inducedRankedMorphism.morphism_filtration_first_moment T').trans m₀'
+  have hl' := (abs_gadget_le_graded_shift_norm hg D l' (by rw [ValuedFiltration.slope_moment_smul, mean, mul_zero])).trans hn'
+  have hf {y y' : M.F} (hy : StepsInClass 𝒲 y) (hy' : StepsInClass otherFamily y') :
+      D.associatedGradedFiltration (C.shiftBy l y) ⊞₂ D.shiftBy l' (C.associatedGradedFiltration y') = D.shiftBy l' (C.shiftBy l (y ⊞₂ y')) := by
     rw [graded_shift_box_indep_eq h c c' hChainMemClass l hy hy', cone_box_comm (C.shiftBy l _),
       graded_shift_box_indep_eq hi cg cc hDegreeOrRankCondition l' (hy'.associatedGradedFiltration C) (hy.shiftBy C l), cone_box_comm]
-  refine ⟨⟨D.gradedTarget, (graded_system_mass_eq D).trans hg, D.gradedDiagClass (C.gradedTupleClass 𝒲), D.gradedTupleClass (C.gradedDiagClass otherFamily),
+  refine ⟨⟨D.gradedTarget, D.inducedRankedMorphism.totalValuation.trans hg, D.gradedDiagClass (C.gradedTupleClass 𝒲), D.gradedTupleClass (C.gradedDiagClass otherFamily),
     gradedDiagClass_is_closed hi cg cc hDegreeOrRankCondition, gradedTupleClass_is_closed cg hDegreeOrRankCondition, Indep.symm (graded_indep_tuple_diag hi cg hDegreeOrRankCondition),
     fun y ↦ D.associatedGradedFiltration (C.shiftBy l y), fun y ↦ D.shiftBy l' (C.associatedGradedFiltration y), fun y hy ↦ (hy.shiftBy C l).associatedGradedFiltration D,
     fun y hy ↦ (hy.associatedGradedFiltration C).shiftBy D l', (D.inducedRankedMorphism.morphism_filtration_norm _).trans_le hn, ?_, ?_, ?_⟩⟩
-  · simpa only [graded_diag_filt_smul] using hn'
+  · simpa only [← C.induced_morphism_filtration_eq, C.inducedRankedMorphism.filtration_morphism_smul] using hn'
   · intro ρ κ _ _ _ v statusFlagWeight y y' β hy hy'
     simp [hf (hy _) (hy' _)]
     linarith [int_matrix_degree_graded_shift_le hg statusFlagWeight D l' hl' (fun i ↦ C.shiftBy l (y i ⊞₂ y' i)) β,
       int_matrix_degree_graded_shift_le hm statusFlagWeight C l hl (fun i ↦ y i ⊞₂ y' i) β]
   · intro ρ κ _ _ _ v statusFlagWeight y y' β hy hy' hσ L hL
     simp only [hf (hy _) (hy' _)]
-    refine (int_matrix_degree_graded_shift_ge (L := L - Fintype.card ρ * η) hg statusFlagWeight D l' hl' (by rw [graded_diag_filt_mean_eq, m₀'])
-      (fun a ↦ by rw [graded_diag_filt_measure_eq, na']) hD _ β fun σ ↦ ?_).trans_eq' (by ring)
-    have hw : ∀ i, σ • C.associatedGradedFiltration T' ⊞₂ C.shiftBy l (y i ⊞₂ y' i) = C.shiftBy l (y i ⊞₂ (σ • T' ⊞₂ y' i)) :=
-          fun i ↦ by
-        rw [graded_shift_box_indep_eq h c c' hChainMemClass l (hy i) (hy' i),
+    refine (int_matrix_degree_graded_shift_ge (L := L - Fintype.card ρ * η) hg statusFlagWeight D l' hl' mean
+      (fun a ↦ by rw [← C.induced_morphism_filtration_eq, C.inducedRankedMorphism.morphism_filtration_slope_measure, na']) hD _ β fun σ ↦ ?_).trans_eq' (by ring)
+    have diag i : C.associatedGradedFiltration (σ • T' ⊞₂ y' i) =
+        C.associatedGradedFiltration (σ • T') ⊞₂ C.associatedGradedFiltration (y' i) := by
+      refine (ValuedFiltration.box_eq_of_step_inf_le_of_moment_le (fun a b ↦
+        (graded_diag_inf_of_indep h c c' hChainMemClass (hT'.smul c' σ a) (hy' i b)).symm.le.trans
+          ((C.associatedGradedSubspace Unit).mono (ValuedFiltration.step_inf_le_box_step_add _ _ a b))) ?_).symm
+      simp [← C.induced_morphism_filtration_eq, RankPreservingSubspaceMorphism.morphism_filtration_first_moment, ValuedFiltration.slope_moment_box_add]
+    have hw i : σ • C.associatedGradedFiltration T' ⊞₂ C.shiftBy l (y i ⊞₂ y' i) = C.shiftBy l (y i ⊞₂ (σ • T' ⊞₂ y' i)) := by
+      rw [graded_shift_box_indep_eq h c c' hChainMemClass l (hy i) (hy' i),
           graded_shift_box_indep_eq h c c' hChainMemClass l (hy i) (hσ σ i),
-          graded_diag_box_of_indep h c c' hChainMemClass (hT'.smul c' σ) (hy' i), graded_diag_filt_smul,
+          diag i,
+          show C.associatedGradedFiltration (σ • T') = σ • C.associatedGradedFiltration T' from C.inducedRankedMorphism.filtration_morphism_smul σ T',
           cone_box_comm (C.shiftBy l (y i)),
           ← hi.box_assoc_of_split_along cg cc ((hT'.associatedGradedFiltration C).smul cg σ) ((hy' i).associatedGradedFiltration C) ((hy i).shiftBy C l),
           cone_box_comm (C.shiftBy l (y i))]
@@ -2818,11 +2743,14 @@ open MetricCone RankedSubspaceSystem
 open HasSpliceSupportBounds in
 theorem IndexedPartitionFiltration.IsSupportedFiltration.eq_zero_of_disjoint_supports {x : IndexedPartitionFiltration RichIndex} {I I' : Finset RichIndex} (h : x.IsSupportedFiltration I) (h' : x.IsSupportedFiltration I')
     (hd : Disjoint I I') : x = .inducedConstruction := by
+  have e := h.geodesic_convex_inter h'
+  rw [Finset.disjoint_iff_inter_eq_empty.1 hd] at e
   funext t
   rw [zeroFiltration_apply]
   split_ifs with ht
-  · exact le_bot_iff.1 fun ω ω' e ↦ funext fun n ↦ if hn : n ∈ I then complCoordPartition_iff.1 (((h'.neg t ht).le.trans inf_le_right) e) n (Finset.disjoint_left.1 hd hn) else complCoordPartition_iff.1 (((h.neg t ht).le.trans inf_le_right) e) n hn
-  · exact top_unique fun ω ω' _ ↦ (x t).iseqv.trans (y := fun n ↦ if n ∈ I then ω n else ω' n) (h.pos t (not_le.1 ht) (coordPartition_iff.2 fun n hn ↦ by simp [hn])) (h'.pos t (not_le.1 ht) (coordPartition_iff.2 fun n hn ↦ by simp [Finset.disjoint_right.1 hd hn]))
+  · rw [e.neg t ht]
+    exact le_bot_iff.1 fun _ _ he ↦ funext fun n ↦ complCoordPartition_iff.1 he.2 n (by simp)
+  · exact top_unique fun _ _ _ ↦ e.pos t (not_le.1 ht) (coordPartition_iff.2 (by simp))
 
 namespace GaussianModel
 variable (m : GaussianModel RichIndex)
@@ -2851,7 +2779,7 @@ theorem top_filt_measure_singleton_zero (hI : I.Nonempty) (a : ℝ) : (m.top I).
     omega) a
 theorem realization_lift_zero_eq_smul_top I (ϱ : ℝ≥0) : m.F (IndexedPartitionFiltration.inducedConstruction.lift ϱ I) = ϱ • m.top I := by
   rw [m.gaussianModel_lift_eq_convolve isAdmissibleClass_nonnegSupport.zero IndexedPartitionFiltration.isSupported_zeroFiltration ϱ,
-    (HasGaussianPairLaw.gaussianPairLaw_summary m.mass isAdmissibleClass_nonnegSupport m.normal).1, box_zero_right]
+    m.rep.zero, box_zero_right]
 theorem box_top_lift_eq_lift_add (h : x.IsSupportedFiltration I) {ϱ : ℝ} (hShiftNonneg : 0 ≤ ϱ) (hc : (x.lift ϱ I).ShiftedLatticeFiltration) (τ : ℝ≥0) :
     τ • m.top I ⊞₂ m.F (x.lift ϱ I) = m.F (x.lift (ϱ + τ) I) := by
   rw [← h.lift_lift_eq_add ϱ τ]
@@ -2881,12 +2809,6 @@ theorem biLiftDegree_antitone_left {ϱ σ shiftLevelAlt : ℝ} (hShiftNonneg : c
         (m.realization_steps_in_support_class (ch' shiftLevelAlt hShiftNonnegAlt i) ((hy' i).lift (h₀.trans hShiftNonnegAlt))))
   exact (add τ).trans_le ((degree_smul_convolve_antitone m.mass statusFlagWeight (m.top_filt_mean_zero I) _ β (zero_le : 0 ≤ τ)).trans_eq (by simpa using (add 0).symm))
 
-theorem lift_limit_le_biLiftDegree {L} (lim : Tendsto (fun ϱ ↦ m.biLiftDegree v y y' β I I' ϱ ϱ) atTop (𝓝 L)) {ϱ shiftLevelAlt}
-    (hShiftNonneg : cutoffThreshold ≤ ϱ) (hShiftNonnegAlt : cutoffThreshold ≤ shiftLevelAlt) : L ≤ m.biLiftDegree v y y' β I I' ϱ shiftLevelAlt := by
-  refine le_of_tendsto lim ?_
-  filter_upwards [eventually_ge_atTop ϱ, eventually_ge_atTop shiftLevelAlt] with s h₁ h₂
-  exact (biLiftDegree_antitone_left m β statusFlagWeight hd hy hy' h₀ ch ch' hShiftNonneg h₁ (hShiftNonnegAlt.trans h₂)).trans (by simpa only [biLiftDegree, cone_box_comm] using biLiftDegree_antitone_left m β statusFlagWeight hd.symm hy' hy h₀ ch' ch hShiftNonnegAlt h₂ hShiftNonneg)
-
 theorem approx_box_degree_mem_Icc {L : ℝ} (lim : Tendsto (fun ϱ ↦ m.biLiftDegree v y y' β I I' ϱ ϱ) atTop (𝓝 L)) {ϱ : ℝ≥0}
     (hShiftNonneg : cutoffThreshold ≤ ϱ) {η} (B : IndependentSplitApprox (m.supportSubspaceClass I) (m.supportSubspaceClass I') (m.top I) (m.top I') ϱ η) :
     matrixFiltrationDegree v (fun i ↦ B.G (m.F ((y i).lift ϱ I)) ⊞₂ B.G' (m.F ((y' i).lift ϱ I'))) β ∈
@@ -2897,7 +2819,12 @@ theorem approx_box_degree_mem_Icc {L : ℝ} (lim : Tendsto (fun ϱ ↦ m.biLiftD
   refine ⟨B.lower statusFlagWeight _ _ β hLeftStepsInClass hRightStepsInClass (fun σ i ↦ ?_) L (fun τ σ ↦ ?_), B.upper statusFlagWeight _ _ β hLeftStepsInClass hRightStepsInClass⟩
   · convert m.realization_steps_in_support_class (ch' _ (up σ) i) ((hy' i).lift (h₀.trans (up σ))) using 1
     exact m.box_top_lift_eq_lift_add (hy' i) ϱ.2 (ch' ϱ hShiftNonneg i) σ
-  · convert lift_limit_le_biLiftDegree m β statusFlagWeight hd hy hy' h₀ ch ch' lim (up τ) (up σ) using 1
+  · have le : L ≤ m.biLiftDegree v y y' β I I' (ϱ + τ) (ϱ + σ) := by
+      refine le_of_tendsto lim ?_
+      filter_upwards [eventually_ge_atTop ((ϱ : ℝ) + τ), eventually_ge_atTop ((ϱ : ℝ) + σ)] with s h₁ h₂
+      exact (biLiftDegree_antitone_left m β statusFlagWeight hd hy hy' h₀ ch ch' (up τ) h₁ ((up σ).trans h₂)).trans
+        (by simpa only [biLiftDegree, cone_box_comm] using biLiftDegree_antitone_left m β statusFlagWeight hd.symm hy' hy h₀ ch' ch (up σ) h₂ (up τ))
+    convert le using 1
     exact congrArg (fun z ↦ matrixFiltrationDegree v z β) (funext fun i ↦ congrArg₂ box
       (m.box_top_lift_eq_lift_add (hy i) ϱ.2 (ch ϱ hShiftNonneg i) τ) (m.box_top_lift_eq_lift_add (hy' i) ϱ.2 (ch' ϱ hShiftNonneg i) σ))
 end System
@@ -2915,16 +2842,16 @@ theorem dist_scaled_round_truncate_le (x : IndexedPartitionFiltration RichIndex)
   have width_pos := dist_nonneg.trans B.small
   unfold approx
   by_cases h0 : x = .inducedConstruction
-  ·
-    subst h0
+  · subst h0
     simp only [ite_self, m.realization_lift_zero_eq_smul_top]
-    have := dist_box_le_sum_dist (0 : B.N.F) 0 (B.G (ϱ • m.top I)) (B.G' (ϱ • m.top I'))
-    rw [box_zero_right, dist_comm 0 (B.G _), dist_comm 0 (B.G' _)] at this
-    exact this.trans ((add_le_add B.small B.right_norm_le).trans_eq (two_mul η).symm)
-  · by_cases h : x.IsSupportedFiltration I
-    · simp only [h0, h, ite_false, ite_true, m.realization_lift_zero_eq_smul_top, dist_left_box_eq_radial_norm]
-      linarith [B.right_norm_le]
-    · simp only [h0, h, ite_false, m.realization_lift_zero_eq_smul_top, cone_box_comm (B.G _), dist_left_box_eq_radial_norm]
+    have e := dist_box_le_sum_dist (B.G (ϱ • m.top I)) (B.G' (ϱ • m.top I')) 0 0
+    rw [if_true, dist_comm 0, two_mul]
+    simpa only [box_zero_right] using e.trans (add_le_add B.small B.right_norm_le)
+  · by_cases h : x.IsSupportedFiltration I <;>
+      simp only [h0, h, ite_false, ite_true, m.realization_lift_zero_eq_smul_top,
+        dist_left_box_eq_radial_norm]
+    · linarith [B.right_norm_le]
+    · rw [cone_box_comm, dist_left_box_eq_radial_norm]
       linarith [B.small]
 
 open Fintype IndexedPartitionFiltration Finset in
@@ -2938,24 +2865,27 @@ theorem HasLiftLimit.tendsto_approx_val_lift_limit {J : FiltrationFunctional Ric
   obtain ⟨hx, statusFlagWeight⟩ := hs
   let y := fun i ↦ if (s.x i).IsSupportedFiltration I then s.x i else .inducedConstruction
   let y' := fun i ↦ if (s.x i).IsSupportedFiltration I then .inducedConstruction else s.x i
-  have hy : ∀ i, (y i).IsSupportedFiltration I := fun i ↦ by
-    dsimp only [y]; split_ifs with h; exacts [h, isSupported_zeroFiltration]
-  have hy' : ∀ i, (y' i).IsSupportedFiltration I' := fun i ↦ by
-    dsimp only [y']; split_ifs with h; exacts [isSupported_zeroFiltration, (hx i).resolve_left h]
-  have hsum : ∀ i, (y i).add (y' i) = s.x i := fun i ↦ by
-    dsimp only [y, y']; split_ifs <;> simp [add_zeroFiltration_right, add_comm' inducedConstruction]
+  have b i : (y i).IsSupportedFiltration I ∧ (y' i).IsSupportedFiltration I' ∧ (y i).add (y' i) = s.x i := by
+    have hi := hx i
+    dsimp only [y, y']
+    split_ifs <;> simp_all [isSupported_zeroFiltration, add_zeroFiltration_right, add_comm' inducedConstruction]
+  have hy i := (b i).1
+  have hy' i := (b i).2.1
+  have hsum i := (b i).2.2
   obtain ⟨a, ha⟩ := eventually_atTop.1 ((eventually_all.2 fun i ↦ (hy i).eventually_nonneg_lift).and
     ((eventually_all.2 fun i ↦ (hy' i).eventually_nonneg_lift).and (eventually_ge_atTop 0)))
   have h₀ := (ha a le_rfl).2.2
-  have ch := fun ϱ h ↦ (ha ϱ h).1
-  have ch' := fun ϱ h ↦ (ha ϱ h).2.1
+  have ch ϱ h := (ha ϱ h).1
+  have ch' ϱ h := (ha ϱ h).2.1
   have lim : Tendsto (fun ϱ ↦ m.biLiftDegree s.v y y' s.β I I' ϱ ϱ) atTop (𝓝 (J s)) := by
     refine (shift_scale_tendsto_atTop s (I ∪ I') ⟨fun i ↦ (hx i).elim (⟨I, ·⟩) (⟨I', ·⟩), statusFlagWeight⟩ fun i ↦ (hx i).elim
       (·.isSupported_subset_mono subset_union_left) (·.isSupported_subset_mono subset_union_right)).congr' ?_
     filter_upwards [eventually_ge_atTop a] with ϱ hϱ
+    have hn := h₀.trans hϱ
     rw [biLiftDegree, integralDegreeFunctional_eq_degree]
     refine congrArg (fun z ↦ matrixFiltrationDegree s.v z s.β) (funext fun i ↦ ?_)
-    rw [← m.add I I' _ _ (ch ϱ hϱ i) (ch' ϱ hϱ i) ((hy i).lift (h₀.trans hϱ)) ((hy' i).lift (h₀.trans hϱ)) hd, ← add_lift_distrib_disjoint (hy i) (hy' i) hd (h₀.trans hϱ), hsum]
+    rw [← m.add I I' _ _ (ch ϱ hϱ i) (ch' ϱ hϱ i) ((hy i).lift hn) ((hy' i).lift hn) hd,
+      ← add_lift_distrib_disjoint (hy i) (hy' i) hd hn, hsum]
     rfl
   have e := tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (2 * card ρ + 2 * card κ : ℝ)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa only [mul_zero, sub_zero] using tendsto_const_nhds.sub e)
@@ -2974,27 +2904,6 @@ open SubspaceSystem SubspaceSystem.Sub
 variable {R : Type} [CommRing R] {A B ι κ : Type} [Fintype ι] [Fintype κ]
 
 open SubspaceTerm in
-private theorem SubspaceTerm.exists_term_comp_relabel (f : A → B) (w : SubspaceTerm R A ι) :
-    ∃ w' : SubspaceTerm R B ι, ∀ (M : SubspaceSystem.{u} R) (U : B → M.Sub Unit), w'.eval U = w.eval fun a ↦ U (f a) := by
-  induction w with
-  | gen a => exact ⟨.gen (f a), fun _ _ ↦ rfl⟩
-  | bot ι => exact ⟨.bot ι, fun _ _ ↦ rfl⟩
-  | inf _ _ h h' => exact ⟨.inf h.choose h'.choose, fun M U ↦ by simp only [eval, h.choose_spec, h'.choose_spec]⟩
-  | sup _ _ h h' => exact ⟨.sup h.choose h'.choose, fun M U ↦ by simp only [eval, h.choose_spec, h'.choose_spec]⟩
-  | map t _ h => exact ⟨.map t h.choose, fun M U ↦ by simp only [eval, h.choose_spec]⟩
-  | comap t _ h => exact ⟨.comap t h.choose, fun M U ↦ by simp only [eval, h.choose_spec]⟩
-
-theorem SubspaceTerm.eventually_term_eval_mem_class {I} {l : Filter I} {M : I → SubspaceSystem.{u} R}
-    {𝒱 : ∀ i (ι : Type) [Fintype ι], Set ((M i).Sub ι)} (c : ∀ i, SubspaceSystem.ClosedSubspaceSystem (𝒱 i)) {U : ∀ i, A → (M i).Sub Unit}
-    (h : ∀ a, ∀ᶠ i in l, U i a ∈ 𝒱 i Unit) (w : SubspaceTerm R A ι) : ∀ᶠ i in l, w.eval (U i) ∈ 𝒱 i ι := by
-  induction w with
-  | gen a => exact h a
-  | bot ι => exact .of_forall fun i ↦ (c i).bot ι
-  | inf _ _ h h' => exact (h.and h').mono fun i hi ↦ (c i).inf _ hi.1 _ hi.2
-  | sup _ _ h h' => exact (h.and h').mono fun i hi ↦ (c i).sup _ hi.1 _ hi.2
-  | map t _ h => exact h.mono fun i hi ↦ (c i).map t _ hi
-  | comap t _ h => exact h.mono fun i hi ↦ (c i).comap t _ hi
-
 open RankedSubspaceSystem SubspaceTerm in
 /-- Transfers independence of subspace classes along a rank-convergent family of ranked subspace systems. -/
 theorem RankedSubspaceSystem.indep_of_tendsto_term_ranks {I} {l : Filter I} [l.NeBot] {M : I → RankedSubspaceSystem.{u} R} {N : RankedSubspaceSystem.{u} R}
@@ -3006,15 +2915,15 @@ theorem RankedSubspaceSystem.indep_of_tendsto_term_ranks {I} {l : Filter I} [l.N
     (hp' : ∀ a, p' a → ∀ᶠ i in l, U i a ∈ rightSubspaceClass i Unit) {S : N.Sub ι} {T : N.Sub κ}
     (hS : IsGeneratedSubspace (Set.range fun a : Subtype p ↦ V a) ι S) (hT : IsGeneratedSubspace (Set.range fun a : Subtype p' ↦ V a) κ T) :
     subspaceRank (M := N) (S.subspaceTensorBox T) = subspaceRank S * subspaceRank T := by
-  obtain ⟨w, rfl⟩ := (isGeneratedSubspace_iff_exists_term _ S).1 hS
-  obtain ⟨w', rfl⟩ := (isGeneratedSubspace_iff_exists_term _ T).1 hT
-  obtain ⟨v, statusFlagWeight⟩ := exists_term_comp_relabel Subtype.val w
-  obtain ⟨v', hv'⟩ := exists_term_comp_relabel Subtype.val w'
+  have e (p : A → Prop) : Set.range (fun a : Subtype p ↦ V a) = V '' {a | p a} := by
+    rw [Set.range_comp' V ((↑) : Subtype p → A), Subtype.range_coe_subtype]
+  obtain ⟨v, rfl, hv⟩ := exists_supported_eval V (e p ▸ hS)
+  obtain ⟨v', rfl, hv'⟩ := exists_supported_eval V (e p' ▸ hT)
   obtain ⟨q, hq⟩ := exists_term_tensor_subspace.{u} v v'
-  have e := eventually_term_eval_mem_class c (U := fun i (a : Subtype p) ↦ U i a) (fun a ↦ hp a a.2) w
-  have e' := eventually_term_eval_mem_class c' (U := fun i (a : Subtype p') ↦ U i a) (fun a ↦ hp' a a.2) w'
-  have := tendsto_nhds_unique ((lim q).congr' ((e.and e').mono fun i hi ↦ by rw [hq, statusFlagWeight, hv']; exact h i _ hi.1 _ hi.2)) ((lim v).mul (lim v'))
-  rwa [hq, statusFlagWeight, hv'] at this
+  have := tendsto_nhds_unique ((lim q).congr' (((hv c U hp).and (hv' c' U hp')).mono fun i hi ↦ by
+    rw [hq]
+    exact h i _ hi.1 _ hi.2)) ((lim v).mul (lim v'))
+  rwa [hq] at this
 
 namespace GaussianModel
 variable {m : GaussianModel RichIndex} {J : FiltrationFunctional RichIndex} {Δ : ℕ → FiltrationFunctional RichIndex} (shift_scale_tendsto_atTop : m.HasLiftLimit J) (h : IsGaussianDegreeSystem IndexedPartitionFiltration.HasFiniteFiltrationSupport J Δ)
@@ -3061,7 +2970,10 @@ end GaussianModel
 theorem GaussianModel.nonempty_lifted_shukta_model (m : GaussianModel RichIndex) : Nonempty LiftedShuktaModel :=
   let ⟨J, Δ, shift_scale_tendsto_atTop, h⟩ := m.exists_lift_limit_val_model
   let ⟨M, F, r, gen⟩ := h.scalar_extension_comparison isAdmissibleClass_finiteSupport
-  ⟨⟨J, Δ, M, F, h, r, gen, shift_scale_tendsto_atTop.lift_limit_has_indep_prod h r, shift_scale_tendsto_atTop.add h r, shift_scale_tendsto_atTop.lift h r, shift_scale_tendsto_atTop.common_lift_preserves_distance h r⟩⟩
+  ⟨⟨J, Δ, M, F, h, r, gen, shift_scale_tendsto_atTop.lift_limit_has_indep_prod h r, shift_scale_tendsto_atTop.add h r, shift_scale_tendsto_atTop.lift h r, fun ϱ I x x' hx hx' ↦
+    tendsto_nhds_unique (shift_scale_tendsto_atTop.ultralimit_map_compatibility h r (hx.lift ϱ.coe_nonneg) (hx'.lift ϱ.coe_nonneg))
+    (((shift_scale_tendsto_atTop.ultralimit_map_compatibility h r hx hx').comp (tendsto_atTop_add_const_left atTop (ϱ : ℝ) tendsto_id)).congr
+      fun t ↦ by simp [id, hx.lift_lift_eq_add, hx'.lift_lift_eq_add])⟩⟩
 open BoundedContinuousFunction
 namespace CentralLimitGaussian
 
@@ -3362,20 +3274,9 @@ theorem weight_scheme_matrix_input_valid [DecidableEq ρ] {s : FiltrationMatrixI
     (s.mapFiltrations W.applyWeightedCopies).IsAdmissibleInput IndexedPartitionFiltration.HasFiniteFiltrationSupport :=
   ⟨fun i ↦ W.weight_scheme_preserves_fin_supp (h.1 i), h.2⟩
 
-theorem weight_scheme_initialIndicator_comm (s : FiltrationMatrixInput RichIndex ρ κ) (u : Matrix ρ κ' ℤ) (s' : FiltrationMatrixInput RichIndex ρ' κ') :
-    (s.initialIndicatorProfile u s').mapFiltrations W.applyWeightedCopies = (s.mapFiltrations W.applyWeightedCopies).initialIndicatorProfile u (s'.mapFiltrations W.applyWeightedCopies) := by
-  unfold FiltrationMatrixInput.initialIndicatorProfile FiltrationMatrixInput.mapFiltrations
-  congr 1
-  funext i
-  cases i <;> rfl
-
 open FiltrationMatrixInput in
 theorem weight_scheme_pair_input_comm x x' ϑ :
-    (commonRefinement x x' ϑ).mapFiltrations W.applyWeightedCopies = commonRefinement (W.applyWeightedCopies x) (W.applyWeightedCopies x') ϑ := by
-  unfold commonRefinement mapFiltrations
-  congr 1
-  funext b
-  cases b <;> rfl
+    (commonRefinement x x' ϑ).mapFiltrations W.applyWeightedCopies = commonRefinement (W.applyWeightedCopies x) (W.applyWeightedCopies x') ϑ := LiftLimitConstruction.up_pair_input W.applyWeightedCopies x x' ϑ
 
 end WeightedCopyScheme
 
@@ -3393,20 +3294,22 @@ theorem eq {s : FiltrationMatrixInput RichIndex ρ κ} {s' : FiltrationMatrixInp
     (h : ∀ i, f (s.mapFiltrations (W i).applyWeightedCopies) = f (s'.mapFiltrations (W i).applyWeightedCopies)) : f' s = f' s' :=
   tendsto_nhds_unique ((lim.tendsto s hs).congr h) (lim.tendsto s' hs')
 
+private theorem inputLimit :
+    InputLimit (l.map W) IndexedPartitionFiltration.HasFiniteFiltrationSupport
+      (fun w (_ : Finset RichIndex) ↦ w.applyWeightedCopies) f f' :=
+  ⟨fun {ρ κ _ _ _ s _} hs _ ↦ tendsto_map'_iff.2 (lim.tendsto s hs)⟩
+
+omit lim in
+private theorem preserves :
+    PreservesInputs (l.map W) IndexedPartitionFiltration.HasFiniteFiltrationSupport
+      (fun w (_ : Finset RichIndex) ↦ w.applyWeightedCopies) IndexedPartitionFiltration.HasFiniteFiltrationSupport :=
+  fun hs _ ↦ .of_forall fun w ↦ w.weight_scheme_matrix_input_valid hs
+
 open IndexedPartitionFiltration WeightedCopyScheme in
-theorem degree_bounds_at_two_thousand (h : UniformDegreeEstimates HasFiniteFiltrationSupport f) : UniformDegreeEstimates HasFiniteFiltrationSupport f' where
-  add s s' hs hs' := tendsto_nhds_unique (lim.tendsto _ (hs.joinVal hs')) (((lim.tendsto s hs).add (lim.tendsto s' hs')).congr fun i ↦
-    (h.add _ _ ((W i).weight_scheme_matrix_input_valid hs) ((W i).weight_scheme_matrix_input_valid hs')).symm.trans (congrArg f ((W i).weight_scheme_initialIndicator_comm s 0 s')).symm)
-  diag x β hx := tendsto_nhds_unique (lim.tendsto _ (FiltrationMatrixInput.diag_input_valid hx β)) (tendsto_const_nhds.congr fun i ↦
-    (h.diag (fun j ↦ (W i).applyWeightedCopies (x j)) β fun j ↦ (W i).weight_scheme_preserves_fin_supp (hx j)).symm)
-  mono s s' p p' q hs hs' hpp hp'p statusFlagWeight hx :=
-    le_of_tendsto_of_tendsto' (lim.tendsto _ hs') (lim.tendsto _ hs) fun i ↦ h.mono _ _ p p' q ((W i).weight_scheme_matrix_input_valid hs) ((W i).weight_scheme_matrix_input_valid hs') hpp hp'p statusFlagWeight
-      fun a b hq ↦ ⟨congrArg (W i).applyWeightedCopies (hx a b hq).1, (hx a b hq).2⟩
-  upperTriangularBound s u s' hs hs' hb := le_of_tendsto_of_tendsto' (lim.tendsto _ (hs.joinVal hs')) (lim.tendsto _ hb) fun i ↦ by
-    have := (W i).weight_scheme_matrix_input_valid hb
-    simp only [FiltrationMatrixInput.joinVal, weight_scheme_initialIndicator_comm] at this ⊢
-    exact h.upperTriangularBound _ u _ ((W i).weight_scheme_matrix_input_valid hs) ((W i).weight_scheme_matrix_input_valid hs') this
-  move s g hs hg := lim.eq ⟨fun i ↦ (hs.1 i).move hg, hs.2⟩ hs fun i ↦ by
+theorem degree_bounds_at_two_thousand (h : UniformDegreeEstimates HasFiniteFiltrationSupport f) : UniformDegreeEstimates HasFiniteFiltrationSupport f' := by
+  refine (inputLimit lim).uniform isAdmissibleClass_finiteSupport preserves h ?_ ?_
+  · intro ρ κ _ _ _ s g hs hg
+    refine lim.eq ⟨fun i ↦ (hs.1 i).move hg, hs.2⟩ hs fun i ↦ ?_
     obtain ⟨I₀, hI₀⟩ := hg
     obtain ⟨I₁, hI₁⟩ := tight_of_eventual_support_bound s.x hs.1
     obtain ⟨g', hg', e⟩ := (W i).exists_renaming_weightedCopies_move (hI₀.mono (Finset.subset_union_left : I₀ ⊆ I₀ ∪ I₁))
@@ -3415,16 +3318,13 @@ theorem degree_bounds_at_two_thousand (h : UniformDegreeEstimates HasFiniteFiltr
     congr 2
     funext j
     exact e _ ((hI₁ j).isSupported_subset_mono Finset.subset_union_right)
-  context s I I' x' hs hSuppCols hx' hSuppExtra hd := lim.eq ⟨fun i ↦ ⟨_, (hSuppCols i).add hSuppExtra hd⟩, hs.2⟩ hs fun i ↦ by
-    rw [← h.context _ _ _ _ ((W i).weight_scheme_matrix_input_valid hs) (fun j ↦ (W i).isSupported_applyWeightedCopies (hSuppCols j)) ((W i).weight_scheme_preserves_fin_supp hx')
-      ((W i).isSupported_applyWeightedCopies hSuppExtra) ((W i).replicatedSupport_disjoint hd)]
-    unfold FiltrationMatrixInput.mapFiltrations
-    congr 2
-    funext j
-    exact (W i).applyWeightedCopies_add_disjoint (hSuppCols j) hSuppExtra hd
-  raise s c hs :=
-    tendsto_nhds_unique (lim.tendsto (s.withShifts fun i ↦ s.β i + c) hs)
-      (((lim.tendsto s hs).add_const _).congr fun i ↦ (h.raise _ c ((W i).weight_scheme_matrix_input_valid hs)).symm)
+  · intro ρ κ _ _ _ s I I' x' hs hSuppCols hx' hSuppExtra hd
+    refine .of_forall fun w ↦ ?_
+    have e := h.context _ _ _ _ (w.weight_scheme_matrix_input_valid hs)
+      (fun j ↦ w.isSupported_applyWeightedCopies (hSuppCols j)) (w.weight_scheme_preserves_fin_supp hx')
+      (w.isSupported_applyWeightedCopies hSuppExtra) (w.replicatedSupport_disjoint hd)
+    simpa [pushInput, FiltrationMatrixInput.mapFiltrations,
+      ← fun j ↦ w.applyWeightedCopies_add_disjoint (hSuppCols j) hSuppExtra hd] using e
 
 open IndexedPartitionFiltration in
 theorem scaleFiltration {Δ : ℕ → FiltrationFunctional RichIndex} (h : IsGaussianDegreeSystem HasFiniteFiltrationSupport f Δ) (s : FiltrationMatrixInput RichIndex ρ κ) {ξ : ℝ} (hξ : 0 < ξ)
@@ -3438,23 +3338,14 @@ theorem scaleFiltration {Δ : ℕ → FiltrationFunctional RichIndex} (h : IsGau
 
 open Set in
 theorem lift_limit_convex_shifts {Δ : ℕ → FiltrationFunctional RichIndex} (h : IsGaussianDegreeSystem IndexedPartitionFiltration.HasFiniteFiltrationSupport f Δ) (s : FiltrationMatrixInput RichIndex ρ κ) (hs : s.IsAdmissibleInput IndexedPartitionFiltration.HasFiniteFiltrationSupport) :
-    ConvexOn ℝ univ fun β ↦ f' (s.withShifts β) := by
-  have t := fun γ ↦ lim.tendsto (s.withShifts γ) hs
-  exact ⟨convex_univ, fun β _ β' _ a b ha hb hab ↦ le_of_tendsto_of_tendsto' (t _) (((t β).const_mul a).add ((t β').const_mul b)) fun i ↦
-    (h.convex _ ((W i).weight_scheme_matrix_input_valid hs)).2 (mem_univ β) (mem_univ β') ha hb hab⟩
+    ConvexOn ℝ univ fun β ↦ f' (s.withShifts β) :=
+  (inputLimit lim).convex isAdmissibleClass_finiteSupport preserves h hs
 
 theorem primeDefectBounds {Δ Δ' : ℕ → FiltrationFunctional RichIndex} (h : HasPrimeDefectBounds IndexedPartitionFiltration.HasFiniteFiltrationSupport f Δ)
-    (hPrimePullLimit : ∀ ℓ : ℕ, ℓ.Prime → IsWeightFilterLimit l W (Δ ℓ) (Δ' ℓ)) : HasPrimeDefectBounds IndexedPartitionFiltration.HasFiniteFiltrationSupport f' Δ' where
-  degree_bounds_at_two_thousand ℓ hℓ := (hPrimePullLimit ℓ hℓ).degree_bounds_at_two_thousand (h.degree_bounds_at_two_thousand ℓ hℓ)
-  prime ℓ hℓ _ _ _ _ _ _ s k hs hs' := (hPrimePullLimit ℓ hℓ).eq hs' hs fun i ↦
-    h.prime ℓ hℓ _ k ((W i).weight_scheme_matrix_input_valid hs) ((W i).weight_scheme_matrix_input_valid hs')
-  le ℓ hℓ _ _ _ _ _ s hs :=
-    le_of_tendsto_of_tendsto' ((hPrimePullLimit ℓ hℓ).tendsto s hs) (lim.tendsto s hs) fun i ↦ h.le ℓ hℓ _ ((W i).weight_scheme_matrix_input_valid hs)
-  star s hs P hP ε hε :=
-    let ⟨sh, w, share, routing_profile_of_endpoint_degree, quadraticLoad⟩ := exists_limit_subgradient_forall_eps l s.v s.β _ _ _ _ (fun β ↦ lim.tendsto (s.withShifts β) hs)
-      (tendsto_finsetSum _ fun ℓ hℓ ↦ ((lim.tendsto s hs).sub ((hPrimePullLimit ℓ (hP ℓ hℓ)).tendsto s hs)).const_mul _)
-      (.of_forall fun i ↦ h.star _ ((W i).weight_scheme_matrix_input_valid hs) P hP)
-    ⟨sh, w, share, routing_profile_of_endpoint_degree, quadraticLoad.trans (le_add_of_nonneg_right hε.le)⟩
+    (hPrimePullLimit : ∀ ℓ : ℕ, ℓ.Prime → IsWeightFilterLimit l W (Δ ℓ) (Δ' ℓ)) : HasPrimeDefectBounds IndexedPartitionFiltration.HasFiniteFiltrationSupport f' Δ' :=
+  (inputLimit lim).primeDefectBounds isAdmissibleClass_finiteSupport preserves h
+    (fun ℓ hℓ ↦ inputLimit (hPrimePullLimit ℓ hℓ))
+    (fun ℓ hℓ ↦ (hPrimePullLimit ℓ hℓ).degree_bounds_at_two_thousand (h.degree_bounds_at_two_thousand ℓ hℓ))
 end IsWeightFilterLimit
 
 namespace LiftedShuktaModel

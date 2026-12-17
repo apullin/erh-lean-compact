@@ -71,10 +71,8 @@ def HasBoundedSplitStateCounts {U : Type} [Fintype U] (σ : ℕ) (st : U → Val
 
 private lemma eval_batch_sum_eq {Y U : Type} [Fintype Y] [Fintype U] (w : Y → Prop) (f : Y → U → ValuationLaurentAlgebra) :
     ev (∑ y, unitStep (w y) * ∏ u, f y u) = ∑ y, unitStep (w y) * ∏ u, ev (f y u) := by
-  rw [ev, eval_restricted_valuation_sum]
-  refine sum_congr rfl fun st _ ↦ ?_
-  change ev _ = _
-  rw [eval_valuation_mul, eval_valuation_prop_indicator, eval_valuation_finset_prod]
+  simp only [← eval_valuation_finset_prod, ← eval_valuation_prop_indicator, ← eval_valuation_mul]
+  exact eval_restricted_valuation_sum ..
 
 /-- Replacing indicators by truncated splits at the next valuation coordinate preserves the prefix evaluation up to the stated error modulo integers. -/
 theorem prefix_eval_close_of_split_truncation {Y U : Type} [Fintype Y] [Fintype U] {c s h u σ : ℕ} {p : ValuationSplitBounds} (L : Y → ValuationLaurentAlgebra)
@@ -245,15 +243,13 @@ variable {X Y X' Y' J : Type} {n n' : ℝ} {T T' : X → Y → ValuationLaurentA
 lemma mono (h : HasSeparationRankBound n T) (e : n ≤ n') : HasSeparationRankBound n' T :=
   let ⟨M, i, A, B, h1, h2⟩ := h; ⟨M, i, A, B, h1.trans e, h2⟩
 lemma congr (h : HasSeparationRankBound n T) (e : ∀ x y, T' x y = T x y) : HasSeparationRankBound n T' :=
-  by simp_all [HasSeparationRankBound]
+  funext₂ e ▸ h
 lemma comp (h : HasSeparationRankBound n T) (f : X' → X) (g : Y' → Y) : HasSeparationRankBound n fun x y => T (f x) (g y) :=
   let ⟨M, i, A, B, h1, h2⟩ := h
   ⟨M, i, (A · ∘ f), (B · ∘ g), h1, fun _ _ ↦ h2 _ _⟩
 lemma swap (h : HasSeparationRankBound n T) : HasSeparationRankBound n fun y x => T x y :=
   let ⟨M, i, A, B, h1, h2⟩ := h
   ⟨M, i, B, A, h1, by simp [h2, mul_comm]⟩
-lemma right (f : Y → ValuationLaurentAlgebra) : HasSeparationRankBound 1 fun (_ : X) y ↦ f y :=
-  ⟨Unit, inferInstance, fun _ _ ↦ 1, fun _ ↦ f, by simp, by simp⟩
 lemma mul (h : HasSeparationRankBound n T) (h' : HasSeparationRankBound n' T') : HasSeparationRankBound (n * n') fun x y ↦ T x y * T' x y :=
   let ⟨M, _, A, B, h1, h2⟩ := h
   let ⟨M', _, A', B', h1', h2'⟩ := h'
@@ -296,10 +292,9 @@ variable {Λ Λ' J : Type} {sd : Λ → Bool} {b b' : ℝ} {T T' : (Λ → F) �
 lemma mono (h : HasSplitLogRankBound sd b T) (e : b ≤ b') : HasSplitLogRankBound sd b' T :=
   HasSeparationRankBound.mono h (Real.rpow_le_rpow_of_exponent_le one_le_two e)
 lemma congr (h : HasSplitLogRankBound sd b T) (e : ∀ x, T' x = T x) : HasSplitLogRankBound sd b T' :=
-  by grind [HasSplitLogRankBound]
+  funext e ▸ h
 lemma inducedConstruction : HasSplitLogRankBound sd b fun _ => 0 :=
-  ⟨Empty, inferInstance, nofun, nofun, by simp
-                                          positivity, by simp⟩
+  ⟨Empty, inferInstance, nofun, nofun, by simp; positivity, by simp⟩
 lemma subtractProfiles {reindexedSide : Λ' → Bool} (h : HasSplitLogRankBound sd b T) (g : (Λ' → F) → Λ → F)
     (hg : ∀ i x y, (∀ j, reindexedSide j = sd i → x j = y j) → g x i = g y i) :
     HasSplitLogRankBound reindexedSide b fun x => T (g x) :=
@@ -309,11 +304,8 @@ lemma reindexSubspace {reindexedSide : Λ' → Bool} (h : HasSplitLogRankBound s
     HasSplitLogRankBound reindexedSide b fun x => T fun i => x (r i) :=
   h.subtractProfiles (fun x i ↦ x (r i)) fun i _ _ hxy ↦ hxy _ (e i)
 lemma localExpansion (p : Bool) (h : ∀ x y, (∀ j, sd j = p → x j = y j) → T x = T y) : HasSplitLogRankBound sd 0 T := by
-  unfold HasSplitLogRankBound
-  rw [Real.rpow_zero]
-  cases p
-  · exact (HasSeparationRankBound.right T).swap.congr fun _ _ ↦ h _ _ fun _ _ ↦ by simp_all
-  exact (HasSeparationRankBound.right T).congr fun _ _ ↦ h _ _ fun _ _ ↦ by simp_all
+  refine ⟨Unit, inferInstance, fun _ x ↦ cond p 1 (T x), fun _ y ↦ cond p (T y) 1, by simp, ?_⟩
+  cases p <;> intro x y <;> simp <;> exact h _ _ fun _ e ↦ by simp [e]
 lemma mul (h : HasSplitLogRankBound sd b T) (h' : HasSplitLogRankBound sd b' T') : HasSplitLogRankBound sd (b + b') fun x => T x * T' x := by
   unfold HasSplitLogRankBound
   rw [Real.rpow_add two_pos]
@@ -362,8 +354,7 @@ lemma valuation_support_pushforward {w : Y → ValuationLaurentAlgebra} (h : ∀
 variable [Fintype X]
 lemma sum_pushforward_mul_eq (w : Y → ValuationLaurentAlgebra) (r : Y → X) (G : X → ValuationLaurentAlgebra) : ∑ x, pushforwardValuationWeights w r x * G x = ∑ y, w y * G (r y) := by
   simp [pushforwardValuationWeights, sum_mul, mul_assoc]
-  rw [sum_comm]
-  simp
+  exact sum_comm.trans (by simp)
 
 lemma sum_norm_pushforward_le (w : Y → ValuationLaurentAlgebra) (r : Y → X) : ∑ x, radialNorm D (pushforwardValuationWeights w r x) ≤ ∑ y, radialNorm D (w y) := by
   refine (sum_le_sum fun x _ ↦ valuation_radial_norm_sum_le _ _).trans_eq ?_
@@ -466,9 +457,6 @@ lemma transfer_chain_valuation_norm_le {B g m : ℕ} {transitionKernel : Fin B �
       (valuation_radial_norm_sum_le ..).trans ((sum_norm_le_pow_of_card_le hS fun t ↦
         valuation_norm_mul_le_two_pow_add (h 0 s t) (H t).2).trans_eq (by ring))⟩
 
-lemma split_indicator_eq_one_iff (p : Prop) : (unitStep p : F) = 1 ↔ p := by
-  simp [unitStep]
-
 variable {V B : Type} [Fintype V]
 
 /-- Under mutual exclusion of the active bits, the truncated split sum equals a sum over bit assignments with the corresponding count bounds. -/
@@ -492,7 +480,7 @@ lemma truncated_split_sum_eq_bit_sum [Fintype B] (σ : ℕ) (g : V → Valuation
     have key : ∀ st : V → ValuationSplitState, (∀ v c, β v (.inl c) = unitStep (st v = some c)) ↔ st = s := fun st ↦
       ⟨fun H ↦ funext fun v ↦ hu v _ (H v), by grind⟩
     simp_rw [prop_indicator_congr_iff (key _), mul_comm (unitStep (HasBoundedSplitStateCounts σ _) : ValuationLaurentAlgebra), sum_indicator_eq_right_apply]
-    simp [HasBoundedSplitStateCounts, hs, split_indicator_eq_one_iff]
+    simp [HasBoundedSplitStateCounts, hs, unitStep]
   · push Not at hb
     obtain ⟨v, h1, h2⟩ := hb
     rw [prod_eq_zero (mem_univ v) (hz v _ h1 h2), mul_zero, mul_zero]
@@ -526,7 +514,7 @@ lemma low_rank_comparison_of_close (hr : 0 ≤ r) (H : ∀ x y, IsCloseModuloInt
 lemma congr {A' B' : extendedSamples → rightSampleType → ℚ} (H : IsReductionCompatible s h k r A B) (e : ∀ x y, A' x y = A x y) (e' : ∀ x y, B'
     x y = B x y) :
     IsReductionCompatible s h k r A' B' :=
-  by grind [IsReductionCompatible]
+  funext₂ e ▸ funext₂ e' ▸ H
 
 lemma trans : IsReductionCompatible s h k r A B → IsReductionCompatible s h k' r' B C → IsReductionCompatible s h (k + k') (r + r') A C
   | ⟨D, d, u, a⟩, ⟨E, e, v, b⟩ => ⟨D + E, (Nat.cast_le.2 (rational_matrix_rank_add_le ..)).trans (by grind),
@@ -571,8 +559,7 @@ variable {IsBiorthogonalPair : Frame} {h i k k' c c' : ℕ} {Z Z' T T' : Type} [
     [Fintype T']
   {Φ Φ' finalComparisonKernel : Z → T → T → ValuationLaurentAlgebra}
 lemma reductionChain_refl (Φ : Z → T → T → ValuationLaurentAlgebra) : HasValuationStepComparison IsBiorthogonalPair h i 0 c Φ Φ := by
-  unfold HasValuationStepComparison
-  intros
+  intros _ _ _ _ _ _ _
   exact .low_rank_comparison_of_close (by simp) fun _ _ ↦ .reductionChain_refl (by simp) _
 
 lemma mono (H : HasValuationStepComparison IsBiorthogonalPair h i k c Φ Φ') (e : c' ≤ c) : HasValuationStepComparison IsBiorthogonalPair h i k c' Φ Φ' :=
@@ -996,12 +983,10 @@ def IsAdmissibleRowAddition [Fintype BatchIndex] (κ : ℕ) (s : ValuationSplitS
 def DigitBlock.mapGeneratedSubspace [Fintype BatchIndex] (B : DigitBlock X J z) (lo hi i κ : ℕ) (I : X → Prop) (x : BatchIndex → X) (s : ValuationSplitState) : ValuationLaurentAlgebra :=
   ∑ st : BatchIndex → IndicatorTermIndex J z, unitStep (IsAdmissibleRowAddition κ s st) * ∏ b, B.term lo hi i I (x b) (st b)
 
-/-- Tests whether a term index selects a digit in the specified class. -/
-private def IsIndicatorDigitClass (c : Fin 3) (s : IndicatorTermIndex J z) : Prop := ∃ k, s = .inr (some (c, k))
 /-- Selects terms outside the main approximation list and the high-digit class. -/
-private def IsLowDigitTailTerm (s : IndicatorTermIndex J z) := (∀ j, s ≠ .inl j) ∧ ¬ IsIndicatorDigitClass 1 s
+private def IsLowDigitTailTerm (s : IndicatorTermIndex J z) := (∀ j, s ≠ .inl j) ∧ ¬ (∃ k, s = .inr (some (1, k)))
 /-- Selects the main and original digit terms used in the indicator expansion. -/
-private def IsMainExpansionTerm (s : IndicatorTermIndex J z) := s ≠ .inr none ∧ ¬ IsIndicatorDigitClass 2 s
+private def IsMainExpansionTerm (s : IndicatorTermIndex J z) := s ≠ .inr none ∧ ¬ (∃ k, s = .inr (some (2, k)))
 
 section values
 variable {B : DigitBlock X J z} {lo hi acc i : ℕ} {I : X → Prop}
@@ -1009,20 +994,7 @@ variable {B : DigitBlock X J z} {lo hi acc i : ℕ} {I : X → Prop}
 /-- Evaluates the signed low-order digit contribution to the indicator approximation. -/
 private def DigitBlock.lowerDigitContribution (B : DigitBlock X J z) (lo : ℕ) (x : X) : ℚ := ∑ k, ((B.dg false k x : ℤ) : ℚ) * 2 ^ ((k.1 : ℤ) - lo)
 
-private lemma sum_low_tail_terms_eq (h : B.Spec lo hi acc I) (x : X) (v : Bool) {L : IndicatorTermIndex J z → Prop}
-    (e : L = IsLowDigitTailTerm ∨ L = IsMainExpansionTerm) :
-    ∑ s, unitStep (v = decide (IsIndicatorDigitClass 0 s)) * (unitStep (L s) * ev (B.term lo hi i I x s)) =
-      cond v (B.lowerDigitContribution lo x) (unitStep (I x) - B.lowerDigitContribution lo x) := by
-  have E := (h.2 x).1
-  simp [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_three, DigitBlock.term, DigitBlock.clippedFractionalDigit,
-    eval_valuation_mul, eval_valuation_prop_indicator, evaluation_images_monotone, eval_valuation_int_cast, -zpow_neg]
-  rcases e with rfl | rfl <;> cases v <;> simp [IsIndicatorDigitClass, IsLowDigitTailTerm, IsMainExpansionTerm, DigitBlock.lowerDigitContribution, unitStep, mul_comm, ← zpow_natCast] at E ⊢ <;> linarith
-
-
 variable [Fintype BatchIndex] {κ : ℕ}
-
-private lemma count_term_class_eq_filter_card (st : BatchIndex → IndicatorTermIndex J z) (c : Fin 3) : countTermClass st c = #{b | IsIndicatorDigitClass c (st b)} := by
-  grind [countTermClass, IsIndicatorDigitClass]
 
 /-- Regroups the product expansion by the Boolean mask indicating which factors choose a low-digit term. -/
 private lemma sum_by_low_digit_support (h : B.Spec lo hi acc I) (x : BatchIndex → X) (w : ℕ → Prop)
@@ -1031,13 +1003,21 @@ private lemma sum_by_low_digit_support (h : B.Spec lo hi acc I) (x : BatchIndex 
       ∏ b, ev (B.term lo hi i I (x b) (st b)) =
       ∑ S : BatchIndex → Bool, unitStep (w #{b | S b = true}) *
         ∏ b, cond (S b) (B.lowerDigitContribution lo (x b)) (unitStep (I (x b)) - B.lowerDigitContribution lo (x b)) := by
-  simp_rw [← sum_low_tail_terms_eq (i := i) h _ _ e, Fintype.prod_sum, mul_sum]
+  have key (x : X) (v : Bool) :
+      ∑ s, unitStep (v = decide ((∃ k, s = .inr (some (0, k))))) * (unitStep (L s) * ev (B.term lo hi i I x s)) =
+        cond v (B.lowerDigitContribution lo x) (unitStep (I x) - B.lowerDigitContribution lo x) := by
+    have E := (h.2 x).1
+    simp [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_three, DigitBlock.term, DigitBlock.clippedFractionalDigit,
+      eval_valuation_mul, eval_valuation_prop_indicator, evaluation_images_monotone, eval_valuation_int_cast, -zpow_neg]
+    rcases e with rfl | rfl <;> cases v <;> simp [IsLowDigitTailTerm, IsMainExpansionTerm,
+      DigitBlock.lowerDigitContribution, unitStep, mul_comm, ← zpow_natCast] at E ⊢ <;> linarith
+  simp_rw [← key, Fintype.prod_sum, mul_sum]
   rw [sum_comm]
-  simp_rw [prod_mul_distrib, prod_prop_indicator, ← funext_iff, mul_left_comm _ (unitStep (_ = _)), sum_indicator_eq_right_apply, ← mul_assoc, prop_indicator_mul, count_term_class_eq_filter_card]
-  simp [and_comm]
+  simp_rw [prod_mul_distrib, prod_prop_indicator, ← funext_iff, mul_left_comm _ (unitStep (_ = _)), sum_indicator_eq_right_apply, ← mul_assoc, prop_indicator_mul]
+  simp [and_comm, countTermClass] <;> congr! 3
 
-private lemma count_term_class_eq_zero_iff {st : BatchIndex → IndicatorTermIndex J z} {c : Fin 3} : countTermClass st c = 0 ↔ ∀ b, ¬ IsIndicatorDigitClass c (st b) := by
-  simp [count_term_class_eq_filter_card]
+private lemma count_term_class_eq_zero_iff {st : BatchIndex → IndicatorTermIndex J z} {c : Fin 3} : countTermClass st c = 0 ↔ ∀ b, ¬ (∃ k, st b = .inr (some (c, k))) := by
+  simp [countTermClass]
 
 /-- Gives a lower valuation bound for a batch sum when every contributing assignment has enough high-digit terms. -/
 private lemma batch_term_valuation_of_high_digit_count (h : B.Spec lo hi acc I) (x : BatchIndex → X) s {n}
@@ -1047,18 +1027,18 @@ private lemma batch_term_valuation_of_high_digit_count (h : B.Spec lo hi acc I) 
   refine dyadic_multiple_finset_sum fun st _ ↦ ?_
   by_cases ha : IsAdmissibleRowAddition κ s st
   · rw [prop_indicator_eq_one_of ha, one_mul]
-    have hk b : IsDyadicMultiple ((if IsIndicatorDigitClass 1 (st b) then (hi : ℤ) else 0) - lo) (ev (B.term lo hi i I (x b) (st b))) := by
+    have hk b : IsDyadicMultiple ((if (∃ k, st b = .inr (some (1, k))) then (hi : ℤ) else 0) - lo) (ev (B.term lo hi i I (x b) (st b))) := by
       rcases st b with j | _ | ⟨c, k⟩
-      · simp [IsIndicatorDigitClass, DigitBlock.term, eval_valuation_mul, eval_valuation_int_cast, evaluation_images_monotone]
+      · simp [DigitBlock.term, eval_valuation_mul, eval_valuation_int_cast, evaluation_images_monotone]
         exact dyadic_multiple_of_exponent_le ⟨_, mul_comm ..⟩ (h.1 j).1
-      · simp [IsIndicatorDigitClass, DigitBlock.term, eval_valuation_prop_indicator]
+      · simp [DigitBlock.term, eval_valuation_prop_indicator]
         exact dyadic_multiple_of_exponent_le (dyadic_multiple_indicator_at_zero _) (by simp)
       · simp only [DigitBlock.term, Sum.elim_inr, Option.elim_some, evaluation_images_monotone]
         exact dyadic_multiple_of_exponent_le ⟨_, mul_comm ..⟩ (by
-          fin_cases c <;> simp [IsIndicatorDigitClass, DigitBlock.clippedFractionalDigit] <;> omega)
+          fin_cases c <;> simp [DigitBlock.clippedFractionalDigit] <;> omega)
     refine dyadic_multiple_of_exponent_le (dyadic_multiple_finset_prod _ hk) ?_
     have := hn st ha
-    rw [count_term_class_eq_filter_card] at this
+    unfold countTermClass at this
     simp [← sum_filter]
     nlinarith
   simp_all [IsDyadicMultiple]
@@ -1102,7 +1082,7 @@ theorem batch_indicator_has_valuation_approx [Fintype BatchIndex] {B : DigitBloc
 
 lemma valuation_norm_antitone_in_denom {D D' : ℕ} (h0 : 0 < D) (h : D ≤ D') (w : ValuationLaurentAlgebra) : radialNorm D' w ≤ radialNorm D w := by
   refine sum_le_sum fun e _ ↦ ?_
-  have : (D : ℝ) ≤ D' := by simp_all
+  have : (D : ℝ) ≤ D' := by exact_mod_cast h
   bound
 lemma IsValuationIndicatorSplit.complement_le_of_element_le {D D' i : ℕ} {p : ValuationSplitBounds} {I : Prop} {g : ValuationSplitState → ValuationLaurentAlgebra} (H : IsValuationIndicatorSplit D i p I g) (h0 : 0 < D) (h : D ≤ D') :
     IsValuationIndicatorSplit D' i p I g :=
@@ -1400,7 +1380,7 @@ theorem has_active_compaction_presentation : HasActiveCompactionPresentation := 
   subst b
   have rank j : centeredFiberComparison S (equivFin J j) = endomorphismRank S j := rfl
   simp [rank, ← binary_digits_to_nat_injective.eq_iff, di,
-    prefix_selected_count_at_card, split_indicator_eq_one_iff]
+    prefix_selected_count_at_card, unitStep]
   have ge := @select_active_value_eq_zero_of_card_le _ _ _ _ _ S $ val x
   simp [funext_iff] at ge
   constructor
@@ -1468,7 +1448,7 @@ theorem has_universal_translation_presentation : HasUniversalTranslationPresenta
   refine hu ⟨u ∘ n, funext fun j ↦ ?_⟩
   cases hj : nm j <;> simp [v] <;> grind
   rw [ht _ fun _ _ ↦ rfl, prop_indicator_eq_one_of, one_mul]
-  simp [R, ValuationLocalRelation.ev, prod_prod_type, split_indicator_eq_one_iff, apply_ite]
+  simp [R, ValuationLocalRelation.ev, prod_prod_type, unitStep, apply_ite]
   rw [← prod_prod_type']
   refine prod_of_injective f f.injective _ _ (fun i hi ↦ by simp [ρ, extend_apply' _ _ _ hi]) fun c ↦ ?_
   simp [v, ρ, nm, f.injective.extend_apply, elim_map]
@@ -1592,7 +1572,7 @@ lemma select_active_value_apply {K : Type} (v : J → K → F) (i k) : selectAct
   unfold selectActiveValue
   split_ifs <;> rfl
 lemma binary_indicator_eq_one_iff {p : Prop} : (unitStep p : F) = 1 ↔ p :=
-  split_indicator_eq_one_iff _
+  by simp [unitStep]
 end
 lemma extend_zero_eq_iff_of_embedding {α β : Type} (s : α ↪ β) (f g : α → F) :
     (∀ b, Function.extend s f 0 b = extend s g 0 b) ↔ ∀ a, f a = g a := by
@@ -2266,7 +2246,7 @@ lemma select_active_index_eq_none_iff {J : Type} [Fintype J] {S : J → Prop} {i
   rw [← not_lt, Option.eq_none_iff_forall_ne_some]
   exact ⟨fun h hi ↦ let ⟨j, a⟩ := exists_selected_index_of_rank_lt_card hi; h j $ select_active_index_eq_some_iff.2 a,
     fun h j a ↦ h $ (select_active_index_eq_some_iff.1 a).2 ▸ selected_rank_lt_card (select_active_index_eq_some_iff.1 a).1⟩
-lemma indicator_eq_one_prop (p : Prop) : ((unitStep p : F) = 1) = p := propext (split_indicator_eq_one_iff p)
+lemma indicator_eq_one_prop (p : Prop) : ((unitStep p : F) = 1) = p := by simp [unitStep]
 end
 
 section

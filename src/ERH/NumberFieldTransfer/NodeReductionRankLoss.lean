@@ -85,7 +85,7 @@ private theorem sum_weighted_le_of_prime_fibers (s : Finset (LiftedFiltration L)
       refine sum_congr rfl fun q hq ↦ ?_
       simp only [Ext.normalizedPrimeLogWeight, (mem_filter.1 hq).2]
       ring
-    _ ≤ _ := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hf P hP) (Real.log_natCast_nonneg _)) (cast_nonneg _)
+    _ ≤ _ := by gcongr; exact hf P hP
 
 open ENNReal Nat in
 /-- Bounds the weighted sum of local matrix defects by the normalized ambient defect. -/
@@ -97,22 +97,22 @@ theorem sum_weighted_matrix_defects_le {κ κ' : Type} [Fintype κ] [Fintype κ'
         h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω t) (h.e κ X) / Fintype.card h.D := by
   classical
   have hE := h.deg.summable (restrictScalarsMatrix h.ω t) _ (h.is_generated_restriction_image _ hX)
-  have hfin (q : LiftedFiltration L) : (h.unitPaddedProduct q).matrixDefectLogSum t X ≠ ∞ :=
+  have hfin q : (h.unitPaddedProduct q).matrixDefectLogSum t X ≠ ∞ :=
     ne_top_of_le_ne_top (localMatrixDefect_ne_top_of_logSum _ hE) (by simpa using h.sum_local_defects_le_rational_defect q.1.P {q} (by simp) t X)
   refine ⟨hfin, fun s ↦ ?_⟩
-  have hP (P : Primes) : ∑ q ∈ s with q.1.P = P, ((h.unitPaddedProduct q).matrixDefectLogSum t X).toReal ≤
+  have hP P : ∑ q ∈ s with q.1.P = P, ((h.unitPaddedProduct q).matrixDefectLogSum t X).toReal ≤
       h.A.localMatrixDefectReal P (restrictScalarsMatrix h.ω t) (h.e κ X) := by
-    rw [ArithmeticShukta.localMatrixDefectReal_eq_toReal, ← toReal_sum (fun q _ ↦ hfin q)]
+    rw [ArithmeticShukta.localMatrixDefectReal_eq_toReal, ← toReal_sum fun q _ ↦ hfin q]
     exact toReal_mono (localMatrixDefect_ne_top_of_logSum _ hE)
       (h.sum_local_defects_le_rational_defect P _ (fun q hq ↦ (Finset.mem_filter.1 hq).2) t X)
-  refine (sum_weighted_le_of_prime_fibers h s _ _ (fun P _ ↦ hP P)).trans
-    (div_le_div_of_nonneg_right ?_ (cast_nonneg _))
+  refine (sum_weighted_le_of_prime_fibers h s _ _ (fun P _ ↦ hP P)).trans ?_
+  gcongr
   exact (ArithmeticShukta.summable_log_mul_localMatrixDefect hE).sum_le_tsum _
     (fun P _ ↦ mul_nonneg (Real.log_natCast_nonneg _) toReal_nonneg)
 
 end EvaluationRankLossBounds
 
-private theorem matrix_image_rank_loss_le_defect {ι κ : Type} [Fintype ι] [Fintype κ]
+private theorem matrix_image_rank_loss_le_defect {ι κ} [Fintype ι] [Fintype κ]
     (t : Matrix κ ι (𝓞 L)) (X : h.W.M.Sub ι) (q : LiftedFiltration L)
     (hfin : (h.unitPaddedProduct q).matrixDefectLogSum t X ≠ ∞) :
     subspaceRank (X.map (toF t)) - subspaceRank (((h.res q).red X).map (t.map q.1.ι)) ≤
@@ -121,7 +121,7 @@ private theorem matrix_image_rank_loss_le_defect {ι κ : Type} [Fintype ι] [Fi
   rwa [RankedSubspaceSystem.rel_toReal_eq_rank_sub_of_le ((h.res q).reduction_map_le_and_defect_le t X),
     (h.res q).reduction_preserves_rank] at hq
 
-theorem valuation_rel_matrix_image_le {K} [Field K] {M : RankedSubspaceSystem.{0} K} {ι κ : Type} [Fintype ι] [Fintype κ]
+theorem valuation_rel_matrix_image_le {K} [Field K] {M : RankedSubspaceSystem.{0} K} {ι κ} [Fintype ι] [Fintype κ]
     (t : Matrix κ ι K) (A B : M.Sub ι) : ContinuousValuedLattice.rel (A.map t) (B.map t) ≤ ContinuousValuedLattice.rel A B := by
   rw [← rel_toReal_eq_lattice_rel, ← rel_toReal_eq_lattice_rel]
   exact ENNReal.toReal_mono (RankedSubspaceSystem.relative_rank_ne_top _ _) (RelativeRankSubspaceSystem.rel_image_le_of_val_control _ t A B)
@@ -135,81 +135,6 @@ protected def evaluationRankLoss {e : ℕ} (X : h.W.M.Sub (Fin e)) (p : 𝓞 L �
   subspaceRank (X.map (homogeneousEvaluationMatrix ((p.1 : L), (p.2 : L)) e)) -
     subspaceRank (((h.res q).red X).map (homogeneousEvaluationMatrix (q.1.ι p.1, q.1.ι p.2) e))
 
-open EvaluationRankLossBounds Real NumberField Fintype in
-/-- The same node step bound controls the negative evaluation degree and the weighted evaluation rank loss. -/
-theorem exists_weighted_eval_rank_loss_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (p : 𝓞 L × 𝓞 L) (Hp : ℕ), p ≠ 0 → 1 ≤ Hp →
-    house (p.1 : L) ≤ Hp → house (p.2 : L) ≤ Hp →
-    ∀ e : ℕ, 1 ≤ e → e ≤ 2 * E.totalWindowRadius →
-      -h.normalizedLevelObjective ((E.divisorGeneratedFamily e e).map (homogeneousEvaluationMatrix ((p.1 : L), (p.2 : L)) e)) ≤
-        nodeStepDegreeBound h c E Hp ∧
-      ∀ s : Finset (LiftedFiltration L),
-        ∑ q ∈ s, ModifiedEvaluationReduction.evaluationRankLoss h (E.divisorGeneratedFamily e e) p q * h.normalizedPrimeLogWeight q ≤
-          nodeStepDegreeBound h c E Hp := by
-  obtain ⟨fieldConstant, data_const_le_T, hreg⟩ := TraceCoordinateBounds.exists_restrict_scalars_house_bound h
-  obtain ⟨c1, hc1, H1⟩ := exists_saturated_node_degree_bound h
-  obtain ⟨c2, hc2, H2⟩ := exists_shifted_node_degree_bound h
-  obtain ⟨c3, -, H3⟩ := exists_node_pullback_degree_bound h
-  have hDenominatorCondition : 0 ≤ log (card h.D) := log_natCast_nonneg _
-  have hUniformConstantNonneg := log_nonneg data_const_le_T
-  refine ⟨2 * log fieldConstant + 8 * log (card h.D) + 10 + (c1 + c2 + 2 * max 1 c3), by positivity,
-    fun {k} E p Hp hp hHp h1 h2 e he1 he ↦ ?_⟩
-  let t := homogeneousEvaluationMatrix p e
-  let X := E.divisorGeneratedFamily e e
-  have hX := (E.toDivisorFiltrationData.divisor_families_are_generated (fun v b ↦ (E.fin v).2 b) e e).1
-  have hi := h.toExt.field_degree_nonpos_of_generated (X.map (toF t)) (.map _ hX)
-  have hτ : 0 ≤ h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω t) (h.e (Fin e) X) / card h.D :=
-    div_nonneg (SubspaceDegreeConstruction.defect_nonneg_of_generated _ (h.is_generated_restriction_image _ hX)) (Nat.cast_nonneg _)
-  have hb : h.normalizedLevelObjective X - h.normalizedLevelObjective (X.map (toF t)) +
-      h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω t) (h.e (Fin e) X) / card h.D ≤
-        nodeStepDegreeBound h (2 * log fieldConstant + 8 * log (card h.D) + 10) E Hp := by
-    have hPointHeightCastGeOne : (1 : ℝ) ≤ Hp := by exact_mod_cast hHp
-    have hRestrictedEntryBound := hreg t _ (by
-      intro u i
-      calc house ((t u i : 𝓞 L) : L)
-          = house ((p.1 : L) ^ (i : ℕ) * (p.2 : L) ^ (e - 1 - i)) := rfl
-        _ ≤ (Hp : ℝ) ^ (i : ℕ) * (Hp : ℝ) ^ (e - 1 - i) := (house_mul_le _ _).trans (by
-            rw [house_pow, house_pow]
-            exact mul_le_mul (pow_le_pow_left₀ (house_nonneg _) h1 _)
-              (pow_le_pow_left₀ (house_nonneg _) h2 _)
-              (pow_nonneg (house_nonneg _) _) (pow_nonneg (by linarith) _))
-        _ = (Hp : ℝ) ^ (e - 1) := by rw [← pow_add]; congr 1; omega)
-    have statusFlagWeight := h.toExt.field_degree_matrix_defect_le X hX t (mul_pos (by linarith) (pow_pos (by linarith) _)) hRestrictedEntryBound
-    have hK := h.toExt.field_degree_nonpos_of_generated _ (hX.inf (.comap (toF t) (.bot _)))
-    have hlg : subspaceRank (X.map (toF t)) ≤ 1 := (RankedSubspaceSystem.strictMono_subspace_rank.monotone le_top).trans
-      (by rw [RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, h.W.mass]; simp)
-    have hLogPowerProductExpansion : log (fieldConstant * (Hp : ℝ) ^ (e - 1)) = log fieldConstant + ((e - 1 : ℕ) : ℝ) * log Hp := by
-      rw [log_mul (by linarith) (pow_pos (by linarith) _).ne', log_pow]
-    have hLogEvaluationEntryBoundNonneg : 0 ≤ log (fieldConstant * (Hp : ℝ) ^ (e - 1)) := by
-      bound
-    push_cast [card_fin, card_unit] at statusFlagWeight
-    have hSizeComparedToOne : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
-    have hEnumerationBound : (e : ℝ) ≤ 2 * E.totalWindowRadius := by exact_mod_cast he
-    obtain ⟨hℓ, hLevelLogTermBound⟩ := EvaluationLogBounds.level_log_le_radius_height_log hEnumerationBound (by exact_mod_cast he1) (Nat.cast_nonneg _) hSizeComparedToOne
-    have hLogarithmicErrorBound : mulLogTwiceNat (e + 1) ≤ 2 * ((E.totalWindowRadius : ℝ) + 1) * (2 * log (2 * E.H * ((E.totalWindowRadius : ℝ) + 1))) := by
-      unfold mulLogTwiceNat
-      exact_mod_cast hLevelLogTermBound
-    have hem : ((e - 1 : ℕ) : ℝ) ≤ 2 * ((E.totalWindowRadius : ℝ) + 1) := by exact_mod_cast (by omega)
-    have hLogPointHeightNonneg := log_nonneg hPointHeightCastGeOne
-    unfold nodeStepDegreeBound
-    linarith [mul_le_mul_of_nonneg_right hem hLogPointHeightNonneg, mul_le_mul_of_nonneg_right hlg hLogEvaluationEntryBoundNonneg,
-      mul_le_mul_of_nonneg_right (by linarith : 2 * ((e : ℝ) + 1) ≤ 4 * ((E.totalWindowRadius : ℝ) + 1)) hDenominatorCondition,
-      EvaluationLogBounds.dimension_error_le_log_bound (le_add_of_nonneg_left (Nat.cast_nonneg E.totalWindowRadius)) hℓ
-        (sum_node_degrees_nonneg h E) hUniformConstantNonneg hDenominatorCondition hLogPointHeightNonneg]
-  have hneg : -h.normalizedLevelObjective X ≤ nodeStepDegreeBound h (c1 + c2 + 2 * max 1 c3) E Hp := by
-    rw [← node_step_bound_add, ← node_step_bound_add]
-    linarith [H1 E e he1 he, H2 E e he1 he, mul_le_mul_of_nonneg_left (H3 E e he1 he) (by positivity : (0 : ℝ) ≤ 2 * E.totalWindowRadius + 1),
-      pullback_bound_mul_le_node_step_bound h (c := c3) E hHp, node_step_bound_one_le h hc1 E hHp, node_step_bound_one_le h hc2 E hHp]
-  rw [← node_step_bound_add]
-  refine ⟨?_, fun s ↦ ?_⟩
-  · change -h.normalizedLevelObjective (X.map (toF t)) ≤ _
-    linarith
-  obtain ⟨hf, hs⟩ := sum_weighted_matrix_defects_le h X hX t
-  refine (Finset.sum_le_sum fun q _ ↦ ?_).trans ((hs s).trans ?_)
-  · have hq := matrix_image_rank_loss_le_defect h t X q (hf q)
-    dsimp only [t] at hq
-    rw [map_node_evaluation_matrix] at hq
-    exact mul_le_mul_of_nonneg_right hq (div_nonneg (log_natCast_nonneg _) (Nat.cast_nonneg _))
-  · linarith
 
 end ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction
 section
@@ -233,14 +158,13 @@ theorem reduce_node_subspace_le_reduced_node (hE : E.IsNodeFamilyReduction p E')
     funext i
     rw [hE.2.1]
     rfl
-  rw [node_subspace_eq_integral_pullback (algebraMap (𝓞 L) L) E.toDivisorFiltrationData E.integralNodeMatrices E.cast E.one e,
-    node_subspace_eq_integral_pullback p.1.ι E' E.integralNodeMatrices hE.1 E.one e, hE.2.2, ← hConstructionWitness]
+  rw [node_subspace_eq_integral_pullback _ _ _ E.cast E.one e,
+    node_subspace_eq_integral_pullback _ _ _ hE.1 E.one e, hE.2.2, ← hConstructionWitness]
   exact (h.res p).red_inf_comap_le _ _
 
 private theorem constraint_rank_gain_nonneg (hE : E.IsNodeFamilyReduction p E') (e : ℕ) :
     0 ≤ subspaceRank (E'.divisorConstrainedLevel e) - subspaceRank (E.divisorConstrainedLevel e) := by
-  apply sub_nonneg.mpr
-  rw [← (h.res p).reduction_preserves_rank (E.divisorConstrainedLevel e)]
+  rw [sub_nonneg, ← (h.res p).reduction_preserves_rank]
   exact RankedSubspaceSystem.subspace_rank_mono (h.reduce_node_subspace_le_reduced_node E p E' hE e)
 
 end NumberFieldLocalShuktaData
@@ -255,21 +179,11 @@ open Shukta
 namespace RestrictedBlockMatrices
 
 
-theorem restrict_scalars_matrix_minus_identity {D : Type} [Fintype D] [DecidableEq D] (ω : Module.Basis D ℤ (𝓞 L)) {ι κ : Type} [Fintype ι]
-    [Fintype κ] [DecidableEq ι] [DecidableEq κ] t :
-    restrictScalarsMatrix ω (graphComparison t) =
-      (graphComparison (restrictScalarsMatrix ω t)).submatrix id (Equiv.sumProdDistrib ι κ D) := by
-  ext ⟨i, a⟩ ⟨j, b⟩
-  rcases j with j | j
-  · rfl
-  · by_cases h : i = j <;> by_cases h' : a = b <;>
-      simp [restrictScalarsMatrix, graphComparison, h, h']
-
 end RestrictedBlockMatrices
 
 namespace NodeConstraintRankGains
 
-theorem map_matrix_minus_identity_block {R S} [CommRing R] [CommRing S] (f : R →+* S) {ι κ : Type} [Fintype ι] [Fintype κ]
+theorem map_matrix_minus_identity_block {R S} [CommRing R] [CommRing S] (f : R →+* S) {ι κ} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] (t : Matrix κ ι R) :
     (graphComparison t).map f = graphComparison (t.map f) := by
   ext i j
@@ -277,7 +191,7 @@ theorem map_matrix_minus_identity_block {R S} [CommRing R] [CommRing S] (f : R �
   · rfl
   · by_cases hij : i = j <;> simp [graphComparison, hij]
 
-theorem rank_comap_eq_rank_add_ker {K} [Field K] {M : RankedSubspaceSystem.{0} K} {ι κ : Type} [Fintype ι] [Fintype κ]
+theorem rank_comap_eq_rank_add_ker {K} [Field K] {M : RankedSubspaceSystem.{0} K} {ι κ} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] t (Λ : M.Sub κ) :
     subspaceRank (Λ.pullbackTensorValuation t) = subspaceRank ((⊤ : M.Sub ι).degree_direct_sum_of_generated Λ) -
       subspaceRank (((⊤ : M.Sub ι).degree_direct_sum_of_generated Λ).map (graphComparison t)) := by
@@ -304,36 +218,37 @@ theorem sum_node_constraint_rank_gains_le P {k} (E : h.IntegralNumberFieldNodeFa
     (isGeneratedSubspace_direct_sum isGeneratedSubspace_top (h.is_generated_restriction_image _ hSubspaceGenerated)))
   have hA : h.A.localMatrixDefectENNReal P (restrictScalarsMatrix h.ω (graphComparison t)) (h.e _ S) =
       h.A.localMatrixDefectENNReal P (graphComparison (restrictScalarsMatrix h.ω t)) (SubspaceSystem.Sub.degree_direct_sum_of_generated ⊤ (h.e (NodeStepIndices E.R) Λ)) := by
-    rw [h.restrict_subspace_direct_sum_eq, map_top, RestrictedBlockMatrices.restrict_scalars_matrix_minus_identity]
+    rw [h.restrict_subspace_direct_sum_eq, map_top, show restrictScalarsMatrix h.ω (graphComparison t) =
+        (graphComparison (restrictScalarsMatrix h.ω t)).submatrix id (Equiv.sumProdDistrib _ _ _) by
+      ext ⟨i, a⟩ ⟨j | j, b⟩
+      · rfl
+      · by_cases hij : i = j <;> by_cases hab : a = b <;> simp [restrictScalarsMatrix, graphComparison, hij, hab]]
     exact localMatrixDefect_submatrix_reindex P (Equiv.sumProdDistrib (Fin e) (NodeStepIndices E.R) h.D).symm
       (Equiv.refl _) _ _
   have hsum := h.sum_local_defects_le_rational_defect P s hs (graphComparison t) S
   rw [hA] at hsum
   have hSideCondition := sum_ne_top.mp (ne_top_of_le_ne_top hfin hsum)
-  calc ∑ p ∈ s, g p ≤ ∑ p ∈ s, ((h.unitPaddedProduct p).matrixDefectLogSum (graphComparison t) S).toReal := by
-        refine Finset.sum_le_sum fun p hp ↦ ?_
-        by_cases h0 : g p = 0
-        · exact h0 ▸ toReal_nonneg
-        obtain ⟨E', ⟨hg', hz, hR⟩, hgp⟩ := hg p hp h0
-        rw [hgp]
-        have hΛ : lam E'.z E.R = (h.res p).red (lam E.z E.R) := by
-          unfold lam
-          rw [SubspaceReduction.red_box_subspace_eq]
-          aesop
-        have hS : (⊤ : (h.A.res p.1.P).M.Sub (Fin e)).degree_direct_sum_of_generated ((h.res p).red Λ) = (h.res p).red S := by
-          rw [(h.res p).reduction_preserves_direct_sum, SubspaceReduction.reduction_top_eq_top2]
-        have a1 := rank_comap_eq_rank_add_ker (t.map p.1.ι) ((h.res p).red Λ)
-        have a2 := rank_comap_eq_rank_add_ker (t.map (algebraMap (𝓞 L) L)) Λ
-        rw [hS, ← map_matrix_minus_identity_block] at a1
-        rw [← map_matrix_minus_identity_block] at a2
-        have hdef := ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction.matrix_image_rank_loss_le_defect
-          h (graphComparison t) S p (hSideCondition p hp)
-        unfold toF at hdef
-        rw [node_subspace_eq_integral_pullback (algebraMap (𝓞 L) L) E.toDivisorFiltrationData E.integralNodeMatrices E.cast E.one e,
-          node_subspace_eq_integral_pullback p.1.ι E' E.integralNodeMatrices hg' E.one e, hR, hΛ, a1, a2, (h.res p).reduction_preserves_rank]
-        linarith
-    _ = (∑ p ∈ s, (h.unitPaddedProduct p).matrixDefectLogSum (graphComparison t) S).toReal := (toReal_sum hSideCondition).symm
-    _ ≤ _ := toReal_mono hfin hsum
+  refine (Finset.sum_le_sum fun p hp ↦ ?_).trans ((toReal_sum hSideCondition).symm.trans_le (toReal_mono hfin hsum))
+  by_cases h0 : g p = 0
+  · exact h0 ▸ toReal_nonneg
+  obtain ⟨E', ⟨hg', hz, hR⟩, hgp⟩ := hg p hp h0
+  rw [hgp]
+  have hΛ : lam E'.z E.R = (h.res p).red (lam E.z E.R) := by
+    unfold lam
+    rw [SubspaceReduction.red_box_subspace_eq]
+    aesop
+  have hS : (⊤ : (h.A.res p.1.P).M.Sub (Fin e)).degree_direct_sum_of_generated ((h.res p).red Λ) = (h.res p).red S := by
+    rw [(h.res p).reduction_preserves_direct_sum, SubspaceReduction.reduction_top_eq_top2]
+  have a1 := rank_comap_eq_rank_add_ker (t.map p.1.ι) ((h.res p).red Λ)
+  have a2 := rank_comap_eq_rank_add_ker (t.map (algebraMap (𝓞 L) L)) Λ
+  rw [hS, ← map_matrix_minus_identity_block] at a1
+  rw [← map_matrix_minus_identity_block] at a2
+  have hdef := ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction.matrix_image_rank_loss_le_defect
+    h (graphComparison t) S p (hSideCondition p hp)
+  unfold toF at hdef
+  rw [node_subspace_eq_integral_pullback _ _ _ E.cast E.one e,
+    node_subspace_eq_integral_pullback _ _ _ hg' E.one e, hR, hΛ, a1, a2, (h.res p).reduction_preserves_rank]
+  linarith
 
 end NodeConstraintRankGains
 
@@ -348,7 +263,7 @@ theorem dimension_error_le_log_bound {fieldConstant d H} (data_const_le_T : 1 �
     ((2 * n : ℕ) : ℝ) * log (fieldConstant * (2 * H) ^ (e - 1)) + 3 * mulLogTwiceNat (e + 2 * (2 * n)) +
         3 * ((e : ℝ) + 2 * ((2 * n : ℕ) : ℝ)) * log d ≤
       (80 + 20 * (log fieldConstant + log d) / log 2) * (n : ℝ) ^ 2 * log (2 * H * n) := by
-  have hn : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hn : (1 : ℝ) ≤ n := by norm_cast; omega
   have he' : (1 : ℝ) ≤ e := by exact_mod_cast he1
   have h2 := log_pos one_lt_two
   set Λ := log (2 * H * n)
@@ -358,9 +273,7 @@ theorem dimension_error_le_log_bound {fieldConstant d H} (data_const_le_T : 1 �
   set b := log d / log 2 with hb
   have ha0 := div_nonneg (log_nonneg data_const_le_T) h2.le
   have hb0 := div_nonneg (log_nonneg hd) h2.le
-  have hm : (e : ℝ) + 2 * (2 * n) ≤ 6 * n := by
-    have : (e : ℝ) ≤ 2 * n := by exact_mod_cast he
-    linarith
+  have hm : (e : ℝ) + 2 * (2 * n) ≤ 6 * n := by norm_cast; omega
   have hlm : log (2 * ((e : ℝ) + 2 * (2 * n))) ≤ log 6 + Λ :=
     (log_le_log (by linarith) (show _ ≤ 6 * (2 * H * n) by nlinarith)).trans_eq (log_mul (by norm_num) (by nlinarith))
   have h6 : log 6 ≤ 3 * log 2 := by
@@ -387,13 +300,12 @@ theorem exists_weighted_node_rank_gain_bound : ∃ c : ℝ, ∀ {k : ℕ} (E : h
   open Finset in
   classical
   obtain ⟨fieldConstant, data_const_le_T, hN⟩ := TraceCoordinateBounds.exists_restrict_scalars_house_bound h
-  refine ⟨80 + 20 * (log fieldConstant + log (Fintype.card h.D)) / log 2, ?_⟩
-  intro k E
-  let good (p : LiftedFiltration L) := ∃ E', E.IsNodeFamilyReduction p E'
-  let gain (e : ℕ) (p : LiftedFiltration L) :=
+  refine ⟨80 + 20 * (log fieldConstant + log (Fintype.card h.D)) / log 2, fun {k} E ↦ ?_⟩
+  let good p := ∃ E', E.IsNodeFamilyReduction p E'
+  let gain e p :=
     if hp : good p then subspaceRank (hp.choose.divisorConstrainedLevel e) -
       subspaceRank (E.divisorConstrainedLevel e) else 0
-  let x (p : LiftedFiltration L) := ∑ e ∈ Icc 1 (2 * E.totalWindowRadius), gain e p
+  let x p := ∑ e ∈ Icc 1 (2 * E.totalWindowRadius), gain e p
   refine ⟨x, fun p ↦ sum_nonneg fun e _ ↦ ?_, fun s ↦ ?_, fun p E' hE ↦ ?_⟩
   · by_cases hp : good p
     · simpa [gain, hp] using h.constraint_rank_gain_nonneg E p _ hp.choose_spec e
@@ -402,13 +314,13 @@ theorem exists_weighted_node_rank_gain_bound : ∃ c : ℝ, ∀ {k : ℕ} (E : h
     rw [sum_comm]
     obtain ⟨hW, hConstructionWitness⟩ := NodeStepBoxDegree.node_step_box_generated_and_degree_le h E
     set c := 80 + 20 * (log fieldConstant + log (Fintype.card h.D)) / log 2
-    have hH : (1 : ℝ) ≤ (E.H : ℝ) := by exact_mod_cast E.one_le
-    have key (e : ℕ) (he : e ∈ Icc 1 (2 * E.totalWindowRadius)) :
+    have hH : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
+    have key e (he : e ∈ Icc 1 (2 * E.totalWindowRadius)) :
         ∑ p ∈ s, gain e p * h.normalizedPrimeLogWeight p ≤
           ∑ v, h.numberFieldFiltrationDegree (E.z v) + c * E.totalWindowRadius ^ 2 * log (2 * E.H * E.totalWindowRadius) := by
       obtain ⟨he1, hSecondLevelBound⟩ := mem_Icc.1 he
-      have hConstraintMatrixEntryBound := hN (integralNodeConstraintMatrix E.integralNodeMatrices E.R e) ((2 * (E.H : ℝ)) ^ (e - 1)) (house_integral_node_matrix_entry_le E.integralNodeMatrices E.bound E.R e)
-      have hm := h.sum_log_pullback_defects_le (lam E.z E.R) hW (integralNodeConstraintMatrix E.integralNodeMatrices E.R e) (one_le_mul_of_one_le_of_one_le data_const_le_T (one_le_pow₀ (by linarith))) hConstraintMatrixEntryBound
+      have hConstraintMatrixEntryBound := hN _ _ (house_integral_node_matrix_entry_le E.integralNodeMatrices E.bound E.R e)
+      have hm := h.sum_log_pullback_defects_le (lam E.z E.R) hW _ (one_le_mul_of_one_le_of_one_le data_const_le_T (one_le_pow₀ (by linarith))) hConstraintMatrixEntryBound
         (s.image fun p ↦ p.1.P)
       rw [IntegralNodeDegreeEstimates.card_node_step_indices, Fintype.card_fin] at hm
       have hd : (1 : ℝ) ≤ Fintype.card h.D := by exact_mod_cast h.basis_card_cast_pos
@@ -418,8 +330,7 @@ theorem exists_weighted_node_rank_gain_bound : ∃ c : ℝ, ∀ {k : ℕ} (E : h
           (fun p hp ↦ (mem_filter.1 hp).2) e (gain e) (fun p _ h0 ↦ by
             have hp : good p := by by_contra! hn; exact h0 (by simp [gain, hn])
             exact ⟨hp.choose, hp.choose_spec, by simp [gain, hp]⟩)
-      have hr : E.totalWindowRadius = ∑ v, E.R v := rfl
-      rw [← hr] at hm
+      rw [← DivisorFiltrationData.totalWindowRadius] at hm
       linarith
     simpa [Nat.card_Icc, nsmul_eq_mul, mul_add] using (Icc 1 (2 * E.totalWindowRadius)).sum_le_card_nsmul _ _ key
   · have hp : good p := ⟨E', hE⟩
@@ -448,33 +359,29 @@ theorem exists_uniform_node_reduction_bounds : ∃ c : ℝ, ∀ fieldConstant �
   open ContinuousValuedLattice ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction in
   classical
   obtain ⟨c, hc⟩ := WeightedNodeRankGains.exists_weighted_node_rank_gain_bound h
-  refine ⟨max c 0, fun fieldConstant data_const_le_T k E ↦ ?_⟩
+  refine ⟨c, fun fieldConstant data_const_le_T k E ↦ ?_⟩
   obtain ⟨ex, hn, hs, heq⟩ := hc E
   refine ⟨ex, hn, fun s ↦ (hs s).trans ?_, fun p E' hE ↦ ?_⟩
-  · have : 0 ≤ Real.log (2 * E.H * E.totalWindowRadius) := by exact_mod_cast Real.log_natCast_nonneg (2 * E.H * E.totalWindowRadius)
-    have hcc := le_trans (le_max_left _ _) data_const_le_T
+  · have : 0 ≤ Real.log (2 * E.H * E.totalWindowRadius) := by exact_mod_cast Real.log_natCast_nonneg _
     bound
   have hR : E'.totalWindowRadius = E.totalWindowRadius := by simp [DivisorFiltrationData.totalWindowRadius, hE.2.2]
   rw [heq p E' hE]
   refine ⟨fun q q' hq hq' ↦ ?_, fun q hq ↦ ?_⟩
-  · obtain ⟨hg, hz, -⟩ := hE
-    have s1 := DivisorFiltrationData.sum_generated_ranks_eq_norm_formula E' hq'
+  · have s1 := DivisorFiltrationData.sum_generated_ranks_eq_norm_formula E' hq'
     have s2 := DivisorFiltrationData.sum_generated_ranks_eq_norm_formula E.toDivisorFiltrationData hq
-    have hm v : (E'.z v).slopeMoment = (E.z v).slopeMoment := by rw [hz v]; exact (h.reduceFiltration_mean_eq p _).1
-    simp only [hm, hR, ((h.A.res p.1.P).mass)] at s1
+    have hm v : (E'.z v).slopeMoment = (E.z v).slopeMoment := by rw [hE.2.1 v]; exact (h.reduceFiltration_mean_eq p _).1
+    simp only [hm, hR, (h.A.res p.1.P).mass] at s1
     rw [h.W.mass] at s2
     rw [nodeConstraintRankGain, sum_Icc_one_eq_sum_range_succ, Finset.sum_sub_distrib, s1, s2]
     linarith
   have hoff : E.IsOffDivisor ((q.1 : L), (q.2 : L)) := by
-    obtain ⟨h0, h1⟩ := hq
-    refine ⟨fun h' ↦ h0 ?_, fun v hv ↦ h1 v ?_⟩
-    · simp_all
-    · have hc : ((E.integralNodeMatrices v 0 0 * q.1 + E.integralNodeMatrices v 0 1 * q.2 : 𝓞 L) : L) = 0 := by
-        simp only [DivisorFiltrationData.windowLogLinearForm, E.cast v, toF] at hv
-        simp_all
-      have := congrArg p.1.ι (by exact_mod_cast hc)
-      simp [DivisorFiltrationData.windowLogLinearForm, hE.1 v]
-      simpa
+    refine ⟨fun h' ↦ hq.1 (by simp_all), fun v hv ↦ hq.2 v ?_⟩
+    have hc : ((E.integralNodeMatrices v 0 0 * q.1 + E.integralNodeMatrices v 0 1 * q.2 : 𝓞 L) : L) = 0 := by
+      simp only [DivisorFiltrationData.windowLogLinearForm, E.cast v, toF] at hv
+      simp_all
+    have := congrArg p.1.ι (by exact_mod_cast hc)
+    simp [DivisorFiltrationData.windowLogLinearForm, hE.1 v]
+    simpa
   open Finset in
   let r := E.totalWindowRadius
   let qL := ((q.1 : L), (q.2 : L))
@@ -493,13 +400,12 @@ theorem exists_uniform_node_reduction_bounds : ∃ c : ℝ, ∀ fieldConstant �
   have hy : y.HasPrimeSupportInClosedInterval r :=
     ⟨fun a ha ↦ by change (h.res p).red (x.step a) = ⊤; rw [hx.low a ha, (h.res p).red_top_eq_top],
       fun a ha ↦ by change (h.res p).red (x.step a) = ⊥; rw [hx.high a ha, (h.res p).reduction_bot_eq_bot]⟩
-  let g (e : ℕ) := rel ((E'.divisorConstrainedLevel e).map (homogeneousEvaluationMatrix qp e))
+  let g e := rel ((E'.divisorConstrainedLevel e).map (homogeneousEvaluationMatrix qp e))
     ((h.res p).red ((E.divisorConstrainedLevel e).map (homogeneousEvaluationMatrix qL e)))
-  have hstep (a : ℝ) : rel (z.step a) (y.step a) = g (E.signedRelRank a) := by
-    have hidx : E'.signedRelRank a = E.signedRelRank a := by
-      simp [DivisorFiltrationData.signedRelRank, hR, r]
+  have hstep a : rel (z.step a) (y.step a) = g (E.signedRelRank a) := by
     change rel ((E'.evaluationFiber qp).step a) ((h.res p).red ((E.evaluationFiber qL).step a)) = _
-    rw [E'.divisor_evaluation_filtration_step hq a, E.divisor_evaluation_filtration_step hoff a, hidx]
+    rw [E'.divisor_evaluation_filtration_step hq a, E.divisor_evaluation_filtration_step hoff a,
+      show E'.signedRelRank a = E.signedRelRank a by simp [DivisorFiltrationData.signedRelRank, hR, r]]
   have hint : ∫ a, rel (z.step a) (y.step a) =
       ∑ i ∈ Ioc (-(r : ℤ)) r, g ((r - i + 1 : ℤ).toNat) := by
     rw [integral_grid_step_eq_finset_sum one_pos (r := r)]
@@ -514,17 +420,16 @@ theorem exists_uniform_node_reduction_bounds : ∃ c : ℝ, ∀ fieldConstant �
       rw [hz.high a (by simpa using ha)]
       simp [rel]
   have hsum : ∑ i ∈ Ioc (-(r : ℤ)) r, g ((r - i + 1 : ℤ).toNat) ≤ h.nodeConstraintRankGain E E' := by
-    let gain (e : ℕ) := subspaceRank (E'.divisorConstrainedLevel e) - subspaceRank (E.divisorConstrainedLevel e)
-    have hg (n : ℕ) : g n ≤ gain n :=
+    let gain e := subspaceRank (E'.divisorConstrainedLevel e) - subspaceRank (E.divisorConstrainedLevel e)
+    have hg n : g n ≤ gain n :=
       (rel_le_rel_of_right_ge _ (residue_eval_image_le_reduce_image h _ q p)).trans
         ((valuation_rel_matrix_image_le _ _ _).trans_eq (by
           rw [rel, inf_eq_right.2 (h.reduce_node_subspace_le_reduced_node E p E' hE n), lattice_val_eq_subspace_rank,
             lattice_val_eq_subspace_rank, (h.res p).reduction_preserves_rank]))
     refine (sum_le_sum fun i _ ↦ hg _).trans_eq ?_
-    change (∑ i ∈ Ioc (-(r : ℤ)) r, gain ((r - i + 1 : ℤ).toNat)) =
-      ∑ e ∈ Icc 1 (2 * r), gain e
-    refine sum_nbij' (fun i : ℤ ↦ (r - i + 1 : ℤ).toNat) (fun e : ℕ ↦ (r : ℤ) + 1 - e)
-      ?_ ?_ ?_ ?_ (fun _ _ ↦ rfl) <;> intro i hi <;> simp [mem_Ioc, mem_Icc] at hi ⊢ <;> omega
+    rw [nodeConstraintRankGain]
+    refine sum_nbij' (fun i ↦ (r - i + 1 : ℤ).toNat) (fun e ↦ (r : ℤ) + 1 - e)
+      ?_ ?_ ?_ ?_ (fun _ _ ↦ rfl) <;> intro i hi <;> simp [mem_Ioc, mem_Icc, r] at hi ⊢ <;> omega
   have hmean : z.slopeMoment = y.slopeMoment := by
     change (E'.evaluationFiber qp).slopeMoment = (h.reduceFiltration p (E.evaluationFiber qL)).slopeMoment
     rw [← E'.generated_fiber_eq_of_avoids_nodes hq, E'.generated_fiber_mean_eq_sum hq.1,
@@ -532,9 +437,8 @@ theorem exists_uniform_node_reduction_bounds : ∃ c : ℝ, ∀ fieldConstant �
     exact sum_congr rfl fun v _ ↦ by rw [hE.2.1, (h.reduceFiltration_mean_eq p _).1]
   have hd := (ValuedFiltration.dist_sq_and_norm_sq_sub_le_of_bounded hz hy).1
   rw [ValuedFiltration.integral_abs_slope_sub_eq_twice_rel hmean, hint] at hd
-  change dist y z ^ 2 ≤ _
   rw [dist_comm]
-  exact hd.trans (by nlinarith [mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg (α := ℝ) r)])
+  exact hd.trans (by nlinarith [mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg r)])
 
 end NumberFieldLocalShuktaData
 
@@ -583,25 +487,14 @@ variable (h : NumberFieldLocalShuktaData L)
 
 namespace ShiftSpanMatrixDefects
 
-open Real in
-/-- When the dimension is at most four times the squared radius, its dimension-log term is bounded by a multiple of the logarithmic height. -/
-theorem mul_log_twice_nat_le_height_log {m : ℕ} {n H} (hm1 : 1 ≤ (m : ℝ)) (hm : (m : ℝ) ≤ 4 * n ^ 2) (hn : 1 ≤ n) (hH : 1 ≤ H) :
-    mulLogTwiceNat m ≤ 3 * (m : ℝ) * log (2 * H * n) := by
-  unfold mulLogTwiceNat
-  have hl := log_le_log (by linarith) (show 2 * (m : ℝ) ≤ (2 * H * n) ^ 3 by
-    nlinarith [pow_le_pow_left₀ (by linarith) (show n ≤ H * n by nlinarith) 3, show n ^ 2 ≤ n ^ 3 by nlinarith])
-  rw [log_pow] at hl
-  push_cast at hl
-  nlinarith
-
 /-- Absorbs the matrix dimension errors into the standard logarithmic node step bound. -/
 theorem dimension_log_error_le_step_bound {n d S l m D : ℝ} (hn : 1 ≤ n) (hd : 0 ≤ d)
-    (hS : 0 ≤ S) (hl : 1 / 2 ≤ l) (hm : m ≤ 4 * n ^ 2) (hD : D ≤ 3 * m * l) :
+    (hS : 0 ≤ S) (hl : 1 / 2 ≤ l) (hm : m ≤ 4 * n ^ 2) (hD : D ≤ 12 * n ^ 2 * l) :
     2 * D + 2 * m * d ≤ (24 + 16 * d) * n * (S + n ^ 2 * l) := by
   have hl0 : 0 ≤ l := by linarith
   have hn3 : n ^ 2 ≤ n ^ 3 := by nlinarith
   have h1 : 2 * D ≤ 24 * n ^ 3 * l := by
-    nlinarith [mul_le_mul_of_nonneg_right hm hl0, mul_le_mul_of_nonneg_right hn3 hl0]
+    nlinarith [mul_le_mul_of_nonneg_right hn3 hl0]
   have h2 : 2 * m * d ≤ 16 * d * n ^ 3 * l := by
     nlinarith [mul_le_mul_of_nonneg_right hm hd, mul_le_mul_of_nonneg_right hn3 hd,
       mul_le_mul_of_nonneg_left hl (show 0 ≤ 16 * d * n ^ 3 by positivity)]
@@ -633,9 +526,8 @@ theorem exists_shift_span_matrix_defect_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k 
     dsimp [m]
     push_cast
     nlinarith
-  have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by dsimp [m]; omega)
-  have hlog := mul_log_twice_nat_le_height_log hm₁ hm (by linarith) hH
-  change mulLogTwiceNat m ≤ 3 * m * l at hlog
+  have hlog := NodeReductionEstimates.mul_log_twice_nat_le_quadratic (n := m) (m := r + 1) (by exact_mod_cast hm) (by omega) E.one_le
+  push_cast at hlog
   have herr := dimension_log_error_le_step_bound (by linarith : (1 : ℝ) ≤ r + 1) hd
     (sum_node_degrees_nonneg h E) hl hm hlog
   have hG := NodeFactorProductHeights.node_constraint_subspace_generated h E e
@@ -681,12 +573,6 @@ variable (h : NumberFieldLocalShuktaData L)
 -- creates the aux lemma `integralSaturationPolynomial._proof_1 : NeZero 2` that the original KEEP defs' `Fin 2` literals reuse
 def integralSaturationPolynomial : Fin 2 := 0
 
-private theorem map_node_factor_product {A B : Type} [CommRing A] [CommRing B] (φ : A →+* B)
-    {k : ℕ} (g : Fin k → Matrix (Fin 2) (Fin 2) A) (R : Fin k → ℕ) (e e' : ℕ) :
-    (polynomialMulMatrix (∏ v, PolynomialFiltrations.rowLinearPolynomial (g v) 0 ^ (2 * R v)) e e').map φ =
-      polynomialMulMatrix (∏ v, PolynomialFiltrations.rowLinearPolynomial ((g v).map φ) 0 ^ (2 * R v)) e e' := by
-  simp [PolynomialFiltrations.polynomial_mul_matrix_map, PolynomialFiltrations.rowLinearPolynomial, Polynomial.map_prod]
-
 end SaturatedSubspaceReduction
 
 variable (h : NumberFieldLocalShuktaData L)
@@ -706,7 +592,7 @@ end ModifiedEvaluationReduction
 
 variable (h : NumberFieldLocalShuktaData L)
 
-open ModifiedEvaluationReduction in
+open ModifiedEvaluationReduction EvaluationRankLossBounds NumberField Fintype in
 theorem card_mul_inv_T_pow_five_le : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (p : 𝓞 L × 𝓞 L) (Hp : ℕ), p ≠ 0 → 1 ≤ Hp →
     NumberField.house (p.1 : L) ≤ Hp → NumberField.house (p.2 : L) ≤ Hp →
     ∃ ε : ℕ → LiftedFiltration L → ℝ, ∀ e : ℕ, 1 ≤ e → e ≤ 2 * E.totalWindowRadius → (∀ q, 0 ≤ ε e q) ∧
@@ -717,56 +603,93 @@ theorem card_mul_inv_T_pow_five_le : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E :
         ContinuousValuedLattice.valuationDistance ((h.res q).red ((E.divisorGeneratedFamily e e).map (homogeneousEvaluationMatrix ((p.1 : L), (p.2 : L)) e)))
           ((E'.divisorGeneratedFamily e e).map (homogeneousEvaluationMatrix (q.1.ι p.1, q.1.ι p.2) e)) ≤ ε e q := by
   open ContinuousValuedLattice Real in
-  obtain ⟨c1, hc1, H1⟩ := exists_weighted_eval_rank_loss_bound h
+  obtain ⟨F, hF1, hreg⟩ := TraceCoordinateBounds.exists_restrict_scalars_house_bound h
+  obtain ⟨c1, hc1, H1⟩ := exists_saturated_node_degree_bound h
+  obtain ⟨c4, hc4, H4⟩ := exists_shifted_node_degree_bound h
+  obtain ⟨c5, -, H5⟩ := exists_node_pullback_degree_bound h
   obtain ⟨c2, hc2, H2⟩ := SaturatedSubspaceReduction.exists_shift_span_matrix_defect_bound h
   obtain ⟨c3, H3⟩ := WeightedNodeRankGains.exists_weighted_node_rank_gain_bound h
-  have hc3 : 0 ≤ 2 + 2 * max c3 0 := by positivity
-  refine ⟨2 * c1 + 2 * c2 + (2 + 2 * max c3 0), by positivity, fun {k} E p Hp hp hHp hp1 hp2 ↦ ?_⟩
-  obtain ⟨X, hX0, hXs, hX⟩ := H3 E
+  have hD : 0 ≤ log (card h.D) := log_natCast_nonneg _
+  have hF := log_nonneg hF1
+  refine ⟨2 * (2 * log F + 8 * log (card h.D) + 10 + (c1 + c4 + 2 * max 1 c5)) + 2 * c2 + 2 * max 1 (max c3 0), by positivity, fun {k} E p Hp hp hHp hp1 hp2 ↦ ?_⟩
+  obtain ⟨Y, hY0, hYs, hY⟩ := H3 E
   refine ⟨fun e q ↦ 2 * (ModifiedEvaluationReduction.evaluationRankLoss h (E.divisorGeneratedFamily e e) p q + ((h.unitPaddedProduct q).matrixDefectLogSum
-    (toshiftedReference (scalar_shift_compat e (e + 2 * E.totalWindowRadius))) (indexedSubspaceProduct fun _ ↦ E.divisorConstrainedLevel e)).toReal) + X q, fun e he1 he2 ↦ ?_⟩
-  obtain ⟨hfin, hsum⟩ := EvaluationRankLossBounds.sum_weighted_matrix_defects_le h _ (SubspaceSystem.IsGeneratedSubspace.indexedSubspaceProduct fun _ ↦
+    (toshiftedReference (scalar_shift_compat e (e + 2 * E.totalWindowRadius))) (indexedSubspaceProduct fun _ ↦ E.divisorConstrainedLevel e)).toReal) + Y q, fun e he1 he2 ↦ ?_⟩
+  obtain ⟨hfin, hsum⟩ := sum_weighted_matrix_defects_le h _ (SubspaceSystem.IsGeneratedSubspace.indexedSubspaceProduct fun _ ↦
     ShiftedNodeSubspaceDegrees.node_subspace_is_generated h E e) (toshiftedReference (scalar_shift_compat e (e + 2 * E.totalWindowRadius)))
-  obtain ⟨hdeg, hev⟩ := H1 E p Hp hp hHp hp1 hp2 e he1 he2
-  refine ⟨fun q ↦ ?_, fun s ↦ ?_, hdeg.trans (node_step_bound_mono_constant h (by linarith) E hHp), fun q E' hE hq ↦ ?_⟩
-  · have h1 := RankedSubspaceSystem.strictMono_subspace_rank.monotone (residue_eval_image_le_reduce_image h (E.divisorGeneratedFamily e e) p q)
+  let t := homogeneousEvaluationMatrix p e
+  let X := E.divisorGeneratedFamily e e
+  have hX := (E.toDivisorFiltrationData.divisor_families_are_generated (fun v b ↦ (E.fin v).2 b) e e).1
+  have hi := h.toExt.field_degree_nonpos_of_generated (X.map (toF t)) (.map _ hX)
+  have hτ : 0 ≤ h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω t) (h.e (Fin e) X) / card h.D :=
+    div_nonneg (SubspaceDegreeConstruction.defect_nonneg_of_generated _ (h.is_generated_restriction_image _ hX)) (Nat.cast_nonneg _)
+  have hSizeComparedToOne : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
+  have hb : h.normalizedLevelObjective X - h.normalizedLevelObjective (X.map (toF t)) +
+      h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω t) (h.e (Fin e) X) / card h.D ≤
+        nodeStepDegreeBound h (2 * log F + 8 * log (card h.D) + 10) E Hp := by
+    have hPointHeightCastGeOne : (1 : ℝ) ≤ Hp := by exact_mod_cast hHp
+    have hRestrictedEntryBound := hreg t _ (by
+      intro u i
+      calc house ((t u i : 𝓞 L) : L)
+          = house ((p.1 : L) ^ (i : ℕ) * (p.2 : L) ^ (e - 1 - i)) := rfl
+        _ ≤ (Hp : ℝ) ^ (i : ℕ) * (Hp : ℝ) ^ (e - 1 - i) := (house_mul_le _ _).trans (by
+            rw [house_pow, house_pow]
+            exact mul_le_mul (pow_le_pow_left₀ (house_nonneg _) hp1 _)
+              (pow_le_pow_left₀ (house_nonneg _) hp2 _)
+              (pow_nonneg (house_nonneg _) _) (pow_nonneg (by linarith) _))
+        _ = (Hp : ℝ) ^ (e - 1) := by rw [← pow_add]; congr 1; omega)
+    have statusFlagWeight := h.toExt.field_degree_matrix_defect_le X hX t (mul_pos (by linarith) (pow_pos (by linarith) _)) hRestrictedEntryBound
+    have hK := h.toExt.field_degree_nonpos_of_generated _ (hX.inf (.comap (toF t) (.bot _)))
+    have hlg : subspaceRank (X.map (toF t)) ≤ 1 := (RankedSubspaceSystem.strictMono_subspace_rank.monotone le_top).trans
+      (by rw [RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, h.W.mass]; simp)
+    have hLogPowerProductExpansion : log (F * (Hp : ℝ) ^ (e - 1)) = log F + ((e - 1 : ℕ) : ℝ) * log Hp := by
+      rw [log_mul (by linarith) (pow_pos (by linarith) _).ne', log_pow]
+    have hLogEvaluationEntryBoundNonneg : 0 ≤ log (F * (Hp : ℝ) ^ (e - 1)) := by
+      bound
+    push_cast [card_fin, card_unit] at statusFlagWeight
+    have hEnumerationBound : (e : ℝ) ≤ 2 * E.totalWindowRadius := by exact_mod_cast he2
+    obtain ⟨hℓ, hLevelLogTermBound⟩ := EvaluationLogBounds.level_log_le_radius_height_log hEnumerationBound (by exact_mod_cast he1) (Nat.cast_nonneg _) hSizeComparedToOne
+    have hLogarithmicErrorBound : mulLogTwiceNat (e + 1) ≤ 2 * ((E.totalWindowRadius : ℝ) + 1) * (2 * log (2 * E.H * ((E.totalWindowRadius : ℝ) + 1))) := by
+      unfold mulLogTwiceNat
+      exact_mod_cast hLevelLogTermBound
+    have hem : ((e - 1 : ℕ) : ℝ) ≤ 2 * ((E.totalWindowRadius : ℝ) + 1) := by exact_mod_cast (by omega)
+    have hLogPointHeightNonneg := log_nonneg hPointHeightCastGeOne
+    unfold nodeStepDegreeBound
+    linarith [mul_le_mul_of_nonneg_right hem hLogPointHeightNonneg, mul_le_mul_of_nonneg_right hlg hLogEvaluationEntryBoundNonneg,
+      mul_le_mul_of_nonneg_right (by linarith : 2 * ((e : ℝ) + 1) ≤ 4 * ((E.totalWindowRadius : ℝ) + 1)) hD,
+      EvaluationLogBounds.dimension_error_le_log_bound (le_add_of_nonneg_left (Nat.cast_nonneg E.totalWindowRadius)) hℓ
+        (sum_node_degrees_nonneg h E) hF hD hLogPointHeightNonneg]
+  have hneg : -h.normalizedLevelObjective X ≤ nodeStepDegreeBound h (c1 + c4 + 2 * max 1 c5) E Hp := by
+    rw [← node_step_bound_add, ← node_step_bound_add]
+    linarith [H1 E e he1 he2, H4 E e he1 he2, mul_le_mul_of_nonneg_left (H5 E e he1 he2) (by positivity : (0 : ℝ) ≤ 2 * E.totalWindowRadius + 1),
+      pullback_bound_mul_le_node_step_bound h (c := c5) E hHp, node_step_bound_one_le h hc1 E hHp, node_step_bound_one_le h hc4 E hHp]
+  obtain ⟨hf, hs⟩ := sum_weighted_matrix_defects_le h X hX t
+  refine ⟨fun q ↦ ?_, fun s ↦ ?_, (show -h.normalizedLevelObjective (X.map (toF t)) ≤ nodeStepDegreeBound h (2 * log F + 8 * log (card h.D) + 10 + (c1 + c4 + 2 * max 1 c5)) E Hp by
+    rw [← node_step_bound_add]; linarith).trans (node_step_bound_mono_constant h (by linarith [le_max_left 1 (max c3 0), le_max_left 1 c5]) E hHp), fun q E' hE hq ↦ ?_⟩
+  · have h1 := RankedSubspaceSystem.subspace_rank_mono (residue_eval_image_le_reduce_image h X p q)
     rw [(h.res q).reduction_preserves_rank] at h1
-    exact add_nonneg (mul_nonneg zero_le_two (add_nonneg (sub_nonneg.2 h1) ENNReal.toReal_nonneg)) (hX0 q)
-  · have := hev s
-    have := (hsum s).trans (H2 E e he1 he2)
-    have := (hXs s).trans (show _ ≤ nodeStepDegreeBound h (2 + 2 * max c3 0) E 1 by
+    exact add_nonneg (mul_nonneg zero_le_two (add_nonneg (sub_nonneg.2 h1) ENNReal.toReal_nonneg)) (hY0 q)
+  · have : ∑ q ∈ s, ModifiedEvaluationReduction.evaluationRankLoss h (E.divisorGeneratedFamily e e) p q * h.normalizedPrimeLogWeight q ≤ h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω t) (h.e (Fin e) X) / card h.D := by
+      refine (Finset.sum_le_sum fun q _ ↦ ?_).trans (hs s)
+      have hq := matrix_image_rank_loss_le_defect h t X q (hf q)
+      dsimp only [t] at hq
+      rw [map_node_evaluation_matrix] at hq
+      exact mul_le_mul_of_nonneg_right hq (div_nonneg (log_natCast_nonneg _) (Nat.cast_nonneg _))
+    have := (hYs s).trans (show _ ≤ (2 * E.totalWindowRadius + 1) * nodePullbackDegreeBound h (max c3 0) E by
       have hS := sum_node_degrees_nonneg h E
       have hΛ := node_height_radius_log_nonneg h E
-      have := le_max_right c3 0
-      have := le_max_left c3 0
-      have hr : (0 : ℝ) ≤ E.totalWindowRadius := by simp
-      have hH : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
-      rw [node_step_bound_eq_mul_base]
-      unfold nodeHeightDegreeBase
-      simp only [Nat.cast_one, log_one, mul_zero, add_zero]
-      set S := ∑ v, h.numberFieldFiltrationDegree (E.z v)
-      set r : ℝ := (E.totalWindowRadius : ℝ)
-      set Λ := log (2 * E.H * (r + 1))
-      rcases eq_or_lt_of_le hr with h0 | hpos
-      · rw [← h0, mul_zero, zero_mul]
+      have hM := le_max_right c3 0
+      unfold nodePullbackDegreeBound
+      rcases (E.totalWindowRadius).eq_zero_or_pos with h0 | h0
+      · simp only [h0, Nat.cast_zero, mul_zero, zero_mul] at hΛ ⊢
         positivity
-      · have h1 : (1 : ℝ) ≤ r := by
-          aesop
-        have : 0 ≤ log (2 * E.H * r) := by bound
-        have hl : log (2 * E.H * r) ≤ Λ := log_le_log (by positivity) (by nlinarith)
-        have hA : c3 * r ^ 2 * log (2 * E.H * r) ≤ max c3 0 * ((r + 1) ^ 2 * Λ) := by
-          have e1 : c3 * r ^ 2 * log (2 * E.H * r) ≤ max c3 0 * r ^ 2 * log (2 * E.H * r) := by
-            bound
-          have e2 : r ^ 2 * log (2 * E.H * r) ≤ (r + 1) ^ 2 * Λ := by
-            nlinarith
-          nlinarith
-        have hB : S + c3 * r ^ 2 * log (2 * E.H * r) ≤ (1 + max c3 0) * (S + (r + 1) ^ 2 * Λ) := by
-          nlinarith
-        have hB0 : 0 ≤ (1 + max c3 0) * (S + (r + 1) ^ 2 * Λ) :=
-          by positivity
-        nlinarith)
+      have h1 : (1 : ℝ) ≤ E.totalWindowRadius := by exact_mod_cast h0
+      have hl := log_le_log (by positivity) (by linarith : 2 * (E.H : ℝ) * E.totalWindowRadius ≤ 2 * E.H * (E.totalWindowRadius + 1))
+      have hl0 : 0 ≤ log (2 * (E.H : ℝ) * E.totalWindowRadius) := log_nonneg (by nlinarith)
+      linarith [mul_le_mul_of_nonneg_left (mul_le_mul (le_max_left c3 0) (mul_le_mul (pow_le_pow_left₀ (by positivity) (by linarith : (E.totalWindowRadius : ℝ) ≤ E.totalWindowRadius + 1) 2) hl hl0 (by positivity)) (by positivity) hM) (by positivity : (0 : ℝ) ≤ 2 * E.totalWindowRadius), mul_nonneg hM (mul_nonneg (sq_nonneg ((E.totalWindowRadius : ℝ) + 1)) hΛ)])
+    have := pullback_bound_mul_le_node_step_bound h (c := max c3 0) E hHp
+    have := (hsum s).trans (H2 E e he1 he2)
     have := node_step_bound_one_le h hc2 E hHp
-    have := node_step_bound_one_le h hc3 E hHp
     simp only [add_mul, mul_assoc, Finset.sum_add_distrib, ← Finset.mul_sum, node_step_bound_eq_mul_base] at *
     linarith
   let n := e + 2 * E.totalWindowRadius
@@ -774,12 +697,9 @@ theorem card_mul_inv_T_pow_five_le : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E :
   let S := indexedSubspaceProduct fun _ : Fin (n - e + 1) ↦ E.divisorConstrainedLevel e
   let u := polynomialMulMatrix (∏ v, PolynomialFiltrations.rowLinearPolynomial (E.integralNodeMatrices v) 0 ^ (2 * E.R v)) e n
   let red := h.res q
-  have hcast : toF u = polynomialMulMatrix E.divisorVanishingPolynomial e n :=
-    (SaturatedSubspaceReduction.map_node_factor_product (algebraMap (𝓞 L) L) E.integralNodeMatrices E.R e n).trans (by
-      simp only [DivisorFiltrationData.divisorVanishingPolynomial, E.cast])
-  have hmap : u.map q.1.ι = polynomialMulMatrix E'.divisorVanishingPolynomial e n :=
-    (SaturatedSubspaceReduction.map_node_factor_product q.1.ι E.integralNodeMatrices E.R e n).trans (by
-      simp only [DivisorFiltrationData.divisorVanishingPolynomial, hE.1, hE.2.2])
+  have hcast : toF u = polynomialMulMatrix E.divisorVanishingPolynomial e n := (NodeFactorProductHeights.node_factor_matrix_eq_integral_cast h E e n).symm
+  have hmap : u.map q.1.ι = polynomialMulMatrix E'.divisorVanishingPolynomial e n := by
+    simp [u, PolynomialFiltrations.polynomial_mul_matrix_map, Polynomial.map_prod, hE.1, hE.2.2, PolynomialFiltrations.rowLinearPolynomial, DivisorFiltrationData.divisorVanishingPolynomial]
   have hpow : red.red S ≤ indexedSubspaceProduct fun _ : Fin (n - e + 1) ↦ E'.divisorConstrainedLevel e := by
     simp only [S, SubspaceSystem.Sub.indexed_product_eq_inf_pullbacks]
     refine Finset.le_inf fun j hj ↦ ?_
@@ -803,21 +723,17 @@ theorem card_mul_inv_T_pow_five_le : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E :
     convert subspace_map_mono _ hpow using 2
     ext
     simp [t]
-  have hcomap : red.red (E.divisorGeneratedFamily e e) ≤
-      (red.red (E.monomialGeneratedLevel e n)).pullbackTensorValuation (u.map q.1.ι) := by
-    rw [hF]
-    exact red.red_inf_comap_le _ _
   have hrel : rel (red.red (E.divisorGeneratedFamily e e)) (E'.divisorGeneratedFamily e e) ≤
       rel (red.red (E.monomialGeneratedLevel e n)) (E'.monomialGeneratedLevel e n) := by
-    rw [hF']
-    refine (rel_le_rel_of_left_le hcomap _).trans ?_
+    rw [hF', hF]
+    refine (rel_le_rel_of_left_le (red.red_inf_comap_le _ _) _).trans ?_
     rw [← rel_toReal_eq_lattice_rel, ← rel_toReal_eq_lattice_rel]
     exact ENNReal.toReal_mono (RankedSubspaceSystem.relative_rank_ne_top _ _)
       (RelativeRankSubspaceSystem.rel_matrix_comap_le _ _ _ _)
   have hdef := ENNReal.toReal_mono (hfin q) (red.reduction_rel_le_local_matrix_defect t S)
   rw [rel_toReal_eq_lattice_rel, ← hspan] at hdef
   replace hrel := hrel.trans ((rel_le_rel_of_right_ge _ hm').trans hdef)
-  have hgain := (Finset.single_le_sum (fun e _ ↦ h.constraint_rank_gain_nonneg E q E' hE e) (Finset.mem_Icc.2 ⟨he1, he2⟩)).trans_eq (hX q E' hE).symm
+  have hgain := (Finset.single_le_sum (fun e _ ↦ h.constraint_rank_gain_nonneg E q E' hE e) (Finset.mem_Icc.2 ⟨he1, he2⟩)).trans_eq (hY q E' hE).symm
   have hp' : ((p.1 : L), (p.2 : L)) ≠ 0 := by simpa [Prod.ext_iff] using hp
   have hla := (h.res q).reduction_preserves_rank ((E.divisorGeneratedFamily e e).map (homogeneousEvaluationMatrix ((p.1 : L), (p.2 : L)) e))
   have hG := PolynomialFiltrations.SaturatedGradedFamily.rank_evaluation_fiber_eq_asymptotic (E.saturatedDivisorFamily e) hp'
@@ -843,26 +759,6 @@ open Shukta MetricCone CompleteCAT0Space
 
 variable (h : NumberFieldLocalShuktaData L)
 
-open NodeEvaluationEstimates NumberField in
-/-- Every relevant modified evaluation step has bounded negative degree and a nonnegative local reduction error majorant with bounded weighted sum. -/
-theorem exists_modified_eval_step_bounds : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (p : 𝓞 L × 𝓞 L) (Hp : ℕ), p ≠ 0 → 1 ≤ Hp →
-    house (p.1 : L) ≤ Hp → house (p.2 : L) ≤ Hp →
-    ∃ ε : ℕ → LiftedFiltration L → ℝ, ∀ j < 2 * E.totalWindowRadius, (∀ q, 0 ≤ ε j q) ∧
-      (∀ s : Finset (LiftedFiltration L), ∑ q ∈ s, ε j q * h.normalizedPrimeLogWeight q ≤ nodeStepDegreeBound h c E Hp) ∧
-      -h.normalizedLevelObjective ((E.divisorFiltration.evaluationFiber ((p.1 : L), (p.2 : L))).step (E.totalWindowRadius - j)) ≤ nodeStepDegreeBound h c E Hp ∧
-      ∀ (q : LiftedFiltration L) (E' : DivisorFiltrationData (h.A.res q.1.P).M k), E.IsNodeFamilyReduction q E' → (q.1.ι p.1, q.1.ι p.2) ≠ 0 →
-        ContinuousValuedLattice.valuationDistance ((h.res q).red ((E.divisorFiltration.evaluationFiber ((p.1 : L), (p.2 : L))).step (E.totalWindowRadius - j)))
-          ((E'.divisorFiltration.evaluationFiber (q.1.ι p.1, q.1.ι p.2)).step (E.totalWindowRadius - j)) ≤ ε j q := by
-  obtain ⟨c, hc, herr⟩ := card_mul_inv_T_pow_five_le h
-  refine ⟨c, hc, fun {k} E p Hp hp hHp hp1 hp2 ↦ ?_⟩
-  obtain ⟨ε, hε⟩ := herr E p Hp hp hHp hp1 hp2
-  refine ⟨fun j ↦ ε (j + 1), fun j hj ↦ ?_⟩
-  obtain ⟨hn, hs, hd, hr⟩ := hε (j + 1) (by omega) (by omega)
-  rw [modified_eval_step_eq_saturated_image E.toDivisorFiltrationData (by simpa [Prod.ext_iff] using hp) j]
-  refine ⟨hn, hs, hd, fun q E' hE hq ↦ ?_⟩
-  rw [← show E'.totalWindowRadius = E.totalWindowRadius by simp [DivisorFiltrationData.totalWindowRadius, hE.2.2],
-    modified_eval_step_eq_saturated_image E' hq j]
-  exact hr q E' hE hq
 
 end ModifiedNodeEvaluation
 section
@@ -876,9 +772,10 @@ open ModifiedNodeEvaluation ModifiedNodeEvaluation.NodeEvaluationEstimates
 open Finset in
 /-- The modified node evaluation degree and its weighted reduction error satisfy the uniform estimate for sufficiently large constants. -/
 theorem exists_node_evaluation_degree_bound : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasNodeEvaluationDegreeBound fieldConstant := by
-  obtain ⟨c, hc, hb⟩ := exists_modified_eval_step_bounds h
+  obtain ⟨c, hc, hb⟩ := card_mul_inv_T_pow_five_le h
   refine ⟨2 * c, fun C hC k E p Hp hp hHp h1 h2 ↦ ?_⟩
   obtain ⟨ε, hε⟩ := hb E p Hp hp hHp h1 h2
+  have hp' : ((p.1 : L), (p.2 : L)) ≠ 0 := by simpa [Prod.ext_iff] using hp
   let n := 2 * E.totalWindowRadius
   let B := nodeStepDegreeBound h c E Hp
   have htotal : (n : ℝ) * B ≤ h.nodeEvaluationDegreeMajorant C E Hp := by
@@ -893,15 +790,18 @@ theorem exists_node_evaluation_degree_bound : ∃ c : ℝ, ∀ fieldConstant ≥
     apply le_trans _ htotal
     simpa [nsmul_eq_mul] using (range n).sum_le_card_nsmul f B fun j hj ↦ hf j (mem_range.1 hj)
   refine ⟨modified_evaluation_finitely_generated h E p hp, ?_, ?_⟩
-  · rw [modified_eval_degree_eq_step_sum h E (by simpa [Prod.ext_iff] using hp)]
-    exact hsum _ fun j hj ↦ (hε j hj).2.2.1
-  · refine ⟨fun q ↦ ∑ j ∈ range n, ε j q, fun q ↦ sum_nonneg fun j hj ↦
-      (hε j (mem_range.1 hj)).1 q, fun s ↦ ?_, fun q E' hE hq ↦ ?_⟩
+  · rw [modified_eval_degree_eq_step_sum h E hp']
+    exact hsum _ fun j hj ↦ by rw [modified_eval_step_eq_saturated_image _ hp']; exact (hε _ (by omega) hj).2.2.1
+  · refine ⟨fun q ↦ ∑ j ∈ range n, ε (j + 1) q, fun q ↦ sum_nonneg fun j hj ↦
+      (hε _ (by omega) (mem_range.1 hj)).1 q, fun s ↦ ?_, fun q E' hE hq ↦ ?_⟩
     · simp_rw [sum_mul]
       rw [sum_comm]
-      exact hsum _ fun j hj ↦ (hε j hj).2.1 s
+      exact hsum _ fun j hj ↦ (hε _ (by omega) hj).2.1 s
     · refine (modified_eval_red_dist_sq_le_step_sum h E p q E' hE hq).trans
-        (mul_le_mul_of_nonneg_left (sum_le_sum fun j hj ↦ (hε j (mem_range.1 hj)).2.2.2 q E' hE hq) (by positivity))
+        (mul_le_mul_of_nonneg_left (sum_le_sum fun j hj ↦ ?_) (by positivity))
+      rw [modified_eval_step_eq_saturated_image _ hp', ← show E'.totalWindowRadius = E.totalWindowRadius by simp [DivisorFiltrationData.totalWindowRadius, hE.2.2],
+        modified_eval_step_eq_saturated_image E' hq]
+      exact (hε _ (by omega) (mem_range.1 hj)).2.2.2 q E' hE hq
 
 end NumberFieldLocalShuktaData
 
@@ -930,35 +830,30 @@ open Shukta MetricCone CompleteCAT0Space
 
 open ValuedFiltration in
 /-- Bounds the cone-pairing difference for nested subspaces by their valuation difference times the two filtration support endpoints. -/
-theorem step_pairing_gap_bounds_signed {𝔏 : Type} [NormalizedCompleteValuedLattice 𝔏] u {lo hi} (hEndpointsOrdered : lo ≤ hi)
-    (hlo : u.step lo = ⊤) (hhi : ∀ a, hi < a → u.step a = ⊥) {A B : 𝔏} (hAB : A ≤ B) :
+theorem step_pairing_gap_bounds_signed {𝔏 : Type} [NormalizedCompleteValuedLattice 𝔏] {u lo}
+    (hL : u.step lo = ⊤ ∧ ∀ a, lo + 1 < a → u.step a = ⊥) {A B : 𝔏} (hAB : A ≤ B) :
     lo * (val B - val A) ≤ conePairing (unitStep B) u - conePairing (unitStep A) u ∧
-      conePairing (unitStep B) u - conePairing (unitStep A) u ≤ hi * (val B - val A) := by
-  have hv0 : (u.translateLevels (-lo)).step 0 = ⊤ := by simp_all
-  have hv1 : ∀ a, hi - lo < a → (u.translateLevels (-lo)).step a = ⊥ := by bound
+      conePairing (unitStep B) u - conePairing (unitStep A) u ≤ (lo + 1) * (val B - val A) := by
   set v := u.translateLevels (-lo)
+  have hv0 : v.step 0 = ⊤ := by simp_all [v]
+  have hv1 : ∀ a, 1 < a → v.step a = ⊥ := by bound
   set g : ℝ → ℝ := fun a ↦
     (val (B ⊓ v.step a) - if a ≤ 0 then val B else 0) - (val (A ⊓ v.step a) - if a ≤ 0 then val A else 0)
   have heq : conePairing (unitStep B) v - conePairing (unitStep A) v = ∫ a, g a := by
     rw [pairing_unit_step_eq_integral_val_inf, pairing_unit_step_eq_integral_val_inf,
       ← integral_sub (integrable_centered_val_inf_step B v) (integrable_centered_val_inf_step A v)]
-  let I := (Ioc (0 : ℝ) (hi - lo)).indicator fun _ ↦ val B - val A
-  have hI : Integrable I ∧ (∫ a, I a) = (hi - lo) * (val B - val A) :=
-    ⟨(integrable_indicator_iff measurableSet_Ioc).2 (integrableOn_const (by simp)), by simp [I, hEndpointsOrdered]⟩
-  have hg (a : ℝ) : 0 ≤ g a ∧ g a ≤ I a := by
+  let I := (Ioc (0 : ℝ) 1).indicator fun _ ↦ val B - val A
+  have hg a : 0 ≤ g a ∧ g a ≤ I a := by
     by_cases h0 : a ≤ 0
     · simp [I, g, h0, top_unique (hv0 ▸ v.anti h0), not_lt_of_ge h0]
     have ha := lt_of_not_ge h0
-    by_cases h2 : a ≤ hi - lo
-    · have hmono := val_le_val_of_le (inf_le_inf_right (v.step a) hAB)
-      have hle := ContinuousValuedLattice.val_inf_increment_le (v.step a) hAB
-      simpa [I, g, h0, ha, h2, inf_comm (v.step a)] using And.intro hmono hle
-    · simp [I, g, h0, ha, h2, hv1 a (lt_of_not_ge h2)]
+    by_cases h2 : a ≤ 1
+    · simpa [I, g, h0, ha, h2, inf_comm (v.step a)] using And.intro (val_le_val_of_le (inf_le_inf_right (v.step a) hAB)) (ContinuousValuedLattice.val_inf_increment_le (v.step a) hAB)
+    · simp [I, g, h0, h2, hv1 a (lt_of_not_ge h2)]
   have h1 : 0 ≤ ∫ a, g a := integral_nonneg fun a ↦ (hg a).1
-  have h2 := integral_mono (f := g) ((integrable_centered_val_inf_step B v).sub (integrable_centered_val_inf_step A v)) hI.1 fun a ↦ (hg a).2
-  rw [hI.2, ← heq] at h2
-  rw [← heq] at h1
-  simp only [v, pairing_translate_right, slope_moment_unit_step] at h1 h2
+  have h2 := integral_mono (f := g) ((integrable_centered_val_inf_step B v).sub (integrable_centered_val_inf_step A v)) ((integrable_indicator_iff measurableSet_Ioc).2 (integrableOn_const (by simp))) fun a ↦ (hg a).2
+  have hI : (∫ a, I a) = val B - val A := by simp [I]
+  simp only [v, pairing_translate_right, slope_moment_unit_step] at heq
   constructor <;> linarith
 
 end AdjustedGridDegrees
@@ -981,12 +876,6 @@ theorem local_subspace_map_top : B.localSubspaceOrderHom (⊤ : M.Sub κ) = B.T.
   exact h.1.saturated_eq_of_le_of_rank_le isSaturated_base_pow_and_rank.1 h.1.2.1
     (by rw [isSaturated_base_pow_and_rank.2, h.2, RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, B.total_valuation_eq_one, mul_one])
 
-open ClosedSubspaceSystem in
-theorem local_subspace_map_bot : B.localSubspaceOrderHom (⊥ : M.Sub κ) = ⊥ := by
-  have h := B.local_image_pure_and_rank_eq (⊥ : M.Sub κ)
-  exact (isSaturated_bot_and_rank_zero.1.saturated_eq_of_le_of_rank_le h.1 bot_le
-    (by rw [h.2, RankedSubspaceSystem.subspace_rank_bot, isSaturated_bot_and_rank_zero.2])).symm
-
 end PrimeLocalScalarExtension
 namespace AdjustedGridDegrees
 open Shukta MetricCone CompleteCAT0Space DigitFiltrations
@@ -1001,49 +890,39 @@ end LocalJoinDefectCorrections
 open Finset in
 /-- The locally adjusted step degree satisfies the join-meet inequality up to four when the correction filtrations are centered and have support width one. -/
 theorem adjusted_step_degree_sup_inf (ν : h.PrimeLocalPointFamily) s (u : ∀ p : LiftedFiltration L, (h.A.res p.1.P).M.F)
-    (hs : ∀ p ∈ s, ∀ q ∈ ν.supp, p.1.P ≠ q.1.P) (lo : LiftedFiltration L → ℝ)
-    (hlo : ∀ p, (u p).step (lo p) = ⊤) (hhi : ∀ p a, lo p + 1 < a → (u p).step a = ⊥)
-    {S S' : h.W.M.Sub Unit} (hS : h.W.IsGeneratedSubspace S) (hS' : h.W.IsGeneratedSubspace S') :
+    (hs : ∀ p ∈ s, ∀ q ∈ ν.supp, p.1.P ≠ q.1.P) {lo : LiftedFiltration L → ℝ}
+    (hL : ∀ p, (u p).step (lo p) = ⊤ ∧ ∀ a, lo p + 1 < a → (u p).step a = ⊥)
+    S S' (hS : h.W.IsGeneratedSubspace S) (hS' : h.W.IsGeneratedSubspace S') :
     fiberField h ν s u S + fiberField h ν s u S' - 4 ≤ fiberField h ν s u (S ⊔ S') + fiberField h ν s u (S ⊓ S') := by
   open SubspaceSystem.Sub in
   classical
-  let d (A : h.W.M.Sub Unit) (p : LiftedFiltration L) :=
+  let d (A : h.W.M.Sub Unit) p :=
     (h.toPlaceEmbedding p).T.latticeDegree ((h.toPlaceEmbedding p).localSubspaceOrderHom A) (ν.n p).pt.1
-  let r (A : h.W.M.Sub Unit) (p : LiftedFiltration L) := conePairing (unitStep ((h.res p).red A)) (u p)
-  let w := h.normalizedPrimeLogWeight
-  let D (p : LiftedFiltration L) := ((h.unitPaddedProduct p).localJoinDefect S S').toReal
+  let r (A : h.W.M.Sub Unit) p := conePairing (unitStep ((h.res p).red A)) (u p)
+  let D p := ((h.unitPaddedProduct p).localJoinDefect S S').toReal
   have sum_le (J : Finset (LiftedFiltration L)) (f : h.W.M.Sub Unit → LiftedFiltration L → ℝ)
       (hf : ∀ p ∈ J, f S p + f S' p - D p ≤ f (S ⊔ S') p + f (S ⊓ S') p) :
-      (∑ p ∈ J, w p * f S p) + (∑ p ∈ J, w p * f S' p) ≤
-        (∑ p ∈ J, w p * f (S ⊔ S') p) + (∑ p ∈ J, w p * f (S ⊓ S') p) + ∑ p ∈ J, w p * D p := by
-    simp only [← sum_add_distrib]
-    refine sum_le_sum fun p hp ↦ ?_
-    have hw : 0 ≤ w p := div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _)
-    linarith [mul_le_mul_of_nonneg_left (hf p hp) hw]
+      ∑ p ∈ J, h.normalizedPrimeLogWeight p * (f S p + f S' p) ≤ ∑ p ∈ J, h.normalizedPrimeLogWeight p * (f (S ⊔ S') p + f (S ⊓ S') p + D p) :=
+    sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left (by linarith [hf p hp]) (div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _))
   have hJ p : (h.unitPaddedProduct p).localJoinDefect S S' =
       (h.unitPaddedProduct p).matrixDefectLogSum (toshiftedReference (foldMatrix ℤ Unit)) (S.degree_direct_sum_of_generated S') := by
-    unfold PrimeLocalScalarExtension.localJoinDefect PrimeLocalScalarExtension.matrixDefectLogSum
-    rw [PrimeLocalScalarExtension.local_matrix_image_int_cast, PrimeLocalScalarExtension.localization_preserves_direct_sum]
-    simp only [toF, map_int_fold_matrix]
-    simp only [foldMatrix, matrix_map_direct_sum_fromCols, subspace_map_one]
-  have hfin p : (h.unitPaddedProduct p).localJoinDefect S S' ≠ ⊤ := by
-    rw [hJ]
-    exact (ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction.EvaluationRankLossBounds.sum_weighted_matrix_defects_le
+    simp only [PrimeLocalScalarExtension.localJoinDefect, PrimeLocalScalarExtension.matrixDefectLogSum, PrimeLocalScalarExtension.local_matrix_image_int_cast, PrimeLocalScalarExtension.localization_preserves_direct_sum, toF, map_int_fold_matrix]
+    simp [foldMatrix, matrix_map_direct_sum_fromCols]
+  have hfin p : (h.unitPaddedProduct p).localJoinDefect S S' ≠ ⊤ :=
+    hJ p ▸ (ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction.EvaluationRankLossBounds.sum_weighted_matrix_defects_le
       h _ (hS.degree_direct_sum_of_generated hS') _).1 p
   have h1 := sum_le ν.supp d fun p _ ↦ by
     let B := h.unitPaddedProduct p
-    have hInf : (h.toPlaceEmbedding p).localSubspaceOrderHom (S ⊓ S') =
-        (h.toPlaceEmbedding p).localSubspaceOrderHom S ⊓ (h.toPlaceEmbedding p).localSubspaceOrderHom S' := by
-      change B.localSubspaceOrderHom (S ⊓ S') = B.localSubspaceOrderHom S ⊓ B.localSubspaceOrderHom S'
+    have hInf : B.localSubspaceOrderHom (S ⊓ S') = B.localSubspaceOrderHom S ⊓ B.localSubspaceOrderHom S' := by
       simpa using B.localization_inf_comap (1 : Matrix Unit Unit (𝓞 L)) S S'
     dsimp only [d]
-    rw [hInf]
+    erw [hInf]
     exact ClosedSubspaceSystem.lattice_degree_add_le_of_sup_le (B.local_image_pure_and_rank_eq S).1
       (B.local_image_pure_and_rank_eq S').1 (B.local_image_pure_and_rank_eq (S ⊔ S')).1
-      (sup_le (B.localSubspaceOrderHom.mono le_sup_left) (B.localSubspaceOrderHom.mono le_sup_right))
+      (B.localSubspaceOrderHom.monotone.le_map_sup _ _)
       (hfin p) (ν.n p).pt.2
   have h2 := sum_le s r fun p _ ↦ by
-    have hj := sup_le ((h.res p).red.mono (le_sup_left (b := S'))) ((h.res p).red.mono (le_sup_right (a := S)))
+    have hj := (h.res p).red.monotone.le_map_sup S S'
     have hc := (h.res p).reduction_rel_le_local_matrix_defect (toshiftedReference (foldMatrix ℤ Unit)) (S.degree_direct_sum_of_generated S')
     rw [← hJ] at hc
     simp only [toF, map_int_fold_matrix] at hc
@@ -1054,14 +933,13 @@ theorem adjusted_step_degree_sup_inf (ν : h.PrimeLocalPointFamily) s (u : ∀ p
     have hm := RankedSubspaceSystem.subspace_rank_modular S S'
     simp only [← (h.res p).reduction_preserves_rank, ← lattice_val_eq_subspace_rank] at hm
     dsimp only [r, D]
-    linear_combination (step_pairing_gap_bounds_signed (u p) (hi := lo p + 1) (by linarith) (hlo p) (hhi p) hj).1 +
-      (step_pairing_gap_bounds_signed (u p) (hi := lo p + 1) (by linarith) (hlo p) (hhi p)
-        (le_inf ((h.res p).red.mono (inf_le_left (b := S'))) ((h.res p).red.mono (inf_le_right (a := S))))).2 + ValuedFiltration.pairing_unit_step_supermodular (u p) ((h.res p).red S) ((h.res p).red S') + ht +
+    linear_combination (step_pairing_gap_bounds_signed (hL p) hj).1 +
+      (step_pairing_gap_bounds_signed (hL p) ((h.res p).red.monotone.map_inf_le S S')).2 + ValuedFiltration.pairing_unit_step_supermodular (u p) ((h.res p).red S) ((h.res p).red S') + ht +
       (lo p + 1) * (ContinuousValuedLattice.val_sup_add_val_inf ((h.res p).red S) ((h.res p).red S') - hm)
   have hdeg := h.field_degree_sup_inf_with_local_defect S S' hS hS' (ν.supp ∪ s)
   rw [sum_union (disjoint_left.2 (by grind))] at hdeg
   simp at hdeg
-  dsimp only [d, r, w, D] at h1 h2
+  simp only [d, r, D, mul_add, sum_add_distrib] at h1 h2
   unfold fiberField
   linarith
 
@@ -1071,25 +949,24 @@ variable (h : NumberFieldLocalShuktaData L)
 
 open ValuedFiltration Ext in
 /-- The integral of the adjusted step degree equals the negative adjusted filtration degree plus the weighted residue pairings. -/
-theorem integral_adjusted_step_degree_eq (ν : h.PrimeLocalPointFamily) (s : Finset (LiftedFiltration L)) (u : ∀ p : LiftedFiltration L, (h.A.res p.1.P).M.F)
+theorem integral_adjusted_step_degree_eq {ν s} {u : ∀ p : LiftedFiltration L, (h.A.res p.1.P).M.F}
     (hIntegratedFormula : ∀ p, (u p).slopeMoment = 0) {y} (hy : h.IsFinitelyGeneratedFiltration y) :
     ∫ a, fiberField h ν s u (y.step a) = -h.localPointAdjustedFiltrationDegree ν y + ∑ p ∈ s, h.normalizedPrimeLogWeight p * conePairing (h.reduceFiltration p y) (u p) := by
-  classical
   have hb := fun p ↦
-    integrable_apply_step_of_finite_range hy.1 (fun S ↦ (h.toPlaceEmbedding p).T.latticeDegree ((h.toPlaceEmbedding p).localSubspaceOrderHom S) (ν.n p).pt.1)
+    (integrable_apply_step_of_finite_range hy.1 (fun S ↦ (h.toPlaceEmbedding p).T.latticeDegree ((h.toPlaceEmbedding p).localSubspaceOrderHom S) (ν.n p).pt.1)
       (by rw [FiltrationLift.local_subspace_map_bot]
           exact ClosedSubspaceSystem.lattice_degree_bot (ν.n p).pt.2)
-      (r3_top h ν p)
+      (r3_top h ν p)).const_mul (h.normalizedPrimeLogWeight p)
   have hr : ∀ p a, (h.reduceFiltration p y).step a = (h.res p).red (y.step a) := fun _ _ ↦ rfl
   have hip := fun p ↦ by
     simpa [hr, hIntegratedFormula] using integrable_centered_weighted_tail (h.reduceFiltration p y) (u p)
   have hLP := fun p ↦ (h.toPlaceEmbedding p).busemann_eq_integral_on_degree_zero y hy.1 _ (ν.integerMatrixDegreeDefect p)
   have hd := integrable_field_degree_steps h.toExt hy
-  have hB := integrable_finset_sum ν.supp fun p _ ↦ (hb p).const_mul (h.normalizedPrimeLogWeight p)
+  have hB := integrable_finset_sum ν.supp fun p _ ↦ hb p
   have hI := integrable_finset_sum s fun p _ ↦ (hip p).const_mul (h.normalizedPrimeLogWeight p)
   simp only [fiberField]
   rw [integral_add (by simp_all) hI, integral_add hd hB,
-    integral_finset_sum _ fun p _ ↦ (hb p).const_mul (h.normalizedPrimeLogWeight p),
+    integral_finset_sum _ fun p _ ↦ hb p,
     integral_finset_sum _ fun p _ ↦ (hip p).const_mul (h.normalizedPrimeLogWeight p)]
   simp [integral_const_mul, ← hLP, pairing_eq_integral_centered_step (h.reduceFiltration _ y), hr, hIntegratedFormula, NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree, numberFieldFiltrationDegree]
   ring
@@ -1118,12 +995,11 @@ theorem scaled_center_support_width_one {𝔏 : Type} [NormalizedCompleteValuedL
     (scaledBlockComparison R • B.centerBySlopeMoment).step ((-(2 * R) - B.slopeMoment) / (4 * R)) = ⊤ ∧
       ∀ a, (-(2 * R) - B.slopeMoment) / (4 * R) + 1 < a → (scaledBlockComparison R • B.centerBySlopeMoment).step a = ⊥ := by
   obtain ⟨hB1, hB2⟩ := hB
-  have hP : ∀ a, (scaledBlockComparison R • B.centerBySlopeMoment).step a = B.step (a * (4 * R) + B.slopeMoment) := fun a ↦ by
+  have hP a : (scaledBlockComparison R • B.centerBySlopeMoment).step a = B.step (a * (4 * R) + B.slopeMoment) := by
     rw [smul_filtration_step (by simp_all [scaledBlockComparison]), centerBySlopeMoment, step_translate_levels, coe_grid_box_scale hR, div_inv_eq_mul, sub_neg_eq_add]
   have h4 : (0 : ℝ) < 4 * R := by positivity
   refine ⟨by grind, fun a ha ↦ hP a ▸ hB2 _ ?_⟩
-  have hm := mul_lt_mul_of_pos_right ha h4
-  rw [add_mul, div_mul_cancel₀ _ h4.ne'] at hm
+  rw [div_add_one h4.ne', div_lt_iff₀ h4] at ha
   linarith
 
 end GridBoxPairingTest
@@ -1140,15 +1016,14 @@ open AdjustedGridDegrees
 open GridBoxPairingTest in
 theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDefectLowerBound fieldConstant := by
   open ValuedFiltration Real in
-  refine ⟨96, fun fieldConstant data_const_le_T ↦ ?_⟩
-  intro y z δ R hδ hMeshLeRadius hLeftFiltrationGenerated hRightFiltrationGenerated my hGridBound ν s hs
+  refine ⟨96, fun fieldConstant data_const_le_T y z δ R hδ hMeshLeRadius hLeftFiltrationGenerated hRightFiltrationGenerated my hGridBound ν s hs ↦ ?_⟩
   have hR := hδ.trans_le hMeshLeRadius
   let u p := scaledBlockComparison R • (h.reduceFiltration p y ⊞₂ h.reduceFiltration p z).centerBySlopeMoment
-  have hIntegratedFormula : ∀ p, (u p).slopeMoment = 0 := fun p ↦ by
+  have hIntegratedFormula p : (u p).slopeMoment = 0 := by
     simp [u, slope_moment_smul, centered_mean_eq_zero (h.residue_unit_total_valuation_eq_one p)]
   have hL p := scaled_center_support_width_one hR
-    (HasBoundedSlopeRange.box ((rational_filtration_norm_bound h p (y := y) (δ := δ) (R := R)).1 my.2)
-      ((rational_filtration_norm_bound h p (y := z) (δ := δ) (R := R)).1 hGridBound.2))
+    (HasBoundedSlopeRange.box ((rational_filtration_norm_bound h p (δ := δ)).1 my.2)
+      ((rational_filtration_norm_bound h p (δ := δ)).1 hGridBound.2))
   have hbot : fiberField h ν s u ⊥ = 0 := by
     simp [fiberField, h.field_degree_bot_eq_zero, FiltrationLift.local_subspace_map_bot, SubspaceReduction.reduction_bot_eq_bot,
       unit_step_bot_eq_zero, ClosedSubspaceSystem.lattice_degree_bot (ν.n _).pt.2]
@@ -1161,10 +1036,8 @@ theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDef
     obtain ⟨hY, hYt⟩ := my.bounded_int_steps_and_left_eq_top hδ le_rfl
     obtain ⟨hZ, hZt⟩ := hGridBound.bounded_int_steps_and_left_eq_top hδ le_rfl
     have hN := DiscreteLatticeConvolution.int_convolution_sum_lower_bound hY hZ hq (hYt.trans hZt.symm) h.W.IsGeneratedSubspace
-      (fun j ↦ ⟨hLeftFiltrationGenerated.2 _, hRightFiltrationGenerated.2 _⟩) (fun a b ha hb ↦ ha.sup hb) (fun a b ha hb ↦ ha.inf hb) _ hbot 4
-      (fun a b ha hb ↦ adjusted_step_degree_sup_inf h ν s u hs
-        (fun p ↦ (-(2 * R) - (h.reduceFiltration p y ⊞₂ h.reduceFiltration p z).slopeMoment) / (4 * R)) (fun p ↦ (hL p).1)
-        (fun p ↦ (hL p).2) ha hb)
+      (fun j ↦ ⟨hLeftFiltrationGenerated.2 _, hRightFiltrationGenerated.2 _⟩) (fun _ _ ↦ .sup) (fun _ _ ↦ .inf) _ hbot 4
+      (adjusted_step_degree_sup_inf h ν s u hs hL)
     rw [Finset.sum_add_distrib] at hN
     have hy' := my.grid_filtration_floor_radius hδ
     have hz' := hGridBound.grid_filtration_floor_radius hδ
@@ -1172,23 +1045,19 @@ theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDef
       (hy'.box hδ hz').intervalIntegral_ite_neg_eq hδ _ hbot htop (r := 2 * ⌊R / δ⌋₊) (by push_cast; linarith)]
     simp only [Nat.cast_mul, Nat.cast_ofNat, my.box_step_eq_int_convolution hδ hGridBound,
       mul_div_cancel_right₀ _ hδ.ne', Int.ceil_intCast]
-    have hA : δ * ((2 : ℝ) ^ q * (q + 1)) ≤ 24 * R * log (2 * R / δ) := by
-      have h3 := mul_le_mul_of_nonneg_left hqb hδ.le
-      rw [show 2 * (R / δ) = 2 * R / δ by ring, show δ * (24 * (R / δ) * log (2 * R / δ)) =
-        24 * R * log (2 * R / δ) * (δ / δ) by ring, div_self hδ.ne', mul_one] at h3
-      simp_all
+    have hA : δ * ((2 : ℝ) ^ q * (q + 1)) ≤ 24 * R * log (2 * R / δ) :=
+      (mul_le_mul_of_nonneg_left hqb hδ.le).trans_eq (by field_simp)
     nlinarith
-  rw [integral_adjusted_step_degree_eq h ν s _ hIntegratedFormula hLeftFiltrationGenerated, integral_adjusted_step_degree_eq h ν s _ hIntegratedFormula hRightFiltrationGenerated,
-    integral_adjusted_step_degree_eq h ν s _ hIntegratedFormula (h.pairing_add_inner_le_pairing_box hLeftFiltrationGenerated hRightFiltrationGenerated)] at key
+  rw [integral_adjusted_step_degree_eq h hIntegratedFormula hLeftFiltrationGenerated, integral_adjusted_step_degree_eq h hIntegratedFormula hRightFiltrationGenerated,
+    integral_adjusted_step_degree_eq h hIntegratedFormula (h.pairing_add_inner_le_pairing_box hLeftFiltrationGenerated hRightFiltrationGenerated)] at key
   have hg p : h.gridBoxReductionDefect p y z R = conePairing (h.reduceFiltration p y) (u p) + conePairing (h.reduceFiltration p z) (u p) -
       conePairing (h.reduceFiltration p (y ⊞₂ z)) (u p) := by
-    have hc := centered_innerProd_eq_sub_means (h.residue_unit_total_valuation_eq_one p)
+    have e := h.residue_unit_total_valuation_eq_one p
+    have hc := centered_innerProd_eq_sub_means e
       (h.reduceFiltration p (y ⊞₂ z)) (h.reduceFiltration p y ⊞₂ h.reduceFiltration p z).centerBySlopeMoment
-    rw [centered_idem (h.residue_unit_total_valuation_eq_one p),
-      centered_mean_eq_zero (h.residue_unit_total_valuation_eq_one p), mul_zero, sub_zero] at hc
-    simp only [gridBoxReductionDefect, u]
-    rw [cone_pairing_smul_right, cone_pairing_smul_right, cone_pairing_smul_right, coe_grid_box_scale hR,
-      hc, centered_norm_sq_eq_sub_mean_sq (h.residue_unit_total_valuation_eq_one p), FiltrationUltralimitTheory.radial_norm_box_sq_eq_pairing_sum]
+    rw [centered_idem e, centered_mean_eq_zero e, mul_zero, sub_zero] at hc
+    simp only [gridBoxReductionDefect, u, cone_pairing_smul_right]
+    rw [coe_grid_box_scale hR, hc, centered_norm_sq_eq_sub_mean_sq e, FiltrationUltralimitTheory.radial_norm_box_sq_eq_pairing_sum]
     simp only [centerBySlopeMoment, pairing_translate_right, slope_moment_box_add,
       cone_pairing_comm (h.reduceFiltration p y ⊞₂ h.reduceFiltration p z)]
     ring
@@ -1210,25 +1079,15 @@ theorem field_extension_preserves_rank U : subspaceRank (h.ext Unit U) = subspac
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h1
   nlinarith [h.basis_card_cast_pos]
 
-theorem scalar_extension_unit_top : h.ext Unit ⊤ = ⊤ := by
-  apply h.e_inj Unit
-  rw [h.embed_scalar_extension_eq_copies, map_top]
-  simp
-
-theorem field_extension_preserves_inf U V : h.ext Unit (U ⊓ V) = h.ext Unit U ⊓ h.ext Unit V := by
-  apply h.e_inj Unit
-  rw [map_inf (h.e Unit), h.embed_scalar_extension_eq_copies, h.embed_scalar_extension_eq_copies, h.embed_scalar_extension_eq_copies]
-  exact SubspaceSystem.Sub.indexed_subspace_product_inf _ _
-
 /-- Extends a rational Shukta filtration to the number field system by applying scalar extension to each step. -/
 def scalarExtendFiltration (y : h.A.M.F) : h.W.M.F :=
-  ValuedFiltration.mapValuationPreserving (h.ext Unit) (fun U ↦ field_extension_preserves_rank h U) (scalar_extension_unit_top h) y
+  ValuedFiltration.mapValuationPreserving (h.ext Unit) (field_extension_preserves_rank h) (h.e_inj Unit (by simp [h.embed_scalar_extension_eq_copies])) y
 
 theorem scalar_extend_filtration_norm_eq (y : h.A.M.F) : radialNorm (scalarExtendFiltration h y) = radialNorm y := by
   have h0 : scalarExtendFiltration h 0 = 0 := ValuedFiltration.map_valuation_preserving_zero _ _ _
   unfold radialNorm
   rw [← h0]
-  exact (ValuedFiltration.isometry_map_of_preserves_inf _ _ _ (field_extension_preserves_inf h)).dist_eq y 0
+  exact (ValuedFiltration.isometry_map_of_preserves_inf _ _ _ fun U V ↦ h.e_inj Unit (by simp [h.embed_scalar_extension_eq_copies, SubspaceSystem.Sub.indexed_subspace_product_inf])).dist_eq y 0
 
 end Ext.ScalarExtendedFiltrations
 
@@ -1246,7 +1105,6 @@ theorem exists_discretized_realization_bound : ∃ c : ℝ, ∀ fieldConstant �
   have hE : ((h.W.F x).discretizeLevels δ θ hδ).truncateRange a =
       scalarExtendFiltration h.toExt (y.truncateRange a) := by
     rw [hs]
-    change (scalarExtendFiltration h.toExt y).truncateRange a = _
     exact (ValuedFiltration.map_valuation_preserving_truncate _ _ _ a y).symm
   rw [hE, hs, scalar_extend_filtration_norm_eq]
   refine ⟨⟨?_, fun a ↦ h.is_generated_scalar_extension _ (hgen.2 a)⟩,
@@ -1256,7 +1114,7 @@ theorem exists_discretized_realization_bound : ∃ c : ℝ, ∀ fieldConstant �
     exact hgen.1.image _
   · simp only [Ext.numberFieldFiltrationDegree, scalarExtendFiltration]
     congr 1
-    exact integral_congr_ae (Filter.Eventually.of_forall fun a ↦ h.field_degree_scalar_extension_eq _ (hgen.2 a))
+    exact integral_congr_ae (.of_forall fun a ↦ h.field_degree_scalar_extension_eq _ (hgen.2 a))
 
 end NumberFieldLocalShuktaData
 
@@ -1277,8 +1135,7 @@ theorem exists_full_node_subspace_degree_lower : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k
   obtain ⟨c, hc, hb⟩ := exists_node_pullback_degree_bound h
   refine ⟨4 * c, by positivity, fun {k} E ↦ ?_⟩
   rcases Nat.eq_zero_or_pos E.totalWindowRadius with hz | hr
-  · have ht : E.divisorConstrainedLevel 0 = ⊤ := Subtype.ext (Subsingleton.elim _ _)
-    rw [hz, mul_zero, ht, h.field_degree_top_eq_zero]
+  · rw [hz, mul_zero, show E.divisorConstrainedLevel 0 = ⊤ from Subtype.ext (Subsingleton.elim _ _), h.field_degree_top_eq_zero]
     simpa using neg_nonpos.2 (sum_node_degrees_nonneg h E)
   have H := hb E (2 * E.totalWindowRadius) (by omega) le_rfl
   unfold nodePullbackDegreeBound at H
@@ -1300,13 +1157,13 @@ namespace CoefficientSubspaceCuts
 def zeroPadCoefficientPrefix (h : NumberFieldLocalShuktaData L) q {r} (x : Fin (r - q) → h.W.M.W) : Fin r → h.W.M.W :=
   fun j ↦ if hj : q ≤ (j : ℕ) then x ⟨j - q, by omega⟩ else 0
 
-theorem eval_zero_matrix_action {e : ℕ} (he : 0 < e) (x : Fin e → h.W.M.W) :
+theorem eval_zero_matrix_action {e} (he : 0 < e) (x : Fin e → h.W.M.W) :
     generated_subspace_action h.W.M.W (toF (𝔽 := L) (PolynomialFiltrations.tensorFunctional (𝓞 L) e 0)) x = fun _ ↦ x ⟨0, he⟩ := by
   funext u
   rw [generated_subspace_action_apply, Finset.sum_eq_single ⟨0, he⟩] <;> simp_all [PolynomialFiltrations.tensorFunctional, Fin.ext_iff]
 
 open Finset in
-theorem mem_monomial_tail_iff {q r : ℕ} {G} {x : Fin (r - q) → h.W.M.W} :
+theorem mem_monomial_tail_iff {q r} {G} {x : Fin (r - q) → h.W.M.W} :
     x ∈ (monomialTailSubspace h q G).1 ↔ zeroPadCoefficientPrefix h q x ∈ G.1 := by
   rw [monomialTailSubspace, SubspaceSystem.Sub.mem_subspace_pullback]
   congr! 1
@@ -1318,12 +1175,12 @@ theorem mem_monomial_tail_iff {q r : ℕ} {G} {x : Fin (r - q) → h.W.M.W} :
   · exact sum_eq_zero (by aesop)
 
 /-- Membership in a leading coefficient subspace is witnessed by a vector with zero earlier coefficients and the prescribed coefficient. -/
-theorem mem_leading_coeff_subspace_iff {i r : ℕ} hi {G} {c : Unit → h.W.M.W} :
+theorem mem_leading_coeff_subspace_iff {i r} hi {G} {c : Unit → h.W.M.W} :
     c ∈ (localAssociatedGradedSubspace h i G).1 ↔ ∃ g ∈ G.1, (∀ j : Fin r, (j : ℕ) < i → g j = 0) ∧ g ⟨i, hi⟩ = c () := by
   rw [localAssociatedGradedSubspace, SubspaceSystem.Sub.mem_subspace_map]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    refine ⟨zeroPadCoefficientPrefix h i x, mem_monomial_tail_iff.1 hx, fun j hj ↦ ?_, ?_⟩
+    refine ⟨_, mem_monomial_tail_iff.1 hx, fun j hj ↦ ?_, ?_⟩
     · grind [zeroPadCoefficientPrefix]
     · rw [eval_zero_matrix_action (by omega)]
       simp [zeroPadCoefficientPrefix]
@@ -1335,7 +1192,7 @@ theorem mem_leading_coeff_subspace_iff {i r : ℕ} hi {G} {c : Unit → h.W.M.W}
     · rw [eval_zero_matrix_action (by omega)]
       simp_all
 
-theorem mem_reindexShuktaSubspace_iff {κ κ' : Type} [Fintype κ] [Fintype κ'] [DecidableEq κ'] σ {S : h.W.M.Sub κ}
+theorem mem_reindexShuktaSubspace_iff {κ κ'} [Fintype κ] [Fintype κ'] [DecidableEq κ'] σ {S : h.W.M.Sub κ}
     {y : κ' → h.W.M.W} : y ∈ (S.map (reindexingPermutationMatrix L σ)).1 ↔ y ∘ σ ∈ S.1 := by
   simp [SubspaceSystem.Sub.mem_subspace_map, SubspaceDegreeConstruction.action_reindexingPermutationMatrix, Equiv.comp_symm_eq]
 
@@ -1360,7 +1217,7 @@ theorem fin_prefix_sum_equiv_symm_of_lt {a r} ha (j : Fin r) (hj : (j : ℕ) < a
   ext
   simp [finPrefixSumEquiv]
 
-theorem monomial_tail_eq_reindex_pullback {a r : ℕ} (ha : a ≤ r) (G : h.W.M.Sub (Fin r)) :
+theorem monomial_tail_eq_reindex_pullback {a r} (ha : a ≤ r) (G : h.W.M.Sub (Fin r)) :
     (G.map (reindexingPermutationMatrix L (finPrefixSumEquiv a r ha).symm)).pullbackTensorValuation ((rightBlockInclusionMatrix (Fin a) (Fin (r - a))).map (Int.castRingHom L)) =
       monomialTailSubspace h a G := by
   refine SubspaceSystem.Sub.ext fun x ↦ ?_
@@ -1371,11 +1228,11 @@ theorem monomial_tail_eq_reindex_pullback {a r : ℕ} (ha : a ≤ r) (G : h.W.M.
   · simp [finPrefixSumEquiv, zeroPadCoefficientPrefix, not_le.2 i.isLt]
   · simp [finPrefixSumEquiv, zeroPadCoefficientPrefix]
 
-protected def prefixProjectionSubspace {a r : ℕ} (ha : a ≤ r) (G : h.W.M.Sub (Fin r)) : h.W.M.Sub (Fin a) :=
+protected def prefixProjectionSubspace {a r} (ha : a ≤ r) (G : h.W.M.Sub (Fin r)) : h.W.M.Sub (Fin a) :=
   (G.map (reindexingPermutationMatrix L (finPrefixSumEquiv a r ha).symm)).map
     ((leftBlockProjectionMatrix (Fin a) (Fin (r - a))).map (Int.castRingHom L))
 
-theorem leading_coeff_subspace_left_projection {a r i : ℕ} (ha : a ≤ r) (hi : i < a) G :
+theorem leading_coeff_subspace_left_projection {a r i} (ha : a ≤ r) (hi : i < a) G :
     localAssociatedGradedSubspace h i (CoefficientSubspaceCuts.prefixProjectionSubspace ha G) = localAssociatedGradedSubspace h i G := by
   unfold CoefficientSubspaceCuts.prefixProjectionSubspace
   refine SubspaceSystem.Sub.ext fun c ↦ ?_
@@ -1396,7 +1253,7 @@ theorem leading_coeff_subspace_left_projection {a r i : ℕ} (ha : a ≤ r) (hi 
     · aesop
     simpa
 
-theorem leading_coeff_subspace_monomial_tail {a r j : ℕ} (ha : a ≤ r) (hj : j < r - a) (G : h.W.M.Sub (Fin r)) :
+theorem leading_coeff_subspace_monomial_tail {a r j} (ha : a ≤ r) (hj : j < r - a) (G : h.W.M.Sub (Fin r)) :
     localAssociatedGradedSubspace h j (monomialTailSubspace h a G) = localAssociatedGradedSubspace h (a + j) G := by
   refine SubspaceSystem.Sub.ext fun c ↦ ?_
   rw [mem_leading_coeff_subspace_iff hj, mem_leading_coeff_subspace_iff (by omega)]
@@ -1425,7 +1282,7 @@ theorem leading_coeff_subspace_fin_one (G : h.W.M.Sub (Fin 1)) : localAssociated
 
 open Fintype in
 /-- The degree of a generated subspace is bounded by the sum of its block pullback and projection degrees plus a dimension error. -/
-theorem field_degree_le_block_cut_add_error {a r : ℕ} (ha : a ≤ r) {G : h.W.M.Sub (Fin r)} (hG : h.W.IsGeneratedSubspace G) :
+theorem field_degree_le_block_cut_add_error {a r} (ha : a ≤ r) {G : h.W.M.Sub (Fin r)} (hG : h.W.IsGeneratedSubspace G) :
     h.W.IsGeneratedSubspace (CoefficientSubspaceCuts.prefixProjectionSubspace ha G) ∧
       h.normalizedLevelObjective G - r * Real.log 2 ≤
         h.normalizedLevelObjective (monomialTailSubspace h a G) + h.normalizedLevelObjective (CoefficientSubspaceCuts.prefixProjectionSubspace ha G) := by
@@ -1434,7 +1291,7 @@ theorem field_degree_le_block_cut_add_error {a r : ℕ} (ha : a ≤ r) {G : h.W.
   refine ⟨.map _ hS, ?_⟩
   have hdef := div_nonneg (SubspaceDegreeConstruction.defect_nonneg_of_generated
     (restrictScalarsMatrix h.ω (toshiftedReference (leftBlockProjectionMatrix (Fin a) (Fin (r - a)))))
-    (h.is_generated_restriction_image _ hS)) (Nat.cast_nonneg (α := ℝ) (card h.D))
+    (h.is_generated_restriction_image _ hS)) (Nat.cast_nonneg (card h.D))
   have hdecomp := h.field_degree_block_cut_bound S hS
   dsimp only [S] at hdecomp
   rw [monomial_tail_eq_reindex_pullback, h.field_degree_reindex_eq _ _ hG] at hdecomp
@@ -1464,8 +1321,7 @@ theorem field_degree_le_sum_leading_coeff {r} {G : h.W.M.Sub (Fin r)} (hG : h.W.
     have hc : Nat.clog 2 r = Nat.clog 2 a + 1 := by
       rw [Nat.clog_of_one_lt (by norm_num) (by omega)]
       simp_all
-    have hb : r - a ≤ a := by omega
-    have hm : ((r - a : ℕ) : ℝ) * Nat.clog 2 (r - a) * Real.log 2 ≤ ((r - a : ℕ) : ℝ) * Nat.clog 2 a * Real.log 2 := by gcongr
+    have hm : ((r - a : ℕ) : ℝ) * Nat.clog 2 (r - a) * Real.log 2 ≤ ((r - a : ℕ) : ℝ) * Nat.clog 2 a * Real.log 2 := by gcongr; omega
     rw [hc]
     push_cast [Nat.cast_sub ha] at h2 hm ⊢
     linarith
@@ -1491,7 +1347,7 @@ theorem monomial_tail_common_level_eq (E : h.IntegralNumberFieldNodeFamily k) (h
   rw [ModifiedNodeEvaluation.NodeEvaluationEstimates.ShiftedNodeSubspaceDegrees.to_field_monomial_mul_matrix,
     RankedSubspaceSystem.matrix_comap_iInf]
   refine iInf_congr fun v ↦ ?_
-  let U (j : ℕ) := (E.z v).step (((n * (s v : ℤ) : ℤ) : ℝ) - j)
+  let U (j : ℕ) := (E.z v).step ((n * s v : ℤ) - j : ℝ)
   have hU : Monotone U := fun r t hrt ↦ (E.z v).anti (by gcongr)
   have ht := twisted_frame_pullback_other_pow (g' := 1) (E.det v) hU (by simpa [DivisorFiltrationData.windowLogLinearForm] using h₀.2 v) i (e - i) e (Nat.sub_add_cancel hi).symm
   simpa [rowLinearPolynomial, nodeFrameSubspace,
@@ -1556,10 +1412,10 @@ end
 namespace LevelSubspaceEstimates.LevelTransitionMatrices
 open Shukta MetricCone DigitFiltrations
 
-theorem node_frame_pullback_node_factor_eq {L} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L} {k} (E : h.IntegralNumberFieldNodeFamily k) v a e :
+theorem node_frame_pullback_node_factor_eq {h : NumberFieldLocalShuktaData L} {k} (E : h.IntegralNumberFieldNodeFamily k) v a e :
     SubspaceSystem.Sub.pullbackTensorValuation (linearPolynomialMulMatrix (E.g v 0 0) (E.g v 0 1) e) (nodeFrameSubspace E v (a + 1) (e + 1)) = nodeFrameSubspace E v a e := by
-  have hm := twisted_frame_pullback_node_linear (E.det v) (fun j : ℕ ↦ (E.z v).step (((a + 1 : ℤ) : ℝ) - j)) e
-  rwa [show (fun j : ℕ ↦ (E.z v).step (((a + 1 : ℤ) : ℝ) - ↑(j + 1))) = fun j : ℕ ↦ (E.z v).step ((a : ℝ) - j) by funext j; simp] at hm
+  have hm := twisted_frame_pullback_node_linear (E.det v) (fun j : ℕ ↦ (E.z v).step ((a + 1 : ℤ) - j : ℝ)) e
+  rwa [show (fun j : ℕ ↦ (E.z v).step ((a + 1 : ℤ) - (j + 1 : ℕ) : ℝ)) = fun j : ℕ ↦ (E.z v).step (a - j : ℝ) by funext j; simp] at hm
 
 open PolynomialFiltrations PolynomialFamilyGeneration
 
@@ -1578,10 +1434,10 @@ theorem common_level_pullback_factor_prod_eq {L} [Field L] [NumberField L] [IsGa
   rw [RankedSubspaceSystem.matrix_comap_iInf]
   congr 1
   funext v
-  have transportSlotNode : ∀ (a : ℤ) (e' : ℕ),
-      nodeFrameSubspace E v a e' = chartTransformedFamily (E.g v) (fun j : ℕ ↦ (E.z v).step ((a : ℝ) - (j : ℝ))) e' := fun _ _ ↦ rfl
+  have transportSlotNode : ∀ (a : ℤ) e',
+      nodeFrameSubspace E v a e' = chartTransformedFamily (E.g v) (fun j ↦ (E.z v).step (a - j)) e' := fun _ _ ↦ rfl
   rw [transportSlotNode, transportSlotNode]
-  have hmono : ∀ a : ℤ, Monotone fun j : ℕ ↦ (E.z v).step ((a : ℝ) - (j : ℝ)) := fun a i j hij ↦ (E.z v).anti (by gcongr)
+  have hmono : ∀ a : ℤ, Monotone fun j : ℕ ↦ (E.z v).step (a - j) := fun a i j hij ↦ (E.z v).anti (by gcongr)
   have hsum :=
     (add_sum_erase _ s (mem_univ v)).symm
   have hp : (∏ w ∈ univ.erase v, rowLinearPolynomial (E.g w) 0 ^ s w).natDegree + e ≤
@@ -1613,7 +1469,7 @@ theorem common_level_succ_rank_le {L} [Field L] [NumberField L] [IsGalois ℚ L]
       (Finset.sum_le_sum fun v _ ↦ HomogeneousPolynomialMatrices.row_linear_polynomial_pow_degree_le _ 0 _))
   erw [rank_eq_kernel_part_add_image_rank ht hj S, common_level_pullback_factor_prod_eq E s n e, add_comm]
   gcongr
-  let U (v : Fin k) (j : ℕ) := (E.z v).step ((((n + 1) * (s v : ℤ) : ℤ) : ℝ) - (j : ℝ))
+  let U v (j : ℕ) := (E.z v).step (((n + 1) * s v : ℤ) - j : ℝ)
   have hle : S.map (simultaneousJetMatrix E.g s m) ≤
       jetBlockProduct s (fun v ↦ coordinateProductFamily (U v) (s v)) := by
     apply matrix_map_le_block_product
@@ -1669,7 +1525,7 @@ theorem coeff_vector_mul_linear_pow_mem_frame {e : ℕ} {Q : L[X]} (hQ : Q.natDe
   induction j with
   | zero => simpa using hx
   | succ j ih =>
-    rw [pow_succ', mul_assoc, ← Nat.add_assoc, coeff_vector_mul_linear_eq_action p ((natDegree_mul_le.trans (Nat.add_le_add (nat_degree_pair_linear_pow_le p j) le_rfl)).trans_lt (by omega))]
+    rw [pow_succ', mul_assoc, ← Nat.add_assoc, coeff_vector_mul_linear_eq_action p (natDegree_mul_le.trans_lt (by linarith [nat_degree_pair_linear_pow_le p j]))]
     refine SubspaceSystem.Sub.mem_subspace_pullback.1 ?_
     erw [pullback_linear_map_symm_power (E.det w)]
     exact SubspaceSystem.Sub.subspace_le_iff_coe_le.1 (subspace_map_mono _ (frame_le_pullback_linear_mul _ _ _ _ _)) ih
@@ -1694,7 +1550,7 @@ theorem coeff_vector_mul_factor_prod_mem_frame {e : ℕ} {Q : L[X]} (hQ : Q.natD
     simpa
   | insert a S ha ih =>
     rw [Finset.prod_insert ha, Finset.sum_insert ha, mul_assoc]
-    exact (coeff_vector_mem_frame_congr_dim E w (by omega)).1 (coeff_vector_mul_linear_pow_mem_frame E w ((natDegree_mul_le.trans (Nat.add_le_add (nat_degree_pair_linear_prod_pow_le S q f) le_rfl)).trans_lt (by omega)) ih (q a) (f a))
+    exact (coeff_vector_mem_frame_congr_dim E w (by omega)).1 (coeff_vector_mul_linear_pow_mem_frame E w (natDegree_mul_le.trans_lt (by linarith [nat_degree_pair_linear_prod_pow_le S q f])) ih (q a) (f a))
 
 end Vec
 

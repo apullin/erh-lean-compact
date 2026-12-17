@@ -20,12 +20,10 @@ variable {b : Module.Basis D ℤ (𝓞 L)} {c : ℝ} (G : PrimePowerResidueTower
 
 namespace TowerTranslationShear
 
-theorem modular_basis_repr_sub q x y : reduceBasisCoords b q (x - y) = reduceBasisCoords b q x - reduceBasisCoords b q y := by
-  simpa [reduce_basis_coords_hom_apply b] using (reduceBasisCoordsHom b q).map_sub x y
-
 theorem modular_repr_eq_iff_sub_eq_mul q x y :
     reduceBasisCoords b q x = reduceBasisCoords b q y ↔ x - y ∈ Ideal.span {((q : ℕ) : 𝓞 L)} := by
-  rw [← reduce_basis_coords_eq_zero_iff b, modular_basis_repr_sub, sub_eq_zero]
+  simpa only [← reduce_basis_coords_hom_apply, map_sub, sub_eq_zero] using
+    reduce_basis_coords_eq_zero_iff b q (x - y)
 
 /-- The carry and its defining equality for a translated residue. -/
 def geometricProfileSum (b : Module.Basis D ℤ (𝓞 L)) (q : ℕ) [NeZero q] ρ r :
@@ -40,25 +38,6 @@ def translationShear (ρ ζ : 𝓞 L) :=
   Equiv.prodShear (Equiv.addRight (reduceBasisCoords b G.rModulus ρ))
     fun r ↦ Equiv.addRight (reduceBasisCoords b G.B₀ (ζ + (G.R' : 𝓞 L) * G.weightedSuffixSum * (geometricProfileSum b G.rModulus ρ r).1))
 
-/-- The terminal coordinate shear translates the top residue by the corresponding linear combination of the tower ideal generators. -/
-theorem top_shear_eq_add_translation ρ ζ l p :
-    reduceBasisCoords b (G.M 0) (l + G.weightedSuffixSum * liftModularBasisVector b (translationShear G ρ ζ p).1 + (G.S : 𝓞 L) * liftModularBasisVector b (translationShear G ρ ζ p).2) =
-      reduceBasisCoords b (G.M 0) (l + G.weightedSuffixSum * liftModularBasisVector b p.1 + (G.S : 𝓞 L) * liftModularBasisVector b p.2) +
-        reduceBasisCoords b (G.M 0) (ρ * G.weightedSuffixSum + ζ * (G.S : 𝓞 L)) := by
-  obtain ⟨r, z⟩ := p
-  simp [translationShear, Equiv.prodShear_apply, Equiv.coe_addRight]
-  set κ := (geometricProfileSum b G.rModulus ρ r).1
-  set w := ζ + (G.R' : 𝓞 L) * G.weightedSuffixSum * κ
-  have h1 := (geometricProfileSum b G.rModulus ρ r).2
-  have h2 : liftModularBasisVector b (z + reduceBasisCoords b G.B₀ w) - (liftModularBasisVector b z + w) ∈ Ideal.span {((G.B₀ : ℕ) : 𝓞 L)} := by
-    rw [← modular_repr_eq_iff_sub_eq_mul (b := b), reduce_basis_coords_lift b, reduce_basis_coords_add b _ (liftModularBasisVector b z) w, reduce_basis_coords_lift b]
-  obtain ⟨μ, hμ⟩ := Ideal.mem_span_singleton'.1 h2
-  have hQ : ((G.rModulus : ℕ) : 𝓞 L) = (G.S : 𝓞 L) * (G.R' : 𝓞 L) := by
-    simp
-  rw [← reduce_basis_coords_add b, modular_repr_eq_iff_sub_eq_mul (b := b), Ideal.mem_span_singleton']
-  refine ⟨μ, ?_⟩
-  grind
-
 end TowerTranslationShear
 
 open TowerTranslationShear in
@@ -68,73 +47,56 @@ theorem prob_top_mem_invariant_ideal_shift {t : Fin G.N → 𝓞 L} (ht : ∀ j,
     uniformEventProb (fun ω ↦ (fun j : Fin G.N ↦ top G j ω) ∈ S') =
       uniformEventProb (fun ω ↦ (fun j : Fin G.N ↦ top G j ω + reduceBasisCoords b (G.M 0) (t j)) ∈ S') := by
   classical
-  choose ρ ζ hTranslationDecomposition using fun j ↦ Ideal.mem_span_pair.1 (ht j)
-  let Y := fun ω ↦ ((fun k : Fin G.n ↦ G.X k ω), G.Z ω, G.R ω,
-    fun j : Fin G.N ↦ (G.rCopies j ω, G.zCopies j ω))
-  let Φ := (Equiv.refl ((k : Fin G.n) → modularBasisCoordinates D (G.inputModulus k))).prodCongr
-    ((Equiv.refl (modularBasisCoordinates D G.B₀)).prodCongr ((Equiv.refl (modularBasisCoordinates D G.rModulus)).prodCongr
+  choose ρ ζ ht using fun j ↦ Ideal.mem_span_pair.1 (ht j)
+  let Φ : Equiv.Perm (PrimePowerResidueTower.TowerCoordinateSplit.SplitInputProjections.TowerInputTuple G) :=
+    (Equiv.refl _).prodCongr ((Equiv.refl _).prodCongr ((Equiv.refl _).prodCongr
       (Equiv.piCongrRight fun j ↦ translationShear G (ρ j) (ζ j))))
-  let F : ((k : Fin G.n) → modularBasisCoordinates D (G.inputModulus k)) × modularBasisCoordinates D G.B₀ × modularBasisCoordinates D G.rModulus ×
-      (Fin G.N → modularBasisCoordinates D G.rModulus × modularBasisCoordinates D G.B₀) → Fin G.N → modularBasisCoordinates D (G.M 0) := fun y j ↦
+  let F (y : PrimePowerResidueTower.TowerCoordinateSplit.SplitInputProjections.TowerInputTuple G) (j : Fin G.N) :=
     reduceBasisCoords b (G.M 0) ((∑ k : Fin G.n, (G.s : 𝓞 L) ^ (k : ℕ) * liftModularBasisVector b (y.1 k)) +
       G.weightedSuffixSum * liftModularBasisVector b (y.2.2.2 j).1 + (G.S : 𝓞 L) * liftModularBasisVector b (y.2.2.2 j).2)
-  have hF : ∀ ω, (fun j : Fin G.N ↦ top G j ω) = F (Y ω) := by
-    intro ω
-    simp [top, lam, F, Y, Finset.sum_range]
-  have hShearAddsTranslation : ∀ y, F (Φ y) = fun j ↦ F y j + reduceBasisCoords b (G.M 0) (t j) := by
-    intro y
+  have he y : F (Φ y) = fun j ↦ F y j + reduceBasisCoords b (G.M 0) (t j) := by
     funext j
-    rw [← hTranslationDecomposition j]
-    exact top_shear_eq_add_translation G _ _ _ _
-  have e1 := DigitProbability.eventProb_uniform_eq_indicator_average G.unitIntervalMeasure (fun y ↦ F y ∈ S')
-  have e2 := DigitProbability.eventProb_uniform_eq_indicator_average
+    rw [← ht j]
+    simp [F, Φ, translationShear, Equiv.prodShear_apply, Equiv.coe_addRight]
+    let k := geometricProfileSum b G.rModulus (ρ j) (y.2.2.2 j).1
+    have hk := k.2
+    obtain ⟨l, hl⟩ := geometricProfileSum b G.B₀ (ζ j + (G.R' : 𝓞 L) * G.weightedSuffixSum * k.1) (y.2.2.2 j).2
+    rw [← reduce_basis_coords_add b, modular_repr_eq_iff_sub_eq_mul (b := b), Ideal.mem_span_singleton']
+    refine ⟨-l, ?_⟩
+    have hq : (G.rModulus : 𝓞 L) = (G.S : 𝓞 L) * G.R' := by simp
+    grind
+  have p := DigitProbability.eventProb_uniform_eq_indicator_average G.unitIntervalMeasure (fun y ↦ F y ∈ S')
+  have p' := DigitProbability.eventProb_uniform_eq_indicator_average
     (DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure Φ) (fun y ↦ F y ∈ S')
-  change uniformEventProb (fun ω ↦ F (Y ω) ∈ S') = _ at e1
-  change uniformEventProb (fun ω ↦ F (Φ (Y ω)) ∈ S') = _ at e2
-  simp_rw [hShearAddsTranslation, ← fun ω j ↦ congrFun (hF ω) j] at e2
-  simpa only [← hF] using e1.trans e2.symm
+  simp only [he] at p'
+  simpa [top, lam, F, Finset.sum_range] using p.trans p'.symm
 
 open DigitProbabilityLemmas in
 theorem joint_uniform_split_top_digit {j} (hj : j < G.N) : IsLocallyUniform (top G j) := by
   classical
-  have h := locally_uniform_pair_iff.mp G.unitIntervalMeasure
-  obtain ⟨hZ, hRest, -⟩ := locally_uniform_pair_iff.mp h.2.1
-  have hCopies := (locally_uniform_pair_iff.mp hRest).2.1
-  have hPair := (locally_uniform_pi_iff.mp hCopies).1 ⟨j, hj⟩
-  have hXZ := locally_uniform_pair_iff.mpr ⟨h.1, hZ, h.2.2.mono
-    (determined_by_refl _) (fun _ _ h ↦ congrArg Prod.fst h)⟩
-  have hRep := locally_uniform_pair_iff.mpr ⟨h.1, hPair, h.2.2.mono
-    (determined_by_refl _) (fun _ _ h ↦ congrArg (fun p ↦ p.2.2 ⟨j, hj⟩) h)⟩
-  obtain ⟨hXZ', -, hIndep⟩ := locally_uniform_pair_iff.mp
-    (locally_uniform_comp_equiv hRep
-      ((Equiv.prodCongr (Equiv.refl _) (Equiv.prodComm _ _)).trans (Equiv.prodAssoc _ _ _).symm))
-  obtain ⟨g, hg⟩ := conj' hXZ.1 hXZ'.1 (same_law_of_locally_uniform hXZ hXZ')
-  let U (Z : DigitSampleSpace → modularBasisCoordinates D G.B₀) ω :=
-    reduceBasisCoords b (G.M 0) (lam G ω + (G.S : 𝓞 L) * liftModularBasisVector b (Z ω))
-  have hU : IsLocallyUniform (U G.Z) := by
-    simpa only [U, large_zero_eq_lift_lam_add_top, reduce_basis_coords_lift] using G.uniform_large_coords (Nat.zero_le _)
-  have hU' : IsLocallyUniform (U (G.zCopies j)) := by
-    convert hU.renameDigits g using 1
-    funext ω
-    have hz : G.Z (g.1.symm ω) = G.zCopies j ω := congrArg Prod.snd (congrFun hg ω)
-    have hLam : lam G (g.1.symm ω) = lam G ω :=
-      Finset.sum_congr rfl fun k hk ↦ by
-        rw [show G.X k (g.1.symm ω) = G.X k ω from
-          congrFun (congrArg Prod.fst (congrFun hg ω)) ⟨k, Finset.mem_range.1 hk⟩]
-    change U (G.zCopies j) ω = U G.Z (g.1.symm ω)
-    dsimp [U]
-    rw [hz, hLam]
-  have hI : Indep (U (G.zCopies j)) (G.rCopies j) := hIndep.mono (fun ω ω' h ↦ by
-    have hLam : lam G ω = lam G ω' :=
-      Finset.sum_congr rfl fun k hk ↦ by
-        rw [show G.X k ω = G.X k ω' from congrFun (congrArg Prod.fst h) ⟨k, Finset.mem_range.1 hk⟩]
-    dsimp [U]
-    rw [hLam, show G.zCopies j ω = G.zCopies j ω' from congrArg Prod.snd h])
-    (determined_by_refl _)
-  convert (Indep.shearTransform hU' hI
-    (fun r ↦ Equiv.addRight (reduceBasisCoords b (G.M 0) (G.weightedSuffixSum * liftModularBasisVector b r)))).1 using 1
+  have h := G.unitIntervalMeasure
+  have hXZ := (locally_uniform_comp_equiv h (Equiv.prodAssoc _ _ _).symm).joint_uniform_fst
+  let f := AddMonoidHom.mk'
+    (fun y : PrimePowerResidueTower.TowerCoordinateSplit.SplitInputProjections.TowerInputTuple G ↦
+      ((y.1, (y.2.2.2 ⟨j, hj⟩).2), (y.2.2.2 ⟨j, hj⟩).1)) (fun _ _ ↦ rfl)
+  have h' := h.comp (equal_fiber_sizes_of_surjective_add_hom f fun y ↦
+    ⟨(y.1.1, 0, 0, fun _ ↦ (y.2, y.1.2)), rfl⟩)
+  obtain ⟨g, hg, hz⟩ := hXZ.exists_rename_pair_of_same_law h'.joint_uniform_fst
+  let U (y : ((k : Fin G.n) → modularBasisCoordinates D (G.inputModulus k)) × modularBasisCoordinates D G.B₀) :=
+    reduceBasisCoords b (G.M 0) ((∑ k : Fin G.n, (G.s : 𝓞 L) ^ (k : ℕ) * liftModularBasisVector b (y.1 k)) +
+      (G.S : 𝓞 L) * liftModularBasisVector b y.2)
+  have hU : IsLocallyUniform (fun ω ↦ U ((fun k : Fin G.n ↦ G.X k ω), G.Z ω)) := by
+    simpa [U, large_zero_eq_lift_lam_add_top, reduce_basis_coords_lift, lam, Finset.sum_range] using
+      G.uniform_large_coords (Nat.zero_le _)
+  have hu := hU.renameDigits g
+  change IsLocallyUniform (fun ω ↦ U (renameDigits g (fun ω (k : Fin G.n) ↦ G.X k ω) ω, renameDigits g G.Z ω)) at hu
+  rw [hg, hz] at hu
+  have hi := DigitProbability.indep_of_left_factor h'.indep_generated_of_disjoint_supports
+    (fun _ _ e ↦ congrArg U e)
+  convert (hi.shearTransform hu fun r ↦ Equiv.addRight
+    (reduceBasisCoords b (G.M 0) (G.weightedSuffixSum * liftModularBasisVector b r))).1 using 1
   funext ω
-  simp [top, U, reduce_basis_coords_add]
+  simp [top, lam, U, Finset.sum_range, reduce_basis_coords_add]
   abel
 
 end ShuktaAnalysis.Field.TowerResidueCopies
@@ -142,39 +104,6 @@ open scoped BigOperators
 namespace ShuktaAnalysis.Field
 open Shukta DigitFiltrations
 
-open Finset in
-/-- Averaging over target translations bounds the excess event probability of the decoded sample. -/
-theorem prob_diff_le_of_approx_translations {A Δ : Type} [AddCommGroup A] [AddCommGroup Δ] [Fintype Δ]
-    (Z : DigitSampleSpace → A) (hZ : Loc Z) (t : Δ → A)
-    (hinv : ∀ (i : Δ) (S : Set A), uniformEventProb (fun ω ↦ Z ω ∈ S) =
-      uniformEventProb (fun ω ↦ Z ω + t i ∈ S))
-    (κ : A → Δ) {τ} (hτ : ∀ i, uniformEventProb (fun ω ↦ κ (Z ω + t i) ≠ κ (Z ω) + i) ≤ τ) (S : Set Δ) :
-    uniformEventProb (fun ω ↦ κ (Z ω) ∈ S) ≤
-      (𝔼 i : Δ, uniformEventProb (fun _ ↦ i ∈ S)) + τ := by
-  classical
-  let p (Q : Δ → Prop) := uniformEventProb fun ω ↦ Q (κ (Z ω))
-  let q (Q : Δ → Prop) (w : Δ) := uniformEventProb fun ω ↦ Q w ∧ κ (Z ω) = w
-  have hsplit (Q : Δ → Prop) : p Q = ∑ w, q Q w := by
-    exact (DigitProbability.eventProb_eq_sum_of_finite_values (A := fun ω ↦ Q (κ (Z ω)))
-      (W := fun ω ↦ κ (Z ω)) (hZ.comp (Q ∘ κ)) (hZ.comp κ)
-      (fun _ ↦ mem_univ _)).trans
-      (sum_congr rfl fun w _ ↦ DigitProbability.fin_prob_congr fun ω ↦ by aesop)
-  have havg : (𝔼 i : Δ, p (fun w ↦ w + i ∈ S)) =
-      𝔼 i : Δ, p (fun _ ↦ i ∈ S) := by
-    simp only [expect_eq_sum_div_card, hsplit]
-    congr 1
-    rw [sum_comm]
-    calc (∑ w : Δ, ∑ i : Δ, q (fun x ↦ x + i ∈ S) w) =
-        ∑ w : Δ, ∑ i : Δ, q (fun _ ↦ i ∈ S) w := by
-          exact sum_congr rfl fun w _ ↦ Fintype.sum_equiv (Equiv.addLeft w) _ _ fun _ ↦ rfl
-      _ = _ := sum_comm
-  have hpoint (i : Δ) : p (· ∈ S) ≤ p (fun w ↦ w + i ∈ S) + τ := by
-    rw [show p (· ∈ S) = uniformEventProb (fun ω ↦ κ (Z ω + t i) ∈ S) from
-      hinv i (κ ⁻¹' S)]
-    exact (DigitProbability.eventProb_le_add_disagreement (fun ω ↦ κ (Z ω + t i))
-      (fun ω ↦ κ (Z ω) + i) (· ∈ S)).trans (add_le_add le_rfl (hτ i))
-  simpa only [expect_add_distrib, Fintype.expect_const, havg] using
-    expect_le_expect (s := univ) fun i _ ↦ hpoint i
 
 open scoped BigOperators NumberField
 open Shukta Shukta.DigitFiltrations
@@ -193,105 +122,77 @@ theorem exists_fresh_disjoint_copy_sequence {N₀ : ℕ} [NeZero N₀] (hN₀ : 
       IsLocallyUniform (fun ω (j : Fin G.N) ↦ Y j ω) ∧
       ∀ j < G.N, uniformEventProb (fun ω ↦ renameDigits (g j) (fun ω ↦ reduceBasisCoords b N₀ (G.has_nontrivial_field_element 0 ω)) ω ≠ Y j ω) ≤
         (G.n : ℝ) / G.u + G.N * c ^ 2 * A * N₀ / G.M 0 := by
-  have uniformEventProb_exists_le_sum {ι : Type} s (A : ι → DigitSampleSpace → Prop) : uniformEventProb (fun ω ↦ ∃ k ∈ s, A k ω) ≤ ∑ k ∈ s, uniformEventProb (A k) := by
-    unfold uniformEventProb
-    have h : {ω | ∃ k ∈ s, A k ω} = ⋃ k ∈ s, {ω | A k ω} := by
-      aesop
-    rw [h]
-    exact MeasureTheory.measureReal_biUnion_finset_le _ _
-  have hg : ∀ j : ℕ, ∃ g : DigitRenamingGroup, j < G.N →
-      (∀ k < G.n, renameDigits g (G.X k) = fun ω ↦ translateModularCoords b (G.X k ω) (G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω))) ∧
-        renameDigits g G.Z = G.zCopies j := by
-    intro j
-    by_cases hj : j < G.N
-    · obtain ⟨g, hg⟩ := TowerResidueCopies.exists_reindexing_extension G hj
-      exact ⟨g, fun _ ↦ hg⟩
-    simp_all
-  choose g hg using hg
+  choose! g hg using fun j (hj : j < G.N) ↦ TowerResidueCopies.exists_reindexing_extension G hj
   obtain ⟨rep, hrep⟩ := TowerResidueCopies.exists_bounded_tower_ideal_reps G hN₀ hA hnorm
-  have hc1 := G.law.one_le
-  have hLogErrorTermLe : (0 : ℝ) ≤ c * A * N₀ := by positivity
-  set B : ℕ := ⌊c * A * N₀⌋₊ with hFirstTermDef
-  have hRepSizeLeFloor := fun r ↦ Nat.le_floor (hrep r).2.2
-  set T : DigitSampleSpace → (Fin G.N → modularBasisCoordinates D (G.M 0)) := fun ω j ↦ TowerResidueCopies.top G j ω with hT
-  have hloc : Loc T :=
-    Loc.indexedSubspaceProduct fun j ↦ (TowerResidueCopies.joint_uniform_split_top_digit G j.2).1
-  set κ : (Fin G.N → modularBasisCoordinates D (G.M 0)) → (Fin G.N → modularBasisCoordinates D N₀) := fun a j ↦ reduceBasisCoords b N₀ (liftModularBasisVector b (a j)) with hκ
-  set τ : ℝ := G.N * (Fintype.card D * B / G.M 0) with hJointWrapBoundDef
-  set t : (Fin G.N → modularBasisCoordinates D N₀) → (Fin G.N → modularBasisCoordinates D (G.M 0)) := fun i j ↦ reduceBasisCoords b (G.M 0) (rep (i j)) with hScaleFormula
-  have hCoordinateErrorBound : ∀ (j : Fin G.N) (x : 𝓞 L), basisCoeffMaxAbs b x ≤ B →
-      uniformEventProb (fun ω ↦ liftModularBasisVector b (translateModularCoords b (TowerResidueCopies.top G j ω) x) ≠ liftModularBasisVector b (TowerResidueCopies.top G j ω) + x) ≤
-        Fintype.card D * B / G.M 0 := by
-    intro j x hx
-    have hU := TowerResidueCopies.joint_uniform_split_top_digit G j.2
-    exact prob_lift_translate_ne_add_le b hU ((DigitProbability.indep_const_of_local hU.1).mono (fun _ _ h ↦ h) (fun _ _ _ ↦ rfl)) (fun _ ↦ hx)
-  have hFiberBadCountLe (i : Fin G.N → modularBasisCoordinates D N₀) :
-      uniformEventProb (fun ω ↦ κ (T ω + t i) ≠ κ (T ω) + i) ≤ τ := by
+  let B := ⌊c * A * N₀⌋₊
+  let T ω (j : Fin G.N) := TowerResidueCopies.top G j ω
+  have hu (j : Fin G.N) := TowerResidueCopies.joint_uniform_split_top_digit G j.2
+  have hl : Loc T := Loc.indexedSubspaceProduct fun j ↦ (hu j).1
+  let κ (a : Fin G.N → modularBasisCoordinates D (G.M 0)) j := reduceBasisCoords b N₀ (liftModularBasisVector b (a j))
+  let t (i : Fin G.N → modularBasisCoordinates D N₀) j := reduceBasisCoords b (G.M 0) (rep (i j))
+  let τ := G.N * (Fintype.card D * B / G.M 0 : ℝ)
+  have hb i : uniformEventProb (fun ω ↦ κ (T ω + t i) ≠ κ (T ω) + i) ≤ τ := by
     let bad (j : Fin G.N) ω :=
       liftModularBasisVector b (translateModularCoords b (T ω j) (rep (i j))) ≠
       liftModularBasisVector b (T ω j) + rep (i j)
-    refine (DigitProbability.uniform_event_prob_mono (B := fun ω ↦ ∃ j ∈ univ, bad j ω) ?_).trans
-      ((uniformEventProb_exists_le_sum _ _).trans ?_)
+    refine (DigitProbability.uniform_event_prob_mono ?_).trans
+      ((uniformEventProb_exists_le_sum univ bad).trans ?_)
     · intro ω h
       contrapose! h
       funext j
-      change reduceBasisCoords b N₀ (liftModularBasisVector b (translateModularCoords b (T ω j) (rep (i j)))) =
-        reduceBasisCoords b N₀ (liftModularBasisVector b (T ω j)) + i j
-      rw [show _ = _ from not_not.mp (h j (mem_univ _)), reduce_basis_coords_add, (hrep _).2.1]
-    · calc (∑ j : Fin G.N, uniformEventProb (bad j)) ≤ ∑ _j : Fin G.N, (Fintype.card D * B / G.M 0 : ℝ) :=
-            sum_le_sum fun j _ ↦ hCoordinateErrorBound j _ (hRepSizeLeFloor _)
-        _ = τ := by simp [τ, nsmul_eq_mul]
-  obtain ⟨E, hE, -, hJointInputFactorization⟩ := DigitProbability.exists_fresh_conditional_sampler
-    (DigitProbability.local_const_variable ()) (hloc.comp κ) (fun S ↦
-      prob_diff_le_of_approx_translations T hloc t
-        (fun i S' ↦ TowerResidueCopies.prob_top_mem_invariant_ideal_shift G
-          (fun j ↦ (hrep (i j)).1) S') κ hFiberBadCountLe {a | ((), a) ∈ S})
-  refine ⟨g, fun j ω ↦ if h : j < G.N then E ω ⟨j, h⟩ else 0, fun j hj ↦ hg j hj, ?_, ?_⟩
-  · convert hE using 1
-    funext ω j
-    simp only [dif_pos j.2]
-  · intro j hj
-    have hbound : uniformEventProb (fun ω ↦ renameDigits (g j) (fun ω ↦ reduceBasisCoords b N₀ (G.has_nontrivial_field_element 0 ω)) ω ≠
-        (if h : j < G.N then E ω ⟨j, h⟩ else 0)) ≤
-        uniformEventProb (fun ω ↦ ∃ k ∈ range G.n, liftModularBasisVector b (translateModularCoords b (G.X k ω) (G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω))) ≠
-          liftModularBasisVector b (G.X k ω) + G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω)) + uniformEventProb (fun ω ↦ E ω ≠ κ (T ω)) := by
-      refine DigitProbability.eventProb_le_add_of_covered fun ω hW hC ↦ ?_
-      push_neg at hW hC
-      rw [dif_pos hj, hC]
-      have hX : ∀ k ∈ range G.n, (G.s : 𝓞 L) ^ k * liftModularBasisVector b (G.X k ((g j).1.symm ω)) =
-          (G.s : 𝓞 L) ^ k * liftModularBasisVector b (G.X k ω) + (G.s : 𝓞 L) ^ k * G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω) := by
-        intro k hk
-        have h1 :=
-          congrFun ((hg j hj).1 k (mem_range.1 hk)) ω
-        grind
-      have integerNodeProjectiveConv : G.Z ((g j).1.symm ω) = G.zCopies j ω := congrFun (hg j hj).2 ω
-      have hsum : TowerResidueCopies.lam G ((g j).1.symm ω) + (G.S : 𝓞 L) * liftModularBasisVector b (G.Z ((g j).1.symm ω)) =
-          TowerResidueCopies.lam G ω + G.weightedSuffixSum * liftModularBasisVector b (G.rCopies j ω) + (G.S : 𝓞 L) * liftModularBasisVector b (G.zCopies j ω) := by
-        unfold TowerResidueCopies.lam
-        rw [sum_congr rfl hX, sum_add_distrib, integerNodeProjectiveConv]
-        unfold weightedSuffixSum
-        rw [sum_mul]
-      rw [not_ne_iff]
-      show reduceBasisCoords b N₀ (G.has_nontrivial_field_element 0 ((g j).1.symm ω)) = reduceBasisCoords b N₀ (liftModularBasisVector b (TowerResidueCopies.top G j ω))
-      rw [TowerResidueCopies.large_zero_eq_lift_lam_add_top G, hsum]
-      rfl
-    refine hbound.trans (add_le_add ?_ ?_)
-    · refine (uniformEventProb_exists_le_sum _ _).trans ?_
-      calc ∑ k ∈ range G.n, uniformEventProb (fun ω ↦ liftModularBasisVector b (translateModularCoords b (G.X k ω) (G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω))) ≠
-            liftModularBasisVector b (G.X k ω) + G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω))
-          ≤ ∑ _k ∈ range G.n, 1 / (G.u : ℝ) :=
-            sum_le_sum fun k hk ↦ TowerResidueCopies.prob_suffix_shift_wrap_le G hj (mem_range.1 hk)
-        _ = (G.n : ℝ) / G.u := by rw [sum_const, card_range, nsmul_eq_mul]
-                                  ring
-    · refine hJointInputFactorization.trans ?_
-      have hM : (0 : ℝ) < (G.M 0 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne (G.M 0))
-      have hd := G.law.card_le
-      have hB := Nat.floor_le hLogErrorTermLe
-      have hChosenWitnessMem : (Fintype.card D : ℝ) * B ≤ c ^ 2 * A * N₀ := by
-        nlinarith
-      calc τ = G.N * ((Fintype.card D : ℝ) * B) / G.M 0 := by ring
-        _ ≤ G.N * (c ^ 2 * A * N₀) / G.M 0 := by gcongr
-        _ = G.N * c ^ 2 * A * N₀ / G.M 0 := by ring
+      have he := not_not.mp (h j (mem_univ _))
+      exact (congrArg (reduceBasisCoords b N₀) he).trans (by rw [reduce_basis_coords_add, (hrep _).2.1]; rfl)
+    · refine (sum_le_card_nsmul _ _ (Fintype.card D * B / G.M 0 : ℝ) ?_).trans (by simp [τ, nsmul_eq_mul])
+      exact fun j _ ↦ prob_lift_translate_ne_add_le b (hu j)
+        (DigitProbability.indep_of_right_factor (DigitProbability.indep_const_of_local (hu j).1)
+          fun _ _ _ ↦ rfl) (fun _ ↦ Nat.le_floor (hrep _).2.2)
+  obtain ⟨E, hE, -, he⟩ := DigitProbability.exists_fresh_conditional_sampler (τ := τ)
+    (DigitProbability.local_const_variable ()) (hl.comp κ) (by
+      intro S
+      obtain ⟨U, hU, hi⟩ := exists_uniform_indep_of_local (Fin G.N → modularBasisCoordinates D N₀) (hl.comp κ)
+      have hu := (hi.shearTransform hU Equiv.addLeft).1
+      erw [← DigitProbability.eventProb_eq_uniform_slice_average hu
+        (DigitProbability.indep_const_of_local hu.1) (fun _ i ↦ ((), i) ∈ S),
+        DigitProbability.eventProb_eq_uniform_slice_average hU hi (fun z i ↦ ((), z + i) ∈ S)]
+      rw [← Fintype.expect_const (ι := Fin G.N → modularBasisCoordinates D N₀) τ, ← expect_add_distrib]
+      apply le_expect univ_nonempty
+      intro i _
+      refine (TowerResidueCopies.prob_top_mem_invariant_ideal_shift G
+        (fun j ↦ (hrep (i j)).1) {a | ((), κ a) ∈ S}).le.trans ?_
+      exact (DigitProbability.eventProb_le_add_disagreement (fun ω ↦ κ (T ω + t i))
+        (fun ω ↦ κ (T ω) + i) (fun i ↦ ((), i) ∈ S)).trans (add_le_add le_rfl (hb i)))
+  refine ⟨g, fun j ω ↦ if h : j < G.N then E ω ⟨j, h⟩ else 0, hg, ?_, ?_⟩
+  · simpa
+  intro j hj
+  let x k ω := G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω)
+  have hw := uniformEventProb_exists_le_sum (range G.n) fun k ω ↦
+    liftModularBasisVector b (translateModularCoords b (G.X k ω) (x k ω)) ≠
+      liftModularBasisVector b (G.X k ω) + x k ω
+  refine DigitFiltrationStabilizerProjection.eventProb_le_add_of_covered (hw.trans ?_) (he.trans ?_) ?_
+  · refine (sum_le_card_nsmul _ _ (1 / (G.u : ℝ)) fun k hk ↦
+      TowerResidueCopies.prob_suffix_shift_wrap_le G hj (mem_range.1 hk)).trans ?_
+    simp [nsmul_eq_mul, div_eq_mul_inv]
+  · have hc := G.law.one_le
+    have hd := G.law.card_le
+    have hB : (B : ℝ) ≤ c * A * N₀ := Nat.floor_le (by positivity)
+    unfold τ
+    rw [← mul_div_assoc]
+    have : (Fintype.card D : ℝ) * B ≤ c ^ 2 * A * N₀ := by nlinarith
+    simp only [mul_assoc] at this ⊢
+    gcongr
+  · intro ω hW hC
+    push Not at hW hC
+    simp only [dif_pos hj, hC, not_ne_iff]
+    have hX : ∀ k ∈ range G.n, (G.s : 𝓞 L) ^ k * liftModularBasisVector b (G.X k ((g j).1.symm ω)) =
+        (G.s : 𝓞 L) ^ k * liftModularBasisVector b (G.X k ω) + (G.s : 𝓞 L) ^ k * G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω) := by
+      intro k hk
+      have h := congrFun ((hg j hj).1 k (mem_range.1 hk)) ω
+      grind
+    have hz : G.Z ((g j).1.symm ω) = G.zCopies j ω := congrFun (hg j hj).2 ω
+    change reduceBasisCoords b N₀ (G.has_nontrivial_field_element 0 ((g j).1.symm ω)) = _
+    rw [TowerResidueCopies.large_zero_eq_lift_lam_add_top G, hz]
+    simp only [TowerResidueCopies.lam, sum_congr rfl hX, sum_add_distrib, ← sum_mul]
+    rfl
 
 end PrimePowerResidueTower
 end ShuktaAnalysis.Field
@@ -301,23 +202,6 @@ noncomputable section
 
 namespace ShuktaAnalysis.Field.PrimePowerResidueTower.SingleCopyProjection
 open Shukta Shukta.DigitFiltrations
-
-theorem joint_uniform_swap {Γ₁ Γ₂ targetXCoord targetYp} [Fintype Γ₁] [Fintype Γ₂] [Fintype targetXCoord] [Fintype targetYp]
-    [AddCommGroup Γ₁] [AddCommGroup Γ₂] [AddCommGroup targetXCoord] [AddCommGroup targetYp] {N : ℕ}
-    (A : DigitSampleSpace → Γ₁) (B : DigitSampleSpace → Γ₂) (C : DigitSampleSpace → targetXCoord) (rCopies : ℕ → DigitSampleSpace → targetXCoord) (zCopies : ℕ → DigitSampleSpace → targetYp)
-    (h : IsLocallyUniform fun ω ↦ (A ω, B ω, C ω, fun i : Fin N ↦ (rCopies i ω, zCopies i ω))) j (hj : j < N) :
-    IsLocallyUniform fun ω ↦ (A ω, B ω, rCopies j ω, fun i : Fin 0 ↦ (rCopies i ω, zCopies i ω)) := by
-  let f := AddMonoidHom.mk' (fun x : Γ₁ × Γ₂ × targetXCoord × (Fin N → targetXCoord × targetYp) ↦
-      ((x.1, x.2.1, (x.2.2.2 ⟨j, hj⟩).1, fun i : Fin 0 ↦ i.elim0) : Γ₁ × Γ₂ × targetXCoord × (Fin 0 → targetXCoord × targetYp)))
-    (fun x y ↦ Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (funext fun i ↦ i.elim0))))
-  have h2 := h.comp (equal_fiber_sizes_of_surjective_add_hom f (by
-    intro y
-    refine ⟨(y.1, y.2.1, 0, Function.update 0 ⟨j, hj⟩ (y.2.2.1, 0)), ?_⟩
-    refine Prod.ext rfl (Prod.ext rfl (Prod.ext ?_ (Subsingleton.elim _ _)))
-    aesop))
-  convert h2 using 1
-  funext ω
-  exact Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (Subsingleton.elim _ _)))
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower.SingleCopyProjection
 
@@ -330,7 +214,14 @@ variable {L : Type} [Field L] [NumberField L] {D : Type} [Fintype D] [DecidableE
 /-- The tower inputs, terminal Z and one selected R copy are jointly uniform with the empty replication family. -/
 theorem uniform_inputs_Z_selected_R_copy j (hj : j < G.N) :
     IsLocallyUniform fun ω ↦ ((fun k : Fin G.n ↦ G.X k ω), G.Z ω, G.rCopies j ω, fun i : Fin 0 ↦ (G.rCopies i ω, G.zCopies i ω)) :=
-  SingleCopyProjection.joint_uniform_swap _ G.Z G.R G.rCopies G.zCopies G.unitIntervalMeasure j hj
+  by
+    let f := AddMonoidHom.mk' (fun x : TowerCoordinateSplit.SplitInputProjections.TowerInputTuple G ↦
+      (x.1, x.2.1, (x.2.2.2 ⟨j, hj⟩).1, fun i : Fin 0 ↦ (G.rCopies i default, G.zCopies i default)))
+      (fun _ _ ↦ by simp [Prod.ext_iff]; exact Subsingleton.elim _ _)
+    convert G.unitIntervalMeasure.comp (equal_fiber_sizes_of_surjective_add_hom f fun y ↦
+      ⟨(y.1, y.2.1, 0, fun _ ↦ (y.2.2.1, 0)), by simp [f, Prod.ext_iff]; exact Subsingleton.elim _ _⟩) using 1
+    funext ω
+    simp [f, Prod.ext_iff]; exact Subsingleton.elim _ _
 
 /-- The residue tower obtained by using a selected R copy as the terminal R sample and removing further replicas. -/
 def selectRCopy (j : ℕ) (hj : j < G.N) : PrimePowerResidueTower b c where
@@ -371,31 +262,25 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 theorem IsAdmissiblePartitionPair.selectRCopy {w : ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShuktaAnalyticData L} {G : PrimePowerResidueTower (w.binaryFormBasisPolynomial 1) w.fieldConstant} {c : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral}
     {p₀ : LiftedFiltration L} {τ₀ τ₁ : L ≃ₐ[ℚ] L} {G₀ e₀ ε₀ : ℝ} (h : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) j hj :
     (G.selectRCopy j hj).IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀ :=
-  ⟨h.scale_capacity_bound, h.place_prime_eq_tower_prime, h.twisted_pi_reduces_to_zero, h.base_prime_le_T, h.tower_height_le_depth_succ, h.card_le, h.tower_factor_lower_bound, h.tower_carry_error_le_tau, h.prime_power_error_le_tau_eighth, h.r_modulus_lower_bound, h.size_le, h.lift_error_pos,
-    h.share, h.total_lift_error_le_scale, h.one_le_lift_capacity, h.log_lift_ratio_le_T, h.lift_capacity_le_scale, h.two_stage_error_le_scale, h.two_stage_capacity_le_scale⟩
+  by cases h; constructor <;> assumption
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower
 namespace ShuktaAnalysis.Field.FanoErrorBounds
-
-open Real in
-theorem binEntropy_le_three_mul_sqrt {x} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : binEntropy x ≤ 3 * √x := by
-  rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  simp [negMulLog_def]
-  have ha := mul_log_inv_le_two_sqrt h0
-  have hb := one_sub_mul_log_inv_le_self (x := x) (by linarith)
-  rw [log_inv] at ha hb
-  nlinarith [mul_self_sqrt h0, sqrt_nonneg x]
 
 /-- A fourth power probability bound and a quadratic entropy contribution bound control the Fano error by twice the target parameter. -/
 theorem fano_bound_le_two_mul_of_pow_four {x T u} (h0 : 0 ≤ x) (hu : 0 ≤ u) (h12 : x ≤ 1 / 2) (hx : x ≤ u ^ 4)
     (hTopTimeX : x * T ≤ u ^ 2) : fanoBound x T ≤ 2 * u := by
   unfold fanoBound
-  have hb := binEntropy_le_three_mul_sqrt h0 h12
-  have hsx : √x ≤ u ^ 2 := by
-    rw [show u ^ 2 = √((u ^ 2) ^ 2) from (Real.sqrt_sq (by positivity)).symm]
-    bound
-  rw [show 2 * u = √((2 * u) ^ 2) from (Real.sqrt_sq (by positivity)).symm]
-  bound
+  have hb : Real.binEntropy x ≤ 3 * √x := by
+    rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+    simp [Real.negMulLog_def]
+    have ha := mul_log_inv_le_two_sqrt h0
+    have hb := one_sub_mul_log_inv_le_self (x := x) (by linarith)
+    rw [Real.log_inv] at ha hb
+    nlinarith [Real.mul_self_sqrt h0, Real.sqrt_nonneg x]
+  apply (Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩)
+  have hs := Real.sqrt_le_iff.mpr ⟨sq_nonneg u, show x ≤ (u ^ 2) ^ 2 by linarith⟩
+  linarith
 
 end ShuktaAnalysis.Field.FanoErrorBounds
 
@@ -408,13 +293,14 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 theorem IsAdmissiblePartitionPair.antitone_in_capacity_exponent {w : ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShuktaAnalyticData L} {G : PrimePowerResidueTower (w.binaryFormBasisPolynomial 1) w.fieldConstant} {c c' : ℕ} (hcc : c ≤ c') {sc : DigitApproximationScales}
     {g : IsScaledIntegral} {p₀ : LiftedFiltration L} {τ₀ τ₁ : L ≃ₐ[ℚ] L} {G₀ e₀ ε₀ : ℝ} (h : G.IsAdmissiblePartitionPair w c' sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) :
     G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀ := by
-  have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := by linarith [sc.hundred_le_scale]
-  have hOneLeScale := le_trans (one_le_pow₀ hSummationOrLowerBound) h.scale_capacity_bound.1.2.2.2.1
-  have hBetaMulScaleGeOne : 1 ≤ g.β * sc.T := by nlinarith
+  have ht : 1 ≤ sc.T := by linarith [sc.hundred_le_scale]
+  have hb := (one_le_pow₀ ht).trans h.scale_capacity_bound.1.2.2.2.1
+  have hp : 1 ≤ g.β * sc.T := by nlinarith
   exact { h with
-    scale_capacity_bound := ⟨HasAccurateScaledWindow.mono hcc h.scale_capacity_bound.1, ShuktaAnalyticData.HasScaledFieldWindow.prime_window_of_exponent_le w h.scale_capacity_bound.2 hSummationOrLowerBound hcc⟩
-    tower_factor_lower_bound := le_trans (pow_le_pow_right₀ hSummationOrLowerBound hcc) h.tower_factor_lower_bound
-    r_modulus_lower_bound := le_trans (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hBetaMulScaleGeOne hcc) (pow_nonneg sc.parameter_nonneg _)) h.r_modulus_lower_bound }
+    scale_capacity_bound := ⟨HasAccurateScaledWindow.mono hcc h.scale_capacity_bound.1,
+      ShuktaAnalyticData.HasScaledFieldWindow.prime_window_of_exponent_le w h.scale_capacity_bound.2 ht hcc⟩
+    tower_factor_lower_bound := (pow_le_pow_right₀ ht hcc).trans h.tower_factor_lower_bound
+    r_modulus_lower_bound := le_trans (by have := sc.parameter_nonneg; gcongr) h.r_modulus_lower_bound }
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower
 end
@@ -434,123 +320,67 @@ theorem pairing_le_inv_two_T_of_aggregate {T T' N β α κ n m F X D comparisonD
       (√(N * T) + 10 * N * (T ^ 3)⁻¹) * D +
         10 ^ 6 * c * N ^ 2 * (T + 1) / (T ^ 3)⁻¹ * log (100 * N * (T + 1) / ((T ^ 3)⁻¹) ^ 2)) :
     α ≤ 1 / (2 * T) := by
-  have hTargetNonzero : 0 < T := by linarith
-  have hSummationOrLowerBound : 1 ≤ T := by linarith
-  have hScalarNeZero := lt_of_lt_of_le (by positivity) hN1
-  have hStrictNondegeneracy := lt_of_lt_of_le (by positivity) hβ
-  set v := β / T
-  set L := log (100 * N * (T + 1) / ((T ^ 3)⁻¹) ^ 2)
-  have hv : 0 ≤ v := by positivity
-  have hm0 := le_trans hCardNatPos hnm
-  have hScaleComparisonBound : √T ≤ T / 10 := by
-    have hAuxiliaryNumericBound : (10 : ℝ) ≤ √T := by
-      rw [show (10 : ℝ) = √((10 : ℝ) ^ 2) by rw [sqrt_sq (by norm_num)]]
-      exact sqrt_le_sqrt (by linarith)
-    have h := mul_self_sqrt hTargetNonzero.le
-    nlinarith
-  have hSqrtOrPowerScaleRelation : √T' = T ^ 10 := by
-    rw [hT', show T ^ 20 = (T ^ 10) ^ 2 by ring, sqrt_sq (by positivity)]
+  have ht : 0 < T := by linarith
+  have h1 : 1 ≤ T := by linarith
+  have hn : 0 < N := lt_of_lt_of_le (by positivity) hN1
+  have hb : 0 < β := lt_of_lt_of_le (by positivity) hβ
+  have hm := hCardNatPos.trans hnm
+  have hs : √T ≤ T / 10 := by
+    rw [sqrt_le_iff]
+    constructor <;> nlinarith
   have hsN : √(N * T) ≤ N * (T ^ 3)⁻¹ := by
-    have hTPowSevenLeN : T ^ 7 ≤ N := le_trans (pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)) hN1
-    exact (sqrt_le_sqrt (by
-      rw [show (N * (T ^ 3)⁻¹) ^ 2 = N ^ 2 / T ^ 6 by field_simp
-                                                      try ring, le_div_iff₀ (by positivity)]
-      calc N * T * T ^ 6 = N * T ^ 7 := by ring
-        _ ≤ N * N := mul_le_mul_of_nonneg_left hTPowSevenLeN hScalarNeZero.le
-        _ = N ^ 2 := by ring)).trans_eq (sqrt_sq (by positivity))
-  have hTotalBudgetLeLS : X ≤ T ^ 2 / 120 := by
-    calc X ≤ m * (2 * √T) := hX
-      _ ≤ m * (T / 5) := mul_le_mul_of_nonneg_left (by linarith) hm0
-      _ ≤ (T / 24) * (T / 5) := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      _ = T ^ 2 / 120 := by ring
-  have hCoarseFactorUpper := le_trans hD (mul_le_mul_of_nonneg_left hTotalBudgetLeLS hStrictNondegeneracy.le)
-  have hAD : (√(N * T) + 10 * N * (T ^ 3)⁻¹) * D ≤ (11 / 120) * N * v := by
-    calc (√(N * T) + 10 * N * (T ^ 3)⁻¹) * D ≤ (11 * N * (T ^ 3)⁻¹) * (β * (T ^ 2 / 120)) :=
-          by bound
-      _ = (11 / 120) * N * v := by dsimp [v]; field_simp <;> ring
-  have hLogArgumentLeTPow17 : 100 * N * (T + 1) / ((T ^ 3)⁻¹) ^ 2 ≤ T ^ 17 := by
-    have hTermwiseComparison : (400 : ℝ) ≤ T ^ 2 := by nlinarith
-    calc 100 * N * (T + 1) / ((T ^ 3)⁻¹) ^ 2 = 100 * N * (T + 1) * T ^ 6 := by field_simp
-                                                                               try ring
-      _ ≤ 100 * (2 * T ^ 8) * (2 * T) * T ^ 6 := by gcongr <;> linarith
-      _ = 400 * T ^ 15 := by ring
-      _ ≤ T ^ 2 * T ^ 15 := by gcongr
-      _ = T ^ 17 := by ring
-  have hLogScaleLeTime : log T ≤ 2 * √T := by
-    have h := log_le_sub_one_of_pos (sqrt_pos.mpr hTargetNonzero)
-    rw [log_sqrt hTargetNonzero.le] at h
+    refine sqrt_le_iff.mpr ⟨by positivity, ?_⟩
+    field_simp
+    exact (pow_le_pow_right₀ h1 (by decide)).trans hN1
+  have hx : X ≤ T ^ 2 / 120 := by
+    nlinarith [mul_le_mul_of_nonneg_left hs hm]
+  have hd : (√(N * T) + 10 * N * (T ^ 3)⁻¹) * D ≤ 11 / 120 * N * (β / T) := by
+    calc _ ≤ (11 * N * (T ^ 3)⁻¹) * (β * (T ^ 2 / 120)) :=
+          mul_le_mul (by linarith) (hD.trans (by gcongr)) hD0 (by positivity)
+      _ = _ := by field_simp <;> ring
+  set L := log (100 * N * (T + 1) / ((T ^ 3)⁻¹) ^ 2)
+  have hl : L ≤ 4 * T := by
+    have h := log_le_sub_one_of_pos (sqrt_pos.mpr ht)
+    rw [log_sqrt ht.le] at h
+    refine (log_le_log (by positivity) (y := T ^ 17) ?_).trans ?_
+    · rw [inv_pow, div_inv_eq_mul]
+      calc _ ≤ 100 * (2 * T ^ 8) * (2 * T) * (T ^ 3) ^ 2 := by gcongr; linarith
+        _ = 400 * T ^ 15 := by ring
+        _ ≤ _ := GaloisShuktaAnalysis.ScalePowerBounds.const_mul_pow_le_of_gap_bound hT (by decide) (by norm_num)
+    · rw [log_pow]
+      norm_num
+      linarith
+  have he : 10 ^ 6 * c * N ^ 2 * (T + 1) / (T ^ 3)⁻¹ * L ≤ 1 / 6 * N * (β / T) := by
+    have h : 96000000 * T ^ 16 ≤ β :=
+      (GaloisShuktaAnalysis.ScalePowerBounds.const_mul_pow_le_of_gap_bound hT (by decide) (by norm_num)).trans hβ
+    rw [div_inv_eq_mul, sq N]
+    refine (mul_le_mul_of_nonneg_left hl (by positivity)).trans ?_
+    calc _ ≤ 10 ^ 6 * T ^ 2 * (N * (2 * T ^ 8)) * (2 * T) * T ^ 3 * (4 * T) := by gcongr; linarith
+      _ = 1 / 6 * N * (96000000 * T ^ 16 / T) := by field_simp <;> ring
+      _ ≤ _ := by gcongr
+  have hk : β * (m * κ) ≤ β / T / 16 := by
+    field_simp
     linarith
-  have log_node_abs_le_sq : L ≤ (17 / 5) * T := by
-    calc L ≤ log (T ^ 17) := log_le_log (by positivity) hLogArgumentLeTPow17
-      _ = 17 * log T := by rw [log_pow]
-                           norm_num
-      _ ≤ (17 / 5) * T := by linarith
-  have hLogArgumentGeOne : 0 ≤ L := by
-    apply log_nonneg
-    rw [le_div_iff₀ (by positivity)]
-    have h1 : ((T ^ 3)⁻¹) ^ 2 ≤ 1 := by
-      bound
-    have hOneLeParamN := le_trans (one_le_pow₀ hSummationOrLowerBound) hN1
-    bound
-  have hE : 10 ^ 6 * c * N ^ 2 * (T + 1) / (T ^ 3)⁻¹ * L ≤
-      (1 / 6) * N * v := by
-    rw [div_inv_eq_mul]
-    have hPolynomialOverheadBound : (100000000 : ℝ) ≤ T ^ 4 := by
-      calc (100000000 : ℝ) = 100 ^ 4 := by norm_num
-        _ ≤ T ^ 4 := by gcongr
-    have hβ' : 816 * 10 ^ 5 * T ^ 16 ≤ β := by
-      calc 816 * 10 ^ 5 * T ^ 16 ≤ T ^ 4 * T ^ 16 := by gcongr
-                                                        linarith
-        _ = T ^ 20 := by ring
-        _ ≤ β := hβ
-    calc 10 ^ 6 * c * N ^ 2 * (T + 1) * T ^ 3 * L
-        ≤ 10 ^ 6 * T ^ 2 * N ^ 2 * (2 * T) * T ^ 3 * ((17 / 5) * T) :=
-          mul_le_mul (by
-      gcongr
-      linarith) log_node_abs_le_sq hLogArgumentGeOne (by positivity)
-      _ = (68 * 10 ^ 5) * N * (N * T ^ 7) := by ring
-      _ ≤ (68 * 10 ^ 5) * N * (2 * T ^ 8 * T ^ 7) := by gcongr
-      _ = N * ((136 * 10 ^ 5) * T ^ 15) := by ring
-      _ ≤ N * ((1 / 6) * v) := mul_le_mul_of_nonneg_left (by
-      rw [show (1 / 6) * v = β / (6 * T) by dsimp [v]; field_simp, le_div_iff₀ (by positivity)]
-      linarith) hScalarNeZero.le
-      _ = (1 / 6) * N * v := by ring
-  have hSourceIndexRelation : β * (m * κ) ≤ (1 / 16) * v := by
-    calc β * (m * κ) ≤ β * (1 / (16 * T)) := mul_le_mul_of_nonneg_left (by
-      rw [le_div_iff₀ (by positivity)]
-      linarith) hStrictNondegeneracy.le
-      _ = (1 / 16) * v := by dsimp [v]; field_simp
-  have hDistanceTermLeSixteenth : √T' * (comparisonDistanceBound + shiftDistanceBound) ≤ (1 / 16) * v := by
-    have hT'₀ : 0 < T' := by rw [hT']; positivity
-    have h20 : (20 : ℝ) ≤ T' := by
-      rw [hT']
-      exact (show 20 ≤ T by linarith).trans (le_self_pow₀ hSummationOrLowerBound (by decide))
-    have he : 20 * e' ≤ 1 / T' := calc
-      _ ≤ 20 * (T' ^ 2)⁻¹ := by gcongr
-      _ ≤ T' * (T' ^ 2)⁻¹ := by gcongr
-      _ = _ := by field_simp
-    have hdist : comparisonDistanceBound + shiftDistanceBound ≤ (4 * n + 1) * β / T' := by
-      linear_combination (norm := (field_simp <;> ring_nf <;> norm_num)) hComparisonDistanceLe + hNonzeroLatticeNormLower +
-        (β + n * β) * he
-    rw [hSqrtOrPowerScaleRelation]
-    calc _ ≤ T ^ 10 * ((4 * n + 1) * β / T') := by gcongr
-      _ ≤ T ^ 10 * ((T / 5) * β / T') := by gcongr; linarith
-      _ = v / (5 * T ^ 8) := by rw [hT']; dsimp [v]; field_simp
-      _ ≤ v / 16 := by
-        have h := (hT).trans (le_self_pow₀ hSummationOrLowerBound (by decide : (8 : ℕ) ≠ 0))
-        exact div_le_div_of_nonneg_left hv (by norm_num) (by linarith)
-      _ = _ := by ring
-  have hFanoTermLeTwentieth : 2 * F * β * X ≤ (1 / 20) * v := by
-    calc 2 * F * β * X ≤ 2 * (3 * (T ^ 3)⁻¹) * β * (T ^ 2 / 120) := by gcongr
-      _ = (1 / 20) * v := by dsimp [v]; field_simp <;> ring
-  have hα : β * α ≤ v / 2 := by
-    apply le_of_mul_le_mul_left ?_ hScalarNeZero
-    have h := mul_nonneg hScalarNeZero.le hv
-    linear_combination hNormEstimate + hAD + hE +
-      N * (hSourceIndexRelation + hDistanceTermLeSixteenth + hFanoTermLeTwentieth) + (1 / 15 : ℝ) * h
-  apply le_of_mul_le_mul_left ?_ hStrictNondegeneracy
-  calc β * α ≤ v / 2 := hα
-    _ = β * (1 / (2 * T)) := by dsimp [v]; field_simp
+  have hc' : √T' * (comparisonDistanceBound + shiftDistanceBound) ≤ β / T / 16 := by
+    have ht' : 20 ≤ T' := by rw [hT']; linarith [le_self_pow₀ h1 (by decide : (20 : ℕ) ≠ 0)]
+    have : 0 < T' := by linarith
+    have he' : 20 * e' ≤ 1 / T' := by
+      calc _ ≤ 20 * (T' ^ 2)⁻¹ := by gcongr
+        _ ≤ T' * (T' ^ 2)⁻¹ := by gcongr
+        _ = _ := by field_simp
+    have h : comparisonDistanceBound + shiftDistanceBound ≤ (4 * n + 1) * β / T' := by
+      linear_combination hComparisonDistanceLe + hNonzeroLatticeNormLower + (β + n * β) * he'
+    subst T'
+    rw [show T ^ 20 = (T ^ 10) ^ 2 by ring, sqrt_sq (by positivity)]
+    refine (mul_le_mul_of_nonneg_left h (by positivity)).trans ?_
+    field_simp
+    nlinarith [le_self_pow₀ h1 (by decide : (8 : ℕ) ≠ 0)]
+  have hf : 2 * F * β * X ≤ β / T / 20 := by
+    calc _ ≤ 2 * (3 * (T ^ 3)⁻¹) * β * (T ^ 2 / 120) := by gcongr
+      _ = _ := by field_simp <;> ring
+  apply le_of_mul_le_mul_left _ hb
+  apply le_of_mul_le_mul_left _ hn
+  linear_combination hNormEstimate + hd + he + N * (hk + hc' + hf) + 1 / 15 * mul_nonneg hn.le (div_nonneg hb.le ht.le)
 
 end ShuktaAnalysis.Field.TowerPairingArithmetic
 end
@@ -578,18 +408,10 @@ theorem exists_uniform_indep_of_local (q₀ : Nat.Primes) (e n N B₀ R' : ℕ) 
   obtain ⟨E, hE, hi⟩ := Shukta.DigitFiltrations.exists_uniform_indep_of_local
     (((k : Fin n) → modularBasisCoordinates D ((q₀ : ℕ) ^ (e + 2 * e * (n - k - 1)) * B₀)) × modularBasisCoordinates D B₀ ×
       modularBasisCoordinates D ((q₀ : ℕ) ^ (2 * e * n) * R') × (Fin N → modularBasisCoordinates D ((q₀ : ℕ) ^ (2 * e * n) * R') × modularBasisCoordinates D B₀)) hLiftedUnitInputDef
-  let G : PrimePowerResidueTower b c :=
-    { q₀ := q₀, e := e, n := n, N := N, B₀ := B₀, R' := R', π := π, piHouseBound := piHouseBound, law := law,
-      one_le_tower_exponent := he, one_le_pi_house_bound := hPiHouseBoundNonneg, pi_house_le_bound := hπ, le_u := hu, scaled_r_modulus_le_base := hB, prime_power_dvd_base := hdvd,
-      X := fun k ω ↦ if h : k < n then (E ω).1 ⟨k, h⟩ else 0
-      Z := fun ω ↦ (E ω).2.1
-      R := fun ω ↦ (E ω).2.2.1
-      rCopies := fun j ω ↦ if h : j < N then ((E ω).2.2.2 ⟨j, h⟩).1 else 0
-      zCopies := fun j ω ↦ if h : j < N then ((E ω).2.2.2 ⟨j, h⟩).2 else 0
-      unitIntervalMeasure := by
-        simp_all }
-  refine ⟨G, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  aesop
+  refine ⟨⟨q₀, e, n, N, B₀, R', π, piHouseBound, law, he, hPiHouseBoundNonneg, hπ, hu, hB, hdvd,
+    (fun k ω ↦ if h : k < n then (E ω).1 ⟨k, h⟩ else 0), (fun ω ↦ (E ω).2.1), (fun ω ↦ (E ω).2.2.1),
+    (fun j ω ↦ if h : j < N then ((E ω).2.2.2 ⟨j, h⟩).1 else 0),
+    (fun j ω ↦ if h : j < N then ((E ω).2.2.2 ⟨j, h⟩).2 else 0), ?_⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩ <;> simp_all
 
 end PrimePowerResidueTower
 end ShuktaAnalysis.Field
@@ -597,67 +419,11 @@ namespace ShuktaAnalysis.Field.PrimePowerResidueTower.UniformizerSelection
 
 variable {L : Type} [Field L] [NumberField L]
 
-open Ideal in
-/-- Chooses an element of valuation one at the selected prime that avoids every other prime above the same rational prime. -/
-theorem exists_uniformizer_avoiding_others (q₀ : Nat.Primes) 𝔮 (hPrimeIdealQ : 𝔮.IsPrime) (hq : ((q₀ : ℕ) : 𝓞 L) ∈ 𝔮) :
-    ∃ π : 𝓞 L, π ∈ 𝔮 ∧ π ∉ 𝔮 ^ 2 ∧
-      ∀ 𝔯 : Ideal (𝓞 L), 𝔯.IsPrime → ((q₀ : ℕ) : 𝓞 L) ∈ 𝔯 → 𝔯 ≠ 𝔮 → π ∉ 𝔯 := by
-  classical
-  have hScalarSignOrAnnihilation : ((q₀ : ℕ) : 𝓞 L) ≠ 0 := Nat.cast_ne_zero.2 q₀.2.ne_zero
-  have hmem : ∀ 𝔯 : Ideal (𝓞 L), 𝔯.IsPrime → ((q₀ : ℕ) : 𝓞 L) ∈ 𝔯 →
-      𝔯 ∈ (UniqueFactorizationMonoid.normalizedFactors (span {((q₀ : ℕ) : 𝓞 L)})).toFinset := by
-    intro 𝔯 hPrimeFactorIdeal hr
-    exact Multiset.mem_toFinset.2
-      ((mem_normalizedFactors_iff (by
-    simp_all)).2 ⟨hPrimeFactorIdeal, (span_singleton_le_iff_mem _).2 hr⟩)
-  obtain ⟨π₀, hπ₀, hPiZeroNotMemSquare⟩ := SetLike.exists_of_lt (pow_lt_self 𝔮 (by
-    aesop) hPrimeIdealQ.ne_top 2 le_rfl)
-  obtain ⟨y, hy⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal
-    (s := (UniqueFactorizationMonoid.normalizedFactors (span {((q₀ : ℕ) : 𝓞 L)})).toFinset) id
-    (fun 𝔯 ↦ if 𝔯 = 𝔮 then 2 else 1)
-    (fun 𝔯 hPrimeFactorIdeal ↦ UniqueFactorizationMonoid.prime_of_normalized_factor 𝔯 (Multiset.mem_toFinset.1 hPrimeFactorIdeal))
-    (fun _ _ _ _ hij ↦ hij)
-    (fun 𝔯 ↦ if (𝔯 : Ideal (𝓞 L)) = 𝔮 then π₀ else 1)
-  have hChosenCongruentModSquare : y - π₀ ∈ 𝔮 ^ 2 := by grind
-  refine ⟨y, ?_, ?_, ?_⟩
-  · simpa using 𝔮.add_mem (pow_le_self two_ne_zero hChosenCongruentModSquare) hπ₀
-  · intro hy2
-    exact hPiZeroNotMemSquare (by simpa using (𝔮 ^ 2).sub_mem hy2 hChosenCongruentModSquare)
-  · intro 𝔯 hPrimeFactorIdeal hr hSideCondition hChosenMemOtherPrime
-    have h1 : y - 1 ∈ 𝔯 := by simpa [hSideCondition] using hy 𝔯 (hmem 𝔯 hPrimeFactorIdeal hr)
-    exact hPrimeFactorIdeal.ne_top ((eq_top_iff_one _).2 (by simpa using 𝔯.sub_mem hChosenMemOtherPrime h1))
-
 end ShuktaAnalysis.Field.PrimePowerResidueTower.UniformizerSelection
 namespace ShuktaAnalysis.Field.PrimePowerResidueTower
 
 namespace IdealPowerBounds
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDedekindDomain R]
-
-open Ideal in
-/-- Containment in a nonzero ideal follows from containment in every prime power containing that ideal. -/
-theorem ideal_le_of_le_prime_powers {I J} (hI : I ≠ ⊥)
-    (h : ∀ 𝔯 : Ideal R, 𝔯.IsPrime → 𝔯 ≠ ⊥ → ∀ m : ℕ, I ≤ 𝔯 ^ m → J ≤ 𝔯 ^ m) : J ≤ I := by
-  rw [← dvd_iff_le, UniqueFactorizationMonoid.dvd_iff_emultiplicity_le hI]
-  intro P hp
-  have hm := UniqueFactorizationMonoid.emultiplicity_eq_count_normalizedFactors hp.irreducible hI
-  rw [hm]
-  exact le_emultiplicity_of_pow_dvd (dvd_iff_le.2
-    (h P (isPrime_of_prime hp) hp.ne_zero _
-      (le_of_dvd (pow_dvd_of_le_emultiplicity hm.ge))))
-
-open Nat in
-/-- Bounds the order of a product by the sum of the upper bounds on the factor orders. -/
-theorem prod_not_mem_prime_pow_sum_add_one {ι : Type*} {𝔯 : Ideal R} (hp : Prime 𝔯) s (f : ι → R) (o : ι → ℕ)
-    (h : ∀ i ∈ s, f i ∉ 𝔯 ^ (o i + 1)) : ∏ i ∈ s, f i ∉ 𝔯 ^ (∑ i ∈ s, o i + 1) := by
-  simp only [← Ideal.dvd_span_singleton, pow_dvd_iff_le_emultiplicity, cast_add, cast_one,
-    not_le, ENat.lt_natCast_add_one_iff] at h ⊢
-  rw [← Ideal.prod_span_singleton, Finset.emultiplicity_prod hp, cast_sum]
-  exact Finset.sum_le_sum h
-
-theorem prod_ideals_le_pow_sum {ι} 𝔯 s (Q : ι → Ideal R) (o : ι → ℕ)
-    (h : ∀ i ∈ s, Q i ≤ 𝔯 ^ o i) : ∏ i ∈ s, Q i ≤ 𝔯 ^ (∑ i ∈ s, o i) := by
-  rw [← Finset.prod_pow_eq_pow_sum]
-  exact Finset.prod_le_prod h
 
 end IdealPowerBounds
 
@@ -677,79 +443,51 @@ theorem abs_norm_tower_span_le_prime_pow (q₀ : Nat.Primes) (e n : ℕ) (π : �
         (((q₀ : ℕ) : 𝓞 L) ^ (2 * e)) ^ k * ∏ j ∈ Ico k n, π j,
       (((q₀ : ℕ) : 𝓞 L) ^ (2 * e)) ^ n}) ≤ (q₀ : ℕ) ^ n := by
   classical
-  set s : 𝓞 L := ((q₀ : ℕ) : 𝓞 L) ^ (2 * e) with hs
-  set f : ℕ → 𝓞 L := fun k ↦ s ^ k * ∏ j ∈ Ico k n, π j with hf
-  set Q : ℕ → Ideal (𝓞 L) := fun j ↦ if j = 0 then initialPrimeIdeal else laterPrimeIdeal with hQ
-  have hmem : ∀ j < n, π j ∈ Q j ∧ π j ∉ Q j ^ 2 := by
-    grind
-  have hout : ∀ j < n, ∀ 𝔯 : Ideal (𝓞 L), 𝔯.IsPrime → ((q₀ : ℕ) : 𝓞 L) ∈ 𝔯 → 𝔯 ≠ Q j → π j ∉ 𝔯 := by
-    grind
-  have shift_scale_tendsto_atTop : Ideal.absNorm (∏ j ∈ range n, Q j) = (q₀ : ℕ) ^ n := by
-    rw [map_prod, prod_congr rfl (g := fun _ ↦ (q₀ : ℕ)) (fun j _ ↦ by
-      grind)]
-    simp
-  have hScalarSignOrAnnihilation : ((q₀ : ℕ) : 𝓞 L) ≠ 0 := Nat.cast_ne_zero.2 q₀.prop.ne_zero
-  have hStridePowerMemSpan : s ^ n ∈ Ideal.span {∑ k ∈ range n, f k, s ^ n} :=
-    Ideal.subset_span (by simp)
-  have hI : Ideal.span {∑ k ∈ range n, f k, s ^ n} ≠ ⊥ := by
-    simp_all
-  exact Nat.le_of_dvd (pow_pos q₀.prop.pos _) (by
-    rw [← shift_scale_tendsto_atTop]
-    exact map_dvd _ (Ideal.dvd_iff_le.2 (by
-    refine ideal_le_of_le_prime_powers hI fun 𝔯 hPrimeFactorIdeal hSideCondition m hm ↦ ?_
-    rcases Nat.eq_zero_or_pos m with rfl | hm0
-    · simp
-    have hp := Ideal.prime_of_isPrime hSideCondition hPrimeFactorIdeal
-    have hStridePowerMemPrime := Ideal.pow_le_self hm0.ne' (hm hStridePowerMemSpan)
-    have hqr := hPrimeFactorIdeal.mem_of_pow_mem _ (hPrimeFactorIdeal.mem_of_pow_mem _ hStridePowerMemPrime)
-    set o : ℕ → ℕ := fun j ↦ if 𝔯 = Q j then 1 else 0 with ho
-    have hSourceIndexRelation : ∀ j, o j ≤ 1 := fun j ↦ by by_cases h : 𝔯 = Q j <;> simp [o, h]
-    have horder j (hj : j < n) : π j ∈ 𝔯 ^ o j ∧ π j ∉ 𝔯 ^ (o j + 1) := by
-      by_cases h : 𝔯 = Q j
-      · simpa [o, h] using hmem j hj
-      · simpa [o, h] using hout j hj 𝔯 hPrimeFactorIdeal hqr h
-    have hIdealLeMaximalOrBound j : Q j ≤ 𝔯 ^ o j := by
-      by_cases h : 𝔯 = Q j <;> simp [o, h]
-    set V := ∑ j ∈ range n, o j with hV
-    have hPointwiseTermControl : ∀ k ∈ (range n).erase 0, f k ∈ 𝔯 ^ (V + 1) := by
-      intro k hk
-      have hCastLower := Nat.one_le_iff_ne_zero.2 (ne_of_mem_erase hk)
-      have hIndexBound := mem_range.1 (mem_of_mem_erase hk)
-      have hsk : s ^ k ∈ 𝔯 ^ (2 * e * k) := by
-        rw [hs, ← pow_mul]
-        exact Ideal.pow_mem_pow hqr _
-      have hP : ∏ j ∈ Ico k n, π j ∈ 𝔯 ^ (∑ j ∈ Ico k n, o j) :=
-        by
-          rw [← prod_pow_eq_pow_sum]
-          exact Ideal.prod_mem_prod fun j hj ↦ (horder j (mem_Ico.1 hj).2).1
-      have hsum : ∑ j ∈ range k, o j + ∑ j ∈ Ico k n, o j = V :=
-        sum_range_add_sum_Ico _ hIndexBound.le
-      have hk : ∑ j ∈ range k, o j ≤ k := by
-        calc ∑ j ∈ range k, o j ≤ ∑ _j ∈ range k, 1 := sum_le_sum fun j _ ↦ hSourceIndexRelation j
-          _ = k := by simp
-      have hRescaledTermFormula : k + 1 ≤ 2 * e * k := by
-        have := Nat.mul_le_mul_right k he
-        rw [one_mul] at this
-        nlinarith
-      refine Ideal.pow_le_pow_right (show V + 1 ≤ 2 * e * k + ∑ j ∈ Ico k n, o j by omega) ?_
-      rw [pow_add]
-      exact Ideal.mul_mem_mul hsk hP
-    have hExponentLeTotalOrder : m ≤ V := by
-      by_contra hlt
-      push_neg at hlt
-      have hbe : ∑ k ∈ range n, f k ∈ 𝔯 ^ (V + 1) := Ideal.pow_le_pow_right hlt (hm (Ideal.subset_span (by simp)))
-      have hFunctionalEquationData := Ideal.sum_mem _ hPointwiseTermControl
-      have h0 : f 0 ∈ 𝔯 ^ (V + 1) := by
-        have := Ideal.sub_mem _ hbe hFunctionalEquationData
-        rwa [← add_sum_erase _ f (mem_range.2 hn), add_sub_cancel_right] at this
-      apply prod_not_mem_prime_pow_sum_add_one hp (range n) π o (fun j hj ↦ (horder j (mem_range.1 hj)).2)
-      have hNonnegOrNonzero : f 0 = ∏ j ∈ range n, π j := by
-        rw [hf]
-        simp only [pow_zero, one_mul]
-        rw [range_eq_Ico]
-      rwa [hNonnegOrNonzero] at h0
-    calc ∏ j ∈ range n, Q j ≤ 𝔯 ^ V := prod_ideals_le_pow_sum _ _ _ _ fun j _ ↦ hIdealLeMaximalOrBound j
-      _ ≤ 𝔯 ^ m := Ideal.pow_le_pow_right hExponentLeTotalOrder)))
+  set s := ((q₀ : ℕ) : 𝓞 L) ^ (2 * e) with hS
+  let f k := s ^ k * ∏ j ∈ Ico k n, π j
+  let Q (j : ℕ) := if j = 0 then initialPrimeIdeal else laterPrimeIdeal
+  have hQ : Ideal.absNorm (∏ j ∈ range n, Q j) = (q₀ : ℕ) ^ n := by
+    simp [map_prod, Q, apply_ite Ideal.absNorm, h₀, h₁]
+  let I := Ideal.span {∑ k ∈ range n, f k, s ^ n}
+  have hs : s ^ n ∈ I := Ideal.subset_span (by simp)
+  have hI : I ≠ 0 := I.ne_bot_iff.2 ⟨_, hs, by simp [s, q₀.2.ne_zero]⟩
+  apply Nat.le_of_dvd (pow_pos q₀.2.pos _)
+  rw [← hQ]
+  refine map_dvd _ ((UniqueFactorizationMonoid.dvd_iff_emultiplicity_le hI).2 fun P hp ↦ ?_)
+  by_contra! h
+  have hP := Ideal.isPrime_of_prime hp
+  let o j := if P = Q j then 1 else 0
+  let V := ∑ j ∈ range n, o j
+  have hv : P ^ V ∣ ∏ j ∈ range n, Q j := by
+    rw [Ideal.dvd_iff_le, ← prod_pow_eq_pow_sum]
+    exact prod_le_prod fun j _ ↦ by by_cases e : P = Q j <;> simp [o, e]
+  have hi : I ≤ P ^ (V + 1) := Ideal.le_of_dvd <| pow_dvd_of_le_emultiplicity
+    (by rw [Nat.cast_add, Nat.cast_one, ENat.natCast_add_one_le_iff]; exact (le_emultiplicity_of_pow_dvd hv).trans_lt h)
+  have hq := hP.mem_of_pow_mem _ (hP.mem_of_pow_mem _ (Ideal.pow_le_self (Nat.succ_ne_zero _) (hi hs)))
+  have ho j (hj : j < n) : π j ∈ P ^ o j ∧ π j ∉ P ^ (o j + 1) := by
+    by_cases e : P = Q j <;> simp [o, e] <;> grind
+  have htail : ∀ k ∈ (range n).erase 0, f k ∈ P ^ (V + 1) := by
+    intro k hk
+    have hk0 := ne_of_mem_erase hk
+    have hsum : ∑ j ∈ range k, o j + ∑ j ∈ Ico k n, o j = V :=
+      sum_range_add_sum_Ico _ (mem_range.1 (mem_of_mem_erase hk)).le
+    have hle : ∑ j ∈ range k, o j ≤ k := by
+      simpa using sum_le_card_nsmul (range k) o 1 (fun j _ ↦ by grind)
+    have : k + 1 ≤ 2 * e * k := by nlinarith [Nat.pos_of_ne_zero hk0]
+    refine Ideal.pow_le_pow_right (show V + 1 ≤ 2 * e * k + ∑ j ∈ Ico k n, o j by omega) ?_
+    rw [pow_add, ← prod_pow_eq_pow_sum]
+    exact Ideal.mul_mem_mul (by rw [hS, ← pow_mul]; exact Ideal.pow_mem_pow hq _)
+      (Ideal.prod_mem_prod fun j hj ↦ (ho j (mem_Ico.1 hj).2).1)
+  have hm : ∑ k ∈ range n, f k ∈ P ^ (V + 1) := hi (Ideal.subset_span (by simp))
+  rw [← add_sum_erase _ f (mem_range.2 hn)] at hm
+  have h0 : ∏ j ∈ range n, π j ∈ P ^ (V + 1) := by
+    simpa only [f, pow_zero, one_mul, ← range_eq_Ico] using (Ideal.add_mem_iff_left _ (Ideal.sum_mem _ htail)).mp hm
+  have hnot j (hj : j ∈ range n) := (ho j (mem_range.1 hj)).2
+  simp only [← Ideal.dvd_span_singleton, pow_dvd_iff_le_emultiplicity, Nat.cast_add, Nat.cast_one,
+    not_le, ENat.lt_natCast_add_one_iff] at hnot h0
+  dsimp [V] at h0
+  rw [← Ideal.prod_span_singleton, Finset.emultiplicity_prod hp, ENat.natCast_add_one_le_iff, Nat.cast_sum] at h0
+  exact h0.not_ge (sum_le_sum hnot)
 
 /-- Chooses a uniformizer avoiding the other primes above the rational prime with house bounded by the squared basis constant and prime. -/
 theorem exists_uniformizer_house_le {b : Module.Basis D ℤ (𝓞 L)} {c : ℝ} (hb : HasIntegralBasisBounds b c) (q₀ : Nat.Primes)
@@ -758,21 +496,28 @@ theorem exists_uniformizer_house_le {b : Module.Basis D ℤ (𝓞 L)} {c : ℝ} 
       (∀ 𝔯 : Ideal (𝓞 L), 𝔯.IsPrime → ((q₀ : ℕ) : 𝓞 L) ∈ 𝔯 → 𝔯 ≠ 𝔮 → π ∉ 𝔯) ∧
       NumberField.house (π : L) ≤ c ^ 2 * ((q₀ : ℕ) : ℝ) ^ 2 := by
   classical
-  obtain ⟨x, hx, hsq, havoid⟩ := UniformizerSelection.exists_uniformizer_avoiding_others q₀ 𝔮 hPrimeIdealQ hq
-  set y := liftModularBasisVector b (reduceBasisCoords b ((q₀ : ℕ) ^ 2) x)
-  have hdiff (I : Ideal (𝓞 L)) (hI : (((q₀ : ℕ) : 𝓞 L) ^ 2) ∈ I) : x - y ∈ I :=
-    (Ideal.span_singleton_le_iff_mem I).2 (by simpa using hI)
+  have hn : ((q₀ : ℕ) : 𝓞 L) ≠ 0 := Nat.cast_ne_zero.2 q₀.2.ne_zero
+  obtain ⟨z, hz, hz'⟩ := SetLike.exists_of_lt (Ideal.pow_lt_self 𝔮 (by aesop) hPrimeIdealQ.ne_top 2 le_rfl)
+  obtain ⟨x, hx⟩ := IsDedekindDomain.exists_forall_sub_mem_ideal
+    (s := (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {((q₀ : ℕ) : 𝓞 L)})).toFinset)
+    id (fun _ ↦ 2)
+    (fun P h ↦ UniqueFactorizationMonoid.prime_of_normalized_factor P (Multiset.mem_toFinset.1 h))
+    (fun _ _ _ _ h ↦ h) (fun P ↦ if (P : Ideal (𝓞 L)) = 𝔮 then z else 1)
+  let y := liftModularBasisVector b (reduceBasisCoords b ((q₀ : ℕ) ^ 2) x)
+  have hy (P : Ideal (𝓞 L)) (hp : P.IsPrime) (hq : ((q₀ : ℕ) : 𝓞 L) ∈ P) :
+      y - (if P = 𝔮 then z else 1) ∈ P ^ 2 := by
+    have h : y - x ∈ P ^ 2 := (Ideal.span_singleton_le_iff_mem _).2
+      (by simpa using Ideal.pow_mem_pow hq 2)
       ((TowerResidueCopies.TowerTranslationShear.modular_repr_eq_iff_sub_eq_mul (b := b) _ _ _).1
-        (reduce_basis_coords_lift b _).symm)
-  have hdiff' (I : Ideal (𝓞 L)) (hI : ((q₀ : ℕ) : 𝓞 L) ∈ I) : x - y ∈ I :=
-    hdiff I (Ideal.pow_le_self two_ne_zero (Ideal.pow_mem_pow hI 2))
-  have he : x = y + (x - y) := by ring
-  refine ⟨y, ?_, ?_, ?_, (hb.house_le_sq_const_mul_max_coeff y).trans ?_⟩
-  · convert 𝔮.sub_mem hx (hdiff' 𝔮 hq) using 1 <;> ring
-  · intro h
-    exact hsq (by rw [he]; exact Ideal.add_mem _ h (hdiff _ (Ideal.pow_mem_pow hq 2)))
-  · intro I hI hqI hne hy
-    exact havoid I hI hqI hne (by rw [he]; exact Ideal.add_mem _ hy (hdiff' _ hqI))
+        (reduce_basis_coords_lift b _))
+    simpa using (P ^ 2).add_mem h (hx P (Multiset.mem_toFinset.2
+      ((Ideal.mem_normalizedFactors_iff (by simp [hn])).2 ⟨hp, (Ideal.span_singleton_le_iff_mem _).2 hq⟩)))
+  have h : y - z ∈ 𝔮 ^ 2 := by simpa using hy 𝔮 hPrimeIdealQ hq
+  refine ⟨y, (𝔮.sub_mem_iff_left hz).1 (Ideal.pow_le_self two_ne_zero h),
+    fun e ↦ hz' (((𝔮 ^ 2).sub_mem_iff_right e).1 h), ?_, (hb.house_le_sq_const_mul_max_coeff y).trans ?_⟩
+  · intro P hp hq hne e
+    apply hp.one_notMem
+    exact (P.sub_mem_iff_right e).1 (Ideal.pow_le_self two_ne_zero (by simpa [hne] using hy P hp hq))
   · exact mul_le_mul_of_nonneg_left (by exact_mod_cast (basis_max_coeff_lift_lt_modulus b _).le) (sq_nonneg c)
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower
@@ -789,79 +534,52 @@ theorem exists_tower_moduli_near_target (q₀ : Nat.Primes) {R} {T X W V d β} {
       V * (((q₀ : ℕ) ^ (2 * e * R) * R' : ℕ) : ℝ) ≤ (B₀ : ℝ) ∧
       (q₀ : ℕ) ^ (2 * e * R) * B₀ ≤ M ∧
       4 * d * β * ((M : ℝ) - (((q₀ : ℕ) ^ (2 * e * R) * B₀ : ℕ) : ℝ)) ≤ (M : ℝ) := by
-  classical
-  set q : ℕ := (q₀ : ℕ) with hTargetQDef
-  have hUpperEndpoint := q₀.2.two_le
-  have hLowerEndpoint : (1 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 1 < q)
-  obtain ⟨e, he1, hSeqDefectEq, hTimeScaleRelation⟩ :
-      ∃ e : ℕ, 1 ≤ e ∧ X ≤ (q : ℝ) ^ e ∧ (q : ℝ) ^ e ≤ T * X := by
-    obtain ⟨i, hi, hj⟩ := exists_nat_pow_near hX hLowerEndpoint
-    exact ⟨i + 1, by omega, hj.le, by rw [pow_succ']; gcongr⟩
-  have hOneLeTMulX := one_le_mul_of_one_le_of_one_le hT hX
-  have hTMulXNonneg : 0 ≤ T * X := by linarith
-  have hu1 := hX.trans hSeqDefectEq
-  have hSR : (q : ℝ) ^ (2 * e * R) = ((q : ℝ) ^ e) ^ (2 * R) := by
-    rw [← pow_mul]
-    congr 1
-    ring
-  have hS1 : (1 : ℝ) ≤ (q : ℝ) ^ (2 * e * R) := by
-    rw [hSR]
-    exact one_le_pow₀ hu1
-  have hSP : (q : ℝ) ^ (2 * e * R) ≤ (T * X) ^ (2 * R) := by
-    rw [hSR]
-    exact pow_le_pow_left₀ (by linarith) hTimeScaleRelation _
-  obtain ⟨R', hRFactorPos, hWLeRFactor, hEnlargedCutoffUpper⟩ : ∃ R' : ℕ, 0 < R' ∧ W ≤ (R' : ℝ) ∧ (R' : ℝ) ≤ W + 1 := by
-    refine ⟨max 1 ⌈W⌉₊, by omega, ?_, ?_⟩
-    · exact (Nat.le_ceil W).trans (by exact_mod_cast le_max_right _ _)
-    · rw [Nat.cast_max, Nat.cast_one]
-      exact max_le (by linarith) (Nat.ceil_lt_add_one hW).le
-  obtain ⟨k, r, hNatModulusDivRem, hr⟩ : ∃ k r : ℕ, M = q ^ (2 * e * R) * q ^ e * k + r ∧
-      r < q ^ (2 * e * R) * q ^ e :=
-    ⟨M / (q ^ (2 * e * R) * q ^ e), M % (q ^ (2 * e * R) * q ^ e),
-      (Nat.div_add_mod _ _).symm, Nat.mod_lt _ (by positivity)⟩
-  have hModulusDecomposition : (M : ℝ) = (q : ℝ) ^ (2 * e * R) * (q : ℝ) ^ e * (k : ℝ) + (r : ℝ) := by
-    rw [hNatModulusDivRem]
-    push_cast
-    ring
-  have hrR : (r : ℝ) < (q : ℝ) ^ (2 * e * R) * (q : ℝ) ^ e := by exact_mod_cast hr
-  let P := (T * X) ^ (4 * R + 1)
-  change P * (W + 1) * (V + 4 * d * β) ≤ M at hM
-  have hA : (q : ℝ) ^ (2 * e * R) * (V * ((q : ℝ) ^ (2 * e * R) * R')) ≤ P * (W + 1) * V := by
-    have hP : ((q : ℝ) ^ (2 * e * R)) ^ 2 ≤ P := by
-      calc _ ≤ ((T * X) ^ (2 * R)) ^ 2 := by gcongr
-        _ ≤ P := by rw [← pow_mul]; exact pow_le_pow_right₀ hOneLeTMulX (by omega)
-    calc _ = ((q : ℝ) ^ (2 * e * R)) ^ 2 * R' * V := by ring
-      _ ≤ _ := by gcongr
-  have hGap : (q : ℝ) ^ (2 * e * R) * (q : ℝ) ^ e ≤ P * (W + 1) := by
+  let q : ℕ := q₀
+  have hq : (1 : ℝ) < q := by exact_mod_cast q₀.2.one_lt
+  obtain ⟨i, hi, hj⟩ := exists_nat_pow_near hX hq
+  let e := i + 1
+  let u := (q : ℝ) ^ e
+  let v := (q : ℝ) ^ (2 * e * R)
+  have hu : u ≤ T * X := by unfold u e; rw [pow_succ']; gcongr
+  have hv : v ≤ (T * X) ^ (2 * R) := by
+    rw [show v = u ^ (2 * R) by unfold u v; rw [← pow_mul]; ring]
+    gcongr
+  have hv1 : 1 ≤ v := one_le_pow₀ hq.le
+  have ht := one_le_mul_of_one_le_of_one_le hT hX
+  let r := ⌊W⌋₊ + 1
+  have hr : W ≤ (r : ℝ) := by simpa [r] using (Nat.lt_floor_add_one W).le
+  have hr' : (r : ℝ) ≤ W + 1 := by simpa [r] using add_le_add_left (Nat.floor_le hW) 1
+  let k := ⌊(M : ℝ) / (v * u)⌋₊
+  have hk : v * u * k ≤ M := (le_div_iff₀' (by positivity)).1 (Nat.floor_le (by positivity))
+  have hrem : (M : ℝ) - v * u * k ≤ v * u := by
+    have h : (M : ℝ) < v * u * (k + 1) := (div_lt_iff₀' (by positivity)).1 (Nat.lt_floor_add_one _)
+    linarith
+  set P := (T * X) ^ (4 * R + 1) * (W + 1)
+  have hvv : v * (V * (v * r)) ≤ P * V := by
+    calc _ = v ^ 2 * r * V := by ring
+      _ ≤ ((T * X) ^ (2 * R)) ^ 2 * (W + 1) * V := by gcongr
+      _ ≤ _ := by rw [← pow_mul]; unfold P; gcongr; omega
+  have hgap : v * u ≤ P := by
     calc _ ≤ (T * X) ^ (2 * R) * (T * X) := by gcongr
-      _ ≤ P := by rw [← pow_succ]; exact pow_le_pow_right₀ hOneLeTMulX (by omega)
+      _ ≤ (T * X) ^ (4 * R + 1) := by rw [← pow_succ]; gcongr; omega
       _ ≤ _ := le_mul_of_one_le_right (by positivity) (by linarith)
-  have hDB : (1 : ℝ) ≤ 4 * d * β := by nlinarith
-  have hRounding : (r : ℝ) * (4 * d * β) ≤ P * (W + 1) * (4 * d * β) := by gcongr; exact hrR.le.trans hGap
-  have hrMargin : (r : ℝ) ≤ P * (W + 1) * (4 * d * β) := by nlinarith
-  have hPositiveMargin : V * ((q : ℝ) ^ (2 * e * R) * R') ≤ (q : ℝ) ^ e * k :=
-    le_of_mul_le_mul_left (by linarith only [hA, hrMargin, hM, hModulusDecomposition])
-      (show 0 < (q : ℝ) ^ (2 * e * R) by positivity)
-  have hR' : (1 : ℝ) ≤ R' := by exact_mod_cast hRFactorPos
-  have hOneLeVMulRModulus :=
-    one_le_mul_of_one_le_of_one_le hV (one_le_mul_of_one_le_of_one_le hS1 hR')
-  refine ⟨e, R', q ^ e * k, he1, hRFactorPos, ?_, dvd_mul_right _ _, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have h0 : (0 : ℝ) < ((q ^ e * k : ℕ) : ℝ) := by push_cast; linarith
-    exact_mod_cast h0
-  · push_cast; exact hSeqDefectEq
-  · push_cast; exact hTimeScaleRelation
+  have hc : 1 ≤ 4 * d * β := by nlinarith
+  have ha := (hrem.trans hgap).trans (le_mul_of_one_le_right (by positivity) hc)
+  have hB : V * (v * r) ≤ u * k :=
+    le_of_mul_le_mul_left (by linarith only [hvv, ha, hM]) (by positivity : 0 < v)
+  have hpos : 0 < u * k := lt_of_lt_of_le (by positivity) hB
+  refine ⟨e, r, q ^ e * k, by omega, by unfold r; omega, ?_, dvd_mul_right _ _,
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · unfold u at hpos; exact_mod_cast hpos
+  · push_cast; exact hj.le
+  · push_cast; exact hu
+  · push_cast; exact hr.trans (le_mul_of_one_le_left (by positivity) hv1)
+  · push_cast; exact hB
+  · rw [← mul_assoc]; unfold u v at hk; exact_mod_cast hk
   · push_cast
-    have h1 : (1 : ℝ) ≤ (R' : ℝ) := by exact_mod_cast hRFactorPos
-    nlinarith
-  · push_cast; exact hPositiveMargin
-  · rw [hNatModulusDivRem, ← mul_assoc]
-    exact Nat.le_add_right _ _
-  · push_cast
-    have hdiff : (M : ℝ) - (q : ℝ) ^ (2 * e * R) * ((q : ℝ) ^ e * k) = r := by
-      linarith only [hModulusDecomposition]
-    rw [hdiff]
-    have : 0 ≤ P * (W + 1) * V := by positivity
-    nlinarith
+    change 4 * d * β * (M - v * (u * k)) ≤ _
+    nlinarith only [mul_le_mul_of_nonneg_left (hrem.trans hgap) (by positivity : 0 ≤ 4 * d * β),
+      hM, show 0 ≤ P * V by positivity]
 
 /-- The initial scale growth bound guarantees enough room in the target modulus for the tower construction. -/
 theorem tower_modulus_requirement_le_target {T β Y fieldConstant q d M} {n R c₁ c : ℕ} (hT : 100 ≤ T) (hβ : 1 ≤ β) (hY : 1 ≤ Y)
@@ -869,80 +587,46 @@ theorem tower_modulus_requirement_le_target {T β Y fieldConstant q d M} {n R c�
     (hn : (n : ℝ) ≤ T) (hc : 120 * c₁ + 80 ≤ c) (hM : Y ^ n * (β * T) ^ (c * (n + 2)) ≤ M) :
     (T * ((T ^ 20) ^ c₁ * (fieldConstant ^ 4 * (fieldConstant ^ 2 * q ^ 2)) * (8 * ((R : ℝ) + 1) * d * β))) ^ (4 * R + 1) *
         (32 * ((R : ℝ) + 1) * d * β * Y ^ n * (β * T ^ 20) ^ c₁ + 1) * (fieldConstant ^ 4 * (fieldConstant ^ 2 * q ^ 2) + 4 * d * β) ≤ M := by
-  obtain ⟨B, hFirstTermDef⟩ : ∃ B : ℝ, B = β * T := by simp
-  rw [← hFirstTermDef] at hM
-  have hScaleTLeBaseB : T ≤ B := by nlinarith
-  have hScaleLeBlockCount : β ≤ B := by nlinarith
-  have hHundredLeBaseB := le_trans hT hScaleTLeBaseB
-  have hB1 : 1 ≤ B := by linarith
-  have hBasisConstantLeB := data_const_le_T.trans hScaleTLeBaseB
-  have hModulusFactorRel := hq.trans hScaleTLeBaseB
-  have hChosenWitnessMem := hd.trans hScaleTLeBaseB
-  have hStructuralCompatibility : (R : ℝ) ≤ n + 1 := by exact_mod_cast hR
-  have hPositiveMargin : 8 * ((R : ℝ) + 1) ≤ B ^ 2 := by nlinarith
-  have h32 : 32 * ((R : ℝ) + 1) ≤ B ^ 2 := by nlinarith
-  have hYPowLower : 1 ≤ Y ^ n := one_le_pow₀ hY
-  have hModifiedTermAtOne : T * ((T ^ 20) ^ c₁ * (fieldConstant ^ 4 * (fieldConstant ^ 2 * q ^ 2)) * (8 * ((R : ℝ) + 1) * d * β)) ≤
-      B ^ (20 * c₁ + 13) := by
-    calc T * ((T ^ 20) ^ c₁ * (fieldConstant ^ 4 * (fieldConstant ^ 2 * q ^ 2)) * (8 * ((R : ℝ) + 1) * d * β))
-        ≤ B * ((B ^ 20) ^ c₁ * (B ^ 4 * (B ^ 2 * B ^ 2)) * (B ^ 2 * B * B)) := by
-          gcongr
-      _ = B ^ (20 * c₁ + 13) := by ring
-  have hE : 4 * R + 1 ≤ 5 * (n + 1) := by omega
-  have hTowerLeadingPowerLe :=
-    (pow_le_pow_left₀ (by positivity) hModifiedTermAtOne _).trans (pow_le_pow_right₀ (one_le_pow₀ hB1) hE)
-  have hBetaMulScaleGeOne : β * T ^ 20 ≤ B ^ 20 := by
-    rw [hFirstTermDef, mul_pow]
-    bound
-  have hP : 32 * ((R : ℝ) + 1) * d * β * (β * T ^ 20) ^ c₁ ≤ B ^ (20 * c₁ + 4) := by
-    calc 32 * ((R : ℝ) + 1) * d * β * (β * T ^ 20) ^ c₁ ≤ B ^ 2 * B * B * (B ^ 20) ^ c₁ := by
-          gcongr
-      _ = B ^ (20 * c₁ + 4) := by ring
-  have hk : B ^ (20 * c₁ + 4) + 1 ≤ B ^ (20 * c₁ + 5) := by
-    have h1 : 1 ≤ B ^ (20 * c₁ + 4) := one_le_pow₀ hB1
-    have h2 : B ^ (20 * c₁ + 5) = B ^ (20 * c₁ + 4) * B := by ring
-    rw [h2]
+  set B := β * T
+  have ht : T ≤ B := by unfold B; nlinarith
+  have hb : β ≤ B := by unfold B; nlinarith
+  have h1 : 1 ≤ B := by linarith
+  have hf := data_const_le_T.trans ht
+  have hq' := hq.trans ht
+  have hd' := hd.trans ht
+  have hr : (R : ℝ) ≤ n + 1 := by exact_mod_cast hR
+  have h8 : 8 * (R + 1 : ℝ) ≤ B ^ 2 := by nlinarith
+  have h32 : 32 * (R + 1 : ℝ) ≤ B ^ 2 := by nlinarith
+  have hy := one_le_pow₀ hY (n := n)
+  have hlast : B ^ 8 + 4 * B * B ≤ B ^ 9 := by
+    nlinarith [show B ^ 2 ≤ B ^ 8 by bound]
+  have hmid : Y ^ n * B ^ (21 * c₁ + 4) + 1 ≤ Y ^ n * B ^ (21 * c₁ + 5) := by
+    have h := one_le_mul_of_one_le_of_one_le hy (one_le_pow₀ h1 (n := 21 * c₁ + 4))
+    rw [pow_succ B (21 * c₁ + 4)]
     nlinarith
-  have hNodeFrameOrNormIdentity : 32 * ((R : ℝ) + 1) * d * β * Y ^ n * (β * T ^ 20) ^ c₁ + 1 ≤ Y ^ n * B ^ (20 * c₁ + 5) := by
-    calc 32 * ((R : ℝ) + 1) * d * β * Y ^ n * (β * T ^ 20) ^ c₁ + 1
-        = Y ^ n * (32 * ((R : ℝ) + 1) * d * β * (β * T ^ 20) ^ c₁) + 1 := by ring
-      _ ≤ Y ^ n * B ^ (20 * c₁ + 4) + Y ^ n := by gcongr
-      _ = Y ^ n * (B ^ (20 * c₁ + 4) + 1) := by ring
-      _ ≤ Y ^ n * B ^ (20 * c₁ + 5) := by gcongr
-  have hFinalFactorLeBNinth : fieldConstant ^ 4 * (fieldConstant ^ 2 * q ^ 2) + 4 * d * β ≤ B ^ 9 := by
-    have h1 : fieldConstant ^ 4 * (fieldConstant ^ 2 * q ^ 2) ≤ B ^ 4 * (B ^ 2 * B ^ 2) := by gcongr
-    have h2 : 4 * d * β ≤ 4 * B * B := by gcongr
-    have h3 : B ^ 2 ≤ B ^ 8 := by bound
-    have h4 : B ^ 9 = B * B ^ 8 := by ring
-    nlinarith
-  have hPointwiseFormula : (20 * c₁ + 13) * (5 * (n + 1)) + (20 * c₁ + 5) + 9 ≤ c * (n + 2) := by
-    have : (120 * c₁ + 80) * (n + 2) ≤ c * (n + 2) := by simp_all
-    nlinarith
-  calc _ ≤ (B ^ (20 * c₁ + 13)) ^ (5 * (n + 1)) * (Y ^ n * B ^ (20 * c₁ + 5)) * B ^ 9 := by
-        gcongr
-    _ = Y ^ n * B ^ ((20 * c₁ + 13) * (5 * (n + 1)) + (20 * c₁ + 5) + 9) := by ring
-    _ ≤ Y ^ n * B ^ (c * (n + 2)) := by gcongr
-    _ ≤ M := hM
+  refine le_trans ?_ hM
+  calc _ ≤ (B * ((B ^ 20) ^ c₁ * (B ^ 4 * (B ^ 2 * B ^ 2)) * (B ^ 2 * B * B))) ^ (4 * R + 1) *
+        (B ^ 2 * B * B * Y ^ n * (B * B ^ 20) ^ c₁ + 1) * (B ^ 4 * (B ^ 2 * B ^ 2) + 4 * B * B) := by gcongr
+    _ = (B ^ (20 * c₁ + 13)) ^ (4 * R + 1) * (Y ^ n * B ^ (21 * c₁ + 4) + 1) * (B ^ 8 + 4 * B * B) := by ring
+    _ ≤ (B ^ (20 * c₁ + 13)) ^ (4 * R + 1) * (Y ^ n * B ^ (21 * c₁ + 5)) * B ^ 9 := by gcongr
+    _ = Y ^ n * B ^ ((20 * c₁ + 13) * (4 * R + 1) + (21 * c₁ + 5) + 9) := by ring
+    _ ≤ _ := by
+      gcongr
+      nlinarith [Nat.mul_le_mul_right (n + 2) hc]
 
 private theorem lift_power_bound {T β : ℝ} {a aH cH : ℕ} (hT : 0 ≤ T) (hβ : 1 ≤ β)
     (ha : 1 ≤ a) (hAH : aH = a * cH) : (β * T ^ a) ^ (cH + 1) ≤ (β * T) ^ (aH + a) := by
   rw [hAH, ← Nat.mul_succ, pow_mul]
   exact pow_le_pow_left₀ (by positivity) (ResidueTowerConstruction.const_mul_pow_le_of_gap_bound hβ hT ha) _
 
-private theorem tower_quotient_bound {T β G : ℝ} {a b : ℕ} (hT : 0 ≤ T) (hβ : 1 ≤ β)
-    (hG : G ≤ (β * T) ^ b) : G / (T ^ a)⁻¹ ≤ (β * T) ^ (b + a) := by
-  rw [div_inv_eq_mul, pow_add]
-  exact mul_le_mul hG (pow_le_pow_left₀ hT (le_mul_of_one_le_left hT hβ) _)
-    (by positivity) (by positivity)
-
-private theorem tower_quotient_pow_bound {T β G Λ : ℝ} {a b c : ℕ} (hT : 1 ≤ T) (hβ : 1 ≤ β)
-    (hG0 : 0 ≤ G) (hG : G ≤ (β * T) ^ b) (hc : 20 * (b + a) ≤ c) (hΛ : (β * T) ^ c ≤ Λ) :
-    (G / (T ^ a)⁻¹) ^ 20 ≤ Λ := by
-  calc _ ≤ ((β * T) ^ (b + a)) ^ 20 :=
-      pow_le_pow_left₀ (by positivity) (tower_quotient_bound (by linarith) hβ hG) _
-    _ = (β * T) ^ (20 * (b + a)) := by ring
-    _ ≤ _ := (pow_le_pow_right₀ (one_le_mul_of_one_le_of_one_le hβ hT) hc).trans hΛ
-
+private theorem tower_quotient_pow_bound {T β G Λ : ℝ} {a b c n : ℕ} (hT : 1 ≤ T) (hβ : 1 ≤ β)
+    (hG0 : 0 ≤ G) (hG : G ≤ (β * T) ^ b) (hc : n * (b + a) ≤ c) (hΛ : (β * T) ^ c ≤ Λ) :
+    (G / (T ^ a)⁻¹) ^ n ≤ Λ := by
+  rw [div_inv_eq_mul]
+  refine le_trans ?_ ((pow_le_pow_right₀ (one_le_mul_of_one_le_of_one_le hβ hT) hc).trans hΛ)
+  rw [Nat.mul_comm, pow_mul, pow_add]
+  have : T ≤ β * T := by nlinarith
+  gcongr
 private theorem tower_reciprocal_bounds {T β : ℝ} {a b c : ℕ} (hT : 1 ≤ T)
     (hβ : T ^ c ≤ β) (hab : b ≤ a) (hc : 4 * (a + b) ≤ c) :
     (T ^ a)⁻¹ ≤ 1 / T ^ b ∧ β⁻¹ ≤ ((T ^ a)⁻¹ / T ^ b) ^ 4 := by
@@ -969,107 +653,54 @@ theorem tower_capacity_and_error_estimates {T β Y d fieldConstant : ℝ} {n R a
     16 * (R : ℝ) * d * (100 * (T ^ a)⁻¹ * T) * T ≤ 1 ∧
     100 * d ^ 2 * (T ^ (20 * ClassStatusCoordinate))⁻¹ * √(T ^ 20) ≤ 1 / (4 * T) ∧
     (T ^ (20 * ClassStatusCoordinate))⁻¹ ≤ ((T ^ 20) ^ 2)⁻¹ := by
-  have hSummationOrLowerBound : (1 : ℝ) ≤ T := by linarith
-  have hTargetNonzero : (0 : ℝ) < T := by linarith
-  have hScaleCompareLongRatio := fun k ↦ pow_pos hTargetNonzero k
-  have hDenominatorCondition : (0 : ℝ) ≤ d := by linarith
-  have hTermwiseComparison : (10000 : ℝ) ≤ T ^ 2 := by nlinarith
-  have ha0 : a ≠ 0 := by omega
-  have hAuxiliaryGrowthCondition : T ^ a = T ^ (20 * ClassStatusCoordinate) * T ^ 5 := by rw [ha, pow_add]
-  have hRealTermsNonneg : (100 : ℝ) ≤ T ^ (20 * ClassStatusCoordinate) := hT.trans (le_self_pow₀ hSummationOrLowerBound (by omega))
-  have hP : ((R : ℝ) + 1) * d ≤ 2 * T ^ 2 := by
-    nlinarith
-  have hP0 : (0 : ℝ) ≤ ((R : ℝ) + 1) * d := mul_nonneg (by positivity) hDenominatorCondition
-  have hStrongErrorFactorLeTPowFive : 3600 * ((R : ℝ) + 1) * d ≤ T ^ 5 := by
-    have h3 : (1000000 : ℝ) ≤ T ^ 3 := by nlinarith [mul_le_mul hT hTermwiseComparison (by norm_num) hTargetNonzero.le]
-    nlinarith
-  have h1 : ((R : ℝ) + 2) * d ≤ T ^ 20 := by
-    calc ((R : ℝ) + 2) * d ≤ T * T * T := by nlinarith
-      _ = T ^ 3 := by ring
-      _ ≤ T ^ 20 := pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)
-  have h4 : 3600 * ((R : ℝ) + 1) * d * (T ^ a)⁻¹ ≤ (T ^ (20 * ClassStatusCoordinate))⁻¹ := by
-    rw [hAuxiliaryGrowthCondition, mul_inv]
-    calc 3600 * ((R : ℝ) + 1) * d * ((T ^ (20 * ClassStatusCoordinate))⁻¹ * (T ^ 5)⁻¹)
-        = 3600 * ((R : ℝ) + 1) * d / T ^ 5 * (T ^ (20 * ClassStatusCoordinate))⁻¹ := by ring
-      _ ≤ 1 * (T ^ (20 * ClassStatusCoordinate))⁻¹ :=
-          by bound
-      _ = (T ^ (20 * ClassStatusCoordinate))⁻¹ := one_mul _
-  have hX := mul_nonneg hP0 (inv_nonneg.2 (hScaleCompareLongRatio a).le)
-  have h3 : 60 * ((R : ℝ) + 1) * d * (T ^ a)⁻¹ ≤ (T ^ (20 * ClassStatusCoordinate))⁻¹ := by linarith [h4, hX]
-  have h2 : ((R : ℝ) + 1) * d * (T ^ a)⁻¹ + (T ^ (20 * ClassStatusCoordinate))⁻¹ / 2 ≤ 1 / 10 := by
-    have hE := inv_anti₀ (by norm_num) hRealTermsNonneg
-    linarith [h4, hX, hE]
-  have hStrictNondegeneracy : 0 < β := by linarith
-  have hBetaMulScaleGeOne := one_le_mul_of_one_le_of_one_le hβ hSummationOrLowerBound
-  have hBetaTimeProductSign : 0 < β * T := by linarith
-  have hTimePowLeBetaTimePow := le_mul_of_one_le_left hTargetNonzero.le hβ
-  have hG := lift_power_bound hTargetNonzero.le hβ (show 1 ≤ a by omega) hClearingFactorBound
-  have hRequiredSideCondition : 0 < (β * T ^ a) ^ (cH + 1) := pow_pos (mul_pos hStrictNondegeneracy (hScaleCompareLongRatio a)) _
-  have h5 : log ((β * T ^ a) ^ (cH + 1) / (T ^ a)⁻¹) ≤ T ^ 20 := by
-    calc log ((β * T ^ a) ^ (cH + 1) / (T ^ a)⁻¹) ≤ log Y :=
-          log_le_log (by positivity)
-            ((tower_quotient_bound hTargetNonzero.le hβ hG).trans
-              ((pow_le_pow_right₀ hBetaMulScaleGeOne (by omega)).trans hDigitBaseLowerCapacity))
-      _ ≤ (n : ℝ) * log Y := le_mul_of_one_le_left (log_nonneg hY) (by exact_mod_cast hn)
-      _ ≤ T := hDigitCountMulLogYLe
-      _ ≤ T ^ 20 := le_self_pow₀ hSummationOrLowerBound (by norm_num)
-  have hQ : ∀ Q : ℝ, 0 ≤ Q → Q ≤ T ^ 200 → Q * (β * T ^ a) ^ (cH + 1) ≤ (β * T) ^ busemannDistanceIntegrand := by
-    intro Q hWeightNonnegative hQ
-    calc Q * (β * T ^ a) ^ (cH + 1) ≤ (β * T) ^ 200 * (β * T) ^ (aH + a) :=
-          mul_le_mul (hQ.trans (pow_le_pow_left₀ hTargetNonzero.le hTimePowLeBetaTimePow 200)) hG hRequiredSideCondition.le (pow_pos hBetaTimeProductSign _).le
-      _ = (β * T) ^ busemannDistanceIntegrand := by rw [← pow_add, hDigitEquivarianceCondition]
-                                                    congr 1
-                                                    omega
-  have hS : ∀ x : ℝ, 0 ≤ x → x ≤ 3 * T ^ 2 → 50 * fieldConstant * x ^ 2 * T ^ 20 ≤ T ^ 27 := by
-    intro x hx0 hx
-    have hx2 := pow_le_pow_left₀ hx0 hx 2
-    calc 50 * fieldConstant * x ^ 2 * T ^ 20 ≤ 50 * T * (3 * T ^ 2) ^ 2 * T ^ 20 :=
-          by bound
-      _ = 450 * T ^ 25 := by ring
-      _ ≤ T ^ 2 * T ^ 25 := mul_le_mul_of_nonneg_right (by linarith) (hScaleCompareLongRatio 25).le
-      _ = T ^ 27 := by ring
-  have hB0 : ∀ x : ℝ, 0 ≤ 50 * fieldConstant * x ^ 2 * T ^ 20 := by bound
-  have hTerminalRelation :=
-    hQ _ (hB0 _) ((hS _ hP0 (by linarith)).trans (pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)))
-  have hPositiveMargin : 16 * (R : ℝ) * d * (100 * (T ^ a)⁻¹ * T) * T ≤ 1 := by
-    have hAuxiliaryEstimate : (R : ℝ) * d ≤ 2 * T ^ 2 := by
-      linarith
-    have hnum : 1600 * ((R : ℝ) * d) * T ^ 2 ≤ T ^ a := by
-      calc 1600 * ((R : ℝ) * d) * T ^ 2 ≤ 1600 * (2 * T ^ 2) * T ^ 2 :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hAuxiliaryEstimate (by norm_num)) (hScaleCompareLongRatio 2).le
-        _ = 3200 * T ^ 4 := by ring
-        _ ≤ T ^ 2 * T ^ 4 := mul_le_mul_of_nonneg_right (by linarith) (hScaleCompareLongRatio 4).le
-        _ = T ^ 6 := by ring
-        _ ≤ T ^ a := pow_le_pow_right₀ hSummationOrLowerBound (by omega)
-    calc 16 * (R : ℝ) * d * (100 * (T ^ a)⁻¹ * T) * T = 1600 * ((R : ℝ) * d) * T ^ 2 / T ^ a := by
-          ring
-      _ ≤ 1 := (div_le_one (hScaleCompareLongRatio a)).2 hnum
-  have hAuxiliaryNumericBound : (T ^ (20 * ClassStatusCoordinate))⁻¹ ≤ ((T ^ 20) ^ 2)⁻¹ := by
-    rw [← pow_mul]
-    exact inv_anti₀ (hScaleCompareLongRatio _) (pow_le_pow_right₀ hSummationOrLowerBound (by omega))
-  exact ⟨h1, h2, h3, h4, h5, hTerminalRelation, (by
-    refine hQ _ (sq_nonneg _) ?_
-    calc (50 * fieldConstant * (((R : ℝ) + 1) * d + 2) ^ 2 * T ^ 20) ^ 2 ≤ (T ^ 27) ^ 2 :=
-          pow_le_pow_left₀ (hB0 _) (hS _ (by linarith) (by linarith)) 2
-      _ = T ^ 54 := by ring
-      _ ≤ T ^ 200 := pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)), hPositiveMargin, (by
-    have hs : √(T ^ 20) = T ^ 10 := by
-      rw [show T ^ 20 = (T ^ 10) ^ 2 by ring]
-      exact sqrt_sq (hScaleCompareLongRatio 10).le
-    have hSecondComparisonInequality := pow_le_pow_left₀ hDenominatorCondition hd 2
-    have hPow15LeErrorPower : T ^ 15 ≤ T ^ (20 * ClassStatusCoordinate) := pow_le_pow_right₀ hSummationOrLowerBound (by omega)
-    rw [hs]
-    calc 100 * d ^ 2 * (T ^ (20 * ClassStatusCoordinate))⁻¹ * T ^ 10 = 100 * d ^ 2 * T ^ 10 / T ^ (20 * ClassStatusCoordinate) := by ring
-      _ ≤ 1 / (4 * T) := by
-        rw [div_le_div_iff₀ (hScaleCompareLongRatio _) (by linarith)]
-        calc 100 * d ^ 2 * T ^ 10 * (4 * T) = 400 * (d ^ 2 * T ^ 11) := by ring
-          _ ≤ 400 * (T ^ 2 * T ^ 11) :=
-              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hSecondComparisonInequality (hScaleCompareLongRatio 11).le) (by norm_num)
-          _ = 400 * T ^ 13 := by ring
-          _ ≤ T ^ 2 * T ^ 13 := mul_le_mul_of_nonneg_right (by linarith) (hScaleCompareLongRatio 13).le
-          _ = T ^ 15 := by ring
-          _ ≤ 1 * T ^ (20 * ClassStatusCoordinate) := by rw [one_mul]
-                                                         exact hPow15LeErrorPower), hAuxiliaryNumericBound⟩
+  have h1 : 1 ≤ T := by linarith
+  have ht : 0 < T := by linarith
+  set b := 20 * ClassStatusCoordinate
+  have hb : 100 ≤ T ^ b := hT.trans (le_self_pow₀ h1 (by omega))
+  have hp : (R + 2 : ℝ) * d ≤ 2 * T ^ 2 := by nlinarith
+  have h3 : 7200 * T ^ 2 ≤ T ^ 5 :=
+    ScalePowerBounds.const_mul_pow_le_of_gap_bound hT (by decide) (by norm_num)
+  have hx : 3600 * (R + 1 : ℝ) * d ≤ T ^ 5 := by linarith
+  have he : 3600 * (R + 1 : ℝ) * d * (T ^ a)⁻¹ ≤ (T ^ b)⁻¹ := by
+    rw [ha, pow_add]
+    field_simp
+    exact hx
+  have h0 : 0 ≤ (T ^ b)⁻¹ := by positivity
+  have hG := lift_power_bound ht.le hβ (show 1 ≤ a by omega) hClearingFactorBound
+  have hQ (Q : ℝ) (hQ : Q ≤ T ^ 200) :
+      Q * (β * T ^ a) ^ (cH + 1) ≤ (β * T) ^ busemannDistanceIntegrand := by
+    rw [hDigitEquivarianceCondition, Nat.add_comm _ 200, pow_add _ 200]
+    exact mul_le_mul (hQ.trans (pow_le_pow_left₀ ht.le (le_mul_of_one_le_left ht.le hβ) _)) hG (by positivity) (by positivity)
+  have hS (x : ℝ) (hx : 0 ≤ x) (hy : x ≤ T ^ 3) : 50 * fieldConstant * x ^ 2 * T ^ 20 ≤ T ^ 100 := by
+    calc _ ≤ T * T * (T ^ 3) ^ 2 * T ^ 20 := by gcongr; linarith
+      _ = T ^ 28 := by ring
+      _ ≤ _ := pow_le_pow_right₀ h1 (by decide)
+  have hx' : (R + 1 : ℝ) * d + 2 ≤ T ^ 3 := by nlinarith only [hp, hT, hDerivedBoundOrVanishing]
+  refine ⟨?_, ?_, by linarith, he, ?_, hQ _ ?_, hQ _ ?_, ?_, ?_, ?_⟩
+  · exact hp.trans (ScalePowerBounds.const_mul_pow_le_of_gap_bound hT (by decide) (by norm_num))
+  · linarith [inv_anti₀ (by norm_num) hb]
+  · have hh := tower_quotient_pow_bound (n := 1) (a := a) h1 hβ (by positivity) hG (by omega) hDigitBaseLowerCapacity
+    rw [pow_one] at hh
+    refine (log_le_log (by positivity) hh).trans ?_
+    exact (le_mul_of_one_le_left (log_nonneg hY) (by exact_mod_cast hn)).trans
+      (hDigitCountMulLogYLe.trans (le_self_pow₀ h1 (by decide)))
+  · exact (hS _ (by positivity) (by linarith)).trans (pow_le_pow_right₀ h1 (by decide))
+  · exact (pow_le_pow_left₀ (by positivity) (hS _ (by positivity) hx') 2).trans_eq (pow_mul T 100 2).symm
+  · field_simp
+    have h : 1600 * (R : ℝ) * d ≤ T ^ 5 := by linarith [pow_nonneg ht.le 5]
+    calc _ = 1600 * (R : ℝ) * d * T ^ 2 := by ring
+      _ ≤ T ^ 5 * T ^ 2 := by gcongr
+      _ = T ^ 7 := by ring
+      _ ≤ _ := pow_le_pow_right₀ h1 (by omega)
+  · rw [show T ^ 20 = (T ^ 10) ^ 2 by ring, sqrt_sq (by positivity)]
+    field_simp
+    calc _ = 400 * d ^ 2 * T ^ 11 := by ring
+      _ ≤ 400 * T ^ 2 * T ^ 11 := by gcongr
+      _ = 400 * T ^ 13 := by ring
+      _ ≤ T ^ 15 := ScalePowerBounds.const_mul_pow_le_of_gap_bound hT (by decide) (by norm_num)
+      _ ≤ _ := pow_le_pow_right₀ h1 (by omega)
+  · rw [← pow_mul]
+    exact inv_anti₀ (by positivity) (pow_le_pow_right₀ h1 (by omega))
 
 open ShuktaAnalysis
 
@@ -1078,16 +709,13 @@ theorem lift_scale_ratio_and_power_bounds {T β Λ : ℝ} {a cH aH c} (hHundredL
     (hClearingFactorBound : aH = a * cH) (ha : 1 ≤ a) (hc : 20 * (aH + 2 * a) ≤ c) (hProfileCoeffUpperBound : 4 * (a + 1) ≤ c) :
     T ≤ (β * T ^ a) ^ (cH + 1) ∧ (T ^ a)⁻¹ ≤ 1 / T ∧ β⁻¹ ≤ ((T ^ a)⁻¹ / T) ^ 4 ∧
       ((β * T ^ a) ^ (cH + 1) / (T ^ a)⁻¹) ^ 20 ≤ Λ ∧ (β * T ^ a) ^ (cH + 1) ≤ (β * T) ^ (aH + a) := by
-  have hSummationOrLowerBound : 1 ≤ T := by linarith
-  have hTargetNonzero : 0 < T := by linarith
-  have hOneLeScale := (one_le_pow₀ hSummationOrLowerBound).trans hScalePowLeBeta
-  have hTa : T ≤ T ^ a := le_self_pow₀ hSummationOrLowerBound (by omega)
-  have hβTa := le_mul_of_one_le_left (show 0 ≤ T ^ a by positivity) hOneLeScale
-  have hG := lift_power_bound hTargetNonzero.le hOneLeScale ha hClearingFactorBound
-  obtain ⟨h₁, h₄⟩ := tower_reciprocal_bounds hSummationOrLowerBound hScalePowLeBeta ha hProfileCoeffUpperBound
-  exact ⟨(hTa.trans hβTa).trans (le_self_pow₀ (by linarith [hTa.trans hβTa]) (by omega)),
-    by simpa only [pow_one] using h₁, by simpa only [pow_one] using h₄,
-    tower_quotient_pow_bound hSummationOrLowerBound hOneLeScale (by positivity) hG (by omega) hΛ, hG⟩
+  have ht : 1 ≤ T := by linarith
+  have hb := (one_le_pow₀ ht).trans hScalePowLeBeta
+  have h : T ≤ β * T ^ a := (le_self_pow₀ ht (by omega)).trans (le_mul_of_one_le_left (by positivity) hb)
+  have hG := lift_power_bound (by linarith : 0 ≤ T) hb ha hClearingFactorBound
+  obtain ⟨h1, h4⟩ := tower_reciprocal_bounds ht hScalePowLeBeta ha hProfileCoeffUpperBound
+  exact ⟨h.trans (le_self_pow₀ (ht.trans h) (by omega)), by simpa using h1, by simpa using h4,
+    tower_quotient_pow_bound ht hb (by positivity) hG (by omega) hΛ, hG⟩
 
 /-- Verifies the enlarged scale inequalities when its capacity is the maximum of the original capacity and a prescribed power. -/
 theorem enlarged_scale_max_capacity_bounds {T β Λ G e : ℝ} {ClassStatusCoordinate busemannDistanceIntegrand c} (hHundredLeTime : 100 ≤ T) (hScalePowLeBeta : T ^ c ≤ β)
@@ -1095,21 +723,17 @@ theorem enlarged_scale_max_capacity_bounds {T β Λ G e : ℝ} {ClassStatusCoord
     (hDigitEquivarianceCondition : 20 ≤ busemannDistanceIntegrand) (hc : 20 * (busemannDistanceIntegrand + 20 * ClassStatusCoordinate) ≤ c) (hProfileCoeffUpperBound : 4 * (20 * ClassStatusCoordinate + 20) ≤ c) (hPlaneWeightPointwiseBound : 1 ≤ ClassStatusCoordinate) :
     T ^ 20 ≤ max G ((β * T) ^ busemannDistanceIntegrand) ∧ (T ^ (20 * ClassStatusCoordinate))⁻¹ ≤ 1 / T ^ 20 ∧
       β⁻¹ ≤ ((T ^ (20 * ClassStatusCoordinate))⁻¹ / T ^ 20) ^ 4 ∧ (max G ((β * T) ^ busemannDistanceIntegrand) / (T ^ (20 * ClassStatusCoordinate))⁻¹) ^ 20 ≤ Λ := by
-  have hSummationOrLowerBound : 1 ≤ T := by linarith
-  have hTargetNonzero : 0 < T := by linarith
-  have hOneLeScale := (one_le_pow₀ hSummationOrLowerBound).trans hScalePowLeBeta
-  have hBetaMulScaleGeOne : 1 ≤ β * T := by nlinarith
-  obtain ⟨h₁, h₄⟩ := tower_reciprocal_bounds hSummationOrLowerBound hScalePowLeBeta
+  have ht : 1 ≤ T := by linarith
+  have hb := (one_le_pow₀ ht).trans hScalePowLeBeta
+  have h : T ≤ β * T := by nlinarith
+  have hg : 0 ≤ G := by linarith
+  obtain ⟨h1, h4⟩ := tower_reciprocal_bounds ht hScalePowLeBeta
     (show 20 ≤ 20 * ClassStatusCoordinate by omega) hProfileCoeffUpperBound
-  refine ⟨le_max_of_le_right ?_, h₁, h₄, ?_⟩
-  · exact (pow_le_pow_left₀ hTargetNonzero.le (le_mul_of_one_le_left hTargetNonzero.le hOneLeScale) 20).trans
-      (pow_le_pow_right₀ hBetaMulScaleGeOne hDigitEquivarianceCondition)
-  · rcases le_total G ((β * T) ^ busemannDistanceIntegrand) with h | h
-    · rw [max_eq_right h]
-      exact tower_quotient_pow_bound hSummationOrLowerBound hOneLeScale (by positivity) le_rfl hc hΛ
-    · rw [max_eq_left h]
-      have hG0 := hTargetNonzero.le.trans hG
-      exact (pow_le_pow_left₀ (by positivity) (div_le_div_of_nonneg_left (by linarith) he0 hee) _).trans hOverlatticeDef
+  refine ⟨le_max_of_le_right ?_, h1, h4, ?_⟩
+  · exact (pow_le_pow_left₀ (by linarith) h _).trans (pow_le_pow_right₀ (ht.trans h) hDigitEquivarianceCondition)
+  · rcases max_choice G ((β * T) ^ busemannDistanceIntegrand) with e | e <;> rw [e]
+    · exact le_trans (by gcongr) hOverlatticeDef
+    · exact tower_quotient_pow_bound ht hb (by positivity) le_rfl hc hΛ
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.ResidueTowerConstruction
 open scoped BigOperators NumberField
@@ -1123,41 +747,27 @@ open Real in
 theorem tower_log_size_le_T_pow_twenty {b : Module.Basis D ℤ (𝓞 L)} {c} (G : PrimePowerResidueTower b c) {M} {T d} (hHundredLeTime : 100 ≤ T)
     (hn : (G.n : ℝ) ≤ T + 1) (hd : 0 ≤ d) (hM : G.M 0 ≤ M) (hQR : G.rModulus ≤ G.B₀) (log_node_abs_le_sq : d * log M ≤ T) :
     ((G.n : ℝ) + 2) * d * log ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ T ^ 20 := by
-  have hSummationOrLowerBound : 1 ≤ T := by linarith
-  have hBlockLeMaxIndex := (Nat.le_mul_of_pos_left _ (pow_pos G.q₀.2.pos _)).trans hM
-  have hx0 : 0 < G.S * G.u * G.B₀ * G.rModulus :=
-    Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (pow_pos G.q₀.2.pos _) (pow_pos G.q₀.2.pos _)) G.tower_base_pos)
-      (Nat.pos_of_ne_zero (NeZero.ne G.rModulus))
-  have hl : log ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ 3 * log (M : ℝ) := by
-    have hc : ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ (M : ℝ) ^ 3 := by exact_mod_cast (by
-    have h1 : G.S * G.B₀ = G.M 0 := by simp only [PrimePowerResidueTower.S, PrimePowerResidueTower.M, Nat.sub_zero]
-    have h2 := (Nat.le_of_dvd G.tower_base_pos G.prime_power_dvd_base).trans hBlockLeMaxIndex
-    have h3 := hQR.trans hBlockLeMaxIndex
-    calc G.S * G.u * G.B₀ * G.rModulus = (G.S * G.B₀) * G.u * G.rModulus := by ring
-      _ ≤ M * M * M := by rw [h1]
-                          gcongr
-      _ = M ^ 3 := by ring)
-    refine (log_le_log (by exact_mod_cast hx0) hc).trans (le_of_eq ?_)
-    rw [log_pow]
-    norm_num
-  have hTerminalRelation := mul_le_mul_of_nonneg_left hl hd
-  calc ((G.n : ℝ) + 2) * d * log ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ (2 * T) * (3 * T) := by nlinarith
-    _ = 6 * T ^ 2 := by ring
-    _ ≤ T * T ^ 2 := by gcongr
-                        linarith
-    _ = T ^ 3 := by ring
-    _ ≤ T ^ 20 := pow_le_pow_right₀ hSummationOrLowerBound (by norm_num)
+  have hb : G.B₀ ≤ M := (Nat.le_mul_of_pos_left _ (pow_pos G.q₀.2.pos _)).trans hM
+  have hu : G.u ≤ M := (Nat.le_of_dvd G.tower_base_pos G.prime_power_dvd_base).trans hb
+  have hr := hQR.trans hb
+  have hp := PrimePowerResidueTower.TowerCoordinateSplit.SplitInputProjections.modulus_product_pos G
+  have h : G.S * G.u * G.B₀ * G.rModulus ≤ M ^ 3 := by
+    rw [mul_right_comm G.S G.u, pow_succ, sq]
+    change G.M 0 * G.u * G.rModulus ≤ _
+    gcongr
+  have hl := log_le_log (by exact_mod_cast hp)
+    (show ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ (M : ℝ) ^ 3 by exact_mod_cast h)
+  rw [log_pow, Nat.cast_ofNat] at hl
+  refine le_trans ?_ (ScalePowerBounds.const_mul_pow_le_of_gap_bound (C := 6) (k := 2)
+    hHundredLeTime (by decide) (by norm_num))
+  nlinarith [mul_le_mul_of_nonneg_left hl hd]
 
 theorem input_modulus_le_initial {b : Module.Basis D ℤ (𝓞 L)} {c} (G : PrimePowerResidueTower b c) (hn : 1 ≤ G.n) k :
     G.inputModulus k ≤ G.M 0 := by
-  simp [PrimePowerResidueTower.M, Nat.sub_zero]
-  apply Nat.mul_le_mul_right
-  apply Nat.pow_le_pow_right G.q₀.2.pos
-  have h1 : 2 * G.e * (G.n - k - 1) ≤ 2 * G.e * (G.n - 1) := by bound
-  have h2 : G.e + 2 * G.e * (G.n - 1) ≤ 2 * G.e * G.n := by
-    obtain ⟨m, hm⟩ : ∃ m, G.n = m + 1 := by simpa
-    rw [hm, Nat.add_sub_cancel]
-    linarith
+  refine Nat.mul_le_mul_right _ (Nat.pow_le_pow_right G.q₀.2.pos ?_)
+  have h := Nat.mul_le_mul_left (2 * G.e) (show G.n - k - 1 + 1 ≤ G.n by omega)
+  rw [Nat.mul_add, Nat.mul_one] at h
+  simp only [Nat.sub_zero]
   omega
 
 theorem level_modulus_le_initial {b : Module.Basis D ℤ (𝓞 L)} {c} (G : PrimePowerResidueTower b c) k : G.M k ≤ G.M 0 := Nat.mul_le_mul_right _ (Nat.pow_le_pow_right G.q₀.2.pos (Nat.mul_le_mul_left _ (Nat.sub_le _ _)))
@@ -1242,82 +852,28 @@ variable {𝔏 : Type} [NormalizedCompleteValuedLattice 𝔏] (v : FiltrationLif
 open ValuedFiltration in
 /-- A positive scaling of a centered filtration yields a local pairing bound in terms of its squared norm, cross pairing, and a quadratic error. -/
 theorem b_box_smul_le_pairing_norm {x F} (hx : x.slopeMoment = 0) (hF : F.slopeMoment = 0) {ρ : ℝ≥0} (hρ : 0 < ρ) (a : ℝ≥0) :
-    v.b (x ⊞₂ ρ • F) (v.centeredFiltrationLift (a • F)) ≤
-      a * (ρ * radialNorm F ^ 2 + conePairing x F + radialNorm x ^ 2 / (2 * ρ)) := by
-  have hxρ : (x ⊞₂ ρ • F).slopeMoment = 0 := by
-    simp [slope_moment_box_add, slope_moment_smul, hx, hF]
-  have haM : (a • F).slopeMoment = 0 := by simp [slope_moment_smul, hF]
-  have hb := (le_abs_self _).trans (v.abs_busemann_le_norm_mul_dist (x ⊞₂ ρ • F) (v.centeredFiltrationLift (a • F)))
-  rw [v.dist_centered_lift_origin, center_eq_self_of_slope_moment_zero hxρ,
-    center_eq_self_of_slope_moment_zero haM, radial_norm_smul] at hb
-  set Y := radialNorm (x ⊞₂ ρ • F)
-  have hρ' : (0 : ℝ) < ρ := by exact_mod_cast hρ
-  have hY : Y ^ 2 = radialNorm x ^ 2 + (ρ : ℝ) ^ 2 * radialNorm F ^ 2 + 2 * ρ * conePairing x F := by
-    dsimp [Y]
-    rw [radial_norm_sq_box, radial_norm_smul, cone_pairing_smul_right]
-    ring
-  have hYoung : Y * radialNorm F ≤ Y ^ 2 / (2 * ρ) + ρ * radialNorm F ^ 2 / 2 := by
-    rw [div_add_div _ _ (by positivity) (by norm_num), le_div_iff₀ (by positivity)]
-    nlinarith [sq_nonneg (Y - ρ * radialNorm F)]
-  have heq : Y ^ 2 / (2 * ρ) + ρ * radialNorm F ^ 2 / 2 =
-      ρ * radialNorm F ^ 2 + conePairing x F + radialNorm x ^ 2 / (2 * ρ) := by
-    rw [hY]
-    field_simp
-    ring
-  rw [← heq]
-  linear_combination hb + (a : ℝ) * hYoung
-
-open ValuedFiltration in
-/-- The local pairing between two scalings of a centered filtration is bounded below by the scaling product times its squared radial norm. -/
-theorem smul_norm_sq_le_local_pairing {F} (hF : F.slopeMoment = 0) (ρ a : ℝ≥0) :
-    a * ρ * radialNorm F ^ 2 ≤ v.b (ρ • F) (v.centeredFiltrationLift (a • F)) := by
+    v.b (x ⊞₂ ρ • F) (v.centeredFiltrationLift (a • F)) - v.b (ρ • F) (v.centeredFiltrationLift (a • F)) ≤
+      a * (conePairing x F + radialNorm x ^ 2 / (2 * ρ)) := by
   have h := (v.centered_lift_pairing_and_dist_bounds (ρ • F) (a • F)).1
-  rw [centered_innerProd_eq_sub_means v.total_valuation_eq_one, cone_pairing_smul_smul, cone_pairing_self, slope_moment_smul, slope_moment_smul, hF] at h
-  linarith
-
+  rw [centered_innerProd_eq_sub_means v.total_valuation_eq_one, cone_pairing_smul_smul,
+    cone_pairing_self, slope_moment_smul, slope_moment_smul, hF] at h
+  have hb := (le_abs_self _).trans (v.abs_busemann_le_norm_mul_dist (x ⊞₂ ρ • F) (v.centeredFiltrationLift (a • F)))
+  rw [v.dist_centered_lift_origin,
+    center_eq_self_of_slope_moment_zero (by simp [slope_moment_box_add, slope_moment_smul, hx, hF]),
+    center_eq_self_of_slope_moment_zero (by simp [slope_moment_smul, hF]), radial_norm_smul] at hb
+  have hr : (0 : ℝ) < ρ := by exact_mod_cast hρ
+  have hy := sq_nonneg (radialNorm (x ⊞₂ ρ • F) - ρ * radialNorm F)
+  rw [sub_sq, radial_norm_sq_box, radial_norm_smul, cone_pairing_smul_right] at hy
+  field_simp
+  linear_combination 2 * (ρ : ℝ) * (hb + h) + (a : ℝ) * hy
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.EquivariantRankArrow
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.EquivariantRankArrow
 open Shukta Shukta.DigitFiltrations Shukta.MetricCone ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
 
-open Finset in
-/-- Coordinate actions move finitely supported filtrations to disjoint support sets while fixing their respective input variables. -/
-theorem exists_disjoint_support_moves {Γ Δ} {W₀ : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} {I₀ J₀ : Finset RichIndex}
-    (hMutIndepW : DependsOn W₀ (I₀ : Set RichIndex)) (hUniformInputOnReplicatedSupport : DependsOn Z (J₀ : Set RichIndex)) (hIJ : Disjoint I₀ J₀)
-    {y f S : h.W.M.F} (hy : HasFiniteRenamingSupport y) (hf : HasFiniteRenamingSupport f) (hS : HasFiniteRenamingSupport S) :
-    ∃ (g g' : DigitRenamingGroup) (I J : Finset RichIndex), Disjoint I J ∧ renameDigits g W₀ = W₀ ∧ renameDigits g' Z = Z ∧
-      IsFixedOffCoordinates I (g • y) ∧ IsFixedOffCoordinates I (g • f) ∧ IsFixedOffCoordinates J (g' • S) := by
-  classical
-  have move {Ξ : Type} {V : DigitSampleSpace → Ξ} (K A B : Finset RichIndex)
-      (hAB : Disjoint A B) (hV : DependsOn V (A : Set RichIndex)) :
-      ∃ (g : DigitRenamingGroup) (I : Finset RichIndex), Disjoint I B ∧ renameDigits g V = V ∧
-        ∀ x : h.W.M.F, IsFixedOffCoordinates K x → IsFixedOffCoordinates I (g • x) := by
-    obtain ⟨g, J, hJ, hg⟩ := exists_fresh_digit_block_swap (K \ A) (A ∪ B)
-    obtain ⟨hJA, hJB⟩ := disjoint_union_right.1 (disjoint_union_right.1 hJ).2
-    have hd : Disjoint A (K \ A ∪ J) := disjoint_union_right.2 ⟨disjoint_sdiff, hJA.symm⟩
-    refine ⟨g, K ∩ A ∪ J, disjoint_union_left.2
-      ⟨hAB.mono_left inter_subset_right, hJB⟩,
-      DigitFiltrations.Renaming.rename_eq_of_disjoint_support hg.renaming.1 hd.symm hV, ?_⟩
-    intro x hx
-    exact (hx.mono (show K ⊆ K ∩ A ∪ K \ A by grind)).is_convergent_basis_average hg
-      (hd.mono_left inter_subset_right)
-  obtain ⟨Ky, hy⟩ := hy
-  obtain ⟨Kf, hf⟩ := hf
-  obtain ⟨Ks, hS⟩ := hS
-  obtain ⟨g, I, hI, hg, hmove⟩ := move (Ky ∪ Kf) I₀ J₀ hIJ hMutIndepW
-  obtain ⟨g', J, hJ, hg', hmove'⟩ := move Ks J₀ I hI.symm hUniformInputOnReplicatedSupport
-  exact ⟨g, g', I, J, hJ.symm, hg, hg', hmove _ (hy.mono subset_union_left),
-    hmove _ (hf.mono subset_union_right), hmove' _ hS⟩
-
 theorem local_place_weight_nonneg p : 0 ≤ h.normalizedPrimeLogWeight p :=
   div_nonneg (Real.log_nonneg (by exact_mod_cast p.1.P.2.one_lt.le)) (Nat.cast_nonneg _)
-
-theorem abs_slope_sub_le_of_defect_zero p (u u' : h.W.M.F) {n} (hn : (h.toPlaceEmbedding p).integerMatrixDegreeDefect n = 0) :
-    |(h.toPlaceEmbedding p).b u n - (h.toPlaceEmbedding p).b u' n| ≤ dist u u' * dist n ShiftedLatticeFiltration.o := by
-  have key := ((h.toPlaceEmbedding p).centered_lift_metric_and_slope u u').2.2.2.2 n ShiftedLatticeFiltration.o hn (h.toPlaceEmbedding p).defect_base_pow_eq_zero
-  simp [(h.toPlaceEmbedding p).filtration_busemann_slope_at_origin] at key
-  exact key.trans (mul_le_mul_of_nonneg_right (ValuedFiltration.centered_dist_le_dist (h.toPlaceEmbedding p).total_valuation_eq_one u u') dist_nonneg)
 
 namespace GridPlacementBounds
 
@@ -1328,32 +884,19 @@ theorem weighted_local_pairing_sum_le_dist (ν : h.PrimeLocalPointFamily) s (u u
       ∑ p ∈ s, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b u' (ν.n p) + D * ∑ p ∈ s, h.normalizedPrimeLogWeight p * dist (ν.n p) ShiftedLatticeFiltration.o := by
   rw [mul_sum, ← sum_add_distrib]
   refine sum_le_sum fun p _ ↦ ?_
-  have hb := (le_abs_self _).trans (abs_slope_sub_le_of_defect_zero h p u u' (ν.integerMatrixDegreeDefect p))
+  let v := h.toPlaceEmbedding p
+  have key := (v.centered_lift_metric_and_slope u u').2.2.2.2 _ _ (ν.integerMatrixDegreeDefect p) v.defect_base_pow_eq_zero
+  simp [v.filtration_busemann_slope_at_origin] at key
+  have hb := (le_abs_self _).trans (key.trans (mul_le_mul_of_nonneg_right
+    (ValuedFiltration.centered_dist_le_dist v.total_valuation_eq_one u u') dist_nonneg))
   have hd := mul_le_mul_of_nonneg_right hD (dist_nonneg (x := ν.n p) (y := ShiftedLatticeFiltration.o))
   have hw := local_place_weight_nonneg h p
   linear_combination h.normalizedPrimeLogWeight p * (hb + hd)
 
 end GridPlacementBounds
 
-theorem rank_bound_of_equivariant_arrow ν u u' :
-    |digitBoxSum ν u - digitBoxSum ν u'| ≤ dist u u' * h.weightedLocalPointDistance ν := by
-  have h₁ := GridPlacementBounds.weighted_local_pairing_sum_le_dist h ν ν.supp u u' le_rfl
-  have h₂ := GridPlacementBounds.weighted_local_pairing_sum_le_dist h ν ν.supp u' u
-    (le_of_eq (dist_comm _ _))
-  exact abs_sub_le_iff.mpr ⟨sub_le_iff_le_add'.mpr h₁, sub_le_iff_le_add'.mpr h₂⟩
-
 theorem filtration_bound_of_equivariant_arrow ν : 0 ≤ h.weightedLocalPointDistance ν :=
   Finset.sum_nonneg fun p _ ↦ mul_nonneg (local_place_weight_nonneg h p) dist_nonneg
-
-/-- The local pairing with a filtration carried by an independent input is nonnegative under the admissibility condition on the local representative. -/
-theorem local_pairing_nonneg_of_indep {Γ Δ} {W₀ : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hW : Loc W₀) (integerNodeProjectiveConv : Loc Z)
-    (hMainAuxIndep : Indep W₀ Z) {S t : h.W.M.F} (hS : IsNonpositiveOnFixedPoints S) (hProjectedIndep : IsFixedOverVariable Z S) (ht : IsNonpositiveOnFixedPoints t) (hLocalRepresentativeFixed : IsFixedOverVariable W₀ t)
-    (htP : IsFiniteSupportFiltrationImage h t) p : 0 ≤ (h.toPlaceEmbedding p).b S ((h.toPlaceEmbedding p).centeredFiltrationLift t) := by
-  haveI := h.extended_filtered_system_is_dense
-  have hc : conePairing S.centerBySlopeMoment t.centerBySlopeMoment = 0 := by
-    rw [ValuedFiltration.centered_innerProd_eq_sub_means (h.toPlaceEmbedding p).total_valuation_eq_one, DigitFiltrations.IsNonpositiveOnFixedPoints.slopeMoment hS, cone_pairing_comm, (DigitFiltrations.pairing_eq_zero_of_indep hMainAuxIndep ht hLocalRepresentativeFixed hProjectedIndep)]
-    ring
-  exact hc ▸ ((h.toPlaceEmbedding p).centered_lift_pairing_and_dist_bounds S t).1
 
 /-- A rational filtration admits a finitely generated grid approximation on an enlarged support with controlled distance, defect, and adjusted degree. -/
 theorem exists_grid_approx_with_fresh_support {fieldConstant : ℝ} {m0 : ℕ} (hL : UniformDegreeEstimates h fieldConstant m0) {y : h.W.M.F} {R B δ : ℝ} {I I₀ : Finset RichIndex}
@@ -1367,39 +910,17 @@ theorem exists_grid_approx_with_fresh_support {fieldConstant : ℝ} {m0 : ℕ} (
   obtain ⟨w, hTransportedFinitelyGenerated, hChosenValueIdentity, hwI, hUnitIterateGap, hTransportedMembership⟩ :=
     SupportedGridApproximation.exists_supported_grid_approximation h.toExt (R' := fieldConstant * R + 2) hδ hr₁.fin hr₁.range (by linarith) hI₁
   refine ⟨w, J, shift_scale_tendsto_atTop, hTransportedFinitelyGenerated, hChosenValueIdentity, hwI, ?_, ?_, ?_, ?_⟩
-  · have := EntropyProjection.projected_norm_le_add_dist w y₁
-    linarith
-  · have := dist_triangle w y₁ y
-    linarith
-  · have := hr₁.ht
-    linarith
+  · linarith [EntropyProjection.projected_norm_le_add_dist w y₁]
+  · linarith [dist_triangle w y₁ y]
+  · linarith [hr₁.ht]
   · intro ν
-    have scalarExtensionGaloisAction := filtration_bound_of_equivariant_arrow h ν
-    have hb := rank_bound_of_equivariant_arrow h ν w y₁
-    have hDegreeOrRankCondition : h.localPointAdjustedFiltrationDegree ν w = h.numberFieldFiltrationDegree w - digitBoxSum ν w := rfl
-    have hNormSqUpper : h.localPointAdjustedFiltrationDegree ν y₁ = h.numberFieldFiltrationDegree y₁ - digitBoxSum ν y₁ := rfl
-    have h1 :=
-      mul_le_mul_of_nonneg_right hTransportedMembership scalarExtensionGaloisAction
-    have h2 :=
-      mul_le_mul_of_nonneg_right hd₁ scalarExtensionGaloisAction
-    grind
-
-open Classical in
-theorem monotoneMajorant {fieldConstant : ℝ} {m0 : ℕ} (hL : UniformDegreeEstimates h fieldConstant m0) ν {P₁ P₂ : Finset (LiftedFiltration L)}
-    (hdisj : Disjoint P₁ P₂) (hsupp : ν.supp = P₁ ∪ P₂) {BucketPayloadArray y₁ f₁ : h.W.M.F} {δ R₁ m : ℝ} (hδ : 0 < δ)
-    (hMeshLeRadius : δ ≤ R₁) (hComplementSupported : h.IsFinitelyGeneratedFiltration BucketPayloadArray) (hLeftFiltrationGenerated : h.IsFinitelyGeneratedFiltration y₁) (hOrthogonalConvolutionTerm : h.IsFinitelyGeneratedFiltration f₁) (hCompensatorFirstBoxFinite : h.IsFinitelyGeneratedFiltration (BucketPayloadArray ⊞₂ y₁))
-    (hSourceUntagged : IsBoundedGridFiltration BucketPayloadArray δ R₁) (my : IsBoundedGridFiltration y₁ δ R₁) (hFunctionMeasurable : IsBoundedGridFiltration f₁ δ R₁) (mp : IsBoundedGridFiltration (BucketPayloadArray ⊞₂ y₁) δ R₁)
-    (hE : h.numberFieldFiltrationDegree BucketPayloadArray - m ≤ h.numberFieldFiltrationDegree ((BucketPayloadArray ⊞₂ y₁) ⊞₂ f₁)) :
-    0 ≤ m + 2 * (fieldConstant * R₁ * Real.log (2 * R₁ / δ)) - digitBoxSum ν BucketPayloadArray + h.localPointAdjustedFiltrationDegree ν y₁ +
-      ∑ p ∈ P₁, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (BucketPayloadArray ⊞₂ y₁) (ν.n p) +
-      (h.numberFieldFiltrationDegree f₁ - ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b f₁ (ν.n p)) +
-      ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b ((BucketPayloadArray ⊞₂ y₁) ⊞₂ f₁) (ν.n p) := by
-  classical
-  have h1 := hL.box BucketPayloadArray y₁ δ R₁ hδ hMeshLeRadius hComplementSupported hLeftFiltrationGenerated hSourceUntagged my ν ∅ (by simp)
-  have h2 := hL.box (BucketPayloadArray ⊞₂ y₁) f₁ δ R₁ hδ hMeshLeRadius hCompensatorFirstBoxFinite hOrthogonalConvolutionTerm mp hFunctionMeasurable
-    (⟨P₂, ν.n, ν.integerMatrixDegreeDefect⟩ : h.PrimeLocalPointFamily) ∅ (by simp)
-  simp [NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree, digitBoxSum, hsupp, Finset.sum_union hdisj] at h1 h2 ⊢
-  linarith
+    have hw := filtration_bound_of_equivariant_arrow h ν
+    have hb : digitBoxSum ν y₁ ≤ digitBoxSum ν w + 2 * δ * h.weightedLocalPointDistance ν :=
+      GridPlacementBounds.weighted_local_pairing_sum_le_dist h ν ν.supp y₁ w (by rw [dist_comm]; exact hTransportedMembership)
+    have h1 := hFirstGrowthConstantNonneg ν
+    unfold NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree at h1 ⊢
+    unfold digitBoxSum at hb
+    linarith [mul_le_mul_of_nonneg_right hd₁ hw]
 
 open scoped NNReal BigOperators
 open Real in
@@ -1409,55 +930,43 @@ theorem node_pairing_errors_le_budget {fieldConstant R B B₁ κ} (hc : 100 ≤ 
         2 * (fieldConstant * (4 * fieldConstant * R + 10) * log (2 * (4 * fieldConstant * R + 10) / (κ / (10 * (B + B₁ + 3))))) +
         2 * (fieldConstant * R * log (2 * R / (κ / (10 * (B + B₁ + 3))))) ≤
       100 * fieldConstant ^ 3 * R * log (100 * fieldConstant * R * (B + B₁ + 3) / κ) ^ 2 := by
-  have hc0 : 0 < fieldConstant := by linarith
-  have hZeroCondition : 0 < R := by linarith
-  have hcR : 100 ≤ fieldConstant * R := by nlinarith
-  have hrw : ∀ a : ℝ, 2 * a / (κ / (10 * (B + B₁ + 3))) = 20 * a * (B + B₁ + 3) / κ := by
-    grind
-  rw [hrw (2 * fieldConstant * R + 4), hrw (4 * fieldConstant * R + 10), hrw R]
-  set D := B + B₁ + 3 with hD
-  have hSmallErrorBudget : 3 ≤ D := by linarith
-  set X := 100 * fieldConstant * R * D / κ with hX
-  have hbound : ∀ a : ℝ, 1 ≤ a → 20 * a ≤ 100 * fieldConstant * R →
-      0 ≤ log (20 * a * D / κ) ∧ log (20 * a * D / κ) ≤ log X := by
-    intro a hFirstConstraint hSecondConstraint
-    have h1 : 1 ≤ 20 * a * D / κ := by
+  set D := B + B₁ + 3
+  set X := 100 * fieldConstant * R * D / κ
+  have hd : 3 ≤ D := by linarith
+  have hr : 100 ≤ fieldConstant * R := by nlinarith
+  have hX : 3 ≤ X := by
+    unfold X
+    rw [le_div_iff₀ hκ]
+    nlinarith
+  have hl : 1 ≤ log X := by
+    simpa using log_le_log (exp_pos _) (exp_one_lt_three.le.trans hX)
+  have h (a : ℝ) (ha : 1 ≤ a) (hb : a ≤ 5 * fieldConstant * R) :
+      0 ≤ log (2 * a / (κ / (10 * D))) ∧ log (2 * a / (κ / (10 * D))) ≤ log X := by
+    rw [div_div_eq_mul_div]
+    constructor
+    · apply log_nonneg
       rw [le_div_iff₀ hκ]
       nlinarith
-    bound
-  have hScaleCubeLower : 3 ≤ X := by
-    rw [hX, le_div_iff₀ hκ]
-    nlinarith
-  have hFirstWitness : 1 ≤ log X := by
-    have he := exp_one_lt_three
-    calc (1 : ℝ) = log (exp 1) := by simp
-      _ ≤ log X := by bound
-  obtain ⟨hIntermediateRadiusLogBound, l1⟩ := hbound (2 * fieldConstant * R + 4) (by nlinarith) (by nlinarith)
-  obtain ⟨hLargestRadiusLogBound, scaled_q_le_row_capacity⟩ := hbound (4 * fieldConstant * R + 10) (by nlinarith) (by nlinarith)
-  obtain ⟨hBaseRadiusLogBound, code_count_le_two_pow_time⟩ := hbound R hR (by nlinarith)
+    · apply log_le_log (by positivity)
+      unfold X
+      apply div_le_div_of_nonneg_right _ hκ.le
+      nlinarith [mul_le_mul_of_nonneg_right hb (by positivity : 0 ≤ D)]
+  have ⟨h1, h2⟩ := h (2 * fieldConstant * R + 4) (by linarith) (by linarith)
+  have ⟨h3, h4⟩ := h (4 * fieldConstant * R + 10) (by linarith) (by linarith)
+  have ⟨h5, h6⟩ := h R hR (by nlinarith)
   set L := log X
-  set a1 := log (20 * (2 * fieldConstant * R + 4) * D / κ)
-  set a2 := log (20 * (4 * fieldConstant * R + 10) * D / κ)
-  set a3 := log (20 * R * D / κ)
-  have hJointUniform : L ≤ L ^ 2 := by nlinarith
-  have s1 : a1 ^ 2 ≤ L ^ 2 := by nlinarith
-  have t0 : fieldConstant ≤ fieldConstant * L ^ 2 := by nlinarith
-  have t1 :=
-    mul_le_mul_of_nonneg_left s1 (mul_nonneg hc0.le (by linarith))
-  have t2 :=
-    mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hc0.le (by linarith))
-  have hSecondTriangleEstimate : fieldConstant * R * a3 ≤ fieldConstant * R * L ^ 2 :=
-    by nlinarith
-  have hcc : 100 * (fieldConstant * R) ≤ fieldConstant * (fieldConstant * R) := by simp_all
-  have hFirstTriangleEstimate :=
-    mul_le_mul_of_nonneg_left (by nlinarith) (mul_nonneg hc0.le (sq_nonneg L))
-  nlinarith [t0, t1, t2, hSecondTriangleEstimate, hFirstTriangleEstimate]
-
-/-- The accumulated grid approximation errors are bounded by ten times the degree constant times the sum of the two tolerances. -/
-theorem combined_grid_errors_le {fieldConstant E κ δ : ℝ} (hc : 100 ≤ fieldConstant) (hE : 0 ≤ E) (hκ : 0 < κ) (hδ : 0 ≤ δ) (hAuxiliaryParameterBound : 30 * δ ≤ κ) :
-    2 * (2 * κ + 2 * δ) + ((fieldConstant + 1) * E + 3 * δ) + (fieldConstant * E + 3 * δ) + 2 * ((fieldConstant + 1) * κ + 3 * δ) ≤
-      10 * fieldConstant * (E + κ) := by
-  nlinarith
+  have h7 : L ≤ L ^ 2 := by nlinarith
+  have h8 : fieldConstant ≤ fieldConstant ^ 2 * R * L ^ 2 := by
+    calc _ ≤ fieldConstant ^ 2 := by nlinarith
+      _ ≤ _ := by
+        rw [mul_assoc]
+        exact le_mul_of_one_le_right (sq_nonneg _) (one_le_mul_of_one_le_of_one_le hR (one_le_pow₀ hl))
+  calc _ ≤ fieldConstant + fieldConstant * (5 * fieldConstant * R) * L ^ 2 +
+      2 * (fieldConstant * (5 * fieldConstant * R) * L ^ 2) +
+      2 * (fieldConstant * (5 * fieldConstant * R) * L ^ 2) := by
+        gcongr <;> nlinarith
+    _ ≤ 26 * fieldConstant ^ 2 * R * L ^ 2 := by linarith
+    _ ≤ _ := by gcongr <;> norm_num <;> linarith
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.EquivariantRankArrow
 open scoped NNReal BigOperators NumberField
@@ -1466,13 +975,6 @@ open Shukta Shukta.DigitFiltrations Shukta.MetricCone ShuktaAnalysis.Field
 
 namespace GridPlacementBounds
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
-
-theorem clamped_grade_monotone {𝔏} [NormalizedCompleteValuedLattice 𝔏] {y : ValuedFiltration 𝔏} {δ R S : ℝ} (hy : IsBoundedGridFiltration y δ R) (hRS : R ≤ S) :
-    IsBoundedGridFiltration y δ S := by
-  obtain ⟨h1, h2, h3⟩ := hy
-  refine ⟨h1, top_unique ?_, fun a ha ↦ h3 a (lt_of_le_of_lt hRS ha)⟩
-  rw [← h2]
-  exact y.anti (neg_le_neg hRS)
 
 end GridPlacementBounds
 
@@ -1483,13 +985,13 @@ set_option maxHeartbeats 800000 in
 open Classical in
 /-- Disjoint finite supports allow grid approximation and placement of a compensator while controlling adjusted degree and the two prime sums. -/
 theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} (hL : UniformDegreeEstimates h fieldConstant m0) {Γ Δ : Type} {W₀ : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ}
-    (hW : Loc W₀) (integerNodeProjectiveConv : Loc Z) (hMainAuxIndep : Indep W₀ Z) {I₀ J₀ : Finset RichIndex}
+    (hMainAuxIndep : Indep W₀ Z) {I₀ J₀ : Finset RichIndex}
     (hMutIndepW : DependsOn W₀ (I₀ : Set RichIndex)) (hUniformInputOnReplicatedSupport : DependsOn Z (J₀ : Set RichIndex)) (hIJ : Disjoint I₀ J₀) (ν : h.PrimeLocalPointFamily) {P₁ P₂ : Finset (LiftedFiltration L)}
     (hdisj : Disjoint P₁ P₂) (hsupp : ν.supp = P₁ ∪ P₂) (t : LiftedFiltration L → h.W.M.F)
     (hn : ∀ p ∈ ν.supp, ν.n p = (h.toPlaceEmbedding p).centeredFiltrationLift (t p))
-    (ht : ∀ p ∈ ν.supp, IsNonpositiveOnFixedPoints (t p) ∧ IsFiniteSupportFiltrationImage h (t p) ∧ IsFixedOverVariable W₀ (t p))
+    (ht : ∀ p ∈ ν.supp, IsNonpositiveOnFixedPoints (t p) ∧ IsFixedOverVariable W₀ (t p))
     {F' : h.W.M.F} {a ρ : ℝ≥0} (hP₂ : ∀ p ∈ P₂, t p = a • F') (hTargetFiltrationCentered : F'.slopeMoment = 0) (hTargetReplicationBound : IsNonpositiveOnFixedPoints F')
-    (hTargetFixedByMainInput : IsFixedOverVariable W₀ F') {Λ : ℝ} (hΛ : radialNorm F' ≤ Λ)
+    (hTargetFixedByMainInput : IsFixedOverVariable W₀ F')
     {y ŷ S : h.W.M.F} {R B B₁ E U κ : ℝ} (hy : h.IsRat y R B) (hyf : HasFiniteRenamingSupport y) (hMainApproximationDist : dist y ŷ ≤ E)
     (hMainApproxReplicationBound : IsNonpositiveOnFixedPoints ŷ) (hMainApproximationCentered : ŷ.slopeMoment = 0) (hMainApproxFixedByInput : IsFixedOverVariable W₀ ŷ) (hU : h.localPointAdjustedFiltrationDegree ν y ≤ U)
     (hAggregateConstructionBound : IsNonpositiveOnFixedPoints S) (hS0 : S.slopeMoment = 0) (hProjectedIndep : IsFixedOverVariable Z S)
@@ -1500,24 +1002,15 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
       ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * (conePairing (ŷ ⊞₂ S) F' + radialNorm (ŷ ⊞₂ S) ^ 2 / (2 * ρ))) +
       100 * fieldConstant ^ 3 * R * Real.log (100 * fieldConstant * R * (B + B₁ + 3) / κ) ^ 2 +
       10 * fieldConstant * (E + κ) * h.weightedLocalPointDistance ν := by
-  have adjusted_degree_smul_of_fixed_points (g : DigitRenamingGroup) (hg : ∀ p ∈ ν.supp, g • t p = t p) {y} (hy : h.IsFinitelyGeneratedFiltration y) : h.localPointAdjustedFiltrationDegree ν (g • y) = h.localPointAdjustedFiltrationDegree ν y := by
-    have hs : ∑ p ∈ ν.supp, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (g • y) (ν.n p) =
-        ∑ p ∈ ν.supp, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b y (ν.n p) := by
-      refine sum_congr rfl fun p hp ↦ ?_
-      have key : (h.localSubspaceAction p).actSpacePt g ((h.toPlaceEmbedding p).centeredFiltrationLift (t p)) = (h.toPlaceEmbedding p).centeredFiltrationLift (t p) := by
-        rw [← NumberFieldLocalShuktaData.ultralimit_projection_equivariant, ← FilteredSubspaceSystem.smul_eq_act_on_filtration, hg p hp]
-      have hb : (h.toPlaceEmbedding p).b (g • y) (ν.n p) = (h.toPlaceEmbedding p).b y (ν.n p) := by
-        rw [hn p hp, FilteredSubspaceSystem.smul_eq_act_on_filtration]
-        conv_lhs => rw [← key]
-        exact NumberFieldLocalShuktaData.ultralimit_pairing_equivariant h p g y _
-      simp_all
-    have hh : h.numberFieldFiltrationDegree (g • y) = h.numberFieldFiltrationDegree y := h.toExt.filtration_degree_renaming_eq g hy
+  have adjusted_degree_smul_of_fixed_points (g : DigitRenamingGroup) (hg : ∀ p ∈ ν.supp, g • t p = t p) {y} (hy : h.IsFinitelyGeneratedFiltration y) :
+      h.localPointAdjustedFiltrationDegree ν (g • y) = h.localPointAdjustedFiltrationDegree ν y := by
     unfold NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree
-    simp_all
-  have invariant_norm_le_add_dist {u v : h.W.M.F} (statusFlagWeight : IsNonpositiveOnFixedPoints v) : radialNorm (projGloballyFixed u) ≤ dist u v := by
-    unfold radialNorm
-    rw [← ((nonpositive_on_fixed_iff_proj_eq_zero v).mp statusFlagWeight)]
-    simpa [projGloballyFixed] using ((CompleteCAT0Space.lipschitzWith_proj_closed_convex ((globally_fixed_is_closed_cone (X := h.W.M.F)).1.is_nonempty_closed_geodesic_convex (globally_fixed_is_closed_cone (X := h.W.M.F)).2)).dist_le_mul u v)
+    refine congrArg₂ (· - ·) (h.filtration_degree_renaming_eq g hy) (sum_congr rfl fun p hp ↦ ?_)
+    rw [hn p hp]
+    simpa only [hg p hp] using congrArg (h.normalizedPrimeLogWeight p * ·) (submodule_realizations_equivariant h p g y (t p))
+  have invariant_norm_le_add_dist {u v : h.W.M.F} (hv : IsNonpositiveOnFixedPoints v) :
+      radialNorm (projGloballyFixed u) ≤ dist u v := by
+    simpa [(nonpositive_on_fixed_iff_proj_eq_zero v).mp hv] using EntropyProjection.projected_norm_le_add_dist u v
   obtain ⟨S₁, hS₁, hRationalCompensatorFiniteSupport, hAuxScaleLeS⟩ := hFactorAdmissibility
   obtain ⟨f, hf, hff, hShiftedPartitionFixed⟩ := hFa
   have hc := hL.hundred
@@ -1532,7 +1025,28 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
   have hSixGridStepsLe : 6 * δ ≤ κ / (B + 3) := by rw [le_div_iff₀ (by linarith)]
                                                    nlinarith
   have hcR : R ≤ fieldConstant * R := by nlinarith
-  obtain ⟨g, g', I, J, hIJ', hActionFixesAuxiliary, hRenamedVariableEq, hMovedFirstSupport, hIf, hMatrixRightInverse⟩ := exists_disjoint_support_moves h hMutIndepW hUniformInputOnReplicatedSupport hIJ hyf hff hRationalCompensatorFiniteSupport
+  have move {Ξ : Type} {V : DigitSampleSpace → Ξ} (K A B : Finset RichIndex)
+      (hAB : Disjoint A B) (hV : DependsOn V (A : Set RichIndex)) :
+      ∃ (g : DigitRenamingGroup) (I : Finset RichIndex), Disjoint I B ∧ renameDigits g V = V ∧
+        ∀ x : h.W.M.F, IsFixedOffCoordinates K x → IsFixedOffCoordinates I (g • x) := by
+    obtain ⟨g, J, hJ, hg⟩ := exists_fresh_digit_block_swap (K \ A) (A ∪ B)
+    obtain ⟨hJA, hJB⟩ := disjoint_union_right.1 (disjoint_union_right.1 hJ).2
+    have hd : Disjoint A (K \ A ∪ J) := disjoint_union_right.2 ⟨disjoint_sdiff, hJA.symm⟩
+    refine ⟨g, K ∩ A ∪ J, disjoint_union_left.2
+      ⟨hAB.mono_left inter_subset_right, hJB⟩,
+      DigitFiltrations.Renaming.rename_eq_of_disjoint_support hg.renaming.1 hd.symm hV, ?_⟩
+    intro x hx
+    exact (hx.mono (show K ⊆ K ∩ A ∪ K \ A by grind)).is_convergent_basis_average hg
+      (hd.mono_left inter_subset_right)
+  obtain ⟨Ky, hyI⟩ := hyf
+  obtain ⟨Kf, hfI⟩ := hff
+  obtain ⟨Ks, hsI⟩ := hRationalCompensatorFiniteSupport
+  obtain ⟨g, I, hI, hActionFixesAuxiliary, hmove⟩ := move (Ky ∪ Kf) I₀ J₀ hIJ hMutIndepW
+  obtain ⟨g', J, hJ, hRenamedVariableEq, hmove'⟩ := move Ks J₀ I hI.symm hUniformInputOnReplicatedSupport
+  have hIJ' := hJ.symm
+  have hMovedFirstSupport := hmove _ (hyI.mono subset_union_left)
+  have hIf := hmove _ (hfI.mono subset_union_right)
+  have hMatrixRightInverse := hmove' _ hsI
   have hy' : h.IsRat (g • y) R B := hy.actOnFiltration g
   have hf' : h.IsRat (g • f) R B₁ := hf.actOnFiltration g
   have hMovedCompensatorRational : h.IsRat (g' • S₁) R B := hS₁.actOnFiltration g'
@@ -1543,7 +1057,7 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
   have hSupportDisjointness :=
     disjoint_union_left.2 ⟨disjoint_union_left.2 ⟨hIJ', hFirstExtraSupportDisjoint⟩, hTargetExtraSupportDisjoint⟩
   obtain ⟨BucketPayloadArray, hPlacedCompensatorFinite, hPlacedCompensatorGrid, ⟨refinedBaseLiftPair, hBaseDigitSupport, hLiftedFamilyProp⟩, hGridCompensatorApproxDist, -, hRescaledTermFormula⟩ :=
-    hL.stable_box_degree_approximation S₀ (2 * fieldConstant * R + 4) B κ δ J (I ∪ firstGridExtraSupport ∪ supportedStagePairs) hInitialCompensatorFinite (GridPlacementBounds.clamped_grade_monotone hInitialCompensatorGrid (by linarith))
+    hL.stable_box_degree_approximation S₀ (2 * fieldConstant * R + 4) B κ δ J (I ∪ firstGridExtraSupport ∪ supportedStagePairs) hInitialCompensatorFinite (IsBoundedGridFiltration.mono' hInitialCompensatorGrid (by linarith))
       hInitialCompensatorPlacement (hInitialCompensatorDegreeLe.trans hMovedCompensatorRational.ht) hSupportDisjointness (by linarith) hB hκ hPackingWidthBound hδ hGridStepLeBudgetRatio
   have hFirstGridCombinedSupport : IsFixedOffCoordinates (I ∪ firstGridExtraSupport ∪ supportedStagePairs) y₁ :=
     hFirstGridEnlargedSupport.mono (by grind)
@@ -1561,35 +1075,31 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
   have hProductEstimate : (BucketPayloadArray ⊞₂ y₁) ⊞₂ f₁ = BucketPayloadArray ⊞₂ (y₁ ⊞₂ f₁) := by
     have := (h.toExt.box_pairing_identities_disjoint_support refinedBaseLiftPair (I ∪ firstGridExtraSupport ∪ supportedStagePairs) hLiftedFamilyProp BucketPayloadArray 0 y₁ f₁ hBaseDigitSupport (fun g _ _ _ ↦ digit_smul_zero g) hFirstGridCombinedSupport hTargetGridCombinedSupport).1
     simp_all
-  have hchain := monotoneMajorant h hL ν hdisj hsupp
-    (m := fieldConstant + fieldConstant * (2 * fieldConstant * R + 4) * Real.log (2 * (2 * fieldConstant * R + 4) / δ) ^ 2)
-    (R₁ := 4 * fieldConstant * R + 10) hδ (by linarith) hPlacedCompensatorFinite hLeftFiltrationGenerated hOrthogonalConvolutionTerm (h.toExt.pairing_add_inner_le_pairing_box hPlacedCompensatorFinite hLeftFiltrationGenerated)
-    (GridPlacementBounds.clamped_grade_monotone hPlacedCompensatorGrid (by linarith)) (GridPlacementBounds.clamped_grade_monotone my (by linarith))
-    (GridPlacementBounds.clamped_grade_monotone hFunctionMeasurable (by linarith))
-    (GridPlacementBounds.clamped_grade_monotone (IsBoundedGridFiltration.box hδ hPlacedCompensatorGrid my) (by linarith)) (by rw [hProductEstimate]
-                                                                                                                              linarith)
-  have hMovedApproximationEq := hMainApproxFixedByInput g hActionFixesAuxiliary
-  have hBaseFixedBySmul := hProjectedIndep g' hRenamedVariableEq
-  have hJointlyIndepLAndW : g • (ρ • F') = ρ • F' := by rw [smul_comm, hTargetFixedByMainInput g hActionFixesAuxiliary]
-  have hMainRationalDefectLe := (invariant_norm_le_add_dist hMainApproxReplicationBound).trans hMainApproximationDist
-  have hMovedMainRationalDefectLe : radialNorm (projGloballyFixed (g • y)) ≤ E := by rw [(global_proj_invariant_under_smul g y).1]
-                                                                                     exact hMainRationalDefectLe
-  have hNoiseModulusLeOriginalOrAdmissible := hTargetReplicationBound.smul ρ
-  have hTargetRationalDefectLe := (invariant_norm_le_add_dist hNoiseModulusLeOriginalOrAdmissible).trans hShiftedPartitionFixed
-  have hMovedTargetRationalDefectLe : radialNorm (projGloballyFixed (g • f)) ≤ κ := by rw [(global_proj_invariant_under_smul g f).1]
-                                                                                       exact hTargetRationalDefectLe
-  have dist_act_fixed (γ : DigitRenamingGroup) (x y : h.W.M.F) (hy : γ • y = y) :
-      dist (γ • x) y = dist x y := by
-    simpa only [hy] using (_root_.dist_smul γ x y)
+  rw [← hProductEstimate] at hCompensatorBoxComparison
+  have h1 := hL.box BucketPayloadArray y₁ δ (4 * fieldConstant * R + 10) hδ (by linarith)
+    hPlacedCompensatorFinite hLeftFiltrationGenerated
+    (IsBoundedGridFiltration.mono' hPlacedCompensatorGrid (by linarith)) (IsBoundedGridFiltration.mono' my (by linarith)) ν ∅ (by simp)
+  have h2 := hL.box (BucketPayloadArray ⊞₂ y₁) f₁ δ (4 * fieldConstant * R + 10) hδ (by linarith)
+    (h.toExt.pairing_add_inner_le_pairing_box hPlacedCompensatorFinite hLeftFiltrationGenerated) hOrthogonalConvolutionTerm
+    (IsBoundedGridFiltration.mono' (IsBoundedGridFiltration.box hδ hPlacedCompensatorGrid my) (by linarith))
+    (IsBoundedGridFiltration.mono' hFunctionMeasurable (by linarith)) ⟨P₂, ν.n, ν.integerMatrixDegreeDefect⟩ ∅ (by simp)
+  have hd (γ : DigitRenamingGroup) (x y : h.W.M.F) (hy : γ • y = y) :
+      dist (γ • x) y = dist x y := by simpa only [hy] using _root_.dist_smul γ x y
+  have hY := hd g y ŷ (hMainApproxFixedByInput g hActionFixesAuxiliary)
+  have hF := hd g f (ρ • F') (by rw [smul_comm, hTargetFixedByMainInput g hActionFixesAuxiliary])
+  have hm := (invariant_norm_le_add_dist (u := g • y) hMainApproxReplicationBound).trans
+    (hY.trans_le hMainApproximationDist)
+  have ht' := (invariant_norm_le_add_dist (u := g • f) (hTargetReplicationBound.smul ρ)).trans
+    (hF.trans_le hShiftedPartitionFixed)
   have hCompensatorGridDist : dist BucketPayloadArray S ≤ 2 * κ + 2 * δ := by
-    linarith [dist_act_fixed g' S₁ S hBaseFixedBySmul,
+    linarith [hd g' S₁ S (hProjectedIndep g' hRenamedVariableEq),
       dist_triangle BucketPayloadArray S₀ S, dist_triangle S₀ (g' • S₁) S]
   have hMainGridDist : dist y₁ ŷ ≤ (fieldConstant + 1) * E + 3 * δ := by
-    linarith [dist_act_fixed g y ŷ hMovedApproximationEq, dist_triangle y₁ (g • y) ŷ,
-      mul_le_mul_of_nonneg_left hMovedMainRationalDefectLe hc0]
+    linarith [dist_triangle y₁ (g • y) ŷ,
+      mul_le_mul_of_nonneg_left hm hc0]
   have hTargetGridDist : dist f₁ (ρ • F') ≤ (fieldConstant + 1) * κ + 3 * δ := by
-    linarith [dist_act_fixed g f (ρ • F') hJointlyIndepLAndW, dist_triangle f₁ (g • f) (ρ • F'),
-      mul_le_mul_of_nonneg_left hMovedTargetRationalDefectLe hc0]
+    linarith [dist_triangle f₁ (g • f) (ρ • F'),
+      mul_le_mul_of_nonneg_left ht' hc0]
   have hCompensatedFirstGridDist : dist (BucketPayloadArray ⊞₂ y₁) (ŷ ⊞₂ S) ≤ (2 * κ + 2 * δ) + ((fieldConstant + 1) * E + 3 * δ) := by
     rw [cone_box_comm ŷ S]
     linarith [dist_box_le_sum_dist BucketPayloadArray y₁ S ŷ]
@@ -1606,7 +1116,7 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
   have hFirstPrimeRadiusSumNonneg := hradius P₁
   have hAssemblyScalePos := hradius P₂
   have hDiagonalOrDecayFormula :=
-    adjusted_degree_smul_of_fixed_points g (fun p hp ↦ (ht p hp).2.2 g hActionFixesAuxiliary) hy.fin
+    adjusted_degree_smul_of_fixed_points g (fun p hp ↦ (ht p hp).2 g hActionFixesAuxiliary) hy.fin
   have hFirstGridAdjustedDegreeLe : h.localPointAdjustedFiltrationDegree ν y₁ ≤ U + fieldConstant * R * Real.log (2 * R / δ) + (fieldConstant * E + 3 * δ) * h.weightedLocalPointDistance ν := by
     have h1 := hFirstGridLocalDegreeBound ν
     have h2 : (fieldConstant * radialNorm (projGloballyFixed (g • y)) + 3 * δ) * h.weightedLocalPointDistance ν ≤ (fieldConstant * E + 3 * δ) * h.weightedLocalPointDistance ν :=
@@ -1616,7 +1126,12 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
     unfold digitBoxSum
     refine sum_nonneg fun p hp ↦ mul_nonneg (local_place_weight_nonneg h p) ?_
     rw [hn p hp]
-    exact local_pairing_nonneg_of_indep h hW integerNodeProjectiveConv hMainAuxIndep hAggregateConstructionBound hProjectedIndep (ht p hp).1 (ht p hp).2.2 (ht p hp).2.1 p
+    haveI := h.extended_filtered_system_is_dense
+    refine le_trans ?_ ((h.toPlaceEmbedding p).centered_lift_pairing_and_dist_bounds S (t p)).1
+    rw [ValuedFiltration.centered_innerProd_eq_sub_means (h.toPlaceEmbedding p).total_valuation_eq_one,
+      hAggregateConstructionBound.slopeMoment, cone_pairing_comm,
+      pairing_eq_zero_of_indep hMainAuxIndep (ht p hp).1 (ht p hp).2 hProjectedIndep]
+    simp
   have hGridCompensatorPairingLower : digitBoxSum ν S - (2 * κ + 2 * δ) * h.weightedLocalPointDistance ν ≤ digitBoxSum ν BucketPayloadArray :=
     sub_le_iff_le_add.mpr (GridPlacementBounds.weighted_local_pairing_sum_le_dist h ν ν.supp S BucketPayloadArray
       (by rwa [dist_comm]))
@@ -1627,28 +1142,26 @@ theorem adjusted_degree_bound_disjoint_support {fieldConstant : ℝ} {m0 : ℕ} 
         exact hTargetGridDist)
   have hDepthLogPrimeBudget : ∀ p ∈ P₂, ν.n p = (h.toPlaceEmbedding p).centeredFiltrationLift (a • F') := by
     grind
-  have hSecondPrimeBoxPairingUpper : ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b ((ŷ ⊞₂ S) ⊞₂ ρ • F') (ν.n p) ≤
-      ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * (ρ * radialNorm F' ^ 2 + conePairing (ŷ ⊞₂ S) F' + radialNorm (ŷ ⊞₂ S) ^ 2 / (2 * ρ))) := by
-    refine sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left ?_ (local_place_weight_nonneg h p)
-    rw [hDepthLogPrimeBudget p hp]
-    exact b_box_smul_le_pairing_norm (h.toPlaceEmbedding p) (by rw [ValuedFiltration.slope_moment_box_add, hMainApproximationCentered, hS0, add_zero]) hTargetFiltrationCentered hρ a
-  have hSecondPrimeScaledNormLower : ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * ρ * radialNorm F' ^ 2) ≤
-      ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (ρ • F') (ν.n p) := by
-    refine sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left ?_ (local_place_weight_nonneg h p)
-    rw [hDepthLogPrimeBudget p hp]
-    exact smul_norm_sq_le_local_pairing (h.toPlaceEmbedding p) hTargetFiltrationCentered ρ a
-  have hsub : ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * (ρ * radialNorm F' ^ 2 + conePairing (ŷ ⊞₂ S) F' + radialNorm (ŷ ⊞₂ S) ^ 2 / (2 * ρ))) -
-      ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * ρ * radialNorm F' ^ 2) =
+  have hdiff : (∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b ((ŷ ⊞₂ S) ⊞₂ ρ • F') (ν.n p)) -
+      ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (ρ • F') (ν.n p) ≤
       ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * (conePairing (ŷ ⊞₂ S) F' + radialNorm (ŷ ⊞₂ S) ^ 2 / (2 * ρ))) := by
     rw [← sum_sub_distrib]
-    exact sum_congr rfl fun p _ ↦ by ring
+    refine sum_le_sum fun p hp ↦ ?_
+    rw [← mul_sub, hDepthLogPrimeBudget p hp]
+    exact mul_le_mul_of_nonneg_left (b_box_smul_le_pairing_norm _ (by
+      rw [ValuedFiltration.slope_moment_box_add, hMainApproximationCentered, hS0, add_zero]) hTargetFiltrationCentered hρ a)
+      (local_place_weight_nonneg h p)
   have hLogHeightProductLe := node_pairing_errors_le_budget hc hR hB hB₁ hκ hPackingWidthBound
   rw [← hScaleLowerBoundDef] at hLogHeightProductLe
-  have hBasisCoordinateEstimate := combined_grid_errors_le hc hE hκ hδ.le hAuxiliaryParameterBound
+  have hBasisCoordinateEstimate :
+      2 * (2 * κ + 2 * δ) + ((fieldConstant + 1) * E + 3 * δ) + (fieldConstant * E + 3 * δ) +
+        2 * ((fieldConstant + 1) * κ + 3 * δ) ≤ 10 * fieldConstant * (E + κ) := by nlinarith
   have hScaleProductEstimate := mul_le_mul_of_nonneg_right hBasisCoordinateEstimate hTargetNonzero
   have hSmallErrorBudget : 0 ≤ ((fieldConstant + 1) * κ + 3 * δ) * ∑ p ∈ P₁, h.normalizedPrimeLogWeight p * dist (ν.n p) ShiftedLatticeFiltration.o :=
     by positivity
   rw [hT] at hScaleProductEstimate hGridCompensatorPairingLower hFirstGridAdjustedDegreeLe ⊢
+  simp [NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree, digitBoxSum, hsupp, sum_union hdisj]
+    at h1 h2 hFirstGridAdjustedDegreeLe hGridCompensatorPairingLower hWitnessFirstCondition
   linarith
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.EquivariantRankArrow
@@ -1693,22 +1206,26 @@ theorem local_degree_bound_of_indep {fieldConstant : ℝ} {m0 : ℕ} (hL : Unifo
       ∑ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * (conePairing (ŷ ⊞₂ S) F' + radialNorm (ŷ ⊞₂ S) ^ 2 / (2 * ρ))) +
       100 * fieldConstant ^ 3 * R * Real.log (100 * fieldConstant * R * (B + B₁ + 3) / κ) ^ 2 +
       10 * fieldConstant * (E + κ) * h.weightedLocalPointDistance ν := by
-  have adjusted_degree_smul_transport γ {y} (hy : h.IsFinitelyGeneratedFiltration y) : h.localPointAdjustedFiltrationDegree (transportPrimeLocalPoints h ν t γ) (γ • y) = h.localPointAdjustedFiltrationDegree ν y := by
-    have hH : h.numberFieldFiltrationDegree (γ • y) = h.numberFieldFiltrationDegree y := h.filtration_degree_renaming_eq γ hy
-    have hs : ∑ p ∈ (transportPrimeLocalPoints h ν t γ).supp, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (γ • y) ((transportPrimeLocalPoints h ν t γ).n p) =
-        ∑ p ∈ ν.supp, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b y (ν.n p) :=
-      sum_congr rfl fun p hp ↦ by
-        rw [show (transportPrimeLocalPoints h ν t γ).n p = (h.toPlaceEmbedding p).centeredFiltrationLift (γ • t p) from rfl, hn p hp, submodule_realizations_equivariant h p γ y (t p)]
-    grind [NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree]
-  have local_point_radius_sum_transport (γ : DigitRenamingGroup) : h.weightedLocalPointDistance (transportPrimeLocalPoints h ν t γ) = h.weightedLocalPointDistance ν := by
-    refine sum_congr rfl fun p hp ↦ ?_
-    have e : dist ((h.localSubspaceAction p).actSpacePt γ ((h.toPlaceEmbedding p).centeredFiltrationLift (t p))) ShiftedLatticeFiltration.o = dist ((h.toPlaceEmbedding p).centeredFiltrationLift (t p)) ShiftedLatticeFiltration.o := by
-      conv_lhs => rw [← (h.localSubspaceAction p).actSpacePt_origin_eq γ]
-      exact ((h.localSubspaceAction p).actSpacePt_isometry γ).dist_eq _ _
-    rw [show (transportPrimeLocalPoints h ν t γ).n p = (h.toPlaceEmbedding p).centeredFiltrationLift (γ • t p) from rfl, hn p hp, FilteredSubspaceSystem.smul_eq_act_on_filtration,
-      h.ultralimit_projection_equivariant p γ (t p)]
-    aesop
   obtain ⟨g, I₀, J₀, hIJ, hMutIndepW, hUniformInputOnReplicatedSupport⟩ := StabilizerProjection.exists_disjoint_support_realization hMainAuxIndep
+  let μ := transportPrimeLocalPoints h ν t g
+  have hb (x : h.W.M.F) p (hp : p ∈ ν.supp) :
+      (h.toPlaceEmbedding p).b (g • x) (μ.n p) = (h.toPlaceEmbedding p).b x (ν.n p) := by
+    rw [hn p hp]
+    exact submodule_realizations_equivariant h p g x (t p)
+  have hdeg : h.localPointAdjustedFiltrationDegree μ (g • y) ≤ U := by
+    apply le_trans _ hU
+    unfold NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree
+    exact le_of_eq (congrArg₂ (· - ·) (h.filtration_degree_renaming_eq g hy.fin)
+      (sum_congr rfl fun p hp ↦ congrArg (h.normalizedPrimeLogWeight p * ·) (hb y p hp)))
+  have hd : h.weightedLocalPointDistance μ = h.weightedLocalPointDistance ν := by
+    refine sum_congr rfl fun p hp ↦ ?_
+    rw [hn p hp]
+    simp only [μ, transportPrimeLocalPoints, FilteredSubspaceSystem.smul_eq_act_on_filtration,
+      h.ultralimit_projection_equivariant]
+    have e := ((h.localSubspaceAction p).actSpacePt_isometry g).dist_eq
+      ((h.toPlaceEmbedding p).centeredFiltrationLift (t p)) ShiftedLatticeFiltration.o
+    rw [(h.localSubspaceAction p).actSpacePt_origin_eq] at e
+    exact congrArg (h.normalizedPrimeLogWeight p * ·) e
   have hNormPreservation : ∀ x : h.W.M.F, radialNorm (g • x) = radialNorm x := fun x ↦ by
     unfold radialNorm
     conv_lhs => rw [← digit_smul_zero g]
@@ -1723,30 +1240,19 @@ theorem local_degree_bound_of_indep {fieldConstant : ℝ} {m0 : ℕ} (hL : Unifo
       ∃ y : h.W.M.F, h.IsRat y R B' ∧ HasFiniteRenamingSupport y ∧ dist y (g • x) ≤ κ := by
     obtain ⟨y, hy, -, hd⟩ := hx
     exact ⟨g • y, (hPrimePointMap hy).1, (hPrimePointMap hy).2, (_root_.dist_smul g y x).trans_le hd⟩
-  have key := adjusted_degree_bound_disjoint_support h hL (hW.renameDigits g) (integerNodeProjectiveConv.renameDigits g) (hMainAuxIndep.renameDigits g) hMutIndepW hUniformInputOnReplicatedSupport hIJ (transportPrimeLocalPoints h ν t g)
+  have key := adjusted_degree_bound_disjoint_support h hL (hMainAuxIndep.renameDigits g) hMutIndepW hUniformInputOnReplicatedSupport hIJ μ
     hdisj hsupp (fun p ↦ g • t p) (fun p _ ↦ rfl) (by
-    intro p hp
-    obtain ⟨h1, ⟨x, hx, hxu⟩, h3⟩ := ht p hp
-    refine ⟨h1.g g, ⟨x.move g.1, hx.move g.2, ?_⟩, h3.smul g⟩
-    rw [← hxu]
-    exact (smul_realization_eq_realization_move (W := h.W) g hx).symm) hSecondPrimeFamilyFormula ((law_mean_invariant_under_action g F').2.trans hTargetFiltrationCentered) (hTargetReplicationBound.g g)
-    (hTargetFixedByMainInput.smul g) ((hNormPreservation F').trans_le hΛ) (hPrimePointMap hy).1 (hPrimePointMap hy).2 ((_root_.dist_smul g y ŷ).trans_le hMainApproximationDist)
-    (hMainApproxReplicationBound.g g) ((law_mean_invariant_under_action g ŷ).2.trans hMainApproximationCentered) (hMainApproxFixedByInput.smul g) ((adjusted_degree_smul_transport g hy.fin).trans_le hU)
+      intro p hp
+      exact ⟨(ht p hp).1.g g, (ht p hp).2.2.smul g⟩) hSecondPrimeFamilyFormula ((law_mean_invariant_under_action g F').2.trans hTargetFiltrationCentered) (hTargetReplicationBound.g g)
+    (hTargetFixedByMainInput.smul g) (hPrimePointMap hy).1 (hPrimePointMap hy).2 ((_root_.dist_smul g y ŷ).trans_le hMainApproximationDist)
+    (hMainApproxReplicationBound.g g) ((law_mean_invariant_under_action g ŷ).2.trans hMainApproximationCentered) (hMainApproxFixedByInput.smul g) hdeg
     (hAggregateConstructionBound.g g) ((law_mean_invariant_under_action g S).2.trans hS0)
     (hProjectedIndep.smul g) (move_approx hFactorAdmissibility) (by
       simpa only [smul_comm g ρ F'] using move_approx hFa) hR hB hB₁ hE hκ hPackingWidthBound hρ
-  have e1 : ∀ p ∈ P₁, h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (g • ŷ ⊞₂ g • S) ((transportPrimeLocalPoints h ν t g).n p) =
-      h.normalizedPrimeLogWeight p * (h.toPlaceEmbedding p).b (ŷ ⊞₂ S) (ν.n p) := by
-    intro p hp
-    rw [← smul_box_eq]
-    show _ * (h.toPlaceEmbedding p).b (g • (ŷ ⊞₂ S)) ((h.toPlaceEmbedding p).centeredFiltrationLift (g • t p)) = _
-    rw [submodule_realizations_equivariant, hn p (by simp_all)]
-  have e2 : ∀ p ∈ P₂, h.normalizedPrimeLogWeight p * (a * (conePairing (g • ŷ ⊞₂ g • S) (g • F') + radialNorm (g • ŷ ⊞₂ g • S) ^ 2 / (2 * ρ))) =
-      h.normalizedPrimeLogWeight p * (a * (conePairing (ŷ ⊞₂ S) F' + radialNorm (ŷ ⊞₂ S) ^ 2 / (2 * ρ))) := by
-    intro p _
-    rw [← smul_box_eq, pairing_smul_eq, hNormPreservation]
-  rw [sum_congr rfl e1, sum_congr rfl e2, local_point_radius_sum_transport g] at key
-  simp_all
+  have he p (hp : p ∈ P₁) := congrArg (h.normalizedPrimeLogWeight p * ·)
+    (hb (ŷ ⊞₂ S) p (by grind))
+  rw [← smul_box_eq, pairing_smul_eq, hNormPreservation, hd, sum_congr rfl he] at key
+  exact key
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.EquivariantRankArrow
 end
