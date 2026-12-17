@@ -1513,7 +1513,7 @@ theorem nu_is_subadditive_monotone (hB : Integral B) (h0 : B ≠ 0) :
     exact (h.tensorProductLocalFactorization _ hU).trans (hD J) (.of_restriction_left (hD J)
       (.tensorProductLocalFactorization (.reductionChain_refl _) (.smul _ U.f)) hT)
 
-open Real Fin SpectralResolution in
+open Real Fin SpectralResolution Set in
 theorem exists_constrained_spectral_point {A A' : Type} [Fintype A] [Fintype A'] {S : (V → A) → ℚ} {T : (V → A') → ℚ}
     (hT : Integral T) (h0 : T ≠ 0) (h : ¬IsAsymptoticApproxRestriction O S T) :
     ∃ φ : FiniteAlphabetTensor ℚ V → ℝ, CoordinateSubspace φ ∧ φ (ofFiniteTensor T) < φ (ofFiniteTensor S) ∧
@@ -1550,9 +1550,9 @@ theorem exists_constrained_spectral_point {A A' : Type} [Fintype A] [Fintype A']
     rintro r (rfl | hr) U
     · simpa using hshift U
     · exact hf.2 r hr U)
-  have h1 := hR _ (Set.mem_insert _ _)
+  have h1 := hR _ (mem_insert _ _)
   refine ⟨φ, hφ, ?_, fun S' T' h ↦ by
-    simpa using hR (1, S', 1, T') (Set.mem_insert_of_mem _ ⟨S', T', h, rfl⟩)⟩
+    simpa using hR (1, S', 1, T') (mem_insert_of_mem _ ⟨S', T', h, rfl⟩)⟩
   dsimp only at h1
   nlinarith [add_one_lt_exp hη.ne', spectral_one_le_of_ne_zero hφ (U := ofFiniteTensor T) h0]
 
@@ -1626,7 +1626,7 @@ private theorem split_dyadic_sum_by_exponent (h : Fin J → ℕ) (t : Fin J → 
   rw [zpow_sub₀ two_ne_zero, zpow_natCast, zpow_natCast]
   split_ifs <;> first | omega | ring1 | (rw [‹h j = 0›]; ring1)
 
-open Function in
+open Function Fin in
 /-- A sufficiently accurate real dyadic approximation with bounded terms gives an integer decomposition in the prescribed exponent window. -/
 theorem dyadic_window_of_real_approx {X : Type} {a : X → ℤ} {IsDiscriminantCoprimePrime : (X → ℤ) → Prop} (h0 : IsDiscriminantCoprimePrime 0)
     {J J' lo hi acc z b : ℕ}
@@ -1639,8 +1639,8 @@ theorem dyadic_window_of_real_approx {X : Type} {a : X → ℤ} {IsDiscriminantC
   let s := univ.filter fun j ↦ 0 < h j ∧ h j ≤ hi + lo
   let carry x := Z x + ∑ j with h j = 0, t j x
   let E x := 2 ^ lo * (a x - 2 ^ hi * carry x) - ∑ j ∈ s, 2 ^ (hi + lo - h j) * t j x
-  let e : s → Fin J' := Fin.castLE shift_scale_tendsto_atTop ∘ Subtype.val
-  have he : Injective e := (Fin.castLE_injective _).comp Subtype.val_injective
+  let e : s → Fin J' := castLE shift_scale_tendsto_atTop ∘ Subtype.val
+  have he : Injective e := (castLE_injective _).comp Subtype.val_injective
   let data := extend e (fun j ↦ (t j, (hi : ℤ) - h j)) (fun _ ↦ (0, 0))
   refine ⟨fun j ↦ (data j).1, fun j ↦ (data j).2, E, carry, ?_, ?_⟩
   · intro j
@@ -2103,21 +2103,21 @@ theorem weighted_dist_le_of_cut_domination {O : ThresholdClass} (h : ¬ HasFourP
   have : Inhabited V := ⟨o⟩
   set G : V → V → ℝ := fun u v ↦ (F.d u o + F.d v o - F.d u v) / 2 with hG
   have key := nonneg_of_cut_nonneg_of_similarity
-    { toFun := fun D => ∑ e, a' e * D (en' e false) (en' e true) - ∑ e, a e * D (en e false) (en e true)
+    { toFun := fun D ↦ ∑ e, a' e * D (en' e false) (en' e true) - ∑ e, a e * D (en e false) (en e true)
       map_add' := fun D D' => by simp [mul_add, sum_add_distrib]
                                  ring
-      map_smul' := fun c D => by simp [mul_sub, mul_sum, mul_left_comm c] } (fun S => by
+      map_smul' := fun c D ↦ by simp [mul_sub, mul_sum, mul_left_comm c] } (fun S ↦ by
       simpa [sum_filter] using hc S) _ G rfl
     (fun u v => by simp [hG]
                    linarith [F.valuation_dist_triangle u o v, F.tensor_distance_comm o v])
     (fun u v => by simp [hG, F.tensor_distance_comm u v]
                    ring)
-    (fun u v w => by
+    (fun u v w ↦ by
       simp [hG]
-      rcases le_max_iff.1 (not_lt.1 fun hc => h ⟨F.pullbackTensorValuation ![u, v, w, o], hF.pullbackTensorValuation _,
+      rcases le_max_iff.1 (not_lt.1 fun hc ↦ h ⟨F.pullbackTensorValuation ![u, v, w, o], hF.pullbackTensorValuation _,
         by simp_all⟩ : F.d u w + F.d v o ≤ max (F.d u v + F.d w o) (F.d u o + F.d v w)) with h1 | h1 <;>
         [left; right] <;> linarith)
-  have hd : (fun u v => G u u + G v v - 2 * G u v) = F.d := by
+  have hd : (fun u v ↦ G u u + G v v - 2 * G u v) = F.d := by
     simp [hG, TensorValuation.tensor_distance_self]
     ring
   rw [hd] at key
@@ -2160,11 +2160,11 @@ theorem sum_local_sign_of_connected {N : Type} [Fintype N] [Nonempty P]
     (congrArg snd (congrFun h p₀)) (funext fun p ↦ congrArg fst (congrFun h p))) _ _
     (fun z hz ↦ ?_) fun a ↦ prod_congr rfl fun v _ ↦ by grind
   by_contra h0
-  have statusFlagWeight : ∀ v p, (∃ b, en p b = v) → (z p).2 = (z (q v)).2 := fun v => by_contra fun hn =>
+  have statusFlagWeight : ∀ v p, (∃ b, en p b = v) → (z p).2 = (z (q v)).2 := fun v ↦ by_contra fun hn ↦
     prod_ne_zero_iff.1 h0 v (mem_univ _) (by simp only [B, if_neg hn, SignType.coe_zero])
-  exact hz ⟨((z p₀).2, fst ∘ z), funext fun p =>
-    Prod.ext rfl ((hc (fun u => (z (q u)).2 = (z p₀).2)
-    (fun p => by rw [← statusFlagWeight _ p ⟨false, rfl⟩, ← statusFlagWeight _ p ⟨true, rfl⟩]) _ (en p false) (statusFlagWeight _ p₀ ⟨false, rfl⟩).symm).symm.trans (statusFlagWeight _ p ⟨false, rfl⟩).symm)⟩
+  exact hz ⟨((z p₀).2, fst ∘ z), funext fun p ↦
+    Prod.ext rfl ((hc (fun u ↦ (z (q u)).2 = (z p₀).2)
+    (fun p ↦ by rw [← statusFlagWeight _ p ⟨false, rfl⟩, ← statusFlagWeight _ p ⟨true, rfl⟩]) _ (en p false) (statusFlagWeight _ p₀ ⟨false, rfl⟩).symm).symm.trans (statusFlagWeight _ p ⟨false, rfl⟩).symm)⟩
 
 /-- The type of edge endpoints incident to a given vertex. -/
 abbrev IncidentHalfEdge (en : P → Bool → V) (v : V) : Type := {q : P × Bool // en q.1 q.2 = v}

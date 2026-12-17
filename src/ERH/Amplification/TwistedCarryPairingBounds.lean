@@ -457,7 +457,7 @@ private theorem prob_coords {A : DigitSampleSpace → Prop} {r : ℝ}
   (DigitProbability.uniform_event_prob_mono f).trans ((uniformEventProb_exists_le_sum B).trans
     ((Finset.sum_le_sum fun j _ => h j).trans (by simp)))
 
-open ScalarCarryProb DigitFiltrationStabilizerProjection Finset in
+open ScalarCarryProb DigitFiltrationStabilizerProjection Finset ZMod in
 /-- Bounds the wrap-around mismatch probability when lifting a modular coordinate sum Z + U - t. -/
 theorem prob_lift_add_sub_mismatch_le (b : Module.Basis D ℤ O) {q intermModulus : ℕ} [NeZero q] [NeZero intermModulus]
     {Z X : DigitSampleSpace → modularBasisCoordinates D q} {U : DigitSampleSpace → modularBasisCoordinates D intermModulus}
@@ -489,7 +489,7 @@ theorem prob_lift_add_sub_mismatch_le (b : Module.Basis D ℤ O) {q intermModulu
     change z.val + intermModulus < q at h₃
     rw [show u - (s : ZMod intermModulus) = (((u.val : ℤ) - s : ℤ) : ZMod intermModulus) by simp,
       show z + ((u.val : ℤ) : ZMod q) - (s : ZMod q) = (((z.val : ℤ) + u.val - s : ℤ) : ZMod q) by simp,
-      ZMod.val_intCast, ZMod.val_intCast, Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega), add_sub_assoc]
+      val_intCast, val_intCast, Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega), add_sub_assoc]
   simpa [z, u, s, reduceBasisCoords, basis_repr_lift_modular_vector b, hX ω] using h
 
 open ZMod in
@@ -1043,8 +1043,8 @@ theorem exists_local_prime_fiber_coupling (L : Type) [Field L] [NumberField L] [
     dsimp [n, ε]
     linarith
   obtain ⟨hr0, hr⟩ := hspec.2 G hCoupled.snd
-  have kq := placePairing_splice_exchange_le hI p (fun α ω ↦ X'' ω α) (fun α ω ↦ low ω α) (fun α ω => X ω α) Y'
-    (fun α ω => Rx ω α) C quotBlockProj G hCoupled hCf hIndepC
+  have kq := placePairing_splice_exchange_le hI p (fun α ω ↦ X'' ω α) (fun α ω ↦ low ω α) (fun α ω ↦ X ω α) Y'
+    (fun α ω ↦ Rx ω α) C quotBlockProj G hCoupled hCf hIndepC
     (fun α ↦ by simpa only [hReconstruct] using hIndepXY α)
     (fun α ω ω' h => by
       obtain ⟨hx, hy⟩ := Prod.mk.inj h
@@ -1798,7 +1798,7 @@ theorem exists_finitelyGenerated_sheared_node {L : Type} [Field L] [NumberField 
 def integralNodeErrorWeight (w : ShuktaAnalyticData L) {k : ℕ} (E : w.IntegralNumberFieldNodeFamily k) : ℝ :=
   2 * E.totalWindowRadius * (∑ v, w.numberFieldFiltrationDegree (E.z v) + w.fieldConstant * E.totalWindowRadius ^ 2 * Real.log (2 * E.H * E.totalWindowRadius))
 
-open Classical Finset Function Fintype in
+open Classical Finset Function Fintype Real in
 
 /-- Compares the global projective filtration norm squared with prime-fiber projective convolutions at almost all primes. -/
 theorem projectiveConv_norm_sq_prime_comparison (w : ShuktaAnalyticData L) (ω : PrimeWeightDistribution) (hω : w.HasFiniteSupportBound ω) {k : ℕ} (E : w.IntegralNumberFieldNodeFamily k) :
@@ -1835,15 +1835,15 @@ theorem projectiveConv_norm_sq_prime_comparison (w : ShuktaAnalyticData L) (ω :
   refine ⟨fun P hP nd hnd hRow z hz s p hp ↦ ?_, ?_⟩
   · grind
   · let g : Nat.Primes → ℝ := fun P ↦ if hP : P ∈ w.CoordinateSubspace then squaredNormExcess (w.selectedPair P hP) else 0
-    have hWeight : ∑ P ∈ ω.S, g P * Real.log P ≤ card w.D * integralNodeErrorWeight w E := by
+    have hWeight : ∑ P ∈ ω.S, g P * log P ≤ card w.D * integralNodeErrorWeight w E := by
       let pa : ω.S → LiftedFiltration L := fun P ↦ w.selectedPair P.1 (hω P.2)
-      have hpa : Injective pa := fun _ _ h ↦ Subtype.ext (congrArg (fun r : LiftedFiltration L => r.1.P) h)
+      have hpa : Injective pa := fun _ _ h ↦ Subtype.ext (congrArg (fun r : LiftedFiltration L ↦ r.1.P) h)
       refine le_trans ?_ (mul_le_mul_of_nonneg_left (hsum (ω.S.attach.image pa)) (by positivity))
-      rw [sum_image hpa.injOn, mul_sum, ← sum_attach ω.S (fun P ↦ g P * Real.log P)]
+      rw [sum_image hpa.injOn, mul_sum, ← sum_attach ω.S (fun P ↦ g P * log P)]
       refine le_of_eq (sum_congr rfl fun P _ ↦ ?_)
       simp only [g, dite_eq_left, hω P.2]
       have hd : (0 : ℝ) < card w.D := by exact_mod_cast w.card_basis_index_pos
-      change squaredNormExcess (pa P) * Real.log P.1 = _ * (squaredNormExcess (pa P) * (Real.log P.1 / card w.D))
+      change squaredNormExcess (pa P) * log P.1 = _ * (squaredNormExcess (pa P) * (log P.1 / card w.D))
       field_simp
     refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω
       (PrimeWeightDistribution.exceptional_weight_le_of_log_sum ω g (by grind) (K := 1 / 2) (by norm_num) hWeight)

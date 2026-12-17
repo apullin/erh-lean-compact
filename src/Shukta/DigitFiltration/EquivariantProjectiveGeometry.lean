@@ -193,7 +193,7 @@ theorem exists_scaled_abc_row_defect_le {a c : ℕ} (ha : 0 < a) (hac : a ≤ c)
     eventually_all.2 fun k ↦ eventually_all.2 fun i ↦
       eventually_ge_atTop (|t k i| * s j))).exists
   refine ⟨q, hq, ?_⟩
-  have hY : A.IsGeneratedSubspace Y := integer_step_direct_sum_generated hLeftFiltrationGenerated R0
+  have hY := integer_step_direct_sum_generated hLeftFiltrationGenerated R0
   have ht : Y.map t = ⊤ := power_row_image_integer_steps_eq_top hy hx
   have hU (j) : A.IsGeneratedSubspace (Z j) := hRightFiltrationGenerated.2 _
   have hr j i : m0 j i = s j * (t * G0 j) () i := by
@@ -334,7 +334,7 @@ theorem filteredCoefficientSubmodule {m} (hPowerRowDegreeBound : d.rationalMatri
   let z := E.z 3
   let W := integralStepWindow z R1
   let t := truncatedTriangularBasisMatrix (a : ℤ) c (2 * R1) e
-  have hG : A.IsGeneratedSubspace Γ := node_subspace_is_generated _ h.recoverAtThreePoints.fin e
+  have hG := node_subspace_is_generated _ h.recoverAtThreePoints.fin e
   have he : 2 * R1 ≤ e := by dsimp [e]; rw [h.totalWindowRadius]; omega
   have ht : integerMatrixSubspaceImage (fromCols t 1) (shuktaSubspaceDirectSum Γ W) = ⊤ := by
     refine graph_row_image_top_of_rank_eq _ ?_
@@ -530,7 +530,7 @@ theorem neg_adjusted_degree_le_block_size (ha : ∀ i, size ν c i ≤ a) s (hy 
       exact (sum_le_sum fun i _ ↦ ha i).trans (by simp)
 
 
-open ValuedFiltration Finset Real in
+open ValuedFiltration Finset Real MulAction in
 theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichIndex} (hI : Pairwise fun i j ↦ Disjoint (I i) (I j))
     (fixed : ∀ ℓ ∈ ν.supp, ∀ h ∈ partitionStabilizer (coordPartition (I (c ℓ))), h • ν.n ℓ = ν.n ℓ) (ha : ∀ i, size ν c i ≤ a)
     {C δ Λ ε : ℝ} (hC : d.HasGridBoxDefectLowerBound C) (hδ : 0 < δ) (hΛ : 0 < Λ) (hε : 0 < ε) {r : ℕ} (hr : δ ≤ r * δ)
@@ -544,7 +544,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
   have up s y (hy : y ∈ S) :=
     (sub_le_self _ (show 0 ≤ Λ / 2 * radialNorm y.centerBySlopeMoment ^ 2 by positivity)).trans
       (neg_adjusted_degree_le_block_size d ν c ha s hy.1)
-  have fix : (MulAction.fixedPoints (finiteRenamingGroup RichIndex) A.M.F).Nonempty := ⟨0, fun g ↦ (A.smul_eq_act_on_filtration g 0).trans (A.filtration_action_zero g)⟩
+  have fix : (fixedPoints (finiteRenamingGroup RichIndex) A.M.F).Nonempty := ⟨0, fun g ↦ (A.smul_eq_act_on_filtration g 0).trans (A.filtration_action_zero g)⟩
   have near s : ∃ y, IsQuantitativeNearMaximizer S centerBySlopeMoment Λ ε (F s) y := by
     have h : HasApproximateMidpointGain S centerBySlopeMoment Λ ε (F s) :=
       ⟨⟨B * a * (r * δ), by
@@ -643,7 +643,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
       rw [inf'_cons hs, card_cons, Nat.cast_add, Nat.cast_one, add_comm, add_mul, one_mul, inf_eq_inter]
       exact (dist_sq_proj_inter_le_add fix _ _ x).trans (add_le_add (pow_le_pow_left₀ dist_nonneg (T i) _) ih)
   let q := proj (partitionFixedPoints A.M.F (coordPartition ∅)) x
-  have hq : q ∈ MulAction.fixedPoints (finiteRenamingGroup RichIndex) A.M.F := by
+  have hq : q ∈ fixedPoints (finiteRenamingGroup RichIndex) A.M.F := by
     rw [← partitionFixedPoints_empty_eq_all]
     exact proj_mem_closed_geodesic_convex (isClosedConvex_partitionFixedPoints fix _) _
   have e : univ.inf' univ_nonempty J = ∅ := by
@@ -793,17 +793,17 @@ theorem dist_place_map_le y y' : dist (v.centeredFiltrationLift y) (v.centeredFi
 
 
 
-open ClosedSubspaceSystem ValuedFiltration in
+open ClosedSubspaceSystem ValuedFiltration ENNReal in
 /-- If every shifted filtration step lies below a closed lattice point, the filtration realization at the place also lies below it. -/
 theorem place_filtration_le_of_step_bounds (hy : y.HasPrimeSupportInClosedInterval R) {n : v.T.Sub Unit} (hn : n ∈ v.T.L Unit)
     (h : ∀ β, v.T.approx_tensor_pow (-β) (v.localSubspaceOrderHom (y.step β)) ≤ n) : (v.filtrationLift y).pt.1 ≤ n := by
   refine v.T.toCompleteRelativeRankSystem.le_of_rel_le_forall_pos fun ε hε ↦ ?_
   rcases eq_or_ne ε ∞ with rfl | he
   · exact le_top
-  apply (ENNReal.toReal_le_toReal (rel_ne_top_lattice_closed (v.filtrationLift y).pt.2 hn) he).1
-  have hδ := ENNReal.toReal_pos hε.ne' he
+  apply (toReal_le_toReal (rel_ne_top_lattice_closed (v.filtrationLift y).pt.2 hn) he).1
+  have hδ := toReal_pos hε.ne' he
   set z := y.discretizeLevels ε.toReal 0 hδ
-  refine (ENNReal.toReal_mono (rel_ne_top_lattice_closed (v.filtrationLift y).pt.2 (v.filtrationLift z).pt.2) (v.T.rel_le_rel_of_right_ge _ ((v.finite_range_lift_spec z (hy.finite_range_discretize_of_bounded hδ)).2 <|
+  refine (toReal_mono (rel_ne_top_lattice_closed (v.filtrationLift y).pt.2 (v.filtrationLift z).pt.2) (v.T.rel_le_rel_of_right_ge _ ((v.finite_range_lift_spec z (hy.finite_range_discretize_of_bounded hδ)).2 <|
     Set.forall_mem_range.2 fun β ↦
       ((shift_le_shift_iff_closed _ (v.pure _).1 (v.pure _).1).2 (v.localSubspaceOrderHom.mono (step_discretize_zero_le_step y hδ β))).trans
         (h β)))).trans
@@ -861,9 +861,6 @@ theorem scale_bounded_filtration_discrete_sum {A : FilteredSubspaceSystem K} {y 
 end CenteredFiltrationEstimates
 end Shukta.PrimeLocalFiltrationGeometry
 end
-end
-@[expose] public section
-
 namespace ShuktaAnalysis
 
 
@@ -1526,13 +1523,7 @@ namespace ShuktaAnalysis.coordinateRenaming
 
 
 end ShuktaAnalysis.coordinateRenaming
-namespace ShuktaAnalysis.coordinateRenaming
-
-end ShuktaAnalysis.coordinateRenaming
 end
-end
-@[expose] public section
-
 open Filter Finsupp
 
 open scoped BigOperators
@@ -1560,7 +1551,7 @@ theorem reduce_end_apply_single_one (f : Module.End R (ℕ →₀ R)) (l : ℕ) 
 
 theorem reduce_end_apply_reduce_vector (f : Module.End R (ℕ →₀ R)) (a : ℕ →₀ R) :
     reduceFinsuppEnd φ f (localSubspaceOrderHom φ a) = localSubspaceOrderHom φ (f a) := by
-  let r := Finsupp.mapRange.linearMap (α := ℕ) φ.toSemilinearMap
+  let r := mapRange.linearMap (α := ℕ) φ.toSemilinearMap
   have h : (reduceFinsuppEnd φ f).comp r = r.comp f :=
     Finsupp.basisSingleOne.ext fun l ↦ by simp [r, localSubspaceOrderHom, reduce_end_apply_single_one]
   exact congr($h a)
@@ -1610,9 +1601,9 @@ theorem ReductionLiftData.is_unit_of_reduction_eq_one {f : Module.End R (ℕ →
     have e := reduce_end_apply_reduce_vector φ f (single l 1)
     rw [h, Module.End.one_apply] at e
     simpa only [a, LinearMap.sub_apply, Module.End.one_apply, localSubspaceOrderHom,
-      Finsupp.mapRange_apply, Finsupp.sub_apply, map_sub, sub_eq_zero] using congr($e n).symm)
+      mapRange_apply, Finsupp.sub_apply, map_sub, sub_eq_zero] using congr($e n).symm)
   let g l := (a l).sum fun n _ ↦ single n (c l n)
-  have e : f - 1 = T.π • linearCombination R g := Finsupp.basisSingleOne.ext fun l ↦ by
+  have e := Finsupp.basisSingleOne.ext fun l ↦ by
     change a l = (T.π • linearCombination R g) (single l 1)
     simp only [LinearMap.smul_apply, linearCombination_single, one_smul]
     conv_lhs => rw [← (a l).sum_single]
@@ -1801,9 +1792,9 @@ theorem map_filtration_truncate (A x) : RankedSubspaceSystem.mapFiltration φ h 
   RankedSubspaceSystem.map_filtration_truncate φ h A x
 theorem opposite_map_filtration {x y} : ValuedFiltration.IsOppositeFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) ↔ ValuedFiltration.IsOppositeFiltration x y :=
   ⟨fun e ↦ (isometry_rank_hom_filtration_map φ h).injective (by rwa [map_filtration_convolution, map_filtration_zero]), RankedSubspaceSystem.opposite_map_filtration φ h⟩
-open ValuedFiltration in
+open ValuedFiltration RankedSubspaceSystem in
 theorem isometric_hom_preserves_convolution {x y z} :
-    IsSplitAlongFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) (RankedSubspaceSystem.mapFiltration φ h z) ↔ IsSplitAlongFiltration x y z := by
+    IsSplitAlongFiltration (mapFiltration φ h x) (mapFiltration φ h y) (mapFiltration φ h z) ↔ IsSplitAlongFiltration x y z := by
   unfold IsSplitAlongFiltration IsSplitElement
   simp [← rank_hom_map_const_filtration φ h, isometric_hom_map_innerProd_eq]
 end FiltrationTransport
@@ -1867,18 +1858,15 @@ def Ext.trans {S T U : EquivariantRankArrow K G} (E : Ext S T) (E' : Ext T U) : 
   ⟨E.i.trans E'.i, E.i'.trans E'.i', fun x ↦ by simp [E'.comm, E.comm]⟩
 def Ext.transportData {S T : EquivariantRankArrow K G} (E : Ext S T) (ρ : G' →* G) : Ext (S.transportData ρ) (T.transportData ρ) :=
   ⟨E.i.transportData ρ, E.i'.transportData ρ, E.comm⟩
-open RankedSubspaceSystem in
+open RankedSubspaceSystem ValuedFiltration in
 def IsCentralComplementPair (a : SubspaceSystemAction G M) : Prop :=
   ∀ u : M.F, (∀ g, a.actOnFiltration2 g u = u) → ∃ (N : RankedSubspaceSystem.{0} K) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
     (h : ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (M := N) (φ.app ι A) = subspaceRank A) (u' : N.F),
-    ValuedFiltration.IsOppositeFiltration (mapFiltration φ (h Unit) u) u' ∧
-      ∀ x, ValuedFiltration.IsSplitAlongFiltration (mapFiltration φ (h Unit) u) u' (mapFiltration φ (h Unit) x)
+    IsOppositeFiltration (mapFiltration φ (h Unit) u) u' ∧
+      ∀ x, IsSplitAlongFiltration (mapFiltration φ (h Unit) u) u' (mapFiltration φ (h Unit) x)
 
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
-
 open Filter Topology
 open scoped NNReal
 noncomputable section
@@ -1925,7 +1913,7 @@ private theorem IsSequenceVarianceCenter.dist_sq_average_center_le {p : X} (hp :
   rw [← hf.dist_eq, isometry_map_inductive_mean hf,
     inductive_mean_congr_prefix (y := x) i fun k hk ↦ by grind]
   grind
-open Ultrafilter in
+open Ultrafilter ConvexProjection in
 private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : IsSwapInvariantSequence x) : IsSequenceVarianceCenter x (sequenceCenter x) := by
   -- Finite swaps preserve the ultralimit of distances. Its square has a unique minimizer.
   let u := of (atTop : Filter ℕ)
@@ -1937,7 +1925,7 @@ private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : 
   have l : LipschitzWith 1 d := .of_dist_le_mul fun y z ↦ by
     simpa using le_of_tendsto' ((t y).dist (t z)) fun _ ↦ dist_dist_dist_le_left ..
   have T y := (t y).pow 2
-  have s : ConvexProjection.IsUnitStronglyGeodesicConvex (fun y ↦ d y ^ 2) := fun y z a ha ↦
+  have s : IsUnitStronglyGeodesicConvex (fun y ↦ d y ^ 2) := fun y z a ha ↦
     le_of_tendsto_of_tendsto' (T _) (.sub_const (.add (.const_mul _ (T y)) (.const_mul _ (T z))) _)
       fun i ↦ by simpa [dist_comm (x i)] using dist_sq_geodesic_interpolate_le y z (x i) ha
   rcases s.exists_minimizer_with_gap IsNonemptyClosedGeodesicConvex.closed_geodesic_convex_univ
@@ -1947,7 +1935,7 @@ private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : 
     have := tendsto_nhds_unique_of_eventuallyEq (t (f p)) (t p) $ of_le _ $
       (eventually_gt_atTop i).mono fun j hj ↦ by grind [Isometry.dist_eq]
     have := hp (f p) trivial
-    grind [Isometry.dist_eq, ConvexProjection.eq_of_dist_sq_nonpos]
+    grind [Isometry.dist_eq, eq_of_dist_sq_nonpos]
   have v : IsSequenceVarianceCenter x p := ⟨e, fun y r hr ↦ by
     rw [add_comm, dist_comm y, ← tendsto_nhds_unique ((t p).congr e) tendsto_const_nhds]
     exact (hp y trivial).trans $ le_of_tendsto (T _) $ of_le atTop $ hr.mono fun i hi ↦ by bound⟩
@@ -2158,9 +2146,6 @@ theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ �
       grind [ConeCalculus.pairing_left_box, cone_box_comm, cone_pairing_comm]
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
-
 open scoped BigOperators
 noncomputable section
 namespace Shukta.DigitFiltrations.LinearFrames
@@ -2261,9 +2246,6 @@ end Frames
 
 end Shukta.DigitFiltrations.LinearFrames
 end
-end
-@[expose] public section
-
 open scoped OnePoint
 open Matrix
 noncomputable section
@@ -2612,7 +2594,7 @@ theorem exists_reindex_succ_of_fixes_first (g : finitaryDigitAutomorphisms p) (h
     | succ n =>
       erw [← embed_digit_vector_basis i n, reindex_finitary_apply_embed]
       exact he _
-open Equiv Set in
+open Equiv Set Finsupp in
 theorem scalar_extension_compatibility (ι : ℕ ↪ ℕ) : ∃ c : ℕ → finitaryDigitAutomorphisms p, (∀ v, ∀ᶠ n in atTop, (c n).1 v = embedDigitVector ι v) ∧
     (∀ φ, IsFiniteNonzeroCovector p φ → ∀ᶠ n in atTop, contragredientAction (c n) φ = embedDigitCovector ι φ) ∧
     (∀ g, ∀ᶠ n in atTop, c n * g * (c n)⁻¹ = reindexFinitaryAutomorphism p ι g) ∧
@@ -2631,7 +2613,7 @@ theorem scalar_extension_compatibility (ι : ℕ ↪ ℕ) : ∃ c : ℕ → fini
   let c n := finitaryPermutationAction (p := p) (σ n) (hf n)
   have hv v : ∀ᶠ n in atTop, (c n).1 v = embedDigitVector ι v :=
     (v.support.eventually_all.2 fun m _ ↦ (eventually_gt_atTop m).mono (hs · m)).mono
-      fun n h ↦ (Finsupp.equivMapDomain_eq_mapDomain (σ n) v).trans (Finsupp.mapDomain_congr h)
+      fun n h ↦ (equivMapDomain_eq_mapDomain (σ n) v).trans (mapDomain_congr h)
   have tail {n N m} (hn : N ≤ n) (hm : N ≤ m) :
       (∃ k ≥ N, ι k = σ n m) ∨ σ n m ∉ range ι := by
     specialize hs n

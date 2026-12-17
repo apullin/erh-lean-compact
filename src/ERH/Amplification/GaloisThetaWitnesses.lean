@@ -1449,7 +1449,7 @@ private lemma exists_weighted_loss_le_of_average {Θ : Type} [Fintype Θ] [Nonem
   rw [← sum_filter] at he
   linarith [mul_le_mul_of_nonneg_right ((div_le_iff₀ (by positivity)).mp (h1 P hp)) hK]
 
-open ThetaStepEstimates NumberField in
+open ThetaStepEstimates NumberField RingOfIntegers in
 set_option maxHeartbeats 800000 in
 /-- A two-coordinate approximation yields one for the updated profiles with explicit degree growth and an additional error of two divided by the scale. -/
 theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
@@ -1500,8 +1500,8 @@ theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L
   have hkG :=
     (le_mul_of_one_le_right hk0.le ht1).trans (hkt.trans_le hConstructionWitness)
   have hH1 : 1 ≤ Hn :=
-    mod_cast (one_le_house_of_isIntegral (RingOfIntegers.isIntegral_coe _)
-      (fun h ↦ nodes.read ⟨0, hk1⟩ (RingOfIntegers.coe_eq_zero_iff.mp h))).trans (nodes.pi_house_le_bound ⟨0, hk1⟩ 0 1)
+    mod_cast (one_le_house_of_isIntegral (isIntegral_coe _)
+      (fun h ↦ nodes.read ⟨0, hk1⟩ (coe_eq_zero_iff.mp h))).trans (nodes.pi_house_le_bound ⟨0, hk1⟩ 0 1)
   obtain ⟨y', hy', hgood_steps⟩ := w.exists_rational_double_partition_steps hreg hkG hσ hSigmaFixesCompl
     nodes.discretized_realization_degree_bound nodes.secondNodeCorrection nodes.plus
     nodes.radial_norm_le_support_radius hy le_rfl hB
@@ -1584,7 +1584,7 @@ theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L
       rw [hz]
       simp only [ℓ, node, w.reduced_subspace_hom_smul, dist_scale_cone_points, htcoe]
       exact mul_le_mul_of_nonneg_left ((dist_triangle ..).trans (add_le_add (h1 v)
-        ((ShuktaAnalysis.dist_box_same_right_le ..).trans ((ShuktaAnalysis.dist_box_same_right_le ..).trans (hf P hP _ (hE P hP).1))))) ht0.le
+        ((dist_box_same_right_le ..).trans ((dist_box_same_right_le ..).trans (hf P hP _ (hE P hP).1))))) ht0.le
     rw [hmean, abs_zero, add_zero] at hconv
     have hmodel : dist (w.reducedSubspaceHom P w2) (nodes.projectiveNodeAverage P (w.A.res P) mm) ≤
         S⁻¹ ^ 2 + f P := by
@@ -1748,7 +1748,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.split {w : ShuktaAnalyticData 
   rw [hTS] at h3
   rw [w.toRationalShuktaData.assemble_digit_box_sum_index P h7 (hst'.1 P hP).1 hE]
   exact le_trans ((dist_triangle4 ..).trans (add_le_add (add_le_add hbox
-    ((ShuktaAnalysis.dist_box_same_right_le ..).trans ((ShuktaAnalysis.dist_box_same_right_le ..).trans ((ShuktaAnalysis.dist_box_same_right_le ..).trans ((ShuktaAnalysis.dist_box_same_right_le ..).trans h1))))) (h3.trans
+    ((dist_box_same_right_le ..).trans ((dist_box_same_right_le ..).trans ((dist_box_same_right_le ..).trans ((dist_box_same_right_le ..).trans h1))))) (h3.trans
     (add_le_add le_rfl (mul_le_mul_of_nonneg_left (entropy_budget hS hcard hlog (by positivity) (by linarith))
       (by norm_num)))))) (card_mul_inv_T_pow_five_le hS θ.2 hθ)
 
@@ -2036,8 +2036,6 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.joinVal {w : ShuktaAnalyticDat
     (split_mismatch_prob_le_ratio w hS hreg.2.1 hsum hq hX) hB he (fun i hi ↦ h i hi X hX)
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-end
-noncomputable section
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Real ThetaIterationBounds IntervalProfileBounds
 

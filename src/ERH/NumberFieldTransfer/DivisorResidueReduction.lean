@@ -395,7 +395,7 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   {P : Nat.Primes} {𝔓} {B : PrimeLocalScalarExtension 𝔽 O M P 𝔓} {ι : O →+* primeFieldAlgClosure P} {R}
   (Z : SubspaceReduction B ι R)
 
-open Matrix RankedSubspaceSystem in
+open Matrix RankedSubspaceSystem GradedMatrixCalculus in
 /-- The stepwise scalar extension order of a divisor filtration is integrable at each residue point and truncation depth. -/
 theorem integrable_scalar_extension_order (c : FiniteGradedFamilyFiltration M) (x : OnePoint (primeFieldAlgClosure P)) (q : ℕ) :
     MeasureTheory.Integrable fun a ↦ Z.scalarExtensionOrderHom (c.step a) x q :=by
@@ -407,8 +407,8 @@ theorem integrable_scalar_extension_order (c : FiniteGradedFamilyFiltration M) (
   have : Z.reducedJetSubspace (const (⊤ : M.Sub Unit)) x q = ⊤ := by
     refine top_unique (le_iSup_of_le q ?_)
     simp only [reducedGradedSteps, const_top_family_apply, Z.reduction_top_eq_top2, jetExtractionMatrix]
-    rw [← subspace_map_map_eq_mul, subspace_map_eq_pullback_inverse (nonsing_inv_mul _ hu) (mul_nonsing_inv _ hu), subspace_pullback_top, GradedMatrixCalculus.trunc_eq_polynomial_mul_one,
-      GradedMatrixCalculus.polynomial_mul_one_square, subspace_map_one]
+    rw [← subspace_map_map_eq_mul, subspace_map_eq_pullback_inverse (nonsing_inv_mul _ hu) (mul_nonsing_inv _ hu), subspace_pullback_top, trunc_eq_polynomial_mul_one,
+      polynomial_mul_one_square, subspace_map_one]
   simp [scalarExtensionOrderHom, this, rank_top_eq_card_mul_system_rank, asymptotic_rank_const_family, Z.residue_total_valuation_eq_one, B.total_valuation_eq_one]
 
 theorem integrated_reduction_order_nonneg (c : FiniteGradedFamilyFiltration M) (x : OnePoint (primeFieldAlgClosure P)) q : 0 ≤ Z.integratedReductionOrder c x q :=
@@ -875,14 +875,15 @@ theorem local_val_nat_cast_eq_padic {n : ℕ} (hn : n ≠ 0) : B.val (n : O) = p
     B.local_val_prime_pow (Nat.cast_ne_zero.mpr P.prop.ne_zero), B.valuation_rational_prime_eq_one, mul_one, hz, padicValNat.mul (pow_ne_zero _ P.prop.ne_zero) hm,
     padicValNat.prime_pow, padicValNat.eq_zero_of_not_dvd hd]
 
+open Int in
 theorem has_prime_shift_action : B.T.IsPadicScalingAt P := by
   letI := (algebraMap O 𝔽).charZero
   intro ι _ _ S hS q hq
-  have hq' : (q : O) ≠ 0 := Int.cast_ne_zero.2 hq
+  have hq' : (q : O) ≠ 0 := cast_ne_zero.2 hq
   have hv : B.val (q : O) = padicValInt P q := by
-    have h := congrArg (fun z : ℤ ↦ B.val (z : O)) (Int.natAbs_pow_two q)
-    have hn := Int.natAbs_ne_zero.2 hq
-    simp only [Int.cast_pow, Int.cast_natCast, B.local_val_prime_pow hq',
+    have h := congrArg (fun z : ℤ ↦ B.val (z : O)) (natAbs_pow_two q)
+    have hn := natAbs_ne_zero.2 hq
+    simp only [cast_pow, cast_natCast, B.local_val_prime_pow hq',
       B.local_val_prime_pow (Nat.cast_ne_zero.2 hn), B.local_val_nat_cast_eq_padic hn] at h
     unfold padicValInt
     omega
@@ -1225,7 +1226,7 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
     linarith
   have ho : ((T.rel I N).toReal - (w : ℝ) * (2 * R * 𝔟.endomorphismRank - d)) / w ≤ B.infimalLocalShearDefect 𝔟 s (2 * R) :=
     le_ciInf fun e ↦ by
-      have he : (w : ENNReal) * T.rel I (C e) ≠ ⊤ :=
+      have he :=
         mul_ne_top (natCast_ne_top w) (B.local_order_le_mul_endomorphism_rank 𝔟 s (E := 2 * R) (by positivity) e).2.1
       have h := toReal_mono (add_ne_top.2 ⟨he, hX⟩) (hC e)
       rw [toReal_add he hX, toReal_mul, toReal_natCast] at h
@@ -1579,9 +1580,7 @@ theorem local_pairing_le_add_other_blocks (hI : HasIsometricPartitionEmbedding h
     (fun j hj ↦ disjoint_union_left.2 ⟨hP.1 j hj, hJ j (hmem hj).2⟩) hP.2
     (combine (huf i) hρ) (h.replication_bound_smul_box.2.1 _ _ (hu0 i) hRhoNonneg)
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open scoped NNReal
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L}

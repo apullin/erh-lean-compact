@@ -99,13 +99,13 @@ theorem channel_side_inputs_eq_mul (hu : ∃ ω, u.T ω ≠ 0) {a : WeightedTens
 
 end combineSideInputs
 
-open HeckeAnalyticTransfer in
+open HeckeAnalyticTransfer Real in
 theorem raw_copy_pairing_self_channel [Nonempty A] {s} (hs : 0 ≤ s) :
-    (routingReadout s (sumCopyFamily A) (sumCopyFamily A)).channelRepresentative F = s * Real.log (Fintype.card A) := by
+    (routingReadout s (sumCopyFamily A) (sumCopyFamily A)).channelRepresentative F = s * log (Fintype.card A) := by
   have hn : (commonRefinement s (sumCopyFamily A) (sumCopyFamily A)).T ≠ 0 :=
     raw_copy_pairing_tensor_ne_zero s exists_copy_family_tensor_ne_zero
   have h := exp_copy_pairing_self F (A := A) hs 1
-  rw [WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1 hn, div_one, Real.exp_eq_one_iff] at h
+  rw [WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1 hn, div_one, exp_eq_one_iff] at h
   rw [← raw_pairing_channel_eq_add_normalizer, h, zero_add]
 
 end Shukta.TensorValuations.LeaveOneOutTensorBounds
@@ -375,13 +375,13 @@ abbrev taggedFactoredSlotTransfer : HeckeAnalyticTransfer (Fin (n + 1) × (Fin (
 /-- Contracts the tagged factored slot transfer against a copy of the full slot alphabet. -/
 abbrev taggedLeaveOneOutContraction : WeightedTensor := contractTransfers l (HeckeAnalyticTransfer.sumCopyFamily _) (taggedFactoredSlotTransfer c n) fun β α ↦ fiberField (β = α.2)
 
-open Classical HeckeAnalyticTransfer Fintype in
+open Classical HeckeAnalyticTransfer Fintype HeckeAnalyticTransfer in
 theorem row_reduces_to_normalized_tagged : (row c n l).IsTensorReducible
     ((taggedLeaveOneOutContraction c n l).up (-(l * Real.log (card (Fin (n + 1) → A))))) := by
-  refine (matrix_pairing_reduction_chain (fun _ ↦ (HeckeAnalyticTransfer.copy_equivalent_indexed_product fun _ ↦ A).1) (fun i ↦ by
+  refine (matrix_pairing_reduction_chain (fun _ ↦ (copy_equivalent_indexed_product fun _ ↦ A).1) (fun i ↦ by
     classical
     simpa only [ite_true, i.succAbove_ne, ite_false] using
-      indexed_product_reduces_to_split_slot (fun p ↦ if p = i then HeckeAnalyticTransfer.sumCopyFamily A else c) i) _).trans
+      indexed_product_reduces_to_split_slot (fun p ↦ if p = i then sumCopyFamily A else c) i) _).trans
     (WeightedTensor.IsTensorReducible.up ?_ _)
   refine ((contract_of_local_reductions (u' := taggedFactoredSlotTransfer c n) (Loc.reductionChain_refl _) ?_ _).integerMatrixSubspaceImage).trans ?_
   · exact (constant_padded_family_reduces_tagged (copySlotTimesRemainingProduct c n)).pullbackTensorValuation
@@ -697,14 +697,14 @@ theorem eventually_disjoint_add_product_compare (F : Flat) (hd : Disjoint I I') 
     P ≤ η * Q ∧ Q ≤ η * P :=
   FiltrationTransferApproximation.eventually_disjoint_add_product_compare F hd b a m hb ha hη
 
-open FiltrationTransferApproximation Ultrafilter in
+open FiltrationTransferApproximation Ultrafilter OrderedMatrixValue in
 theorem exists_filtration_transfer_limit (F : Flat) : ∃ r, IsFiltrationTransferLimit F r ∧ r.IsScalarShiftCompat := by
   choose r hr hs using exists_fixed_support_transfer_limit F
   let U := of (atTop : Filter (Finset BinaryIndex))
   have hU : (U : Filter (Finset BinaryIndex)) ≤ atTop := of_le _
-  obtain ⟨r', h⟩ := OrderedMatrixValue.exists_ultralimit_of_bounded_dist U r fun b a ↦ by
+  obtain ⟨r', h⟩ := exists_ultralimit_of_bounded_dist U r fun b a ↦ by
     obtain ⟨v, hv⟩ := eventually_constant_support_rank hr (fun _ : Unit ↦ b) (fun _ : Unit ↦ a) 1
-    exact ⟨v, (hv.filter_mono hU).mono fun J hj ↦ by simp [OrderedMatrixValue.trivialObject, hj]⟩
+    exact ⟨v, (hv.filter_mono hU).mono fun J hj ↦ by simp [trivialObject, hj]⟩
   have key {ι κ : Type} [Fintype ι] [Fintype κ] b a (m : Matrix κ ι ℚ) :
       ∀ᶠ J in (U : Filter _), (r J).N b a m = r'.N b a m := by
     obtain ⟨v, hv⟩ := eventually_constant_support_rank hr b a m
@@ -1616,7 +1616,7 @@ theorem tendsto_partition_log_count_entropy (I : Finset BinaryIndex) (Y : Constr
 
 theorem exists_filtration_setoid_frame (c : FinitePartitionChain I) :
     ∃ n : ℕ → Fin c.q → ℕ, (∀ j, #I ≤ j → Nonempty (FiniteProductCoordinates c j (n j))) ∧
-    ∀ i, Tendsto (fun j => Real.log (n j i) / 2 ^ j) atTop (𝓝 (c.e i)) := by
+    ∀ i, Tendsto (fun j ↦ Real.log (n j i) / 2 ^ j) atTop (𝓝 (c.e i)) := by
   choose! n hn using fun (j : ℕ) (hj : #I ≤ j) ↦ show ∃ n, Nonempty (FiniteProductCoordinates c j n) from
     let ⟨n, e, hl, he⟩ := exists_finitary_map_standard_frame hj c.Y c.mono.monotone c.bot.le c.top
     ⟨n, ⟨⟨e, hl, he⟩⟩⟩
@@ -1913,10 +1913,10 @@ variable {e : BalancedWindowWord I j ≃ BalancedWindowWord I j}
   (he : ∀ (Y : ConstraintTerm BinaryIndex) ω ω', (e ω).indexedStep (Y.move g) = (e ω').indexedStep (Y.move g) ↔ ω.indexedStep Y = ω'.indexedStep Y)
 include he
 
-open FiltrationTransferApproximation in
+open FiltrationTransferApproximation Set in
 theorem filtration_transfer_move_equivalent x : ((filtrationTransfer I j (x.move g)).pullbackTensorValuation e).Eqv (filtrationTransfer I j x) := by
   have log_eq (Y : ConstraintTerm BinaryIndex) : partitionWordLogCount (Y.move g) I j = partitionWordLogCount Y I j := by
-    simp only [partitionWordLogCount, ← Set.toFinset_range, Set.toFinset_card]
+    simp only [partitionWordLogCount, ← toFinset_range, toFinset_card]
     rw [Fintype.card_congr ((Setoid.quotientKerEquivRange _).symm.trans
       ((Quotient.congr e fun ω ω' ↦ (he Y ω ω').symm).symm.trans (Setoid.quotientKerEquivRange _)))]
   have hw : integratedWordEntropy (x.move g) I j = integratedWordEntropy x I j := by

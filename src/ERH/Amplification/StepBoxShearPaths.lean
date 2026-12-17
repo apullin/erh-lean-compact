@@ -1283,7 +1283,7 @@ def ApproximateProjectivePairFamily.IsDiscriminantCoprimePrime {projectiveScale 
         Λ.toRealCoordinates X = U.projectiveFamilyBoxSum (fun α ↦ coordinateModuli (pos α)) hN fun α ↦ X (pos α)) ∧
       ∀ γ, γ ∉ Set.range pos → Λ.part γ = 0
 
-open Fintype in
+open Fintype Set in
 theorem ApproximateProjectivePairFamily.admissible_of_realization {sc projectiveScale : DigitApproximationScales} {σ : L ≃ₐ[ℚ] L} {κ : Type} [Fintype κ] [DecidableEq κ]
     {componentProfiles : κ → ℕ → ℝ → ℝ≥0} {β c : ℝ} (U : w.ApproximateProjectivePairFamily projectiveScale σ κ componentProfiles β c) (hω : w.HasFiniteSupportBound sc.ω) (hc : w.fieldConstant ≤ projectiveScale.T)
     (hSamePrimeWeights : projectiveScale.ω = sc.ω) (hn : projectiveScale.n = sc.n) (hτ : projectiveScale.τ = sc.τ) (hY : projectiveScale.Y = sc.Y) (hT : sc.T ≤ projectiveScale.T)
@@ -1298,7 +1298,7 @@ theorem ApproximateProjectivePairFamily.admissible_of_realization {sc projective
   let ι : κ ↪ ν × (L ≃ₐ[ℚ] L) := ⟨fun α ↦ (pos α, σ), fun _ _ h ↦ hpos (congrArg Prod.fst h)⟩
   let s := univ.map ι
   let a := extendSingleAutomorphismProfiles pos σ componentProfiles
-  have mem γ τ : (γ, τ) ∈ s ↔ γ ∈ Set.range pos ∧ τ = σ := by
+  have mem γ τ : (γ, τ) ∈ s ↔ γ ∈ range pos ∧ τ = σ := by
     simp [s]
     change (∃ α, (pos α, σ) = (γ, τ)) ↔ _
     aesop
@@ -1327,7 +1327,7 @@ theorem ApproximateProjectivePairFamily.admissible_of_realization {sc projective
   obtain ⟨Λ, hpart, hz⟩ := GradedSubspaceFamily.exists_realization_of_projective_pairs w s h0 J
     hω hc hSamePrimeWeights hn hτ hY hT hs' hε he hRepresentationEq
     hFactorLeScale hG hSourceIndexRelation ho
-  have off γ (h : γ ∉ Set.range pos) := hz γ fun τ hm ↦ h ((mem γ τ).mp hm).1
+  have off γ (h : γ ∉ range pos) := hz γ fun τ hm ↦ h ((mem γ τ).mp hm).1
   refine ⟨Λ, fun X hX ↦ ?_, off⟩
   let f γ := Λ.part γ (X γ)
   have onRange α : f (pos α) = (p α).Y (X (pos α)) := by
@@ -1340,9 +1340,9 @@ theorem ApproximateProjectivePairFamily.admissible_of_realization {sc projective
   obtain ⟨hu, hi⟩ := (locally_uniform_pi_iff (E := fun α ↦ X (pos α))).mp hX
   obtain ⟨K, hK, hk, -⟩ := exists_flat_cone_of_indep_family hi (x := fun α ↦ f (pos α)) fun α ↦
     ⟨Λ.replication_bound _ _ (hu α), Λ.fix _ _ (hu α)⟩
-  have zero γ (h : γ ∉ Set.range pos) : f γ = 0 := by simp [f, off γ h]
+  have zero γ (h : γ ∉ range pos) : f γ = 0 := by simp [f, off γ h]
   have hf γ : f γ ∈ K := by
-    rcases em (γ ∈ Set.range pos) with ⟨α, rfl⟩ | h
+    rcases em (γ ∈ range pos) with ⟨α, rfl⟩ | h
     · exact hk α
     · exact zero γ h ▸ hK.zero
   exact (hK.finset_box_fold_eq_of_embedding ⟨pos, hpos⟩ hf zero).trans (congrArg (finsetBoxFold univ) (funext onRange))

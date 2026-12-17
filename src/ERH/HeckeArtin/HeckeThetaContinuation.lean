@@ -303,21 +303,22 @@ theorem finiteIndex_and_absNorm_eq_index_mul (Λ M : FI K) (hΛ : Λ ≠ 0) (hM 
   have hn : absNorm M ≠ 0 := by simpa
   exact ⟨finiteIndex_iff.mpr fun h0 ↦ hn (by simpa [show j = 0 from h0] using h), h⟩
 
+open Finset in
 private lemma norm_mixed_gaussian_le (A : Finset (RealPlaces K))
     (y : InfinitePlace K → ℝ) (d : ℝ) (hd : 0 ≤ d) (hy : ∀ v, d ≤ y v) (z : mixedSpace K) :
     ‖mixedParityGaussian K A y z‖ ≤ ‖z‖ ^ A.card * Real.exp (-(Real.pi * d * ‖z‖ ^ 2)) := by
   have hE : d * ‖z‖ ^ 2 ≤ ∑ v : InfinitePlace K, (v.mult : ℝ) * y v * normAtPlace v z ^ 2 := by
-    obtain ⟨w, _, hw⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun w ↦ normAtPlace w z)
+    obtain ⟨w, _, hw⟩ := exists_mem_eq_sup' univ_nonempty (fun w ↦ normAtPlace w z)
     rw [norm_eq_sup'_normAtPlace, hw]
     refine (mul_le_mul_of_nonneg_right ((hy w).trans (le_mul_of_one_le_left (hd.trans (hy w))
       (one_le_mult : (1 : ℝ) ≤ w.mult))) (sq_nonneg _)).trans ?_
-    exact Finset.single_le_sum (f := fun v : InfinitePlace K ↦ (v.mult : ℝ) * y v * normAtPlace v z ^ 2)
-      (fun v _ ↦ by have := hd.trans (hy v); positivity) (Finset.mem_univ w)
+    exact single_le_sum (f := fun v : InfinitePlace K ↦ (v.mult : ℝ) * y v * normAtPlace v z ^ 2)
+      (fun v _ ↦ by have := hd.trans (hy v); positivity) (mem_univ w)
   rw [mixedParityGaussian, norm_mul, ← ofReal_neg, norm_exp_ofReal, norm_prod]
   refine mul_le_mul ?_ (Real.exp_le_exp.mpr ?_) (Real.exp_pos _).le (by positivity)
-  · rw [← Finset.prod_const]
-    exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun v _ ↦
-      (Complex.norm_real _).le.trans ((norm_le_pi_norm z.1 v).trans (norm_fst_le z))
+  · rw [← prod_const]
+    exact prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun v _ ↦
+      (norm_real _).le.trans ((norm_le_pi_norm z.1 v).trans (norm_fst_le z))
   · simpa [mul_assoc] using neg_le_neg (mul_le_mul_of_nonneg_left hE Real.pi_pos.le)
 
 /-- The norm of a mixed parity Gaussian with positive scales admits a bound by a decaying exponential of the squared norm. -/
@@ -501,14 +502,14 @@ theorem mixed_gaussian_apply_embedding (A : Finset (RealPlaces K))
   simp [mixedParityGaussian, fieldGaussianTerm, mixedEmbedding_apply_isReal]
 
 
-open Prod in
+open Prod Finset in
 private noncomputable def mixedTraceLinearMap (β : mixedSpace K) : mixedSpace K →ₗ[ℝ] ℝ where
   toFun x := mixedTracePairing K x β
   map_add' x y := by
-    simp [mixedTracePairing, add_mul, add_re, Finset.sum_add_distrib, mul_add, -Complex.mul_re]
+    simp [mixedTracePairing, add_mul, add_re, sum_add_distrib, mul_add, -mul_re]
     ring
   map_smul' a x := by
-    simp [mixedTracePairing, smul_eq_mul, real_smul, mul_assoc, Finset.mul_sum, mul_left_comm a, mul_add]
+    simp [mixedTracePairing, smul_eq_mul, real_smul, mul_assoc, mul_sum, mul_left_comm a, mul_add]
 
 end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
 namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
@@ -525,18 +526,18 @@ private lemma inv_one_add_abs_sq_add_int_le R (hR : 0 ≤ R) (x : ℝ) (hx : |x|
   rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← mul_pow]
   gcongr
 
-open Set Function in
+open Set Function BoxIntegral in
 /-- Integrating over integer translates of the half-open unit cube and summing recovers the integral of an integrable function. -/
 private lemma hasSum_integral_int_cube_translates {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (g : (ι → ℝ) → E)
     (hg : Integrable g) :
     HasSum (fun k : ι → ℤ ↦ ∫ x in {x : ι → ℝ | ∀ i, x i ∈ Ioc (0 : ℝ) 1},
       g (x + fun i ↦ (k i : ℝ))) (∫ x, g x) := by
-  let B (k : ι → ℤ) := (BoxIntegral.unitPartition.box 1 k : Set (ι → ℝ))
+  let B (k : ι → ℤ) := (unitPartition.box 1 k : Set (ι → ℝ))
   have hu : ⋃ k, B k = univ := eq_univ_of_forall fun x ↦
-    mem_iUnion.mpr ⟨_, BoxIntegral.unitPartition.mem_box_iff_index.mpr rfl⟩
-  have H := hasSum_integral_iUnion (s := B) (fun k ↦ (BoxIntegral.unitPartition.box 1 k).measurableSet_coe)
-    (fun _ _ h ↦ BoxIntegral.unitPartition.disjoint.mp h) hg.integrableOn
+    mem_iUnion.mpr ⟨_, unitPartition.mem_box_iff_index.mpr rfl⟩
+  have H := hasSum_integral_iUnion (s := B) (fun k ↦ (unitPartition.box 1 k).measurableSet_coe)
+    (fun _ _ h ↦ unitPartition.disjoint.mp h) hg.integrableOn
   rw [hu, Measure.restrict_univ] at H
   convert H using 2 with k
   have hp : (fun x ↦ x + fun i ↦ (k i : ℝ)) ⁻¹' B k = {x | ∀ i, x i ∈ Ioc (0 : ℝ) 1} := by
@@ -546,16 +547,16 @@ private lemma hasSum_integral_int_cube_translates {ι E : Type*} [Fintype ι] [N
   exact (measurePreserving_add_right volume (fun i ↦ (k i : ℝ))).setIntegral_preimage_emb
     (MeasurableEquiv.addRight _).measurableEmbedding g _
 
-open UnitAddTorus Finset in
+open UnitAddTorus Finset UnitAddTorus in
 private lemma torus_fourier_coe {ι} [Fintype ι] (n : ι → ℤ) (x : ι → ℝ) :
-    UnitAddTorus.mFourier n (fun i ↦ (x i : UnitAddCircle)) =
+    mFourier n (fun i ↦ (x i : UnitAddCircle)) =
       exp (↑(2 * Real.pi * ∑ i, (n i : ℝ) * x i : ℝ) * I) := by
-  simp [UnitAddTorus.mFourier, ← exp_sum, Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm]
+  simp [mFourier, ← exp_sum, Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm]
 
 private noncomputable def gridFourier {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (n : ι → ℤ) :=
   ∫ u, F u * exp (-↑(2 * Real.pi * ∑ i, (n i : ℝ) * u i : ℝ) * I)
 
-open UnitAddTorus Finset in
+open UnitAddTorus Finset Finset in
 /-- Poisson summation identifies the integer periodization with the Fourier series when the function has product decay and the sampled transform is summable. -/
 theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (hF : Continuous F)
     (C : ℝ) (hC : ∀ t, ‖F t‖ ≤ C * ∏ i, ((1 + |t i|) ^ 2)⁻¹)
@@ -573,7 +574,7 @@ theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (h
       ((summable_pi_prod_of_nonneg (summable_int_inv_one_add_abs_sq.mul_left _)).mul_left C)
       ?_).continuousAt (Metric.ball_mem_nhds t₀ one_pos)
     intro k t ht
-    refine (hC _).trans (mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) ?_) hC0)
+    refine (hC _).trans (mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun _ _ ↦ by positivity) ?_) hC0)
     intro i _
     apply inv_one_add_abs_sq_add_int_le R (by positivity) (t i) ?_ (k i)
     simpa [Real.norm_eq_abs] using (norm_le_pi_norm t i).trans (norm_lt_of_mem_ball ht).le
@@ -604,7 +605,7 @@ theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (h
     have hM : Integrable (fun t : ι → ℝ ↦ ∏ i, ((1 + |t i|) ^ 2)⁻¹) :=
       Integrable.fintype_prod (f := fun _ t ↦ ((1 + |t|) ^ 2)⁻¹) fun _ ↦ by
         simpa [Real.norm_eq_abs] using integrable_one_add_norm (E := ℝ) (μ := volume) (r := 2) (by simp)
-    have hI : Integrable G := (hM.const_mul C).mono'
+    have hI := (hM.const_mul C).mono'
       (hF.mul ((map_continuous (mFourier (-n))).comp π.continuous)).aestronglyMeasurable
       (ae_of_all _ fun t ↦ by
         change ‖F t * mFourier (-n) (fun i ↦ (t i : UnitAddCircle))‖ ≤ _
@@ -623,7 +624,7 @@ theorem poisson_sum_integer_grid {ι} [Fintype ι] (F : (ι → ℝ) → ℂ) (h
     refine (integral_congr_ae (ae_of_all _ he)).trans ?_
     rw [← integral_tsum_of_summable_integral_norm]
     · rw [(hasSum_integral_int_cube_translates G hI).tsum_eq]
-      simp [G, π, torus_fourier_coe, Finset.sum_neg_distrib]
+      simp [G, π, torus_fourier_coe, sum_neg_distrib]
     · exact fun k ↦ (hI.comp_add_right (fun i ↦ (k i : ℝ))).integrableOn
     · exact (hasSum_integral_int_cube_translates _ hI.norm).summable
   have h := hasSum_mFourier_series_apply_of_summable (funext hc ▸ hs) (π 0)
@@ -639,27 +640,27 @@ open scoped Classical nonZeroDivisors
 
 variable {K : Type*} [Field K] [NumberField K]
 
-open Module Basis in
+open Module Basis ZSpan in
 /-- An affine basis change expresses the coordinate Fourier integral through the mixed trace Fourier transform, a phase, and the reciprocal fundamental volume. -/
 theorem integral_basis_coords_eq_fourier {ι : Type*} [Fintype ι]
     (e : Basis ι ℝ (mixedSpace K)) (g : mixedSpace K → ℂ)
     (x₀ β : mixedSpace K) (k : ι → ℤ) (hβ : ∀ i, mixedTracePairing K (e i) β = k i) :
     gridFourier (fun t ↦ g (x₀ + ∑ i, t i • e i)) k =
-      ((volume (ZSpan.fundamentalDomain e)).toReal : ℂ)⁻¹ *
+      ((volume (fundamentalDomain e)).toReal : ℂ)⁻¹ *
         exp (↑(2 * Real.pi * mixedTracePairing K x₀ β : ℝ) * I) * mixedTraceFourier K g β := by
   unfold gridFourier
   let φ : (ι → ℝ) ≃L[ℝ] mixedSpace K := e.equivFun.symm.toContinuousLinearEquiv
-  let c := volume (ZSpan.fundamentalDomain e)
+  let c := volume (fundamentalDomain e)
   have h3 : Measure.map φ volume = c⁻¹ • volume := by
     rw [show (volume : Measure (ι → ℝ)) = (Pi.basisFun ℝ ι).addHaar by
         rw [addHaar_def, parallelepiped_basisFun, addHaarMeasure_eq_volume_pi],
       map_addHaar, show (Pi.basisFun ℝ ι).map φ.toLinearEquiv = e from
         eq_of_apply_eq fun i ↦ by aesop,
       show (volume : Measure (mixedSpace K)) = c • e.addHaar by
-        simpa [c, measure_congr (ZSpan.fundamentalDomain_ae_parallelepiped e volume), addHaar_def] using
+        simpa [c, measure_congr (fundamentalDomain_ae_parallelepiped e volume), addHaar_def] using
           Measure.addHaarMeasure_unique volume e.parallelepiped,
-      smul_smul, ENNReal.inv_mul_cancel (ZSpan.measure_fundamentalDomain_ne_zero e)
-        (ZSpan.fundamentalDomain_isBounded e).measure_lt_top.ne, one_smul]
+      smul_smul, ENNReal.inv_mul_cancel (measure_fundamentalDomain_ne_zero e)
+        (fundamentalDomain_isBounded e).measure_lt_top.ne, one_smul]
   let L := mixedTraceLinearMap β
   let F (z : mixedSpace K) := g z * exp (-↑(2 * Real.pi * L z) * I)
   let q := exp (↑(2 * Real.pi * L x₀) * I)
@@ -684,7 +685,7 @@ private noncomputable def intBasisSetEquiv {ι : Type*} [Fintype ι] (v : Module
     ⟨fun k k' h ↦ funext fun j ↦ by simpa [Finsupp.single_apply, ← Int.cast_smul_eq_zsmul ℚ] using congrArg (fun x ↦ v.repr x j) (congrArg Subtype.val h),
      fun x ↦ let ⟨k, hk⟩ := (hS x).1 x.2; ⟨k, Subtype.ext hk⟩⟩
 
-open Int in
+open Int Submodule in
 /-- Poisson summation over a shifted fractional ideal for the parity Gaussian: the primal sum converges and equals the twisted trace-dual sum of its Fourier transform divided by the covolume. -/
 theorem poisson_sum_fractional_ideal (A : Finset (RealPlaces K)) (y : InfinitePlace K → ℝ)
     (hy : ∀ v, 0 < y v) (M : FI K) (hM : M ≠ 0) (r : K) :
@@ -700,7 +701,7 @@ theorem poisson_sum_fractional_ideal (A : Finset (RealPlaces K)) (y : InfinitePl
   have he : ∀ i, e i = mixedEmbedding K (b i) := fractionalIdealLatticeBasis_apply K J
   have hi : ∀ x, x ∈ (M : Set K) ↔ ∃ k : _ → ℤ, ∑ j, k j • b j = x := fun x ↦
     (mem_span_basisOfFractionalIdeal K (I := J)).symm.trans <|
-      Submodule.mem_span_range_iff_exists_fun ℤ
+      mem_span_range_iff_exists_fun ℤ
   set β := fun k : _ → ℤ ↦ mixedEmbedding K (∑ j, k j • b.traceDual j)
   set ψ := Fintype.linearCombination ℝ fun j ↦ mixedEmbedding K (b.traceDual j)
   have hψ : ∀ k, ψ (fun i ↦ (k i : ℝ)) = β k := fun k ↦ by
@@ -726,7 +727,7 @@ theorem poisson_sum_fractional_ideal (A : Finset (RealPlaces K)) (y : InfinitePl
     e.equivFun.symm.injective C c hc (mixedEmbedding K r) g hgd
   simp only [LinearEquiv.coe_coe, Module.Basis.equivFun_symm_apply] at hC' hsF
   let F (t : _ → ℝ) := g (mixedEmbedding K r + ∑ i, t i • e i)
-  have hint : gridFourier F = _ :=
+  have hint :=
     funext fun n ↦ integral_basis_coords_eq_fourier e g (mixedEmbedding K r) (β n) n (hβk n)
   have hP := poisson_sum_integer_grid F
     (by simp only [F, g, mixedParityGaussian_split]; fun_prop) C' hC'  (by
@@ -743,13 +744,13 @@ theorem poisson_sum_fractional_ideal (A : Finset (RealPlaces K)) (y : InfinitePl
     cast_smul_eq_zsmul, map_zsmul, he] at hP hsF ⊢
   · simp_all
   let E := intBasisSetEquiv b.traceDual (traceDualSet (M : Set K)) fun x ↦ by
-    have hb : M.coeToSubmodule.restrictScalars ℤ = Submodule.span ℤ (Set.range b) :=
+    have hb : M.coeToSubmodule.restrictScalars ℤ = span ℤ (Set.range b) :=
       SetLike.ext fun _ ↦ (mem_span_basisOfFractionalIdeal K (I := J)).symm
-    rw [← show x ∈ (Submodule.traceDual ℤ ℚ M.coeToSubmodule).restrictScalars ℤ ↔
+    rw [← show x ∈ (traceDual ℤ ℚ M.coeToSubmodule).restrictScalars ℤ ↔
         x ∈ traceDualSet (M : Set K) by
-      change x ∈ Submodule.traceDual ℤ ℚ M.coeToSubmodule ↔ _
-      simp [Submodule.mem_traceDual, traceDualSet, Algebra.traceForm_apply, mul_comm, eq_comm],
-      Submodule.traceDual_span_of_basis ℤ _ b hb, Submodule.mem_span_range_iff_exists_fun ℤ]
+      change x ∈ traceDual ℤ ℚ M.coeToSubmodule ↔ _
+      simp [mem_traceDual, traceDualSet, Algebra.traceForm_apply, mul_comm, eq_comm],
+      traceDual_span_of_basis ℤ _ b hb, mem_span_range_iff_exists_fun ℤ]
   rw [← E.hasSum_iff]
   refine hP.congr_fun fun n ↦ ?_
   have hE : mixedEmbedding K (E n) = β n := rfl
@@ -1196,7 +1197,7 @@ theorem unit_averaged_theta_sub_const_decay (S : FI K) (hS : S ≠ 0) (w : K →
     exact ha (Subtype.ext (mixedEmbedding_injective K (by
       simpa [fractionalIdealLatticePoint] using congrArg Subtype.val H)))
   let q (a : (S : Set K)) := ‖mixedEmbedding K (a : K)‖ ^ A.card * Real.exp (-(Real.pi * δ * ‖mixedEmbedding K (a : K)‖ ^ 2))
-  have hG : Summable q := summable_gaussian_on_fractional_ideal S hS A.card δ hδ
+  have hG := summable_gaussian_on_fractional_ideal S hS A.card δ hδ
   let c := Real.pi * δ * ε ^ 2
   let d := Real.exp (R / 2) ^ A.card
   let C := B * Real.exp c * ∑' a, q a
@@ -1322,6 +1323,7 @@ private lemma tsum_lintegral_unfold_units_ae {X : Type*} [MeasurableSpace X] (μ
       (measurePreserving_add_right volume _)).quasiMeasurePreserving).restrict
   · simp only [Measure.restrict_univ, add_comm _ (ℓ : logSpace K)] <;> rfl
 
+open Measure in
 /-- Equality of the distributions of two families transfers their integral sums. -/
 private lemma integral_tsum_eq_of_lintegral {ι κ Y : Type*} [Countable ι] [MeasurableSpace Y] {ν ν' : Measure Y}
     {F : ι → Y → ℂ} {H : κ → Y → ℂ}
@@ -1329,12 +1331,12 @@ private lemma integral_tsum_eq_of_lintegral {ι κ Y : Type*} [Countable ι] [Me
     (hfin : ∑' k, ∫⁻ y, ‖H k y‖ₑ ∂ν' ≠ ⊤) (hF : ∀ i, AEStronglyMeasurable (F i) ν)
     (hH : ∀ k, AEStronglyMeasurable (H k) ν') :
     Integrable (fun y ↦ ∑' i, F i y) ν ∧ (∫ y, ∑' i, F i y ∂ν) = ∑' k, ∫ y, H k y ∂ν' := by
-  let m i := Measure.map (F i) ν
-  let n k := Measure.map (H k) ν'
-  have hm : Measure.sum m = Measure.sum n := Measure.ext_of_lintegral _ fun T hT ↦ by
+  let m i := map (F i) ν
+  let n k := map (H k) ν'
+  have hm : sum m = sum n := ext_of_lintegral _ fun T hT ↦ by
     simpa only [lintegral_sum_measure, m, n, lintegral_map' hT.aemeasurable (hF _).aemeasurable,
       lintegral_map' hT.aemeasurable (hH _).aemeasurable] using h T hT
-  have hI : Integrable (fun z : ℂ ↦ z) (Measure.sum n) := by
+  have hI : Integrable (fun z : ℂ ↦ z) (sum n) := by
     refine ⟨continuous_id.aestronglyMeasurable, ?_⟩
     simpa [HasFiniteIntegral, n, lintegral_sum_measure, lintegral_map' measurable_enorm.aemeasurable
       (hH _).aemeasurable] using hfin.lt_top
@@ -1570,12 +1572,12 @@ private theorem place_log_matrix_mulVec_apply x (v : InfinitePlace K) :
 
 
 
-open Fintype Matrix in
+open Fintype Matrix Module in
 /-- The determinant of the place-log coordinate matrix is the field degree times two to the unit rank divided by two to the complex-place count. -/
 private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).det =
-    (Module.finrank ℚ K : ℝ) * 2 ^ rank K / 2 ^ nrComplexPlaces K := by
+    (finrank ℚ K : ℝ) * 2 ^ rank K / 2 ^ nrComplexPlaces K := by
   have hm0 : ((w₀ : InfinitePlace K).mult : ℝ) ≠ 0 := mult_coe_ne_zero
-  have hn : (Module.finrank ℚ K : ℝ) = ((w₀ : InfinitePlace K).mult : ℝ) +
+  have hn : (finrank ℚ K : ℝ) = ((w₀ : InfinitePlace K).mult : ℝ) +
       ∑ w : {w : InfinitePlace K // w ≠ w₀}, ((w : InfinitePlace K).mult : ℝ) := by
     rw [← sum_mult_eq, Nat.cast_sum,
       sum_eq_add_sum_subtype_ne (fun w : InfinitePlace K ↦ (w.mult : ℝ)) w₀]
@@ -2010,11 +2012,11 @@ theorem mellin_unit_averaged_theta (S : FI K) (hS : S ≠ 0) (w : K → ℂ)
       have hδ' (v : InfinitePlace K) : δ ≤ Y v :=
         mul_le_mul_of_nonneg_left (placeScaleFromLog_lb (hR y hy v)) ht.le
       let f (b : K) := w b * fieldGaussianTerm A b Y
-      have hs : Summable (fun b : (S : Set K) ↦ f b) :=
+      have hs :=
         (norm_theta_series_le_gaussian_tsum S hS w B hw A δ hδ Y hδ').1.of_norm
       change z * (thetaParityPrefactor A y * ∑' b : (S : Set K), f b) = _
       rw [tsum_subtype_eq_zero_add_nonzero (S : Set K) S.zero_mem f (hs.update ⟨0,S.zero_mem⟩ 0),
-        mul_add, show thetaParityPrefactor A y * f 0 = thetaConstantTerm A w from theta_zero_term A w y Y,
+        mul_add, theta_zero_term A w y Y,
         mul_add, ← tsum_mul_left, ← tsum_mul_left]
       congr 1
       exact tsum_congr fun b ↦ by dsimp [f, Y, H, G, z, mellinGaussian] <;> ring
@@ -2411,7 +2413,7 @@ private theorem fractional_absNorm_pos (J : (Frac K)ˣ) :
   Rat.cast_pos.2 (lt_of_le_of_ne (absNorm_nonneg _)
     (Ne.symm (mt absNorm_eq_zero_iff.mp J.ne_zero)))
 
-open FractionalIdeal Units Rat in
+open FractionalIdeal Units Rat Summable in
 /-- Normalizing by the ideal norm leaves a sum depending only on its inverse ideal class. -/
 private theorem normalized_cone_eq_class_sum (J : (Frac K)ˣ) {s : ℂ} (hs : 1 < s.re) :
     (absNorm (J : Frac K) : ℂ) ^ s * fundamentalConeDirichletSum ((J : Frac K) : Set K) (fun _ ↦ 1) s =
@@ -2424,8 +2426,8 @@ private theorem normalized_cone_eq_class_sum (J : (Frac K)ˣ) {s : ℂ} (hs : 1 
   let f (I : InverseClassIdeals J) := inverseNormPower s I.1.1
   have hf : Summable f := (hasSum_ideal_norm (K := K) hs).summable.subtype _
   have hp : Summable (fun p : _ × torsion K ↦ f p.1) := by
-    apply Summable.of_norm
-    refine (summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).2 ⟨fun _ ↦ Summable.of_finite, ?_⟩
+    apply of_norm
+    refine (summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).2 ⟨fun _ ↦ of_finite, ?_⟩
     simpa only [tsum_const, nsmul_eq_mul] using hf.norm.mul_left (Nat.card (torsion K) : ℝ)
   have hprod : (∑' p : _ × torsion K, f p.1) = (torsionOrder K : ℂ) * ∑' I, f I := by
     rw [hp.tsum_prod]
@@ -2474,7 +2476,7 @@ open scoped nonZeroDivisors
 
 local notation "Frac" K => FractionalIdeal (𝓞 K)⁰ K
 
-open Rat in
+open Rat Function in
 /-- Establishes the entire continuation and functional equation ξ(1 - s) = ξ(s) for the completed Dedekind zeta function of every number field. -/
 theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquation := by
   intro K _ _
@@ -2492,10 +2494,10 @@ theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquatio
   have hdualIdeal (L : (Frac K)ˣ) : (Jdual L : Frac K) = dual ℤ ℚ (L : Frac K) := by
     simpa only [Jdual, dualOne, _root_.Units.val_mk0, _root_.Units.val_mul, _root_.Units.val_inv_eq_inv_val]
       using (dual_eq_mul_inv ℤ ℚ (L : Frac K)).symm
-  have hJbij : Function.Bijective fun c ↦ mk K (J c) := by
+  have hJbij : Bijective fun c ↦ mk K (J c) := by
     simp_all
   let e := (Equiv.inv _).trans (Equiv.mulLeft (mk K dualOne))
-  have hDbij : Function.Bijective fun c ↦ mk K (Jdual (J c)) := by
+  have hDbij : Bijective fun c ↦ mk K (Jdual (J c)) := by
     convert e.bijective using 1
     aesop
   let a (L : (Frac K)ˣ) : ℝ := absNorm (L : Frac K)
@@ -2537,7 +2539,7 @@ theorem dedekind_zeta_functional_eq : ZetaAndArtin.DedekindZetaFunctionalEquatio
   have hdiff (L B) (hB : ∀ c, Differentiable ℂ (B c)) : Differentiable ℂ (F L B) :=
     Differentiable.fun_sum fun c _ ↦
       (differentiable_id.const_cpow (Or.inl (ofReal_ne_zero.2 (mul_pos hd (ha _)).ne'))).mul (hB c)
-  have hagree (L B) (hL : Function.Bijective fun c ↦ mk K (L c))
+  have hagree (L B) (hL : Bijective fun c ↦ mk K (L c))
       (hB : ∀ c (s : ℂ), 1 < s.re →
         B c s = G s * fundamentalConeDirichletSum ((L c : Frac K) : Set K) (fun _ ↦ 1) s)
       (s : ℂ) (hs : 1 < s.re) :

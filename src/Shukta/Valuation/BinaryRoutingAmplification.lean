@@ -1176,122 +1176,33 @@ lemma subspace_rank_mono {w w' : ℕ} (e : w ≤ w') : subspaceRank w ≤ subspa
   unfold subspaceRank
   gcongr
 
-lemma polylog_factor_two_mul_le (w : ℕ) : subspaceRank (2 * w) ≤ 8 * subspaceRank w := by
-  have := Nat.log_div_base 2 (2 * w)
-  rw [Nat.mul_div_cancel_left w two_pos] at this
-  unfold subspaceRank
-  exact (pow_le_pow_left' (by omega : _ ≤ 2 * (Nat.log 2 w + 1)) 3).trans_eq (by ring)
-
 lemma two_pow_clog_le_twice_of_pos {a : ℕ} (h : 0 < a) : 2 ^ Nat.clog 2 a ≤ 2 * a := by
   rcases Nat.lt_or_ge 1 a with ha | ha
   · have := Nat.pow_pred_clog_lt_self one_lt_two ha
     rw [← Nat.succ_pred_eq_of_pos (Nat.clog_pos one_lt_two ha), Nat.pow_succ]
     omega
-  · obtain rfl : a = 1 := by omega
-    simp
+  · simp [show a = 1 by omega]
 
 lemma budget_add_eq (p q : ValuationBoxBudget) : p + q = ⟨p.depth + q.depth, p.cm + q.cm, p.s + q.s, p.α + q.α, p.S + q.S⟩ := rfl
 
 variable [V : Val] {IsBiorthogonalPair : Frame} {T h i : ℕ} {p q : ValuationBoxBudget} {W N τ u W' N' τ' u' k b η m : ℕ}
 
-lemma batch_box_mono_budget (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p W N τ u) (e : p.Le q) (hF : IsBiorthogonalPair.Flat i (i + q.depth) h) : HasGroupedPairingBoxes IsBiorthogonalPair T h i q W N τ u :=
-  fun _ _ _ _ _ _ _ _ a b c d ↦ (H _ _ _ _ a b c d).mono e hF
-
-lemma single_box_mono_budget (H : HasGlobalPairingBoxes IsBiorthogonalPair T h i p N τ u) (e : p.Le q) (hF : IsBiorthogonalPair.Flat i (i + q.depth) h) : HasGlobalPairingBoxes IsBiorthogonalPair T h i q N τ u :=
-  fun _ _ _ _ _ _ a b c ↦ (H _ _ _ a b c).mono e hF
-
-lemma batch_box_mono_sizes (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p W N τ u) (a : W' ≤ W) (b : N' ≤ N) (c : τ' ≤ τ) (d : u' ≤ u) :
-    HasGroupedPairingBoxes IsBiorthogonalPair T h i p W' N' τ' u' :=
-  by grind [HasGroupedPairingBoxes]
-
-
 /-- A batch box at the smaller row exponent yields one at the original exponent with explicit overhead. -/
 lemma batch_box_of_half_exponent (hN : N ≤ 2 ^ (2 * η)) (hu : (τ + η + 1) ^ 5 ≤ u) (hm : W * 2 ^ (2 * η) * u ≤ m)
-    (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p (W * (2 * 2 ^ η)) (3 * 2 ^ η) η u) :
+    (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p W' N' τ' u')
+    (a : W * (2 * 2 ^ η) ≤ W') (b : 3 * 2 ^ η ≤ N') (c : η ≤ τ') (d : u ≤ u') :
     HasGroupedPairingBoxes IsBiorthogonalPair T h i (p + ⟨0, 40 * m, 2 * 10 ^ 15 * m + 40 * m, 0, 0⟩) W N τ u := by
   intro Q J S K _ _ _ _ hQ hJ hS hK
   have h5 := le_trans (pow_le_pow_left' (by omega : card S + η + 1 ≤ τ + η + 1) 5) hu
   have key : ∀ r ≤ u, card Q * 2 ^ (2 * η) * (card K + r) ≤ 2 * m := fun r hr ↦
     le_trans (mul_le_mul' (mul_le_mul_left hQ _) (add_le_add hK hr)) (by linarith)
   refine Box.use ((GlobalPairingReduction.grouped_pairing_reduction_binary_rows exists_coloring_separating_perm_moves T η Q J S K (hJ.trans hN)).mono ?_ le_rfl ?_)
-    (H _ _ _ _ (by simp_all) (by simp) (by simp) hK)
-  · grind
-  grind
+    (H _ _ _ _ (by simpa using (mul_le_mul_left hQ _).trans a) (by simpa) (by simpa) (hK.trans d))
+  all_goals grind
 
-/-- A three-batch construction yields a single-table box with explicit additional resource bounds. -/
-lemma single_box_of_three_batches (hT : 10 ^ 8 ≤ T) (hN : N ≤ N') (h1 : 2 ^ (T / 2 + 1) ≤ N') (hu : (τ + T) ^ 12 ≤ u) (hm : N' * u ≤ m)
-    (hm' : m ≤ 2 ^ T) (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p 3 (16 * N') T u) :
-    HasGlobalPairingBoxes IsBiorthogonalPair T h i (p + ⟨0, 200 * m, 200 * m + 200 * m, N' * (τ + T) ^ 11, 0⟩) N τ u := by
-  intro J S K _ _ _ hJ hS hK
-  have e : ∀ e ≤ 12, (card S + T) ^ e ≤ u := fun e he ↦
-    le_trans (pow_le_pow_left' (by omega) e) (le_trans (pow_le_pow_right' (by omega) he) hu)
-  have q : ∀ r ≤ u, 100 * N' * (card K + r) ≤ 200 * m := fun r hr ↦
-    le_trans (mul_le_mul_right (add_le_add hK hr) _) (by linarith)
-  refine Box.use ((GlobalPairingReduction.global_pairing_reduction_of_row_bound exists_coloring_separating_perm_moves T N' J S K hT (hJ.trans hN) h1 (le_trans (le_trans (mul_le_mul_right (e 8 (by norm_num)) _) hm) hm')).mono (q _ (e 12 le_rfl)) (mul_le_mul_right (le_trans (pow_le_pow_left' (by omega) 10) (pow_le_pow_right' (by omega) (by norm_num))) _) ?_) (H _ _ _ _ (by simp) (by simp) (by simp) hK)
-  linarith [q _ (by simpa using e 1 (by norm_num))]
 end
 section
-/-- There are intermediate widths and a smaller exponent satisfying the amplification and volume constraints. -/
-lemma exists_widths_for_half_exponent {x c c2 C η k W G w v : ℕ} (hx : 64 * c ≤ x) (hc : 0 < c) (h0 : 0 < c2) (hC : c2 ≤ 2 ^ C)
-    (hG : c2 ≤ G) (hw : 0 < w) (hEta : 2 * η ≤ k + 1) (hW : W * 2 ^ k * (x * w) ≤ v) (statusFlagWeight : G * 2 ^ η * (x * w) ≤ v) :
-    ∃ W1 W' k', W * (2 * 2 ^ η) ≤ W1 ∧ G ≤ W1 ∧ x * (W1 * (3 * 2 ^ η) * w) ≤ 12 * v ∧
-      v ≤ x * (W1 * (3 * 2 ^ η) * w) ∧ c * W1 ≤ c2 * W' ∧ c2 * (3 * 2 ^ η) ≤ 2 ^ k' ∧ k' ≤ η + 2 + C ∧
-      W' * 2 ^ k' * w ≤ v := by
-  obtain ⟨D, hD⟩ : ∃ D, D = 2 ^ η * (x * w) := by simp
-  have hD0 : 0 < D := by bound
-  have h1 := Nat.div_mul_le_self (4 * v) D
-  have h2 := Nat.lt_div_mul_add (a := 4 * v) hD0
-  have hGD : G * D ≤ v := by nlinarith
-  have hk : 2 ^ η * 2 ^ η ≤ 2 * 2 ^ k := by rw [← pow_add, ← pow_succ']
-                                            exact pow_le_pow_right' one_le_two (by omega)
-  have hW1 : W * (2 * 2 ^ η) ≤ 4 * v / D := (Nat.le_div_iff_mul_le hD0).2 (by nlinarith [mul_le_mul_left hk (2 * (W * (x * w)))])
-  have hQ : G ≤ 4 * v / D := by nlinarith
-  generalize 4 * v / D = Q at *
-  have hR := (Nat.lt_mul_div_succ (c * Q) h0).le
-  have h3 := Nat.div_mul_le_self (c * Q) c2
-  have h4 := Nat.le_pow_clog one_lt_two c2
-  have h5 := two_pow_clog_le_twice_of_pos h0
-  have h6 := (Nat.clog_le_iff_le_pow one_lt_two).2 hC
-  have : c2 ≤ c * Q := by linarith [Nat.le_mul_of_pos_left Q hc]
-  generalize Nat.clog 2 c2 = r at *
-  generalize c * Q / c2 = R at *
-  have e : ∀ W1, x * (W1 * (3 * 2 ^ η) * w) = 3 * (W1 * D) := by grind
-  refine ⟨Q, R + 1, η + 2 + r, hW1, hQ, by grind, by rw [e]
-                                                     nlinarith [Nat.le_mul_of_pos_left D (by omega : 0 < G)], hR,
-    (mul_le_mul' h4 (by omega : 3 * 2 ^ η ≤ 4 * 2 ^ η)).trans_eq (by ring), by omega, le_of_mul_le_mul_left ?_ (by omega : 0 < x)⟩
-  calc x * ((R + 1) * 2 ^ (η + 2 + r) * w) = 4 * ((R + 1) * 2 ^ r) * D := by grind
-    _ ≤ 4 * (4 * (c * Q)) * D := mul_le_mul_left (mul_le_mul_right (by nlinarith [mul_le_mul_right h5 (R + 1)]) 4) D
-    _ ≤ x * v := by nlinarith [mul_le_mul_right h1 c, mul_le_mul_left hx v]
-
 variable {x c c2 C : ℕ} {V : Val} {IsBiorthogonalPair : Frame} {T h i0 i1 v0 K n v M : ℕ}
-
-lemma exists_level_extension_gadget (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n) (hx : 64 * c ≤ x) (hc : 0 < c) (h0 : 0 < c2)
-    (hC : c2 ≤ 2 ^ C) (hv0 : x * v0 ≤ v) (hT : C * v ≤ 2 ^ T) {i W N k η τ w : ℕ} {p : ValuationBoxBudget} (hi : i0 ≤ i)
-    (hi' : i + (3 + p.depth) ≤ i1) (hN : N ≤ 2 ^ k) (hk : k ≤ 2 * η) (hEta : 2 * η ≤ k + 1) (hTau : (τ + η + 1) ^ 5 ≤ w)
-    (hTau' : C * (2 * (η + 2) + 1) ≤ w) (hn : n ∣ w) (hw : 48 * T ≤ w) (hW : W * 2 ^ k * (x * w) ≤ v)
-    (statusFlagWeight : 2 ^ (T / 2 + C) * 2 ^ η * (x * w) ≤ v) (hM : (C + 5 * 10 ^ 15) * (K * v * subspaceRank w) ≤ M)
-    (next : ∀ W' k', k' ≤ η + 2 + C → W' * 2 ^ k' * w ≤ v → HasGroupedPairingBoxes IsBiorthogonalPair T h (i + 3) p W' (2 ^ k') (2 * (η + 2) + C) w) :
-    HasGroupedPairingBoxes IsBiorthogonalPair T h i (⟨3, M, M, 0, 12 * v⟩ + p) W N τ (x * w) := by
-  have ⟨hF, _, hLargeTimeBound, _, hTimeIndexBound, hK, _⟩ := E
-  have hw0 : 0 < w := by omega
-  have hx0 : 0 < x := by omega
-  obtain ⟨W1, W', k', h1, h2, h3, h4, h5, hTerminalRelation, h7, hPositiveMargin⟩ :=
-    exists_widths_for_half_exponent (G := 2 ^ (T / 2 + C)) hx hc h0 hC
-      (hC.trans (pow_le_pow_right' one_le_two (by omega))) hw0 hEta hW statusFlagWeight
-  have hv1 : W1 * (3 * 2 ^ η) * w ≤ v := by linarith [mul_le_mul_left (by omega : 64 ≤ x) (W1 * (3 * 2 ^ η) * w)]
-  have hC' := batch_box_of_half_exponent (m := 2 * v) (le_trans hN (pow_le_pow_right' one_le_two hk))
-    (le_trans hTau (Nat.le_mul_of_pos_left w hx0))
-    (by linarith [mul_le_mul_left ((pow_le_pow_right' one_le_two hEta).trans_eq (pow_succ' 2 k)) (W * (x * w))])
-    (batch_box_mono_sizes (H V IsBiorthogonalPair T h i0 i1 v0 K n E i W1 W' (3 * 2 ^ η) (η + 2) (2 * (η + 2)) w p hi (by omega)
-    (by grind) le_rfl hTau' hn (by omega) h2
-    (by linarith [mul_le_mul_right hv1 C, mul_le_mul_right (Nat.le_mul_of_pos_right (W1 * (3 * 2 ^ η)) hw0) C])
-    (le_trans (by omega) (Nat.le_mul_of_pos_left w (by positivity)))
-    (le_of_mul_le_mul_left (le_trans hv0 h4) hx0) h5 (batch_box_mono_sizes (next W' k' h7 hPositiveMargin) le_rfl hTerminalRelation le_rfl le_rfl)) h1 le_rfl (by omega) le_rfl)
-  refine batch_box_mono_budget hC' ?_ (hF.subtractProfiles hi (by omega) hi')
-  have := mul_le_mul_right (mul_le_mul_left hv1 (subspaceRank w)) (C * K)
-  have := le_trans (Nat.le_mul_of_pos_left v hK) (Nat.le_mul_of_pos_right _ (polylog_factor_pos w))
-  simp [ValuationBoxBudget.Le, budget_add_eq, stepCostProfile]
-  grind
 
 lemma inf_steps_le_shifted_fiber_step (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n) (hx : 64 * c ≤ x) (hc : 0 < c) (h0 : 0 < c2)
     (hC : c2 ≤ 2 ^ C) (hv0 : x * v0 ≤ v) (hT : C * v ≤ 2 ^ T) {B R w u : ℕ} (hB : 2 * C + 5 ≤ B) (hR : 2 * B ≤ R)
@@ -1300,7 +1211,7 @@ lemma inf_steps_le_shifted_fiber_step (H : HasThreeStepWidthAmplification x c c2
     (hM' : 2004 * (2 * C + 7) ^ 2 * v ≤ M) (l : ℕ) :
     ∀ i W N k τ, i0 ≤ i → i + 3 * l ≤ i1 → N ≤ 2 ^ k → k ≤ 2 ^ l + 2 * C + 5 → k ≤ B → τ ≤ R → x ^ l * w ≤ u →
       W * 2 ^ k * (x ^ l * w) ≤ v → HasGroupedPairingBoxes IsBiorthogonalPair T h i ⟨3 * l, (l + 1) * M, (l + 1) * M, 0, 12 * l * v⟩ W N τ (x ^ l * w) := by
-  have hF := E.1
+  obtain ⟨hF, _, ht, _, hnT, hK, _⟩ := id E
   have hx0 : 0 < x := by omega
   have hShiftedSizeLeWidth : R + 2 * B + 4 ≤ w := by grind
   induction l with
@@ -1321,56 +1232,73 @@ lemma inf_steps_le_shifted_fiber_step (H : HasThreeStepWidthAmplification x c c2
     intro i W N k τ hi hi' hN hk _ hTau hu hV
     have hw1 : w ≤ x ^ l * w := Nat.le_mul_of_pos_left w (by positivity)
     have hxl := mul_le_mul_left (pow_le_pow_right' hx0 (Nat.le_succ l)) w
-    have e : (⟨3 * (l + 1), (l + 1 + 1) * M, (l + 1 + 1) * M, 0, 12 * (l + 1) * v⟩ : ValuationBoxBudget) =
-        ⟨3, M, M, 0, 12 * v⟩ + ⟨3 * l, (l + 1) * M, (l + 1) * M, 0, 12 * l * v⟩ := by
-      rw [budget_add_eq]
-      ring
-    rw [e, show x ^ (l + 1) * w = x * (x ^ l * w) by ring]
-    exact exists_level_extension_gadget (η := (k + 1) / 2) H E hx hc h0 hC hv0 hT hi (by linarith) hN
-      (by omega) (by omega) (le_trans (pow_le_pow_left' (by omega) 5) (hQuinticCostLeWidth.trans hw1))
-      (le_trans (mul_le_mul_right (by omega) C) (hLinearCostLeWidth.trans hw1)) (hn.mul_left _) (hw.trans hw1)
-      (by grind)
-      (le_trans (mul_le_mul' (mul_le_mul_right (pow_le_pow_right' one_le_two (by omega)) _) (by grind)) statusFlagWeight)
-      (le_trans (mul_le_mul_right (mul_le_mul_right (subspace_rank_mono (hxl.trans hu)) _) _) hM)
-      fun W' k' _ hW' ↦ ih (i + 3) W' (2 ^ k') k' _ (by omega) (by omega) le_rfl (by omega) (by omega) (by omega) (hxl.trans hu) hW'
+    set η := (k + 1) / 2
+    have hy := hxl.trans hu
+    rw [pow_succ' x, mul_assoc x] at hu hV ⊢
+    set y := x ^ l * w
+    have hy0 : 0 < y := by omega
+    have he : 2 * η ≤ k + 1 := by omega
+    have hpow := (Nat.pow_le_pow_right two_pos he).trans_eq (pow_succ' 2 k)
+    let D := 2 ^ η * (x * y)
+    have d0 : 0 < D := by positivity
+    let A := 4 * v / D
+    have h1 : W * (2 * 2 ^ η) ≤ A := (Nat.le_div_iff_mul_le d0).2 (by
+      unfold D
+      rw [two_mul, pow_add] at hpow
+      linarith only [hV, mul_le_mul_left hpow (W * (x * y))])
+    have hG : 2 ^ (T / 2 + C) * D ≤ v := by
+      unfold D
+      rw [← mul_assoc]
+      exact le_trans (by gcongr; omega) statusFlagWeight
+    have h2 : 2 ^ (T / 2 + C) ≤ A := (Nat.le_div_iff_mul_le d0).2 (by omega)
+    have dv : A * D ≤ 4 * v := Nat.div_mul_le_self _ _
+    have eq : x * (A * (3 * 2 ^ η) * y) = 3 * (A * D) := by unfold D; ring
+    have h4 : v ≤ x * (A * (3 * 2 ^ η) * y) := by
+      have : 4 * v < A * D + D := Nat.lt_div_mul_add d0
+      have := (Nat.le_mul_of_pos_left D Nat.one_le_two_pow).trans hG
+      omega
+    let r := Nat.clog 2 c2
+    let k' := η + 2 + r
+    have h6 : c2 * (3 * 2 ^ η) ≤ 2 ^ k' :=
+      (mul_le_mul' (Nat.le_pow_clog one_lt_two c2) (by omega : 3 * 2 ^ η ≤ 4 * 2 ^ η)).trans_eq (by unfold k' r; ring)
+    have : r ≤ C := Nat.clog_le_of_le_pow hC
+    let W' := c * A / c2 + 1
+    have h5 : c * A ≤ c2 * W' := (Nat.lt_mul_div_succ _ h0).le
+    have h8 : W' * 2 ^ k' * y ≤ v := by
+      have hcA := (hC.trans (Nat.pow_le_pow_right two_pos (by omega : C ≤ T / 2 + C))).trans
+        (h2.trans (Nat.le_mul_of_pos_left A hc))
+      have hr : W' * 2 ^ r ≤ 4 * (c * A) := by
+        refine le_trans (mul_le_mul_right (two_pow_clog_le_twice_of_pos h0) W') ?_
+        unfold W'
+        linarith only [hcA, Nat.div_mul_le_self (c * A) c2]
+      apply le_of_mul_le_mul_left _ hx0
+      calc x * (W' * 2 ^ k' * y) = 4 * (W' * 2 ^ r) * D := by unfold D k'; ring
+        _ ≤ 4 * (4 * (c * A)) * D := by gcongr
+        _ ≤ x * v := by linarith only [mul_le_mul_right dv c, mul_le_mul_left hx v]
+    have h3 : x * (A * (3 * 2 ^ η) * y) ≤ 12 * v := by omega
+    have hv1 : A * (3 * 2 ^ η) * y ≤ v := by
+      linarith only [h3, mul_le_mul_left (by omega : 64 ≤ x) (A * (3 * 2 ^ η) * y)]
+    have J := H _ _ _ _ _ _ _ _ _ E i A W' (3 * 2 ^ η) (η + 2) (2 * (η + 2)) y _ hi (by omega)
+      (by grind) le_rfl (le_trans (mul_le_mul_right (by omega) C) (hLinearCostLeWidth.trans hw1))
+      (hn.mul_left _) (by omega) h2
+      (le_trans (mul_le_mul_right ((Nat.le_mul_of_pos_right _ hy0).trans hv1) C) hT)
+      (le_trans (by omega) (Nat.le_mul_of_pos_left y (by positivity)))
+      (le_of_mul_le_mul_left (hv0.trans h4) hx0) h5
+      (ih (i + 3) W' _ k' _ (by omega) (by omega) h6 (by omega) (by omega) (by omega) hy h8)
+    intro U J' S Z _ _ _ _ a b c d
+    refine (batch_box_of_half_exponent (m := 2 * v) (η := η)
+      (hN.trans (pow_le_pow_right' one_le_two (by omega)))
+      (le_trans (pow_le_pow_left' (by omega) 5) (hQuinticCostLeWidth.trans
+        (hw1.trans (Nat.le_mul_of_pos_left _ hx0))))
+      (by linarith only [hV, mul_le_mul_left hpow (W * (x * y))])
+      J h1 le_rfl (by omega) le_rfl U J' S Z a b c d).mono ?_ (hF.subtractProfiles hi (by omega) hi')
+    have := mul_le_mul_right (mul_le_mul' hv1 (subspace_rank_mono hy)) (C * K)
+    have := le_trans (Nat.le_mul_of_pos_left v hK) (Nat.le_mul_of_pos_right _ (polylog_factor_pos u))
+    simp [ValuationBoxBudget.Le, stepCostProfile, budget_add_eq]
+    grind
 end
 section
 variable {V : Val} {IsBiorthogonalPair : Frame} {T h i N N' τ u v : ℕ}
-
-/-- A single-table box reduces to a batch box with row exponent at most one quarter of the time plus four. -/
-lemma exists_batch_box_for_single_table (hT : 10 ^ 8 ≤ T) (hN : N ≤ N') (h1 : 2 ^ (T / 2 + 1) ≤ N') (h2 : 16 * N' ≤ 2 ^ T) (hu : (τ + T) ^ 12 ≤ u)
-    (statusFlagWeight : N' * u ≤ v) (hv' : v ≤ 2 ^ T) : ∃ W k, k ≤ T / 4 + 4 ∧ W * 2 ^ k ≤ 24576 * N' ∧ ∀ p : ValuationBoxBudget,
-      IsBiorthogonalPair.Flat i (i + p.depth) h → HasGroupedPairingBoxes IsBiorthogonalPair T h i p W (2 ^ k) k u →
-      HasGlobalPairingBoxes IsBiorthogonalPair T h i (p + ⟨0, 10 ^ 19 * v, 10 ^ 19 * v, N' * (τ + T) ^ 11, 0⟩) N τ u := by
-  have m1 := Nat.le_pow_clog one_lt_two (16 * N')
-  have := two_pow_clog_le_twice_of_pos (a := 16 * N') (by grind)
-  have := Nat.clog_le_of_le_pow h2
-  generalize Nat.clog 2 (16 * N') = m at *
-  generalize hEta : (m + 1) / 2 = η
-  generalize hTh : (η + 3) / 2 = θ
-  have e1 : 2 ^ (2 * η) ≤ 64 * N' := by
-    have : 2 ^ (2 * η) ≤ 2 ^ (m + 1) := by grind
-    omega
-  have hTh1 : 2 ^ (2 * θ) ≤ 8 * 2 ^ η := (pow_le_pow_right' one_le_two (by omega : 2 * θ ≤ η + 3)).trans_eq (by ring)
-  have : 2 ^ (2 * η) = 2 ^ η * 2 ^ η := by ring
-  have e4 : 2 ^ (2 * θ) = 2 ^ θ * 2 ^ θ := by ring
-  have hD : 6 * 2 ^ η * 2 ^ (2 * θ) ≤ 3072 * N' := by nlinarith [mul_le_mul_right hTh1 (6 * 2 ^ η)]
-  have tags : ∀ a ≤ 3 * T, a ^ 5 ≤ u := fun a ha ↦
-    calc a ^ 5 ≤ (T * T) ^ 5 := pow_le_pow_left' (ha.trans (mul_le_mul_left (by omega) T)) 5
-      _ = T ^ 10 := by ring
-      _ ≤ (τ + T) ^ 12 := le_trans (pow_le_pow_left' (by omega) 10) (pow_le_pow_right' (by omega) (by norm_num))
-      _ ≤ u := hu
-  refine ⟨3 * (2 * 2 ^ η) * (2 * 2 ^ θ), θ + 2, by omega, by rw [pow_add]
-                                                             rw [e4] at hD
-                                                             nlinarith, fun p hF H ↦ ?_⟩
-  have hT1 := batch_box_of_half_exponent (η := θ) (m := 3072 * v) (W := 3 * (2 * 2 ^ η)) (N := 3 * 2 ^ η) (τ := η)
-    (le_trans (by grind : 3 * 2 ^ η ≤ 2 ^ (η + 2)) (pow_le_pow_right' one_le_two (by omega))) (tags _ (by omega))
-    (by nlinarith [mul_le_mul_left hD u]) (batch_box_mono_sizes H le_rfl (by grind) (by omega) le_rfl)
-  have hT2 := batch_box_of_half_exponent (η := η) (m := 192 * v) (W := 3) (N := 16 * N') (τ := T)
-    (m1.trans (pow_le_pow_right' one_le_two (by omega))) (tags _ (by omega)) (by nlinarith [mul_le_mul_left e1 u]) hT1
-  refine single_box_mono_budget (single_box_of_three_batches (m := v) hT hN h1 hu statusFlagWeight hv' hT2) ?_ (by simpa)
-  simp [ValuationBoxBudget.Le, budget_add_eq]
-  omega
 
 /-- There is a sufficiently large divisible width whose amplified value lies between the target and twice the target. -/
 lemma exists_scaled_multiple_between {x C n L : ℕ} (hx : 0 < x) (hT : 2 ≤ T) (n0 : 0 < n) (hn : n ≤ T) (hL : L ≤ Nat.log 2 T + 1)
@@ -1395,7 +1323,7 @@ def amplificationBudget (C K L v u : ℕ) : ValuationBoxBudget :=
   ⟨3 * L, C * K * L * v * subspaceRank u, C * K * L * v * subspaceRank u, 0, C * L * v⟩
 
 def ReductionLiftData (x C C' : ℕ) : Prop := ∀ (V : Val) (IsBiorthogonalPair : Frame) (T h i0 i1 v0 K n : ℕ), HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n →
-  ∀ (i W N k τ w L v : ℕ), i0 ≤ i → i + 3 * L ≤ i1 → L = Nat.log 2 k + 1 → N ≤ 2 ^ k → C' * (τ + k + T) ^ 5 ≤ w →
+  ∀ (i W N k τ w L v : ℕ), i0 ≤ i → i + 3 * L ≤ i1 → 1 ≤ L → k ≤ 2 ^ L → N ≤ 2 ^ k → C' * (τ + k + T) ^ 5 ≤ w →
     n ∣ w → W * 2 ^ k * (x ^ L * w) ≤ v → 2 ^ (T / 2 + C') * 2 ^ k * (x ^ L * w) ≤ v → C' * v0 ≤ v →
     C' * v ≤ 2 ^ T → HasGroupedPairingBoxes IsBiorthogonalPair T h i (amplificationBudget C' K L v (x ^ L * w)) W N τ (x ^ L * w)
 
@@ -1408,11 +1336,10 @@ theorem primeReductionLift {x c c₂ C : ℕ} (h1 : 2 ≤ c) (h2 : c ^ 8 ≤ x) 
   generalize hA : C + 5 * 10 ^ 15 + 2004 * (2 * C + 7) ^ 2 = A
   generalize hP : (8 * C + 28) ^ 5 = P
   generalize hQ : C * (2 * C + 12) = Q
-  refine ⟨P + Q + 2 * A + 3 * C + 48, ?_⟩
-  generalize hC' : P + Q + 2 * A + 3 * C + 48 = C'
-  intro V IsBiorthogonalPair T h i0 i1 v0 K n E i W N k τ w L v hi hi' hL hN hw hn hW statusFlagWeight hv0 hT
+  set C' := P + Q + 2 * A + 3 * C + 48
+  refine ⟨C', ?_⟩
+  intro V IsBiorthogonalPair T h i0 i1 v0 K n E i W N k τ w L v hi hi' hFirstWitness hk hN hw hn hW statusFlagWeight hv0 hT
   obtain ⟨-, -, hLargeTimeBound, -, -, hK, -⟩ := id E
-  have hFirstWitness : 1 ≤ L := by omega
   generalize hS : τ + k + T = S at hw
   have hS1 : 1 ≤ S := by omega
   have hScaledSizeLeWidth : C' * S ≤ w := le_trans (mul_le_mul_right (Nat.le_self_pow (by norm_num) S) _) hw
@@ -1421,19 +1348,20 @@ theorem primeReductionLift {x c c₂ C : ℕ} (h1 : 2 ≤ c) (h2 : c ^ 8 ≤ x) 
     (pow_le_pow_left' (by linarith [mul_le_mul_right hS1 C] : _ ≤ (8 * C + 28) * S) 5).trans
       (by rw [mul_pow, hP]
           exact le_trans (mul_le_mul_left (by omega) _) hw)
-  have hk : k < 2 ^ L := hL ▸ Nat.lt_pow_succ_log_self one_lt_two k
-  have hSecondBasisCoordinateEq : (L + 1) * (A * (K * v * subspaceRank (x ^ L * w))) ≤ C' * K * L * v * subspaceRank (x ^ L * w) := by
-    linarith [mul_le_mul_left (by omega : L + 1 ≤ 2 * L) (A * (K * v * subspaceRank (x ^ L * w))),
-      mul_le_mul_right (mul_le_mul_left (by omega : 2 * A ≤ C') (K * v * subspaceRank (x ^ L * w))) L]
-  exact BatchWidthAmplification.batch_box_mono_budget (BatchWidthAmplification.inf_steps_le_shifted_fiber_step (M := A * (K * v * subspaceRank (x ^ L * w))) H E hx hc0 (by omega) hC
+  have hcost : (L + 1) * A ≤ C' * L := by
+    linarith only [mul_le_mul_left (by omega : L + 1 ≤ 2 * L) A, mul_le_mul_left (by omega : 2 * A ≤ C') L]
+  have hb := mul_le_mul_left hcost (K * v * subspaceRank (x ^ L * w))
+  intro U J Z Y _ _ _ _ a b c d
+  refine (BatchWidthAmplification.inf_steps_le_shifted_fiber_step (M := A * (K * v * subspaceRank (x ^ L * w))) H E hx hc0 (by omega) hC
     (le_trans (mul_le_mul_left hxC _) hv0) (le_trans (mul_le_mul_left (by omega) _) hT) (B := k + 2 * C + 5) (R := τ + 2 * (k + 2 * C + 5))
     (by omega) (by omega) hQuinticCostLeWidth (by grind) hn (le_trans (mul_le_mul' (by omega : 48 ≤ C') (by omega : T ≤ S)) hScaledSizeLeWidth)
     (le_trans (by rw [← pow_add, ← pow_add]
                   exact mul_le_mul_left (pow_le_pow_right' one_le_two (by omega)) _) statusFlagWeight)
     (mul_le_mul_left (by omega) _)
     (mul_le_mul' (by omega) (le_trans (Nat.le_mul_of_pos_left v hK) (Nat.le_mul_of_pos_right _ (BatchWidthAmplification.polylog_factor_pos _))))
-    L i W N k τ hi hi' hN (by omega) (by omega) (by omega) le_rfl hW) ⟨le_rfl, hSecondBasisCoordinateEq, hSecondBasisCoordinateEq, le_rfl,
-    mul_le_mul_left (mul_le_mul_left (by omega) L) v⟩ (E.1.subtractProfiles hi (by omega) hi')
+    L i W N k τ hi hi' hN (by omega) (by omega) (by omega) le_rfl hW U J Z Y a b c d).mono ⟨le_rfl, ?_, ?_, le_rfl,
+    mul_le_mul_left (mul_le_mul_left (by omega) L) v⟩ (E.1.subtractProfiles hi (by omega) hi') <;>
+    simp [amplificationBudget] <;> linarith only [hb]
 
 /-- Single-table boxes exist at logarithmic depth with the specified width, volume and resource bounds. -/
 def HasSingleTableBoxBound (x C C' : ℕ) : Prop := ∀ (V : Val) (IsBiorthogonalPair : Frame) (T h i₀ i₁ v₀ K n : ℕ), HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i₀ i₁ v₀ K n →
@@ -1443,8 +1371,8 @@ def HasSingleTableBoxBound (x C C' : ℕ) : Prop := ∀ (V : Val) (IsBiorthogona
 
 /-- A uniform batch box bound implies a uniform single-table box bound. -/
 theorem exists_single_box_bound_of_batch_bound {x C C' : ℕ} (h1 : 2 ≤ x) (H : ReductionLiftData x C C') : ∃ C'', HasSingleTableBoxBound x C C'' := by
-  refine ⟨10 ^ 6 * C' + 10 ^ 19 + 2 * x, ?_⟩
-  generalize hD : 10 ^ 6 * C' + 10 ^ 19 + 2 * x = D
+  set D := 10 ^ 6 * C' + 10 ^ 19 + 2 * x
+  refine ⟨D, ?_⟩
   intro V IsBiorthogonalPair T h i0 i1 v0 K n E i N τ u v L hi hi' hL hu hRowsMulWidthLe statusFlagWeight hv0 hT
   obtain ⟨-, -, hLargeTimeBound, n0, hTimeIndexBound, hK, -⟩ := id E
   have hFirstWitness : 1 ≤ L := by omega
@@ -1453,35 +1381,75 @@ theorem exists_single_box_bound_of_batch_bound {x C C' : ℕ} (h1 : 2 ≤ x) (H 
   have p2 : ∀ e ≤ 3 * T / 4 + D, 2 ^ e * u ≤ v := fun e he ↦
     le_trans (mul_le_mul_left (pow_le_pow_right' one_le_two he) _) statusFlagWeight
   have hu0 : 0 < u := pu 0 (by omega)
-  have hDivMulLeVolume := Nat.div_mul_le_self v u
-  obtain ⟨W, k, hk, hBatchRowBound, hX⟩ := BatchWidthAmplification.exists_batch_box_for_single_table hLargeTimeBound ((Nat.le_div_iff_mul_le hu0).2 hRowsMulWidthLe)
-    ((Nat.le_div_iff_mul_le hu0).2 (p2 _ (by omega))) (le_trans (mul_le_mul_right (Nat.div_le_self _ _) _) (fourCycleFactorInput 16 (by omega)))
-    (pu 12 (by omega)) hDivMulLeVolume (by simpa using fourCycleFactorInput 1 (by omega))
+  set N' := v / u
+  have hDivMulLeVolume : N' * u ≤ v := Nat.div_mul_le_self v u
+  have hN := (Nat.le_div_iff_mul_le hu0).2 hRowsMulWidthLe
+  have low : 2 ^ (T / 2 + 1) ≤ N' := (Nat.le_div_iff_mul_le hu0).2 (p2 _ (by omega))
+  have top : 16 * N' ≤ 2 ^ T := le_trans (mul_le_mul_right (Nat.div_le_self _ _) _) (fourCycleFactorInput 16 (by omega))
+  have m1 := Nat.le_pow_clog one_lt_two (16 * N')
+  have := BatchWidthAmplification.two_pow_clog_le_twice_of_pos (a := 16 * N') (by have := Nat.one_le_two_pow.trans low; omega)
+  have := Nat.clog_le_of_le_pow top
+  generalize Nat.clog 2 (16 * N') = m at *
+  set η := (m + 1) / 2
+  set θ := (η + 3) / 2
+  have e1 : 2 ^ (2 * η) ≤ 64 * N' := by
+    have : 2 ^ (2 * η) ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right two_pos (by omega)
+    omega
+  have hD : 6 * 2 ^ η * 2 ^ (2 * θ) ≤ 3072 * N' := by
+    rw [mul_assoc, ← pow_add]
+    have := Nat.pow_le_pow_right two_pos (show η + 2 * θ ≤ 2 * η + 3 by omega)
+    rw [pow_add _ _ 3] at this
+    omega
+  set W := 3 * (2 * 2 ^ η) * (2 * 2 ^ θ)
+  set k := θ + 2
+  have hk : k ≤ T / 4 + 4 := by omega
+  have hBatchRowBound : W * 2 ^ k ≤ 24576 * N' := by
+    unfold W k
+    rw [two_mul θ, pow_add] at hD
+    rw [pow_add]
+    linarith only [hD]
   have hExponentLeTime : k ≤ T := by omega
-  generalize hl : Nat.log 2 k + 1 = l
-  have hDepthLeTimeDepth : l ≤ L := by rw [← hl, hL]
-                                       gcongr
-  have hLogCardSupportLe : 1 ≤ l := by omega
-  obtain ⟨w, hn, huw, hwu, hw⟩ := BatchWidthAmplification.exists_scaled_multiple_between (T := T) (by omega) (by omega) n0 hTimeIndexBound (hL ▸ hDepthLeTimeDepth)
+  have hkL : k ≤ 2 ^ L := hExponentLeTime.trans (hL ▸ (Nat.lt_pow_succ_log_self one_lt_two T).le)
+  obtain ⟨w, hn, huw, hwu, hw⟩ := BatchWidthAmplification.exists_scaled_multiple_between (T := T) (by omega) (by omega) n0 hTimeIndexBound hL.le
     (le_trans (pow_le_pow_left' (by omega) (2 * x + C' + 10)) (pu _ (by omega)))
-  have hLeadingCoordinatesZero := H V IsBiorthogonalPair T h i0 i1 v0 K n E i W (2 ^ k) k k w l (49152 * v) hi (by omega) hl.symm le_rfl
-    (le_trans (mul_le_mul_right (pow_le_pow_left' (by omega) 5) _) hw) hn (by nlinarith [mul_le_mul' hBatchRowBound hwu])
-    (calc 2 ^ (T / 2 + C') * 2 ^ k * (x ^ l * w) ≤ 2 ^ (T / 2 + C') * 2 ^ (T / 4 + 4) * (2 * u) := by gcongr
+  have hLeadingCoordinatesZero := H V IsBiorthogonalPair T h i0 i1 v0 K n E i W (2 ^ k) k k w L (49152 * v) hi hi' hFirstWitness hkL le_rfl
+    (le_trans (mul_le_mul_right (pow_le_pow_left' (by omega) 5) _) hw) hn (by linarith only [hDivMulLeVolume, mul_le_mul' hBatchRowBound hwu])
+    (calc 2 ^ (T / 2 + C') * 2 ^ k * (x ^ L * w) ≤ 2 ^ (T / 2 + C') * 2 ^ (T / 4 + 4) * (2 * u) := by gcongr
       _ = 2 ^ (T / 2 + C' + (T / 4 + 4) + 1) * u := by ring
       _ ≤ v := p2 _ (by omega)
       _ ≤ 49152 * v := by omega)
     (le_trans (le_trans (mul_le_mul_left (by omega : C' ≤ D) _) hv0) (Nat.le_mul_of_pos_left _ (by norm_num)))
     (by rw [← mul_assoc]
         exact fourCycleFactorInput _ (by omega))
-  have hSingleTableBox := hX _ (E.1.subtractProfiles hi (by omega) (by omega : i + 3 * l ≤ i1)) (BatchWidthAmplification.batch_box_mono_sizes hLeadingCoordinatesZero le_rfl le_rfl le_rfl huw)
-  have hg := le_trans (BatchWidthAmplification.subspace_rank_mono hwu) (BatchWidthAmplification.polylog_factor_two_mul_le u)
+  have hu := pu 12 (by omega)
+  have tags : ∀ a ≤ 3 * T, a ^ 5 ≤ u := fun a ha ↦
+    calc a ^ 5 ≤ (T * T) ^ 5 := pow_le_pow_left' (ha.trans (mul_le_mul_left (by omega) T)) 5
+      _ = T ^ 10 := by ring
+      _ ≤ u := le_trans (pow_le_pow_left' (by omega) 10) (pu 10 (by omega))
+  have hT1 := BatchWidthAmplification.batch_box_of_half_exponent (η := θ) (m := 3072 * v) (W := 3 * (2 * 2 ^ η)) (N := 3 * 2 ^ η) (τ := η)
+    (le_trans (by rw [pow_add]; omega : 3 * 2 ^ η ≤ 2 ^ (η + 2)) (pow_le_pow_right' one_le_two (by omega))) (tags _ (by omega))
+    (by linarith only [hDivMulLeVolume, mul_le_mul_left hD u]) hLeadingCoordinatesZero le_rfl (by unfold k; rw [pow_add]; omega) (by omega) huw
+  have hT2 := BatchWidthAmplification.batch_box_of_half_exponent (η := η) (m := 192 * v) (W := 3) (N := 16 * N') (τ := T)
+    (m1.trans (pow_le_pow_right' one_le_two (by omega))) (tags _ (by omega)) (by linarith only [hDivMulLeVolume, mul_le_mul_left e1 u]) hT1 le_rfl le_rfl le_rfl le_rfl
+  have hg : subspaceRank (x ^ L * w) ≤ 8 * subspaceRank u := by
+    have := Nat.log_div_base 2 (2 * u)
+    rw [Nat.mul_div_cancel_left u two_pos] at this
+    have := Nat.log_mono_right (b := 2) hwu
+    unfold subspaceRank
+    exact (pow_le_pow_left' (by omega : _ ≤ 2 * (Nat.log 2 u + 1)) 3).trans_eq (by ring)
   have := Nat.le_mul_of_pos_right (10 ^ 19 * v) (mul_pos (mul_pos hK hFirstWitness) (BatchWidthAmplification.polylog_factor_pos u))
-  have : C' * K * l * (49152 * v) * subspaceRank (x ^ l * w) ≤ C' * K * L * (49152 * v) * (8 * subspaceRank u) := by gcongr
+  have : C' * K * L * (49152 * v) * subspaceRank (x ^ L * w) ≤ C' * K * L * (49152 * v) * (8 * subspaceRank u) := by gcongr
   have := mul_le_mul_left (by omega : 393216 * C' + 10 ^ 19 ≤ D) (K * L * v * subspaceRank u)
-  have := mul_le_mul_left (mul_le_mul' (by omega : 49152 * C' ≤ D) hDepthLeTimeDepth) v
-  refine BatchWidthAmplification.single_box_mono_budget hSingleTableBox ?_ (E.1.subtractProfiles hi (by omega) (by omega : i + 3 * L ≤ i1))
-  simp only [ValuationBoxBudget.Le, BatchWidthAmplification.budget_add_eq, amplificationBudget]
-  refine ⟨by omega, by linarith, by linarith, le_rfl, by linarith⟩
+  have := mul_le_mul_left (by omega : 49152 * C' ≤ D) (L * v)
+  intro J S Z _ _ _ hJ hS hK
+  have e : ∀ e ≤ 12, (card S + T) ^ e ≤ u := fun e he ↦
+    le_trans (pow_le_pow_left' (by omega) e) (le_trans (pow_le_pow_right' (by omega) he) hu)
+  have q : ∀ r ≤ u, 100 * N' * (card Z + r) ≤ 200 * v := fun r hr ↦
+    le_trans (mul_le_mul_right (add_le_add hK hr) _) (by linarith)
+  refine Box.mono (Box.use ((GlobalPairingReduction.global_pairing_reduction_of_row_bound exists_coloring_separating_perm_moves T N' J S Z hLargeTimeBound (hJ.trans hN) low (le_trans (le_trans (mul_le_mul_right (e 8 (by norm_num)) _) hDivMulLeVolume) (by simpa using fourCycleFactorInput 1 (by omega)))).mono (α' := N' * (τ + T) ^ 11) (a' := 200 * v) (q _ (e 12 le_rfl)) (mul_le_mul_right (le_trans (pow_le_pow_left' (by omega) 10) (pow_le_pow_right' (by omega) (by norm_num))) _) ?_) (hT2 _ _ _ _ (by simp) (by simp) (by simp) hK)) ?_ (E.1.subtractProfiles hi (by omega) (by omega : i + 3 * L ≤ i1))
+  · linarith [q _ (by simpa using e 1 (by norm_num))]
+  simp only [ValuationBoxBudget.Le, amplificationBudget, BatchWidthAmplification.budget_add_eq]
+  refine ⟨by omega, by linarith, by linarith, by simp [N'], by linarith⟩
 end
 namespace StableSortReduction
 section
@@ -1503,65 +1471,33 @@ def commonRefinement (f : (ι → F) → ValuationLaurentAlgebra) (g : (κ → F
 
 def circuit_grouped_pairing_reduction (Q : Type) [Fintype Q] (f : (ι → F) → ValuationLaurentAlgebra) (x : Q × ι → F) : ValuationLaurentAlgebra := ∏ q, f fun i ↦ x (q, i)
 
-lemma literal_comp_coordinatewise {f : (κ → F) → F} (hf : DependsOnSingleBit f) {r : (ι → F) → κ → F} (hr : ∀ k, DependsOnSingleBit (r · k)) :
-    DependsOnSingleBit fun x ↦ f (r x) :=
-  let ⟨k, φ, e⟩ := hf; let ⟨i, ψ, e'⟩ := (hr k).map φ; ⟨i, ψ, fun x ↦ (e _).trans (e' x)⟩
-
 namespace HasWeightedReduction
 variable {f f' : (ι → F) → ValuationLaurentAlgebra} {g : (κ → F) → ValuationLaurentAlgebra} {g' : (κ' → F) → ValuationLaurentAlgebra}
 
 lemma mono (H : HasWeightedReduction s a f g) (h1 : s ≤ s') (h2 : a ≤ a') : HasWeightedReduction s' a' f g :=
   let ⟨A, i, L, r, hA, hL, R⟩ := H; ⟨A, i, L, r, hA.trans h2, valuation_presentation_mono_size hL h1, R⟩
 
-lemma congr (H : HasWeightedReduction s a f g) (e : ∀ x, f' x = f x) : HasWeightedReduction s a f' g :=
-  by simp_all [HasWeightedReduction]
-
 lemma ofSubspaceFamily [IsEmpty κ] (H : HasSignPresentation s f) (hf : ∀ x, IsSignValue (f x)) (hg : ∀ y, g y = 1) : HasWeightedReduction s 0 f g := by
   refine ⟨Empty, inferInstance, fun x ↦ f fun i ↦ x (.inl i), fun _ ↦ isEmptyElim, by simp,
     valuation_presentation_reindex H Sum.inl, fun _ ↦ hf _, isEmptyElim, fun x ↦ ?_⟩
   simp_all
 
-lemma comp (H : HasWeightedReduction s a f g) (ρ : (ι' → F) → ι → F) (hRo : ∀ i, DependsOnSingleBit (ρ · i)) :
-    HasWeightedReduction s a (fun x ↦ f (ρ x)) g :=
+lemma comp (H : HasWeightedReduction s a f g) (ρ : (ι' → F) → ι → F) (hRo : ∀ i, DependsOnSingleBit (ρ · i))
+    {u : (ι' → F) → ValuationLaurentAlgebra} (hu : ∀ x, u x = f (ρ x)) : HasWeightedReduction s a u g :=
   let ⟨A, i, L, r, hA, hL, hs, hr, e⟩ := H
   have hSg : ∀ j, DependsOnSingleBit fun y : ι' ⊕ A → F ↦ Sum.elim (ρ (y ∘ .inl)) (y ∘ .inr) j := by
     rintro (i | b)
     exacts [(hRo i).reindexSubspace _, .quadraticEnergyBound _]
   ⟨A, _, fun y ↦ L (Sum.elim (ρ (y ∘ .inl)) (y ∘ .inr)),
     fun y ↦ r (Sum.elim (ρ (y ∘ .inl)) (y ∘ .inr)), hA, HasValuationPresentation.comp hL hSg,
-    fun _ ↦ hs _, fun k ↦ literal_comp_coordinatewise (hr k) hSg, fun x ↦ e (ρ x)⟩
+    fun _ ↦ hs _, fun k ↦ by obtain ⟨i, φ, hi⟩ := hr k; simpa only [hi] using (hSg i).map φ, fun x ↦ (hu x).trans (e (ρ x))⟩
 
 lemma target (H : HasWeightedReduction s a f g) (ρ : (κ → F) → κ' → F) (hRo : ∀ k, DependsOnSingleBit (ρ · k))
     (e' : ∀ y, g y = g' (ρ y)) :
     HasWeightedReduction s a f g' :=
   let ⟨A, i, L, r, hA, hL, hs, hr, e⟩ := H
-  ⟨A, i, L, fun x ↦ ρ (r x), hA, hL, hs, fun k ↦ literal_comp_coordinatewise (hRo k) hr,
+  ⟨A, i, L, fun x ↦ ρ (r x), hA, hL, hs, fun k ↦ by obtain ⟨i, φ, hi⟩ := hRo k; simpa only [hi] using (hr i).map φ,
     fun x ↦ by simp_all⟩
-
-lemma mul (H : HasWeightedReduction s a f g) (H' : HasWeightedReduction s' a' f' g') :
-    HasWeightedReduction (s + s') (a + a') (fun x ↦ f x * f' x) (commonRefinement g g') := by
-  obtain ⟨A, _, L, r, hA, hL, hs, hr, e⟩ := H
-  obtain ⟨A', _, L', r', hA', hL', hs', hr', e'⟩ := H'
-  refine ⟨A ⊕ A', inferInstance, fun y ↦ L (y ∘ Sum.map id .inl) * L' (y ∘ Sum.map id .inr),
-    fun y ↦ Sum.elim (r (y ∘ Sum.map id .inl)) (r' (y ∘ Sum.map id .inr)),
-    by simp
-       omega, HasValuationPresentation.mul (valuation_presentation_reindex hL _) (valuation_presentation_reindex hL' _),
-    fun y ↦ (hs _).mul (hs' _), ?_, fun x ↦ ?_⟩
-  · rintro (k | k)
-    exacts [(hr k).reindexSubspace _, (hr' k).reindexSubspace _]
-  · simp [e, e', sum_mul_sum, sum_function_on_sum_type, Sum.elim_comp_map, commonRefinement, mul_mul_mul_comm]
-
-lemma joinVal [Fintype μ] {f : (ι ⊕ μ → F) → ValuationLaurentAlgebra} (H : HasWeightedReduction s a f g) :
-    HasWeightedReduction s (card μ + a) (fun x ↦ ∑ b, f (Sum.elim x b)) g := by
-  obtain ⟨A, _, L, r, hA, hL, hs, hr, e⟩ := H
-  have h (x : ι → F) b u : (fun j ↦ Sum.elim x (Sum.elim b u) (Equiv.sumAssoc ι μ A j))
-      = Sum.elim (Sum.elim x b) u := by
-    aesop
-  refine ⟨μ ⊕ A, inferInstance, fun y ↦ L fun j ↦ y (Equiv.sumAssoc ι μ A j),
-    fun y ↦ r fun j ↦ y (Equiv.sumAssoc ι μ A j), by simp_all,
-    valuation_presentation_reindex hL _, fun _ ↦ hs _, fun k ↦ (hr k).reindexSubspace _,
-    fun x ↦ ?_⟩
-  simp [e, sum_function_on_sum_type, h]
 
 lemma finiteProduct (Q : Type) [Fintype Q] (H : HasWeightedReduction s a f g) :
     HasWeightedReduction (card Q * s) (card Q * a) (circuit_grouped_pairing_reduction Q f) (circuit_grouped_pairing_reduction Q g) := by
@@ -1582,37 +1518,35 @@ lemma to_cube_product_reduction (T : ℕ) (H : HasWeightedReduction s a f g) :
   refine ⟨A, _, fun x ↦ ∏ c, L (x c), r, hA, HasProgrammedValuationFamily.localExpansion hL, fun _ ↦ .finiteProduct fun _ ↦ hs _, hr,
     fun x ↦ ?_⟩
   simp [e, ← sum_prod_dependent_assignments, prod_mul_distrib]
-
-/-- Substituting zero into an extra input slot increases both reduction budgets by one. -/
-lemma comp_with_zero_slot (H : HasWeightedReduction s a f g) (ρ : (ι' ⊕ Unit → F) → ι → F) (hRo : ∀ i, DependsOnSingleBit (ρ · i)) :
-    HasWeightedReduction (1 + s) (1 + a) (fun x ↦ f (ρ (Sum.elim x 0))) g := by
-  have v : DependsOnSingleBit fun y : ι' ⊕ Unit → F ↦ y (.inr ()) := .quadraticEnergyBound _
-  have Z : HasWeightedReduction 1 0 (fun y : ι' ⊕ Unit → F ↦ unitStep (y (.inr ()) = 0))
-      fun _ : Empty → F ↦ (1 : ValuationLaurentAlgebra) :=
-    ofSubspaceFamily (presentation_ternary_predicate v v v fun b _ _ ↦ b = 0) (fun _ ↦ .unitStep _) fun _ ↦ rfl
-  refine ((((Z.mul (H.comp ρ hRo)).joinVal).target (fun y k ↦ y (.inr k)) (fun k ↦ .quadraticEnergyBound _)
-    fun y ↦ by simp [commonRefinement]).mono le_rfl (by simp)).congr fun x ↦ (sum_indicator_eq_right_apply (0 : Unit → F)
-    fun b ↦ f (ρ (Sum.elim x b))).symm.trans
-    (sum_congr rfl fun b _ ↦ ?_)
-  rw [funext_iff, Unique.forall_iff]
-  rfl
-
-lemma box_assoc_on_compatible_points {thirdTargetIndex : Type} {g'' : (thirdTargetIndex → F) → ValuationLaurentAlgebra} (H : HasWeightedReduction s a f (commonRefinement g (commonRefinement g' g''))) :
-    HasWeightedReduction s a f (commonRefinement (commonRefinement g g') g'') :=
-  H.target (fun y j ↦ y (Equiv.sumAssoc κ κ' thirdTargetIndex j)) (fun _ ↦ .quadraticEnergyBound _) fun y ↦ by
-    simp [commonRefinement, mul_assoc]
-
-lemma elimChainWitness_step {r : ℕ} (H : HasWeightedReduction s a f (commonRefinement g (circuit_grouped_pairing_reduction (Fin r) g))) :
-    HasWeightedReduction s a f (circuit_grouped_pairing_reduction (Fin (r + 1)) g) :=
-  H.target (fun y p ↦ y (if h : p.1 = 0 then .inl p.2 else .inr (p.1.pred h, p.2)))
-    (fun _ ↦ .quadraticEnergyBound _) fun y ↦ by simp [commonRefinement, circuit_grouped_pairing_reduction, Fin.prod_univ_succ]
 end HasWeightedReduction
 
 lemma HasWeightedGraphReduction.use [Fintype μ] {φ : (ι → F) → μ → F} {f : (μ → F) → ValuationLaurentAlgebra} {g : (κ → F) → ValuationLaurentAlgebra}
     {g' : (κ' → F) → ValuationLaurentAlgebra} (H : HasWeightedGraphReduction s a φ g) (H' : HasWeightedReduction s' a' f g') :
-    HasWeightedReduction (s + s') (card μ + (a + a')) (fun x ↦ f (φ x)) (commonRefinement g g') :=
-  (HasWeightedReduction.joinVal (HasWeightedReduction.mul H (H'.comp (fun x k ↦ x (Sum.inr k)) fun k ↦ .quadraticEnergyBound _))).congr
-    fun x ↦ (sum_indicator_eq_right_apply (φ x) f).symm
+    HasWeightedReduction (s + s') (card μ + (a + a')) (fun x ↦ f (φ x)) (commonRefinement g g') := by
+  obtain ⟨A, _, L, r, hA, hL, hs, hr, e⟩ := H
+  obtain ⟨B, _, M, t, hB, hM, hu, ht, d⟩ := H'
+  let j : (ι ⊕ μ) ⊕ A → ι ⊕ μ ⊕ A ⊕ B :=
+    Equiv.sumAssoc _ _ _ ∘ Sum.map id .inl
+  let k : μ ⊕ B → ι ⊕ μ ⊕ A ⊕ B := Sum.inr ∘ Sum.map id .inr
+  refine ⟨μ ⊕ A ⊕ B, inferInstance, fun y ↦ L (y ∘ j) * M (y ∘ k), fun y ↦ Sum.elim (r (y ∘ j)) (t (y ∘ k)),
+    by simp; omega, HasValuationPresentation.mul (valuation_presentation_reindex hL _) (valuation_presentation_reindex hM _),
+    fun _ ↦ (hs _).mul (hu _), ?_, fun x ↦ ?_⟩
+  · rintro (i | i)
+    exacts [(hr i).reindexSubspace _, (ht i).reindexSubspace _]
+  dsimp only
+  rw [← sum_indicator_eq_right_apply (φ x) f, sum_function_on_sum_type]
+  refine sum_congr rfl fun b _ ↦ ?_
+  have E := e (Sum.elim x b)
+  change unitStep (b = φ x) = _ at E
+  rw [E, d, sum_mul_sum]
+  simp only [sum_function_on_sum_type, commonRefinement]
+  refine sum_congr rfl fun u _ ↦ sum_congr rfl fun v _ ↦ ?_
+  have hj : Sum.elim x (Sum.elim b (Sum.elim u v)) ∘ j = Sum.elim (Sum.elim x b) u := by
+    ext ((_ | _) | _) <;> rfl
+  have hk : Sum.elim x (Sum.elim b (Sum.elim u v)) ∘ k = Sum.elim b v := by
+    ext (_ | _) <;> rfl
+  rw [hj, hk, mul_mul_mul_comm]
+  rfl
 end
 section
 attribute [local instance] Val.elimChainWitness_empty
@@ -1622,31 +1556,6 @@ def CompatStage [LinearOrder I] (f : I → ℕ) (σ : I → I) : Prop :=
   ∀ p q, p < q → f (σ p) < f (σ q) ∨ f (σ p) = f (σ q) ∧ σ p < σ q
 
 def reindexShuktaSubspace (σ : (I × Kv → F) → Equiv.Perm I) (x : I × Kv → F) (p : I × Kv) : F := x (σ x p.1, p.2)
-
-def zeroPadBits (e : J → J') (f : WidePayloadCoordinate → Kv) (y : J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F)
-    (p : J' × ((Bool ⊕ StatusCodeIndex) ⊕ WidePayloadCoordinate)) : F :=
-  if o : ∃ j, e j = p.1 then y (o.choose, p.2.map id f) else 0
-
-lemma padded_table_apply_image {e : J → J'} (he : e.Injective) (f : WidePayloadCoordinate → Kv) (y : J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F)
-    (j k) :
-    zeroPadBits e f y (e j, k) = y (j, k.map id f) := by
-  have o : ∃ j', e j' = e j := by simp
-  grind [zeroPadBits]
-
-lemma pairing_indicator_extend_eq {e : J → J'} (he : e.Injective) {f : WidePayloadCoordinate → Kv} (hf : f.Surjective)
-    (y : J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F) :
-    digitProductMeasure y = digitProductMeasure (zeroPadBits e f y) := by
-  rw [pairing_indicator_eq_prod_of_blocks (K := Unit) (fun _ p ↦ y (p.1, p.2.map id f)) (zeroPadBits e f y) (fun _ ↦ e) ?_ ?_,
-    Fintype.prod_unique]
-  · simp [digitProductMeasure, Sum.map_inr, id_eq, hf.forall]
-  · intro j h
-    by_cases o : ∃ i, e i = j
-    · obtain ⟨i, rfl⟩ := o
-      exact ⟨(), i, by simpa [padded_table_apply_image he] using h, rfl⟩
-    · simp [zeroPadBits, o] at h
-  · intro _ i _
-    refine ⟨fun b ↦ padded_table_apply_image he f y i _, fun k ↦ padded_table_apply_image he f y i _, fun _ _ _ ↦ rfl,
-      fun j _ ↦ ⟨fun h ↦ he h, by simp only [padded_table_apply_image he]⟩⟩
 
 variable [Fintype I] [LinearOrder I] [Fintype Kv] {h n N τ v : ℕ}
 
@@ -1672,16 +1581,13 @@ def lastActiveRow (X : Fin (n + 1) → StatusCodeIndex ⊕ Option Kv → F) : Fi
 section
 variable (X : Fin (n + 1) → StatusCodeIndex ⊕ Option Kv → F)
 
-lemma last_active_row_succ (p : Fin n) :
-    lastActiveRow X p.succ = if X p.succ (.inr none) = 1 then p.succ else lastActiveRow X p.castSucc := rfl
-
 /-- The latest active row lies within the prefix and follows every active row there. -/
 lemma last_active_row_spec (q : Fin (n + 1)) :
     lastActiveRow X q ≤ q ∧ ∀ p ≤ q, X p (.inr none) = 1 → p ≤ lastActiveRow X q ∧ X (lastActiveRow X q) (.inr none) = 1 := by
   induction q using Fin.induction with
   | zero => aesop
   | succ q ih =>
-    rw [last_active_row_succ]
+    simp only [lastActiveRow, Fin.induction_succ] at ih ⊢
     grind
 
 def IsReductionCompatible : Prop := ∀ p : Fin n, HasConsistentActiveRows fun c : Bool ↦ X (cond c p.succ (lastActiveRow X p.castSucc))
@@ -1716,7 +1622,7 @@ lemma last_active_rows_iff_recurrence (U : Fin (n + 1) → StatusCodeIndex ⊕ O
   induction p using Fin.induction with
   | zero => simpa
   | succ p ih =>
-    rw [last_active_row_succ]
+    simp only [lastActiveRow, Fin.induction_succ] at ih ⊢
     aesop
 end
 
@@ -1752,18 +1658,6 @@ lemma adjacent_consistency_test_size : HasSignPresentation (10 ^ 7 * ((n + 1) * 
   · simp
     nlinarith
 
-/-- A linear-size test recognizes active-row consistency whenever equal active keys form contiguous classes. -/
-lemma exists_consistency_test_of_contiguity [Fintype I] [LinearOrder I] [Nonempty I] : ∃ Φ : (I × (StatusCodeIndex ⊕ Option Kv) → F) → ValuationLaurentAlgebra,
-    HasSignPresentation (10 ^ 7 * (card I * (card StatusCodeIndex + card Kv + 1))) Φ ∧ (∀ x, IsSignValue (Φ x)) ∧
-    ∀ x, HasContiguousActiveKeys (fun _ ↦ True) x.curry → Φ x = unitStep (HasConsistentActiveRows x.curry) := by
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one.2 (Fintype.card_pos (α := I))
-  let o := monoEquivOfFin I hn
-  rw [hn]
-  refine ⟨_, valuation_presentation_reindex adjacent_consistency_test_size (Prod.map o id), fun _ ↦ .unitStep _,
-    fun x hx ↦ prop_indicator_congr_iff ?_⟩
-  exact (level_approx_iff_gen_dist_le (fun p k ↦ x (o p, k)) fun p q u h h' ↦
-    hx _ _ _ (o.lt_iff_lt.2 h) (o.lt_iff_lt.2 h')).trans
-    ⟨fun H p q ↦ by simpa using H (o.symm p) (o.symm q), fun H p q ↦ H (o p) (o q)⟩
 end
 section
 
@@ -1779,18 +1673,17 @@ lemma stable_key_eq_last_of_later_block {n β : ℕ} {f : Fin n ×ₗ Fin (β + 
     intro j
     obtain ⟨⟨p, u⟩, hp⟩ := toLex.surjective (σ.symm (toLex (c, j)))
     rw [Equiv.eq_symm_apply] at hp
-    have e := hp ▸ h2 j
-    rcases lt_trichotomy (toLex (p, u)) (toLex (b, i)) with l | l | l
-    · rcases H _ _ l with d | d
-      · omega
+    have e := h1 j
+    have d := h2 j
+    have lo : toLex (b, i) < toLex (p, u) := by grind [CompatStage]
+    have hi : toLex (p, u) < toLex (b, .last β) := by
+      by_contra! h
+      rcases h.eq_or_lt with h | h
+      · grind
+      have := H _ _ h
       grind
-    · aesop
-    rcases lt_trichotomy (toLex (p, u)) (toLex (b, .last β)) with m | m | m
-    · rw [Prod.Lex.toLex_lt_toLex] at l m
-      grind
-    · simp_all
-    · have := H _ _ m
-      omega
+    rw [Prod.Lex.toLex_lt_toLex] at lo hi
+    grind
   choose u hu hSg using key
   obtain ⟨j, hj⟩ := Finite.surjective_of_injective (f := u) (fun j j' e ↦
     congrArg Prod.snd (toLex.injective ((hSg j).symm.trans (e ▸ hSg j')))) (.last β)
@@ -1837,27 +1730,13 @@ lemma contiguous_keys_of_stable_pass [LT I] [LT I'] (r : Fin L) (h1 : ∀ p, Y p
     exact c _ _ _ (s1 dpq) (s2 (by omega)) hp hq hu (fun t ht ↦ e t (Nat.le_of_succ_le ht)) (t, b) h
 end
 
-lemma block_count_le_padded_count : B + 1 ≤ 2 ^ h + B + 1 :=
-  by simp
-
 def ext (x : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv → F) (g : Fin (G + 1)) (y : LiftedFiltration (2 ^ h + B) β × SlotCodeCoordinate L h Kv) : F :=
   if o : (ofLex y.1).1.1 < B + 1 then x (toLex (toLex (g, ⟨_, o⟩), (ofLex y.1).2), y.2)
   else y.2.elim (fun t ↦ natToBinaryDigits h ((ofLex y.1).1.1 - (B + 1)) t.2) 0
 
-lemma extended_entry_is_literal (g : Fin (G + 1)) (y : LiftedFiltration (2 ^ h + B) β × SlotCodeCoordinate L h Kv) : DependsOnSingleBit (ext · g y) := .single_coord_dite (fun _ ↦ .quadraticEnergyBound _) fun _ ↦ .const _
-
 lemma extend_cast_block (x : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv → F) (g) (b : Fin (B + 1)) (i t) :
-    ext x g (toLex (Fin.castLE block_count_le_padded_count b, i), t) = x (toLex (toLex (g, b), i), t) := by
+    ext x g (toLex (Fin.castLE (by simp) b, i), t) = x (toLex (toLex (g, b), i), t) := by
   simp [ext, b.isLt]
-
-lemma extend_padding_block (x : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv → F) (g b i t) (o : B < b.1) :
-    ext x g (toLex (b, i), t) = t.elim (fun t ↦ natToBinaryDigits h (b.1 - (B + 1)) t.2) 0 := by
-  simp [ext, show ¬ (b : ℕ) < B + 1 by omega]
-
-private lemma padding_block_digit_eq_offset (r : Fin L) (x : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv → F) (g) b
-    (j) (o : B < b.1) (hb : b.1 - (B + 1) < 2 ^ h) :
-    clippedFractionalDigit r ((ext x g).curry (toLex (b, j))) = b.1 - (B + 1) := by
-  simpa [clippedFractionalDigit, extend_padding_block x g b j _ o] using binary_digits_to_nat_of_nat hb
 
 structure HasConsistentComparatorPayloads (r : Fin L) (x : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv → F)
     (σ : Fin (G + 1) → Equiv.Perm (LiftedFiltration (2 ^ h + B) β))
@@ -1876,12 +1755,12 @@ include P
 
 /-- Every active row of the sorted extension comes from an original block. -/
 lemma exists_source_of_active_row {g b i} (o : a (toLex (g, b)) i (.inr none) = 1) :
-    ∃ (c : Fin (B + 1)) (j : Fin (β + 1)), σ g (toLex (b, i)) = toLex (Fin.castLE block_count_le_padded_count c, j) := by
+    ∃ (c : Fin (B + 1)) (j : Fin (β + 1)), σ g (toLex (b, i)) = toLex (Fin.castLE (by simp) c, j) := by
   rw [P.ha] at o
   obtain ⟨⟨b', j⟩, hs⟩ := toLex.surjective (σ g (toLex (b, i)))
   by_cases hb : b'.1 < B + 1
   · exact ⟨⟨b'.1, hb⟩, j, hs.symm⟩
-  · simp [← hs, extend_padding_block x g b' j _ (by omega)] at o
+  · simp [← hs, ext, hb] at o
 
 lemma active_key_eq_last_key {u i} (o : a u i (.inr none) = 1) : clippedFractionalDigit r (a u i) = clippedFractionalDigit r (a u (.last β)) := by
   obtain ⟨⟨g, b⟩, rfl⟩ := toLex.surjective u
@@ -1891,9 +1770,7 @@ lemma active_key_eq_last_key {u i} (o : a u i (.inr none) = 1) : clippedFraction
   refine stable_key_eq_last_of_later_block (P.hSg g) b i ⟨B + 1 + clippedFractionalDigit r ((ext x g).curry (σ g (toLex (b, i)))), by omega⟩
     (fun j' ↦ ?_) fun j' ↦ ?_
   · exact hc.trans_lt (Prod.Lex.toLex_lt_toLex.2 (.inl (by grind)))
-  · refine (padding_block_digit_eq_offset r x g _ j' (Nat.lt_add_right _ (Nat.lt_succ_self B))
-      (by simpa)).trans ?_
-    simp
+  · simpa [clippedFractionalDigit, ext, show ∀ m, ¬ B + 1 + m ≤ B by omega] using binary_digits_to_nat_of_nat hd
 
 lemma source_of_mirror : ∃ src : EncodedInteraction G (2 ^ h + B) → Fin (β + 1) → GroupedRowIndex G B β,
     (∀ u i, a u i (.inr none) = 1 → a u i = x.curry (src u i)) ∧
@@ -1909,20 +1786,17 @@ lemma source_of_mirror : ∃ src : EncodedInteraction G (2 ^ h + B) → Fin (β 
     rfl
   obtain ⟨⟨g, b⟩, rfl⟩ := toLex.surjective u
   obtain ⟨⟨g', b'⟩, rfl⟩ := toLex.surjective v
-  simp [Prod.Lex.toLex_lt_toLex, toLex_inj] at l ⊢
+  simp [Prod.Lex.toLex_lt_toLex] at l ⊢
   rcases l with (m | ⟨rfl, m⟩) | ⟨⟨rfl, m0⟩, m⟩
   · simp_all
   all_goals
     have hs := P.hSg g (toLex (b, i)) (toLex (b', j))
       (Prod.Lex.toLex_lt_toLex.2 (by first | exact .inl m | simp_all))
-    simp only [P.ha, hcj _ _ _ ou, hcj _ _ _ hInputSlotCastVal] at hd
-    rw [hcj _ _ _ ou, hcj _ _ _ hInputSlotCastVal] at hs
-    beta_reduce at hs
-    rcases hs with hs | ⟨-, hs⟩
-    · omega
-    rcases Prod.Lex.toLex_lt_toLex.1 hs with hs | ⟨hs, hs'⟩
-    · exact .inl (.inr ⟨rfl, hs⟩)
-    · exact .inr ⟨⟨rfl, Fin.ext (by simpa using congrArg Fin.val hs)⟩, hs'⟩
+    rw [P.ha, P.ha] at hd
+    have he := (hs.resolve_left (fun h ↦ h.ne hd)).2
+    rw [hcj _ _ _ ou, hcj _ _ _ hInputSlotCastVal, Prod.Lex.toLex_lt_toLex] at he
+    grind
+
 
 theorem spec : (HasConsistentActiveRows (fun p : GroupedRowIndex G (2 ^ h + B) β ↦ a (ρ p.1) p.2) ↔ HasConsistentActiveRows x.curry) ∧
     (HasContiguousActiveKeys (r.1 + 1 ≤ ·.1.1) x.curry →
@@ -1932,7 +1806,7 @@ theorem spec : (HasConsistentActiveRows (fun p : GroupedRowIndex G (2 ^ h + B) �
     contiguous_keys_of_stable_pass r (fun p o ↦ h1 _ _ o) fun p q l a1 a2 ↦ ?_⟩
   · obtain ⟨⟨q, i⟩, rfl⟩ := toLex.surjective p
     obtain ⟨⟨g, b⟩, rfl⟩ := toLex.surjective q
-    obtain ⟨⟨b', i'⟩, e⟩ := toLex.surjective ((σ g).symm (toLex (Fin.castLE block_count_le_padded_count b, i)))
+    obtain ⟨⟨b', i'⟩, e⟩ := toLex.surjective ((σ g).symm (toLex (Fin.castLE (by simp) b, i)))
     refine ⟨toLex (ρ.symm (toLex (g, b')), i'), funext fun t ↦ ?_⟩
     show _ = a (ρ (ρ.symm (toLex (g, b')))) i' t
     simp [P.ha, Function.curry, e, extend_cast_block]
@@ -1970,12 +1844,19 @@ lemma has_sort_reduction_of_pow_bound {N τ : ℕ} (v h : ℕ) (hN : N ≤ 2 ^ �
   obtain ⟨L, r, hr, hL, sg, e⟩ := sorted_indicator_has_pairing_reduction f (hn ▸ hI.trans hN)
   obtain ⟨e1⟩ := Function.Embedding.nonempty_of_card_le (α := Bool × Fin (n + 1)) (β := Fin (2 * N)) (by simp_all)
   obtain ⟨e2⟩ := Function.Embedding.nonempty_of_card_le (α := Kv) (β := Fin v) (by simp_all)
-  refine ((HasWeightedReduction.target (HasWeightedReduction.mono ⟨_, inferInstance, L, r, by simp, hL, sg, hr, e⟩
-    (mul_le_mul_left (by omega) _) (mul_le_mul_left (hn ▸ hI) _)) (zeroPadBits e1 (Function.invFun e2))
-    (fun _ ↦ .single_coord_dite (fun _ ↦ .quadraticEnergyBound _) fun _ ↦ .const 0)
-    (pairing_indicator_extend_eq e1.injective (Function.invFun_surjective e2.injective))).comp
+  refine (HasWeightedReduction.target (HasWeightedReduction.mono ⟨_, inferInstance, L, r, by simp, hL, sg, hr, e⟩
+    (mul_le_mul_left (by omega) _) (mul_le_mul_left (hn ▸ hI) _))
+    (fun y p ↦ Function.extend e1 (fun j ↦ y (j, p.2.map id (Function.invFun e2))) 0 p.1)
+    (fun _ ↦ .single_coord_dite (fun _ ↦ .quadraticEnergyBound _) fun _ ↦ .const 0) ?_).comp
     (fun x z ↦ x (cond z.1 (.inr (o z.2.1, z.2.2)) (.inl (o z.2.1, z.2.2))))
-    fun _ ↦ .quadraticEnergyBound _).congr fun x ↦ prop_indicator_congr_iff ?_
+    (fun _ ↦ .quadraticEnergyBound _) fun x ↦ prop_indicator_congr_iff ?_
+  · intro y
+    rw [GlobalPairingReduction.pairing_indicator_preserved_of_embed e1
+      (fun p ↦ y (p.1, p.2.map id (Function.invFun e2))) _ (fun j _ ↦ e1.injective.extend_apply _ _ j) ?_]
+    · simp [digitProductMeasure, (Function.invFun_surjective e2.injective).forall]
+    · intro j hj
+      by_contra h
+      exact zero_ne_one ((Function.extend_apply' _ _ _ h).symm.trans hj)
   simp [funext_iff, reindexShuktaSubspace, o.surjective.forall]
 
 variable {G B β L h n b sI aI sJ aJ : ℕ} {Kv XI XJ : Type} {PI : (XI → F) → ValuationLaurentAlgebra}
@@ -1994,26 +1875,6 @@ def asBlockTable {W : Type} (a : GroupedRowIndex G B β × W → F) (z : Encoded
 def permuteRowBlocks {W : Type} (π : (EncodedInteraction G B × Fin (β + 1) × W → F) → Equiv.Perm (EncodedInteraction G B))
     (a : GroupedRowIndex G B β × W → F)
     (y : GroupedRowIndex G B β × W) : F := reindexShuktaSubspace π (asBlockTable a) (y.1.1, y.1.2, y.2)
-
-/-- Sorting each extended group independently multiplies the graph reduction budgets by the number of groups. -/
-lemma graph_reduction_sort_extended_groups {σ : (LiftedFiltration (2 ^ h + B) β × SlotCodeCoordinate L h Kv → F) → Equiv.Perm (LiftedFiltration (2 ^ h + B) β)}
-    (H : HasWeightedGraphReduction sI aI (reindexShuktaSubspace σ) PI) :
-    HasWeightedGraphReduction ((G + 1) * sI) ((G + 1) * aI) (sortExtendedGroups (G := G) σ) (circuit_grouped_pairing_reduction (Fin (G + 1)) PI) := by
-  refine ((H.finiteProduct (Fin (G + 1))).comp (fun x q ↦ q.2.elim (ext (fun i ↦ x (.inl i)) q.1)
-    fun p ↦ x (.inr (toLex (toLex (q.1, p.1.1), p.1.2), p.2))) ?_).congr (fun x ↦ ?_)
-    |>.mono (by simp) (by simp)
-  · rintro ⟨g, y | p⟩
-    exacts [(extended_entry_is_literal g y).reindexSubspace _, .quadraticEnergyBound _]
-  simp [circuit_grouped_pairing_reduction, prod_prop_indicator]
-  exact prop_indicator_congr_iff ⟨fun h g ↦ funext fun k ↦ congrFun h _,
-    fun h ↦ funext fun y ↦ congrFun (h y.1.1.1) (toLex (y.1.1.2, y.1.2), y.2)⟩
-
-lemma graph_reduction_permute_blocks {W : Type} {π : (EncodedInteraction G B × Fin (β + 1) × W → F) → Equiv.Perm (EncodedInteraction G B)}
-    (H : HasWeightedGraphReduction sJ aJ (reindexShuktaSubspace π) PJ) : HasWeightedGraphReduction sJ aJ (permuteRowBlocks π) PJ :=
-  (H.comp (fun x ↦ x ∘ Sum.map (fun z ↦ (toLex (z.1, z.2.1), z.2.2))
-    fun z ↦ (toLex (z.1, z.2.1), z.2.2)) fun _ ↦ .quadraticEnergyBound _).congr fun x ↦
-    prop_indicator_congr_iff ⟨fun h ↦ funext fun k ↦ congrFun h _,
-      fun h ↦ funext fun y ↦ congrFun h (y.1.1, y.1.2, y.2)⟩
 
 variable [Fintype Kv]
 
@@ -2034,11 +1895,18 @@ lemma exists_consistency_test_after_passes (HI : SupportsStableSort (n * (β + 1
   induction r with
   | zero =>
     intro _ B hB
-    obtain ⟨Φ, p, sg, e⟩ := exists_consistency_test_of_contiguity (I := GroupedRowIndex G B β) (StatusCodeIndex := Fin L × Fin h) (Kv := Kv)
-    refine ⟨Φ, (HasWeightedReduction.ofSubspaceFamily p sg fun _ ↦ Fin.prod_univ_zero _).mono ?_ zero_le,
-      fun x hx ↦ e x (by simp_all)⟩
-    have := card_grouped_entries_le (G := G) (β := β) hb (by omega : B + 1 ≤ n)
-    simpa
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (Fintype.card_pos (α := GroupedRowIndex G B β))
+    let o := monoEquivOfFin _ hm
+    refine ⟨_, (HasWeightedReduction.ofSubspaceFamily
+      (valuation_presentation_reindex adjacent_consistency_test_size (Prod.map o id))
+      (fun _ ↦ .unitStep _) fun _ ↦ Fin.prod_univ_zero _).mono ?_ zero_le, fun x hx ↦ prop_indicator_congr_iff ?_⟩
+    · rw [← hm]
+      have := card_grouped_entries_le (G := G) (β := β) hb (by omega : B + 1 ≤ n)
+      simpa
+    simp only [Nat.zero_le] at hx
+    exact (level_approx_iff_gen_dist_le (fun p k ↦ x (o p, k)) fun p q u h h' ↦
+      hx _ _ _ (o.lt_iff_lt.2 h) (o.lt_iff_lt.2 h')).trans
+      ⟨fun H p q ↦ by simpa using H (o.symm p) (o.symm q), fun H p q ↦ H (o p) (o q)⟩
   | succ r ih =>
     intro hr B hB
     have hB' : 2 ^ h + B + 1 + r * 2 ^ h ≤ n := by linarith
@@ -2050,7 +1918,22 @@ lemma exists_consistency_test_after_passes (HI : SupportsStableSort (n * (β + 1
       (fun c ↦ (.last β, .inl (⟨r, hr⟩, c))) (by simp
                                                  omega)
       (by simpa)
-    refine ⟨_, ((graph_reduction_sort_extended_groups (G := G) hSg).use ((graph_reduction_permute_blocks hPi).use hL)).box_assoc_on_compatible_points.elimChainWitness_step.mono
+    have R : HasWeightedGraphReduction ((G + 1) * sI) ((G + 1) * aI)
+        (sortExtendedGroups (G := G) σ) (circuit_grouped_pairing_reduction (Fin (G + 1)) PI) := by
+      refine (hSg.finiteProduct (Fin (G + 1))).comp (fun x q ↦ q.2.elim (ext (fun i ↦ x (.inl i)) q.1)
+        fun p ↦ x (.inr (toLex (toLex (q.1, p.1.1), p.1.2), p.2))) ?_ (fun x ↦ ?_)
+        |>.mono (by simp) (by simp)
+      · rintro ⟨g, y | p⟩
+        exacts [.single_coord_dite (fun _ ↦ .quadraticEnergyBound _) fun _ ↦ .const _, .quadraticEnergyBound _]
+      simp [circuit_grouped_pairing_reduction, prod_prop_indicator, funext_iff, Prod.forall]
+      rfl
+    have S : HasWeightedGraphReduction sJ aJ (permuteRowBlocks π) PJ :=
+      hPi.comp (fun x ↦ x ∘ Sum.map (fun z ↦ (toLex (z.1, z.2.1), z.2.2))
+        fun z ↦ (toLex (z.1, z.2.1), z.2.2)) (fun _ ↦ .quadraticEnergyBound _) fun _ ↦
+        prop_indicator_congr_iff (by simp [funext_iff, Prod.forall]; rfl)
+    refine ⟨_, ((R.use (S.use hL)).target
+      (fun y p ↦ y (if h : p.1 = 0 then Equiv.sumAssoc _ _ _ (.inl p.2) else .inr (.inr (p.1.pred h, p.2))))
+      (fun _ ↦ .quadraticEnergyBound _) fun y ↦ by simp [commonRefinement, circuit_grouped_pairing_reduction, Fin.prod_univ_succ, mul_assoc]).mono
       (by linarith)
       (by linarith [card_grouped_entries_le (G := G) (β := β) hb (by omega : 2 ^ h + B + 1 ≤ n)]),
       fun x hx ↦ ?_⟩
@@ -2065,13 +1948,6 @@ def encoded_status_row_size (f : GroupedRowIndex G B β → Option J) (f' : Fin 
     (y : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv) : F :=
   (f y.1).elim 0 fun j ↦ y.2.elim (fun t ↦ (f' t).elim 0 fun t ↦ x (.inl (j, .inl t)))
     fun k ↦ k.elim 1 fun k ↦ x (.inl (j, .inr k))
-
-lemma padded_entry_is_literal (f : GroupedRowIndex G B β → Option J) (f' : Fin L × Fin h → Option StatusCodeIndex)
-    (y : GroupedRowIndex G B β × SlotCodeCoordinate L h Kv) :
-    DependsOnSingleBit (encoded_status_row_size f f' · y) := by
-  obtain ⟨p, t | _ | k⟩ := y <;> simp only [encoded_status_row_size, Sum.elim_inl, Sum.elim_inr] <;> cases f p <;>
-    try cases f' t
-  all_goals first | exact .const 0 | exact .const 1 | exact .quadraticEnergyBound _
 
 /-- Padding rows and key coordinates preserves the original table consistency indicator. -/
 lemma padded_consistency_indicator_eq {f : GroupedRowIndex G B β → Option J} {f' : Fin L × Fin h → Option StatusCodeIndex}
@@ -2095,70 +1971,72 @@ end StableSortReduction
 section
 open StableSortReduction
 attribute [local instance] Val.elimChainWitness_empty
-/-- A batch of bounded tables admits a reduction with linear cost in the value width and row bit count. -/
-theorem batch_table_reduction_linear_cost (T k : ℕ) (Q J StatusCodeIndex Kv : Type) [Fintype Q] [Fintype J] [Fintype StatusCodeIndex] [Fintype Kv]
-    (shift_scale_tendsto_atTop : card J ≤ 2 ^ k) :
-    HasAuxiliaryCircuitReduction (card Q * card J * (card Kv + 2 * k + 3)) 0
-      (card Q * card J * (card Kv + 2 * k + 2))
-      (groupedPairingIndicator (T := T) (Q := Q) (J := J) (StatusCodeIndex := StatusCodeIndex) (Kv := Kv))
-      (groupedTagEqualityIndicator (Q := Q) (J := J) (StatusCodeIndex := Unit ⊕ StatusCodeIndex) (Kv := Kv ⊕ Bool × Fin (k + 1))) := by
-  obtain ⟨A, _, L, r, hA, hL, hs, e⟩ := pairing_indicator_eq_weighted_key_check (StatusCodeIndex := StatusCodeIndex) (Kv := Kv) shift_scale_tendsto_atTop
-  exact ((HasWeightedReduction.finiteProduct Q ⟨A, _, L, fun z i ↦ z (r i), hA, hL, hs, fun i ↦ .quadraticEnergyBound _, e⟩).to_cube_product_reduction
-    T).mono (mul_assoc ..).ge le_rfl (mul_assoc ..).ge
-
 /-- The combined costs of the two sorting stages satisfy explicit linear bounds in the padded table size. -/
-private lemma two_sort_cost_bounds {G β : ℕ} (L n d b τ₁ τ₂ : ℕ) (hFirstPairingComparison : 0 < G) (hBlockSizePos : 0 < β) (n0 : 0 < n)
+private lemma two_sort_cost_bounds {G β : ℕ} (L n d b t1 t2 : ℕ) (hFirstPairingComparison : 0 < G) (hBlockSizePos : 0 < β) (n0 : 0 < n)
     (hExponentNonneg : 0 < L * d) (hb : L * d ≤ b) :
     1 + (10 ^ 7 * (G * n * β * b) +
-        L * (G * (n * β * (5 * (d + τ₁) + 3)) + G * n * (5 * (d + τ₂) + 3))) ≤
-      10 ^ 8 * (L + 1) * (G * n * β) * (b + τ₁ + τ₂) ∧
-    1 + L * (2 * (G * n * β * b) + (G * (n * β * τ₁) + G * n * τ₂)) ≤
-      10 * L * (G * n * β) * (b + τ₁ + τ₂) := by
+        L * (G * (n * β * (5 * (d + t1) + 3)) + G * n * (5 * (d + t2) + 3))) ≤
+      10 ^ 8 * (L + 1) * (G * n * β) * (b + t1 + t2) ∧
+    1 + L * (2 * (G * n * β * b) + (G * (n * β * t1) + G * n * t2)) ≤
+      10 * L * (G * n * β) * (b + t1 + t2) := by
   have hL := Nat.pos_of_mul_pos_right hExponentNonneg
   have hd := le_trans (Nat.le_mul_of_pos_left d hL) hb
-  have hU : G * n ≤ G * n * β := by aesop
+  have hU := Nat.le_mul_of_pos_right (G * n) hBlockSizePos
   simp only [show ∀ x, G * (n * β * x) = G * n * β * x from fun x ↦ by ring]
-  generalize hw : b + τ₁ + τ₂ = w
+  generalize hw : b + t1 + t2 = w
   have P : 0 < G * n * β * w := by bound
   generalize G * n * β = V at hU P ⊢
-  constructor <;> nlinarith [mul_le_mul_right (add_le_add (mul_le_mul_right (by omega : 5 * (d + τ₁) + 3 ≤ 8 * w) V)
-      (mul_le_mul' hU (by omega : 5 * (d + τ₂) + 3 ≤ 8 * w))) L,
-    mul_le_mul_right (add_le_add (mul_le_mul_right (by omega : 2 * b + τ₁ ≤ 3 * w) V) (mul_le_mul' hU (by omega : τ₂ ≤ w))) L,
-    mul_le_mul_right P L]
+  have h := mul_le_mul_right (mul_le_mul' hU (by omega : 5 * (d + t2) + 3 ≤ 8 * w)) L
+  have h' := mul_le_mul_right (mul_le_mul' hU (by omega : t2 ≤ w)) L
+  constructor <;> nlinarith [mul_le_mul_right P L,
+    mul_le_mul_right (show 5 * (d + t1) + 3 ≤ 8 * w by omega) (V * L), mul_le_mul_right (show 2 * b + t1 ≤ 3 * w by omega) (V * L)]
 
-/-- Stable sorting gives a batch consistency reduction with explicit bounds on size and auxiliary inputs. -/
-theorem batch_consistency_reduction_by_sorting {T G β L B n d b τ₁ τ₂ : ℕ} (Q J StatusCodeIndex Kv : Type) [Fintype Q] [Fintype J]
-    [Fintype StatusCodeIndex] [Fintype Kv] (hFirstPairingComparison : 0 < G) (hBlockSizePos : 0 < β) (hUnitValueCondition : 0 < B) (shift_scale_tendsto_atTop : card J ≤ G * B * β)
-    (statusFlagWeight : card StatusCodeIndex + card Kv + 1 ≤ L * d) (hb : L * d + card StatusCodeIndex + card Kv + 1 ≤ b)
-    (hn : B + L * 2 ^ d ≤ n) (h1 : n * β ≤ 2 ^ τ₁) (h2 : G * n ≤ 2 ^ τ₂) :
-    HasAuxiliaryCircuitReduction (10 ^ 8 * (L + 1) * card Q * (G * n * β) * (b + τ₁ + τ₂)) 0
-      (10 * L * card Q * (G * n * β) * (b + τ₁ + τ₂))
-      (groupedTagEqualityIndicator (T := T) (Q := Q) (J := J) (StatusCodeIndex := StatusCodeIndex) (Kv := Kv))
-      (both
-        (groupedPairingIndicator (Q := Q × Fin L × Fin G) (J := Fin (2 * (n * β))) (StatusCodeIndex := Fin τ₁) (Kv := Fin b))
-        (groupedPairingIndicator (Q := Q × Fin L) (J := Fin (2 * (G * n))) (StatusCodeIndex := Fin τ₂) (Kv := Fin (β * b)))) := by
+/-- Two consecutive batch boxes on a flat frame yield a consistency box with the combined sorting costs. -/
+theorem batch_consistency_reduction_by_sorting [V : Val] {IsBiorthogonalPair : Frame} {T h i W N b b' : ℕ} {p q : ValuationBoxBudget}
+    {G β L B n d t1 t2 s a : ℕ} (hW : 0 < W) (hG : 0 < G) (hβ : 0 < β) (hB : 0 < B) (hN : N ≤ G * B * β)
+    (statusFlagWeight : b' + 1 ≤ L * d) (hb : L * d + b' + 1 ≤ b) (hn : B + L * 2 ^ d ≤ n) (h1 : n * β ≤ 2 ^ t1)
+    (h2 : G * n ≤ 2 ^ t2) (hs : 10 ^ 8 * (L + 1) * W * (G * n * β) * (b + t1 + t2) ≤ s)
+    (ha : 10 * L * W * (G * n * β) * (b + t1 + t2) ≤ a)
+    (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p (W * (L * G)) (2 * (n * β)) t1 b)
+    (H' : HasGroupedPairingBoxes IsBiorthogonalPair T h (i + p.depth) q (W * L) (2 * (G * n)) t2 (β * b)) (hF : IsBiorthogonalPair.Flat i (i + (p.depth + q.depth)) h) :
+    HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i (p + q + ⟨0, a, s + a, 0, 0⟩) W N b' := by
+  intro Q J S Kv _ _ _ _ hQ hJ ht
   obtain _ | G := G
   · omega
   obtain _ | β := β
   · omega
   obtain _ | B := B
   · omega
-  have levelExtensionBudget := two_sort_cost_bounds L n d b τ₁ τ₂ hFirstPairingComparison hBlockSizePos
-    (by omega) (by omega) (by omega)
-  refine HasAuxiliaryCircuitReduction.mono ?_ ((mul_le_mul_right levelExtensionBudget.1 (card Q)).trans_eq (by ring)) le_rfl
-    ((mul_le_mul_right levelExtensionBudget.2 (card Q)).trans_eq (by ring))
+  obtain ⟨cs, ca⟩ := two_sort_cost_bounds L n d b t1 t2 hG hβ (by omega) (by omega) (by omega)
   obtain ⟨Φ, hPhi0, hPhi⟩ := exists_consistency_test_after_passes (L := L) (Kv := Kv) (has_sort_reduction_of_pow_bound b d h1)
     (has_sort_reduction_of_pow_bound ((β + 1) * b) d h2) (by omega) L le_rfl B hn
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := J) (β := GroupedRowIndex G B β) (by simp_all)
-  obtain ⟨e'⟩ := Function.Embedding.nonempty_of_card_le (α := Option StatusCodeIndex) (β := Fin L × Fin d) (by simp
-                                                                                                               omega)
-  obtain ⟨A, _, L', r, hA, hL, hs, hr, e⟩ := (((hPhi0.comp_with_zero_slot (encoded_status_row_size (Function.partialInv e) (Function.invFun e'))
-    (padded_entry_is_literal _ _)).congr fun x ↦ ((hPhi _ fun _ _ _ _ _ _ _ _ _ t ht ↦
-      (Nat.not_le.2 t.1.2 ht).elim).trans (padded_consistency_indicator_eq (fun j ↦ ⟨e j, Function.partialInv_left
-        e.injective j⟩) (Function.invFun_surjective e'.injective) x)).symm).finiteProduct Q).to_cube_product_reduction T
-  exact ⟨A, _, L', fun z k ↦ r z (k.elim (fun p ↦ (p.1.1, p.1.2.1, .inl (p.1.2.2, p.2))) fun p ↦ (p.1.1, p.1.2, .inr p.2)),
-    hA, hL, hs, fun _ ↦ hr _, fun x ↦ (e x).trans (by
-      simp [both, groupedPairingIndicator, commonRefinement, circuit_grouped_pairing_reduction, prod_mul_distrib, Fintype.prod_prod_type])⟩
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := J) (β := GroupedRowIndex G B β) (by simpa using hJ.trans hN)
+  obtain ⟨e'⟩ := Function.Embedding.nonempty_of_card_le (α := Option S) (β := Fin L × Fin d) (by simp; omega)
+  have pad : HasAuxiliaryCircuitReduction 1 0 1
+      (groupedTagEqualityIndicator (T := T) (Q := Q) (J := J) (StatusCodeIndex := S) (Kv := Kv))
+      (fun x ↦ ∏ c, circuit_grouped_pairing_reduction Q Φ (x c)) := by
+    refine GlobalPairingReduction.aux_reduction_of_zero_padding
+      (fun y p ↦ encoded_status_row_size (Function.partialInv e) (Function.invFun e')
+        (y ∘ Sum.map (p.1, ·) id) p.2) ?_ fun x ↦
+      prod_congr rfl fun c _ ↦ prod_congr rfl fun q _ ↦ ?_
+    · rintro ⟨q, p, t | _ | k⟩ <;> simp only [encoded_status_row_size, Sum.elim_inl, Sum.elim_inr] <;>
+        cases Function.partialInv e p <;> try cases Function.invFun e' t
+      all_goals first | exact .const 0 | exact .const 1 | exact .quadraticEnergyBound _
+    symm
+    simp only [Sum.elim_comp_map]
+    exact (hPhi _ fun _ _ _ _ _ _ _ _ _ t ht ↦ (Nat.not_le.2 t.1.2 ht).elim).trans
+      (padded_consistency_indicator_eq (fun j ↦ ⟨e j, Function.partialInv_left e.injective j⟩)
+        (Function.invFun_surjective e'.injective) (fun p ↦ x c (q, p)))
+  obtain ⟨A, _, L', r, hA, hL, sg, hr, he⟩ := (hPhi0.finiteProduct Q).to_cube_product_reduction T
+  have cost {a b : ℕ} (h : 1 + a ≤ b) : 1 + card Q * a ≤ W * b := by
+    nlinarith [mul_le_mul_right h W, mul_le_mul_left hQ a]
+  refine Box.use ((pad.trans (α' := 0) ?_).mono ((cost cs).trans (Eq.trans_le (by ring) hs)) le_rfl ((cost ca).trans (Eq.trans_le (by ring) ha)))
+    (Box.both (H (Q × Fin L × Fin (G + 1)) (Fin (2 * (n * (β + 1)))) (Fin t1) (Fin b) ?_ ?_ ?_ ?_)
+      (H' (Q × Fin L) (Fin (2 * ((G + 1) * n))) (Fin t2) (Fin ((β + 1) * b)) ?_ ?_ ?_ ?_) ?_ ?_ hF)
+  · exact ⟨A, _, L', fun z k ↦ r z (k.elim (fun p ↦ (p.1.1, p.1.2.1, .inl (p.1.2.2, p.2))) fun p ↦ (p.1.1, p.1.2, .inr p.2)),
+      hA, hL, sg, fun _ ↦ hr _, fun x ↦ (he x).trans (by
+        simp [both, groupedPairingIndicator, commonRefinement, circuit_grouped_pairing_reduction, prod_mul_distrib, Fintype.prod_prod_type])⟩
+  all_goals first | exact fun x ↦ .finiteProduct fun g ↦ .finiteProduct fun q ↦ .unitStep _ | (simp only [Fintype.card_prod, Fintype.card_fin, le_refl] <;> gcongr)
 end
 section
 namespace LevelExtensionBounds
@@ -2176,20 +2054,6 @@ variable (p q : ValuationBoxBudget)
 end mono_of_fixed_level_budget
 
 variable [V : Val] {IsBiorthogonalPair : Frame} {T h i W W' N N' τ τ' v v' b b' k : ℕ} {p q : ValuationBoxBudget}
-
-/-- Two consecutive batch boxes on a flat frame yield a consistency box with the combined sorting costs. -/
-lemma consistency_box_of_two_batch_boxes {G β L B n d t1 t2 s a : ℕ} (hFirstPairingComparison : 0 < G) (hBlockSizePos : 0 < β) (hUnitValueCondition : 0 < B) (hN : N ≤ G * B * β)
-    (statusFlagWeight : b' + 1 ≤ L * d) (hb : L * d + b' + 1 ≤ b) (hn : B + L * 2 ^ d ≤ n) (h1 : n * β ≤ 2 ^ t1)
-    (h2 : G * n ≤ 2 ^ t2) (hs : 10 ^ 8 * (L + 1) * W * (G * n * β) * (b + t1 + t2) ≤ s)
-    (ha : 10 * L * W * (G * n * β) * (b + t1 + t2) ≤ a)
-    (H : HasGroupedPairingBoxes IsBiorthogonalPair T h i p (W * (L * G)) (2 * (n * β)) t1 b)
-    (H' : HasGroupedPairingBoxes IsBiorthogonalPair T h (i + p.depth) q (W * L) (2 * (G * n)) t2 (β * b)) (hF : IsBiorthogonalPair.Flat i (i + (p.depth + q.depth)) h) :
-    HasGroupedTagEqualityBoxes IsBiorthogonalPair T h i (p + q + ⟨0, a, s + a, 0, 0⟩) W N b' := by
-  intro Q J StatusCodeIndex Kv _ _ _ _ hQ shift_scale_tendsto_atTop ht
-  refine Box.use ((batch_consistency_reduction_by_sorting (T := T) (b := b) Q J StatusCodeIndex Kv hFirstPairingComparison hBlockSizePos hUnitValueCondition (shift_scale_tendsto_atTop.trans hN) (by omega)
-    (by omega) hn h1 h2).mono (le_trans (by gcongr) hs) le_rfl (le_trans (by gcongr) ha)) (Box.both (H _ _ _ _ ?_ ?_ ?_ ?_)
-    (H' _ _ _ _ ?_ ?_ ?_ ?_) ?_ ?_ hF)
-  all_goals first | exact fun x ↦ .finiteProduct fun g ↦ .finiteProduct fun q ↦ .unitStep _ | (simp only [Fintype.card_prod, Fintype.card_fin, le_refl] <;> gcongr)
 
 end LevelExtensionBounds
 end
@@ -2216,10 +2080,17 @@ lemma reductionChain (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourC
     intro Q J S Z _ _ _ _ hQ hJ hs hz
     have h := hJ.trans hN
     have := Nat.le_mul_of_pos_left R (mul_pos K0 ((BatchWidthAmplification.polylog_factor_pos _).trans_le hL))
-    refine Box.mono (Box.use ((batch_table_reduction_linear_cost T k Q J S Z h).mono
-      (le_trans ?_ hB) le_rfl (le_trans ?_ hB)) (B _ _ _ _ hQ h ?_)) ?_
-      (hF.subtractProfiles hi (by omega) (by simp_all [levelExtensionBudget]))
-    all_goals first | (gcongr <;> omega) | (simp [ValuationBoxBudget.Le, levelExtensionBudget]; grind)
+    obtain ⟨A, _, L, r, hA, hL, sg, e⟩ := @pairing_indicator_eq_weighted_key_check Val.elimChainWitness_empty J S Z _ _ _ k h
+    refine Box.mono (Box.use (((StableSortReduction.HasWeightedReduction.finiteProduct Q
+      ⟨A, _, L, fun z i ↦ z (r i), hA, hL, sg, fun _ ↦ .quadraticEnergyBound _, e⟩).to_cube_product_reduction T).mono
+      (le_trans ?_ hB) le_rfl (le_trans ?_ hB))
+      (B _ J (Unit ⊕ S) (Z ⊕ Bool × Fin (k + 1)) hQ h ?_)) ?_
+      (hF.subtractProfiles hi (by omega) (by simp [levelExtensionBudget] at *; omega))
+    any_goals rw [← mul_assoc]; gcongr; omega
+    · simp; omega
+    · clear e hL
+      simp [ValuationBoxBudget.Le, levelExtensionBudget]
+      grind
   rename_i r ih
   have hw' := Nat.le_mul_of_pos_left w (Nat.one_le_pow r x x1)
   have hlg := (BatchWidthAmplification.subspace_rank_mono (mul_le_mul_left (pow_le_pow_right' x1 (Nat.le_succ r)) w)).trans hL
@@ -2227,7 +2098,7 @@ lemma reductionChain (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourC
   have hr : x * (c2 ^ (r + 1) * U * N * (x ^ r * w)) ≤ R := by grind
   have hr' := (Nat.le_mul_of_pos_left _ x1).trans hr
   have I := ih (i + 3) (c * U) (c2 * N) (τ + C) (by omega) (by omega)
-    (Eq.trans_le (by ring) hN) (by omega) (Eq.trans_le (by ring) hcost)
+    (by grind) (by omega) (by grind)
     (hU.trans (Nat.le_mul_of_pos_left U c1)) (hT.trans (Nat.le_mul_of_pos_left N c21))
     (hv.trans ((Nat.le_mul_of_pos_left _ c1).trans_eq (by ring)))
     (Eq.trans_le (by ring) ((mul_le_mul_left cx _).trans hr)) hlg (by grind) (by grind) (by grind)
@@ -2236,49 +2107,17 @@ lemma reductionChain (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourC
     (hn.mul_left _) (hw.trans hw') (hU.trans (Nat.le_mul_of_pos_left U h2))
     (le_trans (mul_le_mul_right ((Nat.le_mul_of_pos_right _ (by omega)).trans hr') C) ht)
     (hT.trans (Nat.le_mul_of_pos_right N (by omega))) (hv.trans (mul_le_mul_right hw' _))
-    (le_of_eq (by ring)) I
+    (by grind) I
   have := mul_le_mul' (mul_le_mul_right hr' (C * K)) hlg
   have := mul_le_mul' xC hr' |>.trans (Nat.le_mul_of_pos_right _ ((BatchWidthAmplification.polylog_factor_pos _).trans_le hL))
   rw [pow_succ' x, mul_assoc x]
-  refine BatchWidthAmplification.batch_box_mono_budget J ?_ (hF.subtractProfiles hi (by omega)
+  intro Q Y S Z _ _ _ _ a b c d
+  refine (J Q Y S Z a b c d).mono ?_ (hF.subtractProfiles hi (by omega)
     (by simp [levelExtensionBudget]; omega))
   simp [ValuationBoxBudget.Le, stepCostProfile, levelExtensionBudget]
   grind
 
 def shiftedCellLabel (C : ℕ) : ℕ := 5 * C + 60
-
-/-- The uniform amplification bound gives a batch box with a prescribed sufficiently large logarithmic depth. -/
-lemma batch_box_of_log_depth_bound (H : ReductionLiftData x C C') (E : HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i0 i1 v0 K n) {i W N τ w l Λ R : ℕ}
-    (hi : i0 ≤ i) (hi' : i + 3 * l ≤ i1) (hl : Nat.log 2 T + 3 ≤ l) (hRowCountPos : 0 < N)
-    (hN : N ≤ 2 ^ (3 * T)) (hTau : τ ≤ 3 * T)
-    (x1 : 1 ≤ x) (hn : n ∣ w) (hw : C' * (7 * T) ^ 5 ≤ w) (hW : 2 ^ (T / 2 + C') ≤ W)
-    (statusFlagWeight : C' * v0 ≤ W * N * (x ^ l * w)) (hR : W * N * (x ^ l * w) ≤ R) (hT : C' * (2 * R) ≤ 2 ^ T)
-    (hLam : subspaceRank (x ^ l * w) ≤ Λ) :
-    HasGroupedPairingBoxes IsBiorthogonalPair T h i (levelExtensionBudget K (3 * l) (2 * C' * l * Λ * R)) W N τ (x ^ l * w) := by
-  have := E.2.2.1
-  have hUniformIndexBounds := Nat.le_pow_clog one_lt_two N
-  have := Nat.clog_le_of_le_pow hN
-  generalize hL : Nat.log 2 (Nat.clog 2 N) + 1 = L
-  have := Nat.lt_pow_succ_log_self one_lt_two T
-  have := Nat.log_lt_of_lt_pow' (by omega) (show Nat.clog 2 N < 2 ^ (Nat.log 2 T + 1 + 2) by
-    rw [pow_add]; omega)
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (by omega : L ≤ l)
-  have hx : x ^ (L + d) * w = x ^ L * (x ^ d * w) := by ring
-  have hv : W * 2 ^ Nat.clog 2 N * (x ^ L * (x ^ d * w)) ≤ 2 * R := by
-    rw [← hx]
-    exact (mul_le_mul_left (mul_le_mul_right (BatchWidthAmplification.two_pow_clog_le_twice_of_pos hRowCountPos) _) _).trans
-      (Eq.trans_le (by ring) (mul_le_mul_right hR 2))
-  have J := H _ _ _ _ _ _ _ _ _ E i W N _ τ (x ^ d * w) L _ hi (by omega) hL.symm hUniformIndexBounds
-    (le_trans (by gcongr; omega) (hw.trans (Nat.le_mul_of_pos_left w (Nat.one_le_pow d x x1))))
-    (hn.mul_left _) hv (le_trans (by gcongr) hv) (by omega) hT
-  rw [← hx] at J
-  have hl' := (BatchWidthAmplification.polylog_factor_pos _).trans_le hLam
-  refine BatchWidthAmplification.batch_box_mono_budget J ?_ (E.1.subtractProfiles hi (by omega) hi')
-  have m := Nat.le_add_right L d
-  have := mul_le_mul_right (mul_le_mul' m hLam) (C' * K * R)
-  have := mul_le_mul_right (mul_le_mul' m hl') (C' * R)
-  simp [ValuationBoxBudget.Le, amplificationBudget, levelExtensionBudget]
-  grind
 
 def integerMatrixDegreeDefect (W k : ℕ) : ℕ := W * 2 ^ (2 * k) * (k + 1)
 
@@ -2376,7 +2215,7 @@ lemma exists_level_extension_gadget (H : HasThreeStepWidthAmplification x c c2 C
     linarith [mul_le_mul_right (mul_le_mul' (show w ≤ b * (k + 1) by omega) hmax) (W * L * x ^ r)]
   have hsize : c2 ^ r * G * (2 * B) ≤ 4 * 2 ^ (2 * k) := by
     linarith [Nat.le_mul_of_pos_left (c2 ^ r * G * B) u0]
-  have h8 : 2 ^ (2 * k + 3) = 8 * 2 ^ (2 * k) := by ring
+  have : 2 ^ (2 * k + 3) = 8 * 2 ^ (2 * k) := by ring
   have := Nat.le_mul_of_pos_right (r * C + 2 + 2 * C' * l + 3 * 10 ^ 8) lp
   have := Nat.le_mul_of_pos_left C hBoundaryCase
   have := Nat.le_mul_of_pos_right (2 * C') (show 0 < l by omega)
@@ -2407,27 +2246,42 @@ lemma exists_level_extension_gadget (H : HasThreeStepWidthAmplification x c c2 C
     wb (by rw [e, ← hR]; unfold integerMatrixDegreeDefect
            linarith [mul_le_mul_right (mul_le_mul' cx (show j ≤ k + 1 by omega)) (8 * (W * L * b * 2 ^ (2 * k)))]) B'
   have := Nat.pow_le_pow_right two_pos (show 2 * k + 3 ≤ 3 * T by omega)
-  have J := batch_box_of_log_depth_bound H' E (i := i + (p.depth + 3 * r)) (W := W * L)
-    (N := 2 * (c2 ^ r * G * (2 * B))) (τ := 2 * k + 3) (w := w0 * (x ^ r * w)) (R := R)
-    (by omega) (by omega) hl (by positivity) (by omega) (by omega) x0 (hn.mul_right _)
-    (hw0.trans (by bound)) (by omega) (by rw [← mul_assoc (x ^ l) w0]; change _ ≤ _ * (u * _) ; linarith)
-    (by rw [← mul_assoc (x ^ l) w0]; change _ * (u * _) ≤ _; linarith)
+  let N := 2 * (c2 ^ r * G * (2 * B))
+  have hlN := Nat.clog_le_of_le_pow (show N ≤ 2 ^ (3 * T) by unfold N; omega)
+  have hlT : 3 * T ≤ 2 ^ l := by
+    refine le_trans ?_ (Nat.pow_le_pow_right two_pos hl)
+    rw [show Nat.log 2 T + 3 = Nat.log 2 T + 1 + 2 by omega, pow_add]
+    have := Nat.lt_pow_succ_log_self one_lt_two T
+    omega
+  have vol : W * L * 2 ^ Nat.clog 2 N * (x ^ l * (w0 * (x ^ r * w))) ≤ 2 * R := by
+    rw [← mul_assoc (x ^ l)]
+    change _ * (u * _) ≤ _
+    have := BatchWidthAmplification.two_pow_clog_le_twice_of_pos (show 0 < N by positivity)
+    have := mul_le_mul_right this (W * L * (u * (x ^ r * w)))
+    unfold N at *
+    linarith
+  have J := H' _ _ _ _ _ _ _ _ _ E (i + (p.depth + 3 * r)) (W * L) N _ (2 * k + 3) (w0 * (x ^ r * w)) l _
+    (by omega) (by omega) (by omega) (hlN.trans hlT) (Nat.le_pow_clog one_lt_two N)
+    (le_trans (by gcongr; omega) (hw0.trans (Nat.le_mul_of_pos_right _ (by positivity))))
+    (hn.mul_right _) vol (le_trans (by gcongr; omega) vol) (by linarith)
     (le_trans (le_of_eq (by ring)) (le_trans (mul_le_mul_left (show 2 * C' ≤ _ by omega) R) hD))
-    (le_trans (BatchWidthAmplification.subspace_rank_mono (le_trans (mul_assoc _ _ _).ge (by gcongr))) hLam)
   have := Nat.pow_le_pow_right two_pos (show 2 * j ≤ 4 * j by omega)
   rw [show c2 ^ r * (W * L * G) = W * (L * (c2 ^ r * G)) by ring] at S
   rw [← mul_assoc (x ^ l) w0] at J
-  have Rx := consistency_box_of_two_batch_boxes (n := 2 * B) (s := 2 * 10 ^ 8 * R) (a := 10 * R)
-    (N := 2 ^ (2 * k)) (mul_pos c20 G0) u0 B0 (by linarith) L1
+  have Rx := batch_consistency_reduction_by_sorting (n := 2 * B) (s := 2 * 10 ^ 8 * R) (a := 10 * R)
+    (N := 2 ^ (2 * k)) (Nat.one_le_two_pow.trans (hW1.trans hW)) (mul_pos c20 G0) u0 B0 (by linarith) L1
     (L2.trans (mul_le_mul_right jw _)) (by omega)
     (by linarith [mul_le_mul_right c20 (4 * B * u), Nat.zero_le (B * u)])
     (by omega) (by linarith) (by linarith) S J
-    (hF.subtractProfiles hi (by omega) (by simp [levelExtensionBudget]; omega))
+    (hF.subtractProfiles hi (by omega) (by simp [levelExtensionBudget, amplificationBudget]; omega))
   intro Q J S Z _ _ _ _ a b c
   refine (Rx Q J S Z a b c).mono ?_ (hF.subtractProfiles hi (by omega) hp)
-  clear * - K0 lp
+  have hLg := (BatchWidthAmplification.subspace_rank_mono (mul_le_mul_right (mul_le_mul_right wt (x ^ r)) u)).trans hLam
+  clear * - K0 lp hLg
   have := Nat.le_mul_of_pos_left R (mul_pos K0 lp)
-  simp [ValuationBoxBudget.Le, levelExtensionBudget]
+  have := mul_le_mul_right hLg (2 * C' * K * l * R)
+  have := Nat.le_mul_of_pos_right (2 * C' * l * R) lp
+  simp [ValuationBoxBudget.Le, levelExtensionBudget, amplificationBudget]
   grind
 
 lemma inf_steps_le_shifted_fiber_step {b μ e A E D k0 W0 v1 : ℕ} (H : HasLevelExtensionGadget V IsBiorthogonalPair T h i0 i1 K b μ e A E D k0 W0 v1)
@@ -2473,46 +2327,6 @@ lemma inf_steps_le_shifted_fiber_step {b μ e A E D k0 W0 v1 : ℕ} (H : HasLeve
       mul_le_mul_left (mul_le_mul_right hyz K) ((k0 + 1) ^ 2),
       Nat.le_mul_of_pos_right (K * (D * integerMatrixDegreeDefect W k)) (by positivity : 0 < (k0 + 1) ^ 2)]
 
-/-- Some iteration depth and exponent reduction factor satisfy both the amplification requirement and the polynomial growth constraint. -/
-lemma exists_depth_and_shrink_factor {e x c : ℕ} (a d : ℕ) (a0 : 0 < a) (d0 : 0 < d) (param_x_le_two_pow_time : 2 ≤ x) (h : c ^ e ≤ x) :
-    ∃ r μ, 0 < r ∧ 2 ≤ μ ∧ d * μ ≤ x ^ r ∧ (a * c ^ r) ^ e ≤ μ ^ 2 := by
-  let m := a ^ e * d
-  have m0 : 0 < m := by unfold m; positivity
-  have ha := pow_pos a0 e
-  have hm : m ≤ x ^ m := (Nat.lt_pow_self (by omega)).le
-  refine ⟨2 * m, a ^ e * x ^ m, by omega, ?_, ?_, ?_⟩
-  · exact (param_x_le_two_pow_time.trans (Nat.le_self_pow m0.ne' _)).trans (Nat.le_mul_of_pos_left _ ha)
-  · rw [mul_left_comm, two_mul, pow_add, ← mul_assoc]
-    exact mul_le_mul_left hm _
-  calc _ = a ^ e * (c ^ e) ^ (2 * m) := by ring
-    _ ≤ (a ^ e) ^ 2 * x ^ (2 * m) := mul_le_mul' (Nat.le_self_pow (by decide) _) (pow_le_pow_left' h _)
-    _ = _ := by ring
-
-lemma scaled_quintic_le_two_pow_linear {T n l : ℕ} (x a y : ℕ)
-    (l3 : 3 ≤ l) (t : T ≤ 2 ^ l) (hn : n ≤ T) :
-    let w := n * (a * (7 * T) ^ 5)
-    let g := 2 * x + a + 11
-    x ^ (l + 1) * w ≤ 2 ^ (g * l) ∧
-    subspaceRank (x ^ (l + 1) * w * (y * T)) ≤ (g + y + 1 + 1) ^ 3 * l ^ 3 := by
-  intro w g
-  have small : ∀ a, a ≤ 2 ^ (a * l) := fun a ↦ Nat.lt_two_pow_self.le.trans
-    (pow_le_pow_right' one_le_two (Nat.le_mul_of_pos_right a (by omega)))
-  have hb : x ^ (l + 1) * w ≤ 2 ^ (g * l) := by
-    unfold w
-    have hx : x ^ (l + 1) ≤ (2 ^ x) ^ (2 * l) :=
-      (pow_le_pow_left' Nat.lt_two_pow_self.le _).trans (Nat.pow_le_pow_right (by positivity) (by omega))
-    calc _ ≤ (2 ^ x) ^ (2 * l) * (2 ^ l * (2 ^ (a * l) * (2 ^ l * 2 ^ l) ^ 5)) := by
-            have := (by decide : 7 ≤ 2 ^ 3).trans (pow_le_pow_right' one_le_two l3)
-            have := small a
-            gcongr <;> omega
-      _ = _ := by unfold g; ring
-  have hy : x ^ (l + 1) * w * (y * T) ≤ 2 ^ ((g + y + 1) * l) := by
-    exact (mul_le_mul' hb (mul_le_mul' (small _) t)).trans_eq (by ring)
-  refine ⟨hb, ?_⟩
-  have := (Nat.log_mono_right hy).trans_eq (Nat.log_pow one_lt_two _)
-  rw [subspaceRank, ← mul_pow]
-  bound
-
 end LevelExtensionBounds
 end
 section
@@ -2534,9 +2348,26 @@ theorem exists_short_interval_prime_support {e x c c₂ C C' : ℕ} (h0 : 1 ≤ 
     (h4 : x ≤ C) (h5 : 2 ≤ c₂) (H : HasThreeStepWidthAmplification x c c₂ C) (H' : ReductionLiftData x C C') : ∃ C'', HasShortIntervalPrimeSupport e x C C'' := by
   have cx := (Nat.le_self_pow (by omega : e ≠ 0) c).trans h2
   set b := shiftedCellLabel C with eb
-  obtain ⟨r, μ, r0, μ2, hX, hA⟩ := exists_depth_and_shrink_factor (32 * (2 * b + 1)) (4 * b + 2)
-    (by omega) (by omega) (by omega) h2
+  let a := 32 * (2 * b + 1)
+  let m := a ^ e * (4 * b + 2)
+  let r := 2 * m
+  let μ := a ^ e * x ^ m
+  have ha : 0 < a ^ e := by unfold a; positivity
+  have hm : 0 < m := by unfold m; positivity
+  have μ2 : 2 ≤ μ := (h1.trans cx).trans ((Nat.le_self_pow hm.ne' _).trans (Nat.le_mul_of_pos_left _ ha))
+  have hX : (4 * b + 2) * μ ≤ x ^ r := by
+    unfold μ r
+    rw [mul_left_comm, two_mul, pow_add, ← mul_assoc]
+    exact mul_le_mul_left (Nat.lt_pow_self (by omega)).le _
   set A := 32 * (2 * b + 1) * c ^ r with eA
+  have hA : A ^ e ≤ μ ^ 2 := by
+    change (a * c ^ r) ^ e ≤ _
+    calc _ = a ^ e * (c ^ e) ^ r := by ring
+      _ ≤ (a ^ e) ^ 2 * x ^ r := mul_le_mul' (Nat.le_self_pow (by decide) _) (pow_le_pow_left' h2 _)
+      _ = _ := by unfold μ r; ring
+  have r0 : 0 < r := by omega
+  clear_value μ r
+  clear hm ha m a
   set P := blockLengthFactor C μ * 4 * c₂ ^ r
   set g := 2 * x + (C' + 1) + 11
   set G := g + x ^ r * b + 1 + 1 with eG
@@ -2556,10 +2387,25 @@ theorem exists_short_interval_prime_support {e x c c₂ C C' : ℕ} (h0 : 1 ≤ 
     exact (mul_le_mul_left (Nat.lt_pow_self (by omega : 1 < l)).le _).trans
       (by rw [← pow_add]; exact (pow_le_pow_right' (by omega) hak).trans hlam)
   have hk' := le_trans (Nat.le_mul_of_pos_right _ (by omega)) hk0
-  obtain ⟨hb, rank⟩ := scaled_quintic_le_two_pow_linear x (C' + 1) (x ^ r * b) l3 t hn
-  rw [mul_assoc (x ^ r)] at rank
+  have small (a : ℕ) : a ≤ 2 ^ (a * l) := Nat.lt_two_pow_self.le.trans
+    (Nat.pow_le_pow_right two_pos (Nat.le_mul_of_pos_right _ (by omega)))
+  have hb : x ^ (l + 1) * w ≤ 2 ^ (g * l) := by
+    unfold w
+    have hx : x ^ (l + 1) ≤ (2 ^ x) ^ (2 * l) :=
+      (pow_le_pow_left' Nat.lt_two_pow_self.le _).trans (Nat.pow_le_pow_right (by positivity) (by omega))
+    calc _ ≤ (2 ^ x) ^ (2 * l) * (2 ^ l * (2 ^ ((C' + 1) * l) * (2 ^ l * 2 ^ l) ^ 5)) := by
+            have := (by decide : 7 ≤ 2 ^ 3).trans (Nat.pow_le_pow_right two_pos l3)
+            have := small (C' + 1)
+            gcongr <;> omega
+      _ = _ := by unfold g; ring
+  have rank : subspaceRank (x ^ (l + 1) * w * (x ^ r * (b * T))) ≤ G ^ 3 * l ^ 3 := by
+    rw [← mul_assoc (x ^ r), subspaceRank, ← mul_pow]
+    have h := Nat.log_mono_right (b := 2) (mul_le_mul' hb (mul_le_mul' (small (x ^ r * b)) t))
+    rw [← pow_add, ← pow_add, Nat.log_pow one_lt_two] at h
+    gcongr
+    unfold G
+    linarith
   have hw1 : (C' + 1) * (7 * T) ^ 5 ≤ w := Nat.le_mul_of_pos_left _ n0
-  change _ ≤ G ^ 3 * l ^ 3 at rank
   have J := exists_level_extension_gadget (κ := γ * (n + l ^ 2)) (k0 := k0) (l := l + 1)
     (W0 := 2 ^ (T / 2 + k0)) H H' E (by omega) cx h4 (by omega)
     r0 (by omega) hX (by omega) (show n ∣ w from dvd_mul_right n _)
@@ -2640,6 +2486,7 @@ end
 end Shukta.ValuationConstructions
 end
 end
+
 
 section
 @[expose] public section

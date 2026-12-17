@@ -282,13 +282,13 @@ theorem cell_specialization_hom {N : RankedSubspaceSystem.{0} K} (φ : M.toSubsp
 theorem pairing_sub_le_cell_specialization (y : M.F) : asymptoticJetPairing s y ξ - asymptoticJetPairing s ((Λ.Q j)⁻¹ • c.z) ξ ≤
     conePairing (c.inducedRankedMorphism.actOnFiltration2 y ⊞₂ (Λ.Q j)⁻¹ • c.z') (ξ.gradedJetEvaluation j s c) :=
   (is_cell_specialization_order_map j s c).bundle_slope_pairing_sub_le y ξ
-open CompletedCellSpecialization in
+open CompletedCellSpecialization RankedSubspaceSystem in
 theorem specialization_dist_le_four_mul_rank (c' : IntegralOppositePair M) {A B : M.Sub Unit} (hAB : IsCompl A B)
     (hs : ∀ a, IsSplitBy A B (c.z.step a) ∧ IsSplitBy A B (c.z'.step a) ∧
       IsSplitBy A B (c'.z.step a) ∧ IsSplitBy A B (c'.z'.step a))
     (he : ∀ a, c.z.step a ⊓ A = c'.z.step a ⊓ A ∧ c.z'.step a ⊓ A = c'.z'.step a ⊓ A)
     (a : ℝ) :
-    ContinuousValuedLattice.valuationDistance ((ξ.gradedJetEvaluation j s c).step a) ((ξ.gradedJetEvaluation j s c').step a) ≤ 4 * RankedSubspaceSystem.subspaceRank B :=
+    ContinuousValuedLattice.valuationDistance ((ξ.gradedJetEvaluation j s c).step a) ((ξ.gradedJetEvaluation j s c').step a) ≤ 4 * subspaceRank B :=
   open ContinuousValuedLattice in by
   have hF := is_cell_specialization_order_map (Λ := Λ) j s c
   have hF' := is_cell_specialization_order_map (Λ := Λ) j s c'
@@ -299,7 +299,7 @@ theorem specialization_dist_le_four_mul_rank (c' : IntegralOppositePair M) {A B 
   refine le_of_forall_pos_le_add fun ε heps ↦ ?_
   obtain ⟨y, ⟨i, 𝔟, h, hy⟩, hxy⟩ := mem_closure_generators_from_level j x (ε / 2) (half_pos heps)
   have hn : ((Λ.q ^ i : ℕ) : ℝ≥0) ≠ 0 := by exact_mod_cast pow_ne_zero i Λ.q_pos.ne'
-  have key : valuationDistance (F y) (G y) ≤ 4 * RankedSubspaceSystem.subspaceRank B := by
+  have key : valuationDistance (F y) (G y) ≤ 4 * subspaceRank B := by
     rw [hy, hF.gen, hF'.gen]
     refine SaturatedGradedFamily.specialization_dist_le_four_mul_rank (det_fin_two_ne_zero _) 𝔟 _ _ hAB (fun a ↦ ?_) (fun a ↦ ?_) <;>
       simp only [cell_smul_forward, cell_smul_opposite, ValuedFiltration.smul_filtration_step hn] <;> first | exact hs _ | simp_all
@@ -765,7 +765,7 @@ universe u
 
 variable {ρ κ : Type} [Fintype ρ] [Fintype κ] {A : Type}
 
-open RankedSubspaceSystem SubspaceSystem Sub Sub in
+open RankedSubspaceSystem SubspaceSystem Sub Sub Matrix in
 /-- Deduces convergence of rational matrix subspace ranks from convergence of integer matrix degrees. -/
 theorem tendsto_rat_matrix_rank_of_int_degree {I} (l : Filter I) (M : I → RankedSubspaceSystem.{u} ℚ) (hM : ∀ i, (M i).totalValuation = 1)
     (y : ∀ i, A → (M i).F) (N : RankedSubspaceSystem.{u} ℚ) (hN : N.totalValuation = 1) (z : A → N.F) (Z : A → Prop) {a₀ : A} (h₀ : Z a₀)
@@ -779,7 +779,7 @@ theorem tendsto_rat_matrix_rank_of_int_degree {I} (l : Filter I) (M : I → Rank
   obtain ⟨w, hw⟩ := exists_int_matrix_same_span.{u} v
   let a' : κ → Option ({a // ¬Z a} × ℝ) := fun k ↦
     (a k).bind fun p ↦ if h : Z p.1 then none else some (⟨p.1, h⟩, p.2)
-  let v' := Matrix.of fun j k ↦ if (a k).elim False fun p ↦ Z p.1 ∧ 0 < p.2 then 0 else w j k
+  let v' := of fun j k ↦ if (a k).elim False fun p ↦ Z p.1 ∧ 0 < p.2 then 0 else w j k
   have hs (P : RankedSubspaceSystem.{u} ℚ) (y : A → P.F) (hy : ∀ a, Z a → y a = 0) :
       matrixSupSubspace v (fun k ↦ (a k).elim ⊤ (filtrationStepFamily y)) =
         matrixSpanSubspace v' fun k ↦ (a' k).elim ⊤ (filtrationStepFamily fun a ↦ y a.1) := by
@@ -789,7 +789,7 @@ theorem tendsto_rat_matrix_rank_of_int_degree {I} (l : Filter I) (M : I → Rank
     · aesop
     rcases le_or_gt t 0 with ht | ht <;> by_cases hb : Z b <;>
       simp [v', a', hk, hb, ht, not_lt.2, not_le.2, filtrationStepFamily, hy b, ValuedFiltration.zero_filtration_step, localFiltrationBoxDefect, castIntMatrix,
-        show Matrix.of (fun (_ : ρ) (_ : Unit) ↦ (0 : ℚ)) = 0 from rfl]
+        show of (fun (_ : ρ) (_ : Unit) ↦ (0 : ℚ)) = 0 from rfl]
   rw [hs N z hz]
   refine (tendsto_matrixSpan_rank_of_degree l M hM (fun i (b : {a // ¬Z a}) ↦ y i b.1) N hN (fun b ↦ z b.1) (fun b ↦ hAtomlessLaw b.1 b.2) ?_ v' a').congr
     fun i ↦ by simp_all
@@ -922,15 +922,15 @@ theorem tendsto_term_eval_rank {I : Type*} (l : Filter I) (Q' : IndexedPartition
     (fun c hc b ↦ realization_measure_singleton_zero r hQ h (le _ c.2) hc b) (fun v a β statusFlagWeight ↦ ?_) v a
   simpa only [integralDegreeFunctional_eq_degree, ← int_matrix_degree_eq_val r statusFlagWeight (fun k ↦ le _ (a k).2) β] using lim ⟨v, fun k ↦ (a k).1, β⟩ ⟨fun k ↦ (a k).2, statusFlagWeight⟩
 
-open IndexedPartitionFiltration RankedSubspaceSystem SubspaceSystem in
+open IndexedPartitionFiltration RankedSubspaceSystem SubspaceSystem Sub in
 /-- Equal integer matrix valuations imply equal rational matrix subspace ranks. -/
 theorem rat_matrix_rank_eq_of_int_val_eq {idxType : Type} (x x' : idxType → IndexedPartitionFiltration N) (hx : ∀ a, Q (x a)) (hx' : ∀ a, Q (x' a))
     (z : ∃ a, x a = inducedConstruction ∧ x' a = inducedConstruction) (z' : ∀ a, x a = inducedConstruction ↔ x' a = inducedConstruction)
     (e : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (v : Matrix ρ κ ℤ) (a : κ → idxType) (β : κ → ℝ),
       HasStdBasisCols v → J ⟨v, fun i ↦ x' (a i), β⟩ = J ⟨v, fun i ↦ x (a i), β⟩)
     {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℚ) (a : κ → idxType) (b : κ → ℝ) :
-    subspaceRank (M := M) (Sub.matrixSupSubspace v fun i ↦ (F (x' (a i))).step (b i)) =
-      subspaceRank (M := M) (Sub.matrixSupSubspace v fun i ↦ (F (x (a i))).step (b i)) := by
+    subspaceRank (M := M) (matrixSupSubspace v fun i ↦ (F (x' (a i))).step (b i)) =
+      subspaceRank (M := M) (matrixSupSubspace v fun i ↦ (F (x (a i))).step (b i)) := by
   obtain ⟨a₀, hzero, -⟩ := z
   refine tendsto_nhds_unique tendsto_const_nhds (tendsto_rat_matrix_rank_of_int_degree (⊤ : Filter Unit)
     (fun _ ↦ M) (fun _ ↦ r.mass) (fun _ c ↦ F (x' c)) M r.mass (fun c ↦ F (x c))
@@ -1770,13 +1770,13 @@ theorem tendsto_local_shift_of_local_conv {α} {l : Filter α} {A : α → T.Sub
     (fun t ↦ T.rel_le_rel_of_left_le (le t) _) fun t ↦ (T.rel_triangle_bound _ (T.truncateAtLevel φ S) _).trans ?_)
   rw [truncateAtLevel, T.rel_sup_right_eq]
 
-open SubspaceSystem Finset Sub RelativeRankSubspaceSystem in
+open SubspaceSystem Finset Sub RelativeRankSubspaceSystem IsReductionCompatible in
 theorem local_conv_int_matrix_comb {α} {l : Filter α} (v : Matrix ι κ ℤ) {A : κ → α → T.Sub Unit} {B : κ → T.Sub Unit} {φ : ℝ}
     (h : ∀ i, T.toRelativeRankSubspaceSystem.IsReductionCompatible l (A i) fun _ ↦ T.truncateAtLevel φ (B i)) :
     T.toRelativeRankSubspaceSystem.IsReductionCompatible l (fun t ↦ matrixSupSubspace v fun i ↦ A i t) fun _ ↦ T.truncateAtLevel φ (matrixSupSubspace v B) := by
-  refine IsReductionCompatible.relTendsto_finset_sup_left (s := univ)
+  refine relTendsto_finset_sup_left (s := univ)
     (F := fun i t ↦ localFiltrationBoxDefect (fun j ↦ v j i) (A i t)) fun i _ ↦
-    IsReductionCompatible.relTendsto_of_le_tendsto_zero (h i) (.of_forall fun t ↦ (T.rel_le_rel_of_right_ge _ ?_).trans
+    relTendsto_of_le_tendsto_zero (h i) (.of_forall fun t ↦ (T.rel_le_rel_of_right_ge _ ?_).trans
       ((T.rel_map_map_eq_rel_sup_kernel _ _ _).le.trans (T.rel_le_rel_of_right_ge _ le_sup_left)))
   dsimp only [truncateAtLevel]
   rw [subspace_pow_unit_eq, shift_pow_closed φ (subspace_pow_unit_eq T.o ▸ base_pow_mem_closed)]

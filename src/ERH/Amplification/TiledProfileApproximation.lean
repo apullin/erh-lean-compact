@@ -203,7 +203,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.finiteProduct {w : ShuktaAnaly
     (hBs : ∑ a, B a ≤ G) (he : ∀ a, e a ≤ 1) (hst : ∀ a, ∀ P ∈ ω.S, ∀ α, IsBoundedDecreasingDigitProfile n (s a P α))
     (hle : ∀ a P α m μ, (s a P α m μ : ℝ) ≤ 1) (hFieldAdmissible : w.ShiftData ω S n fun x : τ × ι ↦ q x.2 x.1)
     (h : ∀ a, w.HasValuationTableEntry ω S n (s a) β (q a) (B a) (e a)) :
-    w.HasValuationTableEntry ω S n (fun P (x : τ × ι) ↦ s x.2 P x.1) β (fun x : τ × ι ↦ q x.2 x.1)
+    w.HasValuationTableEntry ω S n (fun P x ↦ s x.2 P x.1) β (fun x : τ × ι ↦ q x.2 x.1)
       (∑ a, B a + S ^ 31) (∑ a, e a + 1 / S) := by
   have hS1 : (1 : ℝ) ≤ S := by linarith [hreg.1.1]
   have hS0 : (0 : ℝ) ≤ S := by linarith
@@ -221,16 +221,18 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.finiteProduct {w : ShuktaAnaly
     constructor <;> nlinarith
   set t : ι → Nat.Primes → τ × ι → ℕ → ℝ → ℝ≥0 :=
     fun a P x ↦ if x.2 = a then s a P x.1 else 0 with ht
-  have hsum : ∑ a, t a = fun P (x : τ × ι) ↦ s x.2 P x.1 := by
+  have hsum : ∑ a, t a = fun P x ↦ s x.2 P x.1 := by
     funext P x
     simp_all
-  have hU : ∀ a, w.HasValuationTableEntry ω S n (t a) β (fun x : τ × ι ↦ q x.2 x.1) (B a) (e a) := by
+  have hU : ∀ a, w.HasValuationTableEntry ω S n (t a) β (fun x ↦ q x.2 x.1) (B a) (e a) := by
     intro a X hX
     have h3 := ((h a (fun α ↦ X (α, a)) (uniform_prod_slice hX a)).extend_by_zero_right
       ⟨fun P hP ↦ ⟨hst a P hP, fun α m μ ↦ (hle a P α m μ).trans hS1⟩, by simp_all, hlog⟩
-      (fun (y : {x : τ × ι // x.2 ≠ a}) o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X y.1 o))).of_reindexing
-      (⟨fun P hP ↦ ⟨by simp_all, by rintro (α | y) m μ; exacts [(hle a P α m μ).trans hS1, by simp_all]⟩,
-        by rw [Fintype.card_congr (finProdSliceEquiv a)]; simp_all, hlog⟩ :
+      (fun y o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X y.1 o))).of_reindexing
+      (⟨fun P hP ↦ ⟨by simp_all, by rintro (α | y) m μ
+                                    exacts [(hle a P α m μ).trans hS1, by simp_all]⟩,
+        by rw [Fintype.card_congr (finProdSliceEquiv a)]
+           simp_all, hlog⟩ :
         HasBoundedPrimeDigitProfiles ω S n (fun P ↦ Sum.elim (s a P) (0 : {x : τ × ι // x.2 ≠ a} → ℕ → ℝ → ℝ≥0)))
       (finProdSliceEquiv a)
     have e1 : t a = fun P ↦ Sum.elim (s a P) (0 : {x : τ × ι // x.2 ≠ a} → ℕ → ℝ → ℝ≥0) ∘
@@ -242,7 +244,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.finiteProduct {w : ShuktaAnaly
       · simp [ht, finProdSliceEquiv, hx]
     have e2 : (fun x o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X x o)) =
         Sum.elim (fun (α : τ) o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X (α, a) o))
-          (fun (y : {x : τ × ι // x.2 ≠ a}) o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X y.1 o)) ∘
+          (fun y o ↦ liftModularBasisVector (w.binaryFormBasisPolynomial β) (X y.1 o)) ∘
           (finProdSliceEquiv a).symm := by
       rw [Equiv.eq_comp_symm]
       bound
@@ -314,7 +316,7 @@ theorem hasNearbyRationalFiltration_of_entry {sc : DigitApproximationScales} {β
     (S := N * (sc.G + 2)) (fun α _ ↦ ((J α).replication_bound _ (hUX α)).slopeMoment) (fun α _ ↦ (J α).approx _ (hUX α))
     (fun _ _ ↦ le_rfl) (by linarith) (by linarith) he0 (by linarith) (by positivity) rfl
     (RationalFiltrationBounds.degree_defect_div_error_cube_le_lambda hG he0 he1 hN1 hNG sc.weight_normalizer_ge_error_ratio (by linarith) hDG hI0 hI)
-  simp only [one_smul] at hBoxLiftAssembly hcomm
+  simp at hBoxLiftAssembly hcomm
   obtain ⟨P₀, hP₀⟩ := nonempty_of_sum_ne_zero (ne_zero_of_eq_one sc.ω.prime_weights_sum_one)
   have hz1 : 1 ≤ z := by
     have h7 : (7 : ℝ) ≤ (P₀ : ℕ) := by exact_mod_cast sc.ω.seven_le_supported_prime P₀ hP₀
@@ -394,7 +396,7 @@ theorem hasNearbyRationalFiltration_of_entry {sc : DigitApproximationScales} {β
                                                                 ring)
   refine ⟨y, hy, le_trans ?_ (add_error_le_sqrt_sq_add_quad (le_min hr (sqrt_nonneg _)) (min_le_left _ _) (min_le_right _ _) hN1 hz1 he0 he1 hNe he'0 hBasisEmbeddingOrPos)⟩
   have hk : dist y (w.boxDigitPatternLifts J X) ≤ η + 2 * (0 + 20 * N * sc.e + 4 * (sc.e / 64)) + _ := w.dist_le_of_most_reductions_close (⟨y, hy, by simp⟩ : w.HasNearbyRationalFiltration y (S ^ 3) B 0) hBoxLiftAssembly (by positivity)
-    (by linarith only [hR, le_mul_of_one_le_left (by linarith : 0 ≤ sc.G + 2) hN1, he1, he0, hG] : S ^ 3 + 2 * (sc.e / 64) ≤ 2 * (N * (sc.G + 2)) + 1)
+    (by linarith only [hR, le_mul_of_one_le_left (by linarith : 0 ≤ sc.G + 2) hN1, he1, hG] : S ^ 3 + 2 * (sc.e / 64) ≤ 2 * (N * (sc.G + 2)) + 1)
     (by linarith : 2 * (N * (sc.G + 2)) + 2 * (sc.e / 64) ≤ 2 * (N * (sc.G + 2)) + 1) (by positivity : 0 < sc.e ^ 2 / (512 * (2 * (N * (sc.G + 2)) + 1))) sc.ω hIn hSmall
     (by linarith)
   linarith [le_mul_of_one_le_left he0.le hN1]
@@ -467,7 +469,7 @@ theorem exists_snapped_grid_window_entry (L : Type) [Field L] [NumberField L] [I
     refine ⟨fun P _ ↦ ⟨fun p ↦ hSingleLevelProfile _, fun p i μ ↦ (hSingleLevelLeOne _ i μ).trans hS1⟩, ?_,
       IntervalProfileBounds.order_mul_log_prime_le_of_shift_data hS1 fun _ ↦ (hStrictThresholdCondition _ (hModQSpec (gridIndexEquiv.symm (a₀, a₀)))).2.2⟩
     rw [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul, ← sq]
-    exact hSplitALeS
+    omega
   have hσ := (ShuktaAnalyticData.HasValuationTableEntry.finiteProduct hR.weight_regularity hPairProfileAdmissible.2.1
     (s := fun _ _ α ↦ singleLevelDigitProfile fun μ ↦ (basePoint (2 ^ h) α (upperGridWindow g Lp m ℓ wd μ)).toNNReal)
     (q := fun a α ↦ q (gridIndexEquiv.symm (α, a)))
@@ -663,7 +665,7 @@ theorem hasValuationTableEntry_sliced_remainder {w : ShuktaAnalyticData L} {ω :
     (fun _ _ i μ ↦ by
       rw [coe_toNNReal _ (remainderBoxProfile_nonneg m k wd r μ i)]
       exact RemainderBoxDecomposition.remainderBoxProfile_le_totalCap hDimensionLeSixRadius hk hWidthPos hr0 μ i)
-    (by linarith [hreg.1.2.1, hS47.2])
+    (by linarith [hreg.1.2.1])
     (by linarith [mul_le_mul_of_nonneg_left hE (by positivity : (0 : ℝ) ≤ 2 ^ h),
       inv_le_one_of_one_le₀ (one_le_pow₀ (by linarith : (1 : ℝ) ≤ m) : (1 : ℝ) ≤ m ^ 30), (by positivity : (0 : ℝ) ≤ 1 / S)])
     hEntryAtEachLevel
@@ -796,8 +798,7 @@ theorem exists_sliced_remainder_tableEntry (L : Type) [Field L] [NumberField L] 
     (fun B hB ↦ block_cutoff_parameters_admissible hm hr hwd1 hℓ hlogm hℓm hℓc3 hB hsq (mesh 4 (by omega)) hS1 (by linarith)
       (hkc c (by omega)) ((pow_le_pow_right₀ h4 (by omega)).trans R.window_scale_pow_le_cutoff) R.window_top_pow_four_le_budget)
     (by simp only [hw]
-        linarith [hs2, mesh 3 (by omega), mul_le_mul_of_nonneg_right hℓm hm0.le,
-      mul_le_mul_of_nonneg_right (show (910 : ℝ) ≤ m by linarith) (sq_nonneg (m : ℝ))])
+        linarith [mesh 3 (by omega), mul_le_mul_of_nonneg_right hℓm hm0.le, mul_le_mul_of_nonneg_right (show (910 : ℝ) ≤ m by linarith) (sq_nonneg (m : ℝ))])
     (hT.trans (by linarith [R.weight_regularity.2.1, pow_pos hS0 50]))
   refine RemainderBoxDecomposition.hasValuationTableEntry_sliced_remainder hreg hm (by exact_mod_cast hk1) (by linarith) (by grind) rfl
     (hSD (Fin (2 ^ h))).1 hSDQ1 R.two_pow_channels_le (by linarith) (mesh 50 (by omega)) le_rfl
@@ -835,10 +836,10 @@ theorem exists_tableEntry_indicator_chain (L : Type) [Field L] [NumberField L] [
     | succ k ih => grind
   have hpn : ∀ d ≤ n, p d ≤ p n := fun d hd ↦ by
     have := key (n - d) d (by omega)
-    rwa [Nat.add_sub_cancel' hd] at this
+    simp_all
   have hp1 := fun d hd ↦ hp0.trans (by simpa using key d 0 (by omega))
   set s := (Finset.range n).filter (fun d ↦ p d < p (d + 1)) with hs
-  have hsr : s ⊆ Finset.range n := Finset.filter_subset _ _
+  have hsr : s ⊆ Finset.range n := by simp_all
   have hsn : s.card ≤ n := by grind
   set a : ℕ → Nat.Primes → Unit → ℕ → ℝ → ℝ≥0 := fun d _ _ ↦ initialIndicatorProfile (d + 1) (Set.Ioc (p d) (p (d + 1))) with ha
   have hpos : ∀ d ∈ Finset.range n, 0 ≤ p (d + 1) * T ^ c := fun d hd ↦ by
@@ -851,26 +852,24 @@ theorem exists_tableEntry_indicator_chain (L : Type) [Field L] [NumberField L] [
                                                        linarith,
       IntervalProfileBounds.order_mul_log_prime_le_of_shift_data (by linarith) hF.toRationalShuktaData⟩
     · have : (∑ d ∈ t, a d) P α = ∑ d ∈ t, initialIndicatorProfile (d + 1) (Set.Ioc (p d) (p (d + 1))) := by
-        simp [ha, Finset.sum_apply]
+        simp_all
       rw [this]
       exact Finset.sum_induction _ (IsBoundedDecreasingDigitProfile n) (fun _ _ ↦ IsBoundedDecreasingDigitProfile.add)
         (bounded_decreasing_digit_profile_zero n) fun d hd ↦ bounded_decreasing_step_profile (by
-          have := ht hd
-          simp at this
-          omega) measurableSet_Ioc
+          grind) measurableSet_Ioc
     · have h1 : (∑ d ∈ t, a d) P α m μ ≤ ∑ _d ∈ t, (1 : ℝ≥0) := by
-        simp only [Finset.sum_apply, ha]
+        simp only [Finset.sum_apply]
         exact Finset.sum_le_sum fun d _ ↦ initial_indicator_profile_le_one _ _ _ _
       have : (t.card : ℝ) ≤ n := by exact_mod_cast (Finset.card_le_card ht).trans (by simp)
       have h2 : ((∑ _d ∈ t, (1 : ℝ≥0) : ℝ≥0) : ℝ) = t.card := by simp
       linarith [NNReal.coe_le_coe.2 h1]
   have hss :=
     Finset.sum_le_sum_of_subset_of_nonneg hsr (fun d hd _ ↦ hpos d hd)
-  have hsum := ShuktaAnalyticData.HasValuationTableEntry.joinVal hreg s ((by exact_mod_cast hsn : (s.card : ℝ) ≤ n).trans hnS)
-    (fun d hd ↦ by simpa using hadm {d} (by simpa using hsr hd)) (hadm s hsr) hF (B := fun d ↦ p (d + 1) * T ^ c) (e := fun _ ↦ T⁻¹)
+  have hsum := ShuktaAnalyticData.HasValuationTableEntry.joinVal hreg s ((by simp_all : (s.card : ℝ) ≤ n).trans hnS)
+    (fun d hd ↦ by simpa using hadm {d} (by simp_all)) (hadm s hsr) hF (B := fun d ↦ p (d + 1) * T ^ c) (e := fun _ ↦ T⁻¹)
     (fun d hd ↦ (Finset.single_le_sum hpos (hsr hd)).trans hG) (hss.trans hG) (fun _ _ ↦ inv_le_one_of_one_le₀ (by linarith)) (by
     intro d hd
-    have hdn : d < n := by simpa using hsr hd
+    have hdn : d < n := by simp_all
     have hWp :=
       pow_le_pow_left₀ (by have := hp1 (d + 1) (by omega)
                            positivity) (mul_le_mul_of_nonneg_right (hpn (d + 1) (by omega)) hS0) c
@@ -962,14 +961,14 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
   obtain ⟨P0, hP0⟩ := Finset.nonempty_of_sum_ne_zero (ne_zero_of_eq_one ω.prime_weights_sum_one)
   have hYP : (Y : ℝ) ≤ (P0 : ℕ) := by exact_mod_cast (R.thin P0 hP0).1.le
   have hY1 : (1 : ℝ) ≤ Y := le_trans (one_le_pow₀ hA1) R.window_scale_pow_le_cutoff
-  have hm3 : (m : ℝ) ^ 3 ≤ (m : ℝ) ^ 40 := pow_le_pow_right₀ hm1 (by norm_num)
+  have hm3 : (m : ℝ) ^ 3 ≤ (m : ℝ) ^ 40 := by bound
   have hlq : log q ≤ (m : ℝ) ^ 3 :=
     hB.2.trans ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) hℓm 2) (by linarith)).trans_eq (by ring))
   have hF4 : 4 * S ^ 20 ≤ (4 * ((m : ℝ) ^ 2 * wd) * S) ^ (c + 31) := by
     have h4 : 4 * S ^ 20 ≤ (4 * S) ^ 20 := by rw [mul_pow]
                                               bound
     exact h4.trans ((pow_le_pow_left₀ (by linarith)
-      (by nlinarith [one_le_mul_of_one_le_of_one_le hm2 hwd1]) 20).trans (pow_le_pow_right₀ hA1 (by omega)))
+      (by bound) 20).trans (pow_le_pow_right₀ hA1 (by omega)))
   have hsp : ∑ d ∈ Finset.range (2 * m), p (d + 1) * ((m : ℝ) ^ 40) ^ c ≤ g.gridEndpoint Lp * (m : ℝ) ^ (40 * c + 2) := by
     calc _ ≤ ∑ _d ∈ Finset.range (2 * m), g.gridEndpoint Lp * (m : ℝ) ^ (40 * c) :=
           Finset.sum_le_sum fun d _ ↦ by rw [← pow_mul]
@@ -985,7 +984,7 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
   · exact hR.2.2.trans (hℓm.trans (le_self_pow₀ hm1 (by norm_num)))
   · nlinarith
   · rw [← pow_mul]
-    exact mesh _ (by omega)
+    grind
   · exact hR.2.1.mono w (inv_anti₀ (by positivity) (pow_le_pow_right₀ hS1 hc31))
   · have : log (2 * Y) ≤ 2 * m := by
       have := log_le_log (by linarith) (show (2 : ℝ) * Y ≤ 2 * (P0 : ℕ) by linarith)
@@ -995,9 +994,9 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
     nlinarith
   · push_cast
     nlinarith [mesh 2 (by omega)]
-  · exact hβ1.trans (hβp 0)
+  · grind
   · intro d _
-    have hpd : 0 < p d := by linarith [hβp d]
+    have hpd : 0 < p d := by grind
     exact (pow_le_pow_left₀ (div_nonneg (mul_nonneg (by linarith) (hp0 _)) hpd.le) (by
       rw [div_le_iff₀ hpd]
       have : p (d + 1) ≤ g.gridRatioPower Lp * p d :=
@@ -1073,15 +1072,15 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.min_one_add_three_entries {w :
   have hD := IntervalProfileBounds.order_mul_log_prime_le_of_shift_data (by linarith) fun (_ : Unit) ↦ ShuktaAnalyticData.ShiftData.toRationalShuktaData w hFieldAdmissible (Classical.arbitrary _)
   have hcard : (Fintype.card σ : ℝ) ≤ S := by linarith
   have hb₁ : HasBoundedPrimeDigitProfiles ω S n a₁ :=
-    ⟨fun P hP ↦ ⟨h1 P hP, fun α m μ ↦ by linarith [hle₁ P α m μ]⟩, hcard, hD⟩
+    ⟨fun P hP ↦ ⟨h1 P hP, fun α m μ ↦ by grind⟩, hcard, hD⟩
   have hb₂ : HasBoundedPrimeDigitProfiles ω S n a₂ :=
-    ⟨fun P hP ↦ ⟨h2 P hP, fun α m μ ↦ by linarith [hle₂ P α m μ]⟩, hcard, hD⟩
+    ⟨fun P hP ↦ ⟨h2 P hP, fun α m μ ↦ by grind⟩, hcard, hD⟩
   have hb₃ : HasBoundedPrimeDigitProfiles ω S n a₃ :=
-    ⟨fun P hP ↦ ⟨h3 P hP, fun α m μ ↦ by linarith [hle₃ P α m μ]⟩, hcard, hD⟩
+    ⟨fun P hP ↦ ⟨h3 P hP, fun α m μ ↦ by grind⟩, hcard, hD⟩
   have hb : HasBoundedPrimeDigitProfiles ω S n (a₁ + a₂ + a₃) :=
     ⟨fun P hP ↦ ⟨fun α ↦ ((h1 P hP α).add (h2 P hP α)).add (h3 P hP α), fun α m μ ↦ by
-      simp only [Pi.add_apply, NNReal.coe_add]
-      linarith [hle₁ P α m μ, hle₂ P α m μ, hle₃ P α m μ]⟩, hcard, hD⟩
+      simp 
+      grind⟩, hcard, hD⟩
   have hsum := joinVal (β := β) hreg Finset.univ (by simp
                                                      linarith) (a := ![a₁, a₂, a₃]) (fun i _ ↦ by fin_cases i <;> simpa)
     (by simpa [Fin.sum_univ_three] using hb) hFieldAdmissible (B := ![B₁, B₂, B₃]) (e := ![e₁, e₂, e₃])
@@ -1195,9 +1194,10 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
       (fun x _ _ d μ ↦ by exact_mod_cast truncatedLimitProfile_apply_le_one _ Lp d μ)
       (hScaleControls.shift_data_of_admissible_modulus hq hScaleControls.degree_mul_log_sq_le_scale _).1 (fun x ↦ H₂ w sc.ω β g Lp m h k Y q ℓ S G wd
       (stepBoxLimitData hT (gridIndexEquiv x).1 (gridIndexEquiv x).2 (gridIndexEquiv x).1.isLt) (hScaleControls.mono hκ₂ hk2)
-      (by rw [step_box_limit_data_height_eq hT]; exact initial_step_box_height_le_two_mul hT _ (gridIndexEquiv x).2.isLt) (admissible_shift_modulus_mono hBaseRegime hk2 hq)))).mono (by simp) (by simp)
+      (by rw [step_box_limit_data_height_eq hT]
+          exact initial_step_box_height_le_two_mul hT _ (gridIndexEquiv x).2.isLt) (admissible_shift_modulus_mono hBaseRegime hk2 hq)))).mono (by simp) (by simp)
     · nlinarith [mul_le_mul_of_nonneg_left hP (by positivity : (0 : ℝ) ≤ ((2 : ℝ) ^ h) ^ 2 * (m * wd)), mul_le_mul_of_nonneg_left hA (by positivity : (0 : ℝ) ≤ m * wd)]
-    · simp [Finset.card_univ, nsmul_eq_mul, hcard]
+    · simp [nsmul_eq_mul, hcard]
       nlinarith [mul_le_mul_of_nonneg_left hP (by positivity : (0 : ℝ) ≤ ((2 : ℝ) ^ h) ^ 2 * (m * wd))]
   have hlo : w.HasValuationTableEntry sc.ω S (2 * m) (fun _ (x : σ) ↦ singleLevelDigitProfile fun ν ↦
               (basePoint (2 ^ h) (2 ^ h - 1 - ((gridIndexEquiv x).1 : ℕ)) (lowerGridWindow g Lp m ℓ wd ν)).toNNReal) β (fun _ ↦ q)
@@ -1213,7 +1213,6 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
     have hP : ∀ n ≤ 2 * m, ∀ P ∈ sc.ω.S, (n : ℝ) * log P ≤ S := fun n hn P hP ↦ by
       have : (n : ℝ) ≤ 2 * m := by exact_mod_cast hn
       have := R.log_prime_le_log_bound P hP
-      have : 0 ≤ log P := log_nonneg (by exact_mod_cast P.2.one_lt.le)
       nlinarith [sq_nonneg (m : ℝ)]
     obtain ⟨hj₂, hE3⟩ := windowTopIndex_nonneg_and_exp_le (m := m) (wd := wd) (by linarith) hj (by linarith [R.eight_mul_stepCutoff_le_m_mul_wd])
     have h8 := R.eight_mul_m_mul_wd_le_sq
@@ -1227,11 +1226,11 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
       simpa using (le_self_pow₀ (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)) two_ne_zero).trans hAS
     refine (ValuationTableReindex.hasValuationTableEntry_reindex gridIndexEquiv.symm (q := fun _ ↦ q) (fun _ ↦ rfl)
       (admissibleProfileFamily_singleLevel (by omega) (fun _ ↦ hmeas _) (fun _ ↦ hle _) hS1 (by simpa [sq] using hAS) (hP _ le_rfl))
-      (fun P _ y ↦ by simp only [Equiv.apply_symm_apply])
+      (fun P _ y ↦ by simp)
       (HasValuationTableEntry.finiteProduct hScaleControls.weight_regularity (by simpa [sq] using hAS)
         (s := fun _ _ (α : Fin (2 ^ h)) ↦ singleLevelDigitProfile fun ν ↦ (basePoint (2 ^ h) (2 ^ h - 1 - (α : ℕ)) (lowerGridWindow g Lp m ℓ wd ν)).toNNReal)
         (q := fun _ _ ↦ q) (B := fun _ ↦ 2 ^ h * (5 * (m * (m * wd)) * (200 * ℓ) ^ κ)) (e := fun _ ↦ ((m : ℝ) ^ 30)⁻¹)
-        (fun _ ↦ (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by norm_num))).trans hG) (by simpa using hG)
+        (fun _ ↦ (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by norm_num))).trans hG) (by simpa)
         (fun _ ↦ inv_le_one_of_one_le₀ (one_le_pow₀ hm1))
         (fun _ _ _ _ ↦ isBoundedDecreasing_singleLevel (by omega) (hmeas _) (hle _))
         (fun _ _ _ _ _ ↦ singleLevelDigitProfile_coe_le_one (hle _) _ _)
@@ -1241,16 +1240,15 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
           fun X hX ↦ HasCubicRadiusDigitLift.raise_order_at_node (by omega)
             (admissibleProfileFamily_singleLevel le_rfl (fun _ ↦ hmeas _) (fun _ ↦ hle _) hS1 hc (hP 1 (by omega)))
             ((H₃ w sc.ω β g Lp m h k Y q ℓ S G wd 0 _ (hScaleControls.mono hTenLeWindowKappa hk3) (admissible_shift_modulus_mono R hk3
-              (admissible_shift_modulus_level_one R hq)) le_rfl hj₂ (hE3.trans (by linarith [mul_pos (by linarith : (0 : ℝ) < m) hWidthPos]))).mono' (mul_le_mul_of_nonneg_left (by
+              (admissible_shift_modulus_level_one R hq)) le_rfl hj₂ (hE3.trans (by bound))).mono' (mul_le_mul_of_nonneg_left (by
               show log q * (∫ μ, lowerGridWindow g Lp m ℓ wd μ) + _ ≤ _
               linarith [mul_le_mul hq.2 (integral_primeWindowRamp_le hm2 (by linarith) hWidthPos hj hE)
                   (integral_nonneg fun μ ↦ (primeWindowRamp_mem_Icc_zero_one hm2 (by linarith) μ).1) (by positivity),
                 mul_le_mul hE3 (pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ 200 * ℓ) hk3) (by positivity) (by positivity),
-                mul_le_mul_of_nonneg_left ((by nlinarith [sq_nonneg ℓ] : 2 * ℓ ^ 2 ≤ (200 * ℓ) ^ 2).trans
+                mul_le_mul_of_nonneg_left ((by nlinarith : 2 * ℓ ^ 2 ≤ (200 * ℓ) ^ 2).trans
                   (pow_le_pow_right₀ (by linarith) (le_trans (by norm_num) R.exponent_ge_ten))) (by positivity : (0 : ℝ) ≤ m * (m * wd)),
                 mul_le_mul_of_nonneg_right h8 (by positivity : (0 : ℝ) ≤ (200 * ℓ) ^ κ),
                 (by positivity : (0 : ℝ) ≤ m * wd * (200 * ℓ) ^ κ)]) (by positivity)) le_rfl X hX))).mono (by simp) (by simp)
-    have := α.2
     simp only [Fin.revPerm_apply, Fin.val_rev, show 2 ^ h - 1 - (2 ^ h - ((α : ℕ) + 1)) = α by omega]
   have hcard : (card σ : ℝ) = ((2 : ℝ) ^ h) ^ 2 := by
     rw [card_congr gridIndexEquiv, card_prod, card_fin]
@@ -1272,15 +1270,12 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
     (fun _ _ _ _ ↦ by exact_mod_cast linearSliceRamp_toNNReal_le_one _ _ _)
     (fun _ _ ↦ singleLevelDigitProfile_coe_le_one fun _ ↦ linearSliceRamp_toNNReal_le_one _ _ _)
     (fun _ _ _ _ ↦ by exact_mod_cast truncatedLimitProfile_apply_le_one _ _ _ _)
-    (by rw [hcard]; exact hSymmetryIdentity) (by positivity) (by positivity) (by positivity) he₁ he₁ (by rw [hcard]; exact hThirdErrorLeOne)
-    (by rw [hcard]; exact hErrorSumLeOne)
+    (by grind) (by positivity) (by positivity) (by positivity) he₁ he₁ (by grind)
+    (by grind)
   rw [hcard] at hCombinedTableEntry
   have hAdjustedTableEntry := hCombinedTableEntry.mono' hBudgetSlack le_rfl
   intro X hX
   rw [← hn] at hAdjustedTableEntry
-  have hN : 10 * (card σ : ℝ) ≤ sc.T := by
-    have := pow_le_pow_left₀ (by norm_num) hS 2
-    linarith [mul_le_mul_of_nonneg_right this (by linarith : (0 : ℝ) ≤ S), show S ^ 2 * S = S ^ 3 by ring]
   rw [hcard]
   refine HasNearbyRationalFiltration.mono w (w.hasNearbyRationalFiltration_of_entry (sc := sc) hAdjustedTableEntry J
     (fun P _ x ↦ by rw [hn]
@@ -1294,7 +1289,9 @@ theorem exists_rational_box_approx_of_hyps (L : Type) [Field L] [NumberField L] 
       rw [hn]
       push_cast
       exact mul_le_mul_of_nonneg_left (hBaseRegime.log_prime_le_log_bound P hP) (by positivity))
-    hτ (by linarith) (le_trans hCubicGrowthBound sc.scale_le_size_bound) hBoundSqLeLambda hBasisEmbeddingOrPos hN (le_trans (ShiftScaleData.field_constant_le_scale w hScaleControls.weight_regularity) (le_trans (le_self_pow₀ (by linarith) (by norm_num)) hCubicGrowthBound)) X hX) le_rfl le_rfl ?_
+    hτ (by linarith) (le_trans hCubicGrowthBound sc.scale_le_size_bound) hBoundSqLeLambda hBasisEmbeddingOrPos (by
+    have := pow_le_pow_left₀ (by norm_num) hS 2
+    linarith [mul_le_mul_of_nonneg_right this (by linarith : (0 : ℝ) ≤ S)]) (le_trans (ShiftScaleData.field_constant_le_scale w hScaleControls.weight_regularity) (le_trans (le_self_pow₀ (by linarith) (by norm_num)) hCubicGrowthBound)) X hX) le_rfl le_rfl ?_
   rw [sq_sqrt (by positivity), hcard]
   calc sqrt _ ≤ sqrt ((((m : ℝ) ^ 2)⁻¹) ^ 2 * ((2 : ℝ) ^ h) ^ 2) := by bound
     _ = ((m : ℝ) ^ 2)⁻¹ * sqrt (((2 : ℝ) ^ h) ^ 2) := by
@@ -1310,7 +1307,7 @@ private theorem sum_finProd_le {A : ℕ} {rr : ℕ → ℝ} (F : Fin A → ℕ �
   rw [sum_finProdFinEquiv_symm_eq (fun p ↦ rr p.1 * F p.1 p.2), sum_finProdFinEquiv_symm_eq (fun p ↦ rr p.1), sum_mul,
     sum_mul, e, ← sum_add_distrib]
   refine sum_le_sum fun α _ ↦ ?_
-  simp [← mul_sum, Fin.sum_univ_eq_sum_range (F α) A, sum_const, Fintype.card_fin, nsmul_eq_mul]
+  simp [← mul_sum, Fin.sum_univ_eq_sum_range (F α) A, nsmul_eq_mul]
   have := hr α α.isLt
   linarith [mul_le_mul_of_nonneg_left (h α) (by grind : (0 : ℝ) ≤ rr α), mul_le_mul_of_nonneg_left this.2 (cast_nonneg A),
     mul_le_mul_of_nonneg_left hC (cast_nonneg (α := ℝ) A)]
@@ -1322,7 +1319,7 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
   obtain ⟨kappaSingleLevel, hTenLeKappaSingle, hIntermediateSubspaceLe⟩ := exists_snapped_grid_window_entry L hP
   obtain ⟨kappaTiledBox, hTenLeKappaTiled, hGroupedBoxOrProfile⟩ := exists_rational_box_approx_of_hyps L hL hP hR
   set K := max kappaSingleLevel kappaTiledBox
-  have hκ : 10 ≤ K := le_trans hTenLeKappaSingle (le_max_left _ _)
+  have hκ : 10 ≤ K := by omega
   obtain ⟨c, c', hc, hScaleIntegralRegime⟩ := exists_scaled_regime_and_modulus_bounds K hκ
   have hDefectThresholdPos : 0 < (c' + 1) * K := by positivity
   have hCPrimeLeProdMax : c' ≤ (c' + 1) * K :=
@@ -1331,7 +1328,7 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
   intro w m ℓ sc sc₁ g Lp hSecondBasisCoordinateEq hℓ hn hn₁ hω₁ hT₁ he₁ hτ₁ hG₁ hTargetScaleBound hLocY1 hUpperYLeFourLo hAnalyticScaleHyps hFieldConstBound hLogYUpper hLogBoundLeMesh hLogScalePowLe hη
     vr j₀ wd M a hCoordinateRealization htop hT
   obtain ⟨hInitialScaleCond, -, hPrimeSplitBound, -⟩ := hAnalyticScaleHyps
-  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hDefectThresholdPos.trans_le hSecondBasisCoordinateEq
+  have hm1 : (1 : ℝ) ≤ m := by linarith
   have hProductNonneg := pow_le_pow_right₀ hm1 hCPrimeLeProdMax
   have hSummationOrLowerBound : (1 : ℝ) ≤ sc.T := le_trans (by norm_num) sc.hundred_le_scale
   have hWeakenedScaleCond := HasAccurateScaledWindow.mono hCPrimeLeProdMax hInitialScaleCond
@@ -1354,7 +1351,7 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
   have hSK : S ^ K ≤ sc.T ^ ((c' + 1) * K) := by
     calc S ^ K ≤ (S ^ 3) ^ K :=
           by bound
-      _ ≤ ((m : ℝ) ^ c') ^ K := pow_le_pow_left₀ (by positivity) hCubicGrowthBound _
+      _ ≤ ((m : ℝ) ^ c') ^ K := by bound
       _ ≤ (m : ℝ) ^ ((c' + 1) * K) := by
         rw [← pow_mul]
         bound
@@ -1368,7 +1365,7 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
   have hDimensionLeSixRadius := primePointComplexFourierKernel.ten_pow_six_le_cast_m
   have hComparisonInequality : 2 ≤ m := by nlinarith
   have hTransportedMembership := primePointComplexFourierKernel.widthParam_pos
-  have hCastMPos : (0 : ℝ) < m := lt_of_lt_of_le (by norm_num) hDimensionLeSixRadius
+  have hCastMPos : (0 : ℝ) < m := by linarith
   have hVarPos : 0 < (m : ℝ) ^ 2 * wd := by positivity
   have hStepMulWidthPos : 0 < (m : ℝ) * wd := by positivity
   have hj := PrimeWindowRegime.stepCutoff_pos g Lp
@@ -1377,7 +1374,6 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
   have hSmoothBumpKernelCond : IsTiledWindowKernel (1 / 20) (iteratedBumpReal (200 * ℓ) (1 / 20)) :=
     is_tiled_kernel_iter_trim_tent (by norm_num) (by norm_num) (by linarith)
   have hK : 2 * ((m : ℝ) ^ 2 * wd) ≤ g.β * exp (g.K * g.η) := by
-    have := primePointComplexFourierKernel.top_le
     linarith
   obtain ⟨iA, tileEnd, hE⟩ := exists_snapped_tiled_window_approx (A := 2 ^ h) (m := m) (j₀ := g.gridEndpoint Lp)
     (M := (m : ℝ) * wd) (a := (m : ℝ) ^ 2 * wd) hSmoothBumpKernelCond g Nat.one_le_two_pow hComparisonInequality hj primePointComplexFourierKernel.eight_mul_stepCutoff_le_m_mul_wd
@@ -1390,10 +1386,9 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
   refine ⟨A * A, fun x ↦ rr (finProdFinEquiv.symm x).1, fun x ↦ (stepBoxLimitData hJoinCompatibility (finProdFinEquiv.symm x).1 (finProdFinEquiv.symm x).2 (finProdFinEquiv.symm x).1.isLt), fun x ↦ iA (finProdFinEquiv.symm x).1, fun x ↦ tileEnd (finProdFinEquiv.symm x).1,
     fun x ↦ scaledDepthRatio m A wd (rr (finProdFinEquiv.symm x).1) (finProdFinEquiv.symm x).2, quarticTileWeight m,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hCombinedConstantDef]
-    positivity
+  · positivity
   · exact primePointComplexFourierKernel.two_pow_h_mul_self_le_S_cube.trans (hCubicGrowthBound.trans hProductNonneg)
-  · have hlm : 0 < log m := log_pos (by linarith)
+  · have hlm : 0 < log m := by bound
     exact (div_le_div_of_nonneg_left hCastMPos.le (by positivity) (primePointComplexFourierKernel.twoThousand_mul_log_m_le_ell_pow
       hSecondaryRatePos)).trans (div_log_le_quarticTileWeight_and_le hJoinCompatibility).1
   · exact (div_log_le_quarticTileWeight_and_le hJoinCompatibility).2
@@ -1428,12 +1423,12 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
     obtain ⟨h1, h2⟩ := scaled_depth_ratio_bounds hJoinCompatibility (finProdFinEquiv.symm x).1.isLt (finProdFinEquiv.symm x).2.isLt hμ'
     refine ⟨h1, h2.trans (min_le_min le_rfl ?_)⟩
     have hμp : 0 < μ := lt_of_lt_of_le hj hμ'
-    exact div_le_div_of_nonneg_right (le_mul_of_one_le_left hStepMulWidthPos.le (by exact_mod_cast (by omega : 1 ≤ c))) hμp.le
+    exact div_le_div_of_nonneg_right (le_mul_of_one_le_left hStepMulWidthPos.le (by bound)) hμp.le
   · exact fun x _ _ ↦ scaled_depth_ratio_almost_antitone hJoinCompatibility (finProdFinEquiv.symm x).1.isLt (finProdFinEquiv.symm x).2.isLt
   · exact fun x _ _ ↦ mul_scaled_depth_ratio_mono hJoinCompatibility (finProdFinEquiv.symm x).1.isLt (finProdFinEquiv.symm x).2.isLt
   · exact fun x _ ↦ scaled_depth_ratio_le_limit_profile hJoinCompatibility (finProdFinEquiv.symm x).1.isLt (finProdFinEquiv.symm x).2.isLt
   · intro μ hμ
-    have hμ' : 2 * g.gridEndpoint Lp ≤ μ := hμ
+    have hμ' := hμ
     constructor
     · have := sum_finProd_le (fun α a ↦ -scaledDepthRatio m A wd (rr α) a (rr α * μ)) (-quarticTileWeight m) (quarticSmoothingKernel (μ / wd)) hpc
         hJoinCompatibility.scale_factor_mem_Icc fun α ↦ by
@@ -1455,7 +1450,7 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
     have hTwoHundredEllPowLe := four_mul_twoHundred_ell_pow_le hTwoHundredLeEll (le_max_right kappaSingleLevel kappaTiledBox) hκ hc
     constructor
     · have hPa := hIntermediateSubspaceLe w sc.ω intervalAutomorphism g Lp m h k ⌊sc.lo⌋₊ ℓ S G wd sc₁ iA tileEnd finProdFinEquiv.symm
-        (fun x ↦ modulusByDepth (stepBoxLimitData hJoinCompatibility (finProdFinEquiv.symm x).1 (finProdFinEquiv.symm x).2 (finProdFinEquiv.symm x).1.isLt).n + 1) hSingleLevelRegime hE hω₁ hn₁ (hTargetScaleBound.trans hlo) (by rw [hLocY1]; exact hTargetFamilyCompatible)
+        (fun x ↦ modulusByDepth (stepBoxLimitData hJoinCompatibility (finProdFinEquiv.symm x).1 (finProdFinEquiv.symm x).2 (finProdFinEquiv.symm x).1.isLt).n + 1) hSingleLevelRegime hE hω₁ hn₁ (hTargetScaleBound.trans hlo) (by linarith)
         (by linarith) (by linarith) (by linarith)
         (fun x ↦ (hLevelOneModulusCond _ (by exact_mod_cast hmono _ _ (by positivity) (hgq x).1)
           ((log_le_log (by positivity) (by exact_mod_cast (hgq x).2.1)).trans hLogModulusUpper)).mono (le_max_left _ _) hBaseChangeRel)
@@ -1469,13 +1464,11 @@ theorem tiled_profile_package_of_hyps (hL : HasIntervalIndicatorEntries L) (hP :
       · intro x _
         beta_reduce
         rw [← hJoinCompatibility.top_eq _ (finProdFinEquiv.symm x).1.isLt]
-        push_cast
-        ring
+        grind
       · rw [Fintype.card_fin]
         linarith [mul_le_mul_of_nonneg_left hScaledEndpointOrLogPowLe (mul_nonneg (Nat.cast_nonneg (α := ℝ) (A * A)) hVarPos.le)]
-    · have hStrictThresholdCondition := (hTwoMModulusCond commonModulus hModulusLowerCPrime hLogModulusUpper).mono (le_max_right _ _) hBaseChangeRel
-      have hPb := hGroupedBoxOrProfile w sc.ω rankDropAutomorphism g Lp m h k ⌊sc.lo⌋₊ ℓ S G wd sc iA tileEnd rr hJoinCompatibility finProdFinEquiv.symm commonModulus hTiledBoxRegime hE
-        rfl hn hlo hTargetFamilyCompatible (hCubicGrowthBound.trans hT') hτ he hStrictThresholdCondition JB
+    · have hPb := hGroupedBoxOrProfile w sc.ω rankDropAutomorphism g Lp m h k ⌊sc.lo⌋₊ ℓ S G wd sc iA tileEnd rr hJoinCompatibility finProdFinEquiv.symm commonModulus hTiledBoxRegime hE
+        rfl hn hlo hTargetFamilyCompatible (hCubicGrowthBound.trans hT') hτ he ((hTwoMModulusCond commonModulus hModulusLowerCPrime hLogModulusUpper).mono (le_max_right _ _) hBaseChangeRel) JB
       intro X hX
       refine HasNearbyRationalFiltration.mono (w := w) (hPb X hX) (hCubicGrowthBound.trans hProductNonneg) ?_ le_rfl
       rw [Fintype.card_fin]

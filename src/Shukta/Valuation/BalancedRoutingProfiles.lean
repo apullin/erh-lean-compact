@@ -954,14 +954,14 @@ def StatusBounds (𝓛 : StatusSlotEmbedding) (x c : ℕ) : Prop :=
       c * card 𝓛.LayoutBucketPosition * (card 𝓛.SlotCodeCoordinate + (𝓛.T + 1) ^ 4) ≤ x ∧
       1 + ((𝓛.H + 1) * (card 𝓛.ClassStatusCoordinate * (129 * 𝓛.b + 5)) + (card 𝓛.LayoutBucketPosition * 𝓛.b + 𝓛.auxiliarySlotCount)) ≤ x
 
-open ValuationRoutingProfile HasProgrammedValuationFamily in
+open ValuationRoutingProfile HasProgrammedValuationFamily StatusSlotEmbedding in
 /-- A bounded parametrized circuit checks the status, class digit, and occupancy outputs for a good routing input. -/
 theorem circuit_routing_status_graph {𝓛 : StatusSlotEmbedding} {x c : ℕ} (hψ : 𝓛.HasInjectiveBucketRouting) (hn : 𝓛.HasBoundedRoutingCircuit c) (hb : 𝓛.H + 1 ≤ 2 ^ 𝓛.b) (h5 : 10 ^ 8 ≤ 𝓛.T)
     (bounds : StatusBounds 𝓛 x c) (hPositiveMargin : x ≤ 2 ^ 𝓛.T) :
     HasStatusGraphBudget 𝓛 x (10 * x * 𝓛.T ^ 4) (2 * x * 𝓛.T ^ 2) := by
   obtain ⟨Θ, hΘ, hProgrammedTranslationPresentation⟩ := hn 𝓛.SlotCodeCoordinate
   obtain ⟨s1, s2, hInstantiatedEstimate, hPairingComparisonFormula⟩ := bounds
-  have hl := localExpansion (I := CircuitRoutingFamily 𝓛 x) (T := 𝓛.T) (StatusSlotEmbedding.circuit_routing_status_assignment (ι := 𝓛.CheckerCoordinate)
+  have hl := localExpansion (I := CircuitRoutingFamily 𝓛 x) (T := 𝓛.T) (circuit_routing_status_assignment (ι := 𝓛.CheckerCoordinate)
     (y := fun z k ↦ z (inl (inl (inl k)))) (ok := fun z ↦ z (inl (inl (inr none))))
     (rw := fun z r ↦ z (inl (inl (inr (some r))))) (ar := fun z a ↦ z (inl (inr a)))
     (ad := fun z t ↦ z (inr t)) (fun _ ↦ quadraticEnergyBound _) (quadraticEnergyBound _) (fun _ ↦ quadraticEnergyBound _)
@@ -969,7 +969,7 @@ theorem circuit_routing_status_graph {𝓛 : StatusSlotEmbedding} {x c : ℕ} (h
   have hp := (ofSubspaceFamily (I := CircuitRoutingFamily 𝓛 x) hΘ).comp
     (fun (z : 𝓛.CheckerCoordinate → F) k ↦ 𝓛.routingCheckInput (fun r ↦ z (inl (inl (inr (some r))))) (fun a ↦ z (inl (inr a)))
       (fun t ↦ z (inr t)) k)
-    (StatusSlotEmbedding.literal_routing_check_coordinate (fun _ ↦ quadraticEnergyBound _) (fun _ ↦ quadraticEnergyBound _) (fun _ ↦ quadraticEnergyBound _))
+    (literal_routing_check_coordinate (fun _ ↦ quadraticEnergyBound _) (fun _ ↦ quadraticEnergyBound _) (fun _ ↦ quadraticEnergyBound _))
   have h4 := (((hl.mul hp).programmed_presentation_fix_extra_bits fun _ g ↦ g).joinVal).gradeScalarEndomorphism h5 (fun k : Fin 𝓛.k₀ ↦ (inl k : 𝓛.PermutationStatusData))
     (fun (P : CircuitRoutingFamily 𝓛 x) κ p ↦ unitStep (P.good fun g k ↦ κ (g, k)) * p.2.elim 1 ((P.routing_profile_of_endpoint_degree fun g k ↦ κ (g, k)).routingReadout p.1))
     (fun P ↦ P.fn) (by simpa using s1) hPositiveMargin
@@ -1078,9 +1078,6 @@ lemma read_cell_inputs_eq_stitched_slices (p : ValuationRoutingProfile 𝓛) (w 
   funext g i
   rcases i with (k | k | ⟨_ | _, k⟩) | ⟨_ | _, k⟩ <;> rfl
 
-end ConstraintProjectionCircuits
-
-namespace ConstraintProjectionCircuits
 variable {𝓛 : StatusSlotEmbedding} {x c s α sc statusAuxBudget : ℕ}
 
 def term (P : CircuitRoutingFamily 𝓛 x) (cellKernel : Fin (𝓛.H + 1) → (BinaryCube 𝓛.T → 𝓛.CompletedSubspaceFamily ⊕ Bool × 𝓛.ComplementPayloadIndex → F) → ValuationLaurentAlgebra)
@@ -1470,13 +1467,13 @@ lemma circuit_pow_two_min_decoded [Nonempty ι] {a : (ι → F) → Fin w → F}
   eta_reduce
   simp only [← funext_iff, sum_indicator_eq_right_apply, prod_prop_indicator]
 
-open Fin in
+open Fin Nat in
 lemma decode_drop_low_bits (z : Fin (T + w) → F) : binaryDigitsToNat (fun k ↦ z (natAdd T k)) = binaryDigitsToNat z / 2 ^ T := by
   have hl := binary_digits_to_nat_lt_two_pow fun i : Fin T ↦ z (castAdd w i)
   rw [binary_digits_to_nat_eq_sum] at hl
   rw [binary_digits_to_nat_eq_sum z, sum_univ_add, binary_digits_to_nat_eq_sum]
   simp_rw [val_natAdd, pow_add, ← mul_assoc, mul_right_comm _ (2 ^ T), ← sum_mul]
-  rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt (by simpa using hl), zero_add]
+  rw [add_mul_div_right _ _ (by positivity), div_eq_of_lt (by simpa using hl), zero_add]
 
 /-- A circuit realizes the capped power of two of an offset difference shifted by the local address and divided by the group size. -/
 lemma exists_circuit_capped_shifted_pow [Nonempty ι] {a : (ι → F) → Fin w → F} {ad : (ι → F) → Fin T → F} (ha : ∀ i, DependsOnSingleBit (a · i))

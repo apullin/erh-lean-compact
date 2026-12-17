@@ -50,7 +50,7 @@ private theorem inverse_power_decay {S : ℝ} (hS : 100 ≤ S) (a b c : ℕ)
   rw [pow_add]
   gcongr
 
-open Real Fintype in
+open Real Fintype TripleWindowEstimates in
 set_option maxHeartbeats 800000 in
 /-- Derives the field-specific width, size, and error estimates for the short-window triple construction. -/
 theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 ≤ S) (hc : w.fieldConstant ^ 10 ≤ S)
@@ -66,11 +66,11 @@ theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 
       3 * w.fieldConstant ^ 2 * w.fieldSamplingBoxWidth Y S ≤ w.idealNormRoot Y ∧ (2 * w.fieldConstant ^ 3 * w.fieldSamplingBoxWidth Y S) ^ card w.D < P ∧ 2 * w.fieldConstant * w.idealNormRoot Y ≤ (Y : ℝ) ^ 2 ∧
       (S ^ (300 * card w.D))⁻¹ ≤ S⁻¹ ^ 300) ∧
     (2 ≤ Y ∧ 2 ≤ N' ∧ S ^ 5 ≤ (Y : ℝ)) ∧
-    (P ^ n ≤ N' ∧ P ^ (n + 1) ≤ Y * N' ∧ 0 ≤ TripleWindowEstimates.originEvaluationDefectSum P n N' ∧ TripleWindowEstimates.originEvaluationDefectSum P n N' ≤ 1 / 8 ∧
-      TripleWindowEstimates.originEvaluationDefectSum P n N' ≤ S⁻¹ ^ 20 ∧ 0 ≤ w.fieldTripleMismatchBudget S P n Y N' ∧ w.fieldTripleMismatchBudget S P n Y N' ≤ S⁻¹ ^ 190 ∧
+    (P ^ n ≤ N' ∧ P ^ (n + 1) ≤ Y * N' ∧ 0 ≤ originEvaluationDefectSum P n N' ∧ originEvaluationDefectSum P n N' ≤ 1 / 8 ∧
+      originEvaluationDefectSum P n N' ≤ S⁻¹ ^ 20 ∧ 0 ≤ w.fieldTripleMismatchBudget S P n Y N' ∧ w.fieldTripleMismatchBudget S P n Y N' ≤ S⁻¹ ^ 190 ∧
       w.fieldTripleEntropyRadius S P n Y N' ≤ S⁻¹ ^ 70) ∧
-    (TripleWindowEstimates.tripleProjectionError S P n N' ≤ (S⁻¹ ^ 30) ^ 2 / 4 ∧
-      (S⁻¹ ^ 30) ^ 2 / 4 + 2 * w.fieldTripleEntropyRadius S P n Y N' + TripleWindowEstimates.reciprocalBlockError S k ≤ (S⁻¹ ^ 30) ^ 2 ∧
+    (tripleProjectionError S P n N' ≤ (S⁻¹ ^ 30) ^ 2 / 4 ∧
+      (S⁻¹ ^ 30) ^ 2 / 4 + 2 * w.fieldTripleEntropyRadius S P n Y N' + reciprocalBlockError S k ≤ (S⁻¹ ^ 30) ^ 2 ∧
       (S⁻¹ ^ 30) ^ 2 ≤ 1 ∧ S⁻¹ ^ 30 ≤ 1) ∧
     (0 ≤ w.gridTranslationError Y S ∧ w.gridTranslationError Y S ≤ S⁻¹ ^ 30) ∧
     (sqrt (10 ^ 6 * S ^ 4 * (S⁻¹ ^ 30 + w.gridTranslationError Y S + (k : ℝ)⁻¹ + t⁻¹ + (k : ℝ) ^ 3 / w.fieldSamplingBoxWidth Y S)) ≤
@@ -109,9 +109,9 @@ theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 
     hPrimeLeShortWindowEnd.trans (by gcongr)
   have hLog0 : 0 ≤ log ((Y : ℝ) * N') := by exact_mod_cast log_natCast_nonneg $ Y * N'
   have hLogq := (le_mul_of_one_le_left hLog0 hd1).trans hlq
-  obtain ⟨hBasic, -, ⟨hY2, hN2, -, hY5⟩, hDefects, hProj, -, -⟩ := TripleWindowEstimates.triple_window_numeric_bounds hS ht' hk' hY' hWindowBaseLtPrime hShort hq hLogq
+  obtain ⟨hBasic, -, ⟨hY2, hN2, -, hY5⟩, hDefects, hProj, -, -⟩ := triple_window_numeric_bounds hS ht' hk' hY' hWindowBaseLtPrime hShort hq hLogq
   have hu0 : 0 < u := by positivity
-  have hu1 : u ≤ 1 := inv_le_one_of_one_le₀ hS1
+  have hu1 := inv_le_one_of_one_le₀ hS1
   have cancel (a : ℕ) : S ^ a * u ^ a = 1 := by simp [u, hS0.ne']
   have key (a b c : ℕ) (h : b + a = c := by rfl) : S ^ a * u ^ c = u ^ b := by
     grind
@@ -138,12 +138,12 @@ theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 
       _ ≤ _ := (pow_le_pow_right₀ (by bound) (by omega)).trans hq
   have hYu : 1 ≤ (Y : ℝ) * u ^ 1000 := by rw [← cancel 1000]
                                           gcongr
-  have hDefect : TripleWindowEstimates.originEvaluationDefectSum P n N' ≤ u ^ 1000 := by
-    rw [TripleWindowEstimates.originEvaluationDefectSum, div_le_iff₀ hN0]
+  have hDefect : originEvaluationDefectSum P n N' ≤ u ^ 1000 := by
+    rw [originEvaluationDefectSum, div_le_iff₀ hN0]
     linear_combination u ^ 1000 * hpN + 2 * (P : ℝ) ^ n * hYu
   have hRatio : (P : ℝ) ^ (n + 1) / ((Y : ℝ) * N') ≤ u ^ 1000 := by
     refine le_trans ?_ hDefect
-    rw [TripleWindowEstimates.originEvaluationDefectSum, div_le_div_iff₀ (by positivity) hN0, pow_succ]
+    rw [originEvaluationDefectSum, div_le_div_iff₀ (by positivity) hN0, pow_succ]
     linear_combination ((P : ℝ) ^ n * N') * hP2
   have hLog : log ((Y : ℝ) * M) ≤ S / 2 := by
     have h := Shukta.TensorValuations.FiltrationTensorCounts.log_nat_cast_mono
@@ -171,7 +171,7 @@ theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 
   · rw [← le_sub_iff_add_le, sqrt_le_left (by linarith)]
     nlinarith only [hS, hLog, sq_nonneg (S - 2)]
   · linarith only [heta, small 70 3 73, pow_pos hu0 70]
-  · unfold TripleWindowEstimates.reciprocalBlockError
+  · unfold reciprocalBlockError
     nlinarith only [heta, hki, sq_nonneg S, key 2 298 300, small 60 1 73, small 60 1 298, pow_pos hu0 60]
   · rw [sqrt_le_left (by positivity)]
     nlinarith only [hzeta, hki, (invBound ht' ), hk3, small 30 1 300, small 30 1 800,
@@ -866,11 +866,11 @@ variable (N : Finset (OnePoint (ZMod p))) (ω : OnePoint (ZMod p) → ℝ≥0)
 
 
 
-open UniformWeightBounds Int in
+open UniformWeightBounds Int Nat in
 /-- With at least three nodes and total uniform weight at most two, the uniform limit score is bounded by node count divided by the prime. -/
 theorem uniform_limit_score_le_card_div_prime (hk : 3 ≤ N.card) {w : ℝ≥0} (hw : N.card * (w : ℝ) ≤ 2) :
     (uniformLimitScore N w : ℝ) ≤ N.card / p := by
-  have hp0 : (0 : ℝ) < p := Nat.cast_pos.2 (Fact.out : p.Prime).pos
+  have hp0 : (0 : ℝ) < p := cast_pos.2 (Fact.out : p.Prime).pos
   have h1p : (1 : ℝ) ≤ p := by aesop
   have hk' : (3 : ℝ) ≤ N.card := by simp_all
   refine uniform_limit_le_of_score_bound N w (c := 0) fun e f g hc ↦ ?_
@@ -887,7 +887,7 @@ theorem uniform_limit_score_le_card_div_prime (hk : 3 ≤ N.card) {w : ℝ≥0} 
   · have c2 := (cast_le (R := ℝ)).2 (score_frobenius_pow_le_weight_sum (fun _ ↦ realizeFiltration p w e) N r f0 g0)
     push_cast [Finset.sum_const, nsmul_eq_mul] at c2
     have : (1 : ℝ) ≤ polynomialPairNatDegree f0 g0 := by simp_all
-    linarith [mul_le_mul_of_nonneg_left (uniform_weight_le_prime_pow_mul p w e) (Nat.cast_nonneg (α := ℝ) N.card), mul_le_mul_of_nonneg_left hw hq.le,
+    linarith [mul_le_mul_of_nonneg_left (uniform_weight_le_prime_pow_mul p w e) (cast_nonneg (α := ℝ) N.card), mul_le_mul_of_nonneg_left hw hq.le,
       mul_le_mul_of_nonneg_left this hpr.le, pow_le_pow_right₀ h1p h]
   · have c1 := (cast_le (R := ℝ)).2 (score_frobenius_pow_le_card_sub_two (fun _ ↦ realizeFiltration p w e) N (r := r) hc0 hW)
     push_cast at c1
@@ -960,14 +960,14 @@ variable {p}
 theorem step_at_indexed_class_eq {ι : Type} {cls : SecondLabelType → OnePoint K} (indexedStep : SecondLabelType → DigitFiltration M) {y : ι → SecondLabelType}
     (hy : Function.Injective (cls ∘ y)) (i : ι) : stepAtIndexedClass cls indexedStep y (cls (y i)) = indexedStep (y i) := by unfold stepAtIndexedClass; split <;> grind [Function.Injective]
 
-open Classical Finset CompletedFamilyFiltration in
+open Classical Finset CompletedFamilyFiltration Function in
 theorem dist_indexed_kernel_erase_le {ι : Type} [Fintype ι] [DecidableEq ι] {cls : SecondLabelType → OnePoint K} (indexedStep : SecondLabelType → DigitFiltration M) {y : ι → SecondLabelType}
-    (hy : Function.Injective (cls ∘ y)) (i₀ : ι) :
+    (hy : Injective (cls ∘ y)) (i₀ : ι) :
     dist (indexedClassFourierKernel p cls indexedStep y) (indexedClassFourierKernel p cls indexedStep fun i : {i // i ≠ i₀} => y i) ≤ radialNorm (indexedStep (y i₀)) := by
   classical
   set y' : {i // i ≠ i₀} → SecondLabelType := fun i ↦ y i
   set N' := univ.image $ cls ∘ y'
-  have hnot : cls (y i₀) ∉ N' := by simp [N', y']; grind [Function.Injective]
+  have hnot : cls (y i₀) ∉ N' := by simp [N', y']; grind [Injective]
   have hN : univ.image (cls ∘ y) = insert (cls (y i₀)) N' := by
     ext v
     simp [N', y']
@@ -1012,13 +1012,13 @@ theorem expect_kernel_norm_sq_le_score [Nonempty SecondLabelType] (cls : SecondL
     set A' := cls '' {θ | IsValidClassTuple cls A (Function.update x j θ)}
     have hv : ∀ θ, IsValidClassTuple cls A (Function.update x j θ) ↔ cls θ ∈ A' := fun θ ↦ ⟨fun h ↦ ⟨θ, h, rfl⟩, fun ⟨θ', h, e⟩ ↦ by
       have c : ∀ i, cls (Function.update x j θ' i) = cls (Function.update x j θ i) := by grind
-      exact ⟨fun a b hab ↦ h.1 ((c a).trans (hab.trans (c b).symm)), fun i => c i ▸ h.2 i⟩⟩
-    refine (Finset.expect_le_expect fun θ _ => ?_).trans ((Finset.expect_add_distrib _ _ _).trans_le (add_le_add (hyp w ((norm_projective_support_eq_section_norm p _ _ OnePoint.infty).trans_le <| (norm_projective_conv_le_sum p _ _ _).trans <|
+      exact ⟨fun a b hab ↦ h.1 ((c a).trans (hab.trans (c b).symm)), fun i ↦ c i ▸ h.2 i⟩⟩
+    refine (Finset.expect_le_expect fun θ _ ↦ ?_).trans ((Finset.expect_add_distrib _ _ _).trans_le (add_le_add (hyp w ((norm_projective_support_eq_section_norm p _ _ OnePoint.infty).trans_le <| (norm_projective_conv_le_sum p _ _ _).trans <|
       (Finset.sum_le_card_nsmul _ _ ℓ fun v _ => by unfold stepAtIndexedClass
                                                     simp_all).trans <| by
         rw [nsmul_eq_mul]
         gcongr
-        exact_mod_cast Finset.card_image_le.trans ((Fintype.card_subtype_le _).trans_eq (Fintype.card_fin k))) A' fun _ ⟨θ, h, e⟩ => e ▸ by simpa using h.2 j) (Finset.expect_const Finset.univ_nonempty _).le))
+        exact_mod_cast Finset.card_image_le.trans ((Fintype.card_subtype_le _).trans_eq (Fintype.card_fin k))) A' fun _ ⟨θ, h, e⟩ ↦ e ▸ by simpa using h.2 j) (Finset.expect_const Finset.univ_nonempty _).le))
     by_cases h : IsValidClassTuple cls A (Function.update x j θ)
     · rw [if_pos h, if_pos ((hv θ).1 h)]
       simp [hT]
@@ -1698,10 +1698,11 @@ theorem theta_profile_eq_of_step_div {k : ℕ} {lam : ℝ} (hk : 0 < k) (hl : 0 
       AdjacentProfileAveraging.theta_iterate_eq_zero_of_shift_nonpos (by simp) he]
 
 
+open Real in
 private theorem log_nat_ceil_le {x : ℝ} (hx : 1 ≤ x) :
-    Real.log (⌈x⌉₊ : ℝ) ≤ Real.log 2 + Real.log x := by
-  rw [← Real.log_mul two_ne_zero (by positivity)]
-  exact Real.log_le_log (by positivity) (Nat.ceil_le_two_mul (by linarith))
+    log (⌈x⌉₊ : ℝ) ≤ log 2 + log x := by
+  rw [← log_mul two_ne_zero (by positivity)]
+  exact log_le_log (by positivity) (Nat.ceil_le_two_mul (by linarith))
 
 open Real in
 theorem log_enlarged_window_le {S z : ℝ} {Y q n : ℕ} (hS : 1 ≤ S) (hY : 1 ≤ Y) (hq : 1 ≤ q) (hn : 6 ≤ n)

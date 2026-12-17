@@ -82,10 +82,10 @@ variable {p : ℕ} [Fact p.Prime]
 
 
 
-open Real in
+open Real Set in
 theorem integral_logDigitMeasure_eq_Ico (g : ℝ → ℝ) :
-    ∫ μ, g μ ∂logDigitMeasure p = ∫ μ in Set.Ico (1 : ℝ) p, μ⁻¹ * g μ := by
-  have hm : logDigitMeasure p = (volume.restrict (Set.Ico (1 : ℝ) p)).withDensity
+    ∫ μ, g μ ∂logDigitMeasure p = ∫ μ in Ico (1 : ℝ) p, μ⁻¹ * g μ := by
+  have hm : logDigitMeasure p = (volume.restrict (Ico (1 : ℝ) p)).withDensity
       (fun μ ↦ ((toNNReal μ⁻¹ : ℝ≥0) : ENNReal)) := rfl
   rw [hm, integral_withDensity_eq_integral_smul (f := fun μ : ℝ ↦ toNNReal μ⁻¹)
     (measurable_real_toNNReal.comp measurable_inv)]
@@ -252,8 +252,6 @@ namespace TiledWindowSupport
 
 end TiledWindowSupport
 end ShuktaAnalysis
-end
-noncomputable section
 open scoped BigOperators
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas
@@ -281,9 +279,6 @@ end Line
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 noncomputable section
 namespace ShuktaAnalysis
 
@@ -312,11 +307,6 @@ variable {g : IsScaledIntegral} {L : ℕ} (t : EquivariantLimitData g L)
 end EquivariantLimitData
 
 
-end ShuktaAnalysis
-namespace ShuktaAnalysis
-
-
-
 open MeasureTheory
 open scoped NNReal BigOperators
 open ShuktaAnalysis.StepBoxUnion
@@ -339,9 +329,6 @@ end StepGadgetThresholdLemmas
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 open MeasureTheory
 open scoped NNReal BigOperators
 noncomputable section
@@ -372,9 +359,6 @@ end PrimeWindowRegime
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 noncomputable section
 namespace ShuktaAnalysis.TwoStageScaleEstimates
 open NNReal Real Finset PrimeWeightDistribution
@@ -395,9 +379,6 @@ open NNReal Real Finset PrimeWeightDistribution
 
 end ShuktaAnalysis.TwoStageScaleEstimates
 end
-end
-@[expose] public section
-
 open scoped NNReal BigOperators
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.MetricCone
@@ -413,8 +394,6 @@ namespace TwoStageScaleEstimates
 end TwoStageScaleEstimates
 end ShuktaAnalysis
 end
-end
-section
 @[expose] public section
 
 open scoped NNReal BigOperators
@@ -614,9 +593,6 @@ open Shukta Shukta.DigitFiltrations
 
 end ShuktaAnalysis
 end
-end
-@[expose] public section
-
 noncomputable section
 open scoped NNReal
 namespace ShuktaAnalysis
@@ -967,15 +943,15 @@ theorem assemble_eq_single_digit_of_tail_zero (ha : IsBoundedDecreasingDigitProf
   simp only [Function.comp, zmodBaseDigit, reducedSubspaceHom, pow_zero, Nat.div_one, val_natCast]
   rw [pow_one, natCast_mod]
 
-open Set ProjectorDecomposition in
+open Set ProjectorDecomposition WeightedDigitAssembly in
 private theorem full_level_unit_eq_partition (hE : IsLocallyUniform E) :
     S.G (openDigitIntervalIndicator p) n n E = kernelPartitionFiltration W E := by
 
   have h0 : cellGradeComplement D n E = 0 := by
     rw [DigitFiltrationSynthesis.cellGradeComplement, ← FiniteDigitModels.weighted_digit_filtration_zero D hE]
     refine DigitFiltrations.finset_box_fold_congr_on fun i hi ↦
-      D.congr (WeightedDigitAssembly.isDigitWeight_one.subtractProfiles is_supported_digit_weight_open_indicator.1.1)
-        WeightedDigitAssembly.isDigitWeight_zero (hE.comp (equal_fiber_sizes_base_digit (Finset.mem_range.1 hi))) ?_
+      D.congr (isDigitWeight_one.subtractProfiles is_supported_digit_weight_open_indicator.1.1)
+        isDigitWeight_zero (hE.comp (equal_fiber_sizes_base_digit (Finset.mem_range.1 hi))) ?_
     rw [D.digit_measure_eq_logDigitMeasure (by have := S.seven_le_prime; omega)]
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 log_measure_compl_interval, ae_not_mem_countable_log_measure (countable_singleton (1 : ℝ))] with μ hμ hμ'
     simp at hμ
@@ -1056,10 +1032,8 @@ theorem sum_overlap_length_right {u v : ℕ → ℝ≥0} (hu : Antitone u) (stat
   simp
 
 end ShuktaAnalysis.Cone.Order.IntervalOverlap
-end
 open MeasureTheory
 open scoped NNReal BigOperators
-noncomputable section
 namespace ShuktaAnalysis.Cone.Order
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space DigitFiltrations.FiniteDigitModels
 
@@ -1272,8 +1246,7 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {
 
 /-- Pointwise profile domination on the digit interval gives order domination of the assembled filtrations. -/
 theorem assemble_mono_of_digit_interval_le (ha : IsBoundedDecreasingDigitProfile n a) (hb : IsBoundedDecreasingDigitProfile n b) (h : ∀ i, ∀ μ ∈ openDigitInterval p, a i μ ≤ b i μ) :
-    Le (assemblePrimePowerDigitFiltration S n a) (assemblePrimePowerDigitFiltration S n b) := by
-  exact WeightedDigitAssembly.shear_compatible_one_iff_le.1 (by simpa using Order.graded_shift_of_profile_dominance S ha hb 0 (fun m μ hμ ↦ by simpa using h m μ hμ) 1)
+    Le (assemblePrimePowerDigitFiltration S n a) (assemblePrimePowerDigitFiltration S n b) := WeightedDigitAssembly.shear_compatible_one_iff_le.1 (by simpa using Order.graded_shift_of_profile_dominance S ha hb 0 (fun m μ hμ ↦ by simpa using h m μ hμ) 1)
 
 /-- A bound on the first digit weight gives an order bound by the corresponding multiple of the partition filtration. -/
 theorem assemble_le_smul_partition (ha : IsBoundedDecreasingDigitProfile n a) {ϱ : ℝ≥0} (h : ∀ μ ∈ openDigitInterval p, a 0 μ ≤ ϱ) :
@@ -1518,14 +1491,14 @@ theorem dist_digit_box_le_sqrt_entropy (hA : ∀ α, IsBoundedDecreasingDigitPro
     dist (assembleDigitBox S n A F₁) (assembleDigitBox S n A F₂) ≤ 4 * ϱ * √(H fun ω ↦ F₁ ω - F₂ ω) := by
   simpa using dist_bound_of_difference_entropy (digit_box_replication_family S hA).eqv (app_le_app_iff_of_order_reflecting.1 (digit_box_le_smul_partition S hA h)) h₁ h₂
 
-open Real Finset Fintype Filter in
+open Real Finset Fintype Filter Order in
 /-- An assembled digit box has radial norm bounded by the maximum digit weight times the square root of the total logarithmic residue size. -/
 theorem radial_norm_digit_box_le (hA : ∀ α, IsBoundedDecreasingDigitProfile n (A α)) {ϱ} (h : ∀ α, ∀ μ ∈ openDigitInterval p, A α 0 μ ≤ ϱ) (hF : IsLocallyUniform F) :
     radialNorm (assembleDigitBox S n A F) ≤ ϱ * √(card σ * n * log p) := by
   have hb : ∀ α i μ, (restrictToDigitInterval p (A α i) μ : ℝ) ≤ ϱ := fun α i μ ↦ by
-    rw [Order.restrict_digit_interval_apply]
+    rw [restrict_digit_interval_apply]
     split_ifs with hμ
-    exacts [mod_cast (Order.digit_profile_slice_antitone (hA α) μ (Nat.zero_le i)).trans (h α μ hμ), by simp]
+    exacts [mod_cast (digit_profile_slice_antitone (hA α) μ (Nat.zero_le i)).trans (h α μ hμ), by simp]
   refine (sq_le_sq₀ (radial_norm_nonneg _) (by positivity)).1 ?_
   rw [mul_pow, sq_sqrt (by positivity), ← cone_pairing_self, pairing_digit_box_eq_sum S hA hA hF]
   calc ∑ α, limitTowerPairing p n (A α) (A α) ≤ ∑ _α : σ, ∑ _i ∈ range n, ∫ _μ, (ϱ : ℝ) ^ 2 ∂logDigitMeasure p :=
@@ -1581,7 +1554,7 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {
 
 variable {σ : Type} [Fintype σ] [DecidableEq σ] {A : σ → ℕ → ℝ → ℝ≥0} {F : DigitSampleSpace → σ → ZMod (p ^ n)}
 
-open WeightedDigitAssembly Finset in
+open WeightedDigitAssembly Finset DigitCombination in
 /-- The assembled prime-power digit filtration is related to the standard digit assembly by the model comparison over the same partition. -/
 theorem assembled_filtration_dominated_by_model (ha : IsBoundedDecreasingDigitProfile n a) (hE : IsLocallyUniform E) :
     DigitFiltrations.IsReductionCompatible (truncationSumFiltration W n E) (assemblePrimePowerDigitFiltration S n a E) (weightedDigitFiltration D n (fun i ↦ restrictToDigitInterval p (a i)) E) := by
@@ -1590,7 +1563,7 @@ theorem assembled_filtration_dominated_by_model (ha : IsBoundedDecreasingDigitPr
     unfold low
     split_ifs
     exacts [(hγ m).1, .const 0]
-  obtain ⟨_, hUniformDigitBlock⟩ := DigitCombination.exists_block_of_uniform hE
+  obtain ⟨_, hUniformDigitBlock⟩ := exists_block_of_uniform hE
   obtain ⟨hPreservedCondition, -, -, hAllSublatticeElementsSplit, -⟩ := truncation_complement_properties (D := D) hE hUniformDigitBlock
   have hSmallBiasConeFlat := (S.small_bias_cone_is_flat hE).1
   have hModelCardOrDefinition := weighted_digit_filtration_set_flat (D := D) hE
@@ -1617,8 +1590,8 @@ theorem assembled_filtration_dominated_by_model (ha : IsBoundedDecreasingDigitPr
               exact IsReductionCompatible.reductionChain_refl _ _
     | succ k ih =>
       intro hk
-      rw [DigitCombination.finset_box_range_succ_last hSmallBiasConeFlat fun i hi ↦ partial_profile_diff_mem_cone S ha (by omega),
-        DigitCombination.finset_box_range_succ_last hModelCardOrDefinition fun i _ ↦ hStandardDiffMemModel i]
+      rw [finset_box_range_succ_last hSmallBiasConeFlat fun i hi ↦ partial_profile_diff_mem_cone S ha (by omega),
+        finset_box_range_succ_last hModelCardOrDefinition fun i _ ↦ hStandardDiffMemModel i]
       exact (pairing_le_of_ray_equiv hPreservedCondition (by
         rw [box_fold_eq_weighted_digit_sum (D := D) hE _ fun q i ↦ hUniformPointwiseBound q i]
         exact hAllSublatticeElementsSplit _ fun i ↦ by rw [Finset.sum_apply]; exact is_digit_weight_finset_sum fun q _ ↦ hUniformPointwiseBound q i)
@@ -1637,7 +1610,7 @@ theorem assembled_filtration_dominated_by_model (ha : IsBoundedDecreasingDigitPr
   rw [← hsum]
   bound
 
-open IsReductionCompatible Finset in
+open IsReductionCompatible Finset SingleDigitFiltrationSystem in
 theorem digit_box_even_moment_le_gaussian (hA : ∀ α, IsBoundedDecreasingDigitProfile n (A α)) (hF : IsLocallyUniform F) k :
     Integrable (fun t : ℝ ↦ t ^ (2 * k)) (assembleDigitBox S n A F).slopeMeasure ∧
       ∫ t, t ^ (2 * k) ∂(assembleDigitBox S n A F).slopeMeasure ≤
@@ -1661,11 +1634,11 @@ theorem digit_box_even_moment_le_gaussian (hA : ∀ α, IsBoundedDecreasingDigit
     hCone.specialFiberSingleDigitFiltration (hDecompositionEq α i) α i hi
   have hY : (finsetBoxFold univ fun α ↦ weightedDigitFiltration D n (fun i ↦ restrictToDigitInterval p (A α i)) fun ω ↦ F ω α) =
       D.digitBoxSum (fun q ↦ restrictToDigitInterval p (A q.1 q.2)) (fun q : σ × Fin n ↦ zmodBaseDigit p q.2 ∘ fun ω ↦ F ω q.1) := by
-    unfold SingleDigitFiltrationSystem.digitBoxSum
+    unfold digitBoxSum
     rw [← univ_product_univ, finset_box_product_flat hCone.flat _ _ fun q : σ × Fin n ↦ hb q.1 q.2 q.2.isLt]
     exact DigitCombination.finset_box_fold_congr_on fun α _ ↦ DigitCombination.finset_box_range_eq_fin_univ hCone.flat (hb α)
 
-  have hk := SingleDigitFiltrationSystem.digitBoxSum_has_gaussian_moment_bounds D (γ := fun q : σ × Fin n ↦ restrictToDigitInterval p (A q.1 q.2)) (fun q ↦ hDecompositionEq q.1 q.2)
+  have hk := digitBoxSum_has_gaussian_moment_bounds D (γ := fun q : σ × Fin n ↦ restrictToDigitInterval p (A q.1 q.2)) (fun q ↦ hDecompositionEq q.1 q.2)
       (E := fun q ↦ zmodBaseDigit p q.2 ∘ fun ω ↦ F ω q.1) (WeightedDigitAssembly.uniform_full_digit_tuple hF) hp k
   obtain ⟨hMeasureSliceBounds, hNormPreservation, -⟩ := hN.slopeMeasure
   rw [← hY, ← hMeasureSliceBounds, ← hNormPreservation] at hk
@@ -1824,7 +1797,7 @@ theorem cut_rank_paired_splice_le (ha : IsBoundedDecreasingDigitProfile n a) (hc
 
 namespace ShiftedProjectionEstimates
 
-open Nat in
+open Nat Finset in
 /-- A uniform digit variable extends to a sequence of independent uniform variables whose first term is the original variable. -/
 theorem exists_indep_uniform_sequence_start {Γ : Type} [Fintype Γ] [Nonempty Γ] {E : DigitSampleSpace → Γ} (hE : IsLocallyUniform E) :
     ∃ U, U 0 = E ∧ ShiftedDigitProjections.IsJointlyUniformDigitSequence U := by
@@ -1833,10 +1806,10 @@ theorem exists_indep_uniform_sequence_start {Γ : Type} [Fintype Γ] [Nonempty �
   let acc : ℕ → Finset RichIndex := fun k ↦ rec I₀ (fun _ A ↦ A ∪ J A) k
   let U : ℕ → DigitSampleSpace → Γ := fun k ↦ casesOn k E fun k ↦ F (acc k)
   let Js : ℕ → Finset RichIndex := fun k ↦ casesOn k I₀ fun k ↦ J (acc k)
-  have hsub k : Js k ⊆ acc k := by cases k; exacts [subset_rfl, Finset.subset_union_right]
+  have hsub k : Js k ⊆ acc k := by cases k; exacts [subset_rfl, subset_union_right]
   have hd k : DependsOn (U k) {x | x ∈ Js k} := by cases k; exacts [hI₀, hs _]
   have hu k : IsLocallyUniform (U k) := by cases k; exacts [hE, hunif _]
-  have hmono : Monotone acc := monotone_nat_of_le_succ fun k ↦ Finset.subset_union_left
+  have hmono : Monotone acc := monotone_nat_of_le_succ fun k ↦ subset_union_left
   have hlt := (pairwise_disjoint_on Js).2 fun i j (hij : i < j) ↦ by
     cases j
     · omega
@@ -1903,7 +1876,7 @@ theorem shifted_projection_eq_assemble_min (ha : IsBoundedDecreasingDigitProfile
   have hA : radialNorm (q E) ^ 2 - 0 * radialNorm (q E) ≤ conePairing (q E) (y ⊞₂ x) := norm_sq_sub_error_le_pairing (f := Prod.fst) hR (assemble_le_smul_partition S hb fun _ _ ↦ min_le_right _ _) hJ.1 hE (stabilizer_fixed_box h1 h2) fun B hB hi ↦ by
     obtain ⟨hB₁, hi₁⟩ := Indep.shearTransform hB hi fun z ↦ Equiv.addRight (-z.2)
     set B₁ : DigitSampleSpace → ZMod (p ^ n) := fun ω ↦ B ω + -E' ω with hB₁'
-    have e3 : q (fun ω ↦ B₁ ω + (E ω + E' ω)) ⊞₂ (y ⊞₂ x) = q B₁ ⊞₂ (y ⊞₂ x) := dist_le_zero.1 (e1 B₁ hB₁ hi₁)
+    have e3 := dist_le_zero.1 (e1 B₁ hB₁ hi₁)
     have hk : (fun ω ↦ B ω + E ω) = fun ω ↦ B₁ ω + (E ω + E' ω) := by
       funext ω
       simp only [hB₁']
@@ -2196,7 +2169,7 @@ theorem sum_pairing_le_complex_kernel_lift (z : OnePoint (ZMod p) → M.F) (u : 
   simpa only [filtration_objective_const, Finset.sum_map, ProjectiveDigit.invFun_prime_field_point_apply] using
     (prime_point_complex_kernel_properties N z).le (constantLift _ u) (by simp [HasFiniteFiltrationDegree, extended_degree_const_filtration])
 
-open CompletedFamilyFiltration in
+open CompletedFamilyFiltration Finset in
 /-- The squared norm of the complex kernel plus the total cross-pairing bounds the aggregate slope pairing with its perturbed input family from below. -/
 theorem complex_kernel_norm_sq_add_pairing_le (z r : OnePoint (ZMod p) → M.F) :
     radialNorm (primePointComplexFourierKernel N z) ^ 2 + ∑ v ∈ N, ∑ w ∈ N, conePairing (z w) (r v) ≤
@@ -2204,10 +2177,10 @@ theorem complex_kernel_norm_sq_add_pairing_le (z r : OnePoint (ZMod p) → M.F) 
         r (Function.invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v)) (primePointComplexFourierKernel N z) := by
   have e := (prime_point_complex_kernel_properties N z).eq
   unfold divisorDegree at e ⊢
-  simp only [Finset.sum_map, ProjectiveDigit.invFun_prime_field_point_apply] at e ⊢
-  have hs := Finset.sum_le_sum fun v (_ : v ∈ N) ↦ (add_le_add_right (sum_pairing_le_complex_kernel_lift N z (r v)) _).trans
+  simp only [sum_map, ProjectiveDigit.invFun_prime_field_point_apply] at e ⊢
+  have hs := sum_le_sum fun v (_ : v ∈ N) ↦ (add_le_add_right (sum_pairing_le_complex_kernel_lift N z (r v)) _).trans
     (slope_pairing_add_le_box _ (primePointEmbedding p v) (z v) _)
-  rw [Finset.sum_add_distrib] at hs
+  rw [sum_add_distrib] at hs
   linarith
 
 /-- The pairing of a real Fourier kernel with the kernel of perturbed inputs dominates its squared norm plus all input cross-pairings. -/
@@ -2229,7 +2202,7 @@ theorem sum_cross_pairing_le_complex_kernels (z z' : OnePoint (ZMod p) → M.F) 
   simpa [Finset.sum_map, ProjectiveDigit.invFun_prime_field_point_apply, cone_pairing_comm (z v)] using
     sum_pairing_le_projective_conv p (N.map (primePointEmbedding p)) (fun v ↦ z' (Function.invFun (primePointEmbedding p) v)) s (z v)
 
-open List in
+open List CompletedFamilyFiltration in
 /-- Evaluation commutes with a finite box sum when the evaluated points share a flat subcone and satisfy the cross-pairing bounds. -/
 theorem eval_finset_box_eq_box_eval {ι : Type} (t : Finset ι) (ξ : ι → FrobeniusFamilyFiltration p M) (s : OnePoint (PrimeFieldClosure p))
     (hFlatComparison : ∃ 𝒦 : Set M.F, IsFlatSubcone 𝒦 ∧ ∀ i ∈ t, (ξ i).evaluationFiber s ∈ 𝒦)
@@ -2242,14 +2215,14 @@ theorem eval_finset_box_eq_box_eval {ι : Type} (t : Finset ι) (ξ : ι → Fro
     (this _ t.nodup_toList fun _ ↦ Finset.mem_toList.1).1
   intro l
   induction l with
-  | nil => simpa [hC.zero] using CompletedFamilyFiltration.evaluation_fiber_smul_of_ne_zero (0 : FrobeniusFamilyFiltration p M) s 0
+  | nil => simpa [hC.zero] using evaluation_fiber_smul_of_ne_zero (0 : FrobeniusFamilyFiltration p M) s 0
   | cons a l ih =>
     intro hnd hl
     rw [nodup_cons] at hnd
     have ha := hl a (by simp)
     obtain ⟨e, m, q⟩ := ih hnd.2 fun i hi ↦ hl i (by simp [hi])
     simp only [map_cons, foldr_cons, mem_cons, not_or]
-    rw [CompletedFamilyFiltration.eval_box_of_inner_le _ _ _ ?_, e]
+    rw [eval_box_of_inner_le _ _ _ ?_, e]
     · exact ⟨rfl, hC.box _ (hK a ha) _ m, fun j hj hja ↦ (hC.add _ (hK a ha) _ m _ (hK j hj)).trans_le
         ((add_le_add (h j hj a ha hja.1) (q j hj hja.2)).trans (pairing_sum_le_pairing_box _ _ _))⟩
     rw [e]
@@ -2446,7 +2419,7 @@ theorem measurable_digit_kernel_energy (N : Finset (OnePoint (ZMod p))) {d c : O
   unfold digitKernelEnergy
   fun_prop
 
-open Finset in
+open Finset NNReal in
 /-- Uniform bounds on the line and plane profiles give a uniform almost-everywhere bound on the digit kernel energy of nearby profiles. -/
 theorem digit_kernel_energy_le_of_bounds {N : Finset (OnePoint (ZMod p))} {d c : OnePoint (ZMod p) → ℝ → ℝ≥0}
     (hd : ∀ v, IsDigitWeight p (d v)) (hc : ∀ v, IsDigitWeight p (c v)) : ∃ K, ∀ d' c' : OnePoint (ZMod p) → ℝ → ℝ≥0,
@@ -2458,18 +2431,18 @@ theorem digit_kernel_energy_le_of_bounds {N : Finset (OnePoint (ZMod p))} {d c :
     fun d' c' h ↦ ?_⟩
   filter_upwards [ae_mem_fundamental_interval B.measure_compl_digit_interval] with μ hμ
   have hD' : ∀ v ∈ N, (d' v μ : ℝ) ≤ ∑ v ∈ N, (D v : ℝ) + 1 := fun v hv ↦ by
-    linarith [le_abs_self ((d' v μ : ℝ) - d v μ), (h v μ hμ).1, NNReal.coe_le_coe.2 (hD v ⟨μ, hμ, rfl⟩),
-      single_le_sum (f := fun v ↦ (D v : ℝ)) (fun _ _ ↦ NNReal.coe_nonneg _) hv]
+    linarith [le_abs_self ((d' v μ : ℝ) - d v μ), (h v μ hμ).1, coe_le_coe.2 (hD v ⟨μ, hμ, rfl⟩),
+      single_le_sum (f := fun v ↦ (D v : ℝ)) (fun _ _ ↦ coe_nonneg _) hv]
   have hC' : ∀ v ∈ N, (c' v μ : ℝ) ≤ ∑ v ∈ N, (C v : ℝ) + 1 := fun v hv ↦ by
-    linarith [le_abs_self ((c' v μ : ℝ) - c v μ), (h v μ hμ).2, NNReal.coe_le_coe.2 (hC v ⟨μ, hμ, rfl⟩),
-      single_le_sum (f := fun v ↦ (C v : ℝ)) (fun _ _ ↦ NNReal.coe_nonneg _) hv]
+    linarith [le_abs_self ((c' v μ : ℝ) - c v μ), (h v μ hμ).2, coe_le_coe.2 (hC v ⟨μ, hμ, rfl⟩),
+      single_le_sum (f := fun v ↦ (C v : ℝ)) (fun _ _ ↦ coe_nonneg _) hv]
   unfold digitKernelEnergy
   rw [Real.norm_of_nonneg (by positivity)]
   gcongr
   · simpa [mul_add] using sum_le_sum fun v hv ↦ add_le_add (div_le_div_of_nonneg_right (hD' v hv) zero_le_two) (hC' v hv)
   · have h3 : μ.toNNReal * limitScore N (fun v ↦ d' v μ / μ.toNNReal) ≤ ∑ v ∈ N, d' v μ :=
       (mul_le_mul_of_nonneg_left (limit_score_le_sum_weights N _) zero_le).trans_eq (by rw [mul_sum]; exact sum_congr rfl fun v _ ↦ mul_div_cancel₀ _ (by simp; linarith [hμ.1]))
-    exact (NNReal.coe_le_coe.2 h3).trans (by push_cast; simpa [mul_add] using sum_le_sum hD')
+    exact (coe_le_coe.2 h3).trans (by push_cast; simpa [mul_add] using sum_le_sum hD')
 
 /-- The squared norm of the real kernel for an indicator weight splits into its explicit integrated energy and the squared norm of the orthogonal remainder. -/
 theorem real_kernel_norm_sq_indicator {γ : ℝ → ℝ≥0} (hγ : IsDigitWeight p γ) {I : Set ℝ} (hI : γ = I.indicator Real.toNNReal)
@@ -3093,16 +3066,16 @@ theorem integrable_on_fourier_score_sq_gap (ha : ∀ v, IsBoundedDecreasingDigit
   refine integrable_weighted_tail_of_eventually_le (by unfold scaledLimitDigitScore scaledDiagonalScore; fun_prop) (B ^ 2) fun μ hμ ↦ ?_
   exact abs_sub_le_of_nonneg_of_le (by positivity) (pow_le_pow_left₀ (by positivity) ((scaled_limit_score_le_weight_sum _ m μ).trans ((sum_profile_tsub_le_sum_upper m μ).trans (hB m μ))) 2) (by positivity) (pow_le_pow_left₀ (by positivity) ((scaled_diagonal_score_le_weight_sum _ m (digit_parameter_pos_of_mem hμ).le).trans ((sum_profile_tsub_le_sum_upper m μ).trans (hB m μ))) 2)
 
-open Set in
+open Set Real in
 /-- A pointwise squared difference bound gives a squared profile distance bound by multiplication with the digit count and total logarithmic measure. -/
 theorem profile_dist_sq_le_of_pointwise_bound {X X' : ℕ → ℝ → ℝ≥0} {k δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (h : ∀ m, ∀ μ ∈ openDigitInterval p, |(X' m μ : ℝ) - X m μ| ≤ k * (2 * δ)) :
     submoduleDimensionGap p n X' X ≤ n * (4 * k ^ 2 * δ * (logDigitMeasure p).real univ) := by
   unfold submoduleDimensionGap digitWeightDistSq
   refine (sum_le_sum fun m _ ↦ ?_).trans_eq (by rw [sum_const, card_range, nsmul_eq_mul])
-  refine (Real.le_norm_self _).trans ?_
+  refine (le_norm_self _).trans ?_
   refine norm_integral_le_of_norm_le_const (.of_forall fun μ ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  rw [norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
   by_cases hμ : μ ∈ openDigitInterval p
   · have h2 : |(X' m μ : ℝ) - X m μ| ^ 2 ≤ (k * (2 * δ)) ^ 2 := by gcongr; exact h m μ hμ
     simp [restrictToDigitInterval, indicator_of_mem hμ]

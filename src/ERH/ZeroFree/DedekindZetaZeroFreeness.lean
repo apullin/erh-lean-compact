@@ -265,7 +265,7 @@ theorem base_placed_pairing_le_witness_pairing (ζ : CompletedFamilyFiltration (
   haveI : Fact (p.1.P : ℕ).Prime := ⟨p.1.P.2⟩
   haveI : Nonempty C := ⟨v0⟩
   obtain ⟨hIdealNeBot, hSourceProbeNormSqBound, hJ1, hJ2, hScaledSourceSectionSlopeLower, hWitnessJointDualPairingLower⟩ := shift_scale_tendsto_atTop
-  have hHundredLeTime : 100 ≤ B := S.outer_scale_ge_hundred
+  have hHundredLeTime := S.outer_scale_ge_hundred
   have hTargetNonzero : 0 < B := by linarith
   have hStrictNondegeneracy := g.base_scale_pos
   have hOneLeScale := FrobeniusScaling.one_le_beta_of_pairing_data S
@@ -286,8 +286,8 @@ theorem base_placed_pairing_le_witness_pairing (ζ : CompletedFamilyFiltration (
   have hInfinityOutsideResidueSet : (OnePoint.infty : OnePoint (primeFieldAlgClosure p.1.P)) ∉ V := by
     simp [V, ResidueSlopeData.toRealCoordinates]
   have hcard : V.card = Fintype.card C := by simp [V, card_image_of_injective _ hinj]
-  have hq : 1 ≤ V.card := hcard ▸ Fintype.card_pos
-  have hInfinityScaleLeHalfResidueTotal : (HI : ℝ) ≤ V.card * tripleWindowVariable / 2 := hcard.symm ▸ hInfinityScaleLeHalfFiniteTotal
+  have hq := hcard ▸ Fintype.card_pos
+  have hInfinityScaleLeHalfResidueTotal := hcard.symm ▸ hInfinityScaleLeHalfFiniteTotal
   have hoff : ∀ v v', E.shearProfileData.τ • S.D.ul v ≠ (E.cur.cN v' : 𝓞 L) := by
     intro v v'
     have := E.off v v'
@@ -352,7 +352,6 @@ theorem base_placed_pairing_le_witness_pairing (ζ : CompletedFamilyFiltration (
     unfold placedSectionNormSq u
     linarith only [hm, h2, h3.trans (hz 3 (-145) (by decide))]
   rw [hMeshLeRadius, shiftPairingError, ← eB]
-  change (_ : ℝ) ≤ _
   simp only [add_assoc] at hnum ⊢
   exact add_le_add_right hnum _
 
@@ -364,7 +363,7 @@ theorem slope_bounds_of_equal_twists (hτ : S.E.shearProfileData.τ = S.D.shearP
   let D := S.D
   let E := S.E
   have hβ := g.base_scale_pos
-  have hT : 100 ≤ S.comparisonBase := S.outer_scale_ge_hundred
+  have hT := S.outer_scale_ge_hundred
   have hTargetNonzero : 0 < S.comparisonBase := by linarith
   have hrewrite (v : C) : E.toRealCoordinates v = D.toRealCoordinates v ∧ E.movedBoxCoordinate v = D.movedBoxCoordinate v := by
     simp [E, D, ResidueSlopeData.toRealCoordinates, ResidueSlopeData.movedBoxCoordinate,
@@ -398,13 +397,10 @@ theorem slope_bounds_of_equal_twists (hτ : S.E.shearProfileData.τ = S.D.shearP
     have h2 := ThirtiethPowerBounds.mul_add_one_decay_le_beta_zpow_neg140 hT (NNReal.coe_nonneg _) hDeltaMulLoLeBeta (radial_norm_nonneg _) S.norm_sq_base_section_le
     bound
   · have h1 := D.neg_side_mass_le_dual_block_pairing S.B S.hB
-    have hInfinityScaleNonneg := HI.2
-    have hpos : 0 < g.β * sc.T ^ 2 := by
-      linarith
+    have hpos : 0 < g.β * sc.T ^ 2 := by linarith
     have h2 : (HI : ℝ) * (D.o / (g.β * sc.T ^ 2)) ≤ D.o := by
-      calc (HI : ℝ) * (D.o / (g.β * sc.T ^ 2)) ≤ (g.β * sc.T ^ 2) * (D.o / (g.β * sc.T ^ 2)) :=
-            by bound
-        _ = D.o := by grind
+      rw [← mul_div_assoc, mul_comm, mul_div_assoc]
+      bound
     nlinarith
 
 open Real in
@@ -418,7 +414,7 @@ theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = 
   let E := S.E
   let B := S.comparisonBase
   have hBeta := g.base_scale_pos
-  have hT : 100 ≤ B := S.outer_scale_ge_hundred
+  have hT := S.outer_scale_ge_hundred
   have hTargetNonzero : 0 < B := by linarith
   have hlo := hBeta.le.trans E.half_scale_le_lower_endpoint
   let θ : ℝ≥0 := ⟨_, (exp_pos (-g.η)).le⟩
@@ -502,7 +498,6 @@ theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = 
     (radial_norm_nonneg _) S.norm_sq_target_sample_le (radial_norm_nonneg _) hOmega
   rw [radial_norm_smul] at hNormSqLePairing
   apply le_of_mul_le_mul_left _ (show 0 < (ε : ℝ) from hEps0)
-  change (ε : ℝ) * _ ≤ _
   unfold Φ
   simp only [Or, y, swapLoss, ResidueSlopeData.o, ResidueSlopeData.localProfileTolerance] at hNormSqLePairing hnum ⊢
   linarith! only [hNormSqLePairing, hnum]
@@ -650,7 +645,6 @@ theorem exists_coordinate_bound (hH : HasStepDigitPatternLifts L) :
 
   have hPositiveMultiplicity : 0 ≤ lo := by linarith
   have hEndpointUpperComparison : 2 ≤ lo := by linarith
-  have hTargetNonzero : 0 < comparisonBase := by linarith
   have hWeightNonnegative := zero_le_one.trans hQHeightPos
   have hShiftScaleLowerComparison : comparisonBase ^ 3 ≤ sc.T ^ 2 := by
     rw [K.T_eq, ← pow_mul]
@@ -665,7 +659,7 @@ theorem exists_coordinate_bound (hH : HasStepDigitPatternLifts L) :
   have hHI1 : 1 ≤ HI := by
     rw [← NNReal.coe_le_coe, NNReal.coe_one, hHI]
     bound
-  have hHI3 : (HI : ℝ) ≤ g.β * comparisonBase ^ 3 := hHI.trans_le hFrobHiLeBetaCube
+  have hHI3 := hHI.trans_le hFrobHiLeBetaCube
   have hHI2 := hHI3.trans (mul_le_mul_of_nonneg_left hShiftScaleLowerComparison hStrictNondegeneracy)
   rcases hW with ⟨hSourceStepWindowData, hLowerSlopeSeparation, hq, hUpperEndpointDef⟩ | ⟨hSourceStepWindowData, hFrobSlopeSeparation, hUpperEndpointDef, hq⟩
   on_goal 1 =>
@@ -687,9 +681,9 @@ theorem exists_coordinate_bound (hH : HasStepDigitPatternLifts L) :
     have htotal : (HI : ℝ) ≤ Fintype.card E.C * tripleWindowVariable / 2 := by
       rw [hHI, hLocalRealizationWitness, E.residue_index_card_eq_prime_pow]
       simpa [mul_comm hi (inverseFrobeniusExponent p)] using hq
-    have hEta : S.comparisonBase⁻¹ ≤ g.η := hT.symm ▸ hInvScaleLeEta
+    have hEta := hT.symm ▸ hInvScaleLeEta
   on_goal 1 =>
-    have hDTwistEq : S.D.shearProfileData.τ = 1 := hSD.symm ▸ E.hD.1
+    have hDTwistEq := hSD.symm ▸ E.hD.1
     have hQ : ∀ a : 𝓞 L, p.1.ι (S.E.shearProfileData.τ • a) ^ ((p.1.P : ℕ) ^ (liftedResidueDegree p - 1)) = p.1.ι a := by
       intro b
       rw [hSE, E.hE.1]
@@ -827,7 +821,6 @@ theorem inner_prod_mid_le_last_add (hH : HasStepDigitPatternLifts L) : ∃ local
   have hPrimeCastPos : (0 : ℝ) < liftedRationalPrime p := by exact_mod_cast p.1.P.2.pos
   have hQHeightPos := (ResidueParameterLog.log_residue_card_eq_log_parameter_add p).1
   have hunif := DigitProbabilityLemmas.locally_uniform_fst_of_pair U.lv.extended_samples_uniform_with_side
-  have hEps : sc.T ^ (-30 : ℤ) = (sc.T ^ 30)⁻¹ := by simp
   let K := U.ctx p hp
   let P : Ps := ⟨p, hp⟩
   let idx j (α : κ) : FrobeniusStageIndex κ Ps sc.n := frobeniusStageIndex P j α
@@ -1054,13 +1047,13 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
       NumberFieldLocalShuktaData.reduceFiltration_dist_eq _ _ k y
     rw [← pairing_smul_eq k, ← red, ← red, hPointwiseRewrite, hActionOnSelectedEvaluation]
   have hshift := CoordinatePatching.pairing_shift_eq_pairing_sub_shift K Λ X pos hSourcePositionsInjective hpos ω W hInputSideIndep
-  have hQuotientGapNat : ∀ α, coordinateModuli (pos α) / s * K.Γ ≤ 2 * coordinateModuli (rankProfile α) := fun α => by exact_mod_cast hQuotientGapReal α
-  have hT : sc.T = comparisonBase ^ 30 := K.T_eq
-  have hComparisonBaseGeHundred : (100 : ℝ) ≤ comparisonBase := K.outer_scale_ge_hundred
-  have hInvBetaLeTolerance : g.β⁻¹ ≤ sc.τ := K.scale_capacity_bound.1.1.2
-  have hScalePowLeBeta : sc.T ^ c ≤ g.β := K.scale_capacity_bound.1.2.2.2.1
+  have hQuotientGapNat := fun α => by exact_mod_cast hQuotientGapReal α
+  have hT := K.T_eq
+  have hComparisonBaseGeHundred := K.outer_scale_ge_hundred
+  have hInvBetaLeTolerance := K.scale_capacity_bound.1.1.2
+  have hScalePowLeBeta := K.scale_capacity_bound.1.2.2.2.1
   have hT1 := sc.hundred_le_scale
-  have hBeta : 1 ≤ g.β := (one_le_pow₀ (by linarith)).trans hScalePowLeBeta
+  have hBeta := (one_le_pow₀ (by linarith)).trans hScalePowLeBeta
   have hd : (card w.D : ℝ) ≤ comparisonBase := K.prime_pow_basis_card_le_scale.trans' (by
     exact_mod_cast (Nat.lt_pow_self p.1.P.2.two_le (n := card w.D)).le)
   have hGamma := K.cube_scale_le_rounding_parameter
@@ -1094,11 +1087,9 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
         have hd : (1 : ℝ) ≤ card w.D := by exact_mod_cast w.card_basis_index_pos
         nlinarith [Real.log_nonneg hq, Real.log_two_lt_d9, (hpos a1).2.2,
           show comparisonBase ^ 2 ≤ sc.T ^ 2 by rw [hT, ← pow_mul]; bound]
-  change conePairing A Q ≤ _
   rw [hconj, hshift, cone_pairing_comm _ A]
   have hab := (abs_pairing_sub_le_norm_mul_dist A C D).trans
     (mul_le_mul_of_nonneg_left (dist_comm D C ▸ hchain) (radial_norm_nonneg A))
-  change conePairing A C ≤ conePairing A D + _ * radialNorm A
   nlinarith only [le_abs_self (conePairing A C - conePairing A D), hab]
 
 open DigitProbabilityLemmas in
@@ -1107,7 +1098,7 @@ theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximati
     sc.T * √(2 * E + T₂ ^ (-10 : ℤ)) + T₂ ^ (-10 : ℤ) + k * T₂ ^ (-4 : ℤ) ≤ sc.T ^ (-10 : ℤ) := by
   subst hE h2
   set T := sc.T
-  have hT : 100 ≤ T := sc.hundred_le_scale
+  have hT := sc.hundred_le_scale
   have ht : 0 < T := by linarith
   have hN : N ≤ T ^ 3 := by nlinarith [pow_nonneg ht.le 3]
   have z (a b : ℤ) (h : a < b) := ThirtiethPowerBounds.zpow_le_div_hundred_of_succ_le hT (show a + 1 ≤ b by omega)
@@ -1145,7 +1136,7 @@ theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximati
 theorem LevelWeightEstimates.defect_le_of_distance_drop (sc : DigitApproximationScales) {β m C N : ℝ} (hβ : sc.T ^ 10 ≤ β) (hm : m ≤ β * sc.T) (hC : C ≤ N) (h0 : 0 ≤ N) (h2 : N ^ 2 ≤ sc.T ^ 6) :
     m * sc.T ^ (-10 : ℤ) + 2 * C ≤ β / (4 * sc.T) := by
   set T := sc.T
-  have hT : 100 ≤ T := sc.hundred_le_scale
+  have hT := sc.hundred_le_scale
   have hT0 : (0 : ℝ) ≤ T := by linarith
   have h3 : N ≤ T ^ 3 := by nlinarith [pow_nonneg hT0 3]
   have h4 : 16 * T ^ 4 ≤ T ^ 10 := by nlinarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 100) hT 6, pow_nonneg hT0 4]
@@ -1217,7 +1208,7 @@ theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ loc
   have hs : liftedRationalPrime p ∣ s0 := dvd_pow (ceiling_prime_power_bounds hP hx).2.2 (by omega)
   have hOmega : s0 ∣ ω := dvd_mul_right _ _
   haveI : NeZero ω := ⟨(mul_pos (pow_pos hr _) hr).ne'⟩
-  have hInputFallbackIndep : IsLocallyUniform (fun o γ => E γ o) := DigitProbabilityLemmas.locally_uniform_fst_of_pair U.lv.extended_samples_uniform_with_side
+  have hInputFallbackIndep := DigitProbabilityLemmas.locally_uniform_fst_of_pair U.lv.extended_samples_uniform_with_side
   obtain ⟨W₀, hE, hI⟩ := exists_uniform_indep_of_local (κ → modularBasisCoordinates w.D ω) hInputFallbackIndep.1
   let W α o := W₀ o α
   have hW := locally_uniform_pair_iff.2 ⟨hInputFallbackIndep, hE, hI.symm⟩
@@ -1228,7 +1219,7 @@ theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ loc
   let M α := N (pos α)
   let Apos α := E (pos α)
   let hm := K.projective_family_moduli_of_admissible hpos
-  have hStageModulusAdmissible : ∀ α, K.IsStrongFrobeniusModulus (M α) := fun α => by
+  have hStageModulusAdmissible := fun α => by
     change K.IsStrongFrobeniusModulus (N (frobeniusStageIndex P sc.n α))
     rw [frobeniusStageIndex, if_neg (by omega : sc.n ≠ 0)]
     exact hPrimeSlotBoundForLargeC c (by omega) w sc g σ κ iA tileEnd S q J Θ X V Ps s hyp U p hp α _
@@ -1242,7 +1233,7 @@ theorem prime_fiber_nonid_main_bound (hH : HasStepDigitPatternLifts L) : ∃ loc
   let t α := s' α / m
   have hm0 : 0 < m := toNNReal_pos.2 (by positivity)
   have hm' : (m : ℝ) = g.β * sc.T := coe_toNNReal _ (by positivity)
-  have ht (α : κ) : t α ≤ 1 := (div_le_one₀ hm0).2 (toNNReal_le_toNNReal (hyp.weights α p).2)
+  have ht (α) := (div_le_one₀ hm0).2 (toNNReal_le_toNNReal (hyp.weights α p).2)
   have hst : s' = m • t := by
     funext α
     exact (mul_div_cancel₀ _ hm0.ne').symm
@@ -1348,7 +1339,7 @@ theorem prime_fiber_bound_of_level_system (hH : HasStepDigitPatternLifts L) : �
   have hFirstDerivedBound := hPrimeComparisonForLargeC c (by omega) w sc g σ κ iA tileEnd S q J Θ X V Ps s hyp hσ U p hp
   set T := sc.T
   set b := g.β
-  have hT : 100 ≤ T := sc.hundred_le_scale
+  have hT := sc.hundred_le_scale
   have hBetaGeScalePowThirtyNine : T ^ 39 ≤ b := (pow_le_pow_right₀ (by linarith) (by omega)).trans hyp.scale_capacity_bound.1.2.2.2.1
   have hStrictNondegeneracy := g.base_scale_pos.le
   have hP0 : (0 : ℝ) < ((p.1.P : ℕ) : ℝ) := by exact_mod_cast (p.1.P).2.pos

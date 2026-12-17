@@ -16,7 +16,7 @@ section
 open scoped NNReal BigOperators
 open Shukta.DigitFiltrations
 
-open Real Fintype in
+open Real Fintype ShuktaAnalyticData in
 /-- Two-stage scale refinement, modulus splitting, and shifted step-box projective lifts for local place transfer. -/
 structure StepTruncationTransferData (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral) (indexedStep : L ≃ₐ[ℚ] L) {σ : Type} [Fintype σ]
     [DecidableEq σ] (S : σ → StepBoxUnion g) (hi : σ → ℝ) (q : σ → ℕ) [∀ α, NeZero (q α)]
@@ -48,9 +48,9 @@ structure StepTruncationTransferData (w : ShuktaAnalyticData L) (sc : DigitAppro
   sum_log_moduli_le_cubedT : ∑ α, ((card w.D : ℝ) * log (intermModulus α) +
     (card w.D : ℝ) * log ((D α * h ^ 2 : ℕ) : ℝ)) ≤ sc'.T
   four_card_mul_Y_pow_le_tau : ∀ α, 4 * (card w.D : ℝ) * sc'.Y ^ sc'.n ≤ sc'.τ * ((D α * h ^ 2 : ℕ) : ℝ)
-  unshiftedLiftPair : ∀ α, @ShuktaAnalyticData.HasApproximateProjectivePair L _ _ _ w refinedScale indexedStep (intermModulus α) (neZero_intermModulus α)
+  unshiftedLiftPair : ∀ α, @HasApproximateProjectivePair L _ _ _ w refinedScale indexedStep (intermModulus α) (neZero_intermModulus α)
     (shiftedStepBoxProfile g (S α) (hi α) (s α) ((p.1.P : ℕ)) (s α) 0)
-  shiftedLiftPair : ∀ α, @ShuktaAnalyticData.HasApproximateProjectivePair L _ _ _ w refinedScale indexedStep (D α * h ^ 2) (neZero_coarse_mul_h_sq α)
+  shiftedLiftPair : ∀ α, @HasApproximateProjectivePair L _ _ _ w refinedScale indexedStep (D α * h ^ 2) (neZero_coarse_mul_h_sq α)
     (shiftedStepBoxProfile g (S α) (hi α) (s α) ((p.1.P : ℕ)) (s α) 1)
   combined_shifted_lifts_approx : ∀ (U' : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (intermModulus α)) (Y' : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (D α * h ^ 2)),
     (∀ α, @IsLocallyUniform _ (@Pi.instFintype _ _ _ _ fun _ ↦ @ZMod.fintype _ (neZero_intermModulus α)) (U' α)) →
@@ -442,7 +442,7 @@ theorem isFiniteSupportImage_spliceConfig {h : NumberFieldLocalShuktaData L} (s 
     DigitReplication.realization_joinVal_eq_box _ _ _ hx hd, funext he]
   exact inv_smul_eq_iff.mpr ((splice_regular_and_order_bounds (h := h) s).1 g E hE).symm
 
-open Finset DigitProbabilityLemmas in
+open Finset DigitProbabilityLemmas Prod in
 private theorem spliceConfig_box_smul_partition_eq {h : NumberFieldLocalShuktaData L} {s : σ → ℝ≥0} {s₀}
     (hs : ∀ α, s α ≤ s₀) {V E' : DigitSampleSpace → (∀ α, G α)} (hV : IsLocallyUniform (commonRefinement V E')) :
     spliceConfig h.W (fun α ω ↦ V ω α) s ⊞₂ s₀ • kernelPartitionFiltration h.W E' =
@@ -455,8 +455,8 @@ private theorem spliceConfig_box_smul_partition_eq {h : NumberFieldLocalShuktaDa
     rw [← spliceConfig_one_eq_partitionFiltration h.W hi hi.1, spliceConfig, smul_box_fold_finset]
     simp)]
   refine (box_pair_exchange_identity (h := h) hu.2
-    (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg Prod.fst h) $ s α)
-    (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg Prod.snd h) s₀)).1.trans
+    (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg fst h) $ s α)
+    (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg snd h) s₀)).1.trans
     (congrArg (finsetBoxFold univ) (funext fun α ↦ ?_))
   haveI := h.extended_filtered_system_is_dense
   have hi := (locally_uniform_pair_iff.1 $ hu.1 α).2.2
@@ -748,7 +748,7 @@ theorem select_shifted_coordinate_eq_off_insert (w : ShuktaAnalyticData L) (sc :
   simp at hb
   exact (congrArg (dist $ w.reducedSubspaceHom P x) hb).le.trans (hQ _ ⟨by convert hu', fun α τ' ↦ by simpa [e'] using hm (e.symm α) τ'⟩)
 
-open Nat Fintype in
+open Nat Fintype DigitProbabilityLemmas in
 theorem loc_sheared_basis_lift (w : ShuktaAnalyticData L) (indexedStep : L ≃ₐ[ℚ] L) {intermModulus modQ2 : ℕ} [NeZero intermModulus] [NeZero modQ2]
     {X : DigitSampleSpace → modularBasisCoordinates w.D intermModulus} {Y : DigitSampleSpace → modularBasisCoordinates w.D modQ2} (h : IsLocallyUniform (commonRefinement X Y)) (π : 𝓞 L) {τ : ℝ}
     (h4 : 4 * (card w.D : ℝ) * w.fieldConstant ^ 3 * house (π : L) * modQ2 ≤ τ * intermModulus) :
@@ -761,7 +761,7 @@ theorem loc_sheared_basis_lift (w : ShuktaAnalyticData L) (indexedStep : L ≃�
   have hc0 : 0 ≤ w.fieldConstant ^ 3 * house (π : L) :=
     mul_nonneg (pow_nonneg (zero_le_one.trans hb.one_le) 3) $ house_nonneg _
   have hw := prob_lift_translate_ne_add_le B hX
-    (hXY.mono (DigitProbabilityLemmas.determined_by_refl X) $ DigitProbabilityLemmas.determined_by_of_comp Y fun y ↦ -(π * liftModularBasisVector B y))
+    (hXY.mono (determined_by_refl X) $ determined_by_of_comp Y fun y ↦ -(π * liftModularBasisVector B y))
     fun o ↦ le_floor (show (basisCoeffMaxAbs B (t o) : ℝ) ≤ w.fieldConstant ^ 3 * house (π : L) * modQ2 by
       rw [show basisCoeffMaxAbs B (t o) = basisCoeffMaxAbs B (π * w.liftBasisVariable indexedStep Y o) by simp [t, basisCoeffMaxAbs]]
       exact (hb.basis_max_coeff_mul_le π _).trans $ mul_le_mul_of_nonneg_left (by exact_mod_cast (basis_max_coeff_lift_lt_modulus B $ Y o).le) hc0)
@@ -850,7 +850,7 @@ theorem shifted_box_bound_of_scale_transfer (L : Type) [Field L] [NumberField L]
   have hs i : s i = 0 ∨ g.β / sc.T ≤ s i ∧ s i ≤ g.β * sc.T :=
     (hs i).imp_right fun h ↦ ⟨(div_le_div_of_nonneg_left hβ.le (by linarith) h3).trans h.1,
       h.2.trans $ mul_le_mul_of_nonneg_left h3 hβ.le⟩
-  have hf : ∀ i k, (S i).f k ≤ sc.n := hn ▸ hf
+  have hf := hn ▸ hf
   have scaleOne := h1.trans h3
   have scalePos := one_pos.trans_le scaleOne
   have widthPos : 0 < g.β * sc.T := mul_pos hβ scalePos
@@ -1092,7 +1092,7 @@ private theorem ShuktaAnalyticData.rational_box_comparison_of_prime_bounds {q in
           dist_triangle4 v (w.reducedSubspaceHom P wz) (r ⊞₂ w.reducedSubspaceHom P noisePartitionApprox) $ e ⊞₂ K, dist_triangle v (e ⊞₂ K) c]
       have hun := (w.reduced_subspace_hom_mean_norm hSp x).2
       have hvn := (w.reduced_subspace_hom_mean_norm hSp z).2
-      have hd : radialNorm d ≤ radialNorm x + sc.e :=
+      have hd :=
         ((dist_triangle_left d 0 _).trans $ add_le_add hu hun.le).trans_eq $ add_comm _ _
       rw [dist_sq_eq_norm_sq_sub_pairing, hun, hvn]
       have a1 := cone_pairing_sub_le_norm_mul_dist d u v
