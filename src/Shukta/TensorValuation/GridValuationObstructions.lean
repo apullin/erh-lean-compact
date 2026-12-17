@@ -2380,9 +2380,7 @@ theorem label_count_lt_length_succ (c : A → L) (a : Fin n → A) (l : L) : com
 theorem sum_labels_eq_weighted_count [Fintype L] (c : A → L) (a : Fin n → A) (f : L → ℝ) :
     ∑ i, f (c (a i)) = ∑ l, f l * comparisonMap c a l := by
   classical
-  rw [← sum_fiberwise univ (fun i ↦ c (a i))]
-  refine sum_congr rfl fun l _ ↦ ?_
-  rw [sum_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2], sum_const, nsmul_eq_mul, mul_comm, comparisonMap]
+  simpa [comparisonMap, mul_comm] using (sum_fiberwise' univ (fun i ↦ c (a i)) f).symm
 
 theorem label_counts_eq_of_symbol_counts_eq (c : A → L) {a b : Fin n → A}
     (h : comparisonMap (fun x ↦ x) a = comparisonMap (fun x => x) b) : comparisonMap c a = comparisonMap c b := by
@@ -2444,20 +2442,6 @@ theorem log_card_count_profiles [∀ v, Fintype (Λ v)] [∀ v, DecidableEq (Λ 
       (∑ v, (Fintype.card (Λ v) : ℝ)) * log (n + 1) := by
   simp [prod_pow_eq_pow_sum]
 
-/-- Equates arrays with two finite indices and arrays indexed by the product of their sizes. -/
-def finMulArrowEquiv2 (X : Type) (m n : ℕ) : (Fin m → Fin n → X) ≃ (Fin (m * n) → X) :=
-  (Equiv.curry _ _ _).symm.trans (finProdFinEquiv.arrowCongr (Equiv.refl X))
-
-theorem tensor_pow_mul_apply_flatten {m : ℕ} (T : (∀ v, X v) → ℚ) (z : ∀ v, Fin m → Fin n → X v) :
-    (approx_tensor_pow (m * n) T fun v ↦ finMulArrowEquiv2 (X v) m n (z v)) = approx_tensor_pow m (approx_tensor_pow n T) z := by
-  rw [approx_tensor_pow, ← finProdFinEquiv.prod_comp]
-  simp [finMulArrowEquiv2, approx_tensor_pow, Fintype.prod_prod_type]
-
-theorem sum_fin_mul_arrow_eq_sum_sum {A : Type} {m : ℕ} (f : A → ℝ) (a : Fin m → Fin n → A) :
-    ∑ k, f (finMulArrowEquiv2 A m n a k) = ∑ j, ∑ i, f (a j i) := by
-  rw [← finProdFinEquiv.sum_comp]
-  simp [finMulArrowEquiv2, Fintype.sum_prod_type]
-
 end
 section
 variable {V : Type} {X Y Z : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
@@ -2480,27 +2464,10 @@ theorem polynomial_reduction_iff_factorization {A : ∀ v, X v → Y v → Polyn
   rw [hq, Polynomial.coeff_X_pow_mul']
   grind
 
-theorem IsIntegralPolynomialReduction.of_same_polynomial_action {A : ∀ v, X v → Y v → Polynomial ℤ}
-    {B : ∀ v, X v → Z v → Polynomial ℤ} {e : ℕ} {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ}
-    {U : (∀ v, Z v) → ℚ} (h : IsIntegralPolynomialReduction A e S T) (hB : ∀ x, intPolynomialTensorAction B U x = intPolynomialTensorAction A T x) :
-    IsIntegralPolynomialReduction B e S U :=
-  fun x i hi ↦ (congrArg (Polynomial.coeff · i) (hB x)).trans (h x i hi)
-
 theorem IsIntegralPolynomialReduction.target_ne_zero {A : ∀ v, X v → Y v → Polynomial ℤ} {e : ℕ} {S : (∀ v, X v) → ℚ}
     {T : (∀ v, Y v) → ℚ} (h : IsIntegralPolynomialReduction A e S T) (h0 : S ≠ 0) : T ≠ 0 := by
   rintro rfl
   exact h0 (funext fun x ↦ by simpa using (h x e le_rfl).symm)
-
-theorem polynomial_action_tensor_pow_apply (A : ∀ v, X v → Y v → Polynomial ℤ) (T : (∀ v, Y v) → ℚ) (n : ℕ)
-    (x : ∀ v, Fin n → X v) :
-    intPolynomialTensorAction (fun v a b ↦ ∏ i, A v (a i) (b i)) (approx_tensor_pow n T) x =
-      ∏ i, intPolynomialTensorAction A T fun v ↦ x v i := by
-  simp [intPolynomialTensorAction]
-  rw [Fintype.prod_sum]
-  refine Fintype.sum_equiv (Equiv.piComm fun (v : V) (_ : Fin n) ↦ Y v) _ _ fun z ↦ ?_
-  simp [Polynomial.map_prod, approx_tensor_pow, prod_mul_distrib]
-  rw [prod_comm]
-  rfl
 
 theorem IsIntegralPolynomialReduction.approx_tensor_pow {A : ∀ v, X v → Y v → Polynomial ℤ} {e : ℕ} {S : (∀ v, X v) → ℚ}
     {T : (∀ v, Y v) → ℚ} (h : IsIntegralPolynomialReduction A e S T) (n : ℕ) :
@@ -2508,62 +2475,20 @@ theorem IsIntegralPolynomialReduction.approx_tensor_pow {A : ∀ v, X v → Y v 
       (approx_tensor_pow n S) (approx_tensor_pow n T) := by
   choose q hq h0 using polynomial_reduction_iff_factorization.1 h
   refine polynomial_reduction_iff_factorization.2 fun x ↦ ⟨∏ i, q fun v ↦ x v i, ?_, ?_⟩
-  · simp [polynomial_action_tensor_pow_apply, hq, prod_mul_distrib, prod_const, card_univ, pow_mul]
+  · have act (z : ∀ v, Fin n → X v) :
+        intPolynomialTensorAction (fun v a b ↦ ∏ i, A v (a i) (b i)) (Shukta.approx_tensor_pow n T) z =
+        ∏ i, intPolynomialTensorAction A T fun v ↦ z v i := by
+      simp [intPolynomialTensorAction]
+      rw [Fintype.prod_sum]
+      refine Fintype.sum_equiv (Equiv.piComm fun (v : V) (_ : Fin n) ↦ Y v) _ _ fun y ↦ ?_
+      simp [Polynomial.map_prod, Shukta.approx_tensor_pow, prod_mul_distrib]
+      rw [prod_comm]
+      rfl
+    simp [act, hq, prod_mul_distrib, pow_mul]
   · simp [Polynomial.coeff_zero_prod, h0, Shukta.approx_tensor_pow]
-
-/-- An integral polynomial tensor reduction whose nonzero matrix entries and target coefficients respect the source and target weights. -/
-def IsWeightMonotoneReduction (S : (∀ v, X v) → ℚ) (ws : (∀ v, X v) → ℝ) (T : (∀ v, Y v) → ℚ) (wt : (∀ v, Y v) → ℝ) :
-    Prop :=
-  ∃ (A : ∀ v, X v → Y v → Polynomial ℤ) (e : ℕ), IsIntegralPolynomialReduction A e S T ∧
-    ∀ x z, T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ws x ≤ wt z
 
 namespace IsWeightMonotoneReduction
 variable {S : (∀ v, X v) → ℚ} {ws : (∀ v, X v) → ℝ} {T : (∀ v, Y v) → ℚ} {wt : (∀ v, Y v) → ℝ}
-
-theorem of_local_vertex_factors (A : ∀ v, X v → Y v → ℤ) (h : ∀ x, S x = applyLocalMatrices (fun v a b ↦ (A v a b : ℚ)) T x)
-    (hw : ∀ x z, T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ws x ≤ wt z) : IsWeightMonotoneReduction S ws T wt := by
-  refine ⟨fun v a b ↦ Polynomial.C (A v a b), 0, polynomial_reduction_iff_factorization.2 fun x ↦ ⟨_, (one_mul _).symm, ?_⟩,
-    fun x z hz hA ↦ hw x z hz fun v ↦ by simp_all⟩
-  simp [intPolynomialTensorAction, h, applyLocalMatrices, Polynomial.coeff_zero_prod]
-
-theorem reductionChain_refl (T : (∀ v, Y v) → ℚ) (wt : (∀ v, Y v) → ℝ) : IsWeightMonotoneReduction T wt T wt := by
-  classical
-  refine of_local_vertex_factors (fun v a b ↦ if a = b then 1 else 0) (fun x ↦ ?_) fun x z _ hA ↦ ?_
-  · simp [applyLocalMatrices, Fintype.prod_boole, ← funext_iff]
-  · exact (funext fun v ↦ by simp_all : x = z) ▸ le_rfl
-
-theorem approx_tensor_pow (h : IsWeightMonotoneReduction S ws T wt) (n : ℕ) :
-    IsWeightMonotoneReduction (approx_tensor_pow n S) (fun x ↦ ∑ i, ws fun v ↦ x v i) (approx_tensor_pow n T) fun z ↦ ∑ i, wt fun v ↦ z v i := by
-  obtain ⟨A, e, hL, hw⟩ := h
-  exact ⟨_, e * n, hL.approx_tensor_pow n, fun x z hz hA ↦ sum_le_sum fun i _ ↦
-    hw _ _ (prod_ne_zero_iff.1 hz i (mem_univ _)) fun v ↦ prod_ne_zero_iff.1 (hA v) i (mem_univ _)⟩
-
-theorem pullbackTensorValuation (h : IsWeightMonotoneReduction S ws T wt) (f : ∀ v, Z v → X v) (p : ∀ v, Z v → Prop)
-    {R : (∀ v, Z v) → ℚ} {wr : (∀ v, Z v) → ℝ}
-    (hR : ∀ x, (∀ v, p v (x v)) → R x = S fun v ↦ f v (x v))
-    (hZeroCondition : ∀ x, ¬(∀ v, p v (x v)) → R x = 0)
-    (hr : ∀ x, (∀ v, p v (x v)) → wr x ≤ ws fun v ↦ f v (x v)) : IsWeightMonotoneReduction R wr T wt := by
-  classical
-  obtain ⟨A, e, hL, hw⟩ := h
-  choose q hq h0 using polynomial_reduction_iff_factorization.1 hL
-  refine ⟨fun v c b ↦ if p v c then A v (f v c) b else 0, e, polynomial_reduction_iff_factorization.2 fun x ↦ ?_,
-    fun x z hz hB ↦ ?_⟩
-  · by_cases hx : ∀ v, p v (x v)
-    · exact ⟨q fun v ↦ f v (x v), by grind [intPolynomialTensorAction], by simp_all⟩
-    refine ⟨0, ?_, by simp [hZeroCondition x hx]⟩
-    obtain ⟨v, statusFlagWeight⟩ := not_forall.1 hx
-    rw [mul_zero]
-    exact sum_eq_zero fun z _ ↦ by rw [prod_eq_zero (mem_univ v) (by simp_all), zero_mul]
-  grind
-
-theorem rename (h : IsWeightMonotoneReduction S ws T wt) (e : ∀ v, Z v ≃ Y v) {U : (∀ v, Z v) → ℚ}
-    {targetWeight : (∀ v, Z v) → ℝ} (hU : ∀ z, U z = T fun v ↦ e v (z v))
-    (hu : ∀ z, (wt fun v ↦ e v (z v)) ≤ targetWeight z) : IsWeightMonotoneReduction S ws U targetWeight := by
-  obtain ⟨A, k, hL, hw⟩ := h
-  refine ⟨fun v a b ↦ A v a (e v b), k, hL.of_same_polynomial_action fun x ↦ ?_, fun x z hz hA ↦
-    (hw x _ (by simp_all) hA).trans (hu z)⟩
-  exact Fintype.sum_equiv (Equiv.piCongrRight e) _ _ fun z ↦ by rw [hU]
-                                                                rfl
 
 end IsWeightMonotoneReduction
 end
@@ -2584,23 +2509,21 @@ theorem le_of_mul_le_add_log_mul_succ {a b C : ℝ} {n : ℕ}
 namespace FixedIndexTensorValuation
 variable (φ : FixedIndexTensorValuation V)
 
-theorem val_tensor_pow_zero (T : (∀ v, X v) → ℚ) : φ.val (approx_tensor_pow 0 T) = 0 := by
-  have z {A B : V → Type} [∀ v, Fintype (A v)] [∀ v, Fintype (B v)] (U : (∀ v, A v) → ℚ)
-      (W : (∀ v, B v) → ℚ) : φ.val (approx_tensor_pow 0 U) ≤ φ.val (approx_tensor_pow 0 W) :=
-    φ.mono (restrict_subst_is_coordinate_reduction (fun _ _ i ↦ i.elim0) (fun _ _ ↦ True) (fun _ _ ↦ rfl) (by simp))
-      fun h ↦ by simpa [approx_tensor_pow] using congrFun h fun _ i ↦ i.elim0
-  have := φ.pow 0 (T := approx_tensor_pow 0 T) fun h ↦ by simpa [approx_tensor_pow] using congrFun h fun _ i ↦ i.elim0
-  simp at this
-  exact le_antisymm (this ▸ z T (approx_tensor_pow 0 T)) (this ▸ z (approx_tensor_pow 0 T) T)
+theorem val_tensor_pow_zero (T : (∀ v, X v) → ℚ) : φ.val (approx_tensor_pow 0 T) ≤ 0 := by
+  have h : approx_tensor_pow 0 T ≠ 0 := fun e ↦ by simpa [approx_tensor_pow] using congrFun e fun _ i ↦ i.elim0
+  refine le_trans (φ.mono (T := approx_tensor_pow 0 (approx_tensor_pow 0 T)) ?_ h) (by rw [φ.pow 0 h]; simp)
+  exact .sub' (fun _ _ i ↦ i.elim0) fun _ ↦ rfl
 
 theorem graded_layer_val_le_pow_mul {Λ : V → Type} {c : ∀ v, X v → Λ v} {T : (∀ v, X v) → ℚ} {n : ℕ}
     {τ : ∀ v, Λ v → ℕ} (h : selectedGradedLayers c T n τ ≠ 0) : φ.val (selectedGradedLayers c T n τ) ≤ n * φ.val T := by
   refine (φ.mono (restrict_subst_is_coordinate_reduction (fun _ w ↦ w) (fun v w ↦ comparisonMap (c v) w = τ v)
-    (fun _ ↦ graded_layer_apply_of_profile_eq c T) fun _ ↦ graded_layer_apply_of_profile_ne c T) h).trans (le_of_eq ?_)
+    (fun _ ↦ graded_layer_apply_of_profile_eq c T) fun _ ↦ graded_layer_apply_of_profile_ne c T) h).trans ?_
   rcases n.eq_zero_or_pos with rfl | hn
-  · simp [val_tensor_pow_zero]
+  · simpa using φ.val_tensor_pow_zero T
   obtain ⟨z, hz⟩ := Function.ne_iff.1 h
-  refine φ.pow n fun hT ↦ tensor_pow_apply_ne_zero_of_layer hz ?_
+  refine (φ.pow n ?_).le
+  intro hT
+  apply tensor_pow_apply_ne_zero_of_layer hz
   simp [hT, approx_tensor_pow, hn.ne']
 
 /-- Each nonzero tensor-power slice has value plus weight bounded by the power times the slope with logarithmic overhead. -/
@@ -2611,8 +2534,9 @@ def HasWeightedSliceBound (T : (∀ v, X v) → ℚ) (wt : ∀ v, X v → ℝ) (
 variable {φ} {T : (∀ v, X v) → ℚ} {wt : ∀ v, X v → ℝ} {s C w : ℝ} {R : (∀ v, Y v) → ℚ} {n : ℕ}
 
 theorem HasWeightedSliceBound.prime_weight_le_log_ratio (h : φ.HasWeightedSliceBound T wt s C)
-    (hR : IsWeightMonotoneReduction R (fun _ ↦ w) (approx_tensor_pow n T) fun z ↦ ∑ v, ∑ i, wt v (z v i)) (h0 : R ≠ 0) :
-    φ.val R + w ≤ n * s + (C + φ.G * ∑ v, (Fintype.card (X v) : ℝ)) * log (n + 1) := by
+    (n : ℕ) (w : ℝ) :
+    ∃ U : (∀ v, Fin n → X v) → ℚ, (∀ z, U z = if w ≤ ∑ v, ∑ i, wt v (z v i) then approx_tensor_pow n T z else 0) ∧
+    (U ≠ 0 → φ.val U + w ≤ n * s + (C + φ.G * ∑ v, (Fintype.card (X v) : ℝ)) * log (n + 1)) := by
   classical
   let U (τ : ∀ v, X v → Fin (n + 1)) : (∀ v, Fin n → X v) → ℚ :=
     if w ≤ profileWeight wt fun v l ↦ (τ v l : ℕ) then selectedGradedLayers (fun _ a ↦ a) T n fun v l ↦ τ v l else 0
@@ -2623,42 +2547,45 @@ theorem HasWeightedSliceBound.prime_weight_le_log_ratio (h : φ.HasWeightedSlice
       fun _ ↦ rfl
     rw [sum_profile_supported_apply _ hU, ← profile_weight_eq_sum_coord_weights wt ht]
     simp only [U]; split_ifs <;> simp [graded_layer_apply_of_profile_eq _ _ ht]
-  obtain ⟨A, e, hL, hw⟩ := hR
-  have hA : IsIntegralPolynomialReduction A e R (∑ τ, U τ) := hL.of_same_polynomial_action fun x ↦ sum_congr rfl fun z _ ↦ by
-    rcases le_or_gt w (∑ v, ∑ i, wt v (z v i)) with hz | hz
-    · grind
-    by_cases hT : approx_tensor_pow n T z = 0
-    · grind
-    obtain ⟨v, hv⟩ : ∃ v, A v (x v) (z v) = 0 := by
-      by_contra! hA; exact (hw x z hT hA).not_gt hz
-    have : ∏ u, (A u (x u) (z u)).map (Int.castRingHom ℚ) = 0 := prod_eq_zero (mem_univ v) (by simp [hv])
-    grind
+  refine ⟨_, hS, fun h0 ↦ ?_⟩
   have hb := φ.sum_le U (s := n * s + C * log (n + 1) - w) (fun τ hτ ↦ by
     simp only [U] at hτ ⊢; split_ifs at hτ ⊢ with hw
     · linarith [h n _ hτ]
-    grind) (hA.target_ne_zero h0)
+    grind) h0
   rw [log_card_count_profiles] at hb
-  linarith [φ.inducedRankedMorphism hA h0]
+  linarith
 
 theorem HasWeightedSliceBound.le (h : φ.HasWeightedSliceBound T wt s C)
-    (hR : IsWeightMonotoneReduction R (fun _ ↦ w) (approx_tensor_pow n T) fun z ↦ ∑ v, ∑ i, wt v (z v i)) (h0 : R ≠ 0) :
+    (f : ∀ v, Y v → Fin n → X v) (p : ∀ v, Y v → Prop)
+    (hR : ∀ x, (∀ v, p v (x v)) → R x = approx_tensor_pow n T fun v ↦ f v (x v))
+    (hZeroCondition : ∀ x, ¬(∀ v, p v (x v)) → R x = 0)
+    (hw : ∀ x : ∀ v, Y v, (∀ v, p v (x v)) → w ≤ ∑ v, ∑ i, wt v (f v (x v) i)) (h0 : R ≠ 0) :
     φ.val R + w ≤ n * s := by
   refine le_of_mul_le_add_log_mul_succ (n := n) (C := C + φ.G * ∑ v, (Fintype.card (X v) : ℝ)) fun m hm ↦ ?_
-  have hm := (hR.approx_tensor_pow m).rename (fun v ↦ (finMulArrowEquiv2 (X v) m n).symm) (U := approx_tensor_pow (m * n) T)
-    (targetWeight := fun z ↦ ∑ v, ∑ i, wt v (z v i)) (fun z ↦ by rw [← tensor_pow_mul_apply_flatten]
-                                                                 simp) fun z ↦
-    (sum_comm.trans (sum_congr rfl fun v _ ↦ (sum_fin_mul_arrow_eq_sum_sum (wt v) _).symm.trans (by simp))).le
-  simp at hm
-  have := h.prime_weight_le_log_ratio hm (tensor_power_ne_zero h0 m)
+  obtain ⟨U, hu, hb⟩ := h.prime_weight_le_log_ratio (m * n) (m * w)
+  have hr : IsIntegralRestriction (approx_tensor_pow m R) U := by
+    refine restrict_subst_is_coordinate_reduction
+      (fun v a ↦ finMulArrowEquiv m n _ (fun j ↦ f v (a j))) (fun v a ↦ ∀ j, p v (a j))
+      (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · rw [hu, ite_eq_left, ← tensor_pow_pow_apply]
+      · exact prod_congr rfl fun j _ ↦ hR _ fun v ↦ hx v j
+      have := sum_le_sum (s := univ) fun j _ ↦ hw _ fun v ↦ hx v j
+      rw [sum_comm] at this
+      refine le_trans (by simpa using this) (le_of_eq (sum_congr rfl fun v _ ↦ ?_))
+      rw [← finProdFinEquiv.sum_comp]
+      simp [Fintype.sum_prod_type, finMulArrowEquiv]
+    push Not at hx
+    obtain ⟨v, j, hj⟩ := hx
+    exact prod_eq_zero (mem_univ j) (hZeroCondition _ fun h ↦ hj (h v))
+  have hm := tensor_power_ne_zero h0 m
+  have := (add_le_add_left (φ.mono hr hm) _).trans (hb (hr.transportData.target_ne_zero hm))
   rw [φ.pow m h0] at this
   grind
 
 variable (φ)
 
-/-- A nonzero weighted reduction to a tensor power has value plus its weight bounded by the power times the weighted tensor value. -/
-theorem val_add_weight_le_weighted_pow (hR : IsWeightMonotoneReduction R (fun _ ↦ w) (approx_tensor_pow n T) fun z ↦ ∑ v, ∑ i, wt v (z v i)) (h0 : R ≠ 0) :
-    φ.val R + w ≤ n * φ.weightedTensorValue T wt :=
-  HasWeightedSliceBound.le (C := 0) (fun n τ hp ↦ by
+theorem val_add_weight_le_weighted_pow (T : (∀ v, X v) → ℚ) (wt : ∀ v, X v → ℝ) :
+    φ.HasWeightedSliceBound T wt (φ.weightedTensorValue T wt) 0 := fun n τ hp ↦ by
     rcases n.eq_zero_or_pos with rfl | hn
     · obtain ⟨z, hz⟩ := Function.ne_iff.1 hp
       simpa [profile_weight_eq_sum_coord_weights wt (profile_eq_of_graded_layer_ne_zero hz)] using φ.graded_layer_val_le_pow_mul hp
@@ -2671,8 +2598,8 @@ theorem val_add_weight_le_weighted_pow (hR : IsWeightMonotoneReduction R (fun _ 
     have : ∑ v, ∑ i, wt v (z v i) ≤ ∑ v, ∑ _ : Fin n, ∑ a, |wt v a| :=
       sum_le_sum fun v _ ↦ sum_le_sum fun i _ ↦ (le_abs_self _).trans
         (single_le_sum (fun a _ ↦ abs_nonneg (wt v a)) (mem_univ _))
-    simp [sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at this
-    nlinarith [φ.graded_layer_val_le_pow_mul hp]) hR h0
+    simp [← mul_sum] at this
+    nlinarith [φ.graded_layer_val_le_pow_mul hp]
 
 /-- A nonzero coordinate restriction of a tensor power with uniformly bounded-below selected weights satisfies the corresponding weighted valuation bound. -/
 theorem val_add_weight_le_of_slice_subst (f : ∀ v, Y v → Fin n → X v) (p : ∀ v, Y v → Prop)
@@ -2680,7 +2607,7 @@ theorem val_add_weight_le_of_slice_subst (f : ∀ v, Y v → Fin n → X v) (p :
     (hZeroCondition : ∀ x, ¬(∀ v, p v (x v)) → R x = 0)
     (hw : ∀ x : ∀ v, Y v, (∀ v, p v (x v)) → w ≤ ∑ v, ∑ i, wt v (f v (x v) i)) (h0 : R ≠ 0) :
     φ.val R + w ≤ n * φ.weightedTensorValue T wt :=
-  φ.val_add_weight_le_weighted_pow ((IsWeightMonotoneReduction.reductionChain_refl _ _).pullbackTensorValuation f p hR hZeroCondition hw) h0
+  (φ.val_add_weight_le_weighted_pow T wt).le f p hR hZeroCondition hw h0
 
 theorem weighted_tensor_value_le (h0 : T ≠ 0) (h : ∀ n τ, selectedGradedLayers (fun _ a ↦ a) T n τ ≠ 0 →
     φ.val (selectedGradedLayers (fun _ a ↦ a) T n τ) + profileWeight wt τ ≤ n * s) : φ.weightedTensorValue T wt ≤ s := by
@@ -2694,12 +2621,12 @@ theorem weighted_tensor_value_le (h0 : T ≠ 0) (h : ∀ n τ, selectedGradedLay
   rw [div_le_iff₀ (by positivity)]
   grind
 
-theorem _root_.Shukta.TensorValuations.IsWeightMonotoneReduction.selectedGradedLayers {Λ : V → Type} [∀ v, Fintype (Λ v)] (c : ∀ v, X v → Λ v)
-    (β : ∀ v, Λ v → ℝ) {τ : ∀ v, Λ v → ℕ} {U : (∀ v, Y v) → ℚ} {targetWeight : (∀ v, Y v) → ℝ}
-    (h : IsWeightMonotoneReduction (approx_tensor_pow n T) (fun z ↦ ∑ v, ∑ i, β v (c v (z v i))) U targetWeight) :
-    IsWeightMonotoneReduction (selectedGradedLayers c T n τ) (fun _ ↦ profileWeight β τ) U targetWeight :=
-  h.pullbackTensorValuation (fun _ a ↦ a) (fun v a ↦ comparisonMap (c v) a = τ v) (fun _ hx ↦ graded_layer_apply_of_profile_eq c T hx)
-    (fun _ hx ↦ graded_layer_apply_of_profile_ne c T hx) fun _ hx ↦ (profile_weight_eq_sum_coord_weights β hx).le
+private theorem HasWeightedSliceBound.weighted_tensor_value_le {φ : FixedIndexTensorValuation V}
+    (h : φ.HasWeightedSliceBound T wt s C) (h0 : T ≠ 0) : φ.weightedTensorValue T wt ≤ s :=
+  φ.weighted_tensor_value_le h0 fun n τ hp ↦
+    h.le (fun _ ↦ id) (fun v a ↦ comparisonMap id a = τ v)
+      (fun _ ↦ graded_layer_apply_of_profile_eq _ _) (fun _ ↦ graded_layer_apply_of_profile_ne _ _)
+      (fun _ hx ↦ (profile_weight_eq_sum_coord_weights wt hx).le) hp
 
 end FixedIndexTensorValuation
 end
@@ -2743,7 +2670,9 @@ theorem graded_val_add_weight_le_mul_sup (c : ∀ v, X v → Λ v) (β : ∀ v, 
     Λ v → ℕ)
     (h : selectedGradedLayers c T n τ ≠ 0) :
     φ.val (selectedGradedLayers c T n τ) + profileWeight β τ ≤ n * φ.weightedTensorValue T fun v a ↦ β v (c v a) :=
-  φ.val_add_weight_le_weighted_pow (.selectedGradedLayers c β (.reductionChain_refl _ _)) h
+  φ.val_add_weight_le_of_slice_subst (fun _ ↦ id) (fun v a ↦ comparisonMap (c v) a = τ v)
+    (fun _ ↦ graded_layer_apply_of_profile_eq c T) (fun _ ↦ graded_layer_apply_of_profile_ne c T)
+    (fun _ hx ↦ (profile_weight_eq_sum_coord_weights β hx).le) h
 
 theorem weighted_val_zero_weight_eq {T : (∀ v, X v) → ℚ} (h0 : T ≠ 0) : φ.weightedTensorValue T 0 = φ.val T := by
   refine le_antisymm (φ.weighted_tensor_value_le h0 fun _ _ h ↦ by simpa [profileWeight] using φ.graded_layer_val_le_pow_mul h) ?_
@@ -2761,14 +2690,46 @@ theorem weighted_val_le_add_of_weight_bound {T : (∀ v, X v) → ℚ} (h0 : T �
   have := φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) comparisonWeight T n τ hp
   grind
 
-private theorem weighted_val_le_of_monotone_reduction {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {ws : ∀ v, X v → ℝ} {wt : ∀
-    v, Y v → ℝ}
-    (h : IsWeightMonotoneReduction S (fun x ↦ ∑ v, ws v (x v)) T fun z ↦ ∑ v, wt v (z v)) (h0 : S ≠ 0) : φ.weightedTensorValue S ws ≤
-        φ.weightedTensorValue T wt := by
-  refine φ.weighted_tensor_value_le h0 fun n τ hp ↦ ?_
-  obtain ⟨A, e, hl, hw⟩ := h.approx_tensor_pow n
-  exact φ.val_add_weight_le_weighted_pow
-    (.selectedGradedLayers (fun _ ↦ id) ws ⟨A, e, hl, fun x z hz hA ↦ sum_comm.trans_le ((hw x z hz hA).trans_eq sum_comm)⟩) hp
+/-- A weight-monotone integral polynomial reduction cannot increase the weighted valuation of a nonzero tensor. -/
+theorem weighted_val_le_of_int_poly_reduction {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {A : ∀ v, X v → Y v → Polynomial ℤ} {e
+    : ℕ}
+    (h : IsIntegralPolynomialReduction A e S T) (h0 : S ≠ 0) {ws : ∀ v, X v → ℝ} {wt : ∀ v, Y v → ℝ}
+    (hw : ∀ (x : ∀ v, X v) (z : ∀ v, Y v), T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ∑ v, ws v (x v) ≤
+        ∑ v, wt v (z v)) :
+    φ.weightedTensorValue S ws ≤ φ.weightedTensorValue T wt := by
+  classical
+  refine HasWeightedSliceBound.weighted_tensor_value_le
+    (C := 0 + φ.G * ∑ v, (Fintype.card (Y v) : ℝ)) (fun n τ hp ↦ ?_) h0
+  obtain ⟨U, hu, hb⟩ := (φ.val_add_weight_le_weighted_pow T wt).prime_weight_le_log_ratio n (profileWeight ws τ)
+  let D v (a : Fin n → X v) (b : Fin n → Y v) :=
+    if comparisonMap id a = τ v then ∏ i, A v (a i) (b i) else 0
+  have hd : IsIntegralPolynomialReduction D (e * n) (selectedGradedLayers (fun _ ↦ id) S n τ) U := by
+    intro x i hi
+    by_cases hx : ∀ v, comparisonMap id (x v) = τ v
+    · rw [graded_layer_apply_of_profile_eq _ _ hx, ← h.approx_tensor_pow n x i hi]
+      apply congrArg (Polynomial.coeff · i)
+      refine sum_congr rfl fun z _ ↦ ?_
+      simp only [D, hx, if_true, hu]
+      split_ifs with hw'
+      · rfl
+      by_cases hz : approx_tensor_pow n T z = 0
+      · simp [hz]
+      by_cases ha : ∀ v j, A v (x v j) (z v j) ≠ 0
+      · exfalso
+        apply hw'
+        rw [profile_weight_eq_sum_coord_weights ws hx]
+        exact sum_comm.trans_le ((sum_le_sum fun j hj ↦ hw _ _ (prod_ne_zero_iff.1 hz j hj) fun v ↦ ha v j).trans_eq sum_comm)
+      push Not at ha
+      obtain ⟨v, j, hj⟩ := ha
+      rw [prod_eq_zero (mem_univ v) (by rw [prod_eq_zero (mem_univ j) hj]; simp)]
+      simp
+    rw [graded_layer_apply_of_profile_ne _ _ hx]
+    obtain ⟨v, hv⟩ := not_forall.1 hx
+    rw [sum_eq_zero] 
+    · simp
+    intro z _
+    rw [prod_eq_zero (mem_univ v) (by simp [D, hv]), zero_mul]
+  exact (add_le_add_left (φ.inducedRankedMorphism hd hp) _).trans (hb (hd.target_ne_zero hp))
 
 /-- A weight-monotone integer matrix action cannot increase the weighted valuation of a nonzero tensor. -/
 theorem weighted_val_le_of_int_matrix {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (A : ∀ v, X v → Y v → ℤ)
@@ -2776,24 +2737,21 @@ theorem weighted_val_le_of_int_matrix {S : (∀ v, X v) → ℚ} {T : (∀ v, Y 
     {ws : ∀ v, X v → ℝ} {wt : ∀ v, Y v → ℝ}
     (hw : ∀ (x : ∀ v, X v) (z : ∀ v, Y v), T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ∑ v, ws v (x v) ≤
         ∑ v, wt v (z v)) :
-    φ.weightedTensorValue S ws ≤ φ.weightedTensorValue T wt :=
-  φ.weighted_val_le_of_monotone_reduction (.of_local_vertex_factors A h hw) h0
-
-/-- A weight-monotone integral polynomial reduction cannot increase the weighted valuation of a nonzero tensor. -/
-theorem weighted_val_le_of_int_poly_reduction {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {A : ∀ v, X v → Y v → Polynomial ℤ} {e
-    : ℕ}
-    (h : IsIntegralPolynomialReduction A e S T) (h0 : S ≠ 0) {ws : ∀ v, X v → ℝ} {wt : ∀ v, Y v → ℝ}
-    (hw : ∀ (x : ∀ v, X v) (z : ∀ v, Y v), T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ∑ v, ws v (x v) ≤
-        ∑ v, wt v (z v)) :
-    φ.weightedTensorValue S ws ≤ φ.weightedTensorValue T wt :=
-  φ.weighted_val_le_of_monotone_reduction ⟨A, e, h, hw⟩ h0
+    φ.weightedTensorValue S ws ≤ φ.weightedTensorValue T wt := by
+  refine φ.weighted_val_le_of_int_poly_reduction (A := fun v a b ↦ Polynomial.C (A v a b)) (e := 0)
+    (polynomial_reduction_iff_factorization.2 fun x ↦ ⟨_, (one_mul _).symm, ?_⟩) h0
+    fun x z hz hA ↦ hw x z hz fun v ↦ by simp_all
+  simp [intPolynomialTensorAction, h, applyLocalMatrices, Polynomial.coeff_zero_prod]
 
 theorem weighted_val_le_of_coordinate_map {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (f : ∀ v, X v → Y v) (h : ∀ x, S x = T
     fun v ↦ f v (x v))
     (h0 : S ≠ 0) {ws : ∀ v, X v → ℝ} {wt : ∀ v, Y v → ℝ} (hw : ∀ v a, ws v a ≤ wt v (f v a)) :
     φ.weightedTensorValue S ws ≤ φ.weightedTensorValue T wt :=
-  φ.weighted_val_le_of_monotone_reduction ((IsWeightMonotoneReduction.reductionChain_refl T _).pullbackTensorValuation
-    f (fun _ _ ↦ True) (fun x _ ↦ h x) (by simp) fun x _ ↦ sum_le_sum fun v _ ↦ hw v (x v)) h0
+  by
+    classical
+    refine φ.weighted_val_le_of_int_matrix (fun v a b ↦ if f v a = b then 1 else 0) (fun x ↦ ?_) h0 fun x z _ ha ↦ ?_
+    · simp [h, applyLocalMatrices, Fintype.prod_boole, ← funext_iff]
+    · exact sum_le_sum fun v _ ↦ by simpa [show f v (x v) = z v by simpa using ha v] using hw v (x v)
 
 open Prod in
 /-- The weighted valuation of a tensor product with additive coordinate weights is at most the sum of the weighted valuations. -/
@@ -2838,7 +2796,7 @@ private theorem weighted_tensor_prod_val_le_sum {M : Type} (T : M → (∀ v, X 
   | zero =>
     change φ.weightedTensorValue _ 0 ≤ 0
     rw [φ.weighted_val_zero_weight_eq (tensor_family_prod_ne_zero hu)]
-    exact (φ.val_tensor_pow_zero 0).le
+    exact φ.val_tensor_pow_zero 0
   | succ n ih =>
     rw [sum_univ_succ]
     have h (i : Fin n) := hu i.succ
@@ -2855,7 +2813,7 @@ theorem weighted_tensor_pow_val_eq_mul {T : (∀ v, X v) → ℚ} (h0 : T ≠ 0)
     simpa using φ.weighted_tensor_prod_val_le_sum (fun _ : Fin n ↦ T) wt id fun _ ↦ h0
   rcases n.eq_zero_or_pos with rfl | hn
   · change _ ≤ φ.weightedTensorValue _ 0
-    simpa [φ.val_tensor_pow_zero] using (φ.weighted_val_zero_weight_eq (tensor_power_ne_zero h0 0)).ge
+    simpa [φ.pow 0 h0] using (φ.weighted_val_zero_weight_eq (tensor_power_ne_zero h0 0)).ge
   have hn' : (0 : ℝ) < n := by positivity
   rw [← le_div_iff₀' hn']
   refine φ.weighted_tensor_value_le h0 fun m τ hp ↦ ?_
@@ -2915,8 +2873,7 @@ theorem exp_weighted_sum_val_le_sum_exp {M : Type} [Fintype M] (T : M → (∀ v
   rw [← sum_filter_ne_zero (f := T)] at hs ⊢
   simp [sum_subtype (univ.filter (T · ≠ 0)) (p := (T · ≠ 0)) (by simp)] at hs ⊢
   rw [← le_log_iff_exp_le (sum_pos (fun _ _ ↦ exp_pos _) ⟨⟨m, hm⟩, mem_univ _⟩), div_le_iff₀' h0]
-  refine φ.weighted_tensor_value_le hs fun n _ hp ↦ HasWeightedSliceBound.le (C := φ.G * Fintype.card N) (fun n τ hp ↦ ?_)
-    (.selectedGradedLayers (fun _ a ↦ a) wt (.reductionChain_refl _ _)) hp
+  refine HasWeightedSliceBound.weighted_tensor_value_le (C := φ.G * Fintype.card N) (fun n τ hp ↦ ?_) hs
   obtain ⟨W, hW, hb⟩ := φ.exists_graded_sum_prod_expansion U wt n τ
   let cl (u : Fin n → N) := boundedCountProfile (fun _ a ↦ a) (fun _ : Unit ↦ u) ()
   let b (k : N → Fin (n + 1)) := ∑ m, s m * (k m : ℕ)
@@ -3087,9 +3044,7 @@ theorem family_perimeter_translate (y : V → EuclideanPlane) (c : EuclideanPlan
     ((continuous_directional_projection c).intervalIntegrable _ _), integral_projection_full_circle, add_zero]
 
 theorem family_perimeter_const (p : EuclideanPlane) : halfSupportIntegral (fun _ : V ↦ p) = 0 := by
-  cases isEmpty_or_nonempty V
-  · simp [halfSupportIntegral]
-  simp [halfSupportIntegral]
+  cases isEmpty_or_nonempty V <;> simp [halfSupportIntegral]
 
 theorem family_perimeter_le_of_pointwise_dist (y y' : V → EuclideanPlane) {δ : ℝ} (hδ : 0 ≤ δ) (h : ∀ v, dist (y v) (y' v) ≤ δ) :
     halfSupportIntegral y ≤ halfSupportIntegral y' + Real.pi * δ := by
@@ -3688,22 +3643,19 @@ theorem tensor_pow_specialization_eq (T : GradedSubspaceFamily B Z W V X) (u : B
   simp only [Equiv.piComm_apply]
   rw [prod_comm]
 
-private def split (m ν : ℕ) (Y : Type) : (Fin (m * ν) → Y) ≃ (Fin m → Fin ν → Y) :=
-  (Equiv.arrowCongr finProdFinEquiv.symm (Equiv.refl Y)).trans (Equiv.curry _ _ _)
-
 private theorem specialize_mul_pow_apply_split (T : GradedSubspaceFamily B Z W V X) (m ν : ℕ)
     u
     θ x :
-    (T.approx_tensor_pow (m * ν)).specializeParameters (fun b z ↦ (split m ν W).symm (u b (split m ν Z z)))
-        (fun b z ↦ θ b (split m ν Z z)) x =
-      ((T.approx_tensor_pow ν).approx_tensor_pow m).specializeParameters u θ fun v ↦ split m ν (X v) (x v) := by
+    (T.approx_tensor_pow (m * ν)).specializeParameters (fun b z ↦ finMulArrowEquiv m ν W (u b ((finMulArrowEquiv m ν Z).symm z)))
+        (fun b z ↦ θ b ((finMulArrowEquiv m ν Z).symm z)) x =
+      ((T.approx_tensor_pow ν).approx_tensor_pow m).specializeParameters u θ fun v ↦ (finMulArrowEquiv m ν (X v)).symm (x v) := by
   simp [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow]
-  refine Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ split m ν Z) _ _ fun z ↦ ?_
+  refine Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ (finMulArrowEquiv m ν Z).symm) _ _ fun z ↦ ?_
   congr 1
   rw [← Fintype.prod_prod_type']
   refine Eq.symm (Fintype.prod_equiv finProdFinEquiv _ _ fun p ↦ ?_)
   exact congrArg (fun w ↦ T _ w _) (funext fun b ↦ congrArg
-    (fun q : Fin m × Fin ν ↦ u b (split m ν Z (z b)) q.1 q.2)
+    (fun q : Fin m × Fin ν ↦ u b ((finMulArrowEquiv m ν Z).symm (z b)) q.1 q.2)
     (finProdFinEquiv.symm_apply_apply p).symm)
 
 /-- A specialization with weights depending on a finite class label decomposes into finitely many indicator-weight specializations. -/
@@ -3714,10 +3666,6 @@ private theorem specialize_eq_sum_weight_classes {J : Type} [Fintype J] [Decidab
   simp [GradedSubspaceFamily.specializeParameters, Pi.smul_apply, smul_eq_mul, mul_sum]
   rw [sum_comm]
   exact sum_congr rfl fun z _ ↦ by simp [Fintype.prod_boole, ← funext_iff]
-
-/-- Counts the occurrences of a symbol in a word and returns the count as a bounded finite index. -/
-private def wordSymbolCount [DecidableEq Z] {m : ℕ} (z : Fin m → Z) (a : Z) : Fin (m + 1) :=
-  ⟨#{i | z i = a}, Nat.lt_succ_of_le ((card_le_univ _).trans_eq (Fintype.card_fin m))⟩
 
 variable [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] (F : TensorValuation Q) {T : GradedSubspaceFamily B Z W V X}
   (y : V → Q)
@@ -3731,17 +3679,18 @@ theorem specialization_bound_of_binary_bounds {s : ℝ} (h : ∀ ν : ℕ, 0 < �
   obtain rfl | hν := ν.eq_zero_or_pos
   · simpa using val_le_growth_mul_log_card_sum F ((T.approx_tensor_pow 0).specializeParameters u θ) y
   refine le_of_mul_le_add_log_mul_succ (n := 1) (C := F.g y * (Fintype.card B * Fintype.card (Fin ν → Z))) fun m hm ↦ ?_
+  let count (z : Fin m → Fin ν → Z) a : Fin (m + 1) := ⟨comparisonMap id z a, label_count_lt_length_succ ..⟩
   have h1 := Shukta.tensor_power_ne_zero h0 m
   rw [← F.pow]
   rw [tensor_pow_specialization_eq, funext₂ fun b z ↦
-      ((prod_fiberwise univ z fun i ↦ θ b (z i)).symm.trans (prod_congr rfl fun a _ ↦
-        (prod_congr rfl fun i hi ↦ congrArg (θ b) (mem_filter.1 hi).2).trans (prod_const _)) :
-        _ = ∏ a, θ b a ^ (wordSymbolCount z a : ℕ)),
-    specialize_eq_sum_weight_classes _ _ wordSymbolCount fun b k ↦ ∏ a, θ b a ^ (k a : ℕ)] at h1 ⊢
+      (show (∏ i, θ b (z i)) = ∏ a, θ b a ^ (count z a : ℕ) by
+        rw [← prod_fiberwise' univ z (θ b)]
+        simp [count, comparisonMap]),
+    specialize_eq_sum_weight_classes _ _ count fun b k ↦ ∏ a, θ b a ^ (k a : ℕ)] at h1 ⊢
   refine (F.comparison_bound_of_compatibility _ y (s := m * (ν * s)) (fun γ hγ ↦ ?_) h1).trans ?_
   · rw [F.smul (smul_ne_zero_iff.1 hγ).1]
-    have e := IntegrallyEquivalent.of_coordinate_equivs (fun v ↦ split m ν (X v)) (specialize_mul_pow_apply_split T m ν
-      (fun b z i ↦ u b (z i)) fun b z ↦ if wordSymbolCount z = γ b then 1 else 0)
+    have e := IntegrallyEquivalent.of_coordinate_equivs (fun v ↦ (finMulArrowEquiv m ν (X v)).symm) (specialize_mul_pow_apply_split T m ν
+      (fun b z i ↦ u b (z i)) fun b z ↦ if count z = γ b then 1 else 0)
     rw [← F.congr e y]
     exact (h _ (Nat.mul_pos hm hν) _ _ (fun _ _ ↦ (ite_eq_or_eq _ _ _).symm) (e.2.transportData.target_ne_zero (smul_ne_zero_iff.1 hγ).2)).trans_eq
       (by push_cast

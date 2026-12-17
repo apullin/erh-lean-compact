@@ -2431,9 +2431,6 @@ theorem localMatrixDefect_mul_add_ker_eq (s : Matrix μ κ ℤ) (t : Matrix κ �
     (A.pl ℓ).T.rel_add (subspace_map_mono s htX) (A.local_matrix_image_le ℓ s _), RelativeRankSubspaceSystem.rel_eq_rel_map_add_kernel _ s htX, add_assoc]
   congr 2
   exact RelativeRankSubspaceSystem.rel_eq_of_inf_eq _ (by simp [inf_assoc, inf_left_comm, inf_comm])
-theorem localMatrixDefect_mul_le_add (s : Matrix μ κ ℤ) (t : Matrix κ ι ℤ) (S : A.M.Sub ι) :
-    A.localMatrixDefectENNReal ℓ (s * t) S ≤ A.localMatrixDefectENNReal ℓ s (integerMatrixSubspaceImage t S) + A.localMatrixDefectENNReal ℓ t S :=
-  le_self_add.trans_eq (localMatrixDefect_mul_add_ker_eq ℓ s t S)
 theorem localMatrixDefect_smul_eq_add {q : ℤ} (hq : q ≠ 0) (t : Matrix κ ι ℤ) (S : A.M.Sub ι) :
     A.localMatrixDefectENNReal ℓ (q • t) S = A.localMatrixDefectENNReal ℓ t S + ENNReal.ofReal (padicValInt ℓ q * RankedSubspaceSystem.subspaceRank (integerMatrixSubspaceImage t S)) := by
   classical
@@ -2455,26 +2452,31 @@ theorem localMatrixDefect_fromBlocks_diag {ι' κ' : Type} [Fintype ι'] [Fintyp
   simp only [localMatrixDefectENNReal, cast_int_matrix_block_diag,
     matrix_map_direct_sum_fromBlocks, A.localization_preserves_direct_sum, RelativeRankSubspaceSystem.rel_direct_sum_direct_sum]
 
+private theorem reindex_perm_left_inverse [DecidableEq ι] (e : ι ≃ κ) :
+    reindexingPermutationMatrix ℤ e.symm * reindexingPermutationMatrix ℤ e = 1 := by
+  simp only [reindexingPermutationMatrix_eq_reindexMatrix, reindex_matrix_mul,
+    Equiv.symm_symm, e.symm_comp_self, reindex_matrix_id]
+
+private theorem reindex_eq_int_image (e : ι ≃ κ) (S : A.M.Sub ι) :
+    reindexShuktaSubspace e S = integerMatrixSubspaceImage (reindexingPermutationMatrix ℤ e) S := by
+  simp only [reindexShuktaSubspace, integerMatrixSubspaceImage, reindexingPermutationMatrix_eq_reindexMatrix,
+    cast_int_matrix_reindex_matrix]
+
 theorem localMatrixDefect_submatrix_reindex {ι' κ' : Type} [Fintype ι'] [Fintype κ'] (e : ι ≃ ι') (f : κ ≃ κ') (t : Matrix κ ι ℤ)
     (S : A.M.Sub ι) : A.localMatrixDefectENNReal ℓ (t.submatrix f.symm e.symm) (reindexShuktaSubspace e S) = A.localMatrixDefectENNReal ℓ t S := by
   classical
-  have hP : ∀ {α β : Type} [Fintype α] [Fintype β] (g : α ≃ β), reindexingPermutationMatrix ℤ g.symm * reindexingPermutationMatrix ℤ g = 1 := fun g => by
-    ext a b
-    simp [reindexingPermutationMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
   have key : t.submatrix f.symm e.symm * reindexingPermutationMatrix ℤ e = reindexingPermutationMatrix ℤ f * t := by
     ext k i
     simp [reindexingPermutationMatrix, Matrix.mul_apply]
     simp [← Equiv.eq_symm_apply]
-  have hS : reindexShuktaSubspace e S = integerMatrixSubspaceImage (reindexingPermutationMatrix ℤ e) S := by
-    simp only [reindexShuktaSubspace, integerMatrixSubspaceImage, reindexingPermutationMatrix_eq_reindexMatrix,
-      cast_int_matrix_reindex_matrix]
+  have hS := reindex_eq_int_image e S
   unfold localMatrixDefectENNReal
   rw [show map (castIntMatrix ℚ (t.submatrix f.symm e.symm)) (reindexShuktaSubspace e S) = integerMatrixSubspaceImage (reindexingPermutationMatrix ℤ f) (integerMatrixSubspaceImage t S) by
       rw [hS]
       change integerMatrixSubspaceImage _ (integerMatrixSubspaceImage (reindexingPermutationMatrix ℤ e) S) = _
       rw [← int_image_mul_eq_comp, ← int_image_mul_eq_comp, key],
-    hS, loc_int_image_of_left_inv ℓ (hP e), loc_int_image_of_left_inv ℓ (hP f), subspace_map_map_eq_mul, key, ← subspace_map_map_eq_mul,
-    RelativeRankSubspaceSystem.rel_matrix_map_of_left_inverse _ (hP f)]
+    hS, loc_int_image_of_left_inv ℓ (reindex_perm_left_inverse e), loc_int_image_of_left_inv ℓ (reindex_perm_left_inverse f), subspace_map_map_eq_mul, key, ← subspace_map_map_eq_mul,
+    RelativeRankSubspaceSystem.rel_matrix_map_of_left_inverse _ (reindex_perm_left_inverse f)]
 theorem localMatrixDefect_act_invariant (g : finiteRenamingGroup RichIndex) (t : Matrix κ ι ℤ) (S : A.M.Sub ι) :
     A.localMatrixDefectENNReal ℓ t ((A.act.hom g).app ι S) = A.localMatrixDefectENNReal ℓ t S := by
   unfold localMatrixDefectENNReal
@@ -2511,15 +2513,12 @@ theorem matrixDefectLogSum_smul_eq_add {q : ℤ} (hq : q ≠ 0) (t : Matrix κ �
 
 variable (P : Nat.Primes)
 open ContinuousValuedLattice
-private theorem red_map_le_of_map_le {t : Matrix κ ι ℤ} {S : A.M.Sub ι} {S' : A.M.Sub κ}
-    (h : S.map (castIntMatrix ℚ t) ≤ S') : (A.red P S).map (castIntMatrix _ t) ≤ A.red P S' :=
-  (A.reduction_map_le_and_defect_le P t S).1.trans ((A.red P).monotone h)
 private theorem red_finset_inf_selector_le {J : Type} (s : Finset J) (f : J → κ → ι) (S : J → A.M.Sub κ) :
     A.red P (s.inf fun j => (S j).pullbackTensorValuation (reindexMatrix ℚ (f j))) ≤
       s.inf fun j => (A.red P (S j)).pullbackTensorValuation (reindexMatrix _ (f j)) := by
   refine Finset.le_inf fun j hj => matrix_map_le_iff_le_comap.1 ?_
   rw [← cast_int_matrix_reindex_matrix]
-  apply red_map_le_of_map_le P
+  refine (A.reduction_map_le_and_defect_le P _ _).1.trans ((A.red P).monotone ?_)
   rw [cast_int_matrix_reindex_matrix]
   exact matrix_map_le_iff_le_comap.2 (Finset.inf_le hj)
 
@@ -2545,7 +2544,8 @@ theorem red_pi_subspace_eq {J : Type} [Fintype J] (S : J → A.M.Sub ι) :
 theorem red_inf_comap_le (t : Matrix κ ι ℤ) (S : A.M.Sub ι) (S' : A.M.Sub κ) :
     A.red P (S ⊓ S'.pullbackTensorValuation (castIntMatrix ℚ t)) ≤ A.red P S ⊓ (A.red P S').pullbackTensorValuation (castIntMatrix _ t) :=
   le_inf ((A.red P).monotone inf_le_left)
-    (matrix_map_le_iff_le_comap.1 (red_map_le_of_map_le P (matrix_map_le_iff_le_comap.2 inf_le_right)))
+    (matrix_map_le_iff_le_comap.1 ((A.reduction_map_le_and_defect_le P t _).1.trans
+      ((A.red P).monotone (matrix_map_le_iff_le_comap.2 inf_le_right))))
 /-- Bounds the metric error of reducing a matrix image and kernel mod P by twice the local defect. -/
 theorem red_image_ker_metric_le_defect (t : Matrix κ ι ℤ) (S : A.M.Sub ι) (X : (A.res P).M.Sub ι) (h : A.localMatrixDefectENNReal P t S ≠ ∞) :
     ContinuousValuedLattice.valuationDistance (A.red P (integerMatrixSubspaceImage t S)) (X.map (castIntMatrix _ t) : (A.res P).M.Sub κ) +
@@ -2572,10 +2572,6 @@ def colVecMatrix {R ι : Type} (v : ι → R) : Matrix ι Unit R := fun i _ => v
 section
 variable {R : Type} [CommRing R] {ι κ : Type} [Fintype ι] [Fintype κ]
 
-theorem vector_image_le_pow {M : SubspaceSystem.{u} R} {U : M.Sub Unit} (v : ι → R) : U.localFiltrationBoxDefect v ≤ U.pow ι := by
-  change U.map (colVecMatrix v) ≤ U.pow ι
-  simpa only [subspace_pow_unit_eq] using matrix_map_pow_le (colVecMatrix v) U
-
 /-- Split codimension-one exact sequence data (s, r, c, d) with s*r = 1, s*c = 0, and r*s + c*d = 1. -/
 structure IsSplitCodimOne {R ι κ : Type} [CommRing R] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (s : Matrix κ ι R) (r : Matrix ι κ R) (c : ι → R) (d : Matrix Unit ι R) : Prop where
@@ -2596,7 +2592,7 @@ variable {M : SubspaceSystem.{u} R} (U : M.Sub Unit)
 
 theorem pow_inf_comap_sup_col_defect (h : IsSplitCodimOne s r c d) (B : M.Sub κ) (u : κ → R) :
     U.pow ι ⊓ (B ⊔ U.localFiltrationBoxDefect u).pullbackTensorValuation s = (U.pow ι ⊓ B.pullbackTensorValuation s) ⊔ U.localFiltrationBoxDefect (r.mulVec u) := by
-  rw [inf_sup_assoc_of_le _ (vector_image_le_pow _)]
+  rw [inf_sup_assoc_of_le _ (ShiftedLatticeCompletion.vector_image_le_coordinate_pow _ _)]
   conv_lhs => rw [← Matrix.one_mulVec u, ← h.proj_mul_section, ← Matrix.mulVec_mulVec, ← subspace_vector_image_map]
   congr 1
   refine le_antisymm (fun x hx => ?_) (sup_le (subspace_pullback_mono s le_sup_left) (subspace_map_le_iff_le_pullback.1 le_sup_right))
@@ -2609,7 +2605,7 @@ theorem pullback_map_eq_sup_ker (h : IsSplitCodimOne s r c d) {Z : M.Sub ι} (in
   rw [SubspaceSystem.Sub.pullback_map_eq_sup_ker, inf_comm, sup_inf_assoc_of_le _ integerNodeProjectiveConv]
   congr 1
   refine le_antisymm (fun x ⟨hx, hU⟩ => ⟨_, subspace_pow_unit_eq U ▸ matrix_map_pow_le d U ⟨_, hU, rfl⟩, ?_⟩)
-    (le_inf (fun _ ⟨w, _, e⟩ => e ▸ mem_subspace_bot_iff.2 ?_) (vector_image_le_pow c))
+    (le_inf (fun _ ⟨w, _, e⟩ => e ▸ mem_subspace_bot_iff.2 ?_) (ShiftedLatticeCompletion.vector_image_le_coordinate_pow c _))
   · change generated_subspace_action M.W (colVecMatrix c) _ = x
     simpa only [generated_subspace_action_add_apply, generated_subspace_action_mul, generated_subspace_action_one_apply,
       mem_subspace_bot_iff.1 hx, map_zero, zero_add] using congrArg (fun t => generated_subspace_action M.W t x) h.3
@@ -2674,9 +2670,8 @@ theorem sum_weight_right_eq_one_sub (j : ρ) : ∑ i, w j (.inr i) = 1 - u j := 
 theorem fromCols_one_entropy_decomp : weightedLogEntropy (Matrix.fromCols (1 : Matrix ρ ρ ℤ) v) w =
     ∑ j, ∑ i, w j (.inr i) * Real.log |(v j i : ℝ)| +
       ∑ j, (Real.negMulLog (u j) + ∑ i, Real.negMulLog (w j (.inr i))) := by
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  simp [Fintype.sum_sum_type, weight_left_diag_eq h, Matrix.one_apply, apply_ite, Finset.sum_add_distrib]
+  simp [weightedLogEntropy, Fintype.sum_sum_type, weight_left_diag_eq h, Finset.sum_add_distrib,
+    Matrix.one_apply, apply_ite]
 
 theorem row_entropy_le_binEntropy_add_log (c : ℕ) (j : ρ) : Real.negMulLog (u j) + ∑ i, Real.negMulLog (w j (.inr i)) ≤
     Real.binEntropy (u j) + Real.log (c + rowSupportCard v j : ℕ) := by
@@ -2723,9 +2718,6 @@ variable [Fintype ι']
 def prependPivotCol {n : ℕ} (v : ι' → ℤ) (w : Matrix ι' (Fin n) ℤ) : Matrix ι (Fin (n + 1)) ℤ :=
   fun k => Fin.cons (optionPivotVec e v k) fun i => (optionSomeInclusionMatrix e).mulVec (fun j => w j i) k
 
-theorem sum_option_equiv_split [Fintype ι] (f : ι → ℝ) : ∑ k, f k = f (e none) + ∑ j, f (e (some j)) := by
-  rw [← e.sum_comp, Fintype.sum_option]
-
 end OptionPivotMatrices
 
 variable {A : ArithmeticShukta} {ι κ : Type} [Fintype ι] [Fintype κ]
@@ -2748,10 +2740,6 @@ structure EliminationChainWitness (S : A.M.Sub ι) (a : ι → ℝ) (c : ι → 
     ∑ i : Fin n, index ℓ (T (i + 1)) (T i) fun j => v j i
   score : y = ∑ j, a j - ∑ i : Fin n, lam i * (RankedSubspaceSystem.subspaceRank (T (i + 1)) - RankedSubspaceSystem.subspaceRank (T i)) -
     ∑ j, Real.log (c j + rowSupportCard v j : ℕ)
-
-theorem EliminationChainWitness.elimChainWitness_empty [IsEmpty ι] (S : A.M.Sub ι) (a : ι → ℝ) (c : ι → ℕ) :
-    EliminationChainWitness S a c 0 0 (n := 0) 0 (fun _ => S) 0 :=
-  ⟨rfl, fun i => i.elim0, subspace_eq_of_isEmpty_index _ _, fun _ i => i.elim0, by simp, by simp⟩
 
 /-- Inductive step lifting an elimination chain witness across a split codimension-one projection. -/
 theorem EliminationChainWitness.elimChainWitness_step [DecidableEq ι] [DecidableEq κ] (e : Option κ ≃ ι) {u : κ → ℤ} {s : Matrix κ ι ℤ}
@@ -2779,7 +2767,7 @@ theorem EliminationChainWitness.elimChainWitness_step [DecidableEq ι] [Decidabl
   · simp [h.last]
   · obtain ⟨o, rfl⟩ := e.surjective j
     have := h.correctedDistSq
-    cases i using Fin.cases <;> cases o <;> simp_all [hp, optionPivotVec, hcols]
+    cases i using Fin.cases <;> cases o <;> simp_all [optionPivotVec]
   · rw [h.ind, matrixDefectLogSumENNReal, ← ENNReal.tsum_add]
     refine tsum_congr fun ℓ => ?_
     rw [← mul_add, Fin.sum_univ_succ]
@@ -2794,7 +2782,7 @@ theorem EliminationChainWitness.elimChainWitness_step [DecidableEq ι] [Decidabl
       rw [index, index, localization_inf_comap, localization_inf_comap, ← hs.pow_inf_comap_sup_col_defect]
       exact (hs.rel_pow_inf_comap_eq _ _ (A.local_image_pure_and_rank_eq ℓ _).1.2.1 _).symm
   · have hc : Fintype.card ι = Fintype.card κ + 1 := Fintype.card_congr e.symm |>.trans Fintype.card_option
-    simp only [sum_option_equiv_split e, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ,
+    simp only [← e.sum_comp, Fintype.sum_option, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ,
       hq.rank_comap_eq_top_add_sub_sup A.M hc, A.mass, Nat.rec_zero]
     rw [h.first, h.score]
     simp [rowSupportCard, Fin.sum_univ_succ, hp, hcols, add_assoc, add_comm, add_left_comm, optionPivotVec] <;> ring
@@ -2835,86 +2823,62 @@ theorem subspace_ext_mem {S T : A.M.Sub ι} (h : ∀ x, x ∈ S.1 ↔ x ∈ T.1)
 
 omit [Fintype κ] in
 theorem action_reindexingPermutationMatrix (e : ι ≃ κ) x : generated_subspace_action A.M.W (reindexingPermutationMatrix ℚ e) x = x ∘ e.symm := by
-  classical
-  funext k; simp [generated_subspace_action_apply, reindexingPermutationMatrix, ← Equiv.eq_symm_apply]
+  rw [reindexingPermutationMatrix_eq_reindexMatrix]
+  exact reindex_matrix_action_apply _ _
 
-theorem action_leftBlockProjectionMatrix x : generated_subspace_action A.M.W (castIntMatrix ℚ (leftBlockProjectionMatrix ι κ)) x = x ∘ Sum.inl := by
-  funext i; simp [generated_subspace_action_apply, castIntMatrix, leftBlockProjectionMatrix]
+theorem action_leftBlockProjectionMatrix {R W : Type} [CommRing R] [AddCommGroup W] [Module R W]
+    (x : ι ⊕ κ → W) : generated_subspace_action W (castIntMatrix R (leftBlockProjectionMatrix ι κ)) x = x ∘ Sum.inl := by
+  funext i
+  simp [generated_subspace_action_apply, leftBlockProjectionMatrix]
 
 omit [Fintype ι] in
 theorem action_rightBlockInclusionMatrix x : generated_subspace_action A.M.W (castIntMatrix ℚ (rightBlockInclusionMatrix ι κ)) x = Sum.elim (0 : ι → A.M.W) x := by
   classical
   funext j; rcases j with i | k <;> simp [generated_subspace_action_apply, castIntMatrix, rightBlockInclusionMatrix]
 
-theorem mem_subspace_bot_iff {x} : x ∈ (⊥ : A.M.Sub ι).1 ↔ x = 0 := Submodule.mem_bot _
+export SubspaceSystem.Sub (mem_subspace_bot_iff)
 
 theorem mem_shuktaSubspaceDirectSum_iff {S} {T} {x : ι ⊕ κ → A.M.W} :
     x ∈ (shuktaSubspaceDirectSum S T).1 ↔ x ∘ Sum.inl ∈ S.1 ∧ x ∘ Sum.inr ∈ T.1 := Iff.rfl
 
 theorem mem_reindexShuktaSubspace_iff {e : ι ≃ κ} {S : A.M.Sub ι} {x : κ → A.M.W} : x ∈ (reindexShuktaSubspace e S).1 ↔ x ∘ e ∈ S.1 := by
-  rw [SubspaceSystem.Sub.mem_subspace_map]
-  refine ⟨?_, fun h ↦ ⟨x ∘ e, h, by rw [action_reindexingPermutationMatrix]; funext k; simp⟩⟩
-  rintro ⟨y, hy, rfl⟩
-  simpa [action_reindexingPermutationMatrix, Function.comp_def] using hy
+  rw [reindexShuktaSubspace, reindexingPermutationMatrix_eq_reindexMatrix,
+    ← RankedSubquotientCalculus.subspace_comap_equiv_eq_map_symm]
+  exact SubspaceSystem.Sub.mem_pullback_reindex_matrix
 
 theorem mem_flat_iff {S} {x : κ → A.M.W} : x ∈ (flat S).1 ↔ Sum.elim (0 : ι → A.M.W) x ∈ S.1 := by
   rw [SubspaceSystem.Sub.mem_subspace_pullback, action_rightBlockInclusionMatrix]
 
 theorem mem_leftProjectionSubspace_iff {S : A.M.Sub (ι ⊕ κ)} {x} : x ∈ (leftProjectionSubspace S).1 ↔ ∃ z, Sum.elim x z ∈ S.1 := by
-  rw [SubspaceSystem.Sub.mem_subspace_map]
-  refine ⟨fun ⟨y, hy, h⟩ ↦ ⟨y ∘ Sum.inr, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨_, hz, by rw [action_leftBlockProjectionMatrix (A := A)]; exact Sum.elim_comp_inl x z⟩⟩
-  rw [← h, action_leftBlockProjectionMatrix (A := A) y, Sum.elim_comp_inl_inr]; exact hy
-
-theorem mem_iInf_subspace_iff {B : κ → A.M.Sub ι} {x} : x ∈ (⨅ j, B j).1 ↔ ∀ j, x ∈ (B j).1 := by
-  let C : A.M.Sub ι := ⟨⨅ j, (B j).1, A.M.toSubspaceSystem.iInf_mem_subspace_system fun j ↦ (B j).2⟩
-  have hC : IsGLB (Set.range B) C := ⟨by rintro _ ⟨j, rfl⟩; exact (iInf_le (fun j ↦ (B j).1) j : (⨅ j, (B j).1) ≤ (B j).1),
-    fun D hD ↦ (le_iInf fun j ↦ hD ⟨j, rfl⟩ : D.1 ≤ ⨅ j, (B j).1)⟩
-  rw [isGLB_iInf.unique hC]; exact Submodule.mem_iInf _
+  simp only [SubspaceSystem.Sub.mem_subspace_map, action_leftBlockProjectionMatrix]
+  exact ⟨fun ⟨y, hy, h⟩ ↦ ⟨y ∘ Sum.inr, h ▸ (Sum.elim_comp_inl_inr y).symm ▸ hy⟩,
+    fun ⟨z, hz⟩ ↦ ⟨_, hz, Sum.elim_comp_inl x z⟩⟩
 
 theorem mem_coordinate_product_iff {U : ι → A.M.Sub Unit} {x : ι → A.M.W} :
-    x ∈ (PolynomialFiltrations.coordinateProduct U).1 ↔ ∀ j, (fun _ : Unit ↦ x j) ∈ (U j).1 := by
-  classical
-  rw [PolynomialFiltrations.coordinateProduct, mem_iInf_subspace_iff]; refine forall_congr' fun j ↦ ?_
-  change generated_subspace_action A.M.W _ x ∈ (U j).1 ↔ _
-  congr! 1; funext u; simp [generated_subspace_action]
+    x ∈ (PolynomialFiltrations.coordinateProduct U).1 ↔ ∀ j, (fun _ : Unit ↦ x j) ∈ (U j).1 := PolynomialFiltrations.mem_coordinate_product_iff U x
 
 theorem mem_repeatShuktaSubspace_iff {n} {S} {x : ι × Fin n → A.M.W} :
     x ∈ (repeatShuktaSubspace n S).1 ↔ ∀ j, (fun i ↦ x (i, j)) ∈ S.1 := SubspaceSystem.Sub.mem_indexed_subspace_product
 
 variable {S : A.M.Sub ι} {T : A.M.Sub κ} {V : A.M.Sub μ}
 
-theorem reindexShuktaSubspace_refl : reindexShuktaSubspace (Equiv.refl ι) S = S := subspace_ext_mem fun x ↦ by rw [mem_reindexShuktaSubspace_iff]; rfl
+theorem reindexShuktaSubspace_refl : reindexShuktaSubspace (Equiv.refl ι) S = S := subspace_ext_mem fun _ ↦ mem_reindexShuktaSubspace_iff
 
-theorem reindexShuktaSubspace_trans e (f : κ ≃ μ) : reindexShuktaSubspace (e.trans f) S = reindexShuktaSubspace f (reindexShuktaSubspace e S) := subspace_ext_mem fun x ↦ by rw [mem_reindexShuktaSubspace_iff, mem_reindexShuktaSubspace_iff, mem_reindexShuktaSubspace_iff]; rfl
+theorem reindexShuktaSubspace_trans e (f : κ ≃ μ) : reindexShuktaSubspace (e.trans f) S = reindexShuktaSubspace f (reindexShuktaSubspace e S) := subspace_ext_mem fun _ ↦ by
+  simp only [mem_reindexShuktaSubspace_iff] <;> rfl
 
 theorem reindexShuktaSubspace_symm_eq {e : ι ≃ κ} (h : reindexShuktaSubspace e S = T) : reindexShuktaSubspace e.symm T = S := by
-  subst h
-  exact subspace_ext_mem fun x ↦ by
-    rw [mem_reindexShuktaSubspace_iff, mem_reindexShuktaSubspace_iff, Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
+  rw [← h, ← reindexShuktaSubspace_trans, Equiv.self_trans_symm, reindexShuktaSubspace_refl]
 
 theorem reindex_direct_sum_sumCongr {ι' κ'} [Fintype ι'] [Fintype κ'] (e : ι ≃ ι') (f : κ ≃ κ') :
-    reindexShuktaSubspace (e.sumCongr f) (shuktaSubspaceDirectSum S T) = shuktaSubspaceDirectSum (reindexShuktaSubspace e S) (reindexShuktaSubspace f T) := subspace_ext_mem fun x ↦ by
-  rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_reindexShuktaSubspace_iff, mem_reindexShuktaSubspace_iff]
-  rfl
+    reindexShuktaSubspace (e.sumCongr f) (shuktaSubspaceDirectSum S T) = shuktaSubspaceDirectSum (reindexShuktaSubspace e S) (reindexShuktaSubspace f T) := subspace_ext_mem fun _ ↦ by
+  simp only [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff] <;> rfl
 
-theorem reindex_direct_sum_comm : reindexShuktaSubspace (Equiv.sumComm ι κ) (shuktaSubspaceDirectSum S T) = shuktaSubspaceDirectSum T S := subspace_ext_mem fun x ↦ by
-  rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff]
-  exact and_comm
+theorem reindex_direct_sum_comm : reindexShuktaSubspace (Equiv.sumComm ι κ) (shuktaSubspaceDirectSum S T) = shuktaSubspaceDirectSum T S := subspace_ext_mem fun _ ↦ mem_reindexShuktaSubspace_iff.trans and_comm
 
-theorem reindex_direct_sum_assoc : reindexShuktaSubspace (Equiv.sumAssoc ι κ μ) (shuktaSubspaceDirectSum (shuktaSubspaceDirectSum S T) V) = shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V) := subspace_ext_mem fun x ↦ by
-  rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, and_assoc]
-  rfl
+theorem reindex_direct_sum_assoc : reindexShuktaSubspace (Equiv.sumAssoc ι κ μ) (shuktaSubspaceDirectSum (shuktaSubspaceDirectSum S T) V) = shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V) := subspace_ext_mem fun _ ↦ mem_reindexShuktaSubspace_iff.trans and_assoc
 
-/-- Involution swapping the first two summands of ι ⊕ (κ ⊕ μ). -/
-def sumSwapLeftEquiv (ι κ μ : Type) : ι ⊕ (κ ⊕ μ) ≃ κ ⊕ (ι ⊕ μ) where
-  toFun := Sum.elim (Sum.inr ∘ Sum.inl) (Sum.elim Sum.inl (Sum.inr ∘ Sum.inr))
-  invFun := Sum.elim (Sum.inr ∘ Sum.inl) (Sum.elim Sum.inl (Sum.inr ∘ Sum.inr))
-  left_inv := by rintro (_ | _ | _) <;> rfl
-  right_inv := by rintro (_ | _ | _) <;> rfl
-
-theorem reindex_direct_sum_swap_left : reindexShuktaSubspace (sumSwapLeftEquiv ι κ μ) (shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V)) = shuktaSubspaceDirectSum T (shuktaSubspaceDirectSum S V) := subspace_ext_mem fun x ↦ by
-  rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff]
-  exact and_left_comm
+theorem reindex_direct_sum_swap_left : reindexShuktaSubspace (((Equiv.sumAssoc ι κ μ).symm.trans ((Equiv.sumComm ι κ).sumCongr (.refl μ))).trans (.sumAssoc κ ι μ)) (shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V)) = shuktaSubspaceDirectSum T (shuktaSubspaceDirectSum S V) := subspace_ext_mem fun _ ↦ mem_reindexShuktaSubspace_iff.trans and_left_comm
 
 theorem reindex_direct_sum_empty [IsEmpty κ] : reindexShuktaSubspace (Equiv.sumEmpty ι κ) (shuktaSubspaceDirectSum S T) = S := subspace_ext_mem fun x ↦ by
   rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff]
@@ -2923,27 +2887,20 @@ theorem reindex_direct_sum_empty [IsEmpty κ] : reindexShuktaSubspace (Equiv.sum
   exact and_iff_left T.1.zero_mem
 
 omit [Fintype ι] in
-theorem subspace_eq_of_isEmpty_index [IsEmpty ι] (S S' : A.M.Sub ι) : S = S' := subspace_ext_mem fun x ↦ by
-  rw [Subsingleton.elim x 0]
-  exact iff_of_true S.1.zero_mem S'.1.zero_mem
+theorem subspace_eq_of_isEmpty_index [IsEmpty ι] (S S' : A.M.Sub ι) : S = S' := SubspaceSystem.Sub.subspace_eq_of_isEmpty_index S S'
 
 open PolynomialFiltrations in
 theorem box_subspace_sum_elim (U : ι → A.M.Sub Unit) (U' : κ → A.M.Sub Unit) :
-    coordinateProduct (Sum.elim U U') = shuktaSubspaceDirectSum (coordinateProduct U) (coordinateProduct U') := subspace_ext_mem fun x ↦ by
-  rw [mem_coordinate_product_iff, mem_shuktaSubspaceDirectSum_iff, mem_coordinate_product_iff, mem_coordinate_product_iff, Sum.forall]
-  rfl
+    coordinateProduct (Sum.elim U U') = shuktaSubspaceDirectSum (coordinateProduct U) (coordinateProduct U') := subspace_ext_mem fun _ ↦ by
+  simp only [mem_coordinate_product_iff, mem_shuktaSubspaceDirectSum_iff, Sum.forall] <;> rfl
 
 theorem reindex_box_subspace_eq (e : ι ≃ κ) (U : ι → A.M.Sub Unit) : reindexShuktaSubspace e (PolynomialFiltrations.coordinateProduct U) = PolynomialFiltrations.coordinateProduct (U ∘ e.symm) := subspace_ext_mem fun x ↦ by
-  rw [mem_reindexShuktaSubspace_iff, mem_coordinate_product_iff, mem_coordinate_product_iff]
+  simp only [mem_reindexShuktaSubspace_iff, mem_coordinate_product_iff, Function.comp_apply]
   exact ⟨fun h k ↦ by simpa using h (e.symm k), fun h i ↦ by simpa using h (e i)⟩
 
-theorem coordinate_product_unit_const (U : A.M.Sub Unit) : PolynomialFiltrations.coordinateProduct (fun _ : Unit ↦ U) = U := subspace_ext_mem fun x ↦ by
-  rw [mem_coordinate_product_iff]
-  exact ⟨fun h ↦ h (), fun h _ ↦ h⟩
+theorem coordinate_product_unit_const (U : A.M.Sub Unit) : PolynomialFiltrations.coordinateProduct (fun _ : Unit ↦ U) = U := PolynomialFiltrations.coordinate_product_unit_const U
 
-theorem coordinate_product_bot : PolynomialFiltrations.coordinateProduct (fun _ : ι ↦ (⊥ : A.M.Sub Unit)) = ⊥ := subspace_ext_mem fun x ↦ by
-  rw [mem_coordinate_product_iff, mem_subspace_bot_iff]
-  exact ⟨fun h ↦ funext fun i ↦ congrFun (mem_subspace_bot_iff.1 (h i)) (), by rintro rfl j; exact mem_subspace_bot_iff.2 rfl⟩
+theorem coordinate_product_bot : PolynomialFiltrations.coordinateProduct (fun _ : ι ↦ (⊥ : A.M.Sub Unit)) = ⊥ := PolynomialFiltrations.coordinate_product_bot
 
 /-- Equivalence identifying ι ⊕ (ι × Fin n) with ι × Fin (n + 1). -/
 def sumProdFinSuccEquiv (ι : Type) (n : ℕ) : ι ⊕ ι × Fin n ≃ ι × Fin (n + 1) where
@@ -2954,43 +2911,40 @@ def sumProdFinSuccEquiv (ι : Type) (n : ℕ) : ι ⊕ ι × Fin n ≃ ι × Fin
     rintro ⟨i, j⟩
     cases j using Fin.cases <;> rfl
 
-theorem reindex_direct_sum_repeat_succ (n : ℕ) : reindexShuktaSubspace (sumProdFinSuccEquiv ι n) (shuktaSubspaceDirectSum S (repeatShuktaSubspace n S)) = repeatShuktaSubspace (n + 1) S := subspace_ext_mem fun x ↦ by
-  rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_repeatShuktaSubspace_iff, mem_repeatShuktaSubspace_iff, Fin.forall_fin_succ]
-  rfl
+theorem reindex_direct_sum_repeat_succ (n : ℕ) : reindexShuktaSubspace (sumProdFinSuccEquiv ι n) (shuktaSubspaceDirectSum S (repeatShuktaSubspace n S)) = repeatShuktaSubspace (n + 1) S := subspace_ext_mem fun _ ↦ by
+  simp only [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_repeatShuktaSubspace_iff, Fin.forall_fin_succ] <;> rfl
 
 variable {Q : A.M.Sub (ι ⊕ κ)} {T' : A.M.Sub ν}
 
-open Equiv in
-theorem flat_reindex_sumSumSumComm : flat (reindexShuktaSubspace (sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum Q (shuktaSubspaceDirectSum V T'))) = shuktaSubspaceDirectSum (flat Q) T' := subspace_ext_mem fun x ↦ by
-  rw [mem_flat_iff, mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff, mem_flat_iff]
-  have h1 : (Sum.elim (0 : ι ⊕ μ → A.M.W) x ∘ ⇑(sumSumSumComm ι κ μ ν)) ∘ Sum.inl =
-      Sum.elim (0 : ι → A.M.W) (x ∘ Sum.inl) := by funext j; rcases j with i | k <;> rfl
-  have h2 : ((Sum.elim (0 : ι ⊕ μ → A.M.W) x ∘ ⇑(sumSumSumComm ι κ μ ν)) ∘ Sum.inr) ∘ Sum.inl = 0 :=
-    funext fun _ ↦ rfl
-  have h3 : ((Sum.elim (0 : ι ⊕ μ → A.M.W) x ∘ ⇑(sumSumSumComm ι κ μ ν)) ∘ Sum.inr) ∘ Sum.inr =
-      x ∘ Sum.inr := funext fun _ ↦ rfl
-  rw [h1, h2, h3]
-  exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, V.1.zero_mem, h.2⟩⟩
+private theorem flat_reindex_blocks {R : A.M.Sub (μ ⊕ ν)} :
+    flat (reindexShuktaSubspace (.sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum Q R)) =
+      shuktaSubspaceDirectSum (flat Q) (flat R) := subspace_ext_mem fun _ ↦ by
+  simp only [mem_flat_iff, mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff]
+  refine and_congr (iff_of_eq (congrArg (· ∈ Q.1) ?_)) (iff_of_eq (congrArg (· ∈ R.1) ?_)) <;>
+    ext (_ | _) <;> rfl
 
-theorem leftProj_reindex_sumSumSumComm : leftProjectionSubspace (reindexShuktaSubspace (Equiv.sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum Q (shuktaSubspaceDirectSum V T'))) = shuktaSubspaceDirectSum (leftProjectionSubspace Q) V := subspace_ext_mem fun x ↦ by
-  rw [mem_leftProjectionSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_leftProjectionSubspace_iff]
-  constructor
-  · rintro ⟨z, hz⟩
-    rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff] at hz
-    refine ⟨⟨z ∘ Sum.inl, ?_⟩, ?_⟩
-    · convert hz.1 using 1
-      funext j; rcases j with i | k <;> rfl
-    · convert hz.2.1 using 1
-      funext m; rfl
-  · rintro ⟨⟨w, hw⟩, statusFlagWeight⟩
-    refine ⟨Sum.elim w 0, ?_⟩
-    rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, mem_shuktaSubspaceDirectSum_iff]
-    refine ⟨?_, ?_, ?_⟩
-    · convert hw using 1
-      funext j; rcases j with i | k <;> rfl
-    · exact statusFlagWeight
-    · convert T'.1.zero_mem using 1
-      funext n; rfl
+private theorem leftProj_reindex_blocks {R : A.M.Sub (μ ⊕ ν)} :
+    leftProjectionSubspace (reindexShuktaSubspace (.sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum Q R)) =
+      shuktaSubspaceDirectSum (leftProjectionSubspace Q) (leftProjectionSubspace R) := subspace_ext_mem fun _ ↦ by
+  simp only [mem_leftProjectionSubspace_iff, mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff]
+  refine ⟨fun ⟨z, h, k⟩ ↦ ⟨⟨z ∘ Sum.inl, ?_⟩, z ∘ Sum.inr, ?_⟩,
+    fun ⟨⟨z, h⟩, z', k⟩ ↦ ⟨Sum.elim z z', ?_, ?_⟩⟩
+  all_goals first
+    | convert h using 1 <;> ext (_ | _) <;> rfl
+    | convert k using 1 <;> ext (_ | _) <;> rfl
+
+open Equiv in
+theorem flat_reindex_sumSumSumComm : flat (reindexShuktaSubspace (sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum Q (shuktaSubspaceDirectSum V T'))) = shuktaSubspaceDirectSum (flat Q) T' := by
+  rw [flat_reindex_blocks]
+  congr 1
+  exact subspace_ext_mem fun _ ↦ mem_flat_iff.trans (and_iff_right V.1.zero_mem)
+
+theorem leftProj_reindex_sumSumSumComm : leftProjectionSubspace (reindexShuktaSubspace (Equiv.sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum Q (shuktaSubspaceDirectSum V T'))) = shuktaSubspaceDirectSum (leftProjectionSubspace Q) V := by
+  rw [leftProj_reindex_blocks]
+  congr 1
+  exact subspace_ext_mem fun _ ↦
+    mem_leftProjectionSubspace_iff.trans
+      ⟨fun ⟨_, h, _⟩ ↦ h, fun h ↦ ⟨0, h, T'.1.zero_mem⟩⟩
 
 open Matrix in
 omit [Fintype ι] [Fintype κ] [Fintype μ] [Fintype ν] in
@@ -2999,12 +2953,6 @@ theorem leftBlockProj_sum_eq_submatrix_blocks : leftBlockProjectionMatrix (ι �
   ext r c
   rcases r with i | m <;> rcases c with (i' | m') | (k' | n') <;>
     simp [leftBlockProjectionMatrix, fromBlocks, submatrix, Equiv.sumSumSumComm] <;> split_ifs <;> simp_all
-
-open Matrix in
-theorem leftBlockProj_mul_fromRows_one [DecidableEq ι] (t : Matrix κ ι ℤ) :
-    leftBlockProjectionMatrix κ ι * fromRows t (1 : Matrix ι ι ℤ) = t := by
-  ext k i
-  simp [mul_apply, leftBlockProjectionMatrix, fromRows_apply_inl]
 
 end SubspaceAlgebra
 end ArithmeticShukta
@@ -3047,13 +2995,12 @@ open EliminationEntropyBound Matrix in
 private theorem pivotEliminationMatrix_isSplitCodimOne [DecidableEq ι] [DecidableEq κ] (e : Option κ ≃ ι) (v : κ → ℤ) :
     IsSplitCodimOne (pivotEliminationMatrix e v) (optionSomeInclusionMatrix e) (optionPivotVec e v) (optionNoneProjMatrix e) := by
   refine ⟨?_, ?_, ?_⟩ <;> ext i k
-  · simp [mul_apply, pivotEliminationMatrix, optionSomeInclusionMatrix, one_apply, ← e.sum_comp]
-  · simp [mul_apply, pivotEliminationMatrix, colVecMatrix, optionPivotVec, ← e.sum_comp, Fintype.sum_option]
-  · obtain ⟨i, rfl⟩ := e.surjective i
-    obtain ⟨k, rfl⟩ := e.surjective k
-    cases i <;> cases k <;>
-      simp [mul_apply, pivotEliminationMatrix, optionSomeInclusionMatrix, colVecMatrix, optionPivotVec, optionNoneProjMatrix,
-        one_apply]
+  rotate_left 2
+  focus
+    rcases e.surjective i with ⟨_ | _, rfl⟩ <;>
+      rcases e.surjective k with ⟨_ | _, rfl⟩
+  all_goals simp [mul_apply, pivotEliminationMatrix, optionSomeInclusionMatrix, colVecMatrix,
+    optionPivotVec, optionNoneProjMatrix, one_apply, ← e.sum_comp, Fintype.sum_option]
 
 open EliminationEntropyBound in
 private theorem EliminationDerivation.unfold (h : A.EliminationDerivation ι S a c X y) :
@@ -3061,57 +3008,43 @@ private theorem EliminationDerivation.unfold (h : A.EliminationDerivation ι S a
       EliminationChainWitness S a c X y v T lam := by
   classical
   induction h with
-  | nil ι S a c => exact ⟨0, 0, fun _ ↦ S, 0, EliminationChainWitness.elimChainWitness_empty S a c⟩
+  | nil ι S a c => exact ⟨0, 0, fun _ ↦ S, 0, rfl, fun i ↦ i.elim0,
+      SubspaceSystem.Sub.subspace_eq_of_isEmpty_index _ _, fun _ i ↦ i.elim0, by simp, by simp⟩
   | step e v S a c X y statusFlagWeight _ ih =>
     obtain ⟨n, w, T, lam, hT⟩ := ih
     exact ⟨_, _, _, _, EliminationChainWitness.elimChainWitness_step e (pivotEliminationMatrix_isSplitCodimOne e v) statusFlagWeight hT⟩
 
-theorem EliminationDerivation.elim_defect_add_score_le_entropy {U : ι → A.M.Sub Unit} (hU : ∀ j, U j ∈ A.generatingFiltrationSteps)
-    (h : A.EliminationDerivation ι (PolynomialFiltrations.coordinateProduct U) a c X y) :
-    X ≠ ∞ ∧ X.toReal + y ≤ A.weightedRankEntropySum U a := by
-  obtain ⟨n, v, T, lam, hT⟩ := h.unfold
-  exact hT.elim_defect_add_score_le_entropy hU
-
-omit [Fintype ι] in
-private theorem mul_reindexingPermutationMatrix_eq {R μ : Type} [CommRing R] (t : Matrix μ κ R) (e : ι ≃ κ) :
-    t * reindexingPermutationMatrix R e = t.submatrix id e := by
-  classical
-  ext i j
-  simp [Matrix.mul_apply, reindexingPermutationMatrix]
-
-open RankedSubspaceSystem in
-private theorem rank_reindexShuktaSubspace (e : ι ≃ κ) (S : A.M.Sub ι) : subspaceRank (reindexShuktaSubspace e S) = subspaceRank S := by
-  refine le_antisymm (subspace_rank_matrix_map_le _ _) ?_
-  simpa only [SubspaceAlgebra.reindexShuktaSubspace_symm_eq rfl] using subspace_rank_matrix_map_le (reindexingPermutationMatrix ℚ e.symm) (reindexShuktaSubspace e S)
-
 theorem EliminationDerivation.reindexShuktaSubspace (h : A.EliminationDerivation ι S a c X y) (e : ι ≃ κ) :
     A.EliminationDerivation κ (reindexShuktaSubspace e S) (fun k ↦ a (e.symm k)) (fun k ↦ c (e.symm k)) X y := by
   cases h with
-  | nil => haveI := e.symm.isEmpty; exact EliminationDerivation.nil κ _ _ _
-  | step p v S a c X y statusFlagWeight hX =>
-    have h₁ : integerMatrixSubspaceImage (pivotEliminationMatrix (p.trans e) v) (reindexShuktaSubspace e S) = integerMatrixSubspaceImage (pivotEliminationMatrix p v) S := by
-      simp only [integerMatrixSubspaceImage, reindexShuktaSubspace, SubspaceSystem.Sub.subspace_map_map_eq_mul]
+  | nil => letI := e.symm.isEmpty; exact .nil _ _ _ _
+  | step p v S a c X y hw h =>
+    have hi : integerMatrixSubspaceImage (pivotEliminationMatrix (p.trans e) v) (reindexShuktaSubspace e S) =
+        integerMatrixSubspaceImage (pivotEliminationMatrix p v) S := by
+      simp only [integerMatrixSubspaceImage, reindexShuktaSubspace,
+        SubspaceSystem.Sub.subspace_map_map_eq_mul, reindexingPermutationMatrix_eq_reindexMatrix,
+        ScalarRestrictionCalculus.matrix_mul_selector_equiv, Equiv.symm_symm]
       congr 1
-      rw [mul_reindexingPermutationMatrix_eq]
-      ext j k
-      simp [castIntMatrix, pivotEliminationMatrix]
-    have h₂ : A.matrixDefectLogSumENNReal (pivotEliminationMatrix (p.trans e) v) (reindexShuktaSubspace e S) = A.matrixDefectLogSumENNReal (pivotEliminationMatrix p v) S := by
-      simp only [matrixDefectLogSumENNReal]
-      congr 1
-      funext ℓ
-      rw [← A.localMatrixDefect_submatrix_reindex ℓ e (Equiv.refl _) (pivotEliminationMatrix p v) S]
-      rfl
-    have := EliminationDerivation.step (p.trans e) v (reindexShuktaSubspace e S) (fun k ↦ a (e.symm k)) (fun k ↦ c (e.symm k)) X y
-      (by simpa using statusFlagWeight) (by rw [h₁]; simpa using hX)
-    rw [h₁, h₂, rank_reindexShuktaSubspace] at this
-    simpa using this
+      ext i j
+      simp [pivotEliminationMatrix, castIntMatrix]
+    have hd : A.matrixDefectLogSumENNReal (pivotEliminationMatrix (p.trans e) v) (reindexShuktaSubspace e S) =
+        A.matrixDefectLogSumENNReal (pivotEliminationMatrix p v) S :=
+      by
+        simp only [matrixDefectLogSumENNReal]
+        exact tsum_congr fun ℓ ↦ congrArg (ENNReal.ofReal (Real.log ℓ) * ·)
+          (A.localMatrixDefect_submatrix_reindex ℓ e (.refl _) (pivotEliminationMatrix p v) S)
+    have hs := EliminationDerivation.step (p.trans e) v (reindexShuktaSubspace e S)
+      (fun k ↦ a (e.symm k)) (fun k ↦ c (e.symm k)) X y (by simpa using hw) (by rw [hi]; simpa using h)
+    rw [hi, hd] at hs
+    simpa [reindexShuktaSubspace, reindexingPermutationMatrix_eq_reindexMatrix,
+      ScalarRestrictionCalculus.rank_map_selector_equiv] using hs
 
 theorem EliminationDerivation.shift (h : A.EliminationDerivation ι S a c X y) (α : ℝ) :
     A.EliminationDerivation ι S (fun j ↦ a j + α) c X (y + α * RankedSubspaceSystem.subspaceRank S) := by
   induction h with
   | nil ι S a c =>
-    rw [SubspaceAlgebra.subspace_eq_of_isEmpty_index S ⊥, RankedSubspaceSystem.subspace_rank_bot, mul_zero, add_zero]
-    exact EliminationDerivation.nil ι _ _ _
+    simpa [SubspaceAlgebra.subspace_eq_of_isEmpty_index S ⊥, RankedSubspaceSystem.subspace_rank_bot] using
+      (EliminationDerivation.nil ι S (fun j ↦ a j + α) c)
   | step e v S a c X y statusFlagWeight _ ih =>
     convert EliminationDerivation.step e v S (fun j ↦ a j + α) c X _ (fun j hj ↦ by linarith [statusFlagWeight j hj]) ih
       using 1
@@ -3131,12 +3064,9 @@ theorem EliminationDerivation.proj_plane_norm_sq_ineq (h : A.EliminationDerivati
   | step e v S a c X y statusFlagWeight _ ih =>
     obtain ⟨y', hy', hC⟩ := ih fun j ↦ c' (e (some j))
     refine ⟨_, ?_, EliminationDerivation.step e v S a (fun j ↦ c j + c' j) X y' statusFlagWeight ?_⟩
-    · have := log_one_add_sum_le_add_log (c (e none)) (c' (e none))
-      rw [EliminationEntropyBound.sum_option_equiv_split e]
-      linarith
-    · convert hC using 2
-      dsimp only
-      ring
+    · rw [← e.sum_comp, Fintype.sum_option]
+      linarith [log_one_add_sum_le_add_log (c (e none)) (c' (e none))]
+    · simpa [add_right_comm] using hC
 
 end ArithmeticShukta
 end Shukta
@@ -3156,13 +3086,7 @@ open SubspaceSystem.Sub (subspace_map_map_eq_mul subspace_pullback_pullback_eq_m
   mem_subspace_map mem_subspace_inf_iff mem_subspace_pullback)
 open SubspaceAlgebra (mem_shuktaSubspaceDirectSum_iff mem_subspace_bot_iff action_rightBlockInclusionMatrix)
 
-omit [Fintype ι] [Fintype μ] in
-theorem cast_int_matrix_mul (s : Matrix μ κ ℤ) (t : Matrix κ ι ℤ) :
-    castIntMatrix ℚ (s * t) = castIntMatrix ℚ s * castIntMatrix ℚ t :=
-  Matrix.map_mul (f := Int.castRingHom ℚ)
-
-theorem int_image_comp_eq_mul (s : Matrix μ κ ℤ) t (S : A.M.Sub ι) : integerMatrixSubspaceImage s (integerMatrixSubspaceImage t S) = integerMatrixSubspaceImage (s * t) S := by
-  simp [integerMatrixSubspaceImage, subspace_map_map_eq_mul, cast_int_matrix_mul]
+theorem int_image_comp_eq_mul (s : Matrix μ κ ℤ) t (S : A.M.Sub ι) : integerMatrixSubspaceImage s (integerMatrixSubspaceImage t S) = integerMatrixSubspaceImage (s * t) S := (ArithmeticShukta.int_image_mul_eq_comp s t S).symm
 
 open LinearMap Matrix in
 theorem rank_int_image_of_mulVec_injective {g : Matrix κ ι ℤ} (hg : Function.Injective g.mulVec) (S : A.M.Sub ι) :
@@ -3170,30 +3094,20 @@ theorem rank_int_image_of_mulVec_injective {g : Matrix κ ι ℤ} (hg : Function
   classical
   have hInt : LinearIndependent ℤ (castIntMatrix ℚ g).col :=
     (mulVec_injective_iff.1 hg).map' ((Int.castAddHom ℚ).toIntLinearMap.compLeft κ)
-      (ker_eq_bot.2 fun _ _ h ↦ funext fun k ↦ Int.cast_injective (α := ℚ) (congrFun h k))
-  have hRat := mulVec_injective_iff.2 ((LinearIndependent.iff_fractionRing ℤ ℚ).1 hInt)
-  obtain ⟨f, hf⟩ := exists_leftInverse_of_injective (toLin' (castIntMatrix ℚ g))
-    (ker_eq_bot.2 hRat)
-  have hLeft : toMatrix' f * castIntMatrix ℚ g = 1 := by
-    simpa [toMatrix'_comp] using congrArg toMatrix' hf
-  simpa [SubspaceSystem.Sub.matrix_comap_bot_of_left_inverse hLeft, subspace_rank_bot] using
-    (rank_eq_matrix_image_add_kernel (castIntMatrix ℚ g) S).symm
+      (ker_eq_bot.2 (Int.cast_injective (α := ℚ)).comp_left)
+  obtain ⟨f, hf⟩ := (toLin' (castIntMatrix ℚ g)).exists_leftInverse_of_injective
+    (ker_eq_bot.2 (mulVec_injective_iff.2 ((LinearIndependent.iff_fractionRing ℤ ℚ).1 hInt)))
+  exact ScalarRestrictionCalculus.rank_matrix_map_of_left_inverse (s := toMatrix' f)
+    (by simpa [toMatrix'_comp] using congrArg toMatrix' hf) S
 
 theorem matrixDefectLogSum_eq_zero_of_left_inv [DecidableEq ι] {t : Matrix κ ι ℤ} {s : Matrix ι κ ℤ} (h : s * t = 1) S :
     A.matrixDefectLogSumENNReal t S = 0 := by simp [matrixDefectLogSumENNReal, localMatrixDefect_eq_zero_of_left_inv _ h S]
 
-open Nat Real in
-theorem tsum_log_mul_add_le_of_pointwise {f₁ f₂ g₁ g₂ : Primes → ℝ≥0∞} (h : ∀ ℓ, f₁ ℓ + f₂ ℓ ≤ g₁ ℓ + g₂ ℓ) :
-    let L (f : Primes → ℝ≥0∞) := ∑' ℓ : Primes, ENNReal.ofReal (log ℓ) * f ℓ
-    L f₁ + L f₂ ≤ L g₁ + L g₂ := by
-  simp only [← ENNReal.tsum_add, ← mul_add]
-  exact ENNReal.tsum_le_tsum fun ℓ ↦ mul_le_mul_of_nonneg_left (h ℓ) zero_le
-
 /-- Subadditivity of the adelic matrix defect log-sum under matrix multiplication. -/
 theorem matrixDefectLogSum_mul_le_add (s : Matrix μ κ ℤ) t (S : A.M.Sub ι) :
     A.matrixDefectLogSumENNReal (s * t) S ≤ A.matrixDefectLogSumENNReal s (integerMatrixSubspaceImage t S) + A.matrixDefectLogSumENNReal t S := by
-  have h ℓ := (add_zero _).trans_le (localMatrixDefect_mul_le_add ℓ s t S)
-  simpa [matrixDefectLogSumENNReal] using tsum_log_mul_add_le_of_pointwise h
+  simp only [matrixDefectLogSumENNReal, ← ENNReal.tsum_add, ← mul_add]
+  exact ENNReal.tsum_le_tsum fun ℓ ↦ mul_le_mul_of_nonneg_left (le_self_add.trans_eq (A.localMatrixDefect_mul_add_ker_eq ℓ s t S)) zero_le
 
 /-- Reindexing by a permutation matrix incurs zero adelic defect and transports an elimination derivation. -/
 theorem elim_derivation_reindex_perm (e : κ ≃ ι) {t : Matrix κ ι ℤ} (ht : t = reindexingPermutationMatrix ℤ e.symm) {S}
@@ -3201,22 +3115,12 @@ theorem elim_derivation_reindex_perm (e : κ ≃ ι) {t : Matrix κ ι ℤ} (ht 
     A.matrixDefectLogSumENNReal t S = 0 ∧ A.EliminationDerivation ι S (fun i ↦ a (e.symm i)) (fun i ↦ c (e.symm i)) X y := by
   classical
   subst ht
-  have he : reindexingPermutationMatrix ℤ e * reindexingPermutationMatrix ℤ e.symm = 1 := by
-    ext i j
-    simp [Matrix.mul_apply, reindexingPermutationMatrix, Matrix.one_apply, eq_comm]
-  refine ⟨matrixDefectLogSum_eq_zero_of_left_inv he S, ?_⟩
-  have hc : reindexShuktaSubspace e.symm S =
-      integerMatrixSubspaceImage (reindexingPermutationMatrix ℤ e.symm) S := by
-    change S.map _ = S.map _
-    congr 1
-    ext k i
-    simp [reindexingPermutationMatrix]
-  exact SubspaceAlgebra.reindexShuktaSubspace_symm_eq hc ▸ h.reindexShuktaSubspace e
+  exact ⟨matrixDefectLogSum_eq_zero_of_left_inv (by
+    simpa only [Equiv.symm_symm] using ArithmeticShukta.reindex_perm_left_inverse e.symm) S,
+    SubspaceAlgebra.reindexShuktaSubspace_symm_eq (ArithmeticShukta.reindex_eq_int_image e.symm S) ▸
+      h.reindexShuktaSubspace e⟩
 
 variable {κ' : Type} [Fintype κ']
-
-theorem action_leftBlockProjectionMatrix x :
-    generated_subspace_action A.M.W (castIntMatrix ℚ (leftBlockProjectionMatrix ι κ)) x = fun i ↦ x (.inl i) := SubspaceAlgebra.action_leftBlockProjectionMatrix x
 
 theorem right_inclusion_transpose_mul_self [DecidableEq κ] : (rightBlockInclusionMatrix ι κ).transpose * rightBlockInclusionMatrix ι κ = 1 := by
   ext k k'
@@ -3246,14 +3150,6 @@ theorem left_projection_kernel_eq_embedded_flat (S : A.M.Sub (ι ⊕ κ)) :
   rw [and_comm]
   exact and_congr_right fun h ↦ by rw [← h, Sum.elim_comp_inl_inr]
 
-theorem right_inclusion_image_injective :
-    Function.Injective (integerMatrixSubspaceImage (A := A) (rightBlockInclusionMatrix ι κ)) := by
-  apply Function.LeftInverse.injective (g := flat)
-  intro T
-  rw [right_inclusion_image_eq_direct_sum]
-  exact SubspaceSystem.Sub.ext fun x ↦ by
-    simp [mem_shuktaSubspaceDirectSum_iff, action_rightBlockInclusionMatrix]
-
 theorem rank_eq_projection_rank_add_flat_rank (S : A.M.Sub (ι ⊕ κ)) :
     subspaceRank S = subspaceRank (leftProjectionSubspace S) + subspaceRank (flat S) := by
   rw [rank_eq_matrix_image_add_kernel (castIntMatrix ℚ (leftBlockProjectionMatrix ι κ)) S]
@@ -3264,7 +3160,7 @@ theorem rank_eq_projection_rank_add_flat_rank (S : A.M.Sub (ι ⊕ κ)) :
 theorem kernel_part_image_eq_image_kernel_part (s : Matrix μ κ ℤ) t (S : A.M.Sub ι) :
     integerMatrixKernelPart s (integerMatrixSubspaceImage t S) = integerMatrixSubspaceImage t (integerMatrixKernelPart (s * t) S) := by
   dsimp only [integerMatrixKernelPart, integerMatrixSubspaceImage]
-  rw [cast_int_matrix_mul, ← subspace_pullback_pullback_eq_mul, SubspaceSystem.Sub.subspace_inf_pullback_map]
+  rw [SaturatedSubspaceRealization.cast_int_matrix_mul, ← subspace_pullback_pullback_eq_mul, SubspaceSystem.Sub.subspace_inf_pullback_map]
 
 section ProjectionCompatibleMaps
 variable {p : Matrix (ι ⊕ κ') (ι ⊕ κ) ℤ} {q : Matrix κ' κ ℤ}
@@ -3278,14 +3174,18 @@ theorem left_projection_image_eq_of_commute : leftProjectionSubspace (integerMat
 include h₂
 
 theorem flat_image_eq_of_commute : flat (integerMatrixSubspaceImage p S) = integerMatrixSubspaceImage q (flat S) := by
-  apply right_inclusion_image_injective (ι := ι)
+  have hf : Function.LeftInverse flat (integerMatrixSubspaceImage (A := A) (rightBlockInclusionMatrix ι κ')) := fun T ↦ by
+    rw [right_inclusion_image_eq_direct_sum]
+    exact SubspaceSystem.Sub.ext fun _ ↦ by
+      simp [mem_shuktaSubspaceDirectSum_iff, action_rightBlockInclusionMatrix]
+  apply hf.injective
   rw [← left_projection_kernel_eq_embedded_flat, kernel_part_image_eq_image_kernel_part, h₁, left_projection_kernel_eq_embedded_flat, int_image_comp_eq_mul, h₂, int_image_comp_eq_mul]
 
 /-- Bounds the combined logarithmic defects of the projection and flat maps by those of the full map and the image projection. -/
 theorem projection_defect_log_sum_le :
     A.matrixDefectLogSumENNReal (leftBlockProjectionMatrix ι κ) S + A.matrixDefectLogSumENNReal q (flat S) ≤ A.matrixDefectLogSumENNReal (leftBlockProjectionMatrix ι κ') (integerMatrixSubspaceImage p S) + A.matrixDefectLogSumENNReal p S := by
-  apply tsum_log_mul_add_le_of_pointwise
-  intro ℓ
+  simp only [matrixDefectLogSumENNReal, ← ENNReal.tsum_add, ← mul_add]
+  refine ENNReal.tsum_le_tsum fun ℓ ↦ mul_le_mul_of_nonneg_left ?_ zero_le
   classical
   have e := localMatrixDefect_mul_add_ker_eq ℓ (leftBlockProjectionMatrix ι κ') p S
   rw [h₁] at e
@@ -3304,19 +3204,17 @@ def optionSumRightEquiv (ι : Type) {κ κ' : Type} (e : Option κ' ≃ κ) : Op
     ((Equiv.sumAssoc ι κ' PUnit.{1}).trans
       ((Equiv.refl ι).sumCongr ((Equiv.optionEquivSumPUnit κ').symm.trans e)))
 
-omit [Fintype κ] in
 theorem left_projection_mul_right_shear (e : Option κ' ≃ κ) (v : κ' → ℤ) :
-    leftBlockProjectionMatrix ι κ' * pivotEliminationMatrix (optionSumRightEquiv ι e) (Sum.elim 0 v) = leftBlockProjectionMatrix ι κ := by
+    leftBlockProjectionMatrix ι κ' * pivotEliminationMatrix (optionSumRightEquiv ι e) (Sum.elim 0 v) = leftBlockProjectionMatrix ι κ ∧
+      pivotEliminationMatrix (optionSumRightEquiv ι e) (Sum.elim 0 v) * rightBlockInclusionMatrix ι κ =
+        rightBlockInclusionMatrix ι κ' * pivotEliminationMatrix e v := by
   classical
-  ext i (i' | k)
-  case' inr => rcases e.surjective k with ⟨_ | _, rfl⟩
-  all_goals simp [Matrix.mul_apply, leftBlockProjectionMatrix, pivotEliminationMatrix, optionSumRightEquiv]
-
-theorem right_shear_mul_right_inclusion (e : Option κ' ≃ κ) (v : κ' → ℤ) :
-    pivotEliminationMatrix (optionSumRightEquiv ι e) (Sum.elim 0 v) * rightBlockInclusionMatrix ι κ = rightBlockInclusionMatrix ι κ' * pivotEliminationMatrix e v := by
-  classical
-  ext (i | m) k <;> rcases e.surjective k with ⟨_ | _, rfl⟩ <;>
-    simp [Matrix.mul_apply, rightBlockInclusionMatrix, pivotEliminationMatrix, optionSumRightEquiv]
+  constructor
+  · ext i (i' | k)
+    case' inr => rcases e.surjective k with ⟨_ | _, rfl⟩
+    all_goals simp [Matrix.mul_apply, leftBlockProjectionMatrix, pivotEliminationMatrix, optionSumRightEquiv]
+  · ext (i | m) k <;> rcases e.surjective k with ⟨_ | _, rfl⟩ <;>
+      simp [Matrix.mul_apply, rightBlockInclusionMatrix, pivotEliminationMatrix, optionSumRightEquiv]
 
 variable {ι' : Type} [Fintype ι']
 
@@ -3343,17 +3241,6 @@ def appendIdentityColumns {ι κ : Type} (g : Matrix κ ι ℤ) := Matrix.fromCo
 def optionSumLeftEquiv {ι ι' : Type} (e : Option ι' ≃ ι) (κ : Type) : Option (ι' ⊕ κ) ≃ ι ⊕ κ :=
   ((Equiv.optionCongr (Equiv.sumComm ι' κ)).trans (optionSumRightEquiv κ e)).trans (Equiv.sumComm κ ι)
 
-open Matrix in
-omit [Fintype ι] in
-theorem append_identity_mul_left_shear (e : Option ι' ≃ ι) (g : Matrix κ ι ℤ) :
-    appendIdentityColumns (g.submatrix id fun i ↦ e (some i)) *
-      pivotEliminationMatrix (optionSumLeftEquiv e κ) (Sum.elim 0 fun k ↦ -g k (e none)) = appendIdentityColumns g := by
-  classical
-  ext k (i | k')
-  case' inl => rcases e.surjective i with ⟨_ | _, rfl⟩
-  all_goals simp [appendIdentityColumns, pivotEliminationMatrix, optionSumLeftEquiv, optionSumRightEquiv,
-    Equiv.optionCongr, mul_apply, one_apply]
-
 /-- Transfers a certificate through a rank-preserving appended-identity matrix under entry bounds, accounting for row support and the logarithmic defect. -/
 theorem exists_source_cert_of_append_identity {b : κ → ℝ} {X : ℝ≥0∞} {y : ℝ} (ι : Type) [Fintype ι] :
     ∀ (g : Matrix κ ι ℤ) (S : A.M.Sub (ι ⊕ κ)) (a : ι → ℝ)
@@ -3366,8 +3253,7 @@ theorem exists_source_cert_of_append_identity {b : κ → ℝ} {X : ℝ≥0∞} 
   | empty ι =>
     intro g S a c _ _ h
     obtain ⟨h0, h1⟩ := elim_derivation_reindex_perm (Equiv.emptySum ι κ).symm (by
-      ext k j
-      rcases j with i | k'
+      ext k (i | j)
       · exact isEmptyElim i
       · simp [appendIdentityColumns, reindexingPermutationMatrix, Matrix.one_apply, eq_comm]) h
     refine ⟨X, by simp_all, ?_⟩
@@ -3378,43 +3264,40 @@ theorem exists_source_cert_of_append_identity {b : κ → ℝ} {X : ℝ≥0∞} 
     let f := optionSumLeftEquiv e κ
     let v : ι' ⊕ κ → ℤ := Sum.elim 0 fun k ↦ -g k (e none)
     let p := pivotEliminationMatrix f v
-    let S₁ := integerMatrixSubspaceImage p S
+    let S1 := integerMatrixSubspaceImage p S
     let g' := g.submatrix id fun i ↦ e (some i)
-    have hm : appendIdentityColumns g' * p = appendIdentityColumns g :=
-      append_identity_mul_left_shear e g
-    have hi : integerMatrixSubspaceImage (appendIdentityColumns g') S₁ =
+    have hm : appendIdentityColumns g' * p = appendIdentityColumns g := by
+      ext k (i | k')
+      case' inl => rcases e.surjective i with ⟨_ | _, rfl⟩
+      all_goals simp [g', p, f, v, appendIdentityColumns, pivotEliminationMatrix, optionSumLeftEquiv,
+        optionSumRightEquiv, Equiv.optionCongr, Matrix.mul_apply, Matrix.one_apply]
+    have hi : integerMatrixSubspaceImage (appendIdentityColumns g') S1 =
         integerMatrixSubspaceImage (appendIdentityColumns g) S := by
-      dsimp only [S₁]
+      dsimp only [S1]
       rw [int_image_comp_eq_mul, hm]
-    have hr : subspaceRank S₁ = subspaceRank S := by
-      apply (subspace_rank_matrix_map_le (castIntMatrix ℚ p) S).antisymm
-      rw [← hlg, ← hi]
-      exact subspace_rank_matrix_map_le _ _
-    obtain ⟨X₁, hX₁, h₁⟩ := ih g' S₁ (fun i ↦ a (e (some i)))
+    have hr : subspaceRank S1 = subspaceRank S := (subspace_rank_matrix_map_le (castIntMatrix ℚ p) S).antisymm
+      (hlg ▸ hi ▸ subspace_rank_matrix_map_le _ S1)
+    obtain ⟨X1, hX1, h1⟩ := ih g' S1 (fun i ↦ a (e (some i)))
       (fun k ↦ c k + if g k (e none) = 0 then 0 else 1) (fun k i hki ↦ hab k _ hki)
       (hi ▸ hlg.trans hr.symm) (by
         convert hi ▸ h using 1
         funext k
         simp only [rowSupportCard]
-        conv_rhs => rw [← Equiv.sum_comp e, Fintype.sum_option]
-        rw [add_assoc]
-        rfl)
-    have hs := EliminationDerivation.step f v S (Sum.elim a b) (Sum.elim 0 c) X₁ y
+        rw [← e.sum_comp, Fintype.sum_option, add_assoc] <;> rfl)
+    have hs := EliminationDerivation.step f v S (Sum.elim a b) (Sum.elim 0 c) X1 y
       (by
         rintro (i | k) hj
-        · simp [v] at hj
-        · simpa [f, v, optionSumLeftEquiv, optionSumRightEquiv] using hab k (e none) (by simpa [v] using hj))
+        · exact (hj rfl).elim
+        · simpa [v, f, optionSumLeftEquiv, optionSumRightEquiv] using hab k (e none) (neg_ne_zero.mp hj))
       (by
-        convert h₁ using 1 <;>
+        convert h1 using 1 <;>
           funext j <;> rcases j with i | k <;> simp [f, v, optionSumLeftEquiv, optionSumRightEquiv])
     have hd := matrixDefectLogSum_mul_le_add (appendIdentityColumns g') p S
     rw [hm] at hd
-    refine ⟨A.matrixDefectLogSumENNReal p S + X₁, ?_, ?_⟩
-    · refine (add_le_add_right hd X).trans ?_
-      simpa only [add_assoc, add_left_comm, add_comm] using
-        add_le_add_left hX₁ (A.matrixDefectLogSumENNReal p S)
+    refine ⟨A.matrixDefectLogSumENNReal p S + X1, (add_le_add_right hd X).trans ?_, ?_⟩
+    · simpa only [add_assoc, add_left_comm, add_comm] using add_le_add_left hX1 (A.matrixDefectLogSumENNReal p S)
     · convert hs using 1
-      change y = y + _ * (subspaceRank S - subspaceRank S₁) - _
+      change y = y + _ * (subspaceRank S - subspaceRank S1) - _
       simp [hr, f, optionSumLeftEquiv, optionSumRightEquiv]
 
 open Classical in
@@ -3427,19 +3310,17 @@ theorem middle_inclusion_transpose_mul_self [DecidableEq ι] [DecidableEq μ] : 
   ext i j
   simp [Matrix.one_apply]
 
-open Matrix in
-theorem append_identity_mul_middle_inclusion [DecidableEq μ] (g : Matrix κ ι ℤ) :
-    appendIdentityColumns (fromRows g (0 : Matrix μ ι ℤ)) * middleZeroInclusionMatrix ι κ μ = fromBlocks g 0 0 (1 : Matrix μ μ ℤ) := by
-  classical
-  ext (k | m) (i | m') <;>
-    simp [appendIdentityColumns, middleZeroInclusionMatrix, rightBlockInclusionMatrix, mul_apply, Fintype.sum_sum_type, one_apply]
-
 theorem image_block_diagonal_direct_sum {ν : Type} [Fintype ν]
     (g : Matrix κ ι ℤ) (f : Matrix ν μ ℤ) (S : A.M.Sub ι) (T : A.M.Sub μ) :
     integerMatrixSubspaceImage (Matrix.fromBlocks g 0 0 f) (shuktaSubspaceDirectSum S T) =
       shuktaSubspaceDirectSum (integerMatrixSubspaceImage g S) (integerMatrixSubspaceImage f T) := by
-  simp only [integerMatrixSubspaceImage, castIntMatrix, Matrix.fromBlocks_map,
-    Int.cast_zero, Matrix.map_zero, SubspaceSystem.Sub.matrix_map_direct_sum_fromBlocks]
+  simp only [integerMatrixSubspaceImage, SaturatedSubspaceRealization.cast_int_matrix_block_diag, SubspaceSystem.Sub.matrix_map_direct_sum_fromBlocks]
+
+private theorem block_diag_defect {ν : Type} [Fintype ν] (g : Matrix κ ι ℤ) (f : Matrix ν μ ℤ)
+    (S : A.M.Sub ι) (T : A.M.Sub μ) :
+    A.matrixDefectLogSumENNReal (Matrix.fromBlocks g 0 0 f) (shuktaSubspaceDirectSum S T) =
+      A.matrixDefectLogSumENNReal g S + A.matrixDefectLogSumENNReal f T := by
+  simp [matrixDefectLogSumENNReal, localMatrixDefect_fromBlocks_diag, mul_add, ENNReal.tsum_add]
 
 theorem middle_inclusion_image_direct_sum (S : A.M.Sub ι) (S' : A.M.Sub μ) :
     integerMatrixSubspaceImage (middleZeroInclusionMatrix ι κ μ) (shuktaSubspaceDirectSum S S') =
@@ -3475,8 +3356,7 @@ theorem EliminationDerivation.of_flat_and_left_projection {S} {a : ι → ℝ} {
   | step e v T a' c' X' y' statusFlagWeight _ ih =>
     intro h
     subst hT
-    have h₁ := left_projection_mul_right_shear (ι := ι) e v
-    have h₂ := right_shear_mul_right_inclusion (ι := ι) e v
+    obtain ⟨h₁, h₂⟩ := left_projection_mul_right_shear (ι := ι) e v
     have hP := left_projection_image_eq_of_commute h₁ S
     have hF := flat_image_eq_of_commute h₁ h₂ S
     obtain ⟨X₁, hX, hr⟩ := ih hF (hP ▸ h)
@@ -3496,9 +3376,9 @@ theorem EliminationDerivation.of_flat_and_left_projection {S} {a : ι → ℝ} {
 
 theorem EliminationDerivation.constant_weight_rank_certificate (S : A.M.Sub ι) (α : ℝ) :
     ∃ X, A.EliminationDerivation ι S (fun _ ↦ α) 0 X (α * RankedSubspaceSystem.subspaceRank S) := by
-  suffices ∃ X, A.EliminationDerivation ι S (fun _ ↦ 0) 0 X 0 from
-    let ⟨X, hX⟩ := this
-    ⟨X, by simpa using hX.shift α⟩
+  suffices ∃ X, A.EliminationDerivation ι S (fun _ ↦ 0) 0 X 0 by
+    obtain ⟨X, hX⟩ := this
+    exact ⟨X, by simpa using hX.shift α⟩
   induction ι, ‹Fintype ι› using finite_option_induction with
   | empty ι => exact ⟨0, EliminationDerivation.nil ι S _ _⟩
   | step ι ι' e ih =>
@@ -3506,6 +3386,12 @@ theorem EliminationDerivation.constant_weight_rank_certificate (S : A.M.Sub ι) 
     have hs := EliminationDerivation.step e 0 S (fun _ ↦ (0 : ℝ)) 0 X 0
       (fun _ h ↦ (h rfl).elim) (by simpa [Pi.zero_def] using hX)
     exact ⟨_, by simpa using hs⟩
+
+theorem EliminationDerivation.of_reindexing {S : A.M.Sub ι} {T} {a : ι → ℝ} {b : κ → ℝ} {X y}
+    (h : A.EliminationDerivation ι S a 0 X y)
+    (e : ι ≃ κ) (hT : ArithmeticShukta.reindexShuktaSubspace e S = T) (hb : ∀ i, b (e i) = a i) : A.EliminationDerivation κ T b 0 X y := by
+  obtain rfl := funext fun k ↦ by simpa using hb (e.symm k)
+  exact hT ▸ h.reindexShuktaSubspace e
 
 theorem EliminationDerivation.graphComparison {g : Matrix κ ι ℤ} (hg : Function.Injective g.mulVec) {S}
     {S'} {a : ι → ℝ} {b : κ → ℝ} {a'}
@@ -3515,59 +3401,43 @@ theorem EliminationDerivation.graphComparison {g : Matrix κ ι ℤ} (hg : Funct
       A.EliminationDerivation ((ι ⊕ κ) ⊕ μ) (shuktaSubspaceDirectSum (shuktaSubspaceDirectSum S ⊥) S') (Sum.elim (Sum.elim a b) a') 0 X' y' := by
   classical
   let g' := fromRows g (0 : Matrix μ ι ℤ)
-  let T := shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum (⊥ : A.M.Sub κ) S')
   let j := middleZeroInclusionMatrix ι κ μ
-  have hm : appendIdentityColumns g' * j = fromBlocks g 0 0 (1 : Matrix μ μ ℤ) :=
-    append_identity_mul_middle_inclusion g
+  let T := integerMatrixSubspaceImage j (shuktaSubspaceDirectSum S S')
+  have hT : T = shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum (⊥ : A.M.Sub κ) S') := middle_inclusion_image_direct_sum S S'
+  have hm : appendIdentityColumns g' * j = fromBlocks g 0 0 (1 : Matrix μ μ ℤ) := by
+    ext (k | m) (i | m') <;>
+      simp [g', j, appendIdentityColumns, middleZeroInclusionMatrix, rightBlockInclusionMatrix,
+        mul_apply, Fintype.sum_sum_type, one_apply]
   have hA : integerMatrixSubspaceImage (appendIdentityColumns g') T =
       shuktaSubspaceDirectSum (integerMatrixSubspaceImage g S) S' := by
     dsimp only [T]
-    rw [← middle_inclusion_image_direct_sum, int_image_comp_eq_mul,
-      hm, image_block_diagonal_direct_sum]
-    simp [integerMatrixSubspaceImage, SubspaceSystem.Sub.subspace_map_one]
+    rw [int_image_comp_eq_mul, hm, image_block_diagonal_direct_sum]
+    simp [integerMatrixSubspaceImage]
   have hd : A.matrixDefectLogSumENNReal g S ≤ A.matrixDefectLogSumENNReal (appendIdentityColumns g') T := by
     have hd := matrixDefectLogSum_mul_le_add (appendIdentityColumns g') j (shuktaSubspaceDirectSum S S')
-    rw [hm, middle_inclusion_image_direct_sum,
-      matrixDefectLogSum_eq_zero_of_left_inv middle_inclusion_transpose_mul_self, add_zero] at hd
-    simpa only [matrixDefectLogSumENNReal, localMatrixDefect_fromBlocks_diag,
-      localMatrixDefect_eq_zero_of_left_inv _ (one_mul (1 : Matrix μ μ ℤ)), add_zero] using hd
-  obtain ⟨y₁, hy₁, h₁⟩ := h.proj_plane_norm_sq_ineq (rowSupportCard g')
+    rwa [hm, block_diag_defect, matrixDefectLogSum_eq_zero_of_left_inv (one_mul (1 : Matrix μ μ ℤ)),
+      matrixDefectLogSum_eq_zero_of_left_inv middle_inclusion_transpose_mul_self,
+      add_zero, add_zero] at hd
+  obtain ⟨y1, hy1, h1⟩ := h.proj_plane_norm_sq_ineq (rowSupportCard g')
   obtain ⟨X', hX', hTransferredCertificate⟩ := exists_source_cert_of_append_identity ι g' T a 0 (by
     rintro (k | m) i hki
-    · simpa [g'] using hab k i (by simpa [g'] using hki)
+    · exact hab k i hki
     · simp [g'] at hki) (by
     rw [hA]
-    simp [T, shuktaSubspaceDirectSum, subspace_rank_direct_sum, subspace_rank_bot, rank_int_image_of_mulVec_injective hg])
-    (hA ▸ h₁)
-  have hp := hTransferredCertificate.reindexShuktaSubspace (Equiv.sumAssoc ι κ μ).symm
-  have hs := SubspaceAlgebra.reindexShuktaSubspace_symm_eq
-    (SubspaceAlgebra.reindex_direct_sum_assoc (S := S) (T := (⊥ : A.M.Sub κ)) (V := S'))
-  rw [hs] at hp
-  refine ⟨X', y₁, (add_le_add le_rfl hd).trans hX', ?_, ?_⟩
-  · convert hy₁ using 2
-    simp [g', matrixLogRowSupport, rowSupportCard, Finset.card_filter]
-    rfl
-  · convert hp using 1 <;> ext ((i | k) | m) <;> rfl
+    simp [hT, shuktaSubspaceDirectSum, subspace_rank_direct_sum, subspace_rank_bot, rank_int_image_of_mulVec_injective hg])
+    (hA ▸ h1)
+  rw [hT, Sum.elim_zero_zero] at hTransferredCertificate
+  refine ⟨X', y1, (add_le_add le_rfl hd).trans hX', ?_, hTransferredCertificate.of_reindexing _
+    (SubspaceAlgebra.reindexShuktaSubspace_symm_eq SubspaceAlgebra.reindex_direct_sum_assoc) (by rintro (_ | _ | _) <;> rfl)⟩
+  convert hy1 using 2
+  simp [g', matrixLogRowSupport, rowSupportCard, Finset.card_filter]
+  rfl
 end ArithmeticShukta
 end Shukta
 namespace Shukta
 namespace ArithmeticShukta
 open SubspaceAlgebra
 variable {A : ArithmeticShukta} {ι κ μ ν : Type} [Fintype ι] [Fintype κ] [Fintype μ] [Fintype ν]
-
-theorem EliminationDerivation.of_reindexing {S : A.M.Sub ι} {T} {a : ι → ℝ} {b : κ → ℝ} {X y}
-    (h : A.EliminationDerivation ι S a 0 X y)
-    (e : ι ≃ κ) (hT : ArithmeticShukta.reindexShuktaSubspace e S = T) (hb : ∀ i, b (e i) = a i) : A.EliminationDerivation κ T b 0 X y := by
-  obtain rfl := funext fun k ↦ by simpa using hb (e.symm k)
-  exact hT ▸ h.reindexShuktaSubspace e
-
-theorem projection_defect_le_with_direct_sum S T T' :
-    A.matrixDefectLogSumENNReal (leftBlockProjectionMatrix ι κ) S ≤
-      A.matrixDefectLogSumENNReal (leftBlockProjectionMatrix (ι ⊕ μ) (κ ⊕ ν)) (reindexShuktaSubspace (Equiv.sumSumSumComm ι κ μ ν) (shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T T'))) := by
-  refine ENNReal.tsum_le_tsum fun ℓ ↦ ?_
-  gcongr
-  rw [leftBlockProj_sum_eq_submatrix_blocks, localMatrixDefect_submatrix_reindex, localMatrixDefect_fromBlocks_diag]
-  simp
 
 /-- Combines certificates for padded flat and projection subspaces with a lower bound on the combined defect budget. -/
 theorem EliminationDerivation.of_flat_projection_with_direct_sums {S} {T} {T'} {a : ι → ℝ}
@@ -3582,8 +3452,12 @@ theorem EliminationDerivation.of_flat_projection_with_direct_sums {S} {T} {T'} {
   rw [← leftProj_reindex_sumSumSumComm (T' := T')] at h
   obtain ⟨X'', hX, hc⟩ := EliminationDerivation.of_flat_and_left_projection h' h
   rw [Sum.elim_zero_zero] at hc
-  refine ⟨X'', le_trans (by gcongr
-                            exact projection_defect_le_with_direct_sum S T T') hX,
+  refine ⟨X'', le_trans (by
+    gcongr
+    refine ENNReal.tsum_le_tsum fun ℓ ↦ ?_
+    gcongr
+    rw [leftBlockProj_sum_eq_submatrix_blocks, localMatrixDefect_submatrix_reindex, localMatrixDefect_fromBlocks_diag]
+    exact le_self_add) hX,
     hc.of_reindexing _ (SubspaceAlgebra.reindexShuktaSubspace_symm_eq rfl) ?_⟩
   simp
 
@@ -3605,36 +3479,10 @@ theorem trans (h : A.CertificateTransfer S a T b d) (h' : A.CertificateTransfer 
 theorem of_reindexing (e : ι ≃ κ) (hT : reindexShuktaSubspace e S = T) (hb : ∀ i, b (e i) = a i) : A.CertificateTransfer S a T b 0 :=
   fun X y hc ↦ ⟨X, y, le_rfl, (add_zero y).le, hc.of_reindexing e hT hb⟩
 
-theorem box_assoc_on_compatible_points : A.CertificateTransfer (shuktaSubspaceDirectSum (shuktaSubspaceDirectSum S T) V) (Sum.elim (Sum.elim a b) c)
-    (shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V)) (Sum.elim a (Sum.elim b c)) 0 :=
-  of_reindexing _ reindex_direct_sum_assoc (by simp)
-
-theorem reverse_direct_sum_assoc : A.CertificateTransfer (shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V)) (Sum.elim a (Sum.elim b c))
-    (shuktaSubspaceDirectSum (shuktaSubspaceDirectSum S T) V) (Sum.elim (Sum.elim a b) c) 0 :=
-  of_reindexing _ (reindexShuktaSubspace_symm_eq reindex_direct_sum_assoc) (by simp)
-
-theorem swap : A.CertificateTransfer (shuktaSubspaceDirectSum S (shuktaSubspaceDirectSum T V)) (Sum.elim a (Sum.elim b c))
-    (shuktaSubspaceDirectSum T (shuktaSubspaceDirectSum S V)) (Sum.elim b (Sum.elim a c)) 0 :=
-  of_reindexing _ reindex_direct_sum_swap_left (by aesop)
-
-theorem left (e : ι ≃ κ) (hT : reindexShuktaSubspace e S = T) (hb : ∀ i, b (e i) = a i) :
-    A.CertificateTransfer (shuktaSubspaceDirectSum S V) (Sum.elim a c) (shuktaSubspaceDirectSum T V) (Sum.elim b c) 0 :=
-  of_reindexing (e.sumCongr (Equiv.refl μ)) (by rw [reindex_direct_sum_sumCongr, hT, reindexShuktaSubspace_refl])
-    (by simp_all)
-
-
 theorem shift α {a' : ι → ℝ} (hb : ∀ i, a' i = a i + α) :
     A.CertificateTransfer S a S a' (α * RankedSubspaceSystem.subspaceRank S) := by
   obtain rfl := funext hb
   exact fun X y hc ↦ ⟨X, _, le_rfl, le_rfl, hc.shift α⟩
-
-theorem graphComparison {g : Matrix κ ι ℤ} (hg : Function.Injective g.mulVec)
-    (hab : ∀ k i, g k i ≠ 0 → Real.log |(g k i : ℝ)| ≤ a i - b k) :
-    A.CertificateTransfer (shuktaSubspaceDirectSum (integerMatrixSubspaceImage g S) V) (Sum.elim b c) (shuktaSubspaceDirectSum (shuktaSubspaceDirectSum S ⊥) V) (Sum.elim (Sum.elim a b) c)
-      (-matrixLogRowSupport g) := by
-  intro X y hc
-  obtain ⟨X', y', h1, h2, h3⟩ := EliminationDerivation.graphComparison hg hab hc
-  exact ⟨X', y', le_self_add.trans h1, by linarith, h3⟩
 
 private theorem exists_zero_weight_certificate {ι κ} [Fintype ι] [Fintype κ] S :
     ∃ X, A.EliminationDerivation (ι ⊕ κ) S (Sum.elim 0 0) 0 X 0 := by
@@ -3667,16 +3515,6 @@ theorem weighted_step_sum_sum_elim U U' (a : ι → ℝ) (a' : κ → ℝ) :
     A.weightedRankEntropySum (Sum.elim U U') (Sum.elim a a') = A.weightedRankEntropySum U a + A.weightedRankEntropySum U' a' := by
   simp [weightedRankEntropySum]
 
-theorem weighted_step_sum_reindex (e : κ ≃ ι) U a :
-    A.weightedRankEntropySum (U ∘ e) (a ∘ e) = A.weightedRankEntropySum U a :=
-  e.sum_comp fun i ↦ a i * RankedSubspaceSystem.subspaceRank (U i) + Real.binEntropy (RankedSubspaceSystem.subspaceRank (U i))
-
-theorem weighted_step_sum_bot (a : ι → ℝ) : A.weightedRankEntropySum (fun _ ↦ ⊥) a = 0 := by
-  simp [weightedRankEntropySum, RankedSubspaceSystem.subspace_rank_bot]
-
-theorem weighted_step_sum_is_empty [IsEmpty ι] U (a : ι → ℝ) : A.weightedRankEntropySum U a = 0 := by
-  simp [weightedRankEntropySum]
-
 end ArithmeticShukta
 namespace ArithmeticShukta
 open SubspaceAlgebra
@@ -3693,31 +3531,15 @@ def HasUniformCertificateBound (S : A.M.Sub ι) (B : ℝ) :=
 namespace HasUniformCertificateBound
 variable {S : A.M.Sub ι} {T : A.M.Sub κ} {B B' : ℝ}
 
-theorem add_degree_step {U : A.M.Sub Unit} (hU : U ∈ A.generatingFiltrationSteps) :
-    A.HasUniformCertificateBound U (A.weightedRankEntropySum (fun _ : Unit ↦ U) 0) :=
-  ⟨Unit, inferInstance, fun _ ↦ U, 0, fun _ ↦ hU, fun _ _ ↦ by
-    rw [sub_self, coordinate_product_unit_const]
-    grind [CertificateTransfer]⟩
-
-theorem empty [IsEmpty ι] (S : A.M.Sub ι) : A.HasUniformCertificateBound S 0 :=
-  ⟨ι, inferInstance, fun _ ↦ ⊥, 0, fun _ ↦ A.bot_mem_generating_filtration_steps, fun _ _ ↦ by
-    rw [weighted_step_sum_is_empty, sub_zero, subspace_eq_of_isEmpty_index (PolynomialFiltrations.coordinateProduct _) S]
-    grind [CertificateTransfer]⟩
-
 theorem of_transfer_to_bounded_subspace (h : A.HasUniformCertificateBound S B) (hT : ∀ {μ : Type} [Fintype μ] (S' : A.M.Sub μ) (a' : μ → ℝ),
     A.CertificateTransfer (shuktaSubspaceDirectSum T S') (Sum.elim 0 a') (shuktaSubspaceDirectSum S S') (Sum.elim 0 a') 0) : A.HasUniformCertificateBound T B := by
   obtain ⟨ν, _, U, a₀, hU, hL⟩ := h
   exact ⟨ν, inferInstance, U, a₀, hU, fun S' a' ↦
     ((hT S' a').trans (hL S' a')).mono (zero_add _).ge⟩
 
-theorem reindexShuktaSubspace (h : A.HasUniformCertificateBound S B) (e : ι ≃ κ) : A.HasUniformCertificateBound (reindexShuktaSubspace e S) B :=
-  h.of_transfer_to_bounded_subspace fun _ _ ↦ CertificateTransfer.left e.symm (reindexShuktaSubspace_symm_eq rfl) fun _ ↦ rfl
-
-theorem flat {Q : A.M.Sub (ι ⊕ κ)} (h : A.HasUniformCertificateBound Q B) : A.HasUniformCertificateBound (flat Q) B :=
-  h.of_transfer_to_bounded_subspace fun _ _ ↦ CertificateTransfer.flat Q
-
-theorem leftProjectionSubspace {Q : A.M.Sub (ι ⊕ κ)} (h : A.HasUniformCertificateBound Q B) : A.HasUniformCertificateBound (leftProjectionSubspace Q) B :=
-  h.of_transfer_to_bounded_subspace fun _ _ ↦ CertificateTransfer.leftProjectionSubspace Q
+theorem reindexShuktaSubspace (h : A.HasUniformCertificateBound S B) (e : ι ≃ κ) : A.HasUniformCertificateBound (reindexShuktaSubspace e S) B := h.of_transfer_to_bounded_subspace fun _ _ ↦
+    CertificateTransfer.of_reindexing (e.symm.sumCongr (.refl _))
+      (by rw [reindex_direct_sum_sumCongr, reindexShuktaSubspace_symm_eq rfl, reindexShuktaSubspace_refl]) (by simp)
 
 open CertificateTransfer in
 theorem shuktaSubspaceDirectSum (h : A.HasUniformCertificateBound S B) (h' : A.HasUniformCertificateBound T B') : A.HasUniformCertificateBound (shuktaSubspaceDirectSum S T) (B + B') := by
@@ -3726,14 +3548,22 @@ theorem shuktaSubspaceDirectSum (h : A.HasUniformCertificateBound S B) (h' : A.H
   refine ⟨ν' ⊕ ν, inferInstance, Sum.elim U' U, Sum.elim otherStepWeights a₀, ?_, fun S' a' ↦ ?_⟩
   · simp_all
   · rw [box_subspace_sum_elim, weighted_step_sum_sum_elim, ← Sum.elim_zero_zero]
-    refine ((((box_assoc_on_compatible_points.trans (hL _ _)).trans swap).trans (hL' _ _)).trans
-      reverse_direct_sum_assoc).mono ?_
+    refine (((((of_reindexing (a := Sum.elim (Sum.elim 0 0) a') (b := Sum.elim 0 (Sum.elim 0 a'))
+      _ reindex_direct_sum_assoc (by simp)).trans (hL _ _)).trans
+      (of_reindexing (a := Sum.elim a₀ (Sum.elim 0 a')) (b := Sum.elim 0 (Sum.elim a₀ a'))
+        _ reindex_direct_sum_swap_left (by aesop))).trans (hL' _ _)).trans
+      (of_reindexing (a := Sum.elim otherStepWeights (Sum.elim a₀ a')) (b := Sum.elim (Sum.elim otherStepWeights a₀) a')
+        _ (reindexShuktaSubspace_symm_eq reindex_direct_sum_assoc) (by simp))).mono ?_
     linarith
 
 theorem repeatShuktaSubspace (h : A.HasUniformCertificateBound S B) (n : ℕ) : A.HasUniformCertificateBound (repeatShuktaSubspace n S) (n * B) := by
   induction n with
   | zero =>
-    simpa using empty _
+    simp only [Nat.cast_zero, zero_mul]
+    refine ⟨ι × Fin 0, inferInstance, fun _ ↦ ⊥, 0, fun _ ↦ A.bot_mem_generating_filtration_steps, fun _ _ ↦ ?_⟩
+    rw [show A.weightedRankEntropySum (fun _ : ι × Fin 0 ↦ ⊥) 0 = 0 by simp [weightedRankEntropySum],
+      sub_zero, subspace_eq_of_isEmpty_index (PolynomialFiltrations.coordinateProduct _) (ArithmeticShukta.repeatShuktaSubspace 0 S)]
+    exact fun _ _ hc ↦ ⟨_, _, le_rfl, (add_zero _).le, hc⟩
   | succ n ih =>
     rw [← reindex_direct_sum_repeat_succ, Nat.cast_succ, add_one_mul, add_comm (_ * B)]
     exact (h.shuktaSubspaceDirectSum ih).reindexShuktaSubspace _
@@ -3750,10 +3580,19 @@ theorem integerMatrixSubspaceImage (h : A.HasUniformCertificateBound S B) {g : M
   · rintro (j | j)
     exacts [hU j, A.bot_mem_generating_filtration_steps]
   rw [sub_sub_cancel, box_subspace_sum_elim, coordinate_product_bot]
-  refine ((((((graphComparison (a := fun _ ↦ r) hg fun k i _ ↦ by simp_all).trans
-    box_assoc_on_compatible_points).trans
+  have H : A.CertificateTransfer (ArithmeticShukta.shuktaSubspaceDirectSum (ArithmeticShukta.integerMatrixSubspaceImage g S) S')
+      (Sum.elim 0 a') (ArithmeticShukta.shuktaSubspaceDirectSum (ArithmeticShukta.shuktaSubspaceDirectSum S ⊥) S')
+      (Sum.elim (Sum.elim (fun _ ↦ r) 0) a') (-matrixLogRowSupport g) := fun X y hc ↦ by
+    obtain ⟨X', y', hX, hy, hd⟩ := EliminationDerivation.graphComparison (a := fun _ ↦ r) (b := 0) hg
+      (fun k i _ ↦ by simpa using hr (k, i)) hc
+    exact ⟨X', y', le_self_add.trans hX, by simpa [sub_eq_add_neg] using hy, hd⟩
+  refine (((((H.trans
+    (of_reindexing (a := Sum.elim (Sum.elim (fun _ ↦ r) 0) a') (b := Sum.elim (fun _ ↦ r) (Sum.elim 0 a'))
+      _ reindex_direct_sum_assoc (by simp))).trans
     (shift (-r) (a' := Sum.elim 0 (Sum.elim (fun _ ↦ -r) fun m ↦ a' m - r)) ?_)).trans
-    (hL _ _)).trans (shift r ?_)).trans reverse_direct_sum_assoc).mono (le_of_eq ?_)
+    (hL _ _)).trans (shift r ?_)).trans
+    (of_reindexing (a := Sum.elim (fun j ↦ a₀ j + r) (Sum.elim 0 a')) (b := Sum.elim (Sum.elim (fun j ↦ a₀ j + r) 0) a')
+      _ (reindexShuktaSubspace_symm_eq reindex_direct_sum_assoc) (by simp))).mono (le_of_eq ?_)
   iterate 2 rintro (_ | _ | _) <;> simp [sub_eq_add_neg]
   simp [subspace_rank_direct_sum]
   ring
@@ -3764,39 +3603,35 @@ theorem bound (h : A.HasUniformCertificateBound S B) {V : μ → A.M.Sub Unit} (
   obtain ⟨ν, _, U, a₀, hU, hL⟩ := h
   obtain ⟨X', y', hX, hy, hc'⟩ := hL (PolynomialFiltrations.coordinateProduct V) c X y hc
   rw [← box_subspace_sum_elim] at hc'
-  obtain ⟨hSideCondition, hle⟩ := hc'.elim_defect_add_score_le_entropy (by simp_all)
-  rw [weighted_step_sum_sum_elim] at hle
-  have := ENNReal.toReal_mono hSideCondition hX
+  obtain ⟨_, _, _, _, hW⟩ := hc'.unfold
+  have hstep : X' ≠ ∞ ∧ X'.toReal + y' ≤ A.weightedRankEntropySum (Sum.elim U V) (Sum.elim a₀ c) :=
+    hW.elim_defect_add_score_le_entropy (by simp_all)
+  rw [weighted_step_sum_sum_elim] at hstep
+  have := ENNReal.toReal_mono hstep.1 hX
   grind
 
 theorem projection_defect_lt_top_of_bound {Q : A.M.Sub (ι ⊕ κ)} (h : A.HasUniformCertificateBound Q B) : A.matrixDefectLogSumENNReal (leftBlockProjectionMatrix ι κ) Q ≠ ∞ := by
-  obtain ⟨X₁, h₁⟩ := EliminationDerivation.constant_weight_rank_certificate (ArithmeticShukta.flat Q) 0
-  obtain ⟨X₂, h₂⟩ := EliminationDerivation.constant_weight_rank_certificate (ArithmeticShukta.leftProjectionSubspace Q) 0
-  obtain ⟨X, hX, hQ⟩ := h₁.of_flat_and_left_projection h₂
+  obtain ⟨_, h1⟩ := EliminationDerivation.constant_weight_rank_certificate (ArithmeticShukta.flat Q) 0
+  obtain ⟨_, h2⟩ := EliminationDerivation.constant_weight_rank_certificate (ArithmeticShukta.leftProjectionSubspace Q) 0
+  obtain ⟨_, hX, hQ⟩ := h1.of_flat_and_left_projection h2
   rw [Sum.elim_zero_zero] at hQ
-  exact ne_top_of_le_ne_top (h.bound (fun j : Empty ↦ j.elim) (hQ.of_reindexing (Equiv.sumEmpty (ι ⊕ κ) Empty).symm
-    (reindexShuktaSubspace_symm_eq (reindex_direct_sum_empty (S := Q) (T := PolynomialFiltrations.coordinateProduct fun _ : Empty ↦ ⊥)))
-    (b := Sum.elim 0 0) (by simp))).1
-    ((le_add_self.trans le_self_add).trans hX)
+  exact ne_top_of_le_ne_top (h.bound (V := fun _ : Empty ↦ ⊥) nofun
+    (hQ.of_reindexing (Equiv.sumEmpty _ _).symm
+      (reindexShuktaSubspace_symm_eq SubspaceAlgebra.reindex_direct_sum_empty)
+      (b := Sum.elim 0 0) (by simp))).1
+    (le_add_self.trans (le_self_add.trans hX))
 
 end HasUniformCertificateBound
 
 /-- Every generated subspace admits a bound witnessed by transfer to generating filtration steps in any direct sum. -/
 theorem exists_transfer_bound_of_generated {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) : ∃ B, A.HasUniformCertificateBound S B :=
-  isGeneratedSubspace_induction (P := fun _ _ S ↦ ∃ B, A.HasUniformCertificateBound S B) (fun _ hU ↦ ⟨_, HasUniformCertificateBound.add_degree_step hU⟩)
+  isGeneratedSubspace_induction (P := fun _ _ S ↦ ∃ B, A.HasUniformCertificateBound S B) (fun U hU ↦
+    ⟨A.weightedRankEntropySum (fun _ : Unit ↦ U) 0, Unit, inferInstance, fun _ ↦ U, 0, fun _ ↦ hU, fun _ _ ↦ by
+      rw [sub_self, coordinate_product_unit_const]
+      exact fun _ _ hc ↦ ⟨_, _, le_rfl, (add_zero _).le, hc⟩⟩)
     (fun _ _ _ _ ⟨_, h⟩ ⟨_, h'⟩ ↦ ⟨_, h.shuktaSubspaceDirectSum h'⟩) (fun e _ _ ⟨B, h⟩ ↦ ⟨B, h.reindexShuktaSubspace e⟩)
-    (fun _ _ _ hg ⟨_, h⟩ ↦ h.integerMatrixSubspaceImage hg) (fun _ _ ⟨B, h⟩ ↦ ⟨⟨B, h.flat⟩, ⟨B, h.leftProjectionSubspace⟩⟩) h
-
-open Matrix in
-theorem matrix_defect_le_graph_projection_defect [DecidableEq ι] t S :
-    A.matrixDefectLogSumENNReal t S ≤ A.matrixDefectLogSumENNReal (leftBlockProjectionMatrix κ ι) (integerMatrixSubspaceImage (fromRows t (1 : Matrix ι ι ℤ)) S) := by
-  have hs : fromCols (0 : Matrix ι κ ℤ) (1 : Matrix ι ι ℤ) *
-      fromRows t (1 : Matrix ι ι ℤ) = 1 := by
-    simp [fromCols_mul_fromRows]
-  refine ENNReal.tsum_le_tsum fun ℓ ↦ ?_
-  gcongr
-  have := A.localMatrixDefect_mul_le_add ℓ (leftBlockProjectionMatrix κ ι) (fromRows t 1) S
-  rwa [leftBlockProj_mul_fromRows_one, A.localMatrixDefect_eq_zero_of_left_inv ℓ hs, add_zero] at this
+    (fun _ _ _ hg ⟨_, h⟩ ↦ h.integerMatrixSubspaceImage hg) (fun _ _ ⟨B, h⟩ ↦ ⟨⟨B, h.of_transfer_to_bounded_subspace fun _ _ ↦ CertificateTransfer.flat _⟩,
+      ⟨B, h.of_transfer_to_bounded_subspace fun _ _ ↦ CertificateTransfer.leftProjectionSubspace _⟩⟩) h
 
 end ArithmeticShukta
 end Shukta
@@ -3831,7 +3666,8 @@ private theorem of_certificate_with_finite_family {S : A.M.Sub ι} {α s : ℝ} 
   let e := Fintype.equivFin μ
   refine ⟨_, U ∘ e.symm, a ∘ e.symm, X, y, fun _ ↦ hU _, hc.of_reindexing ((Equiv.refl ι).sumCongr e)
     (by rw [reindex_direct_sum_sumCongr, reindexShuktaSubspace_refl, reindex_box_subspace_eq]) (by simp), ?_⟩
-  grind [weighted_step_sum_reindex]
+  exact or_iff_not_imp_left.2 fun h ↦ by
+    simpa only [weightedRankEntropySum, Function.comp_apply, ← e.symm.sum_comp] using hs h
 
 theorem exists_fin_bound_of_generated {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) : ∃ B, A.HasFinCertificateBound S B :=
   exists_transfer_bound_of_generated h
@@ -3849,13 +3685,21 @@ theorem matrix_defect_lt_top_of_generated (t : Matrix κ ι ℤ) {S : A.M.Sub ι
   obtain ⟨B, hB⟩ := exists_transfer_bound_of_generated h
   obtain ⟨B', hB'⟩ := hB.integerMatrixSubspaceImage (g := fromRows t 1) fun v w hvw ↦ by
     convert (congrArg (· ∘ Sum.inr) hvw) using 1 <;> exact (one_mulVec _).symm
-  exact ne_top_of_le_ne_top hB'.projection_defect_lt_top_of_bound (matrix_defect_le_graph_projection_defect t S)
+  apply ne_top_of_le_ne_top hB'.projection_defect_lt_top_of_bound
+  have hs : fromCols (0 : Matrix ι κ ℤ) (1 : Matrix ι ι ℤ) * fromRows t (1 : Matrix ι ι ℤ) = 1 := by
+    simp [fromCols_mul_fromRows]
+  have hz := MatrixDefectCalculus.matrixDefectLogSum_eq_zero_of_left_inv hs S
+  have hp : leftBlockProjectionMatrix κ ι * fromRows t (1 : Matrix ι ι ℤ) = t := by
+    ext k i
+    simp [mul_apply, leftBlockProjectionMatrix]
+  simpa only [hp, hz, add_zero] using
+    MatrixDefectCalculus.matrixDefectLogSum_mul_le_add (leftBlockProjectionMatrix κ ι) (fromRows t 1) S
 
 variable {α s s' : ℝ}
 theorem HasCertificateLowerBound.mono {S : A.M.Sub ι} (h : A.HasCertificateLowerBound S α s) (hs : s' ≤ s) :
     A.HasCertificateLowerBound S α s' := by
-  obtain ⟨n, U, a, X, y, hU, hc, h⟩ := h
-  exact ⟨n, U, a, X, y, hU, hc, h.imp_right hs.trans⟩
+  obtain ⟨n, U, a, X, y, hU, hc, hs0⟩ := h
+  exact ⟨n, U, a, X, y, hU, hc, hs0.imp_right hs.trans⟩
 
 theorem HasCertificateLowerBound.reindexShuktaSubspace {S : A.M.Sub ι} (h : A.HasCertificateLowerBound S α s) (e : ι ≃ κ) :
     A.HasCertificateLowerBound (reindexShuktaSubspace e S) α s := by
@@ -3867,8 +3711,8 @@ theorem HasCertificateLowerBound.constant_weight_rank_certificate (S : A.M.Sub �
   obtain ⟨X, hc⟩ := EliminationDerivation.constant_weight_rank_certificate S α
   refine ⟨0, Fin.elim0, Fin.elim0, X, _, fun j ↦ j.elim0, hc.of_reindexing
     (Equiv.sumEmpty ι (Fin 0)).symm (reindexShuktaSubspace_symm_eq SubspaceAlgebra.reindex_direct_sum_empty) fun _ ↦ rfl, .inr ?_⟩
-  rw [weighted_step_sum_is_empty]
-  simp
+  simp [weightedRankEntropySum]
+
 
 open ENNReal in
 theorem HasCertificateLowerBound.of_flat_and_left_projection {S} (h' : A.HasCertificateLowerBound (flat S) α s')
@@ -3900,7 +3744,8 @@ theorem HasCertificateLowerBound.graphComparison {g : Matrix κ ι ℤ} (hg : Fu
   obtain ⟨h0, h1⟩ := add_ne_top.1 (ne_top_of_le_ne_top hfin hX)
   have := toReal_mono hfin hX
   rw [toReal_add h0 h1] at this
-  grind [weighted_step_sum_sum_elim, weighted_step_sum_bot]
+  simp [weightedRankEntropySum, RankedSubspaceSystem.subspace_rank_bot] at hs ⊢
+  grind
 
 theorem HasCertificateLowerBound.of_filtration_steps {S : A.M.Sub ι} {U : μ → A.M.Sub Unit} (hU : ∀ j, U j ∈ A.generatingFiltrationSteps)
     (h : A.HasCertificateLowerBound (shuktaSubspaceDirectSum S (PolynomialFiltrations.coordinateProduct U)) α s) :
@@ -3929,171 +3774,61 @@ variable {R W : Type} [CommRing R] [AddCommGroup W] [Module R W]
 
 omit [Fintype κ] in
 theorem action_reindexingPermutationMatrix (e : ι ≃ κ) x : generated_subspace_action W (reindexingPermutationMatrix R e) x = x ∘ e.symm := by
-  funext k
-  rw [generated_subspace_action_apply, Finset.sum_eq_single (e.symm k) (fun i _ hi ↦ ?_) (by simp)]
-  · simp [reindexingPermutationMatrix]
-  · simp [reindexingPermutationMatrix, show e i ≠ k from fun h ↦ hi (by aesop)]
+  rw [ArithmeticShukta.reindexingPermutationMatrix_eq_reindexMatrix]
+  exact reindex_matrix_action_apply _ _
 
-omit [Fintype κ] [Fintype κ'] in
-theorem generated_action_fromBlocks_apply (t : Matrix κ ι R) (t' : Matrix κ' ι' R) x :
-    generated_subspace_action W (Matrix.fromBlocks t 0 0 t') x = Sum.elim (generated_subspace_action W t (x ∘ .inl)) (generated_subspace_action W t' (x ∘ .inr)) := by
-  rw [Shukta.generated_action_fromBlocks_apply]
-  aesop
-
-theorem action_leftBlockProjectionMatrix x : generated_subspace_action W (castIntMatrix R (leftBlockProjectionMatrix ι κ)) x = x ∘ .inl := by
-  funext i
-  simp [generated_subspace_action_apply, leftBlockProjectionMatrix]
+theorem action_leftBlockProjectionMatrix x : generated_subspace_action W (castIntMatrix R (leftBlockProjectionMatrix ι κ)) x = x ∘ .inl := SubspaceAlgebra.action_leftBlockProjectionMatrix x
 
 omit [Fintype ι] in
 theorem action_rightBlockInclusionMatrix (x : κ → W) : generated_subspace_action W (castIntMatrix R (rightBlockInclusionMatrix ι κ)) x = Sum.elim (fun _ ↦ 0) x := by
+  classical
   funext j
-  rcases j with i | k
-  · simp [generated_subspace_action_apply, rightBlockInclusionMatrix]
-  · rw [generated_subspace_action_apply, Finset.sum_eq_single k (fun k' _ h ↦ by simp [rightBlockInclusionMatrix, Ne.symm h]) (by simp)]
-    simp [rightBlockInclusionMatrix]
+  cases j <;> simp [generated_subspace_action_apply, rightBlockInclusionMatrix]
 
 omit [Fintype ι] in
-theorem subspace_ext_mem {S S' : A.M.Sub ι} (h : ∀ x, x ∈ S.1 ↔ x ∈ S'.1) : S = S' :=
-  by aesop
+theorem subspace_ext_mem {S S' : A.M.Sub ι} (h : ∀ x, x ∈ S.1 ↔ x ∈ S'.1) : S = S' := SubspaceSystem.Sub.ext h
 
-theorem mem_subspace_map {t : Matrix κ ι ℚ} {S : A.M.Sub ι} {y} :
-    y ∈ (S.map t).1 ↔ ∃ x ∈ S.1, generated_subspace_action A.M.W t x = y := Submodule.mem_map
+theorem mem_reindexShuktaSubspace_iff {e : ι ≃ κ} {S : A.M.Sub ι} {y} : y ∈ (reindexShuktaSubspace e S).1 ↔ y ∘ e ∈ S.1 := SubspaceAlgebra.mem_reindexShuktaSubspace_iff
 
-private theorem mem_subspace_pullback {t : Matrix κ ι ℚ} {S : A.M.Sub κ} {y} :
-    y ∈ (S.pullbackTensorValuation t).1 ↔ generated_subspace_action A.M.W t y ∈ S.1 := Submodule.mem_comap
+theorem mem_flat_iff {S : A.M.Sub (ι ⊕ κ)} {y} : y ∈ (flat S).1 ↔ Sum.elim (fun _ ↦ 0) y ∈ S.1 := SubspaceAlgebra.mem_flat_iff
 
-private theorem mem_subspace_inf_iff {S S' : A.M.Sub ι} {y} : y ∈ (S ⊓ S').1 ↔ y ∈ S.1 ∧ y ∈ S'.1 := Iff.rfl
+theorem mem_leftProjectionSubspace_iff {S : A.M.Sub (ι ⊕ κ)} {y} : y ∈ (leftProjectionSubspace S).1 ↔ ∃ z, Sum.elim y z ∈ S.1 := SubspaceAlgebra.mem_leftProjectionSubspace_iff
 
-theorem mem_reindexShuktaSubspace_iff {e : ι ≃ κ} {S : A.M.Sub ι} {y} : y ∈ (reindexShuktaSubspace e S).1 ↔ y ∘ e ∈ S.1 := by
-  simp [action_reindexingPermutationMatrix]
-  refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun h ↦ ⟨y ∘ e, h, by aesop⟩⟩
-  convert hx using 1
-  aesop
+theorem reindexShuktaSubspace_refl (S : A.M.Sub ι) : reindexShuktaSubspace (.refl ι) S = S := SubspaceAlgebra.reindexShuktaSubspace_refl
 
-theorem mem_shuktaSubspaceDirectSum_iff {S : A.M.Sub ι} {S' : A.M.Sub κ} {y} :
-    y ∈ (shuktaSubspaceDirectSum S S').1 ↔ y ∘ .inl ∈ S.1 ∧ y ∘ .inr ∈ S'.1 := Iff.rfl
-
-theorem mem_flat_iff {S : A.M.Sub (ι ⊕ κ)} {y} : y ∈ (flat S).1 ↔ Sum.elim (fun _ ↦ 0) y ∈ S.1 := by
-  rw [flat, mem_subspace_pullback, action_rightBlockInclusionMatrix]
-
-theorem mem_leftProjectionSubspace_iff {S : A.M.Sub (ι ⊕ κ)} {y} : y ∈ (leftProjectionSubspace S).1 ↔ ∃ z, Sum.elim y z ∈ S.1 := by
-  simp [action_leftBlockProjectionMatrix]
-  exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨x ∘ .inr, by aesop⟩,
-    fun ⟨z, hz⟩ ↦ ⟨_, hz, Sum.elim_comp_inl y z⟩⟩
-
-omit [Fintype κ] in
-theorem mem_iInf_subspace_iff [Finite κ] {S : κ → A.M.Sub ι} {y} : y ∈ (⨅ j, S j).1 ↔ ∀ j, y ∈ (S j).1 := by
-  classical
-  have := Fintype.ofFinite κ
-  refine ⟨fun h j ↦ (iInf_le S j : (⨅ j, S j) ≤ S j) h, fun h ↦ ?_⟩
-  rw [← Finset.inf_univ_eq_iInf]
-  induction (Finset.univ : Finset κ) using Finset.induction_on with
-  | empty => trivial
-  | insert j T _ ih => simp_all
-
-theorem mem_coordinate_product_iff {U : ι → A.M.Sub Unit} {y} : y ∈ (PolynomialFiltrations.coordinateProduct U).1 ↔ ∀ j, (fun _ ↦ y j) ∈ (U j).1 := by
-  classical
-  rw [PolynomialFiltrations.coordinateProduct, mem_iInf_subspace_iff]
-  refine forall_congr' fun j ↦ ?_
-  change generated_subspace_action A.M.W _ y ∈ (U j).1 ↔ _
-  convert Iff.rfl using 3
-  change y j = ∑ i, (if i = j then (1 : ℚ) else 0) • y i
-  simp
-
-theorem reindexShuktaSubspace_refl (S : A.M.Sub ι) : reindexShuktaSubspace (.refl ι) S = S :=
-  subspace_ext_mem fun y ↦ by rw [mem_reindexShuktaSubspace_iff]
-                              rfl
-
-theorem reindexShuktaSubspace_trans (e : ι ≃ κ) (f : κ ≃ μ) (S : A.M.Sub ι) : reindexShuktaSubspace f (reindexShuktaSubspace e S) = reindexShuktaSubspace (e.trans f) S :=
-  subspace_ext_mem fun y ↦ by rw [mem_reindexShuktaSubspace_iff, mem_reindexShuktaSubspace_iff, mem_reindexShuktaSubspace_iff]
-                              rfl
-
-
-
-
-theorem reindex_direct_sum_empty_left [IsEmpty ι] (S : A.M.Sub ι) (S' : A.M.Sub κ) : reindexShuktaSubspace (.emptySum ι κ) (shuktaSubspaceDirectSum S S') = S' := by
-  refine subspace_ext_mem fun y ↦ ?_
-  rw [mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff, show (y ∘ Equiv.emptySum ι κ) ∘ Sum.inl = 0 from funext fun i ↦ isEmptyElim i]
-  aesop
-
+theorem reindexShuktaSubspace_trans (e : ι ≃ κ) (f : κ ≃ μ) (S : A.M.Sub ι) : reindexShuktaSubspace f (reindexShuktaSubspace e S) = reindexShuktaSubspace (e.trans f) S := (SubspaceAlgebra.reindexShuktaSubspace_trans (S := S) e f).symm
 
 open PolynomialFiltrations in
 theorem box_subspace_sum_elim (U : ι → A.M.Sub Unit) (U' : κ → A.M.Sub Unit) :
-    coordinateProduct (Sum.elim U U') = shuktaSubspaceDirectSum (coordinateProduct U) (coordinateProduct U') :=
-  subspace_ext_mem fun y ↦ by rw [mem_coordinate_product_iff, mem_shuktaSubspaceDirectSum_iff, mem_coordinate_product_iff, mem_coordinate_product_iff, Sum.forall]
-                              rfl
+    coordinateProduct (Sum.elim U U') = shuktaSubspaceDirectSum (coordinateProduct U) (coordinateProduct U') := SubspaceAlgebra.box_subspace_sum_elim U U'
 
 
-theorem int_matrix_image_one [DecidableEq ι] (S : A.M.Sub ι) : integerMatrixSubspaceImage (1 : Matrix ι ι ℤ) S = S := by
-  aesop
-
-private theorem int_matrix_cast_smul_rat (q : ℤ) (t : Matrix κ ι ℤ) : castIntMatrix ℚ (q • t) = (q : ℚ) • castIntMatrix ℚ t := by
-  aesop
+theorem int_matrix_image_one [DecidableEq ι] (S : A.M.Sub ι) : integerMatrixSubspaceImage (1 : Matrix ι ι ℤ) S = S := by simp [integerMatrixSubspaceImage]
 
 theorem int_matrix_image_smul_of_ne_zero {q : ℤ} (hq : q ≠ 0) (t : Matrix κ ι ℤ) (S : A.M.Sub ι) : integerMatrixSubspaceImage (q • t) S = integerMatrixSubspaceImage t S := by
-  refine subspace_ext_mem fun y ↦ ?_
-  simp only [mem_subspace_map, int_matrix_cast_smul_rat, generated_subspace_action_smul_apply]
-  refine ⟨fun ⟨x, hx, h⟩ ↦ ⟨(q : ℚ) • x, S.1.smul_mem _ hx, by simp_all⟩,
-    fun ⟨x, hx, h⟩ ↦ ⟨(q : ℚ)⁻¹ • x, S.1.smul_mem _ hx, ?_⟩⟩
-  simp_all
+  simp only [integerMatrixSubspaceImage]
+  rw [show castIntMatrix ℚ (q • t) = (q : ℚ) • castIntMatrix ℚ t by
+    ext i j
+    simp]
+  exact SubspaceSystem.Sub.matrix_map_unit_smul (Int.cast_ne_zero.2 hq : (q : ℚ) ≠ 0).isUnit _ _
 
 theorem image_submatrix_rows_eq_reindex (t : Matrix κ ι ℤ) (f : κ ≃ κ') (S : A.M.Sub ι) :
     integerMatrixSubspaceImage (t.submatrix f.symm id) S = reindexShuktaSubspace f (integerMatrixSubspaceImage t S) := by
-  refine subspace_ext_mem fun y ↦ ?_
-  rw [mem_reindexShuktaSubspace_iff, integerMatrixSubspaceImage, integerMatrixSubspaceImage, mem_subspace_map, mem_subspace_map]
-  have hact (x : ι → A.M.W) : generated_subspace_action A.M.W (castIntMatrix ℚ (t.submatrix f.symm id)) x = generated_subspace_action A.M.W (castIntMatrix ℚ t) x ∘ f.symm :=
-    rfl
-  aesop
+  simp only [integerMatrixSubspaceImage, reindexShuktaSubspace, SubspaceSystem.Sub.subspace_map_map_eq_mul,
+    ArithmeticShukta.reindexingPermutationMatrix_eq_reindexMatrix,
+    ScalarRestrictionCalculus.selector_mul_eq_row_reindex] <;> rfl
 
 open Matrix in
 theorem image_block_diagonal_direct_sum (t : Matrix κ ι ℤ) (t' : Matrix κ' ι' ℤ) (S : A.M.Sub ι) (S' : A.M.Sub ι') :
-    integerMatrixSubspaceImage (fromBlocks t 0 0 t') (shuktaSubspaceDirectSum S S') = shuktaSubspaceDirectSum (integerMatrixSubspaceImage t S) (integerMatrixSubspaceImage t' S') := by
-  refine subspace_ext_mem fun y ↦ ?_
-  have hc : castIntMatrix ℚ (fromBlocks t 0 0 t') = fromBlocks (castIntMatrix ℚ t) 0 0 (castIntMatrix ℚ t') := by
-    aesop
-  simp [hc, mem_subspace_map, mem_shuktaSubspaceDirectSum_iff, generated_action_fromBlocks_apply]
-  refine ⟨fun ⟨x, ⟨hx, hx'⟩, h⟩ ↦ ⟨⟨_, hx, by aesop⟩, _, hx', by aesop⟩, ?_⟩
-  rintro ⟨⟨a, ha, hay⟩, b, hb, hby⟩
-  refine ⟨Sum.elim a b, ⟨ha, hb⟩, funext fun k ↦ ?_⟩
-  simp_all
+    integerMatrixSubspaceImage (fromBlocks t 0 0 t') (shuktaSubspaceDirectSum S S') = shuktaSubspaceDirectSum (integerMatrixSubspaceImage t S) (integerMatrixSubspaceImage t' S') := MatrixDefectCalculus.image_block_diagonal_direct_sum t t' S S'
 
 theorem left_projection_reindex_direct_sum (X : A.M.Sub (ι ⊕ κ)) (Y : A.M.Sub (ι' ⊕ κ')) :
-    leftProjectionSubspace (reindexShuktaSubspace (.sumSumSumComm ι κ ι' κ') (shuktaSubspaceDirectSum X Y)) = shuktaSubspaceDirectSum (leftProjectionSubspace X) (leftProjectionSubspace Y) := by
-  refine subspace_ext_mem fun y ↦ ?_
-  simp only [mem_leftProjectionSubspace_iff, mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff]
-  constructor
-  · rintro ⟨z, hX, hY⟩
-    refine ⟨⟨z ∘ .inl, ?_⟩, z ∘ .inr, ?_⟩
-    exacts [by convert hX using 1
-               aesop,
-      by convert hY using 1
-         aesop]
-  · rintro ⟨⟨z, hz⟩, z', hz'⟩
-    refine ⟨Sum.elim z z', ?_, ?_⟩
-    exacts [by convert hz using 1
-               aesop,
-      by convert hz' using 1
-         aesop]
+    leftProjectionSubspace (reindexShuktaSubspace (.sumSumSumComm ι κ ι' κ') (shuktaSubspaceDirectSum X Y)) = shuktaSubspaceDirectSum (leftProjectionSubspace X) (leftProjectionSubspace Y) := SubspaceAlgebra.leftProj_reindex_blocks (Q := X) (R := Y)
 
 theorem flat_reindex_direct_sum (X : A.M.Sub (ι ⊕ κ)) (Y : A.M.Sub (ι' ⊕ κ')) :
-    flat (reindexShuktaSubspace (.sumSumSumComm ι κ ι' κ') (shuktaSubspaceDirectSum X Y)) = shuktaSubspaceDirectSum (flat X) (flat Y) := by
-  refine subspace_ext_mem fun y ↦ ?_
-  simp only [mem_flat_iff, mem_reindexShuktaSubspace_iff, mem_shuktaSubspaceDirectSum_iff]
-  refine and_congr (iff_of_eq (congrArg (· ∈ X.1) ?_)) (iff_of_eq (congrArg (· ∈ Y.1) ?_)) <;>
-    funext a <;> rcases a with a | a <;> rfl
+    flat (reindexShuktaSubspace (.sumSumSumComm ι κ ι' κ') (shuktaSubspaceDirectSum X Y)) = shuktaSubspaceDirectSum (flat X) (flat Y) := SubspaceAlgebra.flat_reindex_blocks (Q := X) (R := Y)
 
-theorem direct_sum_eq_inf_of_comaps (S : A.M.Sub ι) (S' : A.M.Sub κ) : shuktaSubspaceDirectSum S S' =
-    S.pullbackTensorValuation (castIntMatrix ℚ (leftBlockProjectionMatrix ι κ)) ⊓ S'.pullbackTensorValuation (castIntMatrix ℚ (leftBlockProjectionMatrix κ ι) * reindexingPermutationMatrix ℚ (.sumComm ι κ)) := by
-  refine subspace_ext_mem fun y ↦ ?_
-  rw [mem_shuktaSubspaceDirectSum_iff, mem_subspace_inf_iff, mem_subspace_pullback, mem_subspace_pullback, Shukta.generated_subspace_action_mul, action_reindexingPermutationMatrix, action_leftBlockProjectionMatrix, action_leftBlockProjectionMatrix]
-  rfl
-
-theorem hom_app_direct_sum (φ : A.M.toSubspaceSystem.Hom A.M.toSubspaceSystem) S S' :
-    φ.app (ι ⊕ κ) (shuktaSubspaceDirectSum S S') = shuktaSubspaceDirectSum (φ.app ι S) (φ.app κ S') := by
-  rw [direct_sum_eq_inf_of_comaps, direct_sum_eq_inf_of_comaps, map_inf, φ.app_pullback_eq, φ.app_pullback_eq]
-
-theorem defect_nonneg_of_generated (t : Matrix κ ι ℤ) {S} (h : A.IsGeneratedSubspace S) : 0 ≤ A.matrixDefectLogSum t S :=
-  tsum_nonneg fun ℓ ↦ mul_nonneg (Real.log_nonneg (by exact_mod_cast ℓ.2.one_lt.le)) ENNReal.toReal_nonneg
+theorem defect_nonneg_of_generated (t : Matrix κ ι ℤ) {S} (h : A.IsGeneratedSubspace S) : 0 ≤ A.matrixDefectLogSum t S := tsum_nonneg fun ℓ ↦ mul_nonneg (Real.log_natCast_nonneg _) ENNReal.toReal_nonneg
 
 theorem matrix_defect_log_sum_action g (t : Matrix κ ι ℤ) (S : A.M.Sub ι) : A.matrixDefectLogSum t ((A.act.hom g).app ι S) = A.matrixDefectLogSum t S := by
   simp [matrixDefectLogSum, localMatrixDefectReal_eq_toReal, localMatrixDefect_act_invariant]
@@ -4104,50 +3839,25 @@ theorem matrix_defect_log_sum_reindex (e : ι ≃ ι') (f : κ ≃ κ') t S :
 
 theorem matrix_defect_log_sum_block_diagonal (t : Matrix κ ι ℤ) (t' : Matrix κ' ι' ℤ) {S} {S'} (h : A.IsGeneratedSubspace S)
     (h' : A.IsGeneratedSubspace S') : A.matrixDefectLogSum (Matrix.fromBlocks t 0 0 t') (shuktaSubspaceDirectSum S S') = A.matrixDefectLogSum t S + A.matrixDefectLogSum t' S' := by
-  have h₁ := matrix_defect_lt_top_of_generated t h
-  have h₂ := matrix_defect_lt_top_of_generated t' h'
-  rw [matrixDefectLogSum, matrixDefectLogSum, matrixDefectLogSum, ← (summable_log_mul_localMatrixDefect h₁).tsum_add (summable_log_mul_localMatrixDefect h₂)]
-  refine tsum_congr fun ℓ ↦ ?_
-  rw [localMatrixDefectReal_eq_toReal, localMatrixDefectReal_eq_toReal, localMatrixDefectReal_eq_toReal, localMatrixDefect_fromBlocks_diag,
-    ENNReal.toReal_add (localMatrixDefect_ne_top_of_logSum ℓ h₁) (localMatrixDefect_ne_top_of_logSum ℓ h₂), mul_add]
+  have h1 := matrix_defect_lt_top_of_generated t h
+  have h2 := matrix_defect_lt_top_of_generated t' h'
+  have he := MatrixDefectCalculus.block_diag_defect t t' S S'
+  rw [eq_of_dual_action_on_basis (he.symm ▸ ENNReal.add_ne_top.2 ⟨h1, h2⟩), he,
+    eq_of_dual_action_on_basis h1, eq_of_dual_action_on_basis h2, ENNReal.toReal_add h1 h2]
 
-
-/-- An injective integer matrix has an integer left inverse up to multiplication by its nonzero Gram determinant. -/
-private theorem exists_scaled_left_inverse [DecidableEq ι] {t : Matrix κ ι ℤ} (ht : Function.Injective t.mulVec) :
-    ∃ s : Matrix ι κ ℤ, s * t = (t.transpose * t).det • (1 : Matrix ι ι ℤ) ∧ (t.transpose * t).det ≠ 0 := by
-  refine ⟨(t.transpose * t).adjugate * t.transpose, by rw [Matrix.mul_assoc, Matrix.adjugate_mul], fun h0 ↦ ?_⟩
-  obtain ⟨v, statusFlagWeight, hMatrixRelation⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
-  have htv : t.mulVec v = 0 := by
-    have h := congrArg (dotProduct v) hMatrixRelation
-    rw [dotProduct_zero, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose] at h
-    simp_all
-  exact statusFlagWeight (ht (by simp_all))
 
 open RankedSubspaceSystem Matrix Submodule in
 theorem rank_image_eq_of_int_matrix_injective {t : Matrix κ ι ℤ} (ht : Function.Injective t.mulVec) (S : A.M.Sub ι) :
-    subspaceRank (integerMatrixSubspaceImage t S) = subspaceRank S := by
-  classical
-  obtain ⟨s, hst, hq⟩ := exists_scaled_left_inverse ht
-  set q := (t.transpose * t).det
-  have hinv : ((q : ℚ)⁻¹ • castIntMatrix ℚ s) * castIntMatrix ℚ t = 1 := by
-    have h1 : castIntMatrix ℚ s * castIntMatrix ℚ t = (q : ℚ) • 1 := by
-      ext i j
-      simpa [mul_apply, one_apply] using congrArg (fun m ↦ (m i j : ℚ)) hst
-    simp_all
-  have hKernelCondition : (SubspaceSystem.Sub.pullbackTensorValuation (castIntMatrix ℚ t) ⊥ : A.M.Sub ι) = ⊥ := subspace_ext_mem fun x ↦ by
-    refine ⟨fun h ↦ (mem_bot ℚ).2 ?_, fun h ↦ by simp_all⟩
-    rw [← generated_subspace_action_one_apply (R := ℚ) x, ← hinv, Shukta.generated_subspace_action_mul, (mem_bot ℚ).1 h, map_zero]
-  conv_rhs => rw [rank_eq_matrix_image_add_kernel (castIntMatrix ℚ t) S]
-  rw [hKernelCondition, inf_bot_eq, subspace_rank_bot, add_zero]
+    subspaceRank (integerMatrixSubspaceImage t S) = subspaceRank S := MatrixDefectCalculus.rank_int_image_of_mulVec_injective ht S
 
 open ENNReal in
 theorem matrix_defect_log_sum_smul {q : ℕ} (hq : 1 ≤ q) {t : Matrix κ ι ℤ} (ht : Function.Injective t.mulVec) {S}
     (h : A.IsGeneratedSubspace S) : A.matrixDefectLogSum ((q : ℤ) • t) S = A.matrixDefectLogSum t S + RankedSubspaceSystem.subspaceRank S * Real.log q := by
-  have h₁ := matrix_defect_lt_top_of_generated t h
-  have h₂ := matrix_defect_lt_top_of_generated ((q : ℤ) • t) h
+  have h1 := matrix_defect_lt_top_of_generated t h
+  have h2 := matrix_defect_lt_top_of_generated ((q : ℤ) • t) h
   have hpos : 0 ≤ RankedSubspaceSystem.subspaceRank (integerMatrixSubspaceImage t S) * Real.log |((q : ℤ) : ℝ)| :=
     mul_nonneg toReal_nonneg (Real.log_nonneg (by simp_all))
-  rw [eq_of_dual_action_on_basis h₁, eq_of_dual_action_on_basis h₂, matrixDefectLogSum_smul_eq_add (by omega), toReal_add h₁ ofReal_ne_top,
+  rw [eq_of_dual_action_on_basis h1, eq_of_dual_action_on_basis h2, matrixDefectLogSum_smul_eq_add (by omega), toReal_add h1 ofReal_ne_top,
     toReal_ofReal hpos, rank_image_eq_of_int_matrix_injective ht]
   simp
 
@@ -4193,10 +3903,10 @@ theorem ShiftedSystemIso.unitStep {P : ShiftedSystemIso A → Prop}
 
 theorem direct_sum_respects_reindex_equiv ⦃x x' : EquivariantRankedObject A⦄ (h : x ≈ x') ⦃y y' : EquivariantRankedObject A⦄ (h' : y ≈ y') :
     (⟨_, shuktaSubspaceDirectSum x.S y.S, isGeneratedSubspace_direct_sum x.word y.word⟩ : EquivariantRankedObject A) ≈
-      ⟨_, shuktaSubspaceDirectSum x'.S y'.S, isGeneratedSubspace_direct_sum x'.word y'.word⟩ :=
-  Exists.elim h fun e he ↦ Exists.elim h' fun f hf ↦ ⟨e.sumCongr f, SubspaceSystem.Sub.ext fun _ ↦ by
-    simp only [mem_reindexShuktaSubspace_iff, SubspaceSystem.Sub.mem_subspace_direct_sum, ← he, ← hf]
-    rfl⟩
+      ⟨_, shuktaSubspaceDirectSum x'.S y'.S, isGeneratedSubspace_direct_sum x'.word y'.word⟩ := by
+  obtain ⟨e, he⟩ := h
+  obtain ⟨f, hf⟩ := h'
+  exact ⟨e.sumCongr f, by rw [SubspaceAlgebra.reindex_direct_sum_sumCongr, he, hf]⟩
 
 instance instAddShiftedSystemIso : Add (ShiftedSystemIso A) :=
   ⟨Quotient.map₂ (fun x y ↦ ⟨_, shuktaSubspaceDirectSum x.S y.S, isGeneratedSubspace_direct_sum x.word y.word⟩) direct_sum_respects_reindex_equiv⟩
@@ -4205,17 +3915,17 @@ instance instZeroShiftedSystemIso : Zero (ShiftedSystemIso A) := ⟨inducedValua
 theorem subspace_class_direct_sum {S : A.M.Sub ι} {S' : A.M.Sub κ} h h' (h'') :
     inducedValuation (shuktaSubspaceDirectSum S S') h'' = inducedValuation S h + inducedValuation S' h' := rfl
 
-theorem ShiftedSystemIso.quotient_add_comm (a b : ShiftedSystemIso A) : a + b = b + a :=
-  Quotient.inductionOn₂ a b fun _ _ ↦
-    quotient_proj_eq_iff_sub_mem_low.2 ⟨.sumComm _ _, SubspaceSystem.Sub.ext fun _ ↦ mem_reindexShuktaSubspace_iff.trans and_comm⟩
+theorem ShiftedSystemIso.quotient_add_comm (a b : ShiftedSystemIso A) : a + b = b + a := Quotient.inductionOn₂ a b fun _ _ ↦
+    Quotient.sound ⟨.sumComm _ _, SubspaceAlgebra.reindex_direct_sum_comm⟩
 
-theorem ShiftedSystemIso.quotient_add_assoc (a b c : ShiftedSystemIso A) : a + b + c = a + (b + c) :=
-  Quotient.inductionOn₃ a b c fun _ _ _ ↦
-    quotient_proj_eq_iff_sub_mem_low.2 ⟨.sumAssoc _ _ _, SubspaceSystem.Sub.ext fun _ ↦ mem_reindexShuktaSubspace_iff.trans and_assoc⟩
+theorem ShiftedSystemIso.quotient_add_assoc (a b c : ShiftedSystemIso A) : a + b + c = a + (b + c) := Quotient.inductionOn₃ a b c fun _ _ _ ↦
+    Quotient.sound ⟨.sumAssoc _ _ _, SubspaceAlgebra.reindex_direct_sum_assoc⟩
 
 theorem subspace_class_add_of_is_empty [IsEmpty ι] {S : A.M.Sub ι} h (a : ShiftedSystemIso A) :
-    inducedValuation S h + a = a :=
-  Quotient.inductionOn a fun _ ↦ quotient_proj_eq_iff_sub_mem_low.2 ⟨.emptySum _ _, reindex_direct_sum_empty_left _ _⟩
+    inducedValuation S h + a = a := by
+  rw [ShiftedSystemIso.quotient_add_comm]
+  exact Quotient.inductionOn a fun _ ↦
+    Quotient.sound ⟨.sumEmpty _ _, SubspaceAlgebra.reindex_direct_sum_empty⟩
 
 open ShiftedSystemIso in
 instance instAddCommMonoidShiftedSystemIso : AddCommMonoid (ShiftedSystemIso A) where
@@ -4248,7 +3958,7 @@ instance instMulActionSubtypePermConfigSpaceRichIndexMemSubgroupFiniteRenamingGr
     exact cls_eq_of_eventually_eq (A.act.mul g h _ _) _ _
 
 theorem ShiftedSystemIso.subspace_class_smul_add (g : finiteRenamingGroup RichIndex) (a b : ShiftedSystemIso A) : g • (a + b) = g • a + g • b :=
-  Quotient.inductionOn₂ a b fun _ _ ↦ cls_eq_of_eventually_eq (hom_app_direct_sum _ _ _) _ _
+  Quotient.inductionOn₂ a b fun _ _ ↦ cls_eq_of_eventually_eq ((A.act.hom g).subspace_hom_app_direct_sum _ _) _ _
 
 end Shukta.SubspaceDegreeConstruction
 end

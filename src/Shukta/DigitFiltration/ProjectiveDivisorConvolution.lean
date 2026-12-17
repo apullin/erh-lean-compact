@@ -85,9 +85,8 @@ def EnumeratesNodes (nd : Fin k ↪ OnePoint K) (N : Finset (OnePoint K)) : Prop
 /-- The canonical embedding enumerating a finite set of projective points by its cardinality. -/
 def nodeEnumeration (N : Finset (OnePoint K)) : Fin N.card ↪ OnePoint K := N.equivFin.symm.toEmbedding.trans (.subtype _)
 
-theorem node_enumeration_spec (N : Finset (OnePoint K)) : EnumeratesNodes (nodeEnumeration N) N := fun v =>
-  ⟨fun h => ⟨N.equivFin ⟨v, h⟩, by simp [nodeEnumeration]⟩, fun ⟨i, hi⟩ => hi ▸ (N.equivFin.symm i).2⟩
-
+theorem node_enumeration_spec (N : Finset (OnePoint K)) : EnumeratesNodes (nodeEnumeration N) N := by
+  simp [EnumeratesNodes, nodeEnumeration, Function.Embedding.coe_trans, Set.range_comp, Set.image_univ]
 theorem node_at_mem (N : Finset (OnePoint K)) (v : Fin N.card) : nodeEnumeration N v ∈ N := (N.equivFin.symm v).2
 
 theorem sum_node_at_eq_finset_sum {α A : Type*} [AddCommMonoid A] (N : Finset α) (F : α → A) :
@@ -105,10 +104,9 @@ theorem EnumeratesNodes.imageUnderEmbedding [DecidableEq (OnePoint K)] (h : Enum
 theorem EnumeratesNodes.exists_finite_presentation_of_nonzero {k' : ℕ} {targetNodes : Fin k' ↪ OnePoint K} {N' : Finset (OnePoint K)} (h : EnumeratesNodes nd N)
     (h' : EnumeratesNodes targetNodes N') (sub : N ⊆ N') : ∃ e : Fin k ↪ Fin k', (∀ v, targetNodes (e v) = nd v) ∧
       ∀ w ∉ Set.range e, targetNodes w ∉ N := by
-  choose f hf using fun v => (h' (nd v)).1 (sub ((h _).2 ⟨v, rfl⟩))
-  refine ⟨⟨f, fun a b hab => nd.injective (by grind)⟩, hf, fun w hw hN => ?_⟩
-  obtain ⟨i, hi⟩ := (h _).1 hN
-  exact hw ⟨i, targetNodes.injective ((hf i).trans hi)⟩
+  choose f hf using fun v ↦ (h' (nd v)).1 (sub ((h _).2 ⟨v, rfl⟩))
+  exact ⟨⟨f, fun a b e ↦ nd.injective (by grind)⟩, hf,
+    fun w hw hN ↦ hw (by obtain ⟨i, hi⟩ := (h _).1 hN; exact ⟨i, targetNodes.injective ((hf i).trans hi)⟩)⟩
 end Sets
 
 variable [Infinite K] (h : EnumeratesNodes nd N) (z : OnePoint K → DigitFiltration M) (s : OnePoint K)
@@ -163,11 +161,10 @@ theorem tendsto_conv_approx : Tendsto (convApprox (IsAdmissibleReindexing.froben
   exact tendsto_indexed_conv_approx p ..
 /-- Uniformly integral inputs have projective convolution equal to their rounded divisor evaluation. -/
 theorem projective_conv_eq_rounded {R : ℕ} (hz : ∀ v ∈ N, IsBoundedIntegralFiltration (z v) R) : projectiveConv p N z s = roundedConv N z R s := by
-  have hQ : (Λ).Q 0 = 1 := by simp [IsAdmissibleReindexing.Q]
-  have hr : ∀ t, (Λ).inverseIterate 0 t = t := by simp
   rw [conv_eq_indexed_canonical, (node_enumeration_spec N).rounded_conv_eq_of_enumeration,
-    indexed_conv_eq_scaled_of_integral (nodeEnumeration N) s (f := 0) fun v => by rw [hQ, one_smul]; exact hz _ (node_at_mem N v)]
-  simp [scaledConv, hQ, hr, inv_one, one_smul, show (nodeEnumeration N).trans (downEmbedding Λ 0) = nodeEnumeration N from Function.Embedding.ext fun v => hr _]
+    indexed_conv_eq_scaled_of_integral (nodeEnumeration N) s (f := 0) fun v => by
+      simpa [IsAdmissibleReindexing.Q] using hz _ (node_at_mem N v)]
+  simp [scaledConv, IsAdmissibleReindexing.Q, show downEmbedding Λ 0 = Function.Embedding.refl _ from Function.Embedding.ext (by simp [downEmbedding])]
 /-- Divisor data representing the prescribed nodes and filtrations evaluate to their projective convolution. -/
 theorem projective_conv_eq_divisor_fiber {k : ℕ} (D : DivisorFiltrationData M k) (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd)
     (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0) (hz : ∀ v, D.z v = z (nd v)) : projectiveConv p N z s = D.divisorFiltration.evaluationFiber (toRealCoordinates s) := by
@@ -182,10 +179,12 @@ theorem projective_conv_eq_of_zero_extension {N N' : Finset (OnePoint K)} (h : N
     projectiveConv p N' z s = projectiveConv p N z s := by
   obtain ⟨e, hn, out⟩ := (node_enumeration_spec N).exists_finite_presentation_of_nonzero (node_enumeration_spec N') h
   simp [conv_eq_indexed_canonical]
-  refine tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s) ((tendsto_indexed_conv_approx p _ _ s).congr fun f => ?_)
-  simp [indexedConvApprox, scaledConv]
-  rw [indexed_round_conv_zero_extension ((nodeEnumeration N).trans (downEmbedding Λ f)) (fun v => (Λ).Q f • z (nodeEnumeration N v)) _ _ e
-    (y' := fun v => (Λ).Q f • z (nodeEnumeration N' v)) (fun v => by simp_all) (fun v => by simp_all) fun w hw => by simp [h0 _ (node_at_mem N' w) (out w hw)]]
+  refine tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s) ((tendsto_indexed_conv_approx p _ _ s).congr fun f ↦ ?_)
+  simp only [indexedConvApprox, scaledConv]
+  symm
+  congr 1
+  exact indexed_round_conv_zero_extension _ _ _ _ e (fun v ↦ by simp [hn v])
+    (fun v ↦ by simp [hn v]) fun w hw ↦ by simp [h0 _ (node_at_mem N' w) (out w hw)]
 /-- The distance between two projective convolutions is bounded by the sum of the input distances over the nodes. -/
 theorem dist_projective_conv_le : dist (projectiveConv p N z s) (projectiveConv p N z' s) ≤ ∑ v ∈ N, dist (z v) (z' v) := by
   rw [conv_eq_indexed_canonical, conv_eq_indexed_canonical, ← sum_node_at_eq_finset_sum]
@@ -197,20 +196,19 @@ private theorem dist_conv_le_card_mul {x y : OnePoint K → DigitFiltration M} {
     simpa [nsmul_eq_mul] using sum_le_card_nsmul _ _ _ h
 
 theorem projective_conv_zero : projectiveConv p N (fun _ => (0 : DigitFiltration M)) s = 0 := by
-  rw [projective_conv_eq_of_zero_extension p _ s (empty_subset N) fun _ _ _ => rfl, conv_eq_indexed_canonical]
-  exact tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s)
-    (tendsto_const_nhds.congr fun f => by rw [indexedConvApprox, scaledConv]; erw [indexed_round_conv_fin_zero, smul_cone_origin])
+  rw [projective_conv_eq_of_zero_extension p _ s (empty_subset N) fun _ _ _ ↦ rfl]
+  exact (projective_conv_eq_rounded p ∅ _ s (R := 0) (by simp)).trans
+    (generated_fiber_empty_eq_zero _ _ (projective_coordinates_ne_zero s))
 /-- The norm of the projective convolution is bounded by the sum of the input norms. -/
 theorem norm_projective_conv_le_sum : radialNorm (projectiveConv p N z s) ≤ ∑ v ∈ N, radialNorm (z v) := by
   simpa [radialNorm, projective_conv_zero] using dist_projective_conv_le p N z (fun _ => 0) s
 /-- The pairing of a projective convolution with a fixed filtration dominates the sum of its node pairings. -/
 theorem sum_pairing_le_projective_conv (u : DigitFiltration M) : ∑ v ∈ N, conePairing (z v) u ≤ conePairing (projectiveConv p N z s) u := by
   rw [conv_eq_indexed_canonical, ← sum_node_at_eq_finset_sum]
-  have hip : ∀ {x : ℕ → DigitFiltration M} {x₀}, Tendsto x atTop (𝓝 x₀) →
-      Tendsto (fun f => conePairing (x f) u) atTop (𝓝 (conePairing x₀ u)) :=
-    fun hx => ((continuous_cone_pairing.tendsto _).comp (hx.prodMk_nhds tendsto_const_nhds) :)
-  refine le_of_tendsto_of_tendsto' (tendsto_finsetSum _ fun v _ => hip (tendsto_scaled_round p _))
-    (hip (tendsto_indexed_conv_approx p _ _ s)) fun f => ?_
+  have hip {x : ℕ → DigitFiltration M} {a} (h : Tendsto x atTop (𝓝 a)) :=
+    (continuous_cone_pairing.tendsto _).comp (h.prodMk_nhds (tendsto_const_nhds (x := u)))
+  refine le_of_tendsto_of_tendsto' (tendsto_finsetSum _ fun v _ ↦ hip (tendsto_scaled_round p _))
+    (hip (tendsto_indexed_conv_approx p _ _ s)) fun f ↦ ?_
   simp [indexedConvApprox, scaledConv, indexedStep, cone_pairing_smul_left, ← mul_sum]
   gcongr
   exact sum_pairing_le_indexed_round_conv _ _ _ _ u
@@ -222,15 +220,14 @@ theorem degree_projective_conv : (projectiveConv p N z s).slopeMoment = ∑ v �
   simp [indexedConvApprox, scaledConv, indexedStep, ValuedFiltration.slope_moment_smul, degree_indexed_round_conv, mul_sum, nodeEnumeration]
 /-- The law of a projective convolution is independent of the evaluation point. -/
 theorem norm_projective_conv_eq (s' : OnePoint K) : radialNorm (projectiveConv p N z s) = radialNorm (projectiveConv p N z s') := by
-  have h : (projectiveConv p N z s).slopeMeasure = (projectiveConv p N z s').slopeMeasure := by
-    rw [conv_eq_indexed_canonical, conv_eq_indexed_canonical]
-    exact ValuedFiltration.law_eq_of_tendsto_step_rank_eq (tendsto_indexed_conv_approx p _ _ s) (tendsto_indexed_conv_approx p _ _ s') fun f a => by
-      simp [indexedConvApprox, scaledConv]
-      rw [smul_filtration_step (inv_ne_zero (level_scale_ne_zero _ f)), smul_filtration_step (inv_ne_zero (level_scale_ne_zero _ f)),
-        indexed_round_conv_step_rank_eq]
-  replace h := congrArg (fun μ : Measure ℝ => ∫ a, a ^ 2 ∂μ) h
-  simp [← ValuedFiltration.radial_norm_sq_eq_slope_second_moment] at h
-  simp_all [radialNorm]
+  simp only [conv_eq_indexed_canonical]
+  have h := ValuedFiltration.law_eq_of_tendsto_step_rank_eq
+    (tendsto_indexed_conv_approx p (nodeEnumeration N) (fun v => z (nodeEnumeration N v)) s)
+    (tendsto_indexed_conv_approx p (nodeEnumeration N) (fun v => z (nodeEnumeration N v)) s') fun f a => by
+      simp only [indexedConvApprox, scaledConv, smul_filtration_step (inv_ne_zero (level_scale_ne_zero _ f))]
+      exact indexed_round_conv_step_rank_eq ..
+  rw [← sq_eq_sq₀ (radial_norm_nonneg _) (radial_norm_nonneg _),
+    ValuedFiltration.radial_norm_sq_eq_slope_second_moment, ValuedFiltration.radial_norm_sq_eq_slope_second_moment, h]
 /-- Stepwise inclusion at every node implies stepwise inclusion of the resulting convolution. -/
 theorem projective_conv_step_mono (h : ∀ v ∈ N, ∀ a, (z v).step a ≤ (z' v).step a) (a : ℝ) :
     (projectiveConv p N z s).step a ≤ (projectiveConv p N z' s).step a := by
@@ -260,9 +257,10 @@ theorem projective_conv_singleton (a : OnePoint K) : projectiveConv p {a} z s = 
 theorem projective_conv_frobenius [DecidableEq (OnePoint K)] (e : ℕ) :
     projectiveConv p (N.image (inverseIterate p e)) (fun v => (p : ℝ≥0) ^ e • z ((Λ).up e v)) (inverseIterate p e s) =
       (p : ℝ≥0) ^ e • projectiveConv p N z s := by
-  rw [(show EnumeratesNodes ((nodeEnumeration N).trans (downEmbedding Λ e)) (N.image (inverseIterate p e)) from (node_enumeration_spec N).imageUnderEmbedding _).conv_smul_box_eq, conv_eq_indexed_canonical]
-  simpa [Function.Embedding.trans_apply, downEmbedding, Function.Embedding.coeFn_mk, IsAdmissibleReindexing.up_apply_inverse_iterate, frobenius_scale_eq_prime_pow] using
-    indexed_conv_frobenius p _ (fun i => z (nodeEnumeration N i)) s e
+  change projectiveConv p (N.image (downEmbedding Λ e)) _ _ = _
+  rw [((node_enumeration_spec N).imageUnderEmbedding (downEmbedding Λ e)).conv_smul_box_eq, conv_eq_indexed_canonical]
+  simpa [downEmbedding, IsAdmissibleReindexing.up_apply_inverse_iterate, frobenius_scale_eq_prime_pow] using
+    indexed_conv_frobenius p (nodeEnumeration N) (fun v => z (nodeEnumeration N v)) s e
 /-- For prime-field nodes, prime power scaling commutes with convolution after inverse Frobenius transport of the evaluation point. -/
 theorem projective_conv_prime_nodes_smul [Algebra (ZMod p) K] (C : Finset (OnePoint (ZMod p))) (e : ℕ) :
     projectiveConv p (C.map (primePointEmbedding p)) (fun v => (p : ℝ≥0) ^ e • z v) (inverseIterate p e s) =
@@ -312,12 +310,8 @@ variable [CharP K p] [PerfectRing K p]
 
 abbrev scaledRound := IndexedConvolution.indexedStep (IsAdmissibleReindexing.frobeniusAction K p) (M := M)
 
-theorem smul_scaled_round_eq_round (Λ : IsAdmissibleReindexing K) (f : ℕ) (z : M.F) :
-    Λ.Q f • IndexedConvolution.indexedStep Λ f z = truncateToIntegralFiltration (f * Λ.q ^ f) (Λ.Q f • z) := by
-  rw [IndexedConvolution.indexedStep, smul_inv_smul₀ (Λ.frobenius_Q_pos f).ne']
-
 theorem integral_smul_scaled_round (f : ℕ) (z : M.F) : IsBoundedIntegralFiltration ((p : ℝ≥0) ^ f • scaledRound p f z) (p ^ f * f) := by
-  rw [← frobenius_scale_eq_prime_pow (K := K) p f, scaledRound, smul_scaled_round_eq_round, mul_comm f]
+  rw [← frobenius_scale_eq_prime_pow (K := K) p f, scaledRound, indexedStep, level_scale_smul_inv_smul, mul_comm f]
   exact truncate_to_integral_is_bounded _ _
 
 theorem scaled_round_step_mem {𝒟 : Set (DigitSubspace M)} (top : ⊤ ∈ 𝒟) (bot : ⊥ ∈ 𝒟) {z : M.F} (hz : ∀ a, z.step a ∈ 𝒟) (f : ℕ)
@@ -335,20 +329,28 @@ structure IsConvolutionModel (f : ℕ) (y : OnePoint K → DigitFiltration M) (D
   z : ∀ v, D.z v = (p : ℝ≥0) ^ f • y (nodeEnumeration N v)
   fib : ∀ s, D.divisorFiltration.evaluationFiber (toRealCoordinates (inverseIterate p f s)) = (p : ℝ≥0) ^ f • projectiveConv p N y s
 
+private theorem exists_chart_divisor_data {k : ℕ} (e : Fin k ↪ OnePoint K) (z : Fin k → M.F)
+    (h : ∀ v, ∃ R, IsBoundedIntegralFiltration (z v) R) :
+    ∃ D : DivisorFiltrationData M k, (∀ v, D.g v = projectiveChartMatrix (e v)) ∧ ∀ v, D.z v = z v := by
+  choose R hR using h
+  exact ⟨FiltrationDegreeObjectives.configOfDistinctPoints e.injective z R hR, fun _ => rfl, fun _ => rfl⟩
+
 /-- Filtrations integral after prime power scaling have a divisor model with the corresponding scaled convolution fibers. -/
 theorem exists_model_of_scaled_integral (f : ℕ) {y : OnePoint K → DigitFiltration M} (hy : ∀ v ∈ N, ∃ R, IsBoundedIntegralFiltration ((p : ℝ≥0) ^ f • y v) R) :
     ∃ D, IsConvolutionModel p N f y D := by
   classical
-  choose! R hR using hy
-  refine ⟨⟨fun v => projectiveChartMatrix (inverseIterate p f (nodeEnumeration N v)), fun v => by simp [projective_chart_det_eq_one], fun v w hvw => rows_ne_r6
-        ((nodeEnumeration N |>.trans (downEmbedding (IsAdmissibleReindexing.frobeniusAction K p) f)).injective.ne hvw), fun v => (p : ℝ≥0) ^ f • y (nodeEnumeration N v), fun v => R (nodeEnumeration N v), fun v => hR _ (node_at_mem N v)⟩, rfl, fun _ => rfl, fun s => ?_⟩
+  let Λ := IsAdmissibleReindexing.frobeniusAction K p
+  let e := (nodeEnumeration N).trans (downEmbedding Λ f)
+  obtain ⟨D, hg, hz⟩ := exists_chart_divisor_data e _ fun v => hy _ (node_at_mem N v)
+  refine ⟨D, funext hg, hz, fun s => ?_⟩
   rw [← projective_conv_frobenius]
-  refine (projective_conv_eq_divisor_fiber p _ _ _ _ (fun v => inverseIterate p f (nodeEnumeration N v)) ((node_enumeration_spec N).imageUnderEmbedding (downEmbedding (IsAdmissibleReindexing.frobeniusAction K p) f)) (fun v => (chart_row_eval_eq_zero_iff _ _).2 rfl) fun v => ?_).symm
-  rw [IsAdmissibleReindexing.up_apply_inverse_iterate]
-
-/-- The normalized rounded inputs at each level have a divisor model realizing their scaled convolution fibers. -/
-theorem exists_model_scaled_round (f : ℕ) (z : OnePoint K → DigitFiltration M) : ∃ D, IsConvolutionModel p N f (fun v => scaledRound p f (z v)) D :=
-  exists_model_of_scaled_integral p N f fun v _ => ⟨_, integral_smul_scaled_round p f (z v)⟩
+  refine (projective_conv_eq_divisor_fiber p _ _ _ D e ((node_enumeration_spec N).imageUnderEmbedding _)
+    (fun v => ?_) (fun v => ?_)).symm
+  · simp only [DivisorFiltrationData.windowLogLinearForm, hg]
+    exact (chart_row_eval_eq_zero_iff (e v) _).2 rfl
+  · change D.z v = (p : ℝ≥0) ^ f • y (Λ.up f (Λ.inverseIterate f (nodeEnumeration N v)))
+    rw [Λ.up_apply_inverse_iterate]
+    exact hz v
 
 /-- Convergence of every input on the finite node set implies convergence of the projective convolution. -/
 theorem tendsto_projective_conv_nodes {y : ℕ → OnePoint K → DigitFiltration M} {z : OnePoint K → DigitFiltration M}
@@ -370,12 +372,6 @@ variable {X : Type*} [MetricSpace X] [MetricCone X] {α : Type*} {l : Filter α}
 
 end Cone
 
-/-- Approximations obtained by flooring a nonnegative real at prime power precision converge to the original number. -/
-theorem tendsto_nnreal_floor_div_prime_pow (p : ℕ) [Fact p.Prime] (a : ℝ≥0) :
-    Tendsto (fun f : ℕ => (⌊(a : ℝ) * p ^ f⌋₊ / p ^ f : ℝ≥0)) atTop (𝓝 a) := by
-  rw [← NNReal.tendsto_coe]
-  exact (tendsto_nat_floor_mul_div_atTop a.2).comp
-    (tendsto_pow_atTop_atTop_of_one_lt (by exact_mod_cast (Fact.out : p.Prime).one_lt))
 
 variable {M : RankedSubspaceSystem.{0} K}
 
@@ -395,41 +391,33 @@ variable (N : Finset (OnePoint K)) (z z' : OnePoint K → DigitFiltration M) (s 
 /-- The norm of a convolution cannot decrease under the specified morphism of ranked subspace systems. -/
 theorem norm_conv_le_norm_conv_map {M' : RankedSubspaceSystem.{0} K} (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M M') (s') :
     radialNorm (projectiveConv p N z s) ≤ radialNorm (projectiveConv p N (fun v => d.actOnFiltration2 (z v)) s') := by
-  refine le_of_tendsto_of_tendsto' ((tendsto_projective_conv_nodes p N (fun v _ => tendsto_scaled_round p (z v)) s).dist tendsto_const_nhds) ((tendsto_projective_conv_nodes p N
-    (fun v _ => (d.lipschitz_filtration_morphism.continuous.tendsto _).comp (tendsto_scaled_round p (z v))) s').dist tendsto_const_nhds) fun f => ?_
-  obtain ⟨D, hD⟩ := exists_model_scaled_round p N f z
-  obtain ⟨D', hD'⟩ := exists_model_of_scaled_integral p N f (y := fun v => d.actOnFiltration2 (scaledRound p f (z v))) fun v _ =>
-    ⟨p ^ f * f, by
-      rw [← d.filtration_morphism_smul]
-      obtain ⟨h1, h2, h3⟩ := integral_smul_scaled_round p f (z v)
-      refine ⟨fun a => ?_, ?_, ?_⟩ <;> simp only [RankPreservingSubspaceMorphism.filtration_action_step2]
-      · simp_all
-      · rw [h2, d.image_top_eq_top]
-      · rw [h3, d.morphism_image_bot]⟩
-  have h := generated_fiber_norm_le_of_map d D D' (hD'.g.trans hD.g.symm)
-      (fun v => by rw [hD'.z, hD.z, d.filtration_morphism_smul])
-    _ _ (projective_coordinates_ne_zero (inverseIterate p f s)) (projective_coordinates_ne_zero (inverseIterate p f s'))
-  rw [hD.fib, hD'.fib, radial_norm_smul, radial_norm_smul] at h
-  exact le_of_mul_le_mul_left h (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (prime_pow_nnreal_ne_zero p f)))
+  let Λ := IsAdmissibleReindexing.frobeniusAction K p
+  let w v := d.actOnFiltration2 (z v)
+  refine le_of_tendsto_of_tendsto' ((tendsto_conv_approx p N z s).dist tendsto_const_nhds)
+    ((tendsto_conv_approx p N w s').dist tendsto_const_nhds) fun f => ?_
+  classical
+  have e v : (scaledDivisorData Λ N w f).z v = d.actOnFiltration2 ((scaledDivisorData Λ N z f).z v) := by
+    simp only [scaledDivisorData, nodeDivisorData, truncateToIntegralFiltration, w, ← d.filtration_morphism_smul]
+    refine ValuedFiltration.ext (funext fun a => ?_)
+    simp only [RankPreservingSubspaceMorphism.filtration_action_step2, step_discretize_levels, step_truncate_range]
+    split_ifs <;> simp [d.image_top_eq_top, d.morphism_image_bot]
+  have h := generated_fiber_norm_le_of_map d (scaledDivisorData Λ N z f) (scaledDivisorData Λ N w f) rfl e
+    _ _ (projective_coordinates_ne_zero (Λ.inverseIterate f s)) (projective_coordinates_ne_zero (Λ.inverseIterate f s'))
+  change radialNorm (convApprox Λ N z s f) ≤ radialNorm (convApprox Λ N w s' f)
+  simpa only [convApprox, radial_norm_smul] using mul_le_mul_of_nonneg_left h (NNReal.coe_nonneg ((Λ.Q f)⁻¹))
 
 /-- Compatibility with a fixed opposite pair is preserved by projective convolution of compatible inputs. -/
 theorem compatible_projective_conv {n n' : DigitFiltration M} (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ v ∈ N, ValuedFiltration.IsSplitAlongFiltration n n' (z v)) :
     ValuedFiltration.IsSplitAlongFiltration n n' (projectiveConv p N z s) := fun a => by
   have := hn.split_elements_form_closed_sublattice
   refine (ValuedFiltration.isClosed_filtrations_with_steps_in this.2.2.2.2).mem_of_tendsto (tendsto_projective_conv_nodes p N (fun v _ => tendsto_scaled_round p (z v)) s) (.of_forall fun f b => ?_) a
-  obtain ⟨D, hD⟩ := exists_model_scaled_round p N f z
+  obtain ⟨D, hD⟩ := exists_model_of_scaled_integral p N f (y := fun v => scaledRound p f (z v)) fun v _ =>
+    ⟨_, integral_smul_scaled_round p f (z v)⟩
   have hc := prime_pow_nnreal_ne_zero p f
   rw [← inv_smul_smul₀ hc (projectiveConv p N _ s), ← hD.fib, smul_filtration_step (inv_ne_zero hc)]
   refine generated_fiber_mem_parallel_set n n' hn D (fun v c => ?_) _ (projective_coordinates_ne_zero _) _
   rw [hD.z, smul_filtration_step hc]
   exact scaled_round_step_mem p (𝒟 := {S | IsSplitElement n n' S}) this.2.1 this.1 (hk _ (node_at_mem N v)) f _
-
-private theorem neg_comp_neg_admissible {φ : ℝ → ℝ} (h : ValuedFiltration.IsAdmissibleReindexing φ) : ValuedFiltration.IsAdmissibleReindexing fun a => -φ (-a) :=
-  ⟨fun _ _ hab => neg_le_neg (h.mono (neg_le_neg hab)), h.polynomial_growth_bound.imp fun _ hC a =>
-      by grind⟩
-
-private theorem floor_admissible_reindex : ValuedFiltration.IsAdmissibleReindexing fun a : ℝ => (⌊a⌋ : ℝ) := by
-  simpa using ValuedFiltration.FiltrationMetricGeometry.is_admissible_reindexing_affine_floor one_pos 0
 
 /-- A common compatible filtration weighted separately at each node contributes its total weight to the convolution. -/
 theorem projective_conv_box_smul_common {n n' : DigitFiltration M} (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ v ∈ N, ValuedFiltration.IsSplitAlongFiltration n n' (z v))
@@ -438,64 +426,52 @@ theorem projective_conv_box_smul_common {n n' : DigitFiltration M} (hn : ValuedF
   have key : ∀ f (m : OnePoint K → ℕ), projectiveConv p N (fun v => scaledRound p f (z v) ⊞₂ (m v / p ^ f : ℝ≥0) • scaledRound p f n) s =
       projectiveConv p N (fun v => scaledRound p f (z v)) s ⊞₂ (∑ v ∈ N, m v / p ^ f : ℝ≥0) • scaledRound p f n := by
     intro f m
-    have l₁ := FiltrationUltralimitTheory.is_admissible_reindexing_mul_nonneg ((p : ℝ≥0) ^ f)
-    have l₂ := FiltrationUltralimitTheory.is_admissible_reindexing_clamp ((p ^ f * f : ℕ) : ℝ≥0)
-    have hround := smul_scaled_round_eq_round (IsAdmissibleReindexing.frobeniusAction K p) f n
-    rw [IndexedConvolution.frobenius_scale_eq_prime_pow, mul_comm f] at hround
-    change (p : ℝ≥0) ^ f • scaledRound p f n = truncateToIntegralFiltration (p ^ f * f) _ at hround
-    have e : (p : ℝ≥0) ^ f • scaledRound p f n = ValuedFiltration.comp _ floor_admissible_reindex (ValuedFiltration.comp _ l₂ (ValuedFiltration.comp _ l₁ n)) := by
-      rw [hround, truncateToIntegralFiltration, ValuedFiltration.truncate_range_eq_comp_clamp _ l₂,
-        ValuedFiltration.filtration_smul_eq_comp_mul _ l₁]
-      simpa using ValuedFiltration.FiltrationMetricGeometry.discretize_levels_eq_comp_floor one_pos
-        (ValuedFiltration.FiltrationMetricGeometry.is_admissible_reindexing_affine_floor one_pos 0) _
-    have r₁ := neg_comp_neg_admissible l₁
-    have r₂ := neg_comp_neg_admissible l₂
-    have r₃ := neg_comp_neg_admissible floor_admissible_reindex
-    have o₁ := hn.comp _ l₁ r₁
-    have o₂ := o₁.comp _ l₂ r₂
-    have opposite_pairs := o₂.comp _ floor_admissible_reindex r₃
-    rw [← e] at opposite_pairs
-    let c : IntegralOppositePair M := ⟨_, _, p ^ f * f, opposite_pairs, integral_smul_scaled_round p f n⟩
-    have sub : ∀ S, IsSplitElement n n' S → IsSplitElement c.z c.z' S := fun S hS => by
-      show IsSplitElement ((p : ℝ≥0) ^ f • scaledRound p f n) _ S
-      rw [e]
-      exact o₂.is_split_element_comp_reflect _ _ r₃
-        (o₁.is_split_element_comp_reflect _ _ r₂ (hn.is_split_element_comp_reflect _ _ r₁ hS))
-    have scale (b : ℝ≥0) : (p : ℝ≥0) ^ (f + f) * (b / p ^ f) = b * p ^ f := by
-      rw [pow_add]
-      field_simp
+    let q : ℝ≥0 := p ^ f
+    let r : ℕ := p ^ f * f
     let x v := scaledRound p f (z v)
-    let y v := x v ⊞₂ (m v / p ^ f : ℝ≥0) • scaledRound p f n
-    have eq v : (p : ℝ≥0) ^ (f + f) • y v = (p : ℝ≥0) ^ (f + f) • x v ⊞₂ (m v : ℝ≥0) • c.z := by
-      dsimp [y]
-      rw [smul_box_distrib, smul_smul, smul_smul, scale]
-    have int v : IsBoundedIntegralFiltration ((p : ℝ≥0) ^ (f + f) • x v) (p ^ f * (p ^ f * f)) := by
+    let u := scaledRound p f n
+    let y v := x v ⊞₂ (m v / q : ℝ≥0) • u
+    have hq : q ≠ 0 := prime_pow_nnreal_ne_zero p f
+    have hround : q • u = truncateToIntegralFiltration r (q • n) := by
+      change (p : ℝ≥0) ^ f • scaledRound p f n = truncateToIntegralFiltration r ((p : ℝ≥0) ^ f • n)
+      rw [← IndexedConvolution.frobenius_scale_eq_prime_pow (K := K) p f, scaledRound,
+        IndexedConvolution.indexedStep, IndexedConvolution.level_scale_smul_inv_smul, mul_comm f] <;> rfl
+    obtain ⟨P, -, hP, sub⟩ := PolynomialFiltrations.exists_common_cell_realization hn (inv_ne_zero hq) 0 r
+    rw [inv_inv, ValuedFiltration.translate_levels_zero, ← hround] at hP
+    have scale (b : ℝ≥0) : (p : ℝ≥0) ^ (f + f) * (b / q) = b * q := by
+      rw [pow_add]
+      change q * q * (b / q) = _
+      field_simp <;> ring
+    have eq v : (p : ℝ≥0) ^ (f + f) • y v = (p : ℝ≥0) ^ (f + f) • x v ⊞₂ (m v : ℝ≥0) • P.z := by
+      simp only [y, smul_box_distrib, smul_smul, scale, hP]
+    have int v : IsBoundedIntegralFiltration ((p : ℝ≥0) ^ (f + f) • x v) (p ^ f * r) := by
       rw [pow_add, mul_smul]
-      simpa [x, Nat.cast_pow, Nat.mul_comm] using (integral_smul_scaled_round p f (z v)).smul (p ^ f)
+      exact_mod_cast (integral_smul_scaled_round p f (z v)).smul (p ^ f)
     obtain ⟨D, hD⟩ := exists_model_of_scaled_integral p N (f + f) (y := x) fun v _ => ⟨_, int v⟩
     obtain ⟨D', hD'⟩ := exists_model_of_scaled_integral p N (f + f) (y := y) fun v _ =>
-      ⟨_, by rw [eq]; exact (int v).box (c.int.smul (m v))⟩
-    have hC := opposite_pairs.split_elements_form_closed_sublattice
-    have box := generated_fiber_box_scaled_direction c D D' (hD'.g.trans hD.g.symm)
-      (fun v => by rw [hD.z v]
-                   exact c.opposite_pairs.is_split_along_smul (scaled_round_step_mem p (𝒟 := {S | IsSplitElement c.z c.z' S}) hC.2.1
-          hC.1 (fun b => sub _ (hk _ (node_at_mem N v) b)) f) _)
-      (fun v => m (nodeEnumeration N v)) (fun v => by rw [hD'.z v, hD.z v]
-                                                      exact eq _) _
-          (projective_coordinates_ne_zero (inverseIterate p (f + f) s))
+      ⟨_, (eq v).symm ▸ (int v).box (P.int.smul (m v))⟩
+    have hc := P.opposite_pairs.split_elements_form_closed_sublattice
+    have hx v : IsSplitAlongFiltration P.z P.z' (D.z v) := by
+      rw [hD.z]
+      exact P.opposite_pairs.is_split_along_smul
+        (scaled_round_step_mem p (𝒟 := {S | IsSplitElement P.z P.z' S}) hc.2.1 hc.1 (fun b => sub _ (hk _ (node_at_mem N v) b)) f) _
+    have box := generated_fiber_box_scaled_direction P D D' (hD'.g.trans hD.g.symm) hx (fun v => m (nodeEnumeration N v))
+      (fun v => by rw [hD'.z, hD.z, eq]) _ (projective_coordinates_ne_zero (inverseIterate p (f + f) s))
     rw [hD'.fib, hD.fib] at box
     refine MulAction.injective₀ (prime_pow_nnreal_ne_zero p (f + f)) ?_
     beta_reduce
-    rw [box, smul_box_distrib, smul_smul, smul_smul, Nat.cast_sum]
-    erw [sum_node_at_eq_finset_sum N (fun w => (m w : ℝ≥0)), ← sum_div, scale]
-  have lim := tendsto_nnreal_floor_div_prime_pow p
+    rw [box, hP, smul_box_distrib, smul_smul, smul_smul, Nat.cast_sum]
+    erw [sum_node_at_eq_finset_sum N (fun v => (m v : ℝ≥0)), ← sum_div, scale]
+  have lim (b : ℝ≥0) : Tendsto (fun f : ℕ => (⌊(b : ℝ) * p ^ f⌋₊ / p ^ f : ℝ≥0)) atTop (𝓝 b) := by
+    rw [← NNReal.tendsto_coe]
+    exact (tendsto_nat_floor_mul_div_atTop b.2).comp
+      (tendsto_pow_atTop_atTop_of_one_lt (by exact_mod_cast (Fact.out : p.Prime).one_lt))
   have sm {x : ℕ → ℝ≥0} {a} (h : Tendsto x atTop (𝓝 a)) :=
     (continuous_cone_smul.tendsto _).comp (h.prodMk_nhds (tendsto_scaled_round p n))
-  have tz (z : DigitFiltration M) := tendsto_scaled_round p z
-  refine tendsto_nhds_unique
-    (tendsto_projective_conv_nodes p N (fun v _ => DigitRealizationLemmas.tendsto_box (tz (z v)) (sm (lim (a v)))) s)
+  exact tendsto_nhds_unique
+    (tendsto_projective_conv_nodes p N (fun v _ => DigitRealizationLemmas.tendsto_box (tendsto_scaled_round p _) (sm (lim (a v)))) s)
     ((DigitRealizationLemmas.tendsto_box
-      (tendsto_projective_conv_nodes p N (fun v _ => tz (z v)) s)
+      (tendsto_projective_conv_nodes p N (fun v _ => tendsto_scaled_round p _) s)
       (sm (tendsto_finsetSum N fun v _ => lim (a v)))).congr fun f => (key f _).symm)
 
 /-- For independently generated families of steps, projective convolution distributes over pointwise box addition. -/
@@ -503,10 +479,15 @@ theorem projective_conv_box_of_indep {𝒰 𝒰' : Set (DigitSubspace M)} (h : I
     (hz : ∀ v ∈ N, ∀ a, IsGeneratedSubspace 𝒰 Unit ((z v).step a))
     (hz' : ∀ v ∈ N, ∀ a, IsGeneratedSubspace 𝒰' Unit ((z' v).step a)) :
     projectiveConv p N (fun v => z v ⊞₂ z' v) s = projectiveConv p N z s ⊞₂ projectiveConv p N z' s := by
-  refine tendsto_nhds_unique (tendsto_projective_conv_nodes p N (fun v _ => DigitRealizationLemmas.tendsto_box (tendsto_scaled_round p (z v))
-      (tendsto_scaled_round p (z' v))) s) ((DigitRealizationLemmas.tendsto_box (tendsto_projective_conv_nodes p N (fun v _ => tendsto_scaled_round p (z v)) s) (tendsto_projective_conv_nodes p N (fun v _ => tendsto_scaled_round p (z' v)) s)).congr fun f => ?_)
-  obtain ⟨E, hE⟩ := exists_model_scaled_round p N f z
-  obtain ⟨E', hE'⟩ := exists_model_scaled_round p N f z'
+  have lim (x : OnePoint K → DigitFiltration M) :=
+    tendsto_projective_conv_nodes p N (fun v _ => tendsto_scaled_round p (x v)) s
+  refine tendsto_nhds_unique (tendsto_projective_conv_nodes p N (fun v _ =>
+    DigitRealizationLemmas.tendsto_box (tendsto_scaled_round p (z v)) (tendsto_scaled_round p (z' v))) s)
+    ((DigitRealizationLemmas.tendsto_box (lim z) (lim z')).congr fun f => ?_)
+  have model (w : OnePoint K → M.F) := exists_model_of_scaled_integral p N f (y := fun v => scaledRound p f (w v))
+    fun v _ => ⟨_, integral_smul_scaled_round p f (w v)⟩
+  obtain ⟨E, hE⟩ := model z
+  obtain ⟨E', hE'⟩ := model z'
   obtain ⟨E'', hE''⟩ := exists_model_of_scaled_integral p N f
       (y := fun v => scaledRound p f (z v) ⊞₂ scaledRound p f (z' v)) fun v _ =>
     ⟨_, by rw [smul_box_distrib]
@@ -567,17 +548,15 @@ theorem lax {M' : RankedSubspaceSystem.{0} K} (π : RankContractingSubspaceMap M
 /-- Equality in the indicator pairing bound makes restriction to the indicated subspace commute with convolution. -/
 theorem conv_restrict_eq_of_pairing_le (A : DigitSubspace M) (hA : conePairing (unitStep A) (projectiveConv p N z s) ≤ ∑ v ∈ N, conePairing (unitStep A) (z v)) :
     projectiveConv p N (fun v => restrictFiltrationToInterval A ⊥ bot_le (z v)) s = restrictFiltrationToInterval A ⊥ bot_le (projectiveConv p N z s) := by
-  refine ValuedFiltration.eq_of_filtration_le_of_moment_ge (fun a => ?_)
+  refine ValuedFiltration.eq_of_filtration_le_of_moment_ge (fun a ↦ ?_)
     (by simpa [degree_projective_conv, interval_filtration_mean_eq_pairing_sub, unit_step_bot_eq_zero, cone_pairing_zero_left, sub_zero] using hA)
   obtain ⟨π, hπ⟩ := exists_subspace_inclusion_rank_map A
-  have e : ∀ T, transportData A ⊥ bot_le Unit (π.app Unit T) = T := fun T => by
+  have e T : transportData A ⊥ bot_le Unit (π.app Unit T) = T := by
     obtain ⟨S, rfl⟩ := interval_subspace_order_map_surjective A ⊥ bot_le Unit T
     rw [hπ Unit, coordinate_product_unit_const, restrict_subspace_inf_left]
   rw [restrict_filtration_step, ← e ((projectiveConv p N _ s).step a)]
   exact (transportData A ⊥ bot_le Unit).monotone
-    (lax p N _ s π z (fun v _ b => by rw [restrict_filtration_step, hπ Unit]
-                                      simp) a)
-
+    (lax p N _ s π z (fun v _ b ↦ by simp [restrict_filtration_step, hπ Unit]) a)
 /-- A shared support radius for the inputs yields a convolution support radius multiplied by the number of nodes. -/
 theorem conv_support_card_mul {R : ℝ} (hz : ∀ v ∈ N, (z v).HasPrimeSupportInClosedInterval R) : (projectiveConv p N z s).HasPrimeSupportInClosedInterval (N.card * R) := by
   have hc := fun c => by
@@ -593,24 +572,19 @@ theorem dist_sq_quotient_conv_le {R : ℝ} (hR : 0 ≤ R) (hz : ∀ v ∈ N, (z 
       2 * (N.card * R) * (2 * ∑ v ∈ N, radialNorm (z v)) * √(subspaceRank O) := by
   obtain ⟨π, hπ⟩ := exists_rank_map_to_quotient O
   have hd := ValuedFiltration.dist_sq_le_radius_mul_moment_sub (restrict_preserves_support ⊤ O le_top (conv_support_card_mul p N z s hz))
-    (conv_support_card_mul p N _ s fun v statusFlagWeight => restrict_preserves_support ⊤ O le_top (hz v statusFlagWeight)) fun a => by
+    (conv_support_card_mul p N _ s fun v statusFlagWeight ↦ restrict_preserves_support ⊤ O le_top (hz v statusFlagWeight)) fun a ↦ by
       rw [restrict_filtration_step, ← hπ Unit]
-      exact lax p N z s π _ (fun v _ b => by aesop) a
+      exact lax p N z s π _ (fun v _ b ↦ by aesop) a
   simp only [degree_projective_conv, interval_filtration_mean_eq_pairing_sub, ValuedFiltration.pairing_unit_step_top_eq_moment, sum_sub_distrib] at hd
-  have h₂ : -∑ v ∈ N, conePairing (unitStep O) (z v) ≤ radialNorm (unitStep O) * ∑ v ∈ N, radialNorm (z v) := by
-    rw [← sum_neg_distrib, mul_sum]
-    exact sum_le_sum fun v _ => (neg_le_abs _).trans (abs_cone_pairing_le_mul_norm _ _)
-  have hD : ∑ v ∈ N, (z v).slopeMoment - ∑ v ∈ N, conePairing (unitStep O) (z v) - (∑ v ∈ N, (z v).slopeMoment -
-      conePairing (unitStep O) (projectiveConv p N z s)) ≤ (2 * ∑ v ∈ N, radialNorm (z v)) * radialNorm (unitStep O) := by
-    linarith [(le_abs_self _).trans (abs_cone_pairing_le_mul_norm (unitStep O) (projectiveConv p N z s)),
-      mul_le_mul_of_nonneg_left (norm_projective_conv_le_sum p N z s) (radial_norm_nonneg (unitStep O))]
   have hO : radialNorm (unitStep O) = √(subspaceRank O) := by
     rw [← Real.sqrt_sq (radial_norm_nonneg _), ValuedFiltration.radial_norm_unit_step_sq]
     rfl
-  rw [← hO]
-  exact hd.trans ((mul_le_mul_of_nonneg_left hD (by positivity)).trans_eq (by ring))
-
-
+  rw [← hO, mul_assoc]
+  refine hd.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  have h := sum_le_sum (s := N) fun v _ ↦ (neg_le_abs _).trans (abs_cone_pairing_le_mul_norm (unitStep O) (z v))
+  rw [sum_neg_distrib, ← mul_sum] at h
+  linarith [(le_abs_self _).trans (abs_cone_pairing_le_mul_norm (unitStep O) (projectiveConv p N z s)),
+    mul_le_mul_of_nonneg_left (norm_projective_conv_le_sum p N z s) (radial_norm_nonneg (unitStep O))]
 end
 
 section
@@ -618,25 +592,16 @@ section
 variable [Infinite K]
 variable (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectRing K p] (N : Finset (OnePoint K)) (s : OnePoint K)
 
-/-- Inverse prime power scaling of all inputs can be transferred outside the convolution by transporting the nodes and evaluation point. -/
-theorem conv_inv_prime_pow_smul [DecidableEq (OnePoint K)] {M : RankedSubspaceSystem.{0} K} (w : OnePoint K → DigitFiltration M) (e : ℕ) :
-    projectiveConv p N (fun v => ((p : ℝ≥0) ^ e)⁻¹ • w v) s =
-      ((p : ℝ≥0) ^ e)⁻¹ • projectiveConv p (N.image (inverseIterate p e)) (fun v => w ((IsAdmissibleReindexing.frobeniusAction K p).up e v)) (inverseIterate p e s) := by
-  have := ConvolutionApproximation.prime_pow_nnreal_ne_zero p e
-  have h := projective_conv_frobenius p N (fun v => ((p : ℝ≥0) ^ e)⁻¹ • w v) s e
-  simp_all
-
 /-- The normalized rounding error after truncation is bounded by the truncation distance plus the inverse scale times the square root of mass. -/
 theorem dist_scaled_round_truncate_le {M : RankedSubspaceSystem.{0} K} (x : M.F) {A Q : ℝ≥0} (hQ : Q ≠ 0) {R : ℕ} (hR : Q * A ≤ R) :
     dist x (Q⁻¹ • truncateToIntegralFiltration R (Q • x.truncateRange A)) ≤ dist x (x.truncateRange A) + (Q⁻¹ : ℝ≥0) * √M.totalValuation := by
-  have hz :=
-    ((bounded_support_truncate_range x A).smul Q).mono (by simpa)
-  have hr : dist (Q • x.truncateRange A) (truncateToIntegralFiltration R (Q • x.truncateRange A)) ≤ √M.totalValuation := by
-    simpa [truncateToIntegralFiltration, hz.truncate_range_eq_self_of_bounded, total_valuation_eq_total_mass] using ValuedFiltration.dist_discretize_le_grid_mul_sqrt_val (θ := 0) one_pos (Q • x.truncateRange A)
-  have hd : dist (x.truncateRange A) (Q⁻¹ • truncateToIntegralFiltration R (Q • x.truncateRange A)) =
-      ((Q⁻¹ : ℝ≥0) : ℝ) * dist (Q • x.truncateRange A) (truncateToIntegralFiltration R (Q • x.truncateRange A)) := by
-    rw [← dist_scale_cone_points, smul_smul, inv_mul_cancel₀ hQ, one_smul]
-  exact (dist_triangle _ _ _).trans (by nlinarith)
+  have hz := ((bounded_support_truncate_range x A).smul Q).mono (by simpa)
+  refine (dist_triangle x (x.truncateRange A) _).trans (add_le_add le_rfl ?_)
+  nth_rw 1 [← inv_smul_smul₀ hQ (x.truncateRange A)]
+  rw [dist_scale_cone_points]
+  gcongr
+  simpa [truncateToIntegralFiltration, hz.truncate_range_eq_self_of_bounded, total_valuation_eq_total_mass] using
+    ValuedFiltration.dist_discretize_le_grid_mul_sqrt_val (θ := 0) one_pos (Q • x.truncateRange A)
 
 variable {I : Type} {𝒰 : Ultrafilter I} {M : I → RankedSubspaceSystem.{0} K} {M' : RankedSubspaceSystem.{0} K} {U : RankedSubspaceSystem.LatticeUltralimit 𝒰 M M'}
   {w : OnePoint K → ∀ i, (M i).F} {y : OnePoint K → DigitFiltration M'} {R : ℕ}
@@ -644,32 +609,27 @@ variable {I : Type} {𝒰 : Ultrafilter I} {M : I → RankedSubspaceSystem.{0} K
 /-- Projective convolution preserves the filtration limit relation for uniformly integral input families. -/
 theorem filtration_limit_conv_of_integral (hw : ∀ v ∈ N, ∀ i, IsBoundedIntegralFiltration (w v i) R) (hy : ∀ v ∈ N, IsFiltrationUltralimit U (w v) (y v)) :
     IsFiltrationUltralimit U (fun i => projectiveConv p N (fun v => w v i) s) (projectiveConv p N y s) := by
-  have hyR := fun v statusFlagWeight => (hy v statusFlagWeight).scaled_grading_has_integral_cutoff (hw v statusFlagWeight)
-  refine is_filtration_limit_of_step_eq fun a => ?_
-  simp [(fun i => projective_conv_eq_rounded p N _ s fun v statusFlagWeight => hw v statusFlagWeight i), projective_conv_eq_rounded p N y s hyR]
-  refine class_divisor_fiber_step (D := fun i => nodeDivisorData N (fun v => w v i) R) (D' := nodeDivisorData N y R) (fun _ => rfl) (fun _ => rfl)
-    (fun v b => ?_) (projective_coordinates_ne_zero s) a
-  let v₀ := (N.equivFin.symm v).1
-  have hv : v₀ ∈ N := (N.equivFin.symm v).2
-  change (U.inducedValuation fun i => (truncateToIntegralFiltration R (w v₀ i)).step b) = (truncateToIntegralFiltration R (y v₀)).step b
-  have h (i : I) := (hw v₀ hv i).truncateToIntegralFiltration
-  simpa [h, (hyR v₀ hv).truncateToIntegralFiltration] using (hy v₀ hv).class_step_eq_of_integral (hw v₀ hv) b
-
+  have hyR := fun v statusFlagWeight ↦ (hy v statusFlagWeight).scaled_grading_has_integral_cutoff (hw v statusFlagWeight)
+  refine is_filtration_limit_of_step_eq fun a ↦ ?_
+  simp [(fun i ↦ projective_conv_eq_rounded p N _ s fun v statusFlagWeight ↦ hw v statusFlagWeight i), projective_conv_eq_rounded p N y s hyR]
+  refine class_divisor_fiber_step (D := fun i ↦ nodeDivisorData N (fun v ↦ w v i) R) (D' := nodeDivisorData N y R) (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (fun v b ↦ ?_) (projective_coordinates_ne_zero s) a
+  let v₀ := N.equivFin.symm v
+  change (U.inducedValuation fun i ↦ (truncateToIntegralFiltration R (w v₀ i)).step b) = (truncateToIntegralFiltration R (y v₀)).step b
+  simpa [(fun i ↦ (hw _ v₀.2 i).truncateToIntegralFiltration), (hyR _ v₀.2).truncateToIntegralFiltration] using
+    (hy _ v₀.2).class_step_eq_of_integral (hw _ v₀.2) b
 theorem scalar_extension_compatibility {C : ℝ} (hC : ∀ i, (M i).totalValuation ≤ C) {x : OnePoint K → ∀ i, (M i).F} (hx : ∀ v ∈ N, IsUltrafilterTight 𝒰 (x v))
     {ε : ℝ} (hε : 0 < ε) : ∃ (e R : ℕ) (w : OnePoint K → ∀ i, (M i).F), (∀ v i, IsBoundedIntegralFiltration (w v i) R) ∧
       ∀ᶠ i in (𝒰 : Filter I), ∀ v ∈ N, dist (x v i) (((p : ℝ≥0) ^ e)⁻¹ • w v i) ≤ ε := by
   obtain ⟨A, hA⟩ := exists_common_truncation_radius N hx (half_pos hε)
-  obtain ⟨e, he⟩ := pow_unbounded_of_one_lt (√C / (ε / 2)) (by exact_mod_cast (Fact.out : p.Prime).one_lt : (1 : ℝ) < p)
-  have hQ := ConvolutionApproximation.prime_pow_nnreal_ne_zero p e
-  have key : ((((p : ℝ≥0) ^ e)⁻¹ : ℝ≥0) : ℝ) * √C ≤ ε / 2 := by
-    rw [div_lt_iff₀ (half_pos hε)] at he
-    rw [NNReal.coe_inv, inv_mul_le_iff₀ (by positivity)]
-    bound
-  refine ⟨e, ⌈(p : ℝ≥0) ^ e * A⌉₊, fun v i => truncateToIntegralFiltration _ ((p : ℝ≥0) ^ e • (x v i).truncateRange A),
-    fun v i => truncate_to_integral_is_bounded _ _, ?_⟩
-  filter_upwards [hA] with i hi v statusFlagWeight
-  refine (dist_scaled_round_truncate_le _ hQ (Nat.le_ceil _)).trans ?_
-  linarith [hi v statusFlagWeight, (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hC i)) (NNReal.coe_nonneg _)).trans key]
+  obtain ⟨e, he⟩ := ((ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) √C).eventually_le_const (half_pos hε)).exists
+  let q : ℝ≥0 := p ^ e
+  have hq : q ≠ 0 := pow_ne_zero _ (NeZero.ne _)
+  have hB : (q⁻¹ : ℝ≥0) * √C ≤ ε / 2 := by simpa [q, div_eq_inv_mul] using he
+  refine ⟨e, ⌈q * A⌉₊, fun v i => truncateToIntegralFiltration _ (q • (x v i).truncateRange A),
+    fun v i => truncate_to_integral_is_bounded _ _, hA.mono fun i hi v hv => ?_⟩
+  refine (dist_scaled_round_truncate_le _ hq (Nat.le_ceil _)).trans ?_
+  linarith [hi v hv, (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hC i)) (NNReal.coe_nonneg _)).trans hB]
 
 end
 
@@ -698,19 +658,19 @@ theorem chain_grade_projective_conv (C : M.FiniteSubspaceChain)
 /-- Quotienting by a sufficiently small rank subspace makes the discrepancy between quotient and convolution arbitrarily small. -/
 theorem exists_small_rank_quotient_conv {ε : ℝ} (hε : 0 < ε) : ∃ δ > 0, ∀ O : DigitSubspace M, subspaceRank O ≤ δ →
     dist (projectiveConv p N (fun v => restrictFiltrationToInterval ⊤ O le_top (z v)) s) (restrictFiltrationToInterval ⊤ O le_top (projectiveConv p N z s)) ≤ ε := by
-  obtain ⟨A, hA⟩ : ∃ A : ℝ≥0, ∑ v ∈ N, dist (z v) ((z v).truncateRange A) < ε / 4 := by
-    obtain ⟨n, hn⟩ := ((tendsto_finsetSum N fun v _ => ValuedFiltration.tendsto_dist_truncate_nat (z v)).eventually
-      (gt_mem_nhds (a := ε / 4) (by simpa))).exists
-    aesop
+  have h₀ : Tendsto (fun n : ℕ => ∑ v ∈ N, dist (z v) ((z v).truncateRange n)) atTop (𝓝 0) := by
+    simpa only [sum_const_zero] using tendsto_finsetSum N fun v _ => ValuedFiltration.tendsto_dist_truncate_nat (z v)
+  obtain ⟨n, hn⟩ := (h₀.eventually_lt_const (show 0 < ε / 4 by positivity)).exists
+  let A : ℝ≥0 := n
+  have hA : ∑ v ∈ N, dist (z v) ((z v).truncateRange A) < ε / 4 := hn
   set B := 2 * (N.card * (A : ℝ)) * (2 * ∑ v ∈ N, radialNorm ((z v).truncateRange A))
   have hB : 0 ≤ B := by have := sum_nonneg fun v (_ : v ∈ N) => radial_norm_nonneg ((z v).truncateRange A)
                         positivity
-  refine ⟨(ε ^ 2 / (4 * (B + 1))) ^ 2, by positivity, fun O hO => ?_⟩
-  have hq : B * (ε ^ 2 / (4 * (B + 1))) ≤ (ε / 2) ^ 2 := by
-    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-    nlinarith
+  obtain ⟨r, hr, hq⟩ := exists_pos_mul_lt (show 0 < (ε / 2) ^ 2 by positivity) B
+  refine ⟨r ^ 2, by positivity, fun O hO => ?_⟩
   have hmid := (ConvolutionFunctoriality.dist_sq_quotient_conv_le p N _ s A.coe_nonneg
-    (fun v _ => bounded_support_truncate_range (z v) A) O).trans ((mul_le_mul_of_nonneg_left ((Real.sqrt_le_sqrt hO).trans_eq (Real.sqrt_sq (by positivity))) hB).trans hq)
+    (fun v _ => bounded_support_truncate_range (z v) A) O).trans
+      ((mul_le_mul_of_nonneg_left ((Real.sqrt_le_sqrt hO).trans_eq (Real.sqrt_sq hr.le)) hB).trans hq.le)
   rw [pow_le_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero] at hmid
   have h3 := (dist_interval_filtration_le ⊤ O le_top _ _).trans (dist_projective_conv_le p N (fun v => (z v).truncateRange A) z s)
   simp [dist_comm ((z _).truncateRange A)] at h3
@@ -733,6 +693,8 @@ theorem projective_conv_ultralimit (hx : ∀ v ∈ N, ValuedFiltration.IsUltrafi
     is_filtration_limit_iff_steps.2 fun a => (U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_step_eq hx a
   refine (eq_of_forall_dist_le fun ε hε => ?_).symm
   obtain ⟨e, R, w, hw, hLocalPairingEstimate⟩ := ConvolutionFunctoriality.scalar_extension_compatibility p N hC hx (ε := ε / (2 * (N.card + 1))) (by positivity)
+  have hq : (p : ℝ≥0) ^ e ≠ 0 := NeZero.ne _
+  have iq := inv_ne_zero hq
   have hScaledUniformTails : ∀ v, IsUltrafilterTight 𝒰 fun i => ((p : ℝ≥0) ^ e)⁻¹ • w v i := fun v =>
     uniform_tails_of_bounded_support (R := ((p : ℝ≥0) ^ e)⁻¹ * R) fun i => by
       simpa using (integral_filtration_has_support (hw v i)).smul (((p : ℝ≥0) ^ e)⁻¹)
@@ -742,12 +704,16 @@ theorem projective_conv_ultralimit (hx : ∀ v ∈ N, ValuedFiltration.IsUltrafi
     (uniform_tails_projective_conv p N s hC _ fun v _ => hScaledUniformTails v) (H ht)
       (by
         classical
-        simp [ConvolutionFunctoriality.conv_inv_prime_pow_smul]
-        refine IsFiltrationUltralimit.smul ?_ (inv_ne_zero (pow_ne_zero _ (NeZero.ne _)))
+        have scale {P : RankedSubspaceSystem.{0} K} (z : OnePoint K → P.F) :=
+          congrArg (((p : ℝ≥0) ^ e)⁻¹ • ·)
+            (projective_conv_frobenius p N (fun v => ((p : ℝ≥0) ^ e)⁻¹ • z v) s e)
+        simp only [smul_inv_smul₀ hq, inv_smul_smul₀ hq] at scale
+        simp only [← scale]
+        refine IsFiltrationUltralimit.smul ?_ iq
         refine ConvolutionFunctoriality.filtration_limit_conv_of_integral p _ _ (w := fun v => w ((IsAdmissibleReindexing.frobeniusAction K p).up e v)) (R := R) ?_ ?_ <;>
           exact forall_mem_image.2 fun u hu => by simp [IsAdmissibleReindexing.up_apply_inverse_iterate, hw, hy']) (hLocalPairingEstimate.mono fun i hi => dist_conv_le_card_mul p N s hi))
     (dist_conv_le_card_mul p N s fun v hv => (dist_comm _ _).trans_le (IsFiltrationUltralimit.dist_le_of_near_minimizers hC (hx v hv) (hScaledUniformTails v) (H (hx v hv))
-      ((hy' v).smul (inv_ne_zero (pow_ne_zero _ (NeZero.ne _)))) (hLocalPairingEstimate.mono fun i hi => hi v hv)))).trans (by linarith [twice_card_mul_error_le hε N.card]))
+      ((hy' v).smul iq) (hLocalPairingEstimate.mono fun i hi => hi v hv)))).trans (by linarith [twice_card_mul_error_le hε N.card]))
 end Ultra
 /-- A limiting chain grading built from steps of a filtration commutes with convolution under equality in its pairing bound. -/
 theorem ultra_chain_grade_conv {I : Type} {𝒰 : Ultrafilter I} (C : I → M.FiniteSubspaceChain) {M' : RankedSubspaceSystem.{0} K}
@@ -756,19 +722,15 @@ theorem ultra_chain_grade_conv {I : Type} {𝒰 : Ultrafilter I} (C : I → M.Fi
     (h : conePairing V (projectiveConv p N z s) ≤ ∑ v ∈ N, conePairing V (z v)) :
     (U.inducedRankedMorphism fun i => (C i).inducedRankedMorphism).actOnFiltration2 (projectiveConv p N z s) =
       projectiveConv p N (fun v => (U.inducedRankedMorphism fun i => (C i).inducedRankedMorphism).actOnFiltration2 (z v)) s := by
-  have hgr : ∀ i, (C i).inducedRankedMorphism.actOnFiltration2 (projectiveConv p N z s) = projectiveConv p N (fun v => (C i).inducedRankedMorphism.actOnFiltration2 (z v)) s := fun i =>
-    chain_grade_projective_conv p N z s (C i) fun j => by
+  have hgr : ∀ i, (C i).inducedRankedMorphism.actOnFiltration2 (projectiveConv p N z s) = projectiveConv p N (fun v ↦ (C i).inducedRankedMorphism.actOnFiltration2 (z v)) s := fun i ↦
+    chain_grade_projective_conv p N z s (C i) fun j ↦ by
       rcases hC i j with hj | hj | ⟨t, hj⟩ <;> rw [hj]
       · simp [ValuedFiltration.pairing_unit_step_top_eq_moment, degree_projective_conv]
       · simp [unit_step_bot_eq_zero]
-      · exact ValuedFiltration.step_pairing_le_sum_of_moment_eq N (fun a => by simpa [cone_pairing_comm] using sum_pairing_le_projective_conv p N z s (unitStep (V.step a))) (degree_projective_conv p N z s) h t
-  rw [LatticeUltralimit.induced_morphism_filtration_eq U _ (projectiveConv p N z s), funext hgr, ← projective_conv_ultralimit p N s U (fun i => by
-    have hlg := (C i).inducedRankedMorphism.preserves_subspace_rank Unit ⊤
-    rw [(C i).inducedRankedMorphism.image_top_eq_top Unit] at hlg
-    exact hlg.le) (fun v i => (C i).inducedRankedMorphism.actOnFiltration2 (z v))
-    fun v _ => LatticeUltralimit.ultrafilter_bounded_morphism_filtration (𝒰 := 𝒰) (fun i => (C i).inducedRankedMorphism) (z v)]
-  exact projective_conv_congr_nodes p N _ _ s fun v _ => (LatticeUltralimit.induced_morphism_filtration_eq U _ (z v)).symm
-
+      · exact ValuedFiltration.step_pairing_le_sum_of_moment_eq N (fun a ↦ by simpa [cone_pairing_comm] using sum_pairing_le_projective_conv p N z s (unitStep (V.step a))) (degree_projective_conv p N z s) h t
+  rw [LatticeUltralimit.induced_morphism_filtration_eq, funext hgr, ← projective_conv_ultralimit p N s U
+    (fun i ↦ (C i).inducedRankedMorphism.totalValuation.le) _ (fun v _ ↦ LatticeUltralimit.ultrafilter_bounded_morphism_filtration _ (z v))]
+  exact projective_conv_congr_nodes p N _ _ s fun v _ ↦ (LatticeUltralimit.induced_morphism_filtration_eq U _ (z v)).symm
 end
 
 namespace ProjectiveInterpolation
@@ -777,33 +739,21 @@ section
 
 open Matrix
 variable {k k' : Type} [Field k] [Field k'] (φ : k →+* k') {ι : Type}
-theorem line_form_map (l : OnePoint k) (x y : k[X]) :
-    fiberEquationPolynomial (l.map φ) (x.map φ) (y.map φ) = (fiberEquationPolynomial l x y).map φ := by
-  cases l <;> simp [fiberEquationPolynomial, map_sub]
-theorem projective_order_map (b : OnePoint k) (D : ℕ) (q : k[X]) :
-    projectiveVanishingOrder (b.map φ) D (q.map φ) = projectiveVanishingOrder b D q := by
-  cases b <;> simp [projectiveVanishingOrder, ← eq_rootMultiplicity_map φ.injective]
 /-- Field extension preserves the polynomial section conditions with doubled multiplicities. -/
 theorem even_section_map {n : ι → ℕ} {N : Finset ι} {b l : ι → OnePoint k} {D : ℕ} {x y : k[X]}
     (h : SatisfiesNodeMultiplicityBounds n N b l D x y) :
     SatisfiesNodeMultiplicityBounds n N (fun v => (b v).map φ) (fun v => (l v).map φ) D (x.map φ) (y.map φ) :=
-  ⟨by simpa using h.1, by simpa using h.2.1, fun v hv => by rw [line_form_map, projective_order_map, Polynomial.map_eq_zero]
-                                                            exact h.2.2 v hv⟩
+  ⟨by simpa using h.1, by simpa using h.2.1, fun v hv => by
+    simpa only [ProjectiveCoordinates.line_form_map, ProjectiveCoordinates.projective_order_map, Polynomial.map_eq_zero] using h.2.2 v hv⟩
 variable [DecidableEq k']
 /-- A finite projective line embedded in an infinite field admits simultaneous affine coordinates after a single Möbius transformation. -/
 theorem exists_mobius_affine_coordinates [Finite k] [Infinite k'] : ∃ (γ : GL (Fin 2) k') (b : OnePoint k → k'),
     ∀ v, γ • (b v : OnePoint k') = v.map φ := by
-  obtain ⟨c, hc⟩ : ∃ c : k', ∀ a, φ a - c ≠ 0 := by
-    by_contra! h
-    have := Finite.of_surjective φ fun c => (h c).imp fun a e => (sub_eq_zero.1 e)
-    exact not_finite k'
+  obtain ⟨c, hc⟩ := (Set.finite_range φ).exists_notMem
+  have h a : φ a - c ≠ 0 := fun e => hc ⟨a, sub_eq_zero.1 e⟩
   refine ⟨GeneralLinearGroup.mkOfDetNeZero !![c, 1; 1, 0] (by simp),
     fun v => v.elim 0 fun a => (φ a - c)⁻¹, fun v => ?_⟩
-  cases v with
-  | infty => simp [OnePoint.smul_some_eq_ite]
-  | coe a =>
-    simp [OnePoint.smul_some_eq_ite]
-    grind
+  cases v <;> simp [OnePoint.smul_some_eq_ite, h] <;> grind
 /-- Transporting nodes by a projective coordinate change and extending the field preserves the maximal score and realizes the transported maximizing map. -/
 theorem exists_transported_maximizer {n : OnePoint k → ℕ} {N : Finset (OnePoint k)} {f g : k[X]}
     (h : IsOptimalProjectivePolynomialPair (fun v => 2 * n v) N f g) (γ : GL (Fin 2) k') (b : OnePoint k → OnePoint k')
@@ -813,46 +763,37 @@ theorem exists_transported_maximizer {n : OnePoint k → ℕ} {N : Finset (OnePo
       ∀ F' G', IsCoprime F' G' →
         nodePairingScore (fun v => 2 * n v) N b (fun v => v.map φ) F' G' ≤
           projectiveDiagonalNodeScore (fun v => 2 * n v) N f g := by
-  have key {f' g' : k'[X]} (h' : IsCoprime f' g') : nodePairingScore (fun v => 2 * n v) N (fun v => v.map φ) (fun v => v.map φ) f' g' ≤
-      projectiveDiagonalNodeScore (fun v => 2 * n v) N f g := by
+  let w v := 2 * n v
+  let l (v : OnePoint k) := v.map φ
+  have key {f' g' : k'[X]} (h' : IsCoprime f' g') : nodePairingScore (w) N l l f' g' ≤
+      projectiveDiagonalNodeScore (w) N f g := by
     obtain ⟨G, x, y, x', y', hG, hs, hs', hd⟩ :=
       exists_even_section_splitting n N (id : OnePoint k → OnePoint k) id (Set.injOn_id _)
-    obtain ⟨f0, g0, h0, h0'⟩ := exists_maximizer_nonneg_of_even (fun v => 2 * n v) (fun v => even_two_mul _) N
-    have := h.2 f0 g0 h0.1
+    obtain ⟨f0, g0, h0, h0'⟩ := exists_maximizer_nonneg_of_even (w) (fun v ↦ even_two_mul _) N
     have hk := score_dichotomy_of_split (Set.injOn_id _) hG hs hs' hd h.1
-    have hinj : Set.InjOn (fun v : OnePoint k => v.map φ) N :=
-      fun u _ v _ e => Option.map_injective φ.injective e
-    have hd' : x.map φ * y'.map φ - y.map φ * x'.map φ = finiteNodeMultiplicityProduct n N (fun v => (id v).map φ) := by
+    have hmax := h.2 f0 g0 h0.1
+    have hinj : Set.InjOn l N :=
+      fun u _ v _ e ↦ Option.map_injective φ.injective e
+    have hd' : x.map φ * y'.map φ - y.map φ * x'.map φ = finiteNodeMultiplicityProduct n N (fun v ↦ (id v).map φ) := by
       rw [← Polynomial.map_mul, ← Polynomial.map_mul, ← Polynomial.map_sub, hd, finiteNodeMultiplicityProduct, finiteNodeMultiplicityProduct, Polynomial.map_prod]
-      exact prod_congr rfl fun v _ => by cases v <;> simp
+      exact prod_congr rfl fun v _ ↦ by cases v <;> simp
     have hk' := score_dichotomy_of_split hinj hG (even_section_map φ hs) (even_section_map φ hs') hd' h'
-    simp [projectiveDiagonalNodeScore] at *
-    by_cases e : f * y = g * x <;> by_cases e' : f' * y.map φ = g' * x.map φ
-    all_goals first | have := hk.1 e | have := hk.2 e
-    all_goals first | have := hk'.1 e' | have := hk'.2 e'
-    all_goals omega
-  obtain ⟨hActionCompatibility, rayClassCharacterData⟩ := score_and_map_field_extension φ (fun v => 2 * n v) N id id f g
+    simp [projectiveDiagonalNodeScore, w, l] at *
+    by_cases e : f * y = g * x <;> by_cases e' : f' * y.map φ = g' * x.map φ <;> simp_all <;> omega
+  obtain ⟨hActionCompatibility, rayClassCharacterData⟩ := score_and_map_field_extension φ (w) N id id f g
   obtain ⟨hcop, profile_gap_bounds, hlv⟩ :=
-    score_and_map_source_transform γ (fun v => 2 * n v) N b (fun v : OnePoint k => v.map φ) (by simpa using h.1.map (mapRingHom φ))
-  refine ⟨_, _, hcop, by aesop, fun s => by simp_all, fun F' G' hFG => ?_⟩
-  obtain ⟨hTransformedCoprime, hInverseTransformScore, -⟩ := score_and_map_source_transform γ⁻¹ (fun v => 2 * n v) N
-    (fun v : OnePoint k => v.map φ) (fun v => v.map φ) hFG
-  rw [show (fun v : OnePoint k => γ⁻¹ • v.map φ) = b from
-    funext fun v => by rw [← hb, inv_smul_smul]] at hInverseTransformScore
+    score_and_map_source_transform γ (w) N b l (by simpa using h.1.map (mapRingHom φ))
+  refine ⟨_, _, hcop, by aesop, fun s ↦ by simp_all [l], fun F' G' hFG ↦ ?_⟩
+  obtain ⟨hTransformedCoprime, hInverseTransformScore, -⟩ := score_and_map_source_transform γ⁻¹ (w) N
+    (l) (l) hFG
+  rw [show (fun v ↦ γ⁻¹ • l v) = b from funext fun v ↦ by dsimp [l]; rw [← hb, inv_smul_smul]] at hInverseTransformScore
   exact hInverseTransformScore ▸ key hTransformedCoprime
-
 end
 
 section
 
 open Matrix
 variable {M : RankedSubspaceSystem.{0} K}
-
-/-- Proves that the norm of S.projectiveOrbitFiltration l is independent of the point l and equals the base norm. -/
-theorem norm_section_eq_base (S : SpecialLinearFiltrationAction M) (l : OnePoint K) : radialNorm (S.projectiveOrbitFiltration l) = radialNorm S.toIntegerProjectionGrading.gradingFiltration := by
-  unfold SpecialLinearFiltrationAction.projectiveOrbitFiltration unitFiltrationAction radialNorm
-  simpa only [RankedSubspaceSystem.map_filtration_zero] using
-    (RankedSubspaceSystem.isometry_map_filtration _ (rank_unit_hom_app_unit _)).dist_eq S.gradingFiltration 0
 
 variable (p : ℕ) [Fact p.Prime] [CharP K p] [Algebra (ZMod p) K] [IsAlgClosed K]
 
@@ -878,16 +819,6 @@ theorem conv_eq_divisor_eval_of_mobius [DecidableEq K] (C : Finset (OnePoint (ZM
   · simp [DivisorFiltrationData.windowLogLinearForm, hg, projectiveChartMatrix, toRealCoordinates]
   simp_all
 
-/-- Packages an injective map b and an R-integral family z on C into a divisor-data structure. -/
-theorem exists_integral_divisor_data (C : Finset (OnePoint (ZMod p))) {b : OnePoint (ZMod p) → K} (hb : Function.Injective b)
-    (z : OnePoint K → DigitFiltration M) (hz : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (z (primePointEmbedding p v)) R) : ∃ D : DivisorFiltrationData M C.card,
-      (∀ v, D.g v = projectiveChartMatrix (b (C.equivFin.symm v) : OnePoint K)) ∧ ∀ v, D.z v = z (primePointEmbedding p (C.equivFin.symm v)) := by
-  choose! R hR using hz
-  exact ⟨⟨fun v => projectiveChartMatrix (b (C.equivFin.symm v) : OnePoint K), fun v => by simp [projectiveChartMatrix], fun v w hvw => rows_ne_r6
-    (by simpa using hb.ne fun e => hvw (C.equivFin.symm.injective (Subtype.ext e))),
-    fun v => z (primePointEmbedding p (C.equivFin.symm v)), fun v => R (C.equivFin.symm v),
-    fun v => hR _ (C.equivFin.symm v).2⟩, fun _ => rfl, fun _ => rfl⟩
-
 /-- Splits the rational-map convolution of an even-weighted section box-sum with integral elements. -/
 theorem conv_even_smul_box_eq_of_integral {S : SpecialLinearFiltrationAction M} {m : ℕ} (hS : S.toIntegerProjectionGrading.HasBoundedGradeSupport m) (C : Finset (OnePoint (ZMod p)))
     {n : OnePoint (ZMod p) → ℕ} {f g : (ZMod p)[X]} (hMaximizingPair : IsOptimalProjectivePolynomialPair (fun v => 2 * n v) C f g)
@@ -899,9 +830,14 @@ theorem conv_even_smul_box_eq_of_integral {S : SpecialLinearFiltrationAction M} 
   classical
   obtain ⟨γ, b, hb⟩ := exists_mobius_affine_coordinates (algebraMap (ZMod p) K)
   have hb' : ∀ v, γ • (b v : OnePoint K) = primePointEmbedding p v := hb
-  have hAffineNodesInjective : Function.Injective b := fun v w h => (primePointEmbedding p).injective (by rw [← hb', ← hb', h])
-  obtain ⟨D, hg, hDivisorNodeValues⟩ := exists_integral_divisor_data p C hAffineNodesInjective z int
-  obtain ⟨D', hg', hTargetDivisorNodeValues⟩ := exists_integral_divisor_data p C hAffineNodesInjective z' fun v hv => by
+  have hinj : Function.Injective b := fun v w e => (primePointEmbedding p).injective (by rw [← hb', ← hb', e])
+  let e : Fin C.card ↪ OnePoint K := ⟨fun v => b (C.equivFin.symm v), fun i j e =>
+    C.equivFin.symm.injective (Subtype.ext (hinj (OnePoint.coe_injective e)))⟩
+  have data {Z : OnePoint K → DigitFiltration M} (h : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (Z (primePointEmbedding p v)) R) :=
+    ConvolutionApproximation.exists_chart_divisor_data e (fun v => Z (primePointEmbedding p (C.equivFin.symm v)))
+      fun v => h _ (C.equivFin.symm v).2
+  obtain ⟨D, hg, hDivisorNodeValues⟩ := data int
+  obtain ⟨D', hg', hTargetDivisorNodeValues⟩ := data (Z := z') fun v hv => by
     obtain ⟨R, hR⟩ := int v hv
     rw [hz v hv]
     refine ⟨_, IsBoundedIntegralFiltration.box (R := 2 * n v * m) ?_ hR⟩
@@ -934,10 +870,6 @@ end
 section
 
 variable {M : RankedSubspaceSystem.{0} K}
-
-/-- Box addition is 1-Lipschitz in its second argument. -/
-theorem dist_box_right_le (x y y' : DigitFiltration M) : dist (x ⊞₂ y) (x ⊞₂ y') ≤ dist y y' := by
-  simpa using dist_box_le_sum_dist x y x y'
 
 /-- Integer rounding eventually has error at most the unit-mesh bound plus one. -/
 theorem eventually_dist_round_le (z : DigitFiltration M) : ∀ᶠ R : ℕ in atTop, dist (truncateToIntegralFiltration R z) z ≤ √M.totalValuation + 1 := by
@@ -982,23 +914,22 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
     refine (dist_box_le_sum_dist _ _ _ _).trans (add_le_add ?_ ((dist_comm _ _).trans_le (hR v hv)))
     rw [dist_smul_same_eq_abs_sub_mul]
     change _ * radialNorm (F (E v)) ≤ 2 * A
-    rw [norm_section_eq_base]
+    rw [show radialNorm (F (E v)) = A from rank_hom_filtration_norm _ (rank_unit_hom_app_unit _) _]
     refine mul_le_mul_of_nonneg_right ?_ dist_nonneg
-    have hp := ScoreAsymptotics.prime_pow_real_pos (p := p) e
-    have lo := (div_le_iff₀ hp).1 (ScoreAsymptotics.normalized_weight_le ω e v)
-    have hi := (le_div_iff₀ hp).1 (ScoreAsymptotics.weight_sub_error_le_normalized_wt ω e v)
-    change |((q * w (E v) : ℝ≥0) : ℝ) - ((2 * ⌊q * w (E v) / 2⌋₊ : ℕ) : ℝ)| ≤ 2
-    rw [show w (E v) = ω v from hw v hv]
-    change |((q * ω v : ℝ≥0) : ℝ) - (wt p ω e v : ℝ)| ≤ 2
-    simp only [q, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_natCast, abs_le]
-    have := div_mul_cancel₀ (2 : ℝ) hp.ne'
-    constructor <;> nlinarith
+    rw [hw v hv]
+    have lo := NNReal.coe_le_coe.2 (Nat.floor_le (show 0 ≤ q * ω v / 2 from zero_le))
+    have hi := NNReal.coe_lt_coe.2 (Nat.lt_floor_add_one (q * ω v / 2))
+    push_cast at lo hi ⊢
+    rw [abs_le]
+    constructor <;> linarith
   rw [scale, scale]
   refine ((dist_triangle _ (projectiveConv p N z₁ t) _).trans
     (add_le_add first (?_ : _ ≤ N.card * B))).trans_eq (by simp [N, B, A] <;> ring)
   rw [conv_even_smul_box_eq_of_integral p hS C (z := z₀) (z' := z₁) (n := fun v => ⌊q * ω v / 2⌋₊)
       hMaximizingPair (fun v _ => ⟨R, truncate_to_integral_is_bounded _ _⟩) ?_ (fun v hv => by simp [z₁, hw v hv, F]) s]
-  · exact (dist_box_right_le _ _ _).trans (dist_conv_le_card_mul p N t (forall_mem_map.2 hR))
+  · have box (x u v : M.F) : dist (x ⊞₂ u) (x ⊞₂ v) ≤ dist u v := by
+      simpa only [dist_self, zero_add] using dist_box_le_sum_dist x u x v
+    exact (box _ _ _).trans (dist_conv_le_card_mul p N t (forall_mem_map.2 hR))
   · intro v hv a
     simp [z₀, truncateToIntegralFiltration, step_truncate_range]
     split_ifs
@@ -1010,39 +941,33 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
 /-- Proves the exact convolution-splitting identity for a bounded section system S. -/
 theorem conv_smul_box_eq_of_bounded : projectiveConv p (C.map (primePointEmbedding p)) (fun v => w v • S.projectiveOrbitFiltration v ⊞₂ y v) (primePointEmbedding p s) =
     limitScore C ω • S.projectiveOrbitFiltration (primePointEmbedding p (limitPointMap C ω s)) ⊞₂ projectiveConv p (C.map (primePointEmbedding p)) y (primePointEmbedding p s) := by
-  choose f g hMaximizingPair _ using fun e => exists_maximizer_nonneg_of_even (wt p ω e) (fun v => even_two_mul _) C
-  have hq := ConvolutionApproximation.prime_pow_nnreal_ne_zero p
+  choose f g hf hn using fun e => exists_maximizer_nonneg_of_even (wt p ω e) (fun v => even_two_mul _) C
+  let a e := ((p : ℝ≥0) ^ e)⁻¹ * ((projectiveDiagonalNodeScore (wt p ω e) C (f e) (g e)).toNat : ℝ≥0)
+  let z e := S.projectiveOrbitFiltration (primePointEmbedding p (evalProjectivePolynomialPair (f e) (g e) s))
+  have hq (e : ℕ) : (p : ℝ≥0) ^ e ≠ 0 := NeZero.ne _
   let B := C.card * (2 * radialNorm S.toIntegerProjectionGrading.gradingFiltration + 2 * (1 + √M.totalValuation))
   have small : Tendsto (fun e : ℕ => ((((p : ℝ≥0) ^ e)⁻¹ : ℝ≥0) : ℝ) * B) atTop (𝓝 0) := by
     simpa [div_eq_mul_inv, mul_comm] using ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) B
-  have key : Tendsto (fun e => (((p : ℝ≥0) ^ e)⁻¹ * ((projectiveDiagonalNodeScore (wt p ω e) C (f e) (g e)).toNat : ℝ≥0)) •
-      S.projectiveOrbitFiltration (primePointEmbedding p (evalProjectivePolynomialPair (f e) (g e) s))) atTop (𝓝 (limitScore C ω • S.projectiveOrbitFiltration (primePointEmbedding p (limitPointMap C ω s)))) := by
-    obtain ⟨scaledMidpointDistance, val⟩ := maximizer_limit_spec C ω f g hMaximizingPair
-    have dampTransferAlongProduct : Tendsto (fun e =>
-        ((p : ℝ≥0) ^ e)⁻¹ * ((projectiveDiagonalNodeScore (wt p ω e) C (f e) (g e)).toNat : ℝ≥0)) atTop
-        (𝓝 (limitScore C ω)) := by
-      have h := scaledMidpointDistance.max (tendsto_const_nhds (x := (0 : ℝ)))
-      rw [max_eq_left (limitScore C ω).coe_nonneg] at h
-      refine NNReal.tendsto_coe.1 (h.congr fun e => ?_)
-      have cast (n : ℤ) : (n.toNat : ℝ) = max (n : ℝ) 0 := by exact_mod_cast Int.toNat_eq_max n
-      simp [cast]
-      rw [mul_comm, ← div_eq_mul_inv, ← max_div_div_right (by positivity), zero_div]
-    rcases eq_zero_or_pos (limitScore C ω) with h0 | h0
-    · rw [h0] at dampTransferAlongProduct ⊢
-      rw [zero_smul_cone_point, tendsto_iff_dist_tendsto_zero]
-      have lim := (NNReal.tendsto_coe.2 dampTransferAlongProduct).mul_const (radialNorm S.gradingFiltration)
-      simp only [NNReal.coe_zero, zero_mul] at lim
-      refine lim.congr fun e => ?_
-      show _ = radialNorm _
-      rw [radial_norm_smul, norm_section_eq_base]
-    · refine ((continuous_cone_smul.tendsto _).comp
-          (dampTransferAlongProduct.prodMk_nhds tendsto_const_nhds)).congr' ?_
-      filter_upwards [val h0] with e he
+  obtain ⟨hl, hv⟩ := maximizer_limit_spec C ω f g hf
+  have cast {n : ℤ} (h : 0 ≤ n) : (n.toNat : ℝ) = n := by exact_mod_cast Int.toNat_of_nonneg h
+  have ha : Tendsto a atTop (𝓝 (limitScore C ω)) := NNReal.tendsto_coe.1 <|
+    hl.congr fun e => by simp [a, cast (hn e), div_eq_inv_mul]
+  have key : Tendsto (fun e => a e • z e) atTop
+      (𝓝 (limitScore C ω • S.projectiveOrbitFiltration (primePointEmbedding p (limitPointMap C ω s)))) := by
+    rcases eq_zero_or_pos (limitScore C ω) with h | h
+    · rw [h, zero_smul_cone_point, tendsto_iff_dist_tendsto_zero]
+      change Tendsto (fun e => radialNorm (a e • z e)) atTop (𝓝 0)
+      have hn e : radialNorm (z e) = radialNorm S.gradingFiltration := rank_hom_filtration_norm _ (rank_unit_hom_app_unit _) _
+      simpa only [radial_norm_smul, hn, h, NNReal.coe_zero, zero_mul] using
+        (NNReal.tendsto_coe.2 ha).mul_const (radialNorm S.gradingFiltration)
+    · refine ((continuous_cone_smul.tendsto _).comp (ha.prodMk_nhds tendsto_const_nhds)).congr' ?_
+      filter_upwards [hv h] with e he
+      change a e • S.projectiveOrbitFiltration (primePointEmbedding p (limitPointMap C ω s)) = a e • z e
+      dsimp only [z]
       rw [he]
-      rfl
   refine tendsto_nhds_unique ?_ (DigitRealizationLemmas.tendsto_box key tendsto_const_nhds)
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun e => ?_) small)
-  have h := mul_le_mul_of_nonneg_left (dist_smul_conv_add_le p hS C hy hw s e (hMaximizingPair e))
+  have h := mul_le_mul_of_nonneg_left (dist_smul_conv_add_le p hS C hy hw s e (hf e))
     (NNReal.coe_nonneg ((p : ℝ≥0) ^ e)⁻¹)
   rw [← dist_scale_cone_points, smul_box_distrib,
     inv_smul_smul₀ (hq e), inv_smul_smul₀ (hq e)] at h
@@ -1089,8 +1014,9 @@ theorem SpecialLinearFiltrationAction.conv_smul_box_eq (S : SpecialLinearFiltrat
   have h6 := dist_conv_le_card_mul p N (primePointEmbedding p s) h5
   rw [exact] at h6
   rw [dist_comm] at h2 h4
-  have h7 := (dist_triangle _ _ _).trans (add_le_add
-    ((ProjectiveInterpolation.dist_box_right_le (restrictFiltrationToInterval ⊤ (O k) le_top D) _ _).trans h3) h4)
+  let T := restrictFiltrationToInterval ⊤ (O k) le_top D
+  have h7 := (dist_triangle _ _ _).trans (add_le_add ((dist_box_le_sum_dist T _ T _).trans
+    (by simpa only [dist_self, zero_add] using h3)) h4)
   change dist U (D ⊞₂ H) ≤ ε
   linarith [(dist_triangle4 _ _ _ _).trans (add_le_add (add_le_add h2 h6) h7),
     mul_div_cancel₀ ε (by positivity : (N.card : ℝ) + 4 ≠ 0)]
@@ -3037,7 +2963,9 @@ theorem rounded_level_is_objective_support (f : ℕ) : IsDegreeRealizingFiltrati
   have H := (scaledDivisorData Λ N z f).is_filtration_degree_support Λ _
     (fun v ↦ Λ.Q f • IndexedConvolution.indexedStep Λ f (z (Λ.up f v)))
     _ (IndexedConvolution.node_enumeration_spec _)
-    (fun v ↦ (chart_row_eval_eq_zero_iff _ _).2 rfl) (fun v ↦ (ConvolutionApproximation.smul_scaled_round_eq_round Λ f _).symm)
+    (fun v ↦ (chart_row_eval_eq_zero_iff _ _).2 rfl) (fun v ↦ by
+      change truncateToIntegralFiltration _ _ = _
+      rw [IndexedConvolution.indexedStep, IndexedConvolution.level_scale_smul_inv_smul] <;> rfl)
   rw [← hScaledTwistIdentity] at H
   exact ProjectiveSupportLimits.objective_support_of_iterate_twist f H
 
