@@ -26,10 +26,10 @@ private theorem zero_transport_subgradient_empty_rows {ρ κ : Type} [Fintype ρ
   ⟨0, 0, by constructor <;> simp, fun β ↦ by simp [h0, h β]⟩
 
 theorem FiltrationLimitFamily.limit_degree_block_shift (Φ : FiltrationLimitFamily F I E) : HasBlockShiftDegreeLaw I E Φ.q := by
-  intro ρ κ ρ' κ' _ _ _ _ _ _ s₀ s' c hs hs'
+  intro ρ κ ρ' κ' _ _ _ _ _ _ s0 s' c hs hs'
   have key (s : FiltrationMatrixInput BinaryIndex ρ κ) c (hs : s.IsAdmissibleInput (PrimeLocalData I E)) :
       Φ.q (s.joinVal s') + card ρ * c ≤ Φ.q ((s.withShifts fun i ↦ s.β i + c).joinVal s') := by
-    have hs := FiltrationValuationLaws.joinVal_input_valid hs hs'
+    have hs := hs.joinVal hs'
     have hJ β := Φ.tendsto_normalized_val_to_limit (admissible_input_with_shifts hs β)
     rcases isEmpty_or_nonempty (ρ ⊕ ρ') with hρ | hρ
     obtain ⟨sh, w, hw, hg⟩ := zero_transport_subgradient_empty_rows hJ
@@ -45,14 +45,13 @@ theorem FiltrationLimitFamily.limit_degree_block_shift (Φ : FiltrationLimitFami
       simp [hw.supp (.inl _) (.inr _) rfl] at h3
       simpa [← hw.col, hw.supp (.inr _) (.inl _) rfl, joinVal, initialIndicatorProfile, ← mul_sum, sum_comm (γ := κ), h3,
         withShifts, mul_comm] using hg (Sum.elim (fun i ↦ s.β i + c) s'.β)
-  have := key (s₀.withShifts fun i ↦ s₀.β i + c) (-c) hs
+  have := key (s0.withShifts fun i ↦ s0.β i + c) (-c) hs
   have := key _ c hs
   simp [withShifts] at *
   linarith
 
-theorem FiltrationLimitFamily.bump_filtration_le_scaled_partition (Φ : FiltrationLimitFamily F I E) (Z : GaussianFiltrationModel F) : IsDegreeBoundedBy I E Φ.q (integralDegreeFunctional Z.F) := by
-  intro ρ κ _ _ _ s hs
-  exact le_of_tendsto_of_tendsto (Φ.tendsto_normalized_val_to_limit hs) ((Z.link s I E hs).mono_left filtration_ultrafilter_le_filter)
+theorem FiltrationLimitFamily.bump_filtration_le_scaled_partition (Φ : FiltrationLimitFamily F I E) (Z : GaussianFiltrationModel F) : IsDegreeBoundedBy I E Φ.q (integralDegreeFunctional Z.F) :=
+  fun s hs ↦ le_of_tendsto_of_tendsto (Φ.tendsto_normalized_val_to_limit hs) ((Z.link s I E hs).mono_left filtration_ultrafilter_le_filter)
     ((eventually_height_two_and_window_card.filter_mono filtration_ultrafilter_le_filter).mono fun p hp ↦
       normalized_val_mono_on_integral hs hp.2 _ (Φ.le p))
 
@@ -65,13 +64,13 @@ def primeBreakpointFunctional E (p : ℕ × ℕ) :=
 
 theorem prime_breakpoint_scale_eq_spread p : (primeBreakpointFunctional C hℓ E p).G = Flat.halfSupportIntegral (breakpointPositions E p.2 p.1) := by
   unfold primeBreakpointFunctional
-  split_ifs
+  split
   exacts [rfl, C.F.flat_growth_eq_perimeter _]
 
 theorem prime_breakpoint_exponent_eq_flat p S :
     (primeBreakpointFunctional C hℓ E p).g S = C.F.g fun v : S ↦ breakpointPositions E p.2 p.1 v := by
   unfold primeBreakpointFunctional
-  split_ifs <;> rfl
+  split <;> rfl
 
 theorem prime_breakpoint_val_le_flat_val p {X : BreakpointCoordinate E → Type} [∀ v, Fintype (X v)] (T : (∀ v, X v) → ℚ)
     (hT : Integral T) (h0 : T ≠ 0) :
@@ -105,7 +104,7 @@ theorem eventually_bdd_prime_normalized_val (Z : GaussianFiltrationModel C.F) {�
     tendsto_limit_height_atTop.eventually_ge_atTop (card ρ * (K + Real.log ℓ)),
     (Z.link s I E hs).eventually (Ioo_mem_nhds (sub_one_lt _) (lt_add_one _))] with p hp hK1 ⟨hd, hu⟩
   obtain ⟨n, τ, π, h1, h2, h3⟩ := hK p.2 p.1 hp.2 hp.1 (by linarith)
-  have h3 := h3 {ℓ} (fun _ ↦ primeBreakpointFunctional C hℓ E p) (by simpa) fun _ h T ↦ by
+  specialize h3 {ℓ} (fun _ ↦ primeBreakpointFunctional C hℓ E p) (by simpa) fun _ h T ↦ by
     rw [mem_singleton.1 h, primeBreakpointFunctional, dif_pos]
     exacts [rfl, breakpoint_spread_pos_of_height_pos _ (by linarith)]
   simp only [sum_singleton] at h3
@@ -155,9 +154,8 @@ theorem prime_limit_has_gap_entropy_bound (Z : GaussianFiltrationModel C.F) (P :
     ((hπ.filter_mono filtration_ultrafilter_le_filter).mono fun _ h ↦ ⟨h.1, h.2.1⟩)
   have := le_of_tendsto_of_tendsto hlim (hc.add (tendsto_const_div_limit_height _)) (filtration_ultrafilter_le_filter
     ((hπ.and (tendsto_limit_height_atTop.eventually_ge_atTop 2)).mono fun p h ↦ h.1.2.2 P (fun ℓ ↦ ψ ℓ p) hP fun ℓ hℓ T ↦ by
-      simp only [ψ, hP ℓ hℓ, dite_true]
-      rw [primeBreakpointFunctional, dif_pos]
-      exacts [rfl, breakpoint_spread_pos_of_height_pos _ (two_pos.trans_le h.2)]))
+      simp [ψ, hP ℓ hℓ, primeBreakpointFunctional, breakpoint_spread_pos_of_height_pos _ (two_pos.trans_le h.2)]
+      rfl))
   exact ⟨_, w, hg, hw, this.trans (by linarith)⟩
 
 end Shukta.TensorValuations
@@ -170,97 +168,46 @@ namespace Shukta.TensorValuations.AdditiveMinorants
 
 variable {ρ κ ρ' κ' thirdRowType thirdTargetIndex : Type} {I : Finset BinaryIndex} {E : Finset ℝ}
 
-open FiltrationMatrixInput in
-theorem joinVal_input_valid [DecidableEq ρ] [DecidableEq ρ'] {Q} {s : FiltrationMatrixInput BinaryIndex ρ κ}
-    {s' : FiltrationMatrixInput BinaryIndex ρ' κ'}
-    (hs : s.IsAdmissibleInput Q) (hs' : s'.IsAdmissibleInput Q) : (s.joinVal s').IsAdmissibleInput Q := by
-  refine ⟨by rintro (i | i) <;> [exact hs.1 i; exact hs'.1 i], ?_⟩
-  rintro (j | j)
-  · obtain ⟨i, hi⟩ := hs.2 j
-    exact ⟨.inl i, by rintro (_ | _) <;> simp [joinVal, initialIndicatorProfile, hi]⟩
-  · obtain ⟨i, hi⟩ := hs'.2 j
-    exact ⟨.inr i, by rintro (_ | _) <;> simp [joinVal, initialIndicatorProfile, hi]⟩
-
-theorem diag_input_valid [DecidableEq ρ] {Q : IndexedPartitionFiltration BinaryIndex → Prop} {x : ρ → IndexedPartitionFiltration BinaryIndex} (hx : ∀ j, Q (x j))
-    β :
-    (FiltrationMatrixInput.diagonalEmbedding x β).IsAdmissibleInput Q := ⟨hx, fun j ↦ ⟨j, fun _ ↦ Matrix.one_apply⟩⟩
-
 structure ChainFromFiltration (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (e : ρ → ρ') (g : κ → κ') : Prop where
   v : ∀ j i, s.v j i = s'.v (e j) (g i)
   x : ∀ i, s.x i = s'.x (g i)
   β : ∀ i, s.β i = s'.β (g i)
 
-theorem ChainFromFiltration.joinVal {ρ₁ κ₁ rightTargetRowType rightTargetColType : Type} {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} {t : FiltrationMatrixInput BinaryIndex ρ₁ κ₁}
-    {t' : FiltrationMatrixInput BinaryIndex rightTargetRowType rightTargetColType} {e : ρ → ρ'} {g} {e₁ : ρ₁ → rightTargetRowType} {g₁}
-    (h : ChainFromFiltration s s' e g)
-    (h₁ : ChainFromFiltration t t' e₁ g₁) : ChainFromFiltration (s.joinVal t) (s'.joinVal t') (Sum.map e e₁) (Sum.map g g₁) := by
+theorem ChainFromFiltration.joinVal {α β : Type} {s s' t t'} {e : ρ → ρ'} {g : κ → κ'}
+    {a : thirdRowType → α} {b : thirdTargetIndex → β}
+    (h : ChainFromFiltration s s' e g) (h' : ChainFromFiltration t t' a b) :
+    ChainFromFiltration (s.joinVal t) (s'.joinVal t') (Sum.map e a) (Sum.map g b) := by
   constructor <;> (rintro (_ | _) <;> try rintro (_ | _)) <;>
-    simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, h.v, h₁.v, h.x, h₁.x, h.β, h₁.β]
-
-theorem ChainFromFiltration.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ChainFromFiltration s s id id := ⟨fun _ _ ↦ rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
-
-open Matrix in
-theorem ChainFromFiltration.le [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
-    {f : FiltrationFunctional BinaryIndex} (hf : IsDegreeMonotoneUnderMatrixChange I E f) {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.IsAdmissibleInput
-    (PrimeLocalData I E))
-    (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) {e : ρ ≃ ρ'} {g : κ → κ'} (h : ChainFromFiltration s s' e g) : f s ≤ f s' := by
-  classical
-  refine hf s' s ((1 : Matrix ρ' ρ' ℤ).submatrix e (Equiv.refl ρ'))
-    ((1 : Matrix ρ' ρ' ℤ).submatrix (Equiv.refl ρ') e)
-    ((1 : Matrix κ' κ' ℤ).submatrix (Equiv.refl κ') g) hs' hs ?_ ?_ ?_ fun i' i hq ↦ ?_
-  · rw [submatrix_mul_equiv, mul_one, submatrix_one_equiv]
-  · simp
-  · rw [one_submatrix_mul, mul_submatrix_one]
-    ext j i
-    exact h.v j i
-  · simp [one_apply] at hq
-    subst hq
-    exact ⟨(h.x i).symm, (h.β i).le⟩
+    simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, h.v, h'.v, h.x, h'.x, h.β, h'.β]
 
 def ShiftedSystemIso s s' := ∃ (e : ρ ≃ ρ') (g : κ ≃ κ'), ChainFromFiltration s s' e g
 
-theorem ShiftedSystemIso.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso s s := ⟨.refl _, .refl _, .reductionChain_refl s⟩
+theorem ShiftedSystemIso.reductionChain_refl (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso s s :=
+  ⟨.refl _, .refl _, by constructor <;> aesop⟩
 
-theorem ShiftedSystemIso.symm {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (h : ShiftedSystemIso s s') : ShiftedSystemIso s' s := by
+theorem ShiftedSystemIso.symm {s t} (h : @ShiftedSystemIso ρ κ ρ' κ' s t) : ShiftedSystemIso t s := by
   obtain ⟨e, g, h⟩ := h
   exact ⟨e.symm, g.symm, by constructor <;> simp [h.v, h.x, h.β]⟩
 
-theorem ShiftedSystemIso.trans {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} {s'' : FiltrationMatrixInput BinaryIndex thirdRowType thirdTargetIndex} (h : ShiftedSystemIso s s')
-    (h' : ShiftedSystemIso s' s'') :
-    ShiftedSystemIso s s'' := by
+theorem ShiftedSystemIso.trans {s t u} (h : @ShiftedSystemIso ρ κ ρ' κ' s t)
+    (h' : @ShiftedSystemIso ρ' κ' thirdRowType thirdTargetIndex t u) : ShiftedSystemIso s u := by
   obtain ⟨e, g, h⟩ := h
   obtain ⟨e', g', h'⟩ := h'
-  exact ⟨e.trans e', g.trans g', fun j i ↦ (h.v j i).trans (h'.v _ _),
-    fun i ↦ (h.x i).trans (h'.x _), fun i ↦ (h.β i).trans (h'.β _)⟩
+  exact ⟨e.trans e', g.trans g', by constructor <;> simp [h.v, h'.v, h.x, h'.x, h.β, h'.β]⟩
 
-theorem ShiftedSystemIso.joinVal {ρ₁ κ₁ rightTargetRowType rightTargetColType : Type} {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} {t : FiltrationMatrixInput BinaryIndex ρ₁ κ₁}
-    {t' : FiltrationMatrixInput BinaryIndex rightTargetRowType rightTargetColType} (h : ShiftedSystemIso s s') (h₁ : ShiftedSystemIso t t') : ShiftedSystemIso (s.joinVal t) (s'.joinVal t') := by
-  obtain ⟨e, g, h⟩ := h
-  obtain ⟨e₁, g₁, h₁⟩ := h₁
-  exact ⟨e.sumCongr e₁, g.sumCongr g₁, h.joinVal h₁⟩
+theorem ShiftedSystemIso.joinVal {α β : Type} {s s' t t'} (h : @ShiftedSystemIso ρ κ ρ' κ' s s')
+    (ht : @ShiftedSystemIso α β thirdRowType thirdTargetIndex t t') : ShiftedSystemIso (s.joinVal t) (s'.joinVal t') :=
+  let ⟨e, g, h⟩ := h
+  let ⟨a, b, k⟩ := ht
+  ⟨e.sumCongr a, g.sumCongr b, h.joinVal k⟩
 
-theorem join_inputs_iso_comm (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') : ShiftedSystemIso (s.joinVal s') (s'.joinVal s) := ⟨.sumComm _ _, .sumComm _ _, by aesop, by aesop,
-    by aesop⟩
-
-theorem join_inputs_iso_assoc (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (s'' : FiltrationMatrixInput BinaryIndex thirdRowType thirdTargetIndex) :
-    ShiftedSystemIso ((s.joinVal s').joinVal s'') (s.joinVal (s'.joinVal s'')) := ⟨.sumAssoc _ _ _, .sumAssoc _ _ _, by aesop,
-    by aesop, by aesop⟩
+theorem join_inputs_iso_assoc (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : FiltrationMatrixInput BinaryIndex ρ' κ') (t : FiltrationMatrixInput BinaryIndex thirdRowType thirdTargetIndex) :
+    ShiftedSystemIso ((s.joinVal s').joinVal t) (s.joinVal (s'.joinVal t)) :=
+  ⟨.sumAssoc .., .sumAssoc .., by constructor <;> aesop⟩
 
 def elimChainWitness_empty : FiltrationMatrixInput BinaryIndex Empty Empty := FiltrationMatrixInput.diagonalEmbedding Empty.elim Empty.elim
 
 theorem empty_filtration_input_admissible {Q : IndexedPartitionFiltration BinaryIndex → Prop} : elimChainWitness_empty.IsAdmissibleInput Q := ⟨nofun, nofun⟩
-
-theorem empty_join_iso (s : FiltrationMatrixInput BinaryIndex ρ κ) : ShiftedSystemIso (elimChainWitness_empty.joinVal s) s := ⟨.emptySum _ _, .emptySum _ _,
-    by aesop,
-    by aesop, by aesop⟩
-
-theorem ShiftedSystemIso.eq [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
-    {f : FiltrationFunctional BinaryIndex} (hf : IsDegreeMonotoneUnderMatrixChange I E f) {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.IsAdmissibleInput
-    (PrimeLocalData I E))
-    (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) (h : ShiftedSystemIso s s') : f s = f s' := by
-  obtain ⟨e', g', h'⟩ := h.symm
-  obtain ⟨e, g, h⟩ := h
-  exact (h.le hf hs hs').antisymm (h'.le hf hs' hs)
 
 variable (I E) in
 /-- Packages a finite filtration matrix input with its row and column instances and prime-local admissibility proof. -/
@@ -274,6 +221,27 @@ structure AdmissibleFiltrationInput : Type 1 where
 
 open AdmissibleFiltrationInput in
 attribute [instance] fintypeRow decidableEqRow fintypeCol
+
+open Matrix in
+theorem ChainFromFiltration.le {f} (hf : IsDegreeMonotoneUnderMatrixChange I E f)
+    (a b : AdmissibleFiltrationInput I E) {e : a.ρ ≃ b.ρ} {g}
+    (h : ChainFromFiltration a.s b.s e g) : f a.s ≤ f b.s := by
+  classical
+  refine hf _ _ (submatrix 1 e (Equiv.refl _)) (submatrix 1 (Equiv.refl _) e)
+    (submatrix 1 (Equiv.refl _) g) b.valid a.valid ?_ ?_ ?_ fun j i hq ↦ ?_
+  · rw [submatrix_mul_equiv, mul_one, submatrix_one_equiv]
+  · simp
+  · rw [one_submatrix_mul, mul_submatrix_one]
+    exact Matrix.ext h.v
+  · simp [one_apply] at hq
+    subst j
+    exact ⟨(h.x i).symm, (h.β i).le⟩
+
+theorem ShiftedSystemIso.eq {f} (hf : IsDegreeMonotoneUnderMatrixChange I E f)
+    (a b : AdmissibleFiltrationInput I E) (h : ShiftedSystemIso a.s b.s) : f a.s = f b.s :=
+  let ⟨_, _, k⟩ := h.symm
+  let ⟨_, _, l⟩ := h
+  (ChainFromFiltration.le hf a b l).antisymm (ChainFromFiltration.le hf b a k)
 
 open ShiftedSystemIso in
 instance instSetoidAdmissibleFiltrationInput : Setoid (AdmissibleFiltrationInput I E) := ⟨fun a b ↦ ShiftedSystemIso a.s b.s, fun a ↦ reductionChain_refl a.s, symm, trans⟩
@@ -290,6 +258,7 @@ theorem IsScaleClass.unitStep {p : IsScaleClass I E → Prop} (a : IsScaleClass 
     [Fintype κ]
     {s : FiltrationMatrixInput BinaryIndex ρ κ} (hs : s.IsAdmissibleInput (PrimeLocalData I E)), p (inducedValuation hs)) : p a := Quotient.inductionOn a fun b ↦ h b.valid
 
+open FiltrationValuationLaws (joinVal_input_valid) in
 instance instAddIsScaleClass : Add (IsScaleClass I E) :=
   ⟨Quotient.map₂ (fun a b ↦ ⟨joinVal_input_valid a.valid b.valid⟩) fun _ _ h _ _ h' ↦ ShiftedSystemIso.joinVal h h'⟩
 
@@ -298,13 +267,17 @@ instance instZeroIsScaleClass : Zero (IsScaleClass I E) := ⟨inducedValuation e
 theorem scale_class_add_eq_join [Fintype ρ] [DecidableEq ρ] [Fintype κ] [Fintype ρ'] [DecidableEq ρ'] [Fintype κ']
     {s : FiltrationMatrixInput BinaryIndex ρ κ}
     {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) :
-    inducedValuation hs + inducedValuation hs' = inducedValuation (joinVal_input_valid hs hs') := rfl
+    inducedValuation hs + inducedValuation hs' = inducedValuation (hs.joinVal hs') := rfl
 
 theorem IsScaleClass.quotient_add_assoc (a b c : IsScaleClass I E) : a + b + c = a + (b + c) := Quotient.inductionOn₃ a b c fun x y z ↦ Quotient.sound (join_inputs_iso_assoc x.s y.s z.s)
 
-theorem IsScaleClass.quotient_add_comm (a b : IsScaleClass I E) : a + b = b + a := Quotient.inductionOn₂ a b fun x y ↦ Quotient.sound (join_inputs_iso_comm x.s y.s)
+theorem IsScaleClass.quotient_add_comm (a b : IsScaleClass I E) : a + b = b + a :=
+  Quotient.inductionOn₂ a b fun x y ↦ Quotient.sound
+    ⟨.sumComm .., .sumComm .., by constructor <;> rintro (_ | _) <;> first | rfl | rintro (_ | _) <;> rfl⟩
 
-theorem IsScaleClass.zero_add_scale_class (a : IsScaleClass I E) : 0 + a = a := Quotient.inductionOn a fun x ↦ Quotient.sound (empty_join_iso x.s)
+theorem IsScaleClass.zero_add_scale_class (a : IsScaleClass I E) : 0 + a = a :=
+  Quotient.inductionOn a fun x ↦ Quotient.sound
+    (show ShiftedSystemIso (elimChainWitness_empty.joinVal x.s) x.s from ⟨.emptySum .., .emptySum .., by constructor <;> aesop⟩)
 
 open IsScaleClass in
 instance instAddCommMonoidIsScaleClass : AddCommMonoid (IsScaleClass I E) where
@@ -314,24 +287,23 @@ instance instAddCommMonoidIsScaleClass : AddCommMonoid (IsScaleClass I E) where
   add_comm := quotient_add_comm
   nsmul := nsmulRec
 
-/-- Evaluates a filtration functional on the chosen representative of a scale class. -/
-def evalScaleClassFunctional (f : FiltrationFunctional BinaryIndex) (a : IsScaleClass I E) := f (Quotient.out a).s
-
-theorem eval_scale_class_of_admissible [Fintype ρ] [DecidableEq ρ] [Fintype κ] {f : FiltrationFunctional BinaryIndex} (hf : IsDegreeMonotoneUnderMatrixChange I E f)
-    {s : FiltrationMatrixInput BinaryIndex ρ κ}
-    (hs : s.IsAdmissibleInput (PrimeLocalData I E)) : evalScaleClassFunctional f (inducedValuation hs) = f s := ShiftedSystemIso.eq hf (Quotient.out (inducedValuation hs)).valid hs
-    (Quotient.mk_out (s := inferInstance) (⟨hs⟩ : AdmissibleFiltrationInput I E))
+/-- Evaluation descends because isomorphic inputs have equal degree. -/
+def evalScaleClassFunctional {f} (hf : IsDegreeMonotoneUnderMatrixChange I E f) : IsScaleClass I E → ℝ :=
+  Quotient.lift (fun a ↦ f a.s) (ShiftedSystemIso.eq hf)
 
 /-- Extends a function on scale classes to filtration inputs by choosing an admissible class when one exists. -/
-def liftScaleClassFunctional (Δ : IsScaleClass I E → ℝ) : FiltrationFunctional BinaryIndex := fun {ρ κ} s ↦
-  Δ (@Classical.epsilon _ ⟨0⟩ fun a ↦ ∃ (_ : Fintype ρ) (_ : DecidableEq ρ) (_ : Fintype κ)
-    (hs : s.IsAdmissibleInput (PrimeLocalData I E)), a = inducedValuation hs)
+def liftScaleClassFunctional (Δ : IsScaleClass I E → ℝ) : FiltrationFunctional BinaryIndex := by
+  classical
+  exact fun {ρ κ} s ↦ if h : ∃ (_ : Fintype ρ) (_ : DecidableEq ρ) (_ : Fintype κ),
+      s.IsAdmissibleInput (PrimeLocalData I E) then
+    Δ (@inducedValuation _ _ _ _ h.choose h.choose_spec.choose h.choose_spec.choose_spec.choose s h.choose_spec.choose_spec.choose_spec)
+  else 0
 
 theorem lift_scale_class_functional_apply [Fintype ρ] [DecidableEq ρ] [Fintype κ] (Δ : IsScaleClass I E → ℝ) {s : FiltrationMatrixInput BinaryIndex ρ κ}
     (hs : s.IsAdmissibleInput (PrimeLocalData I E)) : liftScaleClassFunctional Δ s = Δ (inducedValuation hs) := by
-  obtain ⟨_, _, _, hs', h⟩ := Classical.epsilon_spec (⟨inducedValuation hs, _, _, _, hs, rfl⟩ : ∃ a : IsScaleClass I E,
-    ∃ (_ : Fintype ρ) (_ : DecidableEq ρ) (_ : Fintype κ) (hs : s.IsAdmissibleInput (PrimeLocalData I E)), a = inducedValuation hs)
-  exact congrArg Δ (h.trans (Quotient.sound (ShiftedSystemIso.reductionChain_refl s)))
+  unfold liftScaleClassFunctional
+  rw [dite_eq_left ⟨inferInstance, inferInstance, inferInstance, hs⟩]
+  exact congrArg Δ (Quotient.sound (ShiftedSystemIso.reductionChain_refl s))
 
 end Shukta.TensorValuations.AdditiveMinorants
 open Finset
@@ -347,80 +319,60 @@ variable [Fintype ρ] [Fintype κ] [Fintype ρ'] [Fintype κ'] {s : FiltrationMa
   {sh : κ ⊕ κ' → ℝ}
   {w : Matrix (ρ ⊕ ρ') (κ ⊕ κ') ℝ}
 
-open Matrix Fintype in
-/-- A transport weight on a join restricts to transport weights on its diagonal blocks, and the corresponding entropies add. -/
-private theorem transport_weight_join_blocks (h : IsTransportWeight (s.joinVal s').v sh w) :
-    IsTransportWeight s.v (fun i ↦ sh (.inl i)) w.toBlocks₁₁ ∧
-      IsTransportWeight s'.v (fun i ↦ sh (.inr i)) w.toBlocks₂₂ ∧
-      weightedLogEntropy (s.joinVal s').v w = weightedLogEntropy s.v w.toBlocks₁₁ + weightedLogEntropy s'.v w.toBlocks₂₂ := by
-  have h₁ : ∀ j i, w (.inl j) (.inr i) = 0 := fun _ _ ↦ h.supp _ _ rfl
-  have h₂ : ∀ j i, w (.inr j) (.inl i) = 0 := fun _ _ ↦ h.supp _ _ rfl
-  refine ⟨⟨fun _ _ ↦ h.nonneg _ _, fun j i ↦ h.supp (.inl j) (.inl i), fun j ↦ ?_, fun i ↦ ?_⟩,
-    ⟨fun _ _ ↦ h.nonneg _ _, fun j i ↦ h.supp (.inr j) (.inr i), fun j ↦ ?_, fun i ↦ ?_⟩, ?_⟩
-  · simpa [h₁, toBlocks₁₁] using h.row (.inl j)
-  · simpa [h₂, toBlocks₁₁] using h.col (.inl i)
-  · simpa [h₂, toBlocks₂₂] using h.row (.inr j)
-  · simpa [h₁, toBlocks₂₂] using h.col (.inr i)
-  · simp [weightedLogEntropy, h₁, h₂, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile, toBlocks₁₁, toBlocks₂₂]
-
 variable [DecidableEq ρ] [DecidableEq ρ'] (hAdditivityLaw : IsDegreeJoinAdditive I E J) (hs : s.IsAdmissibleInput (PrimeLocalData I E))
   (hs' : s'.IsAdmissibleInput (PrimeLocalData I E))
 include hAdditivityLaw hs hs'
 
-theorem subgradient_inl_of_join (h : IsSubgradientAt J (s.joinVal s') sh) : IsSubgradientAt J s fun i ↦ sh (.inl i) := by
-  intro β
-  have := h (Sum.elim β s'.β)
-  rw [hAdditivityLaw s s' hs hs', show (s.joinVal s').withShifts (Sum.elim β s'.β) = (s.withShifts β).joinVal s' from rfl,
-    hAdditivityLaw (s.withShifts β) s' hs hs'] at this
-  simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at this
-  linarith
-
-theorem subgradient_inr_of_join (h : IsSubgradientAt J (s.joinVal s') sh) : IsSubgradientAt J s' fun i ↦ sh (.inr i) := by
-  intro β
-  have := h (Sum.elim s.β β)
-  rw [hAdditivityLaw s s' hs hs', show (s.joinVal s').withShifts (Sum.elim s.β β) = s.joinVal (s'.withShifts β) from rfl,
-    hAdditivityLaw s (s'.withShifts β) hs hs'] at this
-  simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at this
-  linarith
-
+open Matrix Fintype in
 theorem BoundedLevel.joinVal {r r' : ℝ} (h : BoundedLevel J W s r) (h' : BoundedLevel J W s' r') :
     BoundedLevel J W (s.joinVal s') (r + r') := by
-  intro sh w hSubgradBound hw
-  obtain ⟨h₁, h₂, hc⟩ := transport_weight_join_blocks hw
-  have := h _ _ (subgradient_inl_of_join hAdditivityLaw hs hs' hSubgradBound) h₁
-  have := h' _ _ (subgradient_inr_of_join hAdditivityLaw hs hs' hSubgradBound) h₂
-  rw [hc, hAdditivityLaw s s' hs hs', mul_add]
-  linarith
+  intro sh w hg hw
+  have add := hAdditivityLaw s s' hs hs'
+  have sub β γ := (hg (Sum.elim β γ)).trans_eq (hAdditivityLaw (s.withShifts β) (s'.withShifts γ) hs hs')
+  rw [add] at sub
+  simp [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile] at sub
+  have h1 j i := hw.supp (.inl j) (.inr i) rfl
+  have h2 j i := hw.supp (.inr j) (.inl i) rfl
+  have a := h (sh ∘ Sum.inl) w.toBlocks₁₁ (fun β ↦ by
+    have := sub β s'.β
+    simp at this
+    linarith!)
+    ⟨fun _ _ ↦ hw.nonneg _ _, fun j i ↦ hw.supp (.inl j) (.inl i),
+      fun j ↦ by simpa [h1, toBlocks₁₁] using hw.row (.inl j),
+      fun i ↦ by simpa [h2, toBlocks₁₁] using hw.col (.inl i)⟩
+  have b := h' (sh ∘ Sum.inr) w.toBlocks₂₂ (fun γ ↦ by
+    have := sub s.β γ
+    simp at this
+    linarith!)
+    ⟨fun _ _ ↦ hw.nonneg _ _, fun j i ↦ hw.supp (.inr j) (.inr i),
+      fun j ↦ by simpa [h2, toBlocks₂₂] using hw.row (.inr j),
+      fun i ↦ by simpa [h1, toBlocks₂₂] using hw.col (.inr i)⟩
+  rw [add, mul_add]
+  simpa [weightedLogEntropy, h1, h2, FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile,
+    toBlocks₁₁, toBlocks₂₂, add_assoc, add_left_comm, add_comm] using add_le_add a b
 
 end sum
-
-theorem weighted_log_entropy_identity [Fintype ρ] [DecidableEq ρ] {sh : ρ → ℝ} {w}
-    (h : IsTransportWeight (1 : Matrix ρ ρ ℤ) sh w) : weightedLogEntropy (1 : Matrix ρ ρ ℤ) w = 0 := by
-  have hoff := fun j i hji ↦ h.supp j i (Matrix.one_apply_ne hji)
-  have hdiag := fun j ↦
-    (sum_eq_single j (fun i _ hi ↦ hoff j i (Ne.symm hi)) (absurd (mem_univ j))).symm.trans
-      (h.row j)
-  refine sum_eq_zero fun j _ ↦ sum_eq_zero fun i _ ↦ ?_
-  rcases eq_or_ne j i with rfl | hji
-  · simp_all
-  simp_all
 
 /-- A diagonal input satisfies the transport height inequality at the scaled sum of its diagonal shifts. -/
 theorem transport_height_diagonal [Fintype ρ] [DecidableEq ρ] (hdiag : HasDiagonalDegreeLaw I E J) {x : ρ → IndexedPartitionFiltration BinaryIndex}
     (hx : ∀ j, PrimeLocalData I E (x j)) (β : ρ → ℝ) : BoundedLevel J W (FiltrationMatrixInput.diagonalEmbedding x β) (W * ∑ j, β j) := by
   intro sh w _ hw
-  have h0 : weightedLogEntropy (FiltrationMatrixInput.diagonalEmbedding x β).v w = 0 := weighted_log_entropy_identity hw
-  simp [h0, hdiag x β hx]
+  rw [hdiag x β hx]
+  suffices w = 1 by simp [this, weightedLogEntropy, FiltrationMatrixInput.diagonalEmbedding, Matrix.one_apply, apply_ite]
+  ext j i
+  have off (i) (e : j ≠ i) := hw.supp j i (Matrix.one_apply_ne e)
+  by_cases e : j = i
+  · subst i
+    simpa [sum_eq_single_of_mem j (mem_univ j) (fun i _ hi ↦ off i hi.symm)] using hw.row j
+  simp [e, off i e, Matrix.one_apply]
 
 open Real in
 /-- The finite prime bounds are equivalent to bounding each admissible transport height by the weighted sum of prime functionals. -/
 theorem prime_bounds_iff_transport_height_le {P : Finset ℕ} {Δ : ℕ → FiltrationFunctional BinaryIndex} : HasPrimeGapEntropyBound I E J P Δ ↔
     ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput BinaryIndex ρ κ),
       s.IsAdmissibleInput (PrimeLocalData I E) →
-      ∀ r, BoundedLevel J (∑ ℓ ∈ P, log ℓ) s r → r ≤ ∑ ℓ ∈ P, log ℓ * Δ ℓ s := by
-  have key : ∀ {ρ κ : Type} (s : FiltrationMatrixInput BinaryIndex ρ κ), ∑ ℓ ∈ P, log ℓ * (J s - Δ ℓ s) =
-      (∑ ℓ ∈ P, log ℓ) * J s - ∑ ℓ ∈ P, log ℓ * Δ ℓ s := fun _ ↦ by
-    simp [mul_sub, sum_mul]
+      ∀ r, BoundedLevel J (∑ ℓ : P, log (ℓ : ℕ)) s r → r ≤ ∑ ℓ : P, log (ℓ : ℕ) * Δ ℓ s := by
+  simp only [HasPrimeGapEntropyBound, ← sum_coe_sort P, mul_sub, sum_sub_distrib, ← sum_mul]
   constructor
   · intro h ρ κ _ _ _ s hs r hr
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -429,8 +381,7 @@ theorem prime_bounds_iff_transport_height_le {P : Finset ℕ} {Δ : ℕ → Filt
     grind
   · intro h ρ κ _ _ _ s hs ε hε
     by_contra hSideCondition
-    have := h s hs (∑ ℓ ∈ P, log ℓ * Δ ℓ s + ε) fun sh w hSubgradBound hw ↦ by
-      grind
+    have := h s hs (∑ ℓ : P, log (ℓ : ℕ) * Δ ℓ s + ε) fun sh w hg hw ↦ by grind
     linarith
 
 /-- Collects scale classes and heights satisfying the transport entropy inequality on an admissible representative. -/
@@ -441,7 +392,7 @@ def transportHeightSubmonoid (hAdditivityLaw : IsDegreeJoinAdditive I E J) (hdia
     simpa [elimChainWitness_empty] using transport_height_diagonal (W := W) hdiag (x := Empty.elim) (fun j ↦ j.elim) Empty.elim⟩
   add_mem' := by
     rintro x y ⟨a, ha, h⟩ ⟨b, hb, h'⟩
-    exact ⟨⟨joinVal_input_valid a.valid b.valid⟩, by rw [Prod.fst_add, ha, hb, scale_class_add_eq_join],
+    exact ⟨⟨a.valid.joinVal b.valid⟩, by rw [Prod.fst_add, ha, hb]; rfl,
       h.joinVal hAdditivityLaw a.valid b.valid h'⟩
 
 end Shukta.TensorValuations.AdditiveMinorants
@@ -451,70 +402,38 @@ open FiltrationMatrixInput Matrix
 
 variable {ρ κ : Type} {I : Finset BinaryIndex} {E : Finset ℝ} {q J : FiltrationFunctional BinaryIndex} {ℓ : ℕ}
 
-/-- A bound on every admissible join gives a uniform translate bound on scale classes. -/
-theorem scale_class_rel_of_join_le_add (hq : IsDegreeMonotoneUnderMatrixChange I E q)
-    (a b : AdmissibleFiltrationInput I E) {c : ℝ}
-    (h : ∀ t : AdmissibleFiltrationInput I E, q (a.s.joinVal t.s) - q (b.s.joinVal t.s) ≤ c) :
-    HasUniformTranslateBound (evalScaleClassFunctional q) (inducedValuation a.valid) (inducedValuation b.valid) c :=
-  fun u ↦ u.unitStep fun ht ↦ by
-    simpa only [scale_class_add_eq_join, eval_scale_class_of_admissible hq, ← sub_le_iff_le_add'] using h ⟨ht⟩
-
-variable [Fintype ρ] [DecidableEq ρ] [Fintype κ] {s : FiltrationMatrixInput BinaryIndex ρ κ} in
-theorem real_ultralimit_compatible_bound (hs : s.IsAdmissibleInput (PrimeLocalData I E)) : ∃ (x : ρ → IndexedPartitionFiltration BinaryIndex) (β : ρ → ℝ)
-    (hx : ∀ j, PrimeLocalData I E (x j)),
-    ∀ q : FiltrationFunctional BinaryIndex, IsDegreeMonotoneUnderMatrixChange I E q → HasUniformTranslateBound (evalScaleClassFunctional q) (inducedValuation (diag_input_valid hx β)) (inducedValuation hs) 0 := by
-  choose g hg using hs.2
-  have hd := diag_input_valid (fun j ↦ hs.1 (g j)) (s.β ∘ g)
-  refine ⟨_, _, hd.1, fun q hq ↦ scale_class_rel_of_join_le_add hq ⟨hd⟩ ⟨hs⟩ fun t ↦ ?_⟩
-  simpa only [sub_nonpos] using ChainFromFiltration.le (e := .sumCongr (.refl _) (.refl _))
-    hq (hd.joinVal t.valid) (hs.joinVal t.valid) (ChainFromFiltration.joinVal (e := id) (g := g)
-      ⟨fun j i ↦ one_apply.trans (hg i j).symm, fun _ ↦ rfl, fun _ ↦ rfl⟩ (.reductionChain_refl _))
-
-variable {Δ : IsScaleClass I E →+ ℝ} (hΔ : ∀ a b c, HasUniformTranslateBound (evalScaleClassFunctional q) a b c → Δ a ≤ Δ b + c)
-
-theorem lift_scale_class_functional_additive (Δ : IsScaleClass I E →+ ℝ) : IsDegreeJoinAdditive I E (liftScaleClassFunctional Δ) :=
-  fun s s' hs hs' ↦ by
-    simpa only [scale_class_add_eq_join, ← lift_scale_class_functional_apply Δ] using
-      Δ.map_add (inducedValuation hs) (inducedValuation hs')
+variable {Δ : IsScaleClass I E →+ ℝ} {hm : IsDegreeMonotoneUnderMatrixChange I E q}
+  (hΔ : ∀ a b c, HasUniformTranslateBound (evalScaleClassFunctional hm) a b c → Δ a ≤ Δ b + c)
 
 include hΔ
 
-/-- A compatible additive lift is bounded above by the original functional on admissible inputs. -/
-theorem lift_scale_class_le_functional (hq : IsDegreeMonotoneUnderMatrixChange I E q) (hsub : IsDegreeJoinSubadditive I E q) [Fintype ρ] [DecidableEq ρ]
-    [Fintype κ] {s : FiltrationMatrixInput BinaryIndex ρ κ} (hs : s.IsAdmissibleInput (PrimeLocalData I E)) : liftScaleClassFunctional Δ s ≤ q s := by
-  simpa only [map_zero, zero_add, ← lift_scale_class_functional_apply Δ] using
-    hΔ (inducedValuation hs) 0 (q s) fun u ↦ u.unitStep fun ht ↦ by
-      simpa [scale_class_add_eq_join, eval_scale_class_of_admissible hq, add_comm] using hsub _ _ hs ht
-
+attribute [local simp ←] lift_scale_class_functional_apply in
 attribute [local simp] scale_class_add_eq_join sub_eq_iff_eq_add' in
 /-- A compatible additive lift inherits the original prime defect bounds under the subadditivity hypothesis. -/
 theorem prime_defect_bounds_of_additive_lift (hq : HasPrimeDegreeLaws I E q J ℓ) (hsub : IsDegreeJoinSubadditive I E q) : HasPrimeDegreeLaws I E (liftScaleClassFunctional Δ) J ℓ := by
   let A := AdmissibleFiltrationInput I E
-  have lift_le a b c h :=
-    sub_le_iff_le_add'.mpr (hΔ _ _ c (scale_class_rel_of_join_le_add hq.mono a b h))
+  have lift_le (a b : A) (c : ℝ) (h : ∀ t : A, q (a.s.joinVal t.s) - q (b.s.joinVal t.s) ≤ c) :=
+    sub_le_iff_le_add'.mpr (hΔ (inducedValuation a.valid) (inducedValuation b.valid) c
+      fun u ↦ u.unitStep fun ht ↦ sub_le_iff_le_add'.mp (h ⟨ht⟩))
   have lift_eq (a b : A) {c : ℝ} (h : ∀ t : A, q (a.s.joinVal t.s) - q (b.s.joinVal t.s) = c)
       (u : IsScaleClass I E) : Δ (inducedValuation a.valid + u) - Δ (inducedValuation b.valid + u) = c := by
-    have h₁ := lift_le a b c fun t ↦ (h t).le
-    have h₂ := lift_le b a (-c) fun t ↦ by linarith [h t]
     simp only [map_add, add_sub_add_right_eq_sub]
-    linarith
-  let withColumnData (a : A) x β (hx : ∀ i, PrimeLocalData I E (x i)) : A :=
-    { s := ⟨a.s.v, x, β⟩, valid := ⟨hx, a.valid.2⟩ }
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun s hs ↦
-    (lift_scale_class_le_functional hΔ hq.mono hsub hs).trans (hq.le s hs)⟩
-  · refine fun s s' p p' m hs hs' h₁ h₂ hv hm ↦ ?_
+    exact (lift_le a b c fun t ↦ (h t).le).antisymm
+      (by linarith [lift_le b a (-c) fun t ↦ by linarith [h t]])
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun s hs ↦ le_trans ?_ (hq.le s hs)⟩
+  · refine fun s s' p p' m hs hs' h1 h2 hv hm ↦ ?_
     classical
-    simpa [← lift_scale_class_functional_apply Δ] using
+    simpa using
       lift_le ⟨hs'⟩ ⟨hs⟩ 0 fun t ↦ sub_nonpos.mpr (by
         refine hq.mono _ _ (fromBlocks p 0 0 1) (fromBlocks p' 0 0 1) (fromBlocks m 0 0 1)
           (hs.joinVal t.valid) (hs'.joinVal t.valid) ?_ ?_ ?_ ?_
-        iterate 3 simp [fromBlocks_multiply, h₁, h₂, joinVal, initialIndicatorProfile, hv]
+        iterate 3 simp [fromBlocks_multiply, h1, h2, joinVal, initialIndicatorProfile, hv]
         rintro (i | i) (j | j) h <;> simp [one_apply] at h
         · exact hm i j h
         · subst j
           exact ⟨rfl, le_rfl⟩)
   · refine fun s u s' hs hs' hu ↦ ?_
-    simpa [← lift_scale_class_functional_apply Δ] using
+    simpa using
       lift_le ⟨hs.joinVal hs'⟩ ⟨hu⟩ 0 fun t ↦ sub_nonpos.mpr (by
         have ht := t.valid
         have hu' := hu.joinVal ht
@@ -526,11 +445,11 @@ theorem prime_defect_bounds_of_additive_lift (hq : HasPrimeDegreeLaws I E q J �
           obtain ⟨e, g, h⟩ := H
           exact ⟨fun i ↦ by simpa [h.x] using hu'.1 (g.symm i),
             fun j ↦ (hu'.2 (e.symm j)).imp' g fun i hi k ↦ by simpa [h.v] using hi (e.symm k)⟩
-        rw [(join_inputs_iso_assoc s s' t.s).eq hq.mono ((hs.joinVal hs').joinVal ht) (hs.joinVal ht'),
-          H.eq hq.mono hu' hv]
+        rw [ShiftedSystemIso.eq hq.mono ⟨(hs.joinVal hs').joinVal ht⟩ ⟨hs.joinVal ht'⟩ (join_inputs_iso_assoc s s' t.s),
+          ShiftedSystemIso.eq hq.mono ⟨hu'⟩ ⟨hv⟩ H]
         exact hq.upperTriangularBound _ _ _ hs ht' hv)
   · refine fun s i hs hi ↦ ?_
-    simpa [← lift_scale_class_functional_apply Δ] using
+    simpa using
       lift_eq ⟨hi⟩ ⟨hs⟩ (c := 0) (by
         intro t
         classical
@@ -541,18 +460,22 @@ theorem prime_defect_bounds_of_additive_lift (hq : HasPrimeDegreeLaws I E q J �
           · ext ⟨⟩ <;> simp
         rw [sub_eq_zero, e]
         exact hq.prime _ _ (hs.joinVal t.valid) (e ▸ hi.joinVal t.valid)) 0
-  · refine fun s s' g hs hs' hg ↦ ?_
-    let hm := withColumnData ⟨hs⟩ _ s.β fun i ↦ prime_local_data_renaming (hs.1 i) hg
-    simpa [← lift_scale_class_functional_apply Δ, hm, withColumnData, mapFiltrations] using
-      lift_eq hm ⟨hs⟩ (fun t ↦ sub_eq_zero.mpr (hq.move s t.s g hs t.valid hg)) (inducedValuation hs')
-  · refine fun s s' I₁ I₂ x' hs hs' h₁ hx' h₂ hI hI₁ hI₂ ↦ ?_
-    let hm := withColumnData ⟨hs⟩ _ s.β fun i ↦ prime_local_data_add (hs.1 i) hx'
-    simpa [← lift_scale_class_functional_apply Δ, hm, withColumnData, mapFiltrations] using
-      lift_eq hm ⟨hs⟩ (fun t ↦ sub_eq_zero.mpr (hq.context s t.s I₁ I₂ x' hs t.valid h₁ hx' h₂ hI hI₁ hI₂)) (inducedValuation hs')
-  · refine fun s s' c hs hs' ↦ ?_
-    let shifted := withColumnData ⟨hs⟩ s.x (fun i ↦ s.β i + c) hs.1
-    simpa [← lift_scale_class_functional_apply Δ, shifted, withColumnData, withShifts] using
-      lift_eq shifted ⟨hs⟩ (fun t ↦ sub_eq_iff_eq_add'.mpr (hq.raise s t.s c hs t.valid)) (inducedValuation hs')
+  · refine fun s t g hs ht hg ↦ ?_
+    simpa using
+      lift_eq { s := s.mapFiltrations (IndexedPartitionFiltration.move g), valid := ⟨fun i ↦ prime_local_data_renaming (hs.1 i) hg, hs.2⟩ } ⟨hs⟩
+        (fun u ↦ sub_eq_zero.mpr (hq.move s u.s g hs u.valid hg)) (inducedValuation ht)
+  · refine fun s t a b x hs ht ha hx hb hd hi hj ↦ ?_
+    simpa using
+      lift_eq { s := s.mapFiltrations (·.add x), valid := ⟨fun i ↦ prime_local_data_add (hs.1 i) hx, hs.2⟩ } ⟨hs⟩
+        (fun u ↦ sub_eq_zero.mpr (hq.context s u.s a b x hs u.valid ha hx hb hd hi hj)) (inducedValuation ht)
+  · refine fun s t c hs ht ↦ ?_
+    simpa using
+      lift_eq { s := s.withShifts fun i ↦ s.β i + c, valid := hs } ⟨hs⟩
+        (fun u ↦ sub_eq_iff_eq_add'.mpr (hq.raise s u.s c hs u.valid)) (inducedValuation ht)
+  · simpa using
+      hΔ (inducedValuation hs) 0 (q s) fun u ↦ u.unitStep fun ht ↦ by
+        rw [zero_add, add_comm _ (q s)]
+        exact hsub _ _ hs ht
 
 end Shukta.TensorValuations.AdditiveMinorants
 namespace Shukta.ValuationConstructions
@@ -580,43 +503,40 @@ theorem exists_additive_majorant (I : Finset BinaryIndex) (E : Finset ℝ) (J : 
     ∃ Δ : ℕ → FiltrationFunctional BinaryIndex, (∀ ℓ ∈ P, HasPrimeDegreeLaws I E (Δ ℓ) J ℓ ∧ IsDegreeJoinAdditive I E (Δ ℓ) ∧ HasDiagonalDegreeLaw I E (Δ ℓ)) ∧
       HasPrimeGapEntropyBound I E J P Δ := by
   classical
-  have hm : ∀ ℓ : P, IsDegreeMonotoneUnderMatrixChange I E (q ℓ) := fun ℓ => (hq ℓ ℓ.2).1.mono
-  set W : ℝ := ∑ ℓ : P, Real.log ((ℓ : ℕ) : ℝ)
-  have hW : W = ∑ ℓ ∈ P, Real.log ℓ := sum_coe_sort P fun ℓ : ℕ => Real.log ℓ
-  have hw : ∀ ℓ : P, 0 < Real.log ((ℓ : ℕ) : ℝ) := fun ℓ =>
-    Real.log_pos (by exact_mod_cast (hP ℓ ℓ.2).one_lt)
-  obtain ⟨D, hD, hB⟩ := exists_additive_bounds_of_cofinality (B := transportHeightSubmonoid hAdditivityLaw hdiag W) hw
-    (fun ℓ => evalScaleClassFunctional (q ℓ))
-    (fun ℓ a b => a.unitStep fun hs => b.unitStep fun hs' => by
-      simpa only [scale_class_add_eq_join, eval_scale_class_of_admissible (hm ℓ)] using (hq ℓ ℓ.2).2.1 _ _ hs hs')
-    (fun ℓ a => a.unitStep fun hs => by
-      simpa only [scale_class_add_eq_join, eval_scale_class_of_admissible (hm ℓ)] using (hq ℓ ℓ.2).2.2 _ hs)
-    (fun a => a.unitStep fun hs => by
-      obtain ⟨x, β, hx, hrel⟩ := real_ultralimit_compatible_bound hs
-      refine ⟨AdditiveMinorants.inducedValuation (diag_input_valid hx β), ∑ j, β j,
-        ⟨⟨diag_input_valid hx β⟩, rfl, transport_height_diagonal hdiag hx β⟩, fun ℓ => ?_, fun ℓ => hrel _ (hm ℓ)⟩
-      rw [eval_scale_class_of_admissible (hm ℓ)]
-      exact ((hq ℓ ℓ.2).1.le _ (diag_input_valid hx β)).trans_eq (hdiag x β hx))
+  have hw (ℓ : P) := Real.log_pos (by exact_mod_cast (hP ℓ ℓ.2).one_lt : 1 < ((ℓ : ℕ) : ℝ))
+  obtain ⟨D, hD, hB⟩ := exists_additive_bounds_of_cofinality
+    (B := transportHeightSubmonoid hAdditivityLaw hdiag (∑ ℓ : P, Real.log (ℓ : ℕ))) hw
+    (fun ℓ => evalScaleClassFunctional (hq ℓ ℓ.2).1.mono)
+    (fun ℓ a b => a.unitStep fun hs => b.unitStep fun ht => (hq ℓ ℓ.2).2.1 _ _ hs ht)
+    (fun ℓ a => a.unitStep fun hs => (hq ℓ ℓ.2).2.2 _ hs)
+    (fun a => a.unitStep fun {ρ κ} _ _ _ {s} hs => by
+      choose g hg using hs.2
+      have hx j := hs.1 (g j)
+      have hd := FiltrationMatrixInput.diag_input_valid hx (s.β ∘ g)
+      refine ⟨AdditiveMinorants.inducedValuation hd, _, ⟨⟨hd⟩, rfl, transport_height_diagonal hdiag hx _⟩,
+        fun ℓ => ((hq ℓ ℓ.2).1.le _ hd).trans_eq (hdiag _ _ hx), fun ℓ u => u.unitStep fun ht => ?_⟩
+      rw [add_zero]
+      exact ChainFromFiltration.le (e := .sumCongr (.refl _) (.refl _)) (hq ℓ ℓ.2).1.mono ⟨hd.joinVal ht⟩ ⟨hs.joinVal ht⟩
+        (ChainFromFiltration.joinVal (e := id) (g := g)
+          ⟨fun j i => Matrix.one_apply.trans (hg i j).symm, fun _ => rfl, fun _ => rfl⟩ (by constructor <;> aesop)))
     (fun x hx => by
       obtain ⟨a, ha, h⟩ := hx
       rw [ha]
-      exact (prime_bounds_iff_transport_height_le.1 hLineNormSqIneq a.s a.valid x.2 (hW ▸ h)).trans_eq ((sum_coe_sort P _).symm.trans
-        (sum_congr rfl fun ℓ _ => by rw [eval_scale_class_of_admissible (hm ℓ)])))
-  let D' : ℕ → IsScaleClass I E →+ ℝ := fun ℓ => if h : ℓ ∈ P then D ⟨ℓ, h⟩ else 0
-  have hD' : ∀ ℓ (h : ℓ ∈ P), D' ℓ = D ⟨ℓ, h⟩ := fun ℓ h => dite_eq_left h
-  have hΔ : ∀ ℓ ∈ P, ∀ a b c, HasUniformTranslateBound (evalScaleClassFunctional (q ℓ)) a b c → D' ℓ a ≤ D' ℓ b + c := fun ℓ h =>
-    hD' ℓ h ▸ hD ⟨ℓ, h⟩
-  have hS : HasPrimeGapEntropyBound I E J P fun ℓ => liftScaleClassFunctional (D' ℓ) := prime_bounds_iff_transport_height_le.2 fun s hs r hr =>
-    (hB (AdditiveMinorants.inducedValuation hs, r) ⟨⟨hs⟩, rfl, hW ▸ hr⟩).trans_eq ((sum_congr rfl fun ℓ _ => by
-      rw [lift_scale_class_functional_apply _ hs, hD' ℓ ℓ.2]).trans (sum_coe_sort P fun ℓ => Real.log ℓ * liftScaleClassFunctional (D' ℓ) s))
-  refine ⟨_, fun ℓ h => ⟨prime_defect_bounds_of_additive_lift (hΔ ℓ h) (hq ℓ h).1 (hq ℓ h).2.1, lift_scale_class_functional_additive _,
-    fun x β hx => ?_⟩, hS⟩
-  have hd := diag_input_valid hx β
-  refine eq_of_weighted_sum_le_of_forall_le hw (t := fun ℓ : P => liftScaleClassFunctional (D' ℓ) (FiltrationMatrixInput.diagonalEmbedding x β)) (fun ℓ => ?_) ?_ ⟨ℓ, h⟩
-  · exact ((lift_scale_class_le_functional (hΔ ℓ ℓ.2) (hm ℓ) (hq ℓ ℓ.2).2.1 hd).trans
-      ((hq ℓ ℓ.2).1.le _ hd)).trans_eq (hdiag x β hx)
-  · exact (prime_bounds_iff_transport_height_le.1 hS _ hd (W * ∑ j, β j) (hW ▸ transport_height_diagonal hdiag hx β)).trans_eq
-      (sum_coe_sort P _).symm
+      exact prime_bounds_iff_transport_height_le.1 hLineNormSqIneq _ a.valid _ h)
+  let Δ : ℕ → FiltrationFunctional BinaryIndex := fun ℓ => if h : ℓ ∈ P then liftScaleClassFunctional (D ⟨ℓ, h⟩) else fun _ => 0
+  have hS : HasPrimeGapEntropyBound I E J P Δ := prime_bounds_iff_transport_height_le.2 fun s hs r hr =>
+    (hB (AdditiveMinorants.inducedValuation hs, r) ⟨⟨hs⟩, rfl, hr⟩).trans_eq (sum_congr rfl fun ℓ _ => by
+      simp [Δ, ℓ.2, lift_scale_class_functional_apply _ hs])
+  have hp (ℓ : ℕ) (h : ℓ ∈ P) : HasPrimeDegreeLaws I E (Δ ℓ) J ℓ := by
+    simp only [Δ, dif_pos h]
+    exact prime_defect_bounds_of_additive_lift (hD ⟨ℓ, h⟩) (hq ℓ h).1 (hq ℓ h).2.1
+  refine ⟨Δ, fun ℓ h => ⟨hp ℓ h, fun s s' hs ht => ?_, fun x β hx => ?_⟩, hS⟩
+  · simpa only [Δ, dif_pos h, scale_class_add_eq_join, ← lift_scale_class_functional_apply (D ⟨ℓ, h⟩)] using
+      (D ⟨ℓ, h⟩).map_add (AdditiveMinorants.inducedValuation hs) (AdditiveMinorants.inducedValuation ht)
+  have hd := FiltrationMatrixInput.diag_input_valid hx β
+  exact eq_of_weighted_sum_le_of_forall_le hw (t := fun ℓ : P => Δ ℓ _)
+    (fun ℓ => ((hp ℓ ℓ.2).le _ hd).trans_eq (hdiag x β hx))
+    (prime_bounds_iff_transport_height_le.1 hS _ hd _ (transport_height_diagonal hdiag hx β)) ⟨ℓ, h⟩
 
 namespace DegreeUltralimits
 open AdditiveMinorants
@@ -635,19 +555,15 @@ variable (ex : IsExhaustiveDiscretization U I E)
 include ex
 
 theorem discretized_realization_degree_bound {x : IndexedPartitionFiltration BinaryIndex} (hx : x.ShiftedLatticeFiltration) : ∀ᶠ a in U, PrimeLocalData (I a) (E a) x := by
-  obtain ⟨I₀, hI⟩ := hx.1
-  obtain ⟨E₀, hE⟩ := exists_breakpoints_of_finite_support hx.1
-  filter_upwards [ex.names I₀, ex.levels E₀ hE.1] with a h₁ h₂
-  exact ⟨hx, HasSpliceSupportBounds.isSupportedFiltration_mono hI h₁, hE.mono h₂ (ex.pos a)⟩
+  obtain ⟨i, hI⟩ := hx.1
+  obtain ⟨e, hE⟩ := exists_breakpoints_of_finite_support hx.1
+  filter_upwards [ex.names i, ex.levels e hE.1] with a hi he
+  exact ⟨hx, HasSpliceSupportBounds.isSupportedFiltration_mono hI hi, hE.mono he (ex.pos a)⟩
 
 theorem valid [DecidableEq ρ] [Finite κ] {s : FiltrationMatrixInput BinaryIndex ρ κ} (hs : s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration) :
     ∀ᶠ a in U, s.IsAdmissibleInput (PrimeLocalData (I a) (E a)) := by
   filter_upwards [eventually_all.2 fun i => ex.discretized_realization_degree_bound (hs.1 i)] with a ha using ⟨ha, hs.2⟩
 
-theorem rename {g : Equiv.Perm (ConfigSpace BinaryIndex)} (hg : IsFiniteRenaming g) :
-    ∀ᶠ a in U, Renaming g (I a) := by
-  obtain ⟨I₀, hI⟩ := hg
-  filter_upwards [ex.names I₀] with a ha using HasSpliceSupportBounds.renaming_mono_finset hI ha
 
 end IsExhaustiveDiscretization
 
@@ -662,19 +578,10 @@ variable {I : Finset BinaryIndex} {E : Finset ℝ} {f : FiltrationFunctional Bin
   (hs : s.IsAdmissibleInput (PrimeLocalData I E))
 include h hs
 
-theorem comparison_bound_of_compatibility {c : ρ → κ} (hc : ∀ j j', s.v j' (c j) = if j' = j then 1 else 0) :
-    ∑ j, s.β (c j) ≤ f s := by
-  have hd : ∀ j, PrimeLocalData I E (s.x (c j)) := fun j => hs.1 (c j)
-  rw [← h.2.2 (fun j => s.x (c j)) (fun j => s.β (c j)) hd]
-  refine ChainFromFiltration.le h.1.mono (diag_input_valid hd _) hs (e := Equiv.refl ρ) ⟨fun j i => ?_, fun _ => rfl,
-    fun _ => rfl⟩
-  simp [FiltrationMatrixInput.diagonalEmbedding, Matrix.one_apply, hc]
-
-theorem box_cancel_opposite_translation {t : FiltrationMatrixInput BinaryIndex ρ' κ'} (ht : t.IsAdmissibleInput (PrimeLocalData I E)) {c : ℝ}
-    (e : f (t.joinVal s) = f (s.joinVal s) + c) : f t = f s + c := by
-  have h₁ := h.2.1 t s ht hs
-  have h₂ := h.2.1 s s hs hs
-  linarith
+theorem box_cancel_opposite_translation {t : FiltrationMatrixInput BinaryIndex ρ κ}
+    (ht : t.IsAdmissibleInput (PrimeLocalData I E))
+    (e : f (t.joinVal s) = f (s.joinVal s)) : f t = f s := by
+  simpa [h.2.1 _ _ ht hs, h.2.1 _ _ hs hs] using e
 
 end EquivariantRankArrow
 
@@ -691,91 +598,51 @@ theorem tendsto_ultralimit_filtration_value {s : FiltrationMatrixInput BinaryInd
   choose c hc using hs.2
   refine tendsto_real_ultralimit_of_bounded U (C := max |∑ j, s.β (c j)| |J s|) ?_
   filter_upwards [h, ex.valid hs] with a ha hsa
-  exact abs_le_max_abs_abs (ha.comparison_bound_of_compatibility hsa hc) (ha.1.le s hsa)
-
-omit [Fintype ρ'] [DecidableEq ρ'] [Fintype κ'] in
-theorem ultralimit_functional_eq_add {s : FiltrationMatrixInput BinaryIndex ρ κ} {t : FiltrationMatrixInput BinaryIndex ρ' κ'}
-    (hs : s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration)
-    {c : ℝ} (e : ∀ᶠ a in U, f a t = f a s + c) : ultralimitFiltrationFunctional U f t = ultralimitFiltrationFunctional U f s + c :=
-  real_ultralimit_eq_of_tendsto (((tendsto_ultralimit_filtration_value h ex hs).add_const c).congr' (e.mono fun _ => Eq.symm))
-
-theorem ultralimit_functional_le_of_eventually {s : FiltrationMatrixInput BinaryIndex ρ κ} {t : FiltrationMatrixInput BinaryIndex ρ' κ'}
-    (hs : s.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration)
-    (ht : t.IsAdmissibleInput IndexedPartitionFiltration.ShiftedLatticeFiltration)
-    (e : ∀ᶠ a in U, f a s ≤ f a t) : ultralimitFiltrationFunctional U f s ≤ ultralimitFiltrationFunctional U f t :=
-  le_of_tendsto_of_tendsto (tendsto_ultralimit_filtration_value h ex hs) (tendsto_ultralimit_filtration_value h ex ht) e
+  refine abs_le_max_abs_abs ?_ (ha.1.le s hsa)
+  have hx j := hsa.1 (c j)
+  rw [← ha.2.2 _ _ hx]
+  exact ChainFromFiltration.le ha.1.mono ⟨FiltrationMatrixInput.diag_input_valid hx _⟩ ⟨hsa⟩
+    (e := .refl _) (g := c) ⟨fun j i => Matrix.one_apply.trans (hc i j).symm, fun _ => rfl, fun _ => rfl⟩
 
 /-- An exhaustive discretization transfers the finite equivariant rank arrow estimates to the ultralimit functional. -/
 theorem uniform_degree_estimates_of_ultralimit : UniformDegreeEstimates IndexedPartitionFiltration.ShiftedLatticeFiltration (ultralimitFiltrationFunctional U f) where
   add s s' hs hs' := by
     refine real_ultralimit_eq_of_tendsto (((tendsto_ultralimit_filtration_value h ex hs).add (tendsto_ultralimit_filtration_value h ex hs')).congr' ?_)
-    filter_upwards [h, ex.valid hs, ex.valid hs'] with a ha h₁ h₂ using (ha.2.1 s s' h₁ h₂).symm
+    filter_upwards [h, ex.valid hs, ex.valid hs'] with a ha h1 h2 using (ha.2.1 s s' h1 h2).symm
   diag x β hx := by
     refine real_ultralimit_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
     filter_upwards [h, eventually_all.2 fun j => ex.discretized_realization_degree_bound (hx j)] with a ha hl
     exact (ha.2.2 x β hl).symm
   mono s s' p p' q hs hs' hp hp' statusFlagWeight hq := by
-    refine ultralimit_functional_le_of_eventually h ex hs' hs ?_
-    filter_upwards [h, ex.valid hs, ex.valid hs'] with a ha h₁ h₂
-    exact ha.1.mono s s' p p' q h₁ h₂ hp hp' statusFlagWeight hq
+    refine le_of_tendsto_of_tendsto (tendsto_ultralimit_filtration_value h ex hs') (tendsto_ultralimit_filtration_value h ex hs) ?_
+    filter_upwards [h, ex.valid hs, ex.valid hs'] with a ha h1 h2
+    exact ha.1.mono s s' p p' q h1 h2 hp hp' statusFlagWeight hq
   upperTriangularBound s u s' hs hs' hb := by
-    refine ultralimit_functional_le_of_eventually h ex (joinVal_input_valid hs hs') hb ?_
-    filter_upwards [h, ex.valid hs, ex.valid hs', ex.valid hb] with a ha h₁ h₂ h₃
-    exact ha.1.upperTriangularBound s u s' h₁ h₂ h₃
+    refine le_of_tendsto_of_tendsto (tendsto_ultralimit_filtration_value h ex (hs.joinVal hs')) (tendsto_ultralimit_filtration_value h ex hb) ?_
+    filter_upwards [h, ex.valid hs, ex.valid hs', ex.valid hb] with a ha h1 h2 h3
+    exact ha.1.upperTriangularBound s u s' h1 h2 h3
   move s g hs hg := by
-    refine (ultralimit_functional_eq_add h ex hs (c := 0) ?_).trans (add_zero _)
-    filter_upwards [h, ex.valid hs, ex.rename hg] with a ha h₁ hr
-    refine ha.box_cancel_opposite_translation h₁ (t := s.mapFiltrations (IndexedPartitionFiltration.move g)) ⟨fun i => prime_local_data_renaming (h₁.1 i) hr, h₁.2⟩ ?_
-    rw [add_zero]
-    exact ha.1.move s s g h₁ h₁ hr
-  context s I₁ I₂ x' hs hI hx' hSuppExtra hd := by
-    refine (ultralimit_functional_eq_add h ex hs (c := 0) ?_).trans (add_zero _)
-    filter_upwards [h, ex.valid hs, ex.discretized_realization_degree_bound hx', ex.names I₁, ex.names I₂] with a ha h₁ hl e₁ e₂
-    refine ha.box_cancel_opposite_translation h₁ (t := s.mapFiltrations fun x => x.add x')
-      ⟨fun i => prime_local_data_add (h₁.1 i) hl, h₁.2⟩ ?_
-    rw [add_zero]
-    exact ha.1.context s s I₁ I₂ x' h₁ h₁ hI hl hSuppExtra hd e₁ e₂
+    refine real_ultralimit_congr_eventuallyEq ?_
+    obtain ⟨i, hi⟩ := hg
+    filter_upwards [h, ex.valid hs, ex.names i] with a ha hv he
+    have hr := HasSpliceSupportBounds.renaming_mono_finset hi he
+    exact ha.box_cancel_opposite_translation hv ⟨fun i => prime_local_data_renaming (hv.1 i) hr, hv.2⟩
+      (ha.1.move s s g hv hv hr)
+  context s I1 I2 x' hs hI hx' hSuppExtra hd := by
+    refine real_ultralimit_congr_eventuallyEq ?_
+    filter_upwards [h, ex.valid hs, ex.discretized_realization_degree_bound hx', ex.names I1, ex.names I2] with a ha hv hl e1 e2
+    exact ha.box_cancel_opposite_translation hv ⟨fun i => prime_local_data_add (hv.1 i) hl, hv.2⟩
+      (ha.1.context s s I1 I2 x' hv hv hI hl hSuppExtra hd e1 e2)
   raise s c hs := by
-    refine ultralimit_functional_eq_add h ex hs ?_
-    filter_upwards [h, ex.valid hs] with a ha h₁
-    exact ha.box_cancel_opposite_translation h₁ (t := s.withShifts fun i => s.β i + c) h₁ (ha.1.raise s s c h₁ h₁)
-
-omit h in
-/-- Eventual prime coverage and finite prime bounds yield global prime defect bounds for the pointwise ultralimits. -/
-theorem prime_defect_bounds_of_ultralimit {P : ι → Finset ℕ}
-    (natPrimeFactorSet : ∀ ℓ : ℕ, ℓ.Prime → ∀ᶠ a in U, ℓ ∈ P a)
-    {Δ : ι → ℕ → FiltrationFunctional BinaryIndex} (identityRankArrow : ∀ a, ∀ ℓ ∈ P a, EquivariantRankArrow (I a) (E a) (Δ a ℓ) J ℓ)
-    (star : ∀ a, HasPrimeGapEntropyBound (I a) (E a) J (P a) (Δ a)) :
-    HasPrimeDefectBounds IndexedPartitionFiltration.ShiftedLatticeFiltration J fun ℓ => ultralimitFiltrationFunctional U fun a => Δ a ℓ := by
-  have hst (ℓ : ℕ) (hℓ : ℓ.Prime) : ∀ᶠ a in U, EquivariantRankArrow (I a) (E a) (Δ a ℓ) J ℓ :=
-    (natPrimeFactorSet ℓ hℓ).mono fun a ha => identityRankArrow a ℓ ha
-  refine ⟨fun ℓ hℓ => uniform_degree_estimates_of_ultralimit (hst ℓ hℓ) ex, fun ℓ hℓ => ?_, fun ℓ hℓ => ?_, ?_⟩
-  · intro _ _ _ _ _ _ s i hs hs'
-    refine (ultralimit_functional_eq_add (hst ℓ hℓ) ex hs (c := 0) ?_).trans (add_zero _)
-    filter_upwards [hst ℓ hℓ, ex.valid hs, ex.valid hs'] with a ha h₁ h₂
-    rw [add_zero]
-    exact ha.1.prime s i h₁ h₂
-  · intro _ _ _ _ _ s hs
-    refine le_of_tendsto (tendsto_ultralimit_filtration_value (hst ℓ hℓ) ex hs) ?_
-    filter_upwards [hst ℓ hℓ, ex.valid hs] with a ha h₁ using ha.1.le s h₁
-  · intro _ _ _ _ _ s hs P₀ hP₀ ε hε
-    beta_reduce
-    have T := tendsto_finsetSum P₀ fun ℓ hℓ =>
-      ((tendsto_ultralimit_filtration_value (hst ℓ (hP₀ ℓ hℓ)) ex hs).const_sub (J s)).const_mul (Real.log ℓ)
-    obtain ⟨a, hlt, hsub, h₁⟩ := ((T.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).and
-      (((eventually_all_finset P₀).2 fun ℓ hℓ => natPrimeFactorSet ℓ (hP₀ ℓ hℓ)).and (ex.valid hs))).exists
-    obtain ⟨sh, w, hSubgradBound, hw, hle⟩ := star a s h₁ (ε / 2) (half_pos hε)
-    refine ⟨sh, w, hSubgradBound, hw, ?_⟩
-    have := sum_le_sum_of_subset_of_nonneg hsub fun ℓ hℓ _ =>
-      mul_nonneg (Real.log_natCast_nonneg ℓ) (sub_nonneg.2 ((identityRankArrow a ℓ hℓ).1.le s h₁))
-    linarith
+    refine real_ultralimit_eq_of_tendsto (((tendsto_ultralimit_filtration_value h ex hs).add_const _).congr' ?_)
+    filter_upwards [h, ex.valid hs] with a ha hv
+    linarith [ha.1.raise s s c hv hv, ha.2.1 (s.withShifts fun i => s.β i + c) s hv hv, ha.2.1 s s hv hv]
 
 end DegreeUltralimits
 
 theorem GaussianFiltrationModel.integralDegree_joinVal_eq_add {F : Flat} (Z : GaussianFiltrationModel F) (I : Finset BinaryIndex) (E : Finset ℝ) :
-    IsDegreeJoinAdditive I E (integralDegreeFunctional Z.F) := by
-  intro _ _ _ _ _ _ _ _ _ _
-  exact Shukta.integralDegree_joinVal_eq_add Z.mass _ Z.F
+    IsDegreeJoinAdditive I E (integralDegreeFunctional Z.F) :=
+  fun s t => Shukta.integralDegree_joinVal_eq_add Z.mass _ Z.F s t
 
 theorem GaussianFiltrationModel.integral_degree_diagonal {F : Flat} (Z : GaussianFiltrationModel F) (I : Finset BinaryIndex) (E : Finset ℝ) :
     HasDiagonalDegreeLaw I E (integralDegreeFunctional Z.F) := by
@@ -791,17 +658,37 @@ theorem exists_prime_defect_bounds_of_finite (J : FiltrationFunctional BinaryInd
       ∃ Δ : ℕ → FiltrationFunctional BinaryIndex,
       (∀ ℓ ∈ P, HasPrimeDegreeLaws I E (Δ ℓ) J ℓ ∧ IsDegreeJoinAdditive I E (Δ ℓ) ∧ HasDiagonalDegreeLaw I E (Δ ℓ)) ∧ HasPrimeGapEntropyBound I E J P Δ) :
     ∃ Δ, HasPrimeDefectBounds IndexedPartitionFiltration.ShiftedLatticeFiltration J Δ := by
-  obtain ⟨U, hU⟩ : ∃ U : Ultrafilter (Finset BinaryIndex × Finset ℝ × Finset ℕ),
-      ∀ a₀, ∀ᶠ a in U.toFilter, a₀ ≤ a :=
-    ⟨.of atTop, fun a₀ => Ultrafilter.of_le atTop (eventually_ge_atTop a₀)⟩
-  choose Δ hΔ using fun a : Finset BinaryIndex × Finset ℝ × Finset ℕ =>
+  let A := Finset BinaryIndex × Finset ℝ × Finset ℕ
+  let U := Ultrafilter.of (atTop : Filter A)
+  have hU (a : A) : ∀ᶠ b in U.toFilter, a ≤ b := Ultrafilter.of_le atTop (eventually_ge_atTop a)
+  choose Δ hΔ using fun a : A =>
     h a.1 (a.2.1.filter (0 < ·)) (a.2.2.filter Nat.Prime) fun _ hℓ => (mem_filter.1 hℓ).2
-  exact ⟨_, DegreeUltralimits.prime_defect_bounds_of_ultralimit (U := U) (I := fun a => a.1)
-    ⟨fun I₀ => (hU (I₀, ∅, ∅)).mono fun a ha => ha.1,
-      fun E₀ hE => (hU (∅, E₀, ∅)).mono fun a ha e he => mem_filter.2 ⟨ha.2.1 he, hE e he⟩,
+  have ex : DegreeUltralimits.IsExhaustiveDiscretization U Prod.fst (fun a => a.2.1.filter (0 < ·)) :=
+    ⟨fun i => (hU (i, ∅, ∅)).mono fun a ha => ha.1,
+      fun e0 hE => (hU (∅, e0, ∅)).mono fun a ha e he => mem_filter.2 ⟨ha.2.1 he, hE e he⟩,
       fun a e he => (mem_filter.1 he).2⟩
-    (fun ℓ hℓ => (hU (∅, ∅, {ℓ})).mono fun a ha => mem_filter.2 ⟨ha.2.2 (mem_singleton_self ℓ), hℓ⟩)
-    (fun a => (hΔ a).1) fun a => (hΔ a).2⟩
+  have cov (ℓ : ℕ) (hl : ℓ.Prime) := (hU (∅, ∅, {ℓ})).mono fun a ha =>
+    show ℓ ∈ a.2.2.filter Nat.Prime from mem_filter.2 ⟨ha.2.2 (mem_singleton_self ℓ), hl⟩
+  have hst ℓ hl := (cov ℓ hl).mono fun a ha => (hΔ a).1 ℓ ha
+  refine ⟨fun ℓ => DegreeUltralimits.ultralimitFiltrationFunctional U fun a => Δ a ℓ,
+    fun ℓ hl => DegreeUltralimits.uniform_degree_estimates_of_ultralimit (hst ℓ hl) ex,
+    fun ℓ hℓ => ?_, fun ℓ hℓ => ?_, ?_⟩
+  · refine fun s i hs hs' => ?_
+    refine real_ultralimit_congr_eventuallyEq ?_
+    filter_upwards [hst ℓ hℓ, ex.valid hs, ex.valid hs'] with a ha h1 h2 using ha.1.prime s i h1 h2
+  · refine fun s hs => ?_
+    refine le_of_tendsto (DegreeUltralimits.tendsto_ultralimit_filtration_value (hst ℓ hℓ) ex hs) ?_
+    filter_upwards [hst ℓ hℓ, ex.valid hs] with a ha hv using ha.1.le s hv
+  · refine fun s hs p hp ε hε => ?_
+    have T := tendsto_finsetSum p fun ℓ hℓ =>
+      ((DegreeUltralimits.tendsto_ultralimit_filtration_value (hst ℓ (hp ℓ hℓ)) ex hs).const_sub (J s)).const_mul (Real.log ℓ)
+    obtain ⟨a, hlt, hsub, hv⟩ := ((T.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).and
+      (((eventually_all_finset p).2 fun ℓ hℓ => cov ℓ (hp ℓ hℓ)).and (ex.valid hs))).exists
+    obtain ⟨sh, w, hSubgradBound, hw, hle⟩ := (hΔ a).2 s hv (ε / 2) (half_pos hε)
+    refine ⟨sh, w, hSubgradBound, hw, ?_⟩
+    have := sum_le_sum_of_subset_of_nonneg hsub fun ℓ hℓ _ =>
+      mul_nonneg (Real.log_natCast_nonneg ℓ) (sub_nonneg.2 (((hΔ a).1 ℓ hℓ).1.le s hv))
+    linarith
 
 open scoped NNReal ENNReal
 open Flat (halfSupportIntegral)

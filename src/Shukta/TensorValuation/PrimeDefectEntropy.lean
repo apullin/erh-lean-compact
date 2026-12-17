@@ -87,17 +87,6 @@ private theorem asymptotic_padic_value_mono_deg {A : ∀ v, X v → Y v → Poly
   rw [asymptotic_padic_value_pow hℓ hG hRequiredSideCondition h0 hn] at this
   simp_all
 
-theorem exists_integral_padic_approx (hT : Integral T) (h0 : T ≠ 0) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ η : ℝ,
-    ∃ (b : ℕ) (U : (∀ v, Fin n → Y v) → ℚ), Integral U ∧
-      (∀ x, ∃ k : ℤ, approx_tensor_pow n T x - U x = ℓ ^ b * k) ∧
-      n * (F.val (placeTensor T y) - valuationClosure F ℓ G T y - ε) - η ≤ b ∧
-      (U ≠ 0 → F.val (placeTensor U y) ≤ n * F.val (placeTensor T y) - η) := by
-  haveI := Fact.mk hℓ
-  filter_upwards [eventually_power_padic_cost_of_lt hRequiredSideCondition h0 (lt_add_of_pos_right (valuationClosure F ℓ G T y) hε)] with n hd η
-  exact (hd.exists_integral_padic_approx hG hRequiredSideCondition (hT.approx_tensor_pow n) _).imp fun b ⟨U, hU, hc, hb, statusFlagWeight⟩ =>
-    ⟨U, hU, hc, hb, fun h => (statusFlagWeight h).trans_eq (by ring)⟩
-
 private theorem asymptotic_padic_value_mul_test_le (hS : S ≠ 0) (hT : T ≠ 0) (hU : IsEqualityProductTensor U) :
     valuationClosure F ℓ G (tensorProductLocalFactorization S (tensorProductLocalFactorization T U)) y ≤ valuationClosure F ℓ G (tensorProductLocalFactorization S T) y + F.val (placeTensor U y) := by
   linarith [generated_subspace_closure_mono hℓ hG hRequiredSideCondition (tensor_mul_assoc_equiv S T U).2 (tensor_mul_ne_zero hS (tensor_mul_ne_zero hT hU.target_ne_zero)),
@@ -253,9 +242,6 @@ section TensorEquivalenceLaws
 variable {Z : V → Type} [∀ v, Fintype (Z v)]
   {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ}
 
-theorem tensor_equiv_trans {U : (∀ v, Z v) → ℚ} (h : IntegrallyEquivalent S T) (h' : IntegrallyEquivalent T U) : IntegrallyEquivalent S U :=
-  ⟨h.1.trans h'.1, h'.2.trans h.2⟩
-
 theorem replication_slope_of_alphabet_equiv (e : ∀ v, X v ≃ Y v) (h : ∀ x, S x = T fun v => e v (x v)) {G : Flat}
     {y : V → EuclideanPlane} {c : ℝ}
     (hT : HasTensorReplicationSlope G T y c) : HasTensorReplicationSlope G S y c :=
@@ -277,15 +263,7 @@ variable {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {y : V → Euclid
 
 theorem HasBoundedTensorPresentation.congr (hS : HasBoundedTensorPresentation S y ord h j 𝒢) (e : IntegrallyEquivalent S T) : HasBoundedTensorPresentation T y ord h j 𝒢 := by
   obtain ⟨primaryAlphabet, Wo, _, _, O, hO, ht⟩ := hS
-  exact ⟨primaryAlphabet, Wo, _, _, O, tensor_equiv_trans hO e, ht⟩
-
-private theorem aux_log_size_prod_alphabets {Wo secondAuxAlphabet : V → Type} [∀ v, Fintype (Wo v)] [∀ v, Fintype (secondAuxAlphabet v)]
-    (w : ∀ v, Wo v) (w' : ∀ v, secondAuxAlphabet v) :
-    auxAlphabetLogSize (fun v => Wo v × secondAuxAlphabet v) = auxAlphabetLogSize Wo + auxAlphabetLogSize secondAuxAlphabet := by
-  simp [auxAlphabetLogSize, Nat.cast_mul, ← sum_add_distrib]
-  exact sum_congr rfl fun v _ =>
-    Real.log_mul (Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨w v⟩).ne')
-    (Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨w' v⟩).ne')
+  exact ⟨primaryAlphabet, Wo, _, _, O, ⟨hO.1.trans e.1, e.2.trans hO.2⟩, ht⟩
 
 theorem HasBoundedTensorPresentation.tensorProductLocalFactorization (hS : HasBoundedTensorPresentation S y ord h j 𝒢) (hT : HasBoundedTensorPresentation T y ord h' j' 𝒢) (hS0 : S ≠ 0)
     (hTargetNonzero : T ≠ 0) :
@@ -297,13 +275,18 @@ theorem HasBoundedTensorPresentation.tensorProductLocalFactorization (hS : HasBo
   obtain ⟨x, -⟩ := Function.ne_iff.1 h0
   obtain ⟨x', -⟩ := Function.ne_iff.1 hReindexedWeightCondition
   let e v := Equiv.prodProdProdComm (primaryAlphabet v) (secondPrimaryAlphabet v) (Wo v) (secondAuxAlphabet v)
+  have he := IntegrallyEquivalent.of_coordinate_equivs (S := pairedTensorProduct O O')
+    (T := Shukta.tensorProductLocalFactorization O O') e fun _ => rfl
   refine ⟨fun v => primaryAlphabet v × secondPrimaryAlphabet v, fun v => Wo v × secondAuxAlphabet v, inferInstance, inferInstance, pairedTensorProduct O O',
-    tensor_equiv_trans (IntegrallyEquivalent.of_coordinate_equivs e fun _ => rfl)
-      ⟨hO.1.tensorProductLocalFactorization hSecondSupportAvoidance.1, hO.2.tensorProductLocalFactorization hSecondSupportAvoidance.2⟩,
+    ⟨he.1.trans (hO.1.tensorProductLocalFactorization hSecondSupportAvoidance.1),
+     (hO.2.tensorProductLocalFactorization hSecondSupportAvoidance.2).trans he.2⟩,
     hc.pairedTensorProduct hc', fun G hG => ?_⟩
   convert replication_slope_of_alphabet_equiv (S := pairedTensorProduct O O') e (fun _ => rfl) ((ht G hG).tensorProductLocalFactorization h0 hReindexedWeightCondition (ht' G hG)) using 1
-  rw [aux_log_size_prod_alphabets (fun v => (x v).2) fun v => (x' v).2]
-  ring
+  suffices auxAlphabetLogSize (fun v => Wo v × secondAuxAlphabet v) = auxAlphabetLogSize Wo + auxAlphabetLogSize secondAuxAlphabet by rw [this]; ring
+  simp [auxAlphabetLogSize, ← sum_add_distrib]
+  exact sum_congr rfl fun v _ => Real.log_mul
+    (Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨(x v).2⟩).ne')
+    (Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨(x' v).2⟩).ne')
 
 def coordinateCutSide (p : Prop) [Decidable p] (M : Type) : (¬p → M) × (p → M) ≃ M where
   toFun x := if h : p then x.2 h else x.1 h
@@ -314,9 +297,6 @@ def coordinateCutSide (p : Prop) [Decidable p] (M : Type) : (¬p → M) × (p �
 
 /-- A function type from a proposition to a finite type is finite. -/
 instance fintypePropArrow (p : Prop) (M : Type) [Fintype M] : Fintype (p → M) := Fintype.ofFinite _
-
-theorem subsingleton_arrow_of_false {p : Prop} (h : ¬p) (M : Type) : Subsingleton (p → M) :=
-  ⟨fun _ _ => funext fun hp => (h hp).elim⟩
 
 theorem aux_log_size_prop_arrow_eq_sum (out : V → Prop) [DecidablePred out] :
     auxAlphabetLogSize (fun v => out v → X v) = ∑ v with out v, log (Fintype.card (X v)) := by
@@ -349,13 +329,10 @@ theorem bounded_presentation_equality_tensor {M : Type} [Fintype M] [DecidableEq
     · simp [statusFlagWeight, Function.update_of_ne (Ne.symm (not_or.1 statusFlagWeight).1), coordinateCutSide, sum_boole, Nat.cast_le_one]
       exact card_le_one.2 fun a ha b hb =>
         funext fun _ => (mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm
-  · dsimp only
-    rw [Real.exp_zero, one_mul]
-    unfold equalityTensor
-    split_ifs with hPointwiseSquaredBound
+  · simp only [Real.exp_zero, one_mul, equalityTensor]
+    split
     · rw [Rat.cast_one, abs_one]
-      exact (prod_eq_one fun v _ => by
-        aesop).ge
+      exact (prod_eq_one fun v _ => by aesop).ge
     · rw [Rat.cast_zero, abs_zero]
       positivity
   convert replication_slope_of_alphabet_equiv (fun v => coordinateCutSide (v = s ∨ v ∉ U) M) (fun _ => rfl)
@@ -364,57 +341,24 @@ theorem bounded_presentation_equality_tensor {M : Type} [Fintype M] [DecidableEq
     Nat.cast_one]
 
 
-private theorem bounded_presentation_prod_zero_bounds [Nonempty V] (hCoordinateOrder : Function.Injective ord) {m : ℕ}
-    {X : Fin m → V → Type}
-    [∀ i v, Fintype (X i v)] {T : ∀ i, (∀ v, X i v) → ℚ} (h0 : ∀ i, T i ≠ 0)
-    (hT : ∀ i, HasBoundedTensorPresentation (T i) y ord 0 0 𝒢) : HasBoundedTensorPresentation (tensorFamilyProd T) y ord 0 0 𝒢 := by
+theorem bounded_presentation_test_factors [Nonempty V] (hCoordinateOrder : Function.Injective ord) (z : EqualityTensorFactors V) :
+    HasBoundedTensorPresentation z.toRationalTensor y ord 0 0 𝒢 := by
+  obtain ⟨m, S, n⟩ := z
   induction m with
   | zero =>
-    refine HasBoundedTensorPresentation.congr (bounded_presentation_equality_tensor (M := Unit) hCoordinateOrder ∅)
-      (IntegrallyEquivalent.of_coordinate_equivs (fun v => Equiv.ofUnique _ _) fun _ => ?_)
-    rfl
+    exact HasBoundedTensorPresentation.congr (bounded_presentation_equality_tensor (M := Unit) hCoordinateOrder ∅)
+      (IntegrallyEquivalent.of_coordinate_equivs (fun _ => Equiv.ofUnique _ _) fun _ => rfl)
   | succ m ih =>
-    have := (hT 0).tensorProductLocalFactorization (ih (fun i => h0 i.succ) fun i => hT i.succ) (h0 0)
-      (tensor_family_prod_ne_zero fun i => h0 i.succ)
-    simp at this
-    exact this.congr (And.symm (IntegrallyEquivalent.of_coordinate_equivs (fun v => (Fin.consEquiv fun i => X i v).symm)
+    have h := (bounded_presentation_equality_tensor (M := Fin (n 0 + 1)) hCoordinateOrder (S 0)).tensorProductLocalFactorization
+      (ih (fun i => S i.succ) fun i => n i.succ) (equality_tensor_ne_zero _) (EqualityTensorFactors.to_rational_tensor_ne_zero _)
+    simp at h
+    exact h.congr (And.symm (IntegrallyEquivalent.of_coordinate_equivs (fun _ => (Fin.consEquiv fun i => Fin (n i + 1)).symm)
       fun _ => Fin.prod_univ_succ _))
-
-theorem bounded_presentation_test_factors [Nonempty V] (hCoordinateOrder : Function.Injective ord) (z : EqualityTensorFactors V) :
-    HasBoundedTensorPresentation z.toRationalTensor y ord 0 0 𝒢 :=
-  bounded_presentation_prod_zero_bounds hCoordinateOrder (fun _ => equality_tensor_ne_zero _) fun _ => bounded_presentation_equality_tensor hCoordinateOrder _
 
 theorem exists_injective_order_with_first (t : V) : ∃ ord : V → ℕ, Function.Injective ord ∧ ∀ v ≠ t, ord t < ord v := by
   refine ⟨fun v => if v = t then 0 else (Fintype.equivFin V v : ℕ) + 1, fun a b hab => ?_,
     fun v statusFlagWeight => by simp_all⟩
   by_cases ha : a = t <;> by_cases hb : b = t <;> simp_all [Fin.val_inj]
-
-/-- A first-coordinate fiber bound and a replication slope give a bounded tensor presentation. -/
-theorem bounded_presentation_of_first_fiber (hCoordinateOrder : Function.Injective ord) {t : V} (ht : ∀ v ≠ t, ord t < ord v)
-    (A : Finset (X t))
-    (hA : ∀ x, S x ≠ 0 → x t ∈ A) (hReplicationSlope : ∀ G ∈ 𝒢, HasTensorReplicationSlope G S y (log A.card - j))
-    (hh : ∀ a, open Classical in ∑ x with x t = a, |(S x : ℝ)| ≤ exp h) :
-    HasBoundedTensorPresentation S y ord h j 𝒢 := by
-  let F : ∀ v, Finset (X v) := Function.update (fun v => univ) t A
-  let e v (a : (¬v = t → F v) × (v = t → F v)) : X v := (coordinateCutSide (v = t) (F v) a).1
-  have he v : Function.Injective (e v) := Subtype.val_injective.comp (coordinateCutSide _ _).injective
-  have h0 x (hx : S x ≠ 0) v : x v ∈ Set.range (e v) := ⟨(coordinateCutSide _ _).symm ⟨x v, (by grind)⟩, by simp [e]⟩
-  refine ⟨fun v => ¬v = t → F v, fun v => v = t → F v, inferInstance, inferInstance,
-    fun z => S fun v => e v (z v), ⟨IsIntegralRestriction.sub' e fun _ => rfl, IsIntegralRestriction.extendFromDenseImage e he (fun _ => rfl) h0⟩,
-    ?_,
-    fun G hG => ?_⟩
-  · haveI := subsingleton_arrow_of_false (not_not.2 (rfl : t = t)) (F t)
-    refine ordered_product_bound_of_first_fibers hCoordinateOrder t ht (fun v statusFlagWeight => subsingleton_arrow_of_false statusFlagWeight _) fun a =>
-      le_trans ?_ (hh (e t a))
-    refine (sum_map _ ⟨fun x v => e v (x v), fun x x' hxx => funext fun v => he v (congr_fun hxx v)⟩
-      fun x' => |(S x' : ℝ)|).ge.trans
-      (sum_le_sum_of_subset_of_nonneg (fun x' hx' => ?_) fun _ _ _ => abs_nonneg _)
-    obtain ⟨x, hx, rfl⟩ := mem_map.1 hx'
-    simp only [mem_filter, mem_univ, true_and] at hx ⊢
-    bound
-  · simpa [aux_log_size_prop_arrow_eq_sum fun v => v = t, filter_eq', F]
-      using (HasTensorReplicationSlope.extendFromDenseImage e he (fun _ => rfl) h0).1 (hReplicationSlope G hG)
-
 
 open Finset Filter Topology
 variable {V : Type} {X Y : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
@@ -430,11 +374,6 @@ def primeDefect (F : TensorValuation P) (ℓ : ℕ) (G : ℝ) (T : (∀ v, X v) 
 variable {F : TensorValuation P} {ℓ : ℕ} {G : ℝ} {y : V → P} (hℓ : ℓ.Prime) (hG : F.g y ≤ G) (hRequiredSideCondition : 0 < G)
   {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ}
 include hℓ hG hRequiredSideCondition
-
-/-- Shows that primeDefect is invariant under tensor equivalence. -/
-theorem primeDefect_congr (h : IntegrallyEquivalent S T) (hT : T ≠ 0) : primeDefect F ℓ G S y = primeDefect F ℓ G T y := by
-  rw [primeDefect, primeDefect, F.congr h y, le_antisymm (generated_subspace_closure_mono hℓ hG hRequiredSideCondition h.1
-    (h.2.transportData.target_ne_zero hT)) (generated_subspace_closure_mono hℓ hG hRequiredSideCondition h.2 hT)]
 
 end primeDefect
 
@@ -477,14 +416,6 @@ section oriented
 variable {primaryAlphabet Wo : V → Type} [∀ v, Fintype (primaryAlphabet v)] [∀ v, Fintype (Wo v)]
   {O : (∀ v, primaryAlphabet v × Wo v) → ℚ} {y : V → EuclideanPlane} {s c : ℝ}
 
-private theorem equiv_paired_pow_tensor_pow {n : ℕ} (U : (∀ v, Fin n → primaryAlphabet v × Wo v) → ℚ) :
-    IntegrallyEquivalent (fun x : ∀ v, (Fin n → primaryAlphabet v) × (Fin n → Wo v) => U fun v => (Equiv.arrowProdEquivProdArrow _ _ _).symm (x v)) U :=
-  IntegrallyEquivalent.of_coordinate_equivs (fun _ => (Equiv.arrowProdEquivProdArrow _ _ _).symm) fun _ => rfl
-
-private theorem flat_val_paired_pow (F : TensorValuation EuclideanPlane) (n : ℕ) :
-    F.val (placeTensor (pairedTensorPower n O) y) = n * F.val (placeTensor O y) :=
-  (F.congr (equiv_paired_pow_tensor_pow (approx_tensor_pow n O)) y).trans (F.pow O y n)
-
 end oriented
 
 /-- Bounds ∑ ℓ ∈ S, log ℓ * primeDefect C.F ℓ G T y by h + j for any tensor T admitting an orientation witness. -/
@@ -499,37 +430,49 @@ theorem HasBoundedTensorPresentation.sum_log_mul_primeDefect_le (C : MinimalFlat
   have hI := hP.1.preserves_integrality hT
   have hG' := (C.F.flat_growth_eq_perimeter y).le.trans hG
   have hv (F' : Flat) := F'.toTensorValuation.congr hP y
-  rw [← sum_congr rfl fun (ℓ : ℕ) hℓ => congrArg (log ℓ * ·) (primeDefect_congr (hS ℓ hℓ) hG' hRequiredSideCondition hP h0)]
+  refine le_trans (b := ∑ ℓ ∈ S, log ℓ * primeDefect C.F.toTensorValuation ℓ G O y) (sum_le_sum fun ℓ hp => ?_) ?_
+  · rw [primeDefect, primeDefect, hv]
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_left (generated_subspace_closure_mono (hS ℓ hp) hG' hRequiredSideCondition hP.1 hO) _) (Real.log_natCast_nonneg _)
   refine le_of_forall_one_sub_mul_le (L := ∑ ℓ ∈ S, log ℓ) fun κ hκ => le_of_eventually_nat_mul_le_add ?_
   obtain ⟨η, hη⟩ : ∃ η, Flat.halfSupportIntegral y * log 4 < κ * η :=
     ⟨(Flat.halfSupportIntegral y * log 4 + 1) / κ, by rw [mul_div_cancel₀ _ hκ.1.ne']
                                                       linarith⟩
   refine ⟨log 2 + (1 - κ) * η * ∑ ℓ ∈ S, log ℓ, ?_⟩
-  filter_upwards [(eventually_all_finset S).2 fun ℓ hℓ => exists_integral_padic_approx (F := C.F.toTensorValuation)
-    (hS ℓ hℓ) hG' hRequiredSideCondition hI hO hκ.1, eventually_ge_atTop 1] with n hn hn1
-  choose! b U hU using fun ℓ hℓ => hn ℓ hℓ η
+  let v ℓ := valuationClosure C.F.toTensorValuation ℓ G O y
+  filter_upwards [(eventually_all_finset S).2 fun ℓ hℓ =>
+    haveI := Fact.mk (hS ℓ hℓ)
+    eventually_power_padic_cost_of_lt hRequiredSideCondition hO (lt_add_of_pos_right (v ℓ) hκ.1),
+    eventually_ge_atTop 1] with n hn hn1
+  choose! b U hU using fun ℓ hℓ =>
+    haveI := Fact.mk (hS ℓ hℓ)
+    (hn ℓ hℓ).exists_integral_padic_approx hG' hRequiredSideCondition (hI.approx_tensor_pow n)
+      (n * (primeDefect C.F.toTensorValuation ℓ G O y - κ) - η)
+  let e (v : V) := (Equiv.arrowProdEquivProdArrow (Fin n) (fun _ => A v) (fun _ => Wo v)).symm
+  have E (W : (∀ v, Fin n → A v × Wo v) → ℚ) := IntegrallyEquivalent.of_coordinate_equivs (T := W)
+    (S := fun x => W fun v => e v (x v)) e fun _ => rfl
+  have hp (F : Flat) : F.val (placeTensor (pairedTensorPower n O) y) = n * F.val (placeTensor O y) :=
+    (F.congr (E (approx_tensor_pow n O)) y).trans (F.pow O y n)
   obtain ⟨R, hR, hR1, hRescaledBudget⟩ := exists_pos_nat_log_between (mul_nonneg n.cast_nonneg hj)
   have hc : ∑ v, log (Fintype.card (Fin n → Wo v)) = n * auxAlphabetLogSize Wo := by
     simp [auxAlphabetLogSize, Finset.mul_sum]
   have key := sum_prime_divisibility_le_of_liouville C (T := pairedTensorPower n O) (fun x => hI.approx_tensor_pow n _)
-    ((equiv_paired_pow_tensor_pow (approx_tensor_pow n O)).2.transportData.target_ne_zero (tensor_power_ne_zero hO n)) y (hh.pairedTensorPower n) support_error_nonneg
+    ((E (approx_tensor_pow n O)).2.transportData.target_ne_zero (tensor_power_ne_zero hO n)) y (hh.pairedTensorPower n) support_error_nonneg
     (fun G' hG' => by
-      rw [flat_val_paired_pow, flat_val_paired_pow] at hG'
-      exact replication_slope_of_alphabet_equiv (fun _ => (Equiv.arrowProdEquivProdArrow _ _ _).symm) (fun _ => rfl)
+      rw [hp, hp] at hG'
+      exact replication_slope_of_alphabet_equiv e (fun _ => rfl)
         (HasTensorReplicationSlope.approx_tensor_pow hO (hRS G' (by
           change C.F.val (placeTensor T y) - stabilityMargin ≤ G'.val (placeTensor T y)
           rw [← hv C.F, ← hv G']
           nlinarith [(Nat.one_le_cast.2 hn1 : (1 : ℝ) ≤ n)])) n)) hR
     (by linarith) S hS
-    (fun ℓ x => U ℓ fun v => (Equiv.arrowProdEquivProdArrow _ _ _).symm (x v)) b
+    (fun ℓ x => U ℓ fun v => e v (x v)) b
     (fun ℓ hℓ => ⟨fun x => (hU ℓ hℓ).1 _, fun x => (hU ℓ hℓ).2.1 _, fun hSideCondition =>
-      (C.F.congr (equiv_paired_pow_tensor_pow (U ℓ)) y).le.trans
-        (((hU ℓ hℓ).2.2.2 ((equiv_paired_pow_tensor_pow (U ℓ)).1.transportData.target_ne_zero hSideCondition)).trans_eq (by rw [flat_val_paired_pow]))⟩) hκ hη
+      (C.F.congr (E (U ℓ)) y).le.trans
+        (((hU ℓ hℓ).2.2.2 ((E (U ℓ)).1.transportData.target_ne_zero hSideCondition)).trans_eq (by rw [hp]; unfold primeDefect; dsimp [v]; ring))⟩) hκ hη
   have hsum : n * (∑ ℓ ∈ S, log ℓ * primeDefect C.F.toTensorValuation ℓ G O y) -
       n * κ * (∑ ℓ ∈ S, log ℓ) - η * ∑ ℓ ∈ S, log ℓ ≤ ∑ ℓ ∈ S, b ℓ * log ℓ := by
     simp [mul_sum, ← sum_sub_distrib]
     exact sum_le_sum fun ℓ hℓ => by
-      rw [primeDefect]
       nlinarith [mul_le_mul_of_nonneg_left (hU ℓ hℓ).2.2.1 (Real.log_natCast_nonneg ℓ)]
   nlinarith [mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hκ.2.le)]
 
@@ -573,12 +516,33 @@ theorem sum_log_prime_mul_inf_gap_le (C : MinimalFlatValuationData) {T : (∀ v,
   haveI : Nonempty V := ⟨t⟩
   obtain ⟨w, hw⟩ := IsEqualityProductTensor.tensorFamilyProd fun i : S => IsEqualityProductTensor.toRationalTensor (z i)
   obtain ⟨ord, hCoordinateOrder, ht⟩ := exists_injective_order_with_first t
+  have hpr : HasBoundedTensorPresentation T y ord h j
+      {F | C.F.val (placeTensor (tensorProductLocalFactorization T w.toRationalTensor) y) - stabilityMargin ≤
+        F.val (placeTensor (tensorProductLocalFactorization T w.toRationalTensor) y)} := by
+    let F : ∀ v, Finset (X v) := Function.update (fun v => univ) t A
+    let e v (a : (¬v = t → F v) × (v = t → F v)) : X v := (coordinateCutSide (v = t) (F v) a).1
+    have he v : Function.Injective (e v) := Subtype.val_injective.comp (coordinateCutSide _ _).injective
+    have hr x (hx : T x ≠ 0) v : x v ∈ Set.range (e v) := ⟨(coordinateCutSide _ _).symm ⟨x v, by by_cases hv : v = t <;> first | subst v; simpa [F] using hA x hx | simp [F, hv]⟩, by simp [e]⟩
+    refine ⟨fun v => ¬v = t → F v, fun v => v = t → F v, inferInstance, inferInstance,
+      fun z => T fun v => e v (z v), ⟨IsIntegralRestriction.sub' e fun _ => rfl, IsIntegralRestriction.extendFromDenseImage e he (fun _ => rfl) hr⟩,
+      ?_,
+      fun F' hF' => ?_⟩
+    · haveI : Subsingleton (¬t = t → F t) := ⟨fun _ _ => funext fun h => (h rfl).elim⟩
+      refine ordered_product_bound_of_first_fibers hCoordinateOrder t ht (fun v hv => by exact ⟨fun _ _ => funext fun h => (hv h).elim⟩) fun a =>
+        le_trans ?_ (hh (e t a))
+      refine (sum_map _ ⟨fun x v => e v (x v), fun _ _ h => funext fun v => he v (congrFun h v)⟩
+        fun x' => |(T x' : ℝ)|).ge.trans
+        (sum_le_sum_of_subset_of_nonneg (fun x' hx' => ?_) fun _ _ _ => abs_nonneg _)
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 hx'
+      simp only [mem_filter, mem_univ, true_and] at hx ⊢
+      exact congrArg (e t) hx
+    · simpa [aux_log_size_prop_arrow_eq_sum fun v => v = t, filter_eq', F]
+        using (HasTensorReplicationSlope.extendFromDenseImage e he (fun _ => rfl) hr).1 (hReplicationSlope F' (by
+          rw [Set.mem_setOf_eq, C.F.mul _ _ y h0 w.to_rational_tensor_ne_zero, F'.mul _ _ y h0 w.to_rational_tensor_ne_zero] at hF'
+          linarith [flat_val_test_tensor_eq C.F F' w y]))
   have := HasBoundedTensorPresentation.sum_log_mul_primeDefect_le C (hT.tensorProductLocalFactorization w.preserves_integrality)
     (tensor_mul_ne_zero h0 w.to_rational_tensor_ne_zero) support_error_nonneg (by linarith) hG hRequiredSideCondition
-    ((bounded_presentation_of_first_fiber hCoordinateOrder ht A hA (fun F hF => hReplicationSlope F (by
-      rw [Set.mem_setOf_eq, C.F.mul _ _ y h0 w.to_rational_tensor_ne_zero, F.mul _ _ y h0 w.to_rational_tensor_ne_zero] at hF
-      linarith [flat_val_test_tensor_eq C.F F w y])) hh).tensorProductLocalFactorization
-      (bounded_presentation_test_factors hCoordinateOrder w) h0 w.to_rational_tensor_ne_zero) hS
+    (hpr.tensorProductLocalFactorization (bounded_presentation_test_factors hCoordinateOrder w) h0 w.to_rational_tensor_ne_zero) hS
   calc _ ≤ ∑ ℓ ∈ S, (log ℓ * primeDefect C.F.toTensorValuation ℓ G (tensorProductLocalFactorization T w.toRationalTensor) y + log ℓ * ε) :=
         sum_le_sum fun ℓ hℓ => by
           have key := test_cost_le_of_product_equiv (hS ℓ hℓ) ((C.F.flat_growth_eq_perimeter y).trans_le hG)
@@ -610,15 +574,6 @@ theorem exists_perm_of_same_letter_counts {a b : Fin n → A} (h : comparisonMap
   exact ⟨_, Equiv.ofFiberEquiv_map fun l => Fintype.equivOfCardEq
     (by simpa [Fintype.card_subtype, comparisonMap] using (congrFun h l).symm)⟩
 
-omit [Fintype A] [Fintype B] in
-theorem letter_count_eq_of_fiber_iff {L L' : Type} {c : A → L} {c' : B → L'} {a : Fin n → A} {b : Fin n → B}
-    {l : L} {l' : L'}
-    (h : ∀ k, c (a k) = l ↔ c' (b k) = l') : comparisonMap c a l = comparisonMap c' b l' := by
-  unfold comparisonMap
-  congr 1
-  aesop
-
-
 theorem sum_letter_counts_eq_length (a : Fin n → A) : ∑ l, comparisonMap (fun x => x) a l = n := by
   classical
   simpa [comparisonMap] using
@@ -627,11 +582,6 @@ theorem sum_letter_counts_eq_length (a : Fin n → A) : ∑ l, comparisonMap (fu
 /-- This records pair counts for two words or assembles the block matrix for a paired presentation. -/
 def indexedPairingMatrix (r : Fin n → A) (i : Fin n → B) (a : A) (b : B) : ℕ :=
   comparisonMap (fun x => x) (fun k => (r k, i k)) (a, b)
-
-theorem sum_pairs_eq_sum_joint_counts (r : Fin n → A) (i : Fin n → B) (f : A → B → ℝ) :
-    ∑ k, f (r k) (i k) = ∑ a, ∑ b, f a b * indexedPairingMatrix r i a b := by
-  simpa [indexedPairingMatrix, Fintype.sum_prod_type] using
-    sum_labels_eq_weighted_count (fun x => x) (fun k => (r k, i k)) fun p => f p.1 p.2
 
 omit [Fintype A] [Fintype B] in
 theorem joint_count_eq_zero_iff {r : Fin n → A} {i : Fin n → B} {a : A} {b : B} :
@@ -652,77 +602,61 @@ omit [Fintype B] in
 theorem sum_joint_count_over_rows (r : Fin n → A) (i : Fin n → B) (b : B) :
     ∑ a, indexedPairingMatrix r i a b = comparisonMap (fun x => x) i b := by
   rw [← sum_joint_count_over_columns i r b]
-  exact sum_congr rfl fun a _ => letter_count_eq_of_fiber_iff fun k => by aesop
-
+  refine sum_congr rfl fun a _ => ?_
+  unfold indexedPairingMatrix comparisonMap
+  congr 1
+  aesop
 
 /-- This multiplies the log-weight sum plus conditional entropy of an empirical joint distribution by the word length. -/
 def weightedConditionalLogCount (w : A → B → ℝ) (n : ℕ) (π : A → B → ℕ) : ℝ :=
   n * (∑ a, ∑ b, (π a b / n * log (w a b) + Real.negMulLog (π a b / n)) -
     ∑ a, Real.negMulLog ((∑ b, π a b : ℕ) / n))
 
-theorem weighted_conditional_log_count_eq (w : A → B → ℝ) (hn : 0 < n) (π : A → B → ℕ) : weightedConditionalLogCount w n π =
-    ∑ a, ∑ b, log (w a b) * π a b -
-      ∑ a, ∑ b, log (π a b / (∑ b, π a b : ℕ)) * π a b := by
-  have hn' : (n : ℝ) ≠ 0 := by positivity
-  simp only [weightedConditionalLogCount, mul_sub, mul_sum]
-  rw [← sum_sub_distrib, ← sum_sub_distrib]
-  refine sum_congr rfl fun a _ => ?_
-  have hm : (n : ℝ) * Real.negMulLog ((∑ b, π a b : ℕ) / n) =
-      ∑ b, -log ((∑ b, π a b : ℕ) / n) * π a b := by
-    rw [← mul_sum, Real.negMulLog]
-    push_cast
-    field_simp
-  rw [hm, ← sum_sub_distrib, ← sum_sub_distrib]
-  refine sum_congr rfl fun b _ => ?_
-  rcases (π a b).eq_zero_or_pos with h | h
-  · simp_all
-  have hm0 : ((∑ b, π a b : ℕ) : ℝ) ≠ 0 := mod_cast (h.trans_le (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ b))).ne'
-  have hp : (π a b : ℝ) ≠ 0 := by positivity
-  simp only [Real.negMulLog, Real.log_div hp hn', Real.log_div hm0 hn', Real.log_div hp hm0]
-  grind
-
 /-- The weight sum in a fixed joint type is bounded by the exponential of its weighted conditional log count. -/
 theorem sum_weight_le_exp_conditional_log (w : A → B → ℝ) (hn : 0 < n) (r : Fin n → A) (π : A → B → ℕ)
     (W : Finset (Fin n → B))
     (hπ : ∀ i ∈ W, indexedPairingMatrix r i = π) (hw : ∀ i ∈ W, ∀ k, 0 < w (r k) (i k)) :
     ∑ i ∈ W, ∏ k, w (r k) (i k) ≤ exp (weightedConditionalLogCount w n π) := by
-  have key : ∀ i ∈ W, ∏ k, w (r k) (i k) = exp (weightedConditionalLogCount w n π) *
-      ∏ k, (π (r k) (i k) : ℝ) / ((∑ b, π (r k) b : ℕ) : ℝ) := fun i hi => by
-    have hpos : ∀ k, 0 < (π (r k) (i k) : ℝ) / ((∑ b, π (r k) b : ℕ) : ℝ) := fun k => by
-      have h0 := Nat.pos_of_ne_zero fun h =>
-        joint_count_eq_zero_iff.1 ((congrFun₂ (hπ i hi) _ _).trans h) k rfl rfl
-      exact div_pos (mod_cast h0)
-        (mod_cast h0.trans_le (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ _)))
-    have hl : ∑ k, log (w (r k) (i k)) = weightedConditionalLogCount w n π +
-        ∑ k, log ((π (r k) (i k) : ℝ) / ((∑ b, π (r k) b : ℕ) : ℝ)) := by
-      rw [weighted_conditional_log_count_eq w hn, sum_pairs_eq_sum_joint_counts r i fun a b => log (w a b),
-        sum_pairs_eq_sum_joint_counts r i fun a b => log ((π a b : ℝ) / ((∑ b, π a b : ℕ) : ℝ)), hπ i hi]
-      ring
-    rw [← prod_congr rfl fun k _ => Real.exp_log (hw i hi k), ← Real.exp_sum, hl, Real.exp_add,
-      Real.exp_sum]
-    exact congrArg _ (prod_congr rfl fun k _ => Real.exp_log (hpos k))
+  let x a b := (π a b : ℝ) / n
+  let y a := ((∑ b, π a b : ℕ) : ℝ) / n
+  let p a b := x a b / y a
+  have key (i) (hi : i ∈ W) : ∏ k, w (r k) (i k) = exp (weightedConditionalLogCount w n π) *
+      ∏ k, p (r k) (i k) := by
+    have hlog : weightedConditionalLogCount w n π =
+        (∑ k, (log (w (r k) (i k)) - log (x (r k) (i k)))) + ∑ k, log (y (r k)) := by
+      rw [sum_labels_eq_weighted_count (fun z => z) (fun k => (r k, i k))
+            (fun z => log (w z.1 z.2) - log (x z.1 z.2)),
+        Fintype.sum_prod_type, sum_labels_eq_weighted_count (fun a => a) r (fun a => log (y a))]
+      rw [weightedConditionalLogCount, mul_sub]
+      simp only [← indexedPairingMatrix.eq_def, ← sum_joint_count_over_columns r i, hπ i hi,
+        mul_sum, sub_eq_add_neg, ← sum_neg_distrib]
+      congr 1
+      · refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+        unfold x Real.negMulLog
+        field_simp
+      refine sum_congr rfl fun a _ => ?_
+      unfold y Real.negMulLog
+      field_simp
+    rw [hlog, Real.exp_add, Real.exp_sum, Real.exp_sum, ← prod_mul_distrib, ← prod_mul_distrib]
+    refine prod_congr rfl fun k _ => ?_
+    have hp := Nat.pos_of_ne_zero fun h =>
+      joint_count_eq_zero_iff.1 ((congrFun₂ (hπ i hi) _ _).trans h) k rfl rfl
+    have hq := hp.trans_le (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ _))
+    have hx : 0 < x (r k) (i k) := by unfold x; positivity
+    have hy : 0 < y (r k) := by unfold y; positivity
+    rw [Real.exp_sub, Real.exp_log (hw i hi k), Real.exp_log hx, Real.exp_log hy]
+    unfold p
+    field_simp
   rw [sum_congr rfl key, ← mul_sum]
-  refine mul_le_of_le_one_right (Real.exp_pos _).le (((sum_le_univ_sum_of_nonneg fun i => prod_nonneg fun k _ => by positivity).trans_eq
-    (Fintype.prod_sum fun k b => (π (r k) b : ℝ) / ((∑ b, π (r k) b : ℕ) : ℝ)).symm).trans
-    (prod_le_one₀ (fun k _ => sum_nonneg fun b _ => by positivity) fun k _ => ?_))
-  rw [← sum_div, ← Nat.cast_sum]
+  refine mul_le_of_le_one_right (Real.exp_pos _).le ((sum_le_univ_sum_of_nonneg
+    fun i => prod_nonneg fun k _ => by unfold p x y; positivity).trans ?_)
+  rw [← Fintype.prod_sum fun k => p (r k)]
+  unfold p x y
+  refine prod_le_one₀ (fun _ _ => by positivity) fun k _ => ?_
+  rw [← sum_div, ← sum_div, ← Nat.cast_sum]
   bound
 
 
-/-- A uniform bound per joint count class controls the full sum by the number of possible count arrays. -/
-theorem sum_le_joint_class_count_mul (r : Fin n → A) (W : Finset (Fin n → B)) (f : (Fin n → B) → ℝ) {M : ℝ}
-    (hM : 0 ≤ M)
-    (h : ∀ i ∈ W, open Classical in ∑ i' ∈ W with indexedPairingMatrix r i' = indexedPairingMatrix r i, f i' ≤ M) :
-    ∑ i ∈ W, f i ≤ (n + 1) ^ (Fintype.card A * Fintype.card B) * M := by
-  classical
-  let cl : (Fin n → B) → A → B → Fin (n + 1) := fun i a b => ⟨indexedPairingMatrix r i a b, label_count_lt_length_succ ..⟩
-  rw [← sum_fiberwise W cl f]
-  refine (sum_le_sum fun c _ => (?_ : _ ≤ M)).trans ?_
-  · by_cases he : ∃ i ∈ W, cl i = c
-    · obtain ⟨i, hSelectedWitness, rfl⟩ := he
-      exact (sum_congr (filter_congr fun i' _ => by simp [cl, funext_iff, Fin.ext_iff]) fun _ _ => rfl).trans_le (h i hSelectedWitness)
-    simp_all
-  · simp [← pow_mul, mul_comm]
 end
 variable {ρ κ : Type} [Fintype ρ] [Fintype κ] {I : Finset BinaryIndex} {E : Finset ℝ} {j n : ℕ}
   {s : FiltrationMatrixInput BinaryIndex ρ κ} {τ : BreakpointCoordinate E → κ ⊕ ρ → ℕ}
@@ -793,12 +727,18 @@ theorem exists_supported_word_of_layer_ne_zero (h : filtrationTensorLayer s I E 
 omit [Fintype ρ] [Fintype κ] in
 theorem IsSupportedMatrixWord.localFiltrationBoxDefect (h : IsSupportedMatrixWord s τ r i) : comparisonMap (fun a => a) i = sourceColumnCount τ := by
   funext l
-  exact (letter_count_eq_of_fiber_iff fun k => Sum.inl_injective.eq_iff.symm).trans (congrFun (h.type (.inl false)) _)
+  refine Eq.trans ?_ (congrFun (h.type (.inl false)) (.inl l))
+  unfold comparisonMap
+  congr 2
+  exact funext fun _ => propext Sum.inl_injective.eq_iff.symm
 
 omit [Fintype ρ] [Fintype κ] in
 theorem IsSupportedMatrixWord.row (h : IsSupportedMatrixWord s τ r i) : comparisonMap (fun a => a) r = matrixRowSupportCount τ := by
   funext l
-  exact (letter_count_eq_of_fiber_iff fun k => Sum.inr_injective.eq_iff.symm).trans (congrFun (h.type (.inl true)) _)
+  refine Eq.trans ?_ (congrFun (h.type (.inl true)) (.inr l))
+  unfold comparisonMap
+  congr 2
+  exact funext fun _ => propext Sum.inr_injective.eq_iff.symm
 end
 
 /-- This subgroup consists of coordinatewise alphabet permutations preserving every tensor entry. -/
@@ -814,21 +754,6 @@ def tensorSymmetryAt {V : Type} {X : V → Type} (T : (∀ v, X v) → ℚ) (v :
     tensorSymmetrySubgroup T →* Equiv.Perm (X v) :=
   (Pi.evalMonoidHom _ v).comp (tensorSymmetrySubgroup T).subtype
 
-theorem graded_layer_eq_of_slot_symmetry {V : Type} {X Λ : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
-    {c : ∀ v, X v → Λ v} {T : (∀ v, X v) → ℚ} {n : ℕ} {τ : ∀ v, Λ v → ℕ}
-    (σ : Equiv.Perm (Fin n)) (e : Fin n → ∀ v, X v → X v)
-    (hT : ∀ k z, T (fun v => e k v (z v)) = T z) (hc : ∀ k v a, c v (e k v a) = c v a)
-    (z : ∀ v, Fin n → X v) :
-    selectedGradedLayers c T n τ (fun v k => e k v (z v (σ k))) = selectedGradedLayers c T n τ z := by
-  have hn (v) : comparisonMap (c v) (fun k => e k v (z v (σ k))) = comparisonMap (c v) (z v) :=
-    funext fun _ => (letter_count_eq_of_fiber_iff fun k => by rw [hc]).trans (card_equiv σ (by simp))
-  by_cases h : ∀ v, comparisonMap (c v) (z v) = τ v
-  · rw [graded_layer_apply_of_profile_eq c T fun v => (hn v).trans (h v), graded_layer_apply_of_profile_eq c T h, approx_tensor_pow, approx_tensor_pow]
-    simp [hT]
-    exact Equiv.prod_comp σ fun k => T fun v => z v k
-  · rw [graded_layer_apply_of_profile_ne c T h, graded_layer_apply_of_profile_ne c T fun h' => h fun v => (hn v).symm.trans (h' v)]
-
-
 /-- This permutes the word slots of a tensor label while preserving its row or column tag. -/
 def permuteWordLabel (g : Equiv.Perm (Fin (2 ^ j))) : Equiv.Perm (FiltrationTensorLabel ρ κ I j) :=
   (Equiv.refl _).prodCongr (g.arrowCongr (Equiv.refl _))
@@ -837,13 +762,6 @@ theorem perm_tensor_label_apply_entry (g : Equiv.Perm (Fin (2 ^ j))) (r : ρ) (i
     (v : BreakpointCoordinate E) :
     permuteWordLabel g (filtrationTensorEntry s I E j r i ω v) = filtrationTensorEntry s I E j r i (g • ω) v := by
   rcases v with (_ | _) | _ <;> rfl
-
-theorem encoded_input_perm_word_label (g : Equiv.Perm (Fin (2 ^ j))) (z : BreakpointCoordinate E → FiltrationTensorLabel ρ κ I j) :
-    encodedInput s I E j (fun v => permuteWordLabel g (z v)) = encodedInput s I E j z := by
-  refine sum_congr rfl fun r _ => sum_congr rfl fun i _ => ?_
-  rw [← Equiv.sum_comp (MulAction.toPerm (β := BalancedWindowWord I j) g)]
-  classical
-  simp [funext_iff, MulAction.toPerm_apply, ← perm_tensor_label_apply_entry]
 
 
 private theorem endpoint_word_eq {A : Type} {f : A → κ ⊕ ρ} (hf : Function.Injective f)
@@ -860,38 +778,6 @@ theorem breakpoint_positions_eq_chain_positions (E : Finset ℝ) (j : ℕ) (L : 
   funext v
   rcases v with (_ | _) | _ <;> rfl
 
-/-- A nonzero filtration tensor layer from monotone partitions satisfies the equivariant tensor chain conditions. -/
-theorem filtration_layer_is_tensor_chain (hmono : ∀ i, Monotone (s.x i)) {M : ℝ} (hNormNonzeroOrSign : 0 ≤ M)
-    (hM : ∀ e ∈ E, 0 ≤ e ∧ e ≤ M) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
-    IsEquivariantTensorChain (filtrationTensorLayer s I E j n τ) (fun e : E => e * windowLogWidth j) (M * windowLogWidth j)
-      (tensorSymmetrySubgroup (filtrationTensorLayer s I E j n τ)) (tensorSymmetryAt _) := by
-  have hw := (scale_parameter_pos j).le
-  refine ⟨h, mul_nonneg hNormNonzeroOrSign hw, fun e => ⟨mul_nonneg (hM e e.2).1 hw,
-    mul_le_mul_of_nonneg_right (hM e e.2).2 hw⟩, ?_, ?_, fun g => g.2, ?_⟩
-  on_goal 3 => intro b
-  all_goals
-    intro x x' hx hx'
-    obtain ⟨r, i, ω, ho, rfl⟩ := exists_matrix_word_of_layer_entry hx
-    obtain ⟨r', i', ω', ho', rfl⟩ := exists_matrix_word_of_layer_entry hx'
-  · intro he e
-    obtain ⟨rfl, rfl⟩ := endpoint_word_eq Sum.inl_injective he
-    rfl
-  · intro e e' hee he
-    funext k
-    have h1 := congrFun he k
-    simp [indicatorTensor, filtrationTensorEntry, Prod.mk.injEq] at h1 ⊢
-    obtain ⟨hi, hl⟩ := h1
-    rw [hi] at hl ⊢
-    exact ⟨rfl, BalancedWindowWord.indexed_step_eq_of_partition_le (hmono _ (le_of_mul_le_mul_right hee (scale_parameter_pos j))) hl⟩
-  · obtain ⟨σ, hσ⟩ := exists_perm_of_same_letter_counts ((ho.type (.inl b)).trans (ho'.type (.inl b)).symm)
-    choose g hg using fun k => MulAction.exists_smul_eq (Equiv.Perm (Fin (2 ^ j))) (ω (σ k)) (ω' k)
-    refine ⟨⟨fun _ => (σ.symm.arrowCongr (Equiv.refl _)).trans (Equiv.piCongrRight fun k => permuteWordLabel (g k)), 
-      graded_layer_eq_of_slot_symmetry σ (fun k _ => permuteWordLabel (g k)) (fun k => encoded_input_perm_word_label (g k)) fun _ _ _ => rfl⟩,
-      funext fun k => ?_⟩
-    have e := hσ k
-    show permuteWordLabel (g k) (filtrationTensorEntry s I E j (r (σ k)) (i (σ k)) (ω (σ k)) (.inl b)) = _
-    rw [perm_tensor_label_apply_entry, hg k]
-    cases b <;> simp only [signedRelRank, indicatorTensor, filtrationTensorEntry, Sum.inl.injEq, Sum.inr.injEq] at e ⊢ <;> rw [e]
 section projectiveFiberConstruction
 variable {E : Type} [Fintype E] [DecidableEq E] {X : Bool ⊕ E → Type} [∀ v, Fintype (X v)]
   {T : (∀ v, X v) → ℚ}
@@ -909,36 +795,25 @@ theorem log_support_le_of_label_cover (h0 : T ≠ 0) {v : Bool ⊕ E} {α : Type
 end projectiveFiberConstruction
 
 
-theorem card_word_type_eq_exp (A : Type) [Fintype A] [Nonempty A] (n : ℕ) :
-    (Fintype.card (Fin n → A) : ℝ) = exp (n * log (Fintype.card A)) := by
-  rw [Real.exp_nat_mul, Real.exp_log (Nat.cast_pos.2 Fintype.card_pos)]
-  simp
+theorem card_word_type_eq_exp (A : Type) [Fintype A] (n : ℕ) :
+    (Fintype.card (Fin n → A) : ℝ) ≤ exp (n * log (Fintype.card A)) := by
+  rw [Real.exp_nat_mul, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
+  exact pow_le_pow_left₀ (by positivity) (Real.le_exp_log _) _
 
-theorem nonempty_indices_of_layer_ne_zero (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
-    Nonempty ρ ∧ Nonempty κ ∧ Nonempty (BalancedWindowWord I j) :=
-  let ⟨r, i, ω, _⟩ := exists_supported_word_of_layer_ne_zero h; ⟨⟨r ⟨0, hn⟩⟩, ⟨i ⟨0, hn⟩⟩, ⟨ω ⟨0, hn⟩⟩⟩
-
-theorem layer_source_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
-    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl false) ≤ n * filteredLattice I j + n * log (Fintype.card κ) := by
-  obtain ⟨-, hκ, hW⟩ := nonempty_indices_of_layer_ne_zero hn h
-  refine log_support_le_of_label_cover h (univ : Finset ((Fin n → BalancedWindowWord I j) × (Fin n → κ)))
-    (fun p k => (.inl (p.2 k), (p.1 k).indexedStep ⊥)) (fun x hx => ?_) (le_of_eq ?_)
-  · obtain ⟨r, i, ω, -, rfl⟩ := exists_matrix_word_of_layer_entry hx
-    aesop
-  · rw [filteredLattice, card_univ, Fintype.card_prod, Nat.cast_mul, card_word_type_eq_exp, card_word_type_eq_exp,
-      Real.exp_add]
-
-private theorem layer_target_support_le_row_cover (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0)
-    (W : Finset (Fin n → ρ)) (hW : ∀ r, comparisonMap (fun a => a) r = matrixRowSupportCount τ → r ∈ W) {c : ℝ}
-    (hc : #W ≤ exp c) :
-    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl true) ≤ n * filteredLattice I j + c := by
-  obtain ⟨-, -, hω⟩ := nonempty_indices_of_layer_ne_zero hn h
-  refine log_support_le_of_label_cover h ((univ : Finset (Fin n → BalancedWindowWord I j)) ×ˢ W)
-    (fun p k => (.inr (p.2 k), (p.1 k).indexedStep ⊥)) (fun x hx => ?_) ?_
+theorem layer_source_log_support_le (h : filtrationTensorLayer s I E j n τ ≠ 0)
+    {A : Type} (f : A → κ ⊕ ρ) {b : Bool} (W : Finset (Fin n → A))
+    (hw : ∀ r i, IsSupportedMatrixWord s τ r i → ∃ a ∈ W, ∀ k, f (a k) = signedRelRank (E := E) (r k) (i k) (.inl b))
+    {c : ℝ} (hc : #W ≤ exp c) :
+    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl b) ≤ n * filteredLattice I j + c := by
+  refine log_support_le_of_label_cover h (univ ×ˢ W)
+    (fun (p : (Fin n → BalancedWindowWord I j) × _) k => (f (p.2 k), (p.1 k).indexedStep ⊥)) (fun x hx => ?_) ?_
   · obtain ⟨r, i, ω, hr, rfl⟩ := exists_matrix_word_of_layer_entry hx
-    exact ⟨(ω, r), mem_product.2 ⟨mem_univ _, hW r hr.row⟩, rfl⟩
-  · rw [card_product, card_univ, Nat.cast_mul, card_word_type_eq_exp, Real.exp_add]
-    bound
+    obtain ⟨a, ha, he⟩ := hw r i hr
+    refine ⟨(ω, a), mk_mem_product (mem_univ _) ha, funext fun k => ?_⟩
+    rw [he]
+    cases b <;> rfl
+  rw [card_product, card_univ, Nat.cast_mul, Real.exp_add]
+  exact mul_le_mul (card_word_type_eq_exp _ _) hc (by positivity) (by positivity)
 
 /-- The target log support of the layer is bounded by the word log count plus the entropy of its row counts. -/
 theorem layer_target_log_support_le_entropy (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
@@ -947,8 +822,8 @@ theorem layer_target_log_support_le_entropy (hn : 0 < n) (h : filtrationTensorLa
   obtain ⟨r, _, -, hr⟩ := exists_supported_word_of_layer_ne_zero h
   have hs : ∑ b, matrixRowSupportCount τ b = n := by rw [← hr.row]
                                                      exact sum_letter_counts_eq_length r
-  refine layer_target_support_le_row_cover hn h {u | comparisonMap (fun a => a) u = matrixRowSupportCount τ}
-    (fun r hr => mem_filter.2 ⟨mem_univ r, hr⟩) ?_
+  refine layer_source_log_support_le h Sum.inr {u | comparisonMap (fun a => a) u = matrixRowSupportCount τ}
+    (fun r _ hr => ⟨r, by simp [hr.row], fun _ => rfl⟩) ?_
   simpa [weightedConditionalLogCount, hs, hn.ne'] using sum_weight_le_exp_conditional_log (fun (_ : Unit) (_ : ρ) => (1 : ℝ)) hn (fun _ => ())
     (fun _ b => matrixRowSupportCount τ b) {u | comparisonMap (fun a => a) u = matrixRowSupportCount τ}
     (fun i hi => by ext ⟨⟩ b
@@ -956,10 +831,11 @@ theorem layer_target_log_support_le_entropy (hn : 0 < n) (h : filtrationTensorLa
                     simpa using sum_joint_count_over_rows (fun _ => ()) i b)
     fun _ _ _ => one_pos
 
-theorem layer_target_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
-    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl true) ≤ n * filteredLattice I j + n * log (Fintype.card ρ) := by
-  obtain ⟨hρ, -, -⟩ := nonempty_indices_of_layer_ne_zero hn h
-  exact layer_target_support_le_row_cover hn h univ (fun r _ => mem_univ r) (card_word_type_eq_exp ρ n).le
+theorem layer_target_log_support_le (h : filtrationTensorLayer s I E j n τ ≠ 0) :
+    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl false) ≤ n * filteredLattice I j + n * log (Fintype.card κ) ∧
+    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl true) ≤ n * filteredLattice I j + n * log (Fintype.card ρ) :=
+  ⟨layer_source_log_support_le h Sum.inl univ (fun _ i _ => ⟨i, mem_univ _, fun _ => rfl⟩) (card_word_type_eq_exp κ n),
+   layer_source_log_support_le h Sum.inr univ (fun r _ _ => ⟨r, mem_univ _, fun _ => rfl⟩) (card_word_type_eq_exp ρ n)⟩
 
 theorem word_log_count_le_layer_target_support (h : filtrationTensorLayer s I E j n τ ≠ 0) :
     n * filteredLattice I j ≤ logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl true) := by
@@ -977,7 +853,6 @@ theorem word_log_count_le_layer_target_support (h : filtrationTensorLayer s I E 
 theorem layer_breakpoint_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) (e : E) :
     logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inr e) ≤
       n * log (Fintype.card κ) + ∑ c, sourceColumnCount τ c * partitionWordLogCount (s.x c e) I j := by
-  obtain ⟨-, hκ, hω⟩ := nonempty_indices_of_layer_ne_zero hn h
   simp [mul_comm (sourceColumnCount τ _ : ℝ)]
   refine log_support_le_of_label_cover h (({i | comparisonMap (fun a => a) i = sourceColumnCount τ} : Finset (Fin n → κ)).sigma
     fun i => Fintype.piFinset fun k => univ.image (BalancedWindowWord.indexedStep (s.x (i k) e)))
@@ -987,14 +862,13 @@ theorem layer_breakpoint_log_support_le (hn : 0 < n) (h : filtrationTensorLayer 
       Fintype.mem_piFinset.2 fun k => mem_image_of_mem _ (mem_univ (ω k))⟩, rfl⟩
   rw [card_sigma, Nat.cast_sum, Real.exp_add]
   refine (sum_le_card_nsmul _ _ (exp (∑ c, partitionWordLogCount (s.x c e) I j * sourceColumnCount τ c))
-    fun i hi => le_of_eq ?_).trans ?_
+    fun i hi => ?_).trans ?_
   · rw [Fintype.card_piFinset, Nat.cast_prod, ← (mem_filter.1 hi).2, ← sum_labels_eq_weighted_count,
       Real.exp_sum]
-    exact prod_congr rfl fun k _ =>
-      (Real.exp_log (Nat.cast_pos.2 (univ_nonempty.image _).card_pos)).symm
+    exact prod_le_prod₀ (fun _ _ => by positivity) fun _ _ => Real.le_exp_log _
   rw [nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right
-    ((Nat.cast_le.2 (card_le_univ _)).trans (card_word_type_eq_exp κ n).le) (Real.exp_pos _).le
+    ((Nat.cast_le.2 (card_le_univ _)).trans (card_word_type_eq_exp κ n)) (Real.exp_pos _).le
 
 theorem scale_parameter_sq (j : ℕ) : windowLogWidth j ^ 2 = 2 / 2 ^ j :=
   Real.sq_sqrt (by positivity)
@@ -1023,16 +897,6 @@ theorem partition_word_log_count_antitone {Y Y' : ConstraintTerm BinaryIndex} (h
   obtain ⟨ω, -, rfl⟩ := mem_image.1 hb
   exact ⟨_, mem_image_of_mem _ (mem_univ ω), hf.extend_apply id ω⟩
 
-theorem integrable_partition_word_log_count {x : IndexedPartitionFiltration BinaryIndex} (hx : x.IsSupportedFiltration I) (j : ℕ) :
-    IntegrableOn (fun t => partitionWordLogCount (x t) I j) (Set.Ioi 0) := by
-  obtain ⟨t₀, ht₀⟩ := hx.high
-  have hanti : Antitone fun t => partitionWordLogCount (x t) I j := fun _ _ h => partition_word_log_count_antitone (hx.mono h)
-  refine ((hanti.antitoneOn _).integrableOn_isCompact (isCompact_Icc (a := 0) (b := t₀)))
-    |>.of_forall_sdiff_eq_zero measurableSet_Ioi fun t ht => ?_
-  rw [top_unique (ht₀.symm.le.trans (hx.mono (not_le.1 fun h => ht.2 ⟨le_of_lt ht.1, h⟩).le)),
-    partition_word_log_count_top]
-
-
 /-- The layer's integrated support is bounded by the sum of column-weighted filtration entropies plus a uniform column term. -/
 theorem layer_chain_support_integral_le (hx : ∀ c, (s.x c).IsSupportedFiltration I) {M : ℝ} (hNormNonzeroOrSign : 0 ≤ M) (hM : ∀ e ∈ E, e ≤ M)
     (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
@@ -1040,20 +904,23 @@ theorem layer_chain_support_integral_le (hx : ∀ c, (s.x c).IsSupportedFiltrati
       ∑ c, sourceColumnCount τ c * integratedWordEntropy (s.x c) I j + M * log (Fintype.card κ) * n := by
   have hw := scale_parameter_pos j
   have hL : 0 ≤ (n : ℝ) * log (Fintype.card κ) := by positivity
-  generalize hA : (Set.Ioc 0 (M * windowLogWidth j)).indicator (fun _ => n * log (Fintype.card κ)) = A
-  generalize hB : (fun c t => sourceColumnCount τ c * partitionWordLogCount (s.x c (t * (windowLogWidth j)⁻¹)) I j) = B
+  let A := (Set.Ioc 0 (M * windowLogWidth j)).indicator (fun _ => n * log (Fintype.card κ))
+  let B c t := sourceColumnCount τ c * partitionWordLogCount (s.x c (t * (windowLogWidth j)⁻¹)) I j
   have hBi (c : κ) : IntegrableOn (B c) (Set.Ioi 0) := by
-    subst hB
-    exact ((integrableOn_Ioi_comp_mul_right_iff (fun t => partitionWordLogCount (s.x c t) I j) 0
-      (inv_pos.2 hw)).2 (by simpa using integrable_partition_word_log_count (hx c) j)).const_mul _
-  have hEventualTailBound : IntegrableOn A (Set.Ioi 0) := by
-    subst hA
-    exact ((integrableOn_const (μ := volume) (s := Set.Ioc 0 (M * windowLogWidth j))
-      measure_Ioc_lt_top.ne).integrable_indicator measurableSet_Ioc).integrableOn
-  have hR (t : ℝ) : 0 ≤ A t + ∑ c, B c t := by
-    subst hA hB
-    exact add_nonneg (Set.indicator_nonneg (fun _ _ => hL) _)
-      (sum_nonneg fun c _ => mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg _))
+    refine ((integrableOn_Ioi_comp_mul_right_iff (fun t => partitionWordLogCount (s.x c t) I j)
+      0 (inv_pos.2 hw)).2 ?_).const_mul _
+    rw [zero_mul]
+    obtain ⟨t₀, ht₀⟩ := (hx c).high
+    have ha : Antitone fun t => partitionWordLogCount (s.x c t) I j :=
+      fun _ _ h => partition_word_log_count_antitone ((hx c).mono h)
+    refine ((ha.antitoneOn _).integrableOn_isCompact (isCompact_Icc (a := 0) (b := t₀)))
+      |>.of_forall_sdiff_eq_zero measurableSet_Ioi fun t ht => ?_
+    rw [top_unique (ht₀.symm.le.trans ((hx c).mono (not_le.1 fun h => ht.2 ⟨ht.1.le, h⟩).le)),
+      partition_word_log_count_top]
+  have hEventualTailBound : IntegrableOn A (Set.Ioi 0) :=
+    ((integrableOn_const measure_Ioc_lt_top.ne).integrable_indicator measurableSet_Ioc).integrableOn
+  have hR (t : ℝ) : 0 ≤ A t + ∑ c, B c t :=
+    add_nonneg (Set.indicator_nonneg (fun _ _ => hL) _) (by unfold B partitionWordLogCount; positivity)
   have hS := integrable_finsetSum univ fun c _ => hBi c
   have key : integratedChainSupport (filtrationTensorLayer s I E j n τ) (fun e : E => e * windowLogWidth j) * 2 ≤
       ∫ t in Set.Ioi 0, (A t + ∑ c, B c t) := by
@@ -1061,16 +928,16 @@ theorem layer_chain_support_integral_le (hx : ∀ c, (s.x c).IsSupportedFiltrati
     refine integral_mono_of_nonneg (ae_of_all _ fun t => Real.iSup_nonneg fun e => ite_nonneg (Real.log_natCast_nonneg _) le_rfl) (hEventualTailBound.add hS)
       (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => Real.iSup_le (fun e => ?_) (hR t))
     split_ifs with hte
-    · subst hA hB
-      dsimp only
+    · dsimp only [A, B]
       rw [Set.indicator_of_mem (show t ∈ Set.Ioc 0 (M * windowLogWidth j) from ⟨ht, hte.trans (mul_le_mul_of_nonneg_right (hM e e.2) hw.le)⟩)]
       exact (layer_breakpoint_log_support_le hn h e).trans (add_le_add le_rfl (sum_le_sum fun c _ =>
-        mul_le_mul_of_nonneg_left (partition_word_log_count_antitone ((hx c).mono (by simpa [hw.ne'] using mul_le_mul_of_nonneg_right hte (inv_nonneg.2 hw.le)))) (Nat.cast_nonneg _)))
-    simp_all
+        mul_le_mul_of_nonneg_left (partition_word_log_count_antitone ((hx c).mono (by rw [← div_eq_mul_inv]; exact (div_le_iff₀ hw).2 hte))) (Nat.cast_nonneg _)))
+    exact hR t
   have hAint : ∫ t in Set.Ioi 0, A t = M * windowLogWidth j * (n * log (Fintype.card κ)) := by
+    unfold A
     aesop
   have hBint (c : κ) : ∫ t in Set.Ioi 0, B c t = 2 * (sourceColumnCount τ c * integratedWordEntropy (s.x c) I j) := by
-    subst hB
+    unfold B
     have h := integral_comp_mul_right_Ioi (fun t => partitionWordLogCount (s.x c t) I j) 0 (inv_pos.2 hw)
     simp at h
     rw [integral_const_mul, h, integratedWordEntropy]
@@ -1108,17 +975,25 @@ theorem exists_row_fiber_mass_bound (hn : 0 < n) (h : filtrationTensorLayer s I 
       obtain ⟨rfl, rfl⟩ := endpoint_word_eq Sum.inr_injective ((hW _ hxW).trans (hW _ hx₀).symm)
       grind
     rw [sum_image fun i _ i' _ h => (endpoint_word_eq Sum.inl_injective (congrFun h (.inl false))).1]
-    refine (sum_congr rfl fun i hi => ?_).trans_le ((sum_le_joint_class_count_mul r _ (fun i => ∏ k, w (r k) (i k))
-      (Real.exp_nonneg (weightedConditionalLogCount w n (indexedPairingMatrix r₀ i₀))) fun i hi => ?_).trans_eq ?_)
-    · rw [(mem_filter.1 hi).2.filtration_layer_apply_eq_prod_entries]
-      push_cast
-      exact abs_prod _ _
-    · refine (sum_weight_le_exp_conditional_log w hn r (indexedPairingMatrix r i) _ (fun i' hi' => (mem_filter.1 hi').2)
-        fun i' hi' k => ?_).trans
-        (Real.exp_le_exp.2 (hmax (r, i) (mem_filter.2 ⟨mem_univ _, (mem_filter.1 hi).2⟩)))
-      exact abs_pos.2 (mod_cast (mem_filter.1 (mem_filter.1 hi').1).2.ne k)
+    let cl (i : Fin n → κ) (a : ρ) (b : κ) : Fin (n + 1) :=
+      ⟨indexedPairingMatrix r i a b, label_count_lt_length_succ ..⟩
+    rw [← sum_fiberwise _ cl]
+    refine (sum_le_card_nsmul _ _ (exp (weightedConditionalLogCount w n (indexedPairingMatrix r₀ i₀)))
+      fun c _ => ?_).trans_eq ?_
+    · by_cases he : ∃ i, IsSupportedMatrixWord s τ r i ∧ cl i = c
+      · obtain ⟨i, hi, rfl⟩ := he
+        refine (sum_congr rfl fun i' hi' => ?_).trans_le ((sum_weight_le_exp_conditional_log w hn r
+          (indexedPairingMatrix r i) _ (fun i' hi' => ?_) fun i' hi' k => ?_).trans
+          (Real.exp_le_exp.2 (hmax (r, i) (mem_filter.2 ⟨mem_univ _, hi⟩))))
+        · rw [(mem_filter.1 (mem_filter.1 hi').1).2.filtration_layer_apply_eq_prod_entries]
+          push_cast
+          exact abs_prod _ _
+        · exact funext fun a => funext fun b => congrArg Fin.val (congrFun₂ (mem_filter.1 hi').2 a b)
+        · exact abs_pos.2 (mod_cast (mem_filter.1 (mem_filter.1 hi').1).2.ne k)
+      refine (sum_eq_zero fun i hi => ?_).trans_le (Real.exp_nonneg _)
+      exact (he ⟨i, (mem_filter.1 (mem_filter.1 hi).1).2, (mem_filter.1 hi).2⟩).elim
     · rw [Real.exp_add, ← Nat.cast_mul, Real.exp_nat_mul, Real.exp_log (by positivity)]
-      ring
+      simp [w, ← pow_mul, mul_comm]
   · push_neg at h0
     exact (sum_eq_zero fun x hx => by simp [h0 x hx]).trans_le (by positivity)
 end FiltrationTensorCounts
@@ -1181,8 +1056,43 @@ private theorem admissible_layer_is_tensor_chain (hs : s.IsAdmissibleInput (Prim
     IsEquivariantTensorChain (filtrationTensorLayer s I E j n τ) (fun e : E => e * windowLogWidth j) (totalAbsSize E * windowLogWidth j)
       (tensorSymmetrySubgroup (filtrationTensorLayer s I E j n τ)) (tensorSymmetryAt _) := by
   obtain ⟨-, i, -, -⟩ := exists_supported_word_of_layer_ne_zero h
-  exact filtration_layer_is_tensor_chain (fun c => (hs.1 c).2.1.mono) (total_abs_size_nonneg E)
-    (fun e he => ⟨((hs.1 (i ⟨0, hn⟩)).2.2.1 e he).le, breakpoint_le_total_abs_size he⟩) h
+  have hw := (scale_parameter_pos j).le
+  refine ⟨h, mul_nonneg (total_abs_size_nonneg E) hw, fun e => ⟨mul_nonneg ((hs.1 (i ⟨0, hn⟩)).2.2.1 e e.2).le hw,
+    mul_le_mul_of_nonneg_right (breakpoint_le_total_abs_size e.2) hw⟩, ?_, ?_, fun g => g.2, ?_⟩
+  on_goal 3 => intro b
+  all_goals
+    intro x x' hx hx'
+    obtain ⟨r, i, ω, ho, rfl⟩ := exists_matrix_word_of_layer_entry hx
+    obtain ⟨r', i', ω', ho', rfl⟩ := exists_matrix_word_of_layer_entry hx'
+  · intro he e
+    obtain ⟨rfl, rfl⟩ := endpoint_word_eq Sum.inl_injective he
+    rfl
+  · intro e e' hee he
+    funext k
+    have h1 := congrFun he k
+    simp [indicatorTensor, filtrationTensorEntry, Prod.mk.injEq] at h1 ⊢
+    obtain ⟨hi, hl⟩ := h1
+    rw [hi] at hl ⊢
+    exact ⟨rfl, BalancedWindowWord.indexed_step_eq_of_partition_le ((hs.1 _).2.1.mono (le_of_mul_le_mul_right hee (scale_parameter_pos j))) hl⟩
+  · obtain ⟨σ, hσ⟩ := exists_perm_of_same_letter_counts ((ho.type (.inl b)).trans (ho'.type (.inl b)).symm)
+    choose g hg using fun k => MulAction.exists_smul_eq (Equiv.Perm (Fin (2 ^ j))) (ω (σ k)) (ω' k)
+    refine ⟨⟨fun _ => (σ.symm.arrowCongr (Equiv.refl _)).trans (Equiv.piCongrRight fun k => permuteWordLabel (g k)), 
+      ?_⟩, funext fun k => ?_⟩
+    · intro z
+      classical
+      have hg' (k : Fin n) (x : BreakpointCoordinate E → FiltrationTensorLabel ρ κ I j) :
+          encodedInput s I E j (fun v => permuteWordLabel (g k) (x v)) = encodedInput s I E j x := by
+        refine sum_congr rfl fun r _ => sum_congr rfl fun i _ => ?_
+        rw [← Equiv.sum_comp (MulAction.toPerm (β := BalancedWindowWord I j) (g k))]
+        simp [funext_iff, MulAction.toPerm_apply, ← perm_tensor_label_apply_entry]
+      have eq (v) (l : κ ⊕ ρ) : #{k | (permuteWordLabel (g k) (z v (σ k))).1 = l} = #{k | (z v k).1 = l} :=
+        card_equiv σ (by intro i; simp; rfl)
+      simp [filtrationTensorLayer, selectedGradedLayers, approx_tensor_pow, eq, hg',
+        Equiv.prod_comp σ fun k => encodedInput s I E j fun v => z v k]
+    · have e := hσ k
+      show permuteWordLabel (g k) (filtrationTensorEntry s I E j (r (σ k)) (i (σ k)) (ω (σ k)) (.inl b)) = _
+      rw [perm_tensor_label_apply_entry, hg k]
+      cases b <;> simp [signedRelRank, indicatorTensor, filtrationTensorEntry] at e ⊢ <;> exact e
 
 /-- This combines the squared breakpoint size with logarithmic alphabet and matrix sizes to bound the scaled layer support. -/
 private def layerSupportWidthBound (ρ κ : Type) [Fintype ρ] [Fintype κ] (I : Finset BinaryIndex) (E : Finset ℝ) : ℝ :=
@@ -1196,8 +1106,8 @@ private theorem layer_support_mul_width_sq_le (hn : 0 < n) (h : filtrationTensor
   have hL : logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl b) ≤
       n * (filteredLattice I j + (log (Fintype.card ρ) + log (Fintype.card κ))) := by
     cases b
-    · linarith [layer_source_log_support_le hn h, mul_nonneg n.cast_nonneg h1]
-    · linarith [layer_target_log_support_le hn h, mul_nonneg n.cast_nonneg h2]
+    · linarith [(layer_target_log_support_le h).1, mul_nonneg n.cast_nonneg h1]
+    · linarith [(layer_target_log_support_le h).2, mul_nonneg n.cast_nonneg h2]
   have hc : 0 ≤ (n : ℝ) * totalAbsSize E ^ 2 := by positivity
   have h3 := mul_le_mul_of_nonneg_left (word_log_count_mul_width_sq_le I j) hc
   have h4 := mul_le_mul_of_nonneg_left (window_log_width_sq_le_two j) (mul_nonneg hc (add_nonneg h1 h2))
@@ -1222,10 +1132,10 @@ private theorem exists_layer_replication_slope (hs : s.IsAdmissibleInput (PrimeL
   have hn1 : (1 : ℝ) ≤ n := by simpa
   have hReplicationSlope := (admissible_layer_is_tensor_chain hs hn h).primeReductionLift (D := D + totalAbsSize E * log (Fintype.card κ) * n + 1)
     (δ := n * log (Fintype.card κ)) (Q := layerSupportWidthBound ρ κ I E * n) hL
-    (by positivity) (by positivity) (by linarith [layer_source_log_support_le hn h, word_log_count_le_layer_target_support h])
+    (by positivity) (by positivity) (by linarith [(layer_target_log_support_le h).1, word_log_count_le_layer_target_support h])
     (layer_support_mul_width_sq_le hn h)
   rw [← breakpoint_positions_eq_chain_positions E j L] at hReplicationSlope
-  have h2 := mul_le_mul_of_nonneg_left (layer_target_log_support_le hn h) (by linarith : (0 : ℝ) ≤ L)
+  have h2 := mul_le_mul_of_nonneg_left ((layer_target_log_support_le h).2) (by linarith : (0 : ℝ) ≤ L)
   have h3 := layer_chain_support_integral_le (fun c => (hs.1 c).2.1) hM (fun _ he => breakpoint_le_total_abs_size he) hn h
   intro G hG A _ _ _ k
   refine le_trans ?_ (hReplicationSlope G (by linarith) A k)
@@ -1247,7 +1157,7 @@ theorem filtration_layer_val_le_entropy {s : FiltrationMatrixInput BinaryIndex �
   have h1 := (admissible_layer_is_tensor_chain hs hn h).inf_le_convolution_of_add_eq G hL
   rw [← breakpoint_positions_eq_chain_positions E j L] at h1
   have h2 := mul_le_mul_of_nonneg_left (layer_target_log_support_le_entropy hn h) (by linarith : (0 : ℝ) ≤ L)
-  linarith [layer_source_log_support_le hn h, word_log_count_le_layer_target_support h, layer_chain_support_integral_le (fun c => (hs.1 c).2.1) (total_abs_size_nonneg E) (fun _ he => breakpoint_le_total_abs_size he) hn h, layer_support_mul_width_sq_le hn h false]
+  linarith [(layer_target_log_support_le h).1, word_log_count_le_layer_target_support h, layer_chain_support_integral_le (fun c => (hs.1 c).2.1) (total_abs_size_nonneg E) (fun _ he => breakpoint_le_total_abs_size he) hn h, layer_support_mul_width_sq_le hn h false]
 
 open Classical in
 /-- A replication slope and a target fiber mass bound give an adelic bound for an arbitrary finite set of primes. -/
@@ -1281,20 +1191,17 @@ theorem exists_layer_prime_defect_bound (C : MinimalFlatValuationData) {s : Filt
     (sum_joint_count_over_columns r₀ i₀ r).trans (congrFun ho.row r)
   refine ⟨indexedPairingMatrix r₀ i₀, fun r i statusFlagWeight => joint_count_eq_zero_iff.2 fun k hk hik => ho.ne k (hk ▸ hik ▸ statusFlagWeight),
     hCoordinateFormula, fun i => (sum_joint_count_over_rows r₀ i₀ i).trans (congrFun ho.localFiltrationBoxDefect i), fun S hS => ?_⟩
-  have hL0 : (0 : ℝ) ≤ L := by linarith
-  have hCombinedSizeCondition := add_nonneg hD n.cast_nonneg
+  have hL0 : 0 < L := by linarith
   have hIntegral : Integral (filtrationTensorLayer s I E j n τ) := fun z => by
     unfold filtrationTensorLayer selectedGradedLayers
     split
     · exact ((integral_filtration_encoded_input s j).approx_tensor_pow n) z
     · exact ⟨0, by simp⟩
-  have h1 := sum_prime_gap_le_of_target_fiber_mass C hIntegral h (div_nonneg (mul_nonneg hK0 hCombinedSizeCondition) hL0)
-    ((by linarith : 0 < L).trans_le (breakpoint_height_le_spread E j hL0))
-    (hK j n L D _ τ hL hn hD h hf) hb S hS
+  have h1 := sum_prime_gap_le_of_target_fiber_mass C hIntegral h (j := K * (D + n) / L) (by positivity)
+    (hL0.trans_le (breakpoint_height_le_spread E j hL0.le)) (hK j n L D _ τ hL hn hD h hf) hb S hS
   simp only [weightedConditionalLogCount, hCoordinateFormula] at h1
-  simp only [add_mul, add_div]
-  linarith [mul_nonneg hK0 (Real.log_nonneg (by simp : (1 : ℝ) ≤ n + 1)),
-    div_nonneg (mul_nonneg (by positivity : (0 : ℝ) ≤ Fintype.card ρ * Fintype.card κ) hCombinedSizeCondition) hL0]
+  refine h1.trans ?_
+  gcongr <;> first | positivity | exact Real.log_nonneg (by simp) | simp [hK0] <;> positivity
 
 
 instance instNeBotProdNatFiltrationLimitFilter : filtrationLimitFilter.NeBot := ⟨fun h => by
@@ -1423,14 +1330,10 @@ variable {V M : Type} {X : V → Type} [Fintype V] [DecidableEq V] [∀ v, Finty
   [DecidableEq M]
 
 
-theorem ite_eq_of_prop_iff {α : Type} {p q : Prop} {_ : Decidable p} {_ : Decidable q} (h : p ↔ q) {a b : α} :
-    ite p a b = ite q a b :=
-  by simp_all
-
 def taggedTensor (b : ∀ v, X v → Bool) (o : V) (S : Finset V) (m₀ : M) (T : (∀ v, X v) → ℚ)
     (z : ∀ v, X v × M) : ℚ :=
-  T (fun v => (z v).1) * if b o (z o).1 then equalityTensor S fun v => (z v).2 else
-    if ∀ v, (z v).2 = m₀ then 1 else 0
+  T (fun v => (z v).1) * if (∀ u ∈ S, ∀ v ∈ S, (z u).2 = (z v).2) ∧
+      ∀ v, (v ∉ S ∨ ¬b o (z o).1) → (z v).2 = m₀ then 1 else 0
 
 private def profileCount {A : Type} {n : ℕ} (b : A → Bool) (a : Fin n → A) : Finset (Fin n) :=
   {i | b (a i)}
@@ -1444,26 +1347,18 @@ private theorem exists_code_for_restricted_coords (m₀ : M) (n n₁ : ℕ) :
   refine ⟨fun P μ j => if h : #P = n₁ then μ ((P.equivFinOfCardEq h).symm j) else m₀,
     fun P ν i => if h : #P = n₁ then (if hi : i ∈ P then ν (P.equivFinOfCardEq h ⟨i, hi⟩) else m₀)
       else m₀, fun P hP => ?_⟩
-  simp [dif_pos hP, funext_iff]
-  refine ⟨fun μ μ' => ⟨fun h i hi => by simpa using h (P.equivFinOfCardEq hP ⟨i, hi⟩),
-    fun h j => h _ ((P.equivFinOfCardEq hP).symm j).2⟩, fun ν ν' => ⟨fun h j => ?_,
-    fun h i _ => by simp_all⟩, fun ν i hi => by simp_all⟩
-  simpa using h _ ((P.equivFinOfCardEq hP).symm j).2
+  simp +contextual [hP, funext_iff, ← (P.equivFinOfCardEq hP).forall_congr_right, Subtype.forall]
 
 variable {b : ∀ v, X v → Bool} {o : V} {S : Finset V} {m₀ : M} {T : (∀ v, X v) → ℚ} {n : ℕ}
 
 private theorem conditional_tensor_pow_apply z :
     approx_tensor_pow n (taggedTensor b o S m₀ T) z = approx_tensor_pow n T (fun v i => (z v i).1) *
       if (∀ u ∈ S, ∀ v ∈ S, ∀ i ∈ profileCount (b o) fun i => (z o i).1, (z u i).2 = (z v i).2) ∧
-        ∀ v, ∀ i ∉ profileCount (b o) fun i => (z o i).1, (z v i).2 = m₀ then 1 else 0 := by
-  simp only [approx_tensor_pow, taggedTensor, equalityTensor, prod_mul_distrib, profileCount, mem_filter, mem_univ]
-  congr 1
-  split_ifs with hc
-  · refine prod_eq_one fun i _ => ?_
-    aesop
-  · by_contra h
-    have h' := fun i => prod_ne_zero_iff.1 h i (mem_univ i)
-    grind
+        ∀ v i, (v ∉ S ∨ i ∉ profileCount (b o) (fun i => (z o i).1)) → (z v i).2 = m₀ then 1 else 0 := by
+  simp only [approx_tensor_pow, taggedTensor, prod_mul_distrib, profileCount, mem_filter, mem_univ]
+  rw [Fintype.prod_boole]
+  congr 2
+  grind
 
 private theorem selected_slots_eq_of_nonzero_pow (hb : ∀ x, T x ≠ 0 → ∀ v, b v (x v) = b o (x o)) {x : ∀ v, Fin n → X v}
     (hx : approx_tensor_pow n T x ≠ 0) (v : V) : profileCount (b v) (x v) = profileCount (b o) (x o) := filter_congr fun i _ => by rw [hb _ (prod_ne_zero_iff.1 hx i (mem_univ i)) v]
@@ -1477,22 +1372,12 @@ private theorem weighted_count_add_conditional_bonus (φ : FixedIndexTensorValua
   rw [sum_eq_single o (fun v _ statusFlagWeight => by simp_all) (by simp)]
   simp [profileCount, ← sum_filter]
 
-private theorem val_mul_equality_power [Nonempty M] (φ : FixedIndexTensorValuation V) {Y : V → Type} [∀ v, Fintype (Y v)]
-    {R : (∀ v, Y v) → ℚ} (h : R ≠ 0) (k : ℕ) : φ.val (tensorProductLocalFactorization R (equalityTensor (A := Fin k → M) S)) =
-      φ.val R + k * (φ.g S * Real.log (Fintype.card M)) := by
-  rw [φ.unit S h, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow]
-  ring
-
 private theorem card_selected_slots_eq_of_counts {A B : Type} [Fintype A] [Fintype B] (f : A → B) (c : B → Bool)
     {a a' : Fin n → A} (h : comparisonMap (fun x => x) a = comparisonMap (fun x => x) a') :
     #(profileCount c fun i => f (a i)) = #(profileCount c fun i => f (a' i)) := by
   have := congrFun (label_counts_eq_of_symbol_counts_eq (fun x => c (f x)) h) true
   unfold comparisonMap at this
   simpa
-
-theorem conditional_tensor_ne_zero (h0 : T ≠ 0) : taggedTensor b o S m₀ T ≠ 0 := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
-  exact Function.ne_iff.2 ⟨fun v => (x v, m₀), by simpa [taggedTensor, equalityTensor] using hx⟩
 
 /-- An auxiliary equality factor controlled by a synchronized predicate contributes a logarithmic bonus to the weights on selected letters. -/
 theorem conditional_tensor_weighted_val (φ : FixedIndexTensorValuation V) (h0 : T ≠ 0) (hb : ∀ x, T x ≠ 0 → ∀ v, b v (x v) = b o (x o))
@@ -1502,7 +1387,10 @@ theorem conditional_tensor_weighted_val (φ : FixedIndexTensorValuation V) (h0 :
         else 0 := by
   classical
   haveI : Nonempty M := ⟨m₀⟩
-  refine le_antisymm (φ.weighted_tensor_value_le (conditional_tensor_ne_zero h0) fun n σ hσ => ?_)
+  have htag : taggedTensor b o S m₀ T ≠ 0 := by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
+    exact Function.ne_iff.2 ⟨fun v => (x v, m₀), by simpa [taggedTensor] using hx⟩
+  refine le_antisymm (φ.weighted_tensor_value_le htag fun n σ hσ => ?_)
     (φ.weighted_tensor_value_le h0 fun n τ hτ => ?_)
   · obtain ⟨z, hz⟩ := Function.ne_iff.1 hσ
     have hzt := profile_eq_of_graded_layer_ne_zero hz
@@ -1514,7 +1402,7 @@ theorem conditional_tensor_weighted_val (φ : FixedIndexTensorValuation V) (h0 :
     obtain ⟨enc, dec, hMaskCodecLaws⟩ := exists_code_for_restricted_coords m₀ n #(profileCount (b o) fun i => (z o i).1)
     have := φ.mono (restrict_subst_is_coordinate_reduction (T := tensorProductLocalFactorization (selectedGradedLayers (fun _ a => a) T n fun v => comparisonMap Prod.fst (z v)) (equalityTensor (A := Fin _ → M) S))
       (fun v a => (fun i => (a i).1, enc (profileCount (b v) fun i => (a i).1) fun i => (a i).2))
-      (fun v a => comparisonMap (fun a => a) a = σ v ∧ ∀ i ∉ profileCount (b v) (fun i => (a i).1), (a i).2 = m₀)
+      (fun v a => comparisonMap (fun a => a) a = σ v ∧ ∀ i, (v ∉ S ∨ i ∉ profileCount (b v) (fun i => (a i).1)) → (a i).2 = m₀)
       (fun y hy => ?hR) (fun y hy => ?hZeroCondition)) hσ
     case hR =>
       simp only [tensorProductLocalFactorization]
@@ -1524,24 +1412,17 @@ theorem conditional_tensor_weighted_val (φ : FixedIndexTensorValuation V) (h0 :
       refine mul_eq_mul_left_iff.2 (or_iff_not_imp_right.2 fun hBasePowerEntryZero => ?_)
       have hm := selected_slots_eq_of_nonzero_pow hb hBasePowerEntryZero
       have hc := hMaskCodecLaws _ (card_selected_slots_eq_of_counts Prod.fst (b o) ((hy o).1.trans (hzt o).symm))
-      unfold equalityTensor; beta_reduce
-      refine ite_eq_of_prop_iff ⟨fun h u hu v statusFlagWeight => ?_, fun h => ⟨fun u hu v statusFlagWeight => ?_,
-        fun v i hi => (hy v).2 i (by rwa [hm v])⟩⟩
-      · rw [hm u, hm v]
-        exact (hc.1 _ _).2 (h.1 u hu v statusFlagWeight)
-      · have := h u hu v statusFlagWeight
-        rw [hm u, hm v] at this
-        exact (hc.1 _ _).1 this
+      simp [equalityTensor, hm, hc.1]
+      grind
     case hZeroCondition =>
-      by_cases ht : ∀ v, comparisonMap (fun a => a) (y v) = σ v
-      · rw [graded_layer_apply_of_profile_eq _ _ ht, conditional_tensor_pow_apply]
-        by_cases hBasePowerEntryZero : approx_tensor_pow n T (fun v i => (y v i).1) = 0
-        · rw [hBasePowerEntryZero, zero_mul]
-        refine mul_eq_zero_of_right _ (ite_eq_right fun h => hy fun v => ⟨ht v, fun i hi => ?_⟩)
-        exact h.2 v i (by rwa [← selected_slots_eq_of_nonzero_pow hb hBasePowerEntryZero v])
-      · exact graded_layer_apply_of_profile_ne _ _ ht
+      by_contra h
+      have ht := profile_eq_of_graded_layer_ne_zero h
+      have hp := tensor_pow_apply_ne_zero_of_layer h
+      rw [conditional_tensor_pow_apply] at hp
+      have hm := selected_slots_eq_of_nonzero_pow hb (left_ne_zero_of_mul hp)
+      split at hp <;> grind
     refine le_trans ?_ (φ.graded_val_add_weight_le_mul_sup (fun _ a => a) _ T n _ hK)
-    rw [val_mul_equality_power φ hK] at this
+    rw [φ.unit S hK, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow] at this
     rw [weighted_count_add_conditional_bonus φ wt hx, profile_weight_eq_sum_coord_weights _ hzt, profile_weight_eq_sum_coord_weights wt hx]
     linarith
   · obtain ⟨z, hz⟩ := Function.ne_iff.1 hτ
@@ -1549,10 +1430,10 @@ theorem conditional_tensor_weighted_val (φ : FixedIndexTensorValuation V) (h0 :
     obtain ⟨enc, dec, hMaskCodecLaws⟩ := exists_code_for_restricted_coords m₀ n #(profileCount (b o) (z o))
     refine Eq.trans_le ?eq (φ.val_add_weight_le_of_slice_subst
       (R := tensorProductLocalFactorization (selectedGradedLayers (fun _ a => a) T n τ) (equalityTensor (A := Fin #(profileCount (b o) (z o)) → M) S))
-      (fun v a i => (a.1 i, dec (profileCount (b v) a.1) a.2 i)) (fun v a => comparisonMap (fun a => a) a.1 = τ v)
+      (fun v a i => (a.1 i, if v ∈ S then dec (profileCount (b v) a.1) a.2 i else m₀)) (fun v a => comparisonMap (fun a => a) a.1 = τ v)
       (fun x hx => ?hR) (fun x hx => ?hZeroCondition) (fun x hx => (profile_weight_eq_sum_coord_weights wt hx).le)
       (tensor_mul_ne_zero hτ (equality_tensor_ne_zero S)))
-    case eq => rw [weighted_count_add_conditional_bonus φ wt hzt, val_mul_equality_power φ hτ]
+    case eq => rw [weighted_count_add_conditional_bonus φ wt hzt, φ.unit S hτ, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow]
                ring
     case hR =>
       simp only [tensorProductLocalFactorization]
@@ -1562,23 +1443,14 @@ theorem conditional_tensor_weighted_val (φ : FixedIndexTensorValuation V) (h0 :
       have hm := selected_slots_eq_of_nonzero_pow hb h0x
       have hc := hMaskCodecLaws _ (card_selected_slots_eq_of_counts (fun a => a) (b o) (Eq.trans (hx o) (hzt o).symm))
       unfold equalityTensor
-      simp_all
+      simp_all +contextual
+      grind
     case hZeroCondition => simp [tensorProductLocalFactorization, graded_layer_apply_of_profile_ne _ _ hx]
 
 
 open Finset
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-
-/-- A tensor supported on a coordinatewise pullback has no larger weighted value when the pulled-back weights decrease. -/
-theorem weighted_val_le_of_supported_pullback (φ : FixedIndexTensorValuation V) {X : V → Type} [∀ v, Fintype (X v)]
-    {S T : (∀ v, X v) → ℚ} (p : ∀ v, X v → Prop) (h1 : ∀ x, (∀ v, p v (x v)) → S x = T x)
-    (h2 : ∀ x, ¬(∀ v, p v (x v)) → S x = 0) (h0 : S ≠ 0) (w : ∀ v, X v → ℝ) :
-    φ.weightedTensorValue S w ≤ φ.weightedTensorValue T w := by
-  have h : IsWeightMonotoneReduction S (fun x => ∑ v, w v (x v)) T fun z => ∑ v, w v (z v) :=
-    (IsWeightMonotoneReduction.reductionChain_refl _ _).pullbackTensorValuation (fun _ a => a) p h1 h2 fun _ _ => le_rfl
-  refine φ.weighted_tensor_value_le h0 fun n τ hp => φ.val_add_weight_le_weighted_pow (IsWeightMonotoneReduction.selectedGradedLayers (fun _ a => a) w ?_) hp
-  simpa only [sum_comm (γ := Fin n)] using h.approx_tensor_pow n
 
 structure CombinedTransferPresentation (V : Type) : Type 1 where
   U : Type
@@ -1597,8 +1469,8 @@ variable (N : CombinedTransferPresentation V)
 def toRationalTensor (z : V → N.X) : ℚ := open Classical in ∑ u, if z = N.l u then N.c u else 0
 
 theorem presentation_tensor_apply_label (u : N.U) : N.toRationalTensor (N.l u) = N.c u := by
-  rw [toRationalTensor, sum_eq_single u (fun u' _ h => ite_eq_right fun h' => h (N.inj h').symm) (by simp)]
-  simp
+  classical
+  simp [toRationalTensor, N.inj.eq_iff]
 
 variable {N} in
 theorem exists_label_of_presentation_ne_zero {z : V → N.X} (h : N.toRationalTensor z ≠ 0) : ∃ u, z = N.l u := by
@@ -1650,26 +1522,19 @@ theorem val_le_log_card_assignments (e : N'.U → N.U) (hc : ∀ u, N.c (e u) = 
   · obtain ⟨u, rfl⟩ := exists_label_of_presentation_ne_zero hz
     aesop
 
-theorem stepBoxUnion_val_eq_measure (e : N'.U → N.U) (hs : Function.Surjective e) (hc : ∀ u, N.c (e u) = N'.c u)
-    (hl : ∀ u u' v, N.l (e u) v = N.l (e u') v ↔ N'.l u v = N'.l u' v) (h0 : ∃ u, N'.c u ≠ 0)
-    {w' : N'.X → ℝ} {w : N.X → ℝ} (hw : ∀ u, w' (N'.l u o) = w (N.l (e u) o)) :
-    N'.val φ o w' = N.val φ o w := by
-  have hi := Function.surjInv_eq hs
-  refine le_antisymm (val_le_log_card_assignments φ o e hc (fun u u' v => (hl u u' v).1) (fun u _ => hs u) h0
-    fun u => (hw u).le) (val_le_log_card_assignments φ o (Function.surjInv hs) (fun u => by grind)
-    (fun u u' v h => ?_) (fun u _ => ⟨e u, (presentation_index_injective_of_fibers fun u u' v => (hl u u' v).1) (hi _)⟩) ?_ fun u => le_of_eq (by simp_all))
-  · grind
-  grind
-
 /-- An embedding preserving coefficients, coordinate fibers, and weights gives equal values when unused coefficients vanish. -/
-theorem presentation_val_eq_of_zero_complement (e : N'.U → N.U) (hs : ∀ u ∉ Set.range e, N.c u = 0)
+theorem stepBoxUnion_val_eq_measure (e : N'.U → N.U) (hs : ∀ u ∉ Set.range e, N.c u = 0)
     (hc : ∀ u, N.c (e u) = N'.c u)
     (hl : ∀ u u' v, N.l (e u) v = N.l (e u') v ↔ N'.l u v = N'.l u' v) (h0 : ∃ u, N'.c u ≠ 0)
     {w' : N'.X → ℝ} {w : N.X → ℝ} (hw : ∀ u, w' (N'.l u o) = w (N.l (e u) o)) :
     N'.val φ o w' = N.val φ o w := by
   have he := presentation_index_injective_of_fibers fun u u' v => (hl u u' v).1
   let N₀ : CombinedTransferPresentation V := { U := N'.U, X := N.X, c := N'.c, l := N.l ∘ e, inj := N.inj.comp he }
-  rw [stepBoxUnion_val_eq_measure φ o (N := N₀) (N' := N') id Function.surjective_id (fun _ => rfl) hl h0 hw]
+  refine Eq.trans (b := N₀.val φ o w)
+    (le_antisymm (val_le_log_card_assignments (N := N₀) (N' := N') φ o id (fun _ => rfl) (fun a b v => (hl a b v).1)
+      (fun u _ => ⟨u, rfl⟩) h0 fun u => (hw u).le)
+    (val_le_log_card_assignments (N := N') (N' := N₀) φ o id (fun _ => rfl) (fun a b v => (hl a b v).2)
+      (fun u _ => ⟨u, rfl⟩) h0 fun u => (hw u).ge)) ?_
   exact congrArg (fun T => φ.weightedTensorValue T _) (funext fun z => by
     unfold toRationalTensor
     exact Fintype.sum_of_injective e he _ _ (fun u hu => by simp_all)
@@ -1679,49 +1544,36 @@ section cat
 variable {M : Type} [Fintype M] [DecidableEq M] (N) (b : N.X → Bool) {o} {S : Finset V}
   (ho : o ∈ S) (m₀ : M)
 
-include ho in
-theorem conditional_extension_label_injective : Function.Injective fun (p : {p : N.U × M // b (N.l p.1 o) ∨ p.2 = m₀})
-    (v : V) => (N.l p.1.1 v, if v ∈ S then p.1.2 else m₀) := by
-  intro p q h
-  have h' := fun v => Prod.ext_iff.1 (congrFun h v)
-  exact Subtype.ext (Prod.ext (N.inj (funext fun v => (h' v).1)) (by grind))
-
 def cat : CombinedTransferPresentation V where
   U := {p : N.U × M // b (N.l p.1 o) ∨ p.2 = m₀}
   X := N.X × M
   c p := N.c p.1.1
   l p v := (N.l p.1.1 v, if v ∈ S then p.1.2 else m₀)
-  inj := N.conditional_extension_label_injective b ho m₀
+  inj := by
+    intro p q h
+    have h' v := Prod.ext_iff.1 (congrFun h v)
+    exact Subtype.ext (Prod.ext (N.inj (funext fun v => (h' v).1)) (by grind))
 
 variable {N b} (hb : ∀ u v, b (N.l u v) = b (N.l u o))
 
-include hb in
-private theorem conditional_presentation_tensor_eq (x : V → N.X × M) (hx : ∀ v, v ∉ S → b (x v).1 → (x v).2 = m₀) :
-    (N.cat b ho m₀).toRationalTensor x = taggedTensor (fun _ => b) o S m₀ N.toRationalTensor x := by
+private theorem conditional_presentation_tensor_eq :
+    (N.cat b ho m₀).toRationalTensor = taggedTensor (fun _ => b) o S m₀ N.toRationalTensor := by
+  funext x
   by_cases hc : ∃ p, x = (N.cat b ho m₀).l p
   · obtain ⟨p, rfl⟩ := hc
     rw [presentation_tensor_apply_label]
     obtain ⟨⟨u, m⟩, hp⟩ := p
     simp [taggedTensor, cat, presentation_tensor_apply_label]
-    split_ifs with h1 h2
-    · rw [equalityTensor, ite_eq_left fun a ha c hc => by simp_all, mul_one]
-    · simp
-    aesop
+    grind
   rw [show (N.cat b ho m₀).toRationalTensor x = 0 from by_contra fun h => hc (exists_label_of_presentation_ne_zero h), eq_comm]
   by_contra hm
-  apply hc
   obtain ⟨u, hu⟩ := exists_label_of_presentation_ne_zero (left_ne_zero_of_mul hm)
-  have h2 := right_ne_zero_of_mul hm
-  have hxv := fun v => congrFun hu v
-  split_ifs at h2 with hWitnessSecondCondition hm0
-  · refine ⟨⟨(u, (x o).2), Or.inl (by simp_all)⟩,
-      funext fun v => Prod.ext (hxv v) ?_⟩
-    by_cases statusFlagWeight : v ∈ S
-    · simp only [equalityTensor, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false, not_not] at h2
-      simpa [cat, statusFlagWeight] using h2 v statusFlagWeight o ho
-    · simpa [cat, statusFlagWeight] using hx v statusFlagWeight (by simp_all)
-  · exact ⟨⟨(u, m₀), Or.inr rfl⟩, funext fun v => Prod.ext (hxv v) (by simp [cat, hm0 v])⟩
-  simp_all
+  have h := right_ne_zero_of_mul hm
+  split at h
+  · apply hc
+    have hx v := congrFun hu v
+    exact ⟨⟨(u, (x o).2), by grind⟩, funext fun v => Prod.ext (hx v) (by simp [cat]; grind)⟩
+  exact h rfl
 
 include hb in
 /-- Adjoining conditional equality labels to a presentation is equivalent to adding the corresponding conditional weight bonus. -/
@@ -1729,31 +1581,13 @@ theorem conditional_presentation_val_eq (h0 : ∃ u, N.c u ≠ 0) (w : N.X → �
     (N.cat b ho m₀).val φ o (fun a => w a.1) =
       N.val φ o fun a => w a + if b a then φ.g S * Real.log (Fintype.card M) else 0 := by
   have hT := to_rational_tensor_ne_zero h0
-  obtain ⟨u₀, hWitnessMembership⟩ := h0
-  have e1 : (N.cat b ho m₀).val φ o (fun a => w a.1) =
-      φ.weightedTensorValue (taggedTensor (fun _ => b) o S m₀ N.toRationalTensor) fun v a => if v = o then w a.1 else 0 := by
-    refine le_antisymm (weighted_val_le_of_supported_pullback φ (fun v a => v ∉ S → b a.1 → a.2 = m₀)
-      (fun x hx => conditional_presentation_tensor_eq ho m₀ hb x hx) (fun x hx => by_contra fun h => hx ?_)
-      (to_rational_tensor_ne_zero ⟨⟨(u₀, m₀), Or.inr rfl⟩, hWitnessMembership⟩) _)
-      (φ.weighted_val_le_of_coordinate_map (fun v a => (a.1, if v ∉ S ∧ b a.1 then m₀ else a.2)) (fun x => ?_)
-        (conditional_tensor_ne_zero hT) fun _ _ => le_rfl)
-    · obtain ⟨p, rfl⟩ := exists_label_of_presentation_ne_zero h
-      intro v statusFlagWeight _
-      simp [cat, statusFlagWeight]
-    rw [conditional_presentation_tensor_eq ho m₀ hb _ fun v statusFlagWeight hbv => by simp_all]
-    simp [taggedTensor]
-    by_cases h : N.toRationalTensor (fun v => (x v).1) = 0
-    · simp_all
-    obtain ⟨u, hu⟩ := exists_label_of_presentation_ne_zero h
-    have hbx : ∀ v, b (x v).1 = b (x o).1 := fun v => by rw [congrFun hu v, congrFun hu o, hb]
-    cases hbo : b (x o).1
-    · simp_all
-    · simp (config := {contextual := true}) [equalityTensor]
-  refine e1.trans ((conditional_tensor_weighted_val φ hT (b := fun _ => b) (S := S) (m₀ := m₀)
+  unfold val
+  rw [conditional_presentation_tensor_eq]
+  refine (conditional_tensor_weighted_val φ hT (b := fun _ => b) (S := S) (m₀ := m₀)
     (fun x hx v => by obtain ⟨u, rfl⟩ := exists_label_of_presentation_ne_zero hx
                       simp_all)
-    fun v a => if v = o then w a else 0).trans ?_)
-  grind [val]
+    fun v a => if v = o then w a else 0).trans ?_
+  grind
 
 end cat
 end CombinedTransferPresentation
@@ -1964,10 +1798,10 @@ theorem coupled_val_eq_add_label_shift [Nonempty Ω] {k : ℕ} [Nonempty (Fin k)
       (by rintro (_ | _) <;> rfl)
   rw [h1, CombinedTransferPresentation.conditional_presentation_val_eq (b := Sum.isLeft) C.φ ho m₀ (by rintro (_ | _) _ <;> rfl)
     (C.exists_nonzero_coupled_coeff R) (C.wt R β)]
-  exact CombinedTransferPresentation.stepBoxUnion_val_eq_measure _ _ id Function.surjective_id (fun _ => rfl) (fun _ _ _ => Iff.rfl)
+  exact CombinedTransferPresentation.stepBoxUnion_val_eq_measure _ _ id (by simp) (fun _ => rfl) (fun _ _ _ => Iff.rfl)
     (C.exists_nonzero_coupled_coeff R) (by rintro (_ | _) <;> simp [budget_y_lower_bound, wt, splitProfile, signedRelRank])
   case hs =>
-    rintro ⟨⟨⟨r, i, ω⟩ | u, m⟩, hm⟩
+    rintro ⟨⟨⟨r, i, ω⟩ | u, m⟩, hm⟩ hz <;> apply False.elim <;> apply hz
     · exact ⟨.inl (r, i, ω, m), rfl⟩
     · obtain rfl := hm.resolve_left (by aesop)
       exact ⟨.inr u, rfl⟩
@@ -2529,7 +2363,7 @@ theorem join_weighted_val_eq_coupled_val (φ : FixedIndexTensorValuation (Breakp
       (filtrationJoinPresentation φ s.v s' I j h).coupledPresentationVal (filtrationWordSetoids s.x I E j) fun i => s.β i - integratedWordEntropy (s.x i) I j := by
   obtain ⟨samplePoint⟩ := BalancedWindowWord.nonempty_of_construction hj
   rw [← presentation_val_eq_encoded_input_val, ExpansionParameters.coupledPresentationVal]
-  refine (CombinedTransferPresentation.presentation_val_eq_of_zero_complement φ (.inl false) (N := filtrationTensorPresentation (s.joinVal s') I E j)
+  refine (CombinedTransferPresentation.stepBoxUnion_val_eq_measure φ (.inl false) (N := filtrationTensorPresentation (s.joinVal s') I E j)
     (N' := (filtrationJoinPresentation φ s.v s' I j h).budget_y_lower_bound (filtrationWordSetoids s.x I E j))
     (fun | .inl u => (.inl u.1, .inl u.2.1, u.2.2) | .inr u => (.inr u.1, .inr u.2.1, u.2.2))
     ?_ ?_ ?_ (h.elim (fun ⟨r, i, hr⟩ => ⟨.inl (r, i, samplePoint), by simpa [ExpansionParameters.budget_y_lower_bound, filtrationJoinPresentation] using hr⟩)
@@ -2620,7 +2454,7 @@ theorem filtration_val_eq_of_zero_padding {s : FiltrationMatrixInput BinaryIndex
     (hβ : ∀ i, σ.β (g i) = s.β i) (hs : s.v ≠ 0) (hj : #I ≤ j) :
     filtrationWeightedVal φ σ I j = filtrationWeightedVal φ s I j := by
   simp [← presentation_val_eq_encoded_input_val]
-  refine .symm (CombinedTransferPresentation.presentation_val_eq_of_zero_complement φ (.inl false)
+  refine .symm (CombinedTransferPresentation.stepBoxUnion_val_eq_measure φ (.inl false)
     (fun u : ρ × κ × BalancedWindowWord I j => (f u.1, g u.2.1, u.2.2)) ?_ ?_ ?_ (exists_nonzero_filtration_coeff hs hj) ?_)
   · rintro ⟨r, i, ω⟩ hu
     by_contra hc
@@ -2674,7 +2508,7 @@ theorem filtration_val_self_join {s : FiltrationMatrixInput BinaryIndex ρ κ} (
   have h := equality_extension_val_eq_add_log φ (S := univ) (mem_univ (.inl false)) true (exists_nonzero_filtration_coeff hs hj) (filtrationTensorWeights s I E j (.inl false))
   rw [Fintype.card_bool, Nat.cast_ofNat, presentation_val_eq_encoded_input_val] at h
   rw [← h, filtrationWeightedVal, ← presentation_val_eq_encoded_input_val]
-  refine .symm (CombinedTransferPresentation.presentation_val_eq_of_zero_complement φ (.inl false)
+  refine .symm (CombinedTransferPresentation.stepBoxUnion_val_eq_measure φ (.inl false)
     (N' := (filtrationTensorPresentation s I E j).cat (fun _ => true) (mem_univ (.inl false)) true)
     (fun p => bif p.1.2 then (.inl p.1.1.1, .inl p.1.1.2.1, p.1.1.2.2)
       else (.inr p.1.1.1, .inr p.1.1.2.1, p.1.1.2.2)) ?_ ?_ ?_

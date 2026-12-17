@@ -17,13 +17,6 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {j : ℕ} {ι
     {s s' : Finset ℕ}
   {σ : Type} [Fintype σ] [DecidableEq σ]
 
-omit [Fact p.Prime] in
-theorem eval_vector_determined_by_basis_span {a : PrimePowerCoordinateModule p j} (ha : a ∈ Submodule.span (ZMod (p ^ (j + 1))) (basisImage g '' s)) :
-    IsDeterminedBy (constraintProjection _ ι a) fun ω (l : s) ↦ transformedBasisCoordinate ι g l ω := by
-  intro ω ω' e
-  exact LinearMap.eqOn_span' (f := LinearDigitRenamings.ev _ ι ω)
-    (g := LinearDigitRenamings.ev _ ι ω') (by simpa [Set.EqOn] using! congrFun e) ha
-
 theorem uniform_pair_of_uniform_frame {R} [AddCommGroup R] [Fintype R] {E : σ → DigitSampleSpace → R}
     (hE : IsLocallyUniform fun ω α ↦ E α ω) {a b}
     (hab : a ≠ b) : IsLocallyUniform (commonRefinement (E a) (E b)) :=
@@ -69,29 +62,37 @@ theorem exists_flat_representation {F : σ → PrimePowerFiltration W (j + 1)}
 
 open Matrix in
 /-- The convolution of constant mass filtrations over a uniform frame is invariant under invertible changes of basis. -/
-theorem constant_mass_sum_unit_matrix_invariant (hx : IsConstantMassDigitFiltration x m) {E : σ → DigitSampleSpace → ZMod (p ^ (j + 1))} (hE : IsLocallyUniform fun ω α ↦ E α ω)
-    {M : Matrix σ σ (ZMod (p ^ (j + 1)))} (hM : IsUnit M) :
-    (finsetBoxFold Finset.univ fun α ↦ x (windowLogLinearForm (M α) E)) = finsetBoxFold Finset.univ fun α ↦ x (E α) := by
-  -- Invertibility keeps the transformed frame uniform at each step.
+theorem constant_mass_sum_unit_matrix_invariant {F : σ → PrimePowerFiltration W (j + 1)} (t : Finset σ)
+    (hF : ∀ a, IsEquivariantReplicationFamily (F a))
+    (hu : ∀ a (β : (ZMod (p ^ (j + 1)))ˣ) E, IsLocallyUniform E → F a (fun ω ↦ β * E ω) = F a E)
+    (ha : ∀ a b, b ∈ t ∨ a ∉ t ∧ b ∉ t → Le (F a) (F b))
+    (hp : ∀ a ∈ t, ∀ b ∉ t, ∀ L L' : DigitSampleSpace → ZMod (p ^ (j + 1)), IsLocallyUniform (commonRefinement L L') →
+      F a (fun ω ↦ L ω + p * L' ω) ⊞₂ F b L' = F a L ⊞₂ F b L')
+    {E : σ → DigitSampleSpace → ZMod (p ^ (j + 1))} (hE : IsLocallyUniform fun ω α ↦ E α ω)
+    {M : Matrix σ σ (ZMod (p ^ (j + 1)))} (hM : IsUnit M) (hs : ∀ a ∈ t, ∀ b ∉ t, zmodBaseDigit p 0 (M a b) = 0) :
+    (finsetBoxFold Finset.univ fun α ↦ F α (windowLogLinearForm (M α) E)) = finsetBoxFold Finset.univ fun α ↦ F α (E α) := by
   let P (N : Matrix σ σ _) := IsUnit N ∧
-    (finsetBoxFold .univ fun a ↦ x (windowLogLinearForm (N a) E)) = finsetBoxFold .univ fun a ↦ x (E a)
+    (finsetBoxFold .univ fun a ↦ F a (windowLogLinearForm (N a) E)) = finsetBoxFold .univ fun a ↦ F a (E a)
   have rowUniform {N} (u : IsUnit N) :=
     (same_truncation_fibers_of_unit_matrix E u).unitIntervalMeasure hE
   have splitRows {N a b} (u : IsUnit N) (h : a ≠ b) :=
-    let ⟨_, H, f, _⟩ := exists_flat_representation (fun _ ↦ hx.is_equivariant_replication_family) (rowUniform u)
+    let ⟨_, H, f, _⟩ := exists_flat_representation hF (rowUniform u)
     H.finset_box_fold_split_two h f
-  have addRow {N a b} (h : a ≠ b) : P N → P (N.updateRow a (N a + N b)) := by
+  have step {N a b} (c : ZMod (p ^ (j + 1))) (h : a ≠ b)
+      (e : ∀ L L', IsLocallyUniform (commonRefinement L L') → F a (fun ω ↦ L ω + c * L' ω) ⊞₂ F b L' = F a L ⊞₂ F b L') :
+      P N → P (N.updateRow a (N a + c • N b)) := by
     rintro ⟨u, k⟩
-    have v : IsUnit (N.updateRow a (N a + N b)) := by
-      simpa [isUnit_iff_isUnit_det, N.det_updateRow_add_self h] using u
+    have v : IsUnit (N.updateRow a (N a + c • N b)) := by
+      simpa [isUnit_iff_isUnit_det, N.det_updateRow_add_smul_self h] using u
     use v
     simp [← k, splitRows v h, splitRows u h, h.symm]
     congr 1
-    · convert hx.flat _ _ (uniform_pair_of_uniform_frame (rowUniform u) h)
-      apply add_dotProduct
+    · convert e _ _ (uniform_pair_of_uniform_frame (rowUniform u) h)
+      simp [windowLogLinearForm, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
     · exact finset_box_fold_congr_on (by simp +contextual)
-  refine' (prime_power_matrix_block_induction ∅ P _ _
-    (fun _ _ _ h _ ↦ addRow h) _ M hM nofun).2
+  have addRow {N a b} (h : a ≠ b) (hab : b ∈ t ∨ a ∉ t ∧ b ∉ t) (k : P N) : P (N.updateRow a (N a + N b)) := by
+    simpa using step 1 h (fun L L' hL ↦ by simpa using ha a b hab L L' hL) k
+  refine' (prime_power_matrix_block_induction t P _ _ (fun _ _ _ h hab ↦ addRow h hab) _ M hM hs).2
   · use isUnit_one
     delta windowLogLinearForm
     simp [one_apply]
@@ -100,15 +101,16 @@ theorem constant_mass_sum_unit_matrix_invariant (hx : IsConstantMassDigitFiltrat
     rw [← k]
     refine finset_box_fold_congr_on fun i _ ↦ ?_
     by_cases h : i = a <;> simp [h]
-    convert hx.unit u _ ((rowUniform v).trivialObject a)
+    convert hu a u _ ((rowUniform v).trivialObject a)
     apply smul_dotProduct
   · intro N a b h k
-    -- The row addition with coefficient p follows by repeated addition.
-    rw [← ZMod.natCast_zmod_val p.cast]
-    induction ZMod.val _
-    · simpa
-    rename_i ih
-    simpa [h.symm, add_smul, add_assoc] using addRow h ih
+    by_cases hab : b ∈ t ∨ a ∉ t ∧ b ∉ t
+    · rw [← ZMod.natCast_zmod_val p.cast]
+      induction ZMod.val _
+      · simpa
+      rename_i ih
+      simpa [h.symm, add_smul, add_assoc] using addRow h hab ih
+    · exact step _ h (hp a (by tauto) b (by tauto)) k
 
 open Finset in
 private theorem basis_filtration_sum_reindex (hx : IsEquivariantReplicationFamily x) (f : s ≃ s') :
@@ -138,7 +140,7 @@ theorem basis_filtration_sum_eq_of_span_eq (hx : IsConstantMassDigitFiltration x
     simpa using IsUnit.of_mul_eq_one _ (b.toMatrix_mul_toMatrix_flip f)
   symm
   refine (finset_box_fold_congr_on fun a _ ↦ congrArg x (funext fun ω ↦ ?_)).trans
-    (constant_mass_sum_unit_matrix_invariant hx (transformed_basis_subfamily_uniform ι g s) u)
+    (constant_mass_sum_unit_matrix_invariant ∅ (fun _ ↦ hx.1) (fun _ ↦ hx.unit) (fun _ _ _ ↦ hx.flat) nofun (transformed_basis_subfamily_uniform ι g s) u nofun)
   simpa [b, f, c, b.toMatrix_apply, windowLogLinearForm, map_sum] using!
     (congrArg (fun z ↦ LinearDigitRenamings.ev _ ι ω (Subtype.val z)) (b.sum_repr (f a))).symm
 
@@ -433,11 +435,8 @@ theorem even_basis_family_uniform (g : PrimePowerFinitaryAut p j) {σ} [Fintype 
 theorem even_basis_block_is_coordinate (g : PrimePowerFinitaryAut p j) l : (transformedCoordinateBlock evenIndexEmbedding g l).Is (evalEvenResidueVector (basisImage g l)) :=
   transformed_block_is_coordinate evenIndexEmbedding g l
 
-theorem eval_even_vector_uniform_of_reduction_ne {a : PrimePowerCoordinateModule p j} (h : reduceFinsuppModPrime a ≠ 0) : IsLocallyUniform (evalEvenResidueVector a) := by
-  obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame (m := 1) (fun _ ↦ a) (linearIndependent_unique_iff.2 h)
-    ⟨fun _ ↦ 0, fun x y _ ↦ Subsingleton.elim x y⟩
-  rw [← (hg 0 : basisImage g 0 = a)]
-  exact transformed_basis_coordinate_uniform evenIndexEmbedding g 0
+theorem eval_even_vector_uniform_of_reduction_ne {a : PrimePowerCoordinateModule p j} (h : reduceFinsuppModPrime a ≠ 0) : IsLocallyUniform (evalEvenResidueVector a) :=
+  (locally_uniform_pi_iff.1 (uniform_digit_forms_of_indep_reduction evenIndexEmbedding (fun _ : Unit ↦ a) (linearIndependent_unique_iff.2 h))).1 ()
 
 variable [W.IsDense] {D : SingleDigitFiltrationSystem W} {η l : ℝ} (h : FlatLocus p η l) {G : PrimePowerFiltration W j} (hG : IsDiscriminantCoprimePrime D η l j G)
 
@@ -446,9 +445,7 @@ include h hG
 private theorem base_pairing_signed_model {g : PrimePowerFinitaryAut p j} {d : ℕ} {β : ℕ →₀ ℝ} (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) (hβ : β.support ⊆ Finset.range d) :
     conePairing (baseFiltrationAtDepth G d) (assembledFiltration W evenIndexEmbedding g β) = (β.sum fun _ b ↦ b) * (j * windowLogWidth η) := by
   have hN := up_filtration_has_constant_mass h hG
-  show conePairing (V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (Finset.range d)) _ = _
-  rw [basis_sum_eq_identity_of_supported_aut hN hg]
-  exact basis_sum_pairing_signed_model hN hβ
+  exact (congrArg (conePairing · _) (basis_sum_eq_identity_of_supported_aut hN hg)).trans (basis_sum_pairing_signed_model hN hβ)
 
 
 
@@ -465,8 +462,7 @@ theorem eventually_base_fixed_and_eq_basis_sum g : ∀ᶠ d in atTop, (evenBasis
   have hr := basis_sum_eq_identity_of_supported_aut (ι := evenIndexEmbedding) hN hd
   refine ⟨?_, hr⟩
   rw [even_basis_action_apply]
-  show asymptoticSlope _ evenIndexEmbedding g • V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (range d) = V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (range d)
-  rw [smul_basis_filtration_sum hN.is_equivariant_replication_family.eqv, mul_one, hr]
+  exact (smul_basis_filtration_sum hN.1.eqv g).trans (by rw [mul_one, ← hr]; rfl)
 
 theorem eventually_base_pairing_signed_model (g : PrimePowerFinitaryAut p j) (β : ℕ →₀ ℝ) :
     ∀ᶠ d in atTop, conePairing (baseFiltrationAtDepth G d) (assembledFiltration W evenIndexEmbedding g β) = (β.sum fun _ b ↦ b) * (j * windowLogWidth η) := by
@@ -497,14 +493,11 @@ theorem signed_model_eventually_shear_matched g β : IsEventuallyShearMatched G 
   (eventually_aut_and_coeffs_supported g β).mono fun _ hd ↦ ⟨signed_basis_model_shear_compatible hd.1 hd.2, rfl⟩
 
 theorem eventually_shear_matched_off_residue g {y} (hy : HasSupportOffResidueCoordinates p j y) : IsEventuallyShearMatched G g 0 y := by
-  have hN := up_filtration_has_constant_mass h hG
+  have hN := (up_filtration_has_constant_mass h hG).1
   obtain ⟨I, hI, hO⟩ := hy
-  filter_upwards [finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g] with d hd
-  refine ⟨shear_compatible_zero_of_off_residue ⟨I, hI, hO⟩, ?_⟩
+  refine .of_forall fun d ↦ ⟨shear_compatible_zero_of_off_residue ⟨I, hI, hO⟩, ?_⟩
   rw [signed_basis_filtration_zero, cone_pairing_zero_right]
-  show conePairing (V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (Finset.range d)) y = 0
-  rw [basis_sum_eq_identity_of_supported_aut hN hd]
-  exact pairing_eq_zero_of_disjoint_support (initial_coordinate_supports_disjoint (fun l ↦ hO _) d).symm (basis_filtration_sum_nonnegative hN.is_equivariant_replication_family) (basis_range_filtration_sum_supported hN.is_equivariant_replication_family.eqv hd) hI
+  exact pairing_eq_zero_of_disjoint_support (initial_coordinate_supports_disjoint (fun l ↦ hO _) d).symm (basis_filtration_sum_nonnegative hN) (basis_range_filtration_sum_supported hN.eqv (DigitFrameOperations.identity_aut_supported_in_range d)) hI
 
 open Finset Finsupp in
 /-- A bounded equivariant filtration with the prescribed pairing is eventually shear matched with a single coordinate coefficient. -/
@@ -512,12 +505,10 @@ theorem eventually_matched_single_of_pairing g i {x : PrimePowerFiltration W (j 
     (hip : ∀ L, IsLocallyUniform L → conePairing (x L) (G.up (j + 1) L) = ϱ * (j * windowLogWidth η)) :
     IsEventuallyShearMatched G g (single i ϱ) (x (evalEvenResidueVector (basisImage g i))) := by
   have hN := up_filtration_has_constant_mass h hG
-  filter_upwards [(finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g).and (eventually_gt_atTop i)] with d ⟨hd, hi⟩
+  filter_upwards [(finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g).and (eventually_gt_atTop i), eventually_base_fixed_and_eq_basis_sum h hG g] with d ⟨hd, hi⟩ ⟨_, hb⟩
   refine ⟨shear_compatible_single_coordinate hd hi hx hle, ?_⟩
   have hEvenBasisCoordinateUniform := transformed_basis_coordinate_uniform evenIndexEmbedding g i
-  rw [base_pairing_signed_model h hG hd (support_single_subset.trans (singleton_subset_iff.2 (mem_range.2 hi))), sum_single_index rfl, ← hip _ hEvenBasisCoordinateUniform, cone_pairing_comm (x (transformedBasisCoordinate evenIndexEmbedding g i))]
-  show conePairing (V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (range d)) _ = _
-  rw [basis_sum_eq_identity_of_supported_aut hN hd]
+  rw [base_pairing_signed_model h hG hd (support_single_subset.trans (singleton_subset_iff.2 (mem_range.2 hi))), sum_single_index rfl, ← hip _ hEvenBasisCoordinateUniform, cone_pairing_comm (x (transformedBasisCoordinate evenIndexEmbedding g i)), hb]
   exact basis_sum_pairing_at_mem hN.is_equivariant_replication_family (mem_range.2 hi) fun σ hσ ↦ by rw [hx σ _ hEvenBasisCoordinateUniform, hσ]
 
 theorem IsEventuallyShearMatched.box {g : PrimePowerFinitaryAut p j} {β β'} {u u'} (hu : IsEventuallyShearMatched G g β u) (hu' : IsEventuallyShearMatched G g β' u') :
@@ -531,9 +522,7 @@ theorem IsEventuallyShearMatched.smul {g : PrimePowerFinitaryAut p j} {β} {u} (
 
 open Finset in
 theorem IsEventuallyShearMatched.local_subspace_mem_closed {g : PrimePowerFinitaryAut p j} {β} {u : ℕ → W.M.F} (hu : ∀ i, IsEventuallyShearMatched G g β (u i)) N : IsEventuallyShearMatched G g β (localSubspaceOrderHom u N) := by
-  have ev : ∀ᶠ d in atTop, ∀ i ∈ range (N + 1), IsShearCompatible d g β (u i) ∧ conePairing (baseFiltrationAtDepth G d) (u i) = conePairing (baseFiltrationAtDepth G d) (assembledFiltration W evenIndexEmbedding g β) :=
-    (eventually_all_finset _).2 fun i _ ↦ hu i
-  filter_upwards [ev, eventually_aut_and_coeffs_supported g β] with d hd ⟨hg, hβ⟩
+  filter_upwards [(eventually_all_finset (range (N + 1))).2 fun i _ ↦ hu i, eventually_aut_and_coeffs_supported g β] with d hd ⟨hg, hβ⟩
   have P := shear_compatible_finite_average (fun i ↦ (hu i).exists.choose_spec.1.1) fun i hi ↦ (hd i (mem_range.2 (Nat.lt_succ_of_le hi))).1
   refine ⟨P, le_antisymm (base_pairing_le_signed_model h hG hg hβ P) ?_⟩
   have low := (uniform_barycenter_properties u N).1 (baseFiltrationAtDepth G d)
@@ -555,12 +544,9 @@ theorem IsEventuallyShearMatched.evaluationFiber {g : PrimePowerFinitaryAut p j}
 
 theorem IsEventuallyShearMatched.move {g : PrimePowerFinitaryAut p j} {β} {u} (hu : IsEventuallyShearMatched G g β u) g' :
     IsEventuallyShearMatched G (g' * g) β (asymptoticSlope _ evenIndexEmbedding g' • u) := by
-  have hN := up_filtration_has_constant_mass h hG
-  filter_upwards [hu, eventually_aut_and_coeffs_supported g β, finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g', finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound (g' * g)] with d ⟨hp, e⟩ ⟨hd, hβ⟩ hd' hCompositeAutSupported
+  filter_upwards [hu, eventually_aut_and_coeffs_supported g β, finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound g', finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound (g' * g), eventually_base_fixed_and_eq_basis_sum h hG g'] with d ⟨hp, e⟩ ⟨hd, hβ⟩ hd' hCompositeAutSupported ⟨fix, _⟩
   refine ⟨shear_compatible_smul_basis_change hd hβ hd' hp, ?_⟩
-  have fix : asymptoticSlope (p ^ (j + 1)) evenIndexEmbedding g' • baseFiltrationAtDepth G d = baseFiltrationAtDepth G d := by
-    show asymptoticSlope _ evenIndexEmbedding g' • V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (Finset.range d) = V evenIndexEmbedding (PrimePowerFiltration.up (j + 1) G) 1 (Finset.range d)
-    rw [smul_basis_filtration_sum hN.is_equivariant_replication_family.eqv, mul_one, ← basis_sum_eq_identity_of_supported_aut hN hd']
+  rw [even_basis_action_apply] at fix
   rw [base_pairing_signed_model h hG hCompositeAutSupported hβ, ← base_pairing_signed_model h hG hd hβ, ← e, ← pairing_smul_eq (asymptoticSlope (p ^ (j + 1)) evenIndexEmbedding g') (baseFiltrationAtDepth G d) u, fix]
 
 theorem IsEventuallyShearMatched.congr {g g' : PrimePowerFinitaryAut p j} {β β'} {u} (hu : IsEventuallyShearMatched G g β u) (e : assembledFiltration W evenIndexEmbedding g β = assembledFiltration W evenIndexEmbedding g' β') :
@@ -581,12 +567,12 @@ theorem constant_weight_models_eq_of_span_eq (g g' : PrimePowerFinitaryAut p j) 
       γ = (ϱ : ℝ) • ∑ l ∈ t, Finsupp.single l 1 := by
     intro t γ hγ
     ext i
-    rw [hγ, Finsupp.smul_apply, Finsupp.finsetSum_apply]
-    simp [Finsupp.single_apply]
+    simp [hγ, Finsupp.single_apply]
   have restricted_triple_conv_estimate : ∀ {g g' : PrimePowerFinitaryAut p j} {s s' : Finset ℕ}, span (ZMod (p ^ (j + 1))) (basisImage g '' s) =
       span (ZMod (p ^ (j + 1))) (basisImage g' '' s') → IsDeterminedBy (fun ω (l : s) ↦ transformedBasisCoordinate evenIndexEmbedding g l ω) fun ω (l : s') ↦ transformedBasisCoordinate evenIndexEmbedding g' l ω :=
-    fun e ω ω' hz ↦ funext fun l ↦ eval_vector_determined_by_basis_span (by rw [← e]
-                                                                            exact subset_span ⟨l, l.2, rfl⟩) ω ω' hz
+    fun {_ g' _ s'} e ω ω' hz ↦ funext fun l ↦ LinearMap.eqOn_span' (s := basisImage g' '' s') (f := LinearDigitRenamings.ev _ evenIndexEmbedding ω) (g := LinearDigitRenamings.ev _ evenIndexEmbedding ω')
+      (by simpa [Set.EqOn] using! congrFun hz) (by rw [← e]
+                                                   exact subset_span ⟨l, l.2, rfl⟩)
   rw [hind s β hβ, hind s' β' hβ', signed_basis_filtration_smul, signed_basis_filtration_smul, signed_basis_sum_ones_eq_joint_full, signed_basis_sum_ones_eq_joint_full, partitionFiltration_eq_of_mutual_factor (restricted_triple_conv_estimate e) (restricted_triple_conv_estimate e.symm)]
 
 theorem shear_matched_closure_is_closed_cone g : IsBoxCone (shearMatchedClosure G g) ∧ IsClosed (shearMatchedClosure G g) := by
@@ -605,7 +591,7 @@ theorem embedding_preserves_matched_geometry {g : PrimePowerFinitaryAut p j} {u 
     dist (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u') = dist u u' ∧ T.gradedTarget.actOnFiltration2 (u ⊞₂ u') = T.gradedTarget.actOnFiltration2 u ⊞₂ T.gradedTarget.actOnFiltration2 u' ∧
       conePairing (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u') = conePairing u u' := by
   set S : Set W.M.F := {u | ∃ β, IsEventuallyShearMatched G g β u}
-  have hS : ∀ x ∈ S ×ˢ S, dist (T.gradedTarget.actOnFiltration2 x.1) (T.gradedTarget.actOnFiltration2 x.2) = dist x.1 x.2 := by
+  have hS : Set.EqOn (fun x : W.M.F × W.M.F ↦ dist (T.gradedTarget.actOnFiltration2 x.1) (T.gradedTarget.actOnFiltration2 x.2)) (fun x ↦ dist x.1 x.2) (S ×ˢ S) := by
     rintro ⟨x, y⟩ ⟨⟨β, hx⟩, ⟨β', hy⟩⟩
     refine (EquivariantRelativeUltralimit.embedding_isometric_and_box_of_add T ?_).1
     filter_upwards [eventually_matched_base_pairing h hG hx, eventually_matched_base_pairing h hG hy, eventually_matched_base_pairing h hG (IsEventuallyShearMatched.box h hG hx hy)] with d e e' e''
@@ -613,7 +599,7 @@ theorem embedding_preserves_matched_geometry {g : PrimePowerFinitaryAut p j} {u 
   have hmem : (u, u') ∈ closure (S ×ˢ S) := by rw [closure_prod_eq]
                                                aesop
   have hdist : dist (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u') = dist u u' :=
-    Set.EqOn.closure (f := fun x : W.M.F × W.M.F ↦ dist (T.gradedTarget.actOnFiltration2 x.1) (T.gradedTarget.actOnFiltration2 x.2)) (g := fun x ↦ dist x.1 x.2) hS
+    hS.closure
       (by have := T.gradedTarget.lipschitz_filtration_morphism.continuous
           fun_prop) continuous_dist hmem
   have hip : conePairing (T.gradedTarget.actOnFiltration2 u) (T.gradedTarget.actOnFiltration2 u') = conePairing u u' := by
@@ -704,9 +690,6 @@ variable {p : ℕ} [Fact p.Prime] {j d : ℕ} {g g' : PrimePowerFinitaryAut p j}
 
 namespace DigitFrameOperations
 
-theorem two_le_residue_prime (p j : ℕ) [hp : Fact p.Prime] : 2 ≤ p ^ (j + 1) :=
-  hp.out.two_le.trans (Nat.le_self_pow j.succ_ne_zero p)
-
 def inducedValuation : PrimePowerFinitaryAut p j →* finitaryLinearAutomorphismGroup (ZMod p) := (exists_surjective_finitary_mod_prime (p := p) (n := j)).choose
 
 theorem reduce_aut_apply_vector (g : PrimePowerFinitaryAut p j) (a : PrimePowerCoordinateModule p j) : (inducedValuation g).1 (reduceFinsuppModPrime a) = reduceFinsuppModPrime (g.1 a) :=
@@ -721,7 +704,7 @@ theorem zero_digit_nat_lift_eq (x : ZMod p) : zmodBaseDigit p 0 (x.val : ZMod (p
 
 theorem reduce_residue_vector_apply (a : PrimePowerCoordinateModule p j) (l : ℕ) : reduceFinsuppModPrime a l = zmodBaseDigit p 0 (a l) := rfl
 
-theorem reduce_residue_basis_vector (l : ℕ) : reduceFinsuppModPrime (residueBasisVector l : PrimePowerCoordinateModule p j) = Finsupp.single l 1 := by
+theorem reduce_residue_basis_vector (l : ℕ) : reduceFinsuppModPrime (residueBasisVector l : PrimePowerCoordinateModule p j) = single l 1 := by
   simpa [reduceFinsuppModPrime, residueBasisVector] using congrArg (single l) (base_digit_nat_cast (p := p) (j := j) 1)
 
 theorem reduce_residue_vector_add (a b : PrimePowerCoordinateModule p j) : reduceFinsuppModPrime (a + b) = reduceFinsuppModPrime a + reduceFinsuppModPrime b := by
@@ -987,7 +970,7 @@ theorem conditional_successor_of_true (G : PrimePowerFiltration W j) {c : Prop} 
 theorem conditional_successor_of_false (G : PrimePowerFiltration W j) {c : Prop} [Decidable c] (hc : ¬c) : toRealCoordinates G c = G.up (j + 1) :=
   funext fun _ ↦ by simp [toRealCoordinates, hc]
 
-theorem eval_even_basis_uniform (g : PrimePowerFinitaryAut p j) (l : ℕ) : IsLocallyUniform (evalEvenResidueVector (basisImage g l)) := eval_even_vector_uniform_of_reduction_ne (reduced_basis_image_ne_zero g l)
+theorem eval_even_basis_uniform (g : PrimePowerFinitaryAut p j) (l : ℕ) : IsLocallyUniform (evalEvenResidueVector (basisImage g l)) := CoordinateShears.transformed_basis_coordinate_uniform _ g l
 
 theorem basis_coordinates_independent (g : PrimePowerFinitaryAut p j) (s : Finset ℕ) : IsIndependentDigitFamily fun i : s => evalEvenResidueVector (basisImage g i) :=
   (locally_uniform_pi_iff.1 (even_basis_family_uniform g (Function.Embedding.subtype (· ∈ s)))).2
@@ -995,20 +978,7 @@ theorem basis_coordinates_independent (g : PrimePowerFinitaryAut p j) (s : Finse
 theorem uniform_pair_of_uniform_frame {σ Γ : Type} [Fintype σ] [DecidableEq σ] [Fintype Γ] [AddCommGroup Γ]
     {E : σ → DigitSampleSpace → Γ} (hE : IsLocallyUniform fun ω α => E α ω) {a b : σ} (hab : a ≠ b) :
     IsLocallyUniform (commonRefinement (E a) (E b)) :=
-  hE.comp (equal_fiber_sizes_of_surjective_add_hom ((Pi.evalAddMonoidHom (fun _ ↦ Γ) a).prod (Pi.evalAddMonoidHom _ b))
-    fun ⟨u, v⟩ ↦ ⟨Function.update (fun _ ↦ v) a u, by simp [Function.update_of_ne hab.symm]⟩)
-
-private theorem box_add_nat_smul_of_le {Γ : Type} [Fintype Γ] [CommRing Γ] {x y : (DigitSampleSpace → Γ) → W.M.F} (hxy : Le x y)
-    {L L' : DigitSampleSpace → Γ} (hL : IsLocallyUniform (commonRefinement L L')) (k : ℕ) :
-    MetricCone.box (x fun ω => L ω + k * L' ω) (y L') = MetricCone.box (x L) (y L') := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hu : IsLocallyUniform (commonRefinement (fun ω ↦ L ω + k * L' ω) L') := hL.comp (equal_fiber_sizes_of_equiv
-      (⟨fun v : Γ × Γ ↦ (v.1 + k * v.2, v.2), fun v : Γ × Γ ↦ (v.1 - k * v.2, v.2),
-        fun v ↦ by simp, fun v ↦ by simp⟩ : Γ × Γ ≃ Γ × Γ))
-    rw [← ih, ← hxy _ _ hu]
-    congr 2; funext ω; push_cast; ring
+  CoordinateShears.uniform_pair_of_uniform_frame hE hab
 
 theorem hom_eval_sum {q : ℕ} (ι : ℕ ↪ ℕ) {σ : Type} [Fintype σ] (c : σ → ZMod q)
     (a : σ → ℕ →₀ ZMod q) :
@@ -1025,11 +995,6 @@ include h hG
 theorem conditional_successor_regular : IsEquivariantReplicationFamily (toRealCoordinates G c) :=
   if hc : c then conditional_successor_of_true G hc ▸ hG.successor_filtration_regular h else conditional_successor_of_false G hc ▸ (hG.up_filtration_properties h j.le_succ).1
 
-theorem conditional_successor_unit_invariant (β : (ZMod (p ^ (j + 1)))ˣ) (hL : IsLocallyUniform L) :
-    toRealCoordinates G c (fun ω => β * L ω) = toRealCoordinates G c L :=
-  if hc : c then conditional_successor_of_true G hc ▸ hG.prepend_digit_unit_invariant h β hL
-  else conditional_successor_of_false G hc ▸ (hG.up_filtration_properties h j.le_succ).2.2.2.1 β L hL
-
 theorem conditional_successor_mono (hc : c → c') : Le (toRealCoordinates G c) (toRealCoordinates G c') := by
   unfold toRealCoordinates; by_cases h1 : c <;> by_cases h2 : c' <;> simp only [h1, h2, ↓reduceIte]
   exacts [hG.prepend_digit_flat h, absurd (hc h1) h2, hG.up_le_prepend_digit, (hG.up_filtration_properties h j.le_succ).2.1]
@@ -1037,32 +1002,8 @@ theorem conditional_successor_mono (hc : c → c') : Le (toRealCoordinates G c) 
 theorem conditional_successor_le_full : Le (toRealCoordinates G c) (kernelPartitionFiltration W) :=
   if hc : c then conditional_successor_of_true G hc ▸ hG.prepend_digit_le_full h else conditional_successor_of_false G hc ▸ (hG.up_filtration_properties h j.le_succ).2.2.1
 
-theorem conditional_successor_prime_shear (hL : IsLocallyUniform (commonRefinement L L')) :
-    toRealCoordinates G c (fun ω => L ω + p * L' ω) ⊞₂ toRealCoordinates G c' L' = toRealCoordinates G c L ⊞₂ toRealCoordinates G c' L' := by
-  by_cases hc : c → c'
-  · exact box_add_nat_smul_of_le (conditional_successor_mono h hG hc) hL p
-  · rw [conditional_successor_of_true G (not_imp.1 hc).1, conditional_successor_of_false G (not_imp.1 hc).2]; exact hG.prepend_digit_box_prime_shear h hL
-
 theorem conditional_successor_nonnegative_fixed (hL : IsLocallyUniform L) : IsNonpositiveOnFixedPoints (toRealCoordinates G c L) ∧ IsFixedOverVariable L (toRealCoordinates G c L) :=
   ⟨(conditional_successor_regular h hG).replication_bound L hL, fun g hg ↦ by rw [(conditional_successor_regular h hG).eqv g L hL, hg]⟩
-
-/-- A row shear preserving its two affected terms preserves uniformity and the conditional successor sum of the frame. -/
-theorem conditional_sum_eq_of_row_update {σ : Type} [Fintype σ] [DecidableEq σ] (s : Finset σ)
-    {E E' : σ → DigitSampleSpace → ZMod (p ^ (j + 1))} (hE : IsLocallyUniform fun ω α => E α ω) (hU : IsLocallyUniform fun ω α => E' α ω) {a b : σ} (hab : a ≠ b)
-    (e : toRealCoordinates G (a ∈ s) (E' a) ⊞₂ toRealCoordinates G (b ∈ s) (E b) =
-      toRealCoordinates G (a ∈ s) (E a) ⊞₂ toRealCoordinates G (b ∈ s) (E b))
-    (hP : ∀ i ≠ a, E' i = E i) :
-      finsetBoxFold univ (fun α => toRealCoordinates G (α ∈ s) (E' α)) =
-        finsetBoxFold univ fun α => toRealCoordinates G (α ∈ s) (E α) := by
-  have fl : ∀ {F : σ → DigitSampleSpace → _}, (IsLocallyUniform fun ω α ↦ F α ω) →
-      IsContainedInFiltrationFlat univ fun α ↦ toRealCoordinates G (α ∈ s) (F α) := fun {F} hF ↦ by
-    obtain ⟨C, hC, hm, -⟩ := exists_flat_cone_of_indep_family (x := fun α ↦ toRealCoordinates G (α ∈ s) (F α)) (locally_uniform_pi_iff.1 hF).2
-      fun i ↦ conditional_successor_nonnegative_fixed h hG ((locally_uniform_pi_iff.1 hF).1 i)
-    exact ⟨C, hC, fun i _ ↦ hm i⟩
-  rw [(fl hU).convolution_erase_two (mem_univ a) (mem_univ b) hab,
-    (fl hE).convolution_erase_two (mem_univ a) (mem_univ b) hab, hP b hab.symm, e]
-  congr 1
-  exact finset_box_fold_congr_on fun i hi ↦ by simp at hi; simp [hP i hi.2]
 
 /-- A unit matrix whose off block entries reduce to zero preserves the conditional successor sum of a uniform frame. -/
 theorem conditional_sum_eq_of_block_unit_matrix {σ : Type} [Fintype σ] [DecidableEq σ] (s : Finset σ)
@@ -1070,37 +1011,10 @@ theorem conditional_sum_eq_of_block_unit_matrix {σ : Type} [Fintype σ] [Decida
     {M : Matrix σ σ (ZMod (p ^ (j + 1)))} (hM : IsUnit M)
     (hs : ∀ a ∈ s, ∀ b ∉ s, zmodBaseDigit p 0 (M a b) = 0) :
     finsetBoxFold univ (fun α => toRealCoordinates G (α ∈ s) (windowLogLinearForm (M α) E)) =
-      finsetBoxFold univ fun α => toRealCoordinates G (α ∈ s) (E α) := by
-  have A : ∀ a b, windowLogLinearForm (a + b) E = fun ω ↦ windowLogLinearForm a E ω + windowLogLinearForm b E ω :=
-    fun a b ↦ funext fun ω ↦ by simp [windowLogLinearForm, add_mul, sum_add_distrib]
-  have S : ∀ t (a : σ → _), windowLogLinearForm (t • a) E = fun ω ↦ t * windowLogLinearForm a E ω :=
-    fun t a ↦ funext fun ω ↦ by simp [windowLogLinearForm, Finset.mul_sum, mul_assoc]
-  have U : ∀ g : Matrix σ σ _, IsUnit g → IsLocallyUniform fun ω α ↦ windowLogLinearForm (g α) E ω := fun g hg ↦ by
-    convert hE.comp (equal_fiber_sizes_of_equiv (Matrix.toLinearEquiv' g hg.invertible).toEquiv) using 1
-    rfl
-  refine prime_power_matrix_block_induction s (fun g ↦ IsUnit g →
-      finsetBoxFold univ (fun α ↦ toRealCoordinates G (α ∈ s) (windowLogLinearForm (g α) E)) =
-        finsetBoxFold univ fun α ↦ toRealCoordinates G (α ∈ s) (E α))
-    (fun _ ↦ finset_box_fold_congr_on fun α _ ↦ by
-      rw [show windowLogLinearForm ((1 : Matrix σ σ _) α) E = E α from funext fun ω ↦ by simp [windowLogLinearForm, Matrix.one_apply]])
-    ?_ ?_ ?_ M hM hs hM
-  · intro g l β ih hn
-    have hg : IsUnit g := by simpa [Matrix.isUnit_iff_isUnit_det, Matrix.det_updateRow_smul] using hn
-    rw [← ih hg]
-    refine finset_box_fold_congr_on fun α _ ↦ ?_
-    rcases eq_or_ne α l with rfl | hα
-    · rw [Matrix.updateRow_self, S]; exact conditional_successor_unit_invariant h hG β ((locally_uniform_pi_iff.1 (U g hg)).1 _)
-    · rw [Matrix.updateRow_ne hα]
-  · intro g l l' hll' hc ih hn
-    have hg : IsUnit g := by rwa [Matrix.isUnit_iff_isUnit_det, Matrix.det_updateRow_add_self g hll', ← Matrix.isUnit_iff_isUnit_det] at hn
-    rw [← ih hg]
-    refine conditional_sum_eq_of_row_update h hG s (U g hg) (U _ hn) hll' ?_ fun i hi ↦ by rw [Matrix.updateRow_ne hi]
-    rw [Matrix.updateRow_self, A]; exact conditional_successor_mono h hG (c := l ∈ s) (c' := l' ∈ s) (by tauto) _ _ (uniform_pair_of_uniform_frame (U g hg) hll')
-  · intro g l l' hll' ih hn
-    have hg : IsUnit g := by rwa [Matrix.isUnit_iff_isUnit_det, Matrix.det_updateRow_add_smul_self g hll', ← Matrix.isUnit_iff_isUnit_det] at hn
-    rw [← ih hg]
-    refine conditional_sum_eq_of_row_update h hG s (U g hg) (U _ hn) hll' ?_ fun i hi ↦ by rw [Matrix.updateRow_ne hi]
-    rw [Matrix.updateRow_self, A, S]; exact conditional_successor_prime_shear h hG (uniform_pair_of_uniform_frame (U g hg) hll')
+      finsetBoxFold univ fun α => toRealCoordinates G (α ∈ s) (E α) :=
+  CoordinateShears.constant_mass_sum_unit_matrix_invariant (F := fun α ↦ toRealCoordinates G (α ∈ s)) s (fun _ ↦ conditional_successor_regular h hG)
+    (fun a β _ hL ↦ by by_cases hc : a ∈ s <;> simp [toRealCoordinates, hc, hG.prepend_digit_unit_invariant h β hL, (hG.up_filtration_properties h j.le_succ).2.2.2.1 β _ hL]) (fun _ _ hab ↦ conditional_successor_mono h hG (by tauto))
+    (fun _ ha _ hb _ _ hL ↦ by simpa [toRealCoordinates, ha, hb] using hG.prepend_digit_box_prime_shear h hL) hE hM hs
 
 theorem conditional_successor_family_in_flat (g : PrimePowerFinitaryAut p j) (s : Finset ℕ) (c : ℕ → Prop) [DecidablePred c] :
     IsContainedInFiltrationFlat s fun l => toRealCoordinates G (c l) (evalEvenResidueVector (basisImage g l)) :=
@@ -1119,8 +1033,7 @@ theorem selected_successor_sum_eq_of_adapted {g g' : PrimePowerFinitaryAut p j} 
   obtain ⟨π, M, hM, hπ, hb, hfr⟩ := exists_matrix_of_finitely_supported_rows ha ha'
   rw [selected_successor_sum_reindex h hG g' s' π, selected_successor_sum_reindex h hG g s 1]
   have key := conditional_sum_eq_of_block_unit_matrix h hG (univ.filter fun α : Fin d ↦ (α : ℕ) ∈ s) (even_basis_family_uniform g Fin.valEmbedding) hM
-    (fun a ha b hb' ↦ hb a b (mem_filter.1 ha).2
-      fun h' ↦ hb' (mem_filter.2 ⟨mem_univ _, h'⟩))
+    (fun a ha b hb' ↦ hb a b (by simpa using ha) (by simpa using hb'))
   refine (finset_box_fold_congr_on fun α _ ↦ ?_).trans (key.trans (finset_box_fold_congr_on fun α _ ↦ ?_))
   · rw [hfr α]; simp only [evalEvenResidueVector, hom_eval_sum]; simp [toRealCoordinates, hπ α]
   · simp [toRealCoordinates]; congr
@@ -1163,10 +1076,6 @@ theorem eval_vector_dependsOn_coordinate_image {q : ℕ} (ι : ℕ ↪ ℕ) {a :
   Finsupp.sum_congr fun l hl ↦ by
     simp only [tensorFunctional]; rw [e _ (mem_coe.2 (mem_image_of_mem _ (h hl)))]
 
-theorem determined_by_restrict_of_depends_on {Γ : Type} {Z : DigitSampleSpace → Γ} {I : Finset RichIndex} (h : DependsOn Z (I : Set RichIndex)) :
-    IsDeterminedBy Z (restrictDigitCoordinates I) :=
-  fun _ _ e ↦ h fun n hn ↦ congrFun e ⟨n, hn⟩
-
 theorem depends_on_restrict_digit_coordinates (I : Finset RichIndex) : DependsOn (restrictDigitCoordinates I) (I : Set RichIndex) :=
   fun _ _ e ↦ funext fun n ↦ e n n.2
 
@@ -1178,25 +1087,6 @@ theorem standard_block_complement_eq (I : Finset RichIndex) : (DigitBlock.replic
 theorem standard_block_support_iff {I : Finset RichIndex} {y : W.M.F} : (DigitBlock.replicatedSupport I).IsFinitelySupportedSubspace y ↔ IsFixedOffCoordinates I y := by
   show IsFixedOffCoordinates I ((1 : DigitRenamingGroup)⁻¹ • y) ↔ _
   rw [inv_one, one_smul]
-
-theorem renaming_fixes_coordinate_block {γ : DigitRenamingGroup} {I : Finset RichIndex} (h : Renaming γ.1 I) :
-    γ • kernelPartitionFiltration W (restrictDigitCoordinates I) = kernelPartitionFiltration W (restrictDigitCoordinates I) :=
-  (DigitBlock.partition_filtration_eq_box_complement ⟨γ, I⟩).symm.trans (congrArg (fun Y ↦ W.F (IndexedPartitionFiltration.F Y)) h.renaming_fixes_coord_and_compl.1)
-
-theorem equivariant_filtration_smul_eval_vector {x : PrimePowerFiltration W (j + 1)} (hx : Eqv x) (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) {a : PrimePowerCoordinateModule p j}
-    (ha : IsLocallyUniform (constraintProjection _ ι a)) : asymptoticSlope _ ι g • x (constraintProjection _ ι a) = x (constraintProjection _ ι (g.1 a)) := by
-  rw [hx _ _ ha, finitary_rename_digit_linear_form ι (two_le_residue_prime p j)]
-
-theorem eval_transformed_basis_vector_uniform (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) (l : ℕ) : IsLocallyUniform (constraintProjection _ ι (basisImage g l)) :=
-  (locally_uniform_pi_iff.1 (uniform_digit_forms_of_indep_reduction ι (fun _ : Unit ↦ basisImage g l)
-    (linearIndependent_unique_iff.2 (reduced_basis_image_ne_zero g l)))).1 ()
-
-theorem transformed_block_top_eq_full (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) (l : ℕ) :
-    (transformedCoordinateBlock ι g l).top W = kernelPartitionFiltration W (constraintProjection _ ι (basisImage g l)) := by
-  have hc := modular_digit_realizes_singleton_block (two_le_residue_prime p j) (ι l)
-  rw [DigitBlock.partition_filtration_eq_box_complement]; show asymptoticSlope _ ι g • kernelPartitionFiltration W (restrictDigitCoordinates {digitCoordinate (p ^ (j + 1)) (ι l)}) = _
-  rw [(standard_block_top_eq_full (W := W) _).symm.trans (DigitBlock.Is.top hc), smul_partitionFiltration _ (DigitBlock.Is.localExpansion hc),
-    ← digit_linear_form_single_one, finitary_rename_digit_linear_form ι (two_le_residue_prime p j)]
 
 private theorem full_coords_eq_list_convolution {K : Type} [Field K] {W : FilteredSubspaceSystem K} (q : ℕ) (ι : ℕ ↪ ℕ) :
     ∀ L : List ℕ, L.Nodup → kernelPartitionFiltration W (restrictDigitCoordinates (L.toFinset.image fun l => digitCoordinate q (ι l))) =
@@ -1210,20 +1100,17 @@ private theorem full_coords_eq_list_convolution {K : Type} [Field K] {W : Filter
       full_coords_eq_list_convolution q ι L (List.nodup_cons.1 hn).2]
     rfl
 
-theorem full_coordinate_image_eq_convolution (q : ℕ) (ι : ℕ ↪ ℕ) (s : Finset ℕ) :
-    kernelPartitionFiltration W (restrictDigitCoordinates (embeddedCoordinateSet q ι s)) = finsetBoxFold s fun l => kernelPartitionFiltration W (restrictDigitCoordinates {digitCoordinate q (ι l)}) := by
-  have := full_coords_eq_list_convolution (W := W) q ι s.toList s.nodup_toList
-  rwa [toList_toFinset] at this
-
 theorem rename_full_coords_eq_basis_convolution (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) (s : Finset ℕ) :
     asymptoticSlope _ ι g • kernelPartitionFiltration W (restrictDigitCoordinates (embeddedCoordinateSet (p ^ (j + 1)) ι s)) = finsetBoxFold s fun l => kernelPartitionFiltration W (constraintProjection _ ι (basisImage g l)) := by
-  rw [full_coordinate_image_eq_convolution, smul_finset_box_fold]
-  exact finset_box_fold_congr_on fun l _ ↦ by rw [← transformed_block_top_eq_full, DigitBlock.partition_filtration_eq_box_complement]; rfl
+  have := full_coords_eq_list_convolution (W := W) (p ^ (j + 1)) ι s.toList s.nodup_toList
+  rw [toList_toFinset] at this
+  rw [show kernelPartitionFiltration W _ = finsetBoxFold s _ from this, smul_finset_box_fold]
+  exact finset_box_fold_congr_on fun l _ ↦ by rw [← (CoordinateShears.transformed_block_is_coordinate _ _ _).top, DigitBlock.partition_filtration_eq_box_complement]; rfl
 
 theorem full_range_eq_transformed_basis_sum (ι : ℕ ↪ ℕ) {g : PrimePowerFinitaryAut p j} {d : ℕ} (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) :
     kernelPartitionFiltration W (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) ι d)) =
       finsetBoxFold (range d) fun l => kernelPartitionFiltration W (constraintProjection _ ι (basisImage g l)) := by
-  rw [← (renaming_fixes_coordinate_block (W := W) (finitary_renaming_on_prefix_support ι (two_le_residue_prime p j) hg))]
+  rw [← (CoordinateShears.rename_preserves_coordinate_opposites (W := W) (finitary_renaming_on_prefix_support ι (CoordinateShears.two_le_residue_prime p j) hg)).1]
   exact rename_full_coords_eq_basis_convolution ι g (range d)
 
 theorem indicator_signed_model_eq_full_sum (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) {s : Finset ℕ} {β : ℕ →₀ ℝ}
@@ -1232,7 +1119,7 @@ theorem indicator_signed_model_eq_full_sum (ι : ℕ ↪ ℕ) (g : PrimePowerFin
   have e : β.support = s := by ext i; simp [mem_support_iff, hβ]
   rw [assembledFiltration, e]
   refine finset_box_fold_congr_on fun l hl ↦ ?_
-  rw [hβ, ite_eq_left hl, transformed_block_top_eq_full]
+  rw [hβ, ite_eq_left hl, (CoordinateShears.transformed_block_is_coordinate _ _ _).top]
   simp [realizeFiltration]
   rw [Real.toNNReal_of_nonpos (by norm_num), MetricCone.zero_smul_cone_point, box_zero_right]
 
@@ -1253,13 +1140,6 @@ variable {D : SingleDigitFiltrationSystem W} {η l : ℝ} (h : FlatLocus p η l)
 
 include h hG
 
-omit h hG in
-private theorem lower_truncation_uniform (hL : IsLocallyUniform L) : IsLocallyUniform (reducedSubspaceHom p j ∘ L) := by
-  convert hL.comp (equal_fiber_sizes_of_surjective_add_hom (ZMod.castHom (pow_dvd_pow p j.le_succ)
-    (ZMod (p ^ j))).toAddMonoidHom (ZMod.ringHom_surjective _)) using 1
-  funext ω
-  exact (ZMod.cast_eq_val (L ω)).symm
-
 theorem conditional_successor_is_fixed_pair (hL : IsLocallyUniform L) : IsFixedNonnegativePair L (toRealCoordinates G c L) (toRealCoordinates G c' L) := by
   have hf := conditional_successor_nonnegative_fixed h hG (c := True) hL
   have hg := conditional_successor_nonnegative_fixed h hG (c := False) hL
@@ -1271,7 +1151,7 @@ theorem conditional_successor_pairing (hL : IsLocallyUniform L) :
     conePairing (toRealCoordinates G c L) (toRealCoordinates G c' L) = j * windowLogWidth η + if c ∧ c' then Real.log p else 0 := by
   have := (hG.prepend_pairings_and_box_nonnegative h hL).1
   unfold toRealCoordinates; split_ifs <;> simp_all [cone_pairing_self, cone_pairing_comm (G.up _ _), (hG.prepend_digit_pairing_and_norm_sq h hL).2,
-    hG.radial_norm_sq_eq_weighted_rank_sum h (lower_truncation_uniform hL)] <;> ring
+    hG.radial_norm_sq_eq_weighted_rank_sum h (hL.comp (equal_fiber_sizes_truncate j.le_succ))] <;> ring
 
 theorem conditional_successor_pairing_full (hL : IsLocallyUniform L) :
     conePairing (toRealCoordinates G c L) (kernelPartitionFiltration W L) = j * windowLogWidth η + if c then Real.log p else 0 := by
@@ -1280,9 +1160,9 @@ theorem conditional_successor_pairing_full (hL : IsLocallyUniform L) :
   · rw [cone_pairing_comm, (hG.up_filtration_properties h j.le_succ).2.2.2.2.1 L hL, add_zero]
 
 omit h hG [W.IsDense] in
-theorem sum_constant_add_indicator_range {d : ℕ} {s : Finset ℕ} (hs : s ⊆ Finset.range d) (a b : ℝ) :
-    ∑ i ∈ Finset.range d, (a + if i ∈ s then b else 0) = d * a + s.card * b := by
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, Finset.sum_ite_mem,
+theorem sum_constant_add_indicator_range {d : ℕ} {s : Finset ℕ} (hs : s ⊆ range d) (a b : ℝ) :
+    ∑ i ∈ range d, (a + if i ∈ s then b else 0) = d * a + s.card * b := by
+  rw [Finset.sum_add_distrib, Finset.sum_const, card_range, Finset.sum_ite_mem,
     Finset.inter_eq_right.2 hs, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul]
 
 /-- A conditional successor sum is nonnegative and fixed by any coordinate block supporting all selected basis vectors. -/
@@ -1293,7 +1173,7 @@ theorem conditional_sum_nonnegative_and_fixed (g : PrimePowerFinitaryAut p j) (s
   have hm := fun i ↦ conditional_successor_nonnegative_fixed h hG (c := c i) (eval_even_basis_uniform g i)
   exact ⟨(indep_convolution_pairing_and_box (basis_coordinates_independent g s)
     fun i _ ↦ fixed_nonnegative_pair_self (hm i).1 (hm i).2).1, (common_fixed_set_is_closed_cone _).1.finsetBoxFold fun i hi ↦
-    (hm i).2.mono (determined_by_restrict_of_depends_on (eval_vector_dependsOn_coordinate_image evenIndexEmbedding (ht i hi)))⟩
+    (hm i).2.mono (DigitProjectionLemmas.determined_by_restrict_of_depends_on (eval_vector_dependsOn_coordinate_image evenIndexEmbedding (ht i hi)))⟩
 
 end DigitFrameOperations
 
@@ -1349,7 +1229,7 @@ theorem submodule_filtration_lift_equivariant (hB : IndicatorTermIndex ≤ resid
     (hB' : ∀ a, reduceFinsuppModPrime a ∈ IndicatorTermIndex ↔ reduceFinsuppModPrime (g.1 a) ∈ otherResidueSubmodule) : asymptoticSlope _ evenIndexEmbedding g • submoduleFiltrationLift G IndicatorTermIndex d = submoduleFiltrationLift G otherResidueSubmodule d := by
   obtain ⟨g₀, s, hA⟩ := exists_adapted_residue_basis hB
   rw [submodule_lift_eq_adapted_sum h hG hA, submodule_lift_eq_adapted_sum h hG (hA.move hg hB'), selected_successor_sum_eq_conditional, selected_successor_sum_eq_conditional, smul_finset_box_fold]
-  exact finset_box_fold_congr_on fun i _ ↦ equivariant_filtration_smul_eval_vector (conditional_successor_regular h hG).eqv evenIndexEmbedding g (eval_even_basis_uniform g₀ i)
+  exact finset_box_fold_congr_on fun i _ ↦ by rw [(conditional_successor_regular h hG).eqv _ _ (eval_even_basis_uniform g₀ i), finitary_rename_digit_linear_form _ (CoordinateShears.two_le_residue_prime p j)]; rfl
 
 /-- Pairing submodule lifts measures the dimension of the meet, and their convolution obeys the join and meet identity. -/
 theorem submodule_lift_pairing_and_modularity (hB : IndicatorTermIndex ≤ residueCoordinateRange p d) (hB' : otherResidueSubmodule ≤ residueCoordinateRange p d) : conePairing (submoduleFiltrationLift G IndicatorTermIndex d) (submoduleFiltrationLift G otherResidueSubmodule d) =
@@ -1369,7 +1249,7 @@ theorem submodule_lift_pairing_and_modularity (hB : IndicatorTermIndex ≤ resid
 theorem DigitFrameOperations.submodule_lift_pairing_full_eq_extension (hB : IndicatorTermIndex ≤ residueCoordinateRange p d) :
     conePairing (submoduleFiltrationLift G IndicatorTermIndex d) (kernelPartitionFiltration W (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d))) = conePairing (submoduleFiltrationLift G IndicatorTermIndex d) (fullRangeFiltrationLift G d) := by
   obtain ⟨g, s, hA⟩ := exists_adapted_residue_basis hB
-  rw [show fullRangeFiltrationLift G d = submoduleFiltrationLift G (residueCoordinateRange p d) d from rfl, submodule_lift_eq_adapted_sum h hG hA, submodule_lift_eq_adapted_sum h hG (range_adapted_basis_for_full hA.1),
+  rw [fullRangeFiltrationLift, submodule_lift_eq_adapted_sum h hG hA, submodule_lift_eq_adapted_sum h hG (range_adapted_basis_for_full hA.1),
     selected_successor_sum_pairing h hG g hA.2.1, full_range_eq_transformed_basis_sum evenIndexEmbedding hA.1, selected_successor_sum_eq_conditional,
     (indep_convolution_pairing_and_box (basis_coordinates_independent g _) fun i _ ↦
       fixed_nonnegative_pair_with_full (eval_even_basis_uniform g i) (conditional_successor_nonnegative_fixed h hG (eval_even_basis_uniform g i))).2.1,
@@ -1456,7 +1336,7 @@ theorem shear_compatible_single_coordinate (hg : finitaryLinearAutomorphismGroup
     IsShearCompatible d g (Finsupp.single i 1) (toRealCoordinates G c (evalEvenResidueVector (basisImage g i))) ∧
       conePairing (baseFiltrationAtDepth G d) (toRealCoordinates G c (evalEvenResidueVector (basisImage g i))) = conePairing (baseFiltrationAtDepth G d) (assembledFiltration W evenIndexEmbedding g (Finsupp.single i 1)) := by
   have sup := hg.2 i hi
-  have hL := eval_transformed_basis_vector_uniform evenIndexEmbedding g i
+  have hL := eval_even_basis_uniform g i
   have halfPlusError (ι) : assembledFiltration W ι g (.single i 1) = kernelPartitionFiltration W (constraintProjection _ ι (basisImage g i)) := by
     rw [indicator_signed_model_eq_full_sum ι g (s := {i}) fun k ↦ by simp [Finsupp.single_apply, eq_comm],
       finset_box_fold_singleton]
@@ -1464,13 +1344,13 @@ theorem shear_compatible_single_coordinate (hg : finitaryLinearAutomorphismGroup
       conePairing (baseFiltrationAtDepth G d) y = conePairing (toRealCoordinates G (i ∈ (∅ : Finset ℕ)) (evalEvenResidueVector (basisImage g i))) y := by
     rw [base_eq_empty_successor_sum h hG hg, selected_successor_sum_eq_conditional]
     exact (pairing_and_box_convolution_at_mem (Z := fun l ↦ evalEvenResidueVector (basisImage g l)) (basis_coordinates_independent g _)
-      (fun l _ ↦ conditional_successor_nonnegative_fixed (c := l ∈ (∅ : Finset ℕ)) h hG (eval_transformed_basis_vector_uniform evenIndexEmbedding g l))
+      (fun l _ ↦ conditional_successor_nonnegative_fixed (c := l ∈ (∅ : Finset ℕ)) h hG (eval_even_basis_uniform g l))
       (mem_range.2 hi) hy).1
   refine ⟨shear_compatible_of_even_support ((conditional_successor_nonnegative_fixed h hG hL).2.fixed_off_of_depends_on (digit_linear_form_depends_on_prefix evenIndexEmbedding sup)) fun σ hs ↦ ?_, ?_⟩
   · have := range_shear_even_and_odd_vector hs sup
-    rw [halfPlusError, smul_box_eq, (conditional_successor_regular (c := c) h hG).eqv σ _ hL, smul_partitionFiltration σ (eval_transformed_basis_vector_uniform oddIndexEmbedding g i).1, this.1,
+    rw [halfPlusError, smul_box_eq, (conditional_successor_regular (c := c) h hG).eqv σ _ hL, smul_partitionFiltration σ (CoordinateShears.transformed_basis_coordinate_uniform oddIndexEmbedding g i).1, this.1,
       this.2]
-    exact conditional_successor_le_full h hG _ _ (locally_uniform_pair_iff.2 ⟨hL, eval_transformed_basis_vector_uniform oddIndexEmbedding g i, indep_of_disjoint_coordinate_support
+    exact conditional_successor_le_full h hG _ _ (locally_uniform_pair_iff.2 ⟨hL, CoordinateShears.transformed_basis_coordinate_uniform oddIndexEmbedding g i, indep_of_disjoint_coordinate_support
       (digit_linear_form_depends_on_prefix evenIndexEmbedding sup) (digit_linear_form_depends_on_prefix oddIndexEmbedding sup) (Finset.disjoint_right.2 fun _ hn ↦
         let ⟨l, _, e⟩ := mem_image.1 hn; e ▸ odd_residue_coord_not_mem_even_range l)⟩)
   · rw [halfPlusError, e _ (conditional_successor_is_fixed_pair h hG hL), e _ (fixed_nonnegative_pair_with_full hL (conditional_successor_nonnegative_fixed h hG hL))]
@@ -1522,7 +1402,7 @@ theorem tail_complement_sum_nonnegative_fixed (g : PrimePowerFinitaryAut p j) (s
       IsFixedOverVariable (restrictDigitCoordinates (embeddedCoordinateSet (p ^ (j + 1)) evenIndexEmbedding t)) (finsetBoxFold s fun i ↦ tailComplementFiltration D η l j (evalEvenResidueVector (basisImage g i))) :=
   ⟨(indep_convolution_pairing_and_box (basis_coordinates_independent g s) fun i _ ↦ IsFixedNonnegativePair.symm (successor_tail_is_fixed_pair h hG (eval_even_basis_uniform g i))).1,
     IsBoxCone.finsetBoxFold (fixed_over_variable_is_closed_cone _).1 fun i hi ↦
-      IsFixedOverVariable.mono (tail_complement_nonnegative_fixed h hG (eval_even_basis_uniform g i)).2 (determined_by_restrict_of_depends_on (eval_vector_dependsOn_coordinate_image evenIndexEmbedding (ht i hi)))⟩
+      IsFixedOverVariable.mono (tail_complement_nonnegative_fixed h hG (eval_even_basis_uniform g i)).2 (DigitProjectionLemmas.determined_by_restrict_of_depends_on (eval_vector_dependsOn_coordinate_image evenIndexEmbedding (ht i hi)))⟩
 theorem full_range_lift_eq_successor_basis_sum (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) :
     fullRangeFiltrationLift G d = finsetBoxFold (range d) fun i ↦ prependDigitFiltration G (evalEvenResidueVector (basisImage g i)) := by
   rw [fullRangeFiltrationLift, submodule_lift_eq_adapted_sum h hG (range_adapted_basis_for_full hg), selected_successor_sum_eq_conditional]
@@ -1549,7 +1429,7 @@ private theorem sparse_kernel_insert_fixed_eq (hi : i ∈ t) (hsupp : ∀ m, (ba
   obtain ⟨hC, hT⟩ := sparse_kernel_sums_fixed_by_support h hG hi hsupp
   have hu : IsLocallyUniform (evalEvenResidueVector (residueBasisVector a : PrimePowerCoordinateModule p j)) := eval_even_basis_uniform 1 a
   have hF : kernelPartitionFiltration W (evalEvenResidueVector (residueBasisVector a : PrimePowerCoordinateModule p j)) = kernelPartitionFiltration W (restrictDigitCoordinates {digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding a)}) := by
-    have e := transformed_block_top_eq_full (W := W) evenIndexEmbedding (1 : PrimePowerFinitaryAut p j) a
+    have e := (CoordinateShears.transformed_block_is_coordinate evenIndexEmbedding (1 : PrimePowerFinitaryAut p j) a).top (W := W)
     rwa [show transformedCoordinateBlock evenIndexEmbedding (1 : PrimePowerFinitaryAut p j) a = DigitBlock.replicatedSupport {digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding a)} by
       unfold transformedCoordinateBlock DigitBlock.replicatedSupport; rw [map_one], standard_block_top_eq_full, eq_comm] at e
   have hdis : Disjoint (embeddedCoordinateSet (p ^ (j + 1)) evenIndexEmbedding t) {digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding a)} :=
@@ -1686,7 +1566,7 @@ theorem exists_local_adjustment_to_full_lift {g : PrimePowerFinitaryAut p j} (hg
   have hfi := fun i' ↦ successor_tail_is_fixed_pair h hG (eval_even_basis_uniform g i')
   have hCoordinateCompatibility : ∀ i' ∈ range d, ∀ x : W.M.F, IsFixedOverVariable (evalEvenResidueVector (basisImage g i')) x →
       IsFixedOverVariable (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) x := fun i' hi' x hx ↦
-    hx.mono (determined_by_restrict_of_depends_on (eval_vector_dependsOn_coordinate_image evenIndexEmbedding (hg.2 i' (mem_range.1 hi'))))
+    hx.mono (DigitProjectionLemmas.determined_by_restrict_of_depends_on (eval_vector_dependsOn_coordinate_image evenIndexEmbedding (hg.2 i' (mem_range.1 hi'))))
   let u := fun i' ↦ if i' = i then prependDigitFiltration G (evalEvenResidueVector (basisImage g i')) else kernelPartitionFiltration W (evalEvenResidueVector (basisImage g i'))
   let c' := fun i' ↦ if i' = i then 0 else tailComplementFiltration D η l j (evalEvenResidueVector (basisImage g i'))
   refine ⟨finsetBoxFold (range d) c', IsBoxCone.finsetBoxFold (fixed_over_variable_is_closed_cone _).1 fun i' hi' ↦ ?_, ?_⟩
@@ -1852,7 +1732,7 @@ end SuccessorFiltrationRealization
 
 namespace SuccessorBasisFiltrations
 open DigitFrameOperations
-theorem two_le_succ_prime_power : 2 ≤ p ^ (j + 1) := DigitFrameOperations.two_le_residue_prime p j
+theorem two_le_succ_prime_power : 2 ≤ p ^ (j + 1) := CoordinateShears.two_le_residue_prime p j
 theorem reduce_residue_basis_vector (l : ℕ) : reduceFinsuppModPrime (residueBasisVector l : PrimePowerCoordinateModule p j) = Finsupp.single l 1 :=
   DigitFrameOperations.reduce_residue_basis_vector l
 theorem reduce_residue_vector_add (a b : PrimePowerCoordinateModule p j) : reduceFinsuppModPrime (a + b) = reduceFinsuppModPrime a + reduceFinsuppModPrime b :=
@@ -2730,7 +2610,7 @@ def submoduleDimensionGap (IndicatorTermIndex otherResidueSubmodule : Submodule 
 abbrev IsFixedByEvenRange (j d : ℕ) (u : W.M.F) : Prop := IsFixedOverVariable (restrictDigitCoordinates (prefixDigitCoordinates (p ^ (j + 1)) evenIndexEmbedding d)) u
 
 theorem IsFixedByEvenRange.mono {d d' : ℕ} {u : W.M.F} (h : IsFixedByEvenRange j d u) (hd : d ≤ d') : IsFixedByEvenRange j d' u :=
-  IsFixedOverVariable.mono h <| DigitFrameOperations.determined_by_restrict_of_depends_on fun _ _ e ↦ funext fun n ↦
+  IsFixedOverVariable.mono h <| DigitProjectionLemmas.determined_by_restrict_of_depends_on fun _ _ e ↦ funext fun n ↦
     e n (image_subset_image (range_mono hd) n.2)
 
 

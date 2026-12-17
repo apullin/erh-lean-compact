@@ -42,9 +42,8 @@ theorem realization_of_surjective_node_info {R : Set EuclideanPlane} {G} (hG : 0
     {node : A → B} (hn : Function.Surjective node) (pos : A → R)
     (hI : ∀ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) ≤ supportSemiperimeter (nodeFiberImage node (Subtype.val ∘ pos) b)) :
     IsNonnegSquareIntegrable F (fun b ↦ convexHull ℝ (nodeFiberImage node (Subtype.val ∘ pos) b)) ψ := by
-  refine ⟨h, ?_⟩
-  intro b A' _ _ q hq
-  have : Nonempty {a // node a = b} := nonempty_subtype.2 (hn b)
+  refine ⟨h, fun b A' _ _ q hq ↦ ?_⟩
+  have := nonempty_subtype.2 (hn b)
   have hfin : (nodeFiberImage node (Subtype.val ∘ pos) b).Finite := (toFinite _).image _
   have hb := block_info_le_semiperimeter_add_gap hG h b (hfin.isCompact_convexHull ℝ).isBounded q hq
     (fun a : {a // node a = b} ↦ pos a) fun a ↦ subset_convexHull ℝ _ ⟨a.1, a.2, rfl⟩
@@ -62,7 +61,7 @@ theorem IsNonnegSquareIntegrable.specialization_bound_of_realization {R : Set Eu
   rw [Function.id_comp, Sum.comp_elim] at e
   rw [← e]
   refine (ψ.val_specialize_parameters_le _ _ u θ).trans ?_
-  rw [ψ.val_attach_labels_eq_add_info hG h0 y node pos allowedLabels fun b ↦ allowed_labels_nonempty_of_spec_ne hSideCondition b]
+  rw [ψ.val_attach_labels_eq_add_info hG h0 y node pos allowedLabels (allowed_labels_nonempty_of_spec_ne hSideCondition)]
   gcongr with b
   exact h.2 b _ _ fun a ↦ by aesop
 
@@ -74,12 +73,10 @@ private theorem exists_realization_of_ultrafilter_bounds {R : Set EuclideanPlane
     y {s} (hs : ∀ ε > 0, ∀ᶠ i in (𝒰 : Filter ℕ), (Ψ i).val T y ≤ s + ε) :
     ∃ ψ : ParameterizedTensorValuation R B G, IsNonnegSquareIntegrable F K ψ ∧ ψ.val T y ≤ s := by
   obtain ⟨ψ, hlim⟩ := ParameterizedTensorValuation.exists_limit_of_valuation_cauchy hG 𝒰 Ψ
-  refine ⟨ψ, ⟨?_, ?_⟩, le_of_forall_pos_le_add fun ε hε ↦ le_of_tendsto (hlim T y) (hs ε hε)⟩
-  · intro V' X' _ _ _ T' y'
-    exact tendsto_nhds_unique (hlim _ _) ((tendsto_congr fun i ↦ hΨ i T' y').2 tendsto_const_nhds)
-  · intro b A _ _ pos hp
-    exact le_of_forall_pos_le_add fun ε hε ↦
-      le_of_tendsto ((hlim _ pos).div_const _) (hI b A pos hp ε hε)
+  refine ⟨ψ, ⟨?_, fun b A _ _ pos hp ↦ le_of_forall_pos_le_add fun ε hε ↦
+      le_of_tendsto ((hlim _ pos).div_const _) (hI b A pos hp ε hε)⟩, le_of_forall_pos_le_add fun ε hε ↦ le_of_tendsto (hlim T y) (hs ε hε)⟩
+  intro V' X' _ _ _ T' y'
+  exact tendsto_nhds_unique (hlim _ _) ((tendsto_congr fun i ↦ hΨ i T' y').2 tendsto_const_nhds)
 
 private theorem eventually_inv_nat_add_one_le {ε} (hε : 0 < ε) :
     ∀ᶠ i : ℕ in (hyperfilter ℕ : Filter ℕ), 1 / ((i : ℝ) + 1) ≤ ε :=
@@ -114,39 +111,33 @@ private theorem exists_hull_val_of_spec_bounds (node : A → B) (pos : A → poi
 
 theorem exists_minimizer_with_gap {K : B → Set EuclideanPlane} (hK : IsCompactConvexFiberFamily (pointFamilyHull y) K) :
     ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y), IsNonnegSquareIntegrable F K ψ ∧ ψ.val T (hullPoint y) = combinedRealization F T y K := by
-  let S := {r | ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y),
-    IsNonnegSquareIntegrable F K ψ ∧ r = ψ.val T (hullPoint y)}
-  have hS : S.Nonempty := by
+  have hS : Set.Nonempty {r | ∃ ψ : ParameterizedTensorValuation (pointFamilyHull y) B (Flat.halfSupportIntegral y),
+    IsNonnegSquareIntegrable F K ψ ∧ r = ψ.val T (hullPoint y)} := by
     choose c hc using fun b ↦ (hK b).1
     let p : B → pointFamilyHull y := fun b ↦ ⟨c b, (hK b).2.2.2 (hc b)⟩
     obtain ⟨C, -, hC⟩ := exists_uniform_collapsed_node_bound F.toTensorValuation T y c
     obtain ⟨ψ, hψ, -, hI⟩ := exists_hull_val_of_spec_bounds F h0 hy id p (s := C) (r := 0) fun n ↦ hC B id n
-    refine ⟨_, ψ, ⟨hψ, ?_⟩, rfl⟩
-    intro b A _ _ pos hp
+    refine ⟨_, ψ, ⟨hψ, fun b A _ _ pos hp ↦ ?_⟩, rfl⟩
     have : Nonempty {a // id a = b} := ⟨⟨b, rfl⟩⟩
     let q := fun a : {a // id a = b} ↦ p a
     have hb := block_info_le_semiperimeter_add_gap hy hψ b (hK b).2.1.isBounded pos hp q
-      fun ⟨a, ha⟩ ↦ by subst b; exact hc a
+      fun ⟨a, ha⟩ ↦ by
+        subst b
+        exact hc a
     linarith [show ψ.I b q ≤ 0 from hI b, semiperimeter_nonneg (finite_range (Subtype.val ∘ q)).isBounded]
-  choose t ht hlt using fun i : ℕ ↦ Real.lt_sInf_add_pos hS (Nat.one_div_pos_of_nat (n := i))
+  choose t ht hlt using fun i ↦ Real.lt_sInf_add_pos hS (Nat.one_div_pos_of_nat (n := i))
   choose Ψ hA he using ht
-  obtain ⟨ψ, hψ, hle⟩ := exists_realization_of_ultrafilter_bounds F hy (hyperfilter ℕ) Ψ (fun i ↦ (hA i).1) (K := K)
-    (by
-      intro b A _ _ pos hp ε hε
-      exact .of_forall fun i ↦ ((hA i).2 b A pos hp).trans (le_add_of_nonneg_right hε.le))
+  obtain ⟨ψ, hψ, hle⟩ := exists_realization_of_ultrafilter_bounds F hy (hyperfilter ℕ) Ψ (fun i ↦ (hA i).1)
+    (fun b A _ _ pos hp ε hε ↦ .of_forall fun i ↦ ((hA i).2 b A pos hp).trans (le_add_of_nonneg_right hε.le))
     (hullPoint y) (s := combinedRealization F T y K) fun ε hε ↦
-      (eventually_inv_nat_add_one_le hε).mono fun i hi ↦ by
-        change (Ψ i).val T (hullPoint y) ≤ sInf S + ε
-        exact (he i ▸ (hlt i).le).trans (add_le_add_right hi _)
+      (eventually_inv_nat_add_one_le hε).mono fun i hi ↦ (he i ▸ (hlt i).le).trans (add_le_add_right hi _)
   exact ⟨ψ, hψ, le_antisymm hle (realization_le_of_admissible_val F hψ)⟩
 
 theorem realization_antitone_fibers {K K' : B → Set EuclideanPlane} (hK : IsCompactConvexFiberFamily (pointFamilyHull y) K) (hK' : IsCompactConvexFiberFamily (pointFamilyHull y) K')
     (h : ∀ b, K b ⊆ K' b) : combinedRealization F T y K' ≤ combinedRealization F T y K := by
   obtain ⟨ψ, hψ, e⟩ := exists_minimizer_with_gap F h0 hy hK
   rw [← e]
-  refine realization_le_of_admissible_val F ⟨hψ.1, ?_⟩
-  intro b A _ _ pos hp
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  refine realization_le_of_admissible_val F ⟨hψ.1, fun b A _ _ pos hp ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_⟩
   obtain ⟨S, hS, hSK, hper⟩ := exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 hε
   have := hS.to_subtype
   let q : S → pointFamilyHull y := fun a ↦ ⟨a, (hK b).2.2.2 (hSK a.2)⟩
@@ -164,7 +155,7 @@ theorem exists_binary_spec_near_realization {ε : ℝ} (hε : 0 < ε) : ∃ ν >
   have := nonempty_of_family_perimeter_pos hy
   by_contra! h
   let p (a : B × V) := hullPoint y a.2
-  have hrange (b : B) : nodeFiberImage fst (Subtype.val ∘ p) b = range y := by
+  have hrange b : nodeFiberImage fst (Subtype.val ∘ p) b = range y := by
     ext
     simp [nodeFiberImage, p, hullPoint]
   obtain ⟨ψ, hψ, hv, hI⟩ := exists_hull_val_of_spec_bounds F h0 hy fst p
@@ -185,7 +176,7 @@ private theorem exists_limit_fibers_with_joint_bounds {L : B → Set EuclideanPl
       combinedRealization F T y K ≤ s + ε ∧ ∑ b, supportSemiperimeter (K b) ≤ m + ε) :
     ∃ K, IsCompactConvexFiberFamily (pointFamilyHull y) K ∧ (∀ b, K b ⊆ L b) ∧
       combinedRealization F T y K ≤ s ∧ ∑ b, supportSemiperimeter (K b) ≤ m := by
-  choose Ks hKs hsub hs hm using fun i : ℕ ↦ h _ (Nat.one_div_pos_of_nat (n := i))
+  choose Ks hKs hsub hs hm using fun i ↦ h _ (Nat.one_div_pos_of_nat (n := i))
   choose K hK hd using fun b ↦ exists_convex_compact_ultralimit (hyperfilter ℕ) (hL b).2.1
     (fun i ↦ Ks i b) fun i ↦ (hKs i b).imp_right (And.imp_right (And.imp_right fun _ ↦ hsub i b))
   choose Ψ hψs hv using fun i ↦ exists_minimizer_with_gap F h0 hy (hKs i)
@@ -219,8 +210,7 @@ theorem exists_minimal_fibers_with_width_gap : ∃ K : B → Set EuclideanPlane,
     fun _ ↦ ⟨(range_nonempty y).mono (subset_convexHull ℝ _),
       (finite_range y).isCompact_convexHull ℝ, convex_convexHull ℝ _, subset_rfl⟩
   let s := combinedRealization F T y (fun _ ↦ pointFamilyHull y)
-  let cost (K : B → Set EuclideanPlane) := ∑ b, supportSemiperimeter (K b)
-  let S := {t | ∃ K, IsCompactConvexFiberFamily (pointFamilyHull y) K ∧ combinedRealization F T y K ≤ s ∧ t = cost K}
+  let S := {t | ∃ K, IsCompactConvexFiberFamily (pointFamilyHull y) K ∧ combinedRealization F T y K ≤ s ∧ t = ∑ b, supportSemiperimeter (K b)}
   obtain ⟨K, hK, hsub, hv, hm⟩ := exists_limit_fibers_with_joint_bounds F h0 hy hL (s := s) (m := sInf S) fun ε hε ↦ by
     obtain ⟨_, ⟨K, hK, hv, rfl⟩, ht⟩ := Real.lt_sInf_add_pos (s := S) ⟨_, _, hL, le_rfl, rfl⟩ hε
     exact ⟨K, hK, fun b ↦ (hK b).2.2.2, hv.trans (le_add_of_nonneg_right hε.le), ht.le⟩
@@ -229,15 +219,13 @@ theorem exists_minimal_fibers_with_width_gap : ∃ K : B → Set EuclideanPlane,
   refine ⟨K, hK, he, fun δ hδ ↦ ?_⟩
   by_contra! hno
   obtain ⟨K', hK', -, hv', hm'⟩ := exists_limit_fibers_with_joint_bounds F h0 hy hK (s := s)
-    (m := cost K - δ) fun ε hε ↦ by
+    (m := ∑ b, supportSemiperimeter (K b) - δ) fun ε hε ↦ by
       obtain ⟨K', hK', hs', hd, hv'⟩ := hno ε hε
       rw [sum_sub_distrib] at hd
-      exact ⟨K', hK', hs', he ▸ hv'.le, by dsimp [cost]; linarith⟩
-  have hmin : sInf S ≤ cost K' := csInf_le ⟨0, by
+      exact ⟨K', hK', hs', he ▸ hv'.le, by linarith⟩
+  have hmin : sInf S ≤ ∑ b, supportSemiperimeter (K' b) := csInf_le ⟨0, by
     rintro _ ⟨L, hL, -, rfl⟩
     exact sum_nonneg fun b _ ↦ semiperimeter_nonneg (hL b).2.1.isBounded⟩ ⟨K', hK', hv', rfl⟩
-  change cost K ≤ sInf S at hm
-  change cost K' ≤ cost K - δ at hm'
   linarith
 
 open Sigma in
@@ -249,23 +237,17 @@ theorem exists_finite_hulls_realization_le {K : B → Set EuclideanPlane} (hK : 
   choose c hc hcover using fun b ↦
     exists_finite_hull_covers_contraction (hK b).1 (hK b).2.1 (hK b).2.2.1
   obtain ⟨C, hC₀, hC⟩ := exists_uniform_collapsed_node_bound F.toTensorValuation T y c
-  let τ := ε / (C + ε)
-  have hden : 0 < C + ε := by positivity
-  have hτ : 0 < τ := div_pos hε hden
-  have hτ1 : τ ≤ 1 := (div_le_one hden).2 (by linarith)
+  obtain ⟨τ, hτ, hτ1, hbound⟩ : ∃ τ : ℝ, 0 < τ ∧ τ ≤ 1 ∧ τ * C ≤ ε :=
+    ⟨ε / (C + ε), by positivity, (div_le_one (by positivity)).2 (by linarith), by rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; nlinarith⟩
   choose S hS hSK hsub using fun b ↦ hcover b τ hτ hτ1
-  let P := fun b ↦ convexHull ℝ (S b : Set EuclideanPlane)
   obtain ⟨ψ, hψ, e⟩ := exists_minimizer_with_gap F h0 hy hK
   have hnonneg := e ▸ ψ.entropyProfile_nonneg T (hullPoint y)
-  have hbound : τ * C ≤ ε := calc
-    τ * C ≤ τ * (C + ε) := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hε.le) hτ.le
-    _ = ε := div_mul_cancel₀ _ hden.ne'
   refine ⟨S, fun b ↦ ⟨hS b, hSK b⟩, ?_⟩
-  choose U hU hUK hper using fun (i : ℕ) (b : B) ↦
+  choose U hU hUK hper using fun i b ↦
     exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 (Nat.one_div_pos_of_nat (n := i))
-  have hm (i : ℕ) (a : Σ b, U i b) : (a.2 : EuclideanPlane) ∈ K a.1 := hUK i _ a.2.2
-  let p (i : ℕ) (a : Σ b, U i b) : pointFamilyHull y := ⟨a.2, (hK a.1).2.2.2 (hm i a)⟩
-  let q (i : ℕ) (a : Σ b, U i b) : pointFamilyHull y :=
+  have hm i (a : Σ b, U i b) : ↑a.2 ∈ K a.1 := hUK i _ a.2.2
+  let p i (a : Σ b, U i b) : pointFamilyHull y := ⟨a.2, (hK a.1).2.2.2 (hm i a)⟩
+  let q i (a : Σ b, U i b) : pointFamilyHull y :=
     ⟨exists_three_step_width_amplification (c a.1) τ (p i a),
       convex_convexHull ℝ _ (p i a).2 ((hK a.1).2.2.2 (hc a.1)) (sub_nonneg.2 hτ1) hτ.le (by ring)⟩
   choose Ψ hΨ hv hI using fun i ↦ exists_hull_val_of_spec_bounds F h0 hy fst (q i)
@@ -276,7 +258,7 @@ theorem exists_finite_hulls_realization_le {K : B → Set EuclideanPlane} (hK : 
         (hC _ fst n) hτ.le hτ1 M labels u θ hn
       simp only [ψ.pow, e, Pi.zero_apply] at h
       exact h.trans_eq (by ring)
-  obtain ⟨ψ', hψ', hle⟩ := exists_realization_of_ultrafilter_bounds F hy (hyperfilter ℕ) Ψ hΨ (K := P)
+  obtain ⟨ψ', hψ', hle⟩ := exists_realization_of_ultrafilter_bounds F hy (hyperfilter ℕ) Ψ hΨ (K := fun b ↦ convexHull ℝ (S b : Set EuclideanPlane))
     (by
       intro b A _ _ pos hp η hη
       filter_upwards [eventually_inv_nat_add_one_le hη] with i hi
@@ -324,17 +306,18 @@ theorem IsQuadraticallyExposed.semiperimeter_sdiff_ball_lt (hp : IsQuadratically
   obtain ⟨hProjectionOrWitnessEstimate, ρ, θ, η, hρ, hη, hq⟩ := hp
   obtain ⟨q₀, hq₀⟩ := hSideCondition
   have hd : ∀ q ∈ K \ ball p r, ρ * directionalProjection θ q + η * r ^ 2 ≤ ρ * directionalProjection θ p :=
-    fun q hNormalizedConeMembership => by
+    fun q hNormalizedConeMembership ↦ by
       nlinarith [hq q hNormalizedConeMembership.1, mul_le_mul_of_nonneg_left (mul_self_le_mul_self hr.le (not_lt.1 hNormalizedConeMembership.2)) hη.le]
-  have hRemainderCondition : 0 < ρ := hρ.lt_of_ne fun h0 => by
-    subst h0; linarith [hd q₀ hq₀, mul_pos hη (pow_pos hr 2)]
+  have hRemainderCondition : 0 < ρ := hρ.lt_of_ne fun h0 ↦ by
+    subst h0
+    linarith [hd q₀ hq₀, mul_pos hη (pow_pos hr 2)]
   have hθ :=
     calc fixedPart (K \ ball p r) θ ≤ directionalProjection θ p - η * r ^ 2 / ρ :=
-          support_le_of_projection_le ⟨q₀, hq₀⟩ fun q hNormalizedConeMembership => by
+          support_le_of_projection_le ⟨q₀, hq₀⟩ fun q hNormalizedConeMembership ↦ by
             refine le_of_mul_le_mul_left ?_ hRemainderCondition
             rw [mul_sub, mul_div_cancel₀ _ hRemainderCondition.ne']
             linarith [hd q hNormalizedConeMembership]
-      _ < directionalProjection θ p := by linarith [div_pos (by positivity : 0 < η * r ^ 2) hRemainderCondition]
+      _ < directionalProjection θ p := sub_lt_self _ (by positivity)
       _ ≤ fixedPart K θ := projection_le_support_of_mem hK hProjectionOrWitnessEstimate θ
   obtain ⟨y, hy, hIntrinsicInteriorDirection⟩ :=
     ((support_periodic_two_pi K).sub (support_periodic_two_pi (K \ ball p r))).exists_mem_Ico₀
@@ -342,8 +325,9 @@ theorem IsQuadraticallyExposed.semiperimeter_sdiff_ball_lt (hp : IsQuadratically
   simp only [Pi.sub_apply] at hIntrinsicInteriorDirection
   have := intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt
     Real.two_pi_pos (continuous_planar_support (hK.subset Set.sdiff_subset)).continuousOn (continuous_planar_support hK).continuousOn
-    (fun x _ => support_mono_of_nonempty Set.sdiff_subset ⟨q₀, hq₀⟩ hK x) ⟨y, Set.Ico_subset_Icc_self hy, by linarith⟩
-  unfold supportSemiperimeter; linarith
+    (fun x _ ↦ support_mono_of_nonempty Set.sdiff_subset ⟨q₀, hq₀⟩ hK x) ⟨y, Set.Ico_subset_Icc_self hy, by linarith⟩
+  unfold supportSemiperimeter
+  linarith
 
 /-- A nonempty compact planar set admits a finite sample of quadratically exposed points with nearly the same semiperimeter. -/
 theorem exists_exposed_finset_perimeter_ge (hK : IsCompact K) (hSideCondition : K.Nonempty) {ε : ℝ} (hε : 0 < ε) :
@@ -352,28 +336,28 @@ theorem exists_exposed_finset_perimeter_ge (hK : IsCompact K) (hSideCondition : 
   obtain ⟨δ, hδ, hPiRadiusEqHalfError⟩ : ∃ δ, 0 < δ ∧ Real.pi * δ = ε / 2 :=
     ⟨ε / 2 / Real.pi, by positivity, mul_div_cancel₀ _ Real.pi_ne_zero⟩
   have hη : 0 < δ / R ^ 2 := by positivity
-  have hExposedPointsBounded : IsBounded {p | IsQuadraticallyExposed K p} := hK.isBounded.subset fun p hp => hp.1
-  have key : ∀ θ, ∃ p ∈ {p | IsQuadraticallyExposed K p}, fixedPart K θ ≤ directionalProjection θ p + δ := fun θ => by
-    have hc : Continuous fun q : EuclideanPlane => directionalProjection θ q + δ / R ^ 2 * ‖q‖ ^ 2 := by
-      unfold directionalProjection; fun_prop
+  have hExposedPointsBounded : IsBounded {p | IsQuadraticallyExposed K p} := hK.isBounded.subset fun p hp ↦ hp.1
+  have key : ∀ θ, ∃ p ∈ {p | IsQuadraticallyExposed K p}, fixedPart K θ ≤ directionalProjection θ p + δ := fun θ ↦ by
+    have hc : Continuous fun q : EuclideanPlane ↦ directionalProjection θ q + δ / R ^ 2 * ‖q‖ ^ 2 := by
+      unfold directionalProjection
+      fun_prop
     obtain ⟨p, hp, hmax⟩ := hK.exists_isMaxOn hSideCondition hc.continuousOn
     have hm := isMaxOn_iff.1 hmax
-    refine ⟨p, ?_, support_le_of_projection_le hSideCondition fun q hq => ?_⟩
+    refine ⟨p, ?_, support_le_of_projection_le hSideCondition fun q hq ↦ ?_⟩
     · obtain ⟨ρ, φ, hρ, ha, hb⟩ : ∃ ρ φ : ℝ, 0 ≤ ρ ∧ ρ * Real.cos φ = Real.cos θ + 2 * (δ / R ^ 2) * p 0 ∧
           ρ * Real.sin φ = Real.sin θ + 2 * (δ / R ^ 2) * p 1 :=
         ⟨_, _, norm_nonneg _, Complex.norm_mul_cos_arg ⟨_, _⟩, Complex.norm_mul_sin_arg ⟨_, _⟩⟩
-      refine ⟨hp, ρ, φ, _, hρ, hη, fun q hq => ?_⟩
+      refine ⟨hp, ρ, φ, _, hρ, hη, fun q hq ↦ ?_⟩
       have h1 := hm q hq
       simp only [directionalProjection, PiLp.sub_apply, dist_eq_norm, plane_norm_sq_eq_sum_sq] at h1 ⊢
       linear_combination h1 + (q 0 - p 0) * ha + (q 1 - p 1) * hb
     have h2 : ‖p‖ ^ 2 ≤ R ^ 2 := by nlinarith [hRK p hp, norm_nonneg p]
     nlinarith [hm q hq, mul_nonneg hη.le (sq_nonneg ‖q‖), mul_le_mul_of_nonneg_left h2 hη.le,
       div_mul_cancel₀ δ (pow_pos hR 2).ne']
-  have hLimitOrBound := semiperimeter_le_of_support_offset hK.isBounded hExposedPointsBounded 0 δ fun θ => by
+  have hLimitOrBound := semiperimeter_le_of_support_offset hK.isBounded hExposedPointsBounded 0 δ fun θ ↦ by
     obtain ⟨p, hp, hle⟩ := key θ
-    rw [projection_zero, add_zero]
-    linarith [projection_le_support_of_mem hExposedPointsBounded hp θ]
-  obtain ⟨S, hFiniteSetNonempty, hSampleSubsetExposed, hS⟩ := exists_finset_semiperimeter_ge hExposedPointsBounded (let ⟨p, hp, _⟩ := key 0; ⟨p, hp⟩)
+    linarith [projection_le_support_of_mem hExposedPointsBounded hp θ, projection_zero θ]
+  obtain ⟨S, hFiniteSetNonempty, hSampleSubsetExposed, hS⟩ := exists_finset_semiperimeter_ge hExposedPointsBounded ((key 0).imp fun _ h ↦ h.1)
     (half_pos hε)
   exact ⟨S, hFiniteSetNonempty, hSampleSubsetExposed, by linarith⟩
 
@@ -413,18 +397,18 @@ theorem exists_measurable_support_selector (pos : A → EuclideanPlane) {T : Set
   classical
   have key (S : Finset A) (hS : S.Nonempty) : ∃ s, IsMeasurableSupportSelector pos (S : Set A) s := by
     refine hS.cons_induction
-      (fun a => ⟨fun _ => a, fun _ => by simp, by simp, fun _ => .const _⟩) ?_
+      (fun a ↦ ⟨fun _ ↦ a, fun _ ↦ by simp, by simp, fun _ ↦ .const _⟩) ?_
     rintro a S ha - ⟨s, hs⟩
     set P : Set ℝ := {θ | ∀ b ∈ S, directionalProjection θ (pos b) ≤ directionalProjection θ (pos a)}
     have hP : MeasurableSet P := by
       simp only [P, Set.setOf_forall]
-      exact S.measurableSet_biInter fun b _ => (isClosed_le (continuous_directional_projection _)
+      exact S.measurableSet_biInter fun b _ ↦ (isClosed_le (continuous_directional_projection _)
         (continuous_directional_projection _)).measurableSet
-    refine ⟨fun θ => if θ ∈ P then a else s θ, fun θ => ?_, fun θ b hb => ?_, fun c => ?_⟩
+    refine ⟨fun θ ↦ if θ ∈ P then a else s θ, fun θ ↦ ?_, fun θ b hb ↦ ?_, fun c ↦ ?_⟩
     · split_ifs <;> simp [mem_coe.1 (hs.mem θ)]
     · obtain rfl | hb := mem_cons.1 hb <;> split_ifs with hθ
       · exact le_rfl
-      · simp only [P, Set.mem_ofPred_eq, not_forall, not_le] at hθ
+      · simp [P] at hθ
         obtain ⟨c, hc, hlt⟩ := hθ
         exact hlt.le.trans (hs.max θ c hc)
       · exact hθ b hb
@@ -437,7 +421,7 @@ theorem IsMeasurableSupportSelector.support_eq_projection_of_maximizer {pos : A 
     (hT : T.Finite) (θ : ℝ) :
     fixedPart (pos '' T) θ = directionalProjection θ (pos (s θ)) :=
   le_antisymm (support_le_of_projection_le ⟨_, Set.mem_image_of_mem pos (h.mem θ)⟩
-      fun _ ⟨a, ha, e⟩ => e ▸ h.max θ a ha)
+      fun _ ⟨a, ha, e⟩ ↦ e ▸ h.max θ a ha)
     (projection_le_support_of_mem (hT.image pos).isBounded ⟨_, h.mem θ, rfl⟩ θ)
 
 variable (node : A → B) (pos : A → EuclideanPlane) (pointClass : A → Option C) (classNode : C → B)
@@ -490,64 +474,48 @@ theorem interval_integrable_pair_gap (j : Pair node pointClass classNode) :
     ((continuous_directional_projection _).sub (continuous_directional_projection _)
       ).intervalIntegrable _ _).indicator (((h.top _).profile_measurable _).inter ((h.out _).profile_measurable _))
 
-theorem pair_weight_nonneg (j : Pair node pointClass classNode) : 0 ≤ j.divisorPairWeight pos k x := by
-  unfold Pair.divisorPairWeight Pair.maskedProjectionGap
-  refine div_nonneg (intervalIntegral.integral_nonneg (by positivity) fun θ _ =>
-    Set.indicator_nonneg (fun θ hθ => ?_) θ) zero_le_two
-  obtain ⟨h1, -⟩ := hθ
-  have := (h.top _).max θ j.outsideEndpoint (j.2.2.1.trans (h.pair_source_node_eq_class_node j).symm)
-  rw [h1] at this
-  exact sub_nonneg.2 this
-
 /-- Constructs the indexed witness, using the full and outside support maximizers in the angular pairing construction. -/
 def selectedPair {b θ i} (hi : pointClass (k b θ) = some i) : Pair node pointClass classNode :=
   ⟨(i, k b θ, x i θ), hi, (h.out i).mem θ⟩
 
 theorem selected_pair_gap_eq_projection_sub {b θ i} (hi : pointClass (k b θ) = some i) :
     (h.selectedPair hi).maskedProjectionGap pos k x θ = directionalProjection θ (pos (k b θ)) - directionalProjection θ (pos (x i θ)) := by
-  have hb : node (k b θ) = b := (h.top b).mem θ
   unfold Pair.maskedProjectionGap
-  rw [Set.indicator_of_mem]
-  · rfl
-  · exact ⟨show k (node (k b θ)) θ = k b θ by rw [hb], rfl⟩
+  refine Set.indicator_of_mem ?_ _
+  exact ⟨congrArg (k · θ) ((h.top b).mem θ), rfl⟩
 
 theorem pair_gap_zero_of_not_selected {b θ} {j : Pair node pointClass classNode} (hb : node j.tagKey = b)
     (hj : ∀ hi : pointClass (k b θ) = some j.profilePairingBudget, j ≠ h.selectedPair hi) : j.maskedProjectionGap pos k x θ = 0 := by
   subst hb
-  refine Set.indicator_of_notMem (fun hm => ?_) _
-  obtain ⟨h1, h2⟩ := hm
+  refine Set.indicator_of_notMem ?_ _
+  rintro ⟨h1, h2⟩
   exact hj (by rw [h1]; exact j.2.1) (Subtype.ext (Prod.ext rfl (Prod.ext h1.symm h2.symm)))
 
 variable [Finite A] [Fintype (Pair node pointClass classNode)]
 
-/-- The masked gaps for one class sum to the difference between the full fiber support and the support outside the class. -/
-theorem sum_pair_gaps_eq_support_diff [DecidableEq C] (i θ) :
-    ∑ j : Pair node pointClass classNode with j.profilePairingBudget = i, j.maskedProjectionGap pos k x θ =
-      fixedPart (pos '' {a | node a = classNode i}) θ - fixedPart (pos '' outsideClassFiber node pointClass classNode i) θ := by
-  rw [(h.top (classNode i)).support_eq_projection_of_maximizer (Set.toFinite _), (h.out i).support_eq_projection_of_maximizer (Set.toFinite _)]
-  by_cases hi : pointClass (k (classNode i) θ) = some i
-  · rw [sum_eq_single_of_mem (s := univ.filter fun j : Pair node pointClass classNode => j.profilePairingBudget = i)
-      (h.selectedPair hi) (mem_filter.2 ⟨mem_univ _, rfl⟩) fun j hj hSideCondition => ?_]
-    · exact h.selected_pair_gap_eq_projection_sub hi
-    · obtain ⟨-, hc⟩ := mem_filter.1 hj
-      exact h.pair_gap_zero_of_not_selected (hc ▸ h.pair_source_node_eq_class_node j) fun hi' e =>
-        hSideCondition (e.trans (Subtype.ext (by simp [selectedPair, hc])))
-  · rw [sum_eq_zero fun j hj => ?_, eq_comm, sub_eq_zero]
-    · exact le_antisymm ((h.out i).max θ _ (And.intro ((h.top _).mem θ) hi))
-        ((h.top _).max θ _ ((h.out i).mem θ).1)
-    · obtain ⟨-, hc⟩ := mem_filter.1 hj
-      exact h.pair_gap_zero_of_not_selected (hc ▸ h.pair_source_node_eq_class_node j) fun hi' => absurd (hc ▸ hi') hi
-
 theorem sum_weighted_values_eq_sum_fibers [DecidableEq C] (i) :
     ∑ j : Pair node pointClass classNode with j.profilePairingBudget = i, j.divisorPairWeight pos k x =
     supportSemiperimeter (pos '' {a | node a = classNode i}) - supportSemiperimeter (pos '' outsideClassFiber node pointClass classNode i) := by
-  have hI : ∀ K : Set EuclideanPlane, IsBounded K → IntervalIntegrable (fixedPart K) volume 0 (2 * Real.pi) :=
-    fun K hK => (continuous_planar_support hK).intervalIntegrable _ _
+  have hI K (hK : IsBounded K) : IntervalIntegrable (fixedPart K) volume 0 (2 * Real.pi) :=
+    (continuous_planar_support hK).intervalIntegrable _ _
   unfold Pair.divisorPairWeight supportSemiperimeter
   rw [← sum_div, ← sub_div, ← intervalIntegral.integral_finsetSum
-      fun j _ => h.interval_integrable_pair_gap j, ← intervalIntegral.integral_sub
+      fun j _ ↦ h.interval_integrable_pair_gap j, ← intervalIntegral.integral_sub
       (hI _ ((Set.toFinite _).image _).isBounded) (hI _ ((Set.toFinite _).image _).isBounded)]
-  exact congrArg (· / 2) (intervalIntegral.integral_congr fun θ _ => h.sum_pair_gaps_eq_support_diff i θ)
+  refine congrArg (· / 2) (intervalIntegral.integral_congr fun θ _ ↦ ?_)
+  rw [(h.top (classNode i)).support_eq_projection_of_maximizer (Set.toFinite _), (h.out i).support_eq_projection_of_maximizer (Set.toFinite _)]
+  by_cases hi : pointClass (k (classNode i) θ) = some i
+  · rw [sum_eq_single_of_mem (s := univ.filter fun j : Pair node pointClass classNode ↦ j.profilePairingBudget = i)
+      (h.selectedPair hi) (mem_filter.2 ⟨mem_univ _, rfl⟩) fun j hj hSideCondition ↦ ?_]
+    · exact h.selected_pair_gap_eq_projection_sub hi
+    · obtain ⟨-, hc⟩ := mem_filter.1 hj
+      exact h.pair_gap_zero_of_not_selected (hc ▸ h.pair_source_node_eq_class_node j) fun hi' e ↦
+        hSideCondition (e.trans (Subtype.ext (by simp [selectedPair, hc])))
+  · rw [sum_eq_zero fun j hj ↦ ?_, eq_comm, sub_eq_zero]
+    · exact le_antisymm ((h.out i).max θ _ ⟨(h.top _).mem θ, hi⟩)
+        ((h.top _).max θ _ ((h.out i).mem θ).1)
+    · obtain ⟨-, hc⟩ := mem_filter.1 hj
+      exact h.pair_gap_zero_of_not_selected (hc ▸ h.pair_source_node_eq_class_node j) fun hi' ↦ absurd (hc ▸ hi') hi
 
 /-- Collects the stationary points and the linearly transported pair positions in a given block. -/
 abbrev transportedFiberPositions (pos : A → EuclideanPlane) (t : Pair node pointClass classNode → ℝ) (b : B) : Set EuclideanPlane :=
@@ -555,49 +523,43 @@ abbrev transportedFiberPositions (pos : A → EuclideanPlane) (t : Pair node poi
     (fun j => AffineMap.lineMap (pos j.tagKey) (pos j.outsideEndpoint) (t j)) ''
       {j : Pair node pointClass classNode | node j.tagKey = b}
 
-/-- Transported support is at least the original support minus the weighted sum of the selected directional gaps. -/
-theorem support_sub_weighted_gap_le_transport [DecidableEq B] (t : Pair node pointClass classNode → ℝ) (b θ) :
-    fixedPart (pos '' {a | node a = b}) θ - ∑ j with node (Pair.tagKey j) = b, t j * Pair.maskedProjectionGap pos j k x θ ≤
-      fixedPart (transportedFiberPositions pos t b) θ := by
+theorem windowLogLinearForm [DecidableEq B] (t : Pair node pointClass classNode → ℝ) (b) :
+    supportSemiperimeter (pos '' {a | node a = b}) - ∑ j with node (Pair.tagKey j) = b, t j * Pair.divisorPairWeight pos j k x ≤
+      supportSemiperimeter (transportedFiberPositions pos t b) := by
+  set s := univ.filter fun j : Pair node pointClass classNode ↦ node j.tagKey = b
+  have hI : ∀ j ∈ s, IntervalIntegrable (fun θ ↦ t j * Pair.maskedProjectionGap pos j k x θ) volume 0
+      (2 * Real.pi) := fun j _ ↦ (h.interval_integrable_pair_gap j).const_mul (t j)
+  have hS := IntervalIntegrable.sum s hI
+  rw [sum_fn] at hS
+  have hK := (continuous_planar_support ((Set.toFinite {a | node a = b}).image pos).isBounded
+    ).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
+  have key := intervalIntegral.integral_mono_on Real.two_pi_pos.le (hK.sub hS)
+    ((continuous_planar_support (Set.toFinite (transportedFiberPositions pos t b)).isBounded).intervalIntegrable _ _)
+    fun θ _ ↦ ?_
+  simp only [intervalIntegral.integral_sub hK hS, intervalIntegral.integral_finsetSum hI, intervalIntegral.integral_const_mul] at key
+  unfold supportSemiperimeter Pair.divisorPairWeight
+  simp only [← mul_div_assoc, ← sum_div]
+  linarith
   have hB := (Set.toFinite (transportedFiberPositions pos t b)).isBounded
   rw [(h.top b).support_eq_projection_of_maximizer (Set.toFinite _)]
   have hBaseCompatibilityBound : node (k b θ) = b := (h.top b).mem θ
   rcases hc : pointClass (k b θ) with _ | i
-  · rw [sum_eq_zero fun j hj => ?_, sub_zero]
+  · rw [sum_eq_zero fun j hj ↦ ?_, sub_zero]
     · exact projection_le_support_of_mem hB
         (Set.mem_union_left _ ⟨k b θ, ⟨hBaseCompatibilityBound, hc⟩, rfl⟩) θ
-    · rw [h.pair_gap_zero_of_not_selected (mem_filter.1 hj).2 fun hi => absurd (hc.symm.trans hi) (by simp),
+    · rw [h.pair_gap_zero_of_not_selected (mem_filter.1 hj).2 fun hi ↦ by simp [hc] at hi,
         mul_zero]
   · rw [sum_eq_single_of_mem
-      (s := univ.filter fun j : Pair node pointClass classNode => node j.tagKey = b) (h.selectedPair hc)
-      (mem_filter.2 ⟨mem_univ _, hBaseCompatibilityBound⟩) fun j hj hSideCondition => ?_]
+      (s := univ.filter fun j : Pair node pointClass classNode ↦ node j.tagKey = b) (h.selectedPair hc)
+      (mem_filter.2 ⟨mem_univ _, hBaseCompatibilityBound⟩) fun j hj hSideCondition ↦ ?_]
     · have hy := projection_le_support_of_mem hB
         (Set.mem_union_right _ ⟨h.selectedPair hc, hBaseCompatibilityBound, rfl⟩) θ
       rw [h.selected_pair_gap_eq_projection_sub hc]
       simp only [Pair.tagKey, Pair.outsideEndpoint, selectedPair, AffineMap.lineMap_apply_module,
         projection_add, projection_smul] at hy ⊢
       linarith
-    · rw [h.pair_gap_zero_of_not_selected (mem_filter.1 hj).2 fun hi' e => hSideCondition (e.trans
+    · rw [h.pair_gap_zero_of_not_selected (mem_filter.1 hj).2 fun hi' e ↦ hSideCondition (e.trans
         (Subtype.ext (by simp [selectedPair, Option.some.inj (hi'.symm.trans hc)]))), mul_zero]
-
-theorem windowLogLinearForm [DecidableEq B] (t : Pair node pointClass classNode → ℝ) (b) :
-    supportSemiperimeter (pos '' {a | node a = b}) - ∑ j with node (Pair.tagKey j) = b, t j * Pair.divisorPairWeight pos j k x ≤
-      supportSemiperimeter (transportedFiberPositions pos t b) := by
-  set s := univ.filter fun j : Pair node pointClass classNode => node j.tagKey = b
-  have hI : ∀ j ∈ s, IntervalIntegrable (fun θ => t j * Pair.maskedProjectionGap pos j k x θ) volume 0
-      (2 * Real.pi) := fun j _ => (h.interval_integrable_pair_gap j).const_mul (t j)
-  have hS := IntervalIntegrable.sum s hI
-  rw [sum_fn] at hS
-  have hK := (continuous_planar_support ((Set.toFinite {a | node a = b}).image pos).isBounded
-    ).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
-  have key := intervalIntegral.integral_mono_on Real.two_pi_pos.le (hK.sub hS)
-    ((continuous_planar_support (Set.toFinite _).isBounded).intervalIntegrable _ _)
-    fun θ _ => h.support_sub_weighted_gap_le_transport t b θ
-  rw [intervalIntegral.integral_sub hK hS, intervalIntegral.integral_finsetSum hI] at key
-  simp only [intervalIntegral.integral_const_mul] at key
-  unfold supportSemiperimeter Pair.divisorPairWeight
-  simp only [← mul_div_assoc, ← sum_div]
-  linarith
 
 end PairedSupportSelectors
 end
@@ -669,135 +631,126 @@ end ConvexTensorNodeData
 open ExposedPointTransport
 /-- Every finite sample in the compact convex fibers extends to finite node data in the same fibers with uniform positive deletion gaps. -/
 theorem exists_node_data_between_sample_fibers (K : B → Set EuclideanPlane)
-    (hK : ∀ b, (K b).Nonempty ∧ IsCompact (K b) ∧ Convex ℝ (K b)) {ε : ℝ}
+    {R} (hK : IsCompactConvexFiberFamily R K) {ε : ℝ}
     (hε : 0 < ε) : ∃ γ₀ > 0, ∀ S : B → Finset EuclideanPlane, (∀ b, (S b : Set EuclideanPlane) ⊆ K b) →
       ∃ D : ConvexTensorNodeData B, D.IsDiscriminantCoprimePrime ε γ₀ ∧ ∀ b, (S b : Set EuclideanPlane) ⊆ D.fiberPositions b ∧ D.fiberPositions b ⊆ K b := by
   classical
-  obtain ⟨P, r, γ₀, hC⟩ : ∃ P r γ₀, SeparatedExposedSamples K ε P r γ₀ := by
-    have hS : ∀ b, ∃ P : Finset EuclideanPlane, ((K b).Subsingleton → P = ∅) ∧
-        (¬(K b).Subsingleton → P.Nonempty ∧ supportSemiperimeter (K b) - ε ≤ supportSemiperimeter P) ∧
-        ∀ p ∈ P, IsQuadraticallyExposed (K b) p ∧ (K b).Nontrivial := fun b => by
-      by_cases h : (K b).Subsingleton
-      · exact ⟨∅, fun _ => rfl, fun h' => (h' h).elim, by simp⟩
-      · obtain ⟨P, hSideCondition, hs, hV⟩ := exists_exposed_finset_perimeter_ge (hK b).2.1 (hK b).1 hε
-        exact ⟨P, fun h' => (h h').elim, fun _ => ⟨hSideCondition, hV⟩,
-          fun p hp => ⟨hs p hp, Set.not_subsingleton_iff.1 h⟩⟩
-    choose P hSingletonSamplesEmpty hNonsingletonSamplesCapturePerimeter hPs using hS
-    have h1 : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ b, ∀ p ∈ P b, ∀ q ∈ P b, p ≠ q → 2 * r ≤ dist p q :=
-      eventually_all.2 fun b => (eventually_all_finset _).2 fun p _ =>
-        (eventually_all_finset _).2 fun q _ =>
-          eventually_imp_distrib_left.2 fun hpq => eventually_const_mul_radius_le 2 (dist_pos.2 hpq)
-    have h2 : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ b, ∀ p ∈ P b, (K b \ ball p r).Nonempty :=
-      eventually_all.2 fun b => (eventually_all_finset _).2 fun p hp => by
-        obtain ⟨q, hq, hqp⟩ := (hPs b p hp).2.exists_ne p
-        exact (eventually_const_mul_radius_le 1 (dist_pos.2 hqp)).mono fun r h =>
-          ⟨q, hq, fun hb => by linarith [mem_ball.1 hb]⟩
-    obtain ⟨r, ⟨happ, hout, hMappedStepMeasurable⟩, hr0⟩ := ((h1.and (h2.and
-      (eventually_const_mul_radius_le ((∑ b, ((P b).card : ℝ)) * Real.pi) hε))).and self_mem_nhdsWithin).exists
-    have hg : ∀ᶠ γ in 𝓝[>] (0 : ℝ), ∀ b, ∀ p ∈ P b,
-        2 * γ ≤ supportSemiperimeter (K b) - supportSemiperimeter (K b \ ball p r) :=
-      eventually_all.2 fun b => (eventually_all_finset _).2 fun p hp => eventually_const_mul_radius_le 2
-        (sub_pos.2 ((hPs b p hp).1.semiperimeter_sdiff_ball_lt (hK b).2.1.isBounded hr0 (hout b p hp)))
-    obtain ⟨γ₀, profile_gap_bounds, hγ⟩ := (hg.and self_mem_nhdsWithin).exists
-    exact ⟨P, r, γ₀, hr0, hγ, fun b p hp => (hPs b p hp).1.1, hSingletonSamplesEmpty, hNonsingletonSamplesCapturePerimeter, happ, hout, profile_gap_bounds,
-      by rwa [← mul_assoc]⟩
-  refine ⟨γ₀, hC.perimeter_gap_pos, fun S hS => ?_⟩
+  have hS : ∀ b, ∃ P : Finset EuclideanPlane, ((K b).Subsingleton → P = ∅) ∧
+      (¬(K b).Subsingleton → P.Nonempty ∧ supportSemiperimeter (K b) - ε ≤ supportSemiperimeter P) ∧
+      ∀ p ∈ P, IsQuadraticallyExposed (K b) p ∧ (K b).Nontrivial := fun b ↦ by
+    by_cases h : (K b).Subsingleton
+    · exact ⟨∅, fun _ ↦ rfl, fun h' ↦ (h' h).elim, by simp⟩
+    · obtain ⟨P, hSideCondition, hs, hV⟩ := exists_exposed_finset_perimeter_ge (hK b).2.1 (hK b).1 hε
+      exact ⟨P, fun h' ↦ (h h').elim, fun _ ↦ ⟨hSideCondition, hV⟩,
+        fun p hp ↦ ⟨hs p hp, Set.not_subsingleton_iff.1 h⟩⟩
+  choose P hSingletonSamplesEmpty hNonsingletonSamplesCapturePerimeter hPs using hS
+  have h1 : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ b, ∀ p ∈ P b, (∀ q ∈ P b, p ≠ q → 2 * r ≤ dist p q) ∧ (K b \ ball p r).Nonempty :=
+    eventually_all.2 fun b ↦ (eventually_all_finset _).2 fun p hp ↦ ((eventually_all_finset _).2 fun q _ ↦
+        eventually_imp_distrib_left.2 fun hpq ↦ eventually_const_mul_radius_le 2 (dist_pos.2 hpq)).and <| by
+      obtain ⟨q, hq, hqp⟩ := (hPs b p hp).2.exists_ne p
+      exact (eventually_const_mul_radius_le 1 (dist_pos.2 hqp)).mono fun r h ↦
+        ⟨q, hq, fun hb ↦ by linarith [mem_ball.1 hb]⟩
+  obtain ⟨r, ⟨happ, hMappedStepMeasurable⟩, hr0 : 0 < r⟩ := ((h1.and
+    (eventually_const_mul_radius_le ((∑ b, ((P b).card : ℝ)) * Real.pi) hε)).and self_mem_nhdsWithin).exists
+  have hg : ∀ᶠ γ in 𝓝[>] (0 : ℝ), ∀ b, ∀ p ∈ P b,
+      2 * γ ≤ supportSemiperimeter (K b) - supportSemiperimeter (K b \ ball p r) :=
+    eventually_all.2 fun b ↦ (eventually_all_finset _).2 fun p hp ↦ eventually_const_mul_radius_le 2
+      (sub_pos.2 ((hPs b p hp).1.semiperimeter_sdiff_ball_lt (hK b).2.1.isBounded hr0 (happ b p hp).2))
+  obtain ⟨γ₀, profile_gap_bounds, hγ⟩ := (hg.and self_mem_nhdsWithin).exists
+  refine ⟨γ₀, hγ, fun S hS ↦ ?_⟩
   have : ∀ b, ∃ V : Finset EuclideanPlane, V.Nonempty ∧ S b ⊆ V ∧ P b ⊆ V ∧ (V : Set EuclideanPlane) ⊆ K b ∧ supportSemiperimeter (K b) - γ₀ ≤ supportSemiperimeter V ∧
-      ∀ p ∈ P b, ∃ q ∈ V, q ∉ ball p r := fun b => by
-    choose o ho using hC.out b
-    obtain ⟨N, hRepresentativeFamilyCondition, hApproxSubset, hSamplePerimeterLower⟩ := exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 hC.perimeter_gap_pos
-    refine ⟨N ∪ S b ∪ P b ∪ (P b).attach.image fun p => o p.1 p.2, hRepresentativeFamilyCondition.mono fun x hx => by simp [hx],
-      fun x hx => by simp [hx], fun x hx => by simp [hx], ?_,
-      hSamplePerimeterLower.trans (semiperimeter_mono (fun x hx => by simp [hx]) (finite_toSet _).isBounded),
-      fun p hp => ⟨o p hp, mem_union_right _ (mem_image_of_mem _ (mem_attach _
+      ∀ p ∈ P b, ∃ q ∈ V, q ∉ ball p r := fun b ↦ by
+    choose o ho using fun p hp ↦ (happ b p hp).2
+    obtain ⟨N, hRepresentativeFamilyCondition, hApproxSubset, hSamplePerimeterLower⟩ := exists_finset_semiperimeter_ge (hK b).2.1.isBounded (hK b).1 hγ
+    refine ⟨N ∪ S b ∪ P b ∪ (P b).attach.image fun p ↦ o p.1 p.2, hRepresentativeFamilyCondition.mono fun x hx ↦ by simp [hx],
+      fun x hx ↦ by simp [hx], fun x hx ↦ by simp [hx], ?_,
+      hSamplePerimeterLower.trans (semiperimeter_mono (fun x hx ↦ by simp [hx]) (finite_toSet _).isBounded),
+      fun p hp ↦ ⟨o p hp, mem_union_right _ (mem_image_of_mem _ (mem_attach _
         ⟨p, hp⟩)), (ho p hp).2⟩⟩
-    simp only [coe_union, coe_image]
-    exact Set.union_subset (Set.union_subset (Set.union_subset hApproxSubset (hS b)) (hC.mem b))
-      (Set.image_subset_iff.2 fun p _ => (ho p.1 p.2).1)
+    simp only [coe_union, coe_image, Set.union_subset_iff, Set.image_subset_iff]
+    exact ⟨⟨⟨hApproxSubset, hS b⟩, fun p hp ↦ (hPs b p hp).1.1⟩, fun p _ ↦ (ho p.1 p.2).1⟩
   choose V hSideCondition hSumSubspaceGenerated hSumResultsCompatible hVK hMoveCoordEq hout using this
-  obtain ⟨pointClass, hcap⟩ : ∃ pointClass : (Σ b, V b) → Option (Σ b, P b),
-      ∀ a i, pointClass a = some i ↔ a.1 = i.1 ∧ ↑a.2 ∈ ball (i.2 : EuclideanPlane) r := by
-    have uniq : ∀ (a : Σ b, V b) (i i' : Σ b, P b),
-        a.1 = i.1 ∧ ↑a.2 ∈ ball (i.2 : EuclideanPlane) r →
-        a.1 = i'.1 ∧ ↑a.2 ∈ ball (i'.2 : EuclideanPlane) r → i = i' := by
+  let R (a : Σ b, V b) (i : Σ b, P b) := a.1 = i.1 ∧ ↑a.2 ∈ ball (i.2 : EuclideanPlane) r
+  obtain ⟨pointClass, hcap⟩ : ∃ pointClass : (Σ b, V b) → Option (Σ b, P b), ∀ a i, pointClass a = some i ↔ R a i := by
+    have uniq : ∀ a i i', R a i → R a i' → i = i' := by
       rintro ⟨b, v⟩ ⟨c, p, hp⟩ ⟨c', q, hq⟩ ⟨rfl, h⟩ ⟨rfl, h'⟩
       rw [mem_ball] at h h'
       obtain rfl | hpq := eq_or_ne p q
       · rfl
-      linarith [hC.pairwise_distinct_directions _ p hp q hq hpq, dist_triangle_left p q (v : EuclideanPlane)]
-    refine ⟨fun a => if h : ∃ i : Σ b, P b, a.1 = i.1 ∧ ↑a.2 ∈ ball (i.2 : EuclideanPlane) r
-      then some h.choose else none, fun a i => ?_⟩
+      linarith [(happ _ p hp).1 q hq hpq, dist_triangle_left p q v]
+    refine ⟨fun a ↦ if h : ∃ i, R a i then some h.choose else none, fun a i ↦ ?_⟩
     dsimp only
     split_ifs with h
-    · exact Option.some_inj.trans ⟨fun e => e ▸ h.choose_spec, fun hi => uniq a _ _ h.choose_spec hi⟩
-    · exact ⟨fun e => (nomatch e), fun hi => (h ⟨i, hi⟩).elim⟩
-  let pos : (Σ b, V b) → EuclideanPlane := fun a => a.2
-  have hSampleFiberImageEq : ∀ b, pos '' {a | a.1 = b} = V b := fun b => by
+    · exact Option.some_inj.trans ⟨fun e ↦ e ▸ h.choose_spec, fun hi ↦ uniq a _ _ h.choose_spec hi⟩
+    · exact ⟨nofun, fun hi ↦ (h ⟨i, hi⟩).elim⟩
+  let pos : (Σ b, V b) → EuclideanPlane := fun a ↦ a.2
+  have hSampleFiberImageEq : ∀ b, pos '' {a | a.1 = b} = V b := fun b ↦ by
     ext q
-    refine ⟨?_, fun hq => ⟨⟨b, q, hq⟩, rfl, rfl⟩⟩
+    refine ⟨?_, fun hq ↦ ⟨⟨b, q, hq⟩, rfl, rfl⟩⟩
     rintro ⟨⟨c, v, h⟩, rfl, rfl⟩
     exact h
-  have hComparisonUpperBound : ∀ T, Bornology.IsBounded (pos '' T) := fun T => (Set.toFinite _).isBounded
-  have transportSlotNode : ∀ b, {a : Σ b, V b | a.1 = b}.Nonempty := fun b =>
-    let ⟨v, statusFlagWeight⟩ := hSideCondition b; ⟨⟨b, v, statusFlagWeight⟩, rfl⟩
-  have hMarkedSampleHasClass : ∀ b, ∀ p (hp : p ∈ P b), pointClass ⟨b, p, hSumResultsCompatible b hp⟩ ≠ none := fun b p hp => by
-    rw [(hcap _ ⟨b, p, hp⟩).2 ⟨rfl, mem_ball_self hC.r_pos⟩]
+  have transportSlotNode : ∀ b, {a : Σ b, V b | a.1 = b}.Nonempty := fun b ↦
+    let ⟨v, statusFlagWeight⟩ := hSideCondition b
+    ⟨⟨b, v, statusFlagWeight⟩, rfl⟩
+  have hMarkedSampleHasClass : ∀ b, ∀ p (hp : p ∈ P b), pointClass ⟨b, p, hSumResultsCompatible b hp⟩ ≠ none := fun b p hp ↦ by
+    rw [(hcap _ ⟨b, p, hp⟩).2 ⟨rfl, mem_ball_self hr0⟩]
     exact Option.some_ne_none _
-  have hOutsideClassNonempty : ∀ i : Σ b, P b, (outsideClassFiber Sigma.fst pointClass Sigma.fst i).Nonempty := fun i =>
-    let ⟨q, hq, hqr⟩ := hout i.1 i.2 i.2.2; ⟨⟨i.1, q, hq⟩, rfl, fun h => hqr ((hcap _ _).1 h).2⟩
-  choose k hk using fun b => exists_measurable_support_selector pos (Set.toFinite _) (transportSlotNode b)
-  choose x hx using fun i => exists_measurable_support_selector pos (Set.toFinite _) (hOutsideClassNonempty i)
+  have hOutsideClassNonempty : ∀ i : Σ b, P b, (outsideClassFiber Sigma.fst pointClass Sigma.fst i).Nonempty := fun i ↦
+    let ⟨q, hq, hqr⟩ := hout i.1 i.2 i.2.2
+    ⟨⟨i.1, q, hq⟩, rfl, fun h ↦ hqr ((hcap _ _).1 h).2⟩
+  choose k hk using fun b ↦ exists_measurable_support_selector pos (Set.toFinite _) (transportSlotNode b)
+  choose x hx using fun i ↦ exists_measurable_support_selector pos (Set.toFinite _) (hOutsideClassNonempty i)
   have hM : PairedSupportSelectors Sigma.fst pos pointClass Sigma.fst k x :=
-    ⟨fun a i h => ((hcap a i).1 h).1, hk, hx⟩
-  letI : Fintype (Pair Sigma.fst pointClass Sigma.fst) :=
-    by unfold Pair; infer_instance
+    ⟨fun a i h ↦ ((hcap a i).1 h).1, hk, hx⟩
+  letI : Fintype (Pair Sigma.fst pointClass Sigma.fst) := Subtype.fintype _
   refine ⟨{
-      A := (Σ b, V b), C := (Σ b, P b), J := Pair Sigma.fst pointClass Sigma.fst,
-      node := Sigma.fst, pos := pos, pointClass := pointClass, classNode := Sigma.fst, tagKey := Pair.tagKey,
-      transportClass := Pair.profilePairingBudget, valuationMonomial := fun j => pos j.outsideEndpoint, γ := fun j => j.divisorPairWeight pos k x,
-      pt := fun b => decide (K b).Subsingleton },
-    ⟨transportSlotNode, hM.1, fun j => j.2.1, fun i =>
-      decide_eq_false fun hs => ne_empty_of_mem i.2.2 (hC.point _ hs), fun b hb => ?_,
-      fun j => subset_convexHull ℝ _ ⟨j.outsideEndpoint, j.2.2.1.trans (hM.pair_source_node_eq_class_node j).symm, rfl⟩, fun j => ?_,
-      hM.pair_weight_nonneg, fun i => ?_, fun t _ b => hM.windowLogLinearForm t b, fun i => ?_, ?_,
-      fun b => ?_⟩, fun b => ⟨(coe_subset.2 (hSumSubspaceGenerated b)).trans (hSampleFiberImageEq b).ge, (hSampleFiberImageEq b).le.trans (hVK b)⟩⟩
+      A := Σ b, V b, C := Σ b, P b, J := Pair Sigma.fst pointClass Sigma.fst,
+      node := Sigma.fst, pos, pointClass, classNode := Sigma.fst, tagKey := Pair.tagKey,
+      transportClass := Pair.profilePairingBudget, valuationMonomial := fun j ↦ pos j.outsideEndpoint, γ := fun j ↦ j.divisorPairWeight pos k x,
+      pt := fun b ↦ decide (K b).Subsingleton },
+    ⟨transportSlotNode, hM.1, fun j ↦ j.2.1, fun i ↦
+      decide_eq_false fun hs ↦ ne_empty_of_mem i.2.2 (hSingletonSamplesEmpty _ hs), fun b hb ↦ ?_,
+      fun j ↦ subset_convexHull ℝ _ ⟨j.outsideEndpoint, j.2.2.1.trans (hM.pair_source_node_eq_class_node j).symm, rfl⟩, fun j ↦ ?_,
+      fun j ↦ ?_, fun i ↦ ?_, fun t _ ↦ hM.windowLogLinearForm t, fun i ↦ ?_, ?_,
+      fun b ↦ ?_⟩, fun b ↦ ⟨(coe_subset.2 (hSumSubspaceGenerated b)).trans (hSampleFiberImageEq b).ge, (hSampleFiberImageEq b).le.trans (hVK b)⟩⟩
   · obtain ⟨v, statusFlagWeight⟩ := hSideCondition b
     dsimp only [ConvexTensorNodeData.fiberPositions, nodeFiberImage]
     rw [hSampleFiberImageEq, ((of_decide_eq_true hb).anti (hVK b)).eq_singleton_of_mem statusFlagWeight, semiperimeter_singleton]
-  · refine dist_pos.2 fun he => j.2.2.2 ((hcap _ _).2 ⟨j.2.2.1, ?_⟩)
-    rw [← show (j.1.2.1.2 : EuclideanPlane) = j.1.2.2.2 from he]
-    exact ((hcap _ _).1 j.2.1).2
+  · exact dist_pos.2 fun he ↦ j.2.2.2 ((hcap _ _).2 ⟨j.2.2.1, (show (j.1.2.1.2 : EuclideanPlane) = j.1.2.2.2 from he) ▸ ((hcap _ _).1 j.2.1).2⟩)
+  · unfold Pair.divisorPairWeight Pair.maskedProjectionGap
+    refine div_nonneg (intervalIntegral.integral_nonneg (by positivity) fun θ _ ↦
+      Set.indicator_nonneg (fun θ hθ ↦ sub_nonneg.2 ?_) θ) zero_le_two
+    rw [← hθ.1]
+    exact (hM.top _).max θ j.outsideEndpoint (j.2.2.1.trans (hM.pair_source_node_eq_class_node j).symm)
   · dsimp only [ConvexTensorNodeData.classTransportWeight]
     rw [hM.sum_weighted_values_eq_sum_fibers i, hSampleFiberImageEq]
     refine le_trans ?_ (sub_le_sub_left (semiperimeter_mono ?_
       ((hK i.1).2.1.isBounded.subset (Set.diff_subset (t := ball (i.2 : EuclideanPlane) r)))) _)
-    · linarith [hMoveCoordEq i.1, hC.scaledMidpointDistance i.1 i.2 i.2.2]
+    · linarith [hMoveCoordEq i.1, profile_gap_bounds i.1 i.2 i.2.2]
     · rintro _ ⟨⟨c, v, statusFlagWeight⟩, ⟨rfl, hc⟩, rfl⟩
-      exact ⟨hVK _ statusFlagWeight, fun hb => hc ((hcap _ _).2 ⟨rfl, hb⟩)⟩
+      exact ⟨hVK _ statusFlagWeight, fun hb ↦ hc ((hcap _ _).2 ⟨rfl, hb⟩)⟩
   · dsimp only [ConvexTensorNodeData.cellGradeComplement, ConvexTensorNodeData.fiberPositions, ConvexTensorNodeData.classTransportWeight, nodeFiberImage]
     rw [hM.sum_weighted_values_eq_sum_fibers i, sub_sub_cancel]
     refine (congrArg supportSemiperimeter (Set.union_eq_left.2 ?_)).le
     rintro _ ⟨j, rfl, rfl⟩
     exact ⟨j.outsideEndpoint, j.2.2, rfl⟩
-  · refine (sum_le_sum (g := fun _ => Real.pi * r) fun i _ => ?_).trans
-      (le_of_eq_of_le ?_ hC.small)
-    · refine (semiperimeter_le_of_directed_dist (Bornology.isBounded_singleton (x := (i.2 : EuclideanPlane))) hC.r_pos.le
+  · refine (sum_le_sum (g := fun _ ↦ Real.pi * r) fun i _ ↦ ?_).trans
+      (le_of_eq_of_le ?_ hMappedStepMeasurable)
+    · refine (semiperimeter_le_of_directed_dist (Bornology.isBounded_singleton (x := (i.2 : EuclideanPlane))) hr0.le
         ?_).trans (by rw [semiperimeter_singleton, zero_add])
       rintro _ ⟨a, ha, rfl⟩
       exact ⟨_, rfl, (mem_ball.1 ((hcap a i).1 ha).2).le⟩
-    · simp only [sum_const, card_univ, Fintype.card_sigma, Fintype.card_coe,
-        nsmul_eq_mul, Nat.cast_sum]
+    · simp [mul_assoc]
   · dsimp only [ConvexTensorNodeData.fiberPositions, nodeFiberImage]
     rw [hSampleFiberImageEq]
     by_cases hs : (K b).Subsingleton
-    · obtain ⟨a, ha⟩ := transportSlotNode b
-      obtain ⟨v, statusFlagWeight⟩ := hSideCondition b
-      refine ⟨⟨a, ha, Or.inr (decide_eq_true (by subst ha; exact hs))⟩, ?_⟩
+    · obtain ⟨v, statusFlagWeight⟩ := hSideCondition b
+      refine ⟨⟨⟨b, v, statusFlagWeight⟩, rfl, Or.inr (decide_eq_true hs)⟩, ?_⟩
       rw [(hs.anti (hVK b)).eq_singleton_of_mem statusFlagWeight, semiperimeter_singleton]
-      exact le_trans (by linarith) (semiperimeter_nonneg (hComparisonUpperBound _))
-    · obtain ⟨⟨p, hp⟩, hSampleCapturesPerimeter⟩ := hC.full b hs
+      exact le_trans (by linarith) (semiperimeter_nonneg (Set.toFinite _).isBounded)
+    · obtain ⟨⟨p, hp⟩, hSampleCapturesPerimeter⟩ := hNonsingletonSamplesCapturePerimeter b hs
       refine ⟨⟨⟨b, p, hSumResultsCompatible b hp⟩, rfl, Or.inl (hMarkedSampleHasClass b p hp)⟩,
-        le_trans ?_ (semiperimeter_mono (K := P b) (fun q hq => ?_) (hComparisonUpperBound _))⟩
+        le_trans ?_ (semiperimeter_mono (K := P b) (fun q hq ↦ ?_) (Set.toFinite _).isBounded)⟩
       · linarith [semiperimeter_mono (hVK b) (hK b).2.1.isBounded]
       · exact ⟨⟨b, q, hSumResultsCompatible b hq⟩, ⟨rfl, Or.inl (hMarkedSampleHasClass b q hq)⟩, rfl⟩
 end
@@ -2965,7 +2918,7 @@ theorem exists_tensor_power_slice_ge (F : Flat) [Nonempty V] {T : GradedSubspace
     have hd : 0 < 2 + (1 + Fintype.card B) * Real.log (Fintype.card Z) := by positivity
     set e1 := e / (2 + (1 + Fintype.card B) * Real.log (Fintype.card Z))
     have he1 : 0 < e1 := div_pos he hd
-    obtain ⟨g, hg, hcap⟩ := exists_node_data_between_sample_fibers K (fun b => ⟨(hK b).1, (hK b).2.1, (hK b).2.2.1⟩) he1
+    obtain ⟨g, hg, hcap⟩ := exists_node_data_between_sample_fibers K hK he1
     set c := Flat.halfSupportIntegral y * (1 + Real.log (Fintype.card Z)) / g with h2
     have hc : 0 < c := by positivity
     obtain ⟨θ, hθ, hChosenGapComparison⟩ := hMinimizerCondition (e1 / c) (by positivity)

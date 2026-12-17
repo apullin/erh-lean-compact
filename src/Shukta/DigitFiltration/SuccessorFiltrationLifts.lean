@@ -315,7 +315,7 @@ private theorem Lift.stepBoxUnion_mem_sublattice (hq : O.Lift ϱ γ q) : q (eval
 theorem Lift.cone_pairing_eq_joint_moment (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') {L} (hL : IsLocallyUniform L) :
     conePairing (q L) (q' L) = ϱ * shiftLevelAlt * (j * windowLogWidth η) + ∫ μ, (γ μ * γ' μ : ℝ) ∂logDigitMeasure p := by
   obtain ⟨e1, -⟩ := O.two_basis_shift_pairing_formula h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ 0 shiftLevelAlt 0
-  simp [box_zero_right, cone_pairing_smul_left, cone_pairing_smul_right, O.embedded_lift_self_pairing h hG] at e1
+  simp [cone_pairing_smul_left, cone_pairing_smul_right, O.embedded_lift_self_pairing h hG] at e1
   simp [identity_basis_image] at e1
   rw [Eqv.cone_pairing_eq_joint_moment hq.is_equivariant_replication_family.eqv hq'.is_equivariant_replication_family.eqv (standard_even_eval_uniform 0) hL, ← O.embedding_pairing_on_matched_closure h hG (hq.stepBoxUnion_mem_sublattice h hG) (hq'.stepBoxUnion_mem_sublattice h hG),
     hq.gradedTarget, hq'.gradedTarget, e1, O.Z.vector_pairing_eq_basis_pairing hq.filtrationEntropyProfile hq'.filtrationEntropyProfile first_residue_basis_ne_zero, O.slopeMeasure h hG]
@@ -374,7 +374,7 @@ theorem Lift.box (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') : O.L
   have hN : ∀ L, IsLocallyUniform L → IsNonpositiveOnFixedPoints (q L ⊞₂ q' L) := fun L hL ↦
     nonnegative_of_equiv_successor_model hL h (hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile) (hq.segment_relation_box_indep_factor h hG hq' hL)
   obtain ⟨-, e2⟩ := O.two_basis_shift_pairing_formula h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ 0 shiftLevelAlt 0
-  simp [box_zero_right, smul_box_smul_same] at e2
+  simp [smul_box_smul_same] at e2
   simp [identity_basis_image] at e2
   refine ⟨hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile, ⟨hq.is_equivariant_replication_family.eqv.box hq'.is_equivariant_replication_family.eqv, hN⟩, fun E E' hE ↦ ?_, fun L hL ↦ ?_,
     ?_, fun L hL ↦ hq.segment_relation_box_indep_factor h hG hq' hL⟩

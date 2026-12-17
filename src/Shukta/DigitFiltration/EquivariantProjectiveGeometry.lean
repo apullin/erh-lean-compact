@@ -78,7 +78,7 @@ theorem valuation_pairing_le_graph_defect (hΓ : A.IsGeneratedSubspace Γ) (hy :
       obtain ⟨v, hv, rfl⟩ := mem_subspace_map.1 ha
       simp only [jetCoefficientProduct, integralStepWindow, loc_box_subspace_eq_inf_comap,
         mem_subspace_finset_inf_iff, mem_univ, true_implies] at hv hb
-      refine mem_subspace_sup_iff.2 ⟨_, SubspaceSystem.Sub.sum_smul_columns_mem j
+      refine mem_subspace_sup_iff.2 ⟨_, sum_smul_columns_mem j
         (fun i ↦ (mem_selector_comap_iff (f := fun _ ↦ i)).1 (hv i))
         ?_, _, (mem_selector_comap_iff (f := fun _ ↦ j)).1 (hb j), rfl⟩
       intro i
@@ -464,18 +464,19 @@ include hm
 theorem centered_norm_le_grid_radius {y : ValuedFiltration L} {R} (hR : 0 ≤ R) (hy : IsBoundedGridFiltration y δ R) : radialNorm y.centerBySlopeMoment ≤ R :=
   (ValuedFiltration.centered_norm_le_norm hm y).trans <| (sq_le_sq₀ (radial_norm_nonneg y) hR).1 <| by
     simpa [hm] using ValuedFiltration.radial_norm_sq_le_of_bounded_steps hy.2.1 hy.2.2
+open ValuedFiltration in
 /-- CAT(0) midpoint convexity bounds the squared centered norm of a mesh approximation by the midpoint estimate plus a grid error. -/
 theorem centered_norm_sq_le_midpoint_bound {y z : ValuedFiltration L} {R} (hδ : 0 < δ) (hR : δ ≤ R)
     (hy : IsBoundedGridFiltration y δ R) (hz : IsBoundedGridFiltration z δ R) j :
     radialNorm (gridHalf hδ j (y ⊞₂ z)).centerBySlopeMoment ^ 2 ≤ (radialNorm y.centerBySlopeMoment ^ 2 + radialNorm z.centerBySlopeMoment ^ 2) / 2 - dist y.centerBySlopeMoment z.centerBySlopeMoment ^ 2 / 4 + 3 * R * δ := by
   have hu : radialNorm (gridHalf hδ j (y ⊞₂ z)).centerBySlopeMoment ≤ radialNorm (mid y z).centerBySlopeMoment + δ := by
-    rw [gridHalf, half_smul_convolution_eq_mid, ← ValuedFiltration.centered_shift_eq hm (mid y z) (j * δ / 2)]
+    rw [gridHalf, half_smul_convolution_eq_mid, ← centered_shift_eq hm (mid y z) (j * δ / 2)]
     set x := (mid y z).translateLevels (j * δ / 2)
-    have h₂ := ValuedFiltration.dist_discretize_le_grid_mul_sqrt_val hδ x (θ := 0)
+    have h₂ := dist_discretize_le_grid_mul_sqrt_val hδ x (θ := 0)
     rw [hm, Real.sqrt_one, mul_one, dist_comm] at h₂
     simp only [radialNorm]
-    linarith [ValuedFiltration.centered_dist_le_dist hm (x.discretizeLevels δ 0 hδ) x, dist_triangle (x.discretizeLevels δ 0 hδ).centerBySlopeMoment x.centerBySlopeMoment 0]
-  have hc := ValuedFiltration.centered_midpoint_variance_le hm y z
+    linarith [centered_dist_le_dist hm (x.discretizeLevels δ 0 hδ) x, dist_triangle (x.discretizeLevels δ 0 hδ).centerBySlopeMoment x.centerBySlopeMoment 0]
+  have hc := centered_midpoint_variance_le hm y z
   have ny := centered_norm_le_grid_radius hm (hδ.le.trans hR) hy
   have nz := centered_norm_le_grid_radius hm (hδ.le.trans hR) hz
   have hCenteredMidpointNormLe := (sq_le_sq₀ (radial_norm_nonneg _) (hδ.le.trans hR)).1 (by
@@ -587,11 +588,11 @@ theorem window_bump_sub_erase_eq_block_sum (Λ : ℝ) i y :
   rw [← sum_filter_add_sum_filter_not ν.supp (fun ℓ ↦ c ℓ = i)]
   ring
 
-open ValuedFiltration Finset in
+open ValuedFiltration Finset Real in
 theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichIndex} (hI : Pairwise fun i j ↦ Disjoint (I i) (I j))
     (fixed : ∀ ℓ ∈ ν.supp, ∀ h ∈ partitionStabilizer (coordPartition (I (c ℓ))), h • ν.n ℓ = ν.n ℓ) (ha : ∀ i, size ν c i ≤ a)
     {C δ Λ ε : ℝ} (hC : d.HasGridBoxDefectLowerBound C) (hδ : 0 < δ) (hΛ : 0 < Λ) (hε : 0 < ε) {r : ℕ} (hr : δ ≤ r * δ)
-    (err : C * (r * δ) * Real.log (2 * (r * δ) / δ) / 2 + 3 / 2 * Λ * (r * δ) * δ ≤ ε)
+    (err : C * (r * δ) * log (2 * (r * δ) / δ) / 2 + 3 / 2 * Λ * (r * δ) * δ ≤ ε)
     (hz : z ∈ IsScaledIntegral A δ (r * δ)) :
     ∃ t, t ^ 2 ≤ B * (2 * a / Λ + 8 * √(ε / Λ)) ^ 2 ∧ -d.localPointAdjustedFiltrationDegree ν z ≤ Λ / 2 * radialNorm z.centerBySlopeMoment ^ 2 + ε + B * a * t := by
   have ha0 := (prime_block_size_nonneg ν c 0).trans (ha 0)
@@ -636,19 +637,19 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
       have sq : (dist y'.centerBySlopeMoment (A.actOnFiltration g y').centerBySlopeMoment / 4) ^ 2 ≤ ε / Λ := by
         rw [le_div_iff₀ hΛ]
         nlinarith
-      linarith [(le_abs_self _).trans (Real.abs_le_sqrt sq)]
+      linarith [(le_abs_self _).trans (abs_le_sqrt sq)]
     have D : dist y.centerBySlopeMoment y'.centerBySlopeMoment ≤ 2 * a / Λ + 4 * √(ε / Λ) := by
       have N : (windowBump d (selectedGradedLayers ν c .univ) Λ y - windowBump d (selectedGradedLayers ν c (univ.erase i)) Λ y) - (windowBump d (selectedGradedLayers ν c .univ) Λ y' - windowBump d (selectedGradedLayers ν c (univ.erase i)) Λ y') ≤ a * dist y.centerBySlopeMoment y'.centerBySlopeMoment := by
         rw [window_bump_sub_erase_eq_block_sum, window_bump_sub_erase_eq_block_sum, ← sum_sub_distrib, mul_comm]
         refine (sum_le_sum fun ℓ _ ↦ ?_).trans ((mul_sum ..).symm.trans_le (mul_le_mul_of_nonneg_left (ha i) dist_nonneg))
         have h := ((A.pl ℓ).centered_lift_metric_and_slope y y').2.2.2.2 (ν.n ℓ) _ (ν.integerMatrixDegreeDefect ℓ) (A.pl ℓ).defect_base_pow_eq_zero
         simp only [(A.pl ℓ).filtration_busemann_slope_at_origin, sub_self, sub_zero] at h
-        nlinarith [le_of_abs_le h, Real.log_natCast_nonneg ℓ]
+        nlinarith [le_of_abs_le h, log_natCast_nonneg ℓ]
       have s1 := hy.leftProjectionSubspace y' hy'.mem
       have s2 := hy'.leftProjectionSubspace y hy.mem
       rw [dist_comm y'.centerBySlopeMoment] at s2
-      have hr := Real.sq_sqrt (div_nonneg hε.le hΛ.le)
-      have hB := Real.sqrt_nonneg (ε / Λ)
+      have hr := sq_sqrt (div_nonneg hε.le hΛ.le)
+      have hB := sqrt_nonneg (ε / Λ)
       generalize dist y.centerBySlopeMoment y'.centerBySlopeMoment = x at *
       generalize √(ε / Λ) = t at *
       have key : Λ * x ^ 2 ≤ 2 * a * x + 16 * (Λ * t ^ 2) := by
@@ -846,7 +847,7 @@ theorem dist_place_map_le y y' : dist (v.centeredFiltrationLift y) (v.centeredFi
 
 
 
-open ClosedSubspaceSystem in
+open ClosedSubspaceSystem ValuedFiltration in
 /-- If every shifted filtration step lies below a closed lattice point, the filtration realization at the place also lies below it. -/
 theorem place_filtration_le_of_step_bounds (hy : y.HasPrimeSupportInClosedInterval R) {n : v.T.Sub Unit} (hn : n ∈ v.T.L Unit)
     (h : ∀ β, v.T.approx_tensor_pow (-β) (v.localSubspaceOrderHom (y.step β)) ≤ n) : (v.filtrationLift y).pt.1 ≤ n := by
@@ -854,10 +855,10 @@ theorem place_filtration_le_of_step_bounds (hy : y.HasPrimeSupportInClosedInterv
   set z := y.discretizeLevels δ 0 hδ
   refine (ENNReal.toReal_mono (rel_ne_top_of_lattice_mem (v.filtrationLift y).pt.2 (v.filtrationLift z).pt.2) ((v.T.rel_triangle_bound _ _ n).trans_eq (by rw [v.T.rel_eq_zero_of_le ((v.finite_range_lift_spec z (hy.finite_range_discretize_of_bounded hδ)).2 <|
     Set.forall_mem_range.2 fun β ↦
-      ((shift_le_shift_iff_closed _ (v.pure _).1 (v.pure _).1).2 (v.localSubspaceOrderHom.mono (ValuedFiltration.step_discretize_zero_le_step y hδ β))).trans
+      ((shift_le_shift_iff_closed _ (v.pure _).1 (v.pure _).1).2 (v.localSubspaceOrderHom.mono (step_discretize_zero_le_step y hδ β))).trans
         (h β)), add_zero]))).trans
     <| (to_real_rel_le_point_dist _ _).trans <| (v.lipschitz_filtration_lift.dist_le_mul y z).trans ?_
-  simpa [v.total_valuation_eq_one] using ValuedFiltration.dist_discretize_le_grid_mul_sqrt_val (θ := 0) hδ y
+  simpa [v.total_valuation_eq_one] using dist_discretize_le_grid_mul_sqrt_val (θ := 0) hδ y
 
 theorem abs_local_pairing_sub_le_filter_dist y y' {n} (h0 : v.integerMatrixDegreeDefect n = 0) :
     |v.b y n - v.b y' n| ≤ 2 * dist y y' * dist n ShiftedLatticeFiltration.o := by
@@ -903,15 +904,14 @@ variable {L} [NormalizedCompleteValuedLattice L] {K : Type} [Field K] {ρ : ℕ}
 /-- In a normalized lattice, the distance from a filtration to its centering equals the absolute value of its mean. -/
 theorem dist_centered_eq_abs_mean (hm : totalValuation L = 1) (x : ValuedFiltration L) : dist x x.centerBySlopeMoment = |x.slopeMoment| := by
   rw [dist_comm, ValuedFiltration.centerBySlopeMoment, ValuedFiltration.dist_translate_self_of_total_val_one hm, abs_neg]
-open FilteredSubspaceSystem in
-theorem scale_bounded_filtration_discrete_sum {A : FilteredSubspaceSystem K} {y : A.M.F} (h : PolynomialFiltrations.IsBoundedIntegralFiltration y ρ) g :
-    PolynomialFiltrations.IsBoundedIntegralFiltration (A.actOnFiltration g y) ρ :=
+open FilteredSubspaceSystem PolynomialFiltrations in
+theorem scale_bounded_filtration_discrete_sum {A : FilteredSubspaceSystem K} {y : A.M.F} (h : IsBoundedIntegralFiltration y ρ) g :
+    IsBoundedIntegralFiltration (A.actOnFiltration g y) ρ :=
   ⟨fun a ↦ by rw [filtration_action_step, filtration_action_step, h.1 a], by simp [filtration_action_step, h.2.1], by simp [filtration_action_step, h.2.2]⟩
 end CenteredFiltrationEstimates
 end Shukta.PrimeLocalFiltrationGeometry
 end
 end
-section
 @[expose] public section
 
 namespace ShuktaAnalysis
@@ -992,9 +992,6 @@ open Filter Ideal Topology Asymptotics
 
 
 
-end ShuktaAnalysis
-namespace ShuktaAnalysis
-
 open Filter Ideal UniqueFactorizationMonoid
 
 
@@ -1013,9 +1010,6 @@ open Filter Ideal UniqueFactorizationMonoid
 
 
 
-
-end ShuktaAnalysis
-namespace ShuktaAnalysis
 
 open Filter Ideal
 
@@ -1202,16 +1196,17 @@ theorem local_scale_factor_le_shift_budget i : localScaleFactor e al longScaleRa
   unfold localScaleFactor
   aesop
 
+open Finset in
 theorem lower_shift_eq_factor_add_succ (h : IsAdmissible e al longScaleRatio ω n i₀) i :
     q e al longScaleRatio ω n i = localScaleFactor e al longScaleRatio ω i + T e al longScaleRatio ω (i + 1) + q e al longScaleRatio ω n (i + 1) := by
-  simp [q, ← Finset.Ico_add_one_left_eq_Ioo]
+  simp [q, ← Ico_add_one_left_eq_Ioo]
   rcases lt_or_ge (i + 1) n with hi | hi
-  · rw [Finset.sum_eq_sum_Ico_succ_bot hi]
+  · rw [sum_eq_sum_Ico_succ_bot hi]
     ring
   · have := (shift_budget_antitone_and_zero_tail h).2 (i + 1) (by omega)
     have := local_scale_factor_nonneg h (i + 1)
     have := @local_scale_factor_le_shift_budget e al longScaleRatio ω (i + 1)
-    rw [Finset.Ico_eq_empty_of_le hi, Finset.Ico_eq_empty_of_le (by omega), Finset.sum_empty]
+    rw [Ico_eq_empty_of_le hi, Ico_eq_empty_of_le (by omega), sum_empty]
     linarith
 
 /-- The boundary-adjusted predecessor is above the following weight and differs from the current weight by at most the positive increment. -/
@@ -1263,17 +1258,18 @@ theorem shift_bounds_interlace (h : IsAdmissible e al longScaleRatio ω n i₀) 
   unfold p q matrixDefectLogSum
   grind
 
+open Finset in
 /-- The sum pairing the clipped averages with the original weights and boundary terms equals the sum of their squares. -/
 theorem sum_shift_average_pairings_eq_squares (h : IsAdmissible e al longScaleRatio ω n i₀) :
-    ∑ i ∈ Finset.range n, ((2 * ω i + 1 - 2 * halfPlusError e) * forwardShiftAverage e ω i +
+    ∑ i ∈ range n, ((2 * ω i + 1 - 2 * halfPlusError e) * forwardShiftAverage e ω i +
         (ω i + al - longScaleRatio - halfPlusError e) * (backwardShiftAverage e al longScaleRatio ω i - forwardShiftAverage e ω i)) =
-      ∑ i ∈ Finset.range n, (backwardShiftAverage e al longScaleRatio ω i ^ 2 + forwardShiftAverage e ω i ^ 2) := by
+      ∑ i ∈ range n, (backwardShiftAverage e al longScaleRatio ω i ^ 2 + forwardShiftAverage e ω i ^ 2) := by
   have he := h.entropy_drop_pos
   obtain ⟨g, hg⟩ : ∃ g : ℕ → ℝ, ∀ i, g i = backwardShiftAverage e al longScaleRatio ω i * ((finPredSaturating (restrictedIdentityWeight al longScaleRatio) ω i - ω i - restrictedIdentityWeight al longScaleRatio) / 2) := by aesop
-  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  rw [← sub_eq_zero, ← sum_sub_distrib]
   trans g n - g 0
-  · rw [← Finset.sum_range_sub]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
+  · rw [← sum_range_sub]
+    refine sum_congr rfl fun i _ ↦ ?_
     simp [hg, backwardShiftAverage, forwardShiftAverage, backwardAverageProfile, forwardAverageProfile, sq_max_zero_eq_mul, finPredSaturating, halfPlusError, restrictedIdentityWeight]
     ring
   have hn := cutoff_add_three_le_depth h
@@ -1340,6 +1336,7 @@ theorem midpoint_sub_half_error_eq_lower (h : IsAdmissible e al longScaleRatio �
   all_goals simp only [max_def, min_def] at *
             split_ifs at * <;> linarith
 
+open AdjacentProfileAveraging in
 /-- The clipped profile gap equals the sum of the defect and average increment, with the selected scale determined whenever the defect is positive. -/
 theorem profile_gap_clipping_identity (h : IsAdmissible e al longScaleRatio ω n i₀) i :
     max (2 * min (d e al longScaleRatio ω n i) al - d e al longScaleRatio ω n i - 2 * longScaleRatio) 0 =
@@ -1363,13 +1360,13 @@ theorem profile_gap_clipping_identity (h : IsAdmissible e al longScaleRatio ω n
           simp only [T, this, halfPlusError]
           refine min_eq_left ?_
           rcases i with _ | j
-          · simp [AdjacentProfileAveraging.finPredSaturating, max_eq_left hg.le] at hP
+          · simp [finPredSaturating, max_eq_left hg.le] at hP
             linarith
-          · simp [AdjacentProfileAveraging.finPredSaturating] at hP
+          · simp [finPredSaturating] at hP
             linarith [h.weight_profile_antitone j.zero_le, h.weight_profile_antitone (j + 1).zero_le]
         | succ l ih =>
           obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-          simp [AdjacentProfileAveraging.finPredSaturating] at hP
+          simp [finPredSaturating] at hP
           rw [shift_budget_succ h l, ih (by omega), min_eq_left (by linarith [h.weight_profile_antitone (show l ≤ j by omega), h.weight_profile_antitone (show l + 1 ≤ j + 1 by omega)]), max_eq_right (by linarith [h.scale_ratio_pos])]
       simp_all
   all_goals simp only [d, upperShiftEnvelope, lowerShiftEnvelope, p, matrixDefectLogSum, localScaleFactor, restrictedIdentityWeight, min_def, max_def] at *
@@ -1405,6 +1402,7 @@ theorem upper_interlaced_at_depth (h : IsAdmissible e al longScaleRatio ω n i�
     h.weight_profile_zero_tail (m + 1) (by omega)]
   norm_num
 
+open AdjacentProfileAveraging in
 /-- Subtracting the shifted half and taking the positive part recovers the upper and lower shift envelopes. -/
 theorem interlaced_sub_error_eq_envelopes (h : IsAdmissible e al longScaleRatio ω n i₀) i (hi : i < n) :
     max (upperInterlacedProfile e al longScaleRatio ω n i - halfPlusError e) 0 = upperShiftEnvelope e al longScaleRatio ω n i ∧ max (lowerInterlacedProfile e al longScaleRatio ω n i - halfPlusError e) 0 = lowerShiftEnvelope e al longScaleRatio ω n i := by
@@ -1414,10 +1412,10 @@ theorem interlaced_sub_error_eq_envelopes (h : IsAdmissible e al longScaleRatio 
   · have := (shift_bounds_interlace h 0).1
     have := h.weight_profile_nonneg 0
     have := h.error_le_scale_bound
-    simp only [upperInterlacedProfile, upperShiftEnvelope, p, matrixDefectLogSum, backwardShiftAverage, AdjacentProfileAveraging.backwardAverageProfile, AdjacentProfileAveraging.finPredSaturating, a', halfPlusError, T, initialShiftCap, restrictedIdentityWeight, min_def]
+    simp only [upperInterlacedProfile, upperShiftEnvelope, p, matrixDefectLogSum, backwardShiftAverage, backwardAverageProfile, finPredSaturating, a', halfPlusError, T, initialShiftCap, restrictedIdentityWeight, min_def]
     grind
   · rw [(lower_interlaced_eq_midpoint h j).2, midpoint_sub_half_error_eq_lower h j]
-    unfold upperShiftEnvelope lowerShiftEnvelope p matrixDefectLogSum backwardShiftAverage forwardShiftAverage AdjacentProfileAveraging.backwardAverageProfile AdjacentProfileAveraging.forwardAverageProfile AdjacentProfileAveraging.finPredSaturating
+    unfold upperShiftEnvelope lowerShiftEnvelope p matrixDefectLogSum backwardShiftAverage forwardShiftAverage backwardAverageProfile forwardAverageProfile finPredSaturating
     rw [if_neg (Nat.add_one_ne_zero j), Nat.add_sub_cancel, lower_shift_eq_factor_add_succ h j]
     ring
 
@@ -1588,12 +1586,9 @@ namespace ShuktaAnalysis.coordinateRenaming
 
 
 end ShuktaAnalysis.coordinateRenaming
-end
-noncomputable section
 namespace ShuktaAnalysis.coordinateRenaming
 
 end ShuktaAnalysis.coordinateRenaming
-end
 end
 end
 @[expose] public section
@@ -1614,7 +1609,7 @@ def localSubspaceOrderHom (a : ℕ →₀ R) : ℕ →₀ K := a.mapRange φ φ.
 
 /-- Reduces the coefficients of the images of standard basis vectors to obtain an endomorphism over the target ring. -/
 def reduceFinsuppEnd (f : Module.End R (ℕ →₀ R)) : Module.End K (ℕ →₀ K) :=
-  linearCombination K fun l => localSubspaceOrderHom φ (f (single l 1))
+  linearCombination K fun l ↦ localSubspaceOrderHom φ (f (single l 1))
 
 theorem reduce_finsupp_add (a b : ℕ →₀ R) : localSubspaceOrderHom φ (a + b) = localSubspaceOrderHom φ a + localSubspaceOrderHom φ b := by ext; simp [localSubspaceOrderHom]
 
@@ -1630,7 +1625,7 @@ theorem reduce_end_apply_single_one (f : Module.End R (ℕ →₀ R)) (l : ℕ) 
 
 theorem reduce_end_apply_reduce_vector (f : Module.End R (ℕ →₀ R)) (a : ℕ →₀ R) :
     reduceFinsuppEnd φ f (localSubspaceOrderHom φ a) = localSubspaceOrderHom φ (f a) := by
-  induction a using Finsupp.induction_linear with
+  induction a using induction_linear with
   | zero => simp [localSubspaceOrderHom]
   | add x y hx hy => rw [reduce_finsupp_add, map_add, hx, hy, map_add, reduce_finsupp_add]
   | single l c =>
@@ -1638,10 +1633,10 @@ theorem reduce_end_apply_reduce_vector (f : Module.End R (ℕ →₀ R)) (a : �
       reduce_finsupp_smul]
 
 theorem reduce_finsupp_end_one : reduceFinsuppEnd φ 1 = 1 :=
-  Finsupp.basisSingleOne.ext fun l => by simp [reduce_end_apply_single_one, reduce_finsupp_single]
+  Finsupp.basisSingleOne.ext fun l ↦ by simp [reduce_end_apply_single_one, reduce_finsupp_single]
 
 theorem reduce_finsupp_end_mul (f f' : Module.End R (ℕ →₀ R)) : reduceFinsuppEnd φ (f * f') = reduceFinsuppEnd φ f * reduceFinsuppEnd φ f' :=
-  Finsupp.basisSingleOne.ext fun l => by simp [reduce_end_apply_single_one, reduce_end_apply_reduce_vector]
+  Finsupp.basisSingleOne.ext fun l ↦ by simp [reduce_end_apply_single_one, reduce_end_apply_reduce_vector]
 
 theorem reduce_finsupp_end_comp_eq_id {f f' : Module.End R (ℕ →₀ R)} (h : f ∘ₗ f' = LinearMap.id) :
     reduceFinsuppEnd φ f ∘ₗ reduceFinsuppEnd φ f' = LinearMap.id :=
@@ -1677,21 +1672,21 @@ theorem ReductionLiftData.lift_finsupp_support_subset (a : ℕ →₀ K) : (T.li
   support_mapRange
 
 theorem ReductionLiftData.exists_smul_of_reduction_eq_zero {a : ℕ →₀ R} (h : localSubspaceOrderHom φ a = 0) : ∃ b, a = T.π • b := by
-  choose c hc using fun n => T.dvd (a n) (by simpa [localSubspaceOrderHom] using congr(($h) n))
-  refine ⟨a.sum fun n _ => single n (c n), ?_⟩
+  choose c hc using fun n ↦ T.dvd (a n) (by simpa [localSubspaceOrderHom] using congr(($h) n))
+  refine ⟨a.sum fun n _ ↦ single n (c n), ?_⟩
   conv_lhs => rw [← a.sum_single]
-  rw [Finsupp.smul_sum]; exact Finsupp.sum_congr fun n _ => by rw [smul_single, hc n, smul_eq_mul]
+  rw [smul_sum]; exact sum_congr fun n _ ↦ by rw [smul_single, hc n, smul_eq_mul]
 
 include T in
 theorem ReductionLiftData.is_unit_of_reduction_eq_one {f : Module.End R (ℕ →₀ R)} (h : reduceFinsuppEnd φ f = 1) : IsUnit f := by
-  choose g hg using fun a => T.exists_smul_of_reduction_eq_zero (a := (f - 1) a) <| by
+  choose g hg using fun a ↦ T.exists_smul_of_reduction_eq_zero (a := (f - 1) a) <| by
     have e := reduce_end_apply_reduce_vector φ f a; rw [h] at e; ext n; simpa [localSubspaceOrderHom, sub_eq_zero] using congr($e n).symm
-  have e : f - 1 = T.π • linearCombination R fun l => g (single l 1) :=
-    Finsupp.basisSingleOne.ext fun l => (hg _).trans (by simp)
+  have e : f - 1 = T.π • linearCombination R fun l ↦ g (single l 1) :=
+    Finsupp.basisSingleOne.ext fun l ↦ (hg _).trans (by simp)
   have hnil : IsNilpotent (f - 1) := by
     rw [e, Algebra.smul_def]
     exact (Algebra.commute_algebraMap_left _ _).isNilpotent_mul_right (T.nil.map _)
-  have hcancel : f - 1 + 1 = f := sub_add_cancel f 1
+  have hcancel := sub_add_cancel f 1
   exact hcancel ▸ IsNilpotent.isUnit_add_one (R := Module.End R (ℕ →₀ R)) hnil
 
 include T in
@@ -1700,17 +1695,17 @@ theorem ReductionLiftData.exists_linear_equiv_lift_with_basis (h : (ℕ →₀ K
     (statusFlagWeight : ∀ l, localSubspaceOrderHom φ (v l) = h (single l 1)) :
     ∃ g : (ℕ →₀ R) ≃ₗ[R] (ℕ →₀ R), reduceFinsuppLinearEquiv φ g = h ∧ ∀ l, g (single l 1) = v l := by
   let F := linearCombination R v
-  let G := linearCombination R fun l => T.lift (h.symm (single l 1))
+  let G := linearCombination R fun l ↦ T.lift (h.symm (single l 1))
   have hF : reduceFinsuppEnd φ F = h.toLinearMap :=
     Finsupp.basisSingleOne.ext fun l => by simp [reduce_end_apply_single_one, F, statusFlagWeight]
   have hG : reduceFinsuppEnd φ G = h.symm.toLinearMap :=
-    Finsupp.basisSingleOne.ext fun l => by simp [reduce_end_apply_single_one, G, T.reduce_lift_finsupp]
+    Finsupp.basisSingleOne.ext fun l ↦ by simp [reduce_end_apply_single_one, G, T.reduce_lift_finsupp]
   have u1 := T.is_unit_of_reduction_eq_one (f := G * F) (by rw [reduce_finsupp_end_mul, hG, hF]; ext; simp)
   have hSecondComponentWitness := T.is_unit_of_reduction_eq_one (f := F * G) (by rw [reduce_finsupp_end_mul, hG, hF]; ext; simp)
   rw [Module.End.isUnit_iff] at u1 hSecondComponentWitness
   let g := LinearEquiv.ofBijective F ⟨Function.Injective.of_comp (f := ⇑G) u1.injective,
     Function.Surjective.of_comp (g := ⇑G) hSecondComponentWitness.surjective⟩
-  exact ⟨g, LinearEquiv.ext fun a => congr($hF a), fun l => show F (single l 1) = v l by simp [F]⟩
+  exact ⟨g, LinearEquiv.ext fun a ↦ congr($hF a), fun l ↦ show F (single l 1) = v l by simp [F]⟩
 
 end Reduction
 
@@ -1732,8 +1727,8 @@ theorem exists_finitary_linear_equiv_of_indep {K σ : Type} [Field K] [Finite σ
       Module.Basis.sumExtend (K := K) (V := V) (v := A) hA
     let secondExtendedBasis : Module.Basis (σ ⊕ ιB) K V :=
       Module.Basis.sumExtend (K := K) (V := V) (v := B) hB
-    have : Finite (σ ⊕ ιA) := Module.Finite.finite_basis firstExtendedBasis
-    have : Finite (σ ⊕ ιB) := Module.Finite.finite_basis secondExtendedBasis
+    have := Module.Finite.finite_basis firstExtendedBasis
+    have := Module.Finite.finite_basis secondExtendedBasis
     have : Finite ιA := Finite.sum_right σ
     have : Finite ιB := Finite.sum_right σ
     have hc : Nat.card ιB = Nat.card ιA := by
@@ -1742,15 +1737,15 @@ theorem exists_finitary_linear_equiv_of_indep {K σ : Type} [Field K] [Finite σ
     obtain ⟨τ⟩ := Finite.card_eq.1 hc
     let e := (Equiv.refl σ).sumCongr τ
     let f := secondExtendedBasis.equiv firstExtendedBasis e
-    refine ⟨f, fun l => ?_⟩
+    refine ⟨f, fun l ↦ ?_⟩
     calc
       f (B l) = f (secondExtendedBasis (Sum.inl l)) :=
-        congrArg (fun x : V => f x) (sum_extend_basis_apply_inl hB l).symm
+        congrArg (fun x : V ↦ f x) (sum_extend_basis_apply_inl hB l).symm
       _ = firstExtendedBasis (Sum.inl l) :=
         Module.Basis.equiv_apply secondExtendedBasis (Sum.inl l) firstExtendedBasis e
       _ = A l := sum_extend_basis_apply_inl hA l
   obtain ⟨M, hM⟩ :=
-    (Set.finite_iUnion fun l => ((a l).support.finite_toSet).insert (i l)).bddAbove
+    (Set.finite_iUnion fun l ↦ ((a l).support.finite_toSet).insert (i l)).bddAbove
   set W := supported K K (Set.Iic M)
   set U := supported K K (Set.Iic M)ᶜ
   have : Module.Finite K W := by
@@ -1758,9 +1753,9 @@ theorem exists_finitary_linear_equiv_of_indep {K σ : Type} [Field K] [Finite σ
     exact Module.Finite.equiv (supportedEquivFinsupp _).symm
   have hWU : IsCompl W U := ⟨disjoint_supported_supported disjoint_compl_right,
     codisjoint_iff.2 (by rw [← supported_union, Set.union_compl_self, supported_univ])⟩
-  let A : σ → W := fun l => ⟨a l, (mem_supported _ _).2 fun n hn =>
+  let A : σ → W := fun l ↦ ⟨a l, (mem_supported _ _).2 fun n hn ↦
     hM (Set.mem_iUnion.2 ⟨l, Set.mem_insert_of_mem _ hn⟩)⟩
-  let B : σ → W := fun l => ⟨single (i l) 1,
+  let B : σ → W := fun l ↦ ⟨single (i l) 1,
     single_mem_supported K 1 (hM (Set.mem_iUnion.2 ⟨l, Set.mem_insert ..⟩))⟩
   have hA : LinearIndependent K A := .of_comp W.subtype h
   have hB : LinearIndependent K B := .of_comp W.subtype
@@ -1769,11 +1764,11 @@ theorem exists_finitary_linear_equiv_of_indep {K σ : Type} [Field K] [Finite σ
   obtain ⟨f, hf⟩ := equivOfIndependent (V := W) A B hA hB
   let P := W.prodEquivOfIsCompl U hWU
   refine ⟨P.symm.trans ((f.prodCongr (LinearEquiv.refl K U)).trans P),
-    eventually_atTop.2 ⟨M + 1, fun n hn => ?_⟩, fun l => ?_⟩
+    eventually_atTop.2 ⟨M + 1, fun n hn ↦ ?_⟩, fun l ↦ ?_⟩
   · have e := Submodule.prodEquivOfIsCompl_symm_apply_right W U hWU
       ⟨single n 1, single_mem_supported K 1 (by simp; omega)⟩
     simp only [LinearEquiv.trans_apply] at e ⊢; rw [e]; simp [P]
-  · have e : P.symm (single (i l) 1) = (B l, 0) :=
+  · have e :=
       Submodule.prodEquivOfIsCompl_symm_apply_left W U hWU (B l)
     simp only [LinearEquiv.trans_apply] at e ⊢
     rw [e]
@@ -1850,24 +1845,25 @@ def EquivariantRankEmbedding.reductionChain_refl (a : SubspaceSystemAction G M) 
   commutes_with_action _ _ _ _ := rfl
 @[simp] theorem EquivariantRankEmbedding.refl_embedding_filtration_map (x) : (EquivariantRankEmbedding.reductionChain_refl a).actOnFiltration2 x = x := rfl
 def EquivariantRankMorphism.transportData (d : EquivariantRankMorphism a b) (ρ : G' →* G) : EquivariantRankMorphism (a.comp ρ) (b.comp ρ) :=
-  { d.toRankPreservingSubspaceMorphism with commutes_with_action := fun g => d.commutes_with_action (ρ g) }
+  { d.toRankPreservingSubspaceMorphism with commutes_with_action := fun g ↦ d.commutes_with_action (ρ g) }
 def EquivariantRankEmbedding.transportData (i : EquivariantRankEmbedding a b) (ρ : G' →* G) : EquivariantRankEmbedding (a.comp ρ) (b.comp ρ) :=
-  { hom := i.hom, subspaceRank := i.subspaceRank, commutes_with_action := fun g => i.commutes_with_action (ρ g) }
+  { hom := i.hom, subspaceRank := i.subspaceRank, commutes_with_action := fun g ↦ i.commutes_with_action (ρ g) }
 @[simp] theorem EquivariantRankMorphism.restrict_action_filtration_map_eq (d : EquivariantRankMorphism a b) (ρ : G' →* G) (x) : (d.transportData ρ).actOnFiltration2 x = d.actOnFiltration2 x := rfl
 @[simp] theorem EquivariantRankEmbedding.restrict_action_filtration_map_eq (i : EquivariantRankEmbedding a b) (ρ : G' →* G) (x) : (i.transportData ρ).actOnFiltration2 x = i.actOnFiltration2 x := rfl
 
-theorem SubspaceSystemAction.filtration_action_one2 (x : M.F) : a.actOnFiltration2 1 x = x := ValuedFiltration.ext <| funext fun s => a.one Unit (x.step s)
+theorem SubspaceSystemAction.filtration_action_one2 (x : M.F) : a.actOnFiltration2 1 x = x := ValuedFiltration.ext <| funext fun s ↦ a.one Unit (x.step s)
 theorem SubspaceSystemAction.filtration_action_mul2 (g h) (x : M.F) : a.actOnFiltration2 (g * h) x = a.actOnFiltration2 g (a.actOnFiltration2 h x) :=
-  ValuedFiltration.ext <| funext fun s => a.mul g h Unit (x.step s)
+  ValuedFiltration.ext <| funext fun s ↦ a.mul g h Unit (x.step s)
 theorem EquivariantRankMorphism.filtration_map_commutes_with_action (d : EquivariantRankMorphism a b) (g x) : d.actOnFiltration2 (a.actOnFiltration2 g x) = b.actOnFiltration2 g (d.actOnFiltration2 x) :=
-  ValuedFiltration.ext <| funext fun s => d.commutes_with_action g Unit (x.step s)
+  ValuedFiltration.ext <| funext fun s ↦ d.commutes_with_action g Unit (x.step s)
 theorem EquivariantRankEmbedding.filtration_map_commutes_with_action (i : EquivariantRankEmbedding a b) (g x) : i.actOnFiltration2 (a.actOnFiltration2 g x) = b.actOnFiltration2 g (i.actOnFiltration2 x) :=
-  ValuedFiltration.ext <| funext fun s => i.commutes_with_action g Unit (x.step s)
+  ValuedFiltration.ext <| funext fun s ↦ i.commutes_with_action g Unit (x.step s)
 theorem ambient_rank_eq_of_rank_morphism (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) : N.totalValuation = M.totalValuation := d.totalValuation
 section FiltrationTransport
 variable (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
 theorem isometry_rank_hom_filtration_map : Isometry (RankedSubspaceSystem.mapFiltration φ h) := RankedSubspaceSystem.isometry_map_filtration φ h
-theorem isometric_hom_map_innerProd_eq (x y) : conePairing (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) = conePairing x y := RankedSubspaceSystem.map_filtration_pairing φ h x y
+open RankedSubspaceSystem in
+theorem isometric_hom_map_innerProd_eq (x y) : conePairing (mapFiltration φ h x) (mapFiltration φ h y) = conePairing x y := map_filtration_pairing φ h x y
 theorem rank_hom_filtration_norm (x) : radialNorm (RankedSubspaceSystem.mapFiltration φ h x) = radialNorm x := by
   simpa [radialNorm, RankedSubspaceSystem.map_filtration_zero] using (isometry_rank_hom_filtration_map φ h).dist_eq x 0
 theorem map_filtration_convolution (x y) : RankedSubspaceSystem.mapFiltration φ h (x ⊞₂ y) = RankedSubspaceSystem.mapFiltration φ h x ⊞₂ RankedSubspaceSystem.mapFiltration φ h y :=
@@ -1876,14 +1872,16 @@ theorem map_filtration_smul (t : ℝ≥0) (x) : RankedSubspaceSystem.mapFiltrati
   RankedSubspaceSystem.map_filtration_smul φ h t x
 theorem map_filtration_zero : RankedSubspaceSystem.mapFiltration φ h 0 = 0 := RankedSubspaceSystem.map_filtration_zero φ h
 theorem isometric_hom_map_mean_eq (x) : (RankedSubspaceSystem.mapFiltration φ h x).slopeMoment = x.slopeMoment := ValuedFiltration.slope_moment_map_valuation_preserving _ _ _ x
-theorem rank_hom_map_const_filtration (S) : RankedSubspaceSystem.mapFiltration φ h (ValuedFiltration.unitStep S) = ValuedFiltration.unitStep (φ.app Unit S) := ValuedFiltration.map_valuation_preserving_unit_step _ _ _ S
+open ValuedFiltration in
+theorem rank_hom_map_const_filtration (S) : RankedSubspaceSystem.mapFiltration φ h (unitStep S) = unitStep (φ.app Unit S) := map_valuation_preserving_unit_step _ _ _ S
 theorem map_filtration_truncate (A x) : RankedSubspaceSystem.mapFiltration φ h (ValuedFiltration.truncateRange A x) = ValuedFiltration.truncateRange A (RankedSubspaceSystem.mapFiltration φ h x) :=
   RankedSubspaceSystem.map_filtration_truncate φ h A x
 theorem opposite_map_filtration {x y} : ValuedFiltration.IsOppositeFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) ↔ ValuedFiltration.IsOppositeFiltration x y :=
-  ⟨fun e => (isometry_rank_hom_filtration_map φ h).injective (by rwa [map_filtration_convolution, map_filtration_zero]), RankedSubspaceSystem.opposite_map_filtration φ h⟩
+  ⟨fun e ↦ (isometry_rank_hom_filtration_map φ h).injective (by rwa [map_filtration_convolution, map_filtration_zero]), RankedSubspaceSystem.opposite_map_filtration φ h⟩
+open ValuedFiltration in
 theorem isometric_hom_preserves_convolution {x y z} :
-    ValuedFiltration.IsSplitAlongFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) (RankedSubspaceSystem.mapFiltration φ h z) ↔ ValuedFiltration.IsSplitAlongFiltration x y z := by
-  unfold ValuedFiltration.IsSplitAlongFiltration ValuedFiltration.IsSplitElement
+    IsSplitAlongFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) (RankedSubspaceSystem.mapFiltration φ h z) ↔ IsSplitAlongFiltration x y z := by
+  unfold IsSplitAlongFiltration IsSplitElement
   simp [← rank_hom_map_const_filtration φ h, isometric_hom_map_innerProd_eq]
 end FiltrationTransport
 section RankMorphism
@@ -1902,17 +1900,19 @@ theorem is_opposite_of_map_is_opposite {x y} (h : ValuedFiltration.IsOppositeFil
   exact box_eq_zero_of_eq_norm_pairing_le (by rw [← d.morphism_filtration_norm y, hn, d.morphism_filtration_norm x])
     (by rw [← d.morphism_filtration_norm x, ← hi]
         exact d.pairing_opposite_add_nonpos x y)
+open ValuedFiltration in
 /-- A rank comparison map preserves a compatible parallel filtration and its pairings when the images of the two directions remain opposite. -/
-theorem map_parallel_and_pairing_eq {x x' z} (h : ValuedFiltration.IsOppositeFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x')) (hz : ValuedFiltration.IsSplitAlongFiltration x x' z) :
-    ValuedFiltration.IsSplitAlongFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x') (d.actOnFiltration2 z) ∧ conePairing (d.actOnFiltration2 z) (d.actOnFiltration2 x) = conePairing z x ∧
+theorem map_parallel_and_pairing_eq {x x' z} (h : IsOppositeFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x')) (hz : IsSplitAlongFiltration x x' z) :
+    IsSplitAlongFiltration (d.actOnFiltration2 x) (d.actOnFiltration2 x') (d.actOnFiltration2 z) ∧ conePairing (d.actOnFiltration2 z) (d.actOnFiltration2 x) = conePairing z x ∧
       conePairing (d.actOnFiltration2 z) (d.actOnFiltration2 x') = conePairing z x' := by
   have := ((is_opposite_of_map_is_opposite d h).is_split_along_iff_pairing_sum_zero z).1 hz
   refine ⟨(h.is_split_along_iff_pairing_sum_zero _).2 ?_, ?_, ?_⟩ <;> linarith [d.pairing_opposite_add_nonpos z x, d.pairing_opposite_add_nonpos z x', h.pairing_opposite_add_nonpos (d.actOnFiltration2 z)]
 end RankMorphism
+open ValuedFiltration in
 /-- If two opposite filtrations lie in the parallel set of a second opposite pair, then the reverse containment holds for the two directions. -/
-theorem mutual_filtration_parallelism {L : Type*} [NormalizedCompleteValuedLattice L] {x x' n n' : ValuedFiltration L} (hx : ValuedFiltration.IsOppositeFiltration x x')
-    (hn : ValuedFiltration.IsOppositeFiltration n n') (h : ValuedFiltration.IsSplitAlongFiltration n n' x) (h' : ValuedFiltration.IsSplitAlongFiltration n n' x') :
-    ValuedFiltration.IsSplitAlongFiltration x x' n ∧ ValuedFiltration.IsSplitAlongFiltration x x' n' := by
+theorem mutual_filtration_parallelism {L : Type*} [NormalizedCompleteValuedLattice L] {x x' n n' : ValuedFiltration L} (hx : IsOppositeFiltration x x')
+    (hn : IsOppositeFiltration n n') (h : IsSplitAlongFiltration n n' x) (h' : IsSplitAlongFiltration n n' x') :
+    IsSplitAlongFiltration x x' n ∧ IsSplitAlongFiltration x x' n' := by
   have e := (hn.is_split_along_iff_pairing_sum_zero x).1 h
   have e' := (hn.is_split_along_iff_pairing_sum_zero x').1 h'
   rw [cone_pairing_comm x n, cone_pairing_comm x n'] at e
@@ -1939,23 +1939,21 @@ structure Ext (S T : EquivariantRankArrow K G) where
   i : EquivariantRankEmbedding S.src.a T.src.a
   i' : EquivariantRankEmbedding S.tgt.a T.tgt.a
   comm : ∀ x, T.d.actOnFiltration2 (i.actOnFiltration2 x) = i'.actOnFiltration2 (S.d.actOnFiltration2 x)
-def Ext.reductionChain_refl (S : EquivariantRankArrow K G) : Ext S S := ⟨EquivariantRankEmbedding.reductionChain_refl _, EquivariantRankEmbedding.reductionChain_refl _, fun _ => rfl⟩
+def Ext.reductionChain_refl (S : EquivariantRankArrow K G) : Ext S S := ⟨EquivariantRankEmbedding.reductionChain_refl _, EquivariantRankEmbedding.reductionChain_refl _, fun _ ↦ rfl⟩
 def Ext.trans {S T U : EquivariantRankArrow K G} (E : Ext S T) (E' : Ext T U) : Ext S U :=
-  ⟨E.i.trans E'.i, E.i'.trans E'.i', fun x => by simp [E'.comm, E.comm]⟩
+  ⟨E.i.trans E'.i, E.i'.trans E'.i', fun x ↦ by simp [E'.comm, E.comm]⟩
 def Ext.transportData {S T : EquivariantRankArrow K G} (E : Ext S T) (ρ : G' →* G) : Ext (S.transportData ρ) (T.transportData ρ) :=
   ⟨E.i.transportData ρ, E.i'.transportData ρ, E.comm⟩
+open RankedSubspaceSystem in
 def IsCentralComplementPair (a : SubspaceSystemAction G M) : Prop :=
   ∀ u : M.F, (∀ g, a.actOnFiltration2 g u = u) → ∃ (N : RankedSubspaceSystem.{0} K) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (h : ∀ ι [Fintype ι] (A : M.Sub ι), RankedSubspaceSystem.subspaceRank (M := N) (φ.app ι A) = RankedSubspaceSystem.subspaceRank A) (u' : N.F),
-    ValuedFiltration.IsOppositeFiltration (RankedSubspaceSystem.mapFiltration φ (h Unit) u) u' ∧
-      ∀ x, ValuedFiltration.IsSplitAlongFiltration (RankedSubspaceSystem.mapFiltration φ (h Unit) u) u' (RankedSubspaceSystem.mapFiltration φ (h Unit) x)
+    (h : ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (M := N) (φ.app ι A) = subspaceRank A) (u' : N.F),
+    ValuedFiltration.IsOppositeFiltration (mapFiltration φ (h Unit) u) u' ∧
+      ∀ x, ValuedFiltration.IsSplitAlongFiltration (mapFiltration φ (h Unit) u) u' (mapFiltration φ (h Unit) x)
 
 end Shukta.DigitFiltrations
 end
 end
-end
-
-section
 @[expose] public section
 
 open Filter Topology
@@ -2004,9 +2002,10 @@ private theorem IsSequenceVarianceCenter.dist_sq_average_center_le {p : X} (hp :
   rw [← hf.dist_eq, isometry_map_inductive_mean hf,
     inductive_mean_congr_prefix (y := x) i fun k hk ↦ by grind]
   grind
+open Ultrafilter in
 private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : IsSwapInvariantSequence x) : IsSequenceVarianceCenter x (sequenceCenter x) := by
   -- Finite swaps preserve the ultralimit of distances. Its square has a unique minimizer.
-  let u := Ultrafilter.of (atTop : Filter ℕ)
+  let u := of (atTop : Filter ℕ)
   let d y := realUltralimit u (dist y ∘ x)
   have t y := tendsto_real_ultralimit_of_bounded u (f := dist y ∘ x) (C := dist y 0 + radialNorm (x 0)) $
     .of_forall fun i ↦ by dsimp
@@ -2022,13 +2021,13 @@ private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : 
     (fun _ ↦ isClosed_le (l.continuous.pow 2) continuous_const) (fun _ ↦ sq_nonneg _) with ⟨p, -, hp⟩
   have e i : dist p (x i) = dist p (x 0) := by
     rcases h 0 i with ⟨f, hf, _, hx⟩
-    have := tendsto_nhds_unique_of_eventuallyEq (t (f p)) (t p) $ Ultrafilter.of_le _ $
+    have := tendsto_nhds_unique_of_eventuallyEq (t (f p)) (t p) $ of_le _ $
       (eventually_gt_atTop i).mono fun j hj ↦ by grind [Isometry.dist_eq]
     have := hp (f p) trivial
     grind [Isometry.dist_eq, ConvexProjection.eq_of_dist_sq_nonpos]
   have v : IsSequenceVarianceCenter x p := ⟨e, fun y r hr ↦ by
     rw [add_comm, dist_comm y, ← tendsto_nhds_unique ((t p).congr e) tendsto_const_nhds]
-    exact (hp y trivial).trans $ le_of_tendsto (T _) $ Ultrafilter.of_le atTop $ hr.mono fun i hi ↦ by bound⟩
+    exact (hp y trivial).trans $ le_of_tendsto (T _) $ of_le atTop $ hr.mono fun i hi ↦ by bound⟩
   convert v
   apply Tendsto.limUnder_eq
   apply tendsto_iff_dist_tendsto_zero.2
@@ -2138,7 +2137,7 @@ theorem closed_convex_pairing_nonneg (u : M.F) : IsNonemptyClosedGeodesicConvex 
 /-- The squared norm of the partial sum of translated image filtrations is bounded by the length times the sequence variance. -/
 theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ → M.F} (h : IsSwapInvariantSequence H) {c : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {b' : N.F}
     (hc : RankedSubspaceSystem.IsAsymptoticFiltrationModel c (sequenceCenter H) b')
-    (n : ℕ) : radialNorm (partialConvolution (fun i => c.actOnFiltration2 (H i) ⊞₂ b') n) ^ 2 ≤ n * dist (H 0) (sequenceCenter H) ^ 2 := by
+    (n : ℕ) : radialNorm (partialConvolution (fun i ↦ c.actOnFiltration2 (H i) ⊞₂ b') n) ^ 2 ≤ n * dist (H 0) (sequenceCenter H) ^ 2 := by
   let b := sequenceCenter H
   let d := c.actOnFiltration2
   let u i := d (H i) ⊞₂ b'
@@ -2237,9 +2236,6 @@ theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ �
 end Shukta.DigitFiltrations
 end
 end
-end
-
-section
 @[expose] public section
 
 open scoped BigOperators
@@ -2271,11 +2267,11 @@ theorem exists_extend_linear_equiv_hom (h : ∀ w, pr (inc w) = w) :
     ∃ ρ : (W ≃ₗ[K] W) →* (V ≃ₗ[K] V), ∀ g v, ρ g v = v + inc (g (pr v) - pr v) := by
   have inv : ∀ g : W ≃ₗ[K] W,
       extendSplitEndomorphism inc pr (g : W →ₗ[K] W) ∘ₗ extendSplitEndomorphism inc pr g.symm.toLinearMap =
-        LinearMap.id := fun g => LinearMap.ext fun v => by
+        LinearMap.id := fun g ↦ LinearMap.ext fun v ↦ by
     rw [LinearMap.comp_apply, extend_endomorphism_comp h, extend_endomorphism_apply]
     simp
-  refine ⟨{ toFun := fun g => .ofLinearMap _ _ (inv g) (by aesop)
-            map_one' := ?_, map_mul' := fun g k => ?_ }, fun _ _ => rfl⟩
+  refine ⟨{ toFun := fun g ↦ .ofLinearMap _ _ (inv g) (by aesop)
+            map_one' := ?_, map_mul' := fun g k ↦ ?_ }, fun _ _ ↦ rfl⟩
   · ext v
     simp [extend_endomorphism_apply]
   · ext v
@@ -2297,25 +2293,26 @@ theorem exists_equiv_of_biorthogonal_frames (v w : ι → V) (φ ψ : ι → Mod
   have hf : ∀ x, f x = x + ∑ i, (φ i x - ψ i x) • (w i - v i) := by aesop
   have hφ : ∀ j x, φ j (f x) = ψ j x := by simp_all
   have hψ : ∀ j x, ψ j (f x) = φ j x := by simp_all
-  have hinv : Function.Involutive f := fun x => by
+  have hinv : Function.Involutive f := fun x ↦ by
     rw [hf (f x)]
     simp [hφ, hψ]
     rw [hf x, add_assoc, ← Finset.sum_add_distrib, add_eq_left]
-    exact Finset.sum_eq_zero fun i _ => by
+    exact Finset.sum_eq_zero fun i _ ↦ by
       module
-  refine ⟨.ofInvolutive f hinv, fun i => ?_, fun i x => ?_, fun x h0 h1 => ?_⟩
+  refine ⟨.ofInvolutive f hinv, fun i ↦ ?_, fun i x ↦ ?_, fun x h0 h1 ↦ ?_⟩
   · simp_all
   · bound
   simp_all
+open LinearMap in
 omit [Fintype ι] in
 /-- A linearly independent family of vectors admits linear forms with Kronecker-delta evaluations. -/
 theorem exists_biorthogonal_linear_forms (v : ι → V) (statusFlagWeight : LinearIndependent K v) :
     ∃ φ : ι → Module.Dual K V, ∀ i j, φ i (v j) = if i = j then 1 else 0 := by
-  choose φ hφ using fun i => LinearMap.exists_extend (Finsupp.lapply i ∘ₗ statusFlagWeight.repr)
-  refine ⟨φ, fun i j => ?_⟩
+  choose φ hφ using fun i ↦ exists_extend (Finsupp.lapply i ∘ₗ statusFlagWeight.repr)
+  refine ⟨φ, fun i j ↦ ?_⟩
   have := congr($(hφ i) ⟨v j, Submodule.subset_span ⟨j, rfl⟩⟩)
-  rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
-  rw [this, LinearMap.comp_apply, statusFlagWeight.repr_eq_single j _ rfl, Finsupp.lapply_apply,
+  rw [comp_apply, Submodule.subtype_apply] at this
+  rw [this, comp_apply, statusFlagWeight.repr_eq_single j _ rfl, Finsupp.lapply_apply,
     Finsupp.single_apply]
   aesop
 /-- A linearly independent family of linear forms admits vectors with the prescribed Kronecker-delta evaluations. -/
@@ -2325,26 +2322,23 @@ theorem exists_dual_frame_vectors (φ : ι → Module.Dual K V) (hφ : LinearInd
     by_contra hns
     rw [← LinearMap.range_eq_top, ← Ne, ← lt_top_iff_ne_top] at hns
     obtain ⟨c, hc0, hc⟩ := (LinearMap.range (LinearMap.pi φ)).exists_le_ker_of_lt_top hns
-    have hrel : ∑ i, c (Pi.single i 1) • φ i = 0 := LinearMap.ext fun x => by
+    have hrel : ∑ i, c (Pi.single i 1) • φ i = 0 := LinearMap.ext fun x ↦ by
       have := hc ⟨x, rfl⟩
       rw [LinearMap.mem_ker, ← Finset.univ_sum_single (LinearMap.pi φ x), map_sum] at this
       rw [LinearMap.zero_apply, ← this, LinearMap.sum_apply]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [LinearMap.smul_apply, smul_eq_mul, mul_comm, ← smul_eq_mul, ← map_smul,
         ← Pi.single_smul', smul_eq_mul, mul_one, LinearMap.pi_apply]
-    refine hc0 (LinearMap.pi_ext' fun i => LinearMap.ext_ring ?_)
+    refine hc0 (LinearMap.pi_ext' fun i ↦ LinearMap.ext_ring ?_)
     simpa using Fintype.linearIndependent_iff.1 hφ _ hrel i
-  choose v statusFlagWeight using fun j => hs (Pi.single j 1)
-  exact ⟨v, fun i j => by simpa [Pi.single_apply] using congr_fun (statusFlagWeight j) i⟩
+  choose v statusFlagWeight using fun j ↦ hs (Pi.single j 1)
+  exact ⟨v, fun i j ↦ by simpa [Pi.single_apply] using congr_fun (statusFlagWeight j) i⟩
 
 end Frames
 
 end Shukta.DigitFiltrations.LinearFrames
 end
 end
-end
-
-section
 @[expose] public section
 
 open scoped OnePoint
@@ -2400,7 +2394,7 @@ private theorem invariant_decomposition_formula γ (c : OnePoint K) :
 theorem exists_gl_mulVec_rep_eq_smul (γ : GL (Fin 2) K) (c : OnePoint K) :
     ∃ r : K, r ≠ 0 ∧ γ.val *ᵥ rep c = r • rep (γ • c) := by
   obtain ⟨r, hr⟩ := (Projectivization.mk_eq_mk_iff' _ _ _ _ _).1 ((invariant_decomposition_formula γ c).symm.trans (equivProjectivization_eq_mk_rep (γ • c)))
-  refine ⟨r, fun h0 => gl_mulVec_projective_rep_ne_zero γ c ?_, hr.symm⟩
+  refine ⟨r, fun h0 ↦ gl_mulVec_projective_rep_ne_zero γ c ?_, hr.symm⟩
   simp_all
 
 theorem projective_smul_eq_of_rep_eq_smul {γ : GL (Fin 2) K} {c d : OnePoint K} {r : K}
@@ -2415,7 +2409,7 @@ theorem exists_gl_smul_infty_zero_one {s t u : OnePoint K} (h₁ : s ≠ t) (h�
       γ • ((1 : K) : OnePoint K) = u := by
   set x := rep s
   set y := rep t
-  have hw := fun h => h₁ (wedge_rep_eq_zero_iff.1 h)
+  have hw := fun h ↦ h₁ (wedge_rep_eq_zero_iff.1 h)
   set a := wedgeDeterminant (rep u) y / wedgeDeterminant x y
   set b := wedgeDeterminant x (rep u) / wedgeDeterminant x y
   let M : Matrix (Fin 2) (Fin 2) K := !![a * x 0, b * y 0; a * x 1, b * y 1]
@@ -2426,8 +2420,8 @@ theorem exists_gl_smul_infty_zero_one {s t u : OnePoint K} (h₁ : s ≠ t) (h�
   refine ⟨GeneralLinearGroup.mkOfDetNeZero M (by
     rw [show M.det = a * b * wedgeDeterminant x y by simp [M, wedgeDeterminant]
                                                      ring]
-    exact mul_ne_zero (mul_ne_zero (div_ne_zero (fun h => h₃ (wedge_rep_eq_zero_iff.1 h).symm) hw)
-      (div_ne_zero (fun h => h₂ (wedge_rep_eq_zero_iff.1 h)) hw)) hw), projective_smul_eq_of_rep_eq_smul (r := a) ?_,
+    exact mul_ne_zero (mul_ne_zero (div_ne_zero (fun h ↦ h₃ (wedge_rep_eq_zero_iff.1 h).symm) hw)
+      (div_ne_zero (fun h ↦ h₂ (wedge_rep_eq_zero_iff.1 h)) hw)) hw), projective_smul_eq_of_rep_eq_smul (r := a) ?_,
     projective_smul_eq_of_rep_eq_smul (r := b) ?_, projective_smul_eq_of_rep_eq_smul (r := 1) ?_⟩ <;>
     ext i <;> fin_cases i <;> simp [M, key]
   all_goals exact Or.inl rfl
@@ -2526,7 +2520,7 @@ theorem finitaryDigitAutomorphisms.eventually_fixes_coordinate_covectors (g : fi
   · rw [coordinate_covector_apply_basis, ite_eq_right (by omega)]
     exact hn ⟨m, hm⟩
   simp_all
-open Fin in
+open Fin LinearFrames in
 /-- A finite biorthogonal frame of vectors and finite covectors is the image of the standard frame under a finitary automorphism. -/
 theorem finitaryDigitAutomorphisms.exists_finitary_map_standard_frame {n : ℕ} (v : Fin n → DigitVector p) (φ : Fin n → DigitCovector p)
     (hφ : ∀ i, IsFiniteNonzeroCovector p (φ i)) (h : ∀ i j, φ i (v j) = if i = j then 1 else 0) :
@@ -2535,12 +2529,12 @@ theorem finitaryDigitAutomorphisms.exists_finitary_map_standard_frame {n : ℕ} 
   let b a (i : Fin n) := e p (a + i)
   let c a (i : Fin n) := coordinateCovector p (a + i)
   let M := N + n
-  obtain ⟨g, hg, hg', hgf⟩ := LinearFrames.exists_equiv_of_biorthogonal_frames
+  obtain ⟨g, hg, hg', hgf⟩ := exists_equiv_of_biorthogonal_frames
     (b 0) (b M) (c 0) (c M) (by aesop) (by aesop)
     (by simp [b, c]
         omega) (by simp [b, c]
                    omega)
-  obtain ⟨k, hk, hk', hkf⟩ := LinearFrames.exists_equiv_of_biorthogonal_frames
+  obtain ⟨k, hk, hk', hkf⟩ := exists_equiv_of_biorthogonal_frames
     (b M) v (c M) φ (by simp [b, c, val_inj]) h
     (fun i j ↦ (hN _ (by omega) j).2) (fun i j ↦ (hN _ (by omega) i).1)
   refine ⟨⟨k * g, (eventually_ge_atTop (M + n)).mono fun m hm ↦ ?_⟩,
@@ -2695,11 +2689,11 @@ theorem exists_reindex_succ_of_fixes_first (g : finitaryDigitAutomorphisms p) (h
     | succ n =>
       erw [← embed_digit_vector_basis i n, reindex_finitary_apply_embed]
       exact he _
-open Equiv in
+open Equiv Set in
 theorem scalar_extension_compatibility (ι : ℕ ↪ ℕ) : ∃ c : ℕ → finitaryDigitAutomorphisms p, (∀ v, ∀ᶠ n in atTop, (c n).1 v = embedDigitVector ι v) ∧
     (∀ φ, IsFiniteNonzeroCovector p φ → ∀ᶠ n in atTop, contragredientAction (c n) φ = embedDigitCovector ι φ) ∧
     (∀ g, ∀ᶠ n in atTop, c n * g * (c n)⁻¹ = reindexFinitaryAutomorphism p ι g) ∧
-    ∀ m ∉ Set.range ι, ∃ f : ℕ → ℕ, Tendsto f atTop atTop ∧
+    ∀ m ∉ range ι, ∃ f : ℕ → ℕ, Tendsto f atTop atTop ∧
       ∀ n, (c n).1 (e p (f n)) = e p m ∧ contragredientAction (c n) (coordinateCovector p (f n)) = coordinateCovector p m := by
   have hp n : ∃ σ : Perm ℕ, (∀ᶠ m in atTop, σ m = m) ∧ ∀ i < n, σ i = ι i := by
     induction n with
@@ -2716,7 +2710,7 @@ theorem scalar_extension_compatibility (ι : ℕ ↪ ℕ) : ∃ c : ℕ → fini
     (v.support.eventually_all.2 fun m _ ↦ (eventually_gt_atTop m).mono (hs · m)).mono
       fun n h ↦ (Finsupp.equivMapDomain_eq_mapDomain (σ n) v).trans (Finsupp.mapDomain_congr h)
   have tail {n N m} (hn : N ≤ n) (hm : N ≤ m) :
-      (∃ k ≥ N, ι k = σ n m) ∨ σ n m ∉ Set.range ι := by
+      (∃ k ≥ N, ι k = σ n m) ∨ σ n m ∉ range ι := by
     specialize hs n
     grind [apply_eq_iff_eq]
   refine ⟨c, hv, fun φ hφ ↦ ?_, fun g ↦ ?_, fun m hm ↦ ?_⟩
@@ -2849,7 +2843,7 @@ theorem plane_pairing_eq_of_basis_change {u v} (hu : u ∈ P) (statusFlagWeight 
       ⟨h, by aesop⟩)
           (sub_ne_zero.mpr det) c, symm]
     _ = B u v := plane_pairing_smul_add_eq symm scale shearTransform hu statusFlagWeight h ha b
-open Submodule in
+open Submodule LinearIndependent in
 /-- A pairing satisfying the plane invariance conditions agrees on pairs spanning the same plane. -/
 theorem pairing_eq_of_span_eq {u v u' v'} (hu : u ∈ P) (statusFlagWeight : v ∈ P) (h : LinearIndependent k ![u, v])
     (hs : span k {u, v} = span k {u', v'}) : B u v = B u' v' := by
@@ -2860,8 +2854,8 @@ theorem pairing_eq_of_span_eq {u v u' v'} (hu : u ∈ P) (statusFlagWeight : v �
     simp_all
   obtain ⟨a, b, c, d, rfl, rfl⟩ := m hs
   obtain ⟨α, β, γ, δ, hα, hγ⟩ := m hs.symm
-  have det := ((LinearIndependent.pair_add_smul_add_smul_iff a b c d).1
-    ((LinearIndependent.pair_add_smul_add_smul_iff α β γ δ).1 (by rwa [hα, hγ])).1).2
+  have det := ((pair_add_smul_add_smul_iff a b c d).1
+    ((pair_add_smul_add_smul_iff α β γ δ).1 (by rwa [hα, hγ])).1).2
   by_cases ha : a = 0
   · have hbc : b * c ≠ 0 := by simp_all
     rw [ha, zero_smul, zero_add, scale b v _ (left_ne_zero_of_mul hbc), symm v,
