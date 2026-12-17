@@ -109,7 +109,7 @@ lemma card_tag_payload_index_le [Fintype terminalInputIndex] [Fintype ValuationR
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_bool]
   nlinarith
 
-open Sum Sum in
+open Sum Sum Nat in
 lemma budget_y_lower_bound [Fintype terminalInputIndex] [Fintype AuxiliaryTagIndex] [Fintype ValuationRowIndex] [Fintype fixedEntryIndex] [Fintype SourceSlotIndex] {R X : Type} {Λ s : ℕ}
     (e : X ≃ terminalInputIndex × BinaryCube l) {fieldConstant : Option terminalInputIndex ↪ (Fin Λ → F)} {edgeSlotLabel : Option AuxiliaryTagIndex ↪ (Fin Λ → F)}
     (h0 : fieldConstant none = 0) (hReindexedWeightCondition : edgeSlotLabel none = 0) {fixedEntries : (R → F) → ValuationRowIndex → fixedEntryIndex → F}
@@ -161,8 +161,8 @@ lemma budget_y_lower_bound [Fintype terminalInputIndex] [Fintype AuxiliaryTagInd
   have h1 : card (RankTagEncoding ValuationRowIndex fixedEntryIndex SourceSlotIndex (Fin Λ) (Fin Λ)) ≤ card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) * (2 * Λ + 1) := by
     have hB : 1 ≤ card (BinaryCube l) := Fintype.card_pos
     simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_unit]
-    nlinarith [Nat.zero_le (card ValuationRowIndex * card fixedEntryIndex * Λ),
-      Nat.mul_le_mul_left (card ValuationRowIndex * card SourceSlotIndex * (2 * Λ + 1)) hB]
+    nlinarith [zero_le (card ValuationRowIndex * card fixedEntryIndex * Λ),
+      mul_le_mul_left (card ValuationRowIndex * card SourceSlotIndex * (2 * Λ + 1)) hB]
   have h2 := card_tag_payload_index_le (ValuationRowIndex := ValuationRowIndex) (fixedEntryIndex := fixedEntryIndex) (SourceSlotIndex := SourceSlotIndex) (terminalInputIndex := terminalInputIndex) (l := l)
   have h3 : card (ValuationRowIndex × fixedEntryIndex) ≤ card ValuationRowIndex * card (fixedEntryIndex ⊕ SourceSlotIndex × BinaryCube l) := by
     simp
@@ -460,8 +460,6 @@ variable [Fintype P] [Fintype W₀] {rowKernel : (P ⊕ W₀ → F) → Valuatio
   {y : (ι → F) → W₀ → F}
 end RankBasedRouting
 end
-end Shukta.ValuationConstructions
-namespace Shukta.ValuationConstructions
 open Finset FiniteContractionCombinatorics Classical
 open TensorRestrictionTheory (BinaryCube)
 open W (F)
@@ -920,15 +918,15 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
     fun ⟨q, n, k⟩ ↦ by
       simp only [assembleSignedLookupRows, resolveSlotSource]
       rcases role (q, n) with j | t <;> rcases k with k | k <;> simp only [Sum.elim_inl, Sum.elim_inr]
-      exacts [single_bit_extend_zero_reindex _ _ _, DependsOnSingleBit.quadraticEnergyBound _, DependsOnSingleBit.const _, DependsOnSingleBit.const _], fun h' => ?_⟩
+      exacts [single_bit_extend_zero_reindex _ _ _, DependsOnSingleBit.quadraticEnergyBound _, DependsOnSingleBit.const _, DependsOnSingleBit.const _], fun h' ↦ ?_⟩
   · nlinarith
-  refine HasValuationStepComparison.step_comparison_of_coordinate_eval_eq (m := 2 * (card J * k + 1) * 2 ^ T) hF (fun z _ _ => ?_) (fun z _ _ => ?_) (fun z _ _ => ?_) hc
+  refine HasValuationStepComparison.step_comparison_of_coordinate_eval_eq (m := 2 * (card J * k + 1) * 2 ^ T) hF (fun z _ _ ↦ ?_) (fun z _ _ ↦ ?_) (fun z _ _ ↦ ?_) hc
   · beta_reduce
     simp [groupedTagEqualityIndicator, ← prod_mul_distrib]
-    rw [sum_prod_dependent_assignments (fun g u =>
-      budget_y_lower_bound (Sum.elim (z g) u) * ∏ q, HeckeAnalysis fun p => assembleSignedLookupRows role e β (Sum.elim (z g) u) (q, p))]
-    exact IsEvaluationEquivalentAtCoordinate.finiteProduct fun g _ => by
-      convert IsEvaluationEquivalentAtCoordinate.finiteProduct (fun j _ => hb (fun t ↦ z g (j, t))) using 1
+    rw [sum_prod_dependent_assignments (fun g u ↦
+      budget_y_lower_bound (Sum.elim (z g) u) * ∏ q, HeckeAnalysis fun p ↦ assembleSignedLookupRows role e β (Sum.elim (z g) u) (q, p))]
+    exact IsEvaluationEquivalentAtCoordinate.finiteProduct fun g _ ↦ by
+      convert IsEvaluationEquivalentAtCoordinate.finiteProduct (fun j _ ↦ hb (fun t ↦ z g (j, t))) using 1
       let G : J → (GadgetAuxiliaryCoordinate i d ⊕ Fin 2 → F) → ValuationLaurentAlgebra := fun j v ↦
         signedDigitMonomial v * unitStep ((fun k ↦ v (.inr k)) = decodeStatus (β (fun k ↦ z g (j, k)) fun a ↦ v (.inl a)))
       have hz (s : Unit → F) : s () = 0 ↔ s = 0 := ⟨fun h ↦ funext fun _ ↦ h, by simp_all⟩
@@ -943,10 +941,10 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
       simp [G, signedDigitMonomial, Sum.elim_inl]
       rw [sum_congr rfl fun v _ ↦ mul_comm _ _, sum_indicator_eq_right_apply]
       cases β (fun k ↦ z g (j, k)) φ <;> simp [signIndicator, decodeStatus]
-  · exact HasValuationSupportIn.joinVal fun u _ => (hL _).2.mul
-      (IsSignValue.finiteProduct fun g => IsSignValue.finiteProduct fun q => IsSignValue.unitStep _).support_in
-  · refine DiagonalComparison.norm_bound_of_exponent_le (DiagonalComparison.norm_sum_le_two_pow_add (a := (card J * k + 1) * 2 ^ T) ?_ fun u =>
-      DiagonalComparison.norm_mul_indicator_le (hL _).1 (IsSignValue.finiteProduct fun g => IsSignValue.finiteProduct fun q => IsSignValue.unitStep _))
+  · exact HasValuationSupportIn.joinVal fun u _ ↦ (hL _).2.mul
+      (IsSignValue.finiteProduct fun g ↦ IsSignValue.finiteProduct fun q ↦ IsSignValue.unitStep _).support_in
+  · refine DiagonalComparison.norm_bound_of_exponent_le (DiagonalComparison.norm_sum_le_two_pow_add (a := (card J * k + 1) * 2 ^ T) ?_ fun u ↦
+      DiagonalComparison.norm_mul_indicator_le (hL _).1 (IsSignValue.finiteProduct fun g ↦ IsSignValue.finiteProduct fun q ↦ IsSignValue.unitStep _))
       (by grind)
     simp only [Fintype.card_fun]
     rw [← pow_mul]

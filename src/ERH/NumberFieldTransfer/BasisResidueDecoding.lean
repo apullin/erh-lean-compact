@@ -84,7 +84,7 @@ theorem exists_uniform_remainder_quotient_split (w : ShuktaAnalyticData L) {β :
     simpa only [w.prime_power_residue_eq_tower_hom hP] using w.exists_basis_residue_is_unit hP β n)
     hX integerNodeProjectiveConv hXZ hm
 
-open Nat DigitProbability in
+open Nat DigitProbability DigitProbabilityLemmas in
 theorem split_mismatch_prob_le_ratio (w : ShuktaAnalyticData L) {β : L ≃ₐ[ℚ] L} {ω : PrimeWeightDistribution} {S : ℝ} (hS : 1 ≤ S) (hω : w.HasFiniteSupportBound ω) {n : ℕ}
     {a : Primes → σ → ℕ → ℝ → ℝ≥0} (hst : HasBoundedPrimeDigitProfiles ω S n a) {q : σ → ℕ} [∀ α, NeZero (q α)]
     (hq : w.ShiftData ω S n q) {X : (α : σ) → DigitSampleSpace → modularBasisCoordinates w.D (q α)} (hX : IsLocallyUniform fun o α ↦ X α o) :
@@ -98,8 +98,8 @@ theorem split_mismatch_prob_le_ratio (w : ShuktaAnalyticData L) {β : L ≃ₐ[�
     exists_uniform_remainder_quotient_split w (β := β) hX (local_const_variable ())
       (indep_const_of_local hX.1) (hω hP) (n := n) (fun α ↦ by
         exact_mod_cast (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hS)).trans (hg α))
-  refine ⟨E, DigitProbabilityLemmas.locally_uniform_fst_of_pair
-    (DigitProbabilityLemmas.locally_uniform_comp_equiv hu (Equiv.arrowProdEquivProdArrow ..)), fun α ↦ ?_⟩
+  refine ⟨E, locally_uniform_fst_of_pair
+    (locally_uniform_comp_equiv hu (Equiv.arrowProdEquivProdArrow ..)), fun α ↦ ?_⟩
   refine (measureReal_mono ?_).trans ((hpr α).trans ?_)
   · grind
   · push_cast
@@ -941,7 +941,7 @@ theorem DigitPatternLiftFamily.slopeMoment {ω : PrimeWeightDistribution} {β : 
     (ζ : w.DigitPatternLiftFamily ω β q n a R B e τ ε) {X : DigitSampleSpace → modularBasisCoordinates w.D q} (hX : IsLocallyUniform X) : (ζ.Y X).slopeMoment = 0 := (ζ.replication_bound X hX).slopeMoment
 
 
-open Finset Module in
+open Finset Module Real in
 /-- A uniform bound on finite weighted sums controls the exceptional prime weight where a nonnegative local quantity exceeds a threshold. -/
 private theorem small_exceptional_weight_of_sum_le {ω} (hω : w.HasFiniteSupportBound ω) (f : LiftedFiltration L → ℝ) (hf : ∀ q, 0 ≤ f q) {B K}
     (hK : 0 < K) (hB : ∀ T : Finset (LiftedFiltration L), ∑ q ∈ T, f q * w.normalizedPrimeLogWeight q ≤ B) :
@@ -958,8 +958,8 @@ private theorem small_exceptional_weight_of_sum_le {ω} (hω : w.HasFiniteSuppor
     intro P _ Q _ hPQ
     exact Subtype.ext (congrArg (fun q : LiftedFiltration L ↦ q.1.P) hPQ))] at hT
   refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω (PrimeWeightDistribution.exceptional_weight_le_of_log_sum ω g hg0 hK (by
-    calc ∑ P ∈ ω.S, g P * Real.log P = ∑ P ∈ ω.S.attach, g P * Real.log P :=
-          (sum_attach ω.S (fun P ↦ g P * Real.log P)).symm
+    calc ∑ P ∈ ω.S, g P * log P = ∑ P ∈ ω.S.attach, g P * log P :=
+          (sum_attach ω.S (fun P ↦ g P * log P)).symm
       _ = _ := (by
     rw [mul_sum]
     refine sum_congr rfl fun P _ ↦ ?_
@@ -1211,7 +1211,7 @@ theorem ShuktaAnalyticData.exists_grid_approx_of_nearby_rat {x : w.W.M.F} {R B e
   obtain ⟨y, hf, hm, hD, hdy, hIntegratedFormula⟩ := hy₀.discretizeLevels hδ le_rfl
   exact ⟨y, hf, hm, hD, (dist_triangle y y₀ x).trans (by linarith), hIntegratedFormula⟩
 
-open Real RationalFiltrationReduction in
+open Real RationalFiltrationReduction NumberFieldLocalShuktaData in
 theorem ShuktaAnalyticData.grid_box_degree_and_reduction_bounds {y z : w.W.M.F} {δ S : ℝ} (hδ : 0 < δ) (hS : δ ≤ S) (hLeftFiltrationGenerated : w.IsFinitelyGeneratedFiltration y)
     (hRightFiltrationGenerated : w.IsFinitelyGeneratedFiltration z) (hy : IsBoundedGridFiltration y δ S) (hz : IsBoundedGridFiltration z δ S) :
     w.numberFieldFiltrationDegree (y ⊞₂ z) ≤ w.numberFieldFiltrationDegree y + w.numberFieldFiltrationDegree z + w.fieldConstant * S * log (2 * S / δ) ∧
@@ -1222,12 +1222,12 @@ theorem ShuktaAnalyticData.grid_box_degree_and_reduction_bounds {y z : w.W.M.F} 
   have h s := w.uniform_field_degree_estimates.box y z δ S hδ hS hLeftFiltrationGenerated hRightFiltrationGenerated hy hz
     (baseLocalPointFamily w) s
     (fun _ _ q hq ↦ by simp [baseLocalPointFamily] at hq)
-  simp [NumberFieldLocalShuktaData.localPointAdjustedFiltrationDegree, baseLocalPointFamily] at h
+  simp [localPointAdjustedFiltrationDegree, baseLocalPointFamily] at h
   refine ⟨by simpa using h ∅, fun s ↦ ?_, fun p ↦ ?_⟩
   · simpa only [mul_comm] using le_trans (le_add_of_nonneg_left (Ext.number_field_filtration_degree_nonneg w.toExt
       (Ext.pairing_add_inner_le_pairing_box w.toExt hLeftFiltrationGenerated hRightFiltrationGenerated))) (h s)
-  · have e := NumberFieldLocalShuktaData.grid_box_defect_pairing_formula w.toNumberFieldLocalShuktaData p hLeftFiltrationGenerated hRightFiltrationGenerated hS0
-    have i := NumberFieldLocalShuktaData.centered_pairing_le_residue_pairing w.toNumberFieldLocalShuktaData p y z
+  · have e := grid_box_defect_pairing_formula w.toNumberFieldLocalShuktaData p hLeftFiltrationGenerated hRightFiltrationGenerated hS0
+    have i := centered_pairing_le_residue_pairing w.toNumberFieldLocalShuktaData p y z
     linarith
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis

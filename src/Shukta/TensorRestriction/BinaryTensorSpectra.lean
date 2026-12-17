@@ -651,7 +651,7 @@ lemma SpectralResolution.push (σ : W → V) {S : (W → X) → K} {T : (W → Y
   · rw [prod_comm]
     simp +contextual [TensorRestrictionTheory.push]
 
-open Real in
+open Real Equiv in
 theorem CoordinateSubspace.spliceConfig (h : CoordinateSubspace φ) (f : V → W) {n : ℕ} (hn : 0 < n) (σ : ℕ → W → V)
     (hsig : ∀ ω v, σ ω (f v) = v) : ∃ v' : FiniteAlphabetTensor K W → ℝ, CoordinateSubspace v' ∧
       (∀ u v, d v' (f u) (f v) = d φ u v) ∧
@@ -664,8 +664,8 @@ theorem CoordinateSubspace.spliceConfig (h : CoordinateSubspace φ) (f : V → W
       apply le_antisymm <;> exact h.subtractProfiles (by intros; constructor) fun _ ↦ rfl
     · rw [← h.mul']
       exact le_antisymm
-        (h.subtractProfiles (fun _ ↦ Equiv.arrowProdEquivProdArrow W _ _) fun _ ↦ rfl)
-        (h.subtractProfiles (fun _ ↦ (Equiv.arrowProdEquivProdArrow W _ _).symm) fun _ ↦ rfl)
+        (h.subtractProfiles (fun _ ↦ arrowProdEquivProdArrow W _ _) fun _ ↦ rfl)
+        (h.subtractProfiles (fun _ ↦ (arrowProdEquivProdArrow W _ _).symm) fun _ ↦ rfl)
   let P S := ∏ ω ∈ range n, p ω S
   let B S := (P S) ^ (n : ℝ)⁻¹
   have nnP S : 0 ≤ P S := prod_nonneg fun ω _ ↦ (hp ω).entropyProfile_nonneg S
@@ -1276,13 +1276,13 @@ lemma binary_sorting_network_sorts (u) : ∀ it : BinaryCube u → α, IsSortedB
     · intro p q hpq
       have := binary_complement_index_sum p; have := binary_complement_index_sum q; omega
 
-open Set in
+open Set List in
 /-- A comparator network of length at most the square of the dimension plus one tests equal key consistency. -/
 theorem quadratic_consistency_network_exists : HasQuadraticConsistencyNetwork := by
   have data u : ((gridBoxEstimate u).length = u ∧ (binarySortingNetwork u).length ≤ u ^ 2) ∧
       (∀ l ∈ gridBoxEstimate u, l.1 l.2 = 1) ∧ ∀ l ∈ binarySortingNetwork u, l.1 l.2 = 1 := by
-    induction u <;> simp only [gridBoxEstimate, binarySortingNetwork, lift, List.forall_mem_map,
-      List.forall_mem_cons, List.forall_mem_append, consCubeBit] at * <;> simp_all <;> nlinarith
+    induction u <;> simp only [gridBoxEstimate, binarySortingNetwork, lift, forall_mem_map,
+      forall_mem_cons, forall_mem_append, consCubeBit] at * <;> simp_all <;> nlinarith
   intro u
   let L := binarySortingNetwork u
   refine ⟨L, (data u).1.2.trans (by gcongr; omega), ?_⟩
@@ -1305,7 +1305,7 @@ theorem quadratic_consistency_network_exists : HasQuadraticConsistencyNetwork :=
           unfold Monotone at hk
           simp [applyBinaryComparator, min_def, max_def, r, Prod.Lex.toLex_le_toLex']
           grind
-        simp only [geometricIteration, List.foldl_cons, step] at ih ⊢
+        simp only [geometricIteration, foldl_cons, step] at ih ⊢
         exact ih _ hs.2
     have h := binary_sorting_network_sorts u (r ∘ it)
     rw [comm _ _ hp] at h
@@ -2608,7 +2608,7 @@ theorem four_cycle_bound_of_distance_spectrum {Y D} (h : Spec K Y D) (x0 : 0 ≤
 
 
 
-open Set in
+open Set Base in
 /-- The pointwise closure of scaled tensor valuation distances satisfies the geodesic distance axioms. -/
 theorem spec_has_geodesic_distance_xs (K : Type) [Field K] : M.GeodesicDistanceAxioms (Spec K) := by
   have extend {Y D} (h : Spec K Y D) : ∃ w ∈ closure (Base K (Y ⊕ Y × Y × ℝ)), extensionBounds D 0 w := by
@@ -2628,11 +2628,11 @@ theorem spec_has_geodesic_distance_xs (K : Type) [Field K] : M.GeodesicDistanceA
       (fun z w a ↦ a.1 (start z) (ρ z) + a.1 (start z) (start w) + a.1 (start w) (ρ w))
       (by fun_prop) (by
         rintro ⟨D, ε⟩ ⟨hD, ε0 : 0 < ε⟩
-        rcases Base.saturateSubspace hD ε0 with ⟨d', hd', e2, e1, hFirstDerivedBound⟩
+        rcases saturateSubspace hD ε0 with ⟨d', hd', e2, e1, hFirstDerivedBound⟩
         have k : ∀ z, d' (.inl (start z)) z ≤ D (start z) (ρ z) := by
           aesop
         refine ⟨d', ⟨subset_closure hd', e1, hFirstDerivedBound⟩, fun z w ↦ ?_⟩
-        rcases Base.closureAxioms (subset_closure hd') with ⟨self, comm, tri⟩
+        rcases closureAxioms (subset_closure hd') with ⟨self, comm, tri⟩
         constructor
         · linarith [self z, comm w z, tri z w z]
         have e := tri (.inl (start z)) (.inl (start w)) w
@@ -2641,9 +2641,9 @@ theorem spec_has_geodesic_distance_xs (K : Type) [Field K] : M.GeodesicDistanceA
       (by rw [closure_prod_eq, closure_Ioi]
           exact mk_mem_prod h le_rfl)
   exact {
-    self h := (Base.closureAxioms h).1
-    comm h := (Base.closureAxioms h).2.1
-    upperTriangularBound h := (Base.closureAxioms h).2.2
+    self h := (closureAxioms h).1
+    comm h := (closureAxioms h).2.1
+    upperTriangularBound h := (closureAxioms h).2.2
     pull h f := map_mem_closure (f := fun D : _ → _ → ℝ ↦ fun a b ↦ D (f a) (f b))
       (by fun_prop) h (by
         rintro _ ⟨V, _, _, _, φ, s, g, hφ, s0, rfl⟩
@@ -2656,7 +2656,7 @@ theorem spec_has_geodesic_distance_xs (K : Type) [Field K] : M.GeodesicDistanceA
       (tendsto_pi_nhds.2 fun a ↦ tendsto_pi_nhds.2 fun b ↦ H a b) (Eventually.of_forall he)
     rootDatumWeylElement {Y D} h a c b b' e e' := by
       refine ⟨0, fun m v _ ↦ ?_⟩
-      rcases Base.closureAxioms h with ⟨self, cm, tr⟩
+      rcases closureAxioms h with ⟨self, cm, tr⟩
       by_contra! H
       simp only [zero_add, max_lt_iff, sub_eq_add_neg] at H
       -- If the comparison fails for every scale, both paths are tight.
@@ -2671,7 +2671,7 @@ theorem spec_has_geodesic_distance_xs (K : Type) [Field K] : M.GeodesicDistanceA
         apply lt_min <;> nlinarith [tr b b' e, tr b e' e, cm e e', self b, self e,
           tr b b' b, tr e e' e, cm b b']
       obtain ⟨w, hw, hi, he⟩ := extend h
-      rcases Base.closureAxioms hw with ⟨_, sym, tri⟩
+      rcases closureAxioms hw with ⟨_, sym, tri⟩
       -- Interpolate to the common length s, preserving strict slope inequalities.
       have step {u z} (f : D a u + D u z + D z c = D a c) (hz : s ≤ D u z) :
           ∃ p, w (.inl u) p = s ∧ D a u + w (.inl c) p ≤ D a c - s ∧
@@ -2712,12 +2712,12 @@ theorem spec_has_geodesic_distance_xs (K : Type) [Field K] : M.GeodesicDistanceA
       simp at hb h1 h3
       refine ⟨_, b, .inl, fun x y r ↦ .inr (x, y, r), hb, h1, fun x y r hr ↦ ?_,
         fun x y r hr r' hr' ↦ ?_, fun x y x' y' r hr ↦ (h3 r hr.1 hr.2 x y).2.2.2 x' y'⟩
-      · have := (Base.closureAxioms hb).2.2 (.inl x) (.inr (x, y, r)) (.inl y)
+      · have := (closureAxioms hb).2.2 (.inl x) (.inr (x, y, r)) (.inl y)
         grind [M.IsProportionalSegmentPoint]
       rcases le_total r r' with hOrderOrSquareRelation | hOrderOrSquareRelation
       · rw [abs_of_nonpos (sub_nonpos.2 hOrderOrSquareRelation), neg_sub]
         simp_all
-      rw [abs_of_nonneg (sub_nonneg.2 hOrderOrSquareRelation), (Base.closureAxioms hb).2.1]
+      rw [abs_of_nonneg (sub_nonneg.2 hOrderOrSquareRelation), (closureAxioms hb).2.1]
       simp_all
   }
 variable {N} (n : M.IsNormalizedCoordinateModel (Spec K) N)

@@ -25,31 +25,28 @@ theorem measure_prod_eq_of_tail_and_weak_lim {I : Type*} {l : Filter I} [l.NeBot
     (hν : ∀ a b, Tendsto (fun i => (μ i).real (Ici a ×ˢ Ici b)) l (𝓝 (ν.real (Ici a ×ˢ Ici b))))
     (hγ : ∀ f : ℝ × ℝ → ℝ, Continuous f → (∀ z, |f z| ≤ 1) →
       Tendsto (fun i => ∫ z, f z ∂μ i) l (𝓝 (∫ z, f z ∂γ))) : ν = γ := by
-  refine ValuedFiltration.measure_eq_of_real_Ici_prod_Ici fun a b => ?_
-  let f (z : ℝ × ℝ) := min (z.1 - a) (z.2 - b)
-  let Q t := Ici (a + t) ×ˢ Ici (b + t)
-  have e {m : Measure (ℝ × ℝ)} c : (m.map f).real (Ici c) = m.real (Q c) := by
-    rw [map_measureReal_apply (by fun_prop) measurableSet_Ici]
-    congr 1
-    ext
-    simp [f, Q, le_sub_iff_add_le', Prod.le_def]
-  suffices ν.map f = γ.map f by simpa [e, Q] using congrArg (fun m => m.real (Ici 0)) this
-  apply measure_real_eq_of_upper_tail_le <;> intro c d h <;> rw [e, e]
+  refine ValuedFiltration.measure_eq_of_real_Ici_prod_Ici fun a b ↦ ?_
+  apply le_antisymm
   all_goals
-    obtain ⟨f, h0, h1, hI⟩ := exists_continuous_zero_one_of_isClosed (isOpen_Ioi.prod isOpen_Ioi).isClosed_compl
-      (isClosed_Ici.prod isClosed_Ici) (disjoint_left.2 fun z hn h' => hn ⟨(add_lt_add_right h a).trans_le h'.1, (add_lt_add_right h b).trans_le h'.2⟩)
+    refine measureReal_le_iInter_of_le_anti (C := fun r ↦ Ici (a - r) ×ˢ Ici (b - r))
+      (by
+        intro z hz
+        simp only [mem_iInter₂, mem_prod, mem_Ici] at hz ⊢
+        constructor <;> exact le_of_forall_pos_le_add fun r hr ↦ by grind) fun r hr ↦ ?_
+    obtain ⟨f, h0, h1, hI⟩ := exists_continuous_zero_one_of_isClosed
+      (isOpen_Ioi.prod isOpen_Ioi).isClosed_compl (isClosed_Ici.prod isClosed_Ici)
+      (disjoint_left.2 fun z hn h ↦ hn ⟨(sub_lt_self a hr).trans_le h.1, (sub_lt_self b hr).trans_le h.2⟩)
     have fb z := (abs_of_nonneg (hI z).1).trans_le (hI z).2
-    have lo (m : Measure (ℝ × ℝ)) [IsFiniteMeasure m] : m.real (Q d) ≤ ∫ z, f z ∂m := by
+    have bounds (m : Measure (ℝ × ℝ)) [IsFiniteMeasure m] : m.real (Ici a ×ˢ Ici b) ≤ ∫ z, f z ∂m ∧
+        ∫ z, f z ∂m ≤ m.real (Ici (a-r) ×ˢ Ici (b-r)) := by
       have hi : Integrable f m := .of_bound (by fun_prop) 1 (.of_forall fb)
-      exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg fun z => (hI z).1)
-        (hi.measure_le_integral (.of_forall fun z => (hI z).1) fun z hz => (h1 hz).ge)
-    have up (m : Measure (ℝ × ℝ)) [IsFiniteMeasure m] : ∫ z, f z ∂m ≤ m.real (Q c) :=
-      (ENNReal.ofReal_le_iff_le_toReal (by finiteness)).1 (integral_le_measure (fun z _ => (hI z).2)
-        fun z hz => (h0 fun h => hz ⟨le_of_lt h.1, le_of_lt h.2⟩).le)
-    have lim := hγ f (map_continuous f) fb
-  · exact (le_of_tendsto_of_tendsto' (hν (a + d) (b + d)) lim fun i => lo (μ i)).trans (up γ)
-  · exact (lo γ).trans
-      (le_of_tendsto_of_tendsto' lim (hν (a + c) (b + c)) fun i => up (μ i))
+      exact ⟨ENNReal.toReal_le_of_le_ofReal (integral_nonneg fun z ↦ (hI z).1)
+        (hi.measure_le_integral (.of_forall fun z ↦ (hI z).1) fun z hz ↦ (h1 hz).ge),
+        (ENNReal.ofReal_le_iff_le_toReal (by finiteness)).1 (integral_le_measure (fun z _ ↦ (hI z).2)
+          fun z hz ↦ (h0 fun h ↦ hz ⟨h.1.le, h.2.le⟩).le)⟩
+    have lim := hγ f f.continuous fb
+  · exact (le_of_tendsto_of_tendsto' (hν a b) lim fun i ↦ (bounds (μ i)).1).trans (bounds γ).2
+  · exact (bounds γ).1.trans (le_of_tendsto_of_tendsto' lim (hν _ _) fun i ↦ (bounds (μ i)).2)
 
 theorem integral_bivariateGaussianLaw (p q r : ℝ) {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
     ∫ z, f z ∂bivariateGaussianLaw p q r =
@@ -57,13 +54,12 @@ theorem integral_bivariateGaussianLaw (p q r : ℝ) {f : ℝ × ℝ → ℝ} (hf
   integral_map (by fun_prop) hf.aestronglyMeasurable
 
 theorem bivariateGaussianLaw_quadrant_eq (p q r a b : ℝ) :
-    (bivariateGaussianLaw p q r).real (Ici a ×ˢ Ici b) = bivariateGaussianTailProb p q r a b := by
-  rw [bivariateGaussianLaw, map_measureReal_apply (by fun_prop) (measurableSet_Ici.prod measurableSet_Ici)]
-  rfl
+    (bivariateGaussianLaw p q r).real (Ici a ×ˢ Ici b) = bivariateGaussianTailProb p q r a b :=
+  map_measureReal_apply (by fun_prop) (measurableSet_Ici.prod measurableSet_Ici)
 
 theorem bivariateGaussianLaw_map_sub {p q r d} (h : d ^ 2 = (p - q) ^ 2 + r ^ 2) :
     (bivariateGaussianLaw p q r).map (fun z => z.1 - z.2) = (gaussianReal 0 1).map fun z => d * z := by
-  refine map_eq_of_mgf_eq_integrable (by fun_prop) (by fun_prop) (fun t => ?_) (funext fun t => ?_)
+  refine map_eq_of_mgf_eq_integrable (by fun_prop) (by fun_prop) (fun t ↦ ?_) (funext fun t ↦ ?_)
   · simpa only [mul_sub, neg_mul, ← sub_eq_add_neg] using hasFiniteBivariateMgf_gaussianLaw p q r t (-t)
   · have hmgf := bivariateMgf_gaussianLaw_eq p q r t (-t)
     simp only [bivariateMgf, neg_mul, ← sub_eq_add_neg] at hmgf
@@ -73,14 +69,14 @@ theorem bivariateGaussianLaw_map_sub {p q r d} (h : d ^ 2 = (p - q) ^ 2 + r ^ 2)
 
 theorem integral_excess_bivariateGaussian {p q r d : ℝ} (h : d ^ 2 = (p - q) ^ 2 + r ^ 2) (ϑ : ℝ) :
     ∫ z, max (z.1 - z.2 - ϑ) 0 ∂bivariateGaussianLaw p q r = gaussianExcessIntegral d ϑ := by
-  rw [← integral_map (f := fun w => max (w - ϑ) 0) (by fun_prop) (by fun_prop),
+  rw [← integral_map (f := fun w ↦ max (w - ϑ) 0) (by fun_prop) (by fun_prop),
     bivariateGaussianLaw_map_sub h, integral_map (by fun_prop) (by fun_prop)]
   rfl
 
 theorem integral_sub_sq_bivariateGaussian (p q r : ℝ) :
     ∫ z, (z.1 - z.2) ^ 2 ∂bivariateGaussianLaw p q r = (p - q) ^ 2 + r ^ 2 := by
   have hd := Real.sq_sqrt (add_nonneg (sq_nonneg (p - q)) (sq_nonneg r))
-  rw [← integral_map (f := fun w => w ^ 2) (by fun_prop) (by fun_prop),
+  rw [← integral_map (f := fun w ↦ w ^ 2) (by fun_prop) (by fun_prop),
     bivariateGaussianLaw_map_sub hd, integral_map (by fun_prop) (by fun_prop)]
   simp [mul_pow, integral_const_mul, gaussian_sq_integral_one, hd]
 
@@ -91,21 +87,20 @@ theorem pi_measure_weighted_sum_insert {J : Type} [Fintype J] [DecidableEq J] (�
     (Measure.pi fun _ : J => μ).map (fun ω => ∑ k ∈ insert c s, w k • ω k) =
       ((μ.map fun z => w c • z).prod
         ((Measure.pi fun _ : J => μ).map fun ω => ∑ k ∈ s, w k • ω k)).map fun p => p.1 + p.2 := by
-  have hmeas (k) : Measurable fun ω : J → ℝ × ℝ => w k • ω k := by fun_prop
-  have h := ((iIndepFun_pi (μ := fun _ : J => μ) (X := fun k (z : ℝ × ℝ) => w k • z)
-    fun k => by fun_prop).indepFun_finsetSum_of_notMem hmeas hc).symm
+  have h := ((iIndepFun_pi (μ := fun _ : J ↦ μ) (X := fun k z ↦ w k • z)
+    fun k ↦ by fun_prop).indepFun_finsetSum_of_notMem (by fun_prop) hc).symm
   simp only [Finset.sum_fn] at h
-  conv_rhs => rhs; lhs; rw [← (measurePreserving_eval (fun _ : J => μ) c).map_eq,
+  conv_rhs => rhs; lhs; rw [← (measurePreserving_eval (fun _ : J ↦ μ) c).map_eq,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp_rw [Finset.sum_insert hc]
-  exact h.map_add_eq_map_conv_map (hmeas c) (s.measurable_sum fun k _ => hmeas k)
+  exact h.map_add_eq_map_conv_map (by fun_prop) (by fun_prop)
 
 namespace GaussianLawContinuity
 
 /-- Two bivariate Gaussian laws with the same covariance matrix are equal. -/
 theorem bivariateGaussianLaw_eq_of_cov {p q r p' q' r' : ℝ} (h₁ : p ^ 2 = p' ^ 2) (h₂ : p * q = p' * q')
     (h₃ : q ^ 2 + r ^ 2 = q' ^ 2 + r' ^ 2) : bivariateGaussianLaw p q r = bivariateGaussianLaw p' q' r' :=
-  measure_prod_eq_of_bivariateMgf_pos (hasFiniteBivariateMgf_gaussianLaw _ _ _) (hasFiniteBivariateMgf_gaussianLaw _ _ _) fun s _ t _ => by
+  measure_prod_eq_of_bivariateMgf_pos (hasFiniteBivariateMgf_gaussianLaw _ _ _) (hasFiniteBivariateMgf_gaussianLaw _ _ _) fun s _ t _ ↦ by
     rw [bivariateMgf_gaussianLaw_eq, bivariateMgf_gaussianLaw_eq]
     congr 1
     linear_combination (s ^ 2 * h₁ + 2 * s * t * h₂ + t ^ 2 * h₃) / 2
@@ -127,8 +122,8 @@ theorem tendsto_integral_bivariateGaussian {p q r : ℕ → ℝ} {p' q' r' : ℝ
       (𝓝 (∫ z, f z ∂bivariateGaussianLaw p' q' r')) := by
   simp only [integral_bivariateGaussianLaw _ _ _ hf]
   exact tendsto_integral_of_dominated_convergence 1
-    (fun k => by fun_prop) (integrable_const 1)
-    (fun k => .of_forall fun z => bound _) (.of_forall fun z => (hf.tendsto _).comp
+    (fun k ↦ by fun_prop) (integrable_const 1)
+    (fun k ↦ .of_forall fun z ↦ bound _) (.of_forall fun z ↦ (hf.tendsto _).comp
       ((hp.mul_const _).prodMk_nhds ((hq.mul_const _).add (hr.mul_const _))))
 end GaussianLawContinuity
 
@@ -141,12 +136,12 @@ theorem tendsto_excess_diff_quotient_tail {μ : Measure ℝ} [IsFiniteMeasure μ
       (𝓝 (μ.real (Ici b))) := by
   rw [← integral_indicator_one measurableSet_Ici]
   refine (tendsto_integral_filter_of_dominated_convergence 1
-    (F := fun ξ a => ξ * (max (a - (b - ξ⁻¹)) 0 - max (a - b) 0)) (.of_forall fun ξ => by fun_prop)
-    ?_ (integrable_const 1) ?_).congr fun ξ => ?_
-  · refine (eventually_gt_atTop 0).mono fun ξ hx => .of_forall fun a => ?_
+    (F := fun ξ a ↦ ξ * (max (a - (b - ξ⁻¹)) 0 - max (a - b) 0)) (.of_forall fun ξ ↦ by fun_prop)
+    ?_ (integrable_const 1) ?_).congr fun ξ ↦ ?_
+  · refine (eventually_gt_atTop 0).mono fun ξ hx ↦ .of_forall fun a ↦ ?_
     simpa [abs_mul, abs_of_pos hx, hx.ne'] using
       mul_le_mul_of_nonneg_left (abs_max_sub_max_le_abs (a - (b - ξ⁻¹)) (a - b) 0) hx.le
-  · refine .of_forall fun a => tendsto_const_nhds.congr' ?_
+  · refine .of_forall fun a ↦ tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop (b - a)⁻¹] with ξ hx h
     rcases le_or_gt b a with ha | ha
     · rw [max_eq_left (by linarith [inv_pos.2 hx]), max_eq_left (by linarith)]
@@ -160,44 +155,43 @@ theorem tendsto_excess_diff_quotient_tail {μ : Measure ℝ} [IsFiniteMeasure μ
 theorem measure_eq_of_excess_integral_eq {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hμ : Integrable (fun a => a) μ) (hν : Integrable (fun a => a) ν)
     (h : ∀ r, ∫ a, max (a - r) 0 ∂μ = ∫ a, max (a - r) 0 ∂ν) : μ = ν := by
-  refine Measure.ext_of_Ici μ ν fun b => (measureReal_eq_measureReal_iff).1 (tendsto_nhds_unique (tendsto_excess_diff_quotient_tail hμ b) ?_)
+  refine Measure.ext_of_Ici μ ν fun b ↦ (measureReal_eq_measureReal_iff).1 (tendsto_nhds_unique (tendsto_excess_diff_quotient_tail hμ b) ?_)
   simpa only [← h] using tendsto_excess_diff_quotient_tail hν b
 
 end SlopeExcessIntegrals
 
 theorem gaussianExcessIntegral_le_exp_neg d :
     ∃ C : ℝ, ∀ t, gaussianExcessIntegral d t ≤ C * Real.exp (-t) := by
-  refine ⟨∫ z, Real.exp (d * z) ∂gaussianReal 0 1, fun t => ?_⟩
+  refine ⟨∫ z, Real.exp (d * z) ∂gaussianReal 0 1, fun t ↦ ?_⟩
   rw [← integral_mul_const]
-  refine integral_mono_of_nonneg (.of_forall fun _ => le_max_right _ _)
-    ((integrable_exp_mul_gaussianReal d).mul_const _) (.of_forall fun z => ?_)
-  dsimp
-  exact max_le (by rw [← Real.exp_add]; linarith [Real.add_one_le_exp (d * z + -t)]) (by positivity)
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ le_max_right _ _)
+    ((integrable_exp_mul_gaussianReal d).mul_const _) (.of_forall fun z ↦ ?_)
+  simp only [← Real.exp_add]
+  exact max_le (by linarith [Real.add_one_le_exp (d * z + -t)]) (by positivity)
 
 theorem tendsto_gaussianExcessIntegral_zero (d : ℝ) : Tendsto (gaussianExcessIntegral d) atTop (𝓝 0) := by
   obtain ⟨C, h⟩ := gaussianExcessIntegral_le_exp_neg d
-  refine squeeze_zero (fun _ => integral_nonneg fun _ => le_max_right _ _) h ?_
+  refine squeeze_zero (fun _ ↦ integral_nonneg fun _ ↦ le_max_right _ _) h ?_
   simpa using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C
 
 theorem integrableOn_Ioi_of_le_gaussianExcess {g : ℝ → ℝ} (anti : Antitone g) (h₀ : ∀ r, 0 ≤ g r) {d : ℝ}
     (h : ∀ r, g r ≤ gaussianExcessIntegral d r) : IntegrableOn g (Set.Ioi 0) := by
   obtain ⟨C, b⟩ := gaussianExcessIntegral_le_exp_neg d
   exact Integrable.mono' ((integrableOn_exp_neg_Ioi 0).const_mul C) anti.measurable.aestronglyMeasurable
-    (.of_forall fun r => (Real.norm_of_nonneg (h₀ r)).trans_le ((h r).trans (b r)))
+    (.of_forall fun r ↦ (Real.norm_of_nonneg (h₀ r)).trans_le ((h r).trans (b r)))
 
 namespace GaussianExcessLaw
 
 theorem integral_gaussianExcess_eq_sq (d : ℝ) :
     2 * ∫ ϑ in Ioi (0 : ℝ), (gaussianExcessIntegral d ϑ + gaussianExcessIntegral d ϑ) = d ^ 2 := by
   have neg t : ∫ z, max (-(d * z) - t) 0 ∂gaussianReal 0 1 = gaussianExcessIntegral d t := by
-    have := integral_map (μ := gaussianReal 0 1) (φ := (-·)) (f := fun z => max (d * z - t) 0)
-      (by fun_prop) (by fun_prop)
-    simp_all [gaussianExcessIntegral, gaussianReal_map_neg]
-  have int : Integrable (fun z => d * z) (gaussianReal 0 1) := ((memLp_id_gaussianReal 1).integrable le_rfl).const_mul d
+    simpa [gaussianExcessIntegral, gaussianReal_map_neg] using
+      (integral_map (μ := gaussianReal 0 1) (φ := (-·)) (f := fun z ↦ max (d*z-t) 0) (by fun_prop) (by fun_prop)).symm
+  have int : Integrable (fun z ↦ d * z) (gaussianReal 0 1) := ((memLp_id_gaussianReal 1).integrable le_rfl).const_mul d
   have cut := SlopeExcessIntegrals.integrable_threshold_integrand int
   have one : IntegrableOn (gaussianExcessIntegral d) (Ioi 0) := integrableOn_Ioi_of_le_gaussianExcess
-    (fun a b hab => integral_mono (cut b) (cut a) fun z => by dsimp; gcongr)
-    (fun _ => integral_nonneg fun _ => le_max_right _ _) fun _ => le_rfl
+    (fun a b hab ↦ integral_mono (cut b) (cut a) fun z ↦ by dsimp; gcongr)
+    (fun _ ↦ integral_nonneg fun _ ↦ le_max_right _ _) fun _ ↦ le_rfl
   have key := SlopeExcessIntegrals.sq_integral_eq_integrated_excess_tails (by fun_prop) int (by simp only [neg]; exact one.add one)
   simpa [neg, mul_pow, integral_const_mul, gaussian_sq_integral_one] using! key.2.symm
 
@@ -206,7 +200,7 @@ open ValuedFiltration
 
 theorem excess_integral_pair_zero_eq (y : ValuedFiltration L) (ϑ : ℝ) :
     ∫ p, max (p.1 - p.2 - ϑ) 0 ∂ValuedFiltration.jointSlopeMeasure y 0 = ∫ a, max (a - ϑ) 0 ∂y.slopeMeasure := by
-  have e : jointSlopeMeasure y 0 = y.slopeMeasure.map fun a => (a, 0) := joint_slope_measure_eq_of_rectangle _ _ fun a b => by
+  have e : jointSlopeMeasure y 0 = y.slopeMeasure.map fun a ↦ (a, 0) := joint_slope_measure_eq_of_rectangle _ _ fun a b ↦ by
     rw [map_measureReal_apply (by fun_prop) (measurableSet_Ici.prod measurableSet_Ici), zero_filtration_step]
     split_ifs with hb <;> simp [hb, ← slope_measure_real_Ici, NormalizedCompleteValuedLattice.val_bot, preimage, Ici_def]
   rw [e, integral_map (by fun_prop) (by fun_prop)]
@@ -216,8 +210,8 @@ theorem excess_integral_pair_zero_eq (y : ValuedFiltration L) (ϑ : ℝ) :
 theorem filtration_law_eq_gaussian_of_excess {y : ValuedFiltration L} {d : ℝ} (h : ∀ ϑ, ∫ a, max (a - ϑ) 0 ∂y.slopeMeasure = gaussianExcessIntegral d ϑ) :
     y.slopeMeasure = (gaussianReal 0 1).map fun z => d * z := by
   refine SlopeExcessIntegrals.measure_eq_of_excess_integral_eq
-    ((integrable_map_measure (by fun_prop) (by fun_prop)).2 (integrable_fst_joint_slope_measure y y))
-    ((integrable_map_measure (by fun_prop) (by fun_prop)).2 (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul d)) fun r => ?_
+    ((memLp_id_slope_measure y).integrable one_le_two)
+    ((integrable_map_measure (by fun_prop) (by fun_prop)).2 (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul d)) fun r ↦ ?_
   rw [h, integral_map (by fun_prop) (by fun_prop), gaussianExcessIntegral]
 
 theorem gaussian_map_mul_tail_eq (d b : ℝ) : ((gaussianReal 0 1).map fun z => d * z).real (Ici b) = gaussianTailProb d b :=
@@ -253,7 +247,7 @@ theorem exists_bivariateGaussianLaw_pair (hx : Q x) (hx' : Q x') (hc : IsChainCo
   obtain ⟨-, h2, h3⟩ := GaussianLawContinuity.cholesky_pair_params (hA ▸ sq_nonneg _)
     (hc.2.1.norm_sq_eq_innerProd ▸ sq_nonneg _) (filtrationInnerProd_cauchy_schwarz hc.1 hc.2.1)
   rw [← hA, Real.sqrt_sq (filtration_norm_nonneg x)] at h2 h3
-  refine ⟨_, _, joint_slope_measure_eq_of_rectangle _ _ fun a b =>
+  refine ⟨_, _, joint_slope_measure_eq_of_rectangle _ _ fun a b ↦
     (bivariateGaussianLaw_quadrant_eq _ _ _ a b).trans (h I x x' hx hx' hc _ _ _ hA h2 h3 a b).symm, ?_⟩
   linear_combination l2Dist_sq_eq_innerProd_expand hc.1 hc.2.1 + 2 * h2 - hA - h3
 
@@ -266,13 +260,11 @@ theorem dist_eq_scaled_dist (hx : Q x) (hx' : Q x') (hc : IsChainCompatible I x 
 /-- Every supported filtration under a Gaussian pair law has a centered Gaussian distribution with variance equal to norm squared. -/
 theorem realization_law_eq_gaussian (hx : Q x) (hI : x.IsSupportedFiltration I) :
     (F x).slopeMeasure = (gaussianReal 0 1).map fun z => x.norm * z := by
-  have hc := hI.isChainCompatible_scale_pair one_pos one_pos
-  rw [x.scale_filtration_one] at hc
-  obtain ⟨q, r, hl, -⟩ := exists_bivariateGaussianLaw_pair h hx hx hc
+  obtain ⟨_, _, hl, -⟩ := exists_bivariateGaussianLaw_pair h hx hx
+    (by simpa [x.scale_filtration_one] using hI.isChainCompatible_scale_pair one_pos one_pos)
   rw [slopeMeasure, hl, bivariateGaussianLaw, Measure.map_map measurable_fst (by fun_prop)]
-  conv_rhs => arg 2; rw [← show ((gaussianReal 0 1).prod (gaussianReal 0 1)).map Prod.fst = gaussianReal 0 1 by simp [Measure.map_fst_prod]]
-  rw [Measure.map_map (by fun_prop) measurable_fst]
-  rfl
+  simpa using! (Measure.map_map (g := fun z ↦ x.norm * z) (by fun_prop) measurable_fst
+    (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))).symm
 
 theorem degree_realization_endpoint_identity (hx : Q x) (hI : x.IsSupportedFiltration I) : (F x).slopeMoment = 0 := by
   rw [slopeMoment, realization_law_eq_gaussian h hx hI, integral_map (by fun_prop) (by fun_prop), integral_const_mul,
@@ -295,17 +287,14 @@ theorem realization_eq_convolve_of_innerProd {w y z : IndexedPartitionFiltration
     (add : ∀ u, u.IsSupportedFiltration I →
       IndexedPartitionFiltration.filtrationInnerProd I w u = ϱ * IndexedPartitionFiltration.filtrationInnerProd I z u + IndexedPartitionFiltration.filtrationInnerProd I y u) :
     F w = (ϱ • F z) ⊞₂ F y := by
-  have hInnerProdSelfW := add w hCompatWY.1
-  rw [filtrationInnerProd_symm I z w, filtrationInnerProd_symm I y w] at hInnerProdSelfW
-  have box : radialNorm ((ϱ • F z) ⊞₂ F y) ^ 2 = filtrationInnerProd I w w := by
-    rw [radial_norm_sq_box, radial_norm_smul, cone_pairing_smul_left, realization_norm_eq h hz yz.2.1, realization_norm_eq h hy yz.1,
-      cone_pairing_eq_joint_moment h hz hy yz.symm]
-    linear_combination (ϱ : ℝ) ^ 2 * yz.2.1.norm_sq_eq_innerProd + yz.1.norm_sq_eq_innerProd - hInnerProdSelfW - ϱ * add z yz.2.1 -
-      add y yz.1 - ϱ * filtrationInnerProd_symm I y z
-  refine ConeCalculus.eq_box_of_norm_sq_and_pairing_bounds ?_ ?_
-  · rw [box, realization_norm_eq h hw hCompatWY.1, hCompatWY.1.norm_sq_eq_innerProd]
-  rw [box, cone_pairing_smul_right, cone_pairing_eq_joint_moment h hw hz wz, cone_pairing_eq_joint_moment h hw hy hCompatWY]
-  exact hInnerProdSelfW.le
+  have self := add w hCompatWY.1
+  rw [filtrationInnerProd_symm I z w, filtrationInnerProd_symm I y w] at self
+  apply ConeCalculus.eq_box_of_norm_sq_and_pairing_bounds <;>
+    rw [radial_norm_sq_box, radial_norm_smul, cone_pairing_smul_left, realization_norm_eq h hz yz.2.1,
+      realization_norm_eq h hy yz.1, cone_pairing_eq_joint_moment h hz hy yz.symm] <;>
+    simp only [realization_norm_eq h hw hCompatWY.1, cone_pairing_smul_right, cone_pairing_eq_joint_moment h hw hz wz,
+      cone_pairing_eq_joint_moment h hw hy hCompatWY, mul_pow, yz.1.norm_sq_eq_innerProd, yz.2.1.norm_sq_eq_innerProd,
+      hCompatWY.1.norm_sq_eq_innerProd, self, add z yz.2.1, add y yz.1, filtrationInnerProd_symm I y z] <;> exact le_of_eq (by ring)
 
 end
 
@@ -328,24 +317,24 @@ theorem HasGaussianPairLaw.gaussianPairLaw_summary {K : Type} [Field K] {M : Ran
       conePairing (F x) (F x') = IndexedPartitionFiltration.filtrationInnerProd I x x' ∧ dist (F x) (F x') = IndexedPartitionFiltration.filtrationL2Dist I x x' ∧
       ∀ ϑ, integralDegreeFunctional F (FiltrationMatrixInput.commonRefinement x x' ϑ) = ϑ + gaussianExcessIntegral (IndexedPartitionFiltration.filtrationL2Dist I x x') ϑ := by
   refine ⟨radial_norm_eq_zero_iff.1 ((realization_norm_eq h hQ.zero (isSupported_zeroFiltration (I := ∅))).trans norm_zeroFiltration_eq_zero),
-    fun x hx => ?_, fun I x x' hx hx' hc =>
+    fun x hx ↦ ?_, fun I x x' hx hx' hc ↦
     ⟨cone_pairing_eq_joint_moment h hx hx' hc, dist_eq_scaled_dist h hx hx' hc,
-      fun ϑ => ?_⟩⟩
+      fun ϑ ↦ ?_⟩⟩
   swap
   · obtain ⟨_, _, hl, hd⟩ := exists_bivariateGaussianLaw_pair h hx hx' hc
     have i2 := integrable_snd_joint_slope_measure (F x) (F x')
     simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.commonRefinement, apply_ite F]
-    rw [matrixFiltrationDegree_pair_eq_max hm, show (fun p : ℝ × ℝ => max p.1 (p.2 + ϑ)) = fun p => p.2 + ϑ + max (p.1 - p.2 - ϑ) 0 from
-        funext fun p => by grind,
-      integral_add (f := fun p : ℝ × ℝ => p.2 + ϑ) (i2.add (integrable_const ϑ))
+    rw [matrixFiltrationDegree_pair_eq_max hm, show (fun p : ℝ × ℝ ↦ max p.1 (p.2 + ϑ)) = fun p ↦ p.2 + ϑ + max (p.1 - p.2 - ϑ) 0 from
+        funext fun p ↦ by grind,
+      integral_add (i2.fun_add (integrable_const ϑ))
         (FiltrationMeasureTheory.integrable_slope_excess _ _ ϑ),
       integral_add i2 (integrable_const ϑ), ← slope_moment_eq_integral_snd, degree_realization_endpoint_identity h hx' hc.2.1,
       integral_const, joint_slope_measure_real_univ, RankedSubspaceSystem.total_valuation_eq_total_mass, hm, hl, integral_excess_bivariateGaussian hd]
     simp
   obtain ⟨I, hI⟩ := hQ.plus hx
-  refine ⟨degree_realization_endpoint_identity h hx hI, realization_norm_eq h hx hI, fun b => by
+  refine ⟨degree_realization_endpoint_identity h hx hI, realization_norm_eq h hx hI, fun b ↦ by
     rw [← RankedSubspaceSystem.lattice_val_eq_subspace_rank, ← slope_measure_real_Ici, realization_law_eq_gaussian h hx hI, GaussianExcessLaw.gaussian_map_mul_tail_eq],
-    fun ξ hξ => ?_⟩
+    fun ξ hξ ↦ ?_⟩
   have pos := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hξ)
   have hc := hI.isChainCompatible_scale_pair pos one_pos
   have d := hI.l2Dist_scale_pair_eq_abs_sub_mul pos one_pos
@@ -362,45 +351,45 @@ theorem GaussianModel.gaussianModel_lift_eq_convolve (m : GaussianModel N) {I : 
   obtain ⟨hCompatWY, wz, -⟩ := h.chainCompatible_lift_and_steps ϱ.2 le_rfl
   rw [h.lift_zero_eq_self] at yz hCompatWY
   refine realization_eq_convolve_of_innerProd m.normal ⟨⟨I, h.lift ϱ.2⟩, ?_⟩ hx (isNonnegSupported_stepFiltration le_rfl) hCompatWY
-    wz yz fun u hu => filtrationInnerProd_lift_left h hu ϱ.2
+    wz yz fun u hu ↦ filtrationInnerProd_lift_left h hu ϱ.2
   intro t ht
   simp [lift, ht, truncateToFinset, hx.2 (t - ϱ) (by linarith), QuantileInnerProd.coord_inf_complCoord_eq_bot]
 theorem GaussianModel.rep (m : GaussianModel N) : IsDegreeRealization IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) m.M m.F :=
-  ⟨m.mass, (HasGaussianPairLaw.gaussianPairLaw_summary m.mass isAdmissibleClass_nonnegSupport m.normal).1, fun _ _ => rfl⟩
+  ⟨m.mass, (HasGaussianPairLaw.gaussianPairLaw_summary m.mass isAdmissibleClass_nonnegSupport m.normal).1, fun _ _ ↦ rfl⟩
 /-- Every Gaussian model satisfies the full Gaussian degree system axioms. -/
 theorem GaussianModel.gaussianModel_isGaussianDegreeSystem (m : GaussianModel N) : IsGaussianDegreeSystem IndexedPartitionFiltration.ShiftedLatticeFiltration (integralDegreeFunctional m.F) m.Δ := by
   have facts := HasGaussianPairLaw.gaussianPairLaw_summary m.mass isAdmissibleClass_nonnegSupport m.normal
-  refine ⟨⟨integralDegree_joinVal_eq_add m.mass _ m.F, fun x β hx => ?_, integralDegree_mono_of_factor m.mass _ m.F,
-    integralDegree_upper_block_ge m.mass _ m.F, fun s g hs hg => ?_, fun s I I' x' hs on hx' hr hd => ?_,
-    integralDegree_shift_const m.mass _ m.F⟩, m.primeDefectBounds, fun s i q hq _ _ => integralDegree_scaleCol_zero_shift m.mass m.F s i q hq,
-    fun s ξ hξ hs => ?_, fun s hs => (matrixFiltrationDegree_convexOn m.mass hs.2 fun i => m.F (s.x i)).congr
-      fun β _ => (integralDegreeFunctional_eq_degree m.F (s.withShifts β)).symm,
-    fun I x x' ϑ hx hx' hc => (facts.2.2 I x x' hx hx' hc).2.2 ϑ⟩
+  refine ⟨⟨integralDegree_joinVal_eq_add m.mass _ m.F, fun x β hx ↦ ?_, integralDegree_mono_of_factor m.mass _ m.F,
+    integralDegree_upper_block_ge m.mass _ m.F, fun s g hs hg ↦ ?_, fun s I I' x' hs on hx' hr hd ↦ ?_,
+    integralDegree_shift_const m.mass _ m.F⟩, m.primeDefectBounds, fun s i q hq _ _ ↦ integralDegree_scaleCol_zero_shift m.mass m.F s i q hq,
+    fun s ξ hξ hs ↦ ?_, fun s hs ↦ (matrixFiltrationDegree_convexOn m.mass hs.2 fun i ↦ m.F (s.x i)).congr
+      fun β _ ↦ (integralDegreeFunctional_eq_degree m.F (s.withShifts β)).symm,
+    fun I x x' ϑ hx hx' hc ↦ (facts.2.2 I x x' hx hx' hc).2.2 ϑ⟩
   · simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.diagonalEmbedding, matrixFiltrationDegree_one_eq_sum m.mass, zero_add,
-      fun j => (facts.2.1 (x j) (hx j)).1]
+      fun j ↦ (facts.2.1 (x j) (hx j)).1]
   · simp only [integralDegreeFunctional_eq_degree, matrixFiltrationDegree, matrixFiltrationIntegrand, FiltrationMatrixInput.mapFiltrations, m.move _ _ _ g hs.1 hg]
   · simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.mapFiltrations,
-      fun i => m.add I I' (s.x i) x' (hs.1 i) hx' (on i) hr hd]
-    have le := degree_convolve_le_add_mean m.mass hs.2 (m.F x') (fun i => m.F (s.x i)) s.β
+      fun i ↦ m.add I I' (s.x i) x' (hs.1 i) hx' (on i) hr hd]
+    have le := degree_convolve_le_add_mean m.mass hs.2 (m.F x') (fun i ↦ m.F (s.x i)) s.β
     simp_rw [cone_box_comm (m.F x')] at le
     suffices le' : _ by
       simpa [(facts.2.1 x' hx').1] using le.antisymm le'
     rw [matrixFiltrationDegree_eq_mean m.mass hs.2, matrixFiltrationDegree_eq_mean m.mass hs.2,
       ← ChainProjection.pow_filtration_mean_eq_card_mul, ← slope_moment_box_add]
-    refine slope_moment_le_of_step_le (box_step_le_of_step_inf_le fun a b => ?_)
+    refine slope_moment_le_of_step_le (box_step_le_of_step_inf_le fun a b ↦ ?_)
     erw [matrixFiltrationObj_step hs.2, RankedSubspaceSystem.replicate_filtration_step, matrixSpanSubspace_eq_matrixSup,
       ← RankedSubspaceSystem.Indep.matrixSup_inf_unit_eq_of_indep (m.prod.indep_generated_of_disjoint_supports hd)
         (SubspaceSystem.isClosedFamily_generatedSubspaces _) (SubspaceSystem.isClosedFamily_generatedSubspaces _)
-        _ (fun i => .gen ⟨s.x i, a - s.β i, hs.1 i, on i, rfl⟩)
+        _ (fun i ↦ .gen ⟨s.x i, a - s.β i, hs.1 i, on i, rfl⟩)
         (.gen ⟨x', b, hx', hr, rfl⟩), ← matrixSpanSubspace_eq_matrixSup]
-    exact MatrixFiltration.matrixSpanSubspace_mono _ fun i =>
+    exact MatrixFiltration.matrixSpanSubspace_mono _ fun i ↦
       (step_inf_le_box_step_add ..).trans_eq (by rw [add_sub_right_comm])
   lift ξ to ℝ≥0 using hξ.le
-  simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.scaleFiltration, fun i => (facts.2.1 (s.x i) (hs.1 i)).2.2.2 ξ (NNReal.coe_pos.1 hξ).ne']
+  simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.scaleFiltration, fun i ↦ (facts.2.1 (s.x i) (hs.1 i)).2.2.2 ξ (NNReal.coe_pos.1 hξ).ne']
   exact matrixFiltrationDegree_smul m.mass hs.2 ξ _ _
 private theorem transport_compact {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℤ) :
     (∀ {sh} {w : ρ → κ → ℝ}, IsTransportWeight v sh w → w ∈ Icc 0 1) ∧ Continuous fun w : ρ → κ → ℝ => weightedLogEntropy v w :=
-  ⟨fun {_ _} h => ⟨h.nonneg, fun j k => (Finset.single_le_sum (fun k _ => h.nonneg j k)
+  ⟨fun {_ _} h ↦ ⟨h.nonneg, fun j k ↦ (Finset.single_le_sum (fun k _ ↦ h.nonneg j k)
     (Finset.mem_univ k)).trans_eq (h.row j)⟩, by unfold weightedLogEntropy; fun_prop⟩
 /-- Transfers epsilon-slack transport-weight entropy bounds to an exact bound in the limit. -/
 theorem exists_limit_subgradient_forall_eps {I : Type*} (l : Filter I) [l.NeBot] {ρ κ : Type} [Fintype ρ] [Fintype κ]
@@ -410,38 +399,38 @@ theorem exists_limit_subgradient_forall_eps {I : Type*} (l : Filter I) [l.NeBot]
       IsTransportWeight v sh w ∧
       d i ≤ weightedLogEntropy v w + ε) :
     ∃ sh w, (∀ β, J' β₀ + ∑ k, sh k * (β k - β₀ k) ≤ J' β) ∧ IsTransportWeight v sh w ∧ d' ≤ weightedLogEntropy v w := by
-  obtain ⟨s, hs⟩ := ((h.prod_mk (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))).mono fun p hp => hp.1 p.2 hp.2).choice
+  obtain ⟨s, hs⟩ := ((h.prod_mk (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))).mono fun p hp ↦ hp.1 p.2 hp.2).choice
   obtain ⟨u, hu⟩ := hs.choice
   obtain ⟨U, hU⟩ := Ultrafilter.exists_le (l ×ˢ 𝓝[>] (0 : ℝ))
   replace hu := hu.filter_mono hU
   obtain ⟨hm, hc⟩ := transport_compact v
-  obtain ⟨w, hw0, hw⟩ := (isCompact_Icc (α := ρ → κ → ℝ)).ultrafilter_le_nhds' (U.map u) (hu.mono fun i hi => hm hi.2.1)
+  obtain ⟨w, hw0, hw⟩ := (isCompact_Icc (α := ρ → κ → ℝ)).ultrafilter_le_nhds' (U.map u) (hu.mono fun i hi ↦ hm hi.2.1)
   have lim j k := tendsto_pi_nhds.1 (tendsto_pi_nhds.1 hw j) k
-  have ht := hu.mono fun i hi => hi.2.1
+  have ht := hu.mono fun i hi ↦ hi.2.1
   have T β := ((shift_scale_tendsto_atTop β).comp tendsto_fst).mono_left hU
-  refine ⟨fun k => ∑ j, w j k, w, fun β => le_of_tendsto_of_tendsto ((T β₀).add (tendsto_finsetSum _ fun k _ =>
-      ((tendsto_finsetSum _ fun j _ => lim j k).congr' (ht.mono fun i hi => hi.col k)).mul_const _)) (T β) (hu.mono fun i hi => hi.1 β),
+  refine ⟨fun k ↦ ∑ j, w j k, w, fun β ↦ le_of_tendsto_of_tendsto ((T β₀).add (tendsto_finsetSum _ fun k _ ↦
+      ((tendsto_finsetSum _ fun j _ ↦ lim j k).congr' (ht.mono fun i hi ↦ hi.col k)).mul_const _)) (T β) (hu.mono fun i hi ↦ hi.1 β),
     ⟨hw0.1,
-    fun j k hjk => tendsto_nhds_unique_of_eventuallyEq (lim j k) tendsto_const_nhds (ht.mono fun i hi => hi.supp j k hjk),
-    fun j => tendsto_nhds_unique_of_eventuallyEq (tendsto_finsetSum _ fun k _ => lim j k)
-      tendsto_const_nhds (ht.mono fun i hi => hi.row j), fun _ => rfl⟩, le_of_tendsto_of_tendsto
+    fun j k hjk ↦ tendsto_nhds_unique_of_eventuallyEq (lim j k) tendsto_const_nhds (ht.mono fun i hi ↦ hi.supp j k hjk),
+    fun j ↦ tendsto_nhds_unique_of_eventuallyEq (tendsto_finsetSum _ fun k _ ↦ lim j k)
+      tendsto_const_nhds (ht.mono fun i hi ↦ hi.row j), fun _ ↦ rfl⟩, le_of_tendsto_of_tendsto
     ((hd.comp tendsto_fst).mono_left hU) (by simpa using! ((hc.tendsto w).comp hw).add ((tendsto_snd.mono_right nhdsWithin_le_nhds).mono_left hU))
-    (hu.mono fun i hi => hi.2.2)⟩
+    (hu.mono fun i hi ↦ hi.2.2)⟩
 /-- The weighted log-entropy functional is uniformly bounded above over all valid transport weights for a fixed matrix. -/
 theorem exists_upper_bound_weightedLogEntropy {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℤ) :
     ∃ C : ℝ, ∀ sh w, IsTransportWeight v sh w → weightedLogEntropy v w ≤ C := by
   obtain ⟨hm, hc⟩ := transport_compact v
   obtain ⟨C, hC⟩ := isCompact_Icc.bddAbove_image hc.continuousOn
-  exact ⟨C, fun _ w h => hC ⟨w, hm h, rfl⟩⟩
+  exact ⟨C, fun _ w h ↦ hC ⟨w, hm h, rfl⟩⟩
 /-- Any functional satisfying uniform degree estimates is bounded below by the sum of shifts on standard basis columns. -/
 theorem UniformDegreeEstimates.sum_basis_col_shifts_le_functional {Q : IndexedPartitionFiltration N → Prop} {f : FiltrationFunctional N} (h : UniformDegreeEstimates Q f) {ρ κ : Type}
     [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ) (c : ρ → κ) (hs : s.IsAdmissibleInput Q)
     (hc : ∀ j j', s.v j' (c j) = if j' = j then 1 else 0) : ∑ j, s.β (c j) ≤ f s := by
   classical
   have hx j := hs.1 (c j)
-  have le := h.mono s (FiltrationMatrixInput.diagonalEmbedding (fun j => s.x (c j)) fun j => s.β (c j)) 1 1
-    (Matrix.of fun i j => if i = c j then 1 else 0) hs ⟨hx, fun j => ⟨j, fun _ => Matrix.one_apply⟩⟩
-    (Matrix.one_mul 1) (Matrix.one_mul 1) ?_ fun i j hq => ?_
+  have le := h.mono s (FiltrationMatrixInput.diagonalEmbedding (fun j ↦ s.x (c j)) fun j ↦ s.β (c j)) 1 1
+    (Matrix.of fun i j ↦ if i = c j then 1 else 0) hs ⟨hx, fun j ↦ ⟨j, fun _ ↦ Matrix.one_apply⟩⟩
+    (Matrix.one_mul 1) (Matrix.one_mul 1) ?_ fun i j hq ↦ ?_
   · rwa [h.diag _ _ hx] at le
   · ext j' j
     simp [FiltrationMatrixInput.diagonalEmbedding, Matrix.mul_apply, Matrix.one_apply, hc]
@@ -453,21 +442,21 @@ namespace SharedLabelAssignment
 variable {Ω α β : Type*} [Fintype Ω]
 open Finset Real
 
-private theorem uniform_event_prob_pos_of_mem (Y : Ω → α) ω : 0 < uniformEventProb fun x => Y x = Y ω :=
+private theorem uniform_event_prob_pos_of_mem (Y : Ω → α) ω : 0 < uniformEventProb fun x ↦ Y x = Y ω :=
   div_pos (by exact_mod_cast card_pos.2 ⟨ω, by simp⟩)
     (by exact_mod_cast Fintype.card_pos_iff.2 ⟨ω⟩)
 
 private theorem slope_coordinate_comparison (Y : Ω → α) (g : α → ℝ) {s : Finset α} (hs : ∀ ω, Y ω ∈ s) :
     (∑ ω, g (Y ω)) / Fintype.card Ω = ∑ a ∈ s, uniformEventProb (Y · = a) * g a := by
   classical
-  rw [← sum_fiberwise_of_maps_to (fun ω _ => hs ω), sum_div]
-  refine sum_congr rfl fun a _ => ?_
-  rw [sum_eq_card_nsmul fun ω hω => congrArg g (mem_filter.1 hω).2]
+  rw [← sum_fiberwise_of_maps_to (fun ω _ ↦ hs ω), sum_div]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [sum_eq_card_nsmul fun ω hω ↦ congrArg g (mem_filter.1 hω).2]
   simp [uniformEventProb, div_mul_eq_mul_div]
 
 private theorem sum_fiber_dens_eq_one [Nonempty Ω] (Y : Ω → α) {s : Finset α} (hs : ∀ ω, Y ω ∈ s) :
     ∑ a ∈ s, uniformEventProb (Y · = a) = 1 := by
-  simpa using (slope_coordinate_comparison Y (fun _ => (1 : ℝ)) hs).symm
+  simpa using (slope_coordinate_comparison Y (fun _ ↦ (1 : ℝ)) hs).symm
 
 /-- Additivity of finite-space Shannon entropy for a pair of random variables implies their independence. -/
 theorem dens_pair_eq_mul_of_entropy_add [Nonempty Ω] {Y : Ω → α} {Z : Ω → β}
@@ -485,20 +474,20 @@ theorem dens_pair_eq_mul_of_entropy_add [Nonempty Ω] {Y : Ω → α} {Z : Ω �
   have key x (ne : p x ≠ q x) : p x * (log (q x) - log (p x)) < q x - p x := by
     by_cases hx : p x = 0
     · rw [hx] at ne ⊢
-      simpa using lt_of_le_of_ne (show 0 ≤ q x by unfold q uniformEventProb; positivity) ne
+      simpa using (mul_nonneg (uniform_event_prob_nonneg _) (uniform_event_prob_nonneg _)).lt_of_ne ne
     obtain ⟨ω, rfl⟩ : ∃ ω, f ω = x := by
       by_contra! hh
       simp [p, uniformEventProb, hh] at hx
     have hp : 0 < p (f ω) := uniform_event_prob_pos_of_mem f ω
     rw [← log_div (pos ω).ne' hx]
     exact (mul_lt_mul_of_pos_left (log_lt_sub_one_of_pos (div_pos (pos ω) hp)
-      fun e => ne ((div_eq_one_iff_eq hx).1 e).symm) hp).trans_eq (by field_simp)
+      fun e ↦ ne ((div_eq_one_iff_eq hx).1 e).symm) hp).trans_eq (by field_simp)
   by_contra ne
-  have bad := sum_lt_sum (s := s) (fun x _ => (show p x * (log (q x) - log (p x)) ≤ q x - p x by
+  have bad := sum_lt_sum (s := s) (fun x _ ↦ (show p x * (log (q x) - log (p x)) ≤ q x - p x by
     by_cases e : p x = q x
     · simp [e]
     exact (key x e).le)) ⟨(a,b), by simp [s], key _ ne⟩
-  rw [← slope_coordinate_comparison f (fun x => log (q x) - log (p x)) hs, sum_sub_distrib, sum_sub_distrib, tot,
+  rw [← slope_coordinate_comparison f (fun x ↦ log (q x) - log (p x)) hs, sum_sub_distrib, sum_sub_distrib, tot,
     show ∑ x ∈ s, p x = 1 from sum_fiber_dens_eq_one f hs] at bad
   simp only [entropy_eq_expected_surprisal, sum_neg_distrib, neg_div] at h
   simp only [q, p, f, log_mul (uniform_event_prob_pos_of_mem Y _).ne'
@@ -512,7 +501,7 @@ namespace IndependentDecoupling
 theorem exists_disjoint_copy_renaming (I : Finset RichIndex) : ∃ (I' : Finset RichIndex) (g : finiteRenamingGroup RichIndex), Disjoint I I' ∧
     Renaming g.1 (I ∪ I') ∧ (coordPartition I).move g.1 = coordPartition I' ∧ (complCoordPartition I).move g.1 = complCoordPartition I' := by
   obtain ⟨σ, hσ, -, hd, hfix⟩ := exists_disjoint_label_involution I I
-  obtain ⟨g, hg, -, hm⟩ := exists_renaming_of_coord_perm σ (fun n => congrArg (· + 2) (hσ n)) _ hfix
+  obtain ⟨g, hg, -, hm⟩ := exists_renaming_of_coord_perm σ (fun n ↦ congrArg (· + 2) (hσ n)) _ hfix
   exact ⟨_, ⟨g, _, hg⟩, (hd.mono_right Finset.subset_union_left).symm, hg, hm I⟩
 
 variable {N : Type} [AlphabetFamily N] [DecidableEq N] {I : Finset N}
@@ -533,11 +522,11 @@ theorem centered_shift_eq (x : ValuedFiltration L) (c : ℝ) : (x.translateLevel
 theorem centered_idem (x : ValuedFiltration L) : x.centerBySlopeMoment.centerBySlopeMoment = x.centerBySlopeMoment := centered_shift_eq hm x _
 
 theorem centered_innerProd_eq_sub_means (x y : ValuedFiltration L) : conePairing x.centerBySlopeMoment y.centerBySlopeMoment = conePairing x y - x.slopeMoment * y.slopeMoment := by
-  simp only [centerBySlopeMoment, pairing_translate_left, pairing_translate_right, slope_moment_translate, hm]
+  simp [centerBySlopeMoment, pairing_translate_left, pairing_translate_right, slope_moment_translate, hm]
   ring
 
 theorem centered_norm_sq_eq_sub_mean_sq (x : ValuedFiltration L) : radialNorm x.centerBySlopeMoment ^ 2 = radialNorm x ^ 2 - x.slopeMoment ^ 2 := by
-  rw [← cone_pairing_self, ← cone_pairing_self, centered_innerProd_eq_sub_means hm]; ring
+  simpa [cone_pairing_self, sq] using centered_innerProd_eq_sub_means hm x x
 
 theorem dist_sq_eq_centered_add_mean_diff (x y : ValuedFiltration L) :
     dist x y ^ 2 = dist x.centerBySlopeMoment y.centerBySlopeMoment ^ 2 + (x.slopeMoment - y.slopeMoment) ^ 2 := by
@@ -551,17 +540,12 @@ theorem centered_norm_le_norm (x : ValuedFiltration L) : radialNorm x.centerBySl
   rw [← sq_le_sq₀ (radial_norm_nonneg _) (radial_norm_nonneg _), centered_norm_sq_eq_sub_mean_sq hm]
   simp [sq_nonneg]
 
-theorem dist_const_sq_eq_centered_add (x : ValuedFiltration L) (c : ℝ) :
-    dist x (const c) ^ 2 = radialNorm x.centerBySlopeMoment ^ 2 + (x.slopeMoment - c) ^ 2 := by
-  rw [dist_sq_eq_centered_add_mean_diff hm, slope_moment_const, hm, mul_one,
-    ← translate_zero_eq_const, centered_shift_eq hm]
-  simp [centerBySlopeMoment, slope_moment_zero, translate_levels_zero, radialNorm]
-
 theorem centered_midpoint_variance_le (x y : ValuedFiltration L) :
     radialNorm (mid x y).centerBySlopeMoment ^ 2 ≤ (radialNorm x.centerBySlopeMoment ^ 2 + radialNorm y.centerBySlopeMoment ^ 2) / 2 - dist x.centerBySlopeMoment y.centerBySlopeMoment ^ 2 / 4 := by
   have h := dist_sq_cat0_midpoint_le x y (const ((x.slopeMoment + y.slopeMoment) / 2))
-  rw [dist_comm _ x, dist_comm _ y, dist_comm _ (mid x y), dist_const_sq_eq_centered_add hm, dist_const_sq_eq_centered_add hm,
-    dist_const_sq_eq_centered_add hm, dist_sq_eq_centered_add_mean_diff hm x y] at h
+  simp only [dist_sq_eq_norm_sq_sub_pairing, pairing_const_eq_mul_moment] at h
+  rw [dist_sq_eq_norm_sq_sub_pairing, centered_innerProd_eq_sub_means hm]
+  simp only [centered_norm_sq_eq_sub_mean_sq hm]
   nlinarith [sq_nonneg ((mid x y).slopeMoment - (x.slopeMoment + y.slopeMoment) / 2)]
 end ValuedFiltration
 end Shukta
@@ -668,7 +652,7 @@ private theorem IsGeneratedSubspace.exists_support_of_generated_subspace {ι} [F
   | gen hU =>
     obtain ⟨x, a, ⟨I, hI⟩, e⟩ := hU
     exact (eventually_ge_atTop I).mono fun J hJ ↦ .gen ⟨x, a, ⟨_, hI⟩, hI.isSupported_subset_mono hJ, e⟩
-  | bot => exact .of_forall fun _ => .bot _
+  | bot => exact .of_forall fun _ ↦ .bot _
   | inf _ _ a b | sup _ _ a b =>
     exact (a.and b).mono fun _ h ↦ by constructor; exacts [h.1, h.2]
   | map _ _ a | comap _ _ a => exact a.mono fun _ h ↦ by constructor; exact h
@@ -722,43 +706,36 @@ theorem realization_dist_sq_eq_inf_stat {I : Finset RichIndex} {Y Y'} (h : Y.IsF
   have h1 := (HasSpliceSupportBounds.coordPartition_anti sub).trans h
   have h1' := (HasSpliceSupportBounds.coordPartition_anti sub).trans h'
   have mv (S : ConstraintTerm RichIndex) (p : Equiv.Perm (ConfigSpace RichIndex)) :
-      Setoid.ker (fun ω => Quotient.mk S (p.symm ω)) = S.move p := Setoid.ext fun _ _ => Quotient.eq
-  obtain ⟨k, hk, hf⟩ := exists_renaming_of_fiber_card_eq J (fun ω => (q ω, q' ω))
-    (fun ω => (q ω, q' (g.1.symm ω)))
-    (fun _ _ e => Prod.ext (Quotient.sound (h1 e)) (Quotient.sound (h1' e)))
-    (fun _ _ e => Prod.ext (Quotient.sound (h1 e)) (Quotient.sound ((hg.partitionEntropy_move_eq h1').1 e))) fun ⟨u, v⟩ => by
+      Setoid.ker (fun ω ↦ Quotient.mk S (p.symm ω)) = S.move p := Setoid.ext fun _ _ ↦ Quotient.eq
+  obtain ⟨k, hk, hf⟩ := exists_renaming_of_fiber_card_eq J (fun ω ↦ (q ω, q' ω))
+    (fun ω ↦ (q ω, q' (g.1.symm ω)))
+    (fun _ _ e ↦ Prod.ext (Quotient.sound (h1 e)) (Quotient.sound (h1' e)))
+    (fun _ _ e ↦ Prod.ext (Quotient.sound (h1 e)) (Quotient.sound ((hg.partitionEntropy_move_eq h1').1 e))) fun ⟨u, v⟩ ↦ by
       let E := extendFromDenseImage J
-      have entropy {α : Type} (f : ConfigSpace RichIndex → α) :
-          partitionEntropy J (Setoid.ker f) = SharedLabelAssignment.H fun c => f (E c) :=
-        (partitionEntropy_eq_quotient_entropy _ _).trans (SharedLabelAssignment.entropy_eq_of_same_fibers fun _ _ =>
-          (Quotient.eq (r := Setoid.ker f)).symm)
-      have pair (f : ConfigSpace RichIndex → Quotient Y')
-          (he : partitionEntropy J (Y ⊓ Setoid.ker f) = partitionEntropy I Y + partitionEntropy J (Setoid.ker f)) :=
-        SharedLabelAssignment.dens_pair_eq_mul_of_entropy_add (Y := fun c => q (E c)) (Z := fun c => f (E c)) (by
-          have ep := entropy fun ω => (q ω, f ω)
-          rw [show Setoid.ker (fun ω => (q ω, f ω)) = Y ⊓ Setoid.ker f from Setoid.ext fun _ _ =>
-            Prod.ext_iff.trans (and_congr_left' Quotient.eq)] at ep
-          rw [← ep, ← entropy q, ← entropy f, Setoid.ker_mk_eq, he, partitionEntropy_eq_of_subset sub h]) u v
-      have e1 := pair q' (by
-        rw [Setoid.ker_mk_eq, partitionEntropy_eq_of_subset sub (le_inf h h'), partitionEntropy_eq_of_subset sub h', e])
-      have e2 := pair (fun ω => q' (g.1.symm ω)) (by
-        rw [mv, partitionEntropy_inf_disjoint_eq_add hd h hM, partitionEntropy_eq_of_subset Finset.subset_union_right hM])
-      apply_fun (fun n : ℕ => (n : ℝ) / Fintype.card (RenamingPerm.FinsetConfig J)) using by
-        intro a b e
-        field_simp at e
-        exact_mod_cast e
-      refine e1.trans (Eq.trans ?_ e2.symm)
+      have pair (p : Equiv.Perm (ConfigSpace RichIndex))
+          (he : partitionEntropy J (Y ⊓ Y'.move p) = partitionEntropy I Y + partitionEntropy J (Y'.move p)) :=
+        SharedLabelAssignment.dens_pair_eq_mul_of_entropy_add (Y := fun c ↦ q (E c)) (Z := fun c ↦ q' (p.symm (E c))) (by
+          rw [← partitionEntropy_eq_of_subset sub h] at he
+          simp only [partitionEntropy_eq_quotient_entropy] at he
+          refine (SharedLabelAssignment.entropy_eq_of_same_fibers ?_).trans (he.trans (congrArg (_ + ·)
+            (SharedLabelAssignment.entropy_eq_of_same_fibers ?_))) <;>
+            intro a b <;> simp only [q, q', Quotient.eq, Prod.mk.injEq] <;> rfl) u v
+      have e1 := pair 1 (by rw [ConstraintTerm.move_one_eq_self, partitionEntropy_eq_of_subset sub (le_inf h h'), partitionEntropy_eq_of_subset sub h', e])
+      have e2 := pair g.1 (by rw [partitionEntropy_inf_disjoint_eq_add hd h hM, partitionEntropy_eq_of_subset Finset.subset_union_right hM])
+      refine Nat.cast_injective (R := ℝ) ((div_left_inj' (by positivity : (Fintype.card (RenamingPerm.FinsetConfig J) : ℝ) ≠ 0)).1
+        (e1.trans (Eq.trans ?_ e2.symm)))
       congr 1
       symm
       unfold SharedLabelAssignment.uniformEventProb
       congr 2
-      exact Finset.card_equiv (RenamingPerm.renamingLocalPerm hg.renaming_inv) fun a => by
-        simp [E, J, q', Quotient.sound (h1' (RenamingPerm.coordPartition_localPerm_eq hg.renaming_inv a))]
+      exact Finset.card_equiv (RenamingPerm.renamingLocalPerm hg.renaming_inv) fun a ↦ by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact (congrArg (· = v) (Quotient.sound (h1' (RenamingPerm.coordPartition_localPerm_eq hg.renaming_inv a)))).to_iff.symm
   have eq a := Prod.ext_iff.1 (hf (k.symm a))
   simp only [Equiv.apply_symm_apply] at eq
   let p : finiteRenamingGroup RichIndex := ⟨k, _, hk⟩
-  have fix : Y.move p.1 = Y := by rw [← mv, ← funext fun a => (eq a).1, Setoid.ker_mk_eq]
-  have moved : Y'.move p.1 = Y'.move g.1 := by rw [← mv, ← mv, ← funext fun a => (eq a).2]
+  have fix : Y.move p.1 = Y := by rw [← mv, ← funext fun a ↦ (eq a).1, Setoid.ker_mk_eq]
+  have moved : Y'.move p.1 = Y'.move g.1 := by rw [← mv, ← mv, ← funext fun a ↦ (eq a).2]
   rw [← A.filtration_action_preserves_inner p, A.act_on_realized_test_function p ⟨I, isSupported_stepFiltration h⟩,
     A.act_on_realized_test_function p ⟨I, isSupported_stepFiltration h'⟩, stepFiltration_move_eq, stepFiltration_move_eq, fix, moved,
     A.realizations_orthogonal_of_disjoint (isSupported_stepFiltration h) (isSupported_stepFiltration hM) hd, e]
@@ -866,26 +843,13 @@ namespace Shukta.ClosedSystemBasic
 open ClosedSubspaceSystem
 variable {T : ClosedSubspaceSystem} {ι κ : Type} [Fintype ι] [Fintype κ] {S S' : T.Sub ι}
 
-theorem shift_mem_lattice t (hS : S ∈ T.L ι) : T.approx_tensor_pow t S ∈ T.L ι := by
-  rw [T.shift_eq_lattice_shift_neg t ⟨_, hS⟩]; exact Subtype.property _
 theorem shift_add_lattice s t (hS : S ∈ T.L ι) : T.approx_tensor_pow (s + t) S = T.approx_tensor_pow s (T.approx_tensor_pow t S) := by
   simpa only [Subtype.ext_iff, ← neg_add, ← T.shift_eq_lattice_shift_neg] using T.shift_add (-s) (-t) ι ⟨_, hS⟩
-theorem rel_shift_lattice_eq t (hS : S ∈ T.L ι) (hS' : S' ∈ T.L ι) :
-    T.rel (T.approx_tensor_pow t S) (T.approx_tensor_pow t S') = T.rel S S' := by
-  simpa only [← T.shift_eq_lattice_shift_neg] using T.rel_shift_invariant (-t) ι ⟨_, hS⟩ ⟨_, hS'⟩
-theorem shift_map_sup_lattice t g (hS : S ∈ T.L ι) {B : T.Sub κ} (hB : B ∈ T.L κ) :
-    T.approx_tensor_pow t (S.map g ⊔ B) = (T.approx_tensor_pow t S).map g ⊔ T.approx_tensor_pow t B := by
-  simpa only [← T.shift_eq_lattice_shift_neg] using T.shift_map_sup_eq (-t) g ⟨_, hS⟩ ⟨_, hB⟩
-
-theorem shift_shift_base_pow t φ : T.approx_tensor_pow t (T.approx_tensor_pow (φ - t) (T.o.pow ι)) = T.approx_tensor_pow φ (T.o.pow ι) := by
-  rw [← shift_add_lattice _ _ (T.base_pow_mem_lattice ι), add_sub_cancel]
 theorem map_shift_base_pow_le φ (g : Matrix κ ι ℤ) :
     (T.approx_tensor_pow φ (T.o.pow ι)).map g ≤ T.approx_tensor_pow φ (T.o.pow κ) := by
-  simpa [sup_eq_right.2 (SubspaceSystem.Sub.matrix_map_pow_le g T.o)] using
-    (shift_map_sup_lattice φ g (T.base_pow_mem_lattice ι) (T.base_pow_mem_lattice κ)).ge
+  simpa [← T.shift_eq_lattice_shift_neg, sup_eq_right.2 (SubspaceSystem.Sub.matrix_map_pow_le g T.o)] using
+    (T.shift_map_sup_eq (-φ) g ⟨_, T.base_pow_mem_lattice ι⟩ ⟨_, T.base_pow_mem_lattice κ⟩).ge
 
-theorem truncateAtLevel_mem_lattice_of_closed φ (hS : S ∈ T.C ι) : T.truncateAtLevel φ S ∈ T.L ι :=
-  T.truncateAtLevel_mem_lattice φ S hS
 theorem truncateAtLevel_anti_level {φ φ'} (h : φ ≤ φ') (S : T.Sub ι) : T.truncateAtLevel φ' S ≤ T.truncateAtLevel φ S := by
   apply sup_le_sup_left
   rw [← sub_add_cancel φ' φ, shift_add_lattice _ _ (T.base_pow_mem_lattice ι)]
@@ -893,8 +857,6 @@ theorem truncateAtLevel_anti_level {φ φ'} (h : φ ≤ φ') (S : T.Sub ι) : T.
     (T.shift_mem_closed _ _ (T.lattice_le_closed ι (T.base_pow_mem_lattice ι)))
 theorem truncateAtLevel_idem_of_le {φ φ'} (h : φ ≤ φ') (S : T.Sub ι) : T.truncateAtLevel φ (T.truncateAtLevel φ' S) = T.truncateAtLevel φ S :=
   le_antisymm (sup_le (truncateAtLevel_anti_level h S) le_sup_right) (sup_le_sup_right le_sup_left _)
-theorem truncateAtLevel_shift_eq t φ (hS : S ∈ T.C ι) : T.truncateAtLevel φ (T.approx_tensor_pow t S) = T.approx_tensor_pow t (T.truncateAtLevel (φ - t) S) :=
-  T.shift_sup_base_eq t φ S hS
 theorem truncateAtLevel_map_eq φ g (S : T.Sub ι) :
     T.truncateAtLevel φ (S.map g) = (T.truncateAtLevel φ S).map g ⊔ T.approx_tensor_pow φ (T.o.pow κ) := by
   simp [truncateAtLevel, SubspaceSystem.Sub.subspace_map_sup, sup_assoc, sup_eq_right.2 (map_shift_base_pow_le φ g)]
@@ -908,15 +870,11 @@ theorem rel_truncateAtLevel_mono (S S' : T.Sub ι) :
   dsimp
   rw [← truncateAtLevel_idem_of_le h S, ← truncateAtLevel_idem_of_le h S']
   exact T.rel_sup_sup_le _ _ _
-/-- A closed subspace bounded by all integer-level truncations of another closed subspace is bounded by it. -/
-theorem le_of_forall_le_nat_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) (h : ∀ n : ℕ, S ≤ T.truncateAtLevel n S') : S ≤ S' :=
-  T.strict <| (rel_eq_iSup_nat_truncate hS hS').trans <|
-    ENNReal.iSup_eq_zero.2 fun n ↦ T.rel_eq_zero_of_le (sup_le (h n) le_sup_right)
 /-- Two closed subspaces with identical truncations at every real level are equal. -/
 theorem eq_of_forall_truncateAtLevel_eq (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) (h : ∀ φ : ℝ, T.truncateAtLevel φ S = T.truncateAtLevel φ S') :
     S = S' :=
-  le_antisymm (le_of_forall_le_nat_truncate hS hS' fun n ↦ h n ▸ le_sup_left)
-    (le_of_forall_le_nat_truncate hS' hS fun n ↦ h n ▸ le_sup_left)
+  le_antisymm (T.strict $ by simp [rel_eq_iSup_nat_truncate hS hS', h, T.rel_eq_zero_of_le le_rfl])
+    (T.strict $ by simp [rel_eq_iSup_nat_truncate hS' hS, h, T.rel_eq_zero_of_le le_rfl])
 end Shukta.ClosedSystemBasic
 end
 end
@@ -943,56 +901,67 @@ namespace ClosedSubspaceSystem
 variable {T : ClosedSubspaceSystem} {ι κ : Type} [Fintype ι] [Fintype κ] {S S' U : T.Sub ι}
 open ClosedSystemBasic
 theorem base_pow_mem_closed : T.o.pow ι ∈ T.C ι := T.lattice_le_closed ι (T.base_pow_mem_lattice ι)
+theorem shift_mem_lattice t (hS : S ∈ T.L ι) : T.approx_tensor_pow t S ∈ T.L ι := by
+  rw [T.shift_eq_lattice_shift_neg t ⟨_, hS⟩]; exact Subtype.property _
 theorem le_of_forall_le_nat_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) (h : ∀ φ : ℕ, S ≤ T.truncateAtLevel φ S') : S ≤ S' :=
-  ClosedSystemBasic.le_of_forall_le_nat_truncate hS hS' h
+  T.strict $ (rel_eq_iSup_nat_truncate hS hS').trans $
+    ENNReal.iSup_eq_zero.2 fun n ↦ T.rel_eq_zero_of_le (sup_le (h n) le_sup_right)
 theorem shift_zero_closed (hS : S ∈ T.C ι) : T.approx_tensor_pow 0 S = S :=
   eq_of_forall_truncateAtLevel_eq (T.shift_mem_closed 0 S hS) hS fun φ ↦ by
-    rw [truncateAtLevel_shift_eq 0 φ hS, sub_zero]
-    let A : T.L ι := ⟨_, truncateAtLevel_mem_lattice_of_closed φ hS⟩
+    unfold truncateAtLevel
+    rw [T.shift_sup_base_eq 0 φ _ hS, sub_zero]
+    let A : T.L ι := ⟨_, T.truncateAtLevel_mem_lattice φ _ hS⟩
     have e : T.shift 0 ι A = A := (T.shift 0 ι).injective (by rw [← T.shift_add, add_zero])
     rw [T.shift_eq_lattice_shift_neg 0 A, neg_zero, e]
 theorem shift_add_closed s t (hS : S ∈ T.C ι) : T.approx_tensor_pow (s + t) S = T.approx_tensor_pow s (T.approx_tensor_pow t S) :=
   eq_of_forall_truncateAtLevel_eq (T.shift_mem_closed _ S hS) (T.shift_mem_closed s _ (T.shift_mem_closed t S hS)) fun φ ↦ by
-    rw [truncateAtLevel_shift_eq (s + t) φ hS, truncateAtLevel_shift_eq s φ (T.shift_mem_closed t S hS), truncateAtLevel_shift_eq t _ hS,
-      shift_add_lattice s t (truncateAtLevel_mem_lattice_of_closed _ hS), sub_sub]
+    unfold truncateAtLevel
+    rw [T.shift_sup_base_eq (s + t) φ _ hS, T.shift_sup_base_eq s φ _ (T.shift_mem_closed t S hS), T.shift_sup_base_eq t _ _ hS,
+      shift_add_lattice s t (T.truncateAtLevel_mem_lattice _ _ hS), sub_sub]
 private theorem shift_neg_shift_closed t (hS : S ∈ T.C ι) : T.approx_tensor_pow (-t) (T.approx_tensor_pow t S) = S := by
   rw [← shift_add_closed _ _ hS, neg_add_cancel, shift_zero_closed hS]
-private theorem shift_mono_closed t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) (h : S ≤ S') : T.approx_tensor_pow t S ≤ T.approx_tensor_pow t S' :=
-  le_of_forall_le_nat_truncate (T.shift_mem_closed t S hS) (T.shift_mem_closed t S' hS') fun n ↦ by
-    rw [truncateAtLevel_shift_eq t _ hS']
-    exact (le_sup_left.trans (truncateAtLevel_shift_eq t _ hS).le).trans <|
-      T.strict ((rel_shift_lattice_eq t (truncateAtLevel_mem_lattice_of_closed _ hS)
-        (truncateAtLevel_mem_lattice_of_closed _ hS')).trans (T.rel_eq_zero_of_le (sup_le_sup_right h _)))
+private theorem rel_eq_iSup_real_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) :
+    T.rel S S' = ⨆ φ : ℝ, T.rel (T.truncateAtLevel φ S) (T.truncateAtLevel φ S') := by
+  rw [rel_eq_iSup_nat_truncate hS hS']
+  exact (rel_truncateAtLevel_mono S S').iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
+theorem rel_shift_closed_eq t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.rel (T.approx_tensor_pow t S) (T.approx_tensor_pow t S') = T.rel S S' := by
+  rw [rel_eq_iSup_real_truncate (T.shift_mem_closed t S hS) (T.shift_mem_closed t S' hS'), rel_eq_iSup_real_truncate hS hS']
+  simp_rw [truncateAtLevel, T.shift_sup_base_eq t _ _ hS, T.shift_sup_base_eq t _ _ hS']
+  refine Eq.trans ?_ ((Equiv.subRight t).iSup_comp (g := fun φ ↦ T.rel (T.truncateAtLevel φ S) (T.truncateAtLevel φ S')))
+  exact iSup_congr fun φ ↦ by
+    simpa only [← T.shift_eq_lattice_shift_neg] using!
+      T.rel_shift_invariant (-t) ι ⟨_, T.truncateAtLevel_mem_lattice (φ-t) _ hS⟩ ⟨_, T.truncateAtLevel_mem_lattice (φ-t) _ hS'⟩
 theorem shift_le_shift_iff_closed t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.approx_tensor_pow t S ≤ T.approx_tensor_pow t S' ↔ S ≤ S' := by
-  refine ⟨fun h ↦ ?_, shift_mono_closed t hS hS'⟩
-  have := shift_mono_closed (-t) (T.shift_mem_closed t S hS) (T.shift_mem_closed t S' hS') h
-  rwa [shift_neg_shift_closed t hS, shift_neg_shift_closed t hS'] at this
+  exact ⟨fun h ↦ T.strict ((rel_shift_closed_eq t hS hS').symm.trans (T.rel_eq_zero_of_le h)),
+    fun h ↦ T.strict ((rel_shift_closed_eq t hS hS').trans (T.rel_eq_zero_of_le h))⟩
 theorem shift_anti_closed {s t} (h : s ≤ t) (hS : S ∈ T.C ι) : T.approx_tensor_pow t S ≤ T.approx_tensor_pow s S := by
-  rw [show t = s + (t - s) by ring, shift_add_closed s _ hS]
-  exact shift_mono_closed s (T.shift_mem_closed _ S hS) hS (T.shift_le_self_of_nonneg _ (sub_nonneg.2 h) S hS)
-private theorem shift_le_iff_le_neg_shift t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.approx_tensor_pow t S ≤ S' ↔ S ≤ T.approx_tensor_pow (-t) S' := by
-  rw [← shift_le_shift_iff_closed (-t) (T.shift_mem_closed t S hS) hS', shift_neg_shift_closed t hS]
+  rw [← sub_add_cancel t s, shift_add_closed _ _ hS]
+  exact T.shift_le_self_of_nonneg _ (sub_nonneg.2 h) _ (T.shift_mem_closed _ _ hS)
+private def closedShiftOrderIso (T : ClosedSubspaceSystem) (ι : Type) [Fintype ι] (t : ℝ) : T.C ι ≃o T.C ι where
+  toFun S := ⟨_, T.shift_mem_closed t _ S.2⟩
+  invFun S := ⟨_, T.shift_mem_closed (-t) _ S.2⟩
+  left_inv S := Subtype.ext (shift_neg_shift_closed t S.2)
+  right_inv S := Subtype.ext (by simpa using shift_neg_shift_closed (-t) S.2)
+  map_rel_iff' := fun {X Y} ↦ shift_le_shift_iff_closed t X.2 Y.2
 private theorem le_shift_iff_neg_shift_le t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : S ≤ T.approx_tensor_pow t S' ↔ T.approx_tensor_pow (-t) S ≤ S' := by
   rw [← shift_le_shift_iff_closed (-t) hS (T.shift_mem_closed t S' hS'), shift_neg_shift_closed t hS']
 theorem shift_bot_eq_bot (t : ℝ) : T.approx_tensor_pow t (⊥ : T.Sub ι) = ⊥ :=
-  le_bot_iff.1 ((shift_le_iff_le_neg_shift t (T.bot_mem' ι) (T.bot_mem' ι)).2 bot_le)
-theorem shift_sup_closed t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.approx_tensor_pow t (S ⊔ S') = T.approx_tensor_pow t S ⊔ T.approx_tensor_pow t S' := by
-  have h := (T.C ι).sup_mem hS hS'
-  have h' := (T.C ι).sup_mem (T.shift_mem_closed t S hS) (T.shift_mem_closed t S' hS')
-  exact le_antisymm
-    ((shift_le_iff_le_neg_shift t h h').2 (sup_le ((shift_le_iff_le_neg_shift t hS h').1 le_sup_left) ((shift_le_iff_le_neg_shift t hS' h').1 le_sup_right)))
-    (sup_le (shift_mono_closed t hS h le_sup_left) (shift_mono_closed t hS' h le_sup_right))
-theorem shift_inf_closed t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.approx_tensor_pow t (S ⊓ S') = T.approx_tensor_pow t S ⊓ T.approx_tensor_pow t S' := by
-  have h := (T.C ι).inf_mem hS hS'
-  have h' := (T.C ι).inf_mem (T.shift_mem_closed t S hS) (T.shift_mem_closed t S' hS')
-  exact le_antisymm (le_inf (shift_mono_closed t h hS inf_le_left) (shift_mono_closed t h hS' inf_le_right))
-    ((le_shift_iff_neg_shift_le t h' h).2 (le_inf ((le_shift_iff_neg_shift_le t h' hS).1 inf_le_left) ((le_shift_iff_neg_shift_le t h' hS').1 inf_le_right)))
+  le_bot_iff.1 $ by
+    rw [← shift_le_shift_iff_closed (-t) (T.shift_mem_closed t _ (T.bot_mem' ι)) (T.bot_mem' ι), shift_neg_shift_closed t (T.bot_mem' ι)]
+    exact bot_le
+theorem shift_sup_closed t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.approx_tensor_pow t (S ⊔ S') = T.approx_tensor_pow t S ⊔ T.approx_tensor_pow t S' :=
+  congrArg Subtype.val ((closedShiftOrderIso T ι t).map_sup ⟨_, hS⟩ ⟨_, hS'⟩)
+theorem shift_inf_closed t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.approx_tensor_pow t (S ⊓ S') = T.approx_tensor_pow t S ⊓ T.approx_tensor_pow t S' :=
+  congrArg Subtype.val ((closedShiftOrderIso T ι t).map_inf ⟨_, hS⟩ ⟨_, hS'⟩)
 theorem shift_map_closed t (g : Matrix κ ι ℤ) (hS : S ∈ T.C ι) : T.approx_tensor_pow t (S.map g) = (T.approx_tensor_pow t S).map g := by
   have hg := T.map_mem_closed g S hS
   refine eq_of_forall_truncateAtLevel_eq (T.shift_mem_closed t _ hg) (T.map_mem_closed g _ (T.shift_mem_closed t S hS)) fun φ ↦ ?_
-  rw [truncateAtLevel_shift_eq t φ hg, truncateAtLevel_map_eq (φ - t) g S,
-    shift_map_sup_lattice t g (truncateAtLevel_mem_lattice_of_closed _ hS) (shift_mem_lattice _ (T.base_pow_mem_lattice κ)), shift_shift_base_pow,
-    ← truncateAtLevel_shift_eq t φ hS, truncateAtLevel_map_eq φ g (T.approx_tensor_pow t S)]
+  rw [truncateAtLevel_map_eq φ g (T.approx_tensor_pow t S)]
+  have eq := truncateAtLevel_map_eq (φ - t) g S
+  unfold truncateAtLevel at eq ⊢
+  rw [T.shift_sup_base_eq t φ _ hg, T.shift_sup_base_eq t φ _ hS, eq]
+  simpa only [← T.shift_eq_lattice_shift_neg, ← shift_add_lattice _ _ (T.base_pow_mem_lattice κ), add_sub_cancel] using
+    T.shift_map_sup_eq (-t) g ⟨_, T.truncateAtLevel_mem_lattice (φ-t) _ hS⟩ ⟨_, shift_mem_lattice (φ-t) (T.base_pow_mem_lattice κ)⟩
 private theorem le_comap_shift_iff_closed (t : ℝ) g {X : T.Sub ι} (hX : X ∈ T.C ι) {A : T.Sub κ}
     (hA : A ∈ T.C κ) : X ≤ (T.approx_tensor_pow t A).pullbackTensorValuation g ↔ T.approx_tensor_pow (-t) X ≤ A.pullbackTensorValuation g := by
   rw [← SubspaceSystem.Sub.subspace_map_le_iff_le_pullback, ← SubspaceSystem.Sub.subspace_map_le_iff_le_pullback, ← shift_map_closed _ g hX, le_shift_iff_neg_shift_le t (T.map_mem_closed g X hX) hA]
@@ -1002,19 +971,18 @@ theorem shift_inf_comap_closed t g (hS : S ∈ T.C ι) {B : T.Sub κ} (hB : B �
   have hR := T.inf_comap_mem_closed g _ (T.shift_mem_closed t S hS) _ (T.shift_mem_closed t B hB)
   refine le_antisymm ?_ ?_
   · rw [le_inf_iff, le_comap_shift_iff_closed t g (T.shift_mem_closed t _ hL) hB, shift_neg_shift_closed t hL]
-    exact ⟨shift_mono_closed t hL hS inf_le_left, inf_le_right⟩
+    exact ⟨(shift_le_shift_iff_closed t hL hS).2 inf_le_left, inf_le_right⟩
   · rw [le_shift_iff_neg_shift_le t hR hL, le_inf_iff, ← le_comap_shift_iff_closed t g hR hB]
     exact ⟨(le_shift_iff_neg_shift_le t hR hS).1 inf_le_left, inf_le_right⟩
 theorem shift_directSum_closed t (hS : S ∈ T.C ι) {B : T.Sub κ} (hB : B ∈ T.C κ) :
     T.approx_tensor_pow t (S.degree_direct_sum_of_generated B) = (T.approx_tensor_pow t S).degree_direct_sum_of_generated (T.approx_tensor_pow t B) := by
-  have hL := T.directSum_mem_closed S hS B hB
-  have hR := T.directSum_mem_closed _ (T.shift_mem_closed t S hS) _ (T.shift_mem_closed t B hB)
-  have key : ∀ {X}, X ∈ T.C (ι ⊕ κ) → ∀ {A : T.Sub ι} {B' : T.Sub κ}, A ∈ T.C ι → B' ∈ T.C κ →
-      (X ≤ (T.approx_tensor_pow t A).degree_direct_sum_of_generated (T.approx_tensor_pow t B') ↔ T.approx_tensor_pow (-t) X ≤ A.degree_direct_sum_of_generated B') := by
-    intro X hX A B' hA hB'
-    rw [SubspaceSystem.Sub.subspace_direct_sum_eq_inf_pullbacks, SubspaceSystem.Sub.subspace_direct_sum_eq_inf_pullbacks, le_inf_iff, le_inf_iff, le_comap_shift_iff_closed t _ hX hA, le_comap_shift_iff_closed t _ hX hB']
-  refine le_antisymm ((key (T.shift_mem_closed t _ hL) hS hB).2 (shift_neg_shift_closed t hL).le) ?_
-  exact (le_shift_iff_neg_shift_le t hR hL).2 ((key hR hS hB).1 le_rfl)
+  classical
+  have e (X : T.Sub ι) (Y : T.Sub κ) :
+      X.degree_direct_sum_of_generated Y = X.map (Matrix.fromRows 1 0) ⊔ Y.map (Matrix.fromRows 0 1) := by
+    rw [← SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, Matrix.fromCols_fromRows_eq_fromBlocks,
+      Matrix.fromBlocks_one, SubspaceSystem.Sub.subspace_map_one]
+  rw [e, e, shift_sup_closed t (T.map_mem_closed _ _ hS) (T.map_mem_closed _ _ hB),
+    shift_map_closed t _ hS, shift_map_closed t _ hB]
 theorem subspace_pow_unit_eq (n : T.Sub Unit) : n.pow Unit = n := SubspaceSystem.Sub.subspace_pow_unit_eq n
 private theorem finset_sup_mem_closed {J : Type} (s : Finset J) {A : J → T.Sub ι} (h : ∀ j, A j ∈ T.C ι) :
     s.sup A ∈ T.C ι :=
@@ -1033,33 +1001,24 @@ theorem shift_matrixSup_closed t (v : Matrix ι κ ℤ) {V : κ → T.Sub Unit} 
   | empty => exact shift_bot_eq_bot t
   | insert j s _ ih => rw [Finset.sup_insert, Finset.sup_insert, shift_sup_closed t (h' j) (finset_sup_mem_closed s h'), ih]
                        exact congrArg (· ⊔ _) (shift_map_closed t _ (h j))
-private theorem pow_eq_matrixSup_one [DecidableEq ι] (n : T.Sub Unit) :
-    n.pow ι = SubspaceSystem.Sub.matrixSupSubspace (1 : Matrix ι ι ℤ) fun _ ↦ n := by
-  refine le_antisymm ?_ (Finset.sup_le fun j _ ↦ ?_)
-  · rw [SubspaceSystem.Sub.subspace_pow_eq_inf_pullbacks]
-    refine SubspaceSystem.Sub.inf_comap_le_of_sum_matrix_products (fun j ↦ reindexMatrix ℤ fun _ : Unit ↦ j)
-      (fun j ↦ Matrix.of fun i _ ↦ (1 : Matrix ι ι ℤ) i j) ?_ fun j ↦
-        Finset.le_sup (f := fun j ↦ SubspaceSystem.Sub.localFiltrationBoxDefect (fun i ↦ (1 : Matrix ι ι ℤ) i j) n) (Finset.mem_univ j)
-    ext a b
-    simp [Matrix.sum_apply, Matrix.mul_apply, reindexMatrix, Matrix.one_apply]
-  · have := SubspaceSystem.Sub.matrix_map_pow_le (Matrix.of fun i (_ : Unit) ↦ (1 : Matrix ι ι ℤ) i j) n
-    rwa [SubspaceSystem.Sub.subspace_pow_unit_eq] at this
+private theorem pow_eq_matrixSup_one {R : Type} [CommRing R] {M : SubspaceSystem.{u} R} [DecidableEq ι] (U : M.Sub Unit) :
+    U.pow ι = SubspaceSystem.Sub.matrixSupSubspace (1 : Matrix ι ι R) fun _ ↦ U := by
+  symm
+  refine le_antisymm (Finset.sup_le fun i _ ↦ ?_) fun x hx ↦ ?_
+  · have h := SubspaceSystem.Sub.matrix_map_pow_le (Matrix.of fun j (_ : Unit) ↦ (1 : Matrix ι ι R) j i) U
+    rwa [SubspaceSystem.Sub.subspace_pow_unit_eq] at h
+  · have e : x = ∑ i, fun j ↦ (1 : Matrix ι ι R) j i • x i := by
+      funext j
+      simp [Finset.sum_apply, Matrix.one_apply]
+    exact e ▸ Submodule.sum_mem _ fun i _ ↦
+      Finset.le_sup (f := fun i ↦ SubspaceSystem.Sub.localFiltrationBoxDefect (fun j ↦ (1 : Matrix ι ι R) j i) U) (Finset.mem_univ i)
+        (SubspaceSystem.Sub.mem_subspace_vector_image.2 ⟨x i, SubspaceSystem.Sub.mem_subspace_coordinate_power.1 hx i, rfl⟩)
 theorem coordinate_power_mem_system {n : T.Sub Unit} (h : n ∈ T.C Unit) : n.pow ι ∈ T.C ι := by
   classical exact pow_eq_matrixSup_one (ι := ι) n ▸ matrixSup_mem_closed 1 fun _ ↦ h
 theorem pow_mem_lattice_of_mem {n : T.Sub Unit} (h : n ∈ T.L Unit) : n.pow ι ∈ T.L ι := T.toShiftedLatticeSystem.coordinate_power_mem_system h
 theorem shift_pow_closed (t : ℝ) {n : T.Sub Unit} (h : n ∈ T.C Unit) : T.approx_tensor_pow t (n.pow ι) = (T.approx_tensor_pow t n).pow ι := by
   classical
   rw [pow_eq_matrixSup_one, shift_matrixSup_closed t 1 fun _ ↦ h, pow_eq_matrixSup_one]
-theorem shift_mem_lattice t (hS : S ∈ T.L ι) : T.approx_tensor_pow t S ∈ T.L ι := ClosedSystemBasic.shift_mem_lattice t hS
-private theorem rel_eq_iSup_real_truncate (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) :
-    T.rel S S' = ⨆ φ : ℝ, T.rel (T.truncateAtLevel φ S) (T.truncateAtLevel φ S') := by
-  rw [rel_eq_iSup_nat_truncate hS hS']
-  exact (rel_truncateAtLevel_mono S S').iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
-theorem rel_shift_closed_eq t (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) : T.rel (T.approx_tensor_pow t S) (T.approx_tensor_pow t S') = T.rel S S' := by
-  rw [rel_eq_iSup_real_truncate (T.shift_mem_closed t S hS) (T.shift_mem_closed t S' hS'), rel_eq_iSup_real_truncate hS hS']
-  simp_rw [truncateAtLevel_shift_eq t _ hS, truncateAtLevel_shift_eq t _ hS',
-    rel_shift_lattice_eq t (truncateAtLevel_mem_lattice_of_closed _ hS) (truncateAtLevel_mem_lattice_of_closed _ hS')]
-  exact (Equiv.subRight t).iSup_comp (g := fun φ ↦ T.rel (T.truncateAtLevel φ S) (T.truncateAtLevel φ S'))
 theorem defect_shift_closed_eq t (hS : S ∈ T.L ι) :
     T.toShiftedLatticeSystem.integerMatrixDegreeDefect (T.approx_tensor_pow t S) = T.toShiftedLatticeSystem.integerMatrixDegreeDefect S - t * Fintype.card ι := by
   rw [T.shift_eq_lattice_shift_neg t ⟨_, hS⟩, ShiftedLatticeSystem.valuation_shift_eq_add_mul_rank]
@@ -1069,11 +1028,11 @@ theorem mem_lattice_iff_rel_base_ne_top (hS : S ∈ T.C ι) : S ∈ T.L ι ↔ T
   obtain ⟨B, h0, hlim⟩ := T.complete.down (fun n : ℕ ↦ T.truncateAtLevel n S) (fun m n h ↦ truncateAtLevel_anti_level (Nat.cast_le.2 h) S)
     (ne_top_of_le_ne_top h (iSup_le fun n ↦ (T.rel_le_rel_of_right_ge _ le_sup_left).trans <| (T.rel_sup_left_eq _ S).le.trans <|
         T.rel_le_rel_of_left_le (T.shift_le_self_of_nonneg _ (Nat.cast_nonneg 0) _ base_pow_mem_closed) S))
-  have hB := T.closed _ B (fun n ↦ truncateAtLevel_mem_lattice_of_closed n hS) (by simpa only [h0, add_zero] using hlim)
+  have hB := T.closed (fun n ↦ T.truncateAtLevel n S) B (fun n ↦ T.truncateAtLevel_mem_lattice n _ hS) (by simpa only [h0, add_zero] using hlim)
   exact le_antisymm (le_of_forall_le_nat_truncate (T.lattice_le_closed ι hB) hS fun n ↦ T.strict (h0 n))
     (le_of_rel_tendsto_zero_sandwich hlim fun _ ↦ le_sup_left) ▸ hB
 theorem rel_closed_base_pow_ne_top (hS : S ∈ T.C ι) : T.rel S (T.o.pow ι) ≠ ∞ :=
-  ne_top_of_le_ne_top (T.fin _ (truncateAtLevel_mem_lattice_of_closed 0 hS)).1 (T.rel_le_rel_of_left_le le_sup_left _)
+  ne_top_of_le_ne_top (T.fin _ (T.truncateAtLevel_mem_lattice 0 _ hS)).1 (T.rel_le_rel_of_left_le le_sup_left _)
 theorem signedRelRank_eq_defect_sub (hS : S ∈ T.L ι) (hS' : S' ∈ T.L ι) :
     T.signedRelRank S S' = T.toShiftedLatticeSystem.integerMatrixDegreeDefect S - T.toShiftedLatticeSystem.integerMatrixDegreeDefect S' :=
   (ShiftedLatticeSystem.defect_sub_eq_rel_sub_rel ⟨S, hS⟩ ⟨S', hS'⟩).symm
@@ -1081,11 +1040,11 @@ open ENNReal in
 theorem tendsto_defect_truncateAtLevel (hS : S ∈ T.L ι) :
     Tendsto (fun φ : ℝ ↦ T.toShiftedLatticeSystem.integerMatrixDegreeDefect (T.truncateAtLevel φ S)) atTop (𝓝 (T.toShiftedLatticeSystem.integerMatrixDegreeDefect S)) := by
   have e : ∀ φ : ℝ, T.integerMatrixDegreeDefect (T.truncateAtLevel φ S) = T.integerMatrixDegreeDefect S + (T.rel (T.truncateAtLevel φ S) S).toReal := fun φ ↦ by
-    have := signedRelRank_eq_defect_sub (truncateAtLevel_mem_lattice_of_closed φ (T.lattice_le_closed ι hS)) hS
+    have := signedRelRank_eq_defect_sub (S := T.truncateAtLevel φ S) (T.truncateAtLevel_mem_lattice φ _ (T.lattice_le_closed ι hS)) hS
     rw [signedRelRank, T.rel_eq_zero_of_le (show S ≤ T.truncateAtLevel φ S from le_sup_left), toReal_zero, sub_zero] at this
     linarith
   have lim : Tendsto (fun φ : ℝ ↦ T.rel (T.truncateAtLevel φ S) S) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (T.tails S hS) (fun _ ↦ zero_le) fun φ ↦ (T.rel_sup_left_eq _ S).le.trans le_add_self
+    tendsto_nhds_bot_mono (T.tails S hS) (.of_forall fun φ ↦ (T.rel_sup_left_eq _ S).le.trans le_add_self)
   simpa [e] using ((tendsto_toReal zero_ne_top).comp lim).const_add (T.integerMatrixDegreeDefect S)
 theorem tendsto_rel_truncateAtLevel (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι) :
     Tendsto (fun φ : ℝ ↦ T.rel (T.truncateAtLevel φ S) (T.truncateAtLevel φ S')) atTop (𝓝 (T.rel S S')) := by
@@ -1117,10 +1076,10 @@ theorem closedInf_spec_antitone_curve {A : ℝ → T.Sub ι} (hA : ∀ t, A t �
     T.IsClosedInf (Set.range A) (T.closedInf (Set.range A)) ∧
       ∀ φ, Tendsto (fun t ↦ T.rel (A t) (T.truncateAtLevel φ (T.closedInf (Set.range A)))) atTop (𝓝 0) := by
   have lim (n : ℕ) := T.complete.down (fun k : ℕ ↦ T.truncateAtLevel n (A k)) (fun k l h ↦ sup_le_sup_right (anti (Nat.cast_le.2 h)) _)
-    (ne_top_of_le_ne_top (T.relative_rank_ne_top ⟨_, truncateAtLevel_mem_lattice_of_closed n (hA _)⟩ ⟨_, shift_mem_lattice n (T.base_pow_mem_lattice ι)⟩) (iSup_le fun k ↦ T.rel_le_rel_of_right_ge _ le_sup_right))
+    (ne_top_of_le_ne_top (T.relative_rank_ne_top ⟨_, T.truncateAtLevel_mem_lattice n _ (hA _)⟩ ⟨_, shift_mem_lattice n (T.base_pow_mem_lattice ι)⟩) (iSup_le fun k ↦ T.rel_le_rel_of_right_ge _ le_sup_right))
   choose L h0 hlim using lim
   have hle (n k : ℕ) := T.strict (h0 n k)
-  obtain ⟨S, hS, hw⟩ := T.limit L (fun n ↦ T.closed _ _ (fun k ↦ truncateAtLevel_mem_lattice_of_closed n (hA k)) (by simpa only [h0, add_zero] using hlim n)) fun n ↦ le_antisymm
+  obtain ⟨S, hS, hw⟩ := T.limit L (fun n ↦ T.closed (fun k : ℕ ↦ T.truncateAtLevel n (A k)) _ (fun k ↦ T.truncateAtLevel_mem_lattice n _ (hA k)) (by simpa only [h0, add_zero] using hlim n)) fun n ↦ le_antisymm
     (le_of_rel_tendsto_zero_sandwich (by simpa only [truncate_succ_sup_shift_eq] using tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hlim (n + 1)) (fun _ ↦ zero_le) fun _ ↦ T.rel_sup_sup_le _ _ (T.approx_tensor_pow n (T.o.pow ι))) (hle n))
     (le_of_rel_tendsto_zero_sandwich (hlim n) fun k ↦ truncate_succ_sup_shift_eq n (A k) ▸ sup_le_sup_right (hle _ k) _)
   simp only [← hw] at hle hlim
@@ -1138,11 +1097,11 @@ theorem closedSup_spec_monotone_curve {A : ℝ≥0 → T.Sub ι} (hA : ∀ t, A 
     (le : ∀ t, A t ≤ U) : T.IsClosedSup (Set.range A) (T.closedSup (Set.range A)) ∧
       ∀ φ, Tendsto (fun t ↦ T.rel (T.closedSup (Set.range A)) (T.truncateAtLevel φ (A t))) atTop (𝓝 0) := by
   have lim (n : ℕ) := T.complete.up (fun k : ℕ ↦ T.truncateAtLevel n (A k)) (fun k l h ↦ sup_le_sup_right (mono (Nat.cast_le.2 h)) _)
-    (ne_top_of_le_ne_top (T.relative_rank_ne_top ⟨_, truncateAtLevel_mem_lattice_of_closed n hU⟩ ⟨_, shift_mem_lattice n (T.base_pow_mem_lattice ι)⟩) (iSup_le fun k ↦
+    (ne_top_of_le_ne_top (T.relative_rank_ne_top ⟨_, T.truncateAtLevel_mem_lattice n _ hU⟩ ⟨_, shift_mem_lattice n (T.base_pow_mem_lattice ι)⟩) (iSup_le fun k ↦
       (T.rel_le_rel_of_left_le (sup_le_sup_right (le k) _) _).trans (T.rel_le_rel_of_right_ge _ le_sup_right)))
   choose L h0 hlim using lim
   have hle (n k : ℕ) := T.strict (h0 n k)
-  obtain ⟨S, hS, hw⟩ := T.limit L (fun n ↦ T.closed _ _ (fun k ↦ truncateAtLevel_mem_lattice_of_closed n (hA k)) (by simpa only [h0, zero_add] using hlim n)) fun n ↦ le_antisymm
+  obtain ⟨S, hS, hw⟩ := T.limit L (fun n ↦ T.closed (fun k : ℕ ↦ T.truncateAtLevel n (A k)) _ (fun k ↦ T.truncateAtLevel_mem_lattice n _ (hA k)) (by simpa only [h0, zero_add] using hlim n)) fun n ↦ le_antisymm
     (T.strict (nonpos_iff_eq_zero.1 (ge_of_tendsto' (hlim n) fun k ↦ T.rel_le_rel_of_right_ge _ (truncate_succ_sup_shift_eq n (A k) ▸ sup_le_sup_right (hle _ k) _))))
     (T.strict (nonpos_iff_eq_zero.1 (ge_of_tendsto' (by simpa only [truncate_succ_sup_shift_eq] using tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hlim (n + 1)) (fun _ ↦ zero_le) fun _ ↦ T.rel_sup_sup_le _ _ (T.approx_tensor_pow n (T.o.pow ι))) fun k ↦ T.rel_le_rel_of_right_ge _ (hle n k))))
   simp only [← hw] at hle hlim
@@ -1277,7 +1236,6 @@ variable (T) in
 /-- Unit-shift relative rank measuring the asymptotic slope of a closed subspace below the base power. -/
 def asymptoticSlope (S : T.Sub ι) := (T.rel S (T.approx_tensor_pow 1 S)).toReal
 
-theorem asymptoticSlope_nonneg (S : T.Sub ι) : 0 ≤ asymptoticSlope T S := ENNReal.toReal_nonneg
 
 /-- Relative rank between a closed subspace below the base power and its positive shift is linear in the asymptotic slope. -/
 theorem rel_shift_self_eq_ofReal_slope (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) {t} (ht : 0 ≤ t) :
@@ -1298,7 +1256,7 @@ theorem tendsto_valuationShift_div_slope (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow
   have z : T.local_scalar_map_eq_valuation_shift S 0 = 0 := by rw [local_scalar_map_eq_valuation_shift, shift_zero_closed base_pow_mem_closed, T.rel_eq_zero_of_le ho, toReal_zero]
   have e := valuationShift_sub_eq_slice_toReal ho le_rfl hx
   rw [zero_add, z, sub_zero] at e
-  rw [e, ← toReal_ofReal (mul_nonneg hx (asymptoticSlope_nonneg S)), ← rel_shift_self_eq_ofReal_slope hS ho hx]
+  erw [e, ← toReal_ofReal (mul_nonneg hx ENNReal.toReal_nonneg), ← rel_shift_self_eq_ofReal_slope hS ho hx]
   exact toReal_mono (rel_shift_self_ne_top hS ho hx) (ge_of_tendsto (tendsto_levelSliceRel_shift_self hS ho hx)
     ((eventually_ge_atTop 0).mono fun δ hδ ↦ by simpa using levelSliceRel_mono_level hS 0 x hδ))
 
@@ -1319,9 +1277,6 @@ theorem asymptoticSlope_modular (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) (hS'
 theorem map_le_base_pow_of_le g (ho : S ≤ T.o.pow ι) : S.map g ≤ T.o.pow κ :=
   (SubspaceSystem.Sub.subspace_map_mono g ho).trans (SubspaceSystem.Sub.matrix_map_pow_le g _)
 
-theorem inf_ker_mem_closed (g : Matrix κ ι ℤ) (hS : S ∈ T.C ι) : S ⊓ SubspaceSystem.Sub.pullbackTensorValuation g ⊥ ∈ T.C ι :=
-  T.inf_comap_mem_closed g S hS ⊥ (T.bot_mem' κ)
-
 open SubspaceSystem in
 /-- Rank-nullity identity for the asymptotic slope under a matrix image. -/
 theorem asymptoticSlope_rank_nullity (g : Matrix κ ι ℤ) (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) :
@@ -1339,19 +1294,13 @@ theorem rel_saturated_shift_base_eq (h : T.IsSaturatedSubspace S) {t} (ht : 0 �
 
 theorem saturatedRank_eq_asymptoticSlope (h : T.IsSaturatedSubspace S) : T.endomorphismRank S = asymptoticSlope T S := by unfold asymptoticSlope endomorphismRank; rw [rel_saturated_shift_base_eq h zero_le_one]
 
-theorem rel_saturated_shift_self_eq (h : T.IsSaturatedSubspace S) {t : ℝ} (ht : 0 ≤ t) :
-    T.rel S (T.approx_tensor_pow t S) = ENNReal.ofReal (t * T.endomorphismRank S) := by rw [rel_shift_self_eq_ofReal_slope h.1 h.2.1 ht, saturatedRank_eq_asymptoticSlope h]
-
-
 theorem rel_lattice_eq_ofReal_defect_sub (hS : S ∈ T.L ι) (hS' : S' ∈ T.L ι) (le : S' ≤ S) :
     T.rel S S' = ENNReal.ofReal (T.toShiftedLatticeSystem.integerMatrixDegreeDefect S - T.toShiftedLatticeSystem.integerMatrixDegreeDefect S') := by
   rw [← signedRelRank_eq_defect_sub hS hS', signedRelRank, T.rel_eq_zero_of_le le, ENNReal.toReal_zero, sub_zero,
     ENNReal.ofReal_toReal (ShiftedLatticeSystem.relative_rank_ne_top ⟨S, hS⟩ ⟨S', hS'⟩)]
 
 theorem defect_mono_lattice (hS : S ∈ T.L ι) (hS' : S' ∈ T.L ι) (le : S' ≤ S) : T.toShiftedLatticeSystem.integerMatrixDegreeDefect S' ≤ T.toShiftedLatticeSystem.integerMatrixDegreeDefect S := by
-  have h := signedRelRank_eq_defect_sub hS hS'
-  rw [signedRelRank, T.rel_eq_zero_of_le le, ENNReal.toReal_zero, sub_zero] at h
-  linarith [ENNReal.toReal_nonneg (a := T.rel S S')]
+  exact (T.defect_strictMono ι).monotone (show (⟨_, hS'⟩ : T.L ι) ≤ ⟨_, hS⟩ from le)
 
 theorem exists_lub_monotone_lattice_seq {a : ℕ → T.Sub ι} (ha : ∀ n, a n ∈ T.L ι) (mono : Monotone a) {v}
     (lim : Tendsto (fun n ↦ T.integerMatrixDegreeDefect (a n)) atTop (𝓝 v)) :
@@ -1364,24 +1313,18 @@ theorem exists_lub_monotone_lattice_seq {a : ℕ → T.Sub ι} (ha : ∀ n, a n 
 
 theorem exists_isLUB_with_valuation {G : Set (T.Sub ι)} (hG : ∀ g ∈ G, g ∈ T.C ι) {φ : ℝ} (hφ : T.approx_tensor_pow φ (T.o.pow ι) ∈ G)
     (hS : S ∈ T.L ι) (le : S ∈ upperBounds G) : ∃ N ∈ T.L ι, IsLUB G N := by
-  let K := {X | X ∈ T.L ι ∧ X ∈ lowerBounds (upperBounds G)}
-  have sup_mem : ∀ X ∈ K, ∀ Y ∈ K, X ⊔ Y ∈ K := fun X hX Y hY ↦
-    ⟨(T.L ι).sup_mem hX.1 hY.1, fun U hU ↦ sup_le (hX.2 hU) (hY.2 hU)⟩
-  have bdd : BddAbove (T.integerMatrixDegreeDefect '' K) := ⟨_, by rintro _ ⟨X, hX, rfl⟩; exact defect_mono_lattice hS hX.1 (hX.2 le)⟩
-  obtain ⟨u, -, hu, hSeqTendstoSup⟩ := exists_seq_tendsto_sSup ⟨_, Set.mem_image_of_mem T.integerMatrixDegreeDefect
-    (show _ ∈ K from ⟨shift_mem_lattice φ (T.base_pow_mem_lattice ι), fun U hU ↦ hU hφ⟩)⟩ bdd
-  choose X hX hSeqDefectEq using hSeqTendstoSup
-  have hPartialSupMem : ∀ n, partialSups X n ∈ K := fun n ↦ by
-    rw [partialSups_apply]; exact Finset.sup'_induction _ _ sup_mem fun i _ ↦ hX i
-  obtain ⟨b, hbL, hIsLubSeq, statusFlagWeight⟩ := exists_lub_monotone_lattice_seq (fun n ↦ (hPartialSupMem n).1) (partialSups X).monotone
-    (tendsto_of_tendsto_of_tendsto_of_le_of_le (hu.congr fun n ↦ (hSeqDefectEq n).symm) tendsto_const_nhds
-      (fun n ↦ defect_mono_lattice (hPartialSupMem n).1 (hX n).1 (le_partialSups X n)) fun n ↦ le_csSup bdd ⟨_, hPartialSupMem n, rfl⟩)
-  have hFractionalBasisDef : b ∈ K := ⟨hbL, fun U hU ↦ hIsLubSeq.2 (by rintro _ ⟨n, rfl⟩; exact (hPartialSupMem n).2 hU)⟩
-  refine ⟨b, hbL, fun g hg ↦ ?_, fun U hU ↦ hFractionalBasisDef.2 hU⟩
-  have hc := sup_mem b hFractionalBasisDef _ ⟨T.truncateAtLevel_mem_lattice φ g (hG g hg), fun U hU ↦ sup_le (hU hg) (hU hφ)⟩
-  exact le_sup_left.trans (le_sup_right.trans (T.strict (by
-    rw [rel_lattice_eq_ofReal_defect_sub hc.1 hbL le_sup_left, ENNReal.ofReal_eq_zero, sub_nonpos, statusFlagWeight]
-    exact le_csSup bdd ⟨_, hc, rfl⟩)))
+  let K : Set (T.L ι) := {X | X.1 ∈ lowerBounds (upperBounds G)}
+  obtain ⟨b, hb, hv⟩ := ContinuousValuedLattice.exists_isLUB_with_valuation (s := K)
+    (fun X hx Y hy ↦ ⟨X ⊔ Y, fun U hu ↦ sup_le (hx hu) (hy hu), le_sup_left, le_sup_right⟩)
+    ⟨⟨_, shift_mem_lattice φ (T.base_pow_mem_lattice ι)⟩, fun _ h ↦ h hφ⟩
+    ⟨T.integerMatrixDegreeDefect S, by rintro _ ⟨X, hx, rfl⟩; exact defect_mono_lattice hS X.2 (hx le)⟩
+  refine ⟨b.1, b.2, fun g hg ↦ ?_, fun U hU ↦ T.le_of_rel_le_forall_pos fun ε hε ↦ ?_⟩
+  · have hx : (⟨_, T.truncateAtLevel_mem_lattice φ g (hG g hg)⟩ : T.L ι) ∈ K := fun _ h ↦ sup_le (h hg) (h hφ)
+    exact le_sup_left.trans (hb.1 hx)
+  obtain ⟨δ, -, hδ, lt⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+  obtain ⟨_, ⟨X, hx, rfl⟩, h, -⟩ := hv.exists_between (sub_lt_self _ (ENNReal.ofReal_pos.1 hδ))
+  exact (T.rel_le_rel_of_right_ge _ (hx hU)).trans ((rel_lattice_eq_ofReal_defect_sub b.2 X.2 (hb.1 hx)).trans_le
+    ((ENNReal.ofReal_le_ofReal (sub_lt_comm.1 h).le).trans lt.le))
 
 variable {A : ℝ → T.Sub ι}
 
@@ -1389,22 +1332,7 @@ variable {A : ℝ → T.Sub ι}
 def shiftedFiltrationWindow (A : ℝ → T.Sub ι) (a c : ℝ) : Set (T.Sub ι) :=
   insert (T.approx_tensor_pow (-a) (T.o.pow ι)) ((fun b ↦ T.approx_tensor_pow (-b) (A b)) '' Set.Iic c)
 
-theorem mem_upperBounds_window_iff {a c : ℝ} {U : T.Sub ι} :
-    U ∈ upperBounds (shiftedFiltrationWindow A a c) ↔ T.approx_tensor_pow (-a) (T.o.pow ι) ≤ U ∧ ∀ b ≤ c, T.approx_tensor_pow (-b) (A b) ≤ U := by
-  simp [shiftedFiltrationWindow, upperBounds_insert, mem_upperBounds]
-
-theorem shift_base_mem_upperBounds_window (hA : ∀ b, T.IsSaturatedSubspace (A b)) {a c d} (ha : a ≤ d) (hc : c ≤ d) :
-    T.approx_tensor_pow (-d) (T.o.pow ι) ∈ upperBounds (shiftedFiltrationWindow A a c) :=
-  mem_upperBounds_window_iff.2 ⟨shift_anti_closed (neg_le_neg ha) base_pow_mem_closed, fun b hb ↦
-    ((shift_le_shift_iff_closed _ (hA b).1 base_pow_mem_closed).2 (hA b).2.1).trans (shift_anti_closed (neg_le_neg (hb.trans hc)) base_pow_mem_closed)⟩
-
 open Set in
-theorem window_lub_monotone {a} {N : ℝ → T.Sub ι} (hN : ∀ c, IsLUB (shiftedFiltrationWindow A a c) (N c)) : Monotone N := fun _ _ h ↦
-  (hN _).mono (hN _) (insert_subset_insert (image_mono (Iic_subset_Iic.2 h)))
-
-theorem saturatedRank_antitone_of_curve (hA : ∀ b, T.IsSaturatedSubspace (A b)) (anti : Antitone A) : Antitone fun b ↦ T.endomorphismRank (A b) := fun b _ h ↦
-  ENNReal.toReal_mono (rel_le_base_shift_ne_top (hA b).2.1 zero_le_one) (T.rel_le_rel_of_left_le (anti h) _)
-
 
 theorem intervalIntegral_ite_neg_eq {a c m} (ha : a ≤ 0) (hc : 0 ≤ c) (anti : Antitone fun b : ℝ ↦ if b < 0 then m else 0) :
     ∫ b in a..c, (if b < 0 then m else 0) = -a * m := by
@@ -1424,10 +1352,12 @@ namespace ClosedSubspaceSystem
 variable {T : ClosedSubspaceSystem} {ι κ : Type} [Fintype ι] [Fintype κ] {S S' U : T.Sub ι}
 theorem convexOn_shifted_lattice_loss (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) : ConvexOn ℝ (Set.Ici 0) (T.local_scalar_map_eq_valuation_shift S) :=
   SaturationCalculus.convexOn_shifted_lattice_loss hS ho
-private theorem endomorphism_rank_nonneg (S : T.Sub ι) : 0 ≤ T.endomorphismRank S := ENNReal.toReal_nonneg
+theorem IsSaturatedSubspace.rel_shift_closed_eq (h : T.IsSaturatedSubspace S) {t} (ht : 0 ≤ t) :
+    T.rel S (T.approx_tensor_pow t S) = ENNReal.ofReal (t * T.endomorphismRank S) := by
+  rw [rel_shift_self_eq_ofReal_slope h.1 h.2.1 ht, saturatedRank_eq_asymptoticSlope h]
 private theorem IsSaturatedSubspace.rel_saturated_shift_base_ofReal (h : T.IsSaturatedSubspace S) {φ} (hφ : 0 ≤ φ) :
     T.rel S (T.approx_tensor_pow φ (T.o.pow ι)) = ENNReal.ofReal (φ * T.endomorphismRank S) := by
-  rw [rel_saturated_shift_base_eq h hφ, rel_saturated_shift_self_eq h hφ]
+  rw [rel_saturated_shift_base_eq h hφ, h.rel_shift_closed_eq hφ]
 
 private theorem isSaturated_of_linear_valuationShift (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) {r : ℝ}
     (h : ∀ φ, 0 ≤ φ → T.local_scalar_map_eq_valuation_shift S φ = φ * r) : T.IsSaturatedSubspace S := by
@@ -1444,7 +1374,7 @@ private theorem isSaturated_of_linear_valuationShift (hS : S ∈ T.C ι) (ho : S
 /-- A closed subspace below the base power is saturated iff its valuation-shift profile is linear. -/
 theorem isSaturated_iff_linear_valuationShift (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) :
     T.IsSaturatedSubspace S ↔ ∀ φ, 0 ≤ φ → T.local_scalar_map_eq_valuation_shift S φ = φ * T.endomorphismRank S :=
-  ⟨fun h φ hφ ↦ by rw [local_scalar_map_eq_valuation_shift, h.rel_saturated_shift_base_ofReal hφ, ENNReal.toReal_ofReal (mul_nonneg hφ (endomorphism_rank_nonneg S))],
+  ⟨fun h φ hφ ↦ by erw [local_scalar_map_eq_valuation_shift, h.rel_saturated_shift_base_ofReal hφ, ENNReal.toReal_ofReal (mul_nonneg hφ ENNReal.toReal_nonneg)]; rfl,
     isSaturated_of_linear_valuationShift hS ho⟩
 theorem isSaturated_base_pow_and_rank : T.IsSaturatedSubspace (T.o.pow ι) ∧ T.endomorphismRank (T.o.pow ι) = Fintype.card ι := by
   refine ⟨⟨base_pow_mem_closed, le_rfl, fun t ht ↦ inf_eq_right.2 (T.shift_le_self_of_nonneg t ht _ base_pow_mem_closed)⟩, ?_⟩
@@ -1471,14 +1401,12 @@ private theorem IsSaturatedSubspace.rel_saturated_truncate_of_le (h : T.IsSatura
     T.rel S (T.truncateAtLevel φ S') = ENNReal.ofReal (φ * (T.endomorphismRank S - T.endomorphismRank S')) := by
   have := rel_shift_base_eq_truncate_add le φ
   rw [h.rel_saturated_shift_base_ofReal hφ, h'.rel_saturated_shift_base_ofReal hφ] at this
-  rw [mul_sub, ENNReal.ofReal_sub _ (mul_nonneg hφ (endomorphism_rank_nonneg _)), this,
+  erw [mul_sub, ENNReal.ofReal_sub _ (mul_nonneg hφ ENNReal.toReal_nonneg), this,
     ENNReal.add_sub_cancel_right ENNReal.ofReal_ne_top]
 theorem IsSaturatedSubspace.saturated_eq_of_le_of_rank_le (h : T.IsSaturatedSubspace S) (h' : T.IsSaturatedSubspace S') (le : S ≤ S') (e : T.endomorphismRank S' ≤ T.endomorphismRank S) : S = S' := by
   refine le_antisymm le (le_of_forall_le_nat_truncate h'.1 h.1 fun φ ↦ T.strict ?_)
   rw [h'.rel_saturated_truncate_of_le h le φ.cast_nonneg, ENNReal.ofReal_eq_zero]
   exact mul_nonpos_of_nonneg_of_nonpos φ.cast_nonneg (sub_nonpos.2 e)
-theorem IsSaturatedSubspace.rel_shift_closed_eq (h : T.IsSaturatedSubspace S) {t} (ht : 0 ≤ t) :
-    T.rel S (T.approx_tensor_pow t S) = ENNReal.ofReal (t * T.endomorphismRank S) := rel_saturated_shift_self_eq h ht
 theorem IsSaturatedSubspace.rel_saturated_truncate_le (h : T.IsSaturatedSubspace S) (h' : T.IsSaturatedSubspace S') {φ} (hφ : 0 ≤ φ) :
     T.rel S (T.truncateAtLevel φ S') ≤ ENNReal.ofReal (φ * (T.endomorphismRank S - T.endomorphismRank (S ⊓ S'))) :=
   (T.rel_le_rel_of_right_ge S (sup_le_sup_right inf_le_right _)).trans_eq (h.rel_saturated_truncate_of_le (h.meet_closed h') inf_le_left hφ)
@@ -1506,7 +1434,7 @@ theorem saturateSubspace_spec (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) : T.Is
   have sp := (saturateSubspace_closedSup_spec hS).1
   refine ⟨isSaturated_of_linear_valuationShift sp.1 (sp.2.2 _ base_pow_mem_closed fun _ ⟨_, e⟩ ↦ e ▸ inf_le_left) (r := asymptoticSlope T S) fun φ hφ ↦ ?_,
     (sp.2.1 _ ⟨0, rfl⟩).trans' (le_inf ho (by rw [NNReal.coe_zero, neg_zero, shift_zero_closed hS])), saturatedRank_saturate_eq_slope hS ho ▸ tendsto_valuationShift_div_slope hS ho⟩
-  rw [local_scalar_map_eq_valuation_shift, rel_saturate_shift_base_eq hS ho hφ, rel_shift_self_eq_ofReal_slope hS ho hφ, ENNReal.toReal_ofReal (mul_nonneg hφ (asymptoticSlope_nonneg S))]
+  erw [local_scalar_map_eq_valuation_shift, rel_saturate_shift_base_eq hS ho hφ, rel_shift_self_eq_ofReal_slope hS ho hφ, ENNReal.toReal_ofReal (mul_nonneg hφ ENNReal.toReal_nonneg)]; rfl
 theorem saturateSubspace_le_of_saturated (hS : S ∈ T.C ι) (h' : T.IsSaturatedSubspace S') (le : S ≤ S') : T.saturateSubspace S ≤ S' := by
   refine (saturateSubspace_closedSup_spec hS).1.2.2 _ h'.1 ?_
   rintro _ ⟨t, rfl⟩
@@ -1537,11 +1465,11 @@ theorem saturate_map_saturate_eq (g : Matrix κ ι ℤ) (hS : S ∈ T.C ι) (ho 
   have := (saturatedRank_eq_asymptoticSlope p).symm.trans (saturatedRank_saturate_eq_slope hS ho)
   rw [saturatedRank_saturate_eq_slope hm (map_le_base_pow_of_le g p.2.1), saturatedRank_saturate_eq_slope hn (map_le_base_pow_of_le g ho)]
   linarith [asymptoticSlope_rank_nullity g hS ho, asymptoticSlope_rank_nullity g p.1 p.2.1,
-    asymptoticSlope_mono (inf_ker_mem_closed g hS) (inf_ker_mem_closed g p.1) (inf_le_left.trans p.2.1) (inf_le_inf_right _ q)]
+    asymptoticSlope_mono (T.inf_comap_mem_closed g _ hS _ (T.bot_mem' κ)) (T.inf_comap_mem_closed g _ p.1 _ (T.bot_mem' κ)) (inf_le_left.trans p.2.1) (inf_le_inf_right _ q)]
 /-- Rank-nullity identity for the saturated rank of saturations under a matrix image. -/
 theorem saturatedRank_saturate_rank_nullity (g : Matrix κ ι ℤ) (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) :
     T.endomorphismRank (T.saturateSubspace S) = T.endomorphismRank (T.saturateSubspace (S.map g)) + T.endomorphismRank (T.saturateSubspace (S ⊓ SubspaceSystem.Sub.pullbackTensorValuation g ⊥)) := by
-  rw [saturatedRank_saturate_eq_slope hS ho, saturatedRank_saturate_eq_slope (T.map_mem_closed g S hS) (map_le_base_pow_of_le g ho), saturatedRank_saturate_eq_slope (inf_ker_mem_closed g hS) (inf_le_left.trans ho),
+  rw [saturatedRank_saturate_eq_slope hS ho, saturatedRank_saturate_eq_slope (T.map_mem_closed g S hS) (map_le_base_pow_of_le g ho), saturatedRank_saturate_eq_slope (T.inf_comap_mem_closed g _ hS _ (T.bot_mem' κ)) (inf_le_left.trans ho),
     asymptoticSlope_rank_nullity g hS ho]
 /-- Modularity of the saturated rank of saturations of closed subspaces below the base power. -/
 theorem saturatedRank_saturate_modular (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) (hS' : S' ∈ T.C ι) (ho' : S' ≤ T.o.pow ι) :
@@ -1554,39 +1482,53 @@ theorem exists_lattice_closedSup_integral {A : ℝ → T.Sub ι} (hA : ∀ b, T.
     (int : Integrable fun b ↦ T.endomorphismRank (A b) - if b < 0 then (Fintype.card ι : ℝ) else 0) :
     ∃ n ∈ T.L ι, T.IsClosedSup (Set.range fun b ↦ T.approx_tensor_pow (-b) (A b)) n ∧
       T.toShiftedLatticeSystem.integerMatrixDegreeDefect n = ∫ b, (T.endomorphismRank (A b) - if b < 0 then (Fintype.card ι : ℝ) else 0) := by
+  have ranks : Antitone fun b ↦ T.endomorphismRank (A b) :=
+    fun b _ h ↦ valuationShift_mono_subspace (hA b).2.1 (anti h) zero_le_one
   have H (a : ℝ) (ha : a ≤ 0) : ∃ M ∈ T.L ι, IsLUB (insert (T.approx_tensor_pow (-a) (T.o.pow ι)) (range fun b ↦ T.approx_tensor_pow (-b) (A b))) M ∧
       T.integerMatrixDegreeDefect M = ∫ b in Ioi a, (T.endomorphismRank (A b) - if b < 0 then (Fintype.card ι : ℝ) else 0) := by
+    have bound {c d} (ha : a ≤ d) (hc : c ≤ d) :
+        T.approx_tensor_pow (-d) (T.o.pow ι) ∈ upperBounds (shiftedFiltrationWindow A a c) := by
+      rintro _ (rfl | ⟨b, hb, rfl⟩)
+      · exact shift_anti_closed (neg_le_neg ha) base_pow_mem_closed
+      exact ((shift_le_shift_iff_closed _ (hA b).1 base_pow_mem_closed).2 (hA b).2.1).trans
+        (shift_anti_closed (neg_le_neg (hb.trans hc)) base_pow_mem_closed)
     choose N hL hN using fun c ↦ exists_isLUB_with_valuation (G := shiftedFiltrationWindow A a c) (φ := -a) (by
       rintro _ (rfl | ⟨b, -, rfl⟩)
       exacts [shift_base_pow_mem_closed _, T.shift_mem_closed _ _ (hA b).1]) (Set.mem_insert _ _) (shift_mem_lattice _ (T.base_pow_mem_lattice ι))
-      (shift_base_mem_upperBounds_window hA (le_max_left a c) (le_max_right a c))
+      (bound (le_max_left a c) (le_max_right a c))
+    have monoN : Monotone N := fun _ _ h ↦
+      (hN _).mono (hN _) (insert_subset_insert (image_mono (Iic_subset_Iic.2 h)))
     have hD {c} (hc : a ≤ c) : T.integerMatrixDegreeDefect (N c) = a * Fintype.card ι + ∫ b in a..c, T.endomorphismRank (A b) := by
-      have key := sub_eq_interval_integral_of_bounds (saturatedRank_antitone_of_curve hA anti) hc fun x y hx h ↦ by
+      have key := sub_eq_interval_integral_of_bounds ranks hc fun x y hx h ↦ by
         have term := fun b hb ↦ (hN x).1 (Set.mem_insert_of_mem _ ⟨b, hb, rfl⟩)
-        have up := (hN y).2 <| mem_upperBounds_window_iff.2
-          ⟨((hN x).1 (Set.mem_insert _ _)).trans le_sup_left, fun b hb ↦ (le_or_gt b x).elim
-            (fun hbx ↦ (term b hbx).trans le_sup_left) fun hxb ↦ le_sup_of_le_right <|
-              ((shift_le_shift_iff_closed _ (hA b).1 (hA x).1).2 (anti hxb.le)).trans (shift_anti_closed (neg_le_neg hb) (hA x).1)⟩
+        have up : N y ≤ N x ⊔ T.approx_tensor_pow (-y) (A x) := by
+          apply (hN y).2
+          rintro _ (rfl | ⟨b, hb, rfl⟩)
+          · exact ((hN x).1 (mem_insert _ _)).trans le_sup_left
+          rcases le_or_gt b x with hbx | hxb
+          · exact (term b hbx).trans le_sup_left
+          exact le_sup_of_le_right $ ((shift_le_shift_iff_closed _ (hA b).1 (hA x).1).2 (anti hxb.le)).trans
+            (shift_anti_closed (neg_le_neg hb) (hA x).1)
         have l₁ : ENNReal.ofReal ((y - x) * T.endomorphismRank (A y)) ≤ T.rel (N y) (N x) := by
-          rw [← rel_saturated_shift_self_eq (hA y) (sub_nonneg.2 h), ← rel_saturated_shift_base_eq (hA y) (sub_nonneg.2 h),
+          rw [← (hA y).rel_saturated_shift_base_ofReal (sub_nonneg.2 h),
             ← rel_shift_closed_eq (-y) (hA y).1 (shift_base_pow_mem_closed _), shift_shift_base_pow, show -y + (y - x) = -x by ring]
           exact (T.rel_le_rel_of_left_le ((hN y).1 (Set.mem_insert_of_mem _ ⟨y, le_rfl, rfl⟩)) _).trans
-            (T.rel_le_rel_of_right_ge _ ((hN x).2 (shift_base_mem_upperBounds_window hA hx le_rfl)))
+            (T.rel_le_rel_of_right_ge _ ((hN x).2 (bound hx le_rfl)))
         have l₂ : T.rel (N y) (N x) ≤ ENNReal.ofReal ((y - x) * T.endomorphismRank (A x)) := by
-          rw [← rel_saturated_shift_self_eq (hA x) (sub_nonneg.2 h), ← rel_shift_closed_eq (-y) (hA x).1 (T.shift_mem_closed _ _ (hA x).1),
+          rw [← (hA x).rel_shift_closed_eq (sub_nonneg.2 h), ← rel_shift_closed_eq (-y) (hA x).1 (T.shift_mem_closed _ _ (hA x).1),
             ← shift_add_closed _ _ (hA x).1, show -y + (y - x) = -x by ring]
           exact (T.rel_le_rel_of_left_le up _).trans ((T.rel_sup_left_eq _ _).trans_le (T.rel_le_rel_of_right_ge _ (term x le_rfl)))
-        rw [rel_lattice_eq_ofReal_defect_sub (hL y) (hL x) (window_lub_monotone hN h)] at l₁ l₂
-        exact ⟨(ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 (defect_mono_lattice (hL y) (hL x) (window_lub_monotone hN h)))).1 l₁,
+        rw [rel_lattice_eq_ofReal_defect_sub (hL y) (hL x) (monoN h)] at l₁ l₂
+        exact ⟨(ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 (defect_mono_lattice (hL y) (hL x) (monoN h)))).1 l₁,
           (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (sub_nonneg.2 h) ENNReal.toReal_nonneg)).1 l₂⟩
-      rw [(hN a).unique (IsGreatest.isLUB ⟨Set.mem_insert _ _, shift_base_mem_upperBounds_window hA le_rfl le_rfl⟩), defect_shift_closed_eq _ (T.base_pow_mem_lattice ι),
+      rw [(hN a).unique (IsGreatest.isLUB ⟨Set.mem_insert _ _, bound le_rfl le_rfl⟩), defect_shift_closed_eq _ (T.base_pow_mem_lattice ι),
         ShiftedLatticeSystem.defect_base_pow_eq_zero] at key
       linarith
     have step : Antitone fun b : ℝ ↦ if b < 0 then (Fintype.card ι : ℝ) else 0 := fun b b' h ↦ by
       dsimp only; split_ifs <;> first | exact le_rfl | positivity | linarith
-    obtain ⟨M, hM, lub, integerMatrixDegreeDefect⟩ := exists_lub_monotone_lattice_seq (fun n : ℕ ↦ hL n) (fun _ _ h ↦ window_lub_monotone hN (Nat.cast_le.2 h))
+    obtain ⟨M, hM, lub, integerMatrixDegreeDefect⟩ := exists_lub_monotone_lattice_seq (fun n : ℕ ↦ hL n) (fun _ _ h ↦ monoN (Nat.cast_le.2 h))
       ((intervalIntegral_tendsto_integral_Ioi a int.integrableOn tendsto_natCast_atTop_atTop).congr fun n ↦ by
-        rw [intervalIntegral.integral_sub (saturatedRank_antitone_of_curve hA anti).intervalIntegrable step.intervalIntegrable,
+        rw [intervalIntegral.integral_sub ranks.intervalIntegrable step.intervalIntegrable,
           intervalIntegral_ite_neg_eq ha n.cast_nonneg step, hD (ha.trans n.cast_nonneg)]
         ring)
     refine ⟨M, hM, ⟨?_, fun U hU ↦ lub.2 ?_⟩, integerMatrixDegreeDefect⟩
@@ -1642,10 +1584,6 @@ open Matrix in
 theorem isSplitSurjective_fromCols_one [DecidableEq κ] (t : Matrix κ ι R) : IsSplitSurjective (fromCols t (1 : Matrix κ κ R)) :=
   isSplitSurjective_iff_mul_eq_one.2 ⟨fromRows 0 1, by simp [fromCols_mul_fromRows]⟩
 
-theorem SubspaceSystem.Sub.pow_map_eq_of_splitSurjective {M : SubspaceSystem.{u} R} {t} (h : IsSplitSurjective t) (U : M.Sub Unit) :
-    (pow ι U).map t = pow κ U := by
-  classical exact matrix_map_pow_of_right_inverse (isSplitSurjective_iff_mul_eq_one.1 h).choose_spec U
-
 namespace PositiveSubspaceTerm
 /-- Reindexes the generator labels of a positive subspace term along a function. -/
 def reindexTermLabels (f : A → B) : ∀ {ι : Type} [Fintype ι], PositiveSubspaceTerm R A ι → PositiveSubspaceTerm R B ι
@@ -1659,18 +1597,21 @@ theorem positiveTerm_reindex_eval f (U : B → M.Sub Unit) (e : PositiveSubspace
   induction e <;> simp only [reindexTermLabels, eval, Function.comp_apply, *]
 
 open Sub in
-theorem positiveTerm_eval_mono {U V : A → M.Sub Unit} (h : ∀ a, U a ≤ V a) (e : PositiveSubspaceTerm R A ι) : e.eval U ≤ e.eval V := by
+theorem positiveTerm_eval_mono {α : Type} {l : Filter α} {U V : α → A → M.Sub Unit}
+    (h : ∀ a, ∀ᶠ x in l, U x a ≤ V x a) (e : PositiveSubspaceTerm R A ι) :
+    ∀ᶠ x in l, e.eval (U x) ≤ e.eval (V x) := by
   induction e with
   | gen a => exact h a
-  | degree_direct_sum_of_generated _ _ ih ih' => exact generated_direct_sum_mono ih ih'
-  | map t _ _ ih => exact subspace_map_mono t ih
-  | infComapTerm t _ _ ih ih' => exact inf_le_inf ih (subspace_pullback_mono t ih')
+  | degree_direct_sum_of_generated _ _ p q =>
+    exact (p.and q).mono fun _ h ↦ generated_direct_sum_mono h.1 h.2
+  | map t _ _ p => exact p.mono fun _ ↦ subspace_map_mono t
+  | infComapTerm t _ _ p q => exact (p.and q).mono fun _ h ↦ inf_le_inf h.1 (subspace_pullback_mono t h.2)
 
 theorem positiveTerm_eval_const_eq_pow (V : M.Sub Unit) (e : PositiveSubspaceTerm R A ι) : e.eval (fun _ ↦ V) = V.pow ι := by
   induction e with
   | gen a => exact (subspace_pow_unit_eq V).symm
   | degree_direct_sum_of_generated _ _ ih ih' => simp only [eval, ih, ih', subspace_pow_sum]
-  | map t h _ ih => simpa only [eval, ih] using pow_map_eq_of_splitSurjective h V
+  | map t h _ ih => classical simpa only [eval, ih] using matrix_map_pow_of_right_inverse (isSplitSurjective_iff_mul_eq_one.1 h).choose_spec V
   | infComapTerm t _ _ ih ih' => simpa only [eval, ih, ih'] using inf_eq_left.2 (Sub.subspace_map_le_iff_le_pullback.1 (matrix_map_pow_le t V))
 
 theorem exists_repeat_pow a ι [Fintype ι] :
@@ -1705,15 +1646,8 @@ open Sub in
 theorem eventually_pow_le_positiveTerm_eval {M : SubspaceSystem.{u} R} {α : Type} {l : Filter α} {V : α → M.Sub Unit}
     {U : α → A → M.Sub Unit} (h : ∀ a, ∀ᶠ x in l, V x ≤ U x a) (e : PositiveSubspaceTerm R A ι) :
     ∀ᶠ x in l, (V x).pow ι ≤ e.eval (U x) := by
-  induction e with
-  | gen a => simpa only [eval, subspace_pow_unit_eq] using h a
-  | degree_direct_sum_of_generated _ _ ih ih' =>
-    exact (ih.and ih').mono fun x hx ↦ (subspace_pow_sum _).trans_le (generated_direct_sum_mono hx.1 hx.2)
-  | map t ht _ ih =>
-    exact ih.mono fun x hx ↦ (pow_map_eq_of_splitSurjective ht _).symm.trans_le (subspace_map_mono t hx)
-  | infComapTerm t _ _ ih ih' =>
-    exact (ih.and ih').mono fun x hx ↦
-      le_inf hx.1 ((subspace_map_le_iff_le_pullback.1 (matrix_map_pow_le t _)).trans (subspace_pullback_mono t hx.2))
+  simpa only [positiveTerm_eval_const_eq_pow] using
+    positiveTerm_eval_mono (U := fun x _ ↦ V x) (V := U) h e
 end PositiveSubspaceTerm
 
 open Sub Matrix in
@@ -1726,7 +1660,7 @@ theorem RelativeRankSubspaceSystem.rel_fromRows_pow_eq_add (M : RelativeRankSubs
   have hk : coordinateSelectorMatrix R (Sum.inl : μ → μ ⊕ κ) * fromRows k p = k := by ext; simp [selector_matrix_mul_eq_submatrix]
   have hp : coordinateSelectorMatrix R (Sum.inr : κ → μ ⊕ κ) * fromRows k p = p := by ext; simp [selector_matrix_mul_eq_submatrix]
   have hB :=
-    (pow_map_eq_of_splitSurjective h V).symm.trans_le (subspace_map_mono _ hV)
+    (matrix_map_pow_of_right_inverse (isSplitSurjective_iff_mul_eq_one.1 h).choose_spec V).symm.trans_le (subspace_map_mono _ hV)
   set K := pullbackTensorValuation (coordinateSelectorMatrix R (Sum.inl : μ → μ ⊕ κ)) (⊥ : M.toSubspaceSystem.Sub μ)
   have hKernelCondition : K ⊓ pullbackTensorValuation (coordinateSelectorMatrix R Sum.inr) ⊥ = ⊥ :=
     by ext x; simp [K, funext_iff, selector_matrix_action_apply]
@@ -1737,7 +1671,7 @@ theorem RelativeRankSubspaceSystem.rel_fromRows_pow_eq_add (M : RelativeRankSubs
     rcases j with i | i
     exacts [V.1.zero_mem, mem_subspace_coordinate_power.1 hy i]
   rw [M.rel_eq_rel_map_add_kernel (coordinateSelectorMatrix R (Sum.inl : μ → μ ⊕ κ)) hB, subspace_map_map_eq_mul, hk,
-    pow_map_eq_of_splitSurjective (isSplitSurjective_permMatrix_inj Sum.inl_injective)]
+    matrix_map_pow_of_right_inverse (selector_mul_transpose_of_injective Sum.inl_injective)]
   congr 1
   rw [M.rel_eq_of_inf_eq (B' := V.pow _ ⊓ K) (by order),
     ← M.rel_matrix_map_of_inf_kernel_bot (coordinateSelectorMatrix R (Sum.inr : κ → μ ⊕ κ))
@@ -1861,8 +1795,8 @@ theorem mem_evalGraphClosure_iff_seq : (S, S') ∈ chosenEndomorphismGraph U V �
 
 theorem evalGraphClosure_directSum (h : (S, S') ∈ chosenEndomorphismGraph U V ι) (h' : (B, B') ∈ chosenEndomorphismGraph U V κ) :
     (S.degree_direct_sum_of_generated B, S'.degree_direct_sum_of_generated B') ∈ chosenEndomorphismGraph U V (ι ⊕ κ) := by
-  have hc : Continuous fun p : M.toSubspaceSystem.Sub ι × M.toSubspaceSystem.Sub κ ↦ p.1.degree_direct_sum_of_generated p.2 :=
-    edist_eq_relative_rank_sum (f := fun A B ↦ A.degree_direct_sum_of_generated B) fun _ _ _ _ ↦ (M.rel_direct_sum_direct_sum _ _ _ _).le
+  have hc := edist_eq_relative_rank_sum (M := M) (ι := ι) (κ := κ) (μ := ι ⊕ κ)
+    (f := Sub.degree_direct_sum_of_generated) fun _ _ _ _ ↦ (M.rel_direct_sum_direct_sum ..).le
   refine map_mem_closure₂ (f := fun p q ↦ (p.1.degree_direct_sum_of_generated q.1, p.2.degree_direct_sum_of_generated q.2))
     ((hc.comp (continuous_fst.fst.prodMk continuous_snd.fst)).prodMk
      (hc.comp (continuous_fst.snd.prodMk continuous_snd.snd))) h h' ?_
@@ -1874,7 +1808,7 @@ theorem evalGraphClosure_map_of_splitSurj {t : Matrix κ ι R} (ht : IsSplitSurj
   obtain ⟨e, he, he'⟩ := mem_evalGraphClosure_iff_seq.1 h
   have hc := continuous_of_relative_rank_le (M.rel_image_le_of_val_control t)
   exact mem_evalGraphClosure_iff_seq.2 ⟨fun n ↦ .map t ht (e n),
-    hc.continuousAt.tendsto.comp he, hc.continuousAt.tendsto.comp he'⟩
+    (hc.tendsto _).comp he, (hc.tendsto _).comp he'⟩
 
 open SubspaceEMetric in
 theorem evalGraphClosure_inf_comap (t : Matrix κ ι R) (h : (S, S') ∈ chosenEndomorphismGraph U V ι) (h' : (B, B') ∈ chosenEndomorphismGraph U V κ) :
@@ -1883,8 +1817,8 @@ theorem evalGraphClosure_inf_comap (t : Matrix κ ι R) (h : (S, S') ∈ chosenE
   obtain ⟨f, hf, hf'⟩ := mem_evalGraphClosure_iff_seq.1 h'
   have hc := continuous_of_relative_rank_le (M.rel_matrix_comap_le t)
   exact mem_evalGraphClosure_iff_seq.2 ⟨fun n ↦ .infComapTerm t (e n) (f n),
-    continuous_subspace_inf.continuousAt.tendsto.comp (he.prodMk_nhds (hc.continuousAt.tendsto.comp hf)),
-    continuous_subspace_inf.continuousAt.tendsto.comp (he'.prodMk_nhds (hc.continuousAt.tendsto.comp hf'))⟩
+    (continuous_subspace_inf.tendsto _).comp (he.prodMk_nhds ((hc.tendsto _).comp hf)),
+    (continuous_subspace_inf.tendsto _).comp (he'.prodMk_nhds ((hc.tendsto _).comp hf'))⟩
 
 theorem evalGraphClosure_map_sup (t : Matrix κ ι R) (h : (S, S') ∈ chosenEndomorphismGraph U V ι) (h' : (B, B') ∈ chosenEndomorphismGraph U V κ) :
     (S.map t ⊔ B, S'.map t ⊔ B') ∈ chosenEndomorphismGraph U V κ := by
@@ -1908,7 +1842,9 @@ theorem le_of_mem_evalGraphClosure_le (hUV : ∀ a, U a ≤ V a) (h : (S, S') �
   have hs : IsClosed {p : M.toSubspaceSystem.Sub ι × M.toSubspaceSystem.Sub ι | p.1 ≤ p.2} := by
     simp_rw [le_iff_rel_eq_zero]
     exact isClosed_eq continuous_relative_rank continuous_const
-  exact closure_minimal (Set.range_subset_iff.2 fun e ↦ positiveTerm_eval_mono hUV e) hs h
+  exact closure_minimal (Set.range_subset_iff.2 fun e ↦ Filter.eventually_pure.1
+    (positiveTerm_eval_mono (l := pure ()) (U := fun _ ↦ U) (V := fun _ ↦ V)
+      (fun a ↦ .of_forall fun _ ↦ hUV a) e)) hs h
 
 theorem exists_term_edist_lt_of_closure (h : S ∈ valuationClosure U ι) {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ e : PositiveSubspaceTerm R A ι, edist S (e.eval U) < ε := by
   obtain ⟨_, ⟨e, rfl⟩, he⟩ := EMetric.mem_closure_iff.1 h ε hε
@@ -1920,8 +1856,8 @@ theorem isometric_pair_rel_eq (hI : IsIsometricGeneratorPair U V) (h : (S, S') �
     M.rel S' T' = M.rel S T := by
   obtain ⟨e, he, he'⟩ := mem_evalGraphClosure_iff_seq.1 h
   obtain ⟨f, hf, hf'⟩ := mem_evalGraphClosure_iff_seq.1 h'
-  exact tendsto_nhds_unique (continuous_relative_rank.continuousAt.tendsto.comp (he'.prodMk_nhds hf'))
-    ((continuous_relative_rank.continuousAt.tendsto.comp (he.prodMk_nhds hf)).congr fun n ↦ (hI ι (e n) (f n)).symm)
+  exact tendsto_nhds_unique ((continuous_relative_rank.tendsto _).comp (he'.prodMk_nhds hf'))
+    (((continuous_relative_rank.tendsto _).comp (he.prodMk_nhds hf)).congr fun n ↦ (hI ι (e n) (f n)).symm)
 
 theorem isometric_pair_edist_eq (hI : IsIsometricGeneratorPair U V) (h : (S, S') ∈ chosenEndomorphismGraph U V ι) (h' : (T, T') ∈ chosenEndomorphismGraph U V ι) :
     edist S' T' = edist S T := congrArg₂ (· + ·) (hI.isometric_pair_rel_eq h h') (hI.isometric_pair_rel_eq h' h)
@@ -1960,9 +1896,6 @@ open ClosedSubspaceSystem PositiveSubspaceTerm SubspaceEMetric ClosedSystemBasic
 variable {T : ClosedSubspaceSystem} {A ι κ : Type} [Fintype ι] [Fintype κ] {U V : A → T.Sub Unit}
   {S S' X X' : T.Sub ι} {B B' : T.Sub κ}
 
-private theorem positiveTerm_eval_mem_closed (hU : ∀ a, U a ∈ T.L Unit) (e : PositiveSubspaceTerm ℤ A ι) : e.eval U ∈ T.C ι :=
-  T.lattice_le_closed ι (T.toShiftedLatticeSystem.positiveTerm_eval_mem_lattice hU e)
-
 theorem limit_positiveTerm_mem_lattice (hU : ∀ a, U a ∈ T.L Unit) {e : ℕ → PositiveSubspaceTerm ℤ A ι}
     (h : Tendsto (fun n ↦ (e n).eval U) atTop (𝓝 S)) : S ∈ T.L ι :=
         T.closed _ S (fun n ↦ T.toShiftedLatticeSystem.positiveTerm_eval_mem_lattice hU (e n)) (SubspaceEMetric.tendsto_iff_symm_rel_tendsto_zero.1 h)
@@ -1973,17 +1906,16 @@ theorem mem_evalClosure_of_mem_lattice (gen : T.toShiftedLatticeSystem.DigitFilt
   obtain ⟨e, he⟩ := gen.2 ι S hS ε hε
   exact ⟨_, ⟨e, rfl⟩, by rw [Prod.edist_eq, max_self]; exact he⟩
 
-theorem positiveTerm_eval_shift_comm (hU : ∀ a, U a ∈ T.L Unit) t (e : PositiveSubspaceTerm ℤ A ι) :
-    (e.eval fun a ↦ T.approx_tensor_pow t (U a)) = T.approx_tensor_pow t (e.eval U) := by
-  induction e <;> simp only [eval, *, shift_directSum_closed t, shift_map_closed t, shift_inf_comap_closed t,
-    positiveTerm_eval_mem_closed hU]
-
 theorem tendsto_positiveTerm_shift (hU : ∀ a, U a ∈ T.L Unit) (t : ℝ) {e : ℕ → PositiveSubspaceTerm ℤ A ι}
     (h : Tendsto (fun n ↦ (e n).eval U) atTop (𝓝 S)) :
     Tendsto (fun n ↦ (e n).eval fun a ↦ T.approx_tensor_pow t (U a)) atTop (𝓝 (T.approx_tensor_pow t S)) := by
+  have mem {κ} [Fintype κ] (p : PositiveSubspaceTerm ℤ A κ) :=
+    T.lattice_le_closed κ (T.toShiftedLatticeSystem.positiveTerm_eval_mem_lattice hU p)
+  have eq {κ} [Fintype κ] (p : PositiveSubspaceTerm ℤ A κ) : (p.eval fun a ↦ T.approx_tensor_pow t (U a)) = T.approx_tensor_pow t (p.eval U) := by
+    induction p <;> simp only [eval, *, shift_directSum_closed t, shift_map_closed t, shift_inf_comap_closed t, mem]
   have hS := T.lattice_le_closed _ (limit_positiveTerm_mem_lattice hU h)
   rw [tendsto_iff_symm_rel_tendsto_zero] at h ⊢
-  simpa only [positiveTerm_eval_shift_comm hU, rel_shift_closed_eq t, positiveTerm_eval_mem_closed hU, hS] using h
+  simpa only [eq, rel_shift_closed_eq t, mem, hS] using h
 
 variable (U V) in
 /-- Package of generating, lattice-membership, isometric-pair, base-fixing, and shift-compatibility hypotheses on two generator families. -/
@@ -2035,13 +1967,9 @@ namespace IsGeneratorIsometryData
 variable (c : IsGeneratorIsometryData U V)
 include c
 
-theorem correspondence_of_evalGraphClosure (hS : S ∈ T.C ι) (hS' : S' ∈ T.C ι)
-    (h : (S, S') ∈ chosenEndomorphismGraph (M := T.toCompleteRelativeRankSystem) U V ι) :
-    ClosedCorrespondence U V S S' := ⟨hS, hS', fun φ ↦ c.evalGraphClosure_truncateAtLevel φ h⟩
-
 /-- Every closed subspace admits a unique image under the closed correspondence of a generator isometry. -/
 theorem exists_correspondence_of_closed (hS : S ∈ T.C ι) : ∃ S', ClosedCorrespondence U V S S' := by
-  choose W hW hGraph using fun n : ℕ ↦ c.exists_image_of_isometric_pair (truncateAtLevel_mem_lattice_of_closed n hS)
+  choose W hW hGraph using fun n : ℕ ↦ c.exists_image_of_isometric_pair (S := T.truncateAtLevel n S) (T.truncateAtLevel_mem_lattice n _ hS)
   have step : ∀ n : ℕ, W n = W (n + 1) ⊔ T.approx_tensor_pow n (T.o.pow ι) := fun n ↦ by
     have h := c.evalGraphClosure_truncateAtLevel (n : ℝ) (hGraph (n + 1))
     rw [truncateAtLevel_idem_of_le (Nat.cast_le.2 n.le_succ)] at h
@@ -2111,15 +2039,7 @@ theorem matrixSup_fromCols_elim v (v' : Matrix ρ κ' R) (U : κ → M.Sub Unit)
   rw [matrixSupSubspace, ← Finset.univ_disjSum_univ, Finset.sup_disjSum]
   rfl
 theorem matrixSup_one_const_eq_pow [DecidableEq ρ] (U : M.Sub Unit) : matrixSupSubspace (1 : Matrix ρ ρ R) (fun _ ↦ U) = U.pow ρ := by
-  refine le_antisymm (Finset.sup_le fun i _ ↦ ?_) fun x hx ↦ ?_
-  · have h := matrix_map_pow_le (Matrix.of fun j (_ : Unit) ↦ (1 : Matrix ρ ρ R) j i) U
-    rwa [subspace_pow_unit_eq] at h
-  · have e : x = ∑ i, fun j ↦ (1 : Matrix ρ ρ R) j i • x i := by
-      funext j
-      simp [Finset.sum_apply, one_apply]
-    exact e ▸ Submodule.sum_mem _ fun i _ ↦
-      Finset.le_sup (f := fun i ↦ localFiltrationBoxDefect (fun j ↦ (1 : Matrix ρ ρ R) j i) U) (Finset.mem_univ i)
-        (mem_subspace_vector_image.2 ⟨x i, mem_subspace_coordinate_power.1 hx i, rfl⟩)
+  exact (ClosedSubspaceSystem.pow_eq_matrixSup_one U).symm
 end SubspaceSystem.Sub
 
 open PositiveSubspaceTerm in
@@ -2330,7 +2250,8 @@ theorem exists_equivariant_group_action (T : ClosedSubspaceSystem) {A : Type} (U
     one := @f_one
     mul := @f_mul
     rel g _ _ _ hS _ hS' := (c g).isometric_pair_rel_eq (graph g _ hS) (graph g _ hS')
-    o g _ _ := image g ((c g).correspondence_of_evalGraphClosure base_pow_mem_closed base_pow_mem_closed (c g).base_pow_mem_evalGraphClosure)
+    o g _ _ := image g ⟨base_pow_mem_closed, base_pow_mem_closed, fun φ ↦
+      (c g).evalGraphClosure_truncateAtLevel φ (c g).base_pow_mem_evalGraphClosure⟩
     sup g _ _ _ hS _ hS' := by
       have h := graph g _ hS
       have k := graph g _ hS'
@@ -2350,10 +2271,11 @@ theorem exists_equivariant_group_action (T : ClosedSubspaceSystem) {A : Type} (U
     approx_tensor_pow g t _ _ _ hS := by
       have h := graph g _ hS
       refine image g ⟨T.shift_mem_closed t _ hS, T.shift_mem_closed t _ h.right, fun φ ↦ ?_⟩
-      rw [ClosedSystemBasic.truncateAtLevel_shift_eq t φ hS, ClosedSystemBasic.truncateAtLevel_shift_eq t φ h.right]
+      unfold truncateAtLevel
+      rw [T.shift_sup_base_eq t φ _ hS, T.shift_sup_base_eq t φ _ h.right]
       exact (c g).evalGraphClosure_shift t (h.truncateAtLevel (φ - t)) },
-    fun g α ↦ image g ((c g).correspondence_of_evalGraphClosure (T.lattice_le_closed _ (gen.1 α))
-      (T.lattice_le_closed _ ((c g).mem α)) (PositiveSubspaceTerm.eval_mem_evalGraphClosure (.gen α)))⟩
+    fun g α ↦ image g ⟨T.lattice_le_closed _ (gen.1 α), T.lattice_le_closed _ ((c g).mem α),
+      fun φ ↦ (c g).evalGraphClosure_truncateAtLevel φ (PositiveSubspaceTerm.eval_mem_evalGraphClosure (.gen α))⟩⟩
 end ClosedSubspaceSystem
 
 /-- Axiomatic shift-indexed rank profile on a preorder capturing the data needed to construct a closed subspace system. -/
@@ -2572,7 +2494,7 @@ theorem vector_image_le_coordinate_pow (v : ι → R) (U : M.Sub Unit) : U.local
   rwa [subspace_pow_unit_eq] at h
 
 theorem matrix_sup_const_of_split_surjective {v : Matrix ι κ R} (h : IsSplitSurjective v) (V : M.Sub Unit) : matrixSupSubspace v (fun _ => V) =
-    V.pow ι := by classical simpa [← matrixSup_one_const_eq_pow, matrixSupSubspace_map] using pow_map_eq_of_splitSurjective h V
+    V.pow ι := by classical simpa [← matrixSup_one_const_eq_pow, matrixSupSubspace_map] using matrix_map_pow_of_right_inverse (isSplitSurjective_iff_mul_eq_one.1 h).choose_spec V
 
 theorem comp_sum_elim_eq {α β γ δ : Type} (f : γ → δ) (g : α → γ) (h : β → γ) :
     (fun i => f (Sum.elim g h i)) = Sum.elim (fun i => f (g i)) fun i => f (h i) := by

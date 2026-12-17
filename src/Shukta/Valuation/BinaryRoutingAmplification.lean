@@ -1342,7 +1342,7 @@ theorem primeReductionLift {x c c₂ C : ℕ} (h1 : 2 ≤ c) (h2 : c ^ 8 ≤ x) 
   obtain ⟨-, -, hLargeTimeBound, -, -, hK, -⟩ := id E
   generalize hS : τ + k + T = S at hw
   have hS1 : 1 ≤ S := by omega
-  have hScaledSizeLeWidth : C' * S ≤ w := le_trans (mul_le_mul_right (Nat.le_self_pow (by norm_num) S) _) hw
+  have hScaledSizeLeWidth := le_trans (mul_le_mul_right (Nat.le_self_pow (by norm_num) S) _) hw
   have hxC : x ≤ C' := by omega
   have hQuinticCostLeWidth : (τ + 2 * (k + 2 * C + 5) + 2 * (k + 2 * C + 5) + 4) ^ 5 ≤ w :=
     (pow_le_pow_left' (by linarith [mul_le_mul_right hS1 C] : _ ≤ (8 * C + 28) * S) 5).trans
@@ -1380,7 +1380,7 @@ theorem exists_single_box_bound_of_batch_bound {x C C' : ℕ} (h1 : 2 ≤ x) (H 
   have fourCycleFactorInput : ∀ a ≤ D, a * v ≤ 2 ^ T := fun a ha ↦ (mul_le_mul_left ha _).trans hT
   have p2 : ∀ e ≤ 3 * T / 4 + D, 2 ^ e * u ≤ v := fun e he ↦
     le_trans (mul_le_mul_left (pow_le_pow_right' one_le_two he) _) statusFlagWeight
-  have hu0 : 0 < u := pu 0 (by omega)
+  have hu0 := pu 0 (by omega)
   set N' := v / u
   have hDivMulLeVolume : N' * u ≤ v := Nat.div_mul_le_self v u
   have hN := (Nat.le_div_iff_mul_le hu0).2 hRowsMulWidthLe
@@ -1991,6 +1991,7 @@ private lemma two_sort_cost_bounds {G β : ℕ} (L n d b t1 t2 : ℕ) (hFirstPai
   constructor <;> nlinarith [mul_le_mul_right P L,
     mul_le_mul_right (show 5 * (d + t1) + 3 ≤ 8 * w by omega) (V * L), mul_le_mul_right (show 2 * b + t1 ≤ 3 * w by omega) (V * L)]
 
+open Function in
 /-- Two consecutive batch boxes on a flat frame yield a consistency box with the combined sorting costs. -/
 theorem batch_consistency_reduction_by_sorting [V : Val] {IsBiorthogonalPair : Frame} {T h i W N b b' : ℕ} {p q : ValuationBoxBudget}
     {G β L B n d t1 t2 s a : ℕ} (hW : 0 < W) (hG : 0 < G) (hβ : 0 < β) (hB : 0 < B) (hN : N ≤ G * B * β)
@@ -2010,23 +2011,23 @@ theorem batch_consistency_reduction_by_sorting [V : Val] {IsBiorthogonalPair : F
   obtain ⟨cs, ca⟩ := two_sort_cost_bounds L n d b t1 t2 hG hβ (by omega) (by omega) (by omega)
   obtain ⟨Φ, hPhi0, hPhi⟩ := exists_consistency_test_after_passes (L := L) (Kv := Kv) (has_sort_reduction_of_pow_bound b d h1)
     (has_sort_reduction_of_pow_bound ((β + 1) * b) d h2) (by omega) L le_rfl B hn
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := J) (β := GroupedRowIndex G B β) (by simpa using hJ.trans hN)
-  obtain ⟨e'⟩ := Function.Embedding.nonempty_of_card_le (α := Option S) (β := Fin L × Fin d) (by simp; omega)
+  obtain ⟨e⟩ := Embedding.nonempty_of_card_le (α := J) (β := GroupedRowIndex G B β) (by simpa using hJ.trans hN)
+  obtain ⟨e'⟩ := Embedding.nonempty_of_card_le (α := Option S) (β := Fin L × Fin d) (by simp; omega)
   have pad : HasAuxiliaryCircuitReduction 1 0 1
       (groupedTagEqualityIndicator (T := T) (Q := Q) (J := J) (StatusCodeIndex := S) (Kv := Kv))
       (fun x ↦ ∏ c, circuit_grouped_pairing_reduction Q Φ (x c)) := by
     refine GlobalPairingReduction.aux_reduction_of_zero_padding
-      (fun y p ↦ encoded_status_row_size (Function.partialInv e) (Function.invFun e')
+      (fun y p ↦ encoded_status_row_size (partialInv e) (invFun e')
         (y ∘ Sum.map (p.1, ·) id) p.2) ?_ fun x ↦
       prod_congr rfl fun c _ ↦ prod_congr rfl fun q _ ↦ ?_
     · rintro ⟨q, p, t | _ | k⟩ <;> simp only [encoded_status_row_size, Sum.elim_inl, Sum.elim_inr] <;>
-        cases Function.partialInv e p <;> try cases Function.invFun e' t
+        cases partialInv e p <;> try cases invFun e' t
       all_goals first | exact .const 0 | exact .const 1 | exact .quadraticEnergyBound _
     symm
     simp only [Sum.elim_comp_map]
     exact (hPhi _ fun _ _ _ _ _ _ _ _ _ t ht ↦ (Nat.not_le.2 t.1.2 ht).elim).trans
-      (padded_consistency_indicator_eq (fun j ↦ ⟨e j, Function.partialInv_left e.injective j⟩)
-        (Function.invFun_surjective e'.injective) (fun p ↦ x c (q, p)))
+      (padded_consistency_indicator_eq (fun j ↦ ⟨e j, partialInv_left e.injective j⟩)
+        (invFun_surjective e'.injective) (fun p ↦ x c (q, p)))
   obtain ⟨A, _, L', r, hA, hL, sg, hr, he⟩ := (hPhi0.finiteProduct Q).to_cube_product_reduction T
   have cost {a b : ℕ} (h : 1 + a ≤ b) : 1 + card Q * a ≤ W * b := by
     nlinarith [mul_le_mul_right h W, mul_le_mul_left hQ a]
@@ -2037,8 +2038,6 @@ theorem batch_consistency_reduction_by_sorting [V : Val] {IsBiorthogonalPair : F
       hA, hL, sg, fun _ ↦ hr _, fun x ↦ (he x).trans (by
         simp [both, groupedPairingIndicator, commonRefinement, circuit_grouped_pairing_reduction, prod_mul_distrib, Fintype.prod_prod_type])⟩
   all_goals first | exact fun x ↦ .finiteProduct fun g ↦ .finiteProduct fun q ↦ .unitStep _ | (simp only [Fintype.card_prod, Fintype.card_fin, le_refl] <;> gcongr)
-end
-section
 namespace LevelExtensionBounds
 
 /-- Assigns depth and proportional resource bounds to a level extension. -/
@@ -2056,8 +2055,6 @@ end mono_of_fixed_level_budget
 variable [V : Val] {IsBiorthogonalPair : Frame} {T h i W W' N N' τ τ' v v' b b' k : ℕ} {p q : ValuationBoxBudget}
 
 end LevelExtensionBounds
-end
-section
 namespace LevelExtensionBounds
 
 variable {V : Val} {IsBiorthogonalPair : Frame} {x c c2 C C' T h i0 i1 v0 K n : ℕ}
@@ -2081,7 +2078,7 @@ lemma reductionChain (H : HasThreeStepWidthAmplification x c c2 C) (E : HasFourC
     have h := hJ.trans hN
     have := Nat.le_mul_of_pos_left R (mul_pos K0 ((BatchWidthAmplification.polylog_factor_pos _).trans_le hL))
     obtain ⟨A, _, L, r, hA, hL, sg, e⟩ := @pairing_indicator_eq_weighted_key_check Val.elimChainWitness_empty J S Z _ _ _ k h
-    refine Box.mono (Box.use (((StableSortReduction.HasWeightedReduction.finiteProduct Q
+    refine Box.mono (Box.use (((HasWeightedReduction.finiteProduct Q
       ⟨A, _, L, fun z i ↦ z (r i), hA, hL, sg, fun _ ↦ .quadraticEnergyBound _, e⟩).to_cube_product_reduction T).mono
       (le_trans ?_ hB) le_rfl (le_trans ?_ hB))
       (B _ J (Unit ⊕ S) (Z ⊕ Bool × Fin (k + 1)) hQ h ?_)) ?_
@@ -2328,8 +2325,6 @@ lemma inf_steps_le_shifted_fiber_step {b μ e A E D k0 W0 v1 : ℕ} (H : HasLeve
       Nat.le_mul_of_pos_right (K * (D * integerMatrixDegreeDefect W k)) (by positivity : 0 < (k0 + 1) ^ 2)]
 
 end LevelExtensionBounds
-end
-section
 def HasShortIntervalPrimeSupport (e x C C' : ℕ) : Prop := ∀ (V : Val) (IsBiorthogonalPair : Frame) (T h i₀ i₁ v₀ K n : ℕ),
   HasFourCycleDescentSetup V IsBiorthogonalPair x C T h i₀ i₁ v₀ K n →
   ∀ (i W k k₀ z lam v : ℕ), i₀ ≤ i → i + lam ≤ i₁ → k ≤ T → k ^ 2 ≤ z ^ e → C' ≤ z →
@@ -2408,7 +2403,7 @@ theorem exists_short_interval_prime_support {e x c c₂ C C' : ℕ} (h0 : 1 ≤ 
   have hw1 : (C' + 1) * (7 * T) ^ 5 ≤ w := Nat.le_mul_of_pos_left _ n0
   have J := exists_level_extension_gadget (κ := γ * (n + l ^ 2)) (k0 := k0) (l := l + 1)
     (W0 := 2 ^ (T / 2 + k0)) H H' E (by omega) cx h4 (by omega)
-    r0 (by omega) hX (by omega) (show n ∣ w from dvd_mul_right n _)
+    r0 (by omega) hX (by omega) (dvd_mul_right n _)
     (le_trans (by gcongr; omega) hw1) (le_trans ((show T ≤ 7 * T by omega).trans (Nat.le_self_pow (n := 5) (by decide) _))
       ((Nat.le_mul_of_pos_left _ (by omega)).trans hw1)) rank
     (by rw [mul_right_comm]; exact le_trans (by gcongr; omega) hk0)
@@ -2485,10 +2480,6 @@ end
 end
 end Shukta.ValuationConstructions
 end
-end
-
-
-section
 @[expose] public section
 
 namespace Shukta.ValuationConstructions.DyadicBounds
@@ -2557,11 +2548,6 @@ macro "deriveDyadicUpper" : tactic => `(tactic| repeat' with_reducible first
 macro "deriveDyadicLower" : tactic => `(tactic| repeat' with_reducible first
   | assumption | (apply IsExactTwoPow.lo; assumption) | apply shiftedOppositeStep.mul | exact shiftedOppositeStep.two_pow_self_bound _ | apply shiftedOppositeStep.pow)
 end Shukta.ValuationConstructions.DyadicBounds
-end
-end
-section
-@[expose] public section
-
 namespace Shukta.ValuationConstructions
 open Finset FiniteContractionCombinatorics Classical
 open TensorRestrictionTheory (BinaryCube)
@@ -2579,7 +2565,7 @@ private def HasQuadraticallyBoundedRouting {H G : Type} [Fintype H] [Fintype G] 
     (m c₀ : ℕ) : Prop :=
   ∀ (E : Type) [Fintype E] (loc : E → H), ∃ (pos : ℕ → E → H) (mv : ℕ → E → Option G),
     pos 0 = loc ∧ (∀ i e, pos (i + 1) e = pos i e + (mv i e).elim 0 g) ∧
-    card G * ∑ u, ∑ o, (∑ i : Fin m, predicateCard fun e => pos i e = u ∧ mv i e = some o) ^ 2 ≤
+    card G * ∑ u, ∑ o, (∑ i : Fin m, predicateCard fun e ↦ pos i e = u ∧ mv i e = some o) ^ 2 ≤
       2 * (1000 * ∑ u, predicateCard (loc · = u) ^ 2 + c₀) ∧
     ∀ v, card H * predicateCard (pos m · = v) ^ 2 ≤ 1000 * ∑ u, predicateCard (loc · = u) ^ 2 + c₀
 
@@ -2604,7 +2590,7 @@ private lemma weak_reduction_of_bounded_transport {H G : Type} [Fintype H] [Fint
     le_of_mul_le_mul_left
       (le_trans (le_trans (hcc u w) (by have := hv₀ u (mem_univ _); omega)) hr1) hH
   have hX : card H * (r * β) ≤ predicateCard (pos m · = v₀) + t := by omega
-  have hRoutingCapacityUpper : card H * (r * β) ≤ card J * 2 + t := hX.trans (add_le_add (mul_le_scaled_pow_add _) le_rfl)
+  have hRoutingCapacityUpper := hX.trans (add_le_add (mul_le_scaled_pow_add _) le_rfl)
   have hS := sum_endpoint_fiber_counts_sq_le a b
   refine ⟨r, fun p ↦ ∑ i : Fin m, predicateCard fun e ↦ pos i e = p.1 ∧ mv i e = some p.2, ?_, fun p ↦ ?_,
     ?_, fun 𝓦 Λ cl rightEqualityCoordinate ↦ ?_⟩
@@ -2644,10 +2630,10 @@ open ValuationContraction
 
 /-- Constructs a valuation table assigning a single function φ to every index in [lo, lo + k). -/
 @[reducible] def Val.constRangeVal (lo k : ℕ) {a : ℕ} (φ : (Fin a → F) → SignType × ℤ) : Val :=
-  ⟨a, Fin k, fun j => lo + j, fun _ => φ⟩
+  ⟨a, Fin k, fun j ↦ lo + j, fun _ ↦ φ⟩
 /-- Concatenates two valuation tables V and V' by summing arities and taking the disjoint union of rows. -/
 @[reducible] def Val.joinVal (V V' : Val) : Val := ⟨V.a + V'.a, V.valuationEntryIndex ⊕ V'.valuationEntryIndex, Sum.elim V.var V'.var,
-  Sum.elim (fun t v => V.φ t fun k => v (k.castAdd _)) fun t v => V'.φ t fun k => v (k.natAdd _)⟩
+  Sum.elim (fun t v ↦ V.φ t fun k ↦ v (k.castAdd _)) fun t v ↦ V'.φ t fun k ↦ v (k.natAdd _)⟩
 section
 variable {V V' V'' : Val} {D D' lo lo' hi hi' k j a : ℕ} {φ : (Fin a → F) → SignType × ℤ}
 /-- Shows that constRangeVal lo k φ realizes φ at every index j with lo ≤ j < lo + k. -/
@@ -2702,7 +2688,7 @@ def HasLevelExtensionGadget (a e K n₀ : ℕ) : Prop := ∀ (baseValuation : Va
       ∀ f : (BinaryCube T → Pl → F) → ValuationLaurentAlgebra, @HasTranslationValuationPresentation baseValuation _ _ y f →
         IsSplitBy P (e * I) σ₁ (2 ^ (a * I) * n₁) (a * n₁) (2 ^ I)
           (10 ^ 5 + 4 * 2 ^ (a * I + 1) * γ + hScaledFiltrationFixed + (baseValuation.a + a + 1) * (l + (a * I + 1))) (2 ^ M) profilePairingBudget E
-          fun x : Pl × BinaryCube T' → BinaryBlock l => f fun g q => x (q, (ε.symm g).1) (ε.symm g).2
+          fun x : Pl × BinaryCube T' → BinaryBlock l ↦ f fun g q ↦ x (q, (ε.symm g).1) (ε.symm g).2
 
 /-- Auxiliary natural-number inequality c * (C + b) ≤ K * C from 1 ≤ C and c * (1 + b) ≤ K. -/
 private lemma mul_add_le_mul_of_le {c K C b : ℕ} (hC : 1 ≤ C) (hK : c * (1 + b) ≤ K) : c * (C + b) ≤ K * C := by
@@ -2716,7 +2702,7 @@ private lemma level_extension_gadget_of_core (h₁ : HasFourCycleDyadicApproxima
   set K := 160 * (1 + fourCycleDigitAllowance) + 1000 * (fourCycleGadgetConstant + 1) +
     translationGadgetConstant * (1 + b) + (16 + translationGadgetConstant)
   have hTranslationConstantFits : translationGadgetConstant * (1 + b) ≤ K := by omega
-  have hb : 1 + b ≤ K := le_trans (Nat.le_mul_of_pos_left _ h0) hTranslationConstantFits
+  have hb := le_trans (Nat.le_mul_of_pos_left _ h0) hTranslationConstantFits
   have hK : 1 ≤ K := by omega
   refine ⟨K, hPlaneLiftWitness + hLimitModelEquiv, hK, ?_⟩
   intro baseValuation D₁ i₀ l I C C' n M γ hScaledFiltrationFixed hBaseTableBounded hI hα hC hHighParameterDominates hn hl hUniformLoadBound hD hγ hActivityMultiplierLe hM hBaseCompatibilityBound
@@ -2744,7 +2730,7 @@ private lemma level_extension_gadget_of_core (h₁ : HasFourCycleDyadicApproxima
       nlinarith [mul_le_mul_left (by omega : 16 + translationGadgetConstant ≤ K) n]
     exact congrArg (baseValuation.a + ·) (Nat.add_sub_of_le hr)
   have hs := (Nat.le_mul_of_pos_left (2 ^ l) hK).trans (Nat.le_mul_of_pos_right _ (BatchWidthAmplification.polylog_factor_pos (2 ^ l)))
-  have hD0 : 0 < D₁ := lt_of_lt_of_le (by positivity) hD
+  have hD0 := lt_of_lt_of_le (by positivity) hD
   obtain ⟨𝓜, hModelCardOrDefinition, hFactorArityBound, hbase, hSparsePresentationExists⟩ := hc baseValuation V D₁ i₀ l (K * 2 ^ l * subspaceRank (2 ^ l)) I (mkCoreParams K C C' l) hD0 Val.le_joinVal_left hBaseTableBounded hs hI hα
     fun j h1 h2 ↦ by
       obtain ⟨u, v⟩ : V.HasValuationTableEntry j φ₁ ∧ V.HasValuationTableEntry j φ₂ := by
@@ -2769,7 +2755,7 @@ private lemma level_extension_gadget_of_core (h₁ : HasFourCycleDyadicApproxima
   obtain ⟨f, hf⟩ := exists_option_bit_encoding_zero (A := 𝓜.gadgetIndex) (K := Fin hScaledFiltrationFixed)
     (by simpa using hModelCardOrDefinition.trans_lt hBaseCompatibilityBound)
   let cd := fun a ↦ f (some a)
-  have hCodeInjective : cd.Injective := f.injective.comp (Option.some_injective _)
+  have hCodeInjective := f.injective.comp (Option.some_injective _)
   have hc0 : ∀ k, cd k ≠ 0 := fun k hk ↦ Option.some_ne_none k (f.injective (hk.trans hf.symm))
   let emb : ∀ k, 𝓜.ValuationRelationSlot k ↪ Fin (baseValuation.a + a + 1) := fun k ↦
     (Fintype.equivFin _).toEmbedding.trans (Fin.castLEEmb (by have := hFactorArityBound k; omega))
@@ -2805,10 +2791,7 @@ structure AmplificationConstants where
 
 /-- Collects the numerical parameters defining the two construction stages, their frame and the final valuation budgets. -/
 structure ValuationParamTuple where
-  (T' l H π b q overflowSlotCount auxiliarySlotCount externalSlotCount k₀ W₀ T₂ l₂ y : ℕ)
-  (I₁ Co firstCoreLimit no γ₁ firstTagBits σ₁ q₁ I₂ StatusWitnessCoordinates secondCoreLimit secondCorePeriod γ₂ secondTagBits σ₂ σ₃ : ℕ)
-  (D₁ D s Δ h h₀ firstHeight secondHeight mainBranchWidth auxBranchWidth Λ auxBatchCount x₂ d supportBits W₃ : ℕ)
-  (v₀ v lam z kt C₀ C₀' n setupCost c₁ c c₂ g m₁ m₃ valuationTableBits w circuitSizeBound : ℕ)
+  (T' l H π b q overflowSlotCount auxiliarySlotCount externalSlotCount k₀ W₀ T₂ l₂ y I₁ Co firstCoreLimit no γ₁ firstTagBits σ₁ q₁ I₂ StatusWitnessCoordinates secondCoreLimit secondCorePeriod γ₂ secondTagBits σ₂ σ₃ D₁ D s Δ h h₀ firstHeight secondHeight mainBranchWidth auxBranchWidth Λ auxBatchCount x₂ d supportBits W₃ v₀ v lam z kt C₀ C₀' n setupCost c₁ c c₂ g m₁ m₃ valuationTableBits w circuitSizeBound : ℕ)
   valuation_scale_pos : 0 < D
 
 namespace ValuationParamTuple
@@ -2835,7 +2818,7 @@ def i₁ := 1 + k.e * P.I₁
 def k₁ := k.e * P.I₂ + 1
 /-- The level immediately following all repeated second-stage blocks. -/
 def secondStageEnd := P.i₁ k + (P.H + 1) * P.k₁ k
-def IsBiorthogonalPair : Frame := ⟨fun j => if j = 0 then P.h else if j < P.i₁ k then P.firstHeight else if j < P.secondStageEnd k then P.secondHeight else P.h,
+def IsBiorthogonalPair : Frame := ⟨fun j ↦ if j = 0 then P.h else if j < P.i₁ k then P.firstHeight else if j < P.secondStageEnd k then P.secondHeight else P.h,
   P.D, P.s, P.Δ, P.valuation_scale_pos⟩
 def n₁ := (0 + 3) ^ 2 * P.y * 2 ^ P.T'
 def y₂ := (k.a * P.I₁ + 2) * 2 ^ (k.a * P.I₁ + 1) * P.γ₁ * (k.K * 2 ^ (P.l + 1) * subspaceRank (2 ^ (P.l + 1)) * P.q₁ ^ 50)
@@ -3067,8 +3050,8 @@ theorem exists_exponent_for_param_choice (k : CoreConstructionConstants) (h1 : 1
   have hTauFormula : τ = tauCoefficient k.a * ζ := by subst_vars; unfold tauCoefficient secondIndexCoefficient; ring
   obtain ⟨l, hl⟩ : ∃ l, l = 1040 * τ + hFourthComparison.C₂ * (2 * τ) := ⟨_, rfl⟩
   obtain ⟨μ, hMuFormula⟩ : ∃ μ, μ = 10 * l + S + hFourthComparison.C₃ * (2 * τ) := ⟨_, rfl⟩
-  have hFirstIndexLeA1 : Γ + 2 * ζ ≤ A₁ := hA₁ ▸ Nat.le_mul_of_pos_left _ h1
-  have hSecondIndexLeA2 : I₂ ≤ A₂ := hA₂ ▸ Nat.le_mul_of_pos_left _ h1
+  have hFirstIndexLeA1 := hA₁ ▸ Nat.le_mul_of_pos_left _ h1
+  have hSecondIndexLeA2 := hA₂ ▸ Nat.le_mul_of_pos_left _ h1
   have hμ : IsAtMostTwoPow μ ν := by
     have e : μ = (10400 + 20 * hFourthComparison.C₂ + 2 * hFourthComparison.C₃) * tauCoefficient k.a * (10000 + hFourthComparison.C₃) * ν + S := by
       rw [hMuFormula, hl, hTauFormula, hζ]; ring
@@ -3173,7 +3156,7 @@ theorem small_parameter_bounds : SmallParameterBounds k hFourthComparison P g :=
   have := h.sc.constants_le_mu
   constructor <;> apply small h <;> compatible_line_hyp_of_ne h
 
-macro "unpackChoiceBounds " h:ident : tactic => `(tactic| (cases Choice.approx_tensor_pow $h; cases Choice.small_parameter_bounds $h))
+macro "unpackChoiceBounds " h:ident : tactic => `(tactic| (cases Choice.approx_tensor_pow $h; cases small_parameter_bounds $h))
 
 theorem core_k_ge_pow_zero : shiftedOppositeStep k.K 0 := by
   exact h.K
@@ -3207,9 +3190,9 @@ theorem second_polylog_le_pow_three_nu : IsAtMostTwoPow (subspaceRank (2 ^ P.l�
 
 macro "collectBasicChoiceBounds " h:ident : tactic => `(tactic|
   (unpackChoiceBounds $h
-   have := Choice.core_k_ge_pow_zero $h; have := Choice.time_le_pow_tau_add_sixteen $h; have := Choice.two_pow_tau_le_time $h; have := Choice.log_time_add_two_le_pow_nu $h
-   have := Choice.time_bit_length_le_pow_nu $h; have := Choice.height_param_le_pow_row_bits $h; have := Choice.base_height_dyadic_upper $h; have := Choice.alpha_dyadic_upper $h
-   have := Choice.second_tag_bits_le_pow_alpha0 $h; have := Choice.first_polylog_le_pow_three_nu $h; have := Choice.second_polylog_le_pow_three_nu $h))
+   have := core_k_ge_pow_zero $h; have := time_le_pow_tau_add_sixteen $h; have := two_pow_tau_le_time $h; have := log_time_add_two_le_pow_nu $h
+   have := time_bit_length_le_pow_nu $h; have := height_param_le_pow_row_bits $h; have := base_height_dyadic_upper $h; have := alpha_dyadic_upper $h
+   have := second_tag_bits_le_pow_alpha0 $h; have := first_polylog_le_pow_three_nu $h; have := second_polylog_le_pow_three_nu $h))
 
 omit h in
 theorem card_binary_cube_eq_two_pow (n : ℕ) : card (BinaryCube n) = 2 ^ n := by
@@ -3278,11 +3261,11 @@ theorem first_storage_upper : IsAtMostTwoPow (P.localCharacterData k) (g.Ω + g.
 
 macro "collectStageBounds " h:ident : tactic => `(tactic|
   (collectBasicChoiceBounds $h
-   have := Choice.first_block_card_upper $h; have := Choice.first_core_card_upper $h; have := Choice.first_stage_card_upper $h; have := Choice.second_stage_card_upper $h
-   have := Choice.replica_card_eq_two_pow $h; have := Choice.n1_dyadic_upper $h; have := Choice.n1_dyadic_lower $h; have := Choice.y2_dyadic_upper $h
-   have := Choice.y2_dyadic_lower $h; have := Choice.first_stage_size_upper $h; have := Choice.n2_dyadic_upper $h; have := Choice.n2_dyadic_lower $h
-   have := Choice.second_table_size_upper $h; have := Choice.second_stage_size_upper $h; have := Choice.q2_dyadic_upper $h; have := Choice.expanded_first_stage_size_upper $h
-   have := Choice.second_table_width_upper $h; have := Choice.combined_branch_width_upper $h; have := Choice.first_storage_upper $h))
+   have := first_block_card_upper $h; have := first_core_card_upper $h; have := first_stage_card_upper $h; have := second_stage_card_upper $h
+   have := replica_card_eq_two_pow $h; have := n1_dyadic_upper $h; have := n1_dyadic_lower $h; have := y2_dyadic_upper $h
+   have := y2_dyadic_lower $h; have := first_stage_size_upper $h; have := n2_dyadic_upper $h; have := n2_dyadic_lower $h
+   have := second_table_size_upper $h; have := second_stage_size_upper $h; have := q2_dyadic_upper $h; have := expanded_first_stage_size_upper $h
+   have := second_table_width_upper $h; have := combined_branch_width_upper $h; have := first_storage_upper $h))
 macro "choiceCmp " h:ident : tactic => `(tactic| (collectStageBounds $h; compareChoicePowers $h))
 
 theorem second_budget_storage_upper : IsAtMostTwoPow (P.p₂ k).S (g.Ω + 3 * g.ζ) := by
@@ -3416,10 +3399,11 @@ theorem setup_block_card_upper : IsAtMostTwoPow (card (P.toContradictionSetup k 
   simp only [StatusSlotEmbedding.LiftedFiltration, StatusSlotEmbedding.LayoutBucketPosition, Fintype.card_prod, Fintype.card_sum, Fintype.card_fin, card_binary_cube_eq_two_pow]
   collectBasicChoiceBounds h
   proveChoiceUpper h
+open StatusSlotEmbedding in
 theorem setup_aux_index_card_upper : IsAtMostTwoPow (card (P.toContradictionSetup k ε ψ cn).ClassStatusCoordinate) (g.p + 2 * g.τ) := by
   rw [show card (P.toContradictionSetup k ε ψ cn).ClassStatusCoordinate = card P.rowsPerClass * card (P.FirstCoreIndex k) + (card P.rowsPerClass * card (P.FirstBlockIndex k) +
       (P.π + (P.overflowSlotCount + (P.auxiliarySlotCount * 2 + P.externalSlotCount)))) * (2 + (P.T + P.T)) by
-    simp only [StatusSlotEmbedding.ClassStatusCoordinate, StatusSlotEmbedding.PairingSlotIndex, StatusSlotEmbedding.StatusCodeIndex, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]]
+    simp only [ClassStatusCoordinate, PairingSlotIndex, StatusCodeIndex, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]]
   collectStageBounds h
   proveChoiceUpper h
 end
@@ -3438,8 +3422,8 @@ theorem abs_binary_valuation_le_two_pow (d : ℕ) (v : Fin (d + 1) → F) : |(re
   simp only [readOffsetExponent]
   have h1 := Comp.binary_digits_to_nat_lt_two_pow v
   rw [pow_succ] at h1
-  have h2 : ((Comp.binaryDigitsToNat v : ℕ) : ℤ) < 2 ^ d * 2 := by exact_mod_cast h1
-  have h3 : (0 : ℤ) ≤ Comp.binaryDigitsToNat v := Nat.cast_nonneg _
+  have h2 : ((binaryDigitsToNat v : ℕ) : ℤ) < 2 ^ d * 2 := by exact_mod_cast h1
+  have h3 : (0 : ℤ) ≤ binaryDigitsToNat v := Nat.cast_nonneg _
   push_cast
   rw [abs_le]; constructor <;> linarith
 
@@ -3585,6 +3569,7 @@ lemma box_joint_table_and_support (h : Choice k hFourthComparison P g) (X : HasS
   exact Box.both hConstantInputLowerScaleLimit (Box.both hCombinedLookupBound hDerivedScaleBound hSingleTableIndicator hConsistencyIndicator (hF.subtractProfiles (by omega) (by omega) (by omega))) hSingleTableIndicator
     (fun x ↦ (hSingleTableIndicator _).mul (hConsistencyIndicator _)) (hF.subtractProfiles hi (by omega) (by omega))
 
+open ValuationParamTuple in
 lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGadget k.a k.e k.K k.n₀) (X : HasSingleTableBoxBound hFourthComparison.x hFourthComparison.C hFourthComparison.C₂) (Y : HasShortIntervalPrimeSupport hFourthComparison.e' hFourthComparison.x hFourthComparison.C hFourthComparison.C₃)
     (hK : 0 < hFourthComparison.K) {φ} (hφ : IsUniformFourCycleGadget (hFourthComparison.x + 1) hFourthComparison.K P.C₀ P.C₀' hFourthComparison.β P.n φ) {V₁ : Val} {E : (P.FirstStageIndex k → F) → ValuationLaurentAlgebra}
     (v1 : V₁.HasBoundedValuationTable P.D₁ 0 (1 + k.e * P.I₁)) (v2 : V₁.a = P.α k) (v3 : card V₁.valuationEntryIndex ≤ 2 * (k.e * P.I₁))
@@ -3593,7 +3578,7 @@ lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGa
       ((P.pre k).S + (P.pre k).cm) (P.secondStageEnd k + 1) (P.r k hFourthComparison) (P.p k hFourthComparison) := by
   have hj : (j : ℕ) * P.k₁ k + P.k₁ k ≤ (P.H + 1) * P.k₁ k := by
     rw [← Nat.succ_mul]; exact mul_le_mul_left j.isLt _
-  have hCoordinateConstraint : 1 + k.e * P.I₁ + j * P.k₁ k + P.k₁ k ≤ P.secondStageEnd k := by simp only [ValuationParamTuple.secondStageEnd, ValuationParamTuple.i₁]; omega
+  have hCoordinateConstraint : 1 + k.e * P.I₁ + j * P.k₁ k + P.k₁ k ≤ P.secondStageEnd k := by simp only [secondStageEnd, i₁]; omega
   have hk₁ : P.k₁ k = k.e * P.I₂ + 1 := rfl
   obtain ⟨ε₂⟩ := nonempty_cube_prod_add_equiv P.T₂ P.l₂
   obtain ⟨-, E', -, -, -, hLeadingTermCondition, hGrowthEstimate, -, hS⟩ := L V₁ P.D₁ (1 + k.e * P.I₁ + j * P.k₁ k) P.l₂ P.I₂ P.StatusWitnessCoordinates P.secondCoreLimit P.secondCorePeriod
@@ -3603,22 +3588,22 @@ lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGa
   have hS' := hS P.T₂ (P.T₂ + P.l₂) (P.y₂ k) (P.n₂ k) P.σ₃ ε₂ (P.FirstStageIndex k)
     ⟨P.IsBiorthogonalPair k, P.secondHeight, 1 + k.e * P.I₁ + j * P.k₁ k, P.W₀ * 2 ^ P.T, P.c₂, P.σ₂⟩ P.profilePairingBudget (Nat.one_le_two_pow.trans h.y2_dyadic_lower) (by choiceCmp h)
     (by rw [v2]; rfl) (by rw [v2]; choiceCmp h) (by choiceCmp h) h.first_value_bound_le_value_bound rfl
-    ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega)) (by show _ + _ + P.s ≤ _; choiceCmp h) h.second_core_params_valid (by simp only [ValuationParamTuple.profilePairingBudget, cond]; choiceCmp h) (by simp only [ValuationParamTuple.profilePairingBudget, cond]; choiceCmp h)
+    ((param_frame_flat_second_stage h).subtractProfiles (by simp only [i₁]; omega) (by omega) (by omega)) (by show _ + _ + P.s ≤ _; choiceCmp h) h.second_core_params_valid (by simp only [profilePairingBudget, cond]; choiceCmp h) (by simp only [profilePairingBudget, cond]; choiceCmp h)
     (fun x ↦ ∏ g, E (x g)) (@TranslationPresentationRules.loc V₁ (@extensionRules V₁) _ _ _ _ hE)
   clear hS
   revert E'
   rw [v2]
   intro E' hLeadingTermCondition hGrowthEstimate hS'
   let e := (Equiv.prodComm (BinaryCube (P.T₂ + P.l₂)) (P.FirstStageIndex k)).trans (((Equiv.refl _).prodCongr ε₂.toEquiv.symm).trans (Equiv.prodAssoc _ _ _).symm)
-  have hX : card (BinaryCube (P.T₂ + P.l₂) × P.FirstStageIndex k) = P.expandedFirstStageSize k := by simp [ValuationParamTuple.expandedFirstStageSize]
+  have hX : card (BinaryCube (P.T₂ + P.l₂) × P.FirstStageIndex k) = P.expandedFirstStageSize k := by simp [expandedFirstStageSize]
   have hN := split_circuit_presentation_of_split (Λ := P.Λ) e (f := fun x : BinaryCube (P.T₂ + P.l₂) × P.FirstStageIndex k → F ↦ ∏ g, E fun q ↦ x (g, q)) hS'
-    (fun b ↦ by rw [hX]; cases b <;> simp only [ValuationParamTuple.profilePairingBudget, cond] <;> choiceCmp h) (by choiceCmp h) (by choiceCmp h)
+    (fun b ↦ by rw [hX]; cases b <;> simp only [profilePairingBudget, cond] <;> choiceCmp h) (by choiceCmp h) (by choiceCmp h)
   let _ : Val := P.combinedValuation k hFourthComparison φ
   have hR := valuation_reduction_of_split_circuits (T := P.T) (auxBatchCount := P.auxBatchCount) (x := P.x₂) (Q := Fin P.W₀) hN hLeadingTermCondition h.time_ge_ten_pow_eight (by simp) (by choiceCmp h)
     (by simp only [Fintype.card_fin]; choiceCmp h) (by choiceCmp h) (by simp only [Fintype.card_fin]; choiceCmp h)
   have hRescaledBudget := hR.mono (c' := P.c + (P.localCharacterData k + 0) * 2 ^ P.T + (0 + 0) * 2 ^ P.T) (by simp only [add_zero, zero_mul]; choiceCmp h) rfl
     (q := P.p₂ k) (by simp only [Fintype.card_fin, hX]; exact ValuationBoxBudget.budget_le_refl _)
-  have shift_scale_tendsto_atTop : card (Fin P.W₀ × Fin (P.profilePairingBudget false) ⊕ Fin P.auxBatchCount × Fin (P.profilePairingBudget true)) = P.combinedBranchWidth := by simp [ValuationParamTuple.combinedBranchWidth, ValuationParamTuple.profilePairingBudget]
+  have shift_scale_tendsto_atTop : card (Fin P.W₀ × Fin (P.profilePairingBudget false) ⊕ Fin P.auxBatchCount × Fin (P.profilePairingBudget true)) = P.combinedBranchWidth := by simp [combinedBranchWidth, profilePairingBudget]
   have hs : (P.IsBiorthogonalPair k).s = P.s := rfl
   have hSecondBasisCoordinateEq : (P.p₂ k).cm = 0 := rfl
   have hFinalStepReduction := bounded_reduction_via_encoded_lookup (V := P.combinedValuation k hFourthComparison φ) (IsBiorthogonalPair := P.IsBiorthogonalPair k) (T := P.T) (i := 1 + k.e * P.I₁ + j * P.k₁ k + k.e * P.I₂)
@@ -3631,7 +3616,7 @@ lemma gridStepJoin (h : Choice k hFourthComparison P g) (L : HasLevelExtensionGa
       have := h.second_encoding_cost_le_support_bits
       have := mul_le_mul_left (show 1 + k.e * P.I₁ + j * P.k₁ k + k.e * P.I₂ + 1 ≤ P.secondStageEnd k + 1 by omega) (P.d + 1)
       omega)
-    (by rw [shift_scale_tendsto_atTop]; collectStageBounds h; apply le_of_forall_upper_bound (by deriveDyadicUpper) (by deriveDyadicLower); clear * - h; have := h.sc.w₃; compatible_line_hyp_of_ne h) ((param_frame_flat_second_stage h).subtractProfiles (by simp only [ValuationParamTuple.i₁]; omega) (by omega) (by omega))
+    (by rw [shift_scale_tendsto_atTop]; collectStageBounds h; apply le_of_forall_upper_bound (by deriveDyadicUpper) (by deriveDyadicLower); clear * - h; have := h.sc.w₃; compatible_line_hyp_of_ne h) ((param_frame_flat_second_stage h).subtractProfiles (by simp only [i₁]; omega) (by omega) (by omega))
     (by have := h.combined_cost_le_second_height; rw [shift_scale_tendsto_atTop, hs, hSecondBasisCoordinateEq]; simp only [add_zero, zero_add, zero_mul, add_mul] at *; omega)
   have hPairedFinalReduction := (hFinalStepReduction.mono le_rfl rfl (q := P.p₃) (by rw [shift_scale_tendsto_atTop]; exact ValuationBoxBudget.budget_le_refl _)).both
     (k := globalPairingIndicator (T := P.T) (J := Fin P.W₀ ⊕ Fin P.auxBatchCount) (StatusCodeIndex := Fin P.T ⊕ Fin P.T)
@@ -3656,7 +3641,7 @@ theorem false_of_incompressibility_hyps (h₁ : HasFourCycleDyadicApproximation)
   obtain ⟨cp, hAuxiliaryComparison⟩ := exists_bounded_bucket_routing
   obtain ⟨e', hBasisEmbeddingOrPos, hP⟩ := exists_exponent_for_param_choice ⟨a, e, K, n₀, cp⟩ ha hK
   obtain ⟨x, c, c₂, C, hc, hcx, hc₂, hCtwoSqLeTwoPow, hxC, hW⟩ := exists_three_step_width_amplification e'
-  have hPositiveMargin : c ^ 8 ≤ x := le_trans (pow_le_pow_right' (by omega) hBasisEmbeddingOrPos) hcx
+  have hPositiveMargin := le_trans (pow_le_pow_right' (by omega) hBasisEmbeddingOrPos) hcx
   obtain ⟨C', hT⟩ := primeReductionLift hc hPositiveMargin hCtwoSqLeTwoPow hxC hc₂ hW
   obtain ⟨C₂, hX⟩ := exists_single_box_bound_of_batch_bound (hc.trans (le_trans (Nat.le_self_pow (by norm_num) c) hPositiveMargin)) hT
   obtain ⟨C₃, hY⟩ := exists_short_interval_prime_support (by omega) hc hcx hCtwoSqLeTwoPow hxC hc₂ hW hT

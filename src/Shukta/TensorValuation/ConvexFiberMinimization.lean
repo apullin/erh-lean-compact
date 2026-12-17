@@ -1474,9 +1474,9 @@ theorem triple_factor_sum_eq_specialization x :
         funext fun b ↦ by simp [← H]⟩
     rw [prod_eq_zero (mem_univ b) (by simp [unitStep, hb]), zero_mul]
 
-open Fintype in
+open Fintype Real in
 private theorem log_card_function {I A : Type} [Fintype I] [Fintype A] [Fintype (I → A)] :
-    Real.log (card (I → A)) = card I * Real.log (card A) := by
+    log (card (I → A)) = card I * log (card A) := by
   rw [card_eq_nat_card, Nat.card_fun]
   simp
 
@@ -1829,7 +1829,7 @@ variable [DecidableEq Z₀]
 def unitIntervalQuotient :=
   HasMatchedSlot (wt t T U fun _ ↦ univ) (slotExpansionFactor t (fun _ ↦ True) (IsSlotInClasses univ) fun q z ↦ z (countTermClass D q))
 
-open Function Equiv in
+open Function Equiv Loc in
 theorem restrict_prod_to_gridProd_nodeProj :
     SpectralResolution (tensorProductLocalFactorization (tensorProductLocalFactorization (embedCopyFiltration U fun _ ↦ True) (generated_subspace_action t T))
             (tensorFamilyProd (X := fun (_ : Z₀) _ ↦ SlotLabelPair t × IteratedAugmentedIndex t) fun _ ↦ indicatorTensor t V ∅))
@@ -1843,9 +1843,9 @@ theorem restrict_prod_to_gridProd_nodeProj :
     (fun _ ↦ rfl) (fun _ ↦ rfl)).trans (swapSlotAssignmentsEquiv t fun g b ↦ some (g.2.1 b))) (fun h ↦ ?_) ?_
   · simp [wt, swapSlotAssignmentsEquiv, coordinateSwapAutomorphism]
   rintro (v | q)
-  · refine Loc.local_map_of_coordinate_reindex (fun y ↦ (Classical.arbitrary _, y.1.2, y.1.1)) fun h _ y ↦ ?_
+  · refine local_map_of_coordinate_reindex (fun y ↦ (Classical.arbitrary _, y.1.2, y.1.1)) fun h _ y ↦ ?_
     simp [parameterCopyFactor, specializedTransportFactor, indicatorTensorFactor, slotExpansionFactor, swapSlotAssignmentsEquiv, indicator_and_eq_mul, mul_comm]
-  refine Loc.local_map_of_coordinate_reindex (fun y ↦ (y.2 y.1.1.1, y.1.1,
+  refine local_map_of_coordinate_reindex (fun y ↦ (y.2 y.1.1.1, y.1.1,
     update (fun ι ↦ (y.2 ι).1) y.1.1.1 y.1.2.1, y.1.2.2)) fun h _ y ↦ ?_
   simp only [parameterCopyFactor, specializedTransportFactor, indicatorTensorFactor, slotExpansionFactor, gen, Sum.elim_inr, trans_apply, swapSlotAssignmentsEquiv,
     coe_fn_mk, wrappedSlotIndex, if_neg (slot_not_in_empty_classes q), slot_key_swap, Option.elim_some]
@@ -2931,9 +2931,9 @@ theorem tagged_sum_val_ge_log_sum_exp (y : V → P) (hT : ∀ m, T m ≠ 0) (hg 
       choose σ hScalePositive hσ using fun m ↦ (fixedIndexValuation F y).exists_common_top_time (fun _ a ↦ a)
         (fun v a ↦ wt v (a, if v ∈ S then m else m₀)) (hT m) #{i | samplePoint i = m}
       let W := {ω : Fin n → M // ∀ m, #{i | ω i = m} = #{i | samplePoint i = m}}
-      let c : V → ℝ := fun v => ∑ m, ∑ l, wt v (l, if v ∈ S then m else m₀) * σ m v l
+      let c : V → ℝ := fun v ↦ ∑ m, ∑ l, wt v (l, if v ∈ S then m else m₀) * σ m v l
       have hR : ∀ ω : W, SpectralResolution (tensorFamilyProd fun m ↦ selectedGradedLayers (fun _ a ↦ a) (T m) #{i | samplePoint i = m} (σ m))
-          (slice T (fun m v a => wt v (a, if v ∈ S then m else m₀)) c ω.1) := fun ⟨ω, h⟩ ↦ by
+          (slice T (fun m v a ↦ wt v (a, if v ∈ S then m else m₀)) c ω.1) := fun ⟨ω, h⟩ ↦ by
         let f : ∀ m, Fin #{i | samplePoint i = m} ≃ {i // ω i = m} := fun m ↦
           (Fintype.equivFinOfCardEq (by rw [Fintype.card_subtype, h])).symm
         let e := (Equiv.sigmaCongrRight f).trans (Equiv.sigmaFiberEquiv ω)
@@ -3007,20 +3007,20 @@ theorem weighted_val_tensor_product {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v)
   simp only [fixed_index_valuation_val, F.mul _ _ y hσ hτ] at key hs ht
   linarith
 
-open Polynomial Int in
+open Polynomial Int Fintype in
 theorem weighted_val_le_of_rational_reduction {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (y : V → P) (A : ∀ v, X v → Y v → Polynomial ℚ) (e : ℕ)
     (h : IsTensorDegeneration A e S T)
     (h0 : S ≠ 0) {ws : ∀ v, X v → ℝ} {wt : ∀ v, Y v → ℝ}
     (hw : ∀ (x : ∀ v, X v) (z : ∀ v, Y v), T z ≠ 0 → (∀ v, A v (x v) (z v) ≠ 0) → ∑ v, ws v (x v) ≤ ∑ v, wt v (z v)) :
     (fixedIndexValuation F y).weightedTensorValue S ws ≤ (fixedIndexValuation F y).weightedTensorValue T wt := by
   obtain ⟨q, B, hq, hB⟩ := exists_clear_family_poly_denominators fun k : Σ v, X v × Y v ↦ A k.1 k.2.1 k.2.2
-  have hq' := pow_ne_zero (Fintype.card V) hq
+  have hq' := pow_ne_zero (card V) hq
   refine ((fixedIndexValuation F y).weighted_tensor_value_le h0 fun n τ hp ↦ ?_).trans <| (fixedIndexValuation F y).weighted_val_le_of_int_poly_reduction (A := fun v a b ↦ B ⟨v, a, b⟩)
     (e := e) ?_ (smul_ne_zero hq' h0) fun x z hz hA ↦ hw x z hz fun v statusFlagWeight ↦ hA v ?_
-  · have hl : selectedGradedLayers (fun _ a ↦ a) (q ^ Fintype.card V • S) n τ = (q ^ Fintype.card V) ^ n • selectedGradedLayers (fun _ a ↦ a) S n τ := by
+  · have hl : selectedGradedLayers (fun _ a ↦ a) (q ^ card V • S) n τ = (q ^ card V) ^ n • selectedGradedLayers (fun _ a ↦ a) S n τ := by
       ext
       simp [selectedGradedLayers, approx_tensor_pow, prod_mul_distrib]
-    have h := (fixedIndexValuation F y).graded_val_add_weight_le_mul_sup (fun _ a ↦ a) ws (q ^ Fintype.card V • S) n τ
+    have h := (fixedIndexValuation F y).graded_val_add_weight_le_mul_sup (fun _ a ↦ a) ws (q ^ card V • S) n τ
       (by rw [hl]; exact smul_ne_zero (pow_ne_zero _ hq') hp)
     simpa only [fixed_index_valuation_val, hl, F.smul (pow_ne_zero _ hq')] using h
   · simp only [IsIntegralPolynomialReduction, IsTensorDegeneration] at h ⊢

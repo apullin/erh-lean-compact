@@ -445,7 +445,7 @@ def IsSmulInvariantSetoid.reindexShuktaSubspace {s : Setoid Ω} (h : IsSmulInvar
 
 variable {w}
 
-open MulAction in
+open MulAction Function in
 /-- An equivariant transitive refinement increases the flat value by at least the added spread times the log quotient size. -/
 theorem setoid_refinement_val_lower (hw : ∀ (g : Γ) x, w (g • x) = w x) (h0 : w ≠ 0)
     (hkappa : ∀ p, IsSmulInvariantSetoid Γ (κ p)) (hsep : ∀ x x', (∀ p, κ p x x') → x = x') (hsig : IsSmulInvariantSetoid Γ σ)
@@ -465,8 +465,8 @@ theorem setoid_refinement_val_lower (hw : ∀ (g : Γ) x, w (g • x) = w x) (h0
     have hh := refine_setoids_le_refining_setoid (N := N) fun _ ↦ h
     let f p := Quotient.mk (refineSetoids κ N σ p)
     have hn : transportPosition w f ≠ 0 := by
-      obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
-      apply Function.ne_iff.2
+      obtain ⟨x, hx⟩ := ne_iff.1 h0
+      apply ne_iff.2
       refine ⟨fun p ↦ f p x, ?_⟩
       rw [transportPosition, Fintype.sum_eq_single x]
       · simpa using hx
@@ -479,7 +479,7 @@ theorem setoid_refinement_val_lower (hw : ∀ (g : Γ) x, w (g • x) = w x) (h0
         (hk p).reindexShuktaSubspace g ⟦z⟧ from fun _ _ ↦ rfl, EmbeddingLike.apply_eq_iff_eq]
       congr 1) (N ∪ S) (fun v hv x a ↦ by
       rw [mem_union, not_or] at hv
-      rw [Function.update_eq_self_iff.2 (Quotient.inductionOn₂ (motive := (· = ·)) a (x v) fun b c ↦
+      rw [update_eq_self_iff.2 (Quotient.inductionOn₂ (motive := (· = ·)) a (x v) fun b c ↦
         Quotient.sound (Setoid.eq_top_iff.1 (by simp [refineSetoids, hv.1, hS v hv.2]) b c))]) (mem_union_right N hu)
       (fun p a ↦ Quotient.mk σ a.out) (fun g x ↦ Quotient.inductionOn x fun b ↦
         (Quotient.sound (hh (Quotient.mk_out (g • b)))).trans (congrArg (g • ·) (Quotient.sound (hh (Quotient.mk_out b)))).symm) y q
@@ -617,7 +617,7 @@ private def partialChainSetoids (T : (∀ v, X v) → ℚ) (D : Finset E) : Bool
   | .inl true => ⊥
   | .inr e => if e ∈ D then projectivePointFiltration T (.inr e) else ⊤
 
-open Real in
+open Real Matrix in
 /-- Every partial chain has a terminal active position and a value bounded by its geometric spread and integrated support. -/
 private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T ξ Y Γ ρ) (G : Flat) {L : ℝ} (hL : 0 ≤ L)
     (D : Finset E) :
@@ -637,7 +637,7 @@ private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T �
       (singleton_nonempty _) (fun u hu ↦ by simp [mem_singleton.1 hu, κ]) {.inl false}
     have hw : integerMatrixDegreeDefect y ({.inl false} ∪ {.inl true}) = L := by
       have := family_perimeter_two_points 0 (!₂[0, L] : EuclideanPlane)
-      rw [family_perimeter_eq_semiperimeter, Matrix.range_cons_cons_empty] at this
+      rw [family_perimeter_eq_semiperimeter, range_cons_cons_empty] at this
       simpa [integerMatrixDegreeDefect,
         y, tensorChainPositions, EuclideanSpace.norm_eq, sqrt_sq hL, abs_of_nonneg hL] using this
     rw [hw, show integerMatrixDegreeDefect y {.inl true} = 0 by simp [integerMatrixDegreeDefect, semiperimeter_singleton],
@@ -665,7 +665,7 @@ private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T �
         exacts [source_setoid_le_chain_setoid h a, bot_le, hk]) {.inr a}
     have h1 : integerMatrixDegreeDefect y S = halfSupportIntegral ![0, !₂[0, L], !₂[m, 0]] := by
       simp [integerMatrixDegreeDefect, S, hu, family_perimeter_eq_semiperimeter,
-        Matrix.range_cons]
+        range_cons]
       congr 1; ext; simp [y, tensorChainPositions]; tauto
     have h2 : integerMatrixDegreeDefect y ({.inr a} ∪ S) ≤ halfSupportIntegral ![0, !₂[0, L], !₂[ξ a, 0]] := degree_defect_le_of_mem_convex_hull fun p hp ↦ by
       simp only [S, mem_union, mem_insert, mem_singleton] at hp
@@ -771,7 +771,7 @@ theorem replicated_val_le_of_ordered_setoids [Nonempty Ω] [Nonempty A] (hs : �
   let d := halfSupportIntegral k - halfSupportIntegral (k ∘ (inl : A → A ⊕ C))
   have hc : halfSupportIntegral (k ∘ (inl : A → A ⊕ C)) ≤ halfSupportIntegral k :=
     family_perimeter_le_of_hull_mem _ _ fun a ↦ subset_convexHull ℝ _ ⟨_, rfl⟩
-  have hd : 0 ≤ d := sub_nonneg.2 hc
+  have hd := sub_nonneg.2 hc
   have step (u) (hu : u ∈ B) {τ : Setoid Ω} (htau : IsSmulInvariantSetoid Γ τ)
       (ht : IsTransitiveModuloSetoid Γ τ) (h : s u ≤ τ)
       (hnext : ∀ v ∈ B, s v ≤ s u ∨ τ ≤ s v) :
@@ -1019,13 +1019,14 @@ theorem spread_of_section_position_sums [Fintype A] [Fintype B] [DecidableEq B] 
     choose f hf hfg using hg
     exact ⟨fun b ↦ ⟨f b, hf b⟩, (sum_congr rfl fun b _ ↦ hfg b).trans h⟩⟩
 
+open Fintype in
 /-- Convexity and translation invariance bound the flat value at centered mean positions by the mean of the original values. -/
 theorem flat_val_centered_mean_le_sum (G : Flat) {ι : Type} [Fintype ι] [Nonempty ι] (T : (∀ v, X v) → ℚ)
     (y : ι → V → EuclideanPlane)
-    (o : ι → EuclideanPlane) (centeredMeanPosition : V → EuclideanPlane) (hm : ∀ v, ∑ i, (y i v - o i) = (Fintype.card ι : ℝ) • centeredMeanPosition v) :
-    Fintype.card ι * G.val (placeTensor T centeredMeanPosition) ≤ ∑ i, G.val (placeTensor T (y i)) := by
-  have hN : (0 : ℝ) < Fintype.card ι := by positivity
-  have h := (G.convex_on_val_placement T).map_sum_le (t := univ) (w := fun _ ↦ (Fintype.card ι : ℝ)⁻¹)
+    (o : ι → EuclideanPlane) (centeredMeanPosition : V → EuclideanPlane) (hm : ∀ v, ∑ i, (y i v - o i) = (card ι : ℝ) • centeredMeanPosition v) :
+    card ι * G.val (placeTensor T centeredMeanPosition) ≤ ∑ i, G.val (placeTensor T (y i)) := by
+  have hN : (0 : ℝ) < card ι := by positivity
+  have h := (G.convex_on_val_placement T).map_sum_le (t := univ) (w := fun _ ↦ (card ι : ℝ)⁻¹)
     (p := fun i v ↦ y i v - o i) (by intros; positivity) (by simp [hN.ne']) fun _ _ ↦ trivial
   rw [← le_div_iff₀' hN, div_eq_inv_mul, mul_sum]
   refine le_trans ?_ (h.trans_eq (sum_congr rfl fun i _ ↦ ?_))
@@ -1349,8 +1350,8 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
   rw [Fintype.card_pi, Nat.cast_prod, Real.log_prod fun v _ ↦
     Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨(x v).2⟩).ne']
   have hLimitOrBound : 0 ≤ ∑ b, supportSemiperimeter (nodeFiberImage node pos b) :=
-    sum_nonneg fun b _ => semiperimeter_nonneg ((Set.toFinite {a | node a = b}).image pos).isBounded
-  have : Nonempty (NodeSections node) := ⟨fun b => ⟨_, (hn b).choose_spec⟩⟩
+    sum_nonneg fun b _ ↦ semiperimeter_nonneg ((Set.toFinite {a | node a = b}).image pos).isBounded
+  have : Nonempty (NodeSections node) := ⟨fun b ↦ ⟨_, (hn b).choose_spec⟩⟩
   let Y := Sum.elim (fun s : GridBoundaryIndex V m ↦ gridPairPos y s.1) pos
   let D := diagonalReplicateTensor T (NodeSections node)
   let p t := Y ∘ gridNodeMap node t
@@ -1360,14 +1361,14 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
     set N : ℝ := (m + 1) ^ Fintype.card V
     have hN : 0 < N := by positivity
     set P : EuclideanPlane := ∑ q : V → Fin m, ∑ u, ((q u : ℕ) + 1 : ℝ) • y u with hP
-    have h1 := hReplicationSlope (NodeSections node) fun a => N⁻¹ • (∑ q, pos (a q) - P)
-    have hk : Flat.halfSupportIntegral (fun a : NodeSections node => N⁻¹ • (∑ q, pos (a q) - P)) =
+    have h1 := hReplicationSlope (NodeSections node) fun a ↦ N⁻¹ • (∑ q, pos (a q) - P)
+    have hk : Flat.halfSupportIntegral (fun a : NodeSections node ↦ N⁻¹ • (∑ q, pos (a q) - P)) =
         N⁻¹ * ∑ q, supportSemiperimeter (nodeFiberImage node pos q) := by
       simp_rw [smul_sub, sub_eq_add_neg]
       rw [family_perimeter_translate, family_perimeter_smul_nonneg _ (inv_nonneg.2 hN.le), spread_of_section_position_sums hn]
     have hcard : (Fintype.card (V → Fin (m + 1)) : ℝ) = N := by simp [N]
     have h2 := flat_val_centered_mean_le_sum G D p
-      (fun t => ∑ u, ((t u : ℕ) : ℝ) • y u) (fun p => y p.1 + N⁻¹ • (∑ q, pos (p.2 q) - P))
+      (fun t ↦ ∑ u, ((t u : ℕ) : ℝ) • y u) (fun p ↦ y p.1 + N⁻¹ • (∑ q, pos (p.2 q) - P))
       fun v' => by
         have e : ∑ t, (p t v' - gridPairPos y (t, v'.1)) = ∑ q, pos (v'.2 q) - P := by
           unfold p Y P
@@ -1706,13 +1707,13 @@ private def kernel (x : ∀ s : GridBoundaryIndex V m, Ξ s.1.2) (w : ∀ s : (V
   (∏ s : GridBoundaryIndex V m, if w s.1 = x s then 1 else 0) *
     ∏ q, ∑ a, θ q a * if ∀ v, w (gridShiftAt q v, v) = r q a v then 1 else 0
 
-open ParameterizedTensorReduction Loc in
+open ParameterizedTensorReduction Loc IsLocalAtSite in
 private theorem grid_contraction_kernel_local :
     Loc (fun s : GridBoundaryIndex V m ↦ gridPairPos y s.1) (gridPairPos y) (kernel r θ) := by
   classical
   refine (mul (finiteProduct univ fun s _ ↦
-    IsLocalAtSite.localExpansion (p := gridPairPos y s.1) ?_) (finiteProduct univ fun q _ ↦
-    IsLocalAtSite.localExpansion (p := ∑ u, (((q u : ℕ) : ℝ) + 1) • y u) ?_)).congr fun _ _ ↦ rfl
+    localExpansion (p := gridPairPos y s.1) ?_) (finiteProduct univ fun q _ ↦
+    localExpansion (p := ∑ u, (((q u : ℕ) : ℝ) + 1) • y u) ?_)).congr fun _ _ ↦ rfl
   · exact fun a a' b b' ha hb ↦ by rw [ha s rfl, hb s.1 rfl]
   · intro a a' b b' _ hb
     simp only [fun v ↦ hb (gridShiftAt q v, v) (by

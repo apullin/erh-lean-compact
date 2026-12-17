@@ -189,9 +189,7 @@ theorem measurable_tiled_window (e : ℝ → ℝ) (η h β : ℝ) (j₁ j₂ : �
     Measurable (tiledWindowProfile e η h β j₁ j₂) := TiledWindowApprox.measurable_tiled_window ..
 
 end TiledWindowSupport
-end ShuktaAnalysis
 open scoped BigOperators
-namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas
 
 theorem IsIndependentDigitFamily.of_coordwise_factors {σ} [Fintype σ] {Γ Δ : σ → Type} {Z : ∀ α, DigitSampleSpace → Γ α} {Y : ∀ α, DigitSampleSpace → Δ α}
@@ -264,8 +262,6 @@ theorem projective_eval_eq_affine_eval [Infinite K] {M : RankedSubspaceSystem.{0
 end Line
 
 end ShuktaAnalysis
-end
-noncomputable section
 namespace ShuktaAnalysis
 
 open ShuktaAnalysis.StepBoxUnion
@@ -663,10 +659,8 @@ theorem sum_initialTileLevel_le_quarticWeight : ∑ a ∈ range A, (initialStepB
     mul_le_mul_of_nonneg_left (quartic_smoothing_kernel_le_four hy) (mul_nonneg A.cast_nonneg hK)]
 
 end ShuktaAnalysis
-end
 open MeasureTheory
 open scoped NNReal BigOperators
-noncomputable section
 namespace ShuktaAnalysis
 
 theorem IsAdmissibleShiftModulus.mono {κ κ' : ℕ} {ω : PrimeWeightDistribution} {m : ℕ} {ℓ S wd : ℝ} {n q : ℕ}
@@ -794,8 +788,6 @@ theorem four_mul_twoHundred_ell_pow_le {ℓ : ℝ} {κ' κ c : ℕ} (hℓ : 200 
     _ ≤ ℓ ^ c := by bound
 
 end ShuktaAnalysis
-end
-noncomputable section
 namespace ShuktaAnalysis.TwoStageScaleEstimates
 open NNReal Real Finset PrimeWeightDistribution
 
@@ -987,7 +979,7 @@ open Shukta Shukta.DigitFiltrations Shukta.MetricCone
 
 variable {K : Type} [Field K] (W : FilteredSubspaceSystem K)
 
-open Real Set Fintype DigitProbabilityLemmas in
+open Real Set Fintype DigitProbabilityLemmas Prod in
 /-- Bounds the distance between two local partition filtrations by twice the Fano bound on disagreement probability. -/
 theorem dist_partitionFiltration2_le_two_fano {Γ} [Fintype Γ] {Z Z' : DigitSampleSpace → Γ} (h : Loc Z) (h' : Loc Z') {τ T}
     (hτ : uniformEventProb (fun ω ↦ Z ω ≠ Z' ω) ≤ τ) (hτ2 : τ ≤ 1 / 2) (hT : log (card Γ) ≤ T) :
@@ -998,8 +990,8 @@ theorem dist_partitionFiltration2_le_two_fano {Γ} [Fintype Γ] {Z Z' : DigitSam
     linarith [joint_sub_entropy_le_error_bound hA hB ((ncard_le_card _).trans_eq Nat.card_eq_fintype_card), binEntropy_strictMonoOn.monotoneOn ⟨h0, by linarith⟩ ⟨h0.trans hAB, by linarith⟩ hAB,
       mul_le_mul hAB hT (log_natCast_nonneg _) (h0.trans hAB)]
   have hs :=
-    le_antisymm (entropy_le_of_fiber_imp (h.commonRefinement h') fun _ _ e ↦ congrArg Prod.swap e)
-      (entropy_le_of_fiber_imp (h'.commonRefinement h) fun _ _ e ↦ congrArg Prod.swap e)
+    le_antisymm (entropy_le_of_fiber_imp (h.commonRefinement h') fun _ _ e ↦ congrArg swap e)
+      (entropy_le_of_fiber_imp (h'.commonRefinement h) fun _ _ e ↦ congrArg swap e)
   refine (dist_partition_le_joint_entropy h h').trans ?_
   rw [two_mul]
   exact add_le_add (sqrt_le_sqrt (e h h' hτ)) (sqrt_le_sqrt (hs ▸ e h' h ((fin_prob_congr fun _ ↦ ne_comm).trans_le hτ)))
@@ -1503,7 +1495,7 @@ theorem uniformEventProb_not {A} (hA : Loc A) : uniformEventProb (fun ω ↦ ¬ 
   simpa [uniformEventProb] using! MeasureTheory.measureReal_compl (μ := digitProductMeasure)
     (DigitProbabilityLemmas.measurable_set_of_local_event hA)
 
-open DigitProbabilityLemmas Nat Finset Fintype Prod in
+open DigitProbabilityLemmas Nat Finset Fintype Prod ScalarQuotientBox in
 /-- Constructs a uniform coupling measurable with respect to an independent pair (T, R) preserving a mismatch probability bound. -/
 theorem exists_coupled_uniform_approx {Γ₁ Γ} [Fintype Γ₁] [Fintype Γ] [AddCommGroup Γ] {T : DigitSampleSpace → Γ₁} {R : DigitSampleSpace → Γ}
     (hT : IsLocallyUniform T) (hR : IsLocallyUniform R) (hi : Indep T R) (κ : Γ₁ → Γ) {E' : DigitSampleSpace → Γ} (hE : IsLocallyUniform E') {τ}
@@ -1527,9 +1519,9 @@ theorem exists_coupled_uniform_approx {Γ₁ Γ} [Fintype Γ₁] [Fintype Γ] [A
   refine sum_le_sum fun e _ ↦ ?_
   rw [cast_min, ← min_div_div_right (by positivity)]
   exact le_min
-    ((ScalarQuotientBox.uniformEventProb_mono fun ω h ↦ h.2.symm.trans h.1).trans_eq
+    ((uniformEventProb_mono fun ω h ↦ h.2.symm.trans h.1).trans_eq
       (event_prob_of_locally_uniform ht fun p ↦ κ p.1 = e))
-    ((ScalarQuotientBox.uniformEventProb_mono fun ω h ↦ h.1).trans_eq
+    ((uniformEventProb_mono fun ω h ↦ h.1).trans_eq
       (((hE.2 e).trans (hR.2 e).symm).trans (event_prob_of_locally_uniform ht fun p ↦ p.2 = e)))
   exact ht.1.comp fun p ↦ (g p).2 = κ p.1
 
@@ -1548,7 +1540,7 @@ open MetricCone Shukta.PolynomialFiltrations
 
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {k : ℕ}
 
-open Fin FiniteGradedFamilyFiltration in
+open Fin FiniteGradedFamilyFiltration Finset in
 /-- Lower-bounds the projective node pairing by half the squared-norm increment minus the squared norm of the added node. -/
 theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D' : DivisorFiltrationData M (k + 1)) (hg : ∀ v : Fin k, D'.g v.castSucc = D.g v)
     (hz : ∀ v : Fin k, D'.z v.castSucc = D.z v) (hR : ∀ v : Fin k, D'.R v.castSucc = D.R v)
@@ -1573,7 +1565,7 @@ theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D
     field_simp
     ring
   have hinj := FiltrationDegreeObjectives.node_injective_of_factor_zero D' hExtKernelZero
-  let N := Finset.univ.image nd
+  let N := univ.image nd
   let z' := Function.extend nd D'.z 0
   let z0 : OnePoint K → M.F := fun s ↦ if s = nd (last k) then 0 else z' s
   have hz' : ∀ v, D'.z v = z' (nd v) := by aesop
@@ -1581,7 +1573,7 @@ theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D
     (D'.is_filtration_degree_support _ N z' nd (by aesop) hExtKernelZero hz')).2
   have hElementBoundOrMem : nd (last k) ∈ N := by grind
   unfold CompletedFamilyFiltration.divisorDegree at hConvDiffIneq
-  rw [hD0, sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib, Finset.sum_eq_single_of_mem _ hElementBoundOrMem, Finset.sum_eq_single_of_mem _ hElementBoundOrMem,
+  rw [hD0, sub_sub_sub_cancel_right, ← sum_sub_distrib, sum_eq_single_of_mem _ hElementBoundOrMem, sum_eq_single_of_mem _ hElementBoundOrMem,
     show z0 (nd (last k)) = 0 from if_pos rfl, ← hz', CompletedFamilyFiltration.completed_filtration_pairing_zero, pairing_to_completed_filtration,
     ← cone_pairing_self, ← cone_pairing_self, inner_to_completed_filtration, inner_to_completed_filtration,
     generic_self_pairing_eq_fiber_norm_sq _ hp, generic_self_pairing_eq_fiber_norm_sq _ hp, dist_comm (0 : M.F)] at hConvDiffIneq
@@ -1597,7 +1589,7 @@ theorem node_conv_energy_le_half_norm_sq_diff (D : DivisorFiltrationData M k) {�
   have h := D.generated_integral_self_eq_pairing
   rw [DivisorFiltrationData.divisorDegree, D.divisorFiltration.generic_self_pairing_eq_fiber_norm_sq hp] at h
   have hsum := Finset.sum_le_card_nsmul Finset.univ _ (ζ * radialNorm (D.divisorFiltration.evaluationFiber p)) fun v _ ↦
-    have hp' : (-D.g v 0 1, D.g v 0 0) ≠ 0 := fun h => D.det v (by simp_all [Matrix.det_fin_two])
+    have hp' : (-D.g v 0 1, D.g v 0 0) ≠ 0 := fun h ↦ D.det v (by simp_all [Matrix.det_fin_two])
     (slope_pairing_cutoff_bounds (D.det v) D.divisorFiltration _ _ (D.int v)).2.trans ((le_abs_self _).trans
       ((abs_cone_pairing_le_mul_norm _ _).trans (mul_le_mul (hζ v) (by nlinarith [radial_norm_nonneg (D.divisorFiltration.evaluationFiber p), D.divisorFiltration.generic_self_pairing_eq_fiber_norm_sq hp', D.divisorFiltration.generic_self_pairing_eq_fiber_norm_sq hp]) (radial_norm_nonneg _) ((radial_norm_nonneg _).trans (hζ v)))))
 
@@ -1656,7 +1648,7 @@ theorem scaled_monomial_lagrange_expansion (P : ℕ) (hP : P ≠ 0) {q m : ℕ} 
     (natDegree_mul_C_le _ _).trans ((natDegree_C_mul_le _ _).trans ((natDegree_finsetProd_X_sub_C_eq_card _ _).trans_le
       (by simp)))).trans_lt (by omega))
 
-open Matrix Finset in
+open Matrix Finset Int in
 /-- Factors the arithmetic-progression Vandermonde matrix over Z with controlled P-adic determinant valuation and explicit reduction mod P. -/
 theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) {q : ℕ} (hq : 1 ≤ q) (e : ℕ) :
     ∃ (reducedVandermonde : Matrix (Fin q) (Fin e) ℤ) (V L : Matrix (Fin q) (Fin q) ℤ),
@@ -1695,9 +1687,9 @@ theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) 
           omega
         grind, of_apply, ← ZMod.intCast_eq_intCast_iff_dvd_sub]
 
-    have hd := congrArg (coeff · i) (modByMonic_add_div (((X + C v) ^ j.1).map (Int.castRingHom (ZMod P))) (X ^ q))
+    have hd := congrArg (coeff · i) (modByMonic_add_div (((X + C v) ^ j.1).map (castRingHom (ZMod P))) (X ^ q))
     simp only [coeff_add, coeff_X_pow_mul', if_neg (not_le.2 i.2), add_zero] at hd
-    rw [← show (scaledNodalPoly P q).map (Int.castRingHom (ZMod P)) = X ^ q by simp [scaledNodalPoly, Polynomial.map_prod],
+    rw [← show (scaledNodalPoly P q).map (castRingHom (ZMod P)) = X ^ q by simp [scaledNodalPoly, Polynomial.map_prod],
       ← map_modByMonic _ hMinRatioMono] at hd
     simpa only [coeff_map, eq_intCast] using hd.symm
   · have := padicValNat_factorial_le (p := P) (q - 1)
@@ -1841,7 +1833,7 @@ open Real in
 private theorem grid_base_lt_of_mem_cell {g : IsScaledIntegral} {i : ℕ} {μ : ℝ} (hμ : μ ∈ g.encodedInput i) : g.β < μ :=
   (le_mul_of_one_le_right g.base_scale_pos.le (one_le_exp (mul_nonneg i.cast_nonneg g.log_step_pos.le))).trans_lt hμ.1
 
-open Finset Set in
+open Finset Set Real in
 
 /-- The truncated pairing integral is bounded by the grid pairing sum plus the accumulated mesh error. -/
 theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S : StepBoxUnion g) {hi s : ℝ} {P : ℕ} (hs : 0 ≤ s)
@@ -1873,28 +1865,28 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
   have hcell : MeasurableSet (g.encodedInput i) := measurableSet_Ioc
   rw [integral_indicator hcell, Measure.restrict_restrict hcell]
   split_ifs with h
-  · rw [hφ1, NNReal.coe_one, mul_one, IsScaledIntegral.encodedInput, add_one_mul, Real.exp_add, ← mul_assoc]
-    set lo := g.β * Real.exp (i * g.η)
+  · rw [hφ1, NNReal.coe_one, mul_one, IsScaledIntegral.encodedInput, add_one_mul, exp_add, ← mul_assoc]
+    set lo := g.β * exp (i * g.η)
     have hlo : 0 < lo := PrimeWindowRegime.stepCutoff_pos g i
-    refine (Real.le_norm_self _).trans ?_
+    refine (le_norm_self _).trans ?_
     refine (norm_setIntegral_le_of_norm_le_const (C := min ((S.f i : ℝ) * lo) s / lo)
       ((measure_mono inter_subset_left).trans_lt measure_Ioc_lt_top) ?_).trans ?_
     · rintro μ ⟨⟨hm, -⟩, -⟩
       have hp := hlo.trans hm
-      rw [Real.norm_of_nonneg (by positivity), ← min_div_div_right hp.le,
+      rw [norm_of_nonneg (by positivity), ← min_div_div_right hp.le,
         ← min_div_div_right hlo.le, mul_div_cancel_right₀ _ hp.ne', mul_div_cancel_right₀ _ hlo.ne']
       gcongr
-    grw [measureReal_mono inter_subset_left measure_Ioc_lt_top.ne, Real.volume_real_Ioc_of_le (le_mul_of_one_le_right hlo.le (Real.one_le_exp hZ2.le)),
+    grw [measureReal_mono inter_subset_left measure_Ioc_lt_top.ne, volume_real_Ioc_of_le (le_mul_of_one_le_right hlo.le (one_le_exp hZ2.le)),
       ← mul_sub_one, ← mul_assoc, div_mul_cancel₀ _ hlo.ne']
-    have e := le_of_abs_le (Real.abs_exp_sub_one_sub_id_le (by rw [abs_of_pos hZ2]; linarith [g.log_step_le_one_fiftieth]))
+    have e := le_of_abs_le (abs_exp_sub_one_sub_id_le (by rw [abs_of_pos hZ2]; linarith [g.log_step_le_one_fiftieth]))
     have : 0 ≤ min ((S.f i : ℝ) * lo) s := by positivity
     have hm := min_le_right ((S.f i : ℝ) * lo) s
     nlinarith [mul_le_mul_of_nonneg_left hm (sq_nonneg g.η)]
   · have : g.encodedInput i ∩ Ioc c d = ∅ := eq_empty_iff_forall_notMem.2 fun μ ⟨⟨_, hZ3⟩, hZ0⟩ ↦ by
-      rw [add_one_mul, Real.exp_add, ← mul_assoc] at hZ3
+      rw [add_one_mul, exp_add, ← mul_assoc] at hZ3
       have h3 : 0 ≤ 3 * hi / P := by positivity
       have : 3 * hi / P * (4 / 3) = 4 * hi / P := by ring
-      linarith [mul_lt_mul_of_pos_right (not_le.1 h) (Real.exp_pos g.η), mul_le_mul_of_nonneg_left (exp_eta_le_fifty_div_fortyNine g) h3, hc.trans_lt hZ0.1]
+      linarith [mul_lt_mul_of_pos_right (not_le.1 h) (exp_pos g.η), mul_le_mul_of_nonneg_left (exp_eta_le_fifty_div_fortyNine g) h3, hc.trans_lt hZ0.1]
     simp_all
 
 open Real Set in

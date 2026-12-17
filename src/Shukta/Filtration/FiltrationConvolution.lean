@@ -1349,7 +1349,7 @@ theorem iInf_mem_subspace_system {ι : Type*} {a : ι → L} (ha : ∀ i, a i �
     linarith⟩
 
 theorem zero_filtration_step t : (0 : ValuedFiltration L).step t ∈ 𝒟 := by
-  grind [ValuedFiltration.zero_filtration_step, h.top, h.bot]
+  grind [zero_filtration_step, h.top, h.bot]
 
 theorem smul_filtration_step (c : ℝ≥0) {x : ValuedFiltration L} (hx : ∀ t, x.step t ∈ 𝒟) t : (c • x).step t ∈ 𝒟 := by
   rcases eq_or_ne c 0 with rfl | hc <;> simp_all [zero_smul_cone_point, ValuedFiltration.smul_filtration_step, h.zero_filtration_step]

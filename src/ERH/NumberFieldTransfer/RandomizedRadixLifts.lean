@@ -232,15 +232,15 @@ theorem modular_repr_mul_congr (b : Module.Basis D ℤ O) {q : ℕ} π {t t'}
   obtain ⟨e, he⟩ := h
   exact ⟨π * e, by grind⟩
 
-open Classical Finset Ideal in
+open Classical Finset Ideal RingHom in
 /-- The fibers of multiplication by a kernel generator in modular coordinates have the zero-fiber size on the reduction kernel and are empty elsewhere. -/
 theorem card_modular_mul_fiber_eq_of_kernel {K : Type} [CommRing K] (b : Module.Basis D ℤ O) (ι : O →+* K) {π}
-    {s ρ : ℕ} [NeZero ρ] (hπ : span {π, (s : O)} = RingHom.ker ι) (hRefinementBound : s ∣ ρ) w :
+    {s ρ : ℕ} [NeZero ρ] (hπ : span {π, (s : O)} = ker ι) (hRefinementBound : s ∣ ρ) w :
     (univ.filter fun r : modularBasisCoordinates D ρ ↦ reduceBasisCoords b s (π * liftModularBasisVector b r) = reduceBasisCoords b s w).card =
       if ι w = 0 then (univ.filter fun r : modularBasisCoordinates D ρ ↦ reduceBasisCoords b s (π * liftModularBasisVector b r) = 0).card
       else 0 := by
   split_ifs with hw
-  · obtain ⟨a, e, rfl⟩ := mem_span_pair.1 (hπ.symm ▸ RingHom.mem_ker.mpr hw)
+  · obtain ⟨a, e, rfl⟩ := mem_span_pair.1 (hπ.symm ▸ mem_ker.mpr hw)
     refine card_equiv (Equiv.addRight (reduceBasisCoords b ρ (-a))) fun r ↦ ?_
     simp only [mem_filter, mem_univ, true_and, Equiv.coe_addRight]
     change _ ↔ reduceBasisCoords b s (π * liftModularBasisVector b (translateModularCoords b r (-a))) = _
@@ -252,7 +252,7 @@ theorem card_modular_mul_fiber_eq_of_kernel {K : Type} [CommRing K] (b : Module.
   · rw [card_eq_zero, filter_eq_empty_iff]
     intro r _ hr
     obtain ⟨f, hf⟩ := (modular_repr_eq_iff_sub_eq_mul b s _ _).1 hr.symm
-    exact hw (RingHom.mem_ker.mp (hπ ▸
+    exact hw (mem_ker.mp (hπ ▸
       mem_span_pair.2 ⟨liftModularBasisVector b r, f, by linear_combination -hf⟩))
 
 end ModularCoordinateCongruences
@@ -379,7 +379,7 @@ private theorem event_prob_of_constant_fiber {Γ Δ : Type} [Fintype Γ]
   refine sum_congr rfl fun z _ ↦ ?_
   simp [← sum_filter, sum_const, nsmul_eq_mul, hf]
 
-open Finset RingHom in
+open Finset RingHom ModularKernelLifts in
 /-- The randomized kernel lift is uniform and independent of the external sample when its starting residue has the stated independence. -/
 theorem kernel_lift_uniform_and_indep {K : Type} [CommRing K] (ι : O →+* K) (b : Module.Basis D ℤ O) {π}
     {s N N₁ ρ M : ℕ} [NeZero N] [NeZero N₁] [NeZero ρ] [NeZero M]
@@ -414,13 +414,13 @@ theorem kernel_lift_uniform_and_indep {K : Type} [CommRing K] (ι : O →+* K) (
       if ι (liftModularBasisVector b x) = f c then k else 0 := by
     unfold randomizedKernelLift
     rw [card_filter, Fintype.sum_prod_type]
-    simp_rw [← card_filter, ModularKernelLifts.card_modular_coset_lifts_eq_indicator b hNM,
-      ModularKernelLifts.ModularCoordinateCongruences.reduce_lift_translate_repr_of_dvd b hRadixDvdIntermediateModulus,
+    simp_rw [← card_filter, card_modular_coset_lifts_eq_indicator b hNM,
+      ModularCoordinateCongruences.reduce_lift_translate_repr_of_dvd b hRadixDvdIntermediateModulus,
       reduce_basis_coords_add, add_comm (reduceBasisCoords b s (liftModularBasisVector b x)),
       ← eq_sub_iff_add_eq]
     rw [← card_filter]
     simp_rw [← reduce_basis_coords_hom_apply, ← map_sub, reduce_basis_coords_hom_apply]
-    erw [ModularKernelLifts.ModularCoordinateCongruences.card_modular_mul_fiber_eq_of_kernel b ι hπ hRefinementBound,
+    erw [ModularCoordinateCongruences.card_modular_mul_fiber_eq_of_kernel b ι hπ hRefinementBound,
       map_sub, sub_eq_zero]
     exact if_congr eq_comm rfl rfl
   let a := (k : ℝ) / Fintype.card E
@@ -544,7 +544,7 @@ theorem scalar_probe_gap_le_ten_error {L H q δ o G c : ℝ} (hL : 0 < L) (hq : 
   have hX : 0 < q * c / 2 - 2 * (1 + δ) * o - q * (1 + δ) * o / 2 := by nlinarith
   nlinarith [show H * ((1 + δ) * o + c) ≤ q * L / 2 * ((1 + δ) * o + c) by bound]
 
-open CompletedFamilyFiltration OnePoint in
+open CompletedFamilyFiltration OnePoint Finset in
 /-- Finite residue and infinity slope bounds control the common fiber pairing in terms of the witness pairing and explicit errors. -/
 theorem pairing_le_of_finite_slope_probes (V : Finset (OnePoint K)) (hV : (infty : OnePoint K) ∉ V) (hq : 1 ≤ V.card)
     (tripleWindowVariable HI δ : ℝ≥0) (hLocalRealizationWitness : 0 < tripleWindowVariable) (hFirstDigitEntropy : 0 < HI) (hInfinityScaleLeHalfFiniteTotal : (HI : ℝ) ≤ V.card * tripleWindowVariable / 2) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -575,9 +575,9 @@ theorem pairing_le_of_finite_slope_probes (V : Finset (OnePoint K)) (hV : (infty
   have hprobe v : g v (a v) ≤ g v (probe v) ∧ g v (b v) ≤ g v (probe v) := by
     dsimp only [probe]
     split <;> grind
-  obtain ⟨w, hw, hwmin⟩ := V.exists_min_image (fun v ↦ g v (probe v)) (Finset.card_pos.mp hq)
+  obtain ⟨w, hw, hwmin⟩ := V.exists_min_image (fun v ↦ g v (probe v)) (card_pos.mp hq)
   have hqc : (V.card : ℝ) * g w (probe w) ≤ ∑ v ∈ V, g v (probe v) := by
-    simpa [nsmul_eq_mul] using Finset.card_nsmul_le_sum V _ _ hwmin
+    simpa [nsmul_eq_mul] using card_nsmul_le_sum V _ _ hwmin
   have hb := objective_add_le_box (insert infty V) (Function.update probe infty (HI • infinityProbeFiltration)) hξ (hη.smul δ)
   rw [← hChosenProfileEq, filtration_objective_smul] at hb
   simp only [ProjectiveSupportLimits.filtration_objective_insert
@@ -603,7 +603,7 @@ theorem pairing_le_of_finite_slope_probes (V : Finset (OnePoint K)) (hV : (infty
   have hgap := (hprobe w).2.trans (scalar_probe_gap_le_ten_error hL (by exact_mod_cast hq)
     hInfinityScaleLeHalfFiniteTotal hd.le ht ho hqc (by
       let L : ℝ := tripleWindowVariable
-      simp only [g, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp only [g, sum_sub_distrib, sum_add_distrib, ← mul_sum]
       linear_combination L * (hb + h1 + hSourceInfinitySlopeLower + hSourceDualPairingLower +
         (δ : ℝ) * (hTargetInfinitySlopeLower + hTargetDualPairingLower)) +
         L * (HI : ℝ) * (hA + hC + hD + hE) +
@@ -669,7 +669,7 @@ theorem valuationFiltrationPairingSum (s : OnePoint K) (θ ε : ℝ≥0) (hParam
     MetricCone.cone_pairing_sub_le_norm_mul_dist z₀ (ζ.evaluationFiber s) y, h3,
     mul_le_mul_of_nonneg_left h4 (radial_norm_nonneg z₀)]
 
-open CompletedFamilyFiltration ValuedFiltration in
+open CompletedFamilyFiltration ValuedFiltration IsOppositeFiltration in
 theorem swap (s w : OnePoint K) (ε : ℝ≥0) {g o₁ o₂ β β'} {z₀ n' y y' : M.F} {ζ ω : FrobeniusFamilyFiltration p M}
     (hPreservedCondition : IsOppositeFiltration z₀ n') (hk : IsSplitAlongFiltration z₀ n' y)
     (hPairingComparison : ε * radialNorm y ^ 2 - g ≤ asymptoticJetPairing s (z₀ ⊞₂ ε • y) ζ - asymptoticJetPairing s z₀ ζ)
@@ -692,7 +692,7 @@ theorem swap (s w : OnePoint K) (ε : ℝ≥0) {g o₁ o₂ β β'} {z₀ n' y y
   have hnz : radialNorm z₁ ≤ radialNorm z₀ + ε * radialNorm y := by
     simpa [radialNorm, dist_comm z₁ z₀, hdist, add_comm] using dist_triangle z₁ z₀ (0 : M.F)
   have branchPlace : z₁ ⊞₂ n' = ε • y := by
-    rw [hz₁, cone_box_comm z₀, IsOppositeFiltration.box_box_opposite_cancel hPreservedCondition (IsOppositeFiltration.is_split_along_smul hPreservedCondition hk ε)]
+    rw [hz₁, cone_box_comm z₀, box_box_opposite_cancel hPreservedCondition (is_split_along_smul hPreservedCondition hk ε)]
   have hConvolutionClosed := pairing_sum_le_pairing_box y' z₁ n'
   rw [branchPlace, cone_pairing_smul_right] at hConvolutionClosed
   linarith [hfy.trans (mul_le_mul_of_nonneg_left hFiberCardOrComparison (radial_norm_nonneg _)),

@@ -413,10 +413,8 @@ theorem uniform_sum_family_of_indep {m : ℕ} [NeZero m] {E : σ → DigitSample
 
 
 end ShuktaAnalysis
-end
 open MeasureTheory
 open scoped NNReal BigOperators
-noncomputable section
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone Shukta.DigitFiltrations.DigitProbabilityLemmas
 namespace PairedProfileSymmetry
@@ -765,7 +763,7 @@ theorem channel_budget_le_total_weight (hScaleControls : PrimeWindowRegime κ ω
   have hC : b * c ≤ 4 * wd ^ 2 := calc
     _ ≤ (4 * x ^ 12) * (x * wd) * (x * x) * x := by dsimp [b, v]; gcongr
     _ ≤ _ := by linear_combination (4 * wd) * hwd
-  have hB : b ≤ 4 * wd ^ 2 := (le_mul_of_one_le_right (by positivity) (by linarith)).trans hC
+  have hB := (le_mul_of_one_le_right (by positivity) (by linarith)).trans hC
   have hM : v ≤ b := by dsimp [b, p]; bound
   have hW : wd ≤ v := by
     dsimp [v, a]
@@ -820,7 +818,7 @@ open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemm
 def uniformModCoupling {r : ℕ} {Γ : Type} (s u : ℕ) (ψ : ℕ → Γ) (X : DigitSampleSpace → ZMod r) (F : DigitSampleSpace → Γ) : DigitSampleSpace → Γ :=
   fun ω ↦ if (X ω).val < s * u then ψ ((X ω).val % s) else F ω
 
-open Nat in
+open Nat Finset in
 /-- Shows that the rejection-coupled modular reduction variable is uniformly distributed. -/
 theorem uniform_mod_coupling_is_uniform {r s u : ℕ} [NeZero r] {Γ : Type} [Fintype Γ]
     (hru : s * u ≤ r) {ψ : ℕ → Γ} (hψ : Function.Bijective fun v : Fin s ↦ ψ v)
@@ -837,8 +835,8 @@ theorem uniform_mod_coupling_is_uniform {r s u : ℕ} [NeZero r] {Γ : Type} [Fi
     hloc.comp (fun x ↦ s * u ≤ x.1.val ∧ x.2 = ψ v)
   rw [fin_prob_congr (B := fun ω ↦ ((X ω).val < s * u ∧ (X ω).val % s = v.val) ∨ s * u ≤ (X ω).val ∧ F ω = ψ v) fun ω ↦ ?_,
     uniform_event_prob_disjoint_union hB fun ω h h' ↦ by omega, modular_approximation_bound hX (fun z ↦ z < s * u ∧ z % s = v.val),
-    show (Finset.range r).filter (fun z ↦ z < s * u ∧ z % s = v.val) =
-      (Finset.range (s * u)).filter (fun z ↦ z % s = v.val) by ext v; simp; omega, card_range_mod_eq_of_mul v.isLt,
+    show (range r).filter (fun z ↦ z < s * u ∧ z % s = v.val) =
+      (range (s * u)).filter (fun z ↦ z % s = v.val) by ext v; simp; omega, card_range_mod_eq_of_mul v.isLt,
     event_prob_mul_of_indep (indep_of_disjoint_coordinate_support hI hJ hd) (fun x ↦ s * u ≤ x.val) (· = ψ v), uniform_prob_zmod_val_ge hX hru,
     hF.2 (ψ v), ← Fintype.card_of_bijective hψ, Fintype.card_fin, cast_sub hru]
   · field_simp [NeZero.ne r, hs0.ne']
@@ -947,7 +945,7 @@ theorem exists_sqrt_modulus_splitting {q b k q₀ q' : ℕ} [NeZero q] [NeZero q
     rw [uniform_prob_zmod_val_ge hV (Nat.mul_div_le _ t), ← Nat.mod_eq_sub_mul_div]
     gcongr
     exact (Nat.mod_lt _ (NeZero.pos t)).le
-  have hProbLTailSqrt : uniformEventProb (fun ω ↦ Q * q' ≤ (L ω).val) ≤ (m : ℝ) / b :=
+  have hProbLTailSqrt :=
     hq'.symm ▸ (hTail (t := Q) hL).trans (cast_div_le_div_of_nat_cross_mul (NeZero.pos q) (NeZero.pos b) (by
       nlinarith [Nat.mul_le_mul_left Q hBaseLeQ, Nat.sqrt_le q, Nat.le_mul_of_pos_left q hm0]))
   have hDivModLeDivBase : (m : ℝ) / q ≤ (m : ℝ) / b := by gcongr; nlinarith
@@ -984,7 +982,7 @@ theorem exists_sqrt_modulus_splitting {q b k q₀ q' : ℕ} [NeZero q] [NeZero q
     have hl : (L ω).val = a + Q * d := by
       simp only [a, d, A, B, AB, uniformModCoupling, mul_one, if_pos h1, Nat.mod_eq_of_lt h1, divModPairMap,
         ZMod.val_natCast, Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul h1), Nat.mod_add_div]
-    have hd : d < q' := (B ω).val_lt
+    have hd := (B ω).val_lt
     have hvc : v * (d - c) ≤ a + Q * c := by
       nlinarith [Nat.mul_le_mul hv (show d - c ≤ 2 * Q by omega), Nat.mul_le_mul_left Q h5]
     have hShift : shiftBy X (fun w ↦ -(v : ℤ) * liftModularBasisVector Y w) ω =
@@ -995,7 +993,7 @@ theorem exists_sqrt_modulus_splitting {q b k q₀ q' : ℕ} [NeZero q] [NeZero q
       ring
     show _ = (((shiftBy X _ ω).val : ℤ) : ZMod m)
     simp only [E, E0, coupledCMod]
-    have hlt' : a + Q * c < q₀ := hlt (A ω) (C ω)
+    have hlt' := hlt (A ω) (C ω)
     rw [hShift, ZMod.val_cast_of_lt ((Nat.sub_le ..).trans_lt hlt'), Int.cast_natCast, hmod (F := PositiveSubspaceTerm) h2,
       hmod (F := FC) h3, hl, Nat.cast_sub hvc, Nat.cast_mul, Nat.cast_sub h4]
     push_cast
@@ -1051,7 +1049,7 @@ theorem integral_trimmed_restricted_sub_eq {p : ℕ} (hDigitIntervalMeasurable :
     _ = _ := by
         rw [setIntegral_congr_set Ioo_ae_eq_Icc, setIntegral_eq_integral_of_forall_compl_eq_zero fun μ hx ↦ ?_,
           integral_sub (hTrim.const_mul 2) hInt, integral_const_mul]
-        have h0 : f μ = 0 := not_not.1 fun h ↦ hx
+        have h0 := not_not.1 fun h ↦ hx
           ⟨(hsupp μ h).1, (hsupp μ h).2.trans hBarycenterTranslationEq.le⟩
         simp [h0, trimmed_weight_eq_zero_of_eq_zero h0]
 
@@ -1127,7 +1125,7 @@ theorem trimmed_weight_pairing_deficit_eq (k : ℕ) {f : ℝ → ℝ≥0} (hf : 
 section DigitFiltrationModel
 variable {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} (B : DigitFiltrationModel p M)
 
-open Real Set in
+open Real Set DigitFiltrationModel in
 /-- Approximates the Fourier kernel of a digit weight by the scaled convolution of its trimmed and residual parts. -/
 theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk : 3 ≤ N.card) (s : ZMod p)
     (hm : B.m.real univ = log p) {f : ℝ → ℝ≥0} (hf : IsDigitWeight p f)
@@ -1155,7 +1153,7 @@ theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk :
   have he2 := is_digit_weight_trimmed k h2
   have hr1 := h1.subtractProfiles he1.1
   have hr2 := h2.subtractProfiles he2.1
-  have h := DigitFiltrationModel.fiber_projective_add_of_disjoint B SpecialFiberModel.linearIndependent_digit_basis_pair h1 h2 hw N s
+  have h := fiber_projective_add_of_disjoint B SpecialFiberModel.linearIndependent_digit_basis_pair h1 h2 hw N s
   have hStd : projectiveLineVector p (e p 0) (e p 1) = projectiveDigitVector := by
     ext v
     cases v <;> rfl
@@ -1164,12 +1162,12 @@ theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk :
   refine (dist_box_le_sum_dist _ _ _ _).trans ((add_le_add (dist_le_zero.2 ?_) ?_).trans_eq (zero_add _))
   · have hb μ (h : μ ∈ A) : F1 μ = f μ := indicator_of_mem h f
     have h0 μ (h : μ ∉ A) : F1 μ = 0 := indicator_of_notMem h f
-    have hc := DigitFiltrationModel.fiber_eq_two_lines_of_weight_range B SpecialFiberModel.linearIndependent_digit_basis_pair h1 N
+    have hc := fiber_eq_two_lines_of_weight_range B SpecialFiberModel.linearIndependent_digit_basis_pair h1 N
       (fun μ hx => (em (2 * μ ≤ k * (f μ : ℝ))).symm.imp (h0 μ) fun h ↦ by rw [hb μ h]; exact ⟨h, hfx μ hx⟩)
       (OnePoint.coe_ne_infty s)
     rw [hStd] at hc
     have hs g (hg : IsDigitWeight p g) v :=
-      DigitFiltrationModel.vector_smul_invariant B hg (k : ℝ≥0) (projective_vector_ne_zero (p := p) v)
+      vector_smul_invariant B hg (k : ℝ≥0) (projective_vector_ne_zero (p := p) v)
     rw [hc, smul_box_distrib, ← hs _ he1 _, ← hs _ hr1 _]
     have hk' : (k : ℝ≥0) ≠ 0 := by positivity
     have hpoint μ (hx : μ ∈ Ico (1 : ℝ) p) :
@@ -1245,7 +1243,7 @@ theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk :
       rw [hHalf]
       exact funext fun μ ↦ tsub_eq_of_eq_add (by simpa [h2'', ← div_eq_inv_mul] using (add_halves (f2 μ)).symm)
     rw [fiber_projective_lines_eq_field B N _ h2, hRes, hHalf, smul_box_distrib]
-    have hsmul v := DigitFiltrationModel.vector_smul_invariant B hh2' (k : ℝ≥0) (projective_vector_ne_zero (p := p) v)
+    have hsmul v := vector_smul_invariant B hh2' (k : ℝ≥0) (projective_vector_ne_zero (p := p) v)
     rw [← hsmul, ← hsmul, ← (plane_pair_eq_box_of_ne B hg2' (OnePoint.coe_ne_infty s)).1]
     show dist (field B a b) (V B g2) ≤ _
     have hdir : dist (field B 0 b) 0 ≤ X * √(log p) := by
@@ -1260,7 +1258,7 @@ theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk :
           pow_le_pow_left₀ (mul_nonneg hx0.le (D μ).2) (hR μ hx) 2
       simpa [integral_const, mul_comm] using
         integral_mono_of_nonneg (.of_forall fun μ ↦ by unfold fieldNormDensity; positivity) (integrable_const (X ^ 2))
-          ((ae_mem_fundamental_interval (DigitFiltrationModel.measure_compl_digit_interval B)).mono hb)
+          ((ae_mem_fundamental_interval (measure_compl_digit_interval B)).mono hb)
     rw [field, hV0, box_zero_left] at hdir
     rw [field, ← box_zero_right (V B g2)]
     refine ((dist_box_le_sum_dist ..).trans (add_le_add hbase hdir)).trans_eq ?_
@@ -1352,7 +1350,7 @@ open MeasureTheory
 open scoped NNReal BigOperators
 open Shukta Shukta.DigitFiltrations MetricCone
 
-open Finset DigitWindowLifts in
+open Finset DigitWindowLifts DigitWeightTrim in
 /-- Bounds the approximate shear-node evaluations and their pairing-minus-norm deficit at a prime fiber. -/
 theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} (c : Core W) (D : SingleDigitFiltrationSystem c.W') {k : ℕ}
     (hk : 3 ≤ k) (hkp : k ≤ p) {f : ℝ → ℝ≥0} (hf : IsDigitWeight p f) {l δ : ℝ} (hl : 1 ≤ l) (hδ : 0 ≤ δ)
@@ -1374,10 +1372,10 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
   have hl0 := zero_le_one.trans hl
   let f' := dampedDigitWeight k f
   let f'' := f - f'
-  have hf' : IsDigitWeight p f' := DigitWeightTrim.is_digit_weight_trimmed k hf
+  have hf' : IsDigitWeight p f' := is_digit_weight_trimmed k hf
   have hr : IsDigitWeight p f'' := hf.subtractProfiles hf'.1
   have hm := D.digit_measure_eq_logDigitMeasure (hk.trans hkp)
-  obtain ⟨B, hmB, hF⟩ := DigitWeightTrim.exists_digit_model_for_pair D he
+  obtain ⟨B, hmB, hF⟩ := exists_digit_model_for_pair D he
   let L := ProjectiveDigit.windowLogLinearForm B
   let T (s : ℤ) := L f' (s : ZMod p) ⊞₂ L f'' OnePoint.infty
   let a (v : Fin k) : ℤ := -(v : ℕ)
@@ -1404,7 +1402,7 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
       dsimp only [Y]
       rw [← c.core_map_smul, c.isometry_core_filtration_map.dist_eq,
         InvariantSplitWitness.node_conv_eq_fourier_kernel (w := L f) fun v ↦ ?_]
-      · have h := DigitWeightTrim.dist_fourier_kernel_trimmed_split B
+      · have h := dist_fourier_kernel_trimmed_split B
           (InvariantSplitWitness.standardTriple p (chartTransformedFamily k)) (by omega) (s : ZMod p)
           (hmB ▸ D.digit_measure_finite_support_mass.2.2) hf (fun μ hx ↦ hfμ μ (by linarith [hx.1]))
           (by positivity : 0 ≤ 2 * l) (fun μ _ hx ↦ not_not.1 fun h0 ↦ not_lt_of_ge (hsupp μ h0).2 hx)
@@ -1461,7 +1459,7 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
     rw [hK.add _ (hmem _ hf').1 _ (hmem _ hr).2 _ (hmem _ hf).1, hp _ _ hf hf', hp _ _ hf hr]
     simp [hs, I, f']
   have hTerm v : conePairing (z v) (h (a v)) ≤ k * I + (4 * l + δ) * E := by
-    have h0 : dist (z v) (X v) ≤ δ := hExtensionAtNodes v
+    have h0 := hExtensionAtNodes v
     have h1 := h0.trans (show δ ≤ δ + 2 by linarith)
     have h2 := (IsGridStep.radial_norm_le_add_dist (z v) (X v)).trans (add_le_add (hX v) h0)
     have e1 := cone_pairing_sub_le_norm_mul_dist (z v) (h (a v)) (Y (a v))
@@ -1474,7 +1472,7 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hSum
   have hQn := (sub_le_iff_le_add'.2 (IsGridStep.radial_norm_le_add_dist (Y Q) (h Q))).trans
     (dist_comm (h Q) (Y Q) ▸ (hD Q hQ).trans hE)
-  have hDef := DigitWeightTrim.trimmed_weight_pairing_deficit_eq k hf
+  have hDef := trimmed_weight_pairing_deficit_eq k hf
   change _ * (_ * I) - (k : ℝ) ^ 2 * (S f' + S f'') = _ at hDef
   rw [← hN Q, ← mul_pow, ← hYn] at hDef
   change _ * (_ * I) - _ = _ at hDef
@@ -1682,20 +1680,19 @@ theorem normalized_window_tent_le_half {η : ℝ} (hη : 0 < η) (x : ℝ) : nor
   rw [normalizedWindowTent, div_le_iff₀ hη, max_le_iff, min_le_iff]
   grind
 
-open DigitFiltrations in
-open Set DigitFiltrations in
+open DigitFiltrations Set DigitFiltrations Real in
 theorem restricted_div_sub_threshold_eq {p : ℕ} (hDigitIntervalMeasurable : DigitFiltrationSynthesis.openDigitInterval p = Ioo 1 (p : ℝ)) {η l : ℝ} (hη : 0 < η)
     (hEtaLeFifth : η ≤ 1 / 5) (hl : 2 ≤ l) (hBarycenterTranslationEq : 2 * l ≤ p) {gammaMain : ℝ → ℝ≥0}
     (hTerminalRelation : ∀ μ ∈ Ico 1 (p : ℝ), gammaMain μ - thetaSeries η l = windowBump η l μ) (μ : ℝ) :
     restrictToDigitInterval p gammaMain μ / l.toNNReal - (2 - η / 2).toNNReal = (η * normalizedWindowTent η (μ / l)).toNNReal := by
   have hl0 : 0 < l := by linarith
   have ht : thetaSeries η l / l.toNNReal = (2 - η / 2).toNNReal := by
-    rw [thetaSeries, Real.toNNReal_mul hl0.le, mul_div_cancel_left₀ _ (Real.toNNReal_pos.2 hl0).ne']
+    rw [thetaSeries, toNNReal_mul hl0.le, mul_div_cancel_left₀ _ (toNNReal_pos.2 hl0).ne']
   have hw : windowBump η l μ / l.toNNReal = (η * normalizedWindowTent η (μ / l)).toNNReal := by
     unfold windowBump normalizedWindowTent windowUpperEndpoint lo
     apply NNReal.eq
-    rw [← Real.toNNReal_div' hl0.le, ← min_div_div_right hl0.le, mul_div_cancel₀ _ hη.ne']
-    simp only [Real.coe_toNNReal', max_assoc, max_self]
+    rw [← toNNReal_div' hl0.le, ← min_div_div_right hl0.le, mul_div_cancel₀ _ hη.ne']
+    simp only [coe_toNNReal', max_assoc, max_self]
     congr 2 <;> field_simp <;> ring
   rw [restrictToDigitInterval, hDigitIntervalMeasurable, ← hw]
   by_cases hmu : μ ∈ Ioo 1 (p : ℝ)
@@ -1706,7 +1703,7 @@ theorem restricted_div_sub_threshold_eq {p : ℕ} (hDigitIntervalMeasurable : Di
     exact hmu ⟨by dsimp [lo] at h1; nlinarith, by dsimp [windowUpperEndpoint] at h2; nlinarith⟩)
   simp [hz]
 
-open Set DigitFiltrations in
+open Set DigitFiltrations ShuktaAnalyticData in
 /-- Produces the window-bump and residual weights realizing the three-node convolution at a prime fiber. -/
 theorem ShuktaAnalyticData.exists_analytic_window_bump_split (w : ShuktaAnalyticData) {P : Nat.Primes} (hP : 7 ≤ (P : ℕ))
     (hDigitIntervalMeasurable : DigitFiltrationSynthesis.openDigitInterval (P : ℕ) = Ioo 1 ((P : ℕ) : ℝ)) {η l : ℝ} (hEtaPos : 0 < η) (hη : η ≤ 1 / 5)
@@ -1733,12 +1730,12 @@ theorem ShuktaAnalyticData.exists_analytic_window_bump_split (w : ShuktaAnalytic
   refine ⟨gammaMain, γ₂, hGammaMainMeas, hFirstIndexLowerBound, hGammaMainLeThreeL, h2b, hTerminalRelation, fun e₁ e₂ he ↦ ?_⟩
   have node_prime_approx : ∀ c : ZMod (P : ℕ), l.toNNReal • w.specialFiberSingleDigitFiltration P U (fun ω ↦ e₁ ω + c * e₂ ω) =
       (w.core P).levelSliceRel ((w.digits P).specialFiberSingleDigitFiltration (l.toNNReal • U') (fun ω ↦ e₁ ω + c * e₂ ω)) := fun c ↦ by
-    unfold ShuktaAnalyticData.specialFiberSingleDigitFiltration
+    unfold specialFiberSingleDigitFiltration
     rw [(w.digits P).smul hRestrictedUWeight (he.joint_uniform_add_fiberwise fun x ↦ c * x).joint_uniform_fst, (w.core P).core_map_smul]
   simp_rw [node_prime_approx]
   unfold Core.levelSliceRel
   rw [map_integer_node_projective_conv, hSupportHomIdentity e₁ e₂ he]
-  · unfold ShuktaAnalyticData.singleDigitFiberSlice
+  · unfold singleDigitFiberSlice
     exact (w.core P).core_map_box _ _
   · exact standard_triple_labels_injective hP
 
@@ -1801,18 +1798,19 @@ theorem IsBoundedDecreasingDigitProfile.const_mul_of_profile_bound {n : ℕ} {a 
     IsBoundedDecreasingDigitProfile n fun m μ ↦ c * a m μ := Cone.bounded_decreasing_profile_smul ha c
 
 namespace SmoothedDigitProfiles
+open Real in
 theorem log_digit_measure_Icc_le (p : ℕ) [Fact p.Prime] {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) :
-    logDigitMeasure p (Set.Icc A B) ≤ ENNReal.ofReal (Real.log (B / A)) := by
-  rw [Real.log_div (hA.trans_le hAB).ne' hA.ne', ← Real.volume_Icc]
-  refine (measure_mono (t := Real.log ⁻¹' Set.Icc (Real.log A) (Real.log B)) ?_).trans ?_
-  · exact fun x hx ↦ ⟨Real.log_le_log hA hx.1, Real.log_le_log (hA.trans_le hx.1) hx.2⟩
-  rw [← Measure.map_apply Real.measurable_log measurableSet_Icc, DigitFiltrations.DigitReplication.map_logDigitMeasure_log]
+    logDigitMeasure p (Set.Icc A B) ≤ ENNReal.ofReal (log (B / A)) := by
+  rw [log_div (hA.trans_le hAB).ne' hA.ne', ← volume_Icc]
+  refine (measure_mono (t := log ⁻¹' Set.Icc (log A) (log B)) ?_).trans ?_
+  · exact fun x hx ↦ ⟨log_le_log hA hx.1, log_le_log (hA.trans_le hx.1) hx.2⟩
+  rw [← Measure.map_apply measurable_log measurableSet_Icc, DigitFiltrations.DigitReplication.map_logDigitMeasure_log]
   exact Measure.restrict_apply_le _ _
 
-open Set DigitFiltrationSynthesis in
+open Set DigitFiltrationSynthesis Real in
 theorem digit_error_le_log_integral {p : ℕ} [Fact p.Prime] {f g : ℝ → ℝ≥0} {δ A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) (hδ : 0 ≤ δ)
     (hfg : ∀ μ, |(f μ : ℝ) - g μ| ≤ δ) (hsupp : ∀ μ, f μ ≠ g μ → μ ∈ Icc A B) :
-    digitWeightDistSq p (restrictToDigitInterval p f) (restrictToDigitInterval p g) ≤ δ ^ 2 * Real.log (B / A) := by
+    digitWeightDistSq p (restrictToDigitInterval p f) (restrictToDigitInterval p g) ≤ δ ^ 2 * log (B / A) := by
   unfold digitWeightDistSq
   have hPointwiseRewrite : ∀ μ, (((restrictToDigitInterval p f μ : ℝ≥0) : ℝ) - (restrictToDigitInterval p g μ : ℝ≥0)) ^ 2 ≤
       (Icc A B).indicator (fun _ ↦ δ ^ 2) μ := by
@@ -1826,7 +1824,7 @@ theorem digit_error_le_log_integral {p : ℕ} [Fact p.Prime] {f g : ℝ → ℝ�
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _) ((integrable_indicator_iff measurableSet_Icc).2
     (integrableOn_const ((log_digit_measure_Icc_le p hA hAB).trans_lt ENNReal.ofReal_lt_top).ne)) (.of_forall hPointwiseRewrite)).trans ?_
   rw [integral_indicator_const _ measurableSet_Icc, smul_eq_mul]
-  exact (mul_le_mul_of_nonneg_right (ENNReal.toReal_le_of_le_ofReal (Real.log_nonneg ((one_le_div hA).mpr hAB))
+  exact (mul_le_mul_of_nonneg_right (ENNReal.toReal_le_of_le_ofReal (log_nonneg ((one_le_div hA).mpr hAB))
     (log_digit_measure_Icc_le p hA hAB)) (sq_nonneg δ)).trans_eq (mul_comm _ _)
 end SmoothedDigitProfiles
 
@@ -1877,8 +1875,7 @@ theorem exp_le_ten_ninths_of_le {x : ℝ} (hx : x ≤ 1 / 10) : exp x ≤ 10 / 9
 
 variable {e : ℝ → ℝ} {stepH betaP : ℝ}
 
-open Real in
-open Real in
+open Real Real in
 theorem log_sub_le_log_of_le_mul {x y η : ℝ} (hx : 0 < x) (hy : 0 < y) (h : y < x * exp η) :
     log y - log x ≤ η := by
   rw [sub_le_iff_le_add', ← log_exp η, ← log_mul hx.ne' (exp_pos η).ne']
@@ -1971,7 +1968,7 @@ theorem mul_integral_le_sum_grid_upper (hx : ∀ μ, φ μ ∈ Set.Icc 0 1)
 
 end TiledWindowApprox
 
-open TiledWindowApprox Real Set in
+open TiledWindowApprox Real Set Int in
 /-- Constructs complementary tiled window profiles and snapped exponential grid endpoints with controlled logarithmic L2 approximation errors. -/
 theorem exists_snapped_tiled_window_approx {e : ℝ → ℝ} (he : IsTiledWindowKernel (1 / 20) e) (g : IsScaledIntegral) {A m : ℕ} (hA : 1 ≤ A) (hm : 2 ≤ m) {j₀ M a : ℝ} (hBeyondThreshold : 0 < j₀) (hM : 8 * j₀ ≤ M)
     (ha : 8 * M ≤ a) (hβ : g.β ≤ j₀ / 3) (hK : 2 * a ≤ g.β * exp (g.K * g.η))
@@ -2013,14 +2010,14 @@ theorem exists_snapped_tiled_window_approx {e : ℝ → ℝ} (he : IsTiledWindow
   have hle μ (hμ : 0 < μ) s : s ≤ J μ ↔ T s ≤ μ := le_floor_log_div_iff hbe' hh hμ s
   have hlt μ (hμ : 0 < μ) s : J μ < s ↔ μ < T s := lt_iff_lt_of_le_iff_le (hle μ hμ s)
   have hfloor x : (J x : ℝ) * step ≤ log (x / be') ∧ log (x / be') < (J x + 1 : ℝ) * step :=
-    ⟨(le_div_iff₀ hh).1 (Int.floor_le _), (div_lt_iff₀ hh).1 (Int.lt_floor_add_one _)⟩
+    ⟨(le_div_iff₀ hh).1 (floor_le _), (div_lt_iff₀ hh).1 (lt_floor_add_one _)⟩
   have profile_gap_bounds : j2x + R < j3x - R := by
     have hlog := one_sub_inv_le_log_of_pos (div_pos ha0 hM0)
     have hinv : (a / M)⁻¹ ≤ 1 / 8 := by rw [inv_div, div_le_iff₀ ha0]; linarith
     have h := (hfloor a).2
     rw [show a / be' = a / M * (M / be') by field_simp, log_mul (by positivity) (by positivity)] at h
     by_contra! hc
-    have := mul_le_mul_of_nonneg_right ((Int.cast_le (R := ℝ)).2 hc) hh.le
+    have := mul_le_mul_of_nonneg_right ((cast_le (R := ℝ)).2 hc) hh.le
     push_cast [R] at this
     linarith [(hfloor M).1]
   have hB X (hX : 0 < X) (s : ℤ) (h3 : J X - R ≤ s)
@@ -2028,8 +2025,8 @@ theorem exists_snapped_tiled_window_approx {e : ℝ → ℝ} (he : IsTiledWindow
       9 / 10 * X ≤ T s ∧ T s ≤ 10 / 9 * X := by
     dsimp only [T]
     obtain ⟨h1, h2⟩ := hfloor X
-    have hl := mul_le_mul_of_nonneg_right ((Int.cast_le (R := ℝ)).2 h3) hh.le
-    have hu := mul_le_mul_of_nonneg_right ((Int.cast_le (R := ℝ)).2 h4) hh.le
+    have hl := mul_le_mul_of_nonneg_right ((cast_le (R := ℝ)).2 h3) hh.le
+    have hu := mul_le_mul_of_nonneg_right ((cast_le (R := ℝ)).2 h4) hh.le
     push_cast [R] at hl hu
     let d := (s : ℝ) * step - log (X / be')
     have hd : d ∈ Icc (-(1 / 10)) (1 / 10) := by dsimp [d]; constructor <;> linarith

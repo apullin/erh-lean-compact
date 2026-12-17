@@ -459,7 +459,7 @@ lemma exists_endomorphism_with_blocks (a j n : ℕ) (hn : n ≤ 2 ^ j * a) : ∃
 
 variable [Val]
 
-open Sum in
+open Sum Equiv in
 lemma bounded_circuit_weight_branch {ι J : Type} [Fintype J] {s s' : ℕ} {Φ Ψ : (ι → F) → ValuationLaurentAlgebra}
     (r : J → ι) (h : HasValuationPresentation s Φ) (h' : HasValuationPresentation s' Ψ) (P : ℕ → Prop) :
     HasValuationPresentation (10 * s + 10 * s' + 80001 * (card J + 1))
@@ -471,8 +471,8 @@ lemma bounded_circuit_weight_branch {ι J : Type} [Fintype J] {s s' : ℕ} {Φ �
     ((check P).mul (valuation_presentation_reindex h inl))
     ((check fun n ↦ ¬ P n).mul (valuation_presentation_reindex h' inl)))).mono (by simp
                                                                                    omega) fun x ↦ ?_
-  rw [← (Equiv.funUnique Unit F).symm.sum_comp, show (univ : Finset F) = {0, 1} by decide]
-  by_cases hp : P (wt (fun j ↦ x (r j))) <;> simp [hp, Equiv.funUnique]
+  rw [← (funUnique Unit F).symm.sum_comp, show (univ : Finset F) = {0, 1} by decide]
+  by_cases hp : P (wt (fun j ↦ x (r j))) <;> simp [hp, funUnique]
 
 end ActiveIndexCompression
 end
@@ -496,7 +496,7 @@ theorem identityRankArrow : ∃ c, 0 < c ∧ ∀ (T : ℕ) (Q Kv : Type) [Fintyp
   letI : DecidableEq (BinaryCube t) := typeDecidableEq _
   have hd : card D = 2 ^ t := by simp [D, BinaryCube]
   have hD := hd.le.trans ht
-  have ha : 0 < a := Nat.lt_of_lt_of_le Fintype.card_pos hD
+  have ha := Nat.lt_of_lt_of_le Fintype.card_pos hD
   have hp (l : Fin (j + 1)) : 2 ^ (j - l) * (a * 2 ^ (l : ℕ)) = 2 ^ j * a := by
     rw [mul_left_comm, ← pow_add, Nat.sub_add_cancel l.is_le, mul_comm]
   have hscale (l : Fin (j + 1)) : a * 2 ^ (l : ℕ) ≤ 2 ^ j * a := by
@@ -1151,7 +1151,7 @@ lemma pairing_indicator_eq_weighted_key_check {k : ℕ} (shift_scale_tendsto_atT
     (r : J × ((Unit ⊕ StatusCodeIndex) ⊕ Kv ⊕ Bool × Fin (k + 1)) → _ ⊕ A),
     card A ≤ card J * (card Kv + 2 * k + 2) ∧
     HasValuationPresentation (card J * (card Kv + 2 * k + 3)) L ∧ (∀ x, IsSignValue (L x)) ∧ ∀ x : J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F,
-      digitProductMeasure x = ∑ a, L (Sum.elim x a) * HeckeAnalysis fun i => Sum.elim x a (r i) := by
+      digitProductMeasure x = ∑ a, L (Sum.elim x a) * HeckeAnalysis fun i ↦ Sum.elim x a (r i) := by
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (β := Fin k → F) (by simpa using shift_scale_tendsto_atTop)
   let e j : Fin (k + 1) → F := Fin.cons 0 (f j)
   have he : Function.Injective e := fun _ _ h ↦ f.injective (congrArg Fin.tail h)

@@ -776,6 +776,7 @@ theorem card_word_type_eq_exp (A : Type) [Fintype A] n :
   rw [Real.exp_nat_mul, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
   exact pow_le_pow_left₀ (by positivity) (Real.le_exp_log _) _
 
+open Sum in
 /-- Endpoint support bounds from word covers, with the sharper entropy bound at the target. -/
 theorem layer_source_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) :
     let L b := logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inl b)
@@ -799,18 +800,18 @@ theorem layer_source_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I 
     rw [card_product, card_univ, Nat.cast_mul, Real.exp_add]
     exact mul_le_mul (card_word_type_eq_exp _ _) hc (by positivity) (by positivity)
   obtain ⟨r, i, hr⟩ := exists_supported_word_of_layer_ne_zero h
-  refine ⟨cover Sum.inl univ (fun _ i _ ↦ ⟨i, mem_univ _, fun _ ↦ rfl⟩) (card_word_type_eq_exp κ n),
-    cover Sum.inr univ (fun r _ _ ↦ ⟨r, mem_univ _, fun _ ↦ rfl⟩) (card_word_type_eq_exp ρ n), ?_, ?_⟩
+  refine ⟨cover inl univ (fun _ i _ ↦ ⟨i, mem_univ _, fun _ ↦ rfl⟩) (card_word_type_eq_exp κ n),
+    cover inr univ (fun r _ _ ↦ ⟨r, mem_univ _, fun _ ↦ rfl⟩) (card_word_type_eq_exp ρ n), ?_, ?_⟩
   · rw [logCoordinateSupport, filter_congr_decidable]
     refine Eq.trans_le ?_ (log_nat_cast_mono (card_le_card_of_injOn (s := univ)
       (fun ω ↦ indicatorTensor s E r i ω (.inl true))
       (fun ω _ ↦ mem_coe.2 (mem_filter.2 ⟨mem_univ _, _, (hr.filtration_layer_apply_eq_prod_entries ω).trans_ne
         (prod_ne_zero_iff.2 fun k _ ↦ Int.cast_ne_zero.2 (hr.ne k)), rfl⟩))
-      fun ω _ ω' _ e ↦ (endpoint_word_eq Sum.inr_injective e).2))
+      fun ω _ ω' _ e ↦ (endpoint_word_eq inr_injective e).2))
     aesop
   have hs : ∑ b, matrixRowSupportCount τ b = n := by rw [← hr.row]
                                                      exact sum_letter_counts_eq_length r
-  refine cover Sum.inr {u | comparisonMap id u = matrixRowSupportCount τ}
+  refine cover inr {u | comparisonMap id u = matrixRowSupportCount τ}
     (fun r _ hr ↦ ⟨r, by simp [hr.row], fun _ ↦ rfl⟩) ?_
   simpa [weightedConditionalLogCount, hs, hn.ne'] using sum_weight_le_exp_conditional_log (fun (_ : Unit) (_ : ρ) ↦ (1 : ℝ)) hn (fun _ ↦ ())
     (fun _ b ↦ matrixRowSupportCount τ b) {u | comparisonMap id u = matrixRowSupportCount τ}
@@ -2346,7 +2347,7 @@ def finMulArrowEquiv (s : FiltrationMatrixInput BinaryIndex ρ κ) (s' : Filtrat
     FiltrationMatrixInput BinaryIndex (ρ ⊕ ρ') (κ ⊕ κ') :=
   ⟨Matrix.fromBlocks v 0 0 v', (s.joinVal s').x, (s.joinVal s').β⟩
 
-open Real Matrix in
+open Real Matrix Sum in
 /-- The exponential of the normalized joined value is bounded by the sum of the corresponding exponentials for the blocks. -/
 theorem exp_filtration_join_val_le_sum {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (hs : s.v ≠ 0) (hs' : s'.v ≠ 0)
     (hj : #I ≤ j)
@@ -2367,10 +2368,10 @@ theorem exp_filtration_join_val_le_sum {s : FiltrationMatrixInput BinaryIndex ρ
     (fun b ↦ bif b then encodedInput A I E j else encodedInput B I E j)
     (filtrationTensorWeights (s.joinVal s') I E j) le_rfl hG
   simp [← he] at h
-  rw [← filtration_val_eq_of_zero_padding φ (σ := A) Sum.inl_injective Sum.inl_injective
+  rw [← filtration_val_eq_of_zero_padding φ (σ := A) inl_injective inl_injective
       (fun _ _ ↦ rfl) (by rintro (_ | _) (_ | _) h <;> simp_all [A, finMulArrowEquiv])
       (fun _ ↦ rfl) (fun _ ↦ rfl) hs hj,
-    ← filtration_val_eq_of_zero_padding φ (σ := B) Sum.inr_injective Sum.inr_injective
+    ← filtration_val_eq_of_zero_padding φ (σ := B) inr_injective inr_injective
       (fun _ _ ↦ rfl) (by rintro (_ | _) (_ | _) h <;> simp_all [B, finMulArrowEquiv])
       (fun _ ↦ rfl) (fun _ ↦ rfl) hs' hj]
   exact ((h (encoded_input_ne_zero_of_matrix (fun h0 ↦ hs (fromBlocks_inj.1 (h0.trans fromBlocks_zero.symm)).1) hj)).trans
@@ -2473,13 +2474,13 @@ private theorem prod_matrix_change_kernel_apply {s : FiltrationMatrixInput Binar
   iterate 2 aesop
   simpa [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx] using statusFlagWeight (.inr e)
 
-open Fintype Real in
+open Fintype Real Function in
 /-- A compatible matrix transformation raises the weighted filtration value by at most the off-target exponent times the log column count. -/
 theorem filtration_val_matrix_change_le {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (p : Matrix ρ' ρ ℤ) (q : Matrix κ κ' ℤ)
     (statusFlagWeight : s'.v = p * s.v * q) (hq : ∀ i i', q i i' ≠ 0 → s.x i = s'.x i' ∧ s'.β i' ≤ s.β i)
     (hs : s.v ≠ 0) (hs' : s'.v ≠ 0) (hj : #I ≤ j) :
     filtrationWeightedVal φ s' I j ≤ filtrationWeightedVal φ s I j + φ.g (baseTower E) * log (card κ') := by
-  obtain ⟨m₀, -⟩ := Function.ne_iff.1 (Function.ne_iff.1 hs').choose_spec
+  obtain ⟨m₀, -⟩ := ne_iff.1 (ne_iff.1 hs').choose_spec
   letI := Classical.decEq κ'
   let k (u' : ρ' × κ' × BalancedWindowWord I j) (u : (ρ × κ × BalancedWindowWord I j) × κ') :=
     if u'.2.1 = u.2 ∧ u'.2.2 = u.1.2.2 then p u'.1 u.1.1 * q u.1.2.1 u.2 else 0
@@ -2712,18 +2713,19 @@ private theorem FiltrationLimitFamily.q_eq_of_val_eq {s : FiltrationMatrixInput 
   · have := Fintype.card_pos_iff.1 (hc ▸ Fintype.card_pos (α := ρ'))
     simpa using (h p hp this).ge
 
+open Sum in
 private theorem FiltrationLimitFamily.limit_join_add_of_empty_rows {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'}
     (hs : s.IsAdmissibleInput (PrimeLocalData I E)) (hs' : s'.IsAdmissibleInput (PrimeLocalData I E)) (h : IsEmpty ρ ∨ IsEmpty ρ') :
     Φ.q (s.joinVal s') = Φ.q s + Φ.q s' := by
   rcases h with hρ | hρ
   · rw [Φ.limit_degree_eq_zero_of_empty_rows hs, zero_add]
     exact Φ.q_eq_of_val_eq hs' (joinVal_input_valid hs hs') (by simp) fun p hp _ ↦ by
-      exact filtration_val_eq_of_zero_padding _ Sum.inr_injective Sum.inr_injective (fun _ _ ↦ rfl)
+      exact filtration_val_eq_of_zero_padding _ inr_injective inr_injective (fun _ _ ↦ rfl)
         (by rintro (r | r) (_ | _) h <;> first | exact isEmptyElim r | simp_all [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile])
         (fun _ ↦ rfl) (fun _ ↦ rfl) (admissible_matrix_ne_zero hs') hp.2
   · rw [Φ.limit_degree_eq_zero_of_empty_rows hs', add_zero]
     exact Φ.q_eq_of_val_eq hs (joinVal_input_valid hs hs') (by simp) fun p hp _ ↦ by
-      exact filtration_val_eq_of_zero_padding _ Sum.inl_injective Sum.inl_injective (fun _ _ ↦ rfl)
+      exact filtration_val_eq_of_zero_padding _ inl_injective inl_injective (fun _ _ ↦ rfl)
         (by rintro (r | r) (_ | _) h <;> first | exact isEmptyElim r | simp_all [FiltrationMatrixInput.joinVal, FiltrationMatrixInput.initialIndicatorProfile])
         (fun _ ↦ rfl) (fun _ ↦ rfl) (admissible_matrix_ne_zero hs) hp.2
 
@@ -2841,7 +2843,7 @@ noncomputable section
 namespace Shukta.TensorValuations
 variable {F : Flat} {I : Finset BinaryIndex} {E : Finset ℝ}
 
-open HasSpliceSupportBounds FiltrationValuationLaws Tendsto in
+open HasSpliceSupportBounds FiltrationValuationLaws Tendsto PartitionFiltrationRays in
 theorem FiltrationLimitFamily.limit_degree_disjoint_context (Φ : FiltrationLimitFamily F I E) : IsDisjointContextInvariant I E Φ.q := by
   intro ρ κ R Q _ _ _ _ _ _ s s' M N x' hs hs' h hx' h' hd h1 h2
   obtain ⟨K, rfl, hK, hK'⟩ : ∃ K, K ∪ N = I ∧ Disjoint K N ∧ M ⊆ K :=
@@ -2869,10 +2871,10 @@ theorem FiltrationLimitFamily.limit_degree_disjoint_context (Φ : FiltrationLimi
   have hI i := isSupportedFiltration_mono (h i) hK'
   obtain ⟨A, A', ha⟩ := coupled_val_add_disjoint_error (ρ := ρ) hK hs.1 hx' hI h'
   obtain ⟨B, B', hb⟩ := coupled_val_add_disjoint_error (ρ := ρ) hK hs.1
-    ⟨(PartitionFiltrationRays.zero_filtration_supported_valid ∅).1, IndexedPartitionFiltration.isSupported_zeroFiltration,
+    ⟨(zero_filtration_supported_valid ∅).1, IndexedPartitionFiltration.isSupported_zeroFiltration,
       hx'.2.2.1, fun s t hs hst _ ↦ by grind [zeroFiltration_apply]⟩
     hI IndexedPartitionFiltration.isSupported_zeroFiltration
-  simp only [(PartitionFiltrationRays.zero_filtration_add_identities _).1] at hb
+  simp only [(zero_filtration_add_identities _).1] at hb
   have hc := ((tendsto_filtration_context_error_zero A A').add (tendsto_filtration_context_error_zero B B')).const_mul
     (card (ρ ⊕ R) : ℝ)
   rw [add_zero, mul_zero] at hc

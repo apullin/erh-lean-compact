@@ -476,7 +476,7 @@ omit [Infinite K] in
 theorem integrable_finite_filtration_degree (c : FiniteGradedFamilyFiltration M) : Integrable fun a ↦ (c.step a).degreeDefect := by
   simpa [(const_family_bounded_zero_defect ⊤).2] using c.integrable_bundle_step_sub_baseline (χ := degreeDefect) (const_family_bounded_zero_defect ⊥).2
 
-open ValuedFiltration Real ENNReal in
+open ValuedFiltration Real ENNReal SaturatedGradedFamily in
 /-- A finite-step filtration with finite step degrees admits lifts at all sufficiently high levels with controlled distance and normalized degree. -/
 theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} (fin : (range y.step).Finite)
     (hy : ∀ a, (y.step a).degreeDefect ≠ ∞) {ε}
@@ -516,8 +516,8 @@ theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} 
     rw [indicator_of_notMem ha, add_zero]
     show (F (y.step a)).degreeDefect / _ ≤ _
     rcases not_and_or.1 ha with h | h
-    · simp [hR.low a (not_lt.1 h), top, (SaturatedGradedFamily.const_family_bounded_zero_defect _).2]
-    · simp [hR.high a (not_le.1 h), bot, (SaturatedGradedFamily.const_family_bounded_zero_defect _).2]
+    · simp [hR.low a (not_lt.1 h), top, (const_family_bounded_zero_defect _).2]
+    · simp [hR.high a (not_le.1 h), bot, (const_family_bounded_zero_defect _).2]
   have : y.degreeDefect = ∫ a, (y.step a).degreeDefect.toReal := by
     rw [← toReal_ofReal (integral_nonneg fun _ ↦ toReal_nonneg), ofReal_integral_eq_lintegral_ofReal hI (.of_forall fun _ ↦ toReal_nonneg)]
     aesop
@@ -861,14 +861,14 @@ theorem level_pairing_le_eval_inner : CompletedFamilyFiltration.asymptoticJetPai
   rw [level_pairing_eq_scaled_value, matrix_kernel_eval_eq, cone_pairing_smul_left] at h
   exact le_of_mul_le_mul_left h (level_scale_pos Λ f)
 
-open CompletedFamilyFiltration in
+open CompletedFamilyFiltration FiniteGradedFamilyFiltration in
 /-- The mixed difference of level pairings is bounded by the test distance times the distance between completed filtrations. -/
 theorem level_pairing_mixed_sub_le : (asymptoticJetPairing s z (c.toCompletedFiltration Λ f) - asymptoticJetPairing s z' (c.toCompletedFiltration Λ f)) -
     (asymptoticJetPairing s z (c'.toCompletedFiltration Λ f) - asymptoticJetPairing s z' (c'.toCompletedFiltration Λ f)) ≤
       dist z z' * dist (c.toCompletedFiltration Λ f) (c'.toCompletedFiltration Λ f) := by
-  have h := FiniteGradedFamilyFiltration.slope_pairing_mixed_sub_le_dist (projective_matrix_det_ne_zero (Λ.inverseIterate f s)) c c' (Λ.Q f • z) (Λ.Q f • z')
-  rw [level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, dist_scale_cone_points, FiniteGradedFamilyFiltration.genericFiberDistance, ← FiniteGradedFamilyFiltration.inner_to_completed_filtration (Λ := Λ) c c f, ← FiniteGradedFamilyFiltration.inner_to_completed_filtration (Λ := Λ) c' c' f,
-    ← FiniteGradedFamilyFiltration.inner_to_completed_filtration (Λ := Λ) c c' f, cone_pairing_self, cone_pairing_self, ← dist_sq_eq_norm_sq_sub_pairing, Real.sqrt_sq dist_nonneg] at h
+  have h := slope_pairing_mixed_sub_le_dist (projective_matrix_det_ne_zero (Λ.inverseIterate f s)) c c' (Λ.Q f • z) (Λ.Q f • z')
+  rw [level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, dist_scale_cone_points, genericFiberDistance, ← inner_to_completed_filtration (Λ := Λ) c c f, ← inner_to_completed_filtration (Λ := Λ) c' c' f,
+    ← inner_to_completed_filtration (Λ := Λ) c c' f, cone_pairing_self, cone_pairing_self, ← dist_sq_eq_norm_sq_sub_pairing, Real.sqrt_sq dist_nonneg] at h
   exact le_of_mul_le_mul_left (by linarith) (level_scale_pos Λ f)
 
 theorem level_pairing_sub_le_test_dist :
