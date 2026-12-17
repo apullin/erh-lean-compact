@@ -187,6 +187,7 @@ theorem convexOn_Ici_of_continuous_midpoint {f : ℝ → ℝ} (cont : Continuous
       (by fun_prop)
   · exact fun c h hh h1 _ ↦ by linarith [mul_le_mul_of_nonneg_left (mid c h hh (by linarith)) (by linarith : 0 ≤ z - x)]
 
+open Nat in
 /-- A function additive and nonnegative on the nonnegative reals is multiplication there by its value at one. -/
 theorem eq_mul_at_one_of_additive_nonneg {l : ℝ → ℝ} (hAdditivityLaw : ∀ a b, 0 ≤ a → 0 ≤ b → l (a + b) = l a + l b)
     (hpos : ∀ a, 0 ≤ a → 0 ≤ l a) {a : ℝ} (ha : 0 ≤ a) : l a = a * l 1 := by
@@ -194,7 +195,7 @@ theorem eq_mul_at_one_of_additive_nonneg {l : ℝ → ℝ} (hAdditivityLaw : ∀
     induction n with
     | zero => grind
     | succ k ih =>
-      rw [Nat.cast_succ, add_mul, one_mul, hAdditivityLaw _ _ (by positivity) hb, ih]
+      rw [cast_succ, add_mul, one_mul, hAdditivityLaw _ _ (by positivity) hb, ih]
       ring
   have hmono : ∀ u v, 0 ≤ u → u ≤ v → l u ≤ l v := fun u v hu huv ↦ by
     have := hAdditivityLaw u (v - u) hu (by linarith)
@@ -202,11 +203,11 @@ theorem eq_mul_at_one_of_additive_nonneg {l : ℝ → ℝ} (hAdditivityLaw : ∀
   have hPowerOrLinearEstimate := fun m ↦ by simpa using hmul m 1 zero_le_one
   have key : ∀ n : ℕ, n * |l a - a * l 1| ≤ l 1 := fun n ↦ by
     have hna : 0 ≤ (n : ℝ) * a := by positivity
-    have h1 := Nat.floor_le hna
-    have h2 := Nat.lt_floor_add_one ((n : ℝ) * a)
-    have lo := hmono _ _ (Nat.cast_nonneg _) h1
+    have h1 := floor_le hna
+    have h2 := lt_floor_add_one ((n : ℝ) * a)
+    have lo := hmono _ _ (cast_nonneg _) h1
     have hi := hmono _ _ hna h2.le
-    rw [hAdditivityLaw _ _ (Nat.cast_nonneg _) zero_le_one] at hi
+    rw [hAdditivityLaw _ _ (cast_nonneg _) zero_le_one] at hi
     rw [hmul n a ha, hPowerOrLinearEstimate] at lo hi
     rcases abs_cases (l a - a * l 1) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> nlinarith
   by_contra hSideCondition
@@ -258,8 +259,8 @@ theorem sub_eq_interval_integral_of_bounds {V r : ℝ → ℝ} (anti : Antitone 
 /-- A nonnegative convex function bounded above by a linear function has asymptotic linear rate given by the limit of its unit increments. -/
 theorem tendsto_div_of_convex_increment_limit {f : ℝ → ℝ} {r : ℝ} (conv : ConvexOn ℝ (Ici 0) f)
     (pos : ∀ x, 0 ≤ f x) (le : ∀ x, 0 ≤ x → f x ≤ x * r)
-    (lim : Tendsto (fun x => f (x + 1) - f x) atTop (𝓝 r)) :
-    Tendsto (fun x => f x / x) atTop (𝓝 r) := by
+    (lim : Tendsto (fun x ↦ f (x + 1) - f x) atTop (𝓝 r)) :
+    Tendsto (fun x ↦ f x / x) atTop (𝓝 r) := by
   rw [Metric.tendsto_atTop] at lim ⊢
   intro ε hε
   obtain ⟨M, hM⟩ := lim (ε / 2) (by positivity)
@@ -283,7 +284,7 @@ open MetricCone ValuedFiltration ContinuousValuedLattice
 variable {L : Type*} [NormalizedCompleteValuedLattice L]
 
 theorem integrated_degree_eq_centered_integral {f : L → ℝ} {x : ValuedFiltration L}
-    (h : Integrable fun a => f (x.step a) - if a ≤ 0 then f ⊤ else 0) :
+    (h : Integrable fun a ↦ f (x.step a) - if a ≤ 0 then f ⊤ else 0) :
     integratedFiltrationDegree f x = ∫ a, (f (x.step a) - if a ≤ 0 then f ⊤ else 0) := by
   rw [integratedFiltrationDegree, ← intervalIntegral.integral_Iic_add_Ioi (b := 0) h.integrableOn h.integrableOn,
     add_comm]
@@ -433,7 +434,7 @@ private theorem centered_val_step_ae_eq_strict (x : ValuedFiltration L) :
   grind
 
 theorem integrable_val_step_sub_strict_baseline (x : ValuedFiltration L) :
-    Integrable fun a => val (x.step a) - if a < 0 then totalValuation L else 0 := by
+    Integrable fun a ↦ val (x.step a) - if a < 0 then totalValuation L else 0 := by
   have h := integrable_centered_val_inf_step ⊤ x
   simp at h
   exact h.congr (centered_val_step_ae_eq_strict x)
@@ -450,7 +451,7 @@ theorem slope_moment_le_of_step_le {x y : ValuedFiltration L} (h : ∀ a, x.step
   exact integral_mono (integrable_val_step_sub_strict_baseline x) (integrable_val_step_sub_strict_baseline y) fun a ↦
     sub_le_sub_right (val_le_val_of_le (h a)) _
 
-theorem integrable_rel_steps (x y : ValuedFiltration L) : Integrable fun a => rel (x.step a) (y.step a) := by
+theorem integrable_rel_steps (x y : ValuedFiltration L) : Integrable fun a ↦ rel (x.step a) (y.step a) := by
   refine ((integrable_val_step_sub_strict_baseline x).norm.add (integrable_val_step_sub_strict_baseline y).norm).mono'
     ((strict.monotone.comp_antitone x.anti).measurable.sub (strict.monotone.comp_antitone (x.anti.inf y.anti)).measurable).aestronglyMeasurable
     (.of_forall fun a ↦ ?_)
@@ -482,7 +483,7 @@ theorem integral_rel_le_dist_of_val_one (hm : totalValuation L = 1) (x y : Value
           add_self_div_two]
 
 theorem continuousAt_val_step_of_no_atom (x : ValuedFiltration L) {a : ℝ} (ha : x.slopeMeasure {a} = 0) :
-    ContinuousAt (fun b => val (x.step b)) a := by
+    ContinuousAt (fun b ↦ val (x.step b)) a := by
   rw [continuousAt_iff_continuous_left_right]
   refine ⟨continuousWithinAt_Iio_iff_Iic.mp (tendsto_val_step_nhdsWithin_left x a), ?_⟩
   rw [← continuousWithinAt_Ioi_iff_Ici]
@@ -495,25 +496,26 @@ theorem continuousAt_val_step_of_no_atom (x : ValuedFiltration L) {a : ℝ} (ha 
   simpa only [ContinuousWithinAt, Function.comp_def, ← measureReal_def, slope_measure_real_Iio, sub_sub_cancel]
     using ((ENNReal.tendsto_toReal (measure_ne_top _ _)).comp key).const_sub (totalValuation L)
 
-theorem tendsto_val_step_nat_atTop (y : ValuedFiltration L) : Tendsto (fun n : ℕ => val (y.step n)) atTop (𝓝 0) := by
+theorem tendsto_val_step_nat_atTop (y : ValuedFiltration L) : Tendsto (fun n : ℕ ↦ val (y.step n)) atTop (𝓝 0) := by
   simpa [Function.comp_def] using (FiltrationMeasureTheory.tendsto_val_inf_step_atTop ⊤ y).comp tendsto_natCast_atTop_atTop
 
+open FiltrationConstructions in
 /-- A monotone endpoint-preserving map of a finite product with bounded valuation increments yields an admissible family of steps. -/
 theorem is_filtration_of_finite_product_map {L' : Type*} [NormalizedCompleteValuedLattice L'] {κ : Type*} [Fintype κ] {f : (κ → L) → L'}
     (mono : Monotone f)
     (top : f ⊤ = ⊤) (bot : f ⊥ = ⊥)
     (short : ∀ U V, V ≤ U → val (f U) - val (f V) ≤ ∑ i, (val (U i) - val (V i))) (y : κ → ValuedFiltration L) :
-    IsValuedFiltration fun a => f fun i => (y i).step a := by
-  have hs {g : κ → ℝ → ℝ} (hg : ∀ i, FiltrationConstructions.HasIntegrableWeightedTail (g i)) :
-      FiltrationConstructions.HasIntegrableWeightedTail fun a ↦ ∑ i, g i a :=
+    IsValuedFiltration fun a ↦ f fun i ↦ (y i).step a := by
+  have hs {g : κ → ℝ → ℝ} (hg : ∀ i, HasIntegrableWeightedTail (g i)) :
+      HasIntegrableWeightedTail fun a ↦ ∑ i, g i a :=
     ⟨by simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hg i).lim,
       by simp only [Finset.mul_sum]; exact integrable_finsetSum _ fun i _ ↦ (hg i).int⟩
-  refine FiltrationConstructions.is_filtration_of_weighted_tail_bounds (fun a b hab ↦ mono fun i ↦ (y i).anti hab) (fun a ↦ ?_)
-    (hs fun i ↦ FiltrationConstructions.has_weighted_tail_val_step (y i))
-    (hs fun i ↦ FiltrationConstructions.has_weighted_tail_reflected_deficit (y i)) (.of_forall fun a ↦ ?_) (.of_forall fun a ↦ ?_)
+  refine is_filtration_of_weighted_tail_bounds (fun a b hab ↦ mono fun i ↦ (y i).anti hab) (fun a ↦ ?_)
+    (hs fun i ↦ has_weighted_tail_val_step (y i))
+    (hs fun i ↦ has_weighted_tail_reflected_deficit (y i)) (.of_forall fun a ↦ ?_) (.of_forall fun a ↦ ?_)
   · have := tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_sub_nhds_zero_iff.2 (tendsto_val_step_nhdsWithin_left (y i) a)
     rw [Finset.sum_const_zero] at this
-    refine (ContinuousValuedLattice.eq_of_le_of_val_le (le_iInf₂ fun b hb ↦ mono fun i ↦ (y i).anti hb.le)
+    refine (eq_of_le_of_val_le (le_iInf₂ fun b hb ↦ mono fun i ↦ (y i).anti hb.le)
       (sub_nonpos.1 (ge_of_tendsto this (eventually_nhdsWithin_of_forall fun b hb ↦ ?_)))).ge
     linarith [val_le_val_of_le (iInf₂_le b hb : (⨅ c ∈ Iio a, f fun i ↦ (y i).step c) ≤ _),
       short (fun i ↦ (y i).step b) (fun i ↦ (y i).step a) fun i ↦ (y i).anti hb.le]
@@ -529,7 +531,7 @@ structure IsAdmissibleExtendedDegree (deg : L → EReal) : Prop where
   top : deg ⊤ ≠ ⊥
   ne_top : ∀ a, deg a ≠ ⊤
   sup : ∀ a b, deg a + deg b ≤ deg (a ⊔ b) + deg (a ⊓ b)
-  degree_upper_semicontinuous : @UpperSemicontinuous L _ (ContinuousValuedLattice.valuationMetricSpace (L := L)).toUniformSpace.toTopologicalSpace _
+  degree_upper_semicontinuous : @UpperSemicontinuous L _ (valuationMetricSpace (L := L)).toUniformSpace.toTopologicalSpace _
     deg
 
 /-- Integrates the nonnegative difference between the supporting unit-step pairing and the prescribed degree of each filtration step. -/
@@ -537,16 +539,17 @@ def integratedDegreeDefect (deg : L → EReal) (h x : ValuedFiltration L) : ℝ�
   ∫⁻ a, (((conePairing (unitStep (x.step a)) h : ℝ) : EReal) - deg (x.step a)).toENNReal
 variable {deg : L → EReal} {h : ValuedFiltration L}
 
+open EReal in
 /-- The pointwise defect relative to a degree-realizing filtration is an admissible step penalty. -/
 private theorem IsDegreeRealizingFiltration.is_admissible_degree_defect_penalty (hd : IsAdmissibleExtendedDegree deg) (H : IsDegreeRealizingFiltration deg h) :
     FiltrationDegreeTheory.IsAdmissibleStepPenalty fun S ↦ (((conePairing (unitStep S) h : ℝ) : EReal) - deg S).toENNReal := by
   let _ := valuationMetricSpace (L := L)
   have hl : LowerSemicontinuous fun S ↦ (((conePairing (unitStep S) h : ℝ) : EReal) - deg S).toENNReal :=
-    EReal.continuous_toENNReal.comp_lowerSemicontinuous ((continuous_coe_real_ereal.comp (continuous_iff_continuousAt.2 fun T ↦ tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
+    continuous_toENNReal.comp_lowerSemicontinuous ((continuous_coe_real_ereal.comp (continuous_iff_continuousAt.2 fun T ↦ tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
       (fun S ↦ abs_pairing_unit_step_sub_le S T h)
       ((by fun_prop : Continuous fun S ↦ radialNorm h * √(dist S T)).tendsto' T 0 (by simp))))).lowerSemicontinuous.add'
-      (continuous_neg.comp_upperSemicontinuous_antitone hd.degree_upper_semicontinuous fun _ _ ↦ EReal.neg_le_neg_iff.2)
-      fun S ↦ EReal.continuousAt_add (Or.inl (EReal.coe_ne_top _)) (Or.inl (EReal.coe_ne_bot _))) fun _ _ ↦ EReal.toENNReal_le_toENNReal
+      (continuous_neg.comp_upperSemicontinuous_antitone hd.degree_upper_semicontinuous fun _ _ ↦ neg_le_neg_iff.2)
+      fun S ↦ continuousAt_add (Or.inl (coe_ne_top _)) (Or.inl (coe_ne_bot _))) fun _ _ ↦ toENNReal_le_toENNReal
   have e a : (((conePairing (unitStep (h.step a)) h : ℝ) : EReal) - deg (h.step a)).toENNReal = 0 := by
     simp [H.2 a]
   refine ⟨by simp [FiltrationDegreeTheory.pairing_unit_step_bot_eq_zero, hd.bot], le_antisymm ((hl.le_liminf ⊤).trans
@@ -560,7 +563,7 @@ theorem IsDegreeRealizingFiltration.lowerSemicontinuous_integrated_defect (hd : 
 /-- A filtration admits arbitrarily close finite-range approximations with steps from itself and the endpoints and with no increase in integrated degree defect. -/
 theorem IsDegreeRealizingFiltration.exists_finite_range_near_defect_le (hd : IsAdmissibleExtendedDegree deg) (H : IsDegreeRealizingFiltration deg h) (x : ValuedFiltration L) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ y : ValuedFiltration L, (Set.range y.step).Finite ∧
+    ∃ y : ValuedFiltration L, (range y.step).Finite ∧
       (∀ a, y.step a = ⊤ ∨ y.step a = ⊥ ∨ ∃ b, y.step a = x.step b) ∧
       dist x y < ε ∧ integratedDegreeDefect deg h y ≤ integratedDegreeDefect deg h x :=
   (H.is_admissible_degree_defect_penalty hd).exists_finite_range_near_penalty_le x hε
@@ -680,12 +683,12 @@ theorem integral_slope_eq_integral_joint_self (x : ValuedFiltration L) {f : ℝ 
     ∫ a, f a ∂x.slopeMeasure = ∫ p, f p.1 ∂jointSlopeMeasure x x := by
   rw [← joint_slope_fst_map_eq_slope_measure x x, integral_map measurable_fst.aemeasurable hf.aestronglyMeasurable]
 
-theorem is_admissible_reindexing_mul_nonneg (t : ℝ≥0) : IsAdmissibleReindexing fun a => t * a :=
+theorem is_admissible_reindexing_mul_nonneg (t : ℝ≥0) : IsAdmissibleReindexing fun a ↦ t * a :=
   ⟨fun _ _ h ↦ by gcongr, t, fun a ↦ by
     rw [abs_mul, NNReal.abs_eq]
     linarith⟩
 
-theorem is_admissible_reindexing_clamp (A : ℝ≥0) : IsAdmissibleReindexing fun a => max (-A) (min A a) :=
+theorem is_admissible_reindexing_clamp (A : ℝ≥0) : IsAdmissibleReindexing fun a ↦ max (-A) (min A a) :=
   FiltrationMetricGeometry.is_admissible_reindexing_clamp A
 
 /-- The squared distance after reindexing the first filtration is the joint integral of the squared difference of the transformed first slope and the second slope. -/
@@ -777,7 +780,7 @@ theorem comp (hx : IsUltrafilterTight 𝒰 x) {φ : ℝ → ℝ} (h : IsAdmissib
   have hq : ε / (K + 1) * (K + 1) = ε := by field_simp
   nlinarith [mul_le_mul_of_nonneg_left hi K.coe_nonneg]
 
-theorem box (hx : IsUltrafilterTight 𝒰 x) (hy : IsUltrafilterTight 𝒰 y) : IsUltrafilterTight 𝒰 fun i => x i ⊞₂ y i := by
+theorem box (hx : IsUltrafilterTight 𝒰 x) (hy : IsUltrafilterTight 𝒰 y) : IsUltrafilterTight 𝒰 fun i ↦ x i ⊞₂ y i := by
   refine of_approximation_by_tight_families fun ε hε ↦ ?_
   obtain ⟨A, hA⟩ := commonRefinement hx hy (half_pos hε)
   refine ⟨fun i ↦ (x i).truncateRange A ⊞₂ (y i).truncateRange A,
@@ -905,21 +908,21 @@ theorem IsFiltrationUltralimit.tendsto_joint_integral_quadratic_growth (hx : IsF
 namespace IsFiltrationUltralimit
 
 theorem ultralimit_extensionality (hx : IsFiltrationUltralimit U x z) (hy : IsFiltrationUltralimit U y w) :
-    Tendsto (fun i => conePairing (x i) (y i)) 𝒰 (𝓝 (conePairing z w)) := by
+    Tendsto (fun i ↦ conePairing (x i) (y i)) 𝒰 (𝓝 (conePairing z w)) := by
   simp [cone_pairing_eq_joint_moment]
   exact hx.tendsto_joint_integral_quadratic_growth hy (f := fun p ↦ p.1 * p.2) (by fun_prop) (C := 1) fun p ↦ by
     rw [abs_mul]
     nlinarith [abs_mul_abs_self p.1, abs_mul_abs_self p.2]
 
-theorem ultralimit_operation_compat (hx : IsFiltrationUltralimit U x z) : Tendsto (fun i => radialNorm (x i)) 𝒰 (𝓝 (radialNorm z)) := by
+theorem ultralimit_operation_compat (hx : IsFiltrationUltralimit U x z) : Tendsto (fun i ↦ radialNorm (x i)) 𝒰 (𝓝 (radialNorm z)) := by
   simpa only [cone_pairing_self, Real.sqrt_sq (radial_norm_nonneg _)] using (hx.ultralimit_extensionality hx).sqrt
 
 theorem ultralimit_map_compatibility (hx : IsFiltrationUltralimit U x z) (hy : IsFiltrationUltralimit U y w) :
-    Tendsto (fun i => dist (x i) (y i)) 𝒰 (𝓝 (dist z w)) := by
+    Tendsto (fun i ↦ dist (x i) (y i)) 𝒰 (𝓝 (dist z w)) := by
   simpa only [← dist_sq_eq_norm_sq_sub_pairing, Real.sqrt_sq dist_nonneg] using (((hx.ultralimit_operation_compat.pow 2).add
     (hy.ultralimit_operation_compat.pow 2)).sub ((hx.ultralimit_extensionality hy).const_mul 2)).sqrt
 
-theorem tendsto_slope_moment_ultralimit (hx : IsFiltrationUltralimit U x z) : Tendsto (fun i => (x i).slopeMoment) 𝒰 (𝓝 z.slopeMoment) := by
+theorem tendsto_slope_moment_ultralimit (hx : IsFiltrationUltralimit U x z) : Tendsto (fun i ↦ (x i).slopeMoment) 𝒰 (𝓝 z.slopeMoment) := by
   simp [slopeMoment, integral_slope_eq_integral_joint_self _ continuous_id']
   exact hx.tendsto_joint_integral_quadratic_growth hx (f := fun p ↦ p.1) continuous_fst (C := 1) fun p ↦ by
     nlinarith [abs_mul_abs_self p.1]
@@ -928,7 +931,7 @@ theorem ultralimit_of_raw_step_eq (hx : IsUltrafilterTight 𝒰 x) (h : ∀ a, r
   ⟨hx, fun a => by rw [z.left a, leftUltralimitStep]
                    simp_all⟩
 
-theorem box (hx : IsFiltrationUltralimit U x z) (hy : IsFiltrationUltralimit U y w) : IsFiltrationUltralimit U (fun i => x i ⊞₂ y i) (z ⊞₂ w) := by
+theorem box (hx : IsFiltrationUltralimit U x z) (hy : IsFiltrationUltralimit U y w) : IsFiltrationUltralimit U (fun i ↦ x i ⊞₂ y i) (z ⊞₂ w) := by
   obtain ⟨v, statusFlagWeight⟩ := exists_filtration_ultralimit U (hx.family_is_ultrafilter_tight.box hy.family_is_ultrafilter_tight)
   have e1 : radialNorm v ^ 2 = radialNorm (z ⊞₂ w) ^ 2 := tendsto_nhds_unique (statusFlagWeight.ultralimit_operation_compat.pow 2) (by
     simpa only [radial_norm_sq_box] using
@@ -951,7 +954,7 @@ theorem comp (hx : IsFiltrationUltralimit U x z) {φ : ℝ → ℝ} (h : IsAdmis
   rwa [dist_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 lim.symm)]
 
 theorem smul (hx : IsFiltrationUltralimit U x z) {t : I → ℝ≥0} {τ : ℝ≥0} (ht : Tendsto t 𝒰 (𝓝 τ)) :
-    IsFiltrationUltralimit U (fun i => t i • x i) (τ • z) := by
+    IsFiltrationUltralimit U (fun i ↦ t i • x i) (τ • z) := by
   have h1 : IsFiltrationUltralimit U (fun i ↦ τ • x i) (τ • z) := by
     simp [filtration_smul_eq_comp_mul τ (is_admissible_reindexing_mul_nonneg τ)]
     exact hx.comp (is_admissible_reindexing_mul_nonneg τ) (by fun_prop)
@@ -985,17 +988,17 @@ def ValuedFiltration.IsUltrafilterTight (𝒰 : Ultrafilter I) (x : ∀ i, Value
 namespace NormalizedCompleteValuedLattice.LatticeUltralimit
 variable (U : NormalizedCompleteValuedLattice.LatticeUltralimit 𝒰 L N)
 theorem is_filtration_of_left_regularized_cls {x : ∀ i, ValuedFiltration (L i)} (h : ValuedFiltration.IsUltrafilterTight 𝒰 x) :
-    IsValuedFiltration fun a ↦ ⨅ b ∈ Set.Iio a, U.cls fun i ↦ (x i).step b :=
+    IsValuedFiltration fun a ↦ ⨅ b ∈ Iio a, U.cls fun i ↦ (x i).step b :=
   is_filtration_of_tight_ultralimit_steps U h
 open Classical in
 /-- Builds the filtration with left-regularized ultralimit steps for a tight family and uses the zero filtration otherwise. -/
 def filtrationUltralimit (x : ∀ i, ValuedFiltration (L i)) : ValuedFiltration N :=
   if h : ValuedFiltration.IsUltrafilterTight 𝒰 x then
-    ValuedFiltration.ofSubspaceFamily (fun a => ⨅ b ∈ Set.Iio a, U.cls fun i => (x i).step b) (U.is_filtration_of_left_regularized_cls h)
+    ValuedFiltration.ofSubspaceFamily (fun a ↦ ⨅ b ∈ Iio a, U.cls fun i ↦ (x i).step b) (U.is_filtration_of_left_regularized_cls h)
   else 0
 variable {x y : ∀ i, ValuedFiltration (L i)}
 theorem filtration_ultralimit_step_eq (h : ValuedFiltration.IsUltrafilterTight 𝒰 x) (a : ℝ) :
-    (U.filtrationUltralimit x).step a = ⨅ b ∈ Set.Iio a, U.cls fun i => (x i).step b := by
+    (U.filtrationUltralimit x).step a = ⨅ b ∈ Iio a, U.cls fun i ↦ (x i).step b := by
   rw [filtrationUltralimit, dif_pos h]
 private theorem is_filtration_ultralimit_constructed (h : ValuedFiltration.IsUltrafilterTight 𝒰 x) : IsFiltrationUltralimit U x (U.filtrationUltralimit x) :=
   ⟨h, U.filtration_ultralimit_step_eq h⟩
@@ -1010,12 +1013,12 @@ theorem filtration_ultralimit_congr (h : ∀ᶠ i in (𝒰 : Filter I), x i = y 
   simp [filtrationUltralimit]
   aesop
 theorem ultralimit_extensionality (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) (hy : ValuedFiltration.IsUltrafilterTight 𝒰 y) :
-    Tendsto (fun i => conePairing (x i) (y i)) 𝒰 (𝓝 (conePairing (U.filtrationUltralimit x) (U.filtrationUltralimit y))) :=
+    Tendsto (fun i ↦ conePairing (x i) (y i)) 𝒰 (𝓝 (conePairing (U.filtrationUltralimit x) (U.filtrationUltralimit y))) :=
   (U.is_filtration_ultralimit_constructed hx).ultralimit_extensionality (U.is_filtration_ultralimit_constructed hy)
 theorem ultralimit_map_compatibility (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) (hy : ValuedFiltration.IsUltrafilterTight 𝒰 y) :
-    Tendsto (fun i => dist (x i) (y i)) 𝒰 (𝓝 (dist (U.filtrationUltralimit x) (U.filtrationUltralimit y))) :=
+    Tendsto (fun i ↦ dist (x i) (y i)) 𝒰 (𝓝 (dist (U.filtrationUltralimit x) (U.filtrationUltralimit y))) :=
   (U.is_filtration_ultralimit_constructed hx).ultralimit_map_compatibility (U.is_filtration_ultralimit_constructed hy)
-theorem tendsto_slope_moment_ultralimit (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) : Tendsto (fun i => (x i).slopeMoment) 𝒰 (𝓝 (U.filtrationUltralimit x).slopeMoment) :=
+theorem tendsto_slope_moment_ultralimit (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) : Tendsto (fun i ↦ (x i).slopeMoment) 𝒰 (𝓝 (U.filtrationUltralimit x).slopeMoment) :=
   (U.is_filtration_ultralimit_constructed hx).tendsto_slope_moment_ultralimit
 theorem _root_.Shukta.ValuedFiltration.IsUltrafilterTight.of_truncation_eq_self (A : ℝ≥0)
     (h : ∀ᶠ i in (𝒰 : Filter I), (x i).truncateRange A = x i) : ValuedFiltration.IsUltrafilterTight 𝒰 x :=
@@ -1027,18 +1030,18 @@ theorem _root_.Shukta.ValuedFiltration.IsUltrafilterTight.of_approximation_by_ti
   IsUltrafilterTight.of_approximation_by_tight_families h
 theorem _root_.Shukta.ValuedFiltration.IsUltrafilterTight.tight_of_eventually_fixed_slope_measure {μ : Measure ℝ}
     (h : ∀ᶠ i in (𝒰 : Filter I), (x i).slopeMeasure = μ) : ValuedFiltration.IsUltrafilterTight 𝒰 x :=
-  FiltrationUltralimitTheory.IsUltrafilterTight.tight_of_eventually_fixed_slope_measure h
+  IsUltrafilterTight.tight_of_eventually_fixed_slope_measure h
 /-- The box convolution of two tight families is tight and its ultralimit is the box convolution of their ultralimits. -/
 theorem filtration_ultralimit_box (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) (hy : ValuedFiltration.IsUltrafilterTight 𝒰 y) :
-    ValuedFiltration.IsUltrafilterTight 𝒰 (fun i => x i ⊞₂ y i) ∧ U.filtrationUltralimit (fun i => x i ⊞₂ y i) = U.filtrationUltralimit x ⊞₂ U.filtrationUltralimit y :=
+    ValuedFiltration.IsUltrafilterTight 𝒰 (fun i ↦ x i ⊞₂ y i) ∧ U.filtrationUltralimit (fun i ↦ x i ⊞₂ y i) = U.filtrationUltralimit x ⊞₂ U.filtrationUltralimit y :=
   U.tight_and_ultralimit_eq_of_limit_data ((U.is_filtration_ultralimit_constructed hx).box (U.is_filtration_ultralimit_constructed hy))
 /-- A tight family scaled by nonnegative coefficients converging along the ultrafilter is tight and converges to the correspondingly scaled limit. -/
 theorem filtration_ultralimit_smul (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) {t : I → ℝ≥0} {τ : ℝ≥0} (ht : Tendsto t 𝒰 (𝓝 τ)) :
-    ValuedFiltration.IsUltrafilterTight 𝒰 (fun i => t i • x i) ∧ U.filtrationUltralimit (fun i => t i • x i) = τ • U.filtrationUltralimit x :=
+    ValuedFiltration.IsUltrafilterTight 𝒰 (fun i ↦ t i • x i) ∧ U.filtrationUltralimit (fun i ↦ t i • x i) = τ • U.filtrationUltralimit x :=
   U.tight_and_ultralimit_eq_of_limit_data ((U.is_filtration_ultralimit_constructed hx).smul ht)
 /-- A family of unit-step filtrations is tight and its ultralimit is the unit-step filtration of the lattice class. -/
 theorem filtration_ultralimit_unit_step (S : ∀ i, L i) :
-    ValuedFiltration.IsUltrafilterTight 𝒰 (fun i => ValuedFiltration.unitStep (S i)) ∧ U.filtrationUltralimit (fun i => ValuedFiltration.unitStep (S i)) = ValuedFiltration.unitStep (U.cls S) :=
+    ValuedFiltration.IsUltrafilterTight 𝒰 (fun i ↦ ValuedFiltration.unitStep (S i)) ∧ U.filtrationUltralimit (fun i ↦ ValuedFiltration.unitStep (S i)) = ValuedFiltration.unitStep (U.cls S) :=
   U.tight_and_ultralimit_eq_of_limit_data (IsFiltrationUltralimit.ultralimit_of_raw_step_eq
     (IsUltrafilterTight.tight_of_eventually_bounded_support (R := 1) (.of_forall fun i ↦ by
       refine ValuedFiltration.bounded_support_iff_const_bounds.2 ⟨?_, ?_⟩ <;> intro a <;> simp only [ValuedFiltration.step_const_cut, ValuedFiltration.step_unit_step] <;>
@@ -1046,8 +1049,8 @@ theorem filtration_ultralimit_unit_step (S : ∀ i, L i) :
     simp [rawUltralimitStep, ValuedFiltration.step_unit_step]
     split_ifs <;> first | exact U.cls_top_eq_top | exact U.cls_bot_eq_bot | rfl)
 /-- A constant-level family is tight and has the corresponding constant-level ultralimit. -/
-theorem filtration_ultralimit_const (c : ℝ) : ValuedFiltration.IsUltrafilterTight 𝒰 (fun i => (ValuedFiltration.const c : ValuedFiltration (L i))) ∧
-    U.filtrationUltralimit (fun _ => ValuedFiltration.const c) = ValuedFiltration.const c :=
+theorem filtration_ultralimit_const (c : ℝ) : ValuedFiltration.IsUltrafilterTight 𝒰 (fun i ↦ (ValuedFiltration.const c : ValuedFiltration (L i))) ∧
+    U.filtrationUltralimit (fun _ ↦ ValuedFiltration.const c) = ValuedFiltration.const c :=
   U.tight_and_ultralimit_eq_of_limit_data (IsFiltrationUltralimit.ultralimit_of_raw_step_eq
     (IsUltrafilterTight.tight_of_eventually_bounded_support (R := |c|) (.of_forall fun i ↦ by
       refine ValuedFiltration.bounded_support_iff_const_bounds.2 ⟨?_, ?_⟩ <;> intro a <;> simp only [ValuedFiltration.step_const_cut] <;> split_ifs <;>
@@ -1055,15 +1058,15 @@ theorem filtration_ultralimit_const (c : ℝ) : ValuedFiltration.IsUltrafilterTi
     simp [rawUltralimitStep, ValuedFiltration.step_const_cut]
     split_ifs <;> first | exact U.cls_top_eq_top | exact U.cls_bot_eq_bot)
 theorem filtration_ultralimit_truncate (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) (A : ℝ≥0) :
-    U.filtrationUltralimit (fun i => (x i).truncateRange A) = (U.filtrationUltralimit x).truncateRange A :=
+    U.filtrationUltralimit (fun i ↦ (x i).truncateRange A) = (U.filtrationUltralimit x).truncateRange A :=
   by simp [ValuedFiltration.truncate_range_eq_comp_clamp A (is_admissible_reindexing_clamp A)]
      exact (U.tight_and_ultralimit_eq_of_limit_data ((U.is_filtration_ultralimit_constructed hx).comp _ (by fun_prop))).2
 /-- A compatible valuation-preserving family of order maps commutes with taking tight filtration ultralimits. -/
 theorem map_commutes_with_filtration_ultralimit {L' : I → Type u} [∀ i, NormalizedCompleteValuedLattice (L' i)] {N' : Type u} [NormalizedCompleteValuedLattice N']
-    (U' : NormalizedCompleteValuedLattice.LatticeUltralimit 𝒰 L' N') (f : ∀ i, L i →o L' i) (statusFlagWeight : ∀ i a, val (f i a) = val a)
+    (U' : LatticeUltralimit 𝒰 L' N') (f : ∀ i, L i →o L' i) (statusFlagWeight : ∀ i a, val (f i a) = val a)
     (ht : ∀ i, f i ⊤ = ⊤) (F : N →o N') (hV : ∀ a, val (F a) = val a) (hT : F ⊤ = ⊤)
-    (hF : ∀ a, F (U.cls a) = U'.cls fun i => f i (a i)) (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) :
-    ValuedFiltration.mapValuationPreserving F hV hT (U.filtrationUltralimit x) = U'.filtrationUltralimit fun i => ValuedFiltration.mapValuationPreserving (f i) (statusFlagWeight i) (ht i) (x i) :=
+    (hF : ∀ a, F (U.cls a) = U'.cls fun i ↦ f i (a i)) (hx : ValuedFiltration.IsUltrafilterTight 𝒰 x) :
+    ValuedFiltration.mapValuationPreserving F hV hT (U.filtrationUltralimit x) = U'.filtrationUltralimit fun i ↦ ValuedFiltration.mapValuationPreserving (f i) (statusFlagWeight i) (ht i) (x i) :=
   (U'.tight_and_ultralimit_eq_of_limit_data (IsFiltrationUltralimit.propagate_equality_of_le
     (IsUltrafilterTight.tight_of_eventually_eq_slope_measure hx (.of_forall fun i ↦ ValuedFiltration.slope_measure_map_valuation_preserving _ _ _ _))
     (by simpa only [ValuedFiltration.slope_moment_map_valuation_preserving] using U.tendsto_slope_moment_ultralimit hx) fun a ↦ by
@@ -1072,8 +1075,8 @@ theorem map_commutes_with_filtration_ultralimit {L' : I → Type u} [∀ i, Norm
 /-- Mapping a fixed filtration along compatible valuation-preserving maps gives the same ultralimit as mapping it by the limit order map. -/
 theorem map_fixed_filtration_ultralimit {L₀ : Type*} [NormalizedCompleteValuedLattice L₀] (f : ∀ i, L₀ →o L i) (statusFlagWeight : ∀ i a, val (f i a) = val a)
     (ht : ∀ i, f i ⊤ = ⊤) (F : L₀ →o N) (hV : ∀ a, val (F a) = val a) (hT : F ⊤ = ⊤)
-    (hF : ∀ a, F a = U.cls fun i => f i a) (z : ValuedFiltration L₀) :
-    ValuedFiltration.mapValuationPreserving F hV hT z = U.filtrationUltralimit fun i => ValuedFiltration.mapValuationPreserving (f i) (statusFlagWeight i) (ht i) z :=
+    (hF : ∀ a, F a = U.cls fun i ↦ f i a) (z : ValuedFiltration L₀) :
+    ValuedFiltration.mapValuationPreserving F hV hT z = U.filtrationUltralimit fun i ↦ ValuedFiltration.mapValuationPreserving (f i) (statusFlagWeight i) (ht i) z :=
   (U.tight_and_ultralimit_eq_of_limit_data (IsFiltrationUltralimit.propagate_equality_of_le
     (ValuedFiltration.IsUltrafilterTight.tight_of_eventually_fixed_slope_measure (μ := z.slopeMeasure)
       (.of_forall fun i ↦ ValuedFiltration.slope_measure_map_valuation_preserving (f i) (statusFlagWeight i) (ht i) z))

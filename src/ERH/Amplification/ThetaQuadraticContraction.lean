@@ -188,7 +188,7 @@ theorem window_scale_powers_of_ratio_bounds {c C : ℕ} {S T lo hi lam : ℝ} {Y
   rw [mul_div_assoc] at hX
   have hlo0 : 0 < lo := by linarith
   have hhi : 0 < hi := by linarith
-  have hx : 1 ≤ hi / lo := (one_le_div hlo0).mpr hlh.le
+  have hx := (one_le_div hlo0).mpr hlh.le
   have hR : (100 : ℝ) ≤ T ^ 24 := hT.trans (le_self_pow₀ (by linarith) (by norm_num))
   have hS : 0 < S := by linarith
   have hZ : T ^ 24 ≤ S * (hi / lo) := by nlinarith
@@ -519,6 +519,7 @@ theorem fixed_sub_iterate_le_geometric {γ e : ℝ} (hγ : 0 ≤ γ) (he : 0 < e
 
 def core_existence_of_weak_reduction (B : ℕ) := ⌈2 * ((B : ℝ) + 4) ^ 2 * Real.log (24 * ((B : ℝ) + 4) ^ 4)⌉₊
 
+open Real in
 /-- After the prescribed number of iterations, the scaled theta profile lies between explicit shifted and unshifted truncated squares. -/
 theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he : e = 1 / (2 * B + 2)) (hNondegeneracyBound : 0 ≤ γ)
     (hγ : γ ≤ 7 / 3) (hGammaMulBlockLe : γ / (4 * e) ≤ ((B : ℝ) + 5) / 2) {n} (hn : core_existence_of_weak_reduction B ≤ n) (i : ℕ) :
@@ -542,23 +543,23 @@ theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he
       have h0 : (0 : ℝ) < barrierRadius γ e := by rw [cast_barrier_radius]; positivity
       have hb : (cutoffIndex γ e : ℝ) ≤ γ / (4 * e) + 1 / 2 := Nat.floor_le (by positivity)
       have hR : (barrierRadius γ e : ℝ) ≤ B + 4 := by rw [cast_barrier_radius]; linarith
-      have hL : 0 ≤ Real.log (24 * ((B : ℝ) + 4) ^ 4) :=
-        Real.log_nonneg (one_le_mul_of_one_le_of_one_le (by norm_num) (one_le_pow₀ (by linarith)))
+      have hL : 0 ≤ log (24 * ((B : ℝ) + 4) ^ 4) :=
+        log_nonneg (one_le_mul_of_one_le_of_one_le (by norm_num) (one_le_pow₀ (by linarith)))
       have hq : contractionRate γ e ^ n ≤ (24 * ((B : ℝ) + 4) ^ 4)⁻¹ := by
-        calc contractionRate γ e ^ n ≤ Real.exp (-(1 / (2 * (barrierRadius γ e : ℝ) ^ 2))) ^ n :=
-              pow_le_pow_left₀ hρ (Real.one_sub_le_exp_neg _) n
-          _ = Real.exp (-(n / (2 * (barrierRadius γ e : ℝ) ^ 2))) := by
-              rw [← Real.exp_nat_mul]
+        calc contractionRate γ e ^ n ≤ exp (-(1 / (2 * (barrierRadius γ e : ℝ) ^ 2))) ^ n :=
+              pow_le_pow_left₀ hρ (one_sub_le_exp_neg _) n
+          _ = exp (-(n / (2 * (barrierRadius γ e : ℝ) ^ 2))) := by
+              rw [← exp_nat_mul]
               congr 1
               ring
-          _ ≤ Real.exp (-Real.log (24 * ((B : ℝ) + 4) ^ 4)) := by
+          _ ≤ exp (-log (24 * ((B : ℝ) + 4) ^ 4)) := by
               gcongr
               rw [le_div_iff₀ (by positivity)]
               have : (core_existence_of_weak_reduction B : ℝ) ≤ n := by exact_mod_cast hn
               unfold core_existence_of_weak_reduction at this
-              have := Nat.le_ceil (2 * ((B : ℝ) + 4) ^ 2 * Real.log (24 * ((B : ℝ) + 4) ^ 4))
+              have := Nat.le_ceil (2 * ((B : ℝ) + 4) ^ 2 * log (24 * ((B : ℝ) + 4) ^ 4))
               nlinarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h0.le hR 2) hL]
-          _ = _ := by rw [Real.exp_neg, Real.exp_log (by positivity)]
+          _ = _ := by rw [exp_neg, exp_log (by positivity)]
       have s1 := mul_le_mul (mul_le_mul_of_nonneg_left hq (sq_nonneg γ))
         ((barrier_weight_le_radius_sq γ e i).trans (pow_le_pow_left₀ h0.le hR 2)) hW (by positivity)
       have s2 : γ ^ 2 * (24 * ((B : ℝ) + 4) ^ 4)⁻¹ * ((B : ℝ) + 4) ^ 2 = γ ^ 2 / (24 * ((B : ℝ) + 4) ^ 2) := by
@@ -815,7 +816,7 @@ private theorem integral_depth_eq_lintegral_entropy {m μ} (hm : 0 < m) (hμ : 0
   rw [Measure.restrict_apply' measurableSet_Ioi, depth,
     ENNReal.ofReal_toReal (volume_entropy_superlevel_ne_top hm c μ)]
   congr 1
-  exact Set.ext fun v ↦ and_comm.trans (and_congr_left fun hv ↦
+  exact ext fun v ↦ and_comm.trans (and_congr_left fun hv ↦
     ENNReal.ofReal_lt_iff_lt_toReal hc.le (hfin v hv))
 
 private theorem measurable_entropy_integrand_prod m :
@@ -835,7 +836,7 @@ private theorem lintegral_entropy_integrand_eq_cubic {m u} (hm : 0 < m) (hu : 0 
   · rw [max_eq_right ha, setLIntegral_congr_fun measurableSet_Ioi (g := fun _ ↦ 0) fun v hv ↦ by
       simp [max_eq_right (by nlinarith [mem_Ioi.1 hv] : a - k * v ≤ 0)]]
     simp
-  have hT : 0 < a / k := div_pos ha hk
+  have hT := div_pos ha hk
   rw [← Ioc_union_Ioi_eq_Ioi hT.le, lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl),
     setLIntegral_congr_fun measurableSet_Ioi (g := fun _ ↦ 0) fun v hv ↦ by
       simp [max_eq_right (by linarith [(div_lt_iff₀ hk).1 hv] : a - k * v ≤ 0)],

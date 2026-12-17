@@ -328,7 +328,7 @@ section
 open ContinuousValuedLattice
 
 /-- A valuation-closed set of lattice elements determines a closed set of filtrations with all steps in that set. -/
-theorem isClosed_filtrations_with_steps_in {S} (hS : ContinuousValuedLattice.valuationClosure S ⊆ S) :
+theorem isClosed_filtrations_with_steps_in {S} (hS : valuationClosure S ⊆ S) :
     IsClosed {x : ValuedFiltration L | ∀ a, x.step a ∈ S} := by
   refine IsSeqClosed.isClosed fun u p hu hp ↦ ?_
   obtain ⟨k, -, hk⟩ := exists_subseq_ae_step_tendsto hp
@@ -358,11 +358,11 @@ end
 
 end
 
-open CompleteCAT0Space in
+open CompleteCAT0Space FiltrationMetricGeometry in
 theorem filtration_box_eq_join_val (x y : ValuedFiltration L) : x ⊞₂ y = joinVal x y := by
   have hm : scaleFiltration (1 / 2) (joinVal x y) = mid x y :=
-    eq_geodesic_interpolate_of_dist_le half_rA (FiltrationMetricGeometry.dist_left_half_join x y).le (by
-      rw [dist_comm, join_val_comm, FiltrationMetricGeometry.dist_left_half_join, dist_comm y x]
+    eq_geodesic_interpolate_of_dist_le half_rA (dist_left_half_join x y).le (by
+      rw [dist_comm, join_val_comm, dist_left_half_join, dist_comm y x]
       norm_num)
   change scaleFiltration 2 (mid x y) = joinVal x y
   rw [← hm, ← scale_filtration_mul]
@@ -499,13 +499,14 @@ private theorem measurable_piecewise_fst_threshold a {f g : ℝ × ℝ → ℝ} 
     Measurable fun p : ℝ × ℝ ↦ if a ≤ p.1 then f p else g p :=
   Measurable.ite (measurableSet_le measurable_const measurable_fst) hf hg
 
+open SlopeMeasureConvolution in
 /-- Replacing the first filtration by a unit step of one level pushes its slope to the corresponding upper-ray indicator. -/
 theorem joint_slope_measure_unit_step_left (x y : ValuedFiltration L) a :
     jointSlopeMeasure (unitStep (x.step a)) y = (jointSlopeMeasure x y).map fun p ↦ (if a ≤ p.1 then 1 else 0, p.2) := by
-  rw [← SlopeMeasureConvolution.iSup_step_Ici_eq_step x a,
-    SlopeMeasureConvolution.unit_step_iSup_eq_comp_indicator x (isUpperSet_Ici a)]
+  rw [← iSup_step_Ici_eq_step x a,
+    unit_step_iSup_eq_comp_indicator x (isUpperSet_Ici a)]
   simpa [comp_id_eq_self_filtration, indicator_apply] using
-    joint_slope_measure_comp_comp _ id (SlopeMeasureConvolution.is_admissible_reindexing_indicator (isUpperSet_Ici a))
+    joint_slope_measure_comp_comp _ id (is_admissible_reindexing_indicator (isUpperSet_Ici a))
       FiltrationMetricGeometry.is_admissible_reindexing_id x y
 
 theorem slope_moment_eq_integral_fst (x y : ValuedFiltration L) : x.slopeMoment = ∫ p, p.1 ∂jointSlopeMeasure x y := by
@@ -545,7 +546,7 @@ theorem ae_slope_mem_Icc_of_bounded_steps {x : ValuedFiltration L} {R} (h₁ : x
   refine ae_iff.2 (measure_mono_null ?_ (measure_union_null hlo (measure_iUnion_null hq)))
   intro a ha
   by_cases hl : -R ≤ a
-  · obtain ⟨q, hRq, hqa⟩ := exists_rat_btwn (show R < a from not_le.1 (fun hu ↦ ha ⟨hl, hu⟩))
+  · obtain ⟨q, hRq, hqa⟩ := exists_rat_btwn (not_le.1 (fun hu ↦ ha ⟨hl, hu⟩))
     exact Or.inr (mem_iUnion.2 ⟨⟨q, hRq⟩, hqa.le⟩)
   · exact Or.inl (not_le.1 hl)
 
@@ -641,7 +642,7 @@ theorem intervalIntegrable_pairing_unit_steps (x y : ValuedFiltration L) a b :
 theorem pairing_eq_interval_integral_of_bounded {x} {R : ℝ} (hR : 0 ≤ R) (h₁ : x.step (-R) = ⊤)
     (h₂ : ∀ a > R, x.step a = ⊥)
     (y : ValuedFiltration L) : conePairing x y = -R * y.slopeMoment + ∫ a in -R..R, conePairing (unitStep (x.step a)) y := by
-  have hae : ∀ᵐ p ∂jointSlopeMeasure x y, p.1 ∈ Icc (-R) R :=
+  have hae :=
     ae_of_ae_map measurable_fst.aemeasurable ((joint_slope_fst_map_eq_slope_measure x y).symm ▸
       ae_slope_mem_Icc_of_bounded_steps h₁ h₂)
   have h (p : ℝ × ℝ) (hp : p.1 ∈ Icc (-R) R) :
@@ -810,7 +811,7 @@ theorem pairing_unit_step_supermodular x (S T : L) :
   split_ifs <;> linarith [val_sup_add_val_inf (L := L) S T]
 
 theorem abs_pairing_unit_step_sub_le S T (x : ValuedFiltration L) :
-    |conePairing (unitStep S) x - conePairing (unitStep T) x| ≤ radialNorm x * √(ContinuousValuedLattice.valuationDistance S T) := by
+    |conePairing (unitStep S) x - conePairing (unitStep T) x| ≤ radialNorm x * √(valuationDistance S T) := by
   rw [cone_pairing_comm (unitStep S), cone_pairing_comm (unitStep T), ← dist_unit_step_eq_sqrt_valuation_dist]
   exact abs_pairing_sub_le_norm_mul_dist x _ _
 theorem pairing_unit_step_top_eq_moment (x : ValuedFiltration L) : conePairing (unitStep ⊤) x = x.slopeMoment := FiltrationPairingTheory.pairing_unit_step_top_eq_moment x
@@ -1039,7 +1040,7 @@ theorem IsOppositeFiltration.is_split_element_iff_step_decomposition {x x' : Val
   rw [← val_sup_inf_opposite_eq_add h S ha, ← hS a ha, sub_self]; rfl
 theorem IsOppositeFiltration.split_elements_form_closed_sublattice {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') : IsSplitElement x x' ⊥ ∧ IsSplitElement x x' ⊤ ∧
     SupClosed {S | IsSplitElement x x' S} ∧ InfClosed {S | IsSplitElement x x' S} ∧
-    ContinuousValuedLattice.valuationClosure {S | IsSplitElement x x' S} ⊆ {S | IsSplitElement x x' S} := by
+    valuationClosure {S | IsSplitElement x x' S} ⊆ {S | IsSplitElement x x' S} := by
   refine ⟨by simp [IsSplitElement, unit_step_bot_eq_zero],
     by simp [IsSplitElement, pairing_unit_step_top_eq_moment, h.slopeMoment],
     fun S hS T hT ↦ (is_split_element_sup_inf h hS hT).1, fun S hS T hT ↦ (is_split_element_sup_inf h hS hT).2,
@@ -1195,8 +1196,7 @@ theorem joint_slope_measure_map_of_pairing_le {x y : ValuedFiltration L} (h : co
     (tendsto_pairing_step_nhdsWithin_left (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht y) a) :).ge b).symm
 theorem IsOppositeFiltration.mapValuationPreserving {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x')
     (e : dist (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht x') = dist x x') :
-    IsOppositeFiltration (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht x') := by
-  exact (map_box_of_dist_eq f statusFlagWeight ht e).symm.trans (by rw [h, map_valuation_preserving_zero])
+    IsOppositeFiltration (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht x') := (map_box_of_dist_eq f statusFlagWeight ht e).symm.trans (by rw [h, map_valuation_preserving_zero])
 variable (hi : ∀ a b, f (a ⊓ b) = f a ⊓ f b)
 include hi
 /-- A valuation-preserving top-preserving order map preserving meets induces an isometry on filtrations. -/
@@ -1428,7 +1428,7 @@ theorem box_step_mem_of_finite_sup_inf_closed {𝒟} (sup : ∀ s : Set L, s.Fin
 theorem exists_bounded_support_of_finite_range {x : ValuedFiltration L} (hx : (range x.step).Finite) : ∃ R : ℝ≥0, HasPrimeSupportInClosedInterval x R := by
   obtain ⟨a₀, h₀⟩ := FiltrationConstructions.exists_step_eq_top_of_finite_range hx
   obtain ⟨_, ⟨a₁, rfl⟩, e₁⟩ := exists_min_image _ val hx (range_nonempty _)
-  have h₁ : x.step a₁ = ⊥ := bot_unique <| x.bot ▸ le_iInf fun b ↦
+  have h₁ := bot_unique <| x.bot ▸ le_iInf fun b ↦
     (le_total a₁ b).elim (fun h ↦ (eq_of_le_of_val_le (x.anti h) (e₁ _ ⟨b, rfl⟩)).ge) fun h ↦ x.anti h
   exact ⟨⟨|a₀| + |a₁|, by positivity⟩, fun a (ha : a ≤ -(|a₀| + |a₁|)) ↦ top_unique (h₀ ▸ x.anti (by grind)),
     fun a (ha : |a₀| + |a₁| < a) ↦ bot_unique (h₁ ▸ x.anti (by grind))⟩
@@ -1900,8 +1900,7 @@ private theorem integrable_weighted_measure_tail {ρ : Measure ℝ} [IsFiniteMea
       (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
     norm_num [measureReal_def, ht.le, mul_comm]
 
-open FiltrationConstructions in
-open ContinuousValuedLattice Real in
+open FiltrationConstructions ContinuousValuedLattice Real in
 theorem is_filtration_of_measure_tails {s : ℝ → L} (anti : Antitone s) (ρ : Measure ℝ) [IsFiniteMeasure ρ]
     (hρ : MemLp (fun a : ℝ ↦ a) 2 ρ) (statusFlagWeight : ∀ a, val (s a) = ρ.real (Ici a))
     (hm : totalValuation L = ρ.real univ) :
@@ -1968,8 +1967,7 @@ theorem box_assoc_of_finset_sup_distrib {x y z : ValuedFiltration L} (hd : ∀ (
   rw [inf_assoc]
   exact inf_le_inf_left _ ((step_inf_le_box_step_add y z (c - u) b).trans ((y ⊞₂ z).anti (by linarith)))
 
-open FiltrationConstructions in
-open Finset ContinuousValuedLattice NormalizedCompleteValuedLattice in
+open FiltrationConstructions Finset ContinuousValuedLattice NormalizedCompleteValuedLattice in
 /-- An antitone step family is admissible when its increments and both valuation tails are controlled by sums of corresponding filtration quantities. -/
 theorem is_filtration_of_summed_val_bounds {L' J} [NormalizedCompleteValuedLattice L'] [Fintype J] (y : J → ValuedFiltration L') {s : ℝ → L}
     (anti : Antitone s)
@@ -2191,14 +2189,14 @@ theorem even_sum_moment_le_variance_bound [IsFiniteMeasure ν] {J} [Fintype J] {
         (1 + δ⁻¹) ^ (2 * m) * ∑ j, ∫ ω, X j ω ^ (2 * m + 2) ∂ν) := by
   let U (ω : Ω) := ∑ i, X i ω
   let n := 2 * m
-  have hn : Even n := even_two_mul m
+  have hn := even_two_mul m
   let A := (1 + δ) ^ n
   let B := (1 + δ⁻¹) ^ n
   have hU : HasAllAbsoluteMoments ν U := .joinVal univ fun j _ ↦ hX j
   have key j : (∫ ω, X j ω * U ω ^ (n + 1) ∂ν) ≤
       (n + 1) * (A * (c j * ∫ ω, U ω ^ n ∂ν) + B * ∫ ω, X j ω ^ (n + 2) ∂ν) := by
     let V (ω : Ω) := U ω - X j ω
-    have hV : HasAllAbsoluteMoments ν V := hU.subtractProfiles (hX j)
+    have hV := hU.subtractProfiles (hX j)
     have eq (ω : Ω) : V ω + X j ω = U ω := sub_add_cancel ..
     have mixed k := ((hX j).mul (hV.pow k)).integrable_of_moment_or_weight
     have hVar := (((hX j).pow 2).mul (hV.pow n)).integrable_of_moment_or_weight.const_mul A
@@ -2230,7 +2228,7 @@ theorem even_sum_moment_le_variance_bound [IsFiniteMeasure ν] {J} [Fintype J] {
     simp [← mul_sum, sum_add_distrib, ← sum_mul, U, n, A, B])
 end HasAllAbsoluteMoments
 
-open Measure in
+open Measure VectorMeasure in
 /-- A nonnegative finitely additive set function dominated by a finite measure on measurable sets is represented by a finite measure. -/
 theorem exists_measure_of_dominated_additive {α} [MeasurableSpace α] (m : Measure α) [IsFiniteMeasure m]
     (q : Set α → ℝ)
@@ -2240,7 +2238,7 @@ theorem exists_measure_of_dominated_additive {α} [MeasurableSpace α] (m : Meas
   classical
   let q' : Set α → ℝ := fun I ↦ if MeasurableSet I then q I else 0
   have hq (I : Set α) (hI : MeasurableSet I) : q' I = q I := ite_eq_left hI
-  let σ : SignedMeasure α := VectorMeasure.of_additive_of_le_measure q' (fun I ↦ by
+  let σ : SignedMeasure α := of_additive_of_le_measure q' (fun I ↦ by
     by_cases hI : MeasurableSet I
     · rw [hq I hI, Real.enorm_of_nonneg (h0 I hI), ← ofReal_measureReal (measure_ne_top m I)]
       exact ENNReal.ofReal_le_ofReal (le I hI)
@@ -2249,7 +2247,7 @@ theorem exists_measure_of_dominated_additive {α} [MeasurableSpace α] (m : Meas
     (fun I hI ↦ ite_eq_right hI)
   have hσ (I : Set α) (hI : MeasurableSet I) : σ I = q I := hq I hI
   have hp : (0 : SignedMeasure α) ≤[univ] σ :=
-    (VectorMeasure.restrict_le_restrict_iff _ _ MeasurableSet.univ).2
+    (restrict_le_restrict_iff _ _ MeasurableSet.univ).2
       fun I hI _ ↦ by simpa [hσ I hI] using h0 I hI
   exact ⟨σ.toMeasureOfZeroLE univ MeasurableSet.univ hp, inferInstance, fun I hI ↦ by
     simpa [SignedMeasure.toMeasureOfZeroLE_real_apply _ _ _ hI] using hσ I hI⟩

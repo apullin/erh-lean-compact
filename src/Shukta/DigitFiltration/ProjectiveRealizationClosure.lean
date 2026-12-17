@@ -25,7 +25,7 @@ theorem continuous_filtration_group_action {G : Type} [Group G] (a : SubspaceSys
 theorem limit_compatibility_of_filtration_steps {v : DigitVector p} {φ : DigitCovector p} (hφ : IsFiniteNonzeroCovector p φ) (h : φ v ≠ 0) :
     ∃ g : finitaryDigitAutomorphisms p, ∀ X : ProjectiveDigitRealization a, X.F v = a.actOnFiltration2 g (X.f 0) ∧ X.H φ = a.actOnFiltration2 g (X.h 0) := by
   obtain ⟨g, statusFlagWeight, hg⟩ := exists_finitary_map_incident_pair hφ h
-  refine ⟨g, fun X => ⟨?_, ?_⟩⟩
+  refine ⟨g, fun X ↦ ⟨?_, ?_⟩⟩
   · rw [← statusFlagWeight]; exact (X.vector_equivariant g _ (digit_basis_vector_ne_zero 0)).symm
   · rw [← X.covector_smul_invariant _ φ (inv_ne_zero h), ← hg]; exact (X.covector_equivariant g _ (coordinate_covector_is_finite 0)).symm
 
@@ -36,23 +36,23 @@ theorem is_opposite_basis_filtrations (X : ProjectiveDigitRealization a) (i : �
 
 theorem basis_vector_mem_other_parallel_set (h : AreCompatibleRealizations X Y) (i j : ℕ) : Y.IsParallelToDigitBasis i (X.f j) :=
   h.vector_parallel_of_kernel_or_line (coordinate_covector_is_finite i) (coordinate_covector_basis_self_ne_zero i) (digit_basis_vector_ne_zero j) ((eq_or_ne i j).elim
-    (fun e => .inr ⟨1, by rw [e, one_smul]⟩) fun hij => .inl (by simp [hij]))
+    (fun e ↦ .inr ⟨1, by rw [e, one_smul]⟩) fun hij ↦ .inl (by simp [hij]))
 
 theorem basis_dual_mem_other_parallel_set (h : AreCompatibleRealizations X Y) (i j : ℕ) : Y.IsParallelToDigitBasis i (X.h j) :=
   h.dual_parallel_of_kernel_or_line (coordinate_covector_is_finite i) (coordinate_covector_basis_self_ne_zero i) (coordinate_covector_is_finite j) ((eq_or_ne i j).elim
-    (fun e => .inr ⟨1, by rw [e, one_smul]⟩) fun hij => .inl (by simp [hij.symm]))
+    (fun e ↦ .inr ⟨1, by rw [e, one_smul]⟩) fun hij ↦ .inl (by simp [hij.symm]))
 
 theorem basis_mixed_pairing_eq_zero_of_ne (h : AreCompatibleRealizations X Y) {i j : ℕ} (hij : i ≠ j) : conePairing (X.f i) (Y.h j) = 0 := by
   rw [h.vector_dual_pairing_eq_if (coordinate_covector_is_finite j) (digit_basis_vector_ne_zero i)]; simp [hij.symm]
 
 
 theorem basis_vector_pairing_eq_zero_of_ne (h : AreCompatibleRealizations X Y) {i j : ℕ} (hij : i ≠ j) : conePairing (X.f i) (Y.f j) = 0 :=
-  h.vector_pairing_eq_zero_of_independent <| LinearIndependent.pair_iff.2 fun s t hst =>
+  h.vector_pairing_eq_zero_of_independent <| LinearIndependent.pair_iff.2 fun s t hst ↦
     ⟨by simpa [hij] using congrArg (coordinateCovector p i) hst,
       by simpa [hij.symm] using congrArg (coordinateCovector p j) hst⟩
 
 theorem basis_dual_pairing_eq_zero_of_ne (h : AreCompatibleRealizations X Y) {i j : ℕ} (hij : i ≠ j) : conePairing (X.h i) (Y.h j) = 0 :=
-  h.dual_pairing_eq_zero_of_independent (coordinate_covector_is_finite i) (coordinate_covector_is_finite j) <| LinearIndependent.pair_iff.2 fun s t hst =>
+  h.dual_pairing_eq_zero_of_independent (coordinate_covector_is_finite i) (coordinate_covector_is_finite j) <| LinearIndependent.pair_iff.2 fun s t hst ↦
     ⟨by simpa [hij.symm] using LinearMap.congr_fun hst (e p i),
       by simpa [hij] using LinearMap.congr_fun hst (e p j)⟩
 
@@ -77,15 +77,15 @@ end Two
 theorem vector_box_interchange_of_annihilates (h : AreCompatibleRealizations X Y) {u v : DigitVector p} {φ : DigitCovector p} (hφ : IsFiniteNonzeroCovector p φ)
     (hu : φ u ≠ 0) (statusFlagWeight : v ≠ 0) (h₀ : φ v = 0) :
     (X.F u ⊞₂ Y.F u) ⊞₂ (X.F v ⊞₂ Y.F v) = (X.F u ⊞₂ X.F v) ⊞₂ (Y.F u ⊞₂ Y.F v) := by
-  have k := fun {Z W : ProjectiveDigitRealization a} (c : AreCompatibleRealizations Z W) => c.vector_parallel_of_kernel_or_line hφ hu statusFlagWeight (.inl h₀)
-  exact box_box_interchange_of_parallel_pairs (X.reversed_directions_are_opposite hφ hu) (Y.reversed_directions_are_opposite hφ hu) (h.vector_parallel_of_kernel_or_line hφ hu (fun e => hu (by simp [e]))
+  have k := fun {Z W : ProjectiveDigitRealization a} (c : AreCompatibleRealizations Z W) ↦ c.vector_parallel_of_kernel_or_line hφ hu statusFlagWeight (.inl h₀)
+  exact box_box_interchange_of_parallel_pairs (X.reversed_directions_are_opposite hφ hu) (Y.reversed_directions_are_opposite hφ hu) (h.vector_parallel_of_kernel_or_line hφ hu (fun e ↦ hu (by simp [e]))
     (.inr ⟨1, (one_smul _ _).symm⟩)) (k X.realizations_compatible_self) (k h.symm) (k h) (k Y.realizations_compatible_self)
 
 /-- The convolution of compatible dual realizations at complementary covectors can be regrouped by realization. -/
 theorem dual_box_interchange_of_annihilates (h : AreCompatibleRealizations X Y) {u : DigitVector p} {φ ψ : DigitCovector p} (hφ : IsFiniteNonzeroCovector p φ)
     (hu : φ u ≠ 0) (hψ : IsFiniteNonzeroCovector p ψ) (h₀ : ψ u = 0) :
     (X.H φ ⊞₂ Y.H φ) ⊞₂ (X.H ψ ⊞₂ Y.H ψ) = (X.H φ ⊞₂ X.H ψ) ⊞₂ (Y.H φ ⊞₂ Y.H ψ) := by
-  have k := fun {Z W : ProjectiveDigitRealization a} (c : AreCompatibleRealizations Z W) => (c.dual_parallel_of_kernel_or_line hφ hu hψ (.inl h₀)).symm
+  have k := fun {Z W : ProjectiveDigitRealization a} (c : AreCompatibleRealizations Z W) ↦ (c.dual_parallel_of_kernel_or_line hφ hu hψ (.inl h₀)).symm
   exact box_box_interchange_of_parallel_pairs (X.reversed_directions_are_opposite hφ hu).symm (Y.reversed_directions_are_opposite hφ hu).symm (h.dual_parallel_of_kernel_or_line hφ hu hφ
     (.inr ⟨1, (one_smul _ _).symm⟩)).symm (k X.realizations_compatible_self) (k h.symm) (k h) (k Y.realizations_compatible_self)
 
@@ -95,7 +95,7 @@ theorem mixed_box_interchange_of_annihilates (h : AreCompatibleRealizations X Y)
     (X.F u ⊞₂ Y.F u) ⊞₂ (X.H ψ ⊞₂ Y.H ψ) = (X.F u ⊞₂ X.H ψ) ⊞₂ (Y.F u ⊞₂ Y.H ψ) := by
   obtain ⟨i, hi⟩ := exists_coord_ne_zero_of_vector_ne_zero hu
   have hφ := coordinate_covector_is_finite (p := p) i
-  have k := fun {Z W : ProjectiveDigitRealization a} (c : AreCompatibleRealizations Z W) => c.dual_parallel_of_kernel_or_line hφ hi hψ (.inl h₀)
+  have k := fun {Z W : ProjectiveDigitRealization a} (c : AreCompatibleRealizations Z W) ↦ c.dual_parallel_of_kernel_or_line hφ hi hψ (.inl h₀)
   exact box_box_interchange_of_parallel_pairs (X.reversed_directions_are_opposite hφ hi) (Y.reversed_directions_are_opposite hφ hi) (h.vector_parallel_of_kernel_or_line hφ hi hu
     (.inr ⟨1, (one_smul _ _).symm⟩)) (k X.realizations_compatible_self) (k h.symm) (k h) (k Y.realizations_compatible_self)
 
@@ -122,44 +122,41 @@ end RankPreservingSubspaceMorphism
 section ConfigurationConvergence
 variable {S : ℕ → ProjectiveDigitRealization a}
 private theorem tendsto_component {F H : ProjectiveDigitRealization a → M.F} {x : M.F}
-    (h : Tendsto (fun n => F (S n)) atTop (𝓝 x)) (g : finitaryDigitAutomorphisms p)
+    (h : Tendsto (fun n ↦ F (S n)) atTop (𝓝 x)) (g : finitaryDigitAutomorphisms p)
     (hg : ∀ W, H W = a.actOnFiltration2 g (F W)) :
-    Tendsto (fun n => H (S n)) atTop (𝓝 (a.actOnFiltration2 g x)) :=
-  (((continuous_filtration_group_action a g).tendsto x).comp h).congr fun n => (hg (S n)).symm
+    Tendsto (fun n ↦ H (S n)) atTop (𝓝 (a.actOnFiltration2 g x)) :=
+  (((continuous_filtration_group_action a g).tendsto x).comp h).congr fun n ↦ (hg (S n)).symm
 
 /-- Compatibility with a fixed realization passes to a limit of the two reference filtrations. -/
-theorem compatible_realizations_of_tendsto (hf : Tendsto (fun n => (S n).f 0) atTop (𝓝 (X.f 0)))
-    (hh : Tendsto (fun n => (S n).h 0) atTop (𝓝 (X.h 0))) (h : ∀ n, AreCompatibleRealizations (S n) Y) :
+theorem compatible_realizations_of_tendsto (hf : Tendsto (fun n ↦ (S n).f 0) atTop (𝓝 (X.f 0)))
+    (hh : Tendsto (fun n ↦ (S n).h 0) atTop (𝓝 (X.h 0))) (h : ∀ n, AreCompatibleRealizations (S n) Y) :
     AreCompatibleRealizations X Y := by
   have closed : IsClosed {z | Y.IsParallelToDigitBasis 0 z} := by
     simpa only [IsParallelToDigitBasis, Y.opposite_pairs.is_split_along_iff_flat_locus] using isClosed_flat_locus (Y.f 0) (Y.h 0)
   obtain ⟨g, hg⟩ := limit_compatibility_of_filtration_steps (a := a) (coordinate_covector_is_finite 1)
     (coordinate_covector_basis_self_ne_zero 1)
-  refine ⟨closed.mem_of_tendsto hf (.of_forall fun n => (h n).1), closed.mem_of_tendsto hh (.of_forall fun n => (h n).2.1), ?_, ?_⟩
+  refine ⟨closed.mem_of_tendsto hf (.of_forall fun n ↦ (h n).1), closed.mem_of_tendsto hh (.of_forall fun n ↦ (h n).2.1), ?_, ?_⟩
   · rw [show X.f 1 = _ from (hg X).1]
-    exact closed.mem_of_tendsto (tendsto_component hf g fun W => (hg W).1) (.of_forall fun n => (h n).2.2.1)
+    exact closed.mem_of_tendsto (tendsto_component hf g fun W ↦ (hg W).1) (.of_forall fun n ↦ (h n).2.2.1)
   · rw [show X.h 1 = _ from (hg X).2]
-    exact closed.mem_of_tendsto (tendsto_component hh g fun W => (hg W).2) (.of_forall fun n => (h n).2.2.2)
+    exact closed.mem_of_tendsto (tendsto_component hh g fun W ↦ (hg W).2) (.of_forall fun n ↦ (h n).2.2.2)
 end ConfigurationConvergence
 section Cont
 variable {E : Type*} [MetricSpace E] [MetricCone E] {x y : ℕ → E} {x' y' : E}
 theorem pairing_eq_zero_of_tendsto (hx : Tendsto x atTop (𝓝 x')) (hy : Tendsto y atTop (𝓝 y'))
     (h : ∀ n, conePairing (x n) (y n) = 0) : conePairing x' y' = 0 := by
-  have hc : Continuous fun q : E × E => conePairing q.1 q.2 := by unfold conePairing radialNorm; fun_prop
+  have hc : Continuous fun q : E × E ↦ conePairing q.1 q.2 := by unfold conePairing radialNorm; fun_prop
   exact tendsto_nhds_unique ((hc.tendsto (x', y')).comp (hx.prodMk_nhds hy))
-    (tendsto_const_nhds.congr fun n => (h n).symm)
+    (tendsto_const_nhds.congr fun n ↦ (h n).symm)
 
 theorem tendsto_box [CompleteCAT0Space E] (hx : Tendsto x atTop (𝓝 x')) (hy : Tendsto y atTop (𝓝 y')) :
-    Tendsto (fun n => x n ⊞₂ y n) atTop (𝓝 (x' ⊞₂ y')) :=
+    Tendsto (fun n ↦ x n ⊞₂ y n) atTop (𝓝 (x' ⊞₂ y')) :=
   ((continuous_cone_box.tendsto (x', y')).comp (hx.prodMk_nhds hy) :)
 end Cont
 
 end Shukta.DigitFiltrations.DigitRealizationLemmas
 end
 end
-end
-
-section
 @[expose] public section
 open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
@@ -189,9 +186,9 @@ def EquivariantRankMorphism.RelatesRealizations (d : EquivariantRankMorphism a b
 namespace ProjectiveDigitRealization
 variable {X Y Z : ProjectiveDigitRealization a}
 private theorem digit_realization_ext_components (hF : ∀ d, X.F d = Y.F d) (hH : ∀ φ, X.H φ = Y.H φ) : X = Y := by
-  cases X; cases Y; simp only [ProjectiveDigitRealization.mk.injEq]; exact ⟨funext hF, funext hH⟩
+  cases X; cases Y; simp only [mk.injEq]; exact ⟨funext hF, funext hH⟩
 /-- Scaling all vector and covector filtrations of a realization gives another realization. -/
-theorem is_realization_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : IsProjectiveDigitRealization a (fun d => t • X.F d) fun φ => t • X.H φ
+theorem is_realization_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : IsProjectiveDigitRealization a (fun d ↦ t • X.F d) fun φ ↦ t • X.H φ
     where
   vector_equivariant g d hd := by
     rw [← X.vector_equivariant g d hd]; exact map_filtration_smul _ _ t _
@@ -211,7 +208,7 @@ instance instSMulNNReal : SMul ℝ≥0 (ProjectiveDigitRealization a) := ⟨smul
 @[simp] theorem smul_realization_vector_apply (t : ℝ≥0) (X : ProjectiveDigitRealization a) (d) : (t • X).F d = t • X.F d := rfl
 @[simp] theorem smul_realization_covector_apply (t : ℝ≥0) (X : ProjectiveDigitRealization a) (φ) : (t • X).H φ = t • X.H φ := rfl
 /-- Pointwise convolution of the vector and covector filtrations of compatible realizations satisfies the realization conditions. -/
-theorem is_realization_box_of_compatible (h : AreCompatibleRealizations X Y) : IsProjectiveDigitRealization a (fun d => X.F d ⊞₂ Y.F d) fun φ => X.H φ ⊞₂ Y.H
+theorem is_realization_box_of_compatible (h : AreCompatibleRealizations X Y) : IsProjectiveDigitRealization a (fun d ↦ X.F d ⊞₂ Y.F d) fun φ ↦ X.H φ ⊞₂ Y.H
     φ where
   vector_equivariant g d hd := by rw [filtration_action_convolution, X.vector_equivariant g d hd, Y.vector_equivariant g d hd]
   covector_equivariant g φ hφ := by rw [filtration_action_convolution, X.covector_equivariant g φ hφ, Y.covector_equivariant g φ hφ]
@@ -245,8 +242,8 @@ def Le (X Z : ProjectiveDigitRealization a) : Prop := ∃ Y, IsRealizationBox X 
 theorem is_box_of_box_realization (h : AreCompatibleRealizations X Y) : IsRealizationBox X Y (X.box Y h) := ⟨h, rfl, rfl⟩
 /-- Exchanging vector and covector filtrations through their coordinate identifications yields a realization for the dual action. -/
 theorem is_realization_coordinate_dual (X : ProjectiveDigitRealization a) :
-    IsProjectiveDigitRealization (a.comp (matrixDefectLogSum p)) (fun d => X.H (coordinateDualCovector d))
-      fun φ => open Classical in if IsFiniteNonzeroCovector p φ then X.F (covectorCoefficientVector φ) else 0 where
+    IsProjectiveDigitRealization (a.comp (matrixDefectLogSum p)) (fun d ↦ X.H (coordinateDualCovector d))
+      fun φ ↦ open Classical in if IsFiniteNonzeroCovector p φ then X.F (covectorCoefficientVector φ) else 0 where
   vector_equivariant g d hd := by
     rw [SubspaceSystemAction.filtration_action_comp, X.covector_equivariant _ _ (coordinate_dual_is_finite_of_ne_zero hd)]; exact congrArg X.H (contragredient_transpose_coordinate_dual g d)
   covector_equivariant g φ hφ := by
@@ -281,15 +278,15 @@ theorem dual_realization_covector_apply (X : ProjectiveDigitRealization a) {φ} 
   (dual_realization_covector_apply X (coordinate_covector_is_finite i)).trans (congrArg X.F (coeff_vector_coordinate_covector i))
 /-- Reindexing the vectors, covectors, and group action along the same embedding gives a realization. -/
 theorem is_realization_reindex (X : ProjectiveDigitRealization a) (ι : ℕ ↪ ℕ) :
-    IsProjectiveDigitRealization (a.comp (reindexFinitaryAutomorphism p ι)) (fun d => X.F (embedDigitVector ι d)) fun φ => X.H (embedDigitCovector ι φ) := by
+    IsProjectiveDigitRealization (a.comp (reindexFinitaryAutomorphism p ι)) (fun d ↦ X.F (embedDigitVector ι d)) fun φ ↦ X.H (embedDigitCovector ι φ) := by
   obtain ⟨g, statusFlagWeight, hφ⟩ := exists_measure_of_antitone_slices (p := p) ι
   exact
-  { vector_equivariant := fun g d hd => by
+  { vector_equivariant := fun g d hd ↦ by
       rw [SubspaceSystemAction.filtration_action_comp, X.vector_equivariant _ _ ((map_ne_zero_iff _ (embed_digit_vector_injective ι)).2 hd), reindex_finitary_apply_embed]
-    covector_equivariant := fun g φ hφ => by rw [SubspaceSystemAction.filtration_action_comp,
+    covector_equivariant := fun g φ hφ ↦ by rw [SubspaceSystemAction.filtration_action_comp,
             X.covector_equivariant _ _ (hφ.embedDigitCovector ι)]; exact congrArg X.H (embed_covector_action ι g φ)
-    vector_smul_invariant := fun c d hc => by rw [map_smul, X.vector_smul_invariant c _ hc]
-    covector_smul_invariant := fun c φ hc => by rw [embed_digit_covector_smul, X.covector_smul_invariant c _ hc]
+    vector_smul_invariant := fun c d hc ↦ by rw [map_smul, X.vector_smul_invariant c _ hc]
+    covector_smul_invariant := fun c φ hc ↦ by rw [embed_digit_covector_smul, X.covector_smul_invariant c _ hc]
     mean := by rw [embed_digit_vector_basis]; exact X.realization_mean_zero_and_norm (digit_basis_vector_ne_zero _)
     opposite_pairs := by rw [embed_digit_vector_basis, embed_coordinate_covector]; exact is_opposite_basis_filtrations X _
     basis_vector_pairing_zero := by rw [embed_digit_vector_basis, embed_digit_vector_basis]; exact basis_vector_pairing_eq_zero_of_ne X.realizations_compatible_self (ι.injective.ne zero_ne_one)
@@ -310,13 +307,13 @@ def transportData (X : ProjectiveDigitRealization a) (ι : ℕ ↪ ℕ) : Projec
     := congrArg X.H (embed_coordinate_covector ι i)
 /-- A morphism preserving the reference opposite pair maps the vector and covector filtrations to a realization. -/
 theorem is_realization_map_of_opposite (d : EquivariantRankMorphism a b) (h : d.IsSplitAlongFiltration X) :
-    IsProjectiveDigitRealization b (fun v => d.actOnFiltration2 (X.F v)) fun φ => d.actOnFiltration2 (X.H φ) := by
-  have k := fun {z} (hz : X.IsParallelToDigitBasis 0 z) => map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h hz
+    IsProjectiveDigitRealization b (fun v ↦ d.actOnFiltration2 (X.F v)) fun φ ↦ d.actOnFiltration2 (X.H φ) := by
+  have k := fun {z} (hz : X.IsParallelToDigitBasis 0 z) ↦ map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h hz
   exact
-  { vector_equivariant := fun g v statusFlagWeight => by rw [← d.filtration_map_commutes_with_action, X.vector_equivariant g v statusFlagWeight]
-    covector_equivariant := fun g φ hφ => by rw    [← d.filtration_map_commutes_with_action, X.covector_equivariant g φ hφ]
-    vector_smul_invariant := fun c v hc => by       rw [X.vector_smul_invariant c v hc]
-    covector_smul_invariant := fun c φ hc => by       rw [X.covector_smul_invariant c φ hc]
+  { vector_equivariant := fun g v statusFlagWeight ↦ by rw [← d.filtration_map_commutes_with_action, X.vector_equivariant g v statusFlagWeight]
+    covector_equivariant := fun g φ hφ ↦ by rw    [← d.filtration_map_commutes_with_action, X.covector_equivariant g φ hφ]
+    vector_smul_invariant := fun c v hc ↦ by       rw [X.vector_smul_invariant c v hc]
+    covector_smul_invariant := fun c φ hc ↦ by       rw [X.covector_smul_invariant c φ hc]
     mean := (rank_morphism_filtration_mean d.toRankPreservingSubspaceMorphism      _).trans X.mean
     opposite_pairs := h
     basis_vector_pairing_zero := (cone_pairing_comm _ _).trans    ((k (basis_vector_mem_other_parallel_set X.realizations_compatible_self 0 1)).2.1.trans ((cone_pairing_comm _ _).trans
@@ -347,21 +344,21 @@ def mapAlongEmbedding (X : ProjectiveDigitRealization a) (i : EquivariantRankEmb
 theorem realization_map_relates (d : EquivariantRankMorphism a b) (h : d.IsSplitAlongFiltration X) : d.RelatesRealizations X (X.map d h) := ⟨rfl, rfl⟩
 theorem embedding_relates_mapped_realization (i : EquivariantRankEmbedding a b) (X : ProjectiveDigitRealization a) : i.inducedRankedMorphism.RelatesRealizations X (X.mapAlongEmbedding i) := ⟨rfl, rfl⟩
 theorem map_embedding_smul (i : EquivariantRankEmbedding a b) (t : ℝ≥0) (X : ProjectiveDigitRealization a) : (t • X).mapAlongEmbedding i = t • X.mapAlongEmbedding i :=
-  digit_realization_ext_components (fun _ => map_filtration_smul i.hom (i.subspaceRank Unit) t _) fun _ => map_filtration_smul i.hom (i.subspaceRank Unit) t _
+  digit_realization_ext_components (fun _ ↦ map_filtration_smul i.hom (i.subspaceRank Unit) t _) fun _ ↦ map_filtration_smul i.hom (i.subspaceRank Unit) t _
 theorem map_embedding_dual_realization (i : EquivariantRankEmbedding a b) (X : ProjectiveDigitRealization a) : X.dual_isDominated.mapAlongEmbedding (i.transportData (matrixDefectLogSum p)) = (X.mapAlongEmbedding i).dual_isDominated
     := by
-  refine digit_realization_ext_components (fun _ => rfl) fun φ => ?_
+  refine digit_realization_ext_components (fun _ ↦ rfl) fun φ ↦ ?_
   by_cases hφ : IsFiniteNonzeroCovector p φ <;>
     simp [dual_isDominated, IsProjectiveDigitRealization.linearProductPullback, hφ,
       EquivariantRankEmbedding.actOnFiltration2, map_filtration_zero]
   rfl
 theorem dual_realization_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) : (t • X).dual_isDominated = t • X.dual_isDominated := by
-  refine digit_realization_ext_components (fun _ => rfl) fun φ => ?_
+  refine digit_realization_ext_components (fun _ ↦ rfl) fun φ ↦ ?_
   by_cases hφ : IsFiniteNonzeroCovector p φ <;>
-    simp [dual_isDominated, IsProjectiveDigitRealization.linearProductPullback, hφ, MetricCone.smul_cone_origin]
+    simp [dual_isDominated, IsProjectiveDigitRealization.linearProductPullback, hφ, smul_cone_origin]
 theorem reindex_realization_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) (ι) : (t • X).transportData ι = t • X.transportData ι := rfl
 theorem AreCompatibleRealizations.smul (h : AreCompatibleRealizations X Y) (s t : ℝ≥0) : AreCompatibleRealizations (s • X) (t • Y) :=
-  have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) => Y.opposite_pairs.is_split_along_scale_pair (Y.opposite_pairs.is_split_along_smul hz s) t
+  have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) ↦ Y.opposite_pairs.is_split_along_scale_pair (Y.opposite_pairs.is_split_along_smul hz s) t
   ⟨k h.1, k h.2.1, k h.2.2.1, k h.2.2.2⟩
 theorem IsRealizationBox.F (h : IsRealizationBox X Y Z) {d} (hd : d ≠ 0) : Z.F d = X.F d ⊞₂ Y.F d := Eqv.F (Y := X.box Y h.1) h.2 hd
 theorem IsRealizationBox.H (h : IsRealizationBox X Y Z) {φ} (hφ : IsFiniteNonzeroCovector p φ) : Z.H φ = X.H φ ⊞₂ Y.H φ := Eqv.H (Y := X.box Y h.1) h.2 hφ
@@ -408,32 +405,32 @@ theorem IsRealizationBox.smul (h : IsRealizationBox X Y Z) (t : ℝ≥0) : IsRea
 theorem is_box_of_scaled_copies (X : ProjectiveDigitRealization a) (s t : ℝ≥0) : IsRealizationBox (s • X) (t • X) ((s + t) • X) :=
   ⟨X.realizations_compatible_self.smul s t, (smul_box_smul_same s t _).symm, (smul_box_smul_same s t _).symm⟩
 theorem projective_point_filtration_smul (t : ℝ≥0) (X : ProjectiveDigitRealization a) (s) : (t • X).projectivePointFiltration s = t • X.projectivePointFiltration s := by
-  unfold ProjectiveDigitRealization.projectivePointFiltration
+  unfold projectivePointFiltration
   rw [smul_realization_vector_apply, smul_realization_covector_apply, ← smul_box_distrib, _root_.smul_smul, _root_.smul_smul, mul_comm]
 theorem digit_realization_smul_smul (s t : ℝ≥0) (X : ProjectiveDigitRealization a) : s • t • X = (s * t) • X :=
-  digit_realization_ext_components (fun _ => _root_.smul_smul _ _ _) fun _ => _root_.smul_smul _ _ _
+  digit_realization_ext_components (fun _ ↦ _root_.smul_smul _ _ _) fun _ ↦ _root_.smul_smul _ _ _
 theorem digit_realization_one_smul (X : ProjectiveDigitRealization a) : (1 : ℝ≥0) • X = X :=
-  digit_realization_ext_components (fun _ => _root_.one_smul _ _) fun _ => _root_.one_smul _ _
+  digit_realization_ext_components (fun _ ↦ _root_.one_smul _ _) fun _ ↦ _root_.one_smul _ _
 theorem Le.compat_of_isDominated (h : Le X Y) : AreCompatibleRealizations X Y :=
-  h.elim fun _ hW => (hW.compat_of_isDominated X.realizations_compatible_self hW.1.symm).symm
+  h.elim fun _ hW ↦ (hW.compat_of_isDominated X.realizations_compatible_self hW.1.symm).symm
 theorem Le.reductionChain_refl (X : ProjectiveDigitRealization a) : Le X X := by
   have := is_box_of_scaled_copies X 1 0
-  rw [add_zero, ProjectiveDigitRealization.digit_realization_one_smul] at this
+  rw [add_zero, digit_realization_one_smul] at this
   exact ⟨_, this⟩
 theorem Le.trans (h : Le X Y) (h' : Le Y Z) (hc : AreCompatibleRealizations X Z) : Le X Z := by
   obtain ⟨A, hA⟩ := h
   obtain ⟨B, hB⟩ := h'
-  have hBX : AreCompatibleRealizations B X := hB.compatible_complement_of_box (hA.compat_of_isDominated X.realizations_compatible_self hA.1.symm) hc.symm
-  have hAB : AreCompatibleRealizations A B := hA.compatible_complement_of_box hBX.symm hB.1
+  have hBX := hB.compatible_complement_of_box (hA.compat_of_isDominated X.realizations_compatible_self hA.1.symm) hc.symm
+  have hAB := hA.compatible_complement_of_box hBX.symm hB.1
   refine ⟨A.box B hAB, ((is_box_of_box_realization hAB).compat_of_isDominated hA.1.symm hBX).symm, ?_, ?_⟩
   · show Z.f 0 = X.f 0 ⊞₂ (A.f 0 ⊞₂ B.f 0)
     rw [hB.2.1, hA.2.1, B.opposite_pairs.box_assoc_of_split_along hBX.symm.1 hAB.1]
   · show Z.h 0 = X.h 0 ⊞₂ (A.h 0 ⊞₂ B.h 0)
     rw [hB.2.2, hA.2.2, B.opposite_pairs.symm.box_assoc_of_split_along hBX.symm.2.1.symm hAB.2.1.symm]
 theorem Le.smul (h : Le X Y) (t : ℝ≥0) : Le (t • X) (t • Y) :=
-  h.elim fun W hW => ⟨t • W, hW.smul t⟩
+  h.elim fun W hW ↦ ⟨t • W, hW.smul t⟩
 theorem Le.congr {X' Y'} (h : Le X Y) (hX : Eqv X X') (hY : Eqv Y Y') : Le X' Y' :=
-  h.imp fun _ hW => ⟨hW.1.congr hX ⟨rfl, rfl⟩, by rw [← hY.1, hW.2.1, hX.1], by rw [← hY.2, hW.2.2,
+  h.imp fun _ hW ↦ ⟨hW.1.congr hX ⟨rfl, rfl⟩, by rw [← hY.1, hW.2.1, hX.1], by rw [← hY.2, hW.2.2,
     hX.2]⟩
 theorem scaled_realization_le_of_le (X : ProjectiveDigitRealization a) {s t : ℝ≥0} (h : s ≤ t) : Le (s • X) (t • X) := by
   have := is_box_of_scaled_copies X s (t - s)
@@ -446,7 +443,7 @@ theorem AreCompatibleRealizations.transportData (h : AreCompatibleRealizations X
   simp only [AreCompatibleRealizations, IsParallelToDigitBasis, reindex_realization_vector_basis, reindex_realization_dual_basis]
   exact ⟨basis_vector_mem_other_parallel_set h _ _, basis_dual_mem_other_parallel_set h _ _, basis_vector_mem_other_parallel_set h _ _, basis_dual_mem_other_parallel_set h _ _⟩
 theorem Le.dual_isDominated (h : Le X Y) : Le X.dual_isDominated Y.dual_isDominated :=
-  h.elim fun W hW => ⟨W.dual_isDominated, hW.1.dual_isDominated, by simpa using hW.2.2, by simpa using hW.2.1⟩
+  h.elim fun W hW ↦ ⟨W.dual_isDominated, hW.1.dual_isDominated, by simpa using hW.2.2, by simpa using hW.2.1⟩
 theorem map_embedding_compatible_iff (i : EquivariantRankEmbedding a b) : AreCompatibleRealizations (X.mapAlongEmbedding i) (Y.mapAlongEmbedding i) ↔ AreCompatibleRealizations X Y := by
   simp only [AreCompatibleRealizations, IsParallelToDigitBasis, f, h, map_embedding_vector_apply, map_embedding_covector_apply, EquivariantRankEmbedding.actOnFiltration2, isometric_hom_preserves_convolution]
 theorem Le.mapAlongEmbedding (h : Le X Y) (i : EquivariantRankEmbedding a b) : Le (X.mapAlongEmbedding i) (Y.mapAlongEmbedding i) := by
@@ -456,11 +453,12 @@ theorem Le.mapAlongEmbedding (h : Le X Y) (i : EquivariantRankEmbedding a b) : L
     (congrArg i.actOnFiltration2 e).trans (map_filtration_convolution _ _ _ _)
   exact ⟨W.mapAlongEmbedding i, (map_embedding_compatible_iff i).2 hW.1, k hW.2.1, k hW.2.2⟩
 theorem map_embedding_projective_point (i : EquivariantRankEmbedding a b) (X : ProjectiveDigitRealization a) (s) : (X.mapAlongEmbedding i).projectivePointFiltration s = i.actOnFiltration2 (X.projectivePointFiltration s) := by
-  unfold ProjectiveDigitRealization.projectivePointFiltration
+  unfold projectivePointFiltration
   simp only [map_embedding_vector_apply, map_embedding_covector_apply, EquivariantRankEmbedding.actOnFiltration2, map_filtration_smul, map_filtration_convolution]
+open Matrix in
 /-- The determinant-one matrix that sends a coordinate pair to its signed quarter-turn. -/
-private def projectiveQuarterTurn : Matrix.GeneralLinearGroup (Fin 2) (ZMod p) :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![0, -1; 1, 0] (by simp [Matrix.det_fin_two])
+private def projectiveQuarterTurn : GeneralLinearGroup (Fin 2) (ZMod p) :=
+  GeneralLinearGroup.mkOfDetNeZero !![0, -1; 1, 0] (by simp [det_fin_two])
 private theorem quarter_turn_components (s : OnePoint (ZMod p)) :
     ∃ c d : ZMod p, c ≠ 0 ∧ d ≠ 0 ∧
       coordinateDualCovector (projectiveDigitVector s) = c • projectiveDigitCovector (projectiveQuarterTurn (p := p) • s) ∧
@@ -480,80 +478,80 @@ private theorem quarter_turn_components (s : OnePoint (ZMod p)) :
 /-- A single projective linear transformation describes how dualizing changes every projective point filtration. -/
 theorem exists_gl_dual_projective_point : ∃ (γ : Matrix.GeneralLinearGroup (Fin 2) (ZMod p)),
     ∀ {M : RankedSubspaceSystem.{0} K} {a : SubspaceSystemAction (finitaryDigitAutomorphisms p) M} (X : ProjectiveDigitRealization a) s, X.dual_isDominated.projectivePointFiltration s = X.projectivePointFiltration (γ • s) := by
-  refine ⟨projectiveQuarterTurn, fun X s => ?_⟩
+  refine ⟨projectiveQuarterTurn, fun X s ↦ ?_⟩
   obtain ⟨c, d, hc, hd, hF, hH⟩ := quarter_turn_components s
-  unfold ProjectiveDigitRealization.projectivePointFiltration
+  unfold projectivePointFiltration
   rw [dual_realization_vector_apply, dual_realization_covector_apply X (projective_covector_is_finite s),
     hF, hH, ← coordinate_dual_smul, coeff_vector_coordinate_dual (smul_ne_zero hd (projective_vector_ne_zero _)),
     X.covector_smul_invariant c _ hc, X.vector_smul_invariant d _ hd, cone_box_comm]
 /-- Limits at the two reference components yield a realization by taking limits pointwise on vectors and covectors. -/
-private theorem is_realization_of_component_limits (X : ℕ → ProjectiveDigitRealization a) {x x' : M.F} (hx : Tendsto (fun n => (X n).f 0)
+private theorem is_realization_of_component_limits (X : ℕ → ProjectiveDigitRealization a) {x x' : M.F} (hx : Tendsto (fun n ↦ (X n).f 0)
     atTop (𝓝 x))
-    (hx' : Tendsto (fun n => (X n).h 0) atTop (𝓝 x')) :
-    IsProjectiveDigitRealization a (fun v => limUnder atTop fun n => (X n).F v) fun φ => limUnder atTop fun n => (X
+    (hx' : Tendsto (fun n ↦ (X n).h 0) atTop (𝓝 x')) :
+    IsProjectiveDigitRealization a (fun v ↦ limUnder atTop fun n ↦ (X n).F v) fun φ ↦ limUnder atTop fun n ↦ (X
         n).H φ := by
-  have vectorComponentData {v} (hv : v ≠ 0) : Tendsto (fun n => (X n).F v) atTop (𝓝 (limUnder atTop fun n => (X n).F v)) := by
+  have vectorComponentData {v} (hv : v ≠ 0) : Tendsto (fun n ↦ (X n).F v) atTop (𝓝 (limUnder atTop fun n ↦ (X n).F v)) := by
     obtain ⟨i, hi⟩ := exists_coord_ne_zero_of_vector_ne_zero hv
     obtain ⟨g, hg⟩ := limit_compatibility_of_filtration_steps (a := a) (coordinate_covector_is_finite i) hi
-    exact tendsto_nhds_limUnder ⟨_, tendsto_component hx g fun W => (hg W).1⟩
+    exact tendsto_nhds_limUnder ⟨_, tendsto_component hx g fun W ↦ (hg W).1⟩
   have dualComponentData {φ} (hφ : IsFiniteNonzeroCovector p φ) :
-      Tendsto (fun n => (X n).H φ) atTop (𝓝 (limUnder atTop fun n => (X n).H φ)) := by
+      Tendsto (fun n ↦ (X n).H φ) atTop (𝓝 (limUnder atTop fun n ↦ (X n).H φ)) := by
     obtain ⟨g, hg⟩ := limit_compatibility_of_filtration_steps (a := a) hφ (exists_apply_ne_zero_of_finite_covector hφ).choose_spec
-    exact tendsto_nhds_limUnder ⟨_, tendsto_component hx' g fun W => (hg W).2⟩
-  have vf := fun i => vectorComponentData (digit_basis_vector_ne_zero i)
-  have hd := fun i => dualComponentData (coordinate_covector_is_finite i)
+    exact tendsto_nhds_limUnder ⟨_, tendsto_component hx' g fun W ↦ (hg W).2⟩
+  have vf := fun i ↦ vectorComponentData (digit_basis_vector_ne_zero i)
+  have hd := fun i ↦ dualComponentData (coordinate_covector_is_finite i)
   exact
-  { vector_equivariant := fun g d h => tendsto_nhds_unique (((continuous_filtration_group_action a g).tendsto _).comp (vectorComponentData h))
-      ((vectorComponentData (by simpa using h)).congr fun n => ((X n).vector_equivariant g d h).symm)
-    covector_equivariant := fun g φ h => tendsto_nhds_unique (((continuous_filtration_group_action a g).tendsto _).comp (dualComponentData h))
-      ((dualComponentData (h.contragredientAction g)).congr fun n => ((X n).covector_equivariant g φ h).symm)
-    vector_smul_invariant := fun c d hc => congrArg (limUnder atTop) (funext fun n => (X n).vector_smul_invariant c d hc)
-    covector_smul_invariant := fun c φ hc => congrArg (limUnder atTop) (funext fun n => (X n).covector_smul_invariant c φ hc)
+  { vector_equivariant := fun g d h ↦ tendsto_nhds_unique (((continuous_filtration_group_action a g).tendsto _).comp (vectorComponentData h))
+      ((vectorComponentData (by simpa using h)).congr fun n ↦ ((X n).vector_equivariant g d h).symm)
+    covector_equivariant := fun g φ h ↦ tendsto_nhds_unique (((continuous_filtration_group_action a g).tendsto _).comp (dualComponentData h))
+      ((dualComponentData (h.contragredientAction g)).congr fun n ↦ ((X n).covector_equivariant g φ h).symm)
+    vector_smul_invariant := fun c d hc ↦ congrArg (limUnder atTop) (funext fun n ↦ (X n).vector_smul_invariant c d hc)
+    covector_smul_invariant := fun c φ hc ↦ congrArg (limUnder atTop) (funext fun n ↦ (X n).covector_smul_invariant c φ hc)
     mean := by
       rw [← ValuedFiltration.pairing_unit_step_top_eq_moment]
-      exact pairing_eq_zero_of_tendsto tendsto_const_nhds (vf 0) fun n => by
+      exact pairing_eq_zero_of_tendsto tendsto_const_nhds (vf 0) fun n ↦ by
         rw [ValuedFiltration.pairing_unit_step_top_eq_moment, (X n).mean]
     opposite_pairs := tendsto_nhds_unique (tendsto_box (vf 0) (hd 0))
-      (tendsto_const_nhds.congr fun n => Eq.symm (X n).opposite_pairs)
-    basis_vector_pairing_zero := pairing_eq_zero_of_tendsto (vf 0) (vf 1) fun n => (X n).basis_vector_pairing_zero
-    basis_vector_dual_pairing_zero := pairing_eq_zero_of_tendsto (vf 0) (hd 1) fun n => (X n).basis_vector_dual_pairing_zero
-    basis_dual_pairing_zero := pairing_eq_zero_of_tendsto (hd 0) (hd 1) fun n => (X n).basis_dual_pairing_zero
+      (tendsto_const_nhds.congr fun n ↦ Eq.symm (X n).opposite_pairs)
+    basis_vector_pairing_zero := pairing_eq_zero_of_tendsto (vf 0) (vf 1) fun n ↦ (X n).basis_vector_pairing_zero
+    basis_vector_dual_pairing_zero := pairing_eq_zero_of_tendsto (vf 0) (hd 1) fun n ↦ (X n).basis_vector_dual_pairing_zero
+    basis_dual_pairing_zero := pairing_eq_zero_of_tendsto (hd 0) (hd 1) fun n ↦ (X n).basis_dual_pairing_zero
     vector_basis_shear_box := tendsto_nhds_unique (tendsto_box (vectorComponentData first_two_digit_basis_add_ne_zero) (vf 1))
-      ((tendsto_box (vf 0) (vf 1)).congr fun n => (X n).vector_basis_shear_box.symm)
+      ((tendsto_box (vf 0) (vf 1)).congr fun n ↦ (X n).vector_basis_shear_box.symm)
     dual_basis_shear_box := tendsto_nhds_unique (tendsto_box (dualComponentData is_finite_covector_add_first_two) (hd 1))
-      ((tendsto_box (hd 0) (hd 1)).congr fun n => (X n).dual_basis_shear_box.symm) }
+      ((tendsto_box (hd 0) (hd 1)).congr fun n ↦ (X n).dual_basis_shear_box.symm) }
 theorem exists_limit_of_valuation_cauchy (X : ℕ → ProjectiveDigitRealization a) (hc : ∀ m n,
-    AreCompatibleRealizations (X m) (X n)) (h : CauchySeq fun n => (X n).f 0) :
+    AreCompatibleRealizations (X m) (X n)) (h : CauchySeq fun n ↦ (X n).f 0) :
     ∃ Y : ProjectiveDigitRealization a,
-        Tendsto (fun n => (X n).f 0) atTop (𝓝 (Y.f 0)) ∧ Tendsto (fun n => (X n).h 0) atTop (𝓝
+        Tendsto (fun n ↦ (X n).f 0) atTop (𝓝 (Y.f 0)) ∧ Tendsto (fun n ↦ (X n).h 0) atTop (𝓝
         (Y.h 0)) ∧
       ∀ W, (∀ n, AreCompatibleRealizations (X n) W) → AreCompatibleRealizations Y W := by
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete h
   have e (m n) : dist ((X m).h 0) ((X n).h 0) = dist ((X m).f 0) ((X n).f 0) :=
     (X m).opposite_pairs.dist_eq_scaled_dist (X n).opposite_pairs (hc m n).2.1 (hc n m).1
-  have hc' : CauchySeq fun n => (X n).h 0 := by simpa only [Metric.cauchySeq_iff, e] using h
+  have hc' : CauchySeq fun n ↦ (X n).h 0 := by simpa only [Metric.cauchySeq_iff, e] using h
   obtain ⟨x', hx'⟩ := cauchySeq_tendsto_of_complete hc'
   have hf := tendsto_nhds_limUnder ⟨x, hx⟩
   have hh := tendsto_nhds_limUnder ⟨x', hx'⟩
-  exact ⟨(is_realization_of_component_limits X hx hx').linearProductPullback, hf, hh, fun W hW => compatible_realizations_of_tendsto hf hh hW⟩
+  exact ⟨(is_realization_of_component_limits X hx hx').linearProductPullback, hf, hh, fun W hW ↦ compatible_realizations_of_tendsto hf hh hW⟩
 /-- Componentwise domination passes to the limits of compatible families of realizations. -/
 theorem Le.realization_le_of_tendsto {X Y : ℕ → ProjectiveDigitRealization a} {X' Y' : ProjectiveDigitRealization a} (h : ∀ n, Le (X n) (Y n))
     (hSourceFamilyCompatible : ∀ m n, AreCompatibleRealizations (X m) (X n)) (hXY : ∀ m n, AreCompatibleRealizations (X m) (Y n)) (hTargetFamilyCompatible : ∀ m n,
         AreCompatibleRealizations (Y m) (Y n))
-    (hX : Tendsto (fun n => (X n).f 0) atTop (𝓝 (X'.f 0)) ∧ Tendsto (fun n => (X n).h 0) atTop (𝓝
+    (hX : Tendsto (fun n ↦ (X n).f 0) atTop (𝓝 (X'.f 0)) ∧ Tendsto (fun n ↦ (X n).h 0) atTop (𝓝
         (X'.h 0)))
-    (hY : Tendsto (fun n => (Y n).f 0) atTop (𝓝 (Y'.f 0)) ∧ Tendsto (fun n => (Y n).h 0) atTop (𝓝
+    (hY : Tendsto (fun n ↦ (Y n).f 0) atTop (𝓝 (Y'.f 0)) ∧ Tendsto (fun n ↦ (Y n).h 0) atTop (𝓝
         (Y'.h 0))) :
     Le X' Y' := by
   choose D hD using h
-  have hf := (tendsto_box hY.1 hX.2).congr fun n => (hD n).box_complement_eq.1.symm
-  have hh := (tendsto_box hY.2 hX.1).congr fun n => (hD n).box_complement_eq.2.symm
+  have hf := (tendsto_box hY.1 hX.2).congr fun n ↦ (hD n).box_complement_eq.1.symm
+  have hh := (tendsto_box hY.2 hX.1).congr fun n ↦ (hD n).box_complement_eq.2.symm
   let L := (is_realization_of_component_limits D hf hh).linearProductPullback
-  have lf : Tendsto (fun n => (D n).f 0) atTop (𝓝 (L.f 0)) := tendsto_nhds_limUnder ⟨_, hf⟩
-  have lh : Tendsto (fun n => (D n).h 0) atTop (𝓝 (L.h 0)) := tendsto_nhds_limUnder ⟨_, hh⟩
-  have hYX := compatible_realizations_of_tendsto hY.1 hY.2 fun n =>
-    (compatible_realizations_of_tendsto hX.1 hX.2 fun m => hXY m n).symm
-  refine ⟨L, compatible_realizations_of_tendsto hX.1 hX.2 fun n => (compatible_realizations_of_tendsto lf lh fun m =>
+  have lf : Tendsto (fun n ↦ (D n).f 0) atTop (𝓝 (L.f 0)) := tendsto_nhds_limUnder ⟨_, hf⟩
+  have lh : Tendsto (fun n ↦ (D n).h 0) atTop (𝓝 (L.h 0)) := tendsto_nhds_limUnder ⟨_, hh⟩
+  have hYX := compatible_realizations_of_tendsto hY.1 hY.2 fun n ↦
+    (compatible_realizations_of_tendsto hX.1 hX.2 fun m ↦ hXY m n).symm
+  refine ⟨L, compatible_realizations_of_tendsto hX.1 hX.2 fun n ↦ (compatible_realizations_of_tendsto lf lh fun m ↦
     (hD m).compatible_complement_of_box (hSourceFamilyCompatible m n) (hXY n m).symm).symm, ?_, ?_⟩
   · rw [tendsto_nhds_unique lf hf, cone_box_comm, X'.opposite_pairs.symm.box_box_opposite_cancel hYX.1.symm]
   · rw [tendsto_nhds_unique lh hh, cone_box_comm, X'.opposite_pairs.box_box_opposite_cancel hYX.2.1]
@@ -563,13 +561,13 @@ theorem exists_realization_of_primal_and_dual (Q : PrimalDigitRealization a) (Q'
     (h' : conePairing (Q.F (e p 0)) (Q'.F (e p 1)) = 0) :
     ∃ X : ProjectiveDigitRealization a, (∀ v, X.F v = Q.F v) ∧ ∀ φ, IsFiniteNonzeroCovector p φ → X.H φ = Q'.F (covectorCoefficientVector φ) := by
   classical
-  have m : IsProjectiveDigitRealization a Q.F fun φ => if IsFiniteNonzeroCovector p φ then Q'.F (covectorCoefficientVector φ) else 0 :=
+  have m : IsProjectiveDigitRealization a Q.F fun φ ↦ if IsFiniteNonzeroCovector p φ then Q'.F (covectorCoefficientVector φ) else 0 :=
   { vector_equivariant := Q.vector_equivariant, vector_smul_invariant := Q.vector_smul_invariant, mean := Q.mean, basis_vector_pairing_zero := Q.basis_vector_pairing_zero, vector_basis_shear_box := Q.vector_basis_shear_box
-    covector_equivariant := fun g φ hφ => by
+    covector_equivariant := fun g φ hφ ↦ by
       rw [if_pos hφ, if_pos (hφ.contragredientAction g), ← transpose_apply_covector_coeff_vector g hφ, ← Q'.vector_equivariant _ _ (covector_coeff_vector_ne_zero hφ),
           SubspaceSystemAction.filtration_action_comp,
         contragredient_transpose_involutive]
-    covector_smul_invariant := fun c φ hc => by
+    covector_smul_invariant := fun c φ hc ↦ by
       by_cases hφ : IsFiniteNonzeroCovector p φ
       · rw [if_pos (hφ.smul hc), if_pos hφ, covector_coeff_vector_smul hc hφ, Q'.vector_smul_invariant c _ hc]
       · rw [if_neg (mt (is_finite_covector_smul_iff hc).1 hφ), if_neg hφ]
@@ -582,13 +580,13 @@ theorem exists_realization_of_primal_and_dual (Q : PrimalDigitRealization a) (Q'
           coeff_vector_add_first_two_covectors,
         coeff_vector_coordinate_covector, coeff_vector_coordinate_covector]
       exact Q'.vector_basis_shear_box }
-  exact ⟨m.linearProductPullback, fun _ => rfl, fun φ hφ => if_pos hφ⟩
+  exact ⟨m.linearProductPullback, fun _ ↦ rfl, fun φ hφ ↦ if_pos hφ⟩
 end ProjectiveDigitRealization
 namespace EquivariantRankMorphism.RelatesRealizations
 open ProjectiveDigitRealization
 variable {d : EquivariantRankMorphism a b} {X Y Z : ProjectiveDigitRealization a} {X' Y' Z' : ProjectiveDigitRealization b}
 theorem pairwise_split (h : d.RelatesRealizations X X') : d.IsSplitAlongFiltration X := by
-  unfold EquivariantRankMorphism.IsSplitAlongFiltration; rw [← h.1, ← h.2]; exact X'.opposite_pairs
+  unfold IsSplitAlongFiltration; rw [← h.1, ← h.2]; exact X'.opposite_pairs
 theorem F (h : d.RelatesRealizations X X') {v} (statusFlagWeight : v ≠ 0) : X'.F v = d.actOnFiltration2 (X.F v) :=
   (show Eqv X' (X.map d h.pairwise_split) from h).F statusFlagWeight
 theorem H (h : d.RelatesRealizations X X') {φ} (hφ : IsFiniteNonzeroCovector p φ) : X'.H φ = d.actOnFiltration2 (X.H φ) :=
@@ -607,12 +605,12 @@ theorem projectivePointFiltration (h : d.RelatesRealizations X X') (s) : X'.proj
       _).symm
 theorem trans {d' : EquivariantRankMorphism b c} {X'' : ProjectiveDigitRealization c} (h : d.RelatesRealizations X X') (h' : d'.RelatesRealizations X' X'') :
     (d.trans d').RelatesRealizations X X'' :=
-  ⟨by rw [EquivariantRankMorphism.trans_filtration_map_apply, ← h.1, ← h'.1], by rw [EquivariantRankMorphism.trans_filtration_map_apply, ← h.2, ← h'.2]⟩
+  ⟨by rw [trans_filtration_map_apply, ← h.1, ← h'.1], by rw [trans_filtration_map_apply, ← h.2, ← h'.2]⟩
 theorem congr (h : d.RelatesRealizations X X') (hX : Eqv X Y) (hY : Eqv X' Y') : d.RelatesRealizations Y Y' :=
   ⟨by rw [← hY.1, ← hX.1]; exact h.1, by rw [← hY.2, ← hX.2]; exact h.2⟩
 theorem compat_of_isDominated (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Y Y') (hc : AreCompatibleRealizations X Y) :
     AreCompatibleRealizations X' Y' ∧ basisVectorPairing X' Y' = basisVectorPairing X Y := by
-  have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) => map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h'.pairwise_split hz
+  have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) ↦ map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h'.pairwise_split hz
   have f₁ : X'.f 1 = d.actOnFiltration2 (X.f 1) := h.F (digit_basis_vector_ne_zero 1)
   have h₁ : X'.h 1 = d.actOnFiltration2 (X.h 1) := h.H (coordinate_covector_is_finite 1)
   rw [AreCompatibleRealizations, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, IsParallelToDigitBasis, basisVectorPairing, basisVectorPairing, h'.1, h'.2, h.1, h.2, f₁, h₁]
@@ -622,7 +620,7 @@ theorem smul (h : d.RelatesRealizations X X') (t : ℝ≥0) : d.RelatesRealizati
     (congrArg (t • ·) h.2).trans (rank_morphism_map_smul d.toRankPreservingSubspaceMorphism t _).symm⟩
 theorem joinVal (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Y Y') (hs : IsRealizationBox X Y Z) (hs' : IsRealizationBox X' Y' Z') :
     d.RelatesRealizations Z Z' := by
-  have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) => map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h'.pairwise_split hz
+  have k := fun {z} (hz : Y.IsParallelToDigitBasis 0 z) ↦ map_parallel_and_pairing_eq d.toRankPreservingSubspaceMorphism h'.pairwise_split hz
   exact ⟨by rw [hs'.2.1, hs.2.1, h.1, h'.1]; exact (map_box_eq_of_pairing_le d.toRankPreservingSubspaceMorphism (k hs.1.1).2.1.le).symm,
     by rw [hs'.2.2, hs.2.2, h.2, h'.2]; exact (map_box_eq_of_pairing_le d.toRankPreservingSubspaceMorphism (k hs.1.2.1).2.2.le).symm⟩
 theorem box_complement_eq (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Z Z') (hs : IsRealizationBox X Y Z) (hs' : IsRealizationBox X' Y' Z') :
@@ -634,8 +632,8 @@ theorem box_complement_eq (h : d.RelatesRealizations X X') (h' : d.RelatesRealiz
     by rw [hs'.box_complement_eq.2, hs.box_complement_eq.2, h.1, h'.2, cone_box_comm (Z.h 0),
       map_box_of_split d h.pairwise_split (hs.2.2 ▸ kh), cone_box_comm]⟩
 theorem dual_isDominated (h : d.RelatesRealizations X X') : (d.transportData (matrixDefectLogSum p)).RelatesRealizations X.dual_isDominated X'.dual_isDominated := by
-  simpa only [EquivariantRankMorphism.RelatesRealizations, dual_realization_vector_basis, dual_realization_dual_basis,
-    EquivariantRankMorphism.restrict_action_filtration_map_eq] using And.intro h.2 h.1
+  simpa only [RelatesRealizations, dual_realization_vector_basis, dual_realization_dual_basis,
+    restrict_action_filtration_map_eq] using And.intro h.2 h.1
 end EquivariantRankMorphism.RelatesRealizations
 /-- The indicated components satisfy the parallel-set conditions of the reference directions. -/
 def PrimalDigitRealization.IsParallelCompatible (Q : PrimalDigitRealization a) (G : ProjectiveDigitRealization a) : Prop
@@ -653,9 +651,6 @@ theorem ProjectiveDigitRealization.compatible_of_primal_and_dual_parallel {X G :
 end Shukta.DigitFiltrations
 end
 end
-end
-
-section
 @[expose] public section
 noncomputable section
 namespace Shukta.DigitFiltrations
@@ -674,10 +669,10 @@ private theorem sl2_det_formula_eq_one (g : SpecialLinearGroup (Fin 2) A) :
   rw [← det_fin_two]; exact g.2
 private theorem sl2_ext_four_entries {g k : SpecialLinearGroup (Fin 2) A} (hFirstComponentCondition : g 0 0 = k 0 0)
     (hWitnessSideConditions : g 0 1 = k 0 1) (hAuxiliaryNumericBound : g 1 0 = k 1 0) (hSecondComponentCondition : g 1 1 = k 1 1) : g = k :=
-  Subtype.ext (Matrix.ext fun i j => by fin_cases i <;> fin_cases j <;> assumption)
+  Subtype.ext (ext fun i j ↦ by fin_cases i <;> fin_cases j <;> assumption)
 private theorem sl2_mul_entry_eq (g k : SpecialLinearGroup (Fin 2) A) (i j : Fin 2) :
     (g * k) i j = g i 0 * k 0 j + g i 1 * k 1 j := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two]
+  simp [mul_apply, Fin.sum_univ_two]
 @[simp] private theorem sl2_lower_unipotent_entry00 (α : A) : sl2LowerUnipotent α 0 0 = 1 := rfl
 @[simp] private theorem sl2_lower_unipotent_entry01 (α : A) : sl2LowerUnipotent α 0 1 = 0 := rfl
 @[simp] private theorem sl2_lower_unipotent_entry10 (α : A) : sl2LowerUnipotent α 1 0 = α := rfl
@@ -699,17 +694,18 @@ private theorem sl2_eq_upper_lower_upper_of_unit (g : SpecialLinearGroup (Fin 2)
   · linear_combination (1 - g 0 0) * hc
   · linear_combination (-g 0 1 + c' * (g 0 0 + g 1 1 - g 0 0 * g 1 1 - 1)) * hc - c' * hd
   · linear_combination (1 - g 1 1) * hc
+open Subgroup in
 /-- Over a local ring, the lower and upper unipotent root groups generate the special linear group in two dimensions. -/
 theorem sl2_root_groups_generate_of_local_ring [IsLocalRing A] :
-    Subgroup.closure (Set.range (sl2LowerUnipotent (A := A)) ∪ Set.range sl2UpperUnipotent) = ⊤ := by
+    closure (Set.range (sl2LowerUnipotent (A := A)) ∪ Set.range sl2UpperUnipotent) = ⊤ := by
   set S := Set.range (sl2LowerUnipotent (A := A)) ∪ Set.range sl2UpperUnipotent
-  have hL (a : A) : sl2LowerUnipotent a ∈ Subgroup.closure S := Subgroup.subset_closure (.inl ⟨a, rfl⟩)
-  have hU (b : A) : sl2UpperUnipotent b ∈ Subgroup.closure S := Subgroup.subset_closure (.inr ⟨b, rfl⟩)
-  have key (k : SpecialLinearGroup (Fin 2) A) (hk : IsUnit (k 1 0)) : k ∈ Subgroup.closure S := by
+  have hL (a : A) : sl2LowerUnipotent a ∈ closure S := subset_closure (.inl ⟨a, rfl⟩)
+  have hU (b : A) : sl2UpperUnipotent b ∈ closure S := subset_closure (.inr ⟨b, rfl⟩)
+  have key (k : SpecialLinearGroup (Fin 2) A) (hk : IsUnit (k 1 0)) : k ∈ closure S := by
     obtain ⟨c, hc⟩ := hk
     rw [sl2_eq_upper_lower_upper_of_unit k ↑c⁻¹ (by rw [← hc, Units.mul_inv])]
     exact mul_mem (mul_mem (hU _) (hL _)) (hU _)
-  refine eq_top_iff.2 fun g _ => ?_
+  refine eq_top_iff.2 fun g _ ↦ ?_
   by_cases hc : IsUnit (g 1 0)
   · exact key g hc
   rw [show g = sl2LowerUnipotent (-1) * (sl2LowerUnipotent 1 * g) by apply sl2_ext_four_entries <;> simp [sl2_mul_entry_eq]]
@@ -896,7 +892,7 @@ private theorem bruhat_map_weyl_one_mul (R : IsSL2RootDatum u v) (g : SpecialLin
   rcases eq_or_ne (g 1 0) 0 with hc | hc
   · rw [hc, mul_zero, sub_zero] at hMatrixDetNeZero
     have hd := right_ne_zero_of_mul_eq_one hMatrixDetNeZero
-    have ha : g 0 0 = (g 1 1)⁻¹ := eq_inv_of_mul_eq_one_left hMatrixDetNeZero
+    have ha := eq_inv_of_mul_eq_one_left hMatrixDetNeZero
     rw [bruhat_map_of_lower_left_ne_zero (by rw [e1, ha]; exact inv_ne_zero hd), bruhat_map_of_lower_left_eq_zero hc, ← mul_assoc,
       R.weyl_one_mul_torus_eq_weyl_inv hd, e0, e1, e1, ha, hc]
     simp [R.upper_root_zero_eq_one]
@@ -929,9 +925,9 @@ private def bruhatMultiplicativeSubgroup (R : IsSL2RootDatum u v) : Subgroup (Sp
     rw [h₁, ← mul_assoc, eq_inv_of_mul_eq_one_right h₂.symm, inv_mul_cancel, one_mul]
 private theorem bruhat_root_datum_map_mul (R : IsSL2RootDatum u v) (x g : SpecialLinearGroup (Fin 2) F) :
     bruhatRootDatumMap u v (x * g) = bruhatRootDatumMap u v x * bruhatRootDatumMap u v g := by
-  have hU (b : F) : sl2UpperUnipotent b ∈ R.bruhatMultiplicativeSubgroup := fun g => by
+  have hU (b : F) : sl2UpperUnipotent b ∈ R.bruhatMultiplicativeSubgroup := fun g ↦ by
     rw [R.bruhat_map_upper_mul, bruhat_map_upper_unipotent]
-  have hW : rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent 1 ∈ R.bruhatMultiplicativeSubgroup := fun g => by
+  have hW : rootDatumWeylElement sl2LowerUnipotent sl2UpperUnipotent 1 ∈ R.bruhatMultiplicativeSubgroup := fun g ↦ by
     rw [R.bruhat_map_weyl_one_mul, R.bruhat_map_weyl_one]
   have : ⊤ ≤ R.bruhatMultiplicativeSubgroup := by
     rw [← sl2_root_groups_generate_of_local_ring (A := F), Subgroup.closure_le]
@@ -958,29 +954,23 @@ theorem exists_sl2_hom_of_root_relations {F G : Type} [Field F] [Group G] (u v :
       (∀ a, ρ (sl2LowerUnipotent a) = u a) ∧ ∀ b, ρ (sl2UpperUnipotent b) = v b := by
   have R : IsSL2RootDatum u v := ⟨hu, statusFlagWeight, h₁, h₂, h₃⟩
   exact ⟨⟨⟨bruhatRootDatumMap u v, R.bruhat_root_map_one⟩, R.bruhat_root_datum_map_mul⟩, R.bruhat_map_lower_unipotent,
-    fun b => IsSL2RootDatum.bruhat_map_upper_unipotent b⟩
+    fun b ↦ IsSL2RootDatum.bruhat_map_upper_unipotent b⟩
 
 end Shukta.DigitFiltrations
 end
-end
-end
-
-section
-@[expose] public section
-
 open Polynomial
 noncomputable section
 namespace Shukta.DigitFiltrations.LocalBaseChange
 variable {K : Type} [Field K]
 
 theorem denom_div_eval_ne_zero {c : K} (p : K[X]) {q : K[X]} (hq : q.eval c ≠ 0) :
-    (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q).denom.eval c ≠ 0 := fun h =>
+    (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q).denom.eval c ≠ 0 := fun h ↦
   hq (eval_eq_zero_of_dvd_of_eval_eq_zero (RatFunc.denom_div_dvd p q) h)
 
 theorem denom_eval_ne_zero_or_inv (c : K) (r : RatFunc K) : r.denom.eval c ≠ 0 ∨ r⁻¹.denom.eval c ≠ 0 := by
-  refine (em (r.denom.eval c = 0)).symm.imp id fun hd => ?_
+  refine (em (r.denom.eval c = 0)).symm.imp id fun hd ↦ ?_
   obtain ⟨u, v, huv⟩ := RatFunc.isCoprime_num_denom r
-  have hn : r.num.eval c ≠ 0 := fun hn => by simpa [hn, hd] using congrArg (eval c) huv
+  have hn : r.num.eval c ≠ 0 := fun hn ↦ by simpa [hn, hd] using congrArg (eval c) huv
   rw [← r.num_div_denom, inv_div]
   exact denom_div_eval_ne_zero _ hn
 
@@ -1002,6 +992,7 @@ def finitePointValuationSubring (c : K) : ValuationSubring (RatFunc K) where
     rwa [map_neg, neg_div, a.num_div_denom] at this
   mem_or_inv_mem' := denom_eval_ne_zero_or_inv c
 
+open RatFunc in
 /-- The valuation subring of rational functions with integer degree at most zero. -/
 def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K) where
   carrier := {r | r.intDegree ≤ 0}
@@ -1011,7 +1002,7 @@ def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K)
     · simp [h₁]
     by_cases h₂ : b = 0
     · simp [h₂]
-    rw [RatFunc.intDegree_mul h₁ h₂]
+    rw [intDegree_mul h₁ h₂]
     omega
   one_mem' := by simp
   add_mem' {a b} ha hb := by
@@ -1020,17 +1011,17 @@ def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K)
     · simp [h₁]
     by_cases h₂ : b = 0
     · simpa [h₂] using ha
-    exact (RatFunc.intDegree_add_le h₂ h₁).trans (max_le ha hb)
+    exact (intDegree_add_le h₂ h₁).trans (max_le ha hb)
   zero_mem' := by simp
-  neg_mem' {a} ha := by simpa [RatFunc.intDegree_neg] using ha
+  neg_mem' {a} ha := by simpa [intDegree_neg] using ha
   mem_or_inv_mem' r := by
-    simp only [Set.mem_ofPred_eq, RatFunc.intDegree_inv]
+    simp only [Set.mem_ofPred_eq, intDegree_inv]
     omega
 
 def restrictScalarsMatrix (s : OnePoint K) : ValuationSubring (RatFunc K) := s.elim (infinityValuationSubring K) finitePointValuationSubring
 
 theorem mem_projective_valuation_ring_iff {s : OnePoint K} {r : RatFunc K} :
-    r ∈ restrictScalarsMatrix s ↔ s.elim (r.intDegree ≤ 0) fun c => r.denom.eval c ≠ 0 := by cases s <;> rfl
+    r ∈ restrictScalarsMatrix s ↔ s.elim (r.intDegree ≤ 0) fun c ↦ r.denom.eval c ≠ 0 := by cases s <;> rfl
 
 theorem mem_finite_valuation_ring_iff {c : K} {r : RatFunc K} : r ∈ restrictScalarsMatrix (c : OnePoint K) ↔ r.denom.eval c ≠ 0 :=
   Iff.rfl
@@ -1045,12 +1036,13 @@ theorem ratFunc_X_mem_finite_valuation (c : K) : (RatFunc.X : RatFunc K) ∈ res
 theorem smul_mem_projective_valuation_ring {s : OnePoint K} (a : K) {r : RatFunc K} (hr : r ∈ restrictScalarsMatrix s) : a • r ∈ restrictScalarsMatrix s := by
   rw [RatFunc.smul_eq_C_mul]; exact mul_mem (ratFunc_C_mem_projective_valuation s a) hr
 
+open RatFunc in
 def ev (c : K) : restrictScalarsMatrix (c : OnePoint K) →+* K where
-  toFun r := RatFunc.eval (RingHom.id K) c r.1
+  toFun r := eval (RingHom.id K) c r.1
   map_one' := by simp
-  map_mul' a b := RatFunc.eval_mul _ _ a.2 b.2
+  map_mul' a b := eval_mul _ _ a.2 b.2
   map_zero' := by simp
-  map_add' a b := RatFunc.eval_add _ _ a.2 b.2
+  map_add' a b := eval_add _ _ a.2 b.2
 
 theorem eval_eq_linear_combination {c : K} (r : restrictScalarsMatrix (c : OnePoint K)) : ev c r = RatFunc.eval (RingHom.id K) c r.1 :=
   rfl
@@ -1060,7 +1052,7 @@ theorem exists_eval_add_uniformizer_mul {c : K} (r : restrictScalarsMatrix (c : 
     ∃ r' ∈ restrictScalarsMatrix (c : OnePoint K), r.1 = RatFunc.C (ev c r) + (RatFunc.X - RatFunc.C c) * r' := by
   obtain ⟨f, hf⟩ := r
   let v := ev c ⟨f, hf⟩
-  have hd : f.denom.eval c ≠ 0 := hf
+  have hd := hf
   have he : (f.num - Polynomial.C v * f.denom).IsRoot c := by
     simp [v, ev, RatFunc.eval, div_mul_cancel₀ _ hd]
   obtain ⟨q, hq⟩ := dvd_iff_isRoot.mpr he
@@ -1082,9 +1074,6 @@ theorem const_eq_uniformizer_mul_imp_zero {c a : K} {r : RatFunc K} (hr : r ∈ 
 end Shukta.DigitFiltrations.LocalBaseChange
 end
 end
-end
-
-section
 @[expose] public section
 
 open scoped TensorProduct
@@ -1112,13 +1101,14 @@ def contractTensorWithCovector (P : Type) [CommRing P] [Algebra K P] (f : Module
 @[simp] theorem contract_tensor_with_covector_tmul (f : Module.Dual K M) (p : P) (x : M) : contractTensorWithCovector P f (p ⊗ₜ x) = f x • p := by
   simp [contractTensorWithCovector]
 
+open Algebra in
 /-- A tensor is zero if its contraction with every linear functional on the module factor is zero. -/
 theorem tensor_eq_zero_of_all_contractions {z : P ⊗[K] M} (h : ∀ f : Module.Dual K M, contractTensorWithCovector P f z = 0) : z = 0 := by
   let b := Module.Free.chooseBasis K M
-  refine (Algebra.TensorProduct.basis P b).forall_coord_eq_zero_iff.mp fun i => ?_
+  refine (TensorProduct.basis P b).forall_coord_eq_zero_iff.mp fun i ↦ ?_
   rw [← h (b.coord i)]
   clear h
-  induction z <;> simp_all [Algebra.TensorProduct.basis_repr_tmul, Algebra.smul_def, mul_comm]
+  induction z <;> simp_all [TensorProduct.basis_repr_tmul, smul_def, mul_comm]
 end Contract
 
 theorem contract_tensor_push (φ : P →ₐ[K] R) (f : Module.Dual K A) (z : P ⊗[K] A) :
@@ -1126,7 +1116,7 @@ theorem contract_tensor_push (φ : P →ₐ[K] R) (f : Module.Dual K A) (z : P �
   induction z <;> simp_all
 
 theorem HasSeparatingRationalPoints.ext (hP : HasSeparatingRationalPoints K P) {z z' : P ⊗[K] A} (h : ∀ φ : P →ₐ[K] K, push A φ z = push A φ z') : z = z' := by
-  refine sub_eq_zero.mp (tensor_eq_zero_of_all_contractions fun f => hP _ fun φ => ?_)
+  refine sub_eq_zero.mp (tensor_eq_zero_of_all_contractions fun f ↦ hP _ fun φ ↦ ?_)
   rw [← contract_tensor_push, map_sub, h, sub_self, map_zero]
 
 def den (K : Type) [Field K] : MvPolynomial (Fin 4) K := MvPolynomial.X 0 * MvPolynomial.X 1
@@ -1150,7 +1140,7 @@ theorem localized_polynomials_have_rational_points [Infinite K] : HasSeparatingR
   obtain ⟨⟨q, s⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers (den K)) p
   dsimp only at hp
   suffices q = 0 by simp [this]
-  refine mul_left_cancel₀ localization_den_ne_zero (MvPolynomial.funext fun x => ?_)
+  refine mul_left_cancel₀ localization_den_ne_zero (MvPolynomial.funext fun x ↦ ?_)
   by_cases hx : x 0 * x 1 = 0
   · simp [den, hx]
   have e := congrArg (pointOfShiftBounds x (isUnit_iff_ne_zero.mpr hx))
@@ -1159,14 +1149,15 @@ theorem localized_polynomials_have_rational_points [Infinite K] : HasSeparatingR
   have hq : MvPolynomial.eval x q = 0 := e.symm
   simp [hq]
 
+open Units in
 theorem exists_universal_filtered_tuple (s t : Rˣ) (a b : R) : ∃ (φ : DigitFiltrationRelations K →ₐ[K] R) (s' t' : (DigitFiltrationRelations K)ˣ) (a' b' : DigitFiltrationRelations K),
-    Units.map (φ : DigitFiltrationRelations K →* R) s' = s ∧ Units.map (φ : DigitFiltrationRelations K →* R) t' = t ∧ φ a' = a ∧ φ b' = b := by
+    map (φ : DigitFiltrationRelations K →* R) s' = s ∧ map (φ : DigitFiltrationRelations K →* R) t' = t ∧ φ a' = a ∧ φ b' = b := by
   let f := algebraMap (MvPolynomial (Fin 4) K) (DigitFiltrationRelations K)
   have hu : IsUnit (f (.X 0) * f (.X 1)) := by
     simpa [f, den] using IsLocalization.Away.algebraMap_isUnit (S := DigitFiltrationRelations K) (den K)
   refine ⟨pointOfShiftBounds ![(s : R), t, a, b] (s * t).isUnit, (isUnit_of_mul_isUnit_left hu).unit,
     (isUnit_of_mul_isUnit_right hu).unit, f (.X 2), f (.X 3), ?_, ?_, ?_, ?_⟩
-  all_goals try (ext; simp only [Units.coe_map, MonoidHom.coe_coe, IsUnit.unit_spec])
+  all_goals try (ext; simp only [coe_map, MonoidHom.coe_coe, IsUnit.unit_spec])
   all_goals exact (localization_eval_algebraMap (K := K) _ _ (.X _)).trans (MvPolynomial.aeval_X _ _)
 open scoped BigOperators
 open Matrix
@@ -1191,7 +1182,7 @@ private theorem transfer [Infinite K]
     f s t a b = 0 := by
   obtain ⟨φ, s', t', a', b', rfl, rfl, rfl, rfl⟩ := exists_universal_filtered_tuple (K := K) s t a b
   rw [← hf, ← map_zero (push A φ)]
-  exact congrArg _ (localized_polynomials_have_rational_points.ext fun ψ => by rw [hf, map_zero, hK])
+  exact congrArg _ (localized_polynomials_have_rational_points.ext fun ψ ↦ by rw [hf, map_zero, hK])
 
 /-- A family of units that turns addition into multiplication and has a finite polynomial expansion for the underlying elements. -/
 structure PolynomialUnitFamily (K A : Type) [Field K] [Ring A] [Algebra K A] where
@@ -1212,7 +1203,7 @@ theorem push_unit_family_polynomial (φ : P →ₐ[K] R) (α : P) : push A φ (p
 
 theorem polynomial_family_eval_algebraMap (a : K) : (p.evalUnitFamilyPolynomial (algebraMap K R a) : R ⊗[K] A) = 1 ⊗ₜ (p.e a).1 := by
   rw [evalUnitFamilyPolynomial, p.unit_family_val_eq_polynomial, TensorProduct.tmul_sum]
-  exact Finset.sum_congr rfl fun l _ => by
+  exact Finset.sum_congr rfl fun l _ ↦ by
     rw [← map_pow, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
 
 theorem polynomial_family_eval_base_field (a : K) : (p.evalUnitFamilyPolynomial a : K ⊗[K] A) = 1 ⊗ₜ (p.e a).1 := p.polynomial_family_eval_algebraMap (R := K) a
@@ -1226,7 +1217,7 @@ theorem polynomial_family_eval_zero : (p.evalUnitFamilyPolynomial (0 : R) : R �
 /-- Over an infinite base field, the polynomial family takes sums to products after extension to any coefficient algebra. -/
 theorem polynomial_family_eval_add_mul [Infinite K] (a b : R) : (p.evalUnitFamilyPolynomial (a + b) : R ⊗[K] A) = p.evalUnitFamilyPolynomial a * p.evalUnitFamilyPolynomial b := by
   apply sub_eq_zero.mp
-  refine transfer (K := K) (A := A) (R := R) (fun _ _ a b => p.evalUnitFamilyPolynomial (a + b) - p.evalUnitFamilyPolynomial a * p.evalUnitFamilyPolynomial b) ?_ ?_ 1 1 a b
+  refine transfer (K := K) (A := A) (R := R) (fun _ _ a b ↦ p.evalUnitFamilyPolynomial (a + b) - p.evalUnitFamilyPolynomial a * p.evalUnitFamilyPolynomial b) ?_ ?_ 1 1 a b
   · intros
     simp [push_unit_family_polynomial]
   · intro _ _ a b
@@ -1300,21 +1291,22 @@ theorem push_units_weyl_family (φ : P →ₐ[K] R) (t : Pˣ) :
 theorem weyl_family_eq_const (t : Kˣ) : r.n₀ t = const K (r.ρ (unitWeylElement sl2LowerUnipotent sl2UpperUnipotent t)) := by
   simp only [n₀, unitWeylElement, PolynomialUnitFamily.polynomial_unit_eq_const_base_field, r.lower_family_eq_rep, r.upper_family_eq_rep, map_mul]
 
+open Units in
 private theorem weyl_family_conjugates (t : Rˣ) (a : R) :
     r.n₀ t * r.u.toActionUnit a = r.v.toActionUnit (-a * (t⁻¹ : Rˣ) ^ 2) * r.n₀ t ∧
       r.n₀ t * r.v.toActionUnit a = r.u.toActionUnit (-(t ^ 2 * a)) * r.n₀ t := by
-  refine ⟨Units.ext (sub_eq_zero.mp ?lower), Units.ext (sub_eq_zero.mp ?upper)⟩
+  refine ⟨ext (sub_eq_zero.mp ?lower), ext (sub_eq_zero.mp ?upper)⟩
   case' lower =>
-    refine transfer (fun {R} _ _ _ t a _ => (r.n₀ t * r.u.toActionUnit a).1 -
+    refine transfer (fun {R} _ _ _ t a _ ↦ (r.n₀ t * r.u.toActionUnit a).1 -
       (r.v.toActionUnit (-a * (t⁻¹ : Rˣ) ^ 2) * r.n₀ t).1) ?_ ?_ 1 t a 0
   case' upper =>
-    refine transfer (fun _ t a _ => (r.n₀ t * r.v.toActionUnit a).1 -
+    refine transfer (fun _ t a _ ↦ (r.n₀ t * r.v.toActionUnit a).1 -
       (r.u.toActionUnit (-(t ^ 2 * a)) * r.n₀ t).1) ?_ ?_ 1 t a 0
   all_goals first
   | intro R _ _ φ
     intros
     simp only [map_sub, ← push_tensor_units_val, map_mul, r.push_units_weyl_family,
-      PolynomialUnitFamily.push_units_action_unit, map_neg, map_pow, Units.coe_map, Units.coe_map_inv, MonoidHom.coe_coe]
+      PolynomialUnitFamily.push_units_action_unit, map_neg, map_pow, coe_map, coe_map_inv, MonoidHom.coe_coe]
   | intros
     simp only [r.weyl_family_eq_const, PolynomialUnitFamily.polynomial_unit_eq_const_base_field,
       r.lower_family_eq_rep, r.upper_family_eq_rep, ← map_mul, sl2_unit_weyl_mul_lower, sl2_unit_weyl_mul_upper, sub_self]
@@ -1331,7 +1323,7 @@ theorem torus_family_eq_const (t : Kˣ) : r.h₀ t = const K (r.ρ (sl2DiagonalT
 theorem torus_family_mul (s t : Rˣ) : r.h₀ (s * t) = r.h₀ s * r.h₀ t := by
   apply Units.ext
   apply sub_eq_zero.mp
-  refine transfer (K := K) (A := A) (R := R) (fun s t _ _ => (r.h₀ (s * t)).1 - (r.h₀ s * r.h₀ t).1) ?_ ?_ s t 0 0
+  refine transfer (K := K) (A := A) (R := R) (fun s t _ _ ↦ (r.h₀ (s * t)).1 - (r.h₀ s * r.h₀ t).1) ?_ ?_ s t 0 0
   · intros
     simp only [map_sub, ← push_tensor_units_val, map_mul, r.push_units_torus_family]
   · intros
@@ -1342,29 +1334,30 @@ theorem torus_family_eq_weight_sum (I : Finset ℤ) (w : ℤ → ℤ) (π : ℤ 
     (h : ∀ t : Kˣ, (r.ρ (sl2DiagonalTorus t)).1 = ∑ i ∈ I, (t : K) ^ w i • π i) (t : Rˣ) :
     (r.h₀ t).1 = ∑ i ∈ I, ((t ^ w i : Rˣ) : R) ⊗ₜ π i := by
   apply sub_eq_zero.mp
-  refine transfer (K := K) (A := A) (R := R) (fun {R} _ _ _ t _ _ => (r.h₀ t).1 - ∑ i ∈ I, ((t ^ w i : Rˣ) : R) ⊗ₜ π i) ?_ ?_ 1 t 0 0
+  refine transfer (K := K) (A := A) (R := R) (fun {R} _ _ _ t _ _ ↦ (r.h₀ t).1 - ∑ i ∈ I, ((t ^ w i : Rˣ) : R) ⊗ₜ π i) ?_ ?_ 1 t 0 0
   · intros
     simp only [map_sub, map_sum, ← push_tensor_units_val, r.push_units_torus_family, tensor_push_tmul,
       ← map_zpow, Units.coe_map, MonoidHom.coe_coe]
   · intro _ t _ _
     rw [torus_family_eq_const, const_tensor_unit_val, h t, TensorProduct.tmul_sum]
     apply sub_eq_zero.mpr
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one, Units.val_zpow_eq_zpow_val]
 
+open Units in
 /-- A representation with the stated polynomial root actions extends to the larger field with the prescribed root and torus actions. -/
 theorem exists_sl2_rep_base_change (F : Type) [Field F] [Algebra K F] :
     ∃ ϱ : SpecialLinearGroup (Fin 2) F →* (F ⊗[K] A)ˣ, (∀ a, ϱ (sl2LowerUnipotent a) = r.u.toActionUnit a) ∧
       (∀ b, ϱ (sl2UpperUnipotent b) = r.v.toActionUnit b) ∧ (∀ t, ϱ (sl2DiagonalTorus t) = r.h₀ t) ∧
       ∀ g, ϱ (SpecialLinearGroup.map (algebraMap K F) g) = const F (r.ρ g) := by
-  have hw : ∀ t : Fˣ, rootDatumWeylElement r.u.toActionUnit r.v.toActionUnit (t : F) = r.n₀ t := fun t => field_weyl_eq_unit_weyl _ _ t
+  have hw : ∀ t : Fˣ, rootDatumWeylElement r.u.toActionUnit r.v.toActionUnit (t : F) = r.n₀ t := fun t ↦ field_weyl_eq_unit_weyl _ _ t
   obtain ⟨ϱ, hl, hu⟩ := exists_sl2_hom_of_root_relations (F := F) r.u.toActionUnit r.v.toActionUnit r.u.action_unit_add r.v.action_unit_add
-    (fun t ht a => by
-      rw [← Units.val_mk0 ht, hw, (r.weyl_family_conjugates _ a).1]
+    (fun t ht a ↦ by
+      rw [← val_mk0 ht, hw, (r.weyl_family_conjugates _ a).1]
       simp [div_eq_mul_inv])
-    (fun t ht b => by rw [← Units.val_mk0 ht, hw, (r.weyl_family_conjugates _ b).2])
-    (fun s hs t ht => by
-      rw [← Units.val_mk0 hs, ← Units.val_mk0 ht, ← Units.val_one, ← Units.val_mul]
+    (fun t ht b ↦ by rw [← val_mk0 ht, hw, (r.weyl_family_conjugates _ b).2])
+    (fun s hs t ht ↦ by
+      rw [← val_mk0 hs, ← val_mk0 ht, ← val_one, ← val_mul]
       simp only [hw]
       exact (r.torus_family_mul _ _).symm)
   have hd : ∀ t, ϱ (sl2DiagonalTorus t) = r.h₀ t := fun t => by

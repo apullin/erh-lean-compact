@@ -34,37 +34,28 @@ open RationalDegreeComparisons
 
 namespace ShuktaDegree
 
-theorem generated_inf_rat_matrix_kernel (hS : A.IsGeneratedSubspace S) (t : Matrix κ ι ℚ) :
-    A.IsGeneratedSubspace (S ⊓ pullbackTensorValuation t ⊥) :=
-  isGeneratedSubspace_inf hS (isGeneratedSubspace_comap t isGeneratedSubspace_bot)
-
 theorem rat_defect_le_of_unit_entry_bound [DecidableEq ι] (hS : A.IsGeneratedSubspace S) {g s : Matrix ι ι ℚ} (hs : s * g = 1)
     (hg : HasBoundedRatMatrixEntries g 1) :
     d.rationalMatrixDegreeDefect S g ≤ mulLogTwiceNat (card ι) := by
-  let q := ratMatrixDenominatorProduct g
-  have hi := int_degree_defect_le_of_scaled_inverse d hS (Int.natCast_ne_zero.mpr (Nat.mul_ne_zero (rat_matrix_denominator_product_pos s).ne' (rat_matrix_denominator_product_pos g).ne'))
+  rw [rationalMatrixDegreeDefect, rank_matrix_map_of_trivial_kernel (matrix_comap_bot_of_left_inverse hs)]
+  linarith [(matrix_log_row_support_le (g := clearRatMatrixDenominators g) fun _ ↦ ⟨univ, card_univ.le, by simp⟩).trans (mul_log_le_mul_log_twice_nat (by positivity) le_rfl), int_degree_defect_le_of_scaled_inverse d hS (Int.natCast_ne_zero.mpr (Nat.mul_ne_zero (rat_matrix_denominator_product_pos s).ne' (rat_matrix_denominator_product_pos g).ne'))
     (g := clearRatMatrixDenominators g) (s := clearRatMatrixDenominators s)
     (int_matrix_cast_rat_injective (by
       rw [int_matrix_cast_mul, cast_clear_rat_matrix_denominators,
-        cast_clear_rat_matrix_denominators, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hs,
+        cast_clear_rat_matrix_denominators, smul_mul, Matrix.mul_smul, smul_smul, hs,
         cast_int_smul_matrix_to_rat, int_matrix_cast_one]
       push_cast
       rfl)) fun k i ↦ by
-        have e : ((clearRatMatrixDenominators g k i : ℤ) : ℝ) = q * g k i :=
-          mod_cast congrFun (congrFun (cast_clear_rat_matrix_denominators g) k) i
-        have := mul_le_of_le_one_right (Nat.cast_nonneg q) (hg k i)
-        rw [← Nat.abs_cast q, ← abs_mul, ← e, ← Int.cast_abs, Int.abs_eq_natAbs] at this
-        exact_mod_cast this
-  rw [rationalMatrixDegreeDefect, rank_matrix_map_of_trivial_kernel (matrix_comap_bot_of_left_inverse hs)]
-  exact (sub_le_iff_le_add'.2 hi).trans ((matrix_log_row_support_le (g := clearRatMatrixDenominators g) fun _ ↦ ⟨univ, card_univ.le, by simp⟩).trans (mul_log_le_mul_log_twice_nat (by positivity) le_rfl))
+        have := mul_le_of_le_one_right (Nat.cast_nonneg (ratMatrixDenominatorProduct g)) (hg k i)
+        rw [← Nat.abs_cast (ratMatrixDenominatorProduct g), ← abs_mul, ← show ((clearRatMatrixDenominators g k i : ℤ) : ℝ) = ratMatrixDenominatorProduct g * g k i from
+          mod_cast congrFun (congrFun (cast_clear_rat_matrix_denominators g) k) i, ← Int.cast_abs, Int.abs_eq_natAbs] at this
+        exact_mod_cast this]
 
 theorem rat_defect_left_projection_le [DecidableEq ι] {X : A.M.Sub (ι ⊕ ι')} (hX : A.IsGeneratedSubspace X) :
     d.rationalMatrixDegreeDefect X (Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι ι' ℚ)) ≤ mulLogTwiceNat (Fintype.card ι +
       Fintype.card ι') := by
-  have e : castIntMatrix ℚ (leftBlockProjectionMatrix ι ι') = fromCols 1 0 := by
-    ext i (j | j) <;> simp [leftBlockProjectionMatrix, one_apply, eq_comm]
-  rw [← e, d.rat_degree_defect_int_cast hX, ← card_sum]
-  exact (int_degree_defect_left_projection_le d hX).trans (mul_log_two_le_mul_log_twice_nat _)
+  simpa [← show castIntMatrix ℚ (leftBlockProjectionMatrix ι ι') = fromCols 1 0 by
+    ext i (j | j) <;> simp [leftBlockProjectionMatrix, one_apply, eq_comm], d.rat_degree_defect_int_cast hX] using (int_degree_defect_left_projection_le d hX).trans (mul_log_two_le_mul_log_twice_nat _)
 
 /-- A factor matrix with entries bounded by one gives an upper bound for the defect on a subspace with the same image. -/
 private theorem unit_factor_le (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSubspace S') {t : Matrix κ ι ℚ} {t' : Matrix κ ι' ℚ}
@@ -77,29 +68,28 @@ private theorem unit_factor_le (hS : A.IsGeneratedSubspace S) (hS' : A.IsGenerat
   have hX := isGeneratedSubspace_direct_sum hS' hS
   let a := fromBlocks (-1 : Matrix ι' ι' ℚ) 0 g (1 : Matrix ι ι ℚ)
   have hi : a * a = 1 := by simp [a, fromBlocks_multiply]
-  have hm : X.map a = X := by
-    rw [subspace_map_eq_pullback_inverse hi hi]
-    ext z
-    simp [X, a, mem_subspace_direct_sum, generated_action_fromBlocks_apply, generated_subspace_action_neg_apply, -Pi.neg_apply]
-    exact fun hz ↦ S.1.add_mem_iff_right (h1 ⟨_, hz, rfl⟩)
   have ha : HasBoundedRatMatrixEntries a 1 := by
     rintro (i|i) (j|j) <;> simp [a, one_apply] <;> first | apply hg | split <;> simp
   have hcomp := d.rat_degree_defect_comp_with_kernel hX (fromCols 0 t) a
   have hb := rat_defect_le_of_unit_entry_bound d hX hi ha
   have hz := d.rat_degree_defect_block_diagonal hS' hS (0 : Matrix Empty ι' ℚ) t
   rw [d.rat_degree_defect_zero_of_image_bot hS' (subspace_map_zero S'),
-    ← d.rat_degree_defect_reindex (Equiv.refl _) (Equiv.emptySum Empty κ) hX,
-    show reindexShuktaSubspace (.refl _) X = X by ext; rw [mem_reindexShuktaSubspace_iff]; rfl] at hz
-  rw [hm] at hcomp
+    ← d.rat_degree_defect_reindex (.refl _) (.emptySum Empty κ) hX,
+    SubspaceAlgebra.reindexShuktaSubspace_refl] at hz
+  rw [show X.map a = X by
+    rw [subspace_map_eq_pullback_inverse hi hi]
+    ext z
+    simp [X, a, mem_subspace_direct_sum, generated_action_fromBlocks_apply, generated_subspace_action_neg_apply, -Pi.neg_apply]
+    exact fun hz ↦ S.1.add_mem_iff_right (h1 ⟨_, hz, rfl⟩)] at hcomp
   simp [a, fromCols_mul_fromBlocks] at hcomp
   let K := X ⊓ pullbackTensorValuation (fromCols (t * g) t) ⊥
-  have hK : A.IsGeneratedSubspace K := generated_inf_rat_matrix_kernel hX _
+  have hK : A.IsGeneratedSubspace K := isGeneratedSubspace_inf hX (isGeneratedSubspace_comap _ isGeneratedSubspace_bot)
   have he := d.rat_degree_defect_comp_with_kernel hK a a
   simp [hi, d.rat_degree_defect_one hK, d.rat_degree_defect_zero_of_image_bot isGeneratedSubspace_bot (subspace_map_bot _)] at he
   have hb' := rat_defect_le_of_unit_entry_bound d (isGeneratedSubspace_map a hK) hi ha
   rw [card_sum, Nat.add_comm] at hb hb'
   have hp : d.rationalMatrixDegreeDefect K (fromCols (0 : Matrix ι ι' ℚ) 1) ≤ mulLogTwiceNat (card ι + card ι') := by
-    rw [← d.rat_degree_defect_reindex (Equiv.sumComm ι' ι) (Equiv.refl ι) hK]
+    rw [← d.rat_degree_defect_reindex (.sumComm ι' ι) (.refl ι) hK]
     convert d.rat_defect_left_projection_le (isGeneratedSubspace_map _ hK) using 2
     ext i (j | j) <;> rfl
   linarith! [d.rat_degree_defect_from_cols_image_le hS' hS (t * g) t h3.ge]
@@ -123,7 +113,7 @@ theorem coordinateMonomial (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSu
       simp [abs_of_pos hxR, inv_mul_le_iff₀ hxR]
       exact_mod_cast hm |g i j| (by simp))
     (by rwa [matrix_map_unit_smul (inv_ne_zero hx0.ne').isUnit])
-    (by rwa [Matrix.smul_mul, Matrix.mul_smul, smul_inv_smul₀ hx0.ne'])
+    (by rwa [smul_mul, Matrix.mul_smul, smul_inv_smul₀ hx0.ne'])
     (by rwa [matrix_map_unit_smul hx0.ne'.isUnit])
   rw [d.rat_degree_defect_smul hS t hx0.ne', abs_of_pos hxR] at key
   exact key.trans (by gcongr; exact subspace_rank_nonneg _)
@@ -153,19 +143,18 @@ theorem rat_defect_scale_cols_kernel_identity [DecidableEq ι] (hS : A.IsGenerat
   have he : fromCols t t' * diagonalEmbedding ι ι' x = fromCols t (x • t') := by simp [fromCols_mul_fromBlocks]
   have h1 := d.rat_degree_defect_comp_with_kernel hX (fromCols t t') (diagonalEmbedding ι ι' x)
   rw [he, hm, rat_defect_scale_right_block_eq d hS hS' hx] at h1
-  have hker : shuktaSubspaceDirectSum S S' ⊓ pullbackTensorValuation (fromCols t (x • t')) ⊥ ⊓
-      pullbackTensorValuation (fromCols (1 : Matrix ι ι ℚ) 0) ⊥ =
-        shuktaSubspaceDirectSum (⊥ : A.M.Sub ι) (S' ⊓ pullbackTensorValuation t' ⊥) := by
-    ext z
-    simp [mem_subspace_direct_sum, generated_action_fromCols_apply, generated_subspace_action_smul_apply]
-    aesop
-  have h2 := d.rat_degree_defect_comp_with_kernel (generated_inf_rat_matrix_kernel hX (fromCols t (x • t')))
+  have h2 := d.rat_degree_defect_comp_with_kernel (isGeneratedSubspace_inf hX (isGeneratedSubspace_comap (fromCols t (x • t')) isGeneratedSubspace_bot))
     (fromCols (1 : Matrix ι ι ℚ) 0) (diagonalEmbedding ι ι' x)
   simp [fromCols_mul_fromBlocks] at h2
-  rw [hker, ← he,
+  rw [show shuktaSubspaceDirectSum S S' ⊓ pullbackTensorValuation (fromCols t (x • t')) ⊥ ⊓
+      pullbackTensorValuation (fromCols (1 : Matrix ι ι ℚ) 0) ⊥ =
+        shuktaSubspaceDirectSum (⊥ : A.M.Sub ι) (S' ⊓ pullbackTensorValuation t' ⊥) by
+    ext z
+    simp [mem_subspace_direct_sum, generated_action_fromCols_apply, generated_subspace_action_smul_apply]
+    aesop, ← he,
     ← subspace_pullback_pullback_eq_mul, subspace_inf_pullback_map, hm,
     subspace_pullback_pullback_eq_mul, he,
-    rat_defect_scale_right_block_eq d isGeneratedSubspace_bot (generated_inf_rat_matrix_kernel hS' t') hx] at h2
+    rat_defect_scale_right_block_eq d isGeneratedSubspace_bot (isGeneratedSubspace_inf hS' (isGeneratedSubspace_comap t' isGeneratedSubspace_bot)) hx] at h2
   linear_combination h1 + h2 + log |(x : ℝ)| * rank_eq_matrix_image_add_kernel t' S'
 
 variable {S₀ : A.M.Sub ι} {t : Matrix Unit ι ℚ} {U : A.M.Sub Unit}
@@ -183,10 +172,9 @@ theorem row_restricted_defect_approx_from_cols (h₀ : A.IsGeneratedSubspace S�
   set K := shuktaSubspaceDirectSum S₀ U ⊓ pullbackTensorValuation (fromCols t (q • 1)) ⊥
   have hRes := isGeneratedSubspace_inf h₀ (isGeneratedSubspace_comap t hU)
   have ker x (hx : x ∈ K.1) := mem_subspace_bot_iff.1 hx.2
-  simp [generated_action_fromCols_apply, generated_subspace_action_smul_apply, generated_subspace_action_one_apply,
-    add_eq_zero_iff_eq_neg] at ker
-  have hK : A.IsGeneratedSubspace K := generated_inf_rat_matrix_kernel (isGeneratedSubspace_direct_sum h₀ hU) _
-  have he : (K.map (fromCols (0 : Matrix Unit ι ℚ) 1)) = (S₀ ⊓ U.pullbackTensorValuation t).map ((-q⁻¹) • t) := by
+  simp [generated_action_fromCols_apply, generated_subspace_action_smul_apply, add_eq_zero_iff_eq_neg] at ker
+  have hK : A.IsGeneratedSubspace K := isGeneratedSubspace_inf (isGeneratedSubspace_direct_sum h₀ hU) (isGeneratedSubspace_comap _ isGeneratedSubspace_bot)
+  have he : K.map (fromCols (0 : Matrix Unit ι ℚ) 1) = (S₀ ⊓ U.pullbackTensorValuation t).map (-q⁻¹ • t) := by
     rw [matrix_map_unit_smul hc.isUnit, subspace_inf_pullback_map]
     simp [K, right_projection_from_cols_kernel, ht]
   have m1 := unit_factor_le d hRes hK (g := fromCols 1 0)
@@ -199,7 +187,7 @@ theorem row_restricted_defect_approx_from_cols (h₀ : A.IsGeneratedSubspace S�
       rw [generated_subspace_action_sub_apply]
       simp [generated_action_fromCols_apply, generated_subspace_action_smul_apply, ker x hx, smul_smul, hq.ne', -neg_smul, neg_one_smul]))
     he
-  have m2 := unit_factor_le d hK hRes (g := fromRows 1 ((-q⁻¹) • t))
+  have m2 := unit_factor_le d hK hRes (g := fromRows 1 (-q⁻¹ • t))
     (by
       rintro (j|j) i
       · simp [one_apply]; split <;> simp
@@ -245,7 +233,7 @@ open PolynomialFiltrations (mem_coordinate_product_iff)
 
 theorem rat_defect_reindex_eq_submatrix (e : ι ≃ ι') (hS : A.IsGeneratedSubspace S) (t : Matrix κ ι' ℚ) :
     d.rationalMatrixDegreeDefect (reindexShuktaSubspace e S) t = d.rationalMatrixDegreeDefect S (t.submatrix id e) := by
-  simpa using d.rat_degree_defect_reindex e (Equiv.refl κ) hS (t.submatrix id e)
+  simpa using d.rat_degree_defect_reindex e (.refl κ) hS (t.submatrix id e)
 
 /-- Identifies a finite ordinal with an extra unit summand with its successor by placing the extra point last. -/
 def finSumUnitSuccEquiv (n : ℕ) : Fin n ⊕ Unit ≃ Fin (n + 1) where
@@ -267,85 +255,74 @@ theorem geometric_row_defect_le_sum_rank (hU : ∀ i, A.IsGeneratedSubspace (U i
     (hx : 1 ≤ |x|) (n : ℕ) : d.rationalMatrixDegreeDefect (unitStepPrefixSum U n) (row r n) ≤ subspaceRank (U 0) * log |(r 0 : ℝ)| +
       (∑ i ∈ range n, subspaceRank (U (i + 1))) * log |(x : ℝ)| +
       n * (4 * mulLogTwiceNat (2 * n + 1)) := by
-  induction n with
-  | zero =>
-    have e : unitStepPrefixSum U 0 = reindexShuktaSubspace (Equiv.ofUnique Unit (Fin 1)) (U 0) := by
+  induction' n with n ih
+  · simp [show unitStepPrefixSum U 0 = reindexShuktaSubspace (.ofUnique Unit (Fin 1)) (U 0) by
       ext
       rw [mem_coordinate_product_iff, mem_reindexShuktaSubspace_iff]
-      simp
-    have he : (row r 0).submatrix id (Equiv.ofUnique Unit (Fin 1)) = r 0 • 1 := by ext; simp [row]
-    simp [e, rat_defect_reindex_eq_submatrix d _ (hU 0), he, d.rat_degree_defect_smul (hU 0) _ hr0, d.rat_degree_defect_one (hU 0)]
-  | succ n ih =>
-    have hS := is_generated_coordinate_product fun j : Fin (n + 1) ↦ hU j
-    have hs : unitStepPrefixSum U (n + 1) = reindexShuktaSubspace (finSumUnitSuccEquiv (n + 1)) (shuktaSubspaceDirectSum (unitStepPrefixSum U n) (U (n + 1))) := by
-      ext
-      rw [mem_coordinate_product_iff, Fin.forall_fin_succ', mem_reindexShuktaSubspace_iff]
-      simp [mem_subspace_direct_sum, mem_coordinate_product_iff, finSumUnitSuccEquiv]
-    let g := Matrix.of fun i (_ : Unit) ↦ if i = Fin.last n then (1 : ℚ) else 0
-    let t := row r n
-    have he : (row r (n + 1)).submatrix id (finSumUnitSuccEquiv (n + 1)) =
-        fromCols t (x • (t * g)) := by
-      ext _ (i | _) <;> simp [t, row, finSumUnitSuccEquiv, g, Matrix.mul_apply, hr]
-    have hmap : (U (n + 1)).map g ≤ unitStepPrefixSum U n := by
-      rintro _ ⟨v, hv, rfl⟩
-      refine (mem_coordinate_product_iff _ _).2 fun j ↦ ?_
-      apply anti j.isLt.le
-      simp [generated_subspace_action_apply]
-      exact (U (n + 1)).1.smul_mem (g j ()) hv
-    have hSum := isGeneratedSubspace_direct_sum hS (hU (n + 1))
-    rw [hs, rat_defect_reindex_eq_submatrix d _ hSum, he]
-    have hx0 := abs_pos.mp (zero_lt_one.trans_le hx)
-    have hb := rat_defect_le_of_unit_entry_bound d (generated_inf_rat_matrix_kernel hSum (fromCols t (t * g)))
-      (s := diagonalEmbedding _ _ x) (g := diagonalEmbedding _ _ x⁻¹) (by simp [fromBlocks_multiply, hx0]) (by
-        rintro (i|i) (j|j) <;> simp [one_apply] <;> try split <;> simp
-        exact inv_le_one_of_one_le₀ (mod_cast hx))
-    have h1 := d.rat_degree_defect_comp_with_kernel hSum (fromCols t (x • (t * g))) (diagonalEmbedding _ _ x⁻¹)
-    rw [rat_defect_scale_right_block_eq d hS (hU _) (inv_ne_zero hx0)] at h1
-    simp [-log_abs, fromCols_mul_fromBlocks, matrix_map_direct_sum_fromBlocks, matrix_map_unit_smul (inv_ne_zero hx0).isUnit, hx0] at h1
-    have h2 := unit_factor_le d hS hSum (t := t) (t' := fromCols t (t * g))
-      (g := fromCols 1 g)
-      (by rintro k (i|i) <;> simp [one_apply, g] <;> split <;> simp)
-      (by simpa [matrix_map_direct_sum_fromCols] using hmap)
-      (by simp)
-      (by simpa [matrix_map_direct_sum_fromCols, ← subspace_map_map_eq_mul] using subspace_map_mono t hmap)
-    simp [← add_assoc, ← two_mul] at h2 hb
-    have h := monotone_log_size_bound (show max (n + 1 + 1) (2 * n + 1) ≤ 2 * (n + 1) + 1 by omega)
-    rw [monotone_log_size_bound.map_max, max_le_iff] at h
-    rw [sum_range_succ]
-    push_cast
-    nlinarith
+      simp, rat_defect_reindex_eq_submatrix d _ (hU 0), show (row r 0).submatrix id (Equiv.ofUnique Unit (Fin 1)) = r 0 • 1 by ext; simp [row], d.rat_degree_defect_smul (hU 0) _ hr0, d.rat_degree_defect_one (hU 0)]
+  have hS := is_generated_coordinate_product fun j : Fin (n + 1) ↦ hU j
+  let g := of fun i (_ : Unit) ↦ if i = Fin.last n then (1 : ℚ) else 0
+  let t := row r n
+  have hmap : (U (n + 1)).map g ≤ unitStepPrefixSum U n := by
+    rintro _ ⟨v, hv, rfl⟩
+    refine (mem_coordinate_product_iff _ _).2 fun j ↦ ?_
+    apply anti j.isLt.le
+    simp [generated_subspace_action_apply]
+    exact (U _).1.smul_mem _ hv
+  have hSum := isGeneratedSubspace_direct_sum hS (hU (n + 1))
+  rw [show unitStepPrefixSum U (n + 1) = reindexShuktaSubspace (finSumUnitSuccEquiv (n + 1)) (shuktaSubspaceDirectSum (unitStepPrefixSum U n) (U (n + 1))) by
+    ext
+    rw [mem_coordinate_product_iff, Fin.forall_fin_succ', mem_reindexShuktaSubspace_iff]
+    simp [mem_subspace_direct_sum, mem_coordinate_product_iff, finSumUnitSuccEquiv], rat_defect_reindex_eq_submatrix d _ hSum, show (row r (n + 1)).submatrix id (finSumUnitSuccEquiv (n + 1)) = fromCols t (x • (t * g)) by
+    ext _ (i | _) <;> simp [t, row, finSumUnitSuccEquiv, g, mul_apply, hr]]
+  have hx0 := abs_pos.mp (zero_lt_one.trans_le hx)
+  have hb := rat_defect_le_of_unit_entry_bound d (isGeneratedSubspace_inf hSum (isGeneratedSubspace_comap (fromCols t (t * g)) isGeneratedSubspace_bot))
+    (s := diagonalEmbedding _ _ x) (g := diagonalEmbedding _ _ x⁻¹) (by simp [fromBlocks_multiply, hx0]) (by
+      rintro (i|i) (j|j) <;> simp [one_apply] <;> try split <;> simp
+      exact inv_le_one_of_one_le₀ (mod_cast hx))
+  have h1 := d.rat_degree_defect_comp_with_kernel hSum (fromCols t (x • (t * g))) (diagonalEmbedding _ _ x⁻¹)
+  rw [rat_defect_scale_right_block_eq d hS (hU _) (inv_ne_zero hx0)] at h1
+  simp [-log_abs, fromCols_mul_fromBlocks, matrix_map_direct_sum_fromBlocks, matrix_map_unit_smul (inv_ne_zero hx0).isUnit, hx0] at h1
+  have h2 := unit_factor_le d hS hSum (t := t) (t' := fromCols t (t * g))
+    (g := fromCols 1 g)
+    (by rintro k (i|i) <;> simp [one_apply, g] <;> split <;> simp)
+    (by simpa [matrix_map_direct_sum_fromCols] using hmap)
+    (by simp)
+    (by simpa [matrix_map_direct_sum_fromCols, ← subspace_map_map_eq_mul] using subspace_map_mono t hmap)
+  simp [← add_assoc, ← two_mul] at h2 hb
+  have h := monotone_log_size_bound (show max (n + 1 + 1) (2 * n + 1) ≤ 2 * (n + 1) + 1 by omega)
+  rw [monotone_log_size_bound.map_max, max_le_iff] at h
+  push_cast [sum_range_succ]
+  nlinarith
 
 private theorem log_bound {y : ℝ} (hy : 2 ≤ y) {n : ℕ} (hn : (n : ℝ) ≤ 4 * y) :
     log (2 * n) ≤ 4 * log y := by
-  rcases Nat.eq_zero_or_pos n with rfl | h
+  rcases n.eq_zero_or_pos with rfl | h
   · simp; exact log_nonneg (by linarith)
-  rw [← show (4 : ℕ) * log y = 4 * log y by norm_num, ← log_pow]
-  apply log_le_log (by positivity)
-  nlinarith [pow_le_pow_left₀ (by norm_num) hy 3]
+  simpa [log_pow] using log_le_log (by positivity) (show (2 * n : ℝ) ≤ y ^ 4 by nlinarith [pow_le_pow_left₀ zero_le_two hy 3])
 
 /-- Bounds the power row defect by the filtration mean times the logarithmic base size plus a quadratic logarithmic error. -/
 theorem power_row_defect_le_filtration_mean {z : A.M.F} {R : ℕ} (hfin : A.IsFinitelyGeneratedFiltration z) (hz : PolynomialFiltrations.IsBoundedIntegralFiltration z R) (hx : 1 ≤ |x|) :
     d.rationalMatrixDegreeDefect (integerStepDirectSum z R) (rationalPowerRowMatrix x R) ≤
       z.slopeMoment * Real.log |(x : ℝ)| + 160 * R ^ 2 * Real.log (2 * R) := by
   have hx0 := abs_pos.mp (zero_lt_one.trans_le hx)
-  refine (geometric_row_defect_le_sum_rank d (U := fun i ↦ z.step (((i : ℕ) : ℝ) - R))
+  refine (geometric_row_defect_le_sum_rank d (U := fun i ↦ z.step ((i : ℝ) - R))
     (r := fun i ↦ x ^ ((i : ℤ) - R)) (fun i ↦ hfin.2 _)
     (fun i j hij ↦ z.anti (by gcongr)) (zpow_ne_zero _ hx0)
     (fun i ↦ by rw [Nat.cast_succ, add_sub_right_comm, zpow_add_one₀ hx0, mul_comm])
     hx (2 * R)).trans ?_
-  have hs : ∑ i ∈ range (2 * R), subspaceRank (z.step (((i + 1 : ℕ) : ℝ) - R)) = R + z.slopeMoment := by
+  rw [show ∑ i ∈ range (2 * R), subspaceRank (z.step (((i + 1 : ℕ) : ℝ) - R)) = R + z.slopeMoment by
     have h := hz.degree_realization_endpoint_identity
     rw [A.mass, mul_one] at h
     rw [← sum_range_reflect, add_comm (R : ℝ), h]
     refine sum_congr rfl fun j hj ↦ ?_
-    rw [mem_range] at hj
+    simp at hj
     congr 2
     rw [show 2 * R - 1 - j + 1 = 2 * R - j by omega, Nat.cast_sub hj.le]
     push_cast
-    ring
-  rw [hs, Nat.cast_zero, zero_sub, hz.2.1, rank_top_eq_card_mul_system_rank, A.mass, Rat.cast_zpow]
-  simp
-  rcases Nat.eq_zero_or_pos R with rfl | hR
+    ring]
+  simp [hz.2.1, rank_top_eq_card_mul_system_rank, A.mass]
+  rcases R.eq_zero_or_pos with rfl | hR
   · simp
   have hR1 : (1 : ℝ) ≤ R := mod_cast hR
   unfold mulLogTwiceNat
@@ -362,12 +339,12 @@ theorem _root_.Shukta.ArithmeticShukta.integer_step_direct_sum_generated {z : A.
 theorem _root_.Shukta.ArithmeticShukta.power_row_image_integer_steps_eq_top {z : A.M.F} {R : ℕ} (hz : PolynomialFiltrations.IsBoundedIntegralFiltration z R) {x : ℚ} (hx : x ≠ 0)
     :
     ((integerStepDirectSum z R).map (rationalPowerRowMatrix x R) : A.M.Sub Unit) = ⊤ := by
-  refine eq_top_iff.2 fun w _ ↦ mem_subspace_map.2 ⟨fun i ↦ if i = 0 then (x ^ (R : ℤ)) • w () else 0,
-    (mem_coordinate_product_iff _ _).2 fun j ↦ ?_, funext fun u ↦ ?_⟩
-  · by_cases hj : j = 0
-    · subst j; simp [hz.2.1]
-    · simp [hj]; exact Submodule.zero_mem _
-  · simp [generated_subspace_action_apply, rationalPowerRowMatrix, smul_smul, inv_mul_cancel₀ (pow_ne_zero R hx)]
+  refine eq_top_iff.2 fun w _ ↦ mem_subspace_map.2 ⟨fun i ↦ if i = 0 then x ^ (R : ℤ) • w () else 0,
+    (mem_coordinate_product_iff _ _).2 fun j ↦ ?_, ?_⟩
+  · by_cases hj : j = 0 <;> simp [hj, hz.2.1]
+    exact zero_mem _
+  · funext u
+    simp [generated_subspace_action_apply, rationalPowerRowMatrix, smul_smul, inv_mul_cancel₀ (pow_ne_zero R hx)]
 
 end RationalDegreeComparisons
 
@@ -390,7 +367,7 @@ abbrev chosenEndomorphismGraph : M.Sub (ι ⊕ κ) := (⊤ : M.Sub ι).degree_di
 
 omit [DecidableEq ι] in
 theorem mem_linear_graph_iff {x : ι ⊕ κ → M.W} : x ∈ (chosenEndomorphismGraph t Λ).1 ↔
-    (fun k => x (.inr k)) ∈ Λ.1 ∧ generated_subspace_action M.W t (fun i => x (.inl i)) = fun k => x (.inr k) := by
+    (fun k ↦ x (.inr k)) ∈ Λ.1 ∧ generated_subspace_action M.W t (fun i ↦ x (.inl i)) = fun k ↦ x (.inr k) := by
   simp [graphComparison, mem_subspace_direct_sum, generated_action_fromCols_apply, generated_subspace_action_neg_apply, add_neg_eq_zero]
 
 theorem endomorphism_graph_map_inl_top : (chosenEndomorphismGraph t Λ).map (fromCols (1 : Matrix ι ι K) (0 : Matrix ι κ K)) = Λ.pullbackTensorValuation t := by
@@ -404,11 +381,10 @@ theorem graph_inf_left_projection_kernel_bot : chosenEndomorphismGraph t Λ ⊓ 
   have h0 : (fun i ↦ x (.inl i)) = 0 := by simpa [generated_action_fromCols_apply] using hp
   have hx := h0 ▸ (mem_linear_graph_iff t Λ).1 hg
   ext (i | k)
-  exacts [congrFun h0 i, by simpa using (congrFun hx.2 k).symm]
+  exacts [congrFun h0 i, by simpa using congrFun hx.2.symm k]
 
 theorem endomorphism_graph_rank_eq_unit_rank : RankedSubspaceSystem.subspaceRank (chosenEndomorphismGraph t Λ) = RankedSubspaceSystem.subspaceRank (M := M) (Λ.pullbackTensorValuation t) := by
-  rw [rank_eq_matrix_image_add_kernel (fromCols (1 : Matrix ι ι K) (0 : Matrix ι κ K)), endomorphism_graph_map_inl_top, graph_inf_left_projection_kernel_bot, subspace_rank_bot,
-    add_zero]
+  rw [rank_eq_matrix_image_add_kernel (fromCols (1 : Matrix ι ι K) 0), endomorphism_graph_map_inl_top, graph_inf_left_projection_kernel_bot, subspace_rank_bot, add_zero]
 
 end Graph
 
@@ -431,17 +407,15 @@ theorem adjusted_preimage_degree_lower_bound (hΛ : A.IsGeneratedSubspace Λ) {N
   have hS := isGeneratedSubspace_direct_sum (isGeneratedSubspace_top (ι := ι)) hΛ
   have h := d.adjusted_degree_split_with_local_defect ν (graphComparison t) hS s hs
   have hG := isGeneratedSubspace_int_kernel_part (graphComparison t) hS
-  set p := fromCols (1 : Matrix ι ι ℤ) (0 : Matrix _ κ ℤ)
-  have hp : castIntMatrix ℚ p = fromCols 1 0 := by simp [p, HasRoutingSizeBound.int_matrix_cast_fromCols]
-  have hk := d.adjusted_degree_split_with_local_defect ν p hG ∅ (disjoint_empty_left _)
+  have hk := d.adjusted_degree_split_with_local_defect ν (fromCols (1 : Matrix ι ι ℤ) 0) hG ∅ (disjoint_empty_left _)
   have hpBound := d.rat_defect_left_projection_le hG
   rw [← d.rat_degree_defect_int_cast hG] at hk
   rw [int_graph_kernel_eq_restricted_graph] at hk hpBound h
-  simp [integerMatrixKernelPart, integerMatrixSubspaceImage, hp, graph_inf_left_projection_kernel_bot, endomorphism_graph_map_inl_top, d.adjusted_subspace_degree_bot] at hk
+  simp [integerMatrixKernelPart, integerMatrixSubspaceImage, HasRoutingSizeBound.int_matrix_cast_fromCols, graph_inf_left_projection_kernel_bot, endomorphism_graph_map_inl_top, d.adjusted_subspace_degree_bot] at hk
   have hn : HasBoundedRatMatrixEntries (castIntMatrix ℚ (graphComparison t)) N := by
     rintro k (i|j)
     · exact ht k i
-    · by_cases e : k = j <;> simp [graphComparison, e, hN, zero_le_one.trans hN]
+    by_cases k = j <;> simp_all [graphComparison, zero_le_one.trans hN]
   have hb := d.rat_degree_defect_le_of_entry_bound hS (by linarith) hn
   rw [d.rat_degree_defect_int_cast hS, card_sum, add_assoc, ← two_mul] at hb
   have hl := subspace_rank_mono (le_top : (shuktaSubspaceDirectSum ⊤ Λ).map (castIntMatrix ℚ (graphComparison t)) ≤ ⊤)
@@ -476,11 +450,13 @@ theorem cast_trunc_mul_adjugate {g : Matrix (Fin 2) (Fin 2) ℤ} (hg : g.det = 1
     castIntMatrix K (trunc ℤ q e * homogeneousSubstitutionMatrix g.adjugate e) = jetExtractionMatrix (castIntMatrix K g) q e := by
   rw [SaturatedSubspaceRealization.cast_int_matrix_mul]
   congr 1
-  · ext; simp [trunc]
+  · ext
+    simp [trunc]
   symm
   apply inv_eq_right_inv
   erw [← homogeneous_substitution_matrix_map (Int.castRingHom K), ← Matrix.map_mul, ← homogeneous_substitution_matrix_mul,
-    adjugate_mul, hg, homogeneous_substitution_matrix_one, Matrix.map_one _ (map_zero _) (map_one _)]
+    adjugate_mul, hg, homogeneous_substitution_matrix_one]
+  simp
 
 variable (D : DivisorFiltrationData M k) {integralNodeMatrices : Fin k → Matrix (Fin 2) (Fin 2) ℤ}
 
@@ -489,34 +465,32 @@ variable (hg : ∀ v, D.g v = castIntMatrix K (integralNodeMatrices v)) (one : �
 include hg one
 
 theorem cast_integral_node_coefficient_matrix (e : ℕ) :
-    castIntMatrix K (co integralNodeMatrices D.R e) = Matrix.of fun i j => jetExtractionMatrix (D.g i.1) (2 * D.R i.1) e i.2 j := by
+    castIntMatrix K (co integralNodeMatrices D.R e) = of fun i j ↦ jetExtractionMatrix (D.g i.1) (2 * D.R i.1) e i.2 j := by
   ext ⟨v, j⟩ i
   rw [of_apply, hg v, ← cast_trunc_mul_adjugate (one v)]
   rfl
 
 theorem node_subspace_eq_coefficient_preimage (e : ℕ) :
     D.divisorConstrainedLevel e = (lam D.z D.R).pullbackTensorValuation (castIntMatrix K (co integralNodeMatrices D.R e)) := by
-  rw [DivisorFiltrationData.divisor_level_eq_iInf_jet_comap]
   ext x
-  simp [mem_subspace_iInf_of_finite, lam, Sigma.forall, integralStepWindow, mem_coordinate_product_iff,
+  simp [DivisorFiltrationData.divisor_level_eq_iInf_jet_comap, mem_subspace_iInf_of_finite, lam, Sigma.forall, integralStepWindow, mem_coordinate_product_iff,
     generated_subspace_action_apply, cast_integral_node_coefficient_matrix D hg one]
 
 end Field
 
 theorem abs_coeff_mul_linear_pow_le {p : ℤ[X]} {B H a b : ℤ} (hp : ∀ i, |p.coeff i| ≤ B) (ha : |a| ≤ H) (hb : |b| ≤ H)
     (n i : ℕ) : |(p * (C a * X + C b) ^ n).coeff i| ≤ B * (2 * H) ^ n := by
-  induction n generalizing i with
-  | zero => simpa using hp i
-  | succ n ih =>
-    rw [pow_succ, ← mul_assoc, pow_succ]
-    set q := p * (C a * X + C b) ^ n
-    have hm (j) {c : ℤ} (hc : |c| ≤ H) := mul_le_mul (ih j) hc (abs_nonneg _) ((abs_nonneg _).trans (ih j))
-    cases i <;> simp [mul_add, ← mul_assoc]
-    · nlinarith [hm 0 hb, abs_nonneg (q.coeff 0), abs_nonneg b]
-    · rename_i i
-      apply (abs_add_le ..).trans
-      rw [abs_mul, abs_mul]
-      linarith [hm i ha, hm (i + 1) hb]
+  induction' n with n ih generalizing i
+  · simpa using hp i
+  rw [pow_succ, ← mul_assoc, pow_succ]
+  set q := p * (C a * X + C b) ^ n
+  have hm (j) {c : ℤ} (hc : |c| ≤ H) := mul_le_mul (ih j) hc (abs_nonneg _) ((abs_nonneg _).trans (ih j))
+  cases i <;> simp [mul_add, ← mul_assoc]
+  · nlinarith [hm 0 hb, abs_nonneg (q.coeff 0), abs_nonneg b]
+  rename_i i
+  apply (abs_add_le ..).trans
+  rw [abs_mul, abs_mul]
+  linarith [hm i ha, hm (i + 1) hb]
 
 open ArithmeticShukta hiding X
 variable {A : ArithmeticShukta} (E : IntegralNodeFamily A k)
@@ -526,7 +500,7 @@ theorem node_matrix_entry_abs_le_height (v : Fin k) (i j : Fin 2) : |E.integralN
   exact_mod_cast (le_sup (mem_univ (i,j))).trans (E.bound v)
 
 theorem one_le_height_of_positive_radius (hR : 1 ≤ E.totalWindowRadius) : 1 ≤ E.H := by
-  rcases k with _ | k
+  cases k
   · simp [DivisorFiltrationData.totalWindowRadius] at hR
   by_contra! hH
   simpa [show E.integralNodeMatrices 0 = 0 by
@@ -544,11 +518,11 @@ theorem node_matrix_entries_bounded (e : ℕ) : HasBoundedRatMatrixEntries (cast
     · rw [sum_eq_single_of_mem ⟨r.2, hr⟩ (mem_univ _)
         fun a _ ha ↦ ite_eq_right fun h ↦ ha (Fin.ext h.symm), ite_eq_left rfl]
       have h := abs_coeff_mul_linear_pow_le (p := 1 * rowLinearPolynomial g 0 ^ (j : ℕ))
-        (abs_coeff_mul_linear_pow_le (B := 1) (fun n ↦ by simp [coeff_one]; split <;> simp)
+        (abs_coeff_mul_linear_pow_le (B := 1) (fun n ↦ by rw [coeff_one]; split <;> simp)
           (hg 0 0) (hg 0 1) _) (hg 1 0) (hg 1 1) (e - 1 - j) r.2
       rwa [one_mul, one_mul, ← pow_add, Nat.add_sub_cancel' (by omega)] at h
-    · rw [sum_eq_zero fun a _ ↦ ite_eq_right fun h ↦ hr (by omega)]
-      positivity
+    rw [sum_eq_zero fun a _ ↦ ite_eq_right fun h ↦ hr (by omega)]
+    positivity
   simp
   exact_mod_cast hint
 
@@ -559,14 +533,15 @@ theorem sum_ioc_eq_reverse_range (R : ℕ) (f : ℝ → ℝ) :
   refine sum_nbij' (fun i ↦ ((R : ℤ) - i).toNat) (fun j ↦ (R : ℤ) - j) ?_ ?_ ?_ ?_ ?_ <;>
     intro x hx <;> simp at hx ⊢ <;> try omega
   congr 1
-  norm_cast; rw [Int.subNatNat_eq_coe]; omega
+  norm_cast
+  rw [Int.subNatNat_eq_coe]
+  omega
 
 theorem adjusted_degree_node_steps_eq_sum (d : ShuktaDegree A) (ν : PrimeLocalPointFamily A) : d.localPointAdjustedDegree ν (lam E.z E.R) = ∑ v, -d.localPointAdjustedFiltrationDegree ν (E.z v) := by
-  refine (d.adjusted_degree_unit_direct_sum ν ?_).trans ?_
-  · exact fun i ↦ (E.fin i.1).2 _
+  refine (d.adjusted_degree_unit_direct_sum ν fun _ ↦ (E.fin _).2 _).trans ?_
   rw [Fintype.sum_sigma]
-  refine sum_congr rfl fun v _ ↦ ?_
-  rw [d.adjusted_filtration_degree_eq_neg_sum ν (E.fin v) (E.int v), neg_neg, sum_ioc_eq_reverse_range (E.R v) (fun a ↦ d.localPointAdjustedDegree ν ((E.z v).step a)), ← Fin.sum_univ_eq_sum_range]
+  congr 1 with v
+  rw [d.adjusted_filtration_degree_eq_neg_sum ν (E.fin v) (E.int v), neg_neg, sum_ioc_eq_reverse_range _ (d.localPointAdjustedDegree ν <| (E.z v).step ·), ← Fin.sum_univ_eq_sum_range]
 
 end IntegralNodeDegreeEstimates
 
@@ -580,17 +555,17 @@ theorem dimension_error_le_log_bound {e R H m : ℕ} (he : e ≤ 3 * m) (hR : R 
   set n := e + 2 * (2 * R)
   have he' : e - 1 ≤ 3 * m := by omega
   have hn : n ≤ 7 * m := by omega
-  rify at hm hH hR he' hn
+  rify at *
   set L := log (2 * H * m)
   have h0 := log_natCast_nonneg (2 * H)
   push_cast at h0
   have hL : log (2 * (H : ℝ)) ≤ L := log_le_log (by positivity) (by nlinarith)
   have h4 := RationalDegreeComparisons.log_bound (y := 2 * H * m) (by nlinarith) (by nlinarith)
-  have h := h0.trans hL
   push_cast
-  refine le_trans (b := 2 * (m : ℝ) * (3 * m * L) + 3 * (7 * m * (4 * L))) ?_ ?_
-  · gcongr; first | linarith | exact_mod_cast log_natCast_nonneg (2 * n)
-  nlinarith [mul_nonneg (by nlinarith : (0 : ℝ) ≤ m ^ 2 - m) h]
+  refine le_trans (b := 2 * m * (3 * m * L) + 3 * (7 * m * (4 * L))) ?_ ?_
+  · gcongr
+    first | linarith | exact_mod_cast log_natCast_nonneg (2 * n)
+  nlinarith [mul_nonneg (by nlinarith : (0 : ℝ) ≤ m ^ 2 - m) (h0.trans hL)]
 
 variable {A : ArithmeticShukta} {k : ℕ} (E : IntegralNodeFamily A k)
 
@@ -613,20 +588,19 @@ include d in
 theorem node_reduction_rank_gain_le_defect {P : Nat.Primes} {E' : DivisorFiltrationData (A.res P).M k} (h : E.IsNodeFamilyReduction P E') (e : ℕ) :
     RankedSubspaceSystem.subspaceRank (E'.divisorConstrainedLevel e) - RankedSubspaceSystem.subspaceRank (E.divisorConstrainedLevel e) ≤ A.localMatrixDefectReal P (nodeGraphMatrix E e) (sourceDirectSum E e) := by
   rw [reduced_node_eq_coefficient_preimage E h, node_subspace_eq_coefficient_preimage E.toDivisorFiltrationData E.cast E.one]
-  let t := co E.integralNodeMatrices E.R e
   let S := sourceDirectSum E e
-  have hQ := rank_eq_matrix_image_add_kernel (castIntMatrix ℚ (graphComparison t)) S
-  have hK := rank_eq_matrix_image_add_kernel (castIntMatrix _ (graphComparison t)) (A.red P S)
-  rw [A.reduction_preserves_rank] at hK
+  have hQ := rank_eq_matrix_image_add_kernel (castIntMatrix ℚ (nodeGraphMatrix E e)) S
+  have hK := rank_eq_matrix_image_add_kernel (castIntMatrix _ (nodeGraphMatrix E e)) (A.red P S)
   unfold S sourceDirectSum shuktaSubspaceDirectSum at hQ hK
-  rw [cast_int_graph_matrix, endomorphism_graph_rank_eq_unit_rank] at hQ
-  rw [A.reduction_preserves_direct_sum, red_top_eq_top, cast_int_graph_matrix, endomorphism_graph_rank_eq_unit_rank] at hK
-  obtain ⟨hle, hd⟩ := A.reduction_map_le_and_defect_le P (graphComparison t) S
+  rw [A.reduction_preserves_rank, A.reduction_preserves_direct_sum, red_top_eq_top] at hK
+  rw [cast_int_graph_matrix, endomorphism_graph_rank_eq_unit_rank] at hQ hK
+  obtain ⟨hle, hd⟩ := A.reduction_map_le_and_defect_le P (nodeGraphMatrix E e) S
   have hr := ENNReal.toReal_mono (localMatrixDefect_ne_top_of_logSum P
     (d.summable _ _ (isGeneratedSubspace_direct_sum isGeneratedSubspace_top (node_step_direct_sum_generated E)))) hd
   rw [rel_toReal_eq_rank_sub_of_le hle, A.reduction_preserves_rank] at hr
   simp [S, shuktaSubspaceDirectSum, cast_int_graph_matrix, A.reduction_preserves_direct_sum, red_top_eq_top] at hr
-  rw [localMatrixDefectReal_eq_toReal]; linarith
+  rw [localMatrixDefectReal_eq_toReal]
+  linarith
 
 /-- Bounds adjusted node degree from below using input degrees, the graph-image degree, and finite local defects outside the point support. -/
 theorem adjusted_node_degree_ge_graph_defects (ν : PrimeLocalPointFamily A) {e m : ℕ} (hR : 1 ≤ E.totalWindowRadius) (he : e ≤ 3 * m) (hm : E.totalWindowRadius ≤ m)
@@ -643,15 +617,10 @@ theorem adjusted_node_degree_ge_graph_defects (ν : PrimeLocalPointFamily A) {e 
 /-- Above twice the total radius, adjusted node degree bounds the negative sum of adjusted input filtration degrees up to a logarithmic error. -/
 theorem adjusted_node_degree_ge_filtration_sum (ν : PrimeLocalPointFamily A) {e : ℕ} (he : 2 * E.totalWindowRadius ≤ e) :
     ∑ v, -d.localPointAdjustedFiltrationDegree ν (E.z v) - 90 * e ^ 2 * Real.log (2 * E.H * e) ≤ d.localPointAdjustedDegree ν (E.divisorConstrainedLevel e) := by
-  rcases Nat.eq_zero_or_pos E.totalWindowRadius with h0 | hR
+  rcases E.totalWindowRadius.eq_zero_or_pos with h0 | hR
   · have htop : lam E.z E.R = ⊤ := by
       ext x
-      rw [lam, mem_coordinate_product_iff]
-      simp
-      intro i
-      have := sum_eq_zero_iff.mp h0 i.1 (mem_univ _)
-      have := i.2.isLt
-      omega
+      simp_all [lam, mem_coordinate_product_iff, DivisorFiltrationData.totalWindowRadius]
     have hs := adjusted_degree_node_steps_eq_sum E d ν
     rw [htop, d.adjusted_subspace_degree_top] at hs
     rw [node_subspace_eq_coefficient_preimage E.toDivisorFiltrationData E.cast E.one, htop, subspace_pullback_top, d.adjusted_subspace_degree_top, ← hs]
@@ -659,14 +628,12 @@ theorem adjusted_node_degree_ge_filtration_sum (ν : PrimeLocalPointFamily A) {e
     push_cast at this
     exact sub_le_self _ (by positivity)
   have him : integerMatrixSubspaceImage (nodeGraphMatrix E e) (sourceDirectSum E e) = ⊤ := by
-    change map (castIntMatrix ℚ (graphComparison _)) _ = ⊤
     obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' (show ∑ v, 2 * E.R v ≤ e by rwa [← mul_sum])
-    rw [cast_int_graph_matrix, sourceDirectSum, graphComparison, matrix_map_direct_sum_fromCols,
+    rw [integerMatrixSubspaceImage, cast_int_graph_matrix, sourceDirectSum, graphComparison, matrix_map_direct_sum_fromCols,
       cast_integral_node_coefficient_matrix E.toDivisorFiltrationData E.cast E.one]
-    refine eq_top_iff.2 (le_trans ?_ le_sup_left)
-    exact (simultaneous_jet_matrix_exact E.g E.det E.pairwise_distinct_directions (fun v ↦ 2 * E.R v) l).1.ge
-  simpa [him, d.adjusted_subspace_degree_top] using (adjusted_node_degree_ge_graph_defects E d ν (e := e) (m := e) hR
-      (by omega) (by omega) ∅ (disjoint_empty_left _))
+    exact eq_top_iff.2 ((simultaneous_jet_matrix_exact E.g E.det E.pairwise_distinct_directions (fun v ↦ 2 * E.R v) l).1.ge.trans le_sup_left)
+  simpa [him, d.adjusted_subspace_degree_top] using adjusted_node_degree_ge_graph_defects E d ν (e := e) (m := e) hR
+      (by omega) (by omega) ∅ (disjoint_empty_left _)
 
 /-- The node degree bounds the negative input filtration degrees plus finite prime-local graph losses up to a quadratic logarithmic error. -/
 theorem node_degree_ge_with_local_defects (hR : 1 ≤ E.totalWindowRadius) {e : ℕ} (he : e ≤ 2 * E.totalWindowRadius + 1) (s : Finset Nat.Primes) :
@@ -689,7 +656,7 @@ theorem reduce_node_subspace_le_reduced_node (E : IntegralNodeFamily A k) (P : N
     A.red P (E.divisorConstrainedLevel e) ≤ E'.divisorConstrainedLevel e := by
   have key := red_inf_comap_le P (co E.integralNodeMatrices E.R e) ⊤ (lam E.z E.R)
   rw [top_inf_eq, ← node_subspace_eq_coefficient_preimage E.toDivisorFiltrationData E.cast E.one] at key
-  exact (reduced_node_eq_coefficient_preimage E h e) ▸ key.trans inf_le_right
+  exact reduced_node_eq_coefficient_preimage E h e ▸ key.trans inf_le_right
 
 end ArithmeticShukta
 open MeasureTheory
@@ -713,16 +680,15 @@ theorem total_rank_gain_eq_sum_of_reduction (h : E.IsNodeFamilyReduction P E') :
 theorem squared_norm_excess_nonneg (P : Nat.Primes) : 0 ≤ squaredNormExcess E P := by
   unfold squaredNormExcess
   split_ifs with h
-  · exact sum_nonneg fun j _ ↦ sub_nonneg.2 (by
+  exacts [sum_nonneg fun j _ ↦ sub_nonneg.2 (by
       simpa [A.reduction_preserves_rank] using subspace_rank_mono
-        (reduce_node_subspace_le_reduced_node E P _ h.choose_spec (j + 1)))
-  · exact le_rfl
+        (reduce_node_subspace_le_reduced_node E P _ h.choose_spec (j + 1))), le_rfl]
 
 theorem norm_excess_sq_le_twice_add (d : ShuktaDegree A) (P : Nat.Primes) :
     squaredNormExcess E P ≤ ∑ j ∈ Finset.range (2 * E.totalWindowRadius), A.localMatrixDefectReal P (nodeGraphMatrix E (j + 1)) (sourceDirectSum E (j + 1)) := by
   unfold squaredNormExcess
   split_ifs with h
-  exacts [sum_le_sum fun j _ ↦ node_reduction_rank_gain_le_defect E d h.choose_spec (j + 1),
+  exacts [sum_le_sum fun j _ ↦ node_reduction_rank_gain_le_defect E d h.choose_spec _,
     sum_nonneg fun j _ ↦ ENNReal.toReal_nonneg]
 
 /-- The squared output norm after reduction is the original squared norm plus twice the total reduction rank gain. -/
@@ -730,9 +696,7 @@ theorem reduced_output_norm_sq_eq_add_rank_gain (h : E.IsNodeFamilyReduction P E
     radialNorm (E'.divisorFiltration.evaluationFiber p') ^ 2 = radialNorm (E.divisorFiltration.evaluationFiber p) ^ 2 + 2 * squaredNormExcess E P := by
   have hE := E.sum_generated_ranks_eq_norm_formula hp
   have hE' := E'.sum_generated_ranks_eq_norm_formula hp'
-  simp [DivisorFiltrationData.totalWindowRadius, h.2.2, h.2.1, reduceFiltration_mean_eq, (A.res P).mass] at hE'
-  rw [A.mass] at hE
-  simp [total_rank_gain_eq_sum_of_reduction E h, integratedDegreeDefect, DivisorFiltrationData.totalWindowRadius] at hE ⊢
+  simp [DivisorFiltrationData.totalWindowRadius, h.2.2, h.2.1, reduceFiltration_mean_eq, (A.res P).mass, A.mass, total_rank_gain_eq_sum_of_reduction E h, integratedDegreeDefect] at hE hE' ⊢
   linarith
 
 theorem output_step_eq_node_evaluation {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} (D : DivisorFiltrationData M k) {p : K × K} (hp : D.IsOffDivisor p) (j : ℕ) :
@@ -742,8 +706,7 @@ theorem output_step_eq_node_evaluation {K : Type} [Field K] {M : RankedSubspaceS
 theorem reduced_output_dist_sq_le_rank_gain (h : E.IsNodeFamilyReduction P E') {p : ℤ × ℤ} (hp' : E'.IsOffDivisor (p.1, p.2)) :
     dist (A.reduceFiltration P (E.evaluationFiber (intPairToRatPair p))) (E'.evaluationFiber (p.1, p.2)) ^ 2 ≤ 4 * E.totalWindowRadius * squaredNormExcess E P := by
   have hoff : E.IsOffDivisor (intPairToRatPair p) := by
-    obtain ⟨hp0, hoff⟩ := hp'
-    refine ⟨fun h0 ↦ hp0 ?_, fun v hb ↦ hoff v ?_⟩
+    refine ⟨fun h0 ↦ hp'.1 ?_, fun v hb ↦ hp'.2 v ?_⟩
     · simp_all [intPairToRatPair]
     · simp [DivisorFiltrationData.windowLogLinearForm, intPairToRatPair, E.cast] at hb
       norm_cast at hb
@@ -751,7 +714,7 @@ theorem reduced_output_dist_sq_le_rank_gain (h : E.IsNodeFamilyReduction P E') {
       exact_mod_cast congrArg (Int.cast : ℤ → primeFieldAlgClosure P) hb
   have hR : E'.totalWindowRadius = E.totalWindowRadius := by simp [DivisorFiltrationData.totalWindowRadius, h.2.2]
   set x := E'.evaluationFiber _ with hx
-  set y := A.reduceFiltration P _ with hy
+  set y := A.reduceFiltration P _
   have hxl := hR ▸ E'.generated_fiber_eq_of_avoids_nodes hp' ▸ E'.convolution_fiber_has_integral_cutoff hp'.1
   have hyl := E.generated_fiber_eq_of_avoids_nodes hoff ▸ reduceFiltration_preserves_step_bound P (E.convolution_fiber_has_integral_cutoff hoff.1)
   have hmean : x.slopeMoment = y.slopeMoment := by
@@ -771,16 +734,14 @@ theorem reduced_output_dist_sq_le_rank_gain (h : E.IsNodeFamilyReduction P E') {
     unfold f
     refine sum_le_sum fun j _ ↦ ?_
     rw [← hR, output_step_eq_node_evaluation E' hp' j, reduceFiltration_step_eq, hR, output_step_eq_node_evaluation E.toDivisorFiltrationData hoff j]
-    have hev (K : Type) [Field K] := homogeneous_evaluation_matrix_map (Int.castRingHom K) p (j + 1)
-    erw [← hev ℚ, ← hev (primeFieldAlgClosure P)]
+    erw [← homogeneous_evaluation_matrix_map (Int.castRingHom ℚ), ← homogeneous_evaluation_matrix_map (Int.castRingHom (primeFieldAlgClosure P))]
     refine (ContinuousValuedLattice.rel_le_rel_of_right_ge _ (A.reduction_map_le_and_defect_le P _ _).1).trans ?_
     rw [← rel_toReal_eq_lattice_rel]
     refine (ENNReal.toReal_mono (relative_rank_ne_top _ _) (RelativeRankSubspaceSystem.rel_image_le_of_val_control _ _ _ _)).trans_eq ?_
     rw [rel_toReal_eq_rank_sub_of_le (reduce_node_subspace_le_reduced_node E P E' h _), A.reduction_preserves_rank]
     rfl
   have hd := (ValuedFiltration.dist_sq_and_norm_sq_sub_le_of_bounded hxw hyw).1
-  rw [ValuedFiltration.integral_abs_slope_sub_eq_twice_rel hmean] at hd
-  rw [dist_comm]
+  rw [ValuedFiltration.integral_abs_slope_sub_eq_twice_rel hmean, dist_comm] at hd
   nlinarith
 
 end IntegralNodeDegreeEstimates
@@ -804,7 +765,7 @@ theorem output_filtration_is_generated (E : PolynomialFiltrations.DivisorFiltrat
   · refine (generated_output_of_nonzero_parameter E h hp.1).isFinitelyGeneratedFiltration_of_subset fun a ↦ Or.inr (Or.inr ⟨a, ?_⟩)
     rw [E.divisor_evaluation_filtration_step hp]
     exact E.divisor_generated_eval_off_divisor _ hp
-  · simpa [PolynomialFiltrations.DivisorFiltrationData.evaluationFiber, hp] using IsFinitelyGeneratedFiltration.inducedConstruction
+  simpa [PolynomialFiltrations.DivisorFiltrationData.evaluationFiber, hp] using IsFinitelyGeneratedFiltration.inducedConstruction
 
 end ArithmeticShukta
 
@@ -829,19 +790,19 @@ theorem ValuedFiltration.IsCompatibleOppositeFamily.exists_compatible_cone_of_sp
       ∀ j, ∀ y ∈ 𝒦, ValuedFiltration.IsSplitAlongFiltration (x j) (x' j) y := by
   have op := h.opposite_pairs
   let stable z := ∀ j, FlatLocus (x j) (x' j) z
-  let K : Set (ValuedFiltration L) :=
+  let K :=
     {y | stable y ∧ ∃ y', y ⊞₂ y' = 0 ∧ stable y' ∧ ∀ z, stable z → FlatLocus y y' z}
-  have par i j := And.imp (op i).is_split_along_iff_flat_locus.mp
-    (op i).is_split_along_iff_flat_locus.mp (h.pairwise_split i j)
+  have par i j := (h.pairwise_split i j).imp (op i).is_split_along_iff_flat_locus.mp
+    (op i).is_split_along_iff_flat_locus.mp
   exact ⟨K, {
-    zero := ⟨by simp [stable, FlatLocus], 0, by simp [stable, FlatLocus]⟩
+    zero := by simp [K, stable, FlatLocus]
     smul c _ := fun ⟨ka, a', o, ka', hp⟩ ↦ ⟨fun j ↦ (ka j).smul c, _, smul_box_eq_zero_of_box_eq_zero o c,
       fun j ↦ (ka' j).smul c, fun z hz ↦ (hp z hz).flat_locus_smul_directions c⟩
     box a := fun ⟨ka, a', o, ka', hp⟩ b ⟨kb, b', o', kb', hq⟩ ↦
       let ⟨e, hbox⟩ := box_opposite_pairs_in_common_flat o' o (hq a ka) (hq a' ka')
-      ⟨fun j ↦ FlatLocus.box (op j) (ka j) (kb j), _, e,
-        fun j ↦ FlatLocus.box (op j) (ka' j) (kb' j), fun z hz ↦ hbox z (hq z hz) (hp z hz)⟩
-    add a ha b := fun ⟨_, _, o, _, hq⟩ z hz ↦ FlatLocus.pairing_sum_le_pairing_box o (hq a ha.1) (hq z hz.1) },
+      ⟨fun j ↦ (ka j).box (op j) (kb j), _, e,
+        fun j ↦ (ka' j).box (op j) (kb' j), fun z hz ↦ hbox z (hq z hz) (hp z hz)⟩
+    add a ha b := fun ⟨_, _, o, _, hq⟩ z hz ↦ (hq a ha.1).pairing_sum_le_pairing_box o (hq z hz.1) },
     fun j ↦ ⟨⟨fun i ↦ (par i j).1, _, op j, fun i ↦ (par i j).2, fun _ hz ↦ hz j⟩,
       ⟨fun i ↦ (par i j).2, _, (cone_box_comm _ _).trans (op j), fun i ↦ (par i j).1,
         fun _ hz ↦ (hz j).symm⟩⟩,
@@ -859,27 +820,27 @@ theorem standard_gaussian_moment_recursion (n : ℕ) :
   simp [mgf_id_gaussianReal] at h
   rw [← h, ← h, iteratedDeriv_succ', show deriv (fun t : ℝ ↦ exp (t ^ 2 / 2)) = fun t ↦ t * exp (t ^ 2 / 2) by
     ext x
-    convert (((hasDerivAt_id' x).pow 2).div_const 2).exp.deriv using 1
+    convert ((hasDerivAt_pow 2 x).div_const 2).exp.deriv using 1
     simp; ring, iteratedDeriv_fun_mul (by fun_prop) (by fun_prop)]
   simp [iteratedDeriv_fun_id_zero, ite_mul]
 
 /-- The even moment of a standard Gaussian is the odd double factorial of the preceding index. -/
 theorem standard_gaussian_even_moment (k : ℕ) :
     ∫ z, z ^ (2 * k) ∂gaussianReal 0 1 = Nat.doubleFactorial (2 * k - 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [mul_add_one, standard_gaussian_moment_recursion, ih, Nat.add_sub_assoc (by decide : 1 ≤ 2), Nat.doubleFactorial_add_one]
-    push_cast
-    ring
+  induction' k with k ih
+  · simp
+  rw [mul_add_one, standard_gaussian_moment_recursion, ih, Nat.add_sub_assoc Nat.one_lt_two.le, Nat.doubleFactorial_add_one]
+  push_cast
+  ring
 
 theorem doubleFactorial_odd_le_pow (k : ℕ) : Nat.doubleFactorial (2 * k - 1) ≤ (2 * k) ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [mul_add_one, Nat.add_sub_assoc (by decide : 1 ≤ 2), Nat.doubleFactorial_add_one,
-      pow_succ']
-    exact Nat.mul_le_mul (by omega) (ih.trans (Nat.pow_le_pow_left (by omega) k))
+  induction' k with k ih
+  · simp
+  rw [mul_add_one, Nat.add_sub_assoc Nat.one_lt_two.le, Nat.doubleFactorial_add_one,
+    pow_succ']
+  gcongr
+  · omega
+  exact ih.trans (by gcongr; omega)
 
 end Shukta
 
@@ -921,11 +882,12 @@ def HasHalfScaleTensorObstruction : Prop :=
 theorem HasFourCycleTensorApproximation.tensor_approximation_scale_pow_two {N J : ℕ} {θ acc : ℝ} (k : ℕ) (H : HasFourCycleTensorApproximation N J θ acc) :
     HasFourCycleTensorApproximation N J (2 ^ k * θ) (2 ^ k * acc) := by
   obtain ⟨t, Z, h⟩ := H
-  let t' j : FourCycleTensorPresentation N :=
-    if k ≤ (t j).h then { t j with h := (t j).h - k } else { t j with table := fun _ _ _ _ ↦ 0 }
-  have key j x : ∃ w : ℤ, (w : ℝ) = 2 ^ k * (t j).evalTensorPresentation x - (t' j).evalTensorPresentation x := by
-    by_cases hk : k ≤ (t j).h <;> simp [t', hk]
-    · refine ⟨0, ?_⟩
+  let t' j :=
+    if k ≤ (t j).h then { t j with h := (t j).h - k } else { t j with table := 0 }
+  have key j x : ∃ w : ℤ, ↑w = 2 ^ k * (t j).evalTensorPresentation x - (t' j).evalTensorPresentation x := by
+    simp only [t']
+    split_ifs with hk
+    · use 0
       simp [FourCycleTensorPresentation.evalTensorPresentation, pow_sub₀ (2 : ℝ) two_ne_zero hk]
       field_simp
       ring
@@ -936,12 +898,9 @@ theorem HasFourCycleTensorApproximation.tensor_approximation_scale_pow_two {N J 
     repeat' first | apply sum_mem; intros | apply mul_mem | rw [← SignType.intCast_cast]; apply intCast_mem
   choose W hW using key
   refine ⟨t', fun x ↦ 2 ^ k * Z x + ∑ j, W j x, fun x ↦ ?_⟩
-  have hp : 0 < (2 : ℝ) ^ k := by positivity
-  have h' := mul_le_mul_of_nonneg_left (h x) hp.le
-  rw [← abs_of_pos hp, ← abs_mul, abs_of_pos hp, mul_sub, mul_sub, mul_sum] at h'
-  simp [hW]
-  convert h' using 2
-  ring
+  have := abs_le.1 (h x)
+  simp [hW, abs_le, ← mul_sum]
+  constructor <;> nlinarith [pow_pos (two_pos (α := ℝ)) k]
 
 theorem HasFourCycleTensorApproximation.mono {N J : ℕ} {θ acc acc' : ℝ} (h : acc ≤ acc')
     (H : HasFourCycleTensorApproximation N J θ acc) : HasFourCycleTensorApproximation N J θ acc' :=
@@ -954,10 +913,12 @@ theorem HasHalfScaleTensorObstruction.tensor_obstruction_of_half_scale (H : HasH
   rintro N ⟨hN, h1⟩ J hJ hR
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (show (C + 1) * N ≠ 0 by positivity)
   have h := hR.tensor_approximation_scale_pow_two m
-  rw [hm, pow_succ, mul_one_div, ← div_div, div_self (by positivity)] at h
+  rw [hm, pow_succ] at h
+  field_simp at h
   refine hN J hJ (h.mono ?_)
-  rw [mul_one_div, div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← pow_add]
-  exact pow_le_pow_right₀ (by norm_num) (by nlinarith)
+  field_simp
+  rw [← pow_add]
+  exact pow_le_pow_right₀ one_le_two (by nlinarith)
 
 open Real Filter
 open Fintype (card sum_prod_type prod_prod_type sum_equiv sum_of_injective)

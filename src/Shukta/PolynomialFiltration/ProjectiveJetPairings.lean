@@ -26,12 +26,12 @@ include hφ
 theorem level_eval_hom (𝔟 : SaturatedGradedFamily M) f s : (𝔟.hom φ).at Λ f s = φ.app Unit (𝔟.at Λ f s) :=
   𝔟.hom_evaluation_fiber φ hφ _
 
-open RankedSubspaceSystem in
+open RankedSubspaceSystem SaturatedGradedFamily in
 theorem normalized_level_pairing_hom (𝔟 : SaturatedGradedFamily M) f s z :
     (𝔟.hom φ).normalizedLevelPairing Λ f s (mapFiltration φ hφ z) = 𝔟.normalizedLevelPairing Λ f s z := by
   have e : Λ.Q f • mapFiltration φ hφ z = mapFiltration φ hφ (Λ.Q f • z) := (ValuedFiltration.map_valuation_preserving_smul _ _ _ _ _).symm
-  simp only [SaturatedGradedFamily.normalizedLevelPairing, e]
-  rw [SaturatedGradedFamily.slope_pairing_map_eq (by rw [projective_chart_det_eq_one]; exact one_ne_zero) 𝔟 φ hφ]
+  simp only [normalizedLevelPairing, e]
+  rw [slope_pairing_map_eq (by rw [projective_chart_det_eq_one]; exact one_ne_zero) 𝔟 φ hφ]
 end Hom
 
 theorem exists_smul_first_row_of_annihilates {r : Fin 2 → K} {s} (h : r 0 * (toRealCoordinates s).1 + r 1 * (toRealCoordinates s).2 = 0) :
@@ -118,7 +118,7 @@ theorem degree_le_of_approximation_transfer {x : CompletedSubspaceFamily Λ M} {
     let ⟨𝔠, hy, hle⟩ := h ε f 𝔟 hx
     ⟨f, 𝔠, hy, by simpa using div_le_div_of_nonneg_right hle (Λ.Q f).2⟩
 
-open CompletedSubspaceFamily CompletedFamilyPairings in
+open CompletedSubspaceFamily CompletedFamilyPairings Real in
 /-- For a monotone rank preserving map, a fixed scaling identity for pairings on generators extends to all completed families. -/
 theorem pairing_map_eq_mul_of_gen {F : CompletedSubspaceFamily Λ M → CompletedSubspaceFamily Λ N} (hF : Monotone F) (statusFlagWeight : ∀ x, val (F x) = val x) {k}
     {s s' : OnePoint K} {z} {z' : N.F}
@@ -126,10 +126,10 @@ theorem pairing_map_eq_mul_of_gen {F : CompletedSubspaceFamily Λ M → Complete
     asymptoticJetPairing s' z' (F x) = k * asymptoticJetPairing s z x := by
   obtain ⟨f, 𝔞, -, ha, -, -, hx, -⟩ := exists_ordered_gen_sequences (le_refl x)
   have l₁ := fun x y ↦ (bundle_slope_pairing_sub_le s' z' _ _).trans
-    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (valuation_distance_image_le hF statusFlagWeight x y)) (radial_norm_nonneg _))
+    (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (valuation_distance_image_le hF statusFlagWeight x y)) (radial_norm_nonneg _))
   have T {c : _ → ℝ} {C} (H : ∀ x y, c x - c y ≤ C * √(valuationDistance x y)) : Tendsto (fun n ↦ c (gen Λ (f n) (𝔞 n) (ha n))) atTop (𝓝 (c x)) := by
     refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun n ↦ dist_nonneg) (fun n ↦ ?_) (by simpa using hx.sqrt.const_mul C))
-    rw [Real.dist_eq, abs_sub_le_iff]
+    rw [dist_eq, abs_sub_le_iff]
     exact ⟨(H _ _).trans_eq (by rw [valuation_distance_comm]), H _ _⟩
   exact tendsto_nhds_unique (T l₁) (((T (bundle_slope_pairing_sub_le s z)).const_mul k).congr fun n ↦ by rw [h, completed_pairing_gen])
 
@@ -176,10 +176,8 @@ end CofiniteComparison
 end CompletedFamilyMaps
 end PolynomialFiltrations
 end Shukta
-end
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace PolynomialFiltrations
@@ -273,18 +271,19 @@ theorem degree_forward_twist_eq_mul (x : CompletedSubspaceFamily Λ M) : degreeD
 private theorem forward_twist_gen (f : ℕ) {𝔟 : SaturatedGradedFamily M} (h : 𝔟.HasBoundedDegreeDefect) :
     frobeniusAction (gen Λ f 𝔟 h) = gen Λ f (𝔟.pull Λ) ((𝔟.frobenius_pull_degree_defect Λ).2.1.2 h) :=
   ext fun s ↦ (level_eval_pull_eq_forward 𝔟 f s).symm
+open SaturatedGradedFamily in
 theorem completed_pairing_forward_twist_smul (s : OnePoint K) (z : M.F) (x : CompletedSubspaceFamily Λ M) :
     asymptoticJetPairing s ((Λ.q : ℝ≥0) • z) (frobeniusAction x) = Λ.q * asymptoticJetPairing (Λ.up 1 s) z x :=
-  pairing_map_eq_mul_of_gen frobeniusAction.monotone val_forward_twist (fun f 𝔟 h ↦ by rw [forward_twist_gen, completed_pairing_gen, SaturatedGradedFamily.normalizedLevelPairing, SaturatedGradedFamily.normalizedLevelPairing, smul_comm (Λ.Q f) (Λ.q : ℝ≥0) z, SaturatedGradedFamily.slope_pairing_frobenius_pullback, ← IsAdmissibleReindexing.inverse_iterate_commutes_up, mul_div_assoc]) x
+  pairing_map_eq_mul_of_gen frobeniusAction.monotone val_forward_twist (fun f 𝔟 h ↦ by rw [forward_twist_gen, completed_pairing_gen, normalizedLevelPairing, normalizedLevelPairing, smul_comm (Λ.Q f) (Λ.q : ℝ≥0) z, slope_pairing_frobenius_pullback, ← IsAdmissibleReindexing.inverse_iterate_commutes_up, mul_div_assoc]) x
 section RankPreservingSubspaceMorphism
 variable {N} (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N)
-open CompletedFamilyMaps in
+open CompletedFamilyMaps ContinuousValuedLattice in
 theorem exists_ultraproduct_morphism : ∃ F : CompletedSubspaceFamily Λ M →o CompletedSubspaceFamily Λ N, (∀ x, val (F x) = val x) ∧ F ⊤ = ⊤ ∧
-    ∀ x, Tendsto (fun s ↦ ContinuousValuedLattice.valuationDistance ((F x).1 s) (d.gradedTarget Unit (x.1 s))) cofinite (𝓝 0) := by
+    ∀ x, Tendsto (fun s ↦ valuationDistance ((F x).1 s) (d.gradedTarget Unit (x.1 s))) cofinite (𝓝 0) := by
   choose c hc using exists_family_cofinite_reduction (Λ := Λ) d
   refine ⟨⟨c, fun x y h ↦ family_le_of_cofinite_limits_le (hc x) (hc y) fun s ↦ (d.gradedTarget Unit).mono (h s)⟩,
     fun x ↦ tendsto_nhds_unique (CompletedFamilyLattice.tendsto_val_of_cofinite_dist_zero (hc x)) (tendsto_const_nhds.congr fun s ↦ ((d.preserves_subspace_rank Unit _).trans (val_eval_eq_family_val s x)).symm), ?_, hc⟩
-  exact family_eq_of_common_cofinite_limit (hc ⊤) (by simp [top_family_apply, d.image_top_eq_top, ContinuousValuedLattice.valuation_distance_self])
+  exact family_eq_of_common_cofinite_limit (hc ⊤) (by simp [top_family_apply, d.image_top_eq_top, valuation_distance_self])
 def inducedRankedMorphism : CompletedSubspaceFamily Λ M →o CompletedSubspaceFamily Λ N := (exists_ultraproduct_morphism d).choose
 theorem val_reduced_family (x : CompletedSubspaceFamily Λ M) : val (inducedRankedMorphism d x) = val x := (exists_ultraproduct_morphism (Λ := Λ) d).choose_spec.1 x
 theorem reduced_family_top : inducedRankedMorphism d (⊤ : CompletedSubspaceFamily Λ M) = ⊤ := (exists_ultraproduct_morphism (Λ := Λ) d).choose_spec.2.1
@@ -342,10 +341,8 @@ def FiniteGradedFamilyFiltration.toCompletedFiltration (c : FiniteGradedFamilyFi
 
 end PolynomialFiltrations
 end Shukta
-end
 open MeasureTheory Filter Topology Polynomial Set
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space ContinuousValuedLattice
 namespace PolynomialFiltrations
@@ -387,18 +384,19 @@ theorem lowerSemicontinuous_extended_degree : LowerSemicontinuous (CompletedFami
   have e : ValuedFiltration.integratedDegreeDefect (negativeExtendedDegree (Λ := Λ) (M := M)) 0 = CompletedFamilyFiltration.extendedFiltrationDegree := funext pairing_opposite_sum_eq_integral
   exact e ▸ is_filtration_degree_support.lowerSemicontinuous_integrated_defect negative_degree_lattice_concave
 
+open ENNReal in
 /-- Every finite-degree filtration is approximable by a finite-step filtration of finite step degrees and no greater total degree. -/
 theorem exists_finite_steps_degree_le {ξ : CompletedFamilyFiltration Λ M} (h : ξ.HasFiniteFiltrationDegree) {ε} (hε : 0 < ε) : ∃ y : CompletedFamilyFiltration Λ M,
     (range y.step).Finite ∧ (∀ a, (y.step a).degreeDefect ≠ ∞) ∧ dist ξ y < ε ∧ y.degreeDefect ≤ ξ.degreeDefect := by
   obtain ⟨y, fin, -, tendsto_of_approximation, le⟩ := is_filtration_degree_support.exists_finite_range_near_defect_le negative_degree_lattice_concave ξ hε
   rw [pairing_opposite_sum_eq_integral, pairing_opposite_sum_eq_integral] at le
-  refine ⟨y, fin, fun a ha ↦ ?_, tendsto_of_approximation, ENNReal.toReal_mono h le⟩
+  refine ⟨y, fin, fun a ha ↦ ?_, tendsto_of_approximation, toReal_mono h le⟩
   obtain ⟨b, hb, e⟩ := ValuedFiltration.exists_lt_step_eq_of_finite_range fin a
   refine ne_top_of_le_ne_top h le (top_unique ((le_of_eq ?_).trans (setLIntegral_le_lintegral (Icc b a) _)))
   rw [setLIntegral_congr_fun measurableSet_Icc (g := fun _ ↦ ∞) fun c hc ↦ by
     rw [le_antisymm (e ▸ y.anti hc.1) (y.anti hc.2), ha]]
   rw [setLIntegral_const, Real.volume_Icc,
-    ENNReal.top_mul (ENNReal.ofReal_pos.2 (sub_pos.2 hb)).ne']
+    top_mul (ofReal_pos.2 (sub_pos.2 hb)).ne']
 
 theorem exists_finite_range_near_penalty_le ξ {ε} (hε : 0 < ε) : ∃ y : CompletedFamilyFiltration Λ M,
     (range y.step).Finite ∧ (∀ a, (y.step a).degreeDefect ≠ ∞) ∧ dist ξ y < ε := by
@@ -411,7 +409,7 @@ theorem exists_finite_range_near_penalty_le ξ {ε} (hε : 0 < ε) : ∃ y : Com
 
 structure IsDiscriminantCoprimePrime (x : CompletedSubspaceFamily Λ M) (f : ℕ) (𝔟 : SaturatedGradedFamily M) (ε : ℝ) : Prop where
   fin : 𝔟.HasBoundedDegreeDefect
-  tendsto_of_approximation : valuationDistance x (CompletedSubspaceFamily.gen Λ f 𝔟 fin) ≤ ε
+  tendsto_of_approximation : valuationDistance x (gen Λ f 𝔟 fin) ≤ ε
   dg : 𝔟.degreeDefect / Λ.Q f ≤ x.degreeDefect.toReal + ε
 
 theorem IsDiscriminantCoprimePrime.mono {x : CompletedSubspaceFamily Λ M} {f : ℕ} {𝔟 : SaturatedGradedFamily M} {ε ε' : ℝ} (h : IsDiscriminantCoprimePrime x f 𝔟 ε) (le : ε ≤ ε') :
@@ -430,18 +428,17 @@ theorem gen_eq_const_of_eq_const {f} {𝔟 : SaturatedGradedFamily M} {S : M.Sub
 
 open SaturatedGradedFamily in
 theorem const_is_degree_approximation f (S : M.Sub Unit) {ε} (hε : 0 ≤ ε) :
-    IsDiscriminantCoprimePrime (constantLift Λ S) f (const S) ε := by
-  exact ⟨(const_family_bounded_zero_defect S).1, by rwa [gen_eq_const_of_eq_const rfl, valuation_distance_self],
+    IsDiscriminantCoprimePrime (constantLift Λ S) f (const S) ε := ⟨(const_family_bounded_zero_defect S).1, by rwa [gen_eq_const_of_eq_const rfl, valuation_distance_self],
     by rw [(const_family_bounded_zero_defect S).2, zero_div]; exact add_nonneg ENNReal.toReal_nonneg hε⟩
 
 /-- Sufficiently close generators of a finite-degree family have normalized degree at least its degree minus the prescribed tolerance. -/
 theorem exists_near_gen_degree_lower_bound {x : CompletedSubspaceFamily Λ M} (hx : x.degreeDefect ≠ ∞) {ε} (hε : 0 < ε) : ∃ η >
     0, ∀ f 𝔡 (h : 𝔡.HasBoundedDegreeDefect),
-    valuationDistance x (CompletedSubspaceFamily.gen Λ f 𝔡 h) ≤ η → x.degreeDefect.toReal - ε ≤ 𝔡.degreeDefect / Λ.Q f := by
+    valuationDistance x (gen Λ f 𝔡 h) ≤ η → x.degreeDefect.toReal - ε ≤ 𝔡.degreeDefect / Λ.Q f := by
   by_cases h0 : x.degreeDefect.toReal - ε ≤ 0
   · exact ⟨1, one_pos, fun f 𝔡 _ _ ↦ h0.trans (div_nonneg 𝔡.degree_defect_nonneg (NNReal.coe_nonneg _))⟩
   have lt : ENNReal.ofReal (x.degreeDefect.toReal - ε) < x.degreeDefect := (ENNReal.ofReal_lt_ofReal_iff'.2 ⟨by linarith, by linarith⟩).trans_eq (ENNReal.ofReal_toReal hx)
-  simp only [CompletedSubspaceFamily.degreeDefect, lt_iSup_iff] at lt
+  simp only [degreeDefect, lt_iSup_iff] at lt
   obtain ⟨η, hη, lt⟩ := lt
   exact ⟨η, hη, fun f 𝔡 h hd ↦ (ENNReal.ofReal_lt_ofReal_iff'.1 (lt.trans_le (CompletedFamilyPairings.approximation_degree_le_of_gen_near hd))).1.le⟩
 
@@ -567,7 +564,7 @@ theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} 
     · exact (rel_le_valuation_distance _ _).trans (hStepDegreeApproximation a).tendsto_of_approximation
     · exact (rel_le_valuation_distance _ _).trans ((valuation_distance_comm _ _).trans_le (hStepDegreeApproximation a).tendsto_of_approximation)
   ·
-    have hStepDegreeIntegrable : Integrable fun a ↦ (y.step a).degreeDefect.toReal :=
+    have hStepDegreeIntegrable :=
       integrable_apply_step_of_finite_range fin (fun S ↦ S.degreeDefect.toReal) (by simp [completed_degree_bot]) (by simp [completed_degree_top])
     have hApproximationIdentity : y.degreeDefect = ∫ a, (y.step a).degreeDefect.toReal := by
       rw [← toReal_ofReal (integral_nonneg fun _ ↦ toReal_nonneg), ofReal_integral_eq_lintegral_ofReal hStepDegreeIntegrable (.of_forall fun _ ↦ toReal_nonneg)]
@@ -596,10 +593,8 @@ theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} 
 end FractionalDegreeApproximation
 end PolynomialFiltrations
 end Shukta
-end
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace PolynomialFiltrations
@@ -607,13 +602,14 @@ variable {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M : 
 
 namespace CompletedFamilyFiltration
 variable (ξ η : CompletedFamilyFiltration Λ M) (s : OnePoint K) (z z' : M.F)
+open FractionalDegreeApproximation in
 /-- Two completed filtrations admit approximations at a common level above any given lower bound. -/
 theorem exists_common_high_level_filtration {ε : ℝ} (hε : 0 < ε) f₀ :
     ∃ f ≥ f₀, ∃ c c' : FiniteGradedFamilyFiltration M, dist ξ (c.toCompletedFiltration Λ f) ≤ ε ∧ dist η (c'.toCompletedFiltration Λ f) ≤ ε := by
-  obtain ⟨y, fin, hy, d⟩ := FractionalDegreeApproximation.exists_finite_range_near_penalty_le ξ (half_pos hε)
-  obtain ⟨y', fin', hy', d'⟩ := FractionalDegreeApproximation.exists_finite_range_near_penalty_le η (half_pos hε)
-  obtain ⟨f, hf, ⟨c, hc, -⟩, c', hc', -⟩ := ((eventually_ge_atTop f₀).and ((FractionalDegreeApproximation.eventually_exists_finite_step_lift fin hy (half_pos hε)).and
-    (FractionalDegreeApproximation.eventually_exists_finite_step_lift fin' hy' (half_pos hε)))).exists
+  obtain ⟨y, fin, hy, d⟩ := exists_finite_range_near_penalty_le ξ (half_pos hε)
+  obtain ⟨y', fin', hy', d'⟩ := exists_finite_range_near_penalty_le η (half_pos hε)
+  obtain ⟨f, hf, ⟨c, hc, -⟩, c', hc', -⟩ := ((eventually_ge_atTop f₀).and ((eventually_exists_finite_step_lift fin hy (half_pos hε)).and
+    (eventually_exists_finite_step_lift fin' hy' (half_pos hε)))).exists
   exact ⟨f, hf, c, c', (dist_triangle _ y _).trans (by linarith), (dist_triangle _ y' _).trans (by linarith)⟩
 /-- Above any specified level, a finite-degree filtration admits an approximation within the tolerance in distance and excess normalized degree. -/
 theorem exists_high_level_degree_approx (h : ξ.HasFiniteFiltrationDegree) {ε : ℝ} (hε : 0 < ε) f₀ :
@@ -660,17 +656,18 @@ theorem inner_to_completed_filtration : conePairing (c.toCompletedFiltration Λ 
   refine (lim.congr fun s ↦ ?_).limUnder_eq.symm
   simp [eval_to_completed_filtration, IsAdmissibleReindexing.inverse_iterate_apply_up]
   rfl
+open ValuedFiltration in
 theorem pairing_to_completed_filtration (s : OnePoint K) (z : M.F) :
     CompletedFamilyFiltration.asymptoticJetPairing s z (c.toCompletedFiltration Λ f) = c.asymptoticJetPairing (projectiveChartMatrix (Λ.inverseIterate f s)) (Λ.Q f • z) / Λ.Q f := by
   have hg := CompletedFamilyPairings.projective_matrix_det_ne_zero (Λ.inverseIterate f s)
   have hQ := (CompletedFamilyPairings.level_scale_pos Λ f).ne'
-  have top := (SaturatedGradedFamily.const_slope_pairing_eq hg ⊤ (Λ.Q f • z)).trans (ValuedFiltration.pairing_unit_step_top_eq_moment _)
-  rw [CompletedFamilyFiltration.asymptoticJetPairing, ValuedFiltration.integrated_degree_eq_centered_integral (((c.integrable_bundle_step_sub_baseline (χ := (·.asymptoticJetPairing (projectiveChartMatrix (Λ.inverseIterate f s)) (Λ.Q f • z)))
-    (by rw [SaturatedGradedFamily.const_slope_pairing_eq hg, ValuedFiltration.unit_step_bot_eq_zero, cone_pairing_zero_left])).div_const (Λ.Q f : ℝ)).congr (ae_of_all _ fun a ↦ ?_)),
+  have top := (SaturatedGradedFamily.const_slope_pairing_eq hg ⊤ (Λ.Q f • z)).trans (pairing_unit_step_top_eq_moment _)
+  rw [CompletedFamilyFiltration.asymptoticJetPairing, integrated_degree_eq_centered_integral (((c.integrable_bundle_step_sub_baseline (χ := (·.asymptoticJetPairing (projectiveChartMatrix (Λ.inverseIterate f s)) (Λ.Q f • z)))
+    (by rw [SaturatedGradedFamily.const_slope_pairing_eq hg, unit_step_bot_eq_zero, cone_pairing_zero_left])).div_const (Λ.Q f : ℝ)).congr (ae_of_all _ fun a ↦ ?_)),
     c.slope_pairing_eq_bundle_step_integral top, windowLogLinearForm, ← integral_div]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
   all_goals
-    rw [top, ValuedFiltration.slope_moment_smul, ← CompletedSubspaceFamily.const_family_top, CompletedSubspaceFamily.pairing_const_family_eq_inner, ValuedFiltration.pairing_unit_step_top_eq_moment]
+    rw [top, slope_moment_smul, ← CompletedSubspaceFamily.const_family_top, CompletedSubspaceFamily.pairing_const_family_eq_inner, pairing_unit_step_top_eq_moment]
     simp only [toCompletedFiltration, IsValuedFiltration.filtration_action_step2, CompletedSubspaceFamily.completed_pairing_gen, SaturatedGradedFamily.normalizedLevelPairing]
     split_ifs <;> simp [sub_div, hQ]
 /-- A finite family filtration gives a completed filtration of finite degree bounded by its normalized degree. -/
@@ -863,9 +860,9 @@ open CompletedFamilyPairings
 open CompletedSubspaceFamily in
 theorem completed_local_pairing_bot s z : asymptoticJetPairing s z (⊥ : CompletedSubspaceFamily Λ M) = 0 := by
   rw [← const_family_bot, pairing_const_family_eq_inner, ValuedFiltration.unit_step_bot_eq_zero, cone_pairing_zero_left]
-open CompletedSubspaceFamily in
+open CompletedSubspaceFamily ValuedFiltration in
 theorem completed_local_pairing_top s z : asymptoticJetPairing s z (⊤ : CompletedSubspaceFamily Λ M) = z.slopeMoment := by
-  rw [← const_family_top, pairing_const_family_eq_inner, ValuedFiltration.unit_step_top_eq_const_one, ValuedFiltration.pairing_const_eq_mul_moment, one_mul]
+  rw [← const_family_top, pairing_const_family_eq_inner, unit_step_top_eq_const_one, pairing_const_eq_mul_moment, one_mul]
 theorem completed_pairing_single_step s (z : M.F) (x : CompletedSubspaceFamily Λ M) : CompletedFamilyFiltration.asymptoticJetPairing s z (ValuedFiltration.unitStep x) = CompletedSubspaceFamily.asymptoticJetPairing s z x :=
   ValuedFiltration.integrated_degree_integrability (completed_local_pairing_bot s z) x
 theorem completed_filtration_pairing_smul (s : OnePoint K) (z : M.F) (a : ℝ≥0) (ξ : CompletedFamilyFiltration Λ M) :
@@ -996,7 +993,7 @@ theorem is_concave_pairing_to_completed : IsGeodesicConcave fun z ↦ CompletedF
   rw [← MetricCone.smul_geodesic_interpolate _ _ _ ht, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value] at h
   exact le_of_mul_le_mul_left (by linear_combination h) (level_scale_pos Λ f)
 
-open CompletedFamilyFiltration FiniteGradedFamilyFiltration in
+open CompletedFamilyFiltration FiniteGradedFamilyFiltration Real in
 /-- The level pairing difference is bounded below by the inner product minus the stated square root error. -/
 theorem level_pairing_sub_ge_inner_sub_error : conePairing (c.toCompletedFiltration Λ f) (c'.toCompletedFiltration Λ f) - √(dist z z' ^ 2 + radialNorm (c.toCompletedFiltration Λ f) ^ 2 -
     2 * (asymptoticJetPairing s z' (c.toCompletedFiltration Λ f) - asymptoticJetPairing s z (c.toCompletedFiltration Λ f))) * radialNorm (c'.toCompletedFiltration Λ f) ≤
@@ -1008,7 +1005,7 @@ theorem level_pairing_sub_ge_inner_sub_error : conePairing (c.toCompletedFiltrat
     cone_pairing_self, radial_norm_smul, dist_scale_cone_points, completed_filtration_pairing_smul, completed_filtration_pairing_smul, norm_to_completed_eq_sqrt_self_inner c' f,
     show ∀ q d n a b : ℝ, (q * d) ^ 2 + (q * n) ^ 2 - 2 * (q * (q * a) - q * (q * b)) =
       q ^ 2 * (d ^ 2 + n ^ 2 - 2 * (a - b)) from fun _ _ _ _ _ ↦ by ring,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hQ.le] at h
+    sqrt_mul (sq_nonneg _), sqrt_sq hQ.le] at h
   exact le_of_mul_le_mul_left (by linear_combination h) hQ
 
 end CompletedFiltrationPairings
@@ -1194,9 +1191,10 @@ theorem pairing_const_family_eq_inner : asymptoticJetPairing s z (constantLift �
 theorem completed_filtration_pairing_smul (a : ℝ≥0) : asymptoticJetPairing s z (a • ξ) = a * asymptoticJetPairing s z ξ := CompletedFiltrationPairings.completed_filtration_pairing_smul s z a ξ
 theorem extended_filtration_degree_smul (a : ℝ≥0) : extendedFiltrationDegree (a • ξ) = a * ξ.extendedFiltrationDegree :=
   ValuedFiltration.lintegral_step_smul FractionalDegreeApproximation.completed_degree_bot FractionalDegreeApproximation.completed_degree_top a ξ
+open CompletedFiltrationPairings in
 theorem slope_pairing_add_le_box : asymptoticJetPairing s z ξ + conePairing (constantLift Λ z') ξ ≤ asymptoticJetPairing s (z ⊞₂ z') ξ :=
-  CompletedFiltrationPairings.le_of_le_on_finite_filtrations (F := fun ξ ↦ asymptoticJetPairing s z ξ + conePairing (constantLift Λ z') ξ)
-    (by unfold conePairing radialNorm; fun_prop) (CompletedFiltrationPairings.continuous_local_pairing s _) (fun f c ↦ CompletedFiltrationPairings.pairing_add_inner_le_pairing_box c f s z z') ξ
+  le_of_le_on_finite_filtrations (F := fun ξ ↦ asymptoticJetPairing s z ξ + conePairing (constantLift Λ z') ξ)
+    (by unfold conePairing radialNorm; fun_prop) (continuous_local_pairing s _) (fun f c ↦ pairing_add_inner_le_pairing_box c f s z z') ξ
 open CompletedFiltrationPairings in
 theorem slope_pairing_le_fiber_pairing : asymptoticJetPairing s z ξ ≤ conePairing z (ξ.evaluationFiber s) :=
   le_of_le_on_finite_filtrations (continuous_local_pairing s z)
@@ -1206,13 +1204,15 @@ theorem slope_pairing_mixed_sub_le_dist : (asymptoticJetPairing s z ξ - asympto
   CompletedFiltrationPairings.le_of_le_on_finite_filtration_pairs (F := fun ξ η ↦ (asymptoticJetPairing s z ξ - asymptoticJetPairing s z' ξ) - (asymptoticJetPairing s z η - asymptoticJetPairing s z' η))
     (G := fun ξ η ↦ dist z z' * dist ξ η) (by fun_prop) (by fun_prop)
     (fun f c c' ↦ CompletedFiltrationPairings.level_pairing_mixed_sub_le c c' f s z z') ξ η
+open CompletedFiltrationPairings in
 theorem slope_pairing_sub_le_dist_mul_norm : asymptoticJetPairing s z ξ - asymptoticJetPairing s z' ξ ≤ dist z z' * radialNorm ξ :=
-  CompletedFiltrationPairings.le_of_le_on_finite_filtrations (G := fun ξ ↦ dist z z' * radialNorm ξ)
-    ((CompletedFiltrationPairings.continuous_local_pairing s z).sub (CompletedFiltrationPairings.continuous_local_pairing s z')) (by unfold radialNorm; fun_prop) (fun f c ↦ CompletedFiltrationPairings.level_pairing_sub_le_test_dist c f s z z') ξ
+  le_of_le_on_finite_filtrations (G := fun ξ ↦ dist z z' * radialNorm ξ)
+    ((continuous_local_pairing s z).sub (continuous_local_pairing s z')) (by unfold radialNorm; fun_prop) (fun f c ↦ level_pairing_sub_le_test_dist c f s z z') ξ
+open CompletedFiltrationPairings in
 theorem slope_pairing_has_pairing_properties : IsGeodesicConcave fun z ↦ asymptoticJetPairing s z ξ := by
   intro x y t ht
-  exact CompletedFiltrationPairings.le_of_le_on_finite_filtrations (F := fun ξ ↦ (1 - t) * asymptoticJetPairing s x ξ + t * asymptoticJetPairing s y ξ) 
-    (by fun_prop) (CompletedFiltrationPairings.continuous_local_pairing s _) (fun f c ↦ CompletedFiltrationPairings.is_concave_pairing_to_completed c f s x y t ht) ξ
+  exact le_of_le_on_finite_filtrations (F := fun ξ ↦ (1 - t) * asymptoticJetPairing s x ξ + t * asymptoticJetPairing s y ξ) 
+    (by fun_prop) (continuous_local_pairing s _) (fun f c ↦ is_concave_pairing_to_completed c f s x y t ht) ξ
 /-- The completed pairing difference is bounded below by the inner product minus the stated square root error. -/
 theorem pairing_sub_ge_inner_sub_error : conePairing ξ η - √(dist z z' ^ 2 + radialNorm ξ ^ 2 - 2 * (asymptoticJetPairing s z' ξ - asymptoticJetPairing s z ξ)) * radialNorm η ≤
     asymptoticJetPairing s z' η - asymptoticJetPairing s z η :=
@@ -1419,17 +1419,18 @@ theorem normalized_level_objective_le_gen (f : ℕ) {𝔟} (h : 𝔟.HasBoundedD
   simp only [normalizedLevelObjective, subspaceDegreeObjective, completed_pairing_gen]
   exact sub_le_sub_left (ENNReal.toReal_le_of_le_ofReal (div_nonneg 𝔟.degree_defect_nonneg (Λ.Q f).coe_nonneg) (degree_gen_le_normalized_degree f 𝔟 h)) _
 
-open Finset CompletedSubspaceFamily in
+open Finset CompletedSubspaceFamily Real in
 theorem exists_sum_pairing_modulus (hε : 0 < ε) :
     ∃ δ > 0, ∀ x y : CompletedSubspaceFamily Λ M, valuationDistance x y ≤ δ → ∑ v ∈ N, asymptoticJetPairing v (z v) x ≤ ∑ v ∈ N, asymptoticJetPairing v (z v) y + ε := by
   set S := ∑ v ∈ N, radialNorm (z v)
   have hS : 0 ≤ S := sum_nonneg fun v _ ↦ radial_norm_nonneg _
   refine ⟨(ε / (S + 1)) ^ 2, by positivity, fun x y hxy ↦ ?_⟩
   have key := sum_le_sum fun v (_ : v ∈ N) ↦
-    (bundle_slope_pairing_sub_le v (z v) x y).trans (mul_le_mul_of_nonneg_left ((Real.sqrt_le_sqrt hxy).trans_eq (Real.sqrt_sq (by positivity))) (radial_norm_nonneg _))
+    (bundle_slope_pairing_sub_le v (z v) x y).trans (mul_le_mul_of_nonneg_left ((sqrt_le_sqrt hxy).trans_eq (sqrt_sq (by positivity))) (radial_norm_nonneg _))
   rw [sum_sub_distrib, ← sum_mul, mul_div_assoc', le_div_iff₀ (by positivity)] at key
   nlinarith
 
+open ENNReal in
 theorem exists_subspace_objective_upper_bound y (hε : 0 < ε) :
     ∃ δ > 0, ∀ x : CompletedSubspaceFamily Λ M, x.degreeDefect ≠ ∞ → valuationDistance y x ≤ δ → subspaceDegreeObjective N z x ≤ subspaceDegreeObjective N z y + ε := by
   obtain ⟨δ, hδ, H⟩ := exists_sum_pairing_modulus N z (half_pos hε)
@@ -1438,8 +1439,8 @@ theorem exists_subspace_objective_upper_bound y (hε : 0 < ε) :
   unfold subspaceDegreeObjective at hu
   have b n : (u n).degreeDefect.toReal ≤ y.degreeDefect.toReal - ε / 2 := by linarith [(hu n).2.2, H _ y ((valuation_distance_comm _ _).trans_le ((hu n).2.1.trans (min_le_left _ _)))]
   have := CompletedSubspaceFamily.degree_le_of_tendsto_dist_zero u y _ (squeeze_zero (fun n ↦ valuation_distance_nonneg _ _)
-    (fun n ↦ (valuation_distance_comm _ _).trans_le ((hu n).2.1.trans (min_le_right _ _))) tendsto_one_div_add_atTop_nhds_zero_nat) fun n ↦ (ENNReal.ofReal_toReal (hu n).1).symm.trans_le (ENNReal.ofReal_le_ofReal (b n))
-  linarith [ENNReal.toReal_le_of_le_ofReal (ENNReal.toReal_nonneg.trans (b 0)) this]
+    (fun n ↦ (valuation_distance_comm _ _).trans_le ((hu n).2.1.trans (min_le_right _ _))) tendsto_one_div_add_atTop_nhds_zero_nat) fun n ↦ (ofReal_toReal (hu n).1).symm.trans_le (ofReal_le_ofReal (b n))
+  linarith [toReal_le_of_le_ofReal (toReal_nonneg.trans (b 0)) this]
 
 theorem eventually_exists_gen_objective_approx (hx : x.degreeDefect ≠ ∞) (hε : 0 < ε) (hδ : 0 < δ) : ∀ᶠ f in atTop, ∃ (𝔟 : SaturatedGradedFamily M) (h : 𝔟.HasBoundedDegreeDefect),
     valuationDistance x (CompletedSubspaceFamily.gen Λ f 𝔟 h) ≤ δ ∧ subspaceDegreeObjective N z x ≤ normalizedLevelObjective Λ N z f 𝔟 + ε := by
@@ -1557,14 +1558,15 @@ theorem HasFiniteStepsOfFiniteDegree.inducedRankedMorphism {M'} (d : RankedSubsp
 theorem continuous_sum_local_pairings : Continuous fun ξ : CompletedFamilyFiltration Λ M ↦ ∑ v ∈ N, asymptoticJetPairing v (z v) ξ := by
   fun_prop
 
+open ENNReal in
 /-- Convergent lower bounds for the objectives pass to the limit filtration, which has finite degree. -/
 theorem objective_ge_of_tendsto_lower_bounds {x : ℕ → CompletedFamilyFiltration Λ M} {low c} (hx : Tendsto x atTop (𝓝 ξ))
     (fin : ∀ n, (x n).HasFiniteFiltrationDegree) (hc : Tendsto low atTop (𝓝 c)) (le : ∀ n, low n ≤ divisorDegree N z (x n)) :
     ξ.HasFiniteFiltrationDegree ∧ c ≤ divisorDegree N z ξ := by
   have h := (((continuous_sum_local_pairings N z).tendsto ξ).comp hx).sub hc
   have lim := (extended_degree_le_liminf ξ x hx).trans ((liminf_le_liminf (.of_forall fun n ↦
-    (ENNReal.ofReal_toReal (fin n)).symm.trans_le (ENNReal.ofReal_le_ofReal (le_sub_comm.1 (le n))))).trans_eq (ENNReal.tendsto_ofReal h).liminf_eq)
-  exact ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top lim, le_sub_comm.1 (ENNReal.toReal_le_of_le_ofReal (ge_of_tendsto' h fun n ↦ ENNReal.toReal_nonneg.trans (le_sub_comm.1 (le n))) lim)⟩
+    (ofReal_toReal (fin n)).symm.trans_le (ofReal_le_ofReal (le_sub_comm.1 (le n))))).trans_eq (tendsto_ofReal h).liminf_eq)
+  exact ⟨ne_top_of_le_ne_top ofReal_ne_top lim, le_sub_comm.1 (toReal_le_of_le_ofReal (ge_of_tendsto' h fun n ↦ toReal_nonneg.trans (le_sub_comm.1 (le n))) lim)⟩
 
 /-- Sums the local pairings of the embedded finite filtration and subtracts its normalized degree. -/
 def finiteLevelFiltrationObjective Λ N (z : OnePoint K → M.F) f (c : FiniteGradedFamilyFiltration M) :=
@@ -1670,14 +1672,14 @@ theorem IsDegreeRealizingFiltration.objective_support_variation_bound {z' : OneP
       radialNorm h' ^ 2 - radialNorm h ^ 2 - 2 * (divisorDegree N z' h - divisorDegree N z h) ≤ 2 * (∑ v ∈ N, dist (z v) (z' v)) ^ 2 := by
   constructor <;> linarith [dist_comm h' h ▸ H.two_objective_sub_norm_sq_le H'.fin, H'.two_objective_sub_norm_sq_le H.fin, H.eq, H'.eq, objective_mixed_sub_le N z z' h h', sq_nonneg (2 * (∑ v ∈ N, dist (z v) (z' v)) - dist h h'), sq_nonneg (dist h h')]
 end CompletedFamilyFiltration
-open FiltrationDegreeObjectives IsAdmissibleReindexing in
+open FiltrationDegreeObjectives IsAdmissibleReindexing FiniteGradedFamilyFiltration in
 theorem DivisorFiltrationData.is_filtration_degree_support {k} (D : DivisorFiltrationData M k) Λ N (z : OnePoint K → M.F)
     (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd) (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0)
     (hz : ∀ v, D.z v = z (nd v)) : CompletedFamilyFiltration.IsDegreeRealizingFiltration N z (D.divisorFiltration.toCompletedFiltration Λ 0) := by
   have inj := node_injective_of_factor_zero D hg
   have hs (f) : (scaledDivisorData D Λ inj f).divisorFiltration.toCompletedFiltration Λ f = Λ.Q f • D.divisorFiltration.toCompletedFiltration Λ 0 :=
     CompletedFamilyFiltration.completed_filtration_ext_eval _ _ fun s ↦ by
-    simp only [FiniteGradedFamilyFiltration.eval_to_completed_filtration, CompletedFamilyFiltration.evaluation_fiber_smul_of_ne_zero, inverse_iterate_zero]
+    simp only [eval_to_completed_filtration, CompletedFamilyFiltration.evaluation_fiber_smul_of_ne_zero, inverse_iterate_zero]
     induction f generalizing s with
     | zero =>
       simpa [level_scale_zero] using (generated_fiber_shift_of_embedding (scaledDivisorData D Λ inj 0) D (.refl _) 0
@@ -1691,30 +1693,31 @@ theorem DivisorFiltrationData.is_filtration_degree_support {k} (D : DivisorFiltr
   have hl (f c) : finiteLevelFiltrationObjective Λ N z f c = (scaledDivisorData D Λ inj f).divisorDegree c / Λ.Q f := by
     rw [finiteLevelFiltrationObjective, DivisorFiltrationData.divisorDegree, EnumeratesProjectivePoints.sum_eq_sum_enumeration ⟨inj, hN⟩, sub_div, Finset.sum_div]
     congr 2 with v
-    rw [FiniteGradedFamilyFiltration.pairing_to_completed_filtration, ← hz]
+    rw [pairing_to_completed_filtration, ← hz]
     congr 1
-    exact FiniteGradedFamilyFiltration.slope_pairing_eq_at_cutoff (projective_matrix_det_ne_zero _) c ((D.int v).smul _)
+    exact slope_pairing_eq_at_cutoff (projective_matrix_det_ne_zero _) c ((D.int v).smul _)
   refine ⟨?fin, ?le, le_antisymm ((?le _ ?fin).trans_eq (cone_pairing_self _)) ?_⟩
   · exact (D.divisorFiltration.degree_to_completed_filtration_le 0).1
   · intro ξ h
     obtain ⟨f, c, low, hc, hlow, hle⟩ := exists_objective_approx_sequence N z h
     refine le_of_tendsto_of_tendsto' hlow ((continuous_cone_pairing.tendsto _).comp (hc.prodMk_nhds tendsto_const_nhds)) fun n ↦ (hle n).trans ?_
     have := DivisorFiltrationData.generated_integral_le_generic_pairing (scaledDivisorData D Λ inj (f n)) (c n)
-    rwa [← FiniteGradedFamilyFiltration.inner_to_completed_filtration _ _ (f n) (Λ := Λ), hs, cone_pairing_smul_right,
+    rwa [← inner_to_completed_filtration _ _ (f n) (Λ := Λ), hs, cone_pairing_smul_right,
       ← div_le_iff₀' (CompletedFamilyPairings.level_scale_pos Λ _), ← hl] at this
-  · simpa [hl, DivisorFiltrationData.generated_integral_self_eq_pairing, ← FiniteGradedFamilyFiltration.inner_to_completed_filtration _ _ 0 (Λ := Λ), hs,
+  · simpa [hl, DivisorFiltrationData.generated_integral_self_eq_pairing, ← inner_to_completed_filtration _ _ 0 (Λ := Λ), hs,
       level_scale_zero, cone_pairing_self] using finite_level_objective_le_completed N z 0 (scaledDivisorData D Λ inj 0).divisorFiltration (Λ := Λ)
 end PolynomialFiltrations
 namespace PolynomialFiltrations
 namespace ProjectiveSupportLimits
 variable {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M : RankedSubspaceSystem.{0} K}
 
+open CompletedFamilyFiltration in
 theorem tendsto_normalized_cone_jet_pairing {α} {l : Filter α} s {z : α → M.F} {y : M.F} {ξ : α → CompletedFamilyFiltration Λ M}
     {η : CompletedFamilyFiltration Λ M} (hz : Tendsto z l (𝓝 y)) (hξ : Tendsto ξ l (𝓝 η)) :
-    Tendsto (fun i ↦ CompletedFamilyFiltration.asymptoticJetPairing s (z i) (ξ i)) l (𝓝 (CompletedFamilyFiltration.asymptoticJetPairing s y η)) :=
+    Tendsto (fun i ↦ asymptoticJetPairing s (z i) (ξ i)) l (𝓝 (asymptoticJetPairing s y η)) :=
   (((CompletedFiltrationPairings.continuous_local_pairing s y).tendsto η).comp hξ).congr_dist (squeeze_zero (fun _ ↦ dist_nonneg)
-    (fun i ↦ abs_sub_le_iff.2 ⟨dist_comm y (z i) ▸ CompletedFamilyFiltration.slope_pairing_sub_le_dist_mul_norm (ξ i) s y (z i),
-      CompletedFamilyFiltration.slope_pairing_sub_le_dist_mul_norm (ξ i) s (z i) y⟩)
+    (fun i ↦ abs_sub_le_iff.2 ⟨dist_comm y (z i) ▸ slope_pairing_sub_le_dist_mul_norm (ξ i) s y (z i),
+      slope_pairing_sub_le_dist_mul_norm (ξ i) s (z i) y⟩)
     (zero_mul (radialNorm η) ▸ (tendsto_iff_dist_tendsto_zero.1 hz).mul (hξ.dist tendsto_const_nhds)))
 
 theorem ultralimit_extensionality {α X} [MetricSpace X] [MetricCone X] {l : Filter α} {x y : α → X} {a b}
@@ -1894,9 +1897,10 @@ private theorem coeff_linear_pow (a b : A) n k :
 /-- Truncates the rows of the binary basis change matrix for the upper triangular matrix with diagonal entries one and the given scale. -/
 def truncatedTriangularBasisMatrix (a c : A) q e := trunc A q e * homogeneousSubstitutionMatrix !![1, a; 0, c] e
 
+open Fin in
 theorem trunc_mul_apply_of_le {q} h {ι : Type} (t : Matrix (Fin e) ι A) j i :
     (trunc A q e * t) j i = t (j.castLE h) i := by
-  simp [trunc, Matrix.mul_apply, -Fin.val_castLE, ← Fin.val_castLE h j, Fin.val_inj, eq_comm]
+  simp [trunc, Matrix.mul_apply, -val_castLE, ← val_castLE h j, val_inj, eq_comm]
 
 theorem truncated_triangular_basis_apply {q : ℕ} (h : q ≤ e) (a c : A) j i :
     truncatedTriangularBasisMatrix a c q e j i = a ^ (i.1 - j.1) * i.1.choose j * c ^ (e - 1 - i) := by

@@ -85,12 +85,11 @@ private theorem interp_dist_le_of_near_unit {P} {G : GeodesicTensorValuation P} 
     mul_nonneg (mul_nonneg ht0.le hρ0) (by positivity : 0 ≤ t * ε / 8 + u),
     sq_nonneg (t * ε / 8 - u)]
 
+open GridCoordinateGeometry in
 /-- Sufficiently fine coarse grids admit a distortion tolerance that controls both the total interpolation error and the boundary errors uniformly in refinement. -/
 theorem eventually_grid_interp_errors_le {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : ℕ in atTop, ∃ κ > 0, ∀ h : ℕ, 0 < h →
     ∀ {P : Type} (G : GeodesicTensorValuation P) (ι : IsScaledIntegral m → P) (Φ : EuclideanPlane → P),
-      (∀ a a' : EuclideanPlane, (∀ i, |a i| ≤ 2) → (∀ i, |a' i| ≤ 2) →
-        G.d (Φ a) (Φ a') ≤ |a 0 - a' 0| + |a 1 - a' 1|) →
-      (∀ a : EuclideanPlane, (∀ i, |a i| ≤ 2) → ∀ p, |G.d (Φ a) (ι p) - dist a (gridPointPosition p)| ≤ κ) →
+      GridCoordinateGeometry.HasCycleDecomposition G.1 Φ → IsReductionCompatible G.1 ι Φ κ →
       ∑ s : GridCell (2 * m * h), ∑ l, G.d (G.geodesicInterpolate (Φ (cellCenter s)) (ι (target (shiftedMeet s) l))
           (1 / (2 * m * h : ℕ))) (Φ (edgeMidpoint (cellEdge s l))) ≤ ε * (2 * m * h : ℕ) ∧
         ∀ e : HeckeAnalyticTransfer (2 * m * h), G.d (Φ (edgeMidpoint (boundaryToEdge e))) (ι (routedSlotOf (coarsenBoundary e))) ≤ ε := by
@@ -103,15 +102,15 @@ theorem eventually_grid_interp_errors_le {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : 
   have h2 : (2 : ℝ) / m = 2 * (1 / m) := by ring
   have h3 : 2 / (m : ℝ) ≤ 1 := by rw [div_le_one] <;> linarith
   refine ⟨1 / m ^ 2, by positivity, fun h hh P G ι Φ hΦ hι ↦ ⟨?_, fun e ↦
-    (GridCoordinateGeometry.IsReductionCompatible.dist_boundary_image_le hι e).trans (by linarith)⟩⟩
+    (IsReductionCompatible.dist_boundary_image_le hι e).trans (by linarith)⟩⟩
   · have hg : (1 : ℝ) ≤ (2 * m * h : ℕ) := Nat.one_le_cast.2 (Nat.mul_pos (by omega) hh)
     refine (sum_le_sum fun s _ ↦ sum_le_sum fun l _ ↦ interp_dist_le_of_near_unit
       (by positivity) (div_le_one_of_le₀ hg (by positivity))
-      (GridCoordinateGeometry.HasCycleDecomposition.dist_center_side_image_le hΦ s l) hε
-      (GridCoordinateGeometry.IsReductionCompatible.abs_image_target_dist_sub_one_le hι s l) (by linarith)).trans ?_
-    have hS := mul_le_mul_of_nonneg_left (GridCoordinateGeometry.HasCycleDecomposition.sum_grid_defect_le (h := h) hΦ hι hm)
+      (HasCycleDecomposition.dist_center_side_image_le hΦ s l) hε
+      (IsReductionCompatible.abs_image_target_dist_sub_one_le hι s l) (by linarith)).trans ?_
+    have hS := mul_le_mul_of_nonneg_left (HasCycleDecomposition.sum_grid_defect_le (h := h) hΦ hι hm)
       (by positivity : 0 ≤ 12 / ε)
-    simp only [GridCoordinateGeometry.distanceDefect, sum_add_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fun,
+    simp only [distanceDefect, sum_add_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fun,
       Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, nsmul_eq_mul,
       Nat.cast_pow] at hS ⊢
     generalize ((2 * m * h : ℕ) : ℝ) = g at *
@@ -232,9 +231,7 @@ private theorem exists_balanced_cube_coordinate_split {p q m : P} (hpq : G.d p q
   have hL := hpq ▸ G.tensor_distance_nonneg p q
   have h1 : G.d p m ≤ L / 2 := by nlinarith [G.tensor_distance_nonneg p m]
   have h2 : G.d q m ≤ L / 2 := by nlinarith [G.tensor_distance_nonneg q m]
-  have := G.valuation_dist_triangle p m q
-  rw [G.tensor_distance_comm m q] at this ⊢
-  constructor <;> linarith
+  constructor <;> linarith [G.valuation_dist_triangle p m q, G.tensor_distance_comm m q]
 
 variable (h : IsValuationSquare G L A B C D)
 include h
@@ -250,7 +247,7 @@ theorem congr_le_of_input_free_node : IsValuationSquare G L B A D C :=
 theorem diag_dist_vertex_ge_one_sub_mul {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1 / 2) :
     (1 - t) * L ≤ G.d (G.geodesicInterpolate A C t) B := by
   rcases h.entropyProfile_nonneg.eq_or_lt with hL | hL
-  · rw [← hL, mul_zero]; exact G.tensor_distance_nonneg _ _
+  · simp [← hL, G.tensor_distance_nonneg]
   have k₀ := d_sq_geodesic_le_cat_zero G A C half_mem_unit_interval D
   rw [G.tensor_distance_comm A D, h.dist_last_first_eq_side, h.cd, h.ac] at k₀
   have t₀ := pow_le_pow_left₀ (G.tensor_distance_nonneg _ _) (G.valuation_dist_triangle B (G.geodesicInterpolate A C (1 / 2)) D) 2
@@ -286,8 +283,7 @@ theorem dist_side_point_sq_ge {u : P} {r} (hr : 0 ≤ r)
     nlinarith [sq_nonneg (G.d (G.geodesicInterpolate A C t) u - r * L)]
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hd : 0 < 2 * L ^ 2 + 1 := by positivity
-  have := (le_div_iff₀ hd).1 (min_le_right (1 / 2 : ℝ) (ε / (2 * L ^ 2 + 1)))
-  nlinarith [key _ (lt_min (by norm_num) (div_pos hε hd)) (min_le_left _ _)]
+  nlinarith [key _ (lt_min (by norm_num) (div_pos hε hd)) (min_le_left _ _), (le_div_iff₀ hd).1 (min_le_right (1 / 2 : ℝ) (ε / (2 * L ^ 2 + 1)))]
 
 /-- Points at matching fractions along opposite sides of a valuation square are separated by at least the side length. -/
 theorem side_length_le_dist_opposite_sides {z u : P} {r : ℝ} (hr : r ≤ 1)
@@ -315,7 +311,7 @@ theorem square_interp_dist_sq_le {p : P} {ξ η x y : ℝ}
     G.d (squareInterpolate G A B C D x y) p ^ 2 ≤ L ^ 2 * ((x - ξ) ^ 2 + (y - η) ^ 2) := by
   have hL := h.entropyProfile_nonneg
   have e1 := interp_dist_sq_le_of_endpoint_bounds hL h.first_second_ne.ge hx hp.a hp.b
-  have e2 := interp_dist_sq_le_of_endpoint_bounds hL (by rw [G.tensor_distance_comm]; exact h.cd.ge) hx hp.d hp.c
+  have e2 := interp_dist_sq_le_of_endpoint_bounds hL (G.tensor_distance_comm C D ▸ h.cd.ge) hx hp.d hp.c
   exact (interp_dist_sq_le_of_endpoint_bounds (s := η) (h := (x - ξ) ^ 2) hL (h.dist_opposite_side_interp_eq hx).ge hy
     (by linarith) (by linarith)).trans_eq (by ring)
 
@@ -330,32 +326,27 @@ theorem square_interp_has_corner_bounds {x y : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
     G.tensor_distance_comm C B, G.tensor_distance_comm D B, G.tensor_distance_comm D C, G.tensor_distance_comm A D,
     h.first_second_ne, h.baseChangeSubmodule, h.cd, h.dist_last_first_eq_side, h.ac, h.pointwise_bound] <;> linarith
 
-theorem side_le_dist_midline_endpoints :
-    L ≤ G.d (squareInterpolate G A B C D 0 (1 / 2)) (squareInterpolate G A B C D 1 (1 / 2)) := by
-  have h0 := h.square_interp_has_corner_bounds (x := 0) (by norm_num) half_mem_unit_interval
-  have h1 := h.square_interp_has_corner_bounds (x := 1) (by norm_num) half_mem_unit_interval
-  obtain ⟨z₁, z₂⟩ := exists_balanced_cube_coordinate_split (m := squareInterpolate G A B C D 0 (1 / 2)) h.dist_last_first_eq_side (by linarith [h0.d])
-    (by linarith [h0.a])
-  obtain ⟨u₁, secondTableWidth⟩ := exists_balanced_cube_coordinate_split (m := squareInterpolate G A B C D 1 (1 / 2)) ((G.tensor_distance_comm C B).trans h.baseChangeSubmodule)
-    (by linarith [h1.c]) (by linarith [h1.b])
-  exact h.segment_equality_rotate.segment_equality_rotate.segment_equality_rotate.side_length_le_dist_opposite_sides (by norm_num) z₁ z₂ u₁ secondTableWidth
-
 theorem midline_dist_sq_ge {x x' : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
     (hx' : x' ∈ Icc (0 : ℝ) 1) :
     L ^ 2 * (x - x') ^ 2 ≤ G.d (squareInterpolate G A B C D x (1 / 2)) (squareInterpolate G A B C D x' (1 / 2)) ^ 2 := by
   wlog hxx : x ≤ x' generalizing x x'
-  · have := this hx' hx (by linarith)
-    rw [G.tensor_distance_comm]
-    linarith
-  have l1 := square_interp_dist_le_l1 h.first_second_ne.le h.baseChangeSubmodule.le h.cd.le h.dist_last_first_eq_side.le ⟨le_rfl, zero_le_one⟩ half_mem_unit_interval hx
+  · rw [G.tensor_distance_comm]
+    linarith [this hx' hx (by linarith)]
+  have l1 := square_interp_dist_le_l1 h.first_second_ne.le h.baseChangeSubmodule.le h.cd.le h.dist_last_first_eq_side.le unitInterval.zero_mem half_mem_unit_interval hx
     half_mem_unit_interval
-  have scaled_q_le_row_capacity := square_interp_dist_le_l1 h.first_second_ne.le h.baseChangeSubmodule.le h.cd.le h.dist_last_first_eq_side.le hx' half_mem_unit_interval ⟨zero_le_one, le_rfl⟩
+  have scaled_q_le_row_capacity := square_interp_dist_le_l1 h.first_second_ne.le h.baseChangeSubmodule.le h.cd.le h.dist_last_first_eq_side.le hx' half_mem_unit_interval unitInterval.one_mem
     half_mem_unit_interval
   rw [abs_of_nonpos (by linarith [hx.1]), sub_self, abs_zero] at l1
   rw [abs_of_nonpos (by linarith [hx'.2]), sub_self, abs_zero] at scaled_q_le_row_capacity
   set S := squareInterpolate G A B C D
+  have h0 := h.square_interp_has_corner_bounds unitInterval.zero_mem half_mem_unit_interval
+  have h1 := h.square_interp_has_corner_bounds unitInterval.one_mem half_mem_unit_interval
+  obtain ⟨z₁, z₂⟩ := exists_balanced_cube_coordinate_split (m := S 0 (1 / 2)) h.dist_last_first_eq_side (by linarith [h0.d])
+    (by linarith [h0.a])
+  obtain ⟨u₁, u₂⟩ := exists_balanced_cube_coordinate_split (m := S 1 (1 / 2)) ((G.tensor_distance_comm C B).trans h.baseChangeSubmodule)
+    (by linarith [h1.c]) (by linarith [h1.b])
   have key : (x' - x) * L ≤ G.d (S x (1 / 2)) (S x' (1 / 2)) := by
-    linarith [h.side_le_dist_midline_endpoints, G.valuation_dist_triangle (S 0 (1 / 2)) (S x (1 / 2)) (S 1 (1 / 2)),
+    linarith [h.segment_equality_rotate.segment_equality_rotate.segment_equality_rotate.side_length_le_dist_opposite_sides (by norm_num) z₁ z₂ u₁ u₂, G.valuation_dist_triangle (S 0 (1 / 2)) (S x (1 / 2)) (S 1 (1 / 2)),
       G.valuation_dist_triangle (S x (1 / 2)) (S x' (1 / 2)) (S 1 (1 / 2))]
   linarith [pow_le_pow_left₀ (mul_nonneg (sub_nonneg.2 hxx) h.entropyProfile_nonneg) key 2]
 
@@ -365,33 +356,21 @@ theorem square_dist_sq_ge_of_midline {p : P} {ξ η x y : ℝ}
     (hmid : L ^ 2 * ((x - ξ) ^ 2 + (1 / 2 - η) ^ 2) ≤ G.d (squareInterpolate G A B C D x (1 / 2)) p ^ 2) :
     L ^ 2 * ((x - ξ) ^ 2 + (y - η) ^ 2) ≤ G.d (squareInterpolate G A B C D x y) p ^ 2 := by
   rcases h.entropyProfile_nonneg.eq_or_lt with hL | hL
-  · rw [← hL]
-    linarith [sq_nonneg (G.d (squareInterpolate G A B C D x y) p)]
+  · simp [← hL, sq_nonneg]
   have hd : ∀ {t t'}, t ∈ Icc (0 : ℝ) 1 → t' ∈ Icc (0 : ℝ) 1 →
       G.d (squareInterpolate G A B C D x t) (squareInterpolate G A B C D x t') = |t - t'| * L := fun ht ht' ↦ by
-    simp only [squareInterpolate, G.d_geodesic_same_endpoints _ _ ht ht', h.dist_opposite_side_interp_eq hx]
-  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := by norm_num
-  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := by norm_num
+    simp [squareInterpolate, G.d_geodesic_same_endpoints _ _ ht ht', h.dist_opposite_side_interp_eq hx]
   rcases le_total y (1 / 2) with h' | h'
   · exact segmentDistanceBound (s := 1 / 2 - y) hL (by linarith)
       ((hd hy half_mem_unit_interval).trans (by rw [abs_of_nonpos (by linarith)]; ring))
-      ((hd half_mem_unit_interval h1).trans (by rw [abs_of_nonpos (by norm_num)]; ring))
-      ((hd hy h1).trans (by rw [abs_of_nonpos (by linarith)]; ring)) hmid (h.square_interp_dist_sq_le hp hx h1)
+      ((hd half_mem_unit_interval unitInterval.one_mem).trans (by rw [abs_of_nonpos (by norm_num)]; ring))
+      ((hd hy unitInterval.one_mem).trans (by rw [abs_of_nonpos (by linarith)]; ring)) hmid (h.square_interp_dist_sq_le hp hx unitInterval.one_mem)
       (by ring)
   · exact segmentDistanceBound (s := y - 1 / 2) hL (by linarith)
       ((hd hy half_mem_unit_interval).trans (by rw [abs_of_nonneg (by linarith)]))
-      ((hd half_mem_unit_interval h0).trans (by rw [abs_of_nonneg (by norm_num)]; ring))
-      ((hd hy h0).trans (by rw [abs_of_nonneg (by linarith)]; ring)) hmid (h.square_interp_dist_sq_le hp hx h0)
+      ((hd half_mem_unit_interval unitInterval.zero_mem).trans (by rw [abs_of_nonneg (by norm_num)]; ring))
+      ((hd hy unitInterval.zero_mem).trans (by rw [abs_of_nonneg (by linarith)]; ring)) hmid (h.square_interp_dist_sq_le hp hx unitInterval.zero_mem)
       (by ring)
-
-/-- Distance squared between interpolated points is at least the squared Euclidean coordinate distance scaled by the squared side length. -/
-theorem square_interp_dist_sq_ge {x y x' y' : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
-    (hy : y ∈ Icc (0 : ℝ) 1) (hx' : x' ∈ Icc (0 : ℝ) 1) (hy' : y' ∈ Icc (0 : ℝ) 1) :
-    L ^ 2 * ((x - x') ^ 2 + (y - y') ^ 2) ≤
-      G.d (squareInterpolate G A B C D x y) (squareInterpolate G A B C D x' y') ^ 2 := by
-  have h1 := h.square_dist_sq_ge_of_midline (h.square_interp_has_corner_bounds hx half_mem_unit_interval) hx' hy'
-    (by linarith [h.midline_dist_sq_ge hx' hx])
-  exact h.square_dist_sq_ge_of_midline (h.square_interp_has_corner_bounds hx' hy') hx hy (by rw [G.tensor_distance_comm]; linarith)
 
 /-- A point with the prescribed corner bounds has the Euclidean squared distance to every interpolated point in the square. -/
 theorem square_interp_dist_sq_eq {p : P} {ξ η x y : ℝ}
@@ -400,10 +379,12 @@ theorem square_interp_dist_sq_eq {p : P} {ξ η x y : ℝ}
     G.d (squareInterpolate G A B C D x y) p ^ 2 = L ^ 2 * ((x - ξ) ^ 2 + (y - η) ^ 2) := by
   refine le_antisymm (h.square_interp_dist_sq_le hp hx hy) ?_
   have hb : G.d (squareInterpolate G A B C D ξ η) p = 0 := by
-    nlinarith [G.tensor_distance_nonneg (squareInterpolate G A B C D ξ η) p, h.square_interp_dist_sq_le hp hξ hη]
+    simpa using h.square_interp_dist_sq_le hp hξ hη
   have t := G.valuation_dist_triangle (squareInterpolate G A B C D x y) p (squareInterpolate G A B C D ξ η)
   rw [G.tensor_distance_comm p, hb] at t
-  linarith [pow_le_pow_left₀ (G.tensor_distance_nonneg _ _) t 2, h.square_interp_dist_sq_ge hx hy hξ hη]
+  have h1 := h.square_dist_sq_ge_of_midline (h.square_interp_has_corner_bounds hx half_mem_unit_interval) hξ hη
+    (by linarith [h.midline_dist_sq_ge hξ hx])
+  linarith [pow_le_pow_left₀ (G.tensor_distance_nonneg _ _) t 2, h.square_dist_sq_ge_of_midline (h.square_interp_has_corner_bounds hξ hη) hx hy (by rw [G.tensor_distance_comm]; linarith)]
 
 end IsValuationSquare
 
@@ -413,7 +394,7 @@ variable {Λ : Type} {pos : Λ → EuclideanPlane} {R : ℝ} {c : Bool → Bool 
 noncomputable def unitSquareCoord (R t : ℝ) := (t + R) / (2 * R)
 
 theorem unit_square_coord_mem (hR : 0 < R) {t} (ht : |t| ≤ R) : unitSquareCoord R t ∈ Icc (0 : ℝ) 1 := by
-  obtain ⟨h1, h2⟩ := abs_le.1 ht
+  rw [abs_le] at ht
   exact ⟨div_nonneg (by linarith) (by linarith), (div_le_one (by linarith)).2 (by linarith)⟩
 
 theorem unit_square_coord_sub_mul (hR : 0 < R) s t : (unitSquareCoord R s - unitSquareCoord R t) * (2 * R) = s - t := by
@@ -430,8 +411,7 @@ theorem unit_square_coord_neg_radius : unitSquareCoord R (-R) = 0 := by
 theorem dist_sq_eq_norm_sq_sub_pairing (hR : 0 < R) (a b : EuclideanPlane) :
     dist a b ^ 2 =
       (2 * R) ^ 2 * ((unitSquareCoord R (a 0) - unitSquareCoord R (b 0)) ^ 2 + (unitSquareCoord R (a 1) - unitSquareCoord R (b 1)) ^ 2) := by
-  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, Real.dist_eq, sq_abs, sq_abs,
-    ← unit_square_coord_sub_mul hR (a 0), ← unit_square_coord_sub_mul hR (a 1)]
+  rw [plane_dist_sq_eq, ← unit_square_coord_sub_mul hR (a 0), ← unit_square_coord_sub_mul hR (a 1)]
   ring
 
 noncomputable def uniformLimitMap (G : GeodesicTensorValuation P) (k : Bool → Bool → P) (R : ℝ) (a : EuclideanPlane) :=
@@ -445,9 +425,8 @@ variable {ι : Λ → P} (hR : 0 < R) (hc : ∀ i j, pos (c i j) = !₂[if i the
 include hR hc
 
 theorem corner_labels_injective {i j i' j' : Bool} (h : c i j = c i' j') : i = i' ∧ j = j' := by
-  have h0 := congrArg (fun x ↦ pos x 0) h
-  have h1 := congrArg (fun x ↦ pos x 1) h
-  cases i <;> cases j <;> cases i' <;> cases j' <;> simp [hc] at h0 h1 ⊢ <;> linarith
+  have := congrArg pos h
+  cases i <;> cases j <;> cases i' <;> cases j' <;> simp [hc] at this ⊢ <;> linarith
 
 theorem HasCycleDecomposition.pairedMeet (h : HasCycleDecomposition pos c G ι) (i j : Bool) {p}
     (hp : p ≠ c (!i) (!j)) :
@@ -485,136 +464,100 @@ theorem HasCycleDecomposition.square_model_dist_le_l1 (h : HasCycleDecomposition
     (h.cycleIncidence hR hc false true false false) (unit_square_coord_mem hR (ha 0)) (unit_square_coord_mem hR (ha 1))
     (unit_square_coord_mem hR (ha' 0)) (unit_square_coord_mem hR (ha' 1))
 
-/-- An extremal diagonal sum makes distances from the interpolated model to labels agree exactly with Euclidean distances in the square. -/
-theorem HasCycleDecomposition.square_model_dist_eq_of_diag_sum (h : HasCycleDecomposition pos c G ι)
-    (hd : 4 * √2 * R ≤ G.d (ι (c true true)) (ι (c false false)) +
-      G.d (ι (c true false)) (ι (c false true)))
-    {a : EuclideanPlane} (ha : ∀ i, |a i| ≤ R) {p : Λ} (hp : ∀ i, |pos p i| ≤ R) :
-    G.d (uniformLimitMap G (fun i j ↦ ι (c i j)) R a) (ι p) = dist a (pos p) := by
-  have sq := is_square_of_diagonal_sum_ge (h.cycleIncidence hR hc false false true false)
-    (h.cycleIncidence hR hc true false true true) (h.cycleIncidence hR hc true true false true)
-    (h.cycleIncidence hR hc false true false false) (by rw [G.tensor_distance_comm (ι (c false false))]; linarith)
-  have key : ∀ i j, G.d (ι (c i j)) (ι p) ^ 2 ≤ (2 * R) ^ 2 * (((if i then 1 else 0) -
-      unitSquareCoord R (pos p 0)) ^ 2 + ((if j then 1 else 0) - unitSquareCoord R (pos p 1)) ^ 2) := fun i j ↦ by
-    rw [← dist_corner_sq_eq_scaled_coord_sq hR hc]
-    by_cases hp' : p = c (!i) (!j)
-    · subst hp'
-      rw [dist_corner_sq_eq_scaled_coord_sq hR hc, hc (!i) (!j)]
-      cases i <;> cases j <;> simp [unit_square_coord_radius hR, unit_square_coord_neg_radius, G.tensor_distance_comm (ι (c true true)),
-        G.tensor_distance_comm (ι (c false true)), sq.ac, sq.pointwise_bound] <;> nlinarith
-    · exact pow_le_pow_left₀ (G.tensor_distance_nonneg _ _) (h.pairedMeet hR hc i j hp') 2
-  simp only [Bool.forall_bool, Bool.false_eq_true, ↓reduceIte] at key
-  obtain ⟨⟨hStepMemTarget, dictionaryKeyBits⟩, hScaledFiltrationFixed, hCellwiseCompatibility⟩ := key
-  refine (sq_eq_sq₀ (G.tensor_distance_nonneg _ _) dist_nonneg).1 ?_
-  rw [dist_sq_eq_norm_sq_sub_pairing hR]
-  exact sq.square_interp_dist_sq_eq ⟨by linarith, by linarith, by linarith, by linarith⟩ (unit_square_coord_mem hR (hp 0))
-    (unit_square_coord_mem hR (hp 1)) (unit_square_coord_mem hR (ha 0)) (unit_square_coord_mem hR (ha 1))
-
-theorem HasCycleDecomposition.bound (h : HasCycleDecomposition pos c G ι) (p : Λ) :
-    G.d (ι (c false false)) (ι p) ≤ dist (pos (c false false)) (pos p) + 4 * R := by
-  by_cases hp : p = c true true
-  · subst hp
-    linarith [G.valuation_dist_triangle (ι (c false false)) (ι (c true false)) (ι (c true true)),
-      h.cycleIncidence hR hc false false true false, h.cycleIncidence hR hc true false true true,
-      dist_nonneg (x := pos (c false false)) (y := pos (c true true))]
-  · linarith [h.pairedMeet hR hc false false hp]
-
-open TensorValuation in
-/-- When the diagonal sum tends to its maximum, distances from the interpolated model to labels converge along the hyperfilter to Euclidean distances. -/
-theorem square_model_dist_tendsto {P : ℕ → Type} (G : ∀ n, GeodesicTensorValuation (P n)) (ι : ∀ n, Λ → P n)
-    (h : ∀ n, HasCycleDecomposition pos c (G n) (ι n))
-    (hd : ∀ n : ℕ, 4 * √2 * R - 1 / (n + 1) ≤
-      (G n).d (ι n (c true true)) (ι n (c false false)) +
-        (G n).d (ι n (c true false)) (ι n (c false true)))
-    {a : EuclideanPlane} (ha : ∀ i, |a i| ≤ R) {p : Λ} (hp : ∀ i, |pos p i| ≤ R) :
-    Tendsto (fun n ↦ (G n).d (uniformLimitMap (G n) (fun i j ↦ ι n (c i j)) R a) (ι n p)) (hyperfilter ℕ)
-      (𝓝 (dist a (pos p))) := by
-  let Q := {x : ∀ n, P n // ∃ b, ∀ n, (G n).d (ι n (c false false)) (x n) ≤ b}
-  obtain ⟨F, hF, -⟩ := exists_ultralimit_of_bounded_dist (hyperfilter ℕ) (fun n ↦ (G n).toTensorValuation.pullbackTensorValuation fun q : Q ↦ q.1 n)
-    fun ⟨p, b, hb⟩ ⟨q, b', hb'⟩ ↦ ⟨b + b', .of_forall fun n ↦ by
-      have := (G n).valuation_dist_triangle (p n) (ι n (c false false)) (q n)
-      rw [(G n).tensor_distance_comm (p n) (ι n (c false false))] at this
-      simp only [comap_d_eq]
-      linarith [hb n, hb' n]⟩
-  have hg : ∀ (p q : Q) (r : ℝ), r ∈ Icc (0 : ℝ) 1 →
-      ∃ b, ∀ n, (G n).d (ι n (c false false)) ((G n).geodesicInterpolate (p.1 n) (q.1 n) r) ≤ b := by
-    rintro ⟨p, b, hb⟩ ⟨q, b', hb'⟩ r hr
-    refine ⟨b + (b + b'), fun n ↦ ?_⟩
-    have h1 := (G n).valuation_dist_triangle (ι n (c false false)) (p n) ((G n).geodesicInterpolate (p n) (q n) r)
-    have h2 := (G n).valuation_dist_triangle (p n) (ι n (c false false)) (q n)
-    have h3 := mul_le_of_le_one_left ((G n).tensor_distance_nonneg (p n) (q n)) hr.2
-    rw [((G n).geodesic_distances _ _ r hr).1] at h1
-    rw [(G n).tensor_distance_comm (p n) (ι n (c false false))] at h2
-    linarith [hb n, hb' n]
-  let gI : Q → Q → ℝ → Q := fun p q r ↦
-    if hr : r ∈ Icc (0 : ℝ) 1 then ⟨fun n ↦ (G n).geodesicInterpolate (p.1 n) (q.1 n) r, hg p q r hr⟩ else p
-  have hπ : ∀ n p q, ∀ r ∈ Icc (0 : ℝ) 1, (gI p q r).1 n = (G n).geodesicInterpolate (p.1 n) (q.1 n) r :=
-    fun n p q r hr ↦ by simp only [gI, hr, ↓reduceDIte]
-  have hlim := fun p q ↦ by
-    simpa using tendsto_d_of_tendsto_val hF p q
-  let H : GeodesicTensorValuation Q := ⟨F, gI, fun p q r hr ↦ ⟨tendsto_nhds_unique (hlim p (gI p q r)) (by
-      simpa only [hπ _ p q r hr, fun n ↦ ((G n).geodesic_distances (p.1 n) (q.1 n) r hr).1] using (hlim p q).const_mul r),
-    tendsto_nhds_unique (hlim (gI p q r) q) (by
-      simpa only [hπ _ p q r hr, fun n ↦ ((G n).geodesic_distances (p.1 n) (q.1 n) r hr).2] using (hlim p q).const_mul (1 - r))⟩⟩
-  let ι' : Λ → Q := fun l ↦ ⟨fun n ↦ ι n l, _, fun n ↦ (h n).bound hR hc l⟩
-  have hS : HasCycleDecomposition pos c H ι' := fun l m hlm ↦ le_of_tendsto' (hlim (ι' l) (ι' m)) fun n ↦ h n l m hlm
-  have hdiag := le_of_tendsto_of_tendsto' ((tendsto_const_nhds (x := 4 * √2 * R)).sub
-    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left Nat.hyperfilter_le_atTop))
-    ((hlim (ι' (c true true)) (ι' (c false false))).add (hlim (ι' (c true false)) (ι' (c false true)))) hd
-  rw [sub_zero] at hdiag
-  have key : Tendsto _ _ (𝓝 (H.d _ (ι' p))) := hlim (uniformLimitMap H (fun i j ↦ ι' (c i j)) R a) (ι' p)
-  rw [hS.square_model_dist_eq_of_diag_sum hR hc hdiag ha hp] at key
-  simpa only [uniformLimitMap, squareInterpolate, H, hπ, ι', unit_square_coord_mem hR (ha 0), unit_square_coord_mem hR (ha 1)] using key
-
 end
 
 end ValuationSquareGeometry
 
-open ValuationSquareGeometry Real in
+open Real in
+private theorem dist_le_abs_add_abs (a b : EuclideanPlane) : dist a b ≤ |a 0 - b 0| + |a 1 - b 1| := by
+  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, dist_eq, dist_eq, sqrt_le_left (by positivity)]
+  nlinarith [mul_nonneg (abs_nonneg (a 0 - b 0)) (abs_nonneg (a 1 - b 1))]
+
+open ValuationSquareGeometry Real TensorValuation in
 /-- Near-maximal diagonal sum yields a Lipschitz square model whose distances to the given labels approximate Euclidean distances uniformly. -/
 theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → EuclideanPlane) (R κ : ℝ) (hR : 0 < R) (hκ : 0 < κ)
     (c : Bool → Bool → Λ)
     (hc : ∀ i j, pos (c i j) = !₂[if i then R else -R, if j then R else -R])
     (hΛ : ∀ p i, |pos p i| ≤ R) :
     ∃ γ > 0, ∀ {P : Type} (G : GeodesicTensorValuation P) (ι : Λ → P),
-      (∀ p q : Λ, (∀ i j, (p, q) ≠ (c i j, c (!i) (!j))) →
-        G.d (ι p) (ι q) ≤ dist (pos p) (pos q)) →
+      HasCycleDecomposition pos c G ι →
       4 * √2 * R - γ ≤
         G.d (ι (c true true)) (ι (c false false)) + G.d (ι (c true false)) (ι (c false true)) →
       ∃ Φ : EuclideanPlane → P, (∀ a a' : EuclideanPlane, (∀ i, |a i| ≤ R) → (∀ i, |a' i| ≤ R) →
           G.d (Φ a) (Φ a') ≤ |a 0 - a' 0| + |a 1 - a' 1|) ∧
         ∀ a : EuclideanPlane, (∀ i, |a i| ≤ R) → ∀ p : Λ, |G.d (Φ a) (ι p) - dist a (pos p)| ≤ κ := by
-  have hLogCardSupportLe (x y : EuclideanPlane) : dist x y ≤ |x 0 - y 0| + |x 1 - y 1| := by
-    rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, dist_eq, dist_eq, sqrt_le_iff]
-    refine ⟨by positivity, ?_⟩
-    nlinarith [abs_nonneg (x 0 - y 0), abs_nonneg (x 1 - y 1), sq_abs (x 0 - y 0),
-      sq_abs (x 1 - y 1)]
   by_contra! H
   choose P G ι hs hd hΦ using fun n : ℕ ↦ H (1 / ((n : ℝ) + 1)) (by positivity)
   choose a ha p hp using fun n ↦
-    hΦ n _ fun a a' ha ha' ↦ HasCycleDecomposition.square_model_dist_le_l1 hR hc (hs n) ha ha'
+    hΦ n _ fun a a' ha ha' ↦ (hs n).square_model_dist_le_l1 hR hc ha ha'
   obtain ⟨q, hq⟩ := (Ultrafilter.eventually_exists_iff (f := hyperfilter ℕ)
     (P := fun q n ↦ p n = q)).1 (.of_forall fun n ↦ ⟨_, rfl⟩)
   choose t htm hThresholdCase using fun i : Fin 2 ↦ isCompact_Icc.ultrafilter_le_nhds ((hyperfilter ℕ).map (a · i)) (tendsto_principal.2 (.of_forall fun n ↦ abs_le.1 (ha n i)))
   obtain ⟨b, hb, hab⟩ : ∃ b : EuclideanPlane, (∀ i, |b i| ≤ R) ∧
       ∀ i, Tendsto (a · i) (hyperfilter ℕ) (𝓝 (b i)) :=
     ⟨WithLp.toLp 2 t, fun i ↦ abs_le.2 (htm i), hThresholdCase⟩
+  have T : Tendsto (fun n ↦ (G n).d (uniformLimitMap (G n) (fun i j ↦ ι n (c i j)) R b) (ι n q)) (hyperfilter ℕ) (𝓝 (dist b (pos q))) := by
+    let Q := {x : ∀ n, P n // ∃ b, ∀ n, (G n).d (ι n (c false false)) (x n) ≤ b}
+    obtain ⟨F, hF, -⟩ := exists_ultralimit_of_bounded_dist (hyperfilter ℕ) (fun n ↦ (G n).toTensorValuation.pullbackTensorValuation fun q : Q ↦ q.1 n)
+      fun ⟨p, b, hb⟩ ⟨q, b', hb'⟩ ↦ ⟨b + b', .of_forall fun n ↦ by
+        simp
+        linarith [hb n, hb' n, (G n).valuation_dist_triangle (p n) (ι n (c false false)) (q n), (G n).tensor_distance_comm (p n) (ι n (c false false))]⟩
+    have hg : ∀ (p q : Q) (r : ℝ), r ∈ Icc (0 : ℝ) 1 →
+        ∃ b, ∀ n, (G n).d (ι n (c false false)) ((G n).geodesicInterpolate (p.1 n) (q.1 n) r) ≤ b := by
+      rintro ⟨p, b, hb⟩ ⟨q, b', hb'⟩ r hr
+      exact ⟨b + (b + b'), fun n ↦ by linarith [hb n, hb' n, (G n).valuation_dist_triangle (ι n (c false false)) (p n) ((G n).geodesicInterpolate (p n) (q n) r), (G n).valuation_dist_triangle (p n) (ι n (c false false)) (q n), mul_le_of_le_one_left ((G n).tensor_distance_nonneg (p n) (q n)) hr.2, ((G n).geodesic_distances (p n) (q n) r hr).1, (G n).tensor_distance_comm (p n) (ι n (c false false))]⟩
+    let gI : Q → Q → ℝ → Q := fun p q r ↦
+      if hr : r ∈ Icc (0 : ℝ) 1 then ⟨fun n ↦ (G n).geodesicInterpolate (p.1 n) (q.1 n) r, hg p q r hr⟩ else p
+    have hπ : ∀ n p q, ∀ r ∈ Icc (0 : ℝ) 1, (gI p q r).1 n = (G n).geodesicInterpolate (p.1 n) (q.1 n) r :=
+      fun n p q r hr ↦ by simp only [gI, hr, ↓reduceDIte]
+    have hlim := fun p q ↦ by
+      simpa using tendsto_d_of_tendsto_val hF p q
+    let H : GeodesicTensorValuation Q := ⟨F, gI, fun p q r hr ↦ ⟨tendsto_nhds_unique (hlim p (gI p q r)) (by
+        simpa only [hπ _ p q r hr, fun n ↦ ((G n).geodesic_distances (p.1 n) (q.1 n) r hr).1] using (hlim p q).const_mul r),
+      tendsto_nhds_unique (hlim (gI p q r) q) (by
+        simpa only [hπ _ p q r hr, fun n ↦ ((G n).geodesic_distances (p.1 n) (q.1 n) r hr).2] using (hlim p q).const_mul (1 - r))⟩⟩
+    let ι' : Λ → Q := fun l ↦ ⟨fun n ↦ ι n l, dist (pos (c false false)) (pos l) + 4 * R, fun n ↦ by
+      by_cases hp : l = c true true
+      · subst hp
+        linarith [(G n).valuation_dist_triangle (ι n (c false false)) (ι n (c true false)) (ι n (c true true)),
+          (hs n).cycleIncidence hR hc false false true false, (hs n).cycleIncidence hR hc true false true true,
+          dist_nonneg (x := pos (c false false)) (y := pos (c true true))]
+      · linarith [(hs n).pairedMeet hR hc false false hp]⟩
+    have hS : HasCycleDecomposition pos c H ι' := fun l m hlm ↦ le_of_tendsto' (hlim (ι' l) (ι' m)) fun n ↦ hs n l m hlm
+    have hdiag := le_of_tendsto_of_tendsto' ((tendsto_const_nhds (x := 4 * √2 * R)).sub
+      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left Nat.hyperfilter_le_atTop))
+      ((hlim (ι' (c true true)) (ι' (c false false))).add (hlim (ι' (c true false)) (ι' (c false true)))) hd
+    rw [sub_zero] at hdiag
+    have key : Tendsto _ _ (𝓝 (H.d _ (ι' q))) := hlim (uniformLimitMap H (fun i j ↦ ι' (c i j)) R b) (ι' q)
+    have sq := is_square_of_diagonal_sum_ge (hS.cycleIncidence hR hc false false true false)
+      (hS.cycleIncidence hR hc true false true true) (hS.cycleIncidence hR hc true true false true)
+      (hS.cycleIncidence hR hc false true false false) (by rw [H.tensor_distance_comm (ι' (c false false))]; linarith)
+    have k : ∀ i j, H.d (ι' (c i j)) (ι' q) ^ 2 ≤ dist (pos (c i j)) (pos q) ^ 2 := fun i j ↦ by
+      by_cases hp' : q = c (!i) (!j)
+      · subst hp'
+        rw [dist_corner_sq_eq_scaled_coord_sq hR hc, hc (!i) (!j)]
+        cases i <;> cases j <;> simp [unit_square_coord_radius hR, unit_square_coord_neg_radius, H.tensor_distance_comm (ι' (c true true)),
+          H.tensor_distance_comm (ι' (c false true)), sq.ac, sq.pointwise_bound] <;> nlinarith
+      · exact pow_le_pow_left₀ (H.tensor_distance_nonneg _ _) (hS.pairedMeet hR hc i j hp') 2
+    simp [dist_corner_sq_eq_scaled_coord_sq hR hc] at k
+    obtain ⟨⟨k1, k2⟩, k3, k4⟩ := k
+    have e : H.d (uniformLimitMap H (fun i j ↦ ι' (c i j)) R b) (ι' q) = dist b (pos q) := by
+      refine (sq_eq_sq₀ (H.tensor_distance_nonneg _ _) dist_nonneg).1 ?_
+      rw [dist_sq_eq_norm_sq_sub_pairing hR]
+      exact sq.square_interp_dist_sq_eq (by constructor <;> linarith) (unit_square_coord_mem hR (hΛ q 0))
+        (unit_square_coord_mem hR (hΛ q 1)) (unit_square_coord_mem hR (hb 0)) (unit_square_coord_mem hR (hb 1))
+    rw [e] at key
+    simpa only [uniformLimitMap, squareInterpolate, H, hπ, ι', unit_square_coord_mem hR (hb 0), unit_square_coord_mem hR (hb 1)] using key
+
   have hlim := (((((hab 0).sub_const (b 0)).abs.add ((hab 1).sub_const (b 1)).abs).const_mul 2).add
-    ((square_model_dist_tendsto hR hc G ι hs hd hb (hΛ q)).sub_const (dist b (pos q))).abs)
-  simp only [sub_self, abs_zero, add_zero, mul_zero] at hlim
+    (T.sub_const (dist b (pos q))).abs)
+  simp at hlim
   obtain ⟨n, hn, hpn⟩ := ((hlim.eventually (gt_mem_nhds hκ)).and hq).exists
   have hpq := hpn ▸ hp n
-  have h1 := HasCycleDecomposition.square_model_dist_le_l1 hR hc (hs n) (ha n) hb
+  have h1 := (hs n).square_model_dist_le_l1 hR hc (ha n) hb
   set Φ := uniformLimitMap (G n) (fun i j ↦ ι n (c i j)) R
-  have := (G n).valuation_dist_triangle (Φ (a n)) (Φ b) (ι n q)
-  have := (G n).valuation_dist_triangle (Φ b) (Φ (a n)) (ι n q)
-  have := (G n).tensor_distance_comm (Φ (a n)) (Φ b)
-  have := dist_triangle (a n) b (pos q)
-  have := dist_triangle b (a n) (pos q)
-  have := dist_comm (a n) b
-  have := hLogCardSupportLe (a n) b
   have := abs_le.1 (le_refl |(G n).d (Φ b) (ι n q) - dist b (pos q)|)
-  exact hpq.not_ge ((abs_le.2 ⟨by linarith, by linarith⟩).trans hn.le)
+  refine hpq.not_ge ((abs_le.2 ⟨?_, ?_⟩).trans hn.le) <;> linarith [(G n).valuation_dist_triangle (Φ (a n)) (Φ b) (ι n q), (G n).valuation_dist_triangle (Φ b) (Φ (a n)) (ι n q), (G n).tensor_distance_comm (Φ (a n)) (Φ b), dist_triangle (a n) b (pos q), dist_triangle b (a n) (pos q), dist_comm (a n) b, dist_le_abs_add_abs (a n) b]
 
 end Shukta
 end
@@ -629,12 +572,6 @@ namespace RoutedStatusCoordinate
 
 namespace PrimeLocalScalarExtension
 variable {m : ℕ}
-
-open Real in
-theorem euclidean_plane_dist_le_l1 (a b : EuclideanPlane) : dist a b ≤ |a 0 - b 0| + |a 1 - b 1| := by
-  rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, dist_eq, dist_eq]
-  refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
-  nlinarith [mul_nonneg (abs_nonneg (a 0 - b 0)) (abs_nonneg (a 1 - b 1))]
 
 theorem abs_scaled_grid_coord_le_two (p : IsScaledIntegral m) i : |gridPointPosition p i| ≤ 2 := by
   show |(p i : ℝ) / m - 2| ≤ 2
@@ -714,8 +651,8 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
     have q := F.cat0_four_point_bound (pairedMeet m true true) (pairedMeet m true false) (pairedMeet m false false)
       (pairedMeet m false true)
     have sq a b a' b' (h : a = a' ∨ b = b' := by simp) : F.d (pairedMeet m a b) (pairedMeet m a' b') ^ 2 ≤ 4 ^ 2 := by
-      refine pow_le_pow_left₀ (F.tensor_distance_nonneg _ _) ((hd _ _ fun c e h' ↦ ?_).trans ((euclidean_plane_dist_le_l1 _ _).trans ?_)) 2
-      · simp only [Prod.mk.injEq, funext_iff, Fin.forall_fin_two, pairedMeet] at h'
+      refine pow_le_pow_left₀ (F.tensor_distance_nonneg _ _) ((hd _ _ fun c e h' ↦ ?_).trans ((dist_le_abs_add_abs _ _).trans ?_)) 2
+      · simp [funext_iff, Fin.forall_fin_two, pairedMeet] at h'
         cases a <;> cases b <;> cases a' <;> cases b' <;> cases c <;> cases e <;> simp [Fin.ext_iff] at h' h <;> omega
       · rw [scaled_grid_corner_position hm, scaled_grid_corner_position hm]
         bound
@@ -733,7 +670,7 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
   · have statusFlagWeight := F.val_le_radius_mul_log_support (placeTensor (initialIndicatorProfile L τ) fun e ↦ routedSlotOf (coarsenBoundary e)).has_log_support_bound_ambient
       (fun _ ↦ ⟨2 * m, by omega⟩) zero_le_four fun e ↦ (hd _ _ fun a b h ↦ by
         have h0 := congrFun (Prod.ext_iff.1 h).1 0
-        cases a <;> simp [pairedMeet, Fin.ext_iff] at h0 <;> omega).trans ((euclidean_plane_dist_le_l1 _ _).trans ?_)
+        cases a <;> simp [pairedMeet, Fin.ext_iff] at h0 <;> omega).trans ((dist_le_abs_add_abs _ _).trans ?_)
     have h1 := sum_le_card_nsmul univ _ (k : ℝ) fun s _ ↦ Nat.cast_le.2 ((hμ s).trans (τ s 0).is_le)
     simp only [HasInjectiveSlotPlacement.logAmbientSize, sum_const, Fintype.card_fun, Nat.cast_pow, Real.log_pow, Fintype.card_fin, Fintype.card_prod,
       Fintype.card_bool, card_univ, nsmul_eq_mul] at statusFlagWeight h1
@@ -761,7 +698,7 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
     have hΦ := (G.val_le_add_sum_log_card_mul_dist (initialIndicatorProfile L τ) ((Φ ∘ edgeMidpoint) ∘ boundaryToEdge)
       (i ∘ fun e ↦ routedSlotOf (coarsenBoundary e)) (fun _ ↦ univ) fun _ _ _ ↦ mem_univ _).trans (add_le_add_left (val_contract_grid_le_sum _ _ _) _)
     have hSummedBoundaryErrorLe := sum_le_card_nsmul univ _ _ fun e _ ↦ productAlphabetTransfer e
-    simp only [sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const, card_univ, Fintype.card_fun, Nat.cast_pow, Real.log_pow, Fintype.card_fin, Fintype.card_prod, Fintype.card_bool, Function.comp_apply] at hsum hSummedBoundaryErrorLe hΦ
+    simp only [sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const, card_univ, Fintype.card_fun, Nat.cast_pow, Real.log_pow, Fintype.card_fin, Fintype.card_prod, Fintype.card_bool] at hsum hSummedBoundaryErrorLe hΦ
     have hkQ := mul_nonneg (Nat.cast_nonneg k) hQ
     have hk := mul_le_mul_of_nonneg_left hSummedBoundaryErrorLe hkQ
     have hs := mul_le_mul_of_nonneg_left hst hkQ
@@ -797,18 +734,6 @@ theorem diagonal_tensor_val_eq [Nonempty A] (F : TensorValuation (IsScaledIntegr
     F.val (placeTensor (diagonalEmbedding m A) id) = diagonalDistanceSum F.d * Real.log (Fintype.card A) := by
   simp [diagonalEmbedding, F.graphTensor, diagonalCornerIndex, diagonalDistanceSum, add_mul]
 
-theorem dist_opposite_boundary_points (hm : 0 < m) i (j : Fin (2 * m)) :
-    dist (gridPointPosition (routedSlotOf (i, false, j))) (gridPointPosition (routedSlotOf (i, true, j))) = 2 := by
-  rw [EuclideanSpace.dist_eq, Real.sqrt_eq_iff_mul_self_eq (by positivity) (by norm_num)]
-  fin_cases i <;> simp [Fin.sum_univ_two, gridPointPosition, routedSlotOf, Real.dist_eq] <;> field_simp <;> norm_num
-
-open Real in
-theorem dist_opposite_scaled_corners (hm : 0 < m) a b :
-    dist (gridPointPosition (pairedMeet m a b)) (gridPointPosition (pairedMeet m (!a) (!b))) = 4 * √2 := by
-  rw [EuclideanSpace.dist_eq, sqrt_eq_iff_mul_self_eq (by positivity) (by positivity)]
-  cases a <;> cases b <;> simp [Fin.sum_univ_two, gridPointPosition, pairedMeet, dist_eq] <;> field_simp <;>
-    norm_num <;> nlinarith
-
 /-- The mirror source valuation is at least the sum of the boundary grid contribution and the corner-diagonal contribution. -/
 theorem mirror_source_flat_val_ge [Nonempty A] [Nonempty B] (hm : 0 < m) (F : Flat) :
     8 * m * Real.log (Fintype.card A) + 8 * √2 * Real.log (Fintype.card B) ≤
@@ -818,11 +743,14 @@ theorem mirror_source_flat_val_ge [Nonempty A] [Nonempty B] (hm : 0 < m) (F : Fl
     simpa [diagonalEmbedding, graphTensor] using congrFun h fun _ _ ↦ Classical.arbitrary B), TensorValuation.push', diagonal_tensor_val_eq]
   refine add_le_add (Eq.trans_le ?_ ((TensorValuation.graphTensor _ (fun (e : Fin 2 × Fin (2 * m)) b ↦ (e.1, b, e.2)) (fun _ ↦ A) _).symm.trans_le <|
     TensorValuation.transportData _ (.sub' (fun (v : HeckeAnalyticTransfer _) x ↦ x (v.1, v.2.2)) fun x ↦ by simp [graphTensor, boundaryEqualityTensor, eq_comm]) _)) ?_
-  · simp [F.d_eq_euclidean_dist, dist_opposite_boundary_points hm]
+  · simp [F.d_eq_euclidean_dist, GridCoordinateGeometry.coarse_boundary_point_eq, GridCoordinateGeometry.axis_point_dist_eq_sqrt]
+    norm_num
     ring
-  · have := dist_opposite_scaled_corners hm true
+  · have : ∀ b, dist (gridPointPosition (pairedMeet m true b)) (gridPointPosition (pairedMeet m false (!b))) = 4 * √2 := fun b ↦ by
+      rw [EuclideanSpace.dist_eq, Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity)]
+      cases b <;> simp [Fin.sum_univ_two, gridPointPosition, pairedMeet, Real.dist_eq] <;> field_simp <;> norm_num
     simp at this
-    simp only [diagonalDistanceSum, TensorValuation.comap_d_eq, F.d_eq_euclidean_dist, this]
+    simp [diagonalDistanceSum, F.d_eq_euclidean_dist, this]
     linarith
 
 end
@@ -846,13 +774,6 @@ theorem exists_integral_of_ordered_family [Nonempty Q] (D : (CellLeg → Q) → 
 def gridStepJoin (m : ℕ) (D : (CellLeg → Q) → ℚ) : (IsScaledIntegral m → Σ _ : GridCell (2 * m), CellLeg → Q) → ℚ :=
   coordinateProduct (X := fun (_ : GridCell (2 * m)) (_ : IsScaledIntegral m) ↦ CellLeg → Q) fun α ↦ push (target α) D
 
-theorem translated_family_tensor_integral {D : (CellLeg → Q) → ℚ} (h : Integral D) : Integral (gridStepJoin m D) := Integral.coordinateProduct fun α ↦ h.push (target α)
-
-theorem translated_family_tensor_ne_zero (hm : 0 < m) {D : (CellLeg → Q) → ℚ} (h : D ≠ 0) : gridStepJoin m D ≠ 0 := (IsIntegralRestriction.component_restricts_direct_sum _ (fun _ ↦ ⟨0, by omega⟩)).transportData.target_ne_zero (push_tensor_ne_zero h _)
-
-theorem val_translate_le_family_tensor_val (F : TensorValuation (IsScaledIntegral m)) (D : (CellLeg → Q) → ℚ) (α : GridCell (2 * m)) :
-    F.val (placeTensor D (target α)) ≤ F.val (placeTensor (gridStepJoin m D) id) := (F.push' _ _ _).symm.trans_le (F.val_le_val_direct_sum (fun α ↦ push (target α) D) id α)
-
 theorem grid_target_position_eq (hm : 0 < m) (α : GridCell (2 * m)) l :
     gridPointPosition (target α l) = signedAxisPoint l + WithLp.toLp 2 fun i ↦ (α i : ℝ) / m - 1 := by
   rcases l with ⟨j, _ | _⟩ <;> ext i <;> by_cases hi : i = j <;>
@@ -874,16 +795,6 @@ theorem control_edges_nonempty (hm : 0 < m) : (controlEdges m).Nonempty :=
   ⟨(fun _ ↦ ⟨1, by omega⟩, fun _ ↦ ⟨0, by omega⟩), mem_filter.2 ⟨mem_univ _, fun h ↦ by grind, fun a b h ↦ by
     have := congrFun (congrArg Prod.fst h) 0
     cases a <;> simp [pairedMeet, Fin.ext_iff] at this <;> omega⟩⟩
-
-/-- Scaling by the inverse comparison factor gives the standard grid distance constraint from the edgewise bounds. -/
-theorem normalized_dist_bound_of_edges (F : TensorValuation (IsScaledIntegral m)) {s : ℝ} (hs : 0 < s)
-    (h : ∀ e ∈ controlEdges m, F.d e.1 e.2 ≤ s * gridEdgeLength e) :
-    IsNonexpandingOffDiagonals (F.scaleFiltration s⁻¹ (inv_nonneg.2 hs.le)).d := by
-  intro p q hpq
-  rw [TensorValuation.rescale_d_eq, inv_mul_le_iff₀ hs]
-  obtain rfl | he := eq_or_ne p q
-  · simp [F.tensor_distance_self]
-  · exact h (p, q) (by simpa [controlEdges, he] using hpq)
 
 open Real in
 /-- A constant gives uniform flat valuation bounds for the translated tensor family and the distance tensor. -/
@@ -1405,7 +1316,7 @@ private theorem canonical_approx_val_ge (K ε : ℝ) (hEps : 0 < ε) :
         (2 * m + 1) * (F.val (placeTensor (L 0) signedAxisPoint) + c) + β * (Real.log (card Q) + c) := by
     intro e b L hL hR
     obtain ⟨D, hGrowthCoeffOrShift, hD0, hProfileBound⟩ := exists_integral_of_ordered_family (L 0)
-    have hI1 : Integral (gridStepJoin m D) ∧ gridStepJoin m D ≠ 0 := ⟨translated_family_tensor_integral hGrowthCoeffOrShift, translated_family_tensor_ne_zero hm hD0⟩
+    have hI1 : Integral (gridStepJoin m D) ∧ gridStepJoin m D ≠ 0 := ⟨.coordinateProduct fun α ↦ hGrowthCoeffOrShift.push (target α), (IsIntegralRestriction.component_restricts_direct_sum _ (fun _ ↦ ⟨0, by omega⟩)).transportData.target_ne_zero (push_tensor_ne_zero hD0 _)⟩
     have h := val_le_two_pow_cost_of_reduces (TensorValuation.dist_bound_of_difference_entropy.pullbackTensorValuation hF gridPointPosition) hI1
       ⟨edge_sum_tensor_integral, edge_sum_tensor_ne_zero (control_edges_nonempty hm)⟩ (mirror_source_reduces_to_two_powers hL hR (fun h k hh p G ↦ by
       obtain ⟨s, hs0, hRepresentativeReconstruction, hsg⟩ := G.exists_endomorphism_with_blocks (control_edge_length_pos hm)
@@ -1415,11 +1326,15 @@ private theorem canonical_approx_val_ge (K ε : ℝ) (hEps : 0 < ε) :
         intro s' hs'
         have h0 := hs0.trans_lt hs'
         have hi := inv_nonneg.2 h0.le
-        have hoff := normalized_dist_bound_of_edges G h0 fun e he ↦
-          (hRepresentativeReconstruction e he).trans (mul_le_mul_of_nonneg_right hs'.le (control_edge_length_pos hm e he).le)
+        have hoff : IsNonexpandingOffDiagonals (G.scaleFiltration s'⁻¹ hi).d := fun p q hpq ↦ by
+          rw [TensorValuation.rescale_d_eq, inv_mul_le_iff₀ h0]
+          obtain rfl | he := eq_or_ne p q
+          · simp [G.tensor_distance_self]
+          have he : (p, q) ∈ controlEdges m := by simpa [controlEdges, he] using hpq
+          exact (hRepresentativeReconstruction _ he).trans (mul_le_mul_of_nonneg_right hs'.le (control_edge_length_pos hm _ he).le)
         have := corrected_profile_val_le_budget hm hh hu L p _ _ (hb h k hh Q L p.1.1 (fun s ↦ p.1.2 s) p.2 (G.scaleFiltration s'⁻¹ hi)
           (s'⁻¹ * G.val (placeTensor (gridStepJoin m D) id)) hoff
-          fun α ↦ mul_le_mul_of_nonneg_left ((hProfileBound _ G _).ge.trans (val_translate_le_family_tensor_val G D α)) hi)
+          fun α ↦ mul_le_mul_of_nonneg_left ((hProfileBound _ G _).ge.trans ((G.push' _ _ _).symm.trans_le (G.val_le_val_direct_sum (fun α ↦ push (target α) D) id α))) hi)
         rw [TensorValuation.rescale_val_eq, inv_mul_le_iff₀ h0, mul_add, mul_left_comm,
           mul_inv_cancel_left₀ h0.ne'] at this
         linarith

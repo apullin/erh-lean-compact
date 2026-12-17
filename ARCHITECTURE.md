@@ -1,6 +1,6 @@
-# Architecture and Module Map (`r43`)
+# Architecture and Module Map (`r44`)
 
-The `ERH` import cone (`3,707` scrambled `M#####.lean` shards) has been pruned and coalesced into `113` named modules (`4,778,080` tokens), organised as two Lake libraries: the standalone `Shukta` library (Mathlib-only) and the `ERH` library built on top of it, plus the `Statements` library. Chapters are listed in narrative order, modules within a chapter in dependency order.
+The `ERH` import cone (`3,707` scrambled `M#####.lean` shards) has been pruned and coalesced into `113` named modules (`4,742,541` tokens), organised as two Lake libraries: the standalone `Shukta` library (Mathlib-only) and the `ERH` library built on top of it, plus the `Statements` library. Chapters are listed in narrative order, modules within a chapter in dependency order.
 
 ## Chapters (narrative order; modules within a chapter in dependency order)
 

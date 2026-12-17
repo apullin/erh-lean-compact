@@ -66,10 +66,10 @@ theorem LiftBasisCoordinates.linear_independent_sheared_basis_pair (c : ZMod p) 
   simp at h0 h1
   simp_all
 
-open Finsupp in
+open Finsupp Set in
 /-- When one weight is pointwise smaller, shearing its line by the second basis vector preserves convolution with the second weighted line. -/
 theorem DigitFiltrationModel.projective_line_box_shear_of_weight_le {M} (B : DigitFiltrationModel p M) {γ γ' : ℝ → ℝ≥0} (hγ : IsDigitWeight p γ)
-    (hγ' : IsDigitWeight p γ') (le : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ γ' μ) :
+    (hγ' : IsDigitWeight p γ') (le : ∀ μ ∈ Ico (1 : ℝ) p, γ μ ≤ γ' μ) :
     B.F γ (single 0 1 + single 1 1) ⊞₂ B.F γ' (single 1 1) =
       B.F γ (single 0 1) ⊞₂ B.F γ' (single 1 1) := by
   set a : DigitVector p := single 0 1
@@ -78,7 +78,7 @@ theorem DigitFiltrationModel.projective_line_box_shear_of_weight_le {M} (B : Dig
   have hδ := hγ'.subtractProfiles hγ.1
   have eq : B.F γ' b = B.F γ b ⊞₂ B.F (γ' - γ) b := by
     rw [← B.F_add_weight_eq_box hγ hδ e1]
-    exact B.F_congr_on_measure_support hγ' (hγ.add hδ) ((show ∀ᵐ μ ∂B.m, μ ∈ Set.Ico 1 (p : ℝ) from B.measure_compl_digit_interval).mono
+    exact B.F_congr_on_measure_support hγ' (hγ.add hδ) ((show ∀ᵐ μ ∂B.m, μ ∈ Ico 1 (p : ℝ) from B.measure_compl_digit_interval).mono
       fun μ hμ ↦ by simp_all) e1
   have fin : IsFiniteNonzeroCovector p (coordinateCovector p 1 - coordinateCovector p 0) :=
     ⟨fun h0 ↦ by simpa using LinearMap.congr_fun h0 (e p 1),

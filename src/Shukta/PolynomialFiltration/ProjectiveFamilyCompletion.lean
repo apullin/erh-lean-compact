@@ -363,8 +363,8 @@ end CompletedFamilyLattice
 namespace CompletedSubspaceFamily
 open CompletedFamilyLattice ContinuousValuedLattice
 theorem exists_universal_filtered_tuple {g : OnePoint K → M.Sub Unit}
-    (h : ∀ ε > 0, ∃ c : CompletedSubspaceFamily Λ M, ∀ᶠ s in cofinite, ContinuousValuedLattice.valuationDistance (c.1 s) (g s) ≤ ε) :
-    ∃ c : CompletedSubspaceFamily Λ M, Tendsto (fun s ↦ ContinuousValuedLattice.valuationDistance (c.1 s) (g s)) cofinite (𝓝 0) := by
+    (h : ∀ ε > 0, ∃ c : CompletedSubspaceFamily Λ M, ∀ᶠ s in cofinite, valuationDistance (c.1 s) (g s) ≤ ε) :
+    ∃ c : CompletedSubspaceFamily Λ M, Tendsto (fun s ↦ valuationDistance (c.1 s) (g s)) cofinite (𝓝 0) := by
   choose c hc using fun n : ℕ ↦ h (1 / ((n : ℝ) + 1)) Nat.one_div_pos_of_nat
   obtain ⟨b, hb⟩ := exists_family_limit_of_dist_le c tendsto_one_div_add_atTop_nhds_zero_nat fun m n s ↦ by
     have key t : valuationDistance ((c m).1 t) ((c n).1 t) = (c m).endomorphismRank + (c n).endomorphismRank - 2 * val ((c m).1 t ⊓ (c n).1 t) := by
@@ -417,6 +417,7 @@ theorem tendsto_level_inf_eval_dist_zero {𝔞 𝔟 : SaturatedGradedFamily M} (
     linarith [val_sup_add_val_inf (𝔞.at Λ f s) (𝔟.at Λ f s), val_level_eval_eq_level_rank (Λ := Λ) (𝔞.ofWeightedSteps 𝔟) f s,
       val_level_eval_eq_level_rank (Λ := Λ) 𝔞 f s, val_level_eval_eq_level_rank (Λ := Λ) 𝔟 f s, asymptotic_rank_join_add_inf ha hb]
 
+open CompletedSubspaceFamily in
 theorem exists_cofinite_pointwise_inf (x y : CompletedSubspaceFamily Λ M) :
     (∃ m : CompletedSubspaceFamily Λ M, Tendsto (fun s ↦ valuationDistance (m.1 s) (x.1 s ⊓ y.1 s)) cofinite (𝓝 0)) ∧
       ∃ j : CompletedSubspaceFamily Λ M, Tendsto (fun s ↦ valuationDistance (j.1 s) (x.1 s ⊔ y.1 s)) cofinite (𝓝 0) := by
@@ -424,14 +425,14 @@ theorem exists_cofinite_pointwise_inf (x y : CompletedSubspaceFamily Λ M) :
       (lev : ∀ f (𝔞 𝔟 : SaturatedGradedFamily M), 𝔞.HasBoundedDegreeDefect → 𝔟.HasBoundedDegreeDefect →
         ∃ m : CompletedSubspaceFamily Λ M, Tendsto (fun s ↦ valuationDistance (m.1 s) (op (𝔞.at Λ f s) (𝔟.at Λ f s))) cofinite (𝓝 0)) :
       ∃ m : CompletedSubspaceFamily Λ M, Tendsto (fun s ↦ valuationDistance (m.1 s) (op (x.1 s) (y.1 s))) cofinite (𝓝 0) := by
-    refine CompletedSubspaceFamily.exists_universal_filtered_tuple fun ε hε ↦ ?_
+    refine exists_universal_filtered_tuple fun ε hε ↦ ?_
     obtain ⟨f, 𝔞, 𝔟, ⟨ha, ha'⟩, hb, hb'⟩ := exists_common_level_approximations x y (by positivity : 0 < ε / 3)
     obtain ⟨m, hm⟩ := lev f 𝔞 𝔟 ha hb
     refine ⟨m, (hm.eventually (Iic_mem_nhds (by positivity : (0 : ℝ) < ε / 3))).mono fun s hs ↦ ?_⟩
     linarith [valuation_distance_triangle (m.1 s) (op (𝔞.at Λ f s) (𝔟.at Λ f s)) (op (x.1 s) (y.1 s)), ha' s, hb' s,
       hop (𝔞.at Λ f s) (x.1 s) (𝔟.at Λ f s) (y.1 s), valuation_distance_comm (x.1 s) (𝔞.at Λ f s), valuation_distance_comm (y.1 s) (𝔟.at Λ f s), Set.mem_Iic.1 hs]
-  exact ⟨H (· ⊓ ·) dist_inf_le_add_dist fun f 𝔞 𝔟 ha hb ↦ ⟨CompletedSubspaceFamily.gen Λ f _ (ha.meet_closed hb), (tendsto_level_inf_eval_dist_zero ha hb f).1⟩,
-    H (· ⊔ ·) (fun a b a' b' ↦ by linarith [valuation_dist_sup_inf_le_add a b a' b', valuation_distance_nonneg (a ⊓ a') (b ⊓ b')]) fun f 𝔞 𝔟 ha hb ↦ ⟨CompletedSubspaceFamily.gen Λ f _ (ha.ofWeightedSteps hb), (tendsto_level_inf_eval_dist_zero ha hb f).2⟩⟩
+  exact ⟨H (· ⊓ ·) dist_inf_le_add_dist fun f 𝔞 𝔟 ha hb ↦ ⟨gen Λ f _ (ha.meet_closed hb), (tendsto_level_inf_eval_dist_zero ha hb f).1⟩,
+    H (· ⊔ ·) (fun a b a' b' ↦ by linarith [valuation_dist_sup_inf_le_add a b a' b', valuation_distance_nonneg (a ⊓ a') (b ⊓ b')]) fun f 𝔞 𝔟 ha hb ↦ ⟨gen Λ f _ (ha.ofWeightedSteps hb), (tendsto_level_inf_eval_dist_zero ha hb f).2⟩⟩
 
 theorem isGLB_of_cofinite_pointwise_inf {x y m : CompletedSubspaceFamily Λ M} (h : Tendsto (fun s ↦ valuationDistance (m.1 s) (x.1 s ⊓ y.1 s)) cofinite (𝓝 0)) :
     IsGLB {x, y} m :=
@@ -549,7 +550,7 @@ def constFamilyLatticeHom (Λ : IsAdmissibleReindexing K) (M : RankedSubspaceSys
 
 /-- Any two completed families can be approximated within a positive tolerance by generators at the same level. -/
 theorem exists_common_level_gen_dist_le (x y : CompletedSubspaceFamily Λ M) {ε : ℝ} (hε : 0 < ε) : ∃ f 𝔞 𝔟 ha hb,
-    ContinuousValuedLattice.valuationDistance x (gen Λ f 𝔞 ha) ≤ ε ∧ ContinuousValuedLattice.valuationDistance y (gen Λ f 𝔟 hb) ≤ ε :=
+    valuationDistance x (gen Λ f 𝔞 ha) ≤ ε ∧ valuationDistance y (gen Λ f 𝔟 hb) ≤ ε :=
   let ⟨f, 𝔞, 𝔟, ha, hb⟩ := exists_common_level_approximations x y hε
   ⟨f, 𝔞, 𝔟, ha.1, hb.1, (family_dist_le_iff_pointwise _ _ _).2 ha.2, (family_dist_le_iff_pointwise _ _ _).2 hb.2⟩
 end CompletedSubspaceFamily
@@ -682,7 +683,7 @@ open CompletedFamilyPairings ContinuousValuedLattice
 /-- There exists a pairing extending the normalized level values with the stated square root distance bound. -/
 theorem exists_pairing_extending_level (s : OnePoint K) (z : M.F) : ∃ c : CompletedSubspaceFamily Λ M → ℝ,
     (∀ f 𝔟 h, c (gen Λ f 𝔟 h) = 𝔟.normalizedLevelPairing Λ f s z) ∧
-      ∀ x y, c x - c y ≤ radialNorm z * √(ContinuousValuedLattice.valuationDistance x y) := by
+      ∀ x y, c x - c y ≤ radialNorm z * √(valuationDistance x y) := by
   obtain ⟨c, hc, nonexpansive⟩ := @exists_extension_of_sub_le_cost _ (Σ _ : ℕ, {𝔟 : SaturatedGradedFamily M // 𝔟.HasBoundedDegreeDefect}) ⟨⟨0, _, (SaturatedGradedFamily.const_family_bounded_zero_defect ⊤).1⟩⟩
     (fun x y : CompletedSubspaceFamily Λ M ↦ radialNorm z * √(valuationDistance x y)) (fun x ↦ by simp [valuation_distance_self])
     (fun x y w ↦ by simpa only [← mul_add] using mul_le_mul_of_nonneg_left (sqrt_rank_dist_triangle x y w) (radial_norm_nonneg z))
@@ -693,7 +694,7 @@ theorem completed_pairing_gen (s : OnePoint K) (z : M.F) (f : ℕ) (𝔟 : Satur
     asymptoticJetPairing s z (gen Λ f 𝔟 h) = 𝔟.normalizedLevelPairing Λ f s z :=
   (exists_pairing_extending_level s z).choose_spec.1 ..
 theorem bundle_slope_pairing_sub_le (s : OnePoint K) (z : M.F) (x y : CompletedSubspaceFamily Λ M) :
-    asymptoticJetPairing s z x - asymptoticJetPairing s z y ≤ radialNorm z * √(ContinuousValuedLattice.valuationDistance x y) :=
+    asymptoticJetPairing s z x - asymptoticJetPairing s z y ≤ radialNorm z * √(valuationDistance x y) :=
   (exists_pairing_extending_level s z).choose_spec.2 ..
 private theorem is_completed_pairing_chosen (s) (z : M.F) {x : CompletedSubspaceFamily Λ M} {f : ℕ → ℕ} {𝔞 : ℕ → SaturatedGradedFamily M} {ha : ∀ n, (𝔞 n).HasBoundedDegreeDefect}
     (lim : Tendsto (fun n ↦ valuationDistance x (gen Λ (f n) (𝔞 n) (ha n))) atTop (𝓝 0)) :
@@ -702,14 +703,13 @@ private theorem is_completed_pairing_chosen (s) (z : M.F) {x : CompletedSubspace
   rw [← completed_pairing_gen s z (f n) (𝔞 n) (ha n), Real.dist_eq, abs_sub_le_iff]
   exact ⟨(bundle_slope_pairing_sub_le ..).trans_eq (by rw [valuation_distance_comm]), bundle_slope_pairing_sub_le ..⟩
 theorem degree_gen_le_normalized_degree (f : ℕ) (𝔟 : SaturatedGradedFamily M) (h : 𝔟.HasBoundedDegreeDefect) :
-    degreeDefect (gen Λ f 𝔟 h) ≤ ENNReal.ofReal (𝔟.degreeDefect / Λ.Q f) := by
-  exact iSup₂_le fun ε hε ↦ approximation_degree_le_of_gen_near ((valuation_distance_self _).le.trans (le_of_lt hε))
+    degreeDefect (gen Λ f 𝔟 h) ≤ ENNReal.ofReal (𝔟.degreeDefect / Λ.Q f) := iSup₂_le fun ε hε ↦ approximation_degree_le_of_gen_near ((valuation_distance_self _).le.trans (le_of_lt hε))
 theorem completed_degree_const_eq_zero (S : M.Sub Unit) : degreeDefect (constantLift Λ S) = 0 := nonpos_iff_eq_zero.1 <| by
   rw [const_family_eq_gen_const]
   exact (degree_gen_le_normalized_degree ..).trans (by simp [(SaturatedGradedFamily.const_family_bounded_zero_defect S).2])
 open ENNReal in
 theorem degree_le_of_tendsto_dist_zero (x : ℕ → CompletedSubspaceFamily Λ M) (y : CompletedSubspaceFamily Λ M) (c : ℝ≥0∞)
-    (h : Tendsto (fun i ↦ ContinuousValuedLattice.valuationDistance (x i) y) atTop (𝓝 0))
+    (h : Tendsto (fun i ↦ valuationDistance (x i) y) atTop (𝓝 0))
     (hc : ∀ i, degreeDefect (x i) ≤ c) : degreeDefect y ≤ c := by
   rcases eq_or_ne c ∞ with rfl | hc'
   · exact le_top
@@ -722,7 +722,7 @@ theorem degree_le_of_tendsto_dist_zero (x : ℕ → CompletedSubspaceFamily Λ M
         (by linarith [valuation_distance_triangle y (x i) (gen Λ f 𝔟 hb), valuation_distance_comm y (x i), min_le_left ε δ])
   _ ≤ ENNReal.ofReal (c.toReal + δ) := ofReal_le_ofReal (by linarith [toReal_mono hc' (hc i), min_le_right ε (δ : ℝ)])
   _ ≤ _ := ofReal_add_le.trans_eq (by rw [ofReal_coe_nnreal])
-open ENNReal in
+open ENNReal SaturatedGradedFamily in
 theorem completed_degree_sup_add_inf_le (x y : CompletedSubspaceFamily Λ M) : degreeDefect (x ⊔ y) + degreeDefect (x ⊓ y) ≤ degreeDefect x + degreeDefect y := by
   rcases eq_or_ne (degreeDefect x) ∞ with hx | hx; · simp [hx]
   rcases eq_or_ne (degreeDefect y) ∞ with hy | hy; · simp [hy]
@@ -732,7 +732,7 @@ theorem completed_degree_sup_add_inf_le (x y : CompletedSubspaceFamily Λ M) : d
   have hθ := half_pos (lt_min (lt_min hε hδ) (NNReal.coe_pos.2 hη))
   obtain ⟨f, ⟨𝔞, ha, nx, dx⟩, 𝔟, hb, ny, dy⟩ :=
     ((valuation_limit_comparison x hx hθ).and (valuation_limit_comparison y hy hθ)).exists
-  have hd : (𝔞.ofWeightedSteps 𝔟).degreeDefect + (𝔞.meet_closed 𝔟).degreeDefect ≤ 𝔞.degreeDefect + 𝔟.degreeDefect := by simpa using SaturatedGradedFamily.drop ha hb ∅
+  have hd : (𝔞.ofWeightedSteps 𝔟).degreeDefect + (𝔞.meet_closed 𝔟).degreeDefect ≤ 𝔞.degreeDefect + 𝔟.degreeDefect := by simpa using drop ha hb ∅
   have h1 := div_le_div_of_nonneg_right hd (level_scale_pos Λ f).le
   rw [add_div, add_div] at h1
   have h2 := valuation_dist_sup_inf_le_add x (gen Λ f 𝔞 ha) y (gen Λ f 𝔟 hb)
@@ -745,8 +745,8 @@ theorem completed_degree_sup_add_inf_le (x y : CompletedSubspaceFamily Λ M) : d
   calc _ ≤ ENNReal.ofReal ((𝔞.ofWeightedSteps 𝔟).degreeDefect / Λ.Q f) + ENNReal.ofReal ((𝔞.meet_closed 𝔟).degreeDefect / Λ.Q f) :=
         add_le_add (approximation_degree_le_of_gen_near (h := ha.ofWeightedSteps hb) (by linarith)) (approximation_degree_le_of_gen_near (h := ha.meet_closed hb) (by linarith))
     _ ≤ ENNReal.ofReal ((degreeDefect x).toReal + (degreeDefect y).toReal + η) := by
-        rw [← ofReal_add (div_nonneg (SaturatedGradedFamily.degree_defect_nonneg _) (level_scale_pos Λ f).le)
-          (div_nonneg (SaturatedGradedFamily.degree_defect_nonneg _) (level_scale_pos Λ f).le)]
+        rw [← ofReal_add (div_nonneg (degree_defect_nonneg _) (level_scale_pos Λ f).le)
+          (div_nonneg (degree_defect_nonneg _) (level_scale_pos Λ f).le)]
         exact ofReal_le_ofReal (by linarith [min_le_right (min ε δ) (η : ℝ)])
     _ ≤ _ := ofReal_add_le.trans_eq (by rw [ofReal_coe_nnreal])
 theorem pairing_const_family_eq_inner (s : OnePoint K) (z : M.F) (S : M.Sub Unit) :

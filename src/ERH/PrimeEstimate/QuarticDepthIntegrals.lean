@@ -60,7 +60,6 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-! Truncated depth integrals of the quartic kernel with small-prime and logarithmic cutoff errors, and the Artin tower character indexing and inverse completion factors. -/
 
-section
 @[expose] public section
 
 namespace ShuktaAnalysis
@@ -150,12 +149,12 @@ theorem normalized_quartic_log_lipschitz {y₀ y₁} (hy₀ : 0 < y₀) (hy₁ :
     obtain ⟨h0, h4, _⟩ := quartic_kernel_bounds (exp_pos t).le
     have hg0 := div_nonneg (integrated_quartic_nonneg (exp_pos t).le) (exp_pos t).le
     have hg4 := (div_le_iff₀ (exp_pos t)).mpr (integrated_quartic_le_four_mul (exp_pos t).le)
-    rw [Real.norm_eq_abs, abs_le]
+    rw [norm_eq_abs, abs_le]
     dsimp [g]
     constructor <;> linarith
   have key := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun t _ ↦ (hd t).hasDerivWithinAt) (fun t _ ↦ hb t) (mem_univ (log y₀)) (mem_univ (log y₁))
-  simp only [g, exp_log hy₀, exp_log hy₁, Real.norm_eq_abs] at key
+  simp only [g, exp_log hy₀, exp_log hy₁, norm_eq_abs] at key
   rw [log_div hy₁.ne' hy₀.ne']
   linarith [abs_nonneg (log y₁ - log y₀)]
 
@@ -249,7 +248,7 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
   have hr (α : σ) : 0 < r α := (by norm_num : (0 : ℝ) < 1 / 2).trans_le (h α).half_le_component_weight
   have ha0 : 0 < a := by rw [ha]; positivity
   set b := a / P
-  have hb : 0 < b := div_pos ha0 hP
+  have hb := div_pos ha0 hP
   let K := quarticSmoothingKernel
   let D (α : σ) (x : ℝ) := depth (F α) (t α) j₀ vr x / x
   let Q (α : σ) (x : ℝ) := r α * D α (r α * x)
@@ -364,8 +363,8 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
   set a := H / P
   set b := 4 * h / P
   have hP0 : 0 < P := by linarith
-  have hH : 0 < H := hh.trans_le hIntermediateHeightLeTop
-  have ha : 0 < a := div_pos hH hP0
+  have hH := hh.trans_le hIntermediateHeightLeTop
+  have ha := div_pos hH hP0
   have hb : 0 < b := by positivity
   have hah : a ≤ h := by
     rw [mul_div_assoc] at hSamplingBoxNormLtPrime
@@ -397,7 +396,7 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
   have hnb : 4 * n * h / P = n * b := by dsimp [b]; ring
   rcases hs with hs | ⟨rfl, hs⟩
   · let g (x : ℝ) := min (x * f x) s / x
-    have hs0 : 0 ≤ s := hs ▸ (hDepthBoundOnInitialInterval a ⟨ha, haH⟩).1
+    have hs0 := hs ▸ (hDepthBoundOnInitialInterval a ⟨ha, haH⟩).1
     have ig : IntegrableOn g (Ioc b H) := by
       refine integrableOn_Ioc_of_abs_bound (C := n)
         (((measurable_id.mul hfm).min measurable_const).div measurable_id).aestronglyMeasurable fun x hx ↦ ?_
@@ -482,13 +481,14 @@ theorem sum_log_prime_le_twice_cutoff {Z} (integerNodeProjectiveConv : 0 ≤ Z) 
   exact (Chebyshev.theta_le_log4_mul_x integerNodeProjectiveConv).trans
     (mul_le_mul_of_nonneg_right h integerNodeProjectiveConv)
 
+open Finset in
 theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 ≤ Z) :
-    ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p ≤ 2 * log Z + 2 := by
+    ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p ≤ 2 * log Z + 2 := by
   have hZ := integerNodeProjectiveConv
   let c (p : ℕ) : ℝ := if p.Prime then log p else 0
   let f (t : ℝ) := t⁻¹
-  have hc t : ∑ p ∈ Finset.Icc 0 ⌊t⌋₊, c p = Chebyshev.theta t := by
-    rw [Chebyshev.theta_eq_sum_Icc, Finset.sum_filter]
+  have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = Chebyshev.theta t := by
+    rw [Chebyshev.theta_eq_sum_Icc, sum_filter]
   have hd t (ht : t ∈ Icc 1 Z) : HasDerivAt f (-(t ^ 2)⁻¹) t :=
     hasDerivAt_inv (by linarith [ht.1])
   have he t (ht : t ∈ Icc 1 Z) : deriv f t = -(t ^ 2)⁻¹ := (hd t ht).deriv
@@ -499,11 +499,11 @@ theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 
       (fun t ht ↦ by rw [he t ht]; simp [f, inv_pow]) measurableSet_Icc
   have hab := sum_mul_eq_sub_integral_mul₀ c (by simp [c]) Z (fun t ht ↦ (hd t ht).differentiableAt) hi
   simp only [hc] at hab
-  have hs : ∑ p ∈ Finset.Icc 0 ⌊Z⌋₊, f p * c p =
-      ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p := by
-    rw [← Finset.add_sum_Ioc_eq_sum_Icc (Nat.zero_le ⌊Z⌋₊), Finset.sum_filter]
+  have hs : ∑ p ∈ Icc 0 ⌊Z⌋₊, f p * c p =
+      ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p := by
+    rw [← add_sum_Ioc_eq_sum_Icc (Nat.zero_le ⌊Z⌋₊), sum_filter]
     simp only [c, f, Nat.cast_zero, inv_zero, zero_mul, zero_add]
-    exact Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> simp [div_eq_mul_inv, mul_comm]
+    exact sum_congr rfl fun p _ ↦ by split_ifs <;> simp [div_eq_mul_inv, mul_comm]
   rw [hs] at hab
   have hI : IntegrableOn (fun t : ℝ ↦ 2 * t⁻¹) (Ioc 1 Z) :=
     (hcont.const_mul 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self
@@ -512,7 +512,7 @@ theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 
     hI measurableSet_Ioc (fun t ht ↦ by
       change -(deriv f t * _) ≤ 2 * t⁻¹
       rw [hc, he t (Ioc_subset_Icc_self ht), neg_mul, neg_neg]
-      have hpos : 0 < t := lt_trans zero_lt_one ht.1
+      have hpos := lt_trans zero_lt_one ht.1
       rw [← div_eq_inv_mul, ← div_eq_mul_inv, div_le_div_iff₀ (sq_pos_of_pos hpos) hpos]
       have hθ : Chebyshev.theta t ≤ 2 * t := sum_log_prime_le_twice_cutoff hpos.le
       nlinarith [mul_le_mul_of_nonneg_right hθ hpos.le])
@@ -554,11 +554,12 @@ theorem sum_small_prime_kernel_le {κ : ℝ → ℝ} (hκ : ∀ y, 0 < y → 0 �
     _ ≤ 2 * (8 * c * m) * C := mul_le_mul_of_nonneg_right hs (by dsimp [C]; have := log_nonneg hm; positivity)
     _ = _ := by dsimp [C]; field_simp; ring
 
+open Finset in
 /-- Logarithmic Lipschitz control of a normalized kernel bounds the weighted prime sum error from a small relative scale perturbation. -/
 theorem sum_prime_normalized_kernel_diff_le {κ : ℝ → ℝ}
     (hκ : ∀ y₀ y₁, 0 < y₀ → 0 < y₁ → |κ y₁ / y₁ - κ y₀ / y₀| ≤ 8 * |log (y₁ / y₀)|) {x x₀ Z}
     (hx₀ : 0 < x₀) (hx : x₀ ≤ x) (hx' : x ≤ x₀ * (1 + 3 / √x₀)) (integerNodeProjectiveConv : 1 ≤ Z) :
-    ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log p * |κ (x / p) / x - κ (x₀ / p) / x₀| ≤
+    ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p * |κ (x / p) / x - κ (x₀ / p) / x₀| ≤
       24 * (2 * log Z + 2) / √x₀ := by
   have hx0 := hx₀.trans_le hx
   have hs := sqrt_pos.2 hx₀
@@ -567,10 +568,10 @@ theorem sum_prime_normalized_kernel_diff_le {κ : ℝ → ℝ}
     rw [abs_of_nonneg (log_nonneg ((one_le_div hx₀).mpr hx))]
     linarith [log_le_sub_one_of_pos (div_pos hx0 hx₀), hrel]
   calc
-    _ ≤ 24 / √x₀ * ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log (p : ℝ) / p := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun p hp ↦ ?_
-      have hp0 : (0 : ℝ) < p := by exact_mod_cast (Finset.mem_filter.mp hp).2.pos
+    _ ≤ 24 / √x₀ * ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log (p : ℝ) / p := by
+      rw [mul_sum]
+      refine sum_le_sum fun p hp ↦ ?_
+      have hp0 : (0 : ℝ) < p := by exact_mod_cast (mem_filter.mp hp).2.pos
       have he (u : ℝ) : κ (u / p) / (u / p) / p = κ (u / p) / u := by
         rw [div_div, div_mul_cancel₀ _ hp0.ne']
       rw [← he x, ← he x₀, ← sub_div, abs_div, abs_of_pos hp0]
@@ -603,7 +604,7 @@ theorem hasDerivAt_pos_part_cube z :
     · rw [max_eq_left hx, abs_of_nonneg hx]; ring
   simp_rw [he]
   have hd := ((hasDerivAt_pow 3 z).add (hasDerivAt_abs_rpow z (p := 3) (by norm_num))).div_const 2
-  norm_num [Real.rpow_natCast] at hd
+  norm_num [rpow_natCast] at hd
   refine hd.congr_deriv ?_
   rcases le_total z 0 with hz | hz
   · rw [max_eq_right hz, abs_of_nonpos hz]; ring
@@ -652,7 +653,7 @@ theorem log_quartic_cutoff_sub_bounds {t t'} (h : t ≤ t') v :
     0 ≤ logQuarticCutoff t v - logQuarticCutoff t' v ∧ logQuarticCutoff t v - logQuarticCutoff t' v ≤ 12 * rexp (t' - v) := by
   set x := rexp (t - v)
   set y := rexp (t' - v)
-  have hxy : x ≤ y := exp_le_exp.mpr (sub_le_sub_right h v)
+  have hxy := exp_le_exp.mpr (sub_le_sub_right h v)
   set a := max (1 - x) 0
   set b := max (1 - y) 0
   obtain ⟨ha, ha1⟩ := one_sub_exp_pos_part_bounds t v
@@ -746,13 +747,12 @@ theorem summable_log_mul_nat_rpow {σ : ℝ} (hσ : 1 < σ) :
     ((σ - 1) / 2)).of_norm_bounded_eventually_nat ?_
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (log_natCast_nonneg n) (by positivity)),
+  rw [norm_eq_abs, abs_of_nonneg (mul_nonneg (log_natCast_nonneg n) (by positivity)),
     sub_eq_add_neg ((σ - 1) / 2) σ, rpow_add hn', mul_div_right_comm]
   exact mul_le_mul_of_nonneg_right (log_le_rpow_div hn'.le hε) (by positivity)
 
 theorem tsum_primes_eq_tsum_ite_complex (f : ℕ → ℂ) :
-    ∑' p : Nat.Primes, f p = ∑' n : ℕ, if n.Prime then f n else 0 := by
-  exact (tsum_subtype {p : ℕ | p.Prime} f).trans (tsum_congr fun n ↦ by simp [indicator_apply])
+    ∑' p : Nat.Primes, f p = ∑' n : ℕ, if n.Prime then f n else 0 := (tsum_subtype {p : ℕ | p.Prime} f).trans (tsum_congr fun n ↦ by simp [indicator_apply])
 
 end ShuktaAnalysis
 namespace ZetaAndArtin
@@ -798,5 +798,4 @@ noncomputable def complexCharacterFintype H [Group H] [Finite H] : Fintype (H �
   Fintype.ofFinite _
 end ZetaContinuation.BrauerInduction
 end ZetaAndArtin
-end
 end

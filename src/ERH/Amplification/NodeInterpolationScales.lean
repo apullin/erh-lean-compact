@@ -75,9 +75,9 @@ theorem pair_linear_not_dvd_nonzero_const {p : K × K} (hp : p.1 ≠ 0) {c : K} 
 /-- Pairwise coprime node factors and the complementary factors force all interpolation coefficients in the displayed polynomial relation to vanish. -/
 theorem interpolation_coeff_eq_zero_of_relation {k : ℕ} (m m' : Fin k → K × K) (s c : Fin k → ℕ) (hm : ∀ v, (m v).1 ≠ 0)
     (hmm' : ∀ v, IsCoprime (pairLinearPolynomial (m v)) (pairLinearPolynomial (m' v)))
-    (hmm : Pairwise fun v u => IsCoprime (pairLinearPolynomial (m v)) (pairLinearPolynomial (m u))) (P : K[X]) (d : (Σ v, Fin (s v)) → K)
+    (hmm : Pairwise fun v u ↦ IsCoprime (pairLinearPolynomial (m v)) (pairLinearPolynomial (m u))) (P : K[X]) (d : (Σ v, Fin (s v)) → K)
     (h : (∏ w, pairLinearPolynomial (m w) ^ s w) * P + ∑ p : (Σ v, Fin (s v)), C (d p) * (pairLinearPolynomial (m p.1) ^ (p.2 : ℕ) *
-      pairLinearPolynomial (m' p.1) ^ (c p.1 - p.2) * ∏ u ∈ Finset.univ.erase p.1, pairLinearPolynomial (m u) ^ (3 * s u)) = 0) :
+      pairLinearPolynomial (m' p.1) ^ (c p.1 - p.2) * ∏ u ∈ univ.erase p.1, pairLinearPolynomial (m u) ^ (3 * s u)) = 0) :
     d = 0 := by
   suffices key : ∀ v (i : ℕ) (hi : i < s v), d ⟨v, ⟨i, hi⟩⟩ = 0 from funext fun p ↦ key p.1 p.2 p.2.2
   intro v i
@@ -111,13 +111,13 @@ def transitionNodeExponent (v : Fin k) : ℕ := 3 * s v + e - 2 * ∑ u, s u - 1
 /-- Builds a node interpolation polynomial from the two factors at the chosen node and powers of the other node factors. -/
 def transitionBasisPolynomial {R : Type} [CommRing R] (q : Fin k → Fin 2 → R × R) (p : Σ v, Fin (s v)) : R[X] :=
   pairLinearPolynomial (q p.1 0) ^ (p.2 : ℕ) * pairLinearPolynomial (q p.1 1) ^ (transitionNodeExponent s e p.1 - p.2) *
-    ∏ u ∈ Finset.univ.erase p.1, pairLinearPolynomial (q u 0) ^ (3 * s u)
+    ∏ u ∈ univ.erase p.1, pairLinearPolynomial (q u 0) ^ (3 * s u)
 
 
 variable {s e}
 
 theorem transition_basis_total_exponent_eq (he : 2 * ∑ v, s v + 1 ≤ e) (p : Σ v, Fin (s v)) :
-    (p.2 : ℕ) + (transitionNodeExponent s e p.1 - p.2) + ∑ u ∈ Finset.univ.erase p.1, 3 * s u = e + ∑ v, s v - 1 := by
+    (p.2 : ℕ) + (transitionNodeExponent s e p.1 - p.2) + ∑ u ∈ univ.erase p.1, 3 * s u = e + ∑ v, s v - 1 := by
   have h1 := sum_erase_add univ (fun u ↦ 3 * s u) (mem_univ p.1)
   have h2 : ∑ u, 3 * s u = 3 * ∑ u, s u := by rw [mul_sum]
   have h3 : s p.1 ≤ ∑ u, s u := single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ _)
@@ -133,7 +133,7 @@ theorem transition_basis_poly_nat_degree_le {R : Type} [CommRing R] (he : 2 * �
 
 theorem reflect_transition_basis_polynomial {R : Type} [CommRing R] (he : 2 * ∑ v, s v + 1 ≤ e) (q : Fin k → Fin 2 → R × R)
     (p : Σ v, Fin (s v)) :
-    reflect (e + ∑ v, s v - 1) (transitionBasisPolynomial s e q p) = transitionBasisPolynomial s e (fun v a => ((q v a).2, (q v a).1)) p := by
+    reflect (e + ∑ v, s v - 1) (transitionBasisPolynomial s e q p) = transitionBasisPolynomial s e (fun v a ↦ ((q v a).2, (q v a).1)) p := by
   rw [← transition_basis_total_exponent_eq he p, transitionBasisPolynomial, transitionBasisPolynomial, reflect_mul _ _ (natDegree_mul_le.trans (Nat.add_le_add
     (nat_degree_pair_linear_pow_le _ _) (nat_degree_pair_linear_pow_le _ _))) (nat_degree_pair_linear_prod_pow_le _ _ _),
     reflect_mul _ _ (nat_degree_pair_linear_pow_le _ _) (nat_degree_pair_linear_pow_le _ _), reflect_pair_linear_pow,
@@ -210,22 +210,23 @@ theorem le_projected_augmented_kernel {S S' : A.M.Sub ι} (hle : S' ≤ S) (G : 
 
 end Elements
 
+open Fintype in
 /-- An injective integer matrix preserves a lower bound for degree differences up to an entry-size term weighted by rank difference and a dimension error. -/
 theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : ShuktaDegree A) {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι]
     [DecidableEq κ] {S S' : A.M.Sub ι} (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSubspace S') (hle : S' ≤ S) (g : Matrix κ ι ℤ)
     (hg : Function.Injective g.mulVec) {N : ℕ} (hN : 1 ≤ N) (hIntegerMatrixEntryBound : HasBoundedRatMatrixEntries (castIntMatrix ℚ g) N) :
-    d.deg S - d.deg S' - (RankedSubspaceSystem.subspaceRank S - RankedSubspaceSystem.subspaceRank S') * Real.log N -
-        3 * mulLogTwiceNat (Fintype.card ι + 2 * Fintype.card κ) ≤
-      d.deg (ArithmeticShukta.integerMatrixSubspaceImage g S) - d.deg (ArithmeticShukta.integerMatrixSubspaceImage g S') := by
+    d.deg S - d.deg S' - (subspaceRank S - subspaceRank S') * log N -
+        3 * mulLogTwiceNat (card ι + 2 * card κ) ≤
+      d.deg (integerMatrixSubspaceImage g S) - d.deg (integerMatrixSubspaceImage g S') := by
   classical
   set G : Matrix κ ι ℚ := castIntMatrix ℚ g
   set B : A.M.Sub κ := integerMatrixSubspaceImage g S'
   set X : A.M.Sub (ι ⊕ κ) := shuktaSubspaceDirectSum S B with hGrowthVariableDef
   have hB : A.IsGeneratedSubspace B := isGeneratedSubspace_map _ hS'
-  have hX : A.IsGeneratedSubspace X := isGeneratedSubspace_direct_sum hS hB
+  have hX := isGeneratedSubspace_direct_sum hS hB
   have hAuxiliaryInclusion : B ≤ S.map G := subspace_map_mono _ hle
-  have hSmallerImageRankEq : subspaceRank B = subspaceRank S' := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S'
-  have hInjectiveImageRankEq : subspaceRank (integerMatrixSubspaceImage g S) = subspaceRank S := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S
+  have hSmallerImageRankEq := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S'
+  have hInjectiveImageRankEq := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S
   have hScalarNeZero : (N : ℚ) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
   have hPositiveNormOrScale : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have key := d.rat_defect_scale_cols_kernel_identity hS hB G (1 : Matrix κ κ ℚ) hScalarNeZero
@@ -270,8 +271,8 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
   have hKernelRankEqSmaller : subspaceRank K = subspaceRank S' := by
     have h1 := rank_eq_matrix_image_add_kernel (Matrix.fromCols G 1) X
     rw [map_augmented_direct_sum_eq_image G hAuxiliaryInclusion] at h1
-    have h2 : subspaceRank X = subspaceRank S + subspaceRank B := subspace_rank_direct_sum S B
-    have h3 : subspaceRank (S.map G) = subspaceRank S := hInjectiveImageRankEq
+    have h2 := subspace_rank_direct_sum S B
+    have h3 := hInjectiveImageRankEq
     rw [hGrowthMajorantDef]; linarith
   have hKernelProjectionEqSubspace : integerMatrixSubspaceImage pr K = S' := by
     have hle' : S' ≤ integerMatrixSubspaceImage pr K := by
@@ -289,15 +290,15 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
   have e2 : d.integerMatrixDegreeDefect K pr = d.deg K - d.deg S' + A.matrixDefectLogSum pr K := by
     unfold ShuktaDegree.integerMatrixDegreeDefect; rw [hProjectionKernelBot, hKernelProjectionEqSubspace, shukta_degree_bot d]; ring
   rw [subspace_map_one, hSmallerImageRankEq, Rat.cast_natCast, abs_of_nonneg (Nat.cast_nonneg N), v1, v2, e1, e2] at key
-  rw [Fintype.card_sum, show Fintype.card ι + Fintype.card κ + Fintype.card κ = Fintype.card ι + 2 * Fintype.card κ by ring] at bN
-  nlinarith [SubspaceDegreeConstruction.defect_nonneg_of_generated t1 hX, SubspaceDegreeConstruction.defect_nonneg_of_generated pr hK, bN, fractionalIdealBasis, key, monotone_log_size_bound (show Fintype.card ι + Fintype.card κ ≤ Fintype.card ι + 2 * Fintype.card κ by omega),
+  rw [card_sum, show card ι + card κ + card κ = card ι + 2 * card κ by ring] at bN
+  nlinarith [SubspaceDegreeConstruction.defect_nonneg_of_generated t1 hX, SubspaceDegreeConstruction.defect_nonneg_of_generated pr hK, bN, fractionalIdealBasis, key, monotone_log_size_bound (show card ι + card κ ≤ card ι + 2 * card κ by omega),
     mul_le_mul_of_nonneg_right ((subspace_rank_mono hScaledAugmentedImageLe).trans_eq hInjectiveImageRankEq) (log_nonneg (by exact_mod_cast hN : (1 : ℝ) ≤ N))]
 
 end
 
 /-- The sum of five-step differences of a sequence taking values in the unit interval is at most five. -/
 theorem sum_five_shift_sub_le_five (w : ℤ → ℝ) (h0 : ∀ j, 0 ≤ w j) (h1 : ∀ j, w j ≤ 1) (c : ℤ) (T : ℕ) :
-    ∑ t ∈ Finset.range T, (w (c + t) - w (c + t + 5)) ≤ 5 := by
+    ∑ t ∈ range T, (w (c + t) - w (c + t + 5)) ≤ 5 := by
   have key : ∀ T : ℕ, ∑ t ∈ range T, (w (c + t) - w (c + t + 5)) = ∑ j ∈ range 5, (w (c + j) - w (c + T + j)) := by
     intro T
     induction T with
@@ -328,10 +329,10 @@ open Polynomial PolynomialFiltrations PolynomialFiltrations.GradedMatrixCalculus
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {k : ℕ} (D : PolynomialFiltrations.DivisorFiltrationData M k)
 
 /-- Multiplies the first-row linear node factors indexed by a multiset of nodes. -/
-def nodeMultisetPolynomial (m : Multiset (Fin k)) : K[X] := (m.map fun v => rowLinearPolynomial (D.g v) 0).prod
+def nodeMultisetPolynomial (m : Multiset (Fin k)) : K[X] := (m.map fun v ↦ rowLinearPolynomial (D.g v) 0).prod
 
 /-- Lists each node with multiplicity twice its support radius. -/
-def saturationNodeMultiset : Multiset (Fin k) := Finset.univ.val.bind fun v => Multiset.replicate (2 * D.R v) v
+def saturationNodeMultiset : Multiset (Fin k) := univ.val.bind fun v ↦ Multiset.replicate (2 * D.R v) v
 
 /-- Pulls back the shifted node span by multiplication with a product of selected node factors. -/
 def partialSaturationSubspace (e : ℕ) (m : Multiset (Fin k)) (N : ℕ) : M.Sub (Fin N) :=
@@ -349,14 +350,15 @@ theorem partial_saturation_empty_eq_constraint (e : ℕ) : partialSaturationSubs
     polynomial_mul_one_square, D.divisor_span_same_level]
   exact subspace_pullback_one _
 
+open Multiset in
 theorem partial_saturation_full_eq_saturated {e : ℕ} (he : e ≤ 2 * D.totalWindowRadius + 1) : partialSaturationSubspace D e (saturationNodeMultiset D) e = D.divisorGeneratedFamily e e := by
-  have hcard : Multiset.card (saturationNodeMultiset D) = 2 * D.totalWindowRadius := by
-    rw [saturationNodeMultiset, Multiset.card_bind, DivisorFiltrationData.totalWindowRadius, mul_sum]
-    show (univ.val.map fun v ↦ Multiset.card (Multiset.replicate (2 * D.R v) v)).sum = ∑ v, 2 * D.R v
-    simp only [Multiset.card_replicate]
+  have hcard : card (saturationNodeMultiset D) = 2 * D.totalWindowRadius := by
+    rw [saturationNodeMultiset, card_bind, DivisorFiltrationData.totalWindowRadius, mul_sum]
+    show (univ.val.map fun v ↦ card (replicate (2 * D.R v) v)).sum = ∑ v, 2 * D.R v
+    simp only [card_replicate]
     rfl
   have hProductEstimate : nodeMultisetPolynomial D (saturationNodeMultiset D) = D.divisorVanishingPolynomial := by
-    simp [nodeMultisetPolynomial, saturationNodeMultiset, Multiset.map_bind, Multiset.prod_bind, DivisorFiltrationData.divisorVanishingPolynomial,
+    simp [nodeMultisetPolynomial, saturationNodeMultiset, map_bind, prod_bind, DivisorFiltrationData.divisorVanishingPolynomial,
       prod_eq_multiset_prod]
   simp only [partialSaturationSubspace, hProductEstimate, DivisorFiltrationData.divisorGeneratedFamily, min_eq_left he]
   rw [hcard]
@@ -391,10 +393,11 @@ theorem partial_saturation_cons_eq_pullback (e : ℕ) (v : Fin k) (m : Multiset 
   rw [subspace_pullback_pullback_eq_mul, linear_mul_matrix_eq_polynomial_mul, polynomial_mul_matrix_mul _ (by omega), hUniformBudgetWitness, Multiset.card_cons,
     show N + (Multiset.card m + 1) = N + 1 + Multiset.card m by omega]
 
-theorem partial_saturation_map_linear_le {e N : ℕ} {m : Multiset (Fin k)} (he : e ≤ N + Multiset.card m) (α β : K) :
+open Multiset in
+theorem partial_saturation_map_linear_le {e N : ℕ} {m : Multiset (Fin k)} (he : e ≤ N + card m) (α β : K) :
     (partialSaturationSubspace D e m N).map (linearPolynomialMulMatrix α β N) ≤ partialSaturationSubspace D e m (N + 1) := by
   rw [matrix_map_le_iff_le_comap, partialSaturationSubspace, partialSaturationSubspace, subspace_pullback_pullback_eq_mul,
-    show N + 1 + Multiset.card m = N + Multiset.card m + 1 by omega,
+    show N + 1 + card m = N + card m + 1 by omega,
     poly_mul_matrix_commutes_linear_mul _ (node_multiset_poly_nat_degree_le D m), ← subspace_pullback_pullback_eq_mul]
   exact subspace_pullback_mono _ (matrix_map_le_iff_le_comap.1 (shifted_node_span_map_linear_le D he α β))
 
@@ -427,12 +430,13 @@ theorem shifted_node_span_pullback_transverse {α β : K} (h : D.IsOffDivisor (�
       ≤ ((D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e')).pullbackTensorValuation (linearPolynomialMulMatrix α β e') := matrix_map_le_iff_le_comap.1 hActionCompatibility
     _ = D.monomialGeneratedLevel e e' := by rw [pullback_map_eq_sup_ker, hinj, sup_bot_eq]
 
+open Multiset in
 /-- Pullback under a linear factor avoiding the nodes takes the next coefficient dimension back to the current partial saturation subspace. -/
 theorem partial_saturation_pullback_transverse {α β : K} (h : D.IsOffDivisor (β, -α)) {e N : ℕ} {m : Multiset (Fin k)}
-    (he : e ≤ N + Multiset.card m) :
+    (he : e ≤ N + card m) :
     (partialSaturationSubspace D e m (N + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β N) = partialSaturationSubspace D e m N := by
   rw [partialSaturationSubspace, partialSaturationSubspace, subspace_pullback_pullback_eq_mul,
-    show N + 1 + Multiset.card m = N + Multiset.card m + 1 by omega,
+    show N + 1 + card m = N + card m + 1 by omega,
     poly_mul_matrix_commutes_linear_mul _ (node_multiset_poly_nat_degree_le D m), ← subspace_pullback_pullback_eq_mul, shifted_node_span_pullback_transverse D h he]
 
 end
@@ -453,14 +457,14 @@ variable {g : IsScaledIntegral} (s : StepBoxUnion g)
 
 
 
-def BoundedLevel (hi : ℝ) : Prop := ∀ i < g.K, s.φ i ≠ 0 → s.f i ≠ 0 → g.β * Real.exp ((i + 1) * g.η) ≤ hi
+def BoundedLevel (hi : ℝ) : Prop := ∀ i < g.K, s.φ i ≠ 0 → s.f i ≠ 0 → g.β * exp ((i + 1) * g.η) ≤ hi
 
 end StepBoxUnion
 
 
 /-- Relates a logarithmic grid's scale and span to the prime interval and its weight normalizer. -/
 def HasScaledPrimeWindow (c : ℕ) (sc : DigitApproximationScales) (g : IsScaledIntegral) (T' : ℝ) : Prop :=
-  (g.K : ℝ) ≤ T' ∧ Real.exp (g.K * g.η) ≤ T' ∧ T' ^ c ≤ g.β ∧ (g.β * T') ^ c ≤ sc.lo ∧
+  (g.K : ℝ) ≤ T' ∧ exp (g.K * g.η) ≤ T' ∧ T' ^ c ≤ g.β ∧ (g.β * T') ^ c ≤ sc.lo ∧
     (g.β * T') ^ c ≤ sc.ω.Λ ∧ sc.lo = (⌊sc.lo⌋₊ : ℝ) ∧ sc.ω.HasShortIntervalPrimeSupport ⌊sc.lo⌋₊ (T' ^ c)⁻¹ ∧ sc.Y ≤ 2 * sc.lo
 
 /-- Bundles scaled prime window bounds with upper and lower constraints on the approximation tolerances. -/
@@ -476,17 +480,17 @@ def binomialLayer (i : ℕ) : ℕ := t.rankProfile i - t.rankProfile (i + L)
 
 /-- Returns the initial rank below the base scale and the corresponding interval rank above it. -/
 def limitRankIntegrand (μ : ℝ) : ℝ :=
-  if μ ≤ g.β then (t.rankProfile 0 : ℝ) else ∑ i ∈ Finset.range g.K, (t.rankProfile i : ℝ) * (g.encodedInput i).indicator 1 μ
+  if μ ≤ g.β then (t.rankProfile 0 : ℝ) else ∑ i ∈ range g.K, (t.rankProfile i : ℝ) * (g.encodedInput i).indicator 1 μ
 
 /-- Forms a digit profile on the initial intervals using the rank drops across the prescribed window length. -/
-def prefixRankDropProfile (iA : ℕ) : ℕ → ℝ → ℝ≥0 := fun m μ =>
-  ∑ i ∈ Finset.range iA, if m < t.binomialLayer i then (g.encodedInput i).indicator 1 μ else 0
+def prefixRankDropProfile (iA : ℕ) : ℕ → ℝ → ℝ≥0 := fun m μ ↦
+  ∑ i ∈ range iA, if m < t.binomialLayer i then (g.encodedInput i).indicator 1 μ else 0
 
 end EquivariantLimitData
 
 /-- Places a single digit on each logarithmic interval in the given block. -/
-def IsScaledIntegral.intervalBlockDigitProfile (g : IsScaledIntegral) (i₀ i₁ : ℕ) : ℕ → ℝ → ℝ≥0 := fun m μ =>
-  if m = 0 then ∑ i ∈ Finset.Ico i₀ i₁, (g.encodedInput i).indicator 1 μ else 0
+def IsScaledIntegral.intervalBlockDigitProfile (g : IsScaledIntegral) (i₀ i₁ : ℕ) : ℕ → ℝ → ℝ≥0 := fun m μ ↦
+  if m = 0 then ∑ i ∈ Ico i₀ i₁, (g.encodedInput i).indicator 1 μ else 0
 
 namespace ShuktaAnalyticData
 variable (w : ShuktaAnalyticData)
@@ -506,7 +510,7 @@ end ShuktaAnalyticData
 
 /-- Records scale conditions for modular shifts, using either growth along an ultrafilter or a fixed prime-weight budget. -/
 def ShiftScaleData (ω : PrimeWeightDistribution) (S G : ℝ) : Prop :=
-  100 ≤ S ∧ S ^ 50 ≤ G ∧ Real.log G ≤ S ∧ G ^ 1000 ≤ ω.Λ
+  100 ≤ S ∧ S ^ 50 ≤ G ∧ log G ≤ S ∧ G ^ 1000 ≤ ω.Λ
 
 section Family
 variable {σ : Type} [Fintype σ] [DecidableEq σ]
@@ -514,7 +518,7 @@ variable {σ : Type} [Fintype σ] [DecidableEq σ]
 
 
 def ShiftData (ω : PrimeWeightDistribution) (S : ℝ) (n : ℕ) (q : σ → ℕ) : Prop :=
-  ∀ α, Real.log (q α) ≤ S ∧ ∀ P ∈ ω.S, 4 * (P : ℝ) ^ n * S ^ 20 ≤ q α
+  ∀ α, log (q α) ≤ S ∧ ∀ P ∈ ω.S, 4 * (P : ℝ) ^ n * S ^ 20 ≤ q α
 
 namespace ShuktaAnalyticData
 variable (w : ShuktaAnalyticData)
@@ -529,7 +533,7 @@ end Family
 /-- Bounds family size, digit profiles, and logarithmic prime-power sizes on the prime support. -/
 def HasBoundedPrimeDigitProfiles {σ : Type} [Fintype σ] (ω : PrimeWeightDistribution) (S : ℝ) (n : ℕ) (a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0) : Prop :=
   (∀ P ∈ ω.S, (∀ α, IsBoundedDecreasingDigitProfile n (a P α)) ∧ ∀ α m μ, (a P α m μ : ℝ) ≤ S) ∧ (Fintype.card σ : ℝ) ≤ S ∧
-    ∀ P ∈ ω.S, (n : ℝ) * Real.log P ≤ S
+    ∀ P ∈ ω.S, (n : ℝ) * log P ≤ S
 
 section
 
@@ -557,33 +561,34 @@ end
 
 def spliceConfig {K : Type} [Field K] (W : FilteredSubspaceSystem K) {ι : Type} [Fintype ι] {Γ : ι → Type} (Z : ∀ j, DigitSampleSpace → Γ j)
     (t : ι → ℝ≥0) : W.M.F :=
-  finsetBoxFold Finset.univ fun j => t j • kernelPartitionFiltration W (Z j)
+  finsetBoxFold univ fun j ↦ t j • kernelPartitionFiltration W (Z j)
 
 /-- Makes a unit-weight step box with multiplicity one on the selected interval block and zero elsewhere. -/
 def IsScaledIntegral.intervalBlockBox (g : IsScaledIntegral) (i₀ i₁ : ℕ) : StepBoxUnion g where
-  φ := fun _ => 1
-  f := fun i => if i₀ ≤ i ∧ i < i₁ then 1 else 0
-  step_weight_le_one := fun _ => le_rfl
-  φ_one := fun _ _ => rfl
+  φ := fun _ ↦ 1
+  f := fun i ↦ if i₀ ≤ i ∧ i < i₁ then 1 else 0
+  step_weight_le_one := fun _ ↦ le_rfl
+  φ_one := fun _ _ ↦ rfl
 
 /-- Makes a unit-weight step box whose multiplicities are the rank drops on the chosen prefix. -/
 def EquivariantLimitData.rankDropPrefixBox {g : IsScaledIntegral} {L : ℕ} (t : EquivariantLimitData g L) (iA : ℕ) : StepBoxUnion g where
-  φ := fun _ => 1
-  f := fun i => if i < iA then t.binomialLayer i else 0
-  step_weight_le_one := fun _ => le_rfl
-  φ_one := fun _ _ => rfl
+  φ := fun _ ↦ 1
+  f := fun i ↦ if i < iA then t.binomialLayer i else 0
+  step_weight_le_one := fun _ ↦ le_rfl
+  φ_one := fun _ _ ↦ rfl
 
 
+open Set in
 theorem IsScaledIntegral.step_indicator_sum_eq_of_mem (g : IsScaledIntegral) (p : ℕ → Prop) [DecidablePred p] (c : ℕ → ℝ≥0) {i₀ : ℕ}
     (hi₀ : i₀ < g.K) {μ : ℝ} (hμ : μ ∈ g.encodedInput i₀) :
-    ∑ i ∈ Finset.range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = if p i₀ then c i₀ else 0 := by
+    ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = if p i₀ then c i₀ else 0 := by
   rw [sum_eq_single i₀ (fun b _ hb ↦ ?_) fun h ↦ absurd (mem_range.2 hi₀) h]
-  · simp [Set.indicator_of_mem hμ]
-  · simp [Set.indicator_of_notMem (Set.disjoint_right.1 (g.disjoint_log_grid_intervals hb) hμ)]
+  · simp [indicator_of_mem hμ]
+  · simp [indicator_of_notMem (disjoint_right.1 (g.disjoint_log_grid_intervals hb) hμ)]
 
 theorem IsScaledIntegral.step_indicator_sum_eq_zero_of_outside (g : IsScaledIntegral) (p : ℕ → Prop) [DecidablePred p] (c : ℕ → ℝ≥0) {μ : ℝ}
     (hμ : ∀ i < g.K, μ ∉ g.encodedInput i) :
-    ∑ i ∈ Finset.range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = 0 :=
+    ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = 0 :=
   sum_eq_zero fun i hi ↦ by simp [Set.indicator_of_notMem (hμ i (mem_range.1 hi))]
 
 theorem IsScaledIntegral.interval_block_box_prefix_aggregate (g : IsScaledIntegral) {i₀ i₁ : ℕ} (h : i₁ ≤ g.K) :
@@ -631,10 +636,10 @@ end
 
 
 /-- Combines the first two tensor coordinates into an integer variable with the first modulus as radix. -/
-def tripleBaseVariable (H N' : ℕ) : DigitSampleSpace → ℤ := fun o => liftModularBasisVector (tensorFunctional H 0) o + (H : ℤ) * liftModularBasisVector (tensorFunctional N' 1) o
+def tripleBaseVariable (H N' : ℕ) : DigitSampleSpace → ℤ := fun o ↦ liftModularBasisVector (tensorFunctional H 0) o + (H : ℤ) * liftModularBasisVector (tensorFunctional N' 1) o
 
 /-- Takes the difference between the third and second lifted tensor coordinates. -/
-def tripleDifferenceVariable (N' : ℕ) : DigitSampleSpace → ℤ := fun o => liftModularBasisVector (tensorFunctional N' 2) o - liftModularBasisVector (tensorFunctional N' 1) o
+def tripleDifferenceVariable (N' : ℕ) : DigitSampleSpace → ℤ := fun o ↦ liftModularBasisVector (tensorFunctional N' 2) o - liftModularBasisVector (tensorFunctional N' 1) o
 
 namespace PrimeWeightDistribution
 variable (ω : PrimeWeightDistribution)
@@ -654,7 +659,7 @@ theorem exceptional_weight_zero_of_support {Q : Nat.Primes → Prop} (h : ∀ P 
   exact (sum_eq_zero fun P hP ↦ by simp [h P hP]).le
 
 theorem HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison {ε ε' : ℝ} {Q Q' : Nat.Primes → Prop} (h : ω.HasSmallExceptionalPrimeWeight ε Q) (h' : ω.HasSmallExceptionalPrimeWeight ε' Q') :
-    ω.HasSmallExceptionalPrimeWeight (ε + ε') fun P => Q P ∧ Q' P := by
+    ω.HasSmallExceptionalPrimeWeight (ε + ε') fun P ↦ Q P ∧ Q' P := by
   unfold HasSmallExceptionalPrimeWeight at *
   rw [sum_filter] at *
   refine le_trans ?_ (add_le_add h h')
@@ -664,10 +669,10 @@ theorem HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison {ε ε' :
   split_ifs <;> first | linarith | (exfalso; tauto)
 
 theorem exceptional_weight_finset_forall {ι : Type} (s : Finset ι) (ε : ι → ℝ) (Q : ι → Nat.Primes → Prop)
-    (h : ∀ i ∈ s, ω.HasSmallExceptionalPrimeWeight (ε i) (Q i)) : ω.HasSmallExceptionalPrimeWeight (∑ i ∈ s, ε i) fun P => ∀ i ∈ s, Q i P := by
+    (h : ∀ i ∈ s, ω.HasSmallExceptionalPrimeWeight (ε i) (Q i)) : ω.HasSmallExceptionalPrimeWeight (∑ i ∈ s, ε i) fun P ↦ ∀ i ∈ s, Q i P := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact exceptional_weight_zero_of_support ω fun P _ i hi => by simp at hi
+  | empty => exact exceptional_weight_zero_of_support ω fun P _ i hi ↦ by simp at hi
   | insert a s ha ih =>
     rw [sum_insert ha]
     exact HasSmallExceptionalPrimeWeight.mono ω (HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison ω (h a (mem_insert_self a s))
@@ -675,7 +680,7 @@ theorem exceptional_weight_finset_forall {ι : Type} (s : Finset ι) (ε : ι �
 
 /-- A logarithmically weighted sum bound controls the prime weight where a nonnegative function reaches a positive threshold. -/
 theorem exceptional_weight_le_of_log_sum (f : Nat.Primes → ℝ) (hf : ∀ P, 0 ≤ f P) {B K : ℝ} (hK : 0 < K)
-    (hB : ∑ P ∈ ω.S, f P * Real.log P ≤ B) : ω.HasSmallExceptionalPrimeWeight (B / (K * ω.Λ)) fun P => f P < K := by
+    (hB : ∑ P ∈ ω.S, f P * log P ≤ B) : ω.HasSmallExceptionalPrimeWeight (B / (K * ω.Λ)) fun P => f P < K := by
   classical
   have := mul_pos hK ω.prime_weight_normalizer_pos
   have hl : ∀ P : Nat.Primes, 0 ≤ log P := fun P ↦ log_nonneg (by exact_mod_cast P.2.one_lt.le)
@@ -704,7 +709,7 @@ theorem HasSmallExceptionalPrimeWeight.exists_le_weighted_average {ε B : ℝ} {
   push_neg at hc
   unfold HasSmallExceptionalPrimeWeight at h
   have h' : ∑ P ∈ ω.S.filter (fun P ↦ ¬ Q P), ω.w P ≤ ε := by convert h
-  have h0 : ∀ P, 0 ≤ ω.w P * g P := fun P ↦ mul_nonneg (ω.nonneg P) (hg P)
+  have h0 := fun P ↦ mul_nonneg (ω.nonneg P) (hg P)
   have hW := sum_filter_add_sum_filter_not ω.S Q ω.w
   have hG := sum_filter_add_sum_filter_not ω.S Q fun P ↦ ω.w P * g P
   rw [ω.prime_weights_sum_one] at hW
@@ -726,21 +731,22 @@ section
 
 variable {Γ Δ : Type}
 
+open DigitProbability in
 /-- An event probability bound for a local pair permits a uniform second coordinate jointly uniform with the fixed first coordinate. -/
 theorem exists_uniform_second_of_event_bound [Fintype Γ] [Fintype Δ] [Nonempty Γ] [Nonempty Δ] [DecidableEq Γ] [DecidableEq Δ]
     {V : DigitSampleSpace → Γ × Δ} (hV : Loc V) {τ τ₀ : ℝ}
-    (hMeasureSliceBounds : ∀ A : Finset (Γ × Δ), uniformEventProb (fun o => V o ∈ A) ≤ A.card / Fintype.card (Γ × Δ) + τ)
-    {Ê : DigitSampleSpace → Γ} (hDualEntire : IsLocallyUniform Ê) (h₀ : uniformEventProb (fun o => Ê o ≠ (V o).1) ≤ τ₀) :
-    ∃ Z : DigitSampleSpace → Δ, IsLocallyUniform (commonRefinement Ê Z) ∧ uniformEventProb (fun o => Z o ≠ (V o).2) ≤ τ + τ₀ := by
+    (hMeasureSliceBounds : ∀ A : Finset (Γ × Δ), uniformEventProb (fun o ↦ V o ∈ A) ≤ A.card / Fintype.card (Γ × Δ) + τ)
+    {Ê : DigitSampleSpace → Γ} (hDualEntire : IsLocallyUniform Ê) (h₀ : uniformEventProb (fun o ↦ Ê o ≠ (V o).1) ≤ τ₀) :
+    ∃ Z : DigitSampleSpace → Δ, IsLocallyUniform (commonRefinement Ê Z) ∧ uniformEventProb (fun o ↦ Z o ≠ (V o).2) ≤ τ + τ₀ := by
   classical
-  obtain ⟨Z, hZ, hi, h⟩ := DigitProbability.exists_fresh_conditional_sampler (Z := Ê) (V := fun o ↦ (V o).2) hDualEntire.1
-    (DigitProbability.loc_map_pair hV hV fun a _ ↦ a.2) (τ := τ + τ₀) fun A ↦ by
-      have h1 := DigitProbability.eventProb_le_add_disagreement (fun o ↦ (Ê o, (V o).2)) V (· ∈ A)
+  obtain ⟨Z, hZ, hi, h⟩ := exists_fresh_conditional_sampler (Z := Ê) (V := fun o ↦ (V o).2) hDualEntire.1
+    (loc_map_pair hV hV fun a _ ↦ a.2) (τ := τ + τ₀) fun A ↦ by
+      have h1 := eventProb_le_add_disagreement (fun o ↦ (Ê o, (V o).2)) V (· ∈ A)
       have h2 : (uniformEventProb fun o ↦ (Ê o, (V o).2) ≠ V o) = uniformEventProb fun o ↦ Ê o ≠ (V o).1 :=
-        DigitProbability.fin_prob_congr fun o ↦ by simp [Prod.ext_iff]
+        fin_prob_congr fun o ↦ by simp [Prod.ext_iff]
       have h3 := hMeasureSliceBounds A.toFinset
       have h4 : (𝔼 c : Δ, uniformEventProb fun o ↦ (Ê o, c) ∈ A) = A.toFinset.card / Fintype.card (Γ × Δ) := by
-        simp_rw [fun c : Δ ↦ DigitProbability.eventProb_uniform_eq_indicator_average hDualEntire (fun g ↦ (g, c) ∈ A)]
+        simp_rw [fun c : Δ ↦ eventProb_uniform_eq_indicator_average hDualEntire (fun g ↦ (g, c) ∈ A)]
         rw [expect_comm, ← expect_product', univ_product_univ, expect_eq_sum_div_card, card_univ]
         congr 1
         simp
@@ -748,20 +754,21 @@ theorem exists_uniform_second_of_event_bound [Fintype Γ] [Fintype Δ] [Nonempty
       linarith
   exact ⟨Z, locally_uniform_pair_iff.2 ⟨hDualEntire, hZ, hi.symm⟩, h⟩
 
+open Fintype in
 /-- The probability of an output event is at most its uniform mass plus the probability of the noninjective region. -/
 theorem pushforward_prob_le_uniform_add_bad {α : Type} [Fintype α] [Fintype Γ] [DecidableEq Γ] {T : DigitSampleSpace → α} (hT : IsLocallyUniform T)
-    (φ : α → Γ) {G : Set α} (hφ : Set.InjOn φ G) (hc : Fintype.card Γ ≤ Fintype.card α) (A : Finset Γ) :
-    uniformEventProb (fun o => φ (T o) ∈ A) ≤ A.card / Fintype.card Γ + uniformEventProb (fun o => T o ∉ G) := by
+    (φ : α → Γ) {G : Set α} (hφ : Set.InjOn φ G) (hc : card Γ ≤ card α) (A : Finset Γ) :
+    uniformEventProb (fun o ↦ φ (T o) ∈ A) ≤ A.card / card Γ + uniformEventProb (fun o ↦ T o ∉ G) := by
   classical
   set S : Finset α := univ.filter fun a ↦ φ a ∈ A ∧ a ∈ G
   have h1 : uniformEventProb (fun o ↦ φ (T o) ∈ A) ≤ uniformEventProb (fun o ↦ T o ∈ S) + uniformEventProb (fun o ↦ T o ∉ G) :=
     DigitProbability.eventProb_le_add_of_covered fun o hB hC hA ↦ hB (by simp [S, hA, not_not.1 hC])
-  have h2 : uniformEventProb (fun o ↦ T o ∈ S) = S.card / Fintype.card α := by
+  have h2 : uniformEventProb (fun o ↦ T o ∈ S) = S.card / card α := by
     rw [DigitProbabilityLemmas.event_prob_of_locally_uniform hT (· ∈ S)]
     simp [SharedLabelAssignment.uniformEventProb]
   have h3 : S.card ≤ A.card := card_le_card_of_injOn φ (fun a ha ↦ by simp_all [S]) fun a ha b hb ↦ hφ (by simp_all [S]) (by simp_all [S])
-  have h4 : (S.card : ℝ) / Fintype.card α ≤ A.card / Fintype.card Γ := by
-    rcases Nat.eq_zero_or_pos (Fintype.card Γ) with h0 | h0
+  have h4 : (S.card : ℝ) / card α ≤ A.card / card Γ := by
+    rcases Nat.eq_zero_or_pos (card Γ) with h0 | h0
     · have := A.card_le_univ
       simp [show S.card = 0 by omega, show A.card = 0 by omega]
     · exact (div_le_div_of_nonneg_right (by exact_mod_cast h3) (by positivity)).trans
@@ -771,11 +778,11 @@ theorem pushforward_prob_le_uniform_add_bad {α : Type} [Fintype α] [Fintype Γ
 end
 
 /-- Adds an integer multiple of the triple difference variable to the triple base variable. -/
-def tripleAffineVariable (H N' : ℕ) (v : ℤ) : DigitSampleSpace → ℤ := fun o => tripleBaseVariable H N' o + v * tripleDifferenceVariable N' o
+def tripleAffineVariable (H N' : ℕ) (v : ℤ) : DigitSampleSpace → ℤ := fun o ↦ tripleBaseVariable H N' o + v * tripleDifferenceVariable N' o
 
 
 theorem joint_uniform_fin_two_iff_pair {Γ : Type} [Fintype Γ] {E₁ E₂ : DigitSampleSpace → Γ} :
-    (IsLocallyUniform fun ω α => ![E₁, E₂] α ω) ↔ IsLocallyUniform (commonRefinement E₁ E₂) :=
+    (IsLocallyUniform fun ω α ↦ ![E₁, E₂] α ω) ↔ IsLocallyUniform (commonRefinement E₁ E₂) :=
   uniform_pair_of_uniform_frame
 
 namespace PointwiseShiftProfile

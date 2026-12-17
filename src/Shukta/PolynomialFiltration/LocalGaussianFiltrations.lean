@@ -70,7 +70,7 @@ theorem mem_closure_generators_from_level (j : ℕ) (x : CompletedSubspaceFamily
 /-- A valuation preserving order map extends cell specialization when it agrees with the prescribed scaled evaluations on every generator from the given level. -/
 structure IsCellSpecializationExtension (j : ℕ) (s : OnePoint K) (c : IntegralOppositePair M) (F : CompletedSubspaceFamily Λ M →o M.Sub Unit) : Prop where
   val : ∀ x, val (F x) = val x
-  gen : ∀ i 𝔟 h, F (CompletedSubspaceFamily.gen Λ (j + i) 𝔟 h) = levelCellEval Λ (j + i) s (c.smul (Λ.q ^ i)) 𝔟
+  gen : ∀ i 𝔟 h, F (gen Λ (j + i) 𝔟 h) = levelCellEval Λ (j + i) s (c.smul (Λ.q ^ i)) 𝔟
 
 /-- Cell evaluation on generators extends to a valuation preserving order map. -/
 theorem exists_cell_specialization_extension (j : ℕ) (s : OnePoint K) (c : IntegralOppositePair M) : ∃ F : CompletedSubspaceFamily Λ M →o M.Sub Unit, IsCellSpecializationExtension j s c F := by
@@ -140,7 +140,7 @@ theorem bottomStep : F ⊥ = ⊥ := NormalizedCompleteValuedLattice.eq_bot_of_va
 theorem cell_extension_gen_base_level (𝔟 : SaturatedGradedFamily M) (h : 𝔟.HasBoundedDegreeDefect) : F (CompletedSubspaceFamily.gen Λ j 𝔟 h) = levelCellEval Λ j s c 𝔟 :=
   (hF.gen 0 𝔟 h).trans (level_cell_eval_congr 𝔟 (by simp [cell_smul_forward]) (by simp [cell_smul_opposite]))
 
-theorem constantLift (S : M.Sub Unit) : F (CompletedSubspaceFamily.constantLift Λ S) = c.localAssociatedGradedSubspace Unit S := by
+theorem constantLift (S : M.Sub Unit) : F (constantLift Λ S) = c.localAssociatedGradedSubspace Unit S := by
   rw [const_family_eq_gen_const j S, hF.cell_extension_gen_base_level]
   exact cell_specialization_const (det_fin_two_ne_zero _) c S
 
@@ -172,7 +172,7 @@ theorem eq_of_same_limit_data (hF' : IsCellSpecializationExtension j s c F') x :
   eq_of_gen_eq_of_val_preserving j F.monotone F'.monotone hF.val hF'.val (fun i 𝔟 h ↦ by rw [hF.gen, hF'.gen]) x
 
 theorem changeProjectiveCoordinates [DecidableEq K] γ {t : OnePoint K} (hF' : IsCellSpecializationExtension j t c F') (e : s = γ • t) x :
-    F' (CompletedSubspaceFamily.changeProjectiveCoordinates γ x) = F x := by
+    F' (changeProjectiveCoordinates γ x) = F x := by
   refine eq_of_gen_eq_of_val_preserving j (F'.monotone.comp (CompletedSubspaceFamily.changeProjectiveCoordinates γ).monotone) F.monotone
     (fun y ↦ (hF'.val _).trans (val_gl_action γ y)) hF.val (fun i 𝔟 h ↦ ?_) x
   obtain ⟨γ', hγ⟩ := exists_gl_for_inverse_twist (Λ := Λ) γ (j + i)
@@ -185,7 +185,7 @@ open RankedSubspaceSystem in
 theorem hom {N : RankedSubspaceSystem.{0} K} (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
     (hφ : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) {d : IntegralOppositePair N} {G : CompletedSubspaceFamily Λ N →o N.Sub Unit}
     (hG : IsCellSpecializationExtension j s d G) (hz : d.z = mapFiltration φ hφ c.z) (hz' : d.z' = mapFiltration φ hφ c.z') x :
-    G (CompletedSubspaceFamily.hom φ hφ x) = φ.app Unit (F x) := by
+    G (hom φ hφ x) = φ.app Unit (F x) := by
   refine eq_of_gen_eq_of_val_preserving j (G.monotone.comp (CompletedSubspaceFamily.hom φ hφ).monotone) ((OrderHomClass.mono (φ.app Unit)).comp F.monotone)
     (fun y ↦ (hG.val _).trans (val_completed_family_hom φ hφ y)) (fun y ↦ (hφ (F y)).trans (hF.val y)) (fun i 𝔟 h ↦ ?_) x
   simp only [Function.comp_apply]
@@ -224,6 +224,7 @@ private theorem pairing_sub_gen_le_cell_inner (y : M.F) i (𝔟 : SaturatedGrade
   rwa [completed_pairing_gen, completed_pairing_gen, normalizedLevelPairing, normalizedLevelPairing, hF.gen i 𝔟 h, ← sub_div,
     div_le_iff₀ (by exact_mod_cast Λ.frobenius_Q_pos (j + i)), levelCellEval, mul_comm]
 
+open Real in
 /-- The local pairing difference admits the stated bound from cell specialization. -/
 theorem pairing_sub_le_specialized_bound (y : M.F) x : asymptoticJetPairing s y x - asymptoticJetPairing s ((Λ.Q j)⁻¹ • c.z) x ≤
     conePairing (ValuedFiltration.unitStep (F x)) (c.inducedRankedMorphism.actOnFiltration2 y ⊞₂ (Λ.Q j)⁻¹ • c.z') := by
@@ -236,10 +237,10 @@ theorem pairing_sub_le_specialized_bound (y : M.F) x : asymptoticJetPairing s y 
   rw [← hb'] at h3
   set t := √(valuationDistance x b)
   have ht : t ≤ ε / (C + 1) := by
-    simpa [Real.sqrt_sq (by positivity : 0 ≤ ε / (C + 1))] using Real.sqrt_le_sqrt hb.le
+    simpa [sqrt_sq (by positivity : 0 ≤ ε / (C + 1))] using sqrt_le_sqrt hb.le
   have h2 := bundle_slope_pairing_sub_le s ((Λ.Q j)⁻¹ • c.z) b x
   have h5 : √(valuationDistance (F b) (F x)) ≤ t :=
-    (Real.sqrt_le_sqrt (hF.point_valuation_dist_le_sqrt_rank_dist _ _)).trans_eq (by rw [valuation_distance_comm])
+    (sqrt_le_sqrt (hF.point_valuation_dist_le_sqrt_rank_dist _ _)).trans_eq (by rw [valuation_distance_comm])
   rw [valuation_distance_comm] at h2
   have h7 : C * t ≤ ε := by
     calc C * t ≤ C * (ε / (C + 1)) := mul_le_mul_of_nonneg_left ht hC
@@ -385,10 +386,8 @@ theorem filtration_specialization_compatible {n n' : M.F} (hn : IsOppositeFiltra
 end CompletedFamilyFiltration
 end PolynomialFiltrations
 end Shukta
-end
 open Filter Topology MeasureTheory Set
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta.ValuedFiltration.Flat
 open MetricCone
 open ContinuousValuedLattice (eq_of_le_of_val_le)
@@ -706,13 +705,13 @@ end Shukta.ValuedFiltration
 end
 namespace Shukta.GeometricRounding
 variable {q t μ : ℝ}
-open Real in
+open Real Int in
 theorem stepBoxUnion_mem_sublattice (hq : 1 < q) (ht : 0 < t) (hμ : 0 < μ) :
     t ≤ μ * q ^ ⌈logb q (t / μ)⌉ ∧ μ * q ^ ⌈logb q (t / μ)⌉ < q * t := by
   have h0 : 0 < q := by linarith
   have hb := rpow_logb h0 hq.ne' (div_pos ht hμ)
-  have h1 := rpow_le_rpow_of_exponent_le hq.le (Int.le_ceil (logb q (t / μ)))
-  have h2 := rpow_lt_rpow_of_exponent_lt hq (Int.ceil_lt_add_one (logb q (t / μ)))
+  have h1 := rpow_le_rpow_of_exponent_le hq.le (le_ceil (logb q (t / μ)))
+  have h2 := rpow_lt_rpow_of_exponent_lt hq (ceil_lt_add_one (logb q (t / μ)))
   rw [hb, div_le_iff₀ hμ] at h1
   rw [rpow_add_one h0.ne', hb, div_mul_eq_mul_div, lt_div_iff₀ hμ] at h2
   rw [← rpow_intCast]
@@ -849,9 +848,6 @@ theorem subadditive_le_zero_of_local_linear {lo hi δ₀ C : ℝ} (hlo : lo ≤ 
 
 end Shukta.NonnegativeLp
 end
-end
-@[expose] public section
-
 open MeasureTheory Filter Topology
 noncomputable section
 namespace Shukta.GaussianExcessLaw
@@ -859,11 +855,11 @@ universe u
 
 variable {ρ κ : Type} [Fintype ρ] [Fintype κ] {A : Type}
 
-open SubspaceSystem in
+open SubspaceSystem Sub in
 /-- Rewrites a rational matrix subspace combination as an integer matrix combination after dropping zero terms. -/
 private theorem clear_rat_matrix_denominators_subspace (Z : A → Prop) (v : Matrix ρ κ ℚ) (a : κ → Option (A × ℝ)) :
     ∃ (v' : Matrix ρ κ ℤ) (a' : κ → Option ({a // ¬Z a} × ℝ)), ∀ (P : RankedSubspaceSystem.{u} ℚ) (y : A → P.F),
-      (∀ a, Z a → y a = 0) → Sub.matrixSupSubspace v (fun k ↦ (a k).elim ⊤ (filtrationStepFamily y)) =
+      (∀ a, Z a → y a = 0) → matrixSupSubspace v (fun k ↦ (a k).elim ⊤ (filtrationStepFamily y)) =
         matrixSpanSubspace v' fun k ↦ (a' k).elim ⊤ (filtrationStepFamily fun a ↦ y a.1) := by
   classical
   obtain ⟨w, hw⟩ := exists_int_matrix_same_span.{u} v
@@ -872,15 +868,15 @@ private theorem clear_rat_matrix_denominators_subspace (Z : A → Prop) (v : Mat
   refine ⟨Matrix.of fun j k ↦ if (a k).elim False fun p ↦ Z p.1 ∧ 0 < p.2 then 0 else w j k,
     a', fun P y hy ↦ ?_⟩
   rw [hw, matrixSpanSubspace_eq_matrixSup]
-  unfold Sub.matrixSupSubspace
+  unfold matrixSupSubspace
   refine Finset.sup_congr rfl fun k _ ↦ ?_
   rcases hk : a k with _ | ⟨b, t⟩
   · simp [a', hk, castIntMatrix]
   rcases le_or_gt t 0 with ht | ht <;> by_cases hb : Z b <;>
-    simp [a', hk, hb, ht, not_lt.2, not_le.2, filtrationStepFamily, hy b, ValuedFiltration.zero_filtration_step, Sub.localFiltrationBoxDefect, castIntMatrix,
+    simp [a', hk, hb, ht, not_lt.2, not_le.2, filtrationStepFamily, hy b, ValuedFiltration.zero_filtration_step, localFiltrationBoxDefect, castIntMatrix,
       show Matrix.of (fun (_ : ρ) (_ : Unit) ↦ (0 : ℚ)) = 0 from rfl]
 
-open RankedSubspaceSystem in
+open RankedSubspaceSystem SubspaceSystem in
 /-- Deduces convergence of rational matrix subspace ranks from convergence of integer matrix degrees. -/
 theorem tendsto_rat_matrix_rank_of_int_degree {I} (l : Filter I) (M : I → RankedSubspaceSystem.{u} ℚ) (hM : ∀ i, (M i).totalValuation = 1)
     (y : ∀ i, A → (M i).F) (N : RankedSubspaceSystem.{u} ℚ) (hN : N.totalValuation = 1) (z : A → N.F) (Z : A → Prop) {a₀ : A} (h₀ : Z a₀)
@@ -888,8 +884,8 @@ theorem tendsto_rat_matrix_rank_of_int_degree {I} (l : Filter I) (M : I → Rank
     (h : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (v : Matrix ρ κ ℤ) (a : κ → A) (β : κ → ℝ),
       HasStdBasisCols v → Tendsto (fun i ↦ matrixFiltrationDegree v (fun k ↦ y i (a k)) β) l (𝓝 (matrixFiltrationDegree v (fun k ↦ z (a k)) β)))
     (v : Matrix ρ κ ℚ) (a : κ → Option (A × ℝ)) :
-    Tendsto (fun i ↦ subspaceRank (M := M i) (SubspaceSystem.Sub.matrixSupSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily (y i)))) l
-      (𝓝 (subspaceRank (M := N) (SubspaceSystem.Sub.matrixSupSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily z)))) := by
+    Tendsto (fun i ↦ subspaceRank (M := M i) (Sub.matrixSupSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily (y i)))) l
+      (𝓝 (subspaceRank (M := N) (Sub.matrixSupSubspace v fun k ↦ (a k).elim ⊤ (filtrationStepFamily z)))) := by
   obtain ⟨v', a', hs⟩ := clear_rat_matrix_denominators_subspace.{u} Z v a
   rw [hs N z hz]
   refine (tendsto_matrixSpan_rank_of_degree l M hM (fun i (b : {a // ¬Z a}) ↦ y i b.1) N hN (fun b ↦ z b.1) (fun b ↦ hAtomlessLaw b.1 b.2) ?_ v' a').congr
@@ -907,9 +903,7 @@ theorem int_matrix_degree_map_eq {K} [Field K] {M N : RankedSubspaceSystem.{u} K
   simp only [matrixFiltrationDegree, matrixFiltrationIntegrand, map_filtration_step, e, hφ ρ]
 
 end Shukta.GaussianExcessLaw
-end
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 set_option warn.classDefReducibility false
@@ -937,16 +931,16 @@ private theorem slope_moment_zero {x} (hx : Q x) : (F x).slopeMoment = 0 := by
   simpa [diagonalEmbedding, matrixFiltrationDegree_one_eq_sum r.mass] using e
 
 include r hQ h
-open ValuedFiltration in
+open ValuedFiltration FiltrationMatrixInput in
 /-- Expresses the two-variable valuation as the shift plus the joint measure excess integral. -/
 theorem pair_val_eq_shift_add_excess_integral {x x'} (hx : Q x) (hx' : Q x') ϑ :
-    J (FiltrationMatrixInput.commonRefinement x x' ϑ) = ϑ + ∫ p, max (p.1 - p.2 - ϑ) 0 ∂jointSlopeMeasure (F x) (F x') := by
-  have hm : (jointSlopeMeasure (F x) (F x')).real Set.univ = 1 := by rw [joint_slope_measure_real_univ]; exact r.mass
+    J (commonRefinement x x' ϑ) = ϑ + ∫ p, max (p.1 - p.2 - ϑ) 0 ∂jointSlopeMeasure (F x) (F x') := by
+  have hm : (jointSlopeMeasure (F x) (F x')).real univ = 1 := by rw [joint_slope_measure_real_univ]; exact r.mass
   have i₂ := integrable_snd_joint_slope_measure (F x) (F x')
-  calc J (FiltrationMatrixInput.commonRefinement x x' ϑ) = matrixFiltrationDegree (fun _ _ ↦ 1) (fun b ↦ if b = true then F x' else F x)
+  calc J (commonRefinement x x' ϑ) = matrixFiltrationDegree (fun _ _ ↦ 1) (fun b ↦ if b = true then F x' else F x)
         (fun b ↦ if b = true then ϑ else 0) := by
-        rw [← r.deg (FiltrationMatrixInput.commonRefinement x x' ϑ) ⟨fun b ↦ by cases b <;> simpa [FiltrationMatrixInput.commonRefinement],
-          fun _ ↦ ⟨true, fun _ ↦ by simp [FiltrationMatrixInput.commonRefinement]⟩⟩, integralDegreeFunctional_eq_degree]
+        rw [← r.deg (commonRefinement x x' ϑ) ⟨fun b ↦ by cases b <;> simpa [commonRefinement],
+          fun _ ↦ ⟨true, fun _ ↦ by simp [commonRefinement]⟩⟩, integralDegreeFunctional_eq_degree]
         congr 1
         funext b
         cases b <;> rfl
@@ -978,7 +972,7 @@ theorem realization_step_rank_eq_gaussian {x} (hx : Q x) b : RankedSubspaceSyste
 theorem realization_measure_singleton_zero {x} (hx : Q x) (h0 : x ≠ IndexedPartitionFiltration.inducedConstruction) b : (F x).slopeMeasure {b} = 0 := by
   rw [realization_law_eq_gaussian r hQ h hx]
   exact gaussian_map_mul_singleton_zero (fun e ↦ h0 ((hQ.plus hx).norm_eq_zero_iff_eq_zeroFiltration.1 e)) b
-open ValuedFiltration FiltrationMatrixInput Set in
+open ValuedFiltration FiltrationMatrixInput Set ContinuousValuedLattice in
 theorem dist_sq_eq_norm_sq_sub_pairing {x x'} (hx : Q x) (hx' : Q x') :
     IntegrableOn (fun ϑ ↦ (J (commonRefinement x x' ϑ) - ϑ) + (J (commonRefinement x' x ϑ) - ϑ)) (Ioi 0) ∧
     dist (F x) (F x') ^ 2 = 2 * ∫ ϑ in Ioi 0, ((J (commonRefinement x x' ϑ) - ϑ) + (J (commonRefinement x' x ϑ) - ϑ)) := by
@@ -987,8 +981,8 @@ theorem dist_sq_eq_norm_sq_sub_pairing {x x'} (hx : Q x) (hx' : Q x') :
     simp only [pair_val_eq_shift_add_excess_integral r hQ h hx hx', pair_val_eq_shift_add_excess_integral r hQ h hx' hx, shift_loss_eq_integral_excess _ _ _ (le_of_lt hStepNonneg), add_sub_cancel_left]
   refine ⟨((integrableOn_shift_loss_pos (F x) (F x')).add (integrableOn_shift_loss_pos (F x') (F x))).congr_fun e.symm measurableSet_Ioi, ?_⟩
   have nn : 0 ≤ ∫ ϑ in Ioi 0, (local_scalar_map_eq_valuation_shift (F x) (F x') ϑ + local_scalar_map_eq_valuation_shift (F x') (F x) ϑ) :=
-    integral_nonneg fun _ ↦ add_nonneg (integral_nonneg fun _ ↦ ContinuousValuedLattice.rel_nonneg _ _)
-      (integral_nonneg fun _ ↦ ContinuousValuedLattice.rel_nonneg _ _)
+    integral_nonneg fun _ ↦ add_nonneg (integral_nonneg fun _ ↦ rel_nonneg _ _)
+      (integral_nonneg fun _ ↦ rel_nonneg _ _)
   rw [setIntegral_congr_fun measurableSet_Ioi e, dist_eq_sqrt_integrated_shift_loss,
     Real.sq_sqrt (mul_nonneg zero_le_two nn)]
 theorem pair_val_zero_le_dist {x x'} (hx : Q x) (hx' : Q x') : J (FiltrationMatrixInput.commonRefinement x x' 0) ≤ dist (F x) (F x') := by
@@ -1019,7 +1013,7 @@ theorem realization_scale_eq_smul {x} (hx : Q x) {ξ : ℝ≥0} (hξ : ξ ≠ 0)
   refine eq_smul_of_norm_and_dist ?_ ?_
   · rw [(degree_realization_endpoint_identity r hQ h hs).2, (degree_realization_endpoint_identity r hQ h hx).2, (hQ.plus hx).norm_scale_eq_mul hRatePos]
   · rw [dist_realization_eq_chain_dist r hQ h hs hx c, d, (degree_realization_endpoint_identity r hQ h hx).2]
-open IndexedPartitionFiltration in
+open IndexedPartitionFiltration RankedSubspaceSystem in
 /-- Convergence of integer matrix degrees implies convergence of ranks for arbitrary subspace terms. -/
 theorem tendsto_term_eval_rank {I : Type*} (l : Filter I) (Q' : IndexedPartitionFiltration N → Prop) (le : ∀ x, Q' x → Q x) (z : Q' inducedConstruction)
     (M' : I → RankedSubspaceSystem.{0} ℚ) (hM' : ∀ i, (M' i).totalValuation = 1) (F' : ∀ i, IndexedPartitionFiltration N → (M' i).F)
@@ -1027,8 +1021,8 @@ theorem tendsto_term_eval_rank {I : Type*} (l : Filter I) (Q' : IndexedPartition
     (lim : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ), s.IsAdmissibleInput Q' →
       Tendsto (fun i ↦ integralDegreeFunctional (F' i) s) l (𝓝 (J s)))
     {ι : Type} [Fintype ι] (w : SubspaceTerm ℚ ({x // Q' x} × ℝ) ι) :
-    Tendsto (fun i ↦ RankedSubspaceSystem.subspaceRank (M := M' i) (w.eval (indexedStepFamily Q' (F' i)))) l
-      (𝓝 (RankedSubspaceSystem.subspaceRank (M := M) (w.eval (indexedStepFamily Q' F)))) := by
+    Tendsto (fun i ↦ subspaceRank (M := M' i) (w.eval (indexedStepFamily Q' (F' i)))) l
+      (𝓝 (subspaceRank (M := M) (w.eval (indexedStepFamily Q' F)))) := by
   refine SubspaceTerm.tendsto_subspaceTerm_rank l M' _ M _ (fun v a ↦ ?_) w
   refine tendsto_rat_matrix_rank_of_int_degree l M' hM' (fun i (c : {x // Q' x}) ↦ F' i c.1) M r.mass
     (fun c ↦ F c.1) (fun c ↦ c.1 = inducedConstruction) (a₀ := ⟨inducedConstruction, z⟩) rfl
@@ -1055,15 +1049,15 @@ private theorem rat_option_rank_eq_of_int_val_eq {idxType : Type} (x x' : idxTyp
   simp only [int_matrix_degree_eq_val r statusFlagWeight (fun k ↦ hx' (a k)), int_matrix_degree_eq_val r statusFlagWeight (fun k ↦ hx (a k)), e v a β statusFlagWeight]
   exact tendsto_const_nhds
 
-open IndexedPartitionFiltration in
+open IndexedPartitionFiltration RankedSubspaceSystem in
 /-- Equal integer matrix valuations imply equal rational matrix subspace ranks. -/
 theorem rat_matrix_rank_eq_of_int_val_eq {idxType : Type} (x x' : idxType → IndexedPartitionFiltration N) (hx : ∀ a, Q (x a)) (hx' : ∀ a, Q (x' a))
     (z : ∃ a, x a = inducedConstruction ∧ x' a = inducedConstruction) (z' : ∀ a, x a = inducedConstruction ↔ x' a = inducedConstruction)
     (e : ∀ {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (v : Matrix ρ κ ℤ) (a : κ → idxType) (β : κ → ℝ),
       HasStdBasisCols v → J ⟨v, fun i ↦ x' (a i), β⟩ = J ⟨v, fun i ↦ x (a i), β⟩)
     {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℚ) (a : κ → idxType) (b : κ → ℝ) :
-    RankedSubspaceSystem.subspaceRank (M := M) (SubspaceSystem.Sub.matrixSupSubspace v fun i ↦ (F (x' (a i))).step (b i)) =
-      RankedSubspaceSystem.subspaceRank (M := M) (SubspaceSystem.Sub.matrixSupSubspace v fun i ↦ (F (x (a i))).step (b i)) := by
+    subspaceRank (M := M) (SubspaceSystem.Sub.matrixSupSubspace v fun i ↦ (F (x' (a i))).step (b i)) =
+      subspaceRank (M := M) (SubspaceSystem.Sub.matrixSupSubspace v fun i ↦ (F (x (a i))).step (b i)) := by
   obtain ⟨a₀, h₀, -⟩ := z
   exact rat_option_rank_eq_of_int_val_eq r hQ h x x' hx hx' h₀ (fun c ↦ (z' c).1) e v fun i ↦ some (a i, b i)
 open RankedSubspaceSystem Set in
@@ -1139,7 +1133,7 @@ variable (R : LocalSubspaceRealization Q f)
 /-- Approximating unit subspace obtained by intersecting the base lattice with an exponentially scaled shift. -/
 def approxStep (x : IndexedPartitionFiltration N) (β t : ℝ) : R.T.Sub Unit :=
   R.T.o ⊓ R.T.approx_tensor_pow (Real.exp t * β) (R.U (x.scaleFiltration (Real.exp t)))
-def upperRayWithBot (x : IndexedPartitionFiltration N) β := R.T.closedInf (Set.range (R.approxStep x β))
+def upperRayWithBot (x : IndexedPartitionFiltration N) β := R.T.closedInf (range (R.approxStep x β))
 /-- Integer matrix subspace combination evaluated at level-shifted filtration steps. -/
 def levelSubspace {ρ κ : Type} [Fintype ρ] [Fintype κ] (s : FiltrationMatrixInput N ρ κ) (b : ℝ) : R.T.Sub ρ :=
   SubspaceSystem.Sub.matrixSupSubspace s.v fun i ↦ R.upperRayWithBot (s.x i) (b - s.β i)
@@ -1467,11 +1461,11 @@ theorem local_valuation_le_index_defect l : W.U l = W.C.approx_tensor_pow (-l.β
   rw [← W.eval_shift_eq]
   exact congrArg W.U (show l = ShiftedInputEntry.shiftBy l.β ⟨l.x, l.mem, 0⟩ by simp [ShiftedInputEntry.shiftBy])
 
-open SubspaceSystem ClosedSubspaceSystem ShiftedInputEntry in
+open SubspaceSystem ClosedSubspaceSystem ShiftedInputEntry Sub in
 theorem int_matrix_comb_mem_and_degree_eq [Fintype ρ] [DecidableEq ρ] [Fintype κ] (v : Matrix ρ κ ℤ) (l : κ → ShiftedInputEntry Q)
-    (hs : (presentedSubspaceSystem v l).IsAdmissibleInput Q) : Sub.matrixSupSubspace v (fun i ↦ W.U (l i)) ∈ W.C.L ρ ∧
-      W.C.integerMatrixDegreeDefect (Sub.matrixSupSubspace v fun i ↦ W.U (l i)) = f (presentedSubspaceSystem v l) := by
-  have hvol φ : W.C.integerMatrixDegreeDefect (W.C.truncateAtLevel φ (Sub.matrixSupSubspace v fun i ↦ W.U (l i))) =
+    (hs : (presentedSubspaceSystem v l).IsAdmissibleInput Q) : matrixSupSubspace v (fun i ↦ W.U (l i)) ∈ W.C.L ρ ∧
+      W.C.integerMatrixDegreeDefect (matrixSupSubspace v fun i ↦ W.U (l i)) = f (presentedSubspaceSystem v l) := by
+  have hvol φ : W.C.integerMatrixDegreeDefect (W.C.truncateAtLevel φ (matrixSupSubspace v fun i ↦ W.U (l i))) =
       f ((presentedSubspaceSystem v l).truncateAtLevel φ) := by
     rw [W.value]; exact sub_eq_of_eq_add (cutoff_val_eq_add_card_mul φ v l)
   have hL := mem_lattice_of_truncate_defect_bdd (matrixSup_mem_closed v fun i ↦ W.mem (l i)) fun φ ↦
@@ -1484,7 +1478,7 @@ def unitSubspace x := if hx : Q x then W.U ⟨x, hx, 0⟩ else ⊥
 
 theorem unitSubspace_of_mem {x} hx : unitSubspace W x = W.U ⟨x, hx, 0⟩ := dif_pos hx
 
-open ClosedSubspaceSystem in
+open ClosedSubspaceSystem PositiveSubspaceTerm in
 /-- Builds a LocalSubspaceRealization from a realization of the local pre-model. -/
 def toLocalSubspaceRealization : LocalSubspaceRealization Q f where
   T := W.C
@@ -1497,8 +1491,8 @@ def toLocalSubspaceRealization : LocalSubspaceRealization Q f where
       exact shift_mem_lattice _ (by simpa only [SubspaceSystem.Sub.matrixSup_unit_one_eq] using (int_matrix_comb_mem_and_degree_eq (ρ := Unit) W 1 (fun _ ↦ ⟨p.1.1, p.1.2, 0⟩)
         (FiltrationMatrixInput.diag_input_valid (fun _ ↦ p.1.2) _)).1)
     obtain ⟨e, he⟩ := W.gen.2 ι S hS ε hε
-    obtain ⟨e', hB⟩ := PositiveSubspaceTerm.exists_positiveTerm_subst (U := fun p : ShiftedInputEntry Q × ℝ ↦ W.C.truncateAtLevel p.2 (W.U p.1)) (fun a ↦ by
-      obtain ⟨d, hd⟩ := PositiveSubspaceTerm.exists_positiveTerm_sup_unit (fun p : {x // Q x} × ℝ ↦ W.C.approx_tensor_pow p.2 (unitSubspace W p.1.1))
+    obtain ⟨e', hB⟩ := exists_positiveTerm_subst (U := fun p : ShiftedInputEntry Q × ℝ ↦ W.C.truncateAtLevel p.2 (W.U p.1)) (fun a ↦ by
+      obtain ⟨d, hd⟩ := exists_positiveTerm_sup_unit (fun p : {x // Q x} × ℝ ↦ W.C.approx_tensor_pow p.2 (unitSubspace W p.1.1))
         (⟨a.1.x, a.1.mem⟩, -a.1.β) (⟨_, hQ.zero⟩, a.2)
       refine ⟨d, hd.trans ?_⟩
       dsimp only
@@ -1668,18 +1662,18 @@ private theorem eval_shift_neg_eq {x} (hx : Q x) (hf : UniformDegreeEstimates Q 
     R.T.integerMatrixDegreeDefect (R.T.approx_tensor_pow (-ϑ) (R.U x)) = ϑ := by
   simpa [diagonalEmbedding, SubspaceSystem.Sub.matrixSup_unit_one_eq] using (R.value (diagonalEmbedding (fun _ : Unit ↦ x) fun _ ↦ ϑ)
     (diag_input_valid (fun _ ↦ hx) _)).trans (hf.diag _ _ fun _ ↦ hx)
-open FiltrationMatrixInput in
+open FiltrationMatrixInput SubspaceSystem in
 /-- Evaluates the supremum of two shifted generators via f on the paired configuration. -/
 private theorem eval_sup_shift_eq {x x'} (hx : Q x) (hx' : Q x') (β β' : ℝ) :
     R.T.integerMatrixDegreeDefect (R.T.approx_tensor_pow (-β) (R.U x) ⊔ R.T.approx_tensor_pow (-β') (R.U x')) = f (pairInput x β x' β') := by
-  rw [← R.value _ (pairInput_valid hx hx' β β'), SubspaceSystem.Sub.matrixSup_bool_eq_sup]
-  simp [pairInput, SubspaceSystem.Sub.boxDefect_unit_one_eq_self]
-open ClosedSubspaceSystem in
+  rw [← R.value _ (pairInput_valid hx hx' β β'), Sub.matrixSup_bool_eq_sup]
+  simp [pairInput, Sub.boxDefect_unit_one_eq_self]
+open ClosedSubspaceSystem FiltrationMatrixInput in
 /-- Expresses the real relative distance between R.U x and the (-ϑ)-shift of R.U x' as f (commonRefinement x x' ϑ) - ϑ. -/
 theorem toReal_rel_shift_eq {x x' : IndexedPartitionFiltration N} (hx : Q x) (hx' : Q x') (hf : UniformDegreeEstimates Q f) (ϑ : ℝ) :
-    (R.T.rel (R.U x) (R.T.approx_tensor_pow (-ϑ) (R.U x'))).toReal = f (FiltrationMatrixInput.commonRefinement x x' ϑ) - ϑ := by
+    (R.T.rel (R.U x) (R.T.approx_tensor_pow (-ϑ) (R.U x'))).toReal = f (commonRefinement x x' ϑ) - ϑ := by
   rw [rel_toReal_eq_lattice_rel (R.mem_unit_sublattice hx) (shift_mem_lattice _ (R.mem_unit_sublattice hx')), R.eval_shift_neg_eq hx' hf]
-  show _ = f (FiltrationMatrixInput.pairInput x 0 x' ϑ) - ϑ
+  show _ = f (pairInput x 0 x' ϑ) - ϑ
   rw [← R.eval_sup_shift_eq hx hx', neg_zero, shift_zero_closed (R.mem x hx)]
 /-- Relates the sublattice shift operator to negative shifting in the ambient structure R.T. -/
 private theorem coe_shift_eq_neg_shift {x} (hx : Q x) s :
@@ -1691,14 +1685,14 @@ open ClosedSubspaceSystem in
 private theorem le_shift_of_nonneg {x} (hx : Q x) {s} (hs : 0 ≤ s) :
     (⟨_, R.mem_unit_sublattice hx⟩ : R.T.L Unit) ≤ ShiftedValuedLattice.shift s ⟨_, R.mem_unit_sublattice hx⟩ := ((shift_zero_closed (R.mem x hx)).symm.le.trans (shift_anti_closed (neg_nonpos.2 hs) (R.mem x hx))).trans
     (R.coe_shift_eq_neg_shift hx s).ge
-open ContinuousValuedLattice ShiftedValuedLattice in
+open ContinuousValuedLattice ShiftedValuedLattice ClosedSubspaceSystem in
 /-- Shows integrability on (0, ∞) of the sublattice relative shift function under a tail bound. -/
 private theorem integrableOn_Ioi_rel_shift {x x'} (hx : Q x) (hx' : Q x') (hf : UniformDegreeEstimates Q f) {d : ℝ}
     (h : ∀ r, f (FiltrationMatrixInput.commonRefinement x x' r) - r ≤ gaussianExcessIntegral d r) : IntegrableOn (fun r ↦
       rel (⟨_, R.mem_unit_sublattice hx⟩ : R.T.L Unit) (shift r ⟨_, R.mem_unit_sublattice hx'⟩)) (Set.Ioi 0) := by
   refine integrableOn_Ioi_of_le_gaussianExcess (fun r r' hr ↦ rel_le_rel_of_right_ge _ ?_) (fun r ↦ rel_nonneg _ _) (d := d) fun r ↦ Eq.trans_le (by
-    rw [ContinuousValuedLattice.rel_eq_val_sup_sub, ← R.toReal_rel_shift_eq hx hx' hf, ClosedSubspaceSystem.rel_toReal_eq_lattice_rel (R.mem_unit_sublattice hx)
-      (ClosedSubspaceSystem.shift_mem_lattice _ (R.mem_unit_sublattice hx')), ← R.coe_shift_eq_neg_shift hx' r]
+    rw [ContinuousValuedLattice.rel_eq_val_sup_sub, ← R.toReal_rel_shift_eq hx hx' hf, rel_toReal_eq_lattice_rel (R.mem_unit_sublattice hx)
+      (shift_mem_lattice _ (R.mem_unit_sublattice hx')), ← R.coe_shift_eq_neg_shift hx' r]
     all_goals rfl) (h r)
   rw [show r' = r + (r' - r) by ring, shift_add]
   exact (shift r).monotone (R.le_shift_of_nonneg hx' (sub_nonneg.2 hr))
@@ -1718,14 +1712,14 @@ include hQ in
 theorem exists_filtered_elem (h : IsGaussianDegreeSystem Q J Δ) (hf : IsDominatedLocalValuation Q J f) {x} (hx : Q x) :
     ∃ n : R.T.X, n.pt.1 = R.U x ∧ R.T.toShiftedLatticeSystem.integerMatrixDegreeDefect (R.U x) = 0 :=
   R.exists_filtered_elem_of_tail_bound hQ hf.degree_bounds_at_two_thousand (hf.dominated_pair_val_le_gaussian h) hx
-open SubspaceSystem in
+open SubspaceSystem Sub in
 include hQ in
 /-- Evaluates the truncated matrix sublattice element via f applied to the truncated configuration. -/
 private theorem eval_truncate_sub_eq {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Fintype κ] (v : Matrix ρ κ ℤ) y
     (hy : ∀ i, Q (y i)) (γ : κ → ℝ) φ :
-    R.T.integerMatrixDegreeDefect (R.T.truncateAtLevel φ (Sub.matrixSupSubspace v fun i ↦ R.T.approx_tensor_pow (γ i) (R.U (y i)))) = f (FiltrationMatrixInput.truncateAtLevel ⟨v, y, fun i ↦ -γ i⟩ φ) := by
+    R.T.integerMatrixDegreeDefect (R.T.truncateAtLevel φ (matrixSupSubspace v fun i ↦ R.T.approx_tensor_pow (γ i) (R.U (y i)))) = f (FiltrationMatrixInput.truncateAtLevel ⟨v, y, fun i ↦ -γ i⟩ φ) := by
   rw [← R.value _ (FiltrationMatrixInput.cutoff_input_valid (s := ⟨v, y, fun i ↦ -γ i⟩) hQ.zero hy φ), ClosedSubspaceSystem.truncateAtLevel,
-    ClosedSubspaceSystem.shift_pow_closed _ (R.U_zero ▸ R.mem _ hQ.zero), ← Sub.matrixSup_one_const_eq_pow, ← Sub.matrixSup_fromCols_elim]
+    ClosedSubspaceSystem.shift_pow_closed _ (R.U_zero ▸ R.mem _ hQ.zero), ← matrixSup_one_const_eq_pow, ← matrixSup_fromCols_elim]
   congr 2
   funext i; rcases i with i | i <;> simp [FiltrationMatrixInput.truncateAtLevel, R.U_zero]
 open SubspaceSystem ClosedSubspaceSystem in
@@ -1773,7 +1767,7 @@ variable {q : ℤ} {t : ℝ}
   (H : ∀ s : FiltrationMatrixInput N Unit Bool, s.IsAdmissibleInput Q → (s.scaleColAndShift true q t).IsAdmissibleInput Q → f (s.scaleColAndShift true q t) = f s)
 include H
 include hQ
-open FiltrationMatrixInput SubspaceSystem in
+open FiltrationMatrixInput SubspaceSystem Sub in
 /-- Shows that scalar-multiplying the second summand by q and shifting by t leaves the supremum evaluation unchanged. -/
 private theorem eval_sup_smul_eq {x x'} (hx : Q x) (hx' : Q x') (β β' : ℝ) :
     R.T.integerMatrixDegreeDefect (R.T.approx_tensor_pow (-β) (R.U x) ⊔ (R.T.approx_tensor_pow (-(β' + t)) (R.U x')).smul q) =
@@ -1781,9 +1775,9 @@ private theorem eval_sup_smul_eq {x x'} (hx : Q x) (hx' : Q x') (β β' : ℝ) :
   have hp := pairInput_valid hx hx' β β'
   have statusFlagWeight : ((pairInput x β x' β').scaleColAndShift true q t).IsAdmissibleInput Q :=
     ⟨hp.1, fun _ ↦ ⟨false, fun _ ↦ by simp [scaleColAndShift, pairInput]⟩⟩
-  rw [R.eval_sup_shift_eq hx hx', ← H _ hp statusFlagWeight, ← R.value _ statusFlagWeight, Sub.matrixSup_bool_eq_sup]
-  simp [scaleColAndShift, pairInput, Sub.boxDefect_unit_one_eq_self, Sub.boxDefect_unit_scalar_eq_map, Sub.smul_eq_self_of_stab]
-open ClosedSubspaceSystem in
+  rw [R.eval_sup_shift_eq hx hx', ← H _ hp statusFlagWeight, ← R.value _ statusFlagWeight, matrixSup_bool_eq_sup]
+  simp [scaleColAndShift, pairInput, boxDefect_unit_one_eq_self, boxDefect_unit_scalar_eq_map, smul_eq_self_of_stab]
+open ClosedSubspaceSystem SubspaceSystem in
 /-- Proves that integer scalar multiplication by q equals shifting by t on generator elements R.U x. -/
 private theorem smul_eq_shift_on_gen {x} (hx : Q x) : R.T.IsScalarShiftCompat q t (R.U x) := by
   have hU := R.mem x hx
@@ -1791,7 +1785,7 @@ private theorem smul_eq_shift_on_gen {x} (hx : Q x) : R.T.IsScalarShiftCompat q 
   have v := R.eval_sup_smul_eq hQ H hx hx 0 0
   simp only [neg_zero, zero_add, shift_zero_closed hU, sup_idem] at v
   have le := le_sup_right.trans (eq_of_le_of_defect_le_closed (R.mem_unit_sublattice hx) (by
-    rw [sup_comm, SubspaceSystem.Sub.smul_eq_self_of_stab]
+    rw [sup_comm, Sub.smul_eq_self_of_stab]
     exact R.T.map_sup_mem_lattice _ _ (shift_mem_lattice _ (R.mem_unit_sublattice hx)) _ (R.mem_unit_sublattice hx)) le_sup_left v.le).ge
   refine ⟨hU, ?_⟩
   rw [← congrArg (R.T.approx_tensor_pow t) (le_antisymm le (le_of_forall_le_nat_truncate hU hA fun φ ↦ by
@@ -1799,7 +1793,7 @@ private theorem smul_eq_shift_on_gen {x} (hx : Q x) : R.T.IsScalarShiftCompat q 
       (sup_le_sup_right le _) ?_).ge
     have v := R.eval_sup_smul_eq hQ H hQ.zero hx (-φ) 0
     simp only [neg_neg, zero_add, neg_zero, shift_zero_closed hU, R.U_zero] at v
-    simp only [truncateAtLevel, SubspaceSystem.Sub.subspace_pow_unit_eq, sup_comm _ (R.T.approx_tensor_pow (φ : ℝ) R.T.o), v, le_refl])),
+    simp only [truncateAtLevel, Sub.subspace_pow_unit_eq, sup_comm _ (R.T.approx_tensor_pow (φ : ℝ) R.T.o), v, le_refl])),
     approx_tensor_pow_smul_comm t q (R.T.shift_mem_closed _ _ hU), ← shift_add_closed _ _ hU, add_neg_cancel, shift_zero_closed hU]
 /-- Extends the identity S.smul q = shift t S from generators to every element S of the cone R.T.C ι. -/
 private theorem smul_eq_shift_on_cone {ι : Type} [Fintype ι] {S : R.T.Sub ι} (hS : S ∈ R.T.C ι) : S.smul q = R.T.approx_tensor_pow t S :=
@@ -1880,18 +1874,18 @@ theorem integral_gaussian_tail_sub_indicator_zero (d : ℝ) : ∫ b, (gaussianTa
 namespace PositiveSubspaceTerm
 variable {R : Type} [CommRing R] {A : Type}
 
-open SubspaceSystem in
+open SubspaceSystem Sub in
 theorem exists_term_int_comb_sup {ρ κ : Type} [Fintype ρ] [Fintype κ] v (e : κ → PositiveSubspaceTerm R A Unit)
     (B : PositiveSubspaceTerm R A ρ) : ∃ E : PositiveSubspaceTerm R A ρ, ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit),
-      E.eval U = Sub.matrixSupSubspace v (fun i ↦ (e i).eval U) ⊔ B.eval U := by
+      E.eval U = matrixSupSubspace v (fun i ↦ (e i).eval U) ⊔ B.eval U := by
   classical
   suffices h : ∀ s : Finset κ, ∃ E : PositiveSubspaceTerm R A ρ, ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit),
-      E.eval U = (s.sup fun i ↦ Sub.localFiltrationBoxDefect (fun j ↦ v j i) ((e i).eval U)) ⊔ B.eval U from h Finset.univ
+      E.eval U = (s.sup fun i ↦ localFiltrationBoxDefect (fun j ↦ v j i) ((e i).eval U)) ⊔ B.eval U from h Finset.univ
   exact fun s ↦ Finset.induction_on s ⟨B, fun M U ↦ by simp⟩ fun i s _ ⟨E, hE⟩ ↦
     ⟨.map (fromCols (of fun j (_ : Unit) ↦ v j i) 1) (isSplitSurjective_fromCols_one _)
         (.degree_direct_sum_of_generated (e i) E),
       fun M U ↦ by
-        rw [eval, eval, Sub.matrix_map_direct_sum_fromCols, Sub.subspace_map_one, hE, Finset.sup_insert,
+        rw [eval, eval, matrix_map_direct_sum_fromCols, subspace_map_one, hE, Finset.sup_insert,
           ← sup_assoc]
         rfl⟩
 end PositiveSubspaceTerm
@@ -1909,21 +1903,21 @@ theorem tendsto_local_shift_of_local_conv {α} {l : Filter α} {A : α → T.Sub
     (fun t ↦ T.rel_le_rel_of_left_le (le t) _) fun t ↦ (T.rel_triangle_bound _ (T.truncateAtLevel φ S) _).trans ?_)
   rw [truncateAtLevel, T.rel_sup_right_eq]
 
-open SubspaceSystem Finset in
+open SubspaceSystem Finset Sub in
 theorem local_conv_int_matrix_comb {α} {l : Filter α} (v : Matrix ι κ ℤ) {A : κ → α → T.Sub Unit} {B : κ → T.Sub Unit} {φ : ℝ}
     (h : ∀ i, T.toRelativeRankSubspaceSystem.IsReductionCompatible l (A i) fun _ ↦ T.truncateAtLevel φ (B i)) :
-    T.toRelativeRankSubspaceSystem.IsReductionCompatible l (fun t ↦ Sub.matrixSupSubspace v fun i ↦ A i t) fun _ ↦ T.truncateAtLevel φ (Sub.matrixSupSubspace v B) := by
+    T.toRelativeRankSubspaceSystem.IsReductionCompatible l (fun t ↦ matrixSupSubspace v fun i ↦ A i t) fun _ ↦ T.truncateAtLevel φ (matrixSupSubspace v B) := by
   refine RelativeRankSubspaceSystem.IsReductionCompatible.relTendsto_finset_sup_left (s := univ)
-    (F := fun i t ↦ Sub.localFiltrationBoxDefect (fun j ↦ v j i) (A i t)) fun i _ ↦
+    (F := fun i t ↦ localFiltrationBoxDefect (fun j ↦ v j i) (A i t)) fun i _ ↦
     RelativeRankSubspaceSystem.IsReductionCompatible.relTendsto_of_le_tendsto_zero (h i) (.of_forall fun t ↦ (T.rel_le_rel_of_right_ge _ ?_).trans
       ((T.rel_map_map_eq_rel_sup_kernel _ _ _).le.trans (T.rel_le_rel_of_right_ge _ le_sup_left)))
   dsimp only [truncateAtLevel]
   rw [subspace_pow_unit_eq, shift_pow_closed φ (subspace_pow_unit_eq T.o ▸ base_pow_mem_closed)]
-  refine (Sub.subspace_map_sup _ _ _).le.trans (sup_le_sup
-    (le_sup (f := fun i ↦ Sub.localFiltrationBoxDefect (fun j ↦ v j i) (B i)) (mem_univ i)) ?_)
-  refine Sub.subspace_le_iff_coe_le.2 fun x hx ↦ ?_
-  obtain ⟨w, hw, rfl⟩ := Sub.mem_subspace_vector_image.1 hx
-  exact Sub.mem_subspace_coordinate_power.2 fun k ↦ (T.approx_tensor_pow φ T.o).1.smul_mem (v k i) hw
+  refine (subspace_map_sup _ _ _).le.trans (sup_le_sup
+    (le_sup (f := fun i ↦ localFiltrationBoxDefect (fun j ↦ v j i) (B i)) (mem_univ i)) ?_)
+  refine subspace_le_iff_coe_le.2 fun x hx ↦ ?_
+  obtain ⟨w, hw, rfl⟩ := mem_subspace_vector_image.1 hx
+  exact mem_subspace_coordinate_power.2 fun k ↦ (T.approx_tensor_pow φ T.o).1.smul_mem (v k i) hw
 
 theorem local_shift_inf_o_pow_eq_rel_diff (hS : S ∈ T.C ι) {φ} (hφ : 0 ≤ φ) :
     T.local_scalar_map_eq_valuation_shift (T.o.pow ι ⊓ S) φ = (T.rel S (T.approx_tensor_pow φ (T.o.pow ι))).toReal - (T.rel S (T.o.pow ι)).toReal := by
@@ -1974,6 +1968,7 @@ theorem rel_shifted_U_o_eq_gaussian_excess (hx : Q x) c φ :
       hI.isChainCompatible_zeroFiltration,
     hI.l2Dist_zeroFiltration_eq_norm]
 
+open ShiftedLatticeFiltration in
 /-- Monotonicity of the intersected shifted subspace under increasing scale parameters. -/
 theorem approxStep_mono_scale (hx : Q x) {ξ scaleFactorAlt} (h₀ : 0 < scaleFactorAlt) (le : scaleFactorAlt ≤ ξ) (β : ℝ) :
     R.T.o ⊓ R.T.approx_tensor_pow (ξ * β) (R.U (x.scaleFiltration ξ)) ≤ R.T.approx_tensor_pow (scaleFactorAlt * β) (R.U (x.scaleFiltration scaleFactorAlt)) := by
@@ -1984,17 +1979,17 @@ theorem approxStep_mono_scale (hx : Q x) {ξ scaleFactorAlt} (h₀ : 0 < scaleFa
     R.exists_filtered_elem_of_tail_bound hQ hf (fun I x x' ϑ a b c ↦ (hp I x x' ϑ a b c).le) hy
   obtain ⟨n, e, -⟩ := pt (hQ.scale hx hξ)
   obtain ⟨n', e', -⟩ := pt (hQ.scale hx h₀)
-  have d : ∀ {y : ℝ} {m : R.T.X}, 0 < y → m.pt.1 = R.U (x.scaleFiltration y) → dist ShiftedLatticeFiltration.o m = y * x.norm := fun hy em ↦ by
+  have d : ∀ {y : ℝ} {m : R.T.X}, 0 < y → m.pt.1 = R.U (x.scaleFiltration y) → dist o m = y * x.norm := fun hy em ↦ by
     rw [dist_comm, R.dist_eq_scaled_dist hf hp (hQ.scale hx hy) hQ.zero (hI.scaleFiltration hy).isChainCompatible_zeroFiltration em
       ((SubspaceSystem.Sub.subspace_pow_unit_eq _).trans R.U_zero.symm), (hI.scaleFiltration hy).l2Dist_zeroFiltration_eq_norm, (hQ.plus hx).norm_scale_eq_mul hy]
-  have g : n' = geodesicInterpolate ShiftedLatticeFiltration.o n (scaleFactorAlt / ξ) := by
+  have g : n' = geodesicInterpolate o n (scaleFactorAlt / ξ) := by
     refine eq_geodesic_interpolate_of_dist_le ht ?_ ?_
     · rw [d h₀ e', d hξ e]; field_simp <;> rfl
     · rw [R.dist_eq_scaled_dist hf hp (hQ.scale hx h₀) (hQ.scale hx hξ) (hI.isChainCompatible_scale_pair h₀ hξ) e' e,
         hI.l2Dist_scale_pair_eq_abs_sub_mul h₀ hξ, d hξ e, abs_of_nonpos (sub_nonpos.2 le)]
       field_simp <;> ring_nf <;> rfl
   have lub := (ShiftedValuedLattice.shift (-(scaleFactorAlt * β))).monotone
-    ((ShiftedLatticeFiltration.geodesic_pt_isLUB_shifted_meets ShiftedLatticeFiltration.o n ht).1 ⟨ξ * β, rfl⟩)
+    ((geodesic_pt_isLUB_shifted_meets o n ht).1 ⟨ξ * β, rfl⟩)
   rw [← g, OrderIso.map_inf, show scaleFactorAlt / ξ * (ξ * β) = scaleFactorAlt * β by field_simp,
     ShiftedValuedLattice.shift_neg_shift_cancel, ← ShiftedValuedLattice.shift_add,
     show -(scaleFactorAlt * β) + -(1 - scaleFactorAlt / ξ) * (ξ * β) = -(ξ * β) by field_simp; ring] at lub
@@ -2009,9 +2004,6 @@ theorem local_shift_inf_o_eq_excess_diff (hx : Q x) c {φ} (hφ : 0 ≤ φ) :
 end LocalSubspaceRealization
 end Shukta
 end
-end
-@[expose] public section
-
 namespace Shukta
 open Real ClosedSubspaceSystem Set IndexedPartitionFiltration SubspaceSystem PositiveSubspaceTerm
 
@@ -2048,13 +2040,13 @@ theorem limitStep_scale_eq (hx : Q x) {ξ} (hξ : 0 < ξ) β : R.upperRayWithBot
   congr 2
   funext t
   simp [approxStep, scale_scale_eq_mul, exp_add, exp_log hξ, mul_assoc]
-theorem limitStep_zero_eq_ite (β : ℝ) : R.upperRayWithBot IndexedPartitionFiltration.inducedConstruction β = if β ≤ 0 then R.T.o else ⊥ := by
+theorem limitStep_zero_eq_ite (β : ℝ) : R.upperRayWithBot inducedConstruction β = if β ≤ 0 then R.T.o else ⊥ := by
   obtain ⟨hP, hr⟩ := limitStep_pure_and_rank_eq_tail R hQ hf hp hQ.zero β
   rw [norm_zeroFiltration_eq_zero, gaussian_tail_zero_eq_indicator] at hr
   split_ifs at hr ⊢
   · exact (hP.saturated_eq_of_le_of_rank_le isSaturated_base_pow_and_rank.1 hP.2.1 (by simp [hr, isSaturated_base_pow_and_rank])).trans (subspace_pow_unit_eq _)
   · exact (isSaturated_bot_and_rank_zero.1.saturated_eq_of_le_of_rank_le hP bot_le (hr.trans_le isSaturated_bot_and_rank_zero.2.ge)).symm
-theorem unitSubspace_is_sup_shifted_limitStep (hx : Q x) : R.T.IsClosedSup (Set.range fun β ↦ R.T.approx_tensor_pow (-β) (R.upperRayWithBot x β)) (R.U x) :=
+theorem unitSubspace_is_sup_shifted_limitStep (hx : Q x) : R.T.IsClosedSup (range fun β ↦ R.T.approx_tensor_pow (-β) (R.upperRayWithBot x β)) (R.U x) :=
   have hr := limitStep_pure_and_rank_eq_tail R hQ hf hp hx
   have hU := mem R x hx
   have ⟨n, hn, hs, d⟩ := exists_lattice_closedSup_integral (hr · |>.1) (limitStep_antitone R hQ hf hp hx)
@@ -2076,6 +2068,7 @@ theorem act_limitStep_equivariant (a : R.T.SubspaceSystemAction (finiteRenamingG
       a.approx_tensor_pow _ _ _ (mem R _ hs), ha g _ hs, scale_move_comm, subspace_pow_unit_eq _ ▸ a.o g Unit]
   (e ▸ a.action_preserves_isClosedInf g (forall_mem_range.2 (approxStep_mem_C R hQ hf hp hx β))
     (limitStep_is_inf_and_local_conv R hQ hf hp hx β).1).eq_of_same_limit_data (limitStep_is_inf_and_local_conv R hQ hf hp (hQ.move hx g.2) β).1
+open Prod in
 /-- Transfers positive homogeneity of integer valuations to local shift defects of level subspaces. -/
 theorem local_shift_homog_of_val_homog {idxType : Type} (x x' : idxType → IndexedPartitionFiltration N) (hx : ∀ a, Q (x a)) (hx' : ∀ a, Q (x' a))
     (z : ∃ a, x a = inducedConstruction ∧ x' a = inducedConstruction) (c : ℝ) (hc : 0 < c)
@@ -2100,7 +2093,7 @@ theorem local_shift_homog_of_val_homog {idxType : Type} (x x' : idxType → Inde
     (fun p ↦ shift_mem_lattice _ (mem_unit_sublattice R (hQ.scale (hx' _) (exp_pos _)))) ⟨c, hc.le⟩
     (fun v α w ↦ eval_sub_scale_eq R hQ (fun p : idxType × ℝ ↦ scaleFiltration (exp p.2) (x p.1)) (fun p ↦ scaleFiltration (exp p.2) (x' p.1))
       (fun p ↦ hQ.scale (hx _) (exp_pos _)) (fun p ↦ hQ.scale (hx' _) (exp_pos _)) ⟨(a₀, 0), by simp [h₀, h₀', scale_filtration_one]⟩ c
-      (fun v a β ↦ e v (Prod.fst ∘ a) (exp ∘ Prod.snd ∘ a) β fun _ ↦ exp_pos _) hc v w (Prod.fst ∘ α) (Prod.snd ∘ α)) E P).2
+      (fun v a β ↦ e v (fst ∘ a) (exp ∘ snd ∘ a) β fun _ ↦ exp_pos _) hc v w (fst ∘ α) (snd ∘ α)) E P).2
   rw [hE, hE, hP, hP] at h
   simp [eval, h₀, h₀', scale_filtration_one, U_zero R, shift_zero_closed ho, RelativeRankSubspaceSystem.rel_sup_right_eq,
     local_scalar_map_eq_valuation_shift, approxStep, mul_left_comm, shift_pow_closed _ ho] at h ⊢

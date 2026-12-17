@@ -21,13 +21,13 @@ private theorem lifted_residue_kernel_ne_bot (p : LiftedFiltration L) : p.1.resi
   rw [h, Ideal.mem_bot] at hm
   exact (Nat.cast_ne_zero.2 p.1.P.2.ne_zero) hm
 
-open FrobeniusPairingEstimates in
+open FrobeniusPairingEstimates RingHom in
 private theorem residue_degree_pos_and_card p :
-    0 < liftedResidueDegree p ∧ Nat.card (𝓞 L ⧸ RingHom.ker p.1.ι) =
+    0 < liftedResidueDegree p ∧ Nat.card (𝓞 L ⧸ ker p.1.ι) =
       liftedRationalPrime p ^ liftedResidueDegree p := by
   haveI : Fact (p.1.P : ℕ).Prime := ⟨p.1.P.2⟩
-  haveI : (RingHom.ker p.1.ι).IsPrime := RingHom.ker_isPrime _
-  exact residue_degree_pos_and_card_eq (RingHom.ker p.1.ι) (prime_mem_residue_hom_ker p.1.ι)
+  haveI : (ker p.1.ι).IsPrime := ker_isPrime _
+  exact residue_degree_pos_and_card_eq (ker p.1.ι) (prime_mem_residue_hom_ker p.1.ι)
 
 namespace FrobeniusPairingEstimates
 namespace PatchedFamilyEstimates
@@ -62,14 +62,15 @@ namespace FrobeniusShiftComparison
 
 namespace SpliceComplements
 
-theorem dual_pair_compatible_finset_box_sum {K} [Field K] {W : FilteredSubspaceSystem K} {Ξ oppositeFiltration : W.M.F} (hOppositeFiltrations : ValuedFiltration.IsOppositeFiltration Ξ oppositeFiltration)
-    {ι} s {u : ι → W.M.F} (h : ∀ i ∈ s, ValuedFiltration.IsSplitAlongFiltration Ξ oppositeFiltration (u i)) :
-    ValuedFiltration.IsSplitAlongFiltration Ξ oppositeFiltration (finsetBoxFold s u) := by
-  apply ValuedFiltration.IsOppositeFiltration.mem_parallel_set_of_pairing_add_nonneg hOppositeFiltrations
+open ValuedFiltration in
+theorem dual_pair_compatible_finset_box_sum {K} [Field K] {W : FilteredSubspaceSystem K} {Ξ oppositeFiltration : W.M.F} (hOppositeFiltrations : IsOppositeFiltration Ξ oppositeFiltration)
+    {ι} s {u : ι → W.M.F} (h : ∀ i ∈ s, IsSplitAlongFiltration Ξ oppositeFiltration (u i)) :
+    IsSplitAlongFiltration Ξ oppositeFiltration (finsetBoxFold s u) := by
+  apply IsOppositeFiltration.mem_parallel_set_of_pairing_add_nonneg hOppositeFiltrations
   have h₁ := pairing_finset_box_fold Ξ s u
   have h₂ := pairing_finset_box_fold oppositeFiltration s u
   have h₀ : ∑ i ∈ s, (conePairing Ξ (u i) + conePairing oppositeFiltration (u i)) = 0 :=
-    Finset.sum_eq_zero fun i hi ↦ by rw [cone_pairing_comm Ξ, cone_pairing_comm oppositeFiltration]; exact ValuedFiltration.IsOppositeFiltration.to_param_constraints hOppositeFiltrations (h i hi)
+    Finset.sum_eq_zero fun i hi ↦ by rw [cone_pairing_comm Ξ, cone_pairing_comm oppositeFiltration]; exact IsOppositeFiltration.to_param_constraints hOppositeFiltrations (h i hi)
   rw [Finset.sum_add_distrib] at h₀
   rw [cone_pairing_comm (finsetBoxFold s u) Ξ, cone_pairing_comm (finsetBoxFold s u) oppositeFiltration]
   linarith
@@ -93,6 +94,7 @@ theorem reduced_partition_compatible_of_block {w : ShuktaAnalyticData L} (p : Li
     (by simpa only [one_smul] using reduced_scaled_block_pair_is_opposite w.toNumberFieldLocalShuktaData p B 1)).1
   rwa [reduce_block_top_eq w.toNumberFieldLocalShuktaData p B, reduce_block_opposite_eq w.toNumberFieldLocalShuktaData p B, rational_filtration_pairing_bound w.toNumberFieldLocalShuktaData p integerNodeProjectiveConv.1] at hk
 
+open ValuedFiltration in
 /-- Both the auxiliary splice and the auxiliary block top are compatible with the source block's top and dual filtrations. -/
 theorem splice_and_top_compatible_source {w : ShuktaAnalyticData L} {c cF : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral} {comparisonBase : ℝ} {σ : L ≃ₐ[ℚ] L} {p : LiftedFiltration L}
     {κ : Type} [Fintype κ] [DecidableEq κ] {K : FrobeniusPrimeContext w c cF sc g comparisonBase σ p κ} {ν : Type} [Fintype ν]
@@ -103,11 +105,11 @@ theorem splice_and_top_compatible_source {w : ShuktaAnalyticData L} {c cF : ℕ}
     (hBX : sourceBlock.Is (fun o α ↦ X (pos α) o)) (hBlockRealizesInput : reverseMap.Is (fun o α ↦ W α o))
     (hAuxBlockAwayFromAllBase : reverseMap.IsLocalOffBlock (fun o γ ↦ X γ o))
     (hSelectedBlockAwayFromComplement : sourceBlock.IsLocalOffBlock (fun o ↦ ((fun γ : {γ // γ ∉ Set.range pos} ↦ X γ.1 o), fun α ↦ W α o))) (t : κ → ℝ≥0) (ht : ∀ α, t α ≤ 1) :
-    ValuedFiltration.IsSplitAlongFiltration (sourceBlock.top (w.A.res p.1.P)) (sourceBlock.negateInput (w.A.res p.1.P)) (spliceConfig (w.A.res p.1.P) (fun α ↦ reduceModularSample p (W α)) t) ∧
-      ValuedFiltration.IsSplitAlongFiltration (sourceBlock.top (w.A.res p.1.P)) (sourceBlock.negateInput (w.A.res p.1.P)) (reverseMap.top (w.A.res p.1.P)) := by
+    IsSplitAlongFiltration (sourceBlock.top (w.A.res p.1.P)) (sourceBlock.negateInput (w.A.res p.1.P)) (spliceConfig (w.A.res p.1.P) (fun α ↦ reduceModularSample p (W α)) t) ∧
+      IsSplitAlongFiltration (sourceBlock.top (w.A.res p.1.P)) (sourceBlock.negateInput (w.A.res p.1.P)) (reverseMap.top (w.A.res p.1.P)) := by
   have hCompatibilityWitness :=
     block_compatible_of_factors_through hSelectedBlockAwayFromComplement fun o o' h ↦ congrArg Prod.snd h
-  have hPreservedCondition : ValuedFiltration.IsOppositeFiltration (sourceBlock.top (w.A.res p.1.P)) (sourceBlock.negateInput (w.A.res p.1.P)) := DigitBlock.opposite_pairs sourceBlock
+  have hPreservedCondition : IsOppositeFiltration (sourceBlock.top (w.A.res p.1.P)) (sourceBlock.negateInput (w.A.res p.1.P)) := DigitBlock.opposite_pairs sourceBlock
   refine ⟨?_, ?_⟩
   · unfold spliceConfig
     refine dual_pair_compatible_finset_box_sum hPreservedCondition _ fun α _ ↦ hPreservedCondition.is_split_along_smul ?_ _
@@ -157,6 +159,7 @@ private theorem uniform_residue_samples (w : ShuktaAnalyticData L) (p : LiftedFi
   have H : IsLocallyUniform (commonRefinement (fun o α ↦ (e (Y α o)).1) fun o α ↦ (e (Y α o)).2) := h
   simpa only [he, residueSample, ShuktaAnalyticData.liftBasisVariable] using (locally_uniform_pair_iff.1 H).1
 
+open RingHom in
 /-- Shifting independent uniform residue noise by functions of the original samples gives mutually independent shifts that are independent of the original samples. -/
 theorem indep_residue_shifts_of_uniform_noise (w : ShuktaAnalyticData L) (p : LiftedFiltration L) {κ} [Fintype κ] [DecidableEq κ] {ν} [Fintype ν]
     [DecidableEq ν] {coordinateModuli : ν → ℕ} [∀ γ, NeZero (coordinateModuli γ)] {X : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (coordinateModuli γ)} {ω : ℕ} [NeZero ω]
@@ -165,22 +168,22 @@ theorem indep_residue_shifts_of_uniform_noise (w : ShuktaAnalyticData L) (p : Li
     Indep (fun o α ↦ p.1.ι (s (fun γ ↦ X γ o) α) + reduceModularSample p (W α) o) (fun o γ ↦ X γ o) ∧
       IsIndependentDigitFamily (fun α o ↦ p.1.ι (s (fun γ ↦ X γ o) α) + reduceModularSample p (W α) o) := by
   classical
-  letI : Fintype (𝓞 L ⧸ RingHom.ker p.1.ι) := Fintype.ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective (w.binaryFormBasisPolynomial 1) p.1.ι hP)
+  letI : Fintype (𝓞 L ⧸ ker p.1.ι) := Fintype.ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective (w.binaryFormBasisPolynomial 1) p.1.ι hP)
   obtain ⟨-, hW, hI⟩ := locally_uniform_pair_iff.1 hInputSideIndep
   have hi : Indep (fun o α ↦ residueSample w p (W α) o) (fun o γ ↦ X γ o) :=
     hI.symm.mono (fun o o' h ↦ funext fun α ↦ by simp only [residueSample, ShuktaAnalyticData.liftBasisVariable, congrFun h α])
       (DigitProbabilityLemmas.determined_by_refl _)
-  let e := fun x ↦ Equiv.addLeft fun α ↦ Ideal.Quotient.mk (RingHom.ker p.1.ι) (s x α)
+  let e := fun x ↦ Equiv.addLeft fun α ↦ Ideal.Quotient.mk (ker p.1.ι) (s x α)
   have hs := Indep.shearTransform (uniform_residue_samples w p hP hW) hi e
   have key : (fun o α ↦ p.1.ι (s (fun γ ↦ X γ o) α) + reduceModularSample p (W α) o) =
-      fun o α ↦ RingHom.kerLift p.1.ι (e (fun γ ↦ X γ o) (fun α ↦ residueSample w p (W α) o) α) := by
+      fun o α ↦ kerLift p.1.ι (e (fun γ ↦ X γ o) (fun α ↦ residueSample w p (W α) o) α) := by
     funext o α
     simp [e, residueSample, reduceModularSample]
   refine ⟨?_, ?_⟩
   · rw [key]
-    exact hs.2.mono (fun o o' h ↦ funext fun α ↦ congrArg (fun z ↦ RingHom.kerLift p.1.ι (z α)) h)
+    exact hs.2.mono (fun o o' h ↦ funext fun α ↦ congrArg (fun z ↦ kerLift p.1.ι (z α)) h)
       (DigitProbabilityLemmas.determined_by_refl _)
-  · convert jointly_indep_comp (locally_uniform_pi_iff.1 hs.1).2 (fun _ ↦ RingHom.kerLift p.1.ι) using 1
+  · convert jointly_indep_comp (locally_uniform_pi_iff.1 hs.1).2 (fun _ ↦ kerLift p.1.ι) using 1
     funext α o
     exact congrFun (congrFun key o) α
 
@@ -219,6 +222,7 @@ end SpliceAbsorption
 
 namespace ReducedSpliceBounds
 
+open RingHom in
 /-- In the reduced system, boxing with the source top absorbs the source-coordinate shifts in the splice. -/
 theorem reduced_splice_add_box_source_top {w : ShuktaAnalyticData L} {c cF : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral} {comparisonBase : ℝ} {σ : L ≃ₐ[ℚ] L} {p : LiftedFiltration L}
     {κ : Type} [Fintype κ] [DecidableEq κ] {K : FrobeniusPrimeContext w c cF sc g comparisonBase σ p κ} {ν : Type} [Fintype ν]
@@ -233,28 +237,28 @@ theorem reduced_splice_add_box_source_top {w : ShuktaAnalyticData L} {c cF : ℕ
   congr 1
   classical
   haveI : w.W.IsDense := w.toExt.extended_filtered_system_is_dense
-  letI : Fintype (𝓞 L ⧸ RingHom.ker p.1.ι) := Fintype.ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective (w.binaryFormBasisPolynomial 1) p.1.ι hG.dvd)
+  letI : Fintype (𝓞 L ⧸ ker p.1.ι) := Fintype.ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective (w.binaryFormBasisPolynomial 1) p.1.ι hG.dvd)
   let E := fun o α ↦ IndependentResidueSplices.residueSample w p (W α) o
   let Z := fun o α ↦ X (pos α) o
-  let f := fun (z : ∀ α, modularBasisCoordinates w.D (coordinateModuli (pos α))) α ↦ Ideal.Quotient.mk (RingHom.ker p.1.ι) (liftModularBasisVector (w.binaryFormBasisPolynomial 1) (z α))
+  let f := fun (z : ∀ α, modularBasisCoordinates w.D (coordinateModuli (pos α))) α ↦ Ideal.Quotient.mk (ker p.1.ι) (liftModularBasisVector (w.binaryFormBasisPolynomial 1) (z α))
   obtain ⟨-, hW, hI⟩ := locally_uniform_pair_iff.1 hG.joint_shift_samples_uniform
   have hu := IndependentResidueSplices.uniform_residue_samples w p hG.dvd hW
   have hi : Indep E Z :=
     hI.symm.mono (fun o o' h ↦ funext fun α ↦ by
       simp only [E, IndependentResidueSplices.residueSample, ShuktaAnalyticData.liftBasisVariable, congrFun h α])
       (fun o o' h ↦ funext fun α ↦ congrFun h (pos α))
-  have key := box_shift_eq_of_le_scaled_partition (splice_regular_and_order_bounds (h := w.toNumberFieldLocalShuktaData) (G := fun _ : κ ↦ 𝓞 L ⧸ RingHom.ker p.1.ι) t).eqv
-    (interpolated_family_le_partition (h := w.toNumberFieldLocalShuktaData) (G := fun _ : κ ↦ 𝓞 L ⧸ RingHom.ker p.1.ι) (s₀ := 1) ht) hu hi f
+  have key := box_shift_eq_of_le_scaled_partition (splice_regular_and_order_bounds (h := w.toNumberFieldLocalShuktaData) (G := fun _ : κ ↦ 𝓞 L ⧸ ker p.1.ι) t).eqv
+    (interpolated_family_le_partition (h := w.toNumberFieldLocalShuktaData) (G := fun _ : κ ↦ 𝓞 L ⧸ ker p.1.ι) (s₀ := 1) ht) hu hi f
   rw [one_smul] at key
   have hl : (fun α o ↦ reduceModularSample p (X (pos α)) o + reduceModularSample p (W α) o) =
-      fun α o ↦ RingHom.kerLift p.1.ι ((E o + f (Z o)) α) := by
+      fun α o ↦ kerLift p.1.ι ((E o + f (Z o)) α) := by
     funext α o
     simp [E, Z, f, IndependentResidueSplices.residueSample, reduceModularSample, ShuktaAnalyticData.liftBasisVariable, add_comm]
-  have hr : (fun α ↦ reduceModularSample p (W α)) = fun α o ↦ RingHom.kerLift p.1.ι (E o α) := by
+  have hr : (fun α ↦ reduceModularSample p (W α)) = fun α o ↦ kerLift p.1.ι (E o α) := by
     funext α o
     simp [E, IndependentResidueSplices.residueSample, reduceModularSample]
-  rw [hl, hr, SpliceAbsorption.splice_comp_injective _ _ (RingHom.kerLift_injective _),
-    SpliceAbsorption.splice_comp_injective _ _ (RingHom.kerLift_injective _), hBX.top]
+  rw [hl, hr, SpliceAbsorption.splice_comp_injective _ _ (kerLift_injective _),
+    SpliceAbsorption.splice_comp_injective _ _ (kerLift_injective _), hBX.top]
   exact key
 
 end ReducedSpliceBounds
@@ -290,12 +294,13 @@ end SpliceComplements
 
 namespace ResidueSpliceNormBounds
 
+open RingHom in
 /-- The squared norm of the selected splice is bounded by the index cardinality times the logarithm of the residue quotient size. -/
 theorem selected_splice_norm_sq_le_card_log (w : ShuktaAnalyticData L) (p : LiftedFiltration L) {κ ν} [Fintype κ] [DecidableEq κ] [Fintype ν]
     [DecidableEq ν] {coordinateModuli : ν → ℕ} [∀ γ, NeZero (coordinateModuli γ)] (X : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (coordinateModuli γ))
     (hX : IsLocallyUniform (fun o γ ↦ X γ o)) pos (hpos : Function.Injective pos) (t : κ → ℝ≥0)
     (ht : ∀ α, t α ≤ 1) :
-    radialNorm (fiberResidueSplice w p X pos t) ^ 2 ≤ Fintype.card κ * Real.log (Nat.card (𝓞 L ⧸ RingHom.ker p.1.ι)) := by
+    radialNorm (fiberResidueSplice w p X pos t) ^ 2 ≤ Fintype.card κ * Real.log (Nat.card (𝓞 L ⧸ ker p.1.ι)) := by
   classical
   have hI := (locally_uniform_pi_iff.mp (PatchedFamilyEstimates.uniform_family_comp_injective
     coordinateModuli pos hpos X hX)).2
@@ -307,17 +312,17 @@ theorem selected_splice_norm_sq_le_card_log (w : ShuktaAnalyticData L) (p : Lift
   have hsq : radialNorm (fiberResidueSplice w p X pos t) ^ 2 = ∑ α, (t α : ℝ) * t α * H (reduceModularSample p (X (pos α))) := by
     rw [← cone_pairing_self]
     exact fourier_convolution_restriction (w.A.res p.1.P) hKP hC hC.1 t t
-  have : Finite (𝓞 L ⧸ RingHom.ker p.1.ι) := Ideal.finiteQuotientOfFreeOfNeBot _ (lifted_residue_kernel_ne_bot p)
-  let _ : Fintype (𝓞 L ⧸ RingHom.ker p.1.ι) := Fintype.ofFinite _
-  set q : ℝ := Real.log (Nat.card (𝓞 L ⧸ RingHom.ker p.1.ι)) with hq
+  have : Finite (𝓞 L ⧸ ker p.1.ι) := Ideal.finiteQuotientOfFreeOfNeBot _ (lifted_residue_kernel_ne_bot p)
+  let _ : Fintype (𝓞 L ⧸ ker p.1.ι) := Fintype.ofFinite _
+  set q : ℝ := Real.log (Nat.card (𝓞 L ⧸ ker p.1.ι)) with hq
   have hH : ∀ α, H (reduceModularSample p (X (pos α))) ≤ q := by
     intro α
-    let Y : DigitSampleSpace → 𝓞 L ⧸ RingHom.ker p.1.ι := fun o ↦ Ideal.Quotient.mk _ (liftModularBasisVector (w.binaryFormBasisPolynomial 1) (X (pos α) o))
-    have hY := (hI.1 α).comp (fun x ↦ Ideal.Quotient.mk (RingHom.ker p.1.ι) (liftModularBasisVector (w.binaryFormBasisPolynomial 1) x))
+    let Y : DigitSampleSpace → 𝓞 L ⧸ ker p.1.ι := fun o ↦ Ideal.Quotient.mk _ (liftModularBasisVector (w.binaryFormBasisPolynomial 1) (X (pos α) o))
+    have hY := (hI.1 α).comp (fun x ↦ Ideal.Quotient.mk (ker p.1.ι) (liftModularBasisVector (w.binaryFormBasisPolynomial 1) x))
     have hFunctionEquality : IsDeterminedBy (reduceModularSample p (X (pos α))) Y := by
       intro o o' e
       have e' := Ideal.Quotient.eq.mp e
-      exact (RingHom.sub_mem_ker_iff p.1.ι).mp e'
+      exact (sub_mem_ker_iff p.1.ι).mp e'
     rw [hq, Nat.card_eq_fintype_card]
     exact (entropy_le_of_fiber_imp hY hFunctionEquality).trans (entropy_le_log_fintype_card hY)
   rw [hsq, show (Fintype.card κ : ℝ) * q = ∑ _α : κ, q by simp]
@@ -342,6 +347,7 @@ end ResidueSpliceNormBounds
 
 section
 
+open Nat in
 /-- Bounds the norms of the auxiliary block and selected splice and shows that both weighted perturbation error terms decay as required. -/
 theorem perturbation_norm_and_error_bounds :
     ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c → ∀ cF : ℕ, c ≤ cF →
@@ -369,24 +375,24 @@ theorem perturbation_norm_and_error_bounds :
       _ = (sc.T ^ 999)⁻¹ := by rw [pow_succ, mul_inv, inv_mul_cancel_right₀ (by positivity)]
       _ ≤ _ := inv_anti₀ (by positivity) (pow_le_pow_right₀ (by linarith) (by norm_num))
   have he1 := sc.error_le_scale_bound.trans (by rw [div_le_one (by linarith)]; linarith)
-  have hτ1 : sc.τ ≤ 1 :=
+  have hτ1 :=
     sc.mismatch_le_error_ratio_pow.trans (pow_le_one₀ (div_nonneg he0.le (by linarith)) (by rw [div_le_one (by linarith)]; linarith))
   have hAux : (Fintype.card w.D : ℝ) * Real.log ω ≤ B ∨ Fintype.card κ = 0 := by
     rcases isEmpty_or_nonempty κ with _ | ⟨⟨α⟩⟩
     · exact Or.inr Fintype.card_eq_zero
     · have hs := hG.side α
-      have : (1 : ℝ) ≤ ω := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne ω)
+      have : (1 : ℝ) ≤ ω := by exact_mod_cast one_le_iff_ne_zero.mpr (NeZero.ne ω)
       have hd : (1 : ℝ) ≤ Fintype.card w.D := by exact_mod_cast w.card_basis_index_pos
       have hle : (ω : ℝ) ≤ coordinateModuli (pos α) := by
-        linarith [mul_le_mul_of_nonneg_right hd (Nat.cast_nonneg ω), mul_le_mul_of_nonneg_right hτ1 (Nat.cast_nonneg (coordinateModuli (pos α)))]
-      exact .inl ((mul_le_mul_of_nonneg_left (Real.log_le_log (by linarith) hle) (Nat.cast_nonneg _)).trans (hG.stage_profiles_admissible.2 (pos α)).2.2)
+        linarith [mul_le_mul_of_nonneg_right hd (cast_nonneg ω), mul_le_mul_of_nonneg_right hτ1 (cast_nonneg (coordinateModuli (pos α)))]
+      exact .inl ((mul_le_mul_of_nonneg_left (Real.log_le_log (by linarith) hle) (cast_nonneg _)).trans (hG.stage_profiles_admissible.2 (pos α)).2.2)
   have hTop : radialNorm (reverseMap.top (w.A.res p.1.P)) ^ 2 ≤ B ^ 2 := by
     rw [hR.top, norm_sq_partitionFiltration hR.localExpansion]
     refine (entropy_le_log_fintype_card hR.localExpansion).trans ?_
-    rw [Fintype.card_fun, Fintype.card_fun, ZMod.card, Nat.cast_pow, Nat.cast_pow, Real.log_pow, Real.log_pow]
+    rw [Fintype.card_fun, Fintype.card_fun, ZMod.card, cast_pow, cast_pow, Real.log_pow, Real.log_pow]
     rcases hAux with h | h
-    · nlinarith [mul_le_mul hκ h (mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg _)) (by linarith : (0 : ℝ) ≤ B)]
-    · rw [h, Nat.cast_zero, zero_mul]; positivity
+    · nlinarith [mul_le_mul hκ h (mul_nonneg (cast_nonneg _) (Real.log_natCast_nonneg _)) (by linarith : (0 : ℝ) ≤ B)]
+    · rw [h, cast_zero, zero_mul]; positivity
   have hA := (ResidueSpliceNormBounds.selected_splice_norm_sq_le_card_log w p X hG.base_modular_samples_uniform pos hG.inj t ht).trans
     (mul_le_mul hκ (ResidueSpliceNormBounds.log_residue_quotient_card_le_base K) (Real.log_natCast_nonneg _) (by linarith))
   have h1 := radial_norm_nonneg (reverseMap.top (w.A.res p.1.P))
@@ -427,6 +433,7 @@ theorem basis_card_and_sq_le_scale (h : IsFrobeniusPairingInput w c sc g σ iA t
   refine ⟨hd.trans ((le_self_pow₀ h1 (by norm_num)).trans hT), ?_⟩
   linarith [mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) hd 2) (hC.trans (le_self_pow₀ h1 (by norm_num : 8 ≠ 0))) (by norm_num) (by positivity)]
 
+open Real in
 theorem tower_card_le_half_scale_pow_four (h : IsFrobeniusPairingInput w c sc g σ iA tileEnd S q X V Ps s) :
     (Fintype.card (FrobeniusStageIndex κ Ps sc.n) : ℝ) ≤ sc.T ^ 4 / 2 := by
   obtain ⟨_, hd, hC, hT⟩ := capacity_basis_and_scale_bounds h
@@ -434,13 +441,13 @@ theorem tower_card_le_half_scale_pow_four (h : IsFrobeniusPairingInput w c sc g 
   refine h.frobenius_stage_card_le_pow_four (by nlinarith [pow_le_pow_left₀ (by norm_num) hC 10]) ?_ (GridLiftEstimates.prime_scale_and_order_bounds sc).2.2
   rw [← w.card_basis_index_eq_finrank]
   calc (Fintype.card w.D : ℝ) ≤ w.fieldConstant := hd
-    _ = (w.fieldConstant ^ 10) ^ ((1 : ℝ) / 10) := by rw [← Real.rpow_natCast, ← Real.rpow_mul h0]; norm_num
-    _ ≤ sc.T ^ ((1 : ℝ) / 10) := Real.rpow_le_rpow (by positivity) hT (by norm_num)
+    _ = (w.fieldConstant ^ 10) ^ ((1 : ℝ) / 10) := by rw [← rpow_natCast, ← rpow_mul h0]; norm_num
+    _ ≤ sc.T ^ ((1 : ℝ) / 10) := rpow_le_rpow (by positivity) hT (by norm_num)
 
-open Classical in
+open Classical Fintype in
 private theorem tower_bounds {c₂ cF} {J : ∀ α, w.GaloisProjectiveLiftFamily sc (q α) (fun τ' ↦ (galoisIndexedStepBoxes σ (g.intervalBlockBox (iA α) (tileEnd α)) (S α) τ').prefixAggregate)} [∀ α, Nonempty (Θ α)]
     (h : IsFrobeniusPairingInput w c sc g σ iA tileEnd S q X V Ps s) (U : FrobeniusPairingData w c c₂ cF sc g σ iA tileEnd S q J X V Ps) : letI := U.lv.stageModulusNeZero;
-      (Fintype.card (FrobeniusStageIndex κ Ps sc.n) : ℝ) ≤ sc.T ^ 4 ∧ radialNorm (U.lv.Λ.toRealCoordinates U.lv.extendedSamples) ^ 2 ≤ sc.T ^ 6 := by
+      (card (FrobeniusStageIndex κ Ps sc.n) : ℝ) ≤ sc.T ^ 4 ∧ radialNorm (U.lv.Λ.toRealCoordinates U.lv.extendedSamples) ^ 2 ≤ sc.T ^ 6 := by
   letI := U.lv.stageModulusNeZero
   obtain ⟨-, hd⟩ := basis_card_and_sq_le_scale h
   obtain ⟨⟨-, hn₂, -, hSubEntry, -⟩, -⟩ := U.inner
@@ -452,8 +459,8 @@ private theorem tower_bounds {c₂ cF} {J : ∀ α, w.GaloisProjectiveLiftFamily
   refine ⟨by linarith, ?_⟩
   rw [(IsFiniteStepPresentation.GradedSubspaceFamily.realization_split_norm_sq_eq U.lv.Λ U.lv.extendedSamples hX).2.2.2]
   have hS : 0 ≤ (sc.n : ℝ) * Real.log sc.Y := mul_nonneg (Nat.cast_nonneg _) (zero_le_one.trans sc.one_le_log_upperY)
-  have hM : 2 * (Fintype.card w.D : ℝ) ^ 2 * sc.n * Real.log sc.Y + 1 ≤ sc.T ^ 2 := by
-    nlinarith [mul_le_mul (by linarith : (Fintype.card w.D : ℝ) ^ 2 ≤ sc.T / 100) sc.depth_mul_log_endpoint_le hS (by linarith)]
+  have hM : 2 * (card w.D : ℝ) ^ 2 * sc.n * Real.log sc.Y + 1 ≤ sc.T ^ 2 := by
+    nlinarith [mul_le_mul (by linarith : (card w.D : ℝ) ^ 2 ≤ sc.T / 100) sc.depth_mul_log_endpoint_le hS (by linarith)]
   calc _ ≤ ∑ _γ : FrobeniusStageIndex κ Ps sc.n, sc.T ^ 2 := Finset.sum_le_sum fun γ _ ↦ by
         have := U.lv.Λ.radial_norm_sq_eq_weighted_rank_sum γ (U.lv.extendedSamples γ) ((locally_uniform_pi_iff.mp hX).1 γ)
         rw [hn₂, hSubEntry] at this
@@ -475,6 +482,7 @@ theorem stage_modulus_eq_of_positive_index {κ} {Ps : Finset (LiftedFiltration L
 
 end TowerStageArithmetic
 
+open Nat in
 /-- Above an exponent threshold, the auxiliary prime-power modulus times the basis size fits the per-coordinate probability budget. -/
 theorem exists_tower_aux_modulus_small :
   ∀ c₂ cF : ℕ, 10 ≤ c₂ → ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c →
@@ -498,8 +506,8 @@ theorem exists_tower_aux_modulus_small :
   have hT := sc.hundred_le_scale
   have hβ0 := g.base_scale_pos
   set B : ℝ := g.β * sc.T
-  have hTB : sc.T ≤ B := le_mul_of_one_le_left (by linarith) hβ
-  have hβB : g.β ≤ B := le_mul_of_one_le_right hβ0.le (by linarith)
+  have hTB := le_mul_of_one_le_left (by linarith) hβ
+  have hβB := le_mul_of_one_le_right hβ0.le (by linarith)
   have hx : 1 < frobeniusRoundingThreshold g sc.T := one_lt_pow₀ (by linarith) (by norm_num)
   obtain ⟨hEvaluationGap, hPG, -⟩ := ceiling_prime_power_bounds (p.1.P).2.two_le hx
   set G := ceilingPrimePower (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) with hG
@@ -510,7 +518,7 @@ theorem exists_tower_aux_modulus_small :
     linarith
   have hY : (1 : ℝ) ≤ sc.Y ^ n := one_le_pow₀ (by linarith [(GridLiftEstimates.prime_scale_and_order_bounds sc).1])
   have hGeodesicComparison : 8 * n + 19 ≤ c * (n + 1) := by
-    have := Nat.mul_le_mul_right (n + 1) hc
+    have := mul_le_mul_right (n + 1) hc
     omega
   have hCoeff : 4 * d * g.β + 1 ≤ B ^ 3 := by
     nlinarith [mul_le_mul (hdT.trans hTB) hβB hβ0.le (by linarith), (one_le_pow₀ (by linarith) : (1 : ℝ) ≤ B ^ 2), mul_le_mul_of_nonneg_right (show (5 : ℝ) ≤ B by linarith) (show 0 ≤ B ^ 2 by positivity)]
@@ -530,13 +538,13 @@ theorem exists_tower_aux_modulus_small :
   refine ⟨?_, ?_⟩
   · rw [TowerStageArithmetic.stage_modulus_eq_of_positive_index g sc.T sc.n q ⟨p, hp⟩ α sc.one_le_digit_depth (by omega)]
     have hb := (rounded_modulus_scaled_bounds (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) sc.n (q α) sc.n).2
-    simp only [roundingBlockSize, Nat.cast_pow] at hb
+    simp only [roundingBlockSize, cast_pow] at hb
     rw [← hG, ← hn] at hb
     have hbnd := hcap (2 * n + 4) (by omega)
     have hpow : (G : ℝ) ^ (2 * n + 3) ≤ (G : ℝ) ^ (2 * n + 4) := pow_le_pow_right₀ hG1 (by omega)
     have hsplit : (G : ℝ) ^ (n + 3) * (G : ℝ) ^ n = (G : ℝ) ^ (2 * n + 3) := by ring
     have hom : ((successorBlockModulus (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) sc.n : ℕ) : ℝ) = (G : ℝ) ^ (n + 4) := by
-      simp only [successorBlockModulus, roundingBlockSize, Nat.cast_mul, Nat.cast_pow]; rw [← hG, ← hn]; ring
+      simp only [successorBlockModulus, roundingBlockSize, cast_mul, cast_pow]; rw [← hG, ← hn]; ring
     rw [hom]
     refine finish (by positivity) (le_of_mul_le_mul_right (a := (G : ℝ) ^ n) ?_ (by positivity))
     have : 4 * d * g.β * (G : ℝ) ^ (n + 4) * (G : ℝ) ^ n = 4 * d * g.β * (G : ℝ) ^ (2 * n + 4) := by ring
@@ -557,8 +565,7 @@ theorem exists_tower_card_le_scale_pow_four :
       (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (q α)) (V : ∀ α, DigitSampleSpace → Θ α) (Ps : Finset (LiftedFiltration L)) (s : κ → LiftedFiltration L → ℝ),
       IsFrobeniusPairingInput w c sc g σ iA tileEnd S q X V Ps s →
     ∀ U : FrobeniusPairingData w c c₂ cF sc g σ iA tileEnd S q J X V Ps,
-      (Fintype.card (FrobeniusStageIndex κ Ps sc.n) : ℝ) ≤ sc.T ^ 4 := by
-  exact fun _ _ _ ↦ ⟨0, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h U ↦ (ResidueTowerBounds.tower_bounds h U).1⟩
+      (Fintype.card (FrobeniusStageIndex κ Ps sc.n) : ℝ) ≤ sc.T ^ 4 := fun _ _ _ ↦ ⟨0, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h U ↦ (ResidueTowerBounds.tower_bounds h U).1⟩
 
 open Classical in
 /-- Above an exponent threshold, the residue-tower realization satisfies the norm preservation estimates for the chosen scale parameters. -/
@@ -583,14 +590,15 @@ theorem radial_norm_box_finset_le {X} [MetricSpace X] [MetricCone X] [CompleteCA
   have h : finsetBoxFold s (fun _ ↦ (0 : X)) = 0 := finset_box_fold_eq_zero fun _ _ ↦ rfl
   simpa only [h, radialNorm] using (dist_finset_box_fold_le_sum s u fun _ ↦ (0 : X))
 
-theorem entropy_le_log_of_range_ncard_le {Γ : Type} {Z : DigitSampleSpace → Γ} (integerNodeProjectiveConv : Loc Z) {N} (hN : (Set.range Z).ncard ≤ N) :
+open Set in
+theorem entropy_le_log_of_range_ncard_le {Γ : Type} {Z : DigitSampleSpace → Γ} (integerNodeProjectiveConv : Loc Z) {N} (hN : (range Z).ncard ≤ N) :
     H Z ≤ Real.log N := by
-  haveI : Fintype (Set.range Z) := integerNodeProjectiveConv.finite_range_of_finite_dependence.fintype
+  haveI : Fintype (range Z) := integerNodeProjectiveConv.finite_range_of_finite_dependence.fintype
   obtain ⟨I, hI⟩ := integerNodeProjectiveConv
-  have hI₁ : DependsOn (fun o ↦ (⟨Z o, o, rfl⟩ : Set.range Z)) (I : Set RichIndex) := fun x y hxy ↦ Subtype.ext (hI hxy)
+  have hI₁ : DependsOn (fun o ↦ (⟨Z o, o, rfl⟩ : range Z)) (I : Set RichIndex) := fun x y hxy ↦ Subtype.ext (hI hxy)
   refine (entropy_le_of_fiber_imp ⟨I, hI₁⟩ fun ω ω' h ↦ congrArg Subtype.val h).trans ((entropy_le_log_fintype_card ⟨I, hI₁⟩).trans ?_)
   rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
-  rcases Nat.eq_zero_or_pos (Set.range Z).ncard with h0 | hpos
+  rcases Nat.eq_zero_or_pos (range Z).ncard with h0 | hpos
   · rw [h0, Nat.cast_zero, Real.log_zero]; exact Real.log_natCast_nonneg N
   · exact Real.log_le_log (by exact_mod_cast hpos) (by exact_mod_cast hN)
 
@@ -606,15 +614,16 @@ theorem dist_splice_le_weighted_fano {h : NumberFieldLocalShuktaData L} {κ} [Fi
   exact mul_le_mul_of_nonneg_left (dist_partition_le_of_mismatch_prob h.W (integerNodeProjectiveConv α) (hZ' α) (hN α) (hN' α) h0 h1 (hτ α))
     (NNReal.coe_nonneg _)
 
+open Real in
 /-- Bounds the norm of a splice by the sum of its weights times the square root of the logarithmic range bound. -/
 theorem splice_norm_le_weighted_sqrt_log {h : NumberFieldLocalShuktaData L} {κ} [Fintype κ] {Γ} (Z : κ → DigitSampleSpace → Γ) (integerNodeProjectiveConv : ∀ α, Loc (Z α)) {N}
     (hN1 : 1 ≤ N) (hN : ∀ α, (Set.range (Z α)).ncard ≤ N) t :
-    radialNorm (spliceConfig h.W Z t) ≤ ∑ α, (t α : ℝ) * Real.sqrt (Real.log N) := by
+    radialNorm (spliceConfig h.W Z t) ≤ ∑ α, (t α : ℝ) * sqrt (log N) := by
   unfold spliceConfig
   refine (radial_norm_box_finset_le _ _).trans (Finset.sum_le_sum fun α _ ↦ ?_)
-  rw [radial_norm_smul, ← Real.sqrt_sq (radial_norm_nonneg (kernelPartitionFiltration h.W (Z α))),
+  rw [radial_norm_smul, ← sqrt_sq (radial_norm_nonneg (kernelPartitionFiltration h.W (Z α))),
     norm_sq_partitionFiltration (W := h.W) (integerNodeProjectiveConv α)]
-  exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (entropy_le_log_of_range_ncard_le (integerNodeProjectiveConv α) (hN α))) (NNReal.coe_nonneg _)
+  exact mul_le_mul_of_nonneg_left (sqrt_le_sqrt (entropy_le_log_of_range_ncard_le (integerNodeProjectiveConv α) (hN α))) (NNReal.coe_nonneg _)
 
 end SpliceEntropyBounds
 
@@ -630,11 +639,12 @@ theorem depends_on_biunion_of_factors [DecidableEq RichIndex] {ν} {G : ν → T
     DependsOn (renameDigits g Z) ((S.biUnion I : Finset RichIndex) : Set RichIndex) :=
   fun ω ω' h ↦ integerNodeProjectiveConv _ _ (funext fun γ ↦ hI γ.1 fun n hn ↦ h n (Finset.mem_biUnion.mpr ⟨γ.1, γ.2, hn⟩))
 
+open Finset in
 theorem biunion_disjoint_of_pairwise_disjoint [DecidableEq RichIndex] {ν : Type} {I : ν → Finset RichIndex}
     (hIp : Pairwise fun a b ↦ Disjoint (I a) (I b)) {S S' : Finset ν} (hS : Disjoint S S') :
     Disjoint (S.biUnion I) (S'.biUnion I) :=
-  (Finset.disjoint_biUnion_left _ _ _).2 fun γ hγ ↦ (Finset.disjoint_biUnion_right _ _ _).2 fun δ hδ ↦
-    hIp fun e ↦ Finset.disjoint_left.mp hS hγ (e ▸ hδ)
+  (disjoint_biUnion_left _ _ _).2 fun γ hγ ↦ (disjoint_biUnion_right _ _ _).2 fun δ hδ ↦
+    hIp fun e ↦ disjoint_left.mp hS hγ (e ▸ hδ)
 
 /-- Factors through a pairwise disjoint family of coordinate sets of a jointly uniform sample are mutually independent. -/
 theorem joint_indep_of_disjoint_factors {ν} [Fintype ν] [DecidableEq ν] {G : ν → Type} [∀ γ, Fintype (G γ)]
@@ -662,6 +672,7 @@ end DisjointCoordinateFactors
 
 namespace ResidueDifferenceIndependence
 
+open RingHom in
 /-- The difference of two residues is independent of the first sample when the pair is uniform and the second modulus is divisible by the prime. -/
 theorem indep_residue_sub_of_uniform_pair (w : ShuktaAnalyticData L) (p : LiftedFiltration L) {q q' : ℕ} [NeZero q] [NeZero q'] {X : DigitSampleSpace → modularBasisCoordinates w.D q}
     {Y : DigitSampleSpace → modularBasisCoordinates w.D q'} (hXY : IsLocallyUniform (commonRefinement X Y)) (hP : liftedRationalPrime p ∣ q') :
@@ -669,16 +680,16 @@ theorem indep_residue_sub_of_uniform_pair (w : ShuktaAnalyticData L) (p : Lifted
   obtain ⟨R, _, e, he⟩ := ModularLiftReduction.exists_modular_residue_product_equiv (w.binaryFormBasisPolynomial 1) p.1.ι hP
   obtain ⟨_, hY, hFamilyCompatibility⟩ := locally_uniform_pair_iff.1 hXY
   classical
-  letI : Fintype (𝓞 L ⧸ RingHom.ker p.1.ι) := Fintype.ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective (w.binaryFormBasisPolynomial 1) p.1.ι hP)
+  letI : Fintype (𝓞 L ⧸ ker p.1.ι) := Fintype.ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective (w.binaryFormBasisPolynomial 1) p.1.ι hP)
   obtain ⟨hC, -, -⟩ := locally_uniform_pair_iff.1 (show IsLocallyUniform (commonRefinement (fun o ↦ (e (Y o)).1) fun o ↦ (e (Y o)).2) from
     DigitProbabilityLemmas.locally_uniform_comp_equiv hY e)
   have hCX : Indep (fun o ↦ (e (Y o)).1) X :=
     hFamilyCompatibility.symm.mono (fun ω ω' h ↦ by simp only [h]) (DigitProbabilityLemmas.determined_by_refl X)
   have hS := (Indep.shearTransform hC hCX fun x ↦
-    Equiv.subLeft (Ideal.Quotient.mk (RingHom.ker p.1.ι) (liftModularBasisVector (w.binaryFormBasisPolynomial 1) x))).2
+    Equiv.subLeft (Ideal.Quotient.mk (ker p.1.ι) (liftModularBasisVector (w.binaryFormBasisPolynomial 1) x))).2
   refine hS.mono (fun ω ω' h ↦ ?_) (DigitProbabilityLemmas.determined_by_refl X)
   simp only [Equiv.subLeft_apply, he] at h
-  simpa only [map_sub, RingHom.kerLift_mk, reduceModularSample, ShuktaAnalyticData.liftBasisVariable] using congrArg (RingHom.kerLift p.1.ι) h
+  simpa only [map_sub, kerLift_mk, reduceModularSample, ShuktaAnalyticData.liftBasisVariable] using congrArg (kerLift p.1.ι) h
 
 end ResidueDifferenceIndependence
 
@@ -691,15 +702,16 @@ theorem reduce_sample_eq_of_value_eq p {w : ShuktaAnalyticData L} {N} (Z : Digit
     reduceModularSample p Z o = reduceModularSample p Z o' := by
   simp only [reduceModularSample, ShuktaAnalyticData.liftBasisVariable, h]
 
+open Function in
 /-- The place pairing of the splice with one residue difference is bounded by the pairing of the splice with that coordinate replaced. -/
 theorem subtracted_splice_pairing_le_replaced (w : ShuktaAnalyticData L) (p : LiftedFiltration L) {sc : DigitApproximationScales} {ν : Type} [Fintype ν] [DecidableEq ν] {coordinateModuli : ν → ℕ}
     [∀ γ, NeZero (coordinateModuli γ)] {a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {realizationError : ℝ} (Λ : w.GradedSubspaceFamily sc ν coordinateModuli a realizationError)
     (X : ∀ γ, DigitSampleSpace → modularBasisCoordinates w.D (coordinateModuli γ)) (hX : IsLocallyUniform fun o γ ↦ X γ o) {x y} (hxy : x ≠ y) (hPlaceCompat : liftedRationalPrime p ∣ coordinateModuli y)
-    {κ : Type} [Fintype κ] [DecidableEq κ] (pos : κ → ν) (hpos : Function.Injective pos) (α₀ : κ)
+    {κ : Type} [Fintype κ] [DecidableEq κ] (pos : κ → ν) (hpos : Injective pos) (α₀ : κ)
     (hα₀ : pos α₀ = x) (hy : y ∉ Set.range pos) (s : κ → ℝ≥0) :
-    (w.toPlaceEmbedding p).b (Λ.toRealCoordinates X) ((w.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig w.W (Function.update (fun α ↦ reduceModularSample p (X (pos α))) α₀
+    (w.toPlaceEmbedding p).b (Λ.toRealCoordinates X) ((w.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig w.W (update (fun α ↦ reduceModularSample p (X (pos α))) α₀
         (fun o ↦ reduceModularSample p (X x) o - reduceModularSample p (X y) o)) s)) ≤
-      (w.toPlaceEmbedding p).b (Λ.toRealCoordinates X) (localResidueSplicePoint w p X (Function.update pos α₀ y) s) := by
+      (w.toPlaceEmbedding p).b (Λ.toRealCoordinates X) (localResidueSplicePoint w p X (update pos α₀ y) s) := by
   classical
   haveI : w.W.IsDense := Ext.extended_filtered_system_is_dense w.toExt
   obtain ⟨hSeqDefectEq, -⟩ := locally_uniform_pi_iff.1 hX
@@ -709,8 +721,8 @@ theorem subtracted_splice_pairing_le_replaced (w : ShuktaAnalyticData L) (p : Li
       (fun (δ : S) ↦ X δ o) = (fun (δ : S) ↦ X δ o') → X γ o = X γ o' :=
     fun S γ hγ o o' h ↦ congrFun h ⟨γ, hγ⟩
   set D : DigitSampleSpace → primeFieldAlgClosure p.1.P := fun o ↦ reduceModularSample p (X x) o - reduceModularSample p (X y) o with hD
-  set Z₁ : κ → DigitSampleSpace → primeFieldAlgClosure p.1.P := Function.update (fun α ↦ reduceModularSample p (X (pos α))) α₀ D with hOtherSupportCondition
-  set Z₂ : κ → DigitSampleSpace → primeFieldAlgClosure p.1.P := Function.update (fun α ↦ reduceModularSample p (X (pos α))) α₀ (reduceModularSample p (X y)) with hZ2Def
+  set Z₁ : κ → DigitSampleSpace → primeFieldAlgClosure p.1.P := update (fun α ↦ reduceModularSample p (X (pos α))) α₀ D with hOtherSupportCondition
+  set Z₂ : κ → DigitSampleSpace → primeFieldAlgClosure p.1.P := update (fun α ↦ reduceModularSample p (X (pos α))) α₀ (reduceModularSample p (X y)) with hZ2Def
   set Z' : κ → DigitSampleSpace → Option (modularBasisCoordinates w.D (coordinateModuli x)) := fun α o ↦ if α = α₀ then some (X x o) else none with hZ'
   let S : κ → Finset ν := fun α ↦ if α = α₀ then {x, y} else {pos α}
   have hS : Pairwise fun α β ↦ Disjoint (S α) (S β) := by
@@ -723,7 +735,7 @@ theorem subtracted_splice_pairing_le_replaced (w : ShuktaAnalyticData L) (p : Li
       · simp [S, hα, hβ, hpos.ne hαβ]
   have factors (A : DigitSampleSpace → primeFieldAlgClosure p.1.P)
       (hA : ∀ ⦃o o'⦄, X x o = X x o' → X y o = X y o' → A o = A o') (α : κ) :
-      IsDeterminedBy (fun o ↦ (Function.update (fun j ↦ reduceModularSample p (X (pos j))) α₀ A α o, Z' α o))
+      IsDeterminedBy (fun o ↦ (update (fun j ↦ reduceModularSample p (X (pos j))) α₀ A α o, Z' α o))
         (fun o (γ : S α) ↦ X γ o) := by
     intro o o' h
     by_cases hα : α = α₀
@@ -740,10 +752,10 @@ theorem subtracted_splice_pairing_le_replaced (w : ShuktaAnalyticData L) (p : Li
       (fun o o' h ↦ hsub _ y (by simp) h)
   have hSpecialSpliceFactorsThroughSource : IsDeterminedBy (Z' α₀) (X x) := fun o o' h ↦ by simp only [hZ', if_pos rfl, h]
   have hi (A : DigitSampleSpace → primeFieldAlgClosure p.1.P) (hA : Indep A (Z' α₀)) (α : κ) :
-      Indep (Function.update (fun j ↦ reduceModularSample p (X (pos j))) α₀ A α) (Z' α) := by
+      Indep (update (fun j ↦ reduceModularSample p (X (pos j))) α₀ A α) (Z' α) := by
     by_cases hα : α = α₀
-    · subst α; simpa only [Function.update_self] using hA
-    · simpa only [Function.update_of_ne hα] using indep_of_disjoint_coordinate_factors hX (S := {pos α}) (S' := ∅) (by simp)
+    · subst α; simpa only [update_self] using hA
+    · simpa only [update_of_ne hα] using indep_of_disjoint_coordinate_factors hX (S := {pos α}) (S' := ∅) (by simp)
         (fun o o' h ↦ reduce_sample_eq_of_value_eq p _ (hsub _ (pos α) (by simp) h)) (fun o o' _ ↦ by simp only [hZ', if_neg hα])
   obtain ⟨B, hB, hLiftComplementCompatibility⟩ := IsLocallyUniform.exists_lift_of_slice_tuple_mem_up (hSeqDefectEq x)
     (indep_of_disjoint_coordinate_factors hX (S := {x}) (S' := Finset.univ.erase x)
@@ -766,18 +778,18 @@ theorem subtracted_splice_pairing_le_replaced (w : ShuktaAnalyticData L) (p : Li
     · subst hj
       congr 1
       apply partitionFiltration_eq_of_mutual_factor <;> intro o o' h <;>
-        simp only [hOtherSupportCondition, hZ2Def, hZ', Function.update_self, ↓reduceIte, Prod.mk.injEq, Option.some.injEq] at h ⊢ <;>
+        simp only [hOtherSupportCondition, hZ2Def, hZ', update_self, ↓reduceIte, Prod.mk.injEq, Option.some.injEq] at h ⊢ <;>
         obtain ⟨h1, h2⟩ := h <;> refine ⟨?_, h2⟩
       · simp only [hD, reduce_sample_eq_of_value_eq p (X x) h2, h1]
       · simpa only [hD, reduce_sample_eq_of_value_eq p (X x) h2, sub_right_inj] using h1
-    · simp only [hOtherSupportCondition, hZ2Def, Function.update_of_ne hj]
-  rw [show localResidueSplicePoint w p X (Function.update pos α₀ y) s = (w.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig w.W Z₂ s) by
-    unfold localResidueSplicePoint; congr 2; exact Function.comp_update (fun γ ↦ reduceModularSample p (X γ)) pos α₀ y]
+    · simp only [hOtherSupportCondition, hZ2Def, update_of_ne hj]
+  rw [show localResidueSplicePoint w p X (update pos α₀ y) s = (w.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig w.W Z₂ s) by
+    unfold localResidueSplicePoint; congr 2; exact comp_update (fun γ ↦ reduceModularSample p (X γ)) pos α₀ y]
   rcases eq_or_ne (s α₀) 0 with hs0 | hs0
   · rw [show spliceConfig w.W Z₁ s = spliceConfig w.W Z₂ s from FiniteDigitModels.finset_box_fold_congr_on fun j _ ↦ by
       by_cases hj : j = α₀
       · subst hj; rw [hs0, zero_smul_cone_point, zero_smul_cone_point]
-      · simp only [hOtherSupportCondition, hZ2Def, Function.update_of_ne hj]]
+      · simp only [hOtherSupportCondition, hZ2Def, update_of_ne hj]]
   have hOtherSamplesBlockCompatible : ∀ γ, γ ≠ x → B.IsLocalOffBlock (X γ) := fun γ hγ ↦
     ⟨(hSeqDefectEq γ).1, le_trans hLiftComplementCompatibility.2 (ker_le_of_factors_through fun o o' h ↦ hsub _ γ (by simp [hγ]) h)⟩
   have hOtherReducedPartitionsCompatible : ∀ γ, γ ≠ x → B.IsOffDivisor w.W (kernelPartitionFiltration w.W (reduceModularSample p (X γ))) := by
@@ -790,9 +802,9 @@ theorem subtracted_splice_pairing_le_replaced (w : ShuktaAnalyticData L) (p : Li
     refine DigitBlock.compatible_of_generated_away_block (hcone.finsetBoxFold fun j _ ↦ hcone.smul _ _ ?_)
     by_cases hj : j = α₀
     · subst hj
-      simp only [hZ2Def, Function.update_self]
+      simp only [hZ2Def, update_self]
       exact hOtherReducedPartitionsCompatible y (Ne.symm hxy)
-    · simp only [hZ2Def, Function.update_of_ne hj]
+    · simp only [hZ2Def, update_of_ne hj]
       exact hOtherReducedPartitionsCompatible (pos j) (hpx j hj)
   have hkp : ∀ γ, ValuedFiltration.IsSplitAlongFiltration (B.top w.W) (B.negateInput w.W) (Λ.part γ (X γ)) := by
     intro γ
@@ -892,16 +904,17 @@ def rescaleStepBoxUnion g T (A : StepBoxUnion g) : StepBoxUnion (extendScaleGrid
   step_weight_le_one := A.step_weight_le_one
   φ_one := fun i h ↦ A.φ_one i (by split_ifs at h <;> omega)
 
+open Finset in
 theorem rescaled_step_prefix_aggregate_eq g T A : (rescaleStepBoxUnion g T A).prefixAggregate = A.prefixAggregate := by
   funext m μ
   have hK : (extendScaleGrid g T).K = g.K + ⌈Real.log T / g.η⌉₊ := rfl
-  show ∑ i ∈ Finset.range (extendScaleGrid g T).K,
+  show ∑ i ∈ range (extendScaleGrid g T).K,
       (if m < (if i < g.K then A.f i else 0) then A.φ i * (g.encodedInput i).indicator 1 μ else 0) =
-    ∑ i ∈ Finset.range g.K, (if m < A.f i then A.φ i * (g.encodedInput i).indicator 1 μ else 0)
-  rw [hK, Finset.sum_range_add]
+    ∑ i ∈ range g.K, (if m < A.f i then A.φ i * (g.encodedInput i).indicator 1 μ else 0)
+  rw [hK, sum_range_add]
   have h0 (x : ℕ) : ¬ g.K + x < g.K := by omega
-  simp only [h0, if_false, Nat.not_lt_zero, Finset.sum_const_zero, add_zero]
-  exact Finset.sum_congr rfl fun i hi ↦ by rw [if_pos (Finset.mem_range.1 hi)]
+  simp only [h0, if_false, Nat.not_lt_zero, sum_const_zero, add_zero]
+  exact sum_congr rfl fun i hi ↦ by rw [if_pos (mem_range.1 hi)]
 
 /-- The step window transfers to the rescaled tower weights when the two stage profiles agree off the selected automorphism. -/
 theorem rescaled_step_window_of_stage_profiles {κ : Type} {Ps : Finset (LiftedFiltration L)} {g T σ} (hσ : σ ≠ 1)
@@ -924,18 +937,19 @@ theorem rescaled_step_window_of_stage_profiles {κ : Type} {Ps : Finset (LiftedF
     · simp only [rescaleStepBoxUnion, if_neg hi]
       exact ⟨h1, le_rfl, by omega, fun h ↦ absurd rfl h⟩
 
+open Nat in
 /-- Every listed tower-stage modulus is large enough for the inflated capacity bound with four auxiliary modulus factors. -/
 theorem inflated_capacity_le_stage_modulus {P : ℕ} {x Y β T : ℝ} {n c cF qα j : ℕ} (hY : 1 ≤ Y) (hβ : 1 ≤ β) (hT : 100 ≤ T)
     (hG : (ceilingPrimePower P x : ℝ) ≤ (β * T) ^ 4) (hIntegrandFormula : 1 ≤ ceilingPrimePower P x) (hn : 1 ≤ n) (hc : 30 * cF + 60 ≤ c)
     (hj : j ≤ 2 * n + 1) (hq : Y ^ n * (β * T) ^ (c * (n + 1)) ≤ (qα : ℝ)) :
     Y ^ n * (β * T ^ 30) ^ cF * (ceilingPrimePower P x : ℝ) ^ 4 ≤ (roundedStageModulus P x n qα j : ℝ) := by
-  have hRequiredSideCondition : (0 : ℝ) ≤ ceilingPrimePower P x := Nat.cast_nonneg _
+  have hRequiredSideCondition : (0 : ℝ) ≤ ceilingPrimePower P x := cast_nonneg _
   have hGrowthLowerBound : (0 : ℝ) < ceilingPrimePower P x := by exact_mod_cast hIntegrandFormula
-  have hGeodesicComparison : 60 * n ≤ c * n := Nat.mul_le_mul_right n (by omega)
+  have hGeodesicComparison : 60 * n ≤ c * n := mul_le_mul_right n (by omega)
   have he : c * (n + 1) = c * n + c := by ring
   have hnum := inflated_capacity_add_pow_le_modulus (cF := cF) (e := c * (n + 1)) (k := 4 + j) (m := n + 3 + j) hY hβ hT hRequiredSideCondition hG (by omega) (by omega) hq
   have hb := (rounded_modulus_scaled_bounds P x n qα j).2
-  have hs : (roundingBlockSize P x n : ℝ) = (ceilingPrimePower P x : ℝ) ^ (n + 3) := by rw [roundingBlockSize, Nat.cast_pow]
+  have hs : (roundingBlockSize P x n : ℝ) = (ceilingPrimePower P x : ℝ) ^ (n + 3) := by rw [roundingBlockSize, cast_pow]
   rw [hs] at hb
   have e1 : Y ^ n * (β * T ^ 30) ^ cF * (ceilingPrimePower P x : ℝ) ^ 4 * (ceilingPrimePower P x : ℝ) ^ j =
       Y ^ n * (β * T ^ 30) ^ cF * (ceilingPrimePower P x : ℝ) ^ (4 + j) := by ring
@@ -945,22 +959,23 @@ theorem inflated_capacity_le_stage_modulus {P : ℕ} {x Y β T : ℝ} {n c cF q�
   rw [e1]
   linarith
 
+open Nat in
 /-- The trimmed modulus exceeds the inflated digit capacity, and the original modulus dominates the power needed for all tower stages. -/
 theorem tower_trimmed_modulus_bounds {P : ℕ} {x Y β T : ℝ} {n c cF qα : ℕ} (hY : 1 ≤ Y) (hβ : 1 ≤ β) (hT : 100 ≤ T)
     (hG : (ceilingPrimePower P x : ℝ) ≤ (β * T) ^ 4) (hIntegrandFormula : 1 ≤ ceilingPrimePower P x) (hn : 1 ≤ n) (hc : 30 * cF + 60 ≤ c)
     (hq : Y ^ n * (β * T) ^ (c * (n + 1)) ≤ (qα : ℝ)) :
     Y ^ n * (β * T ^ 30) ^ cF < ((qα / (roundingBlockSize P x n * ceilingPrimePower P x ^ n) : ℕ) : ℝ) ∧
       roundingBlockSize P x n * ceilingPrimePower P x ^ (2 * n + 1) ≤ qα := by
-  have hRequiredSideCondition : (0 : ℝ) ≤ ceilingPrimePower P x := Nat.cast_nonneg _
+  have hRequiredSideCondition : (0 : ℝ) ≤ ceilingPrimePower P x := cast_nonneg _
   have hGrowthLowerBound : (0 : ℝ) < ceilingPrimePower P x := by exact_mod_cast hIntegrandFormula
-  have hGeodesicComparison : 60 * n ≤ c * n := Nat.mul_le_mul_right n (by omega)
+  have hGeodesicComparison : 60 * n ≤ c * n := mul_le_mul_right n (by omega)
   have he : c * (n + 1) = c * n + c := by ring
   have hD : ((roundingBlockSize P x n * ceilingPrimePower P x ^ n : ℕ) : ℝ) = (ceilingPrimePower P x : ℝ) ^ (2 * n + 3) := by
     rw [roundingBlockSize]; push_cast; ring
   have hDRealPos : 0 < roundingBlockSize P x n * ceilingPrimePower P x ^ n := by
     unfold roundingBlockSize; positivity
   have hlt' : (qα : ℝ) < ((roundingBlockSize P x n * ceilingPrimePower P x ^ n : ℕ) : ℝ) *
-      (((qα / (roundingBlockSize P x n * ceilingPrimePower P x ^ n) : ℕ) : ℝ) + 1) := by exact_mod_cast Nat.lt_mul_div_succ qα hDRealPos
+      (((qα / (roundingBlockSize P x n * ceilingPrimePower P x ^ n) : ℕ) : ℝ) + 1) := by exact_mod_cast lt_mul_div_succ qα hDRealPos
   rw [hD] at hlt'
   have hnum := inflated_capacity_add_pow_le_modulus (cF := cF) (e := c * (n + 1)) (k := 2 * n + 3) (m := 2 * n + 3) hY hβ hT hRequiredSideCondition hG (by omega) (by omega) hq
   have hNormNonzeroOrSign : 0 ≤ Y ^ n * (β * T ^ 30) ^ cF := by positivity
@@ -977,6 +992,7 @@ theorem tower_trimmed_modulus_bounds {P : ℕ} {x Y β T : ℝ} {n c cF qα : �
 
 end TowerStageArithmetic
 
+open Sum in
 /-- For sufficiently large exponents, each indicated tower-stage modulus satisfies the local admissibility condition. -/
 theorem exists_admissible_tower_stage_moduli : ∀ c₂ cF : ℕ, ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c →
     ∀ (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral) (σ : L ≃ₐ[ℚ] L) (κ : Type) [Fintype κ] [DecidableEq κ]
@@ -986,14 +1002,14 @@ theorem exists_admissible_tower_stage_moduli : ∀ c₂ cF : ℕ, ∃ c₀ : ℕ
       (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (q α)) (V : ∀ α, DigitSampleSpace → Θ α) (Ps : Finset (LiftedFiltration L)) (s : κ → LiftedFiltration L → ℝ),
       IsFrobeniusPairingInput w c sc g σ iA tileEnd S q X V Ps s →
     ∀ U : FrobeniusPairingData w c c₂ cF sc g σ iA tileEnd S q J X V Ps, ∀ p (hp : p ∈ Ps),
-      ∀ (α : κ) (j : Fin (2 * sc.n + 1)), (U.ctx p hp).IsStrongFrobeniusModulus (frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (Sum.inr (⟨p, hp⟩, α, j))) := by
+      ∀ (α : κ) (j : Fin (2 * sc.n + 1)), (U.ctx p hp).IsStrongFrobeniusModulus (frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (inr (⟨p, hp⟩, α, j))) := by
   refine fun c₂ cF ↦ ⟨30 * cF + 60, fun c hc w sc g σ κ _ _ iA tileEnd S q _ J Θ _ _ _ X V Ps s hC U p hp α j ↦ ?_⟩
   have hj := j.isLt
   have hOneLeScale := (ResidueTowerBounds.capacity_basis_and_scale_bounds hC).1
   obtain ⟨-, -, hT, hPointwiseApproximationBound, hIntegrandFormula⟩ := TowerStageArithmetic.tower_modulus_base_bounds (U.ctx p hp) hOneLeScale (U.context_rounding_parameter_eq p hp)
-  have hN : frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (Sum.inr (⟨p, hp⟩, α, j)) =
+  have hN : frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (inr (⟨p, hp⟩, α, j)) =
       roundedStageModulus (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) sc.n (q α) (j.1 + 1) := rfl
-  obtain ⟨hSideCondition, -, log_node_abs_le_sq⟩ := (U.stage_profiles_admissible p hp).2 (Sum.inr (⟨p, hp⟩, α, j))
+  obtain ⟨hSideCondition, -, log_node_abs_le_sq⟩ := (U.stage_profiles_admissible p hp).2 (inr (⟨p, hp⟩, α, j))
   obtain ⟨-, hCardNatPos, hYStrict, hTargetNonzero, -⟩ := (U.ctx p hp).projective_scale_parameters_eq
   obtain ⟨⟨-, hn2, -, hSecondLowerBound, hTermwiseComparison⟩, -⟩ := U.inner
   refine ⟨hSideCondition, ?_, ?_, log_node_abs_le_sq⟩
@@ -1104,6 +1120,7 @@ theorem exists_tower_endpoint_modulus_bounds : ∀ c₂ cF : ℕ, ∃ c₀ : ℕ
     exact Nat.mul_le_mul_left _ (Nat.div_le_div_left
       (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hr (by omega))) (Nat.mul_pos hB (pow_pos hr _)))
 
+open TowerStageArithmetic in
 /-- For a nontrivial automorphism and sufficiently large exponents, the tower profiles satisfy the step-window conditions along the first stages. -/
 theorem exists_tower_step_window_threshold : ∀ c₂ cF : ℕ, ∃ c₀ : ℕ, ∀ c : ℕ, c₀ ≤ c →
     ∀ (w : ShuktaAnalyticData L) (sc : DigitApproximationScales) (g : IsScaledIntegral) (σ : L ≃ₐ[ℚ] L) (κ : Type) [Fintype κ] [DecidableEq κ]
@@ -1125,9 +1142,9 @@ theorem exists_tower_step_window_threshold : ∀ c₂ cF : ℕ, ∃ c₀ : ℕ, 
   refine ⟨0, ?_⟩
   intro c _ w sc g σ κ _ _ iA tileEnd S q _ J Θ _ _ _ X V Ps s hC U p hp hσ α
   refine ⟨fun j hj ↦ ?_, ?_, fun r hr ↦ ?_⟩
-  · exact TowerStageArithmetic.rescaled_step_window_of_stage_profiles hσ (by omega) (by omega) (shear_path_low_step_drop g hσ sc.n (iA α) (tileEnd α) (shearSplitIndex g (iA α) (liftedRationalPrime p)) (S α) hj)
-  · exact TowerStageArithmetic.rescaled_step_window_of_stage_profiles hσ (by omega) (by omega) (shear_path_anchor_step_drop g hσ sc.n (iA α) (tileEnd α) (shearSplitIndex g (iA α) (liftedRationalPrime p)) (S α) (hC.depth α))
-  · exact TowerStageArithmetic.rescaled_step_window_of_stage_profiles hσ (by omega) (by omega) (shear_path_high_step_drop g hσ sc.n (iA α) (tileEnd α) (shearSplitIndex g (iA α) (liftedRationalPrime p)) (S α) (hC.below α) hr)
+  · exact rescaled_step_window_of_stage_profiles hσ (by omega) (by omega) (shear_path_low_step_drop g hσ sc.n (iA α) (tileEnd α) (shearSplitIndex g (iA α) (liftedRationalPrime p)) (S α) hj)
+  · exact rescaled_step_window_of_stage_profiles hσ (by omega) (by omega) (shear_path_anchor_step_drop g hσ sc.n (iA α) (tileEnd α) (shearSplitIndex g (iA α) (liftedRationalPrime p)) (S α) (hC.depth α))
+  · exact rescaled_step_window_of_stage_profiles hσ (by omega) (by omega) (shear_path_high_step_drop g hσ sc.n (iA α) (tileEnd α) (shearSplitIndex g (iA α) (liftedRationalPrime p)) (S α) (hC.below α) hr)
 end
 
 namespace ResidueDegreeFacts
@@ -1143,6 +1160,7 @@ open PolynomialFiltrations
 
 namespace FrobeniusNormBounds
 
+open NNReal in
 theorem binary_box_profile_eq_zero_or_one g iA Q m μ :
     residueWindowProfile g iA Q m μ = 0 ∨ residueWindowProfile g iA Q m μ = 1 := by
   unfold residueWindowProfile IsScaledIntegral.intervalBlockDigitProfile
@@ -1153,11 +1171,11 @@ theorem binary_box_profile_eq_zero_or_one g iA Q m μ :
       have hc : ((∑ i ∈ Finset.Ico (iA + 1) (residueWindowEnd g iA Q),
           (g.encodedInput i).indicator (1 : ℝ → ℝ≥0) μ : ℝ≥0) : ℝ) =
           I.indicator (fun _ ↦ (1 : ℝ)) μ := by
-        simpa only [NNReal.coe_sum, NNReal.coe_indicator, Pi.one_apply, NNReal.coe_one] using
+        simpa only [coe_sum, coe_indicator, Pi.one_apply, coe_one] using
           TiledWindowSupport.sum_grid_cell_indicator_eq_Ioc g h μ
       rcases Set.indicator_eq_zero_or_self I (fun _ ↦ (1 : ℝ)) μ with h0 | h1
-      · exact Or.inl (NNReal.coe_eq_zero.mp (hc.trans h0))
-      · exact Or.inr (NNReal.coe_eq_one.mp (hc.trans h1))
+      · exact Or.inl (coe_eq_zero.mp (hc.trans h0))
+      · exact Or.inr (coe_eq_one.mp (hc.trans h1))
     · left
       rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty]
   · exact Or.inl rfl
@@ -1223,32 +1241,33 @@ end FrobeniusComparisonData.ComparisonPlacedProfiles
 
 namespace FrobeniusComparisonData.PlacedProfileSwap
 
+open Equiv in
 open scoped Classical in
 /-- Updating an injective placement to a fresh target is equivalent to swapping the source and target weight indices at the selected automorphism. -/
 theorem placed_profile_update_eq_comp_swap {κ ν} (pos : κ → ν) (hpos : Function.Injective pos) α₀ x y
     (hx : pos α₀ = x) (hy : y ∉ Set.range pos) (σ : L ≃ₐ[ℚ] L) componentProfiles :
-    ShuktaAnalyticData.extendSingleAutomorphismProfiles (Function.update pos α₀ y) σ componentProfiles = ShuktaAnalyticData.extendSingleAutomorphismProfiles pos σ componentProfiles ∘ Equiv.swap (x, σ) (y, σ) := by
+    ShuktaAnalyticData.extendSingleAutomorphismProfiles (Function.update pos α₀ y) σ componentProfiles = ShuktaAnalyticData.extendSingleAutomorphismProfiles pos σ componentProfiles ∘ swap (x, σ) (y, σ) := by
   classical
-  have hplace : Function.update pos α₀ y = Equiv.swap x y ∘ pos := by
+  have hplace : Function.update pos α₀ y = swap x y ∘ pos := by
     funext i
     by_cases hi : i = α₀
     · subst i
       simp [hx]
     · have hxi : pos i ≠ x := fun h ↦ hi (hpos (h.trans hx.symm))
       have hyi := fun h ↦ hy ⟨i, h⟩
-      rw [Function.update_of_ne hi, Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hxi hyi]
+      rw [Function.update_of_ne hi, Function.comp_apply, swap_apply_of_ne_of_ne hxi hyi]
   funext ⟨γ, τ⟩
   by_cases hτ : τ = σ
   · subst τ
-    have hpair : Equiv.swap (x, σ) (y, σ) (γ, σ) = (Equiv.swap x y γ, σ) := by
-      simp only [Equiv.swap_apply_def, Prod.mk.injEq, and_true]
+    have hpair : swap (x, σ) (y, σ) (γ, σ) = (swap x y γ, σ) := by
+      simp only [swap_apply_def, Prod.mk.injEq, and_true]
       split_ifs <;> rfl
     simp only [Function.comp_apply, hpair, ShuktaAnalyticData.extendSingleAutomorphismProfiles, ite_true, hplace]
-    rw [hpos.extend_comp (Equiv.swap x y).injective,
-      show (0 : ν → ℕ → ℝ → ℝ≥0) ∘ ⇑(Equiv.swap x y) = 0 by funext i m μ; simp]
-    simpa only [Equiv.swap_apply_self] using
-      (Equiv.swap x y).injective.extend_apply (Function.extend pos componentProfiles 0) 0 (Equiv.swap x y γ)
-  · rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne (fun h ↦ hτ (congrArg Prod.snd h))
+    rw [hpos.extend_comp (swap x y).injective,
+      show (0 : ν → ℕ → ℝ → ℝ≥0) ∘ ⇑(swap x y) = 0 by funext i m μ; simp]
+    simpa only [swap_apply_self] using
+      (swap x y).injective.extend_apply (Function.extend pos componentProfiles 0) 0 (swap x y γ)
+  · rw [Function.comp_apply, swap_apply_of_ne_of_ne (fun h ↦ hτ (congrArg Prod.snd h))
       (fun h ↦ hτ (congrArg Prod.snd h))]
     simp only [ShuktaAnalyticData.extendSingleAutomorphismProfiles, if_neg hτ]
 
@@ -1276,10 +1295,10 @@ theorem exists_resampling_moduli_with_bounds {w : ShuktaAnalyticData L} {c₂ cF
   have hT1 := sc.hundred_le_scale
   have hβ0 := g.base_scale_pos
   have hfc0 := w.uniform_field_degree_estimates.hundred
-  have hβT : sc.T ≤ g.β := (le_self_pow₀ (by linarith) (by omega)).trans hTβ
+  have hβT := (le_self_pow₀ (by linarith) (by omega)).trans hTβ
   have hβT1 : 1 ≤ g.β * sc.T := one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
   have hCT : comparisonBase ≤ sc.T := by rw [hT]; exact le_self_pow₀ (by linarith) (by norm_num)
-  have hβC : 100 * 100 ≤ g.β * comparisonBase := mul_le_mul (hT1.trans hβT) hC (by norm_num) hβ0.le
+  have hβC := mul_le_mul (hT1.trans hβT) hC (by norm_num) hβ0.le
   obtain ⟨P0, hP0⟩ := sc.primeSupport_nonempty
   have hlogβ := (Real.log_le_log (by positivity) ((mul_le_mul_of_nonneg_left hCT hβ0.le).trans ((le_self_pow₀ hβT1 (by omega)).trans
     (hlo.trans ((sc.has_bounded_filtration_support P0 hP0).1.trans (sc.has_bounded_filtration_support P0 hP0).2))))).trans sc.log_upperY_le_scaleT
@@ -1290,16 +1309,16 @@ theorem exists_resampling_moduli_with_bounds {w : ShuktaAnalyticData L} {c₂ cF
   have hτr : 4 * comparisonBase ^ 6 ≤ sc.τ * r := by
     linarith [mul_le_mul_of_nonneg_left K.cube_scale_le_rounding_parameter sc.mismatch_tolerance_pos.le, mul_le_mul_of_nonneg_right ((inv_le_iff_one_le_mul₀ hβ0).1 hτ) (by positivity : (0 : ℝ) ≤ g.β ^ 2 * comparisonBase ^ 3),
       mul_le_mul_of_nonneg_right h43 (by positivity : (0 : ℝ) ≤ comparisonBase ^ 3), mul_le_mul_of_nonneg_right (show 1 ≤ g.β by linarith) (by positivity : (0 : ℝ) ≤ g.β * comparisonBase ^ 3)]
-  have hp : (liftedRationalPrime p : ℝ) ≤ comparisonBase := (le_self_pow₀ (by exact_mod_cast p.1.P.2.one_lt.le) w.card_basis_index_pos.ne').trans K.prime_pow_basis_card_le_scale
+  have hp := (le_self_pow₀ (by exact_mod_cast p.1.P.2.one_lt.le) w.card_basis_index_pos.ne').trans K.prime_pow_basis_card_le_scale
   have hfc : w.fieldConstant ≤ comparisonBase := by linarith [K.prime_gt_field_complexity]
-  have hd : (Fintype.card w.D : ℝ) ≤ comparisonBase := w.card_basis_index_le_field_constant.trans hfc
+  have hd := w.card_basis_index_le_field_constant.trans hfc
   generalize hA : sc.Y ^ sc.n * (g.β * sc.T) ^ (cF : ℝ) = A at hAN
-  have hA1 : 1 ≤ A := hA ▸ one_le_mul_of_one_le_of_one_le (one_le_pow₀ hY) (Real.one_le_rpow hβT1 (Nat.cast_nonneg _))
+  have hA1 := hA ▸ one_le_mul_of_one_le_of_one_le (one_le_pow₀ hY) (Real.one_le_rpow hβT1 (Nat.cast_nonneg _))
   have hr2 : 2 ≤ r := le_trans (by linarith) ((le_self_pow₀ (by linarith) (by norm_num)).trans K.cube_scale_le_rounding_parameter)
   have hr1 : 1 ≤ r := by linarith
   have hr0 : 0 < r := by linarith
-  have hR0 : 0 < R := Nat.cast_pos.mp hr0
-  have hN4 : r ^ 4 ≤ N := (le_mul_of_one_le_left (by positivity) hA1).trans hAN
+  have hR0 := Nat.cast_pos.mp hr0
+  have hN4 := (le_mul_of_one_le_left (by positivity) hA1).trans hAN
   have hM (M : ℕ) (h0 : 0 < M) (hAM : A ≤ M) (hMN : M ≤ N) : K.IsFrobeniusModulus M :=
     ⟨h0.ne', by rwa [hYe, hn, hTe, hA], hlogN.trans' (by gcongr <;> exact_mod_cast hMN)⟩
   have rb (e : ℕ) : r ^ e * (N / R ^ e : ℕ) ≤ N ∧ N < r ^ e * ((N / R ^ e : ℕ) + 1) := by
@@ -1309,7 +1328,7 @@ theorem exists_resampling_moduli_with_bounds {w : ShuktaAnalyticData L} {c₂ cF
   let q4 := N / R ^ 4
   obtain ⟨h3lo, h3hi⟩ := rb 3
   obtain ⟨h4lo, h4hi⟩ := rb 4
-  have hq4 : 0 < q4 := Nat.div_pos (by exact_mod_cast (show (R : ℝ) ^ 4 ≤ N from hN4)) (pow_pos hR0 _)
+  have hq4 := Nat.div_pos (by exact_mod_cast (hN4)) (pow_pos hR0 _)
   have hq41 : (1 : ℝ) ≤ q4 := by exact_mod_cast hq4
   have hr34 := pow_le_pow_right₀ hr1 (show 3 ≤ 4 by norm_num)
   have hr24 := pow_le_pow_right₀ hr1 (show 2 ≤ 4 by norm_num)
@@ -1364,15 +1383,15 @@ variable {w : ShuktaAnalyticData L} {c c₂ cF : ℕ} {sc : DigitApproximationSc
   {Θ : κ → Type} [∀ α, Fintype (Θ α)] [∀ α, DecidableEq (Θ α)] {X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (q α)}
   {V : ∀ α, DigitSampleSpace → Θ α} {Ps : Finset (LiftedFiltration L)}
 
-open Classical in
+open Classical Real in
 /-- The residue parameter is at least one, and the logarithm of the residue quotient size splits into its logarithm plus the logarithm of the prime. -/
 theorem log_residue_card_eq_log_parameter_add p :
-    1 ≤ inverseFrobeniusExponent p ∧ Real.log (Nat.card (𝓞 L ⧸ RingHom.ker p.1.ι)) = Real.log (inverseFrobeniusExponent p) + Real.log (liftedRationalPrime p : ℝ) := by
+    1 ≤ inverseFrobeniusExponent p ∧ log (Nat.card (𝓞 L ⧸ RingHom.ker p.1.ι)) = log (inverseFrobeniusExponent p) + log (liftedRationalPrime p : ℝ) := by
   obtain ⟨hf, hcard⟩ := residue_degree_pos_and_card p
   have hp : (1 : ℝ) ≤ liftedRationalPrime p := by exact_mod_cast p.1.P.2.one_lt.le
   have hp0 : (0 : ℝ) < liftedRationalPrime p := by linarith
   refine ⟨one_le_pow₀ hp, ?_⟩
-  rw [hcard, inverseFrobeniusExponent, ← Real.log_mul (pow_pos hp0 _).ne' hp0.ne',
+  rw [hcard, inverseFrobeniusExponent, ← log_mul (pow_pos hp0 _).ne' hp0.ne',
     ← pow_succ, Nat.sub_add_cancel hf]
   push_cast
   rfl
@@ -1389,16 +1408,18 @@ theorem coe_frobenius_factor_nnreal (p : LiftedFiltration L) : (frobeniusFactorN
 
 theorem one_le_frobenius_factor (p : LiftedFiltration L) : 1 ≤ inverseFrobeniusExponent p := (ResidueParameterLog.log_residue_card_eq_log_parameter_add p).1
 
-theorem smul_box_eq_zero_of_box_eq_zero {L' : Type} [NormalizedCompleteValuedLattice L'] {x x' : ValuedFiltration L'} (h : ValuedFiltration.IsOppositeFiltration x x') (t : ℝ≥0) :
-    ValuedFiltration.IsOppositeFiltration (t • x) (t • x') := by
-  unfold ValuedFiltration.IsOppositeFiltration at *
+open ValuedFiltration in
+theorem smul_box_eq_zero_of_box_eq_zero {L' : Type} [NormalizedCompleteValuedLattice L'] {x x' : ValuedFiltration L'} (h : IsOppositeFiltration x x') (t : ℝ≥0) :
+    IsOppositeFiltration (t • x) (t • x') := by
+  unfold IsOppositeFiltration at *
   rw [← smul_box_distrib, h, smul_cone_origin]
 
-theorem is_split_along_smul {L' : Type} [NormalizedCompleteValuedLattice L'] {x x' z : ValuedFiltration L'} (h : ValuedFiltration.IsSplitAlongFiltration x x' z) (t : ℝ≥0) :
-    ValuedFiltration.IsSplitAlongFiltration (t • x) (t • x') z := by
+open ValuedFiltration in
+theorem is_split_along_smul {L' : Type} [NormalizedCompleteValuedLattice L'] {x x' z : ValuedFiltration L'} (h : IsSplitAlongFiltration x x' z) (t : ℝ≥0) :
+    IsSplitAlongFiltration (t • x) (t • x') z := by
   intro a
   have h' := h a
-  unfold ValuedFiltration.IsSplitElement at *
+  unfold IsSplitElement at *
   rw [cone_pairing_smul_right, cone_pairing_smul_right, ← mul_add, h', mul_zero]
 
 end FrobeniusShiftStep.FrobeniusScaling
@@ -1445,7 +1466,7 @@ private theorem bijective_residue_recombination {s N N₁ : ℕ} [NeZero N] [NeZ
   · rintro ⟨x, r⟩ ⟨x', r'⟩ h
     simp only [Prod.mk.injEq] at h
     obtain ⟨h1, h2⟩ := h
-    have em : ∀ j, (x j).val % s = (x' j).val % s := fun j ↦ by
+    have em := fun j ↦ by
       simpa only [radix_residue_val_mod_eq hs hs₁] using congrArg (fun y ↦ (y j).val % s) h1
     have hr : ∀ j, r j = r' j := by
       intro j
@@ -1468,13 +1489,14 @@ private theorem bijective_residue_recombination {s N N₁ : ℕ} [NeZero N] [NeZ
   · simp only [modularBasisCoordinates, Fintype.card_prod, Fintype.card_fun, ZMod.card]
     rw [← mul_pow, ← mul_pow, ← Nat.mul_div_assoc _ hs₁, ← Nat.mul_div_assoc _ hs, mul_comm]
 
+open Equiv in
 /-- Recombines the residue and quotient at each coordinate. -/
 private def recombinationEquiv {ι : Type} (s : ℕ) (N N₁ : ι → ℕ)
     [∀ i, NeZero (N i)] [∀ i, NeZero (N₁ i)] [∀ i, NeZero (N i / s)] [∀ i, NeZero (N₁ i / s)]
     (hs : ∀ i, s ∣ N i ∧ s ∣ N₁ i) :=
-  (Equiv.arrowProdEquivProdArrow ι _ _).symm.trans
-    ((Equiv.piCongrRight fun i ↦ Equiv.ofBijective _ (bijective_residue_recombination (D := D) (hs i).1 (hs i).2)).trans
-      (Equiv.arrowProdEquivProdArrow ι _ _))
+  (arrowProdEquivProdArrow ι _ _).symm.trans
+    ((piCongrRight fun i ↦ ofBijective _ (bijective_residue_recombination (D := D) (hs i).1 (hs i).2)).trans
+      (arrowProdEquivProdArrow ι _ _))
 
 end PatchedFamilyEstimates
 
@@ -1533,7 +1555,7 @@ theorem exists_uniform_shift_coupling (w : ShuktaAnalyticData L) {κ ν : Type} 
   obtain ⟨hSeqDefectEq, hAuxiliaryLiftBound, hXFamilyIndepW⟩ := (locally_uniform_pair_iff (E := fun o γ ↦ X γ o) (E' := fun o α ↦ W α o)).mp hInputSideIndep
   obtain ⟨auxiliarySlotCount, hEventualFamilyBound, hRepresentativeProperty⟩ := exists_uniform_indep_of_local (∀ α, modularBasisCoordinates w.D (coordinateModuli (rankProfile α) / s))
     (Z := commonRefinement (fun o γ ↦ X γ o) (fun o α ↦ W α o)) hInputSideIndep.1
-  have hTR : IsLocallyUniform (commonRefinement (fun o α ↦ subtractAuxiliarySample w X pos W α o) auxiliarySlotCount) :=
+  have hTR :=
     (Indep.shearTransform (locally_uniform_pair_iff.mpr ⟨PatchedFamilyEstimates.uniform_family_comp_injective coordinateModuli pos hpos X hSeqDefectEq,
     hEventualFamilyBound, (hRepresentativeProperty.mono (determined_by_refl _) fun o o' h ↦ funext fun α ↦ congrFun (congrArg Prod.fst h) (pos α)).symm⟩)
       ((Indep.box_assoc_on_compatible_points hRepresentativeProperty hXFamilyIndepW).1.mono
@@ -1587,6 +1609,7 @@ theorem exists_uniform_shift_coupling (w : ShuktaAnalyticData L) {κ ν : Type} 
       ((locally_uniform_pi_iff (E := fun α o ↦ auxiliarySlotCount o α)).mp hEventualFamilyBound |>.1 α)
       (hShiftedFamilyIndepQuotient.mono (fun o o' h ↦ congrFun h α) (fun o o' h ↦ congrFun h α))
 
+open ShuktaAnalyticData in
 /-- Transfers an independent additive shift across a reduced cone pairing by subtracting it from the selected coordinates. -/
 theorem pairing_shift_eq_pairing_sub_shift {w : ShuktaAnalyticData L} {c cF : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral} {comparisonBase : ℝ} {σ : L ≃ₐ[ℚ] L} {p : LiftedFiltration L}
     {κ : Type} [Fintype κ] [DecidableEq κ] (K : FrobeniusPrimeContext w c cF sc g comparisonBase σ p κ) {ν : Type} [Fintype ν]
@@ -1621,12 +1644,12 @@ theorem pairing_shift_eq_pairing_sub_shift {w : ShuktaAnalyticData L} {c cF : �
     exact (hSeqDefectEq (pos α)).renameDigits g⁻¹
   have hu : g • K.U.projectiveFamilyBoxSum (fun α ↦ coordinateModuli (pos α)) (K.projective_family_moduli_of_admissible hpos) (subtractAuxiliarySample w X pos W) =
       K.U.projectiveFamilyBoxSum (fun α ↦ coordinateModuli (pos α)) (K.projective_family_moduli_of_admissible hpos) fun α ↦ X (pos α) := by
-    simp only [ShuktaAnalyticData.ApproximateProjectivePairFamily.projectiveFamilyBoxSum, smul_finset_box_fold]
+    simp only [ApproximateProjectivePairFamily.projectiveFamilyBoxSum, smul_finset_box_fold]
     congr 1
     funext α
-    rw [ShuktaAnalyticData.DigitPatternLiftFamily.eqv _ g _ (hUf α), hStageRealizationRelation α]
+    rw [DigitPatternLiftFamily.eqv _ g _ (hUf α), hStageRealizationRelation α]
   have statusFlagWeight : g • Λ.toRealCoordinates X = Λ.toRealCoordinates (shiftSelectedModularSamples w X pos W) := by
-    simp only [ShuktaAnalyticData.GradedSubspaceFamily.toRealCoordinates, smul_finset_box_fold]
+    simp only [GradedSubspaceFamily.toRealCoordinates, smul_finset_box_fold]
     congr 1
     funext γ
     rw [Λ.eqv γ g (X γ) (hSeqDefectEq γ), hSymAction γ]
@@ -1640,7 +1663,7 @@ namespace PrimeFiberBoxSums
 
 open ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates
 
-open Classical in
+open Classical Real in
 /-- Derives the prime fiber comparison for a selected prime from the level system and its uniform coordinates. -/
 theorem prime_fiber_comparison_of_level_data {w : ShuktaAnalyticData L} {c c₂ cF : ℕ} {sc : DigitApproximationScales} {g : IsScaledIntegral} {σ : L ≃ₐ[ℚ] L} {κ}
     [Fintype κ] [DecidableEq κ] {iA tileEnd : κ → ℕ} {S : κ → StepBoxUnion g} {q : κ → ℕ} [∀ α, NeZero (q α)]
@@ -1653,7 +1676,7 @@ theorem prime_fiber_comparison_of_level_data {w : ShuktaAnalyticData L} {c c₂ 
     frobeniusLocalPairing w J X V U.lv.BucketPayloadArray s p ≤
       (w.toPlaceEmbedding p).b (U.lv.Λ.toRealCoordinates U.lv.extendedSamples)
           ((w.toPlaceEmbedding p).centeredFiltrationLift (residueSampleSplice w p (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ 0 α)) fun α ↦ (s α p).toNNReal)) +
-        ∑ α, s α p * Real.log (Fintype.card (Θ α)) := by
+        ∑ α, s α p * log (Fintype.card (Θ α)) := by
   letI := U.lv.stageModulusNeZero
   obtain ⟨hA, hV, hVW⟩ := locally_uniform_pair_iff.mp U.lv.extended_samples_uniform_with_side
   have hu := (locally_uniform_pi_iff.mp hA).1
@@ -1665,7 +1688,7 @@ theorem prime_fiber_comparison_of_level_data {w : ShuktaAnalyticData L} {c c₂ 
       simp only [U.lv.extended_samples_inl_eq] at h1
       simp only [ShuktaAnalyticData.liftBasisVariable, h1])
     (jointly_indep_comp (locally_uniform_pi_iff.mp hyp.unitIntervalMeasure).2 fun α x ↦ p.1.ι (liftModularBasisVector (w.binaryFormBasisPolynomial 1) x.1)) fun α ↦ (s α p).toNNReal
-  simp only [Real.coe_toNNReal _ (hyp.weights _ p).1] at key
+  simp only [coe_toNNReal _ (hyp.weights _ p).1] at key
   rw [show residueSampleSplice w p (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ 0 α)) (fun α ↦ (s α p).toNNReal) = spliceConfig w.W (fun α o ↦ p.1.ι (w.liftBasisVariable 1 (X α) o)) (fun α ↦ (s α p).toNNReal) from
     congrArg (spliceConfig w.W · _) (funext fun α ↦ funext fun o ↦ congrArg (fun Y : DigitSampleSpace → modularBasisCoordinates w.D (frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (Sum.inl α)) ↦ p.1.ι (w.liftBasisVariable 1 Y o)) (U.lv.extended_samples_inl_eq α))]
   unfold frobeniusLocalPairing
@@ -1680,15 +1703,15 @@ variable {L : Type} [Field L] [NumberField L]
 
 /-- At a prime avoiding the discriminant, the number of residue homomorphisms equals the field degree. -/
 theorem card_residue_homs_eq_finrank_of_coprime_discr P (hP : IsDiscriminantCoprimePrime L P) :
-    Nat.card (𝓞 L →+* primeFieldAlgClosure P) = Module.finrank ℚ L := by
-  exact @card_residue_homs_eq_finrank L _ _ P ⟨P.2⟩ hP
+    Nat.card (𝓞 L →+* primeFieldAlgClosure P) = Module.finrank ℚ L := @card_residue_homs_eq_finrank L _ _ P ⟨P.2⟩ hP
 
-theorem finite_lifts_of_finset (S : Finset Nat.Primes) : {p : LiftedFiltration L | p.1.P ∈ S}.Finite := by
-  haveI : ∀ P : {P : Nat.Primes // P ∈ S ∧ IsDiscriminantCoprimePrime L P}, Finite (𝓞 L →+* primeFieldAlgClosure P.1) :=
-    fun P ↦ Nat.finite_of_card_ne_zero (by rw [card_residue_homs_eq_finrank_of_coprime_discr P.1 P.2.2]; exact Module.finrank_pos.ne')
-  haveI : Finite {P : Nat.Primes // P ∈ S ∧ IsDiscriminantCoprimePrime L P} :=
+open Nat in
+theorem finite_lifts_of_finset (S : Finset Primes) : {p : LiftedFiltration L | p.1.P ∈ S}.Finite := by
+  haveI : ∀ P : {P : Primes // P ∈ S ∧ IsDiscriminantCoprimePrime L P}, Finite (𝓞 L →+* primeFieldAlgClosure P.1) :=
+    fun P ↦ finite_of_card_ne_zero (by rw [card_residue_homs_eq_finrank_of_coprime_discr P.1 P.2.2]; exact Module.finrank_pos.ne')
+  haveI : Finite {P : Primes // P ∈ S ∧ IsDiscriminantCoprimePrime L P} :=
     ((S.finite_toSet).subset fun P hP ↦ hP.1).to_subtype
-  refine (Set.finite_range (fun x : (Σ P : {P : Nat.Primes // P ∈ S ∧ IsDiscriminantCoprimePrime L P}, (𝓞 L →+* primeFieldAlgClosure P.1)) ↦
+  refine (Set.finite_range (fun x : (Σ P : {P : Primes // P ∈ S ∧ IsDiscriminantCoprimePrime L P}, (𝓞 L →+* primeFieldAlgClosure P.1)) ↦
     (⟨⟨x.1.1, x.2⟩, x.1.2.2⟩ : LiftedFiltration L))).subset ?_
   rintro ⟨⟨P, ι⟩, hg⟩ hP
   exact ⟨⟨⟨P, hP, hg⟩, ι⟩, rfl⟩
@@ -1741,15 +1764,15 @@ theorem mem_lifts_over_primes (S : Finset Nat.Primes) (p : LiftedFiltration L) :
   rw [dif_pos (finite_lifts_of_finset S), Set.Finite.mem_toFinset]
   rfl
 
-open Classical in
+open Classical Finset in
 private theorem sum_lift_weights (T : Finset (LiftedFiltration L)) (S : Finset Nat.Primes)
     (hT : ∀ p ∈ T, p.1.P ∈ S) (f : Nat.Primes → ℝ) :
     ∑ p ∈ T, Real.log (p.1.P : ℕ) / Module.finrank ℚ L * f p.1.P =
       ∑ P ∈ S, ((T.filter fun p ↦ p.1.P = P).card : ℝ) * (Real.log (P : ℕ) / Module.finrank ℚ L * f P) := by
-  rw [← Finset.sum_fiberwise_of_maps_to hT]
-  refine Finset.sum_congr rfl fun P _ ↦ ?_
-  rw [Finset.sum_congr rfl (g := fun _ ↦ Real.log (P : ℕ) / Module.finrank ℚ L * f P)
-    (fun p hp ↦ by rw [(Finset.mem_filter.1 hp).2]), Finset.sum_const, nsmul_eq_mul]
+  rw [← sum_fiberwise_of_maps_to hT]
+  refine sum_congr rfl fun P _ ↦ ?_
+  rw [sum_congr rfl (g := fun _ ↦ Real.log (P : ℕ) / Module.finrank ℚ L * f P)
+    (fun p hp ↦ by rw [(mem_filter.1 hp).2]), sum_const, nsmul_eq_mul]
 
 /-- Reindexes a logarithmic sum over Frobenius compatible lifts using arithmetic Frobenius shares. -/
 theorem sum_log_weights_frobenius_lifts (σ : L ≃ₐ[ℚ] L) (S : Finset Nat.Primes) (f : Nat.Primes → ℝ) :
@@ -1789,11 +1812,11 @@ open Classical in
 /-- The prime weight cap extended by the auxiliary weight on the auxiliary prime fibers and zero elsewhere. -/
 def extendedWeightCap (p : LiftedFiltration L) := if p ∈ D.Ps then D.primeWeightCap p else if p ∈ D.P₂ then D.a₂ else 0
 
-open Classical in
+open Classical Ideal in
 /-- The ideal defining the quotient probe at a main or auxiliary prime. -/
 def probeIdeal p :=
-  if p ∈ D.Ps then RingHom.ker p.1.ι * Ideal.span {((w.m0 : ℕ) : 𝓞 L)}
-  else Ideal.span {((w.m0 * D.N₀ : ℕ) : 𝓞 L)}
+  if p ∈ D.Ps then RingHom.ker p.1.ι * span {((w.m0 : ℕ) : 𝓞 L)}
+  else span {((w.m0 * D.N₀ : ℕ) : 𝓞 L)}
 
 abbrev RemainingCoordinates α := (w.D → ZMod (D.v₁ * D.v' α)) × modularBasisCoordinates w.D w.m0
 
@@ -1850,13 +1873,13 @@ theorem sum_aux_weights_eq_log_prime_product : ∑ p ∈ D.P₂, w.normalizedPri
     Nat.card_congr (Equiv.subtypeUnivEquiv fun _ ↦ trivial), card_residue_homs_eq_finrank_of_coprime_discr Q (D.aux_prime_conditions Q hQ).1]
   field_simp
 
-open Classical in
+open Classical Ideal in
 /-- Constructs local divisors of the probe ideals with controlled houses, inverse houses and ideal norms. -/
 theorem exists_small_divisors_of_probe_ideals (hc : 20 * c₁ + 1 ≤ c) :
     ∃ π : LiftedFiltration L → 𝓞 L, ∀ p ∈ D.Ps ∪ D.P₂, p.1.ι (π p) = 0 ∧ π p ≠ 0 ∧
       NumberField.house ((π p : 𝓞 L) : L) ≤ D.sc'.T ∧ NumberField.house ((π p : L)⁻¹) ≤ D.sc'.T ∧
-      D.probeIdeal p ≠ ⊥ ∧ D.probeIdeal p ≤ Ideal.span {π p} ∧
-      ∀ α, D.sc'.T ^ c₁ * ((Ideal.absNorm (D.probeIdeal p) : ℝ)) ^ ((1 : ℝ) / Fintype.card w.D) ≤ D.Ω α := by
+      D.probeIdeal p ≠ ⊥ ∧ D.probeIdeal p ≤ span {π p} ∧
+      ∀ α, D.sc'.T ^ c₁ * ((absNorm (D.probeIdeal p) : ℝ)) ^ ((1 : ℝ) / Fintype.card w.D) ≤ D.Ω α := by
   have h1 : (1 : ℝ) ≤ D.sc.T := by linarith [D.sc.hundred_le_scale]
   have hT' := D.inner'.2.2.2.2.1
   have h20 : D.sc.T ≤ D.sc.T ^ 20 := le_self_pow₀ h1 (by norm_num)
@@ -1867,9 +1890,9 @@ theorem exists_small_divisors_of_probe_ideals (hc : 20 * c₁ + 1 ≤ c) :
   have hC := w.uniform_field_degree_estimates.hundred
   have hN0 : 0 < D.N₀ := Finset.prod_pos fun Q _ ↦ Q.2.pos
   have hCapacity (p : LiftedFiltration L) {r : ℝ} (hr : 0 ≤ r)
-      (hN : (Ideal.absNorm (D.probeIdeal p) : ℝ) ≤ r ^ Fintype.card w.D)
+      (hN : (absNorm (D.probeIdeal p) : ℝ) ≤ r ^ Fintype.card w.D)
       (hle : r ≤ (w.m0 : ℝ) * D.N₀ * D.sc.T) (α : κ) :
-      D.sc'.T ^ c₁ * (Ideal.absNorm (D.probeIdeal p) : ℝ) ^ ((1 : ℝ) / Fintype.card w.D) ≤ D.Ω α := by
+      D.sc'.T ^ c₁ * (absNorm (D.probeIdeal p) : ℝ) ^ ((1 : ℝ) / Fintype.card w.D) ≤ D.Ω α := by
     have hu : D.sc.T ^ (20 * c₁) * D.sc.T ≤ D.u α := by
       rw [← pow_succ]
       exact (pow_le_pow_right₀ h1 hc).trans ((le_mul_of_one_le_right (by positivity)
@@ -1882,20 +1905,20 @@ theorem exists_small_divisors_of_probe_ideals (hc : 20 * c₁ + 1 ≤ c) :
   refine ⟨fun p ↦ if p ∈ D.Ps then πs p else ((p.1.P : ℕ) : 𝓞 L), fun p hp ↦ ?_⟩
   have hP1 : (1 : ℝ) ≤ ((p.1.P : ℕ) : ℝ) := by exact_mod_cast p.1.P.2.one_lt.le
   by_cases hPs : p ∈ D.Ps
-  · have hn : D.probeIdeal p = p.1.residueKernelIdeal * Ideal.span {((w.m0 : ℕ) : 𝓞 L)} := by
+  · have hn : D.probeIdeal p = p.1.residueKernelIdeal * span {((w.m0 : ℕ) : 𝓞 L)} := by
       rw [probeIdeal, if_pos hPs]; rfl
     obtain ⟨-, hCP, hPT, -, -⟩ := D.frobenius_prime_conditions p hPs
     obtain ⟨hNP, -, hf⟩ := FrobeniusPairingEstimates.residue_norm_prime_pow_and_degree p
     simp only [if_pos hPs]
     have hPT' := le_trans (le_self_pow₀ hP1 hd.ne') hPT
-    have hBW : (Ideal.absNorm p.1.residueKernelIdeal : ℝ) ≤ ((p.1.P : ℕ) : ℝ) ^ Fintype.card w.D := by
+    have hBW : (absNorm p.1.residueKernelIdeal : ℝ) ≤ ((p.1.P : ℕ) : ℝ) ^ Fintype.card w.D := by
       rw [hNP]; push_cast
       exact pow_le_pow_right₀ hP1 (by rw [w.card_basis_index_eq_finrank]; exact hf)
     have hne : D.probeIdeal p ≠ ⊥ := by
-      rw [hn, Ne, Ideal.mul_eq_bot, not_or, Ideal.span_singleton_eq_bot]; exact ⟨lifted_residue_kernel_ne_bot p, Nat.cast_ne_zero.2 hm0.ne'⟩
-    have hle : D.probeIdeal p ≤ Ideal.span {πs p} := by
-      rw [hn, hS p]; exact Ideal.mul_mono_right (hB p)
-    refine ⟨RingHom.mem_ker.1 (hπ p), fun h0 ↦ hne (le_bot_iff.1 (hle.trans (Ideal.span_singleton_eq_bot.2 h0).le)), ?_, ?_, hne, hle,
+      rw [hn, Ne, mul_eq_bot, not_or, span_singleton_eq_bot]; exact ⟨lifted_residue_kernel_ne_bot p, Nat.cast_ne_zero.2 hm0.ne'⟩
+    have hle : D.probeIdeal p ≤ span {πs p} := by
+      rw [hn, hS p]; exact mul_mono_right (hB p)
+    refine ⟨RingHom.mem_ker.1 (hπ p), fun h0 ↦ hne (le_bot_iff.1 (hle.trans (span_singleton_eq_bot.2 h0).le)), ?_, ?_, hne, hle,
       hCapacity p (r := ((p.1.P : ℕ) : ℝ) * w.m0) (by positivity) ?_ ?_⟩
     · rw [hT']
       refine (NumberField.canonicalEmbedding.norm_le_iff _ _).2 fun φ ↦ (hφ p φ).1.trans ?_
@@ -1905,25 +1928,25 @@ theorem exists_small_divisors_of_probe_ideals (hc : 20 * c₁ + 1 ≤ c) :
         _ ≤ D.sc.T ^ 20 := by nlinarith [pow_le_pow_right₀ h1 (show 2 ≤ 20 by norm_num)]
     · rw [hT']
       refine (NumberField.canonicalEmbedding.norm_le_iff _ _).2 fun φ ↦ ?_
-      have h1' : 1 ≤ w.fieldConstant * ‖φ (πs p : L)‖ :=
+      have h1' :=
         (Real.one_le_rpow (by rw [hNP]; push_cast; exact one_le_pow₀ hP1) (by positivity)).trans (hφ p φ).2
       have hpos : 0 < ‖φ (πs p : L)‖ := by nlinarith [norm_nonneg (φ (πs p : L))]
       rw [map_inv₀, norm_inv, ← one_div, div_le_iff₀ hpos]
       linarith [mul_le_mul_of_nonneg_right (show w.fieldConstant ≤ D.sc.T ^ 20 by linarith) hpos.le]
-    · rw [hn, map_mul, Ideal.absNorm_span_natCast, ← hdr]; push_cast
+    · rw [hn, map_mul, absNorm_span_natCast, ← hdr]; push_cast
       rw [mul_pow]
       exact mul_le_mul_of_nonneg_right hBW (by positivity)
     · linarith [mul_le_mul_of_nonneg_right hPT' (Nat.cast_nonneg (α := ℝ) w.m0), mul_le_mul_of_nonneg_left (by exact_mod_cast hN0 : (1 : ℝ) ≤ D.N₀) (by positivity : (0 : ℝ) ≤ w.m0 * D.sc.T)]
-  · have hQ : p.1.P ∈ D.Qs := (mem_lifts_over_primes D.Qs p).1 ((Finset.mem_union.1 hp).resolve_left hPs)
+  · have hQ := (mem_lifts_over_primes D.Qs p).1 ((Finset.mem_union.1 hp).resolve_left hPs)
     obtain ⟨-, -, hQT, -⟩ := D.aux_prime_conditions _ hQ
-    have hn : D.probeIdeal p = Ideal.span {((w.m0 * D.N₀ : ℕ) : 𝓞 L)} := by
+    have hn : D.probeIdeal p = span {((w.m0 * D.N₀ : ℕ) : 𝓞 L)} := by
       rw [probeIdeal, if_neg hPs]
     simp only [if_neg hPs]
     have hcast : ((((p.1.P : ℕ) : 𝓞 L)) : L) = ((p.1.P : ℕ) : L) := by simp
     refine ⟨RingHom.mem_ker.1 (prime_mem_residue_hom_ker p.1.ι), Nat.cast_ne_zero.2 p.1.P.2.ne_zero, ?_, ?_,
-      by rw [hn, Ne, Ideal.span_singleton_eq_bot]; exact Nat.cast_ne_zero.2 (Nat.mul_ne_zero hm0.ne' hN0.ne'),
-      by rw [hn, Ideal.span_singleton_le_span_singleton]; exact Nat.cast_dvd_cast (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun Q : Nat.Primes ↦ (Q : ℕ)) hQ) _),
-      hCapacity p (r := ((w.m0 * D.N₀ : ℕ) : ℝ)) (by positivity) (by rw [hn, Ideal.absNorm_span_natCast, ← hdr, Nat.cast_pow])
+      by rw [hn, Ne, span_singleton_eq_bot]; exact Nat.cast_ne_zero.2 (Nat.mul_ne_zero hm0.ne' hN0.ne'),
+      by rw [hn, span_singleton_le_span_singleton]; exact Nat.cast_dvd_cast (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun Q : Nat.Primes ↦ (Q : ℕ)) hQ) _),
+      hCapacity p (r := ((w.m0 * D.N₀ : ℕ) : ℝ)) (by positivity) (by rw [hn, absNorm_span_natCast, ← hdr, Nat.cast_pow])
         (by push_cast; exact le_mul_of_one_le_right (by positivity) h1)⟩ <;>
       rw [hT'] <;> refine (NumberField.canonicalEmbedding.norm_le_iff _ _).2 fun φ ↦ ?_ <;> simp only [hcast, map_inv₀, map_natCast, norm_inv, Complex.norm_natCast]
     · linarith
@@ -2037,18 +2060,18 @@ theorem log_card_full_coordinates_le_z : Real.log (Fintype.card (modularBasisCoo
 
 theorem entropy_cap_nonneg : 0 ≤ D.z := (Real.log_nonneg (by exact_mod_cast Fintype.card_pos)).trans D.log_card_full_coordinates_le_z
 
-open Classical in
+open Classical Fintype in
 /-- Bounds the local point family size by a weighted sum of capped weights times the square root of total entropy. -/
 theorem local_family_size_le_sum_sqrt_entropy (hX : IsLocallyUniform fun o i ↦ X i o) :
     w.weightedLocalPointDistance (D.ν X) ≤ ∑ p ∈ D.Ps ∪ D.P₂, w.normalizedPrimeLogWeight p * (min (D.extendedWeightCap p) (D.g.β * D.sc.T) *
-      Real.sqrt (Fintype.card κ * D.N * D.z)) :=
+      Real.sqrt (card κ * D.N * D.z)) :=
   local_family_size_le_weighted_sum (D.localProbeFiltration X) _ fun p hp ↦ by
     rw [filtration_mean_zero_of_smul (D.local_probe_replication_bound hX p).slopeMoment]
     set m := min (D.extendedWeightCap p) (D.g.β * D.sc.T) with hm
     have hz := D.entropy_cap_nonneg
-    have hcard : (Fintype.card (κ × Fin D.N) : ℝ) = Fintype.card κ * D.N := by
-      rw [Fintype.card_prod, Fintype.card_fin]; push_cast; ring
-    suffices h : 0 ≤ m ∧ radialNorm (D.localProbeFiltration X p) ^ 2 ≤ m ^ 2 * (Fintype.card κ * D.N * D.z) by
+    have hcard : (card (κ × Fin D.N) : ℝ) = card κ * D.N := by
+      rw [card_prod, card_fin]; push_cast; ring
+    suffices h : 0 ≤ m ∧ radialNorm (D.localProbeFiltration X p) ^ 2 ≤ m ^ 2 * (card κ * D.N * D.z) by
       refine (pow_le_pow_iff_left₀ dist_nonneg (mul_nonneg h.1 (Real.sqrt_nonneg _)) two_ne_zero).1 ?_
       rw [mul_pow, Real.sq_sqrt (by positivity)]
       exact h.2
@@ -2073,7 +2096,7 @@ theorem local_family_size_le_sum_sqrt_entropy (hX : IsLocallyUniform fun o i ↦
       simp only [localProbeFiltration, if_neg hP]
       rw [radial_norm_smul, mul_pow, auxResidueFiltration, norm_sq_partitionFiltration (D.loc_aux_probe_family hX), Real.coe_toNNReal _ ha₂, hma]
       refine mul_le_mul_of_nonneg_left ((entropy_le_of_fiber_imp hX.1 D.aux_probe_family_factors).trans ?_) (sq_nonneg _)
-      rw [hX.H, Fintype.card_fun, Nat.cast_pow, Real.log_pow, ← hcard]
+      rw [hX.H, card_fun, Nat.cast_pow, Real.log_pow, ← hcard]
       exact mul_le_mul_of_nonneg_left D.log_card_full_coordinates_le_z (Nat.cast_nonneg _)
 
 open PrefixProbeFiltrations OuterDigitEntropy
@@ -2121,7 +2144,7 @@ private theorem clearing_integer_residue_ne_zero {p} (hp : p ∈ D.Ps) :
   exact fun h ↦ (not_le_of_gt (by exact_mod_cast w.uniform_field_degree_estimates.clearing_integer_le_constant.trans_lt (D.frobenius_prime_conditions p hp).2.1))
     (Nat.le_of_dvd w.uniform_field_degree_estimates.clearing_integer_pos h)
 
-open Classical in
+open Classical Function in
 /-- Identifies the local probe filtration with the weighted box sum of prefix quotient partitions. -/
 theorem box_sum_prefix_quotients_eq_local_probe (hX : IsLocallyUniform fun o i ↦ X i o) {p : LiftedFiltration L} (hp : p ∈ D.Ps ∪ D.P₂) :
     finsetBoxFold Finset.univ (fun i : κ × Fin D.N ↦ (D.extendedLocalWeight i.1 p).toNNReal • kernelPartitionFiltration w.W (fun o ↦
@@ -2133,22 +2156,22 @@ theorem box_sum_prefix_quotients_eq_local_probe (hX : IsLocallyUniform fun o i �
   · exact partition_eq_of_equal_map_kernels w.W (X i)
       (ker_prefix_probe_of_residue_map (component_modulus_eq_base_mul_M_mul_v D i.1)
         (D.full_modulus_eq_component_mul_tail i.1) (w.binaryFormBasisPolynomial 1) p.1.ι
-        (D.clearing_integer_residue_ne_zero h) (by simp only [probeIdeal, if_pos h])) Function.injective_id
+        (D.clearing_integer_residue_ne_zero h) (by simp only [probeIdeal, if_pos h])) injective_id
   · exact partition_eq_of_equal_map_kernels w.W (X i)
       (ker_prefix_probe_of_principal (component_modulus_eq_base_mul_M_mul_v D i.1)
         (D.full_modulus_eq_component_mul_tail i.1) (w.binaryFormBasisPolynomial 1) ⟨D.u i.1, rfl⟩
-        (by simp only [probeIdeal, if_neg h])) Function.injective_id
+        (by simp only [probeIdeal, if_neg h])) injective_id
 
-open Classical in
+open Classical MulSemiringAction in
 /-- Identifies the local probe filtration with the weighted box sum of twisted full quotient partitions. -/
 theorem box_sum_full_quotients_eq_local_probe (hX : IsLocallyUniform fun o i ↦ X i o) {p : LiftedFiltration L} (hp : p ∈ D.Ps ∪ D.P₂) :
     finsetBoxFold Finset.univ (fun i : κ × Fin D.N ↦ (D.extendedLocalWeight i.1 p).toNNReal • kernelPartitionFiltration w.W (fun o ↦
       (Ideal.Quotient.mk (D.probeIdeal p) (w.liftBasisVariable D.σ (X i) o), optionalClassCode (D.Ω i.1) (X i o), ()))) = D.localProbeFiltration X p := by
   obtain ⟨i1, i2, i3, i4⟩ := nz_B D
-  let σ := (MulSemiringAction.toAlgEquiv ℤ (𝓞 L) D.σ).toRingEquiv
+  let σ := (toAlgEquiv ℤ (𝓞 L) D.σ).toRingEquiv
   have hσ : ∀ j, w.binaryFormBasisPolynomial D.σ j = σ (w.binaryFormBasisPolynomial 1 j) := fun j ↦ by
     simp only [σ, Ext.binaryFormBasisPolynomial, Module.Basis.map_apply, AlgEquiv.toLinearEquiv_apply,
-      MulSemiringAction.toAlgEquiv_apply, one_smul]
+      toAlgEquiv_apply, one_smul]
     rfl
   have hφ : Function.Injective (fun z : ((𝓞 L ⧸ D.probeIdeal p) × (w.D → ℕ)) ↦ (z.1, z.2, ())) :=
     fun z z' h ↦ by simpa [Prod.ext_iff] using h
