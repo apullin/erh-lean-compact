@@ -27,7 +27,7 @@ omit [Fact p.Prime] in
 theorem IsDigitWeight.integrable_of_moment_or_weight (hγ : IsDigitWeight p γ) : Integrable (fun μ ↦ (γ μ : ℝ)) m := by
   obtain ⟨C, hC⟩ := hγ.2
   exact Integrable.of_bound hγ.1.coe_nnreal_real.aestronglyMeasurable C
-    ((show ∀ᵐ μ ∂m, μ ∈ Set.Ico 1 (p : ℝ) from hm).mono fun μ hμ ↦ by aesop)
+    (Eventually.mono hm fun μ hμ ↦ by aesop)
 
 theorem IsDigitWeight.quantile_linear_comb_normSq (hγ : IsDigitWeight p γ) (hγ' : IsDigitWeight p γ') :
     ∫ μ, ((γ μ : ℝ) - γ' μ) ^ 2 ∂m =
@@ -78,7 +78,7 @@ theorem DigitFiltrationModel.projective_line_box_shear_of_weight_le {M} (B : Dig
   have hδ := hγ'.subtractProfiles hγ.1
   have eq : B.F γ' b = B.F γ b ⊞₂ B.F (γ' - γ) b := by
     rw [← B.F_add_weight_eq_box hγ hδ e1]
-    exact B.F_congr_on_measure_support hγ' (hγ.add hδ) ((show ∀ᵐ μ ∂B.m, μ ∈ Ico 1 (p : ℝ) from B.measure_compl_digit_interval).mono
+    exact B.F_congr_on_measure_support hγ' (hγ.add hδ) (Eventually.mono B.measure_compl_digit_interval
       fun μ hμ ↦ by simp_all) e1
   have fin : IsFiniteNonzeroCovector p (coordinateCovector p 1 - coordinateCovector p 0) :=
     ⟨fun h0 ↦ by simpa using LinearMap.congr_fun h0 (e p 1),
@@ -110,8 +110,8 @@ private theorem projectiveLineSubspace {X : Type} [MetricSpace X] [MetricCone X]
       cone_pairing_comm _ (b • n), cone_box_comm (a • n),
       pairing_sum_le_pairing_box (smul_box_eq_zero_of_box_eq_zero h a) (hx.flat_locus_smul_directions a) (hy.flat_locus_smul_directions a),
       pairing_sum_le_pairing_box (smul_box_eq_zero_of_box_eq_zero h a) (hx.flat_locus_smul_directions a) ((hn.smul b).flat_locus_smul_directions a)]
-    simp [cone_pairing_smul_left, cone_pairing_smul_right]
-    rw [cone_pairing_comm y n, hy0, hx0, cone_pairing_comm y x]
+    simp [cone_pairing_smul_left, cone_pairing_smul_right, cone_pairing_comm y n, hy0, hx0,
+      cone_pairing_comm y x]
     ring
   · rw [cone_box_comm (b • n) y, ← box_assoc_on_compatible_points (smul_box_eq_zero_of_box_eq_zero h b) hShiftedBoxCompatible (hy.flat_locus_smul_directions b), cone_box_comm (a • n) x,
       cone_box_comm (x ⊞₂ a • n) y, ← box_assoc_on_compatible_points (smul_box_eq_zero_of_box_eq_zero h a) (hy.flat_locus_smul_directions a) (hx.flat_locus_smul_directions a),
@@ -151,10 +151,6 @@ theorem embedding_inj_on_matched_closure (e : O.gradedTarget u = O.gradedTarget 
 
 end shearMatchedClosure
 
-theorem up_filtration_self_pairing {L} (hL : IsLocallyUniform L) :
-    conePairing (G.up (j + 1) L) (G.up (j + 1) L) = j * windowLogWidth η := by
-  rw [cone_pairing_self, PrimePowerFiltration.up, hG.radial_norm_sq_eq_weighted_rank_sum h (hL.comp (equal_fiber_sizes_truncate j.le_succ))]
-
 theorem up_coord_eventually_shear_matched g i :
     IsEventuallyShearMatched G g (Finsupp.single i (1 : ℝ≥0)) (G.up (j + 1) (evalEvenResidueVector (basisImage g i))) := by
   simpa using (scaled_successor_and_up_shear_matched h hG g i 1).2
@@ -165,14 +161,7 @@ theorem full_coord_eventually_shear_matched g i :
     using signed_model_eventually_shear_matched h hG g (Finsupp.single i 1)
 
 theorem embedded_lift_self_pairing g i : conePairing (O.G' (basisImage g i)) (O.G' (basisImage g i)) = j * windowLogWidth η := by
-  rw [cone_pairing_self, O.embedding_preserves_filtration_norm, ← cone_pairing_self, up_filtration_self_pairing h hG (transformed_even_eval_uniform g i)]
-
-private theorem other_lifted_basis_compatible_orthogonal {g} {k i} (hk : k ≠ i) :
-    MetricCone.FlatLocus (O.G' (basisImage g i)) (O.erasedBasisLimit g i) (O.G' (basisImage g k)) ∧
-      conePairing (O.G' (basisImage g i)) (O.G' (basisImage g k)) = 0 := by
-  obtain ⟨opposite_pairs, off⟩ := O.erased_limit_opposite_with_outside h hG g i
-  obtain ⟨hSplitAlongFiltration, e⟩ := off _ ((hG.up_filtration_properties h j.le_succ).1.eqv.equivariant_other_coord_outside_block g hk.symm)
-  exact ⟨(opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 hSplitAlongFiltration, e⟩
+  rw [cone_pairing_self, O.embedding_preserves_filtration_norm, PrimePowerFiltration.up, hG.radial_norm_sq_eq_weighted_rank_sum h ((transformed_even_eval_uniform g i).comp (equal_fiber_sizes_truncate j.le_succ))]
 
 theorem weighted_line_orthogonal_to_lifted_basis g {γ} (hγ : IsDigitWeight p γ) {d} (hd : d ≠ 0) : O.IsTableOrthogonal g (O.Z.F γ d) := by
   intro i
@@ -190,9 +179,13 @@ theorem two_basis_shift_pairing_formula {y y'} (hy : O.IsTableOrthogonal g y) (h
       (x ⊞₂ y) ⊞₂ (x' ⊞₂ y') = (x ⊞₂ x') ⊞₂ (y ⊞₂ y') := by
   dsimp only
   have hOppositeFlagPair := O.lifted_basis_erased_limit_opposite h hG g 0
-  have q := O.other_lifted_basis_compatible_orthogonal h hG (g := g) one_ne_zero
+  have q : MetricCone.FlatLocus (O.G' (basisImage g 0)) (O.erasedBasisLimit g 0) (O.G' (basisImage g 1)) ∧
+      conePairing (O.G' (basisImage g 0)) (O.G' (basisImage g 1)) = 0 := by
+    obtain ⟨opposite_pairs, off⟩ := O.erased_limit_opposite_with_outside h hG g 0
+    obtain ⟨hSplitAlongFiltration, e⟩ := off _ ((hG.up_filtration_properties h j.le_succ).1.eqv.equivariant_other_coord_outside_block g one_ne_zero.symm)
+    exact ⟨(opposite_pairs.is_split_along_iff_pairing_sum_zero _).1 hSplitAlongFiltration, e⟩
   have z : ∀ c : ℝ≥0, conePairing (O.G' (basisImage g 0)) (c • O.G' (basisImage g 1)) = 0 := fun c ↦ by
-    rw [cone_pairing_smul_right, q.2, mul_zero]
+    simp [cone_pairing_smul_right, q.2]
   have P : ∀ c {w}, MetricCone.FlatLocus (O.G' (basisImage g 0)) (O.erasedBasisLimit g 0) w → conePairing (O.G' (basisImage g 0)) w = 0 →
       MetricCone.FlatLocus (O.G' (basisImage g 0)) (O.erasedBasisLimit g 0) (c • O.G' (basisImage g 1) ⊞₂ w) ∧
         conePairing (O.G' (basisImage g 0)) (c • O.G' (basisImage g 1) ⊞₂ w) = 0 := fun c w hw hw0 ↦
@@ -291,7 +284,7 @@ open LiftBasisCoordinates
 variable [W.IsDense] (O : SuccessorFiltrationRealization D η l G) (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
 include h hG
 theorem up_is_zero_weight_lift : O.Lift 1 0 (G.up (j + 1)) := ⟨IsDigitWeight.const 0, (hG.up_filtration_properties h j.le_succ).1, by simpa using (hG.up_filtration_properties h j.le_succ).2.2.1,
-    fun L hL ↦ by simp [up_filtration_self_pairing h hG hL], by rw [show O.Z.F 0 (Finsupp.single 0 1 : DigitVector p) = 0 from by simpa using O.Z.vector_smul_invariant (IsDigitWeight.const 1) 0 first_residue_basis_ne_zero, box_zero_right, one_smul],
+    fun L hL ↦ by simp [cone_pairing_self, PrimePowerFiltration.up, hG.radial_norm_sq_eq_weighted_rank_sum h (hL.comp (equal_fiber_sizes_truncate j.le_succ))], by rw [show O.Z.F 0 (Finsupp.single 0 1 : DigitVector p) = 0 from by simpa using O.Z.vector_smul_invariant (IsDigitWeight.const 1) 0 first_residue_basis_ne_zero, box_zero_right, one_smul],
     fun L hL ↦ (hG.prepend_and_up_equiv_weighted h hL).2⟩
 theorem successor_is_unit_weight_lift : O.Lift 1 1 (prependDigitFiltration G) := ⟨IsDigitWeight.const 1, hG.successor_filtration_regular h, by simpa using hG.prepend_digit_le_full h,
       fun L hL ↦ by simp [(hG.prepend_pairings_and_box_nonnegative h hL).1],
@@ -343,7 +336,7 @@ theorem Lift.toActionUnit (hq : O.Lift ϱ γ q) (β : (ZMod (p ^ (j + 1)))ˣ) {L
   have hLiftValueMemClosure := hg ▸ (IsEventuallyShearMatched.congr h hG (hq.lift_eventually_shear_matched h hG g 0) (by
     rw [signed_basis_first_single, signed_basis_first_single, hg, identity_basis_image, fa, partitionFiltration_eq_of_mutual_factor (fun _ _ e ↦ congrArg (β.1 * ·) e)
       fun _ _ e ↦ (Units.mul_right_inj β).1 e] : _ = assembledFiltration W evenIndexEmbedding 1 (Finsupp.single 0 ϱ))).stepBoxUnion_mem_sublattice
-  obtain ⟨σ, rfl⟩ := IsLocallyUniform.conj (standard_even_eval_uniform (j := j) 0) hL
+  obtain ⟨σ, rfl⟩ := IsLocallyUniform.conj (standard_even_eval_uniform 0) hL
   rw [← hq.is_equivariant_replication_family.eqv σ _ (standard_even_eval_uniform 0), show (fun ω ↦ β.1 * renameDigits σ (evalEvenResidueVector (residueBasisVector 0 : PrimePowerCoordinateModule p j)) ω) = renameDigits σ
       (evalEvenResidueVector a) by
     aesop, ← hq.is_equivariant_replication_family.eqv σ _ (eval_even_vector_uniform_of_reduction_ne ha), O.embedding_inj_on_matched_closure h hG hLiftValueMemClosure (hq.stepBoxUnion_mem_sublattice h hG) (by
@@ -374,8 +367,7 @@ theorem Lift.box (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') : O.L
   have hN : ∀ L, IsLocallyUniform L → IsNonpositiveOnFixedPoints (q L ⊞₂ q' L) := fun L hL ↦
     nonnegative_of_equiv_successor_model hL h (hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile) (hq.segment_relation_box_indep_factor h hG hq' hL)
   obtain ⟨-, e2⟩ := O.two_basis_shift_pairing_formula h hG (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq.filtrationEntropyProfile first_residue_basis_ne_zero) (O.weighted_line_orthogonal_to_lifted_basis h hG 1 hq'.filtrationEntropyProfile first_residue_basis_ne_zero) ϱ 0 shiftLevelAlt 0
-  simp [smul_box_smul_same] at e2
-  simp [identity_basis_image] at e2
+  simp [smul_box_smul_same, identity_basis_image] at e2
   refine ⟨hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile, ⟨hq.is_equivariant_replication_family.eqv.box hq'.is_equivariant_replication_family.eqv, hN⟩, fun E E' hE ↦ ?_, fun L hL ↦ ?_,
     ?_, fun L hL ↦ hq.segment_relation_box_indep_factor h hG hq' hL⟩
   · have hS : IsLocallyUniform (commonRefinement (fun ω ↦ E ω + E' ω) E') := hE.joint_uniform_add_fiberwise id
@@ -387,9 +379,9 @@ theorem Lift.box (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') : O.L
   · obtain ⟨_, hB⟩ := hL.exists_block_of_uniform
     have k := truncation_complement_properties (D := D) hL hB
     have u := (pairing_le_of_ray_equiv k.1 (k.2.2.2.1 _ (successor_digit_weight_admissible (hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile)))
-      (k.2.2.2.1 _ (successor_digit_weight_admissible (ϱ := 1) (IsDigitWeight.const 0)))
+      (k.2.2.2.1 _ (successor_digit_weight_admissible (IsDigitWeight.const 0)))
       (hq.segment_relation_box_indep_factor h hG hq' hL) (hG.prepend_and_up_equiv_weighted h hL).2).1.trans_eq
-      (successor_digit_pairing (γ' := 0) h (hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile) (IsDigitWeight.const 0) hL)
+      (successor_digit_pairing h (hq.filtrationEntropyProfile.add hq'.filtrationEntropyProfile) (IsDigitWeight.const 0) hL)
     have lo := pairing_sum_le_pairing_box (G.up (j + 1) L) (q L) (q' L)
     rw [cone_pairing_comm (G.up _ L) (q L), cone_pairing_comm (G.up _ L) (q' L), cone_pairing_comm (G.up _ L), hq.pairing_up_eq_scaled_base_mass L hL,
       hq'.pairing_up_eq_scaled_base_mass L hL] at lo

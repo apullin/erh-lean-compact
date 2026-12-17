@@ -110,14 +110,14 @@ theorem projective_degree_eq_slope_sum (h : IsFullSlopeWitness L G η) (hz : Are
   simp_rw [k, ProjectivePlaneEnergy.sum_const_prime_field_projective_line, h.dg]
   ring
 end IsFullSlopeWitness
-open Finset in
+open Finset OnePoint in
 /-- A flat configuration admits a full self witness whose scaling by p minus one recovers the projective convolution. -/
 theorem exists_full_self_witness (hL : L.IsSharpStar) :
     ∃ w : FrobeniusFamilyFiltration p M, IsFullSlopeWitness L L w ∧ ((p : ℝ≥0) - 1) • w = projectiveConvolution L := by
   have H : IsEqualNormOppositeFamily (univ.map (primePointEmbedding p)) (indexedStep L)
-      (radialNorm (L.projectivePointFiltration OnePoint.infty)) :=
+      (radialNorm (L.projectivePointFiltration infty)) :=
     ⟨by simpa [indexedStep, invFun_prime_field_point_apply] using fun _ _ ↦ L.projective_point_filtrations_opposite,
-     by simpa [indexedStep, invFun_prime_field_point_apply] using fun s ↦ L.norm_midpoint_eq_of_points s OnePoint.infty⟩
+     by simpa [indexedStep, invFun_prime_field_point_apply] using fun s ↦ L.norm_midpoint_eq_of_points s infty⟩
   have hp := (Fact.out : p.Prime).two_le
   obtain ⟨w, hw⟩ := H.exists_extremizer_of_support_bound (p := p)
     (by rw [map_univ_prime_field_points]; omega) (by
@@ -359,7 +359,7 @@ theorem has_pairing_domination_of_scale_bounds (hR : R.IsSharpStar) (hP : P.IsSh
   rw [← digit_realization_smul_smul θ, ← digit_realization_smul_smul θ, mixed_line_pairing_smul_inputs, e, mixed_line_pairing_swap (θ • P),
     mixed_line_pairing_eq_sub_of_le hle (compatible_smul_left hPG θ) hReferenceComparison, configuration_pairing_smul_left,
     digit_realization_smul_smul θ, mixed_line_pairing_smul_same hReferenceComparison] at hT
-  have hScaleLeComparison : (θ : ℝ) ≤ σ := q1
+  have hScaleLeComparison := q1
   have h2 : (2 : ℝ) ≤ σ + p * θ := by simpa
   have hmul := mul_le_mul_of_nonneg_left ha θ.2
   push_cast at hT hmul
@@ -657,13 +657,14 @@ theorem profile_image_le_of_pointwise_le {γ γ' : BoundedMeasurableProfile} (h 
     Le (B.filtrationEntropyProfile γ) (B.filtrationEntropyProfile γ') :=
   ⟨B.filtrationEntropyProfile (γ'.subNonnegativeProfile γ), B.is_profile_sum_of_eq_add_on fun μ hμ ↦ (add_tsub_cancel_of_le (h μ hμ)).symm⟩
 def realizeFiltration (γ γ' : BoundedMeasurableProfile (p := p)) (i : ℕ) : M.F := (B.filtrationEntropyProfile γ).f i ⊞₂ (B.filtrationEntropyProfile γ').h i
+open DigitRealizationLemmas in
 theorem mixed_profile_coords_are_opposite (γ γ' i) : ValuedFiltration.IsOppositeFiltration (B.realizeFiltration γ γ' i) (B.realizeFiltration γ' γ i) := by
   have c := B.compat_of_isDominated γ γ'
-  have o := (DigitRealizationLemmas.is_opposite_basis_filtrations (B.filtrationEntropyProfile γ') i).symm
+  have o := (is_opposite_basis_filtrations (B.filtrationEntropyProfile γ') i).symm
   rw [realizeFiltration, realizeFiltration, cone_box_comm ((B.filtrationEntropyProfile γ').f i)]
-  exact (box_opposite_pairs_in_common_flat o (DigitRealizationLemmas.is_opposite_basis_filtrations _ i)
-    (o.is_split_along_iff_flat_locus.1 (DigitRealizationLemmas.basis_vector_mem_other_parallel_set c i i).symm)
-    (o.is_split_along_iff_flat_locus.1 (DigitRealizationLemmas.basis_dual_mem_other_parallel_set c i i).symm)).1
+  exact (box_opposite_pairs_in_common_flat o (is_opposite_basis_filtrations _ i)
+    (o.is_split_along_iff_flat_locus.1 (basis_vector_mem_other_parallel_set c i i).symm)
+    (o.is_split_along_iff_flat_locus.1 (basis_dual_mem_other_parallel_set c i i).symm)).1
 theorem norm_sq_mixed_coords_eq_integral (γ γ' i) : radialNorm (B.realizeFiltration γ γ' i) ^ 2 = ∫ μ, (γ.1 μ - γ'.1 μ : ℝ) ^ 2 ∂B.m := by
   rw [realizeFiltration, radial_norm_sq_box, (B.filtrationEntropyProfile γ).vector_realization_norm_eq (digit_basis_vector_ne_zero i), (B.filtrationEntropyProfile γ').covector_realization_norm_eq (coordinate_covector_is_finite i), (B.compat_of_isDominated γ γ').vector_dual_pairing_eq_if (coordinate_covector_is_finite i) (digit_basis_vector_ne_zero i), ← configuration_pairing_self, ← configuration_pairing_self, B.quantile_linear_comb_normSq]
   simp
@@ -740,7 +741,7 @@ theorem filtration_ultralimit_const (B : ProjectiveDigitRealization a) : Configu
 theorem ConfigurationConvergence.basisVectorPairing {C : ℕ → ProjectiveDigitRealization a} {D}
     (h : ConfigurationConvergence A B) (g : ConfigurationConvergence C D) :
     Tendsto (fun n ↦ basisVectorPairing (A n) (C n)) atTop (𝓝 (basisVectorPairing B D)) := by
-  simpa only [Function.comp_def, ProjectiveDigitRealization.basisVectorPairing] using (continuous_cone_pairing.tendsto _).comp (h.1.prodMk_nhds g.1)
+  simpa only [Function.comp_def, basisVectorPairing] using (continuous_cone_pairing.tendsto _).comp (h.1.prodMk_nhds g.1)
 theorem filtration_ultralimit_smul {c : ℕ → ℝ≥0} {c' : ℝ≥0} (hc : Tendsto c atTop (𝓝 c'))
     (h : ConfigurationConvergence A B) : ConfigurationConvergence (fun n ↦ c n • A n) (c' • B) :=
   ⟨(continuous_cone_smul.tendsto _).comp (hc.prodMk_nhds h.1), (continuous_cone_smul.tendsto _).comp (hc.prodMk_nhds h.2)⟩
@@ -881,13 +882,13 @@ theorem exists_interval_subspace_order_map {X P₀ : ProjectiveDigitRealization 
     have e := configuration_pairing_smul_left ↑p P₀ V
     have r : P₀.S ^ 2 ≤ scaledMidpointDistance P₀ R ^ 2 :=
       pow_le_pow_left₀ (radial_norm_nonneg _) (star_norm_le_scaled_midpoint_dist hM P₀ hR) 2
-    rw [show P₀.S = _ from hP, mul_pow, ProjectiveDigitRealization.midpoint_norm_sq,
+    rw [show P₀.S = _ from hP, mul_pow, midpoint_norm_sq,
       scaled_midpoint_dist_sq_eq hAnchorSumCompatible, ← configuration_pairing_self, ← configuration_pairing_self] at r
     rw [configuration_pairing_comm P₀ R, hV.basisVectorPairing (realizations_compatible_self P₀) hV.1.symm, configuration_pairing_comm V P₀] at r
     push_cast at e
     linarith [hW.basisVectorPairing v.symm hDifferenceTermsCompatible, hU.basisVectorPairing hDifferenceSumCompatible hRemainderTestCompatible, hV.basisVectorPairing hAnchorSumCompatible v, hV.basisVectorPairing (realizations_compatible_self P₀) hV.1.symm, hVW.basisVectorPairing (realizations_compatible_self V) hDifferenceTermsCompatible, hDifferenceTermsCompatible.configuration_pairing_nonneg, hRemainderTestCompatible.configuration_pairing_nonneg, configuration_pairing_comm P₀ R, configuration_pairing_comm V P₀, configuration_pairing_comm V R, configuration_pairing_comm V V']
   · have e := configuration_sum_right_unique (bot t ht hlt ▸ hY t ht) (configuration_sum_zero_smul_right (realizations_compatible_self P₀))
-    simp [configuration_pairing_smul_left, configuration_pairing_smul_right, show basisVectorPairing (Y t) (Y t) = _ from congrArg₂ conePairing e.1 e.1]
+    simp [configuration_pairing_smul_left, configuration_pairing_smul_right, congrArg₂ conePairing e.1 e.1]
   · have e := configuration_eqv_smul (configuration_sum_right_unique (top t ht hle ▸ hY t ht) (by
       simpa only [digit_realization_one_smul, hc, add_tsub_cancel_of_le hp.le] using is_box_of_scaled_copies P₀ 1 c)) c⁻¹
     simp_all [Eqv]
@@ -1029,7 +1030,7 @@ theorem SpectralResolution.nonempty_spec_of_dense_resolution [IsAlgClosed K] (hM
         convert IsDegreeRealization.diff hY (.gen s) (.gen t) using 1
         simp [e, unitStep, indicatorConstLp]
         rw [← MemLp.toLp_sub]
-        exact MemLp.toLp_congr _ _ (.of_forall fun x => by
+        exact MemLp.toLp_congr _ _ (.of_forall fun x ↦ by
           rw [← Iic_sdiff_Iic, indicator_sdiff (Iic_subset_Iic.2 h)]))
       (by filter_upwards [hf.1.coeFn_toLp, hf.2] with x hz1 hz2
           simp_all)

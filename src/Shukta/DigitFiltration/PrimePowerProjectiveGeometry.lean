@@ -1310,15 +1310,14 @@ theorem eventProb_eq_uniform_slice_average [Fintype Γ] {E : DigitSampleSpace �
 open Classical in
 theorem eventProb_uniform_eq_indicator_average [Fintype Γ] {E : DigitSampleSpace → Γ} (hE : IsLocallyUniform E) (P : Γ → Prop) :
     uniformEventProb (fun ω => P (E ω)) = 𝔼 c, if P c then (1 : ℝ) else 0 := by
-  rw [event_prob_of_locally_uniform hE]
-  simp [SharedLabelAssignment.uniformEventProb, expect_eq_sum_div_card, sum_boole]
+  simp [event_prob_of_locally_uniform hE, SharedLabelAssignment.uniformEventProb, expect_eq_sum_div_card, sum_boole]
 open Classical in
 /-- For a uniform variable independent of the context, event probability is bounded by the maximum permitted fiber cardinality divided by the target cardinality. -/
 theorem eventProb_le_uniform_fiber_card [Fintype Γ] {E : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hE : IsLocallyUniform E) (h : Indep E Z)
     (P : Δ → Γ → Prop) {m : ℝ} (hm : ∀ ω, ((Finset.univ.filter (P (Z ω))).card : ℝ) ≤ m) :
     uniformEventProb (fun ω => P (Z ω) (E ω)) ≤ m / Fintype.card Γ := by
   obtain ⟨s, hs⟩ := exists_finset_cover_of_local h.2.1
-  have ht : ∀ ω, Z ω ∈ s.filter fun z ↦ ∃ ω, Z ω = z := by aesop
+  have ht ω : Z ω ∈ s.filter fun z ↦ ∃ ω, Z ω = z := by aesop
   rw [eventProb_eq_uniform_slice_average hE h, expect_eq_sum_div_card, card_univ]
   gcongr
   rw [sum_congr rfl fun c _ ↦ (uniform_event_prob_comp_equiv h.2.1 (P · c) ht).trans
@@ -1336,13 +1335,12 @@ private theorem exists_fiber_perm_disagreement_eq {X : Type} [Fintype X] (k : X 
       SharedLabelAssignment.uniformEventProb (fun x ↦ f x ≠ f' (e x)) =
         SharedLabelAssignment.uniformEventProb (fun x ↦ (k x, f' x) ∈ A) - SharedLabelAssignment.uniformEventProb fun x ↦ (k x, f x) ∈ A := by
   let D (e : Equiv.Perm X) := univ.filter fun x ↦ f x ≠ f' (e x)
-  have mem : ∀ e x, x ∈ D e ↔ f x ≠ f' (e x) := by aesop
+  have mem e x : x ∈ D e ↔ f x ≠ f' (e x) := by aesop
   obtain ⟨⟨e, ke⟩, he⟩ := @Finite.exists_min _ _ _ ⟨⟨1, fun _ ↦ rfl⟩⟩ _ fun e : {e : Equiv.Perm X // ∀ x, k (e x) = k x} ↦
     (D e.1).card
   have key : ∀ x ∈ D e, ∀ y ∈ D e, k x = k y → f' (e x) ≠ f y := fun x hx y hy hk eq ↦ by
-    refine (he ⟨e * Equiv.swap x y, fun z ↦ ?_⟩).not_gt
+    refine (he ⟨e * Equiv.swap x y, fun z ↦ by aesop⟩).not_gt
       (card_lt_card ⟨fun z hz ↦ ?_, fun sub ↦ (mem _ y).1 (sub hy) ?_⟩)
-    · aesop
     · by_cases z = x <;> by_cases z = y <;> simp_all [Equiv.swap_apply_of_ne_of_ne]
     simp_all
   let A := (fun x ↦ (k x, f' (e x))) '' ↑(D e)
@@ -1368,15 +1366,13 @@ theorem exists_fresh_conditional_sampler [Fintype Γ] [Nonempty Γ] {Z : DigitSa
     fun x ↦ V (extendFromDenseImage I x)
   obtain ⟨g, hg, act⟩ := exists_renaming_extending_local I e
   let k : DigitRenamingGroup := ⟨g, I, hg⟩
-  have tg : ∀ ω, restrictDigitCoordinates I (g ω) = e (restrictDigitCoordinates I ω) := fun ω ↦ funext (act ω)
+  have tg ω : restrictDigitCoordinates I (g ω) = e (restrictDigitCoordinates I ω) := funext (act ω)
   have dep : DependsOn (fun ω ↦ E₀ ω ≠ V (g ω)) I := fun ω ω' eq ↦ by
-    dsimp only
-    rw [hD eq, ← apply_fill_restrict_of_depends_on hT (g ω), ← apply_fill_restrict_of_depends_on hT (g ω'), tg, tg, depends_on_restrict_digit_coordinates I eq]
-  have := h A
-  rw [← eventProb_eq_uniform_slice_average u₀ i₀ fun z c ↦ (z, c) ∈ A] at this
+    simp only [hD eq, ← apply_fill_restrict_of_depends_on hT (g ω), ← apply_fill_restrict_of_depends_on hT (g ω'), tg, depends_on_restrict_digit_coordinates I eq]
+  have := eventProb_eq_uniform_slice_average u₀ i₀ (fun z c ↦ (z, c) ∈ A) ▸ h A
   refine ⟨renameDigits k E₀, u₀.renameDigits k, (funext fun ω ↦ by simpa [k] using (by rw [← apply_fill_restrict_of_depends_on hC (g _), tg, ke, apply_fill_restrict_of_depends_on hC] : Z (g (g.symm ω)) = Z (g.symm ω))) ▸ i₀.renameDigits k,
     (sub_le_iff_le_add'.2 this).trans_eq' ?_⟩
-  rw [show (fun ω ↦ renameDigits k E₀ ω ≠ V ω) = renameDigits k fun ω ↦ E₀ ω ≠ V (g ω) from funext fun ω ↦ by aesop, digit_event_prob_rename k ⟨I, dep⟩, event_prob_eq_finite_coordinate_prob dep, event_prob_eq_finite_coordinate_prob (fun _ _ e ↦ congrArg (· ∈ A) (Prod.ext (hC e) (hT e))), event_prob_eq_finite_coordinate_prob (fun _ _ e ↦ congrArg (· ∈ A) (Prod.ext (hC e) (hD e))), cylProb,
+  rw [show (fun ω ↦ renameDigits k E₀ ω ≠ V ω) = renameDigits k fun ω ↦ E₀ ω ≠ V (g ω) by ext; aesop, digit_event_prob_rename k ⟨I, dep⟩, event_prob_eq_finite_coordinate_prob dep, event_prob_eq_finite_coordinate_prob (fun _ _ e ↦ congrArg (· ∈ A) (Prod.ext (hC e) (hT e))), event_prob_eq_finite_coordinate_prob (fun _ _ e ↦ congrArg (· ∈ A) (Prod.ext (hC e) (hD e))), cylProb,
     cylProb, cylProb, ← he]
   congr 1
   funext x
@@ -1396,7 +1392,7 @@ theorem exists_indep_approx_with_fresh_support [Fintype Γ] {Z : DigitSampleSpac
     ∃ (E : DigitSampleSpace → Γ) (U : Finset RichIndex), Disjoint I U ∧ IsLocallyUniform E ∧ Indep E Z ∧
       uniformEventProb (fun ω => E ω ≠ V ω) ≤ uniformEventProb (fun ω => E₀ ω ≠ V ω) ∧ IsDeterminedBy E (commonRefinement (commonRefinement Z V) (restrictDigitCoordinates U)) := by
   have hP := hi.2.1.commonRefinement hV
-  obtain ⟨K, hK⟩ := id hP
+  have ⟨K, hK⟩ := hP
   obtain ⟨g, U, hd, hg, hf⟩ := IsConditionallyIndependent.exists_renaming_of_fiber_card_eq ⟨hP, h₀.1, hP, fun c z e ↦ by
     by_cases hce : c = e
     · grind
@@ -1446,14 +1442,13 @@ theorem eventProb_modular_wrap_le {X : DigitSampleSpace → ZMod q} {V : DigitSa
   generalize V ω = v
   exact_mod_cast (by
     refine (Nat.cast_le.2 (card_le_card_of_injOn (fun x : ZMod q ↦ (x.val : ℤ))
-      (t := Ico 0 (-v) ∪ Ico (q - v) q) (fun x hx ↦ ?_) fun x _ y _ h ↦ ?_)).trans ?_
+      (t := Ico 0 (-v) ∪ Ico (q - v) q) (fun x hx ↦ ?_) (Nat.cast_injective.comp (ZMod.val_injective q)).injOn)).trans ?_
     · have hx' := (mem_filter.1 hx).2
       rw [show x + (v : ZMod q) = ((x.val + v : ℤ) : ZMod q) by simp, ZMod.val_intCast] at hx'
       have := ZMod.val_lt x
       simp only [mem_coe, mem_union, mem_Ico]
-      by_contra hn
-      exact hx' (Int.emod_eq_of_lt (by omega) (by omega))
-    · exact ZMod.val_injective q (Nat.cast_injective (R := ℤ) h)
+      contrapose! hx'
+      exact Int.emod_eq_of_lt (by omega) (by omega)
     · refine (Nat.cast_le.2 (card_union_le _ _)).trans ?_
       simp 
       grind)
@@ -1544,8 +1539,7 @@ namespace Shukta.DigitFiltrations.DigitReplication
 
 variable {p : ℕ} [Fact p.Prime] {L : Type} {ι ι' : ℕ ↪ ℕ}
 
-theorem embedded_dual_zero_outside_range (φ : DigitCovector p) {n : ℕ} (h : n ∉ Set.range ι) : embedDigitCovector ι φ (e p n) = 0 := by
-  simp [embedDigitCovector, e, h]
+
 
 theorem embedded_dual_apply_disjoint_block (h : Disjoint (Set.range ι) (Set.range ι')) (φ : DigitCovector p) (v : DigitVector p) :
     embedDigitCovector ι φ (embedDigitVector ι' v) = 0 := by
@@ -1578,11 +1572,11 @@ theorem real_ultralimit_compatible_bound {t : L → ℕ ↪ ℕ} (ht : HasLeaveO
   | insert a s ha ih =>
     obtain ⟨δ, hδ⟩ := ih
     obtain ⟨ρ, hρ⟩ := exists_finitary_reindex_hom (p := p) (t a)
-    have hD := fun g ↦ action_fixes_embedded_of_basis_fixed fun k ↦ (hδ g).2 _ fun l hl ↦
+    have hD g := action_fixes_embedded_of_basis_fixed fun k ↦ (hδ g).2 _ fun l hl ↦
       Set.disjoint_right.1 (ht (ne_of_mem_of_not_mem hl ha)) ⟨k, rfl⟩
-    have hR := fun g l (hl : l ∈ s) ↦ action_fixes_embedded_of_basis_fixed fun k ↦
+    have hR g l (hl : l ∈ s) := action_fixes_embedded_of_basis_fixed fun k ↦
       (hρ g).2 _ (Set.disjoint_left.1 (ht (ne_of_mem_of_not_mem hl ha)) ⟨k, rfl⟩)
-    have hcomm : ∀ h g, Commute (ρ h) (δ g) := fun h g ↦
+    have hcomm h g : Commute (ρ h) (δ g) :=
       Subtype.ext (LinearEquiv.toLinearMap_injective (Finsupp.basisSingleOne.ext fun n ↦ by
         change (ρ h).1 ((δ g).1 (e p n)) = (δ g).1 ((ρ h).1 (e p n))
         obtain ⟨m, rfl⟩ | hna := em (n ∈ Set.range (t a))
@@ -1609,12 +1603,12 @@ theorem IsBlockDiagonalAction.contragredientAction [Fintype L] {t : L → ℕ �
   · rw [← embed_digit_vector_basis, (h g⁻¹).1 l' (by simp)]
     by_cases hl : l = l'
     · subst hl
-      rw [embed_covector_apply_embed_vector, embed_covector_apply_embed_vector]
+      simp only [embed_covector_apply_embed_vector]
       rfl
     · simp only [embedded_dual_apply_disjoint_block (ht hl)]
   push Not at hb
   rw [(h g⁻¹).2 n fun l' _ ↦ hb l']
-  simp [embedded_dual_zero_outside_range _ (hb l)]
+  simp [embedDigitCovector, e, hb]
 
 end Shukta.DigitFiltrations.DigitReplication
 namespace Shukta.DigitFiltrations
@@ -1649,11 +1643,7 @@ theorem slope_difference_mem_lp_two (x y : M.F) : MemLp (fun t : ℝ => t) 2 (sl
 
 theorem integrable_gaussian_tail_shifted {μ : Measure ℝ} [IsFiniteMeasure μ] (h : MemLp (fun t : ℝ => t) 2 μ)
     (A : ℝ) : Integrable (fun t : ℝ => (max (|t| - A) 0) ^ 2) μ :=
-  ((((memLp_two_iff_integrable_sq (by fun_prop)).1 h).const_mul 2).add
-    (integrable_const (2 * A ^ 2))).mono' (by fun_prop) (.of_forall fun t ↦ by
-      rw [Real.norm_eq_abs, abs_sq]
-      rcases le_total (|t| - A) 0 with h | h <;> simp only [max_eq_right, max_eq_left, h, Pi.add_apply] <;>
-        nlinarith [sq_nonneg t, sq_nonneg A, sq_abs t, sq_nonneg (|t| + A)])
+  (h.abs.sub (memLp_const A)).pos_part.integrable_sq
 
 theorem tendsto_dist_truncate_ultralimit {μ : Measure ℝ} [IsFiniteMeasure μ] (h : MemLp (fun t : ℝ => t) 2 μ) :
     Tendsto (fun A : ℝ => ∫ t, (max (|t| - A) 0) ^ 2 ∂μ) atTop (𝓝 0) := by
@@ -1663,7 +1653,7 @@ theorem tendsto_dist_truncate_ultralimit {μ : Measure ℝ} [IsFiniteMeasure μ]
     ((eventually_ge_atTop 0).mono fun A hA ↦ .of_forall fun t ↦ by
       rw [Real.norm_eq_abs, abs_sq, ← sq_abs t]
       bound)
-    ((memLp_two_iff_integrable_sq (by fun_prop)).1 h)
+    h.integrable_sq
     (.of_forall fun t ↦ tendsto_const_nhds.congr' ((eventually_ge_atTop |t|).mono fun A hA ↦ by
       simp_all))
 
@@ -1671,7 +1661,7 @@ theorem tendsto_dist_truncate_ultralimit {μ : Measure ℝ} [IsFiniteMeasure μ]
 theorem dist_sq_le_clipped_integral_add_mass (x y : M.F) (A : ℝ) :
     dist x y ^ 2 ≤ 2 * (∫ t, (max (|t| - A) 0) ^ 2 ∂slopeGapLaw x y) + 2 * A ^ 2 * M.totalValuation := by
   have hint := integrable_gaussian_tail_shifted (slope_difference_mem_lp_two x y) A
-  have := integral_mono ((memLp_two_iff_integrable_sq (by fun_prop)).1 (slope_difference_mem_lp_two x y))
+  have := integral_mono (slope_difference_mem_lp_two x y).integrable_sq
     ((hint.const_mul 2).add (integrable_const (2 * A ^ 2))) fun t ↦ by
       have h1 : |t| ≤ max (|t| - A) 0 + |A| := by grind
       simp only [Pi.add_apply]
@@ -1687,40 +1677,24 @@ theorem dist_sq_le_clipped_integral_add_mass (x y : M.F) (A : ℝ) :
 
 theorem pairing_left_box {X : Type*} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] (V x : X) :
     conePairing V (x ⊞₂ V) = conePairing V x + conePairing V V := by
-  rw [cone_box_comm x V]
-  unfold conePairing
-  rw [dist_left_box_eq_radial_norm, radial_norm_sq_box, dist_self]
-  unfold conePairing
-  ring
+  simpa [cone_pairing_self] using ConeCalculus.pairing_box_smul_self_rD V x 1
 
 theorem relative_dist_eq_of_pairing_add {V u u' : M.F} (h : conePairing V (u ⊞₂ u') = conePairing V u + conePairing V u') :
     commonRayDistance V u u' = dist u u' := by
-  unfold commonRayDistance
-  simp_rw [RankedSubspaceSystem.dist_scaled_convolution_of_pairing_add h]
-  simp
+  simp [commonRayDistance, RankedSubspaceSystem.dist_scaled_convolution_of_pairing_add h]
 
 theorem relative_dist_shift_eq_of_pairing_add {V u u' : M.F} (h : conePairing V (u ⊞₂ u') = conePairing V u + conePairing V u') :
     commonRayDistance V (u ⊞₂ V) (u' ⊞₂ V) = dist u u' := by
-  unfold commonRayDistance
-  simp_rw [show ∀ (t : ℝ≥0) w, (w ⊞₂ V) ⊞₂ t • V = w ⊞₂ (1 + t) • V from fun t w ↦ by
+  simp [commonRayDistance, show ∀ (t : ℝ≥0) w, (w ⊞₂ V) ⊞₂ t • V = w ⊞₂ (1 + t) • V from fun t w ↦ by
     simpa using box_ray_shift_add w V 1 t, RankedSubspaceSystem.dist_scaled_convolution_of_pairing_add h]
-  simp
 
 theorem slope_difference_box_right_eq_zero (V u : M.F) : slopeGapLaw (u ⊞₂ V) V = slopeGapLaw u 0 := by
-  have h0 : ValuedFiltration.jointSlopeMeasure u (0 : M.F) = u.slopeMeasure.map (fun a ↦ (a, (0 : ℝ))) :=
-    FiltrationMeasureTheory.joint_slope_eq_graph_map_of_steps measurable_const fun b ↦ by
-      by_cases hb : b ≤ 0 <;> simp_all [ValuedFiltration.zero_filtration_step]
-  unfold slopeGapLaw
-  rw [cone_box_comm u V, V.joint_slope_measure_swap (V ⊞₂ u), ValuedFiltration.joint_measure_convolution_compat, h0, ← V.joint_slope_snd_map_eq_slope_measure u]
-  repeat rw [Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  aesop
+  simpa using slope_gap_law_box_of_pairing_additive V u 0 (by simp)
 
 /-- The difference of pairings with a fixed filtration is bounded by the polarization expression using the relative distance. -/
 theorem pairing_sub_le_relative_dist_bound (V x u : M.F) :
     conePairing x u - conePairing V u ≤ (dist x V ^ 2 + radialNorm u ^ 2 - commonRayDistance V x (u ⊞₂ V) ^ 2) / 2 := by
-  have := pow_le_pow_left₀ (ray_dist_nonneg V x (u ⊞₂ V)) (ray_dist_le_dist V x (u ⊞₂ V)) 2
-  linarith [dist_sq_eq_norm_sq_sub_pairing x (u ⊞₂ V), dist_sq_eq_norm_sq_sub_pairing x V, radial_norm_sq_box u V, MetricCone.pairing_sum_le_pairing_box x u V, cone_pairing_comm V u]
+  linarith [pow_le_pow_left₀ (ray_dist_nonneg V x (u ⊞₂ V)) (ray_dist_le_dist V x (u ⊞₂ V)) 2,dist_sq_eq_norm_sq_sub_pairing x (u ⊞₂ V), dist_sq_eq_norm_sq_sub_pairing x V, radial_norm_sq_box u V, MetricCone.pairing_sum_le_pairing_box x u V, cone_pairing_comm V u]
 
 /-- An additive pairing and a convolution identity express the squared distance to the reference filtration by a parallelogram formula. -/
 theorem dist_sq_of_box_eq_relative_shift {V x y z : M.F} (h : conePairing V (x ⊞₂ y) = conePairing V x + conePairing V y)
@@ -1728,17 +1702,13 @@ theorem dist_sq_of_box_eq_relative_shift {V x y z : M.F} (h : conePairing V (x �
   have h1 := RankedSubspaceSystem.dist_scaled_convolution_of_pairing_add (pairing_left_box V z) 1
   rw [one_smul, ← e, show V ⊞₂ V = (2 : ℝ≥0) • V by
     simpa [one_add_one_eq_two] using smul_box_smul_same (1 : ℝ≥0) 1 V] at h1
-  rw [← h1]
-  simp only [dist_sq_eq_norm_sq_sub_pairing, radial_norm_sq_box]
-  rw [← cone_pairing_self ((2 : ℝ≥0) • V), cone_pairing_smul_smul,
-    cone_pairing_smul_right, cone_pairing_self, cone_pairing_comm (x ⊞₂ y) V, h, cone_pairing_comm x V, cone_pairing_comm y V]
+  simp only [← h1, dist_sq_eq_norm_sq_sub_pairing, radial_norm_sq_box, radial_norm_smul, cone_pairing_smul_right]
+  rw [cone_pairing_comm (x ⊞₂ y) V, h, cone_pairing_comm x V, cone_pairing_comm y V]
   push_cast
   ring
 
 theorem relative_dist_le_of_box_eq {V x y z : M.F} (e : x ⊞₂ y = z ⊞₂ V) : commonRayDistance V z x ≤ dist y V :=
-  le_trans (ciInf_le ⟨0, by rintro _ ⟨s, rfl⟩
-                            simp⟩ 1) (by rw [one_smul, ← e]
-                                         simpa using dist_box_le_sum_dist x y x V)
+  (ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ dist_nonneg⟩ 1).trans (by simpa [← e] using dist_box_le_sum_dist x y x V)
 
 theorem exists_action_of_eventual_subgroups {I : Type} {𝒰 : Ultrafilter I} {P : I → RankedSubspaceSystem.{0} K}
     (U : RankedSubspaceSystem.LatticeUltralimit 𝒰 P N) {Γ : Type} [Group Γ] (H : I → Subgroup Γ)
@@ -1749,11 +1719,11 @@ theorem exists_action_of_eventual_subgroups {I : Type} {𝒰 : Ultrafilter I} {P
   classical
   obtain ⟨c, hc⟩ := U.exists_equivariant_group_action b
   let π : Γ → ∀ i, H i := fun g i ↦ if h : g ∈ H i then ⟨g, h⟩ else 1
-  have hπ : ∀ g, ∀ᶠ i in 𝒰, π g i = g := fun g ↦
+  have hπ g : ∀ᶠ i in 𝒰, π g i = g :=
     (hH g).mono fun i h ↦ by aesop
   refine ⟨⟨⟨fun g ↦ c.hom (π g), fun ι _ A ↦ ?_, fun g h ι _ A ↦ ?_⟩, fun g ↦ c.subspaceRank (π g)⟩, π, hπ,
     fun g ↦ hc (π g)⟩
-  · rw [show π 1 = 1 from funext fun i ↦ Subtype.ext (by aesop)]
+  · rw [show π 1 = 1 by ext; aesop]
     exact c.one ι A
   obtain ⟨S, rfl⟩ := U.surjective_quotient_projection A
   rw [← c.mul, hc, hc]
@@ -1764,7 +1734,7 @@ variable {d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N} {V : M.F}
 include h
 
 theorem embedded_shift_slope_measure (x : M.F) : (d.actOnFiltration2 x ⊞₂ V').slopeMeasure = slopeGapLaw x V := by
-  have hz : ∀ z : N.F, z.slopeMeasure = slopeGapLaw z 0 := fun z ↦ by
+  have hz (z : N.F) : z.slopeMeasure = slopeGapLaw z 0 := by
     have e := congrArg (Measure.map fun q ↦ 2 * q.1 - q.2) (z.joint_measure_convolution_compat 0)
     rw [box_zero_right, ValuedFiltration.joint_slope_measure_self_eq_diagonal, Measure.map_map, Measure.map_map] at e
     · simpa only [slopeGapLaw, Function.comp_def, two_mul, add_sub_cancel_right, add_sub_add_left_eq_sub,
@@ -1799,7 +1769,7 @@ theorem mem_coordinate_submodule_iff_support {s : Finset ℕ} {a : ℕ →₀ R}
 theorem single_mem_coordinate_submodule {s : Finset ℕ} {l : ℕ} (h : l ∈ s) : single l (1 : R) ∈ finiteCoordinateSubmodule R s :=
   single_mem_supported R 1 h
 theorem coordinate_submodule_eq_span_single (s : Finset ℕ) : finiteCoordinateSubmodule R s = span R ((fun l => single l (1 : R)) '' s) :=
-  supported_eq_span_single R (s : Set ℕ)
+  supported_eq_span_single R _
 theorem supported_aut_maps_range_into_range (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) {a : ℕ →₀ R} (ha : a ∈ finiteCoordinateSubmodule R (Finset.range d)) :
     g.1 a ∈ finiteCoordinateSubmodule R (Finset.range d) := by
   rw [coordinate_submodule_eq_span_single] at ha ⊢
@@ -1814,7 +1784,7 @@ theorem mul_aut_supported_in_range (hg : finitaryLinearAutomorphismGroup.HasFini
   ⟨fun l hl ↦ by simp [hg.1 l hl, hg'.1 l hl], fun l hl ↦ mem_coordinate_submodule_iff_support.1 (supported_aut_maps_range_into_range hg (supported_aut_maps_range_into_range hg' (single_mem_coordinate_submodule (Finset.mem_range.2 hl))))⟩
 theorem inv_aut_supported_in_range (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g⁻¹ d := by
   refine ⟨fun l hl ↦ g.val.injective ((g.val.apply_symm_apply _).trans (hg.1 l hl).symm), fun k hk l hl ↦ Finset.mem_range.2 (by_contra fun h ↦ ?_)⟩
-  have : ∀ m, g.1 (single m 1) l = single m 1 l := fun m ↦ by
+  have this m : g.1 (single m 1) l = single m 1 l := by
     by_cases hm : m < d
     · simp [show m ≠ l by omega, notMem_support_iff.1 fun h' ↦ h (by simpa using hg.2 m hm h')]
     · rw [hg.1 m (not_lt.1 hm)]
@@ -1838,9 +1808,7 @@ theorem dilatransvection_supported_in_range {ψ : Module.Dual R (ℕ →₀ R)} 
 theorem eq_sum_single_of_supported_in_range {a : ℕ →₀ R} (ha : a ∈ finiteCoordinateSubmodule R (Finset.range d)) :
     a = ∑ β : Fin d, a β • single (β : ℕ) (1 : R) := by
   rw [Fin.sum_univ_eq_sum_range (fun l ↦ a l • single l (1 : R)) d]
-  nth_rw 1 [← sum_single a]
-  rw [sum_of_support_subset a (mem_coordinate_submodule_iff_support.1 ha) single (by simp)]
-  simp
+  simpa using sum_of_support_subset a (mem_coordinate_submodule_iff_support.1 ha) single (by simp)
 theorem is_unit_supported_aut_matrix (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) (π : Equiv.Perm (Fin d)) :
     IsUnit (Matrix.of fun α β : Fin d => g.1 (single (π α) 1) β) := by
   refine .of_mul_eq_one (.of fun β γ ↦ g.1.symm (single β 1) (π γ)) ?_
@@ -1852,7 +1820,7 @@ theorem is_unit_supported_aut_matrix (hg : finitaryLinearAutomorphismGroup.HasFi
 end
 variable {F : Type} [Field F] {d : ℕ}
 theorem finrank_finite_coordinate_submodule (s : Finset ℕ) : Module.finrank F (finiteCoordinateSubmodule F s) = s.card := by
-  simp [(supportedEquivFinsupp (M := F) (R := F) (s : Set ℕ)).finrank_eq]
+  simp [(supportedEquivFinsupp (M := F) (R := F) _).finrank_eq]
 /-- Two submodules of a finite coordinate range admit a common adapted basis obtained by a supported automorphism. -/
 theorem exists_common_coordinate_basis {S S' : Submodule F (ℕ →₀ F)} (h : S ≤ finiteCoordinateSubmodule F (Finset.range d))
     (h' : S' ≤ finiteCoordinateSubmodule F (Finset.range d)) : ∃ (g : finitaryLinearAutomorphismGroup F) (s s' : Finset ℕ), finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d ∧
@@ -1863,14 +1831,14 @@ theorem exists_common_coordinate_basis {S S' : Submodule F (ℕ →₀ F)} (h : 
     exists_linearIndependent F ((S ⊓ S' : Submodule F _) : Set (ℕ →₀ F))
   rw [span_eq] at hIntersectionSpanWitness
   have hIntersectionBasisIndependent : LinearIndepOn F id t0 := hIntersectionBasisIndependent
-  have hLinearExtensionality : ∀ U, S ⊓ S' ≤ U →
-      ∃ t, t0 ⊆ t ∧ LinearIndepOn F id t ∧ span F t = U := fun U hU ↦ by
-    obtain ⟨t, htU, h0t, hUt, hli⟩ := exists_linearIndepOn_extension hIntersectionBasisIndependent
+  have hLinearExtensionality U (hU : S ⊓ S' ≤ U) :
+      ∃ t, t0 ⊆ t ∧ LinearIndepOn F id t ∧ span F t = U :=
+    let ⟨t, htU, h0t, hUt, hli⟩ := exists_linearIndepOn_id_extension hIntersectionBasisIndependent
       fun x hx ↦ hU (hPositiveOrNonneg hx)
-    exact ⟨t, h0t, hli, le_antisymm (span_le.2 htU) (by simp_all)⟩
+    ⟨t, h0t, hli, le_antisymm (span_le.2 htU) hUt⟩
   obtain ⟨t1, hWitnessSideConditions, hFirstExtensionIndependent, rfl⟩ := hLinearExtensionality S inf_le_left
   obtain ⟨t2, hSecondBasisContainsIntersection, hSecondExtensionIndependent, rfl⟩ := hLinearExtensionality S' inf_le_right
-  obtain ⟨w, hwV, huw, hTruncationCorrespondence, hExtendedBasisIndependent⟩ := exists_linearIndepOn_extension (hFirstExtensionIndependent.union (hSecondExtensionIndependent.mono Set.sdiff_subset) $
+  obtain ⟨w, hwV, huw, hTruncationCorrespondence, hExtendedBasisIndependent⟩ := exists_linearIndepOn_id_extension (hFirstExtensionIndependent.union (hSecondExtensionIndependent.mono Set.sdiff_subset) $
     disjoint_def.2 fun x hx1 hx2 ↦ by
       have := ((linearIndepOn_union_iff Set.disjoint_sdiff_right).1
         (Set.union_sdiff_cancel hSecondBasisContainsIntersection ▸ hSecondExtensionIndependent)).2.2
@@ -1878,7 +1846,7 @@ theorem exists_common_coordinate_basis {S S' : Submodule F (ℕ →₀ F)} (h : 
       exact disjoint_def.1 this x (hIntersectionSpanWitness ▸ ⟨hx1, span_mono Set.sdiff_subset hx2⟩) hx2) (Set.union_subset
     (fun x hx ↦ h (subset_span hx)) fun x hx ↦ h' (subset_span hx.1))
   have hExtendedBasisSpansRange :=
-    le_antisymm (span_le.2 hwV) (by simp_all)
+    le_antisymm (span_le.2 hwV) hTruncationCorrespondence
   obtain ⟨b, hb⟩ := (Finset.range d).finite_toSet.exists_bijOn_of_encard_eq (t := w) (by
     rw [← toENat_rank_span_set ((linearIndependent_single_one F ℕ).linearIndepOn _), ← toENat_rank_span_set hExtendedBasisIndependent, Set.image_id, hExtendedBasisSpansRange, ← supported_eq_span_single])
   let v : ℕ → ℕ →₀ F := fun l ↦ if l < d then b l else single l 1
@@ -1896,19 +1864,16 @@ theorem exists_common_coordinate_basis {S S' : Submodule F (ℕ →₀ F)} (h : 
     exact disjoint_supported_supported disjoint_compl_right
   let E := (Module.Basis.mk hli (by
     rw [top_le_iff, ← Set.image_univ, ← Set.union_compl_self (Finset.range d : Set ℕ), Set.image_union, span_union, hUniformPointwiseBound, hUpperTailCondition, ← supported_union, Set.union_compl_self, supported_univ])).repr.symm
-  have hE : ∀ l, E (single l 1) = v l := by aesop
-  have h1 : ∀ l, d ≤ l → E (single l 1) = single l 1 := by simp_all
-  have hgb : ∀ l < d, E (single l 1) = b l := fun l hl ↦ (hE l).trans (hlo l (by simp_all))
-  have key : ∀ t ⊆ b '' Finset.range d, span F t = (finiteCoordinateSubmodule F ((Finset.range d).filter (b · ∈ t))).map E.toLinearMap := fun t ht ↦ by
+  have hE l : E (single l 1) = v l := by aesop
+  have h1 l : d ≤ l → E (single l 1) = single l 1 := by simp_all
+  have key t (ht : t ⊆ b '' Finset.range d) : span F t = (finiteCoordinateSubmodule F ((Finset.range d).filter (b · ∈ t))).map E.toLinearMap := by
     rw [coordinate_submodule_eq_span_single, map_span, ← Set.image_comp]
     congr 1
     ext x
     exact ⟨fun hx ↦ by obtain ⟨l, hl, rfl⟩ := ht hx; aesop, by aesop⟩
-  refine ⟨⟨E, eventually_atTop.2 ⟨d, h1⟩⟩, _, _, ⟨h1, fun l hl ↦ ?_⟩, Finset.filter_subset _ _, Finset.filter_subset _ _,
+  exact ⟨⟨E, eventually_atTop.2 ⟨d, h1⟩⟩, _, _, ⟨h1, fun l hl ↦ hE l ▸ mem_coordinate_submodule_iff_support.1 (hUniformPointwiseBound ▸ subset_span (Set.mem_image_of_mem v (Finset.mem_range.2 hl)))⟩, Finset.filter_subset _ _, Finset.filter_subset _ _,
     key _ (hb.image_eq ▸ Set.subset_union_left.trans huw),
     key _ (hb.image_eq ▸ (by grind : t2 ⊆ t1 ∪ t2 \ t0).trans huw)⟩
-  rw [hE]
-  exact mem_coordinate_submodule_iff_support.1 (hUniformPointwiseBound ▸ subset_span (Set.mem_image_of_mem v (Finset.mem_range.2 hl)))
 end DigitFrameOperations
 open scoped NNReal
 open MetricCone
@@ -1964,8 +1929,7 @@ theorem span_preserves_cone_pairing (h : Span S x y) (h' : Span S x' y') : coneP
   le_antisymm (pairing_le_of_ray_equiv G.opposite_pairs (G.pairwise_split _ (G.matrixSupSubspace_mem_lattice h)) (G.pairwise_split _ (G.matrixSupSubspace_mem_lattice h'))
     (G.ray_equiv_of_span h) (G.ray_equiv_of_span h')).1 (G.span_pairing_right_le_left h h')
 theorem span_left_eq_of_common_right (h : Span S x y) (h' : Span S x' y) : x = x' := by
-  refine dist_eq_zero.1 (sq_eq_zero_iff.1 ?_)
-  rw [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, ← cone_pairing_self, G.span_preserves_cone_pairing h h, G.span_preserves_cone_pairing h' h', G.span_preserves_cone_pairing h h']
+  rw [← dist_eq_zero, ← sq_eq_zero_iff, dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, ← cone_pairing_self, G.span_preserves_cone_pairing h h, G.span_preserves_cone_pairing h' h', G.span_preserves_cone_pairing h h']
   ring
 /-- The set of first components in the generated relation is a flat subcone. -/
 theorem span_left_projection_flat : IsFlatSubcone {x | ∃ y, Span S x y} where
@@ -1992,8 +1956,7 @@ theorem entropyProfile_nonneg (h : HasBoundedSlopeRange x R) (hm : totalValuatio
 
 theorem bounded_slope_range_box_same_radius (hx : HasBoundedSlopeRange x R) (hy : HasBoundedSlopeRange y R) : HasBoundedSlopeRange (x ⊞₂ y) (2 * R) := by
   simp only [filtration_box_eq_join_val]
-  refine ⟨eq_top_iff.2 (le_iInf₂ fun c hc ↦ ?_), fun c hc ↦ eq_bot_iff.2 ?_⟩
-  · exact le_iSup_of_le (-R) (by simp [hx.1, hy.step_eq_top_of_le_neg_radius (a := c + R) (by grind)])
+  refine ⟨eq_top_iff.2 (le_iInf₂ fun c hc ↦ le_iSup_of_le (-R) (by simp [hx.1, hy.step_eq_top_of_le_neg_radius (a := c + R) (by grind)])), fun c hc ↦ eq_bot_iff.2 ?_⟩
   · obtain ⟨c', h1, h2⟩ := exists_between hc
     refine (iInf₂_le c' h2).trans (iSup_le fun a ↦ ?_)
     rcases le_or_gt a R with ha | ha
@@ -2109,8 +2072,7 @@ theorem rank_le_sum_evaluation_ranks {a : GradedSubspaceFamily M} {p} (hp : p �
     have hk : a (e + 1) ⊓ pullbackTensorValuation (homogeneousEvaluationMatrix p (e + 1)) ⊥ =
         (pullbackTensorValuation (linearPolynomialMulMatrix p.2 (-p.1) e) (a (e + 1))).map (linearPolynomialMulMatrix p.2 (-p.1) e) := by
       rw [pullback_bot_homogeneous_evaluation hp, inf_comm, ← subspace_inf_pullback_map, top_inf_eq]
-    have h₁ := rank_eq_matrix_image_add_kernel (homogeneousEvaluationMatrix p (e + 1)) (a (e + 1))
-    rw [hk] at h₁
+    have h₁ := hk ▸ rank_eq_matrix_image_add_kernel (homogeneousEvaluationMatrix p (e + 1)) (a (e + 1))
     rw [Finset.sum_range_succ]
     linarith [subspace_rank_matrix_map_le (linearPolynomialMulMatrix p.2 (-p.1) e) ((a (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix p.2 (-p.1) e)),
       subspace_rank_mono (h e)]
@@ -2138,14 +2100,13 @@ theorem mem_row_preimage_of_mem_steps {S : M.Sub Unit} {i e : ℕ} {x : Fin e �
   rw [DivisorFiltrationData.divisorConstrainedLevel, ← inf_univ_eq_iInf, coe_subspace_finset_inf, inf_univ_eq_iInf,
     Submodule.mem_iInf]
   intro v
-  have hle := map_binary_basis_le_of_divisibility (D.g v) (D.det v)
+  refine map_binary_basis_le_of_divisibility (D.g v) (D.det v)
     (A := fun r ↦ (D.z v).step (D.R v - (i + r : ℕ)))
     (A' := fun j : ℕ ↦ (D.z v).step (D.R v - j))
     (LinearMap.mulLeft K (rowPolynomialProduct D i)) (e := e) (e' := k * i + e) (fun r ↦ i + r)
     (fun r j hj ↦ (D.z v).anti (by gcongr))
-    fun r hr ↦ ⟨(∏ w ∈ univ.erase v, rowLinearPolynomial (D.g w) 0 ^ i) * rowLinearPolynomial (D.g v) 1 ^ (e - 1 - r),
-      degree_lt_of_natDegree_lt ?_, ?_⟩
-  · exact hle ⟨x, hx v, rfl⟩
+    (fun r hr ↦ ⟨(∏ w ∈ univ.erase v, rowLinearPolynomial (D.g w) 0 ^ i) * rowLinearPolynomial (D.g v) 1 ^ (e - 1 - r),
+      degree_lt_of_natDegree_lt ?_, ?_⟩) ⟨x, hx v, rfl⟩
   · refine (natDegree_mul_le.trans (add_le_add (nat_degree_prod_row_powers_le D _ i)
       (row_linear_polynomial_pow_degree_le (D.g v) 1 _))).trans_lt ?_
     have := Nat.le_mul_of_pos_left i v.pos
@@ -2180,7 +2141,7 @@ theorem rank_row_preimage_le_sum_steps (S : M.Sub Unit) (i : ℕ) {p} (hp : p �
       simp only [DivisorFiltrationData.windowLogLinearForm] at statusFlagWeight
       simp [rowLinearPolynomial]
       linear_combination -statusFlagWeight)⟩
-  have hstep : ∀ e, (rowPolynomialPreimage D S i (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix 1 (-s) e) ≤ rowPolynomialPreimage D S i e := fun e ↦ by
+  have hstep e : (rowPolynomialPreimage D S i (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix 1 (-s) e) ≤ rowPolynomialPreimage D S i e := by
     have hc : polynomialMulMatrix P (e + 1) (k * i + e + 1) * linearPolynomialMulMatrix 1 (-s) e =
         linearPolynomialMulMatrix 1 (-s) (k * i + e) * polynomialMulMatrix P e (k * i + e) := by
       rw [linear_mul_matrix_eq_polynomial_mul, linear_mul_matrix_eq_polynomial_mul,
@@ -2240,16 +2201,13 @@ theorem exists_projection_pythagorean m : ∃ π, IsFiltrationSliceProjection c 
   · intro w hw
     obtain ⟨h, h'⟩ := Submodule.mem_inf.1 hw
     refine grade_component_eq_self_of_mem (c := c) (m := m) h ?_
-    rw [integerStep, Int.cast_neg]
-    exact h'
+    rwa [integerStep, Int.cast_neg]
   · intro w hw
     have h := sub_component_mem_next_step (c := c) (m := m) hw
-    rw [integerStep, Int.cast_add, Int.cast_one] at h
-    exact h
+    rwa [integerStep, Int.cast_add, Int.cast_one] at h
   · intro w hw
     apply (mem_step_iff_lower_components_zero (c := c) (m := m + 1)).1 _ m (by omega)
-    rw [integerStep, Int.cast_add, Int.cast_one]
-    exact hw
+    rwa [integerStep, Int.cast_add, Int.cast_one]
   · exact fun S hS w hw ↦ (c.exists_idempotent_of_opposite_steps.choose_spec.2.2.2.2.2.2 S).1 hS m ⟨_, hw, rfl⟩
 
 theorem next_step_inf_common_slice_eq_bot (m : ℤ) : c.z.step (m + 1) ⊓ commonFiltrationSlice c m = ⊥ := by
@@ -2267,8 +2225,7 @@ theorem common_slice_eq_bot_below_radius {m : ℤ} (h : m < -c.R) : commonFiltra
 /-- Bounds the sum of ranks of subspaces lying in distinct common slices and in a fixed ambient subspace. -/
 theorem sum_rank_le_of_le_common_slices {T} {Y : ℕ → M.Sub Unit} N (hT : ∀ i < N, Y i ≤ T)
     (hY : ∀ i, Y i ≤ commonFiltrationSlice c (c.R - i)) : ∑ i ∈ Finset.range N, subspaceRank (Y i) ≤ subspaceRank T := by
-  have hsum : ∀ n, subspaceRank ((Finset.range n).sup Y) = ∑ i ∈ Finset.range n, subspaceRank (Y i) := by
-    intro n
+  have hsum n : subspaceRank ((Finset.range n).sup Y) = ∑ i ∈ Finset.range n, subspaceRank (Y i) := by
     induction n with
     | zero => simp [subspace_rank_bot]
     | succ n ih =>
@@ -2281,17 +2238,15 @@ theorem sum_rank_le_of_le_common_slices {T} {Y : ℕ → M.Sub Unit} N (hT : ∀
       have h := subspace_rank_modular (Y n) ((Finset.range n).sup Y)
       rw [hd, subspace_rank_bot] at h
       rw [Finset.sum_range_succ, Finset.range_add_one, Finset.sup_insert, ← ih]; linarith
-  rw [← hsum]
-  exact subspace_rank_mono (Finset.sup_le fun i hi ↦ hT i (Finset.mem_range.1 hi))
+  exact hsum N ▸ subspace_rank_mono (Finset.sup_le fun i hi ↦ hT i (Finset.mem_range.1 hi))
 
 /-- The intersection of a common slice and a filtration step lies in the shifted convolution step with the opposite filtration. -/
 theorem common_slice_inf_le_conv_step {x : M.F} {R q : ℕ} (hx : IsBoundedIntegralFiltration x R) (hq : q ≠ 0) (m a : ℤ) :
     commonFiltrationSlice c m ⊓ x.step a ≤ (x ⊞₂ (q : ℝ≥0) • c.z').step (a - q * m : ℤ) := by
-  have hq' : ((q : ℝ≥0)) ≠ 0 := by exact_mod_cast hq
   rw [IsBoundedIntegralFiltration.filtration_box_step hx (c.second_filtration_is_integral.smul q)]
   refine le_trans ?_ (le_iSup _ a)
   refine le_inf inf_le_right (inf_le_left.trans (inf_le_right.trans (le_of_eq ?_)))
-  rw [ValuedFiltration.smul_filtration_step hq']
+  rw [ValuedFiltration.smul_filtration_step (by exact_mod_cast hq : (q : ℝ≥0) ≠ 0)]
   congr 1; push_cast; field_simp; ring
 
 /-- A slice projection sends the selected coefficient of a transformed tuple to the corresponding line evaluation under the step conditions. -/
@@ -2324,7 +2279,7 @@ theorem IsFiltrationSliceProjection.project_slice_mem_line_evaluation {𝔟 : Sa
       exact (Submodule.mem_inf.1 (hπ.mem (κ i))).2
   · have hm := hπ.mem (κ i)
     rw [common_slice_eq_bot_below_radius c (m := c.R - i) (by omega)] at hm
-    rw [(Submodule.mem_bot K).1 hm]; exact Submodule.zero_mem _
+    exact (Submodule.mem_bot K).1 hm ▸ Submodule.zero_mem _
 
 open Finset in
 private theorem sum_range_descending_eq_triangular k : ∑ i ∈ range k, ((k : ℝ) - i) = k * (k + 1) / 2 := by
@@ -2344,9 +2299,7 @@ private theorem weighted_sum_step_ranks_eq_moments (hx : IsBoundedIntegralFiltra
       (radialNorm x ^ 2 + (2 * (N - R) + 1) * x.slopeMoment + (N - R) * (N - R + 1) * M.totalValuation) / 2 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hN
   have htop (i : ℕ) : subspaceRank (x.step (R - (2 * R + i : ℕ))) = M.totalValuation := by
-    have h : (R : ℝ) - (2 * R + i : ℕ) ≤ -R := by push_cast; linarith
-    have ht := x.anti h
-    rw [hx.2.1] at ht
+    have ht := hx.2.1 ▸ x.anti (show (R : ℝ) - (2 * R + i : ℕ) ≤ -R by push_cast; linarith)
     rw [top_unique ht, rank_top_eq_card_mul_system_rank]
     simp
   have hm := hx.radial_norm_sq_eq_weighted_rank_sum
@@ -2369,8 +2322,7 @@ theorem sum_step_ranks_le_moment_bound (hx : IsBoundedIntegralFiltration x R) {a
   simp_rw [Nat.cast_add, add_sub_add_left_eq_sub, ← sub_sub] at hb
   have hnn : 0 ≤ ∑ i ∈ range s, (((s : ℝ) + ((n : ℝ) + 1)) - i) * subspaceRank (x.step (R - i)) :=
     sum_nonneg fun i hi ↦ mul_nonneg (sub_nonneg.2 (by
-      have h : (i : ℝ) < s := by exact_mod_cast mem_range.1 hi
-      linarith [Nat.cast_nonneg (α := ℝ) n])) (subspace_rank_nonneg _)
+      linarith [Nat.cast_nonneg (α := ℝ) n, (by exact_mod_cast mem_range.1 hi : (i : ℝ) < s)])) (subspace_rank_nonneg _)
   rw [Nat.cast_choose_two, totalRankDeficit, weightedRankDeficit]
   push_cast at hb hnn ⊢
   linear_combination hb + hnn
@@ -2409,8 +2361,6 @@ variable (h : RelationProjectionData S)
 include h
 theorem stepBoxUnion_mem_sublattice (hn : (n, n') ∈ S) : n ∈ oppositeFamilyFlat S :=
   ⟨n', h.opposite_pairs _ hn, (h.pairwise_split _ hn).1, (h.pairwise_split _ hn).2, fun _ hz ↦ hz _ hn⟩
-theorem joint_compatibility_box (hx : IsParallelCompatible S x) (hy : IsParallelCompatible S y) : IsParallelCompatible S (x ⊞₂ y) :=
-  fun q hq ↦ FlatLocus.box (h.opposite_pairs q hq) (hx q hq) (hy q hq)
 /-- The common flat generated by a mutually compatible family of opposite pairs is a flat cone. -/
 theorem is_flat_cone_of_opposite_family : IsFlatSubcone (oppositeFamilyFlat S) :=
   ⟨⟨0, box_zero_right 0, fun _ _ ↦ zero_mem_flat_locus _ _, fun _ _ ↦ zero_mem_flat_locus _ _, fun _ _ ↦ by simp [FlatLocus]⟩,
@@ -2418,7 +2368,7 @@ theorem is_flat_cone_of_opposite_family : IsFlatSubcone (oppositeFamilyFlat S) :
       fun q hq ↦ (hk' q hq).smul a, fun z hz ↦ (hp z hz).flat_locus_smul_directions a⟩,
     fun x ⟨x', e, hk, hk', hp⟩ y ⟨y', f, hl, hl', hq⟩ ↦
       let ⟨o, p⟩ := box_opposite_pairs_in_common_flat f e (hq x hk) (hq x' hk')
-      ⟨x' ⊞₂ y', o, h.joint_compatibility_box hk hl, h.joint_compatibility_box hk' hl', fun z hz ↦ p z (hq z hz) (hp z hz)⟩,
+      ⟨x' ⊞₂ y', o, fun q hq ↦ FlatLocus.box (h.opposite_pairs q hq) (hk q hq) (hl q hq), fun q hq ↦ FlatLocus.box (h.opposite_pairs q hq) (hk' q hq) (hl' q hq), fun z hz ↦ p z (hq z hz) (hp z hz)⟩,
     fun x hx y hy z hz ↦ oppositeFamilyFlat.pairing_sum_le_pairing_box hx (oppositeFamilyFlat.pairCompatibility hy) (oppositeFamilyFlat.pairCompatibility hz)⟩
 /-- The zero set of pairing with a jointly compatible element is a cone inside the associated flat. -/
 theorem is_cone_flat_pairing_eq_zero (hz : IsParallelCompatible S z) : DigitFiltrations.IsBoxCone {x | x ∈ oppositeFamilyFlat S ∧ conePairing z x = 0} :=
@@ -2494,15 +2444,14 @@ theorem flat_convolution_sums_comm {s} {t} {u : σ → τ → X}
 open Finset in
 theorem flat_convolution_disjoint_union [DecidableEq σ] {s t : Finset σ} (hd : Disjoint s t) {u : σ → X}
     (hu : ∀ i ∈ s ∪ t, u i ∈ 𝒦) : finsetBoxFold (s ∪ t) u = finsetBoxFold s u ⊞₂ finsetBoxFold t u := by
-  have hs := fun i hi ↦ hu i (mem_union_left t hi)
-  have ht := fun i hi ↦ hu i (mem_union_right s hi)
+  have hs i hi := hu i (mem_union_left t hi)
+  have ht i hi := hu i (mem_union_right s hi)
   refine h.ext (h.finset_box_fold_mem_cone hu) (h.box _ (h.finset_box_fold_mem_cone hs) _ (h.finset_box_fold_mem_cone ht)) fun z hz ↦ ?_
   rw [h.add _ (h.finset_box_fold_mem_cone hs) _ (h.finset_box_fold_mem_cone ht) z hz, h.pairing_finset_box_fold hz hu, h.pairing_finset_box_fold hz hs,
     h.pairing_finset_box_fold hz ht, sum_union hd]
 theorem finset_box_map_embedding (f : τ ↪ σ) {t} {u : σ → X} (hu : ∀ i ∈ t, u (f i) ∈ 𝒦) :
     finsetBoxFold (t.map f) u = finsetBoxFold t fun i ↦ u (f i) := by
-  have hu' : ∀ i ∈ t.map f, u i ∈ 𝒦 := by
-    simpa only [Finset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] using hu
+  have hu' : ∀ i ∈ t.map f, u i ∈ 𝒦 := by simpa using hu
   exact h.flat_convolution_eq_of_pairing_sums hu' hu fun z _ ↦ Finset.sum_map t f _
 open Finset in
 /-- Pairing two finite convolutions in a common flat gives the double sum of the individual pairings. -/

@@ -131,9 +131,6 @@ theorem map_inf_ker_of_mem_stabilizer {B} {g} (hg : g ∈ partitionStabilizer B)
 
 end Shukta.DigitFiltrations.Top
 end
-end
-@[expose] public section
-
 open MeasureTheory Filter Topology
 open scoped NNReal BigOperators
 noncomputable section
@@ -356,7 +353,7 @@ theorem iInf_upper_grade_eq_bot : ⨅ i, G.upperGradeSubspace i = ⊥ := by
   apply NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos
   refine ge_of_tendsto (tendsto_index_mul_upper_grade_rank G) ((eventually_ge_atTop 1).mono fun n hn ↦ ?_)
   exact (subspace_rank_mono (iInf_le _ (n : ℤ))).trans (le_mul_of_one_le_left (subspace_rank_nonneg _) (by simp_all))
-open Int ENNReal in
+open Int ENNReal Real in
 theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G.upperGradeSubspace ⌈a - 1 / 2⌉ := by
   let c (a : ℝ) := ⌈a - 1 / 2⌉
   have hc (a : ℝ) : (c a : ℝ) - 1 / 2 < a := by linarith [ceil_lt_add_one (a - 1 / 2)]
@@ -382,7 +379,7 @@ theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G
     (ae_restrict_of_forall_mem measurableSet_Iio fun a h ↦ ?_)
   rw [total_valuation_eq_total_mass, lattice_val_eq_subspace_rank,
     sub_eq_of_eq_add' (rank_add_rank_of_is_compl (G.isCompl_steps_of_atomless_level (c a))).symm,
-    norm_mul, Real.norm_of_nonpos h.le, Real.norm_of_nonneg (subspace_rank_nonneg _), reverse_grading_upper_eq_lower]
+    norm_mul, norm_of_nonpos h.le, norm_of_nonneg (subspace_rank_nonneg _), reverse_grading_upper_eq_lower]
   refine mul_le_mul_of_nonneg_left (subspace_rank_mono (G.lower_grade_subspace_monotone ?_)) (neg_nonneg.2 h.le)
   exact le_neg.2 (ceil_le.2 (by grind))
 theorem lower_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G.lowerGradeSubspace (-⌈a - 1 / 2⌉) := by simpa only [reverse_grading_upper_eq_lower] using upper_grade_steps_form_filtration G.reverseIntegerGrading
@@ -484,9 +481,6 @@ theorem exists_grading_of_opposite_filtrations {n n' : M.F} (h : IsOppositeFiltr
   · simpa only [ge, lt, Function.comp_apply] using h.parallel_subspace_eq_inf_sup hS (i * δ)
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
-
 open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
 noncomputable section
@@ -786,7 +780,7 @@ private theorem dual_shear_box_eq (X : ProjectiveDigitRealization a) {φ ψ} (h�
 
 /-- The convolution of the filtrations for an independent vector pair depends only on the spanned plane. -/
 theorem vector_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} (h : LinearIndependent (ZMod p) ![u, v])
-    (hs : Submodule.span (ZMod p) {u, v} = Submodule.span (ZMod p) {u', v'}) :
+    (hs : span (ZMod p) {u, v} = span (ZMod p) {u', v'}) :
     X.F u ⊞₂ X.F v = X.F u' ⊞₂ X.F v' :=
   pairing_eq_of_span_eq (P := ⊤) (B := fun u v ↦ X.F u ⊞₂ X.F v) (fun _ _ ↦ cone_box_comm _ _)
     (fun c u v hc ↦ by simp [X.vector_smul_invariant c u hc]) (fun _ _ _ _ h ↦ X.vector_shear_box_eq h) trivial trivial
@@ -795,7 +789,7 @@ theorem vector_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} 
 /-- The convolution of two independent finite covector filtrations depends only on their span. -/
 theorem dual_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} (hu : IsFiniteNonzeroCovector p u) (statusFlagWeight : IsFiniteNonzeroCovector p v)
     (h : LinearIndependent (ZMod p) ![u, v])
-    (hs : Submodule.span (ZMod p) {u, v} = Submodule.span (ZMod p) {u', v'}) :
+    (hs : span (ZMod p) {u, v} = span (ZMod p) {u', v'}) :
     X.H u ⊞₂ X.H v = X.H u' ⊞₂ X.H v' :=
   pairing_eq_of_span_eq (P := finiteCovectorSubmodule p) (B := fun u v ↦ X.H u ⊞₂ X.H v) (fun _ _ ↦ cone_box_comm _ _)
     (fun c u v hc ↦ by simp [X.covector_smul_invariant c u hc])

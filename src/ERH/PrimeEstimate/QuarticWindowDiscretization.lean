@@ -255,7 +255,7 @@ theorem padded_count_sum_approx_quartic_kernel {B₁ A : ℕ} (hB₁ : 2 ≤ B�
     (hμ : 0 < μ) :
     |profileHeightBound B₁ / A * ∑ a ∈ Finset.Icc 1 A, (exists_level_extension_gadget B₁ (depthGridThreshold B₁ A a) μ : ℝ) -
         boxScale B₁ / 96 * quarticSmoothingKernel μ| ≤ 7 * profileHeightBound B₁ + 1 := by
-  have ha : 0 < A := lt_of_lt_of_le (by unfold boxScale; positivity) hA
+  have ha := lt_of_lt_of_le (by unfold boxScale; positivity) hA
   have hΩ := profile_height_bound_pos hB₁
   have key := depth_sum_approx_quartic_kernel hB₁ ha hμ
   refine (abs_sub_le _ _ _).trans (add_le_add (b := profileHeightBound B₁ / A * ((Finset.Icc 1 A).card • (6 : ℝ))) ?_ key |>.trans ?_)
@@ -363,7 +363,7 @@ theorem measurable_tiled_window_profile (β : ℝ) (j₁ j₂ : ℤ) : Measurabl
 
 end TiledWindowIntegral
 
-open Real in
+open Real Int in
 theorem grid_kernel_sample_eq_zero_of_gt (he : IsTiledWindowKernel η e) (hContEps : η ≤ 1 / 5) (hh : 0 < h) {s : ℝ}
     (hr : (kernelSupportRadius η h : ℤ) < |⌊s / h⌋|) : e (rexp s) = 0 := by
   have hs : η ≤ |s| := by
@@ -371,10 +371,10 @@ theorem grid_kernel_sample_eq_zero_of_gt (he : IsTiledWindowKernel η e) (hContE
     refine (Nat.le_ceil _).trans (le_abs.mpr ?_)
     rcases lt_abs.mp hr with ht | ht
     · left
-      exact (by exact_mod_cast ht.le : (⌈η / h⌉₊ : ℝ) ≤ (⌊s / h⌋ : ℤ)).trans (Int.floor_le _)
+      exact (by exact_mod_cast ht.le : (⌈η / h⌉₊ : ℝ) ≤ (⌊s / h⌋ : ℤ)).trans (floor_le _)
     · right
-      rw [le_neg, ← Int.cast_natCast, ← Int.cast_neg]
-      exact (Int.floor_lt.mp (by unfold kernelSupportRadius at *; omega)).le
+      rw [le_neg, ← cast_natCast, ← cast_neg]
+      exact (floor_lt.mp (by unfold kernelSupportRadius at *; omega)).le
   by_contra hc
   have := he.supp _ hc
   have h2 := exp_add s (-s)
@@ -383,21 +383,21 @@ theorem grid_kernel_sample_eq_zero_of_gt (he : IsTiledWindowKernel η e) (hContE
   · linarith [this.1, this.2, add_one_le_exp s]
   · nlinarith [this.1, this.2, add_one_le_exp (-s)]
 
-open Finset in
+open Finset Nat in
 theorem eta_div_fifty_le_kernel_norm (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h) (hh' : h ≤ η ^ 2 / 100) :
     η / (50 * h) ≤ kernelGridNorm e η h := by
   set M := ⌊η / h / 10⌋₊
   have hx : 500 ≤ η / h := by rw [le_div_iff₀ hh]; nlinarith
-  have hm : (M : ℝ) ≤ η / h / 10 := Nat.floor_le (by positivity)
+  have hm : (M : ℝ) ≤ η / h / 10 := floor_le (by positivity)
   have hr : M ≤ kernelSupportRadius η h := by
-    exact_mod_cast (show (M : ℝ) ≤ ⌈η / h⌉₊ by linarith [Nat.le_ceil (η / h)])
+    exact_mod_cast (show (M : ℝ) ≤ ⌈η / h⌉₊ by linarith [le_ceil (η / h)])
   refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg (s := Icc (-(M : ℤ)) M)
     (by grind) fun _ _ _ ↦ he.nonneg _)
   refine le_trans ?_ (card_nsmul_le_sum _ _ (1 / 8) ?_)
   · rw [Int.card_Icc, show (M + 1 - -(M : ℤ)).toNat = 2 * M + 1 by omega, nsmul_eq_mul,
       mul_comm 50, ← div_div]
     push_cast
-    linarith [Nat.lt_floor_add_one (η / h / 10)]
+    linarith [lt_floor_add_one (η / h / 10)]
   · intro r hr
     have hgrid : |(r : ℝ) * h| ≤ η / 10 := by
       rw [abs_mul, abs_of_pos hh, ← le_div_iff₀ hh, div_right_comm]
@@ -465,11 +465,11 @@ theorem discrete_window_antitoneOn (he : IsTiledWindowKernel η e) (hη : 0 < η
     grind) fun _ _ _ ↦ he.nonneg _)
     (Finset.sum_nonneg fun _ _ ↦ he.nonneg _)
 
-open Finset in
+open Finset Real in
 theorem sum_exp_div_kernel_grid_norm_le (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h)
     (hh' : h ≤ η ^ 2 / 100) {β : ℝ} (hβ : 0 < β) (j₁ j₂ : ℤ) :
-    ∑ j ∈ Ico j₁ j₂, β * Real.exp (j * h) / kernelGridNorm e η h ≤
-      100 * (β * Real.exp ((j₂ + kernelSupportRadius η h) * h)) / η := by
+    ∑ j ∈ Ico j₁ j₂, β * exp (j * h) / kernelGridNorm e η h ≤
+      100 * (β * exp ((j₂ + kernelSupportRadius η h) * h)) / η := by
   rw [← sum_div, ← mul_sum]
   calc _ ≤ β * (rexp (j₂ * h) / h) / (η / (50 * h)) := div_le_div₀ (by positivity)
         (mul_le_mul_of_nonneg_left (by
@@ -477,9 +477,9 @@ theorem sum_exp_div_kernel_grid_norm_le (he : IsTiledWindowKernel η e) (hη : 0
         · rw [Ico_eq_empty_of_le hj, sum_empty]
           positivity
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, j₂ = j₁ + n := ⟨(j₂ - j₁).toNat, by omega⟩
-        have hr : 1 + h ≤ rexp h := by linarith [Real.add_one_le_exp h]
+        have hr : 1 + h ≤ rexp h := by linarith [add_one_le_exp h]
         rw [Int.Ico_eq_finset_map, sum_map]
-        simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply, Int.cast_add, Int.cast_natCast, add_mul, Real.exp_add, Real.exp_nat_mul, ← mul_sum]
+        simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply, Int.cast_add, Int.cast_natCast, add_mul, exp_add, exp_nat_mul, ← mul_sum]
         rw [geom_sum_eq (by linarith), mul_div_assoc]
         bound) hβ.le) (by positivity)
         (eta_div_fifty_le_kernel_norm he hη hContEps hh hh')
@@ -595,7 +595,7 @@ private theorem div_mul_exp_eq_exp {β μ h : ℝ} (hβ : 0 < β) (hμ : 0 < μ)
     μ / (β * exp (j * h)) = exp (log (μ / β) - j * h) := by
   rw [exp_sub, exp_log (div_pos hμ hβ), div_div]
 
-open Real in
+open Real Int in
 private theorem kernel_sub_sample_eq_zero_outside {e : ℝ → ℝ} {η h β μ : ℝ} (he : IsTiledWindowKernel η e) (hContEps : η ≤ 1 / 5)
     (hh : 0 < h) (hβ : 0 < β) (hμ : 0 < μ) {j : ℤ}
     (hj : j ∉ Finset.Icc (⌊log (μ / β) / h⌋ - kernelSupportRadius η h) (⌊log (μ / β) / h⌋ + kernelSupportRadius η h)) :
@@ -604,9 +604,9 @@ private theorem kernel_sub_sample_eq_zero_outside {e : ℝ → ℝ} {η h β μ 
   rw [div_mul_exp_eq_exp hβ hμ, expGridKernelSample, sub_eq_zero]
   refine Eq.trans (b := 0) ?_ (Eq.symm ?_)
   · apply grid_kernel_sample_eq_zero_of_gt he hContEps hh
-    rwa [sub_div, mul_div_cancel_right₀ _ hh.ne', Int.floor_sub_intCast]
+    rwa [sub_div, mul_div_cancel_right₀ _ hh.ne', floor_sub_intCast]
   · apply grid_kernel_sample_eq_zero_of_gt he hContEps hh
-    rwa [mul_div_cancel_right₀ _ hh.ne', Int.floor_intCast]
+    rwa [mul_div_cancel_right₀ _ hh.ne', floor_intCast]
 
 private theorem scaled_kernel_eq_zero_of_nonpos {e : ℝ → ℝ} {η h β μ : ℝ} (he : IsTiledWindowKernel η e) (hContEps : η ≤ 1 / 5)
     (hβ : 0 < β) (hμ : μ ≤ 0) (j : ℤ) : e (μ / (β * Real.exp ((j : ℝ) * h))) = 0 := by
@@ -663,19 +663,19 @@ theorem abs_sum_kernel_sub_tiled_window_le {e : ℝ → ℝ} {η h β : ℝ} (he
       _ = 550 * h / η * (η / (50 * h)) := by grind
       _ ≤ 550 * h / η * kernelGridNorm e η h := by gcongr
 
-open Real in
+open Real Finset in
 /-- Locates every point where the kernel sum differs from the tiled window inside the expanded support interval. -/
 theorem mem_support_of_sum_kernel_ne_tiled {e : ℝ → ℝ} {η h β : ℝ} (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5)
     (hh : 0 < h) (hh' : h ≤ η ^ 2 / 100) (hβ : 0 < β) (j₁ j₂ : ℤ) (μ : ℝ)
-    (hSideCondition : ∑ j ∈ Finset.Ico j₁ j₂, e (μ / (β * exp ((j : ℝ) * h))) / kernelGridNorm e η h ≠ tiledWindowProfile e η h β j₁ j₂ μ) :
+    (hSideCondition : ∑ j ∈ Ico j₁ j₂, e (μ / (β * exp ((j : ℝ) * h))) / kernelGridNorm e η h ≠ tiledWindowProfile e η h β j₁ j₂ μ) :
     μ ∈ Set.Icc (β * exp (((j₁ : ℝ) - kernelSupportRadius η h) * h)) (β * exp (((j₂ : ℝ) + kernelSupportRadius η h) * h)) := by
   by_contra hc
   apply hSideCondition
   rcases le_or_gt μ 0 with hμ | hμ
   · simp [tiledWindowProfile, not_lt.mpr hμ, scaled_kernel_eq_zero_of_nonpos he hContEps hβ hμ]
-  · rw [tiledWindowProfile, if_pos hμ, discreteTiledWindow, ← Finset.sum_div]
+  · rw [tiledWindowProfile, if_pos hμ, discreteTiledWindow, ← sum_div]
     congr 1
-    refine Finset.sum_congr rfl fun j hj ↦
+    refine sum_congr rfl fun j hj ↦
       sub_eq_zero.1 (kernel_sub_sample_eq_zero_outside he hContEps hh hβ hμ fun hj' ↦ hc ?_)
     rw [Set.mem_Icc, ← le_div_iff₀' hβ, ← div_le_iff₀' hβ,
       ← le_log_iff_exp_le (by positivity), ← log_le_iff_le_exp (by positivity),
@@ -690,7 +690,7 @@ end SmoothedDigitProfiles
 
 variable {e : ℝ → ℝ} {η h : ℝ}
 
-open MeasureTheory Finset in
+open MeasureTheory Finset Set in
 /-- Bounds the sum of rescaled kernel integrals by the tiled window integral plus the grid error. -/
 theorem sum_scaled_kernel_le_tiled_window (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h)
     (hh' : h ≤ η ^ 2 / 100) {β : ℝ} (hβ : 0 < β) (j₁ j₂ : ℤ) :
@@ -698,23 +698,23 @@ theorem sum_scaled_kernel_le_tiled_window (he : IsTiledWindowKernel η e) (hη :
       (∫ μ, tiledWindowProfile e η h β j₁ j₂ μ) + 500 * (β * Real.exp ((j₂ + kernelSupportRadius η h) * h)) * h / η ^ 2 := by
   have hc0 : ∀ j : ℤ, 0 < β * rexp (j * h) := by bound
   have he' : Integrable e := (LipschitzWith.of_dist_le' he.nonexpansive).continuous.integrable_of_hasCompactSupport
-    (.intro isCompact_Icc fun x hx ↦ not_not.1 fun h ↦ hx (Set.Ioo_subset_Icc_self (he.supp x h)))
+    (.intro isCompact_Icc fun x hx ↦ not_not.1 fun h ↦ hx (Ioo_subset_Icc_self (he.supp x h)))
   set F := fun μ ↦ ∑ j ∈ Ico j₁ j₂, e (μ / (β * rexp (j * h))) / kernelGridNorm e η h
   set T := tiledWindowProfile e η h β j₁ j₂
   have hFi : Integrable F := integrable_finset_sum _ fun j _ ↦ (he'.comp_div (hc0 j).ne').div_const _
-  set I := Set.Icc 0 (β * rexp ((j₂ + kernelSupportRadius η h) * h))
+  set I := Icc 0 (β * rexp ((j₂ + kernelSupportRadius η h) * h))
   have hI : Integrable (I.indicator fun _ ↦ 500 * h / η ^ 2) :=
     continuous_const.integrableOn_Icc.integrable_indicator measurableSet_Icc
   have hP : ∀ μ, |F μ - T μ| ≤ I.indicator (fun _ ↦ 500 * h / η ^ 2) μ := fun μ ↦ by
     by_cases hμ : F μ = T μ
     · rw [hμ, sub_self, abs_zero]
-      exact Set.indicator_nonneg (fun _ _ ↦ by positivity) _
+      exact indicator_nonneg (fun _ _ ↦ by positivity) _
     obtain ⟨h1, h2⟩ := SmoothedDigitProfiles.mem_support_of_sum_kernel_ne_tiled he hη hContEps hh hh' hβ j₁ j₂ μ hμ
-    rw [Set.indicator_of_mem (show μ ∈ I from ⟨le_trans (by positivity) h1, h2⟩)]
+    rw [indicator_of_mem (show μ ∈ I from ⟨le_trans (by positivity) h1, h2⟩)]
     refine (SmoothedDigitProfiles.abs_sum_kernel_sub_tiled_window_le he hη hContEps hh hh' hβ j₁ j₂ μ).trans ?_
     rw [div_le_div_iff₀ hη (by positivity)]
     nlinarith [mul_pos hh hη]
-  have hG : Integrable (F - T) := hI.mono'
+  have hG := hI.mono'
     (hFi.aestronglyMeasurable.sub (TiledWindowIntegral.measurable_tiled_window_profile β j₁ j₂).aestronglyMeasurable)
     (.of_forall hP)
   have hTi : Integrable T := by simpa using hFi.sub hG
@@ -764,23 +764,24 @@ theorem exists_bootstrap_base_modulus {Y : ℕ} {S ℓ : ℝ} (hLocalComponentId
   have := log_two_lt_d9
   grind
 
+open Real in
 /-- Expresses the logarithm of the inflated modulus q * ceil(S^20)^(2h) as log q plus a bounded shift. -/
 theorem exists_log_inflated_modulus_shift {q h : ℕ} {S ℓ : ℝ} (hLowerEndpoint : (1 : ℝ) ≤ q) (hS : 1 ≤ S) (hℓ : 1 ≤ ℓ)
-    (hLogScaleComparison : Real.log S ≤ ℓ) (hChannelsLeTenL : (h : ℝ) ≤ 10 * ℓ) :
+    (hLogScaleComparison : log S ≤ ℓ) (hChannelsLeTenL : (h : ℝ) ≤ 10 * ℓ) :
     (q : ℝ) ≤ ((q * ⌈S ^ 20⌉₊ ^ (2 * h) : ℕ) : ℝ) ∧ ∃ D₁ : ℝ, 0 ≤ D₁ ∧ D₁ ≤ 420 * ℓ ^ 2 ∧
-      Real.log ((q * ⌈S ^ 20⌉₊ ^ (2 * h) : ℕ) : ℝ) = Real.log q + D₁ := by
+      log ((q * ⌈S ^ 20⌉₊ ^ (2 * h) : ℕ) : ℝ) = log q + D₁ := by
   have h1 : (1 : ℝ) ≤ (⌈S ^ 20⌉₊ : ℝ) := (one_le_pow₀ hS).trans (Nat.le_ceil _)
-  have h0 := Real.log_nonneg h1
+  have h0 := log_nonneg h1
   push_cast
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
+  rw [log_mul (by positivity) (by positivity), log_pow]
   push_cast
   refine ⟨by bound, _, by positivity, ?_, rfl⟩
   have h : (⌈S ^ 20⌉₊ : ℝ) ≤ 2 * S ^ 20 := by
     grw [Nat.ceil_lt_add_one (by positivity)]
     linarith [one_le_pow₀ hS (n := 20)]
-  grw [hChannelsLeTenL, h, Real.log_mul (by norm_num) (by positivity), Real.log_pow]
+  grw [hChannelsLeTenL, h, log_mul (by norm_num) (by positivity), log_pow]
   push_cast
-  nlinarith [Real.log_two_lt_d9]
+  nlinarith [log_two_lt_d9]
 
 /-- Bounds the total split-channel approximation error by m^(-30). -/
 theorem split_window_err_le_inv_mesh30 {m ℓ S D Λ : ℝ} {h : ℕ} (hm : 10 ^ 6 ≤ m) (hS : m ^ 400 ≤ S) (hLogBoundLeMesh : ℓ ≤ m) (hPenaltyNonneg : 0 ≤ Λ) (hΛ : Λ ≤ m) (hD0 : 0 ≤ D) (hD : D ≤ ℓ * m ^ 40)
@@ -872,15 +873,16 @@ theorem exists_level_set_interval_of_plateau {F : ℤ → ℝ} {lo b c hi : ℤ}
   unfold AntitoneOn at hanti
   grind
 
+open Real in
 theorem exp_ceil_log_grid_bounds {β u η : ℝ} (hβ : 0 < β) (hu : β ≤ u) (hη : 0 < η) :
-    u ≤ β * Real.exp (⌈Real.log (u / β) / η⌉₊ * η) ∧
-      β * Real.exp (⌈Real.log (u / β) / η⌉₊ * η) < u * Real.exp η := by
+    u ≤ β * exp (⌈log (u / β) / η⌉₊ * η) ∧
+      β * exp (⌈log (u / β) / η⌉₊ * η) < u * exp η := by
   have h := div_pos (hβ.trans_le hu) hβ
   constructor
-  · rw [← div_le_iff₀' hβ, ← Real.log_le_iff_le_exp h, ← div_le_iff₀ hη]
+  · rw [← div_le_iff₀' hβ, ← log_le_iff_le_exp h, ← div_le_iff₀ hη]
     exact Nat.le_ceil _
-  · grw [Nat.ceil_lt_add_one (div_nonneg (Real.log_nonneg ((one_le_div hβ).2 hu)) hη.le)]
-    rw [add_mul, div_mul_cancel₀ _ hη.ne', one_mul, Real.exp_add, Real.exp_log h]
+  · grw [Nat.ceil_lt_add_one (div_nonneg (log_nonneg ((one_le_div hβ).2 hu)) hη.le)]
+    rw [add_mul, div_mul_cancel₀ _ hη.ne', one_mul, exp_add, exp_log h]
     field_simp <;> linarith
 
 open Real in
@@ -960,7 +962,7 @@ theorem truncation_dist_budget_le {T β MatchesOrbitActivity modulusFactor : ℝ
   constructor
   · field_simp
     nlinarith [pow_le_pow_right₀ h1 (show 2 ≤ 200 by decide)]
-  · have : 0 < β := lt_of_lt_of_le (by positivity) hβ
+  · have := lt_of_lt_of_le (by positivity) hβ
     grw [hWitnessEstimate, hFactorLeScale]
     rw [← add_one_mul, div_eq_mul_inv, show (T ^ 190)⁻¹ = T ^ 10 * (T ^ 200)⁻¹ by field_simp]
     have h4 : 4 ≤ 4 * β * (T ^ 200)⁻¹ := by field_simp; linarith
@@ -1155,7 +1157,7 @@ theorem degree_one_count_eq_sum_frob_shares (K : IntermediateField ℚ L) {p : �
   let S := {P | P ∈ (span {(p : ℤ)}).primesOver (𝓞 L) ∧
       ∃ c ∈ K.fixingSubgroup, IsArithFrobAt ℤ c P}
   let T := {𝔭 : Ideal (𝓞 K) | 𝔭.IsPrime ∧ absNorm 𝔭 = p}
-  have : Fintype T := @Fintype.ofFinite T
+  have := @Fintype.ofFinite T
     (Finite.Set.subset _ fun 𝔭 h ↦ mem_primes_over_of_abs_norm_eq_prime hp h.1 h.2)
   have : Finite S := Finite.Set.subset _ fun P h ↦ h.1
   let g : S → T := fun P ↦
@@ -1287,17 +1289,16 @@ lemma lseries_summable_prime_log_coeff {s : ℂ} (hs : 1 < s.re) : LSeriesSummab
       unfold primeLogCoeff
       split_ifs with hn <;> simp [ArithmeticFunction.vonMangoldt_apply_prime, hn])
 
-open ArithmeticFunction in
-open Nat in
+open ArithmeticFunction Nat LSeries in
 /-- The Dirichlet series supported on proper prime powers converges absolutely for real arguments greater than one half. -/
 lemma lseries_summable_higher_prime_powers {y : ℝ} (hy : 1 / 2 < y) :
     LSeriesSummable higherPrimePowerLogCoeff y := by
   refine ((Subtype.val_injective (p := IsPrimePow)).summable_iff fun n hn ↦ ?_).mp
     (Primes.prodNatEquiv.summable_iff.mp ?_)
   · have h : ¬ IsPrimePow n := fun h ↦ hn ⟨⟨n, h⟩, rfl⟩
-    simp [LSeries.term_def, higherPrimePowerLogCoeff, primeLogCoeff, vonMangoldt_eq_zero_iff.mpr h,
+    simp [term_def, higherPrimePowerLogCoeff, primeLogCoeff, vonMangoldt_eq_zero_iff.mpr h,
       show ¬ n.Prime from fun hp ↦ h hp.isPrimePow]
-  set a : Primes → ℝ := fun p ↦ ‖LSeries.term primeLogCoeff ((2 * y : ℝ) : ℂ) p‖
+  set a : Primes → ℝ := fun p ↦ ‖term primeLogCoeff ((2 * y : ℝ) : ℂ) p‖
   set r : ℝ := (2 : ℝ) ^ y
   have hr : 1 < r := one_lt_rpow (by norm_num) (by linarith)
   have ha : Summable a :=
@@ -1308,13 +1309,13 @@ lemma lseries_summable_higher_prime_powers {y : ℝ} (hy : 1 / 2 < y) :
     simpa using summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hr)
   refine (ha.mul_of_nonneg hg (fun _ ↦ norm_nonneg _) (fun _ ↦ by positivity)).of_norm_bounded ?_
   rintro ⟨p, _ | k⟩
-  · simp [LSeries.term_def, higherPrimePowerLogCoeff, primeLogCoeff, p.prop, vonMangoldt_apply_prime p.prop, a]
+  · simp [term_def, higherPrimePowerLogCoeff, primeLogCoeff, p.prop, vonMangoldt_apply_prime p.prop, a]
   have hp2 : (2 : ℝ) ≤ (p : ℕ) := mod_cast p.prop.two_le
   set q : ℝ := ((p : ℕ) : ℝ) ^ y
   have hq : r ≤ q := by bound
   have h : ((p : ℕ) : ℝ) ^ (2 * y) = q ^ 2 := by
     rw [mul_comm, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, rpow_mul_natCast (by positivity)]
-  simp [a, LSeries.norm_term_eq, p.prop.ne_zero, higherPrimePowerLogCoeff, primeLogCoeff,
+  simp [a, norm_term_eq, p.prop.ne_zero, higherPrimePowerLogCoeff, primeLogCoeff,
     Prime.not_prime_pow, vonMangoldt_apply_pow, vonMangoldt_apply_prime p.prop, p.prop, h]
   rw [← rpow_pow_comm (by positivity), show k + 1 + 1 = 2 + k by omega, pow_add]
   try rw [inv_pow]
@@ -1555,8 +1556,7 @@ theorem split_primes_have_power_window_mass : HasReciprocalMassInPowerWindows (c
   set B := 1 / b
   refine ⟨B, 1, one_pos, ?_⟩
   have H (u : ℝ) (hu : 0 < u) :=
-    (show Tendsto (fun x : ℝ ↦ u / log x) atTop (𝓝[>] 0) from
-      tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.div_atTop tendsto_log_atTop, by
+    (tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.div_atTop tendsto_log_atTop, by
         filter_upwards [eventually_gt_atTop 1] with x hx using div_pos hu (log_pos hx)⟩).eventually hK
   filter_upwards [H a (by positivity), H (2*a) (by positivity), H b (by positivity),
     H (2*b) (by positivity), eventually_gt_atTop 1] with x h1 h2 h3 h4 hx

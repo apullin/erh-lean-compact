@@ -473,14 +473,14 @@ theorem sum_log_prime_le_twice_cutoff {Z} (integerNodeProjectiveConv : 0 ≤ Z) 
     norm_num
     linarith [log_two_lt_d9]) integerNodeProjectiveConv)
 
-open Finset in
+open Finset Chebyshev in
 theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 ≤ Z) :
     ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p ≤ 2 * log Z + 2 := by
   have hZ := integerNodeProjectiveConv
   let c (p : ℕ) : ℝ := if p.Prime then log p else 0
   let f (t : ℝ) := t⁻¹
-  have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = Chebyshev.theta t := by
-    rw [Chebyshev.theta_eq_sum_Icc, sum_filter]
+  have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = theta t := by
+    rw [theta_eq_sum_Icc, sum_filter]
   have hd t (ht : t ∈ Icc 1 Z) : HasDerivAt f (-(t ^ 2)⁻¹) t :=
     hasDerivAt_inv (by grind)
   have he t (ht : t ∈ Icc 1 Z) := (hd t ht).deriv
@@ -502,12 +502,12 @@ theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 
       rw [hc, he t (Ioc_subset_Icc_self ht), neg_mul, neg_neg]
       have hpos := lt_trans zero_lt_one ht.1
       rw [← div_eq_inv_mul, ← div_eq_mul_inv, div_le_div_iff₀ (sq_pos_of_pos hpos) hpos]
-      have hθ : Chebyshev.theta t ≤ 2 * t := sum_log_prime_le_twice_cutoff hpos.le
+      have hθ : theta t ≤ 2 * t := sum_log_prime_le_twice_cutoff hpos.le
       nlinarith)
   simp [Pi.neg_apply, hc, integral_neg] at hmono
   rw [← intervalIntegral.integral_of_le hZ (f := fun t : ℝ ↦ 2 * t⁻¹), intervalIntegral.integral_const_mul,
     integral_inv_of_pos zero_lt_one (zero_lt_one.trans_le hZ), div_one] at hmono
-  have htop : f Z * Chebyshev.theta Z ≤ 2 := by
+  have htop : f Z * theta Z ≤ 2 := by
     rw [show f Z = Z⁻¹ from rfl, ← div_eq_inv_mul, div_le_iff₀ (zero_lt_one.trans_le hZ)]
     exact sum_log_prime_le_twice_cutoff (zero_le_one.trans hZ)
   linarith

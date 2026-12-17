@@ -509,7 +509,7 @@ theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he
     (max (γ - 4 * e * (i + 1 / 2) - e) 0) ^ 2 ≤ 8 * e * geometricIteration γ e n i ∧
       8 * e * geometricIteration γ e n i ≤ (max (γ - 4 * e * i) 0) ^ 2 := by
   have he0 : 0 < e := by bound
-  have : 0 ≤ geometricIteration γ e n i := geometric_iteration_nonneg γ e n i
+  have := geometric_iteration_nonneg γ e n i
   have hsq := (scaled_fixed_profile_le_sq hNondegeneracyBound he0 i).1
   refine ⟨?_, (mul_le_mul_of_nonneg_left (theta_iterate_le_fixed_profile hNondegeneracyBound he0 n i)
     (by positivity)).trans (scaled_fixed_profile_le_sq hNondegeneracyBound he0 i).2⟩
@@ -603,15 +603,15 @@ private lemma box_coefficient_nonneg (B : ℕ) : 0 ≤ Real.log (1 + 1 / (B : �
   mul_nonneg (Real.log_nonneg (le_add_of_nonneg_right (by positivity))) (by unfold boxStep
                                                                             positivity)
 
-open Real in
+open Real Finset in
 private lemma sum_log_edge_sizes_le (n : ℕ) :
-    ∑ B ∈ Finset.Icc 2 n, log (1 + 1 / (B : ℝ)) ≤ log ((n : ℝ) + 1) := by
+    ∑ B ∈ Icc 2 n, log (1 + 1 / (B : ℝ)) ≤ log ((n : ℝ) + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
     rcases n.eq_zero_or_pos with rfl | hn
     · positivity
-    · rw [Finset.sum_Icc_succ_top (by omega)]
+    · rw [sum_Icc_succ_top (by omega)]
       have : log ((n : ℝ) + 1) + log (1 + 1 / ((n + 1 : ℕ) : ℝ)) = log (((n + 1 : ℕ) : ℝ) + 1) := by
         rw [← log_mul (by positivity) (by positivity)]
         grind
@@ -781,23 +781,24 @@ theorem integrable_on_depth_ioi {m μ} (hm : 0 < m) (hμ : 0 < μ) :
     (depth_antitone_threshold hm μ).measurable.aestronglyMeasurable (ae_of_all _ fun c ↦
       (Real.norm_of_nonneg ENNReal.toReal_nonneg).trans_le (depth_le_exp_bound_all_thresholds hm hμ))
 
+open ENNReal in
 /-- The layer cake identity expresses the integral of depth as the real value of the supported entropy integral. -/
 private theorem integral_depth_eq_lintegral_entropy {m μ} (hm : 0 < m) (hμ : 0 < μ) :
     ∫ c in Ioi 0, depth m c μ = (∫⁻ v in Ioi 0, supportedEntropyProfile m v μ).toReal := by
   have hfin v (hv : 0 < v) :=
-    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (supported_entropy_le_log_ratio hm hv hμ)
-  rw [setLIntegral_congr_fun measurableSet_Ioi fun v hv ↦ (ENNReal.ofReal_toReal (hfin v hv)).symm,
-    lintegral_eq_lintegral_meas_lt _ (ae_of_all _ fun v ↦ ENNReal.toReal_nonneg)
+    ne_top_of_le_ne_top ofReal_ne_top (supported_entropy_le_log_ratio hm hv hμ)
+  rw [setLIntegral_congr_fun measurableSet_Ioi fun v hv ↦ (ofReal_toReal (hfin v hv)).symm,
+    lintegral_eq_lintegral_meas_lt _ (ae_of_all _ fun v ↦ toReal_nonneg)
       (Antitone.measurable fun v v' h ↦ supported_entropy_antitone_v hm h μ).ennreal_toReal.aemeasurable,
-    integral_eq_lintegral_of_nonneg_ae (f := (depth m · μ)) (ae_of_all _ fun c ↦ ENNReal.toReal_nonneg)
+    integral_eq_lintegral_of_nonneg_ae (f := (depth m · μ)) (ae_of_all _ fun c ↦ toReal_nonneg)
       (depth_antitone_threshold hm μ).measurable.aestronglyMeasurable]
   congr 1
   refine setLIntegral_congr_fun measurableSet_Ioi fun c hc ↦ ?_
   rw [Measure.restrict_apply' measurableSet_Ioi, depth,
-    ENNReal.ofReal_toReal (volume_entropy_superlevel_ne_top hm c μ)]
+    ofReal_toReal (volume_entropy_superlevel_ne_top hm c μ)]
   congr 1
   exact ext fun v ↦ and_comm.trans (and_congr_left fun hv ↦
-    ENNReal.ofReal_lt_iff_lt_toReal hc.le (hfin v hv))
+    ofReal_lt_iff_lt_toReal hc.le (hfin v hv))
 
 private theorem measurable_entropy_integrand_prod m :
     Measurable fun p : ℝ × ℝ ↦ digitKernelEnergy m p.1 p.2 := by

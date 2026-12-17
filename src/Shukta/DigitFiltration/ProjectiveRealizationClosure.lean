@@ -156,8 +156,6 @@ end Cont
 
 end Shukta.DigitFiltrations.DigitRealizationLemmas
 end
-end
-@[expose] public section
 open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
 noncomputable section
@@ -622,8 +620,7 @@ theorem joinVal (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Y Y
   exact ⟨by rw [hs'.2.1, hs.2.1, h.1, h'.1]; exact (map_box_eq_of_pairing_le d.toRankPreservingSubspaceMorphism (k hs.1.1).2.1.le).symm,
     by rw [hs'.2.2, hs.2.2, h.2, h'.2]; exact (map_box_eq_of_pairing_le d.toRankPreservingSubspaceMorphism (k hs.1.2.1).2.2.le).symm⟩
 theorem box_complement_eq (h : d.RelatesRealizations X X') (h' : d.RelatesRealizations Z Z') (hs : IsRealizationBox X Y Z) (hs' : IsRealizationBox X' Y' Z') :
-    d.RelatesRealizations Y Y' := by
-  exact ⟨by rw [hs'.box_complement_eq.1, hs.box_complement_eq.1, h.2, h'.1, cone_box_comm (Z.f 0),
+    d.RelatesRealizations Y Y' := ⟨by rw [hs'.box_complement_eq.1, hs.box_complement_eq.1, h.2, h'.1, cone_box_comm (Z.f 0),
       map_box_of_split d h.pairwise_split.symm (hs.2.1 ▸ (X.opposite_pairs.is_split_along_box X.opposite_pairs.is_split_along_opposite_left hs.1.symm.1).symm), cone_box_comm],
     by rw [hs'.box_complement_eq.2, hs.box_complement_eq.2, h.1, h'.2, cone_box_comm (Z.h 0),
       map_box_of_split d h.pairwise_split (hs.2.2 ▸ X.opposite_pairs.is_split_along_box X.opposite_pairs.is_split_along_opposite_right hs.1.symm.2.1), cone_box_comm]⟩
@@ -646,8 +643,6 @@ theorem ProjectiveDigitRealization.compatible_of_primal_and_dual_parallel {X G :
     by rw [h' 1]; simpa using hQ'.2.symm⟩
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
 noncomputable section
 namespace Shukta.DigitFiltrations
 open Matrix
@@ -689,11 +684,11 @@ private theorem sl2_eq_upper_lower_upper_of_unit (g : SpecialLinearGroup (Fin 2)
   · linear_combination (1 - g 0 0) * hc
   · linear_combination (-g 0 1 + c' * (g 0 0 + g 1 1 - g 0 0 * g 1 1 - 1)) * hc - c' * (sl2_det_formula_eq_one g)
   · linear_combination (1 - g 1 1) * hc
-open Subgroup in
+open Subgroup Set in
 /-- Over a local ring, the lower and upper unipotent root groups generate the special linear group in two dimensions. -/
 theorem sl2_root_groups_generate_of_local_ring [IsLocalRing A] :
-    closure (Set.range (sl2LowerUnipotent (A := A)) ∪ Set.range sl2UpperUnipotent) = ⊤ := by
-  set S := Set.range (sl2LowerUnipotent (A := A)) ∪ Set.range sl2UpperUnipotent
+    closure (range (sl2LowerUnipotent (A := A)) ∪ range sl2UpperUnipotent) = ⊤ := by
+  set S := range (sl2LowerUnipotent (A := A)) ∪ range sl2UpperUnipotent
   have hL (a : A) : sl2LowerUnipotent a ∈ closure S := subset_closure (.inl ⟨a, rfl⟩)
   have hU (b : A) : sl2UpperUnipotent b ∈ closure S := subset_closure (.inr ⟨b, rfl⟩)
   have key (k : SpecialLinearGroup (Fin 2) A) (hk : IsUnit (k 1 0)) : k ∈ closure S := by
@@ -946,9 +941,7 @@ theorem exists_sl2_hom_of_root_relations {F G : Type} [Field F] [Group G] (u v :
     fun b ↦ IsSL2RootDatum.bruhat_map_upper_unipotent b⟩
 
 end Shukta.DigitFiltrations
-end
 open Polynomial
-noncomputable section
 namespace Shukta.DigitFiltrations.LocalBaseChange
 variable {K : Type} [Field K]
 
@@ -981,12 +974,12 @@ def finitePointValuationSubring (c : K) : ValuationSubring (RatFunc K) where
     rwa [map_neg, neg_div, a.num_div_denom] at this
   mem_or_inv_mem' := denom_eval_ne_zero_or_inv c
 
-open RatFunc in
+open RatFunc Set in
 /-- The valuation subring of rational functions with integer degree at most zero. -/
 def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K) where
   carrier := {r | r.intDegree ≤ 0}
   mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
+    simp only [mem_ofPred_eq] at ha hb ⊢
     by_cases h₁ : a = 0
     · simp [h₁]
     by_cases h₂ : b = 0
@@ -995,7 +988,7 @@ def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K)
     omega
   one_mem' := by simp
   add_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
+    simp only [mem_ofPred_eq] at ha hb ⊢
     by_cases h₁ : a + b = 0
     · simp [h₁]
     by_cases h₂ : b = 0
@@ -1004,7 +997,7 @@ def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K)
   zero_mem' := by simp
   neg_mem' {a} ha := by simpa [intDegree_neg] using ha
   mem_or_inv_mem' r := by
-    simp only [Set.mem_ofPred_eq, intDegree_inv]
+    simp only [mem_ofPred_eq, intDegree_inv]
     omega
 
 def restrictScalarsMatrix (s : OnePoint K) : ValuationSubring (RatFunc K) := s.elim (infinityValuationSubring K) finitePointValuationSubring
@@ -1060,9 +1053,6 @@ theorem const_eq_uniformizer_mul_imp_zero {c a : K} {r : RatFunc K} (hr : r ∈ 
   simpa [eval_eq_linear_combination, RatFunc.eval_C, RatFunc.eval_X] using this
 end Shukta.DigitFiltrations.LocalBaseChange
 end
-end
-@[expose] public section
-
 open scoped TensorProduct
 noncomputable section
 namespace Shukta.DigitFiltrations.LocalBaseChange
@@ -1088,10 +1078,10 @@ def contractTensorWithCovector (P : Type) [CommRing P] [Algebra K P] (f : Module
 @[simp] theorem contract_tensor_with_covector_tmul (f : Module.Dual K M) (p : P) (x : M) : contractTensorWithCovector P f (p ⊗ₜ x) = f x • p := by
   simp [contractTensorWithCovector]
 
-open Algebra in
+open Algebra Module in
 /-- A tensor is zero if its contraction with every linear functional on the module factor is zero. -/
-theorem tensor_eq_zero_of_all_contractions {z : P ⊗[K] M} (h : ∀ f : Module.Dual K M, contractTensorWithCovector P f z = 0) : z = 0 := by
-  let b := Module.Free.chooseBasis K M
+theorem tensor_eq_zero_of_all_contractions {z : P ⊗[K] M} (h : ∀ f : Dual K M, contractTensorWithCovector P f z = 0) : z = 0 := by
+  let b := Free.chooseBasis K M
   refine (TensorProduct.basis P b).forall_coord_eq_zero_iff.mp fun i ↦ ?_
   rw [← h (b.coord i)]
   clear h
@@ -1278,7 +1268,7 @@ theorem push_units_weyl_family (φ : P →ₐ[K] R) (t : Pˣ) :
 theorem weyl_family_eq_const (t : Kˣ) : r.n₀ t = const K (r.ρ (unitWeylElement sl2LowerUnipotent sl2UpperUnipotent t)) := by
   simp only [n₀, unitWeylElement, PolynomialUnitFamily.polynomial_unit_eq_const_base_field, r.lower_family_eq_rep, r.upper_family_eq_rep, map_mul]
 
-open Units in
+open Units PolynomialUnitFamily in
 private theorem weyl_family_conjugates (t : Rˣ) (a : R) :
     r.n₀ t * r.u.toActionUnit a = r.v.toActionUnit (-a * (t⁻¹ : Rˣ) ^ 2) * r.n₀ t ∧
       r.n₀ t * r.v.toActionUnit a = r.u.toActionUnit (-(t ^ 2 * a)) * r.n₀ t := by
@@ -1293,9 +1283,9 @@ private theorem weyl_family_conjugates (t : Rˣ) (a : R) :
   | intro R _ _ φ
     intros
     simp only [map_sub, ← push_tensor_units_val, map_mul, r.push_units_weyl_family,
-      PolynomialUnitFamily.push_units_action_unit, map_neg, map_pow, coe_map, coe_map_inv, MonoidHom.coe_coe]
+      push_units_action_unit, map_neg, map_pow, coe_map, coe_map_inv, MonoidHom.coe_coe]
   | intros
-    simp only [r.weyl_family_eq_const, PolynomialUnitFamily.polynomial_unit_eq_const_base_field,
+    simp only [r.weyl_family_eq_const, polynomial_unit_eq_const_base_field,
       r.lower_family_eq_rep, r.upper_family_eq_rep, ← map_mul, sl2_unit_weyl_mul_lower, sl2_unit_weyl_mul_upper, sub_self]
 
 def h₀ (t : Rˣ) : (R ⊗[K] A)ˣ := r.n₀ t * (r.n₀ 1)⁻¹
@@ -1331,12 +1321,12 @@ theorem torus_family_eq_weight_sum (I : Finset ℤ) (w : ℤ → ℤ) (π : ℤ 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one, Units.val_zpow_eq_zpow_val]
 
-open Units in
+open Units SpecialLinearGroup in
 /-- A representation with the stated polynomial root actions extends to the larger field with the prescribed root and torus actions. -/
 theorem exists_sl2_rep_base_change (F : Type) [Field F] [Algebra K F] :
     ∃ ϱ : SpecialLinearGroup (Fin 2) F →* (F ⊗[K] A)ˣ, (∀ a, ϱ (sl2LowerUnipotent a) = r.u.toActionUnit a) ∧
       (∀ b, ϱ (sl2UpperUnipotent b) = r.v.toActionUnit b) ∧ (∀ t, ϱ (sl2DiagonalTorus t) = r.h₀ t) ∧
-      ∀ g, ϱ (SpecialLinearGroup.map (algebraMap K F) g) = const F (r.ρ g) := by
+      ∀ g, ϱ (map (algebraMap K F) g) = const F (r.ρ g) := by
   have hw : ∀ t : Fˣ, rootDatumWeylElement r.u.toActionUnit r.v.toActionUnit (t : F) = r.n₀ t := fun t ↦ field_weyl_eq_unit_weyl _ _ t
   obtain ⟨ϱ, hl, hu⟩ := exists_sl2_hom_of_root_relations (F := F) r.u.toActionUnit r.v.toActionUnit r.u.action_unit_add r.v.action_unit_add
     (fun t ht a ↦ by
@@ -1347,11 +1337,11 @@ theorem exists_sl2_rep_base_change (F : Type) [Field F] [Algebra K F] :
       rw [← val_mk0 hs, ← val_mk0 ht, ← val_one, ← val_mul]
       simp only [hw]
       exact (r.torus_family_mul _ _).symm)
-  have hd : ∀ t, ϱ (sl2DiagonalTorus t) = r.h₀ t := fun t => by
+  have hd : ∀ t, ϱ (sl2DiagonalTorus t) = r.h₀ t := fun t ↦ by
     simp [← unit_weyl_mul_weyl_one_inv_eq_torus, unitWeylElement, hl, hu, h₀, n₀]
-  refine ⟨ϱ, hl, hu, hd, fun g => DFunLike.congr_fun
+  refine ⟨ϱ, hl, hu, hd, fun g ↦ DFunLike.congr_fun
     (MonoidHom.eq_of_eqOn_dense (sl2_root_groups_generate_of_local_ring (A := K))
-      (f := ϱ.comp (SpecialLinearGroup.map (algebraMap K F))) (g := (const F).comp r.ρ) ?_) g⟩
+      (f := ϱ.comp (map (algebraMap K F))) (g := (const F).comp r.ρ) ?_) g⟩
   rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩)
   · simp [sl2_map_lower_unipotent, hl, r.u.polynomial_unit_algebraMap_eq_const, r.lower_family_eq_rep]
   · simp [sl2_map_upper_unipotent, hu, r.v.polynomial_unit_algebraMap_eq_const, r.upper_family_eq_rep]

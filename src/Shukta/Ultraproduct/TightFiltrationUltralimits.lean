@@ -497,7 +497,7 @@ theorem continuousAt_val_step_of_no_atom (x : ValuedFiltration L) {a : ℝ} (ha 
 theorem tendsto_val_step_nat_atTop (y : ValuedFiltration L) : Tendsto (fun n : ℕ ↦ val (y.step n)) atTop (𝓝 0) := by
   simpa [Function.comp_def] using (FiltrationMeasureTheory.tendsto_val_inf_step_atTop ⊤ y).comp tendsto_natCast_atTop_atTop
 
-open FiltrationConstructions in
+open FiltrationConstructions Finset in
 /-- A monotone endpoint-preserving map of a finite product with bounded valuation increments yields an admissible family of steps. -/
 theorem is_filtration_of_finite_product_map {L' : Type*} [NormalizedCompleteValuedLattice L'] {κ : Type*} [Fintype κ] {f : (κ → L) → L'}
     (mono : Monotone f)
@@ -506,14 +506,14 @@ theorem is_filtration_of_finite_product_map {L' : Type*} [NormalizedCompleteValu
     IsValuedFiltration fun a ↦ f fun i ↦ (y i).step a := by
   have hs {g : κ → ℝ → ℝ} (hg : ∀ i, HasIntegrableWeightedTail (g i)) :
       HasIntegrableWeightedTail fun a ↦ ∑ i, g i a :=
-    ⟨by simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hg i).lim,
-      by simp [Finset.mul_sum]
+    ⟨by simpa using tendsto_finsetSum univ fun i _ ↦ (hg i).lim,
+      by simp [mul_sum]
          exact integrable_finsetSum _ fun i _ ↦ (hg i).int⟩
   refine is_filtration_of_weighted_tail_bounds (fun a b hab ↦ mono fun i ↦ (y i).anti hab) (fun a ↦ ?_)
     (hs fun i ↦ has_weighted_tail_val_step (y i))
     (hs fun i ↦ has_weighted_tail_reflected_deficit (y i)) (.of_forall fun a ↦ ?_) (.of_forall fun a ↦ ?_)
-  · have := tendsto_finsetSum Finset.univ fun i _ ↦ tendsto_sub_nhds_zero_iff.2 (tendsto_val_step_nhdsWithin_left (y i) a)
-    rw [Finset.sum_const_zero] at this
+  · have := tendsto_finsetSum univ fun i _ ↦ tendsto_sub_nhds_zero_iff.2 (tendsto_val_step_nhdsWithin_left (y i) a)
+    rw [sum_const_zero] at this
     refine (eq_of_le_of_val_le (le_iInf₂ fun b hb ↦ mono fun i ↦ (y i).anti hb.le)
       (sub_nonpos.1 (ge_of_tendsto this (eventually_nhdsWithin_of_forall fun b hb ↦ ?_)))).ge
     linarith [val_le_val_of_le (iInf₂_le b hb : (⨅ c ∈ Iio a, f fun i ↦ (y i).step c) ≤ _),
@@ -538,10 +538,10 @@ def integratedDegreeDefect (deg : L → EReal) (h x : ValuedFiltration L) : ℝ�
   ∫⁻ a, (((conePairing (unitStep (x.step a)) h : ℝ) : EReal) - deg (x.step a)).toENNReal
 variable {deg : L → EReal} {h : ValuedFiltration L}
 
-open EReal in
+open EReal FiltrationDegreeTheory in
 /-- The pointwise defect relative to a degree-realizing filtration is an admissible step penalty. -/
 private theorem IsDegreeRealizingFiltration.is_admissible_degree_defect_penalty (hd : IsAdmissibleExtendedDegree deg) (H : IsDegreeRealizingFiltration deg h) :
-    FiltrationDegreeTheory.IsAdmissibleStepPenalty fun S ↦ (((conePairing (unitStep S) h : ℝ) : EReal) - deg S).toENNReal := by
+    IsAdmissibleStepPenalty fun S ↦ (((conePairing (unitStep S) h : ℝ) : EReal) - deg S).toENNReal := by
   let _ := valuationMetricSpace (L := L)
   have hl : LowerSemicontinuous fun S ↦ (((conePairing (unitStep S) h : ℝ) : EReal) - deg S).toENNReal :=
     continuous_toENNReal.comp_lowerSemicontinuous ((continuous_coe_real_ereal.comp (continuous_iff_continuousAt.2 fun T ↦ tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
@@ -551,7 +551,7 @@ private theorem IsDegreeRealizingFiltration.is_admissible_degree_defect_penalty 
       fun S ↦ continuousAt_add (Or.inl (coe_ne_top _)) (Or.inl (coe_ne_bot _))) fun _ _ ↦ toENNReal_le_toENNReal
   have e a : (((conePairing (unitStep (h.step a)) h : ℝ) : EReal) - deg (h.step a)).toENNReal = 0 := by
     simp [H.2 a]
-  refine ⟨by simp [FiltrationDegreeTheory.pairing_unit_step_bot_eq_zero, hd.bot], le_antisymm ((hl.le_liminf ⊤).trans
+  refine ⟨by simp [pairing_unit_step_bot_eq_zero, hd.bot], le_antisymm ((hl.le_liminf ⊤).trans
     (((tendsto_iff_dist_tendsto_zero.2 (?_ : Tendsto (fun n : ℕ ↦ valuationDistance (h.step (-n)) ⊤) atTop (𝓝 0))).liminf_le_liminf_comp).trans
       (by simp [Function.comp_def, e]))) zero_le, hl⟩
   simpa [valuation_distance_eq_sub_of_le le_top, totalValuation] using (tendsto_val_step_neg_nat h).const_sub (val (⊤ : L))

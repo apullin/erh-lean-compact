@@ -74,7 +74,7 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
     obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp hjs
     exact ⟨hEmbeddedSizeBound.trans (hF (Int.cast_mono h1)),
       hF ((Int.cast_mono h2.le).trans (le_add_of_nonneg_right hr0))⟩
-  have hk : 1 ≤ k :=
+  have hk :=
     (show 1 ≤ η / (50 * h) by rw [le_div_iff₀ (by positivity)]
                               nlinarith).trans
       (eta_div_fifty_le_kernel_norm he hη hContEps hh hh')
@@ -332,7 +332,7 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
                                           omega
       have hr0 : r ≤ h := by omega
       have hA := hadm r hr0
-      have hG : 0 ≤ G := le_trans (by positivity) hreg.1.2.1
+      have hG := le_trans (by positivity) hreg.1.2.1
       have hp0 : 0 ≤ S ^ 30 := by positivity
       have hinv : 0 ≤ 1 / S := by positivity
       have hb := (hbudget hr).1

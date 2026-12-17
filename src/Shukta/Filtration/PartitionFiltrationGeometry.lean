@@ -2918,19 +2918,19 @@ theorem integralDegree_mono_of_factor {ρ' κ' : Type} [DecidableEq ρ] [Fintype
   have hp : castIntMatrix ℚ p' * castIntMatrix ℚ p = 1 := (Matrix.map_mul (f := Int.castRingHom ℚ)).symm.trans
     (by simp_all)
   simp only [integralDegreeFunctional_eq_degree]
-  refine integral_mono (matrixFiltrationIntegrand_integrable hm h'.2 _ _) (matrixFiltrationIntegrand_integrable hm h.2 _ _) fun b => ?_
+  refine integral_mono (matrixFiltrationIntegrand_integrable hm h'.2 _ _) (matrixFiltrationIntegrand_integrable hm h.2 _ _) fun b ↦ ?_
   simp only [matrixFiltrationIntegrand, Matrix.square_of_invertible p p' e e']
   refine sub_le_sub_right ?_ _
   rw [statusFlagWeight, Matrix.mul_assoc, ← matrixSpanSubspace_map_cast, ScalarRestrictionCalculus.rank_matrix_map_of_left_inverse hp]
   let U i := (F (s.x i)).step (b - s.β i)
   let V j := (F (s'.x j)).step (b - s'.β j)
-  refine subspace_rank_mono (iSup_le fun j x hx => ?_)
+  refine subspace_rank_mono (iSup_le fun j x hx ↦ ?_)
   obtain ⟨y, hy, rfl⟩ := mem_subspace_vector_image.1 hx
-  have e' : (fun k => ((s.v * q) k j : ℚ) • y) = ∑ i, fun k => (s.v k i : ℚ) • ((q i j : ℚ) • y) := by
+  have e' : (fun k ↦ ((s.v * q) k j : ℚ) • y) = ∑ i, fun k ↦ (s.v k i : ℚ) • ((q i j : ℚ) • y) := by
     funext k
     simp [Matrix.mul_apply, Finset.sum_smul, mul_smul]
   rw [e']
-  refine (matrixSpanSubspace s.v U).1.sum_mem fun i _ => ?_
+  refine (matrixSpanSubspace s.v U).1.sum_mem fun i _ ↦ ?_
   by_cases hq' : q i j = 0
   · simp [hq']
     exact zero_mem _
@@ -2948,8 +2948,8 @@ theorem integralDegree_upper_block_ge {ρ' κ' : Type} [DecidableEq ρ] [Fintype
   simp [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.initialIndicatorProfile, matrixFiltrationDegree]
   rw [← integral_add (matrixFiltrationIntegrand_integrable hm h.2 _ _) (matrixFiltrationIntegrand_integrable hm h'.2 _ _)]
   refine integral_mono ((matrixFiltrationIntegrand_integrable hm h.2 _ _).add (matrixFiltrationIntegrand_integrable hm h'.2 _ _))
-    (matrixFiltrationIntegrand_integrable hm h''.2 _ _) fun b => ?_
-  have := (rank_matrixSpan_fromBlocks_upper_ge s.v w s'.v fun i =>
+    (matrixFiltrationIntegrand_integrable hm h''.2 _ _) fun b ↦ ?_
+  have := (rank_matrixSpan_fromBlocks_upper_ge s.v w s'.v fun i ↦
     (F (Sum.elim s.x s'.x i)).step (b - Sum.elim s.β s'.β i)).1
   simp [matrixFiltrationIntegrand, Fintype.card_sum, Sum.elim_inl, Sum.elim_inr] at this ⊢
   grind
@@ -2957,21 +2957,21 @@ theorem integralDegree_shift_const [DecidableEq ρ] (s : FiltrationMatrixInput N
     integralDegreeFunctional F (s.withShifts fun i => s.β i + c) = integralDegreeFunctional F s + Fintype.card ρ * c := open ValuedFiltration in by
   have hv : HasStdBasisCols s.v := h.2
   simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.withShifts, matrixFiltrationDegree_eq_mean hm hv]
-  have e : matrixFiltrationObj hv (fun i => F (s.x i)) (fun i => s.β i + c) =
-      (matrixFiltrationObj hv (fun i => F (s.x i)) s.β).translateLevels c :=
-    ValuedFiltration.ext (funext fun b => by simp [matrixFiltrationObj_step, sub_add_eq_sub_sub, sub_right_comm])
+  have e : matrixFiltrationObj hv (fun i ↦ F (s.x i)) (fun i ↦ s.β i + c) =
+      (matrixFiltrationObj hv (fun i ↦ F (s.x i)) s.β).translateLevels c :=
+    ValuedFiltration.ext (funext fun b ↦ by simp [matrixFiltrationObj_step, sub_add_eq_sub_sub, sub_right_comm])
   rw [e, slope_moment_translate, subspace_lattice_rank_eq_card_mul hm]
   ring
 
 theorem integralDegree_scaleCol_zero_shift [DecidableEq κ] (s : FiltrationMatrixInput N ρ κ) (i : κ) (q : ℤ) (hq : q ≠ 0) :
     integralDegreeFunctional F (s.scaleColAndShift i q 0) = integralDegreeFunctional F s := open SubspaceSystem.Sub in by
   have e (U : κ → M.Sub Unit) : matrixSpanSubspace (s.scaleColAndShift i q 0).v U = matrixSpanSubspace s.v U :=
-    iSup_congr fun k => by
+    iSup_congr fun k ↦ by
       by_cases hk : k = i
       · subst k
         simp [FiltrationMatrixInput.scaleColAndShift, localFiltrationBoxDefect]
         exact matrix_map_unit_smul (IsUnit.mk0 (q : ℚ) (Int.cast_ne_zero.2 hq))
-          (Matrix.of fun j (_ : Unit) => (s.v j i : ℚ)) (U i)
+          (Matrix.of fun j (_ : Unit) ↦ (s.v j i : ℚ)) (U i)
       · simp [FiltrationMatrixInput.scaleColAndShift, hk]
   simp [integralDegreeFunctional_eq_degree, matrixFiltrationDegree, matrixFiltrationIntegrand, e]
   simp [FiltrationMatrixInput.scaleColAndShift]
@@ -3031,8 +3031,8 @@ theorem rank_matrixSpan_chainProj_eq [DecidableEq ρ] (statusFlagWeight : HasStd
         S.map t ⊓ (C.c j).pow ρ ⊔ B.pow ρ ≤ (S ⊓ (C.c j).pow _ ⊔ B.pow _).map t := by
       rw [subspace_map_sup, hpow]
       exact sup_le_sup_right ((hcomp j).elim
-        (fun h => by rw [inf_eq_right.2 h, hpow]; exact inf_le_right)
-        (fun h => by rw [inf_eq_left.2 h]; exact inf_le_left)) _
+        (fun h ↦ by rw [inf_eq_right.2 h, hpow]; exact inf_le_right)
+        (fun h ↦ by rw [inf_eq_left.2 h]; exact inf_le_left)) _
     choose y hy he using fun j : Fin C.n ↦ mem_subspace_map.1
       (hs j.castSucc (C.c j.succ) ((C.mem_lift_graded_subspace_iff (S.map t) x).1 hx j))
     refine mem_subspace_map.2 ⟨fun p ↦ y p.2.2 p.1, (C.mem_lift_graded_subspace_iff S _).2 hy, ?_⟩
@@ -3048,7 +3048,7 @@ theorem rank_matrixSpan_sub_chainProj_le [DecidableEq ρ] (statusFlagWeight : Ha
     {A B : M.Sub Unit} (hB : ∀ i, B ≤ U i) (hA : ∀ i, U i ≤ A) (h : ∀ j, C.c j ≤ B ∨ B ≤ C.c j) :
     subspaceRank (matrixSpanSubspace v U) - subspaceRank (matrixSpanSubspace v fun i ↦ C.associatedGradedSubspace Unit (U i)) ≤ Fintype.card κ * (subspaceRank A - subspaceRank B) := by
   have hconst := rank_matrixSpan_chainProj_eq (v := v) statusFlagWeight C (U := fun _ : κ ↦ B)
-    fun j ↦ (h j).imp (fun l _ ↦ l) (fun l _ ↦ l)
+    fun j ↦ (h j).imp (fun l _ ↦ l) fun l _ ↦ l
   have hsum := sum_le_card_nsmul univ (fun i ↦ subspaceRank (U i) - subspaceRank B) _
     fun i _ ↦ sub_le_sub_right (subspace_rank_mono (hA i)) _
   rw [card_univ, nsmul_eq_mul] at hsum
@@ -3079,11 +3079,10 @@ theorem degree_convolve_le_add_mean z (y : κ → M.F) β :
   open MatrixFiltration SubspaceSystem.Sub RankedSubspaceSystem in by
   simpa only [matrixFiltrationDegree_eq_mean hm statusFlagWeight, pow_filtration_mean_eq_card_mul, slope_moment_box_add, add_comm] using
     (slope_moment_mono (x := matrixFiltrationObj statusFlagWeight (fun i ↦ z ⊞₂ y i) β)
-      (y := replicateFiltration ρ z ⊞₂ matrixFiltrationObj statusFlagWeight y β) fun b => by
-      simp only [matrixFiltrationObj_step, ValuedFiltration.filtration_box_step, replicate_filtration_step]
+      (y := replicateFiltration ρ z ⊞₂ matrixFiltrationObj statusFlagWeight y β) fun b ↦ by
+      simp only [matrixFiltrationObj_step, filtration_box_step, replicate_filtration_step]
       refine iSup_le fun i ↦ le_iInf₂ fun b' hb' ↦ ?_
-      have hc : b' - β i ∈ Set.Iio (b - β i) := sub_lt_sub_right hb' _
-      refine (subspace_vector_image_mono _ (iInf₂_le _ hc)).trans ?_
+      refine (subspace_vector_image_mono _ (iInf₂_le (b' - β i) (sub_lt_sub_right hb' _))).trans ?_
       rw [localFiltrationBoxDefect, matrix_map_iSup]
       refine iSup_le fun a ↦ le_iSup_of_le a ((matrix_map_inf_le _ _ _).trans (inf_le_inf ?_ ?_))
       · nth_rw 1 [← subspace_pow_unit_eq (z.step a)]
@@ -3108,14 +3107,14 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
       matrixFiltrationDegree v (fun i ↦ ϱ • z ⊞₂ y i) β ≤ matrixFiltrationDegree v (fun i ↦ C.associatedGradedFiltration (y i)) β + ε := by
   set d := C.inducedRankedMorphism
   have hm' := d.totalValuation.trans hm
-  suffices h : ∀ w : κ → M.F, ∀ ε > 0, ∀ᶠ ϱ : ℝ≥0 in atTop,
+  intro ε hε
+  suffices h : ∀ w : κ → M.F, ∀ᶠ ϱ : ℝ≥0 in atTop,
       matrixFiltrationDegree v (fun i ↦ ϱ • z ⊞₂ w i) 0 ≤ matrixFiltrationDegree v (d.actOnFiltration2 ∘ w) 0 + ε by
-    intro ε hε
-    filter_upwards [h (fun i ↦ (y i).translateLevels (β i)) ε hε] with ϱ hShiftNonneg
+    filter_upwards [h fun i ↦ (y i).translateLevels (β i)] with ϱ hShiftNonneg
     rw [matrixFiltrationDegree_eq_shifted_zero hm statusFlagWeight, matrixFiltrationDegree_eq_shifted_zero hm' statusFlagWeight]
     simp only [cone_box_comm (ϱ • z), ← translate_levels_box] at hShiftNonneg ⊢
     exact hShiftNonneg
-  intro w ε hε
+  intro w
   choose g hg using fun j ↦ (by simpa only [exists_or, exists_const] using hC j : ∃ a, C.c j = ⊤ ∨ C.c j = ⊥ ∨ C.c j = z.step a)
   have cz k a : C.c k ≤ z.step a ∨ z.step a ≤ C.c k := by
     rcases hg k with h | h | h <;> rw [h]
@@ -3125,9 +3124,9 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
   have hy i : (y i).HasPrimeSupportInClosedInterval A := bounded_support_truncate_range (w i) A
   let gap j r := val (z.step (g j - r)) - val (z.step (g j + r))
   have : Tendsto (fun ϱ : ℝ≥0 ↦ ∑ j, 2 * A * Fintype.card κ * gap j (2 * A / ϱ)) atTop (𝓝 0) := by
-    have hg j : ContinuousAt (gap j) 0 := by
+    have hg j : ContinuousAt (gap j) 0 :=
       have c := continuousAt_val_step_of_no_atom z (hAtomlessLaw (g j))
-      exact (c.comp_of_eq (by fun_prop) (sub_zero _)).sub (c.comp_of_eq (by fun_prop) (add_zero _))
+      (c.comp_of_eq (by fun_prop) (sub_zero _)).sub (c.comp_of_eq (by fun_prop) (add_zero _))
     simpa [gap] using tendsto_finsetSum _ fun j _ ↦ ((hg j).tendsto.comp
       (tendsto_const_nhds.div_atTop (NNReal.tendsto_coe_atTop.2 tendsto_id))).const_mul _
   filter_upwards [eventually_ne_atTop 0, (tendsto_order.1 this).2 (ε / 3) (by positivity)] with ϱ hShiftNonneg hl
@@ -3139,8 +3138,7 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
     rcases le_or_gt c a with h | h
     · exact inf_le_left.trans ((ϱ • z).anti h)
     · simp [(hy i).high (c + A - a) (by linarith)]
-  let B j := Ioo (ϱ * g j - A) (ϱ * g j + A)
-  let T j := (B j).indicator fun _ ↦ (Fintype.card κ : ℝ) * gap j (2 * A / ϱ)
+  let T j := (Ioo (ϱ * g j - A) (ϱ * g j + A)).indicator fun _ ↦ Fintype.card κ * gap j (2 * A / ϱ)
   have I j : Integrable (T j) := (integrableOn_const measure_Ioo_lt_top.ne).integrable_indicator measurableSet_Ioo
   have hT j b : 0 ≤ T j b := indicator_nonneg (fun _ _ ↦
     mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.2 (val_le_val_of_le (z.anti (by field_simp; linarith))))) b
@@ -3162,13 +3160,13 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
         obtain ⟨j, hj⟩ := hb
         refine (rank_matrixSpan_sub_chainProj_le statusFlagWeight C (s · b |>.1) (s · b |>.2) fun k ↦ cz k _).trans
           (le_trans ?_ (single_le_sum (fun k _ ↦ hT k b) (mem_univ j)))
-        dsimp only [T, B]
+        dsimp only [T]
         rw [indicator_of_mem (Set.mem_Ioo.2 hj)]
         gcongr
         refine sub_le_sub (val_le_val_of_le (z.anti ?_)) (val_le_val_of_le (z.anti ?_)) <;> field_simp <;> linarith [hj.1, hj.2]
     rw [integral_finsetSum _ fun j _ ↦ I j]
     exact sum_congr rfl fun j _ ↦ by
-      dsimp only [T, B]
+      dsimp only [T]
       rw [integral_indicator_const _ measurableSet_Ioo, Real.volume_real_Ioo_of_le (by linarith), smul_eq_mul]
       ring
   have e u := d.filtration_action_convolution (x := ϱ • z) (y := u) (by rw [cone_pairing_comm, cone_pairing_comm (ϱ • z)]; exact C.graded_pairing_eq_of_comparable u fun j a ↦ smul_filtration_step hShiftNonneg z a ▸ cz j _)
@@ -3210,16 +3208,10 @@ def pairedMeet (x y : ValuedFiltration L) (p : WithBotPair) : L := x.stepWithBot
 theorem upperBox_measurableSet (p : WithBotPair) : MeasurableSet (cat0_four_point_bound p) :=
   (upperRayWithBot_measurableSet _).prod (upperRayWithBot_measurableSet _)
 theorem upperBox_sup_eq_inter (p q : WithBotPair) : cat0_four_point_bound (p ⊔ q) = cat0_four_point_bound p ∩ cat0_four_point_bound q := by
-  ext z
+  ext
   simp [cat0_four_point_bound, upperRayWithBot, and_and_and_comm]
 
 open Finset in
-private theorem sup_stepBox_inf_single (x y : ValuedFiltration L) {J : Type*} (s : Finset J) (p : J → WithBotPair) q :
-    s.sup (fun j ↦ pairedMeet x y (p j)) ⊓ pairedMeet x y q = s.sup fun j ↦ pairedMeet x y (p j ⊔ q) := by
-  classical
-  simpa [pairedMeet, sup_image, product_singleton, sup_map, Function.comp_def] using!
-    inf_finset_sup_eq_sup_paired_max x.stepWithBot_antitone y.stepWithBot_antitone (s.image p) {q}
-
 /-- Valuation of a finite join of step intersections equals the joint filtration measure of the corresponding box union. -/
 theorem val_sup_stepBox_eq_measure_iUnion (x y : ValuedFiltration L) {J : Type*} (s : Finset J) (p : J → WithBotPair) :
     val (s.sup fun j ↦ pairedMeet x y (p j)) = (jointSlopeMeasure x y).real (⋃ j ∈ s, cat0_four_point_bound (p j)) := by
@@ -3228,17 +3220,19 @@ theorem val_sup_stepBox_eq_measure_iUnion (x y : ValuedFiltration L) {J : Type*}
   | empty => simp [NormalizedCompleteValuedLattice.val_bot]
   | insert k s hk ih =>
     have h₁ := ContinuousValuedLattice.val_sup_add_val_inf (pairedMeet x y (p k)) (s.sup fun j ↦ pairedMeet x y (p j))
-    have h₂ := measureReal_union_add_inter (μ := jointSlopeMeasure x y) (s := cat0_four_point_bound (p k)) (Finset.measurableSet_biUnion s fun j _ ↦ upperBox_measurableSet (p j))
+    have h₂ := measureReal_union_add_inter (μ := jointSlopeMeasure x y) (s := cat0_four_point_bound (p k)) (measurableSet_biUnion s fun j _ ↦ upperBox_measurableSet (p j))
       (measure_ne_top _ _) (measure_ne_top _ _)
     have e : (jointSlopeMeasure x y).real (cat0_four_point_bound (p k)) = val (pairedMeet x y (p k)) := by
       obtain ⟨a, b⟩ := p k
       induction a <;> induction b <;>
         simp [cat0_four_point_bound, pairedMeet, joint_slope_measure_real_univ, totalValuation,
           joint_slope_real_univ_prod_Ici, joint_slope_real_Ici_prod_univ, joint_slope_real_Ici_prod_Ici, -Ici_prod_Ici]
-    rw [inf_comm, sup_stepBox_inf_single] at h₁
+    rw [inf_comm, show s.sup (fun j ↦ pairedMeet x y (p j)) ⊓ pairedMeet x y (p k) = s.sup fun j ↦ pairedMeet x y (p j ⊔ p k) by
+      simpa [pairedMeet, sup_image, product_singleton, sup_map, Function.comp_def] using!
+        inf_finset_sup_eq_sup_paired_max x.stepWithBot_antitone y.stepWithBot_antitone (s.image p) {p k}] at h₁
     rw [show _ ∩ _ = ⋃ j ∈ s, cat0_four_point_bound (p j ⊔ p k) by simp only [inter_iUnion₂, upperBox_sup_eq_inter, inter_comm],
       ← ih fun j ↦ p j ⊔ p k, e, ← ih p] at h₂
-    rw [Finset.sup_insert, Finset.set_biUnion_insert]
+    rw [sup_insert, set_biUnion_insert]
     linarith
 
 /-- Representation of a lattice element and planar set as a finite join/union of upper step boxes. -/
@@ -3261,9 +3255,8 @@ theorem meet_closed (h : StepBoxUnion x y U A) (h' : StepBoxUnion x y V B) : Ste
   · rw [Finset.sup_image]
     exact inf_finset_sup_eq_sup_paired_max x.stepWithBot_antitone y.stepWithBot_antitone s t
   · rw [Finset.set_biUnion_finset_image]
-    ext z
-    simp only [mem_inter_iff, mem_iUnion, Finset.mem_product, upperBox_sup_eq_inter, exists_prop, Prod.exists]
-    aesop
+    ext
+    simp [upperBox_sup_eq_inter] <;> aesop
 theorem stepBoxUnion_val_eq_measure (h : StepBoxUnion x y U A) : val U = (jointSlopeMeasure x y).real A := by
   obtain ⟨s, rfl, rfl⟩ := h
   simpa using val_sup_stepBox_eq_measure_iUnion x y s id
@@ -3281,29 +3274,16 @@ end ValuedFiltration
 open MetricCone ContinuousValuedLattice ValuedFiltration
 
 private theorem exists_rat_le_add_gt {u v c : ℝ} (h : c < u + v) :
-    ∃ a b : ℚ, (a : ℝ) ≤ u ∧ (b : ℝ) ≤ v ∧ c < a + b := by
-  obtain ⟨a, ha, hu⟩ := exists_rat_btwn (show c - v < u by linarith)
-  obtain ⟨b, hb, hv⟩ := exists_rat_btwn (show c - a < v by linarith)
+    ∃ a b : ℚ, a ≤ u ∧ b ≤ v ∧ c < a + b := by
+  obtain ⟨a, ha, hu⟩ := exists_rat_btwn (sub_lt_iff_lt_add.2 h)
+  obtain ⟨b, hb, hv⟩ := exists_rat_btwn (sub_lt_comm.1 ha)
   exact ⟨a, b, hu.le, hv.le, by linarith⟩
 
-private theorem rel_inf_add_rel_sup_le {L} [NormalizedCompleteValuedLattice L] (a b c : L) : rel (a ⊓ b) c + rel a (c ⊔ b) ≤ rel a c := by
-  have m := val_sup_add_val_inf (a ⊓ b) (a ⊓ c)
-  rw [← inf_inf_distrib_left] at m
-  simp only [rel, inf_assoc]
-  linarith [ContinuousValuedLattice.val_le_val_of_le (sup_le (inf_le_inf_left _ le_sup_right) (inf_le_inf_left _ le_sup_left) : a ⊓ b ⊔ a ⊓ c ≤ a ⊓ (c ⊔ b))]
-
-theorem measureReal_le_iInter_of_le_anti {X} [MeasurableSpace X] {μ ν : Measure X} [IsFiniteMeasure μ] {C : ℝ → Set X}
-    (anti : ∀ r r', r ≤ r' → C r ⊆ C r') (hm : ∀ r, MeasurableSet (C r)) {D E : Set X} (hE : ⋂ r > 0, C r ⊆ E)
-    (h : ∀ r > 0, ν.real D ≤ μ.real (C r)) : ν.real D ≤ μ.real E :=
+theorem measureReal_le_iInter_of_le_anti {X} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ] {C : ℝ → Set X}
+    {t E} (hE : ⋂ r > 0, C r ⊆ E) (h : ∀ r > 0, t ≤ μ.real (C r))
+    (anti : ∀ r r', r ≤ r' → C r ⊆ C r' := by intro r r' h; gcongr <;> linarith) (hm : ∀ r, MeasurableSet (C r) := by measurability) : t ≤ μ.real E :=
   (ge_of_tendsto ((ENNReal.tendsto_toReal (measure_ne_top μ _)).comp (tendsto_measure_biInter_gt (fun r _ ↦ (hm r).nullMeasurableSet)
     (fun r r' _ ↦ anti r r') ⟨1, one_pos, measure_ne_top _ _⟩)) (eventually_nhdsWithin_of_forall h)).trans (measureReal_mono hE)
-
-theorem measureReal_iUnion_le_of_finset {X J} [MeasurableSpace X] [Countable J] {μ : Measure X}
-    [IsFiniteMeasure μ] {A : J → Set X} {c : ℝ} (h : ∀ s : Finset J, μ.real (⋃ j ∈ s, A j) ≤ c) :
-    μ.real (⋃ j, A j) ≤ c := by
-  rw [iUnion_eq_iUnion_finset]
-  exact le_of_tendsto' ((ENNReal.tendsto_toReal (measure_ne_top μ _)).comp
-    (tendsto_measure_iUnion_atTop fun _ _ h ↦ biUnion_subset_biUnion_left h)) h
 
 open Prod in
 /-- Two finite measures on ℝ² with matching marginals and dominated open-quadrant and union-ray tails are equal. -/
@@ -3313,31 +3293,22 @@ theorem measure_prod_eq_of_marginals_and_tails {μ ν : Measure (ℝ × ℝ)} [I
     (hs : ∀ c c', ν.real (Ioi c ×ˢ univ ∪ univ ×ˢ Ioi c') ≤ μ.real (Ici c ×ˢ univ ∪ univ ×ˢ Ici c')) : μ = ν := by
   refine measure_eq_of_real_Ici_prod_Ici fun c c' ↦ le_antisymm ?_ ?_
   · have U : ν.real (Ici c ×ˢ univ ∪ univ ×ˢ Ici c') ≤ μ.real (Ici c ×ˢ univ ∪ univ ×ˢ Ici c') := by
-      refine measureReal_le_iInter_of_le_anti (C := fun r ↦ Ici (c - r) ×ˢ univ ∪ univ ×ˢ Ici (c' - r))
-        (fun r r' h ↦ by gcongr <;> linarith)
-        (fun r ↦ (measurableSet_Ici.prod .univ).union (MeasurableSet.univ.prod measurableSet_Ici)) (fun p hp ↦ ?_)
-        fun r hr ↦ (measureReal_mono (union_subset_union
-          (prod_mono (Ici_subset_Ioi.2 (sub_lt_self c hr)) subset_rfl)
-          (prod_mono subset_rfl (Ici_subset_Ioi.2 (sub_lt_self c' hr))))).trans (hs _ _)
+      refine measureReal_le_iInter_of_le_anti (C := fun r ↦ Ici (c - r) ×ˢ univ ∪ univ ×ˢ Ici (c' - r)) (fun p hp ↦ ?_)
+        fun r hr ↦ (measureReal_mono (by gcongr <;> linarith)).trans (hs _ _)
       simp only [mem_iInter₂, mem_union, mem_prod, mem_Ici, mem_univ, and_true, true_and] at hp ⊢
       refine or_iff_not_and_not.2 fun ⟨h1, h2⟩ ↦ ?_
       rcases hp (min (c - p.1) (c' - p.2) / 2) (half_pos (lt_min (by linarith) (by linarith))) with h | h <;>
         linarith [min_le_left (c - p.1) (c' - p.2), min_le_right (c - p.1) (c' - p.2)]
-    have m1 := congrArg (fun η : Measure ℝ => η.real (Ici c)) fst
-    have m2 := congrArg (fun η : Measure ℝ => η.real (Ici c')) snd
-    simp only [map_measureReal_apply measurable_fst measurableSet_Ici, ← prod_univ] at m1
-    simp only [map_measureReal_apply measurable_snd measurableSet_Ici, ← univ_prod] at m2
+    have m1 := congrArg (Measure.real · (Ici c)) fst
+    have m2 := congrArg (Measure.real · (Ici c')) snd
     have e (η : Measure (ℝ × ℝ)) [IsFiniteMeasure η] :=
       measureReal_union_add_inter (μ := η) (s := Ici c ×ˢ univ) (MeasurableSet.univ.prod (measurableSet_Ici (a := c')))
-    have hμ := e μ
-    have hν := e ν
-    simp only [prod_inter_prod, inter_univ, univ_inter] at hμ hν
-    linarith
-  · refine measureReal_le_iInter_of_le_anti (C := fun r ↦ Ici (c - r) ×ˢ Ici (c' - r))
-      (fun r r' h ↦ by gcongr <;> linarith) (fun r ↦ measurableSet_Ici.prod measurableSet_Ici) (fun p hp ↦ ?_)
-      fun r hr ↦ (measureReal_mono (prod_mono (Ici_subset_Ioi.2 (sub_lt_self c hr)) (Ici_subset_Ioi.2 (sub_lt_self c' hr)))).trans (hi _ _)
+    simp only [map_measureReal_apply measurable_fst measurableSet_Ici, map_measureReal_apply measurable_snd measurableSet_Ici, ← prod_univ, ← univ_prod, prod_inter_prod, inter_univ, univ_inter] at m1 m2 e
+    linarith [e μ, e ν]
+  · refine measureReal_le_iInter_of_le_anti (C := fun r ↦ Ici (c - r) ×ˢ Ici (c' - r)) (fun p hp ↦ ?_)
+      fun r hr ↦ (measureReal_mono (by gcongr <;> linarith)).trans (hi _ _)
     simp only [mem_iInter₂, mem_prod, mem_Ici] at hp ⊢
-    exact ⟨le_of_forall_pos_le_add fun r hr ↦ by linarith [(hp r hr).1], le_of_forall_pos_le_add fun r hr ↦ by linarith [(hp r hr).2]⟩
+    constructor <;> refine le_of_forall_pos_le_add fun r hr ↦ ?_ <;> linarith [(hp r hr).1, (hp r hr).2]
 
 /-- Predicate stating that two bounded sublattices satisfy multiplicative valuation on all pairwise meets. -/
 structure IndependentSublattices {L : Type*} [NormalizedCompleteValuedLattice L] (𝒜 ℬ : Sublattice L) : Prop where
@@ -3352,8 +3323,7 @@ variable {L : Type*} [NormalizedCompleteValuedLattice L] {𝒜 ℬ : Sublattice 
 include h
 
 theorem indep_sublattice_sup_inf_le {U U' V} (hU : U ∈ 𝒜) (hU' : U' ∈ 𝒜) (hV : V ∈ ℬ) : (U ⊔ U') ⊓ V ≤ U ⊓ V ⊔ U' ⊓ V := by
-  refine (eq_of_le_of_val_le (sup_le (inf_le_inf_right _ le_sup_left)
-      (inf_le_inf_right _ le_sup_right)) ?_).ge
+  refine (eq_of_le_of_val_le (by order) ?_).ge
   have m1 := val_sup_add_val_inf (U ⊓ V) (U' ⊓ V)
   have hAuxiliaryIdentity := val_sup_add_val_inf U U'
   rw [← inf_inf_distrib_right, h.mul _ (𝒜.inf_mem hU hU') _ hV, h.mul _ hU _ hV, h.mul _ hU' _
@@ -3366,8 +3336,8 @@ include hy hz
 
 /-- Joint measure of two filtrations taking values in independent sublattices equals the product of their laws. -/
 theorem jointMeasure_eq_prod_of_indep : jointSlopeMeasure y z = y.slopeMeasure.prod z.slopeMeasure :=
-  joint_slope_measure_eq_of_rectangle y z (μ := y.slopeMeasure.prod z.slopeMeasure) fun a b ↦ by
-    rw [measureReal_prod_prod, slope_measure_real_Ici, slope_measure_real_Ici, h.mul _ (hy a) _ (hz b)]
+  joint_slope_measure_eq_of_rectangle y z fun a b ↦ by
+    simp only [measureReal_prod_prod, slope_measure_real_Ici, h.mul _ (hy a) _ (hz b)]
 
 variable (hy' : ∀ a, y'.step a ∈ 𝒜) (hz' : ∀ a, z'.step a ∈ ℬ)
 include hy' hz'
@@ -3388,27 +3358,33 @@ theorem prod_measure_box_diff_le_rel {J : Type*} (s : Finset J) {U V : J → L} 
       exact measureReal_sdiff_add_inter hm.stepBoxUnion_measurableSet
     have r := rel_le_rel_of_left_le (le_inf hBaseInfLeTarget inf_le_right) exclLattice
     rw [rel, inf_assoc, h.mul _ (L h₀) _ (R hp), h.mul _ (L h₀) _ (R (hp.meet_closed hm))] at r
-    rw [show (⋃ j ∈ (∅ : Finset J), A j ×ˢ B j) = ∅ by simp, union_empty, prod_inter_prod, inter_univ,
+    rwa [show (⋃ j ∈ (∅ : Finset J), A j ×ˢ B j) = ∅ by simp, union_empty, prod_inter_prod, inter_univ,
       univ_inter, measureReal_prod_prod, d, ← h₀.stepBoxUnion_val_eq_measure, mul_sub]
-    exact r
   | insert k s hk ih =>
     have hs := fun j hj ↦ hW j (Finset.mem_insert_of_mem hj)
     have h1 := ih hs (h₀.join_closed (hU k)) (hp.meet_closed (hV k)) hm
       ((h.indep_sublattice_sup_inf_le (L h₀) (L (hU k)) (R (hp.meet_closed (hV k)))).trans (sup_le
-            ((inf_le_inf_left _ inf_le_left).trans hBaseInfLeTarget)
+            (by order)
         ((inf_le_inf_left _ inf_le_right).trans (hW k (Finset.mem_insert_self k s)))))
     have h2 := ih hs h₀ hp (hm.join_closed (hV k)) hBaseInfLeTarget
     rw [← inf_assoc] at h1
     refine le_of_eq_of_le (measureReal_inter_add_sdiff (t := univ ×ˢ B k)
       (MeasurableSet.univ.prod (hV k).stepBoxUnion_measurableSet)).symm
-      ((add_le_add (le_of_eq_of_le ?_ h1) (le_of_eq_of_le ?_ h2)).trans (rel_inf_add_rel_sup_le _ _ _))
+      ((add_le_add (le_of_eq_of_le ?_ h1) (le_of_eq_of_le ?_ h2)).trans (by
+        generalize W ⊓ inclLattice = a
+        have m := val_sup_add_val_inf (a ⊓ V k) (a ⊓ exclLattice)
+        rw [← inf_inf_distrib_left] at m
+        simp only [rel, inf_assoc]
+        linarith [ContinuousValuedLattice.val_le_val_of_le (by order : a ⊓ V k ⊔ a ⊓ exclLattice ≤ a ⊓ (exclLattice ⊔ V k))]))
     all_goals congr 1; ext ⟨u, v⟩; simp; tauto
 
 theorem prod_measure_countable_boxes_le {J : Type*} [Countable J] (p q : J → WithBotPair) {W : L}
     (hW : ∀ j, pairedMeet y y' (p j) ⊓ pairedMeet z z' (q j) ≤ W) :
     ((jointSlopeMeasure y y').prod (jointSlopeMeasure z z')).real (⋃ j, cat0_four_point_bound (p j) ×ˢ cat0_four_point_bound (q j)) ≤ val W := by
-  refine measureReal_iUnion_le_of_finset fun s ↦ ?_
-  simpa [rel, NormalizedCompleteValuedLattice.val_bot] using h.prod_measure_box_diff_le_rel hy hz hy' hz' s (fun j ↦ .stepBoxUnion_single (p j)) (fun j ↦ .stepBoxUnion_single (q j)) (fun j _ ↦ hW j) .bottomStep .top .bottomStep (inf_le_left.trans bot_le)
+  rw [iUnion_eq_iUnion_finset]
+  refine le_of_tendsto' ((ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
+    (tendsto_measure_iUnion_atTop fun _ _ h ↦ biUnion_subset_biUnion_left h)) fun s ↦ ?_
+  simpa [rel, NormalizedCompleteValuedLattice.val_bot, measureReal_def] using h.prod_measure_box_diff_le_rel hy hz hy' hz' s (fun j ↦ .stepBoxUnion_single (p j)) (fun j ↦ .stepBoxUnion_single (q j)) (fun j _ ↦ hW j) .bottomStep .top .bottomStep (inf_le_left.trans bot_le)
 
 theorem prod_measure_add_preimage_Ioi_le {S : Set (ℝ × ℝ)} {W : L}
     (hS : ∀ r s : ℝ × ℝ, r + s ∈ S → ∃ c₁ c₂, c₁ < r.1 + s.1 ∧ c₂ < r.2 + s.2 ∧ ∀ u v, c₁ < u → c₂ < v → (u, v) ∈ S)
@@ -3540,7 +3516,7 @@ theorem exists_subinterval_rel_le {P : ℝ → M.toSubspaceSystem.Sub ι} (hP : 
     induction k with
     | zero => simp
     | succ k ih =>
-      have h1 : ((k : ℝ) + 1) * d ≤ n * d := by gcongr; exact_mod_cast hk
+      have h1 : (k + 1) * d ≤ n * d := by gcongr; exact_mod_cast hk
       have h2 : s ≤ s + k * d := le_add_of_nonneg_right (by positivity)
       push_cast
       rw [M.rel_add (hP (by linarith)) (hP h2), add_one_mul]
@@ -3647,7 +3623,7 @@ private theorem mem_subspaceTensorBox_iff {S : M.Sub ι} {T} {x : ι × κ → M
   refine Submodule.mem_inf.trans (and_congr mem_indexed_subspace_product (mem_subspace_pullback.trans (mem_indexed_subspace_product.trans ?_)))
   refine forall_congr' fun i ↦ iff_of_eq (congrArg (· ∈ T.1) (funext fun k ↦ ?_))
   refine (generated_subspace_action_apply _ x (k, i)).trans ((Fintype.sum_eq_single (i, k) fun q hq ↦ ?_).trans ?_)
-  · simp [show (k, i) ≠ q.swap from fun e ↦ hq (by rw [← Prod.swap_swap q, ← e]; rfl)]
+  · simp [show (k, i) ≠ q.swap from fun e ↦ hq (Prod.swap_eq_iff_eq_swap.1 e.symm)]
   · simp
 end SubspaceSystem.Sub
 
@@ -3656,7 +3632,7 @@ variable {M : RankedSubspaceSystem.{u} R} {ι κ : Type} [Fintype ι] [Fintype �
 open SubspaceSystem Sub
 private theorem rank_tensorBox_comm (S : M.Sub ι) (T : M.Sub κ) :
     subspaceRank (M := M) (T.subspaceTensorBox S) = subspaceRank (M := M) (S.subspaceTensorBox T) := by
-  rw [← rank_reindex_subspace (Equiv.prodComm ι κ) _]
+  rw [← rank_reindex_subspace (Equiv.prodComm ι κ)]
   exact congrArg _ (Sub.ext fun x ↦ mem_subspaceTensorBox_iff.trans (and_comm.trans ((mem_pullback_reindex_matrix (f := Prod.swap)).trans mem_subspaceTensorBox_iff).symm))
 end RankedSubspaceSystem
 
@@ -3668,8 +3644,7 @@ def RankedSubspaceSystem.Indep (M : RankedSubspaceSystem.{u} R) (𝒲 otherFamil
 namespace RankedSubspaceSystem.Indep
 variable {M : RankedSubspaceSystem.{u} R} {𝒲 otherFamily : ∀ (ι : Type) [Fintype ι], Set (M.Sub ι)} {ι ι' κ : Type}
   [Fintype ι] [Fintype ι'] [Fintype κ]
-theorem symm (h : M.Indep 𝒲 otherFamily) : M.Indep otherFamily 𝒲 := by
-  intro ι κ _ _ S hS T hT
+theorem symm (h : M.Indep 𝒲 otherFamily) : M.Indep otherFamily 𝒲 := fun S hS T hT ↦ by
   rw [← rank_tensorBox_comm, h T hT S hS, mul_comm]
 variable (h : M.Indep 𝒲 otherFamily) (c : SubspaceSystem.ClosedSubspaceSystem 𝒲) (c' : SubspaceSystem.ClosedSubspaceSystem otherFamily)
 include h c c'
@@ -3681,19 +3656,18 @@ theorem rank_inf_pow_eq_mul_of_indep {S : M.Sub ι} (hS : S ∈ 𝒲 ι) {U : M.
     (Iff.trans ?_ (mem_pullback_reindex_matrix.trans mem_subspaceTensorBox_iff).symm))
   exact ⟨fun h ↦ ⟨fun _ ↦ h.1, h.2⟩, fun h ↦ ⟨h.1 (), h.2⟩⟩
 open SubspaceSystem in
-open SubspaceSystem in
 /-- Matrix span distributes over meeting every input subspace with an independent unit subspace. -/
 theorem matrixSup_inf_unit_eq_of_indep (v : Matrix ι κ R) {V : κ → M.Sub Unit} (hV : ∀ i, V i ∈ 𝒲 Unit) {U : M.Sub Unit}
-    (hU : U ∈ otherFamily Unit) : Sub.matrixSupSubspace v (fun i ↦ V i ⊓ U) = Sub.matrixSupSubspace v V ⊓ U.pow ι := by
-  rw [Sub.subspace_restrict_le, Sub.subspace_restrict_le, Sub.indexed_subspace_product_inf, Sub.indexed_product_const_eq_pow]
-  let A := Sub.indexedSubspaceProduct V
+    (hU : U ∈ otherFamily Unit) : Sub.matrixSupSubspace v (fun i ↦ V i ⊓ U) = Sub.matrixSupSubspace v V ⊓ U.pow ι := open Sub in by
+  rw [subspace_restrict_le, subspace_restrict_le, indexed_subspace_product_inf, indexed_product_const_eq_pow]
+  let A := indexedSubspaceProduct V
   let t : Matrix ι (Unit × κ) R := fun i p ↦ v i p.2
   change (A ⊓ U.pow _).map t = A.map t ⊓ U.pow _
   have hA : A ∈ 𝒲 _ := by
     change Sub.indexedSubspaceProduct V ∈ 𝒲 _
-    rw [Sub.indexed_product_eq_inf_pullbacks]
-    exact Finset.inf_induction (ClosedSubspaceSystem.top_mem_closedFamily c _) (fun _ a _ b ↦ c.inf _ a _ b) fun j _ ↦ c.comap _ _ (hV j)
-  refine eq_of_le_of_rank_ge (le_inf (Sub.subspace_map_mono t inf_le_left) ((Sub.subspace_map_mono t inf_le_right).trans (Sub.matrix_map_pow_le t U))) (le_of_eq ?_)
+    rw [indexed_product_eq_inf_pullbacks]
+    exact Finset.inf_induction (c.top_mem_closedFamily _) (fun _ a _ b ↦ c.inf _ a _ b) fun j _ ↦ c.comap _ _ (hV j)
+  refine eq_of_le_of_rank_ge (le_inf (subspace_map_mono t inf_le_left) ((subspace_map_mono t inf_le_right).trans (matrix_map_pow_le t U))) (le_of_eq ?_)
   have e1 := rank_eq_matrix_image_add_kernel t (A ⊓ U.pow (Unit × κ))
   have e2 := rank_eq_matrix_image_add_kernel t A
   rw [inf_right_comm, rank_inf_pow_eq_mul_of_indep h c c' (c.inf A hA _ (c.comap t ⊥ (c.bot ι))) hU,
@@ -3707,28 +3681,27 @@ open ValuedFiltration Measure
 open ValuedFiltration in
 theorem joint_measure_convolution_compat (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) (hz' : ∀ a, z'.step a ∈ otherFamily Unit) :
     jointSlopeMeasure (y ⊞₂ z) (y' ⊞₂ z') = ((jointSlopeMeasure y y').prod (jointSlopeMeasure z z')).map fun p ↦ p.1 + p.2 := by
-  have H : IndependentSublattices (SubspaceSystem.ClosedSubspaceSystem.unitSublattice c) (SubspaceSystem.ClosedSubspaceSystem.unitSublattice c') :=
-  ⟨c.bot Unit, SubspaceSystem.ClosedSubspaceSystem.top_mem_closedFamily c Unit, c'.bot Unit, SubspaceSystem.ClosedSubspaceSystem.top_mem_closedFamily c' Unit,
+  have H : IndependentSublattices c.unitSublattice c'.unitSublattice :=
+  ⟨c.bot Unit, c.top_mem_closedFamily Unit, c'.bot Unit, c'.top_mem_closedFamily Unit,
     fun U hU V hV ↦ by simpa only [SubspaceSystem.Sub.subspace_pow_unit_eq, lattice_val_eq_subspace_rank] using rank_inf_pow_eq_mul_of_indep h c c' hU hV⟩
   refine measure_prod_eq_of_marginals_and_tails ?_ ?_ (fun c c' ↦ ?_) fun c c' ↦ ?_
   · rw [map_map measurable_fst measurable_add, joint_slope_fst_map_eq_slope_measure, slope_measure_box_eq_map_add, H.jointMeasure_eq_prod_of_indep hy hz,
         ← joint_slope_fst_map_eq_slope_measure y y',
       ← joint_slope_fst_map_eq_slope_measure z z', map_prod_map _ _ measurable_fst measurable_fst,
-      map_map measurable_add (measurable_fst.prodMap measurable_fst)]
+      map_map measurable_add (by fun_prop)]
     rfl
   · rw [map_map measurable_snd measurable_add, joint_slope_snd_map_eq_slope_measure, slope_measure_box_eq_map_add, H.jointMeasure_eq_prod_of_indep hy' hz',
         ← joint_slope_snd_map_eq_slope_measure y y',
       ← joint_slope_snd_map_eq_slope_measure z z', map_prod_map _ _ measurable_snd measurable_snd,
-      map_map measurable_add (measurable_snd.prodMap measurable_snd)]
+      map_map measurable_add (by fun_prop)]
     rfl
-  · rw [map_measureReal_apply measurable_add (measurableSet_Ioi.prod measurableSet_Ioi), joint_slope_real_Ici_prod_Ici]
-    exact H.prod_measure_add_preimage_Ioi_le hy hz hy' hz' (fun r s hr ↦ ⟨c, c', hr.1, hr.2, fun _ _ h1 h2 ↦ ⟨h1, h2⟩⟩) fun u v huv ↦
+  · rw [map_measureReal_apply measurable_add (by measurability), joint_slope_real_Ici_prod_Ici]
+    exact H.prod_measure_add_preimage_Ioi_le hy hz hy' hz' (fun r s hr ↦ ⟨c, c', hr.1, hr.2, fun _ _ ↦ And.intro⟩) fun u v huv ↦
       inf_le_inf ((y ⊞₂ z).anti (le_of_lt huv.1)) ((y' ⊞₂ z').anti (le_of_lt huv.2))
-  · rw [map_measureReal_apply measurable_add ((measurableSet_Ioi.prod MeasurableSet.univ).union
-      (MeasurableSet.univ.prod measurableSet_Ioi)), jointMeasure_union_rays_eq_val_sup]
+  · rw [map_measureReal_apply measurable_add (by measurability), jointMeasure_union_rays_eq_val_sup]
     refine H.prod_measure_add_preimage_Ioi_le hy hz hy' hz' (fun r s hr ↦ ?_) fun u v huv ↦ ?_
     · rcases hr with ⟨hc, -⟩ | ⟨-, hc⟩
-      exacts [⟨c, r.2 + s.2 - 1, hc, by linarith, fun u v hu _ ↦ Or.inl ⟨hu, mem_univ _⟩⟩, ⟨r.1 + s.1 - 1, c', by linarith, hc, fun u v _ hv ↦ Or.inr ⟨mem_univ _, hv⟩⟩]
+      exacts [⟨c, r.2 + s.2 - 1, hc, by linarith, fun u v hu _ ↦ Or.inl ⟨hu, trivial⟩⟩, ⟨r.1 + s.1 - 1, c', by linarith, hc, fun u v _ hv ↦ Or.inr ⟨trivial, hv⟩⟩]
     · rcases huv with ⟨hc, -⟩ | ⟨-, hc⟩
       exacts [le_sup_of_le_left (inf_le_left.trans ((y ⊞₂ z).anti (le_of_lt hc))), le_sup_of_le_right (inf_le_right.trans ((y' ⊞₂ z').anti (le_of_lt hc)))]
 theorem dist_sq_convolve_eq_add_of_indep (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) (hz' : ∀ a, z'.step a ∈ otherFamily Unit)
@@ -3736,7 +3709,7 @@ theorem dist_sq_convolve_eq_add_of_indep (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) 
   have H (x x' : M.F) := (memLp_fst_joint_slope_measure x x').sub (memLp_snd_joint_slope_measure x x')
   have one (x x' : M.F) : Integrable (fun p : ℝ × ℝ ↦ p.1 - p.2) (jointSlopeMeasure x x') := (H x x').integrable one_le_two
   have sq (x x' : M.F) : Integrable (fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2) (jointSlopeMeasure x x') := (H x x').integrable_sq
-  have zero : ∫ p : ℝ × ℝ, p.1 - p.2 ∂jointSlopeMeasure y y' = 0 := by
+  have zero : ∫ p, p.1 - p.2 ∂jointSlopeMeasure y y' = 0 := by
     rw [integral_sub (integrable_fst_joint_slope_measure y y') (integrable_snd_joint_slope_measure y y'),
       ← slope_moment_eq_integral_fst, ← slope_moment_eq_integral_snd, h0, sub_self]
   simp only [dist_sq_eq_slope_difference_moment]
@@ -3744,8 +3717,8 @@ theorem dist_sq_convolve_eq_add_of_indep (hy' : ∀ a, y'.step a ∈ 𝒲 Unit) 
   simp_rw [Prod.fst_add, Prod.snd_add, add_sub_add_comm, add_sq', mul_assoc]
   rw [integral_add ?_ (((one y y').mul_prod (one z z')).const_mul 2),
     integral_add ((sq y y').comp_fst _) ((sq z z').comp_snd _),
-    integral_const_mul, integral_prod_mul (fun p : ℝ × ℝ ↦ p.1 - p.2) (fun p : ℝ × ℝ ↦ p.1 - p.2), zero,
-    integral_fun_fst (fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2), integral_fun_snd (fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2),
+    integral_const_mul, integral_prod_mul (fun p : ℝ × ℝ ↦ p.1 - p.2) fun p : ℝ × ℝ ↦ p.1 - p.2, zero,
+    integral_fun_fst fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2, integral_fun_snd fun p : ℝ × ℝ ↦ (p.1 - p.2) ^ 2,
     joint_slope_measure_real_univ, joint_slope_measure_real_univ, show Shukta.totalValuation (M.Sub Unit) = 1 from hm]
   · simp
   · exact ((sq y y').comp_fst _).add ((sq z z').comp_snd _)
@@ -3792,7 +3765,7 @@ variable {X : Type} [MetricSpace X] [CompleteCAT0Space X] [MulAction (finiteRena
 abbrev partitionFixedPoints (X : Type) [MulAction (finiteRenamingGroup RichIndex) X] Z := MulAction.fixedPoints (partitionStabilizer Z) X
 private theorem isClosedConvex_subgroup_fixedPoints (h : (fixedPoints (finiteRenamingGroup RichIndex) X).Nonempty) (H : Subgroup (finiteRenamingGroup RichIndex)) :
     IsNonemptyClosedGeodesicConvex (fixedPoints H X) := by
-  have : IsIsometricSMul H X := ⟨fun g ↦ isometry_smul X (g : finiteRenamingGroup RichIndex)⟩
+  have : IsIsometricSMul H X := ⟨fun g ↦ isometry_smul X g.1⟩
   exact closed_geodesic_convex_fixedPoints ⟨_, fun g ↦ h.some_mem g⟩
 theorem isClosedConvex_partitionFixedPoints (h : (MulAction.fixedPoints (finiteRenamingGroup RichIndex) X).Nonempty) (Z : ConstraintTerm RichIndex) : IsNonemptyClosedGeodesicConvex (partitionFixedPoints X Z) :=
   isClosedConvex_subgroup_fixedPoints h (partitionStabilizer Z)
@@ -3844,7 +3817,7 @@ theorem dist_sq_proj_inter_le_add (h : (MulAction.fixedPoints (finiteRenamingGro
 /-- Distance to the fixed-point set of a partition stabilizer is bounded by the supremum orbit displacement. -/
 theorem dist_proj_fixedPoints_le_sup_disp (h : (MulAction.fixedPoints (finiteRenamingGroup RichIndex) X).Nonempty) Z p r
     (hr : ∀ g ∈ partitionStabilizer Z, dist (g • p) p ≤ r) : dist p (proj (partitionFixedPoints X Z) p) ≤ r := by
-  have : IsIsometricSMul (partitionStabilizer Z) X := ⟨fun g ↦ isometry_smul X (g : finiteRenamingGroup RichIndex)⟩
+  have : IsIsometricSMul (partitionStabilizer Z) X := ⟨fun g ↦ isometry_smul X g.1⟩
   obtain ⟨q, hq, hd⟩ := exists_fixed_point_of_bounded_orbit (G := partitionStabilizer Z) p r fun g ↦ hr g g.2
   exact (dist_proj_le_dist_of_mem (isClosedConvex_partitionFixedPoints h Z) p hq).trans (dist_comm p q ▸ hd)
 
@@ -3891,19 +3864,10 @@ def indexedStepFamily {K} [Field K] {M : RankedSubspaceSystem.{u} K} (Q : Indexe
 
 open ProbabilityTheory Set Real
 
-open OrderDual in
 theorem le_measureReal_Ici_of_forall_lt (μ : Measure ℝ) [IsFiniteMeasure μ] {t c}
-    (h : ∀ c' < c, t ≤ μ.real (Ici c')) : t ≤ μ.real (Ici c) := by
-  have hs : ⋂ r > toDual c, Ici (ofDual r) = Ici c := by
-    ext
-    simp [OrderDual.forall, forall_lt_imp_le_iff_le_of_dense]
-  have := tendsto_measure_biInter_gt (μ := μ) (s := fun r : ℝᵒᵈ ↦ Ici (ofDual r))
-    (a := toDual c) (fun _ _ ↦ measurableSet_Ici.nullMeasurableSet)
-    (fun _ _ _ hij ↦ Ici_subset_Ici.2 hij)
-    ⟨toDual (c - 1), sub_one_lt c, measure_ne_top _ _⟩
-  rw [hs] at this
-  exact ge_of_tendsto ((ENNReal.tendsto_toReal (measure_ne_top μ _)).comp this)
-    (eventually_nhdsWithin_of_forall fun r hr ↦ h _ hr)
+    (h : ∀ c' < c, t ≤ μ.real (Ici c')) : t ≤ μ.real (Ici c) :=
+  measureReal_le_iInter_of_le_anti (C := fun r ↦ Ici (c - r))
+    (fun p hp ↦ le_of_forall_pos_le_add fun r hr ↦ by linarith [mem_Ici.1 (mem_iInter₂.1 hp r hr)]) fun r hr ↦ h _ (by linarith)
 
 /-- Two finite Borel measures on ℝ whose shifted upper tails dominate each other are equal. -/
 theorem measure_real_eq_of_upper_tail_le {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
@@ -3939,8 +3903,8 @@ theorem hasFiniteBivariateMgf_of_marginals {ν}
 /-- The bivariate moment generating function is real-analytic along every affine line in ℝ². -/
 theorem HasFiniteBivariateMgf.bivariateMgf_analyticOnNhd_line {ν : Measure (ℝ × ℝ)} (h : HasFiniteBivariateMgf ν) u v :
     AnalyticOnNhd ℝ (fun τ ↦ bivariateMgf ν (1 + τ * u) (1 + τ * v)) univ := by
-  set f : ℝ × ℝ → ℝ := fun p ↦ p.1 + p.2
-  set X : ℝ × ℝ → ℝ := fun p ↦ u * p.1 + v * p.2
+  set f := fun p : ℝ × ℝ ↦ p.1 + p.2
+  set X := fun p : ℝ × ℝ ↦ u * p.1 + v * p.2
   have hf : Integrable (fun p ↦ exp (f p)) ν := by simpa [f] using h 1 1
   rcases eq_zero_or_neZero ν with rfl | hν
   · simpa [bivariateMgf] using analyticOnNhd_const
@@ -3968,7 +3932,7 @@ theorem measure_prod_eq_of_bivariateMgf_pos {ν γ : Measure (ℝ × ℝ)} [IsPr
       (hγ.bivariateMgf_analyticOnNhd_line (s - 1) (t - 1)) isPreconnected_univ trivial
       (by filter_upwards [e (s - 1), e (t - 1)] with τ h₁ h₂ using h _ h₁ _ h₂) (mem_univ 1)
   refine Measure.ext_of_charFunDual (funext fun L ↦ ?_)
-  have hPointwiseFormula (τ : ℝ) (p : ℝ × ℝ) : exp (τ * L p) = exp (τ * L (1, 0) * p.1 + τ * L (0, 1) * p.2) := by
+  have hPointwiseFormula τ p : exp (τ * L p) = exp (τ * L (1, 0) * p.1 + τ * L (0, 1) * p.2) := by
     rw [show L p = L (p.1 • (1, 0) + p.2 • (0, 1)) by simp]
     simp only [map_add, map_smul, smul_eq_mul]
     ring_nf

@@ -200,7 +200,7 @@ theorem le_projected_augmented_kernel {S S' : A.M.Sub ι} (hle : S' ≤ S) (G : 
 
 end Elements
 
-open Fintype in
+open Fintype Matrix in
 /-- An injective integer matrix preserves a lower bound for degree differences up to an entry-size term weighted by rank difference and a dimension error. -/
 theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : ShuktaDegree A) {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι]
     [DecidableEq κ] {S S' : A.M.Sub ι} (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSubspace S') (hle : S' ≤ S) (g : Matrix κ ι ℤ)
@@ -220,7 +220,7 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
   have hScalarNeZero : (N : ℚ) ≠ 0 := by positivity
   have hPositiveNormOrScale : (0 : ℝ) < N := by simpa
   have key := d.rat_defect_scale_cols_kernel_identity hS hB G (1 : Matrix κ κ ℚ) hScalarNeZero
-  set scaledAugmentedMatrix : Matrix κ (ι ⊕ κ) ℚ := Matrix.fromCols G ((N : ℚ) • (1 : Matrix κ κ ℚ)) with hConstructedExpressionEq
+  set scaledAugmentedMatrix : Matrix κ (ι ⊕ κ) ℚ := fromCols G ((N : ℚ) • (1 : Matrix κ κ ℚ)) with hConstructedExpressionEq
   have hnorm : HasBoundedRatMatrixEntries scaledAugmentedMatrix N := by
     intro k j
     cases j with
@@ -239,15 +239,15 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
   have bN := d.rat_degree_defect_le_of_entry_bound hX hPositiveNormOrScale hnorm
   have fractionalIdealBasis := d.rat_defect_left_projection_le (X := X ⊓ pullbackTensorValuation scaledAugmentedMatrix ⊥)
     (isGeneratedSubspace_inf hX (isGeneratedSubspace_comap _ isGeneratedSubspace_bot))
-  set t1 : Matrix κ (ι ⊕ κ) ℤ := Matrix.fromCols g 1 with hAlmostEverywhereCondition
-  set pr : Matrix ι (ι ⊕ κ) ℤ := Matrix.fromCols 1 0 with hpr
-  have hAugmentedMatrixIntCast : castIntMatrix ℚ t1 = Matrix.fromCols G 1 := by rw [hAlmostEverywhereCondition, int_matrix_cast_fromCols, int_matrix_cast_one]
-  have hProjectionIntCast : castIntMatrix ℚ pr = Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ) := by
+  set t1 : Matrix κ (ι ⊕ κ) ℤ := fromCols g 1 with hAlmostEverywhereCondition
+  set pr : Matrix ι (ι ⊕ κ) ℤ := fromCols 1 0 with hpr
+  have hAugmentedMatrixIntCast : castIntMatrix ℚ t1 = fromCols G 1 := by rw [hAlmostEverywhereCondition, int_matrix_cast_fromCols, int_matrix_cast_one]
+  have hProjectionIntCast : castIntMatrix ℚ pr = fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ) := by
     rw [hpr, int_matrix_cast_fromCols, int_matrix_cast_one, int_matrix_cast_zero_rat]
-  set K : A.M.Sub (ι ⊕ κ) := X ⊓ pullbackTensorValuation (Matrix.fromCols G 1) ⊥ with hGrowthMajorantDef
+  set K : A.M.Sub (ι ⊕ κ) := X ⊓ pullbackTensorValuation (fromCols G 1) ⊥ with hGrowthMajorantDef
   have hK : A.IsGeneratedSubspace K := isGeneratedSubspace_inf hX (isGeneratedSubspace_comap _ isGeneratedSubspace_bot)
-  have v1 : d.rationalMatrixDegreeDefect X (Matrix.fromCols G 1) = d.integerMatrixDegreeDefect X t1 := by rw [← hAugmentedMatrixIntCast, d.rat_degree_defect_int_cast hX]
-  have v2 : d.rationalMatrixDegreeDefect K (Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ)) = d.integerMatrixDegreeDefect K pr := by
+  have v1 : d.rationalMatrixDegreeDefect X (fromCols G 1) = d.integerMatrixDegreeDefect X t1 := by rw [← hAugmentedMatrixIntCast, d.rat_degree_defect_int_cast hX]
+  have v2 : d.rationalMatrixDegreeDefect K (fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ)) = d.integerMatrixDegreeDefect K pr := by
     rw [← hProjectionIntCast, d.rat_degree_defect_int_cast hK]
   have hAugmentedImageEqOriginal : integerMatrixSubspaceImage t1 X = integerMatrixSubspaceImage g S := by
     show X.map (castIntMatrix ℚ t1) = S.map G
@@ -260,7 +260,7 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
     rw [hProjectionIntCast]
     exact augmented_kernel_inf_proj_kernel_bot S B G
   have hKernelRankEqSmaller : subspaceRank K = subspaceRank S' := by
-    have h1 := rank_eq_matrix_image_add_kernel (Matrix.fromCols G 1) X
+    have h1 := rank_eq_matrix_image_add_kernel (fromCols G 1) X
     rw [map_augmented_direct_sum_eq_image G hAuxiliaryInclusion] at h1
     have h2 := subspace_rank_direct_sum S B
     linarith
@@ -338,20 +338,21 @@ theorem node_multiset_poly_nat_degree_le (m : Multiset (Fin k)) : (nodeMultisetP
     exact natDegree_mul_le.trans (by have := row_linear_polynomial_nat_degree_le (D.g v) 0
                                      omega)
 
+open Multiset in
 theorem partial_saturation_empty_eq_constraint (e : ℕ) : partialSaturationSubspace D e 0 e = D.divisorConstrainedLevel e := by
-  simp [partialSaturationSubspace, nodeMultisetPolynomial, Multiset.map_zero, Multiset.prod_zero, Multiset.card_zero, polynomial_mul_one_square, D.divisor_span_same_level]
+  simp [partialSaturationSubspace, nodeMultisetPolynomial, map_zero, prod_zero, card_zero, polynomial_mul_one_square, D.divisor_span_same_level]
   exact subspace_pullback_one _
 
-open Multiset in
+open Multiset DivisorFiltrationData in
 theorem partial_saturation_full_eq_saturated {e : ℕ} (he : e ≤ 2 * D.totalWindowRadius + 1) : partialSaturationSubspace D e (saturationNodeMultiset D) e = D.divisorGeneratedFamily e e := by
   have hcard : card (saturationNodeMultiset D) = 2 * D.totalWindowRadius := by
-    rw [saturationNodeMultiset, card_bind, DivisorFiltrationData.totalWindowRadius, mul_sum]
+    rw [saturationNodeMultiset, card_bind, totalWindowRadius, mul_sum]
     show (univ.val.map fun v ↦ card (replicate (2 * D.R v) v)).sum = ∑ v, 2 * D.R v
     simp only [card_replicate]
     rfl
   have hProductEstimate : nodeMultisetPolynomial D (saturationNodeMultiset D) = D.divisorVanishingPolynomial := by
-    simp [nodeMultisetPolynomial, saturationNodeMultiset, map_bind, DivisorFiltrationData.divisorVanishingPolynomial, prod_eq_multiset_prod]
-  simp [partialSaturationSubspace, hProductEstimate, DivisorFiltrationData.divisorGeneratedFamily]
+    simp [nodeMultisetPolynomial, saturationNodeMultiset, map_bind, divisorVanishingPolynomial, prod_eq_multiset_prod]
+  simp [partialSaturationSubspace, hProductEstimate, divisorGeneratedFamily]
   grind
 
 theorem shifted_node_span_map_linear_le {e e' : ℕ} (he : e ≤ e') (α β : K) :

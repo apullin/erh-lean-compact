@@ -354,9 +354,6 @@ end GradedMatrixCalculus
 end PolynomialFiltrations
 end Shukta
 end
-end
-@[expose] public section
-
 namespace Shukta.PolynomialFiltrations
 variable {A : Type} [CommRing A]
 
@@ -406,9 +403,6 @@ theorem linear_mul_beta_left_inverse_mul (α β : A) (e : ℕ) : betaScaledLeftI
     ring
 
 end Shukta.PolynomialFiltrations
-end
-@[expose] public section
-
 open Polynomial
 open scoped BigOperators
 noncomputable section
@@ -577,9 +571,6 @@ end GradedSaturation
 end PolynomialFiltrations
 end Shukta
 end
-end
-@[expose] public section
-
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
 noncomputable section
@@ -636,9 +627,6 @@ end SaturatedGradedFamily
 end PolynomialFiltrations
 end Shukta
 end
-end
-@[expose] public section
-
 open Filter hiding map comap map_mono comap_mono comap_comap map_map
 open Topology Polynomial
 open scoped BigOperators
@@ -752,9 +740,6 @@ end GradedSaturation
 end PolynomialFiltrations
 end Shukta
 end
-end
-@[expose] public section
-
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
 noncomputable section
@@ -1077,17 +1062,6 @@ theorem simultaneous_jet_rank_comparison (e : ℕ) (T : M.Sub (Σ v, Fin (q v)))
   linarith
 
 end GradedMatrixCalculus
-end PolynomialFiltrations
-end Shukta
-end
-end
-@[expose] public section
-
-open Polynomial Topology
-open scoped BigOperators
-noncomputable section
-namespace Shukta
-namespace PolynomialFiltrations
 namespace GradedMatrixCalculus
 open SubspaceSystem.Sub RankedSubspaceSystem
 open Filter (Tendsto atTop)
@@ -1096,12 +1070,12 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} (𝔟 : Saturated
 theorem rank_frobenius_pull_level_eq_sum (e : ℕ) : subspaceRank ((𝔟.pull Λ).b e) = ∑ r : Fin Λ.q, subspaceRank (𝔟.b (presentationRank Λ.q r e)) :=
   rank_pull_eq_sum_residue_ranks Λ.q_pos 𝔟.b e
 
-open Finset in
+open Finset Nat in
 theorem frobenius_pull_rank_increment (e : ℕ) :
     subspaceRank ((𝔟.pull Λ).b (e + 1)) - subspaceRank ((𝔟.pull Λ).b e) = subspaceRank (𝔟.b (e / Λ.q + 1)) - subspaceRank (𝔟.b (e / Λ.q)) := by
   rw [rank_frobenius_pull_level_eq_sum, rank_frobenius_pull_level_eq_sum, ← sum_sub_distrib,
-    sum_eq_single_of_mem ⟨e % Λ.q, Nat.mod_lt _ Λ.q_pos⟩ (mem_univ _)]
-  · obtain ⟨h₁, h₂⟩ := (residue_class_size_succ Λ.q_pos ⟨e % Λ.q, Nat.mod_lt _ Λ.q_pos⟩ e).1 rfl
+    sum_eq_single_of_mem ⟨e % Λ.q, mod_lt _ Λ.q_pos⟩ (mem_univ _)]
+  · obtain ⟨h₁, h₂⟩ := (residue_class_size_succ Λ.q_pos ⟨e % Λ.q, mod_lt _ Λ.q_pos⟩ e).1 rfl
     rw [h₁, h₂]
   · intro r _ hr
     rw [(residue_class_size_succ Λ.q_pos r e).2 hr, sub_self]
@@ -1306,9 +1280,6 @@ end SaturatedGradedFamily
 end PolynomialFiltrations
 end Shukta
 end
-end
-@[expose] public section
-
 open Filter Topology MeasureTheory
 open scoped NNReal ENNReal BigOperators
 noncomputable section
@@ -1427,9 +1398,6 @@ end RankedSubspaceSystem
 
 end Shukta
 end
-end
-@[expose] public section
-
 open Filter Topology
 open scoped BigOperators
 noncomputable section

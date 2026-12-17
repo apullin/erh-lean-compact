@@ -176,10 +176,8 @@ end CofiniteComparison
 
 end CompletedFamilyMaps
 end PolynomialFiltrations
-end Shukta
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace PolynomialFiltrations
 variable {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M : RankedSubspaceSystem.{0} K}
@@ -344,10 +342,8 @@ theorem FiniteGradedFamilyFiltration.is_filtration_gen_steps (c : FiniteGradedFa
 def FiniteGradedFamilyFiltration.toCompletedFiltration (c : FiniteGradedFamilyFiltration M) (Λ : IsAdmissibleReindexing K) (f : ℕ) : CompletedFamilyFiltration Λ M := (c.is_filtration_gen_steps Λ f).actOnFiltration2
 
 end PolynomialFiltrations
-end Shukta
 open MeasureTheory Filter Topology Polynomial Set
 open scoped NNReal ENNReal BigOperators
-namespace Shukta
 open MetricCone CompleteCAT0Space ContinuousValuedLattice
 namespace PolynomialFiltrations
 variable {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M : RankedSubspaceSystem.{0} K}
@@ -597,10 +593,8 @@ theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} 
 
 end FractionalDegreeApproximation
 end PolynomialFiltrations
-end Shukta
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace PolynomialFiltrations
 variable {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M : RankedSubspaceSystem.{0} K}
@@ -660,18 +654,18 @@ theorem inner_to_completed_filtration : conePairing (c.toCompletedFiltration Λ 
   refine (lim.congr fun s ↦ ?_).limUnder_eq.symm
   simp [eval_to_completed_filtration, IsAdmissibleReindexing.inverse_iterate_apply_up]
   rfl
-open ValuedFiltration in
+open ValuedFiltration SaturatedGradedFamily in
 theorem pairing_to_completed_filtration (s : OnePoint K) (z : M.F) :
     CompletedFamilyFiltration.asymptoticJetPairing s z (c.toCompletedFiltration Λ f) = c.asymptoticJetPairing (projectiveChartMatrix (Λ.inverseIterate f s)) (Λ.Q f • z) / Λ.Q f := by
   have hg := CompletedFamilyPairings.projective_matrix_det_ne_zero (Λ.inverseIterate f s)
-  have top := (SaturatedGradedFamily.const_slope_pairing_eq hg ⊤ (Λ.Q f • z)).trans (pairing_unit_step_top_eq_moment _)
+  have top := (const_slope_pairing_eq hg ⊤ (Λ.Q f • z)).trans (pairing_unit_step_top_eq_moment _)
   rw [CompletedFamilyFiltration.asymptoticJetPairing, integrated_degree_eq_centered_integral (((c.integrable_bundle_step_sub_baseline (χ := (·.asymptoticJetPairing (projectiveChartMatrix (Λ.inverseIterate f s)) (Λ.Q f • z)))
-    (by rw [SaturatedGradedFamily.const_slope_pairing_eq hg, unit_step_bot_eq_zero, cone_pairing_zero_left])).div_const (Λ.Q f : ℝ)).congr (ae_of_all _ fun a ↦ ?_)),
+    (by rw [const_slope_pairing_eq hg, unit_step_bot_eq_zero, cone_pairing_zero_left])).div_const (Λ.Q f : ℝ)).congr (ae_of_all _ fun a ↦ ?_)),
     c.slope_pairing_eq_bundle_step_integral top, windowLogLinearForm, ← integral_div]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
   all_goals
     rw [top, slope_moment_smul, ← CompletedSubspaceFamily.const_family_top, CompletedSubspaceFamily.pairing_const_family_eq_inner, pairing_unit_step_top_eq_moment]
-    simp only [toCompletedFiltration, IsValuedFiltration.filtration_action_step2, CompletedSubspaceFamily.completed_pairing_gen, SaturatedGradedFamily.normalizedLevelPairing]
+    simp only [toCompletedFiltration, IsValuedFiltration.filtration_action_step2, CompletedSubspaceFamily.completed_pairing_gen, normalizedLevelPairing]
     split_ifs <;> simp [sub_div, ((CompletedFamilyPairings.level_scale_pos Λ f).ne')]
 /-- A finite family filtration gives a completed filtration of finite degree bounded by its normalized degree. -/
 theorem degree_to_completed_filtration_le : (c.toCompletedFiltration Λ f).HasFiniteFiltrationDegree ∧ (c.toCompletedFiltration Λ f).degreeDefect ≤ c.degreeDefect / Λ.Q f := by
@@ -1686,14 +1680,14 @@ theorem IsDegreeRealizingFiltration.objective_support_variation_bound {z' : OneP
       radialNorm h' ^ 2 - radialNorm h ^ 2 - 2 * (divisorDegree N z' h - divisorDegree N z h) ≤ 2 * (∑ v ∈ N, dist (z v) (z' v)) ^ 2 := by
   constructor <;> linarith [dist_comm h' h ▸ H.two_objective_sub_norm_sq_le H'.fin, H'.two_objective_sub_norm_sq_le H.fin, H.eq, H'.eq, objective_mixed_sub_le N z z' h h', sq_nonneg (2 * (∑ v ∈ N, dist (z v) (z' v)) - dist h h'), sq_nonneg (dist h h')]
 end CompletedFamilyFiltration
-open FiltrationDegreeObjectives IsAdmissibleReindexing FiniteGradedFamilyFiltration in
+open FiltrationDegreeObjectives IsAdmissibleReindexing FiniteGradedFamilyFiltration CompletedFamilyFiltration in
 theorem DivisorFiltrationData.is_filtration_degree_support {k} (D : DivisorFiltrationData M k) Λ N (z : OnePoint K → M.F)
     (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd) (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0)
-    (hz : ∀ v, D.z v = z (nd v)) : CompletedFamilyFiltration.IsDegreeRealizingFiltration N z (D.divisorFiltration.toCompletedFiltration Λ 0) := by
+    (hz : ∀ v, D.z v = z (nd v)) : IsDegreeRealizingFiltration N z (D.divisorFiltration.toCompletedFiltration Λ 0) := by
   have inj := node_injective_of_factor_zero D hg
   have hs (f) : (scaledDivisorData D Λ inj f).divisorFiltration.toCompletedFiltration Λ f = Λ.Q f • D.divisorFiltration.toCompletedFiltration Λ 0 :=
-    CompletedFamilyFiltration.completed_filtration_ext_eval _ _ fun s ↦ by
-    simp [eval_to_completed_filtration, CompletedFamilyFiltration.evaluation_fiber_smul_of_ne_zero]
+    completed_filtration_ext_eval _ _ fun s ↦ by
+    simp [eval_to_completed_filtration, evaluation_fiber_smul_of_ne_zero]
     induction f generalizing s with
     | zero =>
       simpa [level_scale_zero] using (generated_fiber_shift_of_embedding (scaledDivisorData D Λ inj 0) D (.refl _) 0
