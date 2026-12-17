@@ -242,23 +242,6 @@ theorem off_node_slope_ge_weighted_step_bound (hW : HasExplicitDigitIntervalCrit
     (assemblePrimePowerDigitFiltration S n (buildLocalModel n d) L), hGeneratedFamilyBound, off_node_slope_ge_band_step_bound S hW hU hUI hlo hSetContainedInBand hm hk hE statusFlagWeight hF ht]
 
 end ShuktaAnalysis.Cone
-namespace ShuktaAnalysis.Cone
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
-open ShuktaAnalysis.Cone.ProfileStepRemoval
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n}
-  {N : Finset (OnePoint (ZMod p))} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
-
-
-
-end ShuktaAnalysis.Cone
-namespace ShuktaAnalysis.Cone.PartitionedFourierApproximation
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n}
-  {a b c e : ℕ → ℝ → ℝ≥0} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
-
-end ShuktaAnalysis.Cone.PartitionedFourierApproximation
 namespace ShuktaAnalysis.Cone.PartitionedFourierApproximation
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
 
@@ -271,12 +254,58 @@ def IsFineDigitPartition (p : ℕ) (δ : ℝ) {κ : Type} (f : κ → ℝ → �
     ∀ k i, ∀ μ ∈ U i, ∀ mu1 ∈ U i, |f k μ - f k mu1| ≤ δ
 
 
+open Set in
+/-- A finite family of measurable functions bounded on a set has a finite measurable partition on which each function's floor is constant. -/
+private theorem exists_measurable_floor_partition {T : Type} [Fintype T] {S : Set ℝ} (hS : MeasurableSet S) (g : T → ℝ → ℝ)
+    (hg : ∀ t, Measurable (g t)) (hB : ∀ t, ∃ B : ℝ, ∀ μ ∈ S, |g t μ| ≤ B) :
+    ∃ (ι : Type) (_ : Fintype ι) (U : ι → Set ℝ), (∀ i, MeasurableSet (U i)) ∧
+      Pairwise (Function.onFun Disjoint U) ∧ (⋃ i, U i) = S ∧ ∀ t i, ∃ z : ℤ, ∀ μ ∈ U i, ⌊g t μ⌋ = z := by
+  classical
+  choose B hB using hB
+  let K := fun t ↦ ⌈B t⌉₊ + 1
+  refine ⟨(t : T) → Fin (2 * K t), inferInstance, fun σ ↦ S ∩ ⋂ t, (fun μ ↦ ⌊g t μ⌋) ⁻¹' {((σ t : ℕ) : ℤ) - K t},
+    fun σ ↦ hS.inter (.iInter fun t ↦ (Int.measurable_floor.comp (hg t)) (measurableSet_singleton _)), ?_, ?_,
+    fun t σ ↦ ⟨((σ t : ℕ) : ℤ) - K t, fun μ hμ ↦ by simp_all⟩⟩
+  · intro σ τ h
+    rw [Function.onFun, disjoint_left]
+    refine fun μ h1 h2 ↦ h (funext fun t ↦ Fin.ext ?_)
+    simp_all
+  refine ext fun μ ↦ ⟨fun h ↦ (mem_iUnion.1 h).choose_spec.1, fun hμ ↦ ?_⟩
+  have h t : -(K t : ℤ) ≤ ⌊g t μ⌋ ∧ ⌊g t μ⌋ < K t := by
+    have := Nat.le_ceil (B t)
+    rw [Int.le_floor, Int.floor_lt]
+    simp [K]
+    grind
+  refine mem_iUnion.2 ⟨fun t ↦ ⟨(⌊g t μ⌋ + K t).toNat, by grind⟩, hμ, mem_iInter.2 fun t ↦ ?_⟩
+  grind
+
 theorem exists_fine_digit_partition (hW : HasExplicitDigitIntervalCriteria) {δ : ℝ} (hdelta : 0 < δ) {κ} [Fintype κ] (f : κ → ℝ → ℝ)
     (hf : ∀ k, Measurable (f k) ∧ ∃ B : ℝ, ∀ μ, |f k μ| ≤ B) :
-    ∃ (ι : Type) (_ : Fintype ι) (U : ι → Set ℝ), IsFineDigitPartition p δ f U :=
-  let ⟨ι, i, U, _, _, a, b, c, e, _, _, _, _, _, g⟩ := exists_piecewise_linear_gap_approx (p := p) hW (fun _ ↦ bounded_decreasing_digit_profile_zero 0)
-    (fun _ ↦ bounded_decreasing_digit_profile_zero 0) (fun _ _ _ _ ↦ ⟨le_rfl, le_rfl⟩) hdelta f hf
-  ⟨ι, i, U, a, b, c, e, g⟩
+    ∃ (ι : Type) (_ : Fintype ι) (U : ι → Set ℝ), IsFineDigitPartition p δ f U := by
+  obtain ⟨ι, hι, U, h1, h2, h3, h4⟩ := exists_measurable_floor_partition (S := openDigitInterval p) measurableSet_Ioo (T := Option κ)
+    (fun t μ ↦ t.elim ((μ - 1) / δ) fun k ↦ f k μ / δ)
+    (by rintro (_ | k); exacts [(measurable_id.sub_const 1).div_const δ, (hf k).1.div_const δ])
+    (by
+      rintro (_ | k)
+      · refine ⟨p / δ, fun μ hμ ↦ ?_⟩
+        show |(μ - 1) / δ| ≤ p / δ
+        rw [abs_of_nonneg (div_nonneg (by linarith [hμ.1]) hdelta.le)]
+        exact div_le_div_of_nonneg_right (by linarith [hμ.2]) hdelta.le
+      · obtain ⟨B, hB⟩ := (hf k).2
+        exact ⟨B / δ, fun μ _ ↦ show |f k μ / δ| ≤ _ by rw [abs_div, abs_of_pos hdelta]; exact div_le_div_of_nonneg_right (hB μ) hdelta.le⟩)
+  refine ⟨ι, hι, U, h1, h2, h3, fun i ↦ ?_, fun k i μ hμ μ' hμ' ↦ ?_⟩
+  · obtain ⟨z, hz⟩ := h4 none i
+    refine ⟨1 + δ * max z 0, by positivity, fun μ hμ ↦ ?_⟩
+    have h : ⌊(μ - 1) / δ⌋ = z := hz μ hμ
+    have : 0 ≤ z := h ▸ Int.floor_nonneg.2 (div_nonneg (by linarith [(h3 ▸ Set.mem_iUnion.2 ⟨i, hμ⟩ : μ ∈ openDigitInterval p).1]) hdelta.le)
+    rw [Int.floor_eq_iff, le_div_iff₀ hdelta, div_lt_iff₀ hdelta] at h
+    rw [max_eq_left this]
+    have : 0 ≤ δ * z := mul_nonneg hdelta.le (by exact_mod_cast this)
+    constructor <;> nlinarith
+  · obtain ⟨z, hz⟩ := h4 (some k) i
+    have h : |f k μ / δ - f k μ' / δ| < 1 := Int.abs_sub_lt_one_of_floor_eq_floor ((hz μ hμ).trans (hz μ' hμ').symm)
+    rw [← sub_div, abs_div, abs_of_pos hdelta, div_lt_one hdelta] at h
+    exact h.le
 
 /-- Gives the infimum of the normalized digit gap on each cell below the depth and zero at later indices. -/
 def cellGapInfimum (n : ℕ) (U : ι → Set ℝ) (A C : ℕ → ℝ → ℝ≥0) m i :=
@@ -577,25 +606,71 @@ private theorem cell_gap_osc (hAC : ∀ m, ∀ μ ∈ openDigitInterval p, C m �
   rw [NNReal.coe_div, NNReal.coe_sub (hAC m x (hUI i hx)).1, coe_toNNReal _ (by linarith [(hUI i hx).1])]
   grind
 
-open MeasureTheory
-open scoped NNReal
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone PolynomialFiltrations
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n : ℕ}
-  {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)} {A C : ℕ → ℝ → ℝ≥0} {J : Type} [Fintype J]
-
+/-- Cellwise gap infima give approximants with piecewise linear gaps that keep the uniform gap condition. -/
+theorem exists_sharp_gap_approx (hW : HasExplicitDigitIntervalCriteria) {a c : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile n a)
+    (hc : IsBoundedDecreasingDigitProfile n c) (hac : ∀ i, ∀ μ ∈ openDigitInterval p, c i μ ≤ a i μ ∧ a (i + 1) μ ≤ c i μ) {k : ℝ}
+    (hd : ∀ m, ∀ μ ∈ openDigitInterval p, a m μ = c m μ ∨ (2 * μ / k ≤ (a m μ : ℝ) - c m μ ∧ (a m μ : ℝ) - c m μ ≤ μ)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (ι : Type) (_ : Fintype ι) (U : ι → Set ℝ) (a' : ℕ → ℝ → ℝ≥0),
+      (∀ i, MeasurableSet (U i)) ∧ Pairwise (Function.onFun Disjoint U) ∧ (⋃ i, U i) = openDigitInterval p ∧
+      (∀ i, ∃ lo : ℝ, 0 < lo ∧ U i ⊆ Set.Icc lo ((1 + δ) * lo)) ∧ IsBoundedDecreasingDigitProfile n a' ∧
+      (∀ i, ∀ μ ∈ openDigitInterval p, c i μ ≤ a' i μ ∧ a' (i + 1) μ ≤ c i μ) ∧ (∀ m, ∀ μ ∈ openDigitInterval p, |(a m μ : ℝ) - a' m μ| ≤ δ) ∧
+      (∀ m, ∀ μ ∈ openDigitInterval p, a' m μ = c m μ ∨ (2 * μ / k ≤ (a' m μ : ℝ) - c m μ ∧ (a' m μ : ℝ) - c m μ ≤ μ)) ∧
+      ∀ m i, ∃ ω : ℝ≥0, ∀ μ ∈ U i, a' m μ - c m μ = ω * μ.toNNReal := by
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have hδp : 0 < δ / p := div_pos hδ (by linarith)
+  obtain ⟨ι, _, U, hU⟩ := exists_fine_digit_partition (p := p) hW hδp _ (partition_test_functions_bounded_meas (p := p) ha hc (Empty.elim : Empty → ℕ → ℝ → ℝ≥0) (·.elim))
+  obtain ⟨hpos, hUI, -⟩ := fine_partition_pos_subset_gap_zero (n := n) (A := a) (C := c) hU
+  let w := cellWeightedDigitProfile U (cellGapInfimum n U a c)
+  have hw := cell_gap_profile_le_digit_gap (n := n) (A := a) (C := c) hU.2.1 hpos
+  have hle m μ (hμ : μ ∈ openDigitInterval p) : c m μ + w m μ ≤ a m μ :=
+    (add_le_add le_rfl (hw m μ)).trans_eq (add_tsub_cancel_of_le (hac m μ hμ).1)
+  have hev {m i μ} (hi : μ ∈ U i) : ((c m μ + w m μ : ℝ≥0) : ℝ) = c m μ + cellGapInfimum n U a c m i * μ := by
+    simp [w, cell_weighted_profile_apply_of_mem hU.2.1 _ _ hi, (hpos i μ hi).le]
+  refine ⟨ι, inferInstance, U, fun m μ ↦ c m μ + w m μ, hU.1, hU.2.1, hU.2.2.1, fun i ↦ ?_,
+    ⟨fun m ↦ (hc.1 m).add (measurable_cell_weighted_digit_profile hU.1 _ m), ?_, fun m μ ↦ ?_, fun m hm ↦ ?_⟩,
+    fun i μ hμ ↦ ⟨le_self_add, (hle _ μ hμ).trans (hac i μ hμ).2⟩, fun m μ hμ ↦ ?_, fun m μ hμ ↦ ?_,
+    fun m i ↦ ⟨cellGapInfimum n U a c m i, fun μ hμ ↦ by simp [w, cell_weighted_profile_apply_of_mem hU.2.1 _ _ hμ]⟩⟩
+  · obtain ⟨lo, hlo, h⟩ := hU.2.2.2.1 i
+    exact ⟨lo, hlo, h.trans (Set.Icc_subset_Icc le_rfl (by gcongr; exact div_le_self hδ.le hp.le))⟩
+  · obtain ⟨B, hB⟩ := ha.2.1
+    obtain ⟨B', hB'⟩ := hc.2.1
+    exact ⟨B' + B, fun m μ ↦ add_le_add (hB' m μ) ((hw m μ).trans (tsub_le_self.trans (hB m μ)))⟩
+  · by_cases hμ : μ ∈ openDigitInterval p
+    · exact (hle _ μ hμ).trans ((hac m μ hμ).2.trans le_self_add)
+    · simp [w, cell_weighted_profile_eq_zero_outside _ _ fun i h ↦ hμ (hUI i h), hc.2.2.1 m μ]
+  · funext μ
+    simp [w, cellWeightedDigitProfile, cellGapInfimum, not_lt.2 hm, hc.2.2.2 m hm]
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hU.2.2.1 ▸ hμ)
+    beta_reduce
+    rw [abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 (hle m μ hμ))), hev hi]
+    by_cases hm : m < n
+    · nlinarith [cell_gap_osc (fun i μ hμ ↦ hac i μ hμ) hU hm hi, mul_le_mul_of_nonneg_left hμ.2.le hδp.le, div_mul_cancel₀ δ (by linarith : (p : ℝ) ≠ 0)]
+    · simp [cellGapInfimum, hm, ha.2.2.2 m (not_lt.1 hm), hc.2.2.2 m (not_lt.1 hm), hδ.le]
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hU.2.2.1 ▸ hμ)
+    have hl := NNReal.coe_le_coe.2 (hle m μ hμ)
+    beta_reduce
+    rw [hev hi] at hl ⊢
+    by_cases h : m < n ∧ ∀ ν ∈ U i, a m ν ≠ c m ν
+    · have hθ : 2 / k ≤ (cellGapInfimum n U a c m i : ℝ) := by
+        have : Nonempty (U i) := ⟨⟨μ, hi⟩⟩
+        simp only [cellGapInfimum, h.1, ↓reduceIte, NNReal.coe_iInf]
+        refine le_ciInf fun ⟨ν, hν⟩ ↦ ?_
+        rw [NNReal.coe_div, NNReal.coe_sub (hac m ν (hUI i hν)).1, coe_toNNReal _ (hpos i ν hν).le, le_div_iff₀ (hpos i ν hν), div_mul_eq_mul_div]
+        exact ((hd m ν (hUI i hν)).resolve_left (h.2 ν hν)).1
+      refine .inr ⟨?_, by linarith [((hd m μ hμ).resolve_left (h.2 μ hi)).2]⟩
+      rw [add_sub_cancel_left, mul_div_right_comm]
+      exact mul_le_mul_of_nonneg_right hθ (hpos i μ hi).le
+    · have : cellGapInfimum n U a c m i = 0 := by
+        unfold cellGapInfimum
+        split_ifs with hm
+        · obtain ⟨ν, hν, e⟩ := not_forall₂.1 fun h' ↦ h ⟨hm, h'⟩
+          exact le_antisymm ((ciInf_le' _ (⟨ν, hν⟩ : U i)).trans_eq (by simp [not_not.1 e])) zero_le
+        · rfl
+      exact .inl (by simp [w, cell_weighted_profile_apply_of_mem hU.2.1 _ _ hi, this])
 
 end ShuktaAnalysis.Cone.PartitionedFourierApproximation
 open MeasureTheory
 open scoped NNReal BigOperators
-namespace ShuktaAnalysis.Cone.PartitionedFourierApproximation
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n}
-  {N : Finset (OnePoint (ZMod p))} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
-
-
-end ShuktaAnalysis.Cone.PartitionedFourierApproximation
 open MeasureTheory
 open scoped NNReal BigOperators
 namespace ShuktaAnalysis.Cone.PartitionedFourierApproximation
@@ -936,13 +1011,6 @@ theorem scaled_excessStepProfile_eq_excess (H : PiecewiseProfileHypothesis N n a
 
 
 end ShuktaAnalysis.Cone.ProjectiveProfileDecomposition
-namespace ShuktaAnalysis.Cone.ProjectiveProfileDecomposition
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
-
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n : ℕ}
-
-end ShuktaAnalysis.Cone.ProjectiveProfileDecomposition
 end
 open scoped NNReal BigOperators
 noncomputable section
@@ -1136,60 +1204,76 @@ private theorem dist_pairDigitFiltration_le_sqrt_l2 {a c a' c' : ℕ → ℝ →
   have hg := @FourierProfileStability.profile_dist_sq_le_of_pointwise_bound p _ n
   linarith [hg (k := δ / 2) one_pos le_rfl fun m μ hmu ↦ by simpa using (h m μ hmu).1, hg (k := δ / 2) one_pos le_rfl fun m μ hmu ↦ by simpa using (h m μ hmu).2]
 
+open FourierProfileStability Finset in
+theorem combined_abs_sub_le {a₁ c₁ a₂ c₂ : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0} {δ : ℝ} (m : ℕ) {μ : ℝ} (hμ : μ ∈ openDigitInterval p)
+    (h : ∀ w, |(a₁ w m μ : ℝ) - a₂ w m μ| ≤ δ ∧ |(c₁ w m μ : ℝ) - c₂ w m μ| ≤ δ) :
+    |(scaledDiagonalScore N (a₁ - c₁) m μ : ℝ) - scaledDiagonalScore N (a₂ - c₂) m μ| ≤ 2 * N.card * δ ∧
+      |(upperFourierDigitProfile N a₁ c₁ m μ : ℝ) - upperFourierDigitProfile N a₂ c₂ m μ| ≤ 2 * N.card * δ ∧
+      |(lowerFourierDigitProfile N a₁ c₁ m μ : ℝ) - lowerFourierDigitProfile N a₂ c₂ m μ| ≤ 2 * N.card * δ := by
+  have hsum {f : OnePoint (ZMod p) → ℝ} (hf : ∀ v ∈ N, f v ≤ 2 * δ) :
+      ∑ v ∈ N, f v ≤ 2 * N.card * δ :=
+    (sum_le_card_nsmul N f (2 * δ) hf).trans_eq (by ring)
+  have hg := (abs_scaled_diagonal_sub_le_sum_abs (N := N) (a₁ - c₁) (a₂ - c₂) m μ).trans (hsum fun v _ ↦ by
+    simpa [two_mul] using
+      (abs_nnreal_tsub_sub_le (a₂ v m μ) (c₂ v m μ) (a₁ v m μ) (c₁ v m μ)).trans (add_le_add (h v).1 (h v).2))
+  have hS : |(∑ v ∈ N, ((a₁ v m μ : ℝ) + c₁ v m μ)) - ∑ v ∈ N, ((a₂ v m μ : ℝ) + c₂ v m μ)| ≤ 2 * N.card * δ := by
+    rw [← sum_sub_distrib]
+    exact (abs_sum_le_sum_abs _ _).trans (hsum fun v _ ↦ by grind)
+  simp only [coe_upper_fourier_profile_of_mem m hμ, coe_lower_fourier_profile_of_mem m hμ]
+  grind
+
 open Real in
-/-- Bounds the squared distance between the Fourier kernel of pair digit filtrations and its combined-profile approximation. -/
-theorem dist_sq_fourierKernel_pairDigit_le (hW : HasExplicitDigitIntervalCriteria) {a c : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0} (ha : ∀ v, IsBoundedDecreasingDigitProfile n (a v))
-    (hc : ∀ v, IsBoundedDecreasingDigitProfile n (c v)) (hac : ∀ v i, ∀ μ ∈ openDigitInterval p, c v i μ ≤ a v i μ ∧ a v (i + 1) μ ≤ c v i μ)
-    (hk : 3 ≤ N.card) (hE : IsLocallyUniform (commonRefinement E₁ E₂)) {Δ : Type} {Z : DigitSampleSpace → Δ} (integerNodeProjectiveConv : Indep (commonRefinement E₁ E₂) Z)
+/-- Under the uniform gap condition, the Fourier kernel of the pair digit filtrations is the pair of the combined profiles. -/
+theorem fourierKernel_pairDigit_eq (hW : HasExplicitDigitIntervalCriteria) {a c : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile n a)
+    (hc : IsBoundedDecreasingDigitProfile n c) (hac : ∀ i, ∀ μ ∈ openDigitInterval p, c i μ ≤ a i μ ∧ a (i + 1) μ ≤ c i μ) (hk : 3 ≤ N.card)
+    (hd : ∀ m, ∀ μ ∈ openDigitInterval p, a m μ = c m μ ∨ (2 * μ / N.card ≤ (a m μ : ℝ) - c m μ ∧ (a m μ : ℝ) - c m μ ≤ μ))
+    (hE : IsLocallyUniform (commonRefinement E₁ E₂)) {Δ : Type} {Z : DigitSampleSpace → Δ} (integerNodeProjectiveConv : Indep (commonRefinement E₁ E₂) Z)
     {y : OnePoint (ZMod p) → W.M.F} (hy : ∀ v ∈ N, IsFixedOverVariable Z (y v)) (s : OnePoint (ZMod p)) :
-    dist (realPlaceFourierKernel p N (fun v ↦ projectiveDigitPair S n (a v) (c v) E₁ E₂ v ⊞₂ y v) s)
-        (projectiveDigitPair S n (upperFourierDigitProfile N a c) (lowerFourierDigitProfile N a c) E₁ E₂ s ⊞₂ realPlaceFourierKernel p N y s) ^ 2 ≤ fourierProfileEnergyGap p n N a c := open CompletedFamilyFiltration FiniteGradedFamilyFiltration Finset in by
-  obtain ⟨K, hK⟩ := exists_fourier_profile_stability_bound (N := N) hW ha hc hac
-  let input (a c : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0) v := projectiveDigitPair S n (a v) (c v) E₁ E₂ v ⊞₂ y v
-  let gap := fourierProfileEnergyGap p n N a c
-  let f δ := N.card * (√(2 * n * (logDigitMeasure p).real Set.univ) * δ) + √(gap + K * δ) + √(2 * (K * δ))
-  have hgap := node_profile_gap_energy_nonneg (n := n) N a c
-  refine ((sq_le_sq₀ dist_nonneg (sqrt_nonneg gap)).2 ?_).trans_eq (sq_sqrt hgap)
-  refine ge_of_tendsto (((show Continuous f by unfold f; fun_prop).tendsto' 0 _ (by simp [f])).mono_left
-    (nhdsWithin_le_nhds (s := Set.Ioi 0))) ?_
-  filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with δ hd
-  obtain ⟨ι, hiota, U, a', c', hMeasurableCells, parts_disjoint, hUc, -, hst, hint, hLocalPairingEstimate, -, hconst, -⟩ :=
-    exists_piecewise_linear_gap_approx hW ha hc hac hd.1 (κ := Empty) Empty.elim (·.elim)
-  choose ha' hc' using hst
+    realPlaceFourierKernel p N (fun v ↦ projectiveDigitPair S n a c E₁ E₂ v ⊞₂ y v) s =
+      projectiveDigitPair S n (upperFourierDigitProfile N (fun _ ↦ a) fun _ ↦ c) (lowerFourierDigitProfile N (fun _ ↦ a) fun _ ↦ c) E₁ E₂ s ⊞₂ realPlaceFourierKernel p N y s := open CompletedFamilyFiltration FiniteGradedFamilyFiltration Finset in by
+  let input (a : ℕ → ℝ → ℝ≥0) v := projectiveDigitPair S n a c E₁ E₂ v ⊞₂ y v
+  set C := √(2 * n * (logDigitMeasure p).real Set.univ)
+  refine dist_le_zero.1 (ge_of_tendsto (tendsto_const_div_atTop_nhds_zero_nat (3 * N.card * C)) ?_)
+  filter_upwards [Filter.eventually_gt_atTop 0] with M hM
+  have hδ : (0 : ℝ) < 1 / M := one_div_pos.2 (Nat.cast_pos.2 hM)
+  generalize hδdef : (1 / M : ℝ) = δ at hδ
+  rw [show 3 * N.card * C / M = N.card * (C * δ) + 0 + C * (2 * N.card * δ) by rw [← hδdef]; ring]
+  obtain ⟨ι, hiota, U, a', hMeasurableCells, parts_disjoint, hUc, -, ha', hint, hnear, hd', hconst⟩ :=
+    PartitionedFourierApproximation.exists_sharp_gap_approx hW ha hc hac hd hδ
+  have h0 := (uniform_fourier_profiles_eq_transfers (N := N) hW ha' hc hint hk hd').1
+  have hA (_ : OnePoint (ZMod p)) := ha'
+  have hC (_ : OnePoint (ZMod p)) := hc
+  have hI (_ : OnePoint (ZMod p)) := hint
   obtain ⟨γ, φ, hg, hphi, -, hfin, hev, hnorm⟩ :=
-    exists_piecewise_projective_decomp S hW ha' hc' hint hk hE hMeasurableCells parts_disjoint hUc (fun v _ ↦ hconst v) integerNodeProjectiveConv hy
+    exists_piecewise_projective_decomp S hW hA hC hI hk hE hMeasurableCells parts_disjoint hUc (fun _ _ ↦ hconst) integerNodeProjectiveConv hy
   obtain ⟨hsfin, -, -, hP⟩ := assembled_cell_kernel_properties S hW hk hE hMeasurableCells parts_disjoint (fun i ↦ hUc ▸ Set.subset_iUnion U i) γ hg hphi
   have hX := (hnorm s).trans ((add_le_add_left (hP _ _) _).trans (objective_add_le_box _ _ hsfin (prime_point_complex_kernel_properties N y).fin))
-  have H' := prime_point_complex_kernel_properties N (input a' c')
+  have H' := prime_point_complex_kernel_properties N (input a')
   have h1 := H'.two_objective_sub_norm_sq_le hfin
   rw [← norm_completed_filtration_eval (s := primePointEmbedding p s), hev s, ← norm_completed_filtration_eval (s := primePointEmbedding p s),
     prime_point_complex_kernel_eval] at h1
-  have hU := real_kernel_norm_sq_le_profile_energy S ha' hc' (fun v i μ hmu ↦ (hint v i μ hmu).1) hE integerNodeProjectiveConv hy s
-  rw [← fourier_profile_energy_split hW ha' hc' hint] at hU
-  have hA' := upper_fourier_profile_bounded_decreasing (N := N) hW ha' hc' hint
-  have hC' := lower_fourier_profile_bounded_decreasing (N := N) hW ha' hc' hint
+  have hU := real_kernel_norm_sq_le_profile_energy S hA hC (fun _ i μ hmu ↦ (hint i μ hmu).1) hE integerNodeProjectiveConv hy s
+  rw [← fourier_profile_energy_split hW hA hC hI, h0] at hU
+  have hA' := upper_fourier_profile_bounded_decreasing (N := N) hW hA hC hI
+  have hC' := lower_fourier_profile_bounded_decreasing (N := N) hW hA hC hI
   obtain ⟨hR, hF⟩ := projective_assembly_replication_fixed S hA' hC' hE s
   simp only [radial_norm_sq_box, pairing_eq_zero_of_indep integerNodeProjectiveConv hR hF
     (PairedFiltrationComparison.fourier_kernel_fixed_over_variable hy s), mul_zero, add_zero,
     projective_assembly_norm_sq S hA' hC' hE s] at h1 hX
-  obtain ⟨hMin, hKA, hKC⟩ := hK δ hd.1 hd.2.le a' c' ha' hc' hint hLocalPairingEstimate
-  refine (dist_triangle4 _ (realPlaceFourierKernel p N (input a' c') s) (projectiveDigitPair S n (upperFourierDigitProfile N a' c') (lowerFourierDigitProfile N a' c') E₁ E₂ s ⊞₂ realPlaceFourierKernel p N y s) _).trans
+  refine (dist_triangle4 _ (realPlaceFourierKernel p N (input a') s) (projectiveDigitPair S n (upperFourierDigitProfile N (fun _ ↦ a') fun _ ↦ c) (lowerFourierDigitProfile N (fun _ ↦ a') fun _ ↦ c) E₁ E₂ s ⊞₂ realPlaceFourierKernel p N y s) _).trans
     (add_le_add_three ?_ ?_ ?_)
   · rw [← prime_point_complex_kernel_eval, ← prime_point_complex_kernel_eval]
-    refine (dist_triple_fiber_scaled_le _ _ _).trans (((prime_point_complex_kernel_properties N (input a c)).dist_le_of_near_minimizers H').trans ?_)
+    refine (dist_triple_fiber_scaled_le _ _ _).trans (((prime_point_complex_kernel_properties N (input a)).dist_le_of_near_minimizers H').trans ?_)
     simp only [sum_map, ProjectiveDigit.invFun_prime_field_point_apply]
     exact (sum_le_card_nsmul _ _ _ fun v _ ↦ (dist_box_same_right_le _ _ _).trans
-      (dist_pairDigitFiltration_le_sqrt_l2 S (ha v) (hc v) (ha' v) (hc' v) hE v hd.1.le (hLocalPairingEstimate v))).trans_eq (nsmul_eq_mul _ _)
+      (dist_pairDigitFiltration_le_sqrt_l2 S ha hc ha' hc hE v hδ.le fun m μ hμ ↦ ⟨hnear m μ hμ, by simp [hδ.le]⟩)).trans_eq (nsmul_eq_mul _ _)
   · dsimp only [input] at h1 ⊢
     rw [dist_comm, ← hev s, ← prime_point_complex_kernel_eval]
-    refine (dist_triple_fiber_scaled_le _ _ _).trans (le_sqrt_of_sq_le ?_)
-    dsimp [gap]
-    linarith [(abs_le.1 hMin).2]
-  · refine (dist_box_same_right_le _ _ _).trans (le_sqrt_of_sq_le ?_)
-    rw [projective_assembly_dist_sq S hA' hC'
-      (upper_fourier_profile_bounded_decreasing hW ha hc hac) (lower_fourier_profile_bounded_decreasing hW ha hc hac) hE s, two_mul]
-    exact add_le_add hKA hKC
-
+    refine (dist_triple_fiber_scaled_le _ _ _).trans ((sq_nonpos_iff _).1 ?_).le
+    linarith
+  · exact (dist_box_same_right_le _ _ _).trans (dist_pairDigitFiltration_le_sqrt_l2 S hA' hC'
+      (upper_fourier_profile_bounded_decreasing hW (fun _ ↦ ha) (fun _ ↦ hc) fun _ ↦ hac) (lower_fourier_profile_bounded_decreasing hW (fun _ ↦ ha) (fun _ ↦ hc) fun _ ↦ hac) hE s
+      (by positivity) fun m μ hμ ↦ (combined_abs_sub_le m hμ fun _ ↦ ⟨by rw [abs_sub_comm]; exact hnear m μ hμ, by simp [hδ.le]⟩).2)
 
 variable {σ : Type} [Fintype σ] [DecidableEq σ] {A : σ → ℕ → ℝ → ℝ≥0} {F : DigitSampleSpace → σ → ZMod (p ^ n)}
 
@@ -1295,12 +1379,8 @@ private theorem kernel_shift_core (hW : HasExplicitDigitIntervalCriteria) (hA : 
       (N.card : ℝ≥0) • projectiveDigitPair S n b d f g s ⊞₂ realPlaceFourierKernel p N z s := by
     have ha : IsBoundedDecreasingDigitProfile n a := hA α
     have hc : IsBoundedDecreasingDigitProfile n c := hA γ
-    have hw := dist_sq_fourierKernel_pairDigit_le S hW
-      (fun _ ↦ ha) (fun _ ↦ hc) (fun _ ↦ hac) hk hE hind
-      (fun v hv ↦ stabilizer_fixed_box hR (hyf v hv)) s
-    obtain ⟨h0, hAC⟩ := uniform_fourier_profiles_eq_transfers (N := N) hW ha hc hac hk hd
-    rw [h0] at hw
-    rw [dist_eq_zero.1 ((sq_nonpos_iff _).1 hw)]
+    have hAC := (uniform_fourier_profiles_eq_transfers (N := N) hW ha hc hac hk hd).2
+    rw [fourierKernel_pairDigit_eq S hW ha hc hac hk hd hE hind (fun v hv ↦ stabilizer_fixed_box hR (hyf v hv))]
     congr 1
     let k : ℝ≥0 := N.card
     have hk' : k ≠ 0 := by dsimp [k]; positivity
@@ -1465,14 +1545,6 @@ section
 
 noncomputable section
 open scoped NNReal
-namespace ShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations
-
-
-
-
-
-end ShuktaAnalysis
 open MeasureTheory
 open scoped NNReal BigOperators
 namespace ShuktaAnalysis.ProjectiveDerivativeLowerBound
@@ -1483,24 +1555,6 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {
 
 variable {a c : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0} {y₀ : W.M.F} {v : OnePoint (ZMod p)}
   {L L' : DigitSampleSpace → ZMod (p ^ n)}
-
-open FourierProfileStability Finset in
-theorem combined_abs_sub_le {a₁ c₁ a₂ c₂ : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0} {δ : ℝ} (m : ℕ) {μ : ℝ} (hμ : μ ∈ openDigitInterval p)
-    (h : ∀ w, |(a₁ w m μ : ℝ) - a₂ w m μ| ≤ δ ∧ |(c₁ w m μ : ℝ) - c₂ w m μ| ≤ δ) :
-    |(scaledDiagonalScore N (a₁ - c₁) m μ : ℝ) - scaledDiagonalScore N (a₂ - c₂) m μ| ≤ 2 * N.card * δ ∧
-      |(upperFourierDigitProfile N a₁ c₁ m μ : ℝ) - upperFourierDigitProfile N a₂ c₂ m μ| ≤ 2 * N.card * δ ∧
-      |(lowerFourierDigitProfile N a₁ c₁ m μ : ℝ) - lowerFourierDigitProfile N a₂ c₂ m μ| ≤ 2 * N.card * δ := by
-  have hsum {f : OnePoint (ZMod p) → ℝ} (hf : ∀ v ∈ N, f v ≤ 2 * δ) :
-      ∑ v ∈ N, f v ≤ 2 * N.card * δ :=
-    (sum_le_card_nsmul N f (2 * δ) hf).trans_eq (by ring)
-  have hg := (abs_scaled_diagonal_sub_le_sum_abs (N := N) (a₁ - c₁) (a₂ - c₂) m μ).trans (hsum fun v _ ↦ by
-    simpa [two_mul] using
-      (abs_nnreal_tsub_sub_le (a₂ v m μ) (c₂ v m μ) (a₁ v m μ) (c₁ v m μ)).trans (add_le_add (h v).1 (h v).2))
-  have hS : |(∑ v ∈ N, ((a₁ v m μ : ℝ) + c₁ v m μ)) - ∑ v ∈ N, ((a₂ v m μ : ℝ) + c₂ v m μ)| ≤ 2 * N.card * δ := by
-    rw [← sum_sub_distrib]
-    exact (abs_sum_le_sum_abs _ _).trans (hsum fun v _ ↦ by grind)
-  simp only [coe_upper_fourier_profile_of_mem m hμ, coe_lower_fourier_profile_of_mem m hμ]
-  grind
 
 open Finset Set in
 private theorem sum_pairing_le_of_pointwise {f g : ℕ → ℝ → ℝ≥0} {w : ℝ → ℝ≥0}
@@ -1794,10 +1848,6 @@ variable {p : ℕ} [Fact p.Prime]
 
 
 
-namespace ScaleParamBounds
-
-
-end ScaleParamBounds
 
 
 
@@ -1829,16 +1879,16 @@ def excessGapTotalValuation (p n : ℕ) [Fact p.Prime] (N : Finset (OnePoint (ZM
   ∑ m ∈ range n, digitWeightMass p (restrictToDigitInterval p (scaledDiagonalScore N (a - c) m))
 
 /-- Lower-bounds the projective pairing of a shifted pair-profile convolution when the approximation error vanishes. -/
-theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria) (ha : ∀ w, IsBoundedDecreasingDigitProfile n (a w)) (hc : ∀ w, IsBoundedDecreasingDigitProfile n (c w))
-    (hac : ∀ w m, ∀ μ ∈ openDigitInterval p, c w m μ ≤ a w m μ ∧ a w (m + 1) μ ≤ c w m μ) (hExcessErrorZero : fourierProfileEnergyGap p n N a c = 0)
+theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria) {a c : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c)
+    (hac : ∀ m, ∀ μ ∈ openDigitInterval p, c m μ ≤ a m μ ∧ a (m + 1) μ ≤ c m μ) (hd : ∀ m, ∀ μ ∈ openDigitInterval p, a m μ = c m μ ∨ (2 * μ / N.card ≤ (a m μ : ℝ) - c m μ ∧ (a m μ : ℝ) - c m μ ≤ μ))
     (hk : 3 ≤ N.card) (hE : IsLocallyUniform (commonRefinement E₁ E₂)) (integerNodeProjectiveConv : Indep (commonRefinement E₁ E₂) Z) (hy₀ : IsNonpositiveOnFixedPoints y₀ ∧ IsFixedOverVariable Z y₀) (statusFlagWeight : v ∉ N) (hF : IsProjectiveAdaptedBasis E₁ E₂ v L L') t {Δ' : Type} {Z' : DigitSampleSpace → Δ'} (hZ' : Indep L Z') :
-    t * totalValuation p n (lowerFourierDigitProfile N a c) +
-        ∑ m ∈ range n, digitWeightPairing p (restrictToDigitInterval p (scaledDiagonalScore N (a - c) m)) (restrictToDigitInterval p fun μ ↦ min t μ.toNNReal) +
-        N.card * t * conePairing (kernelPartitionFiltration W (commonRefinement L Z')) y₀ - 3 * t * excessGapTotalValuation p n N a c / (N.card - 2) ≤
-      asymptoticJetPairing (primePointEmbedding (K := PrimeFieldClosure p) p v) (t • kernelPartitionFiltration W (commonRefinement L Z')) (shiftedPairProfileConv S n N a c y₀ E₁ E₂) := by
+    t * totalValuation p n (lowerFourierDigitProfile N (fun _ ↦ a) fun _ ↦ c) +
+        ∑ m ∈ range n, digitWeightPairing p (restrictToDigitInterval p (scaledDiagonalScore N ((fun _ ↦ a) - fun _ ↦ c) m)) (restrictToDigitInterval p fun μ ↦ min t μ.toNNReal) +
+        N.card * t * conePairing (kernelPartitionFiltration W (commonRefinement L Z')) y₀ - 3 * t * excessGapTotalValuation p n N (fun _ ↦ a) (fun _ ↦ c) / (N.card - 2) ≤
+      asymptoticJetPairing (primePointEmbedding (K := PrimeFieldClosure p) p v) (t • kernelPartitionFiltration W (commonRefinement L Z')) (shiftedPairProfileConv S n N (fun _ ↦ a) (fun _ ↦ c) y₀ E₁ E₂) := by
   choose K lowerBound using
-    exists_const_projPairing_approx_lower S hW ha hc hk hE statusFlagWeight hF t hZ'
-  rw [show excessGapTotalValuation p n N a c = totalValuation p n (scaledDiagonalScore N (a - c)) from rfl]
+    exists_const_projPairing_approx_lower S hW (fun _ ↦ ha) (fun _ ↦ hc) hk hE statusFlagWeight hF t hZ'
+  rw [show excessGapTotalValuation p n N (fun _ ↦ a) (fun _ ↦ c) = totalValuation p n (scaledDiagonalScore N ((fun _ ↦ a) - fun _ ↦ c)) from rfl]
   unfold shiftedPairProfileConv
   setm _ ≤ asymptoticJetPairing ?s ?x (primePointComplexFourierKernel N ?input)
   have fixed w := const (w ∈ N) hy₀.2
@@ -1847,12 +1897,12 @@ theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria)
   refine' le_of_sub_nonpos $ le_trans (ge_of_tendsto (_ : ContinuousWithinAt _ (Ioi 0) (0 : ℝ)) _) _
   rotate_left 2
   filter_upwards [self_mem_nhdsWithin, Icc_mem_nhdsGT zero_lt_one] with δ pos ⟨nonneg, small⟩
-  choose ι finite U a' c' meas disj cover narrow profiles interleave near _ linear _ using
-    exists_piecewise_linear_gap_approx hW ha hc hac pos Empty.elim nofun
-  choose ha' hc' using id profiles
+  choose ι finite U a' meas disj cover narrow profiles interleave near _ linear using
+    PartitionedFourierApproximation.exists_sharp_gap_approx hW ha hc hac hd pos
+  have near' m μ h : |(a m μ : ℝ) - a' m μ| ≤ δ ∧ |(c m μ : ℝ) - c m μ| ≤ δ := ⟨near m μ h, by simp [nonneg]⟩
   choose γ φ tailZero residual gap hfin eval energy using
-    exists_piecewise_projective_decomp S hW ha' hc' interleave hk hE meas disj cover
-      (fun w _ ↦ linear w) integerNodeProjectiveConv fixed
+    exists_piecewise_projective_decomp S hW (fun _ ↦ profiles) (fun _ ↦ hc) (fun _ ↦ interleave) hk hE meas disj cover
+      (fun _ _ ↦ linear) integerNodeProjectiveConv fixed
   choose cellFin _ _ cellBound using
     assembled_cell_kernel_properties S hW hk hE meas disj (cover ▸ subset_iUnion U) γ tailZero residual
 
@@ -1872,23 +1922,22 @@ theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria)
   have := support.two_objective_sub_norm_sq_le hfin
   have := (prime_point_complex_kernel_properties N input).dist_le_of_near_minimizers support
   have hsum := sum_le_sum (s := N) fun w _ ↦ (dist_box_same_right_le _ _ y₀).trans
-    (dist_pairDigitFiltration_le_sqrt_l2 S (ha w) (hc w) (ha' w) (hc' w) hE w nonneg (near w))
+    (dist_pairDigitFiltration_le_sqrt_l2 S ha hc profiles hc hE w nonneg near')
   simp only [sum_const, nsmul_eq_mul] at hsum
   simp [z] at this
   grewrite [dist_comm, hsum] at this
-  have lowerBound := @lowerBound δ pos small ι finite U a' c' γ φ meas cover narrow profiles interleave near residual gap
+  have lowerBound := @lowerBound δ pos small ι finite U (fun _ ↦ a') (fun _ ↦ c) γ φ meas cover narrow (fun _ ↦ ⟨profiles, hc⟩) (fun _ ↦ interleave) (fun _ ↦ near') residual gap
   setm dist ?approx ?kernel ≤ ?q using this
 
   -- Zero energy gap identifies the exact fiber. The trial fiber is within 3q of it.
   have := half_norm_sq_sub_le_of_dist (y := trial.evaluationFiber s)
       (le_trans (dist_triple_fiber_scaled_le approx kernel s) this) $ by
-    have := dist_sq_fourierKernel_pairDigit_le S hW ha hc hac hk hE integerNodeProjectiveConv fixed v
-    simp [hExcessErrorZero] at this
-    have hdist := dist_pairDigitFiltration_le_sqrt_l2 S (upper_fourier_profile_bounded_decreasing (N := N) hW ha hc hac)
-      (lower_fourier_profile_bounded_decreasing hW ha hc hac)
-      (upper_fourier_profile_bounded_decreasing hW ha' hc' interleave)
-      (lower_fourier_profile_bounded_decreasing hW ha' hc' interleave) hE v
-      (δ := 2 * N.card * δ) (by positivity) fun m μ hμ ↦ (combined_abs_sub_le m hμ fun w ↦ near w m μ hμ).2
+    have := fourierKernel_pairDigit_eq S hW ha hc hac hk hd hE integerNodeProjectiveConv fixed v
+    have hdist := dist_pairDigitFiltration_le_sqrt_l2 S (upper_fourier_profile_bounded_decreasing (N := N) hW (fun _ ↦ ha) (fun _ ↦ hc) fun _ ↦ hac)
+      (lower_fourier_profile_bounded_decreasing hW (fun _ ↦ ha) (fun _ ↦ hc) fun _ ↦ hac)
+      (upper_fourier_profile_bounded_decreasing hW (fun _ ↦ profiles) (fun _ ↦ hc) fun _ ↦ interleave)
+      (lower_fourier_profile_bounded_decreasing hW (fun _ ↦ profiles) (fun _ ↦ hc) fun _ ↦ interleave) hE v
+      (δ := 2 * N.card * δ) (by positivity) fun m μ hμ ↦ (combined_abs_sub_le m hμ fun _ ↦ near' m μ hμ).2
     grw [dist_comm, prime_point_complex_kernel_eval, this, eval, dist_box_same_right_le, hdist]
     ring_nf!
     gcongr
@@ -1906,12 +1955,6 @@ theorem pair_conv_pairing_ge_of_zero_err (hW : HasExplicitDigitIntervalCriteria)
 end ShuktaAnalysis.Cone
 open MeasureTheory
 open scoped NNReal BigOperators
-namespace ShuktaAnalysis.ProfileGapEstimates
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis ShuktaAnalysis.Cone
-
-variable {p n : ℕ} {A C : ℕ → ℝ → ℝ≥0}
-
-end ShuktaAnalysis.ProfileGapEstimates
 namespace ShuktaAnalysis.Cone
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
 
@@ -1948,7 +1991,7 @@ theorem exists_fourier_kernel_approximation (hW : HasExplicitDigitIntervalCriter
           ∑ m ∈ range n, ∫ μ in openDigitInterval p, ((A m μ : ℝ) - C m μ) * μ ∂logDigitMeasure p - N.card * δ ≤
         divisorDegree (N.map (primePointEmbedding (K := PrimeFieldClosure p) p))
           (fun v ↦ assemblePrimePowerDigitFiltration S n (testUpperProfiles (nodeTestProfileIndex (invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v))) (L (invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v)) ⊞₂
-            assemblePrimePowerDigitFiltration S n (hSupportedConeStructure (nodeTestProfileIndex (invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v))) (L' (invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v))) η := open Real ShiftProfilePairing ProfileGapEstimates NNReal FiniteGradedFamilyFiltration in by
+            assemblePrimePowerDigitFiltration S n (hSupportedConeStructure (nodeTestProfileIndex (invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v))) (L' (invFun (primePointEmbedding (K := PrimeFieldClosure p) p) v))) η := open Real ShiftProfilePairing NNReal FiniteGradedFamilyFiltration in by
   classical
   -- Choose one partition for all three mesh-dependent estimates.
   obtain ⟨boundA, hB⟩ := hA.2.1

@@ -2049,7 +2049,7 @@ theorem exp_tensor_sum_le_sum_exp {ι : Type} [Fintype ι] (a : WeightedTensor) 
   rw [sum_mul]
   exact (sum_le_sum fun m hm ↦ (e _ (mem_filter.1 hm).2).ge).trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ exp_channel_nonneg F G _)
 
-open Classical Real in
+open Classical Real WeightedTensorSlices in
 /-- For an agreed label, the sum of the exponential slice values is bounded by the original value at the allowed scales. -/
 theorem sum_exp_slices_le_of_agreement {M : Type} [Fintype M] (a : WeightedTensor) (S : Finset a.V) (c : ∀ v, a.X v → M)
     (hc : a.HasAgreeingLabels S c) {v₀ : a.V} (h₀ : v₀ ∈ S) (hG : 0 < G) (h : G ≤ halfSupportIntegral fun v : S ↦ a.y v) :
@@ -2070,9 +2070,9 @@ theorem sum_exp_slices_le_of_agreement {M : Type} [Fintype M] (a : WeightedTenso
   rcases isEmpty_or_nonempty I with hI | ⟨⟨i₀⟩⟩
   · simp [exp_nonneg]
   have hg : 0 < F.g fun v : S ↦ a.y v := by simpa only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter] using hG.trans_le h
-  have key := WeightedTensorSlices.tagged_sum_val_ge_log_sum_exp (S := S) (m₀ := i₀) F.toTensorValuation a.y hT hg
+  have key := tagged_sum_val_ge_log_sum_exp (S := S) (m₀ := i₀) F.toTensorValuation a.y hT hg
     (fun v z ↦ a.wt v z.1)
-  have hp := (fixedIndexValuation F.toTensorValuation a.y).weighted_val_le_of_restricted_subst (T := a.T) (WeightedTensorSlices.tagged_tensor_sum_ne_zero (m₀ := i₀) ⟨v₀, h₀⟩
+  have hp := (fixedIndexValuation F.toTensorValuation a.y).weighted_val_le_of_restricted_subst (T := a.T) (tagged_tensor_sum_ne_zero (m₀ := i₀) ⟨v₀, h₀⟩
       (T := fun i : I ↦ T i) (hT i₀))
     (fun v z ↦ if v ∈ S then c v z.1 = z.2.val else z.2 = i₀) (fun _ ↦ Prod.fst) ?_ ?_ a.wt
   · have hs := (log_le_iff_le_exp (sum_pos (fun i _ ↦ exp_pos _) ⟨i₀, mem_univ _⟩)).1
@@ -2081,7 +2081,7 @@ theorem sum_exp_slices_le_of_agreement {M : Type} [Fintype M] (a : WeightedTenso
     gcongr
     exact sum_exp_div_le_of_larger_scale hG (by simpa only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, family_perimeter_eq_semiperimeter] using h) hs
   · intro z hz
-    rw [WeightedTensorSlices.tagged_tensor_sum_apply_of_mem h₀]
+    rw [tagged_tensor_sum_apply_of_mem h₀]
     by_cases hx : a.T (fun v ↦ (z v).1) = 0
     · simp [T, hx]
     have statusFlagWeight (u) (hu : u ∈ S) : c u (z u).1 = (z u).2.val := by simpa [hu] using hz u
@@ -2089,7 +2089,7 @@ theorem sum_exp_slices_le_of_agreement {M : Type} [Fintype M] (a : WeightedTenso
       fun u hu ↦ by simpa [hu] using hz u⟩]
     simp [T, statusFlagWeight v₀ h₀]
   · intro z hz v
-    rw [WeightedTensorSlices.tagged_tensor_sum_apply_of_mem h₀] at hz
+    rw [tagged_tensor_sum_apply_of_mem h₀] at hz
     simp only [T] at hz
     split_ifs at hz with hFiberConstraint hComponentIdentity <;> try exact absurd rfl hz
     split_ifs with hVertexInAgreementSupport

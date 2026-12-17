@@ -143,15 +143,37 @@ theorem const_profile_pairing_sum_lower_bound (hW : HasExplicitDigitIntervalCrit
 
 end ShuktaAnalysis.Field
 namespace ShuktaAnalysis.Field
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone PolynomialFiltrations ShuktaAnalysis.Cone ShearCouplingPerturb FourierKernelPairing DigitProbabilityLemmas DigitProbability DigitFiltrationStabilizerProjection Function Real Finset Equiv
+open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone PolynomialFiltrations
 
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : Shukta.DigitFiltrationSynthesis.FiltrationMatrixInput D)
   {n : ℕ} {T exclSet : ℝ} {I : Type} [Fintype I] [DecidableEq I] (b : I → ℕ → ℝ → ℝ≥0) (N : Finset (OnePoint (ZMod p)))
   {i j : I}
 
-open Classical in
-/-- Lower-bounds the prime-fiber sheared convolution norm after inserting a partition filtration via the simplified profile functional. -/
-theorem prime_fiber_shear_insert_pairing_ge (hW : HasExplicitDigitIntervalCriteria) (hT : 1 ≤ T) (hn : n * log p ≤ T) (hij : i ≠ j)
+namespace ReindexShearPair
+
+def reindexCoordinates {I : Type} [DecidableEq I] {i j : I} (hij : i ≠ j) :
+    Option ({x : I // x ≠ i ∧ x ≠ j} ⊕ Unit) ≃ I where
+  toFun
+    | none => i
+    | some (.inl x) => x.1
+    | some (.inr _) => j
+  invFun x := if h : x = i then none else if h' : x = j then some (.inr ()) else some (.inl ⟨x, h, h'⟩)
+  left_inv := by
+    rintro (_ | (⟨x, hx1, hx2⟩ | ⟨⟩))
+    all_goals simp_all [hij.symm]
+  right_inv := by
+    intro x
+    dsimp
+    split_ifs <;> simp_all
+
+theorem shear_coord_eq_update {σ : Type} [DecidableEq σ] {m : ℕ} (E : σ → DigitSampleSpace → ZMod m) (i j : σ) (c : ZMod m)
+    k ω :
+    shearResidueTuple E i j c k ω = Function.update (fun α ↦ E α ω) i (E i ω + c * E j ω) k := by
+  by_cases h : k = i <;> simp_all [shearResidueTuple]
+
+end ReindexShearPair
+
+variable (hW : HasExplicitDigitIntervalCriteria) (hT : 1 ≤ T) (hn : n * Real.log p ≤ T) (hij : i ≠ j)
     (hcard : (Fintype.card I : ℝ) ≤ T)
     (hb : ∀ α, IsBoundedDecreasingDigitProfile n (b α)) (profile_le_max_bound : ∀ α m μ, (b α m μ : ℝ) ≤ exclSet)
     (hsupp : ∀ α m μ, b α m μ ≠ 0 → 1 < μ ∧ μ < p)
@@ -159,6 +181,12 @@ theorem prime_fiber_shear_insert_pairing_ge (hW : HasExplicitDigitIntervalCriter
     (hInftyNotMemN : OnePoint.infty ∉ N) (hk : 3 ≤ N.card)
     (profile_gap_bounds : ∀ m μ, (b i m μ : ℝ) - b j m μ ≠ 0 →
       μ ≤ exclSet ∧ 2 * μ / N.card ≤ (b i m μ : ℝ) - b j m μ ∧ (b i m μ : ℝ) - b j m μ ≤ μ)
+include hW hT hn hij hcard hb profile_le_max_bound hsupp hint hInftyNotMemN hk profile_gap_bounds
+
+open Classical ShuktaAnalysis.Cone ShearCouplingPerturb FourierKernelPairing DigitProbabilityLemmas
+  DigitProbability DigitFiltrationStabilizerProjection Function Real Finset Equiv in
+/-- Lower-bounds the prime-fiber sheared convolution norm after inserting a partition filtration via the simplified profile functional. -/
+theorem prime_fiber_shear_insert_pairing_ge
     {τ : ℝ} (hτ : 0 ≤ τ) (hSmallProbParam : 8 * Fintype.card I * τ ≤ 1 / 2)
     (E : I → DigitSampleSpace → ZMod (p ^ n)) (hE : IsLocallyUniform fun ω α ↦ E α ω) (s : Option ℤ) (hs : optionIntToProjectivePoint p s ∉ N)
     {Θ : Type} [Fintype Θ] (Z : DigitSampleSpace → Θ) (integerNodeProjectiveConv : IsLocallyUniform Z) (hΘ : (Fintype.card Θ : ℝ) ≤ exp (2 * T))
@@ -294,61 +322,20 @@ theorem prime_fiber_shear_insert_pairing_ge (hW : HasExplicitDigitIntervalCriter
   unfold localPairingTarget
   nlinarith only [h1, h2, hnum, hex, hErr, hExcessErrorZero]
 
-end ShuktaAnalysis.Field
-namespace ShuktaAnalysis.Field
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations
+variable (hTermLowerNonneg : 0 < exclSet) (E : I → DigitSampleSpace → ZMod (p ^ n)) (hE : IsLocallyUniform fun ω α ↦ E α ω)
+include hTermLowerNonneg hE
 
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : Shukta.DigitFiltrationSynthesis.FiltrationMatrixInput D)
-  {n : ℕ} {T exclSet : ℝ} {I : Type} [Fintype I] [DecidableEq I] (b : I → ℕ → ℝ → ℝ≥0) (N : Finset (OnePoint (ZMod p)))
-  {i j : I}
-
-namespace ReindexShearPair
-
-def reindexCoordinates {I : Type} [DecidableEq I] {i j : I} (hij : i ≠ j) :
-    Option ({x : I // x ≠ i ∧ x ≠ j} ⊕ Unit) ≃ I where
-  toFun
-    | none => i
-    | some (.inl x) => x.1
-    | some (.inr _) => j
-  invFun x := if h : x = i then none else if h' : x = j then some (.inr ()) else some (.inl ⟨x, h, h'⟩)
-  left_inv := by
-    rintro (_ | (⟨x, hx1, hx2⟩ | ⟨⟩))
-    all_goals simp_all [hij.symm]
-  right_inv := by
-    intro x
-    by_cases h : x = i
-    · subst h; simp
-    · by_cases h' : x = j
-      · subst h'; simp [h]
-      · simp [h, h']
-
-theorem shear_coord_eq_update {σ : Type} [DecidableEq σ] {m : ℕ} (E : σ → DigitSampleSpace → ZMod m) (i j : σ) (c : ZMod m)
-    k ω :
-    shearResidueTuple E i j c k ω = Function.update (fun α ↦ E α ω) i (E i ω + c * E j ω) k := by
-  by_cases h : k = i <;> simp_all [shearResidueTuple]
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : Shukta.DigitFiltrationSynthesis.FiltrationMatrixInput D)
-  {n : ℕ} {I : Type} [Fintype I] [DecidableEq I] (b : I → ℕ → ℝ → ℝ≥0) {i j : I}
-
-end ReindexShearPair
-
-open ReindexShearPair Fintype Equiv in
+open ReindexShearPair Fintype Equiv Cone in
 /-- Proves norm and approximation estimates for the Fourier kernel of a sheared multi-coordinate digit filtration. -/
-theorem shear_family_fourier_norm_bounds (hW : HasExplicitDigitIntervalCriteria) (hT : 1 ≤ T) (hn : n * Real.log p ≤ T) (hij : i ≠ j)
-    (hcard : (card I : ℝ) ≤ T)
-    (hb : ∀ α, IsBoundedDecreasingDigitProfile n (b α)) (profile_le_max_bound : ∀ α m μ, (b α m μ : ℝ) ≤ exclSet)
-    (hsupp : ∀ α m μ, b α m μ ≠ 0 → 1 < μ ∧ μ < p)
-    (hint : ∀ m μ, b j m μ ≤ b i m μ ∧ b i (m + 1) μ ≤ b j m μ)
-    (hInftyNotMemN : OnePoint.infty ∉ N) (hk : 3 ≤ N.card)
-    (profile_gap_bounds : ∀ m μ, (b i m μ : ℝ) - b j m μ ≠ 0 →
-      μ ≤ exclSet ∧ 2 * μ / N.card ≤ (b i m μ : ℝ) - b j m μ ∧ (b i m μ : ℝ) - b j m μ ≤ μ)
-    (hTermLowerNonneg : 0 < exclSet) (E : I → DigitSampleSpace → ZMod (p ^ n)) (hE : IsLocallyUniform fun ω α ↦ E α ω) :
+theorem shear_family_fourier_norm_bounds :
     let x := shearedDigitFiltration S n b E i j
     (∀ s s' : ℤ, s ≡ s' [ZMOD p] → x s = x s') ∧ (∀ s : ℤ, radialNorm (x s) ^ 2 = sumConeSelfPairing p n b) ∧
     (∀ r, (N.card : ℝ) ^ 2 * sumConeSelfPairing p n b - 2 * N.card * restrictedProfileDiffSum p n (b i) (b j) ≤
       radialNorm (realPlaceFourierKernel p N (extendFamilyToOnePoint x) r) ^ 2) ∧
-    ∀ s : ℤ, dist (realPlaceFourierKernel p N (extendFamilyToOnePoint x) ((s : ZMod p) : OnePoint (ZMod p))) ((N.card : ℝ≥0) • x s) ≤
-      2 * exclSet * T := by
+    (∀ s : ℤ, dist (realPlaceFourierKernel p N (extendFamilyToOnePoint x) ((s : ZMod p) : OnePoint (ZMod p))) ((N.card : ℝ≥0) • x s) ≤
+      2 * exclSet * T) ∧
+    dist (realPlaceFourierKernel p N (extendFamilyToOnePoint x) OnePoint.infty)
+      ((N.card : ℝ≥0) • assembleDigitBox S n b fun ω α ↦ E (swap i j α) ω) ≤ 2 * exclSet * T := by
   have h := sheared_family_fourierKernel_estimate S (lo := min 1 exclSet) (hi := exclSet) ()
     (fun α ↦ b (reindexCoordinates hij α)) N hW hT hn (by
     rw [card_congr (reindexCoordinates hij)]; simp_all) (fun α ↦ hb _) (fun α ↦ profile_le_max_bound _) (fun α ↦ hsupp _)
@@ -370,21 +357,8 @@ theorem shear_family_fourier_norm_bounds (hW : HasExplicitDigitIntervalCriteria)
     · simp [reindexCoordinates]
     · simp [reindexCoordinates, hx1]
     · simp [reindexCoordinates, Ne.symm hij], hnorm] at h
-  bound
-
-open Cone in
-/-- Bounds the distance between the Fourier kernel at infinity of a sheared family and the scaled swapped filtration. -/
-theorem dist_fourier_infty_swap_le (hW : HasExplicitDigitIntervalCriteria) (hT : 1 ≤ T) (hn : n * Real.log p ≤ T) (hij : i ≠ j)
-    (hcard : (Fintype.card I : ℝ) ≤ T)
-    (hb : ∀ α, IsBoundedDecreasingDigitProfile n (b α)) (profile_le_max_bound : ∀ α m μ, (b α m μ : ℝ) ≤ exclSet)
-    (hsupp : ∀ α m μ, b α m μ ≠ 0 → 1 < μ ∧ μ < p)
-    (hint : ∀ m μ, b j m μ ≤ b i m μ ∧ b i (m + 1) μ ≤ b j m μ)
-    (hInftyNotMemN : OnePoint.infty ∉ N) (hk : 3 ≤ N.card)
-    (profile_gap_bounds : ∀ m μ, (b i m μ : ℝ) - b j m μ ≠ 0 →
-      μ ≤ exclSet ∧ 2 * μ / N.card ≤ (b i m μ : ℝ) - b j m μ ∧ (b i m μ : ℝ) - b j m μ ≤ μ)
-    (hTermLowerNonneg : 0 < exclSet) (E : I → DigitSampleSpace → ZMod (p ^ n)) (hE : IsLocallyUniform fun ω α ↦ E α ω) :
-    dist (realPlaceFourierKernel p N (extendFamilyToOnePoint (shearedDigitFiltration S n b E i j)) OnePoint.infty)
-      ((N.card : ℝ≥0) • assembleDigitBox S n b fun ω α ↦ E (Equiv.swap i j α) ω) ≤ 2 * exclSet * T := by
+  refine ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, ?_⟩
+  -- At infinity the shear interchanges the two distinguished coordinates.
   have hac m μ (_ : μ ∈ DigitFiltrationSynthesis.openDigitInterval p) := hint m μ
   have hkern := InftyFourierShear.fourier_kernel_shear_at_infty S hW hb hij hac hk
     (fun m μ _ ↦ or_iff_not_imp_left.mpr fun h ↦ (profile_gap_bounds m μ (sub_ne_zero.mpr (NNReal.coe_injective.ne h))).2)
@@ -415,13 +389,13 @@ theorem dist_fourier_infty_swap_le (hW : HasExplicitDigitIntervalCriteria) (hT :
 
 end ShuktaAnalysis.Field
 open scoped NNReal NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.InftyNodePairing.InftyFiberHelpers
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
+namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
+open Shukta DigitFiltrations MetricCone PolynomialFiltrations
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
 /-- Relates the radial norm of the prime-fiber Fourier kernel to the projective convolution in the algebraic closure. -/
-theorem radialNorm_fourier_eq_projectiveConv (w : ShuktaAnalyticData L) (P : Nat.Primes) [Fact (P : ℕ).Prime] (C : Finset (OnePoint (ZMod P)))
+theorem InftyNodePairing.InftyFiberHelpers.radialNorm_fourier_eq_projectiveConv (w : ShuktaAnalyticData L) (P : Nat.Primes) [Fact (P : ℕ).Prime] (C : Finset (OnePoint (ZMod P)))
     (Z : OnePoint (ZMod P) → (w.core P).W'.M.F) (r : OnePoint (ZMod P)) :
     radialNorm (realPlaceFourierKernel (P : ℕ) C Z r) = radialNorm (projectiveConv (P : ℕ) (C.map (primePointEmbedding (P : ℕ)))
       (fun s ↦ (w.core P).levelSliceRel (Z (Function.invFun (primePointEmbedding (P : ℕ)) s))) (primePointEmbedding (P : ℕ) r)) := by
@@ -429,13 +403,8 @@ theorem radialNorm_fourier_eq_projectiveConv (w : ShuktaAnalyticData L) (P : Nat
   unfold realPlaceFourierKernel Core.levelSliceRel
   rw [projective_conv_map_hom]
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.InftyNodePairing.InftyFiberHelpers
-
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone
-
 open Fintype in
-private theorem prod_index_card_le_of_hyp {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+theorem prod_index_card_le_of_hyp
     {ι : Type} [Fintype ι] {w : ShuktaAnalyticData L} {T : ℝ}
     (hcard : (card w.D : ℝ) * card ι ≤ T) :
     (card (ι × (L ≃ₐ[ℚ] L)) : ℝ) ≤ T := by
@@ -456,41 +425,38 @@ private theorem digitBox_norm_le {p n : ℕ} [Fact p.Prime] {W : PrimeFiberFilte
   rw [mul_assoc, pow_two]
   exact mul_le_mul hcard hn (by positivity) hT
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.FinitePointPairing
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
-namespace IntNodeLift
+namespace FinitePointPairing.IntNodeLift
 
 open Finset Nat GaloisShearLifts in
 /-- Constructs integral node matrix data from integer node parameters and an existing projective node family. -/
 def mkIntegralNodeData (w : ShuktaAnalyticData L) {k : ℕ} (cN : Fin k → ℤ) (D : DivisorFiltrationData w.W.M k)
-    (hg : ∀ v, D.g v = toF (upperUnipotentShearMatrix ((cN v : ℤ) : 𝓞 L))) (hfin : ∀ v, w.IsFinitelyGeneratedFiltration (D.z v)) (hk : 1 ≤ k) :
+    (hg : ∀ v, D.g v = toF (upperUnipotentShearMatrix ((cN v : ℤ) : 𝓞 L))) (hfin : ∀ v, w.IsFinitelyGeneratedFiltration (D.z v))
+    (hneg : ∀ v, -((k : ℤ) + 2) ≤ cN v ∧ cN v ≤ -1) :
     w.IntegralNumberFieldNodeFamily k where
   toDivisorFiltrationData := D
   integralNodeMatrices v := upperUnipotentShearMatrix ((cN v : ℤ) : 𝓞 L)
   cast := hg
   one v := by simp [upperUnipotentShearMatrix, Matrix.det_fin_two]
   fin := hfin
-  H := ∑ v, ((cN v).natAbs + 1)
-  one_le := le_trans (by omega) (single_le_sum (f := fun v ↦ (cN v).natAbs + 1)
-    (fun _ _ ↦ zero_le _) (mem_univ (⟨0, by omega⟩ : Fin k)))
+  H := k + 3
+  one_le := by omega
   bound v i l := by
-    obtain ⟨x, hx, hxc⟩ := int_node_matrix_entry_bound (L := L) (cN v) i l
-    rw [hx, house_int_cast_natAbs]
-    have h1 := hxc.trans
-      (single_le_sum (f := fun v ↦ (cN v).natAbs + 1) (fun _ _ ↦ zero_le _) (mem_univ v))
-    exact_mod_cast h1
+    refine (ExtendedNodeLift.house_nodeMatrix_entry_le _ i l).trans ?_
+    rw [house_int_cast_natAbs]
+    have := hneg v
+    norm_cast
+    omega
 
-end IntNodeLift
+end FinitePointPairing.IntNodeLift
+
+section
 
 variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {n : ℕ} {T exclSet suppCut τ tauCap ε e₁ R B : ℝ} {σ₀ σ₁ : Type} [Fintype σ₀]
   [DecidableEq σ₀] [Fintype σ₁] [DecidableEq σ₁] {j : σ₁} {indexedStep : L ≃ₐ[ℚ] L}
   {b : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {k : ℕ} {V : Option (σ₀ ⊕ σ₁) → DigitSampleSpace → 𝓞 L}
   {cN : Fin k → ℤ} {D : PolynomialFiltrations.DivisorFiltrationData w.W.M k}
+
+namespace FinitePointPairing
 
 open Classical Finset Function Fin in
 /-- Lower-bounds the global squared-norm gap after inserting a node at the projective point of `s` over one good prime. -/
@@ -573,7 +539,7 @@ theorem prime_fiber_node_insert_norm_sq_ge (hI : GaloisProjectiveNodeInput w ω 
   have hmat (c : ℤ) : mappedFirstRowForm (w.ι P hP) (upperUnipotentShearMatrix (c : 𝓞 L))
       (toRealCoordinates (ρ ((c : ZMod p) : OnePoint (ZMod p)))) = 0 := by
     simp [ρ, primePointEmbedding, mappedFirstRowForm, toRealCoordinates, upperUnipotentShearMatrix]
-  let Y := IntNodeLift.mkIntegralNodeData w cN D hI.hg hI.hfin (by omega)
+  let Y := IntNodeLift.mkIntegralNodeData w cN D hI.hg hI.hfin hI.hneg
   let z := extend nd (w.reducedSubspaceHom P ∘ D.z) 0
   let z' := extend nd' (w.reducedSubspaceHom P ∘ E₁.z) 0
   have hbase := (projectiveConv_norm_sq_prime_comparison w ω hI.hω Y).1 P hP nd hi
@@ -659,11 +625,9 @@ theorem prime_fiber_node_insert_norm_sq_ge (hI : GaloisProjectiveNodeInput w ω 
     show 0 ≤ (k : ℝ) ^ 2 * exclSet * T by positivity,
     show 0 ≤ (k : ℝ) ^ 2 * e₁ * exclSet * T by positivity, show 0 ≤ exclSet ^ 2 * T by positivity]
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FinitePointPairing
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.InftyNodePairing
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
+end FinitePointPairing
 
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+namespace InftyNodePairing
 
 /-- Unimodular 2x2 matrix over the ring of integers whose first-row kernel is the point at infinity. -/
 def inftyNodeMatrix : Matrix (Fin 2) (Fin 2) (𝓞 L) := !![0, 1; -1, 0]
@@ -678,20 +642,7 @@ def inftyActiveIndexSet {σ₀ σ₁ : Type} [Fintype σ₀] [Fintype σ₁] (A�
     Finset (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) :=
   (A₀.image some) ×ˢ univ ∪ (univ.filter (· ≠ indexedStep)).image fun τ'' ↦ (some (.inr j), τ'')
 
-namespace InftyFiberHelpers
-
-end InftyFiberHelpers
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.InftyNodePairing
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
-variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {n : ℕ} {T exclSet suppCut τ tauCap ε e₁ R B : ℝ} {σ₀ σ₁ : Type} [Fintype σ₀]
-  [DecidableEq σ₀] [Fintype σ₁] [DecidableEq σ₁] {j : σ₁} {indexedStep : L ≃ₐ[ℚ] L}
-  {b : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {k : ℕ} {V : Option (σ₀ ⊕ σ₁) → DigitSampleSpace → 𝓞 L}
-  {cN : Fin k → ℤ} {D : PolynomialFiltrations.DivisorFiltrationData w.W.M k}
+end InftyNodePairing
 
 open NumberField Real in
 /-- Bounds the logarithmic house of a Galois-conjugated algebraic integer minus an integer node. -/
@@ -808,158 +759,154 @@ private theorem exists_node_pairing_lower_bound
   refine ⟨y, hyI, hdy, ?_⟩
   linarith only [hNorm, hJet, hny, hErrNorm, sq_nonneg (radialNorm y)]
 
-open Classical FinitePointPairing Finset ZMod in
-/-- Constructs an approximating filtration achieving the global projective pairing lower bound at a finite algebraic node. -/
-theorem exists_finite_node_pairing_lower_bound (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D)
-    (h3 : 3 * τ ≤ tauCap) (u : 𝓞 L)
-    (hu : ∀ v, indexedStep • u ≠ ((cN v : ℤ) : 𝓞 L)) (hTimeScaleRelation : Real.log (1 + NumberField.house (u : L)) ≤ T ^ 2)
-    {t : ℝ} (hAlmostEverywhereCondition : 1 ≤ t) (ht : t ≤ exclSet) {Θ : Type} [Fintype Θ] (Z : DigitSampleSpace → Θ) (integerNodeProjectiveConv : IsLocallyUniform Z)
-    (hΘ : (Fintype.card Θ : ℝ) ≤ Real.exp (2 * T)) (κ : Θ → 𝓞 L)
-    (hκ : uniformEventProb (fun o ↦ κ (Z o) ≠ V none o + u * V (some (.inr j)) o) ≤ tauCap / 3) (A₀ : Finset (σ₀ ⊕ σ₁))
-    (hjNotMemActive : .inr j ∉ A₀) (hA : ∀ γ ∈ A₀, IsDeterminedBy (V (some γ)) Z) :
-    ∃ y : w.W.M.F, IsBoundedIntegralFiltration y (filtrationRankCutoff exclSet T) ∧ dist y (t.toNNReal • kernelPartitionFiltration w.W Z) ≤ 3 ∧
-      k * galoisPairingTarget n b j indexedStep A₀ t - 2 * globalProjectiveErrorTerm exclSet T tauCap e₁ (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤
-        D.divisorFiltration.finiteJetPairing (toF (upperUnipotentShearMatrix (indexedStep • u))) y (filtrationRankCutoff exclSet T) := by
-  refine exists_node_pairing_lower_bound hI hAlmostEverywhereCondition ht Z integerNodeProjectiveConv hΘ
-    (upperUnipotentShearMatrix (indexedStep • u)) (by simp [upperUnipotentShearMatrix, Matrix.det_fin_two])
-    (fun v ↦ by simpa [hI.hg, upperUnipotentShearMatrix] using fun e ↦ hu v (FaithfulSMul.algebraMap_injective (𝓞 L) L (by simpa using e)))
-    (NumberField.house_nonneg _) (FinitePointPairing.ExtendedNodeLift.house_nodeMatrix_entry_le _)
-    (by rwa [FinitePointPairing.house_smul_ringOfIntegers]) ?_
-  intro hR1 hB0 hBasisCardLeT E₁ hZeroComparison hlast hz hPlace hDerivedNonnegOrComparison
-  have hT := hI.hT
-  have hk := hI.hk
-  have hIndexPos : (3 : ℝ) ≤ k := by exact_mod_cast hk
-  have hcol := ω.exceptional_weight_finset_forall (univ : Finset (Fin k))
-    (fun _ ↦ 2 * (Fintype.card w.D : ℝ) * (2 * T ^ 2 + 1) / ω.Λ) _ fun v _ ↦
-      small_exceptional_weight_mod_prime_nz w hI.hω (sub_ne_zero.2 (hu v)) (by positivity) (log_one_add_house_smul_sub_le indexedStep u (cN v) hTimeScaleRelation (hI.log_node_abs_le_sq v))
-  have hAll := ω.exceptional_weight_finset_forall univ _ _ fun v _ ↦ hI.node_prime_approx v
-  have hc := ((hI.nodes_inj_mod_most_primes.exceptional_bound_of_comparison ω hAll).exceptional_bound_of_comparison
-    ω hcol).exceptional_bound_of_comparison ω (projectiveConv_norm_sq_prime_comparison w ω hI.hω E₁).2
-  obtain ⟨P, hp, ⟨⟨hi, hd⟩, hne⟩, hub⟩ := hc.exists ω (by
-    simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have hdif : (k : ℝ) * (2 * (Fintype.card w.D : ℝ) * (2 * T ^ 2 + 1) / ω.Λ) ≤ 1 / 8 := by
-      have hL := hI.hΛ
-      generalize hx : (_ : ℝ) * _ = X at hL
-      have hkX : k + T ≤ X := by nlinarith
-      have hx1 : 1 ≤ X := by linarith
-      rw [← mul_div_assoc, div_le_iff₀ ω.prime_weight_normalizer_pos]
-      grw [show (k : ℝ) ≤ X by linarith, hBasisCardLeT, show 2 * T ^ 2 + 1 ≤ 3 * X ^ 2 by nlinarith,
-        show T ≤ X by linarith, ← hL, ← pow_le_pow_right₀ hx1 (show 5 ≤ 90 by decide)]
-      nlinarith only [show 48 ≤ X by linarith, sq_nonneg (X ^ 2)]
-    nlinarith [hI.hε, (sum_nonneg fun P _ ↦ ω.nonneg P).trans hI.nodes_inj_mod_most_primes])
+open Classical FinitePointPairing InftyNodePairing Finset Function Real NumberField
+
+variable (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D)
+  (hkT : T ^ 60 ≤ (k : ℝ))
+  (hExc : 1 / 10 + (k + 1) * (ε + 4 * ((k : ℝ) + 1) ^ 2 * (T ^ 2 + 1) / ω.Λ) ≤ 1 / 2)
+  (u : Option (𝓞 L)) (hu : u.elim True fun a ↦ ∀ v, indexedStep • a ≠ (cN v : 𝓞 L))
+  (huT : u.elim True fun a ↦ log (1 + house (a : L)) ≤ T ^ 2)
+include hI hkT hExc hu huT
+
+/-- The same prime event supplies separated nodes and digit approximations for insertion and evaluation. -/
+theorem GaloisProjectiveNodeInput.good_node_fibers :
+    ω.HasSmallExceptionalPrimeWeight (2 / 5) fun P ↦ ∀ hP : P ∈ w.CoordinateSubspace,
+      Injective (fun v ↦ (cN v : ZMod P)) ∧
+      (u.elim True fun a ↦ ∀ v, w.ι P hP (indexedStep • a - (cN v : 𝓞 L)) ≠ 0) ∧
+      ∃ E, w.IsApproximateGaloisResidueFamily P n τ E V ∧ ∀ v,
+        dist (w.reducedSubspaceHom P (D.z v)) (w.toRationalShuktaData.assembleDigitBox P n b
+          (shearResidueTuple E (none, indexedStep) (some (.inr j), indexedStep) (cN v : ZMod ((P : ℕ) ^ n)))) ≤ e₁ := by
+  let C := 4 * ((k : ℝ) + 1) ^ 2 * (T ^ 2 + 1) / ω.Λ
+  have hT : 1 ≤ T := by linarith only [hI.hT]
+  have hΛ := ω.prime_weight_normalizer_pos.le
+  have hC : 0 ≤ C := by unfold C; positivity
+  have hOff v : ω.HasSmallExceptionalPrimeWeight C fun P ↦ ∀ hP : P ∈ w.CoordinateSubspace,
+      u.elim True fun a ↦ w.ι P hP (indexedStep • a - (cN v : 𝓞 L)) ≠ 0 := by
+    cases u with
+    | none => exact (ω.exceptional_weight_zero_of_support (Q := fun _ ↦ True) (by simp)).mono ω hC (by simp)
+    | some a =>
+      have hd := ((w.card_basis_index_le_field_constant.trans hI.data_const_le_T).trans
+        (le_self_pow₀ hT (by decide : 60 ≠ 0))).trans hkT
+      refine (w.exceptional_weight_residue_vanishing hI.hω (sub_ne_zero.mpr (hu v))
+        (Hn := exp (2 * T ^ 2)) ((le_add_of_nonneg_left zero_le_one).trans
+          ((log_le_iff_le_exp (add_pos_of_pos_of_nonneg one_pos (house_nonneg _))).1
+            (log_one_add_house_smul_sub_le indexedStep a (cN v) huT (hI.log_node_abs_le_sq v))))
+        (one_le_exp (by positivity))).mono ω ?_ (fun _ _ ↦ id)
+      rw [log_exp, ← mul_assoc]
+      exact div_le_div_of_nonneg_right (mul_le_mul (by nlinarith) (by linarith) (sq_nonneg _) (by positivity)) hΛ
+  have nodes := ω.exceptional_weight_finset_forall univ _ _ fun v _ ↦
+    (hI.node_prime_approx v).exceptional_bound_of_comparison ω (hOff v)
+  refine (hI.nodes_inj_mod_most_primes.exceptional_bound_of_comparison ω nodes).mono ω ?_ ?_
+  · simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+    unfold C at *
+    linarith only [hExc, hC]
+  rintro P hp ⟨hi, hv⟩ hP
   obtain ⟨E, hE⟩ := hI.exists_mod_approx P hp
-  have he := dist_nonneg.trans (hd ⟨0, by omega⟩ (mem_univ _) E hE)
-  let p : ℕ := P
-  have : Fact p.Prime := ⟨P.2⟩
-  have hP := hI.hω (mem_coe.2 hp)
-  let κ' (γ : σ₀ ⊕ σ₁) := Function.extend Z (V (some γ)) 0
-  obtain ⟨s, hs, E', hRotatedCoordsUnif, -, -, hShearedFiltrationEq, hRotatedPivotProb, hOffGalProbLe, hSupportingCondition⟩ :=
-    exists_aligned_galois_shear_approx w hP (ω.seven_le_supported_prime P hp) n j indexedStep b hI.heq hI.hb V E
-      hE u Z κ (τ' := tauCap / 3) hκ A₀ κ' fun γ hγ o ↦ (Function.FactorsThrough.extend_apply (hA γ hγ) 0 o).symm
-  let K (α : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) θ :=
-    w.readIndexedCoordinate P n (α.2 • α.1.elim (κ θ) (fun γ ↦ κ' γ θ))
-  obtain ⟨a, hOneLeSqrtN, ha⟩ : ∃ a : ℤ, (a : ZMod (p ^ 1)) = w.readIndexedCoordinate P 1 (indexedStep • u) ∧
-      (a : ZMod (p ^ n)) = s := by
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · have : Subsingleton (ZMod (p ^ 0)) := subsingleton_iff.2 (pow_zero _)
-      exact ⟨_, intCast_zmod_cast _, Subsingleton.elim _ _⟩
-    · refine ⟨s, ?_, rfl⟩
-      rw [← w.cast_prime_power_residue hP hn, ← hs, map_intCast]
-  simp only [optionShearLinearComb, Option.elim_some, ← ha] at hRotatedPivotProb
-  have hι : w.ι P hP (indexedStep • u) = (a : primeFieldAlgClosure P) := by
-    rw [w.residue_embedding_eq_level_one, ← w.prime_power_residue_eq_tower_hom hP, ← hOneLeSqrtN,
-      ← cast_eq_val]
-    exact cast_intCast (dvd_pow_self p one_ne_zero) _
-  have h5 := localPairingTarget_finite_eq_galois w.explicit_digit_interval_criteria b j indexedStep hI.hb
-      (fun α m μ h ↦ (hI.hsupp α m μ h).imp_right (·.trans_le (hI.supp_cut_le_prime P hp))) hI.heq (fun m μ ↦ (hI.hint m μ).1) A₀
-      (by linarith only [hAlmostEverywhereCondition] : (0 : ℝ) ≤ t)
-  exact ⟨he, FinitePointPairing.prime_fiber_node_insert_norm_sq_ge hI hp hi E' hRotatedCoordsUnif (fun v ↦ by
-    rw [hShearedFiltrationEq]; exact hd v (mem_univ _) E hE)
-    hAlmostEverywhereCondition ht Z integerNodeProjectiveConv hΘ (some a) (fun v h ↦ hne v (mem_univ _) (by
-    rw [map_sub, ← hOneLeSqrtN, w.prime_power_residue_intCast hP 1 (cN v), ← Int.cast_sub, intCast_zmod_eq_zero_iff_dvd, pow_one]
-    exact (intCast_zmod_eq_zero_iff_dvd (a - cN v) p).1 (by push_cast; rw [OnePoint.coe_injective h, sub_self]))) _ (by simp [finitePointIndexSet]) (by simp [finitePointIndexSet, hjNotMemActive]) (K (none, indexedStep)) K
-    (hRotatedPivotProb.trans (show 2 * τ + tauCap / 3 ≤ tauCap by linarith only [h3])) (by
-    rintro ⟨α, g⟩ hα
-    simp only [finitePointIndexSet, mem_union, mem_product, mem_image, mem_univ, and_true,
-      mem_filter, true_and, Prod.mk.injEq] at hα
-    rcases hα with ⟨γ, hγ, rfl⟩ | ⟨g', hg, rfl, rfl⟩
-    · exact (hSupportingCondition γ hγ g).trans hI.tau_le_tau_cap
-    · exact (hOffGalProbLe g' hg).trans (by linarith only [h3])) h5 E₁ hZeroComparison (fun hP ↦ by
-    simp [hlast, primePointEmbedding, mappedFirstRowForm, toRealCoordinates, upperUnipotentShearMatrix, optionIntToProjectivePoint, hι]) hz (hPlace P hP) hub⟩
+  exact ⟨hi, by cases u with
+    | none => trivial
+    | some a => exact fun v ↦ (hv v (mem_univ _)).2 hP, E, hE, fun v ↦ (hv v (mem_univ _)).1 E hE⟩
 
-open Classical InftyNodePairing PrimeWeightDistribution Finset in
-/-- Constructs an approximating filtration achieving the global projective pairing lower bound at the infinity node. -/
-theorem exists_infty_node_pairing_lower_bound (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D)
-    (h3 : 3 * τ ≤ tauCap)
-    {t : ℝ} (hAlmostEverywhereCondition : 1 ≤ t) (ht : t ≤ exclSet) {Θ : Type} [Fintype Θ] (Z : DigitSampleSpace → Θ) (integerNodeProjectiveConv : IsLocallyUniform Z)
-    (hΘ : (Fintype.card Θ : ℝ) ≤ Real.exp (2 * T)) (κ : Θ → 𝓞 L)
-    (hκ : uniformEventProb (fun o ↦ κ (Z o) ≠ V (some (.inr j)) o) ≤ tauCap / 3) (A₀ : Finset (σ₀ ⊕ σ₁))
-    (hjNotMemActive : .inr j ∉ A₀) (hA : ∀ γ ∈ A₀, IsDeterminedBy (V (some γ)) Z) :
-    ∃ y : w.W.M.F, IsBoundedIntegralFiltration y (filtrationRankCutoff exclSet T) ∧ dist y (t.toNNReal • kernelPartitionFiltration w.W Z) ≤ 3 ∧
-      k * galoisPairingTarget n b j indexedStep A₀ t - 2 * globalProjectiveErrorTerm exclSet T tauCap e₁ (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤
-        D.divisorFiltration.finiteJetPairing (projectiveChartMatrix (OnePoint.infty : OnePoint L)) y (filtrationRankCutoff exclSet T) := by
-  rw [← toF_inftyNodeMatrix_eq]
-  refine exists_node_pairing_lower_bound hI hAlmostEverywhereCondition ht Z integerNodeProjectiveConv hΘ inftyNodeMatrix
-    (by simp [inftyNodeMatrix, Matrix.det_fin_two]) (fun v ↦ by simp [hI.hg, upperUnipotentShearMatrix, inftyNodeMatrix]) le_rfl
-    (fun i l ↦ by fin_cases i <;> fin_cases l <;> simp [inftyNodeMatrix, NumberField.house]) (by simpa using sq_nonneg T) ?_
-  intro _ _ _ E₁ hExtMatInit hExtMatLast hExtFiltInit hPlace hDerivedNonnegOrComparison
-  obtain ⟨P, hSelectedWitnessCondition, ⟨hNodesModPInj, hSelectedPrimeReducedNodeDistLe⟩, hPrimeConvUpper⟩ :=
-    ((hI.nodes_inj_mod_most_primes.exceptional_bound_of_comparison ω (ω.exceptional_weight_finset_forall univ _ _ fun v _ ↦
-      hI.node_prime_approx v)).exceptional_bound_of_comparison ω (projectiveConv_norm_sq_prime_comparison w ω hI.hω E₁).2).exists ω (by
-    simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    nlinarith [hI.hε, (sum_nonneg fun P _ ↦ ω.nonneg P).trans hI.nodes_inj_mod_most_primes])
-  obtain ⟨fiberCoords, hResidueApproxSpecification⟩ := hI.exists_mod_approx P hSelectedWitnessCondition
-  have : Fact (P : ℕ).Prime := ⟨P.2⟩
-  let f (γ : σ₀ ⊕ σ₁) := Function.extend Z (V (some γ)) 0
-  let K (α : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) θ :=
-    if α.1 = some (.inr j) then w.readIndexedCoordinate P n (α.2 • κ θ) else α.1.elim 0 fun γ ↦ w.readIndexedCoordinate P n (α.2 • f γ θ)
-  have hPivotGalProbLe (τ'') : uniformEventProb (fun o ↦ fiberCoords (some (.inr j), τ'') o ≠ w.readIndexedCoordinate P n (τ'' • κ (Z o))) ≤ tauCap :=
-    (DigitFiltrationStabilizerProjection.eventProb_le_add_of_covered (hResidueApproxSpecification.2 _ τ'') hκ
-      (fun o h₁ h₂ h ↦ h (by rw [of_not_not h₁, of_not_not h₂]))).trans (by linarith only [h3, hI.hτ])
+/-- Insert a finite shear or the point at infinity into the integral frame. -/
+theorem exists_projective_node_pairing
+    (h3 : 3 * τ ≤ tauCap) {t : ℝ} (ht₁ : 1 ≤ t) (ht : t ≤ exclSet) {Θ : Type} [Fintype Θ]
+    (Z : DigitSampleSpace → Θ) (hZ : IsLocallyUniform Z) (hΘ : (Fintype.card Θ : ℝ) ≤ exp (2 * T))
+    (κ : Θ → 𝓞 L) (hκ : uniformEventProb (fun o ↦ κ (Z o) ≠
+      u.elim (V (some (.inr j)) o) fun a ↦ V none o + a * V (some (.inr j)) o) ≤ tauCap / 3)
+    (A : Finset (σ₀ ⊕ σ₁)) (hj : .inr j ∉ A) (hA : ∀ γ ∈ A, IsDeterminedBy (V (some γ)) Z) :
+    ∃ y : w.W.M.F, IsBoundedIntegralFiltration y (filtrationRankCutoff exclSet T) ∧
+      dist y (t.toNNReal • kernelPartitionFiltration w.W Z) ≤ 3 ∧
+      k * galoisPairingTarget n b j indexedStep A t - 2 * globalProjectiveErrorTerm exclSet T tauCap e₁
+        (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤
+        D.divisorFiltration.finiteJetPairing
+          (toF (u.elim inftyNodeMatrix fun a ↦ upperUnipotentShearMatrix (indexedStep • a))) y (filtrationRankCutoff exclSet T) := by
+  refine exists_node_pairing_lower_bound hI ht₁ ht Z hZ hΘ _ ?_ ?_
+    (A := u.elim 0 fun a ↦ house ((indexedStep • a : 𝓞 L) : L)) ?_ ?_ ?_ ?_
+  · cases u <;> simp [upperUnipotentShearMatrix, inftyNodeMatrix, Matrix.det_fin_two]
+  · intro v
+    cases u with
+    | none => simp [hI.hg, upperUnipotentShearMatrix, inftyNodeMatrix]
+    | some a => simpa [hI.hg, upperUnipotentShearMatrix] using fun e ↦ hu v (FaithfulSMul.algebraMap_injective (𝓞 L) L (by simpa using e))
+  · cases u <;> simp [house_nonneg]
+  · cases u with
+    | some a => exact ExtendedNodeLift.house_nodeMatrix_entry_le _
+    | none => intro i l; fin_cases i <;> fin_cases l <;> simp [inftyNodeMatrix, house]
+  · cases u with
+    | none => simpa using sq_nonneg T
+    | some a => simpa [house_smul_ringOfIntegers] using huT
+  intro _ _ _ F hinit hlast hz hPlace hErr
+  obtain ⟨P, hp, hnode, hub⟩ := ((hI.good_node_fibers hkT hExc u hu huT).exceptional_bound_of_comparison ω
+    (projectiveConv_norm_sq_prime_comparison w ω hI.hω F).2).exists ω (by linarith only [hErr])
+  have hP := hI.hω hp
+  obtain ⟨hi, hne, E, hE, hd⟩ := hnode hP
   have hk := hI.hk
-  refine ⟨dist_nonneg.trans (hSelectedPrimeReducedNodeDistLe ⟨0, by omega⟩ (mem_univ _) fiberCoords hResidueApproxSpecification), ?_⟩
-  refine FinitePointPairing.prime_fiber_node_insert_norm_sq_ge hI hSelectedWitnessCondition hNodesModPInj fiberCoords (by convert hResidueApproxSpecification.1)
-    (fun v ↦ hSelectedPrimeReducedNodeDistLe v (mem_univ v) fiberCoords hResidueApproxSpecification)
-    hAlmostEverywhereCondition ht Z integerNodeProjectiveConv hΘ none (fun v ↦ OnePoint.coe_ne_infty _) (inftyActiveIndexSet A₀ j indexedStep) (by simp [inftyActiveIndexSet])
-    (by simp [inftyActiveIndexSet, hjNotMemActive]) (fun θ ↦ w.readIndexedCoordinate P n (indexedStep • κ θ)) K (hPivotGalProbLe indexedStep) (by
-    rintro ⟨a, τ''⟩ hα
-    simp only [inftyActiveIndexSet, mem_union, mem_product, mem_image,
-      mem_univ, and_true, Prod.mk.injEq] at hα
-    rcases hα with ⟨γ, hγ, rfl⟩ | ⟨g, -, rfl, rfl⟩
-    · have hSideCondition : (some γ : Option (σ₀ ⊕ σ₁)) ≠ some (.inr j) := fun he ↦ hjNotMemActive (Option.some_injective _ he ▸ hγ)
-      refine le_trans (digit_family_reduction_compat fun o h ↦ ?_) ((hResidueApproxSpecification.2 (some γ) τ'').trans (by linarith only [h3, hI.hτ, hI.tau_le_tau_cap]))
-      simpa only [K, f, if_neg hSideCondition, Option.elim_some, Function.FactorsThrough.extend_apply (hA γ hγ) 0 o] using h
-    · simpa [K] using hPivotGalProbLe g)
-    ?_
-    E₁ hExtMatInit (fun hP ↦ by simp [hExtMatLast, mappedFirstRowForm, toRealCoordinates, inftyNodeMatrix, primePointEmbedding, optionIntToProjectivePoint])
-    hExtFiltInit (hPlace P (hI.hω hSelectedWitnessCondition)) hPrimeConvUpper
-  rw [← FinitePointPairing.localPairingTarget_finite_eq_galois w.explicit_digit_interval_criteria b j indexedStep hI.hb
-      (fun α m μ h ↦ (hI.hsupp α m μ h).imp_right (·.trans_le (hI.supp_cut_le_prime P hSelectedWitnessCondition))) hI.heq (fun m μ ↦ (hI.hint m μ).1) A₀ (by linarith only [hAlmostEverywhereCondition] : 0 ≤ t)]
-  have heq := hI.heq
-  letI : DecidableEq σ₀ := Classical.decEq _
-  letI : DecidableEq σ₁ := Classical.decEq _
-  unfold localPairingTarget inftyActiveIndexSet FinitePointPairing.finitePointIndexSet
-  rw [sum_union, sum_union,
-    sum_image (fun _ _ _ _ h ↦ congrArg Prod.snd h),
-    sum_image (fun _ _ _ _ h ↦ congrArg Prod.snd h)]
-  · congr 3
-    exact sum_congr rfl fun a ha ↦ by rw [heq a (mem_filter.mp ha).2]
-  all_goals rw [disjoint_left]; grind
+  refine ⟨dist_nonneg.trans (hd ⟨0, by omega⟩), ?_⟩
+  have target := localPairingTarget_finite_eq_galois (p := P) w.explicit_digit_interval_criteria b j indexedStep hI.hb
+    (fun α m μ h ↦ (hI.hsupp α m μ h).imp_right (·.trans_le (hI.supp_cut_le_prime P hp)))
+    hI.heq (fun m μ ↦ (hI.hint m μ).1) A (zero_le_one.trans ht₁)
+  let f (γ : σ₀ ⊕ σ₁) := extend Z (V (some γ)) 0
+  have hf γ hγ := FactorsThrough.extend_apply (hA γ hγ) 0
+  let r (g : L ≃ₐ[ℚ] L) θ := w.readIndexedCoordinate P n (g • κ θ)
+  have hτ : 2 * τ + tauCap / 3 ≤ tauCap := by linarith only [h3]
+  cases u with
+  | some a =>
+    obtain ⟨s, hs, E', hU, -, -, hshear, hPivot, hOther, hSide⟩ :=
+      exists_aligned_galois_shear_approx w hP (ω.seven_le_supported_prime P hp) n j indexedStep b hI.heq hI.hb
+        V E hE a Z κ (τ' := tauCap / 3) hκ A f fun γ hγ o ↦ (hf γ hγ o).symm
+    obtain ⟨l, hl, hι⟩ := GaloisShearLifts.exists_int_digit_and_residue_lift w hP n (indexedStep • a)
+    simp only [optionShearLinearComb, Option.elim_some, hs, ← hl] at hPivot
+    let K (α : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) θ :=
+      w.readIndexedCoordinate P n (α.2 • α.1.elim (κ θ) (fun γ ↦ f γ θ))
+    refine prime_fiber_node_insert_norm_sq_ge hI hp hi E' hU (fun v ↦ by rw [hshear]; exact hd v)
+      ht₁ ht Z hZ hΘ (some l) ?_ _ (by simp [finitePointIndexSet]) (by simp [finitePointIndexSet, hj])
+      (r indexedStep) K (hPivot.trans hτ) ?_ target F hinit ?_ hz (hPlace P hP) hub
+    · intro v h
+      apply hne v
+      rw [map_sub, ← hι, map_intCast, sub_eq_zero]
+      simpa using congrArg (algebraMap (ZMod P) (primeFieldAlgClosure P)) (OnePoint.coe_injective h).symm
+    · rintro ⟨α, g⟩ hα
+      simp only [finitePointIndexSet, mem_union, mem_product, mem_image, mem_univ, and_true,
+        mem_filter, true_and, Prod.mk.injEq] at hα
+      rcases hα with ⟨γ, hγ, rfl⟩ | ⟨g', hg, rfl, rfl⟩
+      · exact (hSide γ hγ g).trans hI.tau_le_tau_cap
+      · exact (hOther g' hg).trans hτ
+    · intro hP'
+      simp [hlast, primePointEmbedding, mappedFirstRowForm, toRealCoordinates, upperUnipotentShearMatrix,
+        optionIntToProjectivePoint, hι]
+  | none =>
+    let K (α : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) θ :=
+      if α.1 = some (.inr j) then r α.2 θ else α.1.elim 0 fun γ ↦ w.readIndexedCoordinate P n (α.2 • f γ θ)
+    have pivot g : uniformEventProb (fun o ↦ E (some (.inr j), g) o ≠ r g (Z o)) ≤ tauCap :=
+      (DigitFiltrationStabilizerProjection.eventProb_le_add_of_covered (hE.2 _ g) hκ
+        (fun o h₁ h₂ h ↦ h (by unfold r; rw [of_not_not h₁, of_not_not h₂]; rfl))).trans (by linarith only [h3, hI.hτ])
+    refine prime_fiber_node_insert_norm_sq_ge hI hp hi E (by convert hE.1) hd ht₁ ht Z hZ hΘ
+      none (fun _ ↦ OnePoint.coe_ne_infty _) (inftyActiveIndexSet A j indexedStep)
+      (by simp [inftyActiveIndexSet]) (by simp [inftyActiveIndexSet, hj]) (r indexedStep) K
+      (pivot _) ?_ ?_ F hinit (fun _ ↦ by simp [hlast, mappedFirstRowForm, toRealCoordinates,
+        inftyNodeMatrix, primePointEmbedding, optionIntToProjectivePoint]) hz (hPlace P hP) hub
+    · rintro ⟨a, g⟩ hα
+      simp only [inftyActiveIndexSet, mem_union, mem_product, mem_image, mem_univ, and_true, Prod.mk.injEq] at hα
+      rcases hα with ⟨γ, hγ, rfl⟩ | ⟨g', -, rfl, rfl⟩
+      · have hn : γ ≠ .inr j := by grind
+        simpa [K, f, hn, hf γ hγ] using (hE.2 (some γ) g).trans hI.tau_le_tau_cap
+      · simpa [K] using pivot g'
+    rw [← target]
+    have heq := hI.heq
+    letI : DecidableEq σ₀ := Classical.decEq _
+    letI : DecidableEq σ₁ := Classical.decEq _
+    unfold localPairingTarget inftyActiveIndexSet finitePointIndexSet
+    rw [sum_union, sum_union, sum_image (fun _ _ _ _ h ↦ congrArg Prod.snd h),
+      sum_image (fun _ _ _ _ h ↦ congrArg Prod.snd h)]
+    · congr 3
+      exact sum_congr rfl fun a ha ↦ by rw [heq a (mem_filter.mp ha).2]
+    all_goals rw [disjoint_left]; grind
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open MeasureTheory
-open scoped NNReal BigOperators NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
+end
 
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-  {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
+namespace GaloisNodeAssembly
+
+variable  {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
   [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
   {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
-
-namespace AssemblyParamBounds
-
-end AssemblyParamBounds
 
 open Classical Real in
 /-- Verifies the full Galois node-pairing hypothesis package from scale parameters and prime-local node approximations. -/
@@ -1076,50 +1023,7 @@ theorem mk_galois_node_pairing_hypotheses {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000
       (by rw [abs_lt]; omega)
     exact hinj (by omega)
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open scoped NNReal NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-  {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {n : ℕ} {T exclSet suppCut τ tauCap ε e₁ R B : ℝ} {σ₀ σ₁ : Type} [Fintype σ₀]
-  [DecidableEq σ₀] [Fintype σ₁] [DecidableEq σ₁] {j : σ₁} {indexedStep : L ≃ₐ[ℚ] L}
-  {b : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {k : ℕ} {V : Option (σ₀ ⊕ σ₁) → DigitSampleSpace → 𝓞 L}
-  {cN : Fin k → ℤ} {D : PolynomialFiltrations.DivisorFiltrationData w.W.M k}
-
-/-- Bounds the total profile L2 energy and each node filtration’s radial norm and absolute mean under the Galois pairing hypotheses. -/
-theorem node_filtration_norm_le_profile_l2 (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D) :
-    0 ≤ sumLogSelfPairing n b ∧ √(sumLogSelfPairing n b) ≤ exclSet * T ∧
-    (∀ v, radialNorm (D.z v) ≤ √(sumLogSelfPairing n b) + e₁) ∧ ∀ v, |(D.z v).slopeMoment| ≤ e₁ := by
-  classical
-  have hk := hI.hk
-  have hε : ε < 1 := by nlinarith [hI.hε, k.cast_nonneg (α := ℝ)]
-  have h (v : Fin k) : (0 ≤ sumLogSelfPairing n b ∧ √(sumLogSelfPairing n b) ≤ exclSet * T) ∧
-      radialNorm (D.z v) ≤ √(sumLogSelfPairing n b) + e₁ ∧ |(D.z v).slopeMoment| ≤ e₁ := by
-    obtain ⟨P, hP, hv⟩ := PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.exists ω (hI.node_prime_approx v) hε
-    obtain ⟨E, hE⟩ := hI.exists_mod_approx P hP
-    letI : Fact (P : ℕ).Prime := ⟨P.2⟩
-    have h7 := ω.seven_le_supported_prime P hP
-    let F := shearResidueTuple E (none, indexedStep) (some (.inr j), indexedStep) (cN v : ZMod ((P : ℕ) ^ n))
-    let X := Cone.assembleDigitBox (w.sys P h7) n b fun o α ↦ F α o
-    have hU : IsLocallyUniform fun o α ↦ F α o := uniform_sheared_coords (E := E) (by simp) (by convert hE.1) _
-    have hX := (cone_pairing_self X).symm.trans
-      ((Cone.pairing_digit_box_eq_sum (w.sys P h7) hI.hb hI.hb hU).trans (localProfileNorms_eq_globalProfileNorms
-        w.explicit_digit_interval_criteria b hI.hb fun α m μ h ↦ (hI.hsupp α m μ h).imp_right (·.trans_le (hI.supp_cut_le_prime P hP))).1)
-    obtain ⟨hm, hr⟩ := w.reduced_subspace_hom_mean_norm (hI.hω hP) (D.z v)
-    have hd := hv E hE
-    have hm' := (ValuedFiltration.abs_slope_moment_sub_le_dist (L := (w.A.res P).M.Sub Unit) (w.A.res P).mass _ _).trans hd
-    rw [hm] at hm'
-    rw [← hX, Real.sqrt_sq (radial_norm_nonneg X)]
-    refine ⟨⟨sq_nonneg _, digitBox_norm_le _ hI.hb hU (by linarith [hI.hT]) (by linarith [hI.hundred_le_max_bound])
-      (prod_index_card_le_of_hyp hI.hcard) (hI.hn P hP) (fun i μ ↦ hI.profile_le_max_bound i 0 μ)⟩, ?_,
-      (congrArg abs (sub_eq_self.2 (ShuktaAnalyticData.multidigit_assembly_mean_zero
-        w.toRationalShuktaData P h7 hI.hb hU))).symm.le.trans hm'⟩
-    rw [ShuktaAnalyticData.multidigit_assembly_eq_core_image _ P h7] at hd
-    rw [← hr, ← ((w.core P).core_map_preserves_pairing_norm X 0).2]
-    exact (IsGridStep.radial_norm_le_add_dist _ _).trans (add_le_add le_rfl hd)
-  exact (h ⟨0, by omega⟩).1.imp_right (⟨·, fun v ↦ (h v).2.1, fun v ↦ (h v).2.2⟩)
-
+end GaloisNodeAssembly
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end
 end
@@ -1139,12 +1043,13 @@ variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {n : ℕ} {T 
   {cN : Fin k → ℤ} {D : PolynomialFiltrations.DivisorFiltrationData w.W.M k}
 
 open Classical GaloisShearLifts FinitePointPairing.IntNodeLift Real in
-/-- Lower-bounds the squared radial norm of the projective convolution at (0, 1) in terms of the profile L2 energy and gap. -/
+/-- At one good prime the shear controls the profile, all node norms and means, and the fiber at zero. -/
 theorem node_conv_eval_norm_sq_lower_bound (hI : GaloisProjectiveNodeInput w ω n T exclSet suppCut τ tauCap ε e₁ R B j indexedStep b k V cN D) :
+    0 ≤ sumLogSelfPairing n b ∧ √(sumLogSelfPairing n b) ≤ exclSet * T ∧
+    (∀ v, radialNorm (D.z v) ≤ √(sumLogSelfPairing n b) + e₁) ∧ (∀ v, |(D.z v).slopeMoment| ≤ e₁) ∧
     (k : ℝ) ^ 2 * sumLogSelfPairing n b - 2 * k * profileDiffIntegralSum n (b (none, indexedStep)) (b (some (.inr j), indexedStep)) -
         globalProjectiveErrorTerm exclSet T tauCap e₁ (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤
       radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ^ 2 := by
-  have := (node_filtration_norm_le_profile_l2 hI).2.1
   cases hI
   rename_i hT hlog hcard hb hm hmax _ hcut hsupp hprime hint hk hgap _ _
     hw hconst hres _ _ _ _ hneg _ hinj hmat hrad hfin hdeg happ heps hL
@@ -1153,34 +1058,32 @@ theorem node_conv_eval_norm_sq_lower_bound (hI : GaloisProjectiveNodeInput w ω 
   obtain ⟨P, hp, ⟨hi, ha⟩, hu⟩ := ((hinj.exceptional_bound_of_comparison ω
     (ω.exceptional_weight_finset_forall univ _ _ fun v _ ↦ happ v)).exceptional_bound_of_comparison ω
     (projectiveConv_norm_sq_prime_comparison w ω hw
-      (mkIntegralNodeData w cN D hmat hfin (by omega))).2).exists ω $ by
+      (mkIntegralNodeData w cN D hmat hfin hneg)).2).exists ω $ by
     simp [← lt_sub_iff_add_lt']
     refine lt_of_le_of_lt ?_ (show 1 / 4 < _ by nlinarith)
     have : 1 ≤ R := by nlinarith
     have := le_trans (w.number_field_filtration_degree_nonneg $ hfin ⟨0, by omega⟩) $ hdeg _
     have : k + R + B + T ≤ X := by nlinarith
     have hx1 : 1 ≤ X := by linarith
-    -- The degree, radius and height sums are each at most X².
-    have hs {f : Fin k → ℝ} {t} (h : ∀ v, f v ≤ t) (ht : t ≤ X) : ∑ v, f v ≤ X * X := by
+    have hs {f : Fin k → ℝ} {t} (h : ∀ v, f v ≤ t) (ht : t ≤ R + B + T) : ∑ v, f v ≤ X := by
+      rw [← hX]
       grw [sum_le_sum fun v _ ↦ h v, ht]
       simp
-      gcongr
-      linarith
+      linarith [Nat.cast_nonneg (α := ℝ) k]
     have := w.uniform_field_degree_estimates.hundred
     have hc : w.fieldConstant ≤ X := by linarith
     field_simp [ω.prime_weight_normalizer_pos]
     simp [integralNodeErrorWeight, mkIntegralNodeData, DivisorFiltrationData.totalWindowRadius]
-    grw [log_le_self (by positivity), hs hdeg, hs hrad, hs hrad, hs hrad, hs (t := k + 3),
+    grw [log_le_self (by positivity), hs hdeg, hs hrad, hs hrad, hs hrad, show (k : ℝ) + 3 ≤ X by linarith,
       w.card_basis_index_le_field_constant, hc, hc, ← hL,
-      ← pow_le_pow_right₀ hx1 (show 13 ≤ 90 by decide)]
-    -- After clearing denominators the error is at most 16 X⁵ + 32 X¹².
-    · nlinarith only [show 48 ≤ X by linarith, sq_nonneg (X ^ 6), pow_le_pow_right₀ hx1 (show 5 ≤ 12 by decide)]
-    · norm_cast
-      grind
+      ← pow_le_pow_right₀ hx1 (show 8 ≤ 90 by decide)]
+    · nlinarith only [show 48 ≤ X by linarith, pow_nonneg (zero_le_one.trans hx1) 7,
+        pow_le_pow_right₀ hx1 (show 3 ≤ 7 by decide)]
     all_goals linarith
 
   have h7 := ω.seven_le_supported_prime P hp
   rcases hres P hp with ⟨F, hF⟩
+  have ha0 v := ha v (mem_univ _) F hF
   simp [ShuktaAnalyticData.multidigit_assembly_eq_core_image _ _ h7] at ha
   have he := le_trans dist_nonneg $ ha ⟨0, by omega⟩ F hF
   have hf := OnePoint.coe_injective.comp hi
@@ -1191,6 +1094,25 @@ theorem node_conv_eval_norm_sq_lower_bound (hI : GaloisProjectiveNodeInput w ω 
     (by simp) (hk.trans hN.ge) (hN.symm ▸ hgap) (by positivity) F (by convert hF.1) with ⟨hg, hn, hl, -⟩
   have hnd := (primePointEmbedding (K := primeFieldAlgClosure P) P).injective.comp hf
   have hE := (localProfileNorms_eq_globalProfileNorms w.explicit_digit_interval_criteria _ hb hs).1
+  let x := shearedDigitFiltration (w.sys P h7) n b F (none, indexedStep) (some (.inr j), indexedStep)
+  have hnorm s : radialNorm (x s) = √(sumLogSelfPairing n b) := by
+    rw [← hE, ← hn s, sqrt_sq (radial_norm_nonneg _)]
+  have hsize : √(sumLogSelfPairing n b) ≤ exclSet * T := by
+    rw [← hnorm 0]
+    exact digitBox_norm_le _ hb (uniform_sheared_coords (by simp) (by convert hF.1) _) (by linarith)
+      (by linarith) (prod_index_card_le_of_hyp hcard) (hlog P hp) (fun i μ ↦ hmax i 0 μ)
+  refine ⟨(sq_nonneg _).trans_eq ((hn 0).trans hE), hsize, ?_, ?_, ?_⟩
+  · intro v
+    rw [← (w.reduced_subspace_hom_mean_norm (hw hp) (D.z v)).2, ← hnorm (cN v),
+      ← ((w.core P).core_map_preserves_pairing_norm (x (cN v)) 0).2]
+    exact (IsGridStep.radial_norm_le_add_dist _ _).trans (add_le_add le_rfl (ha v F hF))
+  · intro v
+    have h := (ValuedFiltration.abs_slope_moment_sub_le_dist (L := (w.A.res P).M.Sub Unit)
+      (w.A.res P).mass _ _).trans (ha0 v)
+    rw [(w.reduced_subspace_hom_mean_norm (hw hp) _).1] at h
+    refine (congrArg abs (sub_eq_self.2 (ShuktaAnalyticData.multidigit_assembly_mean_zero
+      w.toRationalShuktaData P h7 hb ?_))).symm.le.trans h
+    exact uniform_sheared_coords (by simp) (by convert hF.1) _
   specialize hl .infty
   rw [hN, hE, localGapIntegral_eq_globalGapIntegral w.explicit_digit_interval_criteria _ _ (hb _) (hb _) (hs _) (hs _),
     InftyNodePairing.InftyFiberHelpers.radialNorm_fourier_eq_projectiveConv w P, map_eq_image, image_image] at hl
@@ -1271,9 +1193,9 @@ theorem neg_mass_sub_error_le_node_pairing (hI : GaloisProjectiveNodeInput w ω 
   have hle : R + B + T + 100 ≤ X := le_mul_of_one_le_left (by positivity) (by linarith)
   have h100 : 100 ≤ X := by linarith
   have hTX : T ≤ X := by linarith
-  have hz : radialNorm (D.z v) ≤ 2 * X := by
-    obtain ⟨-, hs, hn, -⟩ := node_filtration_norm_le_profile_l2 hI
-    nlinarith [hn v, hI.he₁]
+  have hz : radialNorm (D.z v) ≤ 2 * X :=
+    ((bounded_slope_range_of_integral_grid (D.int v)).radial_norm_le_support_radius w.W.mass).1.trans
+      ((hI.hR v).trans (by linarith))
   let m := ⌈16 * X⌉₊
   have h16 : 16 * X ≤ m := Nat.le_ceil _
   have h17 : (m : ℝ) ≤ 17 * X := by
@@ -1370,148 +1292,7 @@ theorem neg_mass_sub_error_le_node_pairing (hI : GaloisProjectiveNodeInput w ω 
   change -sumLogTotalValuation n b - _ ≤ conePairing (D.z v) W
   linarith! only [hmass, ha1, ha2, ha3, hpair, hb]
 
-open Classical in
-/-- Interleaved digit profiles and separated residues yield the prime fiber Fourier comparison for a sheared interpolation direction. -/
-theorem fiber_fourier_shear_interpolation (w : ShuktaAnalyticData L) (P : Nat.Primes) (hP : P ∈ w.CoordinateSubspace) (h7 : 7 ≤ (P : ℕ)) {n : ℕ}
-    {T exclSet e₁ e : ℝ} (hT : 1 ≤ T) (hn : n * Real.log P ≤ T) {σ₀ σ₁} [Fintype σ₀] [DecidableEq σ₀]
-    [Fintype σ₁] [DecidableEq σ₁] j indexedStep
-    (hcard : (Fintype.card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L)) : ℝ) ≤ T)
-    (b : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0) (hb : ∀ i, IsBoundedDecreasingDigitProfile n (b i)) (hProfileCapGeOne : 1 ≤ exclSet)
-    (profile_le_max_bound : ∀ i m μ, (b i m μ : ℝ) ≤ exclSet) (hsupp : ∀ i m μ, b i m μ ≠ 0 → 1 < μ ∧ μ < (P : ℕ))
-    (hint : ∀ m μ, b (some (.inr j), indexedStep) m μ ≤ b (none, indexedStep) m μ ∧
-      b (none, indexedStep) (m + 1) μ ≤ b (some (.inr j), indexedStep) m μ) {k : ℕ} (hk : 3 ≤ k)
-    (profile_gap_bounds : ∀ m μ, (b (none, indexedStep) m μ : ℝ) - b (some (.inr j), indexedStep) m μ ≠ 0 → μ ≤ exclSet ∧
-      2 * μ / k ≤ (b (none, indexedStep) m μ : ℝ) - b (some (.inr j), indexedStep) m μ ∧
-      (b (none, indexedStep) m μ : ℝ) - b (some (.inr j), indexedStep) m μ ≤ μ)
-    (E : Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ n)) (hE : IsLocallyUniform fun o i ↦ E i o)
-    (c : Fin k → ℤ) (hc : Injective fun v ↦ (c v : ZMod P)) (z : Fin k → w.W.M.F)
-    (node_prime_approx : ∀ v, dist (w.reducedSubspaceHom P (z v))
-      (w.toRationalShuktaData.assembleDigitBox P n b (shearResidueTuple E (none, indexedStep) (some (.inr j), indexedStep) (c v : ZMod ((P : ℕ) ^ n)))) ≤ e₁)
-    (s : ℤ) (x : w.W.M.F)
-    (hx : dist (w.reducedSubspaceHom P x)
-      (w.toRationalShuktaData.assembleDigitBox P n b (shearResidueTuple E (none, indexedStep) (some (.inr j), indexedStep) (s : ZMod ((P : ℕ) ^ n)))) ≤ e) :
-    dist (integerNodeProjectiveConv (P : ℕ) c (fun v ↦ w.reducedSubspaceHom P (z v)) s) (w.reducedSubspaceHom P ((k : ℝ≥0) • x)) ≤ k * e₁ + 2 * exclSet * T + k * e := by
-  let X := shearedDigitFiltration (w.sys P h7) n b E (none, indexedStep) (some (.inr j), indexedStep)
-  have hN := (card_image_of_injective univ (OnePoint.coe_injective.comp hc)).trans (card_fin _)
-  obtain ⟨hg, -, -, hu⟩ := shear_family_fourier_norm_bounds (w.sys P h7) b _
-    w.explicit_digit_interval_criteria hT hn (by simp) hcard hb profile_le_max_bound hsupp hint
-    (by simp) (hk.trans hN.ge) (hN.symm ▸ profile_gap_bounds) (by positivity) E hE
-  have hi : Injective fun i ↦ (c i : AlgebraicClosure (ZMod P)) := by
-    simpa [comp_def] using (algebraMap (ZMod P) (AlgebraicClosure (ZMod P))).injective.comp hc
-  simp only [ShuktaAnalyticData.multidigit_assembly_eq_core_image _ P h7] at node_prime_approx hx
-  refine (dist_triangle4 _ (integerNodeProjectiveConv P c (fun v ↦ (w.core P).levelSliceRel (X (c v))) s)
-    ((w.core P).levelSliceRel ((k : ℝ≥0) • X s)) _).trans (add_le_add (add_le_add ?_ ?_) ?_)
-  · exact (integer_node_conv_dist_le_sum P hi _ _ _).trans
-      ((sum_le_sum fun v _ ↦ node_prime_approx v).trans_eq (by simp))
-  · rw [← level_slice_integer_node_conv (w.core P) c hi, (w.core P).isometry_core_filtration_map.dist_eq,
-      node_conv_eq_fourier_kernel c hc _ X hg (fun _ ↦ rfl) s]
-    simpa only [hN] using! hu s
-  · rw [Core.core_map_smul, ShuktaAnalyticData.reduced_subspace_hom_smul,
-      dist_scale_cone_points, dist_comm, NNReal.coe_natCast]
-    exact mul_le_mul_of_nonneg_left hx (by positivity)
-
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open MeasureTheory
-open scoped NNReal BigOperators NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
-open Shukta Shukta.DigitFiltrations MetricCone PolynomialFiltrations ShuktaAnalysis.Field ShuktaAnalysis.Field.GaloisShuktaAnalysis
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-  {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ σ₁ : Type} [Fintype σ₀] [DecidableEq σ₀]
-  [Fintype σ₁] [DecidableEq σ₁] {FirstLabelType SecondLabelType : Type} [Fintype FirstLabelType] [DecidableEq FirstLabelType] [Fintype SecondLabelType] [DecidableEq SecondLabelType]
-  {N : ℕ} [NeZero N] {coordinateModuli : σ₀ ⊕ σ₁ → ℕ} [∀ γ, NeZero (coordinateModuli γ)]
-
-open Classical Real Nat Fintype in
-theorem profile_shift_identity {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
-    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
-    {D} {R B : ℝ}
-    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
-      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
-    (∀ v, (k : ℝ) ^ 2 * radialNorm (D.z v) ^ 2 ≤ (k : ℝ) ^ 2 * shearProfileData.profileL2NormSq + g.β ^ 2 * sc.T ^ 30) ∧
-    (k : ℝ) ^ 2 * shearProfileData.profileL2NormSq - 2 * k * shearProfileData.D₁ - g.β ^ 2 * sc.T ^ 30 ≤ radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ^ 2 ∧
-    D.divisorFiltration.degreeDefect ≤ k * shearProfileData.D₁ + g.β ^ 2 * sc.T ^ 30 ∧
-    3 * radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ g.β ^ 2 * sc.T ^ 30 ∧
-    sqrt shearProfileData.profileL2NormSq ≤ g.β * sc.T ^ 3 ∧
-    globalProjectiveErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (g.β * (sc.T ^ 190)⁻¹)
-      (card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k ≤ g.β ^ 2 * sc.T ^ 30 := by
-  have hT := sc.hundred_le_scale
-  have h1 : (1 : ℝ) ≤ sc.T := by linarith
-  have hβ : sc.T ^ 1000 ≤ g.β := (pow_le_pow_right₀ h1 (by omega)).trans hScaleIntegralRegime.1.2.2.2.1
-  have hb := (one_le_pow₀ h1).trans hβ
-  have hb0 : 0 < g.β := by linarith
-  have h60 : (1 : ℝ) ≤ sc.T ^ 60 := one_le_pow₀ h1
-  have hk0 := hk ▸ ceil_lt_add_one (by positivity)
-  have hK := h60.trans (hk ▸ le_ceil _)
-  have hE := (ScaleParamBounds.interpolation_and_entropy_error_bounds (k := k) hT hβ (by nlinarith) (prod_index_card_le_of_hyp (w := w) hI.hcard) (by positivity) le_rfl).1
-  obtain ⟨hP, hs, hz, -⟩ := node_filtration_norm_le_profile_l2 hI
-  have hL := node_conv_eval_norm_sq_lower_bound hI
-  have hD := node_conv_energy_le_half_norm_sq_diff D hz (p := (0, 1)) (by simp)
-  have hD0 := D.divisorFiltration.degree_defect_nonneg
-  have hF : 0 ≤ projectiveFanoErrorTerm (g.β * sc.T ^ 2) sc.T (sc.T ^ 900)⁻¹ (card (Option (σ₀ ⊕ σ₁) × (L ≃ₐ[ℚ] L))) k := by
-    unfold projectiveFanoErrorTerm fanoBound
-    positivity
-  unfold globalProjectiveErrorTerm at hE hL ⊢
-  unfold SingleShearTransferDatum.profileL2NormSq SingleShearTransferDatum.D₁
-  set e := g.β * (sc.T ^ 190)⁻¹
-  set s := √(sumLogSelfPairing sc.n shearProfileData.b)
-  have hs0 : 0 ≤ s := sqrt_nonneg _
-  have h0 : 0 ≤ e := by positivity
-  have h2 : 1 ≤ g.β * sc.T ^ 2 * sc.T := one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hb (one_le_pow₀ h1)) h1
-  have he : e ≤ g.β * sc.T ^ 2 * sc.T := (mul_le_of_le_one_right hb0.le (inv_le_one_of_one_le₀ (one_le_pow₀ h1))).trans
-    (by rw [mul_assoc]; exact le_mul_of_one_le_right hb0.le (one_le_mul_of_one_le_of_one_le (one_le_pow₀ h1) h1))
-  have hk2 := mul_le_mul_of_nonneg_left (show (s + e) ^ 2 ≤ sumLogSelfPairing sc.n shearProfileData.b + 3 * (g.β * sc.T ^ 2 * sc.T) * e by
-    nlinarith [sq_sqrt hP, mul_le_mul_of_nonneg_right hs h0, mul_le_mul_of_nonneg_right he h0]) (sq_nonneg (k : ℝ))
-  have hq : 0 ≤ (k : ℝ) ^ 2 * (g.β * sc.T ^ 2 * sc.T) * e := by positivity
-  have hq' : 0 ≤ (k : ℝ) ^ 2 * (g.β * sc.T ^ 2 * sc.T) := by positivity
-  have hX2 : 0 ≤ (g.β * sc.T ^ 2) ^ 2 * sc.T := by positivity
-  have hev : radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ k * (s + e) :=
-    (pow_le_pow_iff_left₀ (radial_norm_nonneg _) (by positivity) two_ne_zero).1 (by linarith)
-  have hKK : (k : ℝ) ≤ k ^ 2 := by nlinarith
-  refine ⟨fun v ↦ ?_, by linarith, by linarith, ?_, hs.trans_eq (by ring), hE⟩
-  · linarith [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (radial_norm_nonneg _) (hz v) 2) (sq_nonneg (k : ℝ))]
-  · linarith [mul_le_mul_of_nonneg_left hs (cast_nonneg k : (0 : ℝ) ≤ k), mul_le_mul_of_nonneg_right hKK (by positivity : (0 : ℝ) ≤ g.β * sc.T ^ 2 * sc.T),
-      mul_le_mul hKK (le_mul_of_one_le_left h0 h2) h0 (sq_nonneg (k : ℝ))]
-
-open Classical Finset in
-/-- The summed interpolation node pairing against a bounded opposite block is bounded below by the negative total profile mass minus the scaled error budget. -/
-theorem neg_total_mass_le_sum_node_pairings {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
-    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
-    {D : DivisorFiltrationData w.W.M k} {R B : ℝ}
-    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
-      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
-    ∀ uniformDigitBlock : DigitBlock, radialNorm (uniformDigitBlock.top w.W) ^ 2 ≤ 3 * sc.T →
-      -(k * sumLogTotalValuation sc.n shearProfileData.b) - g.β ^ 2 * sc.T ^ 30 / (g.β * sc.T ^ 2) ≤ ∑ v, conePairing (D.z v) (uniformDigitBlock.negateInput w.W) := by
-  intro U hU
-  have hT := sc.hundred_le_scale
-  have h1 : (1 : ℝ) ≤ sc.T := by linarith
-  have hβ : sc.T ^ 62 ≤ g.β := (pow_le_pow_right₀ h1 (by omega)).trans hScaleIntegralRegime.1.2.2.2.1
-  have hb : 0 < g.β := by linarith [one_le_pow₀ h1 (n := 62)]
-  have hsum := card_nsmul_le_sum univ _ _ fun v _ ↦ neg_mass_sub_error_le_node_pairing hI U hU v
-  simp only [card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  have hk' := hk ▸ Nat.ceil_lt_add_one (by positivity : 0 ≤ sc.T ^ 60)
-  rw [show g.β ^ 2 * sc.T ^ 30 / (g.β * sc.T ^ 2) = g.β * sc.T ^ 28 by field_simp]
-  linarith [mul_le_mul_of_nonneg_right (show (k : ℝ) ≤ 2 * sc.T ^ 60 by linarith [one_le_pow₀ h1 (n := 60)]) (by positivity : (0 : ℝ) ≤ 10 * (g.β * (sc.T ^ 190)⁻¹ + 3) * sc.T),
-    mul_le_of_le_one_right hb.le (inv_mul_le_one_of_le₀ (pow_le_pow_right₀ h1 (show 61 ≤ 190 by norm_num)) (by positivity)),
-    mul_le_mul_of_nonneg_right hT (by positivity : (0 : ℝ) ≤ sc.T ^ 61),
-    mul_le_mul_of_nonneg_left ((show (21 : ℝ) ≤ 100 by norm_num).trans (hT.trans (le_self_pow₀ h1 (by norm_num : 28 ≠ 0)))) hb.le]
-
-open Classical Finset in
-/-- Every nonzero projective direction has divisor evaluation with absolute mean at most the sample count times beta divided by T to the hundredth. -/
-theorem abs_node_mean_le_scaled_error {c' : ℕ} (hc' : 1 ≤ c') (hc : 2000 * (c' + 100) ≤ c) (hScaleIntegralRegime : w.HasAccurateFieldWindow c sc g)
-    (shearProfileData : SingleShearTransferDatum w sc g c σ₀ σ₁ FirstLabelType SecondLabelType N coordinateModuli) {k : ℕ} (hk : k = ⌈sc.T ^ 60⌉₊) {cN : Fin k → ℤ}
-    {D} {R B : ℝ}
-    (hI : GaloisProjectiveNodeInput w sc.ω sc.n sc.T (g.β * sc.T ^ 2) sc.lo (sc.τ / 4) (sc.T ^ 900)⁻¹ (sc.T ^ 190)⁻¹
-      (g.β * (sc.T ^ 190)⁻¹) R B shearProfileData.j shearProfileData.τ shearProfileData.b k shearProfileData.V cN D) :
-    ∀ q : L × L, q ≠ 0 → |(D.divisorFiltration.evaluationFiber q).slopeMoment| ≤ k * g.β / sc.T ^ 100 := by
-  intro q hq
-  have := CharZero.infinite L
-  rw [DivisorFiltrationData.generated_fiber_mean_eq_sum D hq, mul_div_assoc]
-  have h1 : (1 : ℝ) ≤ sc.T := by linarith [sc.hundred_le_scale]
-  refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ (g.β / sc.T ^ 100) fun v _ ↦ ((node_filtration_norm_le_profile_l2 hI).2.2.2 v).trans ?_).trans_eq (by simp))
-  rw [div_eq_mul_inv]
-  exact mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity) (pow_le_pow_right₀ h1 (by norm_num))) g.base_scale_pos.le
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisNodeAssembly
 end
 end
 end

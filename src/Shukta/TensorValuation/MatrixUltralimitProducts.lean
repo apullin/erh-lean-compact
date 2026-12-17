@@ -268,15 +268,15 @@ theorem exp_matrix_pairing_up_up (m : Matrix κ ι ℚ) (c c' : ℝ) :
   erw [WeightedTensor.total_weight_up, total_weight_matrix_pairing, total_weight_padded_up, total_weight_padded_up]
   ring!
 
-open Classical Matrix Prod in
+open Classical Matrix Prod Fintype in
 private theorem matrix_single_eq_branch_contract (k : κ) (i : ι) (c : ℚ) : projectiveLineRepresentative s b a (single k i c) =
     (contractTransfers s ((unitPaddedProduct b).pullbackTensorValuation (mk k)) ((unitPaddedProduct a).pullbackTensorValuation (mk i)) fun β α ↦
-      c * if β = α then 1 else 0).up (-(s * log (Fintype.card A))) := by
+      c * if β = α then 1 else 0).up (-(s * log (card A))) := by
   unfold projectiveLineRepresentative
   congr 1
   symm
   apply contract_pullback_eq_of_kernel_sum
-  simp only [Fintype.sum_prod_type, single_apply, zero_mul, ite_and]
+  simp only [sum_prod_type, single_apply, zero_mul, ite_and]
   simp
 
 open Classical IsTensorReducible in
@@ -2373,9 +2373,9 @@ private theorem exists_two_sided_copy_pairing_bound (F : Flat) (hx : IsSupported
       obtain ⟨α, -, rfl⟩ := mem_image.1 (hE ▸ hu)
       show BalancedWindowWord.indexedStep _ β = BalancedWindowWord.indexedStep _ β'
       rw [← hY]
-      refine (hf _ β β').2 fun i hi => h ⟨i, some α.succ⟩ ?_
+      refine (hf _ β β').2 fun i hi ↦ h ⟨i, some α.succ⟩ ?_
       simp [pullbackTensorValuation, indexedSubspaceProduct, restrictScalarsMatrix, transportPosition, filtrationTransfer, filtrationTransferAtLevels, castSucc_le_castSucc_iff.1 hi]
-    · have hs := sum_weighted_diff_eq_sum_diff_weight e he0 (fun m => partitionWordLogCount (Y m) I j) (by simp [Y, partition_word_log_count_top])
+    · have hs := sum_weighted_diff_eq_sum_diff_weight e he0 (fun m ↦ partitionWordLogCount (Y m) I j) (by simp [Y, partition_word_log_count_top])
       simp only [hY] at hs
       show -integratedWordEntropy x I j ≤ ∑ i, -(e i * windowLogWidth j / 2 * log (Fintype.card (Fin (N i))))
       rw [integrated_word_entropy_eq_step_sum hP e he he0 (hE ▸ essential_levels_present_finite_support hP), ← hs, mul_sum, ← sum_neg_distrib]

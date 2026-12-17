@@ -50,7 +50,7 @@ private theorem inverse_power_decay {S : ℝ} (hS : 100 ≤ S) (a b c : ℕ)
   rw [pow_add]
   gcongr
 
-open Real Fintype TripleWindowEstimates in
+open Real Fintype TripleWindowEstimates FieldWindowNumericBounds in
 set_option maxHeartbeats 800000 in
 /-- Derives the field-specific width, size, and error estimates for the short-window triple construction. -/
 theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 100 ≤ S) (hc : w.fieldConstant ^ 10 ≤ S)
@@ -119,7 +119,7 @@ theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 
   have hc0 : 0 ≤ c := by linarith
   have hcS := (le_self_pow₀ (by linarith) (by norm_num : 10 ≠ 0)).trans hc
   obtain ⟨hWidths, hH, hkH, hrH, hr0, hSY⟩ :=
-    FieldWindowNumericBounds.exists_scale_budget hS hu hc hc1 hDerivedBoundOrVanishing ht hk hY
+    exists_scale_budget hS hu hc hc1 hDerivedBoundOrVanishing ht hk hY
       hWindowBaseLtPrime hRoot hFloor
   have hH0 : (0 : ℝ) < H := by linarith
   have hk4 : (k : ℝ) ^ 4 ≤ 2 * H * u ^ 800 := by
@@ -151,7 +151,7 @@ theorem field_triple_window_numeric_bounds {S t : ℝ} {k Y N' n P : ℕ} (hS : 
     simp at h
     linarith
   obtain ⟨htau0, htau, heta⟩ :=
-    FieldWindowNumericBounds.mismatch_and_entropy_radius_bounds hS hu hc hc1 hd hDefects.2.2.1
+    mismatch_and_entropy_radius_bounds hS hu hc hc1 hd hDefects.2.2.1
       hDefect (by positivity) hRatio hLog hMismatch eη
   have hzeta0 : 0 ≤ ζ := by bound
   have hzeta : ζ ≤ u ^ 30 := by
@@ -1035,7 +1035,7 @@ theorem expect_kernel_norm_sq_le_score [Nonempty SecondLabelType] (cls : SecondL
   rw [← sub_le_iff_le_add', ← Finset.expect_sub_distrib]
   calc _ = ∑ j, 𝔼 x : Fin k → SecondLabelType, if IsValidClassTuple cls A x then T j x else 0 := by
         rw [← Finset.expect_sum_comm]
-        refine Finset.expect_congr rfl fun x _ => ?_
+        refine Finset.expect_congr rfl fun x _ ↦ ?_
         by_cases hg : IsValidClassTuple cls A x
         · have H : CompletedFamilyFiltration.IsDegreeRealizingFiltration _ _ (indexedClassFourierKernel p cls indexedStep x) :=
             projective_limit_is_objective_support p (Finset.univ.image (cls ∘ x)) (stepAtIndexedClass cls indexedStep x)

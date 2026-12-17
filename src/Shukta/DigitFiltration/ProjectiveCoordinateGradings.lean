@@ -6,7 +6,6 @@ public import Shukta.PolynomialFiltration.GradedSaturationPullbacks
 
 /-! Coordinate subspaces, integer gradings from complementary cuts, and vector-covector realizations of projective digit systems. -/
 
-section
 @[expose] public section
 
 open Filter Module Submodule
@@ -125,10 +124,8 @@ theorem map_inf_ker_of_mem_stabilizer {B} {g} (hg : g ∈ partitionStabilizer B)
   rw [map_inf _ g.1.injective, map_subspace_eq_of_mem_stabilizer hg, map_equiv_eq_comap_symm, contragredientAction, ker_comp]
 
 end Shukta.DigitFiltrations.Top
-end
 open MeasureTheory Filter Topology
 open scoped NNReal BigOperators
-noncomputable section
 namespace Shukta.DigitFiltrations
 open MetricCone PolynomialFiltrations
 variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
@@ -468,10 +465,8 @@ theorem exists_grading_of_opposite_filtrations {n n' : M.F} (h : IsOppositeFiltr
     grind
   · simpa [ge, lt] using h.parallel_subspace_eq_inf_sup hS (i * δ)
 end Shukta.DigitFiltrations
-end
 open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
-noncomputable section
 namespace Shukta.DigitFiltrations
 open MetricCone CompleteCAT0Space
 
@@ -537,7 +532,7 @@ private theorem exists_action_realizing_frame (a : SubspaceSystemAction (finitar
     ⟨hf.smul h1, hg.smul h2, by simp_all, by simp_all, by simp_all, by simp_all⟩ (by simp_all) (by simp_all) with ⟨g, g0, g1, d0, d1⟩
   refine ⟨g, ?_⟩
   constructor <;> intro X <;>
-    simp [f, ProjectiveDigitRealization.h, X.vector_equivariant, digit_basis_vector_ne_zero,
+    simp [f, h, X.vector_equivariant, digit_basis_vector_ne_zero,
       X.covector_equivariant, coordinate_covector_is_finite, g0, g1, d0, d1,
       X.covector_smul_invariant _ _ h1, X.covector_smul_invariant _ _ h2]
 
@@ -584,7 +579,7 @@ theorem covector_realization_norm_eq (X : ProjectiveDigitRealization a) {φ} (h�
 private theorem basis_same_kind_pairings_zero (X : ProjectiveDigitRealization a) {i j : ℕ} (h : i ≠ j) :
     conePairing (X.f i) (X.f j) = 0 ∧ conePairing (X.h i) (X.h j) = 0 ∧ conePairing (X.f i) (X.h j) = 0 := by
   rcases exists_action_realizing_frame a (is_biorthogonal_pair_basis h) with ⟨_, a0, a1, b0, b1⟩
-  simp [f, ProjectiveDigitRealization.h, a0, a1, b0, b1,
+  simp [f, h, a0, a1, b0, b1,
     SubspaceSystemAction.actOnFiltration2, isometric_hom_map_innerProd_eq]
   exact ⟨X.basis_vector_pairing_zero, X.basis_dual_pairing_zero, X.basis_vector_dual_pairing_zero⟩
 
@@ -608,7 +603,7 @@ theorem AreCompatibleRealizations.symm (h : AreCompatibleRealizations X Y) : Are
   exact ⟨k.1, k.2, mutual_filtration_parallelism X.opposite_pairs (Y.reversed_directions_are_opposite (coordinate_covector_is_finite 1) (d := e p 1) (by simp)) h'.2.2.1 h'.2.2.2⟩
 
 theorem AreCompatibleRealizations.congr {X' Y'} (h : AreCompatibleRealizations X Y) (hX : Eqv X X') (hY : Eqv Y Y') : AreCompatibleRealizations X' Y' := by
-  simpa [AreCompatibleRealizations, IsParallelToDigitBasis, f, ProjectiveDigitRealization.h, hX.F, hX.H,
+  simpa [AreCompatibleRealizations, IsParallelToDigitBasis, f, h, hX.F, hX.H,
     hY.F, hY.H, digit_basis_vector_ne_zero, coordinate_covector_is_finite] using h
 
 /-- A compatible vector filtration is parallel to the given opposite pair when its input lies in the covector kernel or the given vector line. -/
@@ -753,7 +748,7 @@ theorem const_pairings_zero_of_stabilized_pairs (X : ProjectiveDigitRealization 
     refine X.off_diagonal_frame_pairings_nonpos ⟨fun i ↦ i + N, add_left_injective N⟩ (unitStep S) fun i ↦ ?_
     rcases hN (i + N) (by omega) with ⟨hz, w, hw, hv, hn⟩
     have := h _ _ hz (coordinate_covector_is_finite (i + N)) (by simp)
-    simp [f, ProjectiveDigitRealization.h, cone_pairing_comm _ (unitStep S)]
+    simp [f, h, cone_pairing_comm _ (unitStep S)]
     grind [IsSplitElement]
   grind [IsSplitElement]
 
@@ -779,7 +774,7 @@ private theorem exists_projective_point_plane_pair (X : ProjectiveDigitRealizati
 theorem AreCompatibleRealizations.projective_pairing_eq_if (h : AreCompatibleRealizations X Y) (s t) [Decidable (s = t)] :
     conePairing (X.projectivePointFiltration s) (Y.projectivePointFiltration t) = if s = t then basisVectorPairing X Y / 2 else -basisVectorPairing X Y / 2 := by
   -- The two lower bounds add up to the upper bound from oppositeness.
-  have q (x y z : M.F) := (MetricCone.pairing_sum_le_pairing_box z x y).trans_eq (cone_pairing_comm ..)
+  have q (x y z : M.F) := (pairing_sum_le_pairing_box z x y).trans_eq (cone_pairing_comm ..)
   have b i := (add_le_add
     (q (Y.F (projectiveDigitVector i)) (Y.H (projectiveDigitCovector i)) (X.F (projectiveDigitVector s)))
     (q _ _ (X.H (projectiveDigitCovector s)))).trans (q _ _ _)
@@ -812,8 +807,8 @@ theorem AreCompatibleRealizations.plane_parallel_set_contains_point_data (h : Ar
   cases h.framePairingData fr.symm
   refine ⟨o.is_split_along_smul (o.is_split_along_box ?_ ?_) _, ?_, ?_⟩ <;>
     apply o.mem_parallel_set_of_pairing_add_nonneg <;> rw [v, w] <;>
-    refine le_trans ?_ (add_le_add (MetricCone.pairing_sum_le_pairing_box ..)
-      (MetricCone.pairing_sum_le_pairing_box ..)) <;> linarith
+    refine le_trans ?_ (add_le_add (pairing_sum_le_pairing_box ..)
+      (pairing_sum_le_pairing_box ..)) <;> linarith
 
 /-- Convolving the point filtration with half the vector or dual plane filtration recovers the corresponding point component. -/
 theorem point_box_half_plane_eq_components (X : ProjectiveDigitRealization a) (s) : X.projectivePointFiltration s ⊞₂ (1 / 2 : ℝ≥0) • X.V = X.F (projectiveDigitVector s) ∧
@@ -834,7 +829,7 @@ theorem point_box_half_plane_eq_components (X : ProjectiveDigitRealization a) (s
 theorem Eqv.projectivePointFiltration (h : Eqv X Y) (s) : X.projectivePointFiltration s = Y.projectivePointFiltration s := by
   simp [ProjectiveDigitRealization.projectivePointFiltration, h.F (projective_vector_ne_zero s), h.H (projective_covector_is_finite s)]
 
-open Equiv OnePoint in
+open Equiv OnePoint SubspaceSystemAction in
 /-- Canonical averages over distant swaps of zero and infinity point filtrations converge to half of the respective basis filtrations. -/
 theorem tendsto_point_swap_averages (X : ProjectiveDigitRealization a) (n : ℕ) :
     Tendsto (inductiveMean fun l ↦ a.actOnFiltration2 (finitaryBasisSwap p 1 (l + n + 1)) (X.projectivePointFiltration (0 : ZMod p))) atTop
@@ -845,9 +840,9 @@ theorem tendsto_point_swap_averages (X : ProjectiveDigitRealization a) (n : ℕ)
   have hn := X.covector_smul_invariant (-1) (coordinateCovector p 1) (by simp)
   simp at hn
   simp [projectivePointFiltration, projectiveDigitVector, projectiveDigitCovector,
-    hn, SubspaceSystemAction.actOnFiltration2,
+    hn, actOnFiltration2,
     map_filtration_smul, map_filtration_convolution]
-  simp [← SubspaceSystemAction.actOnFiltration2.eq_def, X.vector_equivariant, digit_basis_vector_ne_zero,
+  simp [← actOnFiltration2.eq_def, X.vector_equivariant, digit_basis_vector_ne_zero,
     X.covector_equivariant, coordinate_covector_is_finite, finitaryBasisSwap,
     swap_apply_of_ne_of_ne zero_ne_one (Nat.succ_ne_zero _).symm]
   simp_rw [cone_box_comm (X.F (e p 0))]
@@ -862,6 +857,5 @@ theorem tendsto_point_swap_averages (X : ProjectiveDigitRealization a) (n : ℕ)
 end ProjectiveDigitRealization
 
 end Shukta.DigitFiltrations
-end
 end
 end

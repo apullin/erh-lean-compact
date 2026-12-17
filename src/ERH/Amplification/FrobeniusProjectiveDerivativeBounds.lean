@@ -1751,8 +1751,7 @@ theorem shear_family_fourier_insert_pairing_ge (hW : HasExplicitDigitIntervalCri
   set Q := fun α ↦ α = i ∨ α = j
   have hR := (uniform_coordinate_partition hE Q).snd
   have hu := (locally_uniform_pi_iff.1 hE).1
-  have hC := pair_conv_pairing_ge_of_zero_err S hW (fun _ ↦ hb _) (fun _ ↦ hb _)
-    (fun _ ↦ hint) (uniform_fourier_profiles_eq_transfers hW (hb _) (hb _) hint hk hd).1 hk (DigitFrameOperations.uniform_pair_of_uniform_frame hE hij)
+  have hC := pair_conv_pairing_ge_of_zero_err S hW (hb i) (hb j) hint hd hk (DigitFrameOperations.uniform_pair_of_uniform_frame hE hij)
     (indep_of_disjoint_uniform_coordinates hE Q (fun _ _ h ↦ by simp [commonRefinement, h, Q]) fun _ _ h ↦ funext fun a ↦ h a.1 a.2)
     ⟨(digit_box_replication_family S (hb ·.1)).replication_bound _ hR, digit_box_stabilizer_fixed S (hb ·.1) hR⟩ statusFlagWeight hF t hZ'
   have H := prime_point_complex_kernel_properties N (extendFamilyToOnePoint (shearedDigitFiltration S n b E i j))

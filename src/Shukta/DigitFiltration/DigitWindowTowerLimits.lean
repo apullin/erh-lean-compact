@@ -3626,3 +3626,20 @@ end ShuktaAnalysis
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+namespace Shukta.DigitFiltrationSynthesis
+open DigitFiltrations
+variable {p m : ℕ}
+
+-- @[keep_shukta_api]
+abbrev HasCardinalityPowerBound (p m : ℕ) : Type := Submodule (ZMod (p ^ (m + 1))) (PrimePowerCoordinateModule p m)
+
+-- @[keep_shukta_api]
+def digitConeSpan (a : PrimePowerCoordinateModule p m) (j : ℕ) : HasCardinalityPowerBound p m :=
+  Submodule.span _ {(p : ZMod (p ^ (m + 1))) ^ (m + 1 - j) • a}
+
+end Shukta.DigitFiltrationSynthesis
+end
+end

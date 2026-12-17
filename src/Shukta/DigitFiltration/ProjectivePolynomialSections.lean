@@ -3831,3 +3831,25 @@ end
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+open Polynomial
+
+namespace Shukta.DigitFiltrations.ProjectiveCoordinates
+variable {k : Type} [Field k]
+
+-- @[keep_shukta_api]
+def linearForm2 (s : OnePoint k) : k[X] := s.elim 1 fun v => X - C v
+
+end Shukta.DigitFiltrations.ProjectiveCoordinates
+
+namespace Shukta.DigitFiltrations.PolynomialSplitting
+variable {k : Type} [Field k]
+
+-- @[keep_shukta_api]
+def linearForm2 (b : OnePoint k) : k[X] := b.elim 1 fun c => X - C c
+
+end Shukta.DigitFiltrations.PolynomialSplitting
+end
+end

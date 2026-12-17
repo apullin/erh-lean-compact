@@ -53,24 +53,6 @@ open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemm
 
 end ShuktaAnalysis.FiniteResidueProbabilities
 
-namespace ShuktaAnalysis
-open scoped NNReal BigOperators
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas ShuktaAnalysis.FiniteResidueProbabilities
-
-
-open MeasureTheory
-
-
-
-
-
-
-
-
-
-
-
-end ShuktaAnalysis
 
 namespace ShuktaAnalysis.DigitWeightTrim
 open MeasureTheory
@@ -108,36 +90,7 @@ variable {W : PrimeFiberFilteredSystem p} [W.IsDense] (D : SingleDigitFiltration
 
 end ShuktaAnalysis.DigitWeightTrim
 
-namespace ShuktaAnalysis
-open MeasureTheory
-open scoped NNReal BigOperators
-open Shukta Shukta.DigitFiltrations MetricCone
 
-variable {p : ℕ} [Fact p.Prime]
-
-variable {W : PrimeFiberFilteredSystem p}
-
-
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas
-
-
-variable {p : ℕ} [NeZero p]
-
-
-
-
-
-end ShuktaAnalysis
-
-namespace ShuktaAnalysis.SingleDigitPairing
-open MeasureTheory
-open scoped NNReal BigOperators
-open Shukta Shukta.DigitFiltrations MetricCone
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] (D : SingleDigitFiltrationSystem W)
-
-
-end ShuktaAnalysis.SingleDigitPairing
 
 namespace ShuktaAnalysis
 open MeasureTheory
@@ -184,9 +137,6 @@ end ShiftedLatticeFiltration
 
 
 
-namespace SmoothedDigitProfiles
-
-end SmoothedDigitProfiles
 
 open MeasureTheory
 open scoped BigOperators NNReal
@@ -237,10 +187,6 @@ end ShuktaAnalysis.GridWindowSetup
 open MeasureTheory
 open scoped NNReal BigOperators
 namespace ShuktaAnalysis
-namespace IntervalIndicatorTelescoping
-
-
-end IntervalIndicatorTelescoping
 
 namespace TiledWindowSupport
 
@@ -337,24 +283,6 @@ namespace ShuktaAnalysis
 
 
 
-namespace PrimeWindowRegime
-variable {κ : ℕ} {ω : PrimeWeightDistribution} {g : IsScaledIntegral} {L m h k Y : ℕ} {ℓ S G wd : ℝ}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end PrimeWindowRegime
 
 
 end ShuktaAnalysis
@@ -419,95 +347,17 @@ variable {ι : Type} [Fintype ι] {Γ : ι → Type} {Z : ∀ j, DigitSampleSpac
 
 end ShuktaAnalysis
 noncomputable section
-namespace ShuktaAnalysis
-open Shukta Shukta.DigitFiltrations Shukta.MetricCone Shukta.DigitFiltrations.DigitProbabilityLemmas
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end ShuktaAnalysis
 end
 namespace ShuktaAnalysis
 open Shukta
 
-namespace DigitApproximationScales
-variable (sc : DigitApproximationScales)
-
-
-
-
-
-
-
-
-
-
-end DigitApproximationScales
 
 
 end ShuktaAnalysis
 noncomputable section
 open scoped NNReal
-namespace ShuktaAnalysis
-open Shukta MetricCone CompleteCAT0Space
-
-variable {𝔏 : Type} [NormalizedCompleteValuedLattice 𝔏] (v : FiltrationLift 𝔏)
-
-
-
-open Shukta.DigitFiltrations
-
-
-end ShuktaAnalysis
 end
 open scoped NNReal BigOperators
-namespace ShuktaAnalysis
-open Shukta Shukta.DigitFiltrations Shukta.MetricCone
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-open Shukta Shukta.DigitFiltrations Shukta.MetricCone
-
-variable {K : Type} [Field K] (W : FilteredSubspaceSystem K) {ι : Type} [Fintype ι] {Γ : ι → Type} {Z : ∀ j, DigitSampleSpace → Γ j}
-
-
-
-
-
-
-open Shukta Shukta.DigitFiltrations Shukta.MetricCone
-
-
-
-
-
-
-end ShuktaAnalysis
 noncomputable section
 open scoped NNReal
 namespace ShuktaAnalysis
@@ -634,12 +484,6 @@ variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {K : Se
 
 
 
-namespace IntegerPrimePowerResidueTower
-
-
-
-
-end IntegerPrimePowerResidueTower
 
 
 end
@@ -3028,17 +2872,6 @@ theorem scaled_limit_score_le_weight_sum (d : OnePoint (ZMod p) → ℕ → ℝ 
   · simp [Real.toNNReal_of_nonpos hμ] <;> positivity
   · exact (NNReal.coe_le_coe.2 ((mul_le_mul_of_nonneg_left (limit_score_le_sum_weights N _) zero_le).trans_eq (by rw [mul_sum]; exact sum_congr rfl fun v _ ↦ mul_div_cancel₀ _ (by simpa using hμ)))).trans_eq (NNReal.coe_sum _ _)
 
-/-- The change in scaled limit score is bounded by the sum of absolute coordinate changes. -/
-theorem abs_scaled_limit_sub_le_sum_abs (d d' : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0) (m : ℕ) (μ : ℝ) :
-    |(scaledLimitDigitScore N d' m μ : ℝ) - scaledLimitDigitScore N d m μ| ≤ ∑ v ∈ N, |(d' v m μ : ℝ) - d v m μ| := by
-  unfold scaledLimitDigitScore
-  rcases le_or_gt μ 0 with hμ | hμ
-  · simp [Real.toNNReal_of_nonpos hμ] <;> positivity
-  · have hμ' := Real.coe_toNNReal _ hμ.le
-    rw [NNReal.coe_mul, NNReal.coe_mul, ← mul_sub, abs_mul, hμ', abs_of_pos hμ]
-    exact (mul_le_mul_of_nonneg_left (abs_limit_score_sub_le N _ _) hμ.le).trans_eq (by
-      rw [mul_sum]; exact sum_congr rfl fun v _ ↦ by rw [NNReal.coe_div, NNReal.coe_div, hμ', ← sub_div, abs_div, abs_of_pos hμ]; field_simp)
-
 theorem coe_upper_fourier_profile_of_mem (m : ℕ) {μ : ℝ} (hμ : μ ∈ openDigitInterval p) :
     (upperFourierDigitProfile N a c m μ : ℝ) = ((∑ v ∈ N, ((a v m μ : ℝ) + c v m μ)) + scaledDiagonalScore N (a - c) m μ) / 2 := by
   simp [upperFourierDigitProfile, restrictToDigitInterval, Set.indicator_of_mem hμ]
@@ -3174,60 +3007,6 @@ theorem scaled_diagonal_score_le_scaled_limit (d : OnePoint (ZMod p) → ℕ →
 theorem abs_scaled_diagonal_sub_le_sum_abs (d d' : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0) (m : ℕ) (μ : ℝ) :
     |(scaledDiagonalScore N d m μ : ℝ) - scaledDiagonalScore N d' m μ| ≤ ∑ v ∈ N, |(d v m μ : ℝ) - d' v m μ| :=
   abs_diagonal_score_sub_le_sum_abs ..
-
-theorem exists_fourier_profile_stability_bound (hW : HasExplicitDigitIntervalCriteria) (ha : ∀ v, IsBoundedDecreasingDigitProfile n (a v)) (hc : ∀ v, IsBoundedDecreasingDigitProfile n (c v))
-    (hac : ∀ v i, ∀ μ ∈ openDigitInterval p, c v i μ ≤ a v i μ ∧ a v (i + 1) μ ≤ c v i μ) :
-    ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ a' c' : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0, (∀ v, IsBoundedDecreasingDigitProfile n (a' v)) →
-      (∀ v, IsBoundedDecreasingDigitProfile n (c' v)) → (∀ v i, ∀ μ ∈ openDigitInterval p, c' v i μ ≤ a' v i μ ∧ a' v (i + 1) μ ≤ c' v i μ) →
-      (∀ v m, ∀ μ ∈ openDigitInterval p, |(a v m μ : ℝ) - a' v m μ| ≤ δ ∧ |(c v m μ : ℝ) - c' v m μ| ≤ δ) →
-      |fourierProfileEnergyGap p n N a' c' - fourierProfileEnergyGap p n N a c| ≤ K * δ ∧
-        submoduleDimensionGap p n (upperFourierDigitProfile N a' c') (upperFourierDigitProfile N a c) ≤ K * δ ∧ submoduleDimensionGap p n (lowerFourierDigitProfile N a' c') (lowerFourierDigitProfile N a c) ≤ K * δ :=
-  by
-  obtain ⟨B, hB0, hBs⟩ := sum_basis_col_shifts_le_functional (N := N) ha
-  refine ⟨2 * n * #N * (2 * B + #N) * ((logDigitMeasure p).restrict (openDigitInterval p)).real univ +
-    4 * n * (#N : ℝ) ^ 2 * (logDigitMeasure p).real univ, fun δ hδ hδ1 a' c' ha' hc' _ h ↦ ?_⟩
-  have hK1 : 0 ≤ 2 * n * #N * (2 * B + #N) * ((logDigitMeasure p).restrict (openDigitInterval p)).real univ * δ := by positivity
-  have hK2 : 0 ≤ 4 * n * (#N : ℝ) ^ 2 * (logDigitMeasure p).real univ * δ := by positivity
-  have hD m μ (hμ : μ ∈ openDigitInterval p) : ∑ v ∈ N, |((a' - c') v m μ : ℝ) - (a - c) v m μ| ≤ #N * (2 * δ) :=
-    (sum_le_card_nsmul _ _ _ fun v _ ↦ by
-      obtain ⟨h1, h2⟩ := h v m μ hμ
-      refine (abs_nnreal_tsub_sub_le _ _ _ _).trans ?_
-      rw [abs_sub_comm] at h1 h2
-      linarith).trans_eq (nsmul_eq_mul _ _)
-  have hSd m μ (hμ : μ ∈ openDigitInterval p) : |∑ v ∈ N, ((a' v m μ : ℝ) + c' v m μ) - ∑ v ∈ N, ((a v m μ : ℝ) + c v m μ)| ≤ #N * (2 * δ) := by
-    rw [← sum_sub_distrib]
-    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ _ fun v _ ↦ ?_).trans_eq (nsmul_eq_mul _ _))
-    obtain ⟨⟨h1, h2⟩, h3, h4⟩ := And.imp abs_le.1 abs_le.1 (h v m μ hμ)
-    exact abs_le.2 ⟨by linarith, by linarith⟩
-  have hG m μ (hμ : μ ∈ openDigitInterval p) : ∑ v ∈ N, ((a' - c') v m μ : ℝ) ≤ B + #N :=
-    (sum_profile_tsub_le_sum_upper m μ).trans ((sum_le_sum fun v _ ↦ show (a' v m μ : ℝ) ≤ a v m μ + 1 by
-      linarith [(abs_le.1 (h v m μ hμ).1).1]).trans (by rw [sum_add_distrib]; simpa using hBs m μ))
-  have hX m μ (hμ : μ ∈ openDigitInterval p) : |(upperFourierDigitProfile N a' c' m μ : ℝ) - upperFourierDigitProfile N a c m μ| ≤ #N * (2 * δ) ∧
-      |(lowerFourierDigitProfile N a' c' m μ : ℝ) - lowerFourierDigitProfile N a c m μ| ≤ #N * (2 * δ) := by
-    obtain ⟨h1, h2⟩ := abs_le.1 (hSd m μ hμ)
-    obtain ⟨h3, h4⟩ := abs_le.1 ((abs_scaled_diagonal_sub_le_sum_abs _ _ m μ).trans (hD m μ hμ))
-    simp only [coe_upper_fourier_profile_of_mem m hμ, coe_lower_fourier_profile_of_mem m hμ]
-    refine ⟨abs_le.2 ⟨by linarith, by linarith⟩, ?_⟩
-    rw [← _root_.sub_div, abs_div, abs_two, div_le_iff₀ two_pos]
-    exact (abs_max_sub_max_le_abs _ _ _).trans (abs_le.2 ⟨by linarith, by linarith⟩)
-  refine ⟨?_, (profile_dist_sq_le_of_pointwise_bound hδ hδ1 fun m μ hμ ↦ (hX m μ hμ).1).trans (by linarith),
-    (profile_dist_sq_le_of_pointwise_bound hδ hδ1 fun m μ hμ ↦ (hX m μ hμ).2).trans (by linarith)⟩
-  rw [fourierProfileEnergyGap, fourierProfileEnergyGap, ← mul_sub, ← sum_sub_distrib, abs_mul, abs_of_pos one_half_pos]
-  refine (mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul _ _ (2 * (#N * (2 * δ) * (2 * B + #N)) *
-    ((logDigitMeasure p).restrict (openDigitInterval p)).real univ) fun m _ ↦ by
-      rw [← integral_sub (integrable_on_fourier_score_sq_gap ha' hc' m) (integrable_on_fourier_score_sq_gap ha hc m), ← Real.norm_eq_abs]
-      exact norm_integral_le_of_norm_le_const (ae_restrict_of_forall_mem measurableSet_Ioo fun μ hμ ↦ by
-        have h0 := (digit_parameter_pos_of_mem hμ).le
-        have hw := (sum_profile_tsub_le_sum_upper (a := a) (c := c) (N := N) m μ).trans (hBs m μ)
-        rw [Real.norm_eq_abs, sub_sub_sub_comm]
-        refine (abs_sub _ _).trans ?_
-        linarith [abs_sq_sub_sq_le_of_bounds ((abs_scaled_limit_sub_le_sum_abs _ _ m μ).trans (hD m μ hμ))
-          (add_le_add ((scaled_limit_score_le_weight_sum _ m μ).trans (hG m μ hμ)) ((scaled_limit_score_le_weight_sum _ m μ).trans hw)),
-          abs_sq_sub_sq_le_of_bounds ((abs_scaled_diagonal_sub_le_sum_abs _ _ m μ).trans (hD m μ hμ))
-          (add_le_add ((scaled_diagonal_score_le_weight_sum _ m h0).trans (hG m μ hμ)) ((scaled_diagonal_score_le_weight_sum _ m h0).trans hw))])))
-    one_half_pos.le).trans ?_
-  rw [card_range, nsmul_eq_mul]
-  linarith
 
 theorem fourier_profile_energy_split (hW : HasExplicitDigitIntervalCriteria) (ha : ∀ v, IsBoundedDecreasingDigitProfile n (a v)) (hc : ∀ v, IsBoundedDecreasingDigitProfile n (c v))
     (hac : ∀ v i, ∀ μ ∈ openDigitInterval p, c v i μ ≤ a v i μ ∧ a v (i + 1) μ ≤ c v i μ) :

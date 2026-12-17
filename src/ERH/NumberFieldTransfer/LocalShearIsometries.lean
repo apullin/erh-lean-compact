@@ -19,11 +19,14 @@ section
 @[expose] public section
 
 noncomputable section
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisProjectiveConv
-open Shukta Finset NumberField Matrix Function DigitFiltrations PolynomialFiltrations IsGridStep
-  DivisorFiltrationData SpecialLinearGroup SubspaceReduction Ext ValuedFiltration
+open scoped NNReal BigOperators NumberField
+namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
+open Shukta MetricCone DigitFiltrations
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+
+namespace GaloisProjectiveConv
+open Finset NumberField PolynomialFiltrations
 
 open Real in
 set_option maxHeartbeats 800000 in
@@ -37,30 +40,25 @@ theorem exists_rational_projective_conv_approx (w : ShuktaAnalyticData L) {k : �
     (hh : ht p ≤ log E.H) :
     w.IsRat (E.evaluationFiber ((p.1 : L), (p.2 : L))).centerBySlopeMoment (K + 2 * k)
       (B + 4 * w.fieldConstant * K ^ 2 * log (2 * E.H * K)) := by
-  have est := w.uniform_field_degree_estimates
-  obtain ⟨hf, hd⟩ := (est.integral_evaluation_degree_bound E).2 p hp off
-  have hr := bounded_slope_range_of_integral_grid $ E.convolution_fiber_has_integral_cutoff off.1
-  have hm := E.generated_fiber_mean_eq_sum off.1
-  erw [projective_eval_eq_affine_eval _ off] at hr hm
+  refine centered_frame_bound E hp off bound mean
+    ((((w.uniform_field_degree_estimates.integral_evaluation_degree_bound E).2 p hp off).2).trans (add_le_add hdeg ?_))
+  rcases large with rfl | h
+  · have hz := Nat.eq_zero_of_le_zero (by exact_mod_cast bound)
+    simp [hz]
+  have hc := w.uniform_field_degree_estimates.hundred
+  have hH : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
+  have hlog : log (2 * E.H * (E.totalWindowRadius + 1)) ≤ log 2 + log (2 * E.H * K) := by
+    rw [← log_mul (by norm_num) (by positivity)]
+    exact log_le_log (by positivity) (by nlinarith)
+  have h₂ : log 2 ≤ log (2 * E.H * K) := log_le_log (by norm_num) (by nlinarith)
+  have h₃ : log E.H ≤ log (2 * E.H * K) := log_le_log (by positivity) (by nlinarith)
+  rw [show 4 * w.fieldConstant * K ^ 2 * log (2 * E.H * K) =
+    w.fieldConstant * K ^ 2 * (4 * log (2 * E.H * K)) by ring]
+  have : 0 ≤ ht p := log_natCast_nonneg _
+  bound
 
-  refine .mono (.centerBySlopeMoment hf hr) (add_le_add bound ?_)
-    (hd.trans (add_le_add hdeg ?_))
-  · erw [hm]
-    grw [abs_sum_le_sum_abs]
-    simpa [mul_comm] using! univ.sum_le_sum fun i _ ↦ mean i
-  · rcases large with rfl | h
-    · have hz := Nat.eq_zero_of_le_zero (by exact_mod_cast bound)
-      simp [hz]
-    exact quad_log_height_overhead_le (by linarith [est.hundred]) (by positivity) bound h (by exact_mod_cast E.one_le)
-      (log_natCast_nonneg _) hh
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.GaloisProjectiveConv
+end GaloisProjectiveConv
 open MeasureTheory
-open scoped NNReal BigOperators NumberField
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
 open Classical Real PolynomialFiltrations in
 /-- Public form of the rational projective-convolution approximation theorem with explicit exceptional-prime weight bound. -/
@@ -79,87 +77,13 @@ theorem exists_rational_projective_conv (w : ShuktaAnalyticData L) ω {S δ} (hS
         (∀ v, mappedFirstRowForm (w.ι P hP) (integralNodeMatrices v) (toRealCoordinates (nd v)) = 0) → ∀ s : OnePoint (primeFieldAlgClosure P), s ∉ Set.range nd →
         (toRealCoordinates s).1 * (p.2 : primeFieldAlgClosure P) = (toRealCoordinates s).2 * (p.1 : primeFieldAlgClosure P) → ∀ z : OnePoint (primeFieldAlgClosure P) → (w.A.res P).M.F,
           dist (w.reducedSubspaceHom P x) (projectiveConv (P : ℕ) (Finset.univ.image nd) z s) ≤
-            ∑ v, dist (w.reducedSubspaceHom P (y v)) (z (nd v)) + 2 * k + δ + |∑ v, (z (nd v)).slopeMoment| := open Finset NumberField Matrix Function PolynomialFiltrations IsGridStep DivisorFiltrationData
-        SpecialLinearGroup SubspaceReduction Ext ValuedFiltration GaloisProjectiveConv in by
-  choose u fin grid deg near mean using fun v ↦ (hy v).discretizeLevels one_pos le_rfl
-  simp at grid
-  have hu v := integral_slope_bound_of_unit_grid $ grid v
-  let E := boundedIntegralNodeFrame w _ hMatrixDetNeZero hap u _ hu fin _ hScaledSizeComparison hH
-  have off := integral_frame_eval_point_admissible w hMatrixDetNeZero hap
-    (p := (_, _)) hp.intCast hoff u _ hu
-  obtain ⟨bound, large⟩ : E.totalWindowRadius ≤ k * (R + 3) ∧ (k = 0 ∨ 3 ≤ k * (R + 3)) := by
-    cases k <;> simp [E, boundedIntegralNodeFrame, integral_frame_total_radius_eq]
-    have hR := (hy 0).range.radius_nonneg_of_mass_one w.W.mass
-    have := Nat.ceil_lt_add_one $ add_nonneg hR zero_le_two
-    constructor <;> nlinarith
-  have hrs := bound.trans hρ
-  have hsum := univ.sum_le_sum fun i _ ↦ deg i
-  simp only [mul_one] at mean
-  refine ⟨_, exists_rational_projective_conv_approx w E hp off bound
-    (large.imp (by rintro rfl; simp) id) hsum mean hProjectiveHeightEstimate, ?_⟩
-  have est := w.uniform_field_degree_estimates
-  obtain ⟨f, hf0, hbound, good⟩ := est.goodReduction E
-  have dpos := lt_of_lt_of_le (by positivity) hδ
-  have card := w.basis_card_cast_pos
-  let g P := if h : P ∈ w.CoordinateSubspace then
-    16 * E.totalWindowRadius * f (w.selectedPair P h) / δ ^ 2 else 0
-  refine .mono ω (ω.exceptional_weight_le_of_log_sum g ?_ one_pos ?_)
-    (exceptional_prime_ratio_le_delta hS hδ (by positivity) hrs
-      (split_decay_le_half_of_card_ge hS hc card.le (est.generated_integral_le_generic_pairing.trans hc)
-        (by positivity) (by norm_cast
-                            omega) hrs (hsum.trans hB) (by norm_cast) log_node_abs_le_sq) hΛ) ?_
-  · unfold g
-    bound
-  · grw (transparency := default) [← hbound $ ω.S.attach.map
-      ⟨fun P ↦ w.selectedPair _ (hω P.2), by simp [Injective, ShuktaAnalyticData.selectedPair]⟩,
-      ← sum_attach, sum_map, mul_sum, mul_sum, sum_div]
-    gcongr with P
-    simp [g, hω P.2, normalizedPrimeLogWeight]
-    field_simp
-    rfl
+            ∑ v, dist (w.reducedSubspaceHom P (y v)) (z (nd v)) + 2 * k + δ + |∑ v, (z (nd v)).slopeMoment| :=
+  GaloisProjectiveConv.exists_frame_approx w hS hω hc hδ integralNodeMatrices hMatrixDetNeZero hap
+    hH hScaledSizeComparison log_node_abs_le_sq hp hoff hy hρ hB hΛ fun E h off bound large sum mean _ ↦ by
+      rw [← h] at hProjectiveHeightEstimate ⊢
+      exact GaloisProjectiveConv.exists_rational_projective_conv_approx w E hp off bound large sum mean hProjectiveHeightEstimate
 
-  intro P _ small hP nd inj hnd s hs cross z
-  simp only [mappedFirstRowForm] at hnd
-  let pr := w.selectedPair P hP
-  let m i := (integralNodeMatrices i).map (w.ι P hP)
-  have det i : (m i).det = 1 := det_map_eq_one_of_det_eq_one _ _ $ hMatrixDetNeZero i
-  have unique i {x} := onePoint_eq_of_linear_annihilation
-    (isCoprime_row ⟨m i, det i⟩ 0).ne_zero_or_ne_zero (hnd i) (y := x)
-  let D : DivisorFiltrationData (w.A.res P).M _ :=
-    ⟨m, fun i ↦ (det i).trans_ne one_ne_zero,
-      fun i j h e ↦ h $ inj $ unique i $ by grind only [det_fin_two, map_apply],
-      w.reduceFiltration pr ∘ u, E.R,
-      fun i ↦ (w.res pr).reduce_preserves_finite_level $ hu i⟩
-
-  have nz := (hp.intCast (R := primeFieldAlgClosure P)).ne_zero_or_ne_zero
-  have off' : D.IsOffDivisor _ :=
-    ⟨mt Prod.mk_eq_zero.mp $ not_and_or.mpr nz,
-      fun i h ↦ hs ⟨i, unique i $ by
-        grind only [DivisorFiltrationData.windowLogLinearForm]⟩⟩
-  have key := (good pr D ⟨fun _ ↦ rfl, fun _ ↦ rfl, rfl⟩).2 (p.1, p.2) $
-    by simpa
-
-  simp [g, hP, ShuktaAnalyticData.reducedSubspaceHom, NumberFieldLocalShuktaData.reduceFiltration,
-    reduce_filtration_center_eq] at key small ⊢
-  field_simp at small
-  have lip := dist_projective_conv_le P (univ.image nd) (extend nd D.z z) z s
-  rw [projective_conv_eq_divisor_fiber _ _ _ _ D nd (by simp) hnd
-    (by simp [inj.extend_apply]),
-    frame_eval_eq_of_cross_mul_eq _ (projective_point_rep_ne_zero _) off' cross,
-    sum_image inj.injOn] at lip
-  rw [add_comm _ δ]
-  refine le_trans (dist_triangle ..) $ add_le_add
-    (le_trans (centered_dist_le_dist (total_valuation_eq_one _) ..) $
-      le_trans (dist_triangle ..) $ add_le_add
-        (le_of_sq_le_sq (le_trans key ?_) dpos.le) (le_trans lip ?_)) ?_
-  · nlinarith
-  · simpa [inj.extend_apply, sum_add_distrib, add_comm, mul_comm] using!
-      univ.sum_le_sum fun i _ ↦ le_trans (dist_triangle _ _ (z (nd i))) $
-        add_le_add_left (le_trans (w.reduceFiltration_inner_eq pr ..) $ near i) _
-  · rw [dist_centered_eq_abs_mean, degree_projective_conv, sum_image inj.injOn]
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.RationalFiltrationBounds
+namespace RationalFiltrationBounds
 
 theorem total_degree_cost_le {G e N c : ℝ} (hG : 100 ≤ G) (he : 0 < e) (he1 : e ≤ 1 / 100) (hN : 1 ≤ N)
     (hSampleBudgetLeGrowth : 10 * N ≤ G) (hc0 : 0 ≤ c) (hc : c ≤ G) :
@@ -233,12 +157,7 @@ theorem exceptional_weight_ratio_le_tenth {G e N Λ B d c I : ℝ} (hG : 100 ≤
   nlinarith only [mul_le_mul_of_nonneg_left hsum (by positivity : 0 ≤ 15360 * d * U * (1 / e) ^ 2),
     mul_le_mul_of_nonneg_right hC (sqrt_nonneg Λ), sq_sqrt hΛ0.le]
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.RationalFiltrationBounds
-open scoped NNReal
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+end RationalFiltrationBounds
 
 /-- Predicate characterizing cone elements realized by finitely supported partition filtrations. -/
 def IsFiniteSupportFiltrationImage (h : NumberFieldLocalShuktaData L) (u : h.W.M.F) : Prop := ∃ x : IndexedPartitionFiltration RichIndex, x.HasFiniteFiltrationSupport ∧ h.W.F x = u
@@ -382,8 +301,8 @@ theorem field_boxLift_lambda_and_error_bounds {T β Λ d fieldConstant : ℝ} {c
   gcongr 1
   linear_combination (8 * (N : ℝ) ^ 4) * mul_le_mul hdR hIJ (by positivity) (by positivity)
 
-open scoped NNReal BigOperators NumberField
-open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field ShuktaAnalysis.TwoStageScaleEstimates
+open scoped NumberField
+open Shukta MetricCone DigitFiltrations
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
@@ -458,7 +377,7 @@ open Shukta Shukta.DigitFiltrations Shukta.MetricCone ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-private theorem replication_fixed_box_cone {h : NumberFieldLocalShuktaData L} {Γ : Type} (Z : DigitSampleSpace → Γ) :
+theorem isBoxSubcone_replicationBound_fixed {h : NumberFieldLocalShuktaData L} {Γ : Type} (Z : DigitSampleSpace → Γ) :
     IsBoxCone {y : h.W.M.F | IsNonpositiveOnFixedPoints y ∧ DigitFiltrations.IsFixedOverVariable Z y} := by
   let K := (fixed_over_variable_is_closed_cone (X := h.W.M.F) Z).1
   obtain ⟨-, hb, hs⟩ := h.replication_bound_smul_box
@@ -476,7 +395,7 @@ theorem finset_box_dist_sq_and_pairing_eq_sum (h : NumberFieldLocalShuktaData L)
       finsetBoxFold univ x ⊞₂ finsetBoxFold univ x' = finsetBoxFold univ fun α ↦ x α ⊞₂ x' α := by
   haveI := h.extended_filtered_system_is_dense
   simpa using (finset_box_independent_cones hI (DigitProbability.indep_const_of_local
-    (Loc.indexedSubspaceProduct hI.1)) (fun α ↦ replication_fixed_box_cone (indepCoords α)) (fun _ _ hy ↦ hy)
+    (Loc.indexedSubspaceProduct hI.1)) (fun α ↦ isBoxSubcone_replicationBound_fixed (indepCoords α)) (fun _ _ hy ↦ hy)
     (fun α ↦ (hx α).symm) (fun α ↦ (hx' α).symm)
     (zero_fixed_by_stabilizer _) (zero_fixed_by_stabilizer _)).2
 
@@ -592,11 +511,7 @@ theorem exists_disjoint_sum_of_renamed_inputs (hI : HasIsometricPartitionEmbeddi
     center_eq_self_of_slope_moment_zero (hz hq), center_eq_self_of_slope_moment_zero hY0, hn'] at habs
   grind
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L} {Γ Δ : Type}
+variable {Γ Δ : Type} in
 
 /-- Independent inputs give a pairing comparison at the chosen place. -/
 theorem place_pairing_of_independent_inputs (hI : HasIsometricPartitionEmbedding h) (p : LiftedFiltration L) {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (integerNodeProjectiveConv : Indep Z Z')
@@ -605,12 +520,6 @@ theorem place_pairing_of_independent_inputs (hI : HasIsometricPartitionEmbedding
     (h.toPlaceEmbedding p).b y ((h.toPlaceEmbedding p).centeredFiltrationLift x) + conePairing y (h.W.F a) ≤ (h.toPlaceEmbedding p).b y ((h.toPlaceEmbedding p).centeredFiltrationLift (x ⊞₂ h.W.F a)) := by
   simpa [exists_disjoint_sum_of_renamed_inputs hI p integerNodeProjectiveConv ⟨a, ha, rfl⟩ hu hx hx0] using
     dist_lift_geodesic_le_of_defect (h.toPlaceEmbedding p) hy hx0 (h.W.realization_mean_zero_and_norm ha).1
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L}
 
 theorem IsFiniteSupportFiltrationImage.slope_moment_zero {u : h.W.M.F} (hu : IsFiniteSupportFiltrationImage h u) : u.slopeMoment = 0 := match hu with
   | ⟨_, hx, e⟩ => e ▸ (h.W.realization_mean_zero_and_norm hx).1
@@ -622,12 +531,6 @@ theorem finite_support_image_of_local_expansion {Γ : Type} {Z : DigitSampleSpac
 
 theorem finite_support_image_negate_input (B : DigitBlock) : IsFiniteSupportFiltrationImage h (B.negateInput h.W) := ⟨_, (digit_complement_input_admissible B.I).move B.g.2,
   (smul_realization_eq_realization_move B.g (digit_complement_input_admissible B.I)).symm⟩
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
 open DigitBlock StabilizerProjection in
 /-- Shearing and switching locally uniform inputs transfer a cone pairing lower bound to the pairing at the chosen place. -/
@@ -782,7 +685,6 @@ theorem place_pairing_lower_bound_of_shear {h : NumberFieldLocalShuktaData L} (h
     ← box_shift_eq_of_le_scaled_partition hm.eqv hle hZ hZG κ',
     ← (box_dist_assoc_of_indep hXs.2 (hmp _ hXs.1).replication_bound (hm.eqv.idempotent_fixes_image hXs.1) hc ha).2]
 
-
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open scoped BigOperators
 namespace ShuktaAnalysis.Field
@@ -863,8 +765,10 @@ noncomputable section
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.MetricCone ShuktaAnalysis.Field
 
+variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+
 section Host
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
+variable (h : NumberFieldLocalShuktaData L)
 
 theorem sum_rank_error_le_of_reindexing (ν : h.PrimeLocalPointFamily) (y : h.W.M.F) : h.localPointAdjustedFiltrationDegree ν y = h.numberFieldFiltrationDegree y - digitBoxSum ν y := rfl
 
@@ -903,7 +807,7 @@ theorem finite_support_bound_of_reindexing (ν : h.PrimeLocalPointFamily) : h.lo
 
 end Host
 
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (w : ShuktaAnalyticData L)
+variable (w : ShuktaAnalyticData L)
 
 theorem exists_supported_vector_of_rank_bound {x : w.W.M.F} {R B e δ : ℝ} (hx : w.HasNearbyRationalFiltration x R B e) (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ∃ q : w.W.M.F, w.IsFinitelyGeneratedFiltration q ∧ IsBoundedGridFiltration q δ (R + 2) ∧ w.numberFieldFiltrationDegree q ≤ B ∧ dist q x ≤ e + 2 * δ ∧ |q.slopeMoment| ≤ 2 * δ := by
@@ -911,22 +815,11 @@ theorem exists_supported_vector_of_rank_bound {x : w.W.M.F} {R B e δ : ℝ} (hx
   obtain ⟨q, hq, hg, hD, hd, hm⟩ := hy.discretizeLevels (R' := R + 2) hδ (by linarith)
   exact ⟨q, hq, hg, hD, by linarith [dist_triangle q y x], hm⟩
 
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-end
-open scoped NNReal BigOperators
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta Shukta.DigitFiltrations Shukta.MetricCone ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
-
 theorem filtration_mean_zero_of_smul {h : NumberFieldLocalShuktaData L} {y : h.W.M.F} (hm : y.slopeMoment = 0) : y.centerBySlopeMoment = y := center_eq_self_of_slope_moment_zero hm
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end
 @[expose] public section
-
 
 noncomputable section
 open scoped BigOperators
@@ -1086,21 +979,18 @@ theorem exists_modular_carry_coupling {ι : Type} [Fintype ι] [DecidableEq ι] 
     unfold twistedCarryCoord
     abel
 
-end ShuktaAnalysis.Field
-namespace ShuktaAnalysis.Field.ModularCarryProb
-open Shukta Shukta.DigitFiltrations ShuktaAnalysis.Field ModularCarryCoupling
-
+open ModularCarryCoupling
 variable {O : Type} [CommRing O] {D : Type} [Fintype D] [DecidableEq D]
+
+namespace ModularCarryProb
 
 theorem uniformEventProb_exists_le_sum {κ : Type} [Fintype κ] (A : κ → DigitSampleSpace → Prop) :
     uniformEventProb (fun ω ↦ ∃ j, A j ω) ≤ ∑ j, uniformEventProb (A j) := by
   simpa using ModularTranslation.fin_prob_exists_le_sum Finset.univ A
 
-end ShuktaAnalysis.Field.ModularCarryProb
-namespace ShuktaAnalysis.Field.ModularCarryUniformity
-open Shukta Shukta.DigitFiltrations ShuktaAnalysis.Field ModularCarryCoupling
+end ModularCarryProb
 
-variable {O : Type} [CommRing O] {D : Type} [Fintype D] [DecidableEq D]
+namespace ModularCarryUniformity
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {q intermModulus n : ι → ℕ} {h : ℕ} [∀ α, NeZero (q α)]
   [∀ α, NeZero (intermModulus α)] [∀ α, NeZero (n α)] [NeZero h] [∀ α, NeZero (n α * h ^ 2)] {Γ : ι → Type}
@@ -1120,7 +1010,6 @@ theorem uniform_coord_and_carryDiffBlock (X : DigitSampleSpace → ∀ α, modul
       fun p ↦ ((fun α ↦ (p.1 α).1, p.2.1), p.2.2.1, p.2.2.2, fun α ↦ (p.1 α).2),
       fun _ ↦ rfl, fun _ ↦ rfl⟩).joint_uniform_fst
 
-
 open Fintype in
 /-- Proves uniformity of the combined block obtained after adding H to V₀ and replacing Y₀ by Lt. -/
 theorem uniform_shifted_combinedBlock {U : DigitSampleSpace → ∀ α, modularBasisCoordinates D (intermModulus α)} {V₀ : DigitSampleSpace → ∀ _ : ι, modularBasisCoordinates D (h ^ 2)}
@@ -1135,7 +1024,8 @@ theorem uniform_shifted_combinedBlock {U : DigitSampleSpace → ∀ α, modularB
       fun α j ↦ ((H α j).val : ZMod (h ^ 2))).trans
       (carryBlockEquiv fun α ↦ Nat.mul_comm (h ^ 2) (n α)))).joint_uniform_fst
 
-end ShuktaAnalysis.Field.ModularCarryUniformity
+end ModularCarryUniformity
+end ShuktaAnalysis.Field
 end
 noncomputable section
 open scoped NNReal
@@ -1144,10 +1034,7 @@ open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-section Cone
 variable {h : NumberFieldLocalShuktaData L}
-
-theorem isBoxSubcone_replicationBound_fixed {Γ : Type} (Z : DigitSampleSpace → Γ) : IsBoxCone {y : h.W.M.F | IsNonpositiveOnFixedPoints y ∧ DigitFiltrations.IsFixedOverVariable Z y}  := replication_fixed_box_cone Z
 
 theorem smul_partFiltration2_mem_fixed_cone {Γ Δ : Type} {T : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hT : Loc T) (integerNodeProjectiveConv : IsDeterminedBy Z T) (c : ℝ≥0) :
     c • kernelPartitionFiltration h.W Z ∈ {y : h.W.M.F | IsNonpositiveOnFixedPoints y ∧ DigitFiltrations.IsFixedOverVariable T y} :=
@@ -1155,6 +1042,7 @@ theorem smul_partFiltration2_mem_fixed_cone {Γ Δ : Type} {T : DigitSampleSpace
   (isBoxSubcone_replicationBound_fixed T).smul c _
     ⟨partitionFiltration_replication_bound hZ, (partitionFiltration_fixed_by_stabilizer hZ).mono integerNodeProjectiveConv⟩
 
+section PlacePairingUpdates
 variable {σ : Type} [Fintype σ] [DecidableEq σ] {Γ : σ → Type} {T : ∀ α, DigitSampleSpace → Γ α} {Θ : Type} {G : DigitSampleSpace → Θ}
 
 open DigitFiltrations Finset in
@@ -1186,13 +1074,7 @@ theorem finsetBox_update_box_right_assoc (hT : IsIndependentDigitFamily T) (hTop
   congr 1
   aesop
 
-end Cone
-
-section PlacePairingUpdates
-variable {h : NumberFieldLocalShuktaData L} {σ : Type} [Fintype σ] [DecidableEq σ] {Γ : σ → Type} {T : ∀ α, DigitSampleSpace → Γ α} {Θ : Type}
-  {G : DigitSampleSpace → Θ}
-
-open DigitFiltrations IndexedPartitionFiltration DigitFiltrations Finset in
+open IndexedPartitionFiltration Finset in
 theorem placePairing_add_sum_part_le (f : h.W.M.F → ℝ) (hT : IsIndependentDigitFamily T)
     (hG : Indep (fun ω α ↦ T α ω) G) {r : h.W.M.F} (hr : IsFixedOverVariable G r) (hr0 : IsNonpositiveOnFixedPoints r)
     {A B : σ → Type} {V : ∀ α, DigitSampleSpace → A α} {Z : ∀ α, DigitSampleSpace → B α} {x0 : σ → h.W.M.F}
@@ -1272,12 +1154,6 @@ theorem remaining_digit_box_fixed {targetX : σ → Type} {X : ∀ α, DigitSamp
   · exact hXCoordRelation β ω ω' (congrFun e.2.1 ⟨β, hb⟩)
 
 end PlacePairingUpdates
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L}
 
 open Finset DigitProbabilityLemmas in
 /-- Transfers a local-place pairing lower bound from one spliced coordinate family to an approximately equivalent one. -/
@@ -1548,9 +1424,9 @@ theorem card_basisBox_coset_mul_absNorm_le {𝔞 : Ideal (𝓞 L)} (ha : 𝔞 �
 
 end HasIntegralBasisBounds
 
-namespace QuotientBoxFiber
-
 variable {L : Type} [Field L] [NumberField L] {D : Type} [Fintype D] [DecidableEq D]
+
+namespace QuotientBoxFiber
 
 /-- Computes the integral shift lift(x) - π * lift(y) in the ring of integers. -/
 def shiftedBasisLift (b : Module.Basis D ℤ (𝓞 L)) (π : 𝓞 L) {q yMod} (x : modularBasisCoordinates D q) (y : modularBasisCoordinates D yMod) : 𝓞 L :=
@@ -1708,17 +1584,8 @@ theorem quotientBoxLabel_fiber_bounds {b : Module.Basis D ℤ (𝓞 L)} {c : ℝ
     rw [← mul_assoc]
     gcongr
 
-variable {L : Type} [Field L] [NumberField L] {D : Type} [Fintype D]
-
-namespace QuotientBoxRecovery
-
-end QuotientBoxRecovery
-
 end QuotientBoxFiber
-open scoped BigOperators NumberField
 open Shukta DigitFiltrations
-
-variable {L : Type} [Field L] [NumberField L] {D : Type} [Fintype D] [DecidableEq D]
 
 /-- Projects a modular coordinate vector to its ideal-quotient residue and Ω-block quotient coordinates. -/
 def quotientBoxProjection (b : Module.Basis D ℤ (𝓞 L)) (𝔫 : Ideal (𝓞 L)) (Ω : ℕ) {q} (x : modularBasisCoordinates D q) :

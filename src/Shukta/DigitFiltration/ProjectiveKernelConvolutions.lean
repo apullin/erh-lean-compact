@@ -180,7 +180,7 @@ end Lattice
 
 variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K}
 
-open ValuedFiltration RankedSubspaceSystem in
+open ValuedFiltration RankedSubspaceSystem Set in
 theorem HasStepsFrom.cone_pairing_associated_graded_eq (d : RankPreservingSubspaceMorphism M N) {x b z : M.F} (h : HasStepsFrom z b)
     (hx : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 b) ≤ conePairing x b) : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 z) = conePairing x z := by
   have l := joint_slope_measure_map_of_pairing_le _ _ _ hx
@@ -188,7 +188,7 @@ theorem HasStepsFrom.cone_pairing_associated_graded_eq (d : RankPreservingSubspa
   simp only [joint_slope_real_Ici_prod_Ici, RankPreservingSubspaceMorphism.filtration_action_step2]; rcases h t with e | e | ⟨r, e⟩ <;> rw [e]
   · simp only [d.image_top_eq_top, inf_top_eq]; exact d.preserves_subspace_rank Unit _
   · simp only [d.morphism_image_bot, inf_bot_eq, NormalizedCompleteValuedLattice.val_bot]
-  have := congrArg (fun μ : Measure (ℝ × ℝ) ↦ μ.real (Set.Ici s ×ˢ Set.Ici r)) l
+  have := congrArg (fun μ : Measure (ℝ × ℝ) ↦ μ.real (Ici s ×ˢ Ici r)) l
   simp only [joint_slope_real_Ici_prod_Ici] at this; exact this
 
 open ValuedFiltration in
@@ -503,7 +503,7 @@ theorem reduction_preserves_compatible_opposites {M N : RankedSubspaceSystem.{0}
   have e₃ := (o.is_split_along_iff_pairing_sum_zero _).1 k
   refine ⟨o, k, (o.is_split_along_iff_pairing_sum_zero _).2 ?_⟩
   rw [cone_pairing_comm (c.actOnFiltration2 V), cone_pairing_comm (c.actOnFiltration2 V)] at e₃; rw [cone_pairing_comm V', cone_pairing_comm V']; linarith
-open ValuedFiltration RankedSubspaceSystem in
+open ValuedFiltration RankedSubspaceSystem Nat in
 theorem exists_extension_with_opposite_retract S b b' (h : IsOppositeFiltration (S.d.actOnFiltration2 b) (S.d.actOnFiltration2 b'))
     (hb : ∀ g, S.src.a.actOnFiltration2 g b = b) (hb' : ∀ g, S.src.a.actOnFiltration2 g b' = b') :
     ∃ (T : EquivariantRankArrow K G) (E : Ext S T) (c : EquivariantRankMorphism S.src.a T.src.a),
@@ -522,8 +522,8 @@ theorem exists_extension_with_opposite_retract S b b' (h : IsOppositeFiltration 
   have hDistinguishedImageEq := pairCompatibility b hInducedComparison.is_split_along_opposite_left
   have hOppositePairingLimits x : conePairing (D.actOnFiltration2 x) (E.i.actOnFiltration2 b) = conePairing x b ∧ conePairing (D.actOnFiltration2 x) (E.i.actOnFiltration2 b') = -conePairing x b := by
     have l := tendsto_grid_retract_pairings hc hInducedComparison x
-    refine ⟨tendsto_nhds_unique ?_ (l.1.mono_left Nat.hyperfilter_le_atTop),
-      tendsto_nhds_unique ?_ (l.2.mono_left Nat.hyperfilter_le_atTop)⟩ <;>
+    refine ⟨tendsto_nhds_unique ?_ (l.1.mono_left hyperfilter_le_atTop),
+      tendsto_nhds_unique ?_ (l.2.mono_left hyperfilter_le_atTop)⟩ <;>
       rw [(lim x).2, E.source_embedding_eq_ultralimit] <;> exact E.U.ultralimit_extensionality one (lim x).1 (CAT0SegmentEquality.const _)
   obtain ⟨N, g, V', hg⟩ := exists_asymptotic_filtration_model S.src.M b
   have opposite_pairs : IsOppositeFiltration (D.actOnFiltration2 b) (E.i.actOnFiltration2 b') := hDistinguishedImageEq ▸ (opposite_map_filtration _ _).2 hInducedComparison
@@ -821,9 +821,6 @@ end ProjectiveDigitRealization
 
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
-
 open Module Submodule
 noncomputable section
 namespace Shukta.DigitFiltrations.Top
@@ -1315,9 +1312,6 @@ theorem PrimalDigitRealization.exists_extend_lines_to_projective_pair (O : Equiv
   exact ⟨G.map d o, ⟨rfl, rfl⟩, AreCompatibleRealizations.symm ⟨parallel 0, split 0, parallel 1, split 1⟩⟩
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
-
 open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
 noncomputable section
@@ -1380,9 +1374,6 @@ theorem IsOffDiagonalConvConstant.dual_isDominated (h : IsOffDiagonalConvConstan
   simpa
 end Shukta.DigitFiltrations.ProjectiveComparison
 end
-end
-@[expose] public section
-
 open scoped NNReal
 noncomputable section
 namespace Shukta.DigitFiltrations.ProjectiveComparison
@@ -2205,14 +2196,15 @@ end CellsAgreeOnSubspace
 
 variable [Infinite K] {Λ : IsAdmissibleReindexing K} (j : ℕ) (s : OnePoint K) {e c c' : IntegralOppositePair M}
 
+open CompletedCellSpecialization in
 theorem CellsAgreeOnSubspace.cellSpecializationOrderMap (h : CellsAgreeOnSubspace A c c') {y : CompletedSubspaceFamily Λ M} (hy : y ≤ constantLift Λ A) :
     cellSpecializationOrderMap j s c y = cellSpecializationOrderMap j s c' y := by
   have hF (c) a b := (valuation_distance_image_le (CompletedSubspaceFamily.cellSpecializationOrderMap j s c).mono (val_cell_specialization_order_map j s c) (a ⊓ constantLift Λ A) (b ⊓ constantLift Λ A)).trans (valuation_distance_inf_inf_le a b _)
   rw [← inf_eq_left.2 hy]
-  refine eq_of_eq_on_dense_nonexpansive (CompletedCellSpecialization.mem_closure_generators_from_level j) (hF c) (hF c') ?_ y
+  refine eq_of_eq_on_dense_nonexpansive (mem_closure_generators_from_level j) (hF c) (hF c') ?_ y
   rintro _ ⟨i, 𝔟, h𝔟, rfl⟩
-  rw [CompletedCellSpecialization.const_family_eq_gen_const (j + i), ← gen_inf_eq _ h𝔟, cell_specialization_order_map_gen, cell_specialization_order_map_gen]
-  exact (h.smul (pow_ne_zero _ Λ.q_pos.ne')).specialization_eq_of_cells_agree (CompletedCellSpecialization.det_fin_two_ne_zero _)
+  rw [const_family_eq_gen_const (j + i), ← gen_inf_eq _ h𝔟, cell_specialization_order_map_gen, cell_specialization_order_map_gen]
+  exact (h.smul (pow_ne_zero _ Λ.q_pos.ne')).specialization_eq_of_cells_agree (det_fin_two_ne_zero _)
     (subspace_le_iff_coe_le.2 fun _ ↦ inf_le_right)
 
 /-- Specializing the intersection with a compatible summand equals intersecting the specialization with the summand for a pointwise split family. -/
@@ -2401,13 +2393,14 @@ theorem AreCompatibleOppositePairs.prime_grid_directions_compatible (H : AreComp
   ((is_prime_power_grid_cell p H.first_pair_opposite j τ ϱ).grid_cell_compatible_with_common_pair o k k').imp he.pairwise_split he.pairwise_split
 variable [Infinite K]
 variable {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω} [IsFiniteMeasure ν] {a b : Ω → ℝ}
+open Int in
 /-- For every sufficiently large cutoff and every level, assembled cells can be chosen with total specialization error bounded by the subdivision count times the tolerance. -/
 theorem exists_assembled_grid_dist_sum_le (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : IsOppositeFiltration β' β)
     (ξ : CompletedFamilyFiltration Λ M) (hξ : ∀ t, IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ cutoffThreshold J : ℕ, 0 < J ∧ ∀ ϱ ≥ cutoffThreshold, ∀ j, ∃ (e : IntegralOppositePair M) (c : Fin J → IntegralOppositePair M) (κ : ℝ≥0)
       (R : ℕ), κ ≠ 0 ∧ IsScaledGridCell (α ⊞₂ β) (α' ⊞₂ β') κ 0 R e ∧
-      (∀ i, IsCellwiseAssembly e (c i) fun m ↦ primePowerGridCell p H.first_pair_opposite j (Int.fract ((((i : ℕ) : ℝ) - m) / J)) ϱ) ∧
+      (∀ i, IsCellwiseAssembly e (c i) fun m ↦ primePowerGridCell p H.first_pair_opposite j (fract ((((i : ℕ) : ℝ) - m) / J)) ϱ) ∧
       ∑ i, dist (ξ.gradedJetEvaluation j s (c i)) (ξ.gradedJetEvaluation j s (primePowerGridCell p hβ j ((i : ℕ) / J) ϱ)) ≤ J * ε := by
   have ⟨h1, h2, h3⟩ := H
   have comm : IsCompatibleOppositeFamily (fun i : Bool ↦ cond i α β) fun i ↦ cond i α' β' := by
@@ -2426,7 +2419,7 @@ theorem exists_assembled_grid_dist_sum_le (hM : M.totalValuation = 1) (H : AreCo
     rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
     nlinarith
   obtain ⟨J, shift_scale_tendsto_atTop⟩ := exists_nat_ge (1 / τ ^ 2)
-  have hJ0 : 0 < J := Nat.cast_pos.1 (lt_of_lt_of_le (by positivity) shift_scale_tendsto_atTop)
+  have hJ0 := Nat.cast_pos.1 (lt_of_lt_of_le (by positivity) shift_scale_tendsto_atTop)
   let T (r : ℕ) := {ω | (r : ℝ) - 1 < |f true ω| + |f false ω|}
   have mt r : MeasurableSet (T r) := measurableSet_lt measurable_const (ma.abs.add mb.abs)
   have lim := tendsto_measure_iInter_atTop (μ := ν) (fun n ↦ (mt n).nullMeasurableSet)
@@ -2441,7 +2434,7 @@ theorem exists_assembled_grid_dist_sum_le (hM : M.totalValuation = 1) (H : AreCo
   have hp := (Fact.out : p.Prime).pos
   have hk0 : (p : ℝ≥0) ^ j * J ≠ 0 := by positivity
   obtain ⟨e, he⟩ := exists_scaled_shifted_grid_cell H.box_opposite_pairs_in_common_flat.1 hk0 0 (2 * J * (ϱ * p ^ j))
-  let cs (i : Fin J) (m : ℤ) := primePowerGridCell p H.first_pair_opposite j (Int.fract (((i : ℕ) - (m : ℝ)) / J)) ϱ
+  let cs (i : Fin J) (m : ℤ) := primePowerGridCell p H.first_pair_opposite j (fract (((i : ℕ) - (m : ℝ)) / J)) ϱ
   choose c hc using fun i ↦ exists_cellwise_assembly e (cs i)
     (fun m ↦ (is_prime_power_grid_cell p H.first_pair_opposite j _ ϱ).range.le) fun m ↦ H.prime_grid_directions_compatible he j _ ϱ
   refine ⟨e, c, _, _, hk0, he, hc, ?_⟩
@@ -2458,7 +2451,7 @@ theorem exists_assembled_grid_dist_sum_le (hM : M.totalValuation = 1) (H : AreCo
       have hShiftAbsLeMax := fun m ↦ by
         by_cases hm : m ∈ cellGradeIndices e
         exacts [le_sup (f := fun m ↦ (k m).natAbs) hm, by simp [k, hm]]
-      have hCellwiseCompatibility := fun m : ℤ ↦ H.prime_grid_directions_compatible (p := p) he j (Int.fract ((((i : ℕ) : ℝ) - m) / J)) ϱ
+      have hCellwiseCompatibility := fun m : ℤ ↦ H.prime_grid_directions_compatible (p := p) he j (fract ((((i : ℕ) : ℝ) - m) / J)) ϱ
       obtain ⟨c', hc'⟩ := exists_cellwise_assembly e (fun m ↦ shiftGridCell (cs i m) (k m))
         (fun m ↦ add_le_add (is_prime_power_grid_cell p H.first_pair_opposite j _ ϱ).range.le (hShiftAbsLeMax m))
         fun m ↦ shift_cell_preserves_compatibility (hCellwiseCompatibility m) _
@@ -2507,7 +2500,7 @@ theorem sum_inner_eq_of_grade_permutations {ι : Type} [Fintype ι] {e : Integra
     simp [inner_single_step_eq_sum_grades (hx _ a) hz, inner_single_step_eq_sum_grades (hy _ a) hz]
     exact sum_comm.trans ((sum_congr rfl fun m hm ↦ (sum_congr rfl fun i _ ↦ by simp_all).trans ((Equiv.ofBijective _ (hσ m)).sum_comp _)).trans sum_comm)
   simp_all [pairing_eq_integral_centered_step (x _), pairing_eq_integral_centered_step (y _), ← integral_finsetSum _ fun i _ ↦ integrable_centered_weighted_tail _ _]
-open Int in
+open Int ZMod in
 private theorem exists_finitary_perm_agrees_on_prefix {J : ℕ} (shift_scale_tendsto_atTop : 0 < J) (m : ℤ) :
     ∃ σ : Fin J → Fin J, Function.Bijective σ ∧
     ∀ i : Fin J, fract ((((i : ℕ) : ℝ) - m) / J) = ((σ i : ℕ) : ℝ) / J := by
@@ -2516,8 +2509,8 @@ private theorem exists_finitary_perm_agrees_on_prefix {J : ℕ} (shift_scale_ten
   | succ J =>
     refine ⟨_, (Equiv.subRight (m : ZMod (J + 1))).bijective, fun i ↦ ?_⟩
     rw [show ((i : ℕ) : ℝ) - m = ((((i : ℕ) : ℤ) - m : ℤ) : ℝ) by simp,
-      fract_div_intCast_eq_div_intCast_mod, ← ZMod.val_intCast, Int.cast_sub]
-    have hi : ((i : ℕ) : ZMod (J + 1)) = i := ZMod.natCast_zmod_val (n := J + 1) i
+      fract_div_intCast_eq_div_intCast_mod, ← val_intCast, Int.cast_sub]
+    have hi : ((i : ℕ) : ZMod (J + 1)) = i := natCast_zmod_val (n := J + 1) i
     simp only [Int.cast_natCast, hi]
     rfl
 variable {p : ℕ} [Fact p.Prime]
@@ -3238,7 +3231,7 @@ theorem le_of_mixed_line_pairing_le (h : AreCompatibleRealizations X Z) (hN : mi
 
 variable [IsAlgClosed K] (hM : M.totalValuation = 1)
 include hM
-open Fact in
+open Fact OnePoint in
 theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P ∧ Le P ((p : ℝ≥0) • X) := by
   let L := (p : ℝ≥0)⁻¹ • P
   have hp := (out : p.Prime).two_le
@@ -3264,9 +3257,9 @@ theorem HasSharpStarComparison.le {P} (h : HasSharpStarComparison X P) : Le X P 
       (fun v _ ↦ by
         rw [u, map_univ_prime_field_points]
         unfold F extendPrimeFieldTests
-        rw [← projective_point_filtration_smul, dist_midpoint_eq_of_points _ _ _ OnePoint.infty]
+        rw [← projective_point_filtration_smul, dist_midpoint_eq_of_points _ _ _ infty]
         simpa [β, projective_point_filtration_smul] using he)
-      (hi (0 : ZMod p)) (hi OnePoint.infty) (hi (1 : ZMod p)) (i.injective.ne onePoint_zero_ne_infty)
+      (hi (0 : ZMod p)) (hi infty) (hi (1 : ZMod p)) (i.injective.ne onePoint_zero_ne_infty)
     simp only [i, map_univ_prime_field_points, Nat.cast_add, Nat.cast_one, F, extendPrimeFieldTests,
       invFun_prime_field_point_apply, midpoint_norm_sq] at k
     exact k

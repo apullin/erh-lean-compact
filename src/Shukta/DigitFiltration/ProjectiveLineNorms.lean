@@ -1561,7 +1561,7 @@ end SplitFiltrationApproximation
 section
 variable [Infinite K] {M : RankedSubspaceSystem.{0} K} {p : ℕ} [Fact p.Prime] [CharP K p] [PerfectRing K p]
 
-open IsAdmissibleReindexing SplitFiltrationApproximation CompletedFamilyFiltration in
+open IsAdmissibleReindexing SplitFiltrationApproximation CompletedFamilyFiltration Finset in
 /-- Chooses arbitrarily large parameters and a shift so that the digit evaluation for one pair approximates a projected evaluation from the other pair. -/
 theorem exists_shifted_digit_eval_dist_le (hM : M.totalValuation = 1) T (z : OnePoint K → M.F)
     {α α' β β' : M.F} (H : AreCompatibleOppositePairs α α' β β') (hβ : IsOppositeFiltration β' β)
@@ -1586,14 +1586,14 @@ theorem exists_shifted_digit_eval_dist_le (hM : M.totalValuation = 1) T (z : One
       (by obtain ⟨_, a, rfl⟩ := B
           exact b.deg a) (show 0 < η by unfold η; positivity))).exists
   obtain ⟨e, c, he, -, hc, hsum⟩ := tendsto_of_approximation R (le_max_right ..) j
-  obtain ⟨i, -, hi⟩ := Finset.exists_le_of_sum_le ⟨⟨0, shift_scale_tendsto_atTop⟩, Finset.mem_univ _⟩
+  obtain ⟨i, -, hi⟩ := exists_le_of_sum_le ⟨⟨0, shift_scale_tendsto_atTop⟩, mem_univ _⟩
     (hsum.trans_eq (by simp) : _ ≤ ∑ _i : Fin J, ε / 2)
   obtain ⟨k, hk, hj1⟩ := ((eventually_ge_atTop j₀).and (eventually_all.2 fun B ↦ hj0 B e (c i) _
     (fun m ↦ ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩) (fun u hu q ↦ by
       obtain ⟨_, a, rfl⟩ := B
       classical
       refine stable_grid_bundle_of_inputs_stable _ _ _ u (fun v hv b ↦ ?_) a q
-      obtain ⟨s, hs, rfl⟩ := Finset.mem_image.1 hv
+      obtain ⟨s, hs, rfl⟩ := mem_image.1 hv
       rw [smul_filtration_step (frobenius_Q_pos _ f).ne', up_apply_inverse_iterate]
       exact hu _ (he _ (hz s hs _)))
     (fun a ↦ he _ (hα a)) (fun a ↦ he _ (hα' a)) (hc i))).exists
@@ -2282,7 +2282,7 @@ theorem rank_column_image_sup_map_le (c : RankPreservingSubspaceMorphism M N) (t
   refine strictMono_subspace_rank.monotone (iSup_le fun i ↦ (c.map_le _ (A i)).trans ((c.gradedTarget κ).mono ?_))
   exact le_iSup (fun j ↦ SubspaceSystem.Sub.localFiltrationBoxDefect (fun k ↦ t k j) (A j)) i
 
-open RankedSubspaceSystem SubspaceSystem Sub in
+open RankedSubspaceSystem SubspaceSystem Sub ScalarRestrictionCalculus in
 theorem rank_column_image_sup_reindex {ι' κ' : Type} [Fintype ι'] [Fintype κ'] (r : κ' ≃ κ) (s : ι' ≃ ι)
     t (A : ι → M.Sub Unit) :
     subspaceRank (matrixColumnImageSup (t.submatrix r s) (A ∘ s)) = subspaceRank (matrixColumnImageSup t A) := by
@@ -2291,11 +2291,11 @@ theorem rank_column_image_sup_reindex {ι' κ' : Type} [Fintype ι'] [Fintype κ
     rw [matrixColumnImageSup, matrixColumnImageSup, matrix_map_iSup, ← s.surjective.iSup_comp]
     refine iSup_congr fun i ↦ ?_
     rw [localFiltrationBoxDefect, localFiltrationBoxDefect,
-      subspace_map_map_eq_mul, ScalarRestrictionCalculus.selector_mul_eq_row_reindex]
+      subspace_map_map_eq_mul, selector_mul_eq_row_reindex]
     rfl
-  rw [hsum, ScalarRestrictionCalculus.rank_map_selector_equiv]
+  rw [hsum, rank_map_selector_equiv]
 
-open RankedSubspaceSystem Set Fintype in
+open RankedSubspaceSystem Set Fintype ContinuousValuedLattice in
 /-- A subspace map comes from a homomorphism if it preserves matrix column sum ranks on a generating family containing the top subspace. -/
 theorem exists_hom_of_column_rank_eq (c : RankPreservingSubspaceMorphism M N) {𝒰 : Set (M.Sub Unit)} (top : ⊤ ∈ 𝒰)
     (hgen : ∀ κ [Fintype κ], M.generatedSubspaceClosure 𝒰 κ = univ)
@@ -2315,9 +2315,9 @@ theorem exists_hom_of_column_rank_eq (c : RankPreservingSubspaceMorphism M N) {�
         exacts [top, hu]
       exact (rank_column_image_sup_reindex f e t fun i ↦ V (a i)).symm.trans
         (hl.symm.trans (rank_column_image_sup_reindex f e t fun i ↦ c.gradedTarget Unit (V (a i))))
-  refine ⟨φ, fun κ _ A ↦ ContinuousValuedLattice.eq_of_eq_on_dense_nonexpansive (s := {B | SubspaceSystem.IsGeneratedSubspace 𝒰 κ B})
+  refine ⟨φ, fun κ _ A ↦ eq_of_eq_on_dense_nonexpansive (s := {B | SubspaceSystem.IsGeneratedSubspace 𝒰 κ B})
     (fun A ↦ (hgen κ).ge (mem_univ A)) (fun A B ↦ (isometric_hom_rel_eq φ (hφ κ) A B).le)
-    (ContinuousValuedLattice.valuation_distance_image_le (c.gradedTarget κ).monotone (c.preserves_subspace_rank κ))
+    (valuation_distance_image_le (c.gradedTarget κ).monotone (c.preserves_subspace_rank κ))
     (fun B hB ↦ ?_) A⟩
   clear A
   induction hB

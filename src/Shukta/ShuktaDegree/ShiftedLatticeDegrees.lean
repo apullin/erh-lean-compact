@@ -2595,3 +2595,16 @@ end Shukta
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+namespace Shukta.FiltrationLift
+variable {𝔏 : Type} [NormalizedCompleteValuedLattice 𝔏] (v : FiltrationLift 𝔏)
+
+-- @[keep_shukta_api]
+theorem busemann_slope_at_origin2 (y : ValuedFiltration 𝔏) : v.b y ShiftedLatticeFiltration.o = 0 :=
+  v.filtration_busemann_slope_at_origin y
+
+end Shukta.FiltrationLift
+end
+end

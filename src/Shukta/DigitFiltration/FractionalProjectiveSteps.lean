@@ -795,167 +795,6 @@ theorem slope_pairing_shift_comparison {N : ℕ} (hN : 1 ≤ N) {Γ Γ' : Type} 
   nlinarith
 
 end ShuktaAnalysis.Cone
-namespace ShuktaAnalysis.Cone
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n : ℕ}
-  {N : Finset (OnePoint (ZMod p))} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
-
-open Set in
-/-- A finite family of measurable functions bounded on a set has a finite measurable partition on which each function's floor is constant. -/
-private theorem exists_measurable_floor_partition {T : Type} [Fintype T] {S : Set ℝ} (hS : MeasurableSet S) (g : T → ℝ → ℝ)
-    (hg : ∀ t, Measurable (g t)) (hB : ∀ t, ∃ B : ℝ, ∀ μ ∈ S, |g t μ| ≤ B) :
-    ∃ (ι : Type) (_ : Fintype ι) (U : ι → Set ℝ), (∀ i, MeasurableSet (U i)) ∧
-      Pairwise (Function.onFun Disjoint U) ∧ (⋃ i, U i) = S ∧ ∀ t i, ∃ z : ℤ, ∀ μ ∈ U i, ⌊g t μ⌋ = z := by
-  classical
-  choose B hB using hB
-  let K := fun t ↦ ⌈B t⌉₊ + 1
-  refine ⟨(t : T) → Fin (2 * K t), inferInstance, fun σ ↦ S ∩ ⋂ t, (fun μ ↦ ⌊g t μ⌋) ⁻¹' {((σ t : ℕ) : ℤ) - K t},
-    fun σ ↦ hS.inter (.iInter fun t ↦ (Int.measurable_floor.comp (hg t)) (measurableSet_singleton _)), ?_, ?_,
-    fun t σ ↦ ⟨((σ t : ℕ) : ℤ) - K t, fun μ hμ ↦ by simp_all⟩⟩
-  · intro σ τ h
-    rw [Function.onFun, disjoint_left]
-    refine fun μ h1 h2 ↦ h (funext fun t ↦ Fin.ext ?_)
-    simp_all
-  refine ext fun μ ↦ ⟨fun h ↦ (mem_iUnion.1 h).choose_spec.1, fun hμ ↦ ?_⟩
-  have h t : -(K t : ℤ) ≤ ⌊g t μ⌋ ∧ ⌊g t μ⌋ < K t := by
-    have := Nat.le_ceil (B t)
-    rw [Int.le_floor, Int.floor_lt]
-    simp [K]
-    grind
-  refine mem_iUnion.2 ⟨fun t ↦ ⟨(⌊g t μ⌋ + K t).toNat, by grind⟩, hμ, mem_iInter.2 fun t ↦ ?_⟩
-  grind
-
-/-- Interleaved profiles admit uniformly close approximants whose gaps decrease and are proportional to the digit parameter on narrow cells of controlled oscillation. -/
-theorem exists_piecewise_linear_gap_approx (hW : HasExplicitDigitIntervalCriteria) {a c : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0} (ha : ∀ v, IsBoundedDecreasingDigitProfile n (a v))
-    (hc : ∀ v, IsBoundedDecreasingDigitProfile n (c v)) (hac : ∀ v i, ∀ μ ∈ openDigitInterval p, c v i μ ≤ a v i μ ∧ a v (i + 1) μ ≤ c v i μ)
-    {δ : ℝ} (hδ : 0 < δ) {κ : Type} [Fintype κ] (f : κ → ℝ → ℝ)
-    (hf : ∀ k, Measurable (f k) ∧ ∃ B : ℝ, ∀ μ, |f k μ| ≤ B) :
-    ∃ (ι : Type) (_ : Fintype ι) (U : ι → Set ℝ) (a' c' : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0),
-      (∀ i, MeasurableSet (U i)) ∧ Pairwise (Function.onFun Disjoint U) ∧ (⋃ i, U i) = openDigitInterval p ∧
-      (∀ i, ∃ lo : ℝ, 0 < lo ∧ U i ⊆ Set.Icc lo ((1 + δ) * lo)) ∧
-      (∀ v, IsBoundedDecreasingDigitProfile n (a' v) ∧ IsBoundedDecreasingDigitProfile n (c' v)) ∧
-      (∀ v i, ∀ μ ∈ openDigitInterval p, c' v i μ ≤ a' v i μ ∧ a' v (i + 1) μ ≤ c' v i μ) ∧
-      (∀ v m, ∀ μ ∈ openDigitInterval p, |(a v m μ : ℝ) - a' v m μ| ≤ δ ∧ |(c v m μ : ℝ) - c' v m μ| ≤ δ) ∧
-      (∀ v m, ∀ μ ∈ openDigitInterval p, a' v m μ - c' v m μ ≤ a v m μ - c v m μ) ∧
-      (∀ v m i, ∃ ω : ℝ≥0, ∀ μ ∈ U i, a' v m μ - c' v m μ = ω * μ.toNNReal) ∧
-      ∀ k i, ∀ μ ∈ U i, ∀ μ' ∈ U i, |f k μ - f k μ'| ≤ δ := by
-  classical
-  have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).two_le
-  have hmem : ∀ μ ∈ openDigitInterval p, 1 < μ ∧ μ < p := fun μ h ↦ h
-  set η : ℝ := δ / p with hErrorScaleDef
-  have hη : 0 < η := by positivity
-  have hMeshTimesDigitLtTolerance := fun μ hμ ↦
-    (mul_lt_mul_of_pos_left (hmem μ hμ).2 hη).trans_eq (div_mul_cancel₀ δ (ne_of_gt (by linarith)))
-  let d := fun v m μ ↦ a v m μ - c v m μ
-  let r := fun v m μ ↦
-    (⌊(d v m μ : ℝ) / (η * μ)⌋₊ : ℝ≥0) * (η * μ).toNNReal
-  let a' := fun v m μ ↦
-    if μ ∈ openDigitInterval p then c v m μ + r v m μ else a v m μ
-  have hdm : ∀ v m, Measurable (d v m) := fun v m ↦ ((ha v).1 m).sub ((hc v).1 m)
-  have hrm : ∀ v m, Measurable (r v m) := by fun_prop
-  have hNormOrOrbitWitness : ∀ v m, ∀ μ ∈ openDigitInterval p, c v m μ + r v m μ ≤ a v m μ ∧
-      (a v m μ : ℝ) - ((c v m μ + r v m μ : ℝ≥0) : ℝ) < η * μ := by
-    intro v m μ hμ
-    have ht : 0 < η * μ := mul_pos hη (by grind)
-    have hd := NNReal.coe_sub (hac v m μ hμ).1
-    have hr : (r v m μ : ℝ) = (⌊(d v m μ : ℝ) / (η * μ)⌋₊ : ℝ) * (η * μ) := by
-      simp only [r, NNReal.coe_mul, NNReal.coe_natCast, Real.coe_toNNReal _ ht.le]
-    have h1 := (le_div_iff₀ ht).1 (Nat.floor_le (div_nonneg (NNReal.coe_nonneg (d v m μ)) ht.le))
-    have h2 := (div_lt_iff₀ ht).1 (Nat.lt_floor_add_one ((d v m μ : ℝ) / (η * μ)))
-    rw [← NNReal.coe_le_coe, NNReal.coe_add]
-    constructor <;> linarith
-  have hVanishing : ∀ v m, n ≤ m → ∀ μ, a v m μ = 0 ∧ c v m μ = 0 ∧ r v m μ = 0 := by
-    intro v m hm μ
-    have h1 := congrFun ((ha v).2.2.2 m hm) μ
-    have h2 := congrFun ((hc v).2.2.2 m hm) μ
-    aesop
-  have hUpperApproxLeOriginal : ∀ v m μ, a' v m μ ≤ a v m μ := by grind
-  obtain ⟨ι, hι, U, hMeasurableCells, parts_disjoint, hPartitionCoverOrFactorization, hFloorConstantOnCells⟩ := exists_measurable_floor_partition (S := openDigitInterval p) measurableSet_Ioo
-    (T := Option ((OnePoint (ZMod p) × Fin n) ⊕ κ))
-    (fun t μ ↦ t.elim ((μ - 1) / δ)
-      (Sum.elim (fun w ↦ (d w.1 w.2 μ : ℝ) / (η * μ)) (fun k ↦ f k μ / δ)))
-    (by
-      rintro (_ | (⟨v, m⟩ | k))
-      · exact (measurable_id.sub_const 1).div_const δ
-      · exact (hdm v m).coe_nnreal_real.div (measurable_const.mul measurable_id)
-      · exact (hf k).1.div_const δ)
-    (by
-      rintro (_ | (⟨v, m⟩ | k))
-      · refine ⟨p / δ, fun μ hμ ↦ ?_⟩
-        have h := hmem μ hμ
-        show |(μ - 1) / δ| ≤ p / δ
-        rw [abs_of_nonneg (div_nonneg (by linarith) hδ.le)]
-        bound
-      · obtain ⟨B, hB⟩ := (ha v).2.1
-        refine ⟨B / η, fun μ hμ ↦ ?_⟩
-        have h := hmem μ hμ
-        show |(d v m μ : ℝ) / (η * μ)| ≤ B / η
-        have ht := mul_pos hη (by linarith)
-        rw [abs_of_nonneg (div_nonneg (NNReal.coe_nonneg _) ht.le), div_le_div_iff₀ ht hη]
-        nlinarith [(show (d v m μ : ℝ) ≤ B from NNReal.coe_le_coe.2 (tsub_le_self.trans (hB m μ))), mul_nonneg hη.le B.coe_nonneg]
-      · obtain ⟨B, hB⟩ := (hf k).2
-        refine ⟨B / δ, fun μ _ ↦ ?_⟩
-        show |f k μ / δ| ≤ B / δ
-        rw [abs_div, abs_of_pos hδ]
-        bound)
-  have hUI : ∀ i, U i ⊆ openDigitInterval p := fun i ↦ hPartitionCoverOrFactorization ▸ Set.subset_iUnion U i
-  refine ⟨ι, hι, U, a', c, hMeasurableCells, parts_disjoint, hPartitionCoverOrFactorization, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i
-    obtain ⟨z, hz⟩ := hFloorConstantOnCells none i
-    by_cases hNormNonneg : 0 ≤ z
-    · refine ⟨1 + δ * z, by positivity, fun μ hμ ↦ ?_⟩
-      have h : ⌊(μ - 1) / δ⌋ = z := hz  μ hμ
-      rw [Int.floor_eq_iff, le_div_iff₀ hδ, div_lt_iff₀ hδ] at h
-      have hMeshFloorProductNonneg : 0 ≤ δ * z := mul_nonneg hδ.le (by exact_mod_cast hNormNonneg)
-      constructor <;> nlinarith
-    · refine ⟨1, one_pos, fun μ hμ ↦ (hNormNonneg ?_).elim⟩
-      rw [← hz μ hμ]
-      exact Int.floor_nonneg.2 (div_nonneg (by grind) hδ.le)
-  · intro v
-    refine ⟨⟨fun m ↦ ?_, ?_, fun m μ ↦ ?_, fun m hm ↦ ?_⟩, hc v⟩
-    · exact Measurable.ite measurableSet_Ioo (((hc v).1 m).add (hrm v m)) ((ha v).1 m)
-    · obtain ⟨B, hB⟩ := (ha v).2.1
-      exact ⟨B, fun m μ ↦ (hUpperApproxLeOriginal v m μ).trans (hB m μ)⟩
-    · simp only [a']
-      split_ifs with h
-      · exact (hNormOrOrbitWitness v (m + 1) μ h).1.trans ((hac v m μ h).2.trans le_self_add)
-      · exact (ha v).2.2.1 m μ
-    · funext μ
-      obtain ⟨h1, h2, h3⟩ := hVanishing v m hm μ
-      simp only [a', h1, h2, h3, Pi.zero_apply]
-      split_ifs <;> simp
-  · intro v i μ hμ
-    simp only [a', hμ, ↓reduceIte]
-    exact ⟨le_self_add, (hNormOrOrbitWitness v (i + 1) μ hμ).1.trans (hac v i μ hμ).2⟩
-  · intro v m μ hμ
-    refine ⟨?_, by simp [hδ.le]⟩
-    simp only [a', hμ, ↓reduceIte]
-    have h := hNormOrOrbitWitness v m μ hμ
-    rw [abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 h.1))]
-    grind
-  · bound
-  · intro v m i
-    by_cases hm : m < n
-    · obtain ⟨z, hz⟩ := hFloorConstantOnCells (some (.inl (v, ⟨m, hm⟩))) i
-      refine ⟨(z.toNat : ℝ≥0) * η.toNNReal, fun μ hμ ↦ ?_⟩
-      have h : ⌊(d v m μ : ℝ) / (η * μ)⌋ = z := hz μ hμ
-      simp only [a', hUI i hμ, ↓reduceIte, add_tsub_cancel_left, r]
-      rw [← Int.floor_toNat, h, Real.toNNReal_mul hη.le]
-      ring
-    · refine ⟨0, fun μ _ ↦ ?_⟩
-      obtain ⟨h1, h2, h3⟩ := hVanishing v m (not_lt.1 hm) μ
-      simp only [a', h1, h2, h3]
-      simp
-  · intro k i μ hμ μ' hμ'
-    obtain ⟨z, hz⟩ := hFloorConstantOnCells (some (.inr k)) i
-    have h1 : ⌊f k μ / δ⌋ = z := hz μ hμ
-    have h2 : ⌊f k μ' / δ⌋ = z := hz μ' hμ'
-    have h := Int.abs_sub_lt_one_of_floor_eq_floor (h1.trans h2.symm)
-    rw [← sub_div, abs_div, abs_of_pos hδ, div_lt_one hδ] at h
-    exact h.le
-
-end ShuktaAnalysis.Cone
 open scoped BigOperators
 namespace ShuktaAnalysis.Cone
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrations.DigitProbabilityLemmas
@@ -1085,12 +924,6 @@ theorem box_assembly_dist_sq_eq_profile_sum {a a' c c' : ℕ → ℝ → ℝ≥0
     (FiniteGradedFamilyFiltration.bounded_decreasing_profile_pair_eval ha' hc') (uniform_pair_of_uniform_frame.2 hE)
 
 end ShuktaAnalysis.Cone.DigitAssemblyMidpoints
-namespace ShuktaAnalysis.Cone.TwoCoordinateDigitModels
-open Shukta Shukta.DigitFiltrations MetricCone CompleteCAT0Space SpecialFiberModel
-
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] (D : SingleDigitFiltrationSystem W)
-
-end ShuktaAnalysis.Cone.TwoCoordinateDigitModels
 namespace ShuktaAnalysis.Cone.ProjectiveAssemblySupport
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space
 
@@ -3152,16 +2985,6 @@ open scoped NNReal BigOperators
 noncomputable section
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone
-namespace PairedProfileSymmetry
-
-
-
-
-
-
-
-
-end PairedProfileSymmetry
 end ShuktaAnalysis
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone
@@ -3219,11 +3042,6 @@ end Core
 end ShuktaAnalysis
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone Shukta.DigitFiltrations.DigitProbabilityLemmas
-namespace PairedProfileSymmetry
-
-
-
-end PairedProfileSymmetry
 end ShuktaAnalysis
 end
 end

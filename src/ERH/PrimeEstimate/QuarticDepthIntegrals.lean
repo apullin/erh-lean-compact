@@ -90,7 +90,7 @@ theorem intervalIntegrable_quartic_kernel {a b} (ha : 0 ≤ a) (hab : a ≤ b) :
   rw [uIoc_of_le hab]
   exact ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ by
     have := quartic_kernel_bounds (ha.trans hx.1.le)
-    grind [Real.norm_eq_abs]
+    grind [norm_eq_abs]
 
 theorem integrated_quartic_le_four_mul {y} (hy : 0 ≤ y) : integratedQuarticKernel y ≤ 4 * y := by
   simpa [integratedQuarticKernel, mul_comm] using intervalIntegral.integral_mono_on hy
@@ -401,7 +401,7 @@ theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 
     (div_le_iff₀ ht).2 (sum_log_prime_le_twice_cutoff ht.le)
   have hb := setIntegral_mono_of_nonneg (μ := volume)
     (fun t _ ↦ div_nonneg (theta_nonneg t) (sq_nonneg t))
-    (fun t (ht : t ∈ Set.Ioc 1 Z) ↦ by
+    (fun t (ht : t ∈ Ioc 1 Z) ↦ by
       have ht0 := one_pos.trans ht.1
       simpa [pow_two, div_eq_mul_inv, mul_assoc] using div_le_div_of_nonneg_right (hθ t ht0) ht0.le)
     ((he.const_mul 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
@@ -419,7 +419,7 @@ theorem sum_small_prime_kernel_le {κ : ℝ → ℝ} (hκ : ∀ y, 0 < y → 0 �
   rw [← show 2 * (8 * c * m) * C = 16 * c * (4 + 2 * log m) / m by grind]
   refine le_trans ?_ (mul_le_mul_of_nonneg_right (sum_log_prime_le_twice_cutoff (by positivity)) (by positivity))
   rw [Finset.sum_mul]
-  refine Finset.sum_le_sum_of_injOn id (Set.injOn_id _) ?_ ?_ ?_
+  refine Finset.sum_le_sum_of_injOn id (injOn_id _) ?_ ?_ ?_
   · intro p hp
     simp [Finset.mem_Ioc, Nat.lt_ceil] at hp ⊢
     have := Nat.le_floor hp.1.2.le

@@ -2950,16 +2950,16 @@ theorem tagged_sum_val_ge_log_sum_exp (y : V → P) (hT : ∀ m, T m ≠ 0) (hg 
         refine Eq.trans ?_ (e.symm.prod_comp fun p : Σ m, Fin #{i | samplePoint i = m} ↦ T p.1 fun v ↦ x v p.1 p.2).symm
         rw [Fintype.prod_sigma]
         exact prod_congr rfl fun m _ ↦ by rw [graded_layer_apply_eq_count_ite, if_pos fun v ↦ hx v m]; rfl
-      have hU : ∀ ω : W, slice T (fun m v a => wt v (a, if v ∈ S then m else m₀)) c ω.1 ≠ 0 :=
-        fun ω hω => by
-        choose x hx using fun m => Function.ne_iff.1 (hScalePositive m)
+      have hU : ∀ ω : W, slice T (fun m v a ↦ wt v (a, if v ∈ S then m else m₀)) c ω.1 ≠ 0 :=
+        fun ω hω ↦ by
+        choose x hx using fun m ↦ Function.ne_iff.1 (hScalePositive m)
         obtain ⟨A, hA⟩ := hR ω
-        exact prod_ne_zero_iff.2 (fun m _ => hx m) ((hA fun v m => x m v).trans (by simp [hω, applyLocalMatrices]))
-      have hchain := F.monotoneMajorant _ y S hS (fun ω => ⟨hU ω, F.transportData (hR ω) y⟩) ⟨samplePoint, fun _ => rfl⟩
+        exact prod_ne_zero_iff.2 (fun m _ ↦ hx m) ((hA fun v m ↦ x m v).trans (by simp [hω, applyLocalMatrices]))
+      have hchain := F.monotoneMajorant _ y S hS (fun ω ↦ ⟨hU ω, F.transportData (hR ω) y⟩) ⟨samplePoint, fun _ ↦ rfl⟩
       have rayClassCharacterData := tagged_slice_val_add_weight_le (fixedIndexValuation F y) hS (hT m₀) wt c Subtype.val Subtype.val_injective
-        ⟨samplePoint, fun _ => rfl⟩ (hU _)
-      have hc : ∑ v, c v = ∑ m, profileWeight (fun v a => wt v (a, if v ∈ S then m else m₀)) (σ m) := sum_comm
-      have hsum := sum_le_sum fun m (_ : m ∈ univ) => (hσ m).trans (add_le_add le_rfl
+        ⟨samplePoint, fun _ ↦ rfl⟩ (hU _)
+      have hc : ∑ v, c v = ∑ m, profileWeight (fun v a ↦ wt v (a, if v ∈ S then m else m₀)) (σ m) := sum_comm
+      have hsum := sum_le_sum fun m (_ : m ∈ univ) ↦ (hσ m).trans (add_le_add le_rfl
         (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (log_le_log (y := n + 1)
           (by positivity) (by gcongr; exact_mod_cast (card_filter_le _ _).trans_eq (card_fin n))) (by
             positivity))
@@ -2967,7 +2967,7 @@ theorem tagged_sum_val_ge_log_sum_exp (y : V → P) (hT : ∀ m, T m ≠ 0) (hg 
       rw [F.tensorFamilyProd _ hScalePositive] at hchain
       simp only [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at hsum
       unfold taggedTensorSum at rayClassCharacterData ⊢
-      rw [sum_eq_sum_mul_symbol_counts (fun m => (fixedIndexValuation F y).weightedTensorValue (T m) fun v a => wt v (a, if v ∈ S then m else m₀)) samplePoint,
+      rw [sum_eq_sum_mul_symbol_counts (fun m ↦ (fixedIndexValuation F y).weightedTensorValue (T m) fun v a ↦ wt v (a, if v ∈ S then m else m₀)) samplePoint,
         Fintype.card_subtype] at *
       simp only [fixed_index_valuation_val, fixed_index_valuation_global_growth, mul_comm (Nat.cast _)] at *
       linarith

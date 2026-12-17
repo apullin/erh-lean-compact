@@ -3343,3 +3343,16 @@ theorem pairing_partition_box_eq_add [Fintype Γ] {E : DigitSampleSpace → Γ} 
 end Shukta.DigitFiltrations
 end
 end
+
+@[expose] public section
+noncomputable section
+open scoped NNReal
+namespace Shukta.DigitFiltrations.ProjectiveDigit
+variable {p : ℕ} [Fact p.Prime] {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} (B : DigitFiltrationModel p M)
+
+-- @[keep_shukta_api]
+abbrev linearForm2 (γ : ℝ → ℝ≥0) (s : OnePoint (ZMod p)) : M.F := B.F γ (projectiveDigitVector s)
+
+end Shukta.DigitFiltrations.ProjectiveDigit
+end
+end

@@ -601,10 +601,10 @@ theorem is_relative_rank_on_subsystem (h : IsClosedSubspaceFamily C) :
     IsRelativeRank h.presentedSubspaceSystem fun A B ↦ M.rel (h.subsystemInclusion.app _ A) (h.subsystemInclusion.app _ B) :=
   RelativeRankTheory.is_relative_rank_pullback h.subsystemInclusion
 
-open ENNReal in
+open ENNReal ContinuousValuedLattice in
 /-- A metrically closed subspace family inherits a ranked subspace system structure from the ambient system. -/
 theorem ranked_structure_of_closed_subsystem (h : IsClosedSubspaceFamily C)
-    (hc : ∀ ι [Fintype ι], ContinuousValuedLattice.valuationClosure (L := M.Sub ι) (C ι) ⊆ C ι) : IsFiniteCompleteRelativeRank
+    (hc : ∀ ι [Fintype ι], valuationClosure (L := M.Sub ι) (C ι) ⊆ C ι) : IsFiniteCompleteRelativeRank
     (RelativeRankSubspaceSystem.ofSubspaceFamily h.presentedSubspaceSystem (fun A B ↦ M.rel (h.subsystemInclusion.app _ A) (h.subsystemInclusion.app _ B)) (is_relative_rank_on_subsystem h)) where
   strict hAB := M.strict hAB
   fin := relative_rank_ne_top _ _
@@ -612,7 +612,7 @@ theorem ranked_structure_of_closed_subsystem (h : IsClosedSubspaceFamily C)
     obtain ⟨B, hB⟩ := M.complete.exists_limit_of_valuation_cauchy (fun n ↦ h.subsystemInclusion.app ι (A n)) hA
     refine ⟨⟨B.1, (IsClosedSubspaceFamily.mem_closed_family_iff B).2 (hc ι fun ε hε ↦ ?_)⟩, hB⟩
     obtain ⟨n, hn⟩ := (((tendsto_toReal zero_ne_top).comp hB).eventually (gt_mem_nhds (by simpa))).exists
-    exact ⟨h.subsystemInclusion.app ι (A n), (A n).2.2, by simpa [toReal_add, relative_rank_ne_top, rel_toReal_eq_lattice_rel, ContinuousValuedLattice.valuation_distance_eq_rel_add_rel, add_comm] using hn⟩
+    exact ⟨h.subsystemInclusion.app ι (A n), (A n).2.2, by simpa [toReal_add, relative_rank_ne_top, rel_toReal_eq_lattice_rel, valuation_distance_eq_rel_add_rel, add_comm] using hn⟩
 end RankedSubspaceSystem
 namespace SubspaceSystem
 variable {R : Type} [CommRing R]
@@ -776,7 +776,7 @@ theorem SubspaceSystemAction.action_commutes_with_map {G : Type} [Group G] (a : 
     fun g g' ι _ A ↦ generated_inclusion_preserves_rank.injective_app_of_rank_preserving (by rw [hφ, a.mul, hφ, hφ])⟩,
     fun g ι _ A ↦ by rw [← generated_inclusion_preserves_rank ι ((φ g).app ι A), hφ, a.subspaceRank, generated_inclusion_preserves_rank]⟩, hφ⟩
 end Gen
-open Hom Set in
+open Hom Set ENNReal in
 theorem exists_rank_preserving_hom {T : Type} (M N : RankedSubspaceSystem.{u} R) (U : Option T → M.Sub Unit)
     (V : Option T → N.Sub Unit) (hU : U none = ⊤) (hV : V none = ⊤)
     (hgen : ∀ (ι : Type) [Fintype ι], M.generatedSubspaceClosure (range U) ι = univ)
@@ -805,8 +805,8 @@ theorem exists_rank_preserving_hom {T : Type} (M N : RankedSubspaceSystem.{u} R)
       product_matrix_map_eq_iSup_columns, product_matrix_map_eq_iSup_columns, h a fun k' i ↦ p.fromRows k k' ((), i), h a fun k' i ↦ k k' ((), i)]
   have hd : HasRelativeRankDenseRange (N := M.toCompleteRelativeRankSystem.toRelativeRankSubspaceSystem) (φ.comp hC.subsystemInclusion) := by
     intro ι _ B ε hε
-    obtain ⟨r, -, hr, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
-    rw [ENNReal.ofReal_pos] at hr
+    obtain ⟨r, -, hr, hrε⟩ := lt_iff_exists_real_btwn.1 hε
+    rw [ofReal_pos] at hr
     obtain ⟨b, hb, hdb⟩ := (hgen ι).ge (mem_univ B) r hr
     obtain ⟨A₀, hA₀, rfl⟩ :=
       φ.exists_generated_preimage_of_hom (𝒱 := range W) (𝒰 := range U)
@@ -814,12 +814,12 @@ theorem exists_rank_preserving_hom {T : Type} (M N : RankedSubspaceSystem.{u} R)
     obtain ⟨A, hA⟩ := hC.range_inclusion_eq_closed_family.ge hA₀
     refine ⟨A, ?_⟩
     rw [subspace_hom_comp_app, hA, rel_eq_ofReal_lattice_rel, rel_eq_ofReal_lattice_rel,
-      ← ENNReal.ofReal_add (rel_nonneg _ _) (rel_nonneg _ _), ← valuation_distance_eq_rel_add_rel,
+      ← ofReal_add (rel_nonneg _ _) (rel_nonneg _ _), ← valuation_distance_eq_rel_add_rel,
       valuation_distance_comm]
-    exact ((ENNReal.ofReal_lt_ofReal_iff hr).2 hdb).trans hrε
+    exact ((ofReal_lt_ofReal_iff hr).2 hdb).trans hrε
   obtain ⟨χ, ⟨hExtensionAgreesOnImage, hExtensionPreservesRel⟩, -⟩ := hd.extendFromDenseImage (P := N.toCompleteRelativeRankSystem) (ψ.comp hC.subsystemInclusion) 1
     fun ι _ A B ↦ by
-      simp only [ENNReal.coe_one, one_mul, rel_eq_ofReal_lattice_rel, rel, subspace_hom_comp_app, ← subspace_hom_app_inf,
+      simp only [coe_one, one_mul, rel_eq_ofReal_lattice_rel, rel, subspace_hom_comp_app, ← subspace_hom_app_inf,
         lattice_val_eq_subspace_rank, (fun (ι : Type) [Fintype ι] A ↦ hlg' ι _ (hC.range_inclusion_eq_closed_family.subset ⟨A, rfl⟩))]
   refine ⟨χ, fun j ↦ ?_, rank_preserving_of_rel_preserving fun ι _ A B ↦ by simp_all⟩
   obtain ⟨A, hA⟩ :=
@@ -833,12 +833,12 @@ theorem hom_eq_of_agree_on_dense_generators {M N : RankedSubspaceSystem.{u} R} {
   Hom.ext fun ι _ ↦ eq_of_eq_on_dense_nonexpansive (fun A ↦ (hgen ι).ge (Set.mem_univ A))
     (fun A B ↦ (hφ.valuationDistance A B).le) (fun A B ↦ (hψ.valuationDistance A B).le)
     (fun _ hA ↦ φ.subspace_hom_agree_on_generated h hA)
-open Set Hom in
+open Set Hom Sub in
 theorem exists_equivariant_group_action {T G : Type} [Group G] [MulAction G T] (M : RankedSubspaceSystem.{u} R) (U : T → M.Sub Unit)
     (hgen : ∀ (ι : Type) [Fintype ι], M.generatedSubspaceClosure (range U) ι = univ)
     (h : ∀ (g : G) {ι κ : Type} [Fintype ι] [Fintype κ] (a : ι → Option T) (t : Matrix κ ι R),
-      subspaceRank (M := M) (⨆ i, Sub.localFiltrationBoxDefect (fun k ↦ t k i) ((a i).elim ⊤ U)) =
-      subspaceRank (M := M) (⨆ i, Sub.localFiltrationBoxDefect (fun k ↦ t k i) ((a i).elim ⊤ fun j ↦ U (g • j)))) :
+      subspaceRank (M := M) (⨆ i, localFiltrationBoxDefect (fun k ↦ t k i) ((a i).elim ⊤ U)) =
+      subspaceRank (M := M) (⨆ i, localFiltrationBoxDefect (fun k ↦ t k i) ((a i).elim ⊤ fun j ↦ U (g • j)))) :
     ∃ b : SubspaceSystemAction G M, ∀ g j, (b.hom g).app Unit (U j) = U (g • j) := by
   choose φ hChosenHomsOnTags hChosenHomsPreserveRank using fun g : G ↦
     exists_rank_preserving_hom M M (fun o ↦ o.elim ⊤ U) (fun o ↦ o.elim ⊤ fun j ↦ U (g • j)) rfl rfl (fun ι _ ↦
@@ -1005,13 +1005,13 @@ private theorem exists_ranked_system_of_fractions (M : RankedSubspaceSystem.{u} 
     simp [matrix_action_algebraMap_eq]
   · show generated_subspace_action M.W t y ∈ B.1 ↔ generated_subspace_action M.W (t.map (algebraMap R S)) y ∈ B.1
     rw [matrix_action_algebraMap_eq]
-open Matrix SubspaceSystem in
+open Matrix SubspaceSystem Sub in
 private theorem bijective_scalar_of_trivial_kernel {M : RankedSubspaceSystem.{u} R} {q : R}
-    (h : Sub.pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit) = ⊥) :
+    (h : pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit) = ⊥) :
     Function.Bijective (algebraMap R (Module.End R M.W) q) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun w ↦ ?_⟩
   · have hx : (fun _ ↦ a : Unit → M.W) ∈
-        (Sub.pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit)).1 :=
+        (pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit)).1 :=
       (Submodule.mem_bot R).2 ((matrix_action_unit_scalar q _).trans (funext fun _ ↦ ha))
     rw [h] at hx
     exact congrFun ((Submodule.mem_bot R).1 hx) ()
@@ -1022,14 +1022,14 @@ private theorem bijective_scalar_of_trivial_kernel {M : RankedSubspaceSystem.{u}
   obtain ⟨y, -, hy⟩ := hw
   exact ⟨y (), by simpa [matrix_action_unit_scalar] using congrFun hy ()⟩
 
-open Module IsLocalization in
+open Module IsLocalization Subring in
 /-- A ranked system extends to a localization when all denominators act injectively. -/
 private theorem exists_ranked_scalar_localization (M : RankedSubspaceSystem.{u} R) (P : Submonoid R) [IsLocalization P S]
     (h : ∀ q ∈ P, SubspaceSystem.Sub.pullbackTensorValuation (Matrix.of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit) = ⊥) :
     ∃ N : RankedSubspaceSystem.{u} S, Nonempty (RankedScalarEquivalence M N) := by
-  let C := Subring.center (End R M.W)
+  let C := center (End R M.W)
   let g : R →+* C := (algebraMap R (End R M.W)).codRestrict C
-    fun r ↦ Subring.mem_center_iff.2 fun f ↦ (Algebra.commutes r f).symm
+    fun r ↦ mem_center_iff.2 fun f ↦ (Algebra.commutes r f).symm
   have hu : ∀ q : P, IsUnit (g q) := fun q ↦ by
     have hb :=
       (End.isUnit_iff _).2 (bijective_scalar_of_trivial_kernel (h q q.2))
@@ -1041,15 +1041,15 @@ private theorem exists_ranked_scalar_localization (M : RankedSubspaceSystem.{u} 
   obtain ⟨⟨r, q⟩, rfl⟩ := mk'_surjective P s
   exact ⟨r, q, map_units S q, mk'_spec S r q⟩
 
-open RingHom SubspaceSystem in
+open RingHom SubspaceSystem Sub in
 /-- A surjective scalar map yields a compatible ranked quotient-scalar system when its kernel acts trivially. -/
 private theorem exists_ranked_scalar_quotient (M : RankedSubspaceSystem.{u} R) (q : R)
     (hs : Function.Surjective (algebraMap R S))
     (hk : ∀ r, algebraMap R S r = 0 → q ∣ r)
-    (h : Sub.map (Matrix.of fun _ _ : Unit ↦ q) (⊤ : M.Sub Unit) = ⊥) :
+    (h : map (Matrix.of fun _ _ : Unit ↦ q) (⊤ : M.Sub Unit) = ⊥) :
     ∃ N : RankedSubspaceSystem.{u} S, Nonempty (RankedScalarEquivalence M N) := by
   have hScalarSignOrAnnihilation := fun w ↦ by
-    have hw : (fun _ ↦ q • w) ∈ (Sub.map (Matrix.of fun _ _ : Unit ↦ q) (⊤ : M.Sub Unit)).1 :=
+    have hw : (fun _ ↦ q • w) ∈ (map (Matrix.of fun _ _ : Unit ↦ q) (⊤ : M.Sub Unit)).1 :=
       ⟨fun _ ↦ w, trivial, matrix_action_unit_scalar q _⟩
     rw [h] at hw
     exact congrFun ((Submodule.mem_bot R).1 hw) ()
@@ -2731,13 +2731,13 @@ theorem card_basis_index_pos {F n : Type} [Field F] [Algebra K F] [Fintype n] (b
     (0 : ℝ) < Fintype.card n :=
   Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr b.index_nonempty)
 
-open Module Fintype in
+open Module Fintype Finite in
 private theorem card_mul_descent_rank_eq {S : Submodule K' (ι → K' ⊗[K] M.W)} {F E : IntermediateField K K'}
     {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {b : Basis n K F}
     {c : Basis m K E} {X : M.Sub (ι × n)} {Y : M.Sub (ι × m)} (hX : HasFiniteFieldDescent b S X)
     (hY : HasFiniteFieldDescent c S Y) : (card m : ℝ) * subspaceRank X = card n * subspaceRank Y := by
-  have := Finite.of_basis b
-  have := Finite.of_basis c
+  have := of_basis b
+  have := of_basis c
   have d := finBasis K ↥(F ⊔ E)
   obtain ⟨Z, integerNodeProjectiveConv, e₁⟩ := hX.up (IntermediateField.inclusion le_sup_left) (fun _ ↦ rfl) d
   obtain ⟨Z', hZ', e₂⟩ := hY.up (IntermediateField.inclusion le_sup_right) (fun _ ↦ rfl) d

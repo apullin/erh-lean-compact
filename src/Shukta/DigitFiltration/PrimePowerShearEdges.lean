@@ -117,15 +117,15 @@ theorem embedding_filtration_smul {K : Type} [Field K] [Infinite K] {Λ : IsAdmi
     (ξ : CompletedFamilyFiltration Λ M) : CompletedFamilyFiltration.hom φ hφ (t • ξ) = t • CompletedFamilyFiltration.hom φ hφ ξ :=
   ValuedFiltration.map_valuation_preserving_smul _ _ _ t ξ
 
-open CompletedFamilyFiltration RankedSubspaceSystem in
+open CompletedFamilyFiltration RankedSubspaceSystem List in
 theorem rank_preserving_map_fourier_comparison {K : Type} [Field K] [Infinite K] {Λ : IsAdmissibleReindexing K} {M M' : RankedSubspaceSystem.{0} K}
     (φ : M.toSubspaceSystem.Hom M'.toSubspaceSystem) (hφ : ∀ A : M.Sub Unit, subspaceRank (M := M') (φ.app Unit A) = subspaceRank A) {σ : Type}
     (s : Finset σ) (u : σ → CompletedFamilyFiltration Λ M) : hom φ hφ (finsetBoxFold s u) = finsetBoxFold s fun i ↦ hom φ hφ (u i) := by
   unfold finsetBoxFold
-  simp only [List.foldr_map]
+  simp only [foldr_map]
   have hz : hom φ hφ (0 : CompletedFamilyFiltration Λ M) = 0 :=
     ValuedFiltration.map_valuation_preserving_zero _ _ _
-  simpa [hz] using (List.foldr_hom (hom φ hφ)
+  simpa [hz] using (foldr_hom (hom φ hφ)
     (fun i y ↦ (embedding_filtration_box φ hφ (u i) y).symm)
     (l := s.toList) (init := 0)).symm
 
@@ -336,7 +336,7 @@ theorem off_node_slope_ge_band_step_bound (hW : HasExplicitDigitIntervalCriteria
   have hScalarNeZero : (0 : ℝ) < N.card := by positivity
   have hε0 := inv_pos.mpr hScalarNeZero
   have idempotent_sub_one_mem_prime_pow : (N.card : ℝ≥0)⁻¹ ≤ 1 := by bound
-  have hWeightLe : ∀ μ, restrictedIdentityWeight U μ ≤ hi.toNNReal := Set.indicator_le fun _ h ↦ toNNReal_le_toNNReal (hSetContainedInBand h).2
+  have hWeightLe := Set.indicator_le fun _ h ↦ toNNReal_le_toNNReal (hSetContainedInBand h).2
   have hWeightPointwiseUpper (μ : ℝ) : (restrictedIdentityWeight U μ : ℝ) ≤ hi :=
     (NNReal.coe_le_coe.mpr (hWeightLe μ)).trans_eq (coe_toNNReal _ hhi.le)
   have hWeightOrCoordinateFormula := DigitProfileExtraction.is_digit_weight_of_measurable_subset hU hUI
@@ -364,7 +364,7 @@ theorem off_node_slope_ge_band_step_bound (hW : HasExplicitDigitIntervalCriteria
                                                       field_simp
   have hParameterAtMostOne : θ ≤ 1 := by
     nlinarith
-  have hParameterPositive : (0 : ℝ) ≤ θ := θ.2
+  have hParameterPositive := θ.2
   obtain ⟨I, hI⟩ := hE.1
   have hFunctionEquality := adapted_basis_coords_factor hF
   have hJointUniform := IsProjectiveAdaptedBasis.joint_uniform_of_independent_vectors hE hF
@@ -913,7 +913,7 @@ theorem box_eq_add_unit_prefix_of_top_digit (hW : HasExplicitDigitIntervalCriter
   exact (box_partition_rearrange S hW hω hc hU hI).symm
 
 
-open Cone DigitAssemblyMidpoints in
+open Cone DigitAssemblyMidpoints Nat in
 /-- The lifted digit box with an independent auxiliary partition equals the reduced digit box augmented by the first lift's partition. -/
 theorem box_lifts_eq_prefix_box_with_partition (hW : HasExplicitDigitIntervalCriteria) {n : ℕ} {ρ' : Type} {A B : DigitSampleSpace → ZMod (p ^ (n + 1))} {extraLabel : DigitSampleSpace → ρ'}
     {hDualLimitIdentity F₂ : DigitSampleSpace → ZMod (p ^ n)} {a a₀ c : ℕ → ℝ → ℝ≥0} (ha₀ : IsBoundedDecreasingDigitProfile n a₀) (hc : IsBoundedDecreasingDigitProfile n c)
@@ -927,11 +927,11 @@ theorem box_lifts_eq_prefix_box_with_partition (hW : HasExplicitDigitIntervalCri
   have hPa : assemblePrimePowerDigitFiltration S (n + 1) a A = assemblePrimePowerDigitFiltration S (n + 1) a₀ A ⊞₂ kernelPartitionFiltration W A := by
     rw [assemble_digit_filtration_congr_on S hIndexedComparison, assemble_prime_power_add S ha₀' bounded_unit_prefix_profile hA, (unit_prefix_partition S hW hA)]
   have hLeftScaleBound : assemblePrimePowerDigitFiltration S (n + 1) a₀ A = assemblePrimePowerDigitFiltration S n a₀ hDualLimitIdentity := by
-    rw [(assemble_prime_power_eq_reduction S ha₀ (Nat.le_succ n) hA).2]
+    rw [(assemble_prime_power_eq_reduction S ha₀ (le_succ n) hA).2]
     congr 1
     bound
   have hProductNonneg : assemblePrimePowerDigitFiltration S (n + 1) c B = assemblePrimePowerDigitFiltration S n c F₂ := by
-    rw [(assemble_prime_power_eq_reduction S hc (Nat.le_succ n) hU.swap.joint_uniform_fst).2]
+    rw [(assemble_prime_power_eq_reduction S hc (le_succ n) hU.swap.joint_uniform_fst).2]
     congr 1
     bound
   rw [hPa, ← hLeftScaleBound, ← hProductNonneg, ((partition_joint_eq_box_of_indep (hI.symm.mono (fun _ _ h ↦ congrArg Prod.fst h) (fun _ _ h ↦ h))).1)]
@@ -1050,8 +1050,7 @@ theorem endpoint_boxes_split_top_digit (hW : HasExplicitDigitIntervalCriteria) {
       (assemblePrimePowerDigitFiltration S n ω (fun o ↦ firstDigitInput o + ((v + p : ℤ) : ZMod (p ^ n)) * secondDigitInput o) ⊞₂ assemblePrimePowerDigitFiltration S n ω secondDigitInput) ⊞₂
           kernelPartitionFiltration W (commonRefinement (fun o ↦ M.E₁ o + (p : ZMod (p ^ (n + 1))) * M.E₂ o) M.R') =
         (assemblePrimePowerDigitFiltration S n (augmentedDigitProfile ω n) (fun o ↦ firstDigitInput o + ((v + p : ℤ) : ZMod (p ^ n)) * secondDigitInput o) ⊞₂ assemblePrimePowerDigitFiltration S n ω secondDigitInput) ⊞₂
-          kernelPartitionFiltration W M.shearedTopDigitLabel := by
-  exact ⟨box_eq_add_unit_prefix_of_top_digit S hW hω hω M.triple_residue_compat M.uniform_pair_with_endpoint_top_labels.1,
+          kernelPartitionFiltration W M.shearedTopDigitLabel := ⟨box_eq_add_unit_prefix_of_top_digit S hW hω hω M.triple_residue_compat M.uniform_pair_with_endpoint_top_labels.1,
     box_eq_add_unit_prefix_of_top_digit S hW hω hω M.sheared_reduction M.uniform_pair_with_endpoint_top_labels.2⟩
 
 def copyOnSubsetTensor (t lam e : ℝ) (om : ℕ → ℝ → ℝ≥0) : W.M.F :=
@@ -1181,7 +1180,7 @@ theorem mid_endpoint_filtrations_eq (hW : HasExplicitDigitIntervalCriteria) {t l
     IsEquivariantReplicationFamily.eqv, prime_power_digit_replication_family, bounded_decreasing_profile_mono_depth, hn]
   all_goals simp +contextual [IsDeterminedBy, reducedSubspaceHom, ← M.triple_support_relation]
 
-open ShiftDigitProfiles ShiftedProfileRecurrence ShiftDigitProfiles in
+open ShiftDigitProfiles ShiftedProfileRecurrence ShiftDigitProfiles NNReal in
 /-- Both reduced endpoints and both lifted endpoints lie within the combined shear and edge tolerances of the support cone. -/
 theorem edge_endpoints_near_support {stabilityMargin ϱ : ℝ} (hH : HasLocalShearApproximation S n I₀ ![firstDigitInput, secondDigitInput] stabilityMargin ϱ) (hW : HasExplicitDigitIntervalCriteria) {t lam e GadgetRegister : ℝ}
     {k i₀ : ℕ} {om : ℕ → ℝ → ℝ≥0} (h : HasShiftProfileConditions t lam e GadgetRegister k i₀ n om) (hShiftNonneg : GadgetRegister + n ≤ ϱ) (hDualEntire : IsLocallyUniform (commonRefinement firstDigitInput secondDigitInput)) :
@@ -1204,7 +1203,7 @@ theorem edge_endpoints_near_support {stabilityMargin ϱ : ℝ} (hH : HasLocalShe
     · by_cases hμ : 0 < μ
       · have hq := shift_bounds_interlace (pointwise_shift_conditions_of_profile h hμ) i
         have hc := coe_shift_digit_profiles_eq_pointwise h hμ i
-        simp only [if_pos hi, NNReal.coe_sub_def, hc.2.2.2 hi.le, NNReal.coe_one, (hc.2.2.1 hi).2.2.2.2]
+        simp only [if_pos hi, coe_sub_def, hc.2.2.2 hi.le, coe_one, (hc.2.2.1 hi).2.2.2.2]
         unfold a' c'
         simp only [realProfileSlice] at hq ⊢
         have hh := h.profile_height_le_scale i μ
@@ -1343,7 +1342,7 @@ theorem edge_support_pairing_lower (shearEdge : PrimePowerShearEdge W n v firstD
   have hny : radialNorm y ≤ 6 * M ^ 2 :=
     box_assemblies_norm_le_six_mul_sq exteriorLabel hW hM hn hnp hpS hSelectorIntegral (fun i μ ↦ (hSourceControl i μ).1) (fun i μ ↦ (hSourceControl i μ).2)
       (projective_pair_uniform_and_equivalent (p := p) hDualEntire s').1
-  have hd : dist (kernelPartitionFiltration W X) (kernelPartitionFiltration W (restrictDigitCoordinates I₀)) ≤ η :=
+  have hd :=
     (dist_comm _ _).trans_le shearEdge.joint_partition_dist_le
   have hab := abs_pairing_sub_le_norm_mul_dist y (kernelPartitionFiltration W X) (kernelPartitionFiltration W (restrictDigitCoordinates I₀))
   rw [cone_pairing_comm y, cone_pairing_comm y] at hab
@@ -1363,7 +1362,7 @@ theorem top_digit_label_norms_le (shearEdge : PrimePowerShearEdge W n v firstDig
       (p : ZMod (p ^ (n + 1))) * shearEdge.E₂ o = p * shearEdge.E₂ o' := by
     rw [← shift_digit_truncation_eq_mul_base, ← shift_digit_truncation_eq_mul_base]
     exact congrArg (up p n) ((shearEdge.triple_support_relation o).trans (h.trans (shearEdge.triple_support_relation o').symm))
-  have hdist : radialNorm (kernelPartitionFiltration W X) ≤ radialNorm (kernelPartitionFiltration W (restrictDigitCoordinates I₀)) + η :=
+  have hdist :=
     (IsGridStep.radial_norm_le_add_dist _ _).trans (add_le_add_right ((dist_comm _ _).trans_le shearEdge.joint_partition_dist_le) _)
   have key {Δ : Type} (Z : DigitSampleSpace → Δ) (hZ : IsDeterminedBy Z X) :
       radialNorm (kernelPartitionFiltration W Z) ≤ radialNorm (kernelPartitionFiltration W (restrictDigitCoordinates I₀)) + η := by

@@ -2479,9 +2479,6 @@ theorem exists_short_interval_prime_support {e x c c₂ C C' : ℕ} (h0 : 1 ≤ 
 end
 end
 end Shukta.ValuationConstructions
-end
-@[expose] public section
-
 namespace Shukta.ValuationConstructions.DyadicBounds
 /-- The natural number is bounded above by two raised to the specified exponent. -/
 def IsAtMostTwoPow (x n : ℕ) : Prop := x ≤ 2 ^ n

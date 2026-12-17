@@ -3450,3 +3450,26 @@ end
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+open scoped NNReal
+namespace Shukta.DigitFiltrations
+open MetricCone PolynomialFiltrations
+variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K}
+
+-- @[keep_shukta_api]
+theorem ProjectiveInterpolation.dist_box_right_le (x y y' : DigitFiltration M) : dist (x ⊞₂ y) (x ⊞₂ y') ≤ dist y y' := by
+  simpa using MetricCone.dist_box_le_sum_dist x y x y'
+
+namespace BinomialFiltrationBounds.ProjectiveFiltrationModel
+variable (S : ProjectiveFiltrationModel M) [Infinite K]
+
+-- @[keep_shukta_api]
+def HasScaledFiberBound (v : K × K) (Λ : ℝ≥0) : Prop := ∀ T : IntegralTriple M, dist (T.tripleDivisorData.divisorFiltration.evaluationFiber v) (Λ • S.L₁) ≤
+  dist T.x₀ (Λ • S.L₀) + dist T.x₁ (Λ • S.L₁) + dist T.x' (Λ • S.L')
+
+end BinomialFiltrationBounds.ProjectiveFiltrationModel
+end Shukta.DigitFiltrations
+end
+end

@@ -1396,12 +1396,12 @@ theorem rel_toReal_eq_rank_sub_of_le {A B : M.Sub ι} (h : B ≤ A) : (M.rel A B
 theorem valuation_distance_eq_sub_of_le {A B : M.Sub ι} (h : B ≤ A) : ContinuousValuedLattice.valuationDistance A B = subspaceRank A - subspaceRank B := by
   simp [ContinuousValuedLattice.valuationDistance, h, lattice_val_eq_subspace_rank]
 
-open SubspaceSystem Sub in
+open SubspaceSystem Sub ContinuousValuedLattice in
 /-- The sum of lattice distances between matrix images and between kernel intersections is bounded by the original distance. -/
 theorem lattice_dist_map_add_kernel_le (t : Matrix κ ι R) (A B : M.Sub ι) :
-    ContinuousValuedLattice.valuationDistance (A.map t : M.Sub κ) (B.map t) +
-      ContinuousValuedLattice.valuationDistance (A ⊓ pullbackTensorValuation t ⊥) (B ⊓ pullbackTensorValuation t ⊥) ≤ ContinuousValuedLattice.valuationDistance A B := by
-  simp [ContinuousValuedLattice.valuationDistance, lattice_val_eq_subspace_rank, ← subspace_map_sup, inf_inf_inf_comm]
+    valuationDistance (A.map t : M.Sub κ) (B.map t) +
+      valuationDistance (A ⊓ pullbackTensorValuation t ⊥) (B ⊓ pullbackTensorValuation t ⊥) ≤ valuationDistance A B := by
+  simp [valuationDistance, lattice_val_eq_subspace_rank, ← subspace_map_sup, inf_inf_inf_comm]
   linarith [rank_eq_matrix_image_add_kernel t (A ⊔ B), rank_eq_matrix_image_add_kernel t (A ⊓ B), subspace_rank_mono (matrix_map_inf_le t A B),
     subspace_rank_mono (M := M) (sup_le (inf_le_inf_right (pullbackTensorValuation t ⊥) (le_sup_left (b := B)))
       (inf_le_inf_right _ (le_sup_right (a := A))))]

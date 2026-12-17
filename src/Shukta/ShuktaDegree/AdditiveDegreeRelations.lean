@@ -2694,3 +2694,41 @@ end Shukta.FiniteJetPairings
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+open MeasureTheory
+open scoped NNReal
+namespace Shukta
+open MetricCone
+namespace ShuktaDegree
+open ArithmeticShukta
+variable {A : ArithmeticShukta} (d : ShuktaDegree A)
+
+-- @[keep_shukta_api]
+theorem filtration_degree_zero : d.D 0 = 0 := by
+  simp [D, ValuedFiltration.zero_filtration_step, apply_ite d.deg, shukta_degree_top, shukta_degree_bot]
+
+-- @[keep_shukta_api]
+theorem filtration_degree_unit_step {S : A.M.Sub Unit} : d.D (ValuedFiltration.unitStep S) = -d.deg S := by
+  have : (fun a => d.deg ((ValuedFiltration.unitStep S).step a)) = (Set.Ioc 0 1).indicator fun _ => d.deg S := by
+    ext a
+    simp only [ValuedFiltration.step_unit_step, Set.indicator_apply, Set.mem_Ioc]
+    by_cases h0 : a ≤ 0
+    · simp [h0, not_lt.2 h0, shukta_degree_top]
+    · by_cases h1 : a ≤ 1 <;> simp [h0, h1, lt_of_not_ge h0, shukta_degree_bot]
+  simp [D, this, integral_indicator_const _ measurableSet_Ioc]
+
+-- @[keep_shukta_api]
+theorem filtration_degree_bound (ξ : ℝ≥0) (c : ℝ) (y : A.M.F) : d.D ((ξ • y).translateLevels c) = ξ * d.D y := by
+  rw [show d.D ((ξ • y).translateLevels c) = d.D (ξ • y) from
+    congrArg Neg.neg (integral_sub_right_eq_self (fun a => d.deg ((ξ • y).step a)) c)]
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · rw [MetricCone.zero_smul', filtration_degree_zero, NNReal.coe_zero, zero_mul]
+  · simp only [D, ValuedFiltration.smul_filtration_step hξ]
+    rw [Measure.integral_comp_div (fun a => d.deg (y.step a)) (ξ : ℝ), NNReal.abs_eq, smul_eq_mul, mul_neg]
+
+end ShuktaDegree
+end Shukta
+end
+end

@@ -926,7 +926,7 @@ def HasCycleDecomposition (u J : ℕ) (D : (CellLeg → Fin (2 ^ u)) → ℚ) : 
   ∃ R : Fin J → (CellLeg → Fin (2 ^ u)) → ℚ, D = ∑ j, R j ∧ ∀ j, ∃ p ≤ u,
     SpectralResolution (R j) (graphTensor cellCycleEndpoint fun i ↦ Fin (2 ^ ![p, p, u - p, u - p] i))
 
-open FourPointObstruction.FourCycleContraction MirrorTensorReduction Real in
+open FourPointObstruction.FourCycleContraction MirrorTensorReduction Real IsIntegralRestriction in
 /-- The stated comparison hypotheses yield a tensor reduction with a subexponential bound on the number of components. -/
 theorem exists_subexp_reduction (h : ¬ HasTensorApproximationObstruction) {δ : ℝ} (hδ : δ ∈ Set.Ioc (0 : ℝ) 1) (C₀ : ℕ) :
     ∀ᶠ u : ℕ in atTop, ∃ (L : Fin 3 → (CellLeg → Fin (2 ^ u)) → ℚ) (J : ℕ), 0 < J ∧
@@ -985,9 +985,9 @@ theorem exists_subexp_reduction (h : ¬ HasTensorApproximationObstruction) {δ :
     mod_cast one_le_rpow one_le_two (mul_nonneg hδ.1.le u.cast_nonneg),
     ⟨fun _ ↦ 0, by simp [L, D], fun _ ↦ ⟨0, u.zero_le, HasLocalTensorFactorization.inducedConstruction.transportData⟩⟩, hS⟩
   refine ⟨L, J, hIdealNeBot, hJ, ⟨_, rfl, fun j ↦ ⟨(t j).p, (t j).hp,
-    (SpectralResolution.smul _ _).trans (IsIntegralRestriction.transportData ?_)⟩⟩, hS⟩
+    (SpectralResolution.smul _ _).trans (transportData ?_)⟩⟩, hS⟩
   obtain ⟨A, ha, he⟩ := graph j
-  refine IsIntegralRestriction.of_local_edge_factors cycleLeg (fun v x y ↦ A v x y)
+  refine of_local_edge_factors cycleLeg (fun v x y ↦ A v x y)
     (fun v x y y' h ↦ congrArg _ (ha v x y y' fun p ⟨b, hb⟩ ↦ h p b (congrArg cycleLeg hb))) fun z ↦ ?_
   simp [he]
 

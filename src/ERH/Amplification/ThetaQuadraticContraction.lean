@@ -132,7 +132,7 @@ private theorem ceil_mul_ceil_bounds {lo hi P : ℝ} (hlo : 0 < lo) (h : lo ≤ 
     let N := (⌈x⌉₊ : ℝ) * ⌈P⌉₊
     P ≤ N ∧ x ≤ N ∧ N ≤ 4 * x * P ∧ lo * N ≤ 4 * hi * P := by
   intro x N
-  have hx : 1 ≤ x := (one_le_div hlo).2 h
+  have hx := (one_le_div hlo).2 h
   have := ceil_lt_add_one (zero_le_one.trans hx)
   have := ceil_lt_add_one (zero_le_one.trans hP)
   have := le_ceil x
@@ -189,7 +189,7 @@ theorem window_scale_powers_of_ratio_bounds {c C : ℕ} {S T lo hi lam : ℝ} {Y
   set a := T ^ 24
   set x := hi / lo
   set z := S * x
-  have hx : 1 ≤ x := (one_le_div (by linarith)).2 hlh.le
+  have hx := (one_le_div (by linarith)).2 hlh.le
   have ha : 100 ≤ a := hT.trans (le_self_pow₀ (by linarith) (by decide))
   have haz : a ≤ z := by nlinarith
   have hz : 0 ≤ z := by linarith
@@ -268,11 +268,12 @@ def truncatedQuadraticProfile (e : ℝ) (b i : ℕ) := 2 * e * (max ((b : ℝ) -
 def interpolatedFixedProfile (γ e : ℝ) (i : ℕ) :=
   (1 - cutoffFraction γ e) * truncatedQuadraticProfile e (cutoffIndex γ e) i + cutoffFraction γ e * truncatedQuadraticProfile e (cutoffIndex γ e + 1) i
 
+open Int in
 theorem gamma_eq_of_cutoff_parts {γ e} (hγ : 0 ≤ γ) (he : 0 < e) :
     0 ≤ cutoffFraction γ e ∧ cutoffFraction γ e < 1 ∧
       γ = 4 * e * ((cutoffIndex γ e : ℝ) + cutoffFraction γ e) - 2 * e := by
-  refine ⟨Int.fract_nonneg _, Int.fract_lt_one _, ?_⟩
-  rw [cutoffIndex, cutoffFraction, natCast_floor_eq_intCast_floor (by positivity), Int.floor_add_fract]
+  refine ⟨fract_nonneg _, fract_lt_one _, ?_⟩
+  rw [cutoffIndex, cutoffFraction, natCast_floor_eq_intCast_floor (by positivity), floor_add_fract]
   grind
 
 theorem fixed_profile_zero_of_cutoff_le {γ e i} (hi : cutoffIndex γ e ≤ i) : interpolatedFixedProfile γ e i = 0 := by
@@ -418,7 +419,7 @@ theorem fixed_sub_iterate_le_geometric {γ e} (hγ : 0 ≤ γ) (he : 0 < e) n i
 
 def core_existence_of_weak_reduction (B : ℕ) := ⌈2 * ((B : ℝ) + 4) ^ 2 * Real.log (24 * ((B : ℝ) + 4) ^ 4)⌉₊
 
-open Real in
+open Real Nat in
 /-- After the prescribed number of iterations, the scaled theta profile lies between explicit shifted and unshifted truncated squares. -/
 theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he : e = 1 / (2 * B + 2)) (hNondegeneracyBound : 0 ≤ γ)
     (hγ : γ ≤ 7 / 3) (hGammaMulBlockLe : γ / (4 * e) ≤ ((B : ℝ) + 5) / 2) {n} (hn : core_existence_of_weak_reduction B ≤ n) (i : ℕ) :
@@ -433,7 +434,7 @@ theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he
     positivity
   rw [max_eq_left h.le]
   rw [max_eq_left (by linarith [h])] at H
-  have hi : i ≤ cutoffIndex γ e := Nat.le_floor (by
+  have hi : i ≤ cutoffIndex γ e := le_floor (by
     field_simp
     nlinarith)
   set b := (B : ℝ) + 4
@@ -441,8 +442,8 @@ theorem theta_iterate_quadratic_bounds {B : ℕ} (hB : 2 ≤ B) {e γ : ℝ} (he
   have hR : (barrierRadius γ e : ℝ) ≤ b := by
     simp [barrierRadius, cutoffIndex]
     rify at hB
-    linarith [Nat.floor_le (show 0 ≤ γ / (4 * e) + 1 / 2 by positivity)]
-  have hn' := Nat.ceil_le.1 hn
+    linarith [floor_le (show 0 ≤ γ / (4 * e) + 1 / 2 by positivity)]
+  have hn' := ceil_le.1 hn
   have hρ := contraction_rate_nonneg γ e
   have hq : contractionRate γ e ^ n ≤ L⁻¹ := by
     have hr : contractionRate γ e ≤ exp (-(1 / (2 * b ^ 2))) := by

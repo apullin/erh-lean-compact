@@ -74,7 +74,7 @@ private theorem coordinate_partition_word_count_eq : partitionWordLogCount (coor
     refine fun ω ω' e ↦ Subtype.ext (funext fun i ↦ funext fun n ↦ ?_)
     simpa [extendFromDenseImage] using congrFun (BalancedWindowWord.indexed_step_eq_iff_pointwise.1 e i) n), card_univ]
 
-open Classical Fintype in
+open Classical Fintype Nat in
 /-- Split balanced words from disjoint windows admit a polynomial-size family of translates with nearly uniform covering multiplicities. -/
 theorem exists_balanced_split_translate_cover (h : I ⊆ J) (h' : I' ⊆ J) (hd : Disjoint I I') (shift_scale_tendsto_atTop : J ⊆ I ∪ I') :
     ∃ C : ℕ, ∀ j : ℕ, #J + 1 ≤ j →
@@ -104,7 +104,7 @@ theorem exists_balanced_split_translate_cover (h : I ⊆ J) (h' : I' ⊆ J) (hd 
     (div_lt_one (by positivity)).2 (one_lt_pow₀ one_lt_two (by omega))
   have hCardLePower : N ≤ (D : ℝ) ^ 2 ^ j := by
     dsimp only [N, D]
-    rw [Nat.cast_mul, mul_pow]
+    rw [cast_mul, mul_pow]
     gcongr
     all_goals exact_mod_cast (card_subtype_le _).trans_eq (card_fun.trans (by simp))
   have hInv : 1 ≤ ((2 ^ j : ℕ) : ℝ) ^ c * p := by
@@ -115,22 +115,22 @@ theorem exists_balanced_split_translate_cover (h : I ⊆ J) (h' : I' ⊆ J) (hd 
       Real.log_le_log (by positivity) (by exact_mod_cast card_image_le.trans_eq card_univ)
     have hn : (1 : ℝ) ≤ j := by bound
     have h₁ : (j + 1 : ℝ) ≤ 4 * (j * Real.log 2) := by nlinarith [Real.log_two_gt_d9]
-    have h₂ := mul_le_mul_of_nonneg_right (Nat.le_ceil C) (by positivity : 0 ≤ (j : ℝ) + 1)
-    have h₃ := mul_le_mul_of_nonneg_left h₁ (Nat.cast_nonneg (α := ℝ) ⌈C⌉₊)
+    have h₂ := mul_le_mul_of_nonneg_right (le_ceil C) (by positivity : 0 ≤ (j : ℝ) + 1)
+    have h₃ := mul_le_mul_of_nonneg_left h₁ (cast_nonneg (α := ℝ) ⌈C⌉₊)
     apply (Real.log_le_log_iff hN (by positivity)).1
-    simp (disch := positivity) only [N, c, Real.log_mul, Real.log_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+    simp (disch := positivity) only [N, c, Real.log_mul, Real.log_pow, cast_mul, cast_pow, cast_ofNat]
     unfold filteredLattice at key hle
     linarith
-  have hm := FiniteActionSampling.log_sample_bound_le_power (Nat.le_self_pow (by omega) 2) hN hCardLePower hInv
+  have hm := FiniteActionSampling.log_sample_bound_le_power (le_self_pow (by omega) 2) hN hCardLePower hInv
   obtain ⟨g, hg⟩ := FiniteActionSampling.exists_product_translates_hit_interval (Equiv.Perm (Fin (2 ^ j)))
     (S := univ.map ⟨BalancedWindowWord.split h h', BalancedWindowWord.split_injective_of_cover h h' shift_scale_tendsto_atTop⟩) (p := p) (ε := 1 / 2 ^ j)
     (by simpa) (by positivity) hε.le
     (m := (2 ^ j) ^ (c + D + 5)) (by grind)
   set q : ℝ := ((2 ^ j) ^ (c + D + 5) : ℕ) * p
   refine ⟨_, ⌈(1 - 1 / 2 ^ j) * q⌉₊, ⌊(1 + 1 / 2 ^ j) * q⌋₊, g,
-    Nat.ceil_pos.2 (mul_pos (sub_pos.2 hε) (by positivity)), le_rfl, ?_, ?_, fun a a' ↦ ?_⟩
-  · simpa only [q, mul_assoc, hp] using mul_le_mul_of_nonneg_right (Nat.le_ceil ((1 - 1 / 2 ^ j) * q)) hN.le
-  · simpa only [q, mul_assoc, hp] using mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity : 0 ≤ (1 + 1 / 2 ^ j) * q)) hN.le
+    ceil_pos.2 (mul_pos (sub_pos.2 hε) (by positivity)), le_rfl, ?_, ?_, fun a a' ↦ ?_⟩
+  · simpa only [q, mul_assoc, hp] using mul_le_mul_of_nonneg_right (le_ceil ((1 - 1 / 2 ^ j) * q)) hN.le
+  · simpa only [q, mul_assoc, hp] using mul_le_mul_of_nonneg_right (floor_le (by positivity : 0 ≤ (1 + 1 / 2 ^ j) * q)) hN.le
   simpa [BalancedWindowWord.split] using hg (a, a')
 
 end
@@ -1597,9 +1597,6 @@ end GaussianRelativeRankLattice
 end Shukta.TensorValuations.GaussianLatticeCalculus
 end
 end
-end
-@[expose] public section
-
 open Finset
 open scoped NNReal ENNReal
 noncomputable section
@@ -2520,13 +2517,13 @@ omit h in
 theorem read_layer_val_eq_tail_envelope e b : val (W.read Unit (ρ.selectedGradedLayers e b)) = tailEnvelope ρ e b :=
   read_subspace_val_eq_rel_lower W (IsGaussianMatrixValue.base_le_cut ρ) (IsGaussianMatrixValue.selected_layer_le_generator ρ ..)
 
-open Real in
+open Real FiltrationConstructions in
 theorem is_filtration_of_projector_weights e : IsValuedFiltration fun b => W.read Unit (ρ.selectedGradedLayers e b) := by
-  have t : FiltrationConstructions.HasIntegrableWeightedTail (fun a ↦ exp (-a)) :=
+  have t : HasIntegrableWeightedTail (fun a ↦ exp (-a)) :=
     ⟨tendsto_exp_neg_atTop_nhds_zero, by
       simpa only [show (2 : ℝ) - 1 = 1 by norm_num, rpow_one, mul_comm] using GammaIntegral_convergent two_pos⟩
   have u := t.const_mul_of_profile_bound (exp (‖e‖ ^ 2 / 2))
-  refine FiltrationConstructions.is_filtration_of_weighted_tail_bounds
+  refine is_filtration_of_weighted_tail_bounds
     (fun _ _ hb ↦ (W.read Unit).mono (ρ.restriction_mono_parameters _ _ le_rfl hb))
     (fun b ↦ ?_) u u (.of_forall fun a ↦ ?_) (.of_forall fun a ↦ ?_)
   · obtain ⟨S, hS, hS', hW⟩ := W.surj Unit (⨅ b' ∈ Iio b, W.read Unit (ρ.selectedGradedLayers e b'))
@@ -2788,7 +2785,7 @@ theorem spectral_measure_add_eq_map_joint ξ η :
     (by simp [slopeMoment, spectral_measure_eq_scaled_gaussian h W,
       gaussianReal_map_const_mul, integral_id_gaussianReal])
 
-open ValuedFiltration in
+open ValuedFiltration Real in
 /-- The joint directional law is bivariate Gaussian with the specified covariance factorization. -/
 theorem joint_spectral_measure_eq_gaussian ξ η {p q s : ℝ} (hp : p ^ 2 = ‖ξ‖ ^ 2) (hq : p * q = inner ℝ ξ η)
     (hs : q ^ 2 + s ^ 2 = ‖η‖ ^ 2) : jointSlopeMeasure (exists_level_extension_gadget h W ξ) (exists_level_extension_gadget h W η) = bivariateGaussianLaw p q s := by
@@ -2805,7 +2802,7 @@ theorem joint_spectral_measure_eq_gaussian ξ η {p q s : ℝ} (hp : p ^ 2 = ‖
   rw [bivariateMgf_gaussianLaw_eq, bivariateMgf]
   simp only [one_mul] at H
   rw [H, norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right,
-    mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+    mul_pow, mul_pow, norm_eq_abs, norm_eq_abs, sq_abs, sq_abs]
   congr 2
   linear_combination (-a ^ 2) * hp - 2 * a * b * hq - b ^ 2 * hs
 
@@ -3222,14 +3219,14 @@ def IsSupportedValidFiltration (I : Finset BinaryIndex) (x : IndexedPartitionFil
 /-- This is the square root of the filtration's self-inner product on the specified window. -/
 def filtrationWindowNorm (I : Finset BinaryIndex) (x : IndexedPartitionFiltration BinaryIndex) : ℝ := √(IndexedPartitionFiltration.filtrationInnerProd I x x)
 
-open IndexedPartitionFiltration in
+open IndexedPartitionFiltration Tag in
 /-- The matrix value satisfies height shifts, finite renaming invariance, and Gaussian ray laws for chains and disjoint sums. -/
 structure HasGaussianFiltrationMatrixLaws (r : TaggedMatrixValue (IndexedPartitionFiltration BinaryIndex) (IndexedPartitionFiltration BinaryIndex)) : Prop where
   scalar_shift_compat : r.IsScalarShiftCompat
   move : ∀ {ι κ : Type} [Fintype ι] [Fintype κ] (b : κ → Tag (IndexedPartitionFiltration BinaryIndex)) (a : ι → Tag (IndexedPartitionFiltration BinaryIndex))
     (m : Matrix κ ι ℚ) (g : Equiv.Perm (ConfigSpace BinaryIndex)), (∀ k, (b k).c.ShiftedLatticeFiltration) → (∀ i, (a i).c.ShiftedLatticeFiltration) →
       IsFiniteRenaming g →
-    r.N (Tag.map (move g) ∘ b) (Tag.map (move g) ∘ a) m = r.N b a m
+    r.N (map (move g) ∘ b) (map (move g) ∘ a) m = r.N b a m
   chain : ∀ (I : Finset BinaryIndex) (x : Bool → IndexedPartitionFiltration BinaryIndex), (∀ j, (x j).ShiftedLatticeFiltration) → IsChainCompatible I (x false)
     (x true) →
     HasGaussianRayModel r (fun j ↦ scaleFiltrationRay (x j)) (fun j ↦ scaleFiltrationRay (x j)) fun j j' ↦ filtrationInnerProd I (x j) (x j')
@@ -3345,7 +3342,7 @@ theorem scale_filtration_ray_supported_valid (h : IsSupportedValidFiltration I x
 theorem scale_filtration_ray_valid (h : x.ShiftedLatticeFiltration) (y : ℝ) : (scaleFiltrationRay x y).ShiftedLatticeFiltration :=
   let ⟨_, hI⟩ := h.1; (scale_filtration_ray_supported_valid ⟨h, hI⟩ y).1
 
-open PartitionSupport in
+open PartitionSupport IndexedPartitionFiltration in
 theorem supported_valid_filtration_add_union (h : IsSupportedValidFiltration I x) (h' : IsSupportedValidFiltration I' x') : IsSupportedValidFiltration (I ∪ I') (x.add x') := open Finset in by
   let J := I ∪ I'
   have h1 : x.IsSupportedFiltration J := h.2.isSupported_subset_mono subset_union_left
@@ -3356,13 +3353,13 @@ theorem supported_valid_filtration_add_union (h : IsSupportedValidFiltration I x
   have he : chainToFiltration J (fun t ↦
       x.truncateToFinset J t ⊓ x'.truncateToFinset J t) = x.add x' := by
     funext t
-    simp only [chainToFiltration, IndexedPartitionFiltration.add]
+    simp only [chainToFiltration, add]
     split_ifs with ht
-    · simp [IndexedPartitionFiltration.truncateToFinset, h.1.2 t ht, h'.1.2 t ht,
+    · simp [truncateToFinset, h.1.2 t ht, h'.1.2 t ht,
         coord_inf_complCoord_eq_bot]
     · rw [QuantileInnerProd.truncate_eq_self_of_pos h1 (not_le.1 ht),
         QuantileInnerProd.truncate_eq_self_of_pos h2 (not_le.1 ht)]
-  exact ⟨⟨⟨_, he ▸ hs⟩, fun t ht ↦ by simp [IndexedPartitionFiltration.add, ht, h.1.2 t ht, h'.1.2 t ht]⟩, he ▸ hs⟩
+  exact ⟨⟨⟨_, he ▸ hs⟩, fun t ht ↦ by simp [add, ht, h.1.2 t ht, h'.1.2 t ht]⟩, he ▸ hs⟩
 
 theorem supported_valid_filtration_move (h : IsSupportedValidFiltration I x) {g : Equiv.Perm (ConfigSpace BinaryIndex)} (hg : Renaming g I) :
     IsSupportedValidFiltration I (x.move g) := by
@@ -3429,13 +3426,14 @@ theorem IsSupportedMatrixDistribution.quadratic_load_bound (h : IsSupportedMatri
     nlinarith [Real.negMulLog_le_one_sub_self (h.nonneg r i), hi r i,
       le_abs_self l, abs_nonneg l, h.nonneg r i]
 
+open Fintype in
 /-- A bounded height-scaled row entropy deficit gives a limiting transport weight and convergence of the column masses and conditional entropy. -/
 theorem exists_transport_limit_of_entropy_gap (u : Ultrafilter α) {π : α → ρ → κ → ℝ} {L : α → ℝ}
     (hL : Tendsto L u atTop) {K : ℝ}
-    (h : ∀ᶠ p in u, IsSupportedMatrixDistribution v (π p) ∧ L p * (Real.log (Fintype.card ρ) - rowMarginalEntropy (π p)) ≤ K) :
+    (h : ∀ᶠ p in u, IsSupportedMatrixDistribution v (π p) ∧ L p * (Real.log (card ρ) - rowMarginalEntropy (π p)) ≤ K) :
     ∃ w : Matrix ρ κ ℝ, IsTransportWeight v (fun i ↦ ∑ r, w r i) w ∧
-      (∀ i, Tendsto (fun p ↦ (Fintype.card ρ : ℝ) * ∑ r, π p r i) u (𝓝 (∑ r, w r i))) ∧
-      Tendsto (fun p ↦ Fintype.card ρ * (weightedLogEntropy v (π p) - rowMarginalEntropy (π p))) u
+      (∀ i, Tendsto (fun p ↦ (card ρ : ℝ) * ∑ r, π p r i) u (𝓝 (∑ r, w r i))) ∧
+      Tendsto (fun p ↦ card ρ * (weightedLogEntropy v (π p) - rowMarginalEntropy (π p))) u
         (𝓝 (weightedLogEntropy v w)) := open Real (negMulLog negMulLog_le_one_sub_self negMulLog_lt_one_sub_self negMulLog_mul negMulLog_one) in by
   obtain ⟨p0, hx, ht⟩ := isCompact_Icc.ultrafilter_le_nhds' (u.map π)
     (h.mono fun p hp ↦ ⟨hp.1.nonneg, hp.1.distribution_entry_le_one.2⟩ :
@@ -3446,7 +3444,7 @@ theorem exists_transport_limit_of_entropy_gap (u : Ultrafilter α) {π : α → 
       (h.mono fun p hp ↦ hp.1.supp r i e),
     tendsto_nhds_unique_of_eventuallyEq (lim (fun f ↦ ∑ r, ∑ i, f r i) (by fun_prop))
       tendsto_const_nhds (h.mono fun p hp ↦ hp.1.total)⟩
-  let b : ℝ := Fintype.card ρ
+  let b : ℝ := card ρ
   have hle := sub_nonpos.1 (le_of_tendsto_of_tendsto
     (tendsto_const_nhds.sub (lim rowMarginalEntropy (by unfold rowMarginalEntropy; fun_prop)))
     (tendsto_const_nhds.div_atTop hL)
@@ -3509,7 +3507,7 @@ def HasUniformTranslateBound (q : M → ℝ) (a b : M) (c : ℝ) : Prop := ∀ u
 variable {q : M → ℝ}
 
 
-open GrothendieckAddGroup in
+open GrothendieckAddGroup Nat in
 /-- A subadditive monoid function with doubling and translate bounds extends to a subadditive majorant respecting the uniform translate comparisons. -/
 theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a + q b)
     (hDoublingLower : ∀ a, 2 * q a ≤ q (a + a)) (hUniformPointwiseBound : ∀ b, ∃ r, ∀ u, q u + r ≤ q (b + u)) :
@@ -3539,7 +3537,7 @@ theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a
       rw [← add_assoc, add_comm a', ← hz] at this
       simpa [d, add_assoc, add_comm, add_left_comm] using this
     have hn : Antitone fun n : ℕ ↦ q (d + n • a) - n * c := antitone_nat_of_succ_le fun n ↦ by
-      simp only [succ_nsmul', add_left_comm d, ← add_assoc, Nat.cast_succ]
+      simp only [succ_nsmul', add_left_comm d, ← add_assoc, cast_succ]
       linarith [h' (n • a)]
     have hk k : 2 ^ k * q a ≤ q (2 ^ k • a) := by
       induction k with
@@ -3550,7 +3548,7 @@ theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a
     by_contra! hlt
     obtain ⟨k, hk'⟩ := pow_unbounded_of_one_lt ((q d - r) / (q a - c)) one_lt_two
     rw [div_lt_iff₀ (sub_pos.2 hlt)] at hk'
-    linarith [show q (d + 2 ^ k • a) - 2 ^ k * c ≤ q d by simpa using hn (Nat.zero_le (2 ^ k)),
+    linarith [show q (d + 2 ^ k • a) - 2 ^ k * c ≤ q d by simpa using hn (zero_le (2 ^ k)),
       hr (2 ^ k • a), hk k]
   have hbdd ξ : BddBelow (S ξ) := by
     obtain ⟨c', hc'⟩ := hne (-ξ)
@@ -3575,7 +3573,7 @@ theorem eq_of_weighted_sum_le_of_forall_le (hw : ∀ ℓ, 0 < w ℓ) {t : L → 
   exact sum_lt_sum (fun i _ ↦ mul_le_mul_of_nonneg_left (hle i) (hw i).le)
     ⟨ℓ, mem_univ _, mul_lt_mul_of_pos_left h (hw ℓ)⟩
 
-open AddMonoidHom in
+open AddMonoidHom Set in
 /-- Cofinal simultaneous upper bounds yield additive functionals that respect translated comparisons and dominate the weighted height. -/
 theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L → M → ℝ)
     (hsub : ∀ ℓ a b, q ℓ (a + b) ≤ q ℓ a + q ℓ b)
@@ -3602,7 +3600,7 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
     have : q ℓ (m (D b) + (u + m y)) ≤ q ℓ (b + (u + m y)) + 0 := hd b ℓ _
     simp only [F, map_add, ← add_assoc, add_left_comm u (m (D b))] at *
     linarith
-  have hb ℓ a : BddBelow (Set.range (F ℓ a)) := ⟨r (D a), by
+  have hb ℓ a : BddBelow (range (F ℓ a)) := ⟨r (D a), by
     rintro _ ⟨y, rfl⟩
     simpa only [F, zero_add, add_zero, he, sub_self] using hstep ℓ a 0 y⟩
   have hle ℓ a x : P ℓ a ≤ F ℓ a x := ciInf_le (hb ℓ a) x
@@ -3646,7 +3644,7 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
   obtain ⟨f, hfq, ⟨hf, -⟩, hm⟩ := zorn_ge_nonempty₀
     {f | IsSubadditiveFunctional f ∧ f ≤ q} (fun c hcs hc g hg ↦ by
     have : Nonempty c := ⟨⟨g, hg⟩⟩
-    have bdd x : BddBelow (Set.range fun f : c ↦ f.1 x) := ⟨-q (-x), by
+    have bdd x : BddBelow (range fun f : c ↦ f.1 x) := ⟨-q (-x), by
       rintro _ ⟨⟨g, hg⟩, rfl⟩
       have h := (hcs hg).1 x (-x)
       rw [add_neg_cancel] at h
@@ -3655,7 +3653,7 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
       fun x ↦ (ciInf_le (bdd x) ⟨g, hg⟩).trans ((hcs hg).2 x)⟩, fun f hf x ↦ ciInf_le (bdd x) ⟨f, hf⟩⟩
     obtain ⟨w, hw, hu, hv⟩ := hc.directedOn _ u.2 _ v.2
     exact (ciInf_le (bdd _) ⟨w, hw⟩).trans (((hcs hw).1 a b).trans (add_le_add (hu a) (hv b)))) q ⟨hq, le_rfl⟩
-  have hf0 : f 0 = 0 :=
+  have hf0 :=
     ((hfq 0).trans ((hqp 0).trans hQ0.le)).antisymm (by simpa using hf 0 0)
   have hmin {g} (hg : IsSubadditiveFunctional g) (hgf : g ≤ f) := hm ⟨hg, hgf.trans hfq⟩ hgf
   have hn a (n : ℕ) : n * f a ≤ f (n • a) := by

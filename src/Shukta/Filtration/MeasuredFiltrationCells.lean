@@ -843,11 +843,6 @@ theorem shifted_dist_sq_le_weighted_add {t t' : ℝ} (ht : 0 < t) (ht' : 0 < t')
 
 
 end ShiftedLatticeFiltration
-end Shukta
-
-
-
-namespace Shukta
 namespace SlopeExcessIntegrals
 
 /-- For a nonnegative locally integrable function, convergence of its truncated integrals to a finite limit identifies the positive-half-line integral. -/
@@ -926,10 +921,6 @@ theorem sq_integral_eq_integrated_excess_tails (profile_measurable : Measurable 
   exact ⟨by simpa using sumThresholdSup.1.mul_const 2, by linarith⟩
 
 end SlopeExcessIntegrals
-end Shukta
-
-
-namespace Shukta
 namespace ShiftedLatticeFiltration
 open ContinuousValuedLattice ShiftedValuedLattice
 variable {L : Type*} [Lattice L] [ShiftedValuedLattice L]
@@ -1088,11 +1079,6 @@ theorem shifted_dist_le_of_losses_eq_zero {F G : ShiftedLatticeFiltration L} {δ
   exact abs_le.2 ⟨by linarith, e1⟩
 
 end ShiftedLatticeFiltration
-end Shukta
-
-
-namespace Shukta
-
 namespace ShiftedLatticeFiltration
 variable {L : Type*} [Lattice L] [ShiftedValuedLattice L]
 
@@ -2180,10 +2166,10 @@ def Sub.endomorphismMatrixImage (t : Matrix κ ι M.admissibleEndomorphismAlgebr
 /-- Takes the admissible preimage of a subspace under a matrix of admissible endomorphisms. -/
 def Sub.endomorphismMatrixPreimage (t : Matrix κ ι M.admissibleEndomorphismAlgebra) (B : M.Sub κ) : M.Sub ι :=
   ⟨B.1.comap (endomorphismMatrixAction t), endomorphism_matrix_comap_mem t B⟩
-open Submodule LinearMap in
+open Submodule LinearMap Sub in
 /-- Complementary subspaces are the images of complementary idempotents in the admissible endomorphism algebra. -/
 theorem exists_idempotent_of_isCompl {A B : M.Sub Unit} (h : IsCompl A B) :
-    ∃ e : M.admissibleEndomorphismAlgebra, e * e = e ∧ Sub.endomorphismImage e ⊤ = A ∧ Sub.endomorphismImage (1 - e) ⊤ = B := by
+    ∃ e : M.admissibleEndomorphismAlgebra, e * e = e ∧ endomorphismImage e ⊤ = A ∧ endomorphismImage (1 - e) ⊤ = B := by
   have hpq : IsCompl A.1 B.1 := .of_eq (congrArg (·.1) h.inf_eq_bot) (congrArg (·.1) h.sup_eq_top)
   let e : M.W →ₗ[R] M.W := proj () ∘ₗ A.1.projection B.1 hpq ∘ₗ pi fun _ ↦ id
   have hA := fun w ↦ projection_apply_mem hpq (fun _ ↦ w)
@@ -2196,7 +2182,7 @@ theorem exists_idempotent_of_isCompl {A B : M.Sub Unit} (h : IsCompl A B) :
   have hProjectionFixesImage : ∀ a, (fun _ : Unit ↦ a) ∈ A.1 → e a = a := fun a ha ↦
     congrFun (projection_apply_of_mem_left hpq ha) ()
   refine ⟨⟨e, admissible_iff_exists_graph.2 ⟨A.pullbackTensorValuation (reindexMatrix R Sum.inr) ⊓ B.pullbackTensorValuation (reindexMatrix R Sum.inl - reindexMatrix R Sum.inr), fun x ↦ by
-    simp [Sub.coe_subspace_inf, mem_inf, generated_subspace_action_sub_apply]
+    simp [coe_subspace_inf, mem_inf, generated_subspace_action_sub_apply]
     aesop⟩⟩, Subtype.ext (ext fun w ↦ hProjectionFixesImage _ (hA w)), ?_, ?_⟩
   · ext x
     exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ hA (y ()), fun hx ↦ ⟨x, by simp, funext fun i ↦ hProjectionFixesImage _ hx⟩⟩

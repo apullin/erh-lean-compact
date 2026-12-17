@@ -176,19 +176,20 @@ theorem approx_bound_split_tiled_window (L : Type) [Field L] [NumberField L] [Is
     all_goals linarith
   exact fun μ ↦ (piecewise_value_apply_mem logLower stepPos stepBound j1 j2 μ).1
 
+open Fintype in
 theorem ShuktaAnalyticData.HasValuationTableEntry.finiteProduct {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
     {τ ι σ : Type} [Fintype τ] [DecidableEq τ] [Nonempty τ] [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype σ] [DecidableEq σ]
-    (p : σ ≃ τ × ι) (hs : (Fintype.card σ : ℝ) ≤ S) {β : L ≃ₐ[ℚ] L} {s : ι → τ → ℕ → ℝ → ℝ≥0}
+    (p : σ ≃ τ × ι) (hs : (card σ : ℝ) ≤ S) {β : L ≃ₐ[ℚ] L} {s : ι → τ → ℕ → ℝ → ℝ≥0}
     {q : σ → ℕ} [∀ x, NeZero (q x)] {B : ι → ℝ} {e : ℝ}
     (hB : ∀ a, 0 ≤ B a) (hBs : ∑ a, B a ≤ G) (he : e ≤ 1)
     (hst : ∀ a α, IsBoundedDecreasingDigitProfile n (s a α))
     (hle : ∀ a α i μ, (s a α i μ : ℝ) ≤ 1) (hq : w.ShiftData ω S n q)
     (h : ∀ a, w.HasValuationTableEntry ω S n (fun _ ↦ s a) β (fun α ↦ q (p.symm (α, a))) (B a) e) :
     w.HasValuationTableEntry ω S n (fun _ x ↦ s (p x).2 (p x).1) β q
-      (∑ a, B a + S ^ 31) (Fintype.card ι * e + 1 / S) ∧
+      (∑ a, B a + S ^ 31) (card ι * e + 1 / S) ∧
     ∀ x, IsBoundedDecreasingDigitProfile n (s (p x).2 (p x).1) ∧ ∀ i μ, (s (p x).2 (p x).1 i μ : ℝ) ≤ 1 := by
   refine ⟨?_, fun x ↦ ⟨hst .., hle _ _⟩⟩
-  have hcard : (Fintype.card (τ × ι) : ℝ) ≤ S := by rwa [← Fintype.card_congr p]
+  have hcard : (card (τ × ι) : ℝ) ≤ S := by rwa [← card_congr p]
   have hF : w.ShiftData ω S n (fun x ↦ q (p.symm x)) := fun _ ↦ hq _
   have hS1 : 1 ≤ S := by linarith [hreg.1.1]
   have hlog := IntervalProfileBounds.order_mul_log_prime_le_of_shift_data hS1 fun _ ↦
@@ -207,12 +208,12 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.finiteProduct {w : ShuktaAnaly
       linarith
   have hU (a) : w.HasValuationTableEntry ω S n (t a) β (fun x ↦ q (p.symm x)) (B a) e := by
     intro X hX
-    have hu : IsLocallyUniform (fun o b α ↦ X (α, b) o) :=
+    have hu :=
       DigitProbabilityLemmas.locally_uniform_comp_equiv hX
         ⟨fun f b α ↦ f (α, b), fun f x ↦ f x.2 x.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
     obtain ⟨y, f, hy, hf, he, hE⟩ := h a (fun α ↦ X (α, a)) ((locally_uniform_pi_iff.mp hu).1 a)
     refine ⟨y, f, hy, hf, he, fun P hP E hV ↦ ?_⟩
-    unfold ShuktaAnalysis.ShuktaAnalyticData.assembleDigitBox
+    unfold ShuktaAnalyticData.assembleDigitBox
     rw [← w.toRationalShuktaData.special_fiber_box_sum_eq_full P n _ ((hadm a).1 P hP).1 E hV.1 Finset.univ (·, a)]
     · simp only [t, ite_true]
       exact hE P hP (fun α ↦ E (α, a))
@@ -226,7 +227,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.finiteProduct {w : ShuktaAnaly
   have hb : HasBoundedPrimeDigitProfiles ω S n (∑ a, t a) := by
     rw [hsum]
     exact ⟨fun _ _ ↦ ⟨fun _ ↦ hst .., fun _ _ _ ↦ (hle ..).trans hS1⟩, hcard, hlog⟩
-  have hi := Fintype.card_le_of_injective (fun a : ι ↦ (Classical.arbitrary τ, a)) (fun _ _ h ↦ congrArg Prod.snd h)
+  have hi := card_le_of_injective (fun a : ι ↦ (Classical.arbitrary τ, a)) (fun _ _ h ↦ congrArg Prod.snd h)
   have H := joinVal hreg Finset.univ ((Nat.cast_le.mpr hi).trans hcard) (fun a _ ↦ hadm a) hb hF
     (fun a ha ↦ (Finset.single_le_sum (fun a _ ↦ hB a) ha).trans hBs) hBs (fun _ _ ↦ he) (fun a _ ↦ hU a)
   have H' := H.of_reindexing hb p.symm
@@ -741,6 +742,7 @@ private theorem exists_bounded_endpoints_sum_indicator {g : IsScaledIntegral} {L
 
 end LowerProfileIndicatorDecomp
 
+open Finset in
 /-- Produces a valuation table entry for the lower equivariant limit profile from the lower hypothesis. -/
 theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGalois ℚ L] (hW : HasIntervalIndicatorEntries L) :
     ∃ κ : ℕ, 10 ≤ κ ∧
@@ -765,15 +767,15 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
   set T := M ^ 40
   have hm2 : M ^ 2 ≤ T := pow_le_pow_right₀ hm (by decide)
   have hM : 2 * M ≤ T := by nlinarith
-  have hTS : T ≤ S := mesh 40 (by omega)
-  have hSβ : S ^ 30 ≤ g.β :=
+  have hTS := mesh 40 (by omega)
+  have hSβ :=
     (pow_le_pow_right₀ hs (show 30 ≤ c+31 by omega)).trans
       ((pow_le_pow_left₀ (by linarith) (le_mul_of_one_le_right (by linarith) hr) _).trans R.scale_grid_span_pow_le_beta)
   have hβ1 := (one_le_pow₀ hs).trans hSβ
   have hβE : g.β ≤ g.gridEndpoint Lp := by linarith [R.beta_le_stepCutoff_div_three]
-  have hEw : g.gridEndpoint Lp ≤ wd := (le_mul_of_one_le_right hE.le (one_le_pow₀ hm)).trans R.half_width_le_window_log_width
+  have hEw := (le_mul_of_one_le_right hE.le (one_le_pow₀ hm)).trans R.half_width_le_window_log_width
   have hw1 : 1 ≤ wd := by linarith
-  have hwG : wd ≤ G := (le_self_pow₀ hw1 (by decide : 4 ≠ 0)).trans
+  have hwG := (le_self_pow₀ hw1 (by decide : 4 ≠ 0)).trans
     ((pow_le_pow_left₀ hw.le (by nlinarith [one_le_pow₀ hm (n := 2)]) _).trans R.window_top_pow_four_le_budget)
   set B := g.gridEndpoint Lp * T ^ c
   have hB : 2 * M * B ≤ wd := by
@@ -788,7 +790,7 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
   have hF := (hR.shift_data_of_admissible_modulus hq hR.degree_mul_log_sq_le_scale Unit).1
   have hn := IntervalProfileBounds.order_mul_log_prime_le_of_shift_data hs hF.toRationalShuktaData
   let a d (_ : Nat.Primes) (_ : Unit) := initialIndicatorProfile (d + 1) (Set.Ioc (p d) (p (d + 1)))
-  have ha : ∑ d ∈ Finset.range (2 * m), a d = fun _ _ ↦ t.prefixRankDropProfile Lp := by
+  have ha : ∑ d ∈ range (2 * m), a d = fun _ _ ↦ t.prefixRankDropProfile Lp := by
     funext P u
     simp [a, hsum]
   rw [← ha]
@@ -798,7 +800,7 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
     exact hM.trans hTS
   · intro d hd
     exact IntervalProfileBounds.admissible_const_unit_profile
-      (bounded_decreasing_step_profile (Finset.mem_range.mp hd) measurableSet_Ioc)
+      (bounded_decreasing_step_profile (mem_range.mp hd) measurableSet_Ioc)
       (fun i μ ↦ (NNReal.coe_le_one.mpr (initial_indicator_profile_le_one ..)).trans hs) hs hn
   · rw [ha]
     exact IntervalProfileBounds.admissible_const_unit_profile (t.isBoundedDecreasing_truncatedLimit _ ht)
@@ -807,14 +809,14 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
     exact (le_mul_of_one_le_left (by positivity) (by linarith)).trans (hB.trans hwG)
   · simpa using hB.trans hwG
   · intro d hd
-    have hd' := Finset.mem_range.mp hd
+    have hd' := mem_range.mp hd
     have hpd := hβ1.trans (hβ d)
     have hp := hβ1.trans (hβ (d+1))
     rcases (hmono (Nat.le_succ d)).eq_or_lt with h | h
     · intro X _
       simp only [a, h, Set.Ioc_self, initialIndicatorProfile_empty]
       exact (w.valuation_witness_zero_profiles ω (by linarith) _ _).mono (by positivity) (by positivity)
-    obtain ⟨P, hP⟩ := Finset.nonempty_of_sum_ne_zero (ne_zero_of_eq_one ω.prime_weights_sum_one)
+    obtain ⟨P, hP⟩ := nonempty_of_sum_ne_zero (ne_zero_of_eq_one ω.prime_weights_sum_one)
     have hYP : (Y : ℝ) ≤ P := by exact_mod_cast (R.thin P hP).1.le
     have hY := le_trans (one_le_pow₀ R.one_le_four_mul_m_sq_wd_mul_S) R.window_scale_pow_le_cutoff
     have hpc : (p (d+1) * S) ^ c ≤ (4 * (M ^ 2 * wd) * S) ^ (c + 31) := by
@@ -846,7 +848,7 @@ theorem exists_lower_limit_tableEntry (L : Type) [Field L] [NumberField L] [IsGa
     exact le_exp_of_log_le (hq.2.trans (by grw [hl, ← pow_succ']; bound))
   · simp
     nlinarith
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  simp only [sum_const, card_range, nsmul_eq_mul]
   push_cast
   grw [← hTS]
   unfold T

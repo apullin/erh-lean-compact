@@ -3016,3 +3016,123 @@ end Shukta.DigitFiltrations.DigitRealizationLemmas
 end
 end
 end
+
+@[expose] public section
+open Filter Topology
+open scoped NNReal
+noncomputable section
+namespace Shukta.PrimeLocalFiltrationGeometry
+
+section CompleteConeComparison
+variable {Y : Type*} [MetricSpace Y] [MetricCone Y] [CompleteCAT0Space Y]
+
+-- @[keep_shukta_api]
+theorem metric_cone_pairing_comm (x y : Y) : MetricCone.conePairing x y = MetricCone.conePairing y x :=
+  MetricCone.cone_pairing_comm x y
+
+-- @[keep_shukta_api]
+theorem metric_cone_dist_sq_eq_pairing (x y : Y) :
+    dist x y ^ 2 = MetricCone.conePairing x x + MetricCone.conePairing y y - 2 * MetricCone.conePairing x y := by
+  rw [MetricCone.dist_sq_eq_norm_sq_sub_pairing, MetricCone.cone_pairing_self, MetricCone.cone_pairing_self]
+
+-- @[keep_shukta_api]
+theorem metric_cone_pairing_smul_left (t : ℝ≥0) (x y : Y) :
+    MetricCone.conePairing (t • x) y = t * MetricCone.conePairing x y :=
+  MetricCone.cone_pairing_smul_left t x y
+
+-- @[keep_shukta_api]
+theorem metric_cone_box_comm (x y : Y) : MetricCone.box x y = MetricCone.box y x := MetricCone.cone_box_comm x y
+
+-- @[keep_shukta_api]
+theorem metric_cone_box_zero_right (x : Y) : MetricCone.box x 0 = x := MetricCone.box_zero_right x
+
+-- @[keep_shukta_api]
+theorem metric_cone_smul_box_distrib (t : ℝ≥0) (x y : Y) : t • MetricCone.box x y = MetricCone.box (t • x) (t • y) :=
+  MetricCone.smul_box_distrib t x y
+
+-- @[keep_shukta_api]
+theorem metric_cone_box_smul_same (s t : ℝ≥0) (x : Y) : MetricCone.box (s • x) (t • x) = (s + t) • x :=
+  MetricCone.smul_box_smul_same s t x
+
+-- @[keep_shukta_api]
+theorem metric_cone_pairing_box_self (x y : Y) : MetricCone.conePairing (MetricCone.box x y) (MetricCone.box x y) =
+    MetricCone.conePairing x x + MetricCone.conePairing y y + 2 * MetricCone.conePairing x y := by
+  rw [MetricCone.cone_pairing_self, MetricCone.radial_norm_sq_box, MetricCone.cone_pairing_self, MetricCone.cone_pairing_self]
+
+-- @[keep_shukta_api]
+theorem metric_cone_dist_box_right_le (x y y' : Y) : dist (MetricCone.box x y) (MetricCone.box x y') ≤ dist y y' := by
+  simpa using MetricCone.dist_box_le_sum_dist x y x y'
+end CompleteConeComparison
+
+-- @[keep_shukta_api]
+/-- A subset of a complete CAT(0) metric cone containing the origin and closed under scaling and cone addition is a box pairing cone. -/
+@[reducible] noncomputable def BoxPairingCone.ofMetricSubcone {Y : Type*} [MetricSpace Y] [MetricCone Y] [CompleteCAT0Space Y]
+    (S : Set Y) (h0 : (0 : Y) ∈ S) (hs : ∀ (t : ℝ≥0), ∀ x ∈ S, t • x ∈ S)
+    (hb : ∀ x ∈ S, ∀ y ∈ S, MetricCone.box x y ∈ S) : BoxPairingCone S where
+  toMetricSpace := Subtype.metricSpace
+  zero := ⟨0, h0⟩
+  smul t x := ⟨t • x.1, hs t x.1 x.2⟩
+  one_smul x := Subtype.ext (one_smul ℝ≥0 x.1)
+  mul_smul s t x := Subtype.ext (mul_smul s t x.1)
+  box x y := ⟨MetricCone.box x.1 y.1, hb _ x.2 _ y.2⟩
+  conePairing x y := MetricCone.conePairing x.1 y.1
+  cone_pairing_comm x y := metric_cone_pairing_comm x.1 y.1
+  dist_sq_eq_slope_difference_moment x y := metric_cone_dist_sq_eq_pairing x.1 y.1
+  zero_smul' x := Subtype.ext (MetricCone.zero_smul' x.1)
+  cone_pairing_smul_smul t x y := metric_cone_pairing_smul_left t x.1 y.1
+  pairing_add_le_pairing_box z x y := MetricCone.pairing_sum_le_pairing_box z.1 x.1 y.1
+  cone_box_comm x y := Subtype.ext (metric_cone_box_comm x.1 y.1)
+  box_zero_right x := Subtype.ext (metric_cone_box_zero_right x.1)
+  smul_box_distrib t x y := Subtype.ext (metric_cone_smul_box_distrib t x.1 y.1)
+  box_smul_same s t x := Subtype.ext (metric_cone_box_smul_same s t x.1)
+  pairing_box_self x y := metric_cone_pairing_box_self x.1 y.1
+  dist_box_right_nonexpansive x y y' := metric_cone_dist_box_right_le x.1 y.1 y'.1
+
+namespace BoxPairingCone
+variable {X : Type*} [BoxPairingCone X]
+
+-- @[keep_shukta_api]
+@[simp] theorem cone_pairing_zero_left (x : X) : conePairing 0 x = 0 := by
+  simpa [zero_smul'] using cone_pairing_smul_smul (0 : ℝ≥0) x x
+
+-- @[keep_shukta_api]
+@[simp] theorem box_cone_norm_comparison (x : X) : conePairing x 0 = 0 := by
+  rw [cone_pairing_comm, cone_pairing_zero_left]
+
+-- @[keep_shukta_api]
+/-- The squared distance to the origin is the self-pairing. -/
+theorem radial_norm_sq_eq_weighted_rank_sum (x : X) : dist x 0 ^ 2 = conePairing x x := by
+  simpa using dist_sq_eq_slope_difference_moment x 0
+
+-- @[keep_shukta_api]
+theorem cone_pairing_smul_right (t : ℝ≥0) (x y : X) : conePairing x (t • y) = t * conePairing x y := by
+  rw [cone_pairing_comm x (t • y), cone_pairing_smul_smul, cone_pairing_comm y x]
+
+private theorem dist_smul_smul (a : ℝ≥0) (x y : X) : dist (a • x) (a • y) = a * dist x y := by
+  have hsq : dist (a • x) (a • y) ^ 2 = (a * dist x y) ^ 2 := by
+    rw [mul_pow, dist_sq_eq_slope_difference_moment, dist_sq_eq_slope_difference_moment]
+    simp only [cone_pairing_smul_smul, cone_pairing_smul_right]
+    ring
+  exact (sq_eq_sq₀ dist_nonneg (mul_nonneg a.2 dist_nonneg)).1 hsq
+
+-- @[keep_shukta_api]
+theorem dist_smul_same_eq_abs_sub_mul (s t : ℝ≥0) (x : X) : dist (s • x) (t • x) = |(s : ℝ) - t| * dist x 0 := by
+  have hsq : dist (s • x) (t • x) ^ 2 = (|(s : ℝ) - t| * dist x 0) ^ 2 := by
+    rw [mul_pow, sq_abs, radial_norm_sq_eq_weighted_rank_sum, dist_sq_eq_slope_difference_moment]
+    simp only [cone_pairing_smul_smul, cone_pairing_smul_right]
+    ring
+  exact (sq_eq_sq₀ dist_nonneg (mul_nonneg (abs_nonneg _) dist_nonneg)).1 hsq
+
+-- @[keep_shukta_api]
+/-- Scalar multiplication on a box pairing cone is jointly continuous. -/
+theorem continuous_cone_smul : Continuous fun p : ℝ≥0 × X => p.1 • p.2 := by
+  refine continuous_iff_continuousAt.2 fun p => ?_
+  rw [ContinuousAt, tendsto_iff_dist_tendsto_zero]
+  refine squeeze_zero (fun _ => dist_nonneg) (fun q => (dist_triangle _ (q.1 • p.2) _).trans_eq
+    (by rw [dist_smul_smul, dist_smul_same_eq_abs_sub_mul])) ?_
+  exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
+end BoxPairingCone
+
+end Shukta.PrimeLocalFiltrationGeometry
+end
+end

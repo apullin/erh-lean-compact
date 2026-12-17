@@ -112,7 +112,7 @@ theorem projective_degree_eq_slope_sum (h : IsFullSlopeWitness L G η) (hz : Are
     ring), ProjectivePlaneEnergy.sum_const_prime_field_projective_line, h.dg]
   ring
 end IsFullSlopeWitness
-open Finset OnePoint in
+open Finset OnePoint Nat in
 /-- A flat configuration admits a full self witness whose scaling by p minus one recovers the projective convolution. -/
 theorem exists_full_self_witness (hL : L.IsSharpStar) :
     ∃ w : FrobeniusFamilyFiltration p M, IsFullSlopeWitness L L w ∧ ((p : ℝ≥0) - 1) • w = projectiveConvolution L := by
@@ -132,7 +132,7 @@ theorem exists_full_self_witness (hL : L.IsSharpStar) :
   simp [indexedStep, invFun_prime_field_point_apply, midpoint_norm_sq] at con
   refine ⟨w, ⟨hw.fin, by rw [hw.norm, midpoint_norm_sq], con, con, by rw [hw.dg, midpoint_norm_sq]; ring⟩, ?_⟩
   have e := hw.projective_support_eq_smul_extremizer H (by rw [map_univ_prime_field_points]; omega)
-  rw [map_univ_prime_field_points, show p + 1 - 2 = p - 1 by omega, Nat.cast_tsub, Nat.cast_one] at e
+  rw [map_univ_prime_field_points, show p + 1 - 2 = p - 1 by omega, cast_tsub, cast_one] at e
   exact e.symm
 section
 variable (hw : IsFullSlopeWitness L L w) (h : IsRealizationBox G B L)

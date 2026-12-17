@@ -3446,3 +3446,16 @@ end Shukta.DigitFiltrations.DigitReplication
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+namespace Shukta.DigitFiltrations.Core
+variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} (c : Core W)
+
+-- @[keep_shukta_api]
+theorem core_map_dist (x y : c.W'.M.F) : dist (c.levelSliceRel x) (c.levelSliceRel y) = dist x y :=
+  c.isometry_core_filtration_map.dist_eq x y
+
+end Shukta.DigitFiltrations.Core
+end
+end

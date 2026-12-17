@@ -3970,3 +3970,143 @@ def ValuedFiltration.centerBySlopeMoment {L : Type*} [NormalizedCompleteValuedLa
 end Shukta
 end
 end
+
+@[expose] public section
+open Filter Topology
+open scoped NNReal
+noncomputable section
+namespace Shukta
+
+namespace CompleteCAT0Space
+variable {X : Type*} [MetricSpace X] [CompleteCAT0Space X]
+
+-- @[keep_shukta_api]
+/-- Geodesic interpolation inside a nonempty closed geodesically convex subset agrees with ambient interpolation. -/
+theorem IsNonemptyClosedGeodesicConvex.coe_geodesic_interpolate {K : Set X} (h : IsNonemptyClosedGeodesicConvex K) (x y : K)
+    {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) :
+    ((haveI := h.to_complete_cat0_subtype; geodesicInterpolate x y t : K) : X) = geodesicInterpolate (x : X) y t :=
+  have := h.to_complete_cat0_subtype; isometry_map_geodesic_interpolate isometry_subtype_coe x y ht
+end CompleteCAT0Space
+
+-- @[keep_shukta_api]
+/-- Families of points along an ultrafilter whose rescaled distance to the base points is eventually bounded. -/
+structure BoundedUltralimitFamily {I : Type*} (𝒰 : Ultrafilter I) (X : I → Type*) [∀ i, MetricSpace (X i)]
+    (o : ∀ i, X i) (s : I → ℝ) where
+  val : ∀ i, X i
+  bdd : ∃ C, ∀ᶠ i in (𝒰 : Filter I), |s i| * dist (val i) (o i) ≤ C
+
+namespace BoundedUltralimitFamily
+variable {I : Type*} {𝒰 : Ultrafilter I} {X : I → Type*} [∀ i, MetricSpace (X i)] {o : ∀ i, X i} {s : I → ℝ}
+
+/-- Bounded families carry the pseudometric given by the ultralimit of rescaled distances. -/
+instance : PseudoMetricSpace (BoundedUltralimitFamily 𝒰 X o s) where
+  dist x y := realUltralimit 𝒰 fun i => |s i| * dist (x.val i) (y.val i)
+  dist_self x := by simp
+  dist_comm x y := by simp [dist_comm]
+  dist_triangle x y z := by
+    have key (x y : BoundedUltralimitFamily 𝒰 X o s) : Tendsto (fun i => |s i| * dist (x.val i) (y.val i)) 𝒰
+        (𝓝 (realUltralimit 𝒰 fun i => |s i| * dist (x.val i) (y.val i))) := by
+      obtain ⟨⟨C, hx⟩, D, hy⟩ := And.intro x.bdd y.bdd
+      refine tendsto_real_ultralimit_of_bounded (C := C + D) 𝒰 ((hx.and hy).mono fun i ⟨h1, h2⟩ => ?_)
+      rw [abs_of_nonneg (by positivity)]
+      nlinarith [dist_triangle_right (x.val i) (y.val i) (o i), abs_nonneg (s i)]
+    exact le_of_tendsto_of_tendsto' (key x z) ((key x y).add (key y z)) fun i => by
+      rw [← mul_add]; exact mul_le_mul_of_nonneg_left (dist_triangle _ _ _) (abs_nonneg _)
+end BoundedUltralimitFamily
+
+-- @[keep_shukta_api]
+/-- The rescaled metric ultralimit: the metric quotient of eventually bounded families. -/
+abbrev MetricUltralimit {I : Type*} (𝒰 : Ultrafilter I) (X : I → Type*) [∀ i, MetricSpace (X i)]
+    (o : ∀ i, X i) (s : I → ℝ) := SeparationQuotient (BoundedUltralimitFamily 𝒰 X o s)
+
+namespace MetricUltralimit
+variable {I : Type*} {𝒰 : Ultrafilter I} {X : I → Type*} [∀ i, MetricSpace (X i)] {o : ∀ i, X i} {s : I → ℝ}
+export SeparationQuotient (mk)
+
+-- @[keep_shukta_api]
+theorem dist_ultralimit_representatives (x y : BoundedUltralimitFamily 𝒰 X o s) :
+    dist (mk x) (mk y) = realUltralimit 𝒰 fun i => |s i| * dist (x.val i) (y.val i) :=
+  SeparationQuotient.dist_mk x y
+end MetricUltralimit
+
+namespace DigitFiltrations.DigitWindowLifts
+
+-- @[keep_shukta_api]
+/-- Induction over halving steps `z ↦ z / 2 + Δ` producing a weight that drops by `h` per step. -/
+theorem exists_weight_of_halving_induction {P : ℕ → ℝ → ℝ → Prop} {Δ Z h : ℝ} {N : ℕ} (hΔ : 0 ≤ Δ) (hh : 0 ≤ h)
+    (base : ∀ r z, 10 * Δ ≤ z → z ≤ 30 * Δ → P r 1 z)
+    (step : ∀ r < N, ∀ α z, 30 * Δ ≤ z → z ≤ Z → 1 - r * h ≤ α → α ≤ 1 → P r α (z / 2 + Δ) →
+      P (r + 1) (α - h) z) :
+    ∀ r ≤ N, ∀ z, 10 * Δ ≤ z → z ≤ Z → z ≤ 30 * Δ * (5 / 3) ^ r →
+      ∃ α, 1 - r * h ≤ α ∧ α ≤ 1 ∧ P r α z := by
+  intro r
+  induction r with
+  | zero => exact fun _ z h₁ _ h₃ => ⟨1, by simp, le_rfl, base 0 z h₁ (by simpa using h₃)⟩
+  | succ m ih =>
+    intro hm z h₁ h₂ h₃
+    have hr : 0 ≤ ((m + 1 : ℕ) : ℝ) * h := by positivity
+    rcases le_total z (30 * Δ) with hz | hz
+    · exact ⟨1, by linarith, le_rfl, base _ z h₁ hz⟩
+    have hp : Δ * 1 ≤ Δ * (5 / 3) ^ m := mul_le_mul_of_nonneg_left (one_le_pow₀ (by norm_num)) hΔ
+    rw [pow_succ] at h₃
+    obtain ⟨α, hα₁, hα₂, hP⟩ := ih (by omega) (z / 2 + Δ) (by linarith) (by linarith) (by linarith)
+    refine ⟨α - h, ?_, by linarith, step m (by omega) α z hz h₂ hα₁ hα₂ hP⟩
+    push_cast
+    linarith
+
+-- @[keep_shukta_api]
+/-- Cost comparison for splitting a window at a point `q` near its midpoint. -/
+theorem window_split_cost_le {j n z Δ q : ℝ} (hj₀ : 0 ≤ j) (hj : j + 1 ≤ n) (hΔ : 0 ≤ Δ)
+    (h₁ : z / 2 - 1 ≤ q) (h₂ : q ≤ z / 2) :
+    (j + 1) * (z / 2 + Δ) + j * (z - q) + q ≤ (j + 1) * z + n * (Δ + 1) := by
+  nlinarith [mul_nonneg hj₀ (sub_nonneg.2 h₁), mul_nonneg (sub_nonneg.2 hj) hΔ]
+end DigitFiltrations.DigitWindowLifts
+
+namespace UltralimitMaps
+open MetricUltralimit
+variable {I : Type*} {𝒰 : Ultrafilter I} {X : I → Type*} [∀ i, MetricSpace (X i)] {o : ∀ i, X i} {s : I → ℝ}
+
+-- @[keep_shukta_api]
+theorem ultralimit_map_compatibility (x y : BoundedUltralimitFamily 𝒰 X o s) :
+    Tendsto (fun i => |s i| * dist (x.val i) (y.val i)) 𝒰 (𝓝 (dist (mk x) (mk y))) := by
+  obtain ⟨⟨C, hx⟩, D, hy⟩ := And.intro x.bdd y.bdd
+  rw [dist_ultralimit_representatives]
+  refine tendsto_real_ultralimit_of_bounded (C := C + D) 𝒰 ((hx.and hy).mono fun i ⟨h1, h2⟩ => ?_)
+  rw [abs_of_nonneg (by positivity)]
+  nlinarith [dist_triangle_right (x.val i) (y.val i) (o i), abs_nonneg (s i)]
+
+-- @[keep_shukta_api]
+theorem mk_eq_mk_iff_tendsto_zero {x y : BoundedUltralimitFamily 𝒰 X o s} :
+    mk x = mk y ↔ Tendsto (fun i => |s i| * dist (x.val i) (y.val i)) 𝒰 (𝓝 0) := by
+  rw [← dist_eq_zero]
+  exact ⟨fun h => h ▸ ultralimit_map_compatibility x y, tendsto_nhds_unique (ultralimit_map_compatibility x y)⟩
+
+-- @[keep_shukta_api]
+theorem mk_eq_mk_of_eventually_eq {x y : BoundedUltralimitFamily 𝒰 X o s}
+    (h : ∀ᶠ i in (𝒰 : Filter I), x.val i = y.val i) : mk x = mk y :=
+  mk_eq_mk_iff_tendsto_zero.2 <| tendsto_const_nhds.congr' (h.mono fun i hi => by simp [hi])
+end UltralimitMaps
+
+namespace PrimeLocalFiltrationGeometry
+-- @[keep_shukta_api]
+/-- The three standard points `0`, `1`, `∞` of the projective line over a field. -/
+def standardProjectiveTriple (K : Type) [Field K] : Fin 3 → OnePoint K :=
+  ![((0 : K) : OnePoint K), ((1 : K) : OnePoint K), OnePoint.infty]
+end PrimeLocalFiltrationGeometry
+
+namespace MetricUltralimit
+variable {I : Type*} {𝒰 : Ultrafilter I} {X : I → Type*} [∀ i, MetricSpace (X i)] {o : ∀ i, X i} {s : I → ℝ}
+
+-- @[keep_shukta_api]
+theorem mk_surjective : Function.Surjective (mk : BoundedUltralimitFamily 𝒰 X o s → MetricUltralimit 𝒰 X o s) :=
+  SeparationQuotient.surjective_mk
+
+-- @[keep_shukta_api]
+theorem mk_eq_mk_of_eventually_eq {x y : BoundedUltralimitFamily 𝒰 X o s}
+    (h : ∀ᶠ i in (𝒰 : Filter I), x.val i = y.val i) : mk x = mk y :=
+  UltralimitMaps.mk_eq_mk_of_eventually_eq h
+end MetricUltralimit
+
+end Shukta
+end
+end

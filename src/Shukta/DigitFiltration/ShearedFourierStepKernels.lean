@@ -359,14 +359,6 @@ def shiftedStepBoxProfile (g : IsScaledIntegral) (S : StepBoxUnion g) (hi s : �
   fun m μ ↦ ∑ i ∈ Finset.range g.K,
     ((((S.f i - (m + k) : ℕ) : ℝ) * truncatedStepWeight g S hi s P i / MatchesOrbitActivity).toNNReal) * (g.encodedInput i).indicator 1 μ
 
-namespace ShiftedStepProfiles
-
-
-
-
-
-
-end ShiftedStepProfiles
 
 
 attribute [-instance] PrimeLocalFiltrationGeometry.instNeZeroNatPrimesPow

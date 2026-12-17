@@ -45,11 +45,11 @@ theorem channel_pairing_up_left (s c : ℝ) (τ u : HeckeAnalyticTransfer A) :
   congr 1
   ring
 
-open WeightedTensor in
+open WeightedTensor HeckeAnalyticTransfer in
 /-- A pairing channel is bounded above by the sum of the copy pairing channel and the first transfer's copy normalization. -/
 theorem channel_pairing_le_copy_channel_add (s : ℝ) {τ u : HeckeAnalyticTransfer A} (h : (commonRefinement s τ u).T ≠ 0) (hu : ∃ ω, u.T ω ≠ 0)
-    (htau : (commonRefinement 0 τ (HeckeAnalyticTransfer.sumCopyFamily A)).T ≠ 0) :
-    (commonRefinement s τ u).channelRepresentative F ≤ (commonRefinement s (HeckeAnalyticTransfer.sumCopyFamily A) u).channelRepresentative F + τ.valuationFiltrationPairingSum F := by
+    (htau : (commonRefinement 0 τ (sumCopyFamily A)).T ≠ 0) :
+    (commonRefinement s τ u).channelRepresentative F ≤ (commonRefinement s (sumCopyFamily A) u).channelRepresentative F + τ.valuationFiltrationPairingSum F := by
   refine (IsTensorReducible.channel_representative_le F (pairing_reduces_to_zero_pair_factor s τ u) h).trans_eq ?_
   rw [channel_representative_mul F (a := commonRefinement s _ u) (b := (commonRefinement 0 τ _).shift !₂[0, s]) (LeaveOneOutTensorBounds.raw_copy_pairing_tensor_ne_zero s hu) htau,
     channel_representative_shift F _ htau]
@@ -185,12 +185,6 @@ theorem exists_leave_one_out_row_limit (hA : ∀ᶠ σ in (𝒰 : Filter S), Non
   linarith
 
 end Shukta.TensorValuations.GaussianAmplification
-end
-end
-@[expose] public section
-
-open Finset Filter Topology
-noncomputable section
 namespace Shukta.TensorValuations.GaussianAmplification
 
 variable {F : Flat} {I : Finset BinaryIndex} {x : IndexedPartitionFiltration BinaryIndex} {j : ℕ}
@@ -203,7 +197,7 @@ theorem exists_filtration_transfer_tensor_ne_zero [Nonempty (BalancedWindowWord 
   exact ⟨ω, fun h ↦ by
     simpa [filtrationTransfer, filtrationTransferAtLevels] using congrFun h fun t ↦ Option.rec ω (fun e ↦ BalancedWindowWord.indexedStep (x e) ω) t⟩
 
-open Real in
+open Real WeightedTensor in
 /-- The exponential pairing of the scaled filtration transfer with the copy family tends to the Gaussian exponential moment. -/
 theorem tendsto_scaled_gaussian_exp_pairing (hF : F.IsPlacementHomogeneous) (hx : x.HasFiniteFiltrationSupport) (statusFlagWeight : HasGaussianTransferLimits F I x) {s a : ℝ} (hs : 0 < s)
     (ha : 0 ≤ a) :
@@ -214,20 +208,17 @@ theorem tendsto_scaled_gaussian_exp_pairing (hF : F.IsPlacementHomogeneous) (hx 
   intro t q
   have h : Tendsto (fun j ↦ (t j).ex F s) natHyperfilter (𝓝 (exp q)) := by
     refine (statusFlagWeight.one a ha).congr fun j ↦ ?_
-    have h := WeightedTensor.exp_channel_scale F (G := 1) hF (commonRefinement 1 (HeckeAnalyticTransfer.sumCopyFamily _) ((filtrationTransfer I j x).scaleFiltration a)) hs
+    have h := exp_channel_scale F (G := 1) hF (commonRefinement 1 (HeckeAnalyticTransfer.sumCopyFamily _) ((filtrationTransfer I j x).scaleFiltration a)) hs
     rw [← pairing_scale_both, scale_copy_family_eq_self, TransferSymmetries.scale_scale_eq_mul, mul_one] at h; rw [h]
     obtain ⟨h1, h2⟩ := filtration_transfer_scale_equivalent (j := j) hx ha
-    exact WeightedTensor.exp_channel_eq_of_mutual_reduction F 1
+    exact exp_channel_eq_of_mutual_reduction F 1
       (pairing_reduction_chain (.reductionChain_refl _) h1) (pairing_reduction_chain (.reductionChain_refl _) h2)
   refine ⟨h, ?_⟩
   rw [← log_exp q]
   refine ((h.log (exp_pos _).ne').const_mul s).congr' ?_
   filter_upwards [h.eventually_const_lt (exp_pos _)] with j hj
-  rw [WeightedTensor.exp_channel_eq_of_tensor_ne_zero F s (fun e ↦ hj.ne' (WeightedTensor.exp_channel_zero_of_tensor_zero F s e)),
+  rw [exp_channel_eq_of_tensor_ne_zero F s (fun e ↦ hj.ne' (exp_channel_zero_of_tensor_zero F s e)),
     log_exp, mul_div_cancel₀ _ hs.ne']
-
-end Shukta.TensorValuations.GaussianAmplification
-namespace Shukta.TensorValuations.GaussianAmplification
 
 section identityRankArrow
 variable (F : Flat) {A : Type} [Fintype A] [DecidableEq A] [Nonempty A] {c : HeckeAnalyticTransfer A} (n : ℕ) {h : ℝ}
@@ -301,7 +292,7 @@ theorem eventually_row_channel_ge_gaussian {ϑ : ℝ} (h0 : 0 < ϑ) (hStepNonneg
     (β := β) (by
       refine (statusFlagWeight.two Ξ (Nat.cast_nonneg Ξ) β).congr fun j ↦ ?_
       have h := exp_matrix_pairing_scale F hF hl 1 1 (fun _ : Unit ↦ HeckeAnalyticTransfer.sumCopyFamily (BalancedWindowWord I j))
-        (fun o : Bool => if o then ((filtrationTransfer I j x).scaleFiltration Ξ).up β else HeckeAnalyticTransfer.sumCopyFamily _) fun _ _ ↦ 1
+        (fun o : Bool ↦ if o then ((filtrationTransfer I j x).scaleFiltration Ξ).up β else HeckeAnalyticTransfer.sumCopyFamily _) fun _ _ ↦ 1
       simp only [apply_ite (HeckeAnalyticTransfer.scaleFiltration · (1 + ε)), TransferSymmetries.scale_up_transfer, TransferSymmetries.scale_scale_eq_mul, scale_copy_family_eq_self, mul_one] at h
       rw [shiftedTwoColumnPairing, amplifiedFiltrationInput, h]
       obtain ⟨h₁, h₂⟩ := filtration_transfer_scale_equivalent (j := j) hx (Nat.cast_nonneg Ξ)
@@ -339,9 +330,6 @@ theorem eventually_row_channel_ge_gaussian {ϑ : ℝ} (h0 : 0 < ϑ) (hStepNonneg
 
 end Shukta.TensorValuations.GaussianAmplification
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 open scoped NNReal ENNReal
 noncomputable section
@@ -514,9 +502,6 @@ theorem eventually_amplified_scaled_pairing_le (hF : F.IsPlacementHomogeneous) (
 
 end Shukta.TensorValuations
 end
-end
-@[expose] public section
-
 open Finset
 noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
@@ -661,12 +646,6 @@ theorem spectral_sum_assoc (A B C : HasCardinalityPowerBound H K) :
 
 end HasCardinalityPowerBound
 end Shukta.TensorValuations.SpectralTensorComparison
-end
-end
-@[expose] public section
-
-open Finset
-noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
 open Flat (halfSupportIntegral)
 
@@ -847,9 +826,6 @@ theorem frobeniusAction (hG : 0 < G) : Le F h s G 1 (Y ⊞ (Y.subtractProfiles J
 
 end Shukta.TensorValuations.SpectralTensorComparison.HasCardinalityPowerBound
 end
-end
-@[expose] public section
-
 open Finset
 noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
@@ -1092,12 +1068,6 @@ theorem spectral_le_of_diagonal_exp_le {P : HasCardinalityPowerBound H K'} {P' :
     _ = _ := by ring
 
 end Shukta.TensorValuations.SpectralTensorComparison.HasCardinalityPowerBound
-end
-end
-@[expose] public section
-
-open Finset
-noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
 open Flat (halfSupportIntegral)
 open WeightedTensor (toActionUnit integratedStepPenalty exp_channel_mul exp_channel_eq_of_tensor_ne_zero channel_action_unit_eq_log_card)
@@ -1146,10 +1116,10 @@ theorem repeat_option_reduces_to_sum (C : HasCardinalityPowerBound H K) (e : J' 
     · rfl
 
 
-open Prod in
+open Prod Real in
 /-- The exponential value of repeated spectral data scales by the exponential of the first separation times the logarithm of the repetition count. -/
 theorem exp_repeat_spectral_eq_mul [Nonempty J] (hh : 0 ≤ h) :
-    (repeatShuktaSubspace J X).ex F h s G = Real.exp (h * Real.log (Fintype.card J) / G) * X.ex F h s G := by
+    (repeatShuktaSubspace J X).ex F h s G = exp (h * log (Fintype.card J) / G) * X.ex F h s G := by
   classical
   let b := (toActionUnit J ![(0 : EuclideanPlane), !₂[0, h]]).mul (X.toSpectralWeightedTensor h s)
   let r (x : ∀ v, ((repeatShuktaSubspace J X).toSpectralWeightedTensor h s).X v) : ∀ v, b.X v :=
@@ -1336,9 +1306,6 @@ theorem identityRankArrow (hY : (unitIntervalQuotient H K).SpectralResolution Y)
 
 end Shukta.TensorValuations.SpectralTensorComparison.HasCardinalityPowerBound
 end
-end
-@[expose] public section
-
 open Finset
 noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
@@ -1501,16 +1468,13 @@ theorem adjoined_identity_reduces_to_from_cols [DecidableEq ρ] (h : ℝ) :
 
 end Shukta.TensorValuations.SpectralTensorComparison
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 noncomputable section
 namespace Shukta.TensorValuations.SpectralTensorComparison
 open Real
 
 -- @[keep_shukta_api]
-open Fintype in
+open Fintype HasCardinalityPowerBound in
 /-- A bound on adjoining identity columns yields the stated spectral replication estimate for the original transfer matrix. -/
 theorem replication_bound_of_identity_extension (F : Flat) {A ι ρ : Type} [Fintype A] [Fintype ι] [Fintype ρ] [DecidableEq ρ]
     [Nonempty A] [Nonempty ρ] (a : ι → HeckeAnalyticTransfer A) (v : Matrix ρ ι ℚ) {h s R G p : ℝ} (hh : 0 < h)
@@ -1520,7 +1484,7 @@ theorem replication_bound_of_identity_extension (F : Flat) {A ι ρ : Type} [Fin
     let e t := (projectiveLineRepresentative t (constantCopyRows ρ A) a v).ex F t
     (projectiveLineRepresentative h (constantCopyRows ρ A) a' (Matrix.fromCols v 1)).ex F h ≤ e h + p →
     let E := (card ρ : ℝ) ^ ((s - h) / G)
-    (card ρ : ℝ) ^ (s / G) ≤ (HasCardinalityPowerBound.transferWidthBound R G ^ 2) ^ (n + 1) *
+    (card ρ : ℝ) ^ (s / G) ≤ (transferWidthBound R G ^ 2) ^ (n + 1) *
       (e s ^ (s / G) + (p ^ (h / G) + 2 * e h ^ (h / G) / (n + 1 : ℝ) ^ (h / G)) * E) := by
   intro e hY
   dsimp only [e] at hY
@@ -1551,11 +1515,11 @@ theorem replication_bound_of_identity_extension (F : Flat) {A ι ρ : Type} [Fin
       (exp_pos (-(h * log (card A)) / h)))
     rw [mul_add, e1]
     exact hA.trans hY
-  have st := HasCardinalityPowerBound.identityRankArrow (HasCardinalityPowerBound.SpectralResolution.spectral_resolution_of_reindex
-      (A := HasCardinalityPowerBound.unitIntervalQuotient (paddedSpectralCoordinates a) (ρ × A))
+  have st := identityRankArrow (SpectralResolution.spectral_resolution_of_reindex
+      (A := unitIntervalQuotient (paddedSpectralCoordinates a) (ρ × A))
       (B := adjoinSpectralIdentity a v) Sum.inr id (fun _ _ ↦ rfl) fun _ ↦ le_rfl) hg hh hs hR
     (fun l ↦ ((a l.1).place_norm_le_radius l.2).trans (ha l.1)) hG n
-  dsimp only [HasCardinalityPowerBound.subtractProfiles, Sum.elim_inl] at st
+  dsimp only [subtractProfiles, Sum.elim_inl] at st
   rw [card_prod, Nat.cast_mul, log_mul (by positivity) (by positivity),
     he s (hh.trans_le hs), he h hh] at st
   have hP {x : ℝ} (hx : 0 < x) (y : ℝ) : x ^ (y / G) = exp (y * log x / G) := by
@@ -1574,9 +1538,6 @@ theorem replication_bound_of_identity_extension (F : Flat) {A ι ρ : Type} [Fin
 
 end Shukta.TensorValuations.SpectralTensorComparison
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 open scoped NNReal ENNReal
 noncomputable section
@@ -1652,9 +1613,6 @@ theorem card_le_of_transfer_limits (F : Flat) {S C : Type} {𝒰 : Filter S} [�
 
 end Shukta.TensorValuations
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 noncomputable section
 namespace Shukta.TensorValuations.SmallScaleTransferLimits
@@ -1694,7 +1652,7 @@ theorem exp_scaled_tagged_pairing_convex :
 
 
 
-open Real in
+open Real WeightedTensor in
 /-- Pairwise exponential bounds and a common radius bound give an explicit upper bound for the scaled tagged matrix pairing. -/
 theorem exp_scaled_tagged_pairing_le {η R B : ℝ} (hη : η ∈ Set.Ioc (0 : ℝ) 1) (hR : 0 ≤ R) (hb : ∀ k, (b k).placeRadius ≤ R)
     (ha : ∀ i, (a i).placeRadius ≤ R) (hB : ∀ k i, (commonRefinement 1 ((b k).scaleFiltration η) ((a i).scaleFiltration η)).ex F 1 ≤ B) :
@@ -1704,20 +1662,17 @@ theorem exp_scaled_tagged_pairing_le {η R B : ℝ} (hη : η ∈ Set.Ioc (0 : �
   have hr (u : HeckeAnalyticTransfer A) (hu : u.placeRadius ≤ R) : (u.scaleFiltration η).placeRadius ≤ R := by
     rw [HeckeAnalyticTransfer.place_radius_scale _ hη.1.le]
     exact (mul_le_of_le_one_left u.place_radius_nonneg hη.2).trans hu
-  rw [WeightedTensor.exp_channel_eq_rpow F hG one_pos, div_one]
-  refine rpow_le_rpow (WeightedTensor.exp_channel_nonneg ..) ((exp_matrix_pairing_le_of_radius F zero_le_one
+  rw [exp_channel_eq_rpow F hG one_pos, div_one]
+  refine rpow_le_rpow (exp_channel_nonneg ..) ((exp_matrix_pairing_le_of_radius F zero_le_one
     (fun k ↦ ((b k).scaleFiltration η).up (-β k)) (fun i ↦ ((a i).scaleFiltration η).up (α i)) m
     (fun k ↦ hr _ (hb k)) (fun i ↦ hr _ (ha i))
     hR le_rfl hG).trans (sum_le_sum fun k _ ↦ sum_le_sum fun i _ ↦ ?_)) hG.le
-  rw [← exp_unit_matrix_pairing, exp_matrix_pairing_shift_families, exp_unit_matrix_pairing, WeightedTensor.exp_channel_eq_rpow F one_pos hG]
-  exact mul_le_mul_of_nonneg_left (rpow_le_rpow (WeightedTensor.exp_channel_nonneg ..) (hB k i) (by positivity))
+  rw [← exp_unit_matrix_pairing, exp_matrix_pairing_shift_families, exp_unit_matrix_pairing, exp_channel_eq_rpow F one_pos hG]
+  exact mul_le_mul_of_nonneg_left (rpow_le_rpow (exp_channel_nonneg ..) (hB k i) (by positivity))
     (exp_pos _).le
 
 end Shukta.TensorValuations.SmallScaleTransferLimits
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 open scoped NNReal ENNReal
 noncomputable section
@@ -1879,7 +1834,7 @@ theorem gaussian_scalar_value_eq : r.trivialObject ⟨(), 0⟩ ⟨c₀, 0⟩ = 1
     (pairing_reduction_chain (s := 1) (.reductionChain_refl _) hp.1))
 
 
-open HeckeAnalyticTransfer in
+open HeckeAnalyticTransfer TransferSymmetries in
 theorem exists_induced_subquotient_map : ∃ r₂ : TaggedMatrixValue (C × C) Unit,
     ShuktaAnalyticData F 𝒱 (fun (c : C × C) σ ↦ (u c.1 σ).mul (u c.2 σ)) (c₀, c₀) r₂ ∧
     KroneckerSubspaceGeometry.IsKroneckerMultiplicative r r (r₂.pull (Tag.cellRepresentationData id) (Tag.cellRepresentationData fun _ => ())) := by
@@ -1894,10 +1849,10 @@ theorem exists_induced_subquotient_map : ∃ r₂ : TaggedMatrixValue (C × C) U
     obtain ⟨B, hB⟩ := W.pairingTensor c.1 ()
     obtain ⟨B', hB'⟩ := W.pairingTensor c.2 ()
     refine ⟨B * B', fun η hη ↦ ((hB η hη).and (hB' η hη)).mono fun σ h ↦ ?_⟩
-    rw [TransferSymmetries.scale_filtration_mul]
+    rw [scale_filtration_mul]
     refine (WeightedTensor.IsTensorReducible.exp_valuation_le F (pairing_reduction_chain ((hE σ).2.scaleFiltration hη.1.le)
       (.reductionChain_refl _)) one_pos).trans ?_
-    rw [TransferSymmetries.scale_filtration_mul, exp_pairing_mul F]
+    rw [scale_filtration_mul, exp_pairing_mul F]
     exact mul_le_mul h.1 h.2 (WeightedTensor.exp_channel_nonneg ..) ((WeightedTensor.exp_channel_nonneg ..).trans h.1)
   obtain ⟨r₂, hr₂, -⟩ := exists_matrix_transfer_ultralimit F _ one_pos (dampTransferAlongProduct u₂) (fun (_ : Unit) z ↦ sumCopyFamily (𝒜 z.2 × 𝒜 z.2))
     hR.damped_family_has_vanishing_radius (fun _ ↦ tendsto_const_nhds.congr fun _ ↦ (FiltrationTransferApproximation.copy_family_place_radius_zero _).symm)
@@ -1912,7 +1867,7 @@ theorem exists_induced_subquotient_map : ∃ r₂ : TaggedMatrixValue (C × C) U
     (W.eventually_nonempty_product_alphabet.mono fun _ h ↦ ⟨h, h⟩) b a v b' a' v'
   · refine IsMatrixTransferLimit.congr F one_pos (IsMatrixTransferLimit.pull F (hr₂) id fun _ : Unit × Unit ↦ ()) ?_ ?_
     · intro _
-      simp only [Function.comp_apply, dampTransferAlongProduct, u₂, TransferSymmetries.scale_filtration_mul]
+      simp only [Function.comp_apply, dampTransferAlongProduct, u₂, scale_filtration_mul]
       exact .of_forall fun _ ↦ ⟨.reductionChain_refl _, .reductionChain_refl _⟩
     · exact fun _ ↦ .of_forall fun z ↦ ⟨(hE z.2).2, (hE z.2).1⟩
   all_goals exact fun _ ↦ tendsto_const_nhds.congr fun _ ↦
@@ -1921,13 +1876,6 @@ theorem exists_induced_subquotient_map : ∃ r₂ : TaggedMatrixValue (C × C) U
 end ShuktaAnalyticData
 
 end Shukta.TensorValuations.AnalyticRankRealization
-end
-end
-@[expose] public section
-
-open Finset Filter Topology
-open scoped NNReal ENNReal
-noncomputable section
 namespace Shukta.TensorValuations
 
 open AnalyticRankRealization in
@@ -2006,16 +1954,16 @@ private theorem identity_defect_power_le_scaled_rank (k : ℕ) : ∀ {C : Type} 
 end powers
 
 -- @[keep_shukta_api]
-open AnalyticRankRealization in
+open AnalyticRankRealization KroneckerSubspaceGeometry in
 /-- The rank defect of adjoining the identity columns is bounded by the rank with contracted tag heights. -/
 theorem identity_defect_le_scaled_tag_rank {F : Flat} (hF : F.IsPlacementHomogeneous) {S C : Type} {𝒱 : Ultrafilter S} {𝒜 : S → Type}
     [∀ σ, Fintype (𝒜 σ)] {u : C → ∀ σ, HeckeAnalyticTransfer (𝒜 σ)} {c₀ : C} {r : TaggedMatrixValue C Unit}
     (W : ShuktaAnalyticData F 𝒱 u c₀ r) (hc : ∀ c, r.IsColumnLabelDominated c c₀)
     {ι ρ : Type} [Fintype ι] [Fintype ρ] [DecidableEq ρ] (a : ι → C) (v : Matrix ρ ι ℚ) :
-    KroneckerSubspaceGeometry.HasColumnAugmentationFormula r c₀ () a v := by
-  unfold KroneckerSubspaceGeometry.HasColumnAugmentationFormula
+    HasColumnAugmentationFormula r c₀ () a v := by
+  unfold HasColumnAugmentationFormula
   intro c h0
-  unfold KroneckerSubspaceGeometry.realizeFiltration
+  unfold realizeFiltration
   have hle := shifted_identity_extension_rank_bound r ⟨(), 0⟩ hc a v h0
   have key (l : ℝ) (hl : l ∈ Set.Ioo (0 : ℝ) 1) : identityColumnRankDefect r c₀ (fun i ↦ ⟨a i, c⟩) v ≤ r.N (fun _ : ρ ↦ ⟨(), 0⟩) (fun i ↦ ⟨a i, l * c⟩) v := by
     by_contra! hlt
@@ -2047,9 +1995,6 @@ theorem identity_defect_le_scaled_tag_rank {F : Flat} (hF : F.IsPlacementHomogen
 
 end Shukta.TensorValuations
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 noncomputable section
 namespace Shukta.TensorValuations.MirrorLimitRelations
@@ -2102,12 +2047,6 @@ theorem mirror_rank_trivial_object (c : C) (k : R) : r.transpose_of_mirror.trivi
   simp [OrderedMatrixValue.trivialObject, OrderedMatrixValue.transpose_mirror_matrix_value, Tag.negateInput, Function.comp_def]
 
 end Shukta.TensorValuations.MirrorLimitRelations
-end
-end
-@[expose] public section
-
-open Finset Filter Topology
-noncomputable section
 namespace Shukta.TensorValuations.MirrorLimitRelations
 
 /-- A supported filtration with positive spread together with its real threshold parameter. -/
@@ -2218,9 +2157,6 @@ theorem IsMirrorLimitOnSupport.transpose_of_mirror (hm : AreMirrorFlatValuations
 
 end Shukta.TensorValuations.MirrorLimitRelations
 end
-end
-@[expose] public section
-
 open Finset Filter Topology MeasureTheory ProbabilityTheory
 noncomputable section
 namespace Shukta.TensorValuations.MirrorLimitRelations
@@ -2262,23 +2198,20 @@ theorem gaussian_transfer_limits_of_gaussian_rank (hm : AreMirrorFlatValuations 
       congr 1 <;> funext o <;> cases o <;> first | rfl | simp [Tag.negateInput])
       (e.ones_value_two_rows_eq_gaussian z z true hy β 0)⟩
 
-open Set in
+open Set Neg in
 theorem gaussian_threshold_le_complement_neg {σ : ℝ} (hσ : 0 < σ) (b : ℝ) : scaledGaussianTail σ b ≤ 1 - scaledGaussianTail σ (-b) := by
   have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
-  have hm : (gaussianReal 0 1).map Neg.neg = gaussianReal 0 1 := by
+  have hm : (gaussianReal 0 1).map neg = gaussianReal 0 1 := by
     simpa using gaussianReal_map_neg (μ := 0) (v := 1)
   simp_rw [scaledGaussianTail, ← div_le_iff₀' hσ]
   change (gaussianReal 0 1).real (Ici _) ≤ 1 - (gaussianReal 0 1).real (Ici _)
   rw [← probReal_compl_eq_one_sub measurableSet_Ici, compl_Ici]
   conv_lhs => rw [← hm, map_measureReal_apply (by fun_prop) measurableSet_Ici]
-  rw [show Neg.neg ⁻¹' Ici (b / σ) = Iic (-b / σ) by grind,
+  rw [show neg ⁻¹' Ici (b / σ) = Iic (-b / σ) by grind,
     ← measureReal_congr Iio_ae_eq_Iic]
 
 end Shukta.TensorValuations.MirrorLimitRelations
 end
-end
-@[expose] public section
-
 open Finset Filter Topology
 noncomputable section
 namespace Shukta.TensorValuations.MirrorLimitRelations
@@ -2319,7 +2252,7 @@ theorem IsMirrorLimitOnSupport.target (hF : F.IsPlacementHomogeneous) (h : IsMir
       zero_filtration_copy_equivalent).symm
 
 -- @[keep_shukta_api]
-open Option in
+open Option HeckeAnalyticTransfer in
 /-- Evaluates the limit kernel on a column-augmented matrix [v | 1] as (exp c - 1) * r.N ... + card ρ. -/
 theorem IsMirrorLimitOnSupport.eval_fromCols_one_eq (hm : AreMirrorFlatValuations F F') (hF : F.IsPlacementHomogeneous) (hF' : F'.IsPlacementHomogeneous)
     (h : IsMirrorLimitOnSupport F F' I r) {ι ρ : Type} [Fintype ι] [Fintype ρ] [DecidableEq ρ]
@@ -2330,7 +2263,7 @@ theorem IsMirrorLimitOnSupport.eval_fromCols_one_eq (hm : AreMirrorFlatValuation
   intro p ha c hc
   let em (o : Option (PositiveSpreadFiltration I)) := o.elim p Sum.inr
   let u (o : Option (PositiveSpreadFiltration I)) (σ : AmplificationIndexTriple) :=
-    o.elim (HeckeAnalyticTransfer.sumCopyFamily (BalancedWindowWord I σ.2.2))
+    o.elim (sumCopyFamily (BalancedWindowWord I σ.2.2))
       (fun p ↦ (amplificationAtTripleIndex F' I p σ).transpose_of_mirror)
   have ex i : ∃ o, em o = a i := by
     obtain h | ⟨x, b, hx, hs, h⟩ := ha i
@@ -2341,7 +2274,7 @@ theorem IsMirrorLimitOnSupport.eval_fromCols_one_eq (hm : AreMirrorFlatValuation
   let r' : TaggedMatrixValue (Option (PositiveSpreadFiltration I)) Unit :=
     r.pull (Tag.cellRepresentationData em) (Tag.cellRepresentationData fun _ ↦ p)
   have hrk : IsMatrixTransferLimit F mirrorProductUltrafilter 1
-      (dampTransferAlongProduct u) (fun _ _ ↦ HeckeAnalyticTransfer.sumCopyFamily _) r' :=
+      (dampTransferAlongProduct u) (fun _ _ ↦ sumCopyFamily _) r' :=
     IsMatrixTransferLimit.congr F one_pos (IsMatrixTransferLimit.pull F @h em fun _ : Unit ↦ p)
       (fun c ↦ .of_forall fun z ↦ by
         cases c with
@@ -2362,7 +2295,7 @@ theorem IsMirrorLimitOnSupport.eval_fromCols_one_eq (hm : AreMirrorFlatValuation
       ⟨hn.mono fun _ ↦ BalancedWindowWord.nonempty_of_construction, (fun c ↦ by
         cases c with
         | none => exact ⟨0, .of_forall fun _ ↦ (FiltrationTransferApproximation.copy_family_place_radius_zero _).le⟩
-        | some p => simpa only [u, elim_some, HeckeAnalyticTransfer.place_radius_mirror] using amplification_radius_eventually_bounded p),
+        | some p => simpa only [u, elim_some, place_radius_mirror] using amplification_radius_eventually_bounded p),
       (by
         intro c _
         refine ⟨1, fun η hη ↦ ?_⟩
@@ -2372,7 +2305,7 @@ theorem IsMirrorLimitOnSupport.eval_fromCols_one_eq (hm : AreMirrorFlatValuation
         · simpa [u, GaussianAmplification.scale_copy_family_eq_self] using (exp_copy_pairing_self F zero_le_one 1).le
         simp only [u, elim_some, ← mirror_scale_transfer, exp_mirrored_pairing_swap hm, GaussianAmplification.scale_copy_family_eq_self]
         exact (exp_pairing_le_copy_of_nonpos_channel (scale_centered_copy_pairing_zero hF' hη.1.le _ _).le _).trans <|
-          (exp_pairing_eq_of_transfer_equiv ⟨.refl, .refl⟩ HeckeAnalyticTransfer.copy_family_mirror_equivalent).trans_le
+          (exp_pairing_eq_of_transfer_equiv ⟨.refl, .refl⟩ copy_family_mirror_equivalent).trans_le
             (exp_copy_pairing_self F' zero_le_one 1).le)
       , .of_forall fun _ ↦ ⟨.refl, .refl⟩, @hrk⟩ below o v c hc
   simp only [r', OrderedMatrixValue.pull, Sum.comp_elim] at pure
@@ -2389,7 +2322,7 @@ structure MirrorKernelPackage (F F' : Flat) (r₀ : TaggedMatrixValue (IndexedPa
 variable {r₀ : TaggedMatrixValue (IndexedPartitionFiltration BinaryIndex) (IndexedPartitionFiltration BinaryIndex)}
 
 -- @[keep_shukta_api]
-open IsMirrorLimitOnSupport in
+open IsMirrorLimitOnSupport Function in
 /-- Builds a local kernel extension on I from a MirrorKernelPackage and a symmetric limit kernel r. -/
 def MirrorKernelPackage.toLocalKernelExt (S : MirrorKernelPackage F F' r₀) (h : IsMirrorLimitOnSupport F F' I r) (hs : r.IsScalarShiftCompat) :
     FiltrationCutExtension r₀ I where
@@ -2404,9 +2337,9 @@ def MirrorKernelPackage.toLocalKernelExt (S : MirrorKernelPackage F F' r₀) (h 
   agree b a m hb ha := by
     refine NNReal.coe_injective (tendsto_nhds_unique (h _ _ m) (((S.is_limit_kernel I b a m hb ha).comp tendsto_mirror_discretization_hyperfilter).congr fun z ↦
       exp_matrix_eq_of_transfer_equiv (fun k ↦ ?_) (fun i ↦ ?_) m))
-    · simp only [Function.comp, Tag.map, mirror_row_plain_label_apply (hb k), one_mul]
+    · simp only [comp, Tag.map, mirror_row_plain_label_apply (hb k), one_mul]
       exact ⟨.refl, .refl⟩
-    · simp only [Function.comp, Tag.map, one_mul]
+    · simp only [comp, Tag.map, one_mul]
       have h := mirror_column_plain_label_equiv (F := F') (ha i) z
       exact ⟨h.2.up le_rfl, h.1.up le_rfl⟩
   source x b hx hσ :=
@@ -2424,7 +2357,7 @@ def MirrorKernelPackage.toLocalKernelExt (S : MirrorKernelPackage F F' r₀) (h 
     unfold KroneckerSubspaceGeometry.realizeFiltration at h
     rw [r.transpose_mirror_matrix_value, r.transpose_mirror_matrix_value, Sum.comp_elim, Matrix.transpose_fromCols, Matrix.transpose_transpose,
       Matrix.transpose_one] at h
-    simpa only [Function.comp_def, Tag.negateInput, neg_zero] using h
+    simpa only [comp_def, Tag.negateInput, neg_zero] using h
 
 end Shukta.TensorValuations.MirrorLimitRelations
 namespace Shukta.TensorValuations
@@ -2616,9 +2549,7 @@ theorem dimension_error_le_log_bound R : (2 * R : ℕ) * (5 * mulLogTwiceNat (4 
 
 end NodeDegreeTelescoping
 end Shukta
-end
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace NodeDegreeTelescoping
@@ -2720,7 +2651,6 @@ end NodeDegreeTelescoping
 end Shukta
 end
 end
-section
 @[expose] public section
 
 open scoped NNReal BigOperators
@@ -2883,9 +2813,7 @@ theorem sum_row_defect_eq_filtration_defect {y : A.M.F} {R'} (hy : IsBoundedInte
   grind
 
 end NodeDegreeTelescoping
-end Shukta
 open scoped BigOperators
-namespace Shukta
 namespace NodeDegreeTelescoping
 
 open Real in
@@ -2938,9 +2866,7 @@ theorem dvd_node_cross_det_of_dvd_evals {a b a' b' m} {p : ℤ × ℤ} (hp : IsC
   exact dvd_add (dvd_mul_of_dvd_left h _) (dvd_mul_of_dvd_left h' _)
 
 end NodeDegreeTelescoping
-end Shukta
 open scoped BigOperators
-namespace Shukta
 open MetricCone
 namespace ShuktaDegree
 open ArithmeticShukta Real
@@ -2974,9 +2900,7 @@ def HasNodeTelescopingDegreeBound : Prop :=
 
 
 end ShuktaDegree
-end Shukta
 open scoped BigOperators
-namespace Shukta
 namespace NodeReductionEstimates
 open ArithmeticShukta SubspaceSystem.Sub Matrix ContinuousValuedLattice Fintype RankedSubspaceSystem Finset IntegralNodeDegreeEstimates
 variable {ι κ J : Type} [Fintype ι] [Fintype κ] [Fintype J]
@@ -3091,10 +3015,8 @@ theorem pullbackTensorValuation t (h : HasAdelicReductionBudget d S X ε β) (hN
   exact (endomorphism_graph_map_inl_top _ _).symm
 end HasAdelicReductionBudget
 end NodeReductionEstimates
-end Shukta
 open Polynomial
 open scoped BigOperators
-namespace Shukta
 namespace NodeReductionEstimates
 open PolynomialFiltrations SubspaceSystem.Sub Matrix
 variable {k : ℕ}
@@ -3187,9 +3109,7 @@ theorem node_product_mul_matrix_entries_le (e e' : ℕ) :
   · exact_mod_cast node_product_coeff_abs_le E _
   simp
 end NodeReductionEstimates
-end Shukta
 open scoped BigOperators
-namespace Shukta
 namespace NodeReductionEstimates
 open ArithmeticShukta PolynomialFiltrations Real Fintype
 theorem mul_log_twice_nat_le_quadratic {n H m : ℕ} (hn : n ≤ 4 * m ^ 2) (hm : 1 ≤ m) (hH : 1 ≤ H) :
@@ -3281,9 +3201,7 @@ theorem exists_fiber_step_reduction_budget {C : ℝ} (hC : d.HasNodeDegreeAndRed
     rw [E'.2.2.2, hAggregateEquality] at this
     simp_all
 end NodeReductionEstimates
-end Shukta
 open scoped BigOperators
-namespace Shukta
 namespace NodeReductionEstimates
 open MetricCone ArithmeticShukta PolynomialFiltrations ContinuousValuedLattice Real Finset
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {k} (E : IntegralNodeFamily A k) {p : ℤ × ℤ}
@@ -3356,8 +3274,6 @@ theorem node_degree_and_reduction_le_budget {C₀ C : ℝ} (h₀ : 0 ≤ C₀) (
 
 end NodeReductionEstimates
 end Shukta
-end
-noncomputable section
 namespace Shukta
 namespace AbcNodePairings
 open MetricCone ArithmeticShukta
@@ -3674,7 +3590,6 @@ theorem sum_coordinate_rel_le_pow_rel (U : M.toSubspaceSystem.Sub Unit) (V : J �
 end RelativeRankSubspaceSystem
 
 end Shukta
-end
 end
 end
 end

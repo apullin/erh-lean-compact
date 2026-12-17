@@ -213,23 +213,8 @@ variable (w : ShuktaAnalyticData L)
 
 theorem reduced_subspace_hom_eq_reduce {P : Nat.Primes} (hP : P ∈ w.CoordinateSubspace) (y : w.W.M.F) : w.reducedSubspaceHom P y = w.reduceFiltration (w.selectedPair P hP) y := RationalFiltrationReduction.reduced_subspace_hom_eq_reduce w hP y
 
-theorem dist_reduced_subspace_hom_le (P : Nat.Primes) (y z : w.W.M.F) : dist (w.reducedSubspaceHom P y) (w.reducedSubspaceHom P z) ≤ dist y z := by
-  unfold reducedSubspaceHom
-  split
-  · exact NumberFieldLocalShuktaData.reduceFiltration_inner_eq _ _ y z
-  · simp
-
-theorem reduced_subspace_hom_smul (P : Nat.Primes) (t : ℝ≥0) (y : w.W.M.F) : w.reducedSubspaceHom P (t • y) = t • w.reducedSubspaceHom P y := by
-  unfold reducedSubspaceHom
-  split
-  · exact SubspaceReduction.reduceFiltration_box_eq _ t y
-  · exact (smul_cone_origin t).symm
-
-theorem reduced_subspace_hom_centered (P : Nat.Primes) (y : w.W.M.F) : w.reducedSubspaceHom P y.centerBySlopeMoment = (w.reducedSubspaceHom P y).centerBySlopeMoment := by
-  unfold reducedSubspaceHom
-  split
-  · exact SubspaceReduction.reduce_filtration_center_eq _ y
-  · exact ValuedFiltration.centered_filtration_zero.symm
+theorem dist_reduced_subspace_hom_le (P : Nat.Primes) (y z : w.W.M.F) : dist (w.reducedSubspaceHom P y) (w.reducedSubspaceHom P z) ≤ dist y z :=
+  w.dist_reduced_subspace_hom_le_dist P y z
 
 theorem reduced_subspace_hom_zero (P : Nat.Primes) : w.reducedSubspaceHom P 0 = 0 := by
   simpa only [zero_smul_cone_point] using w.reduced_subspace_hom_smul P 0 0
@@ -238,18 +223,10 @@ section AtCoordinatePrime
 variable {P : Nat.Primes} (hP : P ∈ w.CoordinateSubspace)
 include hP
 
-theorem reduced_subspace_hom_renaming (g : DigitRenamingGroup) (y : w.W.M.F) : w.reducedSubspaceHom P (g • y) = g • w.reducedSubspaceHom P y := by
-  simp only [w.reduced_subspace_hom_eq_reduce hP]
-  exact NumberFieldLocalShuktaData.reduceFiltration_dist_eq _ _ g y
-
 /-- At a coordinate prime, reduction preserves both the filtration mean and the radial norm. -/
 theorem reduced_subspace_hom_mean_norm (y : w.W.M.F) : (w.reducedSubspaceHom P y).slopeMoment = y.slopeMoment ∧ radialNorm (w.reducedSubspaceHom P y) = radialNorm y := by
   rw [w.reduced_subspace_hom_eq_reduce hP]
   exact NumberFieldLocalShuktaData.reduceFiltration_mean_eq _ _ y
-
-theorem reduced_subspace_hom_preserves_level {y : w.W.M.F} {R : ℕ} (h : PolynomialFiltrations.IsBoundedIntegralFiltration y R) : PolynomialFiltrations.IsBoundedIntegralFiltration (w.reducedSubspaceHom P y) R := by
-  rw [w.reduced_subspace_hom_eq_reduce hP]
-  exact SubspaceReduction.reduce_preserves_finite_level _ h
 
 theorem reduced_subspace_hom_partition {Γ : Type} {Z : DigitSampleSpace → Γ} (h : Loc Z) : w.reducedSubspaceHom P (kernelPartitionFiltration w.W Z) = kernelPartitionFiltration (w.A.res P) Z :=
   (w.reduced_subspace_hom_eq_reduce hP _).trans (NumberFieldLocalShuktaData.reduce_realized_filtration _ _ _ (DigitFiltrations.kernel_partition_admissible_of_local h))
@@ -300,23 +277,6 @@ theorem ShiftData.toRationalShuktaData (h : w.ShiftData ω S n q) : ShuktaAnalys
 
 end ShiftData
 
-open Fintype in
-/-- A uniform weighted bound over local places controls the prime weight where the corresponding coordinate-place value is large. -/
-theorem exceptional_weight_of_local_weight_sum {ω : PrimeWeightDistribution} (hω : w.HasFiniteSupportBound ω) (f : LiftedFiltration L → ℝ) (hf : ∀ q, 0 ≤ f q) {B K : ℝ}
-    (hB : ∀ T : Finset (LiftedFiltration L), ∑ q ∈ T, f q * w.normalizedPrimeLogWeight q ≤ B) (hK : 0 < K) :
-    ω.HasSmallExceptionalPrimeWeight ((card w.D : ℝ) * B / (K * ω.Λ)) fun P ↦ ∀ hP : P ∈ w.CoordinateSubspace, f (w.selectedPair P hP) < K := by
-  classical
-  let g : Nat.Primes → ℝ := fun P ↦ if hP : P ∈ w.CoordinateSubspace then f (w.selectedPair P hP) else 0
-  have hD : (0 : ℝ) < card w.D := by exact_mod_cast w.card_basis_index_pos
-  refine HasSmallExceptionalPrimeWeight.mono ω (ω.exceptional_weight_le_of_log_sum g (fun P ↦ by unfold g; split <;> simp [hf]) hK ?_) le_rfl
-    fun P _ hlt hP ↦ by simpa only [g, dite_eq_left hP] using hlt
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (hB (ω.S.attach.image fun P ↦ w.selectedPair P.1 (hω P.2))) hD.le)
-  rw [← sum_attach ω.S fun P ↦ g P * log P, sum_image fun P _ Q _ h ↦ Subtype.ext (congrArg (fun p : LiftedFiltration L ↦ p.1.P) h), mul_sum]
-  refine sum_le_sum fun P _ ↦ ?_
-  simp only [g, dite_eq_left (hω P.2), Ext.normalizedPrimeLogWeight, selectedPair]
-  field_simp
-  rfl
-
 end ShuktaAnalyticData
 
 private theorem two_le_triple_fiber_card (w : ShuktaAnalyticData L) {Y N'}
@@ -361,8 +321,12 @@ namespace ShuktaAnalyticData.TripleDivisorWitness
 variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {Y : ℕ} {ζ : ℝ}
   (T : w.TripleDivisorWitness ω Y ζ)
 
-private theorem triple_coordinates_uniform (β) {N' : ℕ} [NeZero Y] [NeZero N']
-    (hY : 2 ≤ Y) (hN : 2 ≤ N') (k : ℕ) (hk : 0 ≠ k) :
+section
+variable (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] (hY : 2 ≤ Y) (hN : 2 ≤ N')
+
+include hY hN in
+private theorem triple_coordinates_uniform
+    (k : ℕ) (hk : 0 ≠ k) :
     IsLocallyUniform (fun o ↦ T.windowBump β N' (tensorFunctional Y 0 o, tensorFunctional (w.tripleFiberCard Y N') k o)) := by
   have hM := two_le_triple_fiber_card w hY hN
   let _ : NeZero (w.tripleFiberCard Y N') := ⟨by omega⟩
@@ -370,7 +334,7 @@ private theorem triple_coordinates_uniform (β) {N' : ℕ} [NeZero Y] [NeZero N'
     ⟨coordinate_digit_uniform hY 0, coordinate_digit_uniform hM k,
       DigitProbability.indep_coordinate_digits_of_ne (fun e ↦ hk (congrArg Prod.snd e))⟩) (T.windowBump β N')
 
-private theorem lifts_eq_of_support_eq (β) {N' : ℕ} [NeZero Y] [NeZero N']
+private theorem lifts_eq_of_support_eq
     {o o'} (h : restrictDigitCoordinates (w.fieldTripleSupport Y N') o =
       restrictDigitCoordinates (w.fieldTripleSupport Y N') o') :
     T.U β N' o = T.U β N' o' ∧ T.U' β N' o = T.U' β N' o' := by
@@ -378,17 +342,20 @@ private theorem lifts_eq_of_support_eq (β) {N' : ℕ} [NeZero Y] [NeZero N']
   simp [U, U', liftBasisVariable, firstTripleCoordinates, secondTripleCoordinates, tensorFunctional, e (digitCoordinate Y 0),
     e (digitCoordinate (w.tripleFiberCard Y N') 1), e (digitCoordinate (w.tripleFiberCard Y N') 2)]
 
-theorem triple_shift_variables_local (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] (i : Fin 2) : Loc (T.V β N' i) := by
+theorem triple_shift_variables_local (i : Fin 2) : Loc (T.V β N' i) := by
   refine (local_restrict_digit_coordinates (w.fieldTripleSupport Y N')).local_of_determined_by fun o o' h ↦ ?_
   obtain ⟨h1,h2⟩ := T.lifts_eq_of_support_eq β h
   fin_cases i <;> simp [V, h1, h2]
 
-theorem encoded_window_factors_through_support (β : L ≃ₐ[ℚ] L) {N' : ℕ} [NeZero Y] [NeZero N'] (hY : 2 ≤ Y) (hN : 2 ≤ N')
+include hY hN in
+theorem encoded_window_factors_through_support
     (l : Bool × 𝓞 L) : IsDeterminedBy (T.timeBitLength β N' l) (restrictDigitCoordinates (w.fieldTripleSupport Y N')) := by
   intro o o' h
   obtain ⟨h1,h2⟩ := T.lifts_eq_of_support_eq β h
   unfold timeBitLength tripleWindowVariable tripleDifferenceQuotient
   rw [h1, h2]
+
+end
 
 open PrimeLocalFiltrationGeometry.PartitionEntropy ShearEncodingCardinality in
 /-- The partition filtration of an encoded window variable has radial norm bounded by the square root of twice the log tensor alphabet size. -/
@@ -705,14 +672,23 @@ theorem ShuktaAnalyticData.regular_shifted_fiber_norm_le (w : ShuktaAnalyticData
   rw [mul_assoc, sq]
   exact mul_le_mul ht.2.1 hnl (mul_nonneg (cast_nonneg _) (log_natCast_nonneg _)) hS0
 
-private theorem fiber_approx (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
+section
+variable (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
     {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {V : σ → DigitSampleSpace → 𝓞 L} (ht : w.IsRegularShiftedSystem ω S n a V) {y : w.W.M.F} {R B : ℝ}
-    (hy : w.IsRat y R B) {ν : ℝ} (hν : 1 ≤ ν) (hνS : ν ≤ S ^ 2)
-    (hN : ∀ P ∈ ω.S, ∀ E : σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n), (IsLocallyUniform fun o α ↦ E α o) →
+    (hy : w.IsRat y R B) (hR : R ≤ S ^ 7) {ν : ℝ} (hν : 1 ≤ ν) (hNormCapLeScaleSq : ν ≤ S ^ 2)
+    (hNormPreservation : ∀ P ∈ ω.S, ∀ E : σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n), (IsLocallyUniform fun o α ↦ E α o) →
       radialNorm (w.toRationalShuktaData.assembleDigitBox P n (a P) E) ≤ ν)
     (E : (P : Nat.Primes) → σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n)) (hE : ∀ P ∈ ω.S, w.IsApproximateUniformResidueFamily P n (4 * matrixDefectLogSum S) (E P) V)
-    {g : Nat.Primes → ℝ} (hg : ∀ P, 0 ≤ g P) {e : ℝ} (he : e ≤ S + 1) (hDepthLeOutside : ∑ P ∈ ω.S, ω.w P * g P ≤ e)
+    {g : Nat.Primes → ℝ} (hg : ∀ P, 0 ≤ g P) {e : ℝ}
+include hreg ht hy hE hg
+
+section
+variable (he : e ≤ S + 1) (hDepthLeOutside : ∑ P ∈ ω.S, ω.w P * g P ≤ e)
     (hQuantitativeConclusion : ω.HasSmallExceptionalPrimeWeight (S⁻¹ ^ 9) fun P ↦ dist (w.reducedSubspaceHom P y) (w.toRationalShuktaData.assembleDigitBox P n (a P) (E P)) ≤ g P + S⁻¹ ^ 2)
+include he hDepthLeOutside hQuantitativeConclusion
+
+include hν hNormCapLeScaleSq hNormPreservation in
+private theorem fiber_approx
     {r : ℝ} (hr' : min (20 * ν * sqrt (1 + log (ν * S)) + (e * (1 + 1 / S) + 1 / S)) (S ^ 3) ≤ r) :
     w.HasWeightedRationalDigitLift ω S n a V r B (e + 1 / S) := by
   classical
@@ -724,7 +700,7 @@ private theorem fiber_approx (w : ShuktaAnalyticData L) {ω : PrimeWeightDistrib
     have hi := one_div_le_one_div_of_le (by norm_num) hS
     have := mul_le_mul he (by linarith) (by positivity) (by linarith)
     show 20 * ν * sqrt (1 + log (ν * S)) + _ ≤ _
-    nlinarith [gaussian_clip_threshold_le_budget hS hν hνS]
+    nlinarith [gaussian_clip_threshold_le_budget hS hν hNormCapLeScaleSq]
   have hi := inv_anti₀ (by norm_num) hS
   have hj : 0 < S⁻¹ := by positivity
   have small (k : ℕ) (hk : 1 < k) : S⁻¹ ^ k ≤ S⁻¹ / 100 := by simpa using inv_gap hS hk
@@ -751,7 +727,7 @@ private theorem fiber_approx (w : ShuktaAnalyticData L) {ω : PrimeWeightDistrib
       exact h1
     rw [dist_comm]
     exact dist_slope_clip_le_of_gaussian_moments
-      (w.toRationalShuktaData.multidigit_assembly_even_moments P h7 hb hu) hS hν hνS (hN P hp Z hu)
+      (w.toRationalShuktaData.multidigit_assembly_even_moments P h7 hb hu) hS hν hNormCapLeScaleSq (hNormPreservation P hp Z hu)
   have h9 := small 9 (by decide)
   obtain ⟨p, hp, hand, hp'⟩ := HasSmallExceptionalPrimeWeight.exists_le_weighted_average
     ω hQuantitativeConclusion (by linarith) g hg hDepthLeOutside
@@ -797,35 +773,28 @@ private theorem fiber_approx (w : ShuktaAnalyticData L) {ω : PrimeWeightDistrib
   rw [ite_eq_right hq]
   refine (dist_le_radial_norm_sum ..).trans ?_
   rw [(w.reduced_subspace_hom_mean_norm (hIn hP) _).2]
-  refine (add_le_add ((hyr.range.radial_norm_le_support_radius w.W.mass).1.trans hr) (hN P hP Z hu)).trans ?_
+  refine (add_le_add ((hyr.range.radial_norm_le_support_radius w.W.mass).1.trans hr) (hNormPreservation P hP Z hu)).trans ?_
   linarith [hg P, pow_le_pow_right₀ (by linarith : 1 ≤ S) (show 2 ≤ 3 by decide)]
 
-open Nat in
+include hR in
+/-- A rational filtration with controlled weighted reduction errors yields a valuation witness with the same degree bound and the stated error increment. -/
+theorem ShuktaAnalyticData.valuation_witness_of_approx_reductions :
+    w.HasCubicRadiusDigitLift ω S n a V B (e + 1 / S) :=
+  fiber_approx w hreg ht hy (by nlinarith [hreg.1.1]) le_rfl (fun _ hp _ hu ↦ w.regular_shifted_fiber_norm_le ht hp hu) E hE hg he hDepthLeOutside
+    hQuantitativeConclusion (min_le_right ..)
+
+end
+
+include hR hν hNormCapLeScaleSq hNormPreservation in
 /-- A small weighted local error gives a global witness whose slope cutoff is bounded by the Gaussian threshold plus two. -/
-theorem ShuktaAnalyticData.global_witness_with_bounded_clip_error (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
-    {a : Primes → σ → ℕ → ℝ → ℝ≥0} {V : σ → DigitSampleSpace → 𝓞 L} (ht : w.IsRegularShiftedSystem ω S n a V) {y : w.W.M.F} {R B : ℝ}
-    (hy : w.IsRat y R B) (hR : R ≤ S ^ 7) {ν : ℝ} (hν : 1 ≤ ν) (hNormCapLeScaleSq : ν ≤ S ^ 2)
-    (hNormPreservation : ∀ P ∈ ω.S, ∀ E : σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n), (IsLocallyUniform fun o α ↦ E α o) →
-      radialNorm (w.toRationalShuktaData.assembleDigitBox P n (a P) E) ≤ ν)
-    (E : (P : Primes) → σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n)) (hE : ∀ P ∈ ω.S, w.IsApproximateUniformResidueFamily P n (4 * matrixDefectLogSum S) (E P) V)
-    {g : Primes → ℝ} (hg : ∀ P, 0 ≤ g P) {e : ℝ} (he : e ≤ 3 / 2) (hDepthLeOutside : ∑ P ∈ ω.S, ω.w P * g P ≤ e)
+theorem ShuktaAnalyticData.global_witness_with_bounded_clip_error (he : e ≤ 3 / 2) (hDepthLeOutside : ∑ P ∈ ω.S, ω.w P * g P ≤ e)
     (hQuantitativeConclusion : ω.HasSmallExceptionalPrimeWeight (S⁻¹ ^ 9) fun P ↦ dist (w.reducedSubspaceHom P y) (w.toRationalShuktaData.assembleDigitBox P n (a P) (E P)) ≤ g P + S⁻¹ ^ 2) :
     w.HasWeightedRationalDigitLift ω S n a V (20 * ν * sqrt (1 + log (ν * S)) + 2) B (e + 1 / S) := by
   have hS := hreg.1.1
   exact fiber_approx w hreg ht hy hν hNormCapLeScaleSq hNormPreservation E hE hg (by linarith) hDepthLeOutside hQuantitativeConclusion
     (min_le_of_left_le (by linarith [one_div_le_one_div_of_le (by norm_num) hS, mul_le_mul_of_nonneg_right he (by positivity : (0 : ℝ) ≤ 1 / S)]))
 
-open Nat in
-/-- A rational filtration with controlled weighted reduction errors yields a valuation witness with the same degree bound and the stated error increment. -/
-theorem ShuktaAnalyticData.valuation_witness_of_approx_reductions (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
-    {a : Primes → σ → ℕ → ℝ → ℝ≥0} {V : σ → DigitSampleSpace → 𝓞 L} (ht : w.IsRegularShiftedSystem ω S n a V) {y : w.W.M.F} {R B : ℝ}
-    (hy : w.IsRat y R B) (hR : R ≤ S ^ 7)
-    (E : (P : Primes) → σ → DigitSampleSpace → ZMod ((P : ℕ) ^ n)) (hE : ∀ P ∈ ω.S, w.IsApproximateUniformResidueFamily P n (4 * matrixDefectLogSum S) (E P) V)
-    {g : Primes → ℝ} (hg : ∀ P, 0 ≤ g P) {e : ℝ} (he : e ≤ S + 1) (hDepthLeOutside : ∑ P ∈ ω.S, ω.w P * g P ≤ e)
-    (hQuantitativeConclusion : ω.HasSmallExceptionalPrimeWeight (S⁻¹ ^ 9) fun P ↦ dist (w.reducedSubspaceHom P y) (w.toRationalShuktaData.assembleDigitBox P n (a P) (E P)) ≤ g P + S⁻¹ ^ 2) :
-    w.HasCubicRadiusDigitLift ω S n a V B (e + 1 / S) :=
-  fiber_approx w hreg ht hy (by nlinarith [hreg.1.1]) le_rfl (fun _ hp _ hu ↦ w.regular_shifted_fiber_norm_le ht hp hu) E hE hg he hDepthLeOutside
-    hQuantitativeConclusion (min_le_right ..)
+end
 
 private theorem modular_coupling_move {w : ShuktaAnalyticData L} {P n τ E} {V : σ → DigitSampleSpace → 𝓞 L} (h : w.IsApproximateUniformResidueFamily P n τ E V)
     (hV : ∀ α, Loc (V α)) (g) : w.IsApproximateUniformResidueFamily P n τ (fun α ↦ renameDigits g (E α)) (fun α ↦ renameDigits g (V α)) :=
@@ -1202,185 +1171,54 @@ theorem regular_pair_data_implies_swap_transfer (w : ShuktaAnalyticData L) {ω S
       (locally_uniform_comp_equiv hU (Equiv.funUnique Unit _).symm) hdrop
 
 set_option maxHeartbeats 800000 in
-open Classical in
-/-- A rational filtration of controlled range and degree approximates the projective node construction outside a set of small prime weight. -/
-private theorem exists_rat_approx_of_projective_nodes (w : ShuktaAnalyticData L) (ω) {S δ} (hS : 100 ≤ S) (hω : w.HasFiniteSupportBound ω)
-    (hc : w.fieldConstant ≤ S) (hδ : 1 / S ≤ δ) {k : ℕ} (hk : 1 ≤ k)
-    (integralNodeMatrices : Fin k → Matrix (Fin 2) (Fin 2) (𝓞 L)) (hMatrixDetNeZero : ∀ v, (integralNodeMatrices v).det = 1)
-    (hap : Pairwise fun v v' ↦ integralNodeMatrices v 0 0 * integralNodeMatrices v' 0 1 - integralNodeMatrices v 0 1 * integralNodeMatrices v' 0 0 ≠ 0) {Hn : ℕ} (hHn : 1 ≤ Hn)
-    (hH : ∀ v i j, NumberField.house ((integralNodeMatrices v i j : 𝓞 L) : L) ≤ Hn) (log_node_abs_le_sq : Real.log Hn ≤ S)
-    (hoff : ∀ v, integralNodeMatrices v 0 1 ≠ 0) {u finiteFamilyBound initialDegree} (hu : w.IsRat u finiteFamilyBound initialDegree) {t ρ₀ : ℝ}
-    (ht : 1 ≤ t) (hrho : 1 ≤ ρ₀) {y : Fin k → w.W.M.F} {R} {B : Fin k → ℝ}
-    (hy : ∀ v, w.IsRat (y v) R (B v))
-    (hsandwich : ∀ v a, u.step (a / t + ρ₀) ≤ (y v).step a ∧ (y v).step a ≤ u.step (a / t - ρ₀))
-    (hρ : (k : ℝ) * (R + 3) ≤ S) (hB : ∑ v, B v ≤ S) (hΛ : S ^ 20 ≤ ω.Λ) :
-    ∃ x, w.IsRat x (k * (R + 3) + 2 * k)
-        (∑ v, B v + 4 * w.fieldConstant * (k * t * (ρ₀ + 1)) ^ 2 * Real.log (2 * Hn) +
-          w.fieldConstant * (k * t) * (finiteFamilyBound + 8 * (ρ₀ + 1)) * log (48 * (k * t) * (ρ₀ + 1))) ∧
-      ω.HasSmallExceptionalPrimeWeight δ fun P ↦ ∀ hP : P ∈ w.CoordinateSubspace, ∀ nd : Fin k → OnePoint (primeFieldAlgClosure P), Function.Injective nd →
-        (∀ v, mappedFirstRowForm (w.ι P hP) (integralNodeMatrices v) (PolynomialFiltrations.toRealCoordinates (nd v)) = 0) → ∀ s : OnePoint (primeFieldAlgClosure P),
-        (PolynomialFiltrations.toRealCoordinates s).1 = 0 → ∀ z : OnePoint (primeFieldAlgClosure P) → (w.A.res P).M.F,
-          dist (w.reducedSubspaceHom P x) (projectiveConv (P : ℕ) (univ.image nd) z s) ≤
-            ∑ v, dist (w.reducedSubspaceHom P (y v)) (z (nd v)) + 2 * k + δ + |∑ v, (z (nd v)).slopeMoment| := by
-  have hIndexPos : (0 : ℝ) < k := by exact_mod_cast hk
-  have hmassW : totalValuation (w.W.M.Sub Unit) = 1 := w.W.mass
-  have hR0 := RoundedConvolutionBounds.bounded_slope_radius_nonneg_of_mass_one hmassW (hy ⟨0, hk⟩).range
-  have hbase0 := RoundedConvolutionBounds.bounded_slope_radius_nonneg_of_mass_one hmassW hu.range
-  have hS0 : 0 < S := by linarith
-  have hδpos := lt_of_lt_of_le (by positivity) hδ
-  have hfield0 : 0 ≤ w.fieldConstant := by linarith [w.uniform_field_degree_estimates.hundred]
-  have hd := w.card_basis_index_le_field_constant.trans hc
-  let R' := ⌈R⌉₊ + 2
-  have hRangeAddTwoLeGrid : R + 2 * 1 ≤ (R' : ℝ) := by simp [R', Nat.le_ceil]
-  have hGridRangeLeAddThree : (R' : ℝ) ≤ R + 3 := by
-    unfold R'
-    push_cast
-    linarith [Nat.ceil_lt_add_one hR0]
-  choose z hfin hgrid hdegree happrox hmean_grid hshift using
-    fun v ↦ exists_rational_slope_grid_approx w (hy v) one_pos hRangeAddTwoLeGrid
-  have := Fin.pos_iff_nonempty.1 hk
-  let nd := fun v ↦ IntegralMatrixNodes.firstRowKernelPoint (algebraMap (𝓞 L) L) (integralNodeMatrices v)
-  have hnd (v) := IntegralMatrixNodes.first_row_form_at_kernel_point_eq_zero (algebraMap (𝓞 L) L) (integralNodeMatrices v)
-  have hinj := IntegralMatrixNodes.injective_first_row_kernel_point hap
-  let Z := z ∘ Function.invFun nd
-  have hz (v) : Z (nd v) = z v := congrArg z (Function.leftInverse_invFun hinj v)
-  simp only [mul_one, ← hz] at hfin hgrid hdegree hmean_grid hshift happrox
-  have hzint (v) := RoundedConvolutionBounds.integral_slope_bound_of_unit_grid (hgrid v)
-  let pt : OnePoint L := (0 : L)
-  have hpt : PolynomialFiltrations.toRealCoordinates pt = (0, 1) := rfl
-  have hoff_zero (v) : integralNodeMatrices v 0 0 * 0 + integralNodeMatrices v 0 1 * 1 ≠ 0 := by simpa using hoff v
-  have hH1 : (1 : ℝ) ≤ Hn := by exact_mod_cast hHn
-  have hhouse (i : ℤ) (hi : (↑|i| : ℝ) ≤ Hn) := (NumberField.house_intCast (K := L) i).le.trans hi
-  have h0 := hhouse 0 (by simp)
-  have h1 := hhouse 1 (by simpa using hH1)
-  push_cast at h0 h1
-  have hcop : IsCoprime (0 : 𝓞 L) 1 := isCoprime_zero_left.2 isUnit_one
-  obtain ⟨hfg, hrange, hmean, excess, hnonneg, hsum, hdist⟩ :=
-    rounded_conv_local_defect_bounds w (p := (0, 1)) integralNodeMatrices hMatrixDetNeZero hap
-      hHn hH hcop h0 h1 hoff_zero nd hnd Z (R := R') hfin hzint pt (by simp [hpt])
-  let F := specializedLineFiltration nd Z R' pt
-  let E : w.IntegralNumberFieldNodeFamily k :=
-    { integralNodeFrame w integralNodeMatrices hMatrixDetNeZero hap (fun v ↦ Z (nd v)) R' hzint with
-      integralNodeMatrices := integralNodeMatrices
-      cast := fun _ ↦ rfl
-      one := hMatrixDetNeZero
-      fin := hfin
-      H := Hn
-      one_le := hHn
-      bound := hH }
-  have hoff0 : E.IsOffDivisor (0, 1) := by
-    simpa using integral_frame_eval_point_admissible w (p := (0, 1)) hMatrixDetNeZero hap hcop
-      hoff_zero (fun v ↦ Z (nd v)) R' hzint
-  have hFE : F = E.evaluationFiber (0, 1) :=
-    rounded_conv_eq_integral_frame_eval w hMatrixDetNeZero hap (p := (0, 1)) hcop
-      hoff_zero (nd := nd) hnd (N := univ.image nd) (fun u ↦ by simp) Z
-      (R := R') hzint (s := pt) (by simp [hpt])
+/-- At zero, use the common filtration to bound the degree of the rounded frame. -/
+private theorem centered_zero_bound {w : ShuktaAnalyticData L} {k : ℕ} (hk : 1 ≤ k)
+    {u D B} (hu : w.IsRat u D B) {t r : ℝ} (ht : 1 ≤ t) (hr : 1 ≤ r) {y : Fin k → w.W.M.F}
+    (hsandwich : ∀ v a, u.step (a / t + r) ≤ (y v).step a ∧ (y v).step a ≤ u.step (a / t - r))
+    (E : w.IntegralNumberFieldNodeFamily k) {K C : ℝ} (off : E.IsOffDivisor (0, 1))
+    (bound : E.totalWindowRadius ≤ K) (hsum : ∑ v, w.numberFieldFiltrationDegree (E.z v) ≤ C)
+    (mean : ∀ v, |(E.z v).slopeMoment| ≤ 2) (shift : ∀ v, IsWithinSlopeShift 2 (E.z v) (y v)) :
+    w.IsRat (E.evaluationFiber (0, 1)).centerBySlopeMoment (K + 2 * k)
+      (C + 4 * w.fieldConstant * (k * t * (r + 1)) ^ 2 * log (2 * E.H) +
+        w.fieldConstant * (k * t) * (D + 8 * (r + 1)) * log (48 * (k * t) * (r + 1))) := by
   have ht0 : 0 < t := by linarith
   let t' : ℝ≥0 := ⟨t, ht0.le⟩
-  let roundedRadius := ⌈t * ρ₀⌉₊ + 2
-  have hceil_lo : t * ρ₀ + 2 ≤ (roundedRadius : ℝ) := by simp [roundedRadius, Nat.le_ceil]
-  have hceil_hi : (roundedRadius : ℝ) ≤ 2 * t * (ρ₀ + 1) := by
+  let roundedRadius := ⌈t * r⌉₊ + 2
+  have hceil_lo : t * r + 2 ≤ (roundedRadius : ℝ) := by simp [roundedRadius, Nat.le_ceil]
+  have hceil_hi : (roundedRadius : ℝ) ≤ 2 * t * (r + 1) := by
     unfold roundedRadius
     push_cast
-    linarith [Nat.ceil_lt_add_one (by positivity : 0 ≤ t * ρ₀), one_le_mul_of_one_le_of_one_le ht hrho]
+    linarith [Nat.ceil_lt_add_one (by positivity : 0 ≤ t * r), one_le_mul_of_one_le_of_one_le ht hr]
   have hstep : ∀ a, (t' • u).step a = u.step (a / t) := ValuedFiltration.smul_filtration_step (show 0 < t' from ht0).ne' u
   -- Scale the base filtration once for the two sides of the sandwich.
   have hbase := hu.smul t'
-  have hdeg := frame_eval_zero_degree_le_of_sandwich w hk E hoff0 (R := t * finiteFamilyBound)
+  have hdeg := frame_eval_zero_degree_le_of_sandwich w hk E off (R := t * D)
     (ρ := roundedRadius) (by unfold roundedRadius; omega) hbase.fin hbase.range
     (fun v a ↦ by
       rw [ValuedFiltration.step_translate_levels, hstep]
-      refine (u.anti ?_).trans ((hsandwich v (a + 2)).1.trans (hshift v a).1)
+      refine (u.anti ?_).trans ((hsandwich v (a + 2)).1.trans (shift v a).1)
       field_simp
       linarith)
     (fun v a ↦ by
       rw [ValuedFiltration.step_translate_levels, hstep]
-      refine (hshift v a).2.trans ((hsandwich v (a - 2)).2.trans (u.anti ?_))
+      refine (shift v a).2.trans ((hsandwich v (a - 2)).2.trans (u.anti ?_))
       field_simp
       linarith)
-  rw [← hFE] at hdeg
-  have hb := sum_le_sum (s := univ) fun v _ ↦ hdegree v
-  have hcost := IntegralFrameHeightBounds.scaled_frame_degree_budget_le (k := (k : ℝ)) hfield0
-    (by exact_mod_cast hk) ht hrho hbase0 hH1 hceil_lo hceil_hi
-  have hm : |F.slopeMoment| ≤ 2 * k := by
-    rw [hmean]
-    refine (abs_sum_le_sum_abs ..).trans ((sum_le_sum fun v _ ↦ hmean_grid v).trans ?_)
-    simp [mul_comm]
-  have hscale := mul_le_mul_of_nonneg_left hGridRangeLeAddThree hIndexPos.le
-  refine ⟨F.centerBySlopeMoment, (Ext.IsRat.centerBySlopeMoment hfg hrange).mono (by linarith) (by rw [add_assoc] at hdeg ⊢; exact hdeg.trans (add_le_add hb hcost)), ?_⟩
-  -- Exclude primes where a minor or an off-diagonal entry vanishes,
-  -- then account for the local rounding defect.
-  let pairs := (univ : Finset (Fin k × Fin k)).filter fun p ↦ p.1 ≠ p.2
-  have hminor : (1 : ℝ) ≤ 2 * (Hn : ℝ) ^ 2 := by nlinarith
-  have hm1 := exceptional_weight_finset_forall ω pairs _ _ fun nodePair hvw ↦ w.exceptional_weight_residue_vanishing hω (hap (mem_filter.1 hvw).2)
-      (IntegralFrameHeightBounds.house_first_row_minor_le (hH _) (hH _)) hminor
-  have hoff_good := exceptional_weight_finset_forall ω univ _ _ fun v _ ↦ w.exceptional_weight_residue_vanishing hω (hoff v) (hH v 0 1) hH1
-  have hGridRadiusPos : (0 : ℝ) < R' := by linarith
-  refine HasSmallExceptionalPrimeWeight.mono ω (HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison ω (HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison ω hm1 hoff_good) (w.exceptional_weight_of_local_weight_sum hω excess hnonneg hsum (show 0 < δ ^ 2 / (4 * k * R') by positivity))) ?_ ?_
-  · have hkS : (k : ℝ) ≤ S := by nlinarith [mul_nonneg hIndexPos.le hR0]
-    have hkR := hscale.trans hρ
-    have hs1 : 1 ≤ S := by linarith
-    have h3 : S ^ 3 ≤ S ^ 4 := pow_le_pow_right₀ hs1 (by decide)
-    have h4 : S ^ 4 ≤ S ^ 7 := pow_le_pow_right₀ hs1 (by decide)
-    refine le_trans (add_le_add (add_le_add ?_ ?_) ?_) (show δ / 3 + δ / 3 + δ / 3 ≤ δ by linarith)
-    · rw [sum_const, nsmul_eq_mul, ← mul_div_assoc]
-      apply RoundedConvolutionBounds.defect_div_prime_weight_le_third hS hδ hΛ
-      have hcard : (pairs.card : ℝ) ≤ S ^ 2 := (Nat.cast_le.mpr ((card_filter_le _ _).trans (by simp [sq]) : pairs.card ≤ k ^ 2)).trans (by push_cast; gcongr)
-      have hlog := log_nonneg hminor
-      have hl : log (2 * (Hn : ℝ) ^ 2) ≤ 1 + 2 * S := by
-        rw [log_mul (by norm_num) (by positivity), log_pow]
-        push_cast
-        linarith [log_two_lt_d9]
-      calc
-        _ ≤ S ^ 2 * (S * (1 + 2 * S)) := by gcongr
-        _ ≤ _ := by linarith [pow_pos hS0 7]
-    · rw [sum_const, nsmul_eq_mul, ← mul_div_assoc, card_univ, Fintype.card_fin]
-      apply RoundedConvolutionBounds.defect_div_prime_weight_le_third hS hδ hΛ
-      have := log_nonneg hH1
-      calc
-        _ ≤ S * (S * S) := by gcongr
-        _ ≤ _ := by linarith [pow_pos hS0 7]
-    have hp := mul_pos hIndexPos hGridRadiusPos
-    have hl : log (2 * Hn * k * (R' : ℝ)) ≤ 2 * S + 1 := by
-      rw [mul_assoc, log_mul (by positivity) hp.ne', log_mul (by norm_num) (by positivity)]
-      linarith [log_two_lt_d9, log_le_sub_one_of_pos hp]
-    rw [mul_assoc (4 : ℝ), mul_assoc (2 : ℝ)]
-    apply IntegralFrameHeightBounds.weighted_defect_ratio_le_third hS hδ hΛ hp hkR (Nat.cast_nonneg _) hd
-    have hD := hb.trans hB
-    have hlog : 0 ≤ log (2 * Hn * k * (R' : ℝ)) := log_nonneg (one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le (by linarith) (by exact_mod_cast hk)) (by linarith))
-    calc
-      _ ≤ S + S * S ^ 2 * (2 * S + 1) := by gcongr
-      _ ≤ _ := by linarith [le_self_pow₀ hs1 (by decide : (4 : ℕ) ≠ 0)]
-  · rintro P - ⟨⟨hP1, hP2⟩, hdefect⟩ hP targetNodes hinj hCoordinateFormula s hs1 target
-    let Z' := fun x ↦ w.reducedSubspaceHom P (Z (nd (Function.invFun targetNodes x)))
-    have hz' (v) : Z' (targetNodes v) = w.reducedSubspaceHom P (Z (nd v)) := by
-      simp only [Z', Function.leftInverse_invFun hinj v]
-    have hlocal := hdist (w.selectedPair P hP)
-      (fun v v' h ↦ hP1 (v, v') (mem_filter.2 ⟨mem_univ _, h⟩) hP)
-      (fun v ↦ by simpa using! hP2 v (mem_univ _) hP) targetNodes hCoordinateFormula Z'
-      (fun v ↦ by rw [hz', w.reduced_subspace_hom_eq_reduce hP]) s
-      (by simpa using! hs1)
-    have hred : dist (w.reducedSubspaceHom P F) (projectiveConv (P : ℕ) (univ.image targetNodes) Z' s) ≤ δ := by
-      rw [w.reduced_subspace_hom_eq_reduce hP, projective_conv_eq_rounded (P : ℕ) (univ.image targetNodes) Z' s fun x hx ↦ by
-        obtain ⟨v, -, rfl⟩ := mem_image.1 hx
-        exact hz' v ▸ w.reduced_subspace_hom_preserves_level hP (hzint v)]
-      have h := hdefect hP
-      rw [lt_div_iff₀ (by positivity), mul_comm] at h
-      exact le_of_sq_le_sq (hlocal.trans h.le) hδpos.le
-    have hmass : totalValuation ((w.A.res P).M.Sub Unit) = 1 := (w.A.res P).mass
-    rw [w.reduced_subspace_hom_centered P]
-    refine (dist_triangle _ (projectiveConv (P : ℕ) (univ.image targetNodes) target s).centerBySlopeMoment _).trans
-      ((add_le_add (ValuedFiltration.centered_dist_le_dist hmass _ _) (Lift.dist_centered_eq_abs_mean hmass _).le).trans ?_)
-    rw [degree_projective_conv, sum_image hinj.injOn]
-    apply add_le_add_left
-    refine (dist_triangle ..).trans ((add_le_add hred (dist_projective_conv_le (P : ℕ) _ Z' target s)).trans ?_)
-    rw [sum_image hinj.injOn, add_comm δ]
-    apply add_le_add_left
-    rw [show 2 * (k : ℝ) = ∑ _ : Fin k, (2 : ℝ) by simp [mul_comm], ← sum_add_distrib]
-    refine sum_le_sum fun v _ ↦ ?_
-    rw [hz', add_comm]
-    exact (dist_triangle ..).trans (add_le_add ((w.dist_reduced_subspace_hom_le P _ _).trans
-      (happrox v)) le_rfl)
+  have hc := w.uniform_field_degree_estimates.hundred
+  have hD := hu.range.radius_nonneg_of_mass_one w.W.mass
+  have hH : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have hlo : (1 : ℝ) ≤ roundedRadius := by nlinarith
+  have hlog : 0 ≤ log (2 * E.H) := by bound
+  have hlog' : 0 ≤ log (24 * k * roundedRadius) := by bound
+  rw [add_assoc] at hdeg ⊢
+  simpa using GaloisProjectiveConv.centered_frame_bound E (p := (0, 1)) isCoprime_one_right
+    (by simpa using off) bound mean (by
+      simp only [Int.cast_zero, Int.cast_one]
+      refine hdeg.trans (add_le_add hsum ?_)
+      grw [hceil_hi, log_le_log (by positivity : 0 < 24 * k * (roundedRadius : ℝ))
+        (mul_le_mul_of_nonneg_left hceil_hi (by positivity))]
+      exact le_of_eq (by ring))
 
 open AdjacentProfileAveraging
 
@@ -1524,10 +1362,15 @@ theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L
     have hcost : 0 ≤ w.fieldConstant * (S ^ 3 + 8 * radius) * log (48 * lam * radius) := by positivity
     rw [pow_succ', pow_two]
     exact (mul_le_mul_of_nonneg_left (show B' ≤ G * G by rw [hBdef]; nlinarith) hlam.le).trans (by gcongr)
-  obtain ⟨w1, hw1, hgood_nodes⟩ := exists_rat_approx_of_projective_nodes w ω hG3 hsupport ((hfield.trans hSG).trans (le_self_pow₀ hG1 (by norm_num))) hdelta hk1 nodes.integralNodeMatrices nodes.det_eq
-    (fun v v' hvv' ↦ sub_ne_zero.mpr (nodes.pairwise_distinct_directions hvv')) hH1 nodes.pi_house_le_bound hheight nodes.read hy ht1
-    (by linarith) (y := ℓ) hscaled hStepsBetweenShifts hrange (by simpa [← mul_assoc, hkt] using hdegree)
+  obtain ⟨w1, hw1, hgood_nodes⟩ := GaloisProjectiveConv.exists_frame_approx w hG3 hsupport
+    ((hfield.trans hSG).trans (le_self_pow₀ hG1 (by norm_num))) hdelta nodes.integralNodeMatrices nodes.det_eq
+    (fun v v' hvv' ↦ sub_ne_zero.mpr (nodes.pairwise_distinct_directions hvv'))
+    nodes.pi_house_le_bound hH1 hheight (p := (0, 1)) isCoprime_one_right
+    (fun v ↦ by simpa using nodes.read v) (y := ℓ) hscaled hrange (by simpa [← mul_assoc, hkt] using hdegree)
     (by rw [← pow_mul]; exact (pow_le_pow_right₀ hG1 (by norm_num)).trans hpow1000)
+    (fun E h off bound _ sum mean shift ↦ by
+      simpa only [h, Int.cast_zero, Int.cast_one] using
+        centered_zero_bound hk1 hy ht1 (by linarith) hStepsBetweenShifts E (by simpa using off) bound sum mean shift)
   have hlam_inv : (↑lam.toNNReal⁻¹ : ℝ) = lam⁻¹ := by rw [NNReal.coe_inv, coe_toNNReal _ hlam.le]
   have hk' := (eq_div_iff ht0.ne').2 hkt
   set w2 := lam.toNNReal⁻¹ • w1 with hw2_def
@@ -1569,7 +1412,10 @@ theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L
       exact congrArg node (hinj hex.choose_spec)
     have hconv := h2 hSp nd hinj (fun v ↦ by
       simp only [nd, ProjectiveNodeData.chartTransformedFamily, ShuktaAnalyticData.coordinateResidueOrZero, dif_pos hSp]
-      exact IntegralMatrixNodes.first_row_form_at_kernel_point_eq_zero (w.ι P hSp) _) ((0 : primeFieldAlgClosure P) : OnePoint _) rfl z
+      split <;> rename_i h <;>
+        simp [mappedFirstRowForm, PolynomialFiltrations.toRealCoordinates, h] <;> field_simp <;> simp)
+      ((0 : primeFieldAlgClosure P) : OnePoint _) (by simpa [Set.mem_range] using hcop.2)
+      (by simp [PolynomialFiltrations.toRealCoordinates]) z
     have hm : mm.slopeMoment = 0 := w.toRationalShuktaData.multidigit_assembly_mean_zero P
       (ω.seven_le_supported_prime P hP) (ht.2.2 P hP).1 (hE P hP).1.1
     have hmean : ∑ v, (z (nd v)).slopeMoment = 0 := by
@@ -1933,16 +1779,25 @@ private theorem valuation_entry_sum_swap {w : ShuktaAnalyticData L} {ω : PrimeW
     funext γ; cases γ <;> rfl
   rw [e1, e2]; exact h1
 
-private theorem valuation_scale_bounds_of_regular {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) :
+section
+variable {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
+include hreg
+
+private theorem valuation_scale_bounds_of_regular :
     1 ≤ S ∧ S ^ 30 ≤ G ∧ 1 / S ≤ 1 ∧ 0 ≤ G := by
   have hS : (1 : ℝ) ≤ S := by linarith [hreg.1.1]
   have hG := hreg.1.2.1
   exact ⟨hS, (pow_le_pow_right₀ hS (by norm_num)).trans hG, by bound,
     (by positivity : (0 : ℝ) ≤ S ^ 50).trans hG⟩
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.shiftedProjection {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
+section
+variable
     {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} (ha : HasBoundedPrimeDigitProfiles ω S n a) (hσ : 2 * (Fintype.card σ : ℝ) ≤ S)
-    {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)] (hq : w.ShiftData ω S n q)
+    {β : L ≃ₐ[ℚ] L} {q q' : σ → ℕ} [∀ α, NeZero (q α)] [∀ α, NeZero (q' α)]
+    (hq : w.ShiftData ω S n q) (hq' : w.ShiftData ω S n q') (hScaleGrowthBound : ∀ α, (q' α : ℝ) * S ^ 20 ≤ q α)
+include ha hσ hq
+
+theorem ShuktaAnalyticData.HasValuationTableEntry.shiftedProjection
     (hModulusDominatesPrimePowers : ∀ α, ∀ P ∈ ω.S, 8 * (P : ℝ) ^ n * S ^ 40 ≤ q α) {θ : ℝ≥0} (hθ : (θ : ℝ) ≤ S) {B e : ℝ} (hB : B ≤ G)
     (he : e ≤ 1) (h : w.HasValuationTableEntry ω S n a β q B e) :
     w.HasValuationTableEntry ω S n (fun P α i μ => min (a P α i μ) θ) β q (B + 2 * S ^ 30) (e + 2 / S) := by
@@ -1971,10 +1826,9 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.shiftedProjection {w : ShuktaA
     (by linarith) (by linarith) (h.split hreg ha hσ hq hq' hg hθ (by linarith) (by linarith))
   simpa [two_mul, div_eq_mul_inv, add_assoc] using hd
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.restrictToDigitInterval {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
-    {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} (ha : HasBoundedPrimeDigitProfiles ω S n a) (hσ : 2 * (Fintype.card σ : ℝ) ≤ S)
-    {β : L ≃ₐ[ℚ] L} {q q' : σ → ℕ} [∀ α, NeZero (q α)] [∀ α, NeZero (q' α)]
-    (hq : w.ShiftData ω S n q) (hq' : w.ShiftData ω S n q') (hScaleGrowthBound : ∀ α, (q' α : ℝ) * S ^ 20 ≤ q α) {θ : ℝ≥0} (hθ : (θ : ℝ) ≤ S)
+include hq' hScaleGrowthBound
+
+theorem ShuktaAnalyticData.HasValuationTableEntry.restrictToDigitInterval {θ : ℝ≥0} (hθ : (θ : ℝ) ≤ S)
     {B e : ℝ} (hB : B ≤ G) (he : e ≤ 1) (h : w.HasValuationTableEntry ω S n a β q B e) :
     w.HasValuationTableEntry ω S n (fun P α i μ ↦ a P α i μ - θ) β q' (B + 2 * S ^ 30) (e + 2 / S) := by
   obtain ⟨_, hG, hS, hG₀⟩ := valuation_scale_bounds_of_regular hreg
@@ -1987,15 +1841,14 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.restrictToDigitInterval {w : S
     (valuation_entry_sum_swap hs (h.split hreg ha hσ hq hq' hScaleGrowthBound hθ (by linarith) (by linarith)))
   simpa [two_mul, div_eq_mul_inv, add_assoc] using hd
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.exists_three_step_width_amplification {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
-    {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} (ha : HasBoundedPrimeDigitProfiles ω S n a) (hσ : 2 * (Fintype.card σ : ℝ) ≤ S)
-    {β : L ≃ₐ[ℚ] L} {q q' : σ → ℕ} [∀ α, NeZero (q α)] [∀ α, NeZero (q' α)]
-    (hq : w.ShiftData ω S n q) (hq' : w.ShiftData ω S n q') (hScaleGrowthBound : ∀ α, (q' α : ℝ) * S ^ 20 ≤ q α) {B e : ℝ} (hB : B ≤ G)
+theorem ShuktaAnalyticData.HasValuationTableEntry.exists_three_step_width_amplification {B e : ℝ} (hB : B ≤ G)
     (he : e ≤ 1) (h : w.HasValuationTableEntry ω S n a β q B e) : w.HasValuationTableEntry ω S n a β q' (B + 2 * S ^ 30) (e + 2 / S) := by
   simpa using h.restrictToDigitInterval hreg ha hσ hq hq' hScaleGrowthBound (θ := 0)
     (by norm_num <;> linarith [hreg.1.1]) hB he
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.add {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
+end
+
+theorem ShuktaAnalyticData.HasValuationTableEntry.add
     {a b : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} (ha : HasBoundedPrimeDigitProfiles ω S n a)
     (hb : HasBoundedPrimeDigitProfiles ω S n b) (hab : HasBoundedPrimeDigitProfiles ω S n (a + b)) {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)]
     (hq : w.ShiftData ω S n q) {B B' e e' : ℝ} (hB : B ≤ G) (hB' : B' ≤ G) (he : e ≤ 1) (hBasisEmbeddingOrPos : e' ≤ 1)
@@ -2014,7 +1867,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.add {w : ShuktaAnalyticData L}
       (fun i _ ↦ by fin_cases i; exacts [he, hBasisEmbeddingOrPos])
       (fun i _ ↦ by fin_cases i; exacts [h X hX, h' X hX])
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.smul {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
+theorem ShuktaAnalyticData.HasValuationTableEntry.smul
     {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} (ha : HasBoundedPrimeDigitProfiles ω S n a) {c : ℝ≥0}
     (hc : (c : ℝ) ≤ S) (hca : HasBoundedPrimeDigitProfiles ω S n (c • a)) {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)]
     (hq : w.ShiftData ω S n q) {B e : ℝ} (hB : B ≤ G) (he : e ≤ 1) (hce : c * e ≤ 1) (h : w.HasValuationTableEntry ω S n a β q B e) :
@@ -2024,7 +1877,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.smul {w : ShuktaAnalyticData L
   exact ShuktaAnalyticData.HasCubicRadiusDigitLift.smul hreg (split_mismatch_prob_le_ratio w hS hreg.2.1 ha hq hX) hc (split_mismatch_prob_le_ratio w hS hreg.2.1 hca hq hX) hB he hce
     (h X hX)
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.joinVal {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ} {ι : Type}
+theorem ShuktaAnalyticData.HasValuationTableEntry.joinVal {ι : Type}
     (s : Finset ι) (hs : (s.card : ℝ) ≤ S) {a : ι → Nat.Primes → σ → ℕ → ℝ → ℝ≥0}
     (ha : ∀ i ∈ s, HasBoundedPrimeDigitProfiles ω S n (a i)) (hsum : HasBoundedPrimeDigitProfiles ω S n (∑ i ∈ s, a i)) {β : L ≃ₐ[ℚ] L}
     {q : σ → ℕ} [∀ α, NeZero (q α)] (hq : w.ShiftData ω S n q) {B e : ι → ℝ} (hB : ∀ i ∈ s, B i ≤ G)
@@ -2035,11 +1888,9 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.joinVal {w : ShuktaAnalyticDat
   exact ShuktaAnalyticData.HasCubicRadiusDigitLift.joinVal hreg s hs (fun i hi ↦ split_mismatch_prob_le_ratio w hS hreg.2.1 (ha i hi) hq hX)
     (split_mismatch_prob_le_ratio w hS hreg.2.1 hsum hq hX) hB he (fun i hi ↦ h i hi X hX)
 
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
-open Real ThetaIterationBounds IntervalProfileBounds
+end
 
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+open Real ThetaIterationBounds IntervalProfileBounds
 
 set_option maxHeartbeats 800000 in
 /-- The uniform node construction supplies valuation table entries for iterated theta profiles. -/

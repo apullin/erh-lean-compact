@@ -372,7 +372,7 @@ abbrev taggedFactoredSlotTransfer : HeckeAnalyticTransfer (Fin (n + 1) × (Fin (
 /-- Contracts the tagged factored slot transfer against a copy of the full slot alphabet. -/
 abbrev taggedLeaveOneOutContraction : WeightedTensor := contractTransfers l (HeckeAnalyticTransfer.sumCopyFamily _) (taggedFactoredSlotTransfer c n) fun β α ↦ fiberField (β = α.2)
 
-open Classical HeckeAnalyticTransfer Fintype HeckeAnalyticTransfer in
+open Classical HeckeAnalyticTransfer Fintype HeckeAnalyticTransfer Loc in
 theorem row_reduces_to_normalized_tagged : (row c n l).IsTensorReducible
     ((taggedLeaveOneOutContraction c n l).up (-(l * Real.log (card (Fin (n + 1) → A))))) := by
   refine (matrix_pairing_reduction_chain (fun _ ↦ (copy_equivalent_indexed_product fun _ ↦ A).1) (fun i ↦ by
@@ -380,13 +380,13 @@ theorem row_reduces_to_normalized_tagged : (row c n l).IsTensorReducible
     simpa only [ite_true, i.succAbove_ne, ite_false] using
       indexed_product_reduces_to_split_slot (fun p ↦ if p = i then sumCopyFamily A else c) i) _).trans
     (WeightedTensor.IsTensorReducible.up ?_ _)
-  refine ((contract_of_local_reductions (u' := taggedFactoredSlotTransfer c n) (Loc.reductionChain_refl _) ?_ _).integerMatrixSubspaceImage).trans ?_
+  refine ((contract_of_local_reductions (u' := taggedFactoredSlotTransfer c n) (reductionChain_refl _) ?_ _).integerMatrixSubspaceImage).trans ?_
   · exact (constant_padded_family_reduces_tagged (copySlotTimesRemainingProduct c n)).pullbackTensorValuation
       fun ω : Fin (n + 1) × (Fin (n + 1) → A) ↦ (ω.1, split ω.1 ω.2)
   · let t := sumCopyFamily (Fin (n + 1) → A)
     rw [← contract_pullback_eq_of_kernel_sum l (unitPaddedProduct fun _ : Unit ↦ t) _ (Prod.mk ()) id
       (k' := fun β α ↦ fiberField (β = α.2)) fun f ↦ sum_equiv (Equiv.uniqueProd _ Unit).symm _ _ fun _ ↦ rfl]
-    exact (contract_of_local_reductions (padded_pullback_reduces_to_branch _ ()) (Loc.reductionChain_refl _) _).integerMatrixSubspaceImage
+    exact (contract_of_local_reductions (padded_pullback_reduces_to_branch _ ()) (reductionChain_refl _) _).integerMatrixSubspaceImage
 
 /-- Copies the selector of the leave-one-out tensor with copy-family side input to the factored transfer places. -/
 abbrev copyUnitSideSelector : WeightedTensor :=
@@ -1913,12 +1913,12 @@ variable {e : BalancedWindowWord I j ≃ BalancedWindowWord I j}
   (he : ∀ (Y : ConstraintTerm BinaryIndex) ω ω', (e ω).indexedStep (Y.move g) = (e ω').indexedStep (Y.move g) ↔ ω.indexedStep Y = ω'.indexedStep Y)
 include he
 
-open FiltrationTransferApproximation Set in
+open FiltrationTransferApproximation Set Setoid in
 theorem filtration_transfer_move_equivalent x : ((filtrationTransfer I j (x.move g)).pullbackTensorValuation e).Eqv (filtrationTransfer I j x) := by
   have log_eq (Y : ConstraintTerm BinaryIndex) : partitionWordLogCount (Y.move g) I j = partitionWordLogCount Y I j := by
     simp only [partitionWordLogCount, ← toFinset_range, toFinset_card]
-    rw [Fintype.card_congr ((Setoid.quotientKerEquivRange _).symm.trans
-      ((Quotient.congr e fun ω ω' ↦ (he Y ω ω').symm).symm.trans (Setoid.quotientKerEquivRange _)))]
+    rw [Fintype.card_congr ((quotientKerEquivRange _).symm.trans
+      ((Quotient.congr e fun ω ω' ↦ (he Y ω ω').symm).symm.trans (quotientKerEquivRange _)))]
   have hw : integratedWordEntropy (x.move g) I j = integratedWordEntropy x I j := by
     simp [integratedWordEntropy, IndexedPartitionFiltration.move, log_eq]
   have hb : essentialLevels (x.move g) = essentialLevels x := by

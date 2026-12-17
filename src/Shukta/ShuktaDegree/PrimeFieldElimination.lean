@@ -3885,3 +3885,28 @@ end
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+open scoped NNReal
+namespace Shukta
+open MetricCone
+namespace ArithmeticShukta
+variable {A : ArithmeticShukta} (P : Nat.Primes)
+
+-- @[keep_shukta_api]
+theorem reduceFiltration_box_eq (ξ : ℝ≥0) (y : A.M.F) : A.reduceFiltration P (ξ • y) = ξ • A.reduceFiltration P y :=
+  ValuedFiltration.map_valuation_preserving_smul _ _ _ ξ y
+
+-- @[keep_shukta_api]
+theorem reduceFiltration_slope_measure_eq (y : A.M.F) : (A.reduceFiltration P y).slopeMeasure = y.slopeMeasure :=
+  ValuedFiltration.slope_measure_map_valuation_preserving _ _ _ y
+
+-- @[keep_shukta_api]
+theorem reduceFiltration_radial_norm_eq (y : A.M.F) : radialNorm (A.reduceFiltration P y) = radialNorm y :=
+  (ValuedFiltration.pairing_le_map_and_radial_norm_eq _ _ _ y y).2
+
+end ArithmeticShukta
+end Shukta
+end
+end

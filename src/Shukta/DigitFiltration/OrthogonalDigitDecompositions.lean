@@ -3161,3 +3161,18 @@ end
 end
 end
 end
+
+@[expose] public section
+noncomputable section
+namespace Shukta.DigitFiltrations.DigitProbabilityLemmas
+
+-- @[keep_shukta_api]
+theorem rename_off_block_setoid_eq {g : Equiv.Perm DigitSampleSpace} {K : Finset RichIndex} (hg : Renaming g K) :
+    ConstraintTerm.move g (complCoordPartition K) = complCoordPartition K := by
+  have e ω : complCoordPartition K ω (g.symm ω) := by simpa using hg.1 (g.symm ω)
+  exact Setoid.ext fun ω ω' => ⟨fun h => ((e ω).trans h).trans ((complCoordPartition K).symm' (e ω')),
+    fun h => ((complCoordPartition K).symm' (e ω)).trans (h.trans (e ω'))⟩
+
+end Shukta.DigitFiltrations.DigitProbabilityLemmas
+end
+end
