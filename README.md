@@ -12,19 +12,19 @@ We seek to:
 
 ---
 
-## Status (`r63`)
+## Status (`r64`)
 
 | Milestone | Files | Lines | Tokens | Compaction | Scrambled IDs |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Original `ERH` import cone (baseline) | 3,707 | 513,631 | 8,765,469 | 0% | 41,506 |
 | After dead-code liveness prune (`r02`) | 3,266 | 423,715 | 7,133,577 | -18.6% | 35,962 |
-| **Current tree (`r63`)** | **113 named modules** | **254,804** | **4,015,610** | **-54.2%** | **0\*** |
+| **Current tree (`r64`)** | **113 named modules** | **253,698** | **3,988,336** | **-54.5%** | **0\*** |
 
 *\*`0` `M#####` shard filenames remain. One 1-line alias (`w493061.w765667`) stays in [`src/Statements/ExtendedRiemannHypothesisProvedB.lean`](src/Statements/ExtendedRiemannHypothesisProvedB.lean) for upstream checker compatibility.*
 
 ### Key Takeaways
 
-- **Scope selection vs. real compaction:** The full upstream `project-zeros` archive is `15.88M` tokens (`6,525` files) because it also proves `ArtinHolomorphy` and `DedekindConjecture`. As we are focused on isolating Shukta theory and making `ERH` transparent, we import only the `8.77M`-token `ERH` cone and measure compaction strictly from `8.77M` (`-54.2%` so far), not from `15.88M`.
+- **Scope selection vs. real compaction:** The full upstream `project-zeros` archive is `15.88M` tokens (`6,525` files) because it also proves `ArtinHolomorphy` and `DedekindConjecture`. As we are focused on isolating Shukta theory and making `ERH` transparent, we import only the `8.77M`-token `ERH` cone and measure compaction strictly from `8.77M` (`-54.5%` so far), not from `15.88M`.
 
 - **Ripe for compaction:** Even inside the `8.77M` `ERH` cone, dead-code liveness pruning immediately dropped `1.63M` unreachable tokens (`441` dead modules and `3,294` dead declarations) before touching a single proof tactic.
 

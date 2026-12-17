@@ -123,7 +123,7 @@ lemma WeightedRelation.four_cycle_factorization_of_eight_slots {s'} (h : HasBoun
     (hM : card M = 8) (hs : s + 8 * 2 ^ l ≤ s') :
     WeightedRelation D j s' row M ψ := by
   let q : Bool × Fin 4 ≃ M := equivOfCardEq (by simp [hM])
-  let r (v : Fin 4) (t : Fin 4) : Bool × Fin 4 ⊕ M :=
+  let r (v t : Fin 4) : Bool × Fin 4 ⊕ M :=
     let a b := inl (b, t)
     let b c := inr (q (c, t))
     ![a true, cond row (b false) (a false), b true, cond row (a false) (b false)] v
@@ -316,21 +316,21 @@ def HasStatusCodeCountBounds (κ : ℕ) (s : ValuationSplitState) (c : BatchInde
   (∀ f, FourCycleGadgets.IsStatusFlagCount κ s f (wt fun b ↦ c b (inl f) + if f = inr true then 1 else 0)) ∧
     (s = none → wt (fun b ↦ c b fail) ≤ 2 * κ)
 
-open Fin in
+open Fin FourCycleGadgets in
 lemma encoded_count_bounds_iff_status (nm : IndicatorTermIndex J z ↪ (Code → F)) (s) (st : BatchIndex → IndicatorTermIndex J z) :
     HasStatusCodeCountBounds κ s (fun b ↦ encodeTermWithFlags nm (st b)) ↔ IsAdmissibleRowAddition κ s st := by
   have hc f : (fun b ↦ encodeTermWithFlags nm (st b) (inl f) + if f = inr true then (1 : F) else 0) =
-      fun b ↦ FourCycleGadgets.indicatorTermFlag (st b) f := by
+      fun b ↦ indicatorTermFlag (st b) f := by
     funext b
     by_cases h : f = inr true <;> simp [encodeTermWithFlags, h, add_assoc, show (1 : F) + 1 = 0 by decide]
-  simp only [HasStatusCodeCountBounds, hc, FourCycleGadgets.flag_count_constraints_iff_status]
+  simp only [HasStatusCodeCountBounds, hc, flag_count_constraints_iff_status]
   refine and_iff_left_of_imp fun hs hn ↦ ?_
   subst s
-  convert FourCycleGadgets.count_digit_selections_le hs using 1
+  convert count_digit_selections_le hs using 1
   unfold wt
   congr 1
   ext b
-  cases h : st b <;> simp [encodeTermWithFlags, FourCycleGadgets.indicatorTermFlag, h]
+  cases h : st b <;> simp [encodeTermWithFlags, indicatorTermFlag, h]
 
 variable [Val] {ι : Type} [Nonempty ι]
 
@@ -362,7 +362,7 @@ def StatusTensorFactors.packedFactor (c : BatchIndex → Flagged Code → F) (sl
 lemma StatusTensorFactors.packed_exceptional_factor_eq_prod {c} (h : HasStatusCodeCountBounds κ none c) (X : BatchIndex → H × L → F) :
     T.packedFactor (κ := κ) c (fun i ↦ selectActiveValue (fun b ↦ c b fail = 1) X i) = ∏ b, T.exceptionalStatusFactor (elim (c b) (X b)) := by
   let _ : Val := Val.elimChainWitness_empty
-  have hcard : wt (fun b ↦ c b fail) ≤ 2 * κ := h.2 rfl
+  have hcard := h.2 rfl
   have key (y : BatchIndex × H × L → F) : ((∀ q, c q.1 fail ≠ 1 → y q = 0) ∧
       ∀ i : Fin (2 * κ), selectActiveValue (fun b ↦ c b fail = 1) X i = selectActiveValue (fun b ↦ c b fail = 1) (fun b p ↦ y (b, p)) i) ↔
       y = fun q ↦ if c q.1 fail = 1 then X q.1 q.2 else 0 := by
@@ -466,14 +466,15 @@ lemma status_linear_cost_le_budget (m R σ : ℕ) : m * R + m * (σ + 1) ≤ sta
 
 include hF
 
+open FourCycleGadgets in
 lemma status_counts_circuit_budget_le {c : (ι → F) → BatchIndex → Flagged Code → F} (hc : ∀ j k, DependsOnSingleBit (c · j k)) (s) :
     HasValuationPresentation (48000 * statusBudget (card BatchIndex) R σ) fun x ↦ unitStep (HasStatusCodeCountBounds κ s (c x)) := by
   refine valuation_presentation_mono_size (presentation_and_indicator
-    (presentation_forall_indicator fun f ↦ FourCycleGadgets.bounded_circuit_of_weight_predicate
-      (fun b ↦ (hc b (inl f)).map (· + if f = inr true then 1 else 0)) (FourCycleGadgets.IsStatusFlagCount κ s f))
-    (FourCycleGadgets.bounded_circuit_of_weight_predicate (fun b ↦ hc b fail) fun m ↦ s = none → m ≤ 2 * κ)) ?_
+    (presentation_forall_indicator fun f ↦ bounded_circuit_of_weight_predicate
+      (fun b ↦ (hc b (inl f)).map (· + if f = inr true then 1 else 0)) (IsStatusFlagCount κ s f))
+    (bounded_circuit_of_weight_predicate (fun b ↦ hc b fail) fun m ↦ s = none → m ≤ 2 * κ)) ?_
   simp only [card_sum, card_fin, card_bool]
-  have := status_linear_cost_le_budget (Fintype.card BatchIndex) R σ
+  have := status_linear_cost_le_budget (card BatchIndex) R σ
   have := hF.pos
   nlinarith
 
@@ -502,7 +503,7 @@ lemma bounded_circuit_global_status_factor (e : StatusSlotEmbedding κ H BatchIn
             (g := fun x ↦ elim (fun k ↦ Θ (x ∘ inl) (e (inl (b, k)))) fun p ↦ x (inr (b, p))) ?_))))) ?_
   · rintro (k | k)
     exacts [hc b k, quadraticEnergyBound _]
-  · have := status_linear_cost_le_budget (Fintype.card BatchIndex) R σ
+  · have := status_linear_cost_le_budget (card BatchIndex) R σ
     have h := mul_le_mul_left (card BatchIndex) hb
     simp only [mul_add, mul_one] at h
     rw [card_prod BatchIndex]
@@ -517,7 +518,7 @@ lemma bounded_circuit_local_status_factor (e : StatusSlotEmbedding κ H BatchInd
     (presentation_prod_uniform_size fun b ↦ (hv v).comp ?_)) ?_
   · rintro (k | k | k)
     exacts [hBits _, hx _ _, hw _ _]
-  · have := status_linear_cost_le_budget (Fintype.card BatchIndex) R σ
+  · have := status_linear_cost_le_budget (card BatchIndex) R σ
     have := mul_le_mul_left (card BatchIndex) (show 1 ≤ R by omega)
     omega
 
@@ -536,7 +537,7 @@ lemma bounded_circuit_batch_status_kernel (fl s) {X : (ι → F) → BatchIndex 
     exacts [quadraticEnergyBound _, (hx b k).reindexSubspace inl]
   · rintro (k | k | k)
     exacts [quadraticEnergyBound _, (hx b _).reindexSubspace inl, quadraticEnergyBound _]
-  · have := status_linear_cost_le_budget (Fintype.card BatchIndex) R σ
+  · have := status_linear_cost_le_budget (card BatchIndex) R σ
     have h := mul_le_mul_left (card BatchIndex) hF.bits
     simp only [mul_add, mul_one] at h ⊢
     rw [card_prod BatchIndex]
@@ -679,7 +680,7 @@ def termFactors (j : ℕ) : StatusTensorFactors H G Code L Y where
 variable (fl : G → Perm H) (hA : ∀ j y, B.t j (toX y) =
     ∑ u : (H × G) × Y → F, ∏ v, (A j v (fun l ↦ y (v, l)) (fun p ↦ u (TranslationReduction.edgeLocalRealization fl v p.1, p.2)) : ℤ))
 
-open FourCycleGadgets in
+open FourCycleGadgets AddMonoidAlgebra in
 include hA in
 lemma status_kernel_eq_indicator_batch (j s) (x : BatchIndex → H × L → F) :
     (termFactors lo hi B I toX nm root A j).batchKernel fl κ s x = B.mapGeneratedSubspace lo hi j κ I (fun b ↦ toX (x b)) s := by
@@ -706,7 +707,7 @@ lemma status_kernel_eq_indicator_batch (j s) (x : BatchIndex → H × L → F) :
     simp only [termFactors, exceptionalTermMonomial, localTermMonomial, elim_inl, elim_inr, hf, ↓reduceIte, hinj.extend_apply]
     rw [monomial_exponent_zero_eq_sign]
     have hm s a : mono j (s, a) = ((s : ℤ) : ValuationLaurentAlgebra) * mono j (1, a) := by
-      rw [mono, mono, AddMonoidAlgebra.intCast_def, AddMonoidAlgebra.single_mul_single]
+      rw [mono, mono, intCast_def, single_mul_single]
       simp
     simp_rw [hm (A i _ _ _), prod_mul_distrib]
     rw [prod_eq_single root (fun v _ hv ↦ by simp [hv, monomial_exponent_zero_eq_sign]) (by simp)]
@@ -766,7 +767,7 @@ lemma eventually_linear_code_count_le_exp (b : ℕ) : ∃ minN, ∀ S n, 1 ≤ S
   let N := 4 * c + 4 * b + 12
   refine ⟨N, fun S n hS hn ↦ ?_⟩
   have h := (Nat.mul_le_mul_left N (Nat.le_self_pow three_ne_zero S)).trans hn
-  have hN : N ≤ n := (le_mul_of_pos_right _ (by omega)).trans h
+  have hN := (le_mul_of_pos_right _ (by omega)).trans h
   dsimp [N] at hN
   have hs : S + 4 * b ≤ n := by dsimp [N] at h; nlinarith
   calc _ = (S + 4 * b) * n + 4 := by ring
@@ -1405,7 +1406,7 @@ theorem is_regular_kernel (h : ContainsValuationSymbols 𝓜 baseValuation) (hm 
   have hXB : card (K × BinaryCube T') * A ≤
       2 * (A ^ 2 * y * 2 ^ T') := by
     simpa [mul_assoc, mul_left_comm, mul_comm, pow_two] using
-      (Nat.mul_le_mul_right (A * 2 ^ T') hX)
+      (mul_le_mul_right (A * 2 ^ T') hX)
   refine ⟨_, inferInstance, ⟨inr none, 0⟩, π' ∘ β,
     card D * card (K × BinaryCube T') * (A : ℝ) ^ 2, ?_,
     ⟨_, inferInstance, Equiv.refl _, hX, fun k ↦ mem_translation_centralizer_iff.2 ⟨_,
@@ -1646,7 +1647,7 @@ theorem core_of_iterated_contraction (hR : HasIteratedContractionCore) (C : ℕ)
   obtain ⟨s', rfl, hY⟩ := scale_capacity_bound (show c + f ≤ a by omega) (by omega) hy hT
   generalize hB : card D * (2 * n) = B
   have mulB {t b} (h : t * (card D * 2) * b ≤ 2 ^ (a * I)) : t * B * b ≤ 2 ^ (a * I) * n := by
-    simpa [← hB, mul_assoc, mul_left_comm, mul_comm] using Nat.mul_le_mul_right n h
+    simpa [← hB, mul_assoc, mul_left_comm, mul_comm] using mul_le_mul_right n h
   have f1 := mulB S.index
   have hSecondConstraint : (5 * c + 1) * B ≤ a * n := by
     simpa [← hB, mul_assoc] using mul_le_mul_right n (show (5 * c + 1) * (card D * 2) ≤ a by omega)

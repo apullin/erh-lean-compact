@@ -225,9 +225,6 @@ private lemma mixedParityGaussian_split (A : Finset (RealPlaces K))
 noncomputable def mixedTraceFourier (g : mixedSpace K → ℂ) b :=
   ∫ z, g z * exp (-((2 * Real.pi * mixedTracePairing K z b : ℝ) : ℂ) * I)
 
-end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-namespace HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
-
 open Complex MeasureTheory
 
 end HeckeAnalysis.DedekindZetaFunctionalEquation2.assembledFiltration
@@ -257,14 +254,15 @@ private lemma norm_mixed_gaussian_le (A : Finset (RealPlaces K))
       (norm_real _).le.trans ((norm_le_pi_norm z.1 v).trans (norm_fst_le z))
   · simpa [mul_assoc] using neg_le_neg (mul_le_mul_of_nonneg_left hE Real.pi_pos.le)
 
+open Finset in
 /-- The norm of a mixed parity Gaussian with positive scales admits a bound by a decaying exponential of the squared norm. -/
 theorem exists_mixed_gaussian_decay (A : Finset (RealPlaces K)) (hA : A = ∅) (y : InfinitePlace K → ℝ)
     (hy : ∀ v, 0 < y v) :
     ∃ C c : ℝ, 0 < c ∧ ∀ z, ‖mixedParityGaussian K A y z‖ ≤ C * Real.exp (-c * ‖z‖ ^ 2) := by
-  let m := Finset.univ.inf' Finset.univ_nonempty y
-  have hm : 0 < m := (Finset.lt_inf'_iff _).2 fun v _ ↦ hy v
+  let m := univ.inf' univ_nonempty y
+  have hm : 0 < m := (lt_inf'_iff _).2 fun v _ ↦ hy v
   refine ⟨1, Real.pi * m, by positivity, fun z ↦ ?_⟩
-  simpa [hA] using norm_mixed_gaussian_le A y m hm.le (fun v ↦ Finset.inf'_le _ (Finset.mem_univ v)) z
+  simpa [hA] using norm_mixed_gaussian_le A y m hm.le (fun v ↦ inf'_le _ (mem_univ v)) z
 
 open Complex MeasureTheory Filter Topology
 
@@ -336,7 +334,7 @@ private lemma integral_real_place_fourier_kernel A y (hA : A = ∅)
   subst hA
   let y₀ := y v.1
   let b₀ := b.1 v
-  have hy₀ : 0 < y₀ := hy v.1
+  have hy₀ := hy v.1
   have h' := congrFun (fourier_gaussian_pi (b := (y₀ : ℂ)) (by simpa)) b₀
   rw [Real.fourier_real_eq_integral_exp_smul, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by simp,
     ← ofReal_cpow hy₀.le, one_div, ← ofReal_inv, ← Real.rpow_neg hy₀.le] at h'
@@ -746,14 +744,15 @@ theorem exists_balanced_log_bound_on_domain : ∃ R : ℝ, ∀ y ∈ unitLogFund
   exact ⟨R, fun y hy v ↦ by
     simpa [Real.norm_eq_abs] using (norm_le_pi_norm (balancedPlaceLog y) v).trans (hR y (subset_closure hy))⟩
 
+open Additive in
 /-- Multiplying the field element by a unit gives the log-translated Gaussian integrand times the unit's real sign product. -/
 theorem gaussian_term_mul_unit_eq_log_shift (A : Finset (RealPlaces K)) (hA : A = ∅) (a : K)
     (t : ℝ) (y : logSpace K) (ε : (𝓞 K)ˣ) :
     thetaParityPrefactor A y * fieldGaussianTerm A ((ε : K) * a) (fun v ↦ t * placeScaleFromLog y v) =
-      thetaParityPrefactor A (y + logEmbedding K (Additive.ofMul ε)) *
-        fieldGaussianTerm A a (fun v ↦ t * placeScaleFromLog (y + logEmbedding K (Additive.ofMul ε)) v) := by
+      thetaParityPrefactor A (y + logEmbedding K (ofMul ε)) *
+        fieldGaussianTerm A a (fun v ↦ t * placeScaleFromLog (y + logEmbedding K (ofMul ε)) v) := by
   subst hA
-  have hu : ∀ v, placeScaleFromLog (y + logEmbedding K (Additive.ofMul ε)) v =
+  have hu : ∀ v, placeScaleFromLog (y + logEmbedding K (ofMul ε)) v =
       placeScaleFromLog y v * v (ε : K) ^ 2 := fun v ↦ by
     rw [placeScaleFromLog, placeScaleFromLog, balanced_place_log_add_log_unit, Real.exp_add, two_mul, Real.exp_add,
       Real.exp_log (pos_iff.mpr (coe_ne_zero ε))]
@@ -1327,7 +1326,7 @@ private theorem place_log_matrix_mulVec_apply x (v : InfinitePlace K) :
 
 
 
-open Fintype Matrix Module in
+open Fintype Matrix Module Finset in
 /-- The determinant of the place-log coordinate matrix is the field degree times two to the unit rank divided by two to the complex-place count. -/
 private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).det =
     (finrank ℚ K : ℝ) * 2 ^ rank K / 2 ^ nrComplexPlaces K := by
@@ -1346,7 +1345,7 @@ private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).d
   have h1 : (basePlaceIndicator K + relativePlaceMultiplicity K) ⬝ᵥ (1 - basePlaceIndicator K) =
       (∑ w : {w : InfinitePlace K // w ≠ w₀}, ((w : InfinitePlace K).mult : ℝ)) /
         ((w₀ : InfinitePlace K).mult : ℝ) := by
-    rw [dotProduct, sum_eq_add_sum_subtype_ne _ (w₀ : InfinitePlace K), Finset.sum_div]
+    rw [dotProduct, sum_eq_add_sum_subtype_ne _ (w₀ : InfinitePlace K), sum_div]
     simp [basePlaceIndicator, relativePlaceMultiplicity, Pi.single_apply]
     grind
   have h2 : relativePlaceMultiplicity K ⬝ᵥ (-basePlaceIndicator K) = 0 := by
@@ -1356,7 +1355,7 @@ private theorem det_place_log_coordinate_matrix : (placeLogCoordinateMatrix K).d
     rw [prod_eq_mul_prod_subtype_ne _ (w₀ : InfinitePlace K)]
     have : ∀ w : {w : InfinitePlace K // w ≠ w₀}, placeLogDiagonalScale K w = 2 / ((w : InfinitePlace K).mult : ℝ) :=
       fun w ↦ by grind [placeLogDiagonalScale]
-    rw [Finset.prod_congr rfl fun w _ ↦ this w]
+    rw [prod_congr rfl fun w _ ↦ this w]
     simp [placeLogDiagonalScale]
     simp_all
   simp only [placeLogCoordinateMatrix, det_mul, vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
@@ -1406,18 +1405,19 @@ private theorem coordinate_change_eq_comp p :
   rw [place_log_matrix_mulVec_apply, show joinLogCoordinates K p w₀ = p.1 by simp [joinLogCoordinates]; rfl,
     show (fun w ↦ joinLogCoordinates K p w.1) = p.2 by funext w; simp [joinLogCoordinates, w.2]; rfl]
 
+open Measure in
 /-- The balanced logarithmic change of coordinates preserves integrability and rescales the integral. -/
 theorem integral_balanced_log_coordinates (h : (InfinitePlace K → ℝ) → ℂ) :
     (Integrable (fun p : ℝ × logSpace K ↦ h (fun v ↦ p.1 + balancedPlaceLog p.2 v)) ↔ Integrable h) ∧
     (∫ p : ℝ × logSpace K, h (fun v ↦ p.1 + balancedPlaceLog p.2 v)) =
       (((2 : ℝ) ^ nrComplexPlaces K / (Module.finrank ℚ K * 2 ^ rank K) : ℝ) : ℂ) * ∫ x, h x := by
   let e := (joinLogCoordinates K).trans (placeLogMeasurableEquiv K)
-  have hm : Measure.map e volume =
+  have hm : map e volume =
       ENNReal.ofReal ((2 : ℝ) ^ nrComplexPlaces K / (Module.finrank ℚ K * 2 ^ rank K)) • volume := by
-    change Measure.map (placeLogMeasurableEquiv K ∘ joinLogCoordinates K) volume = _
-    rw [← Measure.map_map (placeLogMeasurableEquiv K).measurable (joinLogCoordinates K).measurable,
+    change map (placeLogMeasurableEquiv K ∘ joinLogCoordinates K) volume = _
+    rw [← map_map (placeLogMeasurableEquiv K).measurable (joinLogCoordinates K).measurable,
       measurePreserving_join_log_coords.map_eq, show ⇑(placeLogMeasurableEquiv K) = ⇑(placeLogLinearMap K) from rfl,
-      Measure.map_linearMap_addHaar_eq_smul_addHaar volume (det_place_log_linear_map_ne_zero (K := K)), placeLogLinearMap,
+      map_linearMap_addHaar_eq_smul_addHaar volume (det_place_log_linear_map_ne_zero (K := K)), placeLogLinearMap,
       LinearMap.det_toLin', abs_of_pos (inv_pos.mpr det_place_log_matrix_pos), det_place_log_coordinate_matrix, inv_div]
   have := Module.finrank_pos (R := ℚ) (M := K)
   simp only [coordinate_change_eq_comp]
@@ -1676,7 +1676,7 @@ private theorem cone_class_equiv (J : (FI K)ˣ) :
     have hut := (unit_smul_mem_iff_mem_torsion (hx i) u).1 (by grind)
     exact ⟨(i, ⟨u, hut⟩), Subtype.ext hu⟩)⟩, hg⟩
 
-open FractionalIdeal in
+open FractionalIdeal Rat in
 /-- Inverse field norm powers on cone representatives of a nonzero fractional ideal are summable for real exponents greater than one. -/
 theorem summable_cone_field_norm_rpow (S : FI K) (hS : S ≠ 0) (σ : ℝ) (hs1 : 1 < σ) :
     Summable (fun a : ConePoints (S : Set K) ↦ (|Algebra.norm ℚ (a : K)| : ℝ) ^ (-σ)) := by
@@ -1690,8 +1690,8 @@ theorem summable_cone_field_norm_rpow (S : FI K) (hS : S ≠ 0) (σ : ℝ) (hs1 
   have hn := congrArg absNorm (he p)
   rw [absNorm_span_singleton, map_mul, coe_mk0, coeIdeal_absNorm] at hn
   show _ = |((Algebra.norm ℚ (e p : K) : ℚ) : ℝ)| ^ (-σ)
-  rw [← Rat.cast_abs, hn, Rat.cast_mul, Rat.cast_natCast,
-    Real.mul_rpow (Rat.cast_nonneg.2 (absNorm_nonneg _)) (Nat.cast_nonneg _), norm_inv,
+  rw [← cast_abs, hn, cast_mul, cast_natCast,
+    Real.mul_rpow (cast_nonneg.2 (absNorm_nonneg _)) (Nat.cast_nonneg _), norm_inv,
     norm_natCast_cpow_of_re_ne_zero _ (s := σ) (ne_of_gt (by simp; linarith)), ofReal_re, Real.rpow_neg (Nat.cast_nonneg _)]
   rfl
 
@@ -1835,7 +1835,7 @@ private lemma regularized_mellin_eq_on_re_gt_one (P : WeakFEPair ℂ) (n : ℕ) 
   simp [WeakFEPair.Λ, hWeightCastEq, smul_eq_mul, zero_div, add_zero]
   grind
 
-open Module in
+open Module WeakFEPair in
 open scoped Classical in
 /-- Periodic weights with prescribed unit parity yield entire completed cone Dirichlet series on a lattice and its trace dual, related by reflection. -/
 theorem exists_completed_cone_series_pair (K : Type*) [Field K] [NumberField K]
@@ -1869,7 +1869,7 @@ theorem exists_completed_cone_series_pair (K : Type*) [Field K] [NumberField K]
     grind
   · dsimp [E, thetaMellinParameter]
     rw [regularized_mellin_eq_on_re_gt_one P.symm _ hn _ hk h0 s hs]
-    simp only [WeakFEPair.symm_f, WeakFEPair.symm_f₀, hDualPairFunctionEq, hDualPairConstantEq, ← hN]
+    simp only [symm_f, symm_f₀, hDualPairFunctionEq, hDualPairConstantEq, ← hN]
     erw [mellin_unit_averaged_theta N hDualIdealNeZero _ B hw A hw1 hA s hs]
     grind
   · dsimp [E, thetaMellinParameter]
@@ -1879,7 +1879,7 @@ theorem exists_completed_cone_series_pair (K : Type*) [Field K] [NumberField K]
                                                       push_cast
                                                       ring, smul_eq_mul] at h1
     rw [← hPe]
-    simp only [WeakFEPair.symm_ε, WeakFEPair.symm_f₀, WeakFEPair.symm_g₀]
+    simp only [symm_ε, symm_f₀, symm_g₀]
     linear_combination C1 * (s * (s - 1) * h1 - 2 / (finrank ℚ K : ℂ) * (1 - s) * P.f₀ * mul_inv_cancel₀ P.hε)
 
 end DedekindZetaFunctionalEquation2

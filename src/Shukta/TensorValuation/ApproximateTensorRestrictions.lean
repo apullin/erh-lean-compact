@@ -73,7 +73,7 @@ noncomputable def valuationOfSpectrum : TensorValuation P where
     obtain ⟨W, hW, hres⟩ := exists_tensor_binomial_decomposition S T n
     rw [← placed_spectrum_tensor_pow h y, hW, one_mul, pow_one, ← Nat.cast_add_one, ← Fintype.card_fin (n + 1)]
     refine h.comparison_bound_of_compatibility (fun k : Fin (n+1) ↦ push y (W k))
-      (fun _ ↦ by simp [push, Finset.sum_range]) fun k ↦ (h.transportData ((hres k).push y)).trans ?_
+      (fun _ ↦ by simp [push, sum_range]) fun k ↦ (h.transportData ((hres k).push y)).trans ?_
     change placedSpectrumValue φ y _ ≤ _
     simp [placed_spectrum_tensor_mul h, placed_spectrum_tensor_pow h, mul_pow]
     rw [mul_comm (m ^ n), ← pow_mul_pow_sub m k.is_le]
@@ -539,7 +539,7 @@ theorem exp_val_dist_eq_div [Inhabited V] (y : V → P) {G : ℝ} (h0 : 0 < G) (
 
 end TensorValuation
 
-open FourPointObstruction.FourCycleContraction ValuationConstructions in
+open FourPointObstruction.FourCycleContraction ValuationConstructions Fin in
 /-- Cycle tables give graph contractions with complementary bit widths and bounded total mass. -/
 theorem FourPointObstruction.FourCycleContraction.cycle_contract_has_graph_form {u J : ℕ}
     (t : Fin J → FourCycleTensorPresentation u) (hJ : J ≤ 2 ^ u) :
@@ -548,8 +548,8 @@ theorem FourPointObstruction.FourCycleContraction.cycle_contract_has_graph_form 
     ∀ x, ∑ j, |contractTensorWithCovector (t j).table x| ≤ 2 ^ (3 * u) := by
   refine ⟨fun j ↦ ⟨fun v x y ↦ (t j).table v x (![y 0, y 0, y 1, y 1] v) (![y 2, y 3, y 3, y 2] v),
     fun v x y y' h ↦ ?_, fun x ↦ ?_⟩, fun x ↦ ?_⟩
-  · fin_cases v <;> simp_all [Fin.forall_fin_succ, cycleIncidence]
-  · simp only [contractTensorWithCovector, Fin.prod_univ_four, ← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type, Fintype.sum_unique]
+  · fin_cases v <;> simp_all [forall_fin_succ, cycleIncidence]
+  · simp only [contractTensorWithCovector, prod_univ_four, ← (consEquiv _).sum_comp, Fintype.sum_prod_type, Fintype.sum_unique]
     rfl
   refine (sum_le_card_nsmul _ _ ((2 : ℤ) ^ (2 * u)) fun j _ ↦ (abs_cycle_contract_le _ _).trans_eq ?_).trans ?_
   · simp [← pow_add, Nat.add_sub_cancel' (t j).hp]
@@ -926,7 +926,7 @@ def HasCycleDecomposition (u J : ℕ) (D : (CellLeg → Fin (2 ^ u)) → ℚ) : 
   ∃ R : Fin J → (CellLeg → Fin (2 ^ u)) → ℚ, D = ∑ j, R j ∧ ∀ j, ∃ p ≤ u,
     SpectralResolution (R j) (graphTensor cellCycleEndpoint fun i ↦ Fin (2 ^ ![p, p, u - p, u - p] i))
 
-open FourPointObstruction.FourCycleContraction MirrorTensorReduction in
+open FourPointObstruction.FourCycleContraction MirrorTensorReduction Real in
 /-- The stated comparison hypotheses yield a tensor reduction with a subexponential bound on the number of components. -/
 theorem exists_subexp_reduction (h : ¬ HasTensorApproximationObstruction) {δ : ℝ} (hδ : δ ∈ Set.Ioc (0 : ℝ) 1) (C₀ : ℕ) :
     ∀ᶠ u : ℕ in atTop, ∃ (L : Fin 3 → (CellLeg → Fin (2 ^ u)) → ℚ) (J : ℕ), 0 < J ∧
@@ -936,8 +936,8 @@ theorem exists_subexp_reduction (h : ¬ HasTensorApproximationObstruction) {δ :
     eventually_ge_atTop 2] with u hu hu2
   push_neg at hu
   obtain ⟨J, hJ, t, Z, step⟩ := hu
-  have hj : (J : ℝ) ≤ 2 ^ u := hJ.trans $ by
-    simpa using Real.rpow_le_rpow_of_exponent_le one_le_two (mul_le_of_le_one_left u.cast_nonneg hδ.2)
+  have hj := hJ.trans $ by
+    simpa using rpow_le_rpow_of_exponent_le one_le_two (mul_le_of_le_one_left u.cast_nonneg hδ.2)
   obtain ⟨graph, mass⟩ := cycle_contract_has_graph_form t (by exact_mod_cast hj)
   have h4 : (4 : ℝ) ≤ 2 ^ u := le_trans (by norm_num) (pow_le_pow_right₀ one_le_two hu2)
   have one n : (1 : ℝ) / 2 ^ n ≤ 1 := by bound
@@ -982,7 +982,7 @@ theorem exists_subexp_reduction (h : ¬ HasTensorApproximationObstruction) {δ :
     nlinarith
   rcases Nat.eq_zero_or_pos J with rfl | hIdealNeBot
   exact ⟨L, 1, one_pos,
-    mod_cast Real.one_le_rpow one_le_two (mul_nonneg hδ.1.le u.cast_nonneg),
+    mod_cast one_le_rpow one_le_two (mul_nonneg hδ.1.le u.cast_nonneg),
     ⟨fun _ ↦ 0, by simp [L, D], fun _ ↦ ⟨0, u.zero_le, HasLocalTensorFactorization.inducedConstruction.transportData⟩⟩, hS⟩
   refine ⟨L, J, hIdealNeBot, hJ, ⟨_, rfl, fun j ↦ ⟨(t j).p, (t j).hp,
     (SpectralResolution.smul _ _).trans (IsIntegralRestriction.transportData ?_)⟩⟩, hS⟩
@@ -1130,8 +1130,7 @@ protected theorem HasDiagonalRestriction.approx_tensor_pow {J} {S : (∀ v, X v)
       grind
 
 theorem HasDiagonalRestriction.card [Nonempty V] (S : (∀ v, X v) → ℚ) {T : (∀ v, Y v) → ℚ} (hT : T ≠ 0) :
-    HasDiagonalRestriction (Fintype.card (∀ v, X v)) S T := by
-  exact (SpectralResolution.toActionUnit S (Fintype.equivFin _).symm fun _ _ ↦ (Fintype.equivFin _).symm.surjective _).trans $
+    HasDiagonalRestriction (Fintype.card (∀ v, X v)) S T := (SpectralResolution.toActionUnit S (Fintype.equivFin _).symm fun _ _ ↦ (Fintype.equivFin _).symm.surjective _).trans $
     .trans (.sub' (fun _ a ↦ (a, ())) fun _ ↦ by simp [tensorProductLocalFactorization])
       ((SpectralResolution.reductionChain_refl _).tensorProductLocalFactorization (.pure_tensor_of_ne_zero (fun _ (_ : Unit) ↦ 1) hT))
 
@@ -1143,7 +1142,7 @@ theorem restricts_push_id (S : (∀ v, X v) → ℚ) : SpectralResolution S (pus
 /-- Comparison by all tensor valuations yields eventual tensor-power restrictions with arbitrarily small exponential diagonal overhead. -/
 theorem eventually_subexp_diagonal_restriction [Nonempty V] {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (h0 : T ≠ 0)
     (h : ∀ F : TensorValuation V, F.val (placeTensor S id) ≤ F.val (placeTensor T id)) {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ n : ℕ in atTop, ∃ J : ℕ, (J : ℝ) ≤ Real.exp (η * n) ∧ HasDiagonalRestriction J (approx_tensor_pow n S) (approx_tensor_pow n T) := by
+    ∀ᶠ n : ℕ in atTop, ∃ J : ℕ, (J : ℝ) ≤ exp (η * n) ∧ HasDiagonalRestriction J (approx_tensor_pow n S) (approx_tensor_pow n T) := by
   inhabit V
   set k := ⌈2 / η⌉₊
   obtain ⟨m, J, hm, hJ, R, hR, hS⟩ := TensorRestrictionTheory.dual_isDominated (TensorRestrictionTheory.approx_tensor_pow k (push id S))
@@ -1400,12 +1399,12 @@ theorem nu_is_subadditive_monotone (hB : Integral B) (h0 : B ≠ 0) :
     exact (h.tensorProductLocalFactorization _ hU).trans (hD _) (.of_restriction_left (hD _)
       (.tensorProductLocalFactorization (.reductionChain_refl _) (.smul _ U.f)) hT)
 
-open Real Fin SpectralResolution Set in
+open Real Fin SpectralResolution Set IsAsymptoticApproxRestriction in
 theorem exists_constrained_spectral_point {A A' : Type} [Fintype A] [Fintype A'] {S : (V → A) → ℚ} {T : (V → A') → ℚ}
     (hT : Integral T) (h0 : T ≠ 0) (h : ¬IsAsymptoticApproxRestriction O S T) :
     ∃ φ : FiniteAlphabetTensor ℚ V → ℝ, CoordinateSubspace φ ∧ φ (ofFiniteTensor T) < φ (ofFiniteTensor S) ∧
       ∀ S' T' : FiniteAlphabetTensor ℚ V, IsAsymptoticApproxRestriction O S'.f T'.f → φ S' ≤ φ T' := by
-  have := mt (IsAsymptoticApproxRestriction.of_subexponential_block_overhead hT h0) h
+  have := mt (of_subexponential_block_overhead hT h0) h
   push_neg at this
   obtain ⟨η, hη, hno⟩ := this
   have hC := tensor_valuations_form_cone.restrictToDigitInterval (approximationRelations O V)
@@ -1424,7 +1423,7 @@ theorem exists_constrained_spectral_point {A A' : Type} [Fintype A] [Fintype A']
       have hApprox := attain m (ofFiniteTensor (approx_tensor_pow m S) * (ofFiniteTensor S * W))
       rw [Nat.cast_le]
       apply Nat.sInf_le
-      refine IsAsymptoticApproxRestriction.of_restriction_left ((equality_tensor_integral _).tensorProductLocalFactorization (hT.approx_tensor_pow _)) ?_
+      refine of_restriction_left ((equality_tensor_integral _).tensorProductLocalFactorization (hT.approx_tensor_pow _)) ?_
         (.of_restriction_right ((equality_tensor_integral _).tensorProductLocalFactorization (hT.approx_tensor_pow _)) (hApprox.tensorProductLocalFactorization T hT) ?_)
       · refine sub' (fun _ x ↦ ((tail x.1, x.1 0, x.2.2), x.2.1)) fun x ↦ ?_
         have hf (U W : FiniteAlphabetTensor ℚ V) : (U * W).f = tensorProductLocalFactorization U.f W.f := rfl
@@ -1464,6 +1463,7 @@ theorem TensorValuation.dist_bound_of_difference_entropy.le' {P} {F : TensorValu
 
 open OrderDual TensorRestrictionTheory Real
 
+open PlaneLineIndex in
 theorem IsAsymptoticApproxRestriction.subexp_of_valuation_bounds {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} (hT : Integral T) (h0 : T ≠ 0)
     (h : ∀ F : TensorValuation V, F.dist_bound_of_difference_entropy O → F.val (placeTensor S id) ≤ F.val (placeTensor T id)) : IsAsymptoticApproxRestriction O S T := by
   inhabit V
@@ -1472,14 +1472,14 @@ theorem IsAsymptoticApproxRestriction.subexp_of_valuation_bounds {S : (∀ v, X 
     exists_constrained_spectral_point (hT.push id) (push_tensor_ne_zero h0 id) fun h' ↦
       hST ((h'.of_restriction_right hT (.sub' (fun v z ↦ z v) fun _ ↦ rfl)).of_restriction_left hT
         (TensorValuationExtension.restricts_push_id S))
-  let F := PlaneLineIndex.valuationOfSpectrum hφ
+  let F := valuationOfSpectrum hφ
   have hRealizes : F.dist_bound_of_difference_entropy O := by
     intro W A B _ _ _ _ S T y _ _ hS _ hST
     rcases isEmpty_or_nonempty W with _ | _
     · simp [TensorValuation.val_eq_zero_of_constant_placement]
 
-    exact log_le_log (PlaneLineIndex.placed_pos hφ y hS) (hmono _ _ (hST.push y))
-  exact (log_lt_log (PlaneLineIndex.placed_pos hφ id h0) hlt).not_ge (h F hRealizes)
+    exact log_le_log (placed_pos hφ y hS) (hmono _ _ (hST.push y))
+  exact (log_lt_log (placed_pos hφ id h0) hlt).not_ge (h F hRealizes)
 
 end Shukta
 
@@ -1488,7 +1488,7 @@ open ValuationConstructions
 
 variable {J : ℕ}
 
-open Function Fin in
+open Function Fin Rat in
 /-- A sufficiently accurate real dyadic approximation with bounded terms gives an integer decomposition in the prescribed exponent window. -/
 theorem dyadic_window_of_real_approx {X : Type} {a : X → ℤ} {Valid : (X → ℤ) → Prop} (h0 : Valid 0)
     {J J' lo hi acc z b : ℕ}
@@ -1558,7 +1558,7 @@ theorem dyadic_window_of_real_approx {X : Type} {a : X → ℤ} {Valid : (X → 
     · field_simp
       ring
   refine ⟨?_, ?_, ?_⟩
-  · apply Rat.cast_injective (α := ℝ)
+  · apply cast_injective (α := ℝ)
     push_cast
     calc
       (a x : ℝ) = M + (E x : ℝ) / 2 ^ lo + 2 ^ hi * (carry x : ℝ) := by linear_combination -hE
@@ -1567,7 +1567,7 @@ theorem dyadic_window_of_real_approx {X : Type} {a : X → ℤ} {Valid : (X → 
         rw [show M = ∑ j : s, r j from (sum_coe_sort _ _).symm]
         exact Fintype.sum_of_injective e he _ _ (fun j hj ↦ by simp [data, extend_apply' _ _ _ hj])
           (fun i ↦ by simp [r, data, he.extend_apply])
-  · rw [← Rat.cast_le (K := ℝ)]
+  · rw [← cast_le (K := ℝ)]
     push_cast
     exact hErr
   have hM : |M| ≤ 2 ^ (hi : ℤ) * 2 ^ b := bound s hi (by omega)

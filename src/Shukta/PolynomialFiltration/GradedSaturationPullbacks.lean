@@ -192,14 +192,15 @@ theorem residue_class_size_mul {r : ℕ} (hr : r < q) (m : ℕ) : presentationRa
 
 def signedRelRank (e : ℕ) (r : Fin q) (j : Fin (presentationRank q r e)) : Fin e := ⟨q * j + r, (lt_residue_class_size_iff r.2).1 j.2⟩
 
+open Nat in
 theorem residue_class_reindex_bijective (hq : 0 < q) (e : ℕ) :
     Function.Bijective fun p : Σ r : Fin q, Fin (presentationRank q r e) ↦ signedRelRank e p.1 p.2 := by
   refine ⟨fun ⟨r, j⟩ ⟨r', j'⟩ h ↦ ?_, fun i ↦ ?_⟩
   · obtain ⟨hj, hr⟩ := (mul_add_residue_eq_iff r.2 r'.2).1 (congrArg Fin.val h)
     cases Fin.ext hr
     aesop
-  · exact ⟨⟨⟨i % q, Nat.mod_lt _ hq⟩, ⟨i / q, (lt_residue_class_size_iff (Nat.mod_lt _ hq)).2 (by simp [Nat.div_add_mod])⟩⟩,
-        Fin.ext (Nat.div_add_mod _ _)⟩
+  · exact ⟨⟨⟨i % q, mod_lt _ hq⟩, ⟨i / q, (lt_residue_class_size_iff (mod_lt _ hq)).2 (by simp [div_add_mod])⟩⟩,
+        Fin.ext (div_add_mod _ _)⟩
 
 theorem sum_residue_class_sizes (hq : 0 < q) (e : ℕ) : ∑ r : Fin q, presentationRank q r e = e := by
   simpa using Fintype.card_congr (Equiv.ofBijective _ (residue_class_reindex_bijective hq e))
@@ -523,10 +524,8 @@ theorem _root_.Shukta.PolynomialFiltrations.GradedSubspaceFamily.IsSaturated.cha
 end GradedSaturation
 end PolynomialFiltrations
 end Shukta
-end
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace PolynomialFiltrations
@@ -581,11 +580,9 @@ def jetFiber (g : Matrix (Fin 2) (Fin 2) K) (q : ℕ) : M.Sub (Fin q) :=
 end SaturatedGradedFamily
 end PolynomialFiltrations
 end Shukta
-end
 open Filter hiding map comap map_mono comap_mono comap_comap map_map
 open Topology Polynomial
 open scoped BigOperators
-noncomputable section
 namespace Shukta
 namespace PolynomialFiltrations
 namespace GradedSaturation
@@ -691,10 +688,8 @@ theorem rank_le_of_cofinite_eval_rank_le [Infinite K] {e : ℕ} {A : M.Sub (Fin 
 end GradedSaturation
 end PolynomialFiltrations
 end Shukta
-end
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space
 namespace PolynomialFiltrations
@@ -1194,10 +1189,8 @@ theorem frobenius_pull_jet_fiber (Λ : IsAdmissibleReindexing K) (s : OnePoint K
 end SaturatedGradedFamily
 end PolynomialFiltrations
 end Shukta
-end
 open Filter Topology MeasureTheory
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 universe u
 
@@ -1311,10 +1304,8 @@ theorem proj_flat_locus_preserves_compat {K : Type} [Field K] {M : RankedSubspac
 end RankedSubspaceSystem
 
 end Shukta
-end
 open Filter Topology
 open scoped BigOperators
-noncomputable section
 namespace Shukta
 universe u
 

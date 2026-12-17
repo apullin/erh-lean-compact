@@ -66,44 +66,31 @@ namespace ShuktaAnalysis
 
 open Real MeasureTheory Set
 
-private theorem quartic_kernel_eq_inv {y} (hy : 1 ≤ y) : quarticSmoothingKernel y = 1 / y := by
-  simp [quarticSmoothingKernel, max_eq_right (sub_nonpos.mpr hy)]
-
-private theorem quartic_kernel_bounds {y : ℝ} (hy : 0 ≤ y) :
+private theorem quartic_kernel_bounds {y} (hy : 0 ≤ y) :
     0 ≤ quarticSmoothingKernel y ∧ quarticSmoothingKernel y ≤ 4 ∧
       (0 < y → 4 - 6 * y ≤ quarticSmoothingKernel y) := by
   rcases hy.eq_or_lt with rfl | hy
   · simp [quarticSmoothingKernel]
   rcases le_total y 1 with h | h
   · have he : quarticSmoothingKernel y = 4 - 6 * y + 4 * y ^ 2 - y ^ 3 := by
-      rw [quarticSmoothingKernel, max_eq_left (sub_nonneg.mpr h), div_eq_iff hy.ne']
-      ring
-    refine ⟨?_, ?_, fun _ ↦ ?_⟩
-    · nlinarith
-    · nlinarith
-    nlinarith
-  · rw [quartic_kernel_eq_inv h]
-    have h0 : 0 ≤ 1 / y := by positivity
-    exact ⟨h0, by rw [div_le_iff₀ hy]
-                  linarith, fun _ ↦ by linarith⟩
+      rw [quarticSmoothingKernel, max_eq_left (sub_nonneg.mpr h)]
+      grind
+    simp [hy]
+    and_intros <;> nlinarith
+  · have := (inv_le_one₀ hy).2 h
+    have := inv_nonneg.mpr hy.le
+    simp [quarticSmoothingKernel, max_eq_right (sub_nonpos.mpr h)]
+    grind
 
-theorem measurable_quartic_kernel : Measurable quarticSmoothingKernel := by
-  unfold quarticSmoothingKernel
-  fun_prop
-
-private theorem integrableOn_Ioc_of_abs_bound {f : ℝ → ℝ} {a b C : ℝ}
-    (hf : AEStronglyMeasurable f (volume.restrict (Ioc a b))) (hC : ∀ x ∈ Ioc a b, |f x| ≤ C) :
-    IntegrableOn f (Ioc a b) := by
-  refine Integrable.mono' (continuous_const : Continuous fun _ : ℝ ↦ C).integrableOn_Ioc hf ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-  simp_all
+theorem measurable_quartic_kernel : Measurable quarticSmoothingKernel := by fun_prop [quarticSmoothingKernel]
 
 theorem intervalIntegrable_quartic_kernel {a b} (ha : 0 ≤ a) (hab : a ≤ b) :
     IntervalIntegrable quarticSmoothingKernel volume a b := by
-  refine (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr
-    (integrableOn_Ioc_of_abs_bound (C := 4) measurable_quartic_kernel.aestronglyMeasurable fun x hx ↦ ?_)
-  obtain ⟨h0, h4, _⟩ := quartic_kernel_bounds (ha.trans hx.1.le)
-  grind
+  refine (intervalIntegrable_const (c := 4)).mono_fun' measurable_quartic_kernel.aestronglyMeasurable ?_
+  rw [uIoc_of_le hab]
+  exact ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ by
+    have := quartic_kernel_bounds (ha.trans hx.1.le)
+    grind [Real.norm_eq_abs]
 
 theorem integrated_quartic_le_four_mul {y} (hy : 0 ≤ y) : integratedQuarticKernel y ≤ 4 * y := by
   simpa [integratedQuarticKernel, mul_comm] using intervalIntegral.integral_mono_on hy
@@ -115,53 +102,47 @@ theorem integrated_quartic_nonneg {y} (hy : 0 ≤ y) : 0 ≤ integratedQuarticKe
 
 theorem integrated_quartic_le_four_add_log {y} (hy : 0 < y) : integratedQuarticKernel y ≤ 4 + max (log y) 0 := by
   rcases le_total y 1 with h | h
-  · linarith [integrated_quartic_le_four_mul hy.le, le_max_right (log y) 0]
-  · have he : ∫ u in (1 : ℝ)..y, quarticSmoothingKernel u = log y := by
-      rw [intervalIntegral.integral_congr (g := fun u ↦ 1 / u) (fun u hu ↦
-        quartic_kernel_eq_inv ((uIcc_of_le h ▸ hu).1)), integral_one_div_of_pos zero_lt_one hy, div_one]
-    have hs := intervalIntegral.integral_add_adjacent_intervals
-      (intervalIntegrable_quartic_kernel le_rfl zero_le_one)
-      (intervalIntegrable_quartic_kernel zero_le_one h)
-    have hb := integrated_quartic_le_four_mul zero_le_one
-    change (∫ u in (0 : ℝ)..1, quarticSmoothingKernel u) ≤ 4 * 1 at hb
-    unfold integratedQuarticKernel
+  · have := integrated_quartic_le_four_mul hy.le
     grind
+  have he : ∫ u in 1..y, quarticSmoothingKernel u = log y := by
+    rw [intervalIntegral.integral_congr (g := Inv.inv) fun u hu ↦ by
+      simp_all [quarticSmoothingKernel],
+      integral_inv_of_pos one_pos hy, div_one]
+  have hb := integrated_quartic_le_four_mul (y := 1) zero_le_one
+  unfold integratedQuarticKernel at hb ⊢
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_quartic_kernel le_rfl zero_le_one) (intervalIntegrable_quartic_kernel zero_le_one h), he]
+  grind
 
 theorem hasDerivAt_integrated_quartic {y} (hy : 0 < y) :
-    HasDerivAt integratedQuarticKernel (quarticSmoothingKernel y) y := intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_quartic_kernel le_rfl hy.le)
-    measurable_quartic_kernel.aestronglyMeasurable.stronglyMeasurableAtFilter (by
-    unfold quarticSmoothingKernel
-    fun_prop (disch := linarith))
+    HasDerivAt integratedQuarticKernel (quarticSmoothingKernel y) y := intervalIntegral.integral_hasDerivAt_right
+    (intervalIntegrable_quartic_kernel le_rfl hy.le)
+    measurable_quartic_kernel.aestronglyMeasurable.stronglyMeasurableAtFilter
+    (by fun_prop (disch := linarith) [quarticSmoothingKernel])
 
 /-- The integrated quartic kernel divided by its argument is Lipschitz in the logarithm of the argument, with constant eight. -/
 theorem normalized_quartic_log_lipschitz {y₀ y₁} (hy₀ : 0 < y₀) (hy₁ : 0 < y₁) :
     |integratedQuarticKernel y₁ / y₁ - integratedQuarticKernel y₀ / y₀| ≤ 8 * |log (y₁ / y₀)| := by
-  let g (t : ℝ) := integratedQuarticKernel (exp t) / exp t
-  have hd (t : ℝ) : HasDerivAt g (quarticSmoothingKernel (exp t) - g t) t := by
+  let g t := integratedQuarticKernel (exp t) / exp t
+  have hd t : HasDerivAt g (quarticSmoothingKernel (exp t) - g t) t := by
     refine (((hasDerivAt_integrated_quartic (exp_pos t)).comp t (hasDerivAt_exp t)).div
-      (hasDerivAt_exp t) (exp_pos t).ne').congr_deriv ?_
+      (hasDerivAt_exp t) (exp_ne_zero t)).congr_deriv ?_
     dsimp [g]
     field_simp
-  have hb (t : ℝ) : ‖quarticSmoothingKernel (exp t) - g t‖ ≤ 4 := by
-    obtain ⟨h0, h4, _⟩ := quartic_kernel_bounds (exp_pos t).le
-    have hg0 := div_nonneg (integrated_quartic_nonneg (exp_pos t).le) (exp_pos t).le
-    have hg4 := (div_le_iff₀ (exp_pos t)).mpr (integrated_quartic_le_four_mul (exp_pos t).le)
-    rw [norm_eq_abs, abs_le]
+  have hb t : ‖quarticSmoothingKernel (exp t) - g t‖ ≤ 8 := by
+    have ht := exp_pos t
+    have := quartic_kernel_bounds ht.le
+    have := div_nonneg (integrated_quartic_nonneg ht.le) ht.le
+    have := (div_le_iff₀ ht).2 (integrated_quartic_le_four_mul ht.le)
+    simp
     grind
-  have key := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
+  simpa [g, exp_log hy₀, exp_log hy₁, log_div hy₁.ne' hy₀.ne'] using
+    convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun t _ ↦ (hd t).hasDerivWithinAt) (fun t _ ↦ hb t) (mem_univ (log y₀)) (mem_univ (log y₁))
-  simp [g, exp_log hy₀, exp_log hy₁] at key
-  rw [log_div hy₁.ne' hy₀.ne']
-  grind
 
 noncomputable def depth (F t : ℝ → ℝ) j₀ vr μ := μ * max (F (max μ j₀) - t (vr * μ)) 0
 
 variable {σ : Type} [Fintype σ] {r n : σ → ℝ} {F t : σ → ℝ → ℝ} {m c M j₀ vr w a idxType B top : ℝ}
-
-private theorem integral_rescaled_quartic_kernel {b c} (hc : 0 < c) :
-    ∫ ν in (0 : ℝ)..b, quarticSmoothingKernel (ν / c) = c * integratedQuarticKernel (b / c) := by
-  rw [intervalIntegral.integral_comp_div (f := quarticSmoothingKernel) hc.ne', zero_div, smul_eq_mul]
-  rfl
 
 /-- Collects the rank profile, threshold, and scale conditions needed to control depth. -/
 structure DepthProfileBounds (r n : ℝ) (F t : ℝ → ℝ) (m c M j₀ vr a top : ℝ) : Prop where
@@ -185,27 +166,18 @@ structure DepthProfileBounds (r n : ℝ) (F t : ℝ → ℝ) (m c M j₀ vr a to
 
 theorem depth_monotoneOn_pos {r n m c M j₀ vr a top : ℝ} {F t : ℝ → ℝ} (h : DepthProfileBounds r n F t m c M j₀ vr a top) :
     MonotoneOn (depth F t j₀ vr) (Ioi 0) := by
-  intro μ hμ ν hν hle
-  have hv := (zero_lt_one.trans_le h.arity_mul_mesh_sq_le_grid_span).le
-  have he x (hx : j₀ ≤ x) : depth F t j₀ vr x = x * F x := by
-    rw [depth, max_eq_left hx, h.threshold_eq_zero_above_top _
-      (h.top_le.trans (mul_le_mul_of_nonneg_left hx hv)), sub_zero,
-      max_eq_left (h.profile_nonneg_above_start _ hx)]
-  rcases le_or_gt j₀ ν with hν' | hν'
-  · rw [he ν hν']
-    rcases le_or_gt j₀ μ with hμ' | hμ'
-    · rw [he μ hμ']
-      exact h.mul_profile_monotoneOn hμ' hν' hle
-    · have hF := h.profile_nonneg_above_start j₀ le_rfl
-      calc
-        depth F t j₀ vr μ ≤ μ * F j₀ := by
-          rw [depth, max_eq_right hμ'.le]
-          exact mul_le_mul_of_nonneg_left (max_le (sub_le_self _ (h.threshold_nonneg _)) hF) hμ.le
-        _ ≤ j₀ * F j₀ := by nlinarith
-        _ ≤ ν * F ν := h.mul_profile_monotoneOn le_rfl hν' hν'
-  · simp [depth, max_eq_right hν'.le, max_eq_right (hle.trans hν'.le)]
-    exact mul_le_mul hle (max_le_max (sub_le_sub_left
-      (h.threshold_antitone (mul_le_mul_of_nonneg_left hle hv)) _) le_rfl) (le_max_right _ _) hν.le
+  have hv := zero_le_one.trans h.arity_mul_mesh_sq_le_grid_span
+  rw [← Ioc_union_Ici_eq_Ioi h.start_scale_pos]
+  refine MonotoneOn.union_right ?_ ?_ (isGreatest_Ioc h.start_scale_pos) isLeast_Ici
+  · intro x hx y hy hxy
+    simp [depth, max_eq_right hx.2, max_eq_right hy.2]
+    have := h.threshold_antitone (mul_le_mul_of_nonneg_left hxy hv)
+    gcongr
+    grind
+  · refine h.mul_profile_monotoneOn.congr fun x hx ↦ ?_
+    have := h.threshold_eq_zero_above_top _ (h.top_le.trans (mul_le_mul_of_nonneg_left hx hv))
+    have := h.profile_nonneg_above_start x hx
+    simp_all [depth]
 
 /-- On the core interval, depth is bounded by the argument times the threshold drop under dilation. -/
 theorem depth_le_mul_threshold_sub {r n m c M j₀ vr a top : ℝ} {F t : ℝ → ℝ} (h : DepthProfileBounds r n F t m c M j₀ vr a top)
@@ -219,13 +191,13 @@ theorem depth_le_mul_threshold_sub {r n m c M j₀ vr a top : ℝ} {F t : ℝ �
 theorem depth_nonneg_and_le_min {r n m c M j₀ vr a top : ℝ} {F t : ℝ → ℝ} (h : DepthProfileBounds r n F t m c M j₀ vr a top)
     {μ} (hμ : 0 < μ) : 0 ≤ depth F t j₀ vr μ ∧ depth F t j₀ vr μ ≤ min (m * μ) (c * M) := by
   have hj := le_max_right μ j₀
-  have h0 := h.profile_nonneg_above_start _ hj
-  have hgap : depth F t j₀ vr μ ≤ μ * F (max μ j₀) :=
-    mul_le_mul_of_nonneg_left (max_le (sub_le_self _ (h.threshold_nonneg _)) h0) hμ.le
-  exact ⟨mul_nonneg hμ.le (le_max_right _ _), le_min
-    (hgap.trans (by rw [mul_comm m]
-                    exact mul_le_mul_of_nonneg_left (h.profile_le_rank_bound _ hj) hμ.le))
-    (hgap.trans ((mul_le_mul_of_nonneg_right (le_max_left _ _) h0).trans (h.mul_profile_le_depth_budget _ hj)))⟩
+  have := le_max_left μ j₀
+  have := h.profile_nonneg_above_start _ hj
+  have := h.threshold_nonneg (vr * μ)
+  have := h.profile_le_rank_bound _ hj
+  have := h.mul_profile_le_depth_budget _ hj
+  simp [depth, mul_max_of_nonneg _ _ hμ.le]
+  and_intros <;> nlinarith
 
 open Fintype in
 /-- A weighted difference of integrated quartic kernels is bounded by the sum of normalized depth integrals with an explicit error. -/
@@ -239,113 +211,94 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
     (∑ α, r α) * idxType * a * (integratedQuarticKernel (m ^ 2 / P) / m ^ 2 -
         integratedQuarticKernel (vr * m ^ 2 / P) / (vr * m ^ 2)) - card σ * (2 * B + 100) * a / P ≤
       ∑ α, ∫ μ in Ioc 0 (r α * a / P), depth (F α) (t α) j₀ vr μ / μ := by
+  rename' j₀ => j
   rcases isEmpty_or_nonempty σ with hσ | ⟨⟨α₀⟩⟩
   · simp
   have hv := one_pos.trans_le (h α₀).arity_mul_mesh_sq_le_grid_span
-  have hr (α : σ) : 0 < r α := (by norm_num : (0 : ℝ) < 1 / 2).trans_le (h α).half_le_component_weight
-  have ha0 : 0 < a := by simp_all
+  have hj := (h α₀).start_scale_pos
+  have hr α : 0 ≤ r α := by linarith [(h α).half_le_component_weight]
   set b := a / P
-  have hb := div_pos ha0 hP
-  let K := quarticSmoothingKernel
-  let D (α : σ) (x : ℝ) := depth (F α) (t α) j₀ vr x / x
-  let Q (α : σ) (x : ℝ) := r α * D α (r α * x)
-  let C := (∑ α, r α) * idxType
-  let E := (card σ : ℝ) * (2 * B + 100)
+  have hb : 0 < b := by simp [b, ha]; positivity
+  let D α x := max (F α (max x j) - t α (vr * x)) 0
+  let Q α x := r α * D α (r α * x)
+  set S := ∑ α, r α
+  set C := S * idxType
+  set E := (card σ : ℝ) * (2 * B + 100)
+  have hS2 : S ≤ 2 * card σ := by
+    simpa [mul_comm] using Finset.sum_le_sum fun α (_ : α ∈ Finset.univ) ↦ (h α).r_le
+  have hS : 0 ≤ S := Finset.sum_nonneg fun α _ ↦ hr α
+  have hC : 0 ≤ C := by positivity
   have iQ α : IntervalIntegrable (Q α) volume 0 b := by
-    apply (intervalIntegrable_iff_integrableOn_Ioc_of_le hb.le).mpr
-    have hQ : Measurable (Q α) := by
-      unfold Q D depth
-      have := (h α).depth_profile_measurable
-      have := (h α).threshold_antitone.measurable
-      fun_prop
-    refine integrableOn_Ioc_of_abs_bound (C := r α * m) hQ.aestronglyMeasurable fun x hx ↦ ?_
-    have hx' := mul_pos (hr α) hx.1
-    obtain ⟨h0, h1⟩ := depth_nonneg_and_le_min (h α) hx'
-    unfold Q D
-    rw [abs_of_nonneg (mul_nonneg (hr α).le (div_nonneg h0 hx'.le))]
-    apply mul_le_mul_of_nonneg_left _ (hr α).le
-    rw [div_le_iff₀ hx']
-    simp_all
-  have iK d (hd : 0 < d) : IntervalIntegrable (fun x ↦ K (x / d)) volume 0 b := by
-    simpa only [div_inv_eq_mul, div_mul_cancel₀ _ hd.ne', zero_mul, ← div_eq_inv_mul] using
-      (intervalIntegrable_quartic_kernel le_rfl (div_pos hb hd).le).comp_mul_left (c := d⁻¹)
+    have hp := h α
+    have := hp.depth_profile_measurable
+    have := hp.threshold_antitone.measurable
+    refine (intervalIntegrable_const (c := r α * m)).mono_fun'
+      (by unfold Q D; fun_prop) (ae_of_all _ fun x ↦ ?_)
+    have := hp.profile_le_rank_bound _ (le_max_right (r α * x) j)
+    have := hp.threshold_nonneg (vr * (r α * x))
+    have := hr α
+    dsimp [Q, D]
+    rw [abs_of_nonneg (by positivity)]
+    gcongr
+    grind
+  have iK d (hd : 0 < d) : IntervalIntegrable (fun x ↦ quarticSmoothingKernel (x / d)) volume 0 b := by
+    simpa [hd.ne', ← div_eq_inv_mul] using
+      (intervalIntegrable_quartic_kernel le_rfl (div_nonneg hb.le hd.le)).comp_mul_left (c := d⁻¹)
   have h1 := iK w hw
   have h2 := iK (w / vr) (div_pos hw hv)
   have h12 := (h1.sub h2).const_mul C
-  have hp μ (hμ : 0 < μ) : C * (K (μ / w) - K (vr * μ / w)) - E ≤ ∑ α, Q α μ := by
-    dsimp [C, K, E, Q, D]
-    have hj := (h α₀).start_scale_pos
-    set S := ∑ α, r α
-    have hS : 0 ≤ S := Finset.sum_nonneg fun α _ ↦ (hr α).le
-    have hS2 : S ≤ 2 * card σ := by
-      simpa [mul_comm] using Finset.sum_le_sum fun α (_ : α ∈ Finset.univ) ↦ (h α).r_le
-    have hK := mul_nonneg hS hKappaSubLe
-    have hsmall z (hz : 0 < z) (hz' : z ≤ 2 * j₀) :
-        S * idxType * 4 - 12 * S ≤ S * idxType * quarticSmoothingKernel (z / w) := by
-      have h1 : idxType * (z / w) ≤ 2 := by
-        rw [← mul_div_assoc, div_le_iff₀ hw] at *
-        nlinarith
-      have hd := div_pos hz hw
-      nlinarith [mul_le_mul_of_nonneg_left ((quartic_kernel_bounds hd.le).2.2 hd) hK,
-        mul_le_mul_of_nonneg_left h1 hS]
-    set u := max μ (2 * j₀)
-    have hper (α : σ) : r α * F α (r α * u) - 10 * r α - r α * t α (r α * (vr * μ)) ≤
-        r α * (depth (F α) (t α) j₀ vr (r α * μ) / (r α * μ)) := by
-      unfold depth
-      rw [mul_div_cancel_left₀ _ (mul_pos (hr α) hμ).ne', mul_left_comm vr]
-      have h1 := (h α).profile_later_le_add_ten (max (r α * μ) j₀) (r α * u) (le_max_right _ _) (max_le
-        (mul_le_mul_of_nonneg_left (le_max_left μ _) (hr α).le)
-        ((show j₀ ≤ r α * (2 * j₀) by nlinarith [(h α).half_le_component_weight]).trans
-          (mul_le_mul_of_nonneg_left (le_max_right μ _) (hr α).le)))
-      linarith [mul_le_mul_of_nonneg_left h1 (hr α).le,
-        mul_le_mul_of_nonneg_left (le_max_left (F α (max (r α * μ) j₀) - t α (r α * (vr * μ))) 0) (hr α).le]
-    have hs := Finset.sum_le_sum fun α (_ : α ∈ Finset.univ) ↦ hper α
-    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum] at hs
-    have hFu := hF u (le_max_right _ _)
-    have hT : ∑ α, r α * t α (r α * (vr * μ)) ≤
-        S * idxType * quarticSmoothingKernel (vr * μ / w) + card σ * B + 12 * S := by
-      rcases le_total (2 * j₀) (vr * μ) with hl | hl
-      · grind
-      · have hs' := Finset.sum_le_sum fun α (_ : α ∈ Finset.univ) ↦
-          mul_le_mul_of_nonneg_left ((h α).threshold_le_rank (r α * (vr * μ))) (hr α).le
-        linarith [hsmall _ (mul_pos hv hμ) hl]
-    have hu : S * idxType * quarticSmoothingKernel (μ / w) - 12 * S ≤
-        S * idxType * quarticSmoothingKernel (u / w) := by
-      rcases le_total (2 * j₀) μ with hl | hl
-      · aesop
-      · dsimp [u]
-        rw [max_eq_right hl]
-        linarith [hsmall _ (mul_pos two_pos hj) le_rfl,
-          mul_le_mul_of_nonneg_left (quartic_kernel_bounds (div_pos hμ hw).le).2.1 hK]
-    linarith
-  have hi : (∫ x in (0 : ℝ)..b, C * (K (x / w) - K (x / (w / vr))) - E) ≤
-      ∫ x in (0 : ℝ)..b, ∑ α, Q α x :=
-    intervalIntegral.integral_mono_on_of_le_Ioo hb.le (h12.sub intervalIntegrable_const)
-      (by
-        convert IntervalIntegrable.sum Finset.univ (f := Q) (fun α _ ↦ iQ α) using 1
-        aesop)
-      (fun x hx ↦ by
-        rw [div_div_eq_mul_div, mul_comm x vr]
-        simp_all)
-  rw [intervalIntegral.integral_sub h12 intervalIntegrable_const, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_sub h1 h2, intervalIntegral.integral_const,
-    intervalIntegral.integral_finsetSum (fun α _ ↦ iQ α)] at hi
-  simp only [K, integral_rescaled_quartic_kernel hw, integral_rescaled_quartic_kernel (div_pos hw hv),
-    smul_eq_mul, sub_zero] at hi
-  have hQ (α : σ) : ∫ x in (0 : ℝ)..b, Q α x = ∫ x in Ioc 0 (r α * a / P), D α x := by
-    dsimp only [Q]
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_left _ (hr α).ne',
-      mul_zero, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (hr α).ne', one_mul,
-      intervalIntegral.integral_of_le (mul_nonneg (hr α).le hb.le), ← mul_div_assoc]
-  simp only [hQ] at hi
-  have e1 : b / w = m ^ 2 / P := by dsimp [b]
-                                    rw [ha]
-                                    field_simp
-  have e2 : b / (w / vr) = vr * m ^ 2 / P := by
-    grind
-  rw [e1, e2] at hi
+  let J := 2 * j
+  have hs z (hz : 0 < z) (hle : z ≤ J) : 4 * C - 12 * S ≤ C * quarticSmoothingKernel (z / w) := by
+    have hx : idxType * (z / w) ≤ 2 := by
+      rw [← mul_div_assoc, div_le_iff₀ hw]
+      dsimp [J] at hle
+      nlinarith [(div_le_iff₀ hw).1 hIndexTimesStartDivWidthLe]
+    have hd := div_pos hz hw
+    dsimp [C]
+    have := (quartic_kernel_bounds hd.le).2.2 hd
+    nlinarith
+  have hi := intervalIntegral.integral_mono_on_of_le_Ioo hb.le (h12.sub (intervalIntegrable_const (c := E)))
+    (IntervalIntegrable.sum Finset.univ (f := Q) fun α _ ↦ iQ α) (fun μ hμ' ↦ by
+    have hμ := hμ'.1
+    simp [Finset.sum_apply, div_div_eq_mul_div, mul_comm μ vr]
+    set u := max μ J
+    have hu : C * quarticSmoothingKernel (μ / w) - 12 * S ≤ C * quarticSmoothingKernel (u / w) := by
+      have := mul_le_mul_of_nonneg_left (quartic_kernel_bounds (div_pos hμ hw).le).2.1 hC
+      have := hs J (by positivity) le_rfl
+      grind
+    let v := vr * μ
+    let T α := t α (r α * v)
+    have hT : ∑ α, r α * T α ≤ C * quarticSmoothingKernel (v / w) + card σ * B + 12 * S := by
+      dsimp [T]
+      have := ht v
+      have := hs v (mul_pos hv hμ)
+      have := Finset.sum_le_sum (s := .univ) fun α _ ↦
+        mul_le_mul_of_nonneg_left ((h α).threshold_le_rank (r α * v)) (hr α)
+      grind
+    have hsum := Finset.sum_le_sum (s := .univ) fun α _ ↦
+      show r α * (F α (r α * u) - T α - 10) ≤ Q α μ by
+        have := (h α).profile_later_le_add_ten _ (r α * u) (le_max_right (r α * μ) _) (by
+          simpa only [u, mul_max_of_nonneg _ _ (hr α)] using
+            max_le_max le_rfl (by dsimp [J]; nlinarith [(h α).half_le_component_weight]))
+        apply mul_le_mul_of_nonneg_left _ (hr α)
+        grind [mul_left_comm]
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul] at hsum
+    dsimp [E, v] at hT ⊢
+    linarith [hF u (le_max_right ..)])
+  have hQ α : ∫ x in 0..b, Q α x =
+      ∫ x in Ioc 0 (r α * a / P), depth (F α) (t α) j vr x / x := by
+    change (∫ x in 0..b, r α • D α (r α * x)) = _
+    rw [intervalIntegral.integral_smul, intervalIntegral.smul_integral_comp_mul_left, mul_zero,
+      intervalIntegral.integral_of_le (mul_nonneg (hr α) hb.le), ← mul_div_assoc]
+    exact setIntegral_congr_fun measurableSet_Ioc fun x hx ↦ by simp [D, depth, hx.1.ne']
+  simp [Finset.sum_apply, intervalIntegral.integral_sub h12 intervalIntegrable_const,
+    intervalIntegral.integral_sub h1 h2, intervalIntegral.integral_finsetSum (fun α _ ↦ iQ α),
+    hQ, hw.ne', hv.ne', ← integratedQuarticKernel.eq_def] at hi
+  rw [← sub_le_iff_le_add] at hi
+  have e1 : b / w = m ^ 2 / P := by simp [b, ha, field]
+  rw [div_div_eq_mul_div, mul_comm b vr, mul_div_assoc, e1, ← mul_div_assoc] at hi
   convert hi using 1
-  grind
+  simp [C, E, S, b, ha, field]
 
 open Filter in
 /-- Bounds a normalized depth integral by two truncated integrals after subtracting explicit small argument and threshold errors. -/
@@ -359,187 +312,128 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
         s * log P := by
   set a := H / P
   set b := 4 * h / P
-  have hP0 : 0 < P := by linarith
+  have hp := zero_lt_two.trans_le hP
   have hH := hh.trans_le hIntermediateHeightLeTop
-  have ha := div_pos hH hP0
+  have ha : 0 < a := by positivity
   have hb : 0 < b := by positivity
-  have hah : a ≤ h := by
-    grind
-  have haH := hah.trans hIntermediateHeightLeTop
-  have hbh : b ≤ h := by
-    have hh' := (div_le_iff₀ hP0).mp hSamplingBoxNormLtPrime
-    exact (div_le_iff₀ hP0).mpr (by linarith)
-  have hn := (hNonnegOrNonzero 0).trans (hCompatibleFiltrationPair 0)
-  have herr := mul_nonneg hStepNonneg (log_nonneg ((one_le_div hβ).mpr hBaseHeightLeTop))
-  have hdn x (hx : x ∈ Ioc 0 H) : de x ≤ n * x := by
-    rw [mul_comm]
-    exact (hDepthBoundOnInitialInterval x hx).2.trans (mul_le_mul_of_nonneg_left (hCompatibleFiltrationPair x) hx.1.le)
-  let q (x : ℝ) := de x / x
-  have iq : IntegrableOn q (Ioc 0 H) := by
-    refine integrableOn_Ioc_of_abs_bound (C := n)
-      (((aemeasurable_restrict_of_monotoneOn measurableSet_Ioc
-        (hde.mono Ioc_subset_Ioi_self)).div aemeasurable_id).aestronglyMeasurable) fun x hx ↦ ?_
-    dsimp only [q]
-    rw [abs_of_nonneg (div_nonneg (hDepthBoundOnInitialInterval x hx).1 hx.1.le), div_le_iff₀ hx.1]
-    exact hdn x hx
-  have iqa := iq.mono_set (Ioc_subset_Ioc_right haH)
-  have ic (c u : ℝ) (hu : 0 < u) : IntegrableOn (c / ·) (Icc u H) :=
-    (continuousOn_const.div continuousOn_id fun _ hx ↦ (hu.trans_le hx.1).ne').integrableOn_Icc
-  have ilog (c u : ℝ) (hu : 0 < u) (huH : u ≤ H) :
+  have haH : a ≤ H := div_le_self hH.le (by linarith)
+  have hbh : b ≤ h :=
+    (div_le_div_of_nonneg_right (by linarith) hp.le).trans hSamplingBoxNormLtPrime
+  have hda x (hx : x ∈ Ioc 0 a) := hDepthBoundOnInitialInterval x ⟨hx.1, hx.2.trans haH⟩
+  have ilog c u (hu : 0 < u) (huH : u ≤ H) :
       ∫ x in Ioc u H, c / x = c * log (H / u) := by
     simp_rw [← intervalIntegral.integral_of_le huH, div_eq_mul_inv c,
       intervalIntegral.integral_const_mul, integral_inv_of_pos hu hH]
-  have hnb : 4 * n * h / P = n * b := by dsimp [b]
-                                         ring
-  rcases hs with hs | ⟨rfl, hs⟩
-  · let g (x : ℝ) := min (x * f x) s / x
-    have hs0 := hs ▸ (hDepthBoundOnInitialInterval a ⟨ha, haH⟩).1
-    have ig : IntegrableOn g (Ioc b H) := by
-      refine integrableOn_Ioc_of_abs_bound (C := n)
-        (((measurable_id.mul hfm).min measurable_const).div measurable_id).aestronglyMeasurable fun x hx ↦ ?_
-      have hx0 := hb.trans hx.1
-      dsimp only [g]
-      rw [abs_of_nonneg (div_nonneg (le_min (mul_nonneg hx0.le (hNonnegOrNonzero x)) hs0) hx0.le),
-        div_le_iff₀ hx0, mul_comm n]
-      simp_all
-    have htail x (hx : a ≤ x) (hxH : x ≤ H) : s ≤ x * f x :=
-      hs ▸ (hde ha (ha.trans_le hx) hx).trans (hDepthBoundOnInitialInterval x ⟨ha.trans_le hx, hxH⟩).2
-    -- Compare the two decompositions of (0,H] pointwise.
-    have il := iqa.integrable_indicator measurableSet_Ioc
-    have ir := ((ic s a ha).mono_set Ioc_subset_Icc_self).integrable_indicator measurableSet_Ioc
-    have jn : Integrable ((Ioc 0 b).indicator fun _ ↦ n) :=
-      continuous_const.integrableOn_Ioc.integrable_indicator measurableSet_Ioc
-    have jg := ig.integrable_indicator measurableSet_Ioc
-    have hcmp := integral_mono (il.add ir) (jn.add jg) (fun (x : ℝ) ↦ by
-      by_cases hx : x ∈ Ioc 0 H
-      · obtain ⟨hx0, hxH⟩ := hx
-        by_cases hxa : x ≤ a <;> by_cases hxb : x ≤ b
-        all_goals
-          simp only [Pi.add_apply, indicator_apply, mem_Ioc, hx0, hxH, true_and, lt_iff_not_ge,
-            hxa, hxb, not_true_eq_false, not_false_eq_true, ite_true, ite_false, add_zero, zero_add, and_true]
-        · exact (div_le_iff₀ hx0).mpr (hdn x ⟨hx0, hxH⟩)
-        · exact div_le_div_of_nonneg_right (le_min (hDepthBoundOnInitialInterval x ⟨hx0, hxH⟩).2
-            (hs ▸ hde hx0 ha hxa)) hx0.le
-        · exact (div_le_iff₀ hx0).mpr (hs ▸ (hdn a ⟨ha, haH⟩).trans
-            (mul_le_mul_of_nonneg_left (le_of_not_ge hxa) hn))
-        bound
-      · have h1 : x ∉ Ioc 0 a := by grind
-        have h2 : x ∉ Ioc a H := by grind
-        have h3 : x ∉ Ioc 0 b := by grind
-        have h4 : x ∉ Ioc b H := by grind
-        simp_all)
-    simp only [Pi.add_apply, integral_add il ir, integral_add jn jg] at hcmp
-    simp only [integral_indicator measurableSet_Ioc, ilog s a ha haH] at hcmp
-    rw [← Ioc_union_Ioc_eq_Ioc hbh hIntermediateHeightLeTop,
-      setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-        (ig.mono_set (Ioc_subset_Ioc_right hIntermediateHeightLeTop)) (ig.mono_set (Ioc_subset_Ioc_left hbh))]
-      at hcmp
-    have hgh : EqOn g (fun x ↦ min x s / x) (Ioc h H) := fun x hx ↦ by grind
-    have hlog : H / a = P := by dsimp [a]
-                                field_simp
-    rw [setIntegral_congr_fun measurableSet_Ioc hgh, hlog, ← intervalIntegral.integral_of_le hb.le,
-      intervalIntegral.integral_const] at hcmp
-    change (∫ x in Ioc 0 a, de x / x) - 4 * n * h / P - ϑ * log (H / β) ≤ _
-    dsimp [g] at hcmp
-    linarith
-  · have hcmp := integral_mono
-      (iqa.integrable_indicator measurableSet_Ioc)
-      ((ic ϑ β hβ).integrable_indicator measurableSet_Icc) (fun (x : ℝ) ↦ by
-        by_cases hx : x ∈ Ioc 0 a
-        · rw [indicator_of_mem hx]
-          by_cases hxβ : x ∈ Icc β H
-          · rw [indicator_of_mem hxβ]
-            exact div_le_div_of_nonneg_right ((hde hx.1 ha hx.2).trans hs) hx.1.le
-          · rw [indicator_of_notMem hxβ]
-            have hxH := hx.2.trans haH
-            have hxβ' : x < β := by simp_all
-            exact div_nonpos_of_nonpos_of_nonneg (by
-              simpa [hProfileZeroBelowBase x hxβ'] using (hDepthBoundOnInitialInterval x ⟨hx.1, hxH⟩).2) hx.1.le
-        · rw [indicator_of_notMem hx]
-          exact indicator_nonneg (fun _ ht ↦ div_nonneg hStepNonneg (hβ.trans_le ht.1).le) x)
-    simp only [integral_indicator measurableSet_Ioc, integral_indicator measurableSet_Icc,
-      integral_Icc_eq_integral_Ioc, ilog ϑ β hβ hBaseHeightLeTop] at hcmp
-    have herror : 0 ≤ 4 * n * h / P := by positivity
-    have h1 := setIntegral_nonneg (μ := volume) measurableSet_Ioc (f := fun x ↦ min (x * f x) 0 / x)
-      (fun x (hx : x ∈ Ioc b h) ↦
-        div_nonneg (le_min (mul_nonneg (hb.trans hx.1).le (hNonnegOrNonzero x)) le_rfl) (hb.trans hx.1).le)
-    have h2 := setIntegral_nonneg (μ := volume) measurableSet_Ioc (f := fun x ↦ min x 0 / x)
-      (fun _ (hx : _ ∈ Ioc h H) ↦ div_nonneg (le_min (hh.trans hx.1).le le_rfl) (hh.trans hx.1).le)
-    linarith
+  obtain ⟨hs0, hsa, hds⟩ : 0 ≤ s ∧ s ≤ de a ∧ de a ≤ s + ϑ := by grind
+  let g x := min (x * f x) s / x
+  have hg x (hx : 0 < x) : 0 ≤ g x ∧ g x ≤ n := by
+    dsimp [g]
+    rw [← min_div_div_right hx.le, mul_div_cancel_left₀ _ hx.ne']
+    have := hNonnegOrNonzero x
+    have := hCompatibleFiltrationPair x
+    have := div_nonneg hs0 hx.le
+    grind
+  have ig : IntegrableOn g (Ioc 0 H) :=
+    IntegrableOn.of_bound (by simp)
+      (Measurable.aestronglyMeasurable (by unfold g; fun_prop)) n
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ by
+        simpa [norm_of_nonneg (hg x hx.1).1] using (hg x hx.1).2)
+  have gi {u v} (hu : 0 ≤ u) (hv : v ≤ H) := ig.mono_set (Ioc_subset_Ioc hu hv)
+  have split {u v} (hu : 0 ≤ u) (huv : u ≤ v) (hv : v ≤ H) :=
+    (Ioc_union_Ioc_eq_Ioc huv hv) ▸
+      setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc (gi hu hv) (gi (hu.trans huv) le_rfl)
+  have iga := (gi le_rfl haH).integrable_indicator measurableSet_Ioc
+  have ic : IntegrableOn (ϑ / ·) (Icc β H) :=
+    (continuousOn_const.div continuousOn_id fun _ hx ↦ (hβ.trans_le hx.1).ne').integrableOn_Icc
+  have ic' := ic.integrable_indicator measurableSet_Icc
+  have hqa := integral_mono_of_nonneg
+    (ae_of_all _ (indicator_nonneg (s := Ioc 0 a) (f := fun x ↦ de x / x) fun x hx ↦
+      div_nonneg (hda x hx).1 hx.1.le))
+    (iga.add ic') (ae_of_all _ fun x ↦ by
+    simp only [Pi.add_apply, indicator_apply]
+    split_ifs with hx hxβ <;> try simp only [zero_add, add_zero, le_refl]
+    · dsimp [g]
+      rw [← add_div]
+      apply div_le_div_of_nonneg_right _ hx.1.le
+      have := (hda x hx).2
+      have := hde hx.1 ha hx.2
+      grind
+    · have := hda x hx
+      have := hProfileZeroBelowBase x (by grind)
+      have := (hg x hx.1).1
+      grind
+    · exact div_nonneg hStepNonneg (by grind))
+  simp only [Pi.add_apply, integral_add iga ic', integral_indicator measurableSet_Ioc,
+    integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+    ilog ϑ β hβ hBaseHeightLeTop] at hqa
+  have hgb := setIntegral_mono_on (gi le_rfl (hbh.trans hIntermediateHeightLeTop))
+    continuous_const.integrableOn_Ioc measurableSet_Ioc fun x hx ↦ (hg x hx.1).2
+  simp [hb.le, mul_comm] at hgb
+  have hga : (∫ x in Ioc a H, g x) = s * log P := by
+    rw [setIntegral_congr_fun measurableSet_Ioc (g := (s / ·)) fun x hx ↦
+      by simp [g, min_eq_right (hsa.trans ((hde ha (ha.trans hx.1) hx.1.le).trans
+        (hDepthBoundOnInitialInterval x ⟨ha.trans hx.1, hx.2⟩).2))], ilog s a ha haH]
+    simp [a, hH.ne']
+  have hs1 := hga ▸ split le_rfl ha.le haH
+  have hs2 := split le_rfl hb.le (hbh.trans hIntermediateHeightLeTop)
+  rw [split hb.le hbh hIntermediateHeightLeTop,
+    setIntegral_congr_fun (s := Ioc h H) measurableSet_Ioc (g := fun x ↦ min x s / x)
+      fun x hx ↦ by simp [g, hf1 x hx]] at hs2
+  linear_combination hqa + hgb - hs1 + hs2
 
-theorem sum_log_prime_le_twice_cutoff {Z} (integerNodeProjectiveConv : 0 ≤ Z) : ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log p ≤ 2 * Z := (Chebyshev.theta_le_log4_mul_x integerNodeProjectiveConv).trans
-    (mul_le_mul_of_nonneg_right (by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
-    norm_num
-    linarith [log_two_lt_d9]) integerNodeProjectiveConv)
+theorem sum_log_prime_le_twice_cutoff {Z} (integerNodeProjectiveConv : 0 ≤ Z) : ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log p ≤ 2 * Z := (Chebyshev.theta_le_log4_mul_x integerNodeProjectiveConv).trans (by
+    nlinarith [log_four_eq, log_two_lt_d9])
 
 open Finset Chebyshev in
 theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 ≤ Z) :
     ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p ≤ 2 * log Z + 2 := by
-  have hZ := integerNodeProjectiveConv
-  let c (p : ℕ) : ℝ := if p.Prime then log p else 0
-  let f (t : ℝ) := t⁻¹
-  have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = theta t := by
-    rw [theta_eq_sum_Icc, sum_filter]
-  have hd t (ht : t ∈ Icc 1 Z) : HasDerivAt f (-(t ^ 2)⁻¹) t :=
-    hasDerivAt_inv (by grind)
-  have he t (ht : t ∈ Icc 1 Z) := (hd t ht).deriv
-  have hcont : ContinuousOn f (Icc 1 Z) :=
-    continuousOn_id.inv₀ fun _ ht ↦ (zero_lt_one.trans_le ht.1).ne'
-  have hi : IntegrableOn (deriv f) (Icc 1 Z) :=
-    (hcont.pow 2).neg.integrableOn_Icc.congr_fun
-      (fun t ht ↦ by aesop) measurableSet_Icc
-  have hab := sum_mul_eq_sub_integral_mul₀ c rfl Z (fun t ht ↦ (hd t ht).differentiableAt) hi
-  simp [hc] at hab
-  have hs : ∑ p ∈ Icc 0 ⌊Z⌋₊, f p * c p =
-      ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p / p := by
-    rw [← add_sum_Ioc_eq_sum_Icc (Nat.zero_le ⌊Z⌋₊), sum_filter]
-    grind
-  have hmono := setIntegral_mono_on
-    ((integrableOn_mul_sum_Icc (m := 0) c zero_le_one hi).mono_set (s := Ioc 1 Z) Ioc_subset_Icc_self).neg
-    ((hcont.const_mul 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self) measurableSet_Ioc (fun t ht ↦ by
-      change -(deriv f t * _) ≤ 2 * t⁻¹
-      rw [hc, he t (Ioc_subset_Icc_self ht), neg_mul, neg_neg]
-      have hpos := lt_trans zero_lt_one ht.1
-      rw [← div_eq_inv_mul, ← div_eq_mul_inv, div_le_div_iff₀ (sq_pos_of_pos hpos) hpos]
-      have hθ : theta t ≤ 2 * t := sum_log_prime_le_twice_cutoff hpos.le
-      nlinarith)
-  simp [Pi.neg_apply, hc, integral_neg] at hmono
-  rw [← intervalIntegral.integral_of_le hZ (f := fun t : ℝ ↦ 2 * t⁻¹), intervalIntegral.integral_const_mul,
-    integral_inv_of_pos zero_lt_one (zero_lt_one.trans_le hZ), div_one] at hmono
-  have htop : f Z * theta Z ≤ 2 := by
-    rw [show f Z = Z⁻¹ from rfl, ← div_eq_inv_mul, div_le_iff₀ (zero_lt_one.trans_le hZ)]
-    exact sum_log_prime_le_twice_cutoff (zero_le_one.trans hZ)
-  linarith
+  have hZ0 := one_pos.trans_le integerNodeProjectiveConv
+  let c p := if Nat.Prime p then log p else 0
+  have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = theta t := by rw [theta_eq_sum_Icc, sum_filter]
+  have he : ContinuousOn Inv.inv (Icc 1 Z) := continuousOn_id.inv₀ (by grind)
+  have hi : IntegrableOn (deriv Inv.inv) (Icc 1 Z) := by
+    simpa [Pi.neg_def] using (he.pow 2).neg.integrableOn_Icc (μ := volume)
+  have hs := sum_mul_eq_sub_integral_mul₀ c rfl Z
+    (fun t ht ↦ differentiableAt_inv (by grind)) hi
+  simp [hc, deriv_inv, neg_mul, integral_neg] at hs
+  simp [← add_sum_Ioc_eq_sum_Icc (Nat.zero_le _), c, ← div_eq_inv_mul, ← sum_filter] at hs
+  have hθ t (ht : 0 < t) : theta t / t ≤ 2 :=
+    (div_le_iff₀ ht).2 (sum_log_prime_le_twice_cutoff ht.le)
+  have hb := setIntegral_mono_of_nonneg (μ := volume)
+    (fun t _ ↦ div_nonneg (theta_nonneg t) (sq_nonneg t))
+    (fun t (ht : t ∈ Set.Ioc 1 Z) ↦ by
+      have ht0 := one_pos.trans ht.1
+      simpa [pow_two, div_eq_mul_inv, mul_assoc] using div_le_div_of_nonneg_right (hθ t ht0) ht0.le)
+    ((he.const_mul 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+  rw [← intervalIntegral.integral_of_le integerNodeProjectiveConv (f := fun t ↦ 2 * t⁻¹), intervalIntegral.integral_const_mul,
+    integral_inv_of_pos one_pos hZ0, div_one] at hb
+  linarith [hθ Z hZ0]
 
 /-- Bounds the small prime contribution of a kernel with logarithmic growth by a constant times the logarithm divided by the base scale. -/
 theorem sum_small_prime_kernel_le {κ : ℝ → ℝ} (hκ : ∀ y, 0 < y → 0 ≤ κ y ∧ κ y ≤ 4 + max (log y) 0)
     {c m} (hc : 0 < c) (hm : 1 ≤ m) :
     ∑ p ∈ Finset.Ioo 0 ⌈8 * c * m⌉₊ with p.Prime, log p * (κ (m ^ 2 / p) / m ^ 2) ≤
       16 * c * (4 + 2 * log m) / m := by
-  have hm0 := zero_lt_one.trans_le hm
+  have := log_nonneg hm
   let C := (4 + 2 * log m) / m ^ 2
-  let s := (Finset.Ioo 0 ⌈8 * c * m⌉₊).filter Nat.Prime
-  calc
-    _ ≤ (∑ p ∈ s, log (p : ℝ)) * C := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left ?_ (log_natCast_nonneg p)
-      have hp0 : (0 : ℝ) < p := by simp_all
-      have hl := log_nonneg hm
-      have hlog : max (log (m ^ 2 / p)) 0 ≤ 2 * log m := by
-        refine max_le ?_ (by linarith)
-        rw [log_div (by positivity) hp0.ne', log_pow]
-        norm_num
-        positivity
-      have hval := (hκ _ (div_pos (sq_pos_of_pos hm0) hp0)).2
-      bound
-    _ ≤ 2 * (8 * c * m) * C := mul_le_mul_of_nonneg_right (by
-    refine le_trans ?_ (sum_log_prime_le_twice_cutoff (Z := 8 * c * m) (by positivity))
-    apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun p _ _ ↦ log_natCast_nonneg p)
-    intro p hp
-    simp [s, Finset.mem_filter, Finset.mem_Ioc, Finset.mem_Ioo] at hp ⊢
-    exact ⟨⟨hp.1.1, Nat.le_floor (Nat.lt_ceil.mp hp.1.2).le⟩, hp.2⟩) (by bound)
-    _ = _ := by grind
+  rw [← show 2 * (8 * c * m) * C = 16 * c * (4 + 2 * log m) / m by grind]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right (sum_log_prime_le_twice_cutoff (by positivity)) (by positivity))
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum_of_injOn id (Set.injOn_id _) ?_ ?_ ?_
+  · intro p hp
+    simp [Finset.mem_Ioc, Nat.lt_ceil] at hp ⊢
+    have := Nat.le_floor hp.1.2.le
+    grind
+  · intro p hp
+    have hp0 : (0 : ℝ) < p := by simp_all
+    have hk := (hκ (m ^ 2 / p) (by positivity)).2
+    dsimp [C]
+    have := log_natCast_nonneg p
+    simp [log_div (by positivity : m ^ 2 ≠ 0) hp0.ne'] at hk
+    gcongr
+    grind
+  · intros
+    positivity
 
 open Finset in
 /-- Logarithmic Lipschitz control of a normalized kernel bounds the weighted prime sum error from a small relative scale perturbation. -/
@@ -549,28 +443,24 @@ theorem sum_prime_normalized_kernel_diff_le {κ : ℝ → ℝ}
     ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log p * |κ (x / p) / x - κ (x₀ / p) / x₀| ≤
       24 * (2 * log Z + 2) / √x₀ := by
   have hx0 := hx₀.trans_le hx
-  have hrel : x / x₀ ≤ 1 + 3 / √x₀ := (div_le_iff₀ hx₀).mpr (by linarith)
   have hl : |log (x / x₀)| ≤ 3 / √x₀ := by
-    rw [abs_of_nonneg (log_nonneg ((one_le_div hx₀).mpr hx))]
-    linarith [log_le_sub_one_of_pos (div_pos hx0 hx₀)]
-  calc
-    _ ≤ 24 / √x₀ * ∑ p ∈ Ioc 0 ⌊Z⌋₊ with p.Prime, log (p : ℝ) / p := by
-      rw [mul_sum]
-      refine sum_le_sum fun p hp ↦ ?_
-      have hp0 : (0 : ℝ) < p := by simp_all
-      have he (u : ℝ) : κ (u / p) / (u / p) / p = κ (u / p) / u := by
-        field_simp
-      rw [← he x, ← he x₀, ← sub_div, abs_div, abs_of_pos hp0]
-      have hk := hκ _ _ (div_pos hx₀ hp0) (div_pos hx0 hp0)
-      rw [show x / p / (x₀ / p) = x / x₀ by field_simp] at hk
-      calc
-        _ ≤ log (p : ℝ) * (8 * (3 / √x₀) / p) :=
-          mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right (hk.trans (by linarith)) hp0.le)
-            (log_natCast_nonneg p)
-        _ = _ := by ring
-    _ ≤ 24 / √x₀ * (2 * log Z + 2) :=
-      mul_le_mul_of_nonneg_left (sum_log_prime_div_le_two_log_add_two integerNodeProjectiveConv) (by positivity)
-    _ = _ := by ring
+    have := log_le_sub_one_of_pos (div_pos hx0 hx₀)
+    have := (div_le_iff₀' hx₀).2 hx'
+    have := log_nonneg ((one_le_div hx₀).2 hx)
+    grind
+  rw [mul_div_right_comm]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (sum_log_prime_div_le_two_log_add_two integerNodeProjectiveConv)
+    (by positivity))
+  rw [mul_sum]
+  refine sum_le_sum fun p hp ↦ ?_
+  have hp0 : (0 : ℝ) < p := by simp_all
+  have hk := hκ _ _ (div_pos hx₀ hp0) (div_pos hx0 hp0)
+  simp [div_div_div_cancel_right₀ hp0.ne', div_div_eq_mul_div, mul_div_right_comm, ← sub_mul,
+  abs_mul, abs_of_pos hp0] at hk
+  rw [mul_div_left_comm (24 / √x₀)]
+  apply mul_le_mul_of_nonneg_left _ (log_natCast_nonneg _)
+  rw [le_div_iff₀ hp0]
+  grind
 
 open Filter Topology
 
@@ -582,155 +472,85 @@ noncomputable def logQuarticCutoff T v :=
 noncomputable def logQuarticCutoffDeriv T v :=
   12 * max (1 - rexp (T - v)) 0 ^ 2 * rexp (T - v)
 
-theorem hasDerivAt_pos_part_cube z :
-    HasDerivAt (fun z : ℝ ↦ max z 0 ^ 3) (3 * max z 0 ^ 2) z := by
-  have he (x : ℝ) : max x 0 ^ 3 = (x ^ 3 + |x| ^ 3) / 2 := by
-    grind
-  simp_rw [he]
-  have hd := ((hasDerivAt_pow 3 z).add (hasDerivAt_abs_rpow z (p := 3) (by norm_num))).div_const 2
-  norm_num at hd
-  refine hd.congr_deriv ?_
-  rcases le_total z 0 with hz | hz
-  · rw [max_eq_right hz, abs_of_nonpos hz]
-    ring
-  · rw [max_eq_left hz, abs_of_nonneg hz]
-    ring
-
 theorem hasDerivAt_log_quartic_cutoff T v : HasDerivAt (logQuarticCutoff T) (logQuarticCutoffDeriv T v) v := by
-  convert ((hasDerivAt_pos_part_cube _).comp v (by
-    simpa using (((hasDerivAt_id v).const_sub T).exp).const_sub 1)).const_mul 4 using 1
-  · rfl
+  let g (x : ℝ) := 1 - rexp (T - x)
+  have hd : HasDerivAt g (rexp (T - v)) v := by
+    simpa using (((hasDerivAt_id v).const_sub T).exp).const_sub 1
+  have h := ((hd.pow 3).add ((hasDerivAt_abs_rpow (g v) (p := 3) (by norm_num)).comp v hd)).const_mul 2
+  norm_num at h
+  convert h using 1
+  · grind [logQuarticCutoff]
   grind [logQuarticCutoffDeriv]
 
-theorem continuous_log_quartic_cutoff T : Continuous (logQuarticCutoff T) := by
-  unfold logQuarticCutoff
-  fun_prop
+theorem continuous_log_quartic_cutoff T : Continuous (logQuarticCutoff T) := by fun_prop [logQuarticCutoff]
 
-theorem continuous_log_quartic_cutoff_deriv T : Continuous (logQuarticCutoffDeriv T) := by
-  unfold logQuarticCutoffDeriv
-  fun_prop
+theorem continuous_log_quartic_cutoff_deriv T : Continuous (logQuarticCutoffDeriv T) := by fun_prop [logQuarticCutoffDeriv]
 
 theorem log_quartic_cutoff_eq_zero_of_le {T v} (h : v ≤ T) : logQuarticCutoff T v = 0 := by
   simp_all [logQuarticCutoff]
 
-theorem one_sub_exp_pos_part_bounds T v :
-    0 ≤ max (1 - rexp (T - v)) 0 ∧ max (1 - rexp (T - v)) 0 ≤ 1 :=
-  ⟨le_max_right _ _, max_le (by linarith [exp_pos (T - v)]) zero_le_one⟩
-
 theorem log_quartic_cutoff_bounds T v : 0 ≤ logQuarticCutoff T v ∧ logQuarticCutoff T v ≤ 4 := by
-  obtain ⟨h0, h1⟩ := one_sub_exp_pos_part_bounds T v
-  have h3 : max (1 - rexp (T - v)) 0 ^ 3 ≤ 1 := pow_le_one₀ h0 h1
-  exact ⟨by unfold logQuarticCutoff
-            positivity, by unfold logQuarticCutoff
-                           linarith⟩
+  have := sub_le_self 1 (exp_nonneg (T - v))
+  unfold logQuarticCutoff
+  bound
 
 theorem log_quartic_derivative_bounds T v :
     0 ≤ logQuarticCutoffDeriv T v ∧ logQuarticCutoffDeriv T v ≤ 12 * rexp (T - v) := by
-  obtain ⟨h0, h1⟩ := one_sub_exp_pos_part_bounds T v
-  have h2 : max (1 - rexp (T - v)) 0 ^ 2 ≤ 1 := pow_le_one₀ h0 h1
-  have he := exp_pos (T - v)
-  refine ⟨by unfold logQuarticCutoffDeriv
-             positivity, ?_⟩
+  have := sub_le_self 1 (exp_nonneg (T - v))
   unfold logQuarticCutoffDeriv
-  nlinarith
-
-/-- The difference of two ordered log quartic cutoffs is nonnegative and bounded by an exponential tail term. -/
-theorem log_quartic_cutoff_sub_bounds {t t'} (h : t ≤ t') v :
-    0 ≤ logQuarticCutoff t v - logQuarticCutoff t' v ∧ logQuarticCutoff t v - logQuarticCutoff t' v ≤ 12 * rexp (t' - v) := by
-  set x := rexp (t - v)
-  set y := rexp (t' - v)
-  have hxy := exp_le_exp.mpr (sub_le_sub_right h v)
-  set a := max (1 - x) 0
-  set b := max (1 - y) 0
-  obtain ⟨ha, ha1⟩ := one_sub_exp_pos_part_bounds t v
-  have hb := (one_sub_exp_pos_part_bounds t' v).1
-  have hba : b ≤ a := by grind
-  have hgap : a - b ≤ y - x := by
-    grind
-  have hc := abs_pow_sub_pow_le a b 3
-  have h3 := pow_le_pow_left₀ hb hba 3
-  rw [abs_of_nonneg (sub_nonneg.mpr h3), abs_of_nonneg (sub_nonneg.mpr hba),
-    abs_of_nonneg ha, abs_of_nonneg hb, max_eq_left hba] at hc
-  have ha2 : a ^ 2 ≤ 1 := pow_le_one₀ ha ha1
-  norm_num at hc
-  have hx := (exp_pos (t - v)).le
-  change 0 ≤ 4 * a ^ 3 - 4 * b ^ 3 ∧ 4 * a ^ 3 - 4 * b ^ 3 ≤ 12 * y
-  constructor <;> nlinarith [mul_le_mul_of_nonneg_left ha2 (sub_nonneg.mpr hba)]
-
-theorem log_quartic_cutoff_translate T u : logQuarticCutoff T (u + T) = logQuarticCutoff 0 u := by
-  simp [logQuarticCutoff]
+  bound
 
 theorem norm_cexp_neg_mul_eq_exp_re z (t : ℝ) : ‖Complex.exp (-z * t)‖ = rexp (-(z.re * t)) := by
-  rw [Complex.norm_exp]
-  simp
+  simp [Complex.norm_exp]
 
 theorem integrable_pos_mul_exp_decay {σ} (hσ : 0 < σ) :
     IntegrableOn (fun t : ℝ ↦ t * rexp (-(σ * t))) (Ioi 0) := by
-  have h := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := 1) (b := σ) (by norm_num)
-    one_pos hσ
-  simp_all
+  simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := 1) (b := σ)
+    (by norm_num) one_pos hσ
 
 theorem integrableOn_complex_ramp_exp {a} {z} (ha : 0 ≤ a) (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ ↦ ((max (t - a) 0 : ℝ) : ℂ) * Complex.exp (-z * t)) (Ioi 0) := by
-  refine Integrable.mono' (integrable_pos_mul_exp_decay hz) ?_ ?_
-  · fun_prop
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    rw [norm_mul, norm_cexp_neg_mul_eq_exp_re, Complex.norm_real, norm_of_nonneg (le_max_right _ _)]
-    exact mul_le_mul_of_nonneg_right (max_le (sub_le_self _ ha) ht.le) (exp_pos _).le
+  simpa [sub_eq_add_neg] using LaplaceTails.integrableOn_laplace_of_lipschitz
+    ((isometry_add_right (-a)).lipschitzWith.max_const 0) hz
 
 /-- The Laplace integral of a shifted positive part ramp equals the exponential of the negative shift times the parameter divided by its square. -/
 theorem integral_complex_ramp_exp {a} {z} (ha : 0 ≤ a) (hz : 0 < z.re) :
     ∫ t in Ioi (0 : ℝ), ((max (t - a) 0 : ℝ) : ℂ) * Complex.exp (-z * t) =
       Complex.exp (-z * a) / z ^ 2 := by
-  have hz0 : z ≠ 0 := by aesop
-  let g (t : ℝ) := ((t : ℂ) - a) * Complex.exp (-z * t)
-  have he : EqOn (fun t : ℝ ↦ ((max (t - a) 0 : ℝ) : ℂ) * Complex.exp (-z * t)) g (Ioi a) := by
-    intro t ht
-    simp [g, max_eq_left (sub_nonneg.2 ht.le)]
+  have hz0 := Complex.ne_zero_of_re_pos hz
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi (Ioi_subset_Ioi ha)
-    fun t ht ↦ by simp_all,
-    setIntegral_congr_fun measurableSet_Ioi he]
-  let F (t : ℝ) := -Complex.exp (-z * t) * (((t : ℂ) - a) / z + 1 / z ^ 2)
-  have hd (t : ℝ) : HasDerivAt F (g t) t := by
-    have h := Complex.ofRealCLM.hasDerivAt (x := t)
-    refine (((h.const_mul (-z)).cexp).neg.mul ((h.sub_const (a : ℂ)).div_const z |>.add_const
-      (1 / z ^ 2))).congr_deriv ?_
-    simp
-    grind
-  have hi := ((integrableOn_complex_ramp_exp ha hz).mono_set (Ioi_subset_Ioi ha)).congr_fun he measurableSet_Ioi
-  have h1 : Tendsto (fun t : ℝ ↦ Complex.exp (-z * t)) atTop (𝓝 0) := by
+    fun t ht ↦ by simp_all]
+  let e (t : ℝ) := Complex.exp (-z * t)
+  let F (t : ℝ) := e t * ((a : ℂ) - z⁻¹ - t) / z
+  have he (n : ℕ) : Tendsto (fun t : ℝ ↦ e t * (t : ℂ) ^ n) atTop (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
-    simp_rw [norm_cexp_neg_mul_eq_exp_re]
-    exact tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hz)
-  have h2 : Tendsto (fun t : ℝ ↦ Complex.exp (-z * t) * t) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 z.re hz).congr' ?_
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    rw [norm_mul, norm_cexp_neg_mul_eq_exp_re, Complex.norm_real, norm_of_nonneg ht, rpow_one,
-      neg_mul, mul_comm]
-  have h3 := (h2.div_const z).neg.add (h1.mul_const ((a : ℂ) / z - 1 / z ^ 2))
-  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun t _ ↦ hd t) hi (h3.congr fun t ↦ by grind)]
-  ring
+    refine (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero n z.re hz).congr'
+      ((eventually_ge_atTop 0).mono fun t ht ↦ ?_)
+    simp [e, Complex.norm_exp, abs_of_nonneg ht, mul_comm]
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (f := F) (fun t ht ↦ by
+      have h := Complex.ofRealCLM.hasDerivAt (x := t)
+      refine ((((h.const_mul (-z)).cexp).mul (h.const_sub _)).div_const z).congr_deriv ?_
+      simp [max_eq_left (sub_nonneg.mpr ht)]
+      field_simp
+      ring)
+    ((integrableOn_complex_ramp_exp ha hz).mono_set (Ioi_subset_Ioi ha))
+    (by simpa [F, mul_sub] using (((he 0).mul_const ((a : ℂ) - z⁻¹)).sub (he 1)).div_const z)]
+  simp [F, e, div_eq_mul_inv, pow_two, mul_assoc]
 
 theorem integral_real_ramp_exp {a σ} (ha : 0 ≤ a) (hσ : 0 < σ) :
     ∫ t in Ioi (0 : ℝ), max (t - a) 0 * rexp (-(σ * t)) = rexp (-(σ * a)) / σ ^ 2 := by
-  refine Complex.ofReal_injective ((integral_ofReal (𝕜 := ℂ)
-    (μ := volume.restrict (Ioi (0 : ℝ)))
-    (f := fun t ↦ max (t - a) 0 * rexp (-(σ * t)))).symm.trans ?_)
-  simpa using integral_complex_ramp_exp (z := (σ : ℂ)) ha (by simpa)
+  simp only [← neg_mul]
+  exact_mod_cast integral_complex_ramp_exp (z := σ) ha (by simpa)
 
 theorem summable_log_mul_nat_rpow {σ : ℝ} (hσ : 1 < σ) :
     Summable fun n : ℕ ↦ log n * (n : ℝ) ^ (-σ) := by
-  refine ((summable_nat_rpow.mpr (show (σ - 1) / 2 - σ < -1 by linarith)).div_const
-    ((σ - 1) / 2)).of_norm_bounded_eventually_nat ?_
-  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-  have hn' : (0 : ℝ) < n := by simp_all
-  rw [norm_eq_abs, abs_of_nonneg (mul_nonneg (log_natCast_nonneg n) (by positivity)),
-    sub_eq_add_neg ((σ - 1) / 2) σ, rpow_add hn', mul_div_right_comm]
-  exact mul_le_mul_of_nonneg_right (log_le_rpow_div hn'.le (by linarith)) (by positivity)
-
-theorem tsum_primes_eq_tsum_ite_complex (f : ℕ → ℂ) :
-    ∑' p : Nat.Primes, f p = ∑' n : ℕ, if n.Prime then f n else 0 := (tsum_subtype {p : ℕ | p.Prime} f).trans (tsum_congr fun n ↦ by aesop)
+  obtain ⟨p, hp, hp'⟩ := exists_between (neg_lt_neg hσ)
+  refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_)
+    ((summable_nat_rpow.2 hp').div_const (p - -σ))
+  nth_rw 1 [← sub_add_cancel p (-σ)]
+  rw [rpow_add' n.cast_nonneg (by linarith), ← div_mul_eq_mul_div]
+  gcongr
+  exact log_natCast_le_rpow_div _ (sub_pos.mpr hp)
 
 end ShuktaAnalysis
 namespace ZetaAndArtin

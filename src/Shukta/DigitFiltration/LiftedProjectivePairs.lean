@@ -13,8 +13,10 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {j : ℕ} {D 
 
 theorem IsLocallyUniform.uniform_joint_digit_frame {n} {L L' : DigitSampleSpace → ZMod (p ^ n)} (h : IsLocallyUniform (commonRefinement L L')) :
     IsLocallyUniform fun ω (a : Fin 2 × Fin n) ↦ (zmodBaseDigit p a.2 ∘ ![L, L'] a.1) ω :=
-  h.uniform_fin_two_tuple_of_pair.comp (equal_fiber_sizes_of_equiv ((Equiv.arrowCongr (Equiv.refl _)
-    (Equiv.ofBijective _ (bijective_prime_power_digit_expansion n))).trans (Equiv.curry _ _ _).symm))
+  DigitProbabilityLemmas.locally_uniform_comp_equiv h.uniform_fin_two_tuple_of_pair
+    ((Equiv.piCongrRight fun _ ↦ .ofBijective _ (bijective_prime_power_digit_expansion n)).trans
+      (Equiv.curry ..).symm)
+
 namespace SuccessorFiltrationRealization
 open SuccessorBasisFiltrations LiftBasisCoordinates
 variable [W.IsDense] {O : SuccessorFiltrationRealization D η l G} (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G)
@@ -22,84 +24,72 @@ variable [W.IsDense] {O : SuccessorFiltrationRealization D η l G} (h : FlatLocu
 include h hG
 open Finsupp in
 private theorem Lift.shearTransform (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') (hShiftNonneg : ϱ ≤ shiftLevelAlt) (m : ℕ)
-    (profile_representation : O.Z.F γ (single 0 1 + (m : ZMod p) • single 1 1) ⊞₂
-        O.Z.F γ' (single 1 1) =
-      O.Z.F γ (single 0 1) ⊞₂ O.Z.F γ' (single 1 1))
+    (hm : (m : ZMod p) = 0 ∨ m = 1 ∧ ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ γ' μ)
     {L L'} (hL : IsLocallyUniform (commonRefinement L L')) :
-    q (fun ω ↦ L ω + m • L' ω) ⊞₂ q' L' = q L ⊞₂ q' L' := by
-  have X : ∀ g,
-    IsEventuallyShearMatched G g (single 0 (ϱ : ℝ) + single 1 (shiftLevelAlt : ℝ))
-      (q (evalEvenResidueVector (basisImage g 0)) ⊞₂ q' (evalEvenResidueVector (basisImage g 1))) ∧
-    O.gradedTarget (q (evalEvenResidueVector (basisImage g 0)) ⊞₂ q' (evalEvenResidueVector (basisImage g 1))) =
-      O.gradedTarget (ϱ • G.up _ (evalEvenResidueVector (basisImage g 0)) ⊞₂ shiftLevelAlt • G.up _ (evalEvenResidueVector (basisImage g 1))) ⊞₂
-        (O.Z.F γ (reduceFinsuppModPrime (basisImage g 0)) ⊞₂ O.Z.F γ' (reduceFinsuppModPrime (basisImage g 1))) := fun g ↦ by
-    have m := hq.lift_eventually_shear_matched h hG g 0
-    have m' := hq'.lift_eventually_shear_matched h hG g 1
-    exact ⟨m.box h hG m', by
-      rw [O.embedding_box_on_matched_closure h hG m.stepBoxUnion_mem_sublattice m'.stepBoxUnion_mem_sublattice, hq.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero g 0), hq'.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero g 1),
-      O.box_reorder_two_lifted_basis_terms h hG (O.weighted_line_orthogonal_to_lifted_basis h hG g hq.filtrationEntropyProfile (reduced_basis_image_ne_zero g 0)) (O.weighted_line_orthogonal_to_lifted_basis h hG g hq'.filtrationEntropyProfile (reduced_basis_image_ne_zero g 1)),
-      O.embedding_box_on_matched_closure h hG ((up_coord_eventually_shear_matched h hG g 0).smul h hG ϱ).stepBoxUnion_mem_sublattice ((up_coord_eventually_shear_matched h hG g 1).smul h hG shiftLevelAlt).stepBoxUnion_mem_sublattice,
-      O.embedding_preserves_nnreal_smul, O.embedding_preserves_nnreal_smul]⟩
-  have u₀ := even_basis_first_pair_uniform (1 : PrimePowerFinitaryAut p j)
-  obtain ⟨σ, rfl, rfl⟩ := u₀.exists_rename_pair_of_same_law hL
-  obtain ⟨g, g₀, g₁⟩ := exists_aut_first_two_of_reduce_indep (a := (residueBasisVector 0 + (m : ZMod (p ^ (j + 1))) • residueBasisVector 1 : PrimePowerCoordinateModule p j))
-    (b := residueBasisVector 1) (by rw [reduce_residue_vector_add, reduce_residue_vector_smul, reduce_residue_basis_vector, reduce_residue_basis_vector]
-                                    exact linear_independent_sheared_basis_pair _)
-  have f₀ : evalEvenResidueVector (basisImage g 0) = fun ω ↦ evalEvenResidueVector (basisImage 1 0) ω + m • evalEvenResidueVector (basisImage 1 1) ω := by
-    simp only [g₀, hom_eval_add, digit_linear_form_smul, identity_basis_image, nsmul_eq_mul]
-  have f₁ : evalEvenResidueVector (basisImage g 1) = evalEvenResidueVector (basisImage 1 1) := by aesop
+    q (L + m • L') ⊞₂ q' L' = q L ⊞₂ q' L' := by
+  -- Separate the lifted base and residue lines in the embedding for each basis.
+  have a g := hq.lift_eventually_shear_matched h hG g 0
+  have b g := hq'.lift_eventually_shear_matched h hG g 1
+  have E g := O.embedding_box_on_matched_closure h hG
+    (a g).stepBoxUnion_mem_sublattice (b g).stepBoxUnion_mem_sublattice
+  have U g := O.embedding_box_on_matched_closure h hG
+    (scaled_successor_and_up_shear_matched h hG g 0 ϱ).2.stepBoxUnion_mem_sublattice
+    (scaled_successor_and_up_shear_matched h hG g 1 shiftLevelAlt).2.stepBoxUnion_mem_sublattice
+  have R g := O.box_reorder_two_lifted_basis_terms h hG
+    (O.weighted_line_orthogonal_to_lifted_basis h hG g hq.filtrationEntropyProfile (reduced_basis_image_ne_zero g 0))
+    (O.weighted_line_orthogonal_to_lifted_basis h hG g hq'.filtrationEntropyProfile (reduced_basis_image_ne_zero g 1))
+    ϱ shiftLevelAlt
+  simp only [O.embedding_preserves_nnreal_smul] at U
+  simp only [hq.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero _ _),
+    hq'.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero _ _), R, G', ← U] at E
+
+  -- Transport the inputs to the first two coordinates and shear the first one.
+  have u := even_basis_first_pair_uniform (1 : PrimePowerFinitaryAut p j)
+  obtain ⟨σ, rfl, rfl⟩ := u.exists_rename_pair_of_same_law hL
+  obtain ⟨g, ga, gb⟩ := exists_aut_first_two_of_reduce_indep
+    (a := (residueBasisVector 0 + (m : ZMod (p ^ (j + 1))) • residueBasisVector 1 : PrimePowerCoordinateModule p j))
+    (b := residueBasisVector 1) (by
+      simp only [reduce_residue_vector_add, reduce_residue_vector_smul, reduce_residue_basis_vector]
+      apply linear_independent_sheared_basis_pair)
   change q (renameDigits σ fun ω ↦ _ + m • _) ⊞₂ _ = _
-  rw [← hq.is_equivariant_replication_family.eqv σ _ (u₀.joint_uniform_add_fiberwise (m • ·)).joint_uniform_fst, ← hq'.is_equivariant_replication_family.eqv σ _ u₀.snd,
-    ← hq.is_equivariant_replication_family.eqv σ _ u₀.joint_uniform_fst, ← smul_box_eq, ← smul_box_eq]
+  rw [← hq.is_equivariant_replication_family.eqv σ _ (u.joint_uniform_add_fiberwise (m • ·)).joint_uniform_fst,
+    ← hq'.is_equivariant_replication_family.eqv σ _ u.snd,
+    ← hq.is_equivariant_replication_family.eqv σ _ u.joint_uniform_fst, ← smul_box_eq, ← smul_box_eq]
   congr 1
+
+  -- The same shear fixes both the partition model and the lifted base.
+  have shear {x : PrimePowerFiltration W _} (e : Eqv x) (l : Le x x) :=
+    Le.closed_under_nsmul (e.smul _) (e.smul _) (l.sub_smul_le hShiftNonneg) m u
+  have X g := (a g).box h hG (b g)
   have P := X g
-  have P₁ := X 1
-  rw [f₀, f₁] at P
-  refine O.embedding_inj_on_matched_closure h hG (P.1.congr h hG (by
-    rw [signed_basis_two_nonnegative_terms, signed_basis_two_nonnegative_terms, f₀, f₁]
-    exact Le.closed_under_nsmul (partitionFiltration_equivariant.smul ϱ) (partitionFiltration_equivariant.smul shiftLevelAlt) (partitionFiltration_le_self.sub_smul_le hShiftNonneg) m u₀)).stepBoxUnion_mem_sublattice P₁.1.stepBoxUnion_mem_sublattice ?_
+  have Y := E g
+  simp only [ga, gb, hom_eval_add, digit_linear_form_smul, ← nsmul_eq_mul] at P Y
+  refine O.embedding_inj_on_matched_closure h hG (P.congr h hG (by
+    rw [signed_basis_two_nonnegative_terms, signed_basis_two_nonnegative_terms, ga, gb]
+    simp only [hom_eval_add, digit_linear_form_smul, ← nsmul_eq_mul]
+    exact shear partitionFiltration_equivariant partitionFiltration_le_self)).stepBoxUnion_mem_sublattice
+    (X 1).stepBoxUnion_mem_sublattice ?_
   have up := hG.up_filtration_properties h j.le_succ
-  rw [P.2, P₁.2, Le.closed_under_nsmul (up.1.eqv.smul ϱ) (up.1.eqv.smul shiftLevelAlt) (up.2.1.sub_smul_le hShiftNonneg) m u₀, g₀, g₁, identity_basis_image, identity_basis_image, reduce_residue_vector_add, reduce_residue_vector_smul, reduce_residue_basis_vector,
-    reduce_residue_basis_vector, lowest_digit_eq_reduction, map_natCast, profile_representation]
+  erw [Y, E 1, shear up.1.eqv up.2.1]
+  simp only [identity_basis_image, reduce_residue_vector_add, reduce_residue_vector_smul,
+    reduce_residue_basis_vector, lowest_digit_eq_reduction, map_natCast]
+  rcases hm with e | ⟨e, le⟩
+  · simp [e]
+  simp [e, O.Z.projective_line_box_shear_of_weight_le hq.filtrationEntropyProfile hq'.filtrationEntropyProfile le]
+
 theorem Lift.mono (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') (hShiftNonneg : ϱ ≤ shiftLevelAlt)
     (hγ : ∀ μ ∈ Set.Ico (1 : ℝ) p, γ μ ≤ γ' μ) : Le q q' := fun L L' hL ↦ by
-  simpa using hq.shearTransform h hG hq' hShiftNonneg 1 (by simpa using O.Z.projective_line_box_shear_of_weight_le hq.filtrationEntropyProfile hq'.filtrationEntropyProfile hγ) hL
+  simpa using! hq.shearTransform h hG hq' hShiftNonneg 1 (.inr ⟨rfl, hγ⟩) hL
+
 theorem scaled_up_is_zero_weight_lift (O : SuccessorFiltrationRealization D η l G) ϱ :
     O.Lift ϱ 0 fun E ↦ ϱ • G.up (j + 1) E := by
   simpa using (O.up_is_zero_weight_lift h hG).smul h hG ϱ
+
 theorem Lift.shift (hq : O.Lift ϱ γ q) (hShiftNonneg : ϱ ≤ shiftLevelAlt) {L L'} (hL : IsLocallyUniform (commonRefinement L L')) :
     q (fun ω ↦ L ω + p * L' ω) ⊞₂ shiftLevelAlt • G.up (j + 1) L' =
       q L ⊞₂ shiftLevelAlt • G.up (j + 1) L' := by
-  simpa using hq.shearTransform h hG (O.scaled_up_is_zero_weight_lift h hG shiftLevelAlt) hShiftNonneg p (by simp) hL
-private theorem Lift.partitionStabilizer (hq : O.Lift ϱ γ q) {E₁ E₂}
-    a b c d (hE : IsLocallyUniform (commonRefinement E₁ E₂)) (hb : zmodBaseDigit p 0 b = 0)
-    (hu : IsUnit (a * d - b * c)) {F₁ F₂} (h₁ : F₁ = fun ω ↦ a * E₁ ω + b * E₂ ω)
-    (h₂ : F₂ = fun ω ↦ c * E₁ ω + d * E₂ ω) :
-    q F₁ ⊞₂ ϱ • G.up (j + 1) F₂ = q E₁ ⊞₂ ϱ • G.up (j + 1) E₂ := by
-  have up := hG.up_filtration_properties h j.le_succ
-  have Z := O.scaled_up_is_zero_weight_lift h hG ϱ
-  have hTestDistTendstoZero := lowest_digit_eq_reduction (p := p) (j := j)
-  have hd := (is_unit_iff_lowest_digit_ne_zero _).1 hu
-  rw [hTestDistTendstoZero, map_sub, map_mul, map_mul, ← hTestDistTendstoZero b, hb, zero_mul, sub_zero, ← hTestDistTendstoZero, ← hTestDistTendstoZero] at hd
-  obtain ⟨u, rfl⟩ := (is_unit_iff_lowest_digit_ne_zero a).2 (left_ne_zero_of_mul hd)
-  obtain ⟨m, hm, hm'⟩ : ∃ m : ℕ, (m : ZMod (p ^ (j + 1))) = ↑u⁻¹ * b ∧ (m : ZMod p) = 0 :=
-    ⟨_, ZMod.natCast_zmod_val _, by simp_all⟩
-  obtain ⟨w, hw⟩ : IsUnit (d - c * m) := (is_unit_iff_lowest_digit_ne_zero _).2 (by
-    simp_all)
-  have hPointwiseCompatibility := hE.joint_uniform_add_fiberwise (m • ·)
-  have hW : IsLocallyUniform (commonRefinement (fun ω ↦ ↑w * E₂ ω) _) :=
-    hPointwiseCompatibility.swap.shearTransform fun _ ↦ w.mulLeft
-  have e₁ : F₁ = fun ω ↦ ↑u * (E₁ ω + m • E₂ ω) := h₁.trans (funext fun ω ↦ by
-    rw [nsmul_eq_mul, hm]
-    linear_combination (-(b * E₂ ω)) * u.mul_inv)
-  have e₂ : F₂ = fun ω ↦ ↑w * E₂ ω + c.val • (E₁ ω + m • E₂ ω) := h₂.trans (funext fun ω ↦ by
-    rw [nsmul_eq_mul, nsmul_eq_mul, hw, ZMod.natCast_zmod_val]
-    ring)
-  rw [e₁, e₂, hq.toActionUnit h hG u hPointwiseCompatibility.joint_uniform_fst, cone_box_comm (q _),
-    Le.closed_under_nsmul (up.1.eqv.smul ϱ) hq.is_equivariant_replication_family.eqv
-      (Z.mono h hG hq le_rfl fun _ _ ↦ zero_le) _ hW,
-    up.2.2.2.1 w _ hE.snd, cone_box_comm (ϱ • G.up _ E₂)]
-  exact hq.shearTransform h hG Z le_rfl m (by simp_all) hE
+  simpa using! hq.shearTransform h hG (O.scaled_up_is_zero_weight_lift h hG shiftLevelAlt) hShiftNonneg p (by simp) hL
+
 /-- A unit matrix whose reduced first row determines the given direction yields the corresponding projective lift pair. -/
 theorem Lift.lift_box_eq_projective_pair (hq : O.Lift ϱ γ q) {E₁ E₂} (hE : IsLocallyUniform (commonRefinement E₁ E₂))
     (g : Matrix (Fin 2) (Fin 2) (ZMod (p ^ (j + 1)))) (hg : IsUnit g) (s : OnePoint (ZMod p))
@@ -108,24 +98,39 @@ theorem Lift.lift_box_eq_projective_pair (hq : O.Lift ϱ γ q) {E₁ E₂} (hE :
       | (s : ZMod p) => zmodBaseDigit p 0 (g 0 1) = s * zmodBaseDigit p 0 (g 0 0)) :
     q (windowLogLinearForm (g 0) ![E₁, E₂]) ⊞₂ ϱ • G.up (j + 1) (windowLogLinearForm (g 1) ![E₁, E₂]) =
       indexedStep q (fun E ↦ ϱ • G.up (j + 1) E) E₁ E₂ s := by
+  -- Eliminate the lower left entry after normalizing the first row by a unit.
+  have stabilize {x y} a b c d (hE : IsLocallyUniform (commonRefinement x y)) (hb : zmodBaseDigit p 0 b = 0)
+      (hu : IsUnit (a * d - b * c)) :
+      q (fun ω ↦ a * x ω + b * y ω) ⊞₂ ϱ • G.up _ (fun ω ↦ c * x ω + d * y ω) =
+        q x ⊞₂ ϱ • G.up _ y := by
+    have Z := O.scaled_up_is_zero_weight_lift h hG ϱ
+    obtain ⟨u, rfl⟩ : IsUnit a := by
+      simp_all [is_unit_iff_lowest_digit_ne_zero, lowest_digit_eq_reduction]
+    let m := (↑u⁻¹ * b).val
+    have hm : (m : ZMod p) = 0 := by simp_all [m, lowest_digit_eq_reduction]
+    obtain ⟨w, hw⟩ : IsUnit (d - c * m) := by
+      simp_all [is_unit_iff_lowest_digit_ne_zero, lowest_digit_eq_reduction]
+    have t := hE.joint_uniform_add_fiberwise (m • ·)
+    have k := Le.closed_under_nsmul Z.is_equivariant_replication_family.eqv hq.is_equivariant_replication_family.eqv
+      (Z.mono h hG hq le_rfl (by simp)) c.val (t.swap.shearTransform fun _ ↦ w.mulLeft)
+    conv_rhs =>
+      erw [← hq.shearTransform h hG Z le_rfl m (.inl hm) hE, cone_box_comm,
+        ← Z.toActionUnit h hG w hE.snd, ← k, cone_box_comm, ← hq.toActionUnit h hG u t.joint_uniform_fst]
+    simp [m, hw, mul_add, ← mul_assoc]
+    ring_nf
+
   have hd := g.det_fin_two ▸ g.isUnit_iff_isUnit_det.1 hg
-  cases s with
-  | infty =>
-    exact hq.partitionStabilizer h hG (g 0 1) _ (g 1 1) (g 1 0) hE.swap hs
-      (by convert hd.neg using 1
-          ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
-                                   ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
-                                                            ring)
-  | coe s =>
-    refine hq.partitionStabilizer h hG (g 0 0)
-      (g 0 1 - s.val * g 0 0) (g 1 0) (g 1 1 - s.val * g 1 0) (hE.joint_uniform_add_fiberwise (s.val * ·)) ?_
-      (by convert hd using 1
-          ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
-                                   ring) (funext fun ω ↦ by simp [windowLogLinearForm] 
-                                                            ring)
-    rw [lowest_digit_eq_reduction, map_sub, map_mul, map_natCast, ZMod.natCast_zmod_val, ← lowest_digit_eq_reduction,
-      ← lowest_digit_eq_reduction]
-    simp_all
+  cases s
+  case' infty =>
+    convert stabilize (g 0 1) _ (g 1 1) (g 1 0) hE.swap hs (by simpa using hd.neg) using 1
+  case' coe s =>
+    convert stabilize (g 0 0)
+      (g 0 1 - s.val * g 0 0) (g 1 0) (g 1 1 - s.val * g 1 0)
+      (hE.joint_uniform_add_fiberwise (s.val * ·))
+      (by simp_all [lowest_digit_eq_reduction, -ZMod.castHom_apply])
+      (by convert hd using 1; ring) using 1
+  all_goals first | rfl | unfold windowLogLinearForm; simp; ring_nf
+
 end SuccessorFiltrationRealization
 
 end Shukta.DigitFiltrations
@@ -141,9 +146,8 @@ variable (C : Finset (OnePoint (ZMod p))) {z z' : OnePoint (ZMod p) → M.F} (s 
 
 theorem fiber_congr_on_finset (h : ∀ v ∈ C, z v = z' v) : realPlaceFourierKernel p C z s = realPlaceFourierKernel p C z' s := ProjectiveDigit.fiber_congr_on_finset C s h
 
-theorem sum_pairings_le_plane_pairing u : ∑ v ∈ C, conePairing (z v) u ≤ conePairing (realPlaceFourierKernel p C z s) u := by
-  refine le_of_eq_of_le ?_ (sum_pairing_le_projective_conv _ _ _ _ u)
-  simp
+theorem sum_pairings_le_plane_pairing u : ∑ v ∈ C, conePairing (z v) u ≤ conePairing (realPlaceFourierKernel p C z s) u :=
+  le_of_eq_of_le (by simp) (sum_pairing_le_projective_conv ..)
 
 end ProjectiveConvolutionShifts
 
@@ -156,13 +160,6 @@ structure CompatibleOppositePairs (n₀ n₀' n₁ n₁' : M.F) : Prop where
 /-- A filtration is compatible with each of the two designated opposite pairs. -/
 def IsCompatibleWithBothPairs (n₀ n₀' n₁ n₁' x : M.F) := MetricCone.FlatLocus n₀ n₀' x ∧ MetricCone.FlatLocus n₁ n₁' x
 
-private theorem A {n n' x y : M.F} (h : n ⊞₂ n' = 0) (hx : MetricCone.FlatLocus n n' x) (hy : MetricCone.FlatLocus n n' y) {c : ℝ≥0} :
-    x ⊞₂ y ⊞₂ c • n = x ⊞₂ (y ⊞₂ c • n) ∧ dist (x ⊞₂ c • n) (y ⊞₂ c • n) = dist x y := by
-  have e := smul_box_eq_zero_of_box_eq_zero h c
-  have ha := hx.flat_locus_smul_directions c
-  have hb := hy.flat_locus_smul_directions c
-  exact ⟨FlatLocus.box_assoc_on_compatible_points e ha hb, FlatLocus.dist_box_le_sum_dist e ha hb⟩
-
 namespace CompatibleOppositePairs
 
 variable {n₀ n₀' n₁ n₁' x y : M.F} (T : CompatibleOppositePairs n₀ n₀' n₁ n₁')
@@ -172,27 +169,42 @@ include T
 theorem joint_opposite_compatible_box (hx : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' x) (hy : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' y) : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (x ⊞₂ y) := ⟨hx.1.box T.1 hy.1, hx.2.box T.2 hy.2⟩
 
 theorem joint_opposite_compatible_plane_conv {C : Finset (OnePoint (ZMod p))} {z : OnePoint (ZMod p) → M.F}
-    (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) (s) : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (realPlaceFourierKernel p C z s) := ⟨ProjectiveDigit.fiber_compatible_of_entries C s T.1 fun v h ↦ (hz v h).1, ProjectiveDigit.fiber_compatible_of_entries C s T.2 fun v h ↦ (hz v h).2⟩
+    (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) (s) : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (realPlaceFourierKernel p C z s) := by
+  simp only [IsCompatibleWithBothPairs, forall_and] at hz
+  exact ⟨ProjectiveDigit.fiber_compatible_of_entries C s T.1 hz.1,
+    ProjectiveDigit.fiber_compatible_of_entries C s T.2 hz.2⟩
 
 theorem shift (hx : MetricCone.FlatLocus n₀ n₀' x) (c : ℝ≥0) : x ⊞₂ c • (n₀ ⊞₂ n₁) = x ⊞₂ c • n₁ ⊞₂ c • n₀ := by
-  rw [smul_box_distrib, cone_box_comm (c • n₀), (A T.1 hx (T.3.smul c)).1]
+  simpa [smul_box_distrib, cone_box_comm] using
+    box_ray_shifts_of_pairing_additive _ _ _ (hx.pairing_box_eq_add_of_flat_locus T.1 (T.3.smul c)) 0 c
 
 theorem box_assoc_on_compatible_points (hx : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' x) (hy : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' y) (c : ℝ≥0) :
     x ⊞₂ y ⊞₂ c • (n₀ ⊞₂ n₁) = x ⊞₂ (y ⊞₂ c • (n₀ ⊞₂ n₁)) := by
-  rw [T.shift (hx.1.box T.1 hy.1), T.shift hy.1, (A T.2 hx.2 hy.2).1, (A T.1 hx.1 (hy.1.box T.1 (T.3.smul c))).1]
+  rw [T.shift (T.joint_opposite_compatible_box hx hy).1, T.shift hy.1]
+  have k := box_ray_shifts_of_pairing_additive _ _ _ (hx.2.pairing_box_eq_add_of_flat_locus T.2 hy.2) 0 c
+  simp at k
+  symm
+  simpa [k] using box_ray_shifts_of_pairing_additive _ _ _
+    (hx.1.pairing_box_eq_add_of_flat_locus T.1 (hy.1.box T.1 (T.3.smul c))) 0 c
 
 -- @[keep_shukta_api]
 theorem dist_box_le_sum_dist (hx : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' x) (hy : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' y) (c : ℝ≥0) :
     dist (x ⊞₂ c • (n₀ ⊞₂ n₁)) (y ⊞₂ c • (n₀ ⊞₂ n₁)) = dist x y := by
-  rw [T.shift hx.1, T.shift hy.1, (A T.1 (hx.1.box T.1 (T.3.smul c)) (hy.1.box T.1 (T.3.smul c))).2, (A T.2 hx.2 hy.2).2]
+  rw [T.shift hx.1, T.shift hy.1, RankedSubspaceSystem.dist_scaled_convolution_of_pairing_add
+    ((hx.1.box T.1 (T.3.smul c)).pairing_box_eq_add_of_flat_locus T.1 (hy.1.box T.1 (T.3.smul c))),
+    RankedSubspaceSystem.dist_scaled_convolution_of_pairing_add (hx.2.pairing_box_eq_add_of_flat_locus T.2 hy.2)]
 
 theorem box_interchange_of_pairing_representers (hx : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' x) (hy : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' y) (c : ℝ≥0) :
     (c • n₀ ⊞₂ x) ⊞₂ (c • n₁ ⊞₂ y) = x ⊞₂ y ⊞₂ c • (n₀ ⊞₂ n₁) := by
-  rw [T.shift (hx.1.box T.1 hy.1), cone_box_comm (c • n₀), cone_box_comm (c • n₁), cone_box_comm (x ⊞₂ c • n₀),
-    ← (A T.1 (hy.1.box T.1 (T.3.smul c)) hx.1).1, cone_box_comm (y ⊞₂ c • n₁), ← (A T.2 hx.2 hy.2).1]
+  rw [T.box_assoc_on_compatible_points hx hy, T.shift hy.1]
+  have k := box_ray_shifts_of_pairing_additive _ _ _
+    (hx.1.pairing_box_eq_add_of_flat_locus T.1 (hy.1.box T.1 (T.3.smul c)))
+  have e := k 0 c
+  simp [cone_box_comm] at e
+  simpa [e, cone_box_comm] using k c 0
 
 theorem line_pairing_direction_and_compat (hx : MetricCone.FlatLocus n₀ n₀' x) : conePairing x (n₀ ⊞₂ n₁) = conePairing x n₀ + conePairing x n₁ := by
-  rw [cone_box_comm, FlatLocus.pairing_sum_le_pairing_box T.1 T.3 hx, add_comm]
+  rw [cone_box_comm, T.3.pairing_sum_le_pairing_box T.1 hx, add_comm]
 
 -- @[keep_shukta_api]
 /-- Shifting every term by the scaled convolution of two compatible opposite directions shifts the projective convolution by the same direction times the cardinality. -/
@@ -201,13 +213,17 @@ theorem plane_convolution_shift_by_two_pairs {C : Finset (OnePoint (ZMod p))} {z
     realPlaceFourierKernel p C (fun v ↦ z v ⊞₂ c • (n₀ ⊞₂ n₁)) s = realPlaceFourierKernel p C z s ⊞₂ ((C.card : ℝ≥0) * c) • (n₀ ⊞₂ n₁) := by
   rw [fiber_congr_on_finset C s fun v h ↦ T.shift (hz v h).1 c,
     plane_convolution_shift T.1 (fun v h ↦ (is_split_along_iff_flat_locus T.1).2 ((hz v h).1.box T.1 (T.3.smul c))),
-    plane_convolution_shift T.2 (fun v h ↦ (is_split_along_iff_flat_locus T.2).2 (hz v h).2), ← T.shift (T.joint_opposite_compatible_plane_conv hz s).1]
+    plane_convolution_shift T.2 (fun v h ↦ (is_split_along_iff_flat_locus T.2).2 (hz v h).2),
+    ← T.shift (T.joint_opposite_compatible_plane_conv hz s).1]
 
 end CompatibleOppositePairs
 
 theorem plane_pairing_zero_of_opposite_orthogonal {n n' : M.F} (hn : n ⊞₂ n' = 0) {C}
     {z : OnePoint (ZMod p) → M.F} (h : ∀ v ∈ C, conePairing (z v) n = 0 ∧ conePairing (z v) n' = 0) (s) : conePairing (realPlaceFourierKernel p C z s) n = 0 := by
-  linarith [pairing_sum_nonpos_of_box_eq_zero hn (realPlaceFourierKernel p C z s), sum_pairings_le_plane_pairing C s n (z := z), sum_pairings_le_plane_pairing C s n' (z := z), Finset.sum_eq_zero fun v hv ↦ (h v hv).1, Finset.sum_eq_zero fun v hv ↦ (h v hv).2]
+  simp [forall_and] at h
+  have k := sum_pairings_le_plane_pairing C (z := z) s
+  linarith [pairing_sum_nonpos_of_box_eq_zero hn (realPlaceFourierKernel p C z s), k n, k n',
+    Finset.sum_eq_zero h.1, Finset.sum_eq_zero h.2]
 
 theorem isDigitWeight_zero : IsDigitWeight p 0 := IsDigitWeight.const 0
 
@@ -218,16 +234,9 @@ variable (B : DigitFiltrationModel p M) {d d' : DigitVector p} {a b a' b' : ℝ 
 theorem realization_zero_test_function (hd : d ≠ 0) : B.F 0 d = 0 := by
   simpa using B.vector_smul_invariant isDigitWeight_zero 0 hd
 
-
 theorem dist_lifted_realization (ha : IsDigitWeight p a) (ha' : IsDigitWeight p a') (hd : d ≠ 0) :
-    dist (B.F a d) (B.F a' d) ^ 2 = ∫ μ, ((a μ : ℝ) - a' μ) ^ 2 ∂B.m := by
-  have i : ∀ {g g'}, IsDigitWeight p g → IsDigitWeight p g' → Integrable (fun μ ↦ (g μ * g' μ : ℝ)) B.m :=
-    fun hg hg' ↦ ProjectiveDigit.integrable_slope_product hg hg' B.measure_compl_digit_interval
-  simp [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, B.vector_pairing_eq_basis_pairing _ _ hd, ha, ha']
-  rw [← integral_add (i ha ha) (i ha' ha'), ← integral_const_mul, ← integral_sub]
-  · ring
-  · simp_all
-  fun_prop
+    dist (B.F a d) (B.F a' d) ^ 2 = ∫ μ, ((a μ : ℝ) - a' μ) ^ 2 ∂B.m :=
+  B.weighted_line_dist_sq_eq_l2 ha ha' hd
 
 /-- The squared distance between weighted convolutions on two independent lines is the sum of their individual squared distances. -/
 theorem indep_line_box_dist_sq_add (hd : LinearIndependent (ZMod p) ![d, d']) (ha : IsDigitWeight p a) (hb : IsDigitWeight p b)
@@ -235,14 +244,9 @@ theorem indep_line_box_dist_sq_add (hd : LinearIndependent (ZMod p) ![d, d']) (h
       dist (B.F a d) (B.F a' d) ^ 2 + dist (B.F b d') (B.F b' d') ^ 2 := by
   obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors _ hd
   obtain ⟨K, hK, hm, -⟩ := B.flat_reindex_sumSumSumComm _ φ hφ h
-  have L : ∀ {x y z}, x ∈ K → y ∈ K → z ∈ K → conePairing (x ⊞₂ y) z = conePairing x z + conePairing y z := @fun x y z hx hy hz ↦ by
-    simp [cone_pairing_comm, hK.add _ hx _ hy _ hz]
-  have hx := (hm a 0 ha).1
-  have hy := (hm b 1 hb).1
-  have hx' := (hm a' 0 ha').1
-  have hy' := (hm b' 1 hb').1
-  simp at hx hy hx' hy'
-  simp [dist_sq_eq_norm_sq_sub_pairing, ← cone_pairing_self, *, hK.box, hK.add, LinearIndependent.pair_symm_iff.1 hd, B.pairing_F_F_eq_zero_of_independent] 
+  simp at hm
+  simp (maxDischargeDepth := 4) [dist_sq_eq_norm_sq_sub_pairing, radial_norm_sq_box, *, hK.box, hK.add,
+    cone_pairing_comm (_ ⊞₂ _), LinearIndependent.pair_symm_iff.1 hd, B.pairing_F_F_eq_zero_of_independent, cone_pairing_comm]
   ring
 
 end DigitFiltrationModel
