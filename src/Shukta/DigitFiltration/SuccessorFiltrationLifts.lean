@@ -285,7 +285,7 @@ variable [W.IsDense] (O : SuccessorFiltrationRealization D η l G) (h : FlatLocu
 include h hG
 -- @[keep_shukta_api]
 theorem up_is_zero_weight_lift : O.Lift 1 0 (G.up (j + 1)) := ⟨IsDigitWeight.const 0, (hG.up_filtration_properties h j.le_succ).1, by simpa using (hG.up_filtration_properties h j.le_succ).2.2.1,
-    fun L hL ↦ by simp [cone_pairing_self, PrimePowerFiltration.up, hG.radial_norm_sq_eq_weighted_rank_sum h (hL.comp (equal_fiber_sizes_truncate j.le_succ))], by rw [show O.Z.F 0 (Finsupp.single 0 1 : DigitVector p) = 0 from by simpa using O.Z.vector_smul_invariant (IsDigitWeight.const 1) 0 first_residue_basis_ne_zero, box_zero_right, one_smul],
+    fun L hL ↦ by simp [cone_pairing_self, hG.radial_norm_sq_eq_weighted_rank_sum h (hL.comp (equal_fiber_sizes_truncate j.le_succ))], by rw [show O.Z.F 0 (Finsupp.single 0 1 : DigitVector p) = 0 from by simpa using O.Z.vector_smul_invariant (IsDigitWeight.const 1) 0 first_residue_basis_ne_zero, box_zero_right, one_smul],
     fun L hL ↦ (hG.prepend_and_up_equiv_weighted h hL).2⟩
 theorem successor_is_unit_weight_lift : O.Lift 1 1 (prependDigitFiltration G) := ⟨IsDigitWeight.const 1, hG.successor_filtration_regular h, by simpa using hG.prepend_digit_le_full h,
       fun L hL ↦ by simp [(hG.prepend_pairings_and_box_nonnegative h hL).1],
@@ -408,7 +408,7 @@ theorem exists_lift_of_weight_l2_limit {weightSequence : ℕ → ℝ → ℝ≥0
       fun n ↦ (hq n).is_equivariant_replication_family.eqv g E hE).limUnder_eq.symm
   · exact tendsto_nhds_unique (tendsto_box (ql (hE.joint_uniform_add_fiberwise id).joint_uniform_fst) tendsto_const_nhds)
       ((tendsto_box (ql hE.joint_uniform_fst) tendsto_const_nhds).congr fun n ↦ ((hq n).le E E' hE).symm)
-  · exact tendsto_nhds_unique ((((continuous_cone_pairing).comp
+  · exact tendsto_nhds_unique (((continuous_cone_pairing.comp
       (continuous_id.prodMk continuous_const)).tendsto _).comp (ql hL))
       (tendsto_const_nhds.congr fun n ↦ ((hq n).pairing_up_eq_scaled_base_mass L hL).symm)
   · exact tendsto_nhds_unique (O.T.gradedTarget.lipschitz_filtration_morphism.continuous.tendsto _ |>.comp (ql (standard_even_eval_uniform 0)))

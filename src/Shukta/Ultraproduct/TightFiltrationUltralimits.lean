@@ -343,7 +343,7 @@ theorem exists_grid_offset_lintegral_le {F : ℝ → ℝ≥0∞} (hF : Measurabl
       grind
     simp [hc]
     ring_nf
-  refine ⟨θ, (lintegral_grid_round_eq_tsum).trans_le (hθ.trans_eq ?_)⟩
+  refine ⟨θ, lintegral_grid_round_eq_tsum.trans_le (hθ.trans_eq ?_)⟩
   rw [setLAverage_eq, hIntegratedFormula, Real.volume_Ioc, sub_zero, mul_comm, ENNReal.mul_div_cancel_right (by simp_all) ENNReal.ofReal_ne_top]
 
 namespace IsAdmissibleStepPenalty

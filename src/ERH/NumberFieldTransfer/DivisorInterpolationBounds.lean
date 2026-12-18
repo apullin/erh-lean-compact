@@ -37,7 +37,7 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
   obtain ⟨P0, hP0, hQ0⟩ := hgood.exists ω (by linarith)
   have hPcompare := (hQ0 (hWeight hP0)).2
   have hkPos : 0 < k := by omega
-  have hkOne : (1 : ℝ) ≤ k := Nat.one_le_cast.2 hkPos
+  have hkOne : (1 : ℝ) ≤ k := by simpa
   have hkpos := zero_lt_one.trans_le hkOne
   let v0 : Fin k := ⟨0, hkPos⟩
   have hB := (w.number_field_filtration_degree_nonneg (hfin v0)).trans (hD v0)
@@ -53,7 +53,7 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
     cases a with
     | none => simp [toF, p, upperUnipotentShearMatrix]
     | some u =>
-      have hn : u - (c v : 𝓞 L) ≠ 0 := fun h ↦ hPcompare.1 v (by rw [h, map_zero])
+      have hn : u - (c v : 𝓞 L) ≠ 0 := fun h ↦ hPcompare.1 v (by simp_all)
       simpa [toF, p, upperUnipotentShearMatrix, ← sub_eq_add_neg, sub_eq_zero] using
         (FaithfulSMul.algebraMap_injective (𝓞 L) L).ne (sub_ne_zero.mp hn)
   let F := D.evaluationFiber ((p.1 : L), (p.2 : L))
@@ -87,9 +87,9 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
     rw [← hradius]
     cases a with
     | none =>
-      simpa [F, p, h, ht] using ev.2 (1, 0) isCoprime_one_left (by simpa [p] using off)
+      simpa [F, p, h, ht] using ev.2 (1, 0) isCoprime_one_left (by simpa)
     | some u =>
-      simpa [F, p, h] using ev.1 u (by simpa [p] using off)
+      simpa [F, p, h] using ev.1 u (by simpa)
   obtain ⟨hF, hdeg⟩ := hdeg
   have hlog : log H ≤ 2 * T + 1 := by
     refine (log_le_log (by positivity) (Nat.ceil_le_two_mul (by linarith only [hExp]))).trans ?_
@@ -98,8 +98,8 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
   have hCN := (Nat.cast_nonneg _).trans w.card_basis_index_le_field_constant
   generalize hS : ((k : ℝ) + 2) * (R + B + T + 100) = S at hLam
   obtain ⟨h300, hrS, hkB, hBS, hcS, hRS, -, hL, hLNonneg, hL', hWideNonneg⟩ :=
-    exists_scale_budget (by exact_mod_cast hk) (by exact_mod_cast Nat.eq_zero_or_pos r) hrR hB hT hfield
-      hCN (le_refl (1 : ℝ)) (by simpa using hfield)
+    exists_scale_budget (by simp_all) (by exact_mod_cast Nat.eq_zero_or_pos r) hrR hB hT hfield
+      hCN (le_refl (1 : ℝ)) (by simp_all)
       hHreal hlog hhNonneg hhH hS.symm
   have hSOne : 1 ≤ S := by linarith
   have hSPos := zero_lt_one.trans_le hSOne
@@ -114,13 +114,11 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
   have hcenter := ((Ext.IsRat.centerBySlopeMoment hF hRange).smul κ).mono
     (R' := 2 * r) (B' := 2 * S ^ 4) (by
       rw [hMismatch, inv_mul_le_iff₀ hkpos]
-      linarith only [(hRange.radial_norm_le_support_radius (RationalFiltrations.total_valuation_eq_one w.toExt)).2]) (by
-      rw [hMismatch]
-      exact (mul_le_of_le_one_left (w.number_field_filtration_degree_nonneg hF)
+      linarith only [(hRange.radial_norm_le_support_radius (RationalFiltrations.total_valuation_eq_one w.toExt)).2]) ((mul_le_of_le_one_left (w.number_field_filtration_degree_nonneg hF)
         (inv_le_one_of_one_le₀ hkOne)).trans (hdeg.trans (hcost hWideNonneg hL')))
   let K := 1 / (8 * S)
   have hK : 0 < K := by positivity
-  have hSK : 8 * S * K = 1 := by dsimp [K]; field_simp
+  have hSK : 8 * S * K = 1 := by grind
   have hratio {N} := subgrad_le_of_step_shift_bound (N := N) h300 hLam
   have hpow (i : ℕ) (hi : i ≤ 6 := by decide) := pow_le_pow_right₀ hSOne hi
   have hDS := w.card_basis_index_le_field_constant.trans hcS
@@ -135,7 +133,7 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
         _ ≤ _ := by linarith only [pow_nonneg hSPos.le 6])) (fun _ _ ↦ id)
   have hdist := w.dist_le_of_most_reductions_close (η := e1 + e + Z / k + 1)
     (S := S) (δ := 1 / 2) hx ⟨_, hcenter, (dist_self _).le⟩ (by norm_num)
-    (by linarith only [hRS, hRNonneg]) (by linarith only [hRS, hrR]) hK ω hWeight
+    (by linarith) (by linarith) hK ω hWeight
     (mono ω (exceptional_bound_of_comparison ω hgood hsmall) le_rfl (by
       rintro P hP ⟨hQ, hEP⟩
       have hP' := hWeight hP
@@ -162,7 +160,6 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
         ((dist_triangle _ _ _).trans (add_le_add hd hpr))
       have hxk := inv_smul_smul₀ (show (k : ℝ≥0) ≠ 0 by positivity) (w.reducedSubspaceHom P x)
       rw [← w.reduced_subspace_hom_smul] at hxk
-      change dist _ (w.reducedSubspaceHom P (κ • F.centerBySlopeMoment)) ≤ _
       rw [dist_comm, w.reduced_subspace_hom_smul, w.reduced_subspace_hom_centered, ← hxk, dist_scale_cone_points, hMismatch,
         inv_mul_le_iff₀ hkpos]
       linarith only [hd', hkOne, div_mul_cancel₀ Z hkpos.ne'])) (by
@@ -171,7 +168,7 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
         _ ≤ S * (S + 2 * S ^ 4 + S * S * (2 * S / (1 / 2))) := by gcongr
         _ ≤ _ := by linarith only [hpow 2, hpow 4, hpow 5, pow_nonneg hSPos.le 6])
   rw [hSK, sqrt_one, dist_comm] at hdist
-  linarith only [hdist, hPcompare.2.1]
+  linarith
 
 open MeasureTheory
 

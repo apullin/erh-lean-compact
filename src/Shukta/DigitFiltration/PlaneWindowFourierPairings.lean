@@ -292,7 +292,7 @@ theorem two_lifts_projective_pair_formula (hq' : O.Lift ϱ γ' q') (g : PrimePow
       refine ⟨g', ?_, congrArg evalEvenResidueVector e₁, (congrArg reduceFinsuppModPrime e₀).trans localSubspaceOrderHom, congrArg reduceFinsuppModPrime e₁, ?_⟩
       · rw [e₀, evalEvenResidueVector, hom_eval_add, digit_linear_form_smul]
         rfl
-      · simp [Finset.coe_insert, Finset.coe_singleton, image_singleton, e₀, e₁]
+      · simp [image_singleton, e₀, e₁]
         apply le_antisymm <;>
           rw [span_le, insert_subset_iff, singleton_subset_iff] <;>
           simp only [SetLike.mem_coe, mem_span_pair]
@@ -494,9 +494,7 @@ theorem Lift.lift_plane_convolution_box_indep (hq : O.Lift ϱ γ q) {Δ : Type} 
     have hRenamedVariableEq : DependsOn (renameDigits g Z) ↑({digitCoordinate N k'} : Finset RichIndex) := by
       refine depends_on_of_determined_by (depends_on_of_realizes_base_block hEncodedCoordinateBlock) ?_
       rw [← hRankProjPreimage]
-      have hf : IsDeterminedBy Z (restrictDigitCoordinates J) := fun ω ω' e ↦ (hI₁.mono (coe_subset.2 (subset_insert _ _))) (by
-        have e' := e
-        exact fun n hn ↦ congrFun e' ⟨n, hn⟩)
+      have hf : IsDeterminedBy Z (restrictDigitCoordinates J) := fun ω ω' e ↦ (hI₁.mono (coe_subset.2 (subset_insert _ _))) (fun n hn ↦ congrFun e ⟨n, hn⟩)
       grind [IsDeterminedBy]
     have hRenamedCoordinateSupport : ∀ l, DependsOn (evalEvenResidueVector (basisImage (1 : PrimePowerFinitaryAut p j) l)) ↑({digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding l)} : Finset RichIndex) :=
       fun l => by rw [identity_basis_image]
@@ -630,16 +628,14 @@ theorem Lift.interpolated_window_lift_plane_bound {G' : PrimePowerFiltration W (
   have hNormalizedWidthNonnegative := div_nonneg h.width_pos.le hZeroIndexInstance.le
   have b₀ := realization_dist_le_inf_stat O.Z law h d₀ (hon.smul ((C.card : ℝ≥0) * c)⁻¹) l₀.filtrationEntropyProfile hNormalizedWidthNonnegative fun μ _ ↦ by
     refine (normalized_window_slope_error_le h hZeroIndexInstance μ).trans_eq' ((abs_neg _).symm.trans (congrArg _ ?_))
-    simp [Pi.smul_apply, smul_eq_mul, NNReal.coe_mul, NNReal.coe_inv, NNReal.coe_sub inv,
-   NNReal.coe_natCast, hc, (filtrationEntropyProfile μ).2.1]
+    simp [Pi.smul_apply, smul_eq_mul, NNReal.coe_inv, NNReal.coe_sub inv, NNReal.coe_natCast, hc]
     grind
   refine (sq_le_sq₀ dist_nonneg (div_nonneg (mul_nonneg h.width_pos.le (Real.sqrt_nonneg _)) hZeroIndexInstance.le)).1 ?_
   rw [indep_line_box_dist_sq_add O.Z ind (hon.smul _) (hoff.smul _) l₀.filtrationEntropyProfile l₁.filtrationEntropyProfile]
   refine (add_le_add (pow_le_pow_left₀ dist_nonneg b₀ 2)
     (pow_le_pow_left₀ dist_nonneg (realization_dist_le_inf_stat O.Z law h d₁ (hoff.smul ((C.card : ℝ≥0) * c)⁻¹) l₁.filtrationEntropyProfile hNormalizedWidthNonnegative fun μ _ ↦ by
     refine (normalized_window_slope_error_le h hZeroIndexInstance μ).trans_eq' (congrArg _ ?_)
-    simp only [Pi.smul_apply, smul_eq_mul, NNReal.coe_mul, NNReal.coe_inv, NNReal.coe_natCast, hc,
-      (filtrationEntropyProfile μ).2.2]
+    simp [Pi.smul_apply, smul_eq_mul, NNReal.coe_inv, NNReal.coe_natCast, hc, (filtrationEntropyProfile μ).2.2]
     ring) 2)).trans_eq ?_
   rw [div_pow, mul_pow, mul_pow, Real.sq_sqrt weightOffset, Real.sq_sqrt (by linarith)]
   ring
@@ -682,7 +678,6 @@ theorem finset_box_fold_eq_of_unique_nonzero {s : Finset σ} {a : σ} (ha : a �
     induction l with
     | nil => simp
     | cons b l ih =>
-      simp at hl ⊢
       by_cases hb : b = a
       · simp_all
       aesop
@@ -762,7 +757,7 @@ theorem orthogonal_shift_average_bounds {ξ : X} {P N : ℕ → X} (opposite_pai
     simp [cone_pairing_comm (localSubspaceOrderHom w n)] at up
     nlinarith [radial_norm_nonneg (iteratedBoxSum w (n + 1))]
   have h₁ : radialNorm (localSubspaceOrderHom w n) ^ 2 ≤ radialNorm ξ ^ 2 + C / (n + 1) := by
-    have sq := pow_le_pow_left₀ (mul_nonneg pos.le (radial_norm_nonneg _)) (average_norm_mul_count_le_iterated_box) 2
+    have sq := pow_le_pow_left₀ (mul_nonneg pos.le (radial_norm_nonneg _)) average_norm_mul_count_le_iterated_box 2
     rw [(step (n + 1)).2.2, mul_pow] at sq
     push_cast at sq
     rw [add_div' _ _ _ pos.ne', le_div_iff₀ pos]
@@ -771,7 +766,7 @@ theorem orthogonal_shift_average_bounds {ξ : X} {P N : ℕ → X} (opposite_pai
   have hPointwiseSpecializationBound : ∀ i, conePairing (w i) ξ = radialNorm ξ ^ 2 := fun i ↦ by
     show conePairing (ξ ⊞₂ N i) ξ = _
     rw [cone_pairing_comm, cone_box_comm, pairing_left_box, (hξ i).1, zero_add]
-  simp [hPointwiseSpecializationBound, Finset.sum_const, nsmul_eq_mul] at low
+  simp [hPointwiseSpecializationBound] at low
   rw [mul_div_cancel_left₀ _ pos.ne'] at low
   exact ⟨h₁, by rw [dist_sq_eq_norm_sq_sub_pairing]
                 linarith⟩
@@ -1198,7 +1193,7 @@ theorem digit_of_inverse_digit_equiv (v : Fin n → ZMod p) {i : ℕ} (hi : i < 
 
 theorem digit_carryless_linear_pair_combination (c c' : ZMod p) (L L' : DigitSampleSpace → ZMod (p ^ n)) {i : ℕ} (hi : i < n) :
     zmodBaseDigit p i ∘ carrylessLinearPairCombination c c' L L' = fun ω ↦ c * zmodBaseDigit p i (L ω) + c' * zmodBaseDigit p i (L' ω) := funext fun ω ↦ by
-  simp only [Function.comp_apply, carrylessLinearPairCombination, digit_of_inverse_digit_equiv _ hi]
+  simp [carrylessLinearPairCombination, digit_of_inverse_digit_equiv _ hi]
   rfl
 
 theorem carryless_linear_pair_uniform_of_ne {c : ZMod p} (hc : c ≠ 0) (c' : ZMod p) {L L' : DigitSampleSpace → ZMod (p ^ n)}
@@ -1329,7 +1324,7 @@ theorem digit_tuple_weights_complementary (hγ : ∀ i, IsDigitWeight p (γ i)) 
   · rw [digitTupleWeightedFiltration, digitTupleWeightedFiltration, ← (weighted_digits_add_smul_pairing hP hM 1 (uniform_comp_bijective he (restrictZModDigitCoordinates p n).symm.bijective)).1, hRightFiltrationGenerated, show ((fun (_ : ℕ) (_ : ℝ) ↦ θ) - γ) +
       (γ ⊓ fun _ _ ↦ θ) = fun _ _ ↦ θ by
       funext i μ
-      simp [Pi.add_apply, Pi.sub_apply, min_comm, tsub_add_min], weighted_digits_const_eq_smul_full D θ (uniform_comp_bijective he (restrictZModDigitCoordinates p n).symm.bijective)]
+      simp [min_comm, tsub_add_min], weighted_digits_const_eq_smul_full D θ (uniform_comp_bijective he (restrictZModDigitCoordinates p n).symm.bijective)]
   · have hL : IsLocallyUniform (commonRefinement ((restrictZModDigitCoordinates p n).symm ∘ E) ((restrictZModDigitCoordinates p n).symm ∘ E')) :=
       hE.comp (equal_fiber_sizes_of_equiv ((restrictZModDigitCoordinates p n).symm.prodCongr (restrictZModDigitCoordinates p n).symm))
     simp [digitTupleWeightedFiltration]

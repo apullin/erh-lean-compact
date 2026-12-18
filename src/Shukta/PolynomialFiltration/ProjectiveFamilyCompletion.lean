@@ -29,7 +29,7 @@ include h in
 private theorem map_cell_proj_eq_proj_map (m : ℤ) (w : M.W) : p (uniformEventProb c m w) = uniformEventProb c' m (p w) := by
   have hc l := grade_component_eq_self_of_mem (h.1 l _ (grade_component_mem_step c l w)) (h.2 (-l) _ (grade_component_mem_opposite c l w))
   rw [← sum_fiber_dens_eq_one c w]
-  simp only [map_sum]
+  simp 
   refine sum_congr rfl fun l _ ↦ ?_
   obtain rfl | hl := eq_or_ne m l
   · rw [grade_component_idempotent, hc]
@@ -80,7 +80,7 @@ private theorem specialization_rel_le_two_mul_rank : rel (𝔟.gradedJetEvaluati
       (le_inf (step_window_succ_le hΓ n R) (step_window_mono (s' := integerStep c.z) fun _ ↦ inf_le_left))
     replace bound := bound.trans (c := subspaceRank B) (by
       let f : ℕ → ℝ := fun i ↦ subspaceRank (integerStep c'.z (R + 1 - i) ⊓ B)
-      simp [F, truncateAtLevel, coordinate_product_inf, rank_coordinate_product_eq_sum, ← sum_sub_distrib]
+      simp [truncateAtLevel, coordinate_product_inf, rank_coordinate_product_eq_sum, ← sum_sub_distrib]
       refine le_trans (b := ∑ i : Fin n, (f (i + 1) - f i)) (sum_le_sum fun i _ ↦ ?_) ?_
       · simp [f]
         rw [add_sub_right_comm]
@@ -102,7 +102,7 @@ private theorem specialization_rel_le_two_mul_rank : rel (𝔟.gradedJetEvaluati
       · rw [Fin.sum_univ_eq_sum_range (fun i ↦ f (i + 1) - f i), sum_range_sub]
         exact (sub_le_self _ ENNReal.toReal_nonneg).trans (subspace_rank_mono inf_le_right))
     rw [rank_lead_eq_rank_sub hE]
-    simp only [E, F, n, rowBasisProductSubspace, inf_assoc] at *
+    simp only [E, rowBasisProductSubspace, inf_assoc] at *
     linarith
   rw [← rank_leading_fiber 𝔟 hg c] at hlg
   have H (d : IntegralOppositePair M) (hd : d.R ≤ R) :
@@ -126,7 +126,7 @@ private theorem specialization_rel_le_two_mul_rank : rel (𝔟.gradedJetEvaluati
   have h3 := subspace_rank_modular (leadingFiber 𝔟 g c') B
   have h4 : 0 ≤ subspaceRank (leadingFiber 𝔟 g c' ⊓ B) := ENNReal.toReal_nonneg
   simp [IntegralOppositePair.associated_graded_rank_eq] at h1 h2
-  simp only [rel, lattice_val_eq_subspace_rank, IntegralOppositePair.associated_graded_rank_eq]
+  simp [rel, lattice_val_eq_subspace_rank, IntegralOppositePair.associated_graded_rank_eq]
   linarith
 
 end Projection
@@ -182,13 +182,13 @@ theorem specialization_dist_le_four_mul_rank (c' : IntegralOppositePair M) {A B 
   have key {S} (hS : IsSplitBy A B S) {S'} (hS' : S ⊓ A ≤ S') w (hw : w ∈ S.unitSubmodule) : p w ∈ S'.unitSubmodule := by
     obtain ⟨a, ha, b, hb, rfl⟩ := mem_unit_sup_iff_exists_add.1 (hS ▸ hw)
     rw [map_add, projection_apply_of_mem_left hc ha.2, (projection_apply_eq_zero_iff hc).2 hb.2, add_zero]
-    exact unit_submodule_mono hS' ha
+    aesop
   have H := specialization_rel_le_two_mul_rank (p := p) (B := B)
     (fun _ ↦ (projection_apply_eq_zero_iff hc).symm) (sub_projection_mem hc)
     ⟨fun m ↦ key (hs m).1 ((he m).1.le.trans inf_le_left), fun m ↦ key (hs m).2.1 ((he m).2.le.trans inf_le_left)⟩
     ⟨fun m ↦ key (hs m).2.2.1 inf_le_left, fun m ↦ key (hs m).2.2.2 inf_le_left⟩ hg 𝔟
-  simp only [valuation_distance_eq_add_sub_inf, rel,
-    RankedSubspaceSystem.lattice_val_eq_subspace_rank, rank_cell_specialization hg] at H ⊢
+  simp [valuation_distance_eq_add_sub_inf, rel,
+  RankedSubspaceSystem.lattice_val_eq_subspace_rank, rank_cell_specialization hg] at H ⊢
   linarith
 end SaturatedGradedFamily
 
@@ -272,8 +272,7 @@ theorem val_eval_eq_family_val (x : CompletedSubspaceFamily Λ M) (s : OnePoint 
   refine eq_of_forall_dist_le fun ε hε ↦ ?_
   obtain ⟨f, 𝔟, h⟩ := x.2 (ε / 2) (half_pos hε)
   have H t := (abs_val_sub_val_le_valuation_distance _ _).trans (h.2 t)
-  simp only [SaturatedGradedFamily.at, RankedSubspaceSystem.lattice_val_eq_subspace_rank,
-    𝔟.rank_evaluation_fiber_eq_asymptotic (projective_coordinates_ne_zero _), abs_le, Real.dist_eq] at H ⊢
+  simp [SaturatedGradedFamily.at, RankedSubspaceSystem.lattice_val_eq_subspace_rank, 𝔟.rank_evaluation_fiber_eq_asymptotic (projective_coordinates_ne_zero _), Real.dist_eq] at H ⊢
   grind
 
 theorem is_approximable_of_uniform_limits {g : OnePoint K → M.Sub Unit} (h : ∀ ε > 0, ∃ c : CompletedSubspaceFamily Λ M, ∀ s, valuationDistance (g s) (c.1 s) ≤ ε) :
@@ -569,7 +568,8 @@ theorem valuation_limit_comparison (x : CompletedSubspaceFamily Λ M) (hx : degr
   simp only [approximationDegree, iInf_lt_iff, ofReal_lt_ofReal_iff'] at lt
   obtain ⟨f, 𝔟, n, lt⟩ := lt
   filter_upwards [CompletedFamilyLattice.exists_level_approx_of_level_le Λ f n.1] with g ⟨𝔠, hc, e, d, _⟩
-  exact ⟨𝔠, hc, by rw [e]; exact (level_approx_iff_gen_dist_le n.1).1 n, d.trans_le lt.1.le⟩
+  exact ⟨𝔠, hc, by rw [e]
+                   exact (level_approx_iff_gen_dist_le n.1).1 n, d.trans_le lt.1.le⟩
 
 open Real SaturatedGradedFamily in
 theorem tendsto_val_of_tendsto {L} [Lattice L] [ContinuousValuedLattice L] {u : ℕ → L} {x : L}
@@ -587,7 +587,7 @@ theorem exists_ordered_gen_sequences {x y : CompletedSubspaceFamily Λ M} (h : y
   refine ⟨f, 𝔞, fun n ↦ (𝔞 n).meet_closed (𝔟 n), ha, fun n ↦ (ha n).meet_closed (hb n),
     fun _ _ ↦ inf_le_left, squeeze_zero (fun _ ↦ valuation_distance_nonneg ..) hx lim, ?_⟩
   have H n := (CompletedFamilyLattice.dist_inf_le_add_dist (hx n) (hy n)).1
-  simp only [inf_eq_right.2 h, ← gen_inf_eq] at H
+  simp [inf_eq_right.2 h, ← gen_inf_eq] at H
   exact squeeze_zero (fun _ ↦ valuation_distance_nonneg ..) H (by simpa using lim.add lim)
 
 section Level
@@ -598,9 +598,9 @@ theorem normalized_level_pairing_shift (z : M.F) a : 𝔟.normalizedLevelPairing
   have hQ := (level_scale_pos Λ f).ne'
   have e : Λ.Q f • z.translateLevels a = (Λ.Q f • z).translateLevels ((Λ.Q f : ℝ) * a) := by
     ext b
-    simp only [smul_filtration_step (Λ.frobenius_Q_pos f).ne', step_translate_levels]
+    simp [smul_filtration_step (Λ.frobenius_Q_pos f).ne']
     field_simp
-  simp only [normalizedLevelPairing, e, slope_pairing_shift (projective_matrix_det_ne_zero _), add_div, mul_assoc, mul_div_cancel_left₀ _ hQ]
+  simp [normalizedLevelPairing, e, slope_pairing_shift (projective_matrix_det_ne_zero _), add_div, mul_assoc, mul_div_cancel_left₀ _ hQ]
 
 end Level
 end CompletedFamilyPairings
@@ -625,11 +625,11 @@ theorem exists_pairing_extending_level (s : OnePoint K) (z : M.F) : ∃ c : Comp
     have key := bundle_slope_pairing_sub_le (projective_matrix_det_ne_zero (Λ.inverseIterate k s)) u w ha' hb' (Λ.Q k • z)
     rw [radial_norm_smul] at key
     rw [← c, ← c', ← e, ← e']
-    simp only [valuation_distance_eq_add_sub_inf, val_gen_eq_level_rank, ← gen_inf_eq,
-      normalizedLevelPairing, ← sub_div, div_le_iff₀ (level_scale_pos Λ k)]
+    simp [valuation_distance_eq_add_sub_inf, val_gen_eq_level_rank, ← gen_inf_eq,
+   normalizedLevelPairing, ← sub_div, div_le_iff₀ (level_scale_pos Λ k)]
     linarith
   have tri x y w : d x w ≤ d x y + d y w := by
-    simp only [d, ← mul_add, ← ValuedFiltration.FiltrationPairingTheory.dist_unit_step_eq_sqrt_valuation_dist]
+    simp [d, ← mul_add, ← ValuedFiltration.FiltrationPairingTheory.dist_unit_step_eq_sqrt_valuation_dist]
     exact mul_le_mul_of_nonneg_left (dist_triangle ..) (radial_norm_nonneg _)
   let j : I := ⟨0, _, (const_family_bounded_zero_defect ⊤).1⟩
   have : Nonempty I := ⟨j⟩
@@ -638,7 +638,6 @@ theorem exists_pairing_extending_level (s : OnePoint K) (z : M.F) : ∃ c : Comp
   refine ⟨fun x ↦ ⨅ i, v i + d x (G i), ?_, fun x y ↦ ?_⟩
   · intro f a h
     let k : I := ⟨f, a, h⟩
-    change (⨅ i, v i + d (G k) (G i)) = v k
     exact le_antisymm (by simpa [d, valuation_distance_self] using ciInf_le (bdd (G k)) k)
       (le_ciInf fun i ↦ by linarith [H k i])
   · exact sub_le_comm.1 (le_ciInf fun i ↦ by linarith [ciInf_le (bdd x) i, tri x y (G i)])
@@ -676,7 +675,7 @@ theorem completed_degree_sup_add_inf_le (x y : CompletedSubspaceFamily Λ M) : d
   have hp := half_pos (lt_min hε hδ)
   refine le_trans ?_ (add_le_add (le_iSup₂ _ hp) (le_iSup₂ _ hp))
   conv_rhs => simp only [iInf_add, add_iInf]
-  simp only [le_iInf_iff]
+  simp 
   intro g b hb f a ha
   obtain ⟨k, ⟨A, hA, e, d, -⟩, B, hB, e', d', -⟩ :=
     ((exists_level_approx_of_level_le Λ f ha.1).and
@@ -688,7 +687,8 @@ theorem completed_degree_sup_add_inf_le (x y : CompletedSubspaceFamily Λ M) : d
     (approximation_degree_le_of_gen_near (H.1.trans (min_le_right ..)))).trans ?_
   have hq := (level_scale_pos Λ k).le
   rw [← ofReal_add (div_nonneg (degree_defect_nonneg _) hq) (div_nonneg (degree_defect_nonneg _) hq), ← d, ← d', ← add_div]
-  exact (ofReal_le_ofReal (div_le_div_of_nonneg_right (by simpa using drop hA hB ∅) hq)).trans (by rw [add_div]; exact ofReal_add_le)
+  exact (ofReal_le_ofReal (div_le_div_of_nonneg_right (by simpa using drop hA hB ∅) hq)).trans (by rw [add_div]
+                                                                                                   exact ofReal_add_le)
 theorem pairing_const_family_eq_inner (s : OnePoint K) (z : M.F) (S : M.Sub Unit) :
     asymptoticJetPairing s z (constantLift Λ S) = conePairing (ValuedFiltration.unitStep S) z := by
   rw [const_family_eq_gen_const, completed_pairing_gen]
@@ -696,8 +696,7 @@ theorem pairing_const_family_eq_inner (s : OnePoint K) (z : M.F) (S : M.Sub Unit
     SaturatedGradedFamily.const_slope_pairing_eq (projective_matrix_det_ne_zero s)]
 theorem slope_pairing_zero (s : OnePoint K) (x : CompletedSubspaceFamily Λ M) : asymptoticJetPairing s (0 : M.F) x = 0 := by
   obtain ⟨f, 𝔞, -, ha, -, -, lim, -⟩ := exists_ordered_gen_sequences (le_refl x)
-  simpa [completed_pairing_gen, SaturatedGradedFamily.normalizedLevelPairing, smul_cone_origin,
-    SaturatedGradedFamily.slope_pairing_zero (projective_matrix_det_ne_zero _), eq_comm] using is_completed_pairing_chosen s 0 lim
+  simpa [completed_pairing_gen, SaturatedGradedFamily.normalizedLevelPairing, SaturatedGradedFamily.slope_pairing_zero (projective_matrix_det_ne_zero _), eq_comm] using is_completed_pairing_chosen s 0 lim
 theorem slope_pairing_shift (s : OnePoint K) (z : M.F) (a : ℝ) (x : CompletedSubspaceFamily Λ M) :
     asymptoticJetPairing s (z.translateLevels a) x = asymptoticJetPairing s z x + a * val x := by
   obtain ⟨f, 𝔞, -, ha, -, -, lim, -⟩ := exists_ordered_gen_sequences (le_refl x)

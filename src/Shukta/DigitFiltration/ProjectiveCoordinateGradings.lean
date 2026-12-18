@@ -64,7 +64,7 @@ theorem not_mem_line_sup_of_independent {C : CoordinateSubspace p} {u v} (hu : u
 theorem finite_subspace_induction_on_span {P : CoordinateSubspace p → Prop} {C B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] (le : C ≤ B)
     (base : P C) (step : ∀ D d, D ≤ B → d ∈ B → d ∉ D → P D → P (projectiveLineSubspace d ⊔ D)) : P B := by
   rcases le.eq_or_lt with rfl | h
-  · exact base
+  · simp_all
   rcases SetLike.exists_of_lt h with ⟨d, hd, hn⟩
   have hl := sup_le (span_singleton_le_iff_mem .. |>.2 hd) le
   exact finite_subspace_induction_on_span hl (step C d le hd hn base) step
@@ -332,7 +332,8 @@ theorem tendsto_index_mul_upper_grade_rank : Tendsto (fun n : ℕ ↦ (n : ℝ) 
   have := endomorphism_rank_nonneg (π G l)
   rw [le_div_iff₀ (Nat.cast_pos.2 hn), mul_right_comm, ← pow_two, indicator_apply, mul_ite, mul_zero]
   split_ifs with h
-  · gcongr; exact_mod_cast h
+  · gcongr
+    exact_mod_cast h
   positivity
 theorem iInf_upper_grade_eq_bot : ⨅ i, G.upperGradeSubspace i = ⊥ := by
   apply NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos
@@ -422,8 +423,8 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
   have hd i := (dd i i).trans (ite_eq_left rfl)
   have r i := eq_sub_of_add_eq (endomorphism_rank_add_of_orthogonal (hd i) (idem (i + 1))
     (by simp [d, sub_mul, mul])
-    (by simp [md])).symm
-  simp [endomorphismRank, ← endomorphismImageTop.eq_def, im] at r
+    (by simp_all)).symm
+  simp [endomorphismRank, ← endomorphismImageTop.eq_def] at r
   have small := NormalizedCompleteValuedLattice.tendsto_val_iInf_of_antitone hA
   simp [bot, lattice_val_eq_subspace_rank, subspace_rank_bot] at small
   -- At any later cut, the remaining upper tail accounts for the missing grades.
@@ -432,7 +433,7 @@ theorem exists_projection_grading_of_chains {A C : ℤ → M.Sub Unit} (hA : Ant
     refine Int.leInduction le_sup_right (fun j _ ih ↦ ih.trans (sup_le le_sup_left ?_)) j hj
     rw [← im, ← sub_add_cancel (e j) (e (j + 1))]
     exact (endomorphism_image_add_le_sup ..).trans $ sup_le_sup (le_iSup (endomorphismImageTop ∘ d) j) (im _).le
-  let G : IntegerProjectionGrading M := ⟨d, hd, fun i j h ↦ by simp [dd, h],
+  let G : IntegerProjectionGrading M := ⟨d, hd, fun i j h ↦ by simp_all,
     top_unique (top.ge.trans (iSup_le image_le)),
     by aesop⟩
   -- The chain idempotents act on the grades by membership in their upper tails.
@@ -579,7 +580,7 @@ theorem covector_realization_norm_eq (X : ProjectiveDigitRealization a) {φ} (h�
 private theorem basis_same_kind_pairings_zero (X : ProjectiveDigitRealization a) {i j : ℕ} (h : i ≠ j) :
     conePairing (X.f i) (X.f j) = 0 ∧ conePairing (X.h i) (X.h j) = 0 ∧ conePairing (X.f i) (X.h j) = 0 := by
   rcases exists_action_realizing_frame a (is_biorthogonal_pair_basis h) with ⟨_, a0, a1, b0, b1⟩
-  simp [f, a0, a1, b0, b1, SubspaceSystemAction.actOnFiltration2, isometric_hom_map_innerProd_eq]
+  simp [a0, a1, b0, b1, SubspaceSystemAction.actOnFiltration2, isometric_hom_map_innerProd_eq]
   exact ⟨X.basis_vector_pairing_zero, X.basis_dual_pairing_zero, X.basis_vector_dual_pairing_zero⟩
 
 theorem realizations_compatible_self (X : ProjectiveDigitRealization a) : AreCompatibleRealizations X X :=
@@ -594,7 +595,7 @@ private theorem AreCompatibleRealizations.frame_components_mem_parallel_set (h :
     P (X.F u) ∧ P (X.H φ) ∧ P (X.F v) ∧ P (X.H ψ) := by
   rcases exists_action_realizing_frame a fr with ⟨_, a0, a1, b0, b1⟩
   simp [a0, a1, b0, b1, SubspaceSystemAction.actOnFiltration2, isometric_hom_preserves_convolution]
-  exact h
+  simpa
 
 theorem AreCompatibleRealizations.symm (h : AreCompatibleRealizations X Y) : AreCompatibleRealizations Y X := by
   have h' := h.frame_components_mem_parallel_set (is_biorthogonal_pair_basis one_ne_zero)
@@ -602,8 +603,7 @@ theorem AreCompatibleRealizations.symm (h : AreCompatibleRealizations X Y) : Are
   exact ⟨k.1, k.2, mutual_filtration_parallelism X.opposite_pairs (Y.reversed_directions_are_opposite (coordinate_covector_is_finite 1) (by simp)) h'.2.2.1 h'.2.2.2⟩
 
 theorem AreCompatibleRealizations.congr {X' Y'} (h : AreCompatibleRealizations X Y) (hX : Eqv X X') (hY : Eqv Y Y') : AreCompatibleRealizations X' Y' := by
-  simpa [AreCompatibleRealizations, IsParallelToDigitBasis, f, h, hX.F, hX.H,
-    hY.F, hY.H, digit_basis_vector_ne_zero, coordinate_covector_is_finite] using h
+  simpa [AreCompatibleRealizations, IsParallelToDigitBasis, hX.F, hX.H, hY.F, hY.H, digit_basis_vector_ne_zero, coordinate_covector_is_finite] using h
 
 /-- A compatible vector filtration is parallel to the given opposite pair when its input lies in the covector kernel or the given vector line. -/
 theorem AreCompatibleRealizations.vector_parallel_of_kernel_or_line (h : AreCompatibleRealizations X Y) {d φ v} (hφ : IsFiniteNonzeroCovector p φ) (hd : φ d ≠ 0) (statusFlagWeight : v ≠ 0)
@@ -622,7 +622,8 @@ theorem AreCompatibleRealizations.dual_parallel_of_kernel_or_line (h : AreCompat
   · rcases exists_second_vector_of_annihilation hφ hd hψ hf with ⟨v, fr⟩
     exact (h.frame_components_mem_parallel_set fr).2.2.2
   · rcases exists_biorthogonal_extension_of_eval hφ hd with ⟨w, ψ, fr⟩
-    rw [X.covector_smul_invariant c φ (by have := hψ.1; simp_all)]
+    rw [X.covector_smul_invariant c φ (by have := hψ.1
+                                          simp_all)]
     exact (h.frame_components_mem_parallel_set fr).2.1
 
 /-- Partial convolutions along any injective enumeration of the vector or dual basis have squared norm equal to their length times the common squared norm. -/
@@ -660,7 +661,7 @@ private structure BiorthogonalFramePairings (X Y : ProjectiveDigitRealization a)
 private theorem AreCompatibleRealizations.framePairingData (h : AreCompatibleRealizations X Y) {u v φ ψ} (fr : IsBiorthogonalPair u v φ ψ) : BiorthogonalFramePairings X Y u v φ ψ := by
   rcases exists_action_realizing_frame a fr with ⟨_, a0, a1, b0, b1⟩
   have e := X.opposite_pairs.pairing_opposite_eq_neg h.symm.1
-  simp [AreCompatibleRealizations, IsParallelToDigitBasis, Y.opposite_pairs.is_split_along_iff_pairing_sum_zero] at h
+  simp [AreCompatibleRealizations, Y.opposite_pairs.is_split_along_iff_pairing_sum_zero] at h
   have n (z : M.F) (hz : z = Y.f 0 ∨ z = Y.h 0) : conePairing (X.f 1) z ≤ 0 ∧ conePairing (X.h 1) z ≤ 0 := by
     refine X.off_diagonal_frame_pairings_nonpos succIndexEmbedding z fun i ↦ ?_
     rcases exists_action_realizing_frame a (is_biorthogonal_pair_basis (Nat.succ_ne_zero i).symm) with ⟨_, u0, u1, v0, v1⟩
@@ -733,7 +734,7 @@ theorem const_pairings_zero_of_stabilized_pairs (X : ProjectiveDigitRealization 
     refine X.off_diagonal_frame_pairings_nonpos ⟨fun i ↦ i + N, add_left_injective N⟩ (unitStep S) fun i ↦ ?_
     rcases hN (i + N) (by omega) with ⟨hz, w, hw, hv, hn⟩
     have := h _ _ hz (coordinate_covector_is_finite (i + N)) (by simp)
-    simp [f, cone_pairing_comm _ (unitStep S)]
+    simp [cone_pairing_comm _ (unitStep S)]
     grind [IsSplitElement]
   grind [IsSplitElement]
 
@@ -773,7 +774,7 @@ theorem AreCompatibleRealizations.projective_pairing_eq_if (h : AreCompatibleRea
     (q (Y.F (projectiveDigitVector i)) (Y.H (projectiveDigitCovector i)) (X.F (projectiveDigitVector s)))
     (q _ _ (X.H (projectiveDigitCovector s)))).trans (q _ _ _)
   rcases X.exists_projective_point_plane_pair s with ⟨u, hu, -⟩
-  have hv : s ≠ if s = t then u else t := by split <;> assumption
+  have hv : s ≠ if s = t then u else t := by grind
   have fr := is_biorthogonal_pair_projective hv
   cases h.framePairingData fr
   cases h.framePairingData fr.symm
@@ -809,12 +810,10 @@ theorem point_box_half_plane_eq_components (X : ProjectiveDigitRealization a) (s
     X.projectivePointFiltration s ⊞₂ (1 / 2 : ℝ≥0) • X.V' = X.H (projectiveDigitCovector s) := by
   rcases X.exists_projective_point_plane_pair s with ⟨t, hst, v, w⟩
   have fr := is_biorthogonal_pair_projective hst
-  have k := X.realizations_compatible_self.frame_components_mem_parallel_set fr
-  have k' := X.realizations_compatible_self.frame_components_mem_parallel_set fr.symm
   have o := X.reversed_directions_are_opposite fr.integrable_point_from_shifted_base fr.first_diagonal_eval_ne_zero
   have o' := (X.reversed_directions_are_opposite fr.integrable_shifted_point_from_base fr.second_diagonal_eval_ne_zero).symm
-  have r := o'.to_param_constraints k'.2.2.1.symm
-  have q := o.to_param_constraints k.2.2.2
+  have r := o'.to_param_constraints (X.realizations_compatible_self.frame_components_mem_parallel_set fr.symm).2.2.1.symm
+  have q := o.to_param_constraints (X.realizations_compatible_self.frame_components_mem_parallel_set fr).2.2.2
   rw [v, w, projectivePointFiltration, ← smul_box_distrib, ← smul_box_distrib,
     FlatLocus.box_translate_cancel_opposites o' r r, cone_box_comm (X.F _) (X.H _),
     cone_box_comm (X.H (projectiveDigitCovector t)), FlatLocus.box_translate_cancel_opposites o q q]

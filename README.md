@@ -12,13 +12,13 @@ We seek to:
 
 ---
 
-## Status (`r79`)
+## Status (`r80`)
 
 | Milestone | Files | Lines | Tokens | Compaction | Scrambled IDs |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Original `ERH` import cone (baseline) | 3,707 | 513,631 | 8,765,469 | 0% | 41,506 |
 | After dead-code liveness prune (`r02`) | 3,266 | 423,715 | 7,133,577 | -18.6% | 35,962 |
-| **Current tree (`r79`)** | **113 named modules** | **246,749** | **3,823,499** | **-56.4%** | **0\*** |
+| **Current tree (`r80`)** | **113 named modules** | **246,650** | **3,820,975** | **-56.4%** | **0\*** |
 
 *\*`0` `M#####` shard filenames remain. One 1-line alias (`w493061.w765667`) stays in [`src/Statements/ExtendedRiemannHypothesisProvedB.lean`](src/Statements/ExtendedRiemannHypothesisProvedB.lean) for upstream checker compatibility.*
 

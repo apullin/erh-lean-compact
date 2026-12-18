@@ -51,11 +51,11 @@ theorem IsAdmissibleWeightFamily.exists_constrained_spectral_point (hw : IsAdmis
         (fun y ↦ weightedVertexContraction f (tensorProductLocalFactorization (fun x ↦ if x = y then U.f y else 0) w.1.f))
         (fun x ↦ by
           change weightedVertexContraction f (tensorProductLocalFactorization _ _) x = _
-          simp only [weightedVertexContraction, tensorProductLocalFactorization]
+          simp [weightedVertexContraction, tensorProductLocalFactorization]
           rw [sum_comm]
-          simp [ite_mul, mul_ite])
+          simp)
         fun y ↦ transport ((SpectralResolution.mul
-          (single_config_restriction_of_nonzero U.f y (fun _ : V ⊕ J → Unit ↦ 1) (fun _ ↦ ()) one_ne_zero)
+          (single_config_restriction_of_nonzero U.f y (fun _ ↦ 1) (fun _ ↦ ()) one_ne_zero)
           (.reductionChain_refl w.1.f)).trans (.sub' (fun _ z ↦ z.2) fun _ ↦ one_mul _)) f
           (hw.le w hm)⟩ ⟨w, hm, f, rfl⟩
 
@@ -89,7 +89,7 @@ theorem IsAdmissibleWeightFamily.exists_constrained_spectral_point (hw : IsAdmis
       exact transport (.sub' (fun _ z ↦ z.2) fun _ ↦ one_mul _) f (hw.le w hm)) ?_
     simpa using (h.one_le_of_nonzero_evaluation _ (fun _ ↦ ((), ())) (by
       change (∑ _ : J → Unit × Unit, (∏ _ : J, (1 : K)) * (1 * 1)) ≠ 0
-      simp [Fintype.card_unique])).trans
+      simp)).trans
       (bound 1 hw.one fun _ _ ↦ 1)
 
   let E (T : FiniteAlphabetTensor K V) := ofFiniteTensor (extendTensorByUnusedVertices J T.f)
@@ -104,7 +104,6 @@ theorem IsAdmissibleWeightFamily.exists_constrained_spectral_point (hw : IsAdmis
       exact mul_le_mul_of_nonneg_left (bound U hm _) (h.entropyProfile_nonneg T)
     · classical
       change φ T • ψ U ≤ _
-      conv_lhs => unfold ψ
       rw [← Real.sSup_smul_of_nonneg (h.entropyProfile_nonneg T)]
       refine csSup_le (Set.Nonempty.smul_set ⟨_, (1, 1), hw.one, 0, rfl⟩) ?_
       rintro _ ⟨_, ⟨w, hm, f, rfl⟩, rfl⟩
@@ -128,12 +127,11 @@ theorem IsAdmissibleWeightFamily.exists_constrained_spectral_point (hw : IsAdmis
     {r | (∃ w ∈ 𝒲, r = (1, w.1, w.2, 1)) ∨
       ∃ T, r = (φ T, 1, 1, E T) ∨ r = (1, E T, φ T, 1)} (by
       rintro _ (⟨w, hm, rfl⟩ | ⟨T, rfl | rfl⟩) U
-      · simp only [one_mul, unit]
+      · simp [unit]
         refine upper _ fun w' hm' f ↦ (transport
           (.sub' (fun _ z ↦ (z.1.2, z.1.1, z.2)) fun _ ↦ (mul_assoc ..).trans (mul_left_comm ..)) f
           (bound U (hw.mul w hm w' hm'))).trans_eq (by
-            dsimp
-            ac_rfl)
+            linarith)
       all_goals simp [unit, embed])
   exact ⟨φ', h', fun w hm ↦ by simpa [h'.one] using hR _ (.inl ⟨w, hm, rfl⟩), fun T ↦
     le_antisymm (by simpa [h'.one] using hR _ (.inr ⟨T, .inr rfl⟩))
@@ -144,8 +142,7 @@ theorem embed_contract_restricts {X} [Fintype X] f (W : (V ⊕ J → X) → K) :
   classical
   refine ⟨fun u x y ↦ Sum.elim (fun _ ↦ unitStep (y = x)) (fun j ↦ f j y) u, fun z ↦ ?_⟩
   rw [← (Equiv.sumArrowEquivProdArrow V J X).symm.sum_comp, Fintype.sum_prod_type, sum_comm]
-  simp [Fintype.prod_sum_type, prod_prop_indicator, ← funext_iff,
-    extendTensorByUnusedVertices, weightedVertexContraction, mul_assoc]
+  simp [prod_prop_indicator, ← funext_iff, extendTensorByUnusedVertices, mul_assoc]
   rfl
 
 end Shukta.TensorValuationExtension

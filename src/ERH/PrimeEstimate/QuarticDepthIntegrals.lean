@@ -218,7 +218,7 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
   have hj := (h α₀).start_scale_pos
   have hr α : 0 ≤ r α := by linarith [(h α).half_le_component_weight]
   set b := a / P
-  have hb : 0 < b := by simp [b, ha]; positivity
+  have hb : 0 < b := by aesop
   let D α x := max (F α (max x j) - t α (vr * x)) 0
   let Q α x := r α * D α (r α * x)
   set S := ∑ α, r α
@@ -233,14 +233,13 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
     have := hp.depth_profile_measurable
     have := hp.threshold_antitone.measurable
     refine (intervalIntegrable_const (c := r α * m)).mono_fun'
-      (by unfold Q D; fun_prop) (ae_of_all _ fun x ↦ ?_)
+      (by fun_prop) (ae_of_all _ fun x ↦ ?_)
     have := hp.profile_le_rank_bound _ (le_max_right (r α * x) j)
     have := hp.threshold_nonneg (vr * (r α * x))
     have := hr α
     dsimp [Q, D]
     rw [abs_of_nonneg (by positivity)]
-    gcongr
-    grind
+    bound
   have iK d (hd : 0 < d) : IntervalIntegrable (fun x ↦ quarticSmoothingKernel (x / d)) volume 0 b := by
     simpa [hd.ne', ← div_eq_inv_mul] using
       (intervalIntegrable_quartic_kernel le_rfl (div_nonneg hb.le hd.le)).comp_mul_left (c := d⁻¹)
@@ -251,7 +250,6 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
   have hs z (hz : 0 < z) (hle : z ≤ J) : 4 * C - 12 * S ≤ C * quarticSmoothingKernel (z / w) := by
     have hx : idxType * (z / w) ≤ 2 := by
       rw [← mul_div_assoc, div_le_iff₀ hw]
-      dsimp [J] at hle
       nlinarith [(div_le_iff₀ hw).1 hIndexTimesStartDivWidthLe]
     have hd := div_pos hz hw
     dsimp [C]
@@ -264,7 +262,6 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
     set u := max μ J
     have hu : C * quarticSmoothingKernel (μ / w) - 12 * S ≤ C * quarticSmoothingKernel (u / w) := by
       have := mul_le_mul_of_nonneg_left (quartic_kernel_bounds (div_pos hμ hw).le).2.1 hC
-      have := hs J (by positivity) le_rfl
       grind
     let v := vr * μ
     let T α := t α (r α * v)
@@ -279,11 +276,10 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
       show r α * (F α (r α * u) - T α - 10) ≤ Q α μ by
         have := (h α).profile_later_le_add_ten _ (r α * u) (le_max_right (r α * μ) _) (by
           simpa only [u, mul_max_of_nonneg _ _ (hr α)] using
-            max_le_max le_rfl (by dsimp [J]; nlinarith [(h α).half_le_component_weight]))
+            max_le_max le_rfl (by nlinarith [(h α).half_le_component_weight]))
         apply mul_le_mul_of_nonneg_left _ (hr α)
-        grind [mul_left_comm]
+        grind
     simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul] at hsum
-    dsimp [E, v] at hT ⊢
     linarith [hF u (le_max_right ..)])
   have hQ α : ∫ x in 0..b, Q α x =
       ∫ x in Ioc 0 (r α * a / P), depth (F α) (t α) j vr x / x := by
@@ -291,14 +287,11 @@ theorem kernel_integral_le_sum_depth (h : ∀ α, DepthProfileBounds (r α) (n �
     rw [intervalIntegral.integral_smul, intervalIntegral.smul_integral_comp_mul_left, mul_zero,
       intervalIntegral.integral_of_le (mul_nonneg (hr α) hb.le), ← mul_div_assoc]
     exact setIntegral_congr_fun measurableSet_Ioc fun x hx ↦ by simp [D, depth, hx.1.ne']
-  simp [Finset.sum_apply, intervalIntegral.integral_sub h12 intervalIntegrable_const,
-    intervalIntegral.integral_sub h1 h2, intervalIntegral.integral_finsetSum (fun α _ ↦ iQ α),
-    hQ, hw.ne', hv.ne', ← integratedQuarticKernel.eq_def] at hi
+  simp [intervalIntegral.integral_sub h12 intervalIntegrable_const, intervalIntegral.integral_sub h1 h2, intervalIntegral.integral_finsetSum (fun α _ ↦ iQ α), hQ, hw.ne', hv.ne', ← integratedQuarticKernel.eq_def] at hi
   rw [← sub_le_iff_le_add] at hi
-  have e1 : b / w = m ^ 2 / P := by simp [b, ha, field]
-  rw [div_div_eq_mul_div, mul_comm b vr, mul_div_assoc, e1, ← mul_div_assoc] at hi
+  have e1 : b / w = m ^ 2 / P := by grind
   convert hi using 1
-  simp [C, E, S, b, ha, field]
+  grind
 
 open Filter in
 /-- Bounds a normalized depth integral by two truncated integrals after subtracting explicit small argument and threshold errors. -/
@@ -316,7 +309,7 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
   have hH := hh.trans_le hIntermediateHeightLeTop
   have ha : 0 < a := by positivity
   have hb : 0 < b := by positivity
-  have haH : a ≤ H := div_le_self hH.le (by linarith)
+  have haH : a ≤ H := by grind
   have hbh : b ≤ h :=
     (div_le_div_of_nonneg_right (by linarith) hp.le).trans hSamplingBoxNormLtPrime
   have hda x (hx : x ∈ Ioc 0 a) := hDepthBoundOnInitialInterval x ⟨hx.1, hx.2.trans haH⟩
@@ -329,13 +322,10 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
   have hg x (hx : 0 < x) : 0 ≤ g x ∧ g x ≤ n := by
     dsimp [g]
     rw [← min_div_div_right hx.le, mul_div_cancel_left₀ _ hx.ne']
-    have := hNonnegOrNonzero x
-    have := hCompatibleFiltrationPair x
-    have := div_nonneg hs0 hx.le
-    grind
+    bound
   have ig : IntegrableOn g (Ioc 0 H) :=
     IntegrableOn.of_bound (by simp)
-      (Measurable.aestronglyMeasurable (by unfold g; fun_prop)) n
+      (Measurable.aestronglyMeasurable (by fun_prop)) n
       (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ by
         simpa [norm_of_nonneg (hg x hx.1).1] using (hg x hx.1).2)
   have gi {u v} (hu : 0 ≤ u) (hv : v ≤ H) := ig.mono_set (Ioc_subset_Ioc hu hv)
@@ -352,34 +342,28 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
     (iga.add ic') (ae_of_all _ fun x ↦ by
     simp only [Pi.add_apply, indicator_apply]
     split_ifs with hx hxβ <;> try simp only [zero_add, add_zero, le_refl]
-    · dsimp [g]
-      rw [← add_div]
+    · rw [← add_div]
       apply div_le_div_of_nonneg_right _ hx.1.le
-      have := (hda x hx).2
       have := hde hx.1 ha hx.2
       grind
-    · have := hda x hx
-      have := hProfileZeroBelowBase x (by grind)
-      have := (hg x hx.1).1
-      grind
+    · grind
     · exact div_nonneg hStepNonneg (by grind))
   simp only [Pi.add_apply, integral_add iga ic', integral_indicator measurableSet_Ioc,
     integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
     ilog ϑ β hβ hBaseHeightLeTop] at hqa
   have hgb := setIntegral_mono_on (gi le_rfl (hbh.trans hIntermediateHeightLeTop))
     continuous_const.integrableOn_Ioc measurableSet_Ioc fun x hx ↦ (hg x hx.1).2
-  simp [hb.le, mul_comm] at hgb
+  simp [hb.le] at hgb
   have hga : (∫ x in Ioc a H, g x) = s * log P := by
     rw [setIntegral_congr_fun measurableSet_Ioc (g := (s / ·)) fun x hx ↦
       by simp [g, min_eq_right (hsa.trans ((hde ha (ha.trans hx.1) hx.1.le).trans
         (hDepthBoundOnInitialInterval x ⟨ha.trans hx.1, hx.2⟩).2))], ilog s a ha haH]
-    simp [a, hH.ne']
-  have hs1 := hga ▸ split le_rfl ha.le haH
+    grind
   have hs2 := split le_rfl hb.le (hbh.trans hIntermediateHeightLeTop)
   rw [split hb.le hbh hIntermediateHeightLeTop,
     setIntegral_congr_fun (s := Ioc h H) measurableSet_Ioc (g := fun x ↦ min x s / x)
-      fun x hx ↦ by simp [g, hf1 x hx]] at hs2
-  linear_combination hqa + hgb - hs1 + hs2
+      fun x hx ↦ by grind] at hs2
+  grind
 
 theorem sum_log_prime_le_twice_cutoff {Z} (integerNodeProjectiveConv : 0 ≤ Z) : ∑ p ∈ Finset.Ioc 0 ⌊Z⌋₊ with p.Prime, log p ≤ 2 * Z := (Chebyshev.theta_le_log4_mul_x integerNodeProjectiveConv).trans (by
     nlinarith [log_four_eq, log_two_lt_d9])
@@ -391,23 +375,22 @@ theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 
   let c p := if Nat.Prime p then log p else 0
   have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = theta t := by rw [theta_eq_sum_Icc, sum_filter]
   have he : ContinuousOn Inv.inv (Icc 1 Z) := continuousOn_id.inv₀ (by grind)
-  have hi : IntegrableOn (deriv Inv.inv) (Icc 1 Z) := by
-    simpa [Pi.neg_def] using (he.pow 2).neg.integrableOn_Icc
   have hs := sum_mul_eq_sub_integral_mul₀ c rfl Z
-    (fun t ht ↦ differentiableAt_inv (by grind)) hi
-  simp [hc, deriv_inv, neg_mul, integral_neg] at hs
-  simp [← add_sum_Ioc_eq_sum_Icc (Nat.zero_le _), c, ← div_eq_inv_mul, ← sum_filter] at hs
+    (fun t ht ↦ differentiableAt_inv (by grind)) (by
+    simpa [Pi.neg_def] using (he.pow 2).neg.integrableOn_Icc)
+  simp [hc, integral_neg] at hs
+  simp [← add_sum_Ioc_eq_sum_Icc (Nat.zero_le _), c, ← sum_filter] at hs
   have hθ t (ht : 0 < t) : theta t / t ≤ 2 :=
     (div_le_iff₀ ht).2 (sum_log_prime_le_twice_cutoff ht.le)
   have hb := setIntegral_mono_of_nonneg (μ := volume)
     (fun t _ ↦ div_nonneg (theta_nonneg t) (sq_nonneg t))
-    (fun t (ht : t ∈ Ioc 1 Z) ↦ by
+    (fun t ht ↦ by
       have ht0 := one_pos.trans ht.1
       simpa [pow_two, div_eq_mul_inv, mul_assoc] using div_le_div_of_nonneg_right (hθ t ht0) ht0.le)
     ((he.const_mul 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
   rw [← intervalIntegral.integral_of_le integerNodeProjectiveConv (f := fun t ↦ 2 * t⁻¹), intervalIntegral.integral_const_mul,
     integral_inv_of_pos one_pos hZ0, div_one] at hb
-  linarith [hθ Z hZ0]
+  grind
 
 /-- Bounds the small prime contribution of a kernel with logarithmic growth by a constant times the logarithm divided by the base scale. -/
 theorem sum_small_prime_kernel_le {κ : ℝ → ℝ} (hκ : ∀ y, 0 < y → 0 ≤ κ y ∧ κ y ≤ 4 + max (log y) 0)
@@ -421,7 +404,7 @@ theorem sum_small_prime_kernel_le {κ : ℝ → ℝ} (hκ : ∀ y, 0 < y → 0 �
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum_of_injOn id (injOn_id _) ?_ ?_ ?_
   · intro p hp
-    simp [Finset.mem_Ioc, Nat.lt_ceil] at hp ⊢
+    simp [Nat.lt_ceil] at hp ⊢
     have := Nat.le_floor hp.1.2.le
     grind
   · intro p hp
@@ -455,8 +438,7 @@ theorem sum_prime_normalized_kernel_diff_le {κ : ℝ → ℝ}
   refine sum_le_sum fun p hp ↦ ?_
   have hp0 : (0 : ℝ) < p := by simp_all
   have hk := hκ _ _ (div_pos hx₀ hp0) (div_pos hx0 hp0)
-  simp [div_div_div_cancel_right₀ hp0.ne', div_div_eq_mul_div, mul_div_right_comm, ← sub_mul,
-  abs_mul, abs_of_pos hp0] at hk
+  simp [div_div_eq_mul_div, mul_div_right_comm, ← sub_mul, abs_mul] at hk
   rw [mul_div_left_comm (24 / √x₀)]
   apply mul_le_mul_of_nonneg_left _ (log_natCast_nonneg _)
   rw [le_div_iff₀ hp0]
@@ -531,15 +513,14 @@ theorem integral_complex_ramp_exp {a} {z} (ha : 0 ≤ a) (hz : 0 < z.re) :
       have h := Complex.ofRealCLM.hasDerivAt (x := t)
       refine ((((h.const_mul (-z)).cexp).mul (h.const_sub _)).div_const z).congr_deriv ?_
       simp [max_eq_left (sub_nonneg.mpr ht)]
-      field_simp
-      ring)
+      grind)
     ((integrableOn_complex_ramp_exp ha hz).mono_set (Ioi_subset_Ioi ha))
     (by simpa [F, mul_sub] using (((he 0).mul_const ((a : ℂ) - z⁻¹)).sub (he 1)).div_const z)]
-  simp [F, e, div_eq_mul_inv, pow_two, mul_assoc]
+  ring
 
 theorem integral_real_ramp_exp {a σ} (ha : 0 ≤ a) (hσ : 0 < σ) :
     ∫ t in Ioi (0 : ℝ), max (t - a) 0 * rexp (-(σ * t)) = rexp (-(σ * a)) / σ ^ 2 := by
-  simp only [← neg_mul]
+  simp [← neg_mul]
   exact_mod_cast integral_complex_ramp_exp (z := σ) ha (by simpa)
 
 theorem summable_log_mul_nat_rpow {σ : ℝ} (hσ : 1 < σ) :

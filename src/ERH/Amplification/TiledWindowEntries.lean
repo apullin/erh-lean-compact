@@ -54,9 +54,9 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
   have hS4 := rpow_le_self_of_one_le hS1 (by norm_num : (1 / 4 : ℝ) ≤ 1)
   have hQ : T ^ c1 ≤ S := by
     grw [← hLc.trans hS4]
-    gcongr
-    omega
-  have hF : Monotone F := by intro x y hxy; bound
+    bound
+  have hF : Monotone F := by intro x y hxy
+                             bound
   have hmax {j} (hj : j < j2) : F j ≤ A :=
     hF ((Int.cast_mono hj.le).trans (by bound))
   have h30 : S ^ 30 ≤ A := by
@@ -74,8 +74,6 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
   have hm j : Measurable (γ j) :=
     (measurable_iterated_trim_tent η T).comp (measurable_id.div_const _)
   have hg x : g x ≤ 1 := by
-    apply NNReal.coe_le_coe.1
-    simp
     linarith only [he.val_le_half x]
   let p f (_ : Nat.Primes) (_ : Unit) := singleLevelDigitProfile f
   let f j μ := c0 * γ j μ
@@ -89,7 +87,7 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
   have hI1 : ∫ x, (iteratedTrimProfile T (nnrealTentBump η) x : ℝ) ≤ 1 := by
     refine (ENNReal.ofReal_le_ofReal_iff zero_le_one).1
       ((integral_le_measure
-        (fun x _ ↦ by exact_mod_cast hg x)
+        (fun x _ ↦ by bound)
         (fun x hx ↦ (not_ne_iff.mp (mt (he.supp x) hx)).le)).trans ?_)
     rw [volume_Ioo]
     bound
@@ -115,12 +113,13 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
     (fun j _ ↦ by simpa using reg (hadm {j} (by simpa))) (reg hAll)
     (by
       intro j hj
-      have hSA : S ≤ A := by grw [← h30]; bound
+      have hSA : S ≤ A := by grw [← h30]
+                             bound
       apply le_trans _ hG
       grw [hI1, hqz, hz, hS4, hQ, hmax (Finset.mem_Ico.mp hj).2, hc, hSA]
       norm_num
       nlinarith only [hS, hSA, sq_nonneg (A ^ 2 - 2)])
-    (by intros; bound) hA
+    (by bound) hA
   rw [hsum_p] at hsum hAll
   have hsum_coe μ : ∑ j ∈ s, f j μ = ∑ j ∈ s, e (μ / F j) / k := by
     simp [f, γ, e, hc0, div_eq_inv_mul]
@@ -156,12 +155,12 @@ theorem approx_bound_tiled_window L [Field L] [NumberField L] [IsGalois ℚ L] (
       apply SmoothedDigitProfiles.mem_support_of_sum_kernel_ne_tiled he hEta hContEps hh hh' hBaseScalePos
       contrapose! hpoint
       exact NNReal.eq (by rwa [hsum_coe, htcoe])
-    · gcongr)).mono ?_ ?_
+    bound)).mono ?_ ?_
   · have h2 := sum_exp_div_kernel_grid_norm_le he hEta hContEps hh hh' hBaseScalePos j1 j2
     have hmain := mul_le_mul hqz
       (sum_scaled_kernel_le_tiled_window he hEta hContEps hh hh' hBaseScalePos j1 j2)
       (by positivity) ((log_natCast_nonneg q).trans hqz)
-    simp only [F, hc0, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_div] at hmain h2 ⊢
+    simp [F, hc0, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_div] at hmain h2 ⊢
     linear_combination hmain + Q * h2 + 100 * A * Q * hInvEtaLeScale + A * Q * hpow + A * hp + h30
   · rw [Finset.sum_const, nsmul_eq_mul, hcard]
     grw [hc, NNReal.coe_one]
@@ -252,11 +251,9 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
   have hcards {r} (hr : r ≤ h) : 2 * ↑(Fintype.card (Fin (2 ^ r))) ≤ S := by
     simp
     grw [← hcard, ← hh]
-    gcongr
-    norm_num
-  have hadm {r} (hr : r ≤ h) : HasBoundedPrimeDigitProfiles ω S n (layer r) := by
-    exact ⟨fun P hP ↦ ⟨fun j ↦ (ha P hP).binomialLayer _ _, fun j m μ ↦
-      (NNReal.coe_le_coe.2 (centered_val_inf_le_map _ _ _)).trans (hwidth r)⟩, by linarith [hcards hr], hlog⟩
+    bound
+  have hadm {r} (hr : r ≤ h) : HasBoundedPrimeDigitProfiles ω S n (layer r) := ⟨fun P hP ↦ ⟨fun j ↦ (ha P hP).binomialLayer _ _, fun j m μ ↦
+      (NNReal.coe_le_coe.2 (centered_val_inf_le_map _ _ _)).trans (hwidth r)⟩, by grind, hlog⟩
   -- Each split consumes two factors of the modulus and halves the slice width.
   have hsplit : ∀ r ≤ h, w.HasValuationTableEntry ω S n (layer r)
       β (fun _ ↦ modulus (2 * (h - r))) (cost r) (err r) := by
@@ -269,8 +266,7 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
           by simpa, hlog⟩ ?_ hEntryAtEachLevel
       intro P hP j
       funext m μ
-      have hx := NNReal.le_toNNReal_of_coe_le (hProfileLeTheta P hP m μ)
-      simp [layer, width, binomialLayer, min_eq_right hx]
+      simp [layer, width, binomialLayer, min_eq_right (NNReal.le_toNNReal_of_coe_le (hProfileLeTheta P hP m μ))]
     | succ r ih =>
       let k := 2 * (h - (r + 1))
       have hr0 := Nat.le_of_succ_le hr
@@ -279,7 +275,7 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
       have hp0 : 0 ≤ S ^ 30 := by positivity
       have hinv : 0 ≤ 1 / S := by positivity
       have hr' : (r : ℝ) + 1 ≤ h := by exact_mod_cast hr
-      have hb : cost r + S ^ 30 ≤ G := by linear_combination hB + S ^ 46 * hr' + hcost + 2 * hp0
+      have hb : cost r + S ^ 30 ≤ G := by nlinarith
       have he' : err r + 1 / S ≤ 1 := by linear_combination he1 + 3 / S * hr' + 2 * hinv
       have hI := ih hr0
       rw [show 2 * (h - r) = k + 2 by omega] at hI
@@ -287,23 +283,21 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
       have splitEntry := hI.split hreg hA (hcards hr0) (hmod _ (by omega)) (hmod (k + 1) (by omega))
         (fun _ ↦ hstep (k + 1)) (hwidth (r + 1)) (by linarith) (by linarith)
       have hAs := hA.split (hcards hr0) (width (r + 1))
-      have reducedEntry := splitEntry.exists_three_step_width_amplification hreg hAs
-        (by simpa [pow_succ, mul_two] using hcards hr)
-        (by rintro (x | x) <;> exact hmod _ (by omega) x) (hmod k (by omega))
-        (by rintro (x | x); exacts [(hstep k).trans (by simp; bound), hstep k])
-        hb he'
       have hhalf : width r = 2 * width (r + 1) := by
         ring
       refine (ValuationTableReindex.hasValuationTableEntry_reindex (finPowTwoInterleaveEquiv r)
-        (fun _ ↦ rfl) hAs ?_ reducedEntry).mono ?_ ?_
+        (fun _ ↦ rfl) hAs ?_ (splitEntry.exists_three_step_width_amplification hreg hAs
+        (by simpa [pow_succ, mul_two] using hcards hr)
+        (by rintro (x | x) <;> exact hmod _ (by omega) x) (hmod k (by omega))
+        (by rintro (x | x)
+            exacts [(hstep k).trans (by simp
+                                        bound), hstep k])
+        hb he')).mono ?_ ?_
       · rintro P - (j | j) <;>
           simp [layer, hhalf, fin_pow_two_interleave_inl, fin_pow_two_interleave_inr,
             min_dyadic_slice_double_eq_even, sub_dyadic_slice_double_eq_odd]
-      · push_cast [cost]
-        linarith
-      · push_cast [err]
-        ring_nf
-        rfl
+      · grind
+      grind
   have hfinal := hsplit h le_rfl
   simp [modulus] at hfinal
   let c := (2 ^ h / Θ).toNNReal
@@ -313,15 +307,17 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
         min 1 (Real.toNNReal ((2 : ℝ) ^ h * x / Θ - β)) := by
     unfold binomialLayer
     apply NNReal.eq
-    simp only [NNReal.coe_mul, NNReal.coe_min, NNReal.coe_sub_def, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_ofNat, Real.coe_toNNReal']
+    simp [NNReal.coe_mul, NNReal.coe_min, NNReal.coe_sub_def, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_ofNat, Real.coe_toNNReal']
     have h2 : (0 : ℝ) ≤ 2 ^ h / Θ := by positivity
     rw [max_eq_left hTheta0.le, max_eq_left h2, mul_min_of_nonneg _ _ h2, mul_max_of_nonneg _ _ h2]
     congr 2 <;> field_simp <;> simp
   have hscale := rescaled_dyadic_slice_eq_ramp
   have hs := hfinal.smul hreg hA
-    (by rw [hc, div_le_iff₀ hTheta0]; nlinarith only [hΘ, hS, hcard, hh])
+    (by rw [hc, div_le_iff₀ hTheta0]
+        nlinarith)
     ⟨fun P hP ↦ ⟨fun j ↦ ((hA.1 P hP).1 j).const_mul_of_profile_bound c, by aesop⟩, hA.2⟩
-    hFieldAdmissible hB he1 (by rw [hc, div_mul_eq_mul_div, div_le_one hTheta0]; exact he.trans hΘ)
+    hFieldAdmissible hB he1 (by rw [hc, div_mul_eq_mul_div, div_le_one hTheta0]
+                                linarith)
   rw [← hc]
   convert hs using 1
   aesop

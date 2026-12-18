@@ -66,7 +66,7 @@ theorem reflect_pair_linear_prod_pow {ι : Type} [DecidableEq ι] (S : Finset ι
 theorem pair_linear_is_coprime_of_cross_ne {p q : K × K} (h : p.1 * q.2 ≠ p.2 * q.1) : IsCoprime (pairLinearPolynomial p) (pairLinearPolynomial q) := by
   refine ⟨C (q.1 / (p.2 * q.1 - p.1 * q.2)), C (-p.1 / (p.2 * q.1 - p.1 * q.2)), ?_⟩
   rw [← C_1, ← div_self (sub_ne_zero.2 h.symm)]
-  simp [pairLinearPolynomial, div_eq_mul_inv, C_mul, C_neg]
+  simp [pairLinearPolynomial, div_eq_mul_inv]
   ring
 
 theorem pair_linear_not_dvd_nonzero_const {p : K × K} (hp : p.1 ≠ 0) {c : K} (hc : c ≠ 0) : ¬ pairLinearPolynomial p ∣ C c := fun h ↦ by
@@ -174,7 +174,7 @@ theorem augmented_kernel_inf_proj_kernel_bot (S : A.M.Sub ι) (B : A.M.Sub κ) (
     S.degree_direct_sum_of_generated B ⊓ pullbackTensorValuation (Matrix.fromCols G 1) ⊥ ⊓
         pullbackTensorValuation (Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ)) ⊥ = ⊥ := by
   ext x
-  simp only [coe_subspace_inf, Submodule.mem_inf, mem_subspace_pullback, generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply, add_zero]
+  simp [coe_subspace_inf, Submodule.mem_inf, generated_action_fromCols_apply, add_zero]
   constructor
   · rintro ⟨⟨-, h1⟩, h2⟩
     rw [h2, map_zero, zero_add] at h1
@@ -193,7 +193,7 @@ theorem le_projected_augmented_kernel {S S' : A.M.Sub ι} (hle : S' ≤ S) (G : 
       (Matrix.fromCols (1 : Matrix ι ι ℚ) (0 : Matrix ι κ ℚ)) := by
   intro a ha
   refine mem_subspace_map.2 ⟨Sum.elim a (-(generated_subspace_action A.M.W G a)), ?_, ?_⟩
-  · simp only [coe_subspace_inf, Submodule.mem_inf, mem_subspace_direct_sum, mem_subspace_pullback, coe_subspace_bot, generated_action_fromCols_apply]
+  · simp [coe_subspace_inf, Submodule.mem_inf, mem_subspace_direct_sum, mem_subspace_pullback, generated_action_fromCols_apply]
     aesop
   · rw [generated_action_fromCols_apply, generated_subspace_action_one_apply, generated_subspace_action_zero_apply]
     simp
@@ -264,12 +264,10 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
     rw [map_augmented_direct_sum_eq_image G hAuxiliaryInclusion] at h1
     have h2 := subspace_rank_direct_sum S B
     linarith
-  have hKernelProjectionEqSubspace : integerMatrixSubspaceImage pr K = S' := by
-    have hle' : S' ≤ integerMatrixSubspaceImage pr K := by
+  have hKernelProjectionEqSubspace : integerMatrixSubspaceImage pr K = S' := (eq_of_le_of_rank_ge (by
       show S' ≤ K.map (castIntMatrix ℚ pr)
       rw [hProjectionIntCast]
-      exact le_projected_augmented_kernel hle G
-    exact (eq_of_le_of_rank_ge hle' (by
+      exact le_projected_augmented_kernel hle G) (by
       have h1 := rank_eq_matrix_image_add_kernel (castIntMatrix ℚ pr) K
       have h2 : K ⊓ pullbackTensorValuation (castIntMatrix ℚ pr) ⊥ = ⊥ := hProjectionKernelBot
       rw [h2, subspace_rank_bot] at h1
@@ -334,13 +332,13 @@ theorem node_multiset_poly_nat_degree_le (m : Multiset (Fin k)) : (nodeMultisetP
   induction m using Multiset.induction_on with
   | empty => simp [nodeMultisetPolynomial]
   | cons v m ih =>
-    simp [nodeMultisetPolynomial, Multiset.prod_cons, Multiset.card_cons] at ih ⊢
+    simp [nodeMultisetPolynomial] at ih ⊢
     exact natDegree_mul_le.trans (by have := row_linear_polynomial_nat_degree_le (D.g v) 0
                                      omega)
 
 open Multiset in
 theorem partial_saturation_empty_eq_constraint (e : ℕ) : partialSaturationSubspace D e 0 e = D.divisorConstrainedLevel e := by
-  simp [partialSaturationSubspace, nodeMultisetPolynomial, map_zero, prod_zero, polynomial_mul_one_square, D.divisor_span_same_level]
+  simp [partialSaturationSubspace, nodeMultisetPolynomial, polynomial_mul_one_square, D.divisor_span_same_level]
   exact subspace_pullback_one _
 
 open Multiset DivisorFiltrationData in
@@ -352,7 +350,7 @@ theorem partial_saturation_full_eq_saturated {e : ℕ} (he : e ≤ 2 * D.totalWi
     rfl
   have hProductEstimate : nodeMultisetPolynomial D (saturationNodeMultiset D) = D.divisorVanishingPolynomial := by
     simp [nodeMultisetPolynomial, saturationNodeMultiset, map_bind, divisorVanishingPolynomial, prod_eq_multiset_prod]
-  simp [partialSaturationSubspace, hProductEstimate, divisorGeneratedFamily]
+  simp [partialSaturationSubspace, divisorGeneratedFamily]
   grind
 
 theorem shifted_node_span_map_linear_le {e e' : ℕ} (he : e ≤ e') (α β : K) :
@@ -382,7 +380,7 @@ theorem partial_saturation_cons_eq_pullback (e : ℕ) (v : Fin k) (m : Multiset 
       (m.map fun w ↦ rowLinearPolynomial (D.g w) 0).prod * (C (D.g v 0 0) * X + C (D.g v 0 1)) := by
     rw [mul_comm]
     rfl
-  simp [partialSaturationSubspace, nodeMultisetPolynomial, Multiset.map_cons, Multiset.prod_cons]
+  simp [partialSaturationSubspace, nodeMultisetPolynomial]
   rw [subspace_pullback_pullback_eq_mul, linear_mul_matrix_eq_polynomial_mul, polynomial_mul_matrix_mul _ (by omega), hUniformBudgetWitness, Multiset.card_cons,
     show N + (Multiset.card m + 1) = N + 1 + Multiset.card m by omega]
 
@@ -410,11 +408,10 @@ theorem partial_saturation_pullback_transverse {α β : K} (h : D.IsOffDivisor (
     have hab : (α, β) ≠ 0 := fun h0 ↦ by
       obtain ⟨rfl, rfl⟩ := Prod.mk_eq_zero.1 h0
       exact h.1 (by simp)
-    have hq : C α * X + C β ≠ 0 := fun h0 ↦ hab (by simpa using And.intro (congrArg (coeff · 1) h0) (congrArg (coeff · 0) h0))
     refine le_antisymm ?_ (matrix_map_le_iff_le_comap.1 (shifted_node_span_map_linear_le D he α β))
     have hinj : pullbackTensorValuation (M := M.toSubspaceSystem) (linearPolynomialMulMatrix α β e') ⊥ = ⊥ := by
       rw [linear_mul_matrix_eq_polynomial_mul]
-      exact pullback_bot_polynomial_mul_matrix hq e' 1 natDegree_linear_le
+      exact pullback_bot_polynomial_mul_matrix (fun h0 ↦ hab (by simpa using And.intro (congrArg (coeff · 1) h0) (congrArg (coeff · 0) h0))) e' 1 natDegree_linear_le
     calc (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e')
         ≤ ((D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e')).pullbackTensorValuation (linearPolynomialMulMatrix α β e') := matrix_map_le_iff_le_comap.1 (by
       rw [← D.divisor_span_succ_inf_linear_image hab he]
@@ -538,7 +535,7 @@ theorem IsScaledIntegral.interval_block_box_prefix_aggregate (g : IsScaledIntegr
 theorem EquivariantLimitData.rank_drop_box_prefix_aggregate {g : IsScaledIntegral} {L : ℕ} (t : EquivariantLimitData g L) {iA : ℕ} (h : iA ≤ g.K) :
     (t.rankDropPrefixBox iA).prefixAggregate = t.prefixRankDropProfile iA := by
   funext m μ
-  simp only [EquivariantLimitData.rankDropPrefixBox]
+  simp [EquivariantLimitData.rankDropPrefixBox]
   exact (sum_subset (range_mono h) fun i _ hi ↦ by grind).symm.trans
     (sum_congr rfl fun i hi ↦ by simp_all)
 
@@ -553,8 +550,7 @@ theorem StepBoxUnion.prefix_aggregate_le_one {g : IsScaledIntegral} (S : StepBox
   · obtain ⟨i, hi, hμ⟩ := h
     exact (g.step_indicator_sum_eq_of_mem (fun i ↦ m < S.f i) S.φ hi hμ).trans_le (by split_ifs <;> simp [S.step_weight_le_one])
   have step_indicator_sum_eq_zero_of_outside (p : ℕ → Prop) [DecidablePred p] (c : ℕ → ℝ≥0) : ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = 0 := by simp_all
-  · push_neg at h
-    exact (step_indicator_sum_eq_zero_of_outside (fun i ↦ m < S.f i) S.φ).trans_le zero_le_one
+  · exact (step_indicator_sum_eq_zero_of_outside (fun i ↦ m < S.f i) S.φ).trans_le zero_le_one
 
 theorem StepBoxUnion.prefix_aggregate_bounded_decreasing {g : IsScaledIntegral} (S : StepBoxUnion g) {n : ℕ} (h : ∀ i, S.f i ≤ n) : IsBoundedDecreasingDigitProfile n S.prefixAggregate :=
   ⟨fun m ↦ measurable_sum _ fun i _ ↦ Measurable.ite (MeasurableSet.const _) ((measurable_const.indicator measurableSet_Ioc).const_mul _) measurable_const,
