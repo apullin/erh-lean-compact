@@ -94,7 +94,7 @@ open Finset in
 theorem lt_profile_of_lt_box_count {B₁ : ℕ} {c μ : ℝ} {i : ℕ} (h : i < boxSuperlevelCount B₁ c μ) :
     c < weightedBoxProfile B₁ μ i := by
   by_contra hle
-  simpa using h.trans_le (card_le_card (t := range i) fun j hj ↦ mem_range.2
+  simpa using h.trans_le (card_le_card fun j hj ↦ mem_range.2
     (not_le.1 fun hji ↦ hle ((mem_filter.1 hj).2.trans_le (box_profile_antitone_index B₁ μ hji))))
 
 open Finset in
@@ -465,7 +465,7 @@ theorem discrete_window_antitoneOn (he : IsTiledWindowKernel η e) (hη : 0 < η
     grind) fun _ _ _ ↦ he.nonneg _)
     (Finset.sum_nonneg fun _ _ ↦ he.nonneg _)
 
-open Finset Real in
+open Finset Real Int in
 theorem sum_exp_div_kernel_grid_norm_le (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h)
     (hh' : h ≤ η ^ 2 / 100) {β : ℝ} (hβ : 0 < β) (j₁ j₂ : ℤ) :
     ∑ j ∈ Ico j₁ j₂, β * exp (j * h) / kernelGridNorm e η h ≤
@@ -478,8 +478,8 @@ theorem sum_exp_div_kernel_grid_norm_le (he : IsTiledWindowKernel η e) (hη : 0
           positivity
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, j₂ = j₁ + n := ⟨(j₂ - j₁).toNat, by omega⟩
         have hr : 1 + h ≤ rexp h := by linarith [add_one_le_exp h]
-        rw [Int.Ico_eq_finset_map, sum_map]
-        simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply, Int.cast_add, Int.cast_natCast, add_mul, exp_add, exp_nat_mul, ← mul_sum]
+        rw [Ico_eq_finset_map, sum_map]
+        simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply, cast_add, cast_natCast, add_mul, exp_add, exp_nat_mul, ← mul_sum]
         rw [geom_sum_eq (by linarith), mul_div_assoc]
         bound) hβ.le) (by positivity)
         (eta_div_fifty_le_kernel_norm he hη hContEps hh hh')
@@ -647,7 +647,7 @@ theorem abs_sum_kernel_sub_tiled_window_le {e : ℝ → ℝ} {η h β : ℝ} (he
     rw [add_mul, div_mul_cancel₀ _ hh.ne', one_mul] at h2
     change (kernelSupportRadius η h : ℝ) * h < η + h at h2
     set s := Finset.Icc (⌊Real.log (μ / β) / h⌋ - kernelSupportRadius η h) (⌊Real.log (μ / β) / h⌋ + kernelSupportRadius η h)
-    rw [← Finset.sum_filter_of_ne (p := (· ∈ s)) fun j _ hj ↦
+    rw [← Finset.sum_filter_of_ne fun j _ hj ↦
       Classical.byContradiction (hj ∘ kernel_sub_sample_eq_zero_outside he hContEps hh hβ hμ)]
     calc _ ≤ (2 * (kernelSupportRadius η h : ℝ) + 1) * (5 * h / η) := by
           refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ by
@@ -690,12 +690,12 @@ end SmoothedDigitProfiles
 
 variable {e : ℝ → ℝ} {η h : ℝ}
 
-open MeasureTheory Finset Set in
+open MeasureTheory Finset Set Real in
 /-- Bounds the sum of rescaled kernel integrals by the tiled window integral plus the grid error. -/
 theorem sum_scaled_kernel_le_tiled_window (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h)
     (hh' : h ≤ η ^ 2 / 100) {β : ℝ} (hβ : 0 < β) (j₁ j₂ : ℤ) :
-    ∑ j ∈ Ico j₁ j₂, β * Real.exp (j * h) * (∫ x, e x) / kernelGridNorm e η h ≤
-      (∫ μ, tiledWindowProfile e η h β j₁ j₂ μ) + 500 * (β * Real.exp ((j₂ + kernelSupportRadius η h) * h)) * h / η ^ 2 := by
+    ∑ j ∈ Ico j₁ j₂, β * exp (j * h) * (∫ x, e x) / kernelGridNorm e η h ≤
+      (∫ μ, tiledWindowProfile e η h β j₁ j₂ μ) + 500 * (β * exp ((j₂ + kernelSupportRadius η h) * h)) * h / η ^ 2 := by
   have hc0 : ∀ j : ℤ, 0 < β * rexp (j * h) := by bound
   have he' : Integrable e := (LipschitzWith.of_dist_le' he.nonexpansive).continuous.integrable_of_hasCompactSupport
     (.intro isCompact_Icc fun x hx ↦ not_not.1 fun h ↦ hx (Ioo_subset_Icc_self (he.supp x h)))
@@ -725,7 +725,7 @@ theorem sum_scaled_kernel_le_tiled_window (he : IsTiledWindowKernel η e) (hη :
     _ ≤ ∫ μ, (T μ + I.indicator (fun _ ↦ 500 * h / η ^ 2) μ) :=
         integral_mono hFi (hTi.add hI) fun μ ↦ by grind
     _ ≤ _ := by
-        rw [integral_add hTi hI, integral_indicator_const _ measurableSet_Icc, Real.volume_real_Icc_of_le (by positivity),
+        rw [integral_add hTi hI, integral_indicator_const _ measurableSet_Icc, volume_real_Icc_of_le (by positivity),
           sub_zero, smul_eq_mul]
         grind
 
@@ -801,7 +801,7 @@ theorem split_window_err_le_inv_mesh30 {m ℓ S D Λ : ℝ} {h : ℕ} (hm : 10 ^
   have hDx : D * x ≤ m := by
     grw [hD, hLogBoundLeMesh]
     unfold x
-    field_simp <;> linarith
+    field_simp; linarith
   have h2 : √(D * x + 1) ≤ 2 * m := Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
   calc _ ≤ 2 * m ^ 6 / 1 * (m * (x + x / (1 / 20) * (2 * m)) + x) + x := by
         gcongr <;> exact hdiv _ (by nlinarith)
@@ -873,17 +873,17 @@ theorem exists_level_set_interval_of_plateau {F : ℤ → ℝ} {lo b c hi : ℤ}
   unfold AntitoneOn at hanti
   grind
 
-open Real in
+open Real Nat in
 theorem exp_ceil_log_grid_bounds {β u η : ℝ} (hβ : 0 < β) (hu : β ≤ u) (hη : 0 < η) :
     u ≤ β * exp (⌈log (u / β) / η⌉₊ * η) ∧
       β * exp (⌈log (u / β) / η⌉₊ * η) < u * exp η := by
   have h := div_pos (hβ.trans_le hu) hβ
   constructor
   · rw [← div_le_iff₀' hβ, ← log_le_iff_le_exp h, ← div_le_iff₀ hη]
-    exact Nat.le_ceil _
-  · grw [Nat.ceil_lt_add_one (div_nonneg (log_nonneg ((one_le_div hβ).2 hu)) hη.le)]
+    exact le_ceil _
+  · grw [ceil_lt_add_one (div_nonneg (log_nonneg ((one_le_div hβ).2 hu)) hη.le)]
     rw [add_mul, div_mul_cancel₀ _ hη.ne', one_mul, exp_add, exp_log h]
-    field_simp <;> linarith
+    field_simp; linarith
 
 open Real in
 theorem ceil_log_div_le_of_le_exp {β v η : ℝ} {K : ℕ} (hβ : 0 < β) (statusFlagWeight : 0 < v) (hη : 0 < η)
@@ -980,7 +980,7 @@ theorem shear_modulus_ratio_le_inv_pow {T k coordinateModuli denomMod : ℝ} {c 
     (hWeightNonnegative : 0 < coordinateModuli) (hModulusRatioBound : coordinateModuli * T ^ c ≤ denomMod) : (k + 2) * coordinateModuli / denomMod ≤ 3 * (T ^ 939)⁻¹ := by
   have : 1 ≤ T := by linarith
   have hd := lt_of_lt_of_le (by positivity) hModulusRatioBound
-  grw [hk, ← hModulusRatioBound, ← hc] <;> try positivity
+  grw [hk, ← hModulusRatioBound, ← hc]; try positivity
   field_simp
   linarith [one_le_pow₀ this (n := 61)]
 
@@ -1181,7 +1181,7 @@ theorem degree_one_count_eq_sum_frob_shares (K : IntermediateField ℚ L) {p : �
     rw [(Subgroup.eq_bot_iff_forall (Q.inertia K.fixingSubgroup)).mpr fun τ hτ ↦ Subtype.ext <| by
       have h1 : (τ : L ≃ₐ[ℚ] L) ∈ Q.inertia (L ≃ₐ[ℚ] L) := by simpa
       rwa [inertia_eq_bot_of_not_dvd_discr hp hd ⟨‹_›, this⟩, Subgroup.mem_bot] at h1, Subgroup.card_bot, mul_one] at h
-    rw [inertiaDeg_eq_of_isGaloisGroup (span {(p : ℤ)}) P₀ Q (L ≃ₐ[ℚ] L), inertiaDeg_tower (R := ℤ) 𝔮.1 Q,
+    rw [inertiaDeg_eq_of_isGaloisGroup (span {(p : ℤ)}) P₀ Q (L ≃ₐ[ℚ] L), inertiaDeg_tower 𝔮.1 Q,
       Nat.pow_right_injective hp.two_le ((pow_inertiaDeg p 𝔮.1).trans (𝔮.2.2.trans (pow_one p).symm)), one_mul, ← h,
       ← Nat.card_coe_set_eq]
     congr 1
@@ -1293,7 +1293,7 @@ open ArithmeticFunction Nat LSeries in
 /-- The Dirichlet series supported on proper prime powers converges absolutely for real arguments greater than one half. -/
 lemma lseries_summable_higher_prime_powers {y : ℝ} (hy : 1 / 2 < y) :
     LSeriesSummable higherPrimePowerLogCoeff y := by
-  refine ((Subtype.val_injective (p := IsPrimePow)).summable_iff fun n hn ↦ ?_).mp
+  refine (Subtype.val_injective.summable_iff fun n hn ↦ ?_).mp
     (Primes.prodNatEquiv.summable_iff.mp ?_)
   · have h : ¬ IsPrimePow n := fun h ↦ hn ⟨⟨n, h⟩, rfl⟩
     simp [term_def, higherPrimePowerLogCoeff, primeLogCoeff, vonMangoldt_eq_zero_iff.mpr h,
@@ -1505,7 +1505,7 @@ theorem split_prime_tsum_log_inv_asymptotic [IsGalois ℚ L] :
     rw [heq _ (by simp_all), Complex.norm_exp, Complex.add_re]
     congr 2
     rw [← Complex.ofReal_re (∑' n, shiftedDegreeOnePrimeWeight L ε n), Complex.ofReal_tsum,
-      ← tsum_subtype_eq_of_support_subset (s := {n : ℕ | n.Prime}) (f := fun n ↦ (shiftedDegreeOnePrimeWeight L ε n : ℂ))
+      ← tsum_subtype_eq_of_support_subset (s := {n : ℕ | n.Prime})
         (by simp [Function.support, shiftedDegreeOnePrimeWeight]; grind)]
     exact congrArg Complex.re (tsum_congr fun p ↦ by
       simp [shiftedDegreeOnePrimeWeight, p.2, Complex.ofReal_cpow])
@@ -1655,7 +1655,7 @@ theorem exists_split_prime_dyadic_log_mass {A : ℝ} (hA : 0 < A) :
   have hmem : ∀ q ∈ (Icc ⌈y⌉₊ ⌊X⌋₊).filter (· ∈ P), y ≤ q ∧ (q : ℝ) ≤ X := fun q hq ↦ by
     rw [mem_filter, mem_Icc] at hq
     exact ⟨Nat.ceil_le.mp hq.1.1, (Nat.le_floor_iff (by linarith)).mp hq.1.2⟩
-  rw [← sum_fiberwise_of_maps_to (g := fun q : ℕ ↦ ⌊logb 2 (q / y)⌋₊) (t := range (J + 1))
+  rw [← sum_fiberwise_of_maps_to
     fun q hq ↦ mem_range_succ_iff.2 (Nat.floor_le_floor (logb_le_logb_of_le one_lt_two
       (div_pos (by grind) h0) (div_le_div_of_nonneg_right (hmem q hq).2 h0.le)))] at hx
   have hJ : ∑ _j ∈ range (J + 1), c' / ((J : ℝ) + 1) = c' := by
@@ -1696,7 +1696,7 @@ theorem exists_split_prime_dyadic_log_mass {A : ℝ} (hA : 0 < A) :
 theorem eventually_log_mul_pow_le_nat (D : ℝ) (c : ℕ) :
     ∀ᶠ m : ℕ in atTop, (D * log m) ^ c ≤ m := by
   filter_upwards [tendsto_natCast_atTop_atTop.eventually
-    (((isLittleO_pow_log_id_atTop (n := c)).const_mul_left (D ^ c)).bound one_pos)] with m h
+    ((isLittleO_pow_log_id_atTop.const_mul_left (D ^ c)).bound one_pos)] with m h
   simpa [mul_pow] using (le_norm_self _).trans h
 
 end ShuktaAnalysis

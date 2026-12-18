@@ -164,12 +164,12 @@ theorem log_smoothed_sum_exp_le_log_four_mul (u : ℝ) : logSmoothedPrimeSum (ex
     ((exp_le_exp.2 hv).trans_lt hN).trans (by simp)
   let f (p : ℕ) := (Ioi (log p)).indicator (fun _ ↦ log p)
   have hf p : IntegrableOn (f p) (Ioc 0 u) :=
-    (intervalIntegrable_const (a := 0) (b := u) (μ := volume)).1.indicator measurableSet_Ioi
+    intervalIntegrable_const.1.indicator measurableSet_Ioi
   have hF p : (∫ v in Ioc 0 u, f p v) = log p * max (u - log p) 0 := by
     rw [setIntegral_indicator measurableSet_Ioi, Ioc_inter_Ioi, sup_eq_right.2 (log_natCast_nonneg p)]
     simp [measureReal_def, volume_Ioc, ENNReal.toReal_ofReal', mul_comm]
   have h : (∫ v in Ioc 0 u, ∑ p ∈ primesUpTo N, f p v) ≤ ∫ v in Ioc 0 u, log 4 * exp v := by
-    refine setIntegral_mono_on (integrable_finsetSum _ fun p _ ↦ hf p) (((continuous_const (y := log 4)).mul continuous_exp).intervalIntegrable (μ := volume) 0 u).1 measurableSet_Ioc fun v hv ↦
+    refine setIntegral_mono_on (integrable_finsetSum _ fun p _ ↦ hf p) ((continuous_const.mul continuous_exp).intervalIntegrable 0 u).1 measurableSet_Ioc fun v hv ↦
       le_trans ?_ (theta_le_log4_mul_x (exp_pos v).le)
     rw [theta, sum_primes_floor_exp_eq_log_filter (hN' _ hv.2)]
     exact Finset.sum_le_sum fun p _ ↦ by
@@ -644,7 +644,7 @@ theorem laplace_weighted_discrep_eq_dirichlet (ha : ∀ p, 0 ≤ a p)
     (lipschitz_integrated_weighted_discrep ha ha' α) hs
   have hv (x : ℝ) : HasDerivAt (fun t : ℝ ↦ -Complex.exp (-s * t) / s)
       (Complex.exp (-s * x)) x := by
-    refine ((((Complex.ofRealCLM.hasDerivAt).const_mul (-s)).cexp.neg).div_const s).congr_deriv ?_
+    refine (((Complex.ofRealCLM.hasDerivAt.const_mul (-s)).cexp.neg).div_const s).congr_deriv ?_
     simp_all
   rw [integralByParts (fun x ↦ (hasDerivAt_integrated_weighted_discrep a α x).ofReal_comp) hv h
     (by simpa [IntegrableOn, Pi.mul_def, mul_div_assoc'] using hD.neg.div_const s)
@@ -874,8 +874,7 @@ theorem hasDerivAt_half_line_laplace {g : ℝ → ℂ} {σ₀ : ℝ}
     {s : ℂ} (hs : σ₀ < s.re) :
     HasDerivAt (halfLineLaplace g) (halfLineLaplace (fun t ↦ -(t : ℂ) * g t) s) s := by
   have hi {z : ℂ} (hz : σ₀ < z.re) := integrableOn_cexp_of_real_laplace (hint _ hz) le_rfl
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi 0))
-    (F := fun (z : ℂ) (t : ℝ) ↦ g t * exp (-z * t))
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun (z : ℂ) (t : ℝ) ↦ (-(t : ℂ) * g t) * exp (-z * t))
     ((isOpen_lt continuous_const continuous_re).mem_nhds (show (s.re + σ₀) / 2 < s.re by linarith))
     (Eventually.mono ((isOpen_lt continuous_const continuous_re).mem_nhds hs) fun z hz ↦ (hi hz).1)
@@ -982,11 +981,11 @@ theorem integrableOn_laplace_mono_param {f : ℝ → ℝ} {σ σ' : ℝ} (hle : 
     (h : IntegrableOn (fun t : ℝ ↦ f t * rexp (-σ * t)) (Ioi 0)) :
     IntegrableOn (fun t : ℝ ↦ f t * rexp (-σ' * t)) (Ioi 0) := by
   have hc : IntegrableOn (fun t : ℝ ↦ (f t : ℂ) * Complex.exp (-(σ : ℂ) * t)) (Ioi 0) := by
-    exact_mod_cast Integrable.ofReal (𝕜 := ℂ) h
+    exact_mod_cast Integrable.ofReal h
   simpa only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp, RCLike.re_to_complex,
     Complex.ofReal_re] using (integrableOn_cexp_of_real_laplace (s := σ') hc (by simpa)).re
 
-open Complex Metric in
+open Complex Metric Integrable in
 /-- For an eventually nonnegative function, analytic continuation across the real axis extends its interval of Laplace integrability. -/
 theorem landau_laplace_integrable_of_analytic {f : ℝ → ℝ} {F : ℂ → ℂ} {σ₀ σ₁ σ₂ t₀ : ℝ}
     (h₁₂ : σ₁ < σ₂)
@@ -1009,7 +1008,7 @@ theorem landau_laplace_integrable_of_analytic {f : ℝ → ℝ} {F : ℂ → ℂ
     exact integrableOn_laplace_mono_param h2.le h1
   have hgint : ∀ τ : ℝ, sInf S < τ →
       IntegrableOn (fun t : ℝ ↦ (f t : ℂ) * exp (-(τ : ℂ) * t)) (Ioi 0) :=
-    fun τ hτ ↦ by exact_mod_cast Integrable.ofReal (hgt τ hτ)
+    fun τ hτ ↦ by exact_mod_cast ofReal (hgt τ hτ)
   have hL := DifferentiableOn.analyticOnNhd
     (fun z hz ↦ (hasDerivAt_half_line_laplace hgint hz).differentiableAt.differentiableWithinAt)
     (isOpen_lt continuous_const continuous_re)
@@ -1037,7 +1036,7 @@ theorem landau_laplace_integrable_of_analytic {f : ℝ → ℝ} {F : ℂ → ℂ
     linarith))).differentiableOn hz
   have hm n := iteratedDeriv_half_line_laplace n hgint haS
   linarith [csInf_le hbdd (laplace_integrable_of_moment_series (by linarith : 0 ≤ r) (le_max_right t₀ 0)
-    (fun t ht ↦ hpos t ((le_max_left _ _).trans ht.le)) (fun n ↦ Integrable.mono (hm n).1
+    (fun t ht ↦ hpos t ((le_max_left _ _).trans ht.le)) (fun n ↦ mono (hm n).1
       ((by fun_prop : Continuous fun t : ℝ ↦ t ^ n).aestronglyMeasurable.mul (hgt a haS).1)
       (ae_of_all _ fun t ↦ le_of_eq (by simp [norm_exp]
                                         ring)))
@@ -1410,7 +1409,7 @@ theorem exists_integrable_weighted_discrep_tail {δ : ℝ} (hδ : 0 < δ) (base_
     refine Complex.ext (by simp) ?_
     have hc := hA0.continuousAt
     have ht : ContinuousAt (fun σ : ℝ ↦ (A σ).im) 0 := by fun_prop
-    have ht' : Tendsto (fun σ : ℝ ↦ (A σ).im) (𝓝[>] 0) (𝓝 (A 0).im) := by simpa [ContinuousWithinAt] using ht.continuousWithinAt (s := Ioi 0)
+    have ht' : Tendsto (fun σ : ℝ ↦ (A σ).im) (𝓝[>] 0) (𝓝 (A 0).im) := by simpa [ContinuousWithinAt] using ht.continuousWithinAt
     rw [Complex.ofReal_im, tendsto_nhds_unique ht'  (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun σ hσ ↦ ?_))]
     have e : J σ = ((∫ t in Ioi 0, integratedPrimeDiscrepancy t * rexp (-σ * t) : ℝ) : ℂ) := by
       dsimp [J, LaplaceContinuation.halfLineLaplace]
@@ -1469,7 +1468,7 @@ theorem exists_integrable_weighted_discrep_tail {δ : ℝ} (hδ : 0 < δ) (base_
   have hnr (σ : ℝ) (hσ : σ < 1) (k : Fin 3) : (r k : ℂ) - σ ≠ 0 := by
     have hk : 1 ≤ r k := by fin_cases k <;> norm_num [r]
     exact sub_ne_zero.2 (Complex.ofReal_injective.ne (hσ.trans_le hk).ne')
-  have hLand := landau_laplace_integrable_of_analytic (f := f) (F := F) (σ₀ := -δ) (σ₂ := 1) zero_lt_one
+  have hLand := landau_laplace_integrable_of_analytic (f := f) (F := F) (σ₀ := -δ) zero_lt_one
     (fun t ht ↦ by dsimp [f]; linarith [hT t ht])
     (fun σ hσ ↦ by simpa only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp,
       RCLike.re_to_complex, Complex.ofReal_re] using (hi (s := σ) (by simpa using hσ)).re)
@@ -1599,7 +1598,7 @@ theorem eventually_exists_exp_window_log_gap {𝒬 : Set ℕ} (h : HasReciprocal
     obtain ⟨hm1, hm2, hmQ⟩ := hmem m (Finset.mem_filter.mp hmG).1
     have hm0 := (exp_pos _).trans_le hm1
     have h1 : (1 : ℝ) ≤ rexp (A * t) := by simp_all
-    have bin (q) (hq : q ∈ G) := (Nat.floor_eq_iff
+    have bin q (hq : q ∈ G) := (Nat.floor_eq_iff
       (div_nonneg (log_nonneg (h1.trans (hmem q (Finset.mem_filter.mp hq).1).1)) ha.le)).mp
       ((Finset.mem_filter.mp hq).2)
     have hle : ∀ q ∈ G, m ≤ q ∧ q ≤ ⌊(m : ℝ) * rexp ρ⌋₊ := by
@@ -1891,7 +1890,7 @@ theorem exists_class_prime_series_extension {Γ : Type*} [Fintype Γ] [Nonempty 
     rw [dist_eq, zero_mul, zero_add]
     exact h₂ t ht)
   obtain ⟨u, hu, hu'⟩ := exists_weighted_prime_series_extension (hSubgradBound.1 c)
-    (hSubgradBound.distribution_entry_le_one c) hδ (ℓ := ℓ c)
+    (hSubgradBound.distribution_entry_le_one c) hδ
     fun σ hσ ↦ integrable_on_pos_of_tail_norm_le
     ((((hL c).continuousOn.sub continuousOn_const).abs).mul (by fun_prop))
     (((hℓ₀ σ hσ).add ((integrable_pos_mul_exp_decay (by linarith : 0 < 1 - σ)).const_mul C₁)).add
@@ -2072,26 +2071,26 @@ theorem intermediate_zeta_zero_free_of_grid (L : Type*) [Field L] [NumberField L
       (abscissa_le_one_of_prime_coeff_bound (fun p _ ↦ by
         simpa [abs_of_nonneg (h0 c p)] using hsh.distribution_entry_le_one c p :
           ∀ p, p.Prime → ‖(arithmeticFrobeniusShare L c p : ℂ)‖ ≤ 1))).trans_lt (by exact_mod_cast hw))
-    rw [hsplit, LSeries_add ((LSeriesSummable.sum fun c _ => hsa c).smul _) (hgs w),
-      LSeries_smul, LSeries_sum fun c _ => hsa c]
-    simp [log_weight_prime_only_real_coeffs, ← tsum_primes_eq_lseries_prime_only, fun c => hu c w hw, hcard, hW]
+    rw [hsplit, LSeries_add ((LSeriesSummable.sum fun c _ ↦ hsa c).smul _) (hgs w),
+      LSeries_smul, LSeries_sum fun c _ ↦ hsa c]
+    simp [log_weight_prime_only_real_coeffs, ← tsum_primes_eq_lseries_prime_only, fun c ↦ hu c w hw, hcard, hW]
     have : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
     have : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
     grind
   obtain ⟨H, hH, hζ⟩ := exists_dedekind_zeta_prime_log K
-  refine zero_free_of_zeta_log_decomposition K (P := LSeries (primeOnlyCoeffs fun p => (degreeOnePrimeCount K p : ℂ)))
-    hH hG (fun w hw => ?_) fun w hw => by rw [hζ w hw, tsum_primes_eq_lseries_prime_only (fun k => (degreeOnePrimeCount K k : ℂ))]
+  refine zero_free_of_zeta_log_decomposition K (P := LSeries (primeOnlyCoeffs fun p ↦ (degreeOnePrimeCount K p : ℂ)))
+    hH hG (fun w hw ↦ ?_) fun w hw ↦ by rw [hζ w hw, tsum_primes_eq_lseries_prime_only (fun k ↦ (degreeOnePrimeCount K k : ℂ))]
   convert LSeries_hasDerivAt ((abscissa_le_one_of_prime_coeff_bound (C := n + ∑ q ∈ S, r q)
-    fun p hp => ?_).trans_lt (by exact_mod_cast hw)) using 1
+    fun p hp ↦ ?_).trans_lt (by exact_mod_cast hw)) using 1
   · simp_all
   rw [norm_natCast]
   change r p ≤ _
   have hS0 : 0 ≤ ∑ q ∈ S, r q := by positivity
   by_cases hpD : p ∣ D
-  · linarith [Finset.single_le_sum (f := r) (fun q _ => Nat.cast_nonneg _) (hD p hpD)]
+  · linarith [Finset.single_le_sum (f := r) (fun q _ ↦ Nat.cast_nonneg _) (hD p hpD)]
   · rw [hr' p hp hpD]
     have hnm : (n : ℝ) / m ≤ n := div_le_self (Nat.cast_nonneg n) (Nat.one_le_cast.2 Nat.card_pos)
-    nlinarith [mul_le_mul_of_nonneg_left ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ W) fun c _ _ => h0 c p).trans (h1 p)) (div_nonneg (Nat.cast_nonneg n) (Nat.cast_nonneg m))]
+    nlinarith [mul_le_mul_of_nonneg_left ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ W) fun c _ _ ↦ h0 c p).trans (h1 p)) (div_nonneg (Nat.cast_nonneg n) (Nat.cast_nonneg m))]
 
 /-- Weighted Frobenius prime grid estimates for all Galois number fields yield the zero-free half-plane Re w > 1/2 for every number field. -/
 theorem all_zeta_zero_free_of_frobenius_grid

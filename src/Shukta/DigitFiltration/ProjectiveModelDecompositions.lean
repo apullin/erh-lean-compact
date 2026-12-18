@@ -106,7 +106,7 @@ theorem coeff_mem_of_point_matrix_action {j y} {m : TernaryDegreeIndices n}
     (fun _ ↦ π (y m)) ∈ ((P.H j).step (((p + 1) * P.c.R : ℕ) - (m.1 1 + m.1 0 : ℕ))).1 := by
   have hs := TernaryFiltrationEstimates.ternary_exponent_sum_eq_degree m
   have hm : m.1 1 + m.1 0 ≤ n := by omega
-  obtain ⟨r, hr⟩ := exists_measure_of_slice_difference (swap 0 1) hm (m := m) (by
+  obtain ⟨r, hr⟩ := exists_measure_of_slice_difference (swap 0 1) hm (by
     change m.1 2 = _; omega)
   have hz := fun i' ↦ by
     simpa using slice_exponent_first (swap (0 : Fin 3) 1) hm i'
@@ -166,7 +166,7 @@ theorem rank_tightened_final_le_previous : subspaceRank (monotoneMajorant P (n +
     · simpa [hm, P.c.int.2.2, funext_iff] using ((mem_tightened_plane_iff P).1 hA).2 m
     · obtain ⟨m', rfl⟩ := exists_up_eq_of_exponent_ne_zero hm
       exact congrFun ((reindex_matrix_action_apply _ x).symm.trans ((mem_bot K).1 h0)) m'
-  rw [rank_eq_matrix_image_add_kernel (reindexMatrix K (TernaryPolynomial.up (n := n) 0)) _, hKernelCondition, subspace_rank_bot, add_zero]
+  rw [rank_eq_matrix_image_add_kernel (reindexMatrix K (TernaryPolynomial.up 0)) _, hKernelCondition, subspace_rank_bot, add_zero]
   exact subspace_rank_mono (by
     rintro _ ⟨x, hx, rfl⟩
     rw [reindex_matrix_action_apply]
@@ -178,7 +178,7 @@ theorem rank_tightened_final_le_previous : subspaceRank (monotoneMajorant P (n +
       have h1 : g 1 = Pi.single 0 1 := by
         ext i
         cases j <;> fin_cases i <;> simp [g, planeIncidenceMatrix]
-      have hg : IsUnit g.det := (TernaryFiltrationEstimates.det_point_coordinate_matrix_ne_zero (K := K) (some (j, a))).isUnit
+      have hg : IsUnit g.det := (TernaryFiltrationEstimates.det_point_coordinate_matrix_ne_zero (some (j, a))).isUnit
       obtain ⟨y, hy, rfl⟩ := mem_subspace_map.1 (((mem_iff_coordinate_constraints P).1 hE).2 j a)
       have hinv : g⁻¹ 0 = Pi.single 1 1 := funext fun k ↦ by
         simpa [mul_apply, h1, Pi.single_apply, one_apply, eq_comm] using
@@ -205,7 +205,7 @@ theorem convolution_fiber_has_integral_cutoff :
   have h := (nodeDivisorData (primeFieldProjectivePoints p K) (extendPrimeFieldTests p P.H) ((p + 1) * P.c.R)).convolution_fiber_has_integral_cutoff
     (projective_coordinates_ne_zero (.infty : OnePoint K))
   rwa [grid_data_total_radius] at h
-open Finset Finset in
+open Finset Finset Equiv in
 /-- Bounds the plane constraint rank by the final tightened rank plus a sum of total filtration step ranks. -/
 theorem rank_plane_le_final_add_sum_steps (n : ℕ) : subspaceRank (P.E n) ≤ subspaceRank (monotoneMajorant P n (n + 1)) +
     ∑ d ∈ range (n + 1), subspaceRank (P.assembledFiltration.step ((p ^ 2 + p + 1) * P.c.R - d)) := by
@@ -239,14 +239,14 @@ theorem rank_plane_le_final_add_sum_steps (n : ℕ) : subspaceRank (P.E n) ≤ s
           let y := generated_subspace_action M.W (ternarySymPowerMatrix g⁻¹ n) x
           have hxy : generated_subspace_action M.W (ternarySymPowerMatrix g n) y = x :=
             sym_power_inv_action_cancel (Matrix.nonsing_inv_mul g
-              (TernaryFiltrationEstimates.det_point_coordinate_matrix_ne_zero (K := K) (some (j, 0))).isUnit) _
-          have hs := hxy ▸ (point_matrix_is_permuted_block (K := K) j).sym_power_action_comp_slice hd y
-          refine ⟨π ∘ y ∘ slice (Equiv.swap 1 2) hd, (mem_coordinate_product_iff _ _).2 fun r ↦ ?_, ?_⟩
-          · have h2 := slice_exponent_third (σ := Equiv.swap 1 2) (hd := hd) (r := r)
-            have h0 := slice_exponent_first (σ := Equiv.swap 1 2) (hd := hd) (r := r)
-            rw [Equiv.swap_apply_right, Nat.sub_sub_self hi] at h2
-            change (slice (Equiv.swap 1 2) hd r).1 0 = r at h0
-            have h := coeff_mem_of_point_matrix_action P (j := j) (y := y) (m := slice (Equiv.swap 1 2) hd r)
+              (TernaryFiltrationEstimates.det_point_coordinate_matrix_ne_zero (some (j, 0))).isUnit) _
+          have hs := hxy ▸ (point_matrix_is_permuted_block j).sym_power_action_comp_slice hd y
+          refine ⟨π ∘ y ∘ slice (swap 1 2) hd, (mem_coordinate_product_iff _ _).2 fun r ↦ ?_, ?_⟩
+          · have h2 := slice_exponent_third (σ := swap 1 2) (hd := hd)
+            have h0 := slice_exponent_first (σ := swap 1 2) (hd := hd) (r := r)
+            rw [swap_apply_right, Nat.sub_sub_self hi] at h2
+            change (slice (swap 1 2) hd r).1 0 = r at h0
+            have h := coeff_mem_of_point_matrix_action P (j := j) (y := y) (m := slice (swap 1 2) hd r)
               (by rw [h2]; exact hxy.symm ▸ hx) (by simpa [h2] using hπ)
             simp_all
           · funext k
@@ -280,16 +280,13 @@ theorem rank_plane_le_final_add_sum_steps (n : ℕ) : subspaceRank (P.E n) ≤ s
   convert (common_slice_inf_le_conv_step P.c (convolution_fiber_has_integral_cutoff P) (Fact.out : p.Prime).ne_zero
     (P.c.R - i) ((((p + 1) * ((p + 1) * P.c.R) : ℕ) : ℤ) - ((p + 1) * i + (d - i) : ℕ))) using 3 <;> push_cast [Nat.cast_sub (show i ≤ d by omega)] <;> ring
 end FiltrationRankBounds
-end Shukta.DigitFiltrations
 open MeasureTheory Filter Topology Polynomial
 open scoped NNReal ENNReal BigOperators
-namespace Shukta.DigitFiltrations
 open MetricCone CompleteCAT0Space PolynomialFiltrations
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {p : ℕ}
   [Fact p.Prime] [Algebra (ZMod p) K]
 
-open RankedSubspaceSystem in
-open Finset PlaneNormEstimates in
+open RankedSubspaceSystem Finset PlaneNormEstimates in
 /-- Proves the second-moment inequality relating line norms, point norms, and total norm in a projective plane configuration. -/
 theorem ProjectivePlaneFiltrationData.proj_plane_norm_sq_ineq (P : ProjectivePlaneFiltrationData p M) : ∑ j, radialNorm (P.directionSectionAtInfinity j) ^ 2 + ∑ a, ∑ b, radialNorm (P.affineIncidenceSection a b) ^ 2 -
     p * (radialNorm P.c.z ^ 2 + ∑ j, ∑ a, radialNorm (P.z j a) ^ 2) ≤ radialNorm P.assembledFiltration ^ 2 := by
@@ -297,7 +294,7 @@ theorem ProjectivePlaneFiltrationData.proj_plane_norm_sq_ineq (P : ProjectivePla
     (FiltrationRankBounds.convolution_fiber_has_integral_cutoff P).box (P.c.second_filtration_is_integral.smul p)
   have hb := eventually_atTop.2 ⟨_, fun n hn ↦
     FiltrationRankBounds.sum_step_ranks_le_moment_bound b (a := (p ^ 2 + p + 1) * P.c.R)
-      (s := 2 * p * P.c.R) (by grind) (n := n) hn⟩
+      (s := 2 * p * P.c.R) (by grind) hn⟩
   obtain ⟨n, hl, hu⟩ := (P.eventually_le_rank_bound.and hb).exists
   have key := hl.trans (le_trans (by
     clear hl hu
@@ -364,7 +361,7 @@ private theorem lineNorm_act_base_eq (g : finitaryDigitAutomorphisms p) {v : One
 theorem lineNorm_secantLine_eq r r' : primeFieldSectionNorm (secantLine X r r') = radialNorm X.vectorLineSection := by
   obtain ⟨g, hg0, hg1⟩ := exists_act_basis_pair_of_coordinates (u := e p 1 + r • e p 0) (w := e p 2 + r' • e p 0)
     (i := 1) (k := 2) (by simp) (by simp) (by simp) (by simp)
-  convert lineNorm_act_base_eq X g (v := projectiveLineRepresentative (e p 1 + r • e p 0) (e p 2 + r' • e p 0))
+  convert lineNorm_act_base_eq X g
     (fun s ↦ by rw [projective_vector_eq_include_rep, act_line_representative, hg0, hg1]) using 2
   funext t
   induction t using OnePoint.rec with
@@ -421,8 +418,7 @@ theorem norm_sub_eta_le_lineNorm_pencil (i) :
     change v ^ 2 - 2 * η * v ≤ w ^ 2
     have hv : 0 ≤ v := radial_norm_nonneg _
     nlinarith [sq_nonneg (w - v), h.tendsto_of_approximation]
-open OnePoint IsAdmissibleReindexing in
-open Finset in
+open OnePoint IsAdmissibleReindexing Finset in
 theorem proj_plane_conv_norm_sq_le : (p ^ 2 + p + 1) * (X.thetaSeries - p * radialNorm (X.f 0) ^ 2) ≤
     primeFieldSectionNorm (fun s ↦ specializedLineFiltration X j c (projectiveDigitVector s) ⊞₂ ((p : ℝ≥0) / (p + 1)) • X.h 0) ^ 2 +
       (p + 1) * η * (4 * ((p + 1) * radialNorm X.vectorLineSection + p * radialNorm (X.f 0) + p * η) + η) := by
@@ -478,9 +474,6 @@ end HasApproximateProjectivePair
 end ProjectivePlaneEnergy
 end Shukta.DigitFiltrations
 end
-end
-@[expose] public section
-
 open Filter Topology MeasureTheory
 open scoped NNReal BigOperators
 noncomputable section
@@ -525,7 +518,7 @@ theorem act_swap_proj_functional_box_eq (h : ValuedFiltration.IsOppositeFiltrati
   have h' := (opposite_map_filtration _ (a.subspaceRank (finitaryBasisSwap p 0 1) Unit)).2 X.dual_isDominated.opposite_pairs
   obtain ⟨h1, h2⟩ := prime_power_grid_cell_hom (p := p) X.dual_isDominated.opposite_pairs j θ ϱ _ _ h'
   rw [prime_grid_cell_congr_opposite_pair h h', proj_functional_box_V_eq hM, SubspaceSystemAction.actOnFiltration2,
-    specialized_prime_field_support_hom (p := p) _ _ _ _ _ _ _ h1 h2]
+    specialized_prime_field_support_hom _ _ _ _ _ _ _ h1 h2]
   erw [funext (swap_dual_midpoint_eq_neg_point X hinf hg)]
   rw [← prime_point_zero (p := p), specialize_prime_field_support_gl, hg, mul_zero]
   all_goals simp [← SubspaceSystemAction.actOnFiltration2.eq_1, act_swap_dual_filtration, act_swap_vector_filtration]
@@ -546,13 +539,6 @@ theorem ApproximateProjectiveFiltration.exists_pushforward_proj_functional {ε} 
     fun _ hs _ φ _ _ _ hn hk ↦ (hs _ φ _ _ _ hn hk).trans (project_filtration_along_rank_map c φ _ hn hk _)⟩⟩
 
 end Shukta.DigitFiltrations
-end
-end
-@[expose] public section
-
-open Filter Topology MeasureTheory
-open scoped NNReal BigOperators
-noncomputable section
 namespace Shukta.DigitFiltrations.ApproximationReductions
 open MetricCone CompleteCAT0Space
 open PolynomialFiltrations
@@ -735,7 +721,7 @@ theorem projectiveExtension (O : EquivariantRankedObject K (finitaryDigitAutomor
   have h0 := T0.src.one
   choose Φ Ψ hst hApproximationCompatible hDecompositionEq using fun n : ℕ ↦
     exists_primal_dual_approx_of_family hm generatedFamily
-      (fun i k ↦ (map_embedding_compatible_iff j).1 ((hd i).compat_of_isDominated (hd k) (h i k)).1) i0 (Nat.one_div_pos_of_nat (n := n))
+      (fun i k ↦ (map_embedding_compatible_iff j).1 ((hd i).compat_of_isDominated (hd k) (h i k)).1) i0 Nat.one_div_pos_of_nat
   let F n := (Φ n).map hm j
   let j' := j.transportData (matrixDefectLogSum p)
   let G n := (Ψ n).map hm j'
@@ -832,9 +818,6 @@ structure CompatStage (K : Type) [Field K] (p : ℕ) [Fact p.Prime] (n : ℕ) : 
   O : EquivariantRankedObject K (finitaryDigitAutomorphisms p)
   G : ℕ → ProjectiveDigitRealization O.a
   compat : ∀ i ≤ n, ∀ j ≤ n, AreCompatibleRealizations (G i) (G j)
-section Snoc
-variable {M : RankedSubspaceSystem.{0} K} {a : SubspaceSystemAction (finitaryDigitAutomorphisms p) M} {G : ℕ → ProjectiveDigitRealization a} {n : ℕ} {W : ProjectiveDigitRealization a}
-end Snoc
 variable [Infinite K] [CharP K p] [PerfectRing K p] [Algebra (ZMod p) K]
 /-- Predicate asserting that step n+1 of a sequence fulfills a combination or adjoint task. -/
 def SatisfiesTask {M : RankedSubspaceSystem.{0} K} {a : SubspaceSystemAction (finitaryDigitAutomorphisms p) M} (G : ℕ → ProjectiveDigitRealization a) (n : ℕ) : ConstraintNode → Prop
@@ -1020,20 +1003,19 @@ variable (σ : ProjectiveFiltrationModel K p)
 /-- The squared energy of any valuation table entry equals its weight functional on the table measure. -/
 theorem valuation_table_energy_sq_eq {Y γ} (h : σ.HasValuationTableEntry Y γ) : Y.S ^ 2 = γ.profileRoundingEnergy σ.B.m := by
   choose Φ _ _ pairCompatibility _ using fun n : ℕ ↦ exists_primal_dual_approx_of_family σ.S.src.one ![Y, σ.X]
-    (by simp [Fin.forall_fin_two, h.compat, h.compat.symm, realizations_compatible_self]) 0 (Nat.one_div_pos_of_nat)
+    (by simp [Fin.forall_fin_two, h.compat, h.compat.symm, realizations_compatible_self]) 0 Nat.one_div_pos_of_nat
   obtain ⟨_, ⟨E⟩⟩ := exists_ultralimit_extension (hyperfilter ℕ) σ.S
   obtain ⟨P0, -, -, hK, -⟩ := ApproximateProjectiveFiltration.exists_limit_of_valuation_cauchy E
     ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left Nat.hyperfilter_le_atTop) Φ
   simpa only [star_norm_embedding_eq σ.S.src.one, ProfileRepresentation.mapped_profile_measure] using
     (σ.push E.toExt).energy_sq_eq_weight_integral (h.push E.toExt) P0 (hK σ.X (pairCompatibility · 1) 2 le_rfl)
-open BoundedMeasurableProfile ProfileRepresentation in
-open ProfileRepresentation BoundedMeasurableProfile ConfigurationSpectrum in
+open BoundedMeasurableProfile ProfileRepresentation ProfileRepresentation BoundedMeasurableProfile ConfigurationSpectrum Nat in
 /-- Constructs a zero-error filtration realizing the table pair and compatible with dominated families. -/
 theorem exists_ext_exact_split_witness {l} (hl : IsRegularRoundingLevel p σ.B.m l) :
     ∃ (T : EquivariantRankArrow K (finitaryDigitAutomorphisms p)) (E : Ext σ.S T) (Φ : ApproximateProjectiveFiltration ((l • σ.X).mapAlongEmbedding E.i) 0), Φ.IsDiscriminantCoprimePrime E.i ∧
       T.d.actOnFiltration2 Φ.adjustedBasisAverage = (σ.push E).B.realizeFiltration (const l).roundingShortfall (const l).roundingExcess 0 ∧
       ∀ {G γ} {C : ℝ≥0}, σ.HasValuationTableEntry G γ → Le G (C • σ.X) → Φ.IsParallelCompatible (G.mapAlongEmbedding E.i) 0 := by
-  set γ := const (p := p) l
+  set γ := const l
   have hc := fun δ ↦ (σ.B.compat_of_isDominated δ γ).congr ⟨rfl, rfl⟩ (σ.B.profile_image_const_eqv_smul l)
   let S := σ.S
   let short := γ.roundingShortfall
@@ -1044,8 +1026,8 @@ theorem exists_ext_exact_split_witness {l} (hl : IsRegularRoundingLevel p σ.B.m
       (by simpa [projectiveDigitVector, f] using ((hc short).plane_parallel_set_contains_point_data (0 : ZMod p)).2.1)
       ((hc excess).plane_parallel_set_contains_point_data OnePoint.infty).2.2
   choose P Q hp hv hle using fun n : ℕ ↦
-    exists_ext_dual_sig_comparison S (σ.modelTransfer.smul l) z hz (Nat.one_div_pos_of_nat (n := n))
-  have ht := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left Nat.hyperfilter_le_atTop
+    exists_ext_dual_sig_comparison S (σ.modelTransfer.smul l) z hz one_div_pos_of_nat
+  have ht := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left hyperfilter_le_atTop
   obtain ⟨T, ⟨U⟩⟩ := exists_ultralimit_extension (hyperfilter ℕ) S
   let E := U.toExt
   obtain ⟨Φ, -, ⟨hP, hΦ⟩, -, hpos, hVar⟩ := ApproximateProjectiveFiltration.exists_limit_of_valuation_cauchy U ht P
@@ -1164,8 +1146,6 @@ structure Over (σ τ : ProjectiveFiltrationModel K p) (E : Ext σ.S τ.S) : Pro
   filtrationEntropyProfile : ∀ γ, τ.B.filtrationEntropyProfile γ = (σ.B.filtrationEntropyProfile γ).mapAlongEmbedding E.i'
 end Shukta.DigitFiltrations.LiftedLineExtension
 end
-end
-@[expose] public section
 open scoped NNReal
 namespace Shukta.DigitFiltrations
 open MetricCone
@@ -1317,7 +1297,7 @@ theorem exists_ext_scaled_system {l : ℝ≥0} (hl : IsRegularRoundingLevel p σ
   exact ⟨X0, by
       simpa [EquivariantRankMorphism.RelatesRealizations, f, h, hPairLineF, hPairLineH,
         coordinate_covector_is_finite] using! And.intro up.symm (down 0).symm⟩
-open Function in
+open Function Set in
 /-- Constructs an extension via sequential direct limit carrying a dense compatible family of scaled projective systems. -/
 theorem exists_ext_dense_family :
     Nonempty (ProfileRepresentation σ.X) := by
@@ -1326,7 +1306,7 @@ theorem exists_ext_dense_family :
     (countable_nonregular_rounding_levels (p := p) σ.B.m) fun x _ ↦ dense_compl_singleton x).exists_countable_dense_subset
   obtain ⟨l, rfl⟩ := hc.exists_eq_range hd.nonempty
   have hl n : IsRegularRoundingLevel p σ.B.m (l n) :=
-    not_not.1 fun h ↦ Set.mem_iInter₂.1 (hs ⟨n, rfl⟩) _ h rfl
+    not_not.1 fun h ↦ mem_iInter₂.1 (hs ⟨n, rfl⟩) _ h rfl
   let Model := {τ : ProjectiveFiltrationModel K p // τ.B.m = σ.B.m}
   choose T E P hP using fun (τ : Model) n ↦ τ.1.exists_ext_scaled_system (τ.2 ▸ hl n)
   let s : ℕ → Model := Nat.rec ⟨σ, rfl⟩ fun n τ ↦ ⟨τ.1.push (E τ n), by simpa using τ.2⟩
@@ -1366,9 +1346,9 @@ theorem exists_ext_dense_family :
     exact ⟨⟨e.X.symm ▸ (map_embedding_compatible_iff _).2 hk.1.compat,
       (e.filtrationEntropyProfile _).symm ▸ (L _).preserves_extremality hk.1.modelTransfer⟩,
       hk.2.1.preserves_extremality (T _ _).src.one (r _) (r _)⟩
-  have pick t (ht : t ∈ Set.range l) := by
+  have pick t (ht : t ∈ range l) := by
     simpa only [invFun_eq ht] using pk (invFun l t)
-  refine (DenseProjectiveStepFamily.profile_representation Ω.S.src.one ⟨Set.range l, hd, Q ∘ invFun l,
+  refine (DenseProjectiveStepFamily.profile_representation Ω.S.src.one ⟨range l, hd, Q ∘ invFun l,
     fun t ht ↦ (pick t ht).2, fun t ht ↦ (pick t ht).1.compat, fun _ _ _ _ ↦ all _ _,
     fun t ht t' ht' h0 h1 h2 ↦ ?_⟩).elim ((hL 0).X ▸ hom_preserves_generated_subspace σ.S.src.one (L 0).i σ.X)
   exact (adjoint_of_table_adjoint (pick t ht).1 (pick t' ht').1 (all _ _)
@@ -1551,7 +1531,7 @@ variable {γ γ' : ℝ → ℝ≥0} (hγ : IsDigitWeight p γ) (hγ' : IsDigitWe
 
 include hγ
 
-theorem F_smul_vector_of_ne_zero {c : ZMod p} (hc : c ≠ 0) (d) : B.F γ (c • d) = B.F γ d := by
+theorem F_smul_vector_of_ne_zero {c : ZMod p} (hc : c ≠ 0) d : B.F γ (c • d) = B.F γ d := by
   simp [F_eq_weighted_image _ hγ, ProjectiveDigitRealization.vector_smul_invariant _ c d hc]
 
 theorem vector_smul_invariant (c : ℝ≥0) {d} (hd : d ≠ 0) : B.F (c • γ) d = c • B.F γ d := by
@@ -1700,7 +1680,7 @@ theorem IsDigitOrthogonal.filtrationEntropyProfile {B : DigitFiltrationModel p M
     induction n <;> simp [partialConvolution, f, map_filtration_convolution, map_filtration_zero, *]
   have nonpos {u : ℕ → B.M₀.F} {t C : ℝ} (hg : ∀ n, radialNorm (partialConvolution u n) ^ 2 ≤ C * n)
       (he : ∀ i, conePairing y (f (u i)) = t) : t ≤ 0 :=
-    pairing_lower_bound_nonpos_of_growth (x := f ∘ u) (C := C) (fun n ↦ by
+    pairing_lower_bound_nonpos_of_growth (x := f ∘ u) (fun n ↦ by
       simpa [hm, f, rank_hom_filtration_norm] using hg n)
       (fun i ↦ (he i).ge.trans_eq (cone_pairing_comm ..))
   have growth n := B.X.reindexed_basis_sum_norm_sq (Function.Embedding.refl ℕ) n
@@ -1802,7 +1782,7 @@ theorem dist_fiber_le_sum_dist : dist (realPlaceFourierKernel p N z s) (realPlac
 
 theorem fiber_zero_family : realPlaceFourierKernel p N (fun _ ↦ (0 : M.F)) s = 0 := projective_conv_zero p _ _
 
-theorem norm_fiber_eq_of_coordinate (s') : radialNorm (realPlaceFourierKernel p N z s) = radialNorm (realPlaceFourierKernel p N z s') := norm_projective_conv_eq p _ _ _ _
+theorem norm_fiber_eq_of_coordinate s' : radialNorm (realPlaceFourierKernel p N z s) = radialNorm (realPlaceFourierKernel p N z s') := norm_projective_conv_eq p _ _ _ _
 
 variable {n n' : M.F} (hn : ValuedFiltration.IsOppositeFiltration n n') (hk : ∀ v ∈ N, FlatLocus n n' (z v))
 
@@ -2291,7 +2271,7 @@ theorem zero_lipschitz_direction_coefficient : IsZeroLipschitz N.card (scaledMid
     have hL := abs_le.mp (e a b)
     rcases limit_scores_sum_le_of_maps_ne N _ _ (fun e ↦ h (congrFun e s)) with hm | hsum
     · rw [min_eq_iff] at hm
-      rcases hm with ⟨hm, _⟩ | ⟨hm, _⟩ <;> simp_all <;> linarith
+      rcases hm with ⟨hm, _⟩ | ⟨hm, _⟩ <;> simp_all; linarith
     · simp at hsum
       linarith
   rw [NNReal.coe_natCast]
@@ -2387,7 +2367,7 @@ def fiberField (γ : ℝ → ℝ≥0) : M.F := field B (hom (baseTower N) γ) fu
 def fiberDirection (γ : ℝ → ℝ≥0) (μ : ℝ) : OnePoint (ZMod p) := uniformLimitMap N (γ μ / μ.toNNReal) s
 
 theorem admissible_field_of_agree_on_support (hg : IsDigitWeight p γ) (h : ∀ μ, γ μ ≠ 0 → γ μ = g2 μ) :
-    IsAdmissiblePartitionPair (fiberDirection N s g2) (hom (baseTower N) γ) fun t => hom (scaledMidpointDistance N s t) γ := by
+    IsAdmissiblePartitionPair (fiberDirection N s g2) (hom (baseTower N) γ) fun t ↦ hom (scaledMidpointDistance N s t) γ := by
   refine ⟨(zero_lipschitz_base_coefficient N).isDigitWeight_hom hg,
     fun t ↦ (zero_lipschitz_direction_coefficient N s t).isDigitWeight_hom hg, fun t μ hm ↦ ?_⟩
   have h0 : γ μ ≠ 0 := fun e ↦ hm (by simp [hom, scaledMidpointDistance, e, residual_zero_weight])
@@ -2459,7 +2439,7 @@ theorem exists_quantized_digit_weight (hγ : IsDigitWeight p γ) {δ : ℝ≥0} 
 open Finset in
 /-- Every digit weight has the fiber field expansion when all perturbations are digit orthogonal. -/
 theorem has_fiber_field_expansion (hg : IsDigitWeight p γ) :
-    realPlaceFourierKernel p N (fun v => windowLogLinearForm B γ v ⊞₂ y v) s = fiberField B N s γ ⊞₂ realPlaceFourierKernel p N y s := by
+    realPlaceFourierKernel p N (fun v ↦ windowLogLinearForm B γ v ⊞₂ y v) s = fiberField B N s γ ⊞₂ realPlaceFourierKernel p N y s := by
   let f z := realPlaceFourierKernel (M := M) p N z s
   let F w := f fun v ↦ windowLogLinearForm B w v ⊞₂ y v
   let G w := fiberField B N s w ⊞₂ f y
@@ -2558,7 +2538,7 @@ theorem has_fiber_field_expansion (hg : IsDigitWeight p γ) :
     rw [add_mul]
     refine add_le_add (dist_spans_le_twice_dist_first B A.base A'.base ε0
       (key _ (zero_lipschitz_base_coefficient N))) ((dist_finset_box_fold_le_sum ..).trans ?_)
-    simpa using sum_le_sum (s := univ) fun t _ =>
+    simpa using sum_le_sum (s := univ) fun t _ ↦
       realization_dist_le_inf_stat B (A.scaledMidpointDistance t) (A'.scaledMidpointDistance t)
         (projective_vector_ne_zero t) ε0 (key _ (zero_lipschitz_direction_coefficient N s t))
   rw [← hf] at hr
@@ -2765,7 +2745,7 @@ include hd hγ
 
 /-- Compatible perturbations pass through the weighted projective fiber as convolution with their own fiber. -/
 theorem fiber_line_box_eq_box_fibers (N : Finset (OnePoint (ZMod p))) (y : OnePoint (ZMod p) → M.F)
-    (hy : ∀ v ∈ N, B.IsDigitOrthogonal (y v)) (s) :
+    (hy : ∀ v ∈ N, B.IsDigitOrthogonal (y v)) s :
     realPlaceFourierKernel p N (fun v ↦ B.F γ (projectiveLineVector p d d' v) ⊞₂ y v) s = realPlaceFourierKernel p N (fun v ↦ B.F γ (projectiveLineVector p d d' v)) s
         ⊞₂ realPlaceFourierKernel p N y s ∧
     conePairing (realPlaceFourierKernel p N (fun v ↦ B.F γ (projectiveLineVector p d d' v)) s) (realPlaceFourierKernel p N y s) = 0 := by
@@ -2779,7 +2759,7 @@ theorem fiber_line_box_eq_box_fibers (N : Finset (OnePoint (ZMod p))) (y : OnePo
 
 /-- The projective fiber of a sum of disjoint digit weights is the convolution of the two corresponding fibers. -/
 theorem fiber_projective_add_of_disjoint {γ' : ℝ → ℝ≥0} (hγ' : IsDigitWeight p γ') (h0 : ∀ μ, γ μ * γ' μ = 0)
-    (N : Finset (OnePoint (ZMod p))) (s) :
+    (N : Finset (OnePoint (ZMod p))) s :
     realPlaceFourierKernel p N (fun v ↦ B.F (γ + γ') (projectiveLineVector p d d' v)) s =
       realPlaceFourierKernel p N (fun v ↦ B.F γ (projectiveLineVector p d d' v)) s ⊞₂ realPlaceFourierKernel p N
           (fun v ↦ B.F γ' (projectiveLineVector p d d' v)) s := by
@@ -3089,7 +3069,7 @@ theorem action_fixes_steps_of_disjoint_support {g : DigitRenamingGroup} {I J : F
 
 theorem IsGeneratedAwayFiltration.move {g : DigitRenamingGroup} {I I' : Finset RichIndex} (h₁ : (coordPartition I').move g.1 = coordPartition I)
     (h₂ : (complCoordPartition I').move g.1 = complCoordPartition I) {y : W.M.F} (h : IsGeneratedAwayFiltration W I' y) :
-    IsGeneratedAwayFiltration W I (g • y) := fun t => by
+    IsGeneratedAwayFiltration W I (g • y) := fun t ↦ by
   rw [step_smul_action]
   refine RankedSubspaceSystem.hom_app_mem_generated_closure (W.subspace_action_preserves_rank g Unit) (fun U hU ↦ ?_) (h t)
   obtain ⟨J, hd, hU⟩ := hU
@@ -3145,7 +3125,7 @@ theorem exists_finite_support_of_generated {ι : Type} [Fintype ι] {S : W.M.Sub
   | inf _ _ hA hB | sup _ _ hA hB =>
     obtain ⟨I, hI⟩ := hA
     obtain ⟨J, hJ⟩ := hB
-    refine ⟨I ∪ J, ?_⟩ <;> constructor
+    refine ⟨I ∪ J, ?_⟩; constructor
     · exact hI.mono fun _ hU ↦ .gen (generating_steps_mono_support subset_union_left hU)
     · exact hJ.mono fun _ hU ↦ .gen (generating_steps_mono_support subset_union_right hU)
   | map t _ hA => exact hA.imp fun _ ↦ .map t
@@ -3211,7 +3191,7 @@ theorem partition_union_eq_box_of_disjoint (hd : Disjoint I J) : kernelPartition
 theorem complement_union_eq_box_of_disjoint (hd : Disjoint I J) : digitSupportComplement W (I ∪ J) = digitSupportComplement W I ⊞₂ digitSupportComplement W J := by
   refine (congrArg W.F ?_).trans <| W.add I J _ _ (isSupported_negUnitStep le_top) (isSupported_negUnitStep le_top) hd
   have e : complCoordPartition I ⊔ complCoordPartition J = complCoordPartition (I ∪ J) := by
-    simpa using PartitionSupport.sup_inf_complCoord_disjoint (Y := ⊤) (Y' := ⊤) le_top le_top hd
+    simpa using PartitionSupport.sup_inf_complCoord_disjoint le_top le_top hd
   funext; simp [negUnitStepFiltration, add, ← e]; split_ifs <;> simp
 
 theorem partition_and_support_complement_opposite I : ValuedFiltration.IsOppositeFiltration (kernelPartitionFiltration W (restrictDigitCoordinates I)) (digitSupportComplement W I) :=

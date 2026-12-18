@@ -18,7 +18,7 @@ open Shukta Shukta.DigitFiltrations MetricCone
 private theorem fixed_off_after_swap {X : Type} [MulAction DigitRenamingGroup X]
     {I J : Finset RichIndex} {g : DigitRenamingGroup} {y : X}
     (hy : IsFixedOffCoordinates I y) (hg : IsDigitBlockSwap g I J) : IsFixedOffCoordinates J (g • y) := by
-  simpa using IsFixedOffCoordinates.is_convergent_basis_average (I := ∅)
+  simpa using IsFixedOffCoordinates.is_convergent_basis_average
     (by simp_all) hg (Finset.disjoint_empty_left _)
 
 namespace Ext
@@ -157,8 +157,7 @@ theorem fixed_nonbot_rank_ge_inv_basis_card (S : h.W.M.Sub Unit) (hS : h.IsRenam
   rw [subspace_rank_bot] at hp
   exact (mul_le_mul_iff_of_pos_right hp).1 (by simpa using le)
 
-open Fin RankedSubspaceSystem in
-open Nat Fintype in
+open Fin RankedSubspaceSystem Nat Fintype in
 /-- The fixed unit subspaces admit a decomposition into atoms with at most as many components as the basis cardinality. -/
 theorem exists_fixed_atom_decomposition : ∃ k ≤ card h.D, ∃ A : Fin k → h.W.M.Sub Unit, h.IsFixedAtomDecomposition k A := by
   classical
@@ -268,24 +267,18 @@ end NearIdentityMatrices
 
 open Shukta Shukta.DigitFiltrations MetricCone
 
-namespace RecursiveStepGeneration
-
-variable {X} [NormalizedCompleteValuedLattice X]
-
-end RecursiveStepGeneration
-
 namespace FiniteBoxStepSets
 open Ext
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : Ext L)
 
-open Set ValuedFiltration SubspaceSystem in
+open Set ValuedFiltration SubspaceSystem IsGeneratedSubspace in
 /-- A finite family of generated subspaces has a common finite generated step set for convolutions of all its nonnegative scaled step filtrations. -/
 theorem exists_finite_generated_box_step_set {k : ℕ} (T : Fin k → h.W.M.Sub Unit) (hT : ∀ j, h.W.IsGeneratedSubspace (T j)) :
     ∃ F : Finset (h.W.M.Sub Unit), (∀ U ∈ F, h.W.IsGeneratedSubspace U) ∧
       ∀ (c : Fin k → ℝ≥0) (a : ℝ), (finsetBoxFold Finset.univ fun j ↦ c j • unitStep (T j)).step a ∈ F := by
   classical
-  have top := IsGeneratedSubspace.gen h.W.top_mem_generating_filtration_steps
-  have bot : h.W.IsGeneratedSubspace ⊥ := IsGeneratedSubspace.bot Unit
+  have top := gen h.W.top_mem_generating_filtration_steps
+  have bot : h.W.IsGeneratedSubspace ⊥ := bot Unit
   unfold finsetBoxFold
   induction (Finset.univ : Finset (Fin k)).toList with
   | nil =>
@@ -305,7 +298,7 @@ theorem exists_finite_generated_box_step_set {k : ℕ} (T : Fin k → h.W.M.Sub 
       refine RankedSubspaceSystem.isGeneratedSubspace_sSup_finite (hE.subset hV) ?_
       intro _ hx
       obtain ⟨S, hS, B, hB, rfl⟩ := hV hx
-      exact IsGeneratedSubspace.inf (by rcases hS with rfl | rfl | rfl <;> aesop) (hgen _ hB)
+      exact inf (by rcases hS with rfl | rfl | rfl <;> aesop) (hgen _ hB)
     · rw [Finite.mem_toFinset]
       have hs : range (c j • unitStep (T j)).step ⊆ {⊤, ⊥, T j} := by
         rintro _ ⟨b, rfl⟩
@@ -320,25 +313,13 @@ theorem exists_finite_generated_box_step_set {k : ℕ} (T : Fin k → h.W.M.Sub 
 
 end FiniteBoxStepSets
 
-namespace NonnegativeSlopeSupport
-open Ext
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : Ext L)
-
-end NonnegativeSlopeSupport
-
-namespace StepDegreeBounds
-open Ext
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : Ext L)
-
-end StepDegreeBounds
-
 namespace OrthogonalizationSupports
 open Shukta
 
 open SubspaceSystem in
 theorem generated_subspace_mono_generators {R : Type} [CommRing R] {M : SubspaceSystem R} {U V : Set (M.Sub Unit)} (hUV : U ⊆ V) {ι : Type}
     [Fintype ι] {S} (hS : IsGeneratedSubspace U ι S) : IsGeneratedSubspace V ι S := by
-  simpa using (Hom.identityHom M).mapGeneratedSubspace (𝒱 := V)
+  simpa using (Hom.identityHom M).mapGeneratedSubspace
     (fun _ hu ↦ .gen (hUV hu)) hS
 
 theorem map_finset_box_eq_sum_of_additive {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] (f : X → ℝ) (h0 : f 0 = 0)
@@ -353,7 +334,7 @@ end OrthogonalizationSupports
 namespace Ext
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : Ext L)
 
-open MeasureTheory ValuedFiltration Finset RankedSubspaceSystem in
+open MeasureTheory ValuedFiltration Finset RankedSubspaceSystem Finset in
 /-- A centered filtration admits a finitely generated, disjointly supported correction whose convolution is orthogonal and whose slopes and degree are controlled. -/
 theorem exists_disjoint_orthogonalizing_box : ∃ c : ℝ, ∀ (x : h.W.M.F) (I₀ : Finset RichIndex), x.slopeMoment = 0 →
     ∃ (φ : h.W.M.F) (J : Finset RichIndex), h.IsRat φ
@@ -371,7 +352,7 @@ theorem exists_disjoint_orthogonalizing_box : ∃ c : ℝ, ∀ (x : h.W.M.F) (I�
       simpa only [inf_comm T, lattice_val_eq_subspace_rank] using hA.sum T
     simp_rw [pairing_unit_step_eq_integral_val_inf]
     rw [← MeasureTheory.integral_finsetSum _ (fun j _ ↦ integrable_centered_val_inf_step _ x)]
-    simp only [Finset.sum_sub_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero, inf_assoc, e]
+    simp only [sum_sub_distrib, sum_ite_irrel, sum_const_zero, inf_assoc, e]
   have hk' : (k : ℝ) ≤ d := by aesop
   have sum_le (f : Fin k → ℝ) {a : ℝ} (ha : 0 ≤ a) (hf : ∀ i, f i ≤ a) :
       ∑ i, f i ≤ d * a := by
@@ -412,7 +393,7 @@ theorem exists_disjoint_orthogonalizing_box : ∃ c : ℝ, ∀ (x : h.W.M.F) (I�
       by_cases hij : j = i
       · subst j
         simp [hi.ne']
-      · simp [Matrix.one_apply, Ne.symm hij, hA.disjoint_base_supports _ _ hij, NormalizedCompleteValuedLattice.val_bot]
+      · simp [Ne.symm hij, hA.disjoint_base_supports _ _ hij, NormalizedCompleteValuedLattice.val_bot]
     dsimp [N]
     rw [← diag, ← sub_div, abs_div, abs_of_pos hi]
     refine divide_le_mul i ((ContinuousValuedLattice.abs_val_sub_val_le_valuation_distance _ _).trans
@@ -420,8 +401,8 @@ theorem exists_disjoint_orthogonalizing_box : ∃ c : ℝ, ∀ (x : h.W.M.F) (I�
     simpa only [ContinuousValuedLattice.valuation_distance_comm] using (hDist j).le
   obtain ⟨c, hCorrectionLinearSystem, hc⟩ := NearIdentityMatrices.exists_invariant_degree_on_classes _ hAtomMatrixRowErrorLe
     (fun i ↦ conePairing x (unitStep (A i)) / val (A i)) (mul_nonneg hDenominatorCondition.le hParameterPositive) hb
-  let cc (j) : ℝ≥0 := ⟨c j, (hc j).1⟩
-  have coe (j) : (cc j : ℝ) = c j := rfl
+  let cc j : ℝ≥0 := ⟨c j, (hc j).1⟩
+  have coe j : (cc j : ℝ) = c j := rfl
   set correctionFiltration : h.W.M.F := finsetBoxFold univ fun j ↦ cc j • unitStep (T j) with hCorrectionFiltrationDef
   have hCorrectionPairingBounds i : conePairing correctionFiltration (unitStep (A i)) = -conePairing x (unitStep (A i)) + 2 * (d * θ) * val (A i) := by
     rw [hCorrectionFiltrationDef, OrthogonalizationSupports.map_finset_box_eq_sum_of_additive (fun y ↦ conePairing y (unitStep (A i))) (cone_pairing_zero_left _)
@@ -443,13 +424,13 @@ theorem exists_disjoint_orthogonalizing_box : ∃ c : ℝ, ∀ (x : h.W.M.F) (I�
     ⟨F.finite_toSet.subset (Set.range_subset_iff.2 (hF cc)), fun a ↦ hFiniteStepFamilyGenerated _ (hF cc a)⟩
   have radius : 0 ≤ ∑ j, (cc j : ℝ) := by positivity
   have hrange : HasBoundedSlopeRange correctionFiltration (∑ j, (cc j : ℝ)) :=
-    relation_finset_box_fold (r := HasBoundedSlopeRange)
+    relation_finset_box_fold
       (by simp +contextual [HasBoundedSlopeRange, zero_filtration_step])
       (fun _ _ _ _ ↦ HasBoundedSlopeRange.box) fun j _ ↦ by
         have unit : HasBoundedSlopeRange (unitStep (T j)) 1 :=
           ⟨unit_step_eq_top_of_nonpos _ (by norm_num), fun _ ↦ unit_step_eq_bot_of_one_lt _⟩
         simpa using unit.smul (cc j)
-  choose! J hJ using fun U hU ↦ exists_finite_support_of_generated (W := h.W) (hFiniteStepFamilyGenerated U hU)
+  choose! J hJ using fun U hU ↦ exists_finite_support_of_generated (hFiniteStepFamilyGenerated U hU)
   let combinedAtomSupport := F.biUnion J
   have hCenteredCorrectionSupported : IsFixedOffCoordinates combinedAtomSupport correctionFiltration.centerBySlopeMoment := by
     apply supported_filtration_of_steps
@@ -495,7 +476,7 @@ theorem exists_disjoint_orthogonalizing_box : ∃ c : ℝ, ∀ (x : h.W.M.F) (I�
     intro p hp
     have step a : conePairing (unitStep (p.step a)) z = 0 := by
       rw [pair]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j _
       rcases hA.atom _ (fun g ↦ congrArg (·.step a) (hp g)) j with e | e <;> simp [e, atom, unit_step_bot_eq_zero]
     rw [cone_pairing_comm, pairing_eq_integral_centered_step p z]
@@ -531,7 +512,7 @@ theorem box_pairing_identities_disjoint_support (I J : Finset RichIndex) (hIJ : 
   obtain ⟨nx', px', ex'⟩ := dec hx'
   haveI := h.extended_filtered_system_is_dense
   have away {y : h.W.M.F} (hy : IsFixedOffCoordinates J y) : (replicatedSupport I).IsOffDivisor h.W y := by
-    simpa [IsOffDivisor, replicatedSupport] using hy.complCoordPartition (W := h.W) hIJ
+    simpa [IsOffDivisor, replicatedSupport] using hy.complCoordPartition hIJ
   obtain ⟨_, orthPair, orthBox⟩ :=
     box_product_identities_of_cone (cone I) (fun _ hy ↦ hy) nx nx' (away hu) (away hu')
   have swap {q : h.W.M.F} (hq : IsGloballyDigitFixed q) a b :=
@@ -592,7 +573,7 @@ theorem exists_supported_grid_approximation {y : h.W.M.F} {R R' δ : ℝ} {I : F
   · rwa [h.filtration_degree_shift_eq]
   · refine (dist_triangle _ v _).trans ?_
     rw [dist_translate_self_of_total_val_one hm, abs_neg, abs_of_nonneg hθ.1, dist_comm v, two_mul]
-    exact add_le_add hθ.2.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val (θ := θ) hδ y)
+    exact add_le_add hθ.2.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val hδ y)
 
 end SupportedGridApproximation
 
@@ -642,12 +623,12 @@ end CenteredRationalApproximation
 namespace NumberFieldLocalShuktaData
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
 
-open Real in
+open Real CenteredRationalApproximation in
 /-- Above a fixed field-dependent threshold, the centered rational approximation estimate holds. -/
 theorem exists_threshold_centered_approx : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasSmallInvariantPartApproximation fieldConstant := by
   classical
   obtain ⟨c0, hc0⟩ := h.toExt.exists_disjoint_orthogonalizing_box
-  obtain ⟨boundWitness, hWitnessSecondCondition, hB0⟩ := CenteredRationalApproximation.box_degree_le h
+  obtain ⟨boundWitness, hWitnessSecondCondition, hB0⟩ := box_degree_le h
   have hd : (1 : ℝ) ≤ Fintype.card h.D := by exact_mod_cast h.basis_card_cast_pos
   set basisRadiusFactor : ℝ := 8 * (Fintype.card h.D : ℝ) ^ 2 with hBasisRadiusFactorDef
   have hBasisRadiusFactorGeEight : 8 ≤ basisRadiusFactor := by nlinarith
@@ -683,7 +664,7 @@ theorem exists_threshold_centered_approx : ∃ c : ℝ, ∀ fieldConstant ≥ c,
   set z := yr ⊞₂ correctionFiltration with hConstructedFiltrationDef
   have hBoxFinitelyGenerated := h.pairing_add_inner_le_pairing_box hBaseFinitelyGenerated hConstructedCorrectionFinitelyGenerated
   have hBoundedApproximationSupport := HasBoundedSlopeRange.bounded_slope_range_box_same_radius hBaseGridBounds.2 hCorrectionGridBounds.2
-  have hr := Ext.IsRat.centerBySlopeMoment (h := h.toExt) (y := z) hBoxFinitelyGenerated hBoundedApproximationSupport
+  have hr := Ext.IsRat.centerBySlopeMoment (h := h.toExt) hBoxFinitelyGenerated hBoundedApproximationSupport
   set x := y ⊞₂ φ with hScalarArgumentDef
   have hxm : x.slopeMoment = 0 := by rw [hScalarArgumentDef, ValuedFiltration.slope_moment_box_add, hy.mean, hReindexingMeasurability, add_zero]
   have hApproximationDistLe : dist z x ≤ 4 * ε := by
@@ -718,7 +699,7 @@ theorem exists_threshold_centered_approx : ∃ c : ℝ, ∀ fieldConstant ≥ c,
   have hWeightedNormBound : basisRadiusFactor * normOrScale ≤ fieldConstant * normOrScale := by gcongr; linarith
   refine ⟨z.centerBySlopeMoment, J, hIdealNeBot, ?_, ?_, ?_, ?_, ?_⟩
   · intro g I' hg hd
-    have e := CenteredRationalApproximation.supported_box_union hBaseFiltrationSupport hCorrectionSupport g I' hg hd
+    have e := supported_box_union hBaseFiltrationSupport hCorrectionSupport g I' hg hd
     rw [FilteredSubspaceSystem.smul_eq_act_on_filtration] at e ⊢
     simp [z, ValuedFiltration.centerBySlopeMoment, FilteredSubspaceSystem.filtration_action_shift, e]
   · refine hr.mono ?_ ?_
@@ -726,7 +707,7 @@ theorem exists_threshold_centered_approx : ∃ c : ℝ, ∀ fieldConstant ≥ c,
     · linarith only [hy.ht, hConvolutionDegreeLe]
   · linarith
   · linarith
-  · exact fun ν ↦ CenteredRationalApproximation.adjusted_degree_le_add_dist_mass h ν y _ _ (hr.ht.trans hConvolutionDegreeLe)
+  · exact fun ν ↦ adjusted_degree_le_add_dist_mass h ν y _ _ (hr.ht.trans hConvolutionDegreeLe)
 
 end NumberFieldLocalShuktaData
 
@@ -756,22 +737,10 @@ theorem exists_approx_minimizer_dist_bound {X} [PseudoMetricSpace X] (C : Set X)
 end ShuktaAnalysis.Field.DegreeLowerBounds
 open scoped BigOperators NumberField NNReal
 
-namespace ShuktaAnalysis.Field.DyadicFiltrationStep
-open Shukta Shukta.DigitFiltrations MetricCone
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
-end ShuktaAnalysis.Field.DyadicFiltrationStep
-
 namespace ShuktaAnalysis.Field.DegreeLowerBounds
 open Shukta MetricCone CompleteCAT0Space
 
-namespace DyadicIteration
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
-
-end DyadicIteration
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
 
 end ShuktaAnalysis.Field.DegreeLowerBounds
 namespace ShuktaAnalysis.Field.DegreeLowerBounds
@@ -813,7 +782,7 @@ end DyadicIteration
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
 
-open DigitFiltrations DyadicIteration Finset in
+open DigitFiltrations DyadicIteration Finset Int in
 set_option maxHeartbeats 800000 in
 /-- A grid near-minimizer gives a uniform lower degree bound after convolution with a disjointly supported filtration of small invariant norm. -/
 theorem degree_box_lower_of_near_minimizer : ∃ C : ℝ, ∀ fieldConstant ≥ C, h.HasStableBoxDegreeApproximation fieldConstant := by
@@ -868,15 +837,15 @@ theorem degree_box_lower_of_near_minimizer : ∃ C : ℝ, ∀ fieldConstant ≥ 
       obtain ⟨v, K, hv, hvG, hvK, hKI, hpv, hn, hdeg⟩ := ih (by omega)
       have hδ' : 0 < δ / 2 ^ j := by positivity
       have hyG : IsBoundedGridFiltration y (δ / 2 ^ j) (R + 1) := by
-        refine ⟨fun t ↦ le_antisymm ?_ (y.anti ((div_le_iff₀ hδ').1 (Int.le_ceil _) |>.trans_eq (mul_comm _ _))), hGrid.2⟩
+        refine ⟨fun t ↦ le_antisymm ?_ (y.anti ((div_le_iff₀ hδ').1 (le_ceil _) |>.trans_eq (mul_comm _ _))), hGrid.2⟩
         rw [hGrid.1 t]
         apply y.anti
         have he : t / (δ / 2 ^ j) ≤ (((2 : ℤ) ^ j * ⌈t / δ⌉ : ℤ) : ℝ) := by
           push_cast
           rw [div_div_eq_mul_div, mul_comm t, mul_div_assoc]
           gcongr
-          exact Int.le_ceil _
-        have hc : (⌈t / (δ / 2 ^ j)⌉ : ℝ) ≤ 2 ^ j * ⌈t / δ⌉ := by exact_mod_cast Int.ceil_le.2 he
+          exact le_ceil _
+        have hc : (⌈t / (δ / 2 ^ j)⌉ : ℝ) ≤ 2 ^ j * ⌈t / δ⌉ := by exact_mod_cast ceil_le.2 he
         refine (mul_le_mul_of_nonneg_left hc hδ'.le).trans_eq ?_
         field_simp
       obtain ⟨g, K', hK', hg⟩ := exists_fresh_digit_block_swap K (J' ∪ I')
@@ -948,19 +917,19 @@ theorem degree_box_lower_of_near_minimizer : ∃ C : ℝ, ∀ fieldConstant ≥ 
     have h1 := pow_le_pow_left₀ (mul_nonneg hδ.le hs0.le) hSpacingMulScaleLeOne 2
     nlinarith only [hn, h0, h1]
   obtain ⟨w, hTransportedFinitelyGenerated, hChosenValueIdentity, hTransportedDigitSupport, hwH, hTransportedMembership⟩ :=
-    SupportedGridApproximation.exists_supported_grid_approximation h.toExt (R' := R + 1 + R + 2 * δ) hδ (h.pairing_add_inner_le_pairing_box hy hAuxiliaryFiltrationEstimate)
+    SupportedGridApproximation.exists_supported_grid_approximation h.toExt hδ (h.pairing_add_inner_le_pairing_box hy hAuxiliaryFiltrationEstimate)
       (HasBoundedSlopeRange.box hGrid.2 hAuxiliaryGridBounds.2) le_rfl (CenteredRationalApproximation.supported_box_union hyJ hEncodedKeyBoundOrFormula)
   let A : ℝ≥0 := ⟨⌊(R + 1) / δ⌋₊ * δ, by positivity⟩
   have gridA : IsBoundedGridFiltration (w.truncateRange A) δ (R + 1) := by
     refine ⟨fun a ↦ ?_, (truncate_has_bounded_slope_range A w).mono
       ((le_div_iff₀ hδ).1 (Nat.floor_le (by positivity)))⟩
     have grid (m : ℤ) : a ≤ δ * m ↔ δ * ⌈a / δ⌉ ≤ δ * m := by
-      rw [mul_le_mul_iff_of_pos_left hδ, Int.cast_le, Int.ceil_le, div_le_iff₀ hδ, mul_comm]
+      rw [mul_le_mul_iff_of_pos_left hδ, cast_le, ceil_le, div_le_iff₀ hδ, mul_comm]
     have hA : (A : ℝ) = δ * (⌊(R + 1) / δ⌋₊ : ℤ) := by
       change (⌊(R + 1) / δ⌋₊ : ℝ) * δ = _
-      rw [Int.cast_natCast, mul_comm]
+      rw [cast_natCast, mul_comm]
     have e := grid (-(⌊(R + 1) / δ⌋₊ : ℤ))
-    rw [Int.cast_neg, mul_neg] at e
+    rw [cast_neg, mul_neg] at e
     simp only [ValuedFiltration.step_truncate_range, hA, ← grid, ← e, ← hChosenValueIdentity.1 a]
   have hRankProfileEq := hMinimizerCondition (w.truncateRange A) ⟨h.finitely_generated_clip A hTransportedFinitelyGenerated, gridA,
     J' ∪ KeyCoordinate, by
@@ -987,17 +956,6 @@ theorem degree_box_lower_of_near_minimizer : ∃ C : ℝ, ∀ fieldConstant ≥ 
 end ShuktaAnalysis.Field.DegreeLowerBounds
 namespace ShuktaAnalysis.Field
 open Shukta MetricCone CompleteCAT0Space
-
-namespace NumberFieldLocalShuktaData
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
-
-open MeasureTheory
-open scoped BigOperators NumberField NNReal ENNReal
-open Shukta MetricCone CompleteCAT0Space DigitFiltrations
-
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : NumberFieldLocalShuktaData L)
-
-end NumberFieldLocalShuktaData
 
 open scoped BigOperators
 open Shukta DigitFiltrations
@@ -1130,8 +1088,8 @@ theorem exists_unbounded_shukta_witnesses (h : ArithmeticShuktaHypotheses) (L : 
   let core (P : Primes) : Core (H.A.res P) := (nonempty_core_of_nontrivial_field (by
     obtain ⟨α, hα⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset (primeFieldAlgClosure P))
     exact ⟨α, by simpa using hα⟩) (H.A.res P)).some
-  let digits : ∀ P : Primes, SingleDigitFiltrationSystem (p := (P : ℕ)) (core P).W' := fun P ↦
-    (exists_uniform_digit_model (W := (core P).W')).some
+  let digits : ∀ P : Primes, SingleDigitFiltrationSystem (core P).W' := fun P ↦
+    exists_uniform_digit_model.some
   refine ⟨⟨H, C, m0, hUniformFieldEstimates, h.explicit_digit_interval_criteria, core, digits,
     fun P hP ↦ (DigitFiltrationSynthesis.exists_filtration_realization (digits P) hP).some,
     ∅, ?_, ?_, ?_, ?_, ?_⟩, hC (by simp [s])⟩ <;> exact fun _ hp ↦ False.elim hp
@@ -1368,7 +1326,7 @@ theorem bijective_galois_residue_coordinates {D : Type} [Fintype D] {P : Nat.Pri
   have hfix (x : 𝓞 L) : ι 1 x ^ (P : ℕ) = ι 1 x := by
     simp [ι, ψ]
     rw [← map_pow, pow_card]
-  obtain ⟨_, -, hu⟩ := exists_unique_residue_frobenius (L := L) (P : ℕ) hP (ι 1)
+  obtain ⟨_, -, hu⟩ := exists_unique_residue_frobenius (P : ℕ) hP (ι 1)
   have hinj : Function.Injective ι := by
     intro τ τ' h
     apply mul_inv_eq_one.mp
@@ -1376,7 +1334,7 @@ theorem bijective_galois_residue_coordinates {D : Type} [Fintype D] {P : Nat.Pri
     intro x
     rw [hfix]
     simpa [ι, galoisResidueHom, mul_smul] using DFunLike.congr_fun h (τ'⁻¹ • x)
-  have hli := (residue_basis_evaluations_independent (L := L) (P : ℕ) hP b).comp ι hinj
+  have hli := (residue_basis_evaluations_independent (P : ℕ) hP b).comp ι hinj
   let A : Matrix (L ≃ₐ[ℚ] L) (L ≃ₐ[ℚ] L) (ZMod ((P : ℕ) ^ n)) := fun τ k ↦ galoisResidueHom ρ τ (b (e k))
   have hA : IsUnit (ψ.mapMatrix A) := by
     rw [← linearIndependent_rows_iff_isUnit]
@@ -1404,7 +1362,7 @@ theorem joint_uniform_galois_residues {D : Type} [Fintype D] [DecidableEq D] [De
 theorem lift_galois_basis_eq_smul (h : Ext L) τ {q : ℕ} (x : modularBasisCoordinates h.D q) :
     liftModularBasisVector (h.binaryFormBasisPolynomial τ) x = τ • liftModularBasisVector h.ω x := by
   change _ = MulSemiringAction.toAlgEquiv ℤ (𝓞 L) τ _
-  simp only [liftModularBasisVector, Ext.binaryFormBasisPolynomial, Module.Basis.map_apply, map_sum, map_zsmul] <;> rfl
+  simp only [liftModularBasisVector, Ext.binaryFormBasisPolynomial, Module.Basis.map_apply, map_sum, map_zsmul]; rfl
 
 end Galois
 
@@ -1615,7 +1573,7 @@ open Ideal in
 theorem reduce_basis_coords_eq_zero_iff (q : ℕ) (t : O) : reduceBasisCoords b q t = 0 ↔ t ∈ span {(q : O)} := by
   have e (y : O) : y * (q : O) = (q : ℤ) • y := by simp [zsmul_eq_mul, mul_comm]
   simp only [funext_iff, reduceBasisCoords, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd,
-    ← pi_dvd_iff (x := fun _ : D ↦ (q : ℤ)), mem_span_singleton', e]
+    ← pi_dvd_iff, mem_span_singleton', e]
   change ((fun _ : D ↦ (q : ℤ)) ∣ b.equivFun t) ↔ ∃ y : O, _ = t
   exact (b.equivFun.toEquiv.exists_congr (fun y ↦ by
     rw [← b.equivFun.apply_eq_iff_eq, map_zsmul]
@@ -1628,10 +1586,10 @@ theorem basis_max_coeff_lift_lt_modulus {q : ℕ} [NeZero q] (x : modularBasisCo
   rw [basisCoeffMaxAbs, Finset.sup_lt_iff (NeZero.pos q)]
   exact fun j _ ↦ by simpa only [basis_repr_lift_modular_vector, Int.natAbs_natCast] using (x j).val_lt
 
-open Int in
+open Int Finset in
 theorem abs_basis_coeff_le_max (t : O) (j : D) : (|(b.repr t j : ℝ)|) ≤ basisCoeffMaxAbs b t := by
   rw [← cast_abs, abs_eq_natAbs, cast_natCast]
-  exact_mod_cast Finset.le_sup (f := fun j ↦ (b.repr t j).natAbs) (Finset.mem_univ j)
+  exact_mod_cast le_sup (f := fun j ↦ (b.repr t j).natAbs) (mem_univ j)
 
 open Finset Nat in
 theorem basis_coeff_max_abs_le {r : ℝ} (hr : 0 ≤ r) {t : O} (h : ∀ j, (|(b.repr t j : ℝ)|) ≤ r) :
@@ -1644,17 +1602,17 @@ end Ring
 section NumberField
 variable {L : Type} [Field L] [NumberField L] {D : Type} [Fintype D]
 
-open NumberField Module Ideal in
+open NumberField Module Ideal Algebra in
 theorem abs_norm_span_singleton_le_house_pow (b : Basis D ℤ (𝓞 L)) (π : 𝓞 L) :
     (absNorm (span {π}) : ℝ) ≤ house (π : L) ^ Fintype.card D := by
   classical
   rw [← finrank_eq_card_basis b, RingOfIntegers.rank]
   calc
-    _ = ‖Algebra.norm ℚ (π : L)‖ := by
-      rw [absNorm_span_singleton, ← Algebra.coe_norm_int]
+    _ = ‖norm ℚ (π : L)‖ := by
+      rw [absNorm_span_singleton, ← coe_norm_int]
       simp only [Int.norm_cast_rat, Int.norm_eq_abs, Nat.cast_natAbs, Int.cast_abs]
     _ = ∏ σ : L →ₐ[ℚ] ℂ, ‖σ (π : L)‖ := by
-      rw [← norm_prod, ← Algebra.norm_eq_prod_embeddings, eq_ratCast, Complex.norm_ratCast,
+      rw [← norm_prod, ← norm_eq_prod_embeddings, eq_ratCast, Complex.norm_ratCast,
         ← Rat.norm_cast_real, Real.norm_eq_abs]
     _ ≤ _ := by
       rw [← AlgHom.card ℚ L ℂ, ← Finset.card_univ, ← Finset.prod_const]
@@ -1916,7 +1874,7 @@ theorem residue_embedding_eq_zero_iff_level_one (a : 𝓞 L) : w.ι P hP a = 0 �
 
 open Ideal RingHom Nat in
 theorem prime_dvd_norm_of_residue_zero {a : 𝓞 L} (h : w.readIndexedCoordinate P 1 a = 0) : ((P : ℕ) : ℤ) ∣ Algebra.norm ℤ a := by
-  have hd := absNorm_dvd_norm_of_mem (I := ker (w.primePowerResidueHom P hP 1)) (x := a)
+  have hd := absNorm_dvd_norm_of_mem (I := ker (w.primePowerResidueHom P hP 1))
     (by rwa [mem_ker, ← w.prime_power_residue_eq_tower_hom hP])
   rwa [absNorm_apply, Submodule.cardQuot_apply,
     card_congr (quotientKerEquivOfSurjective (ZMod.ringHom_surjective (w.primePowerResidueHom P hP 1))).toEquiv,
@@ -1924,10 +1882,10 @@ theorem prime_dvd_norm_of_residue_zero {a : 𝓞 L} (h : w.readIndexedCoordinate
 
 end AtCoordinatePrime
 
-open Real Fintype Finset in
+open Real Fintype Finset NumberField in
 /-- The exceptional weight of coordinate primes where a nonzero algebraic integer vanishes is bounded logarithmically in its house. -/
 theorem exceptional_weight_residue_vanishing {ω : PrimeWeightDistribution} (hω : w.HasFiniteSupportBound ω) {a : 𝓞 L} (ha : a ≠ 0) {Hn}
-    (hH : NumberField.house (a : L) ≤ Hn) (h1 : 1 ≤ Hn) :
+    (hH : house (a : L) ≤ Hn) (h1 : 1 ≤ Hn) :
     ω.HasSmallExceptionalPrimeWeight ((card w.D : ℝ) * log Hn / ω.Λ) fun P ↦ ∀ hP : P ∈ w.CoordinateSubspace, w.ι P hP a ≠ 0 := by
   classical
   unfold PrimeWeightDistribution.HasSmallExceptionalPrimeWeight
@@ -1943,7 +1901,7 @@ theorem exceptional_weight_residue_vanishing {ω : PrimeWeightDistribution} (hω
   rw [← log_pow]
   refine log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hn) ?_
   rw [← Ideal.absNorm_span_singleton]
-  exact (abs_norm_span_singleton_le_house_pow w.ω a).trans (pow_le_pow_left₀ (NumberField.house_nonneg _) hH _)
+  exact (abs_norm_span_singleton_le_house_pow w.ω a).trans (pow_le_pow_left₀ (house_nonneg _) hH _)
 
 end ShuktaAnalyticData
 
@@ -2056,7 +2014,7 @@ open ZMod in
 /-- The residue of the window coefficient factors as the normalized coefficient times the reduced local divisor quotient. -/
 theorem window_coefficient_residue_factor (hIn : w.HasFiniteSupportBound ω) (hP : P ∈ ω.S) (hn : 1 ≤ n) l :
     w.ι P (hIn hP) (T.chartTransformedFamily l) = (((T.localScaleFactor P n).val : ℕ) : primeFieldAlgClosure P) * ((T.assemblePairingCoordinates P n l : ℤ) : primeFieldAlgClosure P) := by
-  rw [residue_embedding_eq_cast_tower (n := n), assemblePairingCoordinates, Int.cast_natCast]
+  rw [residue_embedding_eq_cast_tower, assemblePairingCoordinates, Int.cast_natCast]
   simp only [← cast_eq_val,
     ← castHom_apply (h := dvd_pow_self (P : ℕ) (Nat.succ_ne_zero n))]
   rw [← map_mul, ← mul_assoc, mul_inv_of_unit _ (T.perturbed_residue_eq_prime_mul_unit hIn hP hn).1, one_mul]

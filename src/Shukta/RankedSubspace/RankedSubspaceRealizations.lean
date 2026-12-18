@@ -219,7 +219,7 @@ theorem realization_inf (A B : M.Sub ι) : φ c (A ⊓ B) = φ c A ⊓ φ c B :=
 
 open Submodule in
 theorem realization_matrix_comap (t : Matrix κ ι R) (B : M.Sub κ) : φ c (B.pullbackTensorValuation t) = (φ c B).comap (generated_subspace_action _ t) :=
-  comap_injective_of_surjective (f := q c ι) (mkQ_surjective _ |>.comp_left) (by
+  comap_injective_of_surjective (mkQ_surjective _ |>.comp_left) (by
     erw [realization_comap_coordinate_quotient, ← comap_comp,
       SubspaceGraphCalculus.matrix_action_compLeft_comm, comap_comp,
       realization_comap_coordinate_quotient, derivable_coeff_matrix_comap])
@@ -286,11 +286,6 @@ def hom : M.Hom (ofSubspaceFamily _ _ (realized_subspaces_closed c)) where
 end SubspacePrerealization
 
 end Shukta.SubspaceCongruenceQuotient
-
-namespace Shukta.SubspaceSystem
-open SubspaceCongruenceQuotient SubspacePrerealization
-variable {R : Type} [CommRing R]
-end Shukta.SubspaceSystem
 
 open Filter Topology MeasureTheory
 open scoped NNReal ENNReal BigOperators
@@ -643,7 +638,7 @@ theorem continuous_of_relative_rank_le {f : M.Sub ι → M.Sub κ}
 
 section Tendsto
 variable {α : Type*} {l : Filter α} {A A' : α → M.toSubspaceSystem.Sub ι} {S S' : M.toSubspaceSystem.Sub ι}
-  {B : α → M.toSubspaceSystem.Sub κ} {T : M.toSubspaceSystem.Sub κ}
+  {B : α → M.toSubspaceSystem.Sub κ}
 theorem edist_eq_relative_rank_sum {f : M.Sub ι → M.Sub ι → M.Sub ι}
     (hf : ∀ A A' B B', M.rel (f A B) (f A' B') ≤ M.rel A A' + M.rel B B') (h : Tendsto A l (𝓝 S)) (h' : Tendsto A' l (𝓝 S')) :
     Tendsto (fun x ↦ f (A x) (A' x)) l (𝓝 (f S S')) := by
@@ -717,12 +712,6 @@ theorem rel_complete_of_cauchySeq_converges
     | exact ge_of_tendsto h₂ ((eventually_ge_atTop n).mono fun m hm ↦ rel_le_rel_of_left_le M (hA hm) _)
     | exact ge_of_tendsto h₁ ((eventually_ge_atTop n).mono fun m hm ↦ rel_le_rel_of_right_ge M _ (hA hm))
 
-section Extend
-variable {M : SubspaceSystem.{u} R} {N : RelativeRankSubspaceSystem.{u} R} {P : CompleteRelativeRankSystem.{u} R} {φ : M.Hom N.toSubspaceSystem} {ψ : M.Hom P.toSubspaceSystem}
-  {c : ℝ≥0}
-
-end Extend
-
 open SubspaceSystem
 
 section Closure
@@ -749,7 +738,7 @@ def sequentialImageClosureSystem : SubspaceSystem.{u} R := .ofSubspaceFamily Q.W
     fun ⟨hA, a⟩ ⟨hB, b⟩ ↦ ⟨Q.sup_mem hA hB, fun {j} ↦ let ⟨x, hx⟩ := @a j; let ⟨y, hy⟩ := @b j
       ⟨_, (edist_eq_relative_rank_sum (rel_sup_sup_le_add _) hx hy).congr fun _ ↦ (φ.subspace_hom_app_sup _ _).symm⟩⟩,
     fun t _ ⟨hA, a⟩ ↦ ⟨Q.map_mem t hA, let ⟨x, hx⟩ := a; ⟨_, (continuous_of_relative_rank_le (rel_image_le_of_val_control _ t) hx).congr fun _ ↦ (φ.app_map_eq t _).symm⟩⟩,
-    fun t _ hB ↦ let ⟨x, hx⟩ := hB.2; (mem_sequential_image_closure_iff (X := Sub.pullbackTensorValuation t ⟨_, hB.1⟩)).2
+    fun t _ hB ↦ let ⟨x, hx⟩ := hB.2; mem_sequential_image_closure_iff.2
       ⟨_, (continuous_of_relative_rank_le (rel_matrix_comap_le _ t) hx).congr fun _ ↦ (φ.app_pullback_eq t _).symm⟩⟩
 
 /-- Includes the system of sequential limits of image subspaces into the ambient system. -/
@@ -890,7 +879,7 @@ theorem exists_relative_rank_realization (M : RelativeRankSubspaceSystem.{u} R) 
         refine (hs ι).forall.2 fun a ↦ (hs κ).forall.2 fun b ↦ ?_
         rw [← φ.app_map_eq, ← SupHomClass.map_sup, ← φ.app_pullback_eq, hr, hr, M.rel_map])
     refine ⟨{ toRelativeRankSubspaceSystem := P, strict := fun {ι} _ X Y hXY ↦ by simpa only [surjInv_eq] using (hφ ι _ _).2 hXY, complete := rel_complete_of_cauchySeq_converges fun ι _ X hX ↦
-      let ⟨B, hB⟩ := exists_limit_of_valuation_cauchy (A := fun n ↦ surjInv (hs ι) (X n)) h (cauchySeq_iff_eventually_rel_le.2 ((cauchySeq_iff_eventually_rel_le (M := P)).1 hX))
+      let ⟨B, hB⟩ := exists_limit_of_valuation_cauchy h (cauchySeq_iff_eventually_rel_le.2 ((cauchySeq_iff_eventually_rel_le (M := P)).1 hX))
       ⟨φ.app ι B, tendsto_iff_symm_rel_tendsto_zero.2 (by simpa only [← hr, surjInv_eq] using tendsto_iff_symm_rel_tendsto_zero.1 hB)⟩ },
       φ, hs, hr⟩
 /-- States that every target subspace can be approximated arbitrarily closely by images in the symmetrized relative rank. -/
@@ -951,7 +940,7 @@ theorem _root_.Shukta.SubspaceSystem.Hom.HasRelativeRankDenseRange.extendFromDen
     case rank =>
       intro ι _ X Y
       refine tendsto_nhds_unique (tendsto_rel_to_limit_rel (hF ι X) (hF ι Y)) ?_
-      simpa [h] using ENNReal.Tendsto.const_mul (a := c) (tendsto_rel_to_limit_rel (ha' ι X) (ha' ι Y)) (.inr ENNReal.coe_ne_top)
+      simpa [h] using ENNReal.Tendsto.const_mul (tendsto_rel_to_limit_rel (ha' ι X) (ha' ι Y)) (.inr ENNReal.coe_ne_top)
     rintro χ' ⟨hχ, hχ'⟩
     refine Hom.ext fun ι _ X ↦ (U ι X (a ι X) (ha' ι X) ?_).symm
     have hL : LipschitzWith c (χ'.app ι) := fun A B ↦ by simp [edist_eq_rel_add_rel, hχ', mul_add]
@@ -1099,13 +1088,6 @@ theorem iSup_column_images_eq_product_map {R : Type} [CommRing R] {M : SubspaceS
     ext k
     simp [generated_subspace_action_apply, Fintype.sum_prod_type]
 
-section CompleteLatticeMapLaws
-variable {L L' : Type*} [NormalizedCompleteValuedLattice L] [NormalizedCompleteValuedLattice L'] (f : BoundedLatticeHom L L')
-  (statusFlagWeight : ∀ a, val (f a) = val a)
-include statusFlagWeight
-
-end CompleteLatticeMapLaws
-
 end RelativeRankTheory
 
 namespace RankedSubspaceSystem
@@ -1219,7 +1201,7 @@ def replicateFiltration (ι : Type) [Fintype ι] (x : M.F) : ValuedFiltration (M
 
 /-- States that a subspace system homomorphism preserves the rank of every admissible subspace. -/
 def IsRankPreservingHom {M N : RankedSubspaceSystem.{u} R} (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) : Prop :=
-  ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (M := N) (φ.app ι A) = subspaceRank A
+  ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (φ.app ι A) = subspaceRank A
 namespace IsRankPreservingHom
 variable {M N P : RankedSubspaceSystem.{u} R} {φ : M.toSubspaceSystem.Hom N.toSubspaceSystem} (h : IsRankPreservingHom φ)
 theorem identityHom (M : RankedSubspaceSystem.{u} R) : IsRankPreservingHom (SubspaceSystem.Hom.identityHom M.toSubspaceSystem) := by simp [IsRankPreservingHom]
@@ -1262,13 +1244,13 @@ theorem rank_preserving_of_rel_preserving {M N : RankedSubspaceSystem.{u} R} {φ
   fun ι _ A ↦ by simpa [subspaceRank] using congrArg ENNReal.toReal (h ι A ⊥)
 /-- Applies a rank-preserving homomorphism to each step of a filtration. -/
 def mapFiltration {M N : RankedSubspaceSystem.{u} R} (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (h : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A) (x : M.F) : N.F :=
+    (h : ∀ A : M.Sub Unit, subspaceRank (φ.app Unit A) = subspaceRank A) (x : M.F) : N.F :=
   ValuedFiltration.mapValuationPreserving (⟨φ.app Unit, OrderHomClass.mono (φ.app Unit)⟩ : M.Sub Unit →o N.Sub Unit) h
     (φ.app Unit).map_top' x
 variable {N P : RankedSubspaceSystem.{u} R}
 open MetricCone
 section FiltrationTransport
-variable (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A)
+variable (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, subspaceRank (φ.app Unit A) = subspaceRank A)
 @[simp] theorem map_filtration_step (x : M.F) (a : ℝ) : (mapFiltration φ h x).step a = φ.app Unit (x.step a) := rfl
 theorem isometry_map_filtration : Isometry (mapFiltration φ h) :=
   ValuedFiltration.isometry_map_of_preserves_inf _ h φ.subspace_hom_app_top φ.subspace_hom_app_inf
@@ -1441,7 +1423,7 @@ theorem rank_graph_subspace_map_inl {f} {G : M.Sub (Unit ⊕ Unit)} (h : G ≤ c
     aesop (add simp [funext_iff])
   rw [rank_eq_matrix_image_add_kernel (reindexMatrix R inl) G, hk, subspace_rank_bot, add_zero]
 
-theorem endomorphism_graph_rank_eq_unit_rank (f : M.admissibleEndomorphismAlgebra) : subspaceRank (M := M) (chosenEndomorphismGraph f) = M.totalValuation := by
+theorem endomorphism_graph_rank_eq_unit_rank (f : M.admissibleEndomorphismAlgebra) : subspaceRank (chosenEndomorphismGraph f) = M.totalValuation := by
   rw [← rank_graph_subspace_map_inl (le_refl _), endomorphism_graph_map_inl_top]
   rfl
 
@@ -1455,7 +1437,7 @@ theorem graph_dist_eq_rank_image_sub (f g : M.admissibleEndomorphismAlgebra) : C
     constructor
     · aesop
     · exact fun hy ↦ ⟨Sum.elim y fun _ ↦ f.1 (y ()), ⟨rfl, sub_eq_zero.1 (congrFun hy ())⟩, rfl⟩
-  have hA := e ▸ rank_graph_subspace_map_inl (G := chosenEndomorphismGraph f ⊓ chosenEndomorphismGraph g) inf_le_left
+  have hA := e ▸ rank_graph_subspace_map_inl inf_le_left
   have hk := rank_eq_endomorphism_image_add_kernel (f - g) (⊤ : M.Sub Unit)
   rw [top_inf_eq] at hk
   change M.totalValuation = _ at hk
@@ -1475,14 +1457,6 @@ open SubspaceSystem SubspaceSystem.Sub RankedSubspaceSystem
 
 variable {R : Type} [CommRing R] {M : RankedSubspaceSystem.{u} R} {Ω : Type*} [MeasurableSpace Ω]
   (C : MeasuredLatticeCells Ω (M.Sub Unit))
-
-section MeasurableCellIdempotents
-variable {C} {e : Set Ω → M.toSubspaceSystem.admissibleEndomorphismAlgebra} (he : ∀ E, MeasurableSet E →
-  e E * e E = e E ∧ Sub.endomorphismImage (e E) ⊤ = C.cell E ∧ Sub.endomorphismImage (1 - e E) ⊤ = C.cell Eᶜ)
-  {E F G : Set Ω} {x : Unit → M.W}
-include he
-
-end MeasurableCellIdempotents
 
 end Shukta.EndomorphismRankCalculus
 open scoped NNReal
@@ -1782,22 +1756,6 @@ namespace Shukta.RankedSubquotientCalculus
 universe u
 open SubspaceSystem SubspaceSystem.Sub
 variable {R : Type} [CommRing R]
-
-section FourCycleFactorData
-variable {κ : Type} [Fintype κ]
-
-end FourCycleFactorData
-
-section Pi
-variable {J ι κ : Type} [Fintype ι] [Fintype κ]
-section Comp
-variable {N : J → SubspaceSystem.{u} R}
-
-end Comp
-
-variable [Fintype J]
-
-end Pi
 
 end Shukta.RankedSubquotientCalculus
 end
@@ -2248,7 +2206,7 @@ theorem rank_limit_of_antitone_subspaces (X : M.Sub (ι × Unit)) : subspaceRank
 variable {A B : M.Sub κ} {hBA : B ≤ A} {h : M.rel A B ≠ ∞}
 
 theorem rank_lift_sub_rank_lower (S : (M.toCompleteRelativeRankSystem.subquotientSystem A B hBA h).Sub ι) :
-    subspaceRank S = subspaceRank (M := M) (CompleteRelativeRankSystem.lift S) - subspaceRank (M := M) (B.replicateSubspace ι) := by
+    subspaceRank S = subspaceRank (CompleteRelativeRankSystem.lift S) - subspaceRank (B.replicateSubspace ι) := by
   open CompleteRelativeRankSystem in
   rw [subspaceRank, subquotient_rel_eq_lift_rel, ranked_lift_bot]
   exact rel_toReal_eq_rank_sub_of_le (RankedSubquotientCalculus.replicated_lower_le_subquotient_lift S)

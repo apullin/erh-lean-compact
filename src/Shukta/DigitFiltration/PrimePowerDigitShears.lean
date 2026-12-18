@@ -206,7 +206,7 @@ theorem IsDigitWeight.exists_simpleFunc_weight_L2_approx {γ : ℝ → ℝ≥0} 
     (fun μ ↦ (γ μ : ℝ) ^ 2) (fun n ↦ by have := h.1; fun_prop) (h.profile_value_bound hm).integrable_sq
     (fun n ↦ of_forall fun μ ↦ ?_)
     (of_forall fun μ ↦ ((continuous_coe.tendsto _).comp
-      (tendsto_approxOn h.1 (mem_univ (0 : ℝ≥0)) (x := μ) (by simp))
+      (tendsto_approxOn h.1 (mem_univ (0 : ℝ≥0)) (by simp))
         |>.sub_const _).pow 2)⟩
   have h' := edist_approxOn_le h.1 (mem_univ (0 : ℝ≥0)) μ n
   simp only [edist_dist, dist_eq] at h'
@@ -247,7 +247,7 @@ theorem rep_finset_sum_of_rep_box {L : Type} [NormalizedCompleteValuedLattice L]
 
 open ValuedFiltration RankedSubspaceSystem in
 theorem step_pairing_map_rank_preserving {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K} (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (hφ : ∀ S : M.Sub Unit, subspaceRank (M := N) (φ.app Unit S) = subspaceRank S) x y a :
+    (hφ : ∀ S : M.Sub Unit, subspaceRank (φ.app Unit S) = subspaceRank S) x y a :
     tailSecondMoment (mapFiltration φ hφ x) (mapFiltration φ hφ y) a = tailSecondMoment x y a := by
   unfold tailSecondMoment mapFiltration
   rw [joint_slope_measure_map_of_inf _ _ _ φ.subspace_hom_app_inf]
@@ -279,7 +279,7 @@ theorem rank_partition_step_inf_of_indep [W.IsDense] {E : DigitSampleSpace → �
     rwa [← partition_move_le_iff (B.g : Equiv.Perm DigitSampleSpace), ← ker_rename_digits, DigitProbabilityLemmas.rename_digits_mul_inv_cancel]
   have hF : B.g⁻¹ • kernelPartitionFiltration W E = kernelPartitionFiltration W (renameDigits B.g⁻¹ E) := smul_partitionFiltration B.g⁻¹ h.1
   have hP (x : W.M.F) (c : ℝ) : (W.act.hom B.g⁻¹).app Unit (x.step c) = (B.g⁻¹ • x).step c := rfl
-  have key := unitStep (ι := Unit) (⟨F (ker (renameDigits B.g⁻¹ E)), a, ⟨B.I, isSupported_stepFiltration hY⟩, isSupported_stepFiltration hY, rfl⟩ :
+  have key := unitStep (⟨F (ker (renameDigits B.g⁻¹ E)), a, ⟨B.I, isSupported_stepFiltration hY⟩, isSupported_stepFiltration hY, rfl⟩ :
     (kernelPartitionFiltration W (renameDigits B.g⁻¹ E)).step a ∈ supportedStepSet HasFiniteFiltrationSupport W.F B.I) (hy.complCoordPartition hoff b)
   rw [Sub.subspace_pow_unit_eq] at key
   calc _ = RankedSubspaceSystem.subspaceRank ((B.g⁻¹ • y).step b ⊓ (kernelPartitionFiltration W (renameDigits B.g⁻¹ E)).step a) := by
@@ -355,7 +355,6 @@ theorem exists_flat_representation (hE : IsLocallyUniform fun ω α ↦ E α ω)
   obtain ⟨_, -, M₀, φ, ψ, hφ, hψ, x, x', hc, hx⟩ := finitePower D (fun _ ↦ 1) (fun _ ↦ one_pos) hE
   obtain ⟨ν, hν, Φ, hΦ⟩ := IsCompatibleOppositeFamily.exists_flat_representation
     (x := fun j ↦ mapFiltration φ hφ (x (a j, ⟨γ j, hγ j⟩)))
-    (x' := fun j ↦ mapFiltration φ hφ (x' (a j, ⟨γ j, hγ j⟩)))
     ⟨fun _ ↦ RankedSubspaceSystem.opposite_map_filtration φ hφ (hc.1 _), fun _ _ ↦
       ⟨RankedSubspaceSystem.isometric_hom_preserves_convolution φ hφ (hc.1 _) (hc.2 _ _).1,
         RankedSubspaceSystem.isometric_hom_preserves_convolution φ hφ (hc.1 _) (hc.2 _ _).2⟩⟩
@@ -392,7 +391,7 @@ theorem integral_mul_joint_test_eq_zero (hγ : IsDigitWeight p γ) (he : IsLocal
       fun ω ↦ f ω * (if a ≤ h ω then g ω else 0) := by
     funext ω; by_cases hω : a ≤ h ω <;> simp [hω]
   rw [← integral_indicator hA, hFunctionEquality]
-  exact I (F := fun q ↦ if a ≤ q.2 then q.1 else 0)
+  exact I
     (Measurable.ite (measurableSet_le measurable_const measurable_snd) measurable_fst
       measurable_const) (hFunctionEquality ▸ ((Φ.memLp hDigitFlatRepresentative).integrable_mul (Φ.memLp ry)).indicator hA)
 
@@ -418,7 +417,7 @@ theorem rep_single_digit_has_all_moments (hγ : IsDigitWeight p γ) (he : IsLoca
   · intro s
     rw [law_smul_eq_map, hMeasureSliceBounds, integrable_map_measure (by fun_prop) (by fun_prop)]
     simpa [Function.comp_def, mul_assoc] using
-      ProbabilityTheory.integrable_exp_mul_gaussianReal (μ := 0) (v := (H e).toNNReal) (s * ρ)
+      ProbabilityTheory.integrable_exp_mul_gaussianReal (s * ρ)
   · exact ((is_equivariant_replication_family D hγ).replication_bound e he).slopeMoment.trans
       (IsNonpositiveOnFixedPoints.smul (partitionFiltration_replication_bound he.1) ρ).slopeMoment.symm
 
@@ -448,7 +447,7 @@ theorem step_pairing_add_of_disjoint_weights (hγ : IsDigitWeight p γ) (hγ' : 
   exact (integral_mul_joint_test_eq_zero D hγ he hE.1 (single_digit_fixed_by_stabilizer D hγ' hE none)
     (hz.mono fun _ _ hω ↦ funext fun α ↦ congrFun hω (some α))
     (by simp [cone_pairing_eq_joint_moment D hγ hγ' he, ← NNReal.coe_mul, h])
-    (single_digit_pairing_away_coord_zero D hγ hE (i := some) Option.some_ne_none hz) (hΦ (some none)) (hΦ none) hy).2 a
+    (single_digit_pairing_away_coord_zero D hγ hE Option.some_ne_none hz) (hΦ (some none)) (hΦ none) hy).2 a
 
 open Finset ValuedFiltration IsLocallyUniform Sigma Option RankedSubspaceSystem NNReal DigitReplication in
 theorem step_pairing_comp_sqrt_two_scale (hγ : IsDigitWeight p γ) : D.digitStepPairing β E a (γ ∘ scaleModPrimePower p √2) = D.digitStepPairing β E a γ := by
@@ -459,7 +458,7 @@ theorem step_pairing_comp_sqrt_two_scale (hγ : IsDigitWeight p γ) : D.digitSte
   have hi l : Function.Injective (i l) := fun _ _ h ↦ congrArg fst h
   let b l := D.specialFiberSingleDigitFiltration (γ ∘ scaleModPrimePower p √2) (E' (i l none))
   let y := D.digitBoxSum β fun α ↦ E' (i 0 (some α))
-  obtain ⟨ν, hν, Φ, hΦ⟩ := exists_flat_representation D hE' (J := Fin 2 ⊕ σ)
+  obtain ⟨ν, hν, Φ, hΦ⟩ := exists_flat_representation D hE'
     (Sum.elim (fun l ↦ i l none) fun α ↦ i 0 (some α)) (Sum.elim (fun _ ↦ _) β)
     (by rintro (_ | α); exacts [hw, hβ α])
   have hb l : Φ.Rep (fun ω ↦ ω (.inl l)) (b l) := hΦ (.inl l)
@@ -507,7 +506,7 @@ theorem step_pairing_eq_rank_mul_norm_sq (hp : 3 ≤ p) (hγ : IsDigitWeight p �
   set s := val ((D.digitBoxSum β fun α ↦ E (some α)).step a)
   have h1 : D.digitStepPairing β E a 1 = s * log p := by
     rw [digitStepPairing, D.one _ he, tail_second_moment_of_indep (rank_partition_step_inf_of_indep
-      (hE.indep_uniform_coord_of_excluded_index (i := some) Option.some_ne_none)
+      (hE.indep_uniform_coord_of_excluded_index Option.some_ne_none)
       (digitBoxSum_fixed_by_joint_stabilizer D hβ (hE.of_reindexing (Option.some_injective σ)))) a,
       norm_sq_partitionFiltration he.1, he.H, ZMod.card]
   have w1 {J} (hJ : MeasurableSet J) := SpecialFiberModel.isDigitWeight_one.nonneg_memLp_indicator (p := p) hJ
@@ -515,7 +514,7 @@ theorem step_pairing_eq_rank_mul_norm_sq (hp : 3 ≤ p) (hγ : IsDigitWeight p �
     rw [← cone_pairing_self, cone_pairing_eq_joint_moment D (w1 hJ) (w1 hJ) he, ← integral_indicator_one hJ]
     congr 1; funext μ
     by_cases hμ : μ ∈ J <;> simp [hμ]
-  have hs := nonneg_of_mul_nonneg_left (by rw [← h1]; exact tail_second_moment_nonneg _ _ _) (log_pos (one_lt_prime_real (p := p)))
+  have hs := nonneg_of_mul_nonneg_left (by rw [← h1]; exact tail_second_moment_nonneg _ _ _) (log_pos (one_lt_prime_real))
   have hI I (hI : MeasurableSet I) : D.digitStepPairing β E a (I.indicator 1) = s * D.m.real I := by
     obtain ⟨ν, hν, hνq⟩ := exists_measure_of_dominated_additive D.m (fun J ↦ D.digitStepPairing β E a (J.indicator 1))
       (fun _ _ ↦ tail_second_moment_nonneg _ _ _)
@@ -595,7 +594,7 @@ private theorem even_moment_sum_recursion_with_error {Ω : Type} [MeasurableSpac
   have L j n : ∫ ω, X j ω * (∑ i, X i ω - X j ω) ^ n ∂ν = 0 := by
     have hR := hE.of_reindexing (τ := {i // i ≠ j}) Subtype.val_injective
     have hz := D.digitBoxSum_fixed_by_joint_stabilizer (fun i : {i // i ≠ j} ↦ hγ i) hR
-    have h0 := D.single_digit_pairing_away_coord_zero (hγ j) hE (i := Subtype.val) (·.2) hz
+    have h0 := D.single_digit_pairing_away_coord_zero (hγ j) hE (·.2) hz
     exact (D.integral_mul_joint_test_eq_zero (hγ j) (hE.trivialObject j) hR.1 hz hz h0 h0 (rep j) (r j) (r j)).1
       (F := (·.1 ^ n)) (by fun_prop) ((hX j).mul ((hV j).pow n)).integrable_of_moment_or_weight
   convert even_sum_moment_le_variance_bound hX (fun j ↦ by positivity) hδ m L fun j ↦ integral_sq_mul_eq_mul_integral (rep j) (r j)
@@ -639,9 +638,9 @@ theorem digit_box_even_moment_recursion (hp : 3 ≤ p) {m : ℕ} (hm : m ≠ 0) 
     have u' := hE'.trivialObject j
     obtain ⟨g, hg⟩ := conj' u.1 u'.1 (DigitProbabilityLemmas.same_law_of_locally_uniform u u')
     rw [← (law_mean_invariant_under_action g _).1, D.eqv (γ j.1) (hγ j.1) g _ u, hg,
-      integral_prod_measure_eq_quantile (rep j) (F := (· ^ k)) (by fun_prop), ← integral_const_mul]
+      integral_prod_measure_eq_quantile (rep j) (by fun_prop), ← integral_const_mul]
     simp only [mul_pow]
-  have key := D.even_moment_sum_recursion_with_error (X := fun j (ω : _ → ℝ) ↦ c * ω j) (fun j ↦ (hγ j.1).smul c) hE'
+  have key := D.even_moment_sum_recursion_with_error (fun j ↦ (hγ j.1).smul c) hE'
     (fun j ↦ by rw [D.smul (hγ j.1) (hE'.trivialObject j) c]; exact Φ.smul c (rep j)) hp (inv_pos.2 u0) m
   simp only [B, J, Function.comp_apply, radial_norm_sq_eq_slope_second_moment, Fintype.sum_sigma, sum_const, card_fin, nsmul_eq_mul, ← mul_sum] at key ⊢
   refine key.trans_eq ?_
@@ -1183,7 +1182,7 @@ end SubspaceSystemAction
 
 variable {p : ℕ} [Fact p.Prime] {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)}
 
-variable (C : Finset (OnePoint (ZMod p))) (z : OnePoint (ZMod p) → M.F) (s : OnePoint (ZMod p))
+variable (s : OnePoint (ZMod p))
 
 end RelativeFiltrationLimits
 variable {p : ℕ} [Fact p.Prime] {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} {Γ : Type} [Group Γ]
@@ -1323,7 +1322,7 @@ def carrylessFrameCombination (a : σ → ZMod (p ^ n)) (E : σ → DigitSampleS
 
 theorem digit_carryless_frame_combination (a : σ → ZMod (p ^ n)) (E : σ → DigitSampleSpace → ZMod (p ^ n)) {i : ℕ} (hi : i < n) :
     zmodBaseDigit p i ∘ carrylessFrameCombination a E = linearCombinationAtDigit i a E :=
-  funext fun ω ↦ congrFun ((ofBijective _ (bijective_prime_power_digit_expansion (p := p) n)).apply_symm_apply
+  funext fun ω ↦ congrFun ((ofBijective _ (bijective_prime_power_digit_expansion n)).apply_symm_apply
     (fun j : Fin n ↦ linearCombinationAtDigit j a E ω)) ⟨i, hi⟩
 
 /-- Two frames have the same truncation fibers when equality of their truncated tuples defines the same relation at every depth. -/
@@ -1374,7 +1373,7 @@ theorem same_truncation_fibers_carryless_matrix (E : σ → DigitSampleSpace →
 theorem uniform_full_digit_tuple (hE : IsLocallyUniform fun ω α ↦ E α ω) :
     IsLocallyUniform fun ω (a : σ × Fin n) ↦ (zmodBaseDigit p a.2 ∘ E a.1) ω :=
   locally_uniform_comp_equiv hE ((piCongrRight fun _ ↦
-    ofBijective _ (bijective_prime_power_digit_expansion (p := p) n)).trans (curry _ _ _).symm)
+    ofBijective _ (bijective_prime_power_digit_expansion n)).trans (curry _ _ _).symm)
 
 end Frames
 
@@ -1451,8 +1450,8 @@ theorem frame_truncation_sum_eq_depth_sum (hE : IsLocallyUniform fun ω α ↦ E
   obtain ⟨D⟩ := exists_uniform_digit_model (W := W)
   obtain ⟨𝒦, h⟩ := exists_digit_frame_flat D hE
   unfold frameTruncationSum truncationSumFiltration
-  rw [h.flat.flat_convolution_sums_comm (u := fun α i ↦ kernelPartitionFiltration W (reducedSubspaceHom p i ∘ E α)) fun α _ i hi ↦ h.reducedSubspaceHom α (mem_range.1 hi).le]
-  exact finset_box_fold_congr_on fun i hi ↦ (full_filtration_eq_coord_convolution (e := fun α ↦ reducedSubspaceHom p i ∘ E α) (by
+  rw [h.flat.flat_convolution_sums_comm fun α _ i hi ↦ h.reducedSubspaceHom α (mem_range.1 hi).le]
+  exact finset_box_fold_congr_on fun i hi ↦ (full_filtration_eq_coord_convolution (by
       let c := castHom (pow_dvd_pow p (mem_range.1 hi).le) (ZMod (p ^ i))
       convert hE.comp (equal_fiber_sizes_of_surjective_add_hom (AddMonoidHom.compLeft c.toAddMonoidHom σ) (ringHom_surjective c).comp_left) using 1
       funext ω α
@@ -1501,7 +1500,7 @@ theorem opposite_from_block_completion {B : DigitBlock} {x setupCost : W.M.F} (h
 theorem exists_frame_truncation_opposite (hE : IsLocallyUniform fun ω α ↦ E α ω) {B : DigitBlock} (hB : B.Is fun ω α ↦ E α ω) :
     ∃ oppositeFiltration, IsOppositeFiltration (frameTruncationSum W n E) oppositeFiltration ∧ (IsNonpositiveOnFixedPoints (frameTruncationSum W n E) ∧ B.IsFinitelySupportedSubspace (frameTruncationSum W n E)) ∧
       (IsNonpositiveOnFixedPoints oppositeFiltration ∧ B.IsFinitelySupportedSubspace oppositeFiltration) ∧ (∀ y, B.IsOffDivisor W y → IsSplitAlongFiltration (frameTruncationSum W n E) oppositeFiltration y) ∧
-      ∀ i < n, ∀ y, IsFixedOverVariable (fun ω α => zmodBaseDigit p i (E α ω)) y → ValuedFiltration.IsSplitAlongFiltration (frameTruncationSum W n E) oppositeFiltration y := by
+      ∀ i < n, ∀ y, IsFixedOverVariable (fun ω α ↦ zmodBaseDigit p i (E α ω)) y → ValuedFiltration.IsSplitAlongFiltration (frameTruncationSum W n E) oppositeFiltration y := by
   obtain ⟨D⟩ := exists_uniform_digit_model (W := W)
   obtain ⟨𝒦, h⟩ := exists_digit_frame_flat D hE
   have hon : ∀ x ∈ 𝒦, IsNonpositiveOnFixedPoints x ∧ B.IsFinitelySupportedSubspace x := fun x hx ↦ ⟨h.replication_bound x hx, (h.fix x hx).on hB.ge⟩
@@ -1560,7 +1559,7 @@ private theorem independent_two_generator_folds (h : IsIndependentDigitFamily Z)
       exact ⟨replication_bound_smul_box (hx α).1 (hV α).1 (hs α) (orth α) a b,
         k.box _ (k.smul a _ (hx α).2) _ (k.smul b _ (hV α).2)⟩)
     (x := x) (x' := fun α ↦ t • V α) (fun _ ↦ ⟨1, 0, by simp⟩) (fun _ ↦ ⟨0, t, by simp⟩)
-    (y := 0) (y' := 0) (fixed_over_variable_is_closed_cone _).1.zero (fixed_over_variable_is_closed_cone _).1.zero
+    (fixed_over_variable_is_closed_cone _).1.zero (fixed_over_variable_is_closed_cone _).1.zero
   exact ⟨hN, by simpa using hP, hB⟩
 
 /-- Convolving two independent coordinate sums after scaling the second distributes into the corresponding coordinatewise convolutions. -/
@@ -1576,7 +1575,7 @@ theorem convolution_equiv_of_coordinate_equiv (h : IsIndependentDigitFamily Z) (
     (hSourceBarycenterCondition : ∀ α, IsNonpositiveOnFixedPoints (x α ⊞₂ V α)) (hTargetBarycenterCondition : ∀ α, IsNonpositiveOnFixedPoints (y α ⊞₂ V α)) (tendsto_of_approximation : ∀ α, IsReductionCompatible (V α) (x α) (y α)) :
     IsReductionCompatible (finsetBoxFold univ V) (finsetBoxFold univ x) (finsetBoxFold univ y) := by
   refine le_antisymm (le_of_tendsto_of_tendsto' (tendsto_common_ray_shift_dist _ _ _) (by
-    rw [← sum_eq_zero (s := univ) fun α _ ↦ tendsto_of_approximation α]
+    rw [← sum_eq_zero fun α _ ↦ tendsto_of_approximation α]
     exact tendsto_finsetSum univ fun α _ ↦ tendsto_common_ray_shift_dist (V α) (x α) (y α)) fun t ↦ ?_)
     (ray_dist_nonneg _ _ _)
   rw [box_smul_convolution_of_indep h hx hV hSourceBarycenterCondition t, box_smul_convolution_of_indep h hy hV hTargetBarycenterCondition t]
@@ -1620,13 +1619,13 @@ theorem frame_equiv_of_rowwise_digit_models {E : σ → DigitSampleSpace → ZMo
   have hA := same_truncation_fibers_carryless_matrix E hg
   obtain ⟨u, ind⟩ := locally_uniform_pi_iff.1 (hL.unitIntervalMeasure hE)
   have reg α := weighted_digit_filtration_regular (D := D) (j := n + 1) (hγ α)
-  have N α := (IsReductionCompatible.zmodBaseDigit (D := D) (u α) hp (hγ α) (h α)).1
+  have N α := (IsReductionCompatible.zmodBaseDigit (u α) hp (hγ α) (h α)).1
   have c := convolution_equiv_of_coordinate_equiv ind
     (fun α ↦ ⟨by simpa using N α 0, hx α⟩)
     (fun α ↦ ⟨(reg α).replication_bound _ (u α), (reg α).eqv.idempotent_fixes_image (u α)⟩)
     (fun α ↦ truncation_sum_nonnegative_fixed (u α))
     (fun α ↦ by simpa using N α 1)
-    (fun α ↦ by simpa using (IsReductionCompatible.zmodBaseDigit (D := D) (u α) hp (hγ α) (.reductionChain_refl ..)).1 1) h
+    (fun α ↦ by simpa using (IsReductionCompatible.zmodBaseDigit (u α) hp (hγ α) (.reductionChain_refl ..)).1 1) h
   change IsReductionCompatible (frameTruncationSum W _ L) _ _ at c
   rw [hL.frame_truncation_sum hE] at c
   refine c.trans ?_
@@ -1715,7 +1714,7 @@ private theorem exists_translate_of_digit_plane (D : SingleDigitFiltrationSystem
   have h0 := joint_uniform_of_independent_vectors (ι := .refl ℕ) (linearIndependent_digit_basis_pair (p := p))
   obtain ⟨g, ha, hb⟩ := exists_rename_pair_of_same_law h0.1 h.1 (same_law_of_locally_uniform h0 h)
   refine ⟨g, fun γ hγ v ↦ ?_⟩
-  have hv : projectiveLineVector p (e p 0) (e p 1) v ≠ 0 := projective_vector_ne_zero (p := p) v
+  have hv : projectiveLineVector p (e p 0) (e p 1) v ≠ 0 := projective_vector_ne_zero v
   rw [D.link _ _ _ hγ hv, D.eqv γ hγ g _ (uniform_linear_digit_of_ne_zero hv),
     ← projective_line_eval_standard_pair v, ← ha, ← hb]
   cases v <;> rfl
@@ -1763,7 +1762,7 @@ theorem plane_digit_convolution_nonnegative : IsNonpositiveOnFixedPoints (realPl
   simp [hg γ hγ, ← smul_fiber_eq_fiber_smul]
   refine IsNonpositiveOnFixedPoints.g (fun u hu ↦ ?_) g
   rcases C.eq_empty_or_nonempty with rfl | ⟨a, hC⟩
-  · rw [fiber_congr_on_finset (z' := fun _ ↦ 0) (by simp) s, ProjectiveDigit.fiber_zero_family, cone_pairing_zero_left]
+  · rw [fiber_congr_on_finset (by simp) s, ProjectiveDigit.fiber_zero_family, cone_pairing_zero_left]
   let z := fun v : OnePoint (ZMod p) ↦ if v = a then u else 0
   have hz : realPlaceFourierKernel p C z s = u := by
     rw [realPlaceFourierKernel, projective_conv_eq_of_zero_extension p _ _ (singleton_subset_iff.2 (mem_map_of_mem _ hC)),
@@ -1850,7 +1849,7 @@ theorem digit_carryless_projective_line {i : ℕ} (hi : i < n + 1) :
 
 private theorem carryless_second_row_eq_complement : carrylessFrameCombination (projectiveFrameMatrix _ s 1) ![E₁, E₂] = projectiveComplementDigit E₁ E₂ s := by
   funext ω
-  refine (bijective_prime_power_digit_expansion (p := p) (n + 1)).1 (funext fun k ↦ ?_)
+  refine (bijective_prime_power_digit_expansion (n + 1)).1 (funext fun k ↦ ?_)
   have h := congrFun (digit_carryless_frame_combination (projectiveFrameMatrix _ s 1) ![E₁, E₂] k.2) ω
   simp at h ⊢
   rw [h]
@@ -1990,7 +1989,7 @@ variable [W.IsDense]
 
 theorem exists_flat_of_indep_fixed_family (integerNodeProjectiveConv : IsIndependentDigitFamily fun i : s ↦ Z i)
     (hx : ∀ i ∈ s, IsNonpositiveOnFixedPoints (x i) ∧ IsFixedOverVariable (Z i) (x i)) : IsContainedInFiltrationFlat s x := by
-  obtain ⟨C, hC, hmem, -⟩ := exists_flat_cone_of_indep_family integerNodeProjectiveConv (x := fun i : s ↦ x i) fun i ↦ hx i i.2
+  obtain ⟨C, hC, hmem, -⟩ := exists_flat_cone_of_indep_family integerNodeProjectiveConv fun i ↦ hx i i.2
   exact ⟨C, hC, fun i hi ↦ hmem ⟨i, hi⟩⟩
 
 /-- Independent compatible pairs give a nonnegative convolution, coordinatewise pairing sums, and coordinatewise convolution of the pairs. -/
@@ -2009,7 +2008,7 @@ theorem indep_convolution_pairing_and_box (integerNodeProjectiveConv : IsIndepen
   have fold {u : σ → W.M.F} (hu : ∀ i ∈ s, IsNonpositiveOnFixedPoints (u i) ∧ IsFixedOverVariable (Z i) (u i)) :
       (finsetBoxFold univ fun i : s ↦ u i) = finsetBoxFold s u := by
     obtain ⟨K, hK, hmem⟩ := exists_flat_of_indep_fixed_family integerNodeProjectiveConv hu
-    exact (hK.finset_box_map_embedding e (t := univ) fun i _ ↦ hmem i i.2).symm.trans (congrArg (fun t ↦ finsetBoxFold t u) he)
+    exact (hK.finset_box_map_embedding e fun i _ ↦ hmem i i.2).symm.trans (congrArg (fun t ↦ finsetBoxFold t u) he)
   rw [← sum_coe_sort s (fun i ↦ conePairing (x i) (x' i))]
   simpa only [one_smul, fold h₁, fold h₂, fold h₃] using
     independent_two_generator_folds integerNodeProjectiveConv (fun i ↦ h₁ i i.2) (fun i ↦ h₂ i i.2) (fun i ↦ (h₃ i i.2).1) 1
@@ -2110,7 +2109,7 @@ private theorem scaled_carryless_model_dist_sq_lower (c ϱ t : ℝ≥0) {x : W.M
     have := (projective_frame_same_truncation_fibers E E' (1 : ZMod p)).integerMatrixKernelPart ω ω'
     aesop
   have on : ∀ z ∈ 𝒦, IsNonpositiveOnFixedPoints z ∧ B.IsFinitelySupportedSubspace z := fun z hz ↦ ⟨hCone.replication_bound z hz,
-    ((hCone.fix z hz).mono (Z' := commonRefinement E E') fun ω ω' e ↦
+    ((hCone.fix z hz).mono fun ω ω' e ↦
       funext (Fin.forall_fin_two.2 ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩)).on hB.ge⟩
   have hFirstWindowMem : windowDigitFiltration D η l _ E ∈ 𝒦 := hCone.weightedDigitFiltration (fun _ ↦ isDigitWeight_windowIndicator η l) 0
   have hSecondWindowMem : windowDigitFiltration D η l _ E' ∈ 𝒦 := hCone.weightedDigitFiltration (fun _ ↦ isDigitWeight_windowIndicator η l) 1
@@ -2171,7 +2170,7 @@ private theorem scaled_carryless_model_dist_sq_lower (c ϱ t : ℝ≥0) {x : W.M
   have split : t • frameTruncationSum W _ ![E, E'] = t • truncationSumFiltration W _ (carrylessPairSum E E') ⊞₂ t • truncationSumFiltration W _ E := by
     rw [show frameTruncationSum W _ ![E, E'] = frameTruncationSum W _ ![carrylessPairSum E E', E] by
       rw [carryless_pair_sum_comm]
-      refine Eq.trans ?_ (SameTruncationFibers.frame_truncation_sum (W := W)
+      refine Eq.trans ?_ (SameTruncationFibers.frame_truncation_sum
         (projective_frame_same_truncation_fibers E' E (1 : ZMod p))
         (uniform_pair_of_uniform_frame.2 (locally_uniform_pair_iff.2 ⟨h₂, h₁, h₁₂.symm⟩))).symm
       unfold frameTruncationSum
@@ -2200,7 +2199,7 @@ private theorem scaled_sum_box_equiv_carryless_model : IsReductionCompatible (fr
   have w := fun _ : ℕ ↦ @isDigitWeight_windowIndicator p _ η l
   have one : ∀ i, IsDigitWeight p ((fun _ ↦ 1 : ℕ → ℝ → ℝ≥0) i) := fun _ ↦ IsDigitWeight.const 1
   have hc := projective_pair_equiv_carryless (D := D) (s := s1) (γ := c • (fun _ ↦ 1 : ℕ → ℝ → ℝ≥0))
-    (γ' := ϱ • (fun _ ↦ windowIndicator η l : ℕ → ℝ → ℝ≥0)) (x := c • kernelPartitionFiltration W (projectiveLinearDigit E E' s1))
+    (γ' := ϱ • (fun _ ↦ windowIndicator η l : ℕ → ℝ → ℝ≥0))
     (y := ϱ • G E') hE (le_trans (by norm_num) h.seven_le_prime) (fun i ↦ (one i).smul c)
     (fun i ↦ (w i).smul ϱ) ((fixed_over_variable_is_closed_cone _).1.smul c _ (partitionFiltration_fixed_by_stabilizer hL.1))
     ((fixed_over_variable_is_closed_cone E').1.smul ϱ _ (hG.is_equivariant_replication_family.eqv.idempotent_fixes_image hPointwiseCompatibility))
@@ -2274,7 +2273,7 @@ theorem substitutionPullback {n : ℕ} {E : σ → DigitSampleSpace → ZMod (p 
         (hp : 3 ≤ p) :
     IsReductionCompatible (frameTruncationSum W (n + 1) E) (finsetBoxFold univ x) (finsetBoxFold univ fun α ↦
       finsetBoxFold (range (n + 1)) fun i ↦ D.specialFiberSingleDigitFiltration (γ α i) (linearCombinationAtDigit i (g α) E)) := by
-  convert (frame_equiv_of_rowwise_digit_models (D := D) hE hg hγ hx h hp) using 2
+  convert (frame_equiv_of_rowwise_digit_models hE hg hγ hx h hp) using 2
   funext α
   exact finset_box_fold_congr_on fun i hi ↦ by rw [digit_carryless_frame_combination _ _ (mem_range.1 hi)]
 
@@ -2486,7 +2485,7 @@ theorem IsDiscriminantCoprimePrime.capped_scaled_filtration_eq_smul (h : FlatLoc
   obtain ⟨E', h₂, hI⟩ := exists_uniform_indep_of_local (ZMod (p ^ j)) hE.1
   have hP := locally_uniform_pair_iff.mpr ⟨hE, h₂, hI.symm⟩
   have hR := hG.is_equivariant_replication_family
-  rw [shiftedProjection_eq_of_joint_uniform (y := fun E ↦ ϱ • G E) (fun g L hL ↦ by rw [smul_comm, hR.eqv g L hL]) c hP]
+  rw [shiftedProjection_eq_of_joint_uniform (fun g L hL ↦ by rw [smul_comm, hR.eqv g L hL]) c hP]
   have hK := fixed_over_variable_is_closed_cone (X := W.M.F) E
   cases j with
   | zero =>
@@ -2590,7 +2589,7 @@ theorem nonempty_equivariant_relative_ultralimit (hM : M.totalValuation = 1) (a 
               simp [U.induced_morphism_filtration_eq]
               exact (projective_conv_ultralimit p _ _ U (fun d ↦ (gradedTarget d).totalValuation.le) _ fun v _ ↦
                 LatticeUltralimit.ultrafilter_bounded_morphism_filtration gradedTarget _).symm }⟩
-  · refine (U.action_ultraproduct_filtration (b := B) (φ := fun d ↦ (b d).hom (π g d)) (fun d ↦ (b d).subspaceRank _)
+  · refine (U.action_ultraproduct_filtration (fun d ↦ (b d).subspaceRank _)
       (hB g Unit) (family_is_ultrafilter_tight x hx)).trans
         ((U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_congr ((hπ g).mono fun d hd ↦ ?_))
     generalize π g d = k at hd ⊢
@@ -2973,7 +2972,7 @@ theorem exists_coordinate_shear [NeZero q] (hq : 2 ≤ q) (s : Finset ℕ) : ∃
       refine support_add.trans (union_subset ?_ ?_) <;>
         refine support_single_subset.trans (singleton_subset_iff.2 ?_)
       all_goals simp [T, hl]
-    · rw [shear_equiv_apply, shear_delta_single_eq_zero_of_off_even (m := 2 * l + 1) fun _ _ ↦ by omega, add_zero]
+    · rw [shear_equiv_apply, shear_delta_single_eq_zero_of_off_even fun _ _ ↦ by omega, add_zero]
       exact support_single_subset.trans (singleton_subset_iff.2 hm)))).trans hT)),
     fun l hl ↦ ⟨?_, ?_⟩⟩
   · rw [hc (evenIndexEmbedding l), finitary_rename_digit_linear_form ι hq, show evenIndexEmbedding l = 2 * l from rfl, shear_equiv_apply,
@@ -2981,7 +2980,7 @@ theorem exists_coordinate_shear [NeZero q] (hq : 2 ≤ q) (s : Finset ℕ) : ∃
       digit_linear_form_single_one, digit_linear_form_single_one]
     rfl
   · rw [hc (oddIndexEmbedding l), finitary_rename_digit_linear_form ι hq, show oddIndexEmbedding l = 2 * l + 1 from rfl, shear_equiv_apply,
-      shear_delta_single_eq_zero_of_off_even (m := 2 * l + 1) fun l' _ ↦ by omega, add_zero, digit_linear_form_single_one]
+      shear_delta_single_eq_zero_of_off_even fun l' _ ↦ by omega, add_zero, digit_linear_form_single_one]
 
 namespace IsCoordinateShear
 
@@ -3037,7 +3036,7 @@ theorem exists_mirror_intertwining_renaming (hq : 2 ≤ q) (d : ℕ) : ∃ τ : 
   have hp : ∀ l < d, permuteDigitIndex t (digitCoordinate q (evenIndexEmbedding l)) = digitCoordinate q (oddIndexEmbedding l) ∧
       permuteDigitIndex t (digitCoordinate q (oddIndexEmbedding l)) = digitCoordinate q (evenIndexEmbedding l) := fun l hl ↦ by
     refine ⟨Prod.ext rfl ?_, Prod.ext rfl ?_⟩ <;> simp [permuteDigitIndex, t, digitCoordinate,
-      show evenIndexEmbedding l = 2 * l from rfl, show oddIndexEmbedding l = 2 * l + 1 from rfl, hl] <;> (try split_ifs) <;> omega
+      show evenIndexEmbedding l = 2 * l from rfl, show oddIndexEmbedding l = 2 * l + 1 from rfl, hl]; (try split_ifs); omega
   have hτ : Renaming (digitCoordinatePermutation t) (both q (range d)) :=
     renaming_of_coordinate_involution inv fun n hn ↦ Prod.ext rfl (if_neg fun h ↦ hn (mem_both_coords_iff.2
       ((Nat.even_or_odd' n.2).imp fun k e ↦ ⟨by grind, e.imp (Prod.ext h.1.symm ·.symm) (Prod.ext h.1.symm ·.symm)⟩)))
@@ -3167,7 +3166,7 @@ theorem basis_renaming_fixes_away {I : Finset RichIndex} {z : W.M.F} (h : IsFixe
 
 theorem block_supported_in_basis_range (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) {l} (hl : l < d) {z : W.M.F} (h : (transformedCoordinateBlock ι g l).IsFinitelySupportedSubspace z) :
     IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) ι d) z := by
-  simpa using IsFixedOffCoordinates.renaming (IsFixedOffCoordinates.mono (I := {digitCoordinate (p ^ (j + 1)) (ι l)}) (y := (asymptoticSlope _ ι g)⁻¹ • z) h
+  simpa using IsFixedOffCoordinates.renaming (IsFixedOffCoordinates.mono (y := (asymptoticSlope _ ι g)⁻¹ • z) h
     (Finset.singleton_subset_iff.2 (mem_coordinate_range_iff.2 ⟨l, hl, rfl⟩))) (finitary_renaming_on_prefix_support ι (two_le_residue_prime p j) hg)
 
 def IsWeightStable (W : PrimeFiberFilteredSystem p) (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) :=
@@ -3278,7 +3277,7 @@ theorem mem_basis_compatible_of_coord_fixed {m : ℕ} {z} (h : IsFixedOverVariab
 
 theorem mem_basis_compatible_of_away {I : Finset RichIndex} {z : W.M.F} (h : IsFixedOffCoordinates I z)
     (hI : ∀ l, digitCoordinate (p ^ (j + 1)) (ι l) ∉ I) (g : PrimePowerFinitaryAut p j) : z ∈ IsWeightStable W ι g :=
-  mem_basis_compatible_of_support_pattern (I := I) (by rwa [inv_smul_eq_iff.2 (basis_renaming_fixes_away h hI g).symm])
+  mem_basis_compatible_of_support_pattern (by rwa [inv_smul_eq_iff.2 (basis_renaming_fixes_away h hI g).symm])
     fun l ↦ Or.inl (hI l)
 
 theorem signed_coordinate_has_pairing_model (l : ℕ) (b : ℝ) :

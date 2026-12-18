@@ -459,7 +459,7 @@ theorem ComplementaryIntegralBlocks.rel_block_base_ne_top_of_inside {T : ClosedS
     [Fintype κ] {X} (h : B.HasFiniteSupportBound X) : T.rel X (B.u κ) ≠ ∞ := by
   obtain ⟨φ, hφ, hFunctionalOnStep⟩ := ((h.eventually (gt_mem_nhds zero_lt_one)).and (eventually_ge_atTop (0 : ℝ))).exists
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ne_top_of_lt hφ, (by
-    have e := rel_shift_closed_eq φ (T.shift_mem_closed (-φ) _ (B.main_block_mem_closed (κ := κ))) (B.main_block_mem_closed (κ := κ))
+    have e := rel_shift_closed_eq φ (T.shift_mem_closed (-φ) _ (B.main_block_mem_closed)) (B.main_block_mem_closed (κ := κ))
     rw [← shift_add_closed _ _ B.main_block_mem_closed, add_neg_cancel, shift_zero_closed B.main_block_mem_closed] at e
     rw [← e, (B.pure κ).rel_shift_closed_eq hFunctionalOnStep]
     simp)⟩) (T.rel_triangle_bound _ _ _)
@@ -630,15 +630,15 @@ theorem map_sup_mem_finite_block (t : Matrix κ ι ℤ) : ∀ A ∈ finiteBlockL
   rw [stableModel.stable_coordinate_embed_sup]
   exact ne_top_of_le_ne_top hA'.2 (rel_antitone_target _ le_sup_right)
 
-open SubspaceSystem in
+open SubspaceSystem Sub in
 /-- Matrix images and pullbacks along a right inverse preserve membership in the finite block lattice. -/
 theorem block_map_comap_mem_of_right_inv [DecidableEq ι] [DecidableEq κ] (t : Matrix κ ι ℤ) (s : Matrix ι κ ℤ) (h : t * s = 1) :
     (∀ A ∈ finiteBlockLattice stableModel B ι, A.map t ∈ finiteBlockLattice stableModel B κ) ∧ ∀ A ∈ finiteBlockLattice stableModel B ι, A.pullbackTensorValuation s ∈ finiteBlockLattice stableModel B κ := by
   refine ⟨fun A hA ↦ ⟨matrix_image_mem_closed_block t A hA.1, ?_⟩, fun A hA ↦ ⟨?_, ?_⟩⟩
   · have h1 := T.rel_le_rel_of_left_le ((stableModel.J κ).monotone (by
       calc (stableModel.blockBaseSubspace B).pow κ = ((stableModel.blockBaseSubspace B).pow κ).map (t * s) := by simp_all
-        _ = (((stableModel.blockBaseSubspace B).pow κ).map s).map t := (Sub.subspace_map_map_eq_mul _ _ _).symm
-        _ ≤ ((stableModel.blockBaseSubspace B).pow ι).map t := Sub.subspace_map_mono _ (by
+        _ = (((stableModel.blockBaseSubspace B).pow κ).map s).map t := (subspace_map_map_eq_mul _ _ _).symm
+        _ ≤ ((stableModel.blockBaseSubspace B).pow ι).map t := subspace_map_mono _ (by
           rw [← (stableModel.J ι).le_iff_le, stableModel.embed_int_matrix_image, stableModel.embed_block_base_pow_eq_main, stableModel.embed_block_base_pow_eq_main]
           exact B.op (toshiftedReference s)))) (stableModel.J κ (A.map t))
     rw [stableModel.embed_block_base_pow_eq_main, stableModel.embed_int_matrix_image, stableModel.embed_int_matrix_image, stableModel.embed_block_base_pow_eq_main] at h1
@@ -647,7 +647,7 @@ theorem block_map_comap_mem_of_right_inv [DecidableEq ι] [DecidableEq κ] (t : 
   · rw [comap_right_inverse_eq_kernel_map h]
     exact matrix_image_mem_closed_block t _ (inf_comap_mem_closed_block _ A hA.1 ⊥ bot_mem_closed_block_sublattice)
   · rw [stableModel.embed_int_matrix_comap]
-    exact ne_top_of_le_ne_top hA.2 ((T.rel_le_rel_of_left_le (Sub.subspace_map_le_iff_le_pullback.1 (B.op (toshiftedReference s))) _).trans (RelativeRankSubspaceSystem.rel_matrix_comap_le _ _ _ _))
+    exact ne_top_of_le_ne_top hA.2 ((T.rel_le_rel_of_left_le (subspace_map_le_iff_le_pullback.1 (B.op (toshiftedReference s))) _).trans (RelativeRankSubspaceSystem.rel_matrix_comap_le _ _ _ _))
 
 theorem finite_block_lattice_le_closed κ [Fintype κ] : finiteBlockLattice stableModel B κ ≤ closedBlockSublattice stableModel B κ := fun _ hA ↦ hA.1
 
@@ -660,7 +660,7 @@ theorem block_shift_sup_shifted_base (t φ : ℝ) : ∀ S ∈ closedBlockSublatt
     transportedBlockShift stableModel t (S ⊔ transportedBlockShift stableModel (φ - t) ((stableModel.blockBaseSubspace B).pow κ)) := by
   intro S hS
   apply (stableModel.J κ).injective
-  rw [stableModel.stable_coordinate_embed_sup, embed_block_shift_eq_shift hS.1, embed_shift_block_base_pow, embed_block_shift_eq_shift ((closedBlockSublattice stableModel B κ).sup_mem hS (block_shift_mem_closed_sublattice (block_base_pow_mem_closed_sublattice (stableModel := stableModel) (B := B) κ) _)).1, stableModel.stable_coordinate_embed_sup, embed_shift_block_base_pow,
+  rw [stableModel.stable_coordinate_embed_sup, embed_block_shift_eq_shift hS.1, embed_shift_block_base_pow, embed_block_shift_eq_shift ((closedBlockSublattice stableModel B κ).sup_mem hS (block_shift_mem_closed_sublattice (block_base_pow_mem_closed_sublattice κ) _)).1, stableModel.stable_coordinate_embed_sup, embed_shift_block_base_pow,
 
     ClosedSubspaceSystem.shift_sup_closed _ hS.1 (T.shift_mem_closed _ _ B.main_block_mem_closed), ← ClosedSubspaceSystem.shift_add_closed _ _ B.main_block_mem_closed, add_sub_cancel]
 
@@ -744,7 +744,7 @@ theorem finite_block_lattice_is_closed (hf : 0 < f) {ι : Type} [Fintype ι] (A 
   filter_upwards [(ENNReal.tendsto_nhds_zero.1 (hA m).1.2) (ε / 2) (ENNReal.half_pos hε.ne')] with φ hφ
   exact (T.rel_triangle_bound _ _ _).trans ((add_le_add (le_add_self.trans hm) hφ).trans (ENNReal.add_halves ε).le)
 
-open ClosedSubspaceSystem in
+open ClosedSubspaceSystem ComplementaryIntegralBlocks in
 /-- A compatible sequence of finite block truncations has a closed block limit with exactly the prescribed truncations. -/
 theorem exists_block_limit_of_truncations (hf : 0 < f) {ι : Type} [Fintype ι] (S : ℕ → stableModel.Q.toSubspaceSystem.Sub ι) (hS : ∀ n, S n ∈ finiteBlockLattice stableModel B ι)
     (h : ∀ n : ℕ, S n = S (n + 1) ⊔ transportedBlockShift stableModel (n : ℝ) ((stableModel.blockBaseSubspace B).pow ι)) :
@@ -763,11 +763,11 @@ theorem exists_block_limit_of_truncations (hf : 0 < f) {ι : Type} [Fintype ι] 
     rw [(B.pure' ι).rel_shift_closed_eq (Nat.cast_nonneg N)]
     exact ENNReal.ofReal_ne_top) fun n ↦ by
     rw [B.action_fixes_shift_base_pow, hX n, sup_assoc, sup_assoc, sup_eq_right.2 ((shift_anti_closed (by simp) hu').trans le_sup_right)]
-  have hL := ComplementaryIntegralBlocks.HasFiniteSupportBound.mono B (hI 0) (le_of_forall_le_nat_truncate hUC (hXC 0) fun φ ↦ le_sup_left.trans ((hU φ).trans_le (sup_le_sup (hanti (Nat.zero_le φ)) (le_sup_right.trans (B.action_fixes_shift_base_pow _).ge))))
+  have hL := HasFiniteSupportBound.mono B (hI 0) (le_of_forall_le_nat_truncate hUC (hXC 0) fun φ ↦ le_sup_left.trans ((hU φ).trans_le (sup_le_sup (hanti (Nat.zero_le φ)) (le_sup_right.trans (B.action_fixes_shift_base_pow _).ge))))
   have hBlockTruncationIdentity : ∀ n : ℕ, U ⊔ T.approx_tensor_pow n (B.u ι) = stableModel.J ι (S n) := by
     intro n
     have hJ : B.HasFiniteSupportBound (U ⊔ T.approx_tensor_pow n (B.u ι)) :=
-      ComplementaryIntegralBlocks.HasFiniteSupportBound.join_closed B hL (ComplementaryIntegralBlocks.HasFiniteSupportBound.approx_tensor_pow B (B.main_block_mem_closed (κ := ι)) B.main_block_is_asymptotically_inside _)
+      HasFiniteSupportBound.join_closed B hL (HasFiniteSupportBound.approx_tensor_pow B (B.main_block_mem_closed) B.main_block_is_asymptotically_inside _)
     have he : U ⊔ T.approx_tensor_pow n (B.u ι) ⊔ T.approx_tensor_pow n (B.u' ι) = stableModel.J ι (S n) ⊔ T.approx_tensor_pow n (B.u' ι) := by
       rw [sup_assoc, ← B.action_fixes_shift_base_pow, hU]
     have h1 := B.rel_sup_shifted_complement_eq hJ (hI n) n
@@ -874,15 +874,15 @@ namespace ShuktaAnalysis.Field.ScalarMatrixNorm
 
 variable {O : Type} [CommRing O] {D : Type} [Fintype D]
 
-open Ideal in
+open Ideal Module in
 /-- An element of valuation one at the chosen prime and zero at the other primes has norm valuation equal to the residue degree. -/
-theorem padic_val_norm_eq_residue_degree [IsDedekindDomain O] (ω : Module.Basis D ℤ O) (P : Nat.Primes)
+theorem padic_val_norm_eq_residue_degree [IsDedekindDomain O] (ω : Basis D ℤ O) (P : Nat.Primes)
     (𝔓 : Ideal O) [𝔓.IsPrime] f (hcard : Nat.card (O ⧸ 𝔓) = (P : ℕ) ^ f) a (hFirstConstraint : a ∈ 𝔓)
     (hSecondConstraint : a ∉ 𝔓 ^ 2) (ha : ∀ otherPrimeIdeal : Ideal O, otherPrimeIdeal.IsPrime → ((P : ℕ) : O) ∈ otherPrimeIdeal → otherPrimeIdeal ≠ 𝔓 → a ∉ otherPrimeIdeal) :
     padicValInt P (Algebra.norm ℤ a) = f := by
-  haveI := Module.Free.of_basis ω
-  haveI := Module.Finite.of_basis ω
-  haveI := Module.Free.infinite ℤ O
+  haveI := Free.of_basis ω
+  haveI := Finite.of_basis ω
+  haveI := Free.infinite ℤ O
   obtain ⟨I, hI⟩ : 𝔓 ∣ span {a} := by simp_all
   have haI := hI ▸ mem_span_singleton_self a
   have hI0 : I ≠ ⊥ := by
@@ -1073,7 +1073,7 @@ theorem exists_complementary_integral_blocks [IsDedekindDomain O] {T : ClosedSub
   have hImageComparison := T.shift_le_self_of_nonneg 1 zero_le_one _ hmem
   have hao : (T.o.pow (κ × D)).map (restrictScalarsMatrix ω (a • (1 : Matrix κ κ O))) = T.approx_tensor_pow 1 (u κ) ⊔ u' κ := by
     rw [← hsup, SubspaceSystem.Sub.subspace_map_sup]
-    exact congrArg₂ (· ⊔ ·) hA (scalar_image_eq_self_on_other_block T ω hT hε 𝔓 idempotent_sub_one_mem_prime_pow hε0 hu' (u' κ) (hu' κ).1 (local_idem_image_saturated_stable T ω hT hε' hu' (κ := κ)).2 0
+    exact congrArg₂ (· ⊔ ·) hA (scalar_image_eq_self_on_other_block T ω hT hε 𝔓 idempotent_sub_one_mem_prime_pow hε0 hu' (u' κ) (hu' κ).1 (local_idem_image_saturated_stable T ω hT hε' hu').2 0
       (le_of_eq (by rw [neg_zero, ClosedSubspaceSystem.shift_zero_closed (hu' κ).1])) a ha')
   have hd := ScalarMatrixNorm.det_restrict_scalar_eq_norm_pow ω (κ := κ) a
   have hValidTagPairing : padicValInt P (restrictScalarsMatrix ω (a • (1 : Matrix κ κ O))).det = Fintype.card κ * f := by
@@ -1193,7 +1193,7 @@ def generated_subspace_action : closedBlockModel.T'.SubspaceSystemAction Γ wher
     exact a.mul g h _ hS.1)
   rel g _ _ _ hS _ hS' := closedBlockModel.block_action_preserves_rel hT hε hu a g hS hS'
   o g ι _ := (closedBlockModel.J ι).injective (by
-    rw [closedBlockModel.embed_transported_block_action hT hε hu a g (ClosedSubspaceSystem.base_pow_mem_closed (ι := ι)), closedBlockModel.embed_base_pow_eq_block]
+    rw [closedBlockModel.embed_transported_block_action hT hε hu a g ClosedSubspaceSystem.base_pow_mem_closed, closedBlockModel.embed_base_pow_eq_block]
     classical
     exact local_action_fixes_idempotent_image T ω hT hε hu a g)
   sup g _ _ _ hS _ hS' := closedBlockModel.block_action_preserves_sup hT hε hu a g hS hS'
@@ -1260,7 +1260,7 @@ theorem stable_subspace_eq_sup_block_infs {P : Nat.Primes} (hT : T.IsPadicScalin
     convert neg_mem (hε N).1 using 1
     ring
   have h1 := calc
-    S ≤ (S ⊔ u' κ) ⊓ (u κ ⊔ u' κ) := le_inf le_sup_left (hSo.trans (idempotent_image_complementary T ω hT hε hu hu' (κ := κ)).1.ge)
+    S ≤ (S ⊔ u' κ) ⊓ (u κ ⊔ u' κ) := le_inf le_sup_left (hSo.trans (idempotent_image_complementary T ω hT hε hu hu').1.ge)
     _ ≤ (S ⊔ u' κ) ⊓ u κ ⊔ u' κ := inf_sup_le_assoc_of_le _ le_sup_right
     _ ≤ _ := sup_le_sup_right (le_inf (by
     refine ClosedSubspaceSystem.le_of_forall_le_nat_truncate ((T.C _).inf_mem ((T.C _).sup_mem hS (hu' κ).1) (hu κ).1) hS fun N ↦ ?_
@@ -1286,7 +1286,7 @@ theorem restricted_matrix_image_inf_block {P : Nat.Primes} (hT : T.IsPadicScalin
     conv_lhs => rw [(stable_subspace_eq_sup_block_infs T ω hT hε hu hu' S hS hSubspaceIntegralScalarStable hSo)]
     exact subspace_map_sup _ _ _
   rw [e2]
-  exact rB_sup_inf (idempotent_image_complementary T ω hT hε hu hu' (κ := κ')).2 ((subspace_map_mono _ inf_le_right).trans (restricted_matrix_image_le_idem_block T ω hT hε hu t)) ((subspace_map_mono _ inf_le_right).trans (restricted_matrix_image_le_idem_block T ω hT (padic_idempotent_sequence_complement hε) hu' t))
+  exact rB_sup_inf (idempotent_image_complementary T ω hT hε hu hu').2 ((subspace_map_mono _ inf_le_right).trans (restricted_matrix_image_le_idem_block T ω hT hε hu t)) ((subspace_map_mono _ inf_le_right).trans (restricted_matrix_image_le_idem_block T ω hT (padic_idempotent_sequence_complement hε) hu' t))
 
 /-- Relative rank between closed stable subspaces below the base is the sum of the relative ranks in the two complementary blocks. -/
 theorem rel_eq_add_of_idempotent_blocks {P : Nat.Primes} (hT : T.IsPadicScalingAt P) {ε : ℕ → O} (hε : IsPadicIdempotentSequence P ε)
@@ -1301,7 +1301,7 @@ theorem rel_eq_add_of_idempotent_blocks {P : Nat.Primes} (hT : T.IsPadicScalingA
   have hXS : X ≤ S := inf_le_left
   have hr := T.rel_add_eq_sup_add_inf (inf_le_inf_right (u κ) hXS) (inf_le_inf_right (u' κ) hXS)
   rw [← (stable_subspace_eq_sup_block_infs T ω hT hε hu hu' S hS hSubspaceIntegralScalarStable hSo), ← hx, (eq_bot_iff.2 ((inf_le_inf inf_le_right inf_le_right).trans
-      (idempotent_image_complementary T ω hT hε hu hu' (κ := κ)).2.le)), T.rel_eq_zero_of_le bot_le, add_zero] at hr
+      (idempotent_image_complementary T ω hT hε hu hu').2.le)), T.rel_eq_zero_of_le bot_le, add_zero] at hr
   rw [← T.rel_eq_rel_inf_right S S', ← hr]
   congr 1 <;> apply T.rel_eq_of_inf_eq <;> dsimp [X] <;> grind
 
@@ -1419,7 +1419,7 @@ theorem rel_localized_block_eq_residue_rank (ε : ℕ → 𝓞 L) (hε : IsPadic
   conv_lhs at hDefectEstimate => rw [hB]
   have he := ((h.A.pl p.1.P).T).rel_eq_sup_add_inf_fixed hShiftMainIntersectionLeSelf (B ⊓ u' κ)
   rw [(eq_bot_iff.2 ((inf_le_inf inf_le_right inf_le_right).trans
-      (idempotent_image_complementary _ h.ω hT hε hu hu' (κ := κ)).2.le)), ((h.A.pl p.1.P).T).rel_eq_zero_of_le bot_le, add_zero] at he
+      (idempotent_image_complementary _ h.ω hT hε hu hu').2.le)), ((h.A.pl p.1.P).T).rel_eq_zero_of_le bot_le, add_zero] at he
   rw [integral_scalar_image_sup, hX, hY, ← he] at hDefectEstimate
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg f), ENNReal.ofReal_natCast, ← hDefectEstimate]
   apply RelativeRankTheory.rel_eq_of_inf_eq
@@ -1477,10 +1477,10 @@ theorem prime_block_localization_pure_and_rank {κ} [Fintype κ] (S : h.W.M.Sub 
     rw [h.embed_localized_subspace_eq_block_inf p primeBlockModel hε hu, primeBlockModel.embed_base_pow_eq_block]
     simp
   · apply (primeBlockModel.J κ).injective
-    rw [primeBlockModel.M.stable_coordinate_embed_inf, primeBlockModel.embed_closed_block_shift r _ hm, primeBlockModel.embed_closed_block_shift r _ (ClosedSubspaceSystem.base_pow_mem_closed (T := primeBlockModel.T') (ι := κ)), primeBlockModel.embed_base_pow_eq_block,
+    rw [primeBlockModel.M.stable_coordinate_embed_inf, primeBlockModel.embed_closed_block_shift r _ hm, primeBlockModel.embed_closed_block_shift r _ ClosedSubspaceSystem.base_pow_mem_closed, primeBlockModel.embed_base_pow_eq_block,
       h.embed_localized_subspace_eq_block_inf p primeBlockModel hε hu, ← hUniformUpperOrConvexity.2.2 r hr, ← inf_assoc, inf_right_idem, ((h.A.local_image_pure_and_rank_eq p.1.P (h.e κ S)).1.meet_closed hUniformUpperOrConvexity).2.2 r hr]
   have hrel := primeBlockModel.embed_rel_eq_scale_mul (h.localizeFieldSubspaceInBlock p primeBlockModel S) (primeBlockModel.T'.approx_tensor_pow 1 (primeBlockModel.T'.o.pow κ))
-  rw [h.embed_localized_subspace_eq_block_inf p primeBlockModel hε hu, primeBlockModel.embed_closed_block_shift 1 _ (ClosedSubspaceSystem.base_pow_mem_closed (T := primeBlockModel.T') (ι := κ)), primeBlockModel.embed_base_pow_eq_block,
+  rw [h.embed_localized_subspace_eq_block_inf p primeBlockModel hε hu, primeBlockModel.embed_closed_block_shift 1 _ ClosedSubspaceSystem.base_pow_mem_closed, primeBlockModel.embed_base_pow_eq_block,
     PrimeBlockRank.rel_localized_block_eq_residue_rank h p primeBlockModel ε hε idempotent_sub_one_mem_prime_pow hε0 hu hu' hcard S,
     ENNReal.ofReal_mul (Nat.cast_nonneg f), ENNReal.ofReal_natCast] at hrel
   rw [ClosedSubspaceSystem.endomorphismRank, ← ((ENNReal.mul_right_inj (by exact_mod_cast primeBlockModel.hf.ne') (ENNReal.natCast_ne_top f)).1 hrel), ENNReal.toReal_ofReal (RankedSubspaceSystem.subspace_rank_nonneg S)]
@@ -1553,7 +1553,7 @@ theorem prime_block_localization_step_sup U U' (hU : U ∈ h.W.generatingFiltrat
       (h.A.local_image_pure_and_rank_eq _ (h.e Unit S)).1.1 (h.localized_restriction_is_scalar_stable _ S)
       (h.A.local_image_pure_and_rank_eq _ (h.e Unit S)).1.2.1
   rw [show q U ⊔ q U' = ((q U ⊓ v) ⊔ (q U' ⊓ v)) ⊔ ((q U ⊓ v') ⊔ (q U' ⊓ v')) by grind]
-  exact rB_sup_inf (idempotent_image_complementary _ _ hT hε hu hu' (κ := Unit)).2
+  exact rB_sup_inf (idempotent_image_complementary _ _ hT hε hu hu').2
     (sup_le inf_le_right inf_le_right) (sup_le inf_le_right inf_le_right)
 
 /-- Builds the number field prime-local model using the closed prime block, its integral coordinate structure, and the localization map. -/
@@ -1638,7 +1638,7 @@ theorem lies_over_int_prime_iff_mem {K : Type*} [Field K] [NumberField K] (𝔔 
 theorem ramification_eq_one_of_coprime_discr {K : Type*} [Field K] [NumberField K] (hP : ¬ ((P : ℕ) : ℤ) ∣ NumberField.discr K)
     (𝔔 : Ideal (𝓞 K)) [𝔔.IsPrime] [𝔔.LiesOver (Ideal.span {((P : ℕ) : ℤ)})] : 𝔔.ramificationIdx ℤ = 1 := by
   have := (NumberField.not_dvd_discr_iff_forall_mem K (𝓞 K) (nat_prime_cast_int_prime P)).1 hP 𝔔 inferInstance
-    (by simpa using (lies_over_int_prime_iff_mem (P := P) 𝔔).1 inferInstance)
+    (by simpa using (lies_over_int_prime_iff_mem 𝔔).1 inferInstance)
   exact Ideal.ramificationIdx_eq_one 𝔔 ℤ
 
 open Ideal in
@@ -1656,12 +1656,12 @@ theorem mem_rational_prime_pow_of_mem_all (hP : IsDiscriminantCoprimePrime L P) 
   let p := span {((P : ℕ) : ℤ)}
   have he : span {((P : ℕ) : 𝓞 L)} = ∏ Q ∈ p.primesOver (𝓞 L), Q := by
     rw [← show p.map (algebraMap ℤ (𝓞 L)) = span {((P : ℕ) : 𝓞 L)} by simp [p, map_span],
-      map_algebraMap_eq_finsetProd_pow (R := 𝓞 L) (by simpa [p] using P.2.ne_zero)]
+      map_algebraMap_eq_finsetProd_pow (by simpa [p] using P.2.ne_zero)]
     refine prod_congr rfl fun Q hQ ↦ ?_
     have hQ' : Q ∈ p.primesOver (𝓞 L) := by simp_all
     have := hQ'.1
     have := hQ'.2
-    rw [ramification_eq_one_of_coprime_discr (P := P) hP Q, pow_one]
+    rw [ramification_eq_one_of_coprime_discr hP Q, pow_one]
   rw [← span_singleton_pow, he, ← prod_pow, prod_eq_iInf_of_pairwise_isCoprime]
   · simp
     intro Q hQ
@@ -1693,7 +1693,7 @@ namespace Shukta
 open Matrix
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι]
 
-open Int LinearMap in
+open Int LinearMap Module in
 /-- Induct on nonsingular integer matrices using Smith normal form. -/
 private theorem int_matrix_det_ne_zero_induction (P : Matrix ι ι ℤ → Prop)
     (unit : ∀ a, IsUnit a.det → P a)
@@ -1710,7 +1710,7 @@ private theorem int_matrix_det_ne_zero_induction (P : Matrix ι ι ℤ → Prop)
     have h : f (w j) = d j • c j := by
       change (↑(e (e.symm (v j))) : ι → ℤ) = _
       simp_all
-    rw [toMatrix_apply, h, map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply]
+    rw [toMatrix_apply, h, map_smul, Finsupp.smul_apply, Basis.repr_self_apply]
     by_cases hij : i = j <;> simp [hij, eq_comm]
   have he : b.toMatrix c * diagonal d * w.toMatrix b = p := by
     rw [← hd, basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
@@ -1718,7 +1718,7 @@ private theorem int_matrix_det_ne_zero_induction (P : Matrix ι ι ℤ → Prop)
   have h0 : (diagonal d).det ≠ 0 := by
     simp only [← he, det_mul] at hp
     simp_all
-  have hu (b c : Module.Basis ι ℤ (ι → ℤ)) :=
+  have hu (b c : Basis ι ℤ (ι → ℤ)) :=
     isUnit_det_of_right_inverse (b.toMatrix_mul_toMatrix_flip c)
   rw [← he]
   exact mul _ _ (by rw [det_mul]
@@ -1757,9 +1757,9 @@ private theorem pow_map_diag_update_eq_inf_comap {R : Type} [CommRing R] {M : Su
       have h₂ := mem_subspace_coordinate_power.1 hy k
       grind
     · have h := congrFun e ()
-      by_cases hk : k = i <;> simp_all [hd, generated_subspace_action_smul_apply, selector_matrix_action_apply]
+      by_cases hk : k = i <;> simp_all [generated_subspace_action_smul_apply, selector_matrix_action_apply]
 
-open Matrix ClosedSubspaceSystem in
+open Matrix ClosedSubspaceSystem Sub in
 /-- The local index of a nonsingular integer matrix on the base lattice equals the p-adic valuation of its determinant. -/
 private theorem rel_o_pow_map_eq_padicVal_det {p : Matrix ι ι ℤ} (hp : p.det ≠ 0) :
     (A.pl ℓ).T.rel ((A.pl ℓ).T.o.pow ι) (((A.pl ℓ).T.o.pow ι).map p) =
@@ -1782,11 +1782,11 @@ private theorem rel_o_pow_map_eq_padicVal_det {p : Matrix ι ι ℤ} (hp : p.det
   refine int_matrix_det_ne_zero_induction (fun a ↦ f a = (padicValInt ℓ a.det : ℕ)) ?_
     (fun i q hq ↦ ?_) (fun a b ha hb h1 h2 ↦ ?_) hp
   · intro a ha
-    rw [show f a = 0 from T.rel_eq_zero_of_le (by rw [Sub.matrix_map_pow_of_right_inverse (mul_nonsing_inv a ha)])]
+    rw [show f a = 0 from T.rel_eq_zero_of_le (by rw [matrix_map_pow_of_right_inverse (mul_nonsing_inv a ha)])]
     simp [padicValInt, Int.isUnit_iff_natAbs_eq.1 ha]
   · simp [f]
     rw [pow_map_diag_update_eq_inf_comap, T.rel_eq_rel_inf_right, ← T.rel_matrix_map_eq_comap,
-      Sub.matrix_map_pow_of_right_inverse (selector_mul_transpose_of_injective fun _ _ _ ↦ Subsingleton.elim _ _), A.local_scalar_map_eq_valuation_shift ℓ _ base_pow_mem_closed q hq,
+      matrix_map_pow_of_right_inverse (selector_mul_transpose_of_injective fun _ _ _ ↦ Subsingleton.elim _ _), A.local_scalar_map_eq_valuation_shift ℓ _ base_pow_mem_closed q hq,
       SaturationCalculus.rel_base_pow_shift_eq_ofReal (Nat.cast_nonneg _)]
     simp [Finset.prod_update_of_mem]
   · rw [split a b ha, h1, h2, det_mul, padicValInt.mul ha hb, Nat.cast_add]
@@ -1834,8 +1834,8 @@ theorem UnramifiedPrimeBlockData.nonempty_of_construction {P : Nat.Primes} (hP :
     let p : Ideal ℤ := Ideal.span {((P : ℕ) : ℤ)}
     simpa [val, p, Ideal.map_span] using
       (Ideal.IsDedekindDomain.ramificationIdx'_eq_multiplicity (Ideal.map_ne_bot_of_ne_bot (by simpa [p] using P.2.ne_zero)) ‹𝔓.IsPrime›).symm.trans
-        (int_prime_ramificationIdx'_eq_one (P := P) hP 𝔓)
-  obtain ⟨hf, hcard⟩ := residue_degree_pos_and_card_eq (L := L) 𝔓 hPrimeSupportCondition
+        (int_prime_ramificationIdx'_eq_one hP 𝔓)
+  obtain ⟨hf, hcard⟩ := residue_degree_pos_and_card_eq 𝔓 hPrimeSupportCondition
   let T := (h.A.pl P).T
   have hT : T.IsPadicScalingAt P := h.rational_place_has_padic_scaling _
   obtain ⟨u, hu⟩ := exists_local_idempotent_images T h.ω hT hε
@@ -2092,8 +2092,8 @@ open Int Classical Matrix in
 /-- Relates the sum of residue evaluation ranks after an integral matrix map to the corresponding restricted image rank. -/
 theorem sum_residue_image_ranks_of_matrix_map (hP : IsDiscriminantCoprimePrime L P) (s : Finset (𝓞 L →+* primeFieldAlgClosure P)) (hs : ∀ ι, ι ∈ s)
     (t : Matrix κ' κ (𝓞 L)) S :
-    ∑ ι ∈ s, RankedSubspaceSystem.subspaceRank (M := (h.A.res P).M) ((h.reduceNumberFieldSubspace ι S).map (t.map ι)) =
-      RankedSubspaceSystem.subspaceRank (M := (h.A.res P).M) ((h.A.red P (h.e κ S)).map ((restrictScalarsMatrix h.ω t).map (Int.castRingHom (primeFieldAlgClosure P)))) := open SubspaceSystem.Sub RankedSubspaceSystem Matrix in by
+    ∑ ι ∈ s, RankedSubspaceSystem.subspaceRank ((h.reduceNumberFieldSubspace ι S).map (t.map ι)) =
+      RankedSubspaceSystem.subspaceRank ((h.A.red P (h.e κ S)).map ((restrictScalarsMatrix h.ω t).map (Int.castRingHom (primeFieldAlgClosure P)))) := open SubspaceSystem.Sub RankedSubspaceSystem Matrix in by
   classical
   let Y := (h.A.red P (h.e κ S)).map ((restrictScalarsMatrix h.ω t).map (Int.castRingHom (primeFieldAlgClosure P)))
   have hY (a : 𝓞 L) : Y.map ((restrictScalarsMatrix h.ω (a • (1 : Matrix κ' κ' (𝓞 L)))).map
@@ -2112,10 +2112,10 @@ theorem sum_residue_image_ranks_of_matrix_map (hP : IsDiscriminantCoprimePrime L
   let K := primeFieldAlgClosure P
   let M := (h.A.res P).M
   let V : Matrix s h.D K := of fun i j ↦ i.1 (h.ω j)
-  have hli := (residue_basis_evaluations_independent (L := L) (P : ℕ) hP h.ω).comp (fun ι : s ↦ ι.1) Subtype.val_injective
+  have hli := (residue_basis_evaluations_independent (P : ℕ) hP h.ω).comp (fun ι : s ↦ ι.1) Subtype.val_injective
   let b := basisOfLinearIndependentOfCardEqFinrank' _ hli (by
     rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, Nat.card_congr (Equiv.subtypeUnivEquiv hs),
-      card_residue_homs_eq_finrank (L := L) (P : ℕ) hP, Module.finrank_eq_card_basis h.b])
+      card_residue_homs_eq_finrank (P : ℕ) hP, Module.finrank_eq_card_basis h.b])
   let c := Pi.basisFun K h.D
   have e : V = (c.toMatrix b)ᵀ := by aesop
   let W := (b.toMatrix c)ᵀ
@@ -2160,8 +2160,8 @@ theorem sum_residue_image_ranks_of_matrix_map (hP : IsDiscriminantCoprimePrime L
 /-- The rank of a residue matrix image is invariant under Frobenius on the residue homomorphism. -/
 theorem residue_image_rank_frobenius_eq (ι ι' : 𝓞 L →+* primeFieldAlgClosure P) (hι : ∀ x, ι' x = ι x ^ (P : ℕ)) (t : Matrix κ' κ (𝓞 L))
     S :
-    RankedSubspaceSystem.subspaceRank (M := (h.A.res P).M) ((h.reduceNumberFieldSubspace ι' S).map (t.map ι')) =
-      RankedSubspaceSystem.subspaceRank (M := (h.A.res P).M) ((h.reduceNumberFieldSubspace ι S).map (t.map ι)) := by
+    RankedSubspaceSystem.subspaceRank ((h.reduceNumberFieldSubspace ι' S).map (t.map ι')) =
+      RankedSubspaceSystem.subspaceRank ((h.reduceNumberFieldSubspace ι S).map (t.map ι)) := by
   let F := frobenius (primeFieldAlgClosure P) (P : ℕ)
   have et : t.map ι' = (t.map ι).map F := by aesop
   have ev : blockResidueEvaluationMatrix h.ω ι' κ = (blockResidueEvaluationMatrix h.ω ι κ).map F := by
@@ -2206,9 +2206,9 @@ open Shukta ShuktaAnalysis.Field
 section Closed
 variable {O : Type} [CommRing O] {D : Type} [Fintype D] (T : ClosedSubspaceSystem) (ω : Module.Basis D ℤ O)
 
-open SubspaceSystem Sub in
+open SubspaceSystem Sub Nat in
 /-- The relative rank of the weighted integral image equals the relative rank of the corresponding image inside the selected prime component. -/
-theorem weighted_image_rel_eq_component_rel {P : Nat.Primes} (hT : T.IsPadicScalingAt P)
+theorem weighted_image_rel_eq_component_rel {P : Primes} (hT : T.IsPadicScalingAt P)
     {ε : ℕ → O} (hε : IsPadicIdempotentSequence P ε)
     {u u' : ∀ (κ : Type) [Fintype κ], T.Sub (κ × D)} (hu : IsIdempotentImageFamily T ω ε u)
     (hu' : IsIdempotentImageFamily T ω (fun N ↦ 1 - ε N) u') {κ κ' : Type} [Fintype κ] [Fintype κ']
@@ -2227,14 +2227,14 @@ theorem weighted_image_rel_eq_component_rel {P : Nat.Primes} (hT : T.IsPadicScal
   have hsmall {a} {S U : T.Sub (κ × D)} (hS : S ≤ U)
       (hU : integralScalarImage T ω a U ≤ T.approx_tensor_pow (1 : ℕ) (T.o.pow (κ × D))) :
       (integralScalarImage T ω a S).map q ≤ C := by
-    simpa only [Nat.cast_one] using
+    simpa only [cast_one] using
       (subspace_map_mono q ((integral_scalar_image_mono T ω a hS).trans hU)).trans
-        (ClosedSystemBasic.map_shift_base_pow_le (T := T) (↑(1 : ℕ)) q)
+        (ClosedSystemBasic.map_shift_base_pow_le (↑(1 : ℕ)) q)
   have he : T.rel X C = T.rel (A.map q) C := by
     have hle := subspace_map_mono q (le_sup_scalar_images_of_add_eq_one T ω (ε 1) (1 - ε 1) (add_sub_cancel _ _) A)
     rw [subspace_map_sup] at hle
     refine le_antisymm (T.rel_le_rel_of_left_le (subspace_map_mono q
-      (integral_scalar_stable_inf _ _ hBs (local_idem_image_saturated_stable T ω hT hε hu (κ := κ)).2 _)) C) ?_
+      (integral_scalar_stable_inf _ _ hBs (local_idem_image_saturated_stable T ω hT hε hu).2 _)) C) ?_
     rw [← T.rel_sup_right_eq X C]
     exact T.rel_le_rel_of_left_le (hle.trans (sup_le le_sup_left ((hsmall inf_le_right
       (scalar_idem_image_le_shift_of_mul_mem T ω hT hu _ 1 (by simpa [mul_comm] using hz))).trans le_sup_right))) C
@@ -2243,7 +2243,7 @@ theorem weighted_image_rel_eq_component_rel {P : Nat.Primes} (hT : T.IsPadicScal
   conv_lhs => rw [stable_subspace_eq_sup_block_infs T ω hT hε hu hu' B hB.1 hBs hB.2.1,
     integral_scalar_image_sup, subspace_map_sup]
   rw [sup_comm X, T.rel_sup_eq_of_le (hsmall inf_le_right (scalar_idem_image_le_shift_of_mul_mem T ω hT hu' _ 1 hz)) X, he]
-  rw [← (local_idem_image_saturated_stable T ω hT hε hu (κ := κ')).1.2.2 1 zero_le_one]
+  rw [← (local_idem_image_saturated_stable T ω hT hε hu).1.2.2 1 zero_le_one]
   exact T.rel_eq_of_inf_eq (by
     rw [← inf_assoc, inf_eq_left.2 ((subspace_map_mono q inf_le_right).trans
       (restricted_matrix_image_le_idem_block T ω hT hε hu t))])

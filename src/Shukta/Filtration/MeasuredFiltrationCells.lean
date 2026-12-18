@@ -56,8 +56,8 @@ theorem cell_iUnion_nat {E : ℕ → Set Ω} (hE : ∀ n, MeasurableSet (E n)) (
 open Set ContinuousValuedLattice in
 theorem cell_iInter_nat {E : ℕ → Set Ω} (hE : ∀ n, MeasurableSet (E n)) :
     C.cell (⋂ n, E n) = ⨅ n, C.cell (E n) := by
-  have hD (k) : MeasurableSet (dissipate E k) := .biInter (to_countable _) fun i _ ↦ hE i
-  have step (k) : ⨅ n, C.cell (E n) ≤ C.cell (dissipate E k) := by
+  have hD k : MeasurableSet (dissipate E k) := .biInter (to_countable _) fun i _ ↦ hE i
+  have step k : ⨅ n, C.cell (E n) ≤ C.cell (dissipate E k) := by
     induction k with
     | zero => rw [dissipate_zero_nat]
               exact iInf_le _ 0
@@ -66,7 +66,7 @@ theorem cell_iInter_nat {E : ℕ → Set Ω} (hE : ∀ n, MeasurableSet (E n)) :
       exact le_inf ih (iInf_le _ _)
   refine eq_of_le_of_val_le (le_iInf fun n ↦ C.cell_le_of_ae_subset (.iInter hE) (hE n) (.of_forall (iInter_subset E n))) ?_
   have t := (ENNReal.tendsto_toReal (measure_ne_top C.ν _)).comp
-    (tendsto_measure_iInter_atTop (μ := C.ν) (fun k ↦ (hD k).nullMeasurableSet)
+    (tendsto_measure_iInter_atTop (fun k ↦ (hD k).nullMeasurableSet)
       antitone_dissipate ⟨0, measure_ne_top _ _⟩)
   rw [iInter_dissipate] at t
   rw [C.val_cell_eq_measure_real _ (.iInter hE)]
@@ -80,7 +80,7 @@ theorem is_filtration_of_level_sets (f : Lp ℝ 2 C.ν) :
   have lv (a : ℝ) : MeasurableSet {ω | a ≤ g ω} := measurableSet_le measurable_const hg
   have anti : Antitone fun a ↦ C.cell {ω | a ≤ g ω} := fun a b hab ↦
     C.cell_le_of_ae_subset (lv b) (lv a) (.of_forall fun ω hω ↦ hab.trans hω)
-  refine is_filtration_of_measure_tails (μ := C.ν.map g) anti (fun a ↦ ?_) (fun a ↦ ?_) ?_
+  refine is_filtration_of_measure_tails anti (fun a ↦ ?_) (fun a ↦ ?_) ?_
     ((integrable_map_measure (by fun_prop) hg.aemeasurable).2 ((Lp.memLp f).ae_eq (Lp.aestronglyMeasurable f).ae_eq_mk).integrable_sq)
   · rw [iInf_Iio_eq_iInf_sub_inv_nat anti, ← C.cell_iInter_nat fun n ↦ lv _]
     exact C.cell_le_of_ae_subset (.iInter fun n ↦ lv _) (lv a) (.of_forall fun ω hω ↦ show a ≤ g ω from le_of_tendsto' (by
@@ -159,7 +159,7 @@ theorem is_split_element_iff_step_decomposition (S : L) : C.IsSplitElement S ↔
     have e : C.cell {ω | -a ≤ -f' ω} = C.cell {ω | a ≤ f' ω}ᶜ :=
       C.cell_eq_of_ae_eq (measurableSet_le measurable_const hf'.neg) (measurableSet_le measurable_const hf').compl ((measure_eq_zero_iff_ae_notMem.1 (by
       rwa [C.slope_measure_lp_realization, Measure.map_congr hMeasurableRepresentativeAeEq, Measure.map_apply hf' (measurableSet_singleton a)] at ha)).mono
-        fun ω hω => propext (by grind))
+        fun ω hω ↦ propext (by grind))
     rw [C.step_lp_realization_of_ae_eq f hf' hMeasurableRepresentativeAeEq, C.step_neg hf' hMeasurableRepresentativeAeEq, e]
     exact h _ (measurableSet_le measurable_const hf')
   · intro h E hE
@@ -185,13 +185,6 @@ def pullbackTensorValuation {Ω' : Type*} [MeasurableSpace Ω'] (π : Ω → Ω'
 end MeasuredLatticeCells
 
 end Shukta
-
-
-namespace Shukta.MeasurableFiltrationRealization
-variable {Ω : Type*} [MeasurableSpace Ω] {L : Type*} [NormalizedCompleteValuedLattice L]
-
-
-end Shukta.MeasurableFiltrationRealization
 
 
 open Filter Topology MeasureTheory Set
@@ -223,7 +216,7 @@ theorem stone_basic_set_compl (a : B) : stoneBasicSet aᶜ = (stoneBasicSet a)�
     fun h hc ↦ h (I.2.toIsProper.notMem_of_compl_mem hc)⟩
 
 theorem stone_basic_set_sdiff (a b : B) : stoneBasicSet (a \ b) = stoneBasicSet a \ stoneBasicSet b := by
-  rw [_root_.sdiff_eq (x := a), stone_basic_set_inf, stone_basic_set_compl]
+  rw [_root_.sdiff_eq, stone_basic_set_inf, stone_basic_set_compl]
   rfl
 
 open Order in
@@ -233,7 +226,7 @@ theorem exists_mem_antitone_stone_basic_sets {b : ℕ → B} (anti : Antitone b)
     ⟨fun x y hyx ⟨n, hn⟩ ↦ ⟨n, hyx.trans hn⟩, ⟨⊥, 0, bot_le⟩, fun x ⟨m, hm⟩ y ⟨n, hn⟩ ↦ ⟨_, ⟨max m n, le_rfl⟩,
       hm.trans (compl_le_compl (anti (le_max_left m n))), hn.trans (compl_le_compl (anti (le_max_right m n)))⟩⟩
   have hd : Disjoint (PFilter.principal (⊤ : B) : Set B) (shift_scale_tendsto_atTop.toIdeal : Set B) :=
-    disjoint_left.2 fun x hx ⟨n, hn⟩ =>
+    disjoint_left.2 fun x hx ⟨n, hn⟩ ↦
       ne n (compl_eq_top.1 (top_le_iff.1 (hx.trans hn)))
   obtain ⟨J, hPrimeIdealWitness, hle, -⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hd
   exact ⟨⟨J, hPrimeIdealWitness⟩, fun n ↦ hPrimeIdealWitness.toIsProper.notMem_of_compl_mem
@@ -241,7 +234,7 @@ theorem exists_mem_antitone_stone_basic_sets {b : ℕ → B} (anti : Antitone b)
 
 theorem eq_bot_of_stone_basic_set_empty {b : B} (h : stoneBasicSet b = ∅) : b = ⊥ := by
   by_contra hb
-  obtain ⟨I, hI⟩ := exists_mem_antitone_stone_basic_sets (b := fun _ ↦ b) antitone_const fun _ ↦ hb
+  obtain ⟨I, hI⟩ := exists_mem_antitone_stone_basic_sets antitone_const fun _ ↦ hb
   simp_all
 
 theorem le_of_stone_basic_set_subset {a b : B} (h : stoneBasicSet a ⊆ stoneBasicSet b) : a ≤ b :=
@@ -266,7 +259,7 @@ theorem exists_stone_measure_of_valuation :
   have bot : ENNReal.ofReal (val (ι ⊥)) = 0 := by simp [val_bot]
   let m := Function.extend stoneBasicSet (fun b ↦ ENNReal.ofReal (val (ι b))) 0
   have hm : ∀ b, m (stoneBasicSet b) = ENNReal.ofReal (val (ι b)) := Function.Injective.extend_apply (fun _ _ h ↦ le_antisymm (le_of_stone_basic_set_subset h.le) (le_of_stone_basic_set_subset h.ge)) _ _
-  let μ := hC.addContent_of_union m (by rw [← stone_basic_set_bot (B := B), hm, bot]) (by
+  let μ := hC.addContent_of_union m (by rw [← stone_basic_set_bot, hm, bot]) (by
     rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩ hd
     rw [← stone_basic_set_sup, hm, hm, hm, SupHomClass.map_sup, ← ENNReal.ofReal_add (h0 a) (h0 b),
       ← ContinuousValuedLattice.val_sup_add_val_inf (ι a) (ι b), ← InfHomClass.map_inf,
@@ -327,8 +320,8 @@ theorem exists_cells_of_boolean_embedding (inj : Function.Injective ι) (closed 
   have hrep {E} (hE : MeasurableSet E) : E =ᵐ[ν] stoneBasicSet (g E) := Classical.epsilon_spec (rep hE)
   refine ⟨⟨ν, hfin, fun E ↦ ι (g E), ?_, fun E F hE hF ↦ ?_, fun E F hE hF ↦ ?_,
     fun E hE ↦ by rw [measureReal_congr (hrep hE), hν]⟩,
-    fun b ↦ congrArg ι (hg (E := stoneBasicSet b) .rfl), fun E ↦ ⟨g E, rfl⟩⟩
-  · simp [hg (b := ⊤) (.of_eq stone_basic_set_top.symm)]
+    fun b ↦ congrArg ι (hg .rfl), fun E ↦ ⟨g E, rfl⟩⟩
+  · simp [hg (.of_eq stone_basic_set_top.symm)]
   · simp [hg (((hrep hE).inter (hrep hF)).trans (.of_eq (stone_basic_set_inf _ _).symm))]
   · simp [hg (((hrep hE).union (hrep hF)).trans (.of_eq (stone_basic_set_sup _ _).symm))]
 end Cells
@@ -424,7 +417,7 @@ theorem is_central_compl_iSup_iInf (closed : valuationClosure (K : Set L) ⊆ K)
     exact fun n ↦ ((h n).isCompl.codisjoint.mono_left (le_iSup e n)).eq_top
   · rw [inf_iSup_eq_of_directed mono.directed_le, inf_iInf]
     exact (tendsto_val_iSup_of_monotone fun m n hmn ↦ inf_le_inf_left S (mono hmn)).add
-      (tendsto_val_iInf_of_antitone fun m n hmn => inf_le_inf_left S (hComplementsAntitone hmn))
+      (tendsto_val_iInf_of_antitone fun m n hmn ↦ inf_le_inf_left S (hComplementsAntitone hmn))
 end IsCentralComplementPair
 
 /-- Collects the elements of a sublattice admitting central complements. -/
@@ -492,7 +485,7 @@ theorem step_mem_center_of_opposite_split {K : Sublattice L} (closed : valuation
     (h : IsOppositeFiltration x x') (hx : ∀ a, x.step a ∈ K) (hx' : ∀ a, x'.step a ∈ K)
     (pairwise_split : ∀ S ∈ K, IsSplitElement x x' S) (a : ℝ) : x.step a ∈ centralSublattice K := by
   have hA : {t : ℝ | x.slopeMeasure {t} ≠ 0}.Countable :=
-    (Measure.countable_meas_level_set_pos measurable_id).mono fun _ => pos_iff_ne_zero.2
+    (Measure.countable_meas_level_set_pos measurable_id).mono fun _ ↦ pos_iff_ne_zero.2
   obtain ⟨u, mono, hu, lim⟩ := (hA.dense_compl ℝ).exists_seq_strictMono_tendsto a
   have hc (n : ℕ) : IsCentralComplementPair K (x.step (u n)) (x'.step (-u n)) :=
     ⟨hx _, hx' _, h.isCompl_steps_of_atomless_level (not_not.1 (hu n).2),
@@ -597,7 +590,7 @@ theorem exists_common_cell_realization {J : Type} {x x' : J → ValuedFiltration
     fun _ hS _ hT j ↦ (h.opposite_pairs j).split_elements_form_closed_sublattice.2.2.1 (hS j) (hT j),
     fun _ hS _ hT j ↦ (h.opposite_pairs j).split_elements_form_closed_sublattice.2.2.2.1 (hS j) (hT j)⟩
   have closed : valuationClosure (K : Set L) ⊆ K := fun S hS j ↦
-    (h.opposite_pairs j).split_elements_form_closed_sublattice.2.2.2.2 fun ε hε => (hS ε hε).imp fun T hT ↦ ⟨hT.1 j, hT.2⟩
+    (h.opposite_pairs j).split_elements_form_closed_sublattice.2.2.2.2 fun ε hε ↦ (hS ε hε).imp fun T hT ↦ ⟨hT.1 j, hT.2⟩
   obtain ⟨Ω, _, C, hcell, hAllSublatticeElementsSplit⟩ := exists_cells_of_central_sublattice (K := K)
     (fun j ↦ (h.opposite_pairs j).split_elements_form_closed_sublattice.1) (fun j ↦ (h.opposite_pairs j).split_elements_form_closed_sublattice.2.1) closed
   choose f hf hfc using fun j ↦ exists_measurable_level_function C (x j) fun a ↦ hcell _ (step_mem_center_of_opposite_split closed
@@ -626,7 +619,7 @@ theorem IsCompatibleOppositeFamily.exists_filtration_representation {J : Type} [
   refine ⟨C.ν, inferInstance, C.realizeFiltration, C.isometry_lp_filtration_map, C.map_addition_compatible, fun c f ↦ (isometric_cone_map_preserves_operations (C := univ) (fun _ _ _ ↦ trivial) (fun _ _ _ _ ↦ trivial) (fun v _ w _ ↦ C.isometry_lp_filtration_map.dist_eq v w) C.realization_map_zero trivial (w := f) trivial).2.2 c,
     fun j ↦ ?_, C.slope_measure_lp_realization, fun S hS f ↦ (C.is_split_element_iff_step_decomposition S).1 (hk S hS) f⟩
   have hg : Measurable fun p : J → ℝ ↦ p j := measurable_pi_apply j
-  have hL := (memLp_map_measure_iff (g := fun a : ℝ ↦ a) aestronglyMeasurable_id hg.aemeasurable).1 (((slope_measure_eq_of_real_Ici _ fun a ↦ by
+  have hL := (memLp_map_measure_iff aestronglyMeasurable_id hg.aemeasurable).1 (((slope_measure_eq_of_real_Ici _ fun a ↦ by
     rw [map_measureReal_apply hg measurableSet_Ici, ← (hc j a).1, C.val_cell_eq_measure_real {p | a ≤ p j} (measurableSet_le measurable_const hg)]
     rfl).symm) ▸ memLp_id_slope_measure (x j))
   exact ⟨hL.toLp _, hL.coeFn_toLp, ValuedFiltration.ext (funext fun a ↦ (C.step_lp_realization_of_ae_eq _ hg hL.coeFn_toLp a).trans (hc j a).1),
@@ -907,8 +900,8 @@ theorem sq_integral_eq_integrated_excess_tails (profile_measurable : Measurable 
       (tendsto_const_nhds.congr' ?_)).1
     filter_upwards [eventually_ge_atTop |y|] with b hb
     rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 |y|) (hc.intervalIntegrable |y| b),
-      intervalIntegral.integral_congr (a := 0) (b := |y|) (g := fun r ↦ |y| - r) fun r hr ↦ by simp_all,
-      intervalIntegral.integral_congr (a := |y|) (b := b) (g := fun _ ↦ (0:ℝ)) fun r hr ↦ by simp_all,
+      intervalIntegral.integral_congr (a := 0) (g := fun r ↦ |y| - r) fun r hr ↦ by simp_all,
+      intervalIntegral.integral_congr (b := b) (g := fun _ ↦ (0:ℝ)) fun r hr ↦ by simp_all,
       intervalIntegral.integral_comp_sub_left (fun x ↦ x)]
     simp
   have total : ∫⁻ ω, ENNReal.ofReal (X ω ^ 2 / 2) ∂μ = ENNReal.ofReal J := by
@@ -1060,7 +1053,7 @@ theorem valuation_dist_le_sqrt_rank_mul_shifted (F G : ShiftedLatticeFiltration 
     (integrable_threshold_integrand (X := fun a ↦ -a) h.integrable.neg 0), ← sqrt_sq (shifted_lattice_distance_nonneg F G),
     h.shifted_lattice_distance_sq_formula, ← h.real_mass_eq_total_rank]
   simpa [rpow_two, sqrt_eq_rpow, sq_abs] using integral_mul_norm_le_Lp_mul_Lq HolderConjugate.two_two (memLp_const (1 : ℝ))
-    (f := fun _ ↦ (1 : ℝ)) (g := id) (μ := μ) (by simpa using (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h.integrable_sq_shifted_slope)
+    (g := id) (by simpa using (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h.integrable_sq_shifted_slope)
 
 open SlopeExcessIntegrals in
 /-- Vanishing directional losses at a common nonnegative shift bound the distance by that shift times the square root of the rank. -/
@@ -1074,7 +1067,7 @@ theorem shifted_dist_le_of_losses_eq_zero {F G : ShiftedLatticeFiltration L} {δ
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ le_max_right _ _)
     (integrable_threshold_integrand h.integrable δ)).1 ((h.shift_loss_eq_integral_excess δ).trans h₁),
     (integral_eq_zero_iff_of_nonneg (fun _ ↦ le_max_right _ _)
-    (integrable_threshold_integrand (X := fun a ↦ -a) h.integrable.neg δ)).1 ((h.reverse_shifted_loss_eq_neg_excess δ).symm.trans h₂)] with a e1 e2
+    (integrable_threshold_integrand h.integrable.neg δ)).1 ((h.reverse_shifted_loss_eq_neg_excess δ).symm.trans h₂)] with a e1 e2
   simp at e1 e2
   exact abs_le.2 ⟨by linarith, e1⟩
 
@@ -1219,7 +1212,7 @@ private theorem exists_shifted_grid_mean_values (hG : ∀ x, HasDerivAt G (g x) 
     ∑ j ∈ range k, (G (θ + (a + (j + 1) * δ)) - G (θ + (a + (j + 1) * δ - τ * δ)))
   have hAveragingDerivative : ∀ θ, HasDerivAt H (∑ j ∈ range k,
       (g (θ + (a + (j + 1) * δ)) - g (θ + (a + (j + 1) * δ - τ * δ)))) θ := fun θ ↦
-    HasDerivAt.fun_sum fun j _ => ((hG _).comp_add_const θ _).fun_sub ((hG _).comp_add_const θ _)
+    HasDerivAt.fun_sum fun j _ ↦ ((hG _).comp_add_const θ _).fun_sub ((hG _).comp_add_const θ _)
   have hTelescopingSum : H δ - H 0 = φ k - φ 0 := by
     rw [← sum_sub_distrib, ← sum_range_sub φ]
     grind
@@ -1330,7 +1323,7 @@ private theorem integral_shifted_rel_eq_tail (F G : ShiftedLatticeFiltration L) 
 /-- Meeting a point shifted toward positive infinity with a fixed point converges to the fixed point. -/
 theorem tendsto_shift_meet_atTop (F G : ShiftedLatticeFiltration L) : Tendsto (fun s ↦ (F.shift s).meet_closed G) atTop (𝓝 G) := by
   rw [tendsto_iff_dist_tendsto_zero]
-  have hg := ((tendsto_setIntegral_of_antitone (μ := volume) (f := local_scalar_map_eq_valuation_shift G F)
+  have hg := ((tendsto_setIntegral_of_antitone
     (fun _ ↦ measurableSet_Ioi) (fun _ _ h ↦ Ioi_subset_Ioi h)
     ⟨0, integrableOn_shift_loss_pos G F⟩).const_mul 2).sqrt
   simp only [(iInter_eq_empty_iff (f := (Ioi : ℝ → Set ℝ))).2 fun x ↦ ⟨x, lt_irrefl x⟩,
@@ -1372,8 +1365,7 @@ private theorem integral_limit_rel_le {A : ℕ → ShiftedLatticeFiltration L} {
     simp [valuation_distance_self, lattice_dist_shift_shift, add_zero] at h1 h2
     rw [add_sub_add_comm, two_mul]
     exact (norm_add_le _ _).trans (add_le_add h1 h2)
-  refine integrable_limit_of_integral_bound (μ := volume.restrict (Ioi 0))
-    (f := fun n r ↦ local_scalar_map_eq_valuation_shift H (A n) r + local_scalar_map_eq_valuation_shift (A n) H r)
+  refine integrable_limit_of_integral_bound
     (fun n ↦ integrableOn_symm_shift_rel _ _)
     (fun n r ↦ add_nonneg (rel_nonneg _ _) (rel_nonneg _ _))
     (fun r ↦ tendsto_iff_norm_sub_tendsto_zero.2
@@ -1399,8 +1391,8 @@ theorem completeSpace_of_lattice_limits : CompleteSpace (ShiftedLatticeFiltratio
     nlinarith [dist_nonneg (x := u m) (y := u n), (lt_div_iff₀ (by positivity)).1 (hk m hm n hn)]
   obtain ⟨R, -, hR⟩ := cauchySeq_bdd hu
   have ha : ∀ s, 0 ≤ s → b ≤ shift s b := fun s hs ↦
-    le_of_tendsto_valuation_distance (a := fun n ↦ (u n).pt) (b := fun n ↦ shift s (u n).pt)
-      hb (by simpa only [lattice_dist_shift_shift] using hb) (.of_forall fun n => (u n).chain s hs)
+    le_of_tendsto_valuation_distance
+      hb (by simpa only [lattice_dist_shift_shift] using hb) (.of_forall fun n ↦ (u n).chain s hs)
   obtain ⟨hg, -⟩ := integral_limit_rel_le hb o (c := (dist o (u 0) + R) ^ 2) (.of_forall fun n ↦ by
     gcongr
     linarith [dist_triangle o (u 0) (u n), hR 0 n])
@@ -1541,7 +1533,7 @@ theorem successor_step_le_bound (s : ℝ) {δ : ℝ} (hd : 0 ≤ δ) : dist H (t
       (∫ r in 0..s, restrictToDigitInterval F G r) - ∫ r in 0..(s - τ * δ), restrictToDigitInterval F G r := by
     rw [intervalIntegral.integral_interval_sub_left (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _)]
     simpa using intervalIntegral.integral_mono_on (μ := volume)
-      (f := fun _ ↦ restrictToDigitInterval F G (s - τ * δ)) hss
+      hss
       intervalIntegrable_const (hc.intervalIntegrable _ _) (fun r hr ↦ monotone_shift_meet_degree F G hr.1)
   rw [dist_sq_shifted_meet, show τ * (s - δ) - -(1 - τ) * s = s - τ * δ by ring, dist_sq_weighted_meet]
   unfold correctedDistSq
@@ -1572,7 +1564,7 @@ variable {L : Type*} [Lattice L] [ShiftedValuedLattice L]
 /-- Points below a least upper bound converge to it when the relative rank from every generating point tends to zero. -/
 private theorem tendsto_lub_of_tendsto_rel {S : Set L} (ne : S.Nonempty) {M : L} (hM : IsLUB S M)
     {J : ℕ → L} (le : ∀ n, J n ≤ M) (h : ∀ x ∈ S, Tendsto (fun n ↦ rel x (J n)) atTop (𝓝 0)) :
-    Tendsto (fun n => valuationDistance (J n) M) atTop (𝓝 0) := by
+    Tendsto (fun n ↦ valuationDistance (J n) M) atTop (𝓝 0) := by
   let T : Set L := {y | y ≤ M ∧ Tendsto (fun n ↦ rel y (J n)) atTop (𝓝 0)}
   have hST : S ⊆ T := fun x hx ↦ ⟨hM.1 hx, h x hx⟩
   have hsup : SupClosed T := fun y hy z hz ↦ ⟨sup_le hy.1 hz.1,
@@ -1814,7 +1806,7 @@ theorem cond_entropy_le_fano_of_range_subset (Y : Ω → α) (Z : Ω → β) (f 
   have hm := cond_entropy_le_cross_entropy Y Z (fun a b ↦ if a = f b then 1 - ε else ε / s.card) (fun ω ↦ by
     split_ifs with h
     · linarith [pos_of_mem (p := fun ω ↦ Y ω = f (Z ω)) h]
-    · exact div_pos (pos_of_mem (p := fun ω ↦ Y ω ≠ f (Z ω)) h) hc) s hs
+    · exact div_pos (pos_of_mem h) hc) s hs
     (fun a b ↦ by grind) fun b ↦ (sum_le_sum fun a _ ↦ (by grind :
       _ ≤ (if a = f b then 1 - ε else 0) + ε / s.card)).trans ?_
   · rw [sum_congr rfl fun ω _ ↦ apply_ite (fun x ↦ -log x) (Y ω = f (Z ω)) _ _, mean_ite, hn,
@@ -1903,7 +1895,7 @@ theorem is_endomorphism_graph_scalar (r : R) : ∃ Γ : M.Sub (Unit ⊕ Unit), I
 theorem IsEndomorphismGraph.mul {Γ Δ : M.Sub (Unit ⊕ Unit)} {f g : Module.End R M.W} (hf : IsEndomorphismGraph Γ f)
     (hg : IsEndomorphismGraph Δ g) : ∃ Θ : M.Sub (Unit ⊕ Unit), IsEndomorphismGraph Θ (f * g) :=
   ⟨(commonRefinement Δ (0 : Fin 3) 1 ⊓ commonRefinement Γ 1 2).map (reindexMatrix R (Sum.elim (fun _ ↦ 0) fun _ ↦ 2)), fun x ↦ by
-  simp [Sub.mem_map_reindex_matrix, Submodule.mem_inf, hg.mem_graph_on_pair_iff, hf.mem_graph_on_pair_iff]
+  simp [Submodule.mem_inf, hg.mem_graph_on_pair_iff, hf.mem_graph_on_pair_iff]
   exact ⟨by aesop, fun hx ↦ ⟨![x (.inl ()), g (x (.inl ())), x (.inr ())], by simp_all, by aesop⟩⟩⟩
 
 
@@ -1912,7 +1904,7 @@ theorem IsEndomorphismGraph.add {Γ Δ : M.Sub (Unit ⊕ Unit)} {f g : Module.En
     (hg : IsEndomorphismGraph Δ g) : ∃ Θ : M.Sub (Unit ⊕ Unit), IsEndomorphismGraph Θ (f + g) :=
   ⟨(commonRefinement Γ (0 : Fin 3) 1 ⊓ commonRefinement Δ 0 2).map
     (Matrix.fromRows (reindexMatrix R fun _ ↦ 0) (reindexMatrix R (fun _ ↦ 1) + reindexMatrix R fun _ ↦ 2)), fun x ↦ by
-  simp [Sub.mem_subspace_map, Submodule.mem_inf, hf.mem_graph_on_pair_iff, hg.mem_graph_on_pair_iff]
+  simp [Submodule.mem_inf, hf.mem_graph_on_pair_iff, hg.mem_graph_on_pair_iff]
   exact ⟨by rintro ⟨z, ⟨h1, h2⟩, rfl⟩
             simp [generated_action_fromRows_apply, generated_subspace_action_add_apply, h1, h2],
     fun hx ↦ ⟨![x (.inl ()), f (x (.inl ())), g (x (.inl ()))], by simp, by ext (⟨⟩ | ⟨⟩) <;> simp [generated_action_fromRows_apply, generated_subspace_action_add_apply, hx]⟩⟩⟩
@@ -1953,7 +1945,7 @@ private theorem matrix_action_fst_transpose_apply w (k : κ) :
 
 /-- Membership in a matrix graph is equivalent to each output coordinate being the sum of the associated endomorphism values. -/
 theorem mem_matrix_endomorphism_graph_iff {Γ : κ → ι → M.Sub (Unit ⊕ Unit)} {f : κ → ι → M.W →ₗ[R] M.W}
-    (h : ∀ k i, IsEndomorphismGraph (Γ k i) (f k i)) (x) :
+    (h : ∀ k i, IsEndomorphismGraph (Γ k i) (f k i)) x :
     x ∈ (matrixEndomorphismGraph Γ).1 ↔ ∀ k, x (.inr k) = ∑ i, f k i (x (.inl i)) := by
   simp only [matrixEndomorphismGraph, Sub.mem_subspace_map, Sub.coe_subspace_finset_inf, Submodule.mem_finsetInf, Finset.mem_univ, true_implies, (h _ _).mem_graph_on_pair_iff, generated_action_fromRows_apply, generated_action_fromCols_apply, reindex_matrix_action_apply]
   constructor
@@ -2018,7 +2010,7 @@ theorem lift_comap_eq_comap_inf_top (hj' : Function.Injective j') (hab : a ∘�
     (hcb : c ∘ₗ j = j' ∘ₗ b) (S : Submodule R Q') :
     strictThresholdStep j q (S.comap a) = (strictThresholdStep j' q' S).comap c ⊓ strictThresholdStep j q ⊤ := by
   ext y
-  simp [strictThresholdStep, mem_inf, mem_comap, mem_map]
+  simp [strictThresholdStep, mem_inf]
   have h1 := LinearMap.congr_fun hab
   have h2 := LinearMap.congr_fun hcb
   simp at h1 h2
@@ -2125,7 +2117,7 @@ theorem Sub.endomorphism_image_zero (A : M.Sub ι) : A.endomorphismImage 0 = ⊥
 theorem Sub.endomorphism_image_add_le_sup (f g : M.admissibleEndomorphismAlgebra) (A : M.Sub ι) :
     A.endomorphismImage (f + g) ≤ A.endomorphismImage f ⊔ A.endomorphismImage g := by
   rintro _ ⟨x, hx, rfl⟩
-  exact Submodule.add_mem_sup (s := LinearMap.compLeft f.1 ι x) (t := LinearMap.compLeft g.1 ι x)
+  exact Submodule.add_mem_sup
     ⟨x, hx, rfl⟩ ⟨x, hx, rfl⟩
 private theorem matrix_action_endomorphism_comm (f : M.admissibleEndomorphismAlgebra) (t : Matrix κ ι R) x :
     generated_subspace_action M.W t (fun i ↦ f.1 (x i)) = fun k ↦ f.1 (generated_subspace_action M.W t x k) := by
@@ -2166,7 +2158,7 @@ def Sub.endomorphismMatrixImage (t : Matrix κ ι M.admissibleEndomorphismAlgebr
 /-- Takes the admissible preimage of a subspace under a matrix of admissible endomorphisms. -/
 def Sub.endomorphismMatrixPreimage (t : Matrix κ ι M.admissibleEndomorphismAlgebra) (B : M.Sub κ) : M.Sub ι :=
   ⟨B.1.comap (endomorphismMatrixAction t), endomorphism_matrix_comap_mem t B⟩
-open Submodule LinearMap Sub in
+open Submodule LinearMap Sub Sum in
 /-- Complementary subspaces are the images of complementary idempotents in the admissible endomorphism algebra. -/
 theorem exists_idempotent_of_isCompl {A B : M.Sub Unit} (h : IsCompl A B) :
     ∃ e : M.admissibleEndomorphismAlgebra, e * e = e ∧ endomorphismImage e ⊤ = A ∧ endomorphismImage (1 - e) ⊤ = B := by
@@ -2181,7 +2173,7 @@ theorem exists_idempotent_of_isCompl {A B : M.Sub Unit} (h : IsCompl A B) :
       exact (congrFun this ()).symm⟩
   have hProjectionFixesImage : ∀ a, (fun _ : Unit ↦ a) ∈ A.1 → e a = a := fun a ha ↦
     congrFun (projection_apply_of_mem_left hpq ha) ()
-  refine ⟨⟨e, admissible_iff_exists_graph.2 ⟨A.pullbackTensorValuation (reindexMatrix R Sum.inr) ⊓ B.pullbackTensorValuation (reindexMatrix R Sum.inl - reindexMatrix R Sum.inr), fun x ↦ by
+  refine ⟨⟨e, admissible_iff_exists_graph.2 ⟨A.pullbackTensorValuation (reindexMatrix R inr) ⊓ B.pullbackTensorValuation (reindexMatrix R inl - reindexMatrix R inr), fun x ↦ by
     simp [coe_subspace_inf, mem_inf, generated_subspace_action_sub_apply]
     aesop⟩⟩, Subtype.ext (ext fun w ↦ hProjectionFixesImage _ (hA w)), ?_, ?_⟩
   · ext x
@@ -2324,11 +2316,11 @@ private theorem quotient_lift_submodule_eq_map_comap S :
   ext
   exact ⟨fun ⟨h, hs⟩ ↦ ⟨fun i ↦ ⟨_, h i⟩, hs, rfl⟩, fun ⟨y, hy, e⟩ ↦ e ▸ ⟨fun i ↦ (y i).2, hy⟩⟩
 private theorem quotient_lift_top_eq_upper [Fintype ι] :
-    quotientLiftSubmodule A B (ι := ι) ⊤ = (A.replicateSubspace ι).1 := by
+    quotientLiftSubmodule A B ⊤ = (A.replicateSubspace ι).1 := by
   ext x
   simp [quotientLiftSubmodule, quotientLiftCarrier, Sub.mem_replicate_subspace_iff]
 private theorem quotient_lift_bot_eq_lower [Fintype ι] (hBA : B ≤ A) :
-    quotientLiftSubmodule A B (ι := ι) ⊥ = (B.replicateSubspace ι).1 := by
+    quotientLiftSubmodule A B ⊥ = (B.replicateSubspace ι).1 := by
   ext x
   simp [quotientLiftSubmodule, quotientLiftCarrier, Sub.mem_replicate_subspace_iff, funext_iff]
   aesop
@@ -2425,7 +2417,7 @@ private def productProjectionApp (i : I) (ι : Type) [Fintype ι] :
   map_inf' A B := congrFun (product_component_eq_of_assembly (S := productSubspaceComponent A ⊓ productSubspaceComponent B)
     (by rw [assemble_subspaces_inf, assemble_product_components, assemble_product_components])) i
   map_top' := congrFun (product_component_eq_of_assembly (S := ⊤) assemble_subspaces_top) i
-  map_bot' := congrFun (product_component_eq_of_assembly (S := ⊥) assemble_subspaces_bot) i
+  map_bot' := congrFun (product_component_eq_of_assembly assemble_subspaces_bot) i
 /-- A product system admits a projection homomorphism to each factor. -/
 theorem exists_product_system_projection (i : I) :
     ∃ φ : (indexedSubspaceProduct N).Hom (N i), ∀ ι [Fintype ι] S, φ.app ι (assembleSubspaces S) = S i := by
@@ -2605,7 +2597,7 @@ theorem IsGeneratedSubspace.exists_fin_subspace_presentation {𝒰 : Set (M.Sub 
   refine ⟨_, _, U ∘ e.symm, reindexMatrix R e'.symm * k * reindexMatrix R g, p * reindexMatrix R g, fun j ↦ hU _, ?_⟩
   ext y
   rw [hA, Sub.mem_subspace_map]
-  simp only [Sub.coe_subspace_inf, Submodule.mem_inf, Sub.mem_indexed_subspace_product, Sub.mem_subspace_pullback, Submodule.mem_bot, generated_subspace_action_mul, reindex_matrix_action_apply]
+  simp only [Sub.coe_subspace_inf, Submodule.mem_inf, Sub.mem_indexed_subspace_product, Sub.mem_subspace_pullback, generated_subspace_action_mul, reindex_matrix_action_apply]
   constructor
   · rintro ⟨x, hx, hk, rfl⟩
     exact ⟨fun q ↦ x (e.symm q.2), ⟨fun j ↦ hx _, by simp [g, Function.comp_def, hk]
@@ -2729,12 +2721,12 @@ theorem Le.elim {s : Set X} (hC : IsFinitelySupportedSubspace M s C) (hA : IsFin
   have tfin := ((((finite_range a).union (finite_range b)).union (finite_range x)).union
     (finite_range u)).union (finite_range y)
   obtain ⟨k, d, hdr⟩ := (tfin.inter_of_left s).fin_embedding
-  obtain ⟨m, e, her⟩ := (tfin.sdiff (t := s)).fin_embedding
+  obtain ⟨m, e, her⟩ := tfin.sdiff.fin_embedding
   have hz :=
     d.injective.sumElim e.injective fun i j hij ↦ (her.le ⟨j, rfl⟩).2 (hij ▸ (hdr.le ⟨i, rfl⟩).2)
-  obtain ⟨fa, rfl⟩ := (range_subset_range_iff_exists_comp (g := d)).1 (hdr ▸ subset_inter (fun _ h ↦ by simp_all) ha)
-  obtain ⟨fb, rfl⟩ := (range_subset_range_iff_exists_comp (g := d)).1 (hdr ▸ subset_inter (fun _ h ↦ by simp_all) hb)
-  obtain ⟨fx, rfl⟩ := (range_subset_range_iff_exists_comp (g := d)).1 (hdr ▸ subset_inter (fun _ h ↦ by simp_all) hx)
+  obtain ⟨fa, rfl⟩ := range_subset_range_iff_exists_comp.1 (hdr ▸ subset_inter (fun _ h ↦ by simp_all) ha)
+  obtain ⟨fb, rfl⟩ := range_subset_range_iff_exists_comp.1 (hdr ▸ subset_inter (fun _ h ↦ by simp_all) hb)
+  obtain ⟨fx, rfl⟩ := range_subset_range_iff_exists_comp.1 (hdr ▸ subset_inter (fun _ h ↦ by simp_all) hx)
   obtain ⟨gy, rfl⟩ := (range_subset_range_iff_exists_comp (f := y) (g := e)).1 (her ▸ fun _ ⟨j, h⟩ ↦ h ▸ ⟨subset_union_right ⟨j, rfl⟩, hOutsideSupport j⟩)
   obtain ⟨hu, rfl⟩ := (range_subset_range_iff_exists_comp (f := u) (g := Sum.elim d e)).1 (by
     rw [Sum.elim_range, hdr, her, inter_union_sdiff]

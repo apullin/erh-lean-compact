@@ -357,8 +357,8 @@ theorem swap_mul_proj_eq_reflected_proj_mul (h0 : n • G.w₀ = G.oppositeFlag)
     n.1 * G.π b = G.π (-b - 1) * n.1 := by
   refine G.mul_projection_eq_of_block_support (σ := fun b ↦ -b - 1) (fun a c hac ↦ ?_) (fun x y h ↦ by simpa using h) b
   rcases lt_or_ge a (-c) with h | h
-  · exact (G.image_grade_span_le_iff_blocks_zero (s := Iio (-(-c - 1))) (t := Ici (-c - 1))).1 (congrFun h1 (-c - 1)).le c (show c < _ by omega) a (by simp; omega)
-  · exact (G.image_grade_span_le_iff_blocks_zero (s := Ici c) (t := Iio (-c))).1 (congrFun h0 c).le c self_mem_Ici a h.not_gt
+  · exact (G.image_grade_span_le_iff_blocks_zero (t := Ici (-c - 1))).1 (congrFun h1 (-c - 1)).le c (show c < _ by omega) a (by simp; omega)
+  · exact G.image_grade_span_le_iff_blocks_zero.1 (congrFun h0 c).le c self_mem_Ici a h.not_gt
 
 /-- Exchanging the flags intertwines torus actions with reflected integer weights. -/
 theorem swap_mul_tor_eq_reflected_tor_mul (h0 : n • G.w₀ = G.oppositeFlag) (h1 : n • G.oppositeFlag = G.w₀) c t :
@@ -571,7 +571,7 @@ theorem quotient_subspace_iSup {J} (A : J → M.Sub Unit) :
 open RankedSubspaceSystem in
 theorem rank_quotient_subspace_le S : subspaceRank (transportData ⊤ O le_top Unit S) ≤ subspaceRank S := by
   obtain ⟨π, e⟩ := exists_rank_map_to_quotient O
-  simpa [← e, π.subspace_hom_app_bot, subspace_rank_bot] using π.nonexpansive (bot_le (a := S))
+  simpa [← e, π.subspace_hom_app_bot, subspace_rank_bot] using π.nonexpansive bot_le
 
 def quotientEndHom.act (f : subspaceStabilizerSubalgebra O) : (PolynomialFiltrations.subquotientSystem ⊤ O le_top).toSubspaceSystem.admissibleEndomorphismAlgebra := by
   let ψ := (LinearMap.compLeft f.1.1 Unit).restrict (p := (⊤ : M.Sub Unit).1) (q := (⊤ : M.Sub Unit).1)
@@ -653,7 +653,7 @@ variable {S : GradedRootOperators M} {T : M.Sub Unit}
 
 
 open IntegerProjectionGrading in
-def descendToQuotient (S : GradedRootOperators M) (h : S.IsEndomorphismStable O) : GradedRootOperators (PolynomialFiltrations.subquotientSystem ⊤ O le_top) := by
+def descendToQuotient (S : GradedRootOperators M) (h : S.IsEndomorphismStable O) : GradedRootOperators (subquotientSystem ⊤ O le_top) := by
   refine ⟨S.toIntegerProjectionGrading.descendToQuotient h.1,
     fun l ↦ quotientEndHom O ⟨S.U l, (h.2 l).1⟩, fun l ↦ quotientEndHom O ⟨S.V l, (h.2 l).2⟩,
     fun a ↦ quotientEndHom O ⟨S.u a, S.lower_root_has_signed_expansion.partitionStabilizer h.1 (fun l ↦ (h.2 l).1) a⟩,
@@ -855,6 +855,7 @@ theorem vanishes_point_factor_pow (b : OnePoint k) m : VanishesToOrder b m m (wi
   cases b <;> simp [VanishesToOrder, localExpansion, windowLogLinearForm]
 
 
+open OnePoint in
 /-- For a nonzero polynomial within the degree bound, local divisibility is equivalent to the projective order inequality. -/
 theorem vanishes_iff_le_order_of_ne_zero {b : OnePoint k} {D m} {q} (hq : q.natDegree ≤ D) :
     VanishesToOrder b D m q ↔ q = 0 ∨ m ≤ projectiveVanishingOrder b D q := by
@@ -863,7 +864,7 @@ theorem vanishes_iff_le_order_of_ne_zero {b : OnePoint k} {D m} {q} (hq : q.natD
   rw [or_iff_right h0]
   cases b with
   | infty =>
-    simp only [VanishesToOrder, localExpansion, projectiveVanishingOrder, OnePoint.elim_infty, X_pow_dvd_iff, coeff_reflect]
+    simp only [VanishesToOrder, localExpansion, projectiveVanishingOrder, elim_infty, X_pow_dvd_iff, coeff_reflect]
     constructor
     · intro H
       by_contra hlt
@@ -874,7 +875,7 @@ theorem vanishes_iff_le_order_of_ne_zero {b : OnePoint k} {D m} {q} (hq : q.natD
       rw [revAt_le (by omega)]
       exact coeff_eq_zero_of_natDegree_lt (by omega)
   | coe c =>
-    rw [VanishesToOrder, localExpansion, projectiveVanishingOrder, OnePoint.elim_some, OnePoint.elim_some, dvd_comp_X_add_C_iff, X_pow_comp, le_rootMultiplicity_iff h0]
+    rw [VanishesToOrder, localExpansion, projectiveVanishingOrder, elim_some, elim_some, dvd_comp_X_add_C_iff, X_pow_comp, le_rootMultiplicity_iff h0]
 
 /-- Projective vanishing orders add under multiplication when the degree bounds are added. -/
 theorem projective_order_mul (b : OnePoint k) {D E} {p q} (dp : p.natDegree ≤ D) (dq : q.natDegree ≤ E)
@@ -1018,20 +1019,21 @@ private theorem base_change_smul_mem_regular_subspace {s S S' r}
     ((r • T.baseChange (RatFunc K)).restrictScalars K))).2 ?_ hw
   rintro _ ⟨r', x, hr', hx, rfl⟩
   exact subset_span ⟨_, _, mul_mem hr hr', hT x hx, by simp [smul_tmul']⟩
-open Submodule in
+open Submodule Finset in
 private theorem HasRegularSpecialization.hasSum_dirichlet_expansion {c J} (s : Finset J)
     {w : J → RatFunc K ⊗[K] W} {x : J → W} (h : ∀ j, HasRegularSpecialization c (w j) (x j)) :
     HasRegularSpecialization c (∑ j ∈ s, w j) (∑ j ∈ s, x j) := by
   choose v hv e using h
-  exact ⟨∑ j ∈ s, v j, sum_mem fun j _ ↦ hv j, by simp [e, Finset.sum_add_distrib, tmul_sum, Finset.smul_sum]⟩
+  exact ⟨∑ j ∈ s, v j, sum_mem fun j _ ↦ hv j, by simp [e, sum_add_distrib, tmul_sum, smul_sum]⟩
 
+open Submodule in
 private theorem HasRegularSpecialization.smul_baseChange {c : K} {w x} (h : HasRegularSpecialization c w x)
     (r : restrictScalarsMatrix (c : OnePoint K)) (T : End K W) :
     HasRegularSpecialization c (r.1 • T.baseChange (RatFunc K) w) (ev c r • T x) := by
   obtain ⟨v, hv, rfl⟩ := h
   obtain ⟨a, ha, e⟩ := exists_eval_add_uniformizer_mul r
-  refine ⟨_, add_mem (Submodule.subset_span ⟨a, T x, ha, Submodule.mem_top, rfl⟩)
-    (base_change_smul_mem_regular_subspace (T := T) r.2 (fun _ _ ↦ Submodule.mem_top) hv), ?_⟩
+  refine ⟨_, add_mem (subset_span ⟨a, T x, ha, mem_top, rfl⟩)
+    (base_change_smul_mem_regular_subspace (T := T) r.2 (fun _ _ ↦ mem_top) hv), ?_⟩
   rw [map_add, map_smul, LinearMap.baseChange_tmul, smul_add, smul_comm r.1, smul_add, ← add_assoc,
     smul_tmul', smul_eq_mul, mul_one, tmul_smul, smul_tmul', RatFunc.smul_eq_C_mul, mul_one, smul_tmul', smul_eq_mul, ← add_tmul, ← e]
 private theorem nonempty_integral_realization {s} (g : SpecialLinearGroup (Fin 2) (RatFunc K))
@@ -1179,7 +1181,7 @@ theorem SectionConstraints.raise_order_at_node (h : SectionConstraints m N b l D
 /-- Multiplying both coordinates by the node factor raises the degree and the corresponding multiplicity by one. -/
 theorem SectionConstraints.mul_point_factor_raise_order (h : SectionConstraints m N b l D x y) v :
     SectionConstraints (m + Pi.single v 1) N b l (1 + D) (windowLogLinearForm (b v) * x) (windowLogLinearForm (b v) * y) :=
-  h.mul (natDegree_point_factor_le_one _) (e := Pi.single v 1) (fun w _ ↦ by
+  h.mul (natDegree_point_factor_le_one _) (fun w _ ↦ by
     rcases eq_or_ne w v with rfl | hSideCondition
     · simpa using vanishes_point_factor_pow (b w) 1
     simp_all [VanishesToOrder]) fun w _ ↦ (add_comm (m w) _).le
@@ -1198,7 +1200,7 @@ theorem exists_common_covering_system (m : ι → ℕ) (N : Finset ι) (b l : ι
     exact ⟨0, 0, _, _, _, _, le_rfl, rfl, h0 1 0, h0 0 1, by simp⟩
   | succ s ih =>
     obtain ⟨v, statusFlagWeight, hm⟩ := exists_ne_zero_of_sum_ne_zero (hs.trans_ne s.succ_ne_zero)
-    obtain ⟨m, rfl⟩ : ∃ m₀, m = m₀ + Pi.single v 1 := ⟨m - Pi.single v 1, by ext w; by_cases hw : w = v <;> simp [hw] <;> omega⟩
+    obtain ⟨m, rfl⟩ : ∃ m₀, m = m₀ + Pi.single v 1 := ⟨m - Pi.single v 1, by ext w; by_cases hw : w = v <;> simp [hw]; omega⟩
     simp [sum_add_distrib, statusFlagWeight] at hs
     obtain ⟨D, D', x, y, x', y', hD, hDs, h, h', hd⟩ := ih m hs
     obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hD
@@ -1212,7 +1214,7 @@ theorem exists_common_covering_system (m : ι → ℕ) (N : Finset ι) (b l : ι
     obtain ⟨a, ha⟩ := (hu.vanishes_at_nodes v statusFlagWeight).exists_sub_scalar_raise_order (h'.vanishes_at_nodes v statusFlagWeight) (by
       rwa [VanishesToOrder, line_form_mul_left, local_expansion_mul _ dp (natDegree_line_form_le (l v) h.1 h.2), ep, one_mul])
     have hw := (h'.subtractProfiles (hu.const_mul_closed a)).raise_order_at_node
-      (v := v) (by rwa [line_form_sub, line_form_mul_left])
+      (by rwa [line_form_sub, line_form_mul_left])
     rcases le_total (1 + D) (e + D) with he | he
     · exact ⟨_, _, _, _, _, _, he, by omega, h.mul_point_factor_raise_order v, hw, fun h0 ↦ hd' (by grind)⟩
     · exact ⟨_, _, _, _, _, _, he, by omega, hw, h.mul_point_factor_raise_order v, fun h0 ↦ hd' (by grind)⟩
@@ -1277,7 +1279,7 @@ theorem adjusted_degree_le_of_mul_section (hb : Set.InjOn b N) (hfg : IsCoprime 
   have hl : c.natDegree + polynomialPairNatDegree f g ≤ D := by
     have := hfg.ne_zero_or_ne_zero
     obtain ⟨_, _, -⟩ := h
-    by_cases f = 0 <;> by_cases g = 0 <;> simp_all [polynomialPairNatDegree, natDegree_mul hc] <;> omega
+    by_cases f = 0 <;> by_cases g = 0 <;> simp_all [polynomialPairNatDegree, natDegree_mul hc]; omega
   obtain ⟨E, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hl)
   have hE : c.natDegree ≤ E := by omega
   obtain ⟨e, -, he, -, -⟩ := exists_node_factor_product_mul (fun v ↦ orderDeficit (a v) (b v) (l v) f g) b N hb hc hE fun v hv ↦ by
@@ -1333,7 +1335,7 @@ theorem score_dichotomy_of_split {n : ι → ℕ} {N : Finset ι} {b l : ι → 
     omega, fun e ↦ by have := sum_orders_le_adjusted_degree_add hb h e
                       omega⟩
 /-- Even node weights determine a nonzero polynomial direction separating the maximal score from all other directions. -/
-private theorem exists_dominant_pair_even_weights {a : OnePoint k → ℕ} (ha : ∀ v, Even (a v)) (N) :
+private theorem exists_dominant_pair_even_weights {a : OnePoint k → ℕ} (ha : ∀ v, Even (a v)) N :
     ∃ (G : ℕ) (x y : k[X]), (x ≠ 0 ∨ y ≠ 0) ∧ ∀ f g, IsCoprime f g →
       (f * y = g * x → projectiveDiagonalNodeScore a N f g = 2 * G) ∧ (f * y ≠ g * x → projectiveDiagonalNodeScore a N f g ≤ -(2 * G)) := by
   obtain ⟨G, x, y, x', y', hG, h, h', hd⟩ :=
@@ -1522,12 +1524,12 @@ theorem param_pow_smul_mem_regular {R : ℕ} (hz : ∀ a : ℤ, (R : ℤ) < a �
     · rw [LinearMap.smul_apply, LinearMap.id_apply, smul_smul, ← zpow_natCast, ← zpow_add₀ (local_parameter_ne_zero c)]
       exact regular_smul_mem_regular_tensors (local_param_zpow_mem_regular c (by omega)) (tmul_mem_regular_tensor_subspace hr Submodule.mem_top)
     simp_all) hw
-open Subalgebra in
+open Subalgebra LocalBaseChange in
 /-- A functional annihilating a filtration step satisfies the corresponding local pole bound on lattice elements. -/
 theorem param_zpow_mul_coord_mem_regular (anti : Antitone z) {a} {φ : Module.Dual K W} (hφ : ∀ x ∈ z a, φ x = 0) {w}
-    (hw : w ∈ filteredLattice c z) : localParameter c ^ (a - 1) * LocalBaseChange.contractTensorWithCovector (RatFunc K) φ w ∈ shiftedReference c :=
-  map_mem_of_lattice_generators (localParameter c ^ (a - 1) • LocalBaseChange.contractTensorWithCovector (RatFunc K) φ) _ (fun b r hr x hx ↦ by
-    rw [LinearMap.smul_apply, LocalBaseChange.contract_tensor_with_covector_tmul, smul_smul, mem_toSubmodule, smul_eq_mul]
+    (hw : w ∈ filteredLattice c z) : localParameter c ^ (a - 1) * contractTensorWithCovector (RatFunc K) φ w ∈ shiftedReference c :=
+  map_mem_of_lattice_generators (localParameter c ^ (a - 1) • contractTensorWithCovector (RatFunc K) φ) _ (fun b r hr x hx ↦ by
+    rw [LinearMap.smul_apply, contract_tensor_with_covector_tmul, smul_smul, mem_toSubmodule, smul_eq_mul]
     rcases le_or_gt a b with hb | hb
     · simp [hφ x (anti hb hx)]
     rw [← zpow_add₀ (local_parameter_ne_zero c)]
@@ -1550,9 +1552,9 @@ theorem base_change_preserves_sections (h : SectionConstraints b z c w) (f : Mod
     SectionConstraints b z c (f.baseChange (RatFunc K) w) := by
   refine ⟨fun v ↦ map_mem_of_lattice_generators _ _ (fun a r hr x hx ↦ by
     simpa using weighted_tmul_mem_lattice a hr (hf v a x hx)) (h.node v),
-    fun s hs ↦ by simpa using base_change_smul_mem_regular_subspace (T := f) (one_mem _) (fun _ _ ↦ Submodule.mem_top) (h.off s hs), ?_⟩
+    fun s hs ↦ by simpa using base_change_smul_mem_regular_subspace (one_mem _) (fun _ _ ↦ Submodule.mem_top) (h.off s hs), ?_⟩
   rw [← map_smul]
-  simpa using base_change_smul_mem_regular_subspace (T := f) (one_mem _) (fun _ _ ↦ Submodule.mem_top) h.infty
+  simpa using base_change_smul_mem_regular_subspace (one_mem _) (fun _ _ ↦ Submodule.mem_top) h.infty
 end SectionConstraints
 def gen {k : ℕ} (b : Fin k → K) (z : Fin k → ℤ → Submodule K W) (c : ℤ) :
     Submodule (RatFunc K) (RatFunc K ⊗[K] W) := Submodule.span (RatFunc K) {w | SectionConstraints b z c w}
@@ -1652,6 +1654,7 @@ theorem diag_upper_preserves_weighted_span (hs : ∀ v a, R.toPolynomialSL2Repre
     (hs v a l).2 x hx).complement_le_of_element_le ?_, hc⟩)
   nlinarith
 
+open Submodule in
 /-- The factored rational action sends projected generators into the section span with the corresponding weight shift. -/
 theorem action_proj_mem_shifted_gen (hg : RelatesRealizations b κ n G g) (hs : ∀ v a, R.toPolynomialSL2Representation.IsEndomorphismStable (z v a))
     (hπ : ∀ v a i, ∀ x ∈ z v a, R.π i x ∈ z v a)
@@ -1659,11 +1662,11 @@ theorem action_proj_mem_shifted_gen (hg : RelatesRealizations b κ n G g) (hs : 
     (β : RatFunc K) {c} (i) {w} (hw : w ∈ gen b z c) :
     (R.ϱ (g * (sl2DiagonalTorus t * sl2UpperUnipotent β))).1 (R.ratWeightProj i w) ∈ gen b z' (c + G * (2 * i + 1)) := by
   rw [R.rat_action_mul_apply]
-  refine (Submodule.span_le.2 ?_ : R.weightedSectionSpan b z G _ ≤ (gen b z' _).comap (R.ϱ g).1) (diag_upper_preserves_weighted_span hs t β ((Submodule.span_le (p := (R.weightedSectionSpan b z G (c + G * (2 * i + 1))).comap (R.ratWeightProj i))).2 (fun u (hu : SectionConstraints b z c u) ↦ Submodule.mem_comap.2 (Submodule.subset_span ⟨i, by rw [add_sub_cancel_right]; exact hu.base_change_preserves_sections _ fun v a x hx ↦ hπ v a i x hx, by rw [R.rat_proj_apply_proj]; simp⟩)) hw))
+  refine (span_le.2 ?_ : R.weightedSectionSpan b z G _ ≤ (gen b z' _).comap (R.ϱ g).1) (diag_upper_preserves_weighted_span hs t β ((span_le (p := (R.weightedSectionSpan b z G (c + G * (2 * i + 1))).comap (R.ratWeightProj i))).2 (fun u (hu : SectionConstraints b z c u) ↦ mem_comap.2 (subset_span ⟨i, by rw [add_sub_cancel_right]; exact hu.base_change_preserves_sections _ fun v a x hx ↦ hπ v a i x hx, by rw [R.rat_proj_apply_proj]; simp⟩)) hw))
   rintro u ⟨j, hu, hj⟩
   have := action_section_shift_of_weight hg hs hz hu hj
   rw [sub_add_cancel] at this
-  exact Submodule.subset_span this
+  exact subset_span this
 end IsDegreeRealization
 
 end
@@ -1746,7 +1749,7 @@ theorem IsPolynomialSection.cancel_local_parameter_of_regular (h : a.IsSaturated
     refine ⟨0, y, hy, smul_right_injective _ (local_parameter_ne_zero c) ?_⟩
     simpa
   | succ e =>
-    have hk : y ∈ (SubspaceSystem.Sub.pullbackTensorValuation (M := M.toSubspaceSystem) (homogeneousEvaluationMatrix (c, 1) (e + 1)) ⊥).1 :=
+    have hk : y ∈ (SubspaceSystem.Sub.pullbackTensorValuation (homogeneousEvaluationMatrix (c, 1) (e + 1)) ⊥).1 :=
       by simp_all
     rw [pullback_bot_homogeneous_evaluation (by simp) e] at hk
     obtain ⟨z, -, hz⟩ := hk
@@ -2123,7 +2126,7 @@ theorem fiber_eq_box_of_section_split {x y x' y'} (hG : G ≤ ∑ v, n v)
   let P := ![x, x']
   let Q := ![y, y']
   let g : SpecialLinearGroup (Fin 2) (RatFunc K) :=
-    ⟨Matrix.of fun i j ↦ polyToRatFunc (![P, Q] i j) / d, by
+    ⟨of fun i j ↦ polyToRatFunc (![P, Q] i j) / d, by
       rw [det_fin_two]
       change polyToRatFunc x / d * (polyToRatFunc y' / d) - polyToRatFunc x' / d * (polyToRatFunc y / d) = 1
       rw [div_mul_div_comm, div_mul_div_comm, ← sub_div, div_eq_one_iff_eq (mul_ne_zero hP hP),
@@ -2437,7 +2440,7 @@ theorem tendsto_const_div_prime_pow (c : ℝ) : Tendsto (fun e : ℕ ↦ c / (p 
 
 /-- Dividing the even rounded weight by the corresponding prime power recovers the original weight in the limit. -/
 theorem tendsto_normalized_wt (v : OnePoint (ZMod p)) : Tendsto (fun e ↦ (wt p ω e v : ℝ) / p ^ e) atTop (𝓝 (ω v)) :=
-  tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using tendsto_const_nhds.sub (tendsto_const_div_prime_pow (p := p) 2))
+  tendsto_of_tendsto_of_tendsto_of_le_of_le (by simpa using tendsto_const_nhds.sub (tendsto_const_div_prime_pow 2))
     tendsto_const_nhds (weight_sub_error_le_normalized_wt ω · v) (normalized_weight_le ω · v)
 
 omit [Fact p.Prime] in
@@ -2489,7 +2492,7 @@ theorem exists_score_limit_and_stable_map (N : Finset (OnePoint (ZMod p))) (ω :
       obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hm
       rw [dist_comm, Real.dist_eq]
       exact (normalized_max_score_sub_le (wt_even ω e) (wt_even ω _) e j).trans (dist_normalized_max_scores_le ω e j))
-      (by simpa using (tendsto_const_div_prime_pow (p := p) 2).const_mul (N.card : ℝ))
+      (by simpa using (tendsto_const_div_prime_pow 2).const_mul (N.card : ℝ))
   obtain ⟨δ, hδ⟩ := cauchySeq_tendsto_of_complete hc
   lift δ to ℝ≥0 using ge_of_tendsto' hδ fun e ↦ div_nonneg
     (by exact_mod_cast max_score_eq_of_maximizer (hb e) ▸ hnonneg e) (prime_pow_real_pos e).le
@@ -2552,7 +2555,7 @@ theorem limit_of_positive_expanded_score {f g : (ZMod p)[X]} (h : IsCoprime f g)
 theorem abs_limit_score_sub_le : |(limitScore N ω : ℝ) - limitScore N ω'| ≤ ∑ v ∈ N, |(ω v : ℝ) - ω' v| :=
   le_of_tendsto_of_tendsto' ((tendsto_max_score_div_prime_pow N ω).sub (tendsto_max_score_div_prime_pow N ω')).abs
     (tendsto_finsetSum N fun v _ ↦ ((tendsto_normalized_wt ω v).sub (tendsto_normalized_wt ω' v)).abs) fun e ↦
-      add_zero e ▸ normalized_max_score_sub_le (N := N) (wt_even ω' e) (wt_even ω e) e 0
+      add_zero e ▸ normalized_max_score_sub_le (wt_even ω' e) (wt_even ω e) e 0
 /-- Distinct limiting maps with positive limit scores force their sum to be bounded by the total absolute weight difference. -/
 theorem limit_scores_sum_le_of_maps_ne (h : limitPointMap N ω ≠ limitPointMap N ω') :
     min (limitScore N ω) (limitScore N ω') = 0 ∨
@@ -2646,18 +2649,19 @@ theorem projective_val_coe {D : ℕ} {q : k[X]} (hq : q.natDegree ≤ D) (v : k)
   rw [aeval_homogenize_of_eq_one hq _ (by simp)]
   simp
 
+open PolynomialSplitting in
 /-- A linear polynomial vanishing at a projective point is a constant multiple of the point factor. -/
 theorem exists_C_mul_point_factor {L : k[X]} (hL : L.natDegree ≤ 1) {s : OnePoint k} (h : val 1 L s = 0) :
-    ∃ c : k, L = C c * PolynomialSplitting.windowLogLinearForm s := by
+    ∃ c : k, L = C c * windowLogLinearForm s := by
   obtain ⟨a, b, rfl⟩ : ∃ a b, L = C a * X + C b := ⟨_, _, eq_X_add_C_of_natDegree_le_one hL⟩
   cases s with
   | infty =>
-    exact ⟨b, by simp_all [projective_val_infty, PolynomialSplitting.windowLogLinearForm]⟩
+    exact ⟨b, by simp_all [projective_val_infty, windowLogLinearForm]⟩
   | coe v =>
     rw [projective_val_coe hL] at h
     simp at h
     exact ⟨a, by rw [show b = -(a * v) by grind]
-                 simp [PolynomialSplitting.windowLogLinearForm]
+                 simp [windowLogLinearForm]
                  ring⟩
 
 theorem coprime_point_factor_of_val_ne_zero {D : ℕ} {q : k[X]} (hq : q.natDegree ≤ D) {s : OnePoint k} (h : val D q s ≠ 0) :
@@ -2685,10 +2689,10 @@ theorem coprime_pair_vals_ne_zero {f g : k[X]} (h : IsCoprime f g) (s : OnePoint
     simp only [projective_val_infty, polynomialPairNatDegree]
     by_contra! ⟨hf, hg⟩
     rcases le_total f.natDegree g.natDegree with H | H
-    · simp_all [max_eq_right H, coeff_natDegree, isCoprime_zero_right]
+    · simp_all [coeff_natDegree, isCoprime_zero_right]
       apply h.ne_zero
       rwa [← H, coeff_natDegree, leadingCoeff_eq_zero] at hf
-    · simp_all [max_eq_left H, coeff_natDegree, isCoprime_zero_left]
+    · simp_all [coeff_natDegree, isCoprime_zero_left]
   | coe v =>
     unfold polynomialPairNatDegree
     rw [projective_val_coe (le_max_left f.natDegree g.natDegree), projective_val_coe (le_max_right f.natDegree g.natDegree)]
@@ -2774,38 +2778,40 @@ theorem exists_scale_projective_val_subst (s : OnePoint k) :
   simp only [val, hom_eval_mobius_subst, ← hom_eval_mul_coords]
   exact congrArg₂ (fun x y ↦ constraintProjection D x y q) (congrArg Prod.fst h) (congrArg Prod.snd h)
 
+open PolynomialSplitting in
 /-- Pulling back the factor of a transformed point gives a nonzero constant multiple of the original point factor. -/
-theorem subst_point_factor_of_smul (b : OnePoint k) : ∃ c : k, c ≠ 0 ∧ subtractProfiles γ 1 (PolynomialSplitting.windowLogLinearForm (γ • b)) = C c * PolynomialSplitting.windowLogLinearForm b := by
+theorem subst_point_factor_of_smul (b : OnePoint k) : ∃ c : k, c ≠ 0 ∧ subtractProfiles γ 1 (windowLogLinearForm (γ • b)) = C c * windowLogLinearForm b := by
   obtain ⟨c', -, hc'⟩ := exists_scale_projective_val_subst γ b
-  obtain ⟨c, hc⟩ := exists_C_mul_point_factor (natDegree_mobius_subst_le γ 1 (PolynomialSplitting.windowLogLinearForm (γ • b))) (by
+  obtain ⟨c, hc⟩ := exists_C_mul_point_factor (natDegree_mobius_subst_le γ 1 (windowLogLinearForm (γ • b))) (by
     rw [hc']
-    cases γ • b <;> simp [projective_val_infty, projective_val_coe, PolynomialSplitting.windowLogLinearForm, coeff_one])
-  refine ⟨c, fun h0 ↦ (PolynomialSplitting.point_factor_monic (γ • b)).ne_zero ?_, hc⟩
-  rwa [h0, C_0, zero_mul, mobius_subst_eq_zero_iff γ (PolynomialSplitting.natDegree_point_factor_le_one _)] at hc
+    cases γ • b <;> simp [projective_val_infty, projective_val_coe, windowLogLinearForm, coeff_one])
+  refine ⟨c, fun h0 ↦ (point_factor_monic (γ • b)).ne_zero ?_, hc⟩
+  rwa [h0, C_0, zero_mul, mobius_subst_eq_zero_iff γ (natDegree_point_factor_le_one _)] at hc
 
+open PolynomialSplitting in
 /-- The vanishing order of a substituted polynomial equals the original order at the transformed point. -/
 theorem projective_order_mobius_subst (b : OnePoint k) {D : ℕ} {q : k[X]} (hq : q.natDegree ≤ D) (h₀ : q ≠ 0) :
     projectiveVanishingOrder b D (subtractProfiles γ D q) = projectiveVanishingOrder (γ • b) D q := by
   have H (γ : GL (Fin 2) k) (b : OnePoint k) {q : k[X]} (hq : q.natDegree ≤ D) (h₀ : q ≠ 0) :
     projectiveVanishingOrder (γ • b) D q ≤ projectiveVanishingOrder b D (subtractProfiles γ D q) := by
-    have hv := (PolynomialSplitting.vanishes_iff_le_order_of_ne_zero (b := γ • b) hq).2 (.inr le_rfl)
+    have hv := (vanishes_iff_le_order_of_ne_zero (b := γ • b) hq).2 (.inr le_rfl)
     obtain ⟨E, r, hD, hr, hqr⟩ := hv.exists_point_factor_pow_mul h₀ hq
     generalize projectiveVanishingOrder (γ • b) D q = m at hD hqr ⊢
     have hn := mt (mobius_subst_eq_zero_iff γ hq).1 h₀
     obtain ⟨c, hc, h⟩ := subst_point_factor_of_smul γ b
     subst hD hqr
     unfold subtractProfiles at h hn ⊢
-    rw [hom_eval_mul (PolynomialSplitting.natDegree_point_factor_pow_le _ m) hr,
-      hom_eval_linear_pow (PolynomialSplitting.natDegree_point_factor_le_one _), h, mul_pow, ← C_pow] at hn ⊢
+    rw [hom_eval_mul (natDegree_point_factor_pow_le _ m) hr,
+      hom_eval_linear_pow (natDegree_point_factor_le_one _), h, mul_pow, ← C_pow] at hn ⊢
     cases b with
     | infty =>
       have := natDegree_mobius_subst_le γ E r
       unfold subtractProfiles at this
-      simp only [projectiveVanishingOrder, OnePoint.elim_infty, PolynomialSplitting.windowLogLinearForm, one_pow, mul_one]
+      simp only [projectiveVanishingOrder, OnePoint.elim_infty, windowLogLinearForm, one_pow, mul_one]
       rw [natDegree_C_mul (pow_ne_zero _ hc)]
       omega
     | coe v =>
-      exact (le_rootMultiplicity_iff hn).2 ⟨C (c ^ m) * subtractProfiles γ E r, by simp [PolynomialSplitting.windowLogLinearForm, subtractProfiles]; ring⟩
+      exact (le_rootMultiplicity_iff hn).2 ⟨C (c ^ m) * subtractProfiles γ E r, by simp [windowLogLinearForm, subtractProfiles]; ring⟩
   have := H γ⁻¹ (γ • b) (natDegree_mobius_subst_le γ D q) (mt (mobius_subst_eq_zero_iff γ hq).1 h₀)
   rw [inv_smul_smul, mobius_subst_inv_subst γ hq] at this
   exact le_antisymm this (H γ b hq h₀)
@@ -2845,7 +2851,7 @@ open ProjectiveCoordinates
 variable {k : Type} [Field k] [DecidableEq k] {ι : Type}
 /-- The degree-bounded polynomial obtained by homogeneous substitution of a general linear matrix into the source coordinates. -/
 def mobiusPullback (γ : GL (Fin 2) k) (D : ℕ) (q : k[X]) : k[X] := subtractProfiles γ D q
-open OnePoint in
+open OnePoint PolynomialFiltrations in
 /-- Changing source coordinates preserves coprimality and transports the weighted score and projective map by precomposition. -/
 theorem score_and_map_source_transform (γ : GL (Fin 2) k) (a : ι → ℕ) (N : Finset ι) (b l : ι → OnePoint k)
     {f g : k[X]}
@@ -2862,8 +2868,8 @@ theorem score_and_map_source_transform (γ : GL (Fin 2) k) (a : ι → ℕ) (N :
     rw [smul_inv_smul] at hc
     change subtractProfiles γ 1 1 = _ at hc
     unfold subtractProfiles at hc
-    have h1 := hom_eval_linear_pow (k := k) (A := k[X]) (L := 1) (by simp) (max a.natDegree b.natDegree + polynomialPairNatDegree f g)
-      (PolynomialFiltrations.rowLinearPolynomial (γ : Matrix (Fin 2) (Fin 2) k) 0) (PolynomialFiltrations.rowLinearPolynomial ↑γ 1)
+    have h1 := hom_eval_linear_pow (k := k) (L := 1) (by simp) (max a.natDegree b.natDegree + polynomialPairNatDegree f g)
+      (rowLinearPolynomial (γ : Matrix (Fin 2) (Fin 2) k) 0) (rowLinearPolynomial ↑γ 1)
     have hf : f.natDegree ≤ polynomialPairNatDegree f g := le_max_left _ _
     have hg : g.natDegree ≤ polynomialPairNatDegree f g := le_max_right _ _
     rw [one_pow, hc, ← hab, map_add, hom_eval_mul (le_max_left _ _) hf,
@@ -2955,7 +2961,7 @@ theorem natDegree_left_le_pair_degree (f g : k[X]) : f.natDegree ≤ polynomialP
 theorem natDegree_right_le_pair_degree (f g : k[X]) : g.natDegree ≤ polynomialPairNatDegree f g := le_max_right _ _
 
 
-open OnePoint in
+open OnePoint Multiset in
 /-- The sum of projective vanishing orders of a nonzero polynomial over a finite set is bounded by its declared degree. -/
 theorem sum_projective_order_le {D : ℕ} {q : k[X]} (hq : q ≠ 0) (hD : q.natDegree ≤ D)
     (N : Finset (OnePoint k)) :
@@ -2967,7 +2973,7 @@ theorem sum_projective_order_le {D : ℕ} {q : k[X]} (hq : q ≠ 0) (hD : q.natD
         sum_le_sum_of_subset fun v hv ↦ by cases v <;> simp_all [S, e]
     _ = (D - q.natDegree) + ∑ x ∈ S, q.roots.count x := by
         aesop
-    _ ≤ (D - q.natDegree) + Multiset.card q.roots := Nat.add_le_add_left ((sum_le_sum_of_subset subset_union_left).trans_eq (Multiset.sum_count_eq_card (s := S ∪ q.roots.toFinset) fun x hx ↦ by simp_all)) _
+    _ ≤ (D - q.natDegree) + card q.roots := Nat.add_le_add_left ((sum_le_sum_of_subset subset_union_left).trans_eq (sum_count_eq_card (s := S ∪ q.roots.toFinset) fun x hx ↦ by simp_all)) _
     _ ≤ D := by have := card_roots' q
                 omega
 
@@ -2999,7 +3005,7 @@ theorem node_score_le_weight (a : ℕ) (b l : OnePoint k) (f g : k[X]) : valuati
 
 /-- A constant coprime pair has uniform score at most twice the weight minus the total node weight. -/
 theorem uniform_score_le_of_degree_zero (a : ℕ) (N : Finset (OnePoint k)) {f g : k[X]} (h : IsCoprime f g)
-    (hD : polynomialPairNatDegree f g = 0) : projectiveDiagonalNodeScore (fun _ => a) N f g ≤ (2 - N.card) * a := by
+    (hD : polynomialPairNatDegree f g = 0) : projectiveDiagonalNodeScore (fun _ ↦ a) N f g ≤ (2 - N.card) * a := by
   classical
   have hPointwiseTermControl : ∀ v ∈ N,
       valuation_node_pairing_bound a v v f g ≤ -a + if fiberEquationPolynomial v f g = 0 then 2 * (a : ℤ) else 0 := fun v _ ↦ by
@@ -3111,12 +3117,13 @@ decreasing_by
   conv_rhs => rw [E hf, E hg, pair_degree_pow]
   nlinarith [hp.two_le, Nat.pos_of_ne_zero hn]
 
+open ScoreAsymptotics in
 /-- Frobenius powers scale the local line form order of a nonconstant coprime pair by the corresponding prime power. -/
 theorem line_order_frobenius_pow {f g : (ZMod p)[X]} (h : IsCoprime f g) (hD : polynomialPairNatDegree f g ≠ 0) (i : ℕ)
     (v : OnePoint (ZMod p)) : projectiveVanishingOrder v (polynomialPairNatDegree (f ^ p ^ i) (g ^ p ^ i)) (fiberEquationPolynomial v (f ^ p ^ i) (g ^ p ^ i)) =
       p ^ i * projectiveVanishingOrder v (polynomialPairNatDegree f g) (fiberEquationPolynomial v f g) := by
-  rw [← ScoreAsymptotics.expand_prime_pow f i, ← ScoreAsymptotics.expand_prime_pow g i,
-    ScoreAsymptotics.pair_degree_expand, ScoreAsymptotics.line_form_expand (expand _ _), ScoreAsymptotics.projective_order_expand_prime]
+  rw [← expand_prime_pow f i, ← expand_prime_pow g i,
+    pair_degree_expand, line_form_expand (expand _ _), projective_order_expand_prime]
 
 theorem pair_degree_mul_X_pow_of_coprime {k : Type} [Field k] {f : k[X]} {n : ℕ} (h : IsCoprime f (f * X ^ n)) :
     polynomialPairNatDegree f (f * X ^ n) = n := by
@@ -3172,7 +3179,7 @@ theorem uniform_score_one_X_prime_pow (a e : ℕ) (N : Finset (OnePoint (ZMod p)
     have hb : projectiveVanishingOrder v 1 (fiberEquationPolynomial v (1 : (ZMod p)[X]) X) = 1 := by
       cases v <;> simp [rootMultiplicity_X_sub_C]
     simpa [polynomialPairNatDegree, hb] using
-      line_order_frobenius_pow (f := 1) (g := X) isCoprime_one_left (by simp [polynomialPairNatDegree]) e v
+      line_order_frobenius_pow (g := X) isCoprime_one_left (by simp [polynomialPairNatDegree]) e v
   rw [uniform_score_eq_sum_min a N isCoprime_one_left (by simp [hD, (Fact.out : p.Prime).ne_zero]), hD]
   simp [ho]
 
@@ -3196,15 +3203,15 @@ omit [DecidableEq k] in
 private theorem triple_involution_val (h2 : (2 : k) ≠ 0) : (tripleInvolution h2 : Matrix (Fin 2) (Fin 2) k) = !![4, -12; 1, -4] :=
   rfl
 
-open OnePoint in
+open OnePoint Matrix in
 /-- The only projective fixed points of the chosen involution are six and two. -/
 theorem triple_involution_fixed_points (h2 : (2 : k) ≠ 0) {s : OnePoint k} (hs : tripleInvolution h2 • s = s) :
     s = (6 : k) ∨ s = (2 : k) := by
   cases s with
   | infty => simp [triple_involution_val, smul_infty_eq_ite] at hs
   | coe x =>
-    have hx := Matrix.GeneralLinearGroup.fixpointPolynomial_aeval_eq_zero_iff.2 hs
-    simp [Matrix.GeneralLinearGroup.fixpointPolynomial, triple_involution_val] at hx
+    have hx := GeneralLinearGroup.fixpointPolynomial_aeval_eq_zero_iff.2 hs
+    simp [GeneralLinearGroup.fixpointPolynomial, triple_involution_val] at hx
     have : (x - 6) * (x - 2) = 0 := by grind
     rcases mul_eq_zero.1 this with h | h <;> simp [sub_eq_zero.1 h]
 
@@ -3279,7 +3286,7 @@ theorem uniform_limit_le_of_score_bound {b c : ℝ} (h : ∀ (e : ℕ) (f g : (Z
 theorem uniform_limit_eq_of_identity_pos (h : 0 < N.card * min (ω : ℝ) (2 - ω) - 2) :
     (uniformLimitScore N ω : ℝ) = N.card * min (ω : ℝ) (2 - ω) - 2 ∧ uniformLimitMap N ω = id := by
   have hw := tendsto_normalized_wt (p := p) (fun _ ↦ ω) default
-  obtain ⟨hs, hm⟩ := limit_of_positive_expanded_score N (fun _ ↦ ω) (f := 1) (g := X) isCoprime_one_left h <|
+  obtain ⟨hs, hm⟩ := limit_of_positive_expanded_score N (fun _ ↦ ω) (g := X) isCoprime_one_left h <|
     (((hw.min (tendsto_const_nhds.sub hw)).const_mul (N.card : ℝ)).sub_const 2).congr fun e ↦ by
       symm
       have hp := prime_pow_real_pos (p := p) e
@@ -3383,7 +3390,7 @@ theorem uniform_limit_map_six_cases (hp : 7 ≤ p) (h : 0 < uniformLimitScore (p
   obtain ⟨e, he, hM⟩ := ((ht.eventually_const_lt (NNReal.coe_pos.2 h)).and (hm h)).exists
   unfold uniformLimitMap
   rw [← hM]
-  exact positive_map_six_eq_six_or_two hp (a := realizeFiltration p ω e) (even_two_mul _) (hfg e).1 (by exact_mod_cast (div_pos_iff_of_pos_right (prime_pow_real_pos e)).1 he)
+  exact positive_map_six_eq_six_or_two hp (even_two_mul _) (hfg e).1 (by exact_mod_cast (div_pos_iff_of_pos_right (prime_pow_real_pos e)).1 he)
 
 
 end
@@ -3513,7 +3520,7 @@ theorem indexed_round_conv_shift (q : Fin k → ℤ) (h : ∀ v, truncateToInteg
 open RankedSubspaceSystem in
 /-- Rank-preserving subspace homomorphisms commute with the indexed rounded convolution. -/
 theorem indexed_round_conv_map_hom {M' : RankedSubspaceSystem.{0} K} (φ : M.toSubspaceSystem.Hom M'.toSubspaceSystem)
-    (hφ : ∀ A : M.Sub Unit, subspaceRank (M := M') (φ.app Unit A) = subspaceRank A) :
+    (hφ : ∀ A : M.Sub Unit, subspaceRank (φ.app Unit A) = subspaceRank A) :
     indexedRoundConv nd (fun v ↦ mapFiltration φ hφ (y v)) R s = mapFiltration φ hφ (indexedRoundConv nd y R s) :=
   generated_fiber_map_eq φ hφ (indexedDivisorData nd y R) (indexedDivisorData nd (fun v ↦ mapFiltration φ hφ (y v)) R) rfl
     (fun v ↦ by simp [indexedDivisorData, truncateToIntegralFiltration, ← map_filtration_truncate]
@@ -3542,7 +3549,7 @@ def move (D : DivisorFiltrationData M k) (γ : GL (Fin 2) K) : DivisorFiltration
 /-- Simultaneously transforming the nodes and evaluation point by a projective coordinate change preserves the rounded convolution. -/
 theorem indexed_round_conv_gl_action [DecidableEq K] (γ : GL (Fin 2) K) {targetNodes : Fin k ↪ OnePoint K} (h : ∀ v, targetNodes v = γ • nd v) :
     indexedRoundConv targetNodes y R (γ • s) = indexedRoundConv nd y R s := by
-  have hE (v) : (move (indexedDivisorData targetNodes y R) γ).windowLogLinearForm v (toRealCoordinates (nd v)) = 0 := by
+  have hE v : (move (indexedDivisorData targetNodes y R) γ).windowLogLinearForm v (toRealCoordinates (nd v)) = 0 := by
     obtain ⟨c, -, hc⟩ := exists_nonzero_smul_projective_action γ (nd v)
     simp [Prod.ext_iff] at hc
     have statusFlagWeight := (chart_row_eval_eq_zero_iff (targetNodes v) _).2 rfl
@@ -3560,7 +3567,7 @@ theorem projective_coordinates_up_one (e : ℕ) (s : OnePoint K) :
     ((toRealCoordinates s).1 ^ p ^ e, (toRealCoordinates s).2 ^ p ^ e) = toRealCoordinates ((Λ).up e s) ∧
       ∀ i, projectiveChartMatrix ((Λ).up e s) 0 i = projectiveChartMatrix s 0 i ^ p ^ e := by
   have h : (Λ).up e = OnePoint.map (iterateFrobenius K p e) :=
-    congrArg OnePoint.map (funext (iterate_frobenius (R := K) p e))
+    congrArg OnePoint.map (funext (iterate_frobenius p e))
   rw [h]
   have E (x : K) : x ^ p ^ e = iterateFrobenius K p e x := rfl
   simp only [E]
@@ -3669,7 +3676,7 @@ omit [Infinite K] in
 theorem tendsto_scaled_round (x : DigitFiltration M) : Tendsto (fun f ↦ indexedStep Λ f x) atTop (𝓝 x) := by
   rw [tendsto_iff_dist_tendsto_zero]
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun f ↦ (dist_comm _ _).trans_le (dist_scaled_round_le _ f x)) ?_
-  simpa using (tendsto_const_nhds (x := √M.totalValuation)).div_atTop (tendsto_frobenius_scale_atTop (K := K) p)
+  simpa using (tendsto_const_nhds).div_atTop (tendsto_frobenius_scale_atTop p)
     |>.add (ValuedFiltration.tendsto_dist_truncate_nat x)
 
 variable (nd : Fin k ↪ OnePoint K) (y y' : Fin k → DigitFiltration M) (s : OnePoint K)
@@ -3730,7 +3737,7 @@ theorem tendsto_indexed_conv_approx : Tendsto (indexedConvApprox Λ nd y s) atTo
 theorem indexed_conv_eq_scaled_of_integral {f R : ℕ} {w : Fin k → DigitFiltration M} (h : IsScaledIntegral Λ f w
     R) : indexedConv p nd w s = scaledConv Λ f nd w R s :=
   dist_le_zero.1 ((le_of_tendsto_of_tendsto' ((tendsto_indexed_conv_approx p nd w s).dist tendsto_const_nhds)
-    (tendsto_finsetSum _ fun v _ ↦ (tendsto_scaled_round p (w v)).dist (tendsto_const_nhds (x := w v))) fun g ↦ by
+    (tendsto_finsetSum _ fun v _ ↦ (tendsto_scaled_round p (w v)).dist (tendsto_const_nhds)) fun g ↦ by
       rw [indexed_conv_approx_eq_scaled_conv]
       exact dist_scaled_conv_le nd s (scaled_round_is_integral _ g w) h).trans_eq (by simp))
 
@@ -3766,7 +3773,7 @@ namespace Shukta.DigitFiltrations.ProjectiveCoordinates
 variable {k : Type} [Field k]
 
 -- @[keep_shukta_api]
-def linearForm2 (s : OnePoint k) : k[X] := s.elim 1 fun v => X - C v
+def linearForm2 (s : OnePoint k) : k[X] := s.elim 1 fun v ↦ X - C v
 
 end Shukta.DigitFiltrations.ProjectiveCoordinates
 
@@ -3774,7 +3781,7 @@ namespace Shukta.DigitFiltrations.PolynomialSplitting
 variable {k : Type} [Field k]
 
 -- @[keep_shukta_api]
-def linearForm2 (b : OnePoint k) : k[X] := b.elim 1 fun c => X - C c
+def linearForm2 (b : OnePoint k) : k[X] := b.elim 1 fun c ↦ X - C c
 
 end Shukta.DigitFiltrations.PolynomialSplitting
 end

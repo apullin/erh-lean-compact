@@ -14,10 +14,6 @@ noncomputable section
 namespace Shukta
 namespace ArithmeticShukta
 namespace CertificateSubspaces
-variable {A : ArithmeticShukta} {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ]
-
-end CertificateSubspaces
-namespace CertificateSubspaces
 open SubspaceAlgebra
 variable {A : ArithmeticShukta} {ι κ μ ν : Type} [Fintype ι] [Fintype κ] [Fintype μ] [Fintype ν]
 
@@ -132,14 +128,14 @@ theorem ShiftedSystemIso.certificate_lower_bound_of_reindex_equiv {S : A.M.Sub �
   obtain ⟨e, rfl⟩ := h
   exact hs.reindexShuktaSubspace e
 
-open Matrix in
+open Matrix Function in
 /-- Lifts a bound from repeated injective images to repeated sources, adjusting it by the entry bound, defect, and row support. -/
-theorem repeat_cert_of_injective_matrix_image {g : Matrix κ ι ℤ} (hg : Function.Injective g.mulVec) {S}
+theorem repeat_cert_of_injective_matrix_image {g : Matrix κ ι ℤ} (hg : Injective g.mulVec) {S}
     (hS : A.IsGeneratedSubspace S) {r : ℝ} (hr : ∀ k i, g k i ≠ 0 → Real.log |(g k i : ℝ)| ≤ r) (n : ℕ) {α s}
     (h : A.HasCertificateLowerBound (repeatShuktaSubspace n (integerMatrixSubspaceImage g S)) (α - r) s) :
     A.HasCertificateLowerBound (repeatShuktaSubspace n S) α (s + n * A.matrixDefectLogSum g S - n * matrixLogRowSupport g) := by
   rw [← image_repeat_block_diagonal] at h
-  have hi : Function.Injective (repeatBlockDiagonalMatrix n g).mulVec := by
+  have hi : Injective (repeatBlockDiagonalMatrix n g).mulVec := by
     intro v w e
     funext ⟨i, j⟩
     exact congrFun (hg (funext fun k ↦ by
@@ -261,11 +257,9 @@ theorem repeat_cert_sub_filtration_entropy {θ : Type} [Fintype θ] {I : A.M.Sub
   ring
 
 end CertificateSubspaces
-end ArithmeticShukta
 open MeasureTheory Filter Topology
 open scoped NNReal ENNReal BigOperators
 open MetricCone CompleteCAT0Space
-namespace ArithmeticShukta
 variable {A : ArithmeticShukta}
 
 /-- Records an injective integer matrix, an entry bound, and a reindexing from its split image with generating steps to the source with a complement. -/
@@ -495,9 +489,9 @@ theorem HasMatrixSplitGain.add {a b a' b' : ShiftedSystemIso A} {v v'} (h : HasM
   exact ⟨_, rfl, by rw [split_target_class_add _ _ hR, h₁, h₃],
     by simpa only [split_gain_add _ _ hR, h₂, h₄] using add_le_add hv hv'⟩
 
-open Equiv in
+open Equiv Real in
 theorem HasMatrixSplitGain.integerMatrixSubspaceImage {g : Matrix κ ι ℤ} (hg : Function.Injective g.mulVec) {S} h :
-    HasMatrixSplitGain (inducedValuation S h) (inducedValuation (integerMatrixSubspaceImage g S) (isGeneratedSubspace_map _ h)) (A.matrixDefectLogSum g S - RankedSubspaceSystem.subspaceRank S * Real.log (intMatrixMaxAbs g) - matrixLogRowSupport g) := by
+    HasMatrixSplitGain (inducedValuation S h) (inducedValuation (integerMatrixSubspaceImage g S) (isGeneratedSubspace_map _ h)) (A.matrixDefectLogSum g S - RankedSubspaceSystem.subspaceRank S * log (intMatrixMaxAbs g) - matrixLogRowSupport g) := by
   let f : κ ⊕ Empty ≃ κ := sumEmpty κ Empty
   let p : BoundedMatrixSplit A :=
     { S := S
@@ -523,7 +517,7 @@ theorem HasMatrixSplitGain.integerMatrixSubspaceImage {g : Matrix κ ι ℤ} (hg
   · have t := matrix_defect_log_sum_reindex (.refl ι) f.symm g S
     rw [symm_symm, refl_symm, coe_refl, reindexShuktaSubspace_refl] at t
     have hn := defect_nonneg_of_generated (leftBlockProjectionMatrix κ Empty) p.split_matrix_image_is_generated
-    have hlog : Real.log ↑(max 1 (intMatrixMaxAbs g)) = Real.log (intMatrixMaxAbs g) := by
+    have hlog : log ↑(max 1 (intMatrixMaxAbs g)) = log (intMatrixMaxAbs g) := by
       cases intMatrixMaxAbs g <;> simp
     simp only [BoundedMatrixSplit.val, p, hlog, log_row_support_reindex_rows]
     linarith!
@@ -535,7 +529,7 @@ theorem HasMatrixSplitGain.restrictToDigitInterval {S} (h : A.IsGeneratedSubspac
   classical
   let p : BoundedMatrixSplit A :=
     { κ₁ := ι, κ₂ := κ, S := S, word := h, g := 1, inj := by simp [Function.Injective],
-      R := 1, one_le := le_rfl, bound := fun k i ↦ by simp [Matrix.one_apply] <;> split <;> simp }
+      R := 1, one_le := le_rfl, bound := fun k i ↦ by simp [Matrix.one_apply]; split <;> simp }
   have e := int_matrix_image_one S
   refine ⟨p, rfl, by grind [BoundedMatrixSplit.splitTargetClass], ?_⟩
   have t := defect_nonneg_of_generated (1 : Matrix (ι ⊕ κ) (ι ⊕ κ) ℤ) h
@@ -778,7 +772,7 @@ theorem exists_invariant_generator_majorant {G : Type*} [Group G] [MulAction G A
       obtain ⟨b, rfl⟩ := MulAction.surjective (h : G) b
       simp [hc, MulAction.injective (h : G)]
     have h := hWeightNonposOnKernel m hm
-    simp [m, W, Function.comp_def, hγ, nsmul_eq_mul] at h
+    simp [m, Function.comp_def, hγ, nsmul_eq_mul] at h
     exact nonpos_of_mul_nonpos_right h (by positivity)
   obtain ⟨F, hF⟩ := hS.exists_additive_majorant fun v ↦ by
     obtain ⟨v, rfl⟩ := mapDomain_surjective Quotient.mk_surjective v
@@ -839,7 +833,7 @@ def move (g : finiteRenamingGroup RichIndex) : (ShiftedSystemIso A →₀ ℤ) �
 theorem move_single_subspace_class (g : finiteRenamingGroup RichIndex) (a : ShiftedSystemIso A) : move g (toActionUnit a) = toActionUnit (g • a) :=
   Finsupp.mapDomain_single
 
-open IsElementaryDegreeRelation SubspaceSystem in
+open IsElementaryDegreeRelation SubspaceSystem Hom in
 theorem IsElementaryDegreeRelation.move (g : finiteRenamingGroup RichIndex) {c : ShiftedSystemIso A →₀ ℤ} {γ : ℝ} (h : IsElementaryDegreeRelation A c γ) :
     IsElementaryDegreeRelation A (move g c) γ := by
   cases h <;> simp only [map_neg, map_sub, map_add, move_single_subspace_class, ShiftedSystemIso.subspace_class_smul_add]
@@ -849,10 +843,10 @@ theorem IsElementaryDegreeRelation.move (g : finiteRenamingGroup RichIndex) {c :
   case add a b => exact add (g • a) _
   case sub a b => exact sub (g • a) _
   case integerMatrixSubspaceImage hg _ h =>
-    simpa only [smul_subspace_class, Hom.app_map_eq, matrix_defect_log_sum_action, FilteredSubspaceSystem.subspace_action_preserves_rank]
+    simpa only [smul_subspace_class, app_map_eq, matrix_defect_log_sum_action, FilteredSubspaceSystem.subspace_action_preserves_rank]
       using integerMatrixSubspaceImage hg (isGeneratedSubspace_act g h)
   case cut h =>
-    simpa only [smul_subspace_class, Hom.app_map_eq, Hom.app_pullback_eq, matrix_defect_log_sum_action]
+    simpa only [smul_subspace_class, app_map_eq, app_pullback_eq, matrix_defect_log_sum_action]
       using cut (isGeneratedSubspace_act g h)
 
 /-- A weighted relation pairs a finitely supported coefficient vector with a real value satisfying the elementary degree constraints. -/
@@ -894,24 +888,24 @@ theorem IsElementaryDegreeRelation.group_gain_of_elementary_relation {c : Shifte
 /-- Returns the finitely supported integer coefficients of a degree relation. -/
 def relationCoefficients (r : WeightedRelation A) : ShiftedSystemIso A →₀ ℤ := r.1.1
 
-open Finsupp AdditiveSeparation in
+open Finsupp AdditiveSeparation HasGroupCompletionGain in
 /-- Every finite nonnegative combination of elementary relations gives a group completion gain at least its total weight. -/
 theorem group_gain_of_relation_combination (n : WeightedRelation A →₀ ℕ) :
     HasGroupCompletionGain (toArithmeticShuktaCompletion (multisetCombination relationCoefficients n)) (linearCombination ℕ (fun r ↦ r.1.2) n) := by
   induction n using induction_linear with
-  | zero => simpa using HasGroupCompletionGain.inducedConstruction (A := A)
+  | zero => simpa using inducedConstruction
   | add n n' hn hn' => simpa only [map_add] using hn.add hn'
   | single r k =>
     simp only [multisetCombination, linearCombination_single, map_nsmul, relationCoefficients]
     induction k with
-    | zero => simpa using HasGroupCompletionGain.inducedConstruction
+    | zero => simpa using inducedConstruction
     | succ k ih => simpa [succ_nsmul, add_mul] using ih.add r.2.group_gain_of_elementary_relation
 
 /-- A coefficient vector is a finite nonnegative integer combination of elementary degree relations. -/
 def IsRelationCombination : AddSubmonoid (ShiftedSystemIso A →₀ ℤ) :=
   AddMonoidHom.mrange (AdditiveSeparation.multisetCombination relationCoefficients).toAddMonoidHom
 
-theorem IsElementaryDegreeRelation.representable_of_elementary_relation {c : ShiftedSystemIso A →₀ ℤ} {γ : ℝ} (h : IsElementaryDegreeRelation A c γ) : c ∈ IsRelationCombination := ⟨_, (Finsupp.linearCombination_single ℕ (v := relationCoefficients) 1 (⟨(c, γ), h⟩ : WeightedRelation A)).trans (one_smul ..)⟩
+theorem IsElementaryDegreeRelation.representable_of_elementary_relation {c : ShiftedSystemIso A →₀ ℤ} {γ : ℝ} (h : IsElementaryDegreeRelation A c γ) : c ∈ IsRelationCombination := ⟨_, (Finsupp.linearCombination_single ℕ 1 (⟨(c, γ), h⟩ : WeightedRelation A)).trans (one_smul ..)⟩
 
 open IsElementaryDegreeRelation in
 theorem basis_vector_is_representable (a : ShiftedSystemIso A) : toActionUnit a ∈ IsRelationCombination := by
@@ -1003,7 +997,7 @@ theorem le_nat_convolution_of_le_sup [IsModularLattice L] (hS : Antitone S) (hS'
     (h : ∀ j j', j + j' + 1 = i → t ≤ S (j + 1) ⊔ S' (j' + 1)) : t ≤ tailExceptionalSet S S' i := by
   let pre k := (range k).sup fun j ↦ S j ⊓ S' (i - j)
   have hpre : ∀ k, pre k ≤ S' (i - k) := fun k ↦
-    Finset.sup_le fun a ha => inf_le_right.trans (hS' (by grind))
+    Finset.sup_le fun a ha ↦ inf_le_right.trans (hS' (by grind))
   have key : ∀ k ≤ i, t ≤ pre k ⊔ S k := by
     intro k hk
     induction k with
@@ -1074,7 +1068,7 @@ end EvenOddDecomposition
 
 theorem sum_range_even_add_odd (f : ℕ → ℝ) (m : ℕ) :
     ∑ j ∈ range (2 * m), f (j + 1) = ∑ j ∈ range m, f (2 * j + 1) + ∑ j ∈ range m, f (2 * (j + 1)) := by
-  induction m <;> simp [Nat.mul_succ, sum_range_succ, *] <;> ring
+  induction m <;> simp [Nat.mul_succ, sum_range_succ, *]; ring
 
 /-- An approximate modular inequality gives a lower bound for the dyadic convolution sum with a length-dependent accumulated error. -/
 theorem dyadic_convolution_sum_lower_bound [IsModularLattice L] (q : ℕ) (S S' : ℕ → L) (hS : Antitone S)
@@ -1161,7 +1155,7 @@ theorem sum_shifted_range_eq_sum_ioc (f : ℤ → ℝ) {r n : ℕ} (hn : 2 * r �
     (hf : ∀ j, (r : ℤ) < j → f j = 0) :
     ∑ j ∈ range n, f ((j + 1 : ℕ) - r) = ∑ i ∈ Ioc (-(r : ℤ)) r, f i := by
   have hz : ∑ j ∈ Ico (2 * r) n, f (((j + 1 : ℕ) : ℤ) - r) = 0 :=
-    sum_eq_zero fun j hj => hf _ (by grind)
+    sum_eq_zero fun j hj ↦ hf _ (by grind)
   rw [← sum_range_add_sum_Ico _ hn, hz, add_zero, Int.Ioc_eq_finset_map, sum_map,
     show ((r : ℤ) - -↑r).toNat = 2 * r by omega]
   exact sum_congr rfl fun j _ ↦ congrArg f (by simp; omega)
@@ -1210,7 +1204,7 @@ variable {L : Type} [NormalizedCompleteValuedLattice L] {y z : ValuedFiltration 
 
 open Int in
 theorem bounded_int_steps_and_left_eq_top (hδ : 0 < δ) (hy : IsBoundedGridFiltration y δ R) {r : ℕ} (hr : ⌊R / δ⌋₊ ≤ r) :
-    DiscreteLatticeConvolution.IsBoundedStepSequence r (fun j : ℤ => y.step (j * δ)) ∧ y.step ((-r : ℤ) * δ) = ⊤ := by
+    DiscreteLatticeConvolution.IsBoundedStepSequence r (fun j : ℤ ↦ y.step (j * δ)) ∧ y.step ((-r : ℤ) * δ) = ⊤ := by
   have h1 : R / δ < r + 1 := (Nat.lt_floor_add_one _).trans_le (by gcongr)
   have htop : y.step ((-r : ℤ) * δ) = ⊤ := by
     refine top_unique ?_
@@ -1435,10 +1429,6 @@ theorem IsBoundedGridFiltration.intervalIntegral_ite_neg_eq {L : Type} [Normaliz
   · have e : (r : ℝ) < i := by exact_mod_cast hi
     rw [hy.2.2 _ (by nlinarith), h₀]
 
-namespace ArithmeticShukta
-variable {A : ArithmeticShukta} (ℓ : Nat.Primes) {y z : A.M.F} {δ R : ℝ}
-end ArithmeticShukta
-
 namespace ShuktaDegree
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {y z : A.M.F} {δ R : ℝ}
 include d
@@ -1453,13 +1443,13 @@ private theorem has_sum_weighted_local_box_defects (hδ : 0 < δ) (hLeftFiltrati
       ∑' ℓ, w ℓ * ((adelicStepConvolution ⌊R / δ⌋₊ (fun j ↦ y.step (j * δ)) (fun j ↦ z.step (j * δ)) i).unitStep
           ℓ).toReal) := by
   let r := ⌊R / δ⌋₊
-  convert (hasSum_sum (s := Ioc (-(2 * r : ℤ)) (2 * r)) fun i _ ↦
-    ((adelic_convolution_admissible (r := r) d (fun j ↦ ⟨hLeftFiltrationGenerated.2 (j * δ), hRightFiltrationGenerated.2 (j * δ)⟩) i).fin.summable_of_prime_log_weight_bound hw).hasSum).mul_left δ using 1
+  convert (hasSum_sum fun i _ ↦
+    ((adelic_convolution_admissible d (fun j ↦ ⟨hLeftFiltrationGenerated.2 (j * δ), hRightFiltrationGenerated.2 (j * δ)⟩) i).fin.summable_of_prime_log_weight_bound hw).hasSum).mul_left δ using 1
   funext ℓ
   rw [← mul_sum, mul_left_comm]
   congr 1
-  obtain ⟨hY, hYT⟩ := hy.bounded_int_steps_and_left_eq_top hδ (r := r) le_rfl
-  obtain ⟨hZ, hZT⟩ := hz.bounded_int_steps_and_left_eq_top hδ (r := r) le_rfl
+  obtain ⟨hY, hYT⟩ := hy.bounded_int_steps_and_left_eq_top hδ le_rfl
+  obtain ⟨hZ, hZT⟩ := hz.bounded_int_steps_and_left_eq_top hδ le_rfl
   refine (congrArg _ (funext fun c ↦ congrArg ENNReal.toReal ?_)).trans
     (integral_ceil_eq_mesh_mul_sum hδ (fun i ↦ ((adelicStepConvolution _ _ _ i).unitStep ℓ).toReal) _ fun i hi ↦ ?_)
   · rw [hy.box_step_eq_int_convolution hδ hz, unitStep, adelic_convolution_global_component]
@@ -1474,7 +1464,7 @@ private theorem has_sum_weighted_local_box_defects (hδ : 0 < δ) (hLeftFiltrati
   rcases hi with hi | hi
   · rw [adelic_convolution_local_component]
     refine ((A.localSubspaceOrderHom ℓ).mono le_top).trans
-      (le_sup_of_le (b := -(r : ℤ)) (mem_Icc.2 ⟨le_rfl, by omega⟩) ?_)
+      (le_sup_of_le (mem_Icc.2 ⟨le_rfl, by omega⟩) ?_)
     rw [hYT, eq_top_iff.2 (hZT.symm.trans_le (hZ.anti (by omega))), inf_top_eq]
   · rw [DiscreteLatticeConvolution.int_convolution_eq_bot_of_large_index hZ (by omega), local_subspace_map_bot]
     exact bot_le
@@ -1647,7 +1637,7 @@ theorem degree_unit_direct_sum {U : ι → A.M.Sub Unit} (h : ∀ j, A.IsGenerat
 
 -- @[keep_shukta_api]
 theorem shukta_degree_bot : d.deg (⊥ : A.M.Sub ι) = 0 := by
-  rw [← PolynomialFiltrations.coordinate_product_bot (J := ι), degree_unit_direct_sum d fun _ ↦ isGeneratedSubspace_bot]
+  rw [← PolynomialFiltrations.coordinate_product_bot, degree_unit_direct_sum d fun _ ↦ isGeneratedSubspace_bot]
   exact Finset.sum_eq_zero fun _ _ ↦
     degree_zero_of_step_entropy_zero d (bot_mem_generating_filtration_steps A) (by simp [RankedSubspaceSystem.subspace_rank_bot])
 
@@ -1708,12 +1698,13 @@ theorem matrix_log_defect_comp_with_kernel (hS : A.IsGeneratedSubspace S) (s : M
   rfl
 
 -- @[keep_shukta_api]
+open Real in
 theorem local_action_preserves_height_origin (hS : A.IsGeneratedSubspace S) {q : ℤ} (hq : q ≠ 0) (t : Matrix κ ι ℤ) :
-    d.integerMatrixDegreeDefect S (q • t) = d.integerMatrixDegreeDefect S t + RankedSubspaceSystem.subspaceRank (integerMatrixSubspaceImage t S) * Real.log |(q : ℝ)| := by
+    d.integerMatrixDegreeDefect S (q • t) = d.integerMatrixDegreeDefect S t + RankedSubspaceSystem.subspaceRank (integerMatrixSubspaceImage t S) * log |(q : ℝ)| := by
   unfold ShuktaDegree.integerMatrixDegreeDefect
-  obtain ⟨hm, hk⟩ := int_image_eq_map_of_cast_smul (S := S) (by simp_all) (cast_int_smul_matrix_to_rat q t)
+  obtain ⟨hm, hk⟩ := int_image_eq_map_of_cast_smul (by simp_all) (cast_int_smul_matrix_to_rat q t)
   rw [hm, hk, eq_of_dual_action_on_basis (d.summable (q • t) S hS), matrixDefectLogSum_smul_eq_add hq, ENNReal.toReal_add (d.summable t S hS) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal (mul_nonneg (RankedSubspaceSystem.subspace_rank_nonneg _) ((Real.log_intCast_nonneg q).trans_eq (Real.log_abs _).symm)), eq_of_dual_action_on_basis (d.summable t S hS)]
+    ENNReal.toReal_ofReal (mul_nonneg (RankedSubspaceSystem.subspace_rank_nonneg _) ((log_intCast_nonneg q).trans_eq (log_abs _).symm)), eq_of_dual_action_on_basis (d.summable t S hS)]
   ring
 
 theorem positiveTerm_defect_and_rel_scale {t t' : Matrix κ ι ℤ} (h : S ≤ pullbackTensorValuation (castIntMatrix ℚ t - castIntMatrix ℚ t') ⊥) : d.integerMatrixDegreeDefect S t = d.integerMatrixDegreeDefect S t' := by
@@ -1824,11 +1815,11 @@ theorem int_degree_defect_left_projection_le {X : A.M.Sub (ι ⊕ κ)} (hX : A.I
   linarith [d.cut X hX]
 
 -- @[keep_shukta_api]
-open Fintype RankedSubspaceSystem in
+open Fintype RankedSubspaceSystem Real in
 /-- Bounds the integer matrix degree defect by image rank times the logarithmic entry bound plus a dimension-dependent error. -/
 theorem degree_defect_le_of_entry_bound (hS : A.IsGeneratedSubspace S) {t : Matrix κ ι ℤ} {q : ℕ} (hq : q ≠ 0)
     (ht : ∀ k i, (t k i).natAbs ≤ q) :
-    d.integerMatrixDegreeDefect S t ≤ subspaceRank (integerMatrixSubspaceImage t S) * Real.log q + 2 * mulLogTwiceNat (card ι + card κ) := by
+    d.integerMatrixDegreeDefect S t ≤ subspaceRank (integerMatrixSubspaceImage t S) * log q + 2 * mulLogTwiceNat (card ι + card κ) := by
   classical
   set g : Matrix (κ ⊕ ι) ι ℤ := fromRows t (diagonal fun _ ↦ (q : ℤ))
   have hq' : (q : ℤ) ≠ 0 := mod_cast hq
@@ -1840,16 +1831,16 @@ theorem degree_defect_le_of_entry_bound (hS : A.IsGeneratedSubspace S) {t : Matr
     · by_cases h : k = i <;> simp [g, h]
   have hmul := int_degree_defect_comp_with_kernel d hS (leftBlockProjectionMatrix κ ι) g
   rw [show leftBlockProjectionMatrix κ ι * g = t by ext; simp [g, leftBlockProjectionMatrix, mul_apply]] at hmul
-  have hKernelCondition : d.integerMatrixDegreeDefect (integerMatrixKernelPart t S) g = subspaceRank (integerMatrixKernelPart t S) * Real.log q := by
+  have hKernelCondition : d.integerMatrixDegreeDefect (integerMatrixKernelPart t S) g = subspaceRank (integerMatrixKernelPart t S) * log q := by
     have hK := isGeneratedSubspace_int_kernel_part t hS
-    rw [positiveTerm_defect_and_rel_scale d (t' := (q : ℤ) • rightBlockInclusionMatrix κ ι), local_action_preserves_height_origin d hK hq',
+    rw [positiveTerm_defect_and_rel_scale d, local_action_preserves_height_origin d hK hq',
       defect_eq_comap_add_map_split d MatrixDefectCalculus.right_inclusion_transpose_mul_self, right_inclusion_image_eq_bot_sum, d.degree_direct_sum_of_generated _ _ isGeneratedSubspace_bot hK, shukta_degree_bot]
     · simp [subspace_rank_direct_sum, subspace_rank_bot]
     · intro x hx
       have h0 := congrFun (mem_subspace_bot_iff.1 (mem_subspace_inf_iff.1 hx).2)
       refine mem_subspace_pullback.2 (mem_subspace_bot_iff.2 (funext ?_))
       rintro (k | i) <;> simp_all [g, generated_subspace_action_apply, rightBlockInclusionMatrix, diagonal_apply]
-  have hlg := congrArg (· * Real.log q) (rank_eq_matrix_image_add_kernel (castIntMatrix ℚ t) S)
+  have hlg := congrArg (· * log q) (rank_eq_matrix_image_add_kernel (castIntMatrix ℚ t) S)
   have hrows := matrix_log_row_support_le (g := g) fun _ ↦
     ⟨_, Finset.card_univ.le, by simp⟩
   have hAuxiliaryUpperBound := int_degree_defect_left_projection_le d (isGeneratedSubspace_map (castIntMatrix ℚ g) hS)
@@ -1883,7 +1874,7 @@ variable {A : ArithmeticShukta} (d : ShuktaDegree A) {ι κ μ : Type} [Fintype 
 theorem shukta_degree_bot : d.deg (⊥ : A.M.Sub ι) = 0 := HasRoutingSizeBound.shukta_degree_bot d
 -- @[keep_shukta_api]
 theorem shukta_degree_top : d.deg (⊤ : A.M.Sub ι) = 0 := by
-  rw [← PolynomialFiltrations.coordinate_product_top (J := ι), degree_unit_direct_sum d fun _ ↦ isGeneratedSubspace_top]
+  rw [← PolynomialFiltrations.coordinate_product_top, degree_unit_direct_sum d fun _ ↦ isGeneratedSubspace_top]
   refine Finset.sum_eq_zero fun _ _ ↦ degree_zero_of_step_entropy_zero d (top_mem_generating_filtration_steps A) ?_
   simp [RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, A.mass]
 theorem degree_indexed_direct_sum {J : Type} [Fintype J] {S : J → A.M.Sub ι} (h : ∀ j, A.IsGeneratedSubspace (S j)) :
@@ -1894,7 +1885,7 @@ private theorem rat_matrix_denominator_ne_zero_rat {R : Type*} [AddMonoidWithOne
 /-- Computes a rational matrix defect from that of a nonzero integer multiple by subtracting the rank-scaled logarithmic correction. -/
 theorem rat_degree_defect_of_int_clearance (hS : A.IsGeneratedSubspace S) {t : Matrix κ ι ℚ} {t' : Matrix κ ι ℤ} {q : ℤ} (hq : q ≠ 0)
     (h : castIntMatrix ℚ t' = (q : ℚ) • t) :
-    d.rationalMatrixDegreeDefect S t = d.integerMatrixDegreeDefect S t' - RankedSubspaceSystem.subspaceRank (M := A.M) (S.map t) * Real.log |(q : ℝ)| := by
+    d.rationalMatrixDegreeDefect S t = d.integerMatrixDegreeDefect S t' - RankedSubspaceSystem.subspaceRank (S.map t) * Real.log |(q : ℝ)| := by
   have key : q • clearRatMatrixDenominators t = (ratMatrixDenominatorProduct t : ℤ) • t' := int_matrix_cast_rat_injective <| by
     simp only [cast_int_smul_matrix_to_rat, cast_clear_rat_matrix_denominators, h, Int.cast_natCast, smul_smul, mul_comm]
   have v := congrArg (d.integerMatrixDegreeDefect S) key
@@ -1908,7 +1899,7 @@ theorem rat_degree_defect_int_cast (hS : A.IsGeneratedSubspace S) (t : Matrix κ
   simp
 open Real Rat in
 theorem rat_degree_defect_smul (hS : A.IsGeneratedSubspace S) (t : Matrix κ ι ℚ) {q : ℚ} (hq : q ≠ 0) :
-    d.rationalMatrixDegreeDefect S (q • t) = d.rationalMatrixDegreeDefect S t + RankedSubspaceSystem.subspaceRank (M := A.M) (S.map t) * log |(q : ℝ)| := by
+    d.rationalMatrixDegreeDefect S (q • t) = d.rationalMatrixDegreeDefect S t + RankedSubspaceSystem.subspaceRank (S.map t) * log |(q : ℝ)| := by
   obtain ⟨r, u, hr, hu⟩ := exists_int_matrix_cast_eq_smul t
   have hn := num_ne_zero.2 hq
   have h1 : castIntMatrix ℚ (q.num • u) = ((r * q.den : ℤ) : ℚ) • (q • t) := by
@@ -1922,16 +1913,16 @@ theorem rat_degree_defect_smul (hS : A.IsGeneratedSubspace S) (t : Matrix κ ι 
   rw [abs_mul, log_mul (abs_ne_zero.2 (by simp_all)) (abs_ne_zero.2 hd')]
   ring
 theorem rat_degree_defect_one [DecidableEq ι] (hS : A.IsGeneratedSubspace S) : d.rationalMatrixDegreeDefect S (1 : Matrix ι ι ℚ) = 0 := by
-  rw [← int_matrix_cast_one, d.rat_degree_defect_int_cast hS, defect_eq_comap_add_map_split d (s := 1) (Matrix.one_mul _)]
+  rw [← int_matrix_cast_one, d.rat_degree_defect_int_cast hS, defect_eq_comap_add_map_split d (Matrix.one_mul _)]
   simp [ArithmeticShukta.integerMatrixSubspaceImage]
 theorem rat_degree_defect_zero_of_image_bot (hS : A.IsGeneratedSubspace S) {t : Matrix κ ι ℚ} (h : (S.map t : A.M.Sub κ) = ⊥) : d.rationalMatrixDegreeDefect S t = 0 := by
-  have e := (int_image_eq_map_of_cast_smul (S := S) (rat_matrix_denominator_ne_zero_rat t) (cast_clear_rat_matrix_denominators t)).1.trans h
+  have e := (int_image_eq_map_of_cast_smul (rat_matrix_denominator_ne_zero_rat t) (cast_clear_rat_matrix_denominators t)).1.trans h
   simp [rationalMatrixDegreeDefect, integerMatrixDegreeDefect, h, e, inf_eq_left.2 (matrix_map_le_iff_le_comap.1 e.le), RankedSubspaceSystem.subspace_rank_bot, shukta_degree_bot,
-    matrix_log_defect_zero_of_local_zero fun ℓ => (A.pl ℓ).T.rel_eq_zero_of_le (((congrArg (A.localSubspaceOrderHom ℓ) e).trans (local_subspace_map_bot ℓ)).le.trans bot_le)]
+    matrix_log_defect_zero_of_local_zero fun ℓ ↦ (A.pl ℓ).T.rel_eq_zero_of_le (((congrArg (A.localSubspaceOrderHom ℓ) e).trans (local_subspace_map_bot ℓ)).le.trans bot_le)]
 theorem rat_degree_defect_eq_of_kernel_le (hS : A.IsGeneratedSubspace S) {t t' : Matrix κ ι ℚ} (h : S ≤ pullbackTensorValuation (t - t') ⊥) :
     d.rationalMatrixDegreeDefect S t = d.rationalMatrixDegreeDefect S t' := by
   obtain ⟨q, u, u', hq, hu, hu'⟩ := exists_common_denominator_two_matrices t t'
-  rw [d.rat_degree_defect_of_int_clearance hS hq hu, d.rat_degree_defect_of_int_clearance hS hq hu', map_eq_of_le_difference_kernel h, positiveTerm_defect_and_rel_scale d (t := u) (t' := u')]
+  rw [d.rat_degree_defect_of_int_clearance hS hq hu, d.rat_degree_defect_of_int_clearance hS hq hu', map_eq_of_le_difference_kernel h, positiveTerm_defect_and_rel_scale d]
   rwa [hu, hu', ← smul_sub, matrix_comap_unit_smul (Ne.isUnit (by simp_all))]
 open Matrix in
 theorem rat_degree_defect_block_diagonal {ι' κ' : Type} [Fintype ι'] [Fintype κ'] {S' : A.M.Sub ι'} (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSubspace S')
@@ -1982,7 +1973,7 @@ theorem rat_degree_defect_from_cols_image_le [DecidableEq μ] {S' : A.M.Sub μ} 
     rw [int_matrix_cast_fromCols, hu, hu']
     aesop
   have hDirectSumGenerated := isGeneratedSubspace_direct_sum hS hS'
-  have v := int_degree_defect_from_cols_of_image_le d hS hS' (t := u) (t' := u')
+  have v := int_degree_defect_from_cols_of_image_le d hS hS'
     (by rwa [(int_image_eq_map_of_cast_smul hq' hu).1, (int_image_eq_map_of_cast_smul hq' hu').1])
   rw [(int_image_eq_map_of_cast_smul hq' hc).2] at v
   rw [show fromCols (0 : Matrix μ ι ℚ) (1 : Matrix μ μ ℚ) = castIntMatrix ℚ (fromCols 0 1) by
@@ -1992,10 +1983,10 @@ theorem rat_degree_defect_from_cols_image_le [DecidableEq μ] {S' : A.M.Sub μ} 
   ring
 
 -- @[keep_shukta_api]
-open Real RankedSubspaceSystem in
+open Real RankedSubspaceSystem Fintype in
 /-- Bounds a rational matrix degree defect using its entry bound and the dimensions. -/
 theorem rat_degree_defect_le_of_entry_bound (hS : A.IsGeneratedSubspace S) {t : Matrix κ ι ℚ} {N : ℝ} (hN : 0 < N) (ht : HasBoundedRatMatrixEntries t N) :
-    d.rationalMatrixDegreeDefect S t ≤ subspaceRank (M := A.M) (S.map t) * log N + 2 * mulLogTwiceNat (Fintype.card ι + Fintype.card κ) := by
+    d.rationalMatrixDegreeDefect S t ≤ subspaceRank (M := A.M) (S.map t) * log N + 2 * mulLogTwiceNat (card ι + card κ) := by
   by_cases h0 : (S.map t : A.M.Sub κ) = ⊥
   · simp [d.rat_degree_defect_zero_of_image_bot hS h0, h0, subspace_rank_bot, mul_log_twice_nat_nonneg]
   have hD : (0 : ℝ) < ratMatrixDenominatorProduct t := mod_cast rat_matrix_denominator_product_pos t
@@ -2018,10 +2009,10 @@ theorem rat_degree_defect_le_of_entry_bound (hS : A.IsGeneratedSubspace S) {t : 
     rw [← log_mul hD.ne' hN.ne']
     exact log_le_log (by positivity) (Nat.floor_le (by positivity))
   unfold rationalMatrixDegreeDefect
-  nlinarith [mul_le_mul_of_nonneg_left log_node_abs_le_sq (subspace_rank_nonneg (M := A.M) (S.map t : A.M.Sub κ))]
-open Real Matrix in
+  nlinarith [mul_le_mul_of_nonneg_left log_node_abs_le_sq (subspace_rank_nonneg (S.map t : A.M.Sub κ))]
+open Real Matrix Fintype in
 theorem relTendsto_sup_left (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSubspace S') :
-    d.deg S + d.deg S' + ∑' ℓ : Nat.Primes, log ℓ * A.localJoinDefect ℓ S S' - 4 * Fintype.card ι ≤
+    d.deg S + d.deg S' + ∑' ℓ : Nat.Primes, log ℓ * A.localJoinDefect ℓ S S' - 4 * card ι ≤
       d.deg (S ⊔ S') + d.deg (S ⊓ S') := by
   classical
   set u : Matrix (ι ⊕ ι) (ι ⊕ ι) ℤ := fromBlocks 1 1 0 1
@@ -2033,8 +2024,8 @@ theorem relTendsto_sup_left (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedS
   have hI := d.integerMatrixSubspaceImage u _ hX fun v w h ↦ by simpa [hsu] using congrArg s.mulVec h
   have hsup := mul_le_mul_of_nonneg_left (log_int_matrix_max_abs_le (g := u) (q := 1) <| by
     rintro (k | k) (i | i) <;> by_cases h : k = i <;> simp [u, h]) (RankedSubspaceSystem.subspace_rank_nonneg (shuktaSubspaceDirectSum S S'))
-  have hrows : matrixLogRowSupport u = Fintype.card ι * (log 3 + log 2) := by
-    norm_num [matrixLogRowSupport, u, Fintype.sum_sum_type, Finset.card_filter, one_apply]
+  have hrows : matrixLogRowSupport u = card ι * (log 3 + log 2) := by
+    norm_num [matrixLogRowSupport, u, sum_sum_type, Finset.card_filter, one_apply]
     ring
   have hC := d.cut _ (isGeneratedSubspace_map (castIntMatrix ℚ u) hX)
   have hD := matrix_log_defect_comp_with_kernel d hX (leftBlockProjectionMatrix ι ι) u
@@ -2042,8 +2033,7 @@ theorem relTendsto_sup_left (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedS
   simp only [hpu, he] at hD
   rw [he, d.degree_direct_sum_of_generated _ _ hS hS'] at hI
   have hL : leftProjectionSubspace (ArithmeticShukta.integerMatrixSubspaceImage u (shuktaSubspaceDirectSum S S')) = S ⊔ S' := by
-    simp [leftProjectionSubspace, integerMatrixSubspaceImage, subspace_map_map_eq_mul,
-      ← int_matrix_cast_mul, hpu, int_matrix_cast_fromCols, matrix_map_direct_sum_fromCols]
+    simp [leftProjectionSubspace, subspace_map_map_eq_mul, ← int_matrix_cast_mul, hpu, int_matrix_cast_fromCols, matrix_map_direct_sum_fromCols]
   have hact : ∀ x, generated_subspace_action A.M.W (castIntMatrix ℚ u) x = Sum.elim ((fun i ↦ x (.inl i)) + fun i ↦ x (.inr i)) fun i ↦ x (.inr i) := fun x ↦ by
     simp [u, fromBlocks_map, generated_action_fromBlocks_apply]
   have hF : flat (ArithmeticShukta.integerMatrixSubspaceImage u (shuktaSubspaceDirectSum S S')) = S ⊓ S' := by
@@ -2355,7 +2345,7 @@ theorem filtration_degree_nonneg (h : A.IsFinitelyGeneratedFiltration y) : 0 ≤
 theorem filtration_degree_action_eq (g : finiteRenamingGroup RichIndex) (h : A.IsFinitelyGeneratedFiltration y) : d.D (A.toFilteredSubspaceSystem.actOnFiltration g y) = d.D y := by
   simp [D, FilteredSubspaceSystem.filtration_action_step, d.act g _ (h.2 _)]
 
-open Real in
+open Real Matrix in
 include d in
 /-- The local value of a grid convolution bounds the sum of the input values minus the local box defect. -/
 theorem local_box_value_ge_add_sub_defect (hδ : 0 < δ) (hLeftFiltrationGenerated : A.IsFinitelyGeneratedFiltration y) (hRightFiltrationGenerated : A.IsFinitelyGeneratedFiltration z) (hy : IsBoundedGridFiltration y δ R) (hz : IsBoundedGridFiltration z δ R)
@@ -2375,8 +2365,8 @@ theorem local_box_value_ge_add_sub_defect (hδ : 0 < δ) (hLeftFiltrationGenerat
       positivity
   · have := (A.pl ℓ).T.lattice_degree_add_le_of_sup_le (A.local_image_pure_and_rank_eq ℓ S).1 (A.local_image_pure_and_rank_eq ℓ S').1
       (A.local_image_pure_and_rank_eq ℓ (S ⊔ S')).1 (sup_le ((A.localSubspaceOrderHom ℓ).monotone le_sup_left) ((A.localSubspaceOrderHom ℓ).monotone le_sup_right))
-      (by simpa [localMatrixDefectENNReal, Matrix.fromCols_map, SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, A.localization_preserves_direct_sum]
-          using localMatrixDefect_ne_top_of_logSum ℓ (d.summable (Matrix.fromCols (1 : Matrix Unit Unit ℤ) 1) _ (isGeneratedSubspace_direct_sum hS hS'))) n.pt.2
+      (by simpa [localMatrixDefectENNReal, fromCols_map, SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, A.localization_preserves_direct_sum]
+          using localMatrixDefect_ne_top_of_logSum ℓ (d.summable (fromCols (1 : Matrix Unit Unit ℤ) 1) _ (isGeneratedSubspace_direct_sum hS hS'))) n.pt.2
     simp
     simp only [localSubspacePointValue, localJoinDefect, local_subspace_map_inf] at this ⊢
     linarith
@@ -2392,7 +2382,7 @@ theorem adjusted_degree_split_with_local_defect (t : Matrix κ ι ℤ) (hS : A.I
     mul_nonneg (by positivity) (by simp [localMatrixDefectReal])
   rw [sum_union hs.symm] at h1
   have h2 := sum_le_sum fun ℓ (_ : ℓ ∈ ν.supp) ↦ mul_le_mul_of_nonneg_left (show 0 ≤ A.localMatrixDefectAtPoint ℓ t S (ν.n ℓ) by
-    have := (A.pl ℓ).T.lattice_degree_le_kernel_add_target (n := (ν.n ℓ).pt.1) t (A.local_image_pure_and_rank_eq ℓ S).1 (by
+    have := (A.pl ℓ).T.lattice_degree_le_kernel_add_target t (A.local_image_pure_and_rank_eq ℓ S).1 (by
       rw [← loc_int_kernel_part_eq]
       exact (A.local_image_pure_and_rank_eq ℓ _).1) (A.local_image_pure_and_rank_eq ℓ (ArithmeticShukta.integerMatrixSubspaceImage t S)).1
       (A.local_matrix_image_le ℓ t S) (localMatrixDefect_ne_top_of_logSum ℓ (d.summable t S hS)) (ν.n ℓ).pt.2
@@ -2446,16 +2436,17 @@ theorem _root_.Shukta.ArithmeticShukta.local_filtration_value_eq_integer_sum (�
     hm.intervalIntegral_ite_neg_eq one_pos (fun S ↦ A.localSubspacePointValue ℓ S n) (local_subspace_point_value_bot ℓ n) (local_point_value_top_of_zero_defect ℓ hn) (r := R) (by simp)]
   simp
 -- @[keep_shukta_api]
+open Real in
 /-- The adjusted degree of the convolution is bounded by the sum of the input degrees plus the grid error. -/
 theorem adjusted_filtration_degree_box_le {C : ℝ} (hC : d.HasGridBoxDefectLowerBound C) (hδ : 0 < δ) (hR : δ ≤ R) (hLeftFiltrationGenerated : A.IsFinitelyGeneratedFiltration y) (hRightFiltrationGenerated : A.IsFinitelyGeneratedFiltration z)
     (hy : IsBoundedGridFiltration y δ R) (hz : IsBoundedGridFiltration z δ R) :
-    d.localPointAdjustedFiltrationDegree ν (y ⊞₂ z) ≤ d.localPointAdjustedFiltrationDegree ν y + d.localPointAdjustedFiltrationDegree ν z + C * R * Real.log (2 * R / δ) := by
+    d.localPointAdjustedFiltrationDegree ν (y ⊞₂ z) ≤ d.localPointAdjustedFiltrationDegree ν y + d.localPointAdjustedFiltrationDegree ν z + C * R * log (2 * R / δ) := by
   have hb := hC y z δ R hδ hR hLeftFiltrationGenerated hRightFiltrationGenerated hy hz
   have hc := (has_sum_weighted_local_box_defects d hδ hLeftFiltrationGenerated hRightFiltrationGenerated hy hz
-    (c := 1) fun ℓ ↦ by simp [abs_of_nonneg, Real.log_natCast_nonneg]).summable.sum_le_tsum ν.supp
-    fun ℓ _ ↦ mul_nonneg (Real.log_natCast_nonneg ℓ) (show 0 ≤ A.localFiltrationBoxDefect ℓ y z from integral_nonneg fun _ ↦ ENNReal.toReal_nonneg)
+    (c := 1) fun ℓ ↦ by simp [abs_of_nonneg, log_natCast_nonneg]).summable.sum_le_tsum ν.supp
+    fun ℓ _ ↦ mul_nonneg (log_natCast_nonneg ℓ) (show 0 ≤ A.localFiltrationBoxDefect ℓ y z from integral_nonneg fun _ ↦ ENNReal.toReal_nonneg)
   have hl := Finset.sum_le_sum fun ℓ (_ : ℓ ∈ ν.supp) ↦ mul_le_mul_of_nonneg_left
-    (d.local_box_value_ge_add_sub_defect hδ hLeftFiltrationGenerated hRightFiltrationGenerated hy hz ℓ _ (ν.integerMatrixDegreeDefect ℓ)) (Real.log_natCast_nonneg ℓ)
+    (d.local_box_value_ge_add_sub_defect hδ hLeftFiltrationGenerated hRightFiltrationGenerated hy hz ℓ _ (ν.integerMatrixDegreeDefect ℓ)) (log_natCast_nonneg ℓ)
   simp [mul_add, mul_sub, Finset.sum_add_distrib] at hl
   simp [localPointAdjustedFiltrationDegree, boxDegreeDefect] at hb ⊢
   linarith
@@ -2587,7 +2578,7 @@ theorem shift_matrix_maps_step_product_le {K} [Field K] {M : RankedSubspaceSyste
       coordinateProduct fun j : Fin n ↦ U (j + i) := by
   rintro _ ⟨x, hx, rfl⟩
   refine (mem_coordinate_product_iff _ _).2 fun j ↦ ?_
-  have h := matrix_action_X_pow_one_eq_cons (M := M) n x
+  have h := matrix_action_X_pow_one_eq_cons n x
   rw [pow_one] at h
   change (fun _ : Unit ↦ generated_subspace_action M.W (polynomialMulMatrix X n (n + 1)) x j.castSucc) ∈ _
   rw [h]
@@ -2609,7 +2600,7 @@ theorem local_eval_rel_le_of_jet_truncation {Γ : A.M.Sub (Fin e)}
     (hlg : subspaceRank (integerMatrixSubspaceImage (ev u e) Γ) = subspaceRank (integerMatrixSubspaceImage (ev 0 e) Γ))
     {H : A.M.Sub (Fin n)} (shift_scale_tendsto_atTop : integerMatrixSubspaceImage (trunc ℤ n e) Γ ≤ H) (hN : integerMatrixSubspaceImage (shift n) H ≤ H) :
     (A.pl ℓ).T.rel (A.localSubspaceOrderHom ℓ (integerMatrixSubspaceImage (ev u e) Γ)) 𝔫 +
-      ENNReal.ofReal (padicValInt ℓ u * subspaceRank (M := A.M) (H ⊓ coordinateProduct fun j : Fin n ↦ U j)) ≤
+      ENNReal.ofReal (padicValInt ℓ u * subspaceRank (H ⊓ coordinateProduct fun j : Fin n ↦ U j)) ≤
       n * A.localMatrixDefectENNReal ℓ (ev 0 e) Γ + ENNReal.ofReal (padicValInt ℓ u * subspaceRank H) := by
   have hval (i : ℕ) : (padicValInt ℓ (u ^ i) : ℝ) = i * padicValInt ℓ u := by
     simp [padicValInt, @padicValNat.pow _ ⟨ℓ.2⟩]
@@ -2710,10 +2701,11 @@ theorem filtration_degree_zero : d.D 0 = 0 := by
   simp [D, ValuedFiltration.zero_filtration_step, apply_ite d.deg, shukta_degree_top, shukta_degree_bot]
 
 -- @[keep_shukta_api]
-theorem filtration_degree_unit_step {S : A.M.Sub Unit} : d.D (ValuedFiltration.unitStep S) = -d.deg S := by
-  have : (fun a => d.deg ((ValuedFiltration.unitStep S).step a)) = (Set.Ioc 0 1).indicator fun _ => d.deg S := by
+open ValuedFiltration in
+theorem filtration_degree_unit_step {S : A.M.Sub Unit} : d.D (unitStep S) = -d.deg S := by
+  have : (fun a ↦ d.deg ((unitStep S).step a)) = (Set.Ioc 0 1).indicator fun _ ↦ d.deg S := by
     ext a
-    simp only [ValuedFiltration.step_unit_step, Set.indicator_apply, Set.mem_Ioc]
+    simp only [step_unit_step, Set.indicator_apply, Set.mem_Ioc]
     by_cases h0 : a ≤ 0
     · simp [h0, not_lt.2 h0, shukta_degree_top]
     · by_cases h1 : a ≤ 1 <;> simp [h0, h1, lt_of_not_ge h0, shukta_degree_bot]
@@ -2722,11 +2714,11 @@ theorem filtration_degree_unit_step {S : A.M.Sub Unit} : d.D (ValuedFiltration.u
 -- @[keep_shukta_api]
 theorem filtration_degree_bound (ξ : ℝ≥0) (c : ℝ) (y : A.M.F) : d.D ((ξ • y).translateLevels c) = ξ * d.D y := by
   rw [show d.D ((ξ • y).translateLevels c) = d.D (ξ • y) from
-    congrArg Neg.neg (integral_sub_right_eq_self (fun a => d.deg ((ξ • y).step a)) c)]
+    congrArg Neg.neg (integral_sub_right_eq_self (fun a ↦ d.deg ((ξ • y).step a)) c)]
   rcases eq_or_ne ξ 0 with rfl | hξ
-  · rw [MetricCone.zero_smul', filtration_degree_zero, NNReal.coe_zero, zero_mul]
+  · rw [zero_smul', filtration_degree_zero, NNReal.coe_zero, zero_mul]
   · simp only [D, ValuedFiltration.smul_filtration_step hξ]
-    rw [Measure.integral_comp_div (fun a => d.deg (y.step a)) (ξ : ℝ), NNReal.abs_eq, smul_eq_mul, mul_neg]
+    rw [Measure.integral_comp_div (fun a ↦ d.deg (y.step a)) (ξ : ℝ), NNReal.abs_eq, smul_eq_mul, mul_neg]
 
 end ShuktaDegree
 end Shukta

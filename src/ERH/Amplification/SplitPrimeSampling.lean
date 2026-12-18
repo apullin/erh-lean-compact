@@ -429,17 +429,17 @@ theorem exists_uniform_indep_conditional_output {Γ Δ Θ ρ} [Fintype Γ] [Fint
   let S w := univ.filter $ fun c ↦ (f w, c) ∈ A
   let p w := uniformEventProb $ fun o ↦ W o = w
   have split {B : DigitSampleSpace → Prop} (hB : Loc B) :=
-    eventProb_eq_sum_of_finite_values hB hW (s := univ) fun _ ↦ mem_univ _
+    eventProb_eq_sum_of_finite_values hB hW fun _ ↦ mem_univ _
   rw [split (loc_map_pair (hW.comp f) hV (fun a b ↦ (a, b) ∈ A))]
   have he (c : ρ) : uniformEventProb (fun o ↦ (f (W o), c) ∈ A) =
       ∑ w, if c ∈ S w then p w else 0 := by
     rw [DigitProbabilityLemmas.uniform_event_prob_comp_equiv hW (fun w ↦ (f w, c) ∈ A)
-      (s := univ) (fun _ ↦ mem_univ _), sum_filter]
+      (fun _ ↦ mem_univ _), sum_filter]
     aesop
   change _ ≤ (𝔼 c : ρ, uniformEventProb (fun o ↦ (f (W o), c) ∈ A)) + τ
   simp_rw [he]
   rw [expect_sum_comm]
-  rw [← mul_one τ, ← DigitProbabilityLemmas.sum_fiber_dens_eq_one hW (s := univ) (fun _ ↦ mem_univ _),
+  rw [← mul_one τ, ← DigitProbabilityLemmas.sum_fiber_dens_eq_one hW (fun _ ↦ mem_univ _),
     mul_sum, ← sum_add_distrib]
   refine sum_le_sum fun w _ ↦ ?_
   have equiv : uniformEventProb (fun o ↦ (f (W o), G (W o) (X o)) ∈ A ∧ W o = w) =
@@ -529,7 +529,7 @@ theorem window_coset_residue_prob_le (T : w.TripleDivisorWitness ω Y ζ) (β : 
     rw [filter_congr (fun t _ ↦ key t),
       card_equiv (Equiv.addRight (q x : ZMod N'))
         (t := univ.filter fun t ↦ F t ∈ S) (by simp)]
-    have h := card_le_card_of_injOn (s := univ.filter fun t ↦ F t ∈ S) (t := S ×ˢ range (N' / m + 1))
+    have h := card_le_card_of_injOn (s := univ.filter fun t ↦ F t ∈ S)
       (fun t ↦ (F t, t.val / m))
       (fun t ht ↦ mem_product.2 ⟨(mem_filter.1 ht).2, mem_range.2
         (Nat.lt_succ_of_le (Nat.div_le_div_right (ZMod.val_lt t).le))⟩)
@@ -550,7 +550,7 @@ theorem window_coset_residue_prob_le (T : w.TripleDivisorWitness ω Y ζ) (β : 
   rw [div_le_iff₀ hM]
   calc
     _ ≤ ((S.card : ℝ) / m + S.card / N') * M := by
-      convert bound using 1 <;> field_simp
+      convert bound using 1; field_simp
     _ ≤ _ := by gcongr
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.ConditionalResidueCoupling
@@ -601,7 +601,7 @@ theorem frob_share_eq_card_homs_div_finrank {P : ℕ} [Fact P.Prime] (hd : ¬ (P
     (residue_frob_iff_is_arith_frob P ι.1 σ).1 ι.2⟩
   have :=
     Nat.finite_of_card_ne_zero ((card_residue_homs_eq_finrank P hd).trans_ne Module.finrank_pos.ne')
-  have := @Fintype.ofFinite T ((finite_primes_over_int_span (L := L) P).subset fun Q hQ ↦ hQ.1).to_subtype
+  have := @Fintype.ofFinite T ((finite_primes_over_int_span P).subset fun Q hQ ↦ hQ.1).to_subtype
   have hS : Nat.card S = ∑ Q : T, Q.1.inertiaDeg ℤ := by
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv g), Nat.card_sigma]
     refine sum_congr rfl fun Q _ ↦ ?_
@@ -774,81 +774,8 @@ end
 noncomputable section
 namespace ShuktaAnalysis
 
-namespace ShiftDigitProfiles
-open MeasureTheory ShiftedProfileRecurrence ShuktaAnalysis.PointwiseShiftProfile
-open scoped NNReal
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-variable {t lam e S : ℝ} {k i₀ n : ℕ} {om : ℕ → ℝ → ℝ≥0}
-
-
-
-
-
-
-
-
-
-
-
-
-
-end ShiftDigitProfiles
-
-namespace ShiftProfilePairing
-open MeasureTheory Shukta Shukta.DigitFiltrations
-open scoped NNReal
-
-
-variable {f g : ℝ → ℝ}
-
-
-
-
-
-
-
-
-
-
-
-
-end ShiftProfilePairing
-
 namespace ProjectiveNodeScores
 open Polynomial Shukta Shukta.DigitFiltrations
-
-section Field
-variable {k : Type} [Field k]
-
-
-
-
-
-
-end Field
-
-section Frobenius
-variable {p : ℕ} [Fact p.Prime]
-
-
-
-
-
-
-end Frobenius
 
 open Polynomial Filter Topology Shukta Shukta.DigitFiltrations
 open scoped NNReal
@@ -860,7 +787,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 
 
-variable (N : Finset (OnePoint (ZMod p))) (ω : OnePoint (ZMod p) → ℝ≥0)
+variable (N : Finset (OnePoint (ZMod p)))
 
 
 
@@ -888,7 +815,7 @@ theorem uniform_limit_score_le_card_div_prime (hk : 3 ≤ N.card) {w : ℝ≥0} 
   · have c2 := (cast_le (R := ℝ)).2 (score_frobenius_pow_le_weight_sum (fun _ ↦ realizeFiltration p w e) N r f0 g0)
     push_cast [Finset.sum_const, nsmul_eq_mul] at c2
     have : (1 : ℝ) ≤ polynomialPairNatDegree f0 g0 := by simp_all
-    linarith [mul_le_mul_of_nonneg_left (uniform_weight_le_prime_pow_mul p w e) (cast_nonneg (α := ℝ) N.card), mul_le_mul_of_nonneg_left hw hq.le,
+    linarith [mul_le_mul_of_nonneg_left (uniform_weight_le_prime_pow_mul p w e) (cast_nonneg N.card), mul_le_mul_of_nonneg_left hw hq.le,
       mul_le_mul_of_nonneg_left this hpr.le, pow_le_pow_right₀ h1p h]
   · have c1 := (cast_le (R := ℝ)).2 (score_frobenius_pow_le_card_sub_two (fun _ ↦ realizeFiltration p w e) N (r := r) hc0 hW)
     push_cast at c1
@@ -905,31 +832,6 @@ end ProjectiveNodeScores
 
 open MeasureTheory Shukta Shukta.DigitFiltrations MetricCone
 open scoped NNReal
-section
-open CompleteCAT0Space
-
-variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} [W.IsDense] (I₀ : Finset RichIndex)
-
-
-variable {I₀}
-
-
-
-
-
-variable {g : DigitRenamingGroup}
-
-
-
-
-
-
-
-
-
-
-
-end
 section
 open CompleteCAT0Space PolynomialFiltrations
 open scoped BigOperators
@@ -964,7 +866,7 @@ theorem step_at_indexed_class_eq {ι : Type} {cls : SecondLabelType → OnePoint
 open Classical Finset CompletedFamilyFiltration Function in
 theorem dist_indexed_kernel_erase_le {ι : Type} [Fintype ι] [DecidableEq ι] {cls : SecondLabelType → OnePoint K} (indexedStep : SecondLabelType → DigitFiltration M) {y : ι → SecondLabelType}
     (hy : Injective (cls ∘ y)) (i₀ : ι) :
-    dist (indexedClassFourierKernel p cls indexedStep y) (indexedClassFourierKernel p cls indexedStep fun i : {i // i ≠ i₀} => y i) ≤ radialNorm (indexedStep (y i₀)) := by
+    dist (indexedClassFourierKernel p cls indexedStep y) (indexedClassFourierKernel p cls indexedStep fun i : {i // i ≠ i₀} ↦ y i) ≤ radialNorm (indexedStep (y i₀)) := by
   classical
   set y' : {i // i ≠ i₀} → SecondLabelType := fun i ↦ y i
   set N' := univ.image $ cls ∘ y'
@@ -982,7 +884,7 @@ theorem dist_indexed_kernel_erase_le {ι : Type} [Fintype ι] [DecidableEq ι] {
   · rfl
   · obtain ⟨i, -, rfl⟩ := mem_image.1 hv
     rw [show (cls ∘ y') i = cls (y i) from rfl, step_at_indexed_class_eq indexedStep hy i,
-      step_at_indexed_class_eq indexedStep (y := y') (fun _ _ h ↦ Subtype.ext (hy h)) i]
+      step_at_indexed_class_eq indexedStep (fun _ _ h ↦ Subtype.ext (hy h)) i]
     aesop
 
 open Classical in
@@ -1025,7 +927,7 @@ theorem expect_kernel_norm_sq_le_score [Nonempty SecondLabelType] (cls : SecondL
       simp [hT]
       set v := indexedClassFourierKernel p cls indexedStep $ Function.update x j θ
       have hd : dist v w ≤ ℓ := by
-        have := (dist_indexed_kernel_erase_le (p := p) indexedStep h.1 j).trans $ node_prime_approx _
+        have := (dist_indexed_kernel_erase_le indexedStep h.1 j).trans $ node_prime_approx _
         grind
       linarith [CompletedFamilyFiltration.completed_pairing_sub_le_family_dist v w (cls θ) (indexedStep θ),
         hΨ (cls θ) w v, mul_le_mul (node_prime_approx θ) hd dist_nonneg hl,
@@ -1072,10 +974,10 @@ theorem interval_partitions_and_compl_norm_le {K : Type} [Field K] (W : Filtered
     simp [tripleAffineVariable, tripleBaseVariable, tripleDifferenceVariable, liftModularBasisVector,
       E Y 0 (by simp [I, tripleTensorSupport]), E N' 1 (by simp [I, tripleTensorSupport]),
       E N' 2 (by simp [I, tripleTensorSupport])]
-  exact ⟨le_sqrt_of_sq_le ((norm_sq_partitionFiltration (W := W) hU.1).trans_le hE),
-    fun v ↦ le_sqrt_of_sq_le ((norm_sq_partitionFiltration (W := W)
+  exact ⟨le_sqrt_of_sq_le ((norm_sq_partitionFiltration hU.1).trans_le hE),
+    fun v ↦ le_sqrt_of_sq_le ((norm_sq_partitionFiltration
       (hU.1.local_of_determined_by (aff v))).trans_le ((entropy_le_of_fiber_imp hU.1 (aff v)).trans hE)),
-    le_sqrt_of_sq_le ((digit_complement_moments_norm_sq (W := W) I).2.trans_le hE)⟩
+    le_sqrt_of_sq_le ((digit_complement_moments_norm_sq I).2.trans_le hE)⟩
 
 section Field
 variable {K : Type} [Field K] {W : FilteredSubspaceSystem K} (c : Core W)
@@ -1095,8 +997,8 @@ theorem level_slice_partition_projection {Γ : Type} {Z : DigitSampleSpace → �
         {y : X | ∀ g ∈ S, g • y = y} = MulAction.fixedPoints S X := by
       aesop
     simp only [Lift.projectSubgroupFixedPoints, fix]
-    rw [← barycenter_orbit_eq_proj_fixedPoints (G := S) u,
-      ← barycenter_orbit_eq_proj_fixedPoints (G := S) (c.levelSliceRel u)]
+    rw [← barycenter_orbit_eq_proj_fixedPoints u,
+      ← barycenter_orbit_eq_proj_fixedPoints (c.levelSliceRel u)]
     rw [isometry_map_weighted_barycenter _ _ _ (by simp) (by simp) c.isometry_core_filtration_map]
     congr 1
     exact funext fun g ↦ c.core_map_action g u
@@ -1162,34 +1064,6 @@ theorem cast_div_le_div_of_nat_cross_mul {x y m b : ℕ} (hy : 0 < y) (hb : 0 < 
   (div_le_div_iff₀ (by positivity) (by positivity)).2 (by exact_mod_cast h)
 
 end FiniteResidueProbabilities
-namespace ProjectiveNodeScores
-open Classical
-
-variable {p : ℕ} [Fact p.Prime] {ι : Type} [Fintype ι] [DecidableEq ι]
-
-
-
-
-
-
-variable (w : ι → ℝ≥0)
-
-
-
-
-
-
-
-
-variable {T : ι → Type} [∀ i, Fintype (T i)] (cls : ∀ i, T i → OnePoint (ZMod p)) (π : ∀ i, T i → ℝ≥0)
-
-
-
-
-
-
-end ProjectiveNodeScores
-
 section
 open CompleteCAT0Space PolynomialFiltrations
 
@@ -1254,7 +1128,7 @@ theorem dist_slope_clip_le_of_gaussian_moments {L : Type} [NormalizedCompleteVal
   have h2 : 1 + log (ν * S) ≤ ν * S := by linarith [log_le_sub_one_of_pos (by positivity : 0 < ν * S)]
   generalize 1 + log (ν * S) = a at h1 h2 hk1 hk2 ⊢
   have h := hx.opposite_truncation_dist_eq hn (toNNReal_pos.2 (show 0 < 20 * ν * sqrt a by positivity))
-    (k := k) (by exact_mod_cast h1.trans hk1)
+    (by exact_mod_cast h1.trans hk1)
   rw [coe_toNNReal _ (by positivity), mul_pow, mul_pow, sq_sqrt (by linarith)] at h
   refine (pow_le_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 $ h.trans ?_
   calc
@@ -1420,7 +1294,7 @@ section
 theorem initial_indicator_profile_le_one (j : ℕ) (I : Set ℝ) (m : ℕ) (μ : ℝ) : initialIndicatorProfile j I m μ ≤ 1 := by unfold initialIndicatorProfile; split <;> first | exact Set.indicator_le_self .. | simp
 
 theorem bounded_decreasing_step_profile {j n : ℕ} (hjn : j ≤ n) {I : Set ℝ} (hI : MeasurableSet I) : IsBoundedDecreasingDigitProfile n (initialIndicatorProfile j I) :=
-  Cone.bounded_decreasing_profile_of_step (γ := I.indicator 1) hjn
+  Cone.bounded_decreasing_profile_of_step hjn
     (measurable_one.indicator hI) (Set.indicator_le_self _ _)
 
 
@@ -1470,7 +1344,7 @@ private theorem padded_scale_pow_le (k : ℕ) (hk : k ≤ c + 30 := by omega) :
   have hS : 2 * S ≤ T ^ (9 * (c + 1) + 1) := by
     rw [pow_succ', pow_mul, h.scale]
     have := pow_le_pow_left₀ (by norm_num) ht 7
-    gcongr <;> nlinarith
+    gcongr; nlinarith
   have := h.one_le_lift_scale
   have H : 4 * (2 * S) ^ k ≤ T ^ exponentFinsupp c := calc
     _ ≤ T ^ 2 * (T ^ (9 * (c + 1) + 1)) ^ k := by gcongr; nlinarith
@@ -2064,7 +1938,7 @@ theorem scaled_depth_ratio_le_limit_profile {α a : ℕ} (hα : α < A) (ha : a 
   obtain ⟨hr, hmu0, hy⟩ := scaled_ratio_pos_and_ge h hα hμ
   let f (i : ℕ) := g.β * Real.exp (i * g.η)
   have hf := scaled_exp_mono g
-  have hb := (hf (h.one_le_lower_index)).trans_le hμ
+  have hb := (hf h.one_le_lower_index).trans_le hμ
   have hu : μ ∈ Set.Ioc (f 0) (f (tileEnd α)) := ⟨hb, hμ'.trans_eq (h.top_eq α hα)⟩
   rw [← hf.monotone.biUnion_Ico_Ioc_map_succ] at hu
   obtain ⟨i, hi, hu⟩ := Set.mem_iUnion₂.1 hu
@@ -2139,7 +2013,7 @@ theorem exists_node_comparison_data (hw : HasExplicitDigitIntervalCriteria) {t l
   have hc : 0 ≤ c := by positivity
   have hM2 : 1 ≤ M ^ 2 := one_le_pow₀ hM
   have bnd {f g z} (hz : 0 ≤ z) (hf : Bounded f z) (hg : Bounded g 1) : P f g ≤ z * M := by
-    refine (Finset.sum_le_sum fun m _ ↦ digit_pairing_le_bound_mul_log (p := p) hz (hf m) (hg m)).trans ?_
+    refine (Finset.sum_le_sum fun m _ ↦ digit_pairing_le_bound_mul_log hz (hf m) (hg m)).trans ?_
     simp
     nlinarith
   have err {f g} (hf : f ≤ (fun _ : ℕ ↦ ρ)) (hg : Bounded g 1) :
@@ -2304,7 +2178,7 @@ def equalProfilePairFiltration (exteriorLabel : FiltrationMatrixInput D) (n : �
 def nodeFourierScore (exteriorLabel : FiltrationMatrixInput D) (n : ℕ) (firstDigitInput secondDigitInput : DigitSampleSpace → ZMod (p ^ n)) (t lam e : ℝ) (om : ℕ → ℝ → ℝ≥0) (β : FrobeniusFamilyFiltration p W.M)
     (s : OnePoint (PrimeFieldClosure p)) (w : FrobeniusFamilyFiltration p W.M) : ℝ :=
   CompletedFamilyFiltration.asymptoticJetPairing s (t.toNNReal • projectiveDigitPair exteriorLabel n (upperEnvelopeDigitProfile t lam e om n) (lowerEnvelopeDigitProfile t lam e om n) firstDigitInput secondDigitInput
-    (Function.invFun (primePointEmbedding (K := PrimeFieldClosure p) p) s)) w - t * conePairing β w
+    (Function.invFun (primePointEmbedding p) s)) w - t * conePairing β w
 
 section
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectRing K p]

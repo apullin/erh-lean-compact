@@ -43,7 +43,7 @@ namespace DisjointBlockApproximation
 
 theorem rational_filtration_estimate (h : Ext L) {y : h.W.M.F} (hy : h.IsFinitelyGeneratedFiltration y) : ∃ I : Finset RichIndex, IsFixedOffCoordinates I y := open Finset in by
   have := hy.1.fintype
-  choose f hf using fun S : Set.range y.step ↦ exists_finite_support_of_generated (W := h.W) (S.2.choose_spec ▸ hy.2 _)
+  choose f hf using fun S : Set.range y.step ↦ exists_finite_support_of_generated (S.2.choose_spec ▸ hy.2 _)
   exact ⟨univ.sup f, supported_filtration_of_steps fun t ↦ RankedSubspaceSystem.generated_mem_generated_closure (OrthogonalizationSupports.generated_subspace_mono_generators
     (generating_steps_mono_support (le_sup (mem_univ ⟨_, t, rfl⟩))) (hf ⟨_, t, rfl⟩))⟩
 
@@ -84,7 +84,7 @@ theorem roundedScaleBound (hI : HasIsometricPartitionEmbedding w.toNumberFieldLo
     rw [(nonpositive_on_fixed_iff_proj_eq_zero _).mp (hShearImageReplicationBound X hX), radial_norm_zero, zero_add] at hz
     refine ⟨y, hy, (dist_triangle _ x _).trans ?_, hp⟩
     nlinarith
-  obtain ⟨hUniform, hIndep⟩ := (locally_uniform_pi_iff (E := fun i ↦ commonRefinement (replicateSamples i) (replicateSideSamples i))).mp hU
+  obtain ⟨hUniform, hIndep⟩ := locally_uniform_pi_iff.mp hU
   obtain ⟨g, I, hId, hIn⟩ := hIndep.exists_disjoint_support_realization
   let A i := renameDigits g (replicateSamples i)
   let B i := renameDigits g (replicateSideSamples i)
@@ -667,7 +667,7 @@ theorem ShuktaAnalyticData.near_minimizer_of_leaf_box_sum {ν : Type} [Fintype �
     (hN' : (N : ℝ) ≤ exp sc.T) (hG : 50 * w.fieldConstant * (N : ℝ) ^ 2 * sc.T * G₀ ≤ sc.G)
     (hcone : ∀ P E, w.IsApproximateGaloisResidueFamily P sc.n sc.τ E V → finsetBoxFold s (fun i ↦ w.toRationalShuktaData.specialFiberDigitFiltration P sc.n (b i) (E (e i))) =
       finsetBoxFold Finset.univ fun α ↦ w.toRationalShuktaData.specialFiberDigitFiltration P sc.n (a α) (E α)) :
-    w.HasCenteredDigitBoxLift sc a V (finsetBoxFold s fun i => (J i).Y (Z i)) := open Finset Fintype MatrixDefectCalculus in by
+    w.HasCenteredDigitBoxLift sc a V (finsetBoxFold s fun i ↦ (J i).Y (Z i)) := open Finset Fintype MatrixDefectCalculus in by
   classical
   have hT := sc.hundred_le_scale
   have hTG := sc.scale_le_size_bound
@@ -728,7 +728,7 @@ theorem ShuktaAnalyticData.near_minimizer_of_leaf_box_sum {ν : Type} [Fintype �
   refine (congrArg (dist _) (hcone P E hE).symm).trans_le ?_
 
   refine (dist_triangle _ _ _).trans ((add_le_add hm (dist_finset_box_fold_le_sum (X := (w.A.res P).M.F) _ _ _)).trans ?_)
-  have hs' := sum_le_sum (s := s) fun i hi ↦  hn i hi (E (e i)) ⟨uniform_coordinate_of_joint_uniform hE.1 (e i), by
+  have hs' := sum_le_sum fun i hi ↦  hn i hi (E (e i)) ⟨uniform_coordinate_of_joint_uniform hE.1 (e i), by
     convert hV i hi ▸ hE.2 (e i).1 (e i).2 using 4 with o
     exact congrArg (w.readIndexedCoordinate P sc.n) (w.lift_basis_variable_eq_galois_smul (e i).2 (Z i) o)⟩
   simp at hs'
@@ -814,7 +814,7 @@ theorem box_fold_rational_and_reduction_bound {ι : Type} (l : List ι) {N : ℕ
   have hcard : (l.length : ℝ) ≤ N := mod_cast hl
   have hle := mul_le_mul_of_nonneg_right hcard hδ.le
   have hNe := mul_nonneg hNpos.le hδ.le
-  obtain ⟨hfin, hg, hd, ha, -, hfold⟩ := w.fold_box_grid_approximation_bounds ω hω z z (e₀ := δ) hδ (by linarith) (by positivity) (by simp_all) hK rfl hH.ge l hl
+  obtain ⟨hfin, hg, hd, ha, -, hfold⟩ := w.fold_box_grid_approximation_bounds ω hω z z hδ (by linarith) (by positivity) (by simp_all) hK rfl hH.ge l hl
     fun i hi ↦  ⟨hgen i hi, hgrid i hi, hdeg i hi, hmean i hi, by rw [dist_self]
                                                                   linarith⟩
   have hxz := dist_fold_le l z x f 1 (2 * δ) fun i hi ↦  by simp_all
@@ -970,7 +970,7 @@ theorem near_minimizer_of_projective_parts {sc sc' : DigitApproximationScales} (
       finsetBoxFold univ fun i ↦  w.toRationalShuktaData.specialFiberDigitFiltration P sc.n (a i) (E i) := by
     have h7 := sc.ω.seven_le_supported_prime P hP
     obtain ⟨K, hK, hmem, -⟩ := exists_flat_cone_of_indep_family (joint_uniform_implies_independent hJoint)
-      (x := fun i ↦  assemblePrimePowerDigitFiltration (w.toRationalShuktaData.sys P h7) sc.n (a i) (E i)) fun i ↦  by
+      fun i ↦  by
         let r := prime_power_digit_replication_family (w.toRationalShuktaData.sys P h7) (hs i)
         exact ⟨r.replication_bound _ (hUniform i), r.eqv.idempotent_fixes_image (hUniform i)⟩
     simp only [specialFiberDigitFiltration, dite_eq_left h7,
@@ -1186,7 +1186,7 @@ theorem projective_component_norm_bounds (hSourceIndexRelation : o ≤ 1) :
     nlinarith [mul_le_mul_of_nonneg_right hT (by positivity : 0 ≤ (card w.D : ℝ) * sc.e)]
   clear he1 hCardPos hdc hFirstTermCompatible hτ hGnonneg hq0 hmul hPQ hh hPc
   have h7 := sc.ω.seven_le_supported_prime P hSelectedWitnessCondition
-  have hnl := mul_nonneg (Nat.cast_nonneg sc.n (α := ℝ)) (log_nonneg hY)
+  have hnl := mul_nonneg (Nat.cast_nonneg sc.n) (log_nonneg hY)
   have ha τ : IsBoundedDecreasingDigitProfile sc.n (a (γ, τ)) ∧
       (∀ m μ, a (γ, τ) m μ ≠ 0 → 1 < μ ∧ μ < sc.lo) ∧
       logProfilePairing sc.n (a (γ, τ)) (a (γ, τ)) ≤ sc.n * log sc.Y := by
@@ -1202,7 +1202,6 @@ theorem projective_component_norm_bounds (hSourceIndexRelation : o ≤ 1) :
     have hx i := prime_power_assembly_mem_cone S (E := E i) (ha i).1
     have h := (finset_box_independent_cones (joint_uniform_implies_independent hJointUniformResidues)
       (DigitProbability.indep_const_of_local hJointUniformResidues.1)
-      (𝒦 := fun i ↦ {x | DigitFiltrationSynthesis.Cone (S.small_bias_family sc.n (E i)) x})
       (fun i ↦ ⟨(hK i).1.zero, (hK i).1.smul, (hK i).1.box⟩) (fun i ↦ (hK i).2) hx hx
       (zero_fixed_by_stabilizer _) (zero_fixed_by_stabilizer _)).2.2.1
     simp at h
@@ -1246,7 +1245,7 @@ theorem GradedSubspaceFamily.exists_realization_of_projective_pairs {sc sc' : Di
   have hfg γ : galoisProfileEnergy sc a γ = galoisProfileEnergy sc' a γ := by grind [galoisProfileEnergy]
   have hb γ X (hX : IsLocallyUniform X) :
       IsNonpositiveOnFixedPoints (w.projectiveComponentBoxSum restrictWitnessToImage J γ X) := by
-    refine admissible_box_fold (h := w.toNumberFieldLocalShuktaData) _ (fun τ ↦ ?_) _
+    refine admissible_box_fold _ (fun τ ↦ ?_) _
     split
     next h => exact (J ⟨(γ, τ), h⟩).replication_bound X hX
     simp [IsNonpositiveOnFixedPoints]
@@ -1292,13 +1291,13 @@ def ApproximateProjectivePairFamily.IsDiscriminantCoprimePrime {projectiveScale 
         Λ.toRealCoordinates X = U.projectiveFamilyBoxSum (fun α ↦ coordinateModuli (pos α)) hN fun α ↦ X (pos α)) ∧
       ∀ γ, γ ∉ Set.range pos → Λ.part γ = 0
 
-open Fintype Set in
+open Fintype Set Real in
 theorem ApproximateProjectivePairFamily.admissible_of_realization {sc projectiveScale : DigitApproximationScales} {σ : L ≃ₐ[ℚ] L} {κ : Type} [Fintype κ] [DecidableEq κ]
     {componentProfiles : κ → ℕ → ℝ → ℝ≥0} {β c : ℝ} (U : w.ApproximateProjectivePairFamily projectiveScale σ κ componentProfiles β c) (hω : w.HasFiniteSupportBound sc.ω) (hc : w.fieldConstant ≤ projectiveScale.T)
     (hSamePrimeWeights : projectiveScale.ω = sc.ω) (hn : projectiveScale.n = sc.n) (hτ : projectiveScale.τ = sc.τ) (hY : projectiveScale.Y = sc.Y) (hT : sc.T ≤ projectiveScale.T)
     (hs : ∀ α, IsBoundedDecreasingDigitProfile sc.n (componentProfiles α)) (hε : card κ * projectiveScale.e + sc.e / 2 ≤ 1 / 10)
-    (he : 3600 * card κ * projectiveScale.e ≤ sc.e) (hRepresentationEq : Real.log (projectiveScale.G / projectiveScale.e) ≤ sc.T)
-    (hFactorLeScale : (card κ : ℝ) ≤ Real.exp sc.T)
+    (he : 3600 * card κ * projectiveScale.e ≤ sc.e) (hRepresentationEq : log (projectiveScale.G / projectiveScale.e) ≤ sc.T)
+    (hFactorLeScale : (card κ : ℝ) ≤ exp sc.T)
     (hG : (50 * w.fieldConstant * (card κ : ℝ) ^ 2 * sc.T) ^ 2 * projectiveScale.G ≤ sc.G) {o : ℝ} (hSourceIndexRelation : o ≤ 1)
     (ho : 1000 * (card (L ≃ₐ[ℚ] L) : ℝ) ^ 2 * projectiveScale.e * projectiveScale.T ^ 2 ≤ o) :
     U.IsDiscriminantCoprimePrime sc o := open Finset ShuktaAnalysis in by
@@ -1346,8 +1345,8 @@ theorem ApproximateProjectivePairFamily.admissible_of_realization {sc projective
       rw [dite_eq_left hm, show J ⟨(pos α, σ), hm⟩ = q α from congrFun hJ ⟨α, mem_univ _⟩, hq]
     simp_all
   have := w.extended_filtered_system_is_dense
-  obtain ⟨hu, hi⟩ := (locally_uniform_pi_iff (E := fun α ↦ X (pos α))).mp hX
-  obtain ⟨K, hK, hk, -⟩ := exists_flat_cone_of_indep_family hi (x := fun α ↦ f (pos α)) fun α ↦
+  obtain ⟨hu, hi⟩ := locally_uniform_pi_iff.mp hX
+  obtain ⟨K, hK, hk, -⟩ := exists_flat_cone_of_indep_family hi fun α ↦
     ⟨Λ.replication_bound _ _ (hu α), Λ.fix _ _ (hu α)⟩
   have zero γ (h : γ ∉ range pos) : f γ = 0 := by simp [f, off γ h]
   have hf γ : f γ ∈ K := by
@@ -1578,8 +1577,8 @@ theorem exists_projective_lifts_at_inner_scale (hH : HasStepDigitPatternLifts L)
       HasTripleDivisorWindow.mono w hζ hCompatibleBasePrimeWeights, data_const_le_T.trans hOuterScaleLeInnerScale⟩ a q ha hGrid hle ((mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hInnerBetaScaleGeOne (le_add_right c c₂)) (by positivity)).trans hModulus) ((log_le_iff_le_exp (cast_pos.mpr (NeZero.pos q))).mp ((le_mul_of_one_le_left (log_nonneg (mod_cast NeZero.pos q)) hd1).trans hq))
   have hr := pow_le_pow_right₀ hInnerScaleGeOne (le_add_right c c₂)
   have hb := mul_le_mul_of_nonneg_left hr hBetaPos.le
-  obtain ⟨J, hJ⟩ := DigitPatternLiftFamily.mono w ζ (R' := liftScale.G) (B' := liftScale.G)
-    (e' := liftScale.e) (τ' := liftScale.τ) (ε' := liftScale.e)
+  obtain ⟨J, hJ⟩ := DigitPatternLiftFamily.mono w ζ
+   
     (le_max_of_le_right (hr.trans (le_mul_of_one_le_left (by positivity) hOneLeScale)))
     (le_max_of_le_right hb) le_rfl (by simpa) le_rfl
   refine ⟨{ toDigitPatternLiftFamily := J
@@ -1611,9 +1610,9 @@ theorem extended_sample_modulus_bounds (w : ShuktaAnalyticData L) (g : IsScaledI
     [∀ α, DecidableEq (Θ α)] (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (q α)) (V : ∀ α, DigitSampleSpace → Θ α)
     (hXAlphaBound : IsLocallyUniform (fun o α ↦ (X α o, V α o))) :
     ∃ (correctionSampleType : Type) (_ : Fintype correctionSampleType) (_ : DecidableEq correctionSampleType) (Z : DigitSampleSpace → correctionSampleType)
-      (extendedSamples : ∀ γ : FrobeniusStageIndex κ Ps n, DigitSampleSpace → modularBasisCoordinates w.D (frobeniusStageModulus (Ps := Ps) g T n q γ)),
+      (extendedSamples : ∀ γ : FrobeniusStageIndex κ Ps n, DigitSampleSpace → modularBasisCoordinates w.D (frobeniusStageModulus g T n q γ)),
       IsLocallyUniform (fun o ↦ ((fun α ↦ (X α o, V α o)), Z o)) ∧ (∀ α, extendedSamples (inl α) = X α) ∧
-      (∀ x, ∃ f : correctionSampleType → modularBasisCoordinates w.D (frobeniusStageModulus (Ps := Ps) g T n q (inr x)), ∀ o, extendedSamples (inr x) o = f (Z o)) ∧
+      (∀ x, ∃ f : correctionSampleType → modularBasisCoordinates w.D (frobeniusStageModulus g T n q (inr x)), ∀ o, extendedSamples (inr x) o = f (Z o)) ∧
       IsLocallyUniform (fun o ↦ ((fun γ ↦ extendedSamples γ o), (fun α ↦  V α o))) := by
   let A γ := modularBasisCoordinates w.D (frobeniusStageModulus (Ps := Ps) g T n q γ)
   let C := ∀ x, A (inr x)
@@ -1638,16 +1637,16 @@ theorem GradedSubspaceFamily.realization_split_norm_sq_eq {w : ShuktaAnalyticDat
         ∑ i, radialNorm (Λ.part (inr i) (X (inr i))) ^ 2 ∧
       radialNorm (Λ.toRealCoordinates X) ^ 2 = ∑ γ, radialNorm (Λ.part γ (X γ)) ^ 2 := by
   have hU := locally_uniform_pi_iff.1 hX
-  have hx (γ) := And.intro (Λ.replication_bound γ _ (hU.1 γ)) (Λ.fix γ _ (hU.1 γ))
+  have hx γ := And.intro (Λ.replication_bound γ _ (hU.1 γ)) (Λ.fix γ _ (hU.1 γ))
   have := Ext.extended_filtered_system_is_dense w.toExt
   obtain ⟨𝒦, hCone, hmem, hN⟩ := exists_flat_cone_of_indep_family hU.2 hx
   have hA := hCone.finset_box_fold_mem_cone (s := .univ) fun α _ ↦ hmem (inl α)
   have hB := hCone.finset_box_fold_mem_cone (s := .univ) fun i _ ↦ hmem (inr i)
-  refine ⟨?_, hN _ hB, ?_, (box_pair_exchange_identity (h := w.toNumberFieldLocalShuktaData) hU.2 hx hx).2.1⟩
+  refine ⟨?_, hN _ hB, ?_, (box_pair_exchange_identity hU.2 hx hx).2.1⟩
   · refine hCone.ext (hCone.finset_box_fold_mem_cone fun γ _ ↦ hmem γ) (hCone.box _ hA _ hB) fun z hz ↦ ?_
     rw [hCone.add _ hA _ hB z hz, ShuktaAnalyticData.GradedSubspaceFamily.toRealCoordinates, hCone.pairing_finset_box_fold hz fun γ _ ↦ hmem γ, hCone.pairing_finset_box_fold hz fun α _ ↦ hmem _,
       hCone.pairing_finset_box_fold hz fun i _ ↦ hmem _, Fintype.sum_sum_type]
-  · exact (box_pair_exchange_identity (h := w.toNumberFieldLocalShuktaData) (locally_uniform_pi_iff.mp (locally_uniform_pair_iff.mp
+  · exact (box_pair_exchange_identity (locally_uniform_pi_iff.mp (locally_uniform_pair_iff.mp
       (DigitProbabilityLemmas.locally_uniform_comp_equiv hX (Equiv.sumPiEquivProdPi _))).2.1).2 (fun i ↦ hx (inr i)) fun i ↦ hx (inr i)).2.1
 
 open Sum in

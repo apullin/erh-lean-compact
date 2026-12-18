@@ -10,11 +10,6 @@ noncomputable section
 
 open scoped NNReal BigOperators NumberField
 
-namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates.ShiftErrorArithmetic
-
-
-end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates.ShiftErrorArithmetic
-
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates.FrobeniusShiftStep
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {w : ShuktaAnalyticData L} {sc : DigitApproximationScales} {g : IsScaledIntegral} {c : ℕ} {σ₀ : Type} [Fintype σ₀] [DecidableEq σ₀]
@@ -30,7 +25,7 @@ open Field.FrobeniusPairingEstimates hiding forward_point_twist_zero
 
 /-- The first section transformed by the Frobenius action iterated one less than the residue degree. -/
 def iteratedFrobeniusSection : CompletedFamilyFiltration (primeClosureFrobeniusAction p.1.P) (w.A.res p.1.P).M :=
-  (CompletedFamilyFiltration.frobeniusAction (Λ := primeClosureFrobeniusAction p.1.P) (M := (w.A.res p.1.P).M))^[liftedResidueDegree p - 1] S.D.normalizedLocalDivisor
+  CompletedFamilyFiltration.frobeniusAction^[liftedResidueDegree p - 1] S.D.normalizedLocalDivisor
 
 namespace FrobeniusScaling
 
@@ -309,14 +304,14 @@ theorem base_placed_pairing_le_witness_pairing (ζ : CompletedFamilyFiltration (
   have h := E.reduced_norm_sq_le_of_shear_profile _ (hoff _) (S.D.log_house_le _) V0 hV0 hp0 _ hx0
   rw [S.T_eq, ← eB] at h
   have hRateMulNNonneg := h.trans (add_le_add_right hs _)
-  have hModLeQ2 : 0 ≤ E.distinguishedProfileMass := sum_nonneg fun _ _ => sum_nonneg fun _ _ =>
-      setIntegral_nonneg measurableSet_Ioi fun _ hμ => div_nonneg (NNReal.coe_nonneg _) (le_of_lt hμ)
-  have hnum := shift_error_terms_le_base_neg_pow (nN := S.baseSectionNormSq) (placedSectionNormSq := S.placedSectionNormSq) hHundredLeTime hOneLeScale hBetaLeFiniteProbeScale (sq_nonneg _) S.norm_sq_base_section_le (sq_nonneg _) S.norm_sq_placed_section_le
-  refine (FrobeniusPairingEstimates.pairing_le_of_finite_slope_probes (K := primeFieldAlgClosure p.1.P) (M := (w.A.res p.1.P).M) (p.1.P : ℕ) V hInfinityOutsideResidueSet hq tripleWindowVariable HI S.δ
-    hFiniteProbeScalePos hInfinityScalePos hInfinityScaleLeHalfResidueTotal hDelta hDelta1 hShiftPairingErrorNonneg ho1 (T := w.reduceFiltration p (S.B.top w.W)) (T' := w.reduceFiltration p (S.B.negateInput w.W))
-    (infinityProbeFiltration := E.residuePartitionFiltration E.Y) S.joint_block_reduced_dual_pair (fun z => E.residuePartitionFiltration fun o => (E.movedBoxCoordinate (pick z) o, E.shearProfileData.T₀ o))
-    (fun z => S.Φ (pick z)) (fun z => S.u (pick z)) ?_ baseAndLeftProfileMass distinguishedProfileMass S.baseSectionNormSq S.placedSectionNormSq (conePairing (S.Φ v0) (S.u v0)) ?_ ?_ ?_
-    (ξ := ζ) (η := E.normalizedLocalDivisor) hIdealNeBot E.has_finite_degree hSourceProbeNormSqBound hRateMulNNonneg hJ1 ?_ ?_ ?_ ?_ ?_ hWitnessJointDualPairingLower ?_).trans ?_
+  have hModLeQ2 : 0 ≤ E.distinguishedProfileMass := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦
+      setIntegral_nonneg measurableSet_Ioi fun _ hμ ↦ div_nonneg (NNReal.coe_nonneg _) (le_of_lt hμ)
+  have hnum := shift_error_terms_le_base_neg_pow hHundredLeTime hOneLeScale hBetaLeFiniteProbeScale (sq_nonneg _) S.norm_sq_base_section_le (sq_nonneg _) S.norm_sq_placed_section_le
+  refine (FrobeniusPairingEstimates.pairing_le_of_finite_slope_probes (p.1.P : ℕ) V hInfinityOutsideResidueSet hq tripleWindowVariable HI S.δ
+    hFiniteProbeScalePos hInfinityScalePos hInfinityScaleLeHalfResidueTotal hDelta hDelta1 hShiftPairingErrorNonneg ho1
+    S.joint_block_reduced_dual_pair (fun z ↦ E.residuePartitionFiltration fun o ↦ (E.movedBoxCoordinate (pick z) o, E.shearProfileData.T₀ o))
+    (fun z ↦ S.Φ (pick z)) (fun z ↦ S.u (pick z)) ?_ baseAndLeftProfileMass distinguishedProfileMass S.baseSectionNormSq S.placedSectionNormSq (conePairing (S.Φ v0) (S.u v0)) ?_ ?_ ?_
+    hIdealNeBot E.has_finite_degree hSourceProbeNormSqBound hRateMulNNonneg hJ1 ?_ ?_ ?_ ?_ ?_ hWitnessJointDualPairingLower ?_).trans ?_
   any_goals (intro z hm
              obtain ⟨v, -, rfl⟩ := mem_image.1 (show z ∈ univ.image E.toRealCoordinates from hm)
              simp only [pick, hleft])
@@ -490,8 +485,8 @@ theorem pairing_le_reduced_add_of_equal_twists (hτ : S.E.shearProfileData.τ = 
   have hOmega := (section_norm_sq_le_phi_add_error S).trans (add_le_add S.norm_sq_base_section_le
     (zpow_le_one_of_nonpos₀ (by linarith) (by decide)))
   have hnum := EqualTwistSwapErrors.same_twist_swap_error_le_eps_zpow
-    (ny := radialNorm y) (hPartitionComparison := radialNorm F) (partnerNorm := radialNorm D.normalizedLocalDivisor)
-    (Or := Or) (ε := ε) hT S.T_eq hBeta E.shearProfileData.beta_le_scale hk.le rfl
+   
+    (ε := ε) hT S.T_eq hBeta E.shearProfileData.beta_le_scale hk.le rfl
     (by rw [hEps]; exact beta_div_twice_base_le_exp_gap hTargetNonzero hη hLogarithmicWidthBound hBeta.le)
     (by rw [hEps]; nlinarith [exp_pos (-g.η)]) t.2 htT hlo hTargetLowerEndpointEq
     S.realization_error_nonneg S.realization_error_le_inv_pow_five (radial_norm_nonneg _) S.norm_sq_updated_section_le
@@ -512,14 +507,14 @@ open Shukta Shukta.DigitFiltrations ShuktaAnalysis.Field
 
 variable {D : Type} [Fintype D] [DecidableEq D] {ν κ : Type} [Fintype ν] [DecidableEq ν] [Fintype κ] [DecidableEq κ]
 
-open Set Equiv in
+open Set Equiv Function in
 /-- A jointly uniform family remains uniform when regrouped into a selected coordinate, a fresh target, and the remaining selected coordinates. -/
-theorem uniform_pair_and_remaining_selected (coordinateModuli : ν → ℕ) [∀ γ, NeZero (coordinateModuli γ)] {pos : κ → ν} (hpos : Function.Injective pos) {α₀ : κ}
+theorem uniform_pair_and_remaining_selected (coordinateModuli : ν → ℕ) [∀ γ, NeZero (coordinateModuli γ)] {pos : κ → ν} (hpos : Injective pos) {α₀ : κ}
     {y : ν} (hy : y ∉ Set.range pos) (X : ∀ γ, DigitSampleSpace → modularBasisCoordinates D (coordinateModuli γ)) (h : IsLocallyUniform (fun o γ ↦ X γ o)) :
     IsLocallyUniform (fun o ↦ ((X (pos α₀) o, X y o), fun α : {α // α ≠ α₀} ↦ X (pos α.1) o)) := by
   let f : Option (Option {α // α ≠ α₀}) → ν := fun a ↦ a.elim y (·.elim (pos α₀) (fun α ↦ pos α.1))
-  have hf : Function.Injective f := by
-    rintro (_ | _ | a) (_ | _ | b) hab <;> simp only [f, Option.elim] at hab <;> grind [Function.Injective]
+  have hf : Injective f := by
+    rintro (_ | _ | a) (_ | _ | b) hab <;> simp only [f, Option.elim] at hab <;> grind [Injective]
   have h1 := PatchedFamilyEstimates.uniform_family_comp_injective coordinateModuli f hf X h
   exact DigitProbabilityLemmas.locally_uniform_comp_equiv h1
     (piOptionEquivProd.trans ((prodCongr (.refl _) piOptionEquivProd).trans
@@ -806,7 +801,7 @@ theorem dist_reductions_le_of_mixed_shifts (hH : HasStepDigitPatternLifts L) : �
       (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (n α)) :=
     w.reduceFiltration p (K.U.projectiveFamilyBoxSum n (K.projective_family_moduli_of_admissible hn) X)
   let G S := F (M S) (hS S) (V S)
-  have heval (S) (n : κ → ℕ) (hn) (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (n α))
+  have heval S (n : κ → ℕ) hn (X : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (n α))
       (hm : ∀ α, M S α = n α) (hx : ∀ α, HEq (V S α) (X α)) : G S = F n hn X := by
     cases funext hm
     have h := funext fun α ↦ eq_of_heq (hx α)
@@ -823,7 +818,7 @@ theorem dist_reductions_le_of_mixed_shifts (hH : HasStepDigitPatternLifts L) : �
         (extraModulus a) (Z a) (hSlopeDivisionFormula a) (by simpa [M, patchModuli, ha] using hAuxModulusMulGammaLeTwice a) (hSecondDigitUniform S a ha) (hUniformFrame _) m hm hLogHouseLeScaleSq
         (by
           have h1 : w.liftBasisVariable 1 (V (insert a S) a) = w.liftBasisVariable 1 (Y' a) :=
-            lift_cast_modular_sample w (by simp [M, patchModuli]) (by simp [V, patchModularSamples])
+            lift_cast_modular_sample w (by simp [patchModuli]) (by simp [V, patchModularSamples])
           have h2 : w.liftBasisVariable 1 (V S a) = w.liftBasisVariable 1 (Y a) :=
             lift_cast_modular_sample w (by simp [patchModuli, ha]) (by simp [V, patchModularSamples, ha])
           erw [h1, h2]
@@ -910,7 +905,7 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
   have hT1 := sc.hundred_le_scale
   have hBeta := (one_le_pow₀ (by linarith)).trans hScalePowLeBeta
   have hd : (card w.D : ℝ) ≤ comparisonBase := K.prime_pow_basis_card_le_scale.trans' (by
-    exact_mod_cast (Nat.lt_pow_self p.1.P.2.two_le (n := card w.D)).le)
+    exact_mod_cast (Nat.lt_pow_self p.1.P.2.two_le).le)
   have hGamma := K.cube_scale_le_rounding_parameter
   have hB : 4 ≤ g.β * comparisonBase := by nlinarith
   have hTwistGamma : 4 * comparisonBase ≤ sc.τ * K.Γ := by
@@ -932,7 +927,7 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
       · rw [K.frob, map_natCast, (CharP.cast_eq_zero_iff (primeFieldAlgClosure p.1.P) (p.1.P : ℕ) s).mpr hPs]
         exact zero_pow p.1.P.2.ne_zero
       · have hh : NumberField.house (((s : 𝓞 L) : L)) = s := by
-          simpa using NumberField.house_intCast (K := L) (s : ℤ)
+          simpa using NumberField.house_intCast (s : ℤ)
         rw [hh]
         have hs' : (s : ℝ) ≤ coordinateModuli (pos a1) :=
           Nat.cast_le.2 (Nat.le_of_dvd (NeZero.pos _) (hs a1).1)
@@ -947,7 +942,7 @@ theorem terminal_stage_part_eq_zero (hH : HasStepDigitPatternLifts L) :
     (mul_le_mul_of_nonneg_left (dist_comm D C ▸ hchain) (radial_norm_nonneg A))
   nlinarith only [le_abs_self (conePairing A C - conePairing A D), hab]
 
-open DigitProbabilityLemmas ThirtiethPowerBounds in
+open DigitProbabilityLemmas ThirtiethPowerBounds Int in
 theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximationScales) {T₂ N E : ℝ} {k : ℕ} (h2 : T₂ = sc.T ^ 30) (hk : (k : ℝ) ≤ sc.T)
     (hE : E = (sc.n + 1) * k * (sc.T ^ 30)⁻¹ + 2 * k * (4 * T₂ ^ (-9 : ℤ)) * N) (hScalarNeZero : 0 ≤ N) (hN2 : N ^ 2 ≤ sc.T ^ 6) :
     sc.T * √(2 * E + T₂ ^ (-10 : ℤ)) + T₂ ^ (-10 : ℤ) + k * T₂ ^ (-4 : ℤ) ≤ sc.T ^ (-10 : ℤ) := by
@@ -960,7 +955,7 @@ theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximati
   have m (q : ℕ) (a : ℤ) : T ^ q * T ^ a = T ^ ((q : ℤ) + a) := by
     rw [zpow_add₀ ht.ne', zpow_natCast]
   have m1 (a : ℤ) : T * T ^ a = T ^ (1 + a) := by rw [zpow_add₀ ht.ne', zpow_one]
-  simp only [zpow_thirtieth_power, Int.reduceMul]
+  simp only [zpow_thirtieth_power, reduceMul]
   set E := ((sc.n : ℝ) + 1) * k * (T ^ 30)⁻¹ + 2 * k * (4 * T ^ (-270 : ℤ)) * N
   have he : E ≤ 2 * T ^ (-28 : ℤ) + 8 * T ^ (-266 : ℤ) := calc
     _ ≤ 2 * T * T * T ^ (-30 : ℤ) + 2 * T * (4 * T ^ (-270 : ℤ)) * T ^ 3 := by
@@ -984,7 +979,7 @@ theorem LevelCardinalityBounds.card_mul_inv_T_pow_five_le (sc : DigitApproximati
   have h5 := mul_le_mul_of_nonneg_right hk (show 0 ≤ T ^ (-120 : ℤ) by positivity)
   rw [mul_left_comm T, m1] at h4
   rw [m1] at h5
-  simp only [Int.reduceAdd] at h4 h5
+  simp only [reduceAdd] at h4 h5
   linarith only [h4, h5, z (-300) (-10) (by decide), z (-119) (-10) (by decide),
     z (-13) (-10) (by decide), show 0 ≤ T ^ (-10 : ℤ) by positivity]
 
@@ -1038,7 +1033,7 @@ variable {w : ShuktaAnalyticData L} {c c2 cF : ℕ} {sc : DigitApproximationScal
   (hH : HasStepDigitPatternLifts L)
 include hyp
 
-open Classical Sum Real in
+open Classical Sum Real DigitBlock in
 /-- The assembled Frobenius data give the local preliminary pairing estimates at the selected lifted place. -/
 theorem frobenius_pairing_preparatory_bounds (p : LiftedFiltration L) :
     letI := U.lv.stageModulusNeZero
@@ -1080,12 +1075,12 @@ theorem frobenius_pairing_preparatory_bounds (p : LiftedFiltration L) :
     let t := B.top w.W
     let u := B.negateInput w.W
     have ht : t = P (fun o α ↦ V α o) := hB.top
-    have opp := DigitBlock.opposite_pairs (W := w.W) B
+    have opp := opposite_pairs (W := w.W) B
     have ft : IsFiniteSupportFiltrationImage h t := ht ▸ finite_support_image_of_local_expansion hB.localExpansion
     have fu := finite_support_image_negate_input (h := h) B
     have hu0 := fu.slope_moment_zero
     have hΛ' : ValuedFiltration.IsSplitAlongFiltration t u Λ :=
-      DigitBlock.compatible_of_generated_away_block (hΛ.2.complCoordPartition hOff)
+      compatible_of_generated_away_block (hΛ.2.complCoordPartition hOff)
     have hab := centered_box_lift_comparison v (x := Λ ⊞₂ t)
       (by simp [ValuedFiltration.slope_moment_box_add, Λ, hΛ.1.slopeMoment, ft.slope_moment_zero]) hu0 ft.slope_moment_zero opp.symm
       (fu.centered_lifts_opposite_of_finite_support (isometric_place_embedding_on_partitions h) p ft)
@@ -1099,11 +1094,11 @@ theorem frobenius_pairing_preparatory_bounds (p : LiftedFiltration L) :
       simp_rw [cost, ← Finset.sum_neg_distrib, cone_pairing_smul_right, ← mul_neg]
       gcongr with α
       change -Real.log _ ≤ conePairing u (kernelPartitionFiltration w.W (commonRefinement (E α) (V α)))
-      rw [(partition_joint_eq_box_of_indep (W := w.W) (hi α)).1]
+      rw [(partition_joint_eq_box_of_indep (hi α)).1]
       have hzero := pairing_block_away_eq_zero (B.replication_bound (W := w.W)).2 B.finitely_supported_top.2
         (((partitionFiltration_fixed_by_stabilizer (hi α).1).mono (hE α)).complCoordPartition hOff)
-      have hp := opp.pairing_opposite_eq_neg (DigitBlock.compatible_of_block_supported
-        (((partitionFiltration_fixed_by_stabilizer (W := w.W) (hVU α).1).mono (hVf α)).on hB.ge))
+      have hp := opp.pairing_opposite_eq_neg (compatible_of_block_supported
+        (((partitionFiltration_fixed_by_stabilizer (hVU α).1).mono (hVf α)).on hB.ge))
       rw [cone_pairing_comm _ t, cone_pairing_comm _ u, ht] at hp
       simp only [P, pairing_partition_of_factors_through hV.1 (hVf α), (hVU α).H] at hp
       linarith only [pairing_sum_le_pairing_box u (P (E α)) (P (V α)), hzero, hp]
@@ -1149,11 +1144,11 @@ theorem tower_bounds : letI := U.lv.stageModulusNeZero;
   · rw [card_univ, nsmul_eq_mul]
     nlinarith only [mul_le_mul_of_nonneg_right hyp.card_a2 (sq_nonneg sc.T)]
 
-open Nat Fintype in
+open Nat Fintype TowerStageArithmetic in
 /-- The auxiliary prime-power modulus times the basis size fits the per-coordinate probability budget. -/
 theorem tower_aux_small (hc : 20 ≤ c) p (hp : p ∈ Ps) α :
       (card w.D : ℝ) * (successorBlockModulus (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) sc.n : ℕ) ≤
-          U.sc₂.τ * (frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ sc.n α) : ℕ) / 4 ∧
+          U.sc₂.τ * (frobeniusStageModulus g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ sc.n α) : ℕ) / 4 ∧
         (card w.D : ℝ) * ((U.ctx p hp).Γ : ℕ) ≤ U.sc₂.τ * (q α : ℕ) / 4 := by
   obtain ⟨hBeta, hdT, -⟩ := capacity_basis_and_scale_bounds hyp
   obtain ⟨-, -, ⟨-, hTau, -⟩, -⟩ := U.inner
@@ -1164,7 +1159,7 @@ theorem tower_aux_small (hc : 20 ≤ c) p (hp : p ∈ Ps) α :
   set B : ℝ := g.β * sc.T
   have hTB := le_mul_of_one_le_left (by linarith) hBeta
   have hBetaB := le_mul_of_one_le_right hBeta0.le (by linarith)
-  obtain ⟨_, _, _, hG4, hG⟩ := TowerStageArithmetic.tower_modulus_base_bounds
+  obtain ⟨_, _, _, hG4, hG⟩ := tower_modulus_base_bounds
     (U.ctx p hp) hBeta (U.context_rounding_parameter_eq p hp)
   set G := ceilingPrimePower (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) with hGamma
   have hG1 : (1 : ℝ) ≤ G := by exact_mod_cast hG
@@ -1189,7 +1184,7 @@ theorem tower_aux_small (hc : 20 ≤ c) p (hp : p ∈ Ps) α :
     linarith [mul_le_mul_of_nonneg_left hTauBeta (show 0 ≤ d * k by positivity),
       mul_le_mul_of_nonneg_left hkM ((inv_nonneg.mpr hBeta0.le).trans hTau)]
   refine ⟨?_, ?_⟩
-  · rw [TowerStageArithmetic.stage_modulus_eq_of_positive_index g sc.T sc.n q ⟨p, hp⟩ α sc.one_le_digit_depth (by omega)]
+  · rw [stage_modulus_eq_of_positive_index g sc.T sc.n q ⟨p, hp⟩ α sc.one_le_digit_depth (by omega)]
     have hb := (rounded_modulus_scaled_bounds (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) n (q α) n).2
     simp only [roundingBlockSize, cast_pow, ← pow_add] at hb
     rw [← hGamma, show n + 3 + n = 2 * n + 3 by omega] at hb
@@ -1206,7 +1201,7 @@ theorem tower_aux_small (hc : 20 ≤ c) p (hp : p ∈ Ps) α :
 open Sum in
 /-- Each positive tower-stage modulus satisfies the strong local admissibility condition. -/
 theorem tower_strong (hc : 30 * (cF + 1) + 40 ≤ c) p (hp : p ∈ Ps) α (j : Fin (2 * sc.n + 1)) :
-    (U.ctx p hp).IsStrongFrobeniusModulus (frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (inr (⟨p, hp⟩, α, j))) := by
+    (U.ctx p hp).IsStrongFrobeniusModulus (frobeniusStageModulus g sc.T sc.n q (inr (⟨p, hp⟩, α, j))) := by
   have hb := (capacity_basis_and_scale_bounds hyp).1
   let K := U.ctx p hp
   obtain ⟨-, -, hT, hG, hg⟩ := TowerStageArithmetic.tower_modulus_base_bounds K hb (U.context_rounding_parameter_eq p hp)
@@ -1239,7 +1234,7 @@ theorem tower_strong (hc : 30 * (cF + 1) + 40 ≤ c) p (hp : p ∈ Ps) α (j : F
 
 /-- Successive tower moduli satisfy the required separation bound at each selected place. -/
 theorem tower_gap p (hp : p ∈ Ps) α j (hj : j ≤ 2 * sc.n) :
-    frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ (j + 1) α) * (U.ctx p hp).Γ ≤ frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ j α) := by
+    frobeniusStageModulus g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ (j + 1) α) * (U.ctx p hp).Γ ≤ frobeniusStageModulus g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ j α) := by
   have hs i := TowerStageArithmetic.stage_modulus_eq_of_positive_index (j := i) g sc.T sc.n q ⟨p, hp⟩ α
   rw [U.context_rounding_parameter_eq p hp, hs (j + 1) (by omega) (by omega)]
   rcases Nat.eq_zero_or_pos j with rfl | h1
@@ -1251,8 +1246,8 @@ theorem tower_gap p (hp : p ∈ Ps) α j (hj : j ≤ 2 * sc.n) :
 theorem tower_endpoints (hc : 30 * (cF + 1) + 40 ≤ c) p (hp : p ∈ Ps) α :
         let s₀ := roundingBlockSize (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) sc.n
         let ω := successorBlockModulus (liftedRationalPrime p) (frobeniusRoundingThreshold g sc.T) sc.n
-        let middleStageModulusReal := frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ sc.n α)
-        let Nf := frobeniusStageModulus (Ps := Ps) g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ (2 * sc.n + 1) α)
+        let middleStageModulusReal := frobeniusStageModulus g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ sc.n α)
+        let Nf := frobeniusStageModulus g sc.T sc.n q (frobeniusStageIndex ⟨p, hp⟩ (2 * sc.n + 1) α)
         liftedRationalPrime p ∣ s₀ ∧ s₀ ∣ ω ∧ s₀ ∣ middleStageModulusReal ∧ s₀ ∣ Nf ∧ (U.ctx p hp).IsFrobeniusModulus middleStageModulusReal ∧ (U.ctx p hp).IsFrobeniusModulus Nf ∧
           (U.ctx p hp).IsFrobeniusModulus (middleStageModulusReal / s₀) ∧ middleStageModulusReal / s₀ * (U.ctx p hp).Γ ≤ 2 * Nf ∧ Nf * (U.ctx p hp).Γ ≤ middleStageModulusReal := by
   dsimp only
@@ -1279,7 +1274,7 @@ theorem tower_endpoints (hc : 30 * (cF + 1) + 40 ≤ c) p (hp : p ∈ Ps) α :
     simpa [hstage, hB.ne', Nat.pos_iff_ne_zero] using hf0
   have hb : B * r ^ n * r ^ (n + 1) = B * r ^ j := by
     rw [mul_assoc, ← pow_add]; congr 2; omega
-  have hratio := TowerStageArithmetic.tower_trimmed_modulus_bounds (d := B * r ^ n)
+  have hratio := TowerStageArithmetic.tower_trimmed_modulus_bounds
     (pow_pos hr (n + 1)) (show 0 < q α / (B * r ^ n * r ^ (n + 1)) by rwa [hb])
   rw [hb] at hratio
   have hscale : (r ^ (n + 1) * quotient j) * r ^ 2 = stage j := by
@@ -1334,7 +1329,7 @@ theorem tower_windows p (hp : p ∈ Ps) (hSigma : σ ≠ 1) α :
   · exact shear_path_anchor_step_drop g hSigma sc.n (iA α) (tileEnd α) f (S α) (hyp.depth α)
   · exact shear_path_high_step_drop g hSigma sc.n (iA α) (tileEnd α) f (S α) (hyp.below α) hr
 
-open Classical Real FrobeniusPairingComparison Sum in
+open Classical Real FrobeniusPairingComparison Sum Finset in
 /-- For the identity automorphism, the place pairing bound holds for the prescribed weight family. -/
 theorem identity_place_pairing_bound (hc2 : (exists_tensor_power_slice_ge hH).choose ≤ c2) (hcF : c2 ≤ cF) (hc : 20 ≤ c) (hsig : σ = 1) p (hp : p ∈ Ps) :
     frobeniusLocalPairing w J X V U.lv.BucketPayloadArray s p ≤ frobeniusPairingError sc g iA Θ s p := by
@@ -1353,7 +1348,7 @@ theorem identity_place_pairing_bound (hc2 : (exists_tensor_power_slice_ge hH).ch
   have : b0 * T * (2 * (T ^ 3)⁻¹) + 2 * T ^ 3 ≤ b0 / T := by
     field_simp
     nlinarith [pow_le_pow_right₀ h1 (show 5 ≤ 10 by decide)]
-  have hX := (locally_uniform_pi_iff (E := fun α o ↦ (X α o, V α o))).1 hyp.unitIntervalMeasure
+  have hX := locally_uniform_pi_iff.1 hyp.unitIntervalMeasure
   obtain ⟨m, hm⟩ : ∃ m : ℝ≥0, (m : ℝ) = g.β * sc.T := ⟨⟨_, by positivity⟩, rfl⟩
   have hm0 := ne_of_gt $ NNReal.coe_pos.1 (by rw [hm]
                                               positivity)
@@ -1366,7 +1361,7 @@ theorem identity_place_pairing_bound (hc2 : (exists_tensor_power_slice_ge hH).ch
                             exact pow_ne_zero _ p.1.P.2.ne_zero⟩
   obtain ⟨E₀, hE₀, hI₀⟩ := exists_uniform_indep_of_local (κ → modularBasisCoordinates w.D K.Γ) hSeqDefectEq.1
   have hL := (exists_tensor_power_slice_ge hH).choose_spec.2 c2 hc2 cF hcF w U.sc₂ (extendScaleGrid g sc.T) sc.T σ p κ K (FrobeniusStageIndex κ Ps sc.n)
-    (frobeniusStageModulus (Ps := Ps) g sc.T sc.n q) (frobeniusStageProfile g σ sc.n iA tileEnd S) _ U.lv.Λ le_rfl hReindexedProfileFormula (tower_bounds hyp U).1 U.lv.extendedSamples hSeqDefectEq (tower_bounds hyp U).2
+    (frobeniusStageModulus g sc.T sc.n q) (frobeniusStageProfile g σ sc.n iA tileEnd S) _ U.lv.Λ le_rfl hReindexedProfileFormula (tower_bounds hyp U).1 U.lv.extendedSamples hSeqDefectEq (tower_bounds hyp U).2
     inl inl_injective (K.projective_family_moduli_of_admissible fun α ↦ hReindexedProfileFormula.2 (inl α)) K.Γ (fun α o ↦ E₀ o α) (locally_uniform_pair_iff.2 ⟨hSeqDefectEq, hE₀, hI₀.symm⟩) (hk ▸ dvd_pow_self _ fun h0 ↦ by
     have h := K.cube_scale_le_rounding_parameter
     rw [hk, h0, pow_zero, Nat.cast_one] at h
@@ -1380,25 +1375,25 @@ theorem identity_place_pairing_bound (hc2 : (exists_tensor_power_slice_ge hH).ch
                                                                            rfl)
   rw [hE', residue_quotient_card_eq_prime p fun a ↦ by simpa [hsig] using (hyp.natPrimeFactorSet p hp).1 a] at hL
   have hsum : (m : ℝ) * ∑ α, (((s α p).toNNReal / m : ℝ≥0) : ℝ) * log ((p.1.P : ℕ) : ℝ) = ∑ α, s α p * log ((p.1.P : ℕ) : ℝ) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun α _ ↦ by rw [← mul_assoc, ← NNReal.coe_mul, mul_div_cancel₀ _ hm0, coe_toNNReal _ (hyp.weights α p).1]
+    rw [mul_sum]
+    exact sum_congr rfl fun α _ ↦ by rw [← mul_assoc, ← NNReal.coe_mul, mul_div_cancel₀ _ hm0, coe_toNNReal _ (hyp.weights α p).1]
   have hy : radialNorm (U.lv.Λ.toRealCoordinates U.lv.extendedSamples).centerBySlopeMoment ≤ sc.T ^ 3 :=
     (ValuedFiltration.centered_norm_le_norm (RankedSubspaceSystem.total_valuation_eq_total_mass.trans w.W.mass) _).trans
       (le_of_pow_le_pow_left₀ two_ne_zero (by positivity) (by linarith [(tower_bounds hyp U).2]))
-  simp [frobeniusPairingError, mul_add, Finset.sum_add_distrib]
+  simp [frobeniusPairingError, mul_add, sum_add_distrib]
   have hZ : 0 ≤ ∑ α, (s α p * (3 * g.η) + 200 * sc.n * log (g.β * sc.T) * g.β * exp (iA α * g.η) / (p.1.P : ℕ)) :=
-    Finset.sum_nonneg fun α _ ↦ by
+    sum_nonneg fun α _ ↦ by
       have := (hyp.weights α p).1
       have := g.log_step_pos
       have := log_nonneg $ one_le_mul_of_one_le_of_one_le ((one_le_pow₀ h1).trans hb') h1
       positivity
-  rw [Finset.sum_add_distrib] at hZ
+  rw [sum_add_distrib] at hZ
   linarith [frobenius_pairing_preparatory_bounds hyp U p,
     local_residue_splice_pairing_upper w p X (locally_uniform_pi_iff.2 ⟨fun α ↦ (hX.1 α).joint_uniform_fst,
       jointly_indep_comp hX.2 fun α x ↦ x.1⟩) (U.lv.Λ.toRealCoordinates U.lv.extendedSamples) _ _ _ hst,
     mul_le_mul_of_nonneg_left hL m.coe_nonneg, mul_le_mul hm.le hE (by positivity) (by positivity)]
 
-open Classical in
+open Classical Real in
 /-- For a nontrivial automorphism, the place pairing bound follows by comparison through the coordinate tower. -/
 theorem nontrivial_place_pairing_bound (hc2 : (limitComparison hH).choose ≤ c2) (hcF : c2 ≤ cF) (hc : 30 * (cF + 1) + 40 ≤ c) (hsig : σ ≠ 1) p (hp : p ∈ Ps) :
     letI := U.lv.stageModulusNeZero;
@@ -1406,7 +1401,7 @@ theorem nontrivial_place_pairing_bound (hc2 : (limitComparison hH).choose ≤ c2
           ((w.toPlaceEmbedding p).centeredFiltrationLift (residueSampleSplice w p (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ 0 α)) fun α ↦ (s α p).toNNReal)) ≤
         (w.toPlaceEmbedding p).b (U.lv.Λ.toRealCoordinates U.lv.extendedSamples)
           ((w.toPlaceEmbedding p).centeredFiltrationLift (residueSampleSplice w p (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ sc.n α)) fun α ↦ (s α p).toNNReal)) +
-        ∑ α, (sc.n : ℝ) * (16 * Real.log (g.β * sc.T ^ 61) * (5 * scaledGridLevel g (iA α) / (liftedRationalPrime p : ℝ)) +
+        ∑ α, (sc.n : ℝ) * (16 * log (g.β * sc.T ^ 61) * (5 * scaledGridLevel g (iA α) / (liftedRationalPrime p : ℝ)) +
           g.β * (sc.T ^ 50)⁻¹) := by
   obtain ⟨h1000, hL⟩ := (limitComparison hH).choose_spec
   letI := U.lv.stageModulusNeZero
@@ -1417,20 +1412,20 @@ theorem nontrivial_place_pairing_bound (hc2 : (limitComparison hH).choose ≤ c2
   let F : (κ → FrobeniusStageIndex κ Ps sc.n) → ℝ := fun pos ↦
     (w.toPlaceEmbedding p).b (U.lv.Λ.toRealCoordinates U.lv.extendedSamples) (localResidueSplicePoint w p U.lv.extendedSamples pos st)
   let E := fun a ↦ 5 * scaledGridLevel g (iA a) / (liftedRationalPrime p : ℝ)
-  let Q : κ → ℝ := fun α ↦ 16 * Real.log (g.β * sc.T ^ 61) * (E α) +
+  let Q : κ → ℝ := fun α ↦ 16 * log (g.β * sc.T ^ 61) * (E α) +
     g.β * (sc.T ^ 50)⁻¹
   have h0 := le_add_of_stage_updates P F Q 0 sc.n fun j _ hj a M ha ↦ by
     obtain ⟨hinj, hpa, hy, hupd⟩ := mixed_stage_update (P := P) (by omega : j < 2 * sc.n + 1) ha
     have h0 : 0 ≤ E a := by unfold E scaledGridLevel
                             positivity
-    have hW' := step_window_of_tower_transition (b := E a) ((tower_windows hyp p hp hsig a).1 j (by omega)) (by
+    have hW' := step_window_of_tower_transition ((tower_windows hyp p hp hsig a).1 j (by omega)) (by
       rcases Nat.eq_zero_or_pos (shearSplitIndex g (iA a) (liftedRationalPrime p)) with h | h
       · left
         rw [h]
         simp [scaledGridLevel]
       · refine .inr ((shear_split_grid_level_bounds g (iA a) (liftedRationalPrime p) ?_).2 h)
         have := (hyp.natPrimeFactorSet p hp).2.2.2 a
-        have := Real.one_le_exp $ mul_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr (hyp.tiles a).1)) g.log_step_pos.le
+        have := one_le_exp $ mul_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr (hyp.tiles a).1)) g.log_step_pos.le
         exact_mod_cast (by linarith : (4 : ℝ) ≤ liftedRationalPrime p))
     have hd := hL c2 (by omega) cF hcF _ _ _ _ _ _ _ (U.ctx p hp) _ _ _ _ U.lv.Λ le_rfl (U.stage_profiles_admissible p hp)
       (tower_bounds hyp U).1 U.lv.extendedSamples U.lv.extended_samples_uniform_with_side.joint_uniform_fst (tower_bounds hyp U).2
@@ -1447,7 +1442,7 @@ theorem nontrivial_place_pairing_bound (hc2 : (limitComparison hH).choose ≤ c2
   rw [← Finset.mul_sum]
   simpa
 
-open Real Classical Real Function in
+open Real Classical Real Function Nat in
 /-- Chains single-step shifts from slot sc.n to slot 2 * sc.n + 1, bounding the inner-product increase. -/
 theorem inner_prod_mid_le_last_add (hc2 : (exists_coordinate_bound hH).choose ≤ c2) (hcF : c2 ≤ cF) (hc : 30 * (cF + 1) + 40 ≤ c) (hσ : σ ≠ 1) p (hp : p ∈ Ps) :
     letI := U.lv.stageModulusNeZero;
@@ -1491,7 +1486,7 @@ theorem inner_prod_mid_le_last_add (hc2 : (exists_coordinate_bound hH).choose �
       rw [← e]
       have hj0 : j ≠ 0 := by omega
       have hxy : idx j a0 ≠ idx (j + 1) a0 := fun h ↦ j.lt_succ_self.ne (frob_stage_index_inj (by omega) (by omega) h).1
-      have hTotalPositive (α) : K.IsStrongFrobeniusModulus (N (pos α)) := by
+      have hTotalPositive α : K.IsStrongFrobeniusModulus (N (pos α)) := by
         dsimp only [pos, mixedStage]
         split_ifs <;> exact hM _ (by omega) _
       have hGamma : (N (idx (j + 1) a0) : ℝ) * K.Γ ≤ N (idx j a0) := by
@@ -1508,7 +1503,7 @@ theorem inner_prod_mid_le_last_add (hc2 : (exists_coordinate_bound hH).choose �
       let u := if j = sc.n then tileEnd a0 else iA a0
       have hlu : l ≤ u := by
         dsimp [l, u, shearSplitIndex]
-        split_ifs <;> first | exact (hyp.tiles a0).1 | exact Nat.sub_le _ _
+        split_ifs <;> first | exact (hyp.tiles a0).1 | exact sub_le _ _
       have hu : u ≤ g.K := by
         dsimp [u]
         split_ifs
@@ -1524,7 +1519,7 @@ theorem inner_prod_mid_le_last_add (hc2 : (exists_coordinate_bound hH).choose �
       by_cases hj : j = sc.n
       · subst j
         simp only [l, u, if_pos rfl]
-        refine .inl ⟨(hSourceStepWindowData a0).2.1, gridLevel_mono g (Nat.le_succ _), ?_, le_of_eq (by change _ = exp (-g.η) * _ * _; ring)⟩
+        refine .inl ⟨(hSourceStepWindowData a0).2.1, gridLevel_mono g (le_succ _), ?_, le_of_eq (by change _ = exp (-g.η) * _ * _; ring)⟩
         refine pow_pred_mul_le_half (g.base_scale_pos.le.trans (beta_le_scaled_grid_level g _)) hf hPrimeCastPos ?_
         unfold scaledGridLevel
         rw [div_le_iff₀ hPrimeCastPos, show (tileEnd a0 : ℝ) * g.η =
@@ -1536,7 +1531,7 @@ theorem inner_prod_mid_le_last_add (hc2 : (exists_coordinate_bound hH).choose �
         rw [show sc.n + 2 + r = sc.n + 1 + r + 1 by omega] at hO
         have hsplit := shear_split_grid_level_bounds g (iA a0) (liftedRationalPrime p) (by
           have h := (hyp.natPrimeFactorSet p hp).2.2.2 a0
-          have := one_le_exp (mul_nonneg (sub_nonneg.2 (Nat.cast_le.2 (hyp.tiles a0).1)) g.log_step_pos.le)
+          have := one_le_exp (mul_nonneg (sub_nonneg.2 (cast_le.2 (hyp.tiles a0).1)) g.log_step_pos.le)
           exact_mod_cast (by linarith : (4 : ℝ) ≤ liftedRationalPrime p))
         refine .inr ⟨hO, le_of_eq (by
           change _ = exp (-g.η) * _
@@ -1553,7 +1548,7 @@ theorem inner_prod_mid_le_last_add (hc2 : (exists_coordinate_bound hH).choose �
   change F (frobeniusStageIndex P sc.n) ≤ F (frobeniusStageIndex P (2 * sc.n + 1)) + _
   linarith
 
-open Classical Real Finset in
+open Classical Real Finset Function in
 /-- Establishes the main prime-fiber upper bound for a non-identity Galois automorphism σ ≠ 1. -/
 theorem prime_fiber_nonid_main_bound (hc2 : (exists_coordinate_bound hH).choose + (terminal_stage_part_eq_zero hH).choose + (exists_tensor_power_slice_ge hH).choose + (sum_profile_mass_le_residue_splice hH).choose ≤ c2) (hcF : c2 ≤ cF) (hc : 30 * cF + 70 ≤ c) (hσ : σ ≠ 1) p (hp : p ∈ Ps) :
     letI := U.lv.stageModulusNeZero;
@@ -1579,8 +1574,8 @@ theorem prime_fiber_nonid_main_bound (hc2 : (exists_coordinate_bound hH).choose 
   let d := (Fintype.card κ : ℝ)
   let pos : κ → FrobeniusStageIndex κ Ps sc.n := frobeniusStageIndex P sc.n
   let rankProfile : κ → FrobeniusStageIndex κ Ps sc.n := frobeniusStageIndex P (2 * sc.n + 1)
-  have hMiddleSlotsInjective : Function.Injective pos := fun _ _ h ↦ (frob_stage_index_inj (by omega) (by omega) h).2
-  have hLastSlotsInjective : Function.Injective rankProfile := fun _ _ h ↦ (frob_stage_index_inj le_rfl le_rfl h).2
+  have hMiddleSlotsInjective : Injective pos := fun _ _ h ↦ (frob_stage_index_inj (by omega) (by omega) h).2
+  have hLastSlotsInjective : Injective rankProfile := fun _ _ h ↦ (frob_stage_index_inj le_rfl le_rfl h).2
   have hdisj : ∀ a b, pos a ≠ rankProfile b := fun _ _ h ↦ by
     have := (frob_stage_index_inj (by omega) le_rfl h).1
     omega
@@ -1606,21 +1601,21 @@ theorem prime_fiber_nonid_main_bound (hc2 : (exists_coordinate_bound hH).choose 
   let M α := N (pos α)
   let Apos α := E (pos α)
   let hm := K.projective_family_moduli_of_admissible hpos
-  have hStageModulusAdmissible := fun α => by
+  have hStageModulusAdmissible := fun α ↦ by
     change K.IsStrongFrobeniusModulus (N (frobeniusStageIndex P sc.n α))
     rw [frobeniusStageIndex, if_neg (by omega : sc.n ≠ 0)]
     exact tower_strong hyp U (by omega) p hp α _
-  have hom := fun α => (tower_aux_small hyp U (by omega) p hp α).1
+  have hom := fun α ↦ (tower_aux_small hyp U (by omega) p hp α).1
   have e1 := inner_prod_mid_le_last_add hyp U hH (by omega) hcF (by omega) hσ p hp
-  have e2 := h2_ c2 (by omega) cF hcF w sc' I sc.T σ p κ K _ N a ((B ^ 5)⁻¹) F E hInputFallbackIndep pos rankProfile hMiddleSlotsInjective hLastSlotsInjective hdisj hStepEstimate s0 hs (fun α => ⟨hmid α, hlast α⟩)
-    hpos hft hdiv (fun α => by exact_mod_cast hgap α) (fun α => by exact_mod_cast hΓ α) ω W hW hOmega
+  have e2 := h2_ c2 (by omega) cF hcF w sc' I sc.T σ p κ K _ N a ((B ^ 5)⁻¹) F E hInputFallbackIndep pos rankProfile hMiddleSlotsInjective hLastSlotsInjective hdisj hStepEstimate s0 hs (fun α ↦ ⟨hmid α, hlast α⟩)
+    hpos hft hdiv (fun α ↦ by exact_mod_cast hgap α) (fun α ↦ by exact_mod_cast hΓ α) ω W hW hOmega
   let s' α := (s α p).toNNReal
   have hBeta := g.base_scale_pos
   let m := (g.β * sc.T).toNNReal
   let t α := s' α / m
   have hm0 : 0 < m := toNNReal_pos.2 (by positivity)
   have hm' : (m : ℝ) = g.β * sc.T := coe_toNNReal _ (by positivity)
-  have ht (α) := (div_le_one₀ hm0).2 (toNNReal_le_toNNReal (hyp.weights α p).2)
+  have ht α := (div_le_one₀ hm0).2 (toNNReal_le_toNNReal (hyp.weights α p).2)
   have hst : s' = m • t := by
     funext α
     exact (mul_div_cancel₀ _ hm0.ne').symm
@@ -1667,14 +1662,14 @@ theorem prime_fiber_nonid_main_bound (hc2 : (exists_coordinate_bound hH).choose 
   have hScaledSumIdentity : (m : ℝ) * ∑ α, (t α : ℝ) * r =
       ∑ α, s α p * r := by
     rw [mul_sum]
-    refine sum_congr rfl fun α _ => ?_
-    have h := congrArg (fun f => ((f α : ℝ≥0) : ℝ)) hst
+    refine sum_congr rfl fun α _ ↦ ?_
+    have h := congrArg (fun f ↦ ((f α : ℝ≥0) : ℝ)) hst
     simp only [Pi.smul_apply, smul_eq_mul, NNReal.coe_mul, s', coe_toNNReal _ (hyp.weights α p).1] at h
     rw [← mul_assoc, ← h]
   have := mul_le_mul_of_nonneg_left hIp m.2
   linarith! [hB, hScaledSumIdentity]
 
-open Classical Real Finset in
+open Classical Real Finset Fintype in
 /-- Proves the prime-fiber upper bound for every prime p ∈ Ps in a level-system witness U. -/
 theorem prime_fiber_bound_of_level_system (hc2 : (limitComparison hH).choose + (exists_coordinate_bound hH).choose + (terminal_stage_part_eq_zero hH).choose + (exists_tensor_power_slice_ge hH).choose + (sum_profile_mass_le_residue_splice hH).choose ≤ c2) (hcF : c2 ≤ cF) (hc : 30 * cF + 70 ≤ c) p (hp : p ∈ Ps) :
     frobeniusLocalPairing w J X V U.lv.BucketPayloadArray s p ≤ frobeniusPairingError sc g iA Θ s p := by
@@ -1682,7 +1677,7 @@ theorem prime_fiber_bound_of_level_system (hc2 : (limitComparison hH).choose + (
   · exact identity_place_pairing_bound hyp U hH (by omega) hcF (by omega) hσ p hp
   letI := U.lv.stageModulusNeZero
   have e1 : frobeniusLocalPairing w J X V U.lv.BucketPayloadArray s p ≤ (w.toPlaceEmbedding p).b (U.lv.Λ.toRealCoordinates U.lv.extendedSamples)
-      ((w.toPlaceEmbedding p).centeredFiltrationLift (residueSampleSplice w p (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ 0 α)) fun α ↦ (s α p).toNNReal)) + ∑ α, s α p * log (Fintype.card (Θ α)) := by
+      ((w.toPlaceEmbedding p).centeredFiltrationLift (residueSampleSplice w p (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ 0 α)) fun α ↦ (s α p).toNNReal)) + ∑ α, s α p * log (card (Θ α)) := by
     rw [show (fun α ↦ U.lv.extendedSamples (frobeniusStageIndex ⟨p, hp⟩ 0 α)) = X from funext U.lv.extended_samples_inl_eq]
     exact frobenius_pairing_preparatory_bounds hyp U p
   have e2 := nontrivial_place_pairing_bound hyp U hH (by omega) hcF (by omega) hσ p hp
@@ -1706,7 +1701,7 @@ theorem prime_fiber_bound_of_level_system (hc2 : (limitComparison hH).choose + (
     unfold scaledGridLevel
     convert h using 1 <;> ring
   have hR : frobeniusPairingError sc g iA Θ s p = (∑ α, s α p * (log (liftedRationalPrime p : ℝ) + 3 * g.η)) +
-      (∑ α, s α p * log (Fintype.card (Θ α))) + (∑ α, A α) + b / T := by
+      (∑ α, s α p * log (card (Θ α))) + (∑ α, A α) + b / T := by
     simp only [A, frobeniusPairingError, ← sum_add_distrib]
     congr 1
     exact sum_congr rfl fun α _ ↦ by ring
@@ -1742,7 +1737,7 @@ theorem zero_free_margin_of_unbounded_witnesses (L : Type) [Field L] [NumberFiel
   have hReductionCompatSpec := grid_lifts_of_indicator_lifts (indicator_lifts_of_interval_entries L hScaleCapacityHyp)
   intro δ total_error_nonneg hδ
   exact chebotarev_asymptotic_estimate (L := L) hw hReductionCompatSpec (tiled_profile_package_of_hyps hScaleCapacityHyp (single_level_entries_of_theta_entries L hPrimeMixingPackage) hPrimeMixingPackage) (nfold_prime_coupling_package_of_hyp (L := L) hReductionCompatSpec) (step_box_shear_package_of_hyp (L := L) hReductionCompatSpec)
-    (FrobeniusPairingEstimates.prime_fiber_upper_package_of_hyp (L := L) hReductionCompatSpec) δ total_error_nonneg hδ
+    (FrobeniusPairingEstimates.prime_fiber_upper_package_of_hyp hReductionCompatSpec) δ total_error_nonneg hδ
 
 /-- Deduces zero-freeness of (s - 1) * dedekindZeta K s on Re(s) > 1/2 for all number fields K from the global arithmetic Shukta hypotheses. -/
 theorem dedekind_zeta_zero_free_of_shukta (h : ArithmeticShuktaHypotheses) : AllDedekindZetaZeroFreeAboveHalf :=

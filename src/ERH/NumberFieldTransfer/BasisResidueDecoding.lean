@@ -97,8 +97,8 @@ theorem split_mismatch_prob_le_ratio (w : ShuktaAnalyticData L) {β : L ≃ₐ[�
   have hp : (0 : ℝ) < (P : ℕ) := cast_pos.2 P.2.pos
   have hg α : ((P : ℕ) : ℝ) ^ n * S ^ 20 ≤ q α := by nlinarith [(hq α).2 P hP]
   obtain ⟨Θ, _, _, _, E, Q, dec, -, hd, hu, -, hpr⟩ :=
-    exists_uniform_remainder_quotient_split w (β := β) hX (local_const_variable ())
-      (indep_const_of_local hX.1) (hω hP) (n := n) (fun α ↦ by
+    exists_uniform_remainder_quotient_split w hX (local_const_variable ())
+      (indep_const_of_local hX.1) (hω hP) (fun α ↦ by
         exact_mod_cast (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hS)).trans (hg α))
   refine ⟨E, locally_uniform_fst_of_pair
     (locally_uniform_comp_equiv hu (Equiv.arrowProdEquivProdArrow ..)), fun α ↦ ?_⟩
@@ -122,12 +122,12 @@ theorem exists_rational_slope_grid_approx (w : ShuktaAnalyticData L) {y : w.W.M.
     linarith [(lt_div_iff₀ hδ).1 (sub_lt_iff_lt_add.mpr (ceil_lt_add_one (a / δ)))]
   have hg := grid_filtration_of_round_and_shift hδ
     ⟨fun _ ha ↦ top_unique (h.range.1.ge.trans (y.anti ha)), h.range.2⟩
-    (θ := θ) ⟨hParameterPositive, hGridOffsetLeMesh⟩
+    ⟨hParameterPositive, hGridOffsetLeMesh⟩
   let z := y.discretizeLevels δ θ hδ
   have hdist : dist (z.translateLevels (-θ)) y ≤ 2 * δ := by
     refine (dist_triangle _ z _).trans ?_
     rw [dist_translate_self_of_total_val_one hm, dist_comm, abs_neg, abs_of_nonneg hParameterPositive, two_mul]
-    exact add_le_add hGridOffsetLeMesh.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val (θ := θ) hδ y)
+    exact add_le_add hGridOffsetLeMesh.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val hδ y)
   refine ⟨_, by simpa using w.finitely_generated_smul_shift 1 (-θ) (w.finitely_generated_discretize hδ h.fin),
     ⟨hg.1, HasBoundedSlopeRange.mono ⟨hg.2.1, hg.2.2⟩ hR⟩, (w.filtration_degree_shift_eq _ z).le.trans
     (hD.trans h.ht), hdist, (centered_dist_le_dist hm _ h.mean).2.trans hdist, ?_⟩
@@ -160,7 +160,7 @@ private theorem exists_gaussian_tail_cutoff {σ δ} (hσ : 1 ≤ σ) (hδ : 0 < 
         rw [← mul_one (m : ℝ), exp_nat_mul]
         gcongr
         linarith [exp_one_lt_d9])
-    have hpow : (k : ℝ) ≤ 2 ^ k := by exact_mod_cast (Nat.lt_two_pow_self (n := k)).le
+    have hpow : (k : ℝ) ≤ 2 ^ k := by exact_mod_cast Nat.lt_two_pow_self.le
     have h : (64 : ℝ) * k * t ^ 2 ≤ (8 : ℝ) ^ k := calc
       _ ≤ (64 : ℝ) * 2 ^ k * 4 ^ m := by gcongr
       _ ≤ _ := by
@@ -221,7 +221,7 @@ theorem exists_rational_partition_approx (w : ShuktaAnalyticData L) {Γ} {Z : Di
     ∃ y, w.IsRat y (20 * σ * (1 + Real.log (σ / δ))) (w.fieldConstant * (σ + 1)) ∧ dist y (kernelPartitionFiltration w.W Z) ≤ δ ∧
       ∀ P ∈ w.CoordinateSubspace, dist (w.reducedSubspaceHom P y) (kernelPartitionFiltration (w.A.res P) Z) ≤ δ := by
   refine exists_rational_finite_support_approx w (kernel_partition_admissible_of_local integerNodeProjectiveConv) hσ hδ hδ₁ ?_
-  exact le_of_sq_le_sq ((norm_sq_partitionFiltration (W := w.W) integerNodeProjectiveConv).trans_le hH) (by positivity)
+  exact le_of_sq_le_sq ((norm_sq_partitionFiltration integerNodeProjectiveConv).trans_le hH) (by positivity)
 
 namespace ScalePowerBounds
 
@@ -454,7 +454,7 @@ theorem fin_prob_exists_le_sum {ι : Type} (s : Finset ι) (A : ι → DigitSamp
 
 theorem uniform_of_distinct_digit_coordinates {q : ℕ} [NeZero q] {X : DigitSampleSpace → modularBasisCoordinates D q} (hX : IsLocallyUniform X) (j : D) :
     IsLocallyUniform (fun ω ↦ X ω j) :=
-  ((locally_uniform_pi_iff (E := fun (j : D) (ω : DigitSampleSpace) ↦ X ω j)).1 hX).1 j
+  ((locally_uniform_pi_iff).1 hX).1 j
 
 end ModularTranslation
 
@@ -463,7 +463,7 @@ open ModularTranslation Finset DigitProbability in
 theorem prob_lift_translate_ne_add_le (b : Module.Basis D ℤ O) {q : ℕ} [NeZero q] {X : DigitSampleSpace → modularBasisCoordinates D q} (hX : IsLocallyUniform X)
     {t : DigitSampleSpace → O} (ht : Indep X t) {B : ℕ} (hB : ∀ ω, basisCoeffMaxAbs b (t ω) ≤ B) :
     uniformEventProb (fun ω ↦ liftModularBasisVector b (translateModularCoords b (X ω) (t ω)) ≠ liftModularBasisVector b (X ω) + t ω) ≤ Fintype.card D * B / q := by
-  have herr j := eventProb_modular_wrap_le (V := fun ω ↦ b.repr (t ω) j)
+  have herr j := eventProb_modular_wrap_le
     (uniform_of_distinct_digit_coordinates hX j)
     (ht.mono (fun _ _ h ↦ congrFun h j) (fun _ _ h ↦ by simp_all))
     (fun ω ↦ (abs_basis_coeff_le_max b (t ω) j).trans (Nat.cast_le.mpr (hB ω) : _ ≤ (B : ℝ)))
@@ -525,7 +525,7 @@ private theorem exists_rat_box_step_with_pow_bounds (w : ShuktaAnalyticData L) {
   have hr : (1 + 250 * k) * S ^ 3 ≤ 751 * S ^ 3 := by nlinarith
   have hb2 : 2 * w.fieldConstant * S ^ 2 ≤ G ^ 2 := by nlinarith
   obtain ⟨z, hz, -, hm⟩ := filtration_box_step w ω hω hQ (by linarith) hlow hd hpow
-    (by linarith) (by linarith) hct' hb2 hc hb hct (u := fun P ↦ l • (w.A.res P).F x)
+    (by linarith) (by linarith) hct' hb2 hc hb hct
       (fun P hP ↦ by
         rw [w.reduced_subspace_hom_smul, dist_scale_cone_points]
         exact mul_le_mul hl (hu P hP) dist_nonneg (by positivity))
@@ -610,7 +610,7 @@ theorem dim_mul_log_modulus_le_half_scale {d c S z Q : ℝ} (hDenominatorConditi
     by bound
   rw [sqrt_sq (by positivity)] at h1
   have hLogFourLowerBound : 14 * c ≤ c ^ 5 := by
-    simpa using ScalePowerBounds.const_mul_pow_le_of_gap_bound (C := 14) (k := 1) (m := 5) hc (by norm_num) (by norm_num)
+    simpa using ScalePowerBounds.const_mul_pow_le_of_gap_bound (k := 1) hc (by norm_num) (by norm_num)
   have hsq := mul_self_sqrt (le_trans (by positivity) hWitnessProperty)
   nlinarith
 
@@ -1138,7 +1138,7 @@ theorem local_shear_node_reduction_estimate (w : ShuktaAnalyticData L) {β : L �
   have hReducedEvalQEq : w.reducedSubspaceHom P (E.evaluationFiber (((Q : ℤ) : L), ((1 : ℤ) : L))) = h Q := by
     simp only [h]
     rw [show (E.h w.W.mass) = E.divisorFiltration from rfl, DivisorFiltrationData.generated_fiber_eq_of_avoids_nodes _ (by
-    refine DigitWindowLifts.off_nodes_of_shear_matrices E.toDivisorFiltrationData (fun v ↦ ?_) (Q := (Q : ℤ)) (fun v ↦ ?_)
+    refine DigitWindowLifts.off_nodes_of_shear_matrices E.toDivisorFiltrationData (fun v ↦ ?_) (fun v ↦ ?_)
     · rw [E.cast v, hNodeMatricesEq v]
       exact (castIntMatrix_shear_eq_map (algebraMap (𝓞 L) L) (v : ℕ)).symm
     · have : (0 : ℤ) < (Q : ℤ) + ((v : ℕ) : ℤ) := by omega
@@ -1244,7 +1244,7 @@ theorem small_exceptional_weight_node_red (w : ShuktaAnalyticData L) ω (hω : w
   let pt : Option (Fin k) → ℤ := fun o ↦ match o with
     | none => (Q : ℤ)
     | some v => -((v : ℕ) : ℤ)
-  have hpt (o) : |pt o| ≤ (H : ℤ) := by
+  have hpt o : |pt o| ≤ (H : ℤ) := by
     have hQk : ((Q + k : ℕ) : ℤ) ≤ (H : ℤ) := by exact_mod_cast le_max_left (Q + k) 1
     cases o with
     | none => simp only [pt, Nat.abs_cast]; omega
@@ -1258,9 +1258,9 @@ theorem small_exceptional_weight_node_red (w : ShuktaAnalyticData L) ω (hω : w
     have hOne : |(1 : ℤ)| ≤ (H : ℤ) := by simpa using hH
     have hp₁ : NumberField.house (p.1 : L) ≤ H := house_intCast_le (hpt o)
     have hp₂ : NumberField.house (p.2 : L) ≤ H := by
-      simpa only [p, Int.cast_one] using (house_intCast_le (L := L) hOne)
+      simpa only [p, Int.cast_one] using (house_intCast_le hOne)
     obtain ⟨-, -, err, h0, hsum, hdist⟩ := w.uniform_field_degree_estimates.node E p H
-      (coprime_pair_ne_zero (p := p) (isCoprime_one_right)) hH hp₁ hp₂
+      (coprime_pair_ne_zero isCoprime_one_right) hH hp₁ hp₂
     have hm := w.exceptional_weight_of_local_weight_sum hω err h0 (fun T ↦ (hsum T).trans hMH) hK
     refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω hm (le_of_eq ?_) ?_
     · dsimp [K, ε]
@@ -1632,7 +1632,7 @@ theorem exists_coord_sqrt_split_coupling (b : Module.Basis D ℤ O) [Nonempty D]
   obtain ⟨j₀⟩ := ‹Nonempty D›
   let ℓ := fun ω ↦ L ω j₀
   have hℓ := ModularTranslation.uniform_of_distinct_digit_coordinates hL j₀
-  obtain ⟨X₁, Y₁, hUnifX1Y1, hE⟩ := exists_sqrt_modulus_splitting (k := k) hb hbq hq₀ hq' hℓ
+  obtain ⟨X₁, Y₁, hUnifX1Y1, hE⟩ := exists_sqrt_modulus_splitting hb hbq hq₀ hq' hℓ
   have hPointwiseCompatibility := fun i : Fin valuationTableBits ↦ hE (i.val + 1) i.isLt
   choose E E₀ hRestrictedFamilyUniform using hPointwiseCompatibility
   have hX₁ := (locally_uniform_pair_iff.1 hUnifX1Y1).1.1
@@ -1640,7 +1640,7 @@ theorem exists_coord_sqrt_split_coupling (b : Module.Basis D ℤ O) [Nonempty D]
   have hLocE := fun i ↦ (locally_uniform_pair_iff.1 (hRestrictedFamilyUniform i).1).1.1
   have hLocE0 := fun i ↦ (locally_uniform_pair_iff.1 (hRestrictedFamilyUniform i).1).2.1.1
   obtain ⟨g, hActionMatchesL, hJointlyIndepLAndW⟩ :=
-    exists_disjoint_equivariant_copies (L := fun j ω ↦ L ω j) hL hℓ (hX₁.commonRefinement (hLocY1.commonRefinement (Loc.indexedSubspaceProduct fun i ↦ (hRestrictedFamilyUniform i).1.1)))
+    exists_disjoint_equivariant_copies hL hℓ (hX₁.commonRefinement (hLocY1.commonRefinement (Loc.indexedSubspaceProduct fun i ↦ (hRestrictedFamilyUniform i).1.1)))
   have hJointlyIndepShifted :=
     jointly_indep_comp hJointlyIndepLAndW (fun _ ↦ Prod.snd)
   refine ⟨fun ω j ↦ renameDigits (g j) X₁ ω, fun ω j ↦ renameDigits (g j) Y₁ ω, ?_, ?_⟩
@@ -1668,8 +1668,6 @@ theorem exists_coord_sqrt_split_coupling (b : Module.Basis D ℤ O) [Nonempty D]
       locally_uniform_pi_iff.2 ⟨fun j ↦ hU.renameDigits (g j), hPairLineF⟩
     exact hP.comp (equal_fiber_sizes_of_surjective_add_hom (prodArrowToSumArrowEquiv b ρ) (surjective_basis_pair_sum_hom b ρ))
   · refine (indep_pi_of_jointly_indep_factors (jointly_indep_comp hJointlyIndepLAndW (fun _ p ↦ ((p.2.2.2 ⟨i, hm⟩).2, (p.1, (p.2.2.2 ⟨i, hm⟩).1))))
-      (A := fun j ↦ renameDigits (g j) (E₀ ⟨i, hm⟩))
-      (B := fun j ↦ commonRefinement (fun ω ↦ L ω j) (renameDigits (g j) (E ⟨i, hm⟩)))
       (fun _ _ _ h ↦ congrArg Prod.fst h) (fun _ _ _ h ↦ congrArg Prod.snd h) ?_).mono ?_ ?_
     · intro j
       rw [← hActionMatchesL j]

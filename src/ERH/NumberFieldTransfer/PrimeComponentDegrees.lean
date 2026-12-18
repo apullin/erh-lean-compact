@@ -154,7 +154,7 @@ theorem sum_block_le [DecidableEq κ] (s : Finset (Ideal (𝓞 L))) (hs : ∀ I 
       unfold truncateAtLevel
       rw [(d.hu' κ).2 n]
       refine (le_sup_scalar_images_of_add_eq_one _ h.ω (1 - d.ε n) (d.ε n) (sub_add_cancel _ _) _).trans
-        (sup_le_sup (integral_scalar_image_mono _ _ _ (local_idem_image_saturated_stable _ _ ht e.hε e.hu (κ := κ)).1.2.1) (scalar_idem_image_le_shift_of_mul_mem _ _ ht e.hu _ n ?_))
+        (sup_le_sup (integral_scalar_image_mono _ _ _ (local_idem_image_saturated_stable _ _ ht e.hε e.hu).1.2.1) (scalar_idem_image_le_shift_of_mul_mem _ _ ht e.hu _ n ?_))
       refine mem_rational_prime_pow_of_mem_all hP n _ fun K hk hp ↦ ?_
       by_cases hki : K = I
       · exact Ideal.mul_mem_left _ _ (e.hε0 n K hk hp fun he ↦ hi (hki ▸ he.symm ▸ hj))
@@ -626,7 +626,7 @@ theorem finitely_generated_clip (a : ℝ≥0) (hy : h.IsFinitelyGeneratedFiltrat
   aesop
 
 theorem pairing_add_inner_le_pairing_box (hy : h.IsFinitelyGeneratedFiltration y) (hz : h.IsFinitelyGeneratedFiltration z) : h.IsFinitelyGeneratedFiltration (y ⊞₂ z) :=
-  ⟨finite_range_box hy.1 hz.1, box_step_mem_of_finite_sup_inf_closed (𝒟 := {U | h.W.IsGeneratedSubspace U})
+  ⟨finite_range_box hy.1 hz.1, box_step_mem_of_finite_sup_inf_closed
     (fun _ ↦ isGeneratedSubspace_sSup_finite)
     (fun _ ↦ isGeneratedSubspace_sInf_finite) hy.1 hz.1 hy.2 hz.2⟩
 
@@ -678,7 +678,7 @@ theorem discretizeLevels (hr : h.IsRat y R B) {δ R' : ℝ} (hδ : 0 < δ) (hR :
   have hd : dist (r.translateLevels (-θ)) y ≤ 2 * δ := by
     refine (dist_triangle _ r _).trans ?_
     rw [dist_translate_self_of_total_val_one hm, abs_neg, abs_of_nonneg hθ.1, dist_comm r, two_mul]
-    exact add_le_add hθ.2.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val (θ := θ) hδ y)
+    exact add_le_add hθ.2.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val hδ y)
   exact ⟨_, by simpa using h.finitely_generated_smul_shift 1 (-θ) (h.finitely_generated_discretize hδ hr.fin),
     ⟨hg.1, HasBoundedSlopeRange.mono ⟨hg.2.1, hg.2.2⟩ hR⟩,
     (h.filtration_degree_shift_eq _ r).le.trans (hle.trans hr.ht), hd,
@@ -736,7 +736,7 @@ end PrimeLocalScalarExtension
 def foldMatrix (R I : Type) [CommRing R] [DecidableEq I] : Matrix I (I ⊕ I) R := Matrix.fromCols 1 1
 
 theorem map_int_fold_matrix {O K : Type} [CommRing O] [CommRing K] (f : O →+* K) (κ : Type) [DecidableEq κ] :
-    (toshiftedReference (O := O) (foldMatrix ℤ κ)).map f =
+    (toshiftedReference (foldMatrix ℤ κ)).map f =
       foldMatrix K κ := by
   ext i j
   rcases j with j | j <;> simp [foldMatrix, Matrix.one_apply]
@@ -867,7 +867,7 @@ theorem truncated_inf_rank_eq_residue_inf_rank (Z : SubspaceReduction B ι R) {�
   simp only [Z.reduction_preserves_direct_sum, B.localization_preserves_direct_sum, B.local_matrix_image_int_cast,
     map_int_fold_matrix] at e
   simp [foldMatrix, matrix_map_direct_sum_fromCols] at e
-  have hl := subspace_rank_modular (M := R) (Z.red S) (Z.red S')
+  have hl := subspace_rank_modular (Z.red S) (Z.red S')
   rw [e, Z.reduction_preserves_rank, Z.reduction_preserves_rank, ← hX.2, ← hY.2] at hl
   let D := B.T.approx_tensor_pow 1 (B.T.o.pow κ)
   have hm := B.T.rel_add_eq_sup_add_inf (a := D) (b := D)
@@ -885,7 +885,7 @@ theorem truncated_inf_rank_eq_residue_inf_rank (Z : SubspaceReduction B ι R) {�
 
 open IntegralStepCalculus
 
-open ENNReal Nat in
+open ENNReal Nat RelativeRankSubspaceSystem in
 /-- Each unit interval contributes at most the rank of the corresponding intersection modulo the prime. -/
 theorem lattice_pairing_le_sum_truncated_ranks {K : Type} [NormalizedCompleteValuedLattice K]
     (v : FiltrationLift K) {S : v.T.Sub Unit} (hS : v.T.IsSaturatedSubspace S) {u : ValuedFiltration K}
@@ -931,14 +931,14 @@ theorem lattice_pairing_le_sum_truncated_ranks {K : Type} [NormalizedCompleteVal
     have ec : (m : ℝ) + 1 + -m = 1 := by ring
     rw [sum_range_succ, cast_succ]
     conv_rhs => rw [add_comm]
-    refine (RelativeRankSubspaceSystem.rel_triangle_bound _ _
+    refine (rel_triangle_bound _ _
       ((n ⊓ T.approx_tensor_pow (-(m + 1 : ℝ)) S) ⊓ T.approx_tensor_pow (-m : ℝ) T.o) _).trans
       (add_le_add ?_ (by rw [inf_assoc, shift_saturated_inf_shift_base hS (by linarith)]
                          grind))
     rw [T.rel_eq_rel_inf_right, ← rel_shift_closed_eq (m + 1) ((T.C Unit).inf_mem hc hs) (T.shift_mem_closed _ _ ho),
       ← shift_add_closed _ _ ho, ec, ofReal_toReal (SaturationCalculus.rel_le_base_shift_ne_top
         (inf_le_left.trans (ShiftedIntervalQuotient.truncate_one_le_base_pow hS.2.1)) zero_le_one), subspace_pow_unit_eq]
-    apply RelativeRankSubspaceSystem.rel_le_rel_of_left_le
+    apply rel_le_rel_of_left_le
     rw [shift_inf_closed _ hc hs, ← shift_add_closed _ _ hS.1, add_neg_cancel, shift_zero_closed hS.1]
     refine le_inf (inf_le_right.trans le_sup_left) ?_
     have e := (shift_le_shift_iff_closed (m + 1) hc
@@ -1327,8 +1327,6 @@ end NodeEvaluationEstimates
 end ModifiedNodeEvaluation
 
 end ShuktaAnalysis.Field
-end
-noncomputable section
 open MeasureTheory
 open scoped BigOperators NumberField NNReal ENNReal
 namespace ShuktaAnalysis.Field
@@ -1509,7 +1507,7 @@ theorem node_entry_log_term_le {R H : ℕ} (hH : 1 ≤ H) {a : ℝ} (ha : 0 ≤ 
 
 end NodePullbackLogBounds
 
-open Real Fintype in
+open Real Fintype IntegralNodeDegreeEstimates in
 /-- A uniform constant bounds the negative degree of each node constraint subspace in the specified range of levels. -/
 theorem exists_node_pullback_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (e : ℕ), 1 ≤ e → e ≤ 2 * E.totalWindowRadius →
     -h.normalizedLevelObjective (E.divisorConstrainedLevel e) ≤ nodePullbackDegreeBound h c E := by
@@ -1518,7 +1516,7 @@ theorem exists_node_pullback_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : �
   refine ⟨4 * log fieldConstant + 608 + 30 * log (card h.D), by positivity, fun E e he1 hSecondLevelBound ↦ ?_⟩
   obtain ⟨hw, hConstructionWitness⟩ := NodeStepBoxDegree.node_step_box_generated_and_degree_le h E
   have hH : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
-  have hc : card (IntegralNodeDegreeEstimates.NodeStepIndices E.R) = 2 * E.totalWindowRadius := IntegralNodeDegreeEstimates.card_node_step_indices E.R
+  have hc : card (NodeStepIndices E.R) = 2 * E.totalWindowRadius := card_node_step_indices E.R
   have key := h.toExt.pullback_estimate _ hw _ (one_le_mul_of_one_le_of_one_le data_const_le_T (one_le_pow₀ (by linarith)))
     (hnorm _ _ (house_integral_node_matrix_entry_le E.integralNodeMatrices E.bound E.R e)) ∅
   simp only [Finset.sum_empty] at key
@@ -1539,7 +1537,7 @@ theorem to_field_monomial_mul_matrix (i e e' : ℕ) :
       polynomialMulMatrix ((X : Polynomial L) ^ i) e e' := by
   simp [polynomial_mul_matrix_map]
 
-open PolynomialFiltrations Polynomial in
+open PolynomialFiltrations Polynomial SubspaceSystem in
 theorem sum_le_sum_add_of_ordered_entries {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (e e' i : ℕ) :
       -h.normalizedLevelObjective ((E.divisorConstrainedLevel e).map (polynomialMulMatrix ((X : Polynomial L) ^ i) e e')) ≤
         -h.normalizedLevelObjective (E.divisorConstrainedLevel e) + (2 * mulLogTwiceNat (e + e') + 2 * ((e : ℝ) + e') * Real.log (Fintype.card h.D)) := by
@@ -1554,7 +1552,7 @@ theorem sum_le_sum_add_of_ordered_entries {k : ℕ} (E : h.IntegralNumberFieldNo
     simp)
   rw [to_field_monomial_mul_matrix] at statusFlagWeight
   have hk := h.toExt.field_degree_nonpos_of_generated _
-    (SubspaceSystem.IsGeneratedSubspace.inf hG (SubspaceSystem.IsGeneratedSubspace.comap (polynomialMulMatrix ((X : Polynomial L) ^ i) e e') (SubspaceSystem.IsGeneratedSubspace.bot (Fin e'))))
+    (IsGeneratedSubspace.inf hG (IsGeneratedSubspace.comap (polynomialMulMatrix ((X : Polynomial L) ^ i) e e') (IsGeneratedSubspace.bot (Fin e'))))
   have ht : 0 ≤ h.A.matrixDefectLogSum (restrictScalarsMatrix h.ω (polynomialMulMatrix ((X : Polynomial (𝓞 L)) ^ i) e e'))
       (h.e (Fin e) (E.divisorConstrainedLevel e)) / Fintype.card h.D := by
     unfold ArithmeticShukta.matrixDefectLogSum ArithmeticShukta.localMatrixDefectReal
@@ -1565,7 +1563,7 @@ theorem sum_le_sum_add_of_ordered_entries {k : ℕ} (E : h.IntegralNumberFieldNo
 theorem relTendsto_sup_left {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι] (T : ι → h.W.M.Sub κ)
     (hT : ∀ i, h.W.IsGeneratedSubspace (T i)) {B} (hB : ∀ i, -h.normalizedLevelObjective (T i) ≤ B) :
     -h.normalizedLevelObjective (⨆ i, T i) ≤ Fintype.card ι * (B + 4 * Fintype.card κ) := by
-  rw [← Finset.sup_univ_eq_iSup, ← Finset.card_univ (α := ι)]
+  rw [← Finset.sup_univ_eq_iSup, ← Finset.card_univ]
   induction (Finset.univ : Finset ι) using Finset.induction_on with
   | empty => simp [h.toExt.field_degree_bot_eq_zero]
   | insert a s ha ih =>
@@ -1577,19 +1575,19 @@ theorem relTendsto_sup_left {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintyp
 
 end ShiftedNodeSubspaceDegrees
 
-open ShiftedNodeSubspaceDegrees Real Fintype in
+open ShiftedNodeSubspaceDegrees Real Fintype PolynomialFiltrations in
 /-- The negative degree of the span of shifted node subspaces is controlled by the original negative degree and a uniform step error. -/
 theorem exists_shifted_node_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (e : ℕ), 1 ≤ e → e ≤ 2 * E.totalWindowRadius →
     -h.normalizedLevelObjective (E.monomialGeneratedLevel e (e + 2 * E.totalWindowRadius)) ≤ (2 * (E.totalWindowRadius : ℝ) + 1) * -h.normalizedLevelObjective (E.divisorConstrainedLevel e) + nodeStepDegreeBound h c E 1 := by
   have hc : 0 ≤ 624 + 30 * log (card h.D) := by positivity
   refine ⟨2 * (624 + 30 * log (card h.D)), by positivity, fun E e he1 hSecondLevelBound ↦ ?_⟩
   have key := relTendsto_sup_left h (fun i : Fin (e + 2 * E.totalWindowRadius - e + 1) ↦
-      (E.divisorConstrainedLevel e).map (PolynomialFiltrations.polynomialMulMatrix ((Polynomial.X : Polynomial L) ^ (i : ℕ)) e (e + 2 * E.totalWindowRadius)))
+      (E.divisorConstrainedLevel e).map (polynomialMulMatrix ((Polynomial.X : Polynomial L) ^ (i : ℕ)) e (e + 2 * E.totalWindowRadius)))
     (fun _ ↦ SubspaceSystem.IsGeneratedSubspace.map _ (node_subspace_is_generated h E e)) (fun i ↦ sum_le_sum_add_of_ordered_entries h E e _ i)
   have hB := NodePullbackLogBounds.node_entry_log_term_le h E.one_le (a := 4) (by norm_num) (p := e + 2 * E.totalWindowRadius) (j := 0)
     (m := e + (e + 2 * E.totalWindowRadius)) he1 hSecondLevelBound (by omega) (by omega) (by omega)
   push_cast [card_fin, Nat.add_sub_cancel_left] at key hB
-  unfold nodeStepDegreeBound PolynomialFiltrations.DivisorFiltrationData.monomialGeneratedLevel
+  unfold nodeStepDegreeBound DivisorFiltrationData.monomialGeneratedLevel
   simp 
   nlinarith [mul_log_twice_nat_nonneg (e + (e + 2 * E.totalWindowRadius)), (by positivity : (0 : ℝ) ≤ (e + (e + 2 * E.totalWindowRadius)) * log (card h.D)), mul_nonneg hc (sum_node_degrees_nonneg h E)]
 
@@ -1626,7 +1624,7 @@ theorem house_node_factor_mul_entry_le {k} (E : h.IntegralNumberFieldNodeFamily 
 end NodeFactorProductHeights
 
 
-open NodeFactorProductHeights Real Fintype in
+open NodeFactorProductHeights Real Fintype PolynomialFiltrations in
 /-- The negative degree of a saturated node subspace is bounded by that of its shifted span plus a uniform step error. -/
 theorem exists_saturated_node_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (e : ℕ), 1 ≤ e → e ≤ 2 * E.totalWindowRadius →
     -h.normalizedLevelObjective (E.divisorGeneratedFamily e e) ≤ -h.normalizedLevelObjective (E.monomialGeneratedLevel e (e + 2 * E.totalWindowRadius)) + nodeStepDegreeBound h c E 1 := by
@@ -1636,14 +1634,14 @@ theorem exists_saturated_node_degree_bound : ∃ c : ℝ, 0 ≤ c ∧ ∀ {k : �
   refine ⟨_, hc, fun E e he1 hSecondLevelBound ↦ ?_⟩
   have hH : (1 : ℝ) ≤ E.H := by exact_mod_cast E.one_le
   have key := h.toExt.pullback_estimate (E.monomialGeneratedLevel e (e + 2 * E.totalWindowRadius))
-    (PolynomialFiltrations.PolynomialFamilyGeneration.generated_subspace_iSup fun _ ↦ SubspaceSystem.IsGeneratedSubspace.map _ (node_constraint_subspace_generated h E e)) _
+    (PolynomialFamilyGeneration.generated_subspace_iSup fun _ ↦ SubspaceSystem.IsGeneratedSubspace.map _ (node_constraint_subspace_generated h E e)) _
     (one_le_mul_of_one_le_of_one_le data_const_le_T (one_le_pow₀ (by linarith))) (hreg _ _ (house_node_factor_mul_entry_le h E e _)) ∅
   simp at key
   rw [← node_factor_matrix_eq_integral_cast h E, log_mul (by positivity) (by positivity), log_pow] at key
-  have := NodePullbackLogBounds.node_entry_log_term_le h E.one_le ha (p := e + 2 * E.totalWindowRadius) (j := 2 * E.totalWindowRadius)
+  have := NodePullbackLogBounds.node_entry_log_term_le h E.one_le ha (p := e + 2 * E.totalWindowRadius)
     (m := e + 2 * (e + 2 * E.totalWindowRadius)) he1 hSecondLevelBound (by omega) le_rfl (by omega)
   push_cast [card_fin] at key this
-  simp only [nodeStepDegreeBound, Nat.cast_one, log_one, PolynomialFiltrations.DivisorFiltrationData.divisorGeneratedFamily, min_eq_left (by omega : e ≤ 2 * E.totalWindowRadius + 1)]
+  simp only [nodeStepDegreeBound, Nat.cast_one, log_one, DivisorFiltrationData.divisorGeneratedFamily, min_eq_left (by omega : e ≤ 2 * E.totalWindowRadius + 1)]
   nlinarith [mul_nonneg hc (sum_node_degrees_nonneg h E), mul_nonneg hc (mul_nonneg (sq_nonneg ((E.totalWindowRadius : ℝ) + 1)) (node_height_radius_log_nonneg h E))]
 
 end ModifiedNodeEvaluation.NodeEvaluationEstimates

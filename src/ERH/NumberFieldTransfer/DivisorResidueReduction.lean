@@ -70,7 +70,7 @@ theorem dist_partFiltration_quotBox_enc_le {K : Type} [Field K] (W : FilteredSub
     have : 0 ≤ T := by positivity
     exact Real.sqrt_le_sqrt (h.trans (by nlinarith))
   rw [two_mul]
-  refine (dist_partition_le_joint_entropy (W := W) l₁ l₂).trans (add_le_add ?_ ?_)
+  refine (dist_partition_le_joint_entropy l₁ l₂).trans (add_le_add ?_ ?_)
   · refine bound l₂ (fun z ↦ (g z, z)) (fun a b e ↦ congrArg Prod.snd e) (fun _ _ e ↦ congrArg Prod.snd e) ?_
     grind
   · refine bound l₁ (fun z ↦ (z, f z)) (fun a b e ↦ congrArg Prod.fst e) (fun _ _ e ↦ congrArg Prod.fst e) ?_
@@ -176,7 +176,7 @@ theorem height_log_param_bounds {T β m f A} {c : ℕ} (hT : 100 ≤ T) (hb : 1 
     _ ≤ _ := by
       have : 19 ≤ T := by linarith
       rw [show T ^ 1000 = T ^ 999 * T by ring]
-      gcongr <;> omega
+      gcongr; omega
 
 theorem prime_weight_threshold_le_lambda {T β modulusFactor basisIndexDecidableEq fieldConstant Λ} {cH : ℕ} (hT : 100 ≤ T) (hβ : 1 ≤ β) (hN1 : 1 ≤ modulusFactor) (hFactorLeScale : modulusFactor ≤ T)
     (hDenominatorCondition : 0 ≤ basisIndexDecidableEq) (hCoordinateSupportBound : basisIndexDecidableEq ≤ T) (hc0 : 0 ≤ fieldConstant) (hConstantLeThreshold : fieldConstant ≤ T) (hΛ : (β * T) ^ (3 * cH + 1000) ≤ Λ) :
@@ -444,7 +444,7 @@ theorem cube_weight_sum_le_presentation {𝔟 : SaturatedGradedFamily M} (h : �
       (le_inf (hsub _) (le_iInf fun i ↦ subspace_map_le_iff_le_pullback.1 (le_iSup_of_le (e + Q) le_rfl))))
   have he : ∑ i, subspaceRank (J i) = Q * 𝔟.endomorphismRank - ∑ v ∈ V, Z.scalarExtensionOrderHom 𝔟 v q := by
     rw [← V.sum_coe_sort, ← V.equivFin.symm.sum_comp]
-    simp [Q, x, scalarExtensionOrderHom]
+    simp [Q, scalarExtensionOrderHom]
     ring
   have hh := le_of_tendsto_of_tendsto' (hfd.tendsto_defect_sequence.sub (h.tendsto_defect_sequence.comp (tendsto_add_atTop_nat Q)))
     (hK.sub_const ((Q : ℝ) * 𝔟.endomorphismRank)) fun e ↦ by
@@ -589,7 +589,7 @@ theorem infty_filtration_pairing_sub_deg_le c {y : M.F} {n} (hy : IsBoundedInteg
   have hg {K : Type} [Field K] (φ : O →+* K) : g.map φ = projectiveChartMatrix infty := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [g, projectiveChartMatrix]
-  have hG := Z.truncated_filtration_pairing_le_red c (g := g) (by aesop) (hg ι) hy (le_max_right q (2 * n))
+  have hG := Z.truncated_filtration_pairing_le_red c (by aesop) (hg ι) hy (le_max_right q (2 * n))
   rw [toF, hg] at hG
   have hO := sum_le_sum fun x (_ : x ∈ V) ↦ Z.integrated_reduction_order_monotone c x (le_max_left q (2 * n))
   have hB := Z.HasAggregateStatusCap c (insert infty V) (max q (2 * n))
@@ -600,7 +600,7 @@ theorem infty_filtration_pairing_sub_deg_le c {y : M.F} {n} (hy : IsBoundedInteg
       fun _ ↦ Z.reduce_preserves_finite_level hy⟩
   rw [reducedDivisorEval, ← show D.divisorFiltration.evaluationFiber p = Z.reduceFiltration y from generated_fiber_one_eq_input D p hp]
   refine le_trans ?_ ((D.generated_integral_le_generic_pairing _).trans (FiniteGradedFamilyFiltration.generic_pairing_le_fiber_pairing _ _ hp))
-  simp [DivisorFiltrationData.divisorDegree, Fin.sum_univ_one]
+  simp [DivisorFiltrationData.divisorDegree]
   linarith
 
 theorem reduced_eval_distribution_eq (c : FiniteGradedFamilyFiltration M) {p} (hp : p ≠ 0) {p'} (hp' : p' ≠ 0) :
@@ -636,7 +636,7 @@ theorem sum_pairing_le_reduced_divisor_eval {k : ℕ} (D : DivisorFiltrationData
     have he a : (Z.reduceFiltration y).step a = ((Z.reduceDivisorFiltration d).step a).evaluationFiber p :=
       (Z.reduceFiltration_step_eq _ _).trans (hf (y.step a)).symm
     rw [(is_rank_scaled_fiber_map hp).mapped_pairing_eq_double_integral
-      (c := Z.reduceDivisorFiltration c) (c' := Z.reduceDivisorFiltration d) (fun _ ↦ rfl) he]
+      (fun _ ↦ rfl) he]
     refine le_trans (ge_of_tendsto' (c.tendsto_fiber_pairing_cofinite d) fun s ↦ ?_) ?_
     · rw [fiber_const_bundle_filtration]
       exact sum_pairing_le_pairing D _ (projective_coordinates_ne_zero s) y
@@ -801,7 +801,7 @@ theorem local_order_const_top (S : M.Sub Unit) (s : O) (E : ℝ) :
     ext i j
     simp [t, r, reindexMatrix, homogeneousEvaluationMatrix, Matrix.mul_apply]
   have hr : S.map (toF r) ≤ (const S).b 1 := by
-    simpa [const, GradedSaturation.coordinate_product_const_eq_pow, subspace_pow_unit_eq] using matrix_map_pow_le (toF (𝔽 := 𝔽) r) S
+    simpa [const, GradedSaturation.coordinate_product_const_eq_pow, subspace_pow_unit_eq] using matrix_map_pow_le (toF r) S
   have hle := (B.local_image_pullback_gc t).monotone_l ((B.local_matrix_image_le r S).trans (B.localSubspaceOrderHom.monotone hr))
   change B.ofComparison t (B.ofComparison r _) ≤ _ at hle
   rw [B.local_matrix_image_comp, ht] at hle
@@ -835,7 +835,7 @@ theorem homogeneous_eval_mul {a b : O} (ha : a ≠ 0) (hb : b ≠ 0) : B.val (a 
   exact_mod_cast h'.symm
 
 theorem binary_complement_index_sum : B.val 1 = 0 := by
-  have h := B.homogeneous_eval_mul (one_ne_zero (α := O)) one_ne_zero
+  have h := B.homogeneous_eval_mul one_ne_zero one_ne_zero
   simp_all
 
 theorem local_val_prime_pow {a : O} (ha : a ≠ 0) (n : ℕ) : B.val (a ^ n) = n * B.val a := by
@@ -884,12 +884,6 @@ theorem has_prime_shift_action : B.T.IsPadicScalingAt P := by
 
 end ShuktaAnalysis.Field.PrimeLocalScalarExtension
 
-namespace ShuktaAnalysis.Field.SubspaceReduction
-open Shukta
-variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] [Algebra O 𝔽] {M : RankedSubspaceSystem.{0} 𝔽}
-  {P : Nat.Primes} {𝔓} {B : PrimeLocalScalarExtension 𝔽 O M P 𝔓} {ι : O →+* primeFieldAlgClosure P} {R : RankedSubspaceSystem.{0} (primeFieldAlgClosure P)}
-
-end ShuktaAnalysis.Field.SubspaceReduction
 namespace ShuktaAnalysis.Field
 open Shukta MetricCone PolynomialFiltrations
 
@@ -943,7 +937,7 @@ theorem sum_progression_orders_le_rank_defect {ι : O →+* primeFieldAlgClosure
     rw [padicValInt.of_nat] at h
     have hC : B.T.approx_tensor_pow (w : ℝ) C = Uq := by
       dsimp only [C, Uq]
-      rw [← shift_add_closed (T := B.T) _ _ (hB _)]
+      rw [← shift_add_closed _ _ (hB _)]
       congr 1
       dsimp [t]
       ring
@@ -1027,7 +1021,7 @@ end PrimeLocalScalarExtension
 open scoped NNReal
 open Shukta MetricCone PolynomialFiltrations
 
-variable {𝔽 : Type} [Field 𝔽] [Infinite 𝔽] {M : RankedSubspaceSystem.{0} 𝔽}
+variable {𝔽 : Type} [Field 𝔽] [Infinite 𝔽]
 
 end ShuktaAnalysis.Field
 end
@@ -1145,7 +1139,7 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
     exact le_iSup_of_le e le_rfl
   have hC (e : ℕ) : T.rel I N ≤ (w : ENNReal) * T.rel I (C e) + T.rel X N := by
     refine (RelativeRankSubspaceSystem.rel_triangle_bound _ _ _ _).trans (add_le_add
-      (FiniteJetPairings.rel_shift_mul_nat_le_mul_rel (T := T) hI.1.1 (B.iso_matrix_image_mem_closed (homogeneousEvaluationMatrix (s, 1) e) _ (B.local_image_pure_and_rank_eq (𝔟.b e)).1.1) (by positivity : (0 : ℝ) ≤ 2 * R) w) ?_)
+      (FiniteJetPairings.rel_shift_mul_nat_le_mul_rel hI.1.1 (B.iso_matrix_image_mem_closed (homogeneousEvaluationMatrix (s, 1) e) _ (B.local_image_pure_and_rank_eq (𝔟.b e)).1.1) (by positivity : (0 : ℝ) ≤ 2 * R) w) ?_)
     rw [← RelativeRankTheory.rel_sup_right_eq T.toRelativeRankSubspaceSystem X N]
     exact RelativeRankTheory.rel_le_rel_of_left_le _ (sup_le ((hAC e).trans (sup_le_sup_left hY _)) (hshift.trans le_sup_right)) _
   let d := RankedSubspaceSystem.subspaceRank (H ⊓ coordinateProduct fun j : Fin n ↦ U j)
@@ -1186,7 +1180,7 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
         refine (B.local_image_pullback_gc _).l_le ?_
         refine (B.localSubspaceOrderHom.monotone ?_).trans ((B.localization_inf_comap _ ⊤ _).le.trans inf_le_right)
         simp only [coordinateRow, toF, reindex_matrix_map, top_inf_eq]
-        exact inf_le_right.trans (iInf_le (fun j' : Fin n ↦ (U j').pullbackTensorValuation (coordinateRow (R := 𝔽) j')) j)) (Nat.cast_nonneg _) shifted_graded_slice_le_sup_pullback n
+        exact inf_le_right.trans (iInf_le (fun j' : Fin n ↦ (U j').pullbackTensorValuation (coordinateRow j')) j)) (Nat.cast_nonneg _) shifted_graded_slice_le_sup_pullback n
     have hFn : F n = H := by
       have he (j : Fin n) := top_unique (htop ▸ hU (Nat.le_add_left n j))
       simp [F, he, coordinate_product_top]
@@ -1534,7 +1528,7 @@ theorem local_pairing_le_add_other_blocks (hI : HasIsometricPartitionEmbedding h
     (DigitProbabilityLemmas.independent_family_of_disjoint_support
       (fun j : s ↦ DigitProbabilityLemmas.depends_on_restrict_digit_coordinates (I j))
       fun a b hab ↦ d (List.mem_toFinset.1 a.2) (List.mem_toFinset.1 b.2) (Subtype.val_injective.ne hab))
-    (x := fun j : s ↦ u j) (fun j ↦ ⟨hu0 j, huf j⟩)
+    (fun j ↦ ⟨hu0 j, huf j⟩)
   rw [DigitProjectionLemmas.box_fold_eq_of_list_perm hC ((List.perm_cons_erase hi).map u) (by
     intro x hx
     obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
@@ -1551,7 +1545,7 @@ theorem local_pairing_le_add_other_blocks (hI : HasIsometricPartitionEmbedding h
 open scoped NNReal
 open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
 
-variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {h : NumberFieldLocalShuktaData L}
+variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open scoped NNReal BigOperators
@@ -1575,7 +1569,7 @@ theorem splice_joint_eq_box_of_indep {h : NumberFieldLocalShuktaData L} {Δ : ι
   have hx : ∀ y, IsNonpositiveOnFixedPoints (x y) ∧ IsFixedOverVariable (Sum.rec (motive := fun x ↦ DigitSampleSpace → Sum.elim Γ Δ x) Z Z' y) (x y) := by
     rintro (j | j) <;> refine ⟨h.replication_bound_smul_box.2.2 _ _ (admissible_realization_replication_bound (kernel_partition_admissible_of_local ?_)), (fixed_over_variable_is_closed_cone _).1.smul _ _ (partitionFiltration_fixed_by_stabilizer ?_)⟩ <;> first | exact (hi j).1 | exact (hi j).2.1
   obtain ⟨𝒦, hCone, hmem, -⟩ := exists_flat_cone_of_indep_family (jointly_indep_sum_of_pairs hP hi) hx
-  refine Eq.trans ?_ (hCone.finset_box_fold_pointwise_box (s := Finset.univ) (fun j _ ↦ hmem (Sum.inl j)) (fun j _ ↦ hmem (Sum.inr j)))
+  refine Eq.trans ?_ (hCone.finset_box_fold_pointwise_box (fun j _ ↦ hmem (Sum.inl j)) (fun j _ ↦ hmem (Sum.inr j)))
   refine finset_box_fold_congr_on fun j _ ↦ ?_
   rw [(partition_joint_eq_box_of_indep (hi j)).1, smul_box_distrib]
 
@@ -1612,7 +1606,7 @@ theorem bounded_splice_of_indep_family {h : NumberFieldLocalShuktaData L} (Z : �
   obtain ⟨p, J, hp, -, hProjectionFixedByJoint⟩ := key Finset.univ.toList (Finset.nodup_toList _)
   have hf : p.HasFiniteFiltrationSupport := ⟨J, hp⟩
   refine ⟨_, hf.move (g⁻¹).2, ?_⟩
-  rw [← smul_realization_eq_realization_move (W := h.W) g⁻¹ hf, hProjectionFixedByJoint]
+  rw [← smul_realization_eq_realization_move g⁻¹ hf, hProjectionFixedByJoint]
   exact inv_smul_eq_iff.2 hConjugatedMem.symm
 
 end

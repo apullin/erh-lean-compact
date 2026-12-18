@@ -154,7 +154,7 @@ variable {A B M ι ι' κ κ' : Type} [Fintype A] [Fintype B] [Fintype M] [Finty
     [Fintype κ] [Fintype κ']
   (F : Flat) {s G R : ℝ}
 
-theorem HeckeAnalyticTransfer.padded_place_norm_le {a : ι → HeckeAnalyticTransfer A} (hR : 0 ≤ R) (h : ∀ i l, ‖(a i).d l‖ ≤ R) (o) : ‖(unitPaddedProduct a).d
+theorem HeckeAnalyticTransfer.padded_place_norm_le {a : ι → HeckeAnalyticTransfer A} (hR : 0 ≤ R) (h : ∀ i l, ‖(a i).d l‖ ≤ R) o : ‖(unitPaddedProduct a).d
     o‖ ≤ R := by
   rcases o with _ | ⟨i, l⟩
   · simpa [unitPaddedProduct] using hR
@@ -162,7 +162,7 @@ theorem HeckeAnalyticTransfer.padded_place_norm_le {a : ι → HeckeAnalyticTran
 
 variable (b : κ → HeckeAnalyticTransfer A) (a : ι → HeckeAnalyticTransfer A)
 
-theorem matrix_pairing_tensor_factorization (s : ℝ) (m : Matrix κ ι ℚ) (z) : (projectiveLineRepresentative s b a m).T z =
+theorem matrix_pairing_tensor_factorization (s : ℝ) (m : Matrix κ ι ℚ) z : (projectiveLineRepresentative s b a m).T z =
     m (z (.inl none)) (z (.inr none)) * (projectiveLineRepresentative s b a fun _ _ ↦ 1).T z := by
   simp [projectiveLineRepresentative, WeightedTensor.up, contractTransfers, mul_sum]
   refine sum_congr rfl fun β _ ↦ sum_congr rfl fun α _ ↦ ?_
@@ -174,7 +174,7 @@ theorem matrix_pairing_tensor_factorization (s : ℝ) (m : Matrix κ ι ℚ) (z)
   · rw [padded_tensor_zero_of_tag_ne (z := fun l ↦ z (.inl l)) hb]
     ring
 
-theorem total_weight_matrix_pairing (s : ℝ) (m : Matrix κ ι ℚ) (z) : (projectiveLineRepresentative s b a m).integratedStepPenalty z =
+theorem total_weight_matrix_pairing (s : ℝ) (m : Matrix κ ι ℚ) z : (projectiveLineRepresentative s b a m).integratedStepPenalty z =
     (unitPaddedProduct b).integratedStepPenalty (fun l ↦ z (.inl l)) + (unitPaddedProduct a).integratedStepPenalty (fun l ↦ z (.inr l)) - s * log
         (Fintype.card A) :=
   (total_weight_up _ _ z).trans $ congrArg (· + _) (total_weight_contract_transfers _ _ _ _ z)
@@ -254,7 +254,7 @@ theorem exp_matrix_min_degree_slice_le (m : Matrix κ ι ℚ) (ρ : κ → ℕ) 
   have := matrix_pairing_tensor_factorization b a s m z
   simp_all
 
-theorem HeckeAnalyticTransfer.total_weight_padded_up (c : ι → ℝ) (z) : (unitPaddedProduct fun i ↦ (a i).up (c i)).integratedStepPenalty z = (unitPaddedProduct a).integratedStepPenalty z + c (z none) := by
+theorem HeckeAnalyticTransfer.total_weight_padded_up (c : ι → ℝ) z : (unitPaddedProduct fun i ↦ (a i).up (c i)).integratedStepPenalty z = (unitPaddedProduct a).integratedStepPenalty z + c (z none) := by
   simp [integratedStepPenalty]
   erw [Fintype.sum_option, Fintype.sum_option]
   simp [unitPaddedProduct]
@@ -262,10 +262,10 @@ theorem HeckeAnalyticTransfer.total_weight_padded_up (c : ι → ℝ) (z) : (uni
 
 theorem exp_matrix_pairing_up_up (m : Matrix κ ι ℚ) (c c' : ℝ) :
     (projectiveLineRepresentative s (fun k ↦ (b k).up c) (fun i ↦ (a i).up c') m).ex F G =
-      Real.exp ((c + c') / G) * (projectiveLineRepresentative s b a m).ex F G := by
+      exp ((c + c') / G) * (projectiveLineRepresentative s b a m).ex F G := by
   refine (exp_channel_eq_of_total_weight_eq F G ((projectiveLineRepresentative s b a m).up (c + c')) _ _ fun x ↦
     (total_weight_matrix_pairing (fun k ↦ (b k).up c) (fun i ↦ (a i).up c') s m x).trans ?_).trans (exp_channel_up F _ _)
-  erw [WeightedTensor.total_weight_up, total_weight_matrix_pairing, total_weight_padded_up, total_weight_padded_up]
+  erw [total_weight_up, total_weight_matrix_pairing, total_weight_padded_up, total_weight_padded_up]
   ring!
 
 open Classical Matrix Prod Fintype in
@@ -276,7 +276,7 @@ private theorem matrix_single_eq_branch_contract (k : κ) (i : ι) (c : ℚ) : p
   congr 1
   symm
   apply contract_pullback_eq_of_kernel_sum
-  simp only [sum_prod_type, single_apply, zero_mul, ite_and]
+  simp only [sum_prod_type, single_apply, ite_and]
   simp
 
 open Classical IsTensorReducible in
@@ -389,7 +389,7 @@ variable {A B ι κ : Type} [Fintype A] [Fintype B] [Fintype ι] [Fintype κ] (F
 namespace HeckeAnalyticTransfer
 section
 theorem place_radius_nonneg (e : HeckeAnalyticTransfer A) : 0 ≤ e.placeRadius := iSup_nonneg fun _ ↦ norm_nonneg _
-theorem place_norm_le_radius (e : HeckeAnalyticTransfer A) (l) : ‖e.d l‖ ≤ e.placeRadius := le_csSup (Finite.bddAbove_range _) ⟨l, rfl⟩
+theorem place_norm_le_radius (e : HeckeAnalyticTransfer A) l : ‖e.d l‖ ≤ e.placeRadius := le_csSup (Finite.bddAbove_range _) ⟨l, rfl⟩
 theorem place_radius_mul (e : HeckeAnalyticTransfer A) (e' : HeckeAnalyticTransfer B) : (e.mul e').placeRadius = max e.placeRadius e'.placeRadius := by
   simp_rw [placeRadius, ← coe_nnnorm, ← NNReal.coe_iSup, ← NNReal.coe_max, iSup]
   congr 1
@@ -505,7 +505,7 @@ theorem exp_matrix_pairing_pullback_equiv (e : B ≃ A) (s G : ℝ) (b : κ → 
 theorem exp_unit_matrix_pairing (s G : ℝ) (t u : HeckeAnalyticTransfer A) :
     (projectiveLineRepresentative s (fun _ : Unit ↦ t) (fun _ : Unit ↦ u) 1).ex F G = (commonRefinement s t u).ex F G := by
   convert WeightedTensor.exp_channel_eq_of_mutual_reduction F G
-    (matrix_single_reduces_to_pairing (s := s) (fun _ ↦ t) (fun _ ↦ u) () () 1)
+    (matrix_single_reduces_to_pairing (fun _ ↦ t) (fun _ ↦ u) () () 1)
     (pairing_reduces_to_matrix_single (fun _ ↦ t) (fun _ ↦ u) () ()) using 3
   aesop
 theorem exp_copy_pairing_self [Nonempty A] {s : ℝ} (hs : 0 ≤ s) (G : ℝ) :
@@ -514,7 +514,7 @@ theorem exp_copy_pairing_self [Nonempty A] {s : ℝ} (hs : 0 ≤ s) (G : ℝ) :
   let y : Unit ⊕ Unit → EuclideanPlane := Sum.elim (fun _ ↦ 0 + !₂[0, s]) fun _ ↦ 0
   have hU (z : Unit ⊕ Unit → A) : (toActionUnit A y).T z = ∑ β, ∑ α, fiberField (β = α) * fiberField (z (.inl ()) = β) * fiberField (z (.inr ()) = α) := by
     simp [toActionUnit, fiberField, Unique.forall_iff, eq_comm]
-  rw [commonRefinement, exp_channel_up, exp_channel_eq_of_mutual_reduction F G (b := toActionUnit A y),
+  rw [commonRefinement, exp_channel_up, exp_channel_eq_of_mutual_reduction F G,
     exp_channel_eq_of_tensor_ne_zero (a := toActionUnit A y) F G (Function.ne_iff.2 ⟨fun _ ↦ Classical.arbitrary A, by
       change _ ≠ (0 : ℚ)
       simp [toActionUnit]⟩), channel_action_unit_eq_log_card, family_perimeter_eq_of_range_eq y ![!₂[0, s], 0]
@@ -526,7 +526,7 @@ theorem exp_copy_pairing_self [Nonempty A] {s : ℝ} (hs : 0 ≤ s) (G : ℝ) :
       (fun z ↦ ?_) fun z _ ↦ by
         rw [total_weight_contract_transfers]
         simp [HeckeAnalyticTransfer.integratedStepPenalty, sumCopyFamily, toActionUnit, WeightedTensor.integratedStepPenalty]
-    erw [prod_const_one, one_mul, hU] <;> rfl
+    erw [prod_const_one, one_mul, hU]; rfl
 theorem exp_matrix_pairing_scale (hF : F.IsPlacementHomogeneous) {t : ℝ} (ht : 0 < t) (s G : ℝ) (b : κ → HeckeAnalyticTransfer A) (a : ι → HeckeAnalyticTransfer
     A)
     (m : Matrix κ ι ℚ) : (projectiveLineRepresentative (t * s) (fun k ↦ (b k).scaleFiltration t) (fun i ↦ (a i).scaleFiltration t) m).ex F
@@ -618,7 +618,7 @@ theorem exists_matrix_transfer_ultralimit (𝒰 : Ultrafilter S) {s : ℝ} (hs :
       aesop
     · rw [exp_contract_swap_neg, exp_contract_swap_neg F s s]
       refine le_of_eq_of_le ?_ (exp_contract_le_of_branch_mixing F (-s) _ _ _ p.transpose
-        (fun i j h ↦ .up (e := t (b' j).c σ) (by rw [(hp j i h).1]; exact .refl)
+        (fun i j h ↦ .up (by rw [(hp j i h).1]; exact .refl)
           (neg_le_neg (mul_le_mul_of_nonneg_left (hp j i h).2 hs.le))) _ (h0 σ) (hd' σ) hs)
       congr 2
       funext α β
@@ -635,7 +635,7 @@ theorem exists_matrix_transfer_ultralimit (𝒰 : Ultrafilter S) {s : ℝ} (hs :
     fun b b' a a' m m' w ↦ ?_⟩, hN, ⟨fun b a m c ↦ ?_, fun b a m c ↦ ?_⟩⟩
   · exact_mod_cast tendsto_nhds_unique (hN b a 0)
       (tendsto_const_nhds.congr fun σ ↦ (WeightedTensor.exp_channel_eq_zero_of_zero_tensor F s
-        (a := identityRankArrow s u t b a 0 σ) (by ext; simp [identityRankArrow, projectiveLineRepresentative, WeightedTensor.up, contractTransfers])).symm)
+        (by ext; simp [identityRankArrow, projectiveLineRepresentative, WeightedTensor.up, contractTransfers])).symm)
   · have hX : N (Sum.elim b b') (Sum.elim a a') (fromBlocks m 0 0 0) = N b a m :=
       corner Sum.inl Sum.inl m (by ext (k | k) (i | i) <;> simp [r, mul_apply])
         (by ext
@@ -657,7 +657,7 @@ theorem exists_matrix_transfer_ultralimit (𝒰 : Ultrafilter S) {s : ℝ} (hs :
           (tendsto_exp_channel_perturbed_scale F hs (hN _ _ (fromBlocks 0 0 0 m')) hρ h0)) fun σ ↦
         le_of_le_of_eq (exp_matrix_pairing_sum_le F _ _ hs.le (fun j : Bool ↦ cond j (fromBlocks m 0 0 0) (fromBlocks 0 0 0 m'))
           (h0 σ) (hd' σ) (hd σ) le_rfl (by grind)) (Fintype.sum_bool _)
-    · exact_mod_cast le_of_tendsto_of_tendsto' (lim (m' := fromBlocks m 0 0 m') (by bound))
+    · exact_mod_cast le_of_tendsto_of_tendsto' (lim (by bound))
         (hN _ _ (fromBlocks m w 0 m')) fun _ ↦ exp_matrix_min_degree_slice_le F _ _ _ (Sum.elim 1 0) (Sum.elim 0 1) 1
           (by simp) hs
   · simpa using ConfigurationConvergence.shift hs c 0 (hN b a m) (hTagShiftZero ▸ hN _ _ _)
@@ -725,8 +725,8 @@ theorem HasFiberExpansion.mul {e : HeckeAnalyticTransfer A} {f : HeckeAnalyticTr
 
 theorem HasFiberExpansion.unitPaddedProduct [Fintype ι] {a : ι → HeckeAnalyticTransfer A} {P : ι → A → Type} [∀ i ω, Fintype (P i ω)]
     {n : ∀ i ω, P i ω → ∀ l, (a i).X l} {c : ∀ i ω, P i ω → ℚ}
-    (h : ∀ i, (a i).HasFiberExpansion (P := P i) (n i) (c i)) :
-    (unitPaddedProduct a).HasFiberExpansion (P := fun ω ↦ P ω.1 ω.2) (fun ω p ↦ pairCopyEmbed a ω.1 (n ω.1 ω.2 p))
+    (h : ∀ i, (a i).HasFiberExpansion (n i) (c i)) :
+    (unitPaddedProduct a).HasFiberExpansion (fun ω p ↦ pairCopyEmbed a ω.1 (n ω.1 ω.2 p))
       fun ω ↦ c ω.1 ω.2 := fun ω z ↦
   (padded_tensor_eq_sum_embeddings ..).trans <| by
     simp_rw [h ω.1 ω.2, mul_sum]
@@ -1391,7 +1391,7 @@ def tensorEndBaseChange (Y : WeightedTensor) : HeckeAnalyticTransfer Unit :=
 /-- Multiplies a transfer by a fixed weighted tensor while retaining the original parameter alphabet. -/
 def tensorWithConstantTransfer (e : HeckeAnalyticTransfer A) (Y : WeightedTensor) : HeckeAnalyticTransfer A := (e.mul (tensorEndBaseChange Y)).pullbackTensorValuation (·, ())
 
-theorem total_weight_tensor_with_constant (e : HeckeAnalyticTransfer A) (Y : WeightedTensor) (z) :
+theorem total_weight_tensor_with_constant (e : HeckeAnalyticTransfer A) (Y : WeightedTensor) z :
     (tensorWithConstantTransfer e Y).integratedStepPenalty z = e.integratedStepPenalty (fun l ↦ z (.inl l)) + Y.integratedStepPenalty fun v ↦ z (.inr v) :=
   total_weight_mul e (tensorEndBaseChange Y) z
 
@@ -1467,7 +1467,7 @@ theorem pairing_reduces_to_split_separation (s s' : ℝ) (t u : HeckeAnalyticTra
     rfl
   simp only [commonRefinement, ite_eq_fiber_field_mul, mul_one]
   rw [hl]
-  refine ((contract_of_local_reductions (s := s) (shifted_transfer_local_to_copy_tensor s' t)
+  refine ((contract_of_local_reductions (shifted_transfer_local_to_copy_tensor s' t)
     (.reductionChain_refl u) _).integerMatrixSubspaceImage.up _).trans ?_
   refine WeightedTensor.IsTensorReducible.of_coordinate_pullback
     (fun | .inl (.inl l) => .inl (.inl l) | .inl (.inr l) => .inr l | .inr v => .inl (.inr v))
@@ -1529,7 +1529,7 @@ def branchPlace (Y : M → WeightedTensor) : HeckeAnalyticTransfer M where
   wt p o := o.elim 0 ((Y p.1).wt p.2)
   weightOffset := 0
 
-theorem branch_tensor_eq_sum_embeddings (Y : M → WeightedTensor) (m : M) (z) : (branchPlace Y).T m z = ∑ y, fiberField (z = fun p ↦ pairCopyEmbed (fun m ↦ tensorEndBaseChange (Y m)) m y (some p)) * (Y m).T y :=
+theorem branch_tensor_eq_sum_embeddings (Y : M → WeightedTensor) (m : M) z : (branchPlace Y).T m z = ∑ y, fiberField (z = fun p ↦ pairCopyEmbed (fun m ↦ tensorEndBaseChange (Y m)) m y (some p)) * (Y m).T y :=
     by
   refine ((ite_eq_left rfl).symm.trans (padded_tensor_eq_sum_embeddings (fun m ↦ tensorEndBaseChange (Y m)) (m, ()) fun | none => m | some p => z p)).trans
     (sum_congr rfl fun y _ ↦ ?_)
@@ -1757,7 +1757,7 @@ theorem IsMatrixTransferLimit.mul (hs : 0 < s) {r : TaggedMatrixValue C R} {r' :
   simp only [Tag.mul, mul_add, neg_add, ← TransferSymmetries.mul_up_transfers] at l₂
   rw [← NNReal.coe_inj, NNReal.coe_mul]
   have l := (h b a m).mul (h' b' a' m')
-  have H (σ) [Nonempty (𝒜 σ)] [Nonempty (ℬ σ)] :=
+  have H σ [Nonempty (𝒜 σ)] [Nonempty (ℬ σ)] :=
     let hp := add_nonneg (h0 σ) (hReindexedWeightCondition σ)
     exp_kronecker_two_sided_bounds F (s := s) hs (fun k ↦ (t (b k).c σ).up (-(s * (b k).h)))
       (fun i ↦ (u (a i).c σ).up (s * (a i).h)) m (fun k ↦ (t' (b' k).c σ).up (-(s * (b' k).h)))
@@ -1767,7 +1767,7 @@ theorem IsMatrixTransferLimit.mul (hs : 0 < s) {r : TaggedMatrixValue C R} {r' :
       (fun k ↦ Real.iSup_le (fun l ↦ le_add_of_nonneg_of_le (h0 σ) (hSecondRowRadius σ k l)) hp)
       (fun i ↦ Real.iSup_le (fun l ↦ le_add_of_nonneg_of_le (h0 σ) (hSecondColumnRadius σ i l)) hp)
   exact le_antisymm (le_of_tendsto_of_tendsto l₂
-    (tendsto_mul_exp_vanishing_radius (s := s) l (hρ.add hRemainderCondition |>.trans (by simp)) (log (Fintype.card (ι × ι')) + log (Fintype.card (κ × κ'))) 7)
+    (tendsto_mul_exp_vanishing_radius l (hρ.add hRemainderCondition |>.trans (by simp)) (log (Fintype.card (ι × ι')) + log (Fintype.card (κ × κ'))) 7)
     (hA.mono fun σ ⟨_, _⟩ ↦ (H σ).2)) (le_of_tendsto_of_tendsto l l₂ (hA.mono fun σ ⟨_, _⟩ ↦ (H σ).1))
 
 /-- Vanishing-radius tensor factors with nonpositive representative imply row domination in the matrix transfer limit. -/
@@ -2120,7 +2120,7 @@ theorem filtration_levels_place_radius_le {R : ℝ} (hR : 0 ≤ R) (h : ∀ e �
 
 theorem tendsto_filtration_transfer_place_radius (I : Finset BinaryIndex) (x : IndexedPartitionFiltration BinaryIndex) :
     Tendsto (fun j ↦ (filtrationTransfer I j x).placeRadius) atTop (𝓝 0) := squeeze_zero (fun j ↦ iSup_nonneg fun _ ↦ norm_nonneg _)
-    (fun j ↦ filtration_levels_place_radius_le (by positivity) fun e he ↦ single_le_sum (f := (|·|)) (fun _ _ ↦ abs_nonneg _) he)
+    (fun j ↦ filtration_levels_place_radius_le (by positivity) fun e he ↦ single_le_sum (fun _ _ ↦ abs_nonneg _) he)
     (by simpa using tendsto_window_width_zero.const_mul (∑ e ∈ essentialLevels x, |e|))
 
 /-- A deterministic transfer with zero places and offset is copy-equivalent if a single coordinate identifies its parameter. -/
@@ -2252,7 +2252,7 @@ private theorem scaled_horizontal_mem_segment {a α : ℝ} (h : a ∈ Set.Icc 0 
   · refine ⟨1 - a / α, a / α, by bound,
       div_nonneg h0 hα.le, by ring, ?_⟩
     ext i
-    fin_cases i <;> simp <;> field_simp <;> ring
+    fin_cases i <;> simp <;> field_simp; ring
 
 open Classical in
 /-- Builds a unit-parameter transfer supported on constant assignments, with the given places and offset. -/
@@ -2291,7 +2291,7 @@ theorem exp_constant_assignment_self_le {M Q : Type} [Fintype M] [Nonempty M] [F
       aesop
     · rw [pairing_total_weight_of_zero_weights (constantAssignmentTransfer M q c) (constantAssignmentTransfer M q c) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl), integratedStepPenalty,
         sum_eq_zero fun v _ ↦ ?_]
-      · simp [constantAssignmentTransfer, up, mul, toActionUnit] <;> linarith
+      · simp [constantAssignmentTransfer, up, mul, toActionUnit]; linarith
       · rcases v <;> rfl
   refine (hImageSetIdentity.exp_valuation_le F hG).trans ?_
   rw [exp_channel_up, exp_channel_mul]
@@ -2323,8 +2323,8 @@ private theorem sum_weighted_diff_eq_sum_diff_weight {n : ℕ} (e : Fin (n + 1) 
     (hL : L (last _) = 0) : ∑ i, e i * (L i.castSucc - L i.succ) =
       ∑ α : Fin n, (e α.succ - e α.castSucc) * L α.succ.castSucc := by
   simp [mul_sub, sub_mul]
-  rw [sum_univ_succ (f := fun i ↦ e i * L i.castSucc),
-    sum_univ_castSucc (f := fun i ↦ e i * L i.succ)]
+  rw [sum_univ_succ,
+    sum_univ_castSucc]
   simp_all
 
 def restrictScalarsMatrix {n : ℕ} (e : Fin n → ℝ) (N : Fin n → ℕ) (j : ℕ) (i : Fin n) : HeckeAnalyticTransfer (Fin (N i)) :=
@@ -2383,13 +2383,13 @@ private theorem exists_two_sided_copy_pairing_bound (F : Flat) (hx : IsSupported
                                                   ring)
   have hq : (sumCopyFamily _).IsTensorReducible ((indexedSubspaceProduct (restrictScalarsMatrix 0 N j)).pullbackTensorValuation f) :=
     deterministic_reduction_of_local_reader (IsUnweightedDeterministicTransfer.sumCopyFamily _)
-      ((IsUnweightedDeterministicTransfer.indexedSubspaceProduct fun i => horizontal_copy_is_deterministic _ _ _).pullbackTensorValuation f) (fun _ => Or.inl rfl)
-      (fun _ β β' h => f.injective (funext fun i => h ⟨i, none⟩ rfl))
+      ((IsUnweightedDeterministicTransfer.indexedSubspaceProduct fun i ↦ horizontal_copy_is_deterministic _ _ _).pullbackTensorValuation f) (fun _ ↦ Or.inl rfl)
+      (fun _ β β' h ↦ f.injective (funext fun i ↦ h ⟨i, none⟩ rfl))
       (by simp [pullbackTensorValuation, indexedSubspaceProduct, restrictScalarsMatrix, transportPosition, sumCopyFamily])
   have key (e e' : Fin (n + 1) → ℝ) (he : Monotone e) (h0 : ∀ i, 0 ≤ e i) (he' : Monotone e') (h0' : ∀ i, 0 ≤ e' i) :
       (commonRefinement s (indexedSubspaceProduct (restrictScalarsMatrix e N j)) (indexedSubspaceProduct (restrictScalarsMatrix e' N j))).ex F G ≤
         ∏ i, exp ((e' i - e i) ^ 2 / (2 * s) * log (Fintype.card (WindowConfiguration I)) / G) := by
-    refine (exp_pairing_indexed_product F s G _ _).trans_le (prod_le_prod₀ (fun i _ => exp_channel_nonneg _ _ _) fun i _ => ?_)
+    refine (exp_pairing_indexed_product F s G _ _).trans_le (prod_le_prod₀ (fun i _ ↦ exp_channel_nonneg _ _ _) fun i _ ↦ ?_)
     have : Nonempty (Fin (N i)) := ⟨Classical.arbitrary (∀ i, Fin (N i)) i⟩
     have hw := (scale_parameter_pos j).le
     have hγ := mul_nonneg (h0 i) hw
@@ -2401,12 +2401,12 @@ private theorem exists_two_sided_copy_pairing_bound (F : Flat) (hx : IsSupported
     · set P : Fin 4 → EuclideanPlane := ![!₂[0, 0], !₂[e' i * windowLogWidth j, 0], !₂[0, s], !₂[e i * windowLogWidth j, s]] with hP
       have hS (i j) : segment ℝ (P i) (P j) ⊆ convexHull ℝ (Set.range P) :=
         segment_subset_convexHull ⟨i, rfl⟩ ⟨j, rfl⟩
-      refine (family_perimeter_le_of_hull_mem _ P fun v => ?_).trans ?_
+      refine (family_perimeter_le_of_hull_mem _ P fun v ↦ ?_).trans ?_
       · rcases v with (_ | p) | (_ | p) <;> [convert hS 2 3 (scaled_horizontal_mem_segment ⟨le_rfl, hγ⟩ s) using 1;
           convert hS 2 3 (scaled_horizontal_mem_segment (restricted_copy_place_mem_interval he h0 j i p) s) using 1;
           convert hS 0 1 (scaled_horizontal_mem_segment ⟨le_rfl, hα⟩ 0) using 1;
           exact hS 0 1 (scaled_horizontal_mem_segment (restricted_copy_place_mem_interval he' h0' j i p) 0)] <;>
-          ext i <;> fin_cases i <;> simp [commonRefinement, contractTransfers, restrictScalarsMatrix, transportPosition, WeightedTensor.up]
+          ext i <;> fin_cases i <;> simp [commonRefinement, contractTransfers, transportPosition, WeightedTensor.up]
       · rw [hP, family_perimeter_trapezoid_eq hα hγ hs.le]
         linarith [(sqrt_length_sq_add_sq_bounds (x := 0 - 0) hs).2, (sqrt_length_sq_add_sq_bounds (x := e' i * windowLogWidth j - e i * windowLogWidth j) hs).2,
           show (e' i * windowLogWidth j - e i * windowLogWidth j) ^ 2 / (2 * s) = 2 * (((e' i - e i) * windowLogWidth j) ^ 2 / (4 * s)) by ring,
@@ -2418,9 +2418,9 @@ private theorem exists_two_sided_copy_pairing_bound (F : Flat) (hx : IsSupported
           linear_combination (e' i - e i) ^ 2 * log (N i) / (4 * s * G) * scale_parameter_sq j
       _ ≤ _ := by gcongr
   exact ⟨((pairing_reduction_chain hq hp).exp_valuation_le F hG).trans ((exp_pairing_pullback_equiv F f _ _).trans_le
-      ((key _ _ monotone_const (fun _ => le_rfl) he.monotone h0).trans_eq (by simp))),
+      ((key _ _ monotone_const (fun _ ↦ le_rfl) he.monotone h0).trans_eq (by simp))),
     ((pairing_reduction_chain hp hq).exp_valuation_le F hG).trans ((exp_pairing_pullback_equiv F f _ _).trans_le
-      ((key _ _ he.monotone h0 monotone_const fun _ => le_rfl).trans_eq (by simp)))⟩
+      ((key _ _ he.monotone h0 monotone_const fun _ ↦ le_rfl).trans_eq (by simp)))⟩
 
 -- @[keep_shukta_api]
 /-- Two filtrations on the same finite support have eventually bounded finite exponential pairings at each positive scale. -/
@@ -2749,7 +2749,7 @@ theorem eventually_disjoint_add_product_compare (F : Flat) (hd : Disjoint I I') 
     have := log_le_log (by positivity) (by exact_mod_cast hm : (m' : ℝ) ≤ ((2 : ℝ) ^ j) ^ C₂)
     rw [log_pow, log_pow] at this
     rw [Fintype.card_fin]
-    nlinarith [log_two_lt_d9, mul_nonneg (Nat.cast_nonneg (α := ℝ) C₂) (Nat.cast_nonneg (α := ℝ) j)]
+    nlinarith [log_two_lt_d9, mul_nonneg (Nat.cast_nonneg C₂) (Nat.cast_nonneg (α := ℝ) j)]
   constructor
   · obtain ⟨φ, hφ, hg⟩ := exists_injection_of_fiber_upper_bound (permutedRestrictionPair g) (fun c ω ω' h ↦
       BalancedWindowWord.split_injective_of_cover subset_union_left subset_union_right subset_rfl

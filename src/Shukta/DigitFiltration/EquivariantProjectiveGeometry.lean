@@ -77,7 +77,7 @@ theorem valuation_pairing_le_graph_defect (hΓ : A.IsGeneratedSubspace Γ) (hy :
       simp [jetCoefficientProduct, integralStepWindow, loc_box_subspace_eq_inf_comap, mem_subspace_finset_inf_iff, mem_univ] at hv hb
       refine mem_subspace_sup_iff.2 ⟨_, sum_smul_columns_mem j
         (fun i ↦ (mem_selector_comap_iff (f := fun _ ↦ i)).1 (hv i))
-        ?_, _, (mem_selector_comap_iff (f := fun _ ↦ j)).1 (hb j), rfl⟩
+        ?_, _, mem_selector_comap_iff.1 (hb j), rfl⟩
       intro i
       have hw := dvd j i
       generalize (r * homogeneousSubstitutionMatrix g e) j i = w at hw ⊢
@@ -192,7 +192,7 @@ theorem exists_scaled_abc_row_defect_le {a c : ℕ} (ha : 0 < a) (hac : a ≤ c)
   refine ⟨q, hq, ?_⟩
   have hY := integer_step_direct_sum_generated hLeftFiltrationGenerated R0
   have ht : Y.map t = ⊤ := power_row_image_integer_steps_eq_top hy hx
-  have hU (j) : A.IsGeneratedSubspace (Z j) := hRightFiltrationGenerated.2 _
+  have hU j : A.IsGeneratedSubspace (Z j) := hRightFiltrationGenerated.2 _
   have hr j i : m0 j i = s j * (t * G0 j) () i := by
     change truncatedTriangularBasisMatrix (a : ℚ) c _ _ j i = _
     rw [truncated_triangular_basis_apply he, mul_apply,
@@ -208,7 +208,7 @@ theorem exists_scaled_abc_row_defect_le {a c : ℕ} (ha : 0 < a) (hac : a ≤ c)
       show (e : ℤ) - 1 - j = ((e - 1 - i.1 + (i.1 - j) : ℕ) : ℤ) by omega,
       show ((j : ℕ) : ℤ) - R0 + (((2 * R0 - i.1 : ℕ) : ℤ) - R0 + -((i.1 - 2 * R0 : ℕ) : ℤ)) =
         -((i.1 - j : ℕ) : ℤ) by omega, _root_.zpow_neg, zpow_natCast, zpow_natCast, div_pow]
-    field_simp <;> ring
+    field_simp; ring
   have top' : X.map (fromCols m0 (q • 1)) = ⊤ := by
     rw [matrix_map_direct_sum_fromCols, matrix_map_unit_smul hq.ne'.isUnit, subspace_map_one]
     simpa
@@ -549,7 +549,7 @@ theorem neg_adjusted_degree_le_block_size (ha : ∀ i, size ν c i ≤ a) s (hy 
       exact (sum_le_sum fun i _ ↦ ha i).trans (by simp)
 
 
-open ValuedFiltration Finset Real MulAction in
+open ValuedFiltration Finset Real MulAction ShuktaDegree in
 theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichIndex} (hI : Pairwise fun i j ↦ Disjoint (I i) (I j))
     (fixed : ∀ ℓ ∈ ν.supp, ∀ h ∈ partitionStabilizer (coordPartition (I (c ℓ))), h • ν.n ℓ = ν.n ℓ) (ha : ∀ i, size ν c i ≤ a)
     {C δ Λ ε : ℝ} (hC : d.HasGridBoxDefectLowerBound C) (hδ : 0 < δ) (hΛ : 0 < Λ) (hε : 0 < ε) {r : ℕ} (hr : δ ≤ r * δ)
@@ -618,7 +618,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
       have e := hy'1 _ ⟨hy'.1.actOnFiltration g, bounded_grid_of_renaming_action g hy'.2⟩
       let U := selectedGradedLayers ν c (univ.erase i)
       have eq : d.localPointAdjustedFiltrationDegree U (A.actOnFiltration g y') = d.localPointAdjustedFiltrationDegree U y' := by
-        simp only [ShuktaDegree.localPointAdjustedFiltrationDegree, d.filtration_degree_action_eq g hy'.1]
+        simp only [localPointAdjustedFiltrationDegree, d.filtration_degree_action_eq g hy'.1]
         refine congrArg _ (sum_congr rfl fun ℓ hℓ ↦ ?_)
         rw [← (A.local_projection_and_pairing_action ℓ g y' y' _).2]
         simp only [U, selectedGradedLayers, (fixed ℓ (mem_filter.1 hℓ).1 g fun ω ↦ funext fun n ↦
@@ -632,7 +632,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
       have N : F univ y - F (univ.erase i) y - (F univ y' - F (univ.erase i) y') ≤ a * dist x x'  := by
         have diff w : F univ w - F (univ.erase i) w =
             ∑ ℓ ∈ ν.supp with c ℓ = i, Real.log ℓ * (A.pl ℓ).b w (ν.n ℓ) := by
-          simp [F, windowBump, ShuktaDegree.localPointAdjustedFiltrationDegree, selectedGradedLayers]
+          simp [F, windowBump, localPointAdjustedFiltrationDegree, selectedGradedLayers]
           rw [← sum_filter_add_sum_filter_not ν.supp (fun ℓ ↦ c ℓ = i)]
           ring
         rw [diff, diff, ← sum_sub_distrib, mul_comm]
@@ -667,7 +667,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
       obtain ⟨j, -, hj⟩ := all 0
       obtain ⟨k, hkj, hk⟩ := all j
       exact disjoint_left.1 (hI hkj) hk hj
-  have hdist := bound (s := univ) univ_nonempty
+  have hdist := bound univ_nonempty
   rw [e, card_univ, Fintype.card_fin] at hdist
   refine ⟨radialNorm y.centerBySlopeMoment, (pow_le_pow_left₀ (radial_norm_nonneg _) (by
     simpa [centered_idem hm, (A.centered_filtration_eq_zero_of_fixed q fun g ↦ (A.smul_eq_act_on_filtration g q).symm.trans (hq g)), radialNorm] using centered_dist_le_dist hm y.centerBySlopeMoment q) 2).trans hdist, ?_⟩
@@ -678,11 +678,6 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
 
 end BlockwiseDegreeEstimates
 variable {K K' : Type} [Field K] [Field K'] [Algebra K K']
-
-namespace RankedSubspaceSystem.BaseChange
-variable {M : RankedSubspaceSystem K} {N : RankedSubspaceSystem K'} (B : RankedSubspaceSystem.BaseChange M N) {ι : Type} [Fintype ι]
-
-end RankedSubspaceSystem.BaseChange
 
 variable [Algebra.IsAlgebraic K K']
 
@@ -757,7 +752,7 @@ theorem has_bounded_filtration_support (h : IsBoundedIntegralFiltration z r) : z
   (grid_filtration_one_iff_integer_steps.2 h).has_bounded_filtration_support
 theorem intervalIntegral_ite_neg_eq (h : IsBoundedIntegralFiltration z r) (χ : M.Sub Unit → ℝ) (h₀ : χ ⊥ = 0) (h₁ : χ ⊤ = 0) :
     ∫ a, χ (z.step a) = ∑ i ∈ Finset.Ioc (-(r : ℤ)) r, χ (z.step i) := by
-  simpa using (grid_filtration_one_iff_integer_steps.2 h).intervalIntegral_ite_neg_eq one_pos χ h₀ h₁ (r := r) (by simp)
+  simpa using (grid_filtration_one_iff_integer_steps.2 h).intervalIntegral_ite_neg_eq one_pos χ h₀ h₁ (by simp)
 end PolynomialFiltrations.IsBoundedIntegralFiltration
 
 
@@ -825,7 +820,7 @@ theorem place_filtration_le_of_step_bounds (hy : y.HasPrimeSupportInClosedInterv
       ((shift_le_shift_iff_closed _ (v.pure _).1 (v.pure _).1).2 (v.localSubspaceOrderHom.mono (step_discretize_zero_le_step y hδ β))).trans
         (h β)))).trans
     <| (to_real_rel_le_point_dist _ _).trans <| (v.lipschitz_filtration_lift.dist_le_mul y z).trans ?_
-  simpa [v.total_valuation_eq_one] using dist_discretize_le_grid_mul_sqrt_val (θ := 0) hδ y
+  simpa [v.total_valuation_eq_one] using dist_discretize_le_grid_mul_sqrt_val hδ y
 
 theorem abs_local_pairing_sub_le_filter_dist y y' {n} (h0 : v.integerMatrixDegreeDefect n = 0) :
     |v.b y n - v.b y' n| ≤ 2 * dist y y' * dist n ShiftedLatticeFiltration.o := by
@@ -879,136 +874,6 @@ theorem scale_bounded_filtration_discrete_sum {A : FilteredSubspaceSystem K} {y 
 end CenteredFiltrationEstimates
 end Shukta.PrimeLocalFiltrationGeometry
 end
-namespace ShuktaAnalysis
-
-
-
-
-open Real MeasureTheory Filter
-
-
-
-end ShuktaAnalysis
-namespace ShuktaAnalysis.LaplaceTails
-
-open Real MeasureTheory Filter Topology
-
-
-
-
-
-
-
-
-
-
-end ShuktaAnalysis.LaplaceTails
-namespace ShuktaAnalysis
-
-open Real MeasureTheory Filter Topology LaplaceTails
-
-
-
-
-
-
-
-open Real MeasureTheory Filter Topology
-
-
-
-
-
-open Real MeasureTheory Filter
-
-section WeightedPrimeEstimates
-
-variable {Γ} [Fintype Γ]
-
-
-
-
-
-end WeightedPrimeEstimates
-
-section Frobenius
-
-
-
-
-
-end Frobenius
-
-section Weighted
-
-
-
-
-end Weighted
-
-open Filter Ideal Topology Asymptotics
-
-
-
-
-
-
-
-
-
-
-open Filter Ideal UniqueFactorizationMonoid
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-open Filter Ideal
-
-
-
-
-
-
-
-
-
-
-
-
-open Real MeasureTheory Filter Topology Set
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end ShuktaAnalysis
 noncomputable section
 namespace ShuktaAnalysis.AdjacentProfileAveraging
 
@@ -1025,26 +890,6 @@ def thetaSeries (γ e : ℝ) (om : ℕ → ℝ) : ℕ → ℝ := fun i ↦ (back
 def geometricIteration (γ e : ℝ) N := (thetaSeries γ e)^[N] 0
 
 end ShuktaAnalysis.AdjacentProfileAveraging
-namespace ShuktaAnalysis
-
-
-
-
-
-
-namespace TripleWindowEstimates
-
-
-
-
-
-
-
-open Real
-
-
-end TripleWindowEstimates
-end ShuktaAnalysis
 namespace ShuktaAnalysis.ShiftedProfileRecurrence
 
 variable (e al longScaleRatio : ℝ) (ω : ℕ → ℝ) (n : ℕ)
@@ -1395,23 +1240,6 @@ theorem local_factor_eq_ratio_of_defect_pos (h : IsAdmissible e al longScaleRati
 
 end ShuktaAnalysis.ShiftedProfileRecurrence
 open scoped BigOperators
-namespace ShuktaAnalysis.NodeProfiles
-
-
-end ShuktaAnalysis.NodeProfiles
-end
-namespace ShuktaAnalysis
-
-
-
-
-
-
-
-
-
-end ShuktaAnalysis
-noncomputable section
 namespace ShuktaAnalysis.AdjacentProfileAveraging
 namespace SupportShiftBounds
 
@@ -1492,59 +1320,11 @@ theorem theta_iterate_le_count_div_four {γ e} (hγ : γ ≤ 1) (he : 0 ≤ e) N
   simp [theta_iterate_eq_zero_of_shift_nonpos le_rfl he, abs_of_nonneg (le_max_right γ 0)] at h
   exact (le_abs_self _).trans (h.trans (mul_le_of_le_one_right (by positivity) (max_le hγ zero_le_one)))
 
-namespace SupportShiftBounds
-
-
-
-
-
-
-
-
-
-
-
-
-end SupportShiftBounds
-
-
-namespace QuadraticBarrier
-
-
-
-
-
-
-end QuadraticBarrier
-
-
 end ShuktaAnalysis.AdjacentProfileAveraging
 open MeasureTheory
-namespace ShuktaAnalysis.coordinateRenaming
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end ShuktaAnalysis.coordinateRenaming
-end
 open Filter Finsupp
 
 open scoped BigOperators
-
-noncomputable section
 
 namespace Shukta.DigitFiltrations.LinearDigitRenamings
 
@@ -1748,7 +1528,7 @@ def EquivariantRankEmbedding.inducedRankedMorphism (i : EquivariantRankEmbedding
   le_comap t B := (i.hom.app_pullback_eq t B).le
   image_direct_sum_eq A B := i.hom.subspace_hom_app_direct_sum A B
   commutes_with_action := i.commutes_with_action
-@[simp] theorem EquivariantRankEmbedding.induced_morphism_filtration_eq (i : EquivariantRankEmbedding a b) (x) : i.inducedRankedMorphism.actOnFiltration2 x = i.actOnFiltration2 x := rfl
+@[simp] theorem EquivariantRankEmbedding.induced_morphism_filtration_eq (i : EquivariantRankEmbedding a b) x : i.inducedRankedMorphism.actOnFiltration2 x = i.actOnFiltration2 x := rfl
 def EquivariantRankMorphism.trans (d : EquivariantRankMorphism a b) (d' : EquivariantRankMorphism b c) : EquivariantRankMorphism a c where
   gradedTarget ι _ := (d'.gradedTarget ι).comp (d.gradedTarget ι)
   preserves_subspace_rank ι _ A := (d'.preserves_subspace_rank ι _).trans (d.preserves_subspace_rank ι A)
@@ -1757,7 +1537,7 @@ def EquivariantRankMorphism.trans (d : EquivariantRankMorphism a b) (d' : Equiva
   le_comap t B := ((d'.gradedTarget _).mono (d.le_comap t B)).trans (d'.le_comap t _)
   image_direct_sum_eq A B := by simp [d.image_direct_sum_eq, d'.image_direct_sum_eq]
   commutes_with_action g ι _ S := by simp [d.commutes_with_action, d'.commutes_with_action]
-@[simp] theorem EquivariantRankMorphism.trans_filtration_map_apply (d : EquivariantRankMorphism a b) (d' : EquivariantRankMorphism b c) (x) :
+@[simp] theorem EquivariantRankMorphism.trans_filtration_map_apply (d : EquivariantRankMorphism a b) (d' : EquivariantRankMorphism b c) x :
     (d.trans d').actOnFiltration2 x = d'.actOnFiltration2 (d.actOnFiltration2 x) := rfl
 def EquivariantRankEmbedding.trans (i : EquivariantRankEmbedding a b) (i' : EquivariantRankEmbedding b c) : EquivariantRankEmbedding a c where
   hom := { app ι _ := (i'.hom.app ι).comp (i.hom.app ι)
@@ -1765,19 +1545,19 @@ def EquivariantRankEmbedding.trans (i : EquivariantRankEmbedding a b) (i' : Equi
            app_pullback_eq t A := by simp [i.hom.app_pullback_eq, i'.hom.app_pullback_eq] }
   subspaceRank ι _ S := (i'.subspaceRank ι _).trans (i.subspaceRank ι S)
   commutes_with_action g ι _ S := by simp [i.commutes_with_action, i'.commutes_with_action]
-@[simp] theorem EquivariantRankEmbedding.trans_filtration_map_apply (i : EquivariantRankEmbedding a b) (i' : EquivariantRankEmbedding b c) (x) :
+@[simp] theorem EquivariantRankEmbedding.trans_filtration_map_apply (i : EquivariantRankEmbedding a b) (i' : EquivariantRankEmbedding b c) x :
     (i.trans i').actOnFiltration2 x = i'.actOnFiltration2 (i.actOnFiltration2 x) := rfl
 def EquivariantRankEmbedding.reductionChain_refl (a : SubspaceSystemAction G M) : EquivariantRankEmbedding a a where
   hom := { app ι _ := BoundedLatticeHom.id _, app_map_eq _ _ := rfl, app_pullback_eq _ _ := rfl }
   subspaceRank _ _ _ := rfl
   commutes_with_action _ _ _ _ := rfl
-@[simp] theorem EquivariantRankEmbedding.refl_embedding_filtration_map (x) : (EquivariantRankEmbedding.reductionChain_refl a).actOnFiltration2 x = x := rfl
+@[simp] theorem EquivariantRankEmbedding.refl_embedding_filtration_map x : (EquivariantRankEmbedding.reductionChain_refl a).actOnFiltration2 x = x := rfl
 def EquivariantRankMorphism.transportData (d : EquivariantRankMorphism a b) (ρ : G' →* G) : EquivariantRankMorphism (a.comp ρ) (b.comp ρ) :=
   { d.toRankPreservingSubspaceMorphism with commutes_with_action := fun g ↦ d.commutes_with_action (ρ g) }
 def EquivariantRankEmbedding.transportData (i : EquivariantRankEmbedding a b) (ρ : G' →* G) : EquivariantRankEmbedding (a.comp ρ) (b.comp ρ) :=
   { hom := i.hom, subspaceRank := i.subspaceRank, commutes_with_action := fun g ↦ i.commutes_with_action (ρ g) }
-@[simp] theorem EquivariantRankMorphism.restrict_action_filtration_map_eq (d : EquivariantRankMorphism a b) (ρ : G' →* G) (x) : (d.transportData ρ).actOnFiltration2 x = d.actOnFiltration2 x := rfl
-@[simp] theorem EquivariantRankEmbedding.restrict_action_filtration_map_eq (i : EquivariantRankEmbedding a b) (ρ : G' →* G) (x) : (i.transportData ρ).actOnFiltration2 x = i.actOnFiltration2 x := rfl
+@[simp] theorem EquivariantRankMorphism.restrict_action_filtration_map_eq (d : EquivariantRankMorphism a b) (ρ : G' →* G) x : (d.transportData ρ).actOnFiltration2 x = d.actOnFiltration2 x := rfl
+@[simp] theorem EquivariantRankEmbedding.restrict_action_filtration_map_eq (i : EquivariantRankEmbedding a b) (ρ : G' →* G) x : (i.transportData ρ).actOnFiltration2 x = i.actOnFiltration2 x := rfl
 
 theorem SubspaceSystemAction.filtration_action_one2 (x : M.F) : a.actOnFiltration2 1 x = x := ValuedFiltration.ext <| funext fun s ↦ a.one Unit (x.step s)
 theorem SubspaceSystemAction.filtration_action_mul2 (g h) (x : M.F) : a.actOnFiltration2 (g * h) x = a.actOnFiltration2 g (a.actOnFiltration2 h x) :=
@@ -1788,20 +1568,20 @@ theorem EquivariantRankEmbedding.filtration_map_commutes_with_action (i : Equiva
   ValuedFiltration.ext <| funext fun s ↦ i.commutes_with_action g Unit (x.step s)
 theorem ambient_rank_eq_of_rank_morphism (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N) : N.totalValuation = M.totalValuation := d.totalValuation
 section FiltrationTransport
-variable (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
+variable (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem) (h : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
 theorem isometry_rank_hom_filtration_map : Isometry (RankedSubspaceSystem.mapFiltration φ h) := RankedSubspaceSystem.isometry_map_filtration φ h
 open RankedSubspaceSystem in
 theorem isometric_hom_map_innerProd_eq (x y) : conePairing (mapFiltration φ h x) (mapFiltration φ h y) = conePairing x y := map_filtration_pairing φ h x y
-theorem rank_hom_filtration_norm (x) : radialNorm (RankedSubspaceSystem.mapFiltration φ h x) = radialNorm x := by
+theorem rank_hom_filtration_norm x : radialNorm (RankedSubspaceSystem.mapFiltration φ h x) = radialNorm x := by
   simpa [radialNorm, RankedSubspaceSystem.map_filtration_zero] using (isometry_rank_hom_filtration_map φ h).dist_eq x 0
 theorem map_filtration_convolution (x y) : RankedSubspaceSystem.mapFiltration φ h (x ⊞₂ y) = RankedSubspaceSystem.mapFiltration φ h x ⊞₂ RankedSubspaceSystem.mapFiltration φ h y :=
   RankedSubspaceSystem.map_filtration_convolution φ h x y
-theorem map_filtration_smul (t : ℝ≥0) (x) : RankedSubspaceSystem.mapFiltration φ h (t • x) = t • RankedSubspaceSystem.mapFiltration φ h x :=
+theorem map_filtration_smul (t : ℝ≥0) x : RankedSubspaceSystem.mapFiltration φ h (t • x) = t • RankedSubspaceSystem.mapFiltration φ h x :=
   RankedSubspaceSystem.map_filtration_smul φ h t x
 theorem map_filtration_zero : RankedSubspaceSystem.mapFiltration φ h 0 = 0 := RankedSubspaceSystem.map_filtration_zero φ h
-theorem isometric_hom_map_mean_eq (x) : (RankedSubspaceSystem.mapFiltration φ h x).slopeMoment = x.slopeMoment := ValuedFiltration.slope_moment_map_valuation_preserving _ _ _ x
+theorem isometric_hom_map_mean_eq x : (RankedSubspaceSystem.mapFiltration φ h x).slopeMoment = x.slopeMoment := ValuedFiltration.slope_moment_map_valuation_preserving _ _ _ x
 open ValuedFiltration in
-theorem rank_hom_map_const_filtration (S) : RankedSubspaceSystem.mapFiltration φ h (unitStep S) = unitStep (φ.app Unit S) := map_valuation_preserving_unit_step _ _ _ S
+theorem rank_hom_map_const_filtration S : RankedSubspaceSystem.mapFiltration φ h (unitStep S) = unitStep (φ.app Unit S) := map_valuation_preserving_unit_step _ _ _ S
 theorem map_filtration_truncate (A x) : RankedSubspaceSystem.mapFiltration φ h (ValuedFiltration.truncateRange A x) = ValuedFiltration.truncateRange A (RankedSubspaceSystem.mapFiltration φ h x) :=
   RankedSubspaceSystem.map_filtration_truncate φ h A x
 theorem opposite_map_filtration {x y} : ValuedFiltration.IsOppositeFiltration (RankedSubspaceSystem.mapFiltration φ h x) (RankedSubspaceSystem.mapFiltration φ h y) ↔ ValuedFiltration.IsOppositeFiltration x y :=
@@ -1815,11 +1595,11 @@ end FiltrationTransport
 section RankMorphism
 variable (d : RankedSubspaceSystem.RankPreservingSubspaceMorphism M N)
 theorem pairing_le_rank_morphism_pairing (x y) : conePairing x y ≤ conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 y) := d.pairing_opposite_add_nonpos x y
-theorem rank_morphism_filtration_norm (x) : radialNorm (d.actOnFiltration2 x) = radialNorm x := d.morphism_filtration_norm x
+theorem rank_morphism_filtration_norm x : radialNorm (d.actOnFiltration2 x) = radialNorm x := d.morphism_filtration_norm x
 theorem lipschitz_rank_morphism_filtration_map : LipschitzWith 1 d.actOnFiltration2 := d.lipschitz_filtration_morphism
-theorem rank_morphism_map_smul (t : ℝ≥0) (x) : d.actOnFiltration2 (t • x) = t • d.actOnFiltration2 x := d.filtration_morphism_smul t x
-theorem rank_morphism_filtration_mean (x) : (d.actOnFiltration2 x).slopeMoment = x.slopeMoment := d.morphism_filtration_first_moment x
-theorem rank_morphism_filtration_distribution (x) : (d.actOnFiltration2 x).slopeMeasure = x.slopeMeasure := d.morphism_filtration_slope_measure x
+theorem rank_morphism_map_smul (t : ℝ≥0) x : d.actOnFiltration2 (t • x) = t • d.actOnFiltration2 x := d.filtration_morphism_smul t x
+theorem rank_morphism_filtration_mean x : (d.actOnFiltration2 x).slopeMoment = x.slopeMoment := d.morphism_filtration_first_moment x
+theorem rank_morphism_filtration_distribution x : (d.actOnFiltration2 x).slopeMeasure = x.slopeMeasure := d.morphism_filtration_slope_measure x
 /-- A rank comparison map commutes with convolution when the pairing of the images is bounded above by the original pairing. -/
 theorem map_box_eq_of_pairing_le {x y} (h : conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 y) ≤ conePairing x y) :
     d.actOnFiltration2 (x ⊞₂ y) = d.actOnFiltration2 x ⊞₂ d.actOnFiltration2 y := d.filtration_action_convolution (h.antisymm (d.pairing_opposite_add_nonpos x y))
@@ -1875,15 +1655,13 @@ def Ext.transportData {S T : EquivariantRankArrow K G} (E : Ext S T) (ρ : G' �
 open RankedSubspaceSystem ValuedFiltration in
 def IsCentralComplementPair (a : SubspaceSystemAction G M) : Prop :=
   ∀ u : M.F, (∀ g, a.actOnFiltration2 g u = u) → ∃ (N : RankedSubspaceSystem.{0} K) (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (h : ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (M := N) (φ.app ι A) = subspaceRank A) (u' : N.F),
+    (h : ∀ ι [Fintype ι] (A : M.Sub ι), subspaceRank (φ.app ι A) = subspaceRank A) (u' : N.F),
     IsOppositeFiltration (mapFiltration φ (h Unit) u) u' ∧
       ∀ x, IsSplitAlongFiltration (mapFiltration φ (h Unit) u) u' (mapFiltration φ (h Unit) x)
 
 end Shukta.DigitFiltrations
-end
 open Filter Topology
 open scoped NNReal
-noncomputable section
 namespace Shukta.DigitFiltrations
 open MetricCone CompleteCAT0Space
 
@@ -1927,7 +1705,7 @@ private theorem IsSequenceVarianceCenter.dist_sq_average_center_le {p : X} (hp :
   rw [← hf.dist_eq, isometry_map_inductive_mean hf,
     inductive_mean_congr_prefix (y := x) i fun k hk ↦ by grind]
   grind
-open Ultrafilter ConvexProjection in
+open Ultrafilter ConvexProjection Isometry in
 private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : IsSwapInvariantSequence x) : IsSequenceVarianceCenter x (sequenceCenter x) := by
   -- Finite swaps preserve the ultralimit of distances. Its square has a unique minimizer.
   let u := of (atTop : Filter ℕ)
@@ -1947,9 +1725,9 @@ private theorem IsSwapInvariantSequence.sequence_center_has_variance_bound (h : 
   have e i : dist p (x i) = dist p (x 0) := by
     rcases h 0 i with ⟨f, hf, _, hx⟩
     have := tendsto_nhds_unique_of_eventuallyEq (t (f p)) (t p) $ of_le _ $
-      (eventually_gt_atTop i).mono fun j hj ↦ by grind [Isometry.dist_eq]
+      (eventually_gt_atTop i).mono fun j hj ↦ by grind [dist_eq]
     have := hp (f p) trivial
-    grind [Isometry.dist_eq, eq_of_dist_sq_nonpos]
+    grind [dist_eq, eq_of_dist_sq_nonpos]
   have v : IsSequenceVarianceCenter x p := ⟨e, fun y r hr ↦ by
     rw [add_comm, dist_comm y, ← tendsto_nhds_unique ((t p).congr e) tendsto_const_nhds]
     exact (hp y trivial).trans $ le_of_tendsto (T _) $ of_le atTop $ hr.mono fun i hi ↦ by bound⟩
@@ -2159,9 +1937,7 @@ theorem IsSwapInvariantSequence.translated_filtration_sum_norm_sq_le {H : ℕ �
       simp [d, dist_sq_eq_norm_sq_sub_pairing, radial_norm_sq_box, c.morphism_filtration_norm]
       grind [ConeCalculus.pairing_left_box, cone_box_comm, cone_pairing_comm]
 end Shukta.DigitFiltrations
-end
 open scoped BigOperators
-noncomputable section
 namespace Shukta.DigitFiltrations.LinearFrames
 
 variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
@@ -2259,10 +2035,8 @@ theorem exists_dual_frame_vectors (φ : ι → Module.Dual K V) (hφ : LinearInd
 end Frames
 
 end Shukta.DigitFiltrations.LinearFrames
-end
 open scoped OnePoint
 open Matrix
-noncomputable section
 namespace Shukta.DigitFiltrations.LinearFrames
 
 variable {K : Type*} [Field K]
@@ -2512,15 +2286,15 @@ theorem finitaryDigitAutomorphisms.exists_finitary_projective_triple_map {s t u 
         rfl
       simp [mul_assoc, hd, γ.det_ne_zero]
 theorem eventually_domLCongr_fixes_basis (σ : Equiv.Perm ℕ) (h : ∀ᶠ n in atTop, σ n = n) :
-    Finsupp.domLCongr (M := ZMod p) (R := ZMod p) σ ∈ finitaryDigitAutomorphisms p := h.mono fun n hn ↦ by simp_all [e]
+    Finsupp.domLCongr σ ∈ finitaryDigitAutomorphisms p := h.mono fun n hn ↦ by simp_all [e]
 /-- Realizes an eventually identity permutation of coordinates as a finitary linear automorphism. -/
 def finitaryPermutationAction (σ : Equiv.Perm ℕ) (h : ∀ᶠ n in atTop, σ n = n) : finitaryDigitAutomorphisms p := ⟨_, eventually_domLCongr_fixes_basis σ h⟩
 theorem eventually_swap_apply_eq_self (i j : ℕ) : ∀ᶠ n in atTop, Equiv.swap i j n = n := (eventually_gt_atTop (max i j)).mono fun _ h ↦
   Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)
 /-- Swaps two basis coordinates and fixes every other basis vector. -/
 def finitaryBasisSwap (p : ℕ) [Fact p.Prime] (i j : ℕ) : finitaryDigitAutomorphisms p := finitaryPermutationAction (Equiv.swap i j) (eventually_swap_apply_eq_self i j)
-@[simp] theorem finitary_permutation_apply_basis (σ h n) : (finitaryPermutationAction (p := p) σ h).1 (e p n) = e p (σ n) := Finsupp.domLCongr_single ..
-@[simp] theorem finitary_perm_action_coordinate_covector (σ h n) : contragredientAction (finitaryPermutationAction (p := p) σ h) (coordinateCovector p n) = coordinateCovector p (σ n) := rfl
+@[simp] theorem finitary_permutation_apply_basis (σ h n) : (finitaryPermutationAction σ h).1 (e p n) = e p (σ n) := Finsupp.domLCongr_single ..
+@[simp] theorem finitary_perm_action_coordinate_covector (σ h n) : contragredientAction (finitaryPermutationAction σ h) (coordinateCovector p n) = coordinateCovector p (σ n) := rfl
 /-- Reindexes a finitely supported vector along an embedding of its coordinates. -/
 def embedDigitVector (ι : ℕ ↪ ℕ) : DigitVector p →ₗ[ZMod p] DigitVector p := Finsupp.lmapDomain _ _ ι
 /-- Reindexes a covector along a coordinate embedding by precomposing it with restriction to the embedded coordinates. -/
@@ -2537,9 +2311,9 @@ private theorem eventually_of_embedding_and_off_range (ι : ℕ ↪ ℕ) {P : �
     (h' : ∀ n ∉ Set.range ι, P n) : ∀ᶠ n in atTop, P n := by
   rw [← Nat.cofinite_eq_atTop, eventually_cofinite] at h ⊢
   exact (h.image ι).subset (by grind)
-@[simp] theorem embed_digit_vector_basis (ι : ℕ ↪ ℕ) (n) : embedDigitVector ι (e p n) = e p (ι n) := Finsupp.mapDomain_single
-@[simp] theorem embed_coordinate_covector (ι : ℕ ↪ ℕ) (n) : embedDigitCovector ι (coordinateCovector p n) = coordinateCovector p (ι n) := rfl
-@[simp] theorem embed_covector_apply_embed_vector (ι : ℕ ↪ ℕ) (φ : DigitCovector p) (v) : embedDigitCovector ι φ (embedDigitVector ι v) = φ v :=
+@[simp] theorem embed_digit_vector_basis (ι : ℕ ↪ ℕ) n : embedDigitVector ι (e p n) = e p (ι n) := Finsupp.mapDomain_single
+@[simp] theorem embed_coordinate_covector (ι : ℕ ↪ ℕ) n : embedDigitCovector ι (coordinateCovector p n) = coordinateCovector p (ι n) := rfl
+@[simp] theorem embed_covector_apply_embed_vector (ι : ℕ ↪ ℕ) (φ : DigitCovector p) v : embedDigitCovector ι φ (embedDigitVector ι v) = φ v :=
   congrArg φ (pull_coords_embed_coords ι v)
 theorem embed_digit_vector_injective (ι : ℕ ↪ ℕ) : Function.Injective (embedDigitVector (p := p) ι) :=
   Finsupp.mapDomain_injective ι.injective
@@ -2560,11 +2334,11 @@ theorem exists_finitary_reindex_hom (ι : ℕ ↪ ℕ) : ∃ ρ : finitaryDigitA
   exact ⟨(ρ.comp (finitaryDigitAutomorphisms p).subtype).codRestrict _ hm, fun _ ↦ ⟨he _, hf _⟩⟩
 /-- Transports finitary automorphisms along an index embedding and extends them by the identity off its image. -/
 def reindexFinitaryAutomorphism (p : ℕ) [Fact p.Prime] (ι : ℕ ↪ ℕ) : finitaryDigitAutomorphisms p →* finitaryDigitAutomorphisms p := (exists_finitary_reindex_hom ι).choose
-theorem reindex_finitary_apply_embed (ι : ℕ ↪ ℕ) (g : finitaryDigitAutomorphisms p) (v) : (reindexFinitaryAutomorphism p ι g).1 (embedDigitVector ι v) = embedDigitVector ι (g.1 v) :=
+theorem reindex_finitary_apply_embed (ι : ℕ ↪ ℕ) (g : finitaryDigitAutomorphisms p) v : (reindexFinitaryAutomorphism p ι g).1 (embedDigitVector ι v) = embedDigitVector ι (g.1 v) :=
   ((exists_finitary_reindex_hom ι).choose_spec g).1 v
 theorem reindex_finitary_fixes_basis_off_range (ι : ℕ ↪ ℕ) g {n} (h : n ∉ Set.range ι) : (reindexFinitaryAutomorphism p ι g).1 (e p n) = e p n
     := ((exists_finitary_reindex_hom ι).choose_spec g).2 n h
-theorem embed_covector_action (ι : ℕ ↪ ℕ) (g : finitaryDigitAutomorphisms p) (φ) : contragredientAction (reindexFinitaryAutomorphism p ι g) (embedDigitCovector ι φ) = embedDigitCovector ι (contragredientAction g φ)
+theorem embed_covector_action (ι : ℕ ↪ ℕ) (g : finitaryDigitAutomorphisms p) φ : contragredientAction (reindexFinitaryAutomorphism p ι g) (embedDigitCovector ι φ) = embedDigitCovector ι (contragredientAction g φ)
     := contragredient_eq_of_basis_evals fun n ↦ by
   obtain ⟨k, rfl⟩ | hn := em (n ∈ Set.range ι)
   · simp [← embed_digit_vector_basis, reindex_finitary_apply_embed]
@@ -2678,7 +2452,7 @@ theorem covector_coeff_vector_ne_zero {φ : DigitCovector p} (h : IsFiniteNonzer
     simpa [h0, coordinateDualCovector] using (coordinate_dual_coeff_vector h).symm)
 theorem coordinate_dual_add (u v : DigitVector p) : coordinateDualCovector (u + v) = coordinateDualCovector u + coordinateDualCovector v := map_add (Finsupp.bilinearCombination _ (ZMod p)) _ _
 theorem coordinate_dual_smul (c : ZMod p) (u : DigitVector p) : coordinateDualCovector (c • u) = c • coordinateDualCovector u := map_smul (Finsupp.bilinearCombination _ (ZMod p)) _ _
-@[simp] theorem coordinate_dual_basis (n) : coordinateDualCovector (e p n) = coordinateCovector p n := LinearMap.ext fun v ↦ by
+@[simp] theorem coordinate_dual_basis n : coordinateDualCovector (e p n) = coordinateCovector p n := LinearMap.ext fun v ↦ by
   simp [coordinateDualCovector, coordinateCovector, e, Finsupp.single_eq_pi_single]
 /-- The linear map taking a digit vector to its coordinate dual covector. -/
 private def coordinateDualLinearMap : DigitVector p →ₗ[ZMod p] DigitCovector p where
@@ -2688,7 +2462,7 @@ private def coordinateDualLinearMap : DigitVector p →ₗ[ZMod p] DigitCovector
 theorem coordinate_dual_apply_comm (u v : DigitVector p) : coordinateDualCovector u v = coordinateDualCovector v u := LinearMap.congr_fun (Finsupp.basisSingleOne.ext
     (f₂ := LinearMap.applyₗ u ∘ₗ coordinateDualLinearMap) fun n ↦ by
       simp [coordinateDualLinearMap, coordinateDualCovector, Finsupp.single_eq_pi_single]) v
-@[simp] theorem coeff_vector_coordinate_covector (n) : covectorCoefficientVector (coordinateCovector p n) = e p n := by rw [← coordinate_dual_basis, coeff_vector_coordinate_dual (digit_basis_vector_ne_zero n)]
+@[simp] theorem coeff_vector_coordinate_covector n : covectorCoefficientVector (coordinateCovector p n) = e p n := by rw [← coordinate_dual_basis, coeff_vector_coordinate_dual (digit_basis_vector_ne_zero n)]
 theorem coordinate_dual_embed (ι : ℕ ↪ ℕ) (u : DigitVector p) : coordinateDualCovector (embedDigitVector ι u) = embedDigitCovector ι (coordinateDualCovector u) := LinearMap.ext fun v ↦
     (coordinate_dual_apply_comm _ _).trans ((Finsupp.linearCombination_mapDomain _ ι u).trans
       (coordinate_dual_apply_comm (pullDigitCoordinates ι v) u))
@@ -2714,9 +2488,9 @@ theorem exists_contragredient_transpose_hom : ∃ τ : finitaryDigitAutomorphism
     exact coordinate_dual_injective (by simp_all)
   · simp [coordinate_dual_apply_comm (g.1 u), hT, coordinate_dual_apply_comm w]
 def matrixDefectLogSum (p : ℕ) [Fact p.Prime] : finitaryDigitAutomorphisms p →* finitaryDigitAutomorphisms p := exists_contragredient_transpose_hom.choose
-theorem contragredient_transpose_coordinate_dual (g : finitaryDigitAutomorphisms p) (u) : contragredientAction (matrixDefectLogSum p g) (coordinateDualCovector u) = coordinateDualCovector (g.1 u) :=
+theorem contragredient_transpose_coordinate_dual (g : finitaryDigitAutomorphisms p) u : contragredientAction (matrixDefectLogSum p g) (coordinateDualCovector u) = coordinateDualCovector (g.1 u) :=
   exists_contragredient_transpose_hom.choose_spec g u
-private theorem coordinate_dual_transpose_apply (g : finitaryDigitAutomorphisms p) (v) : coordinateDualCovector ((matrixDefectLogSum p g).1 v) = contragredientAction g (coordinateDualCovector v) := LinearMap.ext fun w ↦ by
+private theorem coordinate_dual_transpose_apply (g : finitaryDigitAutomorphisms p) v : coordinateDualCovector ((matrixDefectLogSum p g).1 v) = contragredientAction g (coordinateDualCovector v) := LinearMap.ext fun w ↦ by
   simpa [coordinate_dual_apply_comm w, coordinate_dual_apply_comm (g.1.symm w)] using
     contragredient_eq_iff_apply.1 (contragredient_transpose_coordinate_dual g (g.1.symm w)) v
 theorem contragredient_transpose_involutive (g : finitaryDigitAutomorphisms p) : matrixDefectLogSum p (matrixDefectLogSum p g) = g :=
@@ -2818,7 +2592,7 @@ theorem span_coordinate_covectors_eq_projective (c : ZMod p) : span (ZMod p) {co
 /-- A normalized biorthogonal pair arises from the first two standard vector and covector coordinates under a finitary automorphism. -/
 theorem IsBiorthogonalPair.exists_finitary_map_normalized_pair (h : IsBiorthogonalPair u v φ ψ) (h₁ : φ u = 1) (h₂ : ψ v = 1) : ∃ g : finitaryDigitAutomorphisms p,
     g.1 (e p 0) = u ∧ g.1 (e p 1) = v ∧ contragredientAction g (coordinateCovector p 0) = φ ∧ contragredientAction g (coordinateCovector p 1) = ψ := by
-  obtain ⟨g, hg⟩ := finitaryDigitAutomorphisms.exists_finitary_map_standard_frame (n := 2) ![u, v] ![φ, ψ]
+  obtain ⟨g, hg⟩ := finitaryDigitAutomorphisms.exists_finitary_map_standard_frame ![u, v] ![φ, ψ]
     (fun i ↦ by fin_cases i
                 exacts [h.integrable_point_from_shifted_base, h.integrable_shifted_point_from_base])
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h₁, h₂, h.eq₁, h.eq₂])
@@ -2826,7 +2600,7 @@ theorem IsBiorthogonalPair.exists_finitary_map_normalized_pair (h : IsBiorthogon
 /-- Independent digit vectors can be completed by finite covectors forming a normalized biorthogonal pair. -/
 theorem exists_biorthogonal_pair_of_indep (h : LinearIndependent (ZMod p) ![u, v]) :
     ∃ φ ψ, IsBiorthogonalPair u v φ ψ ∧ φ u = 1 ∧ ψ v = 1 := by
-  obtain ⟨φ, hfin, hφ⟩ := exists_finite_biorthogonal_covectors (n := 2) ![u, v] h
+  obtain ⟨φ, hfin, hφ⟩ := exists_finite_biorthogonal_covectors ![u, v] h
   simp at hφ
   exact ⟨φ 0, φ 1, ⟨hfin 0, hfin 1, by simp_all, by simp_all, hφ.1.2, hφ.2.1⟩, hφ.1.1, hφ.2.2⟩
 /-- Independent finite covectors can be completed by vectors forming a normalized biorthogonal pair. -/
@@ -2866,7 +2640,7 @@ theorem exists_covector_apply_ne_zero (hφ : IsFiniteNonzeroCovector p φ) : ∃
 /-- Every nonzero digit vector can serve as the first vector of a biorthogonal pair. -/
 theorem exists_biorthogonal_pair_of_vector (hu : u ≠ 0) : ∃ v φ ψ, IsBiorthogonalPair u v φ ψ := by
   obtain ⟨n, hn⟩ := Finsupp.ne_iff.1 hu
-  obtain ⟨v, ψ, h⟩ := exists_biorthogonal_extension_of_eval (coordinate_covector_is_finite n) (u := u) hn
+  obtain ⟨v, ψ, h⟩ := exists_biorthogonal_extension_of_eval (coordinate_covector_is_finite n) hn
   aesop
 /-- Every finite nonzero covector can serve as the first covector of a biorthogonal pair. -/
 theorem exists_biorthogonal_pair_of_covector (hφ : IsFiniteNonzeroCovector p φ) : ∃ u v ψ, IsBiorthogonalPair u v φ ψ := by
@@ -3041,14 +2815,16 @@ theorem metric_cone_pairing_smul_left (t : ℝ≥0) (x y : Y) :
   MetricCone.cone_pairing_smul_left t x y
 
 -- @[keep_shukta_api]
-theorem metric_cone_box_comm (x y : Y) : MetricCone.box x y = MetricCone.box y x := MetricCone.cone_box_comm x y
+open MetricCone in
+theorem metric_cone_box_comm (x y : Y) : box x y = box y x := cone_box_comm x y
 
 -- @[keep_shukta_api]
 theorem metric_cone_box_zero_right (x : Y) : MetricCone.box x 0 = x := MetricCone.box_zero_right x
 
 -- @[keep_shukta_api]
-theorem metric_cone_smul_box_distrib (t : ℝ≥0) (x y : Y) : t • MetricCone.box x y = MetricCone.box (t • x) (t • y) :=
-  MetricCone.smul_box_distrib t x y
+open MetricCone in
+theorem metric_cone_smul_box_distrib (t : ℝ≥0) (x y : Y) : t • box x y = box (t • x) (t • y) :=
+  smul_box_distrib t x y
 
 -- @[keep_shukta_api]
 theorem metric_cone_box_smul_same (s t : ℝ≥0) (x : Y) : MetricCone.box (s • x) (t • x) = (s + t) • x :=
@@ -3060,8 +2836,9 @@ theorem metric_cone_pairing_box_self (x y : Y) : MetricCone.conePairing (MetricC
   rw [MetricCone.cone_pairing_self, MetricCone.radial_norm_sq_box, MetricCone.cone_pairing_self, MetricCone.cone_pairing_self]
 
 -- @[keep_shukta_api]
-theorem metric_cone_dist_box_right_le (x y y' : Y) : dist (MetricCone.box x y) (MetricCone.box x y') ≤ dist y y' := by
-  simpa using MetricCone.dist_box_le_sum_dist x y x y'
+open MetricCone in
+theorem metric_cone_dist_box_right_le (x y y' : Y) : dist (box x y) (box x y') ≤ dist y y' := by
+  simpa using dist_box_le_sum_dist x y x y'
 end CompleteConeComparison
 
 -- @[keep_shukta_api]
@@ -3125,10 +2902,10 @@ theorem dist_smul_same_eq_abs_sub_mul (s t : ℝ≥0) (x : X) : dist (s • x) (
 
 -- @[keep_shukta_api]
 /-- Scalar multiplication on a box pairing cone is jointly continuous. -/
-theorem continuous_cone_smul : Continuous fun p : ℝ≥0 × X => p.1 • p.2 := by
-  refine continuous_iff_continuousAt.2 fun p => ?_
+theorem continuous_cone_smul : Continuous fun p : ℝ≥0 × X ↦ p.1 • p.2 := by
+  refine continuous_iff_continuousAt.2 fun p ↦ ?_
   rw [ContinuousAt, tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero (fun _ => dist_nonneg) (fun q => (dist_triangle _ (q.1 • p.2) _).trans_eq
+  refine squeeze_zero (fun _ ↦ dist_nonneg) (fun q ↦ (dist_triangle _ (q.1 • p.2) _).trans_eq
     (by rw [dist_smul_smul, dist_smul_same_eq_abs_sub_mul])) ?_
   exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
 end BoxPairingCone

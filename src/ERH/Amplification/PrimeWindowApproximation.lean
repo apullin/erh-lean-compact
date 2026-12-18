@@ -113,7 +113,7 @@ theorem scaled_profile_mass_le_two_mul {l : ℝ} (hl : 0 < l) {e : ℝ → ℝ�
 theorem admissible_rescaled_profile_family {ω : PrimeWeightDistribution} {S l : ℝ} (hS : 1 ≤ S) (hDigitLogNonneg : ∀ P ∈ ω.S, Real.log P ≤ S) {e : ℝ → ℝ≥0}
     (he : IsNormalizedBumpProfile l e) :
     HasBoundedPrimeDigitProfiles ω S 1 (fun _ (_ : Unit) ↦ singleLevelDigitProfile fun μ ↦ e (μ / l)) :=
-  ThreeNodeBump.admissible_prime_weight_family (γ := fun _ μ ↦ e (μ / l)) hS hS hDigitLogNonneg fun _ _ ↦
+  ThreeNodeBump.admissible_prime_weight_family hS hS hDigitLogNonneg fun _ _ ↦
     ⟨he.1.comp (measurable_id.div_const l), fun _ ↦ by exact_mod_cast he.2.1 _⟩
 
 
@@ -162,7 +162,7 @@ theorem uniform_add_const_mul {R : Type} [CommRing R] [Fintype R] {A B : DigitSa
     (c : R) : IsLocallyUniform fun ω ↦ A ω + c * B ω := by
   let e : R × R ≃ R × R := ⟨fun x ↦ (x.1 + c * x.2, x.2), fun x ↦ (x.1 - c * x.2, x.2), fun x ↦ by simp, fun x ↦ by simp⟩
   have h2 := h.comp (equal_fiber_sizes_of_equiv e)
-  exact IsLocallyUniform.joint_uniform_fst (E' := B) (by simpa)
+  exact IsLocallyUniform.joint_uniform_fst (by simpa)
 
 open Classical InvariantSplitWitness in
 theorem projective_conv_three_nodes_eq {A : ArithmeticShukta} (P : Nat.Primes) (y : Fin 3 → (A.res P).M.F)
@@ -368,7 +368,7 @@ theorem is_tiled_kernel_iter_trim_tent {η L : ℝ} (hη : 0 < η) (hContEps : �
     fun _ ↦ NNReal.coe_nonneg _, fun x ↦ (hb x).2.trans (asymmetric_tent_bump_le_half hη x), ?_, ?_⟩
   · intro x y
     refine (iter_trimmed_weight_lipschitz (bootstrapTrimArity L) (bootstrapIterCount L)
-      (f := nnrealTentBump η) (C := 2 / η) (by positivity) ?_ x y).trans
+      (C := 2 / η) (by positivity) ?_ x y).trans
       (mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _))
     intro u v
     rw [coe_nnreal_tent_bump hη, coe_nnreal_tent_bump hη, asymmetricTentBump, asymmetricTentBump,
@@ -532,7 +532,7 @@ theorem split_grid_window_profile_le_one (g : IsScaledIntegral) (L m h : ℕ) (�
   unfold singleLevelDigitProfile
   split_ifs <;> simp [TiledWindowSupport.ramp_slice_le_one]
 
-open Set Finset in
+open Set Finset IsScaledIntegral in
 /-- Bounds the cone distance between a split grid-window profile and a step profile by their logarithmic L2 integral. -/
 theorem cone_dist_split_window_le_integral (p : ℕ) [Fact p.Prime] (g : IsScaledIntegral) (L m h : ℕ) {ℓ : ℝ} (wd : ℝ)
     (hm : 1 ≤ m) (hℓ : 1 ≤ 200 * ℓ) (α i₀ i₁ : ℕ) :
@@ -547,25 +547,25 @@ theorem cone_dist_split_window_le_integral (p : ℕ) [Fact p.Prime] (g : IsScale
     (C := 1 + i₁) (lt_min hlo g.base_scale_pos) (isBoundedDecreasing_split_grid_window g L m h ℓ wd α).1
     ?_ (fun i μ ↦ ⟨(split_grid_window_profile_le_one g L m h ℓ wd α i μ).trans (by simp), ?_⟩) ?_).trans_eq ?_
   · intro i
-    unfold IsScaledIntegral.intervalBlockDigitProfile
+    unfold intervalBlockDigitProfile
     split_ifs
     · exact measurable_sum _ fun _ _ ↦ measurable_const.indicator measurableSet_Ioc
     simp
-  · unfold IsScaledIntegral.intervalBlockDigitProfile
+  · unfold intervalBlockDigitProfile
     split_ifs
     · refine (NNReal.coe_le_coe.2 (sum_le_card_nsmul _ _ 1 fun j _ ↦
         indicator_le (fun _ _ ↦ le_rfl) μ)).trans ?_
       refine le_trans ?_ (le_add_of_nonneg_left zero_le_one)
       simp only [nsmul_eq_mul, mul_one, NNReal.coe_natCast]
       simp
-    simp <;> positivity
+    simp; positivity
   · rintro i μ (h' | h')
     · have hn : gridMainWindow g L m ℓ wd μ ≠ 0 := by
         intro hz
         cases i <;> simp_all [singleLevelDigitProfile, TiledWindowSupport.ramp_slice_zero]
       exact Icc_subset_Icc (min_le_left ..) (le_max_left ..) (hs μ hn)
     refine Icc_subset_Icc (min_le_right ..) (le_max_right ..) ?_
-    unfold IsScaledIntegral.intervalBlockDigitProfile at h'
+    unfold intervalBlockDigitProfile at h'
     split at h' <;> try contradiction
     obtain ⟨j, hj, hj0⟩ := exists_ne_zero_of_sum_ne_zero h'
     have hi := mem_of_indicator_ne_zero hj0
@@ -671,9 +671,9 @@ theorem blockCutoffScale_mem_Icc_bounds {m B : ℕ} {wd r : ℝ} (hB : B ∈ Fin
   unfold bandNormalizedScale
   constructor
   · grw [← h3, ← h1, ← hr1]
-    field_simp <;> linarith
+    field_simp; linarith
   · grw [h4, h2, hr2]
-    field_simp <;> linarith
+    field_simp; linarith
 
 open Finset Real Rat in
 /-- Bounds the weighted sums of block capacities and cutoff scales over all dyadic blocks. -/
@@ -980,7 +980,7 @@ private theorem combinedTiledProfile_sq_diff_pos_le {A B a : ℕ} (hA : 0 < (A :
   split_ifs <;> simp only [NNReal.coe_one, NNReal.coe_zero] <;> first
     | linarith [mul_nonneg h1 (sub_nonneg.2 h2)]
     | (rw [regB_r0 hA (by linarith)] <;> linarith)
-    | (rw [regB_r1 hA (by linarith)] <;> linarith)
+    | (rw [regB_r1 hA (by linarith)]; linarith)
 theorem regB_nm {n i : ℕ} {μ : ℝ} (hi : i < n) (hμ : g.β * Real.exp (n * g.η) < μ) :
     μ ∉ g.encodedInput i := fun hm ↦ not_le.2 hμ (g.le_beta_mul_exp_of_mem_scaleBin hi hm)
 
@@ -1081,7 +1081,7 @@ private theorem sum_binDiscretizationJump_eq_sub {L I A : ℕ} (h : L ≤ I)
     linarith [(hf (a+1) L).2, (hf (a+1) I).1]
 private theorem integrableOn_div_Ioc {f : ℝ → ℝ} {j u C : ℝ} (hj : 0 < j) (hf : Measurable f) (h : ∀ μ, |f μ| ≤ C) :
     IntegrableOn (fun μ ↦ f μ / μ) (Set.Ioc j u) :=
-  Measure.integrableOn_of_bounded (M := C / j) measure_Ioc_lt_top.ne (hf.div measurable_id).aestronglyMeasurable
+  Measure.integrableOn_of_bounded measure_Ioc_lt_top.ne (hf.div measurable_id).aestronglyMeasurable
     ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun μ hμ ↦ by
       rw [Real.norm_eq_abs, abs_div, abs_of_pos (hj.trans hμ.1)]
       exact div_le_div₀ ((abs_nonneg _).trans (h μ)) (h μ) hj hμ.1.le))
@@ -1115,7 +1115,7 @@ def tiledProfileLevelError (hT : StepBoxUnionParams g L m (2 ^ h) k wd r iA tile
     ((combinedTiledProfile m (2 ^ h) k wd (r α) (lowerGridWindow g L m ℓ wd) (stepBoxLimitData hT α a α.isLt) α a d μ : ℝ) -
       ((stepBoxLimitData hT α a α.isLt).prefixRankDropProfile (iA α) d μ : ℝ)) ^ 2 / μ
 
-open Real StepGadgetThresholdLemmas Finset IsScaledIntegral in
+open Real StepGadgetThresholdLemmas Finset IsScaledIntegral Set in
 private theorem tiledProfileLevelError_pos_le (hR : PrimeWindowRegime κ ω g L m h k Y ℓ S G wd)
     (hT : StepBoxUnionParams g L m (2 ^ h) k wd r iA tileEnd) (hE : SnappedGridWindowSpec g L m h ℓ wd iA tileEnd)
     (α a : Fin (2 ^ h)) {d : ℕ} (hd : 1 ≤ d) :
@@ -1144,9 +1144,9 @@ private theorem tiledProfileLevelError_pos_le (hR : PrimeWindowRegime κ ω g L 
     rw [truncatedLimit_eq_zero_of_not_mem _ fun i hi ↦ regB_nm hi hq,
       remainderBoxProfile_eq_zero_above_exp hT α.isLt ((hT.lower_level_le _ α.isLt).trans hq.le), hz (.inr hq)]
     simp [linearSliceRamp_at_zero]
-  obtain ⟨i, hL, hi, hm, e⟩ := regB_mem hR hT α.isLt hμ hq (a := a) (d := d)
+  obtain ⟨i, hL, hi, hm, e⟩ := regB_mem hR hT α.isLt hμ hq
   rw [e, sum_eq_single_of_mem i (mem_Ico.mpr ⟨hL, hi⟩) fun j _ hj ↦ by
-    simp [Set.indicator_of_notMem fun h ↦ hj (scaleBin_index_eq_of_mem h hm)], Set.indicator_of_mem hm,
+    simp [indicator_of_notMem fun h ↦ hj (scaleBin_index_eq_of_mem h hm)], indicator_of_mem hm,
     Pi.one_apply, mul_one]
   have hr := hT.scale_factor_mem_Icc α α.isLt
   have hw := hT.scale_parameter_pos
@@ -1224,7 +1224,7 @@ theorem tiledProfileLevelError_zero_le (hR : PrimeWindowRegime κ ω g L m h k Y
       rw [singleLevelDigitProfile, ite_apply, if_pos rfl, truncatedLimit_eq_zero_of_not_mem _ fun i hi ↦ regB_nm hi hμ, add_zero, NNReal.coe_min, NNReal.coe_add, NNReal.coe_one,
         coe_toNNReal _ hlo.1, coe_toNNReal _ hS.1]
       by_cases hq : μ ≤ g.β * exp (iA α * g.η)
-      · obtain ⟨i, -, -, -, e⟩ := regB_mem hR hT α.isLt hμ hq (a := a) (d := 0)
+      · obtain ⟨i, -, -, -, e⟩ := regB_mem hR hT α.isLt hμ hq
         rw [e, if_pos (by unfold exists_level_extension_gadget
                           omega), if_pos hq, NNReal.coe_one, min_def]
         split_ifs <;> nlinarith [hS.1, hlo.2]
@@ -1317,7 +1317,7 @@ theorem isBoundedDecreasing_dyadicSlice_rem (hT : StepBoxUnionParams g L m (2 ^ 
     IsBoundedDecreasingDigitProfile (2 * m) (fun i μ ↦
       (basePoint (2 ^ h) a (bandLogReductionSum m k wd (r α) μ i / profileHeightBound (stepBandLimit m))).toNNReal) := by
   have := regB_cap (stepBandLimit m)
-  refine bounded_profile_of_real_slices (C := 1) (fun i ↦ TiledWindowSupport.measurable_comp_linearSliceRamp _ _
+  refine bounded_profile_of_real_slices (fun i ↦ TiledWindowSupport.measurable_comp_linearSliceRamp _ _
     ((measurable_remainderBoxProfile m k wd (r α) i).div_const _))
     (fun _ _ ↦ min_le_left ..) (fun μ i ↦ ?_) fun μ i hi ↦ ?_
   · have := antitone_remainderBoxProfile m k wd (r α) μ (Nat.le_succ i)
@@ -1364,7 +1364,7 @@ theorem windowTopIndex_nonneg_and_exp_le {g : IsScaledIntegral} {L m : ℕ} {wd 
     0 ≤ gridWindowIndex g L m ((m : ℝ) * wd) ∧
     g.gridEndpoint L / 2 * Real.exp (((gridWindowIndex g L m ((m : ℝ) * wd) : ℝ) + kernelSupportRadius (1 / 20) ((m : ℝ) ^ 40)⁻¹) *
       ((m : ℝ) ^ 40)⁻¹) ≤ 3 * ((m : ℝ) * wd) :=
-  let H := GridWindowSetup.edge_index_bound (g := g) (L := L) hComparisonInequality (hj.trans_le hLowerCutoffLeMWd)
+  let H := GridWindowSetup.edge_index_bound hComparisonInequality (hj.trans_le hLowerCutoffLeMWd)
   ⟨H.1 hLowerCutoffLeMWd, H.2.trans (by linarith)⟩
 
 open Set GridWindowSetup in
@@ -1387,7 +1387,7 @@ theorem isBoundedDecreasing_combinedProfile (hT : StepBoxUnionParams g L m (2 ^ 
       (measurable_sliced_primeWindowRamp g L m (2 ^ h) (2 ^ h - 1 - α) ℓ wd)
       (fun _ ↦ linearSliceRamp_toNNReal_le_one _ _ _))).add
     (isBoundedDecreasing_tiledLowerLimit hT α a))
-    (F := min 1) (fun _ _ ↦ min_le_min_left _) (by simp) (by fun_prop)
+    (fun _ _ ↦ min_le_min_left _) (by simp) (by fun_prop)
 end ShuktaAnalysis
 namespace ShuktaAnalysis
 open Shukta Shukta.DigitFiltrations Shukta.MetricCone
@@ -1430,7 +1430,7 @@ theorem ShuktaAnalyticData.dist_specialFiberFiltration_le_fano (P : Nat.Primes) 
   unfold ShuktaAnalyticData.specialFiberDigitFiltration
   split_ifs with h7
   · rw [(w.core P).isometry_core_filtration_map.dist_eq]
-    refine (Cone.dist_assemble_le_sqrt_diff_entropy (w.sys P h7) ha (ϱ := 1) (fun μ _ ↦ hFirstConstraint 0 μ) hE hPointwiseCompatibility).trans ?_
+    refine (Cone.dist_assemble_le_sqrt_diff_entropy (w.sys P h7) ha (fun μ _ ↦ hFirstConstraint 0 μ) hE hPointwiseCompatibility).trans ?_
     rw [NNReal.coe_one, mul_one]
     gcongr
     have h0 : 0 ≤ uniformEventProb fun ω ↦ E ω ≠ E' ω := measureReal_nonneg
@@ -1670,13 +1670,13 @@ theorem ShuktaAnalyticData.dist_special_fiber_shear_le_entropy (P : Nat.Primes) 
     (hPointwiseCompatibility : IsLocallyUniform E') (hShiftedResidueUniform : IsLocallyUniform fun ω ↦ E ω + κ (Z ω)) :
     dist (w.specialFiberDigitFiltration P n a E ⊞₂ kernelPartitionFiltration (w.A.res P) Z) (w.specialFiberDigitFiltration P n a E' ⊞₂ kernelPartitionFiltration (w.A.res P) Z) ≤
       4 * √(H fun ω ↦ E ω + κ (Z ω) - E' ω) := by
-  have hs := Cone.assemble_box_partition_shift_eq (w.sys P h7) κ ha (ϱ := 1) (fun μ _ ↦ hFirstConstraint 0 μ) hE hInputContextIndep
+  have hs := Cone.assemble_box_partition_shift_eq (w.sys P h7) κ ha (fun μ _ ↦ hFirstConstraint 0 μ) hE hInputContextIndep
   simp at hs
   simp [ShuktaAnalyticData.specialFiberDigitFiltration, dif_pos h7]
   rw [← (w.core P).core_map_partitionFiltration integerNodeProjectiveConv, ← (w.core P).core_map_box, ← (w.core P).core_map_box, ← hs,
     (w.core P).isometry_core_filtration_map.dist_eq]
   refine (ConeCalculus.dist_box_le_sum_dist _ _ _ _).trans ?_
-  simpa using Cone.dist_assemble_le_sqrt_diff_entropy (w.sys P h7) ha (ϱ := 1) (fun μ _ ↦ hFirstConstraint 0 μ) hShiftedResidueUniform hPointwiseCompatibility
+  simpa using Cone.dist_assemble_le_sqrt_diff_entropy (w.sys P h7) ha (fun μ _ ↦ hFirstConstraint 0 μ) hShiftedResidueUniform hPointwiseCompatibility
 
 open Real in
 /-- The mismatch probability and the logarithmic size bound control the entropy of a local difference variable. -/
@@ -1745,8 +1745,8 @@ theorem ShuktaAnalyticData.exists_projective_comparison_of_profile (P : Nat.Prim
   rw [dif_pos hP, show B.negateInput (w.A.res P) = (w.core P).levelSliceRel (B.negateInput (w.core P).W') by
     rw [DigitBlock.negateInput, DigitBlock.negateInput, (w.core P).core_map_action, level_slice_support_complement (w.core P)],
     ((w.core P).core_map_preserves_pairing_norm _ _).1]
-  simpa [Cone.assembleDigitBox] using Cone.neg_total_valuation_le_family_pairing (w.sys P hP) (σ := Unit) (A := fun _ ↦ a)
-    (F := fun ω _ ↦ E ω) (fun _ ↦ ha) (hE.comp (equal_fiber_sizes_of_equiv (Equiv.funUnique Unit _).symm)) B
+  simpa [Cone.assembleDigitBox] using Cone.neg_total_valuation_le_family_pairing (w.sys P hP)
+    (fun _ ↦ ha) (hE.comp (equal_fiber_sizes_of_equiv (Equiv.funUnique Unit _).symm)) B
 
 
 open StepTruncationTransferData in
@@ -1974,7 +1974,7 @@ theorem IsApproximateUniformReduction.unitIntervalMeasure {w : ShuktaAnalyticDat
 theorem IsApproximateUniformReduction.event_prob_ne_le_of_approx_reductions {w : ShuktaAnalyticData L} {P : Nat.Primes} {n : ℕ} [NeZero ((P : ℕ) ^ n)] {τ τ' : ℝ}
     {E E' : DigitSampleSpace → ZMod ((P : ℕ) ^ n)} {V : DigitSampleSpace → 𝓞 L} (h : w.IsApproximateUniformReduction P n τ E V) (h' : w.IsApproximateUniformReduction P n τ' E' V) :
     uniformEventProb (fun o ↦ E o ≠ E' o) ≤ τ + τ' :=
-  le_trans (measureReal_mono (s₂ := {o | E o ≠ w.readIndexedCoordinate P n (V o)} ∪ {o | E' o ≠ w.readIndexedCoordinate P n (V o)}) (by grind))
+  le_trans (measureReal_mono (by grind))
     (le_trans (measureReal_union_le _ _) (add_le_add h.2 h'.2))
 
 /-- A modular lift admits an approximately matching uniform residue variable with a quantitative error bound. -/
@@ -2192,7 +2192,7 @@ theorem exists_grid_approx_below_rational (w : ShuktaAnalyticData L) {y : w.W.M.
   have hdist : dist ((y.discretizeLevels δ θ hδ).translateLevels (-θ)) y ≤ 2 * δ := by
     refine le_trans (dist_triangle _ (y.discretizeLevels δ θ hδ) _) ?_
     rw [dist_translate_self_of_total_val_one hm, abs_neg, abs_of_nonneg hθ.1, dist_comm (y.discretizeLevels δ θ hδ), two_mul]
-    exact add_le_add hθ.2.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val (θ := θ) hδ y)
+    exact add_le_add hθ.2.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val hδ y)
   refine ⟨(y.discretizeLevels δ θ hδ).translateLevels (-θ), finitely_generated_of_step_range _ (finitely_generated_discretize _ hδ hy.fin) fun _ ↦ .inr (.inr ⟨_, rfl⟩),
     grid_filtration_of_round_and_shift hδ ⟨fun _ ha ↦ top_unique (le_trans hy.range.1.ge (y.anti ha)), hy.range.2⟩ hθ,
     le_trans (filtration_degree_shift_eq w.toExt _ _).le (le_trans hD hy.ht), hdist, fun a ↦ y.anti ?_, fun a ↦ y.anti ?_⟩
@@ -2391,7 +2391,7 @@ theorem exists_rational_list_box_approx (w : ShuktaAnalyticData L) (ω : PrimeWe
   intro l
   induction l with
   | nil =>
-    refine fun _ _ _ _ ↦ ⟨0, by simpa using Ext.IsRat.inducedConstruction (h := w.toExt), by simp, ?_⟩
+    refine fun _ _ _ _ ↦ ⟨0, by simpa using Ext.IsRat.inducedConstruction, by simp, ?_⟩
     have hz := fun P ↦ by simpa using reduced_subspace_hom_smul_eq w P 0 0
     simp [hz]
     exact ω.exceptional_weight_zero_of_support fun _ _ ↦ trivial
@@ -2412,7 +2412,7 @@ theorem exists_rational_list_box_approx (w : ShuktaAnalyticData L) (ω : PrimeWe
         aesop
       simp_all
     obtain ⟨h7, hT7, hB7⟩ := iterated_box_budget_le_scale_seven hS hc0 hc (by linarith) hTermwiseComparison (Nat.cast_nonneg _) hlen' hBs
-    obtain ⟨v', hv', hd', hm'⟩ := exists_rational_box_approx w ω hω (S := S ^ 7) (by linarith) (by linarith)
+    obtain ⟨v', hv', hd', hm'⟩ := exists_rational_box_approx w ω hω (by linarith) (by linarith)
       (le_trans (one_div_le_one_div_of_le (by positivity) (by linarith [pow_le_pow_right₀ (by linarith : 1 ≤ S) (by norm_num : 2 ≤ 7)] : S * S ≤ S ^ 7))
         (by aesop)) hδ₁ (by linarith) (by nlinarith) (by linarith) hB7 (by linarith) hua hv
     have H : ∀ {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] (x y z t : X), dist x (y ⊞₂ z) ≤ δ →
@@ -2436,7 +2436,7 @@ theorem exists_rational_finset_box_approx (w : ShuktaAnalyticData L) (ω : Prime
   have hck : (s.card : ℝ) * (δ / max (s.card : ℝ) 1) ≤ δ := by
     rw [mul_div_assoc', div_le_iff₀ (by linarith)]
     nlinarith [le_max_left (s.card : ℝ) 1]
-  obtain ⟨v, hv, hd, hm⟩ := exists_rational_list_box_approx w ω hω (u := u) (R := R) (B := B) (δ := δ / max (s.card : ℝ) 1) hS hc
+  obtain ⟨v, hv, hd, hm⟩ := exists_rational_list_box_approx w ω hω (u := u) (R := R) (B := B) hS hc
     (div_le_div₀ total_error_nonneg.le hδ (by linarith) (max_le hs (by linarith))) (le_trans (div_le_self total_error_nonneg.le hk1) hδ₁)
     (le_trans (Finset.sum_le_card_nsmul s R S hR) (by rw [nsmul_eq_mul]
                                                       nlinarith)) hΛ s.toList (by simp_all) (by simpa using le_trans hck hδ₁)
@@ -2466,7 +2466,7 @@ theorem exists_rational_iterated_box_average (w : ShuktaAnalyticData L) (ω : Pr
     | zero => rfl
     | succ n ih => rw [DigitFiltrations.iteratedBoxSum, cone_box_comm, ← ih, range_succ, reverse_append]
                    rfl
-  obtain ⟨v, hv, hd, hm⟩ := exists_rational_list_box_approx w ω hω (u := u) (R := fun _ ↦ R) (B := fun _ ↦ B) (T := N * R) hS hc
+  obtain ⟨v, hv, hd, hm⟩ := exists_rational_list_box_approx w ω hω (T := N * R) hS hc
     (div_le_div₀ total_error_nonneg.le hδ hN0 hN) (le_trans (div_le_self total_error_nonneg.le hN1) hδ₁) (by nlinarith) hΛ (range N).reverse (by simp_all)
     (by simp_all) (fun i hi ↦ ⟨hu i (by simp_all), hR, hB⟩) (by simp)
   simp only [map_const', sum_replicate, length_reverse, length_range, nsmul_eq_mul, hNδ, e] at hv hd hm

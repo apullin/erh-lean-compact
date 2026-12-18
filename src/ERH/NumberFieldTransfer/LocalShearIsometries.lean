@@ -60,7 +60,7 @@ theorem exists_rational_projective_conv_approx (w : ShuktaAnalyticData L) {k : �
 end GaloisProjectiveConv
 open MeasureTheory
 
-open Classical Real PolynomialFiltrations in
+open Classical Real PolynomialFiltrations GaloisProjectiveConv in
 /-- Public form of the rational projective-convolution approximation theorem with explicit exceptional-prime weight bound. -/
 theorem exists_rational_projective_conv (w : ShuktaAnalyticData L) ω {S δ} (hS : 100 ≤ S) (hω : w.HasFiniteSupportBound ω)
     (hc : w.fieldConstant ≤ S) (hδ : 1 / S ≤ δ) (hδ₁ : δ ≤ 1) {k : ℕ}
@@ -78,10 +78,10 @@ theorem exists_rational_projective_conv (w : ShuktaAnalyticData L) ω {S δ} (hS
         (toRealCoordinates s).1 * (p.2 : primeFieldAlgClosure P) = (toRealCoordinates s).2 * (p.1 : primeFieldAlgClosure P) → ∀ z : OnePoint (primeFieldAlgClosure P) → (w.A.res P).M.F,
           dist (w.reducedSubspaceHom P x) (projectiveConv (P : ℕ) (Finset.univ.image nd) z s) ≤
             ∑ v, dist (w.reducedSubspaceHom P (y v)) (z (nd v)) + 2 * k + δ + |∑ v, (z (nd v)).slopeMoment| :=
-  GaloisProjectiveConv.exists_frame_approx w hS hω hc hδ integralNodeMatrices hMatrixDetNeZero hap
+  exists_frame_approx w hS hω hc hδ integralNodeMatrices hMatrixDetNeZero hap
     hH hScaledSizeComparison log_node_abs_le_sq hp hoff hy hρ hB hΛ fun E h off bound large sum mean _ ↦ by
       rw [← h] at hProjectiveHeightEstimate ⊢
-      exact GaloisProjectiveConv.exists_rational_projective_conv_approx w E hp off bound large sum mean hProjectiveHeightEstimate
+      exact exists_rational_projective_conv_approx w E hp off bound large sum mean hProjectiveHeightEstimate
 
 namespace RationalFiltrationBounds
 
@@ -225,7 +225,7 @@ theorem exists_modulus_splitting_factors {T β baseFactorW τ P : ℝ} {ch cS q 
   have hprod : Z * T ^ k * T ^ 41 ≤ q := by
     grw [htB, htB]
     simp only [hZ, mul_assoc, ← pow_add]
-    convert hq using 3 <;> omega
+    convert hq using 3; omega
   have rounding {a b : ℕ} (hb : b ≠ 0) (hab : Z * T ^ a * T ^ b ≤ q) :
       ∃ n : ℕ, Z ≤ n ∧ (n : ℝ) * T ^ a ≤ q ∧ (q : ℝ) ≤ 2 * n * T ^ a := by
     have hx : 0 < T ^ a := by positivity
@@ -451,7 +451,7 @@ theorem exists_disjoint_sum_of_renamed_inputs (hI : HasIsometricPartitionEmbeddi
   let Y := g • x
   have hF := smul_realization_eq_realization_move (W := h.W) g ha
   have hY := (hx.smul g).fixed_off_of_depends_on hJ
-  have hY0 := (law_mean_invariant_under_action (W := h.W) g x).2.trans hx0
+  have hY0 := (law_mean_invariant_under_action g x).2.trans hx0
   rw [← place_pairing_smul p g, hF]
   let f := h.W.F
   let v := h.toPlaceEmbedding p
@@ -532,7 +532,7 @@ theorem finite_support_image_of_local_expansion {Γ : Type} {Z : DigitSampleSpac
 theorem finite_support_image_negate_input (B : DigitBlock) : IsFiniteSupportFiltrationImage h (B.negateInput h.W) := ⟨_, (digit_complement_input_admissible B.I).move B.g.2,
   (smul_realization_eq_realization_move B.g (digit_complement_input_admissible B.I)).symm⟩
 
-open DigitBlock StabilizerProjection in
+open DigitBlock StabilizerProjection Function in
 /-- Shearing and switching locally uniform inputs transfer a cone pairing lower bound to the pairing at the chosen place. -/
 theorem place_pairing_lower_bound_of_shear {h : NumberFieldLocalShuktaData L} (hI : HasIsometricPartitionEmbedding h) (p : LiftedFiltration L) {Γ baseLabelType auxiliaryLabelType baseInputType quotientLabelType blockLabelType : Type} [Fintype Γ] [AddCommGroup Γ]
     [Fintype baseLabelType] [Fintype auxiliaryLabelType] [Fintype baseInputType] [Fintype quotientLabelType] [Fintype blockLabelType]
@@ -578,10 +578,10 @@ theorem place_pairing_lower_bound_of_shear {h : NumberFieldLocalShuktaData L} (h
     DigitProbability.indep_of_right_factor hI' (by grind [IsDeterminedBy])
   have hZA := fst hZAW
   have hHW := (hZAW.box_assoc_on_compatible_points (hU.box_assoc_on_compatible_points hQ).1).1
-  have hf : (κ ∘ A).FactorsThrough J := by grind [Function.FactorsThrough, IsDeterminedBy]
+  have hf : (κ ∘ A).FactorsThrough J := by grind [FactorsThrough, IsDeterminedBy]
   obtain ⟨hX, hXJ⟩ : IsLocallyUniform X ∧ Indep X J := by
-    simpa only [hf.extend_apply 0, Function.comp_apply] using
-      shift (Z := J) hZ hJ (Function.extend J (κ ∘ A) 0)
+    simpa only [hf.extend_apply 0, comp_apply] using
+      shift (Z := J) hZ hJ (extend J (κ ∘ A) 0)
   have hXs := shift hZ hZG κ'
   have hNy := hShearImageReplicationBound X hX
   have hy0 := hNy.slopeMoment
@@ -692,7 +692,7 @@ open Shukta DigitFiltrations
 
 variable {O : Type} [CommRing O] {D : Type} [Fintype D] [DecidableEq D] {m : ℕ}
 
-open Finset Equiv in
+open Finset Equiv DigitProbabilityLemmas in
 /-- A shear of the interval coordinate preserves local uniformity under the independence hypothesis. -/
 theorem locally_uniform_of_interval_shear {σ : Type} [Fintype σ] [DecidableEq σ] [NeZero m] (b : σ → Module.Basis D ℤ O)
     {q : σ → ℕ} [∀ α, NeZero (q α)] {X : (α : σ) → DigitSampleSpace → modularBasisCoordinates D (q α)} (hX : IsLocallyUniform fun o α ↦ X α o)
@@ -707,10 +707,10 @@ theorem locally_uniform_of_interval_shear {σ : Type} [Fintype σ] [DecidableEq 
   let C (A : σ → Type) := (piCurry fun (α : σ) (_ : D) ↦ A α).symm
   let e := C fun α ↦ ZMod (q α)
   obtain ⟨E, Q, hU, hI, hE⟩ := exists_uniform_remainder_quotient_split
-    (DigitProbabilityLemmas.locally_uniform_comp_equiv hX e) integerNodeProjectiveConv
-    (DigitProbability.indep_of_left_factor hXZ (DigitProbabilityLemmas.determined_by_of_comp _ e)) (hm ·.1)
+    (locally_uniform_comp_equiv hX e) integerNodeProjectiveConv
+    (DigitProbability.indep_of_left_factor hXZ (determined_by_of_comp _ e)) (hm ·.1)
   refine ⟨fun α o j ↦ E ⟨α, j⟩ o, fun α o j ↦ Q ⟨α, j⟩ o,
-    DigitProbabilityLemmas.locally_uniform_comp_equiv hU
+    locally_uniform_comp_equiv hU
       ((C fun α ↦ ZMod m × Fin (q α / m)).symm.trans
         (piCongrRight fun _ ↦ arrowProdEquivProdArrow D _ _)), ?_, ?_⟩
   · exact DigitProbability.indep_of_left_factor hI fun _ _ h ↦
@@ -724,7 +724,7 @@ theorem locally_uniform_of_interval_shear {σ : Type} [Fintype σ] [DecidableEq 
       simp only [A, mem_univ, not_not] at h
       simp only [liftModularBasisVector, smul_sum, ← sum_add_distrib, ← mul_smul, ← add_smul, ← h]
     · simpa only [sum_const, nsmul_eq_mul, mul_div_assoc] using!
-        sum_le_sum (s := univ) fun j _ ↦ hE ⟨α, j⟩
+        sum_le_sum fun j _ ↦ hE ⟨α, j⟩
 
 end ShuktaAnalysis.Field
 end
@@ -794,7 +794,7 @@ theorem rank_bound_of_equivariant_arrow (ν : h.PrimeLocalPointFamily) (y y' : h
     linarith
   exact abs_sub_le_iff.2 ⟨key y y', dist_comm y' y ▸ key y' y⟩
 
-theorem uniform_rank_bound_of_finite_probes (y : h.W.M.F) : dist y.centerBySlopeMoment y = |y.slopeMoment| := IsGridStep.dist_centered_eq_abs_mean (W := h.W) y
+theorem uniform_rank_bound_of_finite_probes (y : h.W.M.F) : dist y.centerBySlopeMoment y = |y.slopeMoment| := IsGridStep.dist_centered_eq_abs_mean y
 
 theorem digit_filtration_sum_compat {σ : Type} (s : Finset σ) (p : σ → h.W.M.F) : (finsetBoxFold s p).slopeMoment = ∑ i ∈ s, (p i).slopeMoment := relation_finset_box_fold (r := fun (x : h.W.M.F) t ↦ x.slopeMoment = t)
     ValuedFiltration.slope_moment_zero
@@ -861,7 +861,7 @@ private theorem carry_mul_add_val {k m N : ℕ} [NeZero k] [NeZero m]
     (((a.val * m + b.val : ℕ) : ZMod N)).val = a.val * m + b.val :=
   val_natCast_of_lt (lt_of_lt_of_le (by nlinarith [a.val_lt, b.val_lt]) hN)
 
-open ZMod in
+open ZMod Nat in
 private def carryRadixEquiv {k m N : ℕ} [NeZero k] [NeZero m] (hm : k * m = N) :
     ZMod k × ZMod m ≃ ZMod N := by
   letI : NeZero N := hm ▸ inferInstanceAs (NeZero (k * m))
@@ -872,7 +872,7 @@ private def carryRadixEquiv {k m N : ℕ} [NeZero k] [NeZero m] (hm : k * m = N)
   have h := congrArg val e
   simp only [carry_mul_add_val hm.le] at h
   have hb := congrArg (· % m) h
-  simp only [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt b.val_lt, Nat.mod_eq_of_lt b'.val_lt] at hb
+  simp only [mul_add_mod_self_right, mod_eq_of_lt b.val_lt, mod_eq_of_lt b'.val_lt] at hb
   exact Prod.ext (val_injective _ (by nlinarith [NeZero.pos m])) (val_injective _ hb)
 
 open Equiv in
@@ -1026,8 +1026,6 @@ theorem uniform_shifted_combinedBlock {U : DigitSampleSpace → ∀ α, modularB
 
 end ModularCarryUniformity
 end ShuktaAnalysis.Field
-end
-noncomputable section
 open scoped NNReal
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta MetricCone Shukta.DigitFiltrations ShuktaAnalysis.Field
@@ -1098,7 +1096,7 @@ theorem placePairing_add_sum_part_le (f : h.W.M.F → ℝ) (hT : IsIndependentDi
   have hα : x α = x0 α := ite_eq_right ha
   let J := commonRefinement (V α) (commonRefinement (fun ω (β : {β // β ≠ α}) ↦ T β ω) G)
   have K := isBoxSubcone_replicationBound_fixed (h := h) J
-  have hb := K.box _ (K.finsetBoxFold (u := x) (s := univ) fun β _ ↦
+  have hb := K.box _ (K.finsetBoxFold (s := univ) fun β _ ↦
     ⟨(hx β).1, by
       by_cases e : β = α
       · subst β; exact hα.symm ▸ (hV α).mono (DigitProbabilityLemmas.determined_by_pair_left _ _)
@@ -1127,7 +1125,7 @@ theorem placePairing_finsetBox_partition_le (hI : HasIsometricPartitionEmbedding
         obtain ⟨B, hB, haway⟩ := (hScaledWindowGeOne α).exists_lift_of_slice_tuple_mem_up (hY α)
         have e := hB.top (W := h.W)
         have hn := (finite_support_image_negate_input (h := h) B).smul (c α)
-        have ht := e ▸ (finite_support_image_of_local_expansion (h := h) (hY α).1).smul (c α)
+        have ht := e ▸ (finite_support_image_of_local_expansion (hY α).1).smul (c α)
         have op := B.opposite_pairs (W := h.W)
         have os := op.smul (c α)
         have flat {w : h.W.M.F} (hw : IsFixedOverVariable _ w) := op.is_split_along_iff_flat_locus.1
@@ -1155,7 +1153,7 @@ theorem remaining_digit_box_fixed {targetX : σ → Type} {X : ∀ α, DigitSamp
 
 end PlacePairingUpdates
 
-open Finset DigitProbabilityLemmas in
+open Finset DigitProbabilityLemmas Fintype in
 /-- Transfers a local-place pairing lower bound from one spliced coordinate family to an approximately equivalent one. -/
 theorem placePairing_splice_exchange_le (hI : HasIsometricPartitionEmbedding h) (p : LiftedFiltration L) {σ : Type} [Fintype σ] [DecidableEq σ]
     {Γ₁ Γ₂ targetXCoord targetYp targetRx targetC targetProj : σ → Type} [∀ α, Fintype (Γ₁ α)] [∀ α, Fintype (Γ₂ α)] [∀ α, Fintype (targetXCoord α)]
@@ -1170,8 +1168,8 @@ theorem placePairing_splice_exchange_le (hI : HasIsometricPartitionEmbedding h) 
     {y : h.W.M.F} (hy0 : IsNonpositiveOnFixedPoints y) (hy : IsFixedOverVariable (fun ω α ↦ X α ω) y) {o : ℝ} (hWitnessCondition : 0 ≤ o)
     (ho : ∀ α, -o ≤ conePairing y (kernelPartitionFiltration h.W (C α))) {r : h.W.M.F} (hr0 : IsNonpositiveOnFixedPoints r) (hr : IsFixedOverVariable G r)
     (s : σ → ℝ≥0) {s₀ : ℝ≥0} (hs : ∀ α, s α ≤ s₀) :
-    (h.toPlaceEmbedding p).b y ((h.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig h.W X'' s ⊞₂ r)) - Fintype.card σ * s₀ * o -
-        radialNorm y * (Fintype.card σ * s₀ * φ) ≤
+    (h.toPlaceEmbedding p).b y ((h.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig h.W X'' s ⊞₂ r)) - card σ * s₀ * o -
+        radialNorm y * (card σ * s₀ * φ) ≤
       (h.toPlaceEmbedding p).b y ((h.toPlaceEmbedding p).centeredFiltrationLift (spliceConfig h.W (fun α ↦ commonRefinement (quotBlockProj α) (Rx α)) s ⊞₂ r)) := by
   haveI := h.toExt.extended_filtered_system_is_dense
   let T α := commonRefinement (commonRefinement (X'' α) (Y₀ α)) (Rx α)
@@ -1225,12 +1223,12 @@ theorem placePairing_splice_exchange_le (hI : HasIsometricPartitionEmbedding h) 
   have s1 := lower (fun α ↦ sm (dx α)) (fun α ↦ fix (dx α)) dc
     (fun α ↦ ext α (hFirstEventualConstraint α) (dc α) (dx α))
   change ψ a + _ ≤ ψ ac at s1
-  have hn : -(Fintype.card σ * s₀ * o) ≤ ∑ α, (s α : ℝ) * conePairing y (kernelPartitionFiltration h.W (C α)) := by
+  have hn : -(card σ * s₀ * o) ≤ ∑ α, (s α : ℝ) * conePairing y (kernelPartitionFiltration h.W (C α)) := by
     simpa [nsmul_eq_mul, mul_assoc] using
       sum_le_sum (s := (univ : Finset σ)) fun α _ ↦
         show -((s₀ : ℝ) * o) ≤ (s α : ℝ) * conePairing y (kernelPartitionFiltration h.W (C α)) by
           nlinarith [hs α, ho α]
-  have hdist : dist (P ac) (P e) ≤ Fintype.card σ * s₀ * φ := by
+  have hdist : dist (P ac) (P e) ≤ card σ * s₀ * φ := by
     refine (dist_box_le_sum_dist _ _ _ _).trans ?_
     rw [dist_self, add_zero]
     refine (dist_finset_box_fold_le_sum _ _ _).trans ?_
@@ -1240,7 +1238,7 @@ theorem placePairing_splice_exchange_le (hI : HasIsometricPartitionEmbedding h) 
         rw [joint (hFirstEventualConstraint α).symm, joint ((iXY α).mono (hJointInputFactorization α)
           (determined_by_refl _)), dist_scale_cone_points]
         bound
-  have s2 : ψ ac - radialNorm y * (Fintype.card σ * s₀ * φ) ≤ ψ e := by
+  have s2 : ψ ac - radialNorm y * (card σ * s₀ * φ) ≤ ψ e := by
     have dz x := (m.centered_lift_metric_and_slope x x).2.1
     have hl : ψ ac - ψ e ≤ _ := (abs_le.mp (abs_lift_pairing_error_le m hy0.slopeMoment (dz _) (dz _))).2
     linarith only [hl, mul_le_mul_of_nonneg_left ((m.dist_place_map_le _ _).trans hdist) (radial_norm_nonneg y)]
@@ -1250,7 +1248,7 @@ theorem placePairing_splice_exchange_le (hI : HasIsometricPartitionEmbedding h) 
     (fun α ↦ remaining_digit_box_fixed hy dXT α (determined_by_refl _)) s
   have i' α := ext α (iRx α).symm (rr α) (l α)
   have hz α := (pairing_joint_full_of_indep (i' α).symm
-    (remaining_digit_box_fixed (G := G) hy dXT α (dX α))).2
+    (remaining_digit_box_fixed hy dXT α (dX α))).2
   have hv α := joint ((iRx α).mono (dp' α) (determined_by_refl _)) (s α)
   have s4 : ψ v ≤ ψ (fun α ↦ s α • kernelPartitionFiltration h.W (commonRefinement (quotBlockProj α) (Rx α))) := by
     simpa only [hz, mul_zero, sum_const_zero, add_zero, v, hv] using!
@@ -1329,7 +1327,7 @@ theorem exists_uniform_fiber_block_encoding {Y Λ : Type} [Fintype Y] [Decidable
   have hc' := congrArg ((↑) : ℕ → ℝ) hc
   push_cast at hc'
   have hG' : (G.card : ℝ) + ((Finset.univ.filter fun y ↦ ¬ good (lam y)).card : ℝ) = card Y := by
-    exact_mod_cast Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun y ↦ good (lam y))
+    exact_mod_cast Finset.card_filter_add_card_filter_not (fun y ↦ good (lam y))
   nlinarith only [mul_le_mul_of_nonneg_left hG ha, mul_le_mul_of_nonneg_left hsize (Nat.cast_nonneg k),
     mul_le_mul_of_nonneg_right ha1 (by positivity : 0 ≤ ((Finset.univ.filter fun y ↦ ¬ good (lam y)).card : ℝ)),
     hG', congrArg (a * ·) hG', hc', hExceptionalPrimeEstimate]
@@ -1592,7 +1590,7 @@ def quotientBoxProjection (b : Module.Basis D ℤ (𝓞 L)) (𝔫 : Ideal (𝓞 
     (𝓞 L ⧸ 𝔫) × (D → ℕ) :=
   (Ideal.Quotient.mk 𝔫 (liftModularBasisVector b x), optionalClassCode Ω x)
 
-open QuotientBoxFiber Nat in
+open QuotientBoxFiber Nat DigitProbabilityLemmas in
 /-- Constructs an almost-invertible quotient-and-box encoding of a shifted uniform modular coordinate pair. -/
 theorem exists_quotientBox_fiber_encoding {b : Module.Basis D ℤ (𝓞 L)} {c : ℝ} (hb : HasIntegralBasisBounds b c) {π : 𝓞 L} (hπ : π ≠ 0)
     {𝔫 : Ideal (𝓞 L)} (hLocalSupportConstraint : 𝔫 ≠ ⊥) (hIdealLeSpanPi : 𝔫 ≤ Ideal.span {π}) {rowKernel : ℝ}
@@ -1648,9 +1646,9 @@ theorem exists_quotientBox_fiber_encoding {b : Module.Basis D ℤ (𝓞 L)} {c :
       rw [← mul_div_assoc, le_div_iff₀ hOmega', one_mul]
       nlinarith [mul_nonneg (sub_nonneg.mpr hc5) hρ0, mul_nonneg hc0 hρ0]
     exact ⟨fun _ ↦ 0, Y0, fun _ _ _ ↦ rfl,
-      hU.indep_generated_of_disjoint_supports.symm.mono (fun _ _ _ ↦ rfl) (DigitProbabilityLemmas.determined_by_refl X''),
-      DigitProbabilityLemmas.determined_by_pair_right _ _, DigitProbabilityLemmas.determined_by_pair_right _ _, hXY, fun _ ↦ 0, fun _ ↦ 0,
-      (DigitProbabilityLemmas.finite_entropy_formula _).trans h1, (DigitProbabilityLemmas.finite_entropy_formula _).trans h1⟩
+      hU.indep_generated_of_disjoint_supports.symm.mono (fun _ _ _ ↦ rfl) (determined_by_refl X''),
+      determined_by_pair_right _ _, determined_by_pair_right _ _, hXY, fun _ ↦ 0, fun _ ↦ 0,
+      (finite_entropy_formula _).trans h1, (finite_entropy_formula _).trans h1⟩
   have ha : 0 ≤ a := sub_nonneg.mpr (by exact_mod_cast hOmegaFormula.le)
   have hB : 0 < B := by dsimp [B]; positivity
   have hnum : wrapBound + γ ≤ τ := by
@@ -1704,11 +1702,11 @@ theorem exists_quotientBox_fiber_encoding {b : Module.Basis D ℤ (𝓞 L)} {c :
   let δ x := reduceBasisCoords b yMod (divAt (proj x) x)
   let Y' ω := Y0 ω + δ (X ω)
   have hW : uniformEventProb (fun ω ↦ liftModularBasisVector b (X ω) ≠ shiftedBasisLift b π (X'' ω) (Y0 ω)) ≤ wrapBound := by
-    have hind := hU.indep_generated_of_disjoint_supports.mono (DigitProbabilityLemmas.determined_by_refl X'')
-      (DigitProbabilityLemmas.determined_by_of_comp Y0 fun y ↦ -(π * liftModularBasisVector b y))
+    have hind := hU.indep_generated_of_disjoint_supports.mono (determined_by_refl X'')
+      (determined_by_of_comp Y0 fun y ↦ -(π * liftModularBasisVector b y))
     simpa only [X, translateModularCoords, shiftedBasisLift, sub_eq_add_neg,
       ← reduce_basis_coords_hom_apply, map_neg] using
-      prob_lift_translate_ne_add_le b hU.joint_uniform_fst hind (B := ⌊c ^ 3 * R * yMod⌋₊) (fun ω ↦ le_floor (by
+      prob_lift_translate_ne_add_le b hU.joint_uniform_fst hind (fun ω ↦ le_floor (by
         simp only [basisCoeffMaxAbs, map_neg, Finsupp.neg_apply, Int.natAbs_neg]
         change (basisCoeffMaxAbs b (π * liftModularBasisVector b (Y0 ω)) : ℝ) ≤ _
         grw [hb.basis_max_coeff_mul_le, hR]
@@ -1717,7 +1715,7 @@ theorem exists_quotientBox_fiber_encoding {b : Module.Basis D ℤ (𝓞 L)} {c :
   have hF : uniformEventProb (fun ω ↦ ¬P (X'' ω) (Y0 ω)) ≤ γ := by
     let Q := fun p : modularBasisCoordinates D q × modularBasisCoordinates D yMod ↦ ¬P p.1 p.2
     change uniformEventProb (fun ω ↦ Q (commonRefinement X'' Y0 ω)) ≤ γ
-    rw [DigitProbabilityLemmas.event_prob_of_locally_uniform hU Q, SharedLabelAssignment.uniformEventProb,
+    rw [event_prob_of_locally_uniform hU Q, SharedLabelAssignment.uniformEventProb,
       Fintype.card_prod, cast_mul, div_le_iff₀ (by positivity)]
     simp only [Finset.card_filter, Fintype.sum_prod_type, cast_sum]
     rw [mul_left_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
@@ -1783,8 +1781,8 @@ theorem exists_quotientBox_fiber_encoding {b : Module.Basis D ℤ (𝓞 L)} {c :
     (ScalarQuotientBox.uniformEventProb_mono ?_).trans herr⟩
   · have u := hU.comp (equal_fiber_sizes_of_equiv (Equiv.prodCongrRight E))
     exact u.indep_generated_of_disjoint_supports.symm.mono
-      (DigitProbabilityLemmas.determined_by_of_comp _ (fun (k : Fin _) ↦ (k : ℕ) / _))
-      (DigitProbabilityLemmas.determined_by_refl X'')
+      (determined_by_of_comp _ (fun (k : Fin _) ↦ (k : ℕ) / _))
+      (determined_by_refl X'')
   · intro ω ω' e
     simp only [commonRefinement, Y', Prod.mk.injEq] at e
     exact add_right_cancel (e.1 ▸ e.2)

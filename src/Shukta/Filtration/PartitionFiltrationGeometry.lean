@@ -87,7 +87,7 @@ structure ShiftedLatticeSystem (R : Type) [CommRing R] extends CompleteRelativeR
   map_mem' : ∀ {ι κ} [Fintype ι] [Fintype κ] [DecidableEq κ] (t : Matrix κ ι R) (s : Matrix ι κ R),
     t * s = 1 → (∀ A ∈ L ι, A.map t ∈ L κ) ∧ ∀ A ∈ L ι, A.pullbackTensorValuation s ∈ L κ
   directSum_mem_lattice : ∀ {ι κ} [Fintype ι] [Fintype κ], ∀ A ∈ L ι, ∀ B ∈ L κ, A.degree_direct_sum_of_generated B ∈ L (ι ⊕ κ)
-  closed : ∀ {ι} [Fintype ι] (A : ℕ → toSubspaceSystem.Sub ι) (B), (∀ n, A n ∈ L ι) →
+  closed : ∀ {ι} [Fintype ι] (A : ℕ → toSubspaceSystem.Sub ι) B, (∀ n, A n ∈ L ι) →
     Tendsto (fun n ↦ rel (A n) B + rel B (A n)) atTop (𝓝 0) → B ∈ L ι
   shift : ℝ → ∀ (ι : Type) [Fintype ι], L ι ≃o L ι
   shift_add : ∀ s t ι [Fintype ι] A, shift (s + t) ι A = shift s ι (shift t ι A)
@@ -287,7 +287,7 @@ theorem indexed_product_mem_subspace_system {J : Type} [Fintype J] {A : J → N.
   simp [mem_indexed_subspace_product, mem_subspace_direct_sum, Option.forall, and_comm]
 
 theorem coordinate_power_mem_system {A : N.toSubspaceSystem.Sub Unit} (h : A ∈ N.L Unit) : A.pow ι ∈ N.L ι := by
-  convert comap_permMatrix_mem_lattice (Equiv.punitProd ι) (indexed_product_mem_subspace_system (J := ι) fun _ ↦ h) using 1
+  convert comap_permMatrix_mem_lattice (Equiv.punitProd ι) (indexed_product_mem_subspace_system fun _ ↦ h) using 1
   ext
   rw [mem_subspace_coordinate_power, mem_pullback_reindex_matrix, mem_indexed_subspace_product]
   rfl
@@ -565,7 +565,7 @@ open RankedSubspaceSystem SubspaceSystem in
 def HasIndependentSupports {M : RankedSubspaceSystem.{u} K} (Q : IndexedPartitionFiltration N → Prop) (F : IndexedPartitionFiltration N → M.F) : Prop :=
   ∀ (I I' : Finset N), Disjoint I I' → ∀ {ι κ : Type} [Fintype ι] [Fintype κ]
     (S : M.Sub ι) (T : M.Sub κ), IsGeneratedSubspace (supportedStepSet Q F I) ι S → IsGeneratedSubspace (supportedStepSet Q F I') κ T →
-    subspaceRank (M := M) (S.subspaceTensorBox T) = subspaceRank S * subspaceRank T
+    subspaceRank (S.subspaceTensorBox T) = subspaceRank S * subspaceRank T
 
 open IndexedPartitionFiltration in
 /-- Predicate asserting that pairwise step intersections of a filtration realization follow the bivariate Gaussian tail law. -/
@@ -573,7 +573,7 @@ def HasGaussianPairLaw {M : RankedSubspaceSystem.{u} K} (Q : IndexedPartitionFil
   ∀ (I : Finset N) (x x' : IndexedPartitionFiltration N), Q x → Q x' → IsChainCompatible I x x' → ∀ p q r : ℝ,
     p ^ 2 = filtrationInnerProd I x x → p * q = filtrationInnerProd I x x' →
     q ^ 2 + r ^ 2 = filtrationInnerProd I x' x' →
-    ∀ a b, RankedSubspaceSystem.subspaceRank (M := M) ((F x).step a ⊓ (F x').step b) = bivariateGaussianTailProb p q r a b
+    ∀ a b, RankedSubspaceSystem.subspaceRank ((F x).step a ⊓ (F x').step b) = bivariateGaussianTailProb p q r a b
 
 open MetricCone in
 /-- Model of Gaussian filtrations on the binary index space with independence, convolution, and prime defect bounds. -/
@@ -768,7 +768,7 @@ theorem exists_label_preserving_involution {β : Type} (label : α → β) (hf :
   have ha {n} (hn : n ∈ J) : swapDisjointImage J f (f n) = n := by
     simp [swapDisjointImage, disjoint_left.1 hd (mem_image_of_mem f hn), mem_image_of_mem f hn]
     exact hf.leftInvOn_invFunOn hn
-  have key (n) : swapDisjointImage J f (swapDisjointImage J f n) = n ∧ label (swapDisjointImage J f n) = label n := by
+  have key n : swapDisjointImage J f (swapDisjointImage J f n) = n ∧ label (swapDisjointImage J f n) = label n := by
     by_cases h₁ : n ∈ J
     · simp [show swapDisjointImage J f n = f n from if_pos h₁, ha h₁, hl n h₁]
     by_cases h₂ : n ∈ J.image f
@@ -824,7 +824,7 @@ instance instNonemptyRichIndex : Nonempty RichIndex := inferInstanceAs (Nonempty
 /-- Finds a label-preserving involution moving a finite index set disjointly off a given avoidance set. -/
 theorem exists_disjoint_label_involution (J A : Finset RichIndex) : ∃ σ : Equiv.Perm RichIndex, (∀ n, (σ n).1 = n.1) ∧ σ * σ = 1 ∧
     Disjoint (J.image σ) (A ∪ J) ∧ ∀ n, n ∉ J ∪ J.image σ → σ n = n := by
-  obtain ⟨S, hS⟩ : ∃ S : ℕ, ∀ y ∈ A ∪ J, y.2 ≤ S := ⟨_, fun y hy ↦ le_sup (f := fun n : RichIndex ↦ n.2) hy⟩
+  obtain ⟨S, hS⟩ : ∃ S : ℕ, ∀ y ∈ A ∪ J, y.2 ≤ S := ⟨_, fun y hy ↦ le_sup hy⟩
   let f : RichIndex → RichIndex := fun n ↦ (n.1, n.2 + S + 1)
   have hd : Disjoint (J.image f) (A ∪ J) := disjoint_left.2 fun z hz h ↦ by
     grind
@@ -921,7 +921,7 @@ theorem Renaming.partitionEntropy_move_eq {g : Equiv.Perm (ConfigSpace N)} {I : 
     refine Fintype.expect_equiv σ _ _ fun a ↦ ?_
     simp only [dens]
     congr 4
-    exact congrArg (Nat.cast (R := ℚ≥0)) (card_equiv σ fun b ↦ by simp_all)⟩
+    exact congrArg Nat.cast (card_equiv σ fun b ↦ by simp_all)⟩
 theorem IndexedPartitionFiltration.move_one_eq_self (x : IndexedPartitionFiltration N) : x.move 1 = x := rfl
 theorem IndexedPartitionFiltration.move_mul (g h : Equiv.Perm (ConfigSpace N)) (x : IndexedPartitionFiltration N) : x.move (g * h) = (x.move h).move g :=
   rfl
@@ -930,15 +930,16 @@ open Classical in
 /-- Number of finset configurations mapped to a given value after zero-extension. -/
 def fiberCardOnFinset {α : Type} (I : Finset N) (f : ConfigSpace N → α) (a : α) : ℕ :=
   (univ.filter fun b ↦ f (extendFromDenseImage I b) = a).card
+open Equiv ConstraintTerm in
 /-- Two supported functions with matching fiber counts on a finset are intertwined by a renaming. -/
-theorem exists_renaming_of_fiber_card_eq {α : Type} (I : Finset N) (f f' : ConfigSpace N → α) (hf : ConstraintTerm.IsFinitelySupportedSubspace (Setoid.ker f) I)
-    (hf' : ConstraintTerm.IsFinitelySupportedSubspace (Setoid.ker f') I) (h : ∀ a, fiberCardOnFinset I f a = fiberCardOnFinset I f' a) :
+theorem exists_renaming_of_fiber_card_eq {α : Type} (I : Finset N) (f f' : ConfigSpace N → α) (hf : IsFinitelySupportedSubspace (Setoid.ker f) I)
+    (hf' : IsFinitelySupportedSubspace (Setoid.ker f') I) (h : ∀ a, fiberCardOnFinset I f a = fiberCardOnFinset I f' a) :
     ∃ g, Renaming g I ∧ ∀ ω, f' (g ω) = f ω := by
   classical
   unfold fiberCardOnFinset at h
   have E a : {b // f (extendFromDenseImage I b) = a} ≃ {b // f' (extendFromDenseImage I b) = a} :=
     Fintype.equivOfCardEq (by simpa [Fintype.card_subtype] using h a)
-  let e := (Equiv.sigmaFiberEquiv _).symm.trans ((Equiv.sigmaCongrRight E).trans (Equiv.sigmaFiberEquiv _))
+  let e := (sigmaFiberEquiv _).symm.trans ((sigmaCongrRight E).trans (sigmaFiberEquiv _))
   have he b : f' (extendFromDenseImage I (e b)) = f (extendFromDenseImage I b) := (E _ ⟨b, rfl⟩).2
   exact ⟨extendLocalPerm I e, renaming_extendLocalPerm e, fun ω ↦ (hf' (coordPartition_iff_restrict_eq.2 (by rw [restrict_extendLocalPerm, restrict_zeroExtend_eq]))).trans ((he _).trans (hf (coordPartition_zeroExtend_restrict ω)))⟩
 /-- Realizes a finitely supported size-preserving coordinate permutation as a configuration-space renaming. -/
@@ -949,9 +950,9 @@ theorem exists_renaming_of_coord_perm (σ : Equiv.Perm N) (hσ : ∀ n, Alphabet
     fun I ↦ ⟨coordPartition_move_coordPerm hσ I, complCoord_move_coordPerm hσ I⟩⟩
 end RenamingActionSection
 
-theorem stabilizer_mul_mem (Z : ConstraintTerm RichIndex) {g h : finiteRenamingGroup RichIndex} (hg : ∀ ω, Z (g.1 ω) ω) (hh : ∀ ω, Z (h.1 ω) ω) (ω) :
+theorem stabilizer_mul_mem (Z : ConstraintTerm RichIndex) {g h : finiteRenamingGroup RichIndex} (hg : ∀ ω, Z (g.1 ω) ω) (hh : ∀ ω, Z (h.1 ω) ω) ω :
     Z ((g * h).1 ω) ω := Z.trans (hg _) (hh ω)
-theorem stabilizer_inv_mem (Z : ConstraintTerm RichIndex) {g : finiteRenamingGroup RichIndex} (hg : ∀ ω, Z (g.1 ω) ω) (ω) : Z ((g⁻¹).1 ω) ω :=
+theorem stabilizer_inv_mem (Z : ConstraintTerm RichIndex) {g : finiteRenamingGroup RichIndex} (hg : ∀ ω, Z (g.1 ω) ω) ω : Z ((g⁻¹).1 ω) ω :=
   Z.symm (by simpa using hg (g.1.symm ω))
 /-- Subgroup of finite renamings fixing every equivalence class of a given partition. -/
 def partitionStabilizer (Z : ConstraintTerm RichIndex) : Subgroup (finiteRenamingGroup RichIndex) where
@@ -991,10 +992,10 @@ private theorem comap_copy_complCoord_eq (c : ℕ) (I : Finset RichIndex) :
 theorem exists_renaming_copy_embed (c : ℕ) (I : Finset RichIndex) : ∃ g : finiteRenamingGroup RichIndex,
     (coordPartition I).move g.1 = coordPartition (I.image (pairCopyEmbed c)) ∧ (complCoordPartition I).move g.1 = complCoordPartition (I.image (pairCopyEmbed c)) ∧
       ∀ x : IndexedPartitionFiltration RichIndex, x.IsSupportedFiltration I → x.embedCopyFiltration c = x.move g.1 := by
-  obtain ⟨τ, hTauPreservesLabel, hTauInvolutive, hDisjointSwap, hTauFixesOutside⟩ := RenamingPerm.exists_disjoint_label_involution I (I ∪ I.image (pairCopyEmbed c))
+  obtain ⟨τ, hTauPreservesLabel, hTauInvolutive, hDisjointSwap, hTauFixesOutside⟩ := exists_disjoint_label_involution I (I ∪ I.image (pairCopyEmbed c))
   have hτ n : τ (τ n) = n := DFunLike.congr_fun hTauInvolutive n
   obtain ⟨ρ, hRhoPreservesLabel, -, hRhoApplyOnImage, hRhoFixesOutside⟩ := exists_label_preserving_involution (fun n : RichIndex ↦ n.1)
-    (J := I.image τ) (f := fun n ↦ pairCopyEmbed c (τ n)) (fun a _ b _ e ↦ τ.injective (pairCopyEmbed_injective e).2) (by
+    (J := I.image τ) (fun a _ b _ e ↦ τ.injective (pairCopyEmbed_injective e).2) (by
     simpa [image_image, Function.comp_def, hτ] using (hDisjointSwap.mono_right (subset_union_right.trans subset_union_left)).symm) fun n _ ↦ hTauPreservesLabel n
   have hSigmaEqEmbed n (hn : n ∈ I) : (ρ * τ) n = pairCopyEmbed c n := by simp_all
   obtain ⟨g, hg, hPermCoordApply, hMoveCoordAndCompl⟩ := exists_renaming_of_coord_perm (ρ * τ) (fun n ↦ congrArg (· + 2) ((hRhoPreservesLabel (τ n)).trans (hTauPreservesLabel n))) (I ∪ I.image τ ∪ I.image (pairCopyEmbed c)) fun n hn ↦ by simp_all
@@ -1059,7 +1060,7 @@ def IsSpliceClosed (I : Finset N) (Z : ConstraintTerm N) : Prop := ∀ c a b, Z 
 
 theorem IsSpliceClosed.eq_sup_coord_inf_complCoord (h : IsSpliceClosed I Z) (le : Z ≤ complCoordPartition I) : Z = (Z ⊔ coordPartition I) ⊓ complCoordPartition I := by
   refine le_antisymm (le_inf le_sup_left le) fun a b e ↦ ?_
-  have := sup_le (a := Z) (b := coordPartition I) (c := Setoid.comap (spliceConfig I a) Z) (fun x y e' ↦ h a x y e')
+  have := sup_le (c := Setoid.comap (spliceConfig I a) Z) (fun x y e' ↦ h a x y e')
     (fun x y e' ↦ by
       rw [Setoid.comap_rel, show spliceConfig I a x = spliceConfig I a y from funext fun n ↦ by
         by_cases hn : n ∈ I <;> simp [spliceConfig, hn, coordPartition_iff.1 e' n]]) e.1
@@ -1159,8 +1160,8 @@ theorem eq_of_le_of_partitionEntropy_le {I : Finset N} {Y Y' : ConstraintTerm N}
     Y = Y' := by
   simp [partitionEntropy_eq_quotient_entropy] at e
   refine le_antisymm h fun x y q ↦ ?_
-  have hx := hY (coordPartition_zeroExtend_restrict (I := I) x)
-  have hy := hY (coordPartition_zeroExtend_restrict (I := I) y)
+  have hx := hY (coordPartition_zeroExtend_restrict x)
+  have hy := hY (coordPartition_zeroExtend_restrict y)
   exact Y.trans' (Y.symm' hx) (Y.trans' (Quotient.eq.1 (eq_of_factors_of_entropy_le (fun a b q ↦ Quotient.eq.2 (h (Quotient.eq.1 q))) e
     (Quotient.eq.2 (Y'.trans' (h hx) (Y'.trans' q (Y'.symm' (h hy))))))) hy)
 open Equiv in
@@ -1436,7 +1437,7 @@ theorem IsSupportedFiltration.lift_lift_eq_add (h : x.IsSupportedFiltration I) (
 theorem negUnitStep_top_lift_one : (negUnitStepFiltration ⊤ I).lift 1 I = (inducedConstruction : IndexedPartitionFiltration N) := by
   funext
   simp [lift, truncateToFinset, negUnitStepFiltration, zeroFiltration_apply]
-  split_ifs <;> first | linarith | simpa [coord_inf_complCoord_eq_bot] | simpa using inf_complCoord_sup_coord_eq (I := I) (Y := (⊤ : ConstraintTerm N)) le_top
+  split_ifs <;> first | linarith | simpa [coord_inf_complCoord_eq_bot] | simpa using inf_complCoord_sup_coord_eq le_top
 theorem add_lift_distrib_disjoint (h : x.IsSupportedFiltration I) (h' : x'.IsSupportedFiltration I') (hd : Disjoint I I') {ϱ : ℝ} (hShiftNonneg : 0 ≤ ϱ) :
     (x.add x').lift ϱ (I ∪ I') = (x.lift ϱ I).add (x'.lift ϱ I') := by
   rw [add_eq_chainToFiltration_disjoint h h' hd]
@@ -1515,9 +1516,6 @@ private theorem exists_renaming_joinVal_move {J : Type} (s : Finset J) A
       (isSupportedFiltration_move (isSupported_joinVal_disjoint s x A (fun i hi ↦ hx i (mem_insert_of_mem hi)) (hd.subset (by simp))) hRenamingTail hRenamingTail.renaming_inv).move_eq_self_of_disjoint hRenamingHead hdj]
 
 end IndexedPartitionFiltration
-
-namespace HasSpliceSupportBounds
-end HasSpliceSupportBounds
 
 /-- Closure axioms for a class of finitely supported filtrations under zero, positive scaling, disjoint addition, and renamings. -/
 structure IsAdmissibleFiltrationClass (Q : IndexedPartitionFiltration N → Prop) : Prop where
@@ -1636,7 +1634,7 @@ theorem replicatedSupport_disjoint (h : Disjoint I I') : Disjoint (W.replicatedS
   rintro _ ⟨c, -, n, hn, rfl⟩ ⟨c', -, n', hn', e⟩
   exact disjoint_left.1 h hn ((RichIndex.pairCopyEmbed_injective e).2 ▸ hn')
 theorem applyWeightedCopies_zero : W.applyWeightedCopies inducedConstruction = inducedConstruction := by
-  refine (joinVal_congr_on_finset (y := fun _ ↦ inducedConstruction) fun c hc ↦ ?_).trans (joinVal_const_zero W.s)
+  refine (joinVal_congr_on_finset fun c hc ↦ ?_).trans (joinVal_const_zero W.s)
   obtain ⟨g, -, -, hg⟩ := exists_renaming_copy_embed c ∅
   rw [hg _ isSupported_zeroFiltration, zeroFiltration_move_eq, zeroFiltration_scale_eq (W.pos c hc)]
 
@@ -2166,7 +2164,7 @@ theorem IsSplitSurjective.infComapTerm (t : Matrix κ ι R) {d : FilteredMatrixP
   refine ⟨Sum.elim x x', ?_, ?_⟩ <;> [ext ((i | i) | i); skip] <;> simp [generated_action_fromRows_apply, generated_action_fromBlocks_apply, generated_action_fromCols_apply, generated_subspace_action_neg_apply, generated_subspace_action_mul, hx, hx', e, e']
 end IsSplitSurjective
 
-open Function Fintype in
+open Function Fintype Equiv in
 /-- Every formal subspace presentation can be reindexed to Fin-based normal form preserving surjectivity. -/
 theorem exists_normal_form_presentation (d : FilteredMatrixPresentation R A ι) :
     ∃ (n m : ℕ) (a : Fin n → A) (k : Matrix (Fin m) (Unit × Fin n) R) (p : Matrix ι (Unit × Fin n) R),
@@ -2174,14 +2172,14 @@ theorem exists_normal_form_presentation (d : FilteredMatrixPresentation R A ι) 
         d.eval U = (indexedSubspaceProduct (fun j ↦ U (a j)) ⊓ pullbackTensorValuation k ⊥).map p := by
   let e := equivFin d.ν
   let f := equivFin d.μ
-  let E : Unit × Fin _ ≃ d.ν := (Equiv.punitProd _).trans e.symm
+  let E : Unit × Fin _ ≃ d.ν := (punitProd _).trans e.symm
   refine ⟨_, _, d.a ∘ e.symm, d.k.submatrix f.symm E, d.p.submatrix id E, fun h w ↦ ?_, fun M U ↦ ?_⟩
   · obtain ⟨x, hx, hx'⟩ := h (w ∘ .inl ∘ f) (w ∘ .inr)
     exact ⟨x ∘ E, by ext (i | i) <;> simp [generated_action_fromRows_apply, generated_action_submatrix_apply, comp_def, hx, hx']⟩
   · refine Sub.ext fun y ↦ ?_
     simp [mem_presentation_eval_iff, mem_indexed_subspace_product, generated_action_submatrix_apply, and_assoc]
     refine (E.symm.arrowCongr (.refl _)).exists_congr fun x ↦ ?_
-    simp [Equiv.arrowCongr_apply, E, comp_def, funext_iff]
+    simp [arrowCongr_apply, E, comp_def, funext_iff]
     exact and_congr e.symm.forall_congr_right.symm (and_congr f.symm.forall_congr_right.symm Iff.rfl)
 
 end FilteredMatrixPresentation
@@ -2303,11 +2301,11 @@ theorem SubspaceSystem.isGeneratedSubspace_iff_exists_term {M : SubspaceSystem.{
 open SubspacePresentation.FilteredMatrixPresentation in
 attribute [local simp] presentation_eval_pow presentation_eval_map presentation_eval_directSum presentation_eval_infComapTerm SubspaceSystem.Sub.subspace_pow_unit_eq
 
-open SubspaceSystem in
+open SubspaceSystem Sub in
 theorem SubspaceTerm.exists_fin_subspace_presentation {ι : Type} [Fintype ι] (w : SubspaceTerm R A ι) :
     ∃ (n m : ℕ) (a : Fin n → Option A) (k : Matrix (Fin m) (Unit × Fin n) R) (p : Matrix ι (Unit × Fin n) R),
       ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit),
-        w.eval U = (Sub.indexedSubspaceProduct (fun j ↦ (a j).elim ⊤ U) ⊓ Sub.pullbackTensorValuation k ⊥).map p := open SubspacePresentation in by
+        w.eval U = (indexedSubspaceProduct (fun j ↦ (a j).elim ⊤ U) ⊓ pullbackTensorValuation k ⊥).map p := open SubspacePresentation in by
   obtain ⟨d, hd⟩ : ∃ d : FilteredMatrixPresentation R (Option A) ι, ∀ (M : SubspaceSystem.{u} R) (U : A → M.Sub Unit), w.eval U = d.eval fun o ↦ o.elim ⊤ U := by
     classical
     induction w
@@ -2325,7 +2323,7 @@ theorem SubspaceTerm.exists_fin_subspace_presentation {ι : Type} [Fintype ι] (
     case' comap t _ h =>
       obtain ⟨d, hd⟩ := h
       refine ⟨(FilteredMatrixPresentation.pow none _).infComapTerm t d, ?_⟩
-    all_goals intro M U; simp [SubspaceTerm.eval, Sub.matrix_map_direct_sum_fromCols, *]
+    all_goals intro M U; simp [SubspaceTerm.eval, matrix_map_direct_sum_fromCols, *]
   obtain ⟨n, m, a, k, p, -, h⟩ := FilteredMatrixPresentation.exists_normal_form_presentation.{u} d
   exact ⟨n, m, a, k, p, fun M U ↦ (hd M U).trans (h M _)⟩
 theorem PositiveSubspaceTerm.exists_fin_subspace_presentation {ι : Type} [Fintype ι] (e : PositiveSubspaceTerm R A ι) :
@@ -2348,20 +2346,20 @@ theorem PositiveSubspaceTerm.exists_fin_subspace_presentation {ι : Type} [Finty
   obtain ⟨n, m, a, k, p, ho, h⟩ := FilteredMatrixPresentation.exists_normal_form_presentation.{u} d
   exact ⟨n, m, a, k, p, isSplitSurjective_iff_surjective_action.2 (ho hd), fun M U ↦ (he M U).trans (h M U)⟩
 
-open RankedSubspaceSystem SubspaceSystem in
+open RankedSubspaceSystem SubspaceSystem Sub in
 /-- Pointwise convergence of matrix-span ranks implies convergence of ranks of all subspace terms. -/
 theorem SubspaceTerm.tendsto_subspaceTerm_rank {I : Type*} (l : Filter I) (M : I → RankedSubspaceSystem.{u} R) (U : ∀ i, A → (M i).Sub Unit)
     (N : RankedSubspaceSystem.{u} R) (V : A → N.Sub Unit)
     (h : ∀ {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ R) (a : κ → Option A),
-      Tendsto (fun i ↦ subspaceRank (M := M i) (Sub.matrixSupSubspace v fun j ↦ (a j).elim ⊤ (U i))) l
-        (𝓝 (subspaceRank (M := N) (Sub.matrixSupSubspace v fun j ↦ (a j).elim ⊤ V))))
+      Tendsto (fun i ↦ subspaceRank (M := M i) (matrixSupSubspace v fun j ↦ (a j).elim ⊤ (U i))) l
+        (𝓝 (subspaceRank (M := N) (matrixSupSubspace v fun j ↦ (a j).elim ⊤ V))))
     {ι : Type} [Fintype ι] (w : SubspaceTerm R A ι) :
-    Tendsto (fun i ↦ subspaceRank (M := M i) (w.eval (U i))) l (𝓝 (subspaceRank (M := N) (w.eval V))) := by
+    Tendsto (fun i ↦ subspaceRank (w.eval (U i))) l (𝓝 (subspaceRank (w.eval V))) := by
   obtain ⟨n, m, a, k, p, e⟩ := SubspaceTerm.exists_fin_subspace_presentation.{u} w
   simp only [e, rank_kernel_image_eq_rank_sub]
   have h' {μ : Type} [Fintype μ] (t : Matrix μ (Unit × Fin n) R) :=
     h (Matrix.of fun j i ↦ t j ((), i)) a
-  simp only [Sub.subspace_restrict_le] at h'
+  simp only [subspace_restrict_le] at h'
   exact (h' _).sub (h' _)
 
 
@@ -2413,7 +2411,7 @@ theorem PositiveSubspaceTerm.positiveTerm_defect_and_rel_scale (N N' : ShiftedLa
     obtain ⟨n, m, a, k, p, ho, hf⟩ := PositiveSubspaceTerm.exists_fin_subspace_presentation.{u} f
     have hk : IsSplitSurjective k :=
       let ⟨s, hs⟩ := ho
-      ⟨fun i j => s i (.inl j), fun j j' ↦ (hs (.inl j) (.inl j')).trans (by aesop)⟩
+      ⟨fun i j ↦ s i (.inl j), fun j j' ↦ (hs (.inl j) (.inl j')).trans (by aesop)⟩
     have ho' := IsSplitSurjective.componentwiseSubmodule.2 ho
     have H (P : ShiftedLatticeSystem.{u} R) (W : A → P.toSubspaceSystem.Sub Unit) (hW : ∀ a, W a ∈ P.L Unit) :
         P.integerMatrixDegreeDefect (f.eval W) =
@@ -2598,15 +2596,6 @@ theorem matrixFiltrationDegree_eq_mean (hm : M.totalValuation = 1) (statusFlagWe
   rfl
 
 end Shukta
-namespace Shukta.MatrixFiltration
-open MeasureTheory Set
-
-variable {K : Type} [Field K] {M : RankedSubspaceSystem.{u} K} {ρ κ : Type} [Fintype ρ] [Fintype κ] {A : Type}
-
-
-variable [DecidableEq ρ]
-
-end Shukta.MatrixFiltration
 namespace Shukta
 open MeasureTheory
 open MetricCone CompleteCAT0Space MatrixFiltration
@@ -2855,7 +2844,7 @@ theorem integralDegree_upper_block_ge {ρ' κ' : Type} [DecidableEq ρ] [Fintype
   simp [matrixFiltrationIntegrand, Fintype.card_sum, Sum.elim_inl, Sum.elim_inr] at this ⊢
   grind
 theorem integralDegree_shift_const [DecidableEq ρ] (s : FiltrationMatrixInput N ρ κ) (c : ℝ) (h : s.IsAdmissibleInput Q) :
-    integralDegreeFunctional F (s.withShifts fun i => s.β i + c) = integralDegreeFunctional F s + Fintype.card ρ * c := open ValuedFiltration in by
+    integralDegreeFunctional F (s.withShifts fun i ↦ s.β i + c) = integralDegreeFunctional F s + Fintype.card ρ * c := open ValuedFiltration in by
   have hv : HasStdBasisCols s.v := h.2
   simp only [integralDegreeFunctional_eq_degree, FiltrationMatrixInput.withShifts, matrixFiltrationDegree_eq_mean hm hv]
   have e : matrixFiltrationObj hv (fun i ↦ F (s.x i)) (fun i ↦ s.β i + c) =
@@ -2948,7 +2937,7 @@ open Finset in
 theorem rank_matrixSpan_sub_chainProj_le [DecidableEq ρ] (statusFlagWeight : HasStdBasisCols v) (C : M.FiniteSubspaceChain) {U : κ → M.Sub Unit}
     {A B : M.Sub Unit} (hB : ∀ i, B ≤ U i) (hA : ∀ i, U i ≤ A) (h : ∀ j, C.c j ≤ B ∨ B ≤ C.c j) :
     subspaceRank (matrixSpanSubspace v U) - subspaceRank (matrixSpanSubspace v fun i ↦ C.associatedGradedSubspace Unit (U i)) ≤ Fintype.card κ * (subspaceRank A - subspaceRank B) := by
-  have hconst := rank_matrixSpan_chainProj_eq (v := v) statusFlagWeight C (U := fun _ : κ ↦ B)
+  have hconst := rank_matrixSpan_chainProj_eq statusFlagWeight C
     fun j ↦ (h j).imp (fun l _ ↦ l) fun l _ ↦ l
   have hsum := sum_le_card_nsmul univ (fun i ↦ subspaceRank (U i) - subspaceRank B) _
     fun i _ ↦ sub_le_sub_right (subspace_rank_mono (hA i)) _
@@ -3069,7 +3058,7 @@ theorem eventually_degree_convolve_le_proj {z : M.F} (hz : z.slopeMoment = 0) (h
       dsimp only [T]
       rw [integral_indicator_const _ measurableSet_Ioo, Real.volume_real_Ioo_of_le (by linarith), smul_eq_mul]
       ring
-  have e u := d.filtration_action_convolution (x := ϱ • z) (y := u) (by rw [cone_pairing_comm, cone_pairing_comm (ϱ • z)]; exact C.graded_pairing_eq_of_comparable u fun j a ↦ smul_filtration_step hShiftNonneg z a ▸ cz j _)
+  have e u := d.filtration_action_convolution (by rw [cone_pairing_comm, cone_pairing_comm (ϱ • z)]; exact C.graded_pairing_eq_of_comparable u fun j a ↦ smul_filtration_step hShiftNonneg z a ▸ cz j _)
   have hFirstDerivedBound := degree_convolve_le_add_mean hm' statusFlagWeight (d.actOnFiltration2 (ϱ • z)) (d.actOnFiltration2 ∘ y) 0
   simp only [← e, Function.comp_apply, d.morphism_filtration_first_moment, slope_moment_smul, hz, mul_zero, add_zero] at hFirstDerivedBound
   have e1 := (abs_sub_matrixFiltrationDegree_le hm statusFlagWeight (Z y) (Z w) 0).trans
@@ -3154,7 +3143,7 @@ theorem meet_closed (h : StepBoxUnion x y U A) (h' : StepBoxUnion x y V B) : Ste
     exact inf_finset_sup_eq_sup_paired_max x.stepWithBot_antitone y.stepWithBot_antitone s t
   · rw [Finset.set_biUnion_finset_image]
     ext
-    simp [upperBox_sup_eq_inter] <;> aesop
+    simp [upperBox_sup_eq_inter]; aesop
 theorem stepBoxUnion_val_eq_measure (h : StepBoxUnion x y U A) : val U = (jointSlopeMeasure x y).real A := by
   obtain ⟨s, rfl, rfl⟩ := h
   simpa using val_sup_stepBox_eq_measure_iUnion x y s id
@@ -3164,7 +3153,7 @@ theorem stepBoxUnion_measurableSet (h : StepBoxUnion x y U A) : MeasurableSet A 
 theorem stepBoxUnion_mem_sublattice (h : StepBoxUnion x y U A) {𝒜 : Sublattice L} (bot : ⊥ ∈ 𝒜) (top : ⊤ ∈ 𝒜) (hx : ∀ a, x.step a ∈ 𝒜)
     (hy : ∀ a, y.step a ∈ 𝒜) : U ∈ 𝒜 := by
   obtain ⟨s, rfl, -⟩ := h
-  exact Finset.sup_induction (p := (· ∈ 𝒜)) bot (fun _ ha _ hb ↦ 𝒜.sup_mem ha hb)
+  exact Finset.sup_induction bot (fun _ ha _ hb ↦ 𝒜.sup_mem ha hb)
     fun ⟨a, b⟩ _ ↦ 𝒜.inf_mem (by induction a <;> simp [top, hx]) (by induction b <;> simp [top, hy])
 end StepBoxUnion
 
@@ -3266,7 +3255,7 @@ theorem prod_measure_box_diff_le_rel {J : Type*} (s : Finset J) {U V : J → L} 
         ((inf_le_inf_left _ inf_le_right).trans (hW k (Finset.mem_insert_self k s)))))
     have h2 := ih hs h₀ hp (hm.join_closed (hV k)) hBaseInfLeTarget
     rw [← inf_assoc] at h1
-    refine le_of_eq_of_le (measureReal_inter_add_sdiff (t := univ ×ˢ B k)
+    refine le_of_eq_of_le (measureReal_inter_add_sdiff
       (MeasurableSet.univ.prod (hV k).stepBoxUnion_measurableSet)).symm
       ((add_le_add (le_of_eq_of_le ?_ h1) (le_of_eq_of_le ?_ h2)).trans (by
         generalize W ⊓ inclLattice = a
@@ -3317,7 +3306,7 @@ theorem isometric_hom_rel_eq (h : ∀ A : M.Sub ι, subspaceRank (M := N) (φ.ap
     valuationDistance (L := N.Sub ι) (φ.app ι A) (φ.app ι B) = valuationDistance A B := by
   simp only [valuationDistance, ← SupHomClass.map_sup, ← InfHomClass.map_inf, lattice_val_eq_subspace_rank, h]
 
-theorem isometric_hom_le_iff (h : ∀ A : M.Sub ι, subspaceRank (M := N) (φ.app ι A) = subspaceRank A) :
+theorem isometric_hom_le_iff (h : ∀ A : M.Sub ι, subspaceRank (φ.app ι A) = subspaceRank A) :
     Function.Injective (φ.app ι) := fun A B e ↦
   eq_of_valuation_distance_eq_zero (by simpa [e, valuation_distance_self] using (isometric_hom_rel_eq φ h A B).symm)
 
@@ -3326,7 +3315,7 @@ theorem hom_map_iSup_eq {J : Type} [Fintype J] (A : J → M.Sub ι) :
   simp [← Finset.sup_univ_eq_iSup, map_finset_sup, Function.comp_def]
 
 
-variable (h : ∀ A : M.Sub Unit, subspaceRank (M := N) (φ.app Unit A) = subspaceRank A)
+variable (h : ∀ A : M.Sub Unit, subspaceRank (φ.app Unit A) = subspaceRank A)
 
 theorem isometric_hom_map_innerProd_eq x y : conePairing (mapFiltration φ h x) (mapFiltration φ h y) = conePairing x y := map_filtration_pairing φ h x y
 
@@ -3527,7 +3516,7 @@ namespace RankedSubspaceSystem
 variable {M : RankedSubspaceSystem.{u} R} {ι κ : Type} [Fintype ι] [Fintype κ]
 open SubspaceSystem Sub
 private theorem rank_tensorBox_comm (S : M.Sub ι) (T : M.Sub κ) :
-    subspaceRank (M := M) (T.subspaceTensorBox S) = subspaceRank (M := M) (S.subspaceTensorBox T) := by
+    subspaceRank (T.subspaceTensorBox S) = subspaceRank (S.subspaceTensorBox T) := by
   rw [← rank_reindex_subspace (Equiv.prodComm ι κ)]
   exact congrArg _ (ext fun x ↦ mem_subspaceTensorBox_iff.trans (and_comm.trans ((mem_pullback_reindex_matrix (f := Prod.swap)).trans mem_subspaceTensorBox_iff).symm))
 end RankedSubspaceSystem
@@ -3535,7 +3524,7 @@ end RankedSubspaceSystem
 open RankedSubspaceSystem in
 def RankedSubspaceSystem.Indep (M : RankedSubspaceSystem.{u} R) (𝒲 otherFamily : ∀ (ι : Type) [Fintype ι], Set (M.Sub ι)) :=
   ∀ {ι κ : Type} [Fintype ι] [Fintype κ], ∀ S ∈ 𝒲 ι, ∀ T ∈ otherFamily κ,
-    subspaceRank (M := M) (S.subspaceTensorBox T) = subspaceRank S * subspaceRank T
+    subspaceRank (S.subspaceTensorBox T) = subspaceRank S * subspaceRank T
 
 namespace RankedSubspaceSystem.Indep
 variable {M : RankedSubspaceSystem.{u} R} {𝒲 otherFamily : ∀ (ι : Type) [Fintype ι], Set (M.Sub ι)} {ι ι' κ : Type}
@@ -3546,7 +3535,7 @@ variable (h : M.Indep 𝒲 otherFamily) (c : SubspaceSystem.ClosedSubspaceSystem
 include h c c'
 /-- Meet of a subspace with a power of an independent unit subspace multiplies their ranks. -/
 theorem rank_inf_pow_eq_mul_of_indep {S : M.Sub ι} (hS : S ∈ 𝒲 ι) {U : M.Sub Unit} (hU : U ∈ otherFamily Unit) :
-    subspaceRank (M := M) (S ⊓ U.pow ι) = subspaceRank S * subspaceRank U := open SubspaceSystem.Sub in by
+    subspaceRank (S ⊓ U.pow ι) = subspaceRank S * subspaceRank U := open SubspaceSystem.Sub in by
   rw [← h S hS U hU, ← rank_reindex_subspace (Equiv.prodPUnit ι) (S.subspaceTensorBox U)]
   refine congrArg _ (SubspaceSystem.Sub.ext fun x ↦ (Submodule.mem_inf.trans (and_congr Iff.rfl mem_subspace_coordinate_power)).trans
     (Iff.trans ?_ (mem_pullback_reindex_matrix.trans mem_subspaceTensorBox_iff).symm))

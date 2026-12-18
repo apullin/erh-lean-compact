@@ -642,8 +642,8 @@ lemma routing_budget_le_scale_power {N q a b : ℕ} (hN : 1 ≤ N) (hq : 10000 �
   have : Fact (2 ≤ q) := ⟨by omega⟩
   have hq' : 10000 * (N * q ^ 1020) ≤ N * q ^ 1030 := by nb
   have := Nat.mul_le_mul_left N (Nat.le_self_pow (by decide : 1020 ≠ 0) q)
-  have : N * q ^ 50 ≤ N * q ^ 1020 := by gcongr <;> omega
-  have : N * q ^ 100 ≤ N * q ^ 1020 := by gcongr <;> omega
+  have : N * q ^ 50 ≤ N * q ^ 1020 := by gcongr; omega
+  have : N * q ^ 100 ≤ N * q ^ 1020 := by gcongr; omega
   have := Nat.le_mul_of_pos_left q hN
   generalize q ^ 1020 = b1 at *
   omega
@@ -886,8 +886,8 @@ lemma literal_routing_check_coordinate (hrw : ∀ k, DependsOnSingleBit (rw · k
   · exact literal_normalized_slot_code hrw had _ _
   · exact har _
 
-lemma circuit_class_status_update_eq (c) {d : (ι → F) → 𝓛.PairingSlotIndex → 𝓛.SlotCodeCoordinate → F} {z : (ι → F) → 𝓛.ClassStatusCoordinate → F} (hrw : ∀ k, DependsOnSingleBit (rw · k))
-    (hd : ∀ i k, DependsOnSingleBit (d · i k)) (hz : ∀ k, DependsOnSingleBit (z · k)) (k) :
+lemma circuit_class_status_update_eq c {d : (ι → F) → 𝓛.PairingSlotIndex → 𝓛.SlotCodeCoordinate → F} {z : (ι → F) → 𝓛.ClassStatusCoordinate → F} (hrw : ∀ k, DependsOnSingleBit (rw · k))
+    (hd : ∀ i k, DependsOnSingleBit (d · i k)) (hz : ∀ k, DependsOnSingleBit (z · k)) k :
     HasValuationPresentation (129 * 𝓛.b + 5) fun x ↦ unitStep (z x k = 𝓛.updateClassStatus c (rw x) (d x) (z x) k) := by
   rcases k with k | ⟨i, a | t⟩
   · exact valuation_presentation_mono_size (presentation_ternary_predicate (hz _) (hrw _) (hz (inl k)) fun u w _ ↦ u = w) (by omega)

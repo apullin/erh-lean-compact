@@ -236,16 +236,16 @@ theorem ray_equiv_box_direction {Ξ V V₁ V₂ x x' : M.F} (h : IsReductionComp
     (ray_dist_nonneg ..)
   simpa [e o₁ k₁ k₁', e o₂ k₂ k₂'] using dist_box_le_sum_dist (x ⊞₂ t • Ξ) (t • V) (x' ⊞₂ t • Ξ) (t • V)
 
-open ValuedFiltration SubspaceSystem in
+open ValuedFiltration SubspaceSystem Sub in
 theorem rank_comparison_of_common_split {a b b' : M.F} (h : IsOppositeFiltration a b) (h' : IsOppositeFiltration a b') {ρ κ κ' : Type}
     [Fintype ρ] [Fintype κ] [Fintype κ'] (x : κ → M.F) (y : κ' → M.F)
     (hx : ∀ i, IsSplitAlongFiltration a b (x i) ∧ IsSplitAlongFiltration a b' (x i))
     (hy : ∀ k, IsSplitAlongFiltration a b (y k) ∧ IsSplitAlongFiltration a b' (y k)) (v : Matrix ρ κ K) (v' : Matrix ρ κ' K)
     (α : κ → ℝ) (β : κ' → ℝ) :
-    RankedSubspaceSystem.subspaceRank (M := M) ((⨆ i, Sub.localFiltrationBoxDefect (fun r ↦ v r i) ((x i).step (α i))) ⊔
-      (⨆ k, Sub.localFiltrationBoxDefect (fun r ↦ v' r k) ((y k ⊞₂ b).step (β k)))) =
-    RankedSubspaceSystem.subspaceRank (M := M) ((⨆ i, Sub.localFiltrationBoxDefect (fun r ↦ v r i) ((x i).step (α i))) ⊔
-      (⨆ k, Sub.localFiltrationBoxDefect (fun r ↦ v' r k) ((y k ⊞₂ b').step (β k)))) :=
+    RankedSubspaceSystem.subspaceRank ((⨆ i, localFiltrationBoxDefect (fun r ↦ v r i) ((x i).step (α i))) ⊔
+      (⨆ k, localFiltrationBoxDefect (fun r ↦ v' r k) ((y k ⊞₂ b).step (β k)))) =
+    RankedSubspaceSystem.subspaceRank ((⨆ i, localFiltrationBoxDefect (fun r ↦ v r i) ((x i).step (α i))) ⊔
+      (⨆ k, localFiltrationBoxDefect (fun r ↦ v' r k) ((y k ⊞₂ b').step (β k)))) :=
   OrthogonalFiltrationGeometry.rank_comparison_of_common_split h h' x y hx hy (fun i r ↦ v r i) (fun k r ↦ v' r k) α β
 
 end Shukta.DigitFiltrations
@@ -258,7 +258,7 @@ variable {q : ℕ} (ι : ℕ ↪ ℕ)
 
 theorem modular_digit_eq_iff_coordinate_eq (hq : 2 ≤ q) {l} {ω ω'} :
     tensorFunctional q l ω = tensorFunctional q l ω' ↔ ω (digitCoordinate q l) = ω' (digitCoordinate q l) := by
-  have h (ω : DigitSampleSpace) := (ω (digitCoordinate q l)).isLt.trans_eq (show AlphabetFamily.size _ = q from Nat.sub_add_cancel hq)
+  have h (ω : DigitSampleSpace) := (ω (digitCoordinate q l)).isLt.trans_eq (Nat.sub_add_cancel hq)
   simp [tensorFunctional, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (h _), Fin.val_inj]
 
 variable (q) in
@@ -502,7 +502,7 @@ theorem equal_fiber_sizes_truncate {j n : ℕ} (h : j ≤ n) : HasEqualFiberSize
   exact funext $ zmod_truncate_eq_cast_hom h
 
 theorem bijective_prime_power_digit_expansion (n : ℕ) :
-    Function.Bijective fun (x : ZMod (p ^ n)) (i : Fin n) => zmodBaseDigit p i x := open Nat ZMod in by
+    Function.Bijective fun (x : ZMod (p ^ n)) (i : Fin n) ↦ zmodBaseDigit p i x := open Nat ZMod in by
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fun x y h ↦ val_injective _ ?_, by simp⟩
   have e (k) (hk : k ≤ n) : x.val % p ^ k = y.val % p ^ k := by
     induction k with
@@ -515,7 +515,7 @@ theorem bijective_prime_power_digit_expansion (n : ℕ) :
 
 -- @[keep_shukta_api]
 theorem bijective_low_digit_and_drop (j : ℕ) :
-    Function.Bijective fun x => (zmodBaseDigit p 0 x, dropLowestDigit p j x) := open Nat ZMod in by
+    Function.Bijective fun x ↦ (zmodBaseDigit p 0 x, dropLowestDigit p j x) := open Nat ZMod in by
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fun x y h ↦
     (bijective_prime_power_digit_expansion _).1 (funext ?_), by simp [pow_succ']⟩
   exact Fin.cases (congrArg Prod.fst h) fun i ↦ by
@@ -563,7 +563,7 @@ theorem shift_digit_truncation_eq_mul_base (j : ℕ) (x : ZMod (p ^ (j + 1))) : 
 /-- A digit of a linear combination is a linear expression in the current input digits plus a correction depending on the lower digits. -/
 theorem exists_digit_carry_for_weighted_sum {σ : Type} [Fintype σ] {n i : ℕ} (hi : i < n + 1) (a : σ → ZMod (p ^ (n + 1))) :
     ∃ κ : (σ → ZMod (p ^ i)) → ZMod p, ∀ x : σ → ZMod (p ^ (n + 1)),
-      zmodBaseDigit p i (∑ α, a α * x α) = ∑ α, zmodBaseDigit p 0 (a α) * zmodBaseDigit p i (x α) + κ fun α => reducedSubspaceHom p i (x α) := open Nat Finset in by
+      zmodBaseDigit p i (∑ α, a α * x α) = ∑ α, zmodBaseDigit p 0 (a α) * zmodBaseDigit p i (x α) + κ fun α ↦ reducedSubspaceHom p i (x α) := open Nat Finset in by
   let b := p ^ i
   refine ⟨fun z ↦ ↑((∑ k, (a k).val * (z k).val) / b), fun x ↦ ?_⟩
   rw [show ∑ k, a k * x k = ↑((∑ k, (a k).val * ((x k).val % b)) +
@@ -577,10 +577,10 @@ open Filter
 /-- The subgroup of linear automorphisms that fix all sufficiently large standard basis vectors. -/
 def finitaryLinearAutomorphismGroup (R : Type) [CommRing R] : Subgroup ((ℕ →₀ R) ≃ₗ[R] (ℕ →₀ R)) where
   carrier := {g | ∀ᶠ n in atTop, g (Finsupp.single n 1) = Finsupp.single n 1}
-  mul_mem' {g h} hg hh := (hg.and hh).mono fun n hn => by
+  mul_mem' {g h} hg hh := (hg.and hh).mono fun n hn ↦ by
     simp_all
-  one_mem' := Eventually.of_forall fun _ => rfl
-  inv_mem' {g} hg := hg.mono fun n hn => by
+  one_mem' := Eventually.of_forall fun _ ↦ rfl
+  inv_mem' {g} hg := hg.mono fun n hn ↦ by
     conv_lhs => rw [← hn]
     simp
 
@@ -599,10 +599,10 @@ theorem finitaryLinearAutomorphismGroup.eventually_has_finite_support_bound {R :
 
 variable (q : ℕ) (ι : ℕ ↪ ℕ)
 
-def constraintProjection (a : ℕ →₀ ZMod q) : DigitSampleSpace → ZMod q := fun ω => a.sum fun l c => c * tensorFunctional q (ι l) ω
+def constraintProjection (a : ℕ →₀ ZMod q) : DigitSampleSpace → ZMod q := fun ω ↦ a.sum fun l c ↦ c * tensorFunctional q (ι l) ω
 
 /-- Returns the finite set of modular digit coordinates for copy indices in the given prefix. -/
-def prefixDigitCoordinates (n : ℕ) : Finset RichIndex := (Finset.range n).image fun l => digitCoordinate q (ι l)
+def prefixDigitCoordinates (n : ℕ) : Finset RichIndex := (Finset.range n).image fun l ↦ digitCoordinate q (ι l)
 
 /-- Constructs a homomorphism from finitary linear automorphisms to digit renamings compatible with linear forms and coordinate support bounds. -/
 theorem exists_finitary_digit_renaming_hom : ∃ ρ : finitaryLinearAutomorphismGroup (ZMod q) →* DigitRenamingGroup, 2 ≤ q → ∀ g,
@@ -628,16 +628,16 @@ theorem finitary_renaming_on_prefix_support (hq : 2 ≤ q) {g : finitaryLinearAu
 
 theorem digit_linear_form_single_one (l : ℕ) : constraintProjection q ι (Finsupp.single l 1) = tensorFunctional q (ι l) := funext fun ω ↦ eval_finsupp_single_one ι ω l
 
-theorem hom_eval_add (a b) : constraintProjection q ι (a + b) = fun ω => constraintProjection q ι a ω + constraintProjection q ι b ω := funext fun ω ↦ map_add (ev q ι ω) a b
+theorem hom_eval_add (a b) : constraintProjection q ι (a + b) = fun ω ↦ constraintProjection q ι a ω + constraintProjection q ι b ω := funext fun ω ↦ map_add (ev q ι ω) a b
 
-theorem digit_linear_form_smul (c : ZMod q) (a) : constraintProjection q ι (c • a) = fun ω => c * constraintProjection q ι a ω := funext fun ω ↦ (ev q ι ω).map_smul c a
+theorem digit_linear_form_smul (c : ZMod q) (a) : constraintProjection q ι (c • a) = fun ω ↦ c * constraintProjection q ι a ω := funext fun ω ↦ (ev q ι ω).map_smul c a
 
 theorem digit_linear_form_depends_on_prefix {a : ℕ →₀ ZMod q} {n : ℕ} (h : a.support ⊆ Finset.range n) :
     DependsOn (constraintProjection q ι a) (prefixDigitCoordinates q ι n : Set RichIndex) := fun _ _ hω ↦
   sum_congr rfl fun _ hl ↦ by simp [tensorFunctional, hω _ (mem_image_of_mem _ (h hl))]
 
 theorem prefix_digit_tuple_realizes_block (hq : 2 ≤ q) (n : ℕ) :
-    (DigitBlock.replicatedSupport (prefixDigitCoordinates q ι n)).Is fun ω (l : Fin n) => tensorFunctional q (ι l) ω := by
+    (DigitBlock.replicatedSupport (prefixDigitCoordinates q ι n)).Is fun ω (l : Fin n) ↦ tensorFunctional q (ι l) ω := by
   ext x y
   change _ ↔ coordPartition _ x y
   rw [coordPartition, Setoid.ker_def, Setoid.ker_def]
@@ -645,9 +645,9 @@ theorem prefix_digit_tuple_realizes_block (hq : 2 ≤ q) (n : ℕ) :
     DigitBlock.replicatedSupport, forall_mem_image, mem_range]
 
 theorem finitary_renaming_on_support_union (hq : 2 ≤ q) {g : finitaryLinearAutomorphismGroup (ZMod q)} {s : Finset ℕ}
-    (h : ∀ l ∉ s, g.1 (Finsupp.single l 1) = Finsupp.single l 1) :
-    Renaming (asymptoticSlope q ι g).1 (s.image (fun l => digitCoordinate q (ι l)) ∪
-      (s.biUnion fun l => (g.1 (Finsupp.single l 1)).support).image fun l => digitCoordinate q (ι l)) := by
+    (h : ∀ l ∉ s, g.1 (single l 1) = single l 1) :
+    Renaming (asymptoticSlope q ι g).1 (s.image (fun l ↦ digitCoordinate q (ι l)) ∪
+      (s.biUnion fun l ↦ (g.1 (single l 1)).support).image fun l ↦ digitCoordinate q (ι l)) := by
   rw [← image_union]
   refine renaming_of_finsupp_basis_support ι hq _ _ (fun ω a ↦ congrFun (finitary_rename_digit_linear_form ι hq g a) ω) (fun ω k hk ↦ ?_) ?_ ?_
   · obtain ⟨N, hN⟩ := (eventually_has_finite_support_bound g).exists
@@ -672,7 +672,7 @@ private def primeReductionLift (p n : ℕ) [Fact p.Prime] : ReductionLiftData (p
     refine (ZMod.natCast_zmod_val x) ▸ map_dvd (Nat.castRingHom _) ?_
     simpa only [zmodBaseDigit, pow_zero, Nat.div_one, ZMod.natCast_eq_zero_iff] using (lowest_digit_eq_reduction x).trans h
 
-private theorem reduce_mod_prime_eq_map_range a : reduceFinsuppModPrime a = LinearDigitRenamings.localSubspaceOrderHom (primePowerReductionHom p n) a := Finsupp.ext fun k ↦ lowest_digit_eq_reduction $ a k
+private theorem reduce_mod_prime_eq_map_range a : reduceFinsuppModPrime a = LinearDigitRenamings.localSubspaceOrderHom (primePowerReductionHom p n) a := ext fun k ↦ lowest_digit_eq_reduction $ a k
 
 /-- Finitary automorphisms reduce surjectively modulo the prime, with lifts that preserve any given finite basis support bound. -/
 theorem exists_surjective_finitary_mod_prime : ∃ b : finitaryLinearAutomorphismGroup (ZMod (p ^ (n + 1))) →* finitaryLinearAutomorphismGroup (ZMod p), Function.Surjective b ∧
@@ -695,7 +695,7 @@ theorem exists_surjective_finitary_mod_prime : ∃ b : finitaryLinearAutomorphis
     exact reduce_end_apply_reduce_vector _ g.1.toLinearMap a
 
 theorem exists_finitary_map_standard_frame {m : ℕ} (a : Fin m → ℕ →₀ ZMod (p ^ (n + 1)))
-    (h : LinearIndependent (ZMod p) fun i => reduceFinsuppModPrime (a i)) (i : Fin m ↪ ℕ) :
+    (h : LinearIndependent (ZMod p) fun i ↦ reduceFinsuppModPrime (a i)) (i : Fin m ↪ ℕ) :
     ∃ g : finitaryLinearAutomorphismGroup (ZMod (p ^ (n + 1))), ∀ l, g.1 (Finsupp.single (i l) 1) = a l := open Function in by
   obtain ⟨e, he, hae⟩ := exists_finitary_linear_equiv_of_indep _ h i
   let T := primeReductionLift p n
@@ -710,7 +710,7 @@ theorem exists_finitary_map_standard_frame {m : ℕ} (a : Fin m → ℕ →₀ Z
 
 /-- Digit linear forms over a prime-power ring are jointly uniform when their coefficient vectors are independent after reduction modulo the prime. -/
 theorem uniform_digit_forms_of_indep_reduction {σ : Type} [Fintype σ] [DecidableEq σ] (a : σ → ℕ →₀ ZMod (p ^ (n + 1)))
-    (h : LinearIndependent (ZMod p) fun i => reduceFinsuppModPrime (a i)) : IsLocallyUniform fun ω α => constraintProjection _ ι (a α) ω := by
+    (h : LinearIndependent (ZMod p) fun i ↦ reduceFinsuppModPrime (a i)) : IsLocallyUniform fun ω α ↦ constraintProjection _ ι (a α) ω := by
   have hq : 2 ≤ p ^ (n + 1) := Nat.one_lt_pow n.succ_ne_zero Fact.out
   let e := Fintype.equivFin σ
   obtain ⟨g, hg⟩ := exists_finitary_map_standard_frame _ (h.comp _ e.symm.injective) Fin.valEmbedding
@@ -721,7 +721,7 @@ theorem uniform_digit_forms_of_indep_reduction {σ : Type} [Fintype σ] [Decidab
   simp
 
 theorem uniform_digit_forms_of_linear_indep {σ : Type} [Fintype σ] [DecidableEq σ] (a : σ → ℕ →₀ ZMod p)
-    (h : LinearIndependent (ZMod p) a) : IsLocallyUniform fun ω α => constraintProjection p ι (a α) ω := by
+    (h : LinearIndependent (ZMod p) a) : IsLocallyUniform fun ω α ↦ constraintProjection p ι (a α) ω := by
   have hq : 2 ≤ p := Nat.Prime.two_le Fact.out
   let i := (Fintype.equivFin σ).toEmbedding.trans Fin.valEmbedding
   obtain ⟨g, hg, ha⟩ := exists_finitary_linear_equiv_of_indep a h i
@@ -764,7 +764,7 @@ theorem prime_power_matrix_block_induction {σ : Type} [Fintype σ] [DecidableEq
 /-- Combines two variables along a finite slope and selects the second variable at infinity. -/
 def projectiveLinearDigit {p : ℕ} {R Ω : Type} [CommRing R] (E₁ E₂ : Ω → R) : OnePoint (ZMod p) → Ω → R
   | OnePoint.infty => E₂
-  | (s : ZMod p) => fun ω => E₁ ω + (s.val : R) * E₂ ω
+  | (s : ZMod p) => fun ω ↦ E₁ ω + (s.val : R) * E₂ ω
 
 /-- Selects the second variable at finite slopes and the first variable at infinity. -/
 def projectiveComplementDigit {p : ℕ} {R Ω : Type} (E₁ E₂ : Ω → R) : OnePoint (ZMod p) → Ω → R
@@ -807,9 +807,9 @@ structure IsFiberwiseFiltrationCone (𝒦 : Set (M.F × N.F)) : Prop where
     (primeFieldSection z (primePointEmbedding p s), primeFieldSection z' (primePointEmbedding p s)) ∈ 𝒦
 
 theorem map_filtration_cone_compatibility (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
-    (h : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
+    (h : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
     (z : OnePoint (ZMod p) → M.F) (t : OnePoint K) :
-    primeFieldSection (fun v => RankedSubspaceSystem.mapFiltration φ h (z v)) t = RankedSubspaceSystem.mapFiltration φ h (primeFieldSection z t) :=
+    primeFieldSection (fun v ↦ RankedSubspaceSystem.mapFiltration φ h (z v)) t = RankedSubspaceSystem.mapFiltration φ h (primeFieldSection z t) :=
   projective_conv_map_hom (N := univ.map (primePointEmbedding p)) (z := z ∘ Function.invFun (primePointEmbedding p))
       (s := t) p φ h
 
@@ -832,8 +832,8 @@ namespace IsFiberwiseFiltrationCone
 include hCone
 
 theorem pullbackTensorValuation (φ : M'.toSubspaceSystem.Hom M.toSubspaceSystem)
-    (h : ∀ A : M'.Sub Unit, RankedSubspaceSystem.subspaceRank (M := M) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
-    (ψ : N'.toSubspaceSystem.Hom N.toSubspaceSystem) (k : ∀ A : N'.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (ψ.app Unit A) = RankedSubspaceSystem.subspaceRank A) :
+    (h : ∀ A : M'.Sub Unit, RankedSubspaceSystem.subspaceRank (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
+    (ψ : N'.toSubspaceSystem.Hom N.toSubspaceSystem) (k : ∀ A : N'.Sub Unit, RankedSubspaceSystem.subspaceRank (ψ.app Unit A) = RankedSubspaceSystem.subspaceRank A) :
     IsFiberwiseFiltrationCone p {x : M'.F × N'.F | (RankedSubspaceSystem.mapFiltration φ h x.1, RankedSubspaceSystem.mapFiltration ψ k x.2) ∈ 𝒦} := by
   open RankedSubspaceSystem in
   exact ⟨hCone.closed.preimage ((isometry_map_filtration φ h).continuous.prodMap (isometry_map_filtration ψ k).continuous),
@@ -920,15 +920,15 @@ theorem projectiveLineSubspace {d₀ : DigitVector p} (h₀ : d₀ ≠ 0) (hi : 
   simp only [realization_eq_box_of_level_add _ hd0 h₀]
   simpa using hCone.box _ (hCone.box _ (H 1).1 _ (H 0).1) _ (H 1).2
 
-theorem all (hF : ∀ d : DigitVector p, ¬ d.support ⊆ Finset.range i → (X.F d, X'.F d) ∈ 𝒦) (γ) :
+theorem all (hF : ∀ d : DigitVector p, ¬ d.support ⊆ range i → (X.F d, X'.F d) ∈ 𝒦) (γ) :
     (∀ d, d ≠ 0 → ((B.filtrationEntropyProfile γ).F d, (B'.filtrationEntropyProfile γ).F d) ∈ 𝒦) ∧
       ∀ φ, IsFiniteNonzeroCovector p φ → (∀ l < i, φ (e p l) = 0) → ((B.filtrationEntropyProfile γ).H φ, (B'.filtrationEntropyProfile γ).H φ) ∈ 𝒦 := by
   have T := fun {v : DigitVector p} {l} (hl : i ≤ l) (hv : v l ≠ 0) ↦ eventually_atTop.2 ⟨l + 1, fun m hm ↦
       And.intro (hF (e p m) (by simp [e]; omega))
         fun s : ZMod p ↦ hF (v + s • e p m) (not_subset.2
-          ⟨l, by simp [e, single_apply, show m ≠ l by omega, hv], by simp [hl]⟩)⟩
+          ⟨l, by simp [e, show m ≠ l by omega, hv], by simp [hl]⟩)⟩
   refine ⟨fun d h0 ↦ ?_, fun φ hf hq ↦ ?_⟩
-  · by_cases hsub : d.support ⊆ Finset.range i
+  · by_cases hsub : d.support ⊆ range i
     · refine projectiveLineSubspace hCone hM hN B B' hH h0 hsub (fun c d' hd' hsupp ↦ hF _ ?_) γ
       obtain ⟨l, hl⟩ := support_nonempty_iff.2 hd'
       have he : l ∉ range i := by simpa using hsupp l hl
@@ -991,7 +991,7 @@ theorem measure_eq_of_rounded_power_integral_le {m m' : Measure ℝ} [IsFiniteMe
     exact hs.continuousOn.comp_fract'' (by simp; ring)
   obtain ⟨C, hC⟩ := (hp'.compact_of_continuous one_ne_zero hc).isBounded.exists_norm_le
   have bd z := hC _ (Set.mem_range_self z)
-  have hI (n) [IsFiniteMeasure n] (a) : ∫ u in a..a + 1, logPeriodicMeasureAverage p n u = ∫ _μ, (∫ t in 0..1, logPeriodicQuadraticKernel p t) ∂n := by
+  have hI n [IsFiniteMeasure n] a : ∫ u in a..a + 1, logPeriodicMeasureAverage p n u = ∫ _μ, (∫ t in 0..1, logPeriodicQuadraticKernel p t) ∂n := by
     rw [integral_of_le (by linarith)]
     unfold logPeriodicMeasureAverage
     rw [integral_integral_swap]
@@ -1001,7 +1001,7 @@ theorem measure_eq_of_rounded_power_integral_le {m m' : Measure ℝ} [IsFiniteMe
         hp'.intervalIntegral_add_eq, zero_add]
     · refine Integrable.of_bound ?_ C (.of_forall fun _ ↦ bd _)
       exact (hc.measurable.comp (by unfold logb; fun_prop)).aestronglyMeasurable
-  have cont (n) [IsFiniteMeasure n] : Continuous (logPeriodicMeasureAverage p n) :=
+  have cont n [IsFiniteMeasure n] : Continuous (logPeriodicMeasureAverage p n) :=
     continuous_of_dominated (fun u ↦ (hc.measurable.comp
       (by unfold logb; fun_prop)).aestronglyMeasurable)
       (fun _ ↦ .of_forall fun _ ↦ bd _) (integrable_const C)
@@ -1118,7 +1118,7 @@ theorem integrated_rank_inequality_of_step_rank (x : M.F) (t : Matrix κ ι R) (
     integratedFiltrationRank x A + integratedFiltrationRank x B ≤
       integratedFiltrationRank x (A ⊓ B.pullbackTensorValuation t) + integratedFiltrationRank x (A.map t ⊔ B) := by
   have eq (S : M.Sub ι) (T : M.Sub κ) : subspaceRank S + subspaceRank T =
-      subspaceRank (M := M) (S ⊓ T.pullbackTensorValuation t) + subspaceRank (M := M) (S.map t ⊔ T) := by
+      subspaceRank (S ⊓ T.pullbackTensorValuation t) + subspaceRank (S.map t ⊔ T) := by
     have e := rank_eq_matrix_image_add_kernel t (S ⊓ T.pullbackTensorValuation t)
     rw [subspace_inf_pullback_map, inf_assoc, ← subspace_pullback_inf, inf_bot_eq] at e
     linarith [rank_eq_matrix_image_add_kernel t S, subspace_rank_modular (S.map t) T]
@@ -1129,7 +1129,7 @@ theorem integrated_rank_inequality_of_step_rank (x : M.F) (t : Matrix κ ι R) (
   unfold integratedFiltrationRank
   rw [← integral_add (hI A) (hI B), ← integral_add (hI _) (hI _)]
   refine integral_mono ((hI A).add (hI B)) ((hI _).add (hI _)) fun a ↦ ?_
-  simp only [Pi.add_apply, centeredRankIntegrand, sub_add_sub_comm]
+  simp only [centeredRankIntegrand, sub_add_sub_comm]
   apply sub_le_sub
   · rw [eq]
     apply add_le_add <;> apply subspace_rank_mono
@@ -1184,7 +1184,7 @@ variable {K : Type} [Field K]
 structure BoundedLevel (W : FilteredSubspaceSystem K) where
   M : RankedSubspaceSystem.{0} K
   φ : M.toSubspaceSystem.Hom W.M.toSubspaceSystem
-  pairwise_split : RankedSubspaceSystem.IsRankPreservingHom φ
+  pairwise_split : IsRankPreservingHom φ
   F : IndexedPartitionFiltration RichIndex → M.F
   map_F : ∀ x : IndexedPartitionFiltration RichIndex, x.HasFiniteFiltrationSupport → RankedSubspaceSystem.mapFiltration φ (pairwise_split Unit) (F x) = W.F x
   act : RankedSubspaceSystem.SubspaceSystemAction (finiteRenamingGroup RichIndex) M
@@ -1200,8 +1200,8 @@ theorem realization_step_equivariant (g : finiteRenamingGroup RichIndex) (x : In
   b.pairwise_split.injective_app_of_rank_preserving $ by
     rw [b.map_act, b.map_step_lifted_realization h, W.realization_step_equivariant g x a h, b.map_step_lifted_realization (isAdmissibleClass_finiteSupport.move h g.2)]
 theorem rank_inf_lifted_realization_steps {x x' : IndexedPartitionFiltration RichIndex} (h : x.HasFiniteFiltrationSupport) (h' : x'.HasFiniteFiltrationSupport) (a a' : ℝ) :
-    subspaceRank (M := b.M) ((b.F x).step a ⊓ (b.F x').step a') =
-      subspaceRank (M := W.M) ((W.F x).step a ⊓ (W.F x').step a') := by
+    subspaceRank ((b.F x).step a ⊓ (b.F x').step a') =
+      subspaceRank ((W.F x).step a ⊓ (W.F x').step a') := by
   rw [← b.map_step_lifted_realization h, ← b.map_step_lifted_realization h', ← Hom.subspace_hom_app_inf, b.pairwise_split]
 theorem monotoneMajorant : HasGaussianPairLaw IndexedPartitionFiltration.HasFiniteFiltrationSupport b.F := fun I x x' hx hx' ↦ by
   simpa only [b.rank_inf_lifted_realization_steps hx hx'] using W.chain I x x' hx hx'
@@ -1225,8 +1225,8 @@ theorem common_lift_preserves_distance (ϱ : ℝ≥0) (I : Finset RichIndex) (x 
   simp only [← (isometry_map_filtration b.φ (b.pairwise_split Unit)).dist_eq (b.F _), b.map_F _ ⟨I, h⟩, b.map_F _ ⟨I, h'⟩, b.map_F _ ⟨I, h.lift ϱ.coe_nonneg⟩, b.map_F _ ⟨I, h'.lift ϱ.coe_nonneg⟩, W.common_lift_preserves_distance ϱ I x x' h h']
 theorem finitePower {m : ℕ} (c : ReplicationScheme m) {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ K)
     (x : κ → Fin m → IndexedPartitionFiltration RichIndex) (a : κ → ℝ) (h : ∀ i j, (x i j).IsSupportedFiltration (c.I j)) :
-    subspaceRank (M := b.M) (⨆ i, localFiltrationBoxDefect (fun r => v r i) ((b.F (c.pow (x i))).step (a i))) =
-      subspaceRank (M := b.M) (⨆ i, localFiltrationBoxDefect (fun r => v r i)
+    subspaceRank (⨆ i, localFiltrationBoxDefect (fun r ↦ v r i) ((b.F (c.pow (x i))).step (a i))) =
+      subspaceRank (⨆ i, localFiltrationBoxDefect (fun r ↦ v r i)
         ((b.F (IndexedPartitionFiltration.listAddFiltration (List.ofFn (x i)))).step (a i))) := by
   have hs i := c.hasFiniteSupport_replication_pow (h i)
   rw [← b.pairwise_split ρ, ← b.pairwise_split ρ]
@@ -1247,7 +1247,7 @@ def shukta_witness_of_extremal_flat : FilteredSubspaceSystem K where
   common_lift_preserves_distance := b.common_lift_preserves_distance
   power := b.finitePower
 theorem matrix_map_smul_eq_of_ne_zero (g : finiteRenamingGroup RichIndex) (y : b.shukta_witness_of_extremal_flat.M.F) :
-    RankedSubspaceSystem.mapFiltration b.φ (b.pairwise_split Unit) (g • y) = g • RankedSubspaceSystem.mapFiltration b.φ (b.pairwise_split Unit) y :=
+    mapFiltration b.φ (b.pairwise_split Unit) (g • y) = g • mapFiltration b.φ (b.pairwise_split Unit) y :=
   ValuedFiltration.ext (funext fun a ↦ b.map_act g Unit (y.step a))
 theorem generated_hull_eq_univ_of_range {ι : Type} [Fintype ι] (h : ∀ S : b.M.Sub ι, b.φ.app ι S ∈ W.M.generatedSubspaceClosure W.generatingFiltrationSteps ι) :
     b.shukta_witness_of_extremal_flat.M.generatedSubspaceClosure b.shukta_witness_of_extremal_flat.generatingFiltrationSteps ι = Set.univ :=
@@ -1262,15 +1262,13 @@ theorem exists_neighborhood_rank_le (W : FilteredSubspaceSystem K) :
   have hF (x : IndexedPartitionFiltration RichIndex) (hx : x.HasFiniteFiltrationSupport) :
       W.F x ∈ Set.range (mapFiltration (W.M.generatedSubsystemInclusion W.generatingFiltrationSteps) (generated_inclusion_preserves_rank Unit)) := by
     rw [range_generated_filtration_map]
-    exact fun a ↦ generated_mem_generated_closure (SubspaceSystem.IsGeneratedSubspace.gen ⟨x, a, hx, rfl⟩)
+    exact fun a ↦ generated_mem_generated_closure (IsGeneratedSubspace.gen ⟨x, a, hx, rfl⟩)
   obtain ⟨act, hact⟩ := SubspaceSystemAction.action_commutes_with_map (𝒰 := W.generatingFiltrationSteps) ⟨W.act, W.subspace_action_preserves_rank⟩
     fun g U hU ↦ generated_mem_generated_closure (FilteredSubspaceSystem.IsGeneratedSubspace.generated_subspace_action (SubspaceSystem.IsGeneratedSubspace.gen hU) g)
   exact ⟨⟨W.M.gen W.generatingFiltrationSteps, W.M.generatedSubsystemInclusion W.generatingFiltrationSteps, generated_inclusion_preserves_rank,
     fun x ↦ if h : x.HasFiniteFiltrationSupport then (hF x h).choose else 0,
     fun x hx ↦ by grind, act, hact⟩,
     fun ι _ ↦ range_generated_inclusion⟩
-namespace Sc
-end Sc
 end Shukta.DigitFiltrations
 -- REGION_A_START
 namespace Shukta.DigitFiltrations.DigitProbability
@@ -1288,21 +1286,21 @@ theorem eventProb_eq_zero_of_forall_not {A : DigitSampleSpace → Prop} (h : ∀
 theorem eventProb_le_add_of_covered {A B C : DigitSampleSpace → Prop} (h : ∀ ω, ¬B ω → ¬C ω → ¬A ω) : uniformEventProb A ≤ uniformEventProb B + uniformEventProb C :=
   (uniform_event_prob_mono (B := fun ω ↦ B ω ∨ C ω) fun ω ↦ by grind).trans (measureReal_union_le _ _)
 theorem eventProb_le_add_disagreement (Z Z' : DigitSampleSpace → Γ) (P : Γ → Prop) :
-    uniformEventProb (fun ω => P (Z ω)) ≤ uniformEventProb (fun ω => P (Z' ω)) + uniformEventProb fun ω => Z ω ≠ Z' ω :=
+    uniformEventProb (fun ω ↦ P (Z ω)) ≤ uniformEventProb (fun ω ↦ P (Z' ω)) + uniformEventProb fun ω ↦ Z ω ≠ Z' ω :=
   eventProb_le_add_of_covered (by grind)
 
 theorem loc_map_pair {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Loc Z) (h' : Loc Z') (f : Γ → Δ → Θ) :
-    Loc fun ω => f (Z ω) (Z' ω) := (h.commonRefinement h').comp fun c ↦ f c.1 c.2
-theorem local_const_variable (c : Γ) : Loc fun _ : DigitSampleSpace => c := ⟨∅, fun _ _ _ ↦ rfl⟩
+    Loc fun ω ↦ f (Z ω) (Z' ω) := (h.commonRefinement h').comp fun c ↦ f c.1 c.2
+theorem local_const_variable (c : Γ) : Loc fun _ : DigitSampleSpace ↦ c := ⟨∅, fun _ _ _ ↦ rfl⟩
 theorem eventProb_eq_sum_of_finite_values {A : DigitSampleSpace → Prop} {W : DigitSampleSpace → Γ} (hA : Loc A) (hW : Loc W) {s : Finset Γ}
-    (hs : ∀ ω, W ω ∈ s) : uniformEventProb A = ∑ w ∈ s, uniformEventProb fun ω => A ω ∧ W ω = w :=
+    (hs : ∀ ω, W ω ∈ s) : uniformEventProb A = ∑ w ∈ s, uniformEventProb fun ω ↦ A ω ∧ W ω = w :=
   (sum_joint_atom_prob_eq_event hW hA fun ω _ ↦ hs ω).symm.trans
     (sum_congr rfl fun _ _ ↦ fin_prob_congr fun _ ↦ and_comm)
 theorem tight_of_eventual_support_bound {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Loc Z) (h' : Loc Z') :
     ∃ I : Finset RichIndex, DependsOn Z (I : Set RichIndex) ∧ DependsOn Z' (I : Set RichIndex) :=
   exists_common_finite_support h h'
 
-theorem indep_const_of_local {Z : DigitSampleSpace → Γ} (h : Loc Z) : Indep Z fun _ => () :=
+theorem indep_const_of_local {Z : DigitSampleSpace → Γ} (h : Loc Z) : Indep Z fun _ ↦ () :=
   ⟨h, local_const_variable (), by simp [uniformEventProb]⟩
 -- @[keep_shukta_api]
 theorem indep_of_left_factor {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} {Y : DigitSampleSpace → Θ} (h : Indep Z Z') (hY : IsDeterminedBy Y Z) :
@@ -1311,10 +1309,10 @@ theorem indep_of_left_factor {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpac
 theorem indep_of_right_factor {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} {Y : DigitSampleSpace → Θ} (h : Indep Z Z') (hY : IsDeterminedBy Y Z') :
     Indep Z Y := h.mono (determined_by_refl Z) hY
 theorem eventProb_indep_and_value_eq_mul {Z : DigitSampleSpace → Γ} {Z' : DigitSampleSpace → Δ} (h : Indep Z Z') (P : Γ → Prop) (z : Δ) :
-    uniformEventProb (fun ω => P (Z ω) ∧ Z' ω = z) = uniformEventProb (fun ω => P (Z ω)) * uniformEventProb fun ω => Z' ω = z :=
+    uniformEventProb (fun ω ↦ P (Z ω) ∧ Z' ω = z) = uniformEventProb (fun ω ↦ P (Z ω)) * uniformEventProb fun ω ↦ Z' ω = z :=
   event_prob_mul_of_indep h P (· = z)
 theorem eventProb_eq_uniform_slice_average [Fintype Γ] {E : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hE : IsLocallyUniform E) (h : Indep E Z)
-    (P : Δ → Γ → Prop) : uniformEventProb (fun ω => P (Z ω) (E ω)) = 𝔼 c, uniformEventProb fun ω => P (Z ω) c := by
+    (P : Δ → Γ → Prop) : uniformEventProb (fun ω ↦ P (Z ω) (E ω)) = 𝔼 c, uniformEventProb fun ω ↦ P (Z ω) c := by
   rw [eventProb_eq_sum_of_finite_values (loc_map_pair h.2.1 hE.1 P) hE.1 fun _ ↦ mem_univ _,
     expect_eq_sum_div_card, card_univ, sum_div]
   refine sum_congr rfl fun c _ ↦ ?_
@@ -1322,13 +1320,13 @@ theorem eventProb_eq_uniform_slice_average [Fintype Γ] {E : DigitSampleSpace �
   exact fin_prob_congr fun ω ↦ by grind
 open Classical in
 theorem eventProb_uniform_eq_indicator_average [Fintype Γ] {E : DigitSampleSpace → Γ} (hE : IsLocallyUniform E) (P : Γ → Prop) :
-    uniformEventProb (fun ω => P (E ω)) = 𝔼 c, if P c then (1 : ℝ) else 0 := by
+    uniformEventProb (fun ω ↦ P (E ω)) = 𝔼 c, if P c then (1 : ℝ) else 0 := by
   simp [event_prob_of_locally_uniform hE, SharedLabelAssignment.uniformEventProb, expect_eq_sum_div_card, sum_boole]
 open Classical in
 /-- For a uniform variable independent of the context, event probability is bounded by the maximum permitted fiber cardinality divided by the target cardinality. -/
 theorem eventProb_le_uniform_fiber_card [Fintype Γ] {E : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hE : IsLocallyUniform E) (h : Indep E Z)
     (P : Δ → Γ → Prop) {m : ℝ} (hm : ∀ ω, ((Finset.univ.filter (P (Z ω))).card : ℝ) ≤ m) :
-    uniformEventProb (fun ω => P (Z ω) (E ω)) ≤ m / Fintype.card Γ := by
+    uniformEventProb (fun ω ↦ P (Z ω) (E ω)) ≤ m / Fintype.card Γ := by
   obtain ⟨s, hs⟩ := exists_finset_cover_of_local h.2.1
   have ht ω : Z ω ∈ s.filter fun z ↦ ∃ ω, Z ω = z := by aesop
   rw [eventProb_eq_uniform_slice_average hE h, expect_eq_sum_div_card, card_univ]
@@ -1368,8 +1366,8 @@ private theorem exists_fiber_perm_disagreement_eq {X : Type} [Fintype X] (k : X 
   convert ((congrArg card split).trans (card_union_of_disjoint (disjoint_left.2 fun x hx hx' ↦ by grind))).symm
 theorem exists_fresh_conditional_sampler [Fintype Γ] [Nonempty Γ] {Z : DigitSampleSpace → Δ} {V : DigitSampleSpace → Γ} (integerNodeProjectiveConv : Loc Z) (hV : Loc V)
     {τ : ℝ} (h : ∀ A : Set (Δ × Γ),
-      uniformEventProb (fun ω => (Z ω, V ω) ∈ A) ≤ (𝔼 c : Γ, uniformEventProb fun ω => (Z ω, c) ∈ A) + τ) :
-    ∃ E : DigitSampleSpace → Γ, IsLocallyUniform E ∧ Indep E Z ∧ uniformEventProb (fun ω => E ω ≠ V ω) ≤ τ := by
+      uniformEventProb (fun ω ↦ (Z ω, V ω) ∈ A) ≤ (𝔼 c : Γ, uniformEventProb fun ω ↦ (Z ω, c) ∈ A) + τ) :
+    ∃ E : DigitSampleSpace → Γ, IsLocallyUniform E ∧ Indep E Z ∧ uniformEventProb (fun ω ↦ E ω ≠ V ω) ≤ τ := by
   obtain ⟨E₀, u₀, i₀⟩ := exists_uniform_indep_of_local Γ integerNodeProjectiveConv
   obtain ⟨I, hI⟩ := integerNodeProjectiveConv.commonRefinement (hV.commonRefinement u₀.1)
   have hC : DependsOn Z I := fun _ _ e ↦ congrArg Prod.fst (hI e)
@@ -1393,7 +1391,7 @@ theorem exists_fresh_conditional_sampler [Fintype Γ] [Nonempty Γ] {Z : DigitSa
 /-- An independent uniform approximation for one context can be adjusted to another with error increase bounded by twice their disagreement probability. -/
 theorem exists_uniform_approx_indep_new_context [Fintype Γ] [Nonempty Γ] {L L' : DigitSampleSpace → Δ} {V E : DigitSampleSpace → Γ} (hL : Loc L)
     (hV : Loc V) (hE : IsLocallyUniform E) (hi : Indep E L') : ∃ E' : DigitSampleSpace → Γ, IsLocallyUniform E' ∧ Indep E' L ∧
-      uniformEventProb (fun ω => E' ω ≠ V ω) ≤ uniformEventProb (fun ω => E ω ≠ V ω) + 2 * uniformEventProb fun ω => L ω ≠ L' ω := by
+      uniformEventProb (fun ω ↦ E' ω ≠ V ω) ≤ uniformEventProb (fun ω ↦ E ω ≠ V ω) + 2 * uniformEventProb fun ω ↦ L ω ≠ L' ω := by
   refine exists_fresh_conditional_sampler hL hV fun A ↦ ?_
   have h₃ := expect_le_expect (s := univ) fun c _ ↦ eventProb_le_add_disagreement L' L fun z ↦ (z, c) ∈ A
   rw [expect_add_distrib, Fintype.expect_const, ← eventProb_eq_uniform_slice_average hE hi fun z c ↦ (z, c) ∈ A] at h₃
@@ -1403,7 +1401,7 @@ theorem exists_uniform_approx_indep_new_context [Fintype Γ] [Nonempty Γ] {L L'
 theorem exists_indep_approx_with_fresh_support [Fintype Γ] {Z : DigitSampleSpace → Δ} {V E₀ : DigitSampleSpace → Γ} (hV : Loc V) (h₀ : IsLocallyUniform E₀)
     (hi : Indep E₀ Z) (I : Finset RichIndex) :
     ∃ (E : DigitSampleSpace → Γ) (U : Finset RichIndex), Disjoint I U ∧ IsLocallyUniform E ∧ Indep E Z ∧
-      uniformEventProb (fun ω => E ω ≠ V ω) ≤ uniformEventProb (fun ω => E₀ ω ≠ V ω) ∧ IsDeterminedBy E (commonRefinement (commonRefinement Z V) (restrictDigitCoordinates U)) := by
+      uniformEventProb (fun ω ↦ E ω ≠ V ω) ≤ uniformEventProb (fun ω ↦ E₀ ω ≠ V ω) ∧ IsDeterminedBy E (commonRefinement (commonRefinement Z V) (restrictDigitCoordinates U)) := by
   have hP := hi.2.1.commonRefinement hV
   have ⟨K, hK⟩ := hP
   obtain ⟨g, U, hd, hg, hf⟩ := IsConditionallyIndependent.exists_renaming_of_fiber_card_eq ⟨hP, h₀.1, hP, fun c z e ↦ by
@@ -1448,7 +1446,7 @@ variable {m : ℕ} [NeZero q] [NeZero m]
 /-- An independent bounded integer shift wraps a uniform residue with probability at most the shift bound divided by the modulus. -/
 theorem eventProb_modular_wrap_le {X : DigitSampleSpace → ZMod q} {V : DigitSampleSpace → ℤ} (hX : IsLocallyUniform X) (hi : Indep X V) {b : ℝ}
     (hb : ∀ ω, |(V ω : ℝ)| ≤ b) :
-    uniformEventProb (fun ω => (((X ω + V ω).val : ℕ) : ℤ) ≠ (X ω).val + V ω) ≤ b / q := by
+    uniformEventProb (fun ω ↦ (((X ω + V ω).val : ℕ) : ℤ) ≠ (X ω).val + V ω) ≤ b / q := by
   classical
   refine (eventProb_le_uniform_fiber_card hX hi (fun v x ↦ ((x + v).val : ℤ) ≠ x.val + v)
     fun ω ↦ ?_).trans_eq (by aesop)
@@ -1470,7 +1468,7 @@ theorem eventProb_modular_wrap_le {X : DigitSampleSpace → ZMod q} {V : DigitSa
 
 
 theorem exists_interval_subspace_order_map (hm : m ≤ q) {X : DigitSampleSpace → ZMod q} {Z : DigitSampleSpace → Δ} (hX : IsLocallyUniform X) (hi : Indep X Z) :
-    ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧ Indep E Z ∧ uniformEventProb (fun ω => E ω ≠ (X ω).val) ≤ m / q := by
+    ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧ Indep E Z ∧ uniformEventProb (fun ω ↦ E ω ≠ (X ω).val) ≤ m / q := by
   obtain ⟨U, hU, h⟩ := exists_uniform_indep_of_local (ZMod m) (hX.1.commonRefinement hi.2.1)
   have h₁ := (h.box_assoc_on_compatible_points hi).2
   obtain ⟨-, h₂⟩ := h₁.shearTransform hX fun p ↦ Equiv.addRight (p.1.val : ZMod q)
@@ -1486,12 +1484,12 @@ end Shukta.DigitFiltrations.DigitProbability
 -- REGION_A_END
 namespace Shukta.DigitFiltrations
 -- @[keep_shukta_api]
-def liftModularBasisVector {q : ℕ} (X : DigitSampleSpace → ZMod q) : DigitSampleSpace → ℤ := fun ω => ((X ω).val : ℤ)
+def liftModularBasisVector {q : ℕ} (X : DigitSampleSpace → ZMod q) : DigitSampleSpace → ℤ := fun ω ↦ ((X ω).val : ℤ)
 -- @[keep_shukta_api]
 /-- This reduces an integer-valued random variable pointwise into the specified residue ring. -/
-def reduceIntVariable (m : ℕ) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod m := fun ω => (V ω : ZMod m)
+def reduceIntVariable (m : ℕ) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod m := fun ω ↦ (V ω : ZMod m)
 -- @[keep_shukta_api]
-def shiftBy {q : ℕ} (X : DigitSampleSpace → ZMod q) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod q := fun ω => X ω + (V ω : ZMod q)
+def shiftBy {q : ℕ} (X : DigitSampleSpace → ZMod q) (V : DigitSampleSpace → ℤ) : DigitSampleSpace → ZMod q := fun ω ↦ X ω + (V ω : ZMod q)
 instance instNeZeroNatValPrime_digitFiltration (p : Nat.Primes) : NeZero (p : ℕ) := ⟨p.2.ne_zero⟩
 
 structure Box (q q' : ℕ) where
@@ -1501,11 +1499,8 @@ structure Box (q q' : ℕ) where
   g : ℕ → DigitRenamingGroup
   g_add : ∀ v v', g (v + v') = g v * g v'
   reindexSubspace : ∀ v, Renaming (g v).1 {digitCoordinate q targetDigitIndex, digitCoordinate q' sourceDigitIndex}
-  shift_adds_source_multiple : ∀ v : ℕ, renameDigits (g v) (tensorFunctional q targetDigitIndex) = shiftBy (tensorFunctional q targetDigitIndex) fun ω => v * liftModularBasisVector (tensorFunctional q' sourceDigitIndex) ω
+  shift_adds_source_multiple : ∀ v : ℕ, renameDigits (g v) (tensorFunctional q targetDigitIndex) = shiftBy (tensorFunctional q targetDigitIndex) fun ω ↦ v * liftModularBasisVector (tensorFunctional q' sourceDigitIndex) ω
   shift_fixes_source_digit : ∀ v, renameDigits (g v) (tensorFunctional q' sourceDigitIndex) = tensorFunctional q' sourceDigitIndex
-namespace Box
-variable {q q' : ℕ} (B : Box q q')
-end Box
 open Filter Topology MeasureTheory
 open scoped ENNReal
 open MetricCone
@@ -1533,7 +1528,7 @@ structure DegreeEvaluationLattice (M : RankedSubspaceSystem.{0} K) (hM : M.total
   dg : S → ℝ≥0∞
   completed_degree_const_eq_zero : ∀ U, dg (constantLift U) = 0
   degree_le_of_tendsto_dist_zero : ∀ (x : ℕ → S) (y : S) (c : ℝ≥0∞),
-    Tendsto (fun i => ContinuousValuedLattice.valuationDistance (x i) y) atTop (𝓝 0) →
+    Tendsto (fun i ↦ ContinuousValuedLattice.valuationDistance (x i) y) atTop (𝓝 0) →
     (∀ i, dg (x i) ≤ c) → dg y ≤ c
   drop : ∀ (x y : S) (T : Finset K),
     dg (x ⊔ y) + dg (x ⊓ y) + ∑ s ∈ T, ENNReal.ofReal (val (ev s x ⊓ ev s y) - val (x ⊓ y)) ≤
@@ -1570,7 +1565,7 @@ theorem reindex_vector_ne_zero {v : DigitVector p} (h : v ≠ 0) : embedDigitVec
 
 theorem action_fixes_embedded_of_basis_fixed {g : finitaryDigitAutomorphisms p} (h : ∀ n, g.1 (e p (ι n)) = e p (ι n))
     (v : DigitVector p) : g.1 (embedDigitVector ι v) = embedDigitVector ι v :=
-  LinearMap.congr_fun (Finsupp.basisSingleOne.ext (f₁ := g.1.toLinearMap ∘ₗ embedDigitVector ι) (f₂ := embedDigitVector ι) fun n ↦ by
+  LinearMap.congr_fun (Finsupp.basisSingleOne.ext (f₁ := g.1.toLinearMap ∘ₗ embedDigitVector ι) fun n ↦ by
     simpa [embedDigitVector, e] using h n) v
 
 /-- The homomorphism acts by the same automorphism inside every designated block and fixes every coordinate outside those blocks. -/
@@ -1579,7 +1574,7 @@ def IsBlockDiagonalAction (t : L → ℕ ↪ ℕ) (s : Finset L) (δ : finitaryD
     ∀ n, (∀ l ∈ s, n ∉ Set.range (t l)) → (δ g).1 (e p n) = e p n
 
 abbrev HasLeaveOneOutProjection (t : L → ℕ ↪ ℕ) : Prop :=
-  Pairwise fun a b => Disjoint (Set.range (t a)) (Set.range (t b))
+  Pairwise fun a b ↦ Disjoint (Set.range (t a)) (Set.range (t b))
 
 theorem real_ultralimit_compatible_bound {t : L → ℕ ↪ ℕ} (ht : HasLeaveOneOutProjection t) (s : Finset L) :
     ∃ δ : finitaryDigitAutomorphisms p →* finitaryDigitAutomorphisms p, IsBlockDiagonalAction t s δ := by
@@ -1654,16 +1649,16 @@ variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K}
 instance instIsFiniteMeasureRealSlopeGapLaw (x y : M.F) : IsFiniteMeasure (slopeGapLaw x y) := by unfold slopeGapLaw
                                                                                                   infer_instance
 
-theorem slope_difference_mem_lp_two (x y : M.F) : MemLp (fun t : ℝ => t) 2 (slopeGapLaw x y) :=
+theorem slope_difference_mem_lp_two (x y : M.F) : MemLp (fun t : ℝ ↦ t) 2 (slopeGapLaw x y) :=
   (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).2
     ((x.memLp_fst_joint_slope_measure y).sub (x.memLp_snd_joint_slope_measure y))
 
-theorem integrable_gaussian_tail_shifted {μ : Measure ℝ} [IsFiniteMeasure μ] (h : MemLp (fun t : ℝ => t) 2 μ)
-    (A : ℝ) : Integrable (fun t : ℝ => (max (|t| - A) 0) ^ 2) μ :=
+theorem integrable_gaussian_tail_shifted {μ : Measure ℝ} [IsFiniteMeasure μ] (h : MemLp (fun t : ℝ ↦ t) 2 μ)
+    (A : ℝ) : Integrable (fun t : ℝ ↦ (max (|t| - A) 0) ^ 2) μ :=
   (h.abs.sub (memLp_const A)).pos_part.integrable_sq
 
-theorem tendsto_dist_truncate_ultralimit {μ : Measure ℝ} [IsFiniteMeasure μ] (h : MemLp (fun t : ℝ => t) 2 μ) :
-    Tendsto (fun A : ℝ => ∫ t, (max (|t| - A) 0) ^ 2 ∂μ) atTop (𝓝 0) := by
+theorem tendsto_dist_truncate_ultralimit {μ : Measure ℝ} [IsFiniteMeasure μ] (h : MemLp (fun t : ℝ ↦ t) 2 μ) :
+    Tendsto (fun A : ℝ ↦ ∫ t, (max (|t| - A) 0) ^ 2 ∂μ) atTop (𝓝 0) := by
   simpa using tendsto_integral_filter_of_dominated_convergence (f := fun _ ↦ (0 : ℝ))
     (· ^ 2)
     (.of_forall fun A ↦ by fun_prop)
@@ -1732,7 +1727,7 @@ theorem exists_action_of_eventual_subgroups {I : Type} {𝒰 : Ultrafilter I} {P
     (hH : ∀ g, ∀ᶠ i in (𝒰 : Filter I), g ∈ H i) (b : ∀ i, RankedSubspaceSystem.SubspaceSystemAction (H i) (P i)) :
     ∃ (B : RankedSubspaceSystem.SubspaceSystemAction Γ N) (π : Γ → ∀ i, H i), (∀ g, ∀ᶠ i in (𝒰 : Filter I), (π g i : Γ) = g) ∧
       ∀ g ι [Fintype ι] S, (B.hom g).app ι (U.inducedValuation S) =
-        U.inducedValuation fun i => ((b i).hom (π g i)).app ι (S i) := by
+        U.inducedValuation fun i ↦ ((b i).hom (π g i)).app ι (S i) := by
   classical
   obtain ⟨c, hc⟩ := U.exists_equivariant_group_action b
   let π : Γ → ∀ i, H i := fun g i ↦ if h : g ∈ H i then ⟨g, h⟩ else 1
@@ -1785,7 +1780,7 @@ theorem mem_coordinate_submodule_iff_support {s : Finset ℕ} {a : ℕ →₀ R}
   mem_supported R a
 theorem single_mem_coordinate_submodule {s : Finset ℕ} {l : ℕ} (h : l ∈ s) : single l (1 : R) ∈ finiteCoordinateSubmodule R s :=
   single_mem_supported R 1 h
-theorem coordinate_submodule_eq_span_single (s : Finset ℕ) : finiteCoordinateSubmodule R s = span R ((fun l => single l (1 : R)) '' s) :=
+theorem coordinate_submodule_eq_span_single (s : Finset ℕ) : finiteCoordinateSubmodule R s = span R ((fun l ↦ single l (1 : R)) '' s) :=
   supported_eq_span_single R _
 theorem supported_aut_maps_range_into_range (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) {a : ℕ →₀ R} (ha : a ∈ finiteCoordinateSubmodule R (Finset.range d)) :
     g.1 a ∈ finiteCoordinateSubmodule R (Finset.range d) := by
@@ -1813,7 +1808,7 @@ theorem supported_aut_maps_range_onto_range (hg : finitaryLinearAutomorphismGrou
 /-- The dilatransvection with invertible multiplier and a functional vanishing on all sufficiently late basis vectors. -/
 def finitaryDilatransvection (ψ : Module.Dual R (ℕ →₀ R)) (w : ℕ →₀ R) (h : IsUnit (1 + ψ w))
     (hψ : ∀ᶠ n in atTop, ψ (single n 1) = 0) : finitaryLinearAutomorphismGroup R :=
-  ⟨LinearEquiv.dilatransvection h, hψ.mono fun n hn => by
+  ⟨LinearEquiv.dilatransvection h, hψ.mono fun n hn ↦ by
     rw [LinearEquiv.dilatransvection.apply, hn, zero_smul, add_zero]⟩
 theorem finitary_dilatransvection_apply {ψ : Module.Dual R (ℕ →₀ R)} {w : ℕ →₀ R} (h hψ)
     (x : ℕ →₀ R) :
@@ -1827,7 +1822,7 @@ theorem eq_sum_single_of_supported_in_range {a : ℕ →₀ R} (ha : a ∈ finit
   rw [Fin.sum_univ_eq_sum_range (fun l ↦ a l • single l (1 : R)) d]
   simpa using sum_of_support_subset a (mem_coordinate_submodule_iff_support.1 ha) single (by simp)
 theorem is_unit_supported_aut_matrix (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) (π : Equiv.Perm (Fin d)) :
-    IsUnit (Matrix.of fun α β : Fin d => g.1 (single (π α) 1) β) := by
+    IsUnit (Matrix.of fun α β : Fin d ↦ g.1 (single (π α) 1) β) := by
   refine .of_mul_eq_one (.of fun β γ ↦ g.1.symm (single β 1) (π γ)) ?_
   ext α γ
   have key := DFunLike.congr_fun (g.1.symm_apply_apply (single (π α) 1)) (π γ : ℕ)
@@ -1837,7 +1832,7 @@ theorem is_unit_supported_aut_matrix (hg : finitaryLinearAutomorphismGroup.HasFi
 end
 variable {F : Type} [Field F] {d : ℕ}
 theorem finrank_finite_coordinate_submodule (s : Finset ℕ) : Module.finrank F (finiteCoordinateSubmodule F s) = s.card := by
-  simp [(supportedEquivFinsupp (M := F) (R := F) _).finrank_eq]
+  simp [(supportedEquivFinsupp _).finrank_eq]
 /-- Two submodules of a finite coordinate range admit a common adapted basis obtained by a supported automorphism. -/
 theorem exists_common_coordinate_basis {S S' : Submodule F (ℕ →₀ F)} (h : S ≤ finiteCoordinateSubmodule F (Finset.range d))
     (h' : S' ≤ finiteCoordinateSubmodule F (Finset.range d)) : ∃ (g : finitaryLinearAutomorphismGroup F) (s s' : Finset ℕ), finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d ∧
@@ -2004,7 +1999,7 @@ theorem finite_range_discretize_of_bounded (h : HasBoundedSlopeRange x R) {δ : 
 end HasBoundedSlopeRange
 namespace SlopeRangeEstimates
 
-variable {L : Type*} [NormalizedCompleteValuedLattice L] {x z : ValuedFiltration L} {R ϑ : ℝ} {r : ℕ}
+variable {L : Type*} [NormalizedCompleteValuedLattice L] {x z : ValuedFiltration L} {R ϑ : ℝ}
 
 theorem radial_norm_le_of_bounded_slopes (hL : totalValuation L = 1) (hR : 0 ≤ R) (hx : HasBoundedSlopeRange x R) : radialNorm x ≤ R := by
   nlinarith [ValuedFiltration.radial_norm_sq_le_of_bounded_steps hx.1 hx.2]
@@ -2021,29 +2016,24 @@ theorem eventProb_le_add_of_covered {A B C : DigitSampleSpace → Prop} {b c : �
     (h : ∀ ω, ¬B ω → ¬C ω → ¬A ω) : uniformEventProb A ≤ b + c :=
   (DigitProbability.eventProb_le_add_of_covered h).trans (add_le_add hb hc)
 theorem event_prob_or_le_add {B C : DigitSampleSpace → Prop} {b c : ℝ} (hb : uniformEventProb B ≤ b) (hc : uniformEventProb C ≤ c) :
-    uniformEventProb (fun ω => B ω ∨ C ω) ≤ b + c :=
+    uniformEventProb (fun ω ↦ B ω ∨ C ω) ≤ b + c :=
   eventProb_le_add_of_covered hb hc fun _ hB hC h ↦ h.elim hB hC
 
 theorem determined_by_refl (Z : DigitSampleSpace → Γ) : IsDeterminedBy Z Z := by simp [IsDeterminedBy]
 
 theorem shift [Fintype Γ] [AddCommGroup Γ] {E f : DigitSampleSpace → Γ} {Z : DigitSampleSpace → Δ} (hE : IsLocallyUniform E)
     (h : Indep E Z) (hf : IsDeterminedBy f Z) :
-    IsLocallyUniform (fun ω => E ω + f ω) ∧ Indep (fun ω => E ω + f ω) Z := by
+    IsLocallyUniform (fun ω ↦ E ω + f ω) ∧ Indep (fun ω ↦ E ω + f ω) Z := by
   simpa only [Equiv.coe_addRight, Function.FactorsThrough.extend_apply hf] using h.shearTransform hE fun z ↦ Equiv.addRight (Function.extend Z f 0 z)
 /-- A uniform replacement jointly independent of the second input with the first input can attain the given mismatch bound. -/
 theorem exists_uniform_coupling_indep_of_pair [Fintype Γ] {A : DigitSampleSpace → Δ} {B : DigitSampleSpace → Θ} {V E₀ : DigitSampleSpace → Γ} (h : Indep A B)
     (hV : IsDeterminedBy V A) (h₀ : IsLocallyUniform E₀) : ∃ E : DigitSampleSpace → Γ, IsLocallyUniform E ∧ Indep (commonRefinement E A) B ∧
-      uniformEventProb (fun ω => E ω ≠ V ω) ≤ uniformEventProb fun ω => E₀ ω ≠ V ω := by
+      uniformEventProb (fun ω ↦ E ω ≠ V ω) ≤ uniformEventProb fun ω ↦ E₀ ω ≠ V ω := by
   obtain ⟨I, hI⟩ := h.1.commonRefinement h.2.1
   obtain ⟨E, U, hU, hE, -, hle, hf⟩ := exists_indep_approx_with_fresh_support (h.1.local_of_determined_by hV) h₀ (indep_const_of_local h₀.1) I
   refine ⟨E, hE, ((indep_of_disjoint_coordinate_support (depends_on_restrict_digit_coordinates U) hI hU.symm).box_assoc_on_compatible_points h).1.mono (fun ω ω' e ↦ by aesop) (determined_by_refl B), hle⟩
 
 end Shukta.DigitFiltrations.DigitFiltrationStabilizerProjection
-namespace Shukta.DigitFiltrations.ShiftedLatticeFiltration
-
-
-end Shukta.DigitFiltrations.ShiftedLatticeFiltration
-
 end
 end
 section
@@ -2069,7 +2059,7 @@ theorem row_filtration_le_of_row_smul {g g' : Matrix (Fin 2) (Fin 2) K} (hg' : g
     {A : ℕ → M.Sub Unit} (hA : Monotone A) e : coordinateProductFamily g A e ≤ coordinateProductFamily g' A e := by
   have hl : rowLinearPolynomial g 0 = C c * rowLinearPolynomial g' 0 := by
     simp [rowLinearPolynomial, h]; ring
-  have hm := map_binary_basis_le_of_divisibility g hg' (A := A) (A' := A) LinearMap.id (e := e) (e' := e) id
+  have hm := map_binary_basis_le_of_divisibility g hg' LinearMap.id (e := e) (e' := e) id
     (fun i r hir ↦ hA hir) fun i hi ↦ ⟨C c ^ i * rowLinearPolynomial g 1 ^ (e - 1 - i), degree_lt_of_natDegree_lt ?_, ?_⟩
   · rwa [polynomial_linear_map_matrix_id, subspace_map_one] at hm
   · rw [← C_pow]
@@ -2112,7 +2102,7 @@ variable [Infinite K]
 open SaturatedGradedFamily Finset in
 /-- Bounds the polynomial preimage rank by a sum of ranks associated with the specified nonzero direction. -/
 theorem rank_row_preimage_le_sum_steps (S : M.Sub Unit) (i : ℕ) {p} (hp : p ≠ 0) e :
-    subspaceRank (rowPolynomialPreimage D S i e) ≤ ∑ r ∈ range e, subspaceRank (M := M) (S ⊓ (D.divisorFiltration.evaluationFiber p).step (D.totalWindowRadius - (k * i + r : ℕ))) :=
+    subspaceRank (rowPolynomialPreimage D S i e) ≤ ∑ r ∈ range e, subspaceRank (S ⊓ (D.divisorFiltration.evaluationFiber p).step (D.totalWindowRadius - (k * i + r : ℕ))) :=
   open GradedSaturation PolynomialBundleEstimates GradedMatrixCalculus Filter in by
   have hP : IsLinearFormProduct (rowPolynomialProduct D i) (k * i) := by
     rw [rowPolynomialProduct, prod_pow]
@@ -2124,7 +2114,7 @@ theorem rank_row_preimage_le_sum_steps (S : M.Sub Unit) (i : ℕ) {p} (hp : p �
   induction e with
   | zero => simp [rank_fin_zero_subspace]
   | succ e ih =>
-    obtain ⟨s, he, hs⟩ := ((hP.eventually_eval_product_comap_le (M := M) (e + 1)).and
+    obtain ⟨s, he, hs⟩ := ((hP.eventually_eval_product_comap_le (e + 1)).and
       (eventually_all.2 fun v ↦ eventually_linear_form_eval_ne_zero
         (substituted_linear_coeffs_ne_zero D v))).exists
     let q := toRealCoordinates s
@@ -2175,13 +2165,13 @@ theorem exists_projection_pythagorean m : ∃ π, IsFiltrationSliceProjection c 
     rw [commonFiltrationSlice, ← c.exists_idempotent_of_opposite_steps.choose_spec.2.2.2.1 m]
     exact ⟨fun _ ↦ w, trivial, rfl⟩
   · rintro w ⟨h, h'⟩
-    refine grade_component_eq_self_of_mem (c := c) (m := m) h ?_
+    refine grade_component_eq_self_of_mem h ?_
     rwa [integerStep, Int.cast_neg]
   · intro w hw
-    have h := sub_component_mem_next_step (c := c) (m := m) hw
+    have h := sub_component_mem_next_step hw
     rwa [integerStep, Int.cast_add, Int.cast_one] at h
   · intro w hw
-    apply (mem_step_iff_lower_components_zero (c := c) (m := m + 1)).1 _ m (by omega)
+    apply (mem_step_iff_lower_components_zero (m := m + 1)).1 _ m (by omega)
     rwa [integerStep, Int.cast_add, Int.cast_one]
   · exact fun S hS w hw ↦ (c.exists_idempotent_of_opposite_steps.choose_spec.2.2.2.2.2.2 S).1 hS m ⟨_, hw, rfl⟩
 
@@ -2528,7 +2518,7 @@ variable (X : ProjectiveDigitRealization a) (j : ℕ) (c : IntegralOppositePair 
 theorem specialized_line_smul_eq_of_ne_zero {r : ZMod p} (hr : r ≠ 0) v : specializedLineFiltration X j c (r • v) = specializedLineFiltration X j c v := by
   obtain ⟨γ, h₁, h₂⟩ := exists_gl_projective_scaling hr
   unfold specializedLineFiltration
-  rw [funext (shifted_line_filtration_smul_eq_gl X hr h₁ h₂ v), ← prime_point_zero (K := K) (p := p),
+  rw [funext (shifted_line_filtration_smul_eq_gl X hr h₁ h₂ v), ← prime_point_zero (p := p),
     specialize_prime_field_support_gl (fun s ↦ X.F (shiftedLineRepresentative v s)), h₂, mul_zero]
 theorem norm_specialized_line_eq_vector_line : radialNorm (specializedLineFiltration X j c (e p 0)) = radialNorm X.vectorLineSection := by
   rw [specializedLineFiltration, shifted_line_first_basis_eq_standard, norm_specialized_prime_field_support]; rfl
@@ -2736,7 +2726,7 @@ theorem up_exponent_apply i (m : TernaryDegreeIndices n) (k : Fin 3) :
 
 theorem exists_up_eq_of_exponent_ne_zero {i} {m : TernaryDegreeIndices (n + 1)} (h : m.1 i ≠ 0) : ∃ m', up i m' = m := by
   have hle : Pi.single i 1 ≤ m.1 := fun k ↦ by
-    by_cases k = i <;> simp_all [Pi.single_apply, Nat.one_le_iff_ne_zero]
+    by_cases k = i <;> simp_all [Nat.one_le_iff_ne_zero]
   exact ⟨mk _ (by simp [Finset.sum_tsub_distrib _ fun k _ ↦ hle k, ternary_exponent_sum_eq_degree]), Subtype.ext (funext fun k ↦ Nat.sub_add_cancel (hle k))⟩
 
 variable {W : Type} [AddCommGroup W] [Module K W]
@@ -2833,7 +2823,7 @@ theorem IsPermutedBlockMatrix.sym_power_action_comp_slice (hg : IsPermutedBlockM
   refine (Fintype.sum_of_injective (slice σ hd) (fun i j e ↦ Fin.ext (by rw [← slice_exponent_first σ hd i, e, slice_exponent_first])) _ _
     (fun x hx ↦ ?_) fun x ↦ ?_).symm
   · simp [if_neg fun h2 ↦ hx (exists_measure_of_slice_difference σ hd h2)]
-  · simp [slice_exponent_first, slice_exponent_third, homogeneousSubstitutionMatrix, slice, mk]
+  · simp [homogeneousSubstitutionMatrix, slice, mk]
 
 end TernaryPolynomial
 open Polynomial
@@ -2872,7 +2862,7 @@ theorem sum_ternary_indices_eq_triangle (f : ℕ → ℝ) n :
     omega
   · have := ternary_exponent_sum_eq_degree m
     ext k
-    fin_cases k <;> simp <;> omega
+    fin_cases k <;> simp; omega
   · simp at hx ⊢
     congr 1
     omega
@@ -2893,7 +2883,7 @@ variable {ι κ ι' κ' : Type} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype
 def subspaceCodimension (A : M.Sub ι) := subspaceRank (⊤ : M.Sub ι) - subspaceRank A
 
 theorem codim_comap_eq_map_top_defect (t : Matrix κ ι K) B :
-    subspaceCodimension (M := M) (B.pullbackTensorValuation t) = subspaceCodimension B - subspaceCodimension (M := M) (map t ⊤ ⊔ B) := by
+    subspaceCodimension (B.pullbackTensorValuation t) = subspaceCodimension B - subspaceCodimension (M := M) (map t ⊤ ⊔ B) := by
   have h := congrArg ENNReal.toReal (M.rel_map t ⊤ B)
   simp [rel_toReal_eq_lattice_rel, ContinuousValuedLattice.rel, lattice_val_eq_subspace_rank] at h
   unfold subspaceCodimension
@@ -2902,14 +2892,14 @@ theorem codim_comap_eq_map_top_defect (t : Matrix κ ι K) B :
 /-- A surjective block projection with the stated image inclusions bounds the target codimension defect by the source defect. -/
 theorem codim_defect_le_of_projection {t : Matrix κ ι K} {t' : Matrix κ' ι' K} {J : Matrix κ' κ K} {B : M.Sub κ} {B' : M.Sub κ'}
     (exists_output_row_eq_input : map J (⊤ : M.Sub κ) = ⊤) (ht : map J (map t (⊤ : M.Sub ι)) ≤ map t' ⊤) (hB : B.map J ≤ B') :
-    subspaceCodimension B' - subspaceCodimension (M := M) (B'.pullbackTensorValuation t') ≤ subspaceCodimension B - subspaceCodimension (M := M) (B.pullbackTensorValuation t) := by
+    subspaceCodimension B' - subspaceCodimension (B'.pullbackTensorValuation t') ≤ subspaceCodimension B - subspaceCodimension (M := M) (B.pullbackTensorValuation t) := by
   have h := M.rel_image_le_of_val_control J ⊤ (map t ⊤ ⊔ B)
   rw [exists_output_row_eq_input, subspace_map_sup] at h
   simp only [codim_comap_eq_map_top_defect, sub_sub_cancel]
   simpa [rel_toReal_eq_lattice_rel, ContinuousValuedLattice.rel, subspaceCodimension, lattice_val_eq_subspace_rank] using ENNReal.toReal_mono (relative_rank_ne_top _ _) ((M.rel_le_rel_of_right_ge ⊤ (sup_le_sup ht hB)).trans h)
 
 section Blocks
-variable {J : Type} [Fintype J] {τ : J → Type} [∀ j, Fintype (τ j)] {f : ∀ j, τ j → ι}
+variable {J : Type} [Fintype J] {τ : J → Type} [∀ j, Fintype (τ j)]
 
 open Finset in
 theorem codim_iInf_le_sum (A : J → M.Sub ι) : subspaceCodimension (M := M) (indexedSubspaceProduct A) = ∑ j, subspaceCodimension (A j) := by
@@ -3240,7 +3230,7 @@ namespace Shukta.DigitFiltrations.DigitProbabilityLemmas
 
 -- @[keep_shukta_api]
 theorem measurable_restrict_digit_coordinates (I : Finset RichIndex) : Measurable (restrictDigitCoordinates I) :=
-  Measurable.of_eval fun _ => measurable_pi_apply _
+  Measurable.of_eval fun _ ↦ measurable_pi_apply _
 
 end Shukta.DigitFiltrations.DigitProbabilityLemmas
 
@@ -3268,7 +3258,7 @@ namespace ShiftScaleData
 variable (R : ShiftScaleData)
 
 -- @[keep_shukta_api]
-def IsInverseScaleError (δ : ℕ → ℝ) : Prop := δ =O[(R.U : Filter ℕ)] fun i => 1 / R.J i
+def IsInverseScaleError (δ : ℕ → ℝ) : Prop := δ =O[(R.U : Filter ℕ)] fun i ↦ 1 / R.J i
 
 -- @[keep_shukta_api]
 def IsAdmissibleLogRadius (z : ℕ → ℝ) : Prop :=
@@ -3277,28 +3267,28 @@ def IsAdmissibleLogRadius (z : ℕ → ℝ) : Prop :=
 -- @[keep_shukta_api]
 def HasJointShiftApproximation {σ : Type} [Fintype σ] (Z : σ → IntegerRandomSequence) (z : σ → ℕ → ℝ) : Prop :=
   (∀ α i, Loc (Z α i)) ∧ (∀ α, R.IsAdmissibleLogRadius (z α)) ∧
-    R.IsInverseScaleError fun i => measureTotalVariation (digitProductMeasure.map fun ω α => Z α i ω)
-      (Measure.pi fun α => degreeComparison (z α i))
+    R.IsInverseScaleError fun i ↦ measureTotalVariation (digitProductMeasure.map fun ω α ↦ Z α i ω)
+      (Measure.pi fun α ↦ degreeComparison (z α i))
 
 -- @[keep_shukta_api]
 def modularShiftConstruction (Z : IntegerRandomSequence) (z : ℕ → ℝ) : Prop :=
-  R.HasJointShiftApproximation (fun _ : Unit => Z) fun _ => z
+  R.HasJointShiftApproximation (fun _ : Unit ↦ Z) fun _ ↦ z
 
 -- @[keep_shukta_api]
 def BoundedLevel (Y : IntegerRandomSequence) (N : ℕ → ℝ) : Prop :=
-  R.IsInverseScaleError fun i => digitProductMeasure.real {ω | N i < |(Y i ω : ℝ)|}
+  R.IsInverseScaleError fun i ↦ digitProductMeasure.real {ω | N i < |(Y i ω : ℝ)|}
 
 -- @[keep_shukta_api]
 /-- The joint law of a variable and a family is close to the product of their laws. -/
 def IsAsymptoticallyIndependent {τ : Type} [Fintype τ] (Z : IntegerRandomSequence) (V : τ → IntegerRandomSequence) :
     Prop :=
-  R.IsInverseScaleError fun i => measureTotalVariation (digitProductMeasure.map fun ω => (Z i ω, fun β => V β i ω))
-    ((digitProductMeasure.map (Z i)).prod (digitProductMeasure.map fun ω β => V β i ω))
+  R.IsInverseScaleError fun i ↦ measureTotalVariation (digitProductMeasure.map fun ω ↦ (Z i ω, fun β ↦ V β i ω))
+    ((digitProductMeasure.map (Z i)).prod (digitProductMeasure.map fun ω β ↦ V β i ω))
 
 /-- Two families of variables whose joint laws differ by an inverse-scale error. -/
 def HasSameLaw {σ : Type} (Z Z' : σ → IntegerRandomSequence) : Prop :=
-  R.IsInverseScaleError fun i => measureTotalVariation (digitProductMeasure.map fun ω α => Z α i ω)
-    (digitProductMeasure.map fun ω α => Z' α i ω)
+  R.IsInverseScaleError fun i ↦ measureTotalVariation (digitProductMeasure.map fun ω α ↦ Z α i ω)
+    (digitProductMeasure.map fun ω α ↦ Z' α i ω)
 
 end ShiftScaleData
 
@@ -3308,11 +3298,11 @@ variable {α β : Type} [MeasurableSpace α] [MeasurableSpace β]
 
 -- @[keep_shukta_api]
 theorem total_variation_comm (p q : Measure α) : measureTotalVariation p q = measureTotalVariation q p :=
-  congrArg iSup (funext fun _ => abs_sub_comm _ _)
+  congrArg iSup (funext fun _ ↦ abs_sub_comm _ _)
 
 -- @[keep_shukta_api]
 theorem total_variation_nonneg (p q : Measure α) : 0 ≤ measureTotalVariation p q :=
-  Real.iSup_nonneg fun _ => abs_nonneg _
+  Real.iSup_nonneg fun _ ↦ abs_nonneg _
 
 theorem total_variation_self (p : Measure α) : measureTotalVariation p p = 0 := by
   simp [measureTotalVariation]
@@ -3321,7 +3311,7 @@ variable (p q r : Measure α) [IsProbabilityMeasure p] [IsProbabilityMeasure q] 
 
 -- @[keep_shukta_api]
 theorem abs_measure_real_sub_le_total_variation (A : Set α) : |p.real A - q.real A| ≤ measureTotalVariation p q :=
-  le_ciSup (f := fun B => |p.real B - q.real B|) ⟨1, by
+  le_ciSup (f := fun B ↦ |p.real B - q.real B|) ⟨1, by
     rintro _ ⟨B, rfl⟩
     exact abs_sub_le_iff.2 ⟨(sub_le_self _ measureReal_nonneg).trans measureReal_le_one,
       (sub_le_self _ measureReal_nonneg).trans measureReal_le_one⟩⟩ A
@@ -3329,7 +3319,7 @@ theorem abs_measure_real_sub_le_total_variation (A : Set α) : |p.real A - q.rea
 -- @[keep_shukta_api]
 theorem total_variation_triangle :
     measureTotalVariation p r ≤ measureTotalVariation p q + measureTotalVariation q r :=
-  ciSup_le fun A => (abs_sub_le _ _ _).trans (add_le_add (abs_measure_real_sub_le_total_variation p q A)
+  ciSup_le fun A ↦ (abs_sub_le _ _ _).trans (add_le_add (abs_measure_real_sub_le_total_variation p q A)
     (abs_measure_real_sub_le_total_variation q r A))
 
 -- @[keep_shukta_api]
@@ -3346,11 +3336,11 @@ theorem prod_measure_real_le_add_total_variation (p' q' : Measure β) [IsProbabi
   have n' := total_variation_nonneg p' q'
   have s1 : p.prod p' A ≤ q.prod p' A + ENNReal.ofReal (measureTotalVariation p q) := by
     rw [Measure.prod_apply_symm hA, Measure.prod_apply_symm hA]
-    refine (lintegral_mono fun y => measure_le_add_total_variation p q _).trans ?_
+    refine (lintegral_mono fun y ↦ measure_le_add_total_variation p q _).trans ?_
     rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
   have s2 : q.prod p' A ≤ q.prod q' A + ENNReal.ofReal (measureTotalVariation p' q') := by
     rw [Measure.prod_apply hA, Measure.prod_apply hA]
-    refine (lintegral_mono fun x => measure_le_add_total_variation p' q' _).trans ?_
+    refine (lintegral_mono fun x ↦ measure_le_add_total_variation p' q' _).trans ?_
     rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
   rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_add (by positivity) (by positivity),
@@ -3361,17 +3351,17 @@ variable [DiscreteMeasurableSpace α] [DiscreteMeasurableSpace β]
 
 -- @[keep_shukta_api]
 theorem total_variation_map_le (f : α → β) : measureTotalVariation (p.map f) (q.map f) ≤ measureTotalVariation p q :=
-  ciSup_le fun B => by
+  ciSup_le fun B ↦ by
     rw [map_measureReal_apply .of_discrete .of_discrete, map_measureReal_apply .of_discrete .of_discrete]
     exact abs_measure_real_sub_le_total_variation p q _
 
 -- @[keep_shukta_api]
 theorem total_variation_prod_le [Countable β] (p' q' : Measure β) [IsProbabilityMeasure p'] [IsProbabilityMeasure q'] :
     measureTotalVariation (p.prod p') (q.prod q') ≤ measureTotalVariation p q + measureTotalVariation p' q' := by
-  refine ciSup_le fun A => ?_
+  refine ciSup_le fun A ↦ ?_
   have hA : MeasurableSet A := by
     rw [show A = ⋃ b : β, {a | (a, b) ∈ A} ×ˢ {b} by ext ⟨a, b⟩; simp]
-    exact .iUnion fun b => MeasurableSet.of_discrete.prod .of_discrete
+    exact .iUnion fun b ↦ MeasurableSet.of_discrete.prod .of_discrete
   have h1 := prod_measure_real_le_add_total_variation p q p' q' hA
   have h2 := prod_measure_real_le_add_total_variation q p q' p' hA
   rw [total_variation_comm q, total_variation_comm q'] at h2
@@ -3386,7 +3376,7 @@ variable {α β : Type} [MeasurableSpace α] [DiscreteMeasurableSpace α] [Measu
 -- @[keep_shukta_api]
 theorem uniform_on_real_eq_ncard_div {A : Set α} (hA : A.Finite) (S : Set α) :
     (uniformOn A).real S = ((A ∩ S).ncard : ℝ) / A.ncard := by
-  have hS : (A ∩ S).Finite := hA.inter_of_left S
+  have hS := hA.inter_of_left S
   rw [measureReal_def, uniformOn, cond_apply MeasurableSet.of_discrete, Measure.count_apply_finite _ hA,
     Measure.count_apply_finite _ hS, Set.ncard_eq_toFinset_card _ hA, Set.ncard_eq_toFinset_card _ hS,
     ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast, ENNReal.toReal_natCast, div_eq_inv_mul]
@@ -3396,14 +3386,14 @@ omit [MeasurableSpace α] [DiscreteMeasurableSpace α] in
 theorem ncard_le_ncard_add_ncard_sdiff {X Y : Set α} (hX : X.Finite) (hY : Y.Finite) :
     (X.ncard : ℝ) ≤ Y.ncard + (X \ Y).ncard := by
   have : X.ncard ≤ Y.ncard + (X \ Y).ncard :=
-    (Set.ncard_le_ncard (fun x hx => by by_cases x ∈ Y <;> simp_all) (hY.union hX.sdiff)).trans
+    (Set.ncard_le_ncard (fun x hx ↦ by by_cases x ∈ Y <;> simp_all) (hY.union hX.sdiff)).trans
       (Set.ncard_union_le _ _)
   exact_mod_cast this
 
 -- @[keep_shukta_api]
 theorem total_variation_le_of_forall_le {p q : Measure α} [IsProbabilityMeasure p] [IsProbabilityMeasure q] {ε : ℝ}
     (h : ∀ A, p.real A ≤ q.real A + ε) : measureTotalVariation p q ≤ ε := by
-  refine ciSup_le fun A => ?_
+  refine ciSup_le fun A ↦ ?_
   have h2 := h Aᶜ
   rw [probReal_compl_eq_one_sub MeasurableSet.of_discrete, probReal_compl_eq_one_sub MeasurableSet.of_discrete] at h2
   exact abs_le.2 ⟨by linarith [h A], by linarith [h A]⟩
@@ -3416,13 +3406,13 @@ theorem total_variation_uniform_on_le {A B : Set α} (hA : A.Finite) (hB : B.Fin
   have := isProbabilityMeasure_uniformOn hB hB'
   have ha : (0 : ℝ) < A.ncard := by exact_mod_cast (Set.ncard_pos hA).2 hA'
   have hb : (0 : ℝ) < B.ncard := by exact_mod_cast (Set.ncard_pos hB).2 hB'
-  have hd : 0 ≤ d := (Nat.cast_nonneg _).trans h₁
-  refine total_variation_le_of_forall_le fun S => ?_
+  have hd := (Nat.cast_nonneg _).trans h₁
+  refine total_variation_le_of_forall_le fun S ↦ ?_
   rw [uniform_on_real_eq_ncard_div hA, uniform_on_real_eq_ncard_div hB]
   have e₁ : ((A ∩ S).ncard : ℝ) ≤ (B ∩ S).ncard + d := by
     have h' : (((A ∩ S) \ (B ∩ S)).ncard : ℝ) ≤ (A \ B).ncard := by
-      exact_mod_cast Set.ncard_le_ncard (fun x (hx : x ∈ (A ∩ S) \ (B ∩ S)) =>
-        (⟨hx.1.1, fun hxB => hx.2 ⟨hxB, hx.1.2⟩⟩ : x ∈ A \ B)) hA.sdiff
+      exact_mod_cast Set.ncard_le_ncard (fun x (hx : x ∈ (A ∩ S) \ (B ∩ S)) ↦
+        (⟨hx.1.1, fun hxB ↦ hx.2 ⟨hxB, hx.1.2⟩⟩ : x ∈ A \ B)) hA.sdiff
     linarith [ncard_le_ncard_add_ncard_sdiff (hA.inter_of_left S) (hB.inter_of_left S)]
   have e₂ : (B.ncard : ℝ) ≤ A.ncard + d := by linarith [ncard_le_ncard_add_ncard_sdiff (X := B) hB hA]
   have e₃ : ((B ∩ S).ncard : ℝ) ≤ B.ncard := by exact_mod_cast Set.ncard_le_ncard Set.inter_subset_left hB
@@ -3444,24 +3434,24 @@ theorem uniform_on_map_of_injective {A : Set α} (hA : A.Finite) {f : α → β}
 theorem total_variation_map_skew_prod_le [Countable α] [Countable β] (p p' : Measure α) (q : Measure β)
     [IsProbabilityMeasure p] [IsProbabilityMeasure p'] [IsProbabilityMeasure q] (f : β → α → α) (S : Set β) {ε : ℝ}
     (hε : 0 ≤ ε) (h : ∀ v ∉ S, measureTotalVariation (p.map (f v)) p' ≤ ε) :
-    measureTotalVariation ((p.prod q).map fun c => (f c.2 c.1, c.2)) (p'.prod q) ≤ ε + q.real S := by
-  refine total_variation_le_of_forall_le fun A => ?_
-  have sec : ∀ v, p ((fun x => (x, v)) ⁻¹' ((fun c : α × β => (f c.2 c.1, c.2)) ⁻¹' A)) ≤
-      p' ((fun x => (x, v)) ⁻¹' A) + (ENNReal.ofReal ε + S.indicator 1 v) := fun v => by
+    measureTotalVariation ((p.prod q).map fun c ↦ (f c.2 c.1, c.2)) (p'.prod q) ≤ ε + q.real S := by
+  refine total_variation_le_of_forall_le fun A ↦ ?_
+  have sec : ∀ v, p ((fun x ↦ (x, v)) ⁻¹' ((fun c : α × β ↦ (f c.2 c.1, c.2)) ⁻¹' A)) ≤
+      p' ((fun x ↦ (x, v)) ⁻¹' A) + (ENNReal.ofReal ε + S.indicator 1 v) := fun v ↦ by
     by_cases hv : v ∈ S
     · rw [Set.indicator_of_mem hv, Pi.one_apply]
       exact prob_le_one.trans (le_add_left le_add_self)
     · rw [Set.indicator_of_notMem hv, add_zero]
       have h1 := (abs_le.1 ((abs_measure_real_sub_le_total_variation (p.map (f v)) p'
-        ((fun x => (x, v)) ⁻¹' A)).trans (h v hv))).2
+        ((fun x ↦ (x, v)) ⁻¹' A)).trans (h v hv))).2
       rw [map_measureReal_apply Measurable.of_discrete MeasurableSet.of_discrete] at h1
-      calc p ((fun x => (x, v)) ⁻¹' ((fun c : α × β => (f c.2 c.1, c.2)) ⁻¹' A))
-          = ENNReal.ofReal (p.real (f v ⁻¹' ((fun x => (x, v)) ⁻¹' A))) := by
+      calc p ((fun x ↦ (x, v)) ⁻¹' ((fun c : α × β ↦ (f c.2 c.1, c.2)) ⁻¹' A))
+          = ENNReal.ofReal (p.real (f v ⁻¹' ((fun x ↦ (x, v)) ⁻¹' A))) := by
             rw [ofReal_measureReal]; rfl
-        _ ≤ ENNReal.ofReal (p'.real ((fun x => (x, v)) ⁻¹' A) + ε) := ENNReal.ofReal_le_ofReal (by linarith)
-        _ = p' ((fun x => (x, v)) ⁻¹' A) + ENNReal.ofReal ε := by
+        _ ≤ ENNReal.ofReal (p'.real ((fun x ↦ (x, v)) ⁻¹' A) + ε) := ENNReal.ofReal_le_ofReal (by linarith)
+        _ = p' ((fun x ↦ (x, v)) ⁻¹' A) + ENNReal.ofReal ε := by
             rw [ENNReal.ofReal_add measureReal_nonneg hε, ofReal_measureReal]
-  have key : ((p.prod q).map fun c => (f c.2 c.1, c.2)) A ≤ (p'.prod q) A + (ENNReal.ofReal ε + q S) := by
+  have key : ((p.prod q).map fun c ↦ (f c.2 c.1, c.2)) A ≤ (p'.prod q) A + (ENNReal.ofReal ε + q S) := by
     rw [Measure.map_apply Measurable.of_discrete MeasurableSet.of_discrete,
       Measure.prod_apply_symm MeasurableSet.of_discrete, Measure.prod_apply_symm MeasurableSet.of_discrete]
     refine (lintegral_mono sec).trans_eq ?_
@@ -3489,7 +3479,7 @@ theorem total_variation_degree_comparison_uniform_on_le {z : ℝ} {B : Set ℤ} 
     {d : ℝ} (h₁ : ((Set.Icc (-⌊Real.exp z⌋) ⌊Real.exp z⌋ \ B).ncard : ℝ) ≤ d)
     (h₂ : ((B \ Set.Icc (-⌊Real.exp z⌋) ⌊Real.exp z⌋).ncard : ℝ) ≤ d) :
     measureTotalVariation (degreeComparison z) (uniformOn B) ≤ 2 * d / Real.exp z := by
-  have hd : 0 ≤ d := (Nat.cast_nonneg _).trans h₁
+  have hd := (Nat.cast_nonneg _).trans h₁
   refine (total_variation_uniform_on_le (Set.finite_Icc _ _) hB ⟨0, by simp [floor_exp_nonneg z]⟩ hB' h₁ h₂).trans ?_
   exact div_le_div_of_nonneg_left (by linarith) (Real.exp_pos z) (exp_le_ncard_Icc_floor_exp z)
 
@@ -3506,10 +3496,10 @@ theorem ncard_Icc_sdiff_Icc_add_le (a b m : ℤ) :
     ((Set.Icc a b \ Set.Icc (a + m) (b + m)).ncard : ℝ) ≤ |(m : ℝ)| := by
   rw [← Int.cast_abs]
   rcases le_total 0 m with hm | hm
-  · refine ncard_le_of_subset_Ico (a := a) (abs_nonneg m) fun x hx => ?_
+  · refine ncard_le_of_subset_Ico (a := a) (abs_nonneg m) fun x hx ↦ ?_
     simp only [Set.mem_sdiff, Set.mem_Icc, Set.mem_Ico, abs_of_nonneg hm] at hx ⊢
     omega
-  · refine ncard_le_of_subset_Ico (a := b + m + 1) (abs_nonneg m) fun x hx => ?_
+  · refine ncard_le_of_subset_Ico (a := b + m + 1) (abs_nonneg m) fun x hx ↦ ?_
     simp only [Set.mem_sdiff, Set.mem_Icc, Set.mem_Ico, abs_of_nonpos hm] at hx ⊢
     omega
 
@@ -3528,13 +3518,13 @@ theorem total_variation_degree_comparison_shift_le (z : ℝ) (m : ℤ) :
 theorem measurable_of_loc {α : Type} [MeasurableSpace α] {f : DigitSampleSpace → α} (h : Loc f) : Measurable f := by
   obtain ⟨I, hI⟩ := h
   simpa only [Function.comp_def, DigitFiltrations.DigitProbabilityLemmas.apply_fill_restrict_of_depends_on hI] using
-    (measurable_of_countable fun x => f (extendFromDenseImage I x)).comp
+    (measurable_of_countable fun x ↦ f (extendFromDenseImage I x)).comp
       (DigitFiltrations.DigitProbabilityLemmas.measurable_restrict_digit_coordinates I)
 
 -- @[keep_shukta_api]
 theorem measurable_pi_of_loc {σ : Type} {Z : σ → DigitSampleSpace → ℤ} (h : ∀ α, Loc (Z α)) :
-    Measurable fun ω α => Z α ω :=
-  measurable_pi_iff.2 fun α => measurable_of_loc (h α)
+    Measurable fun ω α ↦ Z α ω :=
+  measurable_pi_iff.2 fun α ↦ measurable_of_loc (h α)
 
 namespace PiMeasureLemmas
 
@@ -3542,45 +3532,45 @@ variable {α σ τ : Type} [MeasurableSpace α] [Fintype σ] (μ : σ → Measur
 
 -- @[keep_shukta_api]
 theorem pi_map_coord_rest_eq_prod (a : σ) (e : τ → σ) (he : ∀ b, e b ≠ a) :
-    (Measure.pi μ).map (fun x => (x a, fun b => x (e b))) =
-      ((Measure.pi μ).map fun x => x a).prod ((Measure.pi μ).map fun x b => x (e b)) := by
+    (Measure.pi μ).map (fun x ↦ (x a, fun b ↦ x (e b))) =
+      ((Measure.pi μ).map fun x ↦ x a).prod ((Measure.pi μ).map fun x b ↦ x (e b)) := by
   classical
   have hΦ := measurePreserving_piEquivPiSubtypeProd μ (· = a)
-  set Φ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : σ => α) (· = a)
-  set P₁ := @Measure.pi {i // i = a} (fun _ => α) (Subtype.fintype _) _ fun i => μ i
-  set P₂ := @Measure.pi {i // ¬ i = a} (fun _ => α) (Subtype.fintype _) _ fun i => μ i
-  set F₁ := fun y : {i // i = a} → α => y ⟨a, rfl⟩
-  set F₂ := fun (z : {i // ¬ i = a} → α) b => z ⟨e b, he b⟩
+  set Φ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : σ ↦ α) (· = a)
+  set P₁ := @Measure.pi {i // i = a} (fun _ ↦ α) (Subtype.fintype _) _ fun i ↦ μ i
+  set P₂ := @Measure.pi {i // ¬ i = a} (fun _ ↦ α) (Subtype.fintype _) _ fun i ↦ μ i
+  set F₁ := fun y : {i // i = a} → α ↦ y ⟨a, rfl⟩
+  set F₂ := fun (z : {i // ¬ i = a} → α) b ↦ z ⟨e b, he b⟩
   have m₁ : Measurable F₁ := measurable_pi_apply _
-  have m₂ : Measurable F₂ := Measurable.of_eval fun b => measurable_pi_apply _
-  have h₁ : (Measure.pi μ).map (fun x => x a) = P₁.map F₁ := by
-    rw [show (fun x : σ → α => x a) = (F₁ ∘ Prod.fst) ∘ Φ from rfl,
+  have m₂ : Measurable F₂ := Measurable.of_eval fun b ↦ measurable_pi_apply _
+  have h₁ : (Measure.pi μ).map (fun x ↦ x a) = P₁.map F₁ := by
+    rw [show (fun x : σ → α ↦ x a) = (F₁ ∘ Prod.fst) ∘ Φ from rfl,
       ← Measure.map_map (m₁.comp measurable_fst) Φ.measurable, hΦ.map_eq,
       ← Measure.map_map m₁ measurable_fst, Measure.map_fst_prod, measure_univ, one_smul]
-  have h₂ : (Measure.pi μ).map (fun x b => x (e b)) = P₂.map F₂ := by
-    rw [show (fun (x : σ → α) b => x (e b)) = (F₂ ∘ Prod.snd) ∘ Φ from rfl,
+  have h₂ : (Measure.pi μ).map (fun x b ↦ x (e b)) = P₂.map F₂ := by
+    rw [show (fun (x : σ → α) b ↦ x (e b)) = (F₂ ∘ Prod.snd) ∘ Φ from rfl,
       ← Measure.map_map (m₂.comp measurable_snd) Φ.measurable, hΦ.map_eq,
       ← Measure.map_map m₂ measurable_snd, Measure.map_snd_prod, measure_univ, one_smul]
-  rw [show (fun x : σ → α => (x a, fun b => x (e b))) = Prod.map F₁ F₂ ∘ Φ from rfl,
+  rw [show (fun x : σ → α ↦ (x a, fun b ↦ x (e b))) = Prod.map F₁ F₂ ∘ Φ from rfl,
     ← Measure.map_map (m₁.prodMap m₂) Φ.measurable, hΦ.map_eq, h₁, h₂, Measure.map_prod_map _ _ m₁ m₂]
 
 theorem pi_map_comp_embedding [Fintype τ] (e : τ ↪ σ) :
-    (Measure.pi μ).map (fun x b => x (e b)) = Measure.pi fun b => μ (e b) := by
+    (Measure.pi μ).map (fun x b ↦ x (e b)) = Measure.pi fun b ↦ μ (e b) := by
   classical
-  refine (Measure.pi_eq fun s hs => ?_).symm
+  refine (Measure.pi_eq fun s hs ↦ ?_).symm
   rw [Measure.map_apply (by fun_prop) (.univ_pi hs),
-    show (fun (x : σ → α) b => x (e b)) ⁻¹' Set.univ.pi s = Set.univ.pi (Function.extend e s fun _ => Set.univ) by
+    show (fun (x : σ → α) b ↦ x (e b)) ⁻¹' Set.univ.pi s = Set.univ.pi (Function.extend e s fun _ ↦ Set.univ) by
       ext x
       simp only [Set.mem_preimage, Set.mem_univ_pi]
-      refine ⟨fun h a => ?_, fun h b => by simpa [e.injective.extend_apply] using h (e b)⟩
+      refine ⟨fun h a ↦ ?_, fun h b ↦ by simpa [e.injective.extend_apply] using h (e b)⟩
       by_cases ha : ∃ b, e b = a
       · obtain ⟨b, rfl⟩ := ha
         rw [e.injective.extend_apply]
         exact h b
       · rw [Function.extend_apply' _ _ _ ha]
         trivial, Measure.pi_pi]
-  exact (Fintype.prod_of_injective e e.injective _ _ (fun a ha => by
-    rw [Function.extend_apply' _ _ _ ha, measure_univ]) fun b => by rw [e.injective.extend_apply]).symm
+  exact (Fintype.prod_of_injective e e.injective _ _ (fun a ha ↦ by
+    rw [Function.extend_apply' _ _ _ ha, measure_univ]) fun b ↦ by rw [e.injective.extend_apply]).symm
 
 end PiMeasureLemmas
 
@@ -3589,7 +3579,7 @@ namespace ShiftApproximationLemmas
 -- @[keep_shukta_api]
 theorem isBigO_of_nonneg_of_eventually_le {ι : Type} {l : Filter ι} {f a g : ι → ℝ} (ha : a =O[l] g)
     (h0 : ∀ i, 0 ≤ f i) (h : ∀ᶠ i in l, f i ≤ a i) : f =O[l] g :=
-  (IsBigO.of_bound' (h.mono fun i hi => by rw [Real.norm_of_nonneg (h0 i)]; exact hi.trans (le_abs_self _))).trans ha
+  (IsBigO.of_bound' (h.mono fun i hi ↦ by rw [Real.norm_of_nonneg (h0 i)]; exact hi.trans (le_abs_self _))).trans ha
 
 end ShiftApproximationLemmas
 
@@ -3602,7 +3592,7 @@ theorem tendsto_shift_scale_ultrafilter : Tendsto R.J (R.U : Filter ℕ) atTop :
   R.shift_scale_tendsto_atTop.mono_left R.hU
 
 theorem IsInverseScaleError.add {f g : ℕ → ℝ} (hf : R.IsInverseScaleError f) (hg : R.IsInverseScaleError g) :
-    R.IsInverseScaleError fun i => f i + g i :=
+    R.IsInverseScaleError fun i ↦ f i + g i :=
   IsBigO.add hf hg
 
 theorem IsInverseScaleError.mono {f g : ℕ → ℝ} (hf : R.IsInverseScaleError f) (h0 : ∀ i, 0 ≤ g i)
@@ -3618,8 +3608,8 @@ open ShiftScaleData
 variable {R : ShiftScaleData} {σ τ : Type} [Fintype σ] [Fintype τ]
 
 -- @[keep_shukta_api]
-theorem inverse_scale_error_const_div (C : ℝ) : R.IsInverseScaleError fun i => C / R.J i := by
-  have := (isBigO_refl (fun i => 1 / R.J i) (R.U : Filter ℕ)).const_mul_left C
+theorem inverse_scale_error_const_div (C : ℝ) : R.IsInverseScaleError fun i ↦ C / R.J i := by
+  have := (isBigO_refl (fun i ↦ 1 / R.J i) (R.U : Filter ℕ)).const_mul_left C
   simpa only [mul_one_div, IsInverseScaleError] using this
 
 -- @[keep_shukta_api]
@@ -3629,7 +3619,7 @@ theorem eventually_shift_scale_pos : ∀ᶠ i in (R.U : Filter ℕ), 0 < R.J i :
 -- @[keep_shukta_api]
 theorem map_map_of_loc {α β : Type} [MeasurableSpace α] [MeasurableSpace β] [DiscreteMeasurableSpace α]
     {Z : DigitSampleSpace → α} (l : Loc Z) (f : α → β) :
-    (digitProductMeasure.map Z).map f = digitProductMeasure.map fun ω => f (Z ω) := by
+    (digitProductMeasure.map Z).map f = digitProductMeasure.map fun ω ↦ f (Z ω) := by
   rw [Measure.map_map Measurable.of_discrete (measurable_of_loc l)]
   rfl
 
@@ -3637,46 +3627,46 @@ theorem map_map_of_loc {α β : Type} [MeasurableSpace α] [MeasurableSpace β] 
 theorem total_variation_map_comp_le_of_loc {α β : Type} [MeasurableSpace α] [MeasurableSpace β]
     [DiscreteMeasurableSpace α] [DiscreteMeasurableSpace β] {Z : DigitSampleSpace → α} (l : Loc Z) (f : α → β)
     (p : Measure α) [IsProbabilityMeasure p] :
-    measureTotalVariation (digitProductMeasure.map fun ω => f (Z ω)) (p.map f) ≤
+    measureTotalVariation (digitProductMeasure.map fun ω ↦ f (Z ω)) (p.map f) ≤
       measureTotalVariation (digitProductMeasure.map Z) p := by
   have := total_variation_map_le (digitProductMeasure.map Z) p f
   rwa [map_map_of_loc l] at this
 
 -- @[keep_shukta_api]
 theorem total_variation_unit_pi {Z : DigitSampleSpace → ℤ} (l : Loc Z) (p : Measure ℤ) [IsProbabilityMeasure p] :
-    measureTotalVariation (digitProductMeasure.map fun ω (_ : Unit) => Z ω) (Measure.pi fun _ => p) =
+    measureTotalVariation (digitProductMeasure.map fun ω (_ : Unit) ↦ Z ω) (Measure.pi fun _ ↦ p) =
       measureTotalVariation (digitProductMeasure.map Z) p := by
   have e := measurePreserving_funUnique p Unit
   apply le_antisymm
   · have h := total_variation_map_comp_le_of_loc l (MeasurableEquiv.funUnique Unit ℤ).symm p
     rw [e.symm.map_eq] at h
     exact h
-  · have h := total_variation_map_comp_le_of_loc (l.comp fun x (_ : Unit) => x) (MeasurableEquiv.funUnique Unit ℤ)
-      (Measure.pi fun _ => p)
+  · have h := total_variation_map_comp_le_of_loc (l.comp fun x (_ : Unit) ↦ x) (MeasurableEquiv.funUnique Unit ℤ)
+      (Measure.pi fun _ ↦ p)
     rw [e.map_eq] at h
     exact h
 
 -- @[keep_shukta_api]
 theorem modular_shift_construction_iff {Z : IntegerRandomSequence} {z} : R.modularShiftConstruction Z z ↔
     (∀ i, Loc (Z i)) ∧ R.IsAdmissibleLogRadius z ∧
-      R.IsInverseScaleError fun i => measureTotalVariation (digitProductMeasure.map (Z i)) (degreeComparison (z i)) := by
-  refine ⟨fun ⟨l, hz, h⟩ => ⟨l (), hz (), ?_⟩, fun ⟨l, hz, h⟩ => ⟨fun _ => l, fun _ => hz, ?_⟩⟩
+      R.IsInverseScaleError fun i ↦ measureTotalVariation (digitProductMeasure.map (Z i)) (degreeComparison (z i)) := by
+  refine ⟨fun ⟨l, hz, h⟩ ↦ ⟨l (), hz (), ?_⟩, fun ⟨l, hz, h⟩ ↦ ⟨fun _ ↦ l, fun _ ↦ hz, ?_⟩⟩
   · simpa only [total_variation_unit_pi (l () _)] using h
   · simpa only [total_variation_unit_pi (l _)] using h
 
 -- @[keep_shukta_api]
 def GridEdge (R : ShiftScaleData) (Z : IntegerRandomSequence) (z : ℕ → ℝ) (V : τ → IntegerRandomSequence) : Prop :=
-  R.IsInverseScaleError fun i => measureTotalVariation (digitProductMeasure.map fun ω => (Z i ω, fun β => V β i ω))
-    ((degreeComparison (z i)).prod (digitProductMeasure.map fun ω β => V β i ω))
+  R.IsInverseScaleError fun i ↦ measureTotalVariation (digitProductMeasure.map fun ω ↦ (Z i ω, fun β ↦ V β i ω))
+    ((degreeComparison (z i)).prod (digitProductMeasure.map fun ω β ↦ V β i ω))
 
 -- @[keep_shukta_api]
 theorem grid_edge_of_independent {Z : IntegerRandomSequence} {z} {V : τ → IntegerRandomSequence}
     (h : R.modularShiftConstruction Z z) (hi : R.IsAsymptoticallyIndependent Z V) : GridEdge R Z z V := by
   have hs := (modular_shift_construction_iff.1 h).2.2
-  apply isBigO_of_nonneg_of_eventually_le (hi.add hs) (fun _ => total_variation_nonneg _ _)
-    (Eventually.of_forall fun i => ?_)
-  set W := digitProductMeasure.map fun ω β => V β i ω
-  have step := total_variation_triangle (digitProductMeasure.map fun ω => (Z i ω, fun β => V β i ω))
+  apply isBigO_of_nonneg_of_eventually_le (hi.add hs) (fun _ ↦ total_variation_nonneg _ _)
+    (Eventually.of_forall fun i ↦ ?_)
+  set W := digitProductMeasure.map fun ω β ↦ V β i ω
+  have step := total_variation_triangle (digitProductMeasure.map fun ω ↦ (Z i ω, fun β ↦ V β i ω))
     ((digitProductMeasure.map (Z i)).prod W) ((degreeComparison (z i)).prod W)
   have hP : measureTotalVariation ((digitProductMeasure.map (Z i)).prod W) ((degreeComparison (z i)).prod W) ≤
       measureTotalVariation (digitProductMeasure.map (Z i)) (degreeComparison (z i)) := by
@@ -3688,19 +3678,19 @@ theorem grid_edge_of_independent {Z : IntegerRandomSequence} {z} {V : τ → Int
 theorem GridEdge.modular_shift_and_independent {Z : IntegerRandomSequence} {z} {V : τ → IntegerRandomSequence}
     (h : GridEdge R Z z V) (l : ∀ i, Loc (Z i)) (l' : ∀ β i, Loc (V β i)) (hz : R.IsAdmissibleLogRadius z) :
     R.modularShiftConstruction Z z ∧ R.IsAsymptoticallyIndependent Z V := by
-  have hZ : R.IsInverseScaleError fun i =>
+  have hZ : R.IsInverseScaleError fun i ↦
       measureTotalVariation (digitProductMeasure.map (Z i)) (degreeComparison (z i)) := by
-    apply isBigO_of_nonneg_of_eventually_le h (fun _ => total_variation_nonneg _ _) (Eventually.of_forall fun i => ?_)
+    apply isBigO_of_nonneg_of_eventually_le h (fun _ ↦ total_variation_nonneg _ _) (Eventually.of_forall fun i ↦ ?_)
     have hf := total_variation_map_comp_le_of_loc
-      ((l i).commonRefinement (DigitFiltrations.Loc.indexedSubspaceProduct fun β => l' β i)) Prod.fst
-      ((degreeComparison (z i)).prod (digitProductMeasure.map fun ω β => V β i ω))
+      ((l i).commonRefinement (DigitFiltrations.Loc.indexedSubspaceProduct fun β ↦ l' β i)) Prod.fst
+      ((degreeComparison (z i)).prod (digitProductMeasure.map fun ω β ↦ V β i ω))
     rw [Measure.map_fst_prod, measure_univ, one_smul] at hf
     exact hf
   refine ⟨modular_shift_construction_iff.2 ⟨l, hz, hZ⟩, ?_⟩
-  apply isBigO_of_nonneg_of_eventually_le (h.add hZ) (fun _ => total_variation_nonneg _ _)
-    (Eventually.of_forall fun i => ?_)
-  set W := digitProductMeasure.map fun ω β => V β i ω
-  have step := total_variation_triangle (digitProductMeasure.map fun ω => (Z i ω, fun β => V β i ω))
+  apply isBigO_of_nonneg_of_eventually_le (h.add hZ) (fun _ ↦ total_variation_nonneg _ _)
+    (Eventually.of_forall fun i ↦ ?_)
+  set W := digitProductMeasure.map fun ω β ↦ V β i ω
+  have step := total_variation_triangle (digitProductMeasure.map fun ω ↦ (Z i ω, fun β ↦ V β i ω))
     ((degreeComparison (z i)).prod W) ((digitProductMeasure.map (Z i)).prod W)
   have hP : measureTotalVariation ((degreeComparison (z i)).prod W) ((digitProductMeasure.map (Z i)).prod W) ≤
       measureTotalVariation (digitProductMeasure.map (Z i)) (degreeComparison (z i)) := by
@@ -3716,25 +3706,25 @@ variable {β : Type} [MeasurableSpace β] [DiscreteMeasurableSpace β] [Countabl
 -- @[keep_shukta_api]
 theorem total_variation_add_shift_le {Z : DigitSampleSpace → ℤ} {V : DigitSampleSpace → β} (l : Loc Z) (l' : Loc V)
     (z : ℝ) (f : β → ℤ) (N : ℝ) :
-    measureTotalVariation (digitProductMeasure.map fun ω => (Z ω + f (V ω), V ω))
+    measureTotalVariation (digitProductMeasure.map fun ω ↦ (Z ω + f (V ω), V ω))
         ((degreeComparison z).prod (digitProductMeasure.map V)) ≤
-      measureTotalVariation (digitProductMeasure.map fun ω => (Z ω, V ω))
+      measureTotalVariation (digitProductMeasure.map fun ω ↦ (Z ω, V ω))
           ((degreeComparison z).prod (digitProductMeasure.map V)) +
         (2 * |N| / Real.exp z + digitProductMeasure.real {ω | N < |(f (V ω) : ℝ)|}) := by
-  set g : ℤ × β → ℤ × β := fun c => (c.1 + f c.2, c.2)
+  set g : ℤ × β → ℤ × β := fun c ↦ (c.1 + f c.2, c.2)
   have h1 := total_variation_map_comp_le_of_loc (l.commonRefinement l') g
     ((degreeComparison z).prod (digitProductMeasure.map V))
   have h2 : measureTotalVariation (((degreeComparison z).prod (digitProductMeasure.map V)).map g)
       ((degreeComparison z).prod (digitProductMeasure.map V)) ≤
         2 * |N| / Real.exp z + digitProductMeasure.real {ω | N < |(f (V ω) : ℝ)|} := by
     have hc : ∀ v ∉ {v | N < |(f v : ℝ)|},
-        measureTotalVariation ((degreeComparison z).map fun x => x + f v) (degreeComparison z) ≤ 2 * |N| / Real.exp z := by
+        measureTotalVariation ((degreeComparison z).map fun x ↦ x + f v) (degreeComparison z) ≤ 2 * |N| / Real.exp z := by
       intro v hv
       have hN : |(f v : ℝ)| ≤ |N| := le_trans (not_lt.1 hv) (le_abs_self N)
       calc _ ≤ _ := total_variation_degree_comparison_shift_le z (f v)
         _ ≤ _ := by gcongr
     refine (total_variation_map_skew_prod_le (degreeComparison z) (degreeComparison z) (digitProductMeasure.map V)
-      (fun v x => x + f v) {v | N < |(f v : ℝ)|} (ε := 2 * |N| / Real.exp z) (by positivity) hc).trans (le_of_eq ?_)
+      (fun v x ↦ x + f v) {v | N < |(f v : ℝ)|} (ε := 2 * |N| / Real.exp z) (by positivity) hc).trans (le_of_eq ?_)
     rw [map_measureReal_apply (measurable_of_loc l') MeasurableSet.of_discrete]
     rfl
   exact (total_variation_triangle _ _ _).trans (add_le_add h1 h2)
@@ -3753,42 +3743,42 @@ variable {R : ShiftScaleData} {σ τ : Type} [Fintype σ] [Fintype τ]
 theorem HasJointShiftApproximation.inverse_scale_error_map {Z : σ → IntegerRandomSequence} {z}
     (h : R.HasJointShiftApproximation Z z) {β : Type} [MeasurableSpace β] [DiscreteMeasurableSpace β]
     (F : ℕ → (σ → ℤ) → β) :
-    R.IsInverseScaleError fun i => measureTotalVariation (digitProductMeasure.map fun ω => F i fun α => Z α i ω)
-      ((Measure.pi fun α => degreeComparison (z α i)).map (F i)) :=
-  h.2.2.mono (fun i => total_variation_nonneg _ _) fun i => by
-    have e : digitProductMeasure.map (fun ω => F i fun α => Z α i ω) =
-        (digitProductMeasure.map fun ω α => Z α i ω).map (F i) :=
+    R.IsInverseScaleError fun i ↦ measureTotalVariation (digitProductMeasure.map fun ω ↦ F i fun α ↦ Z α i ω)
+      ((Measure.pi fun α ↦ degreeComparison (z α i)).map (F i)) :=
+  h.2.2.mono (fun i ↦ total_variation_nonneg _ _) fun i ↦ by
+    have e : digitProductMeasure.map (fun ω ↦ F i fun α ↦ Z α i ω) =
+        (digitProductMeasure.map fun ω α ↦ Z α i ω).map (F i) :=
       (Measure.map_map .of_discrete (measurable_pi_of_loc (h.1 · i))).symm
     rw [e]
     exact total_variation_map_le _ _ _
 
 theorem HasJointShiftApproximation.comp {Z : σ → IntegerRandomSequence} {z : σ → ℕ → ℝ}
     (h : R.HasJointShiftApproximation Z z) (e : τ ↪ σ) : R.HasJointShiftApproximation (Z ∘ e) (z ∘ e) :=
-  ⟨fun β => h.1 (e β), fun β => h.2.1 (e β), by
+  ⟨fun β ↦ h.1 (e β), fun β ↦ h.2.1 (e β), by
     simpa only [PiMeasureLemmas.pi_map_comp_embedding, Function.comp_apply] using
-      h.inverse_scale_error_map fun _ x b => x (e b)⟩
+      h.inverse_scale_error_map fun _ x b ↦ x (e b)⟩
 
 -- @[keep_shukta_api]
 theorem HasJointShiftApproximation.modular_shift_coord {Z : σ → IntegerRandomSequence} {z}
     (h : R.HasJointShiftApproximation Z z) (α : σ) : R.modularShiftConstruction (Z α) (z α) :=
-  h.comp ⟨fun _ => α, fun _ _ _ => rfl⟩
+  h.comp ⟨fun _ ↦ α, fun _ _ _ ↦ rfl⟩
 
 -- @[keep_shukta_api]
 theorem HasJointShiftApproximation.has_same_law {Z Z' : σ → IntegerRandomSequence} {z}
     (h : R.HasJointShiftApproximation Z z) (h' : R.HasJointShiftApproximation Z' z) : R.HasSameLaw Z Z' :=
-  (IsInverseScaleError.add h.2.2 h'.2.2).mono (fun i => total_variation_nonneg _ _) fun i =>
-    (total_variation_triangle _ (Measure.pi fun α => degreeComparison (z α i)) _).trans
+  (IsInverseScaleError.add h.2.2 h'.2.2).mono (fun i ↦ total_variation_nonneg _ _) fun i ↦
+    (total_variation_triangle _ (Measure.pi fun α ↦ degreeComparison (z α i)) _).trans
       (by rw [total_variation_comm (Measure.pi _)])
 
 -- @[keep_shukta_api]
 theorem HasJointShiftApproximation.coord_independent {Z : σ → IntegerRandomSequence} {z}
     (h : R.HasJointShiftApproximation Z z) (α : σ) (e : τ → σ) (he : ∀ β, e β ≠ α) :
     R.IsAsymptoticallyIndependent (Z α) (Z ∘ e) :=
-  (((h.inverse_scale_error_map fun _ x => (x α, fun b => x (e b))).add (h.inverse_scale_error_map fun _ x => x α)).add
-    (h.inverse_scale_error_map fun _ x b => x (e b))).mono (fun i => total_variation_nonneg _ _) fun i => by
+  (((h.inverse_scale_error_map fun _ x ↦ (x α, fun b ↦ x (e b))).add (h.inverse_scale_error_map fun _ x ↦ x α)).add
+    (h.inverse_scale_error_map fun _ x b ↦ x (e b))).mono (fun i ↦ total_variation_nonneg _ _) fun i ↦ by
     simp only [PiMeasureLemmas.pi_map_coord_rest_eq_prod _ α e he]
-    exact (total_variation_triangle _ (((Measure.pi fun α => degreeComparison (z α i)).map fun x => x α).prod
-      ((Measure.pi fun α => degreeComparison (z α i)).map fun x b => x (e b))) _).trans ((add_le_add le_rfl
+    exact (total_variation_triangle _ (((Measure.pi fun α ↦ degreeComparison (z α i)).map fun x ↦ x α).prod
+      ((Measure.pi fun α ↦ degreeComparison (z α i)).map fun x b ↦ x (e b))) _).trans ((add_le_add le_rfl
       ((total_variation_prod_le _ _ _ _).trans_eq (congrArg₂ (· + ·) (total_variation_comm _ _)
         (total_variation_comm _ _)))).trans_eq (add_assoc _ _ _).symm)
 
@@ -3796,25 +3786,25 @@ theorem HasJointShiftApproximation.coord_independent {Z : σ → IntegerRandomSe
 theorem HasJointShiftApproximation.option {V : τ → IntegerRandomSequence} {v : τ → ℕ → ℝ} {Y : IntegerRandomSequence}
     {y : ℕ → ℝ} (h : R.HasJointShiftApproximation V v) (hs : R.modularShiftConstruction Y y)
     (hn : R.IsAsymptoticallyIndependent Y V) :
-    R.HasJointShiftApproximation (fun o : Option τ => o.elim Y V) (fun o => o.elim y v) := by
+    R.HasJointShiftApproximation (fun o : Option τ ↦ o.elim Y V) (fun o ↦ o.elim y v) := by
   obtain ⟨l, hy, hY⟩ := modular_shift_construction_iff.1 hs
-  refine ⟨fun o i => ?_, fun o => ?_, ((hn.add hY).add h.2.2).mono (fun i => total_variation_nonneg _ _) fun i => ?_⟩
+  refine ⟨fun o i ↦ ?_, fun o ↦ ?_, ((hn.add hY).add h.2.2).mono (fun i ↦ total_variation_nonneg _ _) fun i ↦ ?_⟩
   · cases o; exacts [l i, h.1 _ i]
   · cases o; exacts [hy, h.2.1 _]
-  let g : ℤ × (τ → ℤ) → Option τ → ℤ := fun c o => o.elim c.1 c.2
-  have e1 : (digitProductMeasure.map fun ω o => (o.elim Y V) i ω) =
-      (digitProductMeasure.map fun ω => (Y i ω, fun β => V β i ω)).map g := by
+  let g : ℤ × (τ → ℤ) → Option τ → ℤ := fun c o ↦ o.elim c.1 c.2
+  have e1 : (digitProductMeasure.map fun ω o ↦ (o.elim Y V) i ω) =
+      (digitProductMeasure.map fun ω ↦ (Y i ω, fun β ↦ V β i ω)).map g := by
     rw [Measure.map_map .of_discrete ((measurable_of_loc (l i)).prodMk (measurable_pi_of_loc (h.1 · i)))]
     congr 1; funext ω o; cases o <;> rfl
-  have e2 : (Measure.pi fun o => degreeComparison ((o.elim y v) i)) =
-      ((degreeComparison (y i)).prod (Measure.pi fun β => degreeComparison (v β i))).map g := by
-    refine Measure.pi_eq fun s _ => ?_
-    rw [Measure.map_apply .of_discrete .of_discrete, show g ⁻¹' Set.univ.pi s = s none ×ˢ Set.univ.pi fun b => s (some b)
+  have e2 : (Measure.pi fun o ↦ degreeComparison ((o.elim y v) i)) =
+      ((degreeComparison (y i)).prod (Measure.pi fun β ↦ degreeComparison (v β i))).map g := by
+    refine Measure.pi_eq fun s _ ↦ ?_
+    rw [Measure.map_apply .of_discrete .of_discrete, show g ⁻¹' Set.univ.pi s = s none ×ˢ Set.univ.pi fun b ↦ s (some b)
       by ext ⟨a, f⟩; simp [g, Option.forall], Measure.prod_prod, Measure.pi_pi]
     simp [Fintype.prod_option]
   simp only [e1, e2]
   refine (total_variation_map_le _ _ g).trans ((total_variation_triangle _
-    ((digitProductMeasure.map (Y i)).prod (digitProductMeasure.map fun ω β => V β i ω)) _).trans ?_)
+    ((digitProductMeasure.map (Y i)).prod (digitProductMeasure.map fun ω β ↦ V β i ω)) _).trans ?_)
   rw [add_assoc]
   exact add_le_add le_rfl (total_variation_prod_le _ _ _ _)
 
@@ -3822,16 +3812,16 @@ theorem HasJointShiftApproximation.option {V : τ → IntegerRandomSequence} {v 
 theorem modular_shift_add_bounded {Z : IntegerRandomSequence} {z} {V : τ → IntegerRandomSequence}
     (h : R.modularShiftConstruction Z z) (l : ∀ β i, Loc (V β i)) (hi : R.IsAsymptoticallyIndependent Z V)
     (f : ℕ → (τ → ℤ) → ℤ)
-    (hb : ∃ C : ℝ, R.BoundedLevel (fun i ω => f i fun β => V β i ω) fun i => C * Real.exp (z i) / R.J i) :
-    R.modularShiftConstruction (fun i ω => Z i ω + f i fun β => V β i ω) z ∧
-      R.IsAsymptoticallyIndependent (fun i ω => Z i ω + f i fun β => V β i ω) V := by
+    (hb : ∃ C : ℝ, R.BoundedLevel (fun i ω ↦ f i fun β ↦ V β i ω) fun i ↦ C * Real.exp (z i) / R.J i) :
+    R.modularShiftConstruction (fun i ω ↦ Z i ω + f i fun β ↦ V β i ω) z ∧
+      R.IsAsymptoticallyIndependent (fun i ω ↦ Z i ω + f i fun β ↦ V β i ω) V := by
   obtain ⟨C, hC⟩ := hb
   obtain ⟨l₀, hz, -⟩ := modular_shift_construction_iff.1 h
-  have lV : ∀ i, Loc fun ω β => V β i ω := fun i => DigitFiltrations.Loc.indexedSubspaceProduct fun β => l β i
+  have lV := fun i ↦ DigitFiltrations.Loc.indexedSubspaceProduct fun β ↦ l β i
   refine GridEdge.modular_shift_and_independent (isBigO_of_nonneg_of_eventually_le (IsInverseScaleError.add
     (grid_edge_of_independent h hi) (IsInverseScaleError.add (inverse_scale_error_const_div (2 * |C|)) hC))
-    (fun _ => total_variation_nonneg _ _) ?_)
-    (fun i => ((l₀ i).commonRefinement (lV i)).comp fun c => c.1 + f i c.2) l hz
+    (fun _ ↦ total_variation_nonneg _ _) ?_)
+    (fun i ↦ ((l₀ i).commonRefinement (lV i)).comp fun c ↦ c.1 + f i c.2) l hz
   filter_upwards [eventually_shift_scale_pos] with i hJ
   refine (total_variation_add_shift_le (l₀ i) (lV i) (z i) (f i) (C * Real.exp (z i) / R.J i)).trans_eq ?_
   rw [abs_div, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_pos hJ]
@@ -3841,18 +3831,18 @@ theorem modular_shift_add_bounded {Z : IntegerRandomSequence} {z} {V : τ → In
 -- @[keep_shukta_api]
 theorem joint_approximation_update_add_bounded [DecidableEq σ] {Z : σ → IntegerRandomSequence} {z : σ → ℕ → ℝ}
     (h : R.HasJointShiftApproximation Z z) (α : σ) (f : ℕ → (σ → ℤ) → ℤ) (hf : ∀ i, DependsOn (f i) {α}ᶜ)
-    (hb : ∃ C : ℝ, R.BoundedLevel (fun i ω => f i fun β => Z β i ω) fun i => C * Real.exp (z α i) / R.J i) :
-    R.HasJointShiftApproximation (Function.update Z α fun i ω => Z α i ω + f i fun β => Z β i ω) z ∧
-      R.HasSameLaw Z (Function.update Z α fun i ω => Z α i ω + f i fun β => Z β i ω) := by
+    (hb : ∃ C : ℝ, R.BoundedLevel (fun i ω ↦ f i fun β ↦ Z β i ω) fun i ↦ C * Real.exp (z α i) / R.J i) :
+    R.HasJointShiftApproximation (Function.update Z α fun i ω ↦ Z α i ω + f i fun β ↦ Z β i ω) z ∧
+      R.HasSameLaw Z (Function.update Z α fun i ω ↦ Z α i ω + f i fun β ↦ Z β i ω) := by
   let e : {β // β ≠ α} ↪ σ := ⟨Subtype.val, Subtype.val_injective⟩
-  have hf' : ∀ i (x : σ → ℤ), (f i fun β => if β = α then 0 else x β) = f i x :=
-    fun i x => hf i fun β hβ => by simp_all
-  obtain ⟨hs, hn⟩ := modular_shift_add_bounded (V := Z ∘ e) (h.modular_shift_coord α) (fun β => h.1 (e β))
-    (h.coord_independent α e fun β => β.2) (fun i x => f i fun β => if hβ : β = α then 0 else x ⟨β, hβ⟩)
+  have hf' : ∀ i (x : σ → ℤ), (f i fun β ↦ if β = α then 0 else x β) = f i x :=
+    fun i x ↦ hf i fun β hβ ↦ by simp_all
+  obtain ⟨hs, hn⟩ := modular_shift_add_bounded (V := Z ∘ e) (h.modular_shift_coord α) (fun β ↦ h.1 (e β))
+    (h.coord_independent α e fun β ↦ β.2) (fun i x ↦ f i fun β ↦ if hβ : β = α then 0 else x ⟨β, hβ⟩)
     (by simpa [e, hf'] using hb)
-  have hc : R.HasJointShiftApproximation (Function.update Z α fun i ω => Z α i ω + f i fun β => Z β i ω) z := by
-    convert ((h.comp e).option hs hn).comp ⟨fun β => if hβ : β = α then none else some ⟨β, hβ⟩,
-      fun β γ => by by_cases hβ : β = α <;> by_cases hγ : γ = α <;> simp_all⟩ using 1 <;>
+  have hc : R.HasJointShiftApproximation (Function.update Z α fun i ω ↦ Z α i ω + f i fun β ↦ Z β i ω) z := by
+    convert ((h.comp e).option hs hn).comp ⟨fun β ↦ if hβ : β = α then none else some ⟨β, hβ⟩,
+      fun β γ ↦ by by_cases hβ : β = α <;> by_cases hγ : γ = α <;> simp_all⟩ using 1 <;>
       funext β <;> by_cases hβ : β = α <;> subst_vars <;> simp [*, e]
   exact ⟨hc, h.has_same_law hc⟩
 
@@ -3888,7 +3878,7 @@ def roundedScaleBound (A : Set (ℕ × ℕ)) (i : ℕ) : ℝ :=
 -- @[keep_shukta_api]
 open Classical in
 def primeExceptionsAtLevel (A : Set (ℕ × ℕ)) (i : ℕ) : Finset ℕ :=
-  (R.truncateAtLevel i).filter fun P => (i, P) ∉ A
+  (R.truncateAtLevel i).filter fun P ↦ (i, P) ∉ A
 
 -- @[keep_shukta_api]
 theorem mem_prime_exceptions_at_level {A : Set (ℕ × ℕ)} {i P : ℕ} :
@@ -3912,7 +3902,7 @@ theorem rounded_scale_bound_nonneg (A : Set (ℕ × ℕ)) (i : ℕ) : 0 ≤ R.ro
 -- @[keep_shukta_api]
 theorem prime_exception_density_univ_tendsto :
     Tendsto (R.roundedScaleBound Set.univ) (R.U : Filter ℕ) (𝓝 0) := by
-  convert (tendsto_const_nhds (x := (0 : ℝ)) (f := (R.U : Filter ℕ))) using 1
+  convert (tendsto_const_nhds) using 1
   funext i
   simp [roundedScaleBound]
 
@@ -3920,27 +3910,27 @@ theorem prime_exception_density_univ_tendsto :
 theorem prime_exception_density_tendsto_of_subset {A B : Set (ℕ × ℕ)}
     (h : Tendsto (R.roundedScaleBound A) (R.U : Filter ℕ) (𝓝 0)) (hAB : A ⊆ B) :
     Tendsto (R.roundedScaleBound B) (R.U : Filter ℕ) (𝓝 0) := by
-  refine squeeze_zero (R.rounded_scale_bound_nonneg B) (fun i => ?_) h
+  refine squeeze_zero (R.rounded_scale_bound_nonneg B) (fun i ↦ ?_) h
   simp only [rounded_scale_bound_eq_card_div]
   gcongr
   intro P hP
   obtain ⟨hP, hB⟩ := R.mem_prime_exceptions_at_level.1 hP
-  exact R.mem_prime_exceptions_at_level.2 ⟨hP, fun hA => hB (hAB hA)⟩
+  exact R.mem_prime_exceptions_at_level.2 ⟨hP, fun hA ↦ hB (hAB hA)⟩
 
 -- @[keep_shukta_api]
 theorem prime_exception_density_inter_tendsto {A B : Set (ℕ × ℕ)}
     (h : Tendsto (R.roundedScaleBound A) (R.U : Filter ℕ) (𝓝 0))
     (h' : Tendsto (R.roundedScaleBound B) (R.U : Filter ℕ) (𝓝 0)) :
     Tendsto (R.roundedScaleBound (A ∩ B)) (R.U : Filter ℕ) (𝓝 0) := by
-  refine squeeze_zero (R.rounded_scale_bound_nonneg _) (fun i => ?_) (by simpa using h.add h')
+  refine squeeze_zero (R.rounded_scale_bound_nonneg _) (fun i ↦ ?_) (by simpa using h.add h')
   have hsub : R.primeExceptionsAtLevel (A ∩ B) i ⊆
       R.primeExceptionsAtLevel A i ∪ R.primeExceptionsAtLevel B i := by
     intro P hP
-    simp only [Finset.mem_union, mem_prime_exceptions_at_level, Set.mem_inter_iff] at *
+    simp only [mem_union, mem_prime_exceptions_at_level, Set.mem_inter_iff] at *
     tauto
   simp only [rounded_scale_bound_eq_card_div, ← add_div]
   exact div_le_div_of_nonneg_right
-    (by exact_mod_cast (Finset.card_le_card hsub).trans (Finset.card_union_le _ _))
+    (by exact_mod_cast (card_le_card hsub).trans (card_union_le _ _))
     (Nat.cast_nonneg _)
 
 -- @[keep_shukta_api]
@@ -3951,14 +3941,14 @@ def primeDensityFilter : Filter (ℕ × ℕ) where
   inter_sets := R.prime_exception_density_inter_tendsto
 
 -- @[keep_shukta_api]
-def primeSubtypeDensityFilter : Filter (ℕ × Nat.Primes) := R.primeDensityFilter.comap fun p => (p.1, p.2.1)
+def primeSubtypeDensityFilter : Filter (ℕ × Nat.Primes) := R.primeDensityFilter.comap fun p ↦ (p.1, p.2.1)
 
 -- @[keep_shukta_api]
 def coordinateRenaming {σ : Type} [Fintype σ] [DecidableEq σ] (Z : σ → IntegerRandomSequence)
     (E : ∀ p : ℕ × Nat.Primes, σ → DigitSampleSpace → ZMod ((p.2 : ℕ) ^ R.n)) : Prop :=
-  (∀ᶠ p in R.primeSubtypeDensityFilter, IsLocallyUniform fun ω α => E p α ω) ∧
-    (fun p : ℕ × Nat.Primes => uniformEventProb fun ω => ∃ α, E p α ω ≠ (Z α p.1 ω : ZMod ((p.2 : ℕ) ^ R.n))) =O[R.primeSubtypeDensityFilter]
-      fun p => 1 / R.J p.1
+  (∀ᶠ p in R.primeSubtypeDensityFilter, IsLocallyUniform fun ω α ↦ E p α ω) ∧
+    (fun p : ℕ × Nat.Primes ↦ uniformEventProb fun ω ↦ ∃ α, E p α ω ≠ (Z α p.1 ω : ZMod ((p.2 : ℕ) ^ R.n))) =O[R.primeSubtypeDensityFilter]
+      fun p ↦ 1 / R.J p.1
 
 end Shukta.PrimeLocalFiltrationGeometry.ShiftScaleData
 
@@ -3971,25 +3961,25 @@ def primesInDyadicInterval (n : ℕ) : Finset ℕ := (Ioc n (2 * n)).filter Nat.
 theorem small_prime_factor_product_le {n : ℕ} (hn : 0 < n) :
     ∏ p ∈ range (2 * n / 3 + 1), p ^ n.centralBinom.factorization p
       ≤ (2 * n) ^ Nat.sqrt (2 * n) * 4 ^ (2 * n / 3) := by
-  set f : ℕ → ℕ := fun p => p ^ n.centralBinom.factorization p
+  set f : ℕ → ℕ := fun p ↦ p ^ n.centralBinom.factorization p
   set P := (range (2 * n / 3 + 1)).filter Nat.Prime
   have hP : ∏ p ∈ P, f p = ∏ p ∈ range (2 * n / 3 + 1), f p :=
-    prod_filter_of_ne fun p _ h => by
+    prod_filter_of_ne fun p _ h ↦ by
       by_contra hp; exact h (by simp [f, Nat.factorization_eq_zero_of_not_prime _ hp])
   rw [← hP, ← prod_filter_mul_prod_filter_not P (· ≤ Nat.sqrt (2 * n))]
   gcongr
   · calc ∏ p ∈ P with p ≤ Nat.sqrt (2 * n), f p
           ≤ (2 * n) ^ (P.filter (· ≤ Nat.sqrt (2 * n))).card :=
-          prod_le_pow_card _ _ _ fun p _ => Nat.pow_factorization_choose_le (by omega)
+          prod_le_pow_card _ _ _ fun p _ ↦ Nat.pow_factorization_choose_le (by omega)
       _ ≤ (2 * n) ^ Nat.sqrt (2 * n) := by
           refine Nat.pow_le_pow_right (by omega) ?_
-          calc _ ≤ (Icc 1 (Nat.sqrt (2 * n))).card := card_le_card fun p hp => by
+          calc _ ≤ (Icc 1 (Nat.sqrt (2 * n))).card := card_le_card fun p hp ↦ by
                   simp only [P, mem_filter, mem_range] at hp
                   exact mem_Icc.2 ⟨hp.1.2.one_lt.le, hp.2⟩
             _ = _ := by simp
   · calc ∏ p ∈ P with ¬p ≤ Nat.sqrt (2 * n), f p ≤ ∏ p ∈ P, p := by
-          refine (Finset.prod_le_prod (g := fun p => p) fun p hp => ?_).trans
-            (prod_le_prod_of_subset_of_one_le (filter_subset _ _) fun p hp _ => ?_)
+          refine (prod_le_prod (g := fun p ↦ p) fun p hp ↦ ?_).trans
+            (prod_le_prod_of_subset_of_one_le (filter_subset _ _) fun p hp _ ↦ ?_)
           · simp only [P, mem_filter] at hp
             calc f p ≤ p ^ 1 := Nat.pow_le_pow_right hp.1.2.pos
                     (Nat.factorization_choose_le_one (Nat.sqrt_lt'.1 (not_le.1 hp.2)))
@@ -3998,26 +3988,27 @@ theorem small_prime_factor_product_le {n : ℕ} (hn : 0 < n) :
       _ ≤ 4 ^ (2 * n / 3) := primorial_le_four_pow _
 
 -- @[keep_shukta_api]
+open Nat in
 theorem central_binom_le_of_dyadic_prime_count {n : ℕ} (hn : 2 < n) :
-    n.centralBinom ≤ (2 * n) ^ Nat.sqrt (2 * n) * 4 ^ (2 * n / 3)
+    n.centralBinom ≤ (2 * n) ^ sqrt (2 * n) * 4 ^ (2 * n / 3)
       * (2 * n) ^ (primesInDyadicInterval n).card := by
-  set f : ℕ → ℕ := fun p => p ^ n.centralBinom.factorization p
+  set f : ℕ → ℕ := fun p ↦ p ^ n.centralBinom.factorization p
   have hsub : range (2 * n / 3 + 1) ⊆ range (2 * n + 1) :=
     range_subset_range.2 (by omega)
   have hprod : ∏ p ∈ range (2 * n + 1) \ range (2 * n / 3 + 1), f p
       = ∏ p ∈ primesInDyadicInterval n, f p := by
-    refine (prod_subset (fun p hp => ?_) fun p hp hq => ?_).symm
+    refine (prod_subset (fun p hp ↦ ?_) fun p hp hq ↦ ?_).symm
     · simp only [primesInDyadicInterval, mem_filter, mem_Ioc] at hp
       simp only [Finset.mem_sdiff, mem_range]; omega
     · simp only [Finset.mem_sdiff, mem_range, primesInDyadicInterval, mem_filter, mem_Ioc, not_and] at hp hq
       by_cases hp' : p.Prime
       · have : p ≤ n := by by_contra h; exact hq ⟨by omega, by omega⟩ hp'
-        simp [f, Nat.factorization_centralBinom_of_two_mul_self_lt_three_mul hn this (by omega)]
-      · simp [f, Nat.factorization_eq_zero_of_not_prime _ hp']
-  rw [← Nat.prod_pow_factorization_centralBinom, ← prod_sdiff hsub, hprod, mul_comm]
+        simp [f, factorization_centralBinom_of_two_mul_self_lt_three_mul hn this (by omega)]
+      · simp [f, factorization_eq_zero_of_not_prime _ hp']
+  rw [← prod_pow_factorization_centralBinom, ← prod_sdiff hsub, hprod, mul_comm]
   gcongr
   · exact small_prime_factor_product_le (by omega)
-  · exact prod_le_pow_card _ _ _ fun p _ => Nat.pow_factorization_choose_le (by omega)
+  · exact prod_le_pow_card _ _ _ fun p _ ↦ pow_factorization_choose_le (by omega)
 
 -- @[keep_shukta_api]
 theorem div_three_le_log_mul_dyadic_prime_count {n : ℕ} (hn : 4 ≤ n) :
@@ -4042,7 +4033,7 @@ theorem div_three_le_log_mul_dyadic_prime_count {n : ℕ} (hn : 4 ≤ n) :
   have h4 : (1 : ℝ) ≤ Real.log 4 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; have := Real.log_two_gt_d9; norm_num at *
     linarith
-  have h5 := mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg (α := ℝ) m)
+  have h5 := mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg m)
   linarith
 
 -- @[keep_shukta_api]
@@ -4094,9 +4085,9 @@ theorem half_le_log_of_prime {P : ℕ} (hP : P.Prime) : (1 / 2 : ℝ) ≤ Real.l
 
 -- @[keep_shukta_api]
 theorem card_log_weight_exceptions_le (S : Finset ℕ) (hS : ∀ P ∈ S, P.Prime) (f : ℕ → ℝ) (h0 : ∀ P ∈ S, 0 ≤ f P) {T ε : ℝ}
-    (hε : 0 < ε) (h : ∑ P ∈ S, f P * Real.log P ≤ T) : ((S.filter fun P => ε < f P).card : ℝ) ≤ 2 * T / ε := by
-  set F := S.filter fun P => ε < f P
-  have hpoint : ∀ P ∈ F, ε / 2 ≤ f P * Real.log P := fun P hP => by
+    (hε : 0 < ε) (h : ∑ P ∈ S, f P * Real.log P ≤ T) : ((S.filter fun P ↦ ε < f P).card : ℝ) ≤ 2 * T / ε := by
+  set F := S.filter fun P ↦ ε < f P
+  have hpoint : ∀ P ∈ F, ε / 2 ≤ f P * Real.log P := fun P hP ↦ by
     rw [mem_filter] at hP
     have hl := half_le_log_of_prime (hS P hP.1)
     nlinarith [h0 P hP.1]
@@ -4116,23 +4107,24 @@ namespace Shukta.PrimeLocalFiltrationGeometry.ShiftScaleData
 variable (R : ShiftScaleData)
 
 -- @[keep_shukta_api]
+open Nat in
 theorem eventually_pow_nine_div_hundred_le_card_truncate_at_level : ∀ᶠ i in atTop, R.J i ^ 9 / 100 ≤ (R.truncateAtLevel i).card := by
   filter_upwards [R.shift_scale_tendsto_atTop.eventually_ge_atTop (361 ^ 2)] with i hi
   have hJ : 1 ≤ R.J i := by linarith
   set n := ⌊R.J i ^ 10⌋₊
-  have hlt : R.J i ^ 10 < n + 1 := Nat.lt_floor_add_one _
-  have hle : (n : ℝ) ≤ R.J i ^ 10 := Nat.floor_le (by positivity)
-  have hn : (1 : ℝ) ≤ n := by exact_mod_cast (Nat.one_le_floor_iff _).2 (one_le_pow₀ hJ)
+  have hlt : R.J i ^ 10 < n + 1 := lt_floor_add_one _
+  have hle : (n : ℝ) ≤ R.J i ^ 10 := floor_le (by positivity)
+  have hn : (1 : ℝ) ≤ n := by exact_mod_cast (one_le_floor_iff _).2 (one_le_pow₀ hJ)
   have hsub : DigitFiltrations.DigitApproximationScales.primesInDyadicInterval n ⊆ R.truncateAtLevel i := by
     intro P hP
-    simp only [DigitFiltrations.DigitApproximationScales.primesInDyadicInterval, Finset.mem_filter, Finset.mem_Ioc] at hP
+    simp only [DigitFiltrations.DigitApproximationScales.primesInDyadicInterval, mem_filter, mem_Ioc] at hP
     have h1 : (n : ℝ) + 1 ≤ P := by exact_mod_cast hP.1.1
     have h2 : (P : ℝ) ≤ 2 * n := by exact_mod_cast hP.1.2
-    refine Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨Nat.ceil_le.2 (by linarith), ?_⟩, hP.2⟩
-    exact Nat.le_floor (by linarith)
+    refine mem_filter.2 ⟨mem_Icc.2 ⟨ceil_le.2 (by linarith), ?_⟩, hP.2⟩
+    exact le_floor (by linarith)
   have hy := DigitFiltrations.DigitApproximationScales.pow_nine_le_card_primes_in_dyadic_interval (n := n) hi (by linarith)
   have hc : ((DigitFiltrations.DigitApproximationScales.primesInDyadicInterval n).card : ℝ) ≤ (R.truncateAtLevel i).card := by
-    exact_mod_cast Finset.card_le_card hsub
+    exact_mod_cast card_le_card hsub
   linarith [pow_nonneg (zero_le_one.trans hJ) 9]
 
 -- @[keep_shukta_api]
@@ -4142,7 +4134,7 @@ theorem eventually_one_le_scale_and_card_lower_bound :
 
 -- @[keep_shukta_api]
 theorem eventually_card_truncate_at_level_pos : ∀ᶠ i in (R.U : Filter ℕ), (0 : ℝ) < (R.truncateAtLevel i).card :=
-  R.eventually_one_le_scale_and_card_lower_bound.mono fun i hi => lt_of_lt_of_le (by have := hi.1; positivity) hi.2
+  R.eventually_one_le_scale_and_card_lower_bound.mono fun i hi ↦ lt_of_lt_of_le (by have := hi.1; positivity) hi.2
 
 -- @[keep_shukta_api]
 theorem prime_of_mem_truncate_at_level {i P : ℕ} (h : P ∈ R.truncateAtLevel i) : P.Prime :=
@@ -4155,14 +4147,14 @@ theorem mem_prime_density_filter_iff {A : Set (ℕ × ℕ)} :
 -- @[keep_shukta_api]
 theorem mem_prime_density_filter_of_eventually_forall {A : Set (ℕ × ℕ)}
     (h : ∀ᶠ i in (R.U : Filter ℕ), ∀ P ∈ R.truncateAtLevel i, (i, P) ∈ A) : A ∈ R.primeDensityFilter := by
-  refine R.mem_prime_density_filter_iff.2 (tendsto_const_nhds.congr' (h.mono fun i hi => ?_))
-  rw [rounded_scale_bound_eq_card_div, Finset.card_eq_zero.2 (Finset.eq_empty_of_forall_notMem fun P hP =>
+  refine R.mem_prime_density_filter_iff.2 (tendsto_const_nhds.congr' (h.mono fun i hi ↦ ?_))
+  rw [rounded_scale_bound_eq_card_div, card_eq_zero.2 (eq_empty_of_forall_notMem fun P hP ↦
     (R.mem_prime_exceptions_at_level.1 hP).2 (hi P (R.mem_prime_exceptions_at_level.1 hP).1))]
   simp
 
 -- @[keep_shukta_api]
 theorem tendsto_fst_prime_density_filter : Tendsto Prod.fst R.primeDensityFilter (R.U : Filter ℕ) :=
-  fun _ hS => R.mem_prime_density_filter_of_eventually_forall (Eventually.mono hS fun _ hi _ _ => hi)
+  fun _ hS ↦ R.mem_prime_density_filter_of_eventually_forall (Eventually.mono hS fun _ hi _ _ ↦ hi)
 
 -- @[keep_shukta_api]
 theorem tendsto_fst_prime_subtype_density_filter : Tendsto Prod.fst R.primeSubtypeDensityFilter (R.U : Filter ℕ) :=
@@ -4170,13 +4162,13 @@ theorem tendsto_fst_prime_subtype_density_filter : Tendsto Prod.fst R.primeSubty
 
 -- @[keep_shukta_api]
 theorem eventually_mem_truncate_at_level : ∀ᶠ p in R.primeDensityFilter, p.2 ∈ R.truncateAtLevel p.1 :=
-  R.mem_prime_density_filter_of_eventually_forall (Eventually.of_forall fun _ _ hP => hP)
+  R.mem_prime_density_filter_of_eventually_forall (Eventually.of_forall fun _ _ hP ↦ hP)
 
 -- @[keep_shukta_api]
 theorem eventually_prime_subtype_density_iff {q : ℕ × Nat.Primes → Prop} :
     (∀ᶠ p in R.primeSubtypeDensityFilter, q p) ↔ ∀ᶠ p in R.primeDensityFilter, ∀ h : p.2.Prime, q (p.1, ⟨p.2, h⟩) := by
-  refine eventually_comap.trans (eventually_congr (Eventually.of_forall fun b => ?_))
-  refine ⟨fun H h => H _ rfl, ?_⟩
+  refine eventually_comap.trans (eventually_congr (Eventually.of_forall fun b ↦ ?_))
+  refine ⟨fun H h ↦ H _ rfl, ?_⟩
   rintro H ⟨i, P, hP⟩ rfl
   exact H hP
 
@@ -4187,14 +4179,14 @@ theorem eventually_not_mem_of_card_le_vanishing_fraction (bad : ℕ → Finset �
   refine squeeze_zero' (Eventually.of_forall (R.rounded_scale_bound_nonneg _)) ?_ hδ
   filter_upwards [h, R.eventually_card_truncate_at_level_pos] with i hi hpos
   rw [rounded_scale_bound_eq_card_div, div_le_iff₀ hpos]
-  refine le_trans (Nat.cast_le.2 (Finset.card_le_card fun P hP => ?_)) hi
+  refine le_trans (Nat.cast_le.2 (Finset.card_le_card fun P hP ↦ ?_)) hi
   exact not_not.1 (R.mem_prime_exceptions_at_level.1 hP).2
 
 -- @[keep_shukta_api]
 theorem eventually_not_mem_of_card_le_scale_pow_eight (bad : ℕ → Finset ℕ) {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ᶠ i in (R.U : Filter ℕ), ((bad i).card : ℝ) ≤ C * R.J i ^ 8) :
     ∀ᶠ p in R.primeDensityFilter, p.2 ∉ bad p.1 := by
-  refine R.eventually_not_mem_of_card_le_vanishing_fraction bad (fun i => 100 * C / R.J i)
+  refine R.eventually_not_mem_of_card_le_vanishing_fraction bad (fun i ↦ 100 * C / R.J i)
     (tendsto_const_nhds.div_atTop (R.shift_scale_tendsto_atTop.mono_left R.hU)) ?_
   filter_upwards [h, R.eventually_one_le_scale_and_card_lower_bound] with i hi ⟨hJ, hc⟩
   have hJpos : 0 < R.J i := by linarith
@@ -4207,14 +4199,14 @@ theorem eventually_le_inv_scale_sq_of_log_weight_sum (f : ℕ → ℕ → ℝ) (
     (h : ∀ᶠ i in (R.U : Filter ℕ), ∑ P ∈ R.truncateAtLevel i, f i P * Real.log P ≤ R.J i ^ 4) :
     ∀ᶠ p in R.primeDensityFilter, f p.1 p.2 ≤ 1 / R.J p.1 ^ 2 := by
   classical
-  let bad : ℕ → Finset ℕ := fun i => (R.truncateAtLevel i).filter fun P => 1 / R.J i ^ 2 < f i P
+  let bad : ℕ → Finset ℕ := fun i ↦ (R.truncateAtLevel i).filter fun P ↦ 1 / R.J i ^ 2 < f i P
   have hbad := R.eventually_not_mem_of_card_le_scale_pow_eight bad (C := 2) (by norm_num) ?_
   · filter_upwards [hbad, R.eventually_mem_truncate_at_level] with p h1 h2
-    exact not_lt.1 fun hlt => h1 (Finset.mem_filter.2 ⟨h2, hlt⟩)
+    exact not_lt.1 fun hlt ↦ h1 (Finset.mem_filter.2 ⟨h2, hlt⟩)
   filter_upwards [h, R.eventually_one_le_scale_and_card_lower_bound] with i hi ⟨hJ, _⟩
   have hJpos : 0 < R.J i := by linarith
-  have hc := HasSmallLogWeightExceptions.card_log_weight_exceptions_le (R.truncateAtLevel i) (fun P hP => R.prime_of_mem_truncate_at_level hP) (f i)
-    (fun P _ => h0 i P) (by positivity : (0 : ℝ) < 1 / R.J i ^ 2) hi
+  have hc := HasSmallLogWeightExceptions.card_log_weight_exceptions_le (R.truncateAtLevel i) (fun P hP ↦ R.prime_of_mem_truncate_at_level hP) (f i)
+    (fun P _ ↦ h0 i P) (by positivity : (0 : ℝ) < 1 / R.J i ^ 2) hi
   have e : 2 * R.J i ^ 4 / (1 / R.J i ^ 2) = 2 * R.J i ^ 6 := by field_simp
   rw [e] at hc
   nlinarith [pow_le_pow_right₀ hJ (by norm_num : 6 ≤ 8)]
@@ -4225,16 +4217,16 @@ theorem eventually_prime_subtype_le_inv_scale_sq_of_log_weight_sum (f : ℕ → 
       ∑ P ∈ s, f i P * Real.log P ≤ R.J i ^ 4) :
     ∀ᶠ p in R.primeSubtypeDensityFilter, f p.1 p.2 ≤ 1 / R.J p.1 ^ 2 := by
   classical
-  let g : ℕ → ℕ → ℝ := fun i P => if hP : P.Prime then max (f i ⟨P, hP⟩) 0 else 0
-  have hg := R.eventually_le_inv_scale_sq_of_log_weight_sum g (fun i P => by unfold g; split_ifs <;> simp) ?_
-  · refine R.eventually_prime_subtype_density_iff.2 (hg.mono fun p hp hP => ?_)
+  let g : ℕ → ℕ → ℝ := fun i P ↦ if hP : P.Prime then max (f i ⟨P, hP⟩) 0 else 0
+  have hg := R.eventually_le_inv_scale_sq_of_log_weight_sum g (fun i P ↦ by unfold g; split_ifs <;> simp) ?_
+  · refine R.eventually_prime_subtype_density_iff.2 (hg.mono fun p hp hP ↦ ?_)
     rw [show g p.1 p.2 = max (f p.1 ⟨p.2, hP⟩) 0 by simp [g, hP]] at hp
     exact (le_max_left _ _).trans hp
   filter_upwards [h0, h] with i hi0 hi
   refine le_of_eq_of_le ?_ (hi ((R.truncateAtLevel i).subtype Nat.Prime))
-  rw [← Finset.sum_subtype_of_mem (fun P => g i P * Real.log P) (p := Nat.Prime)
-    fun P hP => R.prime_of_mem_truncate_at_level hP]
-  refine Finset.sum_congr rfl fun P _ => ?_
+  rw [← sum_subtype_of_mem (fun P ↦ g i P * Real.log P) (p := Nat.Prime)
+    fun P hP ↦ R.prime_of_mem_truncate_at_level hP]
+  refine sum_congr rfl fun P _ ↦ ?_
   simp only [g, P.2, ↓reduceDIte]
   congr 1
   exact max_eq_left (hi0 _)
@@ -4260,29 +4252,29 @@ variable {Γ Δ : Type}
 
 -- @[keep_shukta_api]
 theorem abs_eventProb_sub_le_disagreement (Z Z' : DigitSampleSpace → Γ) (P : Γ → Prop) :
-    |uniformEventProb (fun ω => P (Z ω)) - uniformEventProb (fun ω => P (Z' ω))| ≤
-      uniformEventProb fun ω => Z ω ≠ Z' ω := by
+    |uniformEventProb (fun ω ↦ P (Z ω)) - uniformEventProb (fun ω ↦ P (Z' ω))| ≤
+      uniformEventProb fun ω ↦ Z ω ≠ Z' ω := by
   have h₁ := eventProb_le_add_disagreement Z Z' P
   have h₂ := eventProb_le_add_disagreement Z' Z P
-  rw [fin_prob_congr (B := fun ω => Z ω ≠ Z' ω) fun _ => ne_comm] at h₂
+  rw [fin_prob_congr (B := fun ω ↦ Z ω ≠ Z' ω) fun _ ↦ ne_comm] at h₂
   exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
 
 -- @[keep_shukta_api]
 theorem expect_zmod_val_add_eq_interval_expect (q : ℕ) [NeZero q] (c : ℤ) (f : ℤ → ℝ) :
     (𝔼 x : ZMod q, f (x.val + c)) = 𝔼 a ∈ Finset.Ico c (c + q), f a := by
-  refine Finset.expect_nbij' (fun x => x.val + c) (fun a => ((a - c : ℤ) : ZMod q))
-    (fun x _ => Finset.mem_Ico.2 ⟨by omega, by have := ZMod.val_lt x; omega⟩)
-    (by simp) (fun x _ => by simp) (fun a ha => ?_) fun _ _ => rfl
+  refine Finset.expect_nbij' (fun x ↦ x.val + c) (fun a ↦ ((a - c : ℤ) : ZMod q))
+    (fun x _ ↦ Finset.mem_Ico.2 ⟨by omega, by have := ZMod.val_lt x; omega⟩)
+    (by simp) (fun x _ ↦ by simp) (fun a ha ↦ ?_) fun _ _ ↦ rfl
   simp only [Finset.mem_Ico] at ha
   rw [ZMod.val_intCast, Int.emod_eq_of_lt (by omega) (by omega)]; ring
 
 -- @[keep_shukta_api]
 variable {q : ℕ} [NeZero q] in
 theorem modular_approximation_bound {X : DigitSampleSpace → ZMod q} {Z : DigitSampleSpace → Δ} (hX : IsLocallyUniform X) (hi : Indep X Z) (c : ℤ)
-    (P : Δ → ℤ → Prop) : uniformEventProb (fun ω => P (Z ω) ((X ω).val + c)) =
-      𝔼 a ∈ Finset.Ico c (c + q), uniformEventProb fun ω => P (Z ω) a :=
-  (eventProb_eq_uniform_slice_average hX hi fun z (x : ZMod q) => P z (x.val + c)).trans
-    (expect_zmod_val_add_eq_interval_expect q c fun a => uniformEventProb fun ω => P (Z ω) a)
+    (P : Δ → ℤ → Prop) : uniformEventProb (fun ω ↦ P (Z ω) ((X ω).val + c)) =
+      𝔼 a ∈ Finset.Ico c (c + q), uniformEventProb fun ω ↦ P (Z ω) a :=
+  (eventProb_eq_uniform_slice_average hX hi fun z (x : ZMod q) ↦ P z (x.val + c)).trans
+    (expect_zmod_val_add_eq_interval_expect q c fun a ↦ uniformEventProb fun ω ↦ P (Z ω) a)
 
 end DigitProbability
 
@@ -4317,18 +4309,18 @@ def PrimeScaleWindow (C₀ : ℕ) (J : ℝ) : Type :=
 def ShiftData (s : Sc) (n C₀ : ℕ) (V : DigitSampleSpace → ℤ) : Prop :=
   Loc V ∧ ∀ p : PrimeScaleWindow C₀ s.J,
     ∃ E : DigitSampleSpace → ZMod ((p.1 : ℕ) ^ n), IsLocallyUniform E ∧
-      uniformEventProb (fun ω => E ω ≠ reduceIntVariable _ V ω) ≤ 2 * s.J⁻¹ ^ 5
+      uniformEventProb (fun ω ↦ E ω ≠ reduceIntVariable _ V ω) ≤ 2 * s.J⁻¹ ^ 5
 
 -- @[keep_shukta_api]
 open Classical in
 def modularShiftConstruction (J z : ℝ) (L : DigitSampleSpace → ℤ) : Prop :=
-  ∃ I, ConstraintTerm.IsFinitelySupportedSubspace (Setoid.ker L) I ∧ ∀ A : Set ℤ, |cylProb I (fun ω => L ω ∈ A) -
+  ∃ I, ConstraintTerm.IsFinitelySupportedSubspace (Setoid.ker L) I ∧ ∀ A : Set ℤ, |cylProb I (fun ω ↦ L ω ∈ A) -
     (((Finset.Icc (-⌊Real.exp z⌋) ⌊Real.exp z⌋).filter (· ∈ A)).card : ℝ) /
       (2 * ⌊Real.exp z⌋ + 1)| ≤ J⁻¹ ^ 5
 
 -- @[keep_shukta_api]
 def centeredModularDigit (z : ℝ) (l : ℕ) : DigitSampleSpace → ℤ :=
-  fun ω => liftModularBasisVector (tensorFunctional (2 * ⌊Real.exp z⌋₊ + 1) l) ω - ⌊Real.exp z⌋₊
+  fun ω ↦ liftModularBasisVector (tensorFunctional (2 * ⌊Real.exp z⌋₊ + 1) l) ω - ⌊Real.exp z⌋₊
 
 -- @[keep_shukta_api]
 /-- The filter where the log scale grows, and the intermediate and base scales dominate preceding powers. -/
@@ -4342,7 +4334,7 @@ theorem mul_pow_le_of_pow_succ_le {c x y : ℝ} {a : ℕ} (hc : c ≤ x) (hx : 0
 private theorem separated_scales_mono {C C' : ℕ} {s : Sc}
     (h : s.IsNonnegSquareIntegrable C) (hC : C' ≤ C) : s.IsNonnegSquareIntegrable C' := by
   rcases h with ⟨ht, htl, hlJ⟩
-  have ht' : (C' : ℝ) ≤ s.t := (Nat.cast_le.2 hC).trans ht
+  have ht' := (Nat.cast_le.2 hC).trans ht
   have hl : 1 ≤ s.lam := by
     rcases C.eq_zero_or_pos with rfl | hpos
     · simpa using htl
@@ -4354,9 +4346,9 @@ private theorem separated_scales_mono {C C' : ℕ} {s : Sc}
 
 -- @[keep_shukta_api]
 theorem separated_scale_filter_has_basis :
-    separatedScaleFilter.HasBasis (fun _ => True) fun C => {s : Sc | s.IsNonnegSquareIntegrable C} :=
-  hasBasis_iInf_principal fun a b =>
-    ⟨max a b, fun _ h => separated_scales_mono h (le_max_left _ _), fun _ h => separated_scales_mono h (le_max_right _ _)⟩
+    separatedScaleFilter.HasBasis (fun _ ↦ True) fun C ↦ {s : Sc | s.IsNonnegSquareIntegrable C} :=
+  hasBasis_iInf_principal fun a b ↦
+    ⟨max a b, fun _ h ↦ separated_scales_mono h (le_max_left _ _), fun _ h ↦ separated_scales_mono h (le_max_right _ _)⟩
 
 -- @[keep_shukta_api]
 theorem eventually_separated_scale_iff {p : Sc → Prop} :
@@ -4365,12 +4357,12 @@ theorem eventually_separated_scale_iff {p : Sc → Prop} :
 
 -- @[keep_shukta_api]
 theorem eventually_le_log_scale (c : ℝ) : ∀ᶠ s : Sc in separatedScaleFilter, c ≤ s.t :=
-  eventually_separated_scale_iff.2 ⟨⌈c⌉₊, fun _ h => (Nat.le_ceil c).trans h.1⟩
+  eventually_separated_scale_iff.2 ⟨⌈c⌉₊, fun _ h ↦ (Nat.le_ceil c).trans h.1⟩
 
 -- @[keep_shukta_api]
 theorem eventually_scales_separated (C : ℕ) :
     ∀ᶠ s : Sc in separatedScaleFilter, s.IsNonnegSquareIntegrable C :=
-  eventually_separated_scale_iff.2 ⟨C, fun _ h => h⟩
+  eventually_separated_scale_iff.2 ⟨C, fun _ h ↦ h⟩
 
 -- @[keep_shukta_api]
 theorem eventually_mul_log_scale_pow_le_intermediate_scale (c : ℝ) (a : ℕ) :
@@ -4380,7 +4372,7 @@ theorem eventually_mul_log_scale_pow_le_intermediate_scale (c : ℝ) (a : ℕ) :
 
 -- @[keep_shukta_api]
 theorem eventually_le_intermediate_scale (c : ℝ) : ∀ᶠ s : Sc in separatedScaleFilter, c ≤ s.lam :=
-  (eventually_mul_log_scale_pow_le_intermediate_scale c 0).mono fun s h => by simpa using h
+  (eventually_mul_log_scale_pow_le_intermediate_scale c 0).mono fun s h ↦ by simpa using h
 
 -- @[keep_shukta_api]
 theorem eventually_mul_intermediate_scale_pow_le_base_scale (c : ℝ) (a : ℕ) :
@@ -4390,7 +4382,7 @@ theorem eventually_mul_intermediate_scale_pow_le_base_scale (c : ℝ) (a : ℕ) 
 
 -- @[keep_shukta_api]
 theorem eventually_le_base_scale (c : ℝ) : ∀ᶠ s : Sc in separatedScaleFilter, c ≤ s.J :=
-  (eventually_mul_intermediate_scale_pow_le_base_scale c 0).mono fun s h => by simpa using h
+  (eventually_mul_intermediate_scale_pow_le_base_scale c 0).mono fun s h ↦ by simpa using h
 
 -- @[keep_shukta_api]
 theorem prime_scale_window_estimate : ∀ᶠ s : Sc in separatedScaleFilter, 2 ≤ s.t ∧ s.t ≤ s.lam ∧ s.lam ≤ s.J := by
@@ -4433,7 +4425,7 @@ theorem eventually_prime_power_mul_le_base_tower (n : ℕ) {C₀ : ℕ} (h : 1 �
   filter_upwards [eventually_base_tower_bounds n h, eventually_le_base_scale 1] with s hs hJ
   have h1 : 1 ≤ 2 * s.J ^ C₀ := by nlinarith [one_le_pow₀ (n := C₀) hJ]
   refine ⟨le_trans (le_mul_of_one_le_left (by positivity) (one_le_pow₀ h1)) hs.2.2,
-    fun p => le_trans ?_ hs.2.2⟩
+    fun p ↦ le_trans ?_ hs.2.2⟩
   gcongr
   push_cast
   exact (pow_le_pow_left₀ (by positivity) p.2.2 n).trans (pow_le_pow_right₀ h1 (by omega))
@@ -4454,18 +4446,18 @@ theorem eventually_exists_uniform_prime_power_coupling (n : ℕ) {C₀ : ℕ} (h
     ∀ᶠ s : Sc in separatedScaleFilter, ∀ (q : ℕ) [NeZero q] (X : DigitSampleSpace → ZMod q) (c : ℤ),
       s.baseTower n C₀ ≤ q → IsLocallyUniform X → ∀ p : PrimeScaleWindow C₀ s.J,
       ∃ E : DigitSampleSpace → ZMod ((p.1 : ℕ) ^ n), IsLocallyUniform E ∧
-        uniformEventProb (fun ω => E ω ≠ reduceIntVariable _ (fun ω => liftModularBasisVector X ω - c) ω) ≤
+        uniformEventProb (fun ω ↦ E ω ≠ reduceIntVariable _ (fun ω ↦ liftModularBasisVector X ω - c) ω) ≤
           s.J⁻¹ ^ 5 := by
   filter_upwards [eventually_prime_power_mul_le_base_tower n h, eventually_le_base_scale 2] with s hb hJ q _ X c hq hX p
   have hq' : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
   have m0 := Nat.cast_nonneg (α := ℝ) ((p.1 : ℕ) ^ n)
-  have hm := le_and_scaled_div_le_inv_pow_of_mul_pow_le hJ m0 (q := q) ((mul_le_mul_of_nonneg_left
+  have hm := le_and_scaled_div_le_inv_pow_of_mul_pow_le hJ m0 ((mul_le_mul_of_nonneg_left
     (pow_le_pow_right₀ (by linarith) (by norm_num)) m0).trans
       ((hb.2 p).trans (by exact_mod_cast hq))) hq'
-  obtain ⟨E, hE, -, hτ⟩ := DigitProbability.exists_interval_subspace_order_map (m := (p.1 : ℕ) ^ n) (by exact_mod_cast hm.1) hX
+  obtain ⟨E, hE, -, hτ⟩ := DigitProbability.exists_interval_subspace_order_map (by exact_mod_cast hm.1) hX
     (DigitProbability.indep_const_of_local hX.1)
-  refine ⟨fun ω => E ω - c, hE.comp (equal_fiber_sizes_of_equiv (Equiv.subRight (c : ZMod ((p.1 : ℕ) ^ n)))),
-    (DigitProbability.fin_prob_congr fun ω => ?_).trans_le (hτ.trans ?_)⟩
+  refine ⟨fun ω ↦ E ω - c, hE.comp (equal_fiber_sizes_of_equiv (Equiv.subRight (c : ZMod ((p.1 : ℕ) ^ n)))),
+    (DigitProbability.fin_prob_congr fun ω ↦ ?_).trans_le (hτ.trans ?_)⟩
   · simp only [reduceIntVariable, liftModularBasisVector, Int.cast_sub, Int.cast_natCast, ne_eq, sub_left_inj]
   · linarith [div_nonneg m0 hq'.le]
 
@@ -4476,12 +4468,12 @@ theorem two_le_centered_digit_modulus {z : ℝ} (hz : 0 ≤ z) : 2 ≤ 2 * ⌊Re
 
 -- @[keep_shukta_api]
 open Classical in
-theorem centered_modular_digit_event_prob {z : ℝ} (hz : 0 ≤ z) (l : ℕ) (A : Set ℤ) : uniformEventProb (fun ω => centeredModularDigit z l ω ∈ A) =
+theorem centered_modular_digit_event_prob {z : ℝ} (hz : 0 ≤ z) (l : ℕ) (A : Set ℤ) : uniformEventProb (fun ω ↦ centeredModularDigit z l ω ∈ A) =
     𝔼 a ∈ Finset.Icc (-⌊Real.exp z⌋₊ : ℤ) ⌊Real.exp z⌋₊, if a ∈ A then (1 : ℝ) else 0 := by
   have hX := DigitProbability.coordinate_digit_uniform (two_le_centered_digit_modulus hz) l
   simp only [centeredModularDigit, liftModularBasisVector, sub_eq_add_neg]
-  rw [DigitProbability.modular_approximation_bound hX (DigitProbability.indep_const_of_local hX.1) (-⌊Real.exp z⌋₊) fun _ a => a ∈ A]
-  refine Finset.expect_congr ?_ fun a _ => by by_cases ha : a ∈ A <;> simp [uniformEventProb, ha]
+  rw [DigitProbability.modular_approximation_bound hX (DigitProbability.indep_const_of_local hX.1) (-⌊Real.exp z⌋₊) fun _ a ↦ a ∈ A]
+  refine Finset.expect_congr ?_ fun a _ ↦ by by_cases ha : a ∈ A <;> simp [uniformEventProb, ha]
   ext a
   simp only [Finset.mem_Icc, Finset.mem_Ico]
   push_cast
@@ -4490,12 +4482,12 @@ theorem centered_modular_digit_event_prob {z : ℝ} (hz : 0 ≤ z) (l : ℕ) (A 
 -- @[keep_shukta_api]
 open Classical in
 theorem modular_shift_construction_iff_uniform_interval_approximation {J z : ℝ} {L : DigitSampleSpace → ℤ} : modularShiftConstruction J z L ↔ Loc L ∧
-    ∀ A : Set ℤ, |uniformEventProb (fun ω => L ω ∈ A) -
+    ∀ A : Set ℤ, |uniformEventProb (fun ω ↦ L ω ∈ A) -
       𝔼 a ∈ Finset.Icc (-⌊Real.exp z⌋₊ : ℤ) ⌊Real.exp z⌋₊, if a ∈ A then (1 : ℝ) else 0| ≤
         J⁻¹ ^ 5 := by
   have e : ∀ A : Set ℤ, (((Finset.Icc (-⌊Real.exp z⌋) ⌊Real.exp z⌋).filter (· ∈ A)).card : ℝ) /
       (2 * ⌊Real.exp z⌋ + 1) = 𝔼 a ∈ Finset.Icc (-⌊Real.exp z⌋₊ : ℤ) ⌊Real.exp z⌋₊,
-        if a ∈ A then (1 : ℝ) else 0 := fun A => by
+        if a ∈ A then (1 : ℝ) else 0 := fun A ↦ by
     rw [Finset.expect_eq_sum_div_card, Finset.sum_boole, Int.card_Icc,
       ← Int.natCast_floor_eq_floor (Real.exp_pos z).le]
     congr 1
@@ -4503,12 +4495,12 @@ theorem modular_shift_construction_iff_uniform_interval_approximation {J z : ℝ
     omega
   constructor
   · rintro ⟨I, hI, h⟩
-    refine ⟨⟨I, depends_on_iff_kernel_support.2 hI⟩, fun A => ?_⟩
-    rw [← e, event_prob_eq_finite_coordinate_prob fun _ _ e' => congrArg (· ∈ A) (depends_on_iff_kernel_support.2 hI e')]
+    refine ⟨⟨I, depends_on_iff_kernel_support.2 hI⟩, fun A ↦ ?_⟩
+    rw [← e, event_prob_eq_finite_coordinate_prob fun _ _ e' ↦ congrArg (· ∈ A) (depends_on_iff_kernel_support.2 hI e')]
     exact h A
   · rintro ⟨⟨I, hI⟩, h⟩
-    refine ⟨I, depends_on_iff_kernel_support.1 hI, fun A => ?_⟩
-    rw [e, ← event_prob_eq_finite_coordinate_prob fun _ _ e' => congrArg (· ∈ A) (hI e')]
+    refine ⟨I, depends_on_iff_kernel_support.1 hI, fun A ↦ ?_⟩
+    rw [e, ← event_prob_eq_finite_coordinate_prob fun _ _ e' ↦ congrArg (· ∈ A) (hI e')]
     exact h A
 
 -- @[keep_shukta_api]
@@ -4522,16 +4514,16 @@ theorem modularShiftConstruction.shift_action_condition (n : ℕ) {C₀ : ℕ} (
   have hq : s.baseTower n C₀ ≤ 2 * ⌊Real.exp z⌋₊ + 1 := by
     have := Nat.le_floor ((Real.le_exp_log _).trans (Real.exp_le_exp.2 hz))
     omega
-  refine ⟨hl, fun p => ?_⟩
+  refine ⟨hl, fun p ↦ ?_⟩
   obtain ⟨E, hE, hτ⟩ := hs _ (tensorFunctional _ 0) ⌊Real.exp z⌋₊ hq (DigitProbability.coordinate_digit_uniform (two_le_centered_digit_modulus z0) 0) p
   exact (DigitProbability.exists_fresh_conditional_sampler (DigitProbability.local_const_variable ()) (V := reduceIntVariable ((p.1 : ℕ) ^ n) L)
-    (hl.comp _) (τ := 2 * s.J⁻¹ ^ 5) fun A => by
+    (hl.comp _) fun A ↦ by
       have a := hL {a | ((), (a : ZMod _)) ∈ A}
-      have b := DigitProbability.abs_eventProb_sub_le_disagreement E (reduceIntVariable _ (centeredModularDigit z 0)) fun c => ((), c) ∈ A
+      have b := DigitProbability.abs_eventProb_sub_le_disagreement E (reduceIntVariable _ (centeredModularDigit z 0)) fun c ↦ ((), c) ∈ A
       rw [← centered_modular_digit_event_prob z0 0] at a
-      rw [DigitProbability.eventProb_eq_uniform_slice_average hE (DigitProbability.indep_const_of_local hE.1) fun _ c => ((), c) ∈ A] at b
+      rw [DigitProbability.eventProb_eq_uniform_slice_average hE (DigitProbability.indep_const_of_local hE.1) fun _ c ↦ ((), c) ∈ A] at b
       simp only [reduceIntVariable, centeredModularDigit, Set.mem_ofPred_eq] at a b hτ ⊢
-      linarith [(abs_le.1 a).2, (abs_le.1 b).1]).imp fun _ h => ⟨h.1, h.2.2⟩
+      linarith [(abs_le.1 a).2, (abs_le.1 b).1]).imp fun _ h ↦ ⟨h.1, h.2.2⟩
 
 namespace EntropyProjection
 
@@ -4540,9 +4532,9 @@ structure ContractionCapacityBounds (s : Sc) (m q q' : ℕ) [NeZero m] [NeZero q
   two : 2 ≤ q
   two_le_second_modulus : 2 ≤ q'
   shift_action_condition : ∀ X : DigitSampleSpace → ZMod q, IsLocallyUniform X → ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧
-    uniformEventProb (fun ω => E ω ≠ reduceIntVariable m (liftModularBasisVector X) ω) ≤ 2 * s.J⁻¹ ^ 5
+    uniformEventProb (fun ω ↦ E ω ≠ reduceIntVariable m (liftModularBasisVector X) ω) ≤ 2 * s.J⁻¹ ^ 5
   second_modulus_uniform_coupling : ∀ Y : DigitSampleSpace → ZMod q', IsLocallyUniform Y → ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧
-    uniformEventProb (fun ω => E ω ≠ reduceIntVariable m (liftModularBasisVector Y) ω) ≤ 2 * s.J⁻¹ ^ 5
+    uniformEventProb (fun ω ↦ E ω ≠ reduceIntVariable m (liftModularBasisVector Y) ω) ≤ 2 * s.J⁻¹ ^ 5
   wrap : (6 * q' : ℝ) / q ≤ s.J⁻¹ ^ 5
   share : 8 * s.J⁻¹ ^ 5 ≤ s.J⁻¹ ^ 4
 
@@ -4657,7 +4649,7 @@ end StabilizerProjection2
 -- @[keep_shukta_api]
 def coordinateRenaming (s : Sc) {m : ℕ} [NeZero m] (E : DigitSampleSpace → ZMod m)
     (V : DigitSampleSpace → ℤ) : Prop :=
-  IsLocallyUniform E ∧ uniformEventProb (fun ω => E ω ≠ reduceIntVariable m V ω) ≤ s.J⁻¹ ^ 4
+  IsLocallyUniform E ∧ uniformEventProb (fun ω ↦ E ω ≠ reduceIntVariable m V ω) ≤ s.J⁻¹ ^ 4
 
 end Shukta.DigitFiltrations
 

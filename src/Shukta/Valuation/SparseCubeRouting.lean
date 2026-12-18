@@ -69,7 +69,7 @@ lemma card_hashes_with_many_collisions_le (A : Finset J) (u : ℕ) :
       obtain ⟨j, hj, rfl⟩ := mem_image.1 hp
       refine (mem_filter.1 hj).2.trans (card_le_card fun i hi ↦ ?_)
       simp_all +contextual [D, localFiltrationBoxDefect]
-    obtain ⟨B, hB, hb⟩ := exists_subset_card_eq (s := D \ R) (n := u) (by
+    obtain ⟨B, hB, hb⟩ := exists_subset_card_eq (n := u) (by
       rw [card_sdiff_of_subset hR]
       omega)
     have H j (hj : j ∈ B) := mem_sdiff.1 (hB hj)
@@ -240,7 +240,7 @@ theorem asymptoticJetPairing : HasMaskCompatibility := by
       unfold count
       rw [filter_comm]
       simp [bit, As, localFiltrationBoxDefect, prop_indicator_mul]
-      congr 4 <;> ext <;> simp [binary_indicator_eq_one_iff]
+      congr 4; ext; simp [binary_indicator_eq_one_iff]
     have transition (hw : wt (S x) ≤ a) j r :
         (unitStep (S x j = 1 ∧ R (τ (S x) j) = r) : F) = mark x j r := by
       by_cases hj : S x j = 1
@@ -249,7 +249,7 @@ theorem asymptoticJetPairing : HasMaskCompatibility := by
           simp only [bit, mem _ j hw, hj, true_and, unitStep, Fin.ext_iff, v]
           split_ifs <;> first | decide | omega
         simp [mark, hv, ← e.eq_symm_apply, Prod.ext_iff, prop_indicator_apply,
-          hj, show (e.symm v).2 = R (τ (S x) j) from rfl, eq_comm (a := r), ite_and]
+          hj, show (e.symm v).2 = R (τ (S x) j) from rfl, eq_comm, ite_and]
       · simp [mark, bit, mem _ j hw, hj]
     have output (hw : wt (S x) ≤ a) (p : Fin D × Q) k :
         ∑ j ∈ {j | g p.1 j = p.2}, mark x j p.1 * x (.inr (.inl j, k)) =
@@ -310,7 +310,7 @@ lemma active_fiber_sum_comp (h : Set.InjOn ν {j | S j = 1}) (ν' : P → P') (p
   refine sum_congr rfl fun j _ ↦ ?_
   rw [Fintype.sum_eq_single (ν j) fun q hq ↦ by simp [Ne.symm hq]]
   by_cases hj : S j = 1
-  · have e := (active_fiber_sum_eq_at_injective_image (v := S) h hj).trans hj
+  · have e := (active_fiber_sum_eq_at_injective_image h hj).trans hj
     simp_all [activeFiberSum]
   · simp [hj]
 
@@ -350,7 +350,7 @@ private lemma shifted_forall_iff {G P K : Type} [AddGroup G] (d : P → G)
     {A : G → Prop} {B : G → P → K → Prop} :
     ((∀ g, A g) ∧ ∀ g p k, B g p k) ↔ ∀ g, A g ∧ ∀ p k, B (g + d p) p k :=
   by
-    simp only [forall_and, forall_comm (α := G) (β := P)]
+    simp only [forall_and, forall_comm (β := P)]
     exact and_congr_right fun _ ↦ forall_congr' fun p ↦ (Equiv.addRight (d p)).symm.forall_congr_left
 
 lemma HasActiveCompressionCircuit.shift {IsDiscriminantCoprimePrime : (Q → F) → Prop} {ν : (Q → F) → Q → Q₁} (h : HasActiveCompressionCircuit s Kv IsDiscriminantCoprimePrime ν) (sh : Q₁ → BinaryCube T) :
@@ -388,7 +388,7 @@ lemma HasCubeCompressionCircuit.comp {G : (BinaryCube T × Q → F) → Prop} {�
       fun S p ↦ ρ (activeFiberSum S (ν S) S) (ν S p) := by
   refine ⟨fun S ⟨hG, hG'⟩ ↦ ?_, ?_⟩
   · intro p1 h1 p2 h2 he
-    have a p (hp : S p = 1) := (active_fiber_sum_eq_at_injective_image (v := S) (h.1 S hG) hp).trans hp
+    have a p (hp : S p = 1) := (active_fiber_sum_eq_at_injective_image (h.1 S hG) hp).trans hp
     exact h.1 S hG h1 h2 (h'.1 _ hG' (a _ h1) (a _ h2) he)
   · let X := Q ⊕ (Q ⊕ Q₂) × Kv
     let I := X ⊕ Q₁ × Option Kv
@@ -447,7 +447,7 @@ def thresholdIndex (a : ℕ) : ℕ → ℕ
 lemma exists_endomorphism_with_blocks (a j n : ℕ) (hn : n ≤ 2 ^ j * a) : ∃ l : Fin (j + 1),
     ∀ m : Fin (j + 1), thresholdIndex a m ≤ n ∧ n < thresholdIndex a (m + 1) ↔ l = m := by
   have mono : Monotone (thresholdIndex a) := monotone_nat_of_le_succ fun n ↦ by
-    cases n <;> simp [thresholdIndex, pow_succ, ← mul_assoc] <;> omega
+    cases n <;> simp [thresholdIndex, pow_succ, ← mul_assoc]; omega
   have hj := Nat.lt_succ_of_le (hn.trans_eq (mul_comm ..))
   have ex : ∃ i, n < thresholdIndex a (i + 1) := ⟨j,hj⟩
   refine ⟨⟨Nat.find ex, Nat.lt_succ_of_le (Nat.find_min' ex hj)⟩, fun m ↦ ?_⟩
@@ -513,7 +513,7 @@ theorem identityRankArrow : ∃ c, 0 < c ∧ ∀ (T : ℕ) (Q Kv : Type) [Fintyp
   have hcol (S : J → F) d : card D * #{i | S i = 1 ∧ col (ν S i) = d} ≤
       (210 * c + 200000) * (j + 1) * (2 * wt S + a) := by
     have sb {l : ℕ} (hh : thresholdIndex a l ≤ wt S) : a * 2 ^ l ≤ 2 * wt S + a := by
-      cases l <;> simp [thresholdIndex, pow_succ, ← mul_assoc] at hh ⊢ <;> omega
+      cases l <;> simp [thresholdIndex, pow_succ, ← mul_assoc] at hh ⊢; omega
     have h3 := sb (hWeightInScaleInterval S).1
     calc _ ≤ card D * #{p | cl (sc S) p = d} := Nat.mul_le_mul_left _ (card_le_card_of_injOn (f _ S) (fun i hi ↦ by simp at hi ⊢; exact hi.2) fun i hi i' hi' ↦ by simp at hi hi'; exact hinj _ S (hUniformPointwiseBound S) hi.1 hi'.1)
       _ ≤ c * (j - (sc S : ℕ) + 1) * (a * 2 ^ ((sc S) : ℕ)) + a := (hExtensionProperty _ d).trans (add_le_add (hcard _) hD)
@@ -597,7 +597,7 @@ theorem compressCubeSupport : ∃ c, ∀ (T W j κ : ℕ) (Q Kv : Type) [Fintype
       HasTranslationValuationPresentation (c * (j + 1) ^ 4 * W * (card Kv + T + 1)) fun x : BinaryCube T → Q ⊕ (Q ⊕ Q') × Kv → F ↦
         unitStep (IsDiscriminantCoprimePrime (fun p ↦ x p.1 (.inl p.2)) ∧ ∀ g q k, x g (.inr (.inr q, k)) =
           activeFiberSum (fun p ↦ x p.1 (.inl p.2)) (ν fun p ↦ x p.1 (.inl p.2))
-            (fun p => x p.1 (.inr (.inl p.2, k))) (g, q)) := by
+            (fun p ↦ x p.1 (.inr (.inl p.2, k))) (g, q)) := by
   obtain ⟨c, c0, hst⟩ := ActiveIndexCompression.identityRankArrow
   obtain ⟨c', hcon⟩ := asymptoticJetPairing
   refine ⟨250 * (c + 1) ^ 4 * (c' + 1), ?_⟩
@@ -834,11 +834,6 @@ abbrev actOnFiltration [Fintype O] (φ : O → Option P) (v : O → F) (p : P) :
 /-- Requires inputs mapping to the same defined value to be equal. -/
 def IsInjectiveOnDefinedValues (φ : O → Option P) : Prop := ∀ a b p, φ a = some p → φ b = some p → a = b
 
-section
-variable [Fintype O] {φ : O → Option P} {v : O → F} {p : P}
-
-end
-
 /-- Retains only defined destinations in the left summand. -/
 def restrictLeftDestination (Ψ : O → Option (G × (J ⊕ P))) (o : O) : Option (G × J) :=
   (Ψ o).bind fun p ↦ p.2.elim (fun s ↦ some (p.1, s)) fun _ ↦ none
@@ -904,10 +899,10 @@ variable {J J' P Q C Kv ι : Type} {s s' T : ℕ}
 lemma bounded_circuit_forall {I : Type} [Fintype I] {p : I → (BinaryCube T → ι → F) → Prop} (h : ∀ i, HasTranslationValuationPresentation s fun x ↦ unitStep (p i x)) :
     HasTranslationValuationPresentation (card I * s) fun x ↦ unitStep (∀ i, p i x) := by
   simp_rw [← prod_prop_indicator]
-  rw [← card_univ (α := I)]
+  rw [← card_univ]
   induction (univ : Finset I) using Finset.induction_on with
   | empty =>
-    simpa using extensionRules.loc (T := T) (valuation_presentation_const_one (s := 0) (ι := ι))
+    simpa using extensionRules.loc (valuation_presentation_const_one)
   | insert a S ha ih =>
     simpa [ha, Nat.succ_mul, add_comm] using extensionRules.mul (h a) ih
 
@@ -926,7 +921,7 @@ def HasCubeTransferCircuit (Kv : Type) (s : ℕ) (IsDiscriminantCoprimePrime : (
 
 lemma HasLocalTransferCircuit.liftWithShift {IsDiscriminantCoprimePrime : (J → C → F) → Prop} {φ : (J → C → F) → J → Option P} (h : HasLocalTransferCircuit Kv s IsDiscriminantCoprimePrime φ) (d : P → BinaryCube T) :
     HasCubeTransferCircuit Kv s (fun c ↦ ∀ g, IsDiscriminantCoprimePrime fun a ↦ c (g, a)) fun c ↦ liftWithShift d fun g ↦ φ fun a ↦ c (g, a) := by
-  refine translation_presentation_mono_congr (translation_presentation_prod_shifts (T := T) (valuation_presentation_reindex h fun y ↦ ((Sum.elim 0 d y.1 : BinaryCube T), y))) le_rfl fun x ↦ ?_
+  refine translation_presentation_mono_congr (translation_presentation_prod_shifts (valuation_presentation_reindex h fun y ↦ ((Sum.elim 0 d y.1 : BinaryCube T), y))) le_rfl fun x ↦ ?_
   simp only [Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, add_zero, prod_prop_indicator]
   apply prop_indicator_congr_iff
   rw [ActiveIndexCompression.shifted_forall_iff d]
@@ -956,7 +951,7 @@ lemma HasCubeTransferCircuit.complementPair [Fintype C] [Fintype Kv] {IsDiscrimi
       (fun o ↦ x o.1 (.inl o.2, z.2)) (g,z.1)) (by simpa [B] using hs) ?_
   intro x b
   unfold transferLeftPayload
-  simp only [r1, r2, Sum.forall (α := J') (β := P), Sum.forall (α := Q) (β := P), Sum.elim_inl, Sum.elim_inr, partial_fiber_sum_comp_left, forall_and]
+  simp only [r1, r2, Sum.forall (α := J'), Sum.forall, Sum.elim_inl, Sum.elim_inr, partial_fiber_sum_comp_left, forall_and]
   simp only [actOnFiltration, activeFiberSum, true_and, compose_left_map_left_eq_some_iff, Sum.elim_inr, restrict_left_map_eq_some_iff]
   simp only [funext_iff]
   grind only
@@ -999,7 +994,7 @@ lemma unmatched_card_add_target_le {R : Type} (c k : J → R) (μ : J → Option
 
 lemma scaled_card_le_of_key_fiber_bounds {B q m : ℕ} (S : J → Prop) (key : J → Fin b → F) (h1 : ∀ a, S a → binaryDigitsToNat (key a) < B)
     (h2 : ∀ γ, binaryDigitsToNat γ < B → q * selectedCard (fun a ↦ S a ∧ key a = γ) ≤ m) : q * selectedCard S ≤ B * m := by
-  rw [selectedCard, card_eq_sum_card_fiberwise (f := key) (t := {γ | binaryDigitsToNat γ < B}) fun a ha ↦ by
+  rw [selectedCard, card_eq_sum_card_fiberwise (t := {γ | binaryDigitsToNat γ < B}) fun a ha ↦ by
     simpa using h1 a (by simpa using ha), mul_sum]
   simp only [filter_filter, card_filter]
   refine (sum_le_card_nsmul _ _ m fun γ hγ ↦ by
@@ -1507,14 +1502,14 @@ lemma two_shift_averages_le {G : Type} [Fintype G] [AddCommGroup G] {m₁ m₂ p
     (e₁ : ∀ g, m₁ * a₁ g ≤ ∑ i ∈ range m₁, a₀ (g - ι₁ i) + m₁ * m₁)
     (e₂ : ∀ g, m₂ * a₂ g ≤ ∑ j ∈ range m₂, a₁ (g - ι₂ j) + m₂ * m₂) (g : G) : a₂ g ≤ p + m₁ + m₂ := by
   have inj : ∑ j ∈ range m₂, ∑ i ∈ range m₁, a₀ (g - ι₂ j - ι₁ i) ≤ ∑ g, a₀ g := by
-    rw [← sum_product', ← sum_image (f := a₀) (g := fun x : ℕ × ℕ ↦ g - ι₂ x.1 - ι₁ x.2)]
+    rw [← sum_product', ← sum_image]
     · exact sum_le_sum_of_subset (subset_univ _)
     · intro x hx y hy hxy
       simp at hx hy
       exact Prod.ext_iff.2 (hι x.2 hx.2 x.1 hx.1 y.2 hy.2 y.1 hy.1 (by simpa only [sub_sub, sub_right_inj, add_comm] using hxy)).symm
   have s2 := sum_le_sum fun j (_ : j ∈ range m₂) ↦ e₁ (g - ι₂ j)
   rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum] at s2
-  exact le_of_mul_le_mul_left (a := m₁ * m₂) (by nlinarith [Nat.mul_le_mul_left m₁ (e₂ g)]) (by positivity)
+  exact le_of_mul_le_mul_left (by nlinarith [Nat.mul_le_mul_left m₁ (e₂ g)]) (by positivity)
 
 open Fin in
 lemma exists_injective_cube_shift_pair {T₁ T₂ : ℕ} (h : T₁ + T₂ = T) : ∃ ι₁ ι₂ : ℕ → BinaryCube T, ∀ i < 2 ^ T₁, ∀ j < 2 ^ T₂, ∀ i' < 2 ^ T₁,
@@ -1612,7 +1607,7 @@ theorem recoverAtThreePoints {c₁ : ℕ} (hM : HasBoundedPartialMatching c₁) 
   obtain ⟨n, hn⟩ : ∃ n, B * π = n + 1 := Nat.exists_eq_add_one.mpr (by omega)
   let e : Fin B × Fin π ≃ Fin (n + 1) := Fintype.equivFinOfCardEq (by simpa using hn)
   have : Nonempty (Fin B × Fin π) := ⟨e.symm 0⟩
-  obtain ⟨σ, hσ, hSortingCircuitBound⟩ := quadratic_consistency_network_exists (C := Option (Fin b)) e (T := T) (hn ▸ hAmbientSizeBound) (by simpa using hKeyWidthBound)
+  obtain ⟨σ, hσ, hSortingCircuitBound⟩ := quadratic_consistency_network_exists (C := Option (Fin b)) e (hn ▸ hAmbientSizeBound) (by simpa using hKeyWidthBound)
   obtain ⟨ι₁, ι₂, hι⟩ := exists_injective_cube_shift_pair (T := T) (T₁ := T / 2) (T₂ := T - T / 2) (by omega)
   have hA := (hst.sorted hSortingCircuitBound).liftWithShift (shift e (2 ^ (T / 2)) ι₁ : _ ⊕ J' → BinaryCube T)
   have hB' := (hst.sorted hSortingCircuitBound).liftWithShift (shift e (2 ^ (T - T / 2)) ι₂ : _ ⊕ J' → BinaryCube T)
@@ -1671,7 +1666,7 @@ variable {O G : Type} {Ψ : O → Option (G × P)} (ρ : P ↪ P')
 def rename (Ψ : O → Option (G × P)) (o : O) : Option (G × P') := (Ψ o).map (Prod.map id ρ)
 
 lemma rename_partial_destination_eq_some_iff {o g p'} : rename ρ Ψ o = some (g, p') ↔ ∃ p, Ψ o = some (g, p) ∧ ρ p = p' := by
-  simp [rename, Option.map_eq_some_iff, Prod.exists, and_assoc]
+  simp [rename, Option.map_eq_some_iff, Prod.exists]
 
 lemma IsInjectiveOnDefinedValues.rename (h : IsInjectiveOnDefinedValues Ψ) : IsInjectiveOnDefinedValues (rename ρ Ψ) := by
   rintro a b ⟨g, p'⟩ ha hb
@@ -1683,7 +1678,7 @@ variable [Fintype O] (v : O → F) (g : G)
 lemma partial_sum_rename_at_image (p) : actOnFiltration (rename ρ Ψ) v (g, ρ p) = actOnFiltration Ψ v (g, p) := by
   simp [actOnFiltration, activeFiberSum, rename_partial_destination_eq_some_iff, ρ.injective.eq_iff]
 lemma partial_sum_rename_eq_zero_off_image {p'} (h : ¬ ∃ p, ρ p = p') : actOnFiltration (rename ρ Ψ) v (g, p') = 0 := by
-  simp [activeFiberSum, rename_partial_destination_eq_some_iff, h, show ∀ o, ¬∃ p, Ψ o = some (g, p) ∧ ρ p = p' from
+  simp [activeFiberSum, rename_partial_destination_eq_some_iff, show ∀ o, ¬∃ p, Ψ o = some (g, p) ∧ ρ p = p' from
     fun o ⟨p, _, e⟩ ↦ h ⟨p, e⟩]
 
 end
@@ -1824,7 +1819,7 @@ lemma perm_avoids_unmatched_pair (ha : A a = 1) (hs : B s = 1) (e : E a s) (h : 
       h' (g.symm s) (by simp [greedyPermMatch, hh])
     rintro g' (_ | ⟨_, hg'⟩)
     · rintro rfl; exact hn (by unfold IsEligiblePermMatch; exact ⟨ha, hs, e⟩)
-    · refine ih (A := leftAfterMatch E g A B) (B := rightAfterMatch E g A B) (left_after_match_eq_one_iff.2 ⟨ha, hn⟩)
+    · refine ih (left_after_match_eq_one_iff.2 ⟨ha, hn⟩)
         (right_after_match_eq_one_iff.2 ⟨hs, hs'⟩) h (fun a' q ↦ ?_) g' hg'
       by_cases ha' : IsEligiblePermMatch E g A B a'
       · rw [match_tail_eq_none_of_eligible ha'] at q; cases q
@@ -1848,7 +1843,7 @@ end
 lemma circuit_comp_graph_witness {ι κ : Type} [Fintype κ] {s s' : ℕ} {G : (ι → F) → κ → F} {Φ : (ι ⊕ κ → F) → ValuationLaurentAlgebra}
     (h : ∀ k, HasValuationPresentation s fun x : ι ⊕ κ → F ↦ unitStep (x (.inr k) = G (fun i ↦ x (.inl i)) k))
     (h' : HasValuationPresentation s' Φ) : HasValuationPresentation (card κ + (card κ * s + s')) fun x ↦ Φ (Sum.elim x (G x)) :=
-  HasBitGraphPresentation.use (g := G) (valuation_presentation_congr (presentation_forall_indicator h) fun _ ↦ prop_indicator_congr_iff funext_iff) h'
+  HasBitGraphPresentation.use (valuation_presentation_congr (presentation_forall_indicator h) fun _ ↦ prop_indicator_congr_iff funext_iff) h'
 
 open Sum in
 /-- A circuit checks whether two slots are active and agree on every selected key coordinate. -/
@@ -1862,12 +1857,12 @@ lemma circuit_active_key_agreement {KeyCoordinate : Type} (L : Finset KeyCoordin
       fun x ↦ prop_indicator_congr_iff (by simp)
   | insert t L ht ih =>
     intro ι o a b f f' ho ha hb hf hf'
-    refine (circuit_comp_graph_witness (κ := Unit) (G := fun x _ ↦ unitStep (a x = 1 ∧ b x = 1 ∧ ∀ t ∈ L, f x t = f' x t))
+    refine (circuit_comp_graph_witness (G := fun x _ ↦ unitStep (a x = 1 ∧ b x = 1 ∧ ∀ t ∈ L, f x t = f' x t))
       (fun _ ↦ ih (.quadraticEnergyBound _) (ha.reindexSubspace inl) (hb.reindexSubspace inl) (fun t ↦ (hf t).reindexSubspace inl)
         fun t ↦ (hf' t).reindexSubspace inl)
       (presentation_quaternary_bit_predicate (ho.reindexSubspace inl) (.quadraticEnergyBound (.inr ())) ((hf t).reindexSubspace inl) ((hf' t).reindexSubspace inl)
         fun o w c c' ↦ o = w * unitStep (c = c'))).mono
-      (by simp [card_insert_of_notMem ht] <;> omega) fun x ↦ ?_
+      (by simp [card_insert_of_notMem ht]; omega) fun x ↦ ?_
     simp only [elim_inl, elim_inr, prop_indicator_mul]
     congr 2
     exact prop_indicator_congr_iff (by rw [forall_mem_insert]; tauto)
@@ -1943,7 +1938,7 @@ theorem exists_bounded_key_matching : ∃ c, FiltrationLift.HasBoundedPartialMat
   · by_contra! hc
     obtain ⟨r, a, ha, hs⟩ := hg _ _ hc.1 hc.2
     simp at ha hs
-    exact perm_avoids_unmatched_pair (a := a) (s := g r a) ha.1
+    exact perm_avoids_unmatched_pair (s := g r a) ha.1
       hs.1 (fun t ↦ (ha.2.1 t).trans (hs.2.1 t).symm) ha.2.2 hs.2.2 (g r) (by simp) rfl
   · refine (circuit_greedy_match_and_fiber_sum (ofFn g)
       (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ _ ↦ .quadraticEnergyBound _)
@@ -1986,7 +1981,7 @@ lemma local_circuit_shifted_lookup {l T : ℕ} (τ : BinaryCube l → BinaryCube
       unitStep (∀ g k, ∀ d, d = (r k).1 + (fun i ↦ z g (.inl i)) →
         z g (.inr (.inr k)) = z (g + τ d) (.inr (.inl (d + fun i ↦ z (g + τ d) (.inl i), (r k).2)))) := by
   let I := BinaryCube T × ((Fin l ⊕ BinaryCube l × Q ⊕ K) ⊕ BinaryCube l × Q)
-  have h1 := circuit_lookup_add_masked_bits (ι := I) (K := BinaryCube l × Q) id univ
+  have h1 := circuit_lookup_add_masked_bits (ι := I) id univ
     (s := fun x i ↦ x (0, .inl (.inl i))) (u := fun x p ↦ x (0, .inl (.inr (.inl p))))
     (v := fun x p ↦ x (0, .inr p)) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _)
   have h2 := circuit_lookup_add_masked_bits (ι := I) r univ
@@ -2017,7 +2012,7 @@ theorem exists_bounded_bucket_routing : ∃ c, ∀ (T B π q b R : ℕ), 0 < q �
           #{o : BinaryCube T × Fin B × Fin π | binaryDigitsToNat (fun t ↦ x o.1 (.inl (o.2, t))) = γ} ≤ (π + 1) * 2 ^ T) →
           (∀ o : BinaryCube T × Fin B × Fin π, binaryDigitsToNat (fun t ↦ x o.1 (.inl (o.2, t))) < B) →
           Θ x = unitStep (∀ g p v, x g (.inr (.inr p, v)) = activeFiberSum (fun _ ↦ 1) (ψ fun o t ↦ x o.1 (.inl (o.2, t)))
-            (fun o => x o.1 (.inr (.inl o.2, v))) (g, p)) := by
+            (fun o ↦ x o.1 (.inr (.inl o.2, v))) (g, p)) := by
   obtain ⟨c₁, hM⟩ := exists_bounded_key_matching
   open FiltrationLift in
   obtain ⟨c, hc⟩ := recoverAtThreePoints hM
@@ -2348,7 +2343,7 @@ theorem shifted_meet_box_of_reduction [Val] {IsBiorthogonalPair : Frame} {𝓛 :
   let f1 : ((𝓛.CompletedSubspaceFamily ⊕ Bool × Empty) ⊕ A → F) → 𝓛.CompletedSubspaceFamily ⊕ A → F :=
     fun y ↦ Sum.elim (fun j ↦ y (.inl (.inl j))) fun a ↦ y (.inr a)
   have l1 : ∀ j, DependsOnSingleBit (f1 · j) := by rintro (j | a) <;> exact .quadraticEnergyBound _
-  have := Box.of_flat_and_left_projection (f := mid) (S := Empty) (e := 0) (m := p.cm) (fun x ↦ L fun g ↦ f1 (x g)) (fun y ↦ r' (f1 y))
+  have := Box.of_flat_and_left_projection (f := mid) (fun x ↦ L fun g ↦ f1 (x g)) (fun y ↦ r' (f1 y))
     (fun j ↦ literal_comp_coordinatewise (hr j) l1) (hL.comp f1 l1)
     (fun x ↦ ⟨(hn _).1, (hn _).2.mono le_rfl (by omega)⟩) (fun c' _ ↦ (HasValuationStepComparison.reductionChain_refl _).congr (fun z a b ↦ by
       rw [Subsingleton.elim a b, prop_indicator_eq_one_of rfl, mul_one]; rfl) fun _ _ _ ↦ rfl) (B i hSecondIndexCondition hir)
@@ -2357,7 +2352,7 @@ theorem shifted_meet_box_of_reduction [Val] {IsBiorthogonalPair : Frame} {𝓛 :
 lemma batch_product_reduction_of_reindex {Q TableEntryCoordinate : Type} [Fintype Q] {t : ℕ} (E : (TableEntryCoordinate → F) → ValuationLaurentAlgebra) :
     HasAuxiliaryCircuitReduction 0 0 0 (batchRowProduct (T := T) (J := Q × BinaryCube t) E)
       (batchRowProduct (J := Q) fun x : BinaryCube t × TableEntryCoordinate → F ↦ ∏ g, E fun k ↦ x (g, k)) := by
-  convert HasAuxiliaryCircuitReduction.comp (T := T) (fun y (j : Q × BinaryCube t × TableEntryCoordinate) ↦ y ((j.1, j.2.1), j.2.2)) (fun _ ↦ .quadraticEnergyBound _) using 1
+  convert HasAuxiliaryCircuitReduction.comp (fun y (j : Q × BinaryCube t × TableEntryCoordinate) ↦ y ((j.1, j.2.1), j.2.2)) (fun _ ↦ .quadraticEnergyBound _) using 1
   funext x
   simp only [batchRowProduct, Fintype.prod_prod_type]
 

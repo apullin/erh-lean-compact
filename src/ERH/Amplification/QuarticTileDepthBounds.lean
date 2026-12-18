@@ -95,7 +95,7 @@ theorem grid_degree_sum_nonneg_and_le_G {κ idxType : ℕ} {ω : PrimeWeightDist
   grw [← hR.window_top_pow_four_le_budget, hU, exp_monotone (show g.η ≤ 1 by linarith [g.log_step_le_one_fiftieth]),
     exp_one_lt_three.le, (pow_le_pow_right₀ hX hKappaSubLe).trans hR.log_bound_pow_le_mesh,
     show ℓ ≤ M by linarith, hA, hA]
-  have H (n) : n ≤ 15 → _ := pow_le_pow_right₀ hm1
+  have H n : n ≤ 15 → _ := pow_le_pow_right₀ hm1
   linear_combination 4 * B * H 9 (by decide) + 16 * B * H 13 (by decide) +
     35.6 * B * pow_le_pow_left₀ (by positivity) hB 3 + 220.4 * pow_nonneg hB0 4
 
@@ -199,7 +199,7 @@ theorem IsIndependentDigitFamily.of_coordwise_factors {σ} [Fintype σ] {Γ Δ :
   obtain ⟨g, I, hd, hI⟩ := h.exists_disjoint_support_realization
   have hloc := fun α ↦ (h.1 α).local_of_determined_by (hY α)
   exact ⟨hloc, fun c ↦ (digit_event_prob_rename g ((Loc.indexedSubspaceProduct hloc).comp (fun y ↦ ∀ α, y α = c α))).symm.trans
-    (((independent_family_of_disjoint_support (I := I) (fun α ↦ depends_on_of_determined_by (hI α) fun _ _ e ↦ hY α _ _ e) hd).2 c).trans (Finset.prod_congr rfl fun α _ ↦ digit_event_prob_rename g ((hloc α).comp (· = c α))))⟩
+    (((independent_family_of_disjoint_support (fun α ↦ depends_on_of_determined_by (hI α) fun _ _ e ↦ hY α _ _ e) hd).2 c).trans (Finset.prod_congr rfl fun α _ ↦ digit_event_prob_rename g ((hloc α).comp (· = c α))))⟩
 
 theorem jointly_indep_comp {σ : Type} [Fintype σ] {Γ Δ : σ → Type} {Z : ∀ α, DigitSampleSpace → Γ α} (h : IsIndependentDigitFamily Z)
     (f : ∀ α, Γ α → Δ α) : IsIndependentDigitFamily fun α ↦ f α ∘ Z α := IsIndependentDigitFamily.of_coordwise_factors h fun α _ _ h ↦ congrArg (f α) h
@@ -261,9 +261,6 @@ theorem projective_eval_eq_affine_eval [Infinite K] {M : RankedSubspaceSystem.{0
   exact D.divisor_generated_eval_off_divisor _ hq
 
 end Line
-
-end ShuktaAnalysis
-namespace ShuktaAnalysis
 
 open ShuktaAnalysis.StepBoxUnion
 
@@ -1029,13 +1026,13 @@ theorem partitionFiltration2_pi_eq_finset_box {I : ι → Finset RichIndex} (hRe
     classical
     induction l with
     | nil =>
-      rw [← partitionFiltration_const (W := W) ()]
+      rw [← partitionFiltration_const ()]
       exact partitionFiltration_eq_of_mutual_factor (fun _ _ _ ↦ funext fun j ↦ absurd j.2 (by simp)) fun _ _ _ ↦ rfl
     | cons a l ih =>
       rw [List.nodup_cons] at hl
       have hdl : DependsOn (fun ω (j : {j // j ∈ l}) ↦ Z j.1 ω) (l.toFinset.biUnion I : Set RichIndex) := fun x y hxy ↦
         funext fun j ↦ hRenamedCoordinateSupport j.1 fun i hi ↦ hxy i (mem_biUnion.2 ⟨j.1, List.mem_toFinset.2 j.2, hi⟩)
-      rw [List.map_cons, List.foldr_cons, ← ih hl.2, ← (partition_joint_eq_box_of_indep (W := W) (indep_of_disjoint_coordinate_support (hRenamedCoordinateSupport a) hdl
+      rw [List.map_cons, List.foldr_cons, ← ih hl.2, ← (partition_joint_eq_box_of_indep (indep_of_disjoint_coordinate_support (hRenamedCoordinateSupport a) hdl
         ((disjoint_biUnion_right ..).2 fun j hj ↦ hd fun h ↦ hl.1 (h ▸ List.mem_toFinset.1 hj)))).1]
       apply partitionFiltration_eq_of_mutual_factor
       · intro _ _ e
@@ -1061,7 +1058,7 @@ theorem levelSliceRel_spliceConfig (c : Core W) (hL : ∀ j, Loc (Z j)) t : c.le
 /-- Constructs a flat subcone in the core filtration space containing all partition filtrations of an independent family. -/
 theorem exists_flatSubcone_of_indep_partition (c : Core W) (integerNodeProjectiveConv : IsIndependentDigitFamily Z) (hL : ∀ j, Loc (Z j)) :
     ∃ 𝒦 : Set c.W'.M.F, IsFlatSubcone 𝒦 ∧ ∀ j, kernelPartitionFiltration c.W' (Z j) ∈ 𝒦 :=
-  (exists_flat_cone_of_indep_family (W := c.W') integerNodeProjectiveConv (x := fun j ↦ kernelPartitionFiltration c.W' (Z j))
+  (exists_flat_cone_of_indep_family integerNodeProjectiveConv
     fun j ↦ ⟨partitionFiltration_replication_bound (hL j), partitionFiltration_fixed_by_stabilizer (hL j)⟩).imp fun _ h ↦ ⟨h.1, h.2.1⟩
 
 theorem conePairing_spliceConfig_eq_sum {𝒦 : Set W.M.F} (hCone : IsFlatSubcone 𝒦) (hmem : ∀ j, kernelPartitionFiltration W (Z j) ∈ 𝒦) {z} (hz : z ∈ 𝒦)
@@ -1107,7 +1104,7 @@ theorem spliceConfig_one_eq_partitionFiltration (integerNodeProjectiveConv : IsI
   obtain ⟨g, I, hd, hRenamedCoordinateSupport⟩ := integerNodeProjectiveConv.exists_disjoint_support_realization
   apply MulAction.injective g
   simp [spliceConfig, smul_finset_box_fold, smul_partitionFiltration g (loc_pi_of_forall_loc hL), smul_partitionFiltration g (hL _)]
-  exact (partitionFiltration2_pi_eq_finset_box W (Z := fun j ↦ renameDigits g (Z j)) hRenamedCoordinateSupport hd).symm
+  exact (partitionFiltration2_pi_eq_finset_box W hRenamedCoordinateSupport hd).symm
 
 end ShuktaAnalysis
 noncomputable section
@@ -1428,7 +1425,7 @@ theorem residue_comparison_bound {Λ : Type} {Z₁ : DigitSampleSpace → Γ} {Z
 /-- Derives independence of Z from (B, D) from independence of Z from B and of (Z, B) from D. -/
 theorem indep_pair_right_of_indep_pair_left {Z : DigitSampleSpace → Γ} {B : DigitSampleSpace → Δ} {D : DigitSampleSpace → Θ} (h : Indep Z B) (h' : Indep (commonRefinement Z B) D) :
     Indep Z (commonRefinement B D) :=
-  (Indep.box_assoc_on_compatible_points (Z₁ := D) (Z₂ := Z) (Z₃ := B) h'.symm h).2.mono (DigitProbabilityLemmas.determined_by_refl Z)
+  (Indep.box_assoc_on_compatible_points h'.symm h).2.mono (DigitProbabilityLemmas.determined_by_refl Z)
     fun _ _ ↦ congrArg Prod.swap
 
 theorem indep_coordinate_digits_of_ne {σ} [Fintype σ] [DecidableEq σ] {Γ : σ → Type} [∀ α, Fintype (Γ α)] [Fintype Θ]
@@ -1538,7 +1535,7 @@ open MetricCone Shukta.PolynomialFiltrations
 
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {k : ℕ}
 
-open Fin FiniteGradedFamilyFiltration Finset in
+open Fin FiniteGradedFamilyFiltration Finset FiltrationDegreeObjectives in
 /-- Lower-bounds the projective node pairing by half the squared-norm increment minus the squared norm of the added node. -/
 theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D' : DivisorFiltrationData M (k + 1)) (hg : ∀ v : Fin k, D'.g v.castSucc = D.g v)
     (hz : ∀ v : Fin k, D'.z v.castSucc = D.z v) (hR : ∀ v : Fin k, D'.R v.castSucc = D.R v)
@@ -1562,7 +1559,7 @@ theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D
     dsimp [DivisorFiltrationData.windowLogLinearForm, nd]
     split_ifs with h <;> simp [toRealCoordinates, h]
     grind
-  have hinj := FiltrationDegreeObjectives.node_injective_of_factor_zero D' hExtKernelZero
+  have hinj := node_injective_of_factor_zero D' hExtKernelZero
   let N := univ.image nd
   let z' := Function.extend nd D'.z 0
   let z0 : OnePoint K → M.F := fun s ↦ if s = nd (last k) then 0 else z' s
@@ -1577,7 +1574,7 @@ theorem half_norm_sq_increment_sub_le_pairing (D : DivisorFiltrationData M k) (D
     generic_self_pairing_eq_fiber_norm_sq _ hp, generic_self_pairing_eq_fiber_norm_sq _ hp, dist_comm (0 : M.F)] at hConvDiffIneq
   · rw [← slope_pairing_eq_at_cutoff (D'.det _) D.divisorFiltration (D'.int _)]
     simp [asymptoticJetPairing, radialNorm, SaturatedGradedFamily.slope_pairing_eq_of_row_smul (by simp [projective_chart_det_eq_one]) _ (D'.det _)
-        (FiltrationDegreeObjectives.exists_smul_first_row_of_point_root D' (hExtKernelZero (last k))).choose_spec] at hConvDiffIneq ⊢
+        (exists_smul_first_row_of_point_root D' (hExtKernelZero (last k))).choose_spec] at hConvDiffIneq ⊢
     linarith
   all_goals simp +contextual [z0]
 
@@ -1829,7 +1826,7 @@ open Real in
 private theorem grid_base_lt_of_mem_cell {g : IsScaledIntegral} {i : ℕ} {μ : ℝ} (hμ : μ ∈ g.encodedInput i) : g.β < μ :=
   (le_mul_of_one_le_right g.base_scale_pos.le (one_le_exp (mul_nonneg i.cast_nonneg g.log_step_pos.le))).trans_lt hμ.1
 
-open Finset Set Real in
+open Finset Set Real ContinuousOn in
 
 /-- The truncated pairing integral is bounded by the grid pairing sum plus the accumulated mesh error. -/
 theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S : StepBoxUnion g) {hi s : ℝ} {P : ℕ} (hs : 0 ≤ s)
@@ -1838,7 +1835,7 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
     (∫ μ in Ioc c d, φ μ) - 2 * g.η * s * (g.K * g.η) ≤ S.valuationFiltrationPairingSum hi s P := by
   have hint i :
       IntegrableOn (fun μ ↦ min ((S.f i : ℝ) * μ) s / μ) (g.encodedInput i) :=
-    (ContinuousOn.integrableOn_Icc (ContinuousOn.div ((continuous_const.mul continuous_id).min continuous_const).continuousOn
+    (integrableOn_Icc (div ((continuous_const.mul continuous_id).min continuous_const).continuousOn
       continuousOn_id fun x hx ↦ ((PrimeWindowRegime.stepCutoff_pos g i).trans_le hx.1).ne')).mono_set Ioc_subset_Icc_self
   have he μ :
       min (S.centeredRankIntegrand μ * μ) s / μ =
@@ -1887,15 +1884,15 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
       linarith [mul_lt_mul_of_pos_right (not_le.1 h) (exp_pos g.η), mul_le_mul_of_nonneg_left (exp_eta_le_fifty_div_fortyNine g) h3, hc.trans_lt hZ0.1]
     simp_all
 
-open Real Set in
+open Real Set Finset in
 private theorem exists_mem_exponential_grid_cell (g : IsScaledIntegral) {a b : ℕ} {μ : ℝ} (h1 : g.β * exp (a * g.η) < μ)
     (h2 : μ ≤ g.β * exp (b * g.η)) : ∃ i, a ≤ i ∧ i < b ∧ μ ∈ g.encodedInput i := by
   have := g.base_scale_pos
   have := g.log_step_pos
   have e := TiledWindowSupport.sum_grid_cell_indicator_eq_Ioc g (le_of_not_gt fun h ↦ (h1.trans_le h2).not_ge (by gcongr)) μ
   by_contra! hn
-  rw [Finset.sum_eq_zero fun i hi ↦ indicator_of_notMem
-    ((Finset.mem_Ico.1 hi).elim (hn i)) _] at e
+  rw [sum_eq_zero fun i hi ↦ indicator_of_notMem
+    ((mem_Ico.1 hi).elim (hn i)) _] at e
   simp_all
 
 private theorem StepBoxUnion.measurable_centered_rank_integrand {g : IsScaledIntegral} (S : StepBoxUnion g) : Measurable S.centeredRankIntegrand :=

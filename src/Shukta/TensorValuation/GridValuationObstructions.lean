@@ -43,8 +43,8 @@ theorem no_projective_plane_of_grid_reduction (h : ¬ HasTensorApproximationObst
     (T := boundaryEqualityTensor 100 _) (fun v z ↦ z (v.1, v.2.2))
     fun x ↦ by simp [graphTensor, boundaryEqualityTensor]).transportData hm
   simp [G.graphTensor, hd, hlen] at lo
-  have hi := G.val_edge_sum_tensor_le (E := univ.offDiag) (len := fun e ↦ dist (pos e.1) (pos e.2))
-    u.cast_nonneg (L := 4 * 100 + 8) (by positivity) fun e he ↦
+  have hi := G.val_edge_sum_tensor_le (E := univ.offDiag)
+    u.cast_nonneg (by positivity) fun e he ↦
       ⟨dist_pos.2 (hinj.ne (mem_offDiag.1 he).2.2), hdiam _ _, (hd _ _).le⟩
   have hc : 10 * c ≤ u := (le_ceil _).trans (mod_cast hcu)
   have : (300 : ℝ) ≤ u := mod_cast hu
@@ -187,7 +187,7 @@ private theorem geodesic_sq_sub_convex {u v : P} {K : ℝ} (d : G.d u v ^ 2 = K)
   obtain rfl : a = 1 - r := by linarith
   let f := G.geodesicInterpolate u v
   have hD := fun x y hx hy ↦ G.d_geodesic_same_endpoints u v (r := x) (s := y) hx hy
-  have k := G.selectedCard (x := f x) (v := f y) (c := f ((1 - r) * x + r * y))
+  have k := G.selectedCard (v := f y)
     ⟨hr, by linarith⟩ (by
       rw [hD _ _ hx ht, hD _ _ hx hy, show x - ((1 - r) * x + r * y) = r * (x - y) by ring,
         abs_mul, abs_of_nonneg hr, mul_assoc]) (by
@@ -256,9 +256,9 @@ theorem dist_opposite_side_interp_eq {x} (hx : x ∈ Icc (0 : ℝ) 1) :
   have f := G.geodesic_distances D C x hx
   rw [h.first_second_ne] at e
   rw [G.tensor_distance_comm D C, h.cd] at f
-  have c₁ := h.congr_le_of_input_free_node.dist_side_point_sq_ge (u := u) (by
+  have c₁ := h.congr_le_of_input_free_node.dist_side_point_sq_ge (by
     rw [G.tensor_distance_comm B u, G.tensor_distance_comm u A, e.2, e.1]; ring)
-  have c₂ := h.segment_equality_rotate.segment_equality_rotate.dist_side_point_sq_ge (u := v) (by
+  have c₂ := h.segment_equality_rotate.segment_equality_rotate.dist_side_point_sq_ge (by
     rw [G.tensor_distance_comm C v, G.tensor_distance_comm v D, f.2, f.1]; ring)
   have q := G.cat0_four_point_bound A u v D
   rw [G.tensor_distance_comm u A] at c₁
@@ -277,7 +277,7 @@ theorem square_interp_dist_sq_le {p : P} {ξ η x y : ℝ}
     nlinarith [hr.1, hr.2]
   have e1 := bound h.first_second_ne hx hp.a hp.b
   have e2 := bound (G.tensor_distance_comm C D ▸ h.cd) hx hp.d hp.c
-  simpa [squareInterpolate, add_comm] using bound (s := η) (a := (x - ξ) ^ 2)
+  simpa [squareInterpolate, add_comm] using bound
     (h.dist_opposite_side_interp_eq hx) hy (by linarith) (by linarith)
 
 /-- The interpolated point satisfies all four Euclidean corner-distance bounds for its coordinates. -/
@@ -287,7 +287,7 @@ theorem square_interp_has_corner_bounds {x y : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
     simpa only [G.tensor_distance_comm (squareInterpolate G A B C D x y)] using h.square_interp_dist_sq_le hp hx hy
   refine ⟨(k (ξ := 0) (η := 0) ?_).trans_eq (by ring), (k (ξ := 1) (η := 0) ?_).trans_eq (by ring),
     (k (ξ := 1) (η := 1) ?_).trans_eq (by ring), (k (ξ := 0) (η := 1) ?_).trans_eq (by ring)⟩
-  all_goals cases h; constructor <;> simp_all [G.tensor_distance_self, G.tensor_distance_comm] <;> linarith
+  all_goals cases h; constructor <;> simp_all [G.tensor_distance_self, G.tensor_distance_comm]; linarith
 
 /-- The Euclidean squared-distance lower bound on the middle line implies the corresponding bound throughout the square. -/
 theorem square_dist_sq_ge_of_midline {p : P} {ξ η x y : ℝ}
@@ -395,7 +395,7 @@ private theorem dist_le_abs_add_abs (a b : EuclideanPlane) : dist a b ≤ |a 0 -
   convert ProjectivePlaneFiltrationData.dist_pair_le_abs_sub_add (a 0) (a 1) (b 0) (b 1) using 2 <;>
     ext i <;> fin_cases i <;> rfl
 
-open ValuationSquareGeometry Real TensorValuation in
+open ValuationSquareGeometry Real TensorValuation GeodesicTangentGeometry in
 /-- For a near-maximal diagonal sum, the square interpolant approximates Euclidean distances to the labels uniformly. -/
 theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → EuclideanPlane) (R κ : ℝ) (hR : 0 < R) (hκ : 0 < κ)
     (c : Bool → Bool → Λ)
@@ -423,11 +423,11 @@ theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → 
         simp only [TensorValuation.comap_d_eq]
         linarith [hb n, hb' n, (G n).tensor_distance_comm (p n) (z n), (G n).valuation_dist_triangle (p n) (z n) (q n)]⟩
     let gI (p q : Q) (t : ℝ) : Q :=
-      let r := GeodesicTangentGeometry.clampUnitInterval t
+      let r := clampUnitInterval t
       ⟨fun n ↦ (G n).geodesicInterpolate (p.1 n) (q.1 n) r, by
         obtain ⟨b, hb⟩ := p.2
         obtain ⟨b', hb'⟩ := q.2
-        have hr := GeodesicTangentGeometry.clamp_unit_mem t
+        have hr := clamp_unit_mem t
         refine ⟨(1 - r) * b + r * b', fun n ↦ ?_⟩
         have h := ((G n).convex_on_dist_geodesic (p.1 n) (q.1 n) (z n)).2 unitInterval.zero_mem unitInterval.one_mem
           (sub_nonneg.2 hr.2) hr.1 (sub_add_cancel 1 r)
@@ -436,7 +436,7 @@ theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → 
     have hlim := fun p q ↦ by simpa using tendsto_d_of_tendsto_val hF p q
     let H : GeodesicTensorValuation Q := ⟨F, gI, fun p q r hr ↦ by
       constructor <;> refine tendsto_nhds_unique (hlim _ _) (((hlim p q).const_mul _).congr fun n ↦ ?_)
-      all_goals simp [gI, GeodesicTangentGeometry.clamp_unit_eq_self hr, (G n).geodesic_distances _ _ _ hr]⟩
+      all_goals simp [gI, clamp_unit_eq_self hr, (G n).geodesic_distances _ _ _ hr]⟩
     let ι' : Λ → Q := fun l ↦ ⟨fun n ↦ ι n l, dist (pos (c false false)) (pos l) + 4 * R, fun n ↦ by
       by_cases hp : l = c true true
       · subst hp
@@ -445,8 +445,8 @@ theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → 
           dist_nonneg (x := pos (c false false)) (y := pos (c true true))]
       · linarith [(hs n).pairedMeet hR hc false false hp]⟩
     have hS : HasCycleDecomposition pos c H ι' := fun l m hlm ↦ le_of_tendsto' (hlim (ι' l) (ι' m)) fun n ↦ hs n l m hlm
-    have hdiag := le_of_tendsto_of_tendsto' ((tendsto_const_nhds (x := 4 * √2 * R)).sub
-      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left Nat.hyperfilter_le_atTop))
+    have hdiag := le_of_tendsto_of_tendsto' (tendsto_const_nhds.sub
+      (tendsto_one_div_add_atTop_nhds_zero_nat.mono_left Nat.hyperfilter_le_atTop))
       ((hlim (ι' (c true true)) (ι' (c false false))).add (hlim (ι' (c true false)) (ι' (c false true)))) hd
     rw [sub_zero] at hdiag
     have key := hlim (uniformLimitMap H (fun i j ↦ ι' (c i j)) R b) (ι' q)
@@ -456,7 +456,7 @@ theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → 
     have k (i j : Bool) : H.d (ι' (c i j)) (ι' q) ^ 2 ≤ dist (pos (c i j)) (pos q) ^ 2 := by
       by_cases hp' : q = c (!i) (!j)
       · subst hp'
-        rw [hc, hc, GeodesicTangentGeometry.plane_dist_sq_eq]
+        rw [hc, hc, plane_dist_sq_eq]
         cases i <;> cases j <;> simp [H.tensor_distance_comm (ι' (c true true)),
           H.tensor_distance_comm (ι' (c false true)), sq.ac, sq.pointwise_bound] <;> nlinarith
       · exact pow_le_pow_left₀ (H.tensor_distance_nonneg _ _) (hS.pairedMeet hR hc i j hp') 2
@@ -471,8 +471,8 @@ theorem exists_square_model_of_near_diag {Λ : Type} [Fintype Λ] (pos : Λ → 
       · constructor <;> linarith
       all_goals exact unit_square_coord_mem hR (by first | apply hΛ | apply hb)
     rw [e] at key
-    simpa only [uniformLimitMap, squareInterpolate, H, gI, ι', GeodesicTangentGeometry.clamp_unit_eq_self
-      (unit_square_coord_mem hR (hb 0)), GeodesicTangentGeometry.clamp_unit_eq_self (unit_square_coord_mem hR (hb 1))] using key
+    simpa only [uniformLimitMap, squareInterpolate, H, gI, ι', clamp_unit_eq_self
+      (unit_square_coord_mem hR (hb 0)), clamp_unit_eq_self (unit_square_coord_mem hR (hb 1))] using key
 
   have e i := (Tendsto.sub_const (hThresholdCase i) (b i)).abs
   have hlim := (((e 0).add (e 1)).const_mul 2).add (T.sub_const (dist b (pos q))).abs
@@ -516,16 +516,17 @@ end PrimeLocalScalarExtension
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
+open Real in
 /-- Bounds the unpacked profile using a selected count of zero-type factors, their displacement cost, and the binomial overhead. -/
 theorem unpacked_val_le_of_count_le {P : Type} (F : GeodesicTensorValuation P) (L : Fin 3 → (CellLeg → Q) → ℚ) k (τ : Fin 3 → ℕ)
     {μ} (hμ : μ ≤ τ 0) (hk : μ ≤ k) z (y c : CellLeg → P) {t σ} (hr : t ∈ Set.Icc 0 1)
     (hσ : F.val (placeTensor (L 0) c) ≤ σ) (ht : ∀ l, F.d z (y l) ≤ t)
-    {B : ℝ} (hB : Real.log (k.choose μ) ≤ B) :
+    {B : ℝ} (hB : log (k.choose μ) ≤ B) :
     F.val (placeTensor (unpackInputCoordinates L k τ) y) ≤
-      μ * σ * t + k * Real.log (Fintype.card Q) * ∑ l, F.d (F.geodesicInterpolate z (c l) t) (y l) +
-      (k - μ) * (4 * t * Real.log (Fintype.card Q)) + 4 * t * B := by
-  have hQ := Real.log_natCast_nonneg (Fintype.card Q)
-  have hc := (Real.log_natCast_nonneg (k.choose μ)).trans hB
+      μ * σ * t + k * log (Fintype.card Q) * ∑ l, F.d (F.geodesicInterpolate z (c l) t) (y l) +
+      (k - μ) * (4 * t * log (Fintype.card Q)) + 4 * t * B := by
+  have hQ := log_natCast_nonneg (Fintype.card Q)
+  have hc := (log_natCast_nonneg (k.choose μ)).trans hB
   have hsum := (F.g_le_sum_dist y z).trans <| by
     simpa using sum_le_card_nsmul univ _ t fun l _ ↦ ht l
   have hw := F.div_reindex_of_pos (L 0) (fun _ ↦ z) c _ hr fun l ↦ F.geodesic_distances _ _ _ hr
@@ -560,25 +561,25 @@ theorem unpacked_val_le_of_count_le {P : Type} (F : GeodesicTensorValuation P) (
         linarith [mul_le_mul_of_nonneg_left this (Nat.cast_nonneg #M),
           mul_le_mul_of_nonneg_left hσ (mul_nonneg (Nat.cast_nonneg #M) hr.1), mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk) (mul_nonneg hQ hd)]
   · simp 
-    exact mul_le_mul hsum hB (Real.log_natCast_nonneg _) (mul_nonneg zero_le_four hr.1)
+    exact mul_le_mul hsum hB (log_natCast_nonneg _) (mul_nonneg zero_le_four hr.1)
 
-open PrimeLocalScalarExtension GridCoordinateGeometry in
+open PrimeLocalScalarExtension GridCoordinateGeometry Real in
 /-- Sufficiently fine grids admit a diagonal correction giving the stated uniform profile budget over refinements and tensor powers. -/
 theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : ℕ in atTop, ∃ q : ℕ, ∀ (h k : ℕ), 0 < h →
     ∀ (Q : Type) [Fintype Q] [DecidableEq Q] (L : Fin 3 → (CellLeg → Q) → ℚ) (τ : CellColorProfile (2 * m * h) k)
       (μ : GridCell (2 * m * h) → ℕ), (∀ s, μ s ≤ τ s 0) → ∀ (F : TensorValuation (IsScaledIntegral m)) (σ : ℝ), IsNonexpandingOffDiagonals F.d →
-      (∀ α, F.val (placeTensor (L 0) (target α)) ≤ σ) → Real.log 2 ≤ ε * Real.log (Fintype.card Q) →
+      (∀ α, F.val (placeTensor (L 0) (target α)) ≤ σ) → log 2 ≤ ε * log (Fintype.card Q) →
       F.val (placeTensor (initialIndicatorProfile L τ) fun e ↦ routedSlotOf (coarsenBoundary e)) +
-          h * k * q * Real.log (Fintype.card Q) * diagonalDistanceSum F.d ≤
+          h * k * q * log (Fintype.card Q) * diagonalDistanceSum F.d ≤
         (∑ s, (μ s : ℝ)) / (2 * m * h : ℕ) * σ +
         ((k * (2 * m * h : ℕ) ^ 2 - ∑ s, (μ s : ℝ)) * 4 / (2 * m * h : ℕ) +
-          (5 * ε * k * (2 * m * h : ℕ) + h * k * q * (8 * √2))) * Real.log (Fintype.card Q) := by
+          (5 * ε * k * (2 * m * h : ℕ) + h * k * q * (8 * √2))) * log (Fintype.card Q) := by
   filter_upwards [eventually_grid_interp_errors_le (ε := ε / 5) (by positivity), eventually_gt_atTop 0] with m ⟨κ, hκ, hs⟩ hm
   obtain ⟨γ, hγ, hr⟩ := exists_square_model_of_near_diag _ _ _ two_pos hκ _
     (scaled_grid_corner_position hm) abs_scaled_grid_coord_le_two
   let q := ⌈32 * m / γ⌉₊
   refine ⟨q, fun h k hh Q _ _ L τ μ hμ F σ hd hσ hlog ↦ ?_⟩
-  set ℓ := Real.log (Fintype.card Q) with hℓ
+  set ℓ := log (Fintype.card Q) with hℓ
   obtain ⟨P', G, i, hF⟩ := F.exists_geodesic_valuation_extension
   have hc : ValuationSquareGeometry.HasCycleDecomposition gridPointPosition (pairedMeet m) G i :=
     fun p q hpq ↦ by simpa [← hF] using hd p q hpq
@@ -589,7 +590,7 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
       (hc.cycleIncidence two_pos hPos false true true true)).1
     simp only [diagonalDistanceSum, ← hF, TensorValuation.comap_d_eq]
     linarith only [e]
-  have hQ : 0 ≤ ℓ := Real.log_natCast_nonneg _
+  have hQ : 0 ≤ ℓ := log_natCast_nonneg _
   have hg : 0 < 2 * m * h := by positivity
   have hq : 32 * (m : ℝ) ≤ q * γ := (div_le_iff₀ hγ).1 (Nat.le_ceil _)
   have hMultiplierSignOrBound : (0 : ℝ) ≤ h * k * q * ℓ :=
@@ -601,7 +602,7 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
         cases a <;> simp [pairedMeet, Fin.ext_iff] at h0 <;> omega).trans ((dist_le_abs_add_abs _ _).trans ?_)
     have h1 := sum_le_card_nsmul univ _ (k : ℝ) fun s _ ↦ Nat.cast_le.2 ((hμ s).trans (τ s 0).is_le)
     have hσ0 := (F.entropyProfile_nonneg _).trans (hσ fun _ ↦ ⟨0, by omega⟩)
-    simp only [HasInjectiveSlotPlacement.logAmbientSize, sum_const, Fintype.card_fun, Nat.cast_pow, Real.log_pow, Fintype.card_fin, Fintype.card_prod,
+    simp only [HasInjectiveSlotPlacement.logAmbientSize, sum_const, Fintype.card_fun, Nat.cast_pow, log_pow, Fintype.card_fin, Fintype.card_prod,
       Fintype.card_bool, card_univ, nsmul_eq_mul, ← hℓ] at statusFlagWeight h1
     refine le_add_of_nonneg_of_le (by positivity) ?_
     have : 0 ≤ k * (2 * m * h : ℕ) ^ 2 - ∑ s, (μ s : ℝ) := by nlinarith
@@ -621,18 +622,18 @@ theorem eventually_grid_profile_budget {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : �
       (hr G i hc (by simp [diagonalDistanceSum] at hlt; linarith only [hlt]))
     have hr : (1 / (2 * m * h : ℕ) : ℝ) ∈ Set.Icc 0 1 := ⟨by positivity, (div_le_one (by positivity)).2 (Nat.one_le_cast.2 hg)⟩
     have hk s := (hμ s).trans (τ s 0).is_le
-    have hb s : Real.log (k.choose (μ s)) ≤ k * (ε * ℓ) :=
+    have hb s : log (k.choose (μ s)) ≤ k * (ε * ℓ) :=
       (by
-        rw [← Real.log_pow]
-        exact Real.log_le_log (by exact_mod_cast Nat.choose_pos (hk s)) (by exact_mod_cast Nat.choose_le_two_pow k (μ s)) :
-        Real.log (k.choose (μ s)) ≤ k * Real.log 2).trans (mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg k))
+        rw [← log_pow]
+        exact log_le_log (by exact_mod_cast Nat.choose_pos (hk s)) (by exact_mod_cast Nat.choose_le_two_pow k (μ s)) :
+        log (k.choose (μ s)) ≤ k * log 2).trans (mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg k))
     have hsum := sum_le_sum fun s (_ : s ∈ univ) ↦ unpacked_val_le_of_count_le G L k (fun c ↦ τ s c) (hμ s) (hk s) _
       ((Φ ∘ edgeMidpoint) ∘ cellEdge s) (i ∘ target (shiftedMeet s)) hr (hσ (shiftedMeet s))
       (fun l ↦ HasCycleDecomposition.dist_center_side_image_le hlip s l) (hb s)
     have hΦ := (G.val_le_add_sum_log_card_mul_dist (initialIndicatorProfile L τ) ((Φ ∘ edgeMidpoint) ∘ boundaryToEdge)
       (i ∘ fun e ↦ routedSlotOf (coarsenBoundary e)) (fun _ ↦ univ) fun _ _ _ ↦ mem_univ _).trans (add_le_add_left (val_contract_grid_le_sum _ _ _) _)
     have hSummedBoundaryErrorLe := sum_le_card_nsmul univ _ _ fun e _ ↦ productAlphabetTransfer e
-    simp only [sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const, card_univ, Fintype.card_fun, Nat.cast_pow, Real.log_pow, Fintype.card_fin, Fintype.card_prod, Fintype.card_bool, ← hℓ] at hsum hSummedBoundaryErrorLe hΦ
+    simp only [sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const, card_univ, Fintype.card_fun, Nat.cast_pow, log_pow, Fintype.card_fin, Fintype.card_prod, Fintype.card_bool, ← hℓ] at hsum hSummedBoundaryErrorLe hΦ
     have hkQ := mul_nonneg (Nat.cast_nonneg k) hQ
     have hk := mul_le_mul_of_nonneg_left hSummedBoundaryErrorLe hkQ
     have hs := mul_le_mul_of_nonneg_left hst hkQ
@@ -728,7 +729,7 @@ theorem control_edges_nonempty (hm : 0 < m) : (controlEdges m).Nonempty := by
   simp [controlEdges, funext_iff, Fin.forall_fin_two, pairedMeet, Fin.ext_iff]
   omega
 
-open Real Fintype in
+open Real Fintype GridCoordinateGeometry in
 /-- A constant gives uniform flat valuation bounds for the translated tensor family and the distance tensor. -/
 theorem exists_flat_tensor_bounds (hm : 0 < m) : ∃ c : ℝ, ∀ F : Flat,
     (∀ (Q : Type) [Fintype Q] (D : (CellLeg → Q) → ℚ),
@@ -754,9 +755,9 @@ theorem exists_flat_tensor_bounds (hm : 0 < m) : ∃ c : ℝ, ∀ F : Flat,
           funext l
           rcases l with ⟨i, b⟩
           change gridPointPosition (target α (i, b)) = _
-          rw [GridCoordinateGeometry.grid_target_position_eq]
+          rw [grid_target_position_eq]
           ext j
-          fin_cases i <;> fin_cases j <;> simp [GridCoordinateGeometry.toRealCoordinates, signedAxisPoint, Fin.rev, add_comm, c]
+          fin_cases i <;> fin_cases j <;> simp [toRealCoordinates, signedAxisPoint, Fin.rev, add_comm, c]
         exact e ▸ (F.val_translate_eq (placeTensor D signedAxisPoint) c).le
     change G.val (placeTensor (gridStepJoin m D) id) ≤ _
     rw [gridStepJoin]
@@ -812,7 +813,7 @@ theorem corrected_profile_val_le_budget [Nonempty Q] (B : (HeckeAnalyticTransfer
     (F : TensorValuation (IsScaledIntegral m)) :
     F.val (placeTensor (diagonalCorrectedTensor q B) id) ≤
       F.val (placeTensor B fun e ↦ routedSlotOf (coarsenBoundary e)) +
-        h * k * q * Real.log (card Q) * diagonalDistanceSum F.d := by
+        h * k * q * log (card Q) * diagonalDistanceSum F.d := by
   refine (F.val_tensor_mul_le_add _ _ id).trans_eq ?_
   rw [F.push', Function.id_comp]
   simp [diagonalEmbedding, F.graphTensor, diagonalCornerIndex, diagonalDistanceSum]
@@ -865,7 +866,7 @@ theorem exists_log_cost_lt_linear_budget G (ϱ : ℕ) (hϱ : 0 < ϱ) {η} (hEta 
     (tendsto_natCast_atTop_atTop.atTop_mul_const (show (0 : ℝ) < ϱ by exact_mod_cast hϱ))
   have e := ((isLittleO_log_id_atTop.const_mul_left G).add (Asymptotics.isLittleO_const_id_atTop (1 : ℝ))).comp_tendsto ht
   obtain ⟨k, hk, h2⟩ := ((e.bound (show 0 < η / ((ϱ : ℝ) + 1) by positivity)).and (eventually_ge_atTop 2)).exists
-  simp only [Function.comp_apply, id_eq, Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ k * ϱ + 1)] at hk
+  simp only [Function.comp_apply, id_eq, norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ k * ϱ + 1)] at hk
   refine ⟨k, h2, (le_abs_self _).trans (hk.trans ?_)⟩
   rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   nlinarith [show (1 : ℝ) ≤ k by norm_cast; omega]
@@ -915,7 +916,7 @@ theorem exists_mirror_pow_coordinate_map [Nonempty Q] {ϱ n} (hn : n ≤ h * k *
         Fin j → (HeckeAnalyticTransfer (2 * m * h) → Fin (k * ϱ) → Q) × (Bool → Fin (h * (k * ϱ) * q) → Q),
       ∀ x, approx_tensor_pow n (source_of_mirror m (Fin ϱ → Q) (Fin (ϱ * q) → Q)) x =
         approx_tensor_pow j (diagonalCorrectedTensor q (boundaryEqualityTensor (2 * m * h) (Fin (k * ϱ) → Q))) fun v ↦ r (x v) := by
-  obtain ⟨rZ, hr⟩ := exists_boundary_power_refinement (Q := Fin ϱ → Q) (a := 2 * m) (k := k) hn
+  obtain ⟨rZ, hr⟩ := exists_boundary_power_refinement (Q := Fin ϱ → Q) hn
   obtain ⟨f⟩ : Nonempty ((Fin k → Fin ϱ → Q) ↪ (Fin (k * ϱ) → Q)) :=
     Embedding.nonempty_of_card_le (by simp [← pow_mul, mul_comm])
   obtain ⟨φ⟩ : Nonempty (Fin n × Fin (ϱ * q) ↪ Fin j × Fin (h * (k * ϱ) * q)) :=
@@ -981,7 +982,7 @@ theorem eventually_corrected_pow_approx (hL : IsSplitCodimOne L e b) (hRequiredE
           (tensorProductLocalFactorization (approx_tensor_pow α T1) (approx_tensor_pow β T2)) := by
   let a (p : SelectedGridProfile (2 * m * h) (k * (ρ + 2))) := (profileCount p : ℝ) / (2 * m * h : ℕ)
   let c := profileOverhead (m := m) (h := h) (k := k * (ρ + 2)) ε q
-  obtain ⟨r, hr⟩ := exists_subexp_mixed_decomposition (Λ := IsScaledIntegral m)
+  obtain ⟨r, hr⟩ := exists_subexp_mixed_decomposition
     (fun p : SelectedGridProfile (2 * m * h) (k * (ρ + 2)) ↦ diagonalCorrectedTensor q (initialIndicatorProfile L p.1.1)) T1 T2 hI1 hI2
     (fun p ↦ ⌈a p⌉₊) (fun p ↦ ⌈c p⌉₊) (fun p F ↦ (hB h _ hh p F).trans (by gcongr <;> first | apply Nat.le_ceil | apply F.entropyProfile_nonneg)) one_pos
   refine ⟨r, ?_⟩
@@ -1067,7 +1068,7 @@ theorem mirror_source_reduces_to_two_powers [Nonempty Q] (hL : IsSplitCodimOne L
   have hj₁ : n ≤ h * k * j := by grind
   have hj₂ : h * k * j ≤ n + h * k := by grind
   have hj₃ : 2 * j ≤ n + 2 := by grind
-  obtain ⟨s, hs⟩ := exists_mirror_pow_coordinate_map (Q := Q) (m := m) (q := q) (ϱ := ρ + 2) hj₁
+  obtain ⟨s, hs⟩ := exists_mirror_pow_coordinate_map (Q := Q) hj₁
   have hCardNatPos := le_of_add_le_right hn2
   have hIndexBound := le_of_add_le_left hn2
   have hm1 : 1 ≤ m := hm
@@ -1092,7 +1093,7 @@ theorem mirror_source_reduces_to_two_powers [Nonempty Q] (hL : IsSplitCodimOne L
         le_mul_of_one_le_right (by positivity : (0 : ℝ) ≤ h * (h * k * j))
           (one_le_pow₀ hm1 : (1 : ℝ) ≤ m ^ 2),
         mul_le_mul_of_nonneg_right hTwiceDecayScaleLeRefinement n.cast_nonneg]
-    rw [div_le_iff₀ (by positivity), ← exp_log (two_pos (α := ℝ)), ← exp_nat_mul, ← exp_add]
+    rw [div_le_iff₀ (by positivity), ← exp_log (two_pos), ← exp_nat_mul, ← exp_add]
     exact exp_le_exp.2 (by nlinarith [log_two_gt_d9])
   · rw [mul_one, exp_le_exp]
     push_cast
@@ -1146,14 +1147,14 @@ private theorem canonical_approx_val_ge (K ε : ℝ) (hEps : 0 < ε) :
     rw [← rpow_natCast]
     exact rpow_le_rpow_of_exponent_le hAlphabetScaleGeOne (le_ceil K))
   let L := splitProfile D Z
-  have hR := split_decay_le_half_of_card_ge (c := card Q) (K := ⌈K⌉₊ + 7) (mod_cast le_of_max_le_left hQ)
+  have hR := split_decay_le_half_of_card_ge (c := card Q) (mod_cast le_of_max_le_left hQ)
   have hV : (8 * m + 8 * √2 * q) * (ρ + 2 : ℕ) * Real.log (card Q) ≤
       (2 * m + 1) * (F.val (placeTensor (L 0) signedAxisPoint) + c) + β * (Real.log (card Q) + c) := by
     obtain ⟨D, hGrowthCoeffOrShift, hD0, hProfileBound⟩ := exists_integral_of_ordered_family (L 0)
     have hI1 : Integral (gridStepJoin m D) ∧ gridStepJoin m D ≠ 0 := ⟨.coordinateProduct fun α ↦ hGrowthCoeffOrShift.push (target α), (IsIntegralRestriction.component_restricts_direct_sum _ (fun _ ↦ ⟨0, by omega⟩)).transportData.target_ne_zero (push_tensor_ne_zero hD0 _)⟩
-    let E := edgeSumTensor (controlEdges m) gridEdgeLength (Real.log (card Q))
+    let E := edgeSumTensor (controlEdges m) gridEdgeLength (log (card Q))
     have hI2 : Integral E ∧ E ≠ 0 := ⟨edge_sum_tensor_integral, edge_sum_tensor_ne_zero (control_edges_nonempty hm)⟩
-    have hred := mirror_source_reduces_to_two_powers (β := β) hS hR (fun h k hh p G ↦ by
+    have hred := mirror_source_reduces_to_two_powers hS hR (fun h k hh p G ↦ by
       obtain ⟨s, hs0, hRepresentativeReconstruction, hsg⟩ := G.exists_endomorphism_with_blocks (control_edge_length_pos hm)
       have hU := log_natCast_nonneg (card Q)
       have key : ∀ s' > s, G.val (placeTensor (diagonalCorrectedTensor q (initialIndicatorProfile L p.1.1)) id) ≤ profileCount p / (2 * m * h : ℕ) *
@@ -1167,7 +1168,7 @@ private theorem canonical_approx_val_ge (K ε : ℝ) (hEps : 0 < ε) :
           · simp [G.tensor_distance_self]
           have he : (p, q) ∈ controlEdges m := by simpa [controlEdges, he] using hpq
           exact (hRepresentativeReconstruction _ he).trans (mul_le_mul_of_nonneg_right hs'.le (control_edge_length_pos hm _ he).le)
-        have ht := (corrected_profile_val_le_budget (q := q) (initialIndicatorProfile L p.1.1) _).trans
+        have ht := (corrected_profile_val_le_budget (initialIndicatorProfile L p.1.1) _).trans
           (hb h k hh Q L p.1.1 (fun s ↦ p.1.2 s) p.2 (G.scaleFiltration s'⁻¹ hi)
             (s'⁻¹ * G.val (placeTensor (gridStepJoin m D) id)) hoff
             (fun α ↦ mul_le_mul_of_nonneg_left ((hProfileBound _ G _).ge.trans
@@ -1177,7 +1178,7 @@ private theorem canonical_approx_val_ge (K ε : ℝ) (hEps : 0 < ε) :
           mul_inv_cancel_left₀ h0.ne'] at ht
         linarith
       refine (ge_of_tendsto (x := 𝓝[>] s)
-        ((Continuous.tendsto (f := fun s' : ℝ ↦ _ + _ * s') (by fun_prop) s).mono_left
+        ((Continuous.tendsto (by fun_prop) s).mono_left
           nhdsWithin_le_nhds)
         (eventually_nhdsWithin_of_forall key)).trans ?_
       have := mul_le_mul_of_nonneg_left (hsg _ hU) (profile_overhead_nonneg (q := q) hEps0.le p)
@@ -1400,7 +1401,7 @@ abbrev EdgeReplicationIndex (E : Finset (Λ × Λ)) (len : Λ × Λ → ℝ) ρ 
 /-- Combines each powered branch with a distance tensor carrying its remaining valuation budget. -/
 noncomputable def edgeBudgetTensor E (len : Λ × Λ → ℝ) (ℓ : ∀ i, (∀ p, A i p) → ℚ)
     a (ρ : ι → ℝ) : (∀ p, Σ i, (Fin a → A i p) × EdgeReplicationIndex E len (ρ i)) → ℚ :=
-  coordinateProduct (X := fun i p ↦ (Fin a → A i p) × EdgeReplicationIndex E len (ρ i)) fun i ↦
+  coordinateProduct fun i ↦
     tensorProductLocalFactorization (approx_tensor_pow a (ℓ i)) (edgeSumTensor E len (ρ i))
 
 variable {ℓ : ∀ i, (∀ p, A i p) → ℚ} {a : ℕ} {ρ : ι → ℝ}
@@ -1600,7 +1601,7 @@ theorem lower_bound_of_approx_profile (F : Flat) (hF : F ∈ admissibleFlatSet) 
     rw [G.push', id_comp, G.smul (hq' i)]
   have hPulledValIdentity i := (hPushedReferenceValEq (F.pullbackTensorValuation pos) i).trans (comap_val_placed ..)
   obtain ⟨c, hc, hBudgetTensorConstruction⟩ := exists_integral_edge_budget_tensor (F.pullbackTensorValuation pos)
-    (control_edges_nonempty he) (len := fun z ↦ dist (pos z.1) (pos z.2))
+    (control_edges_nonempty he)
     (fun z hz ↦ dist_pos.2 (hpos.ne (mem_control_edges_iff.1 hz).1))
     (fun z _ ↦ by rw [comap_d_eq, F.d_eq_euclidean_dist])
     (fun i ↦ (hI i).push _) (hBasePos 0 hI0)
@@ -1829,20 +1830,20 @@ private theorem projection_step_le_unfolded_sub {y : V → EuclideanPlane} {P : 
   have : φ < a → b ≤ φ + π → directionalProjection φ (P b) ≤ directionalProjection φ (P a) := fun h h' ↦
     complement_le_of_element_le (hP a) (hP b) h.le hab h'
   have : φ + π < a → directionalProjection φ (P a) ≤ directionalProjection φ (P b) := fun h ↦ by
-    have := complement_le_of_element_le (φ := φ + π) (hP a) (hP b) h.le hab (by grind)
+    have := complement_le_of_element_le (hP a) (hP b) h.le hab (by grind)
     rw [projection_add_pi, projection_add_pi] at this
     linarith
   simp [unfoldedProjection, angularWidth]
   grind
 
-open Set in
+open Set Flat in
 /-- Sampling one angle for each point attained by the support maximizer gives a closed polygon
 with the same convex hull and exact projected variation. -/
 private theorem exists_support_polygon (y : V → EuclideanPlane) :
     ∃ n, ∃ p : ℕ → EuclideanPlane, p n = p 0 ∧
       range y ⊆ convexHull ℝ (range fun i : Fin (n + 1) ↦ p i) ∧
       (∀ θ, projectedVariation p n θ = 2 * angularWidth (range y) θ) ∧
-      ∑ i ∈ range n, ‖polygonEdge p i‖ = 2 * Flat.halfSupportIntegral y := by
+      ∑ i ∈ range n, ‖polygonEdge p i‖ = 2 * halfSupportIntegral y := by
   classical
   obtain ⟨P, hP, hper⟩ := exists_translate_dist_sq_eq_two_norm_sq y
   let I := Icc 0 (2 * π)
@@ -1912,7 +1913,7 @@ private theorem exists_support_polygon (y : V → EuclideanPlane) :
       (continuous_directional_projection (polygonEdge p i)).abs.intervalIntegrable _ _,
     intervalIntegral.integral_const_mul, ← two_mul_semiperimeter_eq_width_int (is_bounded_finite_point_range y)] at he
   simp_rw [integral_abs_projection_half_circle, ← mul_sum, supportSemiperimeter, support_range_eq_iSup] at he
-  unfold Flat.halfSupportIntegral
+  unfold halfSupportIntegral
   linarith
 
 end Shukta.FourPointObstruction.PlanarPerimeterGeometry
@@ -1923,11 +1924,6 @@ namespace Shukta
 
 namespace Flat
 open TensorValuations TensorValuations.PlanarSupport FourPointObstruction.PlanarPerimeterGeometry Real
-section
-variable {V : Type} [Fintype V] [Nonempty V]
-
-end
-
 variable (F : Flat) {V V' : Type} [Fintype V] [DecidableEq V] [Fintype V'] [DecidableEq V']
 
 private theorem convex_flat_growth : ConvexOn ℝ Set.univ fun y : V → EuclideanPlane ↦ F.g y := by
@@ -1936,7 +1932,7 @@ private theorem convex_flat_growth : ConvexOn ℝ Set.univ fun y : V → Euclide
   simp [TensorValuation.g, div_eq_inv_mul]
 
 private theorem flat_growth_translate (y : V → EuclideanPlane) c : F.g (fun v ↦ y v + c) = F.g y :=
-  congrArg (· / log 2) (F.val_translate_eq (placeTensor (equalityTensor (A := Bool) univ) y) c)
+  congrArg (· / log 2) (F.val_translate_eq (placeTensor (equalityTensor univ) y) c)
 
 open Set in
 /-- Flat growth on a family supported in the union plus growth on one supported in the intersection is at most the original sum. -/
@@ -1961,7 +1957,7 @@ private theorem flat_growth_submodular_ranges {W Z} [Fintype W] [DecidableEq W] 
 open Set in
 theorem flat_growth_le_of_convex_hull {y : V → EuclideanPlane} {y' : V' → EuclideanPlane} (h : range y ⊆ convexHull ℝ (range y')) :
     F.g y ≤ F.g y' :=
-  (convexHull_min (s := univ.pi fun _ : V ↦ range y') (fun x hx ↦ by exact ⟨trivial, F.g_le_of_range_subset (range_subset_iff.2 fun v ↦ hx v trivial)⟩)
+  (convexHull_min (fun x hx ↦ by exact ⟨trivial, F.g_le_of_range_subset (range_subset_iff.2 fun v ↦ hx v trivial)⟩)
     (F.convex_flat_growth.convex_le (F.g y')) (mem_convexHull_pi fun v _ ↦ h (mem_range_self v))).2
 
 open Fin in
@@ -1972,7 +1968,7 @@ theorem growth_add_norm_le_translate_union [Nonempty V] (y : V → EuclideanPlan
   have hg n : F.g (a n) ≤ F.g y + n * (F.g z - F.g y) := by
     induction n with
     | zero =>
-      simpa using F.g_le_of_range_subset (y := a 0) (y' := y) (by
+      simpa using F.g_le_of_range_subset (y := a 0) (by
         rintro _ ⟨⟨v, i⟩, rfl⟩
         exact ⟨v, by fin_cases i; simp [a]⟩)
     | succ n ih =>
@@ -2038,7 +2034,7 @@ theorem flat_growth_le_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y
   linarith [F.flat_growth_le_of_convex_hull hy]
 
 -- @[keep_shukta_api]
-open Set in
+open Set Fin in
 /-- Flat growth of a finite nonempty planar family equals its support semiperimeter. -/
 theorem flat_growth_eq_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y = halfSupportIntegral y := by
   refine le_antisymm (F.flat_growth_le_perimeter y) ?_
@@ -2058,7 +2054,7 @@ theorem flat_growth_eq_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y
     have h : 4 * directionalProjection θ (c + ∑ i, (if b i then s i else 0)) ≤ projectedVariation p n θ := by
       let L := AddMonoidHom.mk' (directionalProjection θ) (projection_add θ)
       change 4 * L ((∑ i, (-1 / 4 : ℝ) • e i) + _) ≤ _
-      rw [← sum_add_distrib, map_sum, mul_sum, projectedVariation, ← Fin.sum_univ_eq_sum_range]
+      rw [← sum_add_distrib, map_sum, mul_sum, projectedVariation, ← sum_univ_eq_sum_range]
       refine sum_le_sum fun i _ ↦ ?_
       change 4 * directionalProjection θ ((-1 / 4 : ℝ) • e i + (if b i then s i else 0)) ≤
         |directionalProjection θ (e i)|
@@ -2068,11 +2064,11 @@ theorem flat_growth_eq_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y
     simp [a, d, directionalProjection] at h ⊢
     linarith
   have : halfSupportIntegral y = ∑ i, ‖s i‖ := by
-    simp [s, e, norm_smul, ← mul_sum, Fin.sum_univ_eq_sum_range (fun i ↦ ‖polygonEdge p i‖) n, hLen]
+    simp [s, e, norm_smul, ← mul_sum, sum_univ_eq_sum_range (fun i ↦ ‖polygonEdge p i‖) n, hLen]
   have h := F.convex_flat_growth.2 (mem_univ a) (mem_univ d)
     one_half_pos.le one_half_pos.le (by norm_num)
   simp only [smul_eq_mul] at h
-  have := F.g_le_of_range_subset (y := a) (y' := y) (range_subset_iff.2 fun p ↦ ⟨p.1, rfl⟩)
+  have := F.g_le_of_range_subset (y := a) (range_subset_iff.2 fun p ↦ ⟨p.1, rfl⟩)
   have : F.g d ≤ halfSupportIntegral y := (F.g_le_of_range_subset (y := d) (y' := fun v ↦ -y v)
     (range_subset_iff.2 fun p ↦ ⟨p.2, rfl⟩)).trans ((F.flat_growth_le_perimeter _).trans_eq (by
     have h θ : fixedPart (range fun v ↦ -y v) θ = fixedPart (range y) (θ + π) := by
@@ -2108,7 +2104,7 @@ theorem HasTensorApproximationObstruction.nonempty_extremal_flat_package (h : Ha
         rw [h0, F.zero]
         positivity
         exact ((hy p hp).2.2.2 h0).trans (by bound)
-      refine (TensorValuation.IsReductionCompatible.approx_of_coprime_residues S (q := fun p ↦ p ^ b p) (fun p hp ↦ pow_pos (hS p hp).pos _)
+      refine (TensorValuation.IsReductionCompatible.approx_of_coprime_residues S (fun p hp ↦ pow_pos (hS p hp).pos _)
         (fun p hp p' hp' ↦ Nat.coprime_pow_primes _ _ (hS p hp) (hS p' hp')) (hx.approx_tensor_pow m)
         (fun p hp z ↦ by simpa using (hy p hp).2.2.1 z)
         (fun p hp ↦ (hy p hp).2.1) (by positivity) hs' (fun z ↦ by
@@ -2117,7 +2113,7 @@ theorem HasTensorApproximationObstruction.nonempty_extremal_flat_package (h : Ha
       rw [add_mul, exp_add]
       nlinarith [exp_pos (H * m), (le_exp_log _).trans (exp_le_exp.2 h1)]
       ).mono fun l hl θ ↦ TensorValuation.IsReductionCompatible.subtractProfiles (hl θ)
-        (S := approx_tensor_pow l fun z : ∀ v, A v ↦ x.T fun v ↦ z v) (fun v w i ↦ (w i : x.X v)) fun _ ↦ rfl)
+        (fun v w i ↦ (w i : x.X v)) fun _ ↦ rfl)
   nlinarith
 
 end Shukta
@@ -2198,7 +2194,7 @@ theorem sum_labels_eq_weighted_count [Fintype L] (c : A → L) (a : Fin n → A)
   simpa [comparisonMap, mul_comm] using (sum_fiberwise' univ (fun i ↦ c (a i)) f).symm
 
 theorem label_counts_eq_of_symbol_counts_eq (c : A → L) {a b : Fin n → A}
-    (h : comparisonMap (fun x ↦ x) a = comparisonMap (fun x => x) b) : comparisonMap c a = comparisonMap c b := by
+    (h : comparisonMap (fun x ↦ x) a = comparisonMap (fun x ↦ x) b) : comparisonMap c a = comparisonMap c b := by
   classical
   funext l
   have key : ∀ a : Fin n → A,
@@ -2302,10 +2298,6 @@ theorem IsIntegralPolynomialReduction.approx_tensor_pow {A : ∀ v, X v → Y v 
     simp [act, hq, prod_mul_distrib, pow_mul]
   · simp [Polynomial.coeff_zero_prod, h0, Shukta.approx_tensor_pow]
 
-namespace IsWeightMonotoneReduction
-variable {S : (∀ v, X v) → ℚ} {ws : (∀ v, X v) → ℝ} {T : (∀ v, Y v) → ℚ} {wt : (∀ v, Y v) → ℝ}
-
-end IsWeightMonotoneReduction
 end
 section
 variable {V : Type} {X Y : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
@@ -2491,7 +2483,7 @@ theorem graded_val_add_weight_le_mul_sup (c : ∀ v, X v → Λ v) (β : ∀ v, 
 
 theorem weighted_val_zero_weight_eq {T : (∀ v, X v) → ℚ} (h0 : T ≠ 0) : φ.weightedTensorValue T 0 = φ.val T := by
   refine le_antisymm (φ.weighted_tensor_value_le h0 fun _ _ h ↦ by simpa [profileWeight] using φ.graded_layer_val_le_pow_mul h) ?_
-  simpa using φ.val_add_weight_le_of_slice_subst (n := 1) (w := 0) (wt := 0) (fun _ a _ ↦ a)
+  simpa using φ.val_add_weight_le_of_slice_subst (n := 1) (w := 0) (fun _ a _ ↦ a)
     (fun _ _ ↦ True) (by simp [approx_tensor_pow]) (by simp) (by simp) h0
 
 theorem weighted_val_le_add_of_weight_bound {T : (∀ v, X v) → ℚ} (h0 : T ≠ 0) {wt comparisonWeight : ∀ v, X v → ℝ} {c : ℝ}
@@ -2596,8 +2588,8 @@ theorem weighted_tensor_mul_val_le_add {S : (∀ v, X v) → ℚ} {T : (∀ v, Y
   have ha : A ≠ 0 := fun h ↦ hn (by simp [tensorProductLocalFactorization, h])
   have hb : B ≠ 0 := fun h ↦ hn (by simp [tensorProductLocalFactorization, h])
   simp [profile_weight_eq_sum_coord_weights _ hsig, sum_add_distrib,
-  ← profile_weight_eq_sum_coord_weights ws (c := fun _ ↦ fst) (z := z) (fun _ ↦ rfl),
-  ← profile_weight_eq_sum_coord_weights wt (c := fun _ ↦ snd) (z := z) (fun _ ↦ rfl)]
+  ← profile_weight_eq_sum_coord_weights ws (fun _ ↦ rfl),
+  ← profile_weight_eq_sum_coord_weights wt (fun _ ↦ rfl)]
   linarith only [((φ.mono (restrict_subst_is_coordinate_reduction f p heq fun _ h ↦ graded_layer_apply_of_profile_ne _ _ h) hp).trans
     (φ.tensor_product_val_le_add ha hb)), φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) ws S n τ ha,
     φ.graded_val_add_weight_le_mul_sup (fun _ a ↦ a) wt T n κ hb]
@@ -2669,7 +2661,7 @@ private theorem exists_graded_sum_prod_expansion {M : Type} [Fintype M] (T : M �
     simp 
     exact fun _ ↦ prod_eq_zero (mem_univ i) (congrFun h _))
   refine ⟨hT, le_trans ?_ (φ.weighted_tensor_prod_val_le_sum T wt u hT)⟩
-  simpa using φ.val_add_weight_le_of_slice_subst (n := 1) (wt := fun v a ↦ ∑ i, wt v (a i))
+  simpa using φ.val_add_weight_le_of_slice_subst (n := 1)
     (fun _ a _ ↦ a) p (fun _ h ↦ by simp_all [approx_tensor_pow]) (fun _ h ↦ ite_eq_right h)
     (fun _ h ↦ by simp [profile_weight_eq_sum_coord_weights wt (fun v ↦ funext (h v))]) hu
 
@@ -2699,7 +2691,7 @@ theorem exp_weighted_sum_val_le_sum_exp {M : Type} [Fintype M] (T : M → (∀ v
   have hF := φ.sum_le _ (s := n * (G * log a) - profileWeight wt τ) (fun k hk ↦ ?_) hp
   · simp at hF
     linarith
-  have hf := φ.sum_le (fun u : {u // cl u = k} ↦ W u) (s := b k - profileWeight wt τ) (fun u hu ↦
+  have hf := φ.sum_le (fun u : {u // cl u = k} ↦ W u) (fun u hu ↦
     le_sub_iff_add_le.2 ((hb u hu).2.trans_eq ((ec u).trans (congrArg b u.2)))) hk
   have he := sum_le_univ_sum_of_nonneg (s := univ.filter (fun u ↦ cl u = k))
     (f := fun u ↦ exp (b (cl u) / G)) (by bound)
@@ -2891,10 +2883,10 @@ theorem family_perimeter_trapezoid_eq {a a' c c' L : ℝ} (ha : a ≤ a') (hc : 
       ((a' - a) + (c' - c) + √(L ^ 2 + (a - c) ^ 2) + √(L ^ 2 + (a' - c') ^ 2)) / 2 := by
   have h2 := two_mul_semiperimeter_eq_half_sums (is_bounded_finite_point_range ![!₂[a, 0], !₂[a', 0], !₂[c, L], !₂[c', L]])
     (-(π / 2))
-  rw [interval_integral_congr_Icc (b := -(π / 2) + π) (by bound)
+  rw [interval_integral_congr_Icc (by bound)
       fun θ hθ ↦ trapezoid_support_of_cos_nonneg ha hc
         (cos_nonneg_of_mem_Icc ⟨hθ.1, by grind⟩),
-    interval_integral_congr_Icc (b := -(π / 2) + π + π) (by bound)
+    interval_integral_congr_Icc (by bound)
       fun θ hθ ↦ trapezoid_support_of_cos_nonpos ha hc
         (cos_nonpos_of_pi_div_two_le_of_le (by grind) (by grind)),
     integral_max_projection_half_circle, integral_max_projection_half_circle, dist_ultralimit_representatives, dist_ultralimit_representatives,
@@ -2929,7 +2921,7 @@ theorem y_coord_le_upper_support_integral (k : V → EuclideanPlane) (i : V) : k
   grind [upperSupportIntegral]
 
 theorem neg_y_coord_le_lower_support_integral (k : V → EuclideanPlane) (i : V) : -k i 1 ≤ lowerSupportIntegral k := by
-  have := interval_integral_mono_continuous (a := π) (b := 2 * π) (by linarith [pi_pos])
+  have := interval_integral_mono_continuous (b := 2 * π) (by linarith [pi_pos])
     (continuous_directional_projection (k i))
     (continuous_support_finite_range k) fun θ _ ↦ projection_le_support_range k i θ
   rw [integral_projection_pi_two_pi] at this
@@ -2952,7 +2944,7 @@ theorem perimeter_add_bottom_pair (k : V → EuclideanPlane) {a a' d : ℝ} (h :
     rw [upperSupportIntegral, upperSupportIntegral, interval_integral_congr_Icc pi_pos.le fun θ hθ ↦ support_add_bottom_pair_of_sin_nonneg k
       (fun i ↦ (h i).2.2) ⟨i, hi⟩ ha' (sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2)]
   have hUniformPointwiseBound : lowerSupportIntegral (Sum.elim k ![!₂[a, -d], !₂[a', -d]]) = d + (a' - a) / 2 := by
-    rw [lowerSupportIntegral, interval_integral_congr_Icc (a := π) (b := 2 * π) (by linarith [pi_pos])
+    rw [lowerSupportIntegral, interval_integral_congr_Icc (by linarith [pi_pos])
       fun θ hθ ↦ bottom_pair_support_of_sin_nonpos k h (by
         have := sin_nonneg_of_nonneg_of_le_pi (sub_nonneg.2 hθ.1) (by grind)
         simp_all),
@@ -2968,7 +2960,7 @@ theorem perimeter_translate_union_lower_bound (base : V → EuclideanPlane) (k :
     (hY : 0 ≤ Y) (hb : ∀ v, base v 1 = 0 ∧ -ϖ ≤ base v 0 ∧ base v 0 ≤ Y) (h0 : ∃ i, k i = 0)
     (hk : ∀ i, k i 0 ≤ 0 ∧ ‖k i‖ ≤ δ) :
     halfSupportIntegral (fun o : Option V ↦ o.elim !₂[0, H] base) + upperSupportIntegral k - δ * (Y / H) ^ 2 - δ * (ϖ / H) ≤
-      halfSupportIntegral (Sum.elim base fun i => !₂[0, H] + k i) := by
+      halfSupportIntegral (Sum.elim base fun i ↦ !₂[0, H] + k i) := by
   obtain ⟨i0, hGradedIndep⟩ := h0
   have : Nonempty V' := ⟨i0⟩
   have hδ := (norm_nonneg _).trans (hGradedIndep ▸ (hk i0).2)
@@ -2988,7 +2980,7 @@ theorem perimeter_translate_union_lower_bound (base : V → EuclideanPlane) (k :
     linarith [mono θ, support_perturbation_le_of_small_angle hk hθ.1 (hθ.2.trans (min_le_left _ _))
       (hθ.2.trans (min_le_right _ _))]
   have alphabet_auxiliary_instance := const_mul_le_integral_of_le hφψ hf fun θ hθ ↦ show 0 ≤ f θ by
-    linarith [support_insert_add_le_translate_union base k !₂[0, H] (θ := θ) fun v ↦
+    linarith [support_insert_add_le_translate_union base k !₂[0, H] fun v ↦
       horizontal_projection_le_apex hH hϖ hY (hb v) hθ.1 hθ.2]
   have fintype_source_slots := const_mul_le_integral_of_le (by linarith : π - ψ ≤ π) hf fun θ _ ↦
     show -δ ≤ f θ by linarith [mono θ, support_range_le_of_norm_le (fun i ↦ (hk i).2) θ]
@@ -3029,7 +3021,7 @@ theorem perimeter_insert_diff_eq_triangle (y : V → EuclideanPlane) {u v : V} {
 
 /-- A normalized flat admits a normalized reflected valuation with values obtained by reflecting the tensor positions. -/
 theorem exists_reflected_normalized_flat (F : Flat) (h : F.IsPlacementHomogeneous) : ∃ G : Flat, G.IsPlacementHomogeneous ∧
-    ∀ x : HasInjectiveSlotPlacement EuclideanPlane, G.val x = F.val { x with y := fun v => !₂[x.y v 0, -x.y v 1] } := by
+    ∀ x : HasInjectiveSlotPlacement EuclideanPlane, G.val x = F.val { x with y := fun v ↦ !₂[x.y v 0, -x.y v 1] } := by
   let r : EuclideanPlane → EuclideanPlane := fun p ↦ !₂[p 0, -p 1]
   have hr : ∀ p q, dist (r p) (r q) = dist p q := fun p q ↦ by
     rw [dist_ultralimit_representatives, dist_eq_norm, plane_norm_eq_sqrt_sum_sq]
@@ -3110,7 +3102,7 @@ theorem exists_val_of_specialization_bounds [Nonempty V] {T : GradedSubspaceFami
     (s : ℝ) (r : B → ℝ) (h : ∀ n : ℕ, HasTensorSpecializationUpperBound F (T.approx_tensor_pow n) (ι ∘ y) node (ι ∘ pos) (n * s) r) :
     ∃ ψ : ParameterizedTensorValuation P₀ B G, ψ.ExtendsTensorValuation F ι id ∧ ψ.val T y ≤ s ∧
       ∀ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) ≤ r b :=
-  ParameterizedTensorReduction.exists_val_of_specialization_bounds hRequiredSideCondition (F := F.pullbackTensorValuation ι) hG h0 y node pos s r fun n M _ allowedLabels u θ hSideCondition ↦ by
+  ParameterizedTensorReduction.exists_val_of_specialization_bounds hRequiredSideCondition hG h0 y node pos s r fun n M _ allowedLabels u θ hSideCondition ↦ by
     rw [TensorValuation.comap_val_placed, Sum.comp_elim]
     aesop
 
@@ -3247,7 +3239,7 @@ private theorem block_info_le_of_range_subset_insert [Nonempty A] (b : B) (pos :
     Option.range_eq _
   have h1 := ParameterizedTensorReduction.block_info_insert_le_growth_diff ψ hG (F := F.toTensorValuation.pullbackTensorValuation Subtype.val) (fun T y ↦ h T y) b pos q
   simp only [TensorValuation.comap_g_eq, flat_growth_eq_image_semiperimeter, range_comp, e] at h1
-  linarith [block_info_mono_range ψ b (pos' := fun o : Option A ↦ o.elim q pos) (e ▸ hp)]
+  linarith [block_info_mono_range ψ b (e ▸ hp)]
 
 open Set in
 private theorem block_info_le_of_finite_enlargement [Nonempty A'] (b : B) (pos' : A' → R) (Z : Finset R) :
@@ -3258,13 +3250,13 @@ private theorem block_info_le_of_finite_enlargement [Nonempty A'] (b : B) (pos' 
   induction Z using Finset.induction_on with
   | empty =>
     intro A _ _ pos hp
-    simpa using block_info_mono_range ψ b (pos' := pos') (hp.trans (by simp))
+    simpa using block_info_mono_range ψ b (hp.trans (by simp))
   | insert q Z _ ih =>
     intro A _ _ pos hp
     rw [coe_insert, union_insert] at hp ⊢
     have e0 : range (Sum.elim pos' (Subtype.val : Z → R)) = range pos' ∪ ↑Z := by
       simp
-    have h2 := block_info_le_of_range_subset_insert hG h b (Sum.elim pos' (Subtype.val : Z → R)) q (pos' := pos) (e0 ▸ hp)
+    have h2 := block_info_le_of_range_subset_insert hG h b (Sum.elim pos' (Subtype.val : Z → R)) q (e0 ▸ hp)
     grind
 
 /-- Within a bounded set, block information is at most its semiperimeter plus the gap of any nonempty comparison family. -/
@@ -3306,7 +3298,7 @@ theorem tensor_power_ne_zero (h0 : T ≠ 0) (n : ℕ) : T.approx_tensor_pow n �
   exact ne_iff.2 ⟨_, ne_iff.2 ⟨_, ne_iff.2 ⟨_,
     prod_ne_zero_iff.2 fun _ _ ↦ hx⟩⟩⟩
 
-open Fintype in
+open Fintype GradedSubspaceFamily in
 omit [Fintype W] [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] [DecidableEq A] in
 open Classical in
 /-- Specializing a tensor with attached labels sums ordinary specializations over admissible blockwise label choices. -/
@@ -3315,14 +3307,14 @@ theorem attach_labels_specialize_eq_sum (T : GradedSubspaceFamily B Z W V X) (no
     (T.attachIndexedLabels node allowedLabels).specializeParameters u θ x = ∑ m ∈ piFinset allowedLabels,
       if ∀ a, x (.inr a) = m (node a) then
       T.specializeParameters (fun b z ↦ u b (z, m b)) (fun b z ↦ θ b (z, m b)) fun v ↦ x (.inl v) else 0 := by
-  rw [GradedSubspaceFamily.specializeParameters, ← (Equiv.arrowProdEquivProdArrow B (fun _ ↦ Z) (fun _ ↦ M)).symm.sum_comp,
+  rw [specializeParameters, ← (Equiv.arrowProdEquivProdArrow B (fun _ ↦ Z) (fun _ ↦ M)).symm.sum_comp,
     sum_prod_type, sum_comm]
   refine (sum_subset (subset_univ (piFinset allowedLabels)) fun m _ hm ↦ ?_).symm.trans
     (sum_congr rfl fun m hm ↦ ?_)
   · have : ¬ ∀ b, m b ∈ allowedLabels b := by simp_all
-    simp [GradedSubspaceFamily.attachIndexedLabels, this]
+    simp [attachIndexedLabels, this]
   · by_cases h : ∀ a, x (.inr a) = m (node a) <;>
-      simp [Equiv.arrowProdEquivProdArrow, GradedSubspaceFamily.attachIndexedLabels, GradedSubspaceFamily.specializeParameters, h, mem_piFinset.1 hm]
+      simp [Equiv.arrowProdEquivProdArrow, attachIndexedLabels, specializeParameters, h, mem_piFinset.1 hm]
 
 omit [Fintype W] [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] [DecidableEq A] in
 theorem allowed_labels_nonempty_of_spec_ne {node : A → B} {allowedLabels : B → Finset M} {u : B → Z × M → W}
@@ -3413,7 +3405,7 @@ theorem exists_uniform_collapsed_node_bound (F : TensorValuation Q) (T : GradedS
     ring
   have hs : ∀ z w, F.val (placeTensor (T.approx_tensor_pow n z w) y) ≤ n * (F.g y * ∑ v, log (Fintype.card (X v))) :=
     fun z w ↦ (val_le_growth_mul_log_card_sum F _ y).trans_eq (by
-      simp [Fintype.card_fun, Fintype.card_fin, log_pow, ← mul_sum]
+      simp [Fintype.card_fin, log_pow, ← mul_sum]
       ring)
   intro M _ allowedLabels u θ h0
   rw [show Sum.elim y (c ∘ node) = Sum.elim y c ∘ Sum.map id node by grind,
@@ -3458,6 +3450,7 @@ theorem tensor_pow_specialization_eq (T : GradedSubspaceFamily B Z W V X) (u : B
   simp only [Equiv.piComm_apply]
   rw [prod_comm]
 
+open Fintype in
 private theorem specialize_mul_pow_apply_split (T : GradedSubspaceFamily B Z W V X) (m ν : ℕ)
     u
     θ x :
@@ -3465,10 +3458,10 @@ private theorem specialize_mul_pow_apply_split (T : GradedSubspaceFamily B Z W V
         (fun b z ↦ θ b ((finMulArrowEquiv m ν Z).symm z)) x =
       ((T.approx_tensor_pow ν).approx_tensor_pow m).specializeParameters u θ fun v ↦ (finMulArrowEquiv m ν (X v)).symm (x v) := by
   simp [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow]
-  refine Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ (finMulArrowEquiv m ν Z).symm) _ _ fun z ↦ ?_
+  refine sum_equiv (Equiv.piCongrRight fun _ ↦ (finMulArrowEquiv m ν Z).symm) _ _ fun z ↦ ?_
   congr 1
-  rw [← Fintype.prod_prod_type']
-  refine Eq.symm (Fintype.prod_equiv finProdFinEquiv _ _ fun p ↦ ?_)
+  rw [← prod_prod_type']
+  refine Eq.symm (prod_equiv finProdFinEquiv _ _ fun p ↦ ?_)
   exact congrArg (fun w ↦ T _ w _) (funext fun b ↦ congrArg
     (fun q : Fin m × Fin ν ↦ u b ((finMulArrowEquiv m ν Z).symm (z b)) q.1 q.2)
     (finProdFinEquiv.symm_apply_apply p).symm)

@@ -33,10 +33,6 @@ lemma pairing_indicator_preserved_of_embed (e : J ↪ J') (y : PairingRows J Sta
     (fun j hj ↦ by obtain ⟨i, rfl⟩ := h0 j hj; exact ⟨(), i, by rwa [← h], rfl⟩)
     (fun _ i _ ↦ ⟨fun _ ↦ h .., fun _ ↦ h .., by simp, fun j _ ↦ ⟨fun h ↦ e.injective h, by simp [h]⟩⟩)
 
-section
-variable {e : J → J'} {e' : StatusCodeIndex → extendedTagIndex} {y y' : J × ((Bool ⊕ StatusCodeIndex) ⊕ Kv) → F}
-end
-
 lemma aux_reduction_of_zero_padding {f : (BinaryCube T → ι → F) → ValuationLaurentAlgebra} {g : (BinaryCube T → κ → F) → ValuationLaurentAlgebra} (r : (ι ⊕ Unit → F) → κ → F)
     (hr : ∀ k, DependsOnSingleBit (r · k)) (h : ∀ x, f x = g fun h ↦ r (Sum.elim (x h) 0)) : HasAuxiliaryCircuitReduction 1 0 1 f g := by
   have hl := DependsOnSingleBit.quadraticEnergyBound (.inr () : ι ⊕ Unit)
@@ -438,7 +434,7 @@ lemma global_pairing_geodesic_aux_reduction (hc : HasBalancedTagColoring) Status
       fun t ↦ ⟨if T / 2 ≤ t.1 then t.1 - T / 2 else t.1, by split <;> omega⟩,
       by simp only [Fin.ext_iff]; grind⟩
   obtain ⟨col, hpc, hcol⟩ := exists_circuit_injective_tag_coloring hc (GeodesicInputPosition T η) StatusCodeIndex (Fin T) (σ := 2 * T) (η := η)
-    (by simp [← pow_add]; gcongr <;> omega) (by omega)
+    (by simp [← pow_add]; gcongr; omega) (by omega)
   have ok c (h : baseFiltrationAtDepth c) : G.HasBoundedValuationTable c (G.pairInput (col c)) := by
     have h0 := (hcol c _ h).2 Prod.snd fun i j _ _ h1 _ h2 ↦ Prod.ext h1 h2
     refine ⟨fun s ↦ by cases s <;> exact (hcol c _ h).1, fun s ↦ ?_⟩
@@ -926,7 +922,7 @@ lemma circuit_two_involution_orientation [Nonempty ι] [Fintype StatusCodeIndex]
         · exact congrFun (h0 z i) t
         · exact (e1 z i t).trans (congrFun (h0 _ i) t)
         · exact (e2 z i t).trans (congrFun (h0 _ i) t)
-      simp_all [cycleIncidence, binary_indicator_eq_one_iff]
+      simp_all
     · rintro ⟨rfl, ho'⟩
       refine ⟨⟨fun z ↦ rfl, fun z ↦ rfl⟩, fun j ↦ ⟨?_, ?_⟩⟩
       · simpa [statusFlagWeight] using (hiff _).2 rfl j
@@ -1128,7 +1124,7 @@ lemma core_existence_of_weak_reduction {σ : ℕ} (shift_scale_tendsto_atTop : c
       have hg : (fun i ↦ x (e (.inl i))) = box_pair_exchange_identity (fun i ↦ x (.inl i))
           fun k ↦ x (.inr (k.1, k.2.succ)) := by bound
       apply prop_indicator_congr_iff
-      simp only [Sum.map_inr, id, hg]
+      simp only [Sum.map_inr, hg]
       simp only [funext_iff, Prod.forall, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, forall_and]
       rw [and_comm]
       apply and_congr_left
@@ -1138,7 +1134,7 @@ lemma core_existence_of_weak_reduction {σ : ℕ} (shift_scale_tendsto_atTop : c
       <;> rfl
     · obtain ⟨hm, hh⟩ := hc c statusFlagWeight
       obtain ⟨hm', hh'⟩ := hr (box_pair_exchange_identity c (col c)) statusFlagWeight
-      refine ⟨fun i j hij ↦ by simp [Fin.forall_fin_succ, hm' i j hij, hm i j hij], fun γ m ρ ↦ ?_⟩
+      refine ⟨fun i j hij ↦ by simp [hm' i j hij, hm i j hij], fun γ m ρ ↦ ?_⟩
       have h1 := mul_le_mul_right (hh' (Sum.elim γ fun s ↦ m s.succ) ρ (m 0)) (2 ^ η)
       have h2 := hh γ (fun s ↦ m s.succ) ρ
       simp only [box_pair_exchange_identity, Sum.forall, Sum.elim_inl, Sum.elim_inr, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, and_assoc, and_comm, and_left_comm, pow_succ] at h1 h2 ⊢
@@ -1298,7 +1294,7 @@ lemma inf_steps_le_shifted_fiber_step (H : HasThreeStepWidthAmplification x c c2
     grind
 end
 section
-variable {V : Val} {IsBiorthogonalPair : Frame} {T h i N N' τ u v : ℕ}
+variable {T h i N N' τ u v : ℕ}
 
 /-- There is a sufficiently large divisible width whose amplified value lies between the target and twice the target. -/
 lemma exists_scaled_multiple_between {x C n L : ℕ} (hx : 0 < x) (hT : 2 ≤ T) (n0 : 0 < n) (hn : n ≤ T) (hL : L ≤ Nat.log 2 T + 1)
@@ -1557,7 +1553,7 @@ def CompatStage [LinearOrder I] (f : I → ℕ) (σ : I → I) : Prop :=
 
 def reindexShuktaSubspace (σ : (I × Kv → F) → Equiv.Perm I) (x : I × Kv → F) (p : I × Kv) : F := x (σ x p.1, p.2)
 
-variable [Fintype I] [LinearOrder I] [Fintype Kv] {h n N τ v : ℕ}
+variable [Fintype I] [LinearOrder I] [Fintype Kv]
 
 end
 section
@@ -2052,7 +2048,7 @@ variable (p q : ValuationBoxBudget)
 @[simp] lemma budget_add_storage : (p + q).S = p.S + q.S := rfl
 end mono_of_fixed_level_budget
 
-variable [V : Val] {IsBiorthogonalPair : Frame} {T h i W W' N N' τ τ' v v' b b' k : ℕ} {p q : ValuationBoxBudget}
+variable [V : Val]
 
 end LevelExtensionBounds
 namespace LevelExtensionBounds
@@ -2301,7 +2297,7 @@ lemma inf_steps_le_shifted_fiber_step {b μ e A E D k0 W0 v1 : ℕ} (H : HasLeve
           gcongr <;> first | omega | nlinarith
       _ = 1 * (1 * (4000 * (b + 1)) * integerMatrixDegreeDefect W k) * (k0 + 1) ^ 2 := by unfold integerMatrixDegreeDefect
                                                                                           ring
-      _ ≤ _ := by gcongr <;> first | assumption | exact Nat.one_le_pow _ _ (by omega)
+      _ ≤ _ := by gcongr; first | assumption | exact Nat.one_le_pow _ _ (by omega)
   · simp_all
   rename_i j ih
   rw [add_one_mul] at hj
@@ -2390,7 +2386,7 @@ theorem exists_short_interval_prime_support {e x c c₂ C C' : ℕ} (h0 : 1 ≤ 
     calc _ ≤ (2 ^ x) ^ (2 * l) * (2 ^ l * (2 ^ ((C' + 1) * l) * (2 ^ l * 2 ^ l) ^ 5)) := by
             have := (by decide : 7 ≤ 2 ^ 3).trans (Nat.pow_le_pow_right two_pos l3)
             have := small (C' + 1)
-            gcongr <;> omega
+            gcongr; omega
       _ = _ := by unfold g; ring
   have rank : subspaceRank (x ^ (l + 1) * w * (x ^ r * (b * T))) ≤ G ^ 3 * l ^ 3 := by
     rw [← mul_assoc (x ^ r), subspaceRank, ← mul_pow]
@@ -3303,7 +3299,7 @@ theorem to_contradiction_params (φ) (hφ : ∀ v, |(φ v).2| ≤ (P.D : ℤ)) :
   case ok =>
     exact (Val.valid_constRangeVal hφ zero_le le_rfl).joinVal (Val.valid_constRangeVal
       (fun v ↦ by
-        have ht := Comp.binary_digits_to_nat_lt_two_pow v
+        have ht := binary_digits_to_nat_lt_two_pow v
         rw [pow_succ] at ht
         change |(readOffsetExponent P.d v).2| ≤ (P.D : ℤ)
         rw [h.approx_tensor_pow.D]

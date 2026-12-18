@@ -27,7 +27,7 @@ theorem twisted_pair_val_le_first_log (hG : FrameActionData G T u c) (first : Bo
   choose r hr hc using hG
   let o := if first then some (none : Option V) else none
   let t := if first then none else some (none : Option V)
-  have hs := SpectralResolution.spectral_restriction_single_site_sum (X := fun _ ↦ (X × I) × J) t (fun _ (_ : J) ↦ (1 : ℚ))
+  have hs := SpectralResolution.spectral_restriction_single_site_sum t (fun _ (_ : J) ↦ (1 : ℚ))
     fun m z ↦ if (z (some (some u))).2 = m then inverseTwistMatrix w T u c z else 0
   simp at hs
   refine (F.transportData hs _).trans ((F.transportData ?_ _).trans
@@ -325,7 +325,7 @@ def refineSetoids (κ : P → Setoid Ω) (N : Finset P) (σ : Setoid Ω) (p : P)
 def integerMatrixDegreeDefect (y : P → EuclideanPlane) (S : Finset P) : ℝ := supportSemiperimeter (y '' S)
 
 theorem bit_support_antitone {s s' : Setoid Ω} (h : s ≤ s') : bitSupport s' ≤ bitSupport s := by
-  have hc := Nat.card_le_card_of_surjective _ (Quotient.map_surjective (f := id) h Function.surjective_id)
+  have hc := Nat.card_le_card_of_surjective _ (Quotient.map_surjective h Function.surjective_id)
   unfold bitSupport
   rcases (Nat.card (Quotient s')).eq_zero_or_pos with h0 | h0
   · rw [h0]; simp [ Real.log_natCast_nonneg]
@@ -606,7 +606,7 @@ private theorem horizontal_mem_endpoint_triangle {L m m' : ℝ} (h0 : 0 ≤ m) (
     (!₂[m, 0] : EuclideanPlane) ∈ convexHull ℝ (Set.range ![0, !₂[0, L], (!₂[m', 0] : EuclideanPlane)]) := by
   convert (convex_convexHull ℝ _).smul_mem_of_zero_mem
     (subset_convexHull ℝ (Set.range ![0, !₂[0, L], (!₂[m', 0] : EuclideanPlane)]) ⟨0, rfl⟩)
-    (subset_convexHull ℝ _ ⟨2, rfl⟩) (t := m / m')
+    (subset_convexHull ℝ _ ⟨2, rfl⟩)
     ⟨div_nonneg h0 (h0.trans h), div_le_one_of_le₀ h (h0.trans h)⟩ using 1
   ext i; fin_cases i <;>
     simp [div_mul_cancel_of_imp fun h' : m' = 0 ↦ le_antisymm (h.trans h'.le) h0]
@@ -675,7 +675,7 @@ private theorem exists_partial_chain_val_bound (h : IsEquivariantTensorChain T �
     rw [h1, spread_right_triangle hL, abs_of_nonneg h0, ← log_coordinate_support_eq_bit_support] at ht
     rw [spread_right_triangle hL, abs_of_nonneg (h0.trans hm)] at h2
     refine (setoid_val_le_of_coordinate_coarsening G _ fun p ↦ .inr ⟨p, rfl, ?_⟩).trans (ht.trans ?_)
-    · rcases p with (_ | _) | e <;> simp [refineSetoids, partialChainSetoids] <;> split_ifs <;> simp_all
+    · rcases p with (_ | _) | e <;> simp [refineSetoids, partialChainSetoids]; split_ifs <;> simp_all
     have hn : 0 ≤ logCoordinateSupport T (.inr a) := log_natCast_nonneg _
     have hla := bit_support_antitone (source_setoid_le_chain_setoid h a)
     rw [← log_coordinate_support_eq_bit_support, ← log_coordinate_support_eq_bit_support] at hla
@@ -694,7 +694,7 @@ theorem tensor_chain_val_upper (h : IsEquivariantTensorChain T ξ Y Γ ρ) (G : 
       L * logCoordinateSupport T (.inl false) + integratedChainSupport T ξ + logCoordinateSupport T (.inl false) * Y ^ 2 / (4 * L) := by
   obtain ⟨u, m, -, h0, hm, -, hs⟩ := exists_partial_chain_val_bound h G hL.le univ
   have hq : √(L ^ 2 + m ^ 2) ≤ L + Y ^ 2 / (2 * L) :=
-    (sqrt_length_sq_add_sq_bounds hL).2.trans (by gcongr <;> assumption)
+    (sqrt_length_sq_add_sq_bounds hL).2.trans (by gcongr)
   have e : logCoordinateSupport T (.inl false) * Y ^ 2 / (4 * L) =
       logCoordinateSupport T (.inl false) * (Y ^ 2 / (2 * L)) / 2 := by field_simp; ring
   rw [tensor_val_eq_support_setoid_val, e]
@@ -727,7 +727,7 @@ theorem exists_fiber_complement [Nonempty Ω] {σ τ : Setoid Ω} (hs : IsSmulIn
     unfold f r at e
     rw [show π ⟦x⟧ = π ⟦z⟧ from Quotient.sound hx.1] at e
     exact Quotient.exact (smul_left_cancel _ e)
-  have hb (a) (z : Quotient (ker f)) : π ((g a)⁻¹ • kerLift f z) = a := by
+  have hb a (z : Quotient (ker f)) : π ((g a)⁻¹ • kerLift f z) = a := by
     induction z using Quotient.inductionOn with
     | _ x => change π ((g a)⁻¹ • r ⟦x⟧) = a
              unfold r
@@ -810,7 +810,7 @@ theorem replicated_val_le_of_ordered_setoids [Nonempty Ω] [Nonempty A] (hs : �
   | _ u ih =>
     rcases (B.filter fun v ↦ ξ u < ξ v).eq_empty_or_nonempty with he | he
     · exact le_trans (le_add_of_nonneg_right (mul_nonneg hd (Real.log_natCast_nonneg _)))
-        (step u hu (τ := ⊤) (fun _ _ _ _ ↦ trivial) (fun _ _ ↦ ⟨1, trivial⟩) le_top
+        (step u hu (fun _ _ _ _ ↦ trivial) (fun _ _ ↦ ⟨1, trivial⟩) le_top
           fun v hv ↦ .inl (hxi v hv u hu (not_lt.1 (filter_eq_empty_iff.1 he hv))))
     obtain ⟨z, hz, hmin⟩ := exists_min_image _ ξ he
     obtain ⟨hb, ht'⟩ := mem_filter.1 hz
@@ -850,7 +850,7 @@ theorem tensor_chain_replication_lower (h : IsEquivariantTensorChain T ξ Y Γ �
   have hq := (hk.box q).2.2
   have hi (v) : IsSmulInvariantSetoid Γ (projectivePointFiltration T v) :=
     fun g _ _ hx ↦ congrArg (ρ v g) hx
-  have ht (v) : IsTransitiveModuloSetoid Γ (projectivePointFiltration T v) := by
+  have ht v : IsTransitiveModuloSetoid Γ (projectivePointFiltration T v) := by
     rcases v with s | e
     exacts [fun x z ↦ h.trans s x.1 z.1 x.2 z.2, fun x z ↦
       (h.trans false x.1 z.1 x.2 z.2).imp fun _ hg ↦ source_setoid_le_chain_setoid h e hg]
@@ -872,12 +872,12 @@ theorem tensor_chain_replication_lower (h : IsEquivariantTensorChain T ξ Y Γ �
   let l := (Sum.inr none : (Bool ⊕ E) ⊕ Option A)
   let R := univ.image fun a : A ↦ (Sum.inr (some a) : (Bool ⊕ E) ⊕ Option A)
   let κ := Sum.elim s fun _ : Option A ↦ ⊤
-  have hinv (p) : IsSmulInvariantSetoid Γ (κ p) := by
+  have hinv p : IsSmulInvariantSetoid Γ (κ p) := by
     cases p
     exacts [hi _, fun _ _ _ _ ↦ trivial]
   have sep (x x') (hx : ∀ p, κ p x x') : x = x' :=
     Subtype.ext (funext fun v ↦ hx (.inl v))
-  have s0 := (tensor_val_eq_support_setoid_val (T := T) G t).trans_le
+  have s0 := (tensor_val_eq_support_setoid_val G t).trans_le
     (setoid_val_le_of_coordinate_coarsening G _ (y := y) (κ := κ) fun v ↦ .inr ⟨.inl v, rfl, le_rfl⟩)
   have s1 := setoid_refinement_val_lower G y (fun g x ↦ h.inv g x.1) hw hinv sep
     (hi (.inl false)) (ht _) (S := S) (by rintro (_|_) <;> simp [S, κ])
@@ -885,7 +885,7 @@ theorem tensor_chain_replication_lower (h : IsEquivariantTensorChain T ξ Y Γ �
   have s2 := setoid_refinement_val_lower G y (fun g x ↦ h.inv g x.1) hw
     (IsSmulInvariantSetoid.refineSetoids hinv (hi (.inl false)) {l})
     (fun x x' hx ↦ sep x x' fun p ↦ (hx p).1) (hi (.inl true)) (ht _)
-    (S := {l} ∪ S) (by rintro (_|_) <;> simp [S, κ, l, refineSetoids] <;> grind)
+    (S := {l} ∪ S) (by rintro (_|_) <;> simp [S, κ, l, refineSetoids]; grind)
     (u := .inl (.inl true)) (by simp [S]) inf_le_left R
   have hH := add_pos_of_pos_of_nonneg hL hq
   have c1 : ϖ / 2 ≤ integerMatrixDegreeDefect y ({l} ∪ S) - integerMatrixDegreeDefect y S := by
@@ -1042,11 +1042,6 @@ open Flat (halfSupportIntegral)
 variable {V : Type} {X Y : V → Type} [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
   [∀ v, Fintype (Y v)]
 
-section diagonalReplicateTensor
-variable {A : Type} [Fintype A]
-
-end diagonalReplicateTensor
-
 theorem HasTensorReplicationSlope.tensorProductLocalFactorization {G : Flat} {S : (∀ v, X v) → ℚ} {T : (∀ v, Y v) → ℚ} {y : V → EuclideanPlane} {c c' : ℝ}
     (hS : S ≠ 0) (hT : T ≠ 0) (h : HasTensorReplicationSlope G S y c) (h' : HasTensorReplicationSlope G T y c') :
     HasTensorReplicationSlope G (tensorProductLocalFactorization S T) y (c + c') := by
@@ -1069,7 +1064,7 @@ theorem HasTensorReplicationSlope.approx_tensor_pow {G : Flat} {T : (∀ v, X v)
       simp [Shukta.approx_tensor_pow, diagonal_replicate_apply _ (Classical.arbitrary A), prod_ite_zero, funext_iff]
       congr 1
       grind, G.pow, G.pow]
-  linarith [mul_le_mul_of_nonneg_left (h A k) (Nat.cast_nonneg (α := ℝ) n)]
+  linarith [mul_le_mul_of_nonneg_left (h A k) (Nat.cast_nonneg n)]
 
 theorem replication_slope_equality_tensor (G : Flat) {M : Type} [Fintype M] [DecidableEq M] [Nonempty M]
     {S : Finset V} (hS : S.Nonempty) (y : V → EuclideanPlane) :
@@ -1090,10 +1085,10 @@ theorem replication_slope_equality_tensor (G : Flat) {M : Type} [Fintype M] [Dec
     rw [tensorFamilyProd, diagonal_replicate_apply _ a0]
     simp only [equalityTensor, Fintype.prod_boole, ← ite_and, Prod.forall, mem_product, mem_univ, and_true, hi]
     congr 1
-    have he (i) (v w : V) (hv : idx v = i) (hw : idx w = i) : v = w ∨ v ∈ S ∧ w ∈ S := by
+    have he i (v w : V) (hv : idx v = i) (hw : idx w = i) : v = w ∨ v ∈ S ∧ w ∈ S := by
       cases i <;> simp [← hi, D] at hv hw <;> grind
     grind
-  have hp (i) := degree_defect_minkowski_product y k (hD i) univ_nonempty
+  have hp i := degree_defect_minkowski_product y k (hD i) univ_nonempty
   unfold integerMatrixDegreeDefect at hp
   have hle := G.transportData hres fun p : V × A ↦ y p.1 + k p.2
   rw [G.tensorFamilyProd _ (fun i ↦ equality_tensor_ne_zero _) _] at hle
@@ -1157,7 +1152,7 @@ private theorem replication_val_quadratic_lower (hD : 0 ≤ D) (hδ : 0 ≤ δ) 
     {k : A → EuclideanPlane} {q : A} {ϖ : ℝ} (hk : IsAnchoredPositionBox k q ϖ) (hUniformPointwiseBound : ∃ a, k a 1 = 0) :
     G.val (placeTensor T (tensorChainPositions ξ L)) + (logCoordinateSupport T (.inl true) - 4 * (D + δ + Q) / L) * halfSupportIntegral k -
         logCoordinateSupport T (.inl true) / L * halfSupportIntegral k ^ 2 ≤
-      G.val (placeTensor (diagonalReplicateTensor T A) fun p => tensorChainPositions ξ L p.1 + k p.2) := by
+      G.val (placeTensor (diagonalReplicateTensor T A) fun p ↦ tensorChainPositions ξ L p.1 + k p.2) := by
   have heta := (hk.box q).2.2
   have hl : 0 < L := by linarith
   have ho : 0 ≤ logCoordinateSupport T (.inl true) := Real.log_natCast_nonneg _
@@ -1337,7 +1332,7 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
     (hc : ∑ v, Real.log (Fintype.card (Wo v)) ≤ c + Real.log R) (m : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ ν > 0, ∃ u θ, (∀ b z, θ b z = 0 ∨ θ b z = 1) ∧ ((gridProdTensor T m R).approx_tensor_pow ν).specializeParameters u θ ≠ 0 ∧
       ν * ((m + 1) ^ Fintype.card V * G.val (placeTensor T y) - ε) ≤
-        G.val (placeTensor (((gridProdTensor T m R).approx_tensor_pow ν).specializeParameters u θ) fun s => gridPairPos y s.1) := by
+        G.val (placeTensor (((gridProdTensor T m R).approx_tensor_pow ν).specializeParameters u θ) fun s ↦ gridPairPos y s.1) := by
   have := Fin.pos_iff_nonempty.1 hR
   obtain ⟨x, hx⟩ := Function.ne_iff.1 h0
   have hReindexedWeightCondition : gridProdTensor T m R ≠ 0 := fun h ↦ hx <| by
@@ -1369,13 +1364,13 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
     have hcard : (Fintype.card (V → Fin (m + 1)) : ℝ) = N := by simp [N]
     have h2 := flat_val_centered_mean_le_sum G D p
       (fun t ↦ ∑ u, ((t u : ℕ) : ℝ) • y u) (fun p ↦ y p.1 + N⁻¹ • (∑ q, pos (p.2 q) - P))
-      fun v' => by
+      fun v' ↦ by
         have e : ∑ t, (p t v' - gridPairPos y (t, v'.1)) = ∑ q, pos (v'.2 q) - P := by
           unfold p Y P
           obtain ⟨v, a⟩ := v'
           rw [← sum_sub_distrib]
-          refine (Fintype.sum_of_injective _ (gridShiftAt_injective v) _ _ (fun t ht => ?_) fun q => ?_).symm
-          · simp [gridNodeMap, fun q => mt (⟨q, ·⟩) ht]
+          refine (Fintype.sum_of_injective _ (gridShiftAt_injective v) _ _ (fun t ht ↦ ?_) fun q ↦ ?_).symm
+          · simp [gridNodeMap, fun q ↦ mt (⟨q, ·⟩) ht]
           have e u : ((gridShiftAt q v u : ℕ) : ℝ) • y u =
               ((q u : ℕ) + 1 : ℝ) • y u - if u = v then y u else 0 := by
             by_cases hu : u = v <;> simp [gridShiftAt, hu, add_smul]
@@ -1397,17 +1392,17 @@ theorem exists_gridProd_tensor_slice_ge (G : Flat) [Nonempty V] {T : (∀ v, pri
     have he := tensor_family_prod_ne_zero h2
     refine le_trans ?_ (G.mono _ _ _ ?_ (tensor_mul_ne_zero hf he))
     · rw [G.mul _ _ _ hf he, G.tensorFamilyProd _ h1, G.tensorFamilyProd _ h2, sum_mul]
-      exact add_le_add (sum_le_sum fun t _ => diagonal_val_le_label_replication G.toTensorValuation _ T _)
-        (sum_congr rfl fun q _ => by
+      exact add_le_add (sum_le_sum fun t _ ↦ diagonal_val_le_label_replication G.toTensorValuation _ T _)
+        (sum_congr rfl fun q _ ↦ by
           rw [G.val_equality_tensor_finset, ConvexTensorSlotEstimates.flat_growth_eq_image_semiperimeter, Fintype.card_fin]
           congr 2 with p
           simp [nodeFiberImage]).le
     obtain ⟨a0⟩ := this
     have ha0 b : node (a0 b : A) = b := (a0 b).2
     let read (a : A) (x : ((V → Fin (m+1)) → ∀ v, primaryAlphabet v × Wo v) × ((V → Fin m) → Fin R)) :=
-      ((fun v => (x.1 (gridShiftAt (node a) v) v).1, x.2 (node a)),
-        fun v => (x.1 (gridShiftAt (node a) v) v).2)
-    refine .sub' (Sum.rec (fun s x => x.1 s.1.1 s.1.2) read) fun x => ?_
+      ((fun v ↦ (x.1 (gridShiftAt (node a) v) v).1, x.2 (node a)),
+        fun v ↦ (x.1 (gridShiftAt (node a) v) v).2)
+    refine .sub' (Sum.rec (fun s x ↦ x.1 s.1.1 s.1.2) read) fun x ↦ ?_
     let v b := read (a0 b) (x (.inr (a0 b)))
     rw [GradedSubspaceFamily.parameterNodeTensor, ← Fintype.sum_prod_type',
       Fintype.sum_eq_single ((fun b ↦ (v b).1), fun b ↦ (v b).2)]
@@ -1560,7 +1555,7 @@ theorem abs_grid_contraction_le_ordered_bound {G ord h} {c : ℝ}
   have H q v : ∑ w, gridShiftAt q v w * ord w + ord v = g q + ∑ w, ord w := by
     have e w : (gridShiftAt q v w : ℕ) * ord w + (if w = v then ord w else 0) =
         q w * ord w + ord w := by
-      by_cases h : w = v <;> simp [gridShiftAt, h] <;> ring
+      by_cases h : w = v <;> simp [gridShiftAt, h]; ring
     simpa [g, sum_add_distrib] using sum_congr rfl fun w (_ : w ∈ univ) ↦ e w
   have hp1 v y : p v y ≤ 1 := (hps v y).trans' (by
     simpa using single_le_sum (fun a _ ↦ hp0 v (Function.update y v (a, (y v).2)))
@@ -1574,7 +1569,7 @@ theorem abs_grid_contraction_le_ordered_bound {G ord h} {c : ℝ}
       let F v b := p v (Function.update (gridAssembledEntry r z x (gridShiftAt q v)) v
         (b, (gridAssembledEntry r z x (gridShiftAt q v) v).2))
       have e a v : p v (gridAssembledEntry r (Function.update z q a) x (gridShiftAt q v)) = F v (r q a v).1 := by
-        refine hpd v _ _ (by simp [F, grid_entry_at_shift]) fun u hu ↦ ?_
+        refine hpd v _ _ (by simp [grid_entry_at_shift]) fun u hu ↦ ?_
         have huv := ne_of_apply_ne ord hu.ne
         rw [Function.update_of_ne huv]
         exact grid_entry_update_of_shift_ne r z x a fun e ↦ by
@@ -1600,7 +1595,7 @@ theorem sum_block_arrays_reindex {R ν : ℕ} (f : ∀ v, (Fin ν → Z v) → �
   calc _ = ∑ p : (Fin ν → ∀ v, Z v) × (Fin ν → Fin R), ∏ v, f v fun i ↦ p.1 i v :=
         Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow _ _ _) _ _ fun _ ↦ rfl
     _ = (R : ℝ) ^ ν * ∑ b : Fin ν → ∀ v, Z v, ∏ v, f v fun i ↦ b i v := by
-        simp [Fintype.sum_prod_type, mul_sum, Fintype.card_fun]
+        simp [Fintype.sum_prod_type, mul_sum]
     _ = _ := by
         rw [Fintype.prod_sum]
         exact congrArg _ (Fintype.sum_equiv (Equiv.piComm _) _ _ fun _ ↦ rfl)
@@ -1618,7 +1613,7 @@ def supportSubspaceClass (Y E : (∀ v, X v) → ℚ) (ν k : ℕ) : (∀ v, Fin
 
 theorem approx_tensor_pow_add_eq_sum_support_layers ν : approx_tensor_pow ν (Y + E) = ∑ k : Fin (ν + 1), supportSubspaceClass Y E ν k := by
   funext w
-  have hY (x) : (Y + E) x = ∑ b : Bool, cond b Y E x := by simp [Fintype.sum_bool]
+  have hY (x) : (Y + E) x = ∑ b : Bool, cond b Y E x := by simp
   simp only [approx_tensor_pow, supportSubspaceClass, Finset.sum_apply, ite_apply, Pi.zero_apply, tensorFamilyProd, hY]
   rw [Fintype.prod_sum, sum_comm]
   refine sum_congr rfl fun σ _ ↦ ?_
@@ -1651,7 +1646,7 @@ theorem abs_tensor_layer_le_pow {M : ℝ} (hM : ∀ x, |(Y x : ℝ)| + |(E x : �
         rw [Fintype.prod_sum]
         simp only [supportSubspaceClass, Finset.sum_apply, ite_apply, Pi.zero_apply, tensorFamilyProd, Rat.cast_sum]
         refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun σ _ ↦ ?_)
-        split_ifs <;> simp [abs_prod] <;> positivity
+        split_ifs <;> simp [abs_prod]; positivity
     _ ≤ _ := (prod_le_prod₀ (fun _ _ ↦ by positivity) fun _ _ ↦ by simpa [Fintype.sum_bool] using hM _).trans_eq (Fin.prod_const ν M)
 
 /-- A fixed-count power layer has a valuation bound that subtracts the gap once per selected factor. -/
@@ -1752,7 +1747,7 @@ variable {V A : Type} {X : V → Type} [Fintype V] [DecidableEq V] [Fintype A] [
 variable (Y E θ) in
 /-- This sums the grid layer patterns with total selected count at least the specified threshold. -/
 def upperGridLayerSum (k : ℝ) : (∀ s : GridBoundaryIndex V m, Fin ν → X s.1.2) → ℚ :=
-  ∑ c : (V → Fin (m + 1)) → Fin (ν + 1), if k ≤ ∑ t, ((c t : ℕ) : ℝ) then gridContraction (Ξ := fun v ↦ Fin ν → X v) r θ fun t ↦ supportSubspaceClass Y E ν (c t) else 0
+  ∑ c : (V → Fin (m + 1)) → Fin (ν + 1), if k ≤ ∑ t, ((c t : ℕ) : ℝ) then gridContraction r θ fun t ↦ supportSubspaceClass Y E ν (c t) else 0
 
 section integers
 variable (hθ : ∀ q a, θ q a = 0 ∨ θ q a = 1)
@@ -1846,7 +1841,7 @@ variable {T : (∀ v, primaryAlphabet v × Wo v) → ℚ} {m R ν : ℕ}
 theorem integral_binary_grid_slice (hT : Integral T) (hθ : ∀ b z, θ b z = 0 ∨ θ b z = 1) :
     Integral (((gridProdTensor T m R).approx_tensor_pow ν).specializeParameters u θ) := fun x ↦ by
   rw [GridTensorBounds.grid_slice_eq_contraction]
-  simpa using GridTensorBounds.grid_contraction_pow_dvd _ hθ (G := fun _ ↦ approx_tensor_pow ν T) (N := 1) (e := fun _ ↦ 0)
+  simpa using GridTensorBounds.grid_contraction_pow_dvd _ hθ (N := 1) (e := fun _ ↦ 0)
     (fun _ w ↦ (hT.approx_tensor_pow ν w).imp fun n h ↦ by simp [h]) x
 
 open Real GridTensorBounds in
@@ -1856,7 +1851,7 @@ theorem abs_binary_grid_slice_le {ord h} (hT : HasOrderedProductBound T ord h) (
     |((((gridProdTensor T m R).approx_tensor_pow ν).specializeParameters u θ x : ℚ) : ℝ)| ≤
       exp (ν * (m + 1) ^ Fintype.card V * (h + log R)) := by
   rw [grid_slice_apply_eq_contraction]
-  refine (le_of_eq (by congr!)).trans ((abs_grid_contraction_le_ordered_bound (c := (R : ℝ) ^ ν)
+  refine (le_of_eq (by congr!)).trans ((abs_grid_contraction_le_ordered_bound
     (hT.pairedTensorPower ν) (by positivity)
     (fun q a v ↦ (fun i ↦ (a i).1 v, fun i ↦ u q a i v)) hθ (fun _ ↦ sum_block_arrays_reindex)
     fun s ↦ (fun i ↦ (x s i).1, fun i ↦ (x s i).2)).trans ?_)
@@ -1890,7 +1885,7 @@ theorem exists_congr_grid_slice_approx (F : Flat) y (hT : Integral T) (h0 : T �
   refine ⟨Real.log (D + 1), fun ν u θ hθ ↦ ⟨upperGridLayerSum Y (T - Y)
     (fun q a v i ↦ ((a i).1 v, u q a i v)) θ (κ * (ν * (m + 1) ^ Fintype.card V)),
     fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, fun ha ↦ ?_⟩⟩
-  · obtain ⟨n, hn⟩ := integral_binary_grid_slice (u := u) hT hθ x
+  · obtain ⟨n, hn⟩ := integral_binary_grid_slice hT hθ x
     obtain ⟨n', hn'⟩ := grid_contraction_sub_layers_dvd (fun q a v i ↦ ((a i).1 v, u q a i v)) hθ hY (E := T - Y) hN (e := 0)
       (k := κ * (ν * (m + 1) ^ Fintype.card V)) (by push_cast; nlinarith [hκ.2, (by positivity : (0 : ℝ) ≤ ν * (m + 1) ^ Fintype.card V)]) x
     rw [grid_slice_eq_contraction] at hn
@@ -1907,7 +1902,7 @@ theorem exists_congr_grid_slice_approx (F : Flat) y (hT : Integral T) (h0 : T �
       (by positivity : (0 : ℝ) ≤ ν * (m + 1) ^ Fintype.card V))]
   · refine (upper_grid_layers_val_le_gap _ F y hη (fun h ↦ (hF h).trans (by linarith))
       (β := F.val (placeTensor T y) + F.g y * Real.log 2) (fun h ↦ ?_) ha).trans_eq ?_
-    · rw [show T - Y = ∑ b : Bool, cond b T ((-1 : ℚ) • Y) by simp [Fintype.sum_bool, sub_eq_add_neg]] at h ⊢
+    · rw [show T - Y = ∑ b : Bool, cond b T ((-1 : ℚ) • Y) by simp [sub_eq_add_neg]] at h ⊢
       refine (F.comparison_bound_of_compatibility _ y (s := F.val (placeTensor T y)) (fun b hb ↦ ?_) h).trans (by simp)
       cases b
       · rw [cond_false, F.smul (by norm_num)]
@@ -1984,7 +1979,7 @@ theorem prime_power_approx_of_word_bounds {F : Flat} (hF : F.IsPlacementHomogene
     · rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, log_pow]
   · rcases tagged_tensor_word_cases z with ⟨w, x, -, h2⟩ | h0
     · simpa only [placeTensor, h2] using hIndexedEstimate m hm w x
-    · simp [placeTensor, h0.2 a] <;> positivity
+    · simp [placeTensor, h0.2 a]; positivity
 end TensorPowerApproximations
 end
 section
@@ -2185,7 +2180,7 @@ theorem sum_prime_divisibility_le_of_liouville (C : MinimalFlatValuationData) [N
     ∑ ℓ ∈ S, b ℓ * log ℓ) /
       ((1 - κ) * ∑ ℓ ∈ S, b ℓ * log ℓ - (h + log R)))
   rw [div_le_iff₀ (by linarith)] at hm
-  obtain ⟨r, limitMeasure, hReplicationNormalization, hcov⟩ := exists_compact_cover_grid_slices h0 y hR hc (K := {G ∈ C.K | ∀ l ∈ L, G.val l ≤ C.F.val l + δ}) (by
+  obtain ⟨r, limitMeasure, hReplicationNormalization, hcov⟩ := exists_compact_cover_grid_slices h0 y hR hc (by
       show IsCompact (C.K ∩ {G | ∀ l ∈ L, G.val l ≤ C.F.val l + δ})
       refine (C.closed.inter ?_).isCompact
       simp only [Set.ofPred_forall]
@@ -2203,7 +2198,7 @@ theorem sum_prime_divisibility_le_of_liouville (C : MinimalFlatValuationData) [N
   have hφ : (Fintype.card (GridBoundaryIndex V m) : ℝ) * (m + 1) ≤
       Fintype.card V ^ 2 * (m + 1) ^ Fintype.card V := by
     exact_mod_cast card_gridBoundaryIndex_mul_le m
-  have hc' := liouville_grid_param_bound (C := K₀) (n₁ := tensorAlphabetLogBound primaryAlphabet Wo) (a := h + log R) (κ := κ)
+  have hc' := liouville_grid_param_bound (n₁ := tensorAlphabetLogBound primaryAlphabet Wo) (a := h + log R) (κ := κ)
     (by positivity) (le_self_pow₀ hM Fintype.card_pos.ne') hφ (by positivity) (by linarith) hNuPairIff hσ (by linarith)
   choose! H hH using fun ℓ (hℓ : ℓ ∈ S) ↦ exists_congr_grid_slice_approx C.F y hT h0 (hU ℓ hℓ).1 (N := ℓ ^ b ℓ)
     (fun x ↦ by exact_mod_cast (hU ℓ hℓ).2.1 x) hEtaPos.le (Set.Ioo_subset_Icc_self hκ) (hU ℓ hℓ).2.2 m R
@@ -2431,7 +2426,7 @@ theorem HasPadicEntryBound.exists_pos_nat_smul_integral (h : HasPadicEntryBound 
     push_cast
     rw [← Rat.mul_den_eq_num (S x)]
     ring
-  · have hc := (padicNorm.dvd_iff_norm_le (p := ℓ) (z := 1 - (d ^ (ℓ ^ b).totient : ℕ))).1
+  · have hc := (padicNorm.dvd_iff_norm_le).1
       (by simpa using modEq_iff_dvd.1 (ModEq.pow_totient (hd.pow_right b)))
     simpa [sub_mul] using h.padic_bound_smul_of_norm_le hc x
 end
@@ -2496,15 +2491,15 @@ theorem map (L : ((∀ v, Y v) → ℚ) → (∀ v, X v) → ℚ)
 
 theorem of_coordinate_restriction (h : IsIntegralRestriction S T) (hT : HasPadicDecompositionCost F ℓ G y T r) : HasPadicDecompositionCost F ℓ G y S r := by
   obtain ⟨A, hA⟩ := h
-  have := hT.map hRequiredSideCondition (applyLocalMatrices fun v a b ↦ (A v a b : ℚ)) (fun J t ↦ apply_local_matrices_sum _ _ _) (k := 0)
-    (c := 0) (fun m t h ↦ by rw [add_zero]; exact h.padic_bound_of_int_linear_combination (fun x y ↦ ∏ v, A v (x v) (y v)) fun x ↦ by simp [applyLocalMatrices])
+  have := hT.map hRequiredSideCondition (applyLocalMatrices fun v a b ↦ (A v a b : ℚ)) (fun J t ↦ apply_local_matrices_sum _ _ _)
+    (fun m t h ↦ by rw [add_zero]; exact h.padic_bound_of_int_linear_combination (fun x y ↦ ∏ v, A v (x v) (y v)) fun x ↦ by simp [applyLocalMatrices])
     fun t ↦ by rw [add_zero]; exact F.transportData (IsIntegralRestriction.transportData ⟨A, fun _ ↦ rfl⟩) y
   rwa [Int.cast_zero, sub_zero, add_zero, ← funext hA] at this
 
 theorem smul (c : ℚ) (h : HasPadicDecompositionCost F ℓ G y S r) : HasPadicDecompositionCost F ℓ G y (c • S) (r - padicValRat ℓ c) := by
   rcases eq_or_ne c 0 with rfl | hc
   · simpa using inducedConstruction _
-  have := h.map hRequiredSideCondition (fun t ↦ c • t) (fun _ _ ↦ smul_sum ..) (k := padicValRat ℓ c) (c := 0)
+  have := h.map hRequiredSideCondition (fun t ↦ c • t) (fun _ _ ↦ smul_sum ..)
     (fun m t h ↦ h.padic_bound_smul_of_norm_le (padic_norm_le_prime_pow_neg_val c)) fun t ↦ (F.smul hc t y).trans_le (add_zero _).ge
   rwa [zero_sub, ← sub_eq_add_neg] at this
 
@@ -2513,7 +2508,7 @@ protected theorem tensorProductLocalFactorization (hS : HasPadicDecompositionCos
   obtain ⟨J, t, m, ht, rfl, hr⟩ := hS
   rw [tensor_product_sum_left]
   refine joinVal (fun j ↦ hT.map hRequiredSideCondition (tensorProductLocalFactorization (t j))
-    (fun _ u ↦ by ext; simp [tensorProductLocalFactorization, mul_sum]) (k := m j)
+    (fun _ u ↦ by ext; simp [tensorProductLocalFactorization, mul_sum])
     (fun m' u h z ↦ by rw [add_comm]; exact padic_norm_mul_le_add_exponent (ht j _) (h _))
     fun u ↦ (F.val_tensor_mul_le_add _ _ y).trans_eq (add_comm _ _)) ?_
   simp only [add_div, Real.exp_add, ← mul_sum]
@@ -2659,7 +2654,7 @@ theorem eventually_power_padic_cost_of_lt (h0 : S ≠ 0) (h : valuationClosure F
     have := (((h m).tensorProductLocalFactorization hRequiredSideCondition (h n)).of_coordinate_restriction hRequiredSideCondition (shift_add_closed S m n).1).padic_decomposition_value_le_cost hRequiredSideCondition (tensor_power_ne_zero h0 _)
     dsimp only
     linarith
-  obtain ⟨b, hb⟩ := bddAbove_image_of_pointwise_bound hRequiredSideCondition (F := F) (ℓ := ℓ) (y := y) h0
+  obtain ⟨b, hb⟩ := bddAbove_image_of_pointwise_bound hRequiredSideCondition (ℓ := ℓ) h0
   rw [show valuationClosure F ℓ G S y = hs.lim by
     rw [Subadditive.lim]; unfold valuationClosure; congr 1; ext
     constructor <;> rintro ⟨n, hn, e⟩ <;> exact ⟨n, hn, e.symm⟩] at h
@@ -2765,7 +2760,7 @@ private theorem polynomial_tensor_coeff_val_le (A : ∀ v, X v → Y v → Polyn
           exact natDegree_map_le.trans (hN x z)))) k]
     rfl
   rw [he]
-  exact (F.comparison_bound_of_compatibility _ y (s := F.val (placeTensor t y)) (fun ρ _ ↦ F.transportData ((SpectralResolution.smul _ _).trans
+  exact (F.comparison_bound_of_compatibility _ y (fun ρ _ ↦ F.transportData ((SpectralResolution.smul _ _).trans
     ⟨_, fun x ↦ eval_polynomial_tensor_action (fun v a b ↦ (A v a b).map (Int.castRingHom ℚ)) t x _⟩) y)
     (he ▸ h0)).trans_eq (by simp)
 
