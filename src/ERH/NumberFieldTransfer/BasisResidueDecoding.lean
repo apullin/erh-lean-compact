@@ -130,7 +130,7 @@ theorem exists_rational_slope_grid_approx (w : ShuktaAnalyticData L) {y : w.W.M.
     exact add_le_add hGridOffsetLeMesh.le (by simpa [hm] using dist_discretize_le_grid_mul_sqrt_val (θ := θ) hδ y)
   refine ⟨_, by simpa using w.finitely_generated_smul_shift 1 (-θ) (w.finitely_generated_discretize hδ h.fin),
     ⟨hg.1, HasBoundedSlopeRange.mono ⟨hg.2.1, hg.2.2⟩ hR⟩, (w.filtration_degree_shift_eq _ z).le.trans
-    (hD.trans h.ht), hdist, (DigitFiltrations.centered_dist_le_dist hm _ h.mean).2.trans hdist, ?_⟩
+    (hD.trans h.ht), hdist, (centered_dist_le_dist hm _ h.mean).2.trans hdist, ?_⟩
   intro a
   simp
   exact ⟨y.anti (hhi a).le, y.anti (by grind)⟩
@@ -204,7 +204,7 @@ theorem exists_rational_finite_support_approx (w : ShuktaAnalyticData L) {x} (hx
     rw [hm, Real.sqrt_one, mul_one] at hd
     rw [dist_comm z]
     linarith
-  obtain ⟨h1, h2⟩ := DigitFiltrations.centered_dist_le_dist hm z (IsNonpositiveOnFixedPoints.slopeMoment (admissible_realization_replication_bound hx))
+  obtain ⟨h1, h2⟩ := centered_dist_le_dist hm z (IsNonpositiveOnFixedPoints.slopeMoment (admissible_realization_replication_bound hx))
   have hyx := h1.trans hz'
   refine ⟨_, hr.mono ?_ ?_, hyx, fun P hP ↦ ?_⟩
   · linarith
@@ -402,7 +402,7 @@ end IntegralFrameHeightBounds
 theorem IsRat.smul_with_scaled_bounds {w : ShuktaAnalyticData L} {y : w.W.M.F} {R B : ℝ} (hy : w.IsRat y R B) (ξ : ℝ≥0) :
     w.IsRat (ξ • y) (ξ * R) (ξ * B) := hy.smul ξ
 
-open RankedSubspaceSystem in
+open RankedSubspaceSystem Nat in
 /-- A scaled rational filtration has a finitely generated integral approximation with controlled range, degree, mean and distance. -/
 theorem exists_scaled_grid_approx_of_is_rat (w : ShuktaAnalyticData L) {y : w.W.M.F} {R B : ℝ} (hy : w.IsRat y R B) {l : ℝ} (hl : 1 ≤ l) :
     ∃ (z : w.W.M.F) (N : ℕ), w.IsFinitelyGeneratedFiltration z ∧ PolynomialFiltrations.IsBoundedIntegralFiltration z N ∧ (N : ℝ) ≤ l * R + 3 ∧ |z.slopeMoment| ≤ 2 ∧
@@ -412,9 +412,9 @@ theorem exists_scaled_grid_approx_of_is_rat (w : ShuktaAnalyticData L) {y : w.W.
   rw [Real.coe_toNNReal _ hPositiveLimitOrScale] at hy'
   obtain ⟨z, hf, hm, hD, hd, hIntegratedFormula, -⟩ := exists_rational_slope_grid_approx w hy' one_pos (le_refl (l * R + 2 * 1))
   refine ⟨z, ⌈l * R + 2 * 1⌉₊, hf, RoundedConvolutionBounds.integral_slope_bound_of_unit_grid
-    ⟨hm.1, hm.2.mono (Nat.le_ceil _)⟩, ?_, by linarith, hD, by linarith⟩
+    ⟨hm.1, hm.2.mono (le_ceil _)⟩, ?_, by linarith, hD, by linarith⟩
   have hR := mul_nonneg hPositiveLimitOrScale (hy.range.radius_nonneg_of_mass_one w.W.mass)
-  have := Nat.ceil_lt_add_one (by linarith : (0 : ℝ) ≤ l * R + 2 * 1)
+  have := ceil_lt_add_one (by linarith : (0 : ℝ) ≤ l * R + 2 * 1)
   linarith
 
 end GaloisShuktaAnalysis
@@ -955,7 +955,7 @@ theorem ShuktaAnalyticData.exists_grid_approx_of_nearby_rat {x : w.W.M.F} {R B e
   obtain ⟨y, hf, hm, hD, hdy, hIntegratedFormula⟩ := hy₀.discretizeLevels hδ le_rfl
   exact ⟨y, hf, hm, hD, (dist_triangle y y₀ x).trans (by linarith), hIntegratedFormula⟩
 
-open Real RationalFiltrationReduction NumberFieldLocalShuktaData in
+open Real RationalFiltrationReduction NumberFieldLocalShuktaData Ext in
 theorem ShuktaAnalyticData.grid_box_degree_and_reduction_bounds {y z : w.W.M.F} {δ S : ℝ} (hδ : 0 < δ) (hS : δ ≤ S) (hLeftFiltrationGenerated : w.IsFinitelyGeneratedFiltration y)
     (hRightFiltrationGenerated : w.IsFinitelyGeneratedFiltration z) (hy : IsBoundedGridFiltration y δ S) (hz : IsBoundedGridFiltration z δ S) :
     w.numberFieldFiltrationDegree (y ⊞₂ z) ≤ w.numberFieldFiltrationDegree y + w.numberFieldFiltrationDegree z + w.fieldConstant * S * log (2 * S / δ) ∧
@@ -968,8 +968,8 @@ theorem ShuktaAnalyticData.grid_box_degree_and_reduction_bounds {y z : w.W.M.F} 
     (fun _ _ q hq ↦ by simp [baseLocalPointFamily] at hq)
   simp [localPointAdjustedFiltrationDegree, baseLocalPointFamily] at h
   refine ⟨by simpa using h ∅, fun s ↦ ?_, fun p ↦ ?_⟩
-  · simpa only [mul_comm] using le_trans (le_add_of_nonneg_left (Ext.number_field_filtration_degree_nonneg w.toExt
-      (Ext.pairing_add_inner_le_pairing_box w.toExt hLeftFiltrationGenerated hRightFiltrationGenerated))) (h s)
+  · simpa only [mul_comm] using le_trans (le_add_of_nonneg_left (number_field_filtration_degree_nonneg w.toExt
+      (pairing_add_inner_le_pairing_box w.toExt hLeftFiltrationGenerated hRightFiltrationGenerated))) (h s)
   · have e := grid_box_defect_pairing_formula w.toNumberFieldLocalShuktaData p hLeftFiltrationGenerated hRightFiltrationGenerated hS0
     have i := centered_pairing_le_residue_pairing w.toNumberFieldLocalShuktaData p y z
     linarith
@@ -1401,19 +1401,19 @@ theorem galois_step_degree_overhead_le {S L l a lq k R d fieldConstant : ℝ} (h
 end GaloisStepArithmetic
 namespace GaloisShearNodes
 
-theorem interpolation_node_injective k : Function.Injective fun v : Fin k ↦ ((DigitFiltrations.DigitWindowLifts.chartTransformedFamily k v : ℤ) : L) := by
+theorem interpolation_node_injective k : Function.Injective fun v : Fin k ↦ ((DigitWindowLifts.chartTransformedFamily k v : ℤ) : L) := by
   intro a b h
-  simp [DigitFiltrations.DigitWindowLifts.chartTransformedFamily, neg_inj] at h
+  simp [DigitWindowLifts.chartTransformedFamily, neg_inj] at h
   omega
 
 /-- Constructs an integral Galois node family with upper-triangular unit shear matrices. -/
 def mkShearNodeFamily (w : ShuktaAnalyticData L) {k : ℕ} (hk : 1 ≤ k) (z : Fin k → w.W.M.F) (R : ℕ) (hf : ∀ v, w.IsFinitelyGeneratedFiltration (z v))
     (hz : ∀ v, PolynomialFiltrations.IsBoundedIntegralFiltration (z v) R) : w.IntegralNumberFieldNodeFamily k where
-  toDivisorFiltrationData := DigitFiltrations.DigitWindowLifts.configOfDistinctPoints (interpolation_node_injective k) z R hz
+  toDivisorFiltrationData := DigitWindowLifts.configOfDistinctPoints (interpolation_node_injective k) z R hz
   integralNodeMatrices v := !![1, ((v : ℕ) : 𝓞 L); 0, 1]
   cast v := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [DigitFiltrations.DigitWindowLifts.configOfDistinctPoints, castIntMatrix, toF]
+    fin_cases i <;> fin_cases j <;> simp [DigitWindowLifts.configOfDistinctPoints, castIntMatrix, toF]
   one v := by simp
   fin := hf
   H := k
@@ -1644,7 +1644,7 @@ theorem exists_coord_sqrt_split_coupling (b : Module.Basis D ℤ O) [Nonempty D]
   have hJointlyIndepShifted :=
     jointly_indep_comp hJointlyIndepLAndW (fun _ ↦ Prod.snd)
   refine ⟨fun ω j ↦ renameDigits (g j) X₁ ω, fun ω j ↦ renameDigits (g j) Y₁ ω, ?_, ?_⟩
-  · exact DigitProbabilityLemmas.locally_uniform_comp_equiv
+  · exact locally_uniform_comp_equiv
       (locally_uniform_pi_iff.2 ⟨fun j ↦ hUnifX1Y1.renameDigits (g j), jointly_indep_comp hJointlyIndepShifted (fun _ w ↦ (w.1, w.2.1))⟩)
       (Equiv.arrowProdEquivProdArrow D (fun _ ↦ ZMod q₀) (fun _ ↦ ZMod q'))
   intro m _ hm ρ
@@ -1673,7 +1673,7 @@ theorem exists_coord_sqrt_split_coupling (b : Module.Basis D ℤ O) [Nonempty D]
       (fun _ _ _ h ↦ congrArg Prod.fst h) (fun _ _ _ h ↦ congrArg Prod.snd h) ?_).mono ?_ ?_
     · intro j
       rw [← hActionMatchesL j]
-      refine (hI.renameDigits (g j)).mono (DigitProbabilityLemmas.determined_by_refl _) fun ω ω' h ↦ ?_
+      refine (hI.renameDigits (g j)).mono (determined_by_refl _) fun ω ω' h ↦ ?_
       exact Prod.ext (ZMod.val_injective q (Int.ofNat.inj (congrArg Prod.fst h))) (congrArg (Prod.snd : ℤ × ZMod (i + 1) → ZMod (i + 1)) h)
     · intro ω ω' h
       exact congrArg (fun t ↦ ∑ j, ρ (b j) * t j) h
@@ -1702,7 +1702,7 @@ theorem exists_coord_sqrt_split_coupling (b : Module.Basis D ℤ O) [Nonempty D]
       ((hA.commonRefinement ((hX₁.commonRefinement hLocY1).comp fun p ↦ p.1 + ((-(v : ℤ) * (p.2.val : ℤ) : ℤ) : ZMod q₀))).comp fun p ↦ p.1 ≠ ((p.2.val : ℤ) : ZMod (i + 1))) (h3 v hv)
     have hV :=
       fun j ↦ funext fun ω ↦ by
-        simpa only [Y, shiftBy, DigitFiltrations.liftModularBasisVector, renameDigits, Function.comp_apply] using
+        simpa only [Y, shiftBy, liftModularBasisVector, renameDigits, Function.comp_apply] using
           (shear_shift_coord_eq b (fun j ↦ renameDigits (g j) X₁ ω) (fun j ↦ renameDigits (g j) Y₁ ω) v j).symm
     have hsum (ω : DigitSampleSpace) : aggregate A ω = aggregate (E ⟨i, hm⟩) ω - a * aggregate (E₀ ⟨i, hm⟩) ω := by
       rw [Finset.mul_sum, ← Finset.sum_sub_distrib]

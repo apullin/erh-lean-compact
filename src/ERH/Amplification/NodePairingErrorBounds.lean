@@ -1054,14 +1054,14 @@ theorem integral_trimmed_restricted_sub_eq {p : ℕ} (hDigitIntervalMeasurable :
           ⟨(hsupp μ h).1, (hsupp μ h).2.trans hBarycenterTranslationEq.le⟩
         simp [h0, trimmed_weight_eq_zero_of_eq_zero h0]
 
-open Set in
+open Set NNReal in
 /-- Bounds the log-measure L2 norm squared of a restricted supported digit weight by 4 * l^2. -/
 theorem integral_sq_restricted_weight_le {p : ℕ} (hDigitIntervalMeasurable : DigitFiltrationSynthesis.openDigitInterval p = Ioo 1 (p : ℝ)) {f : ℝ → ℝ≥0}
     (hf : Measurable f) {l : ℝ} (hl : 1 ≤ l) (hfl : ∀ μ, (f μ : ℝ) ≤ l)
     (hfμ : ∀ μ, 0 ≤ μ → (f μ : ℝ) ≤ μ) (hsupp : ∀ μ, f μ ≠ 0 → μ ∈ Icc 1 (2 * l)) :
     ∫ μ, (restrictToDigitInterval p f μ : ℝ) ^ 2 ∂logDigitMeasure p ≤ 4 * l ^ 2 := by
   have hF μ : (restrictToDigitInterval p f μ : ℝ) ≤ f μ :=
-    NNReal.coe_le_coe.2 (indicator_le_self _ _ _)
+    coe_le_coe.2 (indicator_le_self _ _ _)
   unfold logDigitMeasure
   rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop)
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -1070,7 +1070,7 @@ theorem integral_sq_restricted_weight_le {p : ℕ} (hDigitIntervalMeasurable : D
     intro μ
     by_cases h0 : f μ = 0
     · have hz : restrictToDigitInterval p f μ = 0 := by simp_all [restrictToDigitInterval]
-      simp only [hz, NNReal.coe_zero, zero_pow (by decide : 2 ≠ 0), smul_zero]
+      simp only [hz, coe_zero, zero_pow (by decide : 2 ≠ 0), smul_zero]
       exact indicator_nonneg (fun _ _ ↦ zero_le_one.trans hl) μ
     have hx := hsupp μ h0
     have hx0 := zero_lt_one.trans_le hx.1
@@ -1125,14 +1125,14 @@ theorem trimmed_weight_pairing_deficit_eq (k : ℕ) {f : ℝ → ℝ≥0} (hf : 
 section DigitFiltrationModel
 variable {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} (B : DigitFiltrationModel p M)
 
-open Real Set DigitFiltrationModel in
+open Real Set DigitFiltrationModel OnePoint in
 /-- Approximates the Fourier kernel of a digit weight by the scaled convolution of its trimmed and residual parts. -/
 theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk : 3 ≤ N.card) (s : ZMod p)
     (hm : B.m.real univ = log p) {f : ℝ → ℝ≥0} (hf : IsDigitWeight p f)
     (hfx : ∀ μ ∈ Ico (1 : ℝ) p, (f μ : ℝ) ≤ μ) {hi : ℝ} (hhi : 0 ≤ hi)
     (hWeightZeroAboveHi : ∀ μ ∈ Ico (1 : ℝ) p, hi < μ → f μ = 0) :
     dist (realPlaceFourierKernel p N (windowLogLinearForm B f) s) ((N.card : ℝ≥0) • (windowLogLinearForm B (dampedDigitWeight N.card f) s ⊞₂
-      windowLogLinearForm B (f - dampedDigitWeight N.card f) OnePoint.infty)) ≤ 2 * N.card * hi * √(log p) / p := by
+      windowLogLinearForm B (f - dampedDigitWeight N.card f) infty)) ≤ 2 * N.card * hi * √(log p) / p := by
   set k := N.card
   have hk0 : (0 : ℝ) < k := by positivity
   set A := {μ | 2 * μ ≤ k * (f μ : ℝ)}
@@ -1156,13 +1156,13 @@ theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk :
   have h := fiber_projective_add_of_disjoint B SpecialFiberModel.linearIndependent_digit_basis_pair h1 h2 hw N s
   have hStd : projectiveLineVector p (e p 0) (e p 1) = projectiveDigitVector := rfl
   rw [hsum, hStd] at h
-  rw [h, hr, hd, ← box_four_lines_eq_box_add_weights B he1 hr1 he2 hr2 (OnePoint.coe_ne_infty s), smul_box_distrib]
+  rw [h, hr, hd, ← box_four_lines_eq_box_add_weights B he1 hr1 he2 hr2 (coe_ne_infty s), smul_box_distrib]
   refine (dist_box_le_sum_dist _ _ _ _).trans ((add_le_add (dist_le_zero.2 ?_) ?_).trans_eq (zero_add _))
   · have hb μ (h : μ ∈ A) : F1 μ = f μ := indicator_of_mem h f
     have h0 μ (h : μ ∉ A) : F1 μ = 0 := indicator_of_notMem h f
     have hc := fiber_eq_two_lines_of_weight_range B SpecialFiberModel.linearIndependent_digit_basis_pair h1 N
-      (fun μ hx => (em (2 * μ ≤ k * (f μ : ℝ))).symm.imp (h0 μ) fun h ↦ by grind)
-      (OnePoint.coe_ne_infty s)
+      (fun μ hx ↦ (em (2 * μ ≤ k * (f μ : ℝ))).symm.imp (h0 μ) fun h ↦ by grind)
+      (coe_ne_infty s)
     rw [hStd] at hc
     have hs g (hg : IsDigitWeight p g) v :=
       vector_smul_invariant B hg (k : ℝ≥0) (projective_vector_ne_zero (p := p) v)
@@ -1240,7 +1240,7 @@ theorem dist_fourier_kernel_trimmed_split (N : Finset (OnePoint (ZMod p))) (hk :
       exact funext fun μ ↦ tsub_eq_of_eq_add (by simpa [h2'', ← div_eq_inv_mul] using (add_halves (f2 μ)).symm)
     rw [fiber_projective_lines_eq_field B N _ h2, hRes, hHalf, smul_box_distrib]
     have hsmul v := vector_smul_invariant B hh2' (k : ℝ≥0) (projective_vector_ne_zero (p := p) v)
-    rw [← hsmul, ← hsmul, ← (plane_pair_eq_box_of_ne B hg2' (OnePoint.coe_ne_infty s)).1]
+    rw [← hsmul, ← hsmul, ← (plane_pair_eq_box_of_ne B hg2' (coe_ne_infty s)).1]
     show dist (field B a b) (V B g2) ≤ _
     have hdir : dist (field B 0 b) 0 ≤ X * √(log p) := by
       rw [← sq_le_sq₀ dist_nonneg (by positivity), mul_pow, ← hm, sq_sqrt measureReal_nonneg]
@@ -1346,7 +1346,7 @@ open MeasureTheory
 open scoped NNReal BigOperators
 open Shukta Shukta.DigitFiltrations MetricCone
 
-open Finset DigitWindowLifts DigitWeightTrim in
+open Finset DigitWindowLifts DigitWeightTrim ProjectiveDigit in
 /-- Bounds the approximate shear-node evaluations and their pairing-minus-norm deficit at a prime fiber. -/
 theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} (c : Core W) (D : SingleDigitFiltrationSystem c.W') {k : ℕ}
     (hk : 3 ≤ k) (hkp : k ≤ p) {f : ℝ → ℝ≥0} (hf : IsDigitWeight p f) {l δ : ℝ} (hl : 1 ≤ l) (hδ : 0 ≤ δ)
@@ -1372,7 +1372,7 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
   have hr : IsDigitWeight p f'' := hf.subtractProfiles hf'.1
   have hm := D.digit_measure_eq_logDigitMeasure (hk.trans hkp)
   obtain ⟨B, hmB, hF⟩ := exists_digit_model_for_pair D he
-  let L := ProjectiveDigit.windowLogLinearForm B
+  let L := windowLogLinearForm B
   let T (s : ℤ) := L f' (s : ZMod p) ⊞₂ L f'' OnePoint.infty
   let a (v : Fin k) : ℤ := -(v : ℕ)
   let A (v : Fin k) : OnePoint (ZMod p) := (a v : ZMod p)
@@ -1418,7 +1418,7 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
   have hE : (k : ℝ) * δ + 2 ≤ E := by linarith
   have hp g g' (hg : IsDigitWeight p g) (hg' : IsDigitWeight p g') (u v : OnePoint (ZMod p)) :
       conePairing (L g u) (L g' v) = if u = v then ∫ μ, ((g μ : ℝ) * g' μ) ∂logDigitMeasure p else 0 := by
-    simpa only [hmB, hm] using ProjectiveDigit.pairing_line_line_eq_integral_ite B hg hg' u v
+    simpa only [hmB, hm] using pairing_line_line_eq_integral_ite B hg hg' u v
   let S (g : ℝ → ℝ≥0) := ∫ μ, (g μ : ℝ) ^ 2 ∂logDigitMeasure p
   have hnorm g (hg : IsDigitWeight p g) v : radialNorm (L g v) ^ 2 = S g := by
     simpa [S, cone_pairing_self, sq] using hp _ _ hg hg v v
@@ -1447,7 +1447,7 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
   let I := ∫ μ, ((f μ : ℝ) * f' μ) ∂logDigitMeasure p
   have hXY v : conePairing (X v) (Y (a v)) = k * I := by
     have hs : A v ≠ OnePoint.infty := by aesop
-    obtain ⟨K, hK, hmem⟩ := ProjectiveDigit.exists_flat_cone_two_lines B hs
+    obtain ⟨K, hK, hmem⟩ := exists_flat_cone_two_lines B hs
     dsimp only [X, Y]
     rw [cone_pairing_smul_right, (c.core_map_preserves_pairing_norm _ _).1, ← hV]
     change _ * conePairing (L f (A v)) (L f' (A v) ⊞₂ L f'' OnePoint.infty) = _
@@ -1772,16 +1772,16 @@ theorem IsBoundedDecreasingDigitProfile.const_mul_of_profile_bound {n : ℕ} {a 
     IsBoundedDecreasingDigitProfile n fun m μ ↦ c * a m μ := Cone.bounded_decreasing_profile_smul ha c
 
 namespace SmoothedDigitProfiles
-open Real in
+open Real Set in
 theorem log_digit_measure_Icc_le (p : ℕ) [Fact p.Prime] {A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) :
-    logDigitMeasure p (Set.Icc A B) ≤ ENNReal.ofReal (log (B / A)) := by
+    logDigitMeasure p (Icc A B) ≤ ENNReal.ofReal (log (B / A)) := by
   rw [log_div (hA.trans_le hAB).ne' hA.ne', ← volume_Icc]
-  refine (measure_mono (t := log ⁻¹' Set.Icc (log A) (log B)) ?_).trans ?_
+  refine (measure_mono (t := log ⁻¹' Icc (log A) (log B)) ?_).trans ?_
   · exact fun x hx ↦ ⟨log_le_log hA hx.1, log_le_log (hA.trans_le hx.1) hx.2⟩
   rw [← Measure.map_apply measurable_log measurableSet_Icc, DigitFiltrations.DigitReplication.map_logDigitMeasure_log]
   exact Measure.restrict_apply_le _ _
 
-open Set DigitFiltrationSynthesis Real in
+open Set DigitFiltrationSynthesis Real ENNReal in
 theorem digit_error_le_log_integral {p : ℕ} [Fact p.Prime] {f g : ℝ → ℝ≥0} {δ A B : ℝ} (hA : 0 < A) (hAB : A ≤ B) (hδ : 0 ≤ δ)
     (hfg : ∀ μ, |(f μ : ℝ) - g μ| ≤ δ) (hsupp : ∀ μ, f μ ≠ g μ → μ ∈ Icc A B) :
     digitWeightDistSq p (restrictToDigitInterval p f) (restrictToDigitInterval p g) ≤ δ ^ 2 * log (B / A) := by
@@ -1794,9 +1794,9 @@ theorem digit_error_le_log_integral {p : ℕ} [Fact p.Prime] {f g : ℝ → ℝ�
     rw [← sq_abs]
     bound
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _) ((integrable_indicator_iff measurableSet_Icc).2
-    (integrableOn_const ((log_digit_measure_Icc_le p hA hAB).trans_lt ENNReal.ofReal_lt_top).ne)) (.of_forall hPointwiseRewrite)).trans ?_
+    (integrableOn_const ((log_digit_measure_Icc_le p hA hAB).trans_lt ofReal_lt_top).ne)) (.of_forall hPointwiseRewrite)).trans ?_
   rw [integral_indicator_const _ measurableSet_Icc, smul_eq_mul]
-  exact (mul_le_mul_of_nonneg_right (ENNReal.toReal_le_of_le_ofReal (log_nonneg ((one_le_div hA).mpr hAB))
+  exact (mul_le_mul_of_nonneg_right (toReal_le_of_le_ofReal (log_nonneg ((one_le_div hA).mpr hAB))
     (log_digit_measure_Icc_le p hA hAB)) (sq_nonneg δ)).trans_eq (mul_comm _ _)
 end SmoothedDigitProfiles
 
@@ -2024,8 +2024,8 @@ theorem exists_snapped_tiled_window_approx {e : ℝ → ℝ} (he : IsTiledWindow
       (discrete_window_monotoneOn he hk0 hk1 hh j2x j3x) (discrete_window_antitoneOn he hk0 hk1 hh j2x j3x)
       (y := ((α : ℝ) + 1) / A) (by positivity) (by rw [div_le_one hAr]
                                                    exact_mod_cast hal)
-  have hu := fun α hal => hB M hM0 _ (hpq α hal).1 (hpq α hal).2.1
-  have hv := fun α hal => hB a ha0 _ (hpq α hal).2.2.1 (hpq α hal).2.2.2.1
+  have hu := fun α hal ↦ hB M hM0 _ (hpq α hal).1 (hpq α hal).2.1
+  have hv := fun α hal ↦ hB a ha0 _ (hpq α hal).2.2.1 (hpq α hal).2.2.2.1
   have grid {x y : ℝ} (h : M ≤ y) (hx : 9 / 10 * y ≤ x) :=
     exp_ceil_log_grid_bounds hb (show g.β ≤ x by linarith) het0
   have hU α (hal : α < A) := grid le_rfl (hu α hal).1

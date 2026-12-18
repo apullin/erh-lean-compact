@@ -234,12 +234,9 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
     have hloc : Loc (red ∘ G.has_nontrivial_field_element 0) := by
       rw [← hLift]
       exact hU.1.comp (red ∘ liftModularBasisVector basis)
-    have hPair := tower w sc sc' g p0 tau0 tau1 G (C0.mono hStep) cap err err hAdm
+    have hPair := tower w sc sc' g p0 tau0 tau1 G (C0.mono hStep) projectiveScale hAdm rfl rfl rfl rfl rfl hFieldT
       rfl (hCeil ▸ le_ceil _) hN2 (hTimeExponentControl 20 (by omega)) hNewErrorLeInvSquare
-      hRankPos (logBound hInitialLeTarget)
-      (fun r k τ => (input r k τ).toDigitPatternLiftFamily)
-      (fun r k τ => (large r k τ).toDigitPatternLiftFamily)
-      (fun r k τ _ => (input r k τ).radial_norm_le_support_radius w)
+      hRankPos (logBound hInitialLeTarget) input large
       N0 (by rwa [hTowerPrimeEq]) hLog (by
         refine ⟨A, by positivity, ?_, ?_⟩
         · rw [← rpow_natCast _ (card w.D), ← rpow_mul (by positivity),
@@ -259,10 +256,10 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
               change ((N0 * u : ℕ) : ℝ) ≤ _ at hTargetLeTwiceMZero
               rw [cast_mul] at hTargetLeTwiceMZero
               linarith [mul_le_mul_of_nonneg_right h (cast_nonneg N0)])
-      (100 * err * t) (by positivity) hTowerKappaBound (fun k _ hk τ => by
+      (100 * err * t) (by positivity) hTowerKappaBound (fun k hk τ => by
         rw [cone_pairing_comm]
         exact (large _ _ τ).pairing_bound_for_projective_box w hFieldT
-          (G.uniform_large_coords hk.le) hloc ((ShuktaAnalysis.entropy_le_log_fintype_card hloc).trans hcard))
+          (G.uniform_large_coords hk) hloc ((ShuktaAnalysis.entropy_le_log_fintype_card hloc).trans hcard))
     have hTau := sc'.mismatch_tolerance_pos
     have hSize := (large G.n 0 1).hat.trans
       (mul_le_mul_of_nonneg_left (cast_le.mpr hInitialLeTarget) hTau.le)

@@ -1663,66 +1663,6 @@ open Matrix AtomlessApproximation
 variable {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p.Prime] [CharP K p]
   [Algebra (ZMod p) K] [IsAlgClosed K]
 
-/-- A projective filtration family on a unit-mass system has arbitrarily close atomless approximations in rank-preserving extensions. -/
-theorem IsProjectiveFiltrationFamily.exists_atomless_approximation (hM : M.totalValuation = 1) {L : OnePoint K → DigitFiltration M} (hL : IsProjectiveFiltrationFamily p L)
-    {ε : ℝ} (hε : 0 < ε) : ∃ (M' : RankedSubspaceSystem.{0} K) (φ : _) (hφ : _) (L' : OnePoint K → DigitFiltration M'),
-      IsProjectiveFiltrationFamily p L' ∧ HasAtomlessPrimeLaws p L' ∧ (∀ s, dist (L' (primePointEmbedding p s)) (mapFiltration φ hφ (L (primePointEmbedding p s))) ≤ ε) ∧
-      ∀ y, IsTripleCompatible L y → IsTripleCompatible L' (RankedSubspaceSystem.mapFiltration φ hφ y) := by
-  obtain ⟨i₀, hi⟩ := exists_pow_lt_of_lt_one hε
-    (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt))
-  have w (n : ℕ) : 0 < digitScale p i₀ n := by
-    have := (Fact.out : p.Prime).pos
-    unfold digitScale
-    positivity
-  have h0 : digitScale p i₀ 0 < ε := by simpa [digitScale, inv_pow] using hi
-  let 𝒰 := hyperfilter ℕ
-  let S (n : ℕ) := (nonempty_finite_digit_extension hM hL i₀ n).some
-  let T s i := (S i).T s
-  let φ i := (S i).φ
-  have mass i := (S i).mass.le
-  have hr (i : ℕ) : digitScale p i₀ 0 - digitScale p i₀ i ≤ ε :=
-    (sub_le_self _ (w i).le).trans h0.le
-  have ht (s : OnePoint K) := ValuedFiltration.IsUltrafilterTight.of_approximation_by_tight_families
-      (𝒰 := 𝒰) (x := T s) fun δ hδ ↦ by
-    obtain ⟨A, hA⟩ := ((ValuedFiltration.tendsto_dist_truncate_nat (L s)).eventually (gt_mem_nhds hδ)).exists
-    choose y hy hd using fun i ↦ (S i).tail s A
-    exact ⟨y, FiltrationUltralimitTheory.IsUltrafilterTight.tight_of_eventually_bounded_support
-      (.of_forall fun i ↦ (hy i).mono (add_le_add_right (hr i) _)),
-      .of_forall fun i ↦ (hd i).trans hA.le⟩
-  obtain ⟨N, ⟨U⟩⟩ := ultralimit_order_map_compat 𝒰 (fun i ↦ (S i).N) 1 mass
-  let V := U.subspaceLatticeUltraproduct Unit
-  have hφ : ∀ A, subspaceRank (M := N) ((U.homToUltraproduct φ).app Unit A) = subspaceRank A := fun A ↦ by
-    simp [φ, U.hom_to_ultraproduct_app, U.ultraproduct_class_rank, (S _).preserves_unit_rank, real_ultralimit_const]
-  let m i := mapFiltration (φ i) (S i).preserves_unit_rank
-  have hm (y : DigitFiltration M) : mapFiltration _ hφ y = U.filtrationUltralimit fun i ↦ m i y :=
-    V.map_fixed_filtration_ultralimit _ _ _ _ _ _ (fun _ ↦ rfl) y
-  have tight (y : DigitFiltration M) : ValuedFiltration.IsUltrafilterTight 𝒰 fun i ↦ m i y :=
-    .tight_of_eventually_fixed_slope_measure (.of_forall fun i ↦ map_filtration_slope_measure _ _ y)
-  refine ⟨N, _, hφ, fun s ↦ U.filtrationUltralimit (T s), ⟨fun s s' ne ↦ V.opposite_ultraproduct_of_eventually (ht _) (ht _) (.of_forall fun i ↦ (S i).is_projective_family.opposite_pairs s s' ne), fun s ↦ ?_⟩,
-    fun s a ↦ ?_, fun s ↦ ?_, fun y ↦ ?_⟩
-  · exact (projective_conv_ultralimit p _ _ U mass T fun v _ ↦ ht v).trans
-      (congrArg U.filtrationUltralimit (funext fun i ↦ (S i).is_projective_family.conv_triple_eq_self s))
-  · letI : IsProbabilityMeasure (L (primePointEmbedding p s)).slopeMeasure :=
-      isProbabilityMeasure_iff_real.2 ((ValuedFiltration.slope_measure_real_univ _).trans hM)
-    refine nonpos_iff_eq_zero.1 (ge_of_tendsto'
-      (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (2⁻¹ : ℝ≥0∞) < 1)) fun n ↦ ?_)
-    refine ultralimit_atom_le_of_interval_bound V (ht _) (mul_pos two_pos (w n)) (ENNReal.pow_ne_top (by norm_num)) ?_ a
-    refine Nat.hyperfilter_le_atTop ((eventually_ge_atTop n).mono fun i hi ↦ ?_)
-    dsimp only [T]
-    intro b
-    rw [(S i).law, convolution_Ico_eq_lintegral]
-    have hb := sign_sum_interval_bound_of_le (w · |>.le) (twice_next_digit_scale_le i₀) hi
-    exact (lintegral_mono fun _ ↦ hb _).trans (by simp)
-  · rw [hm]
-    exact le_of_tendsto (V.ultralimit_map_compatibility (ht _) (tight _))
-      (.of_forall fun i ↦ ((S i).dist_le _).trans (hr i))
-  · rw [hm]
-    have split (s s' : OnePoint (ZMod p)) (ne : s ≠ s') k :=
-      compatible_filtration_ultralimit V (ht _) (ht _) (tight y)
-      (fun i ↦ (S i).is_projective_family.opposite_pairs s s' ne) fun i ↦ (S i).pairwise_split s s' y ne k
-    simp only [IsTripleCompatible, ← prime_point_zero p, ← prime_point_one p, ← prime_point_infty p]
-    rintro ⟨h01, h0i, h1i⟩
-    exact ⟨split _ _ (by simp) h01, split _ _ (by simp) h0i, split _ _ (by simp) h1i⟩
 
 end
 
@@ -1839,23 +1779,6 @@ section
 open SubspaceSystem.Sub (unitSubmodule mem_iff_apply_unit_mem unit_submodule_mono)
 variable {M : RankedSubspaceSystem.{0} K}
 
-/-- A bound on a triangular sum of nonnegative entries gives a small entry inside a prescribed square window. -/
-theorem exists_small_entry_of_triangle_sum {c : ℕ → ℕ → ℝ} (hc : ∀ s d, 0 ≤ c s d) {T s₀ W : ℕ} (hW : 0 < W) (hT : s₀ + 2 * W ≤ T)
-    {S : ℝ} (hS : ∑ t ∈ range T, ∑ s ∈ range (t + 1), c s (t + 1 - s) ≤ S) :
-    ∃ a < W, ∃ u < W, (W : ℝ) ^ 2 * c (s₀ + a) (u + 1) ≤ S := by
-  by_contra! h
-  let f (p : ℕ × ℕ) : Σ _ : ℕ, ℕ := ⟨s₀ + p.1 + p.2, s₀ + p.1⟩
-  have key := sum_le_sum_of_injOn (s := range W ×ˢ range W)
-    (t := (range T).sigma fun t ↦ range (t + 1))
-    (f := fun p ↦ c (s₀ + p.1) (p.2 + 1)) (g := fun q ↦ c q.2 (q.1 + 1 - q.2)) f
-    (by rintro ⟨a, u⟩ - ⟨b, v⟩ - hq; aesop)
-    (by grind) (by intro p _; simp [f]; rw [show s₀ + p.1 + p.2 + 1 - (s₀ + p.1) = p.2 + 1 by omega])
-    (fun _ _ _ ↦ hc _ _)
-  rw [sum_sigma] at key
-  have lt := sum_lt_sum_of_nonempty (s := range W ×ˢ range W) (by aesop) fun p hp ↦ h p.1 (by simp_all) p.2 (by simp_all)
-  rw [← mul_sum, sum_const, card_product, card_range, nsmul_eq_mul, Nat.cast_mul, ← pow_two] at lt
-  exact lt.not_ge (mul_le_mul_of_nonneg_left (key.trans hS) (sq_nonneg _))
-
 /-- Three uniformly integral filtrations whose zero and infinity steps are complementary at the prescribed opposite integer indices. -/
 structure IntegralTriple (M : RankedSubspaceSystem.{0} K) where
   x₀ : M.F
@@ -1921,20 +1844,6 @@ def localFiltrationBoxDefect (s d : ℕ) : ℝ := subspaceRank (T.P (T.R - s)) -
 /-- The sum of the expected step ranks minus the rank of the constrained polynomial section space. -/
 def sectionRankDeficit (e : ℕ) : ℝ := ∑ j ∈ range e, subspaceRank (T.x₁.step ((3 * T.R : ℕ) - j)) - subspaceRank (T.tripleDivisorData.divisorConstrainedLevel e)
 
-/-- The sum of local evaluation defects along a diagonal is bounded by the corresponding section rank deficit. -/
-theorem sum_box_defects_le_section_deficit (t : ℕ) : ∑ s ∈ range t, T.localFiltrationBoxDefect s (t - s) ≤ T.sectionRankDeficit (2 * T.R + t) := by
-  have mono (z : M.F) : Monotone (fun i : ℕ ↦ z.step (T.R - i)) :=
-    fun _ _ h ↦ z.anti (by gcongr)
-  have hS := section_rank_le_sum_value_ranks (A := T.A T.x₀) (A' := T.A T.x') (mono T.x₀) (mono T.x') (P := T.P) (e := 2 * T.R)
-    (fun i hi ↦ T.coeff_inf_eq_bot_of_short_length le_rfl hi) t (T.R : ℤ)
-  have hG := subspace_rank_mono (T.sections_le_node_constraints (2 * T.R + t))
-  have hP : ∑ s ∈ range t, subspaceRank (T.P (T.R - s)) ≤
-      ∑ j ∈ range (2 * T.R + t), subspaceRank (T.x₁.step ((3 * T.R : ℕ) - j)) := by
-    rw [sum_range_add]
-    exact le_add_of_nonneg_of_le (sum_nonneg fun _ _ ↦ subspace_rank_nonneg _)
-      (sum_le_sum fun s _ ↦ by simp [P, sub_add_eq_sub_sub] <;> ring_nf <;> rfl)
-  simpa only [localFiltrationBoxDefect, sectionRankDeficit, sum_sub_distrib] using sub_le_sub hP (hG.trans hS)
-
 variable [Infinite K]
 
 /-- The sum of section rank deficits equals half the difference between the input and divisor fiber squared norms. -/
@@ -1950,9 +1859,8 @@ theorem sum_deficits_eq_norm_sq_difference {q : K × K} (hq : q ≠ 0) :
     show D.totalWindowRadius = ρ from rfl, Fin.sum_univ_one] at h1
   dsimp only [D, ρ] at h1
   have h2 := T.tripleDivisorData.sum_generated_ranks_eq_norm_formula hq
-  have hR : T.tripleDivisorData.totalWindowRadius = 3 * T.R := by
-    simp [DivisorFiltrationData.totalWindowRadius, tripleDivisorData]
-  rw [hR] at h2
+  rw [show T.tripleDivisorData.totalWindowRadius = 3 * T.R by
+    simp [DivisorFiltrationData.totalWindowRadius, tripleDivisorData]] at h2
   have hm : ∑ v, (T.tripleDivisorData.z v).slopeMoment = T.x₁.slopeMoment := by
     rw [Fin.sum_univ_three]
     show T.x₀.slopeMoment + T.x'.slopeMoment + T.x₁.slopeMoment = _
@@ -1989,9 +1897,8 @@ theorem diagonal_sum_sub_mem_boundary (h₁ : ∀ i, G.lowerGradeSubspace i ≤ 
   let y := ∑ j, f j
   set w := (G.gradeScalarEndomorphism c).1 y - ∑ j, b j • f j
   suffices hW : ∀ i ∈ Ico (-T) T, (G.π i).1 w ∈ unitSubmodule (shiftedOppositeStep i) by
-    have split : (1 - ∑ i ∈ Ico (-T) T, G.π i).1 w
-        + ∑ i ∈ Ico (-T) T, (G.π i).1 w = w := by simp
-    rw [← split]
+    rw [← show (1 - ∑ i ∈ Ico (-T) T, G.π i).1 w
+        + ∑ i ∈ Ico (-T) T, (G.π i).1 w = w by simp]
     refine add_mem (unit_submodule_mono le_sup_left ?_) (unit_submodule_mono le_sup_right (Submodule.sum_mem _ fun i hi ↦ ?_))
     · refine unit_submodule_mono (U := (⊤ : M.Sub Unit).endomorphismImage _) ?_
         (mem_unit_submodule_end_image_iff.2 ⟨w, trivial, rfl⟩)
@@ -2049,9 +1956,7 @@ theorem int_choose_add_prime_pow_cast (m : ℤ) {J n : ℕ} (hn : n < p ^ J) (k 
     have := mem_antidiagonal.1 hab
     rw [Int.cast_mul, choose_natCast, Int.cast_natCast,
       (CharP.cast_eq_zero_iff K p _).2 ((Fact.out : p.Prime).dvd_choose_pow (n := J) (k := b) (by grind) (by omega)), mul_zero]
-  induction k with
-  | zero => simp
-  | succ k ih => grind
+  induction k <;> grind
 
 /-- In characteristic p, choosing a multiple of a prime power reduces to choosing from the quotient by that prime power. -/
 theorem nat_choose_prime_pow_mul_cast (m j i : ℕ) :
@@ -2130,28 +2035,6 @@ private theorem tendsto_rank_upper_grade (G : IntegerProjectionGrading M) :
 namespace ProjectiveFiltrationModel
 variable (S : ProjectiveFiltrationModel M)
 
-/-- A sufficiently large cutoff and small nonnegative offsets give arbitrarily small boundary rank. -/
-theorem exists_small_boundary_rank {ε : ℝ} (hε : 0 < ε) :
-    ∃ N : ℤ, ∀ᶠ θ in 𝓝[≥] (0 : ℝ), subspaceRank (boundaryErrorSpace S.G (S.shiftedOppositeStep θ) N) ≤ ε := by
-  have hsmall := gt_mem_nhds (show 0 < ε / 3 by positivity)
-  obtain ⟨N, h0, h1⟩ := (((tendsto_rank_upper_grade S.G).eventually hsmall).and
-    ((tendsto_rank_upper_grade S.G.reverseIntegerGrading).eventually hsmall)).exists
-  rw [S.G.reverse_grading_upper_eq_lower] at h1
-  have h (i : ℤ) : Tendsto (fun θ ↦ subspaceRank (S.G.upperGradeSubspace i ⊓ S.shiftedOppositeStep θ i)) (𝓝[≥] (0 : ℝ)) (𝓝 0) := by
-    let a := (i : ℝ) * S.h
-    have hs : ContinuousWithinAt (fun θ : ℝ ↦ -(a + θ)) (Set.Ici 0) 0 := by fun_prop
-    simpa [Function.comp_def, a, S.ge, shiftedOppositeStep, (S.compl (i * S.h)).inf_eq_bot,
-      NormalizedCompleteValuedLattice.val_bot, lattice_val_eq_subspace_rank, subspace_rank_bot] using
-      ((FiltrationMeasureTheory.continuousWithinAt_val_inf_step (S.G.upperGradeSubspace i) S.L' (-a)).comp_of_eq hs
-          (fun θ hθ ↦ by simpa [Set.mem_Iic] using Set.mem_Ici.1 hθ) (by simp)).tendsto
-  have hsum := tendsto_finsetSum (Ico (-N) N) fun i _ ↦ h i
-  simp only [sum_const_zero] at hsum
-  refine ⟨N, (hsum.eventually hsmall).mono fun θ hθ ↦ ?_⟩
-  unfold boundaryErrorSpace
-  refine (subspace_rank_sup_le_add _ _).trans ((add_le_add (subspace_rank_sup_le_add _ _)
-    (apply_sup_le_sum (f := subspaceRank) subspace_rank_bot (subspace_rank_sup_le_add _ _) _)).trans ?_)
-  linarith
-
 variable [Infinite K]
 
 variable (p : ℕ) [Fact p.Prime] [CharP K p]
@@ -2177,7 +2060,24 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
   have hl : Tendsto (fun a ↦ t - θ a) atTop (𝓝[≤] t) :=
     tendsto_nhdsWithin_iff.2 ⟨by simpa using tendsto_const_nhds.sub hlim, .of_forall fun a ↦ sub_le_self _ (hpos a).le⟩
   refine le_of_rel_nonpos (le_of_forall_pos_le_add fun ε hposE ↦ ?_)
-  obtain ⟨N, hN⟩ := S.exists_small_boundary_rank hposE
+  obtain ⟨N, hN⟩ : ∃ N : ℤ, ∀ᶠ θ in 𝓝[≥] (0 : ℝ), subspaceRank (boundaryErrorSpace S.G (S.shiftedOppositeStep θ) N) ≤ ε := by
+    have hsmall := gt_mem_nhds (show 0 < ε / 3 by positivity)
+    obtain ⟨N, h0, h1⟩ := (((tendsto_rank_upper_grade S.G).eventually hsmall).and
+      ((tendsto_rank_upper_grade S.G.reverseIntegerGrading).eventually hsmall)).exists
+    rw [S.G.reverse_grading_upper_eq_lower] at h1
+    have h (i : ℤ) : Tendsto (fun θ ↦ subspaceRank (S.G.upperGradeSubspace i ⊓ S.shiftedOppositeStep θ i)) (𝓝[≥] (0 : ℝ)) (𝓝 0) := by
+      let a := (i : ℝ) * S.h
+      simpa [Function.comp_def, a, S.ge, shiftedOppositeStep, (S.compl (i * S.h)).inf_eq_bot,
+        NormalizedCompleteValuedLattice.val_bot, lattice_val_eq_subspace_rank, subspace_rank_bot] using
+        ((FiltrationMeasureTheory.continuousWithinAt_val_inf_step (S.G.upperGradeSubspace i) S.L' (-a)).comp_of_eq (by fun_prop : ContinuousWithinAt (fun θ : ℝ ↦ -(a + θ)) (Set.Ici 0) 0)
+            (fun θ hθ ↦ by simpa using hθ) (by simp)).tendsto
+    have hsum := tendsto_finsetSum (Ico (-N) N) fun i _ ↦ h i
+    simp only [sum_const_zero] at hsum
+    refine ⟨N, (hsum.eventually hsmall).mono fun θ hθ ↦ ?_⟩
+    unfold boundaryErrorSpace
+    refine (subspace_rank_sup_le_add _ _).trans ((add_le_add (subspace_rank_sup_le_add _ _)
+      (apply_sup_le_sum (f := subspaceRank) subspace_rank_bot (subspace_rank_sup_le_add _ _) _)).trans ?_)
+    linarith
   replace hN := (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall fun a ↦ (hpos a).le⟩ :
     Tendsto θ atTop (𝓝[≥] (0 : ℝ))).eventually hN
   rw [zero_add]
@@ -2185,21 +2085,20 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
     ((FiltrationMeasureTheory.continuousWithinAt_val_inf_step X y t).tendsto.comp hl))
     (hN.mono fun a h ↦ le_trans ?_ h)
   have hp : p.Prime := Fact.out
-  have hprime : (0 : ℝ) < p := by exact_mod_cast hp.pos
+  have hprime : (0 : ℝ) < p := mod_cast hp.pos
   let C := 2 * √M.totalValuation + 1
   let E := 4 * C * (radialNorm y + 2 * C)
-  have ht := ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) (E * p ^ (j + a))
-  refine le_of_tendsto_of_tendsto' tendsto_const_nhds (by simpa using ht.add tendsto_const_nhds) fun m ↦ ?_
+  refine le_of_tendsto_of_tendsto' tendsto_const_nhds (by simpa using (ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) (E * p ^ (j + a))).add tendsto_const_nhds) fun m ↦ ?_
   let Λ := (p : ℝ≥0) ^ (j + a + m)
   have hLp : (0 : ℝ) < Λ := by push_cast [Λ]; positivity
   have hL := (NNReal.coe_pos.1 hLp).ne'
   have hScale : (1 : ℝ) ≤ Λ := by
     push_cast [Λ]
-    exact one_le_pow₀ (by exact_mod_cast hp.one_lt.le)
+    exact one_le_pow₀ (mod_cast hp.one_lt.le)
   let err (T : IntegralTriple M) :=
     (radialNorm T.x₁ ^ 2 - radialNorm (T.tripleDivisorData.divisorFiltration.evaluationFiber v) ^ 2) / 2
   have hR0 : ∀ᶠ R in atTop, err (S.indexedStep hL R) ≤ E * Λ := by
-    let z : M.F := Λ • S.L'
+    let z := Λ • S.L'
     let z' := z.translateLevels 1
     open ProjectiveInterpolation in
     filter_upwards [eventually_dist_round_le (Λ • S.L₀), eventually_dist_round_le (Λ • y),
@@ -2254,17 +2153,38 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
   have := le_abs_self F
   have := neg_le_abs F
   obtain ⟨s, hs⟩ := Int.eq_ofNat_of_zero_le (by omega : (0 : ℤ) ≤ R - F)
-  obtain ⟨r, ha, u, hu, hc⟩ := exists_small_entry_of_triangle_sum (c := T.localFiltrationBoxDefect)
-    (S := err T)
-    (fun _ _ ↦ sub_nonneg.2 (subspace_rank_mono (section_value_le_step _ _))) hWpos (s₀ := s) (show s + 2 * W ≤ 4 * R by omega) (by
-      dsimp only [err]
-      rw [← T.sum_deficits_eq_norm_sq_difference statusFlagWeight,
-        show 2 * (3 * T.R) = 2 * T.R + 4 * T.R by omega, sum_range_add]
-      refine le_add_of_nonneg_of_le (sum_nonneg fun e he ↦ ?_) (sum_le_sum fun t _ ↦ T.sum_box_defects_le_section_deficit (t + 1))
-      have hz := T.sections_le_node_constraints (e + 1)
-      simp only [SectionConstraints, fun i : Fin (e + 1) => T.coeff_inf_eq_bot_of_short_length (mem_range.1 he) i.2,
-        coordinate_product_bot, bot_inf_eq, le_bot_iff] at hz
-      simp [IntegralTriple.sectionRankDeficit, hz, subspace_rank_bot, sum_nonneg, subspace_rank_nonneg])
+  have hsW : s + 2 * W ≤ 4 * R := by omega
+  obtain ⟨r, ha, u, hu, hc⟩ : ∃ a < W, ∃ u < W, (W : ℝ) ^ 2 * T.localFiltrationBoxDefect (s + a) (u + 1) ≤ err T := by
+    by_contra! h
+    have key := sum_le_sum_of_injOn (s := range W ×ˢ range W) (t := (range (4 * R)).sigma fun t ↦ range (t + 1))
+      (f := fun p ↦ T.localFiltrationBoxDefect (s + p.1) (p.2 + 1)) (g := fun q ↦ T.localFiltrationBoxDefect q.2 (q.1 + 1 - q.2))
+      (fun p ↦ ⟨s + p.1 + p.2, s + p.1⟩) (by rintro ⟨a, u⟩ - ⟨b, v⟩ - hq; simp at hq ⊢; omega) (by grind)
+      (by intro p _; simp; rw [show s + p.1 + p.2 + 1 - (s + p.1) = p.2 + 1 by omega])
+      fun _ _ _ ↦ sub_nonneg.2 (subspace_rank_mono (section_value_le_step _ _))
+    rw [sum_sigma] at key
+    have lt := sum_lt_sum_of_nonempty (s := range W ×ˢ range W) (by simp; omega) fun p hp ↦ by simp at hp; exact h _ hp.1 _ hp.2
+    rw [← mul_sum, sum_const, card_product, card_range, nsmul_eq_mul, Nat.cast_mul, ← pow_two] at lt
+    refine lt.not_ge (mul_le_mul_of_nonneg_left (key.trans ?_) (sq_nonneg _))
+    dsimp only [err]
+    rw [← T.sum_deficits_eq_norm_sq_difference statusFlagWeight,
+      show 2 * (3 * T.R) = 2 * T.R + 4 * T.R by omega, sum_range_add]
+    refine le_add_of_nonneg_of_le (sum_nonneg fun e he ↦ ?_) (sum_le_sum fun t _ ↦ by
+      have mono (z : M.F) : Monotone (T.A z) :=
+        fun _ _ h ↦ z.anti (by gcongr)
+      have hS := section_rank_le_sum_value_ranks (mono T.x₀) (mono T.x') (P := T.P)
+        (fun i hi ↦ T.coeff_inf_eq_bot_of_short_length le_rfl hi) (t + 1) (T.R : ℤ)
+      have hG := subspace_rank_mono (T.sections_le_node_constraints (2 * T.R + (t + 1)))
+      have hP : ∑ s ∈ range (t + 1), subspaceRank (T.P (T.R - s)) ≤
+          ∑ j ∈ range (2 * T.R + (t + 1)), subspaceRank (T.x₁.step ((3 * T.R : ℕ) - j)) := by
+        rw [sum_range_add _ (2 * T.R)]
+        exact le_add_of_nonneg_of_le (sum_nonneg fun _ _ ↦ subspace_rank_nonneg _)
+          (sum_le_sum fun s _ ↦ by simp [IntegralTriple.P, sub_add_eq_sub_sub] <;> ring_nf <;> rfl)
+      simp only [IntegralTriple.localFiltrationBoxDefect, IntegralTriple.sectionRankDeficit, sum_sub_distrib]
+      exact sub_le_sub hP (hG.trans hS))
+    have hz := T.sections_le_node_constraints (e + 1)
+    simp only [SectionConstraints, fun i : Fin (e + 1) => T.coeff_inf_eq_bot_of_short_length (mem_range.1 he) i.2,
+      coordinate_product_bot, bot_inf_eq, le_bot_iff] at hz
+    simp [IntegralTriple.sectionRankDeficit, hz, subspace_rank_bot, sum_nonneg, subspace_rank_nonneg]
   set l : ℤ := F - r
   have hl : (T.R : ℤ) - ↑(s + r) = l := by change (R : ℤ) - _ = _; omega
   rw [IntegralTriple.localFiltrationBoxDefect, hl] at hc
@@ -2279,7 +2199,7 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
   have hdst : T.P (l - (Q * n : ℕ)) ≤ y.step (β - n * S.h - δ) := by
     refine (round_le _ (by omega)).trans (y.anti ?_)
     rw [le_div_iff₀ hLp]
-    have : (r : ℝ) + 1 ≤ W := by exact_mod_cast ha
+    have : (r : ℝ) + 1 ≤ W := mod_cast ha
     push_cast [l]
     nlinarith [congrArg ((n : ℝ) * ·) hQ]
   have hR' : (R : ℤ) = Q * (A : ℤ) := rfl
@@ -2354,26 +2274,6 @@ open AtomlessApproximation (standardTriple standard_triple_eq_map_prime prime_po
 
 variable {L : OnePoint K → DigitFiltration M}
 
-open Classical OnePoint in
-/-- The distance from the triple divisor fiber to the scaled section at one is bounded by the three input approximation distances. -/
-theorem dist_triple_fiber_scaled_le (hL : IsProjectiveFiltrationFamily p L) (e : ℕ) (T : IntegralTriple M) : dist (T.tripleDivisorData.divisorFiltration.evaluationFiber (1, 1)) ((p : ℝ≥0) ^ e • L (1 : K)) ≤
-    dist T.x₀ ((p : ℝ≥0) ^ e • L (0 : K)) + dist T.x₁ ((p : ℝ≥0) ^ e • L (1 : K)) +
-      dist T.x' ((p : ℝ≥0) ^ e • L infty) := by
-  classical
-  let z : OnePoint K → DigitFiltration M := fun v ↦ if v = ((0 : K) : OnePoint K) then T.x₀ else
-    if v = infty then T.x' else T.x₁
-  have he : projectiveConv p (standardTriple K) z (1 : K) =
-      T.tripleDivisorData.divisorFiltration.evaluationFiber (1, 1) := by
-    refine projective_conv_eq_divisor_fiber p _ z _ T.tripleDivisorData ![((0 : K) : OnePoint K), infty, ((1 : K) : OnePoint K)] (by aesop) (fun v ↦ by
-      fin_cases v <;> simp [IntegralTriple.tripleDivisorData, IntegralTriple.standardTriple, DivisorFiltrationData.windowLogLinearForm, toRealCoordinates]) fun v ↦ by
-      fin_cases v <;> simp [IntegralTriple.tripleDivisorData, z]
-  rw [← he]
-  have h := projective_conv_prime_nodes_smul p L (primePointEmbedding p ((1 : ZMod p) : OnePoint (ZMod p))) (standardTriple (ZMod p)) e
-  rw [(down_prime_point_embedding p e _).1, ← standard_triple_eq_map_prime, hL.conv_triple_eq_self, prime_point_one] at h
-  nth_rw 1 [← h]
-  refine (dist_projective_conv_le p _ z _ _).trans_eq ?_
-  simp [standardTriple, z, add_assoc]
-
 variable {M : RankedSubspaceSystem.{0} K}
 
 namespace HasFiltrationShift
@@ -2390,51 +2290,6 @@ section
 open Matrix
 variable {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p.Prime] [CharP K p]
   [Algebra (ZMod p) K] [IsAlgClosed K]
-
-open Sub in
-omit [IsAlgClosed K] in
-/-- The negative shifted binomial bounds imply both the negative unshifted and the positive shifted diagonal filtration bounds. -/
-theorem binomial_shift_bounds_of_negative (G : IntegerProjectionGrading M) (P : ℤ → M.Sub Unit) (anti : Antitone P)
-    (h : ∀ (n : ℕ) j, (P j).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K (-1) (-1) n)) ≤ P (j - n)) :
-    (∀ (n : ℕ) j, (P j).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K (-1) 0 n)) ≤ P (j - n)) ∧
-      ∀ (n : ℕ) j, (P j).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K 1 1 n)) ≤ P (j - n) := by
-  have hzero (a b : ℤ) : affineBinomialSequence K a b 0 = 1 := funext fun i ↦ by simp [affineBinomialSequence]
-  let F : (ℤ → K) →+ M.toSubspaceSystem.admissibleEndomorphismAlgebra :=
-    AddMonoidHom.mk' _ G.grade_scalar_endomorphism_add
-  open BinomialFiltrationBounds in
-  refine ⟨?_, fun n ↦ ?_⟩
-  · rintro (_ | n) j
-    · simp [hzero, G.grade_scalar_endomorphism_one, endomorphism_image_one]
-    ·
-      have eq : affineBinomialSequence K (-1) 0 (n + 1) =
-          affineBinomialSequence K (-1) (-1) n + affineBinomialSequence K (-1) (-1) (n + 1) := funext fun i ↦ by
-        simpa [affineBinomialSequence, sub_eq_add_neg] using
-          congrArg (Int.cast : ℤ → K) (Ring.choose_succ_succ (-i - 1) n)
-      rw [eq, G.grade_scalar_endomorphism_add]
-      exact ((P j).endomorphism_image_add_le_sup _ _).trans (sup_le ((h n j).trans (anti (by omega))) (h (n + 1) j))
-  · induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      cases n with
-      | zero => simp [hzero, G.grade_scalar_endomorphism_one, endomorphism_image_one]
-      | succ n =>
-        intro j
-        have hpos : affineBinomialSequence K 1 1 (n + 1) =
-          (-1 : K) • ∑ a ∈ range (n + 1), affineBinomialSequence K 1 1 a * affineBinomialSequence K (-1) (-1) (n + 1 - a) := funext fun i ↦ by
-          let x := i + 1
-          have v := Ring.add_choose_eq (r := x) (s := -x) (n + 1) (Commute.all _ _)
-          rw [add_neg_cancel, Ring.choose_zero_succ, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-            sum_range_succ, Nat.sub_self, Ring.choose_zero_right, mul_one] at v
-          simpa [affineBinomialSequence, x, neg_add, add_comm (-1 : ℤ) (-i)] using
-            congrArg (Int.cast : ℤ → K) (eq_neg_of_add_eq_zero_right v.symm)
-        rw [hpos, G.grade_scalar_endomorphism_smul]
-        change (P j).endomorphismImage ((-1 : K) • F _) ≤ _
-        rw [map_sum]
-        refine (endomorphism_image_smul_le _ _ _).trans (endomorphism_image_sum_le_of_forall fun a ha ↦ ?_)
-        have ha := mem_range.1 ha
-        change (P j).endomorphismImage (G.gradeScalarEndomorphism (_ * _)) ≤ _
-        rw [G.grade_scalar_endomorphism_mul, (P j).endomorphism_image_mul]
-        refine (endomorphism_image_mono _ (h (n + 1 - a) j)).trans ?_
-        convert ih a (by omega) (j - ↑(n + 1 - a)) using 2 <;> omega
 
 end
 
@@ -2455,10 +2310,8 @@ theorem old_proj_mul_new_eq_zero_of_lt {a b : ℤ} (hab : b < a) : G.π a * G'.�
 theorem proj_mul_new_proj_mul_proj (i : ℤ) : G.π i * G'.π i * G.π i = G.π i := by
   symm
   simpa only [sum_singleton, G.idem] using
-    G'.mul_eq_sum_grade_blocks (f := G.π i) (g := G.π i) {i} fun d hd ↦ by
-      rcases lt_or_gt_of_ne (notMem_singleton.1 hd) with hd | hd
-      · exact .inl (old_proj_mul_new_eq_zero_of_lt h hd)
-      · exact .inr (old_proj_mul_new_eq_zero_of_lt (fun j ↦ (h j).symm) hd)
+    G'.mul_eq_sum_grade_blocks (f := G.π i) (g := G.π i) {i} fun d hd ↦
+      (lt_or_gt_of_ne (notMem_singleton.1 hd)).imp (old_proj_mul_new_eq_zero_of_lt h) (old_proj_mul_new_eq_zero_of_lt fun j ↦ (h j).symm)
 
 variable {u w : M.toSubspaceSystem.admissibleEndomorphismAlgebra} (hu : ∀ i, u * G.π i = G'.π i * G.π i)
 include hu
@@ -2523,8 +2376,7 @@ theorem proj_flag_change_mul_eq_choose (n : ℕ) (a b : ℤ) : G.π a * u * G.π
         (show Stab _ (G.upperGradeSubspace b) from G.grade_scalar_stabilizes_grade_span _ (Set.Ici b)))).trans ?_
       rw [h.flag]
       exact (h.valuation_node_pairing_bound _ _).trans (h.anti (by have := mem_antidiagonal.1 hp; omega))
-    · rw [mul_assoc w, ← mul_assoc]
-      rw [G.mul_eq_sum_grade_blocks ∅, sum_empty]
+    · rw [mul_assoc w, ← mul_assoc, G.mul_eq_sum_grade_blocks ∅, sum_empty]
       intro d _
       rcases lt_or_ge d a with hd | hd
       · exact .inl (h.inverse_upper_triangular a d hd)
@@ -2558,19 +2410,17 @@ structure PrimalDigitRealization (G : IntegerProjectionGrading M) (P : ℤ → M
 open Int in
 theorem exists_ext_lifted_lines (G : IntegerProjectionGrading M) {P : ℤ → M.Sub Unit} (anti : Antitone P) (c : ∀ i, IsCompl (P i) (G.lowerGradeSubspace i))
     (k : ∀ (n : ℕ) j, (P j).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K (-1) 0 n)) ≤ P (j - n)) : ∃ U u, PrimalDigitRealization G P U u := by
-  classical
   have hRank i := add_right_cancel ((rank_add_rank_of_is_compl (c i)).trans
     (rank_add_rank_of_is_compl (G.isCompl_steps_of_atomless_level i)).symm)
   have step (i : ℤ) : G.gradingFiltration.step i = G.upperGradeSubspace i := by
     rw [G.grading_filtration_step]
     congr 1
     exact ceil_eq_iff.2 (by constructor <;> linarith)
-  let small := BinomialFiltrationBounds.tendsto_rank_upper_grade (M := M)
   obtain ⟨G', hge, hlt⟩ := IntegerProjectionGrading.exists_projection_grading_of_chains anti G.lower_grade_subspace_monotone c
-    (top_le_iff.1 (le_of_eventually_le_sup_rank_zero (small G.reverseIntegerGrading) (.of_forall fun i ↦ by
+    (top_le_iff.1 (le_of_eventually_le_sup_rank_zero (BinomialFiltrationBounds.tendsto_rank_upper_grade G.reverseIntegerGrading) (.of_forall fun i ↦ by
       rw [G.reverse_grading_upper_eq_lower, ← (c (-i)).sup_eq_top]
       exact sup_le_sup_right (le_iSup P (-i)) _)))
-    (NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos (ge_of_tendsto (small G)
+    (NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos (ge_of_tendsto (BinomialFiltrationBounds.tendsto_rank_upper_grade G)
       (.of_forall fun i ↦ (subspace_rank_mono (iInf_le P i)).trans (hRank i).le)))
     (by simpa only [mul_one, hRank, ← step, lattice_val_eq_subspace_rank] using
       G.gradingFiltration.summable_sq_mul_discrete_step_drop zero_lt_one)
@@ -2603,11 +2453,8 @@ theorem exists_ext_lifted_lines (G : IntegerProjectionGrading M) {P : ℤ → M.
     simp only [smul_mul_smul_comm, mul_assoc, ← mul_assoc (G.π _) (G.π _), G.idem] at term
     simp only [← mul_assoc] at term
     refine G.endomorphism_ext_grade_blocks fun a b ↦ ?_
-    rw [hf, ← mul_assoc, mul_assoc _ (f β), G.mul_eq_sum_grade_blocks (f := G.π a * f α) (g := f β * G.π b) (Icc a b) (fun c hc ↦ by
-      simp only [mem_Icc] at hc
-      rcases show c < a ∨ b < c by omega with hac | hcb
-      · exact .inl (by simp [hf, h.up _ _ hac])
-      · exact .inr (by simp [← mul_assoc, hf, h.up _ _ hcb]))]
+    rw [hf, ← mul_assoc, mul_assoc _ (f β), G.mul_eq_sum_grade_blocks (f := G.π a * f α) (g := f β * G.π b) (Icc a b) (fun c hc ↦ (show c < a ∨ b < c by simp at hc; omega).imp
+      (fun hac ↦ by simp [hf, h.up _ _ hac]) fun hcb ↦ by simp [← mul_assoc, hf, h.up _ _ hcb])]
     rcases lt_or_ge b a with hab | hab
     · simp [h.up a b hab, Icc_eq_empty_of_lt hab]
     obtain ⟨N, rfl⟩ : ∃ N : ℕ, b = a + N := ⟨(b - a).toNat, by omega⟩
@@ -2660,101 +2507,6 @@ variable {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} (p : ℕ) [Fact p
   [IsAlgClosed K]
 open AtomlessApproximation (standardTriple standard_triple_eq_map_prime standard_triple_card prime_point_zero prime_point_one)
 
-open OnePoint Finset IntegerProjectionGrading in
-/-- Approximates an algebraic line system L at scale p ^ j by a compatible section system S. -/
-theorem exists_approx_section_system {L : OnePoint K → DigitFiltration M} (hL : IsProjectiveFiltrationFamily p L) (ha : HasAtomlessPrimeLaws p L) j :
-    ∃ S : SpecialLinearFiltrationAction M, (∀ y, IsTripleCompatible L y → ∀ a, S.IsEndomorphismStable (y.step a)) ∧
-      ∀ s, dist (((p : ℝ≥0) ^ j)⁻¹ • S.projectiveOrbitFiltration (primePointEmbedding p s)) (L (primePointEmbedding p s)) ≤ 3 / 2 * √M.totalValuation / p ^ j := by
-  have a0 := ha (0 : ZMod p)
-  have a1 := ha (1 : ZMod p)
-  have o0 := hL.opposite_pairs (0 : ZMod p) infty (coe_ne_infty _)
-  have o1 := hL.opposite_pairs (1 : ZMod p) infty (coe_ne_infty _)
-  have o2 := hL.opposite_pairs (1 : ZMod p) (0 : ZMod p) (by simp)
-  simp only [prime_point_zero, prime_point_one, AtomlessApproximation.prime_point_infty] at a0 a1 o0 o1 o2
-  let Q : ℝ≥0 := (p : ℝ≥0) ^ j
-  have hp : (0 : ℝ) < Q := by simpa [Q] using ScoreAsymptotics.prime_pow_real_pos (p := p) j
-  obtain ⟨G, ge, lt, ps⟩ := exists_grading_of_opposite_filtrations o0 (one_div_pos.2 hp)
-  have hU i := lt i (a0 _)
-  let x := L (1 : K)
-  let P (i : ℤ) := x.step (i * (1 / Q))
-  have anti : Antitone P := x.anti.comp_monotone fun _ _ h ↦ by gcongr
-  let T : BinomialFiltrationBounds.ProjectiveFiltrationModel M :=
-    ⟨_, _, x, G, 1 / Q, fun a ↦ o0.isCompl_steps_of_atomless_level (a0 a), ge, hU⟩
-  obtain ⟨k1, k2⟩ := binomial_shift_bounds_of_negative G P anti fun n i ↦ by
-    simpa [T, P, Q, sub_mul, div_eq_mul_inv] using
-      T.valuation_node_pairing_bound p rfl (v := (1, 1)) (by simp)
-        (BinomialFiltrationBounds.dist_triple_fiber_scaled_le p hL) n (i / Q)
-  let H := G.reverseIntegerGrading
-  have rev : H.reverseIntegerGrading = G := by cases G; simp [H, reverseIntegerGrading]
-  have hl i : H.lowerGradeSubspace i = (L (0 : K)).step (-((i : ℝ) * (1 / Q))) := by
-    simpa only [rev, neg_neg, ge, Int.cast_neg, neg_mul] using
-      (H.reverse_grading_upper_eq_lower (-i)).symm
-  obtain ⟨U, u, hu⟩ := FlagDecomposition.exists_ext_lifted_lines G anti (fun i ↦ hU i ▸ o1.isCompl_steps_of_atomless_level (a1 _)) k1
-  have diagonal n : H.gradeScalarEndomorphism (affineBinomialSequence K (-1) 0 n) =
-      G.gradeScalarEndomorphism (affineBinomialSequence K 1 1 n) :=
-    H.endomorphism_ext_mul_grade_right fun i ↦ by
-      simp [H, grade_scalar_end_mul_projection,
-        reverseIntegerGrading, affineBinomialSequence]
-  obtain ⟨V, v, hv⟩ := FlagDecomposition.exists_ext_lifted_lines H anti
-    (fun i ↦ hl i ▸ o2.isCompl_steps_of_atomless_level (a1 _)) fun n i ↦ by simpa only [diagonal] using k2 n i
-  let R : GradedRootOperators M := by
-    refine ⟨G, U, V, u, v, hu.zero, hv.zero, hu.deg, fun i l ↦ ?_, hu.low, hu.up, fun β i l ↦ ?_,
-      fun β i j hij ↦ ?_, hu.add, hv.add, fun i ↦ by rw [hu.flag, ← G.reverse_grading_upper_eq_lower, hv.flag]⟩
-    on_goal 1 => have := hv.deg (-i - l - 1) l
-    on_goal 2 => have := hv.low β (-i - l - 1) l
-    on_goal 3 => have := hv.up β (-i - 1) (-j - 1) (by omega)
-    all_goals dsimp only [H, reverseIntegerGrading] at this
-              try ring_nf at this ⊢
-              simp_all
-  obtain ⟨⟨_, ρ, lo, hi, tor⟩, rfl⟩ := R.exists_approx_section_system
-  let S := SpecialLinearFiltrationAction.mk R ρ lo hi tor
-  refine ⟨S, fun y hy a ↦ ?_, fun s ↦ ?_⟩
-  · have hπ := ps _ (hy.2.1 a)
-    exact ⟨hπ, fun l ↦ ⟨hu.partitionStabilizer _ hπ
-      (fun i ↦ hU i ▸ (o1.is_split_element_iff_step_decomposition _).1 (hy.2.2 a) _ (a1 _)) l,
-      hv.partitionStabilizer _ (fun i ↦ hπ _)
-      (fun i ↦ hl i ▸ (o2.is_split_element_iff_step_decomposition _).1 (hy.1 a).symm _ (a1 _)) l⟩⟩
-  have node : ∀ v ∈ standardTriple K,
-      dist (Q⁻¹ • S.projectiveOrbitFiltration v) (L v) ≤ √M.totalValuation / (2 * Q) := fun v hv ↦ by
-    have round a : (S.projectiveOrbitFiltration v).step a = (L v).step ((⌈a - 1 / 2⌉ : ℤ) / Q) := by
-      simp only [standardTriple, mem_insert, mem_singleton] at hv
-      rcases hv with rfl | rfl | rfl
-      · rw [S.section_zero_eq_base]
-        exact (ge _).trans (by rw [mul_one_div])
-      · rw [S.section_one_step]
-        simpa only [P, mul_one_div] using hu.flag ⌈a - 1 / 2⌉
-      · rw [S.section_infty_eq_opposite]
-        exact (hU _).trans (by simp [div_eq_mul_inv])
-    have eq (a : ℝ) : (a - 1 / (2 * Q)) * Q = a * Q - 1 / 2 := by field_simp
-    rw [← RankedSubspaceSystem.total_valuation_eq_total_mass]
-    refine (ValuedFiltration.dist_le_of_mutual_translate_le (δ := 1 / (2 * Q)) (by positivity)
-      (fun a ↦ ?_) (fun a ↦ ?_)).trans_eq (by ring)
-    all_goals
-      simp only [ValuedFiltration.step_translate_levels, ValuedFiltration.smul_filtration_step (inv_ne_zero (NNReal.coe_pos.1 hp).ne'),
-        round, NNReal.coe_inv, div_inv_eq_mul, eq]
-      apply (L v).anti
-    · rw [le_div_iff₀ hp, eq]
-      exact Int.le_ceil _
-    · rw [div_le_iff₀ hp]
-      linarith [Int.ceil_lt_add_one (a * Q - 1 / 2 - 1 / 2)]
-  have hr : projectiveConv p ((standardTriple (ZMod p)).map (primePointEmbedding p)) S.projectiveOrbitFiltration
-      (primePointEmbedding p s) = S.projectiveOrbitFiltration (primePointEmbedding p s) := by
-    have h := S.conv_smul_box_eq p (standardTriple (ZMod p)) (fun _ ↦ 0) (fun _ _ a ↦ by
-      rw [ValuedFiltration.zero_filtration_step]
-      split_ifs <;> simp [GradedRootOperators.IsEndomorphismStable, Stab, SubspaceSystem.Sub.endomorphism_image_bot])
-      (fun _ ↦ 1) (fun _ ↦ 1) (fun _ _ ↦ rfl) s
-    obtain ⟨d, φ⟩ := UniformWeightBounds.uniform_limit_eq_of_identity_pos
-      (standardTriple (ZMod p)) 1 (by norm_num [standard_triple_card])
-    norm_num [standard_triple_card] at d
-    have e : uniformLimitScore (standardTriple (ZMod p)) 1 = 1 := by exact_mod_cast d
-    change limitScore _ _ = 1 at e
-    change limitPointMap _ _ = id at φ
-    simpa only [e, φ, one_smul, box_zero_right, projective_conv_zero, id_eq] using h
-  rw [← hr, ← AtomlessApproximation.projective_family_inv_prime_pow,
-    ← hL.conv_triple_eq_self s, ← standard_triple_eq_map_prime p]
-  refine (dist_projective_conv_le p _ _ _ _).trans ((sum_le_card_nsmul _ _ _ node).trans_eq ?_)
-  simp [nsmul_eq_mul, Q]
-  ring
 /-- Records exact convolution identities over prime-field points and compatibility with the test filtrations. -/
 structure HasExactRationalFiltration (L : OnePoint K → DigitFiltration M) (Y : Set (DigitFiltration M)) : Prop where
   fibre : ∀ (C : Finset (OnePoint (ZMod p))) (y : OnePoint K → DigitFiltration M), (∀ v ∈ C, y (primePointEmbedding p v) ∈ Y) →
@@ -2795,10 +2547,209 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
   refine dist_le_zero.1 (ge_of_tendsto
     (((continuous_id.const_mul (∑ v ∈ C, (ω v : ℝ) + limitScore C ω)).tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds)
     (eventually_nhdsWithin_of_forall (s := Set.Ioi (0 : ℝ)) fun ε hε ↦ ?_))
-  obtain ⟨M', φ, hφ, L', hL', ha', hd, hc⟩ := IsProjectiveFiltrationFamily.exists_atomless_approximation p hM hL (half_pos hε)
+  obtain ⟨M', φ, hφ, L', hL', ha', hd, hc⟩ : ∃ (M' : RankedSubspaceSystem.{0} K) (φ : _) (hφ : _) (L' : OnePoint K → DigitFiltration M'),
+      IsProjectiveFiltrationFamily p L' ∧ HasAtomlessPrimeLaws p L' ∧ (∀ s, dist (L' (primePointEmbedding p s)) (RankedSubspaceSystem.mapFiltration φ hφ (L (primePointEmbedding p s))) ≤ ε / 2) ∧
+      ∀ y, IsTripleCompatible L y → IsTripleCompatible L' (RankedSubspaceSystem.mapFiltration φ hφ y) := open AtomlessApproximation RankedSubspaceSystem SubspaceSystem in by
+    obtain ⟨i₀, hi⟩ := exists_pow_lt_of_lt_one (half_pos hε)
+      (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt))
+    have w (n : ℕ) : 0 < digitScale p i₀ n := by simp [digitScale, (Fact.out : p.Prime).pos]
+    have h0 : digitScale p i₀ 0 < ε / 2 := by simpa [digitScale, inv_pow] using hi
+    let 𝒰 := hyperfilter ℕ
+    let S (n : ℕ) := (nonempty_finite_digit_extension hM hL i₀ n).some
+    let T s i := (S i).T s
+    let φ i := (S i).φ
+    have mass i := (S i).mass.le
+    have hr (i : ℕ) : digitScale p i₀ 0 - digitScale p i₀ i ≤ ε / 2 :=
+      (sub_le_self _ (w i).le).trans h0.le
+    have ht (s : OnePoint K) := ValuedFiltration.IsUltrafilterTight.of_approximation_by_tight_families
+        (𝒰 := 𝒰) (x := T s) fun δ hδ ↦ by
+      obtain ⟨A, hA⟩ := ((ValuedFiltration.tendsto_dist_truncate_nat (L s)).eventually (gt_mem_nhds hδ)).exists
+      choose y hy hd using fun i ↦ (S i).tail s A
+      exact ⟨y, FiltrationUltralimitTheory.IsUltrafilterTight.tight_of_eventually_bounded_support
+        (.of_forall fun i ↦ (hy i).mono (add_le_add_right (hr i) _)),
+        .of_forall fun i ↦ (hd i).trans hA.le⟩
+    obtain ⟨N, ⟨U⟩⟩ := ultralimit_order_map_compat 𝒰 (fun i ↦ (S i).N) 1 mass
+    let V := U.subspaceLatticeUltraproduct Unit
+    have hφ : ∀ A, subspaceRank (M := N) ((U.homToUltraproduct φ).app Unit A) = subspaceRank A := fun A ↦ by
+      simp [φ, U.hom_to_ultraproduct_app, U.ultraproduct_class_rank, (S _).preserves_unit_rank, real_ultralimit_const]
+    let m i := mapFiltration (φ i) (S i).preserves_unit_rank
+    have hm (y : DigitFiltration M) : mapFiltration _ hφ y = U.filtrationUltralimit fun i ↦ m i y :=
+      V.map_fixed_filtration_ultralimit _ _ _ _ _ _ (fun _ ↦ rfl) y
+    have tight (y : DigitFiltration M) : ValuedFiltration.IsUltrafilterTight 𝒰 fun i ↦ m i y :=
+      .tight_of_eventually_fixed_slope_measure (.of_forall fun i ↦ map_filtration_slope_measure _ _ y)
+    refine ⟨N, _, hφ, fun s ↦ U.filtrationUltralimit (T s), ⟨fun s s' ne ↦ V.opposite_ultraproduct_of_eventually (ht _) (ht _) (.of_forall fun i ↦ (S i).is_projective_family.opposite_pairs s s' ne), fun s ↦ ?_⟩,
+      fun s a ↦ ?_, fun s ↦ ?_, fun y ↦ ?_⟩
+    · exact (projective_conv_ultralimit p _ _ U mass T fun v _ ↦ ht v).trans
+        (congrArg U.filtrationUltralimit (funext fun i ↦ (S i).is_projective_family.conv_triple_eq_self s))
+    · letI : IsProbabilityMeasure (L (primePointEmbedding p s)).slopeMeasure :=
+        isProbabilityMeasure_iff_real.2 ((ValuedFiltration.slope_measure_real_univ _).trans hM)
+      refine nonpos_iff_eq_zero.1 (ge_of_tendsto'
+        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (2⁻¹ : ℝ≥0∞) < 1)) fun n ↦ ?_)
+      refine ultralimit_atom_le_of_interval_bound V (ht _) (mul_pos two_pos (w n)) (ENNReal.pow_ne_top (by norm_num)) ?_ a
+      refine Nat.hyperfilter_le_atTop ((eventually_ge_atTop n).mono fun i hi ↦ ?_)
+      dsimp only [T]
+      intro b
+      rw [(S i).law, convolution_Ico_eq_lintegral]
+      have hb := sign_sum_interval_bound_of_le (w · |>.le) (twice_next_digit_scale_le i₀) hi
+      exact (lintegral_mono fun _ ↦ hb _).trans (by simp)
+    · rw [hm]
+      exact le_of_tendsto (V.ultralimit_map_compatibility (ht _) (tight _))
+        (.of_forall fun i ↦ ((S i).dist_le _).trans (hr i))
+    · rw [hm]
+      have split (s s' : OnePoint (ZMod p)) (ne : s ≠ s') k :=
+        compatible_filtration_ultralimit V (ht _) (ht _) (tight y)
+        (fun i ↦ (S i).is_projective_family.opposite_pairs s s' ne) fun i ↦ (S i).pairwise_split s s' y ne k
+      simp only [IsTripleCompatible, ← prime_point_zero p, ← prime_point_one p, ← prime_point_infty p]
+      rintro ⟨h01, h0i, h1i⟩
+      exact ⟨split _ _ (by simp) h01, split _ _ (by simp) h0i, split _ _ (by simp) h1i⟩
   obtain ⟨j, hj⟩ := ((ScoreAsymptotics.tendsto_const_div_prime_pow (p := p)
     (3 / 2 * √M'.totalValuation)).eventually (eventually_le_nhds (half_pos hε))).exists
-  obtain ⟨S, hS, hd'⟩ := RationalFiltrationFamilies.exists_approx_section_system p hL' ha' j
+  obtain ⟨S, hS, hd'⟩ : ∃ S : SpecialLinearFiltrationAction M', (∀ y, IsTripleCompatible L' y → ∀ a, S.IsEndomorphismStable (y.step a)) ∧
+      ∀ s, dist (((p : ℝ≥0) ^ j)⁻¹ • S.projectiveOrbitFiltration (primePointEmbedding p s)) (L' (primePointEmbedding p s)) ≤ 3 / 2 * √M'.totalValuation / p ^ j := open OnePoint Finset IntegerProjectionGrading AtomlessApproximation in by
+    have a0 := ha' (0 : ZMod p)
+    have a1 := ha' (1 : ZMod p)
+    have o0 := hL'.opposite_pairs (0 : ZMod p) infty (coe_ne_infty _)
+    have o1 := hL'.opposite_pairs (1 : ZMod p) infty (coe_ne_infty _)
+    have o2 := hL'.opposite_pairs (1 : ZMod p) (0 : ZMod p) (by simp)
+    simp only [prime_point_zero, prime_point_one, AtomlessApproximation.prime_point_infty] at a0 a1 o0 o1 o2
+    let Q : ℝ≥0 := (p : ℝ≥0) ^ j
+    have hp : (0 : ℝ) < Q := by simpa [Q] using ScoreAsymptotics.prime_pow_real_pos (p := p) j
+    obtain ⟨G, ge, lt, ps⟩ := exists_grading_of_opposite_filtrations o0 (one_div_pos.2 hp)
+    have hU i := lt i (a0 _)
+    let x := L' (1 : K)
+    let P (i : ℤ) := x.step (i * (1 / Q))
+    have anti : Antitone P := x.anti.comp_monotone fun _ _ h ↦ by gcongr
+    let T : BinomialFiltrationBounds.ProjectiveFiltrationModel M' :=
+      ⟨_, _, x, G, 1 / Q, fun a ↦ o0.isCompl_steps_of_atomless_level (a0 a), ge, hU⟩
+    have h (n : ℕ) i : (P i).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K (-1) (-1) n)) ≤ P (i - n) := by
+      simpa [T, P, Q, sub_mul, div_eq_mul_inv] using
+        T.valuation_node_pairing_bound p rfl (v := (1, 1)) (by simp)
+          (fun e D ↦ by
+            classical
+            dsimp only [T, x]
+            let z v := if v = ((0 : K) : OnePoint K) then D.x₀ else
+              if v = infty then D.x' else D.x₁
+            have he : projectiveConv p (standardTriple K) z (1 : K) =
+                D.tripleDivisorData.divisorFiltration.evaluationFiber (1, 1) := by
+              refine projective_conv_eq_divisor_fiber p _ z _ D.tripleDivisorData ![((0 : K) : OnePoint K), infty, ((1 : K) : OnePoint K)] (by simp; tauto) (fun v ↦ by
+                fin_cases v <;> simp [BinomialFiltrationBounds.IntegralTriple.tripleDivisorData, BinomialFiltrationBounds.IntegralTriple.standardTriple, DivisorFiltrationData.windowLogLinearForm, toRealCoordinates]) fun v ↦ by
+                fin_cases v <;> simp [BinomialFiltrationBounds.IntegralTriple.tripleDivisorData, z]
+            rw [← he]
+            have h := projective_conv_prime_nodes_smul p L' (primePointEmbedding p ((1 : ZMod p) : OnePoint (ZMod p))) (standardTriple (ZMod p)) e
+            rw [(down_prime_point_embedding p e _).1, ← standard_triple_eq_map_prime, hL'.conv_triple_eq_self, prime_point_one] at h
+            nth_rw 1 [← h]
+            refine (dist_projective_conv_le p _ z _ _).trans_eq ?_
+            simp [standardTriple, z, add_assoc]) n (i / Q)
+    obtain ⟨k1, k2⟩ : (∀ (n : ℕ) j, (P j).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K (-1) 0 n)) ≤ P (j - n)) ∧
+        ∀ (n : ℕ) j, (P j).endomorphismImage (G.gradeScalarEndomorphism (affineBinomialSequence K 1 1 n)) ≤ P (j - n) := open SubspaceSystem.Sub in by
+      have hzero (a b : ℤ) : affineBinomialSequence K a b 0 = 1 := funext fun i ↦ by simp [affineBinomialSequence]
+      let F : (ℤ → K) →+ M'.toSubspaceSystem.admissibleEndomorphismAlgebra :=
+        AddMonoidHom.mk' _ G.grade_scalar_endomorphism_add
+      refine ⟨?_, fun n ↦ ?_⟩
+      · rintro (_ | n) j
+        · simp [hzero, G.grade_scalar_endomorphism_one, endomorphism_image_one]
+        ·
+          have eq : affineBinomialSequence K (-1) 0 (n + 1) =
+              affineBinomialSequence K (-1) (-1) n + affineBinomialSequence K (-1) (-1) (n + 1) := funext fun i ↦ by
+            simpa [affineBinomialSequence, sub_eq_add_neg] using
+              congrArg (Int.cast : ℤ → K) (Ring.choose_succ_succ (-i - 1) n)
+          rw [eq, G.grade_scalar_endomorphism_add]
+          exact ((P j).endomorphism_image_add_le_sup _ _).trans (sup_le ((h n j).trans (anti (by omega))) (h (n + 1) j))
+      · induction n using Nat.strong_induction_on with
+        | _ n ih =>
+          cases n with
+          | zero => simp [hzero, G.grade_scalar_endomorphism_one, endomorphism_image_one]
+          | succ n =>
+            intro j
+            have hpos : affineBinomialSequence K 1 1 (n + 1) =
+              (-1 : K) • ∑ a ∈ range (n + 1), affineBinomialSequence K 1 1 a * affineBinomialSequence K (-1) (-1) (n + 1 - a) := funext fun i ↦ by
+              let x := i + 1
+              have v := Ring.add_choose_eq (r := x) (s := -x) (n + 1) (Commute.all _ _)
+              rw [add_neg_cancel, Ring.choose_zero_succ, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+                sum_range_succ, Nat.sub_self, Ring.choose_zero_right, mul_one] at v
+              simpa [affineBinomialSequence, x, neg_add, add_comm (-1 : ℤ) (-i)] using
+                congrArg (Int.cast : ℤ → K) (eq_neg_of_add_eq_zero_right v.symm)
+            rw [hpos, G.grade_scalar_endomorphism_smul]
+            change (P j).endomorphismImage ((-1 : K) • F _) ≤ _
+            rw [map_sum]
+            refine (endomorphism_image_smul_le _ _ _).trans (endomorphism_image_sum_le_of_forall fun a ha ↦ ?_)
+            have ha := mem_range.1 ha
+            change (P j).endomorphismImage (G.gradeScalarEndomorphism (_ * _)) ≤ _
+            rw [G.grade_scalar_endomorphism_mul, (P j).endomorphism_image_mul]
+            refine (endomorphism_image_mono _ (h (n + 1 - a) j)).trans ?_
+            convert ih a (by omega) (j - ↑(n + 1 - a)) using 2 <;> omega
+
+    let H := G.reverseIntegerGrading
+    have rev : H.reverseIntegerGrading = G := by cases G; simp [H, reverseIntegerGrading]
+    have hl i : H.lowerGradeSubspace i = (L' (0 : K)).step (-((i : ℝ) * (1 / Q))) := by
+      simpa only [rev, neg_neg, ge, Int.cast_neg, neg_mul] using
+        (H.reverse_grading_upper_eq_lower (-i)).symm
+    obtain ⟨U, u, hu⟩ := FlagDecomposition.exists_ext_lifted_lines G anti (fun i ↦ hU i ▸ o1.isCompl_steps_of_atomless_level (a1 _)) k1
+    have diagonal n : H.gradeScalarEndomorphism (affineBinomialSequence K (-1) 0 n) =
+        G.gradeScalarEndomorphism (affineBinomialSequence K 1 1 n) :=
+      H.endomorphism_ext_mul_grade_right fun i ↦ by
+        simp [H, grade_scalar_end_mul_projection,
+          reverseIntegerGrading, affineBinomialSequence]
+    obtain ⟨V, v, hv⟩ := FlagDecomposition.exists_ext_lifted_lines H anti
+      (fun i ↦ hl i ▸ o2.isCompl_steps_of_atomless_level (a1 _)) fun n i ↦ by simpa only [diagonal] using k2 n i
+    let R : GradedRootOperators M' := by
+      refine ⟨G, U, V, u, v, hu.zero, hv.zero, hu.deg, fun i l ↦ ?_, hu.low, hu.up, fun β i l ↦ ?_,
+        fun β i j hij ↦ ?_, hu.add, hv.add, fun i ↦ by rw [hu.flag, ← G.reverse_grading_upper_eq_lower, hv.flag]⟩
+      on_goal 1 => have := hv.deg (-i - l - 1) l
+      on_goal 2 => have := hv.low β (-i - l - 1) l
+      on_goal 3 => have := hv.up β (-i - 1) (-j - 1) (by omega)
+      all_goals dsimp only [H, reverseIntegerGrading] at this
+                try ring_nf at this ⊢
+                simp_all
+    obtain ⟨⟨_, ρ, lo, hi, tor⟩, rfl⟩ := R.exists_approx_section_system
+    let S := SpecialLinearFiltrationAction.mk R ρ lo hi tor
+    refine ⟨S, fun y hy a ↦ ?_, fun s ↦ ?_⟩
+    · have hπ := ps _ (hy.2.1 a)
+      exact ⟨hπ, fun l ↦ ⟨hu.partitionStabilizer _ hπ
+        (fun i ↦ hU i ▸ (o1.is_split_element_iff_step_decomposition _).1 (hy.2.2 a) _ (a1 _)) l,
+        hv.partitionStabilizer _ (fun i ↦ hπ _)
+        (fun i ↦ hl i ▸ (o2.is_split_element_iff_step_decomposition _).1 (hy.1 a).symm _ (a1 _)) l⟩⟩
+    have node : ∀ v ∈ standardTriple K,
+        dist (Q⁻¹ • S.projectiveOrbitFiltration v) (L' v) ≤ √M'.totalValuation / (2 * Q) := fun v hv ↦ by
+      have round a : (S.projectiveOrbitFiltration v).step a = (L' v).step ((⌈a - 1 / 2⌉ : ℤ) / Q) := by
+        simp at hv
+        rcases hv with rfl | rfl | rfl
+        · rw [S.section_zero_eq_base]
+          exact (ge _).trans (by rw [mul_one_div])
+        · rw [S.section_one_step]
+          simpa only [P, mul_one_div] using hu.flag ⌈a - 1 / 2⌉
+        · rw [S.section_infty_eq_opposite]
+          exact (hU _).trans (by simp [div_eq_mul_inv])
+      have eq (a : ℝ) : (a - 1 / (2 * Q)) * Q = a * Q - 1 / 2 := by field_simp
+      rw [← RankedSubspaceSystem.total_valuation_eq_total_mass]
+      refine (ValuedFiltration.dist_le_of_mutual_translate_le (δ := 1 / (2 * Q)) (by positivity)
+        (fun a ↦ ?_) (fun a ↦ ?_)).trans_eq (by ring)
+      all_goals
+        simp only [ValuedFiltration.step_translate_levels, ValuedFiltration.smul_filtration_step (inv_ne_zero (NNReal.coe_pos.1 hp).ne'),
+          round, NNReal.coe_inv, div_inv_eq_mul, eq]
+        apply (L' v).anti
+      · rw [le_div_iff₀ hp, eq]
+        exact Int.le_ceil _
+      · rw [div_le_iff₀ hp]
+        linarith [Int.ceil_lt_add_one (a * Q - 1 / 2 - 1 / 2)]
+    have hr : projectiveConv p ((standardTriple (ZMod p)).map (primePointEmbedding p)) S.projectiveOrbitFiltration
+        (primePointEmbedding p s) = S.projectiveOrbitFiltration (primePointEmbedding p s) := by
+      have h := S.conv_smul_box_eq p (standardTriple (ZMod p)) (fun _ ↦ 0) (fun _ _ a ↦ by
+        rw [ValuedFiltration.zero_filtration_step]
+        split_ifs <;> simp [GradedRootOperators.IsEndomorphismStable, Stab, SubspaceSystem.Sub.endomorphism_image_bot])
+        (fun _ ↦ 1) (fun _ ↦ 1) (fun _ _ ↦ rfl) s
+      obtain ⟨d, φ⟩ := UniformWeightBounds.uniform_limit_eq_of_identity_pos
+        (standardTriple (ZMod p)) 1 (by norm_num [standard_triple_card])
+      norm_num [standard_triple_card] at d
+      have e : uniformLimitScore (standardTriple (ZMod p)) 1 = 1 := mod_cast d
+      change limitScore _ _ = 1 at e
+      change limitPointMap _ _ = id at φ
+      simpa only [e, φ, one_smul, box_zero_right, projective_conv_zero, id_eq] using h
+    rw [← hr, ← projective_family_inv_prime_pow,
+      ← hL'.conv_triple_eq_self s, ← standard_triple_eq_map_prime p]
+    refine (dist_projective_conv_le p _ _ _ _).trans ((sum_le_card_nsmul _ _ _ node).trans_eq ?_)
+    simp [nsmul_eq_mul, Q]
+    ring
   let c : ℝ≥0 := ((p : ℝ≥0) ^ j)⁻¹
   let E := primePointEmbedding (K := K) p
   let T := C.map E
@@ -2949,10 +2900,9 @@ theorem div_support_inner_le_off_point_pairing (h2 : 2 ≤ N.card) {s : OnePoint
   choose f hf c _ hc _ using fun n : ℕ ↦ CompletedFamilyFiltration.exists_common_high_level_filtration η η (Nat.one_div_pos_of_nat (n := n)) n
   have hf := tendsto_atTop_mono hf tendsto_id
   have hc := tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (dist_comm _ _).trans_le (hc n)) tendsto_one_div_add_atTop_nhds_zero_nat)
-  have hsm := (continuous_cone_smul.tendsto _).comp
-    ((tendsto_const_nhds (x := ξ⁻¹)).prodMk_nhds ((tendsto_conv_approx p N z s).comp hf))
   exact le_of_tendsto_of_tendsto' ((ProjectiveSupportLimits.ultralimit_extensionality ((tendsto_normalized_projective_support p N z).comp hf) hc).div_const _)
-    (ProjectiveSupportLimits.tendsto_normalized_cone_jet_pairing s hsm hc)
+    (ProjectiveSupportLimits.tendsto_normalized_cone_jet_pairing s ((continuous_cone_smul.tendsto _).comp
+    ((tendsto_const_nhds (x := ξ⁻¹)).prodMk_nhds ((tendsto_conv_approx p N z s).comp hf))) hc)
     fun n ↦ ProjectiveSupportLimits.div_inner_le_level_local_pairing _ N z h2 hs hξ h0 (f n) (c n)
 private theorem coe_nat_sub_two_of_two_le {k} (h2 : 2 ≤ k) : (((k - 2 : ℕ) : ℝ≥0) : ℝ) = k - 2 := by
   simp only [NNReal.coe_natCast, Nat.cast_sub h2, Nat.cast_ofNat]
@@ -3042,11 +2992,10 @@ private theorem IsEqualNormOppositeFamily.comparison_bound_of_compatibility (h :
 /-- An equal-norm opposite family with at least two points has support norm at most its common norm times the point count minus two. -/
 theorem IsEqualNormOppositeFamily.support_norm_le_card_sub_two_mul (h : IsEqualNormOppositeFamily N z n) (h2 : 2 ≤ N.card) :
     radialNorm (complexPlaceFourierKernel p N z) ≤ (N.card - 2) * n := by
-  classical
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 h2
   have hn := h.norm a ha ▸ radial_norm_nonneg (z a)
   obtain ⟨le, pos⟩ := h.comparison_bound_of_compatibility ha hb hab
-  have hk : (2 : ℝ) ≤ N.card := by exact_mod_cast h2
+  have hk : (2 : ℝ) ≤ N.card := mod_cast h2
   exact le_of_not_gt fun hc ↦ by
     have hpos := (mul_nonneg (sub_nonneg.2 hk) hn).trans_lt hc
     nlinarith [Finset.sum_nonneg pos, mul_lt_mul_of_pos_right hc hpos]
@@ -3073,7 +3022,7 @@ theorem IsEqualNormOppositeFamily.exists_extremizer_of_support_bound (h : IsEqua
     (hS : (N.card - 2) * n ≤ radialNorm (complexPlaceFourierKernel p N z)) : ∃ w : FrobeniusFamilyFiltration p M, IsOppositeFamilyExtremizer N z n w := open CompletedFamilyFiltration Finset in by
   set W := complexPlaceFourierKernel p N z
   have H := projective_limit_is_objective_support p N z
-  have hk : (3 : ℝ) ≤ N.card := by exact_mod_cast h3
+  have hk : (3 : ℝ) ≤ N.card := mod_cast h3
   have hnorm :=
     le_antisymm (h.support_norm_le_card_sub_two_mul (by omega)) hS
   have pair v (hv : v ∈ N) : asymptoticJetPairing v (z v) W =
@@ -3081,13 +3030,12 @@ theorem IsEqualNormOppositeFamily.exists_extremizer_of_support_bound (h : IsEqua
     classical
     obtain ⟨a, ha, b, hb, hab⟩ :=
       one_lt_card.1 (by rw [card_erase_of_mem hv]; omega : 1 < (N.erase v).card)
-    have hm := mem_erase.2 ⟨(ne_of_mem_erase hb).symm,
-      mem_erase.2 ⟨(ne_of_mem_erase ha).symm, hv⟩⟩
     obtain ⟨h1, h2⟩ := h.comparison_bound_of_compatibility (mem_of_mem_erase ha) (mem_of_mem_erase hb) hab
     change radialNorm W ^ 2 + _ ≤ _ * radialNorm W at h1
     rw [← hnorm, ← pow_two] at h1
     exact sub_eq_zero.mp ((sum_eq_zero_iff_of_nonneg h2).1
-      (le_antisymm (by linarith) (sum_nonneg h2)) v hm) |>.symm
+      (le_antisymm (by linarith) (sum_nonneg h2)) v (mem_erase.2 ⟨(ne_of_mem_erase hb).symm,
+      mem_erase.2 ⟨(ne_of_mem_erase ha).symm, hv⟩⟩)) |>.symm
   have hd := H.eq
   rw [divisorDegree, sum_congr rfl pair, sum_const, nsmul_eq_mul] at hd
   have hD : W.degreeDefect = 2 * (n * radialNorm W) := by
@@ -3101,11 +3049,12 @@ theorem IsEqualNormOppositeFamily.exists_extremizer_of_support_bound (h : IsEqua
       ENNReal.toReal_mul, ENNReal.coe_toReal, ← degreeDefect, hD]
   all_goals rw [hnorm, NNReal.coe_inv, coe_nat_sub_two_of_two_le (by omega)]; field_simp
 
+open CompletedFamilyFiltration Finset in
 /-- For an equal-norm opposite family, the support is the extremizing filtration scaled by the point count minus two. -/
 theorem IsOppositeFamilyExtremizer.projective_support_eq_smul_extremizer (hw : IsOppositeFamilyExtremizer N z n w) (h : IsEqualNormOppositeFamily N z n) (h2 : 2 ≤ N.card) :
     complexPlaceFourierKernel p N z = ((N.card - 2 : ℕ) : ℝ≥0) • w := by
   refine ((projective_limit_is_objective_support p N z).saturated_eq_of_le_of_rank_le (hw.fin.smul _) ?_).symm
-  rw [CompletedFamilyFiltration.filtration_objective_smul, radial_norm_smul, CompletedFamilyFiltration.divisorDegree, Finset.sum_congr rfl hw.con, Finset.sum_const, nsmul_eq_mul, hw.dg, hw.norm, coe_nat_sub_two_of_two_le h2]
+  rw [filtration_objective_smul, radial_norm_smul, divisorDegree, sum_congr rfl hw.con, sum_const, nsmul_eq_mul, hw.dg, hw.norm, coe_nat_sub_two_of_two_le h2]
   nlinarith [pow_le_pow_left₀ (radial_norm_nonneg _) (h.support_norm_le_card_sub_two_mul h2) 2]
 
 /-- At equality in the opposite-family support bound, rescaling the tests by two divided by the point count gives a support of norm zero. -/
@@ -3117,7 +3066,7 @@ theorem IsEqualNormOppositeFamily.rescale_support_norm_eq_zero_of_sharp (h : IsE
   · obtain ⟨w, hw⟩ := h.exists_extremizer_of_support_bound h3 hS
     let W := complexPlaceFourierKernel p N (fun v ↦ θ • z v)
     have H := projective_limit_is_objective_support p N (fun v ↦ θ • z v)
-    have hk : (3 : ℝ) ≤ N.card := by exact_mod_cast h3
+    have hk : (3 : ℝ) ≤ N.card := mod_cast h3
     have ht : (θ : ℝ) ≤ 1 := by nlinarith [θ.2]
     have hsum := sum_le_sum fun v (hv : v ∈ N) ↦ show
         (1 - θ) * conePairing w W ≤ asymptoticJetPairing v (z v) W -
@@ -3152,11 +3101,11 @@ private theorem IsOppositeFamilyExtremizer.objective_box_tests_ge_of_orthogonal 
     sum_le_sum fun v hv ↦ by
       have hle := (projective_limit_is_objective_support p N z).le (constantLift _ (z' v)) (by simp [HasFiniteFiltrationDegree, extended_degree_const_filtration])
       rw [filtration_objective_const, hw.projective_support_eq_smul_extremizer h (by omega), cone_pairing_smul_right, coe_nat_sub_two_of_two_le (by omega)] at hle
-      have hk : (3 : ℝ) ≤ N.card := by exact_mod_cast h3
+      have hk : (3 : ℝ) ≤ N.card := mod_cast h3
       have : 0 ≤ conePairing (constantLift (IsAdmissibleReindexing.frobeniusAction K p) (z' v)) w := by nlinarith [sum_eq_zero fun a ha ↦ h0 a ha v hv]
       linarith [hw.con v hv, slope_pairing_add_le_box (ξ := w) (s := v) (z := z v) (z' := z' v)]
   rw [sum_const, nsmul_eq_mul] at hsum
-  rw [CompletedFamilyFiltration.divisorDegree, hw.dg]
+  rw [divisorDegree, hw.dg]
   linarith
 
 /-- For orthogonal families with extremizers, the squared norm of the convolved support is bounded below by the scaled sum of squared norms. -/

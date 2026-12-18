@@ -771,16 +771,13 @@ theorem add_approx_restrictions {S S' : (∀ v, X v) → ℚ} {T : (∀ v, Y v) 
 end OrderDual
 
 end Shukta
-end
-@[expose] public section
-
 open Finset Polynomial Real
 
 namespace Shukta.TensorDegeneration
 
 def chartTransformedFamily {N : ℕ} (ρ : Fin N) : ℚ := (ρ : ℕ)
 
-theorem interpolation_node_injective {N : ℕ} : Function.Injective (@chartTransformedFamily N) :=
+theorem interpolation_node_injective {N : ℕ} : Injective (@chartTransformedFamily N) :=
   Nat.cast_injective.comp Fin.val_injective
 
 /-- The Lagrange basis polynomial for the specified node among consecutive rational integer nodes. -/

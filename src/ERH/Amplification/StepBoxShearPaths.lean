@@ -627,6 +627,16 @@ theorem ShuktaAnalyticData.special_fiber_box_sum_eq_full {σ : Type} [Fintype σ
       finsetBoxFold Finset.univ fun α ↦ w.toRationalShuktaData.specialFiberDigitFiltration P n (a α) (E α) :=
   w.toRationalShuktaData.special_fiber_box_sum_eq_full P n a ha E hE s e he ha0
 
+variable {w} in
+/-- An approximate Galois residue family satisfies the reindexed special fiber fold identity for an injectively supported profile family. -/
+theorem ShuktaAnalyticData.IsApproximateGaloisResidueFamily.box_sum_eq {ν ι : Type} [Fintype ν] [DecidableEq ι] {P : Nat.Primes} {n τ E V}
+    (hE : w.IsApproximateGaloisResidueFamily P n τ E V) (a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0) (ha : ∀ α, IsBoundedDecreasingDigitProfile n (a α))
+    (s : Finset ι) (e : ι → ν × (L ≃ₐ[ℚ] L)) (he : ∀ i ∈ s, ∀ j ∈ s, e i = e j → i = j) (ha0 : ∀ α, (∀ i ∈ s, e i ≠ α) → a α = 0) :
+    finsetBoxFold s (fun i ↦ w.toRationalShuktaData.specialFiberDigitFiltration P n (a (e i)) (E (e i))) =
+      finsetBoxFold Finset.univ fun α ↦ w.toRationalShuktaData.specialFiberDigitFiltration P n (a α) (E α) := by
+  classical
+  exact w.special_fiber_box_sum_eq_full P n a ha E hE.1 s e he ha0
+
 open PrimeWeightDistribution
 open PrimeWeightDistribution.HasSmallExceptionalPrimeWeight (exceptional_bound_of_comparison)
 
@@ -646,19 +656,18 @@ private theorem mismatch_prob_le_add_change_prob {β γ : Type} {E : DigitSample
   grind
 
 open Real in
-/-- Under the supported reindexing and scale bounds, a box sum of digit pattern lifts is a near minimizer for the target profile family. -/
-theorem ShuktaAnalyticData.near_minimizer_of_digit_lift_box_sum {ν : Type} [Fintype ν] [DecidableEq ν] {ι : Type} (s : Finset ι) {N : ℕ}
-    (hs : s.card ≤ N) (hN : 1 ≤ N) (e : ι → ν × (L ≃ₐ[ℚ] L)) (he : ∀ i ∈ s, ∀ j ∈ s, e i = e j → i = j)
-    (a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0) (ha0 : ∀ α, (∀ i ∈ s, e i ≠ α) → a α = 0)
-    (ha : ∀ α, IsBoundedDecreasingDigitProfile sc.n (a α)) {q : ι → ℕ} [∀ i, NeZero (q i)] {G₀ e₀ ε₀ : ℝ}
-    (J : ∀ i, w.DigitPatternLiftFamily sc.ω (e i).2 (q i) sc.n (a (e i)) G₀ G₀ e₀ sc.τ ε₀) (hω : w.HasFiniteSupportBound sc.ω)
+/-- Given a special fiber fold identity for the leaf profiles and the scale bounds, a box sum of digit pattern lifts is a near minimizer for the target profile family. -/
+theorem ShuktaAnalyticData.near_minimizer_of_leaf_box_sum {ν : Type} [Fintype ν] {ι : Type} (s : Finset ι) {N : ℕ}
+    (hs : s.card ≤ N) (hN : 1 ≤ N) (e : ι → ν × (L ≃ₐ[ℚ] L))
+    (a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0) {b : ι → ℕ → ℝ → ℝ≥0} {q : ι → ℕ} [∀ i, NeZero (q i)] {G₀ e₀ ε₀ : ℝ}
+    (J : ∀ i, w.DigitPatternLiftFamily sc.ω (e i).2 (q i) sc.n (b i) G₀ G₀ e₀ sc.τ ε₀) (hω : w.HasFiniteSupportBound sc.ω)
     (hε₀ : 0 ≤ ε₀) (Z : ∀ i, DigitSampleSpace → modularBasisCoordinates w.D (q i)) (integerNodeProjectiveConv : ∀ i ∈ s, IsLocallyUniform (Z i)) (V : ν → DigitSampleSpace → 𝓞 L)
     (hV : ∀ i ∈ s, V (e i).1 = w.liftBasisVariable 1 (Z i)) (he₀ : 0 < e₀) (hε : N * ε₀ + sc.e / 2 ≤ 1 / 10)
     (hBasisEmbeddingOrPos : 60 * N * e₀ ≤ sc.e) (hG₀ : 1 ≤ G₀) (hLogInitialComplexityOverError : log (G₀ / e₀) ≤ sc.T)
-    (hN' : (N : ℝ) ≤ exp sc.T) (hG : 50 * w.fieldConstant * (N : ℝ) ^ 2 * sc.T * G₀ ≤ sc.G) :
+    (hN' : (N : ℝ) ≤ exp sc.T) (hG : 50 * w.fieldConstant * (N : ℝ) ^ 2 * sc.T * G₀ ≤ sc.G)
+    (hcone : ∀ P E, w.IsApproximateGaloisResidueFamily P sc.n sc.τ E V → finsetBoxFold s (fun i ↦ w.toRationalShuktaData.specialFiberDigitFiltration P sc.n (b i) (E (e i))) =
+      finsetBoxFold Finset.univ fun α ↦ w.toRationalShuktaData.specialFiberDigitFiltration P sc.n (a α) (E α)) :
     w.HasCenteredDigitBoxLift sc a V (finsetBoxFold s fun i => (J i).Y (Z i)) := open Finset Fintype MatrixDefectCalculus in by
-  rename_i h _
-  clear h
   classical
   have hT := sc.hundred_le_scale
   have hTG := sc.scale_le_size_bound
@@ -716,7 +725,7 @@ theorem ShuktaAnalyticData.near_minimizer_of_digit_lift_box_sum {ν : Type} [Fin
   refine HasSmallExceptionalPrimeWeight.mono sc.ω (exceptional_bound_of_comparison sc.ω hNames hReduction) (by nlinarith) ?_
 
   rintro P _ ⟨hn, hm⟩ E hE
-  refine (congrArg (dist _) (w.special_fiber_box_sum_eq_full P sc.n a ha E hE.1 s e he ha0).symm).trans_le ?_
+  refine (congrArg (dist _) (hcone P E hE).symm).trans_le ?_
 
   refine (dist_triangle _ _ _).trans ((add_le_add hm (dist_finset_box_fold_le_sum (X := (w.A.res P).M.F) _ _ _)).trans ?_)
   have hs' := sum_le_sum (s := s) fun i hi ↦  hn i hi (E (e i)) ⟨uniform_coordinate_of_joint_uniform hE.1 (e i), by

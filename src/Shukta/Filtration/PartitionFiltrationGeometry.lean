@@ -171,40 +171,30 @@ theorem defect_sup_add_inf (A B : N.L ι) :
   linarith [h1.trans h2.symm]
 
 /-- The degree defect is strictly monotone on the distinguished sublattice. -/
-theorem defect_strictMono : StrictMono fun A : N.L ι ↦ N.integerMatrixDegreeDefect A.1 := by
-  intro A B hAB
-  have := toReal_pos (fun h0 ↦ hAB.not_ge (N.strict h0)) (rel_ne_top_of_mem_lattice B.2 A.2)
-  linarith [defect_sub_eq_rel_toReal_of_le B.2 A.2 hAB.le]
+theorem defect_strictMono : StrictMono fun A : N.L ι ↦ N.integerMatrixDegreeDefect A.1 := fun A B hAB ↦ by
+  linarith [toReal_pos (fun h0 ↦ hAB.not_ge (N.strict h0)) (rel_ne_top_of_mem_lattice B.2 A.2), defect_sub_eq_rel_toReal_of_le B.2 A.2 hAB.le]
 
 /-- Bounded-above monotone sequences in a shifted lattice have a supremum with converging degree defect. -/
 theorem monotone_seq_lub_in_lattice (a : ℕ → N.L ι) (h : Monotone a)
     (hb : BddAbove (Set.range fun n ↦ N.integerMatrixDegreeDefect (a n).1)) :
     ∃ b : N.L ι, (∀ n, a n ≤ b) ∧ Tendsto (fun n ↦ N.integerMatrixDegreeDefect (a n).1) atTop (𝓝 (N.integerMatrixDegreeDefect b.1)) := by
-  obtain ⟨C, hC⟩ := hb
   obtain ⟨B, hB1, hRelTendstoZero⟩ := N.complete.up (fun n ↦ (a n).1) h (ne_top_of_le_ne_top ofReal_ne_top (iSup_le fun n ↦
       (rel_eq_ofReal_defect_sub (a n).2 (a 0).2 (h n.zero_le)).trans_le
-        (ofReal_le_ofReal (sub_le_sub_right (hC ⟨n, rfl⟩) _))))
-  have hLimitMemLattice := N.closed _ B (fun n ↦ (a n).2) (by simp_all)
-  refine ⟨⟨B, hLimitMemLattice⟩, fun n ↦ N.strict (hB1 n), ?_⟩
-  convert (tendsto_const_nhds (x := N.integerMatrixDegreeDefect B)).sub
-    ((tendsto_toReal zero_ne_top).comp hRelTendstoZero) using 2
-  · simp [← defect_sub_eq_rel_toReal_of_le hLimitMemLattice (a _).2 (N.strict (hB1 _))]
-  simp
+        (ofReal_le_ofReal (sub_le_sub_right (hb.choose_spec ⟨n, rfl⟩) _))))
+  have hL := N.closed _ B (fun n ↦ (a n).2) (by simp_all)
+  exact ⟨⟨B, hL⟩, fun n ↦ N.strict (hB1 n), by simpa [← defect_sub_eq_rel_toReal_of_le hL (a _).2 (N.strict (hB1 _))] using
+    (tendsto_const_nhds (x := N.integerMatrixDegreeDefect B)).sub ((tendsto_toReal zero_ne_top).comp hRelTendstoZero)⟩
 
 /-- Bounded-below antitone sequences in a shifted lattice have an infimum with converging degree defect. -/
 theorem antitone_seq_glb_in_lattice (a : ℕ → N.L ι) (h : Antitone a)
     (hb : BddBelow (Set.range fun n ↦ N.integerMatrixDegreeDefect (a n).1)) :
     ∃ b : N.L ι, (∀ n, b ≤ a n) ∧ Tendsto (fun n ↦ N.integerMatrixDegreeDefect (a n).1) atTop (𝓝 (N.integerMatrixDegreeDefect b.1)) := by
-  obtain ⟨C, hC⟩ := hb
   obtain ⟨B, hB1, hRelTendstoZero⟩ := N.complete.down (fun n ↦ (a n).1) h (ne_top_of_le_ne_top ofReal_ne_top (iSup_le fun n ↦
       (rel_eq_ofReal_defect_sub (a 0).2 (a n).2 (h n.zero_le)).trans_le
-        (ofReal_le_ofReal (sub_le_sub_left (hC ⟨n, rfl⟩) _))))
-  have hLimitMemLattice := N.closed _ B (fun n ↦ (a n).2) (by simp_all)
-  refine ⟨⟨B, hLimitMemLattice⟩, fun n ↦ N.strict (hB1 n), ?_⟩
-  convert (tendsto_const_nhds (x := N.integerMatrixDegreeDefect B)).add
-    ((tendsto_toReal zero_ne_top).comp hRelTendstoZero) using 2
-  · simp [← defect_sub_eq_rel_toReal_of_le (a _).2 hLimitMemLattice (N.strict (hB1 _))]
-  simp
+        (ofReal_le_ofReal (sub_le_sub_left (hb.choose_spec ⟨n, rfl⟩) _))))
+  have hL := N.closed _ B (fun n ↦ (a n).2) (by simp_all)
+  exact ⟨⟨B, hL⟩, fun n ↦ N.strict (hB1 n), by simpa [← defect_sub_eq_rel_toReal_of_le (a _).2 hL (N.strict (hB1 _))] using
+    (tendsto_const_nhds (x := N.integerMatrixDegreeDefect B)).add ((tendsto_toReal zero_ne_top).comp hRelTendstoZero)⟩
 
 theorem valuation_shift_eq_add_mul_rank (s : ℝ) (A : N.L ι) :
     N.integerMatrixDegreeDefect (N.shift s ι A).1 = N.integerMatrixDegreeDefect A.1 + s * Fintype.card ι := by
@@ -279,38 +269,26 @@ private theorem comap_permMatrix_mem_lattice (e : κ ≃ ι) {X : N.toSubspaceSy
   exact (N.map_mem' (reindexMatrix R e.symm) (reindexMatrix R e)
     (by rw [reindex_matrix_mul, Equiv.self_comp_symm, reindex_matrix_id])).2 X hX
 
-private theorem indexed_prod_mem_lattice_equiv {J J' : Type} [Fintype J] [Fintype J'] (e : J ≃ J')
-    (h : ∀ A : J → N.toSubspaceSystem.Sub ι, (∀ j, A j ∈ N.L ι) → indexedSubspaceProduct A ∈ N.L (ι × J))
-    A (hA : ∀ j, A j ∈ N.L ι) : indexedSubspaceProduct A ∈ N.L (ι × J') := by
-  convert comap_permMatrix_mem_lattice ((Equiv.refl ι).prodCongr e) (h (A ∘ e) fun j ↦ hA (e j)) using 1
-  ext x
-  simp [mem_indexed_subspace_product, e.forall_congr_left]
-
-private theorem indexed_prod_mem_lattice_option {J : Type} [Fintype J]
-    (h : ∀ A : J → N.toSubspaceSystem.Sub ι, (∀ j, A j ∈ N.L ι) → indexedSubspaceProduct A ∈ N.L (ι × J))
-    A (hA : ∀ j, A j ∈ N.L ι) :
-    indexedSubspaceProduct A ∈ N.L (ι × Option J) := by
-  convert comap_permMatrix_mem_lattice (((Equiv.refl ι).prodCongr (Equiv.optionEquivSumPUnit.{0} J)).trans
-    ((Equiv.prodSumDistrib ι J PUnit).trans ((Equiv.refl _).sumCongr (Equiv.prodPUnit ι)))).symm
-    (N.directSum_mem_lattice _ (h (A ∘ some) fun j ↦ hA _) _ (hA none)) using 1
-  ext x
-  simp [mem_indexed_subspace_product, mem_pullback_reindex_matrix, mem_subspace_direct_sum, Option.forall, and_comm]
-
 theorem indexed_product_mem_subspace_system {J : Type} [Fintype J] {A : J → N.toSubspaceSystem.Sub ι} (h : ∀ j, A j ∈ N.L ι) :
     indexedSubspaceProduct A ∈ N.L (ι × J) := by
   refine Fintype.induction_empty_option (P := fun J [Fintype J] ↦ ∀ A : J → N.toSubspaceSystem.Sub ι,
-    (∀ j, A j ∈ N.L ι) → indexedSubspaceProduct A ∈ N.L (ι × J)) ?_ ?_ (fun _ ↦ indexed_prod_mem_lattice_option) J A h
-  · intro α β _ e h
-    let := Fintype.ofEquiv β e.symm
-    exact indexed_prod_mem_lattice_equiv e h
-  · intro A _
-    convert N.base_pow_mem_lattice (ι × PEmpty) using 1
+    (∀ j, A j ∈ N.L ι) → indexedSubspaceProduct A ∈ N.L (ι × J)) (fun α β _ e h A hA ↦ ?_) (fun A _ ↦ ?_) (fun J _ h A hA ↦ ?_) J A h
+  · let := Fintype.ofEquiv β e.symm
+    convert comap_permMatrix_mem_lattice ((Equiv.refl ι).prodCongr e) (h (A ∘ e) fun j ↦ hA (e j)) using 1
+    ext x
+    simp [mem_indexed_subspace_product, e.forall_congr_left]
+  · convert N.base_pow_mem_lattice (ι × PEmpty) using 1
     ext x
     simp [Subsingleton.elim x 0]
+  convert comap_permMatrix_mem_lattice (((Equiv.refl ι).prodCongr (Equiv.optionEquivSumPUnit.{0} J)).trans
+    ((Equiv.prodSumDistrib ι J PUnit).trans ((Equiv.refl _).sumCongr (Equiv.prodPUnit ι)))).symm
+    (N.directSum_mem_lattice _ (h (A ∘ some) fun j ↦ hA _) _ (hA none)) using 1
+  ext
+  simp [mem_indexed_subspace_product, mem_subspace_direct_sum, Option.forall, and_comm]
 
 theorem coordinate_power_mem_system {A : N.toSubspaceSystem.Sub Unit} (h : A ∈ N.L Unit) : A.pow ι ∈ N.L ι := by
   convert comap_permMatrix_mem_lattice (Equiv.punitProd ι) (indexed_product_mem_subspace_system (J := ι) fun _ ↦ h) using 1
-  ext x
+  ext
   rw [mem_subspace_coordinate_power, mem_pullback_reindex_matrix, mem_indexed_subspace_product]
   rfl
 end Laws
@@ -318,7 +296,6 @@ end ShiftedLatticeSystem
 
 open Finset MeasureTheory
 open scoped BigOperators
-set_option warn.classDefReducibility false
 
 /-- Typeclass assigning each index coordinate a finite alphabet size of at least two. -/
 class AlphabetFamily (N : Type) where
@@ -642,10 +619,6 @@ variable [DecidableEq N] {I I' : Finset N}
 theorem complCoordPartition_le_diff : complCoordPartition I ≤ coordPartition (I' \ I) :=
   fun _ _ hw ↦ coordPartition_iff.2 fun n hn ↦ complCoordPartition_iff.1 hw n (Finset.mem_sdiff.1 hn).2
 
-theorem coord_diff_inf_compl_le : coordPartition (I' \ I) ⊓ complCoordPartition I' ≤ complCoordPartition I := fun _ _ hw ↦
-  complCoordPartition_iff.2 fun n hn ↦ if hn' : n ∈ I' then coordPartition_iff.1 hw.1 n (Finset.mem_sdiff.2 ⟨hn', hn⟩)
-    else complCoordPartition_iff.1 hw.2 n hn'
-
 theorem isSupportedFiltration_mono {x : IndexedPartitionFiltration N} (hx : x.IsSupportedFiltration I) (h : I ⊆ I') : x.IsSupportedFiltration I' :=
   { hx with
     pos t ht := (coordPartition_anti h).trans (hx.pos t ht)
@@ -654,7 +627,8 @@ theorem isSupportedFiltration_mono {x : IndexedPartitionFiltration N} (hx : x.Is
       have hoff := e.trans_le inf_le_right
       exact le_antisymm (le_inf le_sup_left (hoff.trans (complCoordPartition_mono h)))
         ((le_inf (inf_le_left.trans (sup_le_sup_left (coordPartition_anti h) _)) ((inf_le_inf_right _ (sup_le (hoff.trans complCoordPartition_le_diff)
-          (coordPartition_anti Finset.sdiff_subset))).trans coord_diff_inf_compl_le)).trans_eq e.symm) }
+          (coordPartition_anti Finset.sdiff_subset))).trans fun _ _ hw ↦ complCoordPartition_iff.2 fun n hn ↦
+            if hn' : n ∈ I' then coordPartition_iff.1 hw.1 n (Finset.mem_sdiff.2 ⟨hn', hn⟩) else complCoordPartition_iff.1 hw.2 n hn')).trans_eq e.symm) }
 
 end
 theorem renaming_mono_finset {g : Equiv.Perm (ConfigSpace N)} (hg : Renaming g I) (h : I ⊆ I') :
@@ -716,7 +690,6 @@ end Shukta
 
 namespace Shukta.RenamingPerm
 open HasSpliceSupportBounds
-set_option linter.unusedSectionVars false
 variable {N : Type} [AlphabetFamily N] [DecidableEq N] {I I' : Finset N} {g : Equiv.Perm (ConfigSpace N)}
 
 /-- Type of finite-coordinate configuration tuples restricted to a finset of indices. -/
@@ -749,10 +722,10 @@ theorem localRenaming_injective (hg : Renaming g I) : Function.Injective (ultrap
   rw [← restrict_zeroExtend_eq a, ← restrict_zeroExtend_eq b, (g.injective (eq_of_coord_and_complCoord (coordPartition_iff_restrict_eq.2 e) ((complCoordPartition I).trans (hg.1 _) ((complCoordPartition I).trans (complCoordPartition_iff.2 fun _ hn ↦ by grind [extendFromDenseImage]) ((complCoordPartition I).symm (hg.1 _))))))]
 
 /-- The inverse of a renaming supported on a finite set is again a renaming on that set. -/
-theorem renaming_symm (hg : Renaming g I) : Renaming g.symm I := by
-  refine ⟨fun ω ↦ (complCoordPartition I).symm (by simpa using hg.1 (g.symm ω)), fun ω ω' e ↦ coordPartition_iff_restrict_eq.2 (localRenaming_injective hg ?_)⟩
-  rw [← restrict_renaming_eq_local hg, ← restrict_renaming_eq_local hg]
-  simpa
+theorem renaming_symm (hg : Renaming g I) : Renaming g.symm I :=
+  ⟨fun ω ↦ (complCoordPartition I).symm (by simpa using hg.1 (g.symm ω)), fun ω ω' e ↦ coordPartition_iff_restrict_eq.2 (localRenaming_injective hg (by
+    rw [← restrict_renaming_eq_local hg, ← restrict_renaming_eq_local hg]
+    simpa))⟩
 
 /-- Permutation of local finset configurations induced by a renaming supported on that finset. -/
 def renamingLocalPerm (hg : Renaming g I) : Equiv.Perm (FinsetConfig I) :=
@@ -778,14 +751,6 @@ theorem partition_iff_of_coordPartition {Y : ConstraintTerm N} (hY : Y.IsFinitel
     Y a b ↔ Y a' b' :=
   ⟨fun h ↦ Y.trans (Y.symm (hY ha)) (Y.trans h (hY hb)),
     fun h ↦ Y.trans (hY ha) (Y.trans h (Y.symm (hY hb)))⟩
-
-open Equiv Finset in
-/-- Two functions on a finite type with identical fiber cardinalities differ by a domain permutation. -/
-theorem exists_perm_of_fiber_card_eq {X α : Type} [Fintype X] [DecidableEq α] (f f' : X → α)
-    (h : ∀ a, (univ.filter fun b ↦ f b = a).card = (univ.filter fun b ↦ f' b = a).card) :
-    ∃ e : Perm X, ∀ b, f' (e b) = f b := by
-  have E : ∀ a, {b // f b = a} ≃ {b // f' b = a} := fun a ↦ Fintype.equivOfCardEq (by simpa [Fintype.card_subtype] using h a)
-  exact ⟨(sigmaFiberEquiv f).symm.trans ((sigmaCongrRight E).trans (sigmaFiberEquiv f')), fun b ↦ (E (f b) ⟨b, rfl⟩).2⟩
 
 open Finset
 
@@ -839,12 +804,12 @@ theorem coordPermAction_symm_eq_iff {a b : ConfigSpace N} {n : N} :
   simp [Fin.ext_iff]
   rfl
 
-theorem renaming_coordPermAction {S : Finset N} (hS : ∀ n ∉ S, σ n = n) : Renaming (coordPermAction σ hσ) S := by
-  refine ⟨fun ω ↦ complCoordPartition_iff.2 fun n hn ↦ Fin.ext (config_cast_val_eq ω (σ.symm_apply_eq.2 (hS n hn).symm)), fun ω ω' e ↦ coordPartition_iff.2 fun n hn ↦ ?_⟩
-  exact Fin.ext (by simp [coordPermAction, coordPartition_iff.1 e (σ.symm n) (by grind)])
+theorem renaming_coordPermAction {S : Finset N} (hS : ∀ n ∉ S, σ n = n) : Renaming (coordPermAction σ hσ) S :=
+  ⟨fun ω ↦ complCoordPartition_iff.2 fun n hn ↦ Fin.ext (config_cast_val_eq ω (σ.symm_apply_eq.2 (hS n hn).symm)), fun ω ω' e ↦ coordPartition_iff.2 fun n hn ↦
+    Fin.ext (by simp [coordPermAction, coordPartition_iff.1 e (σ.symm n) (by grind)])⟩
 
 theorem coordPartition_move_coordPerm (I : Finset N) : (coordPartition I).move (coordPermAction σ hσ) = coordPartition (I.image σ) := by
-  ext a b
+  ext
   simp [partition_move_iff, coordPartition_iff, coordPermAction_symm_eq_iff hσ]
 
 theorem complCoord_move_coordPerm (I : Finset N) : (complCoordPartition I).move (coordPermAction σ hσ) = complCoordPartition (I.image σ) := by
@@ -868,34 +833,15 @@ theorem exists_disjoint_label_involution (J A : Finset RichIndex) : ∃ σ : Equ
   have e := image_congr h₁
   grind
 
-/-- Extends a label-preserving injection on a finite subset of the rich index to a finitely supported permutation. -/
-theorem exists_finitely_supported_label_perm (I : Finset RichIndex) (f : RichIndex → RichIndex) (hf : Set.InjOn f I)
-    (hl : ∀ n ∈ I, (f n).1 = n.1) : ∃ (σ : Equiv.Perm RichIndex) (S : Finset RichIndex), (∀ n, (σ n).1 = n.1) ∧
-      (∀ n ∈ I, σ n = f n) ∧ ∀ n ∉ S, σ n = n := by
-  obtain ⟨τ, hTauPreservesLabel, hTauInvolutive, hDisjointSwap, hTauFixesOutside⟩ := exists_disjoint_label_involution I (I ∪ I.image f)
-  have hτ : ∀ n, τ (τ n) = n := DFunLike.congr_fun hTauInvolutive
-  have hg : Set.InjOn (fun n ↦ f (τ n)) (I.image τ) := by
-    simp only [coe_image, Set.InjOn, Set.forall_mem_image, hτ]
-    exact fun a ha b hb h ↦ congrArg τ (hf ha hb h)
-  obtain ⟨ρ, hRhoPreservesLabel, -, hRhoApplyOnImage, hRhoFixesOutside⟩ := exists_label_preserving_involution (fun n : RichIndex ↦ n.1) hg (by
-    simpa [image_image, Function.comp_def, hτ] using (hDisjointSwap.mono_right (subset_union_right.trans subset_union_left)).symm) (by
-    simpa [forall_mem_image, hτ, hTauPreservesLabel] using hl)
-  refine ⟨ρ * τ, I ∪ I.image τ ∪ I.image f, fun n ↦ (hRhoPreservesLabel (τ n)).trans (hTauPreservesLabel n), fun n hn ↦ ?_,
-    fun n hn ↦ ?_⟩
-  · simp_all
-  simp_all
-
 end Shukta.RenamingPerm
 
 namespace Shukta
 open MeasureTheory Filter Topology
 open scoped NNReal ENNReal BigOperators
 open Finset
-set_option warn.classDefReducibility false
 universe u
 open RenamingPerm HasSpliceSupportBounds
 
-set_option linter.unusedSectionVars false
 
 section RenamingActionSection
 variable {N : Type} [AlphabetFamily N] [DecidableEq N]
@@ -932,9 +878,8 @@ def finiteRenamingGroup (N : Type) [AlphabetFamily N] [DecidableEq N] : Subgroup
 theorem finite_renamingSubgroup (I : Finset N) : Finite (renamingSubgroup I) :=
   Finite.of_injective (fun g : renamingSubgroup I ↦ renamingLocalPerm (g.2 : Renaming g.1 I))
     fun a b h ↦
-      have e : ultraproductSubspaceMap I a.1 = ultraproductSubspaceMap I b.1 := congrArg DFunLike.coe h
       Subtype.ext (Equiv.ext fun ω ↦ eq_of_coord_and_complCoord
-        (coordPartition_iff_restrict_eq.2 (by rw [restrict_renaming_eq_local a.2, restrict_renaming_eq_local b.2, e]))
+        (coordPartition_iff_restrict_eq.2 (by rw [restrict_renaming_eq_local a.2, restrict_renaming_eq_local b.2]; exact DFunLike.congr_fun h _))
         ((complCoordPartition I).trans (a.2.1 ω) ((complCoordPartition I).symm (b.2.1 ω))))
 open Subgroup in
 /-- Every finitely generated subgroup of the finite renaming group is finite. -/
@@ -970,8 +915,8 @@ theorem Renaming.partitionEntropy_move_eq {g : Equiv.Perm (ConfigSpace N)} {I : 
     (hY : Y.IsFinitelySupportedSubspace I) : (Y.move g).IsFinitelySupportedSubspace I ∧ partitionEntropy I (Y.move g) = partitionEntropy I Y :=
   ⟨fun a b e ↦ hY (h.renaming_inv.2 a b e), by
     set σ := renamingLocalPerm h.renaming_inv
-    have key : ∀ a b, Y.move g (extendFromDenseImage I a) (extendFromDenseImage I b) ↔ Y (extendFromDenseImage I (σ a)) (extendFromDenseImage I (σ b)) :=
-      fun a b ↦ partition_iff_of_coordPartition hY ((coordPartition I).symm (coordPartition_localPerm_eq _ a))
+    have key a b : Y.move g (extendFromDenseImage I a) (extendFromDenseImage I b) ↔ Y (extendFromDenseImage I (σ a)) (extendFromDenseImage I (σ b)) :=
+      partition_iff_of_coordPartition hY ((coordPartition I).symm (coordPartition_localPerm_eq _ a))
         ((coordPartition I).symm (coordPartition_localPerm_eq _ b))
     refine Fintype.expect_equiv σ _ _ fun a ↦ ?_
     simp only [dens]
@@ -991,10 +936,11 @@ theorem exists_renaming_of_fiber_card_eq {α : Type} (I : Finset N) (f f' : Conf
     ∃ g, Renaming g I ∧ ∀ ω, f' (g ω) = f ω := by
   classical
   unfold fiberCardOnFinset at h
-  obtain ⟨e, he⟩ := exists_perm_of_fiber_card_eq (fun b ↦ f (extendFromDenseImage I b)) (fun b ↦ f' (extendFromDenseImage I b))
-    fun a ↦ by simp_all
-  refine ⟨extendLocalPerm I e, renaming_extendLocalPerm e, fun ω ↦ ?_⟩
-  exact (hf' (coordPartition_iff_restrict_eq.2 (by rw [restrict_extendLocalPerm, restrict_zeroExtend_eq]))).trans ((he _).trans (hf (coordPartition_zeroExtend_restrict ω)))
+  have E a : {b // f (extendFromDenseImage I b) = a} ≃ {b // f' (extendFromDenseImage I b) = a} :=
+    Fintype.equivOfCardEq (by simpa [Fintype.card_subtype] using h a)
+  let e := (Equiv.sigmaFiberEquiv _).symm.trans ((Equiv.sigmaCongrRight E).trans (Equiv.sigmaFiberEquiv _))
+  have he b : f' (extendFromDenseImage I (e b)) = f (extendFromDenseImage I b) := (E _ ⟨b, rfl⟩).2
+  exact ⟨extendLocalPerm I e, renaming_extendLocalPerm e, fun ω ↦ (hf' (coordPartition_iff_restrict_eq.2 (by rw [restrict_extendLocalPerm, restrict_zeroExtend_eq]))).trans ((he _).trans (hf (coordPartition_zeroExtend_restrict ω)))⟩
 /-- Realizes a finitely supported size-preserving coordinate permutation as a configuration-space renaming. -/
 theorem exists_renaming_of_coord_perm (σ : Equiv.Perm N) (hσ : ∀ n, AlphabetFamily.size (σ n) = AlphabetFamily.size n)
     (S : Finset N) (hS : ∀ n ∉ S, σ n = n) : ∃ g, Renaming g S ∧ (∀ ω n, (g ω (σ n) : ℕ) = ω n) ∧
@@ -1033,7 +979,7 @@ def IndexedPartitionFiltration.embedCopyFiltration (c : ℕ) (x : IndexedPartiti
 open RichIndex
 private theorem comap_copy_complCoord_eq (c : ℕ) (I : Finset RichIndex) :
     Setoid.comap (transportData c) (complCoordPartition I) ⊓ complCopyPartition c = complCoordPartition (I.image (pairCopyEmbed c)) := by
-  ext a b
+  ext
   refine ⟨fun ⟨h₁, h₂⟩ ↦ complCoordPartition_iff.2 fun m hm ↦ ?_, fun h ↦ ⟨complCoordPartition_iff.2 fun n hn ↦ ?_, ?_⟩⟩
   · rcases em (∃ n, pairCopyEmbed c n = m) with ⟨n, rfl⟩ | hc
     · exact complCoordPartition_iff.1 h₁ n fun hn ↦ hm (mem_image_of_mem _ hn)
@@ -1045,17 +991,20 @@ private theorem comap_copy_complCoord_eq (c : ℕ) (I : Finset RichIndex) :
 theorem exists_renaming_copy_embed (c : ℕ) (I : Finset RichIndex) : ∃ g : finiteRenamingGroup RichIndex,
     (coordPartition I).move g.1 = coordPartition (I.image (pairCopyEmbed c)) ∧ (complCoordPartition I).move g.1 = complCoordPartition (I.image (pairCopyEmbed c)) ∧
       ∀ x : IndexedPartitionFiltration RichIndex, x.IsSupportedFiltration I → x.embedCopyFiltration c = x.move g.1 := by
-  obtain ⟨σ, S, hSigmaPreservesFirst, hSigmaEqEmbed, hSigmaFixesCompl⟩ := exists_finitely_supported_label_perm I (pairCopyEmbed c)
-    (fun a _ b _ e ↦ (pairCopyEmbed_injective e).2) fun _ _ ↦ rfl
-  obtain ⟨g, hg, hPermCoordApply, hMoveCoordAndCompl⟩ := exists_renaming_of_coord_perm σ (fun n ↦ congrArg (· + 2) (hSigmaPreservesFirst n)) S hSigmaFixesCompl
+  obtain ⟨τ, hTauPreservesLabel, hTauInvolutive, hDisjointSwap, hTauFixesOutside⟩ := RenamingPerm.exists_disjoint_label_involution I (I ∪ I.image (pairCopyEmbed c))
+  have hτ n : τ (τ n) = n := DFunLike.congr_fun hTauInvolutive n
+  obtain ⟨ρ, hRhoPreservesLabel, -, hRhoApplyOnImage, hRhoFixesOutside⟩ := exists_label_preserving_involution (fun n : RichIndex ↦ n.1)
+    (J := I.image τ) (f := fun n ↦ pairCopyEmbed c (τ n)) (fun a _ b _ e ↦ τ.injective (pairCopyEmbed_injective e).2) (by
+    simpa [image_image, Function.comp_def, hτ] using (hDisjointSwap.mono_right (subset_union_right.trans subset_union_left)).symm) fun n _ ↦ hTauPreservesLabel n
+  have hSigmaEqEmbed n (hn : n ∈ I) : (ρ * τ) n = pairCopyEmbed c n := by simp_all
+  obtain ⟨g, hg, hPermCoordApply, hMoveCoordAndCompl⟩ := exists_renaming_of_coord_perm (ρ * τ) (fun n ↦ congrArg (· + 2) ((hRhoPreservesLabel (τ n)).trans (hTauPreservesLabel n))) (I ∪ I.image τ ∪ I.image (pairCopyEmbed c)) fun n hn ↦ by simp_all
   obtain ⟨hMoveCoordEq, hoff⟩ := image_congr hSigmaEqEmbed ▸ hMoveCoordAndCompl I
-  have key : ∀ a, coordPartition I (g.symm a) (transportData c a) := fun a ↦ coordPartition_iff.2 fun n hn ↦ Fin.ext <| by
-    have k := hPermCoordApply (g.symm a) n
-    rw [Equiv.apply_symm_apply, hSigmaEqEmbed n hn] at k
-    exact k.symm
+  have key a : coordPartition I (g.symm a) (transportData c a) := coordPartition_iff.2 fun n hn ↦ Fin.ext <| by
+    rw [← hPermCoordApply (g.symm a) n, Equiv.apply_symm_apply, hSigmaEqEmbed n hn]
+    rfl
   have hComapEqMove : ∀ R : ConstraintTerm RichIndex, R.IsFinitelySupportedSubspace I → Setoid.comap (transportData c) R = R.move g := fun R hR ↦
     Setoid.ext fun a b ↦ (partition_iff_of_coordPartition hR (key a) (key b)).symm
-  refine ⟨⟨g, S, hg⟩, hMoveCoordEq, hoff, fun x hx ↦ funext fun t ↦ ?_⟩
+  refine ⟨⟨g, _, hg⟩, hMoveCoordEq, hoff, fun x hx ↦ funext fun t ↦ ?_⟩
   show (if t ≤ 0 then _ else _) = ConstraintTerm.move g (x t)
   split_ifs with ht
   · rw [hx.neg t ht, ConstraintTerm.partition_move_inf, hoff, ← comap_copy_complCoord_eq, ← hComapEqMove (x.truncateToFinset I t) le_sup_right, ← inf_assoc]
@@ -1066,7 +1015,6 @@ end Shukta
 namespace Shukta.PartitionSupport
 open Finset
 open HasSpliceSupportBounds
-set_option linter.unusedSectionVars false
 variable {N : Type} [AlphabetFamily N] [DecidableEq N] {I I' : Finset N} {Y Y' Z : ConstraintTerm N}
 
 /-- Configuration agreeing with the second argument on a finite coordinate set and with the first outside it. -/
@@ -1088,27 +1036,20 @@ theorem coord_inf_complCoord_eq_bot : coordPartition I ⊓ complCoordPartition I
 theorem isSupported_partition_inf_union (h : Y.IsFinitelySupportedSubspace I) (h' : Y'.IsFinitelySupportedSubspace I') : (Y ⊓ Y').IsFinitelySupportedSubspace (I ∪ I') :=
   le_inf ((coordPartition_anti subset_union_left).trans h) ((coordPartition_anti subset_union_right).trans h')
 
-theorem isSupported_partition_inter (h : Y.IsFinitelySupportedSubspace I) (h' : Y.IsFinitelySupportedSubspace I') : Y.IsFinitelySupportedSubspace (I ∩ I') := fun a b e ↦
-  Y.trans (h' (coordPartition_iff.2 fun n hn ↦ by by_cases hI : n ∈ I <;> simp [spliceConfig, hI, hn, coordPartition_iff.1 e
-      n]))
-    (h (coordPartition_spliceConfig a b))
-
-theorem inf_complCoord_sup_coord_eq (h : Y.IsFinitelySupportedSubspace I) : Y ⊓ complCoordPartition I ⊔ coordPartition I = Y := by
-  refine le_antisymm (sup_le inf_le_left h) fun a b e ↦ ?_
-  exact (Y ⊓ complCoordPartition I ⊔ coordPartition I).trans
+theorem inf_complCoord_sup_coord_eq (h : Y.IsFinitelySupportedSubspace I) : Y ⊓ complCoordPartition I ⊔ coordPartition I = Y :=
+  le_antisymm (sup_le inf_le_left h) fun a b e ↦ (Y ⊓ complCoordPartition I ⊔ coordPartition I).trans
     (le_sup_left (a := Y ⊓ complCoordPartition I) ⟨Y.trans e (Y.symm (h (coordPartition_spliceConfig a b))), complCoord_spliceConfig a b⟩)
     (le_sup_right (b := coordPartition I) (coordPartition_spliceConfig a b))
 
 /-- Join of two disjointly supported complement-restricted partitions equals their meet restricted to the union complement. -/
 theorem sup_inf_complCoord_disjoint (h : Y.IsFinitelySupportedSubspace I) (h' : Y'.IsFinitelySupportedSubspace I') (hd : Disjoint I I') :
-    Y ⊓ complCoordPartition I ⊔ Y' ⊓ complCoordPartition I' = Y ⊓ Y' ⊓ complCoordPartition (I ∪ I') := by
-  refine le_antisymm (sup_le (le_inf (le_inf inf_le_left (inf_le_right.trans ((complCoord_le_coord_of_disjoint
+    Y ⊓ complCoordPartition I ⊔ Y' ⊓ complCoordPartition I' = Y ⊓ Y' ⊓ complCoordPartition (I ∪ I') :=
+  le_antisymm (sup_le (le_inf (le_inf inf_le_left (inf_le_right.trans ((complCoord_le_coord_of_disjoint
       hd).trans h')))
     (inf_le_right.trans (complCoordPartition_mono subset_union_left))) (le_inf (le_inf (inf_le_right.trans
     ((complCoord_le_coord_of_disjoint hd.symm).trans
         h)) inf_le_left) (inf_le_right.trans (complCoordPartition_mono subset_union_right))))
-    fun a b ⟨⟨auxSpliceData, eY'⟩, shearDelta⟩ ↦ ?_
-  exact (Y ⊓ complCoordPartition I ⊔ Y' ⊓ complCoordPartition I').trans
+    fun a b ⟨⟨auxSpliceData, eY'⟩, shearDelta⟩ ↦ (Y ⊓ complCoordPartition I ⊔ Y' ⊓ complCoordPartition I').trans
     (le_sup_left (a := Y ⊓ complCoordPartition I) ⟨Y.trans auxSpliceData (Y.symm (h (coordPartition_spliceConfig a b))), complCoord_spliceConfig a b⟩)
     (le_sup_right (b := Y' ⊓ complCoordPartition I') ⟨Y'.trans (h' (coordPartition_iff.2 fun n hn ↦ ite_eq_right (disjoint_right.1
       hd hn))) eY', (complCoordPartition_iff.2 fun n hn ↦ by by_cases hI : n ∈ I <;> simp [spliceConfig, hI, hn, complCoordPartition_iff.1 shearDelta n])⟩)
@@ -1116,19 +1057,12 @@ theorem sup_inf_complCoord_disjoint (h : Y.IsFinitelySupportedSubspace I) (h' : 
 /-- Predicate stating that an equivalence relation is preserved under splicing with any ambient configuration on a finset. -/
 def IsSpliceClosed (I : Finset N) (Z : ConstraintTerm N) : Prop := ∀ c a b, Z a b → Z (spliceConfig I c a) (spliceConfig I c b)
 
-theorem IsSpliceClosed.geodesic_convex_inter (h : IsSpliceClosed I Z) (h' : IsSpliceClosed I' Z) : IsSpliceClosed (I ∩ I') Z := fun c a b e ↦ by
-  have E a : spliceConfig I' c (spliceConfig I c a) = spliceConfig (I ∩ I') c a := by
-    grind [spliceConfig]
-  rw [← E a, ← E b]
-  exact h' c _ _ (h c a b e)
-
 theorem IsSpliceClosed.eq_sup_coord_inf_complCoord (h : IsSpliceClosed I Z) (le : Z ≤ complCoordPartition I) : Z = (Z ⊔ coordPartition I) ⊓ complCoordPartition I := by
   refine le_antisymm (le_inf le_sup_left le) fun a b e ↦ ?_
   have := sup_le (a := Z) (b := coordPartition I) (c := Setoid.comap (spliceConfig I a) Z) (fun x y e' ↦ h a x y e')
     (fun x y e' ↦ by
-      have e'' : spliceConfig I a x = spliceConfig I a y := funext fun n ↦ by
-        by_cases hn : n ∈ I <;> simp [spliceConfig, hn, coordPartition_iff.1 e' n]
-      rw [Setoid.comap_rel, e'']) e.1
+      rw [Setoid.comap_rel, show spliceConfig I a x = spliceConfig I a y from funext fun n ↦ by
+        by_cases hn : n ∈ I <;> simp [spliceConfig, hn, coordPartition_iff.1 e' n]]) e.1
   change Z (spliceConfig I a a) (spliceConfig I a b) at this
   rwa [spliceConfig_of_complCoord ((complCoordPartition I).refl' a), spliceConfig_of_complCoord e.2] at this
 
@@ -1138,14 +1072,13 @@ theorem partition_move_top (g : Equiv.Perm (ConfigSpace N)) : (⊤ : ConstraintT
 private theorem complCoord_preserve_disjoint_renaming {g : Equiv.Perm (ConfigSpace N)} (hg : Renaming g I) (hd : Disjoint I I')
     {x y : ConfigSpace N} (e : complCoordPartition I' x y) : complCoordPartition I' (g x) (g y) := complCoordPartition_iff.2 fun n hn ↦ by
   by_cases hI : n ∈ I
-  · exact coordPartition_iff.1 (hg.2 x y (coordPartition_iff.2 fun m hm ↦ complCoordPartition_iff.1 e m (disjoint_left.1 hd
-      hm))) n hI
+  · exact coordPartition_iff.1 (hg.2 x y (complCoord_le_coord_of_disjoint hd.symm e)) n hI
   · rw [complCoordPartition_iff.1 (hg.1 x) n hI, complCoordPartition_iff.1 (hg.1 y) n hI]
     exact complCoordPartition_iff.1 e n hn
 
 theorem complCoord_move_disjoint {g : Equiv.Perm (ConfigSpace N)} (hg : Renaming g I) (hd : Disjoint I I') :
     (complCoordPartition I').move g = complCoordPartition I' :=
-  Setoid.ext fun a b ↦ ⟨fun e ↦ by simpa only [Equiv.apply_symm_apply] using complCoord_preserve_disjoint_renaming hg hd e,
+  Setoid.ext fun a b ↦ ⟨fun e ↦ by simpa [Equiv.apply_symm_apply] using complCoord_preserve_disjoint_renaming hg hd e,
     fun e ↦ complCoord_preserve_disjoint_renaming hg.renaming_inv hd e⟩
 
 /-- Conjugating a renaming by a permutation transporting coordinate and complement partitions yields a renaming on the image set. -/
@@ -1168,7 +1101,6 @@ private theorem uniform_fiber_prob_pos (f : A → α) (a : A) : 0 < uniformEvent
 
 private theorem dens_prod_and_eq_mul (p : A → Prop) (q : B → Prop) :
     uniformEventProb (fun z : A × B ↦ p z.1 ∧ q z.2) = uniformEventProb p * uniformEventProb q := by
-  classical
   unfold uniformEventProb
   rw [div_mul_div_comm, ← Nat.cast_mul, ← Nat.cast_mul, ← Fintype.card_prod,
     ← card_product]
@@ -1178,7 +1110,6 @@ private theorem dens_prod_and_eq_mul (p : A → Prop) (q : B → Prop) :
 /-- Joint Shannon entropy of a product map on a product finite type equals the sum of component entropies. -/
 theorem entropy_prod_pair_eq_add [Nonempty A] [Nonempty B] (f : A → α) (g : B → β) :
     H (fun z : A × B ↦ (f z.1, g z.2)) = H f + H g := by
-  classical
   have hDensTrueA : uniformEventProb (fun _ : A ↦ True) = 1 := by unfold uniformEventProb
                                                                   simp
   have hDensTrueB : uniformEventProb (fun _ : B ↦ True) = 1 := by unfold uniformEventProb
@@ -1193,7 +1124,6 @@ theorem entropy_prod_pair_eq_add [Nonempty A] [Nonempty B] (f : A → α) (g : B
 open Real in
 theorem eq_of_factors_of_entropy_le {f : A → α} {g : A → β} (h : ∀ a a', f a = f a' → g a = g a')
     (e : H f ≤ H g) {a a' : A} (hg : g a = g a') : f a = f a' := by
-  classical
   have hl : ∀ u ∈ univ,
       -log (uniformEventProb fun v ↦ g v = g u) ≤ -log (uniformEventProb fun v ↦ f v = f u) :=
     fun u _ ↦ neg_le_neg (log_le_log (uniform_fiber_prob_pos f u) (div_le_div_of_nonneg_right (Nat.cast_le.2 (card_le_card fun v ↦ by aesop)) (by simp)))
@@ -1223,11 +1153,11 @@ theorem partitionEntropy_eq_quotient_entropy (I : Finset N) (Y : ConstraintTerm 
   simp [Quotient.eq, Setoid.comm' Y]
 theorem partitionEntropy_top_eq_zero (I : Finset N) : partitionEntropy I (⊤ : ConstraintTerm N) = 0 := by simp [partitionEntropy]
 theorem partitionEntropy_anti (I : Finset N) {Y Y' : ConstraintTerm N} (h : Y ≤ Y') : partitionEntropy I Y' ≤ partitionEntropy I Y := by
-  simpa only [partitionEntropy_eq_quotient_entropy] using entropy_le_of_fiber_refinement fun a b e ↦ Quotient.eq.2 (h (Quotient.eq.1 e))
+  simpa [partitionEntropy_eq_quotient_entropy] using entropy_le_of_fiber_refinement fun a b e ↦ Quotient.eq.2 (h (Quotient.eq.1 e))
 theorem partitionEntropy_nonneg (I : Finset N) (Y : ConstraintTerm N) : 0 ≤ partitionEntropy I Y := (partitionEntropy_top_eq_zero I).symm.le.trans (partitionEntropy_anti I le_top)
 theorem eq_of_le_of_partitionEntropy_le {I : Finset N} {Y Y' : ConstraintTerm N} (hY : Y.IsFinitelySupportedSubspace I) (h : Y ≤ Y') (e : partitionEntropy I Y ≤ partitionEntropy I Y') :
     Y = Y' := by
-  rw [partitionEntropy_eq_quotient_entropy, partitionEntropy_eq_quotient_entropy] at e
+  simp [partitionEntropy_eq_quotient_entropy] at e
   refine le_antisymm h fun x y q ↦ ?_
   have hx := hY (coordPartition_zeroExtend_restrict (I := I) x)
   have hy := hY (coordPartition_zeroExtend_restrict (I := I) y)
@@ -1237,7 +1167,7 @@ open Equiv in
 theorem partitionEntropy_inf_disjoint_eq_add {I I' : Finset N} (h : Disjoint I I') {Y Y' : ConstraintTerm N} (hY : Y.IsFinitelySupportedSubspace I)
     (hY' : Y'.IsFinitelySupportedSubspace I') : partitionEntropy (I ∪ I') (Y ⊓ Y') = partitionEntropy I Y + partitionEntropy I' Y' := by
   let e := piFinsetUnion (fun n : N ↦ Fin (AlphabetFamily.size n)) h
-  simp only [partitionEntropy_eq_quotient_entropy]
+  simp [partitionEntropy_eq_quotient_entropy]
   rw [← entropy_prod_pair_eq_add,
     ← entropy_comp_equiv e fun c ↦ Quotient.mk (Y ⊓ Y') (extendFromDenseImage (I ∪ I') c)]
   refine entropy_eq_of_same_fibers fun z z' ↦ ?_
@@ -1294,14 +1224,7 @@ theorem exists_left_const_interval (hf : IsLeftConstFiniteRange f) (t : ℝ) : �
 
 end IsLeftConstFiniteRange
 
-set_option linter.unusedSectionVars false
-set_option warn.classDefReducibility false
 variable {N : Type} [AlphabetFamily N] [DecidableEq N] {I I' : Finset N} {x x' : IndexedPartitionFiltration N} {Y Y' : ℝ → ConstraintTerm N}
-
-theorem isLeftConstFiniteRange_of_supported (h : x.IsSupportedFiltration I) : IsLeftConstFiniteRange x :=
-  ⟨h.finite, fun t ↦ by
-    obtain ⟨ε, hε, hs⟩ := h.left t
-    exact mem_nhdsLE_iff_exists_Ioc_subset.2 ⟨t - ε, sub_lt_self t hε, hs⟩⟩
 
 /-- Predicate for a monotone left-constant finite-range partition chain bounded between a coordinate partition and top. -/
 structure IsSupportedPartitionChain (I : Finset N) (Y : ℝ → ConstraintTerm N) : Prop where
@@ -1332,7 +1255,8 @@ theorem chainToFiltration_truncate_eq (h : x.IsSupportedFiltration I) : chainToF
   exacts [(h.neg t ht).symm, sup_eq_left.2 (h.pos t (not_le.1 ht))]
 
 theorem isSupportedChain_truncate (h : x.IsSupportedFiltration I) : IsSupportedPartitionChain I (x.truncateToFinset I) where
-  prefixAggregate := (isLeftConstFiniteRange_of_supported h).map₂ (IsLeftConstFiniteRange.const ()) fun a _ ↦ a ⊔ coordPartition I
+  prefixAggregate := IsLeftConstFiniteRange.map₂ ⟨h.finite, fun t ↦ (h.left t).elim fun ε ⟨hε, hs⟩ ↦
+    mem_nhdsLE_iff_exists_Ioc_subset.2 ⟨t - ε, sub_lt_self t hε, hs⟩⟩ (.const ()) fun a _ ↦ a ⊔ coordPartition I
   mono _ _ hst := sup_le_sup_right (h.mono hst) _
   on _ := le_sup_right
   low := h.low.imp fun t ht ↦ by simp [truncateToFinset, ht]
@@ -1385,7 +1309,7 @@ theorem lift_eq_chainToFiltration (ϱ : ℝ) (I : Finset N) (x : IndexedPartitio
   rfl
 
 theorem scale_chainToFiltration {ξ : ℝ} (hξ : 0 < ξ) : (chainToFiltration I Y).scaleFiltration ξ = chainToFiltration I fun t ↦ Y (t / ξ) := by
-  funext t
+  funext
   simp [scaleFiltration, chainToFiltration, div_le_iff₀ hξ]
 
 theorem add_chainToFiltration_disjoint (h : ∀ t, (Y t).IsFinitelySupportedSubspace I) (h' : ∀ t, (Y' t).IsFinitelySupportedSubspace I') (hd : Disjoint I I') :
@@ -1406,11 +1330,8 @@ namespace Shukta
 open MeasureTheory Filter Topology PartitionSupport
 open scoped NNReal ENNReal BigOperators
 open Finset
-set_option warn.classDefReducibility false
 universe u
 
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
 variable {N : Type} [AlphabetFamily N] [DecidableEq N]
 
 namespace IndexedPartitionFiltration
@@ -1420,7 +1341,8 @@ variable {I I' : Finset N} {x x' y : IndexedPartitionFiltration N}
 theorem IsSupportedFiltration.isSupported_subset_mono (h : x.IsSupportedFiltration I) (le : I ⊆ I') : x.IsSupportedFiltration I' := isSupportedFiltration_mono h le
 theorem IsSupportedFiltration.geodesic_convex_inter (h : x.IsSupportedFiltration I) (h' : x.IsSupportedFiltration I') : x.IsSupportedFiltration (I ∩ I') :=
   { h with
-    pos := fun t ht ↦ isSupported_partition_inter (h.pos t ht) (h'.pos t ht)
+    pos := fun t ht a b e ↦ (x t).trans (h'.pos t ht (coordPartition_iff.2 fun n hn ↦ by
+      by_cases hI : n ∈ I <;> simp [spliceConfig, hI, hn, coordPartition_iff.1 e n])) (h.pos t ht (coordPartition_spliceConfig a b))
     neg := fun t ht ↦ by
       have b {J} (hJ : x.IsSupportedFiltration J) : IsSpliceClosed J (x t) ∧ x t ≤ complCoordPartition J := by
         rw [hJ.neg t ht]
@@ -1429,7 +1351,9 @@ theorem IsSupportedFiltration.geodesic_convex_inter (h : x.IsSupportedFiltration
         have hY := truncateToFinset_supported x J t
         exact ⟨Y.trans (hY (coordPartition_spliceConfig c a)) (Y.trans e.1 (Y.symm (hY (coordPartition_spliceConfig c b)))),
           complCoordPartition_iff.2 fun _ hn ↦ (ite_eq_right hn).trans (ite_eq_right hn).symm⟩
-      refine ((b h).1.geodesic_convex_inter (b h').1).eq_sup_coord_inf_complCoord fun _ _ e ↦
+      refine IsSpliceClosed.eq_sup_coord_inf_complCoord (fun c a b' e ↦ by
+          have E a : spliceConfig I' c (spliceConfig I c a) = spliceConfig (I ∩ I') c a := by grind [spliceConfig]
+          exact E a ▸ E b' ▸ (b h').1 c _ _ ((b h).1 c a b' e)) fun _ _ e ↦
         complCoordPartition_iff.2 fun n hn ↦ ?_
       rcases not_and_or.1 (mem_inter.not.1 hn) with hn | hn
       exacts [complCoordPartition_iff.1 ((b h).2 e) n hn, complCoordPartition_iff.1 ((b h').2 e) n hn] }
@@ -1439,12 +1363,12 @@ theorem tight_of_eventual_support_bound {κ : Type} [Finite κ] (x : κ → Inde
   exact ⟨univ.biUnion I, fun i ↦ (hI i).isSupported_subset_mono (subset_biUnion_of_mem I (mem_univ i))⟩
 theorem isSupported_stepFiltration {Y : ConstraintTerm N} (h : Y.IsFinitelySupportedSubspace I) : (F Y).IsSupportedFiltration I := by
   convert (isSupportedChain_twoStep h 0 1 zero_le_one).isSupportedFiltration_chainToFiltration using 1
-  funext t
+  funext
   simp [F, chainToFiltration]
   split_ifs <;> first | rfl | exact coord_inf_complCoord_eq_bot.symm
 theorem isSupported_negUnitStep {Y : ConstraintTerm N} (h : Y.IsFinitelySupportedSubspace I) : (negUnitStepFiltration Y I).IsSupportedFiltration I := by
   convert (isSupportedChain_twoStep h (-1) 0 (by norm_num)).isSupportedFiltration_chainToFiltration using 1
-  funext t
+  funext
   simp [negUnitStepFiltration, chainToFiltration]
   split_ifs <;> first | rfl | exact coord_inf_complCoord_eq_bot.symm | linarith
 theorem isSupported_zeroFiltration : (inducedConstruction : IndexedPartitionFiltration N).IsSupportedFiltration I := isSupported_stepFiltration le_top
@@ -1458,10 +1382,8 @@ theorem IsSupportedFiltration.add (h : x.IsSupportedFiltration I) (h' : x'.IsSup
 theorem IsSupportedFiltration.move (h : x.IsSupportedFiltration I) {g : Equiv.Perm (ConfigSpace N)} (h₁ : (coordPartition I).move g = coordPartition I')
     (h₂ : (complCoordPartition I).move g = complCoordPartition I') : (x.move g).IsSupportedFiltration I' :=
   isSupportedFiltration_move' h h₁ h₂
-theorem HasFiniteFiltrationSupport.move (h : x.HasFiniteFiltrationSupport) {g : Equiv.Perm (ConfigSpace N)} (hg : IsFiniteRenaming g) : (x.move g).HasFiniteFiltrationSupport := by
-  obtain ⟨I, hI⟩ := h
-  obtain ⟨J, hJ⟩ := hg
-  exact ⟨_, isSupportedFiltration_move (hI.isSupported_subset_mono subset_union_left)
+theorem HasFiniteFiltrationSupport.move (h : x.HasFiniteFiltrationSupport) {g : Equiv.Perm (ConfigSpace N)} (hg : IsFiniteRenaming g) : (x.move g).HasFiniteFiltrationSupport :=
+  h.elim fun I hI ↦ hg.elim fun J hJ ↦ ⟨_, isSupportedFiltration_move (hI.isSupported_subset_mono subset_union_left)
     (hJ.mono subset_union_right) (hJ.renaming_inv.mono subset_union_right)⟩
 theorem IsSupportedFiltration.move_eq_self_of_disjoint (h : x.IsSupportedFiltration I') {g : Equiv.Perm (ConfigSpace N)} (hg : Renaming g I)
     (hd : Disjoint I I') : x.move g = x := by
@@ -1476,53 +1398,49 @@ theorem IsSupportedFiltration.lift (h : x.IsSupportedFiltration I) {ϱ : ℝ} (h
 theorem IsSupportedFiltration.eventually_nonneg_lift (h : x.IsSupportedFiltration I) : ∀ᶠ ϱ : ℝ in atTop, (x.lift ϱ I).ShiftedLatticeFiltration := by
   obtain ⟨t₀, ht₀⟩ := h.low
   filter_upwards [eventually_ge_atTop (max 0 (-t₀))] with ϱ hShiftNonneg
-  refine ⟨⟨I, h.lift (le_of_max_le_left hShiftNonneg)⟩, fun t ht ↦ ?_⟩
-  have hs : x (t - ϱ) = ⊥ := le_bot_iff.1 (ht₀ ▸ h.mono (by grind))
-  simp [IndexedPartitionFiltration.lift, ht, truncateToFinset, hs, coord_inf_complCoord_eq_bot]
+  exact ⟨⟨I, h.lift (le_of_max_le_left hShiftNonneg)⟩, fun t ht ↦ by
+    simp [IndexedPartitionFiltration.lift, ht, truncateToFinset, (le_bot_iff.1 (ht₀ ▸ h.mono (by grind)) : x (t - ϱ) = ⊥), coord_inf_complCoord_eq_bot]⟩
 theorem add_comm' (x x' : IndexedPartitionFiltration N) : x.add x' = x'.add x := by
   grind [add]
 theorem add_zeroFiltration_right (x : IndexedPartitionFiltration N) : x.add inducedConstruction = x := by
-  funext t
+  funext
   simp [add, zeroFiltration_apply]
   simp_all
 theorem scale_filtration_one (x : IndexedPartitionFiltration N) : x.scaleFiltration 1 = x := by grind [scaleFiltration]
 theorem scale_scale_eq_mul (ξ scaleFactorAlt : ℝ) (x : IndexedPartitionFiltration N) : (x.scaleFiltration scaleFactorAlt).scaleFiltration ξ = x.scaleFiltration (ξ * scaleFactorAlt) := by
   grind [scaleFiltration]
 theorem zeroFiltration_scale_eq {ξ : ℝ} (hξ : 0 < ξ) : (inducedConstruction : IndexedPartitionFiltration N).scaleFiltration ξ = inducedConstruction := by
-  funext t
+  funext
   simp [scaleFiltration, zeroFiltration_apply, div_le_iff₀ hξ]
 theorem add_scale_distrib {ξ : ℝ} (hξ : 0 < ξ) (x x' : IndexedPartitionFiltration N) : (x.add x').scaleFiltration ξ = (x.scaleFiltration ξ).add (x'.scaleFiltration ξ) := by
-  funext t
+  funext
   simp [scaleFiltration, add, div_le_iff₀ hξ]
 theorem scale_move_comm (g : Equiv.Perm (ConfigSpace N)) (ξ : ℝ) (x : IndexedPartitionFiltration N) :
     (x.scaleFiltration ξ).move g = (x.move g).scaleFiltration ξ := rfl
 theorem move_add (g : Equiv.Perm (ConfigSpace N)) (x x' : IndexedPartitionFiltration N) :
     (x.add x').move g = (x.move g).add (x'.move g) := by
-  funext t
+  funext
   simp [move, add]
-  split_ifs <;> simp only [ConstraintTerm.partition_move_sup, ConstraintTerm.partition_move_inf]
-theorem zeroFiltration_move_eq (g : Equiv.Perm (ConfigSpace N)) : (inducedConstruction : IndexedPartitionFiltration N).move g = inducedConstruction := by
-  funext t
-  simp [move, zeroFiltration_apply]
-  split_ifs <;> simp only [partition_move_bot, partition_move_top]
+  split_ifs <;> simp [ConstraintTerm.partition_move_sup, ConstraintTerm.partition_move_inf]
 theorem stepFiltration_move_eq (g : Equiv.Perm (ConfigSpace N)) (Y : ConstraintTerm N) : (F Y).move g = F (Y.move g) := by
-  funext t
+  funext
   simp [move, F]
-  split_ifs <;> simp only [partition_move_bot, partition_move_top]
+  split_ifs <;> simp [partition_move_bot, partition_move_top]
+theorem zeroFiltration_move_eq (g : Equiv.Perm (ConfigSpace N)) : (inducedConstruction : IndexedPartitionFiltration N).move g = inducedConstruction := stepFiltration_move_eq g ⊤
 theorem IsSupportedFiltration.lift_zero_eq_self (h : x.IsSupportedFiltration I) : x.lift 0 I = x := by
   simpa [lift_eq_chainToFiltration] using chainToFiltration_truncate_eq h
 theorem IsSupportedFiltration.lift_lift_eq_add (h : x.IsSupportedFiltration I) (ϱ shiftLevelAlt : ℝ) : (x.lift ϱ I).lift shiftLevelAlt I = x.lift (ϱ + shiftLevelAlt) I := by
-  simp only [lift_eq_chainToFiltration]
+  simp [lift_eq_chainToFiltration]
   rw [truncate_chainToFiltration_eq fun t ↦ truncateToFinset_supported x I _]
   grind
 theorem negUnitStep_top_lift_one : (negUnitStepFiltration ⊤ I).lift 1 I = (inducedConstruction : IndexedPartitionFiltration N) := by
-  funext t
+  funext
   simp [lift, truncateToFinset, negUnitStepFiltration, zeroFiltration_apply]
   split_ifs <;> first | linarith | simpa [coord_inf_complCoord_eq_bot] | simpa using inf_complCoord_sup_coord_eq (I := I) (Y := (⊤ : ConstraintTerm N)) le_top
 theorem add_lift_distrib_disjoint (h : x.IsSupportedFiltration I) (h' : x'.IsSupportedFiltration I') (hd : Disjoint I I') {ϱ : ℝ} (hShiftNonneg : 0 ≤ ϱ) :
     (x.add x').lift ϱ (I ∪ I') = (x.lift ϱ I).add (x'.lift ϱ I') := by
   rw [add_eq_chainToFiltration_disjoint h h' hd]
-  simp only [lift_eq_chainToFiltration]
+  simp [lift_eq_chainToFiltration]
   rw [truncate_chainToFiltration_eq fun t ↦ isSupported_partition_inf_union (truncateToFinset_supported x I t) (truncateToFinset_supported x' I' t), add_chainToFiltration_disjoint (fun t ↦ truncateToFinset_supported x I _) (fun t ↦ truncateToFinset_supported x' I' _) hd]
 theorem lift_scale_comm {ξ : ℝ} (hξ : 0 < ξ) (ϱ : ℝ) (x : IndexedPartitionFiltration N) :
     (x.lift ϱ I).scaleFiltration ξ = (x.scaleFiltration ξ).lift (ξ * ϱ) I := by
@@ -1531,18 +1449,18 @@ theorem lift_scale_comm {ξ : ℝ} (hξ : 0 < ξ) (ϱ : ℝ) (x : IndexedPartiti
   simp [scaleFiltration, lift, truncateToFinset, div_le_iff₀ hξ, e]
 theorem lift_move_comm {g : Equiv.Perm (ConfigSpace N)} (hg : Renaming g I) (ϱ : ℝ) (x : IndexedPartitionFiltration N) :
     (x.lift ϱ I).move g = (x.move g).lift ϱ I := by
-  funext t
+  funext
   simp [move, lift, truncateToFinset]
-  split_ifs <;> simp only [ConstraintTerm.partition_move_inf, ConstraintTerm.partition_move_sup, hg.renaming_fixes_coord_and_compl.1, hg.renaming_fixes_coord_and_compl.2]
+  split_ifs <;> simp [ConstraintTerm.partition_move_inf, ConstraintTerm.partition_move_sup, hg.renaming_fixes_coord_and_compl]
 
 def joinVal {J : Type} (s : Finset J) (x : J → IndexedPartitionFiltration N) : IndexedPartitionFiltration N :=
   fun t ↦ if t ≤ 0 then s.sup fun j ↦ x j t else s.inf fun j ↦ x j t
 theorem joinVal_empty_eq_zero {J : Type} (x : J → IndexedPartitionFiltration N) : joinVal ∅ x = inducedConstruction := by
-  funext t
+  funext
   simp [joinVal, sup_empty, zeroFiltration_apply]
 theorem joinVal_insert_eq_add {J : Type} [DecidableEq J] (s : Finset J) (j : J) (x : J → IndexedPartitionFiltration N) :
     joinVal (insert j s) x = (x j).add (joinVal s x) := by
-  funext t
+  funext
   simp [joinVal, add, inf_insert]
   simp_all
 private theorem disjoint_head_biUnion {J : Type} [DecidableEq J] {s : Finset J} {j : J} {A : J → Finset N}
@@ -1564,16 +1482,16 @@ private theorem joinVal_congr_on_finset {J : Type} {s : Finset J} {x y : J → I
   funext t
   simp [joinVal, sup_congr rfl fun j hj ↦ congrFun (h j hj) t, inf_congr rfl fun j hj ↦ congrFun (h j hj) t]
 private theorem joinVal_const_zero {J : Type} (s : Finset J) : joinVal s (fun _ ↦ (inducedConstruction : IndexedPartitionFiltration N)) = inducedConstruction := by
-  funext t
+  funext
   simp [joinVal, zeroFiltration_apply]
   simp_all
 private theorem joinVal_scale_comm {J : Type} (s : Finset J) (x : J → IndexedPartitionFiltration N) {ξ : ℝ} (hξ : 0 < ξ) :
     joinVal s (fun j ↦ (x j).scaleFiltration ξ) = (joinVal s x).scaleFiltration ξ := by
-  funext t
+  funext
   simp [joinVal, scaleFiltration, div_le_iff₀ hξ]
 private theorem joinVal_add_distrib {J : Type} (s : Finset J) (x y : J → IndexedPartitionFiltration N) :
     joinVal s (fun j ↦ (x j).add (y j)) = (joinVal s x).add (joinVal s y) := by
-  funext t
+  funext
   simp [joinVal, add]
   split_ifs
   exacts [sup_sup, inf_inf]
@@ -1599,9 +1517,6 @@ private theorem exists_renaming_joinVal_move {J : Type} (s : Finset J) A
 end IndexedPartitionFiltration
 
 namespace HasSpliceSupportBounds
-omit [DecidableEq N] in
-theorem isSupported_zeroFiltration : (IndexedPartitionFiltration.inducedConstruction : IndexedPartitionFiltration N).IsSupportedFiltration ∅ := by
-  classical exact IndexedPartitionFiltration.isSupported_zeroFiltration
 end HasSpliceSupportBounds
 
 /-- Closure axioms for a class of finitely supported filtrations under zero, positive scaling, disjoint addition, and renamings. -/
@@ -1640,7 +1555,7 @@ theorem listAdd_ofFn_eq_joinVal {n : ℕ} (x : Fin n → IndexedPartitionFiltrat
     show (x 0).add (listAddFiltration (ofFn fun i ↦ x i.succ)) = _
     rw [ih, Fin.univ_succ, cons_eq_insert, joinVal_insert_eq_add]
     congr 1
-    funext t
+    funext
     simp [joinVal, inf_map]
     rfl
 theorem IsSupportedFiltration.embedCopyFiltration (h : x.IsSupportedFiltration I) (c : ℕ) : (x.embedCopyFiltration c).IsSupportedFiltration (I.image (RichIndex.pairCopyEmbed c)) := by
@@ -1675,22 +1590,18 @@ private theorem disjoint_copy_blocks : Pairwise fun j j' ↦ Disjoint (univ.biUn
   exact fun k _ k' _ ↦ @c.disjoint_copies ⟨j, k'⟩ ⟨j', k⟩ fun e ↦ h (congrArg Sigma.fst e)
 
 theorem hasFiniteSupport_replication_pow (h : ∀ j, (x j).IsSupportedFiltration (c.I j)) : (c.pow x).HasFiniteFiltrationSupport ∧ (listAddFiltration (List.ofFn x)).HasFiniteFiltrationSupport := by
-  refine ⟨⟨univ.biUnion fun j ↦ univ.biUnion (c.I' j), ?_⟩, ⟨univ.biUnion c.I, ?_⟩⟩
-  · rw [pow, listAdd_ofFn_eq_joinVal]
-    refine isSupported_joinVal_disjoint _ _ _ (fun j _ ↦ ?_) (c.disjoint_copy_blocks.set_pairwise _)
-    rw [listAdd_ofFn_eq_joinVal]
-    exact (isSupported_joinVal_disjoint _ _ _ (fun k _ ↦ (h j).move (c.move_coordPartition_eq j k) (c.move_complCoord_eq j k))
-      ((c.disjoint_copies.comp_of_injective sigma_mk_injective).set_pairwise _)).scaleFiltration (c.inv_sqrt_pos_of_pos j)
-  · rw [listAdd_ofFn_eq_joinVal]
-    exact isSupported_joinVal_disjoint _ _ c.I (fun j _ ↦ h j) fun j _ j' _ hj ↦ c.disjoint_base_supports hj
+  simp only [pow, listAdd_ofFn_eq_joinVal]
+  exact ⟨⟨_, isSupported_joinVal_disjoint _ _ _ (fun j _ ↦ (isSupported_joinVal_disjoint _ _ _ (fun k _ ↦ (h j).move (c.move_coordPartition_eq j k) (c.move_complCoord_eq j k))
+      ((c.disjoint_copies.comp_of_injective sigma_mk_injective).set_pairwise _)).scaleFiltration (c.inv_sqrt_pos_of_pos j)) (c.disjoint_copy_blocks.set_pairwise _)⟩,
+    ⟨_, isSupported_joinVal_disjoint _ _ c.I (fun j _ ↦ h j) (c.disjoint_base_supports.set_pairwise _)⟩⟩
 theorem replication_pow_scale_comm {ξ : ℝ} (hξ : 0 < ξ) (x : Fin m → IndexedPartitionFiltration RichIndex) :
     c.pow (fun j ↦ (x j).scaleFiltration ξ) = (c.pow x).scaleFiltration ξ ∧
       listAddFiltration (List.ofFn fun j ↦ (x j).scaleFiltration ξ) = (listAddFiltration (List.ofFn x)).scaleFiltration ξ := by
-  refine ⟨?_, by simp only [listAdd_ofFn_eq_joinVal, joinVal_scale_comm _ _ hξ]⟩
+  refine ⟨?_, by simp [listAdd_ofFn_eq_joinVal, joinVal_scale_comm _ _ hξ]⟩
   simp [pow, listAdd_ofFn_eq_joinVal]
   rw [← joinVal_scale_comm _ _ hξ]
   refine joinVal_congr_on_finset fun j _ ↦ ?_
-  simp only [scale_move_comm, joinVal_scale_comm _ _ hξ, scale_scale_eq_mul, mul_comm ξ]
+  simp [scale_move_comm, joinVal_scale_comm _ _ hξ, scale_scale_eq_mul, mul_comm ξ]
 theorem replication_pow_zero : c.pow (fun _ ↦ inducedConstruction) = inducedConstruction ∧
     listAddFiltration (List.ofFn fun _ : Fin m ↦ inducedConstruction) = inducedConstruction := by
   refine ⟨?_, by rw [listAdd_ofFn_eq_joinVal, joinVal_const_zero]⟩
@@ -1727,7 +1638,7 @@ theorem replicatedSupport_disjoint (h : Disjoint I I') : Disjoint (W.replicatedS
 theorem applyWeightedCopies_zero : W.applyWeightedCopies inducedConstruction = inducedConstruction := by
   refine (joinVal_congr_on_finset (y := fun _ ↦ inducedConstruction) fun c hc ↦ ?_).trans (joinVal_const_zero W.s)
   obtain ⟨g, -, -, hg⟩ := exists_renaming_copy_embed c ∅
-  rw [hg _ HasSpliceSupportBounds.isSupported_zeroFiltration, zeroFiltration_move_eq, zeroFiltration_scale_eq (W.pos c hc)]
+  rw [hg _ isSupported_zeroFiltration, zeroFiltration_move_eq, zeroFiltration_scale_eq (W.pos c hc)]
 
 theorem applyWeightedCopies_scale {ξ : ℝ} (hξ : 0 < ξ) (x : IndexedPartitionFiltration RichIndex) : W.applyWeightedCopies (x.scaleFiltration ξ) = (W.applyWeightedCopies x).scaleFiltration ξ := by
   unfold applyWeightedCopies
@@ -1735,7 +1646,7 @@ theorem applyWeightedCopies_scale {ξ : ℝ} (hξ : 0 < ξ) (x : IndexedPartitio
   refine joinVal_congr_on_finset fun c _ ↦ ?_
   rw [scale_scale_eq_mul, mul_comm ξ, ← scale_scale_eq_mul]
   congr 1
-  funext t
+  funext
   simp [embedCopyFiltration, scaleFiltration, div_le_iff₀ hξ]
 
 theorem applyWeightedCopies_add_disjoint (h : x.IsSupportedFiltration I) (h' : x'.IsSupportedFiltration I') (hd : Disjoint I I') :
@@ -1795,8 +1706,7 @@ theorem le_profileQuantile_iff (p : IsEntropyProfile E e) {h : ℝ} (hh : h ∈ 
   obtain ⟨a, ha⟩ := p.low
   obtain ⟨b, hb⟩ := p.high
   have ne : {s | h ≤ e s}.Nonempty := ⟨a, hh.2.trans_eq (ha a le_rfl).symm⟩
-  have bdd : BddAbove {s | h ≤ e s} :=
-    ⟨b, fun s hs ↦ not_lt.1 fun hbs ↦ by grind⟩
+  have bdd : BddAbove {s | h ≤ e s} := ⟨b, fun s hs ↦ by grind⟩
   have mem : h ≤ e (profileQuantile e h) := by
     obtain ⟨ε, hε, hc⟩ := p.left (profileQuantile e h)
     obtain ⟨s, hs, lt⟩ := exists_lt_of_lt_csSup ne (sub_lt_self (profileQuantile e h) hε)
@@ -1810,10 +1720,8 @@ theorem profileQuantile_aemeasurable (p : IsEntropyProfile E e) : AEMeasurable (
 theorem profileQuantile_bounded_on_Ioc (p : IsEntropyProfile E e) : ∃ C, ∀ h ∈ Ioc 0 E, |profileQuantile e h| ≤ C := by
   obtain ⟨a, ha⟩ := p.low
   obtain ⟨b, hb⟩ := p.high
-  refine ⟨max |a| |b|, fun h hh ↦ abs_le.2 ⟨?_, ?_⟩⟩
-  · linarith [(p.le_profileQuantile_iff hh a).2 (hh.2.trans_eq (ha a le_rfl).symm), neg_abs_le a, le_max_left |a| |b|]
-  · have := (p.le_profileQuantile_iff hh (profileQuantile e h)).1 le_rfl
-    grind [le_abs_self]
+  exact ⟨max |a| |b|, fun h hh ↦ abs_le.2 ⟨by linarith [(p.le_profileQuantile_iff hh a).2 (hh.2.trans_eq (ha a le_rfl).symm), neg_abs_le a, le_max_left |a| |b|],
+    by grind [le_abs_self, (p.le_profileQuantile_iff hh (profileQuantile e h)).1 le_rfl]⟩⟩
 
 theorem profileQuantile_mul_intervalIntegrable (p : IsEntropyProfile E e) (p' : IsEntropyProfile E e') :
     IntervalIntegrable (fun h ↦ profileQuantile e h * profileQuantile e' h) volume 0 E := by
@@ -1831,40 +1739,26 @@ def slopeMeasure (E : ℝ) (e e' : ℝ → ℝ) : Measure (ℝ × ℝ) :=
 
 instance instIsFiniteMeasureProdRealSlopeMeasure : IsFiniteMeasure (slopeMeasure E e e') := by unfold slopeMeasure
                                                                                                infer_instance
-/-- Upper quadrant mass of the pushforward quantile measure equals the pointwise minimum of the two profiles. -/
-theorem quantileMeasure_Ici_prod_eq_min (p : IsEntropyProfile E e) (p' : IsEntropyProfile E e') (s t : ℝ) :
-    (slopeMeasure E e e').real (Ici s ×ˢ Ici t) = min (e s) (e' t) := by
-  have hScaledSetEquality : (fun h ↦ (profileQuantile e h, profileQuantile e' h)) ⁻¹' (Ici s ×ˢ Ici t) ∩ Ioc 0 E = Ioc 0 (min (e s) (e' t)) := by
-    ext h
-    simp
-    grind [p.le_profileQuantile_iff, p'.le_profileQuantile_iff, p.le s]
-  rw [slopeMeasure, map_measureReal_apply_of_aemeasurable (p.profileQuantile_aemeasurable.prodMk p'.profileQuantile_aemeasurable)
-    (measurableSet_Ici.prod measurableSet_Ici), measureReal_restrict_apply' measurableSet_Ioc, hScaledSetEquality,
-    Real.volume_real_Ioc_of_le (le_min (p.entropyProfile_nonneg s) (p'.entropyProfile_nonneg t)), sub_zero]
-
-theorem integrable_coord_mul_quantileMeasure (p : IsEntropyProfile E e) (p' : IsEntropyProfile E e') :
-    Integrable (fun z ↦ z.1 * z.2) (slopeMeasure E e e') :=
-  (integrable_map_measure (by fun_prop : Continuous fun z : ℝ × ℝ ↦ z.1 * z.2).aestronglyMeasurable
-    (p.profileQuantile_aemeasurable.prodMk p'.profileQuantile_aemeasurable)).2 (p.profileQuantile_mul_intervalIntegrable p').1
-
-/-- Integral of coordinate product under the pushforward quantile measure equals the quantile inner product. -/
-theorem integral_prod_measure_eq_quantile (p : IsEntropyProfile E e) (p' : IsEntropyProfile E e') :
-    ∫ z, z.1 * z.2 ∂slopeMeasure E e e' = ∫ h in (0 : ℝ)..E, profileQuantile e h * profileQuantile e' h := by
-  rw [slopeMeasure, integral_map (p.profileQuantile_aemeasurable.prodMk p'.profileQuantile_aemeasurable)
-    (by fun_prop : Continuous fun z ↦ z.1 * z.2).aestronglyMeasurable,
-    intervalIntegral.integral_of_le p.entropyProfile_top_nonneg]
-
 /-- Quantile L2 norm squared is additive when an entropy profile equals the sum of two profiles. -/
 theorem normSq_eq_add_of_profile_add (p : IsEntropyProfile E e) (pf : IsEntropyProfile F f) (pg : IsEntropyProfile G g) (h : ∀ t, g t = e t + f t) :
     ∫ h in (0 : ℝ)..G, profileQuantile g h * profileQuantile g h =
       (∫ h in (0 : ℝ)..E, profileQuantile e h * profileQuantile e h) + ∫ h in (0 : ℝ)..F, profileQuantile f h * profileQuantile f h := by
-  rw [← pg.integral_prod_measure_eq_quantile pg, ← p.integral_prod_measure_eq_quantile p, ← pf.integral_prod_measure_eq_quantile pf,
-    ValuedFiltration.measure_eq_of_real_Ici_prod_Ici (μ := slopeMeasure G g g) (ν := slopeMeasure E e e + slopeMeasure F f f) fun s t ↦ ?_,
-    integral_add_measure (p.integrable_coord_mul_quantileMeasure p) (pf.integrable_coord_mul_quantileMeasure pf)]
-  rw [measureReal_add_apply, pg.quantileMeasure_Ici_prod_eq_min pg, p.quantileMeasure_Ici_prod_eq_min p, pf.quantileMeasure_Ici_prod_eq_min pf]
-  rcases le_total s t with st | st
-  · rw [min_eq_right (pg.anti st), min_eq_right (p.anti st), min_eq_right (pf.anti st), h]
-  · rw [min_eq_left (pg.anti st), min_eq_left (p.anti st), min_eq_left (pf.anti st), h]
+  have A {E e} (p : IsEntropyProfile E e) := p.profileQuantile_aemeasurable.prodMk p.profileQuantile_aemeasurable
+  have I {E e} (p : IsEntropyProfile E e) : ∫ z, z.1 * z.2 ∂slopeMeasure E e e = ∫ h in (0 : ℝ)..E, profileQuantile e h * profileQuantile e h := by
+    rw [slopeMeasure, integral_map (A p) (by fun_prop : Continuous fun z ↦ z.1 * z.2).aestronglyMeasurable,
+      intervalIntegral.integral_of_le p.entropyProfile_top_nonneg]
+  have M {E e} (p : IsEntropyProfile E e) (s t : ℝ) : (slopeMeasure E e e).real (Ici s ×ˢ Ici t) = min (e s) (e t) := by
+    rw [slopeMeasure, map_measureReal_apply_of_aemeasurable (A p) (measurableSet_Ici.prod measurableSet_Ici), measureReal_restrict_apply' measurableSet_Ioc,
+      show (fun h ↦ (profileQuantile e h, profileQuantile e h)) ⁻¹' (Ici s ×ˢ Ici t) ∩ Ioc 0 E = Ioc 0 (min (e s) (e t)) by
+        ext h
+        simp
+        grind [p.le_profileQuantile_iff, p.le s],
+      Real.volume_real_Ioc_of_le (le_min (p.entropyProfile_nonneg s) (p.entropyProfile_nonneg t)), sub_zero]
+  have J {E e} (p : IsEntropyProfile E e) : Integrable (fun z : ℝ × ℝ ↦ z.1 * z.2) (slopeMeasure E e e) :=
+    (integrable_map_measure (by fun_prop : Continuous fun z : ℝ × ℝ ↦ z.1 * z.2).aestronglyMeasurable (A p)).2 (p.profileQuantile_mul_intervalIntegrable p).1
+  rw [← I pg, ← I p, ← I pf, ValuedFiltration.measure_eq_of_real_Ici_prod_Ici (μ := slopeMeasure G g g) (ν := slopeMeasure E e e + slopeMeasure F f f) fun s t ↦ ?_,
+    integral_add_measure (J p) (J pf)]
+  rw [measureReal_add_apply, M pg, M p, M pf, ← pg.anti.map_max, ← p.anti.map_max, ← pf.anti.map_max, h]
 
 /-- An entropy profile with zero quantile L2 norm is a single step at zero. -/
 theorem entropyProfile_eq_step_of_norm_zero (p : IsEntropyProfile E e) (h : ∫ h in (0 : ℝ)..E, profileQuantile e h * profileQuantile e h = 0) :

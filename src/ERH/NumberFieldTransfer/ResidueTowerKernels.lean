@@ -363,11 +363,6 @@ variable (w : ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShuktaAnalyticData L) {s
 def inputEvaluation (J : ∀ r k (τ' : L ≃ₐ[ℚ] L), w.DigitPatternLiftFamily sc.ω τ' (G.inputModulus k) sc.n (a r τ') G₀ G₀ e₀ sc.τ ε₀) :=
   finsetBoxFold (Finset.range G.n ×ˢ Finset.univ) fun levelTwist ↦ (J (G.n - levelTwist.1) levelTwist.1 levelTwist.2).Y (G.X levelTwist.1)
 
-/-- The box sum of digit pattern evaluations on the large recursive tower residues over all levels and automorphisms. -/
-def largeEvaluation (J : ∀ r k (τ' : L ≃ₐ[ℚ] L), w.DigitPatternLiftFamily sc.ω τ' (G.M k) sc.n (a r τ') G₀ G₀ e₀ sc.τ ε₀) :=
-  finsetBoxFold (Finset.range G.n ×ˢ Finset.univ) fun levelTwist ↦
-    (J (G.n - levelTwist.1) levelTwist.1 levelTwist.2).Y fun o ↦ reduceBasisCoords (w.binaryFormBasisPolynomial 1) (G.M levelTwist.1) (G.has_nontrivial_field_element levelTwist.1 o)
-
 open Fintype Real in
 structure IsAdmissiblePartitionPair (c : ℕ) (sc : DigitApproximationScales) (g : IsScaledIntegral) (p₀ : LiftedFiltration L) (τ₀ τ₁ : L ≃ₐ[ℚ] L) (G₀ e₀ ε₀ : ℝ) : Prop where
   scale_capacity_bound : w.HasAccurateFieldWindow c sc g

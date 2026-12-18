@@ -196,10 +196,8 @@ end SubspaceReduction
 end ClosedSubspaceSystem
 
 end Shukta
-end
 open Filter Topology ENNReal
 open scoped ENNReal
-noncomputable section
 namespace Shukta.ShiftedRankCalculus
 open SubspaceSystem SubspaceSystem.Sub ClosedSubspaceSystem ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice ShiftedLatticeSystem
 variable {T : ClosedSubspaceSystem} {ι κ : Type} [Fintype ι] [Fintype κ] {S S' X Y : T.toSubspaceSystem.Sub ι}
@@ -402,10 +400,8 @@ theorem tendsto_point_trunc (x : T.toShiftedLatticeSystem.X) : Tendsto (trunc x)
   exact tendsto_iff_dist_tendsto_zero.2 $  by simpa [dist_eq_sqrt_integrated_shift_loss, ShiftedLatticeFiltration.local_scalar_map_eq_valuation_shift, valued_lattice_rel_shift_eq_drop] using (lim.const_mul 2).sqrt
 
 end Shukta.ShiftedRankCalculus
-end
 open MeasureTheory Filter Topology ENNReal
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space ShiftedRankCalculus ContinuousValuedLattice ShiftedLatticeSystem ClosedSubspaceSystem
 namespace ClosedSubspaceSystem
@@ -564,10 +560,8 @@ theorem to_real_rel_le_point_dist (x x' : T.toShiftedLatticeSystem.X) : (T.rel x
 
 end ClosedSubspaceSystem
 end Shukta
-end
 open Filter Topology MeasureTheory Set
 open scoped NNReal ENNReal BigOperators
-noncomputable section
 namespace Shukta
 namespace ValuedFiltration
 open MetricCone ContinuousValuedLattice ValuedFiltration
@@ -705,10 +699,8 @@ theorem centered_filtration_smul (t : ℝ≥0) (x : ValuedFiltration L) : (t •
 
 end ValuedFiltration
 end Shukta
-end
 open MeasureTheory Filter Topology Set
 open scoped NNReal ENNReal
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space ValuedFiltration ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice
 namespace ClosedSubspaceSystem
@@ -868,9 +860,7 @@ theorem exists_continuous_filtration_lift : ∃ filtrationLift : ValuedFiltratio
 end SaturatedLatticeEmbedding
 end ClosedSubspaceSystem
 end Shukta
-end
 open Filter Topology MeasureTheory Set
-noncomputable section
 namespace Shukta
 namespace ShiftedLatticeFiltration
 open ShiftedValuedLattice
@@ -910,10 +900,8 @@ theorem dist_sq_sub_eq_integral_shift_inf_diff (F H H' : ShiftedLatticeFiltratio
 
 end ShiftedLatticeFiltration
 end Shukta
-end
 open MeasureTheory Filter Topology Set
 open scoped NNReal ENNReal
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space ValuedFiltration ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice
 namespace ClosedSubspaceSystem
@@ -1109,10 +1097,8 @@ theorem busemann_slope_eq_integral_degree (hy : (range y.step).Finite) (h : ∀ 
 end SaturatedLatticeEmbedding
 end ClosedSubspaceSystem
 end Shukta
-end
 open MeasureTheory Filter Topology
 open scoped NNReal
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space RankedSubspaceSystem ShiftedLatticeFiltration
 universe u
@@ -1447,10 +1433,8 @@ end MatrixSubspacePresentation
 
 end SaturatedSubspaceRealization
 end Shukta
-end
 open Filter Topology ENNReal
 open scoped NNReal ENNReal
-noncomputable section
 namespace Shukta
 namespace SaturatedSubspaceRealization
 open SubspaceSystem SubspaceSystem.Sub ClosedSubspaceSystem ShiftedIntervalQuotient RankedSubspaceSystem ContinuousValuedLattice
@@ -1580,10 +1564,10 @@ structure SaturatedSubspaceEmbedding (M : RankedSubspaceSystem.{0} ℚ) (T : Clo
   map : ∀ {ι κ} [Fintype ι] [Fintype κ] (t : Matrix κ ι ℤ) (S : M.Sub ι),
     (localSubspaceOrderHom S).map t ≤ localSubspaceOrderHom (S.map (castIntMatrix ℚ t))
 
-open MatrixSubspacePresentation in
+open MatrixSubspacePresentation Set in
 /-- Rank agreement on matrix spans extends the correspondence of generators to a saturated embedding of the rational ranked subspace system. -/
 theorem exists_saturated_subspace_embedding (M : RankedSubspaceSystem.{0} ℚ) (hm : M.totalValuation = 1) (T : ClosedSubspaceSystem) {A : Type} (U : A → M.Sub Unit)
-    (V : A → T.Sub Unit) (gen : ∀ (ι : Type) [Fintype ι], M.generatedSubspaceClosure (Set.range U) ι = Set.univ)
+    (V : A → T.Sub Unit) (gen : ∀ (ι : Type) [Fintype ι], M.generatedSubspaceClosure (range U) ι = univ)
     (pure : ∀ a, T.IsSaturatedSubspace (V a)) (top : ∃ a, U a = ⊤ ∧ V a = T.o)
     (rk : ∀ {ρ κ : Type} [Fintype ρ] [Fintype κ] (v : Matrix ρ κ ℤ) (a : κ → A),
       T.endomorphismRank (T.saturateSubspace (matrixSupSubspace v fun i ↦ V (a i))) = subspaceRank (matrixSpanSubspace v fun i ↦ U (a i))) :
@@ -1815,10 +1799,8 @@ end IsAdmissibleReindexing
 
 end PolynomialFiltrations
 end Shukta
-end
 open MeasureTheory Set
 open scoped NNReal
-noncomputable section
 namespace Shukta.PolynomialFiltrations.IntegralStepCalculus
 open MetricCone ValuedFiltration
 variable {L : Type*} [NormalizedCompleteValuedLattice L] {z z' : ValuedFiltration L}
@@ -1906,10 +1888,8 @@ theorem IsIntegralStepFiltration.pairing_step_eq_sum_inf_rank (h : IsIntegralSte
   ring
 
 end Shukta.PolynomialFiltrations.IntegralStepCalculus
-end
 open MeasureTheory
 open scoped NNReal
-noncomputable section
 namespace Shukta
 open MetricCone CompleteCAT0Space RankedSubspaceSystem ValuedFiltration
 theorem IsValuedFiltration.of_truncation_eq_self {L : Type*} [NormalizedCompleteValuedLattice L] {f : ℝ → L} (anti : Antitone f)
@@ -2037,9 +2017,6 @@ theorem IsBoundedIntegralFiltration.radial_norm_sq_eq_weighted_rank_sum {z : M.F
 end PolynomialFiltrations
 end Shukta
 end
-end
-@[expose] public section
-
 open Polynomial Matrix Module
 noncomputable section
 namespace Shukta.PolynomialFiltrations.HomogeneousPolynomialMatrices
@@ -2171,10 +2148,10 @@ end Shukta.PolynomialFiltrations
 namespace Shukta.PolynomialFiltrations.HomogeneousPolynomialMatrices
 variable {K : Type} [Field K]
 
-open LinearMap Submodule in
+open LinearMap Submodule Fintype in
 /-- In the expected dimensions, kernel containment characterizes a short exact sequence. -/
 theorem exists_mul_vec_of_exact_dim {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ] {s : Matrix κ ι K} {t : Matrix μ κ K}
-    (hc : Fintype.card ι + Fintype.card μ = Fintype.card κ) :
+    (hc : card ι + card μ = card κ) :
     (∀ x, t *ᵥ x = 0 → ∃ y, s *ᵥ y = x) ↔ t * s = 0 ∧ (∀ y, s *ᵥ y = 0 → y = 0) ∧ Function.Surjective t.mulVec := by
   have ht := finrank_range_add_finrank_ker t.mulVecLin
   have hs := finrank_range_add_finrank_ker s.mulVecLin
@@ -2266,9 +2243,7 @@ theorem is_coprime_row_linear_of_det_ne {g' : Matrix (Fin 2) (Fin 2) K} (h : g 0
 end One
 
 end Shukta.PolynomialFiltrations.HomogeneousPolynomialMatrices
-end
 open Matrix
-noncomputable section
 namespace Shukta
 universe u
 variable {K : Type} [Field K] {ι κ μ : Type} [Fintype ι] [Fintype κ] [Fintype μ]
@@ -2453,9 +2428,7 @@ def residueCoordinateMatrix (K : Type) [Field K] (q r e : ℕ) : Matrix (Fin ((e
 def GradedSubspaceFamily.pull (q : ℕ) (a : GradedSubspaceFamily M) : GradedSubspaceFamily M := fun e ↦ ⨅ r : Fin q, (a _).pullbackTensorValuation (residueCoordinateMatrix K q r e)
 end PolynomialFiltrations
 end Shukta
-end
 open scoped BigOperators
-noncomputable section
 namespace Shukta
 namespace PolynomialFiltrations
 namespace GradedMatrixCalculus
