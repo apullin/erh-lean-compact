@@ -97,7 +97,7 @@ theorem ShuktaAnalyticData.HasApproximateProjectivePair.pairing_bound_for_projec
       nlinarith [radial_norm_nonneg c]))
   refine le_trans ?_ (projective_pairing_of_reduced_dist w J hc hX (r := 4 * √scale)
     le_rfl (scaled_comparison_norm_le w integerNodeProjectiveConv (by linarith) he (by linarith) (by nlinarith))
-    (by simpa [hn] using radial_norm_le_of_projective_pair (J := J) hX integerNodeProjectiveConv)
+    (by simp_all)
     (by linarith) (by positivity))
   nlinarith
 
@@ -218,13 +218,12 @@ private theorem approximate_probe_list {σ : Type} (l : List σ) (p : σ → w.W
       · exact box hδ hgrid hbgrid
       · rw [ValuedFiltration.slope_moment_box_add]
         grind
-      · simp only [map_cons, foldr_cons]
-        rw [herr]
+      · rw [herr]
         exact (dist_box_le_sum_dist _ _ _ _).trans (add_le_add hd hbdist)
       · have hh := w.uniform_field_degree_estimates.box a b δ S hδ (by linarith) ha hb
           (mono' hgrid (by linarith)) (mono' hbgrid (by linarith)) ν ∅ (by simp)
         dsimp only [localCost] at *
-        simp only [map_cons, sum_cons, length_cons, herr]
+        simp only [length_cons, herr]
         rw [Nat.cast_sub (length_pos_iff.2 hn), Nat.cast_one] at *
         grind
   obtain ⟨y, hy, hgrid, hmean, hd, hdeg⟩ := key l hR hS hp
@@ -315,7 +314,7 @@ theorem ShuktaAnalyticData.dist_box_le_of_prime_weight_dist_box (sc : DigitAppro
   have hTG := sc.scale_le_size_bound
   have hG := sc.hundred_le_scale.trans hTG
   set t := growth / ε
-  have htG : t * ε = growth := div_mul_cancel₀ _ he.ne'
+  have htG : t * ε = growth := by grind
   obtain ⟨ht, htE, hGt2, -, -, heLower, ht2⟩ := approximation_ratio_bounds hG he he1
   have ht0 : 0 < t := by linarith
   have ht1 : 1 ≤ t := by linarith
@@ -338,7 +337,7 @@ theorem ShuktaAnalyticData.dist_box_le_of_prime_weight_dist_box (sc : DigitAppro
       mul_le_mul_of_nonneg_left sc.weight_normalizer_ge_error_ratio hK.le]
   have hratio : 2 * S / δ ≤ 10 * t ^ 3 := by
     rw [div_le_iff₀ hδ]
-    dsimp [δ, S]
+    dsimp [δ]
     nlinarith
   let R := growth + logGrowthCutoff + ε
   let C := growth + firstWeightBound + 10 * w.fieldConstant * (growth + logGrowthCutoff + 1) * log (t ^ 2)
@@ -391,7 +390,6 @@ theorem ShuktaAnalyticData.dist_box_le_of_prime_weight_dist_box (sc : DigitAppro
     _ ≤ (card w.D : ℝ) * (1000 * t ^ 4 + t * S * (10 * t ^ 3)) := by gcongr
     _ ≤ t * (1000 * t ^ 4 + t * S * (10 * t ^ 3)) := by bound
     _ ≤ _ := by
-      dsimp [S]
       nlinarith only [mul_le_mul_of_nonneg_right (show 1010 ≤ t by linarith) (pow_nonneg ht0.le 7),
         mul_le_mul_of_nonneg_left (pow_le_pow_right₀ ht1 (by decide : 5 ≤ 7)) (show (0 : ℝ) ≤ 1000 by norm_num)]
   have hbudget : (card w.D : ℝ) * (C + C + w.fieldConstant * S * (2 * S / δ)) / (K * support.Λ) ≤ 1 / 10 := by
@@ -483,7 +481,7 @@ theorem prob_lift_add_sub_mismatch_le (b : Module.Basis D ℤ O) {q intermModulu
     rw [show u - (s : ZMod intermModulus) = (((u.val : ℤ) - s : ℤ) : ZMod intermModulus) by simp,
       show z + ((u.val : ℤ) : ZMod q) - (s : ZMod q) = (((z.val : ℤ) + u.val - s : ℤ) : ZMod q) by simp,
       val_intCast, val_intCast, emod_eq_of_lt (by omega) (by omega), emod_eq_of_lt (by omega) (by omega), add_sub_assoc]
-  simpa [s, reduceBasisCoords, basis_repr_lift_modular_vector b, hX ω] using h
+  simpa [reduceBasisCoords, basis_repr_lift_modular_vector b, hX ω] using h
 
 open ZMod in
 /-- Bounds the probability that a twisted carry difference disagrees with a direct modular shift by -(π * lift(W)). -/
@@ -686,14 +684,13 @@ theorem ShuktaAnalyticData.dist_box_product_approxPair_shift_le {a : σ → ℕ 
       refine le_trans (DigitProbability.eventProb_le_add_of_covered ?_)
         ((add_le_add hApprox.2 hShift).trans (by linarith))
       grind) ht0 hTol htau.le htau1 hlog
-    have hd := w.toRationalShuktaData.dist_special_fiber_shear_le_entropy P h7 j.prefixAggregate j.le_one
-      hZ (fun c ↦ w.readIndexedCoordinate P sc.n (κ α c)) hResidue hIndep
-      hApprox.1 hUniform
     rw [w.reduced_subspace_hom_partition hSp hZ, dist_comm]
     have hlast := (dist_box_same_right_le _ _ (kernelPartitionFiltration (w.A.res P) (W α))).trans d1
     rw [dist_comm] at hlast
     exact (dist_triangle4 _ _ _ _).trans
-      ((add_le_add (add_le_add ((dist_box_same_right_le _ _ _).trans (h2 E ⟨hResidue, hE.trans hsmall⟩)) hd) hlast).trans (by linarith))
+      ((add_le_add (add_le_add ((dist_box_same_right_le _ _ _).trans (h2 E ⟨hResidue, hE.trans hsmall⟩)) (w.toRationalShuktaData.dist_special_fiber_shear_le_entropy P h7 j.prefixAggregate j.le_one
+      hZ (fun c ↦ w.readIndexedCoordinate P sc.n (κ α c)) hResidue hIndep
+      hApprox.1 hUniform)) hlast).trans (by linarith))
   linarith
 
 open Prod Finset in

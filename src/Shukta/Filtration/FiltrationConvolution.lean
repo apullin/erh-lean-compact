@@ -19,10 +19,10 @@ section
 variable {L} [NormalizedCompleteValuedLattice L]
 
 theorem scale_filtration_one (x : ValuedFiltration L) : scaleFiltration 1 x = x := by
-  ext a; simp [step_scale_of_ne_zero one_ne_zero]
+  simp [scaleFiltration]
 
 theorem scale_filtration_zero (x : ValuedFiltration L) : scaleFiltration 0 x = const 0 := by
-  ext a; simp [step_scale_filtration]
+  simp [scaleFiltration]
 
 theorem integrable_mul_joint_slope_measure (x y : ValuedFiltration L) :
     Integrable (fun p ↦ p.1 * p.2) (jointSlopeMeasure x y) :=
@@ -32,7 +32,7 @@ namespace FiltrationMetricGeometry
 
 theorem self_pairing_eq_slope_second_moment (x : ValuedFiltration L) : slopePairing x x = ∫ a, a ^ 2 ∂x.slopeMeasure := by
   rw [slopePairing, joint_slope_measure_self_eq_diagonal, integral_map (by fun_prop) (by fun_prop)]
-  simp only [sq]
+  field_simp
 
 theorem self_pairing_eq_integral_fst_sq (x y : ValuedFiltration L) : slopePairing x x = ∫ p, p.1 ^ 2 ∂jointSlopeMeasure x y := by
   rw [self_pairing_eq_slope_second_moment, ← joint_slope_fst_map_eq_slope_measure x y, integral_map (by fun_prop) (by fun_prop)]
@@ -97,7 +97,7 @@ theorem to_complete_cat0_subtype : CompleteCAT0Space (ValuedFiltration L) := by
   have : CompleteSpace (ValuedFiltration L) := completeSpace_of_valuation_metric
   refine CompleteCAT0Space.complete_cat0_of_dense_midpoints dense_finite_range_filtrations fun x hx y hy ↦
     ⟨scaleFiltration (1 / 2) (joinVal x y), fun z _ ↦ ?_⟩
-  simp only [dist_sq_eq_pairing_polarization]
+  simp [dist_sq_eq_pairing_polarization]
   rw [slope_pairing_scale_scale, slope_pairing_scale_right, slope_pairing_join_self]
   push_cast
   linarith [slope_pairing_add_le_join z hx hy]
@@ -111,14 +111,14 @@ theorem scale_filtration_mul s t (x : ValuedFiltration L) : scaleFiltration (s *
 
 theorem dist_scale_filtration_eq_mul t (x y : ValuedFiltration L) : dist (scaleFiltration t x) (scaleFiltration t y) = t * dist x y := by
   rw [← sq_eq_sq₀ dist_nonneg (by positivity), mul_pow]
-  simp only [dist_sq_eq_pairing_polarization, slope_pairing_scale_scale]
+  simp [dist_sq_eq_pairing_polarization, slope_pairing_scale_scale]
   ring
 
 theorem dist_scale_same_eq_abs_sub_mul s t (x : ValuedFiltration L) :
     dist (scaleFiltration s x) (scaleFiltration t x) = |(s:ℝ) - t| * dist x (const 0) := by
   rw [← sq_eq_sq₀ dist_nonneg (by positivity), mul_pow,
     sq_abs, dist_const_zero_sq_eq_self_pairing]
-  simp only [dist_sq_eq_pairing_polarization, slope_pairing_scale_scale]
+  simp [dist_sq_eq_pairing_polarization, slope_pairing_scale_scale]
   ring
 
 end
@@ -176,7 +176,7 @@ section Comp
 variable {φ} (h : IsAdmissibleReindexing φ) (x : ValuedFiltration L) {a : ℝ}
 
 theorem step_comp_of_threshold_iff {c} (hc : ∀ b, a ≤ φ b ↔ c ≤ b) : (comp φ h x).step a = x.step c := by
-  simp only [step_comp_eq_threshold_sup, hc]
+  simp [step_comp_eq_threshold_sup, hc]
   exact SlopeMeasureConvolution.iSup_step_Ici_eq_step x c
 
 end Comp
@@ -185,7 +185,6 @@ end Comp
 theorem discretize_levels_eq_comp_floor {δ θ} hδ (h : IsAdmissibleReindexing fun a ↦ θ + δ * ⌊(a - θ) / δ⌋) (x : ValuedFiltration L) :
     discretizeLevels δ θ hδ x = comp _ h x := by
   ext a
-  rw [step_discretize_levels]
   refine (step_comp_of_threshold_iff h x fun b ↦ ?_).symm
   rw [← sub_le_iff_le_add', ← div_le_iff₀' hδ, ← Int.ceil_le, Int.le_floor, le_div_iff₀' hδ,
     le_sub_iff_add_le']
@@ -198,7 +197,7 @@ theorem ae_fst_le_snd_add_of_le_translate {x y : ValuedFiltration L} {δ} (h : x
       ContinuousValuedLattice.rel_eq_zero_of_le ((h q).trans_eq (step_translate_levels ..))]
   refine ae_iff.2 (measure_mono_null (fun p hp ↦ ?_) (measure_iUnion_null hn))
   obtain ⟨q, hl, hu⟩ := exists_rat_btwn (not_le.1 hp)
-  exact mem_iUnion.2 ⟨q, hu.le, by simp; linarith⟩
+  exact mem_iUnion.2 ⟨q, hu.le, by grind⟩
 
 theorem is_admissible_reindexing_id : IsAdmissibleReindexing id :=
   SlopeMeasureConvolution.is_admissible_reindexing_id
@@ -209,7 +208,7 @@ theorem lipschitzWith_symmetric_clamp (A : ℝ≥0) : LipschitzWith 1 fun a : �
 theorem is_admissible_reindexing_clamp (A : ℝ≥0) : IsAdmissibleReindexing fun a ↦ max (-A) (min A a) := by
   refine ⟨fun a b h ↦ by gcongr, 1, fun a ↦ ?_⟩
   have := A.coe_nonneg
-  grind [abs_le, le_abs_self, neg_abs_le]
+  grind
 
 theorem sub_affine_floor_mem_Icc {δ} (hδ : 0 < δ) (θ a : ℝ) : a - (θ + δ * ⌊(a - θ) / δ⌋) ∈ Icc 0 δ := by
   simpa only [mem_Icc, ← sub_sub, mul_comm δ] using
@@ -257,9 +256,9 @@ theorem truncate_range_eq_comp_clamp (A : ℝ≥0) (h : IsAdmissibleReindexing f
   ext a
   rw [step_truncate_range]
   split_ifs with h₁ h₂
-  · simp [step_comp_eq_threshold_sup, le_max_iff, h₁, x.top]
-  · exact (step_comp_of_threshold_iff h x fun _ ↦ by simp [le_max_iff, h₁, h₂]).symm
-  · simp [step_comp_eq_threshold_sup, le_max_iff, h₁, h₂]
+  · simp [step_comp_eq_threshold_sup, h₁, x.top]
+  · exact (step_comp_of_threshold_iff h x fun _ ↦ by simp_all).symm
+  · simp [step_comp_eq_threshold_sup, h₁, h₂]
 
 theorem lipschitzWith_truncate_range A : LipschitzWith 1 (truncateRange A : ValuedFiltration L → ValuedFiltration L) := by
   rw [funext (truncate_range_eq_comp_clamp A (is_admissible_reindexing_clamp A))]
@@ -269,28 +268,23 @@ theorem lipschitzWith_truncate_range A : LipschitzWith 1 (truncateRange A : Valu
 theorem dist_truncate_sq_eq_tail_integral A (x : ValuedFiltration L) :
     dist x (x.truncateRange A) ^ 2 = ∫ a, (max (|a| - A) 0) ^ 2 ∂x.slopeMeasure := by
   rw [truncate_range_eq_comp_clamp A (is_admissible_reindexing_clamp A), dist_comp_sq_eq_integral]
-  congr 1
-  ext a
   have := A.coe_nonneg
-  grind [abs_of_nonneg, abs_of_nonpos]
+  grind [abs_of_nonpos]
 
 theorem dist_discretize_le_grid_mul_sqrt_val {δ θ} hδ (x : ValuedFiltration L) : dist x (x.discretizeLevels δ θ hδ) ≤ δ * √(totalValuation L) := by
   rw [discretize_levels_eq_comp_floor hδ (is_admissible_reindexing_affine_floor hδ θ), ← slope_measure_real_univ x]
   exact le_mul_sqrt_mass_of_sq_integral hδ.le (dist_comp_sq_eq_integral ..) (.of_forall fun a ↦ by
     obtain ⟨ha, hb⟩ := sub_affine_floor_mem_Icc hδ θ a
-    rwa [abs_of_nonneg ha])
+    grind)
 
 /-- Two-sided step domination up to a nonnegative shift bounds the filtration distance by the shift times the square root of total valuation. -/
 theorem dist_le_of_mutual_translate_le {x y : ValuedFiltration L} {δ : ℝ} (hδ : 0 ≤ δ) (h₁ : x ≤ y.translateLevels δ)
     (h₂ : y ≤ x.translateLevels δ) :
     dist x y ≤ δ * √(totalValuation L) := by
-  have h : ∀ᵐ p ∂jointSlopeMeasure x y, p.2 ≤ p.1 + δ :=
-    ae_of_ae_map measurable_swap.aemeasurable (joint_slope_measure_swap x y ▸ ae_fst_le_snd_add_of_le_translate h₂)
   rw [← joint_slope_measure_real_univ x y]
   exact le_mul_sqrt_mass_of_sq_integral hδ (dist_sq_eq_slope_difference_moment ..) (by
-    filter_upwards [ae_fst_le_snd_add_of_le_translate h₁, h] with p h1 h2
-    rw [abs_le]
-    constructor <;> linarith)
+    filter_upwards [ae_fst_le_snd_add_of_le_translate h₁, (ae_of_ae_map measurable_swap.aemeasurable (joint_slope_measure_swap x y ▸ ae_fst_le_snd_add_of_le_translate h₂))] with p h1 h2
+    grind)
 
 end
 
@@ -340,7 +334,8 @@ theorem joint_measure_convolution_compat (x y : ValuedFiltration L) : jointSlope
   rw [filtration_box_eq_join_val, joint_slope_measure_join_right]
 
 theorem translate_zero_eq_const c : (0 : ValuedFiltration L).translateLevels c = const c :=
-  by ext a; simp [zero_filtration_step, step_const_cut]
+  by ext a
+     simp [zero_filtration_step, step_const_cut]
 
 theorem filtration_smul_eq_comp_mul (t : ℝ≥0) (h : IsAdmissibleReindexing fun a ↦ t * a) (x : ValuedFiltration L) : t • x = comp _ h x :=
   SlopeMeasureConvolution.scale_filtration_eq_comp_mul t x
@@ -357,7 +352,7 @@ private theorem pairing_comp_add_eq_add (V z : ValuedFiltration L) {φ ψ} hφ h
     have hi := integrable_mul_joint_slope_measure (comp f hf V) z
     rw [hm, integrable_map_measure (by fun_prop) (by fun_prop)] at hi
     rw [cone_pairing_eq_joint_moment, hm, integral_map (by fun_prop) (by fun_prop)]
-    exact ⟨hi, rfl⟩
+    simpa
   obtain ⟨iφ, e1⟩ := pairing_comp_eq_integral hφ
   obtain ⟨iψ, e2⟩ := pairing_comp_eq_integral hψ
   rw [e1, e2, (pairing_comp_eq_integral h).2, ← integral_add iφ iψ]
@@ -369,8 +364,6 @@ theorem comp_box_comp_box_eq_comp_add φ ψ hφ (hψ : IsAdmissibleReindexing ψ
   set a := comp φ hφ V
   set b := comp ψ hψ V
   have comp_box_comp_eq_comp_add : comp φ hφ V ⊞₂ comp ψ hψ V = comp (φ + ψ) h V := by
-    set a := comp φ hφ V
-    set b := comp ψ hψ V
     set w := comp (φ + ψ) h V
     have hadd z := pairing_comp_add_eq_add V z hφ hψ h
     apply ConeCalculus.eq_of_norm_sq_sum_le_pairing
@@ -385,7 +378,7 @@ theorem comp_box_comp_box_eq_comp_add φ ψ hφ (hψ : IsAdmissibleReindexing ψ
   have hs := pairing_sum_le_pairing_box (a ⊞₂ (b ⊞₂ x)) (a ⊞₂ b) x
   rw [cone_pairing_comm _ (a ⊞₂ b), hadd, cone_pairing_comm _ x] at hs
   apply ConeCalculus.eq_of_norm_sq_sum_le_pairing
-  simp only [radial_norm_sq_box, hadd]
+  simp [radial_norm_sq_box, hadd]
   linarith [cone_box_comm x b ▸ ConeCalculus.pairing_left_box x b, ConeCalculus.pairing_left_box b x, ConeCalculus.pairing_left_box a (b ⊞₂ x), pairing_sum_le_pairing_box b a (b ⊞₂ x), pairing_sum_le_pairing_box x a (b ⊞₂ x),
     cone_pairing_comm b a, cone_pairing_comm x a, cone_pairing_comm x b]
 
@@ -398,14 +391,16 @@ variable {L : Type*} [NormalizedCompleteValuedLattice L]
 /-- Translating both filtrations pushes their joint slope measure forward by translation of each coordinate. -/
 private theorem joint_slope_measure_translate_translate (x y : ValuedFiltration L) c d :
     jointSlopeMeasure (x.translateLevels c) (y.translateLevels d) = (jointSlopeMeasure x y).map fun p ↦ (p.1 + c, p.2 + d) := by
-  apply joint_slope_measure_eq_of_rectangle; intro a b
+  apply joint_slope_measure_eq_of_rectangle
+  intro a b
   rw [map_measureReal_apply (by fun_prop) (measurableSet_Ici.prod measurableSet_Ici),
     step_translate_levels, step_translate_levels, ← joint_slope_real_Ici_prod_Ici]
-  congr 1; ext p; simp [Prod.le_def]
+  congr 1
+  aesop
 
 theorem joint_slope_measure_translate_left (x y : ValuedFiltration L) c :
     jointSlopeMeasure (x.translateLevels c) y = (jointSlopeMeasure x y).map fun p ↦ (p.1 + c, p.2) := by
-  simpa [translate_levels_zero] using joint_slope_measure_translate_translate x y c 0
+  simpa using joint_slope_measure_translate_translate x y c 0
 
 theorem slope_moment_eq_integral_fst (x y : ValuedFiltration L) : x.slopeMoment = ∫ p, p.1 ∂jointSlopeMeasure x y := by
   rw [slopeMoment, ← joint_slope_fst_map_eq_slope_measure x y, integral_map measurable_fst.aemeasurable (by fun_prop)]
@@ -413,9 +408,9 @@ theorem slope_moment_eq_integral_fst (x y : ValuedFiltration L) : x.slopeMoment 
 theorem slope_moment_eq_integral_snd (x y : ValuedFiltration L) : y.slopeMoment = ∫ p, p.2 ∂jointSlopeMeasure x y := by
   rw [slopeMoment, ← joint_slope_snd_map_eq_slope_measure x y, integral_map measurable_snd.aemeasurable (by fun_prop)]
 
-theorem integrable_fst_joint_slope_measure (x y : ValuedFiltration L) : Integrable (fun p : ℝ × ℝ ↦ p.1) (jointSlopeMeasure x y) :=
+theorem integrable_fst_joint_slope_measure (x y : ValuedFiltration L) : Integrable (fun p ↦ p.1) (jointSlopeMeasure x y) :=
   (memLp_fst_joint_slope_measure x y).integrable one_le_two
-theorem integrable_snd_joint_slope_measure (x y : ValuedFiltration L) : Integrable (fun p : ℝ × ℝ ↦ p.2) (jointSlopeMeasure x y) :=
+theorem integrable_snd_joint_slope_measure (x y : ValuedFiltration L) : Integrable (fun p ↦ p.2) (jointSlopeMeasure x y) :=
   (memLp_snd_joint_slope_measure x y).integrable one_le_two
 
 theorem pairing_translate_left (x y : ValuedFiltration L) c : conePairing (x.translateLevels c) y = conePairing x y + c * y.slopeMoment := by
@@ -446,7 +441,7 @@ theorem ae_slope_mem_Icc_of_bounded_steps {x : ValuedFiltration L} {R} (h₁ : x
   by_cases hl : -R ≤ a
   · obtain ⟨q, hRq, hqa⟩ := exists_rat_btwn (not_le.1 (ha ⟨hl, ·⟩))
     exact .inr (mem_iUnion.2 ⟨⟨q, hRq⟩, hqa.le⟩)
-  · exact .inl (not_le.1 hl)
+  simp_all
 
 theorem slope_moment_smul (t : ℝ≥0) (x : ValuedFiltration L) : (t • x).slopeMoment = t * x.slopeMoment := by
   simpa [pairing_const_eq_mul_moment] using
@@ -467,16 +462,19 @@ theorem pairing_unit_step_unit_step (S T : L) : conePairing (unitStep S) (unitSt
       congr 1
       ext a
       by_cases h₀ : a ≤ 0
-      · simp [step_unit_step, h₀, not_lt_of_ge h₀]
+      · simp [step_unit_step, h₀]
       · by_cases h₁ : a ≤ 1 <;>
           simp [step_unit_step, h₀, not_le.mp h₀, h₁, NormalizedCompleteValuedLattice.val_bot]
-    _ = _ := by simp [integral_indicator_const _ measurableSet_Ioc]
+    _ = _ := by simp
 
 theorem unit_step_top_eq_const_one : unitStep (⊤ : L) = const 1 :=
-  by ext a; rw [step_unit_step, step_const_cut]; split_ifs <;> first | rfl | linarith
+  by ext a
+     rw [step_unit_step, step_const_cut]
+     grind
 
 theorem unit_step_bot_eq_zero : unitStep (⊥ : L) = 0 :=
-  by ext a; simp [step_unit_step, zero_filtration_step]
+  by ext a
+     simp [step_unit_step, zero_filtration_step]
 
 theorem slope_moment_unit_step (S : L) : (unitStep S).slopeMoment = val S := by
   rw [← one_mul (unitStep S).slopeMoment, ← pairing_const_eq_mul_moment, ← unit_step_top_eq_const_one, pairing_unit_step_unit_step, top_inf_eq]
@@ -527,7 +525,7 @@ private theorem integrable_threshold_integrand (x y : ValuedFiltration L) a b :
       ((volume.restrict (Ioc a b)).prod (jointSlopeMeasure x y)) := by
   refine (((integrable_snd_joint_slope_measure x y).comp_snd _).indicator
     (measurableSet_le measurable_fst measurable_snd.fst)).congr (.of_forall fun q ↦ ?_)
-  simp [indicator_apply]
+  rfl
 
 theorem intervalIntegrable_pairing_unit_steps (x y : ValuedFiltration L) a b :
     IntervalIntegrable (fun c ↦ conePairing (unitStep (x.step c)) y) volume a b := by
@@ -561,7 +559,8 @@ namespace ContinuousValuedLattice
 variable {L : Type*} [Lattice L] [ContinuousValuedLattice L]
 
 theorem rel_le_valuation_distance (a b : L) : rel a b ≤ valuationDistance a b := by
-  rw [valuation_distance_eq_rel_add_rel]; linarith [rel_nonneg b a]
+  rw [valuation_distance_eq_rel_add_rel]
+  linarith [rel_nonneg b a]
 
 theorem rel_finset_sup_le_sum [OrderBot L] {J} s (a : J → L) c :
     rel (s.sup a) c ≤ ∑ j ∈ s, rel (a j) c := by
@@ -580,10 +579,10 @@ theorem integral_grid_step_eq_finset_sum {f : ℝ → ℝ} {δ} (hδ : 0 < δ) {
       ∑ i ∈ Finset.Ioc (-(r : ℤ)) r, (Ioc (((i : ℝ) - 1) * δ) (i * δ)).indicator (fun _ ↦ f (i * δ)) a := by
     simp only [indicator_apply, mem_Ioc, ← lt_div_iff₀ hδ, ← div_le_iff₀ hδ, ← Int.ceil_eq_iff, Finset.sum_ite_eq]
     split_ifs with h
-    · rw [hf a, mul_comm]
+    · grind
     · rw [Finset.mem_Ioc, not_and_or, not_lt, not_le, Int.ceil_le, Int.lt_ceil, div_le_iff₀ hδ, lt_div_iff₀ hδ] at h
       push_cast at h
-      exact h.elim (fun h ↦ low a (by linarith)) (high a)
+      grind
   rw [integral_congr_ae (ae_of_all _ key), integral_finsetSum _ fun i _ ↦ ?_, Finset.mul_sum]
   · congr 1
     ext i
@@ -635,7 +634,7 @@ theorem integrable_centered_val_inf_step S (x : ValuedFiltration L) :
 theorem pairing_unit_step_eq_integral_val_inf S (x : ValuedFiltration L) :
     conePairing (unitStep S) x = ∫ a, (val (S ⊓ x.step a) - if a ≤ 0 then val S else 0) := by
   rw [cone_pairing_comm, pairing_eq_integral_centered_step]
-  simp only [pairing_unit_step_unit_step, slope_moment_unit_step, inf_comm]
+  simp [pairing_unit_step_unit_step, slope_moment_unit_step, inf_comm]
 
 theorem dist_unit_step_eq_sqrt_valuation_dist (S T : L) : dist (unitStep S) (unitStep T) = √(valuationDistance S T) := by
   rw [← dist_unit_step_sq_eq_valuation_dist, Real.sqrt_sq dist_nonneg]
@@ -647,7 +646,7 @@ theorem le_of_ae_le_of_left_limits {f g : ℝ → ℝ} {a u v} (ae : ∀ᵐ b, b
   obtain ⟨l, hl, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 ((hg.eventually_lt_const hvm).and (hf.eventually_const_lt hmu))
   obtain ⟨b, hb, hlb, hba⟩ := (Measure.dense_of_ae ae).exists_between hl
   obtain ⟨h1, h2⟩ := hsub ⟨hlb, hba⟩
-  linarith [hb hba]
+  grind
 
 
 theorem ae_eq_of_ae_le_of_integral_ge {f g : ℝ → ℝ} (hf : Integrable f) (hg : Integrable g)
@@ -665,14 +664,13 @@ theorem isClosed_filtrations_with_steps_in {S} (hS : valuationClosure S ⊆ S) :
     IsClosed {x : ValuedFiltration L | ∀ a, x.step a ∈ S} := by
   refine IsSeqClosed.isClosed fun u p hu hp ↦ ?_
   obtain ⟨k, -, hk⟩ := exists_subseq_ae_step_tendsto hp
-  have good := hk.mono fun a ha ↦ hS fun ε hε ↦
-    let ⟨n, hn⟩ := (ha.eventually_lt_const hε).exists
-    ⟨_, hu (k n) a, by rwa [valuation_distance_comm]⟩
   refine fun a ↦ hS fun ε hε ↦ ?_
   by_contra! H
   have := le_of_ae_le_of_left_limits (u := val (p.step a) + ε) ?_ tendsto_const_nhds (tendsto_val_step_nhdsWithin_left p a)
   · linarith
-  filter_upwards [good] with b hb hba
+  filter_upwards [(hk.mono fun a ha ↦ hS fun ε hε ↦
+    let ⟨n, hn⟩ := (ha.eventually_lt_const hε).exists
+    ⟨_, hu (k n) a, by rwa [valuation_distance_comm]⟩)] with b hb hba
   linarith [H _ hb, valuation_distance_eq_sub_of_le (p.anti hba.le)]
 
 theorem tendsto_unit_step_nhdsWithin_left (x : ValuedFiltration L) a :
@@ -692,10 +690,10 @@ theorem pairing_eq_integrated_step_degree (z x : ValuedFiltration L) : conePairi
 theorem pairing_unit_step_supermodular x (S T : L) :
     conePairing (unitStep S) x + conePairing (unitStep T) x ≤ conePairing (unitStep (S ⊔ T)) x + conePairing (unitStep (S ⊓ T)) x := by
   have i := (integrable_centered_val_inf_step · x)
-  simp only [pairing_unit_step_eq_integral_val_inf, ← integral_add (i _) (i _)]
+  simp [pairing_unit_step_eq_integral_val_inf, ← integral_add (i _) (i _)]
   refine integral_mono (by fun_prop) (by fun_prop) fun a ↦ ?_
   have h := val_inf_supermodular (x.step a) S T
-  simp only [inf_comm (x.step a)] at h
+  simp [inf_comm (x.step a)] at h
   split_ifs <;> linarith [val_sup_add_val_inf S T]
 
 theorem abs_pairing_unit_step_sub_le S T (x : ValuedFiltration L) :
@@ -703,7 +701,7 @@ theorem abs_pairing_unit_step_sub_le S T (x : ValuedFiltration L) :
   simpa [cone_pairing_comm _ x, dist_unit_step_eq_sqrt_valuation_dist] using abs_pairing_sub_le_norm_mul_dist x (unitStep S) (unitStep T)
 theorem pairing_unit_step_top_eq_moment (x : ValuedFiltration L) : conePairing (unitStep ⊤) x = x.slopeMoment := FiltrationPairingTheory.pairing_unit_step_top_eq_moment x
 theorem ae_fst_le_snd_of_step_le {x y : ValuedFiltration L} (h : ∀ a, x.step a ≤ y.step a) : ∀ᵐ p ∂jointSlopeMeasure x y, p.1 ≤ p.2 := by
-  simpa using FiltrationMetricGeometry.ae_fst_le_snd_add_of_le_translate (fun a ↦ by simpa using h a : x ≤ y.translateLevels 0)
+  simpa using FiltrationMetricGeometry.ae_fst_le_snd_add_of_le_translate (fun a ↦ by simp_all : x ≤ y.translateLevels 0)
 
 theorem slope_moment_mono {x y : ValuedFiltration L} (h : x ≤ y) : x.slopeMoment ≤ y.slopeMoment := by
   rw [slope_moment_eq_integral_fst x y, slope_moment_eq_integral_snd x y]
@@ -714,7 +712,8 @@ theorem slope_measure_eq_of_step_le_moment_ge {x y : ValuedFiltration L} (h : �
   exact Measure.map_congr ((integral_eq_iff_of_ae_le (integrable_fst_joint_slope_measure x y) (integrable_snd_joint_slope_measure x y) (ae_fst_le_snd_of_step_le h)).1 (by linarith [slope_moment_eq_integral_fst x y, slope_moment_eq_integral_snd x y, slope_moment_mono h]))
 
 theorem eq_of_filtration_le_of_moment_ge {x y : ValuedFiltration L} (h : x ≤ y) (hm : y.slopeMoment ≤ x.slopeMoment) : x = y :=
-  by ext a; exact eq_of_le_of_val_le (h a) (by rw [← slope_measure_real_Ici, ← slope_measure_real_Ici, slope_measure_eq_of_step_le_moment_ge h hm])
+  by ext a
+     exact eq_of_le_of_val_le (h a) (by rw [← slope_measure_real_Ici, ← slope_measure_real_Ici, slope_measure_eq_of_step_le_moment_ge h hm])
 theorem integral_slope_excess_le_box_of_pairing {x y : ValuedFiltration L} (h : ∀ a, 0 ≤ conePairing (unitStep (x.step a)) y) c :
     ∫ a, max (a - c) 0 ∂x.slopeMeasure ≤ ∫ a, max (a - c) 0 ∂(x ⊞₂ y).slopeMeasure := by
   rw [slope_measure_box_eq_map_add, ← joint_slope_fst_map_eq_slope_measure x y,
@@ -723,7 +722,8 @@ theorem integral_slope_excess_le_box_of_pairing {x y : ValuedFiltration L} (h : 
   have i2 : Integrable (fun p ↦ if c ≤ p.1 then p.2 else 0) (jointSlopeMeasure x y) :=
     (integrable_snd_joint_slope_measure x y).indicator (measurableSet_le measurable_const measurable_fst)
   exact (le_add_of_nonneg_right ((h c).trans_eq (pairing_unit_step_eq_integral_snd_tail x y c))).trans ((integral_add i1 i2).symm.trans_le (integral_mono (i1.add i2)
-    (((integrable_fst_joint_slope_measure x y).add (integrable_snd_joint_slope_measure x y)).sub (integrable_const c)).pos_part fun p ↦ by simp only [Pi.sub_apply]; grind))
+    (((integrable_fst_joint_slope_measure x y).add (integrable_snd_joint_slope_measure x y)).sub (integrable_const c)).pos_part fun p ↦ by simp 
+                                                                                                                                           grind))
 
 section
 variable {x x' : ValuedFiltration L}
@@ -751,7 +751,7 @@ theorem joint_slope_measure_opposite (h : IsOppositeFiltration x x') : jointSlop
   rw [← joint_slope_fst_map_eq_slope_measure x x', map_map (by fun_prop) measurable_fst]
   refine map_id.symm.trans (map_congr ?_)
   filter_upwards [is_opposite_iff_ae_slope_sum_zero.1 h] with p hp
-  exact Prod.ext rfl (by simp; linarith)
+  grind
 end FiltrationPairingTheory
 -- @[keep_shukta_api]
 theorem IsOppositeFiltration.slopeMeasure {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') : x'.slopeMeasure = x.slopeMeasure.map Neg.neg := by
@@ -773,7 +773,7 @@ theorem IsOppositeFiltration.isCompl_steps_of_atomless_level {x x' : ValuedFiltr
   have hd : x.step a ⊓ x'.step (-a) = ⊥ := eq_bot_of_val_nonpos <| by
     rw [← joint_slope_real_Ici_prod_Ici, joint_slope_measure_opposite h,
       map_measureReal_apply (by fun_prop) (measurableSet_Ici.prod measurableSet_Ici), measureReal_def,
-      show (fun b ↦ (b, -b)) ⁻¹' Ici a ×ˢ Ici (-a) = {a} by ext; simp; exact le_antisymm_iff.symm.trans eq_comm, ha]
+      show (fun b ↦ (b, -b)) ⁻¹' Ici a ×ˢ Ici (-a) = {a} by grind, ha]
     simp
   have h2 : val (x'.step (-a)) = x.slopeMeasure.real (Iic a) := by
     rw [← slope_measure_real_Ici, h.slopeMeasure, map_measureReal_apply measurable_neg measurableSet_Ici]
@@ -787,7 +787,7 @@ private def strictThresholdStep (c : ℝ) : ℝ → ℝ := fun b ↦ if c < b th
 
 private theorem one_le_strict_threshold_step_iff {c b : ℝ} : 1 ≤ strictThresholdStep c b ↔ c < b := by
   unfold strictThresholdStep
-  split_ifs <;> simp [*]
+  grind
 
 end FiltrationPairingTheory
 theorem IsOppositeFiltration.isCompl_step_sup_opposite_strict {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') (a : ℝ) :
@@ -826,7 +826,7 @@ private theorem ae_threshold_xor_of_isCompl {a b : ℝ} (h : IsCompl (x.step a) 
     linarith [h.sup_eq_top ▸ val_sup_eq_add_of_disjoint h.inf_eq_bot, show val (⊤ : L) = totalValuation L from rfl]
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 ((measureReal_eq_zero_iff).1 hinf),
     mem_ae_iff.2 ((measureReal_eq_zero_iff).1 hc)] with p h1 h2
-  exact ⟨h1, by simpa using h2⟩
+  aesop
 end FiltrationPairingTheory
 theorem is_opposite_of_isCompl_on_dense {x x' : ValuedFiltration L} {D} (hD : Dense D)
     (h : ∀ a ∈ D, IsCompl (x.step a) (x'.step (-a))) : IsOppositeFiltration x x' := by
@@ -839,16 +839,15 @@ theorem is_opposite_of_isCompl_on_dense {x x' : ValuedFiltration L} {D} (hD : De
     rcases (hp ⟨a, ha⟩).2 with h3 | h3 <;> simp only at h3 <;> linarith
   · linarith
   · obtain ⟨a, ha, h1, h2⟩ := htd.exists_between hgt
-    exact absurd ⟨h2.le, by simp only; linarith⟩ (hp ⟨a, ha⟩).1
+    exact absurd ⟨h2.le, by linarith⟩ (hp ⟨a, ha⟩).1
 theorem IsOppositeFiltration.comp {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') (φ : ℝ → ℝ) hφ
     (hφ' : IsAdmissibleReindexing fun a ↦ -φ (-a)) :
     IsOppositeFiltration (comp φ hφ x) (comp _ hφ' x') := by
   have hReindexingMeasurability := hφ.mono.measurable
-  have hReflectedReindexingMeasurable := hφ'.mono.measurable
   rw [is_opposite_iff_ae_slope_sum_zero, joint_slope_measure_comp_comp,
     ae_map_iff (by fun_prop) (measurableSet_eq_fun (by fun_prop) measurable_const)]
   filter_upwards [is_opposite_iff_ae_slope_sum_zero.1 h] with p hp
-  simp [show -p.2 = p.1 by linarith]
+  grind
 namespace FiltrationPairingTheory
 theorem ae_slope_measure_singleton_eq_zero (x : ValuedFiltration L) : ∀ᵐ a, x.slopeMeasure {a} = 0 := by
   have hc : {a : ℝ | 0 < x.slopeMeasure {a}}.Countable :=
@@ -882,7 +881,7 @@ theorem is_split_element_iff_val_le_inf_sum (h : IsOppositeFiltration x x') (S :
     exact sub_nonpos.2 ((val_sup_inf_opposite_eq_add h S ha).symm.trans_le (val_le_val_of_le (sup_le inf_le_left inf_le_left)))
   rw [IsSplitElement, he]
   refine ⟨fun h0 a ↦ le_of_ae_le_of_left_limits ?_ tendsto_const_nhds ((tendsto_val_inf_step_nhdsWithin_left S x a).add tendsto_const_nhds), fun w ↦ integral_eq_zero_of_ae (hle.mono fun a ha ↦ le_antisymm ha (sub_nonneg.2 (w a)))⟩
-  filter_upwards [ae_eq_of_ae_le_of_integral_ge hi (integrable_zero ..) hle (by simp [h0])] with b (hb : _ = (0 : ℝ)) hba
+  filter_upwards [ae_eq_of_ae_le_of_integral_ge hi (integrable_zero ..) hle (by simp_all)] with b (hb : _ = (0 : ℝ)) hba
   linarith [strict.monotone (inf_le_inf_left S (x'.anti (show -a ≤ -b by linarith)))]
 theorem is_split_element_sup_inf (h : IsOppositeFiltration x x') {S T} (hS : IsSplitElement x x' S)
     (hT : IsSplitElement x x' T) : IsSplitElement x x' (S ⊔ T) ∧ IsSplitElement x x' (S ⊓ T) := by
@@ -897,21 +896,23 @@ theorem step_pairing_le_sum_of_moment_eq {J} s {V y : ValuedFiltration L} {z : J
     conePairing (unitStep (V.step a)) y ≤ ∑ j ∈ s, conePairing (unitStep (V.step a)) (z j) := by
   have hint := integrable_centered_weighted_tail V
   refine le_of_ae_le_of_left_limits ?_ (tendsto_pairing_step_nhdsWithin_left V y a) (tendsto_finset_sum s fun j _ ↦ tendsto_pairing_step_nhdsWithin_left V (z j) a)
-  filter_upwards [ae_eq_of_ae_le_of_integral_ge (integrable_finsetSum s fun j _ ↦ hint (z j)) (hint y) (.of_forall fun c ↦ by by_cases hc : c ≤ 0 <;> simp [hc, Finset.sum_sub_distrib, hm, pos c]) (by rw [integral_finsetSum s fun j _ ↦ hint (z j)]; simpa [← pairing_eq_integral_centered_step] using h)] with c hc _
-  by_cases h0 : c ≤ 0 <;> simp [h0, Finset.sum_sub_distrib, hm] at hc <;> linarith
+  filter_upwards [ae_eq_of_ae_le_of_integral_ge (integrable_finsetSum s fun j _ ↦ hint (z j)) (hint y) (.of_forall fun c ↦ by simp_all) (by rw [integral_finsetSum s fun j _ ↦ hint (z j)]
+                                                                                                                                            simpa [← pairing_eq_integral_centered_step] using h)] with c hc _
+  simp_all
 theorem IsOppositeFiltration.is_split_along_iff_pairing_sum_zero {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') z :
     IsSplitAlongFiltration x x' z ↔ conePairing z x + conePairing z x' = 0 := by
-  refine ⟨fun hk ↦ ?_, fun h0 a ↦ le_antisymm (pairing_sum_nonpos_of_box_eq_zero h _) (by simpa [Fintype.sum_bool] using (step_pairing_le_sum_of_moment_eq (y := 0) (z := (cond · x x')) Finset.univ
-    (fun b ↦ by simpa [Fintype.sum_bool] using pairing_sum_nonpos_of_box_eq_zero h (unitStep (z.step b))) (by simp [slope_moment_zero, h.slopeMoment]) (by simp [h0]) a))⟩
+  refine ⟨fun hk ↦ ?_, fun h0 a ↦ le_antisymm (pairing_sum_nonpos_of_box_eq_zero h _) (by simpa using (step_pairing_le_sum_of_moment_eq (y := 0) (z := (cond · x x')) Finset.univ
+    (fun b ↦ by simpa using pairing_sum_nonpos_of_box_eq_zero h (unitStep (z.step b))) (by simp [slope_moment_zero, h.slopeMoment]) (by simp_all) a))⟩
   rw [pairing_eq_integral_centered_step z, pairing_eq_integral_centered_step z, ← integral_add (integrable_centered_weighted_tail z x) (integrable_centered_weighted_tail z x'), h.slopeMoment]
-  exact integral_eq_zero_of_ae (.of_forall fun a ↦ by have : _ = (0 : ℝ) := hk a; dsimp; split_ifs <;> linarith)
+  exact integral_eq_zero_of_ae (.of_forall fun a ↦ by aesop)
 theorem IsOppositeFiltration.is_split_element_iff_step_decomposition {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') S : IsSplitElement x x' S ↔
     ∀ a, x.slopeMeasure {a} = 0 → S = (S ⊓ x.step a) ⊔ (S ⊓ x'.step (-a)) := by
   refine ⟨fun hS a ha ↦ (eq_of_le_of_val_le (sup_le inf_le_left inf_le_left)
     (((is_split_element_iff_val_le_inf_sum h S).1 hS a).trans_eq (val_sup_inf_opposite_eq_add h S ha).symm)).symm, fun hS ↦ ?_⟩
   refine ((pairing_opposite_sum_eq_integral x x' S).2.trans (integral_eq_zero_of_ae ?_) :)
   filter_upwards [ae_slope_measure_singleton_eq_zero x] with a ha
-  rw [← val_sup_inf_opposite_eq_add h S ha, ← hS a ha, sub_self]; rfl
+  rw [← val_sup_inf_opposite_eq_add h S ha, ← hS a ha, sub_self]
+  rfl
 theorem IsOppositeFiltration.split_elements_form_closed_sublattice {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') : IsSplitElement x x' ⊥ ∧ IsSplitElement x x' ⊤ ∧
     SupClosed {S | IsSplitElement x x' S} ∧ InfClosed {S | IsSplitElement x x' S} ∧
     valuationClosure {S | IsSplitElement x x' S} ⊆ {S | IsSplitElement x x' S} := by
@@ -928,7 +929,7 @@ theorem IsOppositeFiltration.split_elements_form_closed_sublattice {x x' : Value
 theorem IsOppositeFiltration.is_split_element_comp_reflect {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') (φ : ℝ → ℝ) hφ
     (hφ' : IsAdmissibleReindexing fun a ↦ -φ (-a)) {S} (hS : IsSplitElement x x' S) :
     IsSplitElement (ValuedFiltration.comp φ hφ x) (ValuedFiltration.comp _ hφ' x') S := by
-  simp only [is_split_element_iff_val_le_inf_sum, h, h.comp φ hφ hφ'] at hS ⊢
+  simp [is_split_element_iff_val_le_inf_sum, h, h.comp φ hφ hφ'] at hS ⊢
   intro a
   have key : ∀ A B, (∀ b, a ≤ φ b → x.step b ≤ A) → (∀ c, φ c ≤ a → x'.step (-c) ≤ B) →
       val S ≤ val (S ⊓ A) + val (S ⊓ B) := by
@@ -948,7 +949,7 @@ theorem IsOppositeFiltration.is_split_element_comp_reflect {x x' : ValuedFiltrat
       · linarith [strict.monotone (inf_le_inf_left S (hB _ (not_le.1 ht).le))]
       · obtain ⟨t', ht', htc⟩ := exists_lt_of_csInf_lt hnone (lt_neg_of_lt_neg hc)
         linarith [neg_neg c ▸ hS (-c), strict.monotone (inf_le_inf_left S (hA _ (le_trans ht' (hφ.mono htc.le))))]
-  exact key _ _ (fun b hb ↦ le_biSup _ hb) fun c hc ↦ le_biSup _ (by simpa using hc)
+  exact key _ _ (fun b hb ↦ le_biSup _ hb) fun c hc ↦ le_biSup _ (by simp_all)
 end
 
 theorem IsOppositeFiltration.symm {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') : IsOppositeFiltration x' x :=
@@ -961,7 +962,7 @@ theorem IsOppositeFiltration.pairing_opposite_add_nonpos {x x' : ValuedFiltratio
 theorem IsOppositeFiltration.is_split_along_iff_flat_locus {x x' : ValuedFiltration L} (h : IsOppositeFiltration x x') {z} : IsSplitAlongFiltration x x' z ↔ FlatLocus x x' z :=
   h.is_split_along_iff_pairing_sum_zero z
 theorem IsSplitElement.symm {x x' : ValuedFiltration L} {S} (h : IsSplitElement x x' S) : IsSplitElement x' x S :=
-  (add_comm _ _).trans h
+  by grind [IsSplitElement]
 theorem IsSplitAlongFiltration.symm {x x' z : ValuedFiltration L} (h : IsSplitAlongFiltration x x' z) : IsSplitAlongFiltration x' x z := fun a ↦ (h a).symm
 section Shift
 variable {n n' x y z : ValuedFiltration L} (h : IsOppositeFiltration n n')
@@ -1003,15 +1004,15 @@ private theorem centered_val_inf_le_map S (y : ValuedFiltration L) b :
     val (S ⊓ y.step b) - (if b ≤ 0 then val S else 0) ≤
     val (f S ⊓ f (y.step b)) - if b ≤ 0 then val (f S) else 0 := by
   have := val_le_val_of_le (le_inf (f.mono inf_le_left) (f.mono inf_le_right) : f (S ⊓ y.step b) ≤ _)
-  split_ifs <;> linarith [statusFlagWeight S, statusFlagWeight (S ⊓ y.step b)]
+  simp_all
 
 private theorem centered_step_pairing_le_map (x y : ValuedFiltration L) (a : ℝ) :
     conePairing (unitStep (x.step a)) y - (if a ≤ 0 then y.slopeMoment else 0) ≤
     conePairing (unitStep (f (x.step a))) (mapValuationPreserving f statusFlagWeight ht y) - if a ≤ 0 then (mapValuationPreserving f statusFlagWeight ht y).slopeMoment else 0 := by
-  simp only [slope_moment_map_valuation_preserving, pairing_unit_step_eq_integral_val_inf]
+  simp [slope_moment_map_valuation_preserving, pairing_unit_step_eq_integral_val_inf]
   have := integral_mono (integrable_centered_val_inf_step _ y) (integrable_centered_val_inf_step _ (mapValuationPreserving f statusFlagWeight ht y))
     (centered_val_inf_le_map f statusFlagWeight (x.step a) y)
-  split_ifs <;> linarith
+  simp_all
 
 end FiltrationPairingTheory
 theorem pairing_le_map_and_radial_norm_eq x y :
@@ -1021,14 +1022,13 @@ theorem pairing_le_map_and_radial_norm_eq x y :
     exact integral_mono (integrable_centered_weighted_tail _ _) (integrable_centered_weighted_tail _ _) (centered_step_pairing_le_map f statusFlagWeight ht x y)
   · rw [← sq_eq_sq₀ (radial_norm_nonneg _) (radial_norm_nonneg _), radial_norm_sq_eq_slope_second_moment, radial_norm_sq_eq_slope_second_moment, slope_measure_map_valuation_preserving]
 theorem map_valuation_preserving_smul (t : ℝ≥0) x : mapValuationPreserving f statusFlagWeight ht (t • x) = t • mapValuationPreserving f statusFlagWeight ht x := by
-  simp only [smul_eq_act_on_filtration, map_valuation_preserving_scale]
+  simp [smul_eq_act_on_filtration, map_valuation_preserving_scale]
 theorem map_valuation_preserving_zero : mapValuationPreserving f statusFlagWeight ht 0 = 0 := by
-  simp only [ultralimit_cone_smul_compat, map_valuation_preserving_const]
+  simp [ultralimit_cone_smul_compat, map_valuation_preserving_const]
 theorem lipschitzWith_map_valuation_preserving : LipschitzWith 1 (mapValuationPreserving f statusFlagWeight ht) := by
   refine LipschitzWith.mk_one fun x y ↦ le_of_pow_le_pow_left₀ two_ne_zero dist_nonneg ?_
   obtain ⟨hxy, hx⟩ := pairing_le_map_and_radial_norm_eq f statusFlagWeight ht x y
-  have hy := (pairing_le_map_and_radial_norm_eq f statusFlagWeight ht y x).2
-  rw [dist_sq_eq_norm_sq_sub_pairing, dist_sq_eq_norm_sq_sub_pairing, hx, hy]
+  rw [dist_sq_eq_norm_sq_sub_pairing, dist_sq_eq_norm_sq_sub_pairing, hx, ((pairing_le_map_and_radial_norm_eq f statusFlagWeight ht y x).2)]
   linarith
 /-- If a valuation-preserving filtration map preserves the distance of a pair, it preserves their convolution. -/
 theorem map_box_of_dist_eq {x y : ValuedFiltration L}
@@ -1039,11 +1039,14 @@ theorem joint_slope_measure_map_of_pairing_le {x y : ValuedFiltration L} (h : co
     jointSlopeMeasure (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht y) = jointSlopeMeasure x y := by
   rw [pairing_eq_integral_centered_step x y, pairing_eq_integral_centered_step] at h
   refine (joint_slope_measure_eq_of_rectangle x y fun a b ↦ ?_).symm
-  simp only [joint_slope_real_Ici_prod_Ici, step_map_valuation_preserving]
-  have h' := (le_of_ae_le_of_left_limits (by filter_upwards [ae_eq_of_ae_le_of_integral_ge (integrable_centered_weighted_tail x y) (integrable_centered_weighted_tail _ _) (.of_forall fun a ↦ by simpa only [step_map_valuation_preserving] using centered_step_pairing_le_map f statusFlagWeight ht x y a) h] with a ha _; rw [slope_moment_map_valuation_preserving] at ha; split_ifs at ha <;> linarith)
+  simp only [joint_slope_real_Ici_prod_Ici]
+  have h' := (le_of_ae_le_of_left_limits (by filter_upwards [ae_eq_of_ae_le_of_integral_ge (integrable_centered_weighted_tail x y) (integrable_centered_weighted_tail _ _) (.of_forall fun a ↦ by simpa only [step_map_valuation_preserving] using centered_step_pairing_le_map f statusFlagWeight ht x y a) h] with a ha _
+                                             rw [slope_moment_map_valuation_preserving] at ha
+                                             simp_all)
     (tendsto_pairing_step_nhdsWithin_left (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht y) a) (tendsto_pairing_step_nhdsWithin_left x y a) :)
-  simp only [pairing_unit_step_eq_integral_val_inf] at h'
-  exact le_antisymm (le_of_ae_le_of_left_limits (by filter_upwards [ae_eq_of_ae_le_of_integral_ge (integrable_centered_val_inf_step _ y) (integrable_centered_val_inf_step _ (mapValuationPreserving f statusFlagWeight ht y)) (.of_forall (centered_val_inf_le_map f statusFlagWeight _ y)) h'] with c hc _; rw [statusFlagWeight] at hc; split_ifs at hc <;> linarith)
+  simp [pairing_unit_step_eq_integral_val_inf] at h'
+  exact le_antisymm (le_of_ae_le_of_left_limits (by filter_upwards [ae_eq_of_ae_le_of_integral_ge (integrable_centered_val_inf_step _ y) (integrable_centered_val_inf_step _ (mapValuationPreserving f statusFlagWeight ht y)) (.of_forall (centered_val_inf_le_map f statusFlagWeight _ y)) h'] with c hc _
+                                                    simp_all)
     (tendsto_val_inf_step_nhdsWithin_left _ (mapValuationPreserving f statusFlagWeight ht y) b) (tendsto_val_inf_step_nhdsWithin_left _ y b)) ((statusFlagWeight _).symm.trans_le (val_le_val_of_le (le_inf (f.mono inf_le_left) (f.mono inf_le_right))))
 /-- If a valuation-preserving filtration map preserves a pairing, it preserves the convolution of those filtrations. -/
 theorem map_box_of_pairing_eq (x y : ValuedFiltration L) (h : conePairing (mapValuationPreserving f statusFlagWeight ht x) (mapValuationPreserving f statusFlagWeight ht y) = conePairing x y) :
@@ -1074,7 +1077,7 @@ theorem dist_map_valuation_controlled_le {L'} [NormalizedCompleteValuedLattice L
     unfold local_scalar_map_eq_valuation_shift
     rw [← integral_const_mul]
     refine integral_mono (integrable_rel_shifted_steps _ _ r hr) ((integrable_rel_shifted_steps x y r hr).const_mul C) fun a ↦ ?_
-    simp only [step_map_valuation_controlled, rel]
+    simp [rel]
     linarith [val_le_val_of_le (f.mono.map_inf_le (x.step a) (y.step (a - r))),
       statusFlagWeight (x.step a) (x.step a ⊓ y.step (a - r)) inf_le_left]
   rw [dist_eq_sqrt_integrated_shift_loss, dist_eq_sqrt_integrated_shift_loss, ← Real.sqrt_mul' C (mul_nonneg zero_le_two (setIntegral_nonneg measurableSet_Ioi fun r _ ↦
@@ -1084,7 +1087,7 @@ theorem dist_map_valuation_controlled_le {L'} [NormalizedCompleteValuedLattice L
     ((integrableOn_shift_loss_pos _ _).add (integrableOn_shift_loss_pos _ _))
     (((integrableOn_shift_loss_pos x y).add (integrableOn_shift_loss_pos y x)).const_mul C) measurableSet_Ioi
     fun r hr ↦ ?_) zero_le_two)
-  linarith [key x y hr.le, key y x hr.le]
+  grind
 
 section Icc
 variable {b a : L} [hba : Fact (b ≤ a)]
@@ -1102,12 +1105,12 @@ theorem val_inf_interval_projection T U :
 /-- Pairing with an interval element after transport equals the difference of its ambient pairing and the lower endpoint pairing. -/
 theorem pairing_unit_step_interval_transport T (x : ValuedFiltration L) :
     conePairing (unitStep T) (transportData b a x) = conePairing (unitStep T.1) x - conePairing (unitStep b) x := by
-  simp only [pairing_unit_step_eq_integral_val_inf]
+  simp [pairing_unit_step_eq_integral_val_inf]
   rw [← integral_sub (integrable_centered_val_inf_step _ _) (integrable_centered_val_inf_step _ _)]
   congr 1
   ext c
   erw [val_inf_interval_projection, val_Icc_eq_sub_val_lower]
-  split_ifs <;> ring
+  grind
 end FiltrationPairingTheory
 end Icc
 
@@ -1117,7 +1120,8 @@ theorem lipschitzWith_interval_transport (b a : L) [Fact (b ≤ a)] : LipschitzW
     (dist_map_valuation_controlled_le (intervalProjection b a) 1 (val_interval_projection_sub_le b a) _ _ x y).trans (by simp)
 theorem slope_moment_interval_transport b a [Fact (b ≤ a)] (x : ValuedFiltration L) :
     (transportData b a x).slopeMoment = conePairing (unitStep a) x - conePairing (unitStep b) x :=
-  by rw [← pairing_unit_step_top_eq_moment, pairing_unit_step_interval_transport]; rfl
+  by rw [← pairing_unit_step_top_eq_moment, pairing_unit_step_interval_transport]
+     rfl
 
 theorem exists_left_step_val_approx (x : ValuedFiltration L) a {ε} (hε : 0 < ε) :
     ∃ b < a, val (x.step b) < val (x.step a) + ε :=
@@ -1163,7 +1167,7 @@ theorem shift_loss_le_bounded_indicator {x y : ValuedFiltration L} {R ε} (hx : 
     · simp [rel, hy.low (a - r) (by linarith)]
     · simp [rel, hx.high a (by linarith)]
   rw [integral_indicator_const _ measurableSet_Ioc, Real.volume_real_Ioc, smul_eq_mul]
-  simp only [indicator_apply, mem_Ioc, hr, true_and]
+  simp [indicator_apply, hr, true_and]
   split_ifs
   · rw [max_eq_left (by linarith)]
     nlinarith [(rel_nonneg _ _).trans (h 0)]
@@ -1186,7 +1190,7 @@ theorem finite_range_discretize_then_truncate (x : ValuedFiltration L) {δ} θ h
   refine (({⊤, ⊥} : Set L).toFinite.union
     ((finite_Icc ⌈(-R - θ) / δ⌉ ⌈(R - θ) / δ⌉).image fun k : ℤ ↦ x.step (θ + δ * k))).subset ?_
   rintro _ ⟨b, rfl⟩
-  simp only [step_truncate_range, step_discretize_levels]
+  simp only [step_truncate_range]
   split_ifs <;> simp
   bound
 
@@ -1194,10 +1198,9 @@ theorem finite_range_discretize_then_truncate (x : ValuedFiltration L) {δ} θ h
 theorem exists_bounded_support_of_finite_range {x : ValuedFiltration L} (hx : (range x.step).Finite) : ∃ R : ℝ≥0, HasPrimeSupportInClosedInterval x R := by
   obtain ⟨a₀, h₀⟩ := FiltrationConstructions.exists_step_eq_top_of_finite_range hx
   obtain ⟨_, ⟨a₁, rfl⟩, e₁⟩ := exists_min_image _ val hx (range_nonempty _)
-  have h₁ := bot_unique <| x.bot ▸ le_iInf fun b ↦
-    (le_total a₁ b).elim (fun h ↦ (eq_of_le_of_val_le (x.anti h) (e₁ _ ⟨b, rfl⟩)).ge) fun h ↦ x.anti h
   exact ⟨⟨|a₀| + |a₁|, by positivity⟩, fun a (ha : a ≤ -(|a₀| + |a₁|)) ↦ top_unique (h₀ ▸ x.anti (by grind)),
-    fun a (ha : |a₀| + |a₁| < a) ↦ bot_unique (h₁ ▸ x.anti (by grind))⟩
+    fun a (ha : |a₀| + |a₁| < a) ↦ bot_unique ((bot_unique <| x.bot ▸ le_iInf fun b ↦
+    (le_total a₁ b).elim (fun h ↦ (eq_of_le_of_val_le (x.anti h) (e₁ _ ⟨b, rfl⟩)).ge) fun h ↦ x.anti h) ▸ x.anti (by grind))⟩
 
 theorem exists_bounded_finite_range_near (x : ValuedFiltration L) {ε} (hε : 0 < ε) :
     ∃ (y : ValuedFiltration L) (R : ℝ≥0), (range y.step).Finite ∧ HasPrimeSupportInClosedInterval y R ∧ dist x y < ε :=
@@ -1226,8 +1229,9 @@ theorem dense_finite_range_steps_in_dense_set {𝒟 : Set L} (top : ⊤ ∈ 𝒟
   obtain ⟨hp, hn⟩ := integrable_weighted_tails_of_bounded anti low high
   let y : ValuedFiltration L := ⟨_, anti, fun a ↦ let ⟨b, hb, e⟩ := exists_lt_step_eq_of_finite_range hz a; le_antisymm (le_iInf₂ fun c hc ↦ anti hc.le) ((iInf₂_le b hb).trans_eq (congrArg f e)),
     top_unique (le_iSup_of_le _ (low _ le_rfl).ge), bot_unique (iInf_le_of_le _ (high _ (lt_add_one _)).le), hp, hn⟩
-  have hzy := dist_le_of_bounded_steps_rel_le (y := y) R.2 hB ⟨low, high⟩ (fun a ↦ le_trans (rel_le_rel_of_right_ge _ (Finset.le_sup (by simp [s]))) ((rel_le_valuation_distance _ _).trans ((hg' _).2.trans_le (div_le_self (by positivity) (by simp))).le)) fun a ↦ by
-    refine (rel_finset_sup_le_sum _ _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun t ht ↦ ((rel_le_rel_of_right_ge _ (Finset.mem_filter.1 ht).2).trans (rel_le_valuation_distance _ _)).trans (by rw [valuation_distance_comm]; exact (hg' t).2.le)).trans ?_)
+  have hzy := dist_le_of_bounded_steps_rel_le (y := y) R.2 hB ⟨low, high⟩ (fun a ↦ le_trans (rel_le_rel_of_right_ge _ (Finset.le_sup (by aesop))) ((rel_le_valuation_distance _ _).trans ((hg' _).2.trans_le (div_le_self (by positivity) (by simp))).le)) fun a ↦ by
+    refine (rel_finset_sup_le_sum _ _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun t ht ↦ ((rel_le_rel_of_right_ge _ (Finset.mem_filter.1 ht).2).trans (rel_le_valuation_distance _ _)).trans (by rw [valuation_distance_comm]
+                                                                                                                                                                                                   exact (hg' t).2.le)).trans ?_)
     rw [nsmul_eq_mul, mul_div_left_comm]
     exact mul_le_of_le_one_right (by positivity) (div_le_one_of_le₀ (by exact_mod_cast (Finset.card_filter_le _ _).trans s.card.le_succ) (by positivity))
   have hs : √(16 * R ^ 2 * ε') < ε / 2 := by
@@ -1243,8 +1247,7 @@ theorem box_step_mem_inf_sup_step_meets (x y : ValuedFiltration L) (c : ℝ) :
   refine ⟨(fun c' ↦ ⨆ a, x.step a ⊓ y.step (c' - a)) '' Iio c, ?_, sInf_image⟩
   rintro _ ⟨c', -, rfl⟩
   refine ⟨range fun a ↦ x.step a ⊓ y.step (c' - a), ?_, sSup_range⟩
-  rintro _ ⟨a, rfl⟩
-  exact mem_image2_of_mem (mem_range_self a) (mem_range_self _)
+  grind
 
 theorem finite_range_box {x y : ValuedFiltration L} (hx : (range x.step).Finite) (hy : (range y.step).Finite) :
     (range (x ⊞₂ y).step).Finite :=
@@ -1262,7 +1265,7 @@ theorem box_step_mem_of_finite_sup_inf_closed {𝒟} (sup : ∀ s : Set L, s.Fin
   obtain ⟨S, hS, rfl⟩ := hT ht
   refine sup S (hI.subset hS) (hS.trans ?_)
   rintro _ ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩
-  simpa [sInf_pair] using inf _ (by simp) (pair_subset (hx' a) (hy' b))
+  simpa using inf _ (by simp) (pair_subset (hx' a) (hy' b))
 
 /-- Any real function vanishing at top and bottom is integrable along the steps of a finite-range filtration. -/
 theorem integrable_apply_step_of_finite_range {x : ValuedFiltration L} (hx : (range x.step).Finite) (χ : L → ℝ) (h₀ : χ ⊥ = 0)
@@ -1273,9 +1276,8 @@ theorem integrable_apply_step_of_finite_range {x : ValuedFiltration L} (hx : (ra
     (show Measurable fun a ↦ χ (x.step a) by
       have := hx.to_subtype
       let _ : MeasurableSpace (range x.step) := ⊤
-      refine (measurable_from_top (f := fun S : range x.step ↦ χ S.1)).comp (measurable_to_countable' (f := rangeFactorization x.step) fun S ↦ OrdConnected.measurableSet ⟨?_⟩)
+      refine (measurable_from_top (f := fun S ↦ χ S.1)).comp (measurable_to_countable' (f := rangeFactorization x.step) fun S ↦ OrdConnected.measurableSet ⟨?_⟩)
       intro a ha b hb c hc
-      simp_all [Subtype.ext_iff]
       exact le_antisymm (ha ▸ x.anti hc.1) (hb ▸ x.anti hc.2)).aestronglyMeasurable (ae_of_all _ fun a ↦ hM ⟨_, ⟨a, rfl⟩, rfl⟩)).integrable_of_forall_notMem_eq_zero fun a ha ↦ ?_
   rcases not_and_or.1 ha with h | h
   exacts [hR.low a (not_le.1 h).le ▸ h₁, hR.high a (not_le.1 h) ▸ h₀]
@@ -1295,7 +1297,7 @@ theorem integral_abs_slope_sub_eq_twice_rel {x y : ValuedFiltration L} (h : x.sl
   simp_rw [show ∀ p : ℝ × ℝ, |p.1 - p.2| = 2 * max (p.1 - p.2) 0 - (p.1 - p.2) by grind]
   rw [integral_sub (hd.pos_part.const_mul 2) hd, integral_const_mul, integral_pos_slope_sub_eq_integral_rel,
     integral_sub (integrable_fst_joint_slope_measure x y) (integrable_snd_joint_slope_measure x y), ← slope_moment_eq_integral_fst, ← slope_moment_eq_integral_snd]
-  simp [h]
+  simp_all
 
 /-- Common bounded slope support controls both squared distance and the increase in squared radial norm by the integrated absolute slope difference. -/
 theorem dist_sq_and_norm_sq_sub_le_of_bounded {x y : ValuedFiltration L} {R} (hx : HasPrimeSupportInClosedInterval x R) (hy : HasPrimeSupportInClosedInterval y R) :
@@ -1327,7 +1329,7 @@ theorem shift_sq_mul_rel_le_dist_sq (x y : ValuedFiltration L) a {r} (hr : 0 < r
   refine (mul_le_mul_of_nonneg_left (measureReal_mono ?_) (sq_nonneg r)).trans (mul_meas_ge_le_integral_of_nonneg
     (.of_forall fun p : ℝ × ℝ ↦ sq_nonneg (p.1 - p.2)) (FiltrationMeasureTheory.memLp_sub_joint_slope_measure x y).integrable_sq (r ^ 2))
   rintro ⟨p, q⟩ ⟨hp : a ≤ p, hq : q < a - r⟩
-  simp only [mem_setOf_eq]
+  simp 
   nlinarith
 end ValuedFiltration
 
@@ -1494,10 +1496,11 @@ theorem dist_truncate_le_twice_dist_of_bounded {x y : ValuedFiltration L} {R : �
   linarith [dist_triangle x y (x.truncateRange R), dist_comm x y]
 
 open Real in
-theorem tendsto_truncate_range_atTop (x : ValuedFiltration L) : Tendsto (fun A : ℝ≥0 ↦ truncateRange A x) atTop (𝓝 x) := by
+theorem tendsto_truncate_range_atTop (x : ValuedFiltration L) : Tendsto (fun A ↦ truncateRange A x) atTop (𝓝 x) := by
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   obtain ⟨y, R, -, hy, hxy⟩ := exists_bounded_finite_range_near x (half_pos hε)
-  exact ⟨R, fun A hA ↦ by rw [dist_comm]; linarith [dist_truncate_le_twice_dist_of_bounded (x := x) (hy.mono (by simpa))]⟩
+  exact ⟨R, fun A hA ↦ by rw [dist_comm]
+                          linarith [dist_truncate_le_twice_dist_of_bounded (x := x) (hy.mono (by simpa))]⟩
 
 theorem tendsto_dist_truncate_nat (x : ValuedFiltration L) : Tendsto (fun n : ℕ ↦ dist x (x.truncateRange n)) atTop (𝓝 0) :=
   (tendsto_iff_dist_tendsto_zero.1 ((tendsto_truncate_range_atTop x).comp tendsto_natCast_atTop_atTop)).congr
@@ -1520,8 +1523,8 @@ theorem bounded_support_iff_const_bounds {x} {R} : HasPrimeSupportInClosedInterv
 /-- Equality in the pairing inequality for a convolution yields the same equality for the pairing with each unit step. -/
 theorem unit_step_pairing_add_of_pairing_add {V y z : ValuedFiltration L} (h : conePairing V (y ⊞₂ z) = conePairing V y + conePairing V z) (a : ℝ) :
     conePairing (unitStep (V.step a)) (y ⊞₂ z) = conePairing (unitStep (V.step a)) y + conePairing (unitStep (V.step a)) z :=
-  le_antisymm (by simpa [Fintype.sum_bool] using (step_pairing_le_sum_of_moment_eq (z := (cond · y z)) Finset.univ
-    (fun b ↦ by simpa [Fintype.sum_bool] using pairing_sum_le_pairing_box (unitStep (V.step b)) y z) (by simp [slope_moment_box_add]) (by simp [h]) a))
+  le_antisymm (by simpa using (step_pairing_le_sum_of_moment_eq (z := (cond · y z)) Finset.univ
+    (fun b ↦ by simpa using pairing_sum_le_pairing_box (unitStep (V.step b)) y z) (by simp [slope_moment_box_add]) (by simp_all) a))
     (pairing_sum_le_pairing_box _ y z)
 
 end ValuedFiltration
@@ -1561,20 +1564,17 @@ theorem is_filtration_of_measure_tails {s : ℝ → L} (anti : Antitone s) (ρ :
     have e : ⋂ b < a, Ici b = Ici a := by
       ext
       simp [forall_lt_imp_le_iff_le_of_dense]
-    have h : Tendsto (fun b ↦ ρ (Ici b)) (𝓝[<] a) (𝓝 (ρ (Ici a))) :=
-      e ▸ tendsto_measure_biInter_gt (ι := ℝᵒᵈ) (fun _ _ ↦ measurableSet_Ici.nullMeasurableSet)
-        (fun _ _ _ hab ↦ Ici_subset_Ici.2 hab)
-        ((exists_lt a).imp fun _ hb ↦ ⟨hb, measure_ne_top ρ _⟩)
     rw [statusFlagWeight]
-    exact ge_of_tendsto ((ENNReal.tendsto_toReal (measure_ne_top ρ _)).comp h)
+    exact ge_of_tendsto ((ENNReal.tendsto_toReal (measure_ne_top ρ _)).comp (e ▸ tendsto_measure_biInter_gt (ι := ℝᵒᵈ) (fun _ _ ↦ measurableSet_Ici.nullMeasurableSet)
+        (fun _ _ _ hab ↦ Ici_subset_Ici.2 hab)
+        ((exists_lt a).imp fun _ hb ↦ ⟨hb, measure_ne_top ρ _⟩)))
       (eventually_nhdsWithin_of_forall fun b hb ↦
         (val_le_val_of_le (iInf₂_le b hb)).trans_eq (statusFlagWeight b))
   · rw [statusFlagWeight]
     exact measureReal_mono fun x hx ↦ hx.trans (le_abs_self x)
   · rw [hm, statusFlagWeight, ← measureReal_compl measurableSet_Ici]
     exact measureReal_mono fun x hx ↦ by
-      simp at hx ⊢
-      linarith [neg_le_abs x]
+      grind
 
 end Shukta.MeasurableFiltrationRealization
 namespace Shukta
@@ -1604,7 +1604,8 @@ theorem slope_measure_eq_map_add_of_step_bound {x y z : ValuedFiltration L} (h :
 
 theorem translate_levels_box (x y : ValuedFiltration L) c : x.translateLevels c ⊞₂ y = (x ⊞₂ y).translateLevels c :=
   box_eq_of_step_inf_le_of_moment_le (fun a b ↦ by simpa [sub_add_eq_add_sub] using step_inf_le_box_step_add x y (a - c) b)
-    (by simp [slope_moment_translate, slope_moment_box_add]; linarith)
+    (by simp [slope_moment_translate, slope_moment_box_add]
+        linarith)
 
 theorem box_const_eq_translate_levels (x : ValuedFiltration L) c : x ⊞₂ const c = x.translateLevels c := by
   rw [← translate_zero_eq_const, cone_box_comm, translate_levels_box, box_zero_left]
@@ -1621,7 +1622,7 @@ theorem box_assoc_of_finset_sup_distrib {x y z : ValuedFiltration L} (hd : ∀ (
   obtain ⟨c, hc, hca⟩ := exists_between (sub_lt_iff_lt_add.2 hd')
   have h := (filtration_box_step x y a).le.trans (iInf₂_le c hca)
   rw [iSup_eq_iSup_finset] at h
-  simp only [← Finset.sup_eq_iSup] at h
+  simp [← Finset.sup_eq_iSup] at h
   refine (inf_le_inf_left _ h).trans ?_
   rw [NormalizedCompleteValuedLattice.inf_iSup_eq_of_directed (Finset.monotone_sup _).directed_le]
   refine iSup_le fun s ↦ ?_
@@ -1677,12 +1678,11 @@ private theorem lintegral_exp_eq_lintegral_excess {κ : Measure ℝ} [IsFiniteMe
     refine lintegral_congr fun u ↦ ?_
     unfold gammaPDF gammaPDFReal
     split_ifs with h
-    · norm_num [K, max_eq_left h, mul_comm, Gamma_two, ENNReal.ofReal_mul h]
-    · simp [K, max_eq_right (le_of_not_ge h)]
+    · norm_num [K, mul_comm, ENNReal.ofReal_mul h]
+    grind
   have kernel y : ∫⁻ c, ENNReal.ofReal (exp c * max (y - c) 0) = ENNReal.ofReal (exp y) := by
     rw [← mul_one (ENNReal.ofReal (exp y)), ← mass, ← lintegral_sub_left_eq_self K y,
       ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_congr fun c ↦ ?_
     simp only [K, ← ENNReal.ofReal_mul (exp_pos y).le, ← mul_assoc, ← exp_add]
     ring_nf
   rw [lintegral_congr fun t ↦ (kernel (f t)).symm, lintegral_lintegral_swap]
@@ -1690,7 +1690,6 @@ private theorem lintegral_exp_eq_lintegral_excess {κ : Measure ℝ} [IsFiniteMe
     simp_rw [ENNReal.ofReal_mul (exp_pos c).le]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
       ← ofReal_integral_eq_lintegral_ofReal (hi.sub' (integrable_const c)).pos_part (.of_forall fun t ↦ le_max_right _ _)]
-  unfold Function.uncurry
   fun_prop
 
 open Real in
@@ -1701,7 +1700,7 @@ theorem integrable_exp_of_stop_loss_le [IsFiniteMeasure μ] [IsFiniteMeasure μ'
     Integrable (fun t ↦ exp (f t)) μ := by
   refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall fun t ↦ (exp_pos _).le)).2 ?_⟩
   rw [lintegral_exp_eq_lintegral_excess hf hi]
-  exact lt_of_le_of_lt (lintegral_mono fun c ↦ by gcongr; exact h c) (lintegral_exp_eq_lintegral_excess hg hj ▸ he.lintegral_lt_top)
+  exact lt_of_le_of_lt (lintegral_mono fun c ↦ by bound) (lintegral_exp_eq_lintegral_excess hg hj ▸ he.lintegral_lt_top)
 
 private theorem integral_neg_excess_eq_sub_moment {κ : Measure ℝ} [IsProbabilityMeasure κ]
     (hf : Integrable (fun t ↦ t) κ) c :
@@ -1727,7 +1726,7 @@ theorem integrable_abs_pow_of_stop_loss_order [IsProbabilityMeasure μ] [IsProba
     refine integrable_exp_of_stop_loss_le measurable_neg measurable_neg h₁.neg hi.neg
       (by simpa using h₂ (-1)) fun c ↦ ?_
     rw [integral_neg_excess_eq_sub_moment h₁, integral_neg_excess_eq_sub_moment hi, mean]
-    exact sub_le_sub_right (h _) _
+    bound
 end SlopeExcessIntegrals
 
 section HasAllAbsoluteMoments
@@ -1754,11 +1753,11 @@ theorem add (hf : HasAllAbsoluteMoments ν f) (hg : HasAllAbsoluteMoments ν g) 
 
 theorem mul (hf : HasAllAbsoluteMoments ν f) (hg : HasAllAbsoluteMoments ν g) : HasAllAbsoluteMoments ν fun ω ↦ f ω * g ω := by
   refine ⟨hf.profile_measurable.mul hg.profile_measurable, fun n ↦ ?_⟩
-  have lp {u} (hu : HasAllAbsoluteMoments ν u) : MemLp (fun ω ↦ |u ω| ^ n) 2 ν :=
+  have lp {u} (hu : HasAllAbsoluteMoments ν u) :=
     (memLp_two_iff_integrable_sq (hu.profile_measurable.abs.pow_const n).aestronglyMeasurable).2
       (by simpa only [← pow_mul] using hu.int (n * 2))
   convert (lp hf).integrable_mul (lp hg) using 2
-  simp [abs_mul, mul_pow]
+  simp [mul_pow]
 
 variable [IsFiniteMeasure ν]
 /-- Forms the difference of the two profiles or supplies closure under that difference. -/
@@ -1789,11 +1788,9 @@ private theorem mul_shifted_odd_pow_le_expansion_bound {n : ℕ} (hn : Even n) (
         (1 + δ⁻¹) ^ n * x ^ (n + 2)) := by
   have h := abs_pow_sub_pow_le (a := v + x) (b := v) (n := n + 1)
   push_cast [add_sub_cancel_left] at h
-  have h' := (le_abs_self _).trans ((abs_mul x _).le.trans
-    (mul_le_mul_of_nonneg_left h (abs_nonneg x)))
   have hmax : max |v + x| |v| ^ n ≤ (|v| + |x|) ^ n := by
     gcongr
-    simp [abs_add_le]
+    grind
   have abs_add_even_pow_le_weighted {δ : ℝ} (hδ : 0 < δ) : (|v| + |x|) ^ n ≤
         (1 + δ) ^ n * v ^ n + (1 + δ⁻¹) ^ n * x ^ n := by
     rw [← hn.pow_abs v, ← hn.pow_abs x, ← mul_pow, ← mul_pow]
@@ -1802,7 +1799,8 @@ private theorem mul_shifted_odd_pow_le_expansion_bound {n : ℕ} (hn : Even n) (
         (le_add_of_nonneg_right (by positivity))
     · exact (pow_le_pow_left₀ (by positivity) (by linarith [(le_inv_mul_iff₀ hδ).2 h]) _).trans
         (le_add_of_nonneg_left (by positivity))
-  linear_combination h' + x ^ 2 * (n + 1) * (hmax.trans (abs_add_even_pow_le_weighted hδ)) + (n + 1) * max |v + x| |v| ^ n * sq_abs x
+  linear_combination ((le_abs_self _).trans ((abs_mul x _).le.trans
+    (mul_le_mul_of_nonneg_left h (abs_nonneg x)))) + x ^ 2 * (n + 1) * (hmax.trans (abs_add_even_pow_le_weighted hδ)) + (n + 1) * max |v + x| |v| ^ n * sq_abs x
 
 open Finset in
 /-- Mixed linear moment cancellation and the stated variance identities give a recursive bound for even moments of a finite sum. -/
@@ -1841,8 +1839,8 @@ theorem even_sum_moment_le_variance_bound [IsFiniteMeasure ν] {J} [Fintype J] {
     have ht := integral_mono (hEven.fun_add hLin) (hU.pow n).integrable_of_moment_or_weight fun ω ↦ by
       simpa only [eq ω] using even_pow_tangent_le_shifted_pow hn (V ω) (X j ω)
     rw [integral_add hEven hLin, integral_const_mul] at ht
-    simp only [U, n, mixedDigitLinearMoment, mul_zero, add_zero] at ht
-    exact h.trans (by gcongr; exact hc j)
+    simp only [U, mixedDigitLinearMoment, add_zero] at ht
+    exact h.trans (by bound)
   have e : ∫ ω, U ω ^ (n + 2) ∂ν = ∑ j, ∫ ω, X j ω * U ω ^ (n + 1) ∂ν := by
     rw [← integral_finsetSum _ fun j _ ↦ ((hX j).mul (hU.pow _)).integrable_of_moment_or_weight]
     congr 1
@@ -1866,12 +1864,12 @@ theorem exists_measure_of_dominated_additive {α} [MeasurableSpace α] (m : Meas
     by_cases hI : MeasurableSet I
     · rw [hq I hI, Real.enorm_of_nonneg (h0 I hI)]
       exact ENNReal.ofReal_le_of_le_toReal (le I hI)
-    · simp [q', hI]) (fun I J hI hJ h ↦ by
-      simpa [q', hI, hJ, hI.union hJ] using add I J hI hJ h)
+    aesop) (fun I J hI hJ h ↦ by
+      simp_all)
     fun I hI ↦ ite_eq_right hI
   have hσ I (hI : MeasurableSet I) : σ I = q I := hq I hI
   exact ⟨σ.toMeasureOfZeroLE univ MeasurableSet.univ ((restrict_le_restrict_iff _ _ MeasurableSet.univ).2
-      fun I hI _ ↦ by simpa [hσ I hI] using h0 I hI), inferInstance, fun I hI ↦ by
+      fun I hI _ ↦ by simp_all), inferInstance, fun I hI ↦ by
     simpa [SignedMeasure.toMeasureOfZeroLE_real_apply, hI] using hσ I hI⟩
 
 end Shukta
