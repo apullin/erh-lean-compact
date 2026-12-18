@@ -1334,6 +1334,7 @@ theorem boundedDecreasing_update_pair_restrict (hA : ∀ β, IsBoundedDecreasing
       (fun m ↦ restrictToDigitInterval p (c' m)) β) := by
   grind
 
+open PolynomialFiltrations Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space in
 open Function HasIteratedValuationContraction in
 private theorem kernel_shift_core (hW : HasExplicitDigitIntervalCriteria) (hA : ∀ β, IsBoundedDecreasingDigitProfile n (A β)) {α γ : σ} (hag : α ≠ γ)
     (hac : ∀ i, ∀ μ ∈ openDigitInterval p, A γ i μ ≤ A α i μ ∧ A α (i + 1) μ ≤ A γ i μ) (hk : 3 ≤ N.card)
@@ -1402,7 +1403,13 @@ private theorem kernel_shift_core (hW : HasExplicitDigitIntervalCriteria) (hA : 
       congr 1 <;> exact congrFun (assemble_digit_filtration_congr_on S
         (fun _ _ hmu ↦ by simp [cut, restrictToDigitInterval, hmu])) _
   obtain ⟨h1, h2⟩ := FiniteGradedFamilyFiltration.projective_assembly_replication_fixed S (a := cut b) (c := cut d) ha' hc' hE s
-  rw [real_kernel_box_indep_translate N (hZ.mono (fun _ _ e ↦ by simp [r, e]) (fun _ _ e ↦ e))
+  have real_kernel_box_indep_translate {Γ : Type} {Z₁ : DigitSampleSpace → Γ} {Z₂ : DigitSampleSpace → Δ} (hi : Indep Z₁ Z₂) {x : W.M.F} (hx : IsNonpositiveOnFixedPoints x) (hx₁ : IsFixedOverVariable Z₁ x) (hy : ∀ v ∈ N, IsFixedOverVariable Z₂ (y v)) (s : OnePoint (ZMod p)) : realPlaceFourierKernel p N (fun v ↦ x ⊞₂ y v) s = (N.card : ℝ≥0) • x ⊞₂ realPlaceFourierKernel p N y s := by
+    have hfix : IsFixedOverVariable Z₂ (realPlaceFourierKernel p N y s) :=
+      FlatWindowPairing.projective_conv_fixed_by_stabilizer (by simpa [ProjectiveDigit.invFun_prime_field_point_apply] using hy) _
+    rw [cone_box_comm, ← real_kernel_box_translate_of_pairing N s
+      (by rw [pairing_eq_zero_of_indep hi hx hx₁ hfix, Finset.sum_eq_zero fun v hv ↦ pairing_eq_zero_of_indep hi hx hx₁ (hy v hv)])]
+    simp only [cone_box_comm x]
+  rw [real_kernel_box_indep_translate (hZ.mono (fun _ _ e ↦ by simp [r, e]) (fun _ _ e ↦ e))
     ((digit_box_replication_family S hA').replication_bound _ hO) hfix hy, hb,
     (box_dist_assoc_of_indep hind (h1.smul _) (stabilizer_fixed_smul h2 _)
       (stabilizer_fixed_smul hR _) (PairedFiltrationComparison.fourier_kernel_fixed_over_variable hyf _)).2,

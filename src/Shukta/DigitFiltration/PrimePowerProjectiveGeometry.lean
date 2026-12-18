@@ -541,14 +541,6 @@ theorem exists_add_carry_of_low_digits (j : ℕ) : ∃ κ : ZMod p → ZMod p �
     mod_mul_right_div_self, Nat.add_div (Nat.Prime.pos Fact.out), apply_ite]
   simp_all
 
-/-- The correction to multiplying the higher digits by a fixed residue depends only on the lowest input digit. -/
-theorem exists_mul_carry_of_low_digit (j : ℕ) (β : ZMod (p ^ (j + 1))) : ∃ κ : ZMod p → ZMod (p ^ j), ∀ x,
-    dropLowestDigit p j (β * x) = reducedSubspaceHom p j β * dropLowestDigit p j x + κ (zmodBaseDigit p 0 x) := open Nat ZMod in by
-  refine ⟨fun a ↦ ↑(β.val * a.val / p), fun x ↦ ?_⟩
-  simp only [dropLowestDigit, reducedSubspaceHom, zmodBaseDigit, pow_zero, Nat.div_one, val_natCast, val_mul, pow_succ' p j, mod_mul_right_div_self, ZMod.natCast_mod]
-  conv_lhs => rw [← mod_add_div x.val p, mul_add, mul_left_comm β.val p, add_mul_div_left _ _ (Nat.Prime.pos Fact.out)]
-  grind
-
 theorem drop_digit_and_low_digit_add_shift (j : ℕ) (x : ZMod (p ^ (j + 1))) (y : ZMod (p ^ j)) :
     dropLowestDigit p j (x + up p j y) = dropLowestDigit p j x + y ∧ zmodBaseDigit p 0 (x + up p j y) = zmodBaseDigit p 0 x := open Nat ZMod in by
   rw [show x + up p j y = ↑(x.val + p * y.val) by simp [up], lowest_digit_eq_reduction, map_natCast]
@@ -1576,52 +1568,6 @@ def IsBlockDiagonalAction (t : L → ℕ ↪ ℕ) (s : Finset L) (δ : finitaryD
 abbrev HasLeaveOneOutProjection (t : L → ℕ ↪ ℕ) : Prop :=
   Pairwise fun a b ↦ Disjoint (Set.range (t a)) (Set.range (t b))
 
-theorem real_ultralimit_compatible_bound {t : L → ℕ ↪ ℕ} (ht : HasLeaveOneOutProjection t) (s : Finset L) :
-    ∃ δ : finitaryDigitAutomorphisms p →* finitaryDigitAutomorphisms p, IsBlockDiagonalAction t s δ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, fun g ↦ ⟨by simp, fun n _ ↦ rfl⟩⟩
-  | insert a s ha ih =>
-    obtain ⟨δ, hδ⟩ := ih
-    obtain ⟨ρ, hρ⟩ := exists_finitary_reindex_hom (p := p) (t a)
-    have hD g := action_fixes_embedded_of_basis_fixed fun k ↦ (hδ g).2 _ fun l hl ↦
-      Set.disjoint_right.1 (ht (ne_of_mem_of_not_mem hl ha)) ⟨k, rfl⟩
-    have hR g l (hl : l ∈ s) := action_fixes_embedded_of_basis_fixed fun k ↦
-      (hρ g).2 _ (Set.disjoint_left.1 (ht (ne_of_mem_of_not_mem hl ha)) ⟨k, rfl⟩)
-    have hcomm h g : Commute (ρ h) (δ g) :=
-      Subtype.ext (LinearEquiv.toLinearMap_injective (Finsupp.basisSingleOne.ext fun n ↦ by
-        change (ρ h).1 ((δ g).1 (e p n)) = (δ g).1 ((ρ h).1 (e p n))
-        obtain ⟨m, rfl⟩ | hna := em (n ∈ Set.range (t a))
-        · rw [← embed_digit_vector_basis, hD, (hρ h).1, hD]
-        obtain ⟨l, hl, m, rfl⟩ | hns := em (∃ l ∈ s, n ∈ Set.range (t l))
-        · rw [(hρ h).2 _ hna, ← embed_digit_vector_basis, (hδ g).1 l hl, hR h l hl]
-        push Not at hns
-        rw [(hδ g).2 _ hns, (hρ h).2 _ hna, (hδ g).2 _ hns]))
-    refine ⟨(ρ.noncommCoprod δ hcomm).comp (.prod (.id _) (.id _)),
-      fun g ↦ ⟨fun l hl v ↦ ?_, fun n hn ↦ ?_⟩⟩ <;> change (ρ g).1 ((δ g).1 _) = _
-    · rcases Finset.mem_insert.1 hl with rfl | hl
-      · simp_all
-      · rw [(hδ g).1 l hl, hR g l hl]
-    · rw [(hδ g).2 n fun l hl ↦ hn l (Finset.mem_insert_of_mem hl),
-        (hρ g).2 n (hn a (by simp))]
-
-theorem IsBlockDiagonalAction.contragredientAction [Fintype L] {t : L → ℕ ↪ ℕ} (ht : HasLeaveOneOutProjection t) {δ : finitaryDigitAutomorphisms p →* finitaryDigitAutomorphisms p}
-    (h : IsBlockDiagonalAction t Finset.univ δ)
-    (g : finitaryDigitAutomorphisms p) (l : L) (φ : DigitCovector p) : contragredientAction (δ g) (embedDigitCovector (t l) φ) = embedDigitCovector (t l) (contragredientAction g φ) := by
-  refine Finsupp.basisSingleOne.ext fun n ↦ ?_
-  show embedDigitCovector (t l) φ ((δ g)⁻¹.1 (e p n)) = embedDigitCovector (t l) _ (e p n)
-  rw [← map_inv]
-  obtain ⟨l', m, rfl⟩ | hb := em (∃ l', n ∈ Set.range (t l'))
-  · rw [← embed_digit_vector_basis, (h g⁻¹).1 l' (by simp)]
-    by_cases hl : l = l'
-    · subst hl
-      simp only [embed_covector_apply_embed_vector]
-      rfl
-    · simp only [embedded_dual_apply_disjoint_block (ht hl)]
-  push Not at hb
-  rw [(h g⁻¹).2 n fun l' _ ↦ hb l']
-  simp [embedDigitCovector, e, hb]
-
 end Shukta.DigitFiltrations.DigitReplication
 namespace Shukta.DigitFiltrations
 open scoped NNReal
@@ -2515,10 +2461,13 @@ theorem has_approx_projective_pair_prime_grid (hM : M.totalValuation = 1) (X : P
   rw [prime_grid_cell_congr_opposite_pair h' X.opposite_pairs (shifted_action_preserves_first_basis X g) (shifted_action_preserves_first_dual X g)] at hc
   exact hc.imp Eq.symm Eq.symm
 variable (X : ProjectiveDigitRealization a) (j : ℕ) (c : IntegralOppositePair M)
+open MetricCone CompleteCAT0Space PolynomialFiltrations ProjectiveDigitRealization EquivariantFiltrationGeometry in
 theorem specialized_line_smul_eq_of_ne_zero {r : ZMod p} (hr : r ≠ 0) v : specializedLineFiltration X j c (r • v) = specializedLineFiltration X j c v := by
   obtain ⟨γ, h₁, h₂⟩ := exists_gl_projective_scaling hr
   unfold specializedLineFiltration
-  rw [funext (shifted_line_filtration_smul_eq_gl X hr h₁ h₂ v), ← prime_point_zero (p := p),
+  have shifted_line_filtration_smul_eq_gl {γ : GL (Fin 2) (ZMod p)} (h₁ : γ • (OnePoint.infty : OnePoint (ZMod p)) = OnePoint.infty) (h₂ : ∀ s : ZMod p, γ • (s : OnePoint (ZMod p)) = (r * s : ZMod p)) s : X.F (shiftedLineRepresentative (r • v) s) = X.F (shiftedLineRepresentative v (γ • s)) := by
+    cases s <;> simp [*, shiftedLineRepresentative, _root_.smul_smul, mul_comm, X.vector_smul_invariant r _ hr]
+  rw [funext (shifted_line_filtration_smul_eq_gl h₁ h₂), ← prime_point_zero (p := p),
     specialize_prime_field_support_gl (fun s ↦ X.F (shiftedLineRepresentative v s)), h₂, mul_zero]
 theorem norm_specialized_line_eq_vector_line : radialNorm (specializedLineFiltration X j c (e p 0)) = radialNorm X.vectorLineSection := by
   rw [specializedLineFiltration, shifted_line_first_basis_eq_standard, norm_specialized_prime_field_support]; rfl

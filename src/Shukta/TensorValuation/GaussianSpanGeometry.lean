@@ -243,14 +243,22 @@ theorem IsSupportedValidFiltration.move {I : Finset BinaryIndex} {x} (h : IsSupp
 theorem add_zeroFiltration_right (x : IndexedPartitionFiltration BinaryIndex) : x.add IndexedPartitionFiltration.inducedConstruction = x ∧ IndexedPartitionFiltration.inducedConstruction.add x = x :=
   PartitionFiltrationRays.zero_filtration_add_identities x
 
+open Shukta.TensorValuations.PartitionFiltrationRays in
 theorem scale_filtration_ray_add x x' y : scaleFiltrationRay (x.add x') y = (scaleFiltrationRay x y).add (scaleFiltrationRay x' y) :=
-  PartitionFiltrationRays.scale_filtration_ray_add x x' y
+  have scale_filtration_ray_add' : scaleFiltrationRay (x.add x') y = (scaleFiltrationRay x y).add (scaleFiltrationRay x' y) := by
+    unfold scaleFiltrationRay
+    split_ifs with hy
+    · rw [IndexedPartitionFiltration.add_zeroFiltration_right]
+    exact IndexedPartitionFiltration.add_scale_distrib (not_le.1 hy) ..
+  scale_filtration_ray_add'
 
 theorem IsSupportedValidFiltration.chain_compatible_self_of_supported {I : Finset BinaryIndex} {x} (h : IsSupportedValidFiltration I x) : IndexedPartitionFiltration.IsChainCompatible I x x :=
   PartitionFiltrationRays.isChainCompatible_refl h.2
 
+open Shukta.TensorValuations.PartitionFiltrationRays in
 theorem filtrationInnerProd_self_nonneg I (x : IndexedPartitionFiltration BinaryIndex) : 0 ≤ IndexedPartitionFiltration.filtrationInnerProd I x x :=
-  PartitionFiltrationRays.filtrationInnerProd_self_nonneg I x
+  have filtrationInnerProd_self_nonneg' : 0 ≤ IndexedPartitionFiltration.filtrationInnerProd I x x := intervalIntegral.integral_nonneg (partitionEntropy_nonneg ..) fun _ _ ↦ mul_self_nonneg _
+  filtrationInnerProd_self_nonneg'
 
 namespace HasGaussianFiltrationMatrixLaws
 variable (h : HasGaussianFiltrationMatrixLaws r) (ρ : MatrixValueRealization r)

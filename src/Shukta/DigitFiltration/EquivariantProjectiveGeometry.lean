@@ -2762,12 +2762,6 @@ theorem exists_apply_ne_zero_of_finite_covector {φ} (hφ : IsFiniteNonzeroCovec
 
 open finitaryDigitAutomorphisms
 
-/-- A finitary automorphism maps the first basis vector and covector to the given vector and its normalized incident covector. -/
-theorem exists_finitary_map_incident_pair {v} {φ : DigitCovector p} (hφ : IsFiniteNonzeroCovector p φ) (h : φ v ≠ 0) :
-    ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = v ∧ contragredientAction g (coordinateCovector p 0) = (φ v)⁻¹ • φ := by
-  simpa using exists_finitary_map_standard_frame (fun _ : Fin 1 ↦ v) (fun _ ↦ (φ v)⁻¹ • φ)
-    (fun _ ↦ hφ.smul (inv_ne_zero h)) (by simp_all)
-
 theorem exists_measure_of_antitone_slices ι : ∃ g : finitaryDigitAutomorphisms p,
     (∀ v ∈ [e p 0, e p 1, e p 0 + e p 1], g.1 v = embedDigitVector ι v) ∧
     ∀ φ ∈ [coordinateCovector p 0, coordinateCovector p 1, coordinateCovector p 0 + coordinateCovector p 1], contragredientAction g φ = embedDigitCovector ι φ := by

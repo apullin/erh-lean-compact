@@ -446,6 +446,7 @@ private theorem dist_eval_le
 
 end ShearInterpolationBudgets
 
+open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field Shukta.SubspaceSystem.Sub Finset in
 open GaloisNodeAssembly ShearInterpolationBudgets Real ShuktaAnalyticData in
 /-- Constructs divisor-interpolation data avoiding a finite set F of size at most 2. -/
 theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
@@ -467,7 +468,19 @@ theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
     (by linarith [w.uniform_field_degree_estimates.hundred]) (by decide : (10 : ℕ) ≠ 0)).trans hw.2.2.2
   obtain ⟨k, hk⟩ : ∃ k : ℕ, k = ⌈T ^ 60⌉₊ := ⟨_, rfl⟩
   have hkOne := hk ▸ ShearInterpolationBudgets.ceil_pow_succ (by linarith : 2 ≤ T) 60
-  obtain ⟨cN, hcN, hcb⟩ := exists_neg_int_nodes_disjoint k F hF
+  have exists_neg_int_nodes_disjoint : ∃ cN : Fin k → ℤ, Function.Injective cN ∧
+        ∀ v, -((k : ℤ) + 2) ≤ cN v ∧ cN v ≤ -1 ∧ ((cN v : ℤ) : 𝓞 L) ∉ F := by
+    classical
+    let I : Finset ℤ := Icc (-((k : ℤ) + 2)) (-1)
+    have hIc : I.card = k + 2 := by aesop
+    have he : (I.filter fun x ↦ ((x : ℤ) : 𝓞 L) ∈ F).card ≤ 2 :=
+      (card_le_card_of_injOn (fun x : ℤ ↦ (x : 𝓞 L)) (fun _ h ↦ (mem_filter.1 h).2) (by simp)).trans hF
+    have hs := card_filter_add_card_filter_not (s := I) (fun x ↦ ((x : ℤ) : 𝓞 L) ∈ F)
+    obtain ⟨t, ht, hc⟩ := exists_subset_card_eq
+      (show k ≤ (I.filter fun x ↦ ((x : ℤ) : 𝓞 L) ∉ F).card by omega)
+    exact ⟨t.orderEmbOfFin hc, (t.orderEmbOfFin hc).injective, fun v ↦ by
+      simpa [I, and_assoc] using ht (t.orderEmbOfFin_mem hc v)⟩
+  obtain ⟨cN, hcN, hcb⟩ := exists_neg_int_nodes_disjoint
   have hBeta := (one_le_pow₀ h1).trans hw.1.2.2.2.1
   have hc : c' ≤ 2000 * (c' + 100) := by omega
   have hLift := hL w sc g (HasAccurateFieldWindow.mono w hc hw)

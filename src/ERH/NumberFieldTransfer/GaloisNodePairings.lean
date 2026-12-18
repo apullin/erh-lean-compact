@@ -96,6 +96,8 @@ open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone P
 
 variable {p : ℕ} [Fact p.Prime] {n : ℕ} {T exclSet : ℝ}
 
+open ShuktaAnalysis.FourierKernelPairing Cone MeasureTheory Finset ProjectiveNodeScores Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone in
+open ShuktaAnalysis.FourierKernelPairing Cone MeasureTheory Finset ProjectiveNodeScores Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone ScaledDiagonalScores FourierProfileStability Real Real NNReal in
 open Finset Real FourierKernelPairing in
 /-- Lower-bounds the combined lower-profile and excess-gap pairing sum by the cardinality times the single-profile functional. -/
 theorem const_profile_pairing_sum_lower_bound (hW : HasExplicitDigitIntervalCriteria) (hT : 1 ≤ T) (hn : n * log p ≤ T) {a c : ℕ → ℝ → ℝ≥0}
@@ -117,8 +119,18 @@ theorem const_profile_pairing_sum_lower_bound (hW : HasExplicitDigitIntervalCrit
   have hca m μ := (hint m μ).1
   have hd : ∀ m μ, (a m μ : ℝ) - c m μ ≠ 0 → (0 ≤ μ ∧ μ ≤ exclSet) ∧
       2 * μ / N.card ≤ (a m μ : ℝ) - c m μ ∧ (a m μ : ℝ) - c m μ ≤ μ := by grind
-  have hc' := mul_le_mul_of_nonneg_left (card_mul_totalValuation_le_lower N
-    hW ha hc (fun i μ _ ↦ hint i μ) hk fun m μ _ ↦ or_iff_not_imp_left.mpr
+  have card_mul_totalValuation_le_lower (hac : ∀ i, ∀ μ ∈ openDigitInterval p, c i μ ≤ a i μ ∧ a (i + 1) μ ≤ c i μ) (hd : ∀ m, ∀ μ ∈ openDigitInterval p, a m μ = c m μ ∨ (2 * μ / N.card ≤ (a m μ : ℝ) - c m μ ∧ (a m μ : ℝ) - c m μ ≤ μ)) : (N.card : ℝ) * totalValuation p n c ≤ totalValuation p n (lowerFourierDigitProfile N (fun _ ↦ a) fun _ ↦ c) := by
+    have hC := (uniform_fourier_profiles_eq_transfers hW ha hc hac hk hd).2
+    simp only [Cone.totalValuation, digitWeightMass, mul_sum]
+    refine sum_le_sum fun i _ ↦ ?_
+    rw [← integral_const_mul]
+    refine integral_mono ((integrable_digit_weight (is_small_bias_of_profile_slice hc i).1).const_mul _)
+      (integrable_digit_weight (is_small_bias_of_profile_slice
+        (lower_fourier_profile_bounded_decreasing hW (fun _ ↦ ha) (fun _ ↦ hc) (fun _ ↦ hac)) i).1) fun μ ↦ ?_
+    by_cases hμ : μ ∈ openDigitInterval p <;> simp [restrictToDigitInterval, hμ, hC]
+    bound
+  have hc' := mul_le_mul_of_nonneg_left (card_mul_totalValuation_le_lower
+     (fun i μ _ ↦ hint i μ) fun m μ _ ↦ or_iff_not_imp_left.mpr
       fun h ↦ (hd m μ (sub_ne_zero.mpr (NNReal.coe_injective.ne h))).2) ht0
   have hp := sum_le_sum fun m (_ : m ∈ range n) ↦
     ExcessGapPairing.card_mul_gap_min_pairing_sub_le N ha hc m (hca m) hk h0 t (hd m)
@@ -126,8 +138,20 @@ theorem const_profile_pairing_sum_lower_bound (hW : HasExplicitDigitIntervalCrit
   have hlog : 1 / 2 ≤ log p := by
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).two_le
     linarith [log_le_log (by norm_num) hp2, log_two_gt_d9]
+  have const_excess_gap_integral_le (m : ℕ) (hca : ∀ μ, c m μ ≤ a m μ) {lo hi : ℝ} (hd : ∀ μ, (a m μ : ℝ) - c m μ ≠ 0 → (lo ≤ μ ∧ μ ≤ hi) ∧ 2 * μ / N.card ≤ (a m μ : ℝ) - c m μ ∧
+        (a m μ : ℝ) - c m μ ≤ μ) (profile_le_max_bound : ∀ μ, (a m μ : ℝ) ≤ exclSet) : digitWeightMass p (restrictToDigitInterval p (scaledDiagonalScore N ((fun _ ↦ a) - fun _ ↦ c) m)) ≤ N.card * exclSet * log p := by
+    rw [digitWeightMass, ← log_digit_measure_real_univ]
+    refine (le_norm_self _).trans (norm_integral_le_of_norm_le_const ?_)
+    filter_upwards [] with μ
+    rw [norm_of_nonneg (coe_nonneg _), Order.restrict_digit_interval_apply]
+    split_ifs with hμ
+    · refine (scaled_diagonal_score_le_weight_sum _ m (digit_parameter_pos_of_mem hμ).le).trans
+        ((sum_profile_tsub_le_sum_upper m μ).trans ?_)
+      simpa using mul_le_mul_of_nonneg_left (profile_le_max_bound μ) (Nat.cast_nonneg N.card)
+    · have := (coe_nonneg (a m 0)).trans (profile_le_max_bound 0)
+      positivity
   have hg := sum_le_sum fun m (_ : m ∈ range n) ↦
-    const_excess_gap_integral_le N hW m (hca m) hk (hd m) (hProfileUpperBound m)
+    const_excess_gap_integral_le m (hca m) (hd m) (hProfileUpperBound m)
   rw [sum_const, card_range, nsmul_eq_mul, mul_left_comm (n : ℝ)] at hg
   have hg' : 3 * t * excessGapTotalValuation p n N (fun _ ↦ a) (fun _ ↦ c) / (N.card - 2) ≤
       9 * exclSet ^ 2 * T := by

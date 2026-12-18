@@ -76,11 +76,6 @@ theorem act_swap_vector_filtration i k n : a.actOnFiltration2 (finitaryBasisSwap
   simp [X.vector_equivariant _ _ (digit_basis_vector_ne_zero n)]
 theorem act_swap_dual_filtration i k n : a.actOnFiltration2 (finitaryBasisSwap p i k) (X.h n) = X.h (Equiv.swap i k n) := by
   simp [X.covector_equivariant _ _ (coordinate_covector_is_finite n)]
-theorem shifted_line_filtration_smul_eq_gl {r : ZMod p} (hr : r ≠ 0) {γ : GL (Fin 2) (ZMod p)}
-    (h₁ : γ • (OnePoint.infty : OnePoint (ZMod p)) = OnePoint.infty)
-    (h₂ : ∀ s : ZMod p, γ • (s : OnePoint (ZMod p)) = (r * s : ZMod p)) v s :
-    X.F (shiftedLineRepresentative (r • v) s) = X.F (shiftedLineRepresentative v (γ • s)) := by
-  cases s <;> simp [*, shiftedLineRepresentative, _root_.smul_smul, mul_comm, X.vector_smul_invariant r _ hr]
 theorem swap_dual_midpoint_eq_neg_point {γ : GL (Fin 2) (ZMod p)}
     (h₁ : γ • (OnePoint.infty : OnePoint (ZMod p)) = OnePoint.infty)
     (h₂ : ∀ s : ZMod p, γ • (s : OnePoint (ZMod p)) = (-1 * s : ZMod p)) s :
@@ -1547,6 +1542,7 @@ end SplitFiltrationApproximation
 section
 variable [Infinite K] {M : RankedSubspaceSystem.{0} K} {p : ℕ} [Fact p.Prime] [CharP K p] [PerfectRing K p]
 
+open Filter Topology MeasureTheory CompleteCAT0Space PolynomialFiltrations ValuedFiltration CompletedSubspaceFamily CompletedFamilyFiltration ContinuousValuedLattice SaturatedGradedFamily RankedSubspaceSystem Finset SubspaceSystem.Sub IntegralOppositePair MetricCone in
 open IsAdmissibleReindexing SplitFiltrationApproximation CompletedFamilyFiltration Finset Set in
 /-- Chooses arbitrarily large parameters and a shift so that the digit evaluation for one pair approximates a projected evaluation from the other pair. -/
 theorem exists_shifted_digit_eval_dist_le (hM : M.totalValuation = 1) T (z : OnePoint K → M.F)
@@ -1556,7 +1552,13 @@ theorem exists_shifted_digit_eval_dist_le (hM : M.totalValuation = 1) T (z : One
       dist ((complexPlaceFourierKernel p T z).gradedJetEvaluation j' (0 : K) (primePowerGridCell p H.first_pair_opposite j' 0 ϱ))
         ((primePowerGridCell p H.first_pair_opposite j' 0 ϱ).inducedRankedMorphism.actOnFiltration2 ((complexPlaceFourierKernel p T z).gradedJetEvaluation j (0 : K) (primePowerGridCell p hβ j θ' ϱ))) ≤ ε := by
   obtain ⟨hV, hα, hα'⟩ := H.box_opposite_pairs_in_common_flat
-  obtain ⟨truncationThreshold, J, shift_scale_tendsto_atTop, tendsto_of_approximation⟩ := exists_prime_grid_assembly_approx hM H hβ (complexPlaceFourierKernel p T z)
+  have exists_prime_grid_assembly_approx (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K) {ε : ℝ} (hε : 0 < ε) : ∃ cutoffThreshold J : ℕ, 0 < J ∧ ∀ ϱ ≥ cutoffThreshold, ∀ j, ∃ (e : IntegralOppositePair M) (c : Fin J → IntegralOppositePair M),
+        (∀ S, IsSplitElement (α ⊞₂ β) (α' ⊞₂ β') S → IsSplitElement e.z e.z' S) ∧
+        (∃ (κ : ℝ≥0) (R : ℕ), e.z = truncateToIntegralFiltration R (κ • (α ⊞₂ β))) ∧
+        (∀ i, IsCellwiseAssembly e (c i) fun m ↦ primePowerGridCell p H.first_pair_opposite j (Int.fract ((((i : ℕ) : ℝ) - m) / J)) ϱ) ∧
+        ∑ i, dist (ξ.gradedJetEvaluation j s (c i)) (ξ.gradedJetEvaluation j s (primePowerGridCell p hβ j ((i : ℕ) / J) ϱ)) ≤ J * ε := (exists_assembled_grid_dist_sum_le hM H hβ ξ hξ s hε).imp fun _ ↦ .imp fun _ ↦ .imp_right fun h r hr j ↦
+      (h r hr j).imp fun e ↦ .imp fun c ⟨κ, R, _, he, hc, h⟩ ↦ ⟨he.4, ⟨κ, R, by simpa using he.z⟩, hc, h⟩
+  obtain ⟨truncationThreshold, J, shift_scale_tendsto_atTop, tendsto_of_approximation⟩ := exists_prime_grid_assembly_approx (complexPlaceFourierKernel p T z)
     (fun t ↦ eval_projective_support_eq_section p T z t ▸ compatible_projective_conv p T z t hV hz) (0 : K) (half_pos hε)
   obtain ⟨f, hf⟩ := ((tendsto_normalized_projective_support p T z).eventually (Metric.ball_mem_nhds _ (by positivity : 0 < ε / 6))).exists
   set b := (scaledDivisorData (frobeniusAction K p) T z f).divisorFiltration

@@ -201,6 +201,7 @@ theorem hasValuationTableEntry_reindex {σ σ' : Type} [Fintype σ] [DecidableEq
 
 end ValuationTableReindex
 
+open ShuktaAnalysis Shukta Shukta.DigitFiltrations MetricCone in
 open Real in
 /-- Splits a single-channel valuation-table entry into 2^h rescaled ramp-slice channels at the cost of a modulus factor. -/
 theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G Θ B e : ℝ} {n h q q₁ : ℕ} [NeZero q] [NeZero q₁]
@@ -308,7 +309,15 @@ theorem hasValuationTableEntry_dyadic_split (w : ShuktaAnalyticData L) {ω : Pri
   let c := (2 ^ h / Θ).toNNReal
   have hc : ↑c = 2 ^ h / Θ := coe_toNNReal _ (by positivity)
   have hA := hadm le_rfl
-  have hscale := rescaled_dyadic_slice_eq_ramp hTheta0 h
+  have rescaled_dyadic_slice_eq_ramp (β : ℕ) (x : ℝ≥0) : ((2 : ℝ) ^ h / Θ).toNNReal * binomialLayer (Θ.toNNReal / 2 ^ h) β x =
+        min 1 (Real.toNNReal ((2 : ℝ) ^ h * x / Θ - β)) := by
+    unfold binomialLayer
+    apply NNReal.eq
+    simp only [NNReal.coe_mul, NNReal.coe_min, NNReal.coe_sub_def, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_ofNat, Real.coe_toNNReal']
+    have h2 : (0 : ℝ) ≤ 2 ^ h / Θ := by positivity
+    rw [max_eq_left hTheta0.le, max_eq_left h2, mul_min_of_nonneg _ _ h2, mul_max_of_nonneg _ _ h2]
+    congr 2 <;> field_simp <;> simp
+  have hscale := rescaled_dyadic_slice_eq_ramp
   have hs := hfinal.smul hreg hA
     (by rw [hc, div_le_iff₀ hTheta0]; nlinarith only [hΘ, hS, hcard, hh])
     ⟨fun P hP ↦ ⟨fun j ↦ ((hA.1 P hP).1 j).const_mul_of_profile_bound c, by aesop⟩, hA.2⟩

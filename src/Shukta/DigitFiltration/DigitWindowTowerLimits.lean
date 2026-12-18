@@ -568,9 +568,13 @@ theorem lifted_level_zero (hγ : IsSupportedDigitWeight p γ) (hE : IsLocallyUni
 theorem lifted_filtration_regular (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) : IsEquivariantReplicationFamily (S.G γ n j) :=
   PrimePowerLiftAssembly.lift_prime_power_equivariant hj (S.is_equivariant_replication_family γ j hγ)
 
+open PrimePowerLiftAssembly Filter Topology MeasureTheory MetricCone CompleteCAT0Space in
 theorem lifted_level_unit_invariant (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) (β : (ZMod (p ^ n))ˣ) (hE : IsLocallyUniform E) :
     S.G γ n j (fun ω ↦ β * E ω) = S.G γ n j E :=
-  PrimePowerLiftAssembly.lift_prime_power_unit_invariant hj (fun β E hE ↦ S.unit γ j β E hγ hE) β hE
+  have lift_prime_power_unit_invariant {x : PrimePowerFiltration W j} (hx : ∀ (β : (ZMod (p ^ j))ˣ) E, IsLocallyUniform E → x (fun ω ↦ β * E ω) = x E) : x.up n (fun ω ↦ β * E ω) = x.up n E := by
+    obtain ⟨u, hu⟩ := is_unit_truncate_prime_power hj β.isUnit
+    exact (congrArg x (funext fun _ ↦ by simp [zmod_truncate_mul hj, hu])).trans $ hx u _ $ lower_truncation_uniform hj hE
+  lift_prime_power_unit_invariant (fun β E hE ↦ S.unit γ j β E hγ hE)
 
 theorem lifted_level_ray_equiv_weighted (hγ : IsSupportedDigitWeight p γ) (hj : j ≤ n) (hE : IsLocallyUniform E) :
     IsReductionCompatible (truncationSumFiltration W n E) (S.G γ n j E) (weightedDigitFiltration D n (fun i ↦ if i < j then γ else 0) E) := by

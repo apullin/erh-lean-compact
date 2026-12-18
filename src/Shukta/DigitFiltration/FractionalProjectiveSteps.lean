@@ -308,6 +308,7 @@ theorem window_kernel_dist_fractional_step {η l : ℝ} (h : DigitFiltrations.Fl
   refine (mul_le_mul_of_nonneg_left hNormalizedApproximationBound c.coe_nonneg).trans_eq ?_
   grind
 
+open CompleteCAT0Space PolynomialFiltrations Filter Topology MeasureTheory Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone ProjectiveDigitReduction PolynomialFiltrations Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space SpecialFiberModel in
 open FlatWindowPairing Finset Real in
 /-- For an open subset of the digit interval, the real kernel of projective steps equals the cardinality-scaled fractional step with reciprocal split. -/
 theorem real_kernel_step_eq_of_open_set (hW : HasExplicitDigitIntervalCriteria) {U : Set ℝ} (hU : IsOpen U) (hUI : U ⊆ openDigitInterval p) (hm : m < n)
@@ -317,8 +318,33 @@ theorem real_kernel_step_eq_of_open_set (hW : HasExplicitDigitIntervalCriteria) 
   have hε := inv_node_card_le_one_sub_inv hk
   have idempotent_sub_one_mem_prime_pow := hε.trans tsub_le_self
   refine eq_of_norm_sq_le_and_pairing_ge ?_ ?_
+  have step_real_kernel_norm_sq_upper (hU : MeasurableSet U) : radialNorm (realPlaceFourierKernel p N (fun v ↦ projectiveDigitPair S n (buildLocalModel (m + 1) (restrictedIdentityWeight U)) (buildLocalModel m (restrictedIdentityWeight U)) E₁ E₂ v) s) ^ 2 ≤
+        (m * (2 * (N.card : ℝ) ^ 2) + ((N.card : ℝ) ^ 2 + ((N.card : ℝ) - 2) ^ 2) / 2) * digitWeightPairing p (restrictedIdentityWeight U) (restrictedIdentityWeight U) := open RealKernelDigitNorm Finset in by
+    have hb j (hj : j ≤ n) := is_bounded_decreasing_prefix_profile (measurable_set_digit_weight hU) ⟨_, set_digit_weight_le_prime_of_criteria hUI⟩ hj
+    have key := real_kernel_norm_sq_le_profile_energy S (N := N) (fun _ ↦ hb _ hm) (fun _ ↦ hb _ hm.le)
+      (fun _ i μ _ ↦ by unfold buildLocalModel; split_ifs <;> first | omega | simp)
+      hE (DigitProbability.indep_const_of_local hE.1) (y := fun _ ↦ 0) (fun _ _ g _ ↦ digit_smul_zero g) s
+    simp only [box_zero_right, ProjectiveDigit.fiber_zero_family, radial_norm_zero, zero_pow two_ne_zero, add_zero] at key
+    refine key.trans_eq ?_
+    rw [← sum_cutoff_profile_eq_mul_add hm, sum_mul]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [digitWeightPairing, ← integral_const_mul, ← setIntegral_eq_integral_of_forall_compl_eq_zero (μ := logDigitMeasure p)
+      fun μ hμ ↦ by rw [digit_weight_profile_comparison fun h ↦ hμ (hUI h)]; simp]
+    refine setIntegral_congr_fun measurableSet_Ioo fun μ hμ ↦ ?_
+    simp only [sum_const, nsmul_eq_mul, scaledLimitDigitScore, buildLocalModel, Pi.sub_apply]
+    by_cases hU : μ ∈ U
+    · have hg : restrictedIdentityWeight U μ = μ.toNNReal := Set.indicator_of_mem hU _
+      rcases lt_trichotomy i m with h | rfl | h
+      · simp [h, Nat.lt_succ_of_lt h, limit_score_zero_weights]
+        ring
+      · have hds := (uniform_limit_lower_and_map (N := N) (ω := 1) (by push_cast; linarith [show (3 : ℝ) ≤ N.card by exact_mod_cast hk]) le_rfl).1
+        simp only [uniformLimitScore] at hds
+        simp [hg, div_self (Real.toNNReal_pos.mpr (one_pos.trans hμ.1)).ne', hds, Real.coe_toNNReal _ (one_pos.trans hμ.1).le]
+        ring
+      · simp [Nat.not_lt.2 h, Nat.not_lt.2 (Nat.le_of_lt h), ne_of_gt h, limit_score_zero_weights]
+    · split_ifs <;> simp [digit_weight_profile_comparison hU, limit_score_zero_weights]
   · rw [← split_set_assembly_eq_fractional_step S U idempotent_sub_one_mem_prime_pow s, split_profile_assembly_norm_sq S hW hU.measurableSet hUI hm hε hE (N.card : ℝ≥0) s]
-    refine (step_real_kernel_norm_sq_upper S hW hU.measurableSet hUI hm hk hE s).trans_eq ?_
+    refine (step_real_kernel_norm_sq_upper hU.measurableSet).trans_eq ?_
     have : (N.card : ℝ) ≠ 0 := ne_of_gt (by linarith)
     rw [NNReal.coe_sub idempotent_sub_one_mem_prime_pow]
     push_cast
@@ -1660,18 +1686,6 @@ theorem digit_weight_pairing_add_left {δ γ γ' : ℝ → ℝ≥0} (hδ : IsSup
     digitWeightPairing p (γ + γ') δ = digitWeightPairing p γ δ + digitWeightPairing p γ' δ := by
   rw [digit_weight_pairing_comm, supported_digit_weight_pairing_add_right hδ hγ hγ', digit_weight_pairing_comm, digit_weight_pairing_comm δ]
 
-/-- Crossed pairings of two ordered profile pairs sum to at most their parallel pairings. -/
-theorem profile_pairing_cross_le_parallel {x y : ℕ → ℝ → ℝ≥0} (hx : IsBoundedDecreasingDigitProfile n x) (hy : IsBoundedDecreasingDigitProfile n y) (hb : IsBoundedDecreasingDigitProfile n b)
-    (he : IsBoundedDecreasingDigitProfile n e) (hyx : ∀ i, ∀ μ ∈ openDigitInterval p, y i μ ≤ x i μ) (hSecondProfileDominated : ∀ i, ∀ μ ∈ openDigitInterval p, e i μ ≤ b i μ) :
-    limitTowerPairing p n x e + limitTowerPairing p n y b ≤ limitTowerPairing p n x b + limitTowerPairing p n y e := open Finset in by
-  unfold limitTowerPairing
-  rw [← sum_add_distrib, ← sum_add_distrib]
-  refine sum_le_sum fun i _ ↦ ?_
-  rw [restrict_digit_add_tsub_of_le (hSecondProfileDominated i), supported_digit_weight_pairing_add_right (digit_weight_restrict_profile hx i) (digit_weight_restrict_profile he i) (digit_weight_restrict_profile_sub hb he i),
-    supported_digit_weight_pairing_add_right (digit_weight_restrict_profile hy i) (digit_weight_restrict_profile he i) (digit_weight_restrict_profile_sub hb he i), restrict_digit_add_tsub_of_le (hyx i),
-    digit_weight_pairing_add_left (digit_weight_restrict_profile_sub hb he i) (digit_weight_restrict_profile hy i) (digit_weight_restrict_profile_sub hx hy i)]
-  linarith [digit_weight_pairing_nonneg (p := p) (restrictToDigitInterval p (x i - y i)) (restrictToDigitInterval p (b i - e i))]
-
 /-- For ordered profiles, the crossed valuation sum equals the valuation against the lower profile plus a digitwise overlap correction. -/
 theorem profile_pairing_swap_eq_add_overlap (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c) (hb : IsBoundedDecreasingDigitProfile n b) (he : IsBoundedDecreasingDigitProfile n e)
     (hca : ∀ i, ∀ μ ∈ openDigitInterval p, c i μ ≤ a i μ) (hSecondProfileDominated : ∀ i, ∀ μ ∈ openDigitInterval p, e i μ ≤ b i μ) :
@@ -1684,53 +1698,6 @@ theorem profile_pairing_swap_eq_add_overlap (ha : IsBoundedDecreasingDigitProfil
     Pi.add_apply, restrict_digit_interval_add, digit_weight_pairing_add_left (digit_weight_restrict_profile he i) (digit_weight_restrict_profile ha i) (digit_weight_restrict_profile hc i),
     restrict_digit_add_tsub_of_le (hSecondProfileDominated i), supported_digit_weight_pairing_add_right (digit_weight_restrict_profile hc i) (digit_weight_restrict_profile he i) (digit_weight_restrict_profile_sub hb he i)]
   ring
-
-/-- The left, right, and joint overlap tails evaluate the sum of valuations of the longer and shorter step profiles. -/
-theorem overlap_valuation_eq_of_tail_formulas (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c) (hb : IsBoundedDecreasingDigitProfile n b) (he : IsBoundedDecreasingDigitProfile n e)
-    (hSecondProfileDominated : ∀ i, ∀ μ ∈ openDigitInterval p, e i μ ≤ b i μ)
-    (hI1 : ∀ i μ, ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
-      (if i < j then digitProfileOverlap p a c j j' μ else 0) = restrictToDigitInterval p (a i) μ)
-    (hI2 : ∀ i μ, ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
-      (if i < j' then digitProfileOverlap p a c j j' μ else 0) = restrictToDigitInterval p (c i) μ)
-    (hJointTailEstimate : ∀ i μ, ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
-      (if i < j ∧ i < j' then digitProfileOverlap p a c j j' μ else 0) = min (restrictToDigitInterval p (a i) μ) (restrictToDigitInterval p (c i) μ)) :
-    ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
-      (limitTowerPairing p n (buildLocalModel (max j j') (digitProfileOverlap p a c j j')) e + limitTowerPairing p n (buildLocalModel (min j j') (digitProfileOverlap p a c j j')) b) =
-      limitTowerPairing p n (a + c) e + ∑ m ∈ Finset.range n, digitWeightPairing p (restrictToDigitInterval p (a m ⊓ c m)) (restrictToDigitInterval p (b m - e m)) := open Finset in by
-  have H := is_small_bias_profile_overlap (p := p) ha hc
-  let g := digitProfileOverlap p a c
-  unfold limitTowerPairing
-  simp only [← sum_add_distrib]
-  rw [sum_congr rfl fun _ _ ↦ sum_comm, sum_comm]
-  refine sum_congr rfl fun i _ ↦ ?_
-  have he' := digit_weight_restrict_profile (p := p) he i
-  have hd := digit_weight_restrict_profile_sub (p := p) hb he i
-  have tail (P : ℕ → ℕ → Prop) [DecidableRel P] {d} (D : IsSupportedDigitWeight p d) :
-      digitWeightPairing p (fun μ ↦ ∑ j ∈ range (n+1), ∑ k ∈ range (n+1), if P j k then g j k μ else 0) d =
-      ∑ j ∈ range (n+1), ∑ k ∈ range (n+1), if P j k then digitWeightPairing p (g j k) d else 0 := by
-    have h := ProjectiveProfileDecomposition.digitWeightPairing_sum_smul
-      (range (n+1) ×ˢ range (n+1)) (fun x ↦ if P x.1 x.2 then 1 else 0)
-      (fun x ↦ g x.1 x.2) (fun x _ ↦ (H x.1 x.2).1) D.1
-    simp [sum_product, ite_smul, apply_ite, ite_mul, FlatWindowPairing.digit_weight_pairing_comm d] at h
-    rw [← h]
-    congr 1
-    ext
-    simp [Finset.sum_apply, ite_apply]
-  have h := tail (fun j k ↦ i < j ∧ i < k) hd
-  simp only [g, hJointTailEstimate] at h
-  have hmin : restrictToDigitInterval p (a i ⊓ c i) = fun μ ↦ min (restrictToDigitInterval p (a i) μ) (restrictToDigitInterval p (c i) μ) :=
-    funext fun μ ↦ by simp [restrict_digit_interval_apply]; aesop
-  rw [Pi.add_apply, restrict_digit_interval_add,
-    digit_weight_pairing_add_left he' (digit_weight_restrict_profile ha i) (digit_weight_restrict_profile hc i),
-    ← funext (hI1 i), ← funext (hI2 i), tail (fun j _ ↦ i < j) he', tail (fun _ k ↦ i < k) he', hmin, h]
-  simp only [← sum_add_distrib]
-  refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ ?_
-  have add := supported_digit_weight_pairing_add_right (H j k) he' hd
-  rw [restrict_digit_add_tsub_of_le (hSecondProfileDominated i)]
-  simp only [g, buildLocalModel]
-  have z f : digitWeightPairing p (restrictToDigitInterval p 0) f = 0 := by simp [restrictToDigitInterval, digitWeightPairing]
-  split_ifs <;> simp only [restrict_digit_eq_of_zero_outside (H j k).2, z, add] <;> grind
-
 
 end ShuktaAnalysis.DigitProfilePairing
 namespace ShuktaAnalysis.DigitProfileExtraction

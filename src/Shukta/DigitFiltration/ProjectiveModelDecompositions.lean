@@ -2305,6 +2305,7 @@ theorem three_point_card : (projectiveTestNodes p).card = 3 := by
 theorem six_ne_two_projective : ((6 : ZMod p) : OnePoint (ZMod p)) ≠ (2 : ZMod p) := OnePoint.coe_injective.ne (by
   simpa using natCast_ne_of_lt_seven hp (a := 6) (b := 2) (by decide) (by decide) (by decide))
 
+open Polynomial Finset UniformWeightBounds ScoreAsymptotics in
 /-- The three-point residual based at six is distributed between directions six and two, with zero coefficients at every other direction. -/
 theorem three_point_split_directions (ω : ℝ≥0) :
     scaledMidpointDistance (projectiveTestNodes p) (6 : ZMod p) (6 : ZMod p) ω + scaledMidpointDistance (projectiveTestNodes p) (6 : ZMod p) (2 : ZMod p) ω =
@@ -2314,7 +2315,15 @@ theorem three_point_split_directions (ω : ℝ≥0) :
   classical
   obtain hz | hz := eq_zero_or_pos (uniformLimitScore (projectiveTestNodes p) ω)
   · simp [scaledMidpointDistance, hz]
-  obtain h | h := uniform_limit_map_six_cases ω hp hz <;>
+  have uniform_limit_map_six_cases : uniformLimitMap (projectiveTestNodes p) ω ((6 : ZMod p) : OnePoint _) = (6 : ZMod p) ∨
+        uniformLimitMap (projectiveTestNodes p) ω ((6 : ZMod p) : OnePoint _) = (2 : ZMod p) := by
+    obtain ⟨f, g, hfg⟩ := exists_maximizer_sequence (fun _ ↦ ω) (projectiveTestNodes p)
+    obtain ⟨ht, hm⟩ := maximizer_limit_spec _ _ f g hfg
+    obtain ⟨e, he, hM⟩ := ((ht.eventually_const_lt (NNReal.coe_pos.2 hz)).and (hm hz)).exists
+    unfold uniformLimitMap
+    rw [← hM]
+    exact positive_map_six_eq_six_or_two hp (even_two_mul _) (hfg e).1 (by exact_mod_cast (div_pos_iff_of_pos_right (prime_pow_real_pos e)).1 he)
+  obtain h | h := uniform_limit_map_six_cases <;>
     simp [scaledMidpointDistance, h, six_ne_two_projective hp, (six_ne_two_projective hp).symm] <;> grind
 
 /-- Within the middle regime the three-point residual is the minimum of two affine functions and the selected direction stays fixed. -/

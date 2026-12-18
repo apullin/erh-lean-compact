@@ -527,16 +527,6 @@ theorem is_spectral_point_exp_val [Inhabited V] (y : V → P) {G : ℝ} (hG : F.
     split_ifs <;> simp_all [mul F, add_div, Real.exp_add, tensor_mul_ne_zero]
     all_goals simp_all [tensorProductLocalFactorization, funext_iff]
 
-/-- The distance of the exponentiated valuation equals the original placement distance divided by the normalization. -/
-theorem exp_val_dist_eq_div [Inhabited V] (y : V → P) {G : ℝ} (h0 : 0 < G) (u v : V) :
-    TensorRestrictionTheory.d (F.expValuation y G) u v = F.d (y u) (y v) / G := open TensorRestrictionTheory in by
-  have e : localParameter ℚ Bool u v v = equalityTensor (A := Bool) {u, v} := by
-    funext z
-    simp [PlaneLineIndex.equality_tensor_pair_apply, localParameter,
-      prop_indicator_apply]
-  simp [TensorRestrictionTheory.d, TensorRestrictionTheory.g, e, expValuation, equality_tensor_ne_zero, equality_tensor_pair F]
-  field_simp
-
 end TensorValuation
 
 open FourPointObstruction.FourCycleContraction ValuationConstructions Fin in
@@ -1093,6 +1083,7 @@ theorem exists_bounded_profile_decomposition {u J : ℕ} (shift_scale_tendsto_at
   norm_num [Fin.sum_univ_four, log_mul, Nat.cast_sub hτ, (by positivity : ((J : ℝ) + 1) ^ k ≠ 0)]
   nlinarith [log_nonneg one_le_two]
 
+open Finset in
 /-- Bounded-denominator cell restrictions combine into a grid restriction with denominator bound raised to the number of cells. -/
 theorem grid_contraction_bounded_restriction {g : ℕ} {Q Λ : Type} [Fintype Q] [DecidableEq Q] [Nonempty Q] [Fintype Λ]
     [DecidableEq Λ] (R : GridCell g → (CellLeg → Q) → ℚ) (sz : GridCell g → Fin 4 → ℕ) (hDescriptionRelation : ∀ s i, 0 < sz s i)
@@ -1105,7 +1096,50 @@ theorem grid_contraction_bounded_restriction {g : ℕ} {Q Λ : Type} [Fintype Q]
   choose q hpos hle hq using hR
   refine ⟨∏ s, q s, prod_pos fun s _ ↦ hpos s, ?_, ?_⟩ <;> push_cast
   exact (prod_le_prod₀ (fun s _ ↦ by positivity) fun s _ ↦ hle s).trans_eq (by simp)
-  have hz := grid_contraction_graph_restriction cellCycleEndpoint (fun s ↦ (q s : ℚ) • R s) sz hDescriptionRelation hq π hm
+  have grid_contraction_graph_restriction {E : Type} [Nonempty Q] [Fintype Λ] [DecidableEq Λ] [Fintype E] [DecidableEq E] (en : E → Bool → CellLeg) (R : GridCell g → (CellLeg → Q) → ℚ) (sz : GridCell g → E → ℕ) (hDescriptionRelation : ∀ s i, 0 < sz s i) (hR : ∀ s, IsIntegralRestriction (R s) (graphTensor en fun i ↦ Fin (sz s i))) : IsIntegralRestriction (push hm (routedStatusFiberSum R))
+        (graphTensor (E := GridCell g × E ⊕ HeckeAnalyticTransfer g)
+          (Sum.elim (fun w b ↦ π (cellEdge w.1 (en w.2 b))) fun e b ↦ cond b (hm e) (π (boundaryToEdge e)))
+          fun w ↦ Fin (Sum.elim (fun w ↦ sz w.1 w.2) (fun _ ↦ Fintype.card Q) w)) := by
+    let d := Sum.elim (fun w : GridCell g × E ↦ sz w.1 w.2) (fun _ : HeckeAnalyticTransfer g ↦ Fintype.card Q)
+    let e := (Equiv.sumPiEquivProdPi fun w ↦ Fin (d w)).trans
+      (Equiv.prodCongr ((Equiv.piCongrLeft' _ (Equiv.sigmaEquivProd _ _).symm).trans (Equiv.piCurry fun s i ↦ Fin (sz s i)))
+        (Equiv.piCongrRight fun _ ↦ (Fintype.equivFin Q).symm))
+    have : ∀ w, Nonempty (Fin (d w)) := by
+      rintro (w | p) <;> exact ⟨⟨0, by simp [d, hDescriptionRelation, Fintype.card_pos]⟩⟩
+    choose T hT using hR
+    let a s l (t : Q) (y : ∀ i, Fin (sz s i)) :=
+      ∑ w, if AgreeOnIncidentEdges en l w y then T s l t w else 0
+    have ha s l t y y' (h : AgreeOnIncidentEdges en l y y') : a s l t y = a s l t y' :=
+      sum_congr rfl fun w _ ↦ by grind [AgreeOnIncidentEdges]
+    have hR s x : R s x = ∑ y, ∏ l, (a s l (x l) y : ℚ) := by
+      simp [a, hT, apply_local_matrices_graph_tensor]
+    refine IsIntegralRestriction.of_local_edge_factors (Sum.elim π hm)
+      (Sum.elim (fun j _ y ↦ ∑ t, if ∀ p, boundaryToEdge p = j → t = (e y).2 p then
+        ∏ s, ∏ l, if cellEdge s l = j then a s l t ((e y).1 s) else 1 else 0)
+        fun p x y ↦ if (e y).2 p = x p then 1 else 0) ?_ ?_
+    · rintro (j | p) x y y' hy
+      · refine sum_congr rfl fun t _ ↦ if_congr ?_ ?_ rfl
+        · exact forall_congr' fun p ↦ imp_congr_right fun hp ↦ by
+            rw [show (e y).2 p = (e y').2 p from
+              congrArg (Fintype.equivFin Q).symm (hy (.inr p) false (by grind))]
+        · refine prod_congr rfl fun s _ ↦ prod_congr rfl fun l _ ↦ ?_
+          exact ite_congr rfl (fun hl ↦ ha s l t _ _ fun i b hi ↦ hy (.inl (s, i)) b (by grind)) fun _ ↦ rfl
+      · exact congrArg (fun q ↦ if (Fintype.equivFin Q).symm q = x p then 1 else 0) (hy (.inr p) true rfl)
+    · intro z
+      rw [← e.symm.sum_comp, Fintype.sum_prod_type]
+      simp [Fintype.prod_sum_type, -Prod.forall]
+      rw [funext₂ hR, push, contract_grid_sum_dependent]
+      refine sum_congr rfl fun u _ ↦ ?_
+      rw [Fintype.sum_eq_single fun p ↦ z (hm p) p]
+      · simp only [routedStatusFiberSum, if_true, mul_one, prod_const_one, Fintype.prod_sum, prod_ite_zero]
+        refine sum_congr rfl fun y _ ↦ ?_
+        congr 1
+        · grind
+        · simp [prod_comm (s := (univ : Finset (GridEdge g)))]
+      · intro _ hxe
+        obtain ⟨p, hp⟩ := Function.ne_iff.1 hxe
+        rw [prod_eq_zero (mem_univ p) (by simpa), mul_zero]
+  have hz := grid_contraction_graph_restriction cellCycleEndpoint (fun s ↦ (q s : ℚ) • R s) sz hDescriptionRelation hq
   simp [contract_grid_smul] at hz
   aesop
 
@@ -2222,6 +2256,7 @@ def copyLabelWithEquality {M : ℕ} (S : Finset V) (q : V) (c : ∀ v, X v → F
   if (∀ u ∈ S, c u (z u).1 = (z q).2) ∧ ∀ u ∈ S, ∀ v ∈ S, (z u).2 = (z v).2 then
     T fun v ↦ (z v).1 else 0
 
+open Shukta.TensorDegeneration Finset Polynomial in
 /-- A polynomial degeneration implements common-label copying with an equality constraint using an enlarged equality alphabet. -/
 theorem exists_copy_label_degeneration [∀ v, DecidableEq (X v)] (M : ℕ) [NeZero M] (S : Finset V) (hS : S.Nonempty)
     (q : V) (hq : q ∉ S) (c : ∀ v, X v → Fin M) :
@@ -2237,7 +2272,90 @@ theorem exists_copy_label_degeneration [∀ v, DecidableEq (X v)] (M : ℕ) [NeZ
   rw [sum_action_with_equality_factor (mem_insert_self q S), Polynomial.coeff_mul_C]
   by_cases h0 : T (fun v ↦ (x v).1) = 0
   · simp [copyLabelWithEquality, h0]
-  rw [coeff_sum_tag_transfer_eq_indicator hq hs c x (hT _ h0) rfl hi]
+  have coeff_sum_tag_transfer_eq_indicator {s₀ : V} (hs : s₀ ∈ S) (x : ∀ v, X v × Fin M) (hc : ∀ u ∈ S, ∀ v ∈ S, c u (x u).1 = c v (x v).1) {D : ℕ} (hD : D = (S.erase s₀).card * M) {i : ℕ} (hi : i ≤ 2 * M * D + M ^ 2) : (∑ ρ : Fin (2 * S.card * M + 1), ∏ v ∈ insert q S,
+          valuationEntryRealization (2 * S.card * M + 1) D q s₀ c v (x v) ρ).coeff i =
+        if i = 2 * M * D + M ^ 2 then
+          if (∀ u ∈ S, c u (x u).1 = (x q).2) ∧ ∀ u ∈ S, ∀ v ∈ S, (x u).2 = (x v).2 then 1 else 0
+        else 0 := by
+    obtain ⟨τ, hτ⟩ : ∃ τ, ∀ s ∈ S, c s (x s).1 = τ := by aesop
+    let P := ∏ s ∈ S.erase s₀, rationalLagrangeBasis (x s).2
+    have hd : P.natDegree ≤ D := by
+      unfold P
+      rw [hD]
+      refine (natDegree_prod_le _ _).trans ((sum_le_card_nsmul _ _ _ fun s _ ↦ ?_).trans_eq (smul_eq_mul _ _))
+      rw [rationalLagrangeBasis, Lagrange.natDegree_basis interpolation_node_injective.injOn (mem_univ _)]
+      simp
+    let Q := ∏ s ∈ S, roundedScaleBound D s₀ s (x s).2
+    have hP : Q = P * dual_isDominated D (chartTransformedFamily (x s₀).2) := by
+      unfold Q
+      rw [← prod_erase_mul S _ hs]
+      simp [P, roundedScaleBound]
+      left
+      exact prod_congr rfl fun _ h ↦ if_neg (ne_of_mem_erase h)
+    have h1 : Q.natDegree < 2 * D + 1 := by
+      apply Nat.lt_succ_of_le
+      rw [hP, two_mul, dual_isDominated]
+      exact natDegree_mul_le.trans (add_le_add hd
+        (natDegree_sum_le_of_forall_le _ _ fun i _ ↦ (natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le _ _)))
+    rw [sum_congr rfl fun ρ _ ↦ by
+        rw [prod_insert hq, valuationEntryRealization, if_pos rfl, prod_congr rfl fun s hs' ↦ by
+          rw [valuationEntryRealization, if_neg (ne_of_mem_of_not_mem hs' hq), hτ s hs'], prod_mul_distrib,
+          prod_ite_eq', if_pos hs, ← Polynomial.prod_comp]]
+    let t : ℕ := τ
+    let j : ℕ := (x q).2
+    trans if i = 2 * M * D + M ^ 2 then if t = j then Q.coeff D else 0 else 0
+    · have ht : t ≤ M := τ.is_lt.le
+      have hj : j ≤ M := (x q).2.is_lt.le
+      let k := j + D
+      let a := (M - j) ^ 2
+      let b := t * (M + 2 * D + (M - t))
+      let m := 2 * (M - t)
+      trans (∑ w ∈ range (2 * D + 1),
+            if k = t + w then C (Q.coeff w) * Polynomial.X ^ (a + b + m * w) else 0).coeff i
+      · apply congrArg (fun p : ℚ[X] ↦ p.coeff i)
+        unfold Q at h1
+        simp_rw [comp, eval₂_eq_sum_range' C h1, mul_sum]
+        rw [sum_comm]
+        refine sum_congr rfl fun w hw ↦ ?_
+        trans ∑ ρ : Fin (2 * S.card * M + 1), C ((rationalLagrangeBasis ρ).coeff k * chartTransformedFamily ρ ^ (t + w)) *
+          (C (Q.coeff w) * Polynomial.X ^ (a + b + m * w))
+        · refine sum_congr rfl fun ρ _ ↦ ?_
+          simp [a, b, k, m]
+          ring
+        have := coeff_eq_sum_lagrange_evals (Polynomial.X ^ (t + w)) (N := 2 * S.card * M + 1) (by rw [← card_erase_add_one hs]; simp at hw ⊢; nlinarith [τ.is_lt]) k
+        simp at this
+        rw [← sum_mul, ← map_sum, ← this]
+        simp
+      have he (w : ℕ) : (k = t + w ∧ i = a + b + m * w) ↔
+          i = 2 * M * D + M ^ 2 ∧ t = j ∧ w = D := by
+        dsimp [a, b, m, k]
+        zify [ht, hj] at hi ⊢
+        constructor
+        · rintro ⟨h, h'⟩
+          have : ((j : ℤ) - t) ^ 2 = 0 := by nlinarith
+          rw [sq_eq_zero_iff, sub_eq_zero] at this
+          grind
+        grind
+      simp only [finsetSum_coeff, apply_ite (fun p : ℚ[X] ↦ p.coeff i), coeff_zero, coeff_C_mul_X_pow, ← ite_and, he]
+      simp [ite_and, sum_ite_irrel, show D < 2 * D + 1 by omega]
+    · have hE : Q.coeff D = P.eval (chartTransformedFamily (x s₀).2) := by
+        rw [hP, dual_isDominated, mul_sum, finsetSum_coeff, eval_eq_sum_range' (Nat.lt_succ_of_le hd)]
+        refine sum_congr rfl fun i hi ↦ ?_
+        rw [← mul_assoc, coeff_mul_X_pow', if_pos (Nat.sub_le _ _),
+          Nat.sub_sub_self (mem_range_succ_iff.1 hi), coeff_mul_C]
+      dsimp only [t, j]
+      rw [hE]
+      unfold P
+      rw [eval_prod]
+      have he (j : Fin M) : (rationalLagrangeBasis j).eval (chartTransformedFamily (x s₀).2) =
+          if j = (x s₀).2 then 1 else 0 := by
+        split_ifs with h
+        · exact h ▸ Lagrange.eval_basis_self interpolation_node_injective.injOn (mem_univ j)
+        exact Lagrange.eval_basis_of_ne h (mem_univ _)
+      simp_rw [he]
+      rw [prod_ite_zero, prod_const_one]
+      grind
+  rw [coeff_sum_tag_transfer_eq_indicator hs x (hT _ h0) rfl hi]
   aesop
 
 /-- Retains the tensor entry when the additional vertex records the common selected label and returns zero otherwise. -/

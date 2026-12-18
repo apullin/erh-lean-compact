@@ -1713,16 +1713,6 @@ theorem sub_dyadic_slice_double_eq_odd (θ : ℝ≥0) (j : ℕ) (x : ℝ≥0) : 
   simp [min_def, max_def]
   bound
 
-theorem rescaled_dyadic_slice_eq_ramp {Θ : ℝ} (hΘ : 0 < Θ) (h β : ℕ) (x : ℝ≥0) :
-    ((2 : ℝ) ^ h / Θ).toNNReal * binomialLayer (Θ.toNNReal / 2 ^ h) β x =
-      min 1 (Real.toNNReal ((2 : ℝ) ^ h * x / Θ - β)) := by
-  unfold binomialLayer
-  apply NNReal.eq
-  simp only [NNReal.coe_mul, NNReal.coe_min, NNReal.coe_sub_def, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_ofNat, Real.coe_toNNReal']
-  have h2 : (0 : ℝ) ≤ 2 ^ h / Θ := by positivity
-  rw [max_eq_left hΘ.le, max_eq_left h2, mul_min_of_nonneg _ _ h2, mul_max_of_nonneg _ _ h2]
-  congr 2 <;> field_simp <;> simp
-
 theorem centered_val_inf_le_map (t : ℝ≥0) (j : ℕ) (x : ℝ≥0) : binomialLayer t j x ≤ t := min_le_left _ _
 
 theorem IsBoundedDecreasingDigitProfile.min_threshold {n : ℕ} {a : ℕ → ℝ → ℝ≥0} (ha : IsBoundedDecreasingDigitProfile n a) (θ : ℝ≥0) :

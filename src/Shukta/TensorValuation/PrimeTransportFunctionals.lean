@@ -2713,14 +2713,6 @@ theorem WeightedTensor.IsTensorReducible.up {a b : WeightedTensor} (h : a.IsTens
     (fun _ _ ⟨S, hT, hw⟩ ↦ ⟨S, hT, fun x x' h0 hz ↦ by
       rw [total_weight_up, total_weight_up]; linarith [hw x x' h0 hz]⟩) _ _ h
 
-theorem WeightedTensor.exp_channel_eq_of_total_weight_eq (G : ℝ) (a : WeightedTensor) (wt : ∀ v, a.X v → ℝ) (weightOffset : ℝ)
-    (h : ∀ x, (a.replacePlacesAndWeights a.y wt weightOffset).integratedStepPenalty x = a.integratedStepPenalty x) : (a.replacePlacesAndWeights a.y wt weightOffset).ex F G = a.ex F G :=
-  exp_channel_eq_of_mutual_reduction F G
-    (.of_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x) (fun _ ↦ by simp [replacePlacesAndWeights])
-      fun x _ ↦ (h x).le)
-    (.of_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x) (fun _ ↦ by simp [replacePlacesAndWeights])
-      fun x _ ↦ (h x).ge)
-
 theorem WeightedTensor.exp_channel_shift (G : ℝ) (a : WeightedTensor) (c : EuclideanPlane) : (a.shift c).ex F G = a.ex F G := by
   show (if a.T = 0 then _ else _) = _; unfold ex; split_ifs with h; rfl; rw [channel_representative_shift F a h]
 

@@ -3291,16 +3291,8 @@ theorem scale_filtration_ray_move (x : IndexedPartitionFiltration BinaryIndex) (
   split_ifs
   exacts [(zeroFiltration_move_eq g).symm, rfl]
 
-theorem scale_filtration_ray_add (x x' : IndexedPartitionFiltration BinaryIndex) (y : ℝ) : scaleFiltrationRay (x.add x') y = (scaleFiltrationRay x y).add (scaleFiltrationRay x' y) := by
-  unfold scaleFiltrationRay
-  split_ifs with hy
-  · rw [IndexedPartitionFiltration.add_zeroFiltration_right]
-  exact IndexedPartitionFiltration.add_scale_distrib (not_le.1 hy) ..
-
 theorem isChainCompatible_refl (h : x.IsSupportedFiltration I) : IndexedPartitionFiltration.IsChainCompatible I x x := by
   simpa [IndexedPartitionFiltration.scale_filtration_one] using h.isChainCompatible_scale_pair zero_lt_one zero_lt_one
-
-theorem filtrationInnerProd_self_nonneg (I : Finset BinaryIndex) (x : IndexedPartitionFiltration BinaryIndex) : 0 ≤ IndexedPartitionFiltration.filtrationInnerProd I x x := intervalIntegral.integral_nonneg (partitionEntropy_nonneg ..) fun _ _ ↦ mul_self_nonneg _
 
 end PartitionFiltrationRays
 namespace FiltrationTransportLimits

@@ -124,22 +124,6 @@ open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-open Finset in
-/-- Finds k distinct negative integers in [-(k+2), -1] avoiding a forbidden finset of size at most two. -/
-theorem exists_neg_int_nodes_disjoint (k : ℕ) (F : Finset (𝓞 L)) (hF : F.card ≤ 2) :
-    ∃ cN : Fin k → ℤ, Function.Injective cN ∧
-      ∀ v, -((k : ℤ) + 2) ≤ cN v ∧ cN v ≤ -1 ∧ ((cN v : ℤ) : 𝓞 L) ∉ F := by
-  classical
-  let I : Finset ℤ := Icc (-((k : ℤ) + 2)) (-1)
-  have hIc : I.card = k + 2 := by aesop
-  have he : (I.filter fun x ↦ ((x : ℤ) : 𝓞 L) ∈ F).card ≤ 2 :=
-    (card_le_card_of_injOn (fun x : ℤ ↦ (x : 𝓞 L)) (fun _ h ↦ (mem_filter.1 h).2) (by simp)).trans hF
-  have hs := card_filter_add_card_filter_not (s := I) (fun x ↦ ((x : ℤ) : 𝓞 L) ∈ F)
-  obtain ⟨t, ht, hc⟩ := exists_subset_card_eq
-    (show k ≤ (I.filter fun x ↦ ((x : ℤ) : 𝓞 L) ∉ F).card by omega)
-  exact ⟨t.orderEmbOfFin hc, (t.orderEmbOfFin hc).injective, fun v ↦ by
-    simpa [I, and_assoc] using ht (t.orderEmbOfFin_mem hc v)⟩
-
 open NumberField in
 /-- Bounds the prime-weight measure of primes dividing a nonzero algebraic integer in terms of its house. -/
 theorem small_exceptional_weight_mod_prime_nz (w : ShuktaAnalyticData L) {ω} (hω : w.HasFiniteSupportBound ω) {a : 𝓞 L} (ha : a ≠ 0) {T'} (hT' : 0 ≤ T')

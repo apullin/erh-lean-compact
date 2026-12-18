@@ -239,6 +239,7 @@ namespace ShuktaAnalyticData
 
 variable (w : ShuktaAnalyticData L)
 
+open ShuktaAnalysis Real in
 open Finset in
 set_option maxHeartbeats 800000 in
 /-- Transfers a valuation table entry and projective pairs to a nearby rational filtration. -/
@@ -337,8 +338,13 @@ theorem hasNearbyRationalFiltration_of_entry {sc : DigitApproximationScales} {β
   have hD : 0 < D := by positivity
   have hsq : sqrt (8 * D * (sc.e ^ 2 / (512 * D))) = sc.e / 8 :=
     (sqrt_eq_iff_mul_self_eq_of_pos (by positivity)).2 (by field_simp; ring)
+  have add_error_le_sqrt_sq_add_quad {r₁ N e : ℝ} (hr₁ : 0 ≤ r₁) (hr1LeR : r₁ ≤ r) (hr1LeSqrtNZ : r₁ ≤ sqrt (N * z)) (hN : 1 ≤ N) (he : 0 < e) (he1 : e ≤ 1 / 100) (hNe : N * e ≤ 1 / 10) : r₁ + (2 * e' + 63 * N * e) ≤ sqrt (r ^ 2 + 10 ^ 4 * N ^ 2 * (e' + e) * z) := by
+    have h1 : 1 ≤ N * z := by nlinarith
+    have hNz : r₁ ≤ N * z := hr1LeSqrtNZ.trans (sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩)
+    rw [le_sqrt (by positivity) (by positivity)]
+    nlinarith [pow_le_pow_left₀ hr₁ hr1LeR 2, mul_le_mul_of_nonneg_right (show N ≤ N ^ 2 by nlinarith) (show 0 ≤ z * e' by positivity), show 0 ≤ N ^ 2 * z * e by positivity, show 0 ≤ N ^ 2 * z * e' by positivity]
   refine ⟨y, hy, le_trans ?_ (add_error_le_sqrt_sq_add_quad (le_min hr (sqrt_nonneg _))
-    (min_le_left _ _) (min_le_right _ _) hN1 hz1 he0 he1 hNe he'0 hBasisEmbeddingOrPos)⟩
+    (min_le_left _ _) (min_le_right _ _) hN1 he0 he1 hNe)⟩
   have hk := w.dist_le_of_most_reductions_close (x' := w.boxDigitPatternLifts J X) (e := 0) (δ := sc.e / 64) (S := D)
     (K := sc.e ^ 2 / (512 * D)) ⟨y, hy, by simp⟩ hBoxLiftAssembly (by positivity)
     (by linarith [le_mul_of_one_le_left (by linarith : 0 ≤ sc.G + 2) hN1])

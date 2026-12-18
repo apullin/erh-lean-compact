@@ -22,8 +22,15 @@ variable {P : Type} (F : TensorValuation P)
 theorem spec [Inhabited V] (y : V → P) :
     LiftedFiltration.Spec ℚ V fun u v ↦ F.d (y u) (y v) := by
   have h0 := add_pos_of_nonneg_of_pos (F.triple_valuation_exponent_nonneg y) one_pos
+  have exp_val_dist_eq_div [Inhabited V] {G : ℝ} (h0 : 0 < G) (u v : V) : TensorRestrictionTheory.d (F.expValuation y G) u v = F.d (y u) (y v) / G := open TensorRestrictionTheory in by
+    have e : localParameter ℚ Bool u v v = equalityTensor (A := Bool) {u, v} := by
+      funext z
+      simp [PlaneLineIndex.equality_tensor_pair_apply, localParameter,
+        prop_indicator_apply]
+    simp [TensorRestrictionTheory.d, TensorRestrictionTheory.g, e, expValuation, equality_tensor_ne_zero, equality_tensor_pair F]
+    field_simp
   refine subset_closure ⟨V, inferInstance, inferInstance, inferInstance, _,
-    _, id, F.is_spectral_point_exp_val y (by linarith) h0, h0, by simp [F.exp_val_dist_eq_div y h0, mul_div_cancel₀ _ h0.ne']⟩
+    _, id, F.is_spectral_point_exp_val y (by linarith) h0, h0, by simp [exp_val_dist_eq_div h0, mul_div_cancel₀ _ h0.ne']⟩
 
 theorem selectedCard {x v c : P} {r} (hr : r ∈ Set.Icc (0 : ℝ) 1) (h₁ : F.d x c = r * F.d x v)
     (h₂ : F.d c v = (1 - r) * F.d x v) z :
@@ -1056,19 +1063,6 @@ theorem continuous_planar_support (hK : IsBounded K) : Continuous (fixedPart K) 
   rw [dist_eq]
   nlinarith [hR p hp, abs_nonneg (θ - t), le_abs_self (p 0 * (cos θ - cos t)), le_abs_self (p 1 * (sin θ - sin t))]
 
-open Pointwise in
-theorem support_minkowski_add (hK : IsBounded K) (hK' : IsBounded K') (h : K.Nonempty) (h' : K'.Nonempty)
-    (θ : ℝ) : fixedPart (K + K') θ = fixedPart K θ + fixedPart K' θ := by
-  unfold fixedPart
-  rw [← Set.image2_add, Set.image_image2_distrib (projection_add θ), Set.image2_add]
-  exact csSup_add (h.image _) (bdd_above_projection_image hK θ) (h'.image _) (bdd_above_projection_image hK' θ)
-
-open Pointwise in
-theorem support_smul_nonneg (K : Set EuclideanPlane) {t : ℝ} (ht : 0 ≤ t) (θ : ℝ) : fixedPart (t • K) θ = t * fixedPart K θ := by
-  unfold fixedPart
-  rw [← smul_eq_mul, ← sSup_smul_of_nonneg ht]
-  simp [projection_smul, ← Set.image_smul, Set.image_image]
-
 theorem support_convex_hull_eq (hK : IsBounded K) : fixedPart (convexHull ℝ K) = fixedPart K := by
   funext θ
   rcases K.eq_empty_or_nonempty with rfl | hSideCondition
@@ -1230,71 +1224,6 @@ theorem triangle_width_eq_half_proj_variation (p q r : EuclideanPlane) (θ : ℝ
       (|directionalProjection θ (p - q)| + |directionalProjection θ (q - r)| + |directionalProjection θ (r - p)|) / 2 := by
   grind [support_three_points_eq_max, projection_add_pi, projection_sub]
 
-theorem trapezoid_support_of_cos_nonneg {a a' c c' L : ℝ} (ha : a ≤ a') (hc : c ≤ c') (h : 0 ≤ cos θ) :
-    fixedPart (Set.range ![!₂[a, 0], !₂[a', 0], !₂[c, L], !₂[c', L]]) θ =
-      max (directionalProjection θ !₂[a', 0]) (directionalProjection θ !₂[c', L]) :=
-  support_range_eq_max_of_mem (by simp) (by simp) fun i ↦ by fin_cases i <;> simp [directionalProjection, le_max_iff, mul_le_mul_of_nonneg_right ha h, mul_le_mul_of_nonneg_right hc h]
-
-theorem trapezoid_support_of_cos_nonpos {a a' c c' L : ℝ} (ha : a ≤ a') (hc : c ≤ c') (h : cos θ ≤ 0) :
-    fixedPart (Set.range ![!₂[a, 0], !₂[a', 0], !₂[c, L], !₂[c', L]]) θ =
-      max (directionalProjection θ !₂[a, 0]) (directionalProjection θ !₂[c, L]) :=
-  support_range_eq_max_of_mem (by simp) (by simp) fun i ↦ by fin_cases i <;> simp [directionalProjection, le_max_iff, mul_le_mul_of_nonpos_right ha h, mul_le_mul_of_nonpos_right hc h]
-
-theorem support_add_bottom_pair_of_sin_nonneg (k : V → EuclideanPlane) {a a' d : ℝ} (h : ∀ i, -d ≤ k i 1) (ha : ∃ i, k i 0 = a)
-    (ha' : ∃ i, k i 0 = a') (hθ : 0 ≤ sin θ) :
-    fixedPart (Set.range (Sum.elim k ![!₂[a, -d], !₂[a', -d]])) θ = fixedPart (Set.range k) θ := by
-  obtain ⟨i, rfl⟩ := ha
-  obtain ⟨j, rfl⟩ := ha'
-  have := Nonempty.intro i
-  have key i : directionalProjection θ !₂[k i 0, -d] ≤ fixedPart (Set.range k) θ :=
-    (projection_le_support_range k i θ).trans' (by simp [directionalProjection]; nlinarith [h i])
-  refine le_antisymm (support_range_le_of_forall ?_) (support_range_le_of_forall fun v ↦ projection_le_support_of_mem_range (by simp))
-  rintro (v | j)
-  · exact projection_le_support_range k v θ
-  fin_cases j
-  exacts [key i, key j]
-
-theorem bottom_pair_support_of_sin_nonpos (k : V → EuclideanPlane) {a a' d : ℝ} (h : ∀ i, a ≤ k i 0 ∧ k i 0 ≤ a' ∧ -d ≤ k i 1)
-    (hθ : sin θ ≤ 0) :
-    fixedPart (Set.range (Sum.elim k ![!₂[a, -d], !₂[a', -d]])) θ =
-      max (directionalProjection θ !₂[a, -d]) (directionalProjection θ !₂[a', -d]) := by
-  refine support_range_eq_max_of_mem (by simp) (by simp) ?_
-  rintro (v | j)
-  · obtain ⟨h1, h2, h3⟩ := h v
-    simp [directionalProjection, le_max_iff]
-    by_cases hc : 0 ≤ cos θ
-    · right
-      nlinarith
-    · left
-      nlinarith
-  fin_cases j <;> simp
-
-/-- Under the quadrant and height bounds, inserting the point changes support by the same amount as adding it to the vertical segment. -/
-theorem support_insert_diff_eq_triangle_diff (y : V → EuclideanPlane) {u v : V} {H : ℝ} (hu : y u = 0) (statusFlagWeight : y v = !₂[0, H])
-    (hy : ∀ w, 0 ≤ y w 0 ∧ 0 ≤ y w 1 ∧ y w 1 ≤ H) (b : EuclideanPlane)
-    (hb : b 0 ≤ 0 ∧ 0 ≤ b 1 ∧ b 1 ≤ H) (θ : ℝ) :
-    fixedPart (Set.range fun o : Option V ↦ o.elim b y) θ - fixedPart (Set.range y) θ =
-      fixedPart (Set.range ![0, !₂[0, H], b]) θ - fixedPart (Set.range ![0, !₂[0, H]]) θ := by
-  have := Nonempty.intro u
-  have key (p : EuclideanPlane) : p 0 * cos θ ≤ 0 → 0 ≤ p 1 → p 1 ≤ H →
-      directionalProjection θ p ≤ max (directionalProjection θ 0) (directionalProjection θ !₂[0, H]) := by
-    intros
-    simp [directionalProjection, le_max_iff]
-    by_cases hs : 0 ≤ sin θ
-    · right
-      nlinarith
-    · left
-      nlinarith
-  conv_lhs =>
-    lhs
-    rw [Option.range_elim, fixedPart, Set.image_insert_eq, csSup_insert
-      (bdd_above_projection_image (is_bounded_finite_point_range y) θ) ((Set.range_nonempty y).image _)]
-    change max _ (fixedPart (Set.range y) θ)
-  rw [support_three_points_eq_max, support_two_points_eq_max]
-  by_cases hc : 0 ≤ cos θ
-  · grind [key b (by nlinarith) hb.2.1 hb.2.2, projection_le_support_of_mem_range ⟨u, hu⟩, projection_le_support_of_mem_range ⟨v, statusFlagWeight⟩]
-  grind [support_range_eq_max_of_mem ⟨u, hu⟩ ⟨v, statusFlagWeight⟩ fun w ↦ key _ (by nlinarith [(hy w).1]) (hy w).2.1 (hy w).2.2]
-
 theorem mul_cos_le_sin_of_min_le {x s H} (hH : 0 < H) (hs : 0 ≤ s) (hx : x ≤ s) (h1 : min (s / H) (π / 2) ≤ θ) (h2 : θ ≤ π / 2) :
     x * cos θ ≤ H * sin θ := by
   have h0 := (le_min (div_nonneg hs hH.le) pi_div_two_pos.le).trans h1
@@ -1304,15 +1233,6 @@ theorem mul_cos_le_sin_of_min_le {x s H} (hH : 0 < H) (hs : 0 ≤ s) (hx : x ≤
   have := (show s / H ≤ θ by grind).trans (le_tan h0 h2)
   rw [tan_eq_sin_div_cos, div_le_div_iff₀ hH (cos_pos_of_mem_Ioo ⟨by linarith, h2⟩)] at this
   linarith [mul_le_mul_of_nonneg_right hx hc]
-
-theorem horizontal_projection_le_apex {p : EuclideanPlane} {ϖ Y H : ℝ} (hH : 0 < H) (hϖ : 0 ≤ ϖ) (hY : 0 ≤ Y)
-    (hp : p 1 = 0 ∧ -ϖ ≤ p 0 ∧ p 0 ≤ Y) (h1 : min (Y / H) (π / 2) ≤ θ)
-    (h2 : θ ≤ π - min (ϖ / H) (π / 2)) :
-    directionalProjection θ p ≤ directionalProjection θ !₂[0, H] := by
-  simp [directionalProjection, hp.1]
-  by_cases h : θ ≤ π / 2
-  · exact mul_cos_le_sin_of_min_le hH hY hp.2.2 h1 h
-  simpa using mul_cos_le_sin_of_min_le (θ := π - θ) hH hϖ (neg_le.1 hp.2.1) (by linarith) (by linarith)
 
 theorem support_insert_le_translated_union (base : V → EuclideanPlane) (k : V' → EuclideanPlane) (t : EuclideanPlane) (h0 : ∃ i, k i = 0) (θ : ℝ) :
     fixedPart (Set.range fun o : Option V ↦ o.elim t base) θ ≤
@@ -1326,21 +1246,6 @@ theorem support_insert_add_le_translate_union [Nonempty V'] (base : V → Euclid
   have h1 := support_range_le_of_forall (c := directionalProjection θ t) fun o : Option V ↦ show directionalProjection θ (o.elim t base) ≤ _ by cases o <;> simp [h]
   have h2 := support_range_le_of_forall (y := k) fun i ↦ le_sub_iff_add_le'.2 (projection_add θ t (k i) ▸ projection_le_support_of_mem_range (y := Sum.elim base fun i ↦ t + k i) ⟨.inr i, rfl⟩)
   linarith
-
-omit [Fintype V'] in
-theorem support_range_le_of_norm_le [Nonempty V'] {k : V' → EuclideanPlane} {δ : ℝ} (hk : ∀ i, ‖k i‖ ≤ δ) (θ : ℝ) :
-    fixedPart (Set.range k) θ ≤ δ :=
-  support_range_le_of_forall fun i ↦ le_of_abs_le ((abs_projection_le_norm θ (k i)).trans (hk i))
-
-omit [Fintype V'] in
-theorem support_perturbation_le_of_small_angle [Nonempty V'] {k : V' → EuclideanPlane} {δ s : ℝ} (hk : ∀ i, k i 0 ≤ 0 ∧ ‖k i‖ ≤ δ)
-    (h0 : 0 ≤ θ)
-    (h1 : θ ≤ s) (h2 : θ ≤ π / 2) : fixedPart (Set.range k) θ ≤ δ * s := by
-  refine support_range_le_of_forall fun i ↦ ?_
-  obtain ⟨hPerturbationXNonpos, hi⟩ := hk i
-  have hNormalizationStep := (norm_eq_abs _ ▸ PiLp.norm_apply_le (k i) 1).trans hi
-  unfold directionalProjection
-  nlinarith [cos_nonneg_of_mem_Icc ⟨by linarith, h2⟩, sin_nonneg_of_nonneg_of_le_pi h0 (by linarith), le_of_abs_le hNormalizationStep, (sin_le h0).trans h1, (abs_nonneg _).trans hNormalizationStep]
 
 end PlanarSupport
 
@@ -2027,27 +1932,6 @@ theorem exists_realizing_log_valuation (hG : 0 < G) : ∃ F : TensorValuation P,
   exact mul_nonneg (by positivity) (add_nonneg (le_max_of_le_left (entropyProfile_nonneg ψ _ y))
     (entropyProfile_nonneg ψ _ y))
 
-omit [Fintype W] [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] in
-/-- Products of binary-weight specializations of a tensor power can be realized as one binary-weight specialization of the multiplied power. -/
-theorem exists_binary_specialization_prod (T : GradedSubspaceFamily B Z W V X) (m ν : ℕ)
-    (u : Fin m → B → (Fin ν → Z) → Fin ν → W) (θ : Fin m → B → (Fin ν → Z) → ℚ)
-    (hθ : ∀ s b z, θ s b z = 0 ∨ θ s b z = 1) :
-    ∃ u' θ', (∀ b z, θ' b z = 0 ∨ θ' b z = 1) ∧ ∀ x : ∀ v, Fin (m * ν) → X v,
-      (T.approx_tensor_pow (m * ν)).specializeParameters u' θ' x =
-        ∏ s, (T.approx_tensor_pow ν).specializeParameters (u s) (θ s) fun v i ↦ x v (finProdFinEquiv (s, i)) := by
-  set e := @finProdFinEquiv m ν
-  refine ⟨fun b z k ↦ u (e.symm k).1 b (fun i ↦ z (e ((e.symm k).1, i))) (e.symm k).2,
-    fun b z ↦ ∏ s, θ s b fun i ↦ z (e (s, i)), fun b z ↦ prod_induction _ (fun a ↦ a = 0 ∨ a = 1) (by aesop) (.inr rfl) fun s _ ↦ hθ _ _ _, fun x ↦ ?_⟩
-  simp [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow, Fintype.prod_sum]
-  refine Fintype.sum_equiv ⟨fun z s b i ↦ z b (e (s, i)),
-    fun z b k ↦ z (e.symm k).1 b (e.symm k).2,
-    fun z ↦ by simp, fun z ↦ by simp⟩ _ _ fun z ↦ ?_
-  rw [prod_mul_distrib]
-  congr 1
-  · exact prod_comm
-  · rw [← e.prod_comp, ← univ_product_univ, prod_product]
-    simp
-
 set_option linter.unusedSectionVars false
 
 open Classical in
@@ -2216,23 +2100,6 @@ theorem block_info_le_of_precomp {A' : Type} [Fintype A'] [DecidableEq A'] (b : 
   simp only [Fintype.prod_ite_zero]
   aesop
 
-theorem subset_growth_le_block_info {F : TensorValuation P} (hF : ψ.ExtendsTensorValuation F id id) (b : B) (pos : A → P) :
-    F.g pos ≤ ψ.I b pos := by
-  refine div_le_div_of_nonneg_right ?_ (Real.log_pos one_lt_two).le
-  rcases isEmpty_or_nonempty A with hA | ⟨⟨z14⟩⟩
-  · rw [F.val_eq_zero_of_constant_placement (equalityTensor (A := Bool) univ) pos isEmptyElim]
-    exact entropyProfile_nonneg ψ _ _
-  have he : equalityTensor (A := Bool) univ =
-      (GradedSubspaceFamily.binaryBlockCopyTensor b A).specializeParameters (fun _ _ ↦ ()) fun _ _ ↦ 1 := by
-    funext x
-    simp only [GradedSubspaceFamily.specializeParameters, prod_const_one, GradedSubspaceFamily.binaryBlockCopyTensor]
-    rw [Fintype.sum_eq_single (Function.update (fun _ ↦ false) b (x z14)) fun z hz ↦ ?_]
-    · grind [equalityTensor]
-    grind
-  exact (hF _ pos).symm.trans_le (by rw [he]
-                                     exact val_specialize_parameters_le ψ _ pos _ _)
-
-
 theorem inducedRankedMorphism (hG : 0 < G) [Nonempty V] {Y : V → Type} [∀ v, Fintype (Y v)]
     {A : ∀ v, X v → Y v → Polynomial ℚ} {e : ℕ} {S : GradedSubspaceFamily B Z W V X} {T : GradedSubspaceFamily B Z W V Y}
     (h : ∀ z w, IsTensorDegeneration A e (S z w) (T z w)) y :
@@ -2330,48 +2197,6 @@ theorem block_info_insert_le_growth_diff (hG : 0 < G) (hF : ψ.ExtendsTensorValu
     grind [one_le_pow₀]
   simp only [T, pow ψ, Nat.cast_pow, Nat.cast_ofNat, log_pow] at h2 h3
   linarith only [h1, h2, h3, mul_le_mul_of_nonneg_left hl (F.triple_valuation_exponent_nonneg yo)]
-
-open Function Real GradedSubspaceFamily in
-/-- Moving the sites of a block raises its information by at most the sum of the displacement distances. -/
-theorem block_info_le_add_total_dist (hF : ψ.ExtendsTensorValuation F id id) (b : B) (pos pos' : A → P) :
-    ψ.I b pos' ≤ ψ.I b pos + ∑ a, F.d (pos a) (pos' a) := by
-  have h2 := log_pos one_lt_two
-  unfold ParameterizedTensorValuation.I
-  rw [div_le_iff₀ h2, add_mul, div_mul_cancel₀ _ h2.ne']
-  let T := binaryBlockCopyTensor b A
-  have move (y : A → P) v q :
-      ψ.val T (update y v q) ≤ ψ.val T y + F.d (y v) q * log 2 := by
-    let yo := fun o : Option A ↦ o.elim q y
-    let U := fun z w (x : Option A → Bool) ↦ T z w fun a ↦ x (some a)
-    have hu : U ≠ 0 := by
-      intro h
-      simpa [U, T, binaryBlockCopyTensor]
-        using congr_fun₃ h (fun _ ↦ false) (fun _ ↦ ()) (fun _ ↦ false)
-    have h := parameter_val_mono_reduction ψ (y' := yo) (y := yo)
-      (S := binaryBlockCopyTensor b (Option A))
-      (T := fun z w ↦ tensorProductLocalFactorization (U z w) (equalityTensor (A := Bool) {some v, none}))
-      (.coordinateSubstitution (.refl _) id (g := fun x a ↦ (x a, x a))
-        (fun a _ _ H ↦ by simp_all) fun z w x ↦ by
-          simp [tensorProductLocalFactorization, U, T, binaryBlockCopyTensor,
-            equalityTensor, Option.forall]
-          grind)
-    erw [val_ordinary_tensor_mul_eq_add ψ hu (equality_tensor_ne_zero _), ordVal, hF, id_comp,
-      F.equality_tensor_pair, Fintype.card_bool] at h
-    have he : update y v q = yo ∘ (fun a ↦ if a = v then none else some a) := by ext; simp [yo, update_apply]; split <;> rfl
-    rw [he]
-    exact (div_le_div_iff_of_pos_right h2).1 (block_info_le_of_precomp ψ b yo _) |>.trans
-      (h.trans (add_le_add (parameter_val_mono_reduction ψ (.coordinateSubstitution (.refl _) id
-        (g := fun x a ↦ x (some a)) (fun _ _ _ H ↦ H _ rfl) fun _ _ _ ↦ rfl)) le_rfl))
-  suffices ∀ s : Finset A, ψ.val T (s.piecewise pos' pos) ≤
-      ψ.val T pos + (∑ a ∈ s, F.d (pos a) (pos' a)) * log 2 by simpa using this univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [piecewise_insert, sum_insert ha]
-    have := move (s.piecewise pos' pos) a (pos' a)
-    rw [piecewise_eq_of_notMem _ _ _ ha] at this
-    linarith
 
 end Shukta.TensorValuations.ParameterizedTensorReduction
 namespace Shukta.TensorValuations.ParameterizedTensorReduction

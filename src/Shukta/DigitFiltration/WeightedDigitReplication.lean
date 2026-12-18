@@ -2852,9 +2852,23 @@ theorem block_embedded_profile_laws (X : ProjectiveDigitRealization a) l :
     R.vector_basis_shear_box, R.dual_basis_shear_box⟩
   · intro g d hd
     rw [SubspaceSystemAction.filtration_action_comp, X.vector_equivariant _ _ (reindex_vector_ne_zero hd), (hδ g).1 l (Finset.mem_univ _)]
+  have contragredientAction' [Fintype L] (g : finitaryDigitAutomorphisms p) (φ : DigitCovector p) : contragredientAction (δ g) (embedDigitCovector (t l) φ) = embedDigitCovector (t l) (contragredientAction g φ) := by
+    refine Finsupp.basisSingleOne.ext fun n ↦ ?_
+    show embedDigitCovector (t l) φ ((δ g)⁻¹.1 (e p n)) = embedDigitCovector (t l) _ (e p n)
+    rw [← map_inv]
+    obtain ⟨l', m, rfl⟩ | hb := em (∃ l', n ∈ Set.range (t l'))
+    · rw [← embed_digit_vector_basis, (hδ g⁻¹).1 l' (by simp)]
+      by_cases hl : l = l'
+      · subst hl
+        simp only [embed_covector_apply_embed_vector]
+        rfl
+      · simp only [embedded_dual_apply_disjoint_block (ht hl)]
+    push Not at hb
+    rw [(hδ g⁻¹).2 n fun l' _ ↦ hb l']
+    simp [embedDigitCovector, e, hb]
   · intro g φ hφ
     rw [SubspaceSystemAction.filtration_action_comp, X.covector_equivariant _ _ (hφ.embedDigitCovector _)]
-    exact congrArg X.H (hδ.contragredientAction ht g l φ)
+    exact congrArg X.H (contragredientAction' g φ)
 
 def initialIndicatorProfile (X : ProjectiveDigitRealization a) l := (block_embedded_profile_laws ht hδ X l).linearProductPullback
 
@@ -3017,7 +3031,34 @@ theorem exists_rescaled_block_digit_model (B : DigitFiltrationModel p M) [Fintyp
       ∀ φ, IsFiniteNonzeroCovector p φ →
         B'.H γ φ = c⁻¹ • finsetBoxFold univ fun l ↦ B.H (γ ∘ scaleModPrimePower p c) (embedDigitCovector (t l) φ) := by
   classical
-  obtain ⟨δ, hδ⟩ := real_ultralimit_compatible_bound (p := p) ht univ
+  have real_ultralimit_compatible_bound (s : Finset L) : ∃ δ : finitaryDigitAutomorphisms p →* finitaryDigitAutomorphisms p, IsBlockDiagonalAction t s δ := by
+    classical
+    induction s using Finset.induction_on with
+    | empty => exact ⟨1, fun g ↦ ⟨by simp, fun n _ ↦ rfl⟩⟩
+    | insert a s ha ih =>
+      obtain ⟨δ, hδ⟩ := ih
+      obtain ⟨ρ, hρ⟩ := exists_finitary_reindex_hom (p := p) (t a)
+      have hD g := action_fixes_embedded_of_basis_fixed fun k ↦ (hδ g).2 _ fun l hl ↦
+        Set.disjoint_right.1 (ht (ne_of_mem_of_not_mem hl ha)) ⟨k, rfl⟩
+      have hR g l (hl : l ∈ s) := action_fixes_embedded_of_basis_fixed fun k ↦
+        (hρ g).2 _ (Set.disjoint_left.1 (ht (ne_of_mem_of_not_mem hl ha)) ⟨k, rfl⟩)
+      have hcomm h g : Commute (ρ h) (δ g) :=
+        Subtype.ext (LinearEquiv.toLinearMap_injective (Finsupp.basisSingleOne.ext fun n ↦ by
+          change (ρ h).1 ((δ g).1 (e p n)) = (δ g).1 ((ρ h).1 (e p n))
+          obtain ⟨m, rfl⟩ | hna := em (n ∈ Set.range (t a))
+          · rw [← embed_digit_vector_basis, hD, (hρ h).1, hD]
+          obtain ⟨l, hl, m, rfl⟩ | hns := em (∃ l ∈ s, n ∈ Set.range (t l))
+          · rw [(hρ h).2 _ hna, ← embed_digit_vector_basis, (hδ g).1 l hl, hR h l hl]
+          push Not at hns
+          rw [(hδ g).2 _ hns, (hρ h).2 _ hna, (hδ g).2 _ hns]))
+      refine ⟨(ρ.noncommCoprod δ hcomm).comp (.prod (.id _) (.id _)),
+        fun g ↦ ⟨fun l hl v ↦ ?_, fun n hn ↦ ?_⟩⟩ <;> change (ρ g).1 ((δ g).1 _) = _
+      · rcases Finset.mem_insert.1 hl with rfl | hl
+        · simp_all
+        · rw [(hδ g).1 l hl, hR g l hl]
+      · rw [(hδ g).2 n fun l hl ↦ hn l (Finset.mem_insert_of_mem hl),
+          (hρ g).2 n (hn a (by simp))]
+  obtain ⟨δ, hδ⟩ := real_ultralimit_compatible_bound univ
   have := B.B.fin
   let Y : BoundedMeasurableProfile (p := p) → L → ProjectiveDigitRealization (B.a.comp δ) := fun γ l ↦
     initialIndicatorProfile ht hδ (B.B.filtrationEntropyProfile (rescaledDigitWeight hc γ)) l

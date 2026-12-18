@@ -842,16 +842,6 @@ end ShuktaAnalysis.SplitWindowArithmetic
 
 namespace ShuktaAnalysis
 
-open Real in
-/-- Absorbs linear error terms into a square-root quadratic perturbation bound. -/
-theorem add_error_le_sqrt_sq_add_quad {r r₁ N z e e' : ℝ} (hr₁ : 0 ≤ r₁) (hr1LeR : r₁ ≤ r) (hr1LeSqrtNZ : r₁ ≤ sqrt (N * z))
-    (hN : 1 ≤ N) (hz : 1 ≤ z) (he : 0 < e) (he1 : e ≤ 1 / 100) (hNe : N * e ≤ 1 / 10) (he'0 : 0 ≤ e')
-    (hBasisEmbeddingOrPos : e' ≤ 1) : r₁ + (2 * e' + 63 * N * e) ≤ sqrt (r ^ 2 + 10 ^ 4 * N ^ 2 * (e' + e) * z) := by
-  have h1 : 1 ≤ N * z := by nlinarith
-  have hNz : r₁ ≤ N * z := hr1LeSqrtNZ.trans (sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩)
-  rw [le_sqrt (by positivity) (by positivity)]
-  nlinarith [pow_le_pow_left₀ hr₁ hr1LeR 2, mul_le_mul_of_nonneg_right (show N ≤ N ^ 2 by nlinarith) (show 0 ≤ z * e' by positivity), show 0 ≤ N ^ 2 * z * e by positivity, show 0 ≤ N ^ 2 * z * e' by positivity]
-
 namespace TiledWindowApprox
 
 /-- Shows that each level set of a discrete unimodal plateau function is a bounded half-open integer interval. -/

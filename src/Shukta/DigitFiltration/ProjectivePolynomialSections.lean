@@ -3364,18 +3364,6 @@ theorem five_mul_three_limit_le_three_mul (h3 : N.card = 3)
       ← mul_div_assoc, ← mul_div_assoc, div_lt_iff₀ hpe, lt_div_iff₀ hpe]
     grind
 
-/-- When the distinguished triple has positive limit score, the limiting map sends six to six or two. -/
-theorem uniform_limit_map_six_cases (hp : 7 ≤ p) (h : 0 < uniformLimitScore (projectiveTestNodes p) ω) :
-    uniformLimitMap (projectiveTestNodes p) ω ((6 : ZMod p) : OnePoint _) = (6 : ZMod p) ∨
-      uniformLimitMap (projectiveTestNodes p) ω ((6 : ZMod p) : OnePoint _) = (2 : ZMod p) := by
-  obtain ⟨f, g, hfg⟩ := exists_maximizer_sequence (fun _ ↦ ω) (projectiveTestNodes p)
-  obtain ⟨ht, hm⟩ := maximizer_limit_spec _ _ f g hfg
-  obtain ⟨e, he, hM⟩ := ((ht.eventually_const_lt (NNReal.coe_pos.2 h)).and (hm h)).exists
-  unfold uniformLimitMap
-  rw [← hM]
-  exact positive_map_six_eq_six_or_two hp (even_two_mul _) (hfg e).1 (by exact_mod_cast (div_pos_iff_of_pos_right (prime_pow_real_pos e)).1 he)
-
-
 end
 
 section

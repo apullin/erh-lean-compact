@@ -2234,11 +2234,6 @@ theorem lift_prime_power_equivariant (h : j ≤ n) (hx : IsEquivariantReplicatio
 theorem lift_prime_power_mono (h : j ≤ n) (le : Le x y) : Le (x.up n) (y.up n) :=
   DigitCombination.digit_le_comp_uniform_additive le (equal_fiber_sizes_truncate h) $ zmod_truncate_add h
 
-theorem lift_prime_power_unit_invariant (h : j ≤ n) (hx : ∀ (β : (ZMod (p ^ j))ˣ) E, IsLocallyUniform E → x (fun ω ↦ β * E ω) = x E)
-    (β : (ZMod (p ^ n))ˣ) (hE : IsLocallyUniform E) : x.up n (fun ω ↦ β * E ω) = x.up n E := by
-  obtain ⟨u, hu⟩ := is_unit_truncate_prime_power h β.isUnit
-  exact (congrArg x (funext fun _ ↦ by simp [zmod_truncate_mul h, hu])).trans $ hx u _ $ lower_truncation_uniform h hE
-
 end
 variable {j : ℕ} {D : SingleDigitFiltrationSystem W} {η l : ℝ} {G : PrimePowerFiltration W j}
   [W.IsDense] {O : SuccessorFiltrationRealization D η l G} (h : FlatLocus p η l) (hG : IsDiscriminantCoprimePrime D η l j G) {G' q x : PrimePowerFiltration W (j + 1)}

@@ -28,11 +28,17 @@ def unitPaddedProduct (T : J → M.Sub ι) : M.Sub (ι × Unit × J) :=
 theorem mem_unit_padded_product_iff {T : J → M.Sub ι} {x} : x ∈ (unitPaddedProduct T).1 ↔ ∀ j, (fun i ↦ x (i, (), j)) ∈ (T j).1 :=
   AssociatedGradedCalculus.mem_unit_padded_product_iff
 
+open Shukta.AssociatedGradedCalculus SubspaceSystem SubspaceSystem.Sub in
 theorem unit_padded_product_inf (S T : J → M.Sub ι) : unitPaddedProduct S ⊓ unitPaddedProduct T = unitPaddedProduct fun j ↦ S j ⊓ T j :=
-  (AssociatedGradedCalculus.unit_padded_product_inf S T).symm
+  have unit_padded_product_inf' : unitPaddedProduct (fun j ↦ S j ⊓ T j) = unitPaddedProduct S ⊓ unitPaddedProduct T := by
+    simp [unitPaddedProduct, Sub.indexed_subspace_product_inf, Sub.subspace_pullback_inf]
+  (unit_padded_product_inf').symm
 
+open Shukta.AssociatedGradedCalculus SubspaceSystem SubspaceSystem.Sub in
 theorem unit_padded_product_sup (S T : J → M.Sub ι) : unitPaddedProduct S ⊔ unitPaddedProduct T = unitPaddedProduct fun j ↦ S j ⊔ T j :=
-  (AssociatedGradedCalculus.unit_padded_product_sup S T).symm
+  have unit_padded_product_sup' : unitPaddedProduct (fun j ↦ S j ⊔ T j) = unitPaddedProduct S ⊔ unitPaddedProduct T := (congrArg (RankedSubquotientCalculus.reindexSubspace ((Equiv.refl ι).prodCongr (Equiv.punitProd J).symm))
+      (Sub.indexed_subspace_product_sup S T)).trans (OrderIso.map_sup _ _ _)
+  (unit_padded_product_sup').symm
 
 theorem replicate_product_eq_unit_padded_pow (U : J → M.Sub Unit) : (indexedSubspaceProduct U).replicateSubspace ι = unitPaddedProduct fun j ↦ (U j).pow ι :=
   AssociatedGradedCalculus.replicate_product_eq_unit_padded_pow U

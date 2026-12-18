@@ -263,7 +263,12 @@ theorem HeckeAnalyticTransfer.total_weight_padded_up (c : ι → ℝ) z : (unitP
 theorem exp_matrix_pairing_up_up (m : Matrix κ ι ℚ) (c c' : ℝ) :
     (projectiveLineRepresentative s (fun k ↦ (b k).up c) (fun i ↦ (a i).up c') m).ex F G =
       exp ((c + c') / G) * (projectiveLineRepresentative s b a m).ex F G := by
-  refine (exp_channel_eq_of_total_weight_eq F G ((projectiveLineRepresentative s b a m).up (c + c')) _ _ fun x ↦
+  have exp_channel_eq_of_total_weight_eq (a : WeightedTensor) (wt : ∀ v, a.X v → ℝ) (weightOffset : ℝ) (h : ∀ x, (a.replacePlacesAndWeights a.y wt weightOffset).integratedStepPenalty x = a.integratedStepPenalty x) : (a.replacePlacesAndWeights a.y wt weightOffset).ex F G = a.ex F G := exp_channel_eq_of_mutual_reduction F G
+      (.of_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x) (fun _ ↦ by simp [replacePlacesAndWeights])
+        fun x _ ↦ (h x).le)
+      (.of_coordinate_pullback id (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ x ↦ x) (fun _ ↦ by simp [replacePlacesAndWeights])
+        fun x _ ↦ (h x).ge)
+  refine (exp_channel_eq_of_total_weight_eq ((projectiveLineRepresentative s b a m).up (c + c')) _ _ fun x ↦
     (total_weight_matrix_pairing (fun k ↦ (b k).up c) (fun i ↦ (a i).up c') s m x).trans ?_).trans (exp_channel_up F _ _)
   erw [total_weight_up, total_weight_matrix_pairing, total_weight_padded_up, total_weight_padded_up]
   ring!

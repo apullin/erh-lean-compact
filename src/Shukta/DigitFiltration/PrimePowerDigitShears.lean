@@ -1051,7 +1051,13 @@ theorem prepend_digit_pairing_and_norm_sq {L} (hL : IsLocallyUniform L) : conePa
 theorem prepend_digit_unit_invariant (β : (ZMod (p ^ (j + 1)))ˣ) {L} (hL : IsLocallyUniform L) : prependDigitFiltration G (fun ω ↦ β * L ω) = prependDigitFiltration G
     L := by
   obtain ⟨_, y, i⟩ := uniform_first_tail_indep hL
-  obtain ⟨κ, hk⟩ := exists_mul_carry_of_low_digit j β.1
+  have exists_mul_carry_of_low_digit (β : ZMod (p ^ (j + 1))) : ∃ κ : ZMod p → ZMod (p ^ j), ∀ x,
+      dropLowestDigit p j (β * x) = reducedSubspaceHom p j β * dropLowestDigit p j x + κ (zmodBaseDigit p 0 x) := open Nat ZMod in by
+    refine ⟨fun a ↦ ↑(β.val * a.val / p), fun x ↦ ?_⟩
+    simp only [dropLowestDigit, reducedSubspaceHom, zmodBaseDigit, pow_zero, Nat.div_one, val_natCast, val_mul, pow_succ' p j, mod_mul_right_div_self, ZMod.natCast_mod]
+    conv_lhs => rw [← mod_add_div x.val p, mul_add, mul_left_comm β.val p, add_mul_div_left _ _ (Nat.Prime.pos Fact.out)]
+    grind
+  obtain ⟨κ, hk⟩ := exists_mul_carry_of_low_digit β.1
   simp [prependDigitFiltration, comp_def, lowest_digit_mul, hk]
   erw [SpecialFiberModel.partition_mul_nonzero_eq $ (is_unit_iff_lowest_digit_ne_zero _).1 β.isUnit,
     box_partition_shift_eq_of_digit_le hG.is_equivariant_replication_family.eqv (hG.le_scaled_partition_of_weight_le h)

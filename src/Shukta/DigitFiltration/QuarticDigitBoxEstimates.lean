@@ -1796,16 +1796,6 @@ theorem real_kernel_box_translate_of_pairing {z : OnePoint (ZMod p) → M.F} {V 
 
 variable {W : PrimeFiberFilteredSystem p} [W.IsDense]
 
-/-- With independently supported inputs, a common translation passes through the real kernel scaled by the number of points. -/
-theorem real_kernel_box_indep_translate {Γ Δ : Type} {Z₁ : DigitSampleSpace → Γ} {Z₂ : DigitSampleSpace → Δ} (hi : Indep Z₁ Z₂) {x : W.M.F} (hx : IsNonpositiveOnFixedPoints x)
-    (hx₁ : IsFixedOverVariable Z₁ x) {y : OnePoint (ZMod p) → W.M.F} (hy : ∀ v ∈ N, IsFixedOverVariable Z₂ (y v)) (s : OnePoint (ZMod p)) :
-    realPlaceFourierKernel p N (fun v ↦ x ⊞₂ y v) s = (N.card : ℝ≥0) • x ⊞₂ realPlaceFourierKernel p N y s := by
-  have hfix : IsFixedOverVariable Z₂ (realPlaceFourierKernel p N y s) :=
-    FlatWindowPairing.projective_conv_fixed_by_stabilizer (by simpa [ProjectiveDigit.invFun_prime_field_point_apply] using hy) _
-  rw [cone_box_comm, ← real_kernel_box_translate_of_pairing N s
-    (by rw [pairing_eq_zero_of_indep hi hx hx₁ hfix, Finset.sum_eq_zero fun v hv ↦ pairing_eq_zero_of_indep hi hx hx₁ (hy v hv)])]
-  simp only [cone_box_comm x]
-
 open Filter Topology
 
 namespace RealKernelDigitNorm
@@ -2405,35 +2395,6 @@ theorem split_profile_assembly_norm_sq (hW : HasExplicitDigitIntervalCriteria) (
   simp_rw [limitTowerPairing, upperSplitDigitProfile, lowerSplitDigitProfile, H]
   rw [← Finset.sum_mul, ← Finset.sum_mul, sum_cutoff_profile_eq_mul_add hm, sum_cutoff_profile_eq_mul_add hm]
   ring
-
-/-- The squared norm of the real kernel for successive cutoff profiles has an explicit bound in the cutoff, node count, and set-weight self-pairing. -/
-theorem step_real_kernel_norm_sq_upper (hW : HasExplicitDigitIntervalCriteria) (hU : MeasurableSet U) (hUI : U ⊆ openDigitInterval p) (hm : m < n) (hk : 3 ≤ N.card)
-    (hE : IsLocallyUniform (commonRefinement E₁ E₂)) (s : OnePoint (ZMod p)) :
-    radialNorm (realPlaceFourierKernel p N (fun v ↦ projectiveDigitPair S n (buildLocalModel (m + 1) (restrictedIdentityWeight U)) (buildLocalModel m (restrictedIdentityWeight U)) E₁ E₂ v) s) ^ 2 ≤
-      (m * (2 * (N.card : ℝ) ^ 2) + ((N.card : ℝ) ^ 2 + ((N.card : ℝ) - 2) ^ 2) / 2) * digitWeightPairing p (restrictedIdentityWeight U) (restrictedIdentityWeight U) := open RealKernelDigitNorm Finset in by
-  have hb j (hj : j ≤ n) := is_bounded_decreasing_prefix_profile (measurable_set_digit_weight hU) ⟨_, set_digit_weight_le_prime_of_criteria hUI⟩ hj
-  have key := real_kernel_norm_sq_le_profile_energy S (N := N) (fun _ ↦ hb _ hm) (fun _ ↦ hb _ hm.le)
-    (fun _ i μ _ ↦ by unfold buildLocalModel; split_ifs <;> first | omega | simp)
-    hE (DigitProbability.indep_const_of_local hE.1) (y := fun _ ↦ 0) (fun _ _ g _ ↦ digit_smul_zero g) s
-  simp only [box_zero_right, ProjectiveDigit.fiber_zero_family, radial_norm_zero, zero_pow two_ne_zero, add_zero] at key
-  refine key.trans_eq ?_
-  rw [← sum_cutoff_profile_eq_mul_add hm, sum_mul]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [digitWeightPairing, ← integral_const_mul, ← setIntegral_eq_integral_of_forall_compl_eq_zero (μ := logDigitMeasure p)
-    fun μ hμ ↦ by rw [digit_weight_profile_comparison fun h ↦ hμ (hUI h)]; simp]
-  refine setIntegral_congr_fun measurableSet_Ioo fun μ hμ ↦ ?_
-  simp only [sum_const, nsmul_eq_mul, scaledLimitDigitScore, buildLocalModel, Pi.sub_apply]
-  by_cases hU : μ ∈ U
-  · have hg : restrictedIdentityWeight U μ = μ.toNNReal := Set.indicator_of_mem hU _
-    rcases lt_trichotomy i m with h | rfl | h
-    · simp [h, Nat.lt_succ_of_lt h, limit_score_zero_weights]
-      ring
-    · have hds := (uniform_limit_lower_and_map (N := N) (ω := 1) (by push_cast; linarith [show (3 : ℝ) ≤ N.card by exact_mod_cast hk]) le_rfl).1
-      simp only [uniformLimitScore] at hds
-      simp [hg, div_self (Real.toNNReal_pos.mpr (one_pos.trans hμ.1)).ne', hds, Real.coe_toNNReal _ (one_pos.trans hμ.1).le]
-      ring
-    · simp [Nat.not_lt.2 h, Nat.not_lt.2 (Nat.le_of_lt h), ne_of_gt h, limit_score_zero_weights]
-  · split_ifs <;> simp [digit_weight_profile_comparison hU, limit_score_zero_weights]
 
 variable {n : ℕ} {N : Finset (OnePoint (ZMod p))} {a c : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0}
 

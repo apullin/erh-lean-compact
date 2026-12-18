@@ -94,6 +94,8 @@ private theorem box_sum_overlap_left_eq_assembly {E} (hE : IsLocallyUniform E)
   exact DigitFiltrations.finset_box_fold_congr_on fun m hm ↦ by
     rw [hrow, S.partial_digit_finset_sum_eq_box (fun k _ ↦ hγ _ k) (mem_range.1 hm) hE]
 
+open ShuktaAnalysis.DigitProfilePairing Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space ShuktaAnalysis.Cone ShuktaAnalysis.Cone.Order in
+open ShuktaAnalysis.DigitProfilePairing Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space ShuktaAnalysis.Cone ShuktaAnalysis.Cone.Order in
 open Matrix Finset Equiv FiniteDigitModels in
 /-- A profile valuation plus its digitwise overlap correction bounds the pairing with an interleaved projective filtration from below. -/
 theorem profile_overlap_le_adapted_pairing (ha : IsBoundedDecreasingDigitProfile n a) (hc : IsBoundedDecreasingDigitProfile n c) (hb : IsBoundedDecreasingDigitProfile n b) (he : IsBoundedDecreasingDigitProfile n e)
@@ -112,13 +114,52 @@ theorem profile_overlap_le_adapted_pairing (ha : IsBoundedDecreasingDigitProfile
   have rmem j k (hk : k ∈ range (n + 1)) := h2 _ (Cone.gen (Or.inl ⟨_, _, overlap j k, by simpa using hk, rfl⟩))
   have right := box_sum_overlap_left_eq_assembly S hU.snd (fun k j ↦ overlap j k) (sum_profile_overlap_col ha hc)
   rw [← finset_box_comm_of_mem_flat flat _ _ (fun j _ k hk ↦ rmem j k hk)] at right
+  have overlap_valuation_eq_of_tail_formulas (hI1 : ∀ i μ, ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
+        (if i < j then digitProfileOverlap p a c j j' μ else 0) = restrictToDigitInterval p (a i) μ) (hI2 : ∀ i μ, ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
+        (if i < j' then digitProfileOverlap p a c j j' μ else 0) = restrictToDigitInterval p (c i) μ) (hJointTailEstimate : ∀ i μ, ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
+        (if i < j ∧ i < j' then digitProfileOverlap p a c j j' μ else 0) = min (restrictToDigitInterval p (a i) μ) (restrictToDigitInterval p (c i) μ)) : ∑ j ∈ Finset.range (n + 1), ∑ j' ∈ Finset.range (n + 1),
+        (limitTowerPairing p n (buildLocalModel (max j j') (digitProfileOverlap p a c j j')) e + limitTowerPairing p n (buildLocalModel (min j j') (digitProfileOverlap p a c j j')) b) =
+        limitTowerPairing p n (a + c) e + ∑ m ∈ Finset.range n, digitWeightPairing p (restrictToDigitInterval p (a m ⊓ c m)) (restrictToDigitInterval p (b m - e m)) := open Finset in by
+    have H := is_small_bias_profile_overlap (p := p) ha hc
+    let g := digitProfileOverlap p a c
+    unfold limitTowerPairing
+    simp only [← sum_add_distrib]
+    rw [sum_congr rfl fun _ _ ↦ sum_comm, sum_comm]
+    refine sum_congr rfl fun i _ ↦ ?_
+    have he' := digit_weight_restrict_profile (p := p) he i
+    have hd := digit_weight_restrict_profile_sub (p := p) hb he i
+    have tail (P : ℕ → ℕ → Prop) [DecidableRel P] {d} (D : IsSupportedDigitWeight p d) :
+        digitWeightPairing p (fun μ ↦ ∑ j ∈ range (n+1), ∑ k ∈ range (n+1), if P j k then g j k μ else 0) d =
+        ∑ j ∈ range (n+1), ∑ k ∈ range (n+1), if P j k then digitWeightPairing p (g j k) d else 0 := by
+      have h := ProjectiveProfileDecomposition.digitWeightPairing_sum_smul
+        (range (n+1) ×ˢ range (n+1)) (fun x ↦ if P x.1 x.2 then 1 else 0)
+        (fun x ↦ g x.1 x.2) (fun x _ ↦ (H x.1 x.2).1) D.1
+      simp [sum_product, ite_smul, apply_ite, ite_mul, FlatWindowPairing.digit_weight_pairing_comm d] at h
+      rw [← h]
+      congr 1
+      ext
+      simp [Finset.sum_apply, ite_apply]
+    have h := tail (fun j k ↦ i < j ∧ i < k) hd
+    simp only [g, hJointTailEstimate] at h
+    have hmin : restrictToDigitInterval p (a i ⊓ c i) = fun μ ↦ min (restrictToDigitInterval p (a i) μ) (restrictToDigitInterval p (c i) μ) :=
+      funext fun μ ↦ by simp [restrict_digit_interval_apply]; aesop
+    rw [Pi.add_apply, restrict_digit_interval_add,
+      digit_weight_pairing_add_left he' (digit_weight_restrict_profile ha i) (digit_weight_restrict_profile hc i),
+      ← funext (hI1 i), ← funext (hI2 i), tail (fun j _ ↦ i < j) he', tail (fun _ k ↦ i < k) he', hmin, h]
+    simp only [← sum_add_distrib]
+    refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ ?_
+    have add := supported_digit_weight_pairing_add_right (H j k) he' hd
+    rw [restrict_digit_add_tsub_of_le (hbe i)]
+    simp only [g, buildLocalModel]
+    have z f : digitWeightPairing p (restrictToDigitInterval p 0) f = 0 := by simp [restrictToDigitInterval, digitWeightPairing]
+    split_ifs <;> simp only [restrict_digit_eq_of_zero_outside (H j k).2, z, add] <;> grind
   rw [← box_sum_overlap_left_eq_assembly S hU.joint_uniform_fst overlap (sum_profile_overlap_row ha hc), ← right,
     ← flat.finset_box_fold_pointwise_box (fun j hj ↦ flat.finset_box_fold_mem_cone fun j' _ ↦ lmem j hj j')
       (fun j _ ↦ flat.finset_box_fold_mem_cone fun j' hj' ↦ rmem j j' hj'),
     DigitFiltrations.finset_box_fold_congr_on (fun j hj ↦
       (flat.finset_box_fold_pointwise_box (fun j' _ ↦ lmem j hj j') (fun j' hj' ↦ rmem j j' hj')).symm),
     cone_pairing_comm,
-    ← overlap_valuation_eq_of_tail_formulas ha hc hb he hbe
+    ← overlap_valuation_eq_of_tail_formulas
       (profile_overlap_sum_left_tail ha hc) (profile_overlap_sum_right_tail ha hc) (profile_overlap_joint_tail_eq_min ha hc)]
   refine le_trans ?_ (pairing_finset_box_fold _ _ _)
   refine sum_le_sum fun j hj ↦ le_trans ?_ (pairing_finset_box_fold _ _ _)
@@ -135,13 +176,21 @@ theorem profile_overlap_le_adapted_pairing (ha : IsBoundedDecreasingDigitProfile
   rw [restrict_digit_eq_of_zero_outside hw.2] at assemble
   rw [cone_pairing_comm, ← assemble hj hU.joint_uniform_fst, ← assemble hj' hU.snd]
   have step {k} (hk : k ≤ n) := is_bounded_decreasing_prefix_profile hw.1.1 hBound hk
+  have profile_pairing_cross_le_parallel {x y : ℕ → ℝ → ℝ≥0} (hx : IsBoundedDecreasingDigitProfile n x) (hy : IsBoundedDecreasingDigitProfile n y) (hyx : ∀ i, ∀ μ ∈ openDigitInterval p, y i μ ≤ x i μ) : limitTowerPairing p n x e + limitTowerPairing p n y b ≤ limitTowerPairing p n x b + limitTowerPairing p n y e := open Finset in by
+    unfold limitTowerPairing
+    rw [← sum_add_distrib, ← sum_add_distrib]
+    refine sum_le_sum fun i _ ↦ ?_
+    rw [restrict_digit_add_tsub_of_le (hbe i), supported_digit_weight_pairing_add_right (digit_weight_restrict_profile hx i) (digit_weight_restrict_profile he i) (digit_weight_restrict_profile_sub hb he i),
+      supported_digit_weight_pairing_add_right (digit_weight_restrict_profile hy i) (digit_weight_restrict_profile he i) (digit_weight_restrict_profile_sub hb he i), restrict_digit_add_tsub_of_le (hyx i),
+      digit_weight_pairing_add_left (digit_weight_restrict_profile_sub hb he i) (digit_weight_restrict_profile hy i) (digit_weight_restrict_profile_sub hx hy i)]
+    linarith [digit_weight_pairing_nonneg (p := p) (restrictToDigitInterval p (x i - y i)) (restrictToDigitInterval p (b i - e i))]
   have lower {i k} (hi : i ≤ n) (h : k ≤ i)
       (G : Matrix (Fin 2) (Fin 2) (ZMod (p ^ n))) (hG : IsUnit G.det) :=
     have X := step hi
     have Y := step (h.trans hi)
     if hF : IsProjectiveAdaptedBasis E₁ E₂ w (windowLogLinearForm (G 0) ![E₁, E₂]) (windowLogLinearForm (G 1) ![E₁, E₂]) then
-      (profile_pairing_cross_le_parallel X Y hb he
-        (fun m μ _ ↦ by unfold buildLocalModel; bound) hbe).trans_eq
+      (profile_pairing_cross_le_parallel X Y
+        (fun m μ _ ↦ by unfold buildLocalModel; bound)).trans_eq
         ((pairing_assemble_boxes S (joint_uniform_of_unit_pair_matrix hE
           ((Matrix.isUnit_iff_isUnit_det G).2 hG)) X Y hb he).symm.trans
             (congrArg (conePairing _) (paired_assembly_eq_box_of_adapted_basis S hb he hint hE hF)).symm)

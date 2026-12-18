@@ -2173,12 +2173,6 @@ theorem mem_unit_padded_product_iff {Y : J → M.Sub ι} {x} :
     x ∈ (unitPaddedProduct Y).1 ↔ ∀ j, (fun i ↦ x (i, (), j)) ∈ (Y j).1 :=
   RankedSubquotientCalculus.mem_unit_padded_product_iff
 
-theorem unit_padded_product_inf (Y Z : J → M.Sub ι) : unitPaddedProduct (fun j ↦ Y j ⊓ Z j) = unitPaddedProduct Y ⊓ unitPaddedProduct Z := by
-  simp [unitPaddedProduct, Sub.indexed_subspace_product_inf, Sub.subspace_pullback_inf]
-
-theorem unit_padded_product_sup (Y Z : J → M.Sub ι) : unitPaddedProduct (fun j ↦ Y j ⊔ Z j) = unitPaddedProduct Y ⊔ unitPaddedProduct Z := (congrArg (RankedSubquotientCalculus.reindexSubspace ((Equiv.refl ι).prodCongr (Equiv.punitProd J).symm))
-    (Sub.indexed_subspace_product_sup Y Z)).trans (OrderIso.map_sup _ _ _)
-
 open Sub in
 theorem replicate_product_eq_unit_padded_pow (U : J → M.Sub Unit) : (indexedSubspaceProduct U).replicateSubspace ι = unitPaddedProduct fun j ↦ (U j).pow ι := (RankedSubquotientCalculus.unit_product_pow_eq_replicate U).symm
 

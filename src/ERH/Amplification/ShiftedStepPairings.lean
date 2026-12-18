@@ -1237,24 +1237,6 @@ theorem ShuktaAnalyticData.exists_approximate_projective_pair {x x' : w.W.M.F} {
   show _ ≤ (radialNorm x ^ 2 + radialNorm x' ^ 2 - dist x x' ^ 2) / 2
   linarith [pow_le_pow_left₀ dist_nonneg (w.dist_le_of_most_reductions_close hx hx' hδ hS hS' hK ω hω h hε) 2]
 
-theorem ShuktaAnalyticData.HasApproximateProjectivePair.radial_norm_le_of_projective_pair {β : L ≃ₐ[ℚ] L} {q : ℕ} [NeZero q] {a : ℕ → ℝ → ℝ≥0}
-    (J : w.HasApproximateProjectivePair sc β q a) {X : DigitSampleSpace → modularBasisCoordinates w.D q} (hX : IsLocallyUniform X) {Γ : Type} {Z : DigitSampleSpace → Γ} (integerNodeProjectiveConv : Loc Z) :
-    sc.ω.HasSmallExceptionalPrimeWeight sc.e fun P ↦ dist (w.reducedSubspaceHom P (J.Y X)) (w.reducedSubspaceHom P (kernelPartitionFiltration w.W Z)) ≤
-      sc.e + √((radialNorm (J.Y X) + sc.e) ^ 2 + H Z) := by
-  refine (J.names X hX).mono _ le_rfl fun P hP hQ ↦ ?_
-  have hSp := J.prime_support_in_coordinates hP
-  obtain ⟨E, hE⟩ := J.exists_approx_residue_pattern w hX P hP
-  set c : (w.A.res P).M.F := w.toRationalShuktaData.specialFiberDigitFiltration P sc.n a E
-  have h1 := hQ E $ hE.mono $ by linarith [sc.mismatch_tolerance_pos]
-  have : 0 ≤ conePairing c (kernelPartitionFiltration (w.A.res P) Z) := w.toRationalShuktaData.approx_projective_pair_of_prime_bounds P J.prefixAggregate hE.unitIntervalMeasure integerNodeProjectiveConv
-  have hnc : radialNorm c ≤ radialNorm (J.Y X) + sc.e :=
-    ((dist_triangle_left c 0 _).trans $ add_le_add h1 (w.reduced_subspace_hom_mean_norm hSp $ J.Y X).2.le).trans_eq $ add_comm _ _
-  rw [w.reduced_subspace_hom_partition hSp integerNodeProjectiveConv]
-  exact (dist_triangle _ c _).trans (add_le_add h1 (by
-    apply Real.le_sqrt_of_sq_le
-    rw [dist_sq_eq_norm_sq_sub_pairing]
-    rw [norm_sq_partitionFiltration integerNodeProjectiveConv]
-    nlinarith [radial_norm_nonneg c]))
 end
 
 section

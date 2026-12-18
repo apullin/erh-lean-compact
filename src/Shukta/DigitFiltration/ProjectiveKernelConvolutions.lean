@@ -2527,17 +2527,6 @@ theorem dist_le_truncation_add_sqrt_step_dist (hTotalValuationOne : M.totalValua
   dist_le_truncation_add_step_error hxy A
 variable [Infinite K] [CharP K p] [PerfectRing K p]
 variable {α α' β β' : M.F}
-/-- Compatible assembled cells approximate the target specializations on average, with a bounded rounded convolution as the splitting filtration. -/
-theorem exists_prime_grid_assembly_approx (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : IsOppositeFiltration β' β)
-    (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ cutoffThreshold J : ℕ, 0 < J ∧ ∀ ϱ ≥ cutoffThreshold, ∀ j, ∃ (e : IntegralOppositePair M) (c : Fin J → IntegralOppositePair M),
-      (∀ S, IsSplitElement (α ⊞₂ β) (α' ⊞₂ β') S → IsSplitElement e.z e.z' S) ∧
-      (∃ (κ : ℝ≥0) (R : ℕ), e.z = truncateToIntegralFiltration R (κ • (α ⊞₂ β))) ∧
-      (∀ i, IsCellwiseAssembly e (c i) fun m ↦ primePowerGridCell p H.first_pair_opposite j (Int.fract ((((i : ℕ) : ℝ) - m) / J)) ϱ) ∧
-      ∑ i, dist (ξ.gradedJetEvaluation j s (c i)) (ξ.gradedJetEvaluation j s (primePowerGridCell p hβ j ((i : ℕ) / J) ϱ)) ≤ J * ε :=
-  (exists_assembled_grid_dist_sum_le hM H hβ ξ hξ s hε).imp fun _ ↦ .imp fun _ ↦ .imp_right fun h r hr j ↦
-    (h r hr j).imp fun e ↦ .imp fun c ⟨κ, R, _, he, hc, h⟩ ↦ ⟨he.4, ⟨κ, R, by simpa using he.z⟩, hc, h⟩
 /-- At every level and sufficiently large cutoff, shifts can be chosen so the reduced pairing for the second pair is bounded by the first plus tolerance. -/
 theorem exists_shifts_pairing_comparison (hM : M.totalValuation = 1) (H : AreCompatibleOppositePairs α α' β β') (hβ : IsOppositeFiltration β' β)
     (ξ : FrobeniusFamilyFiltration p M) (hξ : ∀ t, IsSplitAlongFiltration (α ⊞₂ β) (α' ⊞₂ β') (ξ.evaluationFiber t)) (s : OnePoint K)

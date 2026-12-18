@@ -21,9 +21,13 @@ theorem filtration_action_convolution {G : Type} [Group G] (a : SubspaceSystemAc
 theorem continuous_filtration_group_action {G : Type} [Group G] (a : SubspaceSystemAction G M) (g : G) : Continuous (a.actOnFiltration2 g) :=
   (isometry_rank_hom_filtration_map _ _).continuous
 
+open Filter finitaryDigitAutomorphisms in
 theorem limit_compatibility_of_filtration_steps {v : DigitVector p} {φ : DigitCovector p} (hφ : IsFiniteNonzeroCovector p φ) (h : φ v ≠ 0) :
     ∃ g : finitaryDigitAutomorphisms p, ∀ X : ProjectiveDigitRealization a, X.F v = a.actOnFiltration2 g (X.f 0) ∧ X.H φ = a.actOnFiltration2 g (X.h 0) := by
-  obtain ⟨g, statusFlagWeight, hg⟩ := exists_finitary_map_incident_pair hφ h
+  have exists_finitary_map_incident_pair {v} (h : φ v ≠ 0) : ∃ g : finitaryDigitAutomorphisms p, g.1 (e p 0) = v ∧ contragredientAction g (coordinateCovector p 0) = (φ v)⁻¹ • φ := by
+    simpa using exists_finitary_map_standard_frame (fun _ : Fin 1 ↦ v) (fun _ ↦ (φ v)⁻¹ • φ)
+      (fun _ ↦ hφ.smul (inv_ne_zero h)) (by simp_all)
+  obtain ⟨g, statusFlagWeight, hg⟩ := exists_finitary_map_incident_pair h
   refine ⟨g, fun X ↦ ⟨?_, ?_⟩⟩
   · rw [← statusFlagWeight]; exact (X.vector_equivariant g _ (digit_basis_vector_ne_zero 0)).symm
   · rw [← X.covector_smul_invariant _ φ (inv_ne_zero h), ← hg]; exact (X.covector_equivariant g _ (coordinate_covector_is_finite 0)).symm
