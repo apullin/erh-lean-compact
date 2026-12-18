@@ -1658,12 +1658,6 @@ def exists_tensor_power_slice_ge (a : ∀ v, X v) (b : ∀ v, X' v) : ∀ p, pro
 @[simp] theorem sum_tensor_input_inr (a : ∀ v, X v) (b : ∀ v, X' v) (v : V') : exists_tensor_power_slice_ge a b (.inr v) = b v := rfl
 
 
-theorem sum_over_sum_inputs {R : Type} [AddCommMonoid R] [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)]
-    [Fintype V'] [DecidableEq V'] [∀ v, Fintype (X' v)] (H : (∀ p, projectiveFiberConstruction X X' p) → R) :
-    ∑ x, H x = ∑ a, ∑ b, H (exists_tensor_power_slice_ge a b) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (.sumPiEquivProdPi _) _ _ fun x ↦ congrArg H (by aesop)
-
 def subspaceTensorBox (S : (∀ v, X v) → ℚ) (T : (∀ v, X' v) → ℚ) (x : ∀ p, projectiveFiberConstruction X X' p) :=
   S (fun v ↦ x (.inl v)) * T fun v ↦ x (.inr v)
 
@@ -1675,12 +1669,6 @@ def parameterTensorBox (S : GradedSubspaceFamily B Z W V X) (T : GradedSubspaceF
 theorem parameter_tensor_ne_zero_iff {T : GradedSubspaceFamily B Z W V X} : T ≠ 0 ↔ ∃ z w x, T z w x ≠ 0 := by
   simp [funext_iff]
 
-
-theorem parameter_tensor_box_ne_zero {S : GradedSubspaceFamily B Z W V X} {T : GradedSubspaceFamily B Z' W' V' X'} (hS : S ≠ 0) (hT : T ≠ 0) :
-    parameterTensorBox S T ≠ 0 :=
-  let ⟨z, w, x, h⟩ := parameter_tensor_ne_zero_iff.1 hS
-  let ⟨z', w', x', h'⟩ := parameter_tensor_ne_zero_iff.1 hT
-  parameter_tensor_ne_zero_iff.2 ⟨fun b ↦ (z b, z' b), fun b ↦ (w b, w' b), exists_tensor_power_slice_ge x x', mul_ne_zero h h'⟩
 
 theorem of_ordinary_tensor_ne_zero_iff {T : (∀ v, X v) → ℚ} : GradedSubspaceFamily.ofOrdinaryTensor B T ≠ 0 ↔ T ≠ 0 := by
   simp [GradedSubspaceFamily.ofOrdinaryTensor, funext_iff]
@@ -1762,13 +1750,6 @@ theorem coordinateSubstitution (e : Z'' ≃ Z) (κ : W'' → W) {g : (∀ v, X''
     (h : ∀ z w x, S z w x = T (fun b ↦ e (z b)) (fun b ↦ κ (w b)) (g x)) : IsTensorReducible S y'' T y :=
   reduces_of_equiv_and_local_kernel e κ (Loc.subst hg) fun z w x ↦ by
     simp [h, applyTensorKernel]
-private theorem reindex_parameter_pair {S : GradedSubspaceFamily B Z' W' V X}
-    (e : Z' ≃ Z) (k : W' ≃ W)
-    (h : ∀ z w x, S z w x = T (fun b ↦ e (z b)) (fun b ↦ k (w b)) x) :
-    IsTensorReducible S y T y ∧ IsTensorReducible T y S y :=
-  ⟨.coordinateSubstitution e k (g := id) (fun v _ _ h ↦ h v rfl) h,
-    .coordinateSubstitution e.symm k.symm (g := id) (fun v _ _ h ↦ h v rfl) fun _ _ _ ↦ by simp [h]⟩
-
 theorem ultralimit_of_raw_step_eq {S : GradedSubspaceFamily B Z'' W'' V X} (h : S.IsGridStep T) : IsTensorReducible S y T y := by
   obtain ⟨f, κ, c, h⟩ := h
   exact .inr ⟨f, κ, c, _, Loc.subst (g := id) fun v a a' H ↦ H v rfl, funext₃ fun z w x ↦ by
@@ -1800,8 +1781,8 @@ theorem reduces_tensor_box_left (h : IsTensorReducible S y'' T y) : IsTensorRedu
   refine Eq.trans (b := applyFiberKernel _ (parameterTensorBox U (applyParameterStep f κ c T))) ?_ (congrArg _ ?_)
   · funext z w a
     simp [parameterTensorBox, applyFiberKernel, subspaceTensorBox, applyTensorKernel, mul_sum]
-    rw [sum_over_sum_inputs, sum_comm]
-    simp [mul_left_comm]
+    rw [← (Equiv.sumPiEquivProdPi _).symm.sum_comp, Fintype.sum_prod_type, sum_comm]
+    simp [Equiv.sumPiEquivProdPi, mul_left_comm]
   funext zz ww x
   simp [parameterTensorBox, subspaceTensorBox, applyParameterStep, mul_sum, mul_ite]
   rw [← (Equiv.arrowProdEquivProdArrow _ _ _).symm.sum_comp,
@@ -1816,10 +1797,6 @@ theorem reduces_tensor_box_swap : IsTensorReducible (parameterTensorBox T U) (Su
     (g := fun x ↦ exists_tensor_power_slice_ge (fun v ↦ x (.inr v)) fun v ↦ x (.inl v))
     (by simp_all [HasValuationEncoding]) fun _ _ _ ↦ mul_comm _ _
 
-theorem reduces_tensor_box_right (h : IsTensorReducible S y'' T y) [Fintype Z''] [Fintype V''] [DecidableEq V'']
-    [∀ v, Fintype (X'' v)] : IsTensorReducible (parameterTensorBox S U) (Sum.elim y'' y') (parameterTensorBox T U) (Sum.elim y y') :=
-  reduces_tensor_box_swap.trans ((reduces_tensor_box_left h).trans reduces_tensor_box_swap)
-
 end IsTensorReducible
 
 end Shukta.TensorValuations.ParameterizedTensorReduction
@@ -1831,28 +1808,34 @@ variable [Fintype B] [DecidableEq B] [Fintype Z] [Fintype W] [Fintype V] [Decida
 variable [Fintype A] [DecidableEq A] [Fintype M] (ψ : ParameterizedTensorValuation P B G)
 
 
-private theorem tensor_push_ne_zero {T : GradedSubspaceFamily B Z W V X} (h : V → V') (hT : T ≠ 0) : T.push h ≠ 0 :=
-  let ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 hT
-  parameter_tensor_ne_zero_iff.2 ⟨z, w, fun _ ↦ x, hx⟩
+theorem push_reduces_to_original (h : V → V') (T : GradedSubspaceFamily B Z W V X) (y : V' → P) :
+    IsTensorReducible (T.push h) y T (y ∘ h) ∧ IsTensorReducible T (y ∘ h) (T.push h) y := by
+  refine ⟨.coordinateSubstitution (.refl _) id
+    (g := fun a v ↦ a (h v) v) (fun v _ _ H ↦ congrFun (H _ rfl) v) (fun _ _ _ ↦ rfl), ?_⟩
+  by_cases hT : T = 0
+  · exact .inl hT
+  obtain ⟨-, -, a, -⟩ := parameter_tensor_ne_zero_iff.1 hT
+  exact .coordinateSubstitution (.refl _) id (g := stepRankOscillation h a)
+    (fun v x x' H ↦ funext fun u ↦ by simp_all [stepRankOscillation])
+    fun _ _ x ↦ by simp [GradedSubspaceFamily.push, push, stepRankOscillation]
 
 /-- A nonzero tensor obtained by a parameter step and a local kernel has valuation at most that of the original tensor. -/
 theorem val_le_of_nonzero_reduction {S : GradedSubspaceFamily B Z' W' V' X'} {T : GradedSubspaceFamily B Z W V X} {y' y}
     (h : IsTensorReducible S y' T y) (h0 : S ≠ 0) : ψ.val S y' ≤ ψ.val T y := by
   classical
-  rcases h with h | ⟨f, κ, c, K, hK, rfl⟩
-  · simp_all
+  obtain ⟨f, κ, c, K, hK, rfl⟩ := h.resolve_left h0
   have hs : applyParameterStep f κ c T ≠ 0 := fun e ↦ h0 (by rw [e]; ext; simp [applyFiberKernel, applyTensorKernel])
   obtain ⟨-, -, z7, -⟩ := parameter_tensor_ne_zero_iff.1 hs
   obtain ⟨s, α, β, L, rfl, rfl, hL⟩ := hK.exists_dual_oracle_funcs z7
   exact (ψ.push α _ h0).symm.trans_le
-    ((ψ.res _ (⟨L, fun _ _ ↦ hL _⟩) (tensor_push_ne_zero α h0)).trans
+    ((ψ.res _ (⟨L, fun _ _ ↦ hL _⟩) ((push_reduces_to_original α _ Subtype.val).2.target_ne_zero h0)).trans
     ((ψ.push β _ hs).trans_le (ψ.step _ ⟨f, κ, c, fun _ _ _ ↦ rfl⟩ hs)))
 
 /-- Represents a rational scalar as a parameterized tensor on the empty coordinate family with trivial parameter types. -/
 def scalarParameterTensor (B : Type) (c : ℚ) : GradedSubspaceFamily B Unit Unit Empty fun _ ↦ Unit := GradedSubspaceFamily.ofOrdinaryTensor B fun _ ↦ c
 
-theorem scalar_entry_reduces_to_tensor (T : GradedSubspaceFamily B Z W V X) (y : V → P) z43 z w x :
-    IsTensorReducible (scalarParameterTensor B (T z w x)) z43 T y := by
+theorem scalar_entry_reduces_to_tensor (T : GradedSubspaceFamily B Z W V X) (y : V → P) z w x :
+    IsTensorReducible (scalarParameterTensor B (T z w x)) Empty.elim T y := by
   classical
   refine (IsTensorReducible.coordinateSubstitution (Equiv.refl _) id (g := fun _ ↦ x) (fun _ _ _ _ ↦ rfl)
     fun _ _ _ ↦ ?_).trans
@@ -1868,8 +1851,8 @@ theorem eq_sum_indicator_tensors (T : GradedSubspaceFamily B Z W V X) : T = ∑ 
   ext
   simp [indicatorTensor]
 
-theorem indicator_tensor_reduces_to_scalar (i : (B → Z) × (B → W) × ∀ v, X v) (c : ℚ) (y : V → P) z44 :
-    IsTensorReducible (indicatorTensor i c) y (scalarParameterTensor B c) z44 := by
+theorem indicator_tensor_reduces_to_scalar (i : (B → Z) × (B → W) × ∀ v, X v) (c : ℚ) (y : V → P) :
+    IsTensorReducible (indicatorTensor i c) y (scalarParameterTensor B c) Empty.elim := by
   classical
   refine Or.inr ⟨fun b _ ↦ i.1 b, fun _ _ _ ↦ (), fun b _ a ↦ if a = i.2.1 b then 1 else 0,
     fun a _ ↦ ∏ v, if a v = i.2.2 v then 1 else 0,
@@ -1882,8 +1865,9 @@ theorem entropyProfile_nonneg (T : GradedSubspaceFamily B Z W V X) (y : V → P)
   by_cases hT : T = 0
   · rw [hT, ψ.zero]
   obtain ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 hT
-  simpa [scalarParameterTensor, ψ.val_eq_zero_of_constant_placement _ (Empty.elim : Empty → P) isEmptyElim] using val_le_of_nonzero_reduction ψ (scalar_entry_reduces_to_tensor T y Empty.elim z w x)
-    (of_ordinary_tensor_ne_zero_iff.2 (Function.ne_iff.2 ⟨Empty.elim, hx⟩))
+  exact (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim).symm.trans_le
+    (val_le_of_nonzero_reduction ψ (scalar_entry_reduces_to_tensor T y z w x)
+      (of_ordinary_tensor_ne_zero_iff.2 (Function.ne_iff.2 ⟨Empty.elim, hx⟩)))
 
 theorem parameter_val_mono_reduction {S : GradedSubspaceFamily B Z' W' V' X'} {T : GradedSubspaceFamily B Z W V X} {y' y}
     (h : IsTensorReducible S y' T y) :
@@ -1892,19 +1876,29 @@ theorem parameter_val_mono_reduction {S : GradedSubspaceFamily B Z' W' V' X'} {T
   · exact hS ▸ (ψ.zero y').trans_le (entropyProfile_nonneg ψ T y)
   exact val_le_of_nonzero_reduction ψ h hS
 
-theorem int_image_eq_map_of_cast_smul {S : GradedSubspaceFamily B Z' W' V' X'} {T : GradedSubspaceFamily B Z W V X} {y' y}
-    (h : IsTensorReducible S y' T y) (h' : IsTensorReducible T y S y') : ψ.val S y' = ψ.val T y :=
-  le_antisymm (parameter_val_mono_reduction ψ h) (parameter_val_mono_reduction ψ h')
+theorem int_image_eq_map_of_cast_smul {Y : V → Type} [∀ v, Fintype (Y v)] {S : GradedSubspaceFamily B Z' W' V Y}
+    {T : GradedSubspaceFamily B Z W V X} {y : V → P}
+    (e : Z' ≃ Z) (k : W' ≃ W) (g : ∀ v, Y v ≃ X v)
+    (h : ∀ z w x, S z w x = T (fun b ↦ e (z b)) (fun b ↦ k (w b)) fun v ↦ g v (x v)) :
+    ψ.val S y = ψ.val T y :=
+  le_antisymm
+    (parameter_val_mono_reduction ψ (.coordinateSubstitution e k (g := fun x v ↦ g v (x v))
+      (fun v _ _ h ↦ congrArg _ (h v rfl)) h))
+    (parameter_val_mono_reduction ψ (.coordinateSubstitution e.symm k.symm (g := fun x v ↦ (g v).symm (x v))
+      (fun v _ _ h ↦ congrArg _ (h v rfl)) fun _ _ _ ↦ by simp [h]))
 
 theorem val_specialize_parameters_le (T : GradedSubspaceFamily B Z W V X) (y : V → P) (u : B → Z → W) (θ : B → Z → ℚ) :
     ψ.val (GradedSubspaceFamily.ofOrdinaryTensor B (T.specializeParameters u θ)) y ≤ ψ.val T y :=
   parameter_val_mono_reduction ψ (.specializeParameters u θ)
 
 theorem comparison_bound_of_compatibility (hG : 0 < G) {ι : Type} [Fintype ι] (T : ι → GradedSubspaceFamily B Z W V X) y {s : ℝ}
-    (h : ∀ i, T i ≠ 0 → ψ.val (T i) y ≤ s) (h0 : ∑ i, T i ≠ 0) :
+    (h : ∀ i, ψ.val (T i) y ≤ s) (hs : 0 ≤ s) :
     ψ.val (∑ i, T i) y ≤ s + G * Real.log (Fintype.card ι) := by
   open Real in
   classical
+  by_cases h0 : ∑ i, T i = 0
+  · rw [h0, ψ.zero]
+    positivity
   have he := (exp_pos (s / G)).le
   have key (t : Finset ι) (ht : ∑ i ∈ t, T i ≠ 0) : exp (ψ.val (∑ i ∈ t, T i) y / G) ≤ t.card * exp (s / G) := by
     induction t using Finset.induction_on with
@@ -1913,13 +1907,12 @@ theorem comparison_bound_of_compatibility (hG : 0 < G) {ι : Type} [Fintype ι] 
       simp [sum_insert ha, card_insert_of_notMem ha] at ht ⊢
       by_cases hA : T a = 0
       · grind
-      have := exp_le_exp.2 (div_le_div_of_nonneg_right (h a hA) hG.le)
+      have := exp_le_exp.2 (div_le_div_of_nonneg_right (h a) hG.le)
       by_cases hR : ∑ i ∈ t, T i = 0
       · rw [hR, add_zero]
         nlinarith
       linarith [ψ.add y hA hR ht, ih hR]
-  have ⟨i, _⟩ := exists_ne_zero_of_sum_ne_zero h0
-  have := Nonempty.intro i
+  have := Nonempty.intro (exists_ne_zero_of_sum_ne_zero h0).choose
   rw [← div_le_div_iff_of_pos_right hG, add_div, mul_div_cancel_left₀ _ hG.ne',
     ← exp_le_exp, exp_add, exp_log (by positivity), mul_comm]
   exact key univ h0
@@ -1933,53 +1926,30 @@ theorem tensor_mul_reduces_to_box {Y : V → Type} [∀ v, Fintype (Y v)] (S : G
     .coordinateSubstitution (.refl _) id (g := fun a v ↦ (a (.inl v), a (.inr v)))
       (fun v _ _ H ↦ Prod.ext (H (.inl v) rfl) (H (.inr v) rfl)) fun _ _ _ ↦ rfl⟩
 
-theorem push_reduces_to_original (h : V → V') (T : GradedSubspaceFamily B Z W V X) (y : V' → P) :
-    IsTensorReducible (T.push h) y T (y ∘ h) ∧ IsTensorReducible T (y ∘ h) (T.push h) y := by
-  refine ⟨.coordinateSubstitution (.refl _) id
-    (g := fun a v ↦ a (h v) v) (fun v _ _ H ↦ congrFun (H _ rfl) v) (fun _ _ _ ↦ rfl), ?_⟩
-  by_cases hT : T = 0
-  · exact .inl hT
-  obtain ⟨-, -, a, -⟩ := parameter_tensor_ne_zero_iff.1 hT
-  exact .coordinateSubstitution (.refl _) id (g := stepRankOscillation h a)
-    (fun v x x' H ↦ funext fun u ↦ by simp_all [stepRankOscillation])
-    fun _ _ x ↦ by simp [GradedSubspaceFamily.push, push, stepRankOscillation]
+theorem parameter_tensor_prod_ne_zero {n} {T : GradedSubspaceFamily B Z W V X} (h : T ≠ 0) :
+    T.approx_tensor_pow n ≠ 0 :=
+  let ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 h
+  parameter_tensor_ne_zero_iff.2 ⟨fun b _ ↦ z b, fun b _ ↦ w b, fun v _ ↦ x v, prod_ne_zero_iff.2 fun _ _ ↦ hx⟩
 
-/-- Multiplies a finite family of parameterized tensors after grouping each coordinate and parameter by factor. -/
-def parameterTensorProd {n} (T : Fin n → GradedSubspaceFamily B Z W V X) :
-    GradedSubspaceFamily B (Fin n → Z) (Fin n → W) V fun v ↦ Fin n → X v :=
-  fun z w x ↦ ∏ i, T i (fun b ↦ z b i) (fun b ↦ w b i) fun v ↦ x v i
-
-theorem parameter_tensor_prod_ne_zero {n} {T : Fin n → GradedSubspaceFamily B Z W V X} (h : ∀ i, T i ≠ 0) : parameterTensorProd T ≠ 0 := by
-  choose z w x hx using fun i ↦ parameter_tensor_ne_zero_iff.1 (h i)
-  exact parameter_tensor_ne_zero_iff.2 ⟨fun b i ↦ z i b, fun b i ↦ w i b, fun v i ↦ x i v,
-    prod_ne_zero_iff.2 fun i _ ↦ hx i⟩
-
-theorem val_parameter_tensor_prod_eq_sum {n} (T : Fin n → GradedSubspaceFamily B Z W V X) (h : ∀ i, T i ≠ 0) y :
-    ψ.val (parameterTensorProd T) y = ∑ i, ψ.val (T i) y := by
-  induction n with
-  | zero =>
-    refine le_antisymm ((parameter_val_mono_reduction ψ (.coordinateSubstitution (.ofUnique _ _) (fun _ ↦ ())
-      (g := fun _ e ↦ e.elim) (·.elim) fun _ _ _ ↦ rfl
-      : IsTensorReducible _ _ (scalarParameterTensor B 1) Empty.elim)).trans_eq
-      (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim)) (entropyProfile_nonneg ψ _ y)
-  | succ n ih =>
-    rw [Fin.sum_univ_succ, ← ih _ fun i ↦ h _, ← ψ.mul y (h 0) (parameter_tensor_prod_ne_zero fun i ↦ h _)]
-    refine int_image_eq_map_of_cast_smul ψ (.coordinateSubstitution (Fin.consEquiv fun _ ↦ Z).symm (fun a ↦ (a 0, Fin.tail a))
-      (g := fun a v ↦ (a v 0, Fin.tail (a v))) (fun v _ _ H ↦ by simp_all)
-      fun _ _ _ ↦ ?_)
-      (.coordinateSubstitution (Fin.consEquiv fun _ ↦ Z) (fun a ↦ Fin.cons a.1 a.2)
-      (g := fun a v ↦ Fin.cons (a v).1 (a v).2) (fun v _ _ H ↦ by simp_all) fun _ _ _ ↦ ?_) <;>
-    simp [parameterTensorProd, GradedSubspaceFamily.tensorProductLocalFactorization, tensorProductLocalFactorization, Fin.prod_univ_succ, Fin.consEquiv, Fin.tail]
+private theorem pow_zero_reduction (T : GradedSubspaceFamily B Z W V X) (y : V → P) :
+    IsTensorReducible (T.approx_tensor_pow 0) y (scalarParameterTensor B 1) Empty.elim :=
+  .coordinateSubstitution (.ofUnique _ _) (fun _ ↦ ()) (g := fun _ e ↦ e.elim) (·.elim) fun _ _ _ ↦ rfl
 
 theorem pow (T : GradedSubspaceFamily B Z W V X) (y : V → P) (n : ℕ) : ψ.val (T.approx_tensor_pow n) y = n * ψ.val T y := by
-  rcases n with _ | n
-  · exact (val_parameter_tensor_prod_eq_sum ψ _ Fin.elim0 y).trans (by simp)
-  by_cases hT : T = 0
-  · have : T.approx_tensor_pow (n + 1) = 0 := by
-      ext
-      simp_all [GradedSubspaceFamily.approx_tensor_pow]
-    simp_all [ψ.zero]
-  exact (val_parameter_tensor_prod_eq_sum ψ _ (fun _ ↦ hT) y).trans (by simp)
+  induction n with
+  | zero =>
+    simp only [Nat.cast_zero, zero_mul]
+    exact le_antisymm ((parameter_val_mono_reduction ψ (pow_zero_reduction T y)).trans_eq
+      (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim)) (entropyProfile_nonneg ψ _ y)
+  | succ n ih =>
+    by_cases h : T = 0
+    · have : T.approx_tensor_pow (n + 1) = 0 := by ext; simp_all [GradedSubspaceFamily.approx_tensor_pow]
+      simp_all [ψ.zero]
+    rw [Nat.cast_succ, add_mul, one_mul, add_comm (_ * _), ← ih, ← ψ.mul y h (parameter_tensor_prod_ne_zero h)]
+    refine int_image_eq_map_of_cast_smul ψ (Fin.consEquiv _).symm (Fin.consEquiv _).symm
+      (fun _ ↦ (Fin.consEquiv _).symm) fun _ _ _ ↦ ?_
+    simp [GradedSubspaceFamily.approx_tensor_pow, GradedSubspaceFamily.tensorProductLocalFactorization,
+      tensorProductLocalFactorization, Fin.prod_univ_succ, Fin.consEquiv, Fin.tail]
 
 theorem exists_limit_of_valuation_cauchy {ι : Type} (hG : 0 < G) (𝒰 : Ultrafilter ι) (Ψ : ι → ParameterizedTensorValuation P B G) :
     ∃ ψ : ParameterizedTensorValuation P B G,
@@ -1991,12 +1961,10 @@ theorem exists_limit_of_valuation_cauchy {ι : Type} (hG : 0 < G) (𝒰 : Ultraf
       Tendsto (fun i ↦ (Ψ i).val T y) 𝒰 (𝓝 (limUnder 𝒰 fun i ↦ (Ψ i).val T y)) := by
     have bound (ψ : ParameterizedTensorValuation P B G) :
         ψ.val T y ≤ G * Real.log (Fintype.card ((B → Z) × (B → W) × (∀ v, X v))) := by
-      by_cases hT : T = 0
-      · rw [hT, ψ.zero]
-        positivity
-      rw [eq_sum_indicator_tensors T] at *
-      simpa using comparison_bound_of_compatibility ψ hG _ y
-        (fun i _ ↦ (parameter_val_mono_reduction ψ (indicator_tensor_reduces_to_scalar i _ y Empty.elim)).trans_eq (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim)) hT
+      rw [eq_sum_indicator_tensors T]
+      refine (comparison_bound_of_compatibility ψ hG _ y (s := 0) ?_ le_rfl).trans_eq (by simp)
+      exact (fun i ↦ (parameter_val_mono_reduction ψ (indicator_tensor_reduces_to_scalar i _ y)).trans_eq
+          (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim))
     obtain ⟨L, -, hL⟩ := isCompact_Icc.ultrafilter_le_nhds' (𝒰.map fun i ↦ (Ψ i).val T y)
       (Ultrafilter.mem_map.2 (univ_mem' fun i ↦ ⟨entropyProfile_nonneg _ T y, bound _⟩))
     exact tendsto_nhds_limUnder ⟨L, by simpa⟩
@@ -2027,18 +1995,12 @@ theorem val_ordinary_tensor_mul_eq_add {Y : V → Type} [∀ v, Fintype (Y v)] {
     (hT : T ≠ 0) {U : (∀ v, Y v) → ℚ} (hU : U ≠ 0) (y : V → P) :
     ψ.val (fun z w ↦ tensorProductLocalFactorization (T z w) U : GradedSubspaceFamily B Z W V _) y = ψ.val T y + ordVal ψ U y := by
   rw [← ψ.mul y hT (of_ordinary_tensor_ne_zero_iff.2 hU)]
-  refine And.elim (int_image_eq_map_of_cast_smul ψ) ?_
-  exact IsTensorReducible.reindex_parameter_pair (Equiv.prodPUnit _).symm (Equiv.prodPUnit _).symm fun _ _ _ ↦ rfl
+  exact int_image_eq_map_of_cast_smul ψ (Equiv.prodPUnit _).symm (Equiv.prodPUnit _).symm (fun _ ↦ .refl _) fun _ _ _ ↦ rfl
 
-theorem val_ordinary_tensor_prod_eq_sum {n} {T : Fin n → (∀ v, X v) → ℚ} (h : ∀ i, T i ≠ 0) y :
-    ordVal ψ (tensorFamilyProd T) y = ∑ i, ordVal ψ (T i) y := by
-  rw [← val_parameter_tensor_prod_eq_sum ψ _ (fun i ↦ of_ordinary_tensor_ne_zero_iff.2 (h i))]
-  refine And.elim (int_image_eq_map_of_cast_smul ψ) ?_
-  exact IsTensorReducible.reindex_parameter_pair (.ofUnique _ _) (.ofUnique _ _) fun _ _ _ ↦ rfl
-
-def sumRowMatrix {n} (σ : Fin n → Bool) : Fin (n + 1) :=
-  ⟨Fintype.card {i // σ i},
-    Nat.lt_succ_of_le ((Fintype.card_subtype_le _).trans_eq (Fintype.card_fin n))⟩
+private theorem ord_pow (T : (∀ v, X v) → ℚ) y n :
+    ordVal ψ (approx_tensor_pow n T) y = n * ordVal ψ T y := by
+  rw [ordVal, ordVal, ← pow ψ]
+  exact int_image_eq_map_of_cast_smul ψ (.ofUnique _ _) (.ofUnique _ _) (fun _ ↦ .refl _) fun _ _ _ ↦ rfl
 
 theorem exists_realizing_log_valuation (hG : 0 < G) : ∃ F : TensorValuation P, ψ.ExtendsTensorValuation F id id := by
   refine ⟨⟨fun x ↦ ordVal ψ x.T x.y, ψ.zero, fun _ _ _ h hT ↦ ψ.res _ (h.imp fun _ h _ _ ↦ h) (of_ordinary_tensor_ne_zero_iff.2 hT),
@@ -2049,45 +2011,36 @@ theorem exists_realizing_log_valuation (hG : 0 < G) : ∃ F : TensorValuation P,
   cases isEmpty_or_nonempty V
   · simp [ψ.val_eq_zero_of_constant_placement _ y isEmptyElim]
   refine le_of_mul_le_add_log_linear 1 hG.le fun n ↦ ?_
-  set m := max (ordVal ψ S y) (ordVal ψ T y)
-  set t := fun σ : Fin n → Bool ↦ tensorFamilyProd fun i ↦ cond (σ i) S T
-  have hc (σ : Fin n → Bool) i : cond (σ i) S T ≠ 0 := by
-    aesop
-  set U := fun k ↦ ∑ σ : {σ // sumRowMatrix σ = k}, t σ.1
-  have hk k (hk : GradedSubspaceFamily.ofOrdinaryTensor B (U k) ≠ 0) :
-      ordVal ψ (U k) y ≤ n * ordVal ψ (equalityTensor (A := Bool) univ) y + n * m := by
-    obtain ⟨z12, -⟩ := exists_ne_zero_of_sum_ne_zero (of_ordinary_tensor_ne_zero_iff.1 hk)
-    have := Nonempty.intro z12
-    calc _ ≤ _ := parameter_val_mono_reduction ψ (.of_tensor_restriction ((SpectralResolution.joinVal fun σ => by
-        have hστ := Fin.val_eq_of_eq (σ.2.trans z12.2.symm)
-        let e := Equiv.ofFiberEquiv (f := σ.1) (g := z12.1) fun c ↦
-          Fintype.equivOfCardEq (by cases c <;> first | exact hστ |
-            simpa using Fintype.card_compl_eq_card_compl (σ.1 ·) (z12.1 ·) hστ)
-        have he : ∀ i, z12.val (e i) = σ.val i := Equiv.ofFiberEquiv_map _
-        refine SpectralResolution.sub' (fun v a j ↦ a (e.symm j)) fun z ↦ ?_
-        simp [t, tensorFamilyProd]
-        refine Eq.trans ?_ (e.prod_comp _)
-        simp_all).imp fun _ h _ _ ↦ h))
-      _ = _ := val_ordinary_tensor_mul_eq_add ψ (of_ordinary_tensor_ne_zero_iff.2 (equality_tensor_ne_zero _)) (tensor_family_prod_ne_zero (hc z12.1)) y
-      _ ≤ ordVal ψ (approx_tensor_pow n (equalityTensor (A := Bool) univ)) y + n * m := by
-        refine add_le_add (parameter_val_mono_reduction ψ (.of_tensor_restriction
-          ((((equality_restriction_of_card_le univ (Fintype.card_subtype_le _)).transportData).trans
-            (equality_tensor_pow_equiv univ n).2.transportData).imp fun _ h _ _ ↦ h))) ?_
-        rw [val_ordinary_tensor_prod_eq_sum ψ (hc z12.1)]
-        refine (sum_le_sum fun i _ ↦ (?_ : _ ≤ m)).trans (by simp)
-        cases z12.1 i <;> simp [m]
-      _ = _ := by rw [tensor_pow_eq_family_prod, val_ordinary_tensor_prod_eq_sum ψ fun _ ↦ equality_tensor_ne_zero univ]
-                  simp
-  have hF : GradedSubspaceFamily.ofOrdinaryTensor B (tensorFamilyProd fun _ : Fin n ↦ S + T) =
-      ∑ k, GradedSubspaceFamily.ofOrdinaryTensor B (U k) := by
-    funext z w x
-    simp [GradedSubspaceFamily.ofOrdinaryTensor, U]
-    rw [Fintype.sum_fiberwise sumRowMatrix fun σ ↦ t σ x]
-    exact (prod_congr rfl fun i _ ↦ by simp).trans
-      (Fintype.prod_sum fun i c ↦ cond c S T fun v ↦ x v i)
-  have := comparison_bound_of_compatibility ψ hG _ y hk (hF ▸ of_ordinary_tensor_ne_zero_iff.2 (tensor_family_prod_ne_zero fun _ ↦ h))
-  simp [← hF, val_ordinary_tensor_prod_eq_sum ψ fun _ ↦ h] at this
-  grind
+  obtain ⟨W, hW, hr⟩ := PlaneLineIndex.exists_tensor_binomial_decomposition S T n
+  have e : GradedSubspaceFamily.ofOrdinaryTensor B (approx_tensor_pow n (S + T)) =
+      ∑ k : Fin (n + 1), GradedSubspaceFamily.ofOrdinaryTensor B (W k) := by
+    ext
+    simp [GradedSubspaceFamily.ofOrdinaryTensor, hW, sum_range]
+  rw [← ord_pow, ordVal, e, one_mul]
+  refine (comparison_bound_of_compatibility ψ hG _ y (s := n * (max (ordVal ψ S y) (ordVal ψ T y) +
+    ordVal ψ (equalityTensor (A := Bool) univ) y)) ?_ ?_).trans_eq (by simp)
+  · intro k
+    haveI : Nonempty (powersetCard (k : ℕ) (univ : Finset (Fin n))) :=
+      Fintype.card_pos_iff.1 (by simpa using Nat.choose_pos k.is_le)
+    have mul {X Y : V → Type} [∀ v, Fintype (X v)] [∀ v, Fintype (Y v)]
+        {U : (∀ v, X v) → ℚ} {D : (∀ v, Y v) → ℚ} (hu : U ≠ 0) (hd : D ≠ 0) :
+        ordVal ψ (tensorProductLocalFactorization U D) y = ordVal ψ U y + ordVal ψ D y :=
+      val_ordinary_tensor_mul_eq_add ψ (of_ordinary_tensor_ne_zero_iff.2 hu) hd y
+    refine (parameter_val_mono_reduction ψ (.of_tensor_restriction ((hr k).imp fun _ p _ _ ↦ p))).trans ?_
+    have hs := tensor_power_ne_zero hS k
+    have ht := tensor_power_ne_zero hT (n - k)
+    refine (mul (equality_tensor_ne_zero _) (tensor_mul_ne_zero hs ht)).trans_le ?_
+    rw [mul hs ht, ord_pow, ord_pow, mul_add, add_comm (n * _ : ℝ)]
+    refine add_le_add ?_ ?_
+    · rw [← ord_pow]
+      exact parameter_val_mono_reduction ψ (.of_tensor_restriction
+        (((equality_restriction_of_card_le univ (by simp [Nat.choose_le_two_pow])).trans
+          (equality_tensor_pow_equiv univ n).2).transportData.imp fun _ p _ _ ↦ p))
+    rw [Nat.cast_sub k.is_le]
+    nlinarith [le_max_left (ordVal ψ S y) (ordVal ψ T y), le_max_right (ordVal ψ S y) (ordVal ψ T y),
+      (Nat.cast_le (α := ℝ)).2 k.is_le]
+  exact mul_nonneg (by positivity) (add_nonneg (le_max_of_le_left (entropyProfile_nonneg ψ _ y))
+    (entropyProfile_nonneg ψ _ y))
 
 omit [Fintype W] [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] in
 /-- Products of binary-weight specializations of a tensor power can be realized as one binary-weight specialization of the multiplied power. -/
@@ -2112,50 +2065,14 @@ theorem exists_binary_specialization_prod (T : GradedSubspaceFamily B Z W V X) (
 
 set_option linter.unusedSectionVars false
 
-theorem ite_indicator_and_eq_mul {p q r : Prop} {hp : Decidable p} {hq : Decidable q} {hr : Decidable r}
-    (h : r ↔ p ∧ q) :
-    @ite ℚ r hr 1 0 = @ite ℚ p hp 1 0 * @ite ℚ q hq 1 0 := by
-  aesop
-
 open Classical in
-/-- A constrained injective parameter substitution followed by a local kernel gives a tensor reduction. -/
-theorem IsTensorReducible.reduces_of_inj_on_parameter_subset [Nonempty Z'] {S : GradedSubspaceFamily B Z' W' V' X'} {T : GradedSubspaceFamily B Z W V X} {y' : V' → P}
-    {y : V → P} (j : B → Z' → Z) (D : B → Set Z') (hj : ∀ b, (D b).InjOn (j b)) (κ : W' → W) {K}
-    (hK : Loc y' y K) (h : ∀ z w x, S z w x =
-      if ∀ b, z b ∈ D b then applyTensorKernel K (T (fun b ↦ j b (z b)) fun b ↦ κ (w b)) x else 0) :
-    IsTensorReducible S y' T y := by
-  refine Or.inr ⟨fun b ↦ (j b).invFunOn (D b), fun _ _ ↦ κ,
-    fun b u _ ↦ if u ∈ j b '' D b then 1 else 0, K, hK, ?_⟩
-  rw [← parameter_step_comm_apply_kernel]
-  funext z' w' x
-  simp only [applyParameterStep, applyFiberKernel, Fintype.prod_ite_zero, prod_const_one, h]
-  split_ifs with hD
-  · rw [Fintype.sum_eq_single (fun b ↦ j b (z' b)),
-      if_pos fun b ↦ (hj b).leftInvOn_invFunOn (hD b),
-      if_pos fun b ↦ Set.mem_image_of_mem _ (hD b), one_mul]
-    intro z hz
-    refine ite_eq_right_iff.2 fun hf ↦ ?_
-    rw [if_neg fun hi ↦ hz (funext fun b ↦ by rw [← hf b, Function.invFunOn_eq (hi b)]), zero_mul]
-  · refine (Fintype.sum_eq_zero _ fun z ↦ ite_eq_right_iff.2 fun hf ↦ ?_).symm
-    rw [if_neg fun hi ↦ hD fun b ↦ hf b ▸ Function.invFunOn_mem (hi b), zero_mul]
-
 def indexedStep (node : A → B) (allowedLabels : B → Finset M) : GradedSubspaceFamily B M Unit A fun _ ↦ M :=
-  fun z _ x ↦ open Classical in
-  if (∀ b, z b ∈ allowedLabels b) ∧ ∀ a, x a = z (node a) then 1 else 0
+  fun z _ x ↦ if (∀ b, z b ∈ allowedLabels b) ∧ ∀ a, x a = z (node a) then 1 else 0
 
 theorem indexed_step_ne_zero (node : A → B) {allowedLabels : B → Finset M} (h : ∀ b, (allowedLabels b).Nonempty) :
     indexedStep node allowedLabels ≠ 0 := by
   choose m hm using h
-  intro h0
-  simpa [indexedStep, hm] using congr_fun₃ h0 m (fun _ ↦ ()) fun a ↦ m (node a)
-
-theorem attach_labels_reduces_to_box (T : GradedSubspaceFamily B Z W V X) (node : A → B) (allowedLabels : B → Finset M) (y : V ⊕ A → P) :
-    IsTensorReducible (T.attachIndexedLabels node allowedLabels) y (parameterTensorBox T (indexedStep node allowedLabels)) y ∧
-    IsTensorReducible (parameterTensorBox T (indexedStep node allowedLabels)) y (T.attachIndexedLabels node allowedLabels) y :=
-  by
-  refine IsTensorReducible.reindex_parameter_pair (.refl _) (Equiv.prodPUnit _).symm fun z w x ↦ ?_
-  simp only [GradedSubspaceFamily.attachIndexedLabels, parameterTensorBox, subspaceTensorBox, indexedStep, Equiv.refl_apply]
-  split_ifs <;> simp_all <;> grind
+  exact parameter_tensor_ne_zero_iff.2 ⟨m, default, m ∘ node, by simp [indexedStep, hm]⟩
 
 /-- Pointwise cardinality bounds on admissible labels give a reduction between the corresponding indexed step tensors. -/
 theorem indexed_step_reduces_of_card_le {M' : Type} [Fintype M'] [Nonempty M] [Nonempty M'] {node : A → B}
@@ -2165,18 +2082,28 @@ theorem indexed_step_reduces_of_card_le {M' : Type} [Fintype M'] [Nonempty M] [N
   classical
   choose j hjm hji using fun b ↦ (allowedLabels b).finite_toSet.exists_injOn_of_encard_le
     (t := (comparisonLabels b : Set M')) (by simp_all)
-  refine .reduces_of_inj_on_parameter_subset j (allowedLabels ·) hji id
-    ((Loc.finiteProduct (L := fun a x' _ ↦ if x' a ∈ allowedLabels (node a) then (1 : ℚ) else 0)
-      univ fun a _ ↦ IsLocalAtSite.localExpansion (p := pos a) fun _ _ _ _ h1 _ ↦ by simp_all).mul
-      (Loc.subst (g := fun x a ↦ j (node a) (x a)) fun v _ _ h ↦ by
-        simp_all)) fun z w x ↦ ?_
-  simp [applyTensorKernel]
-  simp only [indexedStep, Fintype.prod_ite_zero, prod_const_one, mem_coe]
+  let f b := (j b).invFunOn (allowedLabels b)
+  refine .inr ⟨f, fun _ _ ↦ id, fun b u _ ↦ if u ∈ j b '' (allowedLabels b) then 1 else 0,
+    fun x y ↦ ∏ a, if x a = f (node a) (y a) then 1 else 0,
+    Loc.finiteProduct univ fun a _ ↦ IsLocalAtSite.localExpansion (p := pos a)
+      fun _ _ _ _ ha hb ↦ by simp_all, ?_⟩
+  rw [← parameter_step_comm_apply_kernel]
+  funext z w x
+  simp only [applyParameterStep, applyFiberKernel, Fintype.prod_ite_zero, prod_const_one]
   by_cases hz : ∀ b, z b ∈ allowedLabels b
-  · rw [if_pos hz]
-    exact ite_indicator_and_eq_mul ⟨fun ⟨_, hx⟩ ↦ ⟨fun a ↦ hx a ▸ hz _, fun b ↦ hjm b (hz b),
-      fun a ↦ by simp_all⟩, fun ⟨hx, _, he⟩ ↦ ⟨hz, fun a ↦ hji _ (hx a) (hz _) (he a)⟩⟩
-  aesop
+  · have hf b : f b (j b (z b)) = z b := (hji b).leftInvOn_invFunOn (hz b)
+    rw [Fintype.sum_eq_single (fun b ↦ j b (z b)), if_pos hf,
+      if_pos fun b ↦ Set.mem_image_of_mem _ (hz b), one_mul, applyTensorKernel,
+      Fintype.sum_eq_single (fun a ↦ j (node a) (z (node a)))]
+    · have hb b : j b (z b) ∈ comparisonLabels b := hjm b (hz b)
+      simp [indexedStep, hz, hf, hb, Fintype.prod_boole]
+    · exact fun y hy ↦ mul_eq_zero_of_right _ (if_neg fun h ↦ hy (funext h.2))
+    intro u hu
+    refine ite_eq_right_iff.2 fun ht ↦ ?_
+    rw [if_neg fun hi ↦ hu (funext fun b ↦ by rw [← ht b]; exact (Function.invFunOn_eq (hi b)).symm), zero_mul]
+  rw [indexedStep, if_neg fun h ↦ hz h.1]
+  refine (Fintype.sum_eq_zero _ fun u ↦ ite_eq_right_iff.2 fun ht ↦ ?_).symm
+  rw [if_neg fun hi ↦ hz fun b ↦ ht b ▸ Function.invFunOn_mem (hi b), zero_mul]
 
 /-- Allows both binary labels at the distinguished block and only false elsewhere. -/
 def binaryBlockLabels (b b' : B) : Finset Bool := if b' = b then univ else {false}
@@ -2213,55 +2140,73 @@ def blockInitialSegment (m : B → ℕ) (b : B) : Finset (Fin (univ.sup m + 1)) 
   univ.map (Fin.castLEEmb (Nat.le_succ_of_le (le_sup (f := m) (mem_univ b))))
 
 open Real Equiv in
-/-- The value of an indexed step is the sum of block information coefficients times the logarithms of the allowed label counts. -/
-theorem val_indexed_step_eq_sum_info (node : A → B) pos {allowedLabels : B → Finset M} (hM : ∀ b, (allowedLabels b).Nonempty) :
-    ψ.val (indexedStep node allowedLabels) pos =
-      ∑ b, ψ.I b (fun a : {a // node a = b} => pos a) * log (allowedLabels b).card := by
+/-- Attaching nonempty label sets adds the sum of the block information coefficients times the logarithms of their cardinalities. -/
+theorem val_attach_labels_eq_add_info {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0) (y : V → P) (node : A → B)
+    (pos : A → P) (allowedLabels : B → Finset M) (hM : ∀ b, (allowedLabels b).Nonempty) :
+    ψ.val (T.attachIndexedLabels node allowedLabels) (Sum.elim y pos) =
+      ψ.val T y + ∑ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) * Real.log (allowedLabels b).card := by
+  refine Eq.trans (b := ψ.val T y + ψ.val (indexedStep node allowedLabels) pos) ?_ (congrArg _ ?_)
+  · trans ψ.val (parameterTensorBox T (indexedStep node allowedLabels)) (Sum.elim y pos)
+    · refine int_image_eq_map_of_cast_smul ψ (.refl _) (Equiv.prodPUnit _).symm (fun _ ↦ .refl _) fun z w x ↦ ?_
+      simp only [GradedSubspaceFamily.attachIndexedLabels, parameterTensorBox, subspaceTensorBox, indexedStep, Equiv.refl_apply]
+      split_ifs <;> simp_all <;> grind
+    obtain ⟨a, b⟩ := push_reduces_to_original Sum.inl T (Sum.elim y pos)
+    obtain ⟨c, d⟩ := push_reduces_to_original Sum.inr (indexedStep node allowedLabels) (Sum.elim y pos)
+    have hT := indexed_step_ne_zero node hM
+    have := ψ.mul (Sum.elim y pos) (b.target_ne_zero h0) (d.target_ne_zero hT)
+    rw [ψ.push _ _ h0, ψ.push _ _ hT] at this
+    exact (le_antisymm
+      (parameter_val_mono_reduction ψ ((IsTensorReducible.reduces_tensor_box_swap.trans
+        (b.reduces_tensor_box_left.trans (IsTensorReducible.reduces_tensor_box_swap.trans
+          d.reduces_tensor_box_left))).trans (tensor_mul_reduces_to_box ..).2))
+      (parameter_val_mono_reduction ψ ((tensor_mul_reduces_to_box ..).1.trans
+        (c.reduces_tensor_box_left.trans (IsTensorReducible.reduces_tensor_box_swap.trans (a.reduces_tensor_box_left.trans .reduces_tensor_box_swap)))))).trans this
+  clear h0 T y
   rcases isEmpty_or_nonempty B with hB | ⟨⟨z13⟩⟩
   · have := node.isEmpty
-    rw [show indexedStep node allowedLabels = indicatorTensor default 1 by ext
-                                                                           simp [indexedStep, indicatorTensor]
-                                                                           exact Subsingleton.elim _ _,
+    rw [show indexedStep node allowedLabels = indicatorTensor default 1 by
+          ext; simp [indexedStep, indicatorTensor]; exact Subsingleton.elim _ _,
       univ_eq_empty, sum_empty]
-    exact le_antisymm ((parameter_val_mono_reduction ψ (indicator_tensor_reduces_to_scalar _ 1 pos Empty.elim)).trans_eq (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim))
+    exact le_antisymm ((parameter_val_mono_reduction ψ (indicator_tensor_reduces_to_scalar _ 1 pos)).trans_eq (ψ.val_eq_zero_of_constant_placement _ _ isEmptyElim))
       (entropyProfile_nonneg ψ _ _)
   haveI : Nonempty M := ⟨(hM z13).choose⟩
   set lam := fun m ↦ ψ.val (indexedStep node (blockInitialSegment m)) pos
   have hIndexedComparison {M' : Type} [Fintype M'] [Nonempty M'] (comparisonLabels : B → Finset M') :
       ψ.val (indexedStep node comparisonLabels) pos = lam fun b ↦ (comparisonLabels b).card :=
-    by apply int_image_eq_map_of_cast_smul ψ <;> apply indexed_step_reduces_of_card_le <;> simp [blockInitialSegment]
+    by apply le_antisymm <;> apply parameter_val_mono_reduction <;> apply indexed_step_reduces_of_card_le <;> simp [blockInitialSegment]
   have hAdditivityLaw (m m' : B → ℕ) (hm : ∀ b, 0 < m b) (hm' : ∀ b, 0 < m' b) :
       lam (m * m') = lam m + lam m' := by
-    rw [show m * m' = fun b => (blockInitialSegment m b ×ˢ blockInitialSegment m' b).card by ext
-                                                                                             simp [blockInitialSegment],
+    rw [show m * m' = fun b => (blockInitialSegment m b ×ˢ blockInitialSegment m' b).card by ext; simp [blockInitialSegment],
       ← hIndexedComparison, ← ψ.mul pos
         (indexed_step_ne_zero node fun b ↦ card_pos.1 (by simpa [blockInitialSegment] using hm b))
         (indexed_step_ne_zero node fun b ↦ card_pos.1 (by simpa [blockInitialSegment] using hm' b))]
-    refine And.elim (int_image_eq_map_of_cast_smul ψ) ?_
-    refine IsTensorReducible.reindex_parameter_pair (.refl _) (prodPUnit _).symm fun z w x ↦ ?_
-    simp only [GradedSubspaceFamily.tensorProductLocalFactorization, tensorProductLocalFactorization, indexedStep, refl_apply]
-    exact ite_indicator_and_eq_mul (by simp only [mem_product, Prod.ext_iff, forall_and]; tauto)
+    refine int_image_eq_map_of_cast_smul ψ (.refl _) (prodPUnit _).symm (fun _ ↦ .refl _) fun z w x ↦ ?_
+    simp only [GradedSubspaceFamily.tensorProductLocalFactorization, tensorProductLocalFactorization, indexedStep, refl_apply,
+      mem_product, Prod.ext_iff, forall_and]
+    split_ifs <;> grind
   have hms b (k : ℕ) (hk : 0 < k) b' : 0 < (Pi.mulSingle b k : B → ℕ) b' := by grind
   have hSingleBlockLogLaw b (k : ℕ) (hk : 0 < k) :
       lam (Pi.mulSingle b k) = ψ.I b (fun a : {a // node a = b} => pos a) * log k := by
     rw [eq_log_of_mul_add_and_mono (fun k ↦ lam (Pi.mulSingle b k)) (fun a a' ha ha' ↦ by
         rw [← hAdditivityLaw _ _ (hms b a ha) (hms b a' ha'), Pi.mulSingle_mul])
-      (fun a a' _ h => parameter_val_mono_reduction ψ (indexed_step_reduces_of_card_le fun b' => by simpa [blockInitialSegment] using Pi.mulSingle_mono b h b')) hk, show Pi.mulSingle b 2 = fun b' => (binaryBlockLabels b b').card by ext b'
-                                                                                                                                                                                                                                        simp [binaryBlockLabels, Pi.mulSingle_apply, apply_ite],
+      (fun a a' _ h => parameter_val_mono_reduction ψ (indexed_step_reduces_of_card_le fun b' => by simpa [blockInitialSegment] using Pi.mulSingle_mono b h b')) hk,
+      show Pi.mulSingle b 2 = fun b' => (binaryBlockLabels b b').card by
+        ext b'; simp [binaryBlockLabels, Pi.mulSingle_apply, apply_ite],
       ← hIndexedComparison, ParameterizedTensorValuation.I]
-    refine congrArg (fun x ↦ x / log 2 * log k) (int_image_eq_map_of_cast_smul ψ ?_ ?_)
+    congr 2
+    apply le_antisymm <;> apply parameter_val_mono_reduction
     · refine .reduces_of_equiv_and_local_kernel (.refl _) id
         ((Loc.finiteProduct (L := fun v x' _ ↦ if node v ≠ b → x' v = false then (1 : ℚ) else 0) univ
           fun v _ => IsLocalAtSite.localExpansion (p := pos v) fun _ _ _ _ h1 _ => by simp_all).mul
           (Loc.subst (g := fun x a => x a.1) fun v _ _ h => h v.1 rfl)) fun z w x => ?_
       simp [applyTensorKernel]
-      simp only [indexedStep, Fintype.prod_ite_zero, prod_const_one, id, mem_binary_block_labels_iff]
-      refine ite_indicator_and_eq_mul ⟨fun ⟨h1, h2⟩ => ⟨fun a ha => (h2 a).trans (h1 _ ha), h1,
-        fun a => (h2 a).trans (by aesop)⟩, fun ⟨h0, h1, h2⟩ => ⟨h1, fun a => ?_⟩⟩
-      by_cases node a = b <;> simp_all
+      simp only [indexedStep, Fintype.prod_ite_zero, prod_const_one, id, mem_binary_block_labels_iff,
+        GradedSubspaceFamily.binaryBlockCopyTensor, Subtype.forall]
+      split_ifs <;> try grind
+      rename_i h h' h''
+      exact (h ⟨h''.1, fun a ↦ by by_cases node a = b <;> simp_all⟩).elim
     · refine .coordinateSubstitution (.refl _) id (g := fun x a => if h : node a = b then x ⟨a, h⟩ else false)
-        (fun a x x' hx => by
-          simp_all) fun z w x => ?_
+        (fun a x x' hx => by simp_all) fun z w x => ?_
       simp only [GradedSubspaceFamily.binaryBlockCopyTensor, indexedStep, id, mem_binary_block_labels_iff]
       grind
   rw [hIndexedComparison allowedLabels, ← univ_prod_mulSingle fun b => (allowedLabels b).card]
@@ -2270,24 +2215,9 @@ theorem val_indexed_step_eq_sum_info (node : A → B) pos {allowedLabels : B →
   | empty => simpa using hAdditivityLaw 1 1 (fun _ => one_pos) fun _ => one_pos
   | insert a s ha ih =>
     rw [prod_insert ha, sum_insert ha, hAdditivityLaw _ _ (hms a _ (card_pos.2 (hM a))) ?_, hSingleBlockLogLaw a _ (card_pos.2 (hM a)), ih]
-    aesop
-
-/-- Attaching nonempty label sets adds the sum of the block information coefficients times the logarithms of their cardinalities. -/
-theorem val_attach_labels_eq_add_info {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0) (y : V → P) (node : A → B)
-    (pos : A → P) (allowedLabels : B → Finset M) (hM : ∀ b, (allowedLabels b).Nonempty) :
-    ψ.val (T.attachIndexedLabels node allowedLabels) (Sum.elim y pos) =
-      ψ.val T y + ∑ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) * Real.log (allowedLabels b).card := by
-  rw [(attach_labels_reduces_to_box ..).elim (int_image_eq_map_of_cast_smul ψ),
-    ← val_indexed_step_eq_sum_info ψ node pos hM]
-  have hT := indexed_step_ne_zero node hM
-  have := ψ.mul (Sum.elim y pos) (tensor_push_ne_zero Sum.inl h0) (tensor_push_ne_zero Sum.inr hT)
-  rw [ψ.push _ _ h0, ψ.push _ _ hT] at this
-  obtain ⟨a, b⟩ := push_reduces_to_original Sum.inl T (Sum.elim y pos)
-  obtain ⟨c, d⟩ := push_reduces_to_original Sum.inr (indexedStep node allowedLabels) (Sum.elim y pos)
-  exact (int_image_eq_map_of_cast_smul ψ
-    ((b.reduces_tensor_box_right.trans d.reduces_tensor_box_left).trans (tensor_mul_reduces_to_box ..).2)
-    ((tensor_mul_reduces_to_box ..).1.trans
-      (c.reduces_tensor_box_left.trans a.reduces_tensor_box_right))).trans this
+    intro b
+    rw [prod_apply]
+    exact prod_pos fun i _ ↦ hms i _ (hM i).card_pos b
 
 theorem block_info_le_of_precomp {A' : Type} [Fintype A'] [DecidableEq A'] (b : B) (pos : A → P) (f : A' → A) :
     ψ.I b (pos ∘ f) ≤ ψ.I b pos := by
@@ -2353,78 +2283,69 @@ theorem inducedRankedMorphism (hG : 0 < G) [Nonempty V] {Y : V → Type} [∀ v,
     exact congrFun (family_prod_apply_local_matrices (X := fun _ : Fin n ↦ X)
       (fun _ v a b ↦ (A v a b).eval (chartTransformedFamily j)) fun i ↦ T (p i).1 (p i).2.1) x
   rw [← pow ψ S y n, ← pow ψ T y n, hR]
-  by_cases h0 : ∑ j, R j = 0
-  · rw [h0, ψ.zero]
-    exact add_nonneg (entropyProfile_nonneg ψ _ _) (mul_nonneg hG.le (Real.log_natCast_nonneg _))
-  · simpa using
-      comparison_bound_of_compatibility ψ hG R y (fun j ↦ ψ.res y ⟨L j, fun _ _ _ ↦ rfl⟩) h0
+  simpa using comparison_bound_of_compatibility ψ hG R y
+    (fun j ↦ parameter_val_mono_reduction ψ (.of_tensor_restriction ⟨L j, fun _ _ _ ↦ rfl⟩))
+    (entropyProfile_nonneg ψ (T.approx_tensor_pow n) y)
 
 variable {F : TensorValuation P}
-
-/-- Allows every label at one block and only zero at the other blocks. -/
-def singleBlockLabels (m : ℕ) [NeZero m] (b b' : B) : Finset (Fin m) := if b' = b then univ else {0}
-
-theorem single_block_labels_nonempty (m : ℕ) [NeZero m] (b b' : B) : (singleBlockLabels m b b').Nonempty := by
-  unfold singleBlockLabels
-  aesop
-
-theorem val_single_block_step_eq (m : ℕ) [NeZero m] (b : B) (pos : A → P) :
-    ψ.val (indexedStep (fun _ : A ↦ b) (singleBlockLabels m b)) pos = ψ.I b pos * Real.log m := by
-  rw [val_indexed_step_eq_sum_info ψ _ pos (single_block_labels_nonempty m b),
-    Fintype.sum_eq_single b fun b' hb ↦ by simp [singleBlockLabels, hb],
-    singleBlockLabels, if_pos rfl, card_fin]
-  congr 1
-  exact le_antisymm (block_info_le_of_precomp ψ b pos Subtype.val) (block_info_le_of_precomp ψ b (fun a : {a // b = b} ↦ pos a.1) (⟨·, rfl⟩))
 
 /-- Adding one site raises block information by at most the corresponding increase in ordinary growth. -/
 theorem block_info_insert_le_growth_diff (hG : 0 < G) (hF : ψ.ExtendsTensorValuation F id id) [Nonempty A] (b : B) (pos : A → P) (q : P) :
     ψ.I b (fun o : Option A ↦ o.elim q pos) ≤
       ψ.I b pos + (F.g (fun o : Option A => o.elim q pos) - F.g pos) := by
   open Real in
-  refine le_of_mul_le_mul_right (TensorDegeneration.le_of_nat_mul_le_add_const (c := F.g (fun o : Option A ↦ o.elim q pos) *
-    log (2 * Fintype.card A + 1)) fun n ↦ ?_) (log_pos one_lt_two)
+  classical
+  have hp := log_pos one_lt_two
+  unfold ParameterizedTensorValuation.I
+  rw [div_le_iff₀ hp, add_mul, div_mul_cancel₀ _ hp.ne']
   set yo := fun o : Option A ↦ o.elim q pos
+  refine TensorDegeneration.le_of_nat_mul_le_add_const (c := F.g yo * log (2 * Fintype.card A + 1)) fun n ↦ ?_
   set S := (univ : Finset A).map .some
-  let T' : GradedSubspaceFamily B (Fin (2 ^ n)) Unit (Option A) fun _ ↦ Fin (2 ^ n) :=
-    fun z w x ↦ indexedStep (fun _ : A ↦ b) (singleBlockLabels (2 ^ n) b) z w fun a ↦ x (some a)
+  let T (D : Type) := (GradedSubspaceFamily.binaryBlockCopyTensor b D).approx_tensor_pow n
+  let T' := fun z w (x : Option A → Fin n → Bool) ↦ T A z w fun a ↦ x (some a)
+  let e : (Fin n → Bool) ≃ Fin (2 ^ n) := Fintype.equivFinOfCardEq (by simp)
+  have he (D : Type) z w x : T D z w x =
+      if (∀ i, ∀ d, d ≠ b → z d i = false) ∧ ∀ a, x a = z b then 1 else 0 := by
+    unfold T GradedSubspaceFamily.approx_tensor_pow GradedSubspaceFamily.binaryBlockCopyTensor
+    split
+    · apply prod_eq_one; grind
+    by_contra h
+    simp [prod_ne_zero_iff] at h
+    grind
   have hT' : T' ≠ 0 := by
-    obtain ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 (indexed_step_ne_zero (fun _ : A ↦ b) (single_block_labels_nonempty (2 ^ n) b))
-    exact parameter_tensor_ne_zero_iff.2 ⟨z, w, fun o ↦ o.elim 0 x, hx⟩
-  obtain ⟨L, e, -, hrel⟩ := exists_copy_label_degeneration (2 ^ n) S (by aesop) none (by aesop) fun _ ↦ id
-  have h1 := inducedRankedMorphism ψ hG
-    (fun z w ↦ hrel (T' z w) fun x hx ↦ by
-      simp [T', indexedStep] at hx
-      aesop) yo
+    intro h
+    simpa [T', he] using congr_fun₃ h (fun _ _ ↦ false) (fun _ _ ↦ ()) (fun _ _ ↦ false)
+  obtain ⟨_, _, -, hrel⟩ := exists_copy_label_degeneration (2 ^ n) S (by aesop) none (by aesop) fun _ ↦ e
+  have h1 := inducedRankedMorphism ψ hG (fun z w ↦ hrel (T' z w) fun x hx ↦ by
+    simp [T', he] at hx
+    aesop) yo
   have h2 := parameter_val_mono_reduction ψ (y' := yo) (y := yo) (S := fun z w ↦
-      tensorProductLocalFactorization (indexedStep (fun _ : Option A ↦ b) (singleBlockLabels (2 ^ n) b) z w) (equalityTensor (A := Fin (2 ^ n)) S))
-    (.coordinateSubstitution (T := fun z w ↦ copyLabelWithEquality S none (fun _ ↦ id) (T' z w)) (.refl _) id
-    (g := fun x o ↦ ((x o).1, if o = none then (x o).1 else (x o).2)) (fun o _ _ H ↦ by simp_all)
-    fun z w hCoordinateOrNormIdentity ↦ by
-      have hS {p : Option A → Prop} : (∀ u ∈ S, p u) ↔ ∀ a, p (some a) := by aesop
+      tensorProductLocalFactorization (T (Option A) z w) (equalityTensor (A := Fin (2 ^ n)) S))
+    (.coordinateSubstitution (T := fun z w ↦ copyLabelWithEquality S none (fun _ ↦ e) (T' z w)) (.refl _) id
+    (g := fun x o ↦ ((x o).1, if o = none then e (x o).1 else (x o).2)) (fun o _ _ H ↦ by simp_all)
+    fun z w x ↦ by
       inhabit A
-      simp only [tensorProductLocalFactorization, copyLabelWithEquality, T', indexedStep, equalityTensor, hS, Option.forall, id, ← ite_and, reduceCtorEq]
-      refine (ite_indicator_and_eq_mul ?_).symm
-      exact ⟨fun ⟨⟨h1, h2⟩, h3, h4⟩ ↦ ⟨⟨h3, (h1 default).symm.trans (h4 default), h4⟩, h2⟩,
-        fun ⟨⟨h1, h2, h3⟩, h4⟩ ↦ ⟨⟨fun a ↦ (h3 a).trans h2.symm, h4⟩, h1, h3⟩⟩)
+      simp [tensorProductLocalFactorization, copyLabelWithEquality, T', he, equalityTensor, S, Option.forall, ← ite_and]
+      congr 1
+      exact propext ⟨fun ⟨l, h, r, m⟩ ↦ ⟨⟨fun i ↦ (m i).trans r.symm, l⟩, h, m⟩,
+        fun ⟨⟨l, h⟩, r, m⟩ ↦ ⟨h, r, (l default).symm.trans (m default), m⟩⟩)
   have h3 := parameter_val_mono_reduction ψ (y' := yo) (y := pos)
-    (.coordinateSubstitution (S := T') (T := indexedStep (fun _ : A ↦ b) (singleBlockLabels (2 ^ n) b)) (.refl _) id
-    (g := fun x a ↦ x (some a)) (fun _ _ _ H ↦ H _ rfl)
-    fun _ _ _ ↦ rfl)
+    (.coordinateSubstitution (S := T') (T := T A) (.refl _) id
+      (g := fun x a ↦ x (some a)) (fun _ _ _ H ↦ H _ rfl) fun _ _ _ ↦ rfl)
   erw [val_ordinary_tensor_mul_eq_add ψ hT' (equality_tensor_ne_zero _), ordVal, hF, Function.id_comp, F.val_equality_tensor_finset, Fintype.card_fin,
     show S.card = Fintype.card A by aesop,
     F.g_eq_of_range_eq (y' := yo) (by ext; simp [S, Option.exists, yo])] at h1
-  erw [val_ordinary_tensor_mul_eq_add ψ (indexed_step_ne_zero _ (single_block_labels_nonempty (2 ^ n) b)) (equality_tensor_ne_zero _), ordVal, hF, Function.id_comp,
-    val_single_block_step_eq, F.val_equality_tensor_finset,
-    Fintype.card_fin, F.g_eq_of_range_eq (y' := pos) (by aesop)] at h2
-  rw [val_single_block_step_eq] at h3
-  have hl : log (2 * Fintype.card A * 2 ^ n + 1 : ℕ) ≤
-      log ((2 * Fintype.card A + 1) * 2 ^ n) :=
-    log_le_log (by positivity)
-      (by push_cast
-          nlinarith [one_le_pow₀ (one_le_two : (1 : ℝ) ≤ 2) (n := n)])
-  rw [log_mul (by positivity) (by positivity), log_pow] at hl
-  push_cast [log_pow] at h1 h2 h3 hl
-  nlinarith only [h1, h2, h3, mul_le_mul_of_nonneg_left hl (F.triple_valuation_exponent_nonneg (fun o : Option A ↦ o.elim q pos))]
+  have hT : T (Option A) ≠ 0 := by
+    intro h
+    simpa [he] using congr_fun₃ h (fun _ _ ↦ false) (fun _ _ ↦ ()) (fun _ _ ↦ false)
+  erw [val_ordinary_tensor_mul_eq_add ψ hT (equality_tensor_ne_zero _), ordVal, hF, Function.id_comp,
+    F.val_equality_tensor_finset, Fintype.card_fin, F.g_eq_of_range_eq (y' := pos) (by aesop)] at h2
+  have hl : log (2 * Fintype.card A * 2 ^ n + 1 : ℕ) ≤ log (2 * Fintype.card A + 1) + n * log 2 := by
+    rw [← log_pow, ← log_mul (by positivity) (by positivity)]
+    apply log_le_log (by positivity)
+    grind [one_le_pow₀]
+  simp only [T, pow ψ, Nat.cast_pow, Nat.cast_ofNat, log_pow] at h2 h3
+  linarith only [h1, h2, h3, mul_le_mul_of_nonneg_left hl (F.triple_valuation_exponent_nonneg yo)]
 
 open Function Real in
 /-- Moving the sites of a block raises its information by at most the sum of the displacement distances. -/
@@ -2437,24 +2358,26 @@ theorem block_info_le_add_total_dist (hF : ψ.ExtendsTensorValuation F id id) (b
   have move (y : A → P) v q :
       ψ.val T (update y v q) ≤ ψ.val T y + F.d (y v) q * log 2 := by
     let yo := fun o : Option A ↦ o.elim q y
-    let H z w a (x : Option A → Bool) := T z w (update (fun u ↦ x (some u)) v a)
-    obtain ⟨EncodedSlotCoordinate, -, hBt⟩ := exists_binary_maps_move_selector (X := fun _ : Option A ↦ Bool) (some v) none (by simp) false
-    have finite_alphabet_instance := parameter_val_mono_reduction ψ (y' := update y v q) (y := yo) (S := T)
-      (T := fun z w ↦ siteIndexedTensor none (H z w)) (.coordinateSubstitution (.refl Bool) id
-      (g := fun x o ↦ o.elim (x v, x v) fun u ↦ (if u = v then false else x u, false)) (fun o a a' h ↦ by
-        cases o with
-        | none => aesop
-        | some u => by_cases hu : u = v <;> aesop) fun z w x ↦
-      congrArg _ (funext fun u ↦ by grind))
-    have alphabet_auxiliary_instance := parameter_val_mono_reduction ψ (.of_tensor_restriction (y := yo) (S := fun z w ↦ siteIndexedTensor none (H z w))
-      ⟨_, fun z w ↦ congrFun (hBt (H z w))⟩)
-    erw [val_ordinary_tensor_mul_eq_add ψ (parameter_tensor_ne_zero_iff.2
-      ⟨fun _ ↦ false, fun _ ↦ (), fun _ ↦ (false, false), by simp [T, H, siteIndexedTensor, GradedSubspaceFamily.binaryBlockCopyTensor]⟩)
-      (equality_tensor_ne_zero _), ordVal, hF, id_comp, F.equality_tensor_pair] at alphabet_auxiliary_instance
-    simp at alphabet_auxiliary_instance
-    exact finite_alphabet_instance.trans (alphabet_auxiliary_instance.trans (add_le_add (parameter_val_mono_reduction ψ (S := fun z w ↦ siteIndexedTensor (some v) (H z w)) (.coordinateSubstitution (.refl Bool) id
-      (g := fun x ↦ update (fun u ↦ (x (some u)).1) v (x (some v)).2) (fun u x x' h ↦ by
-        grind) fun _ _ _ ↦ rfl)) le_rfl))
+    let U := fun z w (x : Option A → Bool) ↦ T z w fun a ↦ x (some a)
+    have hu : U ≠ 0 := by
+      intro h
+      simpa [U, T, GradedSubspaceFamily.binaryBlockCopyTensor]
+        using congr_fun₃ h (fun _ ↦ false) (fun _ ↦ ()) (fun _ ↦ false)
+    have h := parameter_val_mono_reduction ψ (y' := yo) (y := yo)
+      (S := GradedSubspaceFamily.binaryBlockCopyTensor b (Option A))
+      (T := fun z w ↦ tensorProductLocalFactorization (U z w) (equalityTensor (A := Bool) {some v, none}))
+      (.coordinateSubstitution (.refl _) id (g := fun x a ↦ (x a, x a))
+        (fun a _ _ H ↦ by simp_all) fun z w x ↦ by
+          simp [tensorProductLocalFactorization, U, T, GradedSubspaceFamily.binaryBlockCopyTensor,
+            equalityTensor, Option.forall]
+          grind)
+    erw [val_ordinary_tensor_mul_eq_add ψ hu (equality_tensor_ne_zero _), ordVal, hF, id_comp,
+      F.equality_tensor_pair, Fintype.card_bool] at h
+    have he : update y v q = yo ∘ (fun a ↦ if a = v then none else some a) := by ext; simp [yo, update_apply]; split <;> rfl
+    rw [he]
+    exact (div_le_div_iff_of_pos_right h2).1 (block_info_le_of_precomp ψ b yo _) |>.trans
+      (h.trans (add_le_add (parameter_val_mono_reduction ψ (.coordinateSubstitution (.refl _) id
+        (g := fun x a ↦ x (some a)) (fun _ _ _ H ↦ H _ rfl) fun _ _ _ ↦ rfl)) le_rfl))
   suffices ∀ s : Finset A, ψ.val T (s.piecewise pos' pos) ≤
       ψ.val T pos + (∑ a ∈ s, F.d (pos a) (pos' a)) * log 2 by simpa using this univ
   intro s
@@ -2509,7 +2432,7 @@ variable {S T U : EquivariantRankedObject P B}
 
 theorem one_le_of_nonzero_evaluation [Nonempty P] (h : S.T ≠ 0) : Le 1 S := by
   obtain ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 h
-  exact (scalar_reduces_to_nonzero_scalar 1 hx).trans (scalar_entry_reduces_to_tensor _ _ Empty.elim z w x)
+  exact (scalar_reduces_to_nonzero_scalar 1 hx).trans (scalar_entry_reduces_to_tensor _ _ z w x)
 
 variable (S T U)
 
@@ -2523,24 +2446,18 @@ theorem ranked_mul_assoc_reduces : (S * T * U).Le (S * (T * U)) ∧ (S * (T * U)
   exact ⟨h S T U, IsTensorReducible.reduces_tensor_box_swap.trans ((h T U S).trans
     (IsTensorReducible.reduces_tensor_box_swap.trans ((h U S T).trans .reduces_tensor_box_swap)))⟩
 
-theorem ranked_mul_left_swap_reduces : (S * (T * U)).Le (T * (S * U)) :=
-  (ranked_mul_assoc_reduces S T U).2.trans (IsTensorReducible.reduces_tensor_box_swap.reduces_tensor_box_right.trans
-    (ranked_mul_assoc_reduces T S U).1)
-
-theorem ranked_mul_one_reduces : (S * 1).Le S ∧ S.Le (S * 1) := 
-  ⟨IsTensorReducible.coordinateSubstitution (Equiv.prodPUnit _) Prod.fst (g := fun a v ↦ a (.inl v))
-    (fun v _ _ H ↦ H (.inl v) rfl)
-    fun _ _ _ ↦ mul_one _,
-  IsTensorReducible.coordinateSubstitution (Equiv.prodPUnit _).symm (·, ()) (g := fun a ↦ exists_tensor_power_slice_ge a fun _ ↦ ())
-    (fun v _ _ H => by rcases v with v | v
-                       exacts [H v rfl, v.elim]) fun _ _ _ => (mul_one _).symm⟩
-
 theorem ranked_one_mul_reduces : (1 * S).Le S ∧ S.Le (1 * S) :=
-  ⟨IsTensorReducible.reduces_tensor_box_swap.trans (ranked_mul_one_reduces S).1,
-    (ranked_mul_one_reduces S).2.trans .reduces_tensor_box_swap⟩
+  ⟨IsTensorReducible.coordinateSubstitution (Equiv.punitProd _) Prod.snd (g := fun a v ↦ a (.inr v))
+    (fun v _ _ H ↦ H (.inr v) rfl) fun _ _ _ ↦ one_mul _,
+   IsTensorReducible.coordinateSubstitution (Equiv.punitProd _).symm ((), ·)
+    (g := fun a ↦ exists_tensor_power_slice_ge (fun _ ↦ ()) a)
+    (by rintro (_ | v) _ _ H; contradiction; exact H v rfl) fun _ _ _ ↦ (one_mul _).symm⟩
 
-theorem ranked_indicator_reduces_to_one [Nonempty P] (i c) : (S.reindexEquality (indicatorTensor i c)).Le 1 :=
-  (indicator_tensor_reduces_to_scalar i c S.y Empty.elim).trans (scalar_reduces_to_nonzero_scalar c one_ne_zero)
+theorem ranked_indicator_reduces_to_one [Nonempty P] :
+    ∃ T : ((B → S.Z) × (B → S.W) × ∀ v, S.X v) → _,
+      S.T = ∑ i, T i ∧ ∀ i, (S.reindexEquality (T i)).Le 1 :=
+  ⟨_, eq_sum_indicator_tensors S.T, fun i ↦
+    (indicator_tensor_reduces_to_scalar i _ S.y).trans (scalar_reduces_to_nonzero_scalar _ one_ne_zero)⟩
 
 end EquivariantRankedObject
 open EquivariantRankedObject
@@ -2551,9 +2468,6 @@ structure IsRankedTensorGauge (f : EquivariantRankedObject P B → ℝ) : Prop w
   mono : ∀ S T, S.Le T → f S ≤ f T
   add : ∀ (S : EquivariantRankedObject P B) (T T' : GradedSubspaceFamily B S.Z S.W S.V S.X),
     f (S.reindexEquality (T + T')) ≤ f (S.reindexEquality T) + f (S.reindexEquality T')
-
-theorem IsRankedTensorGauge.congr {f} (h : IsRankedTensorGauge f) {S T : EquivariantRankedObject P B} (h1 : S.Le T) (h2 : T.Le S) :
-    f S = f T := le_antisymm (h.2 _ _ h1) (h.2 _ _ h2)
 
 /-- The ranked tensor gauges form a closed cone with a size-controlled bound in terms of the unit evaluation. -/
 theorem is_cone_ranked_tensor_gauges [Nonempty P] :
@@ -2573,20 +2487,26 @@ theorem is_cone_ranked_tensor_gauges [Nonempty P] :
     fun S T T' ↦ (mul_le_mul_of_nonneg_left (hf.3 S T T') ha).trans_eq (mul_add ..)⟩
   tr f hf S := ⟨fun _ ↦ hf.1 _, fun _ _ h ↦ hf.2 _ _ h.reduces_tensor_box_left,
     fun U T T' ↦ (congrArg (fun X ↦ f ((S * U).reindexEquality X)) (by ext; simp [parameterTensorBox, subspaceTensorBox, mul_add])).trans_le (hf.3 _ _ _)⟩
-  comm f hf S T U := IsRankedTensorGauge.congr hf (ranked_mul_left_swap_reduces ..) (ranked_mul_left_swap_reduces ..)
-  one f hf S := (ranked_mul_one_reduces S).elim hf.congr
+  comm f hf S T U := by
+    have h (S T : EquivariantRankedObject P B) : (S * (T * U)).Le (T * (S * U)) :=
+      IsTensorReducible.reduces_tensor_box_swap.trans ((ranked_mul_assoc_reduces T U S).1.trans
+        IsTensorReducible.reduces_tensor_box_swap.reduces_tensor_box_left)
+    exact le_antisymm (hf.2 _ _ (h S T)) (hf.2 _ _ (h T S))
+  one f hf S := le_antisymm
+    (hf.2 _ _ (IsTensorReducible.reduces_tensor_box_swap.trans (ranked_one_mul_reduces S).1))
+    (hf.2 _ _ ((ranked_one_mul_reduces S).2.trans .reduces_tensor_box_swap))
   pointwise_bound f h S := ⟨h.1 S, by
     classical
-    have key (s : Finset ((B → S.Z) × (B → S.W) × ∀ v, S.X v)) (c : _ → ℚ) :
-        f (S.reindexEquality (∑ i ∈ s, indicatorTensor i (c i))) ≤ (s.card + 1) * f 1 := by
+    obtain ⟨T, ht, hT⟩ := S.ranked_indicator_reduces_to_one
+    have key (s : Finset _) :
+        f (S.reindexEquality (∑ i ∈ s, T i)) ≤ (s.card + 1) * f 1 := by
       induction s using Finset.induction_on with
       | empty => simpa using h.2 (S.reindexEquality 0) 1 (.inl rfl)
       | insert a s ha ih =>
         rw [sum_insert ha, card_insert_of_notMem ha]
         push_cast
-        linarith [h.3 S (indicatorTensor a (c a)) (∑ i ∈ s, indicatorTensor i (c i)), h.2 _ _ (ranked_indicator_reduces_to_one S a (c a))]
-    have := key univ fun i ↦ S.T i.1 i.2.1 i.2.2
-    rwa [← eq_sum_indicator_tensors S.T, card_univ] at this⟩
+        linarith [h.3 S (T a) (∑ i ∈ s, T i), h.2 _ _ (hT a)]
+    simpa only [← ht, card_univ] using! key univ⟩
 
 /-- A normalized multiplicative ranked tensor gauge gives a parameterized valuation through its scaled logarithm. -/
 theorem exists_val_of_multiplicative_gauge [Nonempty P] {G} (hG : 0 < G) {g} (h : IsRankedTensorGauge g)
@@ -2596,33 +2516,33 @@ theorem exists_val_of_multiplicative_gauge [Nonempty P] {G} (hG : 0 < G) {g} (h 
   classical
   have h1' S (hS : S.T ≠ 0) : 1 ≤ g S := h1 ▸ h.2 _ _ (one_le_of_nonzero_evaluation hS)
   have hp S (hS : S.T ≠ 0) := one_pos.trans_le (h1' S hS)
-  let v := fun S : EquivariantRankedObject P B ↦ if S.T = 0 then 0 else G * log (g S)
-  have vS (S : EquivariantRankedObject P B) (hS : S.T ≠ 0) : v S = G * log (g S) := if_neg hS
-  have mono : ∀ S T, S.Le T → S.T ≠ 0 → v S ≤ v T := fun S T hST hS ↦ by
-    rw [vS S hS, vS T (hST.target_ne_zero hS)]
-    exact mul_le_mul_of_nonneg_left (log_le_log (hp S hS) (h.2 _ _ hST)) hG.le
-  have hMC : ∀ S U R : EquivariantRankedObject P B, R.Le (S * U) → (S * U).Le R → S.T ≠ 0 → U.T ≠ 0 →
-      v R = v S + v U := fun S U R h2 h3 hS hU ↦ by
-    rw [vS R (h3.target_ne_zero (parameter_tensor_box_ne_zero hS hU)), vS S hS, vS U hU, h.congr h2 h3, hm,
+  let v (S : EquivariantRankedObject P B) := G * log (max 1 (g S))
+  have vS S (hS : S.T ≠ 0) : v S = G * log (g S) := by simp [v, max_eq_right (h1' S hS)]
+  have vz S (hs : S.Le 1) : v S = 0 := by simp [v, max_eq_left ((h.2 _ _ hs).trans_eq h1)]
+  have mono S T (e : S.Le T) : v S ≤ v T := by
+    unfold v
+    gcongr
+    exact h.2 _ _ e
+  have hMC (S U R : EquivariantRankedObject P B) (h2 : R.Le (S * U)) (h3 : (S * U).Le R) (hS : S.T ≠ 0) (hU : U.T ≠ 0) :
+      v R = v S + v U := by
+    rw [vS S hS, vS U hU]
+    unfold v
+    rw [le_antisymm (h.2 _ _ h2) (h.2 _ _ h3), hm, max_eq_right (one_le_mul_of_one_le_of_one_le (h1' S hS) (h1' U hU)),
       log_mul (hp S hS).ne' (hp U hU).ne', mul_add]
-  have ex : ∀ S, S.T ≠ 0 → exp (v S / G) = g S := fun S hS ↦ by
+  have ex S (hS : S.T ≠ 0) : exp (v S / G) = g S := by
     rw [vS S hS, mul_div_cancel_left₀ _ hG.ne', exp_log (hp S hS)]
-  refine ⟨⟨fun T y ↦ v ⟨_, _, _, _, T, y⟩, fun _ ↦ by simp [v],
-    fun _ hST hS ↦ mono _ _ (IsTensorReducible.of_tensor_restriction hST) hS,
-    fun _ hST hS ↦ mono _ _ (IsTensorReducible.ultralimit_of_raw_step_eq hST) hS,
-    fun y hS hT => hMC _ _ _ (tensor_mul_reduces_to_box _ _ y).1 (tensor_mul_reduces_to_box _ _ y).2 hS hT,
-    fun f T y hT => le_antisymm (mono _ _ (push_reduces_to_original f T y).1 ((push_reduces_to_original f T y).2.target_ne_zero hT)) (mono _ _ (push_reduces_to_original f T y).2 hT),
+  refine ⟨⟨fun T y ↦ v ⟨_, _, _, _, T, y⟩, fun _ ↦ vz _ (.inl rfl),
+    fun _ hST _ ↦ mono _ _ (IsTensorReducible.of_tensor_restriction hST),
+    fun _ hST _ ↦ mono _ _ (IsTensorReducible.ultralimit_of_raw_step_eq hST),
+    fun y hS hT ↦ (tensor_mul_reduces_to_box _ _ y).elim fun a b ↦ hMC _ _ _ a b hS hT,
+    fun f T y _ ↦ (push_reduces_to_original f T y).elim fun a b ↦ le_antisymm (mono _ _ a) (mono _ _ b),
     ?_, fun y hS hT hST => by rw [ex _ hST, ex _ hS, ex _ hT]; exact h.3 ⟨_, _, _, _, 0, y⟩ _ _⟩, vS⟩
   intro V X _ _ _ T y hy
-  unfold v
-  split_ifs with h0
-  · rfl
   obtain ⟨p, hp⟩ : ∃ p, ∀ v, y v = p := (isEmpty_or_nonempty V).elim
-    (fun _ => ⟨Classical.arbitrary P, isEmptyElim⟩) fun ⟨z17⟩ => ⟨y z17, (hy · z17)⟩
-  rw [le_antisymm ((h.2 ⟨_, _, _, _, GradedSubspaceFamily.ofOrdinaryTensor B T, y⟩ 1 (IsTensorReducible.reduces_of_equiv_and_local_kernel (.refl _) id (K := fun a _ => T a)
+    (fun _ ↦ ⟨Classical.arbitrary P, isEmptyElim⟩) fun ⟨v⟩ ↦ ⟨y v, (hy · v)⟩
+  exact vz _ (IsTensorReducible.reduces_of_equiv_and_local_kernel (.refl _) id (K := fun a _ => T a)
     (IsLocalAtSite.localExpansion (p := p) fun a a' _ _ ha _ => congrArg T (funext fun v => ha v (hp v)))
-    fun _ _ x => show T x = ∑ _ : (∀ v : Empty, Unit), T x * 1 by
-      simp)).trans_eq h1) (h1' _ h0), log_one, mul_zero]
+    fun _ _ x ↦ show T x = ∑ _ : (∀ v : Empty, Unit), T x * 1 by simp)
 
 end Shukta.TensorValuations.ParameterizedTensorReduction
 namespace Shukta.TensorValuations.ParameterizedTensorReduction
@@ -2642,22 +2562,26 @@ theorem exists_specialization_val_ge_reduction (F : TensorValuation P₀) (p₀ 
   obtain ⟨f, κ, c, K, hK, hR⟩ := h.resolve_left (of_ordinary_tensor_ne_zero_iff.2 h0)
   have hR' : R = applyTensorKernel K (T.specializeParameters (fun b z ↦ κ b z ()) (fun b z ↦ c b z ())) := by
     funext x
-    simpa [GradedSubspaceFamily.ofOrdinaryTensor, applyFiberKernel, applyTensorKernel, applyParameterStep,
-      GradedSubspaceFamily.specializeParameters] using congr_fun₃ hR 1 1 x
+    simpa [applyFiberKernel, applyTensorKernel, applyParameterStep, GradedSubspaceFamily.specializeParameters]
+      using! congr_fun₃ hR 1 1 x
   subst R
+  classical
   obtain ⟨z18, ha⟩ := Function.ne_iff.1 h0
   obtain ⟨z19, -⟩ := exists_ne_zero_of_sum_ne_zero ha
-  obtain ⟨φ, K', z20, hK', hConstructionComparison⟩ : ∃ φ K', DependsOnAddedFibers y φ ∧ Loc y' (exists_source_of_active_row p₀ y) K' ∧ ∀ S, applyTensorKernel K S = applyTensorKernel K' (contractAddedFibers y φ S) := by
-    classical
-    obtain ⟨s, k, scalarExtensionGaloisAction, hk, hK'⟩ := hK.exists_kernel_factors_over_superset (univ.image Sum.inr)
-    refine ⟨fun j ↦ k (.inr j) z18, fun a b ↦ (∏ p ∈ s.toLeft, k (.inl p) a b) *
-      if ∀ v, (y v).isRight → b v = z19 v then 1 else 0, fun j b b' ↦ hk _ z18 z18 b b' fun _ _ ↦ rfl,
-      Loc.mul (Loc.finiteProduct _ fun p _ ↦ IsLocalAtSite.localExpansion (p := p) fun a a' b b' ha hb ↦
+  obtain ⟨s, k, scalarExtensionGaloisAction, hk, hK'⟩ := hK.exists_kernel_factors_over_superset (univ.image Sum.inr)
+  let φ j := k (.inr j) z18
+  let K' a b := (∏ p ∈ s.toLeft, k (.inl p) a b) * if ∀ v, (y v).isRight → b v = z19 v then 1 else 0
+  have loc : Loc y' (exists_source_of_active_row p₀ y) K' :=
+    Loc.mul (Loc.finiteProduct _ fun p _ ↦ IsLocalAtSite.localExpansion (p := p) fun a a' b b' ha hb ↦
         hk _ a a' b b' (fun u hu ↦ ha u (Sum.inl_injective hu)) fun v statusFlagWeight ↦ hb v (by simp [exists_source_of_active_row, statusFlagWeight]))
-      (IsLocalAtSite.localExpansion (p := p₀) fun a a' b b' _ hb ↦ if_congr (forall_congr' fun v ↦
-        imp_congr_right fun statusFlagWeight ↦ by
-          obtain ⟨j, hj⟩ := Sum.isRight_iff.1 statusFlagWeight; rw [hb v (by simp [exists_source_of_active_row, hj])]) rfl rfl),
-      fun S ↦ funext fun a ↦ ?_⟩
+      (IsLocalAtSite.localExpansion (p := p₀) fun a a' b b' _ hb ↦ by
+        congr 1
+        exact propext (forall_congr' fun v ↦ imp_congr_right fun h ↦ by
+          obtain ⟨j, hj⟩ := Sum.isRight_iff.1 h
+          rw [hb v (by simp [exists_source_of_active_row, hj])]))
+  have e S : applyTensorKernel K S = applyTensorKernel K' (contractAddedFibers y φ S) := by
+    funext a
+    unfold K' φ
     simp only [applyTensorKernel, contractAddedFibers, mul_sum]
     rw [sum_comm]
     refine sum_congr rfl fun x' _ ↦ ?_
@@ -2670,17 +2594,22 @@ theorem exists_specialization_val_ge_reduction (F : TensorValuation P₀) (p₀ 
         fun j ↦ hk (.inr j) z18 a x' x' (fun u hu ↦ by simp_all) fun _ _ ↦ rfl]
       ring
     grind
-  rw [hConstructionComparison] at h0 ⊢
-  exact ⟨_, _, φ, z20, fun h ↦ h0 (by rw [h]; ext; simp [applyTensorKernel]), val_apply_local_kernel_le F hK' _⟩
+  rw [e] at h0 ⊢
+  exact ⟨_, _, φ, fun _ _ _ ↦ hk _ _ _ _ _ fun _ _ ↦ rfl,
+    fun h ↦ h0 (by rw [h]; ext; simp [applyTensorKernel]), val_apply_local_kernel_le F loc _⟩
+
+def pairCopyEmbed (R : HasInjectiveSlotPlacement P₀) : EquivariantRankedObject (P₀ ⊕ J) B :=
+  ⟨Unit, Unit, R.V, R.X, GradedSubspaceFamily.ofOrdinaryTensor B R.T, Sum.inl ∘ R.y⟩
 
 /-- An ordinary tensor reducible from a box with an ordinary left factor has a reduced right factor controlling the remaining value. -/
-theorem exists_reduced_factor_of_box (F : TensorValuation P₀) (p₀ : P₀) {E : Type} {Y : E → Type} [Fintype E] [DecidableEq E]
-    [∀ v, Fintype (Y v)] {R : (∀ v, Y v) → ℚ} {yR} {U : (∀ v, X' v) → ℚ} {leftTensorPositions : V' → P₀}
-    {T : GradedSubspaceFamily B Z W V X} {y : V → P₀ ⊕ J}
-    (h : IsTensorReducible (GradedSubspaceFamily.ofOrdinaryTensor B R) (Sum.inl ∘ yR) (parameterTensorBox (GradedSubspaceFamily.ofOrdinaryTensor B U) T) (Sum.elim (Sum.inl ∘ leftTensorPositions) y))
-    (h0 : R ≠ 0) :
-    ∃ R' : (∀ v, X v) → ℚ, R' ≠ 0 ∧ IsTensorReducible (GradedSubspaceFamily.ofOrdinaryTensor B R') (Sum.inl ∘ exists_source_of_active_row p₀ y) T y ∧
-      F.val (placeTensor R yR) ≤ F.val (placeTensor U leftTensorPositions) + F.val (placeTensor R' (exists_source_of_active_row p₀ y)) := by
+theorem exists_reduced_factor_of_box (F : TensorValuation P₀) (p₀ : P₀)
+    {R U : HasInjectiveSlotPlacement P₀} {W : EquivariantRankedObject (P₀ ⊕ J) B}
+    (h : (pairCopyEmbed R).Le (pairCopyEmbed U * W)) (h0 : R.T ≠ 0) :
+    ∃ R' : HasInjectiveSlotPlacement P₀, R'.T ≠ 0 ∧ (pairCopyEmbed R').Le W ∧ F.val R ≤ F.val U + F.val R' := by
+  obtain ⟨Z, W, V, X, T, y⟩ := W
+  obtain ⟨V', X', U, leftTensorPositions⟩ := U
+  obtain ⟨_, _, R, yR⟩ := R
+  dsimp [EquivariantRankedObject.Le, pairCopyEmbed, HMul.hMul, Mul.mul] at h h0 ⊢
   have h1 := h.trans (IsTensorReducible.coordinateSubstitution (T := fun z w ↦ subspaceTensorBox U (T z w)) (Equiv.punitProd Z) Prod.snd
     (g := id) (fun v _ _ h ↦ h v rfl) fun _ _ _ ↦ rfl)
   obtain ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 (h1.target_ne_zero (of_ordinary_tensor_ne_zero_iff.2 h0))
@@ -2691,7 +2620,10 @@ theorem exists_reduced_factor_of_box (F : TensorValuation P₀) (p₀ : P₀) {E
         subspaceTensorBox U (contractAddedFibers y (fun j b ↦ φ j (exists_tensor_power_slice_ge a b)) S) := by
     funext x
     simp [contractAddedFibers, subspaceTensorBox]
-    rw [sum_over_sum_inputs, Fintype.sum_eq_single (fun v ↦ x (.inl v)) fun a ha ↦ ?_, mul_sum]
+    rw [← (Equiv.sumPiEquivProdPi _).symm.sum_comp, Fintype.sum_prod_type]
+    simp only [show ∀ a b, (Equiv.sumPiEquivProdPi (projectiveFiberConstruction X' X)).symm (a, b) =
+      exists_tensor_power_slice_ge a b by intros; ext (_ | _) <;> rfl]
+    rw [Fintype.sum_eq_single (fun v ↦ x (.inl v)) fun a ha ↦ ?_, mul_sum]
     · refine sum_congr rfl fun b _ ↦ ?_
       have z25 : ∀ j, φ j (exists_tensor_power_slice_ge (fun v ↦ x (.inl v)) b) = φ j (exists_tensor_power_slice_ge a b) := by aesop
       split_ifs <;> simp_all <;> ring
@@ -2704,7 +2636,7 @@ theorem exists_reduced_factor_of_box (F : TensorValuation P₀) (p₀ : P₀) {E
     fun h => hE (by rw [h]
                     funext
                     simp [subspaceTensorBox])
-  refine ⟨_, hR, IsTensorReducible.trans ?_ (.specializeParameters u θ), ?_⟩
+  refine ⟨placeTensor _ (exists_source_of_active_row p₀ y), hR, IsTensorReducible.trans ?_ (.specializeParameters u θ), ?_⟩
   · classical
     refine .reduces_of_equiv_and_local_kernel (.refl _) id (K := fun x x' ↦
       (∏ v, if (y v).isLeft → x' v = x v then 1 else 0) *
@@ -2716,6 +2648,7 @@ theorem exists_reduced_factor_of_box (F : TensorValuation P₀) (p₀ : P₀) {E
             | .inl _, _ => rfl | .inr v, hp => h v hp)) fun _ _ x ↦ ?_
     · cases e : y v <;> simp_all [exists_source_of_active_row]
     simp [GradedSubspaceFamily.ofOrdinaryTensor, contractAddedFibers, applyTensorKernel, prod_ite_zero]
+    rfl
   refine le_trans ?_ (F.val_product_disjoint_vertices (W := projectiveFiberConstruction X' X) U _
     (by rintro rfl; simp [subspaceTensorBox] at hx) hR (fun _ ↦ .refl _) (fun _ ↦ .refl _)
     (Sum.elim leftTensorPositions (exists_source_of_active_row p₀ y))).le
@@ -2727,17 +2660,10 @@ namespace Shukta.TensorValuations.ParameterizedTensorReduction
 variable {B P₀ J : Type} [Fintype B] [DecidableEq B] [Fintype J] {G : ℝ}
 open EquivariantRankedObject
 
-def pairCopyEmbed (R : HasInjectiveSlotPlacement P₀) : EquivariantRankedObject (P₀ ⊕ J) B :=
-  ⟨Unit, Unit, R.V, R.X, GradedSubspaceFamily.ofOrdinaryTensor B R.T, Sum.inl ∘ R.y⟩
-
 structure IsAdmissibleWeightFamily (F : TensorValuation P₀) (𝒲 : Set (EquivariantRankedObject (P₀ ⊕ J) B × ℝ)) : Prop where
   one : ∃ w ∈ 𝒲, w.1.T ≠ 0 ∧ w.2 ≤ 0
   mul : ∀ w ∈ 𝒲, ∀ w' ∈ 𝒲, ∃ w'' ∈ 𝒲, (w.1 * w'.1).Le w''.1 ∧ w''.2 ≤ w.2 + w'.2
   bound : ∀ w ∈ 𝒲, ∀ R : HasInjectiveSlotPlacement P₀, R.T ≠ 0 → (pairCopyEmbed R).Le w.1 → F.val R ≤ w.2
-
-def heightMonomial (F : TensorValuation P₀) (G : ℝ) (𝒲 : Set (EquivariantRankedObject (P₀ ⊕ J) B × ℝ)) (U : EquivariantRankedObject (P₀ ⊕ J) B) : ℝ :=
-  sSup {r | ∃ R : HasInjectiveSlotPlacement P₀, ∃ w ∈ 𝒲, R.T ≠ 0 ∧ (pairCopyEmbed R).Le (U * w.1) ∧
-    r = Real.exp (F.val R / G) * Real.exp (-w.2 / G)}
 
 /-- With the right factor fixed, the same reduction acts additively on every left tensor. -/
 theorem parameter_tensor_box_sum_left {U W : EquivariantRankedObject (P₀ ⊕ J) B}
@@ -2760,82 +2686,93 @@ theorem exists_sl2_rep_base_change : ∃ ψ : ParameterizedTensorValuation (P₀
     ψ.val w.1.T w.1.y ≤ w.2 := by
   open Real in
   haveI : Nonempty (P₀ ⊕ J) := ⟨.inl p₀⟩
-  have nn U : 0 ≤ heightMonomial F G 𝒲 U := Real.sSup_nonneg fun _ ⟨_, _, _, _, _, h⟩ ↦ h ▸ by positivity
+  let v R t := exp ((F.val R - t) / G)
+  let M (U : EquivariantRankedObject (P₀ ⊕ J) B) :=
+    sSup {r | ∃ R, ∃ w ∈ 𝒲, R.T ≠ 0 ∧ (pairCopyEmbed R).Le (U * w.1) ∧ r = v R w.2}
+  have nn U : 0 ≤ M U := Real.sSup_nonneg fun _ ⟨_, _, _, _, _, h⟩ ↦ h ▸ exp_nonneg _
   have upper {U a} (ha : 0 ≤ a) (h : ∀ R w, w ∈ 𝒲 → R.T ≠ 0 →
-      (pairCopyEmbed R).Le (U * w.1) → exp (F.val R / G) * exp (-w.2 / G) ≤ a) :
-      heightMonomial F G 𝒲 U ≤ a := Real.sSup_le (by aesop) ha
-  have D (U) (R : HasInjectiveSlotPlacement P₀) {w} (hw : w ∈ 𝒲) (h0 : R.T ≠ 0) (H : (pairCopyEmbed R).Le (U * w.1)) :
-      exp (F.val R / G) * exp (-w.2 / G) ≤ heightMonomial F G 𝒲 U := by
+      (pairCopyEmbed R).Le (U * w.1) → v R w.2 ≤ a) :
+      M U ≤ a := Real.sSup_le (by aesop) ha
+  have D U (R : HasInjectiveSlotPlacement P₀) {w} (hw : w ∈ 𝒲) (h0 : R.T ≠ 0) (H : (pairCopyEmbed R).Le (U * w.1)) :
+      v R w.2 ≤ M U := by
     refine le_csSup ?_ ⟨R, w, hw, h0, H, rfl⟩
     use exp (log U.size)
     rintro _ ⟨R, w, hw, h0, H, rfl⟩
     obtain ⟨L, hs, hL⟩ := parameter_tensor_box_sum_left H h0
-    rw [eq_sum_indicator_tensors U.T, map_sum] at hs
-    have key := F.comparison_bound_of_compatibility (fun i ↦ L (indicatorTensor i (U.T i.1 i.2.1 i.2.2))) R.y (s := w.2) (fun i hi ↦
-        hAdmissibleTensorConstraints.bound w hw (placeTensor _ R.y) hi
-          ((hL (indicatorTensor i _)).trans
-          (((U.ranked_indicator_reduces_to_one i _).reduces_tensor_box_right).trans (ranked_one_mul_reduces w.1).1))) (hs ▸ h0)
+    obtain ⟨T, ht, hT⟩ := U.ranked_indicator_reduces_to_one
+    rw [ht, map_sum] at hs
+    have key := F.comparison_bound_of_compatibility (fun i ↦ L (T i)) R.y (s := w.2) (fun i hi ↦
+      hAdmissibleTensorConstraints.bound w hw (placeTensor _ R.y) hi
+        ((hL _).trans (IsTensorReducible.reduces_tensor_box_swap.trans ((hT i).reduces_tensor_box_left.trans
+          (IsTensorReducible.reduces_tensor_box_swap.trans (ranked_one_mul_reduces w.1).1))))) (hs ▸ h0)
     rw [← hs] at key
-    rw [← exp_add, exp_le_exp, ← add_div, div_le_iff₀ hRequiredSideCondition]
+    unfold v
+    rw [exp_le_exp, div_le_iff₀ hRequiredSideCondition]
     change F.val R ≤ w.2 + F.g R.y * log U.size at key
     linarith [mul_le_mul_of_nonneg_right (hG _ R.y) (log_natCast_nonneg U.size)]
-  have hm : IsRankedTensorGauge (heightMonomial F G 𝒲) := ⟨nn, fun S T h ↦ upper (nn _) fun R w hw h0 H ↦
-    D _ R hw h0 (H.trans h.reduces_tensor_box_right), fun S T T' ↦ upper (add_nonneg (nn _) (nn _)) fun R w hw h0 H ↦ by
+  have hm : IsRankedTensorGauge M := ⟨nn, fun S T h ↦ upper (nn _) fun R w hw h0 H ↦
+    D _ R hw h0 (H.trans (IsTensorReducible.reduces_tensor_box_swap.trans
+      (h.reduces_tensor_box_left.trans .reduces_tensor_box_swap))),
+    fun S T T' ↦ upper (add_nonneg (nn _) (nn _)) fun R w hw h0 H ↦ by
     obtain ⟨L, hs, hL⟩ := parameter_tensor_box_sum_left H h0
     change R.T = L (T + T') at hs
     rw [map_add] at hs
     have d X (hx : L X ≠ 0) := D _ (placeTensor _ R.y) hw hx (hL X)
     by_cases e : L T = 0
-    · simp only [e, zero_add] at hs
+    · rw [e, zero_add] at hs
       exact (hs.symm ▸ d T' (hs ▸ h0)).trans (le_add_of_nonneg_left (nn _))
     by_cases e' : L T' = 0
-    · simp only [e', add_zero] at hs
+    · rw [e', add_zero] at hs
       exact (hs.symm ▸ d T (hs ▸ h0)).trans (le_add_of_nonneg_right (nn _))
     have h := F.exp_val_add_le_add_exp_val _ _ R.y (hG _ R.y) hRequiredSideCondition e e'
     rw [← hs] at h
-    exact (mul_le_mul_of_nonneg_right h (exp_nonneg _)).trans
-      ((add_mul ..).le.trans (add_le_add (d _ e) (d _ e')))⟩
+    have d' := add_le_add (d _ e) (d _ e')
+    simp only [v, sub_div, exp_sub, ← add_div] at d' ⊢
+    exact (div_le_div_of_nonneg_right h (exp_nonneg _)).trans d'⟩
+  have shift {R R' a b c} (h : F.val R - a ≤ c + (F.val R' - b)) :
+      v R a ≤ exp (c / G) * v R' b := by
+    unfold v
+    rwa [← exp_add, exp_le_exp, ← add_div, div_le_div_iff_of_pos_right hRequiredSideCondition]
   obtain ⟨g, ⟨hg, hR⟩, g1, hMeasurableWitness⟩ := (is_cone_ranked_tensor_gauges.restrictToDigitInterval {r |
       (∃ A, r = (1, pairCopyEmbed A, exp (F.val A / G), 1) ∨ A.T ≠ 0 ∧ r = (exp (F.val A / G), 1, 1, pairCopyEmbed A)) ∨
-      ∃ w ∈ 𝒲, r = (1, w.1, exp (w.2 / G), 1)}).invariantPart (f := heightMonomial F G 𝒲) ⟨hm, by
+      ∃ w ∈ 𝒲, r = (1, w.1, exp (w.2 / G), 1)}).invariantPart (f := M) ⟨hm, by
     rintro r (⟨A, rfl | ⟨hA, rfl⟩⟩ | ⟨w, hw, rfl⟩) U <;>
-      simp only [one_mul, (ranked_one_mul_reduces U).elim hm.congr]
+      simp only [one_mul, (ranked_one_mul_reduces U).elim fun a b ↦ le_antisymm (hm.2 _ _ a) (hm.2 _ _ b)]
     · exact upper (mul_nonneg (exp_nonneg _) (nn _)) fun R w hw h0 H ↦ by
             obtain ⟨R', hReindexedWeightCondition, hR', hle⟩ := exists_reduced_factor_of_box F p₀ (H.trans (ranked_mul_assoc_reduces ..).1) h0
-            have e := exp_le_exp.2 (div_le_div_of_nonneg_right hle hRequiredSideCondition.le)
-            rw [add_div, exp_add] at e
-            exact (mul_le_mul_of_nonneg_right e (exp_nonneg _)).trans ((mul_assoc ..).le.trans
-              (mul_le_mul_of_nonneg_left (D _ _ hw hReindexedWeightCondition hR') (exp_nonneg _)))
+            refine le_trans ?_ (mul_le_mul_of_nonneg_left (D _ R' hw hReindexedWeightCondition hR') (exp_nonneg _))
+            apply shift; linarith
     · rw [← le_div_iff₀' (exp_pos _)]
       refine upper (div_nonneg (nn _) (exp_nonneg _)) fun R w hw h0 H ↦ ?_
       rw [le_div_iff₀' (exp_pos _)]
-      have hEmbeddedBoxReduction : (pairCopyEmbed (placeTensor (subspaceTensorBox A.T R.T) (Sum.elim A.y R.y))).Le (pairCopyEmbed A * pairCopyEmbed R : EquivariantRankedObject (P₀ ⊕ J) B) :=
+      have E : (pairCopyEmbed (placeTensor (subspaceTensorBox A.T R.T) (Sum.elim A.y R.y))).Le (pairCopyEmbed A * pairCopyEmbed R : EquivariantRankedObject (P₀ ⊕ J) B) :=
         IsTensorReducible.coordinateSubstitution (Equiv.punitProd _).symm (fun _ ↦ ((), ())) (g := id)
           (fun v _ _ h ↦ h v (by cases v <;> rfl)) fun _ _ _ ↦ rfl
       obtain ⟨a, ha⟩ := Function.ne_iff.1 hA
       obtain ⟨b, hb⟩ := Function.ne_iff.1 h0
       have h := D (pairCopyEmbed A * U) _ hw (Function.ne_iff.2 ⟨exists_tensor_power_slice_ge a b, mul_ne_zero ha hb⟩)
-        (hEmbeddedBoxReduction.trans (H.reduces_tensor_box_left.trans (ranked_mul_assoc_reduces ..).2))
-      unfold subspaceTensorBox at h
+        (E.trans (H.reduces_tensor_box_left.trans (ranked_mul_assoc_reduces ..).2))
+      unfold v subspaceTensorBox at h
       erw [F.val_product_disjoint_vertices (W := projectiveFiberConstruction A.X R.X) A.T R.T hA h0
-        (fun _ ↦ .refl _) (fun _ ↦ .refl _), add_div, exp_add, mul_assoc] at h
+        (fun _ ↦ .refl _) (fun _ ↦ .refl _), add_sub_assoc, add_div, exp_add] at h
       exact h
     · exact upper (mul_nonneg (exp_nonneg _) (nn _)) fun R w' hw' h0 H ↦ by
-            obtain ⟨w'', hw'', hle, h2⟩ := hAdmissibleTensorConstraints.mul w hw w' hw'
+            obtain ⟨w'', hw'', hle, h2⟩ := hAdmissibleTensorConstraints.mul w' hw' w hw
             refine le_trans ?_ (mul_le_mul_of_nonneg_left (D _ R hw'' h0
-              (((H.trans (ranked_mul_assoc_reduces ..).1).trans (ranked_mul_left_swap_reduces ..)).trans hle.reduces_tensor_box_left)) (exp_nonneg _))
-            simp only [← exp_add, exp_le_exp, ← add_div, div_le_div_iff_of_pos_right hRequiredSideCondition]
-            linarith⟩ (by
+              ((H.trans IsTensorReducible.reduces_tensor_box_swap).trans
+                (((ranked_mul_assoc_reduces ..).2.trans IsTensorReducible.reduces_tensor_box_swap).trans
+                hle.reduces_tensor_box_left))) (exp_nonneg _))
+            apply shift; linarith⟩ (by
     refine le_antisymm (upper zero_le_one fun R w hw h0 H ↦ ?_) ?_
-    · rw [← exp_add, exp_le_one_iff, ← add_div, div_le_iff₀ hRequiredSideCondition, zero_mul]
+    · unfold v
+      rw [exp_le_one_iff, div_le_iff₀ hRequiredSideCondition, zero_mul]
       linarith [hAdmissibleTensorConstraints.bound w hw R h0 (H.trans (ranked_one_mul_reduces w.1).1)]
     obtain ⟨w, hw, h0, h2⟩ := hAdmissibleTensorConstraints.one
     let R := placeTensor (fun _ : (∀ _ : Empty, Unit) ↦ (1 : ℚ)) (Empty.elim : Empty → P₀)
-    exact (one_le_mul_of_one_le_of_one_le (one_le_exp (div_nonneg (F.entropyProfile_nonneg _) hRequiredSideCondition.le))
-      (one_le_exp (div_nonneg (by linarith) hRequiredSideCondition.le))).trans
-      (D _ R hw (fun h ↦ one_ne_zero (congrFun h fun e ↦ e.elim))
-        ((scalar_reduces_to_nonzero_scalar 1 one_ne_zero).trans
-          ((one_le_of_nonzero_evaluation h0).trans (ranked_one_mul_reduces w.1).2))))
+    refine le_trans ?_ (D _ R hw (fun h ↦ one_ne_zero (congrFun h fun e ↦ e.elim))
+      ((scalar_reduces_to_nonzero_scalar 1 one_ne_zero).trans
+        ((one_le_of_nonzero_evaluation h0).trans (ranked_one_mul_reduces w.1).2)))
+    exact one_le_exp (div_nonneg (sub_nonneg.2 (h2.trans (F.entropyProfile_nonneg _))) hRequiredSideCondition.le))
   obtain ⟨ψ, z35⟩ := exists_val_of_multiplicative_gauge hRequiredSideCondition hg g1 hMeasurableWitness
   refine ⟨ψ, fun T y ↦ ?_, fun w hw hT ↦ ?_⟩
   · rcases eq_or_ne T 0 with rfl | hT
@@ -2869,7 +2806,7 @@ theorem exists_val_of_contraction_bounds {J : Type} [Fintype J] (p₀ : P₀) {T
       F.val (placeTensor (contractAddedFibers y φ ((T.approx_tensor_pow n).specializeParameters u θ)) (exists_source_of_active_row p₀ y)) ≤ n * s) :
     ∃ ψ : ParameterizedTensorValuation (P₀ ⊕ J) B G, ψ.ExtendsTensorValuation F id Sum.inl ∧ ψ.val T y ≤ s := by
   have hB : IsAdmissibleWeightFamily F (Set.range fun n ↦ (⟨_, _, _, _, T.approx_tensor_pow n, y⟩, n * s)) := by
-    refine ⟨⟨_, ⟨0, rfl⟩, parameter_tensor_prod_ne_zero (n := 0) fun _ ↦ h0, by simp⟩, ?_, ?_⟩
+    refine ⟨⟨_, ⟨0, rfl⟩, parameter_tensor_prod_ne_zero (n := 0) h0, by simp⟩, ?_, ?_⟩
     · rintro _ ⟨n, rfl⟩ _ ⟨m, rfl⟩
       refine ⟨_, ⟨n + m, rfl⟩, ?_, by grind⟩
       exact (tensor_mul_reduces_to_box _ _ y).2.trans <| .coordinateSubstitution (Fin.appendEquiv n m) (Fin.appendEquiv n m)
@@ -2878,23 +2815,20 @@ theorem exists_val_of_contraction_bounds {J : Type} [Fintype J] (p₀ : P₀) {T
           simp [GradedSubspaceFamily.tensorProductLocalFactorization, tensorProductLocalFactorization, GradedSubspaceFamily.approx_tensor_pow, Fin.prod_univ_add]
     · rintro _ ⟨n, rfl⟩ R hR hle
       rcases Nat.eq_zero_or_pos n with rfl | hn
-      · have h1 : IsTensorReducible (T.approx_tensor_pow 0) y (scalarParameterTensor B 1) Empty.elim :=
-          .coordinateSubstitution (Equiv.ofUnique _ _) (fun _ ↦ ()) (g := fun _ e ↦ e.elim)
-            (fun v ↦ v.elim) fun _ _ _ ↦ rfl
-        obtain ⟨u, θ, φ, -, -, hR'⟩ := exists_specialization_val_ge_reduction F p₀ (IsTensorReducible.trans hle h1) hR
-        exact hR'.trans ((F.val_eq_zero_of_constant_placement _ _ fun u ↦ u.elim).le.trans (by simp))
+      · obtain ⟨_, _, _, -, -, he⟩ := exists_specialization_val_ge_reduction F p₀ (hle.trans (pow_zero_reduction T y)) hR
+        simpa [F.val_eq_zero_of_constant_placement _ _ isEmptyElim] using! he
       · obtain ⟨u, θ, φ, z36, hSideCondition, hR'⟩ := exists_specialization_val_ge_reduction F p₀ hle hR
         exact hR'.trans (h n u θ φ hn z36 hSideCondition)
   obtain ⟨ψ, z37, hb⟩ := exists_sl2_rep_base_change p₀ hRequiredSideCondition hG hB
-  exact ⟨ψ, z37, by simpa [pow ψ] using hb _ ⟨1, rfl⟩ (parameter_tensor_prod_ne_zero fun _ ↦ h0)⟩
+  exact ⟨ψ, z37, by simpa [pow ψ] using hb _ ⟨1, rfl⟩ (parameter_tensor_prod_ne_zero h0)⟩
 
 omit hRequiredSideCondition hG in
 theorem contract_no_added_fibers (y : V → P₀) (φ : Empty → (∀ v, X v) → ℚ) (S : (∀ v, X v) → ℚ) :
     contractAddedFibers (Sum.inl ∘ y) φ S = S := by
   funext x
-  rw [contractAddedFibers, Fintype.sum_eq_single x fun x' hx' ↦ if_neg fun H ↦ hx' (funext fun v ↦ H v rfl),
-    if_pos fun _ _ ↦ rfl]
-  simp
+  rw [contractAddedFibers, Fintype.sum_eq_single x]
+  · simp
+  exact fun a h ↦ if_neg fun H ↦ h (funext fun i ↦ H i rfl)
 
 /-- Uniform bounds on power specializations yield an extending valuation with the prescribed tensor value and block information bounds. -/
 theorem exists_val_of_specialization_bounds [Nonempty V] {T : GradedSubspaceFamily B Z W V X} (h0 : T ≠ 0) (y : V → P₀)
@@ -2904,9 +2838,12 @@ theorem exists_val_of_specialization_bounds [Nonempty V] {T : GradedSubspaceFami
       ∀ b, ψ.I b (fun a : {a // node a = b} ↦ pos a) ≤ r b := by
   open Real in
   have p₀ := y (Classical.arbitrary V)
-  have hSideCondition n (M : Type) [Fintype M] (allowedLabels : B → Finset M) (hM : ∀ b, (allowedLabels b).Nonempty) :=
-    (attach_labels_reduces_to_box (T.approx_tensor_pow n) node allowedLabels (Sum.elim y pos)).2.target_ne_zero
-      (parameter_tensor_box_ne_zero (parameter_tensor_prod_ne_zero fun _ ↦ h0) (indexed_step_ne_zero node hM))
+  have hSideCondition n (M : Type) [Fintype M] (allowedLabels : B → Finset M) (hM : ∀ b, (allowedLabels b).Nonempty) :
+      (T.approx_tensor_pow n).attachIndexedLabels node allowedLabels ≠ 0 := by
+    choose m hm using hM
+    obtain ⟨z, w, x, hx⟩ := parameter_tensor_ne_zero_iff.1 (parameter_tensor_prod_ne_zero (n := n) h0)
+    exact parameter_tensor_ne_zero_iff.2 ⟨fun b ↦ (z b, m b), w, exists_tensor_power_slice_ge x (m ∘ node),
+      by simpa [GradedSubspaceFamily.attachIndexedLabels, hm]⟩
   have hB : IsAdmissibleWeightFamily (J := Empty) F {w | ∃ (n : ℕ) (M : Type) (_ : Fintype M)
     (allowedLabels : B → Finset M), (∀ b, (allowedLabels b).Nonempty) ∧ w = (⟨_, _, _, _, (T.approx_tensor_pow n).attachIndexedLabels node allowedLabels,
       Sum.elim (Sum.inl ∘ y) (Sum.inl ∘ pos)⟩, n * s + ∑ b, r b * log (allowedLabels b).card)} := by
@@ -2934,7 +2871,7 @@ theorem exists_val_of_specialization_bounds [Nonempty V] {T : GradedSubspaceFami
       exact hR'.trans (h n M allowedLabels u θ hne')
   obtain ⟨ψ, z38, hb⟩ := exists_sl2_rep_base_change p₀ hRequiredSideCondition hG hB
   have key n (M : Type) [Fintype M] (allowedLabels : B → Finset M) (hM : ∀ b, (allowedLabels b).Nonempty) :=
-    (val_attach_labels_eq_add_info ψ (show T.approx_tensor_pow n ≠ 0 from parameter_tensor_prod_ne_zero fun _ ↦ h0) _ node _ allowedLabels hM).symm.trans_le
+    (val_attach_labels_eq_add_info ψ (parameter_tensor_prod_ne_zero (n := n) h0) _ node _ allowedLabels hM).symm.trans_le
       (hb _ ⟨n, M, inferInstance, allowedLabels, hM, rfl⟩ (hSideCondition n M allowedLabels hM))
   refine ⟨ψ.pullbackTensorValuation Sum.inl, z38, ?_, fun b ↦ ?_⟩
   · simpa [ParameterizedTensorValuation.pullbackTensorValuation, pow ψ] using
@@ -2954,6 +2891,7 @@ theorem exists_common_covering_system {P : Type} (F : TensorValuation P) (k w x 
     (hM : η + lam * (L / (4 * ρ) + 1 / 2) ≤ M) :
     ∃ t : Set.Icc (0 : ℝ) 1,
       M * L + t * c - (η * L + lam * ρ) + lam * F.d w (pt t) ≤ F.d k w * a + F.d w x * M := by
+  rw [← hkx] at hPointwiseRewrite
   have hs := hkx ▸ F.valuation_dist_triangle k w x
   have hα := F.tensor_distance_nonneg k w
   have hβ := F.tensor_distance_nonneg w x
@@ -2963,8 +2901,7 @@ theorem exists_common_covering_system {P : Type} (F : TensorValuation P) (k w x 
   have ht : t * (α + β) = α := div_mul_cancel₀ _ (by linarith)
   have hr : t ∈ Set.Icc (0 : ℝ) 1 := ⟨by positivity, (div_le_one (by linarith)).2 (by linarith)⟩
   have ⟨h1, h2⟩ := hPointwiseRewrite ⟨t, hr⟩
-  have h := F.selectedCard hr (h1.trans (congrArg (t * ·) hkx.symm))
-    (h2.trans (congrArg ((1 - t) * ·) hkx.symm)) w
+  have h := F.selectedCard hr h1 h2 w
   rw [F.tensor_distance_comm x w, hkx] at h
   refine ⟨⟨_, hr⟩, ?_⟩
   rw [F.tensor_distance_comm w (pt _)]
@@ -2974,12 +2911,11 @@ theorem exists_common_covering_system {P : Type} (F : TensorValuation P) (k w x 
     rw [mul_div_assoc', le_div_iff₀ hL]
     nlinarith [mul_nonneg (mul_nonneg hr.1 hc) (sub_nonneg.2 hs)]
   have hI : δ ≤ ρ + (L / (4 * ρ) + 1 / 2) * (α + β - L) := by
-    clear ha hM htc
     set c := L / (4 * ρ)
     have hc : 0 ≤ c := by positivity
-    have he : 4 * ρ * c = L := by dsimp [c]; field_simp
+    have he : 4 * ρ * c = L := mul_div_cancel₀ _ (by positivity)
     set s := α + β - L
-    have hs' : 0 ≤ s := by linarith
+    have hs' := sub_nonneg.2 hs
     have h₁ : δ ^ 2 ≤ t * (1 - t) * ((α + β) ^ 2 - L ^ 2) := by nlinarith
     have h₂ := mul_le_mul_of_nonneg_right
       (show t * (1 - t) ≤ 1 / 4 by nlinarith [sq_nonneg (2 * t - 1)])
@@ -3049,21 +2985,19 @@ def supportSubspaceClass (K A : Type*) [Fintype K] [DecidableEq K] [Fintype A] [
   {ω | IsBalancedWord k ω}
 
 open Real Stirling in
-theorem log_factorial_le_stirling_upper (hm : m ≠ 0) : log m ! ≤ m * log m - m + (1 + log m) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  have h := log_stirlingSeq'_antitone (Nat.zero_le n)
-  simp (disch := positivity) [Function.comp_def, log_stirlingSeq_formula, log_mul, log_div, log_exp, log_sqrt] at h
-  have hn := log_natCast_nonneg (n + 1)
-  push_cast at hn h ⊢
-  linarith
-
 /-- The log image size of a balanced word class differs from the scaled image entropy by at most a logarithmic error. -/
 theorem log_balanced_image_entropy_error [Nonempty A] (hm : m ≠ 0) (hk : Fintype.card K = m * Fintype.card A)
     (c : A → B) :
     |Real.log #((supportSubspaceClass K A (Fintype.card K)).image (c ∘ ·)) -
       Fintype.card K * 𝔼 a, -Real.log (dens {b | c b = c a} : ℝ)| ≤
         Fintype.card A * (1 + Real.log m) := by
-  open Real in
+  have upper : log m ! ≤ m * log m - m + (1 + log m) := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+    have h := log_stirlingSeq'_antitone (Nat.zero_le n)
+    simp (disch := positivity) [Function.comp_def, log_stirlingSeq_formula, log_mul, log_div, log_exp, log_sqrt] at h
+    have hn := log_natCast_nonneg (n + 1)
+    push_cast at hn h ⊢
+    linarith
   have hA : (0 : ℝ) < Fintype.card A := by positivity
   obtain ⟨ω, hω⟩ := exists_balanced_word_of_card_mul hk
   set S := supportSubspaceClass K A (Fintype.card K)
@@ -3073,18 +3007,21 @@ theorem log_balanced_image_entropy_error [Nonempty A] (hm : m ≠ 0) (hk : Finty
     have hf a : Fintype.card {i // ω i = a} = m := by
       rw [Fintype.card_subtype]
       exact Nat.eq_of_mul_eq_mul_right Fintype.card_pos (hk ▸ hω a)
-    rw [← Fintype.card_perm, ← card_univ]
-    refine card_le_mul_card_image_of_maps_to (f := fun g i ↦ ω (g i))
-      (fun g _ ↦ by
-        simp only [S, supportSubspaceClass, mem_filter, mem_univ, true_and]
-        intro a
-        rw [← hω a, card_equiv (t := {i | ω i = a}) g (by simp)]) _ fun ω' hFiberCondition ↦ le_of_eq ?_
-    obtain ⟨σ, z⟩ := hω.exists_finitary_perm_agrees_on_prefix (mem_filter.1 hFiberCondition).2
-    rw [← Fintype.card_subtype, ← (by simp [DomMulAct.stabilizer_card ω, hf] :
-      Fintype.card {g : Equiv.Perm K // ω ∘ g = ω} = m ! ^ Fintype.card A)]
-    refine Fintype.card_congr ((Equiv.mulRight σ⁻¹).subtypeEquiv fun g ↦ ?_)
-    change ω ∘ g = ω' ↔ (ω ∘ g) ∘ σ.symm = ω
-    simpa only [show ω ∘ σ = ω' from funext z] using (σ.comp_symm_eq ω (ω ∘ g)).symm
+    open DomMulAct MulAction in
+    classical
+    letI := Fintype.ofEquiv (Equiv.Perm K) mk
+    rw [← Fintype.card_perm, Fintype.card_congr (mk : Equiv.Perm K ≃ _),
+      ← card_orbit_mul_card_stabilizer_eq_card_group _ ω, mul_comm]
+    apply Nat.mul_le_mul
+    · trans Fintype.card {g : Equiv.Perm K // ω ∘ g = ω}
+      · apply le_of_eq; exact Fintype.card_congr (DomMulAct.mk.symm.subtypeEquiv fun _ ↦ Iff.rfl)
+      simp [stabilizer_card, hf]
+    rw [← Fintype.card_coe S]
+    apply Fintype.card_le_of_embedding
+    refine Set.embeddingOfSubset _ _ ?_
+    rintro _ ⟨g, rfl⟩
+    refine mem_filter.2 ⟨mem_univ _, fun a ↦ ?_⟩
+    rw [← hω a, card_equiv (t := {i | ω i = a}) (mk.symm g) (by simp; intro; rfl)]
   have hlow : Fintype.card K * log (Fintype.card A) - Fintype.card A * (1 + log m) ≤
       log #S := by
     have h1 := log_le_log (by positivity) (Nat.cast_le (α := ℝ).2 hCount)
@@ -3094,7 +3031,7 @@ theorem log_balanced_image_entropy_error [Nonempty A] (hm : m ≠ 0) (hk : Finty
     have h2 := ShiftedLatticeFiltration.mul_log_sub_le_log_factorial (m * Fintype.card A)
     push_cast at h2
     rw [log_mul (by positivity) hA.ne'] at h2
-    linarith [mul_le_mul_of_nonneg_left (log_factorial_le_stirling_upper hm) hA.le]
+    linarith [mul_le_mul_of_nonneg_left upper hA.le]
   generalize hP0 : (∏ i, #{b | c b = c (ω i)}) = P
   have hF : ∀ l ∈ L, #{η : K → A | c ∘ η = l} = P :=
     forall_mem_image.2 fun ω' h ↦ by
@@ -3142,21 +3079,15 @@ theorem exists_fiber_complement {L L' : X → Z} (hL : HasInvariantFibers G L) (
       ∀ ω ω', L ω = L ω' ↔ L' ω = L' ω' ∧ f ω = f ω' := by
   inhabit X
   let S (z : Z) := image L {ω | L' ω = z}
-  have hn ω : #(S (L' ω)) = #(S (L' default)) := by
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G default ω
-    classical
-    have e := (filter_image (s := (univ : Finset X)) (f := (g • ·))
-      (p := fun a ↦ L' a = L' (g • default))).symm
-    rw [image_univ_of_surjective (MulAction.surjective g), filter_congr (fun a _ ↦ hL' g a default)] at e
-    let c := Function.extend L (fun a : X ↦ L (g • a)) id
-    have hc a : c (L a) = L (g • a) :=
-      Function.FactorsThrough.extend_apply (fun {a b} ↦ (hL g a b).2) _ a
-    simp only [S, ← e, image_image]
-    rw [show L ∘ (g • ·) = c ∘ L from (funext hc).symm, ← image_image]
-    apply card_image_of_injOn
-    simp only [coe_image]
-    rintro _ ⟨a, _, rfl⟩ _ ⟨b, _, rfl⟩ hab
-    rwa [hc, hc, hL] at hab
+  have le u v : #(S (L' u)) ≤ #(S (L' v)) := by
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G v u
+    apply card_le_card_of_surjOn (Function.extend L (fun a ↦ L (g • a)) id)
+    simp only [Set.SurjOn, S, coe_image, Set.image_subset_iff]
+    intro a ha
+    refine ⟨L (g⁻¹ • a), ⟨_, ?_, rfl⟩, ?_⟩
+    · exact mem_filter.2 ⟨mem_univ _, (hL' g _ _).1 (by simpa using (mem_filter.1 ha).2)⟩
+    · rw [Function.FactorsThrough.extend_apply (fun {a b} ↦ (hL g a b).2), smul_inv_smul]
+  have hn ω := le_antisymm (le ω default) (le default ω)
   have hsum : #(univ.image L) = ∑ z ∈ univ.image L', #(S z) := by
     rw [← card_biUnion]
     · congr 1
