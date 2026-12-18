@@ -1274,7 +1274,7 @@ theorem centered_lift_pairing_of_ray_bounds {y u : ValuedFiltration 𝔏} (hy : 
   have h := dist_sq_geodesic_interpolate_le (v.centeredFiltrationLift ((t * 2) • y))
     (v.centeredFiltrationLift ((t * 2) • u)) n half_rD
   rw [← hm, hiso] at h
-  simp [busemannQuotient, zero_mul, v.centered_filtration_lift_zero, smul_smul, dist_comm o, v.dist_centered_lift_origin, centered_filtration_smul, radial_norm_smul, center_eq_self_of_slope_moment_zero, hy, hu, slope_moment_box_add, add_zero, ← add_div, mul_div_assoc']
+  simp [busemannQuotient, v.centered_filtration_lift_zero, smul_smul, dist_comm o, v.dist_centered_lift_origin, centered_filtration_smul, radial_norm_smul, center_eq_self_of_slope_moment_zero, hy, hu, slope_moment_box_add, ← add_div, mul_div_assoc']
   gcongr ?_ / _
   simp [mul_pow, radial_norm_sq_box, dist_sq_eq_norm_sq_sub_pairing y u] at h ⊢
   linarith
@@ -1367,7 +1367,7 @@ theorem foldr_box_eq_pair_of_support_two {X : Type} [MetricSpace X] [MetricCone 
   | [], _ => by simp
   | a :: t, hl => by
     rw [nodup_cons] at hl
-    simp [map_cons, foldr_cons, foldr_box_eq_pair_of_support_two u hij hu t hl.2]
+    simp [foldr_box_eq_pair_of_support_two u hij hu t hl.2]
     by_cases h : a = i
     · aesop
     by_cases h' : a = j
@@ -1601,7 +1601,7 @@ open Finset in
 theorem lagrange_num_eval_mul_binom_eq (P : ℕ) {q i : ℕ} (hi : i < q) :
     (scaledLagrangeNumPoly P q i).eval ((P : ℤ) * i) * signedBinomWeight q i = (P : ℤ) ^ (q - 1) * ((q - 1).factorial : ℤ) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hi
-  simp [scaledLagrangeNumPoly, signedBinomWeight, eval_prod, eval_sub, eval_X, ← mul_sub, prod_mul_distrib, prod_const, card_range, add_tsub_cancel_right, add_tsub_cancel_left, ← Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i n)]
+  simp [scaledLagrangeNumPoly, signedBinomWeight, eval_prod, eval_sub, eval_X, ← mul_sub, prod_mul_distrib, card_range, add_tsub_cancel_left, ← Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i n)]
 
   have prod_erase_range_sub_eq_factorial : (∏ j ∈ (range (i + n + 1)).erase i, ((i : ℤ) - j)) * (-1) ^ n = i.factorial * n.factorial := by
     induction n with
@@ -1612,7 +1612,7 @@ theorem lagrange_num_eval_mul_binom_eq (P : ℕ) {q i : ℕ} (hi : i < q) :
     | succ n ih =>
       rw [← add_assoc, range_add_one, erase_insert_of_ne (by omega), prod_insert (by simp), factorial_succ]
       grind
-  linear_combination (P : ℤ) ^ (i + n) * ((i + n).choose i : ℤ) * prod_erase_range_sub_eq_factorial
+  grind
 
 open Finset in
 open Matrix Finset Int in

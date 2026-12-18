@@ -64,7 +64,7 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
     have hYBounds := lower_le_Y_and_seven_le_Y sc
     have hY : 1 ≤ sc.Y := by linarith
     have hTa : t ≤ ta := by bound
-    have hT20 : t ≤ t ^ 20 := le_self_pow₀ ht (by norm_num)
+    have hT20 : t ≤ t ^ 20 := by bound
     have hT20One := one_le_pow₀ (n := 20) ht
     have hBasis := w.uniform_field_degree_estimates.binary_form_basis_height_bound 1
     have hField : 1 ≤ f := hBasis.one_le
@@ -73,8 +73,7 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
     have hdT : d ≤ t := hBasis.card_le.trans hFieldT
     have hnT : (sc.n : ℝ) ≤ t := cast_levels_le_scaleT sc
     have hpOne : 1 ≤ (p : ℝ) := mod_cast p.2.one_lt.le
-    have hRT : (R : ℝ) ≤ t + 1 := (cast_le.mpr hRank).trans (by push_cast
-                                                                gcongr)
+    have hRT : (R : ℝ) ≤ t + 1 := (cast_le.mpr hRank).trans (by simpa)
     obtain ⟨generator, hGeneratorHouseBound, hKernelGeneratorCondition, hConstructedSpanNormLe⟩ := exists_tower_coefficients_of_split w p0 hsplit R hRankPos tau0 tau1
     let V := f ^ 4 * (f ^ 2 * (p : ℝ) ^ 2)
     let C := c0 + aH
@@ -103,7 +102,7 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
     have hTargetLeTwiceMZero : (m : ℝ) ≤ 2 * G.M 0 := by
       have h4 : (4 : ℝ) ≤ 4 * d * b := by
         linarith [one_le_mul_of_one_le_of_one_le hd hb]
-      linarith [cast_nonneg (α := ℝ) (G.M 0), mul_le_mul_of_nonneg_right h4 (sub_nonneg.mpr (cast_le.mpr hInitialLeTarget))]
+      linarith [mul_le_mul_of_nonneg_right h4 (sub_nonneg.mpr (cast_le.mpr hInitialLeTarget))]
     have hRModulusLeBaseReal : (G.rModulus : ℝ) ≤ G.B₀ :=
       (le_mul_of_one_le_left (by positivity) hV1).trans hScaledModulusLeBase
     let B := b * t ^ 20
@@ -179,7 +178,6 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
     change t ^ c * A ≤ (u : ℝ) at hu
     have hAdm : G.IsAdmissiblePartitionPair w c0 sc' g p0 tau0 tau1 cap err err :=
       ⟨⟨⟨⟨by
-            change _ ≤ ((t ^ 20) ^ c0)⁻¹
             rw [← pow_mul]
             exact invPow (by omega), le_rfl⟩, hNewWindow.1⟩, hNewWindow⟩,
         hTowerPrimeEq.symm,
@@ -199,8 +197,7 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
           have hr : (0 : ℝ) < G.rModulus := cast_pos.mpr (pos _)
           change _ ≤ b⁻¹ / 8
           field_simp
-          have h : (P : ℝ) ^ sc.n ≤ Y := by unfold Y
-                                            gcongr
+          have h : (P : ℝ) ^ sc.n ≤ Y := by bound
           calc
             _ = W * (P : ℝ) ^ sc.n * 1 := by unfold W
                                              ring
@@ -252,7 +249,6 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
             _ ≤ (2 * t ^ 8) * t ^ 2 * A * N0 * t ^ 40 := by gcongr
             _ ≤ _ := by
               have h := (mul_le_mul_of_nonneg_right hpow (show 0 ≤ A by positivity)).trans hu
-              change ((N0 * u : ℕ) : ℝ) ≤ _ at hTargetLeTwiceMZero
               rw [cast_mul] at hTargetLeTwiceMZero
               linarith [mul_le_mul_of_nonneg_right h (cast_nonneg N0)])
       (100 * err * t) (by positivity) hTowerKappaBound (fun k hk τ ↦ by
@@ -282,13 +278,13 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
         (le_trans (DigitProbability.uniform_event_prob_mono fun o h ↦ by
           intro h'
           apply h
-          simp only [Function.comp_apply, h']) hRhoBound)
+          simp [Function.comp_apply, h']) hRhoBound)
         (by linarith [LargeTowerDigitReductions.AuxiliaryConstraintCoordinates.scale_tau_le_one sc'])
         (hcard.trans hT20)
     have h1 : conePairing x P - conePairing x Q ≤ 1 / (4 * t) := by
       have hn := combined_norm_le_card_mul_two_sqrt w J hX
       rw [card_galois_eq_card_basis w] at hn
-      have hs : √t ≤ t := sqrt_le_iff.mpr ⟨htPos.le, le_self_pow₀ ht (by decide)⟩
+      have hs := sqrt_le_iff.mpr ⟨htPos.le, le_self_pow₀ ht (by decide)⟩
       have hNorm : radialNorm x ≤ t * (2 * t) := hn.trans (by gcongr)
       have hTauBound : sc'.τ ≤ (t ^ 40)⁻¹ := inv_anti₀ (by positivity) (hTimeExponentControl 40 (by omega))
       have hf := fano_bound_le_two_inv_pow_ten hHundred (x := sc'.τ / 4) (by positivity) (by linarith)
@@ -300,7 +296,6 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
       linarith
     have h2 : conePairing x Q - conePairing y Q ≤ 1 / (4 * t) := by
       have hq : radialNorm Q ≤ √(t ^ 20) := by
-        unfold Q
         rw [← sqrt_sq (radial_norm_nonneg _), norm_sq_partitionFiltration hL']
         exact sqrt_le_sqrt ((entropy_le_log_fintype_card hL').trans (hcard.trans hT20))
       have hd' : dist x y ≤ d * (20 * sc'.e) := by
@@ -318,16 +313,14 @@ theorem tower_pairing_le_inv_scale (hH : HasStepDigitPatternLifts L) (hR : HasLo
       rw [cone_pairing_comm x Q, cone_pairing_comm y Q]
       refine (le_abs_self _).trans ((abs_pairing_sub_le_norm_mul_dist Q x y).trans
         ((mul_le_mul hq hd' dist_nonneg (by positivity)).trans (le_trans ?_ hTowerErrorLeQuarterInvT)))
-      change √(t ^ 20) * (d * (20 * err')) ≤ _
       have h : 20 * d ≤ 100 * d ^ 2 := by nlinarith only [hd]
       rw [mul_comm, ← mul_assoc, mul_comm d]
       gcongr
     have h3 : conePairing y Q ≤ 1 / (2 * t) := by
       refine (combined_pairing_eq_of_uniform w J' hX' hU (red ∘ liftModularBasisVector basis)).trans_le ?_
       rw [cone_pairing_comm]
-      have heq := congrArg (fun f ↦ red ∘ f) hLift
       simp only [boxGaloisLifts, hChosenTowerEval]
-      erw [heq]
+      erw [(congrArg (fun f ↦ red ∘ f) hLift)]
       exact hPair
     change conePairing x P ≤ 1 / t
     linarith [(show 1 / (2 * t) + 1 / (4 * t) + 1 / (4 * t) = 1 / t by ring)]
@@ -358,27 +351,21 @@ theorem exists_step_chain_for_limit_profile {g : IsScaledIntegral} {Lp : ℕ} (t
     gcongr
     grind
   · intro r hr i
-    have a3 := t.anti (Nat.le_add_right i Lp)
     obtain hrn | rfl : r < t.n ∨ r = t.n := by omega
     · rw [stepAutomorphism, ite_eq_right (by omega)]
       have e1 := hlt r i
       have e2 := hlt r (i + Lp)
-      dsimp only
       grind
     · rw [stepAutomorphism, ite_eq_left rfl]
       grind
   · intro r hr tau hTauBound
-    funext i
     obtain hrn | rfl : r < t.n ∨ r = t.n := by omega
     · rw [stepAutomorphism, ite_eq_right (by omega)] at hTauBound
       grind
     · rw [stepAutomorphism, ite_eq_left rfl] at hTauBound
       grind
   · intro tau
-    funext i
-    have a1 := hft i
-    have a2 := hft (i + Lp)
-    simp only [galoisIndexedStepBoxes, IsScaledIntegral.intervalBlockBox, EquivariantLimitData.rankDropPrefixBox, EquivariantLimitData.binomialLayer]
+    simp [galoisIndexedStepBoxes, IsScaledIntegral.intervalBlockBox, EquivariantLimitData.rankDropPrefixBox, EquivariantLimitData.binomialLayer]
     grind
 
 open MeasureTheory
@@ -539,7 +526,7 @@ theorem ReplicatedDigitPairingData.exists_approx_and_compensator (hH : HasStepDi
   obtain ⟨tileProjectivePair, JB, twistedPrefixPair, J, hTilePairEvaluationPreserved, hJB⟩ := compare D (by omega) hk hc s s1 hs hs1
   have hFull α : componentModulus α = w.m0 * D.M α * D.v₁ := by
     rw [D.component_modulus_factorization]
-    simp only [M, N₀, mul_assoc]
+    simp [M, N₀, mul_assoc]
   have hsplit α : commonModulus = w.m0 * D.M α * (D.v₁ * D.v' α) := by
     refine (D.full_modulus_eq_component_mul_tail α).trans ?_
     rw [hFull, mul_assoc]
@@ -574,7 +561,7 @@ theorem ReplicatedDigitPairingData.exists_approx_and_compensator (hH : HasStepDi
         (D.dim_mul_log_full_modulus_le_z.trans (D.entropy_cap_le_T.trans hTs))
   have hRem (i : κ × Fin D.N) : log (card (D.RemainingCoordinates i.1)) ≤ s.T := by
     have e : card (D.RemainingCoordinates i.1) = (D.v₁ * D.v' i.1 * w.m0) ^ card w.D := by
-      simp [RemainingCoordinates, modularBasisCoordinates, mul_pow]
+      simp [mul_pow]
     rw [e, cast_pow, log_pow]
     exact hlog (⟨D.M i.1, (hsplit i.1).trans (by ring)⟩)
   have hLocal α (Y : DigitSampleSpace → modularBasisCoordinates w.D (D.M α)) (hu : IsLocallyUniform Y) :
@@ -588,13 +575,12 @@ theorem ReplicatedDigitPairingData.exists_approx_and_compensator (hH : HasStepDi
         (C.S ((D.rankProfile α).n + 1) tau).prefixAggregate := by
       intro tau
       funext m μ
-      unfold StepBoxUnion.prefixAggregate
       refine sum_congr rfl fun i _ ↦ ?_
       rw [hC tau, C.field_equiv_apply_eq_pow]
       rfl
     have : NeZero (D.N₀ * D.u α) := ne_zero_level_modulus D α
     choose J' hJ' using fun τ ↦ HasApproximateProjectivePair.of_scale_bounds w (J α τ) (hst τ)
-    have hEq : w.boxGaloisLifts J' Y = w.boxGaloisLifts (J α) Y := by simp only [boxGaloisLifts, hJ']
+    have hEq : w.boxGaloisLifts J' Y = w.boxGaloisLifts (J α) Y := by simp [boxGaloisLifts, hJ']
     rw [← hEq]
     refine hcf w s D.g (HasAccurateFieldWindow.mono w (by omega) hAccurate)
       D.p₀ ?_ ?_ _ 1 D.σ ?_ (Nat.succ_pos _) (C.mono (by
@@ -716,7 +702,7 @@ theorem ReplicatedDigitPairingData.exists_approx_and_compensator (hH : HasStepDi
     rw [sum_const, card_univ, nsmul_eq_mul, card_prod, card_fin, cast_mul] at hle
     apply le_of_sq_le_sq _ (by positivity)
     rw [mul_pow, sq_sqrt (by positivity), mul_comm]
-    exact hle
+    omega
   · rw [← hScale]
     have hpow := pow_le_pow_right₀ hst (show cc ≤ base + 4 * a + 4 by omega)
     exact HasNearbyRationalFiltration.mono w hSA hpow (mul_le_mul_of_nonneg_left hpow hb.le) le_rfl
@@ -726,20 +712,18 @@ theorem ReplicatedDigitPairingData.exists_approx_and_compensator (hH : HasStepDi
     simpa only [hn, hScale, Nat.card_eq_fintype_card, mul_assoc] using! hPointwiseUpperBound p hp
   · have h := w.digit_box_partition_pairing_le lifts U V Z compensator hJoint hFamilyCompatibility
       hCompensatorFixedByAux
-      (fun i _ _ eq ↦ by simp only [liftBasisVariable, eq])
+      (fun i _ _ eq ↦ by simp [liftBasisVariable, eq])
       (fun i ↦ hLocal i.1 (U i) (hmid i))
     rw [hScale] at h
     refine h.trans (le_of_eq ?_)
-    simp only [Nat.card_eq_fintype_card, card_prod, card_fin]
-    push_cast
-    ring
+    simp 
+    field_simp
   · rw [norm_sq_box localData hFamilyCompatibility hfixed hCompensatorFixedByAux,
       norm_sq_box localData (indep_pi_of_jointly_indep_factors heuv (A := U) (B := V) (fun _ _ _ e ↦ congrArg Prod.fst e)
         (fun _ _ _ e ↦ congrArg Prod.snd e) (fun i ↦
           IsLocallyUniform.indep_generated_of_disjoint_supports (E := U i) (E' := V i) (huv i))) hbox (partitionFiltration_fixed_by_stabilizer hV),
       norm_sq_partitionFiltration hV, add_right_comm, ← hScale]
     have hS := pow_le_pow_left₀ (radial_norm_nonneg _) hSn 2
-    rw [← pow_mul, show 4 * 2 = 8 by rfl] at hS
     have hNorm : radialNorm (w.boxGaloisLiftFamilies lifts U) ^ 2 ≤ 4 * s.T ^ 5 := by
       have hD : (card (L ≃ₐ[ℚ] L) : ℝ) ≤ s.T := by
         rw [PrimePowerResidueTower.card_galois_eq_card_basis w]
@@ -752,7 +736,7 @@ theorem ReplicatedDigitPairingData.exists_approx_and_compensator (hH : HasStepDi
       refine (pow_le_pow_left₀ (radial_norm_nonneg _) hN 2).trans ?_
       calc
         _ ≤ (s.T * (s.T * (2 * √s.T))) ^ 2 := by gcongr
-        _ = _ := by simp only [mul_pow, sq_sqrt (ht0.le.trans hTs)]
+        _ = _ := by simp [mul_pow, sq_sqrt (ht0.le.trans hTs)]
                     ring
     have hH : H (fun o i ↦ V i o) ≤ s.T ^ 2 := by
       refine (entropy_le_log_fintype_card hV).trans ?_
@@ -961,8 +945,7 @@ theorem exists_rational_digit_box_witnesses (hC : HasAdjustedDegreeBoxEstimate L
       push_cast
       gcongr 1
       apply le_trans _ rad
-      gcongr
-      omega
+      bound
     · intro a ha
       apply le_trans _ tt
       rcases mem_union.mp ha with h | h
@@ -1034,7 +1017,7 @@ theorem scalar_extension_compatibility (D : ReplicatedDigitPairingData w c c1 k 
     (by decide)).trans D.scale_capacity_bound.2.2.2).trans hTS
   have hSecondEntropyBound : H (fun o i ↦ X i o) ≤ S ^ 2 := by
     rw [hX.H]
-    simp [card_prod, card_fin, ZMod.card, cast_pow, log_pow, cast_mul, pow_two]
+    simp [card_prod, card_fin, cast_pow, cast_mul, pow_two]
     exact mul_le_mul (D.card_mul_le_scale hk) (D.dim_mul_log_full_modulus_le_z.trans
       (D.entropy_cap_le_T.trans hTS)) (by positivity) hS0.le
   have approx {Γ : Type} {Z : DigitSampleSpace → Γ} (hz : IsDeterminedBy Z (fun o i ↦ X i o))
@@ -1090,7 +1073,6 @@ theorem log_beta_mul_G_le_T {s0 : DigitApproximationScales} {g : IsScaledIntegra
   have hT := s0.hundred_le_scale
   have hRequiredSideCondition : 0 < s0.G := by linarith [s0.scale_le_size_bound]
   have hb := g.base_scale_pos
-  have hβ := (one_le_pow₀ (by linarith : 1 ≤ s0.T)).trans hr.2.2.2.1
   have h1 := log_le_log (pow_pos (mul_pos hb (by linarith)) c1)
     (hr.2.2.2.2.2.1.trans s0.lambda_le_upperY_sq)
   rw [log_pow, log_pow, log_mul hb.ne' (by linarith)] at h1
@@ -1100,7 +1082,7 @@ theorem log_beta_mul_G_le_T {s0 : DigitApproximationScales} {g : IsScaledIntegra
   rw [log_div hRequiredSideCondition.ne' s0.entropy_drop_pos.ne'] at hRepresentationEq
   have he := log_nonpos s0.entropy_drop_pos.le (s0.error_le_scale_bound.trans (by bound))
   rw [log_mul hb.ne' hRequiredSideCondition.ne']
-  linarith [s0.log_upperY_le_scaleT, mul_le_mul_of_nonneg_right hc (log_nonneg hβ),
+  linarith [s0.log_upperY_le_scaleT, mul_le_mul_of_nonneg_right hc (log_nonneg ((one_le_pow₀ (by linarith : 1 ≤ s0.T)).trans hr.2.2.2.1)),
     mul_nonneg (cast_nonneg c1) (log_nonneg (by linarith : 1 ≤ s0.T))]
 
 namespace ReplicatedDigitPairingData
@@ -1476,8 +1458,8 @@ theorem exists_compatible_prime_power_maps {P : Primes} (hp : (P : ℕ) ∈ comp
     obtain ⟨k, hk⟩ := (hq (n + 1)).1 (Ideal.Quotient.mk _ x)
     have h1 : Ideal.Quotient.mk (𝔓 ^ (n + 1)) x = Ideal.Quotient.mk _ (k : 𝓞 L) := by
       simp_all
-    simp only [RingHom.comp_apply, h1, (Ideal.Quotient.eq.mpr (Ideal.pow_le_pow_right (Nat.le_succ n) (Ideal.Quotient.eq.mp h1))), map_intCast]
-    simpa only [ZMod.castHom_apply, ZMod.cast_eq_val] using
+    simp [h1, (Ideal.Quotient.eq.mpr (Ideal.pow_le_pow_right (Nat.le_succ n) (Ideal.Quotient.eq.mp h1))), map_intCast]
+    simpa only [ZMod.castHom_apply] using
       map_intCast (ZMod.castHom (pow_dvd_pow (P : ℕ) (Nat.le_succ n)) (ZMod ((P : ℕ) ^ n))) k
 
 theorem discr_coprime_of_completely_split {P : Primes} (hP : (P : ℕ) ∈ completelySplitPrimeSet L) : IsDiscriminantCoprimePrime L P := by
@@ -1549,7 +1531,7 @@ theorem exists_short_window_prime_weights (L : Type) [Field L] [NumberField L] [
         simp [readIndexedCoordinate, dite_eq_left (show P ∈ w'.CoordinateSubspace from hP)]
         rfl
       obtain ⟨u, hu, hu1, hu2⟩ := hSplit.2.2.2.2.2
-      exact ⟨by grind, u, hd ▸ hu, by grind, by grind⟩
+      grind
   · intro P hP
     have hSplit := hs P hP
     have h1 : (Y : ℝ) < ((P : ℕ) : ℝ) := mod_cast hSplit.2.1

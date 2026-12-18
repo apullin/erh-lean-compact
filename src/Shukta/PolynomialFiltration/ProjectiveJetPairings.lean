@@ -38,7 +38,8 @@ theorem exists_smul_first_row_of_annihilates {r : Fin 2 → K} {s} (h : r 0 * (t
     ∃ a : K, r = a • projectiveChartMatrix s 0 := by
   cases s <;> simp [toRealCoordinates] at h
   · exact ⟨r 1, funext fun i ↦ by fin_cases i <;> simp [projectiveChartMatrix, h]⟩
-  · exact ⟨r 0, funext fun i ↦ by fin_cases i <;> simp [projectiveChartMatrix]; grind⟩
+  · exact ⟨r 0, funext fun i ↦ by fin_cases i <;> simp [projectiveChartMatrix]
+                                  grind⟩
 
 private theorem chart_row_mul_gl_smul [DecidableEq K] (γ : GL (Fin 2) K) (s : OnePoint K) : ∃ a : K, (projectiveChartMatrix (γ • s) * (γ : Matrix (Fin 2) (Fin 2) K)) 0 = a • projectiveChartMatrix s 0 := by
   obtain ⟨c, -, e⟩ := exists_nonzero_smul_projective_action γ s
@@ -100,7 +101,7 @@ theorem scaled_degree_le_of_approx_transfer {x : CompletedSubspaceFamily Λ M} {
   simp only [CompletedSubspaceFamily.degreeDefect, mul_iSup, mul_iInf_of_ne (by simp_all) (natCast_ne_top b)]
   refine iSup₂_le fun ε he ↦ le_iSup₂_of_le ε he (le_iInf fun f ↦ le_iInf fun 𝔟 ↦ le_iInf fun hx ↦ ?_)
   obtain ⟨g, 𝔠, hy, hle⟩ := h ε f 𝔟 hx
-  exact (mul_le_mul' le_rfl ((iInf₂_le g 𝔠).trans (iInf_le _ hy))).trans (by simpa [← ofReal_natCast, ← ofReal_mul] using ofReal_le_ofReal hle)
+  exact (mul_le_mul' le_rfl ((iInf₂_le g 𝔠).trans (iInf_le _ hy))).trans (by simpa using ofReal_le_ofReal hle)
 
 /-- Transferring each approximation without increasing its level degree gives a bound on the target completed degree. -/
 theorem degree_le_of_approximation_transfer {x : CompletedSubspaceFamily Λ M} {y : CompletedSubspaceFamily Λ N}
@@ -482,7 +483,7 @@ theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} 
   obtain ⟨δ, hd, h⟩ := exists_pos_mul_lt (lt_min (pow_pos he 2) he) (16 * (R : ℝ) ^ 2 + 2 * R)
   have d1 : 16 * (R : ℝ) ^ 2 * δ ≤ ε ^ 2 := by nlinarith [min_le_left (ε ^ 2) ε]
   have d2 : 2 * (R : ℝ) * δ ≤ ε := by nlinarith [min_le_right (ε ^ 2) ε]
-  filter_upwards [eventually_exists_bounded_chain_lift fin.toFinset (by simpa using y.anti.isChain_range) (by simpa using hy) hd] with f ⟨F, mono, good, top, bot⟩
+  filter_upwards [eventually_exists_bounded_chain_lift fin.toFinset (by simpa using y.anti.isChain_range) (by simp_all) hd] with f ⟨F, mono, good, top, bot⟩
   have G a := good _ (fin.mem_toFinset.2 (mem_range_self a))
   let c : FiniteGradedFamilyFiltration M := {
     step a := F (y.step a)
@@ -712,7 +713,7 @@ theorem filtration_integral_smul_filtration (h0 : χ ⊥ = 0) (t : ℝ≥0) (x :
   rcases eq_or_ne t 0 with rfl | ht
   have filtration_integral_zero_filtration : integratedFiltrationDegree χ (0 : ValuedFiltration L) = 0 := by
     rw [← unit_step_bot_eq_zero, integrated_degree_integrability h0, h0]
-  · simp [filtration_integral_zero_filtration]
+  · simp_all
   have ht' : (0 : ℝ) < t := by positivity
   simp [integratedFiltrationDegree, smul_filtration_step ht]
   rw [set_integral_div_of_scale_invariant measurableSet_Ioi ht'
@@ -791,7 +792,8 @@ def rescaleFiniteFiltration (c : FiniteGradedFamilyFiltration M) (a : ℝ) (ha :
   deg _ := c.deg _
   anti _ _ h := c.anti ((div_le_div_iff_of_pos_right ha).2 h)
   left b := let ⟨ε, he, h⟩ := c.left (b / a)
-    ⟨ε * a, mul_pos he ha, fun t ht ↦ h _ ⟨by rw [lt_div_iff₀ ha, sub_mul, div_mul_cancel₀ _ ha.ne']; linarith [ht.1], div_le_div_of_nonneg_right ht.2 ha.le⟩⟩
+    ⟨ε * a, mul_pos he ha, fun t ht ↦ h _ ⟨by rw [lt_div_iff₀ ha, sub_mul, div_mul_cancel₀ _ ha.ne']
+                                              simp_all, div_le_div_of_nonneg_right ht.2 ha.le⟩⟩
   low := let ⟨b, hb⟩ := c.low; ⟨b * a, by grind⟩
   high := let ⟨b, hb⟩ := c.high; ⟨b * a, by grind⟩
 
@@ -931,7 +933,7 @@ private theorem le_of_le_on_generators {F G : CompletedSubspaceFamily Λ M → �
     refine ValuedFiltration.ext (funext fun a ↦ ext fun s ↦ ?_)
     simp [FiniteGradedFamilyFiltration.toCompletedFiltration, ValuedFiltration.step_unit_step]
     split_ifs <;> simp [singleStepFiniteFiltration, CompletedSubspaceFamily.gen, SaturatedGradedFamily.at, *, top_family_apply, bot_family_apply, evaluation_fiber_const]
-  exact ⟨_, h _ f _ (to_completed_single_step), hx.trans_lt (half_lt_self he)⟩
+  exact ⟨_, h _ f _ to_completed_single_step, hx.trans_lt (half_lt_self he)⟩
 
 theorem inner_const_le_subspace_pairing : conePairing (ValuedFiltration.unitStep x) (CompletedFamilyFiltration.constantLift Λ z) ≤ CompletedSubspaceFamily.asymptoticJetPairing s z x := by
   refine le_of_le_on_generators (continuous_cone_pairing.comp (continuous_completed_single_step.prodMk continuous_const)) (continuous_completed_family_pairing s z) (fun y f c hc ↦ ?_) x
@@ -980,17 +982,15 @@ theorem tendsto_asymptotic_pairing_truncate : Tendsto (fun A ↦ asymptoticJetPa
   refine tendsto_integral_filter_of_dominated_convergence _ (.of_forall fun A ↦ (I _).aestronglyMeasurable)
     (.of_forall fun A ↦ .of_forall fun a ↦ ?_) ((I (z ⊓ 0)).abs.add (I (z ⊔ 0)).abs) (.of_forall fun a ↦ ?_)
   · obtain ⟨h1, h2⟩ := truncate_mem_Icc_inf_sup_zero A z
-    refine le_trans ?_ (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
     have := slope_pairing_sub_mono s (le_top : ξ.step a ≤ ⊤) h1
     have := slope_pairing_sub_mono s (le_top : ξ.step a ≤ ⊤) h2
     have := slope_pairing_sub_mono s (bot_le : ⊥ ≤ ξ.step a) h1
     have := slope_pairing_sub_mono s (bot_le : ⊥ ≤ ξ.step a) h2
-    simp [Real.norm_eq_abs, centeredStepValue, completed_local_pairing_bot] at *
+    simp [centeredStepValue, completed_local_pairing_bot] at *
     grind
   have c := fun x : CompletedSubspaceFamily Λ M ↦ ((continuous_local_pairing_test s x).tendsto z).comp (tendsto_truncate_range_atTop z)
   refine (c _).sub ?_
-  split_ifs
-  exacts [c ⊤, tendsto_const_nhds]
+  aesop
 
 open CompletedSubspaceFamily ValuedFiltration in
 theorem continuous_truncated_pairing (A : ℝ≥0) : Continuous (CompletedFamilyFiltration.asymptoticJetPairing s (z.truncateRange A) : CompletedFamilyFiltration Λ M → ℝ) := by
@@ -1110,7 +1110,7 @@ theorem slope_pairing_difference_sqrt_bound (h : dist z z' * radialNorm ξ ≤ a
   rw [cone_pairing_smul_left, radial_norm_smul, completed_filtration_pairing_smul, completed_filtration_pairing_smul, ← mul_sub, Real.coe_toNNReal _ (div_nonneg dist_nonneg h0.le),
     div_mul_cancel₀ _ h0.ne', Real.sqrt_eq_zero'.2, zero_mul, sub_zero, div_mul_eq_mul_div, div_le_iff₀ h0] at e
   · linarith
-  linarith [mul_le_mul_of_nonneg_left h (div_nonneg dist_nonneg h0.le : 0 ≤ dist z z' / _), show dist z z' / radialNorm ξ * (dist z z' * radialNorm ξ) = dist z z' ^ 2 by rw [div_mul_eq_mul_div, div_eq_iff h0.ne']; ring]
+  linarith [mul_le_mul_of_nonneg_left h (div_nonneg dist_nonneg h0.le : 0 ≤ dist z z' / _), show dist z z' / radialNorm ξ * (dist z z' * radialNorm ξ) = dist z z' ^ 2 by field_simp]
 section
 variable {N} (φ : M.toSubspaceSystem.Hom N.toSubspaceSystem)
   (hφ : ∀ A : M.Sub Unit, RankedSubspaceSystem.subspaceRank (M := N) (φ.app Unit A) = RankedSubspaceSystem.subspaceRank A)
@@ -1786,7 +1786,9 @@ theorem node_linear_eval_pow_dvd_basis_entry {q : ℕ} (h : q ≤ e) a c j i :
   rw [truncatedTriangularBasisMatrix, Matrix.mul_assoc, ← homogeneous_substitution_matrix_mul, trunc_mul_apply_of_le h, ← hg]
   unfold homogeneousSubstitutionMatrix rowLinearPolynomial
   rw [coeff_mul]
-  exact Finset.dvd_sum fun x hx ↦ by rw [coeff_linear_pow, mul_assoc]; exact (pow_dvd_pow _ (by simp_all; omega)).mul_right _
+  exact Finset.dvd_sum fun x hx ↦ by rw [coeff_linear_pow, mul_assoc]
+                                     exact (pow_dvd_pow _ (by simp_all
+                                                              omega)).mul_right _
 
 end Ring
 
@@ -1860,7 +1862,7 @@ theorem sections_succ_eq_inf_last (D : DivisorFiltrationData M (k + 1)) (D₀ : 
     D.divisorConstrainedLevel e = D₀.divisorConstrainedLevel e ⊓ chartTransformedFamily (D.g (last k)) (D.z (last k)) (D.R (last k)) e := by
   unfold DivisorFiltrationData.divisorConstrainedLevel
   rw [← finSuccEquivLast.symm.iInf_comp, iInf_option, inf_comm]
-  simp [finSuccEquivLast_symm_some, hz, hR]
+  simp [hz, hR]
   congr 1
   exact iInf_congr fun v ↦ (row_basis_product_eq_of_row_smul (D.det _) (D₀.det v)
     (c := 1) (by simp_all) jet_steps_monotone e).symm

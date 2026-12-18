@@ -427,7 +427,7 @@ theorem channel_row_le_leave_one_out [Nonempty A] (hc : ∃ ω, c.T ω ≠ 0) {R
     (fun | .inl _ => (dist_self _).trans_le h0 | .inr ⟨_, v⟩ => (dist_zero_right _).trans_le ((c.place_norm_le_radius v).trans hR)) one_pos
   rw [WeightedTensor.channel_representative_up, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow, Nat.cast_succ] at h₁
   simp [WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1
-   ((a.reduction_chain_to_label_copy (M := Fin (n + 1)) v id (copySlotTimesRemainingProduct c n).d).target_ne_zero ha), WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1 ha, ← Real.exp_add, Real.exp_le_exp, Fintype.card_fin, Nat.cast_succ] at h₂
+   ((a.reduction_chain_to_label_copy (M := Fin (n + 1)) v id (copySlotTimesRemainingProduct c n).d).target_ne_zero ha), WeightedTensor.exp_channel_eq_of_tensor_ne_zero F 1 ha, ← Real.exp_add, Nat.cast_succ] at h₂
   linarith
 
 end Shukta.TensorValuations.LeaveOneOutTensorBounds
@@ -593,8 +593,8 @@ theorem IsFixedSupportTransferLimit.tendsto_fixed_support_of_subset {r v} (h : I
   have tendsto_matrix_pairing_with_zero_factor (I' : Finset BinaryIndex) {v : ℝ} (h : Tendsto (val F I b a m) natHyperfilter (𝓝 v)) : let b' j k := (filtrationTransfer I j (b k).c).up (-(b k).h)
       let a' j i := (filtrationTransfer I j (a i).c).up (a i).h
       Tendsto (fun j ↦ (projectiveLineRepresentative 1
-        (fun k : κ × Unit ↦ (b' j k.1).mul (filtrationTransfer I' j .inducedConstruction))
-        (fun i : ι × Unit ↦ (a' j i.1).mul (filtrationTransfer I' j .inducedConstruction))
+        (fun k ↦ (b' j k.1).mul (filtrationTransfer I' j .inducedConstruction))
+        (fun i ↦ (a' j i.1).mul (filtrationTransfer I' j .inducedConstruction))
         (kroneckerMap (· * ·) m (1 : Matrix Unit Unit ℚ))).ex F 1) natHyperfilter (𝓝 v) := by
     intro b' a'
     let M := kroneckerMap (· * ·) m (1 : Matrix Unit Unit ℚ)
@@ -721,7 +721,7 @@ theorem IsFiltrationTransferLimit.transpose_of_mirror {F F' : Flat} (hm : AreMir
   rw [OrderedMatrixValue.transpose_mirror_matrix_value]
   refine (h I (negateInput ∘ a) (negateInput ∘ b) m.transpose ha hb).congr fun j ↦ ?_
   rw [exp_matrix_pairing_mirror_transpose hm]
-  simp [Function.comp, negateInput, neg_neg]
+  simp [negateInput]
   apply WeightedTensor.exp_channel_eq_of_mutual_reduction <;> apply matrix_pairing_reduction_chain <;>
     intro <;> first | exact filtration_transfer_mirror_equivalent.2.up le_rfl | exact filtration_transfer_mirror_equivalent.1.up le_rfl
 
@@ -986,7 +986,7 @@ theorem replicated_product_copy_has_expansion [Nonempty U] (y : Fin q → U → 
   intro x
   change (∀ v : Σ _ : Fin q, U, Fin (n v.1)) at x
   let ω : FiniteProductCoordinates n := fun r ↦ x ⟨r, Classical.arbitrary U⟩
-  simp [finiteTensorProduct, toActionUnit, ite_eq_fiber_field_mul, mul_one]
+  simp [finiteTensorProduct, toActionUnit, ite_eq_fiber_field_mul]
   rw [Fintype.sum_eq_single ω fun s hs ↦ fiber_field_eq_zero_of_false fun h ↦ hs (funext fun r ↦ (congrFun h ⟨r, Classical.arbitrary U⟩).symm),
     ← fiber_field_forall]
   grind [fiberField]
@@ -1085,7 +1085,7 @@ theorem HasWeightedTensorExpansion.exp_extension_le_of_local_label_readers [None
     constructor
     · rintro ⟨⟨u, hu⟩, rfl⟩
       obtain ⟨u, _, rfl⟩ := mem_map.1 hu
-      exact ⟨u, rfl⟩
+      aesop
     · rintro ⟨u, rfl⟩
       exact ⟨⟨.inr u, mem_map_of_mem _ (mem_univ _)⟩, rfl⟩
   have h2 := WeightedTensor.exp_label_copy_le_mul F E D c (by
@@ -1150,7 +1150,7 @@ theorem HasWeightedTensorExpansion.mul_exp_le_extension_of_transitive [MulAction
       refine Fintype.sum_equiv ((Equiv.refl I).prodCongr (MulAction.toPerm g : Equiv.Perm M)) _ _ fun s ↦ ?_
       refine congrArg (fun p ↦ fiberField p * μ s.1) ?_
       change (x = f s) = ((fun w ↦ R w g (x w)) = f (s.1, g • s.2))
-      simp only [← key g s, funext_iff, Equiv.apply_eq_iff_eq])
+      simp [← key g s, funext_iff])
     (by
       rintro (w | _) g x
       · rcases em (x ∈ Set.range (φ · w)) with ⟨s, rfl⟩ | h
@@ -1199,7 +1199,7 @@ private theorem place_measure_vertical_pair_increment {V : Type} [Fintype V] [No
   rw [← family_perimeter_eq_semiperimeter ![_, _], family_perimeter_two_points, dist_zero_left, hn] at h
   rw [sub_eq_iff_eq_add, family_perimeter_eq_semiperimeter, family_perimeter_eq_semiperimeter, ← h, Sum.elim_range]
   rw [range_cons_cons_empty, insert_eq, union_add]
-  simp [singleton_add, ← range_comp, comp_def, ← hz]
+  simp [← range_comp, comp_def, ← hz]
 
 variable (F : Flat) {q : ℕ} {n : Fin q → ℕ} {ι κ : Type} [Fintype ι] [Fintype κ] (m : Matrix κ ι ℚ)
 
@@ -1443,7 +1443,7 @@ theorem euclidean_transfer_interpolate_up (j : ℕ) (ξ scaleFactorAlt : Euclide
         ((1 - θ) * ((euclideanProductTransfer n e ξ j).up h).weightOffset + θ * ((euclideanProductTransfer n e scaleFactorAlt j).up h').weightOffset) := by
   have h : windowLogLinearForm n e j ((1 - θ) • ξ + θ • scaleFactorAlt) =
       (1 - θ) * windowLogLinearForm n e j ξ + θ * windowLogLinearForm n e j scaleFactorAlt := by
-    simp [windowLogLinearForm, mul_sum, ← sum_add_distrib, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    simp [windowLogLinearForm, mul_sum, ← sum_add_distrib, smul_eq_mul]
     grind
   simp only [euclideanProductTransfer, HeckeAnalyticTransfer.up, productCopyTransfer]
   congr 1
@@ -1451,7 +1451,8 @@ theorem euclidean_transfer_interpolate_up (j : ℕ) (ξ scaleFactorAlt : Euclide
     rcases r with _ | r
     · rfl
     ext i
-    fin_cases i <;> simp [horizontalCoordinatePlace, normalizedHorizontalCoordinate]; ring
+    fin_cases i <;> simp [horizontalCoordinatePlace, normalizedHorizontalCoordinate]
+    ring
   linarith
 
 /-- A tag interpolates two tags when its label coordinates and height are their affine combinations. -/
@@ -1545,7 +1546,7 @@ theorem tendsto_product_copy_pairing_of_limit {r : TaggedMatrixValue _ _} (hr : 
     have hξ i : ξ i * √(e i) / √(e i) = ξ i := by grind
     change productCopyTransfer _ _ (horizontalCoordinatePlace (normalizedHorizontalCoordinate e j (f ξ)))
       (-windowLogLinearForm n e j (f ξ) - _ + h) = _
-    simp only [windowLogLinearForm, f, hξ, sub_add_eq_add_sub]
+    simp [windowLogLinearForm, f, hξ, sub_add_eq_add_sub]
     congr 2
     grind [normalizedHorizontalCoordinate]
   simp only [one_mul, Function.comp_apply, Tag.map, eq] at hL
@@ -1751,7 +1752,7 @@ theorem product_alphabet_mul_equivalent_glue (j : ℕ) (ξ : Fin q → ℝ) (sca
   have weightOffset : ((productAlphabetTransfer n j ξ).mul (productAlphabetTransfer n' j scaleFactorAlt)).weightOffset =
       ((productAlphabetTransfer (exists_tensor_power_slice_ge n n') j (exists_tensor_power_slice_ge ξ scaleFactorAlt)).pullbackTensorValuation (sumInputEquiv n n')).weightOffset := by
     simp [productAlphabetTransfer, HeckeAnalyticTransfer.mul, HeckeAnalyticTransfer.pullbackTensorValuation]
-    rw [← (finSumFinEquiv).sum_comp, Fintype.sum_sum_type]
+    rw [← finSumFinEquiv.sum_comp, Fintype.sum_sum_type]
     simp [exists_tensor_power_slice_ge]
     ring
   have pl : ∀ p, (!₂[exists_tensor_power_slice_ge ξ scaleFactorAlt (finSumFinEquiv p) * windowLogWidth j, 0] : EuclideanPlane) =

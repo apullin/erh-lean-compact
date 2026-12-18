@@ -156,8 +156,7 @@ theorem pairing_sub_le_specialized_bound (y : M.F) x : asymptoticJetPairing s y 
     rw [cell_smul_forward, ← hCardinalityPos, cell_smul_opposite, ← hCardinalityPos, hd, RankedSubspaceSystem.RankPreservingSubspaceMorphism.filtration_morphism_smul, ← smul_box_distrib, cone_pairing_smul_right] at key
     rwa [completed_pairing_gen, completed_pairing_gen, normalizedLevelPairing, normalizedLevelPairing, hF.gen i 𝔟 h, ← sub_div,
       div_le_iff₀ (by exact_mod_cast Λ.frobenius_Q_pos (j + i)), levelCellEval, mul_comm]
-  have h3 := pairing_sub_gen_le_cell_inner
-  rw [← hb'] at h3
+  rw [← hb'] at pairing_sub_gen_le_cell_inner
   set t := √(valuationDistance x b)
   have h2 := bundle_slope_pairing_sub_le s ((Λ.Q j)⁻¹ • c.z) b x
   have h5 : √(valuationDistance (F b) (F x)) ≤ t :=
@@ -207,7 +206,7 @@ theorem exists_cell_specialization_order_map (j : ℕ) s (c : IntegralOppositePa
       rintro _ _ ⟨i, 𝔟, h, rfl, rfl⟩
       rw [val_level_cell_eval, val_gen_eq_level_rank])
     exact ⟨F, hv, fun i 𝔟 h ↦ hP _ _ ⟨i, 𝔟, h, rfl, rfl⟩⟩
-  (exists_cell_specialization_extension).imp fun _ hF ↦ ⟨hF.val, hF.top, hF.gen⟩
+  exists_cell_specialization_extension.imp fun _ hF ↦ ⟨hF.val, hF.top, hF.gen⟩
 /-- The chosen valuation preserving order map extending the level evaluations for a point and cell. -/
 def cellSpecializationOrderMap (j : ℕ) (s : OnePoint K) (c : IntegralOppositePair M) : CompletedSubspaceFamily Λ M →o M.Sub Unit := (exists_cell_specialization_order_map j s c).choose
 theorem val_cell_specialization_order_map j s (c : IntegralOppositePair M) (x : CompletedSubspaceFamily Λ M) :
@@ -476,7 +475,7 @@ theorem represents_superlevel_step (hx : Φ.Rep f x) (a : ℝ) : Φ.RepresentsMe
     refine FiltrationPairingTheory.le_of_ae_le_of_left_limits ?_ tendsto_const_nhds
       (FiltrationPairingTheory.tendsto_val_inf_step_nhdsWithin_left U x a)
     filter_upwards [hae] with b hb hba
-    simp only [hvU, inf_eq_left.2 (x.anti hba.le)] at hb
+    simp [hvU, inf_eq_left.2 (x.anti hba.le)] at hb
     linarith) hvU.ge ▸ hU
 
 /-- The integral of a represented function times any integrable joint test vanishes under the given meet, join, and marginal pairing conditions. -/
@@ -669,8 +668,8 @@ theorem ae_nonneg_of_interval_integral_nonneg {g : ℝ → ℝ} (hg : Integrable
   filter_upwards [(Besicovitch.vitaliFamily n).ae_tendsto_average hg.locallyIntegrable] with x hx
   refine ge_of_tendsto (hx.comp (Besicovitch.tendsto_filterAt n x)) ?_
   filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-  simp only [Real.closedBall_eq_Icc, setAverage_eq]
-  exact mul_nonneg (inv_nonneg.2 measureReal_nonneg) (hClosedIntervalIntegralNonneg _ _ (by linarith))
+  simp [Real.closedBall_eq_Icc, setAverage_eq]
+  bound
 
 -- @[keep_shukta_api]
 def unitStep (n : Measure ℝ) [IsFiniteMeasure n] {S : Set ℝ} (hS : MeasurableSet S) : Lp ℝ 2 n :=
@@ -743,15 +742,14 @@ theorem subadditive_le_zero_of_local_linear {lo hi δ₀ C : ℝ} (hlo : lo ≤ 
     | succ m ih =>
       intro ψ hψ hsup
       have hS : MeasurableSet (Iic (lo + m * δ)) := measurableSet_Iic
-      have h2 := hloc δ hsmall (min (lo + (m + 1) * δ) hi)
+      refine (hAdditivityLaw _ _ _ (hψ.nonneg_memLp_indicator hS) (hψ.nonneg_memLp_indicator hS.compl)
+        hψ (fun x ↦ (indicator_self_add_compl_apply _ ψ x).symm)).trans ((add_le_add (ih _ (hψ.nonneg_memLp_indicator hS) (ae_of_all _ fun x hx ↦ (indicator_apply_ne_zero.1 hx).1)) (hloc δ hsmall (min (lo + (m + 1) * δ) hi)
         ⟨le_min (le_add_of_nonneg_right (by positivity)) hlo, min_le_right _ _⟩ _
         (hψ.nonneg_memLp_indicator hS.compl) (by
           filter_upwards [hs, hsup] with x hx h0 hSideCondition
           obtain ⟨hxS, hSideCondition⟩ := indicator_apply_ne_zero.1 hSideCondition
           exact ⟨by grind,
-            le_min (by simp_all) hx.2⟩)
-      refine (hAdditivityLaw _ _ _ (hψ.nonneg_memLp_indicator hS) (hψ.nonneg_memLp_indicator hS.compl)
-        hψ (fun x ↦ (indicator_self_add_compl_apply _ ψ x).symm)).trans ((add_le_add (ih _ (hψ.nonneg_memLp_indicator hS) (ae_of_all _ fun x hx ↦ (indicator_apply_ne_zero.1 hx).1)) h2).trans_eq ?_)
+            le_min (by simp_all) hx.2⟩))).trans_eq ?_)
       rw [← mul_add, integral_indicator hS, integral_indicator hS.compl, integral_add_compl hS hψ.integrable_of_moment_or_weight]
   obtain ⟨m, hm⟩ := exists_nat_ge ((hi - lo) / δ)
   exact key m ψ hψ (hs.mono fun x hx _ ↦ by linarith [hx.2, (div_le_iff₀ hδ).1 hm])
@@ -877,7 +875,7 @@ theorem dist_sq_eq_norm_sq_sub_pairing {x x'} (hx : Q x) (hx' : Q x') :
   exact Real.sq_sqrt (mul_nonneg zero_le_two (integral_nonneg fun _ ↦
     add_nonneg (integral_nonneg fun _ ↦ rel_nonneg _ _) (integral_nonneg fun _ ↦ rel_nonneg _ _)))
 theorem pair_val_zero_le_dist {x x'} (hx : Q x) (hx' : Q x') : J (FiltrationMatrixInput.commonRefinement x x' 0) ≤ dist (F x) (F x') := by
-  simp [pair_val_eq_shift_add_excess_integral r hQ h hx hx', zero_add, ValuedFiltration.integral_pos_slope_sub_eq_integral_rel]
+  simp [pair_val_eq_shift_add_excess_integral r hQ h hx hx', ValuedFiltration.integral_pos_slope_sub_eq_integral_rel]
   exact ValuedFiltration.integral_rel_le_dist_of_val_one (L := M.Sub Unit) r.mass _ _
 open IndexedPartitionFiltration in
 /-- The filtration distance between compatible inputs equals their entropy-chain distance. -/
@@ -1479,10 +1477,10 @@ theorem isScalarShiftCompat_of_mem_C {A : Type} {U : A → T.Sub Unit} (gen : T.
     refine ⟨hC, le_antisymm (T.toCompleteRelativeRankSystem.le_of_rel_le_forall_pos fun ε heps ↦ ?_)
       (T.toCompleteRelativeRankSystem.le_of_rel_le_forall_pos fun ε heps ↦ ?_)⟩ <;> obtain ⟨e, he⟩ := gen.2 ι S hS ε heps <;> have hE := eval ho hU e <;>
       refine (T.rel_triangle_bound _ ((e.eval U).smul q) _).trans ((add_le_add ?_ ?_).trans he.le)
-    · exact rel_smul_le_rel S _
+    · simp_all
     · rw [hE.eq, rel_shift_closed_eq t hE.mem hC]
     · rw [hE.eq, rel_shift_closed_eq t hC hE.mem]
-    · exact rel_smul_le_rel _ S
+    simp_all
   exact ⟨hS, ClosedSystemBasic.eq_of_forall_truncateAtLevel_eq (T.map_mem_closed _ _ hS) (T.shift_mem_closed t S hS) fun ψ ↦ by
     have hP := (ho.pow ι).approx_tensor_pow (ψ - t)
     have hw := (L (truncateAtLevel_mem_lattice_closed (ψ - t) hS)).eq
@@ -1611,7 +1609,7 @@ theorem eval_sub_scale_eq {idxType : Type} (x x' : idxType → IndexedPartitionF
   obtain ⟨z, hz, hz'⟩ := z
   refine tendsto_nhds_unique (((tendsto_defect_truncateAtLevel (R.T.matrixSupSubspace_mem_lattice statusFlagWeight fun i ↦ shift_mem_lattice _ (R.mem_unit_sublattice (hx' _)))).comp
     (tendsto_id.const_mul_atTop hc)).congr fun φ ↦ ?_) ((tendsto_defect_truncateAtLevel (R.T.matrixSupSubspace_mem_lattice statusFlagWeight fun i ↦ shift_mem_lattice _ (R.mem_unit_sublattice (hx _)))).const_mul c)
-  simp [Function.comp_apply, R.eval_truncate_sub_eq hQ v _ (fun i ↦ hx' (a i)) (fun i ↦ c * β i), R.eval_truncate_sub_eq hQ v _ (fun i ↦ hx (a i)) β, FiltrationMatrixInput.truncateAtLevel]
+  simp [R.eval_truncate_sub_eq hQ v _ (fun i ↦ hx' (a i)) (fun i ↦ c * β i), R.eval_truncate_sub_eq hQ v _ (fun i ↦ hx (a i)) β, FiltrationMatrixInput.truncateAtLevel]
   convert e (fromCols v 1) (Sum.elim a fun _ ↦ z) (Sum.elim (fun i ↦ -β i) fun _ ↦ -φ) (fun j ↦ ⟨Sum.inr j, fun j' ↦ rfl⟩) using 3 <;>
     (try simp only [FiltrationMatrixInput.mk.injEq, true_and, and_true]) <;> funext i <;> rcases i with i | i <;> simp [hz, hz']
 open IndexedPartitionFiltration ClosedSubspaceSystem in
@@ -1657,7 +1655,7 @@ private theorem smul_eq_shift_on_gen {x} (hx : Q x) : R.T.IsScalarShiftCompat q 
   have hA : (R.T.approx_tensor_pow (-t) (R.U x)).smul q ∈ R.T.C Unit :=
     R.T.map_mem_closed _ _ (R.T.shift_mem_closed _ _ hU)
   have v := R.eval_sup_smul_eq hQ H hx hx 0 0
-  simp [neg_zero, zero_add, shift_zero_closed hU] at v
+  simp [shift_zero_closed hU] at v
   have le := le_sup_right.trans (eq_of_le_of_defect_le_closed (R.mem_unit_sublattice hx) (by
     rw [sup_comm, Sub.smul_eq_self_of_stab]
     exact R.T.map_sup_mem_lattice _ _ (shift_mem_lattice _ (R.mem_unit_sublattice hx)) _ (R.mem_unit_sublattice hx)) le_sup_left v.le).ge
@@ -1666,7 +1664,7 @@ private theorem smul_eq_shift_on_gen {x} (hx : Q x) : R.T.IsScalarShiftCompat q 
     refine (le_truncateAtLevel _ _).trans (eq_of_le_of_defect_le_closed (truncateAtLevel_mem_lattice_closed _ hA) (truncateAtLevel_mem_lattice_closed _ hU)
       (sup_le_sup_right le _) ?_).ge
     have v := R.eval_sup_smul_eq hQ H hQ.zero hx (-φ) 0
-    simp [neg_neg, neg_zero, shift_zero_closed hU, R.U_zero] at v
+    simp [shift_zero_closed hU, R.U_zero] at v
     simp [truncateAtLevel, Sub.subspace_pow_unit_eq, sup_comm _ (R.T.approx_tensor_pow (φ : ℝ) R.T.o), v])),
     Sub.smul, Sub.smul, shift_map_closed t _ (R.T.shift_mem_closed _ _ hU),
     ← shift_add_closed _ _ hU, add_neg_cancel, shift_zero_closed hU]
@@ -1865,10 +1863,12 @@ theorem approxStep_antitone (hx : Q x) β : Antitone (R.approxStep x β) :=
   have g : n' = geodesicInterpolate o n (u / v) := by
     refine eq_geodesic_interpolate_of_dist_le ht ?_ ?_
     · rw [d hzero e', d hξ e]
-      field_simp; rfl
+      field_simp
+      rfl
     · rw [R.dist_eq_scaled_dist hf hp (hQ.scale hx hzero) (hQ.scale hx hξ) (hI.isChainCompatible_scale_pair hzero hξ) e' e,
         hI.l2Dist_scale_pair_eq_abs_sub_mul hzero hξ, d hξ e, abs_of_nonpos (sub_nonpos.2 le)]
-      field_simp; ring_nf; rfl
+      field_simp
+      linarith
   have lub := (ShiftedValuedLattice.shift (-(u * β))).monotone
     ((geodesic_pt_isLUB_shifted_meets o n ht).1 ⟨v * β, rfl⟩)
   rw [← g, OrderIso.map_inf, show u / v * (v * β) = u * β by field_simp,

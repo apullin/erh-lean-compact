@@ -372,7 +372,8 @@ theorem pairing_le_inv_two_T_of_aggregate {T T' N β α κ n m F X D comparisonD
     nlinarith [le_self_pow₀ h1 (by decide : (8 : ℕ) ≠ 0)]
   have hf : 2 * F * β * X ≤ β / T / 20 := by
     calc _ ≤ 2 * (3 * (T ^ 3)⁻¹) * β * (T ^ 2 / 120) := by gcongr
-      _ = _ := by field_simp; ring
+      _ = _ := by field_simp
+                  ring
   apply le_of_mul_le_mul_left _ hb
   apply le_of_mul_le_mul_left _ hn
   linear_combination hNormEstimate + hd + he + N * (hk + hc' + hf) + 1 / 15 * mul_nonneg hn.le (div_nonneg hb.le ht.le)
@@ -743,9 +744,7 @@ theorem tower_log_size_le_T_pow_twenty {b : Module.Basis D ℤ (𝓞 L)} {c} (G 
     ((G.n : ℝ) + 2) * d * log ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ T ^ 20 := by
   have hb := (Nat.le_mul_of_pos_left _ (pow_pos G.q₀.2.pos _)).trans hM
   have hu := (Nat.le_of_dvd G.tower_base_pos G.prime_power_dvd_base).trans hb
-  have hr := by omega
-  have hp := PrimePowerResidueTower.TowerCoordinateSplit.SplitInputProjections.modulus_product_pos G
-  have hl := log_le_log (by exact_mod_cast hp)
+  have hl := log_le_log (by exact_mod_cast (PrimePowerResidueTower.TowerCoordinateSplit.SplitInputProjections.modulus_product_pos G))
     (show ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ) ≤ (M : ℝ) ^ 3 by exact_mod_cast (by
     rw [mul_right_comm G.S G.u, pow_succ, sq]
     bound))
@@ -1319,7 +1318,6 @@ theorem node_pairing_errors_le_budget {T β N R G' windowUpperNNReal IndicatorTe
     (pow_le_pow_right₀ hT₁ hj).trans (le_mul_of_one_le_right (by positivity) hR)
   have hg100 : 100 ≤ g := by
     have h := (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) hT 7).trans (hTg (by omega))
-    norm_num at h ⊢
     linarith
   have hRg : R ≤ g := le_mul_of_one_le_left (by linarith) (one_le_pow₀ hT₁)
   have hT' : T ≤ g := by grind
@@ -1336,15 +1334,14 @@ theorem node_pairing_errors_le_budget {T β N R G' windowUpperNNReal IndicatorTe
       _ = _ := by ring
   have hchain : (N * R * T ^ 20) ^ cChain ≤ g ^ (3 * cChain) := by
     rw [pow_mul]
-    exact pow_le_pow_left₀ (by positivity) hradius _
+    bound
   have hbudget : (N * T ^ k) ^ (c₁ + 2) ≤ g ^ 2 := by
     have hNK : N * T ^ k ≤ T ^ ((k + 2) * 2) := by
       calc _ ≤ T ^ (20 * c₁ + 1) * T ^ k := by gcongr
         _ = T ^ (20 * c₁ + 1 + k) := by ring
         _ ≤ _ := pow_le_pow_right₀ hT₁ (by omega)
     calc _ ≤ (T ^ ((k + 2) * 2)) ^ (c₁ + 2) := by gcongr
-      _ = (T ^ M) ^ 2 := by dsimp [M]
-                            ring
+      _ = (T ^ M) ^ 2 := by ring
       _ ≤ _ := by gcongr
                   exact hTg le_rfl
   have hW' : (T ^ k) ^ (c₁ + 110) ≤ g ^ 3 := by
@@ -1367,8 +1364,7 @@ theorem node_pairing_errors_le_budget {T β N R G' windowUpperNNReal IndicatorTe
     rw [pow_succ]
     nlinarith [mul_le_mul_of_nonneg_right (show 2 ≤ g by linarith)
       (show 0 ≤ g ^ (3 * cChain + 3) by positivity)]
-  have hLg : (T ^ k) ^ 20 ≤ g ^ 20 := by gcongr
-                                         exact hTg (by omega)
+  have hLg : (T ^ k) ^ 20 ≤ g ^ 20 := by bound
   have hL : (T ^ k) ^ 20 ≤ S ^ 5 := by
     refine hLg.trans ?_
     dsimp [S]
@@ -1380,18 +1376,19 @@ theorem node_pairing_errors_le_budget {T β N R G' windowUpperNNReal IndicatorTe
   have hlogZ := hG'.trans h20
   have hlogZ₀ := log_nonneg hZ
   have hfirst : 2 * (N * R * T ^ 20 * log Z) ^ cChain ≤ S ^ 10 := by
-    calc _ ≤ g * (g ^ 3 * g) ^ cChain := by gcongr; linarith
+    calc _ ≤ g * (g ^ 3 * g) ^ cChain := by gcongr
+                                            linarith
       _ = g ^ (4 * cChain + 1) := by ring
       _ ≤ S ^ 10 := by dsimp [S]
                        rw [← pow_mul]
-                       exact pow_le_pow_right₀ hg₁ (by omega)
+                       bound
   have herrors : 2 * B₁ + B₂ ≤ S ^ 10 := by
     have h := pow_le_pow_right₀ hg₁ (show 3 ≤ (3 * cChain + 4) * 10 by omega)
     rw [pow_mul] at h
     have h₃ : 2 * B₁ + B₂ ≤ g ^ 3 := by
       nlinarith [hB₁.trans hbudget, hB₂.trans hbudget,
         mul_le_mul_of_nonneg_right (show 3 ≤ g by linarith) (sq_nonneg g)]
-    exact h₃.trans h
+    linarith
   have hbase {j : ℕ} (hj : j ≤ 3 * cChain + 4) : g ^ j ≤ S := pow_le_pow_right₀ hg₁ hj
   have hSs : S ≤ S ^ 10 := le_self_pow₀ hS₁ (by decide)
   set L := log (100 * windowUpperNNReal * (T ^ k) ^ 20)
@@ -1409,31 +1406,26 @@ theorem node_pairing_errors_le_budget {T β N R G' windowUpperNNReal IndicatorTe
       _ = _ := by ring
   set U := S ^ 10 * Z
   have hSU : S ^ 10 ≤ U := le_mul_of_one_le_right (by positivity) hZ
-  have hU : 1 ≤ U := (one_le_pow₀ hS₁).trans hSU
+  have hU : 1 ≤ U := by linarith
   have hgU := hSg.trans hSs
   have hInd : IndicatorTermIndex ≤ 3 * U := by
     have hGZ : G' ≤ Z := le_mul_of_one_le_left (by linarith) hβ₁
     have hβZ : β ≤ Z := le_mul_of_one_le_right hβ₀.le hInitialCapacityGeOne
     have hPk : (T ^ k) ^ c₁ ≤ g := by
       rw [← pow_mul]
-      apply hTg
-      dsimp [M]
-      nlinarith
+      grind
     have h₁ : N * G' ≤ U := by bound
     have h₂ : β * (T ^ k) ^ c₁ ≤ U := by
       rw [mul_comm]
       bound
     grind
   set I := 2 * IndicatorTermIndex + 2 * B₁ + C + B₂ + 3
-  have hI₁ : 1 ≤ I := by dsimp [I]
-                         linarith
+  have hI₁ : 1 ≤ I := by linarith
   have hI : I ≤ S ^ 11 * Z := by
-    have h : I ≤ 11 * U := by linarith
-    calc _ ≤ 11 * U := h
+    calc _ ≤ 11 * U := (by linarith)
       _ ≤ S * U := by gcongr
                       linarith
-      _ = _ := by dsimp [U]
-                  ring
+      _ = _ := by linarith
   have hRₛ : 22 * windowUpperNNReal + 56 ≤ S ^ 2 := by
     nlinarith [mul_le_mul_of_nonneg_right (show 100 ≤ S from hS100) hS₀]
   set Y := 100 * fieldConstant * (22 * windowUpperNNReal + 56) * I * (T ^ k) ^ 20
@@ -1456,9 +1448,7 @@ theorem node_pairing_errors_le_budget {T β N R G' windowUpperNNReal IndicatorTe
   have hc₀ : c ≠ 0 := by grind
   have hfin : S ^ 11 ≤ β := by
     apply (pow_le_pow_iff_left₀ (by positivity) hβ₀.le hc₀).1
-    calc (S ^ 11) ^ c = (T ^ c) ^ (M * j) * (R ^ c) ^ j := by dsimp [S, j]
-                                                              rw [hg]
-                                                              ring
+    calc (S ^ 11) ^ c = (T ^ c) ^ (M * j) * (R ^ c) ^ j := by ring
       _ ≤ β ^ (M * j) * β ^ j := by gcongr
       _ = β ^ ((M + 1) * j) := by ring
       _ ≤ _ := pow_le_pow_right₀ hβ₁ (by
@@ -1526,7 +1516,6 @@ theorem weighted_grid_error_le_prime_budget {ι : Type} S (wt hScaledPrimeConv :
         _ = _ := by ring
     bound
   set A := 340 * fieldConstant * δ + 80 * fieldConstant ^ 2 * u + 10 * fieldConstant * F
-  have hA : 0 ≤ A := by positivity
   have hX : A ≤ 430 * T * u := by
     have e₁ := mul_le_mul hDegreeConstantLeBaseScale (hInvTwentiethLeInvFifth.trans hScaledBetaLtFloorSucc)
       total_error_nonneg hTargetNonzero.le
@@ -1588,8 +1577,8 @@ theorem exists_scaled_exp_window_near_prime c c' {u T : ℝ} (hu : 200 ≤ u) (h
   have hi0 : 0 ≤ u⁻¹ := by positivity
   set P := u ^ (c' + 1)
   set η := (50 * P)⁻¹
-  have hP : u ≤ P := le_self_pow₀ hu1 (by omega)
-  have hP' : u ^ c' ≤ P := pow_le_pow_right₀ hu1 (by omega)
+  have hP : u ≤ P := by bound
+  have hP' : u ^ c' ≤ P := by bound
   have hη : 0 < η := by positivity
   have hηu : η ≤ u⁻¹ := by bound
   have hη50 : η ≤ 1 / 50 := by linarith
@@ -1612,7 +1601,6 @@ theorem exists_scaled_exp_window_near_prime c c' {u T : ℝ} (hu : 200 ≤ u) (h
   have hExpL := ev ▸ exp_le_exp.2 hL₁
   have hExpL' : (q₀ : ℝ) * (1 - 6 / u) ≤ exp (Lp * η) := by
     have h₁ : (1 - 6 / u) ≤ s * (1 - η) := by
-      rw [mul_sub, mul_one, div_eq_mul_inv]
       have := mul_le_of_le_one_left hη.le hs1
       grind
     have h₂ := exp_le_exp.2 (show v + -η ≤ Lp * η by linarith)
@@ -1632,12 +1620,8 @@ theorem exists_scaled_exp_window_near_prime c c' {u T : ℝ} (hu : 200 ≤ u) (h
   have ew : exp w = g := exp_log (by linarith)
   obtain ⟨j, hj₁, hj₂⟩ := bracket w (log_nonneg hg)
   let J := j + 1
-  have hJ₁ : w ≤ J * η := by dsimp [J]
-                             push_cast
-                             linarith
-  have hJ₂ : J * η ≤ w + η := by dsimp [J]
-                                 push_cast
-                                 linarith
+  have hJ₁ : w ≤ J * η := by grind
+  have hJ₂ : J * η ≤ w + η := by grind
   have hwv : w + log 2 ≤ v := by
     rw [show w + log 2 = log (g * 2) from (log_mul (by linarith) (by norm_num)).symm]
     have hpow := (pow_le_pow_right₀ hu1 (show c + 3 ≤ c + c' + 4 by omega)).trans hq
@@ -1647,9 +1631,7 @@ theorem exists_scaled_exp_window_near_prime c c' {u T : ℝ} (hu : 200 ≤ u) (h
   have hJL : J ≤ Lp := by
     exact_mod_cast (le_of_mul_le_mul_right (show (J : ℝ) * η ≤ Lp * η by linarith) hη)
   let K := Lp + J
-  have hK : (K : ℝ) * η = Lp * η + J * η := by dsimp [K]
-                                               push_cast
-                                               ring
+  have hK : (K : ℝ) * η = Lp * η + J * η := by aesop
   have hlog : log q₀ ≤ Lp * η + 7 / u := by
     have hsi : s⁻¹ ≤ 1 + 6 * u⁻¹ := by
       rw [inv_le_iff_one_le_mul₀ hs0]
@@ -1658,16 +1640,14 @@ theorem exists_scaled_exp_window_near_prime c c' {u T : ℝ} (hu : 200 ≤ u) (h
       nlinarith [mul_le_mul_of_nonneg_right hui hi0]
     have hls := one_sub_inv_le_log_of_pos hs0
     have hv' := log_mul hq0.ne' hs0.ne'
-    rw [div_eq_mul_inv]
-    linarith
+    grind
   refine ⟨η, Lp, K, hη, hη50, by bound, hηu, by bound, hExpL', hExpL, ?_, hlog, ?_, ?_,
-    by dsimp [K]
-       omega, ?_, ?_, ?_⟩
+    by omega, ?_, ?_, ?_⟩
   · refine hExpL.trans (mul_le_mul_of_nonneg_left ?_ hq0.le)
     bound
   · rw [show P = u ^ c' * u from pow_succ u c'] at hqP
     nlinarith [mul_le_mul_of_nonneg_right (show 2 ≤ u by linarith) (show 0 ≤ u ^ c' by positivity)]
-  · linarith [hP.trans hqP]
+  · linarith
   · rw [hK, exp_add]
     exact mul_comm g _ ▸ mul_le_mul_of_nonneg_left (ew ▸ exp_le_exp.2 hJ₁) (exp_pos _).le
   · have he₂ : exp η ≤ 2 := by
@@ -1677,13 +1657,11 @@ theorem exists_scaled_exp_window_near_prime c c' {u T : ℝ} (hu : 200 ≤ u) (h
     rw [exp_add, exp_add, ev, ew] at h
     calc _ ≤ q₀ * s * g * exp η := h
       _ ≤ q₀ * g * 2 := by bound
-      _ = _ := by dsimp [g]
-                  ring
+      _ = _ := by linarith
   · have hLp : (Lp : ℝ) ≤ 50 * P * v := by
       have hmul := (le_div_iff₀ hη).2 hL₁
       grind
-    have hK₂ : (K : ℝ) ≤ 2 * Lp := by exact_mod_cast (show K ≤ 2 * Lp by dsimp [K]
-                                                                         omega)
+    have hK₂ : (K : ℝ) ≤ 2 * Lp := by exact_mod_cast (show K ≤ 2 * Lp by omega)
     linarith [mul_le_mul_of_nonneg_left hlq (show 0 ≤ 100 * P by positivity)]
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
