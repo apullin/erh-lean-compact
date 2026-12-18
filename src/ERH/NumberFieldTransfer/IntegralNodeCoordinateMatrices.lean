@@ -222,7 +222,7 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   {P : Nat.Primes} {𝔓} {B : PrimeLocalScalarExtension 𝔽 O M P 𝔓} {ι : O →+* primeFieldAlgClosure P} {R}
   (Z : SubspaceReduction B ι R)
 
-def reduceFiltration (y : M.F) : R.F := ValuedFiltration.mapValuationPreserving (Z.red) (fun S ↦ Z.reduction_preserves_rank S) Z.red_top_eq_top y
+def reduceFiltration (y : M.F) : R.F := ValuedFiltration.mapValuationPreserving Z.red (fun S ↦ Z.reduction_preserves_rank S) Z.red_top_eq_top y
 
 end SubspaceReduction
 
@@ -336,7 +336,7 @@ private theorem flatten_matrix_action_apply {R O D W κ κ' : Type} [CommRing R]
     [Algebra R O] [Fintype D] [DecidableEq D] [Fintype κ] [AddCommGroup W] [Module R W]
     (b : Module.Basis D R O) [action : Module O (D → W)]
     (h : ∀ (a : O) (v : D → W), a • v = generated_subspace_action W (Algebra.leftMulMatrix b a) v)
-    (t : Matrix κ' κ O) (x : κ → D → W) (k : κ') (d : D) :
+    (t : Matrix κ' κ O) x (k : κ') (d : D) :
     generated_subspace_action (D → W) t x k d =
       generated_subspace_action W (restrictScalarsMatrix b t) (fun p ↦ x p.1 p.2) (k, d) := by
   simp [generated_subspace_action_apply, Fintype.sum_prod_type, h, restrictScalarsMatrix, Algebra.leftMulMatrix_eq_repr_mul]
@@ -416,10 +416,9 @@ theorem restrict_coordinate_submodule_map {R S U V X Y : Type*} [CommRing R] [Co
   constructor
   · intro P
     apply SetLike.coe_injective
-    simp [← Set.image_comp, funext h]
+    aesop
   · intro Q
     ext y
-    simp only [mem_map_equiv, restrictScalars_mem]
     simpa using congrArg (fun z ↦ e'.symm z ∈ Q) (h (e.symm y))
 
 /-- Lifts a rational submodule stable under the field multiplication matrices to a submodule over the field. -/
@@ -525,7 +524,7 @@ def fieldRelativeRankSystem : RelativeRankSubspaceSystem.{0} L := RelativeRankSu
     change A.M.rel (e S) (e (S ⊓ T)) / _ = A.M.rel (e S) (e T) / _
     rw [map_inf e, A.M.rel_eq_rel_inf_right]
   rel_add hCB hBA := by
-    simp only [rel, A.M.rel_add (embed_field_subspace_le_iff.2 hCB) (embed_field_subspace_le_iff.2 hBA), ENNReal.add_div]
+    simp [rel, A.M.rel_add (embed_field_subspace_le_iff.2 hCB) (embed_field_subspace_le_iff.2 hBA), ENNReal.add_div]
   rel_map {ι κ} _ _ t S T := by
     let e := embedFieldLatticeHom b A (κ := κ)
     change A.M.rel (e (S.map t ⊔ T)) (e T) / _ = _
@@ -560,7 +559,7 @@ def fieldRankedSubspaceSystem : RankedSubspaceSystem.{0} L := RankedSubspaceSyst
       apply A.M.strict
       exact tendsto_nhds_unique
         (RelativeRankTheory.tendsto_rel_to_limit_rel (RelativeRankTheory.continuous_of_relative_rank_le (A.M.rel_image_le_of_val_control t) h) h)
-        (by simpa only [hz] using tendsto_const_nhds)
+        (by simp_all)
     refine ⟨fieldSubspaceOfStable B hs, ?_⟩
     change Tendsto (fun n ↦ rel b A (X n) _ + rel b A _ (X n)) atTop (𝓝 0)
     simpa only [rel, embed_field_subspace_of_stable, ENNReal.add_div, ENNReal.zero_div] using
@@ -776,13 +775,13 @@ theorem scalar_extension_is_filtered_hom : A.toFilteredSubspaceSystem.FilteredRe
     change subspaceRank (H.extendRationalSubspace Unit U) = _
     exact rank_extend_rational_subspace b (by rw [← H.embed_extended_subspace_eq_copies, H.restriction_embedding_rank])
   top := H.e_inj Unit (by
-    simp [extendRationalSubspaceOrderHom, H.embed_extended_subspace_eq_copies, SubspaceSystem.Sub.indexed_subspace_product_top])
+    simp [extendRationalSubspaceOrderHom, H.embed_extended_subspace_eq_copies])
   act g U := H.e_inj Unit (by
     simp [fieldRenamingAction, extendRationalSubspaceOrderHom, embed_rename_field_subspace,
       H.embed_extended_subspace_eq_copies, SubspaceSystem.Hom.subspace_hom_app_indexed_product])
   pair x x' _ _ a a' := by
     show val (H.extendRationalSubspace Unit _ ⊓ H.extendRationalSubspace Unit _) = val (_ ⊓ _)
-    simp only [← H.extend_rational_subspace_inf, lattice_val_eq_subspace_rank]
+    simp [← H.extend_rational_subspace_inf]
     exact rank_extend_rational_subspace b (by rw [← H.embed_extended_subspace_eq_copies, H.restriction_embedding_rank])
   power := by
     intro m c ρ κ _ _ v x a hx
@@ -815,7 +814,7 @@ theorem exists_integral_basis_coord_bound (ω : Basis κ ℤ (𝓞 L)) :
   let b := RingOfIntegers.basis L
   obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ (v : 𝓞 L) i, |(b.repr v i : ℝ)| ≤ c * house (v : L) :=
     ⟨_, fun v i ↦ by
-      simpa [b, Basis.repr_reindex_apply, Complex.norm_intCast] using
+      simpa using
         house.basis_repr_norm_le_const_mul_house L v ((equivReindex L).symm i)⟩
   let C j := ∑ k, |(ω.repr (b k) j : ℝ)|
   refine ⟨(∑ j, C j) * max c 0, by positivity, fun v j ↦ ?_⟩
@@ -825,14 +824,13 @@ theorem exists_integral_basis_coord_bound (ω : Basis κ ℤ (𝓞 L)) :
   calc
     _ ≤ ∑ k, |(ω.repr (b k) j : ℝ)| * (max c 0 * house (v : L)) := by
       simp_rw [abs_mul]
-      gcongr with k
       have := house_nonneg (v : L)
       grw [hc, le_max_left c 0]
     _ ≤ _ := by
       rw [← sum_mul, mul_assoc]
       gcongr
       · exact mul_nonneg (le_max_right ..) (house_nonneg _)
-      · exact single_le_sum (f := C) (fun _ _ ↦ by dsimp [C]; positivity) (mem_univ j)
+      · exact single_le_sum (f := C) (fun _ _ ↦ by positivity) (mem_univ j)
 
 omit [DecidableEq κ] in
 theorem house_basis_combination_le_sum (ω : Module.Basis κ ℤ (𝓞 L)) y :
@@ -860,7 +858,7 @@ theorem restrict_scalars_matrix_add (t u : Matrix m n O) : restrictScalarsMatrix
 open Finset in
 theorem restrict_scalars_matrix_mul [Fintype n] (t : Matrix m n O) (u : Matrix n p O) : restrictScalarsMatrix b (t * u) = restrictScalarsMatrix b t * restrictScalarsMatrix b u := by
   ext ⟨i, a⟩ ⟨j, c⟩
-  simp [restrictScalarsMatrix, ← Algebra.leftMulMatrix_eq_repr_mul, Matrix.mul_apply, map_sum, Matrix.sum_apply, Fintype.sum_prod_type]
+  simp [restrictScalarsMatrix, ← Algebra.leftMulMatrix_eq_repr_mul, Matrix.mul_apply, Matrix.sum_apply, Fintype.sum_prod_type]
 
 theorem restrict_scalars_matrix_one [DecidableEq m] : restrictScalarsMatrix b (1 : Matrix m m O) = 1 := by
   ext ⟨k, a⟩ ⟨i, c⟩
@@ -886,7 +884,7 @@ theorem restrict_scalars_mulVec_injective [Fintype n] {t : Matrix m n (𝓞 L)} 
   have hF : Injective F := fun _ _ h ↦ funext fun (i, c) ↦
     congrFun (ω.equivFun.symm.injective (congrFun h i)) c
   have key x i d : (restrictScalarsMatrix ω t).mulVec x (i, d) = ω.repr (t.mulVec (F x) i) d := by
-    simp [Matrix.mulVec, dotProduct, restrictScalarsMatrix, Fintype.sum_prod_type, map_sum]
+    simp [Matrix.mulVec, dotProduct, restrictScalarsMatrix, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hr c : ω.repr (F x j) c = x (j, c) := congrFun (ω.equivFun.apply_symm_apply _) c
     simpa only [Matrix.mulVec, dotProduct, Algebra.leftMulMatrix_eq_repr_mul, hr] using
@@ -939,14 +937,13 @@ theorem is_generated_scalar_extension (U : A.M.Sub κ) (hU : A.IsGeneratedSubspa
   have rat {ι ρ : Type} (t : Matrix ρ ι ℚ) :
       restrictScalarsMatrix b (t.map (algebraMap ℚ L)) = matrixWithIdentityFactor D t := by
     ext ⟨k, d⟩ ⟨i, c⟩
-    simp only [restrictScalarsMatrix, Matrix.map_apply, ← Algebra.smul_def, map_smul,
-      matrixWithIdentityFactor]
+    simp only [restrictScalarsMatrix, Matrix.map_apply, ← Algebra.smul_def]
     rcases eq_or_ne c d with rfl | h
     · simp
     · simp [h.symm]
   have move {ι} [Fintype ι] {S T : fieldExtension.W.M.Sub ι}
       (h : fieldExtension.e ι S = fieldExtension.e ι T)
-      (hT : fieldExtension.W.IsGeneratedSubspace T) : fieldExtension.W.IsGeneratedSubspace S :=
+      (hT : fieldExtension.W.IsGeneratedSubspace T) :=
     (fieldExtension.e_inj ι h).symm ▸ hT
   induction hU
   case gen hU =>
@@ -976,15 +973,13 @@ theorem exists_generated_field_subspace_near (S : fieldExtension.W.M.Sub κ) (ε
   let F := fieldExtension.ext (κ × D)
   have e : S = (F (fieldExtension.e κ S)).map t := by
     apply fieldExtension.e_inj κ
-    dsimp only [F]
-    rw [fieldExtension.e_map, fieldExtension.embed_scalar_extension_eq_copies, show restrictScalarsMatrix b t = Matrix.of (fun r (p : (κ × D) × D) ↦
+    rw [fieldExtension.e_map, fieldExtension.embed_scalar_extension_eq_copies, show restrictScalarsMatrix b t = Matrix.of (fun r p ↦
       restrictScalarsMatrix b (b p.2 • (1 : Matrix κ κ L)) r p.1) by
       ext ⟨k, d⟩ ⟨⟨i, c⟩, j⟩
       by_cases h : k = i <;> simp [t, restrictScalarsMatrix, h, mul_comm],
       NodeReductionEstimates.map_product_block_eq_iSup
         (fun c ↦ restrictScalarsMatrix b (b c • (1 : Matrix κ κ L))) (fun _ ↦ fieldExtension.e κ S)]
-    simp only [← fieldExtension.e_map, Sub.matrix_map_unit_smul (b.ne_zero _).isUnit,
-      Sub.subspace_map_one, ciSup_const]
+    simp [← fieldExtension.e_map, Sub.matrix_map_unit_smul (b.ne_zero _).isUnit, ciSup_const]
   obtain ⟨X, hX, hd⟩ := A.dense (κ × D) (fieldExtension.e κ S) ε hε
   refine ⟨(F X).map t, .map _ (fieldExtension.is_generated_scalar_extension X hX), ?_⟩
   rw [e]
@@ -996,7 +991,6 @@ theorem exists_generated_field_subspace_near (S : fieldExtension.W.M.Sub κ) (ε
     simp [F, fieldExtension.embed_scalar_extension_eq_copies, Sub.indexed_subspace_product_inf])
   have sup' U V : F U ⊔ F V = F (U ⊔ V) := fieldExtension.e_inj _ (by
     simp [F, fieldExtension.embed_scalar_extension_eq_copies, Sub.indexed_subspace_product_sup])
-  change ContinuousValuedLattice.valuationDistance (F _) (F X) < ε
   simpa [ContinuousValuedLattice.valuationDistance, lattice_val_eq_subspace_rank, inf', sup', hr] using hd
 
 end NumberFieldShuktaExtension
@@ -1048,8 +1042,8 @@ theorem int_scalar_image_eq_restriction (hb : ∀ j, b j = (ω j : L)) (a : 𝓞
   change (fieldExtension.e κ S).map ((restrictScalarsMatrix ω _).map (Int.cast : ℤ → ℚ)) = _
   rw [← restrict_scalars_matrix_integral_cast ω b hb, ← fieldExtension.e_map,
     show (toF (a • (1 : Matrix κ κ (𝓞 L))) : Matrix κ κ L) = (a : L) • 1 by
-      simp [toF, Matrix.map_smul' _ _ _ (map_mul _)],
-    SubspaceSystem.Sub.matrix_map_unit_smul (by simpa using ha) 1, SubspaceSystem.Sub.subspace_map_one]
+      simp [Matrix.map_smul' _ _ _ (map_mul _)],
+    SubspaceSystem.Sub.matrix_map_unit_smul (by simp_all) 1, SubspaceSystem.Sub.subspace_map_one]
 
 open ArithmeticShukta in
 theorem scalar_defect_mul_eq_add (hb : ∀ j, b j = (ω j : L)) (ℓ : Nat.Primes) (a a' : 𝓞 L) (ha : a ≠ 0)
@@ -1093,24 +1087,20 @@ theorem exists_ideal_element_house_le :
   refine ⟨(v + 1 : ℝ≥0), by simp, fun J hJ ↦ ?_⟩
   let I := Units.mk0 (J : FractionalIdeal (𝓞 L)⁰ L) (coeIdeal_ne_zero.2 hJ)
   let n := absNorm J
-  have hn : 0 < n := Nat.pos_of_ne_zero (absNorm_eq_zero_iff.not.2 hJ)
-  let d := finrank ℚ L
-  let R := ((v + 1) * (n : ℝ≥0)) ^ ((d : ℝ)⁻¹)
-  have hR : R ^ d = (v + 1) * n := NNReal.rpow_inv_natCast_pow _ finrank_pos.ne'
+  have hn := Nat.pos_of_ne_zero (absNorm_eq_zero_iff.not.2 hJ)
   have hM : minkowskiBound L I = minkowskiBound L 1 * n := by
     unfold minkowskiBound
     rw [volume_fundamentalDomain_fractionalIdealLatticeBasis, volume_fundamentalDomain_fractionalIdealLatticeBasis,
       show absNorm I.val = (n : ℚ) from coeIdeal_absNorm J]
-    simp [absNorm_one]
+    simp
     ring
   obtain ⟨a, ha, h₀, hlt⟩ := exists_ne_zero_mem_ideal_lt (K := L) (I := I) (by
-    rw [convexBodyLT_volume, hM, Finset.prod_pow_eq_pow_sum, sum_mult_eq, hR,
+    rw [convexBodyLT_volume, hM, Finset.prod_pow_eq_pow_sum, sum_mult_eq, (NNReal.rpow_inv_natCast_pow _ finrank_pos.ne'),
       ← ENNReal.coe_toNNReal (minkowskiBound_lt_top L 1).ne]
     exact_mod_cast ((mul_lt_mul_of_pos_right (lt_add_one v) (Nat.cast_pos.mpr hn)).trans_le
       (le_mul_of_one_le_left (by positivity) (one_le_convexBodyLTFactor L))))
   obtain ⟨α, hα, rfl⟩ := (mem_coeIdeal _).mp ha
   refine ⟨α, hα, by simp_all, ?_⟩
-  change house (α : L) ≤ (R : ℝ)
   exact (canonicalEmbedding.norm_le_iff _ _).2 fun φ ↦ (hlt (InfinitePlace.mk φ)).le
 
 open Real in
@@ -1125,8 +1115,7 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
   have hlog := log_natCast_nonneg ℓ
   have mono {x y : 𝓞 L} (h : x ∣ y) (hy : y ≠ 0) : χ x ≤ χ y := by
     obtain ⟨z, rfl⟩ := h
-    rw [hχ _ _ (left_ne_zero_of_mul hy) (right_ne_zero_of_mul hy)]
-    exact le_add_of_nonneg_right (hχ₀ z)
+    simp_all
   let d : ℝ := finrank ℚ L
   have hd : 0 < d := Nat.cast_pos.2 finrank_pos
   let m (x : 𝓞 L) := (Algebra.norm ℤ x).natAbs
@@ -1134,8 +1123,9 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
   have hn {a : 𝓞 L} := (Algebra.norm_ne_zero_iff (R := ℤ) (x := a)).2
   have hpow {x : 𝓞 L} (hx : x ≠ 0) (n : ℕ) : χ (x ^ n) = n * χ x := by
     induction n with
-    | zero => simpa [padicValNat_one_right] using hint 1 one_ne_zero
-    | succ n ih => rw [pow_succ, hχ _ _ (pow_ne_zero n hx) hx, ih]; grind
+    | zero => simpa using hint 1 one_ne_zero
+    | succ n ih => rw [pow_succ, hχ _ _ (pow_ne_zero n hx) hx, ih]
+                   grind
   have comp (x : 𝓞 L) (hx : x ≠ 0) :
       ∃ y : 𝓞 L, y ≠ 0 ∧ x * y = ((Algebra.norm ℤ x).natAbs : 𝓞 L) ∧
         χ x + χ y = c * v x * log ℓ := by
@@ -1143,17 +1133,16 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
     obtain ⟨y, hy, h⟩ := IntegralNormDivisibility.exists_mul_eq_integral_norm x
       (Int.dvd_natAbs.2 (dvd_refl _)) (Int.natCast_ne_zero.2 hm)
     rw [Int.cast_natCast] at h
-    refine ⟨y, hy, h, ?_⟩
-    simpa only [← hχ _ _ hx hy, h, v, padicValInt] using hint _ hm
+    grind
   obtain ⟨B, hB, hJ⟩ := exists_ideal_element_house_le (L := L)
   have upper (b : 𝓞 L) (hb : b ≠ 0) : χ b ≤ c * v b * log ℓ / d := by
     obtain ⟨b', hb', hbb, hc'⟩ := comp b hb
-    have hm : m b ≠ 0 := Int.natAbs_ne_zero.2 (hn hb)
+    have hm : m b ≠ 0 := by aesop
     apply Shukta.TensorDegeneration.le_of_nat_mul_le_add_const (c := c * log B / d + C)
     intro n
     let p := ℓ ^ (n * v b)
     let J := span {b ^ n, (p : 𝓞 L)}
-    have hJ₀ : J ≠ ⊥ := fun h ↦ pow_ne_zero n hb (Ideal.span_eq_bot.1 h _ (Set.mem_insert ..))
+    have hJ₀ : J ≠ ⊥ := by aesop
     have hNrm : J.absNorm ∣ gcd (p ^ finrank ℚ L) (m b ^ n) := by
       simpa only [absNorm_span_natCast, RingOfIntegers.rank, map_pow, Int.natAbs_pow] using
         absNorm_span_insert (b ^ n) {(p : 𝓞 L)}
@@ -1162,7 +1151,6 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
         simpa only [p, ← pow_mul] using hNrm.trans (gcd_dvd_left ..))
       rw [hj, Nat.cast_pow, log_pow, ← Nat.cast_mul]
       gcongr
-      dsimp [v]
       rw [← padicValNat.pow, ← padicValNat_dvd_iff_le (pow_ne_zero n hm), ← hj]
       exact hNrm.trans (gcd_dvd_right ..)
     obtain ⟨α, hα, hα₀, hαB⟩ := hJ J hJ₀
@@ -1170,7 +1158,7 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
       have h : (p : 𝓞 L) ∣ b ^ n * b' ^ n := by
         rw [← mul_pow, hbb, ← Nat.cast_pow]
         apply (Nat.castRingHom (𝓞 L)).map_dvd
-        simpa only [p, v, padicValNat.pow] using (pow_padicValNat_dvd (p := ℓ) (n := m b ^ n))
+        simpa only [v, padicValNat.pow] using (pow_padicValNat_dvd (p := ℓ) (n := m b ^ n))
       obtain ⟨s, t, rfl⟩ := mem_span_pair.mp hα
       rw [add_mul, mul_assoc]
       exact dvd_add (dvd_mul_of_dvd_right h _) (dvd_mul_of_dvd_left (dvd_mul_left ..) _)
@@ -1179,11 +1167,11 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
     rw [hχ _ _ hα₀ hb'n, hpow hb',
       hint _ (pow_ne_zero _ hp.ne_zero), padicValNat.prime_pow, Nat.cast_mul] at hαle
     have := Nat.pos_of_ne_zero (absNorm_eq_zero_iff.not.2 hJ₀)
-    have hαlog := log_le_log (by simpa [house, norm_pos_iff] using hα₀) hαB
+    have hαlog := log_le_log (by simpa [house] using hα₀) hαB
     rw [log_rpow (by positivity), log_mul (by positivity) (by positivity)] at hαlog
     have hA : c * log (house (α : L)) ≤ c * (d⁻¹ * (log B + n * v b * log ℓ)) := by
       grw [hαlog, hnorm]
-    simp only [div_eq_mul_inv]
+    simp [div_eq_mul_inv]
     nlinarith only [hA, hαle, hCutoffUpper α hα₀, congrArg ((n : ℝ) * ·) hc']
   intro a ha
   obtain ⟨a', ha', hmul, hs⟩ := comp a ha
@@ -1191,7 +1179,7 @@ theorem IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation {χ :
     have hv := congrArg (fun x ↦ padicValInt ℓ (Algebra.norm ℤ x)) hmul
     simp only [map_mul, padicValInt.mul (hn ha) (hn ha'), Algebra.norm_natCast,
       RingOfIntegers.rank, ← Nat.cast_pow, padicValInt.of_nat, padicValNat.pow] at hv
-    dsimp [v, m, d]
+    dsimp [m, d]
     exact_mod_cast hv
   change χ a = c * v a * log ℓ / d
   refine le_antisymm (upper a ha) ((div_le_iff₀ hd).2 ?_)
@@ -1236,7 +1224,8 @@ theorem scalar_defect_eq_norm_val_mul_rank (hb : ∀ j, b j = (ω j : L)) (deg :
     unfold F
     rw [← toReal_add (fin a ha U) (fin a' ha' U),
       ← hmul a a' ha ha', hprod, hcast _ (hn ha)]
-    exact toReal_ofReal (by have := subspace_rank_nonneg U; positivity)
+    exact toReal_ofReal (by have := subspace_rank_nonneg U
+                            positivity)
   have mono x hx {U V} (h : U ≤ V) : F x U ≤ F x V := open SubspaceSystem.Sub in by
     refine toReal_mono (fin x hx V) ?_
     let t := restrictScalarsMatrix ω (x • (1 : Matrix κ κ (𝓞 L)))
@@ -1252,14 +1241,12 @@ theorem scalar_defect_eq_norm_val_mul_rank (hb : ∀ j, b j = (ω j : L)) (deg :
     change A.localMatrixDefectENNReal ℓ t (E U) ≤ A.localMatrixDefectENNReal ℓ t (E V)
     have hm := subspace_inf_pullback_map t (A.localSubspaceOrderHom ℓ (E V)) (A.localSubspaceOrderHom ℓ (E U))
     rw [← hloc] at hm
-    simp only [ArithmeticShukta.localMatrixDefectENNReal, hmap]
+    simp [ArithmeticShukta.localMatrixDefectENNReal, hmap]
     rw [hm, inf_comm, (A.pl ℓ).T.rel_eq_rel_inf_right]
     exact (A.pl ℓ).T.rel_le_rel_of_left_le ((A.localSubspaceOrderHom ℓ).mono hXY) _
   have step {U V} (h : U ≤ V) : f U ≤ f V ∧ f V ≤ f U + N * Fintype.card D * (r V - r U) :=
-    ⟨mono a ha h, by dsimp [f]; linarith only [sum U, sum V, mono a' ha' h]⟩
+    by grind
   have hf : LipschitzWith ⟨N * Fintype.card D, by positivity⟩ f := LipschitzWith.of_dist_le_mul fun U V ↦ by
-    rw [Real.dist_eq]
-    change |f U - f V| ≤ N * Fintype.card D * (r (U ⊔ V) - r (U ⊓ V))
     have bound {X Y} (hX : X ≤ U ⊔ V) (hY : U ⊓ V ≤ Y) :=
       (sub_le_sub (step hX).1 (step hY).1).trans (sub_le_iff_le_add'.2 (step inf_le_sup).2)
     exact abs_sub_le_iff.2 ⟨bound le_sup_left inf_le_right, bound le_sup_right inf_le_left⟩
@@ -1275,7 +1262,7 @@ theorem scalar_defect_eq_norm_val_mul_rank (hb : ∀ j, b j = (ω j : L)) (deg :
     have he := Module.finrank_eq_card_basis b
     have hcard := basis_card_real_ne_zero (R := ℝ) b
     let s := Fintype.card D * r U
-    have hs : 0 ≤ s := by dsimp [s, r]; positivity
+    have hs : 0 ≤ s := by positivity
     let g (a : 𝓞 L) := restrictScalarsMatrix ω (a • (1 : Matrix κ κ (𝓞 L)))
     have hgU := fieldExtension.is_generated_restriction_image U hU
     obtain ⟨C, hC⟩ : ∃ C, ∀ a, a ≠ 0 →
@@ -1295,25 +1282,25 @@ theorem scalar_defect_eq_norm_val_mul_rank (hb : ∀ j, b j = (ω j : L)) (deg :
       have hrow : matrixLogRowSupport (g a) ≤ B :=
         HasRoutingSizeBound.matrix_log_row_support_le fun _ ↦ ⟨Finset.univ, by simp, by simp⟩
       have ha₁ := one_le_house_of_isIntegral (RingOfIntegers.isIntegral_coe a) (by simpa using ha)
-      have hmax : (intMatrixMaxAbs (g a) : ℝ) ≤ M * house (a : L) := by
+      have hlog : Real.log (intMatrixMaxAbs (g a)) ≤ log M + log (house (a : L)) := by
+        rcases Nat.eq_zero_or_pos (intMatrixMaxAbs (g a)) with h | h
+        · simpa [h] using add_nonneg (log_nonneg hM) (log_nonneg ha₁)
+        · rw [← log_mul (by positivity) (by positivity)]
+          exact log_le_log (by positivity) (by
         rw [← Nat.le_floor_iff (by positivity : 0 ≤ M * house (a : L))]
         refine Finset.sup_le fun p _ ↦ Nat.le_floor ?_
         rw [Nat.cast_natAbs, Int.cast_abs]
         simp only [g, restrictScalarsMatrix, Matrix.smul_apply, Matrix.one_apply]
         split
-        · simp only [smul_eq_mul, mul_one]
+        · simp 
           refine (hrep _ _).trans ?_
           push_cast
           have hω := Finset.single_le_sum (fun j _ ↦ house_nonneg (ω j : L)) (Finset.mem_univ p.2.2)
           grw [house_mul_le, hω]
           dsimp [M]
-          nlinarith [le_max_right 1 (c₀ * H), house_nonneg (a : L)]
-        · simp; positivity
-      have hlog : Real.log (intMatrixMaxAbs (g a)) ≤ log M + log (house (a : L)) := by
-        rcases Nat.eq_zero_or_pos (intMatrixMaxAbs (g a)) with h | h
-        · simpa [h] using add_nonneg (log_nonneg hM) (log_nonneg ha₁)
-        · rw [← log_mul (by positivity) (by positivity)]
-          exact log_le_log (by positivity) hmax
+          nlinarith [le_max_right 1 (c₀ * H)]
+        · simp
+          positivity)
       nlinarith
     let χ x := Real.log (ℓ : ℕ) * F x U
     have hχ x y (hx : x ≠ 0) (hy : y ≠ 0) : χ (x * y) = χ x + χ y := by
@@ -1323,20 +1310,18 @@ theorem scalar_defect_eq_norm_val_mul_rank (hb : ∀ j, b j = (ω j : L)) (deg :
     have key := IsLogMultiplicativeOnIntegers.log_multiplicative_eq_norm_valuation hχ hs
       (fun _ ↦ mul_nonneg hp.le toReal_nonneg) (fun x hx ↦
         ((A.summable_log_mul_localMatrixDefect (A.matrix_defect_lt_top_of_generated (g x) hgU)).le_tsum ℓ
-          fun j _ ↦ by rw [A.localMatrixDefectReal_eq_toReal]; positivity).trans (hC x hx)) (by
+          fun j _ ↦ by rw [A.localMatrixDefectReal_eq_toReal]
+                       positivity).trans (hC x hx)) (by
       intro q hq
       unfold χ F
       have e := hcast q (Int.natCast_ne_zero.2 hq) U
       simp only [Int.cast_natCast, padicValInt.of_nat] at e
       rw [e, toReal_ofReal (by positivity)]
       ring) a ha
-    simp only [χ, F, he] at key
-    dsimp [f, F, N, r]
     grind
   have key : f S = N * r S := congrFun (Continuous.ext_on hd hf.continuous (continuous_const.mul hr.continuous) gen) S
   rw [← ofReal_toReal (fin a ha S)]
-  change ENNReal.ofReal (f S) = _
-  rw [key, ofReal_mul (by positivity), ofReal_natCast]
+  aesop
 
 variable {P}
 
@@ -1382,7 +1367,7 @@ theorem number_field_reduction_compatibility (hb : ∀ j, b j = (ω j : L)) (P :
     have hd : fieldExtension.e _ (S.degree_direct_sum_of_generated S') =
         ((fieldExtension.e _ S).degree_direct_sum_of_generated (fieldExtension.e _ S')).map (reindexMatrix ℚ f) := by
       rw [← f.symm_symm, ← RankedSubquotientCalculus.subspace_comap_equiv_eq_map_symm f.symm, subspace_direct_sum_eq_inf_pullbacks]
-      simp only [map_inf, fieldExtension.restriction_embedding_comap, BlockReindexing.restrict_scalars_reindex_matrix]
+      simp [fieldExtension.restriction_embedding_comap, BlockReindexing.restrict_scalars_reindex_matrix]
       rfl
     let Z := (fieldExtension.e _ S).degree_direct_sum_of_generated (fieldExtension.e _ S')
     have red : A.red P (Z.map (reindexMatrix ℚ f)) = (A.red P Z).map (reindexMatrix _ f) := by
@@ -1401,7 +1386,7 @@ theorem number_field_reduction_compatibility (hb : ∀ j, b j = (ω j : L)) (P :
         t.map ι * blockResidueEvaluationMatrix ω ι κ := by
       ext k ⟨i, c⟩
       have hs (x : 𝓞 L) : ∑ j, ι (ω j) * (ω.repr x j : ℤ) = ι x := by
-        simpa [map_zsmul, zsmul_eq_mul, mul_comm] using congrArg ι (ω.sum_repr x)
+        simpa [mul_comm] using congrArg ι (ω.sum_repr x)
       simp [mul_apply, blockResidueEvaluationMatrix, restrictScalarsMatrix, Fintype.sum_prod_type, hs]
     unfold reduceNumberFieldSubspace
     rw [fieldExtension.e_map, restrict_scalars_matrix_integral_cast ω b hb,
@@ -1415,7 +1400,7 @@ theorem number_field_reduction_compatibility (hb : ∀ j, b j = (ω j : L)) (P :
       by_contra! h
       simpa [h] using congrArg ι (ω.sum_repr 1)
     have he d : of (fun (i _ : Unit) ↦ blockResidueEvaluationMatrix ω ι Unit i ((), d)) =
-        ι (ω d) • (1 : Matrix Unit Unit _) := by ext ⟨⟩ ⟨⟩; simp [blockResidueEvaluationMatrix]
+        ι (ω d) • (1 : Matrix Unit Unit _) := by aesop
     simp only [localFiltrationBoxDefect, he]
     have step d (h : ι (ω d) ≠ 0) := (matrix_map_unit_smul (isUnit_iff_ne_zero.2 h) (1 : Matrix Unit Unit _) (A.red P U)).trans
       (subspace_map_one _)
@@ -1434,8 +1419,8 @@ theorem has_compatible_number_field_extensions (hWitnessQuantitativeBound : ∀ 
     let H : RankedFieldScalarExtension L b A := ⟨fieldRankedSubspaceSystem b A, by
         have h := rank_embed_field_subspace_eq_card_mul (⊤ : (fieldRankedSubspaceSystem b A).Sub Unit)
         have ht : embedFieldSubspace b A (⊤ : (fieldRankedSubspaceSystem b A).Sub Unit) = ⊤ := (embedFieldLatticeHom b A (κ := Unit)).map_top'
-        simp [ht, RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, A.mass, Fintype.card_prod] at h
-        exact (mul_left_cancel₀ (basis_card_real_ne_zero b) (by simpa using h)).symm,
+        simp [ht, RankedSubspaceSystem.rank_top_eq_card_mul_system_rank, A.mass] at h
+        exact (mul_left_cancel₀ (basis_card_real_ne_zero b) (by simpa)).symm,
         fun _ _ ↦ embedFieldLatticeHom b A,
         fun _ _ ↦ Function.Injective.of_eq_imp_le fun h ↦ embed_field_subspace_le_iff.1 h.le,
         rank_embed_field_subspace_eq_card_mul, fun t S ↦ (embed_field_subspace_map t).1 S,
@@ -1506,17 +1491,16 @@ variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] (h : Ext L) {κ �
 theorem galois_subspace_action_one (S : h.W.M.Sub κ) : h.galoisSubspaceAction 1 κ S = S := h.e_inj κ (by
   rw [h.embed_galois_action_eq_matrix_map]
   change (h.e κ S).map (galoisBlockHom h.b 1) = _
-  rw [map_one, SubspaceSystem.Sub.subspace_map_one])
+  simp)
 
 theorem galois_subspace_action_mul (σ τ : L ≃ₐ[ℚ] L) (S : h.W.M.Sub κ) : h.galoisSubspaceAction (σ * τ) κ S = h.galoisSubspaceAction σ κ (h.galoisSubspaceAction τ κ S) := h.e_inj κ (by
-  simp only [h.embed_galois_action_eq_matrix_map, SubspaceSystem.Sub.subspace_map_map_eq_mul]
+  simp [h.embed_galois_action_eq_matrix_map, SubspaceSystem.Sub.subspace_map_map_eq_mul]
   congr 1
   exact map_mul (galoisBlockHom h.b) σ τ)
 
 theorem galois_subspace_action_inf (σ : L ≃ₐ[ℚ] L) (S S' : h.W.M.Sub κ) : h.galoisSubspaceAction σ κ (S ⊓ S') = h.galoisSubspaceAction σ κ S ⊓ h.galoisSubspaceAction σ κ S' := h.e_inj κ (by
-  have eq := SubspaceSystem.Sub.subspace_map_eq_pullback_inverse (M := h.A.M.toSubspaceSystem) (kronecker_galois_mul_inv h.b σ)
-    (by simpa using kronecker_galois_mul_inv (κ := κ) h.b σ⁻¹)
-  simp [h.embed_galois_action_eq_matrix_map, eq, SubspaceSystem.Sub.subspace_pullback_inf])
+  simp [h.embed_galois_action_eq_matrix_map, (SubspaceSystem.Sub.subspace_map_eq_pullback_inverse (M := h.A.M.toSubspaceSystem) (kronecker_galois_mul_inv h.b σ)
+    (by simpa using kronecker_galois_mul_inv (κ := κ) h.b σ⁻¹)), SubspaceSystem.Sub.subspace_pullback_inf])
 
 theorem galois_subspace_action_mono (σ : L ≃ₐ[ℚ] L) {S S' : h.W.M.Sub κ} (hS : S ≤ S') : h.galoisSubspaceAction σ κ S ≤ h.galoisSubspaceAction σ κ S' := Monotone.of_map_inf (h.galois_subspace_action_inf σ) hS
 
@@ -1547,8 +1531,7 @@ theorem Ext.exists_add_eq_of_group_completion (L : Type) [Field L] [NumberField 
     classical
     refine fieldExtension.exists_embedding_preimage_of_stable _ fun a ↦ ?_
     have he := galois_matrix_mul_restrict_scalars b σ ((σ⁻¹ a) • (1 : Matrix κ κ L))
-    simp [Matrix.map_smul' _ _ _ (map_mul σ), Matrix.map_one _ (map_zero σ) (map_one σ)] at he
-    change ((fieldExtension.e κ S).map _).map _ ≤ _
+    simp [Matrix.map_smul' _ _ _ (map_mul σ)] at he
     rw [subspace_map_map_eq_mul, ← he, ← subspace_map_map_eq_mul]
     exact subspace_map_mono _ (fieldExtension.restriction_embedding_field_stable S _)
   refine ⟨
@@ -1625,16 +1608,15 @@ theorem integral_scalar_add_image_le_sup (a b : O) (S : T.Sub (κ × D)) :
 theorem integral_scalar_image_image_eq_mul (a b : O) (S : T.Sub (κ × D)) :
     integralScalarImage T ω a (integralScalarImage T ω b S) = integralScalarImage T ω (a * b) S := by
   classical
-  simp only [integralScalarImage, restrictedMatrixImage]
+  simp [integralScalarImage, restrictedMatrixImage]
   rw [subspace_map_map_eq_mul, ← restrict_scalars_matrix_mul, Matrix.smul_mul, Matrix.one_mul, smul_smul]
 
 private theorem prime_power_scalar_image_eq_shift {P : Nat.Primes} (hT : T.IsPadicScalingAt P)
     (N : ℕ) {S : T.Sub (κ × D)} (hS : S ∈ T.C (κ × D)) :
     integralScalarImage T ω (((P : ℕ) : O) ^ N) S = T.approx_tensor_pow N S := by
   classical
-  have hq : (((P : ℕ) ^ N : ℕ) : ℤ) ≠ 0 := by exact_mod_cast pow_ne_zero N P.prop.ne_zero
   rw [← Nat.cast_pow, ← Int.cast_natCast, integralScalarImage, restrictedMatrixImage,
-    restrict_smul_one_eq_int_smul_one, hT S hS _ hq, padicValInt.of_nat, padicValNat.prime_pow]
+    restrict_smul_one_eq_int_smul_one, hT S hS _ (by exact_mod_cast pow_ne_zero N P.prop.ne_zero), padicValInt.of_nat, padicValNat.prime_pow]
 
 theorem scalar_image_le_of_prime_pow_ideal {P : Nat.Primes} (hT : T.IsPadicScalingAt P) (N : ℕ) {c}
     (hc : c ∈ Ideal.span {((P : ℕ) : O) ^ N}) :
@@ -1651,7 +1633,6 @@ private theorem scalar_image_le_shift_of_le_idempotent {P : Nat.Primes} (hT : T.
     (ha : a * ε N ∈ Ideal.span {((P : ℕ) : O) ^ N}) :
     integralScalarImage T ω a S ≤ T.approx_tensor_pow N (T.o.pow (κ × D)) := by
   refine (subspace_map_mono _ (hS.trans (le_sup_left.trans ((hu κ).2 N).le))).trans ?_
-  change map _ (_ ⊔ _) ≤ _
   rw [subspace_map_sup]
   exact sup_le ((integral_scalar_image_image_eq_mul T ω a _ _).le.trans
     (scalar_image_le_of_prime_pow_ideal T ω hT N ha)) (ClosedSystemBasic.map_shift_base_pow_le _ _)
@@ -1687,7 +1668,8 @@ theorem scalar_image_le_of_idem_dvd_mod_pow {P : Nat.Primes} (hT : T.IsPadicScal
     refine ((shift_le_shift_iff_closed _ (hClosed x huC) (SaturationCalculus.shift_base_pow_mem_closed _)).2
       (scalar_image_le_shift_of_le_idempotent T ω hT hu le_rfl hx)).trans ?_
     rw [SaturationCalculus.shift_shift_base_pow]
-    exact shift_anti_closed (by push_cast; linarith [Nat.le_ceil φ]) base_pow_mem_closed
+    exact shift_anti_closed (by push_cast
+                                linarith [Nat.le_ceil φ]) base_pow_mem_closed
 
 end
 
@@ -1709,7 +1691,7 @@ theorem exists_local_idempotent_images {P : Nat.Primes} (hT : T.IsPadicScalingAt
     let o := T.o.pow (ι × D)
     have hle (N : ℕ) (a b : O) (h : a - b ∈ Ideal.span {((P : ℕ) : O) ^ N}) :
         integralScalarImage T ω a o ≤ integralScalarImage T ω b o ⊔ T.approx_tensor_pow N o := by
-      simpa [add_sub_cancel] using (integral_scalar_add_image_le_sup T ω b (a - b) o).trans
+      simpa using (integral_scalar_add_image_le_sup T ω b (a - b) o).trans
         (sup_le_sup_left (scalar_image_le_of_prime_pow_ideal T ω hT N h) _)
     exact T.limit (fun N : ℕ ↦ integralScalarImage T ω (ε N) o ⊔ T.approx_tensor_pow N o)
       (fun N ↦ T.truncateAtLevel_mem_lattice _ _ (T.map_mem_closed _ _ base_pow_mem_closed)) (fun N ↦ by
@@ -1719,7 +1701,7 @@ theorem exists_local_idempotent_images {P : Nat.Primes} (hT : T.IsPadicScalingAt
           (sup_le (hle N _ _ h) le_sup_right))
   refine ⟨fun ι _ ↦ (h ι).choose, ?_⟩
   intro ι _ inst
-  obtain rfl : inst = Classical.decEq ι := Subsingleton.elim _ _
+  obtain rfl : inst = Classical.decEq ι := by grind
   exact (h ι).choose_spec
 
 theorem restricted_matrix_image_le_idem_block {P : Nat.Primes} (hT : T.IsPadicScalingAt P) {ε : ℕ → O} (hε : IsPadicIdempotentSequence P ε)
@@ -1754,7 +1736,6 @@ theorem local_idem_image_saturated_stable {P : Nat.Primes} (hT : T.IsPadicScalin
     (T.shift_mem_closed _ _ huC) fun n ↦ ?_
   set S := u κ ⊓ T.approx_tensor_pow t (T.o.pow (κ × D))
   have hshift := shift_base_pow_mem_closed (T := T) (ι := κ × D) n
-  change S ≤ T.approx_tensor_pow t (u κ) ⊔ _
   refine (le_integral_scalar_image_sup_complement T ω (ε n) S).trans (sup_le ?_ ?_)
   · have hs := subspace_map_mono (restrictScalarsMatrix ω (ε n • (1 : Matrix κ κ O)))
         (show S ≤ T.approx_tensor_pow t (T.o.pow (κ × D)) from inf_le_right)
@@ -1780,7 +1761,7 @@ theorem local_action_fixes_idempotent_image {P : Nat.Primes} (hT : T.IsPadicScal
       exact congrArg (_ ⊔ ·) (a.action_fixes_shift_base_pow g _)
     change a.app g (u κ) ⊔ q = u κ ⊔ q
     rw [← comm _ hU, (hu κ).2 n]
-    simp only [integralScalarImage, restrictedMatrixImage]
+    simp [integralScalarImage, restrictedMatrixImage]
     rw [comm _ (T.map_mem_closed _ _ hbase), a.map g _ _ hbase, a.o g]
   exact le_antisymm (le_of_forall_le_nat_truncate hact hU fun n ↦ (h n).symm ▸ le_sup_left)
     (le_of_forall_le_nat_truncate hU hact fun n ↦ h n ▸ le_sup_left)
@@ -1790,17 +1771,16 @@ theorem idempotent_image_complementary {P : Nat.Primes} (hT : T.IsPadicScalingAt
     {u u' : ∀ (κ : Type) [Fintype κ], T.Sub (κ × D)} (hu : IsIdempotentImageFamily T ω ε u)
     (hu' : IsIdempotentImageFamily T ω (fun N ↦ 1 - ε N) u') :
     u κ ⊔ u' κ = T.o.pow (κ × D) ∧ u κ ⊓ u' κ = ⊥ := by
-  have hbase : T.o.pow (κ × D) ∈ T.C (κ × D) := base_pow_mem_closed
   obtain ⟨hC, htr⟩ := hu κ
   obtain ⟨hC', htr'⟩ := hu' κ
   refine ⟨le_antisymm (sup_le (idempotent_image_le_base_pow T ω hu) (idempotent_image_le_base_pow T ω hu')) ?_,
     le_bot_iff.1 ?_⟩
-  · refine le_of_forall_le_nat_truncate hbase ((T.C _).supClosed hC hC') fun n ↦ ?_
+  · refine le_of_forall_le_nat_truncate base_pow_mem_closed ((T.C _).supClosed hC hC') fun n ↦ ?_
     change _ ≤ u κ ⊔ u' κ ⊔ _
     let q := T.approx_tensor_pow (n : ℝ) (T.o.pow (κ × D))
     refine (le_integral_scalar_image_sup_complement T ω (ε n) _).trans
       ((sup_le_sup (le_sup_left (b := q)) (le_sup_left (b := q))).trans ?_)
-    rw [← htr n, ← htr' n, sup_sup_sup_comm, sup_idem]
+    grind
   · refine le_of_forall_le_nat_truncate ((T.C _).infClosed hC hC') (T.bot_mem' _) fun n ↦ ?_
     change _ ≤ ⊥ ⊔ _
     rw [bot_sup_eq]
@@ -1828,9 +1808,9 @@ theorem scalar_image_eq_shift_on_prime_block [IsDedekindDomain O] {P : Nat.Prime
   let J (N : ℕ) := (span {p ^ N}).colon (span {ε N})
   have eq (N : ℕ) : span {a} ⊔ J N = span {p ^ val a} ⊔ J N := by
     rcases Nat.eq_zero_or_pos N with rfl | hN
-    · simp [J, Submodule.top_colon]
+    · aesop
     have hp𝔓 : p ∈ 𝔓 := by simpa using (rayClassCharacterData p hp 1).2 hP.ge
-    have hmax := IsPrime.isMaximal ‹_› (show 𝔓 ≠ ⊥ from fun h ↦ hp (by simpa [h] using hp𝔓))
+    have hmax := IsPrime.isMaximal ‹_› (show 𝔓 ≠ ⊥ from fun h ↦ hp (by simp_all))
     have fac (y : O) (hy : y ≠ 0) : ∃ R, span {y} = 𝔓 ^ val y * R ∧ 𝔓 ⊔ R = ⊤ := by
       obtain ⟨R, hR⟩ := dvd_iff_le.2 ((span_singleton_le_iff_mem _).2 ((rayClassCharacterData y hy _).2 le_rfl))
       refine ⟨R, hR, ?_⟩
@@ -1878,20 +1858,20 @@ theorem scalar_image_eq_self_on_other_block [IsDedekindDomain O] {P : Nat.Primes
   refine le_antisymm (hst a) ((integral_scalar_image_one T ω S).symm.trans_le
     (scalar_image_le_of_idem_dvd_mod_pow T ω hT hu' S hS hst φ hle 1 a fun N ↦ ?_))
   rcases Nat.eq_zero_or_pos N with rfl | hn
-  · simp [Submodule.top_colon]
+  · simp
   let I := span {((P : ℕ) : O) ^ N}
   let J := I.colon (span {1 - ε N})
   change (1 : O) ∈ span {a} ⊔ J
   have he : ε N ∈ J := mem_colon_span_singleton.2 (padic_idempotent_mul_complement_mem hε N)
   rw [isCoprime_iff_sup_eq.1 (coprime_of_no_prime_ge fun M haM hJM hM ↦ ?_)]
-  · exact Submodule.mem_top
+  · simp
   have hp := hM.mem_of_pow_mem N
     (hJM (mem_colon_span_singleton.2 (I.mul_mem_right _ (mem_span_singleton_self _))))
   by_cases h : M = 𝔓
   · subst M
     exact hM.one_notMem (by
       simpa using 𝔓.sub_mem (hJM he) (pow_le_self hn.ne' (idempotent_sub_one_mem_prime_pow N)))
-  exact ha M hM hp h (haM (mem_span_singleton_self _))
+  simp_all
 
 end ShuktaAnalysis.Field
 end
@@ -1958,11 +1938,11 @@ theorem flatten_integral_matrix_action (t : Matrix κ' κ O) (x : κ → Integra
 theorem int_matrix_action_cast_eq (t : Matrix κ' κ ℤ) (x : κ → IntegralCoordinateModule ω W) :
     generated_subspace_action (IntegralCoordinateModule ω W) (toshiftedReference t : Matrix κ' κ O) x = generated_subspace_action (IntegralCoordinateModule ω W) t x := by
   funext k
-  simp only [generated_subspace_action_apply, toshiftedReference, Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
+  simp [generated_subspace_action_apply, Matrix.map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
 
 theorem int_matrix_action_commutes_ring_smul (a : O) (t : Matrix κ' κ ℤ) x :
     a • generated_subspace_action (IntegralCoordinateModule ω W) t x = generated_subspace_action (IntegralCoordinateModule ω W) t (a • x) := by
-  simp only [← int_matrix_action_cast_eq, map_smul]
+  simp [← int_matrix_action_cast_eq]
 
 end ShuktaAnalysis.Field
 namespace ShuktaAnalysis.Field
@@ -2071,13 +2051,12 @@ theorem embed_stable_int_direct_sum [DecidableEq ((κ ⊕ κ') × D)] (A : (stab
       (generated_subspace_action T.W _)
   rw [show intEquivPermutationMatrix (sumProdDistrib κ κ' D).symm = reindexMatrix ℤ (sumProdDistrib κ κ' D) by
     ext i j
-    have h := (sumProdDistrib κ κ' D).symm_apply_eq (x := j) (y := i)
-    simp only [intEquivPermutationMatrix, reindexMatrix]
-    split_ifs <;> tauto,
+    simp [intEquivPermutationMatrix, reindexMatrix]
+    grind,
     reindex_matrix_action_eq_funLeft]
   change _ = Submodule.map (LinearEquiv.funCongrLeft ℤ T.W (sumProdDistrib κ κ' D)).toLinearMap _
   ext y
-  simp only [Submodule.mem_map_equiv, degree_direct_sum_of_generated, Submodule.mem_inf, Submodule.mem_comap]
+  simp [Submodule.mem_map_equiv, degree_direct_sum_of_generated, Submodule.mem_comap]
   rfl
 
 open Submodule in

@@ -40,8 +40,7 @@ private theorem Lift.shearTransform (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLev
     (O.weighted_line_orthogonal_to_lifted_basis h hG g hq'.filtrationEntropyProfile (reduced_basis_image_ne_zero g 1))
     ϱ shiftLevelAlt
   simp only [O.embedding_preserves_nnreal_smul] at U
-  simp only [hq.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero _ _),
-    hq'.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero _ _), R, G', ← U] at E
+  simp only [hq.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero _ _), hq'.embed_lift_eval_eq_up_box_line h hG (reduced_basis_image_ne_zero _ _), R, ← U] at E
 
   -- Transport the inputs to the first two coordinates and shear the first one.
   have u := even_basis_first_pair_uniform (1 : PrimePowerFinitaryAut p j)
@@ -71,10 +70,9 @@ private theorem Lift.shearTransform (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLev
     (X 1).stepBoxUnion_mem_sublattice ?_
   have up := hG.up_filtration_properties h j.le_succ
   erw [Y, E 1, shear up.1.eqv up.2.1]
-  simp only [identity_basis_image, reduce_residue_vector_add, reduce_residue_vector_smul,
-    reduce_residue_basis_vector, lowest_digit_eq_reduction, map_natCast]
+  simp only [identity_basis_image, reduce_residue_vector_add, reduce_residue_vector_smul, reduce_residue_basis_vector, lowest_digit_eq_reduction]
   rcases hm with e | ⟨e, le⟩
-  · simp [e]
+  · simp_all
   simp [e, O.Z.projective_line_box_shear_of_weight_le hq.filtrationEntropyProfile hq'.filtrationEntropyProfile le]
 
 theorem Lift.mono (hq : O.Lift ϱ γ q) (hq' : O.Lift shiftLevelAlt γ' q') (hShiftNonneg : ϱ ≤ shiftLevelAlt)
@@ -111,11 +109,10 @@ theorem Lift.lift_box_eq_projective_pair (hq : O.Lift ϱ γ q) {E₁ E₂} (hE :
     obtain ⟨w, hw⟩ : IsUnit (d - c * m) := by
       simp_all [is_unit_iff_lowest_digit_ne_zero, lowest_digit_eq_reduction]
     have t := hE.joint_uniform_add_fiberwise (m • ·)
-    have k := Le.closed_under_nsmul Z.is_equivariant_replication_family.eqv hq.is_equivariant_replication_family.eqv
-      (Z.mono h hG hq le_rfl (by simp)) c.val (t.swap.shearTransform fun _ ↦ w.mulLeft)
     conv_rhs =>
       erw [← hq.shearTransform h hG Z le_rfl m (.inl hm) hE, cone_box_comm,
-        ← Z.toActionUnit h hG w hE.snd, ← k, cone_box_comm, ← hq.toActionUnit h hG u t.joint_uniform_fst]
+        ← Z.toActionUnit h hG w hE.snd, ← (Le.closed_under_nsmul Z.is_equivariant_replication_family.eqv hq.is_equivariant_replication_family.eqv
+      (Z.mono h hG hq le_rfl (by simp)) c.val (t.swap.shearTransform fun _ ↦ w.mulLeft)), cone_box_comm, ← hq.toActionUnit h hG u t.joint_uniform_fst]
     simp [m, hw, mul_add, ← mul_assoc]
     ring_nf
 
@@ -128,8 +125,11 @@ theorem Lift.lift_box_eq_projective_pair (hq : O.Lift ϱ γ q) {E₁ E₂} (hE :
       (g 0 1 - s.val * g 0 0) (g 1 0) (g 1 1 - s.val * g 1 0)
       (hE.joint_uniform_add_fiberwise (s.val * ·))
       (by simp_all [lowest_digit_eq_reduction, -ZMod.castHom_apply])
-      (by convert hd using 1; ring) using 1
-  all_goals first | rfl | unfold windowLogLinearForm; simp; ring_nf
+      (by convert hd using 1
+          ring) using 1
+  all_goals first | rfl | unfold windowLogLinearForm
+                          simp
+                          ring_nf
 
 end SuccessorFiltrationRealization
 
@@ -245,8 +245,7 @@ theorem indep_line_box_dist_sq_add (hd : LinearIndependent (ZMod p) ![d, d']) (h
   obtain ⟨φ, hφ, h⟩ := exists_finite_biorthogonal_covectors _ hd
   obtain ⟨K, hK, hm, -⟩ := B.flat_reindex_sumSumSumComm _ φ hφ h
   simp at hm
-  simp (maxDischargeDepth := 4) [dist_sq_eq_norm_sq_sub_pairing, radial_norm_sq_box, *, hK.box, hK.add,
-    cone_pairing_comm (_ ⊞₂ _), LinearIndependent.pair_symm_iff.1 hd, B.pairing_F_F_eq_zero_of_independent, cone_pairing_comm]
+  simp (maxDischargeDepth := 4) [dist_sq_eq_norm_sq_sub_pairing, radial_norm_sq_box, *, hK.box, hK.add, cone_pairing_comm (_ ⊞₂ _), B.pairing_F_F_eq_zero_of_independent, cone_pairing_comm]
   ring
 
 end DigitFiltrationModel

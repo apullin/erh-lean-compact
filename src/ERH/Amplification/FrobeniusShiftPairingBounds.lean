@@ -256,7 +256,6 @@ theorem limitComparison (hH : HasStepDigitPatternLifts L) :
   have hd (γ : DigitRenamingGroup) (r : ℤ) (hr : (r.natAbs : ℝ) ≤ 8 * liftedRationalPrime p * b * T ^ 2)
       (hx : renameDigits γ (X x) = sh r) (hf : ∀ i, i ≠ x → renameDigits γ (X i) = X i) :
       dist (γ • z) (shifted r) ≤ dI := by
-    unfold z shifted
     rw [ShearEquivariance.smul_splice_config_eq w p _ (fun α ↦ hXg _)]
     refine SpliceEntropyBounds.dist_splice_le_weighted_fano _ _ (fun α ↦ ((hXg _).renameDigits _).1.comp (fun v ↦ p.1.ι (liftModularBasisVector (w.binaryFormBasisPolynomial 1) v)))
       (fun α ↦ ?_) (fun α ↦ hrange _ fun o ↦ ⟨_, rfl⟩) (fun α ↦ hrange _ fun o ↦ ?_) ht0 ht1 (fun α ↦ ?_) s
@@ -282,13 +281,11 @@ theorem limitComparison (hH : HasStepDigitPatternLifts L) :
       unfold shifted z
       rw [show (fun o ↦ p.1.ι (w.liftBasisVariable 1 (X x) o + (m : ℤ) * w.liftBasisVariable 1 (X y) o)) = red (pos A) by
         funext o
-        simp [hA, red, reduceModularSample, map_add, map_mul, CharP.cast_eq_mod (primeFieldAlgClosure p.1.P) (liftedRationalPrime p) m, hm],
+        simp [hA, red, reduceModularSample, CharP.cast_eq_mod (primeFieldAlgClosure p.1.P) (liftedRationalPrime p) m, hm],
         Function.update_eq_self]
     grind
   have hdQ : dist ((G n)⁻¹ • z) zR ≤ dI := by
-    have h := hd (G n)⁻¹ (-(n : ℤ)) (by simpa) (by simpa [sh] using e2 n) fun i hi ↦ (e3 n i hi).2
-    simpa [shifted, map_add, map_mul, CharP.cast_eq_mod (primeFieldAlgClosure p.1.P) (liftedRationalPrime p) n, hn,
-      zR, red, reduceModularSample, sub_eq_add_neg] using h
+    simpa [shifted, map_mul, CharP.cast_eq_mod (primeFieldAlgClosure p.1.P) (liftedRationalPrime p) n, hn, zR, red, reduceModularSample, sub_eq_add_neg] using (hd (G n)⁻¹ (-(n : ℤ)) (by simpa) (by simpa [sh] using e2 n) fun i hi ↦ (e3 n i hi).2)
   have c0 := hL (xs m) (G m • z) z (hxn m)
   have c1 := hL (Λ.toRealCoordinates X) ((G n)⁻¹ • z) zR hN3
   have hPAT := ResidueSubtractionPairing.subtracted_splice_pairing_le_replaced w p Λ X hX hxy ((primeDvdSquare K).trans hRd) pos hpos A hA hy s
@@ -301,7 +298,7 @@ theorem limitComparison (hH : HasStepDigitPatternLifts L) :
     rw [hsb] at h
     rw [div_le_iff₀ (by linarith), mul_comm lam]
     bound
-  have hk := ShearErrorArithmetic.four_entropy_error_le_half_inv hB (log_nonneg (by exact_mod_cast hN1)) hLP ht0 le_rfl
+  have hk := ShearErrorArithmetic.four_entropy_error_le_half_inv hB (log_nonneg (by bound)) hLP ht0 le_rfl
   have hLPE : 4 * B ^ 3 * dI ≤ b * (B ^ 50)⁻¹ / 2 := by
     have hsum : dI ≤ ∑ _α : κ, b * B * (2 * (2 * (B ^ 375)⁻¹)) :=
       Finset.sum_le_sum fun α _ ↦ mul_le_mul (hs α) (by linarith) (mul_nonneg zero_le_two (sqrt_nonneg _)) (by positivity)
@@ -315,7 +312,7 @@ theorem limitComparison (hH : HasStepDigitPatternLifts L) :
     bound
   have h2B : (0:ℝ) ≤ 2 * B ^ 3 := by positivity
   rw [zpow_neg, zpow_ofNat]
-  dsimp only [localResidueSplicePoint, xs, zR, red, z] at c0 c1 hDSI hPAT ⊢
+  dsimp only [localResidueSplicePoint, zR, red] at c0 c1 hDSI hPAT ⊢
   linarith only [c0, hDSI, c1, hPAT, hfin, hLPE, mul_le_mul_of_nonneg_left hdP h2B, mul_le_mul_of_nonneg_left hdQ h2B]
 
 
@@ -338,15 +335,15 @@ theorem mixed_stage_update {κ : Type} [DecidableEq κ] {Ps : Finset (LiftedFilt
       frobeniusStageIndex P (j + 1) a ∉ Set.range (mixedStage (n := n) P j M) ∧
       update (mixedStage (n := n) P j M) a (frobeniusStageIndex P (j + 1) a) = mixedStage P j (insert a M) := by
   refine ⟨fun α α' h ↦ ?_, if_neg ha, ?_, funext fun α ↦ ?_⟩
-  · simp only [mixedStage] at h
+  · simp [mixedStage] at h
     split_ifs at h <;> exact (frob_stage_index_inj (by omega) (by omega) h).2
   · rintro ⟨α, h⟩
-    simp only [mixedStage] at h
+    simp [mixedStage] at h
     split_ifs at h with h'
     · obtain ⟨-, rfl⟩ := frob_stage_index_inj (by omega) (by omega) h
-      exact ha h'
+      simp_all
     · exact absurd (frob_stage_index_inj (by omega) (by omega) h).1 (by omega)
-  · by_cases h : α = a <;> simp [mixedStage, h]
+  grind [mixedStage]
 
 /-- Fresh single-coordinate updates with coordinate-dependent errors telescope over consecutive stages. -/
 theorem le_add_of_stage_updates {κ : Type} [Fintype κ] [DecidableEq κ] {Ps : Finset (LiftedFiltration L)} {n : ℕ} (P : Ps)
@@ -358,14 +355,11 @@ theorem le_add_of_stage_updates {κ : Type} [Fintype κ] [DecidableEq κ] {Ps : 
   | succ k ih =>
     have hs (M : Finset κ) : G (mixedStage P (m + k) ∅) ≤ G (mixedStage P (m + k) M) + ∑ a ∈ M, err a :=
       Finset.induction_on M (by simp) fun a M ha ih ↦ by
-        rw [Finset.sum_insert ha]
-        linarith [h (m + k) (by omega) (by omega) a M ha]
+        grind
     have := hs Finset.univ
     rw [show mixedStage P (m + k) ∅ = frobeniusStageIndex P (m + k) from funext fun α ↦ if_neg (Finset.notMem_empty α),
       show mixedStage P (m + k) Finset.univ = frobeniusStageIndex P (m + k + 1) from funext fun α ↦ if_pos (Finset.mem_univ α)] at this
-    rw [← add_assoc]
-    push_cast
-    linarith [ih fun j h1 h2 ↦ h j h1 (by omega)]
+    grind
 
 theorem fiber_smul_direction_eq {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} (h : FiniteGradedFamilyFiltration M) (q : K × K) {a : K} (ha : a ≠ 0) :
     h.evaluationFiber (a • q) = h.evaluationFiber q := by
@@ -386,10 +380,9 @@ theorem scaled_norm_sq_sub_errors_le {t a k X N Or T : ℝ} (ht : 0 ≤ t) (hk :
   rw [show 2 / T ^ 9 = 2 * (1 / T ^ 9) by ring] at h ⊢
   have he : 1 / T ^ 9 ≤ 1 := by bound
   have he0 : 0 ≤ 1 / T ^ 9 := by positivity
-  generalize 1 / T ^ 9 = e at *
   generalize N / (k * a) = s at *
   obtain ⟨hl, hu⟩ := abs_le.1 h
-  nlinarith [sq_nonneg (s - X), mul_nonneg (mul_nonneg hX he0) (by linarith : (0 : ℝ) ≤ T - 6), mul_nonneg he0 (by linarith : 0 ≤ T - 4 * e)]
+  nlinarith [mul_nonneg (mul_nonneg hX he0) (by linarith : (0 : ℝ) ≤ T - 6)]
 
 open Real in
 theorem infty_order_error_sum_le {T β a hi θ e : ℝ} (hT : 100 ≤ T) (hβ : 0 < β) (ha : T ^ 60 * β ≤ a)
@@ -581,7 +574,7 @@ theorem swapped_filtration_dist_infty_le {infinityOrderBound : ℝ}
   have he : D.normalizedLocalDivisor.evaluationFiber OnePoint.infty = A⁻¹ • V := by
     rw [normalizedLocalDivisor, SubspaceReduction.normalized_frobenius_divisor_eval]
     change (k * A)⁻¹ • Z.reducedDivisorEval f (1, 0) = _
-    simp [V, smul_smul, mul_comm]
+    simp [V, smul_smul]
   rw [he, ← inv_smul_smul₀ (NNReal.coe_pos.mp (hcoe ▸ hA)).ne' (w.reduceFiltration p x), dist_scale_cone_points, NNReal.coe_inv, hcoe,
     inv_mul_le_iff₀ hA, localProfileTolerance, zpow_neg, zpow_ofNat, mul_add, mul_div_cancel₀ _ hA.ne']
   refine ((dist_triangle V U _).trans (add_le_add ((dist_comm V U).le.trans (Real.le_sqrt_of_sq_le (hs.trans (div_le_div_of_nonneg_right
@@ -860,7 +853,7 @@ theorem exists_comparison_data_of_source_aut (hH : HasStepDigitPatternLifts L) :
     (FrobeniusComparisonData.ComparisonPlacedProfiles.admissible_injectively_placed_profiles K coordinateModuli I.ok.2 pos I.positions_injective) (by linarith [I.card])
     I.unitIntervalMeasure I.hxy hRightModulusPowGap σ I.half_scale_le_lower_endpoint (I.lo_le.trans hLogHiLeT)
     (fun m μ ↦ by
-      simp only [hy, hx]
+      simp [hy]
       bound)
     (fun m μ h ↦ by
       simp only [hy, hx, NNReal.coe_zero, sub_zero] at h ⊢
@@ -868,7 +861,7 @@ theorem exists_comparison_data_of_source_aut (hH : HasStepDigitPatternLifts L) :
       · exact absurd (by simpa) h
       · rw [h1, NNReal.coe_one, mul_one]
         exact ⟨by linarith [I.half_scale_le_lower_endpoint, div_le_self hb.le (one_le_pow₀ hSummationOrLowerBound : (1 : ℝ) ≤ sc.T ^ 2)], hlo.trans (I.selected_profile_supported_in_window m μ h).1⟩)
-    fun t' h ↦ by simp only [extendSingleAutomorphismProfiles, if_neg h]
+    fun t' h ↦ by simp [extendSingleAutomorphismProfiles, if_neg h]
   have hTargetAdjustedTruncationWindow : targetContractedProfile.HasCompatibleProfile targetLowerLevel hi' := fun m μ h ↦ by
     obtain ⟨ht, -, -, -, -, -, -, ha⟩ := hSE
     rw [ha, ha] at h
@@ -932,7 +925,8 @@ theorem exists_action_eq_shear_update (v : EncodedInteraction.C) : ∃ g : Digit
   refine ⟨g, fun γ ↦ ?_⟩
   rcases eq_or_ne γ x with rfl | hv
   · rw [Function.update_self, hg1]
-    (simp only [ResidueSlopeData.movedBoxCoordinate, ResidueSlopeData.Y, hXD, hUy]); rfl
+    (simp only [ResidueSlopeData.movedBoxCoordinate, ResidueSlopeData.Y, hXD, hUy])
+    rfl
   · rw [Function.update_of_ne hv]
     funext o
     exact congrFun (congrFun hg2 o) ⟨γ, hv⟩
@@ -1026,7 +1020,7 @@ theorem context_binary_profile_mass_le_base (K : FrobeniusPrimeContext w c cF sc
       · simpa [residueWindowProfile, IsScaledIntegral.intervalBlockDigitProfile, Finset.Ico_eq_empty_of_le (le_of_not_ge h)] using (zero_le_one.trans hQ : 0 ≤ Q)
     · intro m _ hm
       simp [residueWindowProfile, IsScaledIntegral.intervalBlockDigitProfile, hm]
-  exact (binary_profile_mass_le_window_ratio (K.iA α) sc.n hQHeightPos).trans hLevelGadgetBounds
+  grind
 
 private theorem inv_scale_pow_five_le_base_zpow {T : ℝ} (hT : T = comparisonBase ^ 30) (hSummationOrLowerBound : 1 ≤ comparisonBase) : (T ^ 5)⁻¹ ≤ comparisonBase ^ (-145 : ℤ) := by
   have h1 : (T ^ 5)⁻¹ = comparisonBase ^ (-150 : ℤ) := by
@@ -1396,17 +1390,15 @@ theorem exists_indep_lift_with_same_residue (hH : HasStepDigitPatternLifts L) : 
   set I := updateModularSample F a X2
   have e2 : w.liftBasisVariable 1 (I a) = w.liftBasisVariable 1 X2 := lift_updated_sample_at_index _ F a X2
   have hD : 0 ≤ w.fieldConstant := by linarith [w.uniform_field_degree_estimates.hundred]
-  have hXt :=
-    hRV.symm.mono (fun _ _ h ↦ congrArg (fun b ↦ mix (b.2.1 a) b.2.2) h)
-      (fun _ _ h ↦ congrArg (fun r ↦ π * liftModularBasisVector basis r) h)
   have dB := mv _ _ hA1 hA1 hS1 hS1 (fun _ _ ↦ rfl) T1 I
     (fun α h ↦ (update_modular_sample_of_ne_heq F a X2 h).trans (update_modular_sample_of_ne_heq F a X1 h).symm) ρ R hrA
-    (by simpa using hrG) (uniform_update_and_aux_of_external F a (locally_uniform_comp_equiv (locally_uniform_pair_iff.2 ⟨hX1E, hRu, hQR⟩) ((Equiv.prodAssoc _ _ _).trans ((Equiv.prodCongrRight fun _ ↦ Equiv.prodComm _ _).trans (Equiv.prodAssoc _ _ _).symm))))
+    (by simpa) (uniform_update_and_aux_of_external F a (locally_uniform_comp_equiv (locally_uniform_pair_iff.2 ⟨hX1E, hRu, hQR⟩) ((Equiv.prodAssoc _ _ _).trans ((Equiv.prodCongrRight fun _ ↦ Equiv.prodComm _ _).trans (Equiv.prodAssoc _ _ _).symm))))
     (uniform_update_of_external F a hX2E) π (by rw [K.frob, RingHom.mem_ker.1 hpk]
                                                 exact zero_pow p.1.P.2.ne_zero)
     ((Real.log_le_log (by linarith [NumberField.house_nonneg (π : L)]) (by linarith)).trans hGB) (by
       rw [e1, e2]
-      exact (ResiduePreservingResampling.prob_lift_translate_ne_add_le basis (locally_uniform_fst_of_pair hXQ) hXt fun ω j ↦ ((w.uniform_field_degree_estimates.house 1 _).1 j).trans
+      exact (ResiduePreservingResampling.prob_lift_translate_ne_add_le basis (locally_uniform_fst_of_pair hXQ) (hRV.symm.mono (fun _ _ h ↦ congrArg (fun b ↦ mix (b.2.1 a) b.2.2) h)
+      (fun _ _ h ↦ congrArg (fun r ↦ π * liftModularBasisVector basis r) h)) fun ω j ↦ ((w.uniform_field_degree_estimates.house 1 _).1 j).trans
         (mul_le_mul_of_nonneg_left ((NumberField.house_mul_le _ _).trans (mul_le_mul (by simpa) (ShuktaAnalyticData.house_lift_modular_basis_vector_le w 1 (R ω))
           (NumberField.house_nonneg _) (by positivity))) hD)).trans hWrap)
   have hNM := (Nat.mul_div_cancel' hsN).symm
@@ -1415,7 +1407,9 @@ theorem exists_indep_lift_with_same_residue (hH : HasStepDigitPatternLifts L) : 
   obtain ⟨hL0u, hL0I⟩ := kernel_lift_uniform_and_indep p.1.ι basis hsp hNM hsM hsr hFa hX hJ hE.2.1
     (hkpI.mono (determined_by_refl _) (fun _ _ h ↦ congrArg (fun b ↦ ((b.1, fun α : {α // α ≠ a} ↦ b.2.1 α), b.2.1 a,
         mix (b.2.1 a) b.2.2)) h)) hE
-  have dC := mvA I (Function.update F a L0)
+  refine ⟨L0, hL0u, funext fun o ↦ kernel_lift_reduction_eq p.1.ι basis hsp hNM hsM (hX o) (R o) (Z' o), hL0I, ?_⟩
+  rw [dist_comm] at dA
+  linarith [(dist_triangle4 _ _ _ _).trans (add_le_add_three (mvA I (Function.update F a L0)
     (fun α h ↦ by rw [Function.update_of_ne h]
                   exact (update_modular_sample_of_ne_heq F a X2 h).symm) _ Z' hNqA
     (by simpa) (uniform_update_and_aux_of_external F a (locally_uniform_comp_equiv (locally_uniform_pair_iff.2 ⟨hX2E, hZu,
@@ -1425,10 +1419,7 @@ theorem exists_indep_lift_with_same_residue (hH : HasStepDigitPatternLifts L) : 
       rw [Function.update_self, e2]
       exact (kernel_lift_wrap_prob_le basis π hNM hsM hZu
         (hHigh.mono (fun _ _ h ↦ congrArg (fun v ↦ (mix (v.1.2.1 a) v.1.2.2, v.2)) h)
-          (determined_by_refl _)).symm).trans hErr)
-  refine ⟨L0, hL0u, funext fun o ↦ kernel_lift_reduction_eq p.1.ι basis hsp hNM hsM (hX o) (R o) (Z' o), hL0I, ?_⟩
-  rw [dist_comm] at dA
-  linarith [(dist_triangle4 _ _ _ _).trans (add_le_add_three dC dB dA)]
+          (determined_by_refl _)).symm).trans hErr)) dB dA)]
 
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates

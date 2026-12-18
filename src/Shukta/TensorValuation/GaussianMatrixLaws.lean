@@ -62,10 +62,10 @@ theorem partition_word_count_inf_error (I I' : Finset BinaryIndex) (hd : Disjoin
     refine card_le_card_of_surjOn (Function.extend P (indexedStep (Y ⊓ Y')) fun _ _ ↦ ∅) ?_
     intro x hx
     rcases mem_image.1 hx with ⟨ω, -, rfl⟩
-    exact ⟨P ω, by simp [P], Function.FactorsThrough.extend_apply (fun ⦃_ _⦄ e ↦ (indexed_step_inf_eq_iff_split _ _ hY hY' _ _).2 (Prod.ext_iff.1 e)) _ ω⟩
+    exact ⟨P ω, by aesop, Function.FactorsThrough.extend_apply (fun ⦃_ _⦄ e ↦ (indexed_step_inf_eq_iff_split _ _ hY hY' _ _).2 (Prod.ext_iff.1 e)) _ ω⟩
   have := (abs_le.1 (H _ (Y ⊓ Y') j hj)).1
   rw [partitionEntropy_inf_disjoint_eq_add hd hY hY', mul_add] at this
-  linarith [(abs_le.1 (H _ Y j hI)).2, (abs_le.1 (H _ Y' j hI')).2]
+  grind
 
 private theorem coordinate_partition_word_count_eq : partitionWordLogCount (coordPartition I) I j = filteredLattice I j := by
   rw [partitionWordLogCount, filteredLattice, card_image_of_injective _ (by
@@ -101,7 +101,7 @@ theorem exists_balanced_split_translate_cover (h : I ⊆ J) (h' : I' ⊆ J) (hd 
   have hε : (1 : ℝ) / 2 ^ j < 1 :=
     (div_lt_one (by positivity)).2 (one_lt_pow₀ one_lt_two (by omega))
   have hCardLePower : N ≤ (D : ℝ) ^ 2 ^ j := by
-    dsimp only [N, D]
+    dsimp only [N]
     rw [cast_mul, mul_pow]
     gcongr
     all_goals exact_mod_cast (card_subtype_le _).trans_eq (card_fun.trans (by simp))
@@ -114,7 +114,7 @@ theorem exists_balanced_split_translate_cover (h : I ⊆ J) (h' : I' ⊆ J) (hd 
     have hn : (1 : ℝ) ≤ j := by bound
     grw [le_ceil C, show (j + 1 : ℝ) ≤ 4 * (j * Real.log 2) by nlinarith [Real.log_two_gt_d9]] at key
     apply (Real.log_le_log_iff hN (by positivity)).1
-    simp (disch := positivity) [N, c, Real.log_mul, Real.log_pow]
+    simp (disch := positivity) [N, c, Real.log_mul]
     unfold filteredLattice at key
     linarith
   have hm := FiniteActionSampling.log_sample_bound_le_power (le_self_pow (by omega) 2) hN hCardLePower hInv
@@ -198,7 +198,9 @@ theorem of_reindexing (b : κ → R) (a : ι → C) (m : Matrix κ ι ℚ) (e : 
       (m : Matrix κ ι ℚ) (e : ι' ≃ ι) (f : κ' ≃ κ) : r.N (b ∘ f) (a ∘ e) (m.submatrix f e) ≤ r.N b a m := by
     have := (r.row b (b ∘ f) (a ∘ e) _ f.toPEquiv.toMatrix ?_).trans (r.col b a (a ∘ e) m e.symm.toPEquiv.toMatrix ?_)
     · simpa [toMatrix_toPEquiv_mul, mul_toMatrix_toPEquiv] using this
-    all_goals intro i j h; simp [toMatrix_apply] at h; simp [← h]
+    all_goals intro i j h
+              simp [toMatrix_apply] at h
+              simp [← h]
   refine (H ..).antisymm ?_
   simpa [Function.comp_assoc] using H (b ∘ f) (a ∘ e) (m.submatrix f e) e.symm f.symm
 
@@ -211,7 +213,8 @@ theorem matrix_value_le_sum_scalars (b : κ → R) (a : ι → C) (m : Matrix κ
     have := (r.row (Sum.elim b b) b a _ (fromCols 1 1) ?_).trans
       (r.col _ (Sum.elim a a) a (fromBlocks x 0 0 y) (fromRows 1 1) ?_)
     · simpa [fromBlocks_mul_fromRows, fromCols_mul_fromRows, (r.block b b a a x y 0).1] using this
-    all_goals intro i j h; (try cases i) <;> (try cases j) <;> simp_all [one_apply]
+    all_goals intro i j h
+              (try cases i) <;> (try cases j) <;> simp_all [one_apply]
   rw [← Fintype.sum_prod_type']
   conv_lhs => rw [matrix_eq_sum_single m, ← Fintype.sum_prod_type']
   refine (le_sum_of_subadditive (r.N b a ·) (r.zero b a).le subadd ..).trans (sum_le_sum ?_)
@@ -219,7 +222,8 @@ theorem matrix_value_le_sum_scalars (b : κ → R) (a : ι → C) (m : Matrix κ
   have := (r.row (fun _ : Unit ↦ b k) b a _ (single k () (m k i)) ?_).trans
     (r.col _ (fun _ : Unit ↦ a i) a (1 : Matrix Unit Unit ℚ) (single () i 1) ?_)
   · simpa
-  all_goals intro i j h; simp_all [single_apply]
+  all_goals intro i j h
+            simp_all [single_apply]
 
 theorem exists_ultralimit_of_bounded_dist {S : Type} (𝒰 : Ultrafilter S) (r : S → OrderedMatrixValue C R)
     (h : ∀ b a, ∃ B : ℝ, ∀ᶠ σ in (𝒰 : Filter S), (r σ).trivialObject b a ≤ B) :
@@ -233,8 +237,7 @@ theorem exists_ultralimit_of_bounded_dist {S : Type} (𝒰 : Ultrafilter S) (r :
     filter_upwards [eventually_all.2 fun k ↦ eventually_all.2 (hB k)] with σ hσ
     refine ⟨zero_le, NNReal.coe_le_coe.1 (((r σ).matrix_value_le_sum_scalars ..).trans ?_)⟩
     grw [← Real.le_coe_toNNReal]
-    gcongr
-    apply hσ
+    bound
   choose N hN using @ex
   refine ⟨{ N := N
             zero := fun b a ↦ tendsto_nhds_unique (hN b a 0)
@@ -250,7 +253,9 @@ theorem exists_ultralimit_of_bounded_dist {S : Type} (𝒰 : Ultrafilter S) (r :
     intros
     apply le_of_tendsto_of_tendsto' (hN ..) (hN ..)
     intro σ
-    first | apply (r σ).row; assumption | apply (r σ).col; assumption
+    first | apply (r σ).row
+            assumption | apply (r σ).col
+                         assumption
 
 end
 
@@ -279,7 +284,8 @@ theorem exists_transpose_mirror_value (r : TaggedMatrixValue C R) : ∃ r' : Tag
     intros
     apply tag_negation_antitone
     simp only [transpose_apply] at *
-    apply_assumption; assumption
+    apply_assumption
+    assumption
 
 def transpose_of_mirror (r : TaggedMatrixValue C R) : TaggedMatrixValue R C := r.exists_transpose_mirror_value.choose
 
@@ -409,8 +415,7 @@ theorem column_span_from_cols_eq_sup (q : Matrix μ ι ℚ) (q' : Matrix μ ι' 
 theorem column_span_block_diag (q : Matrix μ ι ℚ) (q' : Matrix μ' ι' ℚ) (U : ι → M.Sub Unit) (U' : ι' → M.Sub Unit) :
     componentwiseSubmodule (fromBlocks q 0 0 q') (Sum.elim U U') = (componentwiseSubmodule q U).degree_direct_sum_of_generated (componentwiseSubmodule q' U') := by
   classical
-  simpa [fromCols_fromRows_eq_fromBlocks, fromBlocks_one, map_column_span_eq_mul,
-    ← column_span_from_cols_eq_sup, fromRows_mul] using
+  simpa [map_column_span_eq_mul, ← column_span_from_cols_eq_sup, fromRows_mul] using
     (matrix_map_direct_sum_fromCols (fromRows 1 0 : Matrix (μ ⊕ μ') μ ℚ) (fromRows 0 1 : Matrix (μ ⊕ μ') μ' ℚ)
       (componentwiseSubmodule q U) (componentwiseSubmodule q' U')).symm
 
@@ -419,7 +424,7 @@ theorem inf_pullback_of_maps_mod_base {ν ν' : Type} [Fintype ν] [Fintype ν']
     (m : Matrix ι ν ℚ) (m' : Matrix κ ν' ℚ) (L : M.Sub Unit) :
     (X.map m ⊔ L.pow ι) ⊓ (X'.map m' ⊔ L.pow κ).pullbackTensorValuation t =
       (X.degree_direct_sum_of_generated X' ⊓ (L.pow κ).pullbackTensorValuation (fromCols (t * m) (-m'))).map (fromCols m 0) ⊔ L.pow ι := by
-  have h {l} (hl : l ∈ (L.pow ι).1) : generated_subspace_action M.W t l ∈ (L.pow κ).1 :=
+  have h {l} (hl : l ∈ (L.pow ι).1) :=
     matrix_map_pow_le t L ⟨_, hl, rfl⟩
   refine subspace_eq_of_mem_iff fun x ↦ ?_
   simp only [mem_subspace_inf_iff, mem_subspace_sup_iff, mem_subspace_map, mem_subspace_pullback,
@@ -429,11 +434,10 @@ theorem inf_pullback_of_maps_mod_base {ν ν' : Type} [Fintype ν] [Fintype ν']
   · rintro ⟨⟨_, ⟨y, hy, rfl⟩, l, hl, rfl⟩, _, ⟨y', hy', rfl⟩, l', hl', e⟩
     refine ⟨_, ⟨Sum.elim y y', ⟨⟨hy, hy'⟩, ?_⟩, rfl⟩, l, hl, rfl⟩
     convert (L.pow κ).1.sub_mem hl' (h hl) using 1
-    simp only [Sum.elim_inl, Sum.elim_inr]
-    rw [map_add] at e
+    simp 
     grind
   rintro ⟨_, ⟨z, ⟨⟨hy, hy'⟩, hz⟩, rfl⟩, l, hl, rfl⟩
-  exact ⟨⟨_, ⟨_, hy, rfl⟩, l, hl, rfl⟩, _, ⟨_, hy', rfl⟩, _, (L.pow κ).1.add_mem hz (h hl), by rw [map_add]; abel⟩
+  exact ⟨⟨_, ⟨_, hy, rfl⟩, l, hl, rfl⟩, _, ⟨_, hy', rfl⟩, _, (L.pow κ).1.add_mem hz (h hl), by grind⟩
 
 end RelativeRankRealizations
 
@@ -458,7 +462,7 @@ private theorem le_sup_of_rel_le {L : Type*} [Lattice L] {rel : L → L → ℝ�
     (h : rel (X ⊔ Y) Z ≤ rel Y Z) (hf : rel Y Z ≠ ⊤) : X ≤ Y ⊔ Z := by
   rw [← sup_eq (X ⊔ Y), add le_sup_right (sup_le_sup_right le_sup_right Z), sup_eq Y] at h
   exact le_sup_left.trans (le_sup_left.trans (strict (le_zero_iff.1
-    (ENNReal.le_of_add_le_add_right hf (by simpa using h)))))
+    (ENNReal.le_of_add_le_add_right hf (by simpa)))))
 
 theorem pullback_pow_low_eq_row_constraint (b₀ : idxType → R) (m : Matrix μ ν ℚ) :
     ((ρ.low b₀).pow μ).pullbackTensorValuation m = replicateSubspace (m.submatrix Prod.fst id) (ρ.K ∘ b₀ ∘ (Prod.snd : μ × idxType → idxType)) :=
@@ -486,7 +490,7 @@ variable {A B : ρ.Sub ι} {A' B' : ρ'.Sub ι}
 theorem join_closed (hA : HasFiniteSubspacePresentation ρ ρ' b₀ A A') (hB : HasFiniteSubspacePresentation ρ ρ' b₀ B B') : HasFiniteSubspacePresentation ρ ρ' b₀ (A ⊔ B) (A' ⊔ B') := by
   rcases hA with ⟨⟨a, b, q, p⟩, m⟩
   rcases hB with ⟨⟨a', b', q', p'⟩, m'⟩
-  simp only [← sup_sup_distrib_right, ← matrix_map_direct_sum_fromCols]
+  simp [← sup_sup_distrib_right, ← matrix_map_direct_sum_fromCols]
   refine .mk ?_ _
   simpa only [Sum.comp_elim, column_span_block_diag, row_constraint_block_diag, generated_direct_sum_inf] using
     HasCommonMatrixConstraints.mk (Sum.elim a a') (Sum.elim b b') (fromBlocks q 0 0 q') (fromBlocks p 0 0 p')
@@ -522,7 +526,7 @@ theorem HasFiniteSubspacePresentation.finite_presentation_rel_base_scale {A : ρ
     apply ENNReal.eq_sub_of_add_eq ENNReal.coe_ne_top
     rw [add_comm, ← σ.rel_eq, ← σ.rel_eq, Sum.comp_elim, row_constraint_from_rows_eq_inf, rel_inf_right_chain_add]
   rw [key, key, hN, hN, ← mul_tsub, ENNReal.coe_mul]
-  exact ⟨ENNReal.coe_ne_top, rfl⟩
+  simp
 
 end RelativeRankRealizations
 
@@ -537,9 +541,9 @@ open Function in
 private theorem mem_closure_of_continuous_pair_maps {α X β Y γ Z : Type} [TopologicalSpace α] [TopologicalSpace X]
     [TopologicalSpace β] [TopologicalSpace Y] [TopologicalSpace γ] [TopologicalSpace Z]
     {s : Set (α × X)} {t : Set (β × Y)} {u : Set (γ × Z)} {a b}
-    (ha : a ∈ closure s) (hb : b ∈ closure t) (f : α → β → γ) (f' : X → Y → Z)
+    (ha : a ∈ closure s) (hb : b ∈ closure t) f f'
     (hf : Continuous (uncurry f)) (hf' : Continuous (uncurry f'))
-    (h : ∀ p ∈ s, ∀ q ∈ t, (f p.1 q.1, f' p.2 q.2) ∈ u) : (f a.1 b.1, f' a.2 b.2) ∈ closure u := map_mem_closure₂ (f := fun p q ↦ (f p.1 q.1, f' p.2 q.2)) (by unfold uncurry at *; fun_prop) ha hb h
+    (h : ∀ p ∈ s, ∀ q ∈ t, (f p.1 q.1, f' p.2 q.2) ∈ u) : (f a.1 b.1, f' a.2 b.2) ∈ closure u := map_mem_closure₂ (f := fun p q ↦ (f p.1 q.1, f' p.2 q.2)) (by fun_prop) ha hb h
 
 open HasFiniteSubspacePresentation Set in
 private theorem closed_family_construction {A : ρ.Sub ι} {A' : ρ'.Sub ι} (h : ClosedCorrespondence ρ ρ' b₀ ι A A') :
@@ -560,7 +564,7 @@ private theorem closed_family_construction {A : ρ.Sub ι} {A' : ρ'.Sub ι} (h 
       (fun X _ ↦ X.map t ⊔ (ρ'.low b₀).pow κ) ?_ ?_ ?_
     rotate_right
     · rintro ⟨X, Y⟩ hp _ _
-      simp only [mem_ofPred_eq] at hp ⊢
+      simp at hp ⊢
       rcases hp with ⟨h, m⟩
       simpa only [Sub.subspace_map_sup, Sub.subspace_map_map_eq_mul,
         sup_assoc, sup_eq_right.2 (matrix_map_pow_le t _)] using mk h (t * m)
@@ -634,7 +638,7 @@ theorem exists_lattice_sup_representative (A B : M.toSubspaceSystem.Sub Unit) (h
     rfl
   have H' {ι : Type} [Fintype ι] {S : M.Sub ι} (hb : B.pow ι ≤ S) (ha : S ≤ A.pow ι) :
       lift (r ι S) = up ι S := (lift_unit_subquotient_eq_clamp h S).trans <| by
-    rw [inf_of_le_left ha, sup_of_le_left hb]
+    simp_all
   refine ⟨⟨M.subquotientSystem A B h hfin, r, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · intro ι _ S
     refine ⟨(up ι).symm (lift S), ?_, ?_, E ((up ι).apply_symm_apply _).symm⟩
@@ -679,10 +683,11 @@ theorem ClosedCorrespondence.isometric_pair_rel_eq {ρ : MatrixValueRealization 
       (SubspaceEMetric.continuous_relative_rank.comp (continuous_fst.fst.prodMk continuous_snd.fst))))
     (closure_prod_eq.symm.subset (Set.mk_mem_prod (closed_family_construction hA) (closed_family_construction hB)))
   rintro ⟨⟨X, X'⟩, ⟨Y, Y'⟩⟩ h
-  simp only [Set.mem_prod, Set.mem_ofPred_eq] at h
+  simp at h
   rcases h with ⟨hX, hY⟩
   have h := ((hX.join_closed hY).finite_presentation_rel_base_scale hN).2
-  have hb : (ρ.low b₀).pow ι ≤ Y ∧ (ρ'.low b₀).pow ι ≤ Y' := by cases hY; simp
+  have hb : (ρ.low b₀).pow ι ≤ Y ∧ (ρ'.low b₀).pow ι ≤ Y' := by cases hY
+                                                                simp
   rcases hY.finite_presentation_rel_base_scale hN with ⟨hf, he⟩
   rw [ρ.M.rel_add hb.1 le_sup_right, ρ'.M.rel_add hb.2 le_sup_right, he, mul_add,
     ρ.M.rel_sup_right_eq, ρ'.M.rel_sup_right_eq] at h
@@ -701,17 +706,16 @@ namespace MatrixValueRealization
 theorem generator_le_sup_low_of_dominated {u u₀ : C} (h : r.IsColumnLabelDominated u u₀) (c : ℝ) (b : κ → Tag R) :
     ρ.U ⟨u, c⟩ ≤ ρ.U ⟨u₀, c⟩ ⊔ ρ.low b := by
   have e := fun v ↦ rel_high_low_eq_ones_value ρ (fun o : Option Unit ↦ o.elim ⟨v, c⟩ fun _ ↦ ⟨u₀, c⟩) b
-  simp [high, univ_option, insertNone, Function.comp_def, OrderedMatrixValue.sumRowMatrix] at e
+  simp [high, univ_option, insertNone, OrderedMatrixValue.sumRowMatrix] at e
   have h0 := e u₀
   rw [sup_idem] at h0
   refine le_sup_of_rel_le ρ.M.rel_sup_right_eq ρ.M.rel_add ρ.M.strict ?_ (h0.trans_ne ENNReal.coe_ne_top)
-  rw [e u, h0]
-  exact_mod_cast h b (fun _ : Unit ↦ ⟨u₀, c⟩) (fun _ _ ↦ 1) c
+  aesop
 
 theorem inf_high_le_constraint_of_dominated {τ t₀ : R} (h : r.IsRowLabelDominated τ t₀) (c : ℝ) (a : ι → Tag C) :
     ρ.K ⟨t₀, c⟩ ⊓ ρ.high a ≤ ρ.K ⟨τ, c⟩ := by
   have e := fun v ↦ rel_high_low_eq_ones_value ρ a fun o : Option Unit ↦ o.elim ⟨v, c⟩ fun _ ↦ ⟨t₀, c⟩
-  simp [low, univ_option, insertNone, Function.comp_def, OrderedMatrixValue.sumRowMatrix] at e
+  simp [low, univ_option, insertNone, OrderedMatrixValue.sumRowMatrix] at e
   have h0 := e t₀
   rw [inf_idem] at h0
   rw [inf_comm]
@@ -719,7 +723,7 @@ theorem inf_high_le_constraint_of_dominated {τ t₀ : R} (h : r.IsRowLabelDomin
   apply le_zero_iff.1
   apply ENNReal.le_of_add_le_add_left (h0.trans_ne ENNReal.coe_ne_top)
   rw [← rel_inf_right_chain_add, inf_comm, e, h0, add_zero]
-  exact_mod_cast h (fun _ : Unit ↦ ⟨t₀, c⟩) a (fun _ _ ↦ 1) c
+  aesop
 
 end MatrixValueRealization
 
@@ -756,18 +760,16 @@ theorem isGLB_digit_interval (k₀ : Tag R) (γ : ℝ → C) (c b : ℝ) :
     refine M.strict (le_zero_iff.1 (ENNReal.le_of_add_le_add_right hm ?_))
     rw [zero_add]
     refine ge_of_tendsto' hu fun n ↦ ?_
-    have hle : M.rel (A n) B ≤ u n :=
-      (M.rel_le_rel_of_left_le (inf_mono ((le_partialSups t n).trans (subset_insert ..))) B).trans_eq (he n)
     have h₁ : sInf S ≤ M.rel (f x ⊓ A n) B :=
       sInf_le ⟨insert x (T n), by grind, by simp [A]⟩
     have h₂ := rel_inf_right_chain_add (A n) (f x) B
     rw [inf_of_le_right le_sup_right, inf_comm (A n)] at h₂
-    exact (add_le_add (M.rel_le_rel_of_left_le (M.strict (hGA n)) (f x)) h₁).trans (h₂.symm.trans_le hle)
+    exact (add_le_add (M.rel_le_rel_of_left_le (M.strict (hGA n)) (f x)) h₁).trans (h₂.symm.trans_le ((M.rel_le_rel_of_left_le (inf_mono ((le_partialSups t n).trans (subset_insert ..))) B).trans_eq (he n)))
   have hex := Exists.intro G hG
   rw [restrictToDigitInterval, dite_eq_left hex, hex.choose_spec.unique hG]
   refine ⟨hG, fun ε hε ↦ ?_⟩
   obtain ⟨n, hn⟩ := (ENNReal.tendsto_nhds_zero.1 hlim ε hε).exists
-  exact ⟨T n, hT n, hn⟩
+  grind
 
 end MatrixValueRealization
 
@@ -783,7 +785,7 @@ theorem rel_shifted_generator_eq_exp_sub (h : r.IsScalarShiftCompat) (x : Tag C)
       ENNReal.ofReal ((Real.exp δ - 1) * r.trivialObject k₀ x) := by
   have hx : ρ.U x ≤ ρ.U (x.up δ) := ρ.column_generator_monotone ⟨rfl, le_add_of_nonneg_right hδ⟩
   have e := ρ.M.rel_add (A := ρ.U (x.up δ) ⊔ ρ.K k₀) le_sup_right (sup_le_sup_right hx _)
-  simp only [ρ.M.rel_sup_right_eq, rel_generator_constraint_eq_scalar] at e
+  simp [ρ.M.rel_sup_right_eq, rel_generator_constraint_eq_scalar] at e
   rw [ENNReal.eq_sub_of_add_eq ENNReal.ofReal_ne_top e.symm,
     ← ENNReal.ofReal_sub _ (q := r.trivialObject k₀ x) (NNReal.coe_nonneg _), show r.trivialObject k₀ (x.up δ) = Real.exp δ * r.trivialObject k₀ x from h.col _ (fun _ ↦ x) 1 δ]
   ring_nf
@@ -794,7 +796,8 @@ namespace MatrixValueRealization
 theorem restriction_mono_parameters (k₀ : Tag R) (γ : ℝ → C) {c c' b b' : ℝ} (hc : c ≤ c') (hb : b' ≤ b) :
     ρ.restrictToDigitInterval k₀ γ c b ≤ ρ.restrictToDigitInterval k₀ γ c' b' :=
   le_of_compatible_comparison ρ k₀ γ c' b' fun y hy ↦ (cut_le_defining_term ρ k₀ γ c b hy).trans $
-    by apply sup_le_sup_right; exact ρ.column_generator_monotone ⟨rfl, sub_le_sub hc (mul_le_mul_of_nonneg_left hb hy)⟩
+    by apply sup_le_sup_right
+       exact ρ.column_generator_monotone ⟨rfl, sub_le_sub hc (mul_le_mul_of_nonneg_left hb hy)⟩
 theorem isGLB_digit_interval_of_lt (h : r.IsScalarShiftCompat) (k₀ : Tag R) (γ : ℝ → C) (c b : ℝ) :
     IsGLB {A | ∃ b' < b, A = ρ.restrictToDigitInterval k₀ γ c b'} (ρ.restrictToDigitInterval k₀ γ c b) := by
   refine ⟨by rintro _ ⟨b', hb', rfl⟩
@@ -802,7 +805,7 @@ theorem isGLB_digit_interval_of_lt (h : r.IsScalarShiftCompat) (k₀ : Tag R) (�
     fun G hG ↦ le_of_compatible_comparison ρ k₀ γ c b fun y hy ↦ ρ.M.strict (le_zero_iff.1 ?_)⟩
   let f (η : ℝ) := ENNReal.ofReal ((Real.exp (y * η) - 1) * r.trivialObject k₀ ⟨γ y, c - y * b⟩)
   have hf : Continuous f := ENNReal.continuous_ofReal.comp (by fun_prop)
-  have e₀ : f 0 = 0 := by simp [f]
+  have e₀ : f 0 = 0 := by aesop
   rw [← e₀]
   refine ge_of_tendsto (hf.continuousWithinAt (s := Set.Ioi 0))
     (eventually_nhdsWithin_of_forall fun η (hη : 0 < η) ↦ ?_)
@@ -829,11 +832,11 @@ theorem closed_correspondence_digit_interval (ρ' : MatrixValueRealization r') (
   have H (s : Finset ℝ) (hs : s.Nonempty) :
       ClosedCorrespondence ρ ρ' (fun _ : Unit ↦ k₀) Unit (s.inf f) (s.inf f') := by
     have g (v : ℝ) : ClosedCorrespondence ρ ρ' (fun _ : Unit ↦ k₀) Unit (f v) (f' v) := by
-      simpa [f, f', column_span_ones_eq_sup, replicateSubspace, subspace_pow_unit_eq, low_unit_eq_constraint] using
+      simpa [column_span_ones_eq_sup, replicateSubspace, subspace_pow_unit_eq, low_unit_eq_constraint] using
         ClosedCorrespondence.basic (ρ := ρ) (b₀ := fun _ : Unit ↦ k₀)
           (fun _ : Unit ↦ ⟨γ v, c - v * b⟩) (Empty.elim : Empty → Tag R) (Matrix.of fun _ _ ↦ 1) 0 (1 : Matrix Unit Unit ℚ)
     induction hs using Nonempty.cons_induction with
-    | singleton a => simpa using g a
+    | singleton a => simp_all
     | cons a s _ _ ih => simpa using (g a).inf ih
   refine ClosedCorrespondence.lim (fun n ↦ H (Z n) (insert_nonempty ..)) ?_ ?_
   all_goals
@@ -880,8 +883,10 @@ theorem IsLatticeChainMerge.mono (h : IsLatticeChainMerge x y p q z) (hx : Monot
     intros
     first
     | omega
-    | apply_rules [le_sup_of_le_left, inf_le_of_left_le, hx]; omega
-    | apply_rules [le_sup_of_le_right, inf_le_of_right_le, hy]; omega
+    | apply_rules [le_sup_of_le_left, inf_le_of_left_le, hx]
+      omega
+    | apply_rules [le_sup_of_le_right, inf_le_of_right_le, hy]
+      omega
 
 variable [IsModularLattice L]
 
@@ -896,25 +901,23 @@ theorem IsLatticeChainMerge.insertLatticeChain (h : IsLatticeChainMerge x y p q 
           ((sup_inf_assoc_of_le _ inf_le_right).trans_le (sup_le inf_le_left (F i (by omega) q (by omega) rfl)))
         · intro a ha b hb e
           exact le_sup_of_le_left (le_inf (F a ha b (by omega) e) (inf_le_right.trans (hy (by omega))))
-        · intro a ha e
-          obtain rfl : a = i := by omega
-          exact le_sup_right
+        · simp_all
         · intro b hb e
           exact le_sup_of_le_left (le_inf (H b (by omega) e) (hy (by omega)))
       refine inf_le_left.trans (h.le _ hlt _ ?_ ?_ ?_)
-      · exact fun i hi j hj ↦ F i hi j (by omega)
+      · grind
       · omega
-      exact fun j hj ↦ H j (by omega)
-    have hk k (e : k + 1 = m) : z k ≤ w :=
+      aesop
+    have hk k (e : k + 1 = m) :=
       h.le k (by omega) w (fun i hi j hj e ↦
         (inf_le_inf_left _ (hy j.le_succ)).trans (F i hi _ (by omega) (by omega)))
         (fun i hi e ↦ G i hi (by omega))
         (fun j hj e ↦ (hy j.le_succ).trans (H _ (by omega) (by omega)))
     cases m <;> simp only [GaussianLatticeCalculus.insertLatticeChain] <;> split_ifs with hlt
-    · exact ext hlt
+    · simp_all
     · simp_all
     · rw [sup_inf_assoc_of_le _ (h.mono hx hy hlt), inf_comm]
-      exact sup_le (hk _ rfl) (ext hlt)
+      simp_all
     exact sup_le (hk _ rfl) (H q (by omega) (by omega))
   intro m hm w F G H
   have hz hm' := h.ge m hm' w (fun i hi j hj ↦ F i hi j (by omega)) G (fun _ ↦ H (by omega))
@@ -923,9 +926,10 @@ theorem IsLatticeChainMerge.insertLatticeChain (h : IsLatticeChainMerge x y p q 
     · exact le_sup_of_le_right ((H (by omega)).trans (hy (by omega)))
     obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_not_gt hq)
     refine (F i (by omega) q (by omega) (by omega)).trans (sup_le_sup_right (h.ge _ (by omega) _ ?_ ?_ ?_) _)
-    · intros; exact le_sup_of_le_left (hx (by omega))
-    · intros; exact hx (by omega)
-    · omega
+    · intros
+      exact le_sup_of_le_left (hx (by omega))
+    · aesop
+    simp
   cases m <;> simp only [GaussianLatticeCalculus.insertLatticeChain] <;> split_ifs with hlt
   · exact le_inf (hz hlt) ((H (by omega)).trans (hy q.zero_le))
   all_goals simp_all
@@ -946,7 +950,7 @@ theorem exists_chain_merge_sum_le (f : L → ℝ≥0∞) (hf : ∀ a b, f (a ⊔
         ∑ m ∈ range (n + 1), f (insertLatticeChain z n v m) ≤ ∑ m ∈ range n, f (z m) + f v by
       refine (this _ fun m hm ↦ hz.mono hx hy hm).trans ?_
       rw [sum_range_succ _ q, ← add_assoc]
-      exact add_le_add_left hs _
+      bound
     intro n hz
     induction n with
     | zero => aesop
@@ -959,7 +963,7 @@ theorem exists_chain_merge_sum_le (f : L → ℝ≥0∞) (hf : ∀ a b, f (a ⊔
         | zero => simp [insertLatticeChain, sup_comm, inf_comm]
         | succ k => simp [insertLatticeChain, sup_right_comm _ v, sup_of_le_right (hz k (by omega))]
       specialize ih fun m hm ↦ hz m (by omega)
-      simp only [sum_range_succ] at ih
+      simp [sum_range_succ] at ih
       rw [sum_range_succ, sum_range_succ, sum_congr rfl fun m hm ↦ congrArg f (lo m hm),
         top.1, top.2, add_assoc, add_comm (f (_ ⊓ _)), sum_range_succ]
       grw [hf, ← add_assoc, ih, add_right_comm]
@@ -1040,7 +1044,6 @@ theorem rel_sup_add_rel_inf_le_add (A B A' B' : L) :
       M.rel (X ⊔ X') (Y ⊔ Y') + M.rel (X ⊓ X') (Y ⊓ Y') = M.rel X Y + M.rel X' Y' := by
     rw [M.add (sup_le_sup_right h Y') (sup_le_sup_left h' X),
       M.add (inf_le_inf_right Y' h) (inf_le_inf_left X h'), ← M.split h Y', ← M.split h' X]
-    simp only [sup_comm X', sup_comm Y', inf_comm X', inf_comm Y']
     ac_rfl
   have e := key (le_sup_right : B ≤ A ⊔ B) (le_sup_right : B' ≤ A' ⊔ B')
   rw [M.sup, M.sup] at e
@@ -1115,15 +1118,16 @@ theorem left_grid_index_shift_le (T : L) {η : ℝ} (hη : 0 ≤ η) {k l : ℕ}
   let a := (l + 1 : ℕ) * (η / s)
   have hs := h.hs
   have ht := h.ht
-  have e : s * a = (l + 1 : ℕ) * η := by unfold a; field_simp
+  have e : s * a = (l + 1 : ℕ) * η := by grind
   have ha : (l + 1 : ℕ) * η ≤ a := by nlinarith [h.hst, show 0 ≤ a by positivity]
   have hP := h.col a (a - k * η)
   rw [e] at hP
-  have hm : l * η ≤ (l + 1 : ℕ) * η := by gcongr; omega
+  have hm : l * η ≤ (l + 1 : ℕ) * η := by grind
   have := h.left_generator_monotone (hm.trans ha)
   exact sup_le ((h.interp_generator_monotone (hm.trans (le_add_of_nonneg_right
     (mul_nonneg ht.le (sub_nonneg.2 (le_trans (by gcongr) ha)))))).trans hP)
-    (by dsimp [commonRefinement]; order)
+    (by dsimp [commonRefinement]
+        order)
 
 theorem right_grid_index_shift_le {η : ℝ} (hη : 0 ≤ η) {k i q n : ℕ} (hq : t * n ≤ q) (hn : i + q + k ≤ n) :
     s * (i * (η / s)) + t * (i * (η / s) + k * η) ≤ (i + q : ℕ) * η := by
@@ -1132,12 +1136,10 @@ theorem right_grid_index_shift_le {η : ℝ} (hη : 0 ≤ η) {k i q n : ℕ} (h
   have hi : (i : ℝ) + q + k ≤ n := by exact_mod_cast hn
   have H : (i : ℝ) / s + k ≤ n := by
     rw [← le_sub_iff_add_le, div_le_iff₀ hs]
-    nlinarith [h.hst, show (0 : ℝ) ≤ k by positivity]
+    nlinarith [h.hst]
   have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left H ht.le |>.trans hq) hη
-  push_cast
   rw [show s * (i * (η / s)) = i * η by field_simp]
-  simp only [div_eq_mul_inv] at *
-  linarith
+  grind
 
 variable [IsModularLattice L]
 
@@ -1179,7 +1181,7 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
     (show _ < ε + v * exp (-η) - v by
       nlinarith [mul_le_mul_of_nonneg_left (add_one_le_exp (-η)) statusFlagWeight])).exists
   let r := v + (v + 2 * C) * exp (-(k * η))
-  have gap : 0 < ε + v * exp (-η) - r := by dsimp [r]; simpa [sub_sub] using sub_pos.2 hk
+  have gap : 0 < ε + v * exp (-η) - r := by grind
   obtain ⟨N, hN⟩ := exists_nat_gt ((2 * k + 3) * r / (ε + v * exp (-η) - r))
   have hN0 := Nat.cast_pos.1 (lt_of_le_of_lt (by positivity) hN)
   rw [div_lt_iff₀ gap] at hN
@@ -1200,7 +1202,7 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
   set Λ := p * (η / s) + q * (η / t)
   let T := P₀ Λ ⊔ P₁ Λ ⊔ B
   set f : L × L → ℝ≥0∞ := fun A ↦ M.rel A.1 A.2
-  have symm : GaussianInterpolationData M t s v C P₁ P₀ P Q₁ Q₀ Q B := ⟨h.ht, h.hs, by linarith [h.hst], h.statusFlagWeight, h.hC, h.right_generator_monotone, h.left_generator_monotone, h.interp_generator_monotone, h.right_constraint_monotone, h.left_constraint_monotone, h.mQ,
+  have symm : GaussianInterpolationData M t s v C P₁ P₀ P Q₁ Q₀ Q B := ⟨h.ht, h.hs, by grind, h.statusFlagWeight, h.hC, h.right_generator_monotone, h.left_generator_monotone, h.interp_generator_monotone, h.right_constraint_monotone, h.left_constraint_monotone, h.mQ,
       fun a a' ↦ by simpa only [add_comm, sup_comm] using h.col a' a,
       fun a a' Λ ↦ by simpa only [add_comm, inf_comm, sup_comm] using h.row a' a Λ,
       h.base_le_right_constraint_zero, h.base_le_left_constraint_zero, h.bot, h.right_pair_rel_eq_exp, h.left_pair_rel_eq_exp, h.val, h.right_left_pair_rel_le_exp, h.left_right_pair_rel_le_exp⟩
@@ -1222,14 +1224,16 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
           rw [Nat.cast_add, add_mul]
           apply add_le_add <;> refine (sum_le_card_nsmul _ _ (.ofReal r) ?_).trans_eq (by simp)
           · intro i hi
-            exact h.gaussian_pair_rel_bound hshift (by positivity) (le_add_of_le_of_nonneg (by gcongr; grind) (by positivity))
+            exact h.gaussian_pair_rel_bound hshift (by positivity) (le_add_of_le_of_nonneg (by gcongr
+                                                                                               grind) (by positivity))
           intro j hj
           unfold T
           rw [sup_comm (P₀ Λ)]
-          exact symm.gaussian_pair_rel_bound hshift (by positivity) (le_add_of_nonneg_of_le (by positivity) (by gcongr; grind))
+          exact symm.gaussian_pair_rel_bound hshift (by positivity) (le_add_of_nonneg_of_le (by positivity) (by gcongr
+                                                                                                                grind))
         _ ≤ ((N + 2 * k + 3 : ℕ) : ℝ≥0∞) * .ofReal r := by gcongr
         _ ≤ _ := by
-          simpa (disch := positivity) [ENNReal.ofReal_mul, ENNReal.ofReal_add] using ENNReal.ofReal_le_ofReal hmass)
+          simpa (disch := positivity) [ENNReal.ofReal_add] using ENNReal.ofReal_le_ofReal hmass)
   simp only [mem_Ico] at hm
   obtain _ | l := m
   · omega
@@ -1248,7 +1252,7 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
     · have hP := h.col (i * (η / s)) (j * (η / t))
       have H := Convex.combo_le_max (i * (η / s)) (j * (η / t)) hs.le ht.le h.hst
       simp only [smul_eq_mul, realizeFiltration, show i + j = l by omega] at H hP
-      simp only [commonRefinement, Prod.fst_sup, hm]
+      simp only [commonRefinement, Prod.fst_sup]
       rcases le_max_iff.mp H with hi | hj
       · have := h.left_generator_monotone hi
         order
@@ -1263,14 +1267,14 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
     (fun i _ e ↦ ?_) (fun j _ e ↦ ?_))).2 <;> refine ⟨le_top, ?_⟩
   · have := h.constraint_inf_sup_base_le_interpolate (Λ := Λ) (by positivity) (by positivity)
       ((realizeFiltration i j).trans (by rw [e, Nat.cast_succ, add_mul, one_mul])).le
-    simp only [commonRefinement, Prod.snd_inf, T]
+    simp [commonRefinement, Prod.snd_inf]
     order
   · have H := h.right_grid_index_shift_le hη (Nat.le_ceil (t * n)) (by omega : i + q + k ≤ n)
     rw [e, Nat.cast_succ, add_mul, one_mul] at H
     exact h.constraint_inf_sup_base_le_interpolate (by positivity) (by positivity) H
   have H := symm.right_grid_index_shift_le hη (Nat.le_ceil (s * n)) (by omega : j + p + k ≤ n)
   rw [show j + p = l + 1 by omega, Nat.cast_succ, add_mul, one_mul] at H
-  simpa [commonRefinement, T, sup_comm (P₁ Λ)] using
+  simpa [commonRefinement, sup_comm (P₁ Λ)] using
     symm.constraint_inf_sup_base_le_interpolate (Λ := Λ) (by positivity) (by positivity) H
 
 end GaussianInterpolationData
@@ -1297,7 +1301,7 @@ theorem IsFiniteConstraintMeet.meet_closed {T : Type} {K : T → L} {B B' : L} (
   rw [← univ_disjSum_univ, inf_disjSum]
   rfl
 theorem IsFiniteGeneratorJoin.join_closed {T : Type} (U : T → L) (u v : T) :
-    IsFiniteGeneratorJoin U (U u ⊔ U v) := ⟨Bool, inferInstance, fun b ↦ if b then u else v, by simp [Fintype.univ_bool]⟩
+    IsFiniteGeneratorJoin U (U u ⊔ U v) := ⟨Bool, inferInstance, fun b ↦ if b then u else v, by simp⟩
 
 /-- A relative rank lattice carries Gaussian pair values, convex interpolation inequalities, and compatible height shifts. -/
 structure GaussianRelativeRankLattice (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (L : Type) [Lattice L]
@@ -1352,8 +1356,8 @@ theorem deep (u v : Tag E) (hB : IsFiniteConstraintMeet F.K B) :
     ext
     · module
     linarith
-  cases u; cases v
-  simp [F.pair]; grind
+  simp [F.pair]
+  grind
 
 theorem shiftedProjection (ξ scaleFactorAlt : E) (c c' : ℝ) {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (hB : IsFiniteConstraintMeet F.K B)
     {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ B', IsFiniteConstraintMeet F.K B' ∧ B' ≤ B ∧
@@ -1410,7 +1414,7 @@ theorem shiftedProjection (ξ scaleFactorAlt : E) (c c' : ℝ) {θ : ℝ} (hθ :
     linarith) (-a)).trans_le hl
   simp [Tag.up, d'] at hm
   set D := univ.inf (F.K ∘ (_ : Fin 3 → Tag E))
-  have hD : IsFiniteConstraintMeet F.K D := ⟨_, _, _, rfl⟩
+  have hD : IsFiniteConstraintMeet F.K D := by grind [IsFiniteConstraintMeet]
   let K := F.K ⟨0, -R⟩
   let C := D ⊓ K ⊓ B
   use C, .meet_closed (hD.meet_closed $ .trivialObject ..) hB, inf_le_right
@@ -1466,7 +1470,7 @@ theorem split (ξ e : E) (c β : ℝ) (hB : IsFiniteConstraintMeet F.K B) :
   have H (m : ℕ) : ∃ D, IsFiniteConstraintMeet F.K D ∧ D ≤ B ∧ ∀ i < m,
       F.rel ((F.U ⟨x, c - b i⟩ ⊔ D) ⊓ (F.U ⟨y, c + b i⟩ ⊔ D)) (F.U ⟨ξ, c⟩ ⊔ B) ≤ ε / 3 / n := by
     induction m with
-    | zero => exact ⟨B, hB, le_rfl, by omega⟩
+    | zero => aesop
     | succ m ih =>
       rcases ih with ⟨C, hC, hc, hs⟩
       rcases F.shiftedProjection x y (c - b m) (c + b m) (θ := 1 / 2) (by norm_num) hB hp' with ⟨D, hD, hd, hs'⟩
@@ -1475,7 +1479,7 @@ theorem split (ξ e : E) (c β : ℝ) (hB : IsFiniteConstraintMeet F.K B) :
       · exact (F.mono (by order) le_rfl).trans (hs i hi)
       refine (F.mono (by order) (le_of_eq ?_)).trans hs'
       congr 3
-      · dsimp [x, y]; module
+      · module
       linarith
   rcases H n with ⟨D, hD, hd, hm⟩
   let P i := F.U ⟨x, c - b i⟩ ⊔ D
@@ -1486,7 +1490,8 @@ theorem split (ξ e : E) (c β : ℝ) (hB : IsFiniteConstraintMeet F.K B) :
   iterate 2
     intro i j h
     apply sup_le_sup_right
-    exact F.column_generator_monotone ⟨rfl, by dsimp [b]; gcongr⟩
+    exact F.column_generator_monotone ⟨rfl, by dsimp [b]
+                                               gcongr⟩
   · intros
     rw [sup_sup_sup_comm, sup_idem]
     refine' Eq.trans_le _ $ F.interp_generator_le_sup _ _ _ _ 0.5 (by norm_num) _ hD
@@ -1564,7 +1569,7 @@ open Real in
 private theorem rel_scale {a a' : ι → Tag C} {b b' : κ → Tag R} {c : ℝ}
     (e : r.sumRowMatrix b' a' = exp c * r.sumRowMatrix b a) :
     ρ.M.rel (ρ.high a') (ρ.low b') = .ofReal (exp c) * ρ.M.rel (ρ.high a) (ρ.low b) := by
-  simp only [ρ.rel_high_low_eq_ones_value, e, ENNReal.ofReal_mul (exp_pos _).le]
+  simp [ρ.rel_high_low_eq_ones_value, e, ENNReal.ofReal_mul (exp_pos _).le]
 
 end Shukta.TensorValuations.GaussianLatticeCalculus
 
@@ -1603,8 +1608,7 @@ private theorem le_sup_of_log_convex {L T : Type} [Lattice L] (M : LatticeRelati
   rw [← coe_inj.mp (hy.symm.trans hz), ← Real.rpow_add' (NNReal.coe_nonneg _) (by norm_num),
     sub_add_cancel, Real.rpow_one] at h
   apply RelativeRankRealizations.le_sup_of_rel_le M.sup (@M.add) (@M.strict) _ (hy.trans_ne coe_ne_top)
-  rw [hf, hy]
-  exact_mod_cast h
+  simp_all
 
 private theorem scalar_shift {C R : Type} {r : TaggedMatrixValue C R} (h : r.IsScalarShiftCompat)
     (τ : R) (u : C) (c d : ℝ) :
@@ -1612,7 +1616,7 @@ private theorem scalar_shift {C R : Type} {r : TaggedMatrixValue C R} (h : r.IsS
   have e {D : Type} (x : D) (t : ℝ) :
       (fun _ : Unit ↦ (⟨x, t⟩ : Tag D)) = Tag.up t ∘ fun _ ↦ ⟨x, 0⟩ :=
     funext fun _ ↦ Tag.ext rfl (zero_add t).symm
-  simp only [OrderedMatrixValue.trivialObject]
+  simp [OrderedMatrixValue.trivialObject]
   rw [e u c, h.col, e τ d, h.row, sub_eq_add_neg, Real.exp_add]
   ring
 
@@ -1653,17 +1657,17 @@ private def gaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ.Sub
   interp_generator_le_sup ξ e c c' θ hθ := by
     rintro _ ⟨κ, _, b, rfl⟩
     have hf (t : Tag E) := ρ.rel_high_low_eq_ones_value (Option.elim · t ![⟨ξ, c⟩, ⟨e, c'⟩]) b
-    simp [high, univ_option, insertNone, Function.comp_def, univ_fin2, sumRowMatrix] at hf
+    simp [high, univ_option, insertNone, univ_fin2, sumRowMatrix] at hf
     exact le_sup_of_log_convex (subspaceLatticeRelativeRank ρ.M) ρ.U hf (h.column_label_log_convex b _ _ ξ e c c' θ hθ)
   inf_le_interp_constraint ζ ζ' d d' θ hθ := by
     rintro _ ⟨ι, _, a, rfl⟩
     have hf (t : Tag E) := ρ.rel_high_low_eq_ones_value a (Option.elim · t ![⟨ζ, d⟩, ⟨ζ', d'⟩])
-    simp [low, univ_option, insertNone, Function.comp_def, univ_fin2, sumRowMatrix] at hf
+    simp [low, univ_option, insertNone, univ_fin2, sumRowMatrix] at hf
     exact le_sup_of_log_convex (subspaceLatticeRelativeRank ρ.M).dual_isDominated ρ.K hf
       (h.row_label_log_convex _ a _ ζ ζ' d d' θ hθ)
   scale u c := by
     rintro _ ⟨κ, _, b, rfl⟩
-    simpa [high, Function.comp_def] using!
+    simpa [high] using!
       rel_scale ρ (h.scalar_shift_compat.col b (fun _ : Unit ↦ u) _ c)
   shift u0 u1 u k _ _ b i hi c := by
     let σ := ρ.pull (tagShiftOrderHom E c) (tagShiftOrderHom E c)
@@ -1671,14 +1675,15 @@ private def gaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ.Sub
       (subspaceLatticeRelativeRank τ.M).rel_sup_right_eq_modular_restriction
         (A := (τ.U u0 ⊔ τ.low b) ⊓ (τ.U u1 ⊔ τ.low b)) (S := τ.high ![u0, u])
         (U := τ.U u) (B := τ.low b)
-        (inf_le_left.trans (by simp [high, univ_fin2]; order))
+        (inf_le_left.trans (by simp [high, univ_fin2]
+                               order))
         (by simp [high, univ_fin2])
         ((inf_le (f := τ.K ∘ b) (mem_univ i)).trans (τ.row_constraint_monotone hi))
-    simp only [subspaceLatticeRelativeRank, low] at key
+    simp [subspaceLatticeRelativeRank, low] at key
     have g (t : Tag E) := closed_correspondence_high_inf_low ρ σ b (fun _ : Unit ↦ t) (Empty.elim : Empty → Tag E)
     simp [high, low] at g
     have row := closed_correspondence_high_inf_low ρ σ b ![u0, u] (fun _ : Unit ↦ k)
-    simp only [low_unit_eq_constraint] at row
+    simp [low_unit_eq_constraint] at row
     simpa only [low, ← key, ENNReal.coe_one, one_mul] using!
       ((g u0).inf (g u1)).isometric_pair_rel_eq (matrix_value_common_shift h.scalar_shift_compat c) ((g u).sup row)
 
@@ -1691,16 +1696,16 @@ private def dualGaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ
   column_generator_monotone _ _ h := ρ.row_constraint_monotone (tag_negation_antitone h)
   row_constraint_monotone _ _ h := ρ.column_generator_monotone (tag_negation_antitone h)
   pair ξ ζ c d := by
-    simpa only [negateInput, norm_sub_rev, neg_sub_neg] using!
+    simpa only [norm_sub_rev, neg_sub_neg] using!
       (gaussianLatticeOfRealization h ρ).pair ζ ξ (-d) (-c)
   interp_generator_le_sup ξ e c c' θ hθ := by
     rintro _ ⟨κ, _, b, rfl⟩
-    simpa only [negateInput, mul_neg, ← neg_add] using!
+    simpa only [mul_neg, ← neg_add] using!
       (gaussianLatticeOfRealization h ρ).inf_le_interp_constraint ξ e (-c) (-c') θ hθ _
         ⟨κ, inferInstance, negateInput ∘ b, rfl⟩
   inf_le_interp_constraint ζ ζ' d d' θ hθ := by
     rintro _ ⟨ι, _, a, rfl⟩
-    simpa only [negateInput, mul_neg, ← neg_add] using!
+    simpa only [mul_neg, ← neg_add] using!
       (gaussianLatticeOfRealization h ρ).interp_generator_le_sup ζ ζ' (-d) (-d') θ hθ _
         ⟨ι, inferInstance, negateInput ∘ a, rfl⟩
   scale u c := by
@@ -1723,20 +1728,17 @@ private def dualGaussianLatticeOfRealization : GaussianRelativeRankLattice E (ρ
       let C := B ⊓ S ⊔ τ.K k1 ⊓ S
       show M.rel A C = M.rel (A ⊔ B) (C ⊔ B) from by
         have hA : A ≤ S := inf_le_right.trans ((τ.column_generator_monotone hv).trans (le_sup (f := τ.U ∘ a) (mem_univ i)))
-        have hC : C ≤ S := by dsimp [C]; order
         rw [M.rel_sup_left_of_le_right _ le_sup_right, ← M.rel_inf_right_of_le_left hA (C ⊔ B)]
         congr 1
-        rw [sup_inf_assoc_of_le _ hC]
-        dsimp [C]
-        order
-    simp only [subspaceLatticeRelativeRank] at key
+        rw [sup_inf_assoc_of_le _ (by aesop)]
+        aesop
+    simp [subspaceLatticeRelativeRank] at key
     have g {j : Type} [Fintype j] (w : j → Tag E) (t : Tag E) :=
       closed_correspondence_high_inf_low ρ σ (fun _ : Unit ↦ k0) w (fun _ : Unit ↦ t)
     have H := (g (fun _ : Unit ↦ v) k').isometric_pair_rel_eq (matrix_value_common_shift h.scalar_shift_compat (-c))
       ((g a k0).sup (g a k1))
     simp only [MatrixValueRealization.high, low_unit_eq_constraint, comp_def, sup_const, univ_nonempty] at H key
-    simp only [inf_comm (univ.sup _),
-      inf_comm (σ.U v), inf_comm (ρ.U v), ← sup_sup_distrib_right, ← key, ENNReal.coe_one, one_mul] at H
+    simp only [inf_comm (univ.sup _), inf_comm (σ.U v), inf_comm (ρ.U v), ← sup_sup_distrib_right, ← key] at H
     simpa [comp_def, tag_neg_up_eq_up_neg] using! H
 
 -- @[keep_shukta_api]
@@ -1806,7 +1808,7 @@ theorem selected_graded_layers_sup e b a : ρ.selectedGradedLayers e b a ⊔ ρ.
   obtain ⟨hx, hyx, hzx⟩ := hx
   have pos := lt_of_lt_of_le one_pos hx
   have G R := (gaussianLatticeOfRealization h ρ).split a.c (x • e) a.h (x * b) (.trivialObject _ ⟨0, -R⟩)
-  simp only [gaussianLatticeOfRealization] at G
+  simp [gaussianLatticeOfRealization] at G
   refine le_trans (rel_le_rel_of_left_le _ (closed_superlevel_of_degree_usc _ (l := atTop)
     (.trans (propagate_equality_of_le (of_forall G)) (join_closed ?_ ?_))) _)
     (le_trans (rel_sup_sup_le_add ..) ((add_le_add hy hz).trans_eq (ENNReal.add_halves ε)))
@@ -1894,13 +1896,13 @@ theorem constrained_generator_rel_layer_tendsto (e : E) (c : ℝ) {b b' : ℝ} (
       (le_trans (le_sup_of_le_left inf_le_left) (selected_graded_layers_sup h ρ e u a).ge) (P huv.le))
       ((add_le_add H (le_trans
         (rel_le_rel_of_right_ge _ _ (base_le_cut ρ)) hy)).trans_eq (ENNReal.add_halves ε)))
-  exact row_constraint_monotone ρ ⟨rfl, by dsimp; gcongr; order⟩
+  exact row_constraint_monotone ρ ⟨rfl, by nlinarith⟩
 
 theorem directional_layer_rel_height_scale e b c : ρ.M.rel (ρ.selectedGradedLayers e b ⟨0, c⟩) (ρ.K ⟨0, 0⟩) =
     ENNReal.ofReal (Real.exp c) * ρ.M.rel (ρ.selectedGradedLayers e b) (ρ.K ⟨0, 0⟩) := by
   let σ := pull ρ (tagShiftOrderHom E c) OrderHom.id
   have H := (isGLB_digit_interval ρ ⟨0, 0⟩ (upperRayWithBot 0 e) c b).1
-  simp only [sub_eq_neg_add c, ← zero_sub] at H
+  simp [sub_eq_neg_add c, ← zero_sub] at H
   unfold selectedGradedLayers
   rw [H.unique (isGLB_digit_interval σ ..).1, ofReal_eq_coe_nnreal (by positivity)]
   refine (closed_correspondence_digit_interval ρ σ ..).isometric_pair_rel_eq ?_ ?_
@@ -1918,7 +1920,7 @@ private theorem selected_layer_decay a u c {ε : ℝ≥0∞} (he : 0 < ε) :
 /-- Finite joins of origin-based directional layers approximate a shifted generator in relative rank. -/
 theorem exists_finite_layers_approx_generator e c {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ B : Finset ℝ,
     ρ.M.rel (ρ.U ⟨e, c⟩) ((B.sup fun b ↦ ρ.selectedGradedLayers e b ⟨0, c + b⟩) ⊔ ρ.K ⟨0, 0⟩) ≤ ε := by
-  have he : 0 < ε / 3 := by simp [hε.ne']
+  have he : 0 < ε / 3 := by aesop
   have hf : Continuous fun d ↦ ENNReal.ofReal ((exp d - 1) * r.trivialObject ⟨0, 0⟩ ⟨e, c - d⟩) := by
     simp_rw [gaussian_scalar_value_eq h]
     exact continuous_ofReal.comp (by fun_prop)
@@ -1992,12 +1994,13 @@ structure FilteredMatrixPresentation.IsFilteredPresentationMorphism (τ τ' : Fi
 theorem label_le_of_mul_entry_ne_zero {s t : Matrix C C ℚ} (hs : ∀ c' c, s c' c ≠ 0 → c ≤ c')
     (ht : ∀ c' c, t c' c ≠ 0 → c ≤ c') (c' c : C) (h : (s * t) c' c ≠ 0) : c ≤ c' := by
   rcases Finset.exists_ne_zero_of_sum_ne_zero h with ⟨j, -, hj⟩
-  exact (ht j c (right_ne_zero_of_mul hj)).trans (hs c' j (left_ne_zero_of_mul hj))
+  grind
 
 theorem FilteredMatrixPresentation.exists_presentation_morphism_refl (τ : FilteredMatrixPresentation C R) : ∃ f g, τ.IsFilteredPresentationMorphism τ f g := by
   classical
   refine ⟨1, 1, ?_, ?_, vecMul_one _, by simp⟩
-  all_goals intro i j hij; simp_all [one_apply]
+  all_goals intro i j hij
+            simp_all [one_apply]
 
 theorem FilteredMatrixPresentation.exists_presentation_morphism_trans (τ τ' τ'' : FilteredMatrixPresentation C R) (h : ∃ f g, τ.IsFilteredPresentationMorphism τ' f g)
     (h' : ∃ f g, τ'.IsFilteredPresentationMorphism τ'' f g) : ∃ f g, τ.IsFilteredPresentationMorphism τ'' f g := by
@@ -2014,7 +2017,8 @@ instance instPreorderFilteredMatrixPresentation : Preorder (FilteredMatrixPresen
 
 theorem FilteredMatrixPresentation.exists_morphism_to_top_presentation (τ : FilteredMatrixPresentation C R) : ∃ f g, τ.IsFilteredPresentationMorphism ⟨fun _ ↦ 1, 0⟩ f g := by
   classical
-  refine ⟨diagonal τ.v, 0, ?_, by simp, by ext; simp [vecMul_diagonal], by simp⟩
+  refine ⟨diagonal τ.v, 0, ?_, by simp, by ext
+                                           simp [vecMul_diagonal], by simp⟩
   intro c' c h
   by_cases e : c' = c <;> simp_all
 
@@ -2059,8 +2063,8 @@ theorem augmented_rank_block_triangular_eq (τ : ι → FilteredMatrixPresentati
     rw [← r.of_reindexing _ _ _ (Equiv.sumProdDistrib ..) (((Equiv.sumProdDistrib ..).sumCongr
       (Equiv.sumProdDistrib ..)).trans (Equiv.sumSumSumComm ..))]
   congr 1
-  · ext (⟨_ | _, _⟩ | ⟨_ | _, _⟩) <;> rfl
-  · ext ⟨_ | _, _⟩ <;> rfl
+  · aesop
+  · aesop
   · ext (⟨_ | _, _⟩ | ⟨_ | _, _⟩) ⟨_ | _, _⟩ <;> simp [asymptoticJetPairing, tailExceptionalSet] <;> split_ifs <;> simp_all
 
 def presentationRank (τ : ι → FilteredMatrixPresentation C R) (t : Matrix κ ι ℚ) : ℝ≥0 := unitIntervalQuotient r τ t - baseTower r τ
@@ -2155,7 +2159,7 @@ theorem column_span_one_eq_row_constraint [DecidableEq κ] (K : κ → M.Sub Uni
     RelativeRankTheory.iSup_column_images_eq_product_map]
   refine Submodule.ext fun x ↦ ?_
   rw [mem_subspace_map, RelativeRankRealizations.mem_replicate_subspace_iff]
-  simp only [generated_subspace_action_one_apply, mem_indexed_subspace_product]
+  simp [mem_indexed_subspace_product]
   have e (y : Unit × κ → M.W) : generated_subspace_action M.W (of fun i p ↦ (1 : Matrix κ κ ℚ) i p.2) y =
       fun i ↦ y ((), i) := by
     funext i
@@ -2196,8 +2200,8 @@ theorem split_block_value_le_paired_value : r.N (Sum.elim b (Sum.elim Prod.snd P
       | (.inr k, c), .inl i => if c = a i then -t k i else 0
       | (.inr l, d), .inr (k, c) => if l = k ∧ d = c then 1 else 0
       | _, _ => 0) ?_ ?_ ?_
-  · rintro (k | ⟨k, e⟩ | ⟨k, e⟩) (⟨_ | l, f⟩ | ⟨l, f⟩) h <;> simp_all
-  · rintro ⟨_ | _, c⟩ (i | ⟨k, d⟩) h <;> simp_all
+  · simp
+  · simp_all
   · ext (k | ⟨k, e⟩ | ⟨k, e⟩) (i | ⟨l, c⟩) <;>
       simp [asymptoticJetPairing, tailExceptionalSet, columnGeneratorPresentation, rowConstraintPresentation, mul_apply, Fintype.sum_sum_type,
         Fintype.sum_prod_type, ite_and, one_apply] <;> grind
@@ -2208,7 +2212,8 @@ theorem presentation_rank_from_cols_one : presentationRank r (Sum.elim (columnGe
   classical
   have : baseTower r (columnGeneratorPresentation R ∘ a) = 0 := by
     rw [baseTower, show asymptoticJetPairing (columnGeneratorPresentation R ∘ a) = 0 by
-      ext x y; simp [asymptoticJetPairing, columnGeneratorPresentation], r.zero]
+      ext x y
+      simp [asymptoticJetPairing, columnGeneratorPresentation], r.zero]
   rw [presentationRank, presentationRank, base_presentation_rank_sum_add, this, zero_add,
     ← add_tsub_assoc_of_le (base_rank_le_augmented_rank r _ _)]
   congr 1
@@ -2225,8 +2230,8 @@ theorem presentation_rank_from_cols_one : presentationRank r (Sum.elim (columnGe
       | .inr (k, d), (.inl j, c) => if d = c ∧ c = a j then t k j else 0
       | .inr (k, d), (.inr l, c) => if k = l ∧ d = c then 1 else 0
       | _, _ => 0) ?_ ?_ ?_
-  · rintro (⟨_ | k, e⟩ | ⟨k, e⟩) (l | ⟨l, f⟩ | ⟨l, f⟩) h <;> simp_all
-  · rintro (i | ⟨k, d⟩) ⟨_ | _, c⟩ h <;> simp_all
+  · aesop
+  · simp
   · ext (⟨_ | k, e⟩ | ⟨k, e⟩) ⟨j | l, c⟩ <;>
       simp [asymptoticJetPairing, tailExceptionalSet, columnGeneratorPresentation, rowConstraintPresentation, mul_apply, Fintype.sum_sum_type,
         Fintype.sum_prod_type, ite_and, one_apply] <;> grind
@@ -2237,8 +2242,7 @@ private theorem replicate_eq_pullback_one {μ κ : Type} [Fintype μ] [Fintype �
     replicateSubspace p K = (componentwiseSubmodule 1 K).pullbackTensorValuation p := by
   rw [column_span_one_eq_row_constraint]
   exact SubspaceSystem.Sub.subspace_eq_of_mem_iff fun x ↦ by
-    simp only [SubspaceSystem.Sub.mem_subspace_pullback, RelativeRankRealizations.mem_replicate_subspace_iff,
-      generated_subspace_action_one_apply]
+    simp [RelativeRankRealizations.mem_replicate_subspace_iff]
 
 theorem nonempty_realization_finite_labels : Nonempty (MatrixValueRealization r) := by
   classical
@@ -2246,22 +2250,22 @@ theorem nonempty_realization_finite_labels : Nonempty (MatrixValueRealization r)
   have hk {ι κ : Type} [Fintype ι] [Fintype κ] (τ : ι → _) (q : Matrix κ ι ℚ) :
       RankedSubspaceSystem.subspaceRank (componentwiseSubmodule q (U ∘ τ)) = presentationRank r τ q := by
     rw [componentwiseSubmodule, Finset.sup_univ_eq_iSup]
-    exact hM τ q
+    aesop
   refine ⟨⟨M.toCompleteRelativeRankSystem, U ∘ columnGeneratorPresentation R, U ∘ rowConstraintPresentation C, hU.comp ?_, hU.comp ?_,
     fun a b p q ↦ ?_⟩⟩
   · intro a a' h
-    refine ⟨single a' a 1, 0, fun c' c hc ↦ by simp_all [single_apply], fun _ _ hg ↦ by simp at hg,
+    refine ⟨single a' a 1, 0, fun c' c hc ↦ by grind, fun _ _ hg ↦ by simp_all,
       ?_, by simp [columnGeneratorPresentation]⟩
     ext c
-    simp [columnGeneratorPresentation, vecMul, dotProduct, single_apply, ite_and]
+    simp [columnGeneratorPresentation, vecMul, dotProduct]
     grind
   · intro b b' h
     refine ⟨1, single b' b 1, fun c' c hc ↦ by simp_all [one_apply],
-      fun e' e he ↦ by simp_all [single_apply], by simp [rowConstraintPresentation], ?_⟩
+      fun e' e he ↦ by grind, by aesop, ?_⟩
     ext k c
-    simp [rowConstraintPresentation, mul_apply, single_apply, one_apply]
+    simp [rowConstraintPresentation, mul_apply, one_apply]
     grind
-  simp only [Function.comp_assoc]
+  simp [Function.comp_assoc]
   rw [replicate_eq_pullback_one, ← RelativeRankSubspaceSystem.rel_matrix_map_eq_comap, RelativeRankRealizations.map_column_span_eq_mul, ← RelativeRankSubspaceSystem.rel_sup_right_eq,
     ← ENNReal.toReal_eq_toReal_iff' (RankedSubspaceSystem.relative_rank_ne_top _ _) ENNReal.coe_ne_top, ENNReal.coe_toReal,
     RankedSubspaceSystem.rel_toReal_eq_rank_sub_of_le le_sup_right, ← RelativeRankRealizations.column_span_from_cols_eq_sup, ← Sum.comp_elim, hk, hk,
@@ -2297,16 +2301,15 @@ theorem OrderedMatrixValue.nonempty_matrix_value_realization {C R : Type} [Preor
       Set.eq_empty_of_forall_notMem fun i hi ↦ by simpa using Set.mem_iInter.1 hi (i.2.2 + 1)⟩
   let app (ι : Type) [Fintype ι] (S : ∀ i, (M i).Sub ι) := φ.app ι (assembleSubspaces S)
   have lim {ι : Type} [Fintype ι] (S T : ∀ i, (M i).Sub ι) (v : ℝ≥0∞)
-      (h : (fun i ↦ (M i).rel (S i) (T i)) =ᶠ[↑𝒰] fun _ ↦ v) :
-      N.rel (app ι S) (app ι T) = v :=
+      (h : (fun i ↦ (M i).rel (S i) (T i)) =ᶠ[↑𝒰] fun _ ↦ v) :=
     tendsto_nhds_unique_of_eventuallyEq (hphi ι S T) tendsto_const_nhds h
   refine ⟨⟨N, app Unit ∘ U, app Unit ∘ K,
     fun a a' e ↦ N.strict (lim _ _ 0 ?_), fun b b' e ↦ N.strict (lim _ _ 0 ?_), fun a b p q ↦ ?_⟩⟩
   · filter_upwards [ev ({a, a'}, ∅, 0)] with i hi
-    simp only [U, hi.1 (by simp : a ∈ _), hi.1 (by simp : a' ∈ _), ↓reduceDIte]
+    simp [U, hi.1 (by simp : a ∈ _), hi.1 (by simp : a' ∈ _)]
     exact (M i).rel_eq_zero_of_le ((ρ i).column_generator_monotone e)
   · filter_upwards [ev (∅, {b, b'}, 0)] with i hi
-    simp only [K, hi.2.1 (by simp : b ∈ _), hi.2.1 (by simp : b' ∈ _), ↓reduceDIte]
+    simp [K, hi.2.1 (by simp : b ∈ _), hi.2.1 (by simp : b' ∈ _)]
     exact (M i).rel_eq_zero_of_le ((ρ i).row_constraint_monotone e)
   · refine (congrArg₂ N.rel ?_ ?_).trans
       (lim (fun i ↦ componentwiseSubmodule q fun j ↦ U (a j) i)
@@ -2314,16 +2317,16 @@ theorem OrderedMatrixValue.nonempty_matrix_value_realization {C R : Type} [Preor
     · change matrixSupSubspace q (fun j ↦ φ.app Unit (assembleSubspaces (U (a j)))) = app _ _
       rw [← FiniteProfileRealization.hom_app_matrix_sup, FiniteProfileRealization.matrix_sup_assemble_subspaces]
       rfl
-    · simp only [replicate_eq_pullback_one]
+    · simp [replicate_eq_pullback_one]
       change (matrixSupSubspace (1 : Matrix _ _ ℚ) (fun k ↦ φ.app Unit (assembleSubspaces (K (b k))))).pullbackTensorValuation p =
         φ.app _ (assembleSubspaces fun i ↦ (matrixSupSubspace 1 (fun k ↦ K (b k) i)).pullbackTensorValuation p)
-      simp only [← Hom.app_pullback_eq,
-        ← FiniteProfileRealization.hom_app_matrix_sup, FiniteProfileRealization.matrix_sup_assemble_subspaces,
-        ← assemble_subspaces_matrix_comap]
+      simp [← Hom.app_pullback_eq,
+    ← FiniteProfileRealization.hom_app_matrix_sup, FiniteProfileRealization.matrix_sup_assemble_subspaces,
+    ← assemble_subspaces_matrix_comap]
     · filter_upwards [ev (Finset.univ.image a, Finset.univ.image b, 0)] with i hi
       have ha j : a j ∈ i.1 := hi.1 (by simp)
       have hb k : b k ∈ i.2.1 := hi.2.1 (by simp)
-      simp only [U, K, ha, hb, ↓reduceDIte]
+      simp [U, K, ha, hb]
       exact (ρ i).rel_eq (fun j ↦ ⟨a j, ha j⟩) (fun k ↦ ⟨b k, hb k⟩) p q
 
 end
@@ -2374,7 +2377,7 @@ theorem graded_layer_smul_eq_pow_smul e {y : ℝ} (hy : 0 < y) b c :
   refine (ρ.isGLB_digit_interval ..).1.unique ?_
   convert (ρ.isGLB_digit_interval ⟨0, 0⟩ (upperRayWithBot 0 e) c b).1 using 1
   ext X
-  simp only [mem_ofPred_eq]
+  simp 
   rw [(Equiv.divRight₀ y hy.ne').symm.exists_congr_left]
   simp [upperRayWithBot, smul_smul, ← mul_assoc, div_mul_cancel₀ _ hy.ne', div_nonneg_iff, hy.le, hy.not_ge]
 
@@ -2439,16 +2442,16 @@ theorem is_filtration_of_projector_weights e : IsValuedFiltration fun b ↦ W.re
     refine (W.read Unit).mono ((ρ.isGLB_digit_interval_of_lt h.scalar_shift_compat _ _ _ b).2 ?_)
     rintro _ ⟨b', hb', rfl⟩
     have r := W.read_rel_eq_of_interval Unit S (ρ.selectedGradedLayers e b')
-    simp only [SubspaceSystem.Sub.subspace_pow_unit_eq] at hS hS' r
+    simp [SubspaceSystem.Sub.subspace_pow_unit_eq] at hS hS' r
     exact ρ.M.strict ((r hS hS' (base_le_cut ρ) (selected_layer_le_generator ρ ..)).symm.trans
       (W.N.rel_eq_zero_of_le (hW.trans_le (iInf₂_le b' hb'))))
-  · rw [read_layer_val_eq_tail_envelope]; exact tail_bound_of_integral_comparison h ρ e a
+  · rw [read_layer_val_eq_tail_envelope]
+    exact tail_bound_of_integral_comparison h ρ e a
   · rw [read_layer_val_eq_tail_envelope, normalized_read_total_val_eq_one h]
     have := tail_bound_of_integral_comparison h ρ (-e) a
     rw [norm_neg] at this
     have H := one_le_opposite_tails_add h ρ e (-a)
-    rw [neg_neg] at H
-    linarith
+    grind
 
 def exists_level_extension_gadget (e : E) : ValuedFiltration (W.N.Sub Unit) := ValuedFiltration.ofSubspaceFamily _ (is_filtration_of_projector_weights h W e)
 
@@ -2473,8 +2476,8 @@ section prefixAggregate
 variable {φ : ℝ → ℝ}
 
 theorem measurable_evaluation_profile (B : Finset ℝ) : Measurable (prefixAggregate φ B) := Monotone.measurable fun _ _ h ↦ Finset.sup_mono_fun fun _ _ ↦ by
-  simp only [divisorPairWeight, indicator_apply, mem_Ici]
-  split_ifs <;> simp_all; order
+  simp [divisorPairWeight, indicator_apply, mem_Ici]
+  bound
 
 end prefixAggregate
 
@@ -2509,7 +2512,7 @@ theorem finite_layer_join_rel_eq_lintegral (hφ : Monotone φ) e (B : Finset ℝ
     have hb : ρ.K ⟨0, 0⟩ ≤ J := le_sup_right
     have H := (ρ.M.toRelativeRankSubspaceSystem.rel_add_eq_sup_add_inf
       (A := L b (φ b)) (base_le_cut ρ) hb).symm
-    simp only [sup_idem, inf_idem] at H
+    simp at H
     have meet : L b (φ b) ⊓ J = L b (φ m) := by
       apply le_antisymm
       · refine ((h.layer_inf_generator_le_rebased_layer ρ e b _ _).trans' (inf_le_inf_left _ (sup_le (Finset.sup_le
@@ -2537,11 +2540,10 @@ theorem finite_layer_join_rel_eq_lintegral (hφ : Monotone φ) e (B : Finset ℝ
       have e : prefixAggregate φ B x = divisorPairWeight (φ m) m x :=
         (Finset.sup_le fun a ha ↦ by
           simp [divisorPairWeight, (hmax a ha).trans hm', hm']
-          gcongr
-          exact hφ (hmax a ha)).antisymm (Finset.le_sup (f := fun a ↦ divisorPairWeight (φ a) a x) hm)
+          bound).antisymm (Finset.le_sup (f := fun a ↦ divisorPairWeight (φ a) a x) hm)
       simp [e, divisorPairWeight, hx, hm', min_eq_right (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hφ hmb)))]
 
-    · simp [divisorPairWeight, hx]
+    simp_all [divisorPairWeight]
 
 /-- A subspace approximated by finite directional layer joins has relative rank equal to the integral of the exponential profile. -/
 theorem rel_eq_lintegral_of_layer_approx (hφ : Monotone φ) (hφ' : Continuous φ) e {T : ρ.Sub Unit}
@@ -2553,10 +2555,8 @@ theorem rel_eq_lintegral_of_layer_approx (hφ : Monotone φ) (hφ' : Continuous 
     rw [add_comm]
     exact (ρ.M.rel_triangle_bound ..).trans (add_le_add hB
       ((finite_layer_join_rel_eq_lintegral h W hφ e B).trans_le (lintegral_mono fun x ↦ Finset.sup_le fun b _ ↦ by
-        simp only [divisorPairWeight, indicator_apply, mem_Ici]
-        split_ifs with hb
-        · gcongr; exact hφ hb
-        · exact zero_le)))
+        simp [divisorPairWeight, indicator_apply]
+        bound)))
   · let μ := (exists_level_extension_gadget h W e).slopeMeasure
     calc _ ≤ ∫⁻ x, ⨆ t : Finset ℚ, prefixAggregate φ (t.image (↑)) x ∂μ := lintegral_mono fun x ↦ by
           obtain ⟨u, -, hu, lim⟩ := Real.exists_seq_rat_strictMono_tendsto x
@@ -2651,22 +2651,21 @@ theorem lintegral_exp_mul_spectral_measure e t :
     · have H := this (-e) (-t) (neg_pos.2 hn)
       rw [spectral_measure_neg_eq_map_neg, lintegral_map (by fun_prop) (by fun_prop), norm_neg, neg_mul,
         neg_sq] at H
-      simpa using H
-    · simp
+      simp_all
+    simp
   have key := rel_eq_lintegral_of_layer_approx h W (monotone_id.const_add 0)
     (by fun_prop) (t • e) le_sup_right (fun b ↦ by
       simpa [upperRayWithBot] using RelativeRankRealizations.cut_le_defining_term ρ ⟨0, 0⟩ (upperRayWithBot 0 (t • e)) (0 + b) b zero_le_one) fun ε heps ↦ by
       rcases h.exists_finite_layers_approx_generator ρ (t • e) 0 heps with ⟨B, hB⟩
       refine ⟨B, ?_⟩
       rw [finiteLayerJoin, sup_comm, ρ.M.rel_sup_eq_of_le le_sup_right]
-      exact hB
-  have hm := ValuedFiltration.slope_measure_eq_of_real_Ici (exists_level_extension_gadget h W (t • e))
+      simp_all
+  rw [rel_generator_sup_base_eq_gaussian h, (ValuedFiltration.slope_measure_eq_of_real_Ici (exists_level_extension_gadget h W (t • e))
     (μ := (exists_level_extension_gadget h W e).slopeMeasure.map (t * ·)) fun a ↦ by
       rw [map_measureReal_apply (by fun_prop) measurableSet_Ici, spectral_step_pos_smul h W e ht,
-        ← ValuedFiltration.slope_measure_real_Ici, preimage_const_mul_Ici₀ _ ht]
-  rw [rel_generator_sup_base_eq_gaussian h, hm,
+        ← ValuedFiltration.slope_measure_real_Ici, preimage_const_mul_Ici₀ _ ht]),
     lintegral_map (by fun_prop) (by fun_prop), norm_smul, norm_of_nonneg ht.le] at key
-  simpa using key.symm
+  simp_all
 
 theorem integrable_exp_spectral_measure e t :
     Integrable (fun x ↦ Real.exp (t * x)) (exists_level_extension_gadget h W e).slopeMeasure :=
@@ -2683,7 +2682,7 @@ theorem integral_exp_mul_spectral_measure e t :
 theorem spectral_measure_eq_scaled_gaussian e : (exists_level_extension_gadget h W e).slopeMeasure = (gaussianReal 0 1).map (‖e‖ * ·) := by
   conv_lhs => rw [← Measure.map_id (μ := (exists_level_extension_gadget h W e).slopeMeasure)]
   exact map_eq_of_mgf_eq_integrable measurable_id (by fun_prop) (integrable_exp_spectral_measure h W e)
-    (funext fun _ ↦ by simp only [mgf, id, ← mul_assoc, integral_exp_mul_spectral_measure, standard_gaussian_mgf_eq])
+    (funext fun _ ↦ by simp [mgf, ← mul_assoc, integral_exp_mul_spectral_measure, standard_gaussian_mgf_eq])
 
 open IsGaussianMatrixValue in
 theorem spectral_steps_inf_eq_read_inf ξ η a b : (exists_level_extension_gadget h W ξ).step a ⊓ (exists_level_extension_gadget h W η).step b =
@@ -2702,8 +2701,7 @@ theorem spectral_measure_add_eq_map_joint ξ η :
       rw [upperRayWithBot, smul_add, mul_add, ← add_assoc, ← sub_sub, inf_comm]
       exact le_trans (inf_le_inf_left _ (cut_le_defining_term ρ _ _ _ _ hy))
         (le_trans (h.layer_inf_generator_le_rebased_layer ρ ..) (cut_le_defining_term ρ _ _ _ _ hy)))
-    (by simp [slopeMoment, spectral_measure_eq_scaled_gaussian h W,
-      gaussianReal_map_const_mul, integral_id_gaussianReal])
+    (by simp [slopeMoment, spectral_measure_eq_scaled_gaussian h W, gaussianReal_map_const_mul])
 
 open ValuedFiltration Real in
 /-- The joint directional law is bivariate Gaussian with the specified covariance factorization. -/
@@ -2720,11 +2718,10 @@ theorem joint_spectral_measure_eq_gaussian ξ η {p q s : ℝ} (hp : p ^ 2 = ‖
   rw [spectral_measure_add_eq_map_joint, joint_spectral_measure_pos_smul h W ξ η ha hb,
     integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)] at H
   rw [bivariateMgf_gaussianLaw_eq, bivariateMgf]
-  simp only [one_mul] at H
+  simp at H
   rw [H, norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right,
     mul_pow, mul_pow, norm_eq_abs, norm_eq_abs, sq_abs, sq_abs]
-  congr 2
-  linear_combination (-a ^ 2) * hp - 2 * a * b * hq - b ^ 2 * hs
+  grind
 
 end
 end GaussianSpectralMeasures
@@ -2753,7 +2750,8 @@ theorem ones_value_two_columns_eq_gaussian ξ β β' :
   simp [MatrixValueRealization.high, MatrixValueRealization.low, rel_sup_generators_eq_max_integral h W, spectral_measure_eq_scaled_gaussian h W] at key
   rw [lintegral_map (by fun_prop) (by fun_prop)] at key
   rw [gaussianExpMaxMoment, integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ (Real.exp_nonneg _))
-    (by fun_prop), key, ENNReal.toReal_ofReal (by unfold OrderedMatrixValue.sumRowMatrix; positivity)]
+    (by fun_prop), key, ENNReal.toReal_ofReal (by unfold OrderedMatrixValue.sumRowMatrix
+                                                  positivity)]
 
 end IsGaussianMatrixValue
 end
@@ -2828,14 +2826,13 @@ private theorem correspondence_ray_high_inf_low {ι κ : Type} [Fintype ι] [Fin
 
 private theorem correspondence_base :
     HasRealizationCorrespondence pc pr ξ j₀ ρ ρ' (ρ.K ⟨r₀, 0⟩) (ρ'.K ⟨0, 0⟩) := by
-  simpa [high, low] using h.correspondence_ray_high_inf_low j₀ ρ ρ' Empty.elim Empty.elim
+  simpa [high] using h.correspondence_ray_high_inf_low j₀ ρ ρ' Empty.elim Empty.elim
 
 theorem correspondence_ray_cut (j : J) c b :
     HasRealizationCorrespondence pc pr ξ j₀ ρ ρ' (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b) (ρ'.selectedGradedLayers (ξ j) b ⟨0, c⟩) := by
   let t := rayTagOrderHom (gaussianDirectionRay ξ)
   have e := closed_correspondence_digit_interval (ρ.pull (rayTagOrderHom pc) (rayTagOrderHom pr))
     (ρ'.pull t t) ⟨(j₀, 0), 0⟩ (fun y ↦ (j, y.toNNReal)) c b
-  unfold t at e
   rw [pull_ray_cut_eq, pull_ray_cut_eq, h.hr] at e
   simpa [HasRealizationCorrespondence, gaussianDirectionRay, selectedGradedLayers,
     show upperRayWithBot 0 (ξ j) = gaussianDirectionRay ξ j from funext fun _ ↦ zero_add _] using e
@@ -2926,7 +2923,7 @@ theorem gaussian_scalar_value_eq (j : J) {y : ℝ} (hy : 0 ≤ y) (c d : ℝ) :
     (fun _ : Unit ↦ (j, ⟨y, hy⟩, c)) 1)
   change r.trivialObject ⟨pr j 0, d⟩ ⟨pc j y, c⟩ =
     r'.trivialObject ⟨(0 : ℝ) • ξ j, d⟩ ⟨y • ξ j, c⟩ at e
-  simpa [hr j, hv.gaussian_scalar_value_eq, norm_smul, mul_pow, ← hG, real_inner_self_eq_norm_sq] using e
+  simpa [hr j, hv.gaussian_scalar_value_eq, norm_smul, mul_pow, ← hG] using e
 
 theorem ray_cut_rel_eq_gaussian_tail (j : J) (c b : ℝ) : ρ.M.rel (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) c b) (ρ.K ⟨r₀, 0⟩) =
     ENNReal.ofReal (Real.exp c * scaledGaussianTail √(G j j) b) := by
@@ -2975,8 +2972,7 @@ theorem ones_value_two_rows_eq_gaussian (j : J) {y : ℝ} (hy : 0 ≤ y) (β β'
 
 theorem gaussian_row_ray_scalar_value (j : J) {y : ℝ} (hy : 0 ≤ y) (c d : ℝ) :
     r.trivialObject ⟨pr j y, d⟩ ⟨c₀, c⟩ = Real.exp (c - d + y ^ 2 * G j j / 2) := by
-  simpa [OrderedMatrixValue.trivialObject, OrderedMatrixValue.transpose_mirror_matrix_value,
-    Function.comp_def, Tag.negateInput, Matrix.transpose_one, sub_eq_add_neg, add_comm] using
+  simpa [OrderedMatrixValue.trivialObject, OrderedMatrixValue.transpose_mirror_matrix_value, Function.comp_def, Tag.negateInput, sub_eq_add_neg, add_comm] using
     (transpose_model h).gaussian_scalar_value_eq hr hc j hy (-d) (-c)
 
 theorem exists_finite_ray_cuts_approx (j : J) {y : ℝ} (hy : 0 < y) (c : ℝ) {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ B : Finset ℝ,
@@ -2991,9 +2987,9 @@ theorem exists_finite_ray_cuts_approx (j : J) {y : ℝ} (hy : 0 < y) (c : ℝ) {
     induction S using cons_induction with
     | empty => simpa using hC.correspondence_base j ρ rho'
     | cons b S _ ih =>
-      simp only [sup_cons, sup_assoc]
+      simp [sup_assoc]
       apply ClosedCorrespondence.sup ?_ ih
-      simpa [HasRealizationCorrespondence, L, L', ← graded_layer_smul_eq_pow_smul rho' (ξ j) hy, mul_div_cancel₀ _ hy.ne'] using
+      simpa [HasRealizationCorrespondence, L, ← graded_layer_smul_eq_pow_smul rho' (ξ j) hy, mul_div_cancel₀ _ hy.ne'] using
         hC.correspondence_ray_cut j ρ rho' j (c + b) (b / y)
   have e := hC.correspondence_ray_high_inf_low j ρ rho' (fun _ : Unit ↦ ⟨(j, ⟨y, hy.le⟩), c⟩) Empty.elim
   simp [high, low] at e
@@ -3012,29 +3008,30 @@ theorem source_cut_generator_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (h
     refine sup_le ((isGLB_digit_interval_of_lt ρ hs _ _ c b).2 ?_) (IsGaussianMatrixValue.base_le_cut ρ)
     rintro _ ⟨b'', h3, rfl⟩
     obtain ⟨b', h1, h2⟩ := exists_between h3
-    have hK : ρ.M.IsReductionCompatible atTop (fun _ ↦ ρ.U ⟨u, c⟩) fun y ↦ ρ.K ⟨pr j y, -(y * b')⟩ :=
-      rel_tendsto_zero_of_scalar_decay ρ (c := c) (sub_pos.2 h2) fun y hy ↦ by
-        rw [scalar_value_shift_eq_exp_mul hs]
-        grw [hu.kill y hy, ← Real.exp_add]
-        gcongr; nlinarith
     have hU := fun y ↦ by
       simpa [low.eq_1] using generator_le_sup_low_of_dominated ρ hu.below c fun o : Bool ↦
         if o then ⟨r₀, 0⟩ else ⟨pr j y, -(y * b')⟩
     exact closed_superlevel_of_degree_usc ρ.M <|
-      ((propagate_equality_of_le (.of_forall hU)).relTendsto_inf_right hK).trans <|
+      ((propagate_equality_of_le (.of_forall hU)).relTendsto_inf_right (rel_tendsto_zero_of_scalar_decay ρ (c := c) (sub_pos.2 h2) fun y hy ↦ by
+        rw [scalar_value_shift_eq_exp_mul hs]
+        grw [hu.kill y hy, ← Real.exp_add]
+        gcongr
+        nlinarith)).trans <|
         (propagate_equality_of_le (.of_forall fun _ ↦ sup_inf_assoc_lattice_bound)).trans
           (by
             refine .relTendsto_of_le_tendsto_zero (hC.gaussian_model_value.constrained_generator_rel_layer_tendsto rho' (ξ j) c h1) ?_
             filter_upwards [eventually_ge_atTop 0] with y hy
             have H := hC.correspondence_ray_high_inf_low j ρ rho' (fun _ : Unit ↦ ⟨(j, 0), c⟩)
               (fun _ : Unit ↦ ⟨(j, ⟨y, hy⟩), -(y * b')⟩)
-            simp [high, low, Function.comp_def, ray_tag_order_hom_apply, gaussianDirectionRay, hc] at H
+            simp [high, low, ray_tag_order_hom_apply, gaussianDirectionRay, hc] at H
             exact (hC.isometric_pair_rel_eq H (hC.correspondence_ray_cut j ρ rho' j c b'')).le.trans
-              (by rw [sup_comm, rho'.M.rel_sup_eq_of_le (IsGaussianMatrixValue.base_le_cut rho')]; exact le_rfl))
+              (by rw [sup_comm, rho'.M.rel_sup_eq_of_le (IsGaussianMatrixValue.base_le_cut rho')]
+                  exact le_rfl))
   refine le_antisymm hX (RelativeRankRealizations.le_sup_of_rel_le ρ.M.rel_sup_right_eq ρ.M.rel_add ρ.M.strict ?_ ?_)
   · rw [sup_eq_left.mpr (le_sup_left.trans hX), ray_cut_rel_eq_gaussian_tail h hc hr,
       rel_generator_constraint_eq_scalar, scalar_value_shift_eq_exp_mul hs, sub_zero, ← hr j]
-    gcongr; exact hu.mass
+    gcongr
+    exact hu.mass
   simp [rel_generator_constraint_eq_scalar]
 
 /-- A target cut certificate identifies the ray cut with the constrained origin generator joined with the base. -/
@@ -3059,7 +3056,7 @@ theorem target_cut_inf_origin_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (
       rel_tendsto_zero_of_scalar_decay ρ (c := c) (sub_pos.2 hb) fun y hy ↦ by
         rw [scalar_value_shift_eq_exp_mul hs]
         grw [hτ.kill y hy, ← exp_add]
-        gcongr; nlinarith
+        grind
     have hX : M.IsReductionCompatible atTop (fun _ ↦ X b')
         fun y ↦ V b' y ⊓ T ⊔ K := by
       refine relTendsto_of_le_tendsto_zero hK ?_
@@ -3098,7 +3095,7 @@ theorem target_cut_inf_origin_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (
     filter_upwards [self_mem_nhdsWithin] with b' (hb' : b < b')
     have e := M.rel_add (hbK b') (show X b' ≤ X b from restriction_mono_parameters ρ _ _ le_rfl hb'.le)
     exact (M.rel_le_rel_of_right_ge _ (hab b' hb')).trans
-      (ENNReal.le_sub_of_add_le_right ofReal_ne_top (by simpa only [hX] using e.ge))
+      (ENNReal.le_sub_of_add_le_right ofReal_ne_top (by simp_all))
   have hh := (inf_le_inf_left K le_sup_left).trans (hS b 0)
   have e := rel_inf_right_chain_add U T K
   rw [M.rel_eq_of_inf_eq (B' := K) (by order)] at e
@@ -3107,9 +3104,9 @@ theorem target_cut_inf_origin_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (
       congrArg ENNReal.ofReal (gaussian_scalar_value_eq h hc hr j le_rfl c 0)
   have h2 : ENNReal.ofReal (exp c * (1 - scaledGaussianTail √(G j j) b)) ≤
       M.rel U T := by
-    dsimp only [U, T]
     rw [rel_generator_constraint_eq_scalar, scalar_value_shift_eq_exp_mul hs, sub_zero, ← hc j]
-    gcongr; exact hτ.mass
+    gcongr
+    exact hτ.mass
   rw [h1] at e
   refine le_antisymm ((le_sup_of_rel_le M.rel_sup_right_eq M.rel_add M.strict
     ?_ (hX b |>.trans_ne ofReal_ne_top)).trans (sup_eq_left.2 (hbK b)).le) hab'
@@ -3117,7 +3114,7 @@ theorem target_cut_inf_origin_sup_base_eq (hs : r.IsScalarShiftCompat) (j : J) (
   change M.rel (U ⊓ T ⊔ K) _ ≤ _
   rw [M.rel_sup_right_eq, hX]
   refine (ENNReal.add_le_add_iff_left ofReal_ne_top).1 ((add_le_add h2 le_rfl).trans (e.ge.trans ?_))
-  exact ofReal_add_le.trans_eq' (by congr 1; dsimp [F]; ring)
+  exact ofReal_add_le.trans_eq' (by grind)
 
 end HasGaussianRayModel
 end
@@ -3267,13 +3264,13 @@ theorem supported_valid_filtration_add_union (h : IsSupportedValidFiltration I x
   have he : chainToFiltration J (fun t ↦
       x.truncateToFinset J t ⊓ x'.truncateToFinset J t) = x.add x' := by
     funext t
-    simp only [chainToFiltration, add]
+    simp [chainToFiltration, add]
     split_ifs with ht
     · simp [truncateToFinset, h.1.2 t ht, h'.1.2 t ht,
         coord_inf_complCoord_eq_bot]
     · rw [QuantileInnerProd.truncate_eq_self_of_pos h1 (not_le.1 ht),
         QuantileInnerProd.truncate_eq_self_of_pos h2 (not_le.1 ht)]
-  exact ⟨⟨⟨_, he ▸ hs⟩, fun t ht ↦ by simp [add, ht, h.1.2 t ht, h'.1.2 t ht]⟩, he ▸ hs⟩
+  exact ⟨⟨⟨_, he ▸ hs⟩, fun t ht ↦ by simp [add, h.1.2 t ht, h'.1.2 t ht]⟩, he ▸ hs⟩
 
 theorem supported_valid_filtration_move (h : IsSupportedValidFiltration I x) {g : Equiv.Perm (ConfigSpace BinaryIndex)} (hg : Renaming g I) :
     IsSupportedValidFiltration I (x.move g) := by
@@ -3352,10 +3349,11 @@ theorem exists_transport_limit_of_entropy_gap (u : Ultrafilter α) {π : α → 
       tendsto_const_nhds (h.mono fun p hp ↦ hp.1.total)⟩
   let b : ℝ := card ρ
   have hle := sub_nonpos.1 (le_of_tendsto_of_tendsto
-    (tendsto_const_nhds.sub (lim rowMarginalEntropy (by unfold rowMarginalEntropy; fun_prop)))
+    (tendsto_const_nhds.sub (lim rowMarginalEntropy (by unfold rowMarginalEntropy
+                                                        fun_prop)))
     (tendsto_const_nhds.div_atTop hL)
     ((h.and (hL.eventually_gt_atTop 0)).mono fun p hp ↦ (le_div_iff₀' hp.2).2 hp.1.2))
-  have hb : 0 ≤ b := Nat.cast_nonneg _
+  have hb : 0 ≤ b := by positivity
   have hrow r : b * ∑ i, p0 r i = 1 := by
     by_contra hn
     have h0 r := mul_nonneg hb (sum_nonneg (s := univ) fun i _ ↦ hx.1 r i)
@@ -3372,8 +3370,9 @@ theorem exists_transport_limit_of_entropy_gap (u : Ultrafilter α) {π : α → 
   rw [show weightedLogEntropy v (fun r i ↦ b * p0 r i) = b * (weightedLogEntropy v p0 - rowMarginalEntropy p0) by
     have h0 := sum_eq_zero (s := univ) fun r _ ↦ congrArg negMulLog (hrow r) |>.trans negMulLog_one
     simp only [weightedLogEntropy, rowMarginalEntropy, negMulLog_mul, mul_assoc, sum_add_distrib, ← sum_mul, ← mul_sum, hj.total] at h0 ⊢
-    linear_combination h0]
-  exact (lim _ (AdelicEntropyBound.continuous_matrix_entropy_bound v |>.sub (by unfold rowMarginalEntropy; fun_prop))).const_mul b
+    linarith]
+  exact (lim _ (AdelicEntropyBound.continuous_matrix_entropy_bound v |>.sub (by unfold rowMarginalEntropy
+                                                                                fun_prop))).const_mul b
 
 end FiltrationTransportLimits
 namespace AdditiveMinorants
@@ -3394,12 +3393,11 @@ theorem valuation_distance_ultralimit_control {p : A → ℝ} (hp : IsSubadditiv
     rintro _ ⟨d, rfl⟩
     have := hp (-a) (a + e d)
     simp at this
-    dsimp [F]
-    linarith [hc d]⟩
+    grind⟩
   refine ⟨fun a ↦ ⨅ d, F a d, fun a b ↦ le_ciInf_add_ciInf fun x y ↦ (ciInf_le (hb _) (x + y)).trans ?_,
-    fun a ↦ (ciInf_le (hb a) 0).trans_eq (by simp [F]),
-    fun d ↦ (ciInf_le (hb _) d).trans_eq (by simp [F])⟩
-  simp only [F, map_add, add_add_add_comm a b]
+    fun a ↦ (ciInf_le (hb a) 0).trans_eq (by aesop),
+    fun d ↦ (ciInf_le (hb _) d).trans_eq (by aesop)⟩
+  simp [F, add_add_add_comm a b]
   linarith [hp (a + e x) (b + e y)]
 
 end
@@ -3425,14 +3423,13 @@ theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a
   have hne ξ : (S ξ).Nonempty := by
     obtain ⟨⟨a, b⟩, hab⟩ := j.surj ξ
     obtain ⟨r, hr⟩ := hUniformPointwiseBound b
-    exact ⟨q a - r, a, b, hab, fun u ↦ by linarith [hsub a u, hr u]⟩
+    exact ⟨q a - r, a, b, hab, fun u ↦ by grind⟩
   have hadd {ξ η c c'} : c ∈ S ξ → c' ∈ S η → c + c' ∈ S (ξ + η) := by
     rintro ⟨a, b, hab, h⟩ ⟨a', b', hab', h'⟩
-    exact ⟨a + a', b + b', by simp only [map_add, add_add_add_comm ξ η, hab, hab'], fun u ↦ by
+    exact ⟨a + a', b + b', by grind, fun u ↦ by
       have := h (a' + u)
       have := h' (b + u)
-      simp only [add_assoc, add_left_comm a' b, add_left_comm b' b] at *
-      linarith⟩
+      grind⟩
   have key a c : c ∈ S (of a) → q a ≤ c := by
     rintro ⟨a', b, hab, h⟩
     obtain ⟨z, hz⟩ := j.eq_iff_exists.1 ((map_add _ _ _).trans hab)
@@ -3440,17 +3437,16 @@ theorem exists_grothendieck_subadditive_bound (hsub : ∀ a b, q (a + b) ≤ q a
     obtain ⟨r, hr⟩ := hUniformPointwiseBound d
     have h' u : q (a + d + u) ≤ q (d + u) + c := by
       have := h (z + u)
-      rw [← add_assoc, add_comm a', ← hz] at this
-      simpa [d, add_assoc, add_comm, add_left_comm] using this
+      grind
     have hn : Antitone fun n : ℕ ↦ q (d + n • a) - n * c := antitone_nat_of_succ_le fun n ↦ by
-      simp only [succ_nsmul', add_left_comm d, ← add_assoc, cast_succ]
-      linarith [h' (n • a)]
+      simp only [succ_nsmul', add_left_comm d, cast_succ]
+      grind
     have hk k : 2 ^ k * q a ≤ q (2 ^ k • a) := by
       induction k with
       | zero => simp
       | succ k ih =>
         rw [pow_succ, pow_succ, mul_two, mul_two, add_nsmul]
-        linarith [hDoublingLower (2 ^ k • a)]
+        grind
     by_contra! hlt
     obtain ⟨k, hk'⟩ := pow_unbounded_of_one_lt ((q d - r) / (q a - c)) one_lt_two
     rw [div_lt_iff₀ (sub_pos.2 hlt)] at hk'
@@ -3503,8 +3499,8 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
   let F ℓ a y := q ℓ (a + m y) - r y
   let P ℓ a := ⨅ y, F ℓ a y
   have hstep ℓ b u y : F ℓ u (D b + y) + r (D b) ≤ F ℓ (b + u) y := by
-    have : q ℓ (m (D b) + (u + m y)) ≤ q ℓ (b + (u + m y)) + 0 := hd b ℓ _
-    simp only [F, map_add, ← add_assoc, add_left_comm u (m (D b))] at *
+    have : q ℓ (m (D b) + (u + m y)) ≤ q ℓ (b + (u + m y)) + 0 := by bound
+    simp [F, map_add, ← add_assoc, add_left_comm u (m (D b))] at *
     linarith
   have hb ℓ a : BddBelow (range (F ℓ a)) := ⟨r (D a), by
     rintro _ ⟨y, rfl⟩
@@ -3513,29 +3509,29 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
   let : Preorder X :=
     { le a b := ∃ c, b = a + c
       le_refl a := ⟨0, (add_zero a).symm⟩
-      le_trans := fun a b c ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨u + v, by simp [hv, hu, add_assoc]⟩ }
+      le_trans := fun a b c ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨u + v, by grind⟩ }
   let : IsDirectedOrder X := ⟨fun a b ↦ ⟨a + b, ⟨b, rfl⟩, ⟨a, add_comm ..⟩⟩⟩
   have ha ℓ a : Antitone (F ℓ a) := by
     rintro y _ ⟨z, rfl⟩
-    simp only [F, map_add, ← add_assoc]
+    simp [F, map_add, ← add_assoc]
     linarith [hsub ℓ (a + m y) (m z), he ℓ z]
   have hB' x (hx : x ∈ B) : x.2 ≤ ∑ ℓ, w ℓ * P ℓ x.1 :=
     ge_of_tendsto' (tendsto_finsetSum univ fun ℓ _ ↦
       (tendsto_atTop_ciInf (ha ℓ _) (hb ℓ _)).const_mul (w ℓ)) fun y ↦ by
-    simp only [F, mul_sub, sum_sub_distrib, ← sum_mul]
+    simp [F, mul_sub, sum_sub_distrib, ← sum_mul]
     exact le_sub_iff_add_le.2 (hB _ (B.add_mem hx y.2.1))
   choose p hp hrel hqp using fun ℓ ↦ exists_grothendieck_subadditive_bound
     (fun a b ↦ le_ciInf_add_ciInf fun x y ↦ by
       have := hle ℓ (a + b) (x + y)
-      simp only [F, map_add, add_add_add_comm a b] at this ⊢
-      linarith [hsub ℓ (a + m x) (b + m y)])
+      simp [F, map_add, add_add_add_comm a b] at this ⊢
+      grind)
     (fun a ↦ le_ciInf fun x ↦ by
       have h := (hDoublingLower ℓ (a + m x)).ge
       rw [add_add_add_comm, ← add_assoc] at h
       linarith [hsub ℓ (a + a + m x) (m x), he ℓ x, hle ℓ a x])
     fun b ↦ ⟨r (D b), fun u ↦ le_ciInf fun y ↦
       (add_le_add_left (hle ℓ u _) _).trans (hstep ℓ b u y)⟩
-  have hp0 ℓ : p ℓ 0 = 0 :=
+  have hp0 ℓ :=
     le_antisymm (by simpa using hrel ℓ 0 0 0 fun _ ↦ by simp) (by simpa using hp ℓ 0 0)
   let J := GrothendieckAddGroup.of (M := M)
   let E := L → GrothendieckAddGroup M
@@ -3564,16 +3560,16 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
   have hmin {g} (hg : IsSubadditiveFunctional g) (hgf : g ≤ f) := hm ⟨hg, hgf.trans hfq⟩ hgf
   have hn a (n : ℕ) : n * f a ≤ f (n • a) := by
     have hu a : f (n • a) ≤ n * f a := by
-      simpa [nsmul_eq_mul] using (Multiset.replicate n a).le_sum_of_subadditive f hf0.le hf
+      simpa using (Multiset.replicate n a).le_sum_of_subadditive f hf0.le hf
     by_cases hz : n = 0
-    · simp [hz, hf0]
+    · simp_all
     have hn : (0 : ℝ) < n := by positivity
     exact (le_div_iff₀' hn).1 (hmin
       (fun a b ↦ by simpa only [smul_add, add_div] using div_le_div_of_nonneg_right (hf (n • a) (n • b)) hn.le)
       (fun a ↦ (div_le_iff₀' hn).2 (hu a)) a)
   have odd a : f (-a) = -f a := by
     obtain ⟨g, hg, hgf, ha⟩ := valuation_distance_ultralimit_control hf
-      (multiplesHom E a) (multiplesHom ℝ (f a)) (by simpa using hn a)
+      (multiplesHom E a) (multiplesHom ℝ (f a)) (by simp_all)
     refine ((hmin hg hgf _).trans ?_).antisymm ?_
     · simpa [hf0] using ha 1
     · simpa only [add_neg_cancel a, hf0, neg_le_iff_add_nonneg'] using hf a (-a)
@@ -3584,7 +3580,7 @@ theorem exists_additive_bounds_of_cofinality (hw : ∀ ℓ, 0 < w ℓ) (q : L �
   have hfP : g ≤ Q := hfq.trans hqp
   have hf1 ℓ ξ : (w ℓ)⁻¹ * g (Pi.single ℓ ξ) ≤ p ℓ ξ := by
     rw [inv_mul_le_iff₀ (hw ℓ)]
-    simpa [Q, Pi.single_apply, apply_ite, hp0, mul_ite] using hfP (Pi.single ℓ ξ)
+    simpa [Q, Pi.single_apply, apply_ite, hp0] using hfP (Pi.single ℓ ξ)
   refine ⟨fun ℓ ↦ ((mulLeft (w ℓ)⁻¹).comp g).comp ((single _ ℓ).comp J),
     fun ℓ a b c h ↦ ?_, fun x hx ↦ (hfB ⟨x, hx⟩).trans_eq ?_⟩
   · simpa only [Pi.single_sub, map_sub, mul_sub, sub_le_iff_le_add',

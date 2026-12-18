@@ -74,7 +74,7 @@ theorem valuation_pairing_le_graph_defect (hΓ : A.IsGeneratedSubspace Γ) (hy :
         loc_int_image_of_left_inv ℓ (binary_basis_adjugate_mul_eq_one hg e) (jetCoefficientProduct y R₀ e),
         subspace_map_map_eq_mul] at ha
       obtain ⟨v, hv, rfl⟩ := mem_subspace_map.1 ha
-      simp [jetCoefficientProduct, integralStepWindow, loc_box_subspace_eq_inf_comap, mem_subspace_finset_inf_iff, mem_univ] at hv hb
+      simp [jetCoefficientProduct, integralStepWindow, loc_box_subspace_eq_inf_comap, mem_subspace_finset_inf_iff] at hv hb
       refine mem_subspace_sup_iff.2 ⟨_, sum_smul_columns_mem j
         (fun i ↦ (mem_selector_comap_iff (f := fun _ ↦ i)).1 (hv i))
         ?_, _, mem_selector_comap_iff.1 (hb j), rfl⟩
@@ -93,7 +93,7 @@ theorem valuation_pairing_le_graph_defect (hΓ : A.IsGeneratedSubspace Γ) (hy :
         rw [Nat.cast_mul]
         gcongr
         exact sub_le_iff_le_add.2 (by exact_mod_cast le_tsub_add)
-      · simpa only [scaled, sub_sub_sub_cancel_right, mul_comm] using
+      · simpa only [sub_sub_sub_cancel_right, mul_comm] using
           shifted_local_step_le_tensor_point ℓ hy q ((R₀ : ℝ) - j.1) ((i.1 : ℝ) - j.1)
   rw [← local_subspace_map_top ℓ, ← top] at hs
   have hf := localMatrixDefect_ne_top_of_logSum ℓ (d.summable (fromCols r 1) (shuktaSubspaceDirectSum Γ (integralStepWindow z R₁))
@@ -202,13 +202,13 @@ theorem exists_scaled_abc_row_defect_le {a c : ℕ} (ha : 0 < a) (hac : a ≤ c)
     simp only [t, rationalPowerRowMatrix, G0, of_apply, if_true]
     rcases lt_or_ge i.1 j with hij | hij
     · simp [Nat.choose_eq_zero_of_lt hij]
-    unfold s
     rw [mul_left_comm (x ^ (_ : ℤ)), inv_pow, ← zpow_natCast x (i.1 - 2 * R0),
       ← _root_.zpow_neg, ← zpow_add₀ hx, mul_mul_mul_comm, ← zpow_add₀ hx,
       show (e : ℤ) - 1 - j = ((e - 1 - i.1 + (i.1 - j) : ℕ) : ℤ) by omega,
       show ((j : ℕ) : ℤ) - R0 + (((2 * R0 - i.1 : ℕ) : ℤ) - R0 + -((i.1 - 2 * R0 : ℕ) : ℤ)) =
         -((i.1 - j : ℕ) : ℤ) by omega, _root_.zpow_neg, zpow_natCast, zpow_natCast, div_pow]
-    field_simp; ring
+    field_simp
+    ring
   have top' : X.map (fromCols m0 (q • 1)) = ⊤ := by
     rw [matrix_map_direct_sum_fromCols, matrix_map_unit_smul hq.ne'.isUnit, subspace_map_one]
     simpa
@@ -241,19 +241,17 @@ theorem exists_scaled_abc_row_defect_le {a c : ℕ} (ha : 0 < a) (hac : a ≤ c)
         refine matrix_map_const_product_le fun k i hk ↦ ?_
         have hk' : k.1 = 2 * R0 - i.1 := by_contra fun h ↦ hk (by simp [G0, h])
         rcases le_or_gt i.1 (2 * R0) with h | h
-        · refine (congrArg _ ?_).le
-          rw [hk', Nat.cast_sub h]
-          push_cast
-          ring
+        · rw [hk', Nat.cast_sub h]
+          grind
         · simp [hk', Nat.sub_eq_zero_of_le h.le, hy.2.1]
       convert hrow (subspace_map_mono _ le ⟨_, (mem_subspace_direct_sum.1 hx).1, rfl⟩) using 1
       funext i
       rw [generated_subspace_action_apply, generated_subspace_action_apply]
-      simp [G, Fintype.sum_sum_type]
+      simp [G]
     · convert SubspaceAlgebra.mem_coordinate_product_iff.1 (mem_subspace_direct_sum.1 hx).2 j using 1
       funext u
       rw [generated_subspace_action_apply]
-      simp [G, Fintype.sum_sum_type, one_apply]
+      simp [G, one_apply]
   have hle := subspace_map_mono T h1
   rw [subspace_map_map_eq_mul, ← hT, top'] at hle
   have replicateSubspace := d.coordinateMonomial (isGeneratedSubspace_pi_subspace hw) (isGeneratedSubspace_direct_sum hΓ (is_generated_coordinate_product hU)) one_pos hG h1 (by simp_all)
@@ -621,9 +619,9 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
         simp only [localPointAdjustedFiltrationDegree, d.filtration_degree_action_eq g hy'.1]
         refine congrArg _ (sum_congr rfl fun ℓ hℓ ↦ ?_)
         rw [← (A.local_projection_and_pairing_action ℓ g y' y' _).2]
-        simp only [U, selectedGradedLayers, (fixed ℓ (mem_filter.1 hℓ).1 g fun ω ↦ funext fun n ↦
-          congrFun (hg ω) ⟨n.1, subset_biUnion_of_mem I (mem_filter.1 hℓ).2 n.2⟩)]
-      simp only [F, windowBump, centered_norm_renaming_eq] at e
+        simp [U, selectedGradedLayers, (fixed ℓ (mem_filter.1 hℓ).1 g fun ω ↦ funext fun n ↦
+     congrFun (hg ω) ⟨n.1, subset_biUnion_of_mem I (mem_filter.1 hℓ).2 n.2⟩)]
+      simp [F, windowBump, centered_norm_renaming_eq] at e
       have sq : (dist y'.centerBySlopeMoment (A.actOnFiltration g y').centerBySlopeMoment / 4) ^ 2 ≤ ε / Λ := by
         rw [le_div_iff₀ hΛ]
         nlinarith
@@ -638,7 +636,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
         rw [diff, diff, ← sum_sub_distrib, mul_comm]
         refine (sum_le_sum fun ℓ _ ↦ ?_).trans ((mul_sum ..).symm.trans_le (mul_le_mul_of_nonneg_left (ha i) dist_nonneg))
         have h := ((A.pl ℓ).centered_lift_metric_and_slope y y').2.2.2.2 (ν.n ℓ) _ (ν.integerMatrixDegreeDefect ℓ) (A.pl ℓ).defect_base_pow_eq_zero
-        simp only [(A.pl ℓ).filtration_busemann_slope_at_origin, sub_zero] at h
+        simp [(A.pl ℓ).filtration_busemann_slope_at_origin] at h
         nlinarith [le_of_abs_le h, log_natCast_nonneg ℓ]
       have s1 := hy1 y' hy'
       have s2 := hy'1 y hy
@@ -673,7 +671,7 @@ theorem profileQuantile_bounded_on_Ioc [NeZero B] {I : Fin B → Finset RichInde
     simpa [centered_idem hm, (A.centered_filtration_eq_zero_of_fixed q fun g ↦ (A.smul_eq_act_on_filtration g q).symm.trans (hq g)), radialNorm] using centered_dist_le_dist hm y.centerBySlopeMoment q) 2).trans hdist, ?_⟩
   have h1 := hy0 z hz
   have h2 := up .univ y hy
-  simp only [F, windowBump, selected_local_points_univ] at h1 h2
+  simp [F, windowBump, selected_local_points_univ] at h1 h2
   linarith
 
 end BlockwiseDegreeEstimates
@@ -1081,7 +1079,7 @@ theorem sum_shift_average_pairings_eq_squares (h : IsAdmissible e al longScaleRa
   have hn := cutoff_add_three_le_depth h
   have : backwardShiftAverage e al longScaleRatio ω n = 0 := max_eq_right (by simp [finPredSaturating, show n ≠ 0 by omega, h.weight_profile_zero_tail n (by omega), h.weight_profile_zero_tail (n - 1) (by omega)]
                                                                               linarith)
-  simp [g, this, zero_mul, zero_sub, mul_eq_zero]
+  simp [g, this, mul_eq_zero]
   rcases le_or_gt 0 (restrictedIdentityWeight al longScaleRatio) with hr | hr
   · simp [finPredSaturating, max_eq_left hr]
   have := (monotone_nat_of_le_succ (fun j ↦ by linarith [h.profile_le_succ_add_increment j, max_eq_right hr.le]) i₀.zero_le).trans_eq (h.weight_profile_zero_tail i₀ le_rfl)
@@ -1968,8 +1966,7 @@ theorem exists_extend_linear_equiv_hom (h : ∀ w, pr (inc w) = w) :
             map_one' := ?_, map_mul' := fun g k ↦ ?_ }, fun _ _ ↦ rfl⟩
   · ext v
     simp [extend_endomorphism_apply]
-  · ext v
-    exact (extend_endomorphism_comp g k v).symm
+  aesop
 
 end Extend
 
@@ -2804,7 +2801,7 @@ open MetricCone in
 theorem metric_cone_box_comm (x y : Y) : box x y = box y x := cone_box_comm x y
 
 -- @[keep_shukta_api]
-theorem metric_cone_box_zero_right (x : Y) : MetricCone.box x 0 = x := MetricCone.box_zero_right x
+theorem metric_cone_box_zero_right (x : Y) : MetricCone.box x 0 = x := by simp
 
 -- @[keep_shukta_api]
 open MetricCone in
@@ -2870,20 +2867,16 @@ theorem radial_norm_sq_eq_weighted_rank_sum (x : X) : dist x 0 ^ 2 = conePairing
 theorem cone_pairing_smul_right (t : ℝ≥0) (x y : X) : conePairing x (t • y) = t * conePairing x y := by
   rw [cone_pairing_comm x (t • y), cone_pairing_smul_smul, cone_pairing_comm y x]
 
-private theorem dist_smul_smul (a : ℝ≥0) (x y : X) : dist (a • x) (a • y) = a * dist x y := by
-  have hsq : dist (a • x) (a • y) ^ 2 = (a * dist x y) ^ 2 := by
+private theorem dist_smul_smul (a : ℝ≥0) (x y : X) : dist (a • x) (a • y) = a * dist x y := (sq_eq_sq₀ dist_nonneg (mul_nonneg a.2 dist_nonneg)).1 (by
     rw [mul_pow, dist_sq_eq_slope_difference_moment, dist_sq_eq_slope_difference_moment]
-    simp only [cone_pairing_smul_smul, cone_pairing_smul_right]
-    ring
-  exact (sq_eq_sq₀ dist_nonneg (mul_nonneg a.2 dist_nonneg)).1 hsq
+    simp [cone_pairing_smul_smul, cone_pairing_smul_right]
+    ring)
 
 -- @[keep_shukta_api]
-theorem dist_smul_same_eq_abs_sub_mul (s t : ℝ≥0) (x : X) : dist (s • x) (t • x) = |(s : ℝ) - t| * dist x 0 := by
-  have hsq : dist (s • x) (t • x) ^ 2 = (|(s : ℝ) - t| * dist x 0) ^ 2 := by
+theorem dist_smul_same_eq_abs_sub_mul (s t : ℝ≥0) (x : X) : dist (s • x) (t • x) = |(s : ℝ) - t| * dist x 0 := (sq_eq_sq₀ dist_nonneg (mul_nonneg (abs_nonneg _) dist_nonneg)).1 (by
     rw [mul_pow, sq_abs, radial_norm_sq_eq_weighted_rank_sum, dist_sq_eq_slope_difference_moment]
-    simp only [cone_pairing_smul_smul, cone_pairing_smul_right]
-    ring
-  exact (sq_eq_sq₀ dist_nonneg (mul_nonneg (abs_nonneg _) dist_nonneg)).1 hsq
+    simp [cone_pairing_smul_smul, cone_pairing_smul_right]
+    ring)
 
 -- @[keep_shukta_api]
 /-- Scalar multiplication on a box pairing cone is jointly continuous. -/
