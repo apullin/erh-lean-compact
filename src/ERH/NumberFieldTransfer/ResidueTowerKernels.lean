@@ -17,7 +17,7 @@ open ZMod in
 private theorem quotient_eq_iff_outer_fst_eq {v : ℕ} (hq : q = m0 * M * v) (x y : modularBasisCoordinates D q) :
     optionalClassCode (m0 * M) x = optionalClassCode (m0 * M) y ↔ (outerDigits m0 M v x).1 = (outerDigits m0 M v y).1 := by
   subst q
-  simp only [funext_iff, optionalClassCode, outerDigits, natCast_eq_natCast_iff']
+  simp [funext_iff, optionalClassCode, outerDigits, natCast_eq_natCast_iff']
   exact forall_congr' fun j ↦ by
     rw [Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (val_lt (x j))),
       Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (val_lt (y j)))]
@@ -26,8 +26,7 @@ private theorem uniform_reduce_of_eq {A : Type} [CommRing A] (b : Module.Basis D
     {q q' : ℕ} [NeZero q] [NeZero q'] (h : q = q') {V : DigitSampleSpace → A}
     (hu : IsLocallyUniform (fun o ↦ reduceBasisCoords b q (V o))) :
     IsLocallyUniform (fun o ↦ reduceBasisCoords b q' (V o)) := by
-  subst q'
-  exact hu
+  aesop
 
 private theorem reduce_eq_iff_sub_mem {A : Type} [CommRing A] (b : Module.Basis D ℤ A) q {x y : A} :
     reduceBasisCoords b q x = reduceBasisCoords b q y ↔ x - y ∈ Ideal.span {(q : A)} := by
@@ -74,20 +73,19 @@ private theorem ker_prefix_aux {δ} {𝔫 : Ideal O} b (h𝔫 : 𝔫 ≤ Ideal.s
     (key : ∀ x y, (m0 : O) * (liftModularBasisVector b (middleDigits m0 M x) - liftModularBasisVector b (middleDigits m0 M y)) ∈ 𝔫 ↔ f x = f y) :
     Setoid.ker (prefixQuotientProbe b 𝔫 m0 M (m0 * M * v₁) v') = Setoid.ker fun x ↦ (f x, outerDigits m0 M (v₁ * v') x) := by
   ext x y
-  simp only [Setoid.ker_def, Prod.ext_iff]
+  simp [Prod.ext_iff]
   refine ker_eq_aux (fun hc ↦ funext fun j ↦ ?_) (fun h ↦ ?_) (fun h ↦ ?_)
-  · have e := cast_val_eq_of_lift_sub_mem_span b _ _ (h𝔫 (Ideal.Quotient.eq.1 hc)) j
-    simpa only [outerDigits, lowerFrameTruncation, ZMod.val_natCast, ZMod.natCast_eq_natCast_iff',
-      Nat.mod_mod_of_dvd _ ((dvd_mul_right m0 M).trans (dvd_mul_right (m0 * M) v₁))] using e
+  · simpa only [outerDigits, lowerFrameTruncation, ZMod.val_natCast, ZMod.natCast_eq_natCast_iff',
+      Nat.mod_mod_of_dvd _ ((dvd_mul_right m0 M).trans (dvd_mul_right (m0 * M) v₁))] using (cast_val_eq_of_lift_sub_mem_span b _ _ (h𝔫 (Ideal.Quotient.eq.1 hc)) j)
   have split_high_eq_iff_outer_fst_eq (h : (outerDigits m0 M (v₁ * v') x).2 = (outerDigits m0 M (v₁ * v') y).2) : let p := truncatedOuterDigits m0 M v₁ (m0 * M * v₁)
       let t := tailDigits (m0 * M * v₁) v'
       ((p x).1 = (p y).1 ∧ t x = t y) ↔ (outerDigits m0 M (v₁ * v') x).1 = (outerDigits m0 M (v₁ * v') y).1 := by
     have e := congrArg (fun s : Setoid _ ↦ s.r x y)
       (ker_outer_digits_eq_ker_split_outer rfl rfl)
-    simp only [Setoid.ker_def, Prod.ext_iff, truncatedOuterDigits, outerDigits] at e h ⊢
-    simpa only [h, and_true] using (Iff.of_eq e).symm
-  · simp only [prefixQuotientProbe, quotient_eq_iff_outer_fst_eq rfl]
-    exact split_high_eq_iff_outer_fst_eq h
+    simp only [Setoid.ker_def, truncatedOuterDigits, outerDigits] at e h ⊢
+    simp_all
+  · simp [prefixQuotientProbe, quotient_eq_iff_outer_fst_eq rfl]
+    aesop
   · dsimp only [prefixQuotientProbe]
     rw [Ideal.Quotient.eq, lift_prefix_eq_middle_add_cut_shift rfl rfl b x, lift_prefix_eq_middle_add_cut_shift rfl rfl b y,
       Prod.ext h.1 h.2, add_sub_add_right_eq_sub, ← mul_sub, key]
@@ -97,7 +95,7 @@ private theorem ker_full_aux {δ} {𝔫 : Ideal O} b b' (σ : O ≃+* O) (hb' : 
     (key : ∀ x y, σ ((m0 : O) * (liftModularBasisVector b (middleDigits m0 M x) - liftModularBasisVector b (middleDigits m0 M y))) ∈ 𝔫 ↔ f x = f y) :
     Setoid.ker (fullQuotientProbe b' 𝔫 m0 M) = Setoid.ker fun x ↦ (f x, outerDigits m0 M (v₁ * v') x) := by
   ext x y
-  simp only [Setoid.ker_def, Prod.ext_iff]
+  simp [Prod.ext_iff]
   refine ker_eq_aux (fun hc ↦ funext (cast_val_eq_of_lift_sub_mem_span b' x y (h𝔫 (Ideal.Quotient.eq.1 hc))))
     (fun _ ↦ quotient_eq_iff_outer_fst_eq (by ac_rfl) x y) (fun h ↦ ?_)
   have he (z : modularBasisCoordinates D (m0 * M * v₁ * v')) :
@@ -125,9 +123,9 @@ theorem ker_full_probe_of_frobenius (hA : componentModulus = m0 * M * v₁) (hq 
     Setoid.ker (fullQuotientProbe b' 𝔫 m0 M) =
       Setoid.ker (fun x : modularBasisCoordinates D q ↦ (ι (liftModularBasisVector b (middleDigits m0 M x)), outerDigits m0 M (v₁ * v') x)) := by
   subst hA hq hLocalSupportConstraint
-  have hP : P ≠ 0 := by rintro rfl; simpa using hσ 0
   exact ker_full_aux b b' σ hb' Ideal.mul_le_right _ fun x y ↦ by
-    rw [map_mul, map_natCast, mul_mem_ideal_mul_span_iff (by grind), RingHom.mem_ker, hσ, pow_eq_zero_iff hP, map_sub, sub_eq_zero]
+    rw [map_mul, map_natCast, mul_mem_ideal_mul_span_iff (by grind), RingHom.mem_ker, hσ, pow_eq_zero_iff (by rintro rfl
+                                                                                                              simpa using hσ 0), map_sub, sub_eq_zero]
 
 end Map
 
@@ -168,8 +166,7 @@ theorem lift_eq_prefix_add_mul_tail {O} [CommRing O] {D : Type} [Fintype D] {com
   classical
   simp only [liftModularBasisVector, lowerFrameTruncation, tailDigits, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have h := Nat.div_lt_of_lt_mul ((ZMod.val_lt (x j)).trans_eq hq)
-  simp only [ZMod.val_natCast, mod_eq_of_lt h, zsmul_eq_mul, Int.cast_natCast, ← mul_assoc, ← add_mul,
+  simp only [ZMod.val_natCast, mod_eq_of_lt (Nat.div_lt_of_lt_mul ((ZMod.val_lt (x j)).trans_eq hq)), zsmul_eq_mul, Int.cast_natCast, ← mul_assoc, ← add_mul,
     ← Nat.cast_mul, ← Nat.cast_add, Nat.mod_add_div]
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.CombinedDigitReductions
@@ -214,7 +211,7 @@ def idealNormFiberEquiv {M M₀ : ℕ} [NeZero M] [NeZero M₀] (h : M₀ ≤ M)
     rintro ⟨x, y⟩
     by_cases hx : x.val < M₀
     · simp only [f, hx, ite_true, val_cast_of_lt hx, val_cast_of_lt ((val_lt y).trans_le h), val_lt, natCast_zmod_val]
-    · simp [f, hx]
+    grind
   exact hf.toPerm f
 
 end ModulusTruncation
@@ -245,7 +242,8 @@ theorem exists_uniform_smaller_modulus_coupling (b : Module.Basis D ℤ (𝓞 L)
       SharedLabelAssignment.uniformEventProb, ZMod.card, filter_congr_decidable,
       card_filter_val_ge_eq_sub, Nat.cast_sub h]
   refine (DigitProbability.uniform_event_prob_mono ?_).trans
-    ((ModularCarryProb.uniformEventProb_exists_le_sum (fun j o ↦ M₀ ≤ (X o j).val)).trans_eq (by simp [hp]; ring))
+    ((ModularCarryProb.uniformEventProb_exists_le_sum (fun j o ↦ M₀ ≤ (X o j).val)).trans_eq (by simp [hp]
+                                                                                                 ring))
   intro o he
   by_contra! hn
   exact he (sum_congr rfl fun j _ ↦ by simp only [hn j, ite_true, ZMod.val_cast_of_lt (hn j)])
@@ -435,7 +433,7 @@ private theorem mixed_radix_digits {s m n : ℕ} [NeZero s] [NeZero m] (hm : s *
   dsimp only
   rw [val_natCast]
   apply Prod.ext
-  · simp [natCast_eq_natCast_iff', mod_mod_of_dvd _ (dvd_mul_right s m)]
+  · simp [natCast_eq_natCast_iff']
   · rw [mod_mul_right_div_self, add_mul_div_left _ _ (NeZero.pos s)]
     simp [add_comm]
 
@@ -514,14 +512,14 @@ private theorem residue_determined_by_tail {A : Type} {T : DigitSampleSpace → 
 private theorem large_residue_determined_by_tail {k} (hk : k ≤ G.n) :
     IsDeterminedBy (G.has_nontrivial_field_element k)
       (fun o ↦ ((fun j : {j : Fin G.n // k ≤ (j : ℕ)} ↦ G.X j o), G.Z o)) :=
-  residue_determined_by_tail G (fun o p h ↦ by simp only [large_at_height_eq_lift_Z, h])
-    (fun i hi o p hX hf ↦ by simp only [large_eq_lift_step G hi, hX, hf]) hk
+  residue_determined_by_tail G (fun o p h ↦ by simp [large_at_height_eq_lift_Z, h])
+    (fun i hi o p hX hf ↦ by simp [large_eq_lift_step G hi, hX, hf]) hk
 
 /-- Each small recursive residue with scaled R terminal value depends only on the remaining coordinates and R. -/
 theorem small_factors_through_tail_R c₀ {k} (hk : k ≤ G.n) :
     IsDeterminedBy (G.small (G.scaledRTop c₀) k) (fun ω ↦ ((fun j : {j : Fin G.n // k ≤ (j : ℕ)} ↦ G.X j ω), G.R ω)) :=
-  residue_determined_by_tail G (fun o p h ↦ by simp only [small_at_height_eq_top, scaledRTop, h])
-    (fun i hi o p hX hf ↦ by simp only [small_eq_lift_step G _ hi, hX, hf]) hk
+  residue_determined_by_tail G (fun o p h ↦ by simp [small_at_height_eq_top, scaledRTop, h])
+    (fun i hi o p hX hf ↦ by simp [small_eq_lift_step G _ hi, hX, hf]) hk
 
 def eraseSelectedCoordinates {k} hk :=
   fun ω : DigitSampleSpace ↦ ((fun j : {j : Fin G.n // j ≠ ⟨k, hk⟩} ↦ G.X j ω), G.Z ω, G.R ω,
@@ -532,7 +530,7 @@ theorem uniform_tower_input {k} (hk : k < G.n) : IsLocallyUniform (G.X k) :=
 
 theorem indep_input_and_rest {k} (hk : k < G.n) : Indep (G.X k) (eraseSelectedCoordinates G hk) :=
   (DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure
-    (((Equiv.piSplitAt (⟨k, hk⟩ : Fin G.n) fun j : Fin G.n ↦
+    (((Equiv.piSplitAt (⟨k, hk⟩ : Fin G.n) fun j ↦
       modularBasisCoordinates D (G.inputModulus j)).prodCongr (Equiv.refl _)).trans
       (Equiv.prodAssoc _ _ _)) :
     IsLocallyUniform (commonRefinement (G.X k) (eraseSelectedCoordinates G hk))).indep_generated_of_disjoint_supports
@@ -543,15 +541,13 @@ theorem indep_input_large_succ_coords {k} (hk : k < G.n) :
   (indep_input_and_rest G hk).mono (DigitProbabilityLemmas.determined_by_refl _) fun o p h ↦
     congrArg (reduceBasisCoords b (G.M (k + 1))) (large_residue_determined_by_tail G hk o p
       (Prod.ext (funext fun j ↦ congrFun (congrArg Prod.fst h) ⟨j.1, by
-        intro e
-        have := j.2
-        simp_all⟩) (congrArg (·.2.1) h)))
+        aesop⟩) (congrArg (·.2.1) h)))
 
 /-- The input at a level is independent of the next small recursive residue. -/
 theorem indep_input_small_succ c₀ {k} (hk : k < G.n) : Indep (G.X k) (G.small (G.scaledRTop c₀) (k + 1)) :=
   (indep_input_and_rest G hk).mono (DigitProbabilityLemmas.determined_by_refl _) fun ω ω' h ↦ by
-    simp only [eraseSelectedCoordinates, Prod.mk.injEq] at h
-    exact small_factors_through_tail_R G c₀ (by omega) ω ω' (Prod.ext (funext fun j ↦ congrFun h.1 ⟨j.1, fun e ↦ by have := j.2; simp_all⟩) h.2.2.1)
+    simp [eraseSelectedCoordinates] at h
+    exact small_factors_through_tail_R G c₀ (by omega) ω ω' (Prod.ext (funext fun j ↦ congrFun h.1 ⟨j.1, fun e ↦ by aesop⟩) h.2.2.1)
 
 end ResidueRecursion
 variable {b : Module.Basis D ℤ (𝓞 L)} {c} (G : PrimePowerResidueTower b c)
@@ -563,7 +559,7 @@ theorem uniform_large_coords {k} (hk : k ≤ G.n) : IsLocallyUniform (fun ω ↦
   | zero =>
     have e : k = G.n := by omega
     subst k
-    simp only [large_at_height_eq_lift_Z]
+    simp [large_at_height_eq_lift_Z]
     exact uniform_reduce_of_eq b (level_modulus_at_height_eq_base G).symm
       (by simpa only [reduce_basis_coords_lift] using G.unitIntervalMeasure.snd.joint_uniform_fst)
   | succ d ih =>
@@ -577,13 +573,11 @@ theorem uniform_large_coords {k} (hk : k ≤ G.n) : IsLocallyUniform (fun ω ↦
       let f := castHom hs (ZMod G.s)
       have hf := (uniform_tower_input G hk').comp (equal_fiber_sizes_of_surjective_add_hom
         (f.toAddMonoidHom.compLeft D) (castHom_surjective hs).comp_left)
-      change IsLocallyUniform (fun o j ↦ f (G.X k o j)) at hf
-      simpa only [f, castHom_apply, cast_eq_val] using hf
-    have hP := locally_uniform_pair_iff.2 ⟨hlow, hu, hi.symm.mono
-      (fun _ _ h ↦ congrArg (fun x j ↦ ((x j).val : ZMod G.s)) h)
-      (DigitProbabilityLemmas.determined_by_refl _)⟩
+      simpa
     let e := (MixedRadixCoordinates.combineBasisDigitsEquiv (D := D) G.s _ _ hM).symm
-    convert DigitProbabilityLemmas.locally_uniform_comp_equiv hP e.symm using 1
+    convert DigitProbabilityLemmas.locally_uniform_comp_equiv (locally_uniform_pair_iff.2 ⟨hlow, hu, hi.symm.mono
+      (fun _ _ h ↦ congrArg (fun x j ↦ ((x j).val : ZMod G.s)) h)
+      (DigitProbabilityLemmas.determined_by_refl _)⟩) e.symm using 1
     funext ω
     apply e.injective
     rw [Equiv.apply_symm_apply, large_eq_lift_step G hk' ω, reduce_basis_coords_lift]
@@ -610,21 +604,19 @@ open ResidueRecursion in
 /-- The probability that a large recursive step undergoes modular wraparound is at most the basis dimension divided by u. -/
 theorem prob_large_step_failure_le {k : ℕ} (hk : k < G.n) :
     uniformEventProb (fun ω ↦ G.has_nontrivial_field_element k ω ≠ liftModularBasisVector b (G.X k ω) + (G.s : 𝓞 L) * G.has_nontrivial_field_element (k + 1) ω) ≤ (Fintype.card D : ℝ) / G.u := by
-  have hu : (G.u : ℝ) ≠ 0 := by exact_mod_cast (pow_pos G.q₀.2.pos G.e).ne'
   refine (DigitProbability.fin_prob_congr fun ω ↦ ?_).trans_le ((ModularKernelLifts.scaled_lift_wrap_prob_le b (X₁ := G.X k) (T := fun _ ↦ 0)
     (level_modulus_eq_stride_mul_next G hk) (stride_dvd_input_modulus G k) (G.uniform_large_coords hk)
-    ((indep_input_large_succ_coords G hk).symm.mono (DigitProbabilityLemmas.determined_by_refl _) fun _ _ h ↦ by rw [h])).trans_eq ?_)
+    ((indep_input_large_succ_coords G hk).symm.mono (DigitProbabilityLemmas.determined_by_refl _) fun _ _ h ↦ by simp_all)).trans_eq ?_)
   · rw [translateModularCoords, reduce_basis_coords_zero, add_zero, lift_reduce_large_apply G hk, ← large_eq_lift_step G hk]
-  · rw [div_eq_div_iff (Nat.cast_ne_zero.2 (NeZero.ne _)) hu, input_modulus_eq_u_mul_next, level_modulus_eq_stride_mul_next G hk,
+  · rw [div_eq_div_iff (Nat.cast_ne_zero.2 (NeZero.ne _)) (by exact_mod_cast (pow_pos G.q₀.2.pos G.e).ne'), input_modulus_eq_u_mul_next, level_modulus_eq_stride_mul_next G hk,
       stride_eq_u_mul_u]
-    push_cast
-    ring
+    grind
 
 open ResidueRecursion in
 /-- The small residue coordinates are uniform when the terminal multiplier is zero or one. -/
 theorem uniform_small_coords {c₀} (hc : c₀ = 0 ∨ c₀ = 1) {k} (hk : k < G.n) :
     IsLocallyUniform (fun ω ↦ reduceBasisCoords b (G.inputModulus k) (G.small (G.scaledRTop c₀) k ω)) := by
-  simp only [small_eq_lift_step G _ hk, reduce_basis_coords_lift, reduce_basis_coords_add]
+  simp [small_eq_lift_step G _ hk, reduce_basis_coords_lift, reduce_basis_coords_add]
   exact (Indep.shearTransform (uniform_tower_input G hk) (indep_input_small_succ G c₀ hk)
     (fun y : 𝓞 L ↦ Equiv.addRight (reduceBasisCoords b (G.inputModulus k) (G.π k * y)))).1
 
@@ -648,7 +640,7 @@ private theorem small_step_capacity {k} (hk : k < G.n) :
     c ^ 4 * G.piHouseBound * ((if k + 1 < G.n then G.inputModulus (k + 1) else G.rModulus : ℕ) : ℝ) * G.u ≤ G.inputModulus k := by
   split_ifs with h
   · have e : (G.inputModulus k : ℝ) = (G.u : ℝ) * G.inputModulus (k + 1) * G.u := by
-      simp only [inputModulus, u, cast_mul, cast_pow, show G.n - k - 1 = G.n - (k + 1) - 1 + 1 by omega]
+      simp only [cast_mul, cast_pow, show G.n - k - 1 = G.n - (k + 1) - 1 + 1 by omega]
       ring
     rw [e]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right G.le_u (cast_nonneg _)) (cast_nonneg _)
@@ -666,11 +658,10 @@ private theorem translate_wrap_prob_le {k} (hk : k < G.n) {a : 𝓞 L} {t : Digi
   refine (GaloisShuktaAnalysis.FrobeniusPairingEstimates.ResiduePreservingResampling.prob_lift_translate_ne_add_le b
     (ResidueRecursion.uniform_tower_input G hk) (ht.mono (determined_by_refl _)
       (determined_by_of_comp _ (a * ·))) (B := c ^ 3 * H * M) fun ω j ↦
-      (abs_basis_coeff_le_max b _ j).trans ((G.law.basis_max_coeff_mul_le a _).trans (by gcongr; exact_mod_cast hB ω))).trans ?_
+      (abs_basis_coeff_le_max b _ j).trans ((G.law.basis_max_coeff_mul_le a _).trans (by bound))).trans ?_
   rw [div_le_div_iff₀ (by exact_mod_cast NeZero.pos (G.inputModulus k)) (by exact_mod_cast pow_pos G.q₀.2.pos G.e)]
   have h := G.law.card_le
-  calc _ ≤ c * (c ^ 3 * H * M) * G.u := by gcongr
-    _ ≤ _ := by linarith
+  nlinarith
 
 open ResidueRecursion Int in
 /-- The probability that the small recursion differs from its unreduced step is at most the reciprocal of u. -/
@@ -688,7 +679,8 @@ theorem prob_small_step_failure_le {c₀} (hc : c₀ = 0 ∨ c₀ = 1) {k} (hk :
       exact_mod_cast (basis_max_coeff_lift_lt_modulus b _).le
     · rw [show k + 1 = G.n by omega, small_at_height_eq_top G]
       rcases hc with rfl | rfl <;> simp only [scaledRTop, cast_zero, cast_one, zero_mul, one_mul]
-      · norm_cast; simp [basisCoeffMaxAbs]
+      · norm_cast
+        simp [basisCoeffMaxAbs]
       · exact_mod_cast (basis_max_coeff_lift_lt_modulus b (G.R ω)).le
 
 end PrimePowerResidueTower
@@ -723,16 +715,15 @@ theorem split_projection_surjective k hk : Surjective (proj G k hk) := by
 
 private theorem small_hybrid_ge (c₀ : ℤ) {k j} (h : k ≤ j) (hj : j ≤ G.n) :
     G.smallHybrid c₀ k j = if j < G.n then G.small (G.scaledRTop c₀) j else fun ω ↦ liftModularBasisVector b (G.R ω) := by
-  rw [smallHybrid, ite_eq_right (Nat.not_lt.2 h)]
-  split_ifs <;> first | rfl | omega
+  grind [smallHybrid]
 
 theorem large_side_sample_inl {k} (a : Fin k) : largeSideSample G k (.inl a) = G.X a := by
   funext ω
-  simp [largeSideSample, largeSideModulus, signedRelRank, largeHybrid, a.2, reduce_basis_coords_lift]
+  simp [largeSideSample, largeSideModulus, signedRelRank, largeHybrid, reduce_basis_coords_lift]
 
 theorem small_side_sample_inl (c₀ : ℤ) {k : ℕ} a : smallSideSample G c₀ k (.inl a) = G.X a := by
   funext ω
-  simp [smallSideSample, smallSideModulus, signedRelRank, smallHybrid, a.2, reduce_basis_coords_lift]
+  simp [smallSideSample, smallSideModulus, signedRelRank, smallHybrid, reduce_basis_coords_lift]
 
 open Nat in
 theorem modulus_product_pos : 0 < G.S * G.u * G.B₀ * G.rModulus :=
@@ -815,9 +806,9 @@ theorem uniform_small_side_sample {c₀ : ℤ} (hc : c₀ = 0 ∨ c₀ = 1) {k} 
     rw [small_hybrid_ge G c₀ (by omega) (by omega)]
     by_cases ht : k + 1 + (j : ℕ) < G.n
     · rw [ite_eq_left ht]
-      exact uniform_reduce_of_eq b (by simp [smallSideModulus, ht]) (G.uniform_small_coords hc ht)
+      exact uniform_reduce_of_eq b (by simp_all [smallSideModulus]) (G.uniform_small_coords hc ht)
     · rw [ite_eq_right ht]
-      exact uniform_reduce_of_eq b (q := G.rModulus) (by simp [smallSideModulus, ht])
+      exact uniform_reduce_of_eq b (q := G.rModulus) (by simp_all [smallSideModulus])
         (by simpa only [reduce_basis_coords_lift] using G.unitIntervalMeasure.snd.snd.joint_uniform_fst)
 
 open SplitInputProjections in
@@ -825,8 +816,9 @@ open SplitInputProjections in
 theorem lift_large_side_eq_hybrid {k} (hk : k < G.n) γ :
     (fun ω ↦ liftModularBasisVector b (largeSideSample G k γ ω)) = G.largeHybrid k (signedRelRank G k γ) := by
   rcases γ with a | j
-  · simp [large_side_sample_inl, signedRelRank, largeHybrid, a.2]; rfl
-  · simp only [largeSideSample, signedRelRank, Sum.elim_inr]
+  · simp [large_side_sample_inl, signedRelRank, largeHybrid]
+    rfl
+  · simp [largeSideSample, signedRelRank]
     rw [largeHybrid, ite_eq_right (by omega)]
     exact G.lift_reduce_large_eq (by omega)
 
@@ -835,14 +827,15 @@ open SplitInputProjections in
 theorem lift_small_side_eq_hybrid {c₀ : ℤ} (hc : c₀ = 0 ∨ c₀ = 1) {k} (hk : k < G.n) γ :
     (fun ω ↦ liftModularBasisVector b (smallSideSample G c₀ k γ ω)) = G.smallHybrid c₀ k (signedRelRank G k γ) := by
   rcases γ with a | j
-  · simp [small_side_sample_inl, signedRelRank, smallHybrid, a.2]; rfl
+  · simp [small_side_sample_inl, signedRelRank, smallHybrid]
+    rfl
   · funext ω
-    simp only [smallSideSample, signedRelRank, Sum.elim_inr]
+    simp [smallSideSample, signedRelRank]
     rw [small_hybrid_ge G c₀ (by omega) (by omega)]
     split_ifs with ht
-    · rw [show smallSideModulus G k (.inr j) = G.inputModulus (k + 1 + j) by simp [smallSideModulus, ht]]
+    · rw [show smallSideModulus G k (.inr j) = G.inputModulus (k + 1 + j) by simp_all [smallSideModulus]]
       exact congrFun (G.lift_reduce_small_eq hc ht) ω
-    · rw [show smallSideModulus G k (.inr j) = G.rModulus by simp [smallSideModulus, ht], reduce_basis_coords_lift]
+    · rw [show smallSideModulus G k (.inr j) = G.rModulus by simp_all [smallSideModulus], reduce_basis_coords_lift]
 
 open Fintype SplitInputProjections in
 /-- Bounds the cardinality of any input subfamily using the tower modulus product and tower height. -/
@@ -905,7 +898,7 @@ theorem one_add_stride_le_size_product (hn : 0 < G.n) : 1 + G.s ≤ G.S * G.u * 
   have hq := G.q₀.2.pos
   have hsS : G.s ≤ G.S := by bound
   have hm := Nat.mul_le_mul hsS ((Nat.pow_le_pow_right hq G.one_le_tower_exponent).trans' (by simpa using G.q₀.2.two_le) : 2 ≤ G.u)
-  have hs1 : 1 ≤ G.s := Nat.one_le_pow _ _ hq
+  have hs1 : 1 ≤ G.s := by grind
   exact (by linarith : 1 + G.s ≤ G.S * G.u).trans (Nat.le_of_dvd (SplitInputProjections.modulus_product_pos G) ⟨G.B₀ * G.rModulus, by ring⟩)
 
 variable (G) in
@@ -915,14 +908,11 @@ end ResidueTowerBounds
 open ResidueTowerBounds
 
 private theorem large_side_cases {P : ℕ → Prop} {k} γ (hI : ∀ i, P (G.inputModulus i)) (hM : ∀ i, P (G.M i)) : P (largeSideModulus G k γ) := by
-  rcases γ with a | j; exacts [hI a, hM _]
+  aesop
 
 private theorem small_side_cases {P : ℕ → Prop} {k} γ (hI : ∀ i, P (G.inputModulus i)) (hR : P G.rModulus) : P (smallSideModulus G k γ) := by
-  rcases γ with a | j
-  · exact hI a
   · dsimp only [smallSideModulus, Sum.elim_inr]
-    split_ifs
-    exacts [hI _, hR]
+    aesop
 
 /-- Every large side modulus satisfies the required lower bound in terms of the scale and digit depth. -/
 theorem scale_lower_bound_le_large_side_modulus (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) {k} (hk : k < G.n) γ :
@@ -945,9 +935,10 @@ theorem dim_mul_log_large_side_le_T (hF : G.IsAdmissiblePartitionPair w c sc g p
   large_side_cases (P := fun m ↦ (Fintype.card w.D : ℝ) * Real.log m ≤ sc.T) γ (dim_mul_log_input_modulus_le_T hF) fun m ↦
     dim_mul_log_le_T_of_le_product hF (NeZero.pos _) (by
       have hq := G.q₀.2.pos
-      have hu : 1 ≤ G.u := Nat.one_le_pow _ _ hq
+      have hu : 1 ≤ G.u := by grind
       have hr : 1 ≤ G.rModulus := NeZero.pos G.rModulus
-      exact le_trans (show G.M m ≤ G.S * G.B₀ by bound) (by grw [← hu, ← hr]; simp))
+      exact le_trans (show G.M m ≤ G.S * G.B₀ by bound) (by grw [← hu, ← hr]
+                                                            simp))
 
 /-- The dimension times the logarithm of every small side modulus is bounded by T. -/
 theorem dim_mul_log_small_side_le_T (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) {k} (hk : k < G.n)
@@ -1001,7 +992,7 @@ open NumberField in
 theorem log_one_add_house_stride_le_T (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) {k : ℕ} (hk : k < G.n) :
     Real.log (1 + house (((G.s : ℕ) : 𝓞 L) : L)) ≤ sc.T := by
   rw [house_natCast_ringOfIntegers]
-  have log_one_add_sum_le_add_log {h} (h0 : 0 ≤ h) (hh : 1 + h ≤ ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ)) : Real.log (1 + h) ≤ sc.T := (Real.log_le_log (by positivity) hh).trans (by simpa using kl_term_le_sub_and_eq_iff hF (t := 1) (by nlinarith [one_le_card_basis_index w]))
+  have log_one_add_sum_le_add_log {h} (h0 : 0 ≤ h) (hh : 1 + h ≤ ((G.S * G.u * G.B₀ * G.rModulus : ℕ) : ℝ)) := (Real.log_le_log (by positivity) hh).trans (by simpa using kl_term_le_sub_and_eq_iff hF (t := 1) (by nlinarith [one_le_card_basis_index w]))
   exact log_one_add_sum_le_add_log (Nat.cast_nonneg _) (by exact_mod_cast one_add_stride_le_size_product G (by omega))
 
 open NumberField Real in
@@ -1015,12 +1006,12 @@ theorem log_one_add_house_small_coeff_le_T (hF : G.IsAdmissiblePartitionPair w c
   apply le_trans ?_ (pi_house_le_stride G)
   rcases hc with rfl | rfl <;> split_ifs <;>
     first | simpa using G.pi_house_le_bound k
-          | simpa [house, map_zero] using zero_le_one.trans G.one_le_pi_house_bound
+          | simpa [house] using zero_le_one.trans G.one_le_pi_house_bound
 
 open NumberField in
 theorem log_one_add_house_zero_le_T (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) :
     Real.log (1 + house ((0 : 𝓞 L) : L)) ≤ sc.T := by
-  simpa [house, map_zero] using
+  simpa [house] using
     (mul_nonneg (by positivity) (Nat.cast_nonneg _)).trans hF.card_le
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower.TowerCoordinateSplit
@@ -1059,14 +1050,14 @@ theorem upper_triangular_bound_injective : Function.Injective (upperTriangularBo
   intro x y h
   funext ⟨j, hj⟩
   have e := congrFun h ⟨j, hj⟩
-  simp only [upperTriangularBound] at e
+  simp [upperTriangularBound] at e
   by_cases hjn : j < n
   · have h' := congrFun h ⟨j + 1, by omega⟩
-    simp only [upperTriangularBound] at h'
+    simp [upperTriangularBound] at h'
     by_cases hk : k < j <;>
       simpa [triangular_chain_step b n k a _ hjn, extendCoordsByZero, hj, hk, h'] using e
   · obtain rfl : j = n := by omega
-    simpa [triangularChain, modularHornerRec, extendCoordsByZero, hj] using e
+    simpa [triangularChain, modularHornerRec, extendCoordsByZero] using e
 
 /-- The equivalence on finite modular coordinate families induced by the triangular backward recursion. -/
 def triangularChainEquiv [NeZero m] : (Fin (n + 1) → modularBasisCoordinates D m) ≃ (Fin (n + 1) → modularBasisCoordinates D m) :=
@@ -1082,8 +1073,7 @@ theorem exists_uniform_chain_approx_off_cut [NeZero m] (hk : k ≤ n) (ℓ H : �
     ∃ E : DigitSampleSpace → (Fin (n + 1) → modularBasisCoordinates D m), IsLocallyUniform E ∧
       uniformEventProb (fun ω ↦ ∃ j : Fin (n + 1), (j : ℕ) ≠ k ∧ E ω j ≠ reduceBasisCoords b m (H j ω)) ≤ ∑ j, ε j + n * w := by
   refine ⟨fun ω ↦ triangularChainEquiv b n k a (F ω), DigitProbabilityLemmas.locally_uniform_comp_equiv hF _, ?_⟩
-  let B := fun (j : Fin (n + 1)) ω ↦ F ω j ≠ reduceBasisCoords b m (ℓ j ω)
-  let C := fun j ω ↦ H j ω ≠ ℓ j ω + a j * H (j + 1) ω
+  let B := fun j ω ↦ F ω j ≠ reduceBasisCoords b m (ℓ j ω)
   refine DigitFiltrationStabilizerProjection.eventProb_le_add_of_covered (B := fun ω ↦ ∃ j ∈ univ, B j ω)
     ((uniformEventProb_exists_le_sum _ _).trans (sum_le_sum fun j _ ↦ hFiberMismatchProbBound j))
     ((uniformEventProb_exists_le_sum _ _).trans ((sum_le_sum fun j hj ↦ hchain j (mem_Ioo.1 hj).1 (mem_Ioo.1 hj).2).trans ?_))
@@ -1092,7 +1082,7 @@ theorem exists_uniform_chain_approx_off_cut [NeZero m] (hk : k ≤ n) (ℓ H : �
     gcongr
     omega
   · intro ω hB hC
-    dsimp only [B, C] at hB hC
+    dsimp only [B] at hB hC
     push Not at hB hC
     have key (j : ℕ) (hj : j ≤ n) : j ≠ k →
         triangularChain b n k a (extendCoordsByZero n (F ω)) j = reduceBasisCoords b m (H j ω) := by
@@ -1107,7 +1097,7 @@ theorem exists_uniform_chain_approx_off_cut [NeZero m] (hk : k ≤ n) (ℓ H : �
         split_ifs with hh
         · rw [ih (by omega), hC j (mem_Ioo.2 ⟨hh, hj⟩), reduce_basis_coords_add, mulResidueCoords,
             ModularKernelLifts.ModularCoordinateCongruences.modular_repr_mul_congr b _ (reduce_basis_coords_lift b _)]
-        · rw [hUniformPointwiseBound j (by omega)]
+        grind
     exact fun ⟨j, hj, he⟩ ↦ he (key j (le_of_lt_succ j.2) hj)
 
 end TriangularResidueChains
@@ -1150,19 +1140,19 @@ theorem exists_uniform_input_reductions {terminalModulus : ℕ} [NeZero terminal
   obtain ⟨F', _, hu, -, he⟩ := locally_uniform_of_interval_shear (fun _ ↦ b) hX (DigitProbability.local_const_variable ()) (DigitProbability.indep_const_of_local hX.1) (by
     rintro (k | _)
     · exact hComponentBound.trans (hbase k)
-    · exact hMatrixOrIndexCompatibility)
+    simpa)
   have hp α : uniformEventProb (fun o ↦ F' α o ≠ reduceBasisCoords b m (liftModularBasisVector b (X o α))) ≤
       Fintype.card D * (m : ℝ) / cycleIncidence G terminalModulus α :=
     (DigitProbability.uniform_event_prob_mono fun o hS heq ↦ hS (by
       rw [heq, reduce_basis_coords_add, reduce_basis_coords_lift, eq_comm, add_eq_left]
-      simp [reduce_basis_coords_eq_zero_iff, Ideal.mem_span_singleton, zsmul_eq_mul])).trans (he α)
+      simp [reduce_basis_coords_eq_zero_iff, Ideal.mem_span_singleton])).trans (he α)
   refine ⟨fun ω j ↦ F' (finSumFinEquiv.symm j) ω,
     DigitProbabilityLemmas.locally_uniform_comp_equiv (DigitProbabilityLemmas.locally_uniform_comp_equiv hu
       (Equiv.arrowProdEquivProdArrow _ _ _)).joint_uniform_fst (Equiv.arrowCongr finSumFinEquiv (Equiv.refl _)), ?_⟩
   refine Fin.lastCases ?_ (fun j ↦ ?_)
-  · simp only [finSumFinEquiv_symm_last, Fin.val_last, localPrimeTriple, lt_irrefl, ite_false]
-    exact hp (inr 0)
-  · simp only [finSumFinEquiv_symm_apply_castSucc, Fin.val_castSucc, localPrimeTriple, j.2, ite_true]
+  · simp only [finSumFinEquiv_symm_last, localPrimeTriple, lt_irrefl]
+    aesop
+  · simp [finSumFinEquiv_symm_apply_castSucc, Fin.val_castSucc, localPrimeTriple, j.2]
     exact (hp (inl j)).trans (div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast G.tower_base_pos) (Nat.cast_le.2 (hbase j)))
 
 end TowerInputReduction
@@ -1191,8 +1181,7 @@ theorem exists_uniform_hybrid_approx {q : ℕ} [NeZero q] {T : DigitSampleSpace 
     exact ⟨E, hE, h.trans (by simpa [Fin.sum_univ_castSucc] using hβ' hd)⟩
   · obtain ⟨E₀, hE₀, -⟩ := exists_uniform_indep_of_local (Fin (G.n + 1) → modularBasisCoordinates D m) (local_const_variable ())
     refine ⟨E₀, hE₀, (finite_entropy_formula _).trans ((hβ' hd).trans' ?_)⟩
-    have h1 := (Nat.cast_le.2 (not_le.1 hm).le).trans (le_mul_of_one_le_left (by positivity) hd)
-    exact ((one_le_div (by exact_mod_cast NeZero.pos q)).2 h1).trans (le_add_of_le_of_nonneg (le_add_of_nonneg_left (by positivity)) (by positivity))
+    exact ((one_le_div (by exact_mod_cast NeZero.pos q)).2 ((Nat.cast_le.2 (not_le.1 hm).le).trans (le_mul_of_one_le_left (by positivity) hd))).trans (le_add_of_le_of_nonneg (le_add_of_nonneg_left (by positivity)) (by positivity))
 
 /-- Constructs a jointly uniform modular approximation to the large hybrid family away from one level with an explicit mismatch bound. -/
 theorem exists_uniform_large_hybrid_approx {k : ℕ} (hk : k ≤ G.n) (m : ℕ) [NeZero m] :
@@ -1200,9 +1189,11 @@ theorem exists_uniform_large_hybrid_approx {k : ℕ} (hk : k ≤ G.n) (m : ℕ) 
       uniformEventProb (fun ω ↦ ∃ j : Fin (G.n + 1), (j : ℕ) ≠ k ∧ E ω j ≠ reduceBasisCoords b m (G.largeHybrid k j ω)) ≤
         (Fintype.card D : ℝ) * (2 * ((G.n : ℝ) + 1) * m / G.B₀ + ((G.n : ℝ) + 1) / G.u) :=
   G.exists_uniform_hybrid_approx ((DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure (Equiv.prodAssoc _ _ _).symm).joint_uniform_fst) le_rfl hk m (fun _ ↦ ((G.s : ℕ) : 𝓞 L)) (Fintype.card D / G.u) (by positivity)
-    (fun _ ↦ sub_nonneg.1 (by ring_nf; positivity)) (fun j hj ↦ ite_eq_left hj)
+    (fun _ ↦ sub_nonneg.1 (by ring_nf
+                              positivity)) (fun j hj ↦ ite_eq_left hj)
     (fun h ↦ (ite_eq_right (by omega)).trans (funext (ResidueRecursion.large_at_height_eq_lift_Z G)))
-    fun j h1 h2 ↦ by unfold largeHybrid; split_ifs <;> first | omega | exact G.prob_large_step_failure_le h2
+    fun j h1 h2 ↦ by unfold largeHybrid
+                     split_ifs <;> first | omega | exact G.prob_large_step_failure_le h2
 
 end PrimePowerResidueTower
 end ShuktaAnalysis.Field
@@ -1232,7 +1223,6 @@ theorem exists_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c sc g p
     ∃ E : (Fin k ⊕ Fin (G.n - k)) × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ sc.n), w.IsApproximateGaloisResidueFamily P sc.n (sc.τ / 4) E V := by
   classical
   have hP' := hF.scale_capacity_bound.2.2.1.2.1 hP
-  haveI : NeZero ((P : ℕ) ^ sc.n) := ⟨pow_ne_zero _ P.2.ne_zero⟩
   obtain ⟨E₀, hAuxiliaryUniform, hpr⟩ := hH ((P : ℕ) ^ sc.n)
   have hr (a : Fin k ⊕ Fin (G.n - k)) : signedRelRank G k a ≤ G.n ∧ signedRelRank G k a ≠ k := by
     cases a <;> simp [signedRelRank] <;> omega
@@ -1245,7 +1235,7 @@ theorem exists_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c sc g p
       (IsLocallyUniform.of_reindexing hAuxiliaryUniform hf) using 1
   refine le_trans ?_ (hpr.trans ?_)
   · refine DigitProbability.uniform_event_prob_mono (fun o ho ↦ ⟨f α, (hr α).2, fun heq ↦ ho ?_⟩)
-    simp only [heq, eval_reduced_basis_coords, galois_residue_hom_apply, hV, ShuktaAnalyticData.readIndexedCoordinate, dif_pos hP']
+    simp [heq, eval_reduced_basis_coords, hV, ShuktaAnalyticData.readIndexedCoordinate, dif_pos hP']
     rfl
   · rw [cast_pow]
     have hQ := OmittedLevelReductions.coe_r_modulus_le_base G
@@ -1253,13 +1243,12 @@ theorem exists_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c sc g p
     let x : ℝ := ((P : ℕ) : ℝ) ^ sc.n
     let u : ℝ := G.n + 1
     let d : ℝ := card w.D
-    have hu : 1 ≤ u := le_add_of_nonneg_left (cast_nonneg _)
-    have hx : 0 ≤ x := by positivity
+    have hu : 1 ≤ u := by aesop
     have h1 := hF.prime_power_error_le_tau_eighth P hP
     have h2 := hF.tower_carry_error_le_tau
-    change d * (2 * u * x / G.B₀ + 2 * x / G.rModulus + u / G.u) ≤ _
-    calc _ ≤ d * (2 * u * x / G.rModulus + 2 * u * x / G.rModulus + u / G.u) := by gcongr; nlinarith
-      _ ≤ _ := by linear_combination h1 + h2 / 8
+    calc _ ≤ d * (2 * u * x / G.rModulus + 2 * u * x / G.rModulus + u / G.u) := by gcongr
+                                                                                   nlinarith
+      _ ≤ _ := by grind
 
 /-- Constructs approximate prime power digit reductions of the large side family with error at most one quarter of tau. -/
 theorem exists_large_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) {k : ℕ} (hk : k < G.n) {P : Nat.Primes}
@@ -1267,7 +1256,7 @@ theorem exists_large_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c 
     ∃ E : (Fin k ⊕ Fin (G.n - k)) × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ sc.n),
       w.IsApproximateGaloisResidueFamily P sc.n (sc.τ / 4) E (fun γ ↦ w.liftBasisVariable 1 (largeSideSample G k γ)) :=
   exists_side_digit_reduction hF hk hP (lift_large_side_eq_hybrid G hk) fun m _ ↦ (G.exists_uniform_large_hybrid_approx hk.le m).imp
-    fun _ h ↦ ⟨h.1, h.2.trans (by gcongr; exact le_add_of_nonneg_right (by positivity))⟩
+    fun _ h ↦ ⟨h.1, h.2.trans (by bound)⟩
 
 /-- Constructs approximate prime power digit reductions of the small side family with error at most one quarter of tau. -/
 theorem exists_small_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ G₀ e₀ ε₀) {c₀ : ℤ} (hc : c₀ = 0 ∨ c₀ = 1) {k : ℕ}
@@ -1277,13 +1266,17 @@ theorem exists_small_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c 
   exists_side_digit_reduction hF hk hP (lift_small_side_eq_hybrid G hc hk) fun m _ ↦ G.exists_uniform_hybrid_approx ((DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure
     ((Equiv.prodAssoc _ _ _).symm.trans (Equiv.prodProdProdComm _ _ _ _))).joint_uniform_fst)
     (ResidueTowerBounds.r_modulus_le_base G) hk.le m (fun i ↦ G.π i * (if i + 1 = G.n then (c₀ : 𝓞 L) else 1)) (1 / G.u) (by positivity)
-    (fun hd ↦ by obtain ⟨d, hd, e⟩ := le_iff_exists_nonneg_add.1 hd; rw [← e]; exact sub_nonneg.1 (by ring_nf; positivity))
+    (fun hd ↦ by obtain ⟨d, hd, e⟩ := le_iff_exists_nonneg_add.1 hd
+                 rw [← e]
+                 exact sub_nonneg.1 (by ring_nf
+                                        positivity))
     (fun j hj ↦ ite_eq_left hj) (fun h ↦ (ite_eq_right (by omega)).trans (ite_eq_left rfl))
     fun j h1 h2 ↦ (DigitProbability.fin_prob_congr fun ω ↦ by
       unfold smallHybrid
       split_ifs <;> try omega
-      · rw [‹j + 1 = G.n›, ResidueRecursion.small_at_height_eq_top]; simp only [scaledRTop, mul_assoc]
-      · rw [mul_one]).trans_le (G.prob_small_step_failure_le hc h2)
+      · rw [‹j + 1 = G.n›, ResidueRecursion.small_at_height_eq_top]
+        simp [scaledRTop, mul_assoc]
+      simp).trans_le (G.prob_small_step_failure_le hc h2)
 
 end ShuktaAnalysis.Field.PrimePowerResidueTower.TowerCoordinateSplit
 namespace ShuktaAnalysis.Field
@@ -1315,8 +1308,7 @@ theorem exists_action_realizing_small_residues : ∃ γ : DigitRenamingGroup,
       · change liftModularBasisVector b (reduceBasisCoords b _ _) = _
         rw [small_eq_lift_step G _ h ω, reduce_basis_coords_lift]
       · rw [show (k : ℕ) + 1 = G.n by omega, small_at_height_eq_top]
-    simp only [f, Y, he, small_eq_lift_step G _ k.2, reduce_basis_coords_lift,
-      reduce_basis_coords_add, add_sub_cancel_right]
+    simp [f, Y, he, small_eq_lift_step G _ k.2, reduce_basis_coords_lift, reduce_basis_coords_add]
   have hU := G.unitIntervalMeasure.joint_uniform_fst
   have hs : Function.Surjective f := fun t ↦ (hU.surjective t).elim fun ω h ↦ ⟨Y ω, (hf ω).trans h⟩
   let e := Equiv.ofBijective f hs.bijective_of_finite
@@ -1330,23 +1322,22 @@ theorem exists_action_realizing_small_residues : ∃ γ : DigitRenamingGroup,
   have hw0 := fun {i} ↦ G.prob_small_step_failure_le (k := i) (Or.inl rfl)
   have hSmallStepWithR := fun {i} ↦ G.prob_small_step_failure_le (k := i) (Or.inr rfl)
   unfold scaledRTop at hw0 hSmallStepWithR
-  simp only [cast_zero, zero_mul, cast_one, one_mul] at hw0 hSmallStepWithR
+  simp at hw0 hSmallStepWithR
   refine (DigitProbability.uniform_event_prob_mono fun ω hω ↦ ?_).trans ((ModularCarryProb.uniformEventProb_exists_le_sum fun (i : Fin G.n) ω ↦
       G.small (fun _ ↦ 0) i ω ≠ _ ∨ G.small (fun ω ↦ liftModularBasisVector b (G.R ω)) i ω ≠ _).trans
-    ((sum_le_sum fun (i : Fin G.n) _ ↦ DigitFiltrationStabilizerProjection.event_prob_or_le_add (hw0 i.2) (hSmallStepWithR i.2)).trans ?_))
+    ((sum_le_sum fun i _ ↦ DigitFiltrationStabilizerProjection.event_prob_or_le_add (hw0 i.2) (hSmallStepWithR i.2)).trans ?_))
   · by_contra! hno
     refine hω ?_
-    have h := Nat.decreasingInduction' (P := fun j ↦ G.small (fun _ ↦ 0) j ω +
+    change liftModularBasisVector b (translateModularCoords b (renameDigits γ (G.X k) ω)
+      (G.suffixProduct k * liftModularBasisVector b (renameDigits γ G.R ω))) = _
+    rw [hX k hk, hR, translateModularCoords, ← reduce_basis_coords_add, (Nat.decreasingInduction' (P := fun j ↦ G.small (fun _ ↦ 0) j ω +
         G.suffixProduct j * liftModularBasisVector b (G.R ω) = G.small (fun o ↦ liftModularBasisVector b (G.R o)) j ω)
       (fun j hj _ ih ↦ by
         obtain ⟨h0, h1⟩ := hno ⟨j, hj⟩
         rw [h0, h1, ← ih, suffixProduct, prod_eq_prod_Ico_succ_bot hj, ← suffixProduct]
-        ring) hk.le (by simp [small_at_height_eq_top, suffixProduct])
-    change liftModularBasisVector b (translateModularCoords b (renameDigits γ (G.X k) ω)
-      (G.suffixProduct k * liftModularBasisVector b (renameDigits γ G.R ω))) = _
-    rw [hX k hk, hR, translateModularCoords, ← reduce_basis_coords_add, h, small_eq_lift_step G _ hk ω, reduce_basis_coords_lift]
-  · simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring_nf; exact le_rfl
+        ring) hk.le (by simp [small_at_height_eq_top, suffixProduct])), small_eq_lift_step G _ hk ω, reduce_basis_coords_lift]
+  · simp 
+    grind
 
 end PrimePowerResidueTower
 end ShuktaAnalysis.Field
@@ -1389,7 +1380,8 @@ theorem reduce_large_rec_eq_weighted_sum ω {k} (hk : k ≤ G.n) :
 /-- The initial large residue is the reduced lift of the weighted input sum plus the scaled terminal Z lift. -/
 theorem large_zero_eq_lift_lam_add_top (ω : DigitSampleSpace) :
     G.has_nontrivial_field_element 0 ω = liftModularBasisVector b (reduceBasisCoords b (G.M 0) (lam G ω + (G.S : 𝓞 L) * liftModularBasisVector b (G.Z ω))) := by
-  rw [show (G.S : 𝓞 L) = (G.s : 𝓞 L) ^ G.n by push_cast; ring]
+  rw [show (G.S : 𝓞 L) = (G.s : 𝓞 L) ^ G.n by push_cast
+                                              ring]
   simpa only [lam, Finset.range_eq_Ico, Nat.sub_zero, PrimePowerResidueTower.ResidueRecursion.lift_reduce_large_apply G (Nat.zero_le _)] using
     congrArg (liftModularBasisVector b) (reduce_large_rec_eq_weighted_sum G ω (Nat.zero_le G.n))
 
@@ -1397,9 +1389,8 @@ open DigitProbabilityLemmas in
 theorem exists_reindexing_extension {j} (hj : j < G.N) : ∃ g : DigitRenamingGroup,
     (∀ k < G.n, renameDigits g (G.X k) = fun ω ↦ translateModularCoords b (G.X k ω) (G.suffixProduct k * liftModularBasisVector b (G.rCopies j ω))) ∧ renameDigits g G.Z = G.zCopies j := by
   classical
-  have hX := G.unitIntervalMeasure.joint_uniform_fst
   have hI := G.unitIntervalMeasure.indep_generated_of_disjoint_supports
-  have ⟨hu, hi⟩ := Indep.shearTransform hX
+  have ⟨hu, hi⟩ := Indep.shearTransform G.unitIntervalMeasure.joint_uniform_fst
     (hI.mono (determined_by_refl _) fun _ _ h ↦ congrArg (fun p ↦ p.2.2 ⟨j, hj⟩) h) fun w ↦
     Equiv.addRight (fun k ↦ reduceBasisCoords b (G.inputModulus k) (G.suffixProduct k * liftModularBasisVector b w.1))
   have hz := (IsLocallyUniform.trivialObject G.unitIntervalMeasure.snd.snd.snd ⟨j, hj⟩).snd
@@ -1432,9 +1423,9 @@ theorem prob_suffix_shift_wrap_le {j k} (hj : j < G.N) (hk : k < G.n) :
     fun ω ω' h ↦ congrArg (fun p ↦ liftModularBasisVector b (p.2.2.2 ⟨j, hj⟩).1) h) (house_prod_le_pow_card G)
     (fun ω ↦ cast_le.2 (basis_max_coeff_lift_lt_modulus b _).le) ?_
   let m := G.n - k - 1
-  have hm : G.n - k = m + 1 := by dsimp [m]; omega
+  have hm : G.n - k = m + 1 := by omega
   have e : (G.inputModulus k : ℝ) = G.B₀ * ((G.s : ℝ) ^ m * G.u) := by
-    simp only [inputModulus, s, u, cast_mul, cast_pow, ← pow_mul]
+    simp 
     ring
   rw [e, hm, pow_succ]
   calc _ = c ^ 4 * G.piHouseBound * G.rModulus * (G.piHouseBound ^ m * G.u) := by ring
@@ -1459,18 +1450,15 @@ theorem exists_bounded_tower_ideal_reps {N₀ : ℕ} [NeZero N₀] (hN₀ : Nat.
   classical
   let 𝔞 : Ideal (𝓞 L) := Ideal.span {G.weightedSuffixSum, (G.S : 𝓞 L)}
   let 𝔫 : Ideal (𝓞 L) := Ideal.span {((N₀ : ℕ) : 𝓞 L)}
-  have hS : (G.S : 𝓞 L) ∈ 𝔞 := Ideal.subset_span (by simp)
-  have h0 :=
-    (𝔞 * 𝔫).ne_bot_iff.2 ⟨_, Ideal.mul_mem_mul hS (Ideal.mem_span_singleton_self _), by simp [G.q₀.2.ne_zero, NeZero.ne N₀]⟩
-  have hcN : IsCoprime (N₀ : 𝓞 L) (G.S : 𝓞 L) := by
-    simpa using (hN₀.pow_right (2 * G.e * G.n)).isCoprime.map (Int.castRingHom (𝓞 L))
-  have hsup : 𝔫 ⊔ 𝔞 = ⊤ := top_unique (((Ideal.isCoprime_span_singleton_iff _ _).2 hcN).sup_eq.ge.trans
+  have hS : (G.S : 𝓞 L) ∈ 𝔞 := by aesop
+  have hsup : 𝔫 ⊔ 𝔞 = ⊤ := top_unique (((Ideal.isCoprime_span_singleton_iff _ _).2 (by
+    simpa using (hN₀.pow_right (2 * G.e * G.n)).isCoprime.map (Int.castRingHom (𝓞 L)))).sup_eq.ge.trans
     (sup_le_sup_left ((Ideal.span_singleton_le_iff_mem 𝔞).2 hS) _))
-  obtain ⟨y, hy, hsize⟩ := G.law.scalar_extension_comparison h0
+  obtain ⟨y, hy, hsize⟩ := G.law.scalar_extension_comparison ((𝔞 * 𝔫).ne_bot_iff.2 ⟨_, Ideal.mul_mem_mul hS (Ideal.mem_span_singleton_self _), by simp [G.q₀.2.ne_zero, NeZero.ne N₀]⟩)
   refine @Classical.skolem (modularBasisCoordinates D N₀) (fun _ ↦ 𝓞 L)
     (fun r z ↦ z ∈ 𝔞 ∧ reduceBasisCoords b N₀ z = r ∧ (basisCoeffMaxAbs b z : ℝ) ≤ c * A * N₀) |>.1 ?_
   intro r
-  obtain ⟨x, hx, v, hv, e⟩ := Submodule.mem_sup.1 (show liftModularBasisVector b r ∈ 𝔫 ⊔ 𝔞 by simp [hsup])
+  obtain ⟨x, hx, v, hv, e⟩ := Submodule.mem_sup.1 (show liftModularBasisVector b r ∈ 𝔫 ⊔ 𝔞 by simp_all)
   let q := Ideal.Quotient.mk (𝔞 * 𝔫) v
   have hc := G.law.one_le
   have hq := Ideal.Quotient.eq.1 (hy q)

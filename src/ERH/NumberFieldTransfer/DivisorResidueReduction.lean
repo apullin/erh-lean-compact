@@ -152,7 +152,8 @@ theorem height_log_param_bounds {T β m f A} {c : ℕ} (hT : 100 ≤ T) (hb : 1 
     _ ≤ _ := by
       have : 19 ≤ T := by linarith
       rw [show T ^ 1000 = T ^ 999 * T by ring]
-      gcongr; omega
+      gcongr
+      omega
 
 theorem prime_weight_threshold_le_lambda {T β modulusFactor basisIndexDecidableEq fieldConstant Λ} {cH : ℕ} (hT : 100 ≤ T) (hβ : 1 ≤ β) (hN1 : 1 ≤ modulusFactor) (hFactorLeScale : modulusFactor ≤ T)
     (hDenominatorCondition : 0 ≤ basisIndexDecidableEq) (hCoordinateSupportBound : basisIndexDecidableEq ≤ T) (hc0 : 0 ≤ fieldConstant) (hConstantLeThreshold : fieldConstant ≤ T) (hΛ : (β * T) ^ (3 * cH + 1000) ≤ Λ) :
@@ -543,14 +544,13 @@ theorem truncated_filtration_pairing_le_red c {g} (hg : g.det = 1)
     (hq : 2 * n ≤ q) :
     c.finiteJetPairing (toF g) z n ≤ (Z.reduceDivisorFiltration c).finiteJetPairing (projectiveChartMatrix x) (Z.reduceFiltration z) n + Z.integratedReductionOrder c x q := by
   open PolynomialBundleEstimates in
-  have hd : (toF (𝔽 := 𝔽) g).det ≠ 0 := by
-    change ((algebraMap O 𝔽).mapMatrix g).det ≠ 0
-    rw [← RingHom.map_det, hg, map_one]
-    simp
   have hG := integrable_centered_jet_pairing (Z.reduceDivisorFiltration c) (FiltrationDegreeObjectives.projective_matrix_det_ne_zero x) (Z.reduce_preserves_finite_level hz)
   have hO := Z.integrable_scalar_extension_order c x q
   have hm := (Z.reduceFiltration_mean_eq z).1
-  refine (MeasureTheory.integral_mono (integrable_centered_jet_pairing c hd hz) (hG.add hO) fun a ↦ ?_).trans_eq (MeasureTheory.integral_add hG hO)
+  refine (MeasureTheory.integral_mono (integrable_centered_jet_pairing c (by
+    change ((algebraMap O 𝔽).mapMatrix g).det ≠ 0
+    rw [← RingHom.map_det, hg, map_one]
+    simp) hz) (hG.add hO) fun a ↦ ?_).trans_eq (MeasureTheory.integral_add hG hO)
   have hs := Z.truncated_divisor_pairing_le_red (c.deg a) hg hgx hz hq
   have hst : (Z.reduceDivisorFiltration c).step a = Z.reduceGradedDivisor (c.step a) := rfl
   grind [Pi.add_apply]
@@ -651,14 +651,12 @@ theorem reduction_order_le_of_ratio_gap {k : ℕ} (D : DivisorFiltrationData M k
   let H := Z.reducedDivisorEval D.divisorFiltration p
   have hR : radialNorm H ≤ r := by
     refine (le_of_eq ((pow_left_inj₀ (radial_norm_nonneg _) (radial_norm_nonneg _) two_ne_zero).1 ?_)).trans hr
-    simp only [H, ValuedFiltration.radial_norm_sq_eq_slope_second_moment,
-      Z.reduced_eval_distribution_eq D.divisorFiltration hp (by simp : ((0 : 𝔽), (1 : 𝔽)) ≠ 0)]
+    simp [H, ValuedFiltration.radial_norm_sq_eq_slope_second_moment,
+   Z.reduced_eval_distribution_eq D.divisorFiltration hp (by simp : ((0 : 𝔽), (1 : 𝔽)) ≠ 0)]
   have cmp (c : ℝ≥0) (a b : M.F) (h : dist a (c • b) ≤ δ) :
       conePairing H (Z.reduceFiltration a) - r * δ ≤ c * conePairing H (Z.reduceFiltration b) := by
-    have hd :=
-      (Z.dist_reduce_filtration_le a (c • b)).trans h
     have h' := (MetricCone.cone_pairing_sub_le_norm_mul_dist H (Z.reduceFiltration a) (Z.reduceFiltration (c • b))).trans
-      (mul_le_mul hR hd dist_nonneg ((radial_norm_nonneg H).trans hR))
+      (mul_le_mul hR ((Z.dist_reduce_filtration_le a (c • b)).trans h) dist_nonneg ((radial_norm_nonneg H).trans hR))
     rw [Z.reduceFiltration_box_eq, cone_pairing_smul_right] at h'
     linarith
   have infty_filtration_pairing_sub_deg_le c {n} (hy : IsBoundedIntegralFiltration y n) V (hV : infty ∉ V) {p} (hp : p ≠ 0) : c.finiteJetPairing (projectiveChartMatrix infty) y n - c.degreeDefect + ∑ x ∈ V, Z.integratedReductionOrder c x q ≤ conePairing (Z.reducedDivisorEval c p) (Z.reduceFiltration y) := by
@@ -913,16 +911,12 @@ theorem sum_progression_orders_le_jet_bound {ι : O →+* primeFieldAlgClosure P
     let Y := X ⊓ Uq.pullbackTensorValuation V
     have hY := B.T.inf_comap_mem_closed V X hX Uq (B.T.shift_mem_closed _ _ (hB _))
     have hYC : Y ≤ C := by
-      have hh : L * V = (d : ℤ) • 1 := by simpa [d] using hL
-      have h := B.has_prime_shift_action Y hY (d : ℤ) (by dsimp [d]
-                                                          exact_mod_cast Nat.mul_ne_zero (pow_ne_zero _ P.2.ne_zero) (Nat.factorial_ne_zero _))
+      have hh : L * V = (d : ℤ) • 1 := by aesop
+      have h := B.has_prime_shift_action Y hY (d : ℤ) (by exact_mod_cast Nat.mul_ne_zero (pow_ne_zero _ P.2.ne_zero) (Nat.factorial_ne_zero _))
       rw [padicValInt.of_nat] at h
       have hC : B.T.approx_tensor_pow (w : ℝ) C = Uq := by
-        dsimp only [C, Uq]
         rw [← shift_add_closed _ _ (hB _)]
-        congr 1
-        dsimp [t]
-        ring
+        aesop
       apply (B.T.shift_le_shift_iff_closed (w : ℝ) hY (B.T.shift_mem_closed _ _ (hB _))).1
       rw [hC, ← h, ← hh, ← subspace_map_map_eq_mul]
       exact (subspace_map_mono L (subspace_map_le_iff_le_pullback.2 inf_le_right)).trans (ClosedSystemBasic.map_shift_base_pow_le _ _)
@@ -960,7 +954,7 @@ theorem sum_progression_orders_le_jet_bound {ι : O →+* primeFieldAlgClosure P
       linarith
     have hpoint (i : Fin q) := B.local_order_le_mul_endomorphism_rank 𝔟 (u + (P : ℕ) * (i : ℕ)) E.cast_nonneg e
     have hsum := sum_le_sum fun i (_ : i ∈ univ) ↦ (hpoint i).1
-    simp [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at hsum
+    simp [sum_add_distrib, nsmul_eq_mul] at hsum
     have hm (i : Fin q) (_ : i ∈ univ) := (hpoint i).2.2
     have h := ENNReal.toReal_mono (ENNReal.sum_ne_top.2 hm) hrel
     rw [ENNReal.toReal_sum hm] at h
@@ -969,15 +963,14 @@ theorem sum_progression_orders_le_jet_bound {ι : O →+* primeFieldAlgClosure P
       Z.reduced_matrix_rank_eq_local_rank W (𝔟.b e)
     have he : W.map ι = jetExtractionMatrix (projectiveChartMatrix (ι u : OnePoint _)) q e := by
       rw [← map_integral_shear_eq_affine_chart ι u, map_jet_eq_map_trunc_mul_adjugate ι (by simp)]
-      simp only [W, g, Matrix.map_mul, show (!![(1 : O), -u; 0, 1]).adjugate = !![(1 : O), u; 0, 1] by simp]
+      simp only [W, Matrix.map_mul, show (!![(1 : O), -u; 0, 1]).adjugate = !![(1 : O), u; 0, 1] by simp]
       refine congrArg (· * _) ?_
       ext i j
       have hd := hW i j
       rw [show (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) = 1 by decide,
         homogeneous_substitution_matrix_one, Matrix.mul_one] at hd
       simpa [trunc, sub_eq_zero] using map_dvd (Int.castRingHom (primeFieldAlgClosure P)) hd
-    rw [← he, hr]
-    linarith
+    grind
   have hle := ge_of_tendsto' (((Z.tendsto_rank_reduced_jet_images 𝔟 x q).const_mul ((E : ℝ) - w)).const_sub (q * E * r))
     (sum_progression_orders_le_rank_defect hq)
   linarith
@@ -1081,10 +1074,9 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
     let F := homogeneousSubstitutionMatrix !![(1 : O), u; 0, 1] e
     have hE : E e * F = homogeneousEvaluationMatrix (s, 1) e := by
       simp [E, a, F, evaluation_matrix_mul_substitution]
-    have hd : (upperUnipotentShearMatrix u).det = 1 := by simp [upperUnipotentShearMatrix]
     have hJ : jetExtractionMatrix G n e = toF (trunc O n e * F) := by
-      rw [map_jet_eq_map_trunc_mul_adjugate _ hd]
-      simp [toF, F, upperUnipotentShearMatrix, Matrix.adjugate_fin_two]
+      rw [map_jet_eq_map_trunc_mul_adjugate _ (by simp [upperUnipotentShearMatrix])]
+      simp [toF, F, upperUnipotentShearMatrix]
     dsimp only [A]
     rw [← hE, ← B.local_matrix_image_comp]
     refine ((B.local_image_pullback_gc _).monotone_l (B.local_matrix_image_le F (𝔟.b e))).trans ?_
@@ -1123,9 +1115,9 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
         rw [B.local_matrix_image_comp]
         refine (B.local_image_le_of_matrix_congruence (t' := 0) (pow_ne_zero n hsu) (fun k i ↦ ?_) hS.1 hS.2.1).trans ?_
         · rw [Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, Matrix.sub_apply, Matrix.smul_apply]
-          simp only [E, homogeneousEvaluationMatrix, Matrix.mul_apply, polynomialMulMatrix, coeff_X_pow, one_pow, mul_ite, ← pow_succ']
+          simp only [E, homogeneousEvaluationMatrix, Matrix.mul_apply, polynomialMulMatrix, mul_ite, ← pow_succ']
           simpa [pow_succ' a (i : ℕ)] using pow_dvd_sub_trunc_sum a n ((i : ℕ) + 1)
-        · simpa [ofComparison, B.local_val_prime_pow hsu, Y, w, a] using hY
+        · simpa [ofComparison, B.local_val_prime_pow hsu, Y] using hY
     have hc := FiniteJetPairings.rel_chain_add_initial_rank_le (fun i ↦ (B.local_image_pure_and_rank_eq (F i)).1)
       (fun i ↦ B.localSubspaceOrderHom.monotone (inf_le_inf_left _ (coordinate_product_mono fun j ↦ hU (by omega))))
       (by
@@ -1144,7 +1136,7 @@ theorem local_eval_pairing_ge_order_defect (𝔟 : SaturatedGradedFamily M) {s u
                                                                                                       aesop))
         refine (B.local_image_pullback_gc _).l_le ?_
         refine (B.localSubspaceOrderHom.monotone ?_).trans ((B.localization_inf_comap _ ⊤ _).le.trans inf_le_right)
-        simp only [coordinateRow, toF, reindex_matrix_map, top_inf_eq]
+        simp [coordinateRow, reindex_matrix_map, top_inf_eq]
         exact inf_le_right.trans (iInf_le (fun j' : Fin n ↦ (U j').pullbackTensorValuation (coordinateRow j')) j)) (Nat.cast_nonneg _) shifted_graded_slice_le_sup_pullback n
     have hFn : F n = H := by
       have he (j : Fin n) := top_unique (htop ▸ hU (Nat.le_add_left n j))
@@ -1211,7 +1203,7 @@ theorem truncated_pairing_sub_order_le_local (c : FiniteGradedFamilyFiltration M
       (RankedSubspaceSystem.lattice_val_eq_subspace_rank _).trans
         ((c.step a).rank_evaluation_fiber_eq_asymptotic (by aesop))
     convert B.local_eval_pairing_ge_order_defect (c.step a) hThirdDirectionNe hP hz using 1
-    · simp only [f, m, o, hval, hm, w, g, NNReal.coe_natCast]
+    · simp only [m, o, hval, hm, w, NNReal.coe_natCast]
       grind
     rfl
   have hsub := integral_sub (hF.sub hM) hO
@@ -1373,7 +1365,7 @@ theorem local_eval_dist_sq_le_jet_order {ι : O →+* primeFieldAlgClosure P} {w
         apply (pow_left_inj₀ (radial_norm_nonneg _) (radial_norm_nonneg _) two_ne_zero).1
         have hn a := D.divisorFiltration.fiber_norm_eq_sqrt_integrated_meet (hp a)
         have hm' a := D.generated_fiber_mean_eq_sum (hp a)
-        simp only [F, centered_norm_sq_eq_sub_mean_sq hm, hn, hm']
+        simp [F, centered_norm_sq_eq_sub_mean_sq hm, hn, hm']
       simp [r, x, y, radial_norm_smul, he]
     have hr₀ : 0 ≤ r := radial_norm_nonneg _
     have hr' : r ≤ (R₀ : ℝ) := by
@@ -1394,13 +1386,12 @@ theorem local_eval_dist_sq_le_jet_order {ι : O →+* primeFieldAlgClosure P} {w
     rw [center_eq_self_of_slope_moment_zero hx] at hdist
     have herr := (abs_le.1 (abs_lift_pairing_error_le v hy ((v.centered_lift_metric_and_slope z 0).2.1) dx)).2.trans
       (mul_le_mul_of_nonneg_left hdist (radial_norm_nonneg _))
-    rw [hry] at herr
     have h := (v.centered_lift_pairing_and_dist_bounds y y).2 _ dx
     rw [v.dist_centered_lift_origin, center_eq_self_of_slope_moment_zero hx, center_eq_self_of_slope_moment_zero hy, hry] at h
     grind
   refine (key (m u (by simp) hu) (m u' hPointDifferenceInPrime hu')).trans ?_
   have ht : (D.totalWindowRadius : ℝ) ≤ k * R₀ := by exact_mod_cast centered_proj_conv_eval_dist_le D hR
-  dsimp only [I, s]
+  dsimp only [I]
   push_cast at hi ⊢
   field_simp at hi ⊢
   nlinarith

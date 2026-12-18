@@ -176,7 +176,7 @@ private theorem mul_add_residue_eq_iff {j j' r r' : ℕ} (hr : r < q) (hr' : r' 
   refine ⟨fun h ↦ ?_, fun h ↦ by simp_all⟩
   have h1 := congrArg (· / q) h
   have h2 := congrArg (· % q) h
-  simp only [mul_add_div (by omega : 0 < q), mul_add_mod, div_eq_of_lt, hr, hr'] at h1 h2
+  simp [mul_add_div (by omega : 0 < q), div_eq_of_lt, hr, hr'] at h1 h2
   simp_all
 
 theorem lt_residue_class_size_iff {r : ℕ} (hr : r < q) {e j : ℕ} : j < presentationRank q r e ↔ q * j + r < e := by
@@ -249,13 +249,13 @@ variable {a : GradedSubspaceFamily M}
 
 theorem pull_map_X_pow_le (hq : 0 < q) (h : a.IsLinearMulStable) {k e e' : ℕ} (hk : k + e ≤ e') :
     (a.pull q e).map (polynomialMulMatrix (X ^ k) e e') ≤ a.pull q e' := by
-  simp only [pull_eq_residue_block_product]
+  simp [pull_eq_residue_block_product]
   refine matrix_map_le_block_product _ fun r' ↦ block_product_map_le (residue_class_reindex_bijective hq e) fun r ↦ ?_
   have X_pow_mul_matrix_residue_block (k e e' : ℕ) (r' r : Fin q) : (polynomialMulMatrix (X ^ k : K[X]) e e').submatrix (signedRelRank e' r') (signedRelRank e r) =
         (X ^ ((k + r) % q) : K[X]).coeff r' • polynomialMulMatrix (X ^ ((k + r) / q)) (presentationRank q r e)
             (presentationRank q r' e') := coeff_columns_expand_residue_block (by simp [Nat.mod_lt _ hq]) (fun j : Fin (presentationRank q r e) ↦
       show (X ^ k * X ^ (q * (j : ℕ) + r) : K[X]) = X ^ ((k + r) % q) * expand K q (X ^ ((k + r) / q) * X ^ (j : ℕ)) by
-      simp only [_root_.map_pow, expand_X, ← pow_mul, ← pow_add]
+      simp [expand_X, ← pow_mul, ← pow_add]
       have hd := Nat.div_add_mod (k + r) q
       grind) e' r'
   rw [Matrix.submatrix_submatrix, Function.comp_id, Function.id_comp, X_pow_mul_matrix_residue_block, coeff_X_pow]
@@ -268,7 +268,7 @@ theorem pull_map_X_pow_le (hq : 0 < q) (h : a.IsLinearMulStable) {k e e' : ℕ} 
 
 theorem pull_comap_expand_le (hq : 0 < q) {u : K[X]} (h : HasPolynomialPullback a u 1) (e : ℕ) :
     (a.pull q (e + q)).pullbackTensorValuation (polynomialMulMatrix (expand K q u) e (e + q)) ≤ a.pull q e := by
-  simp only [pull_eq_residue_block_product]
+  simp [pull_eq_residue_block_product]
   refine subspace_le_iff_mem_imp.2 fun x hx ↦ (mem_block_subspace_product_iff _).2 fun r ↦ ?_
   rw [← h.comap_eq _ _ (add_eq_of_ordered_indices r.2 e), mem_subspace_pullback]
   convert ((mem_block_subspace_product_iff _).1 (mem_subspace_pullback.1 hx) r) using 1
@@ -483,8 +483,8 @@ theorem const_graded_family_saturated (S : M.Sub Unit) : GradedSubspaceFamily.Is
   simp [coordinate_product_const_eq_pow]
   obtain ⟨s, hs⟩ : ∃ s : Matrix (Fin e) (Fin (e + 1)) K, s * linearPolynomialMulMatrix α β e = 1 := by
     by_cases hα : α = 0
-    · exact ⟨(β ^ e)⁻¹ • betaScaledLeftInverse α β e, by simp_all [Matrix.smul_mul, linear_mul_beta_left_inverse_mul]⟩
-    · exact ⟨(α ^ e)⁻¹ • alphaScaledLeftInverse α β e, by simp [Matrix.smul_mul, linear_mul_alpha_left_inverse_mul, hα]⟩
+    · exact ⟨(β ^ e)⁻¹ • betaScaledLeftInverse α β e, by simp_all [linear_mul_beta_left_inverse_mul]⟩
+    · exact ⟨(α ^ e)⁻¹ • alphaScaledLeftInverse α β e, by simp [linear_mul_alpha_left_inverse_mul, hα]⟩
   refine le_antisymm (fun x hx ↦ ?_) (subspace_map_le_iff_le_pullback.1 (matrix_map_pow_le _ S))
   rw [← matrix_map_pow_of_right_inverse hs S]
   exact ⟨_, hx, by rw [← generated_subspace_action_mul, hs, generated_subspace_action_one_apply]⟩
@@ -615,7 +615,7 @@ theorem rank_eq_evaluation_add_linear_kernel {p : K × K} (hp : p ≠ 0) {e : �
 theorem evaluation_images_monotone {a : GradedSubspaceFamily M} (h : a.IsLinearMulStable) {p : K × K} (hp : p ≠ 0) : Monotone fun e ↦ (a e).map (homogeneousEvaluationMatrix p e) := by
   refine monotone_nat_of_le_succ fun e ↦ ?_
   by_cases h1 : p.1 = 0
-  · exact eval_map_le (by simp_all [Prod.ext_iff]) (h 0 1 e)
+  · exact eval_map_le (by aesop) (h 0 1 e)
   · exact eval_map_le (by simpa) (h 1 0 e)
 
 theorem cross_pair_ne_zero_of_point_ne {s s' : OnePoint K} (h : s' ≠ s) : (toRealCoordinates s).2 * (toRealCoordinates s').1 + -(toRealCoordinates s).1 * (toRealCoordinates s').2 ≠ 0 := by
@@ -651,8 +651,7 @@ theorem exists_vanishing_product_rank_bound (T : Finset (OnePoint K)) : ∃ q, I
       subspaceRank (A.pullbackTensorValuation (polynomialMulMatrix q e e')) := by
   classical
   induction T using Finset.induction_on with
-  | empty => exact ⟨1, .one, by rintro e _ rfl A
-                                simp [polynomial_mul_one_square]⟩
+  | empty => exact ⟨1, .one, by simp [polynomial_mul_one_square]⟩
   | @insert s T hs ih =>
     obtain ⟨q, hq, H⟩ := ih
     rw [Finset.card_insert_of_notMem hs]
@@ -974,10 +973,8 @@ theorem simultaneous_jet_rank_comparison (e : ℕ) (T : M.Sub (Σ v, Fin (q v)))
       subspaceRank ((𝔟.b (e + ∑ v, q v)).map (simultaneousJetMatrix g q _) ⊓ T) := by
   have hP := has_polynomial_pullback_row_pow_prod 𝔟 q hg
   have hKernelCondition : pullbackTensorValuation (simultaneousJetMatrix g q (e + ∑ v, q v)) (⊥ : M.Sub _) = _ := (simultaneous_jet_matrix_exact g hg pairwise_distinct_directions q e).2
-  have htop : (T.pullbackTensorValuation _).pullbackTensorValuation (polynomialMulMatrix _ e _) = ⊤ :=
-    top_unique (subspace_map_le_iff_le_pullback.1 (hKernelCondition.symm.trans_le (subspace_pullback_mono _ bot_le)))
   rw [rank_eq_kernel_part_add_image_rank (pullback_bot_polynomial_mul_matrix (row_polynomial_pow_product_ne_zero q hg) e _ hP.deg) hKernelCondition,
-    subspace_inf_pullback_map, subspace_pullback_inf, htop, inf_top_eq, hP.comap_eq e _ rfl, add_sub_cancel_right]
+    subspace_inf_pullback_map, subspace_pullback_inf, (top_unique (subspace_map_le_iff_le_pullback.1 (hKernelCondition.symm.trans_le (subspace_pullback_mono _ bot_le)))), inf_top_eq, hP.comap_eq e _ rfl, add_sub_cancel_right]
 
 end GradedMatrixCalculus
 namespace GradedMatrixCalculus
@@ -999,8 +996,7 @@ theorem frobenius_pull_asymptotic_rank : (𝔟.pull Λ).endomorphismRank = 𝔟.
 theorem frobenius_pull_deficit_at_mul (m : ℕ) : ((Λ.q * m : ℕ) : ℝ) * (𝔟.pull Λ).endomorphismRank - subspaceRank ((𝔟.pull Λ).b (Λ.q * m)) =
     Λ.q * (m * 𝔟.endomorphismRank - subspaceRank (𝔟.b m)) := by
   rw [frobenius_pull_asymptotic_rank, rank_frobenius_pull_level_eq_sum]
-  push_cast
-  ring
+  grind
 
 theorem frobenius_pull_bounded_defect_iff : (𝔟.pull Λ).HasBoundedDegreeDefect ↔ 𝔟.HasBoundedDegreeDefect := by
   have hq : (0 : ℝ) < Λ.q := Nat.cast_pos.2 Λ.q_pos

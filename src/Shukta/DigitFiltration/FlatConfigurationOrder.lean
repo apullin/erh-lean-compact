@@ -66,8 +66,8 @@ theorem standard_triple_card : Fintype.card (OnePoint (ZMod p)) = p + 1 :=
 theorem exists_direction_ne_both (s t : OnePoint (ZMod p)) : ∃ u, s ≠ u ∧ t ≠ u := by
   obtain ⟨u, v, hu, hv, huv⟩ := exists_two_other_projective_points s
   by_cases h : t = u
-  · exact ⟨v, hv, h ▸ huv⟩
-  exact ⟨u, hu, h⟩
+  · bound
+  bound
 theorem midpoint_norm_sq (X : ProjectiveDigitRealization a) s : radialNorm (X.projectivePointFiltration s) ^ 2 = basisVectorPairing X X / 2 := by
   rw [ProjectiveDigitRealization.midpoint_norm_sq, configuration_pairing_self]
 theorem dist_sq_projective_line_eq (h : AreCompatibleRealizations X Y) s :
@@ -122,16 +122,18 @@ theorem exists_full_self_witness (hL : L.IsSharpStar) :
      by simpa [indexedStep, invFun_prime_field_point_apply] using fun s ↦ L.norm_midpoint_eq_of_points s infty⟩
   have hp := (Fact.out : p.Prime).two_le
   obtain ⟨w, hw⟩ := H.exists_extremizer_of_support_bound
-    (by rw [map_univ_prime_field_points]; omega) (by
+    (by rw [map_univ_prime_field_points]
+        omega) (by
       rw [map_univ_prime_field_points]
       change _ ≤ radialNorm (projectiveConvolution L)
       rw [norm_projective_conv_eq_energy, (is_sharp_star_iff_star_norm_eq L).1 hL]
-      push_cast
-      linarith)
+      grind)
   have con s := hw.con (primePointEmbedding p s) (by simp)
   simp [indexedStep, invFun_prime_field_point_apply, midpoint_norm_sq] at con
-  refine ⟨w, ⟨hw.fin, by rw [hw.norm, midpoint_norm_sq], con, con, by rw [hw.dg, midpoint_norm_sq]; ring⟩, ?_⟩
-  have e := hw.projective_support_eq_smul_extremizer H (by rw [map_univ_prime_field_points]; omega)
+  refine ⟨w, ⟨hw.fin, by rw [hw.norm, midpoint_norm_sq], con, con, by rw [hw.dg, midpoint_norm_sq]
+                                                                      ring⟩, ?_⟩
+  have e := hw.projective_support_eq_smul_extremizer H (by rw [map_univ_prime_field_points]
+                                                           omega)
   rw [map_univ_prime_field_points, show p + 1 - 2 = p - 1 by omega, cast_tsub, cast_one] at e
   exact e.symm
 section
@@ -242,8 +244,8 @@ theorem mixed_line_pairing_smul_same (h : AreCompatibleRealizations L Y) (s t : 
 theorem mixed_line_pairing_smul_inputs (s : ℝ≥0) (A B Y : ProjectiveDigitRealization a) : mixedLinePairing (s • A) (s • B) Y = s * mixedLinePairing A B Y := by
   simpa [digit_realization_one_smul] using mixed_line_pairing_smul_smul s 1 A B Y
 theorem add_common_summand_preserves_bound (hA : IsRealizationBox A C A') (hB : IsRealizationBox B C B') (h : Le A B) : Le A' B' := by
-  have hLeftRealizationsCompatible := (Le.compat_of_isDominated ⟨_, hA⟩)
-  have hCommonSummandCompatible := (Le.compat_of_isDominated ⟨_, hA.symm⟩)
+  have hLeftRealizationsCompatible := Le.compat_of_isDominated ⟨_, hA⟩
+  have hCommonSummandCompatible := Le.compat_of_isDominated ⟨_, hA.symm⟩
   have hCrossCompatibility := (hA.compat_of_isDominated h.compat_of_isDominated hB.1.symm).symm
   refine le_of_mixed_line_pairing_le (hB.compat_of_isDominated hCrossCompatibility hCommonSummandCompatible).symm ?_
   rw [mixed_line_pairing_add_common hB hA h.compat_of_isDominated.symm, mixed_line_pairing_eq_sub_of_le h hLeftRealizationsCompatible hCrossCompatibility, hB.basisVectorPairing hCrossCompatibility hCommonSummandCompatible, hA.basisVectorPairing hLeftRealizationsCompatible hCommonSummandCompatible]
@@ -252,7 +254,7 @@ theorem add_common_summand_preserves_bound (hA : IsRealizationBox A C A') (hB : 
 theorem le_of_mixed_pairing_le_with_reference (hReferenceRelation : Le A L) (hAB : AreCompatibleRealizations A B) (hB : AreCompatibleRealizations B L)
     (h : mixedLinePairing B A L ≤ (basisVectorPairing B L - basisVectorPairing A L) / 2) : Le A B := by
   obtain ⟨D, hD⟩ := hReferenceRelation
-  have hDL := (Le.compat_of_isDominated ⟨_, hD.symm⟩)
+  have hDL := Le.compat_of_isDominated ⟨_, hD.symm⟩
   have hB' := is_box_of_box_realization (hD.compatible_complement_of_box hAB hB.symm).symm
   suffices Le L (B.box D hB'.1) by exact this.imp fun _ ↦ configuration_sum_cancel_common hD.symm hB'.symm
   refine le_of_mixed_line_pairing_le (hB'.compat_of_isDominated hB hDL).symm ?_
@@ -266,14 +268,13 @@ structure IsOppositeFamilyExtremizer (L G : ProjectiveDigitRealization a) (η : 
 theorem exists_extremizer_of_support_bound (hL : L.IsSharpStar) {c : ℝ≥0} (hG : Le G (c • L)) :
     ∃ η : FrobeniusFamilyFiltration p M, IsOppositeFamilyExtremizer L G η := by
   obtain ⟨w, hw, -⟩ := exists_full_self_witness hL
-  have hc : c + 1 ≠ 0 := by positivity
   obtain ⟨B, hB⟩ : Le ((c + 1)⁻¹ • G) L := by
-    simpa [digit_realization_smul_smul, inv_mul_cancel₀ hc, digit_realization_one_smul] using
+    simpa [digit_realization_smul_smul, digit_realization_one_smul] using
       (hG.trans (scaled_realization_le_of_le L (le_self_add : c ≤ c + 1)) (compatible_smul_right (compatible_of_le_scaled hG) _)).smul (c + 1)⁻¹
   have F := is_full_witness_conv_lift hw hB default
   set t := c + 1
   suffices ∃ η, IsOppositeFamilyExtremizer L (t • t⁻¹ • G) η by
-    rwa [digit_realization_smul_smul, mul_inv_cancel₀ hc, digit_realization_one_smul] at this
+    rwa [digit_realization_smul_smul, mul_inv_cancel₀ (by positivity), digit_realization_one_smul] at this
   refine ⟨_, F.fin.smul t, ?_, fun s ↦ ?_, fun Z hz ↦ ?_⟩
   · rw [radial_norm_smul, configuration_pairing_smul_left, configuration_pairing_smul_right, mul_pow, F.radial_norm_sq_eq_weighted_rank_sum]
     ring
@@ -281,7 +282,7 @@ theorem exists_extremizer_of_support_bound (hL : L.IsSharpStar) {c : ℝ≥0} (h
     congr 1
     exact fiber_eq_of_norm_sq_le_twice_slope (by linarith [midpoint_norm_sq (t⁻¹ • G) s, F.radial_norm_sq_eq_weighted_rank_sum, F.full s])
   · have k := mixed_line_pairing_smul_smul 1 t Z L (t⁻¹ • G)
-    simp [digit_realization_one_smul, NNReal.coe_one, one_mul] at k
+    simp [digit_realization_one_smul] at k
     have hd := F.projective_degree_eq_slope_sum hz
     unfold degreeObjective at hd ⊢
     rw [filtration_objective_smul, hd, configuration_pairing_smul_right t, k]
@@ -360,7 +361,6 @@ theorem has_pairing_domination_of_scale_bounds (hR : R.IsSharpStar) (hP : P.IsSh
   rw [← digit_realization_smul_smul θ, ← digit_realization_smul_smul θ, mixed_line_pairing_smul_inputs, e, mixed_line_pairing_swap (θ • P),
     mixed_line_pairing_eq_sub_of_le hle (compatible_smul_left hPG θ) hReferenceComparison, configuration_pairing_smul_left,
     digit_realization_smul_smul θ, mixed_line_pairing_smul_same hReferenceComparison] at hT
-  have h2 : (2 : ℝ) ≤ σ + p * θ := by simpa
   have hmul := mul_le_mul_of_nonneg_left ha θ.2
   push_cast at hT hmul
   have hp := hReferenceComparison.configuration_pairing_nonneg
@@ -389,7 +389,8 @@ theorem mixed_pairing_le_scaled_gap_add_error {ε θ σ t : ℝ≥0} (hR : R.IsS
   rw [configuration_pairing_comm R P] at hDerivedPairingRelation
   rw [configuration_pairing_comm P Q, configuration_pairing_comm R Q] at hAdditionalComparison
   rw [configuration_pairing_comm P Y, hDerivedPairingRelation, configuration_pairing_comm R Y, iR] at iY
-  have hy := add_common_summand_preserves_bound hY (is_box_of_scaled_copies R ε t) (by rw [← digit_realization_smul_smul]; exact hle.smul ε)
+  have hy := add_common_summand_preserves_bound hY (is_box_of_scaled_copies R ε t) (by rw [← digit_realization_smul_smul]
+                                                                                       exact hle.smul ε)
   obtain ⟨⟨G, hG⟩, hStepLePrimeSmul⟩ := HasSharpStarComparison.le hM hQ
   have hSecondComplementCompatible := hG.compatible_complement_of_box hSumOrderOrCompatibility hReferenceStepCompatible.symm
   have hComplementTargetCompatible := hG.compatible_complement_of_box hImageMonotone hPQ.symm
@@ -420,17 +421,16 @@ theorem scaled_le_of_rational_pairing_domination {θ σ : ℚ≥0} (hR : R.IsSha
     (hle : Le ((θ : ℝ≥0) • P) R) (hd : HasScaledPairingDomination P R θ σ) : Le ((θ : ℝ≥0) • P) ((σ : ℝ≥0) • R) := by
   have lim {x y C : ℝ} (hk : ∀ ε : ℚ≥0, 0 < ε → ε * σ ≤ 1 → x ≤ y + (ε : ℝ≥0) * C) : x ≤ y := by
     have hn := ((tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).mul_const C).const_add y
-    simp [zero_mul, add_zero] at hn
+    simp at hn
     apply ge_of_tendsto hn
     filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_gt_atTop σ)] with n h
     have hn := lt_of_le_of_lt (by positivity) h
-    simpa [Function.comp_def] using hk (n : ℚ≥0)⁻¹ (inv_pos.2 hn) (by rw [inv_mul_le_iff₀ hn, mul_one]; exact h.le)
-  unfold IsSaturated at sat
+    simpa using hk (n : ℚ≥0)⁻¹ (inv_pos.2 hn) (by bound)
   choose Y Q hY hQ hP hR' using sat
   have hS ε := hY (ε * θ) (1 - ε * σ)
-  simp [cast_mul] at hS
+  simp at hS
   have hlim := lim fun ε he hσ ↦ mixed_pairing_le_scaled_gap_add_error hM hR h hle hd
-    (by simpa using he : (0 : ℝ≥0) < ε) (by rw [← cast_mul, ← cast_add, add_tsub_cancel_of_le hσ, cast_one])
+    (by simp_all : (0 : ℝ≥0) < ε) (by rw [← cast_mul, ← cast_add, add_tsub_cancel_of_le hσ, cast_one])
     (hS ε) (hQ _ _) (hP _ _) (hR' _ _)
   refine le_of_mixed_pairing_le_with_reference hle (h.smul _ _) (compatible_smul_left R.realizations_compatible_self _) ?_
   simp [mixed_line_pairing_swap, configuration_pairing_smul_left]
@@ -540,7 +540,7 @@ theorem star_eq_conv_of_orthogonal_sums (hL : L.IsSharpStar) (h₁ : Le G L) (h�
     rw [hX.deg G hReferenceCompatible, mixed_line_pairing_swap, mixed_line_pairing_eq_sub_of_le h₁ hFirstTermCompatible hReferenceFirstTermCompatible.symm]
     linarith
   have hL' : Le ((p : ℝ≥0)⁻¹ • L) G := by
-    simpa [digit_realization_smul_smul, inv_mul_cancel₀ hp0, digit_realization_one_smul] using h₂.smul (p : ℝ≥0)⁻¹
+    simpa [digit_realization_smul_smul, digit_realization_one_smul] using h₂.smul (p : ℝ≥0)⁻¹
   obtain ⟨scaleFactorAlt, hRatePos⟩ := exists_extremizer_of_support_bound
     (by simpa using hL.is_sharp_star_prime_zpow_smul hM (-1))
     (by rwa [digit_realization_smul_smul, mul_assoc, mul_inv_cancel₀ hp0, mul_one])
@@ -565,7 +565,6 @@ theorem star_eq_conv_of_orthogonal_sums (hL : L.IsSharpStar) (h₁ : Le G L) (h�
     objective_add_le_box _ _ hX.fin hRatePos.fin
   have hi := inner_le_eval_inner ξ scaleFactorAlt (primePointEmbedding p s)
   have heq : ξ ⊞₂ scaleFactorAlt = projectiveConvolution G := (ProjectivePlaneEnergy.prime_field_support_is_objective_support G.projectivePointFiltration).saturated_eq_of_le_of_rank_le (hX.fin.box hRatePos.fin) (by
-    unfold degreeObjective at hD hFiltrationDistTendstoZero hDegreeEqHalfPairing
     linarith!)
   have hd : degreeObjective G (projectiveConvolution G) = radialNorm (projectiveConvolution G) ^ 2 :=
     (ProjectivePlaneEnergy.prime_field_support_is_objective_support G.projectivePointFiltration).eq
@@ -664,8 +663,7 @@ theorem mixed_profile_coords_are_opposite (γ γ' i) : ValuedFiltration.IsOpposi
     (o.is_split_along_iff_flat_locus.1 (basis_dual_mem_other_parallel_set c i i).symm)).1
 theorem norm_sq_mixed_coords_eq_integral (γ γ' i) : radialNorm (B.realizeFiltration γ γ' i) ^ 2 = ∫ μ, (γ.1 μ - γ'.1 μ : ℝ) ^ 2 ∂B.m := by
   rw [realizeFiltration, radial_norm_sq_box, (B.filtrationEntropyProfile γ).vector_realization_norm_eq (digit_basis_vector_ne_zero i), (B.filtrationEntropyProfile γ').covector_realization_norm_eq (coordinate_covector_is_finite i), (B.compat_of_isDominated γ γ').vector_dual_pairing_eq_if (coordinate_covector_is_finite i) (digit_basis_vector_ne_zero i), ← configuration_pairing_self, ← configuration_pairing_self, B.quantile_linear_comb_normSq]
-  simp
-  ring
+  aesop
 variable [IsAlgClosed K] (hM : M.totalValuation = 1)
 private def transportByMap {b : SubspaceSystemAction (finitaryDigitAutomorphisms p) N} (Φ : ProjectiveDigitRealization a → ProjectiveDigitRealization b)
     (sum : ∀ {A C D}, IsRealizationBox A C D → IsRealizationBox (Φ A) (Φ C) (Φ D))
@@ -738,7 +736,7 @@ theorem filtration_ultralimit_const (B : ProjectiveDigitRealization a) : Configu
 theorem ConfigurationConvergence.basisVectorPairing {C : ℕ → ProjectiveDigitRealization a} {D}
     (h : ConfigurationConvergence A B) (g : ConfigurationConvergence C D) :
     Tendsto (fun n ↦ basisVectorPairing (A n) (C n)) atTop (𝓝 (basisVectorPairing B D)) := by
-  simpa [Function.comp_def, basisVectorPairing] using (continuous_cone_pairing.tendsto _).comp (h.1.prodMk_nhds g.1)
+  simpa [Function.comp_def] using (continuous_cone_pairing.tendsto _).comp (h.1.prodMk_nhds g.1)
 theorem filtration_ultralimit_smul {c : ℕ → ℝ≥0} {c' : ℝ≥0} (hc : Tendsto c atTop (𝓝 c'))
     (h : ConfigurationConvergence A B) : ConfigurationConvergence (fun n ↦ c n • A n) (c' • B) :=
   ⟨(continuous_cone_smul.tendsto _).comp (hc.prodMk_nhds h.1), (continuous_cone_smul.tendsto _).comp (hc.prodMk_nhds h.2)⟩
@@ -777,13 +775,13 @@ theorem exists_spectral_resolution_right_cont (hD : Dense D) : ∃ R' : Spectral
       rw [dist_sq_first_coord_eq_pairings, Real.dist_eq]
       rcases le_total (σ t m) (σ t n) with h | h
       · rw [R.mul_eq_zero_of_ne _ (hd t m) _ (hd t n) h]
-        exact le_abs.2 (.inr (by linarith))
+        grind
       · rw [configuration_pairing_comm (R.E (σ t m)) (R.E (σ t n)), R.mul_eq_zero_of_ne _ (hd t n) _ (hd t m) h]
-        exact le_abs.2 (.inl (by linarith)))
-  have hP t : ConfigurationConvergence (fun k ↦ R.E (σ t k)) (E' t) := ⟨hf t, hh t⟩
+        grind)
+  have hP t : ConfigurationConvergence (fun k ↦ R.E (σ t k)) (E' t) := by grind [ConfigurationConvergence]
   have ip t := (hP t).basisVectorPairing (hP t)
   have lt t u (h : t < u) := (hL t).eventually (gt_mem_nhds h)
-  have hK := fun t s (hs : s ∈ D) h ↦
+  have hK := fun t s hs h ↦
     le_of_tendsto (ip t) ((lt t s h).mono fun k hk ↦ R.spectral_self_pairing_mono (hd t k) hs hk.le)
   have hW := fun t W (h : ∀ s ∈ D, AreCompatibleRealizations (R.E s) W) ↦
     hc t W fun k ↦ h _ (hd t k)
@@ -856,7 +854,8 @@ theorem exists_interval_subspace_order_map {X P₀ : ProjectiveDigitRealization 
     fun s hs t ht ↦
       ((hY s hs).compatible_complement_of_box (hY t ht).1 ((hY t ht).compatible_complement_of_box (ge s hs).compat_of_isDominated (compat t ht s hs)).symm).smul _ _,
     fun s hs t ht hst ↦ Le.smul ((mono s hs t ht hst).imp fun W ↦ configuration_sum_cancel_common (hY s hs) (hY t ht)) _, fun s hs t ht hst ↦ ?_, fun t ht hlt ↦ ?_, fun t ht hle ↦ ?_,
-    fun t ht ↦ by rw [← hc, digit_realization_smul_smul, mul_inv_cancel₀ hc₀, digit_realization_one_smul]; exact hY t ht, lower, upper⟩⟩
+    fun t ht ↦ by rw [← hc, digit_realization_smul_smul, mul_inv_cancel₀ hc₀, digit_realization_one_smul]
+                  simp_all, lower, upper⟩⟩
   · rw [configuration_pairing_smul_left, configuration_pairing_smul_left,
       configuration_pairing_smul_right, configuration_pairing_smul_right]
     congr 2
@@ -904,7 +903,7 @@ theorem IsDegreeRealization.represented_pairing_eq_inner (h : IsDegreeRealizatio
     (hW : ∀ i, AreCompatibleRealizations (E i) W) :
     AreCompatibleRealizations A W ∧ ∀ w, (∀ i, basisVectorPairing (E i) W = ⟪e i, w⟫_ℝ) → basisVectorPairing A W = ⟪f, w⟫_ℝ := by
   induction h with
-  | gen i => exact ⟨hW i, fun _ k ↦ k i⟩
+  | gen i => simp_all
   | sum hs _ _ x y => exact ⟨hs.compat_of_isDominated x.1 y.1, fun w k ↦ by
       rw [hs.basisVectorPairing x.1 y.1, x.2 w k, y.2 w k, inner_add_left]⟩
   | diff hs _ _ x z =>
@@ -958,7 +957,7 @@ theorem is_integral_sum_of_ae_eq_add (hf : IsNonnegSquareIntegrable n φ) (hg : 
       s.basisVectorPairing (J.compat hf hf) ab.symm, s.basisVectorPairing ab (J.compat hg hg)]
     have i := configuration_pairing_comm (J.I φ) (J.I χ)
     have j := configuration_pairing_comm (J.I ψ) (J.I χ)
-    simp [J.conePairing, *, k hf, k hg, k hk] at i j ⊢
+    simp [J.conePairing, *, k hf] at i j ⊢
     linarith)
   exact ⟨ab, eq.1, eq.2⟩
 theorem configuration_eqv_smul (c : ℝ≥0) (hf : IsNonnegSquareIntegrable n φ) (hg : IsNonnegSquareIntegrable n ψ) (h : ∀ᵐ x ∂n, ψ x = c * φ x) :
@@ -1021,7 +1020,7 @@ theorem SpectralResolution.nonempty_spec_of_dense_resolution [IsAlgClosed K] (hM
       ⟪e s, e t⟫_ℝ := fun s t ↦ by
       simp [e, unitStep, L2.real_inner_indicatorConstLp_one_indicatorConstLp_one]
       rcases le_total s t with h | h
-      · rw [hip s t h, inf_of_le_left h]
+      · simp_all
       · rw [configuration_pairing_comm, hip t s h, inf_of_le_right h]
   have hrep φ (hf : IsNonnegSquareIntegrable G.measure φ) := nonneg_memLp_subset_closed_cone (f := hf.1.toLp φ) (isClosed_represented_vectors hc he)
       (fun _ ⟨A, hA⟩ _ ⟨B, hB⟩ ↦ ⟨_, .sum (is_box_of_box_realization (hA.commonRefinement hc he hB).1) hA hB⟩)
@@ -1043,9 +1042,10 @@ theorem SpectralResolution.nonempty_spec_of_dense_resolution [IsAlgClosed K] (hM
   have hA : IsNonnegSquareIntegrable G.measure fun _ ↦ (1 : ℝ) := IsNonnegSquareIntegrable.const zero_le_one
   have hI := fun t : ℝ ↦ hA.nonneg_memLp_indicator (measurableSet_Iic (a := t))
   have step (t : ℝ) : Eqv (J.I ((Iic t).indicator 1)) (R.E t) := by
-    have hA : IsDegreeRealization R.E e (J.I ((Iic t).indicator 1)) (e t) := rep _ (hI t)
+    have hA : IsDegreeRealization R.E e (J.I ((Iic t).indicator 1)) (e t) := by bound
     have hp := hA.commonRefinement hc he (.gen t)
-    exact eqv_of_self_pairing_gap_nonpos hp.1 (by rw [hp.2, (hA.commonRefinement hc he hA).2, he]; linarith)
+    exact eqv_of_self_pairing_gap_nonpos hp.1 (by rw [hp.2, (hA.commonRefinement hc he hA).2, he]
+                                                  linarith)
   have hlo : G.measure (Iio lo) = 0 := by
     rw [G.measure_Iio h0, leftLim_eq_of_tendsto
       (tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun t h ↦
@@ -1055,7 +1055,7 @@ theorem SpectralResolution.nonempty_spec_of_dense_resolution [IsAlgClosed K] (hM
                                                 simp
   have hs : ∀ᵐ x ∂G.measure, x ∈ Icc lo (p * lo) :=
     ae_iff.2 (measure_mono_null (fun x hx ↦ by grind) (measure_union_null hlo hhi))
-  have eq := J.configuration_eqv_smul 1 (hI (p * lo)) hA (hs.mono fun x hx ↦ by simp [hx.2])
+  have eq := J.configuration_eqv_smul 1 (hI (p * lo)) hA (hs.mono fun x hx ↦ by simp_all)
   rw [digit_realization_one_smul] at eq
   have h1P := configuration_eqv_trans eq (configuration_eqv_trans (step (p * lo)) (R.top _ trivial le_rfl))
   have hc : ((↑p - 1 : ℝ≥0) : ℝ) = p - 1 := by
@@ -1115,29 +1115,27 @@ theorem integral_inv_eqv_base : Eqv (S.J.I fun x ↦ x⁻¹) X := by
       swap
       · filter_upwards [hs] with x hx
         by_cases h : ψ x = 0
-        · simp [h]
+        · simp_all
         simp [add_degree_step, not_le.2 (hx h).1]
       have i := hg.integrable_of_moment_or_weight
       have b := i.const_mul ((lo / 2 * lo)⁻¹ * δ)
       have err : (t - δ)⁻¹ - t⁻¹ ≤ (lo / 2 * lo)⁻¹ * δ := by
         rw [inv_sub_inv h0.ne' ht0.ne', ← div_eq_inv_mul, div_le_div_iff₀ (by positivity) (by positivity)]
-        rw [sub_sub_cancel]
         gcongr <;> grind
       apply max_le
       · have k := integral_mono_ae (hd.integrable_slope_product hg) b (by
           filter_upwards [hs, hg.2] with x hx hx0
           by_cases h : ψ x = 0
-          · simp [h]
+          · simp_all
           refine mul_le_mul_of_nonneg_right ?_ hx0
           simp only [hc, add_degree_step, (hx h).2, ↓reduceIte, e]
           exact (sub_le_sub_right (inv_anti₀ h0 (hx h).1.le) _).trans err)
         rw [integral_const_mul] at k
-        unfold gap A
         have ha := S.J.is_integral_sum_of_ae_eq_add hu hd hi (.of_forall fun x ↦ by ring)
         have u := S.J.compat hu hg
         have d := hD.compatible_complement_of_box u (S.base hg).symm
         have i := S.J.compat hd hg
-        have j := (Le.compat_of_isDominated ⟨_, ha⟩)
+        have j := Le.compat_of_isDominated ⟨_, ha⟩
         have f := hD.compatible_complement_of_box j (S.base hi).symm
         have m := mixed_line_pairing_sum_le hD (configuration_sum_zero_smul_right f.symm) j (compatible_smul_right hD.1 0) f
           (compatible_smul_right D.realizations_compatible_self 0) (S.J.I ψ)
@@ -1147,7 +1145,7 @@ theorem integral_inv_eqv_base : Eqv (S.J.I fun x ↦ x⁻¹) X := by
       · have k := integral_mono_ae ((i.const_mul (t - δ)⁻¹).sub (hi.integrable_slope_product hg)) b (by
           filter_upwards [S.supp, hs, hg.2] with x hx hs hx0
           by_cases h : ψ x = 0
-          · simp [h]
+          · simp_all
           rw [Pi.sub_apply, ← sub_mul]
           exact mul_le_mul_of_nonneg_right ((sub_le_sub_left (inv_anti₀ (hlo.trans_le hx.1) (hs h).2) _).trans err) hx0)
         rw [integral_sub' (i.const_mul _) (hi.integrable_slope_product hg), integral_const_mul, integral_const_mul] at k
@@ -1155,11 +1153,9 @@ theorem integral_inv_eqv_base : Eqv (S.J.I fun x ↦ x⁻¹) X := by
         rw [S.J.conePairing hi hg]
         linarith [(le_inv_mul_iff₀ h0).2 h1]) hf
   have mx := (max_le_iff.1 (H hi)).1
-  unfold gap A at mx
   obtain ⟨O, hO⟩ := le_of_mixed_line_pairing_le (S.base hi) (by linarith)
   have u := nonneg_memLp_prime_step_weight (n := S.n) (p := p) (lo / 2)
   have hF := (max_le_iff.1 (H u)).2
-  unfold gap A at hF
   have hIntegralTermsCompatible := S.J.compat hi u
   have hDifferenceStepCompatible := hO.compatible_complement_of_box hIntegralTermsCompatible (S.base u).symm
   have hSummandBaseCompatibility := (Le.compat_of_isDominated ⟨_, hO.symm⟩).symm
@@ -1220,7 +1216,7 @@ theorem profile_representation [IsAlgClosed K] (hM : M.totalValuation = 1) : Non
     one := by
       apply configuration_eqv_trans _ (S.integral_inv_eqv_base hlo)
       simpa [digit_realization_one_smul] using S.J.configuration_eqv_smul 1 hi (hadm (.const 1))
-        (.of_forall fun x ↦ by simp [pull, BoundedMeasurableProfile.const])
+        (.of_forall fun x ↦ rfl)
     indicator_profile_is_flat := fun I γ h ↦ by
       set G := geometricProfileSum p ⁻¹' {μ | γ.1 μ ≠ 0}
       have hG : MeasurableSet G := measurable_geometric_profile_sum (γ.2.1 (measurableSet_singleton 0)).compl
