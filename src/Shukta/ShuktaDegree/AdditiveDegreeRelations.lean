@@ -536,14 +536,6 @@ theorem HasMatrixSplitGain.restrictToDigitInterval {S} (h : A.IsGeneratedSubspac
   simp only [BoundedMatrixSplit.val, p, e, log_row_support_identity, Nat.cast_one, log_one, mul_zero, sub_zero]
   linarith
 
-theorem HasMatrixSplitGain.reductionChain_refl (c : ShiftedSystemIso A) : ∃ w, HasMatrixSplitGain c c w := by
-  classical
-  induction c using ShiftedSystemIso.unitStep with
-  | h ι S h =>
-    have o := HasMatrixSplitGain.integerMatrixSubspaceImage (g := (1 : Matrix ι ι ℤ)) (by simp [Function.Injective]) h
-    rw [cls_eq_of_eventually_eq (int_matrix_image_one S) _ h] at o
-    aesop
-
 open Finset Nat in
 theorem HasMatrixSplitGain.inducedConstruction : HasMatrixSplitGain (0 : ShiftedSystemIso A) 0 0 := by
   have h := HasMatrixSplitGain.integerMatrixSubspaceImage (g := (0 : Matrix Empty Empty ℤ))
@@ -594,7 +586,14 @@ theorem HasMatrixSplitGain.matrix_split_gain_le_step_entropy {a b u t : ShiftedS
 /-- A matrix split gain is bounded by the entropy of the balancing generating steps even when the balance uses an auxiliary summand. -/
 theorem HasMatrixSplitGain.gain_le_entropy_of_stable_balance {a b u t c : ShiftedSystemIso A} {v h : ℝ} (hInducedComparison : HasMatrixSplitGain a b v) (hu : HasGeneratingStepEntropy u h)
     (e : b + u + c = a + t + c) : v ≤ h := by
-  obtain ⟨w, hw⟩ := HasMatrixSplitGain.reductionChain_refl c
+  have reductionChain_refl : ∃ w, HasMatrixSplitGain c c w := by
+    classical
+    induction c using ShiftedSystemIso.unitStep with
+    | h ι S h =>
+      have o := HasMatrixSplitGain.integerMatrixSubspaceImage (g := (1 : Matrix ι ι ℤ)) (by simp [Function.Injective]) h
+      rw [cls_eq_of_eventually_eq (int_matrix_image_one S) _ h] at o
+      aesop
+  obtain ⟨w, hw⟩ := reductionChain_refl
   have key (n : ℕ) : n * v + w ≤ n * h := by
     have H (n : ℕ) : HasMatrixSplitGain (n • a) (n • b) (n * v) ∧ HasGeneratingStepEntropy (n • u) (n * h) := by
       induction n with
@@ -659,18 +658,6 @@ theorem exists_positive_vertical_of_not_mem {M} (hM : Maximal HasNonpositiveVert
     exact absurd (hM.1 t (hsum ▸ hs)) (not_le.2 ht0)
   simp_all
 
-/-- A maximal additive monoid with nonpositive vertical part contains each point or its negative. -/
-theorem mem_or_neg_mem_of_maximal {M : AddSubmonoid (V × ℝ)} (hM : Maximal HasNonpositiveVerticalPart M) (x : V × ℝ) :
-    x ∈ M ∨ -x ∈ M := by
-  by_contra! hc
-  obtain ⟨s, hs, k, hk, ε, hε, h1⟩ := exists_positive_vertical_of_not_mem hM hc.1
-  obtain ⟨s', hs', k', hk', ε', hε', h2⟩ := exists_positive_vertical_of_not_mem hM hc.2
-  have : k' • (s + k • x) + k • (s' + k' • -x) = k' • s + k • s' := by
-    module
-  rw [h1, h2] at this
-  have := hM.1 (k' * ε + k * ε') (by simpa [← this] using add_mem (nsmul_mem hs k') (nsmul_mem hs' k))
-  nlinarith [mul_pos (Nat.cast_pos.2 hk) hε']
-
 noncomputable def top (M : AddSubmonoid (V × ℝ)) v := sSup {t | (v, t) ∈ M}
 
 section Top
@@ -698,7 +685,16 @@ theorem fiber_sup_neg_of_maximal {M : AddSubmonoid (V × ℝ)} (hM : Maximal Has
     fiber_sup_add_le_of_pointwise hPointwiseSquaredBound fun _ _ ht ht' ↦ hM.1 _ (by simpa using add_mem ht ht')
   refine le_antisymm (by linarith) (le_of_not_gt fun hlt ↦ ?_)
   obtain ⟨t, h1, h2⟩ := exists_between (show top M v < -top M (-v) by linarith)
-  rcases mem_or_neg_mem_of_maximal hM (v, t) with h | h <;> linarith [level_measure_comparison hM.1 hPointwiseSquaredBound h]
+  have mem_or_neg_mem_of_maximal (x : V × ℝ) : x ∈ M ∨ -x ∈ M := by
+    by_contra! hc
+    obtain ⟨s, hs, k, hk, ε, hε, h1⟩ := exists_positive_vertical_of_not_mem hM hc.1
+    obtain ⟨s', hs', k', hk', ε', hε', h2⟩ := exists_positive_vertical_of_not_mem hM hc.2
+    have : k' • (s + k • x) + k • (s' + k' • -x) = k' • s + k • s' := by
+      module
+    rw [h1, h2] at this
+    have := hM.1 (k' * ε + k * ε') (by simpa [← this] using add_mem (nsmul_mem hs k') (nsmul_mem hs' k))
+    nlinarith [mul_pos (Nat.cast_pos.2 hk) hε']
+  rcases mem_or_neg_mem_of_maximal (v, t) with h | h <;> linarith [level_measure_comparison hM.1 hPointwiseSquaredBound h]
 
 /-- A monoid with nonpositive vertical part and nonempty fibers has an additive real majorant. -/
 theorem HasNonpositiveVerticalPart.exists_additive_majorant {S : AddSubmonoid (V × ℝ)} (hS : HasNonpositiveVerticalPart S)
@@ -823,11 +819,6 @@ inductive IsElementaryDegreeRelation (A : ArithmeticShukta) : (ShiftedSystemIso 
           - toActionUnit (inducedValuation S h))
         (A.matrixDefectLogSum (leftBlockProjectionMatrix ι κ) S - Fintype.card (ι ⊕ κ) * log 2)
 
-theorem action_mem_generating_steps (g : finiteRenamingGroup RichIndex) {U : A.M.Sub Unit} (hU : U ∈ A.generatingFiltrationSteps) :
-    (A.act.hom g).app Unit U ∈ A.generatingFiltrationSteps := by
-  obtain ⟨x, a, hx, rfl⟩ := hU
-  exact ⟨_, a, hx.move g.2, A.realization_step_equivariant g x a hx⟩
-
 def move (g : finiteRenamingGroup RichIndex) : (ShiftedSystemIso A →₀ ℤ) →+ (ShiftedSystemIso A →₀ ℤ) := Finsupp.mapDomain.addMonoidHom (g • ·)
 
 theorem move_single_subspace_class (g : finiteRenamingGroup RichIndex) (a : ShiftedSystemIso A) : move g (toActionUnit a) = toActionUnit (g • a) :=
@@ -838,8 +829,11 @@ theorem IsElementaryDegreeRelation.move (g : finiteRenamingGroup RichIndex) {c :
     IsElementaryDegreeRelation A (move g c) γ := by
   cases h <;> simp only [map_neg, map_sub, map_add, move_single_subspace_class, ShiftedSystemIso.subspace_class_smul_add]
   case neg t => exact neg (g • t)
+  have action_mem_generating_steps {U : A.M.Sub Unit} (hU : U ∈ A.generatingFiltrationSteps) : (A.act.hom g).app Unit U ∈ A.generatingFiltrationSteps := by
+    obtain ⟨x, a, hx, rfl⟩ := hU
+    exact ⟨_, a, hx.move g.2, A.realization_step_equivariant g x a hx⟩
   case step hU =>
-    simpa only [smul_subspace_class, FilteredSubspaceSystem.subspace_action_preserves_rank] using step (action_mem_generating_steps g hU)
+    simpa only [smul_subspace_class, FilteredSubspaceSystem.subspace_action_preserves_rank] using step (action_mem_generating_steps hU)
   case add a b => exact add (g • a) _
   case sub a b => exact sub (g • a) _
   case integerMatrixSubspaceImage hg _ h =>
@@ -1134,23 +1128,6 @@ theorem int_convolution_eq_bot_of_large_index {i : ℤ} (hi : 2 * (r : ℤ) < i)
     simp at hj
     simp [integerNodeProjectiveConv.bot (i - j) (by omega)]
 
-include hY integerNodeProjectiveConv in
-theorem nat_convolution_eq_shifted_int (i : ℕ) :
-    tailExceptionalSet (fun j ↦ Y (j - r)) (fun j ↦ Z (j - r)) i = conv r Y Z (i - 2 * r) := by
-  apply le_antisymm
-  · refine nat_convolution_le_of_inf_le fun j j' h ↦ ?_
-    convert inf_le_bounded_int_convolution hY integerNodeProjectiveConv.anti _ (j - r) using 3
-    omega
-  · refine Finset.sup_le fun k hk ↦ ?_
-    simp at hk
-    rcases le_or_gt (k + r) i with hki | hki
-    · convert inf_le_convolution_of_add_eq (S := fun j ↦ Y (j - r)) (S' := fun j ↦ Z (j - r)) (i := i)
-        (j := (k + r).toNat) (j' := i - (k + r).toNat) (by omega) using 3 <;> omega
-    · refine (inf_le_inf (hY.anti (by omega)) ((integerNodeProjectiveConv.top _).trans ?_)).trans
-        (inf_le_convolution_of_add_eq (S := fun j ↦ Y (j - r)) (S' := fun j ↦ Z (j - r)) (j := i)
-          (j' := 0) (by omega))
-      simp
-
 theorem sum_shifted_range_eq_sum_ioc (f : ℤ → ℝ) {r n : ℕ} (hn : 2 * r ≤ n)
     (hf : ∀ j, (r : ℤ) < j → f j = 0) :
     ∑ j ∈ range n, f ((j + 1 : ℕ) - r) = ∑ i ∈ Ioc (-(r : ℤ)) r, f i := by
@@ -1173,7 +1150,21 @@ theorem int_convolution_sum_lower_bound [IsModularLattice L] {q : ℕ} (hq : 2 *
     fun j hj ↦ by simp [hY.bot j hj, integerNodeProjectiveConv.bot j hj, h₀]
   have hR := sum_shifted_range_eq_sum_ioc (fun i ↦ χ (conv r Y Z i)) (r := 2 * r) (n := 2 ^ (q + 1))
     (by omega) fun j hj ↦ by rw [int_convolution_eq_bot_of_large_index integerNodeProjectiveConv (by simp_all), h₀]
-  simp only [Nat.cast_mul, Nat.cast_ofNat, ← nat_convolution_eq_shifted_int hY integerNodeProjectiveConv] at hR
+  have nat_convolution_eq_shifted_int (i : ℕ) : tailExceptionalSet (fun j ↦ Y (j - r)) (fun j ↦ Z (j - r)) i = conv r Y Z (i - 2 * r) := by
+    apply le_antisymm
+    · refine nat_convolution_le_of_inf_le fun j j' h ↦ ?_
+      convert inf_le_bounded_int_convolution hY integerNodeProjectiveConv.anti _ (j - r) using 3
+      omega
+    · refine Finset.sup_le fun k hk ↦ ?_
+      simp at hk
+      rcases le_or_gt (k + r) i with hki | hki
+      · convert inf_le_convolution_of_add_eq (S := fun j ↦ Y (j - r)) (S' := fun j ↦ Z (j - r)) (i := i)
+          (j := (k + r).toNat) (j' := i - (k + r).toNat) (by omega) using 3 <;> omega
+      · refine (inf_le_inf (hY.anti (by omega)) ((integerNodeProjectiveConv.top _).trans ?_)).trans
+          (inf_le_convolution_of_add_eq (S := fun j ↦ Y (j - r)) (S' := fun j ↦ Z (j - r)) (j := i)
+            (j' := 0) (by omega))
+        simp
+  simp only [Nat.cast_mul, Nat.cast_ofNat, ← nat_convolution_eq_shifted_int] at hR
   rw [← hL, ← hR]
   exact dyadic_convolution_sum_lower_bound q (fun j ↦ Y (j - r)) (fun j ↦ Z (j - r))
     (fun _ _ h ↦ hY.anti (by omega)) (fun _ _ h ↦ integerNodeProjectiveConv.anti (by omega)) (by simpa)
@@ -1646,16 +1637,6 @@ section
 variable {ι ι' κ κ' μ : Type} [Fintype ι] [Fintype ι'] [Fintype κ] [Fintype κ'] [Fintype μ]
   {A : ArithmeticShukta} {S : A.M.Sub ι} {S' : A.M.Sub ι'}
 
-theorem local_matrix_defect_eq_of_kernel_le (ℓ : Nat.Primes) {t t' : Matrix κ ι ℤ} (h : S ≤ pullbackTensorValuation (castIntMatrix ℚ t - castIntMatrix ℚ t') ⊥) :
-    A.localMatrixDefectENNReal ℓ t S = A.localMatrixDefectENNReal ℓ t' S := by
-  have e := A.loc_int_kernel_part_eq ℓ (t - t') S
-  rw [show integerMatrixKernelPart (t - t') S = S from inf_eq_left.2 (by
-    convert h using 2
-    ext
-    simp)] at e
-  simp [localMatrixDefectENNReal]
-  rw [map_eq_of_le_difference_kernel h, map_eq_of_le_difference_kernel (inf_eq_left.1 e.symm)]
-
 private theorem from_cols_image_eq_left_of_image_le {t : Matrix κ ι ℤ} {t' : Matrix κ ι' ℤ} (h : integerMatrixSubspaceImage t' S' ≤ integerMatrixSubspaceImage t S) :
     integerMatrixSubspaceImage (fromCols t t') (shuktaSubspaceDirectSum S S') = integerMatrixSubspaceImage t S := by
   simp [integerMatrixSubspaceImage, int_matrix_cast_fromCols, matrix_map_direct_sum_fromCols]
@@ -1665,15 +1646,6 @@ private theorem right_projection_kernel_eq_of_image_le [DecidableEq ι'] {t : Ma
     integerMatrixSubspaceImage (fromCols (0 : Matrix ι' ι ℤ) (1 : Matrix ι' ι' ℤ)) (integerMatrixKernelPart (fromCols t t') (shuktaSubspaceDirectSum S S')) = S' := by
   simp only [integerMatrixSubspaceImage, integerMatrixKernelPart, int_matrix_cast_fromCols, int_matrix_cast_zero_rat, int_matrix_cast_one, right_projection_from_cols_kernel]
   exact inf_eq_left.2 (matrix_map_le_iff_le_comap.1 h)
-
-/-- The local defect of the left block splits into the concatenated matrix defect and a right projection defect on its kernel. -/
-theorem local_defect_from_cols_of_image_le [DecidableEq ι'] (ℓ : Nat.Primes) {t : Matrix κ ι ℤ} {t' : Matrix κ ι' ℤ}
-    (h : integerMatrixSubspaceImage t' S' ≤ integerMatrixSubspaceImage t S) :
-    A.localMatrixDefectENNReal ℓ t S = A.localMatrixDefectENNReal ℓ (fromCols t t') (shuktaSubspaceDirectSum S S') +
-      A.localMatrixDefectENNReal ℓ (fromCols (0 : Matrix ι' ι ℤ) (1 : Matrix ι' ι' ℤ)) (integerMatrixKernelPart (fromCols t t') (shuktaSubspaceDirectSum S S')) := by
-  simp [localMatrixDefectENNReal, from_cols_image_eq_left_of_image_le h, right_projection_kernel_eq_of_image_le h]
-  rw [A.loc_int_kernel_part_eq, A.localization_preserves_direct_sum, right_projection_from_cols_kernel, matrix_map_direct_sum_fromCols, (A.pl ℓ).T.rel_eq_rel_inf_right]
-  rw [(A.pl ℓ).T.rel_add le_sup_left (sup_le (A.local_matrix_image_le ℓ t S) ((A.local_matrix_image_le ℓ t' S').trans ((A.localSubspaceOrderHom ℓ).monotone h))), sup_comm, (A.pl ℓ).T.rel_map]
 
 theorem matrix_log_defect_zero_of_local_zero {t : Matrix κ ι ℤ} (h : ∀ ℓ, A.localMatrixDefectENNReal ℓ t S = 0) : A.matrixDefectLogSum t S = 0 := by
   simp [matrixDefectLogSum, localMatrixDefectReal_eq_toReal, h]
@@ -1708,9 +1680,17 @@ theorem local_action_preserves_height_origin (hS : A.IsGeneratedSubspace S) {q :
   ring
 
 theorem positiveTerm_defect_and_rel_scale {t t' : Matrix κ ι ℤ} (h : S ≤ pullbackTensorValuation (castIntMatrix ℚ t - castIntMatrix ℚ t') ⊥) : d.integerMatrixDegreeDefect S t = d.integerMatrixDegreeDefect S t' := by
+  have local_matrix_defect_eq_of_kernel_le (ℓ : Nat.Primes) : A.localMatrixDefectENNReal ℓ t S = A.localMatrixDefectENNReal ℓ t' S := by
+    have e := A.loc_int_kernel_part_eq ℓ (t - t') S
+    rw [show integerMatrixKernelPart (t - t') S = S from inf_eq_left.2 (by
+      convert h using 2
+      ext
+      simp)] at e
+    simp [localMatrixDefectENNReal]
+    rw [map_eq_of_le_difference_kernel h, map_eq_of_le_difference_kernel (inf_eq_left.1 e.symm)]
   simp [ShuktaDegree.integerMatrixDegreeDefect, integerMatrixKernelPart, integerMatrixSubspaceImage,
     inf_kernel_eq_of_le_difference_kernel h, map_eq_of_le_difference_kernel h, matrixDefectLogSum,
-    localMatrixDefectReal_eq_toReal, local_matrix_defect_eq_of_kernel_le _ h]
+    localMatrixDefectReal_eq_toReal, local_matrix_defect_eq_of_kernel_le _]
 
 theorem defect_eq_comap_add_map_split [DecidableEq ι] {t : Matrix κ ι ℤ} {s : Matrix ι κ ℤ} (h : s * t = 1) :
     d.integerMatrixDegreeDefect S t = d.deg S - d.deg (integerMatrixSubspaceImage t S) := by
@@ -1752,7 +1732,12 @@ theorem int_degree_defect_from_cols_of_image_le [DecidableEq ι'] (hS : A.IsGene
   have hg := isGeneratedSubspace_direct_sum hS hS'
   have e := matrix_log_defect_add_eq_local_sum d hg (isGeneratedSubspace_int_kernel_part (fromCols t t') hg)
     (fromCols t t') (fromCols (0 : Matrix ι' ι ℤ) (1 : Matrix ι' ι' ℤ))
-  simp only [matrixDefectLogSumENNReal, ← ENNReal.tsum_add, ← mul_add, ← local_defect_from_cols_of_image_le _ h] at e
+  have local_defect_from_cols_of_image_le [DecidableEq ι'] (ℓ : Nat.Primes) : A.localMatrixDefectENNReal ℓ t S = A.localMatrixDefectENNReal ℓ (fromCols t t') (shuktaSubspaceDirectSum S S') +
+        A.localMatrixDefectENNReal ℓ (fromCols (0 : Matrix ι' ι ℤ) (1 : Matrix ι' ι' ℤ)) (integerMatrixKernelPart (fromCols t t') (shuktaSubspaceDirectSum S S')) := by
+    simp [localMatrixDefectENNReal, from_cols_image_eq_left_of_image_le h, right_projection_kernel_eq_of_image_le h]
+    rw [A.loc_int_kernel_part_eq, A.localization_preserves_direct_sum, right_projection_from_cols_kernel, matrix_map_direct_sum_fromCols, (A.pl ℓ).T.rel_eq_rel_inf_right]
+    rw [(A.pl ℓ).T.rel_add le_sup_left (sup_le (A.local_matrix_image_le ℓ t S) ((A.local_matrix_image_le ℓ t' S').trans ((A.localSubspaceOrderHom ℓ).monotone h))), sup_comm, (A.pl ℓ).T.rel_map]
+  simp only [matrixDefectLogSumENNReal, ← ENNReal.tsum_add, ← mul_add, ← local_defect_from_cols_of_image_le _] at e
   change _ = (A.matrixDefectLogSumENNReal t S).toReal at e
   rw [← eq_of_dual_action_on_basis (d.summable t S hS)] at e
   unfold ShuktaDegree.integerMatrixDegreeDefect
@@ -2192,16 +2177,6 @@ theorem grid_box_integral_lower_bound (hδ : 0 < δ) (hR : δ ≤ R) (hLeftFiltr
 
 end ShuktaDegree
 
-theorem cast_int_reindexing_permutation {ι κ : Type} (R : Type) [CommRing R] (e : ι ≃ κ) : castIntMatrix R (reindexingPermutationMatrix ℤ e) = reindexingPermutationMatrix R e := by
-  ext
-  simp [reindexingPermutationMatrix]
-
-theorem int_permutation_symm_mul {ι κ : Type} [Fintype κ] [DecidableEq ι] (e : ι ≃ κ) : reindexingPermutationMatrix ℤ e.symm * reindexingPermutationMatrix ℤ e = 1 := by
-  ext i j
-  rw [Matrix.mul_apply, Finset.sum_eq_single (e j) (fun k _ hk ↦ by simp [reindexingPermutationMatrix, Ne.symm hk]) (by simp)]
-  by_cases hij : i = j <;> simp [reindexingPermutationMatrix, Matrix.one_apply, hij, eq_comm]
-
-
 namespace ArithmeticShukta
 variable {A : ArithmeticShukta} {ι κ : Type} [Fintype ι] [Fintype κ] (ℓ : Nat.Primes)
 
@@ -2226,8 +2201,15 @@ theorem local_point_value_image_of_left_inverse [DecidableEq ι] {t : Matrix κ 
 
 theorem local_point_value_reindex (e : ι ≃ κ) (S : A.M.Sub ι) (n : A.X ℓ) : A.localSubspacePointValue ℓ (reindexShuktaSubspace e S) n = A.localSubspacePointValue ℓ S n := by
   classical
+  have cast_int_reindexing_permutation (R : Type) [CommRing R] (e : ι ≃ κ) : castIntMatrix R (reindexingPermutationMatrix ℤ e) = reindexingPermutationMatrix R e := by
+    ext
+    simp [reindexingPermutationMatrix]
   rw [reindexShuktaSubspace, ← cast_int_reindexing_permutation]
-  exact local_point_value_image_of_left_inverse ℓ (int_permutation_symm_mul e) S n
+  have int_permutation_symm_mul [Fintype κ] [DecidableEq ι] : reindexingPermutationMatrix ℤ e.symm * reindexingPermutationMatrix ℤ e = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Finset.sum_eq_single (e j) (fun k _ hk ↦ by simp [reindexingPermutationMatrix, Ne.symm hk]) (by simp)]
+    by_cases hij : i = j <;> simp [reindexingPermutationMatrix, Matrix.one_apply, hij, eq_comm]
+  exact local_point_value_image_of_left_inverse ℓ (int_permutation_symm_mul) S n
 
 open SubspaceAlgebra in
 theorem local_point_value_unit_direct_sum (U : ι → A.M.Sub Unit) (n : A.X ℓ) : A.localSubspacePointValue ℓ (PolynomialFiltrations.coordinateProduct U) n = ∑ j, A.localSubspacePointValue ℓ (U j) n := by
@@ -2279,28 +2261,26 @@ theorem bin_entropy_le_two_mul_sqrt {q : ℝ} (h₀ : 0 ≤ q) (h₁ : q ≤ 1) 
 def standardGaussianFourthMoment : ℝ := ∫ z, z ^ 4 ∂gaussianReal 0 1
 
 open Real in
-private lemma gaussian_event_entropy_mul_sq_le {σ b : ℝ} {s : Set ℝ} (hs : ∀ z ∈ s, |b| ≤ |σ * z|) :
-    binEntropy ((gaussianReal 0 1).real s) * b ^ 2 ≤ 2 * √standardGaussianFourthMoment * σ ^ 2 := by
-  have hint := integrable_pow_of_mem_interior_integrableExpSet (X := id) (μ := gaussianReal 0 1) (by simp) 4
-  have h := sqrt_le_sqrt <| calc b ^ 4 * (gaussianReal 0 1).real s
-      ≤ b ^ 4 * (gaussianReal 0 1).real {z | b ^ 4 ≤ σ ^ 4 * z ^ 4} :=
-        mul_le_mul_of_nonneg_left (measureReal_mono (fun z hz ↦ by
-    simpa [mul_pow, (by decide : Even 4).pow_abs] using
-      pow_le_pow_left₀ (abs_nonneg b) (hs z hz) 4)) (by positivity)
-    _ ≤ ∫ z, σ ^ 4 * z ^ 4 ∂gaussianReal 0 1 := mul_meas_ge_le_integral_of_nonneg
-        (ae_of_all _ fun z ↦ by positivity) (hint.const_mul (σ ^ 4)) (b ^ 4)
-    _ = σ ^ 4 * standardGaussianFourthMoment := by rw [integral_const_mul]; rfl
-  rw [sqrt_mul (by positivity), sqrt_mul (by positivity),
-    show b ^ 4 = (b ^ 2) ^ 2 by ring, show σ ^ 4 = (σ ^ 2) ^ 2 by ring,
-    sqrt_sq (by positivity), sqrt_sq (by positivity)] at h
-  have hH := bin_entropy_le_two_mul_sqrt (q := (gaussianReal 0 1).real s)
-    measureReal_nonneg measureReal_le_one
-  nlinarith
-
 open Real in
 /-- A shifted Gaussian tail entropy is bounded by a scaled Cauchy envelope when the thresholds differ by at most the mesh width. -/
 theorem gaussian_entropy_le_cauchy_envelope {σ δ a b : ℝ} (hσ : 0 ≤ σ) (hδ : 0 < δ) (h : |b - a| ≤ δ) :
     binEntropy (gaussianTailProb σ b) ≤ (3 + 4 * √standardGaussianFourthMoment) * (1 + (a / (σ + δ)) ^ 2)⁻¹ := by
+  have gaussian_event_entropy_mul_sq_le {s : Set ℝ} (hs : ∀ z ∈ s, |b| ≤ |σ * z|) : binEntropy ((gaussianReal 0 1).real s) * b ^ 2 ≤ 2 * √standardGaussianFourthMoment * σ ^ 2 := by
+    have hint := integrable_pow_of_mem_interior_integrableExpSet (X := id) (μ := gaussianReal 0 1) (by simp) 4
+    have h := sqrt_le_sqrt <| calc b ^ 4 * (gaussianReal 0 1).real s
+        ≤ b ^ 4 * (gaussianReal 0 1).real {z | b ^ 4 ≤ σ ^ 4 * z ^ 4} :=
+          mul_le_mul_of_nonneg_left (measureReal_mono (fun z hz ↦ by
+      simpa [mul_pow, (by decide : Even 4).pow_abs] using
+        pow_le_pow_left₀ (abs_nonneg b) (hs z hz) 4)) (by positivity)
+      _ ≤ ∫ z, σ ^ 4 * z ^ 4 ∂gaussianReal 0 1 := mul_meas_ge_le_integral_of_nonneg
+          (ae_of_all _ fun z ↦ by positivity) (hint.const_mul (σ ^ 4)) (b ^ 4)
+      _ = σ ^ 4 * standardGaussianFourthMoment := by rw [integral_const_mul]; rfl
+    rw [sqrt_mul (by positivity), sqrt_mul (by positivity),
+      show b ^ 4 = (b ^ 2) ^ 2 by ring, show σ ^ 4 = (σ ^ 2) ^ 2 by ring,
+      sqrt_sq (by positivity), sqrt_sq (by positivity)] at h
+    have hH := bin_entropy_le_two_mul_sqrt (q := (gaussianReal 0 1).real s)
+      measureReal_nonneg measureReal_le_one
+    nlinarith
   have hEntropyEstimate : binEntropy (gaussianTailProb σ b) * b ^ 2 ≤ 2 * √standardGaussianFourthMoment * σ ^ 2 := by
     rcases le_or_gt 0 b with hb | hb
     · exact gaussian_event_entropy_mul_sq_le fun z hz ↦ by
@@ -2344,32 +2324,6 @@ theorem filtration_degree_nonneg (h : A.IsFinitelyGeneratedFiltration y) : 0 ≤
 -- @[keep_shukta_api]
 theorem filtration_degree_action_eq (g : finiteRenamingGroup RichIndex) (h : A.IsFinitelyGeneratedFiltration y) : d.D (A.toFilteredSubspaceSystem.actOnFiltration g y) = d.D y := by
   simp [D, FilteredSubspaceSystem.filtration_action_step, d.act g _ (h.2 _)]
-
-open Real Matrix in
-include d in
-/-- The local value of a grid convolution bounds the sum of the input values minus the local box defect. -/
-theorem local_box_value_ge_add_sub_defect (hδ : 0 < δ) (hLeftFiltrationGenerated : A.IsFinitelyGeneratedFiltration y) (hRightFiltrationGenerated : A.IsFinitelyGeneratedFiltration z) (hy : IsBoundedGridFiltration y δ R) (hz : IsBoundedGridFiltration z δ R)
-    (ℓ : Nat.Primes) (n : A.X ℓ) (hn : (A.pl ℓ).integerMatrixDegreeDefect n = 0) :
-    (A.pl ℓ).b y n + (A.pl ℓ).b z n - A.localFiltrationBoxDefect ℓ y z ≤ (A.pl ℓ).b (y ⊞₂ z) n := by
-  have key := d.grid_box_integral_lower_bound hδ (le_max_right R δ) hLeftFiltrationGenerated hRightFiltrationGenerated (hy.grid_filtration_radius_mono (le_max_left R δ))
-    (hz.grid_filtration_radius_mono (le_max_left R δ)) (fun S ↦ A.localSubspacePointValue ℓ S n) (local_subspace_point_value_bot ℓ n) (local_point_value_top_of_zero_defect ℓ hn)
-    (fun localPrime ↦ if localPrime = ℓ then -1 else 0) (1 / log 2) (fun localPrime ↦ ?_) 0 le_rfl fun S S' hS hS' ↦ ?_
-  · simp at key
-    rw [local_filtration_value_eq_integral ℓ hLeftFiltrationGenerated.1 hn, local_filtration_value_eq_integral ℓ hRightFiltrationGenerated.1 hn,
-      local_filtration_value_eq_integral ℓ (hLeftFiltrationGenerated.box hRightFiltrationGenerated).1 hn]
-    linarith
-  · split_ifs
-    · rw [abs_neg, abs_one, one_div, inv_mul_eq_div, le_div_iff₀ (log_pos one_lt_two), one_mul]
-      exact log_le_log two_pos (mod_cast localPrime.2.two_le)
-    · rw [abs_zero]
-      positivity
-  · have := (A.pl ℓ).T.lattice_degree_add_le_of_sup_le (A.local_image_pure_and_rank_eq ℓ S).1 (A.local_image_pure_and_rank_eq ℓ S').1
-      (A.local_image_pure_and_rank_eq ℓ (S ⊔ S')).1 (sup_le ((A.localSubspaceOrderHom ℓ).monotone le_sup_left) ((A.localSubspaceOrderHom ℓ).monotone le_sup_right))
-      (by simpa [localMatrixDefectENNReal, fromCols_map, SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, A.localization_preserves_direct_sum]
-          using localMatrixDefect_ne_top_of_logSum ℓ (d.summable (fromCols (1 : Matrix Unit Unit ℤ) 1) _ (isGeneratedSubspace_direct_sum hS hS'))) n.pt.2
-    simp
-    simp only [localSubspacePointValue, localJoinDefect, local_subspace_map_inf] at this ⊢
-    linarith
 
 variable (ν : PrimeLocalPointFamily A) {S : A.M.Sub ι}
 open Finset in
@@ -2436,6 +2390,7 @@ theorem _root_.Shukta.ArithmeticShukta.local_filtration_value_eq_integer_sum (�
     hm.intervalIntegral_ite_neg_eq one_pos (fun S ↦ A.localSubspacePointValue ℓ S n) (local_subspace_point_value_bot ℓ n) (local_point_value_top_of_zero_defect ℓ hn) (r := R) (by simp)]
   simp
 -- @[keep_shukta_api]
+open Real Matrix in
 open Real in
 /-- The adjusted degree of the convolution is bounded by the sum of the input degrees plus the grid error. -/
 theorem adjusted_filtration_degree_box_le {C : ℝ} (hC : d.HasGridBoxDefectLowerBound C) (hδ : 0 < δ) (hR : δ ≤ R) (hLeftFiltrationGenerated : A.IsFinitelyGeneratedFiltration y) (hRightFiltrationGenerated : A.IsFinitelyGeneratedFiltration z)
@@ -2445,8 +2400,28 @@ theorem adjusted_filtration_degree_box_le {C : ℝ} (hC : d.HasGridBoxDefectLowe
   have hc := (has_sum_weighted_local_box_defects d hδ hLeftFiltrationGenerated hRightFiltrationGenerated hy hz
     (c := 1) fun ℓ ↦ by simp [abs_of_nonneg, log_natCast_nonneg]).summable.sum_le_tsum ν.supp
     fun ℓ _ ↦ mul_nonneg (log_natCast_nonneg ℓ) (show 0 ≤ A.localFiltrationBoxDefect ℓ y z from integral_nonneg fun _ ↦ ENNReal.toReal_nonneg)
+  have local_box_value_ge_add_sub_defect (ℓ : Nat.Primes) (n : A.X ℓ) (hn : (A.pl ℓ).integerMatrixDegreeDefect n = 0) : (A.pl ℓ).b y n + (A.pl ℓ).b z n - A.localFiltrationBoxDefect ℓ y z ≤ (A.pl ℓ).b (y ⊞₂ z) n := by
+    have key := d.grid_box_integral_lower_bound hδ (le_max_right R δ) hLeftFiltrationGenerated hRightFiltrationGenerated (hy.grid_filtration_radius_mono (le_max_left R δ))
+      (hz.grid_filtration_radius_mono (le_max_left R δ)) (fun S ↦ A.localSubspacePointValue ℓ S n) (local_subspace_point_value_bot ℓ n) (local_point_value_top_of_zero_defect ℓ hn)
+      (fun localPrime ↦ if localPrime = ℓ then -1 else 0) (1 / log 2) (fun localPrime ↦ ?_) 0 le_rfl fun S S' hS hS' ↦ ?_
+    · simp at key
+      rw [local_filtration_value_eq_integral ℓ hLeftFiltrationGenerated.1 hn, local_filtration_value_eq_integral ℓ hRightFiltrationGenerated.1 hn,
+        local_filtration_value_eq_integral ℓ (hLeftFiltrationGenerated.box hRightFiltrationGenerated).1 hn]
+      linarith
+    · split_ifs
+      · rw [abs_neg, abs_one, one_div, inv_mul_eq_div, le_div_iff₀ (log_pos one_lt_two), one_mul]
+        exact log_le_log two_pos (mod_cast localPrime.2.two_le)
+      · rw [abs_zero]
+        positivity
+    · have := (A.pl ℓ).T.lattice_degree_add_le_of_sup_le (A.local_image_pure_and_rank_eq ℓ S).1 (A.local_image_pure_and_rank_eq ℓ S').1
+        (A.local_image_pure_and_rank_eq ℓ (S ⊔ S')).1 (sup_le ((A.localSubspaceOrderHom ℓ).monotone le_sup_left) ((A.localSubspaceOrderHom ℓ).monotone le_sup_right))
+        (by simpa [localMatrixDefectENNReal, fromCols_map, SubspaceSystem.Sub.matrix_map_direct_sum_fromCols, A.localization_preserves_direct_sum]
+            using localMatrixDefect_ne_top_of_logSum ℓ (d.summable (fromCols (1 : Matrix Unit Unit ℤ) 1) _ (isGeneratedSubspace_direct_sum hS hS'))) n.pt.2
+      simp
+      simp only [localSubspacePointValue, localJoinDefect, local_subspace_map_inf] at this ⊢
+      linarith
   have hl := Finset.sum_le_sum fun ℓ (_ : ℓ ∈ ν.supp) ↦ mul_le_mul_of_nonneg_left
-    (d.local_box_value_ge_add_sub_defect hδ hLeftFiltrationGenerated hRightFiltrationGenerated hy hz ℓ _ (ν.integerMatrixDegreeDefect ℓ)) (log_natCast_nonneg ℓ)
+    (local_box_value_ge_add_sub_defect ℓ _ (ν.integerMatrixDegreeDefect ℓ)) (log_natCast_nonneg ℓ)
   simp [mul_add, mul_sub, Finset.sum_add_distrib] at hl
   simp [localPointAdjustedFiltrationDegree, boxDegreeDefect] at hb ⊢
   linarith

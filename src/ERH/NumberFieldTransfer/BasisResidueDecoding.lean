@@ -499,43 +499,6 @@ theorem ShuktaAnalyticData.reduced_subspace_hom_smul (w : ShuktaAnalyticData L) 
   simp
 
 open Real in
-/-- One convolution step preserves rational approximation with explicit polynomial range, degree and exceptional weight bounds. -/
-private theorem exists_rat_box_step_with_pow_bounds (w : ShuktaAnalyticData L) {ω S G B}
-    (hreg : w.ShiftScaleData ω S G) (hB : B ≤ 3 * G) {k : ℝ} (hk : k ≤ 3) {c : w.W.M.F}
-    (hc : w.IsRat c ((1 + 250 * k) * S ^ 3) (B + k * (10 ^ 5 * w.fieldConstant) * S ^ 4))
-    {x} (hx : x.HasFiniteFiltrationSupport) (hn : radialNorm (w.W.F x) ^ 2 ≤ S ^ 2)
-    {l : ℝ≥0} (hl : (l : ℝ) ≤ S) {t : ∀ P : Nat.Primes, (w.A.res P).M.F} {ε e : ℝ}
-    (hct : ω.HasSmallExceptionalPrimeWeight ε fun P ↦ dist (w.reducedSubspaceHom P c) (t P) ≤ e) :
-    ∃ c', w.IsRat c' ((1 + 250 * (k + 1)) * S ^ 3) (B + (k + 1) * (10 ^ 5 * w.fieldConstant) * S ^ 4) ∧
-      ω.HasSmallExceptionalPrimeWeight (ε + S⁻¹ ^ 10) fun P ↦
-        dist (w.reducedSubspaceHom P c') (t P ⊞₂ l • (w.A.res P).F x) ≤ e + S * S⁻¹ ^ 10 + S⁻¹ ^ 10 := by
-  have ⟨hS, hc0, hcs, hs, hs1, hs2, hg, hg1, hg2, hpow⟩ := scale_costs_le_growth_sq w hreg
-  obtain ⟨⟨-, -, hlog, -⟩, hω, -⟩ := hreg
-  have hQ : 100 ≤ G ^ 2 := by linarith
-  have hd : S⁻¹ ^ 10 ≤ 1 := by bound
-  obtain ⟨a, ha, -, hu⟩ := exists_rational_finite_support_approx w hx (by linarith : 1 ≤ S)
-    (by positivity) hd (le_of_sq_le_sq hn (by positivity))
-  obtain ⟨hr, hb⟩ := scaled_partition_range_degree_bounds hS hc0 hl
-  have hb := (ha.smul l).mono hr hb
-  have hlow : 1 / G ^ 2 ≤ S⁻¹ ^ 10 := by
-    rw [one_div, inv_pow, show S ^ 10 = (S ^ 5) ^ 2 by ring]
-    bound
-  have hb1 : k * (10 ^ 5 * w.fieldConstant) * S ^ 4 ≤ 3 * (10 ^ 5 * S) * S ^ 4 := by gcongr
-  have hct' : B + k * (10 ^ 5 * w.fieldConstant) * S ^ 4 ≤ G ^ 2 := by linarith
-  have hr : (1 + 250 * k) * S ^ 3 ≤ 751 * S ^ 3 := by nlinarith
-  have hb2 : 2 * w.fieldConstant * S ^ 2 ≤ G ^ 2 := by nlinarith
-  obtain ⟨z, hz, -, hm⟩ := filtration_box_step w ω hω hQ (by linarith) hlow hd hpow
-    (by linarith) (by linarith) hct' hb2 hc hb hct
-      (fun P hP ↦ by
-        rw [w.reduced_subspace_hom_smul, dist_scale_cone_points]
-        exact mul_le_mul hl (hu P hP) dist_nonneg (by positivity))
-  refine ⟨z, hz.mono (by linarith) ?_, hm⟩
-  have hl : 0 ≤ log (G ^ 2) := by bound
-  have hx : (1 + 250 * k) * S ^ 3 + 240 * S ^ 3 + 1 ≤ 992 * S ^ 3 := by linarith
-  have hh := (mul_le_mul_of_nonneg_right hx hl).trans
-    (mul_le_mul_of_nonneg_left (show log (G ^ 2) ≤ 2 * S by simp_all) (by positivity))
-  have h2 : S ^ 2 ≤ S ^ 4 := by bound
-  nlinarith [mul_le_mul_of_nonneg_left hh hc0, mul_le_mul_of_nonneg_left h2 hc0]
 /-- A rational filtration approximates convolution with two scaled partitions and two support complements outside a set of small prime weight. -/
 theorem ShuktaAnalyticData.exists_rat_approx_four_partition_boxes (w : ShuktaAnalyticData L) {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {y₀ : w.W.M.F}
     {B : ℝ} (hy₀ : w.IsRat y₀ (S ^ 3) B) (hB : B ≤ 3 * G) {Γ Γ' : Type} {Z : DigitSampleSpace → Γ} {X' : DigitSampleSpace → Γ'}
@@ -548,14 +511,44 @@ theorem ShuktaAnalyticData.exists_rat_approx_four_partition_boxes (w : ShuktaAna
   have hy : w.IsRat y₀ ((1 + 250 * 0) * S ^ 3) (B + 0 * (10 ^ 5 * w.fieldConstant) * S ^ 4) := by simpa
   have m0 : ω.HasSmallExceptionalPrimeWeight 0 fun P ↦ dist (w.reducedSubspaceHom P y₀) (w.reducedSubspaceHom P y₀) ≤ 0 :=
     by simp [PrimeWeightDistribution.HasSmallExceptionalPrimeWeight]
-  obtain ⟨_, h1, m1⟩ := exists_rat_box_step_with_pow_bounds w hreg hB (by norm_num) hy
+  have exists_rat_box_step_with_pow_bounds {ω S G B} (hreg : w.ShiftScaleData ω S G) (hB : B ≤ 3 * G) {k : ℝ} (hk : k ≤ 3) {c : w.W.M.F} (hc : w.IsRat c ((1 + 250 * k) * S ^ 3) (B + k * (10 ^ 5 * w.fieldConstant) * S ^ 4)) {x} (hx : x.HasFiniteFiltrationSupport) (hn : radialNorm (w.W.F x) ^ 2 ≤ S ^ 2) {l : ℝ≥0} (hl : (l : ℝ) ≤ S) {t : ∀ P : Nat.Primes, (w.A.res P).M.F} {ε e : ℝ} (hct : ω.HasSmallExceptionalPrimeWeight ε fun P ↦ dist (w.reducedSubspaceHom P c) (t P) ≤ e) : ∃ c', w.IsRat c' ((1 + 250 * (k + 1)) * S ^ 3) (B + (k + 1) * (10 ^ 5 * w.fieldConstant) * S ^ 4) ∧
+        ω.HasSmallExceptionalPrimeWeight (ε + S⁻¹ ^ 10) fun P ↦
+          dist (w.reducedSubspaceHom P c') (t P ⊞₂ l • (w.A.res P).F x) ≤ e + S * S⁻¹ ^ 10 + S⁻¹ ^ 10 := by
+    have ⟨hS, hc0, hcs, hs, hs1, hs2, hg, hg1, hg2, hpow⟩ := scale_costs_le_growth_sq w hreg
+    obtain ⟨⟨-, -, hlog, -⟩, hω, -⟩ := hreg
+    have hQ : 100 ≤ G ^ 2 := by linarith
+    have hd : S⁻¹ ^ 10 ≤ 1 := by bound
+    obtain ⟨a, ha, -, hu⟩ := exists_rational_finite_support_approx w hx (by linarith : 1 ≤ S)
+      (by positivity) hd (le_of_sq_le_sq hn (by positivity))
+    obtain ⟨hr, hb⟩ := scaled_partition_range_degree_bounds hS hc0 hl
+    have hb := (ha.smul l).mono hr hb
+    have hlow : 1 / G ^ 2 ≤ S⁻¹ ^ 10 := by
+      rw [one_div, inv_pow, show S ^ 10 = (S ^ 5) ^ 2 by ring]
+      bound
+    have hb1 : k * (10 ^ 5 * w.fieldConstant) * S ^ 4 ≤ 3 * (10 ^ 5 * S) * S ^ 4 := by gcongr
+    have hct' : B + k * (10 ^ 5 * w.fieldConstant) * S ^ 4 ≤ G ^ 2 := by linarith
+    have hr : (1 + 250 * k) * S ^ 3 ≤ 751 * S ^ 3 := by nlinarith
+    have hb2 : 2 * w.fieldConstant * S ^ 2 ≤ G ^ 2 := by nlinarith
+    obtain ⟨z, hz, -, hm⟩ := filtration_box_step w ω hω hQ (by linarith) hlow hd hpow
+      (by linarith) (by linarith) hct' hb2 hc hb hct
+        (fun P hP ↦ by
+          rw [w.reduced_subspace_hom_smul, dist_scale_cone_points]
+          exact mul_le_mul hl (hu P hP) dist_nonneg (by positivity))
+    refine ⟨z, hz.mono (by linarith) ?_, hm⟩
+    have hl : 0 ≤ log (G ^ 2) := by bound
+    have hx : (1 + 250 * k) * S ^ 3 + 240 * S ^ 3 + 1 ≤ 992 * S ^ 3 := by linarith
+    have hh := (mul_le_mul_of_nonneg_right hx hl).trans
+      (mul_le_mul_of_nonneg_left (show log (G ^ 2) ≤ 2 * S by simp_all) (by positivity))
+    have h2 : S ^ 2 ≤ S ^ 4 := by bound
+    nlinarith [mul_le_mul_of_nonneg_left hh hc0, mul_le_mul_of_nonneg_left h2 hc0]
+  obtain ⟨_, h1, m1⟩ := exists_rat_box_step_with_pow_bounds hreg hB (by norm_num) hy
     (kernel_partition_admissible_of_local hX') ((norm_sq_partitionFiltration hX').trans_le hSecondEntropyBound) hθ m0
-  obtain ⟨_, h2, m2⟩ := exists_rat_box_step_with_pow_bounds w hreg hB (by norm_num) h1
+  obtain ⟨_, h2, m2⟩ := exists_rat_box_step_with_pow_bounds hreg hB (by norm_num) h1
     (kernel_partition_admissible_of_local integerNodeProjectiveConv)
     ((norm_sq_partitionFiltration integerNodeProjectiveConv).trans_le hFirstEntropyBound) hT m1
-  obtain ⟨_, h3, m3⟩ := exists_rat_box_step_with_pow_bounds w hreg hB (by norm_num) h2
+  obtain ⟨_, h3, m3⟩ := exists_rat_box_step_with_pow_bounds hreg hB (by norm_num) h2
     (digit_complement_input_admissible I) ((digit_complement_moments_norm_sq I).2.trans_le hI) hT m2
-  obtain ⟨y, h4, m4⟩ := exists_rat_box_step_with_pow_bounds w hreg hB (by norm_num) h3
+  obtain ⟨y, h4, m4⟩ := exists_rat_box_step_with_pow_bounds hreg hB (by norm_num) h3
     (digit_complement_input_admissible I') ((digit_complement_moments_norm_sq I').2.trans_le hI') hθ m3
   refine ⟨y, h4.mono ?_ (add_le_add le_rfl ?_),
     PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω m4 ?_ fun P _ h ↦ h.trans ?_⟩
@@ -714,36 +707,6 @@ theorem exceptional_weight_of_local_weight_sum {ω : PrimeWeightDistribution} (h
   field_simp
   rfl
 
-/-- Nearby rational filtrations have approximants with controlled convolution degree and reduction errors outside a set of small prime weight. -/
-theorem exists_nearby_pair_with_good_reductions {x x' : w.W.M.F} {R R' B B' e e' δ S : ℝ} (hx : w.HasNearbyRationalFiltration x R B e)
-    (hx' : w.HasNearbyRationalFiltration x' R' B' e') (hδ : 0 < δ) (hS : R + 2 * δ ≤ S) (hS' : R' + 2 * δ ≤ S) :
-    ∃ y z : w.W.M.F, dist y x ≤ e + 2 * δ ∧ dist z x' ≤ e' + 2 * δ ∧ w.IsFinitelyGeneratedFiltration (y ⊞₂ z) ∧
-      HasBoundedSlopeRange (y ⊞₂ z) (R + R' + 4 * δ) ∧ w.numberFieldFiltrationDegree (y ⊞₂ z) ≤ B + B' + w.fieldConstant * S * (2 * S / δ) ∧
-      ∀ (ω : PrimeWeightDistribution), w.HasFiniteSupportBound ω → ∀ (K : ℝ), 0 < K →
-        ω.HasSmallExceptionalPrimeWeight ((Fintype.card w.D : ℝ) * (B + B' + w.fieldConstant * S * (2 * S / δ)) / (K * ω.Λ)) fun P ↦
-          dist (w.reducedSubspaceHom P (y ⊞₂ z)) (w.reducedSubspaceHom P y ⊞₂ w.reducedSubspaceHom P z) ^ 2 ≤ 8 * S * K ∧
-            dist y z ^ 2 ≤ dist (w.reducedSubspaceHom P y) (w.reducedSubspaceHom P z) ^ 2 + 8 * S * K := by
-  obtain ⟨y₀, hy₀, hdy⟩ := hx
-  obtain ⟨z₀, hz₀, hApproximationDistLe⟩ := hx'
-  obtain ⟨y, z, f, h1, h2, h3, h4, h5, hNonnegOrNonzero, hFiniteApproximationBound, hReductionComparison⟩ :=
-    NumberFieldLocalShuktaData.rational_filtration_degree_bound w.toNumberFieldLocalShuktaData w.uniform_field_degree_estimates.box hy₀ hz₀ hδ hS hS'
-  have hs : 0 < S := by linarith [hy₀.range.radius_nonneg_of_mass_one w.W.mass]
-  have hc := w.uniform_field_degree_estimates.hundred
-  have hH := add_le_add (le_refl (B + B'))
-    (mul_le_mul_of_nonneg_left (Real.log_le_self (by positivity : 0 ≤ 2 * S / δ))
-      (show 0 ≤ w.fieldConstant * S by positivity))
-  refine ⟨y, z, (dist_triangle y y₀ x).trans (by linarith), (dist_triangle z z₀ x').trans (by linarith), h3, h4,
-    h5.trans hH, ?_⟩
-  intro ω hω K hK
-  refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω (w.exceptional_weight_of_local_weight_sum hω f hNonnegOrNonzero (fun T ↦ (hFiniteApproximationBound T).trans hH) hK) le_rfl ?_
-  intro P hSelectedWitnessCondition hP
-  have hSp := hω hSelectedWitnessCondition
-  have hSK : 8 * S * f (w.selectedPair P hSp) ≤ 8 * S * K :=
-    mul_le_mul_of_nonneg_left (hP hSp).le (by linarith)
-  obtain ⟨hr1, hCutoffComparison⟩ := hReductionComparison (w.selectedPair P hSp)
-  simp [reducedSubspaceHom, dif_pos hSp]
-  exact ⟨hr1.trans hSK, hCutoffComparison.trans (add_le_add le_rfl hSK)⟩
-
 theorem reduced_subspace_hom_centered (P : Nat.Primes) (y : w.W.M.F) : w.reducedSubspaceHom P y.centerBySlopeMoment = (w.reducedSubspaceHom P y).centerBySlopeMoment := by
   unfold reducedSubspaceHom
   split
@@ -763,7 +726,33 @@ theorem dist_le_of_most_reductions_close {x x' : w.W.M.F} {R R' B B' e e' δ S K
     (ω : PrimeWeightDistribution) (hω : w.HasFiniteSupportBound ω) (h : ω.HasSmallExceptionalPrimeWeight ε fun P ↦ dist (w.reducedSubspaceHom P x) (w.reducedSubspaceHom P x') ≤ η)
     (hε : ε + (Fintype.card w.D : ℝ) * (B + B' + w.fieldConstant * S * (2 * S / δ)) / (K * ω.Λ) < 1) :
     dist x x' ≤ η + 2 * (e + e' + 4 * δ) + sqrt (8 * S * K) := by
-  obtain ⟨y, z, hyx, hzx, -, -, -, hPointwiseSquaredBound⟩ := w.exists_nearby_pair_with_good_reductions hx hx' hδ hS hS'
+  have exists_nearby_pair_with_good_reductions : ∃ y z : w.W.M.F, dist y x ≤ e + 2 * δ ∧ dist z x' ≤ e' + 2 * δ ∧ w.IsFinitelyGeneratedFiltration (y ⊞₂ z) ∧
+        HasBoundedSlopeRange (y ⊞₂ z) (R + R' + 4 * δ) ∧ w.numberFieldFiltrationDegree (y ⊞₂ z) ≤ B + B' + w.fieldConstant * S * (2 * S / δ) ∧
+        ∀ (ω : PrimeWeightDistribution), w.HasFiniteSupportBound ω → ∀ (K : ℝ), 0 < K →
+          ω.HasSmallExceptionalPrimeWeight ((Fintype.card w.D : ℝ) * (B + B' + w.fieldConstant * S * (2 * S / δ)) / (K * ω.Λ)) fun P ↦
+            dist (w.reducedSubspaceHom P (y ⊞₂ z)) (w.reducedSubspaceHom P y ⊞₂ w.reducedSubspaceHom P z) ^ 2 ≤ 8 * S * K ∧
+              dist y z ^ 2 ≤ dist (w.reducedSubspaceHom P y) (w.reducedSubspaceHom P z) ^ 2 + 8 * S * K := by
+    obtain ⟨y₀, hy₀, hdy⟩ := hx
+    obtain ⟨z₀, hz₀, hApproximationDistLe⟩ := hx'
+    obtain ⟨y, z, f, h1, h2, h3, h4, h5, hNonnegOrNonzero, hFiniteApproximationBound, hReductionComparison⟩ :=
+      NumberFieldLocalShuktaData.rational_filtration_degree_bound w.toNumberFieldLocalShuktaData w.uniform_field_degree_estimates.box hy₀ hz₀ hδ hS hS'
+    have hs : 0 < S := by linarith [hy₀.range.radius_nonneg_of_mass_one w.W.mass]
+    have hc := w.uniform_field_degree_estimates.hundred
+    have hH := add_le_add (le_refl (B + B'))
+      (mul_le_mul_of_nonneg_left (Real.log_le_self (by positivity : 0 ≤ 2 * S / δ))
+        (show 0 ≤ w.fieldConstant * S by positivity))
+    refine ⟨y, z, (dist_triangle y y₀ x).trans (by linarith), (dist_triangle z z₀ x').trans (by linarith), h3, h4,
+      h5.trans hH, ?_⟩
+    intro ω hω K hK
+    refine PrimeWeightDistribution.HasSmallExceptionalPrimeWeight.mono ω (w.exceptional_weight_of_local_weight_sum hω f hNonnegOrNonzero (fun T ↦ (hFiniteApproximationBound T).trans hH) hK) le_rfl ?_
+    intro P hSelectedWitnessCondition hP
+    have hSp := hω hSelectedWitnessCondition
+    have hSK : 8 * S * f (w.selectedPair P hSp) ≤ 8 * S * K :=
+      mul_le_mul_of_nonneg_left (hP hSp).le (by linarith)
+    obtain ⟨hr1, hCutoffComparison⟩ := hReductionComparison (w.selectedPair P hSp)
+    simp [reducedSubspaceHom, dif_pos hSp]
+    exact ⟨hr1.trans hSK, hCutoffComparison.trans (add_le_add le_rfl hSK)⟩
+  obtain ⟨y, z, hyx, hzx, -, -, -, hPointwiseSquaredBound⟩ := exists_nearby_pair_with_good_reductions
   obtain ⟨P, -, hP1, -, hP2⟩ := HasSmallExceptionalPrimeWeight.exists ω (HasSmallExceptionalPrimeWeight.exceptional_bound_of_comparison ω h (hPointwiseSquaredBound ω hω K hK)) hε
   let f := w.reducedSubspaceHom P
   have h1 := w.dist_reduced_subspace_hom_le_dist P y x
@@ -992,16 +981,6 @@ theorem reduced_subspace_hom_renaming (w : ShuktaAnalyticData L) {P : Nat.Primes
   simp only [RationalFiltrationReduction.reduced_subspace_hom_eq_reduce w hP]
   exact NumberFieldLocalShuktaData.reduceFiltration_dist_eq _ _ g y
 
-/-- Transfers an equivariant group action on the filtration into the inverse action on the random digit input. -/
-theorem dist_reducedHom_smul_singleDigit (w : ShuktaAnalyticData L) (P : Nat.Primes) (hP : P ∈ w.CoordinateSubspace) (g : DigitRenamingGroup) (y : w.W.M.F)
-    {γ} (hγ : IsDigitWeight (P : ℕ) (restrictToDigitInterval P γ)) {e} (he : IsLocallyUniform e) :
-    dist (w.reducedSubspaceHom P (g • y)) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ e) = dist (w.reducedSubspaceHom P y) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ (renameDigits g⁻¹ e)) := by
-  have hb : g⁻¹ • w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ e = w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ (renameDigits g⁻¹ e) := by
-    unfold ShuktaAnalyticData.specialFiberSingleDigitFiltration
-    rw [← Core.core_map_action, (w.toRationalShuktaData.digits P).eqv _ hγ g⁻¹ e he]
-  rw [w.reduced_subspace_hom_renaming hP, ← smul_inv_smul g (w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ e), hb]
-  exact _root_.dist_smul g _ _
-
 end ShuktaAnalyticData
 
 private theorem castIntMatrix_shear_eq_map {K} [CommRing K] (ι : 𝓞 L →+* K) v :
@@ -1009,6 +988,7 @@ private theorem castIntMatrix_shear_eq_map {K} [CommRing K] (ι : 𝓞 L →+* K
   ext i j
   fin_cases i <;> fin_cases j <;> simp [castIntMatrix]
 
+open ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShuktaAnalyticData in
 open Set PolynomialFiltrations in
 /-- Bounds the special-fiber distance and pairing-minus-norm defect of a shear-shifted integral node family at a split prime. -/
 theorem local_shear_node_reduction_estimate (w : ShuktaAnalyticData L) {β : L ≃ₐ[ℚ] L} {P : Nat.Primes} (hP : P ∈ w.CoordinateSubspace) {k : ℕ} (hk : 3 ≤ k)
@@ -1089,6 +1069,12 @@ theorem local_shear_node_reduction_estimate (w : ShuktaAnalyticData L) {β : L �
     exact castIntMatrix_shear_eq_map _ v
   have hReducedMatricesEq : ∀ v, E'.g v = castIntMatrix _ !![1, ((v : ℕ) : ℤ); 0, 1] := by bound
   obtain ⟨hReductionDistQ, hVectorImage⟩ := hTermBitBound E' hReductionComparison
+  have dist_reducedHom_smul_singleDigit (g : DigitRenamingGroup) {γ} (hγ : IsDigitWeight (P : ℕ) (restrictToDigitInterval P γ)) {e} (he : IsLocallyUniform e) : dist (w.reducedSubspaceHom P (g • z)) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ e) = dist (w.reducedSubspaceHom P z) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ (renameDigits g⁻¹ e)) := by
+    have hb : g⁻¹ • w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ e = w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ (renameDigits g⁻¹ e) := by
+      unfold ShuktaAnalyticData.specialFiberSingleDigitFiltration
+      rw [← Core.core_map_action, (w.toRationalShuktaData.digits P).eqv _ hγ g⁻¹ e he]
+    rw [w.reduced_subspace_hom_renaming hP, ← smul_inv_smul g (w.toRationalShuktaData.specialFiberSingleDigitFiltration P γ e), hb]
+    exact _root_.dist_smul g _ _
   have hExtensionAtNodes : ∀ v : Fin k, dist (E'.z v) (c.levelSliceRel (D.specialFiberSingleDigitFiltration F fun ω ↦ e₁ ω - ((v : ℕ) : ZMod (P : ℕ)) * e₂ ω)) ≤
       l * f₀ + 2 := by
     intro v
@@ -1113,7 +1099,7 @@ theorem local_shear_node_reduction_estimate (w : ShuktaAnalyticData L) {β : L �
     rw [hShiftedDigitComp]
     show dist (w.reducedSubspaceHom P (E.z v)) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (zmodBaseDigit (P : ℕ) 0 ∘ shiftedDigitVar)) ≤ l * f₀ + 2
     rw [hNodeFiltrationEq v]
-    rw [w.dist_reducedHom_smul_singleDigit P hP (g v) z hRestrictedDigitWeight (uniform_digit_of_lt_length hShiftApproxAtV.1)]
+    rw [dist_reducedHom_smul_singleDigit (g v) hRestrictedDigitWeight (uniform_digit_of_lt_length hShiftApproxAtV.1)]
     calc dist (w.reducedSubspaceHom P z) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (zmodBaseDigit (P : ℕ) 0 ∘ renameDigits (g v)⁻¹ shiftedDigitVar))
         ≤ dist (w.reducedSubspaceHom P z) (w.reducedSubspaceHom P (l.toNNReal • y)) +
             dist (w.reducedSubspaceHom P (l.toNNReal • y)) (w.toRationalShuktaData.specialFiberSingleDigitFiltration P f (zmodBaseDigit (P : ℕ) 0 ∘ renameDigits (g v)⁻¹ shiftedDigitVar)) :=

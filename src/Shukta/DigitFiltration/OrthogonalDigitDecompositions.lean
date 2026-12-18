@@ -3019,39 +3019,6 @@ variable {K : Type} [Field K] {M N : RankedSubspaceSystem.{0} K} {ι : Type} [Fi
 def OppositeStepProjectors (a b : M.F) (S : M.Sub ι) : Prop :=
   ∀ e : M.toSubspaceSystem.admissibleEndomorphismAlgebra, (∀ U, ValuedFiltration.IsSplitElement a b U → U.endomorphismImage e ≤ U) → S.endomorphismImage e ≤ S
 
-open Sub ValuedFiltration FiniteSubspaceChain in
-/-- A filtration admits a refinement whose transport preserves joins of subspaces invariant under the relevant splitting idempotents. -/
-theorem exists_refinement_preserving_stable_joins (a : M.F) :
-    ∃ (N : RankedSubspaceSystem.{0} K) (d : RankPreservingSubspaceMorphism M N) (a' : N.F), IsAsymptoticFiltrationModel d a a' ∧
-    ∀ b, IsOppositeFiltration a b → ∀ (ι : Type) [Fintype ι] (S T : M.Sub ι), OppositeStepProjectors a b S → OppositeStepProjectors a b T →
-      d.gradedTarget ι (S ⊔ T) = d.gradedTarget ι S ⊔ d.gradedTarget ι T := by
-  obtain ⟨C, 𝒰, N, U, a', -, hC, -, gradedTarget, -⟩ := exists_chain_ultraproduct_model M a
-      (SubspaceSystemAction.triv Unit M) fun _ ↦ rfl
-  refine ⟨N, _, a', gradedTarget, fun b h ι _ S T hS hT ↦ ?_⟩
-  rw [U.ultraproduct_morphism_subspace_app, U.ultraproduct_morphism_subspace_app, U.ultraproduct_morphism_subspace_app, ← U.ultraproduct_class_sup]
-  congr 1; funext i
-  show (C i).associatedGradedSubspace ι (S ⊔ T) = (C i).associatedGradedSubspace ι S ⊔ (C i).associatedGradedSubspace ι T
-  apply (C i).injective_lifted_subspace
-  simp only [lifted_subspace_sup, lift_associated_graded_eq_clamped_product,
-    unit_padded_product_sup]
-  congr 1
-  funext j
-  rw [← sup_sup_distrib_right]
-  congr 1
-  rcases hC i j.castSucc with e | e | ⟨t, e⟩
-  · simp [e]
-  · simp [e]
-  obtain ⟨f, hf, hA, hB⟩ := exists_idempotent_of_isCompl (h.isCompl_step_sup_opposite_strict t)
-  have hf' U (hU : IsSplitElement a b U) := (endomorphism_stable_iff_idempotent_split hf U).2
-    (hA ▸ hB ▸ h.parallel_subspace_eq_inf_sup hU t)
-  rw [e, ← hA, ← EndomorphismRankCalculus.endomorphism_image_top_eq_pow]
-  refine le_antisymm ?_ (sup_le (inf_le_inf_right _ le_sup_left) (inf_le_inf_right _ le_sup_right))
-  refine le_trans (b := endomorphismImage f (S ⊔ T))
-    (fun x hx ↦ ⟨x, hx.1, funext ((mem_idempotent_image_iff_fixed hf).1 hx.2)⟩) ?_
-  rw [endomorphism_image_sup]
-  exact sup_le_sup (le_inf (hS f hf') (endomorphism_image_mono _ le_top))
-    (le_inf (hT f hf') (endomorphism_image_mono _ le_top))
-
 theorem rank_line_subspace_of_ne_zero {v : ι → K} (statusFlagWeight : v ≠ 0) (U : M.Sub Unit) : subspaceRank (U.localFiltrationBoxDefect v) = subspaceRank U := by
   refine rank_matrix_map_of_trivial_kernel (bot_unique fun x hx ↦ ?_) U
   obtain ⟨i, hi⟩ := Function.ne_iff.1 statusFlagWeight
@@ -3107,6 +3074,7 @@ theorem transport_box_opposite_filtration {y : M.F} (hy : ValuedFiltration.IsSpl
 
 end ArithmeticShuktaCompletion
 
+open Sub ValuedFiltration FiniteSubspaceChain in
 open ValuedFiltration in
 theorem rank_comparison_of_common_split {a b b' : M.F} (h : IsOppositeFiltration a b) (h' : IsOppositeFiltration a b')
     {ρ κ κ' : Type} [Fintype ρ] [Fintype κ]
@@ -3116,7 +3084,36 @@ theorem rank_comparison_of_common_split {a b b' : M.F} (h : IsOppositeFiltration
     subspaceRank ((⨆ i, localFiltrationBoxDefect (v i) ((x i).step (α i))) ⊔ (⨆ k, localFiltrationBoxDefect (v' k) ((y k ⊞₂ b).step (β k)))) =
     subspaceRank ((⨆ i, localFiltrationBoxDefect (v i) ((x i).step (α i))) ⊔
              (⨆ k, localFiltrationBoxDefect (v' k) ((y k ⊞₂ b').step (β k)))) := by
-  obtain ⟨N, d, a', gradedTarget, sup⟩ := exists_refinement_preserving_stable_joins a
+  have exists_refinement_preserving_stable_joins : ∃ (N : RankedSubspaceSystem.{0} K) (d : RankPreservingSubspaceMorphism M N) (a' : N.F), IsAsymptoticFiltrationModel d a a' ∧
+      ∀ b, IsOppositeFiltration a b → ∀ (ι : Type) [Fintype ι] (S T : M.Sub ι), OppositeStepProjectors a b S → OppositeStepProjectors a b T →
+        d.gradedTarget ι (S ⊔ T) = d.gradedTarget ι S ⊔ d.gradedTarget ι T := by
+    obtain ⟨C, 𝒰, N, U, a', -, hC, -, gradedTarget, -⟩ := exists_chain_ultraproduct_model M a
+        (SubspaceSystemAction.triv Unit M) fun _ ↦ rfl
+    refine ⟨N, _, a', gradedTarget, fun b h ι _ S T hS hT ↦ ?_⟩
+    rw [U.ultraproduct_morphism_subspace_app, U.ultraproduct_morphism_subspace_app, U.ultraproduct_morphism_subspace_app, ← U.ultraproduct_class_sup]
+    congr 1; funext i
+    show (C i).associatedGradedSubspace ι (S ⊔ T) = (C i).associatedGradedSubspace ι S ⊔ (C i).associatedGradedSubspace ι T
+    apply (C i).injective_lifted_subspace
+    simp only [lifted_subspace_sup, lift_associated_graded_eq_clamped_product,
+      unit_padded_product_sup]
+    congr 1
+    funext j
+    rw [← sup_sup_distrib_right]
+    congr 1
+    rcases hC i j.castSucc with e | e | ⟨t, e⟩
+    · simp [e]
+    · simp [e]
+    obtain ⟨f, hf, hA, hB⟩ := exists_idempotent_of_isCompl (h.isCompl_step_sup_opposite_strict t)
+    have hf' U (hU : IsSplitElement a b U) := (endomorphism_stable_iff_idempotent_split hf U).2
+      (hA ▸ hB ▸ h.parallel_subspace_eq_inf_sup hU t)
+    rw [e, ← hA, ← EndomorphismRankCalculus.endomorphism_image_top_eq_pow]
+    refine le_antisymm ?_ (sup_le (inf_le_inf_right _ le_sup_left) (inf_le_inf_right _ le_sup_right))
+    refine le_trans (b := endomorphismImage f (S ⊔ T))
+      (fun x hx ↦ ⟨x, hx.1, funext ((mem_idempotent_image_iff_fixed hf).1 hx.2)⟩) ?_
+    rw [endomorphism_image_sup]
+    exact sup_le_sup (le_inf (hS f hf') (endomorphism_image_mono _ le_top))
+      (le_inf (hT f hf') (endomorphism_image_mono _ le_top))
+  obtain ⟨N, d, a', gradedTarget, sup⟩ := exists_refinement_preserving_stable_joins
   have side c (hc : IsOppositeFiltration a c) (hxc : ∀ i, IsSplitAlongFiltration a c (x i))
       (hyc : ∀ k, IsSplitAlongFiltration a c (y k)) := by
     have hX := transport_iSup_of_compatible_lines (sup c hc ρ) .univ v (U := fun i ↦ (x i).step (α i)) fun i ↦ hxc i _

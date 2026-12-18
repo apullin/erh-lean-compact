@@ -1475,27 +1475,6 @@ lemma HasContiguousKeyFibers.extendLocalStructure {R : Type} {e : J ≃ Fin n} {
 
 def shift (e : J ≃ Fin n) (m : ℕ) (ι : ℕ → BinaryCube T) : J ⊕ J' → BinaryCube T := Sum.elim (fun s ↦ ι (e s % m)) 0
 
-/-- Bounds a shifted key fiber by the sum of corresponding target key counts plus the residue-class error. -/
-lemma scaled_shifted_key_count_le (e : J ≃ Fin n) {m : ℕ} (hm : 0 < m) (ι : ℕ → BinaryCube T) (c : BinaryCube T × J → Option (Fin b) → F)
-    (k : BinaryCube T → J → Option (Fin b) → F) (φ : BinaryCube T → J → Option (J ⊕ J'))
-    (hφ : ∀ g, FrameActionData (k g) (fun a ↦ c (g, a)) (φ g)) (hk : ∀ g, HasContiguousKeyFibers e (k g)) (γ : Fin b → F) (g : BinaryCube T) :
-    m * selectedCard (fun s ↦ transferLeftPayload (liftWithShift (shift e m ι) φ) c (g, s) = generated_subspace_action γ) ≤
-      ∑ j ∈ range m, selectedCard (k (g - ι j) · = generated_subspace_action γ) + m * m := by
-  have sub : (univ.filter fun s ↦ transferLeftPayload (liftWithShift (shift e m ι) φ) c (g, s) = generated_subspace_action γ) ⊆
-      (range m).biUnion fun j ↦ univ.filter fun s ↦ k (g - ι j) s = generated_subspace_action γ ∧ (e s : ℕ) % m = j := by
-    intro s hs
-    simp at hs
-    obtain ⟨o, ho⟩ := exists_source_of_transferred_bit ((congrFun hs none).trans rfl)
-    have hc := transferred_left_payload_at_image (IsInjectiveOnDefinedValues.liftWithShift fun g ↦ (hφ g).inj) c ho
-    obtain ⟨hm1, hComparisonInequality⟩ := lift_shift_eq_some_iff.1 (restrict_left_map_eq_some_iff.1 ho)
-    have hSourceIndexRelation : o.1 = g - ι ((e s : ℕ) % m) := eq_sub_of_add_eq hComparisonInequality
-    simp only [mem_biUnion, mem_range, mem_filter, mem_univ, true_and]
-    refine ⟨(e s : ℕ) % m, Nat.mod_lt _ hm, ?_, rfl⟩
-    rw [← hSourceIndexRelation, ← ((hφ o.1).key o.2 s hm1).1, ← hs, hc]
-  have := sum_le_sum fun j (_ : j ∈ range m) ↦ (hk (g - ι j)).extendLocalStructure (generated_subspace_action γ) m j
-  rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum] at this
-  exact (Nat.mul_le_mul_left m (by unfold selectedCard; convert (card_le_card sub).trans card_biUnion_le)).trans this
-
 lemma two_shift_averages_le {G : Type} [Fintype G] [AddCommGroup G] {m₁ m₂ p : ℕ} (h₁ : 0 < m₁) (h₂ : 0 < m₂) (ι₁ ι₂ : ℕ → G)
     (hι : ∀ i < m₁, ∀ j < m₂, ∀ i' < m₁, ∀ j' < m₂, ι₁ i + ι₂ j = ι₁ i' + ι₂ j' → i = i' ∧ j = j')
     (a₀ a₁ a₂ : G → ℕ) (e₀ : ∑ g, a₀ g ≤ p * (m₁ * m₂))
@@ -1580,7 +1559,23 @@ lemma sorted_shift_preserves_validity_and_load (h1 : ∀ k c, HasBoundedKeyExces
     h1 _ _ ⟨fun a ↦ hc (g, a), fun γ _ ↦ by dsimp only; rw [count_predicate_perm_eq _ (fun a ↦ c (g, a) = generated_subspace_action γ)]; omega⟩
   have hLineActionTransport := fun g ↦ h2 _ _ (hg g)
   refine ⟨hg, IsInjectiveOnDefinedValues.liftWithShift fun g ↦ (hLineActionTransport g).inj, shifted_placement_defined_of_active hLineActionTransport _, fun γ g ↦ ?_⟩
-  have := scaled_shifted_key_count_le e hm ι c _ _ hLineActionTransport (fun g ↦ hσ fun a ↦ c (g, a)) γ g
+  have scaled_shifted_key_count_le (k : BinaryCube T → J → Option (Fin b) → F) (φ : BinaryCube T → J → Option (J ⊕ J')) (hφ : ∀ g, FrameActionData (k g) (fun a ↦ c (g, a)) (φ g)) (hk : ∀ g, HasContiguousKeyFibers e (k g)) (γ : Fin b → F) (g : BinaryCube T) : m * selectedCard (fun s ↦ transferLeftPayload (liftWithShift (shift e m ι) φ) c (g, s) = generated_subspace_action γ) ≤
+        ∑ j ∈ range m, selectedCard (k (g - ι j) · = generated_subspace_action γ) + m * m := by
+    have sub : (univ.filter fun s ↦ transferLeftPayload (liftWithShift (shift e m ι) φ) c (g, s) = generated_subspace_action γ) ⊆
+        (range m).biUnion fun j ↦ univ.filter fun s ↦ k (g - ι j) s = generated_subspace_action γ ∧ (e s : ℕ) % m = j := by
+      intro s hs
+      simp at hs
+      obtain ⟨o, ho⟩ := exists_source_of_transferred_bit ((congrFun hs none).trans rfl)
+      have hc := transferred_left_payload_at_image (IsInjectiveOnDefinedValues.liftWithShift fun g ↦ (hφ g).inj) c ho
+      obtain ⟨hm1, hComparisonInequality⟩ := lift_shift_eq_some_iff.1 (restrict_left_map_eq_some_iff.1 ho)
+      have hSourceIndexRelation : o.1 = g - ι ((e s : ℕ) % m) := eq_sub_of_add_eq hComparisonInequality
+      simp only [mem_biUnion, mem_range, mem_filter, mem_univ, true_and]
+      refine ⟨(e s : ℕ) % m, Nat.mod_lt _ hm, ?_, rfl⟩
+      rw [← hSourceIndexRelation, ← ((hφ o.1).key o.2 s hm1).1, ← hs, hc]
+    have := sum_le_sum fun j (_ : j ∈ range m) ↦ (hk (g - ι j)).extendLocalStructure (generated_subspace_action γ) m j
+    rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum] at this
+    exact (Nat.mul_le_mul_left m (by unfold selectedCard; convert (card_le_card sub).trans card_biUnion_le)).trans this
+  have := scaled_shifted_key_count_le _ _ hLineActionTransport (fun g ↦ hσ fun a ↦ c (g, a)) γ g
   rwa [sum_congr rfl fun j _ ↦ count_predicate_perm_eq _ (fun a ↦ c (g - ι j, a) = generated_subspace_action γ)] at this
 end
 
@@ -1974,29 +1969,6 @@ lemma circuit_lookup_add_masked_bits {l : ℕ} {Q K : Type} [Fintype Q] [Fintype
     · rcases val_field_bit_eq_zero_or_one (s (fun j ↦ x (.inl j)) i) with h | h <;> simp [h]
     · simp [zeroOutsideBitSet, sum_insert hi, add_left_comm, add_comm]
 
-/-- A local circuit checks translated lookups with shifts determined by the decoded addresses. -/
-lemma local_circuit_shifted_lookup {l T : ℕ} (τ : BinaryCube l → BinaryCube T) (Q K : Type) [Fintype Q] [Fintype K] (r : K → BinaryCube l × Q) :
-    HasTranslationValuationPresentation (card (BinaryCube l × Q) + ((129 * l * card (BinaryCube l × Q) + card (BinaryCube l × Q)) +
-      (129 * l * card (BinaryCube l × Q) + card K))) fun z : BinaryCube T → Fin l ⊕ BinaryCube l × Q ⊕ K → F ↦
-      unitStep (∀ g k, ∀ d, d = (r k).1 + (fun i ↦ z g (.inl i)) →
-        z g (.inr (.inr k)) = z (g + τ d) (.inr (.inl (d + fun i ↦ z (g + τ d) (.inl i), (r k).2)))) := by
-  let I := BinaryCube T × ((Fin l ⊕ BinaryCube l × Q ⊕ K) ⊕ BinaryCube l × Q)
-  have h1 := circuit_lookup_add_masked_bits (ι := I) id univ
-    (s := fun x i ↦ x (0, .inl (.inl i))) (u := fun x p ↦ x (0, .inl (.inr (.inl p))))
-    (v := fun x p ↦ x (0, .inr p)) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _)
-  have h2 := circuit_lookup_add_masked_bits (ι := I) r univ
-    (s := fun x i ↦ x (0, .inl (.inl i))) (u := fun x p ↦ x (τ p.1, .inr p))
-    (v := fun x k ↦ x (0, .inl (.inr (.inr k)))) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _)
-  simp only [zeroOutsideBitSet, univ_sum_single, card_univ, Fintype.card_fin] at h1 h2
-  refine FiltrationLift.bounded_circuit_elim_unique_witness (translation_presentation_mono_congr (translation_presentation_prod_shifts (presentation_and_indicator h1 h2)) le_rfl fun _ ↦ indicator_forall_eq_prod _) (fun z g p ↦ z g (.inr (.inl (p.1 + fun i ↦ z g (.inl i), p.2)))) le_rfl fun z b ↦ ?_
-  simp only [add_zero, Sum.elim_inl, Sum.elim_inr, id, forall_eq]
-  constructor
-  · intro H
-    have hb := funext fun g ↦ funext (H g).1
-    exact ⟨hb, fun g k ↦ by rw [(H g).2 k, hb]⟩
-  · rintro ⟨rfl, H⟩ g
-    exact ⟨fun _ ↦ rfl, H g⟩
-
 attribute [local instance] Val.elimChainWitness_empty
 
 -- @[keep_shukta_api]
@@ -2050,7 +2022,27 @@ theorem circuit_selected_block_transpose {T' l T : ℕ} (ε : BinaryCube T' × B
     simp only [Fintype.card_prod, Fintype.card_fun, ZMod.card, Fintype.card_fin, ← pow_add] at h
     have := Nat.pow_right_injective (le_refl 2) h
     omega
-  have h := local_circuit_shifted_lookup (fun d ↦ ε (0, d)) Q (Q × {j // S j}) fun k ↦ (k.2.1, k.1)
+  have local_circuit_shifted_lookup (τ : BinaryCube l → BinaryCube T) (K : Type) [Fintype Q] [Fintype K] (r : K → BinaryCube l × Q) : HasTranslationValuationPresentation (card (BinaryCube l × Q) + ((129 * l * card (BinaryCube l × Q) + card (BinaryCube l × Q)) +
+        (129 * l * card (BinaryCube l × Q) + card K))) fun z : BinaryCube T → Fin l ⊕ BinaryCube l × Q ⊕ K → F ↦
+        unitStep (∀ g k, ∀ d, d = (r k).1 + (fun i ↦ z g (.inl i)) →
+          z g (.inr (.inr k)) = z (g + τ d) (.inr (.inl (d + fun i ↦ z (g + τ d) (.inl i), (r k).2)))) := by
+    let I := BinaryCube T × ((Fin l ⊕ BinaryCube l × Q ⊕ K) ⊕ BinaryCube l × Q)
+    have h1 := circuit_lookup_add_masked_bits (ι := I) id univ
+      (s := fun x i ↦ x (0, .inl (.inl i))) (u := fun x p ↦ x (0, .inl (.inr (.inl p))))
+      (v := fun x p ↦ x (0, .inr p)) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _)
+    have h2 := circuit_lookup_add_masked_bits (ι := I) r univ
+      (s := fun x i ↦ x (0, .inl (.inl i))) (u := fun x p ↦ x (τ p.1, .inr p))
+      (v := fun x k ↦ x (0, .inl (.inr (.inr k)))) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _) (fun _ ↦ .quadraticEnergyBound _)
+    simp only [zeroOutsideBitSet, univ_sum_single, card_univ, Fintype.card_fin] at h1 h2
+    refine FiltrationLift.bounded_circuit_elim_unique_witness (translation_presentation_mono_congr (translation_presentation_prod_shifts (presentation_and_indicator h1 h2)) le_rfl fun _ ↦ indicator_forall_eq_prod _) (fun z g p ↦ z g (.inr (.inl (p.1 + fun i ↦ z g (.inl i), p.2)))) le_rfl fun z b ↦ ?_
+    simp only [add_zero, Sum.elim_inl, Sum.elim_inr, id, forall_eq]
+    constructor
+    · intro H
+      have hb := funext fun g ↦ funext (H g).1
+      exact ⟨hb, fun g k ↦ by rw [(H g).2 k, hb]⟩
+    · rintro ⟨rfl, H⟩ g
+      exact ⟨fun _ ↦ rfl, H g⟩
+  have h := local_circuit_shifted_lookup (fun d ↦ ε (0, d)) (Q × {j // S j}) fun k ↦ (k.2.1, k.1)
   refine ⟨Fin l, inferInstance, _, fun _ g i ↦ (ε.symm g).2 i, by simpa using hl, translation_presentation_mono_congr h ?_ fun _ ↦ rfl, ?_⟩
   · have hK : card (Q × {j // S j}) ≤ 2 ^ l * card Q := by
       rw [Fintype.card_prod, mul_comm]

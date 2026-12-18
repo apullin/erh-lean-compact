@@ -988,21 +988,6 @@ variable {H : SlotExpansionData} {K K' K'' : Type} [Fintype K] [Fintype K'] [Fin
 
 def transferWidthBound (R G : ℝ) : ℝ := Real.exp (Real.pi * R * Real.log 2 / G)
 
-theorem exp_block_copy_cost_le_radius_factor {Q : Type} [Fintype Q] (q : Q → EuclideanPlane) (hG : 0 < G) (hh : 0 ≤ h)
-    (hR : 0 ≤ R) (hq : ∀ p, ‖q p‖ ≤ R ∨ q p = !₂[0, h]) :
-    Real.exp ((halfSupportIntegral (Sum.elim (fun v : spectralPairPlaces H.L ↦ H.toPlaceEmbedding h s v) q) -
-      halfSupportIntegral fun v : spectralPairPlaces H.L ↦ H.toPlaceEmbedding h s v) * Real.log (Fintype.card Bool) / G) ≤
-      transferWidthBound R G := by
-  have hV := place_measure_le_segment_add_disk (Sum.elim (fun v : spectralPairPlaces H.L ↦ H.toPlaceEmbedding h s v) q) hh hR (by
-    rintro (⟨v, statusFlagWeight⟩ | p)
-    · simp only [spectralPairPlaces, mem_insert, mem_singleton] at statusFlagWeight
-      rcases statusFlagWeight with rfl | rfl
-      exacts [.inl (by simp [SlotExpansionData.toPlaceEmbedding, hR]), .inr ⟨h, ⟨hh, le_rfl⟩, rfl⟩]
-    · exact (hq p).imp id fun e ↦ ⟨h, ⟨hh, le_rfl⟩, e⟩)
-  rw [transferWidthBound, Fintype.card_bool, Nat.cast_ofNat]
-  gcongr
-  linarith [H.first_separation_le_pair_place_measure hh s]
-
 /-- Reweights the unit block of the spectral sum by the channel representative of the conditional factor. -/
 def reweightSpectralBlockUnit (P : HasCardinalityPowerBound H K') (Z : HasCardinalityPowerBound H K) (h s : ℝ) : WeightedTensor :=
   ((diagonalLift H K ⊞ Z).toSpectralWeightedTensor h s).addCoordinateWeight .o fun x ↦ (pairingFactorization P h x.isLeft).channelRepresentative F
@@ -1017,6 +1002,18 @@ theorem spectral_le_of_diagonal_exp_le {P : HasCardinalityPowerBound H K'} {P' :
   have hrv : (P.toSpectralWeightedTensor h h).channelRepresentative F ≤ (P'.toSpectralWeightedTensor h h).channelRepresentative F := by
     simpa [ex, WeightedTensor.ex, hP, hP', div_le_div_iff_of_pos_right hh] using statusFlagWeight
   intro Z
+  have exp_block_copy_cost_le_radius_factor {Q : Type} [Fintype Q] (q : Q → EuclideanPlane) (hh : 0 ≤ h) (hq : ∀ p, ‖q p‖ ≤ R ∨ q p = !₂[0, h]) : Real.exp ((halfSupportIntegral (Sum.elim (fun v : spectralPairPlaces H.L ↦ H.toPlaceEmbedding h s v) q) -
+        halfSupportIntegral fun v : spectralPairPlaces H.L ↦ H.toPlaceEmbedding h s v) * Real.log (Fintype.card Bool) / G) ≤
+        transferWidthBound R G := by
+    have hV := place_measure_le_segment_add_disk (Sum.elim (fun v : spectralPairPlaces H.L ↦ H.toPlaceEmbedding h s v) q) hh hR (by
+      rintro (⟨v, statusFlagWeight⟩ | p)
+      · simp only [spectralPairPlaces, mem_insert, mem_singleton] at statusFlagWeight
+        rcases statusFlagWeight with rfl | rfl
+        exacts [.inl (by simp [SlotExpansionData.toPlaceEmbedding, hR]), .inr ⟨h, ⟨hh, le_rfl⟩, rfl⟩]
+      · exact (hq p).imp id fun e ↦ ⟨h, ⟨hh, le_rfl⟩, e⟩)
+    rw [transferWidthBound, Fintype.card_bool, Nat.cast_ofNat]
+    gcongr
+    linarith [H.first_separation_le_pair_place_measure hh s]
   have hr : (reweightSpectralBlockUnit F P Z h s).IsTensorReducible (reweightSpectralBlockUnit F P' Z h s) := by
     refine reduction_chain_of_local_pullback id (fun _ _ _ e ↦ e _ rfl) (fun _ ↦ rfl) fun x _ ↦ ?_
     simp only [reweightSpectralBlockUnit, WeightedTensor.integratedStepPenalty, WeightedTensor.addCoordinateWeight, WeightedTensor.replacePlacesAndWeights, id]
@@ -1030,7 +1027,7 @@ theorem spectral_le_of_diagonal_exp_le {P : HasCardinalityPowerBound H K'} {P' :
       refine (((WeightedTensor.reduction_chain_to_label_copy _ _ _ _).trans (copied_and_split_blocks_mutually_reduce P Z h s).1).exp_valuation_le F hG).trans ?_
       refine (WeightedTensor.exp_conditional_le_reweighted_mul F _ _ _ (spectral_block_labels_agree (diagonalLift H K) Z h s) (by simp [spectralPairPlaces])
         (pairingFactorization P h) (fun | false => trivial_weighted_tensor_ne_zero | true => hP) hG).trans (mul_le_mul_of_nonneg_left ?_ (WeightedTensor.exp_channel_nonneg F G _))
-      refine exp_block_copy_cost_le_radius_factor _ hG hh.le hR ?_
+      refine exp_block_copy_cost_le_radius_factor _ hh.le ?_
       rintro ⟨_ | _, v⟩
       · exact Empty.elim v
       · cases v with
@@ -1045,7 +1042,7 @@ theorem spectral_le_of_diagonal_exp_le {P : HasCardinalityPowerBound H K'} {P' :
         (((copied_and_split_blocks_mutually_reduce P' Z h s).2.exp_valuation_le F hG).trans ?_)
       exact (WeightedTensor.exp_label_copy_le_mul F _ _ _ (spectral_block_labels_agree (P'.moveSpectralAxis K) Z h s)
         (by simp [spectralPairPlaces]) H.d hG).trans
-        (mul_le_mul_of_nonneg_left (exp_block_copy_cost_le_radius_factor _ hG hh.le hR fun l ↦ .inl (hd l))
+        (mul_le_mul_of_nonneg_left (exp_block_copy_cost_le_radius_factor _ hh.le fun l ↦ .inl (hd l))
           (WeightedTensor.exp_channel_nonneg F G _))
     _ = _ := by ring
 
@@ -2257,6 +2254,7 @@ abbrev IsProductMirrorLimit (F F' : Flat) (I I' : Finset BinaryIndex) (r : Tagge
     Prop :=
   IsMatrixTransferLimit F mirrorProductUltrafilter.1 1 (fun c z ↦ (mirrorColumnTransfer F' I c.1 z).mul (mirrorColumnTransfer F' I' c.2 z))
     (fun k z ↦ (reindexApproximation F I k.1 z).mul (reindexApproximation F I' k.2 z)) r
+
 -- @[keep_shukta_api]
 open IsMatrixTransferLimit in
 /-- Constructs a disjoint product-coupling witness on disjoint finsets I and I' from a MirrorKernelPackage. -/
@@ -2774,6 +2772,7 @@ open scoped BigOperators
 namespace NodeReductionEstimates
 open ArithmeticShukta SubspaceSystem.Sub Matrix ContinuousValuedLattice Fintype RankedSubspaceSystem Finset IntegralNodeDegreeEstimates
 variable {ι κ J : Type} [Fintype ι] [Fintype κ] [Fintype J]
+
 -- @[keep_shukta_api]
 /-- Bounds the degree error arising from input and output dimensions and a uniform bound on matrix entries. -/
 def matrixDegreeError m n N := n * Real.log N + 2 * mulLogTwiceNat (m + n)
@@ -2808,14 +2807,6 @@ theorem repeatShuktaSubspace (h : HasAdelicReductionBudget d S X ε β) J [Finty
       lattice_val_eq_subspace_rank, subspace_rank_product_eq_sum, nsmul_eq_mul]
     simpa [valuationDistance, lattice_val_eq_subspace_rank, mul_sub, mul_left_comm] using
       mul_le_mul_of_nonneg_left (h.tendsto_of_approximation P i) c0
-theorem adelic_budget_top_direct_sum (h : HasAdelicReductionBudget d S X ε β) κ [Fintype κ] :
-    HasAdelicReductionBudget d (shuktaSubspaceDirectSum (⊤ : A.M.Sub κ) S) (fun P i ↦ (⊤ : (A.res P).M.Sub κ).degree_direct_sum_of_generated (X P i)) ε β := by
-  refine ⟨isGeneratedSubspace_direct_sum isGeneratedSubspace_top h.word, h.nonneg, fun s ↦ ?_, fun P i ↦ ?_⟩
-  · rw [d.degree_direct_sum_of_generated _ _ isGeneratedSubspace_top h.word, d.shukta_degree_top, zero_add]
-    exact h.cube_weight_sum_le_presentation s
-  · simp [A.reduction_preserves_direct_sum, red_top_eq_top, valuationDistance, ← generated_direct_sum_sup,
-      generated_direct_sum_inf, lattice_val_eq_subspace_rank, subspace_rank_direct_sum]
-    simpa [valuationDistance, lattice_val_eq_subspace_rank] using h.tendsto_of_approximation P i
 variable (t : Matrix κ ι ℤ) {N : ℝ}
 
 theorem integerMatrixSubspaceImage (h : HasAdelicReductionBudget d S X ε β) (hN : 1 ≤ N) (ht : HasBoundedRatMatrixEntries (castIntMatrix ℚ t) N) :
@@ -2854,7 +2845,14 @@ theorem pullbackTensorValuation t (h : HasAdelicReductionBudget d S X ε β) (hN
       (β + matrixDegreeError (card κ + card ι) (card ι) N +
         matrixDegreeError (card κ + card ι) (card κ) 1) := by
   classical
-  have h2 := (((h.adelic_budget_top_direct_sum κ).integerMatrixSubspaceImage (graphComparison t) hN (by
+  have adelic_budget_top_direct_sum [Fintype κ] : HasAdelicReductionBudget d (shuktaSubspaceDirectSum (⊤ : A.M.Sub κ) S) (fun P i ↦ (⊤ : (A.res P).M.Sub κ).degree_direct_sum_of_generated (X P i)) ε β := by
+    refine ⟨isGeneratedSubspace_direct_sum isGeneratedSubspace_top h.word, h.nonneg, fun s ↦ ?_, fun P i ↦ ?_⟩
+    · rw [d.degree_direct_sum_of_generated _ _ isGeneratedSubspace_top h.word, d.shukta_degree_top, zero_add]
+      exact h.cube_weight_sum_le_presentation s
+    · simp [A.reduction_preserves_direct_sum, red_top_eq_top, valuationDistance, ← generated_direct_sum_sup,
+        generated_direct_sum_inf, lattice_val_eq_subspace_rank, subspace_rank_direct_sum]
+      simpa [valuationDistance, lattice_val_eq_subspace_rank] using h.tendsto_of_approximation P i
+  have h2 := (((adelic_budget_top_direct_sum).integerMatrixSubspaceImage (graphComparison t) hN (by
     rintro k (i | j)
     · aesop
     · simp [graphComparison, one_apply]

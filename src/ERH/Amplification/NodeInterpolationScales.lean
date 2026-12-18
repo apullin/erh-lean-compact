@@ -200,7 +200,7 @@ theorem le_projected_augmented_kernel {S S' : A.M.Sub ι} (hle : S' ≤ S) (G : 
 
 end Elements
 
-open Fintype Matrix in
+open Fintype Matrix SubspaceDegreeConstruction in
 /-- An injective integer matrix preserves a lower bound for degree differences up to an entry-size term weighted by rank difference and a dimension error. -/
 theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : ShuktaDegree A) {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι]
     [DecidableEq κ] {S S' : A.M.Sub ι} (hS : A.IsGeneratedSubspace S) (hS' : A.IsGeneratedSubspace S') (hle : S' ≤ S) (g : Matrix κ ι ℤ)
@@ -215,8 +215,8 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
   have hB : A.IsGeneratedSubspace B := isGeneratedSubspace_map _ hS'
   have hX := isGeneratedSubspace_direct_sum hS hB
   have hAuxiliaryInclusion : B ≤ S.map G := subspace_map_mono _ hle
-  have hSmallerImageRankEq := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S'
-  have hInjectiveImageRankEq := SubspaceDegreeConstruction.rank_image_eq_of_int_matrix_injective hg S
+  have hSmallerImageRankEq := rank_image_eq_of_int_matrix_injective hg S'
+  have hInjectiveImageRankEq := rank_image_eq_of_int_matrix_injective hg S
   have hScalarNeZero : (N : ℚ) ≠ 0 := by positivity
   have hPositiveNormOrScale : (0 : ℝ) < N := by simpa
   have key := d.rat_defect_scale_cols_kernel_identity hS hB G (1 : Matrix κ κ ℚ) hScalarNeZero
@@ -283,7 +283,7 @@ theorem degree_gap_le_injective_int_image_gap {A : ArithmeticShukta} (d : Shukta
     ring
   rw [subspace_map_one, hSmallerImageRankEq, Rat.cast_natCast, abs_of_nonneg (Nat.cast_nonneg N), v1, v2, e1, e2] at key
   rw [card_sum, show card ι + card κ + card κ = card ι + 2 * card κ by ring] at bN
-  nlinarith [SubspaceDegreeConstruction.defect_nonneg_of_generated t1 hX, SubspaceDegreeConstruction.defect_nonneg_of_generated pr hK, bN, fractionalIdealBasis, key, monotone_log_size_bound (show card ι + card κ ≤ card ι + 2 * card κ by omega),
+  nlinarith [defect_nonneg_of_generated t1 hX, defect_nonneg_of_generated pr hK, bN, fractionalIdealBasis, key, monotone_log_size_bound (show card ι + card κ ≤ card ι + 2 * card κ by omega),
     mul_le_mul_of_nonneg_right ((subspace_rank_mono hScaledAugmentedImageLe).trans_eq hInjectiveImageRankEq) (log_nonneg (by simp_all : (1 : ℝ) ≤ N))]
 
 end
@@ -297,7 +297,7 @@ theorem sum_five_shift_sub_le_five (w : ℤ → ℝ) (h0 : ∀ j, 0 ≤ w j) (h1
     | zero => simp
     | succ T ih =>
       rw [sum_range_succ, ih]
-      simp [sum_range_succ, sum_range_zero]
+      simp [sum_range_succ]
       grind
   rw [key]
   exact (sum_le_sum fun j _ ↦ by grind : _ ≤ ∑ j ∈ range 5, (1 : ℝ)).trans (by simp)
@@ -340,7 +340,7 @@ theorem node_multiset_poly_nat_degree_le (m : Multiset (Fin k)) : (nodeMultisetP
 
 open Multiset in
 theorem partial_saturation_empty_eq_constraint (e : ℕ) : partialSaturationSubspace D e 0 e = D.divisorConstrainedLevel e := by
-  simp [partialSaturationSubspace, nodeMultisetPolynomial, map_zero, prod_zero, card_zero, polynomial_mul_one_square, D.divisor_span_same_level]
+  simp [partialSaturationSubspace, nodeMultisetPolynomial, map_zero, prod_zero, polynomial_mul_one_square, D.divisor_span_same_level]
   exact subspace_pullback_one _
 
 open Multiset DivisorFiltrationData in
@@ -401,44 +401,35 @@ theorem partial_saturation_le_cons {e N : ℕ} {m : Multiset (Fin k)} (he : e �
 
 variable [Infinite K]
 
-/-- A linear factor avoiding the nodes pulls the larger shifted span back to the smaller shifted span. -/
-theorem shifted_node_span_pullback_transverse {α β : K} (h : D.IsOffDivisor (β, -α)) {e e' : ℕ} (he : e ≤ e') :
-    (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e') = D.monomialGeneratedLevel e e' := by
-  have hab : (α, β) ≠ 0 := fun h0 ↦ by
-    obtain ⟨rfl, rfl⟩ := Prod.mk_eq_zero.1 h0
-    exact h.1 (by simp)
-  have hq : C α * X + C β ≠ 0 := fun h0 ↦ hab (by simpa using And.intro (congrArg (coeff · 1) h0) (congrArg (coeff · 0) h0))
-  refine le_antisymm ?_ (matrix_map_le_iff_le_comap.1 (shifted_node_span_map_linear_le D he α β))
-  have hinj : pullbackTensorValuation (M := M.toSubspaceSystem) (linearPolynomialMulMatrix α β e') ⊥ = ⊥ := by
-    rw [linear_mul_matrix_eq_polynomial_mul]
-    exact pullback_bot_polynomial_mul_matrix hq e' 1 natDegree_linear_le
-  calc (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e')
-      ≤ ((D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e')).pullbackTensorValuation (linearPolynomialMulMatrix α β e') := matrix_map_le_iff_le_comap.1 (by
-    rw [← D.divisor_span_succ_inf_linear_image hab he]
-    exact le_inf (matrix_map_comap_le _ _) (subspace_map_mono _ (by
-    rw [← D.divisor_level_comap_off_divisor h e']
-    exact subspace_pullback_mono _ (D.divisor_span_le_constrained_level (by omega)))))
-    _ = D.monomialGeneratedLevel e e' := by rw [pullback_map_eq_sup_ker, hinj, sup_bot_eq]
-
 open Multiset in
 /-- Pullback under a linear factor avoiding the nodes takes the next coefficient dimension back to the current partial saturation subspace. -/
 theorem partial_saturation_pullback_transverse {α β : K} (h : D.IsOffDivisor (β, -α)) {e N : ℕ} {m : Multiset (Fin k)}
     (he : e ≤ N + card m) :
     (partialSaturationSubspace D e m (N + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β N) = partialSaturationSubspace D e m N := by
+  have shifted_node_span_pullback_transverse {e' : ℕ} (he : e ≤ e') : (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e') = D.monomialGeneratedLevel e e' := by
+    have hab : (α, β) ≠ 0 := fun h0 ↦ by
+      obtain ⟨rfl, rfl⟩ := Prod.mk_eq_zero.1 h0
+      exact h.1 (by simp)
+    have hq : C α * X + C β ≠ 0 := fun h0 ↦ hab (by simpa using And.intro (congrArg (coeff · 1) h0) (congrArg (coeff · 0) h0))
+    refine le_antisymm ?_ (matrix_map_le_iff_le_comap.1 (shifted_node_span_map_linear_le D he α β))
+    have hinj : pullbackTensorValuation (M := M.toSubspaceSystem) (linearPolynomialMulMatrix α β e') ⊥ = ⊥ := by
+      rw [linear_mul_matrix_eq_polynomial_mul]
+      exact pullback_bot_polynomial_mul_matrix hq e' 1 natDegree_linear_le
+    calc (D.monomialGeneratedLevel e (e' + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e')
+        ≤ ((D.monomialGeneratedLevel e e').map (linearPolynomialMulMatrix α β e')).pullbackTensorValuation (linearPolynomialMulMatrix α β e') := matrix_map_le_iff_le_comap.1 (by
+      rw [← D.divisor_span_succ_inf_linear_image hab he]
+      exact le_inf (matrix_map_comap_le _ _) (subspace_map_mono _ (by
+      rw [← D.divisor_level_comap_off_divisor h e']
+      exact subspace_pullback_mono _ (D.divisor_span_le_constrained_level (by omega)))))
+      _ = D.monomialGeneratedLevel e e' := by rw [pullback_map_eq_sup_ker, hinj, sup_bot_eq]
   rw [partialSaturationSubspace, partialSaturationSubspace, subspace_pullback_pullback_eq_mul,
     show N + 1 + card m = N + card m + 1 by omega,
-    poly_mul_matrix_commutes_linear_mul _ (node_multiset_poly_nat_degree_le D m), ← subspace_pullback_pullback_eq_mul, shifted_node_span_pullback_transverse D h he]
+    poly_mul_matrix_commutes_linear_mul _ (node_multiset_poly_nat_degree_le D m), ← subspace_pullback_pullback_eq_mul, shifted_node_span_pullback_transverse he]
 
 end
 
 section
 open MeasureTheory MetricCone
-
-
-namespace IsScaledIntegral
-
-
-end IsScaledIntegral
 
 
 namespace StepBoxUnion
@@ -482,22 +473,6 @@ end EquivariantLimitData
 def IsScaledIntegral.intervalBlockDigitProfile (g : IsScaledIntegral) (i₀ i₁ : ℕ) : ℕ → ℝ → ℝ≥0 := fun m μ ↦
   if m = 0 then ∑ i ∈ Ico i₀ i₁, (g.encodedInput i).indicator 1 μ else 0
 
-namespace ShuktaAnalyticData
-variable (w : ShuktaAnalyticData)
-
-
-
-variable {sc : DigitApproximationScales} {σ : Type} [Fintype σ] [DecidableEq σ] {q : σ → ℕ} [∀ α, NeZero (q α)]
-
-
-
-
-end ShuktaAnalyticData
-
-
-
-
-
 /-- Records scale conditions for modular shifts, using either growth along an ultrafilter or a fixed prime-weight budget. -/
 def ShiftScaleData (ω : PrimeWeightDistribution) (S G : ℝ) : Prop :=
   100 ≤ S ∧ S ^ 50 ≤ G ∧ log G ≤ S ∧ G ^ 1000 ≤ ω.Λ
@@ -510,14 +485,6 @@ variable {σ : Type} [Fintype σ] [DecidableEq σ]
 def ShiftData (ω : PrimeWeightDistribution) (S : ℝ) (n : ℕ) (q : σ → ℕ) : Prop :=
   ∀ α, log (q α) ≤ S ∧ ∀ P ∈ ω.S, 4 * (P : ℝ) ^ n * S ^ 20 ≤ q α
 
-namespace ShuktaAnalyticData
-variable (w : ShuktaAnalyticData)
-
-
-
-
-
-end ShuktaAnalyticData
 end Family
 
 /-- Bounds family size, digit profiles, and logarithmic prime-power sizes on the prime support. -/
@@ -528,23 +495,6 @@ def HasBoundedPrimeDigitProfiles {σ : Type} [Fintype σ] (ω : PrimeWeightDistr
 section
 
 variable {σ : Type} [Fintype σ] [DecidableEq σ]
-
-section Split
-variable {q m : ℕ} [NeZero q] [NeZero m]
-
-
-
-
-
-
-
-
-
-end Split
-
-
-
-
 
 end
 
@@ -576,11 +526,6 @@ theorem IsScaledIntegral.step_indicator_sum_eq_of_mem (g : IsScaledIntegral) (p 
   · simp_all
   · simp [indicator_of_notMem (disjoint_right.1 (g.disjoint_log_grid_intervals hb) hμ)]
 
-theorem IsScaledIntegral.step_indicator_sum_eq_zero_of_outside (g : IsScaledIntegral) (p : ℕ → Prop) [DecidablePred p] (c : ℕ → ℝ≥0) {μ : ℝ}
-    (hμ : ∀ i < g.K, μ ∉ g.encodedInput i) :
-    ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = 0 :=
-  by simp_all
-
 theorem IsScaledIntegral.interval_block_box_prefix_aggregate (g : IsScaledIntegral) {i₀ i₁ : ℕ} (h : i₁ ≤ g.K) :
     (g.intervalBlockBox i₀ i₁).prefixAggregate = g.intervalBlockDigitProfile i₀ i₁ := by
   funext m μ
@@ -593,7 +538,7 @@ theorem IsScaledIntegral.interval_block_box_prefix_aggregate (g : IsScaledIntegr
 theorem EquivariantLimitData.rank_drop_box_prefix_aggregate {g : IsScaledIntegral} {L : ℕ} (t : EquivariantLimitData g L) {iA : ℕ} (h : iA ≤ g.K) :
     (t.rankDropPrefixBox iA).prefixAggregate = t.prefixRankDropProfile iA := by
   funext m μ
-  simp only [EquivariantLimitData.rankDropPrefixBox, one_mul]
+  simp only [EquivariantLimitData.rankDropPrefixBox]
   exact (sum_subset (range_mono h) fun i _ hi ↦ by grind).symm.trans
     (sum_congr rfl fun i hi ↦ by simp_all)
 
@@ -607,8 +552,9 @@ theorem StepBoxUnion.prefix_aggregate_le_one {g : IsScaledIntegral} (S : StepBox
   by_cases h : ∃ i < g.K, μ ∈ g.encodedInput i
   · obtain ⟨i, hi, hμ⟩ := h
     exact (g.step_indicator_sum_eq_of_mem (fun i ↦ m < S.f i) S.φ hi hμ).trans_le (by split_ifs <;> simp [S.step_weight_le_one])
+  have step_indicator_sum_eq_zero_of_outside (p : ℕ → Prop) [DecidablePred p] (c : ℕ → ℝ≥0) : ∑ i ∈ range g.K, (if p i then c i * (g.encodedInput i).indicator 1 μ else 0) = 0 := by simp_all
   · push_neg at h
-    exact (g.step_indicator_sum_eq_zero_of_outside (fun i ↦ m < S.f i) S.φ h).trans_le zero_le_one
+    exact (step_indicator_sum_eq_zero_of_outside (fun i ↦ m < S.f i) S.φ).trans_le zero_le_one
 
 theorem StepBoxUnion.prefix_aggregate_bounded_decreasing {g : IsScaledIntegral} (S : StepBoxUnion g) {n : ℕ} (h : ∀ i, S.f i ≤ n) : IsBoundedDecreasingDigitProfile n S.prefixAggregate :=
   ⟨fun m ↦ measurable_sum _ fun i _ ↦ Measurable.ite (MeasurableSet.const _) ((measurable_const.indicator measurableSet_Ioc).const_mul _) measurable_const,
@@ -665,7 +611,7 @@ theorem exceptional_weight_finset_forall {ι : Type} (s : Finset ι) (ε : ι �
 
 /-- A logarithmically weighted sum bound controls the prime weight where a nonnegative function reaches a positive threshold. -/
 theorem exceptional_weight_le_of_log_sum (f : Nat.Primes → ℝ) (hf : ∀ P, 0 ≤ f P) {B K : ℝ} (hK : 0 < K)
-    (hB : ∑ P ∈ ω.S, f P * log P ≤ B) : ω.HasSmallExceptionalPrimeWeight (B / (K * ω.Λ)) fun P => f P < K := by
+    (hB : ∑ P ∈ ω.S, f P * log P ≤ B) : ω.HasSmallExceptionalPrimeWeight (B / (K * ω.Λ)) fun P ↦ f P < K := by
   classical
   have := mul_pos hK ω.prime_weight_normalizer_pos
   have hl : ∀ P : Nat.Primes, 0 ≤ log P := fun P ↦ log_nonneg (by exact_mod_cast P.2.one_lt.le)
@@ -725,7 +671,7 @@ theorem exists_uniform_second_of_event_bound [Fintype Γ] [Fintype Δ] [Nonempty
     {Ê : DigitSampleSpace → Γ} (hDualEntire : IsLocallyUniform Ê) (h₀ : uniformEventProb (fun o ↦ Ê o ≠ (V o).1) ≤ τ₀) :
     ∃ Z : DigitSampleSpace → Δ, IsLocallyUniform (commonRefinement Ê Z) ∧ uniformEventProb (fun o ↦ Z o ≠ (V o).2) ≤ τ + τ₀ := by
   classical
-  obtain ⟨Z, hZ, hi, h⟩ := exists_fresh_conditional_sampler (Z := Ê) (V := fun o ↦ (V o).2) hDualEntire.1
+  obtain ⟨Z, hZ, hi, h⟩ := exists_fresh_conditional_sampler hDualEntire.1
     (loc_map_pair hV hV fun a _ ↦ a.2) (τ := τ + τ₀) fun A ↦ by
       have h1 := eventProb_le_add_disagreement (fun o ↦ (Ê o, (V o).2)) V (· ∈ A)
       have h2 : (uniformEventProb fun o ↦ (Ê o, (V o).2) ≠ V o) = uniformEventProb fun o ↦ Ê o ≠ (V o).1 :=
@@ -775,64 +721,9 @@ section
 
 variable {e S : ℝ} {n i₀ : ℕ}
 
-section Point
-
-variable {x y : ℝ} {w : ℕ → ℝ}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-end Point
-
 end
 
 variable {e : ℝ} {n : ℕ}
-
-section MeasurableProfileParameters
-
-variable {A P : ℝ → ℝ} {W : ℝ → ℕ → ℝ}
-
-
-
-
-
-
-
-
-
-
-
-
-end MeasurableProfileParameters
 
 end PointwiseShiftProfile
 end ShuktaAnalysis

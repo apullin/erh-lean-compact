@@ -968,36 +968,6 @@ theorem exists_extension_valuation_table (O : EquivariantRankedObject K (finitar
   · rwa [← mul_div_assoc, one_lt_div (h0.trans ha1)]
   · exact le_smul_of_adjoint_scale_eq Ω.one h' h hc.symm (by field_simp [(h0.trans ha1).ne'])
 open ProjectiveFiltrationSplitting EquivariantFiltrationGeometry
-open ApproximationReductions ApproximateProjectiveFiltration ProjectivePlaneEnergy in
-/-- Selects primal and dual approximations whose pushed signatures satisfy an error bound. -/
-theorem exists_ext_dual_sig_comparison (S : EquivariantRankArrow K (finitaryDigitAutomorphisms p)) {X X'}
-    (hX : S.d.RelatesRealizations X X')
-    (z : S.tgt.M.F) (hz : ValuedFiltration.IsSplitAlongFiltration X'.V X'.V' z) {ε} (hε : 0 < ε) :
-    ∃ (Φ : ApproximateProjectiveFiltration X ε) (Ψ : ApproximateProjectiveFiltration X.dual_isDominated ε), (∀ Z, Φ.HasApproximatePairingLowerBound ε Z) ∧
-      (∀ Y, Φ.ConstraintTerm ε Y) ∧ conePairing (S.d.actOnFiltration2 (S.src.a.actOnFiltration2 (finitaryBasisSwap p 0 1) Ψ.sig)) z - ε ≤ conePairing (S.d.actOnFiltration2 Φ.sig) z := by
-  have ho := X'.plane_filtrations_are_opposite
-  have := X'.basis_vector_pairing_zero
-  have := X'.basis_dual_pairing_zero
-  simp_all only [V, V', hX.F (digit_basis_vector_ne_zero _), hX.H (coordinate_covector_is_finite _), EquivariantRankMorphism.actOnFiltration2, ← map_box_eq_of_pairing_le, X.basis_vector_pairing_zero, X.basis_dual_pairing_zero, le_refl]
-  obtain ⟨cutoffThreshold, off⟩ := exists_shifts_pairing_comparison S.src.one ⟨X.opposite_pairs, is_opposite_basis_filtrations X 1, first_basis_vector_compatible X 1, first_basis_dual_compatible X 1⟩ (is_opposite_basis_filtrations X 1).symm _ (fun t ↦ by
-    rw [eval_prime_field_support_eq_section]
-    exact compatible_projective_conv p _ (extendPrimeFieldTests p X.projectivePointFiltration) t X.plane_filtrations_are_opposite
-      (forall_prime_field_projective_points fun s ↦ by
-        rw [extend_prime_field_tests_apply]
-        exact (X.realizations_compatible_self.plane_parallel_set_contains_point_data s).1)) (0 : K)
-    S.d.toRankPreservingSubspaceMorphism ho z hz hε
-  obtain ⟨N, primal⟩ := exists_approx_proj_functional S.src.one X hε
-  obtain ⟨N', dual⟩ := exists_approx_proj_functional S.src.one X.dual_isDominated hε
-  let m := max cutoffThreshold (max N N')
-  obtain ⟨θ, hθ, thetaD, hθ', hle⟩ := off m (le_max_left ..) m
-  have hn : N ≤ m := le_max_of_le_right (le_max_left ..)
-  have hn' : N' ≤ m := le_max_of_le_right (le_max_right ..)
-  obtain ⟨Φ, hPhi, pos, var, -⟩ := primal m hn m hn θ hθ
-  obtain ⟨Ψ, hPsi, -⟩ := dual m hn' m hn' thetaD hθ'
-  refine ⟨Φ, Ψ, fun Z w ↦ (sub_le_sub_left (mul_le_mul_of_nonneg_right hε.le (radial_norm_nonneg Z)) _).trans (pos Z w), var, ?_⟩
-  simp only [sig, H₀, hPhi, hPsi, proj_functional_box_V_eq S.src.one X,
-    act_swap_proj_functional_box_eq S.src.one X (is_opposite_basis_filtrations X 1).symm]
-  exact hle
 namespace ProjectiveFiltrationModel
 variable (σ : ProjectiveFiltrationModel K p)
 /-- The squared energy of any valuation table entry equals its weight functional on the table measure. -/
@@ -1009,6 +979,7 @@ theorem valuation_table_energy_sq_eq {Y γ} (h : σ.HasValuationTableEntry Y γ)
     ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left Nat.hyperfilter_le_atTop) Φ
   simpa only [star_norm_embedding_eq σ.S.src.one, ProfileRepresentation.mapped_profile_measure] using
     (σ.push E.toExt).energy_sq_eq_weight_integral (h.push E.toExt) P0 (hK σ.X (pairCompatibility · 1) 2 le_rfl)
+open ApproximationReductions ApproximateProjectiveFiltration ProjectivePlaneEnergy in
 open BoundedMeasurableProfile ProfileRepresentation ProfileRepresentation BoundedMeasurableProfile ConfigurationSpectrum Nat in
 /-- Constructs a zero-error filtration realizing the table pair and compatible with dominated families. -/
 theorem exists_ext_exact_split_witness {l} (hl : IsRegularRoundingLevel p σ.B.m l) :
@@ -1025,8 +996,33 @@ theorem exists_ext_exact_split_witness {l} (hl : IsRegularRoundingLevel p σ.B.m
     (l • σ.X').plane_filtrations_are_opposite.is_split_along_box
       (by simpa [projectiveDigitVector, f] using ((hc short).plane_parallel_set_contains_point_data (0 : ZMod p)).2.1)
       ((hc excess).plane_parallel_set_contains_point_data OnePoint.infty).2.2
+  have exists_ext_dual_sig_comparison {X X'} (hX : S.d.RelatesRealizations X X') (hz : ValuedFiltration.IsSplitAlongFiltration X'.V X'.V' z) {ε} (hε : 0 < ε) : ∃ (Φ : ApproximateProjectiveFiltration X ε) (Ψ : ApproximateProjectiveFiltration X.dual_isDominated ε), (∀ Z, Φ.HasApproximatePairingLowerBound ε Z) ∧
+        (∀ Y, Φ.ConstraintTerm ε Y) ∧ conePairing (S.d.actOnFiltration2 (S.src.a.actOnFiltration2 (finitaryBasisSwap p 0 1) Ψ.sig)) z - ε ≤ conePairing (S.d.actOnFiltration2 Φ.sig) z := by
+    have ho := X'.plane_filtrations_are_opposite
+    have := X'.basis_vector_pairing_zero
+    have := X'.basis_dual_pairing_zero
+    simp_all only [V, V', hX.F (digit_basis_vector_ne_zero _), hX.H (coordinate_covector_is_finite _), EquivariantRankMorphism.actOnFiltration2, ← map_box_eq_of_pairing_le, X.basis_vector_pairing_zero, X.basis_dual_pairing_zero, le_refl]
+    obtain ⟨cutoffThreshold, off⟩ := exists_shifts_pairing_comparison S.src.one ⟨X.opposite_pairs, is_opposite_basis_filtrations X 1, first_basis_vector_compatible X 1, first_basis_dual_compatible X 1⟩ (is_opposite_basis_filtrations X 1).symm _ (fun t ↦ by
+      rw [eval_prime_field_support_eq_section]
+      exact compatible_projective_conv p _ (extendPrimeFieldTests p X.projectivePointFiltration) t X.plane_filtrations_are_opposite
+        (forall_prime_field_projective_points fun s ↦ by
+          rw [extend_prime_field_tests_apply]
+          exact (X.realizations_compatible_self.plane_parallel_set_contains_point_data s).1)) (0 : K)
+      S.d.toRankPreservingSubspaceMorphism ho z hz hε
+    obtain ⟨N, primal⟩ := exists_approx_proj_functional S.src.one X hε
+    obtain ⟨N', dual⟩ := exists_approx_proj_functional S.src.one X.dual_isDominated hε
+    let m := max cutoffThreshold (max N N')
+    obtain ⟨θ, hθ, thetaD, hθ', hle⟩ := off m (le_max_left ..) m
+    have hn : N ≤ m := le_max_of_le_right (le_max_left ..)
+    have hn' : N' ≤ m := le_max_of_le_right (le_max_right ..)
+    obtain ⟨Φ, hPhi, pos, var, -⟩ := primal m hn m hn θ hθ
+    obtain ⟨Ψ, hPsi, -⟩ := dual m hn' m hn' thetaD hθ'
+    refine ⟨Φ, Ψ, fun Z w ↦ (sub_le_sub_left (mul_le_mul_of_nonneg_right hε.le (radial_norm_nonneg Z)) _).trans (pos Z w), var, ?_⟩
+    simp only [sig, H₀, hPhi, hPsi, proj_functional_box_V_eq S.src.one X,
+      act_swap_proj_functional_box_eq S.src.one X (is_opposite_basis_filtrations X 1).symm]
+    exact hle
   choose P Q hp hv hle using fun n : ℕ ↦
-    exists_ext_dual_sig_comparison S (σ.modelTransfer.smul l) z hz one_div_pos_of_nat
+    exists_ext_dual_sig_comparison (σ.modelTransfer.smul l) hz one_div_pos_of_nat
   have ht := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).mono_left hyperfilter_le_atTop
   obtain ⟨T, ⟨U⟩⟩ := exists_ultralimit_extension (hyperfilter ℕ) S
   let E := U.toExt

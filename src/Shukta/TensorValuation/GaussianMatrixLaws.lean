@@ -1099,12 +1099,6 @@ structure GaussianInterpolationData (M : LatticeRelativeRank L) (s t v C : ℝ) 
 namespace GaussianInterpolationData
 variable {M : LatticeRelativeRank L} {s t v C : ℝ} {P₀ P₁ P Q₀ Q₁ Q : ℝ → L} {B : L}
 
-theorem symm (h : GaussianInterpolationData M s t v C P₀ P₁ P Q₀ Q₁ Q B) : GaussianInterpolationData M t s v C P₁ P₀ P Q₁ Q₀ Q B :=
-  ⟨h.ht, h.hs, by linarith [h.hst], h.statusFlagWeight, h.hC, h.right_generator_monotone, h.left_generator_monotone, h.interp_generator_monotone, h.right_constraint_monotone, h.left_constraint_monotone, h.mQ,
-    fun a a' ↦ by simpa only [add_comm, sup_comm] using h.col a' a,
-    fun a a' Λ ↦ by simpa only [add_comm, inf_comm, sup_comm] using h.row a' a Λ,
-    h.base_le_right_constraint_zero, h.base_le_left_constraint_zero, h.bot, h.right_pair_rel_eq_exp, h.left_pair_rel_eq_exp, h.val, h.right_left_pair_rel_le_exp, h.left_right_pair_rel_le_exp⟩
-
 def commonRefinement (_h : GaussianInterpolationData M s t v C P₀ P₁ P Q₀ Q₁ Q B) (T : L) (y a : ℝ) : L × L :=
   (P₀ a ⊔ P₁ (a - y) ⊔ B, Q₀ a ⊓ Q₁ (a + y) ⊓ T)
 
@@ -1206,12 +1200,16 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
   set Λ := p * (η / s) + q * (η / t)
   let T := P₀ Λ ⊔ P₁ Λ ⊔ B
   set f : L × L → ℝ≥0∞ := fun A ↦ M.rel A.1 A.2
+  have symm : GaussianInterpolationData M t s v C P₁ P₀ P Q₁ Q₀ Q B := ⟨h.ht, h.hs, by linarith [h.hst], h.statusFlagWeight, h.hC, h.right_generator_monotone, h.left_generator_monotone, h.interp_generator_monotone, h.right_constraint_monotone, h.left_constraint_monotone, h.mQ,
+      fun a a' ↦ by simpa only [add_comm, sup_comm] using h.col a' a,
+      fun a a' Λ ↦ by simpa only [add_comm, inf_comm, sup_comm] using h.row a' a Λ,
+      h.base_le_right_constraint_zero, h.base_le_left_constraint_zero, h.bot, h.right_pair_rel_eq_exp, h.left_pair_rel_eq_exp, h.val, h.right_left_pair_rel_le_exp, h.left_right_pair_rel_le_exp⟩
   obtain ⟨z, hz, hsum⟩ := exists_chain_merge_sum_le
     (x := fun i : ℕ ↦ h.commonRefinement T (k * η) (i * (η / s)))
-    (y := fun j : ℕ ↦ h.symm.commonRefinement T (k * η) (j * (η / t))) f
+    (y := fun j : ℕ ↦ symm.commonRefinement T (k * η) (j * (η / t))) f
     (fun a b ↦ M.rel_sup_add_rel_inf_le_add a.1 a.2 b.1 b.2)
     (fun _ _ hij ↦ h.monotone_shifted_lattice_pair T _ (by gcongr))
-    (fun _ _ hij ↦ h.symm.monotone_shifted_lattice_pair T _ (by gcongr))
+    (fun _ _ hij ↦ symm.monotone_shifted_lattice_pair T _ (by gcongr))
     p q
   obtain ⟨m, hm, hle⟩ := ENNReal.exists_le_of_sum_le (s := Ico (k + 1) (k + 1 + N))
     (f := f ∘ z) (g := fun _ ↦ .ofReal (ε + v * exp (-η)))
@@ -1228,7 +1226,7 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
           intro j hj
           unfold T
           rw [sup_comm (P₀ Λ)]
-          exact h.symm.gaussian_pair_rel_bound hshift (by positivity) (le_add_of_nonneg_of_le (by positivity) (by gcongr; grind))
+          exact symm.gaussian_pair_rel_bound hshift (by positivity) (le_add_of_nonneg_of_le (by positivity) (by gcongr; grind))
         _ ≤ ((N + 2 * k + 3 : ℕ) : ℝ≥0∞) * .ofReal r := by gcongr
         _ ≤ _ := by
           simpa (disch := positivity) [ENNReal.ofReal_mul, ENNReal.ofReal_add] using ENNReal.ofReal_le_ofReal hmass)
@@ -1257,7 +1255,7 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
       have := h.right_generator_monotone hj
       order
     · exact (sup_le_sup_left inf_le_left _).trans (h.left_grid_index_shift_le _ hη hk)
-    exact (sup_le_sup_left inf_le_right _).trans (h.symm.left_grid_index_shift_le _ hη hk)
+    exact (sup_le_sup_left inf_le_right _).trans (symm.left_grid_index_shift_le _ hη hk)
   rw [← sub_add_cancel_left (l * η) η, ← h.val, ← M.sup m, ← M.sup (P (l * η)), ← M.add le_sup_right le_sup_right, ← sup_assoc,
     M.sup]
   refine M.mono (by simp_all) ?_
@@ -1270,10 +1268,10 @@ theorem exists_interpolation_rel_le {ε : ℝ} (hε : 0 < ε) [BoundedOrder L] :
   · have H := h.right_grid_index_shift_le hη (Nat.le_ceil (t * n)) (by omega : i + q + k ≤ n)
     rw [e, Nat.cast_succ, add_mul, one_mul] at H
     exact h.constraint_inf_sup_base_le_interpolate (by positivity) (by positivity) H
-  have H := h.symm.right_grid_index_shift_le hη (Nat.le_ceil (s * n)) (by omega : j + p + k ≤ n)
+  have H := symm.right_grid_index_shift_le hη (Nat.le_ceil (s * n)) (by omega : j + p + k ≤ n)
   rw [show j + p = l + 1 by omega, Nat.cast_succ, add_mul, one_mul] at H
   simpa [commonRefinement, T, sup_comm (P₁ Λ)] using
-    h.symm.constraint_inf_sup_base_le_interpolate (Λ := Λ) (by positivity) (by positivity) H
+    symm.constraint_inf_sup_base_le_interpolate (Λ := Λ) (by positivity) (by positivity) H
 
 end GaussianInterpolationData
 end Shukta.TensorValuations.GaussianLatticeCalculus
@@ -2418,19 +2416,6 @@ theorem one_le_opposite_tails_add e b : 1 ≤ tailEnvelope ρ e b + tailEnvelope
     ofReal_tail_envelope_eq_rel h, ofReal_one, ← normalized_base_interval_rel_eq_one h ρ, ← h.selected_graded_layers_sup ρ e b]
   exact le_self_add.trans (ρ.M.rel_sup_add_rel_inf_le ..)
 
-open ENNReal in
-theorem opposite_tails_add_le_one (e : E) {b b' : ℝ} (hb : b' < b) : tailEnvelope ρ e b + tailEnvelope ρ (-e) (-b') ≤ 1 := open IsGaussianMatrixValue in by
-  have hi : ρ.selectedGradedLayers e b ⊓ ρ.selectedGradedLayers (-e) (-b') ≤ ρ.K ⟨0, 0⟩ := by
-    simpa using h.opposite_layer_sup_inf_le_base ρ e hb (fun _ : Unit ↦ ⟨0, 0⟩) fun _ : Unit ↦ ⟨0, 0⟩
-  erw [← ofReal_le_ofReal_iff zero_le_one, ofReal_add toReal_nonneg toReal_nonneg,
-    ofReal_tail_envelope_eq_rel h, ofReal_tail_envelope_eq_rel h,
-    ρ.M.toRelativeRankSubspaceSystem.rel_add_eq_sup_add_inf
-      (base_le_cut ρ) (base_le_cut ρ),
-    sup_idem, inf_idem, ρ.M.rel_eq_zero_of_le hi, add_zero,
-    ofReal_one, ← normalized_base_interval_rel_eq_one h ρ]
-  exact ρ.M.rel_le_rel_of_left_le (sup_le (selected_layer_le_generator ρ ..)
-    (selected_layer_le_generator ρ ..)) _
-
 variable {ρ} (W : HasCompatibleProfile ρ)
 
 theorem normalized_read_total_val_eq_one : totalValuation (W.N.Sub Unit) = 1 := by
@@ -2632,14 +2617,26 @@ theorem joint_spectral_measure_pos_smul ξ η {s t : ℝ} (hs : 0 < s) (ht : 0 <
     spectral_step_pos_smul h W ξ hs, spectral_step_pos_smul h W η ht, ← joint_slope_real_Ici_prod_Ici]
   rw [← prod_preimage_eq, preimage_const_mul_Ici₀ _ hs, preimage_const_mul_Ici₀ _ ht]
 
+open ENNReal in
 theorem spectral_measure_neg_eq_map_neg e : (exists_level_extension_gadget h W (-e)).slopeMeasure = (exists_level_extension_gadget h W e).slopeMeasure.map fun x ↦ -x := by
   have low b := congrArg (1 - ·) (layer_measure_Ici_eq_tail h W e b)
   simp_rw [← probReal_compl_eq_one_sub measurableSet_Ici, compl_Ici] at low
   apply measure_real_eq_of_upper_tail_le <;> intro c c' hc <;>
     rw [map_measureReal_apply measurable_neg measurableSet_Ici, neg_preimage, neg_Ici, layer_measure_Ici_eq_tail]
+  have opposite_tails_add_le_one {b b' : ℝ} (hb : b' < b) : tailEnvelope ρ e b + tailEnvelope ρ (-e) (-b') ≤ 1 := open IsGaussianMatrixValue in by
+    have hi : ρ.selectedGradedLayers e b ⊓ ρ.selectedGradedLayers (-e) (-b') ≤ ρ.K ⟨0, 0⟩ := by
+      simpa using h.opposite_layer_sup_inf_le_base ρ e hb (fun _ : Unit ↦ ⟨0, 0⟩) fun _ : Unit ↦ ⟨0, 0⟩
+    erw [← ofReal_le_ofReal_iff zero_le_one, ofReal_add toReal_nonneg toReal_nonneg,
+      ofReal_tail_envelope_eq_rel h, ofReal_tail_envelope_eq_rel h,
+      ρ.M.toRelativeRankSubspaceSystem.rel_add_eq_sup_add_inf
+        (base_le_cut ρ) (base_le_cut ρ),
+      sup_idem, inf_idem, ρ.M.rel_eq_zero_of_le hi, add_zero,
+      ofReal_one, ← normalized_base_interval_rel_eq_one h ρ]
+    exact ρ.M.rel_le_rel_of_left_le (sup_le (selected_layer_le_generator ρ ..)
+      (selected_layer_le_generator ρ ..)) _
   · refine le_trans ?_ (measureReal_mono Iio_subset_Iic_self)
     rw [low, le_sub_iff_add_le']
-    simpa using opposite_tails_add_le_one h ρ e (neg_lt_neg hc)
+    simpa using opposite_tails_add_le_one (neg_lt_neg hc)
   · refine (measureReal_mono (Iic_subset_Iio.2 (neg_lt_neg hc))).trans ?_
     rw [low, sub_le_iff_le_add']
     simpa using one_le_opposite_tails_add h ρ e (-c)

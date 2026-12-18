@@ -138,11 +138,6 @@ section
 
 open IndexedConvolution
 variable [Infinite K] {M : RankedSubspaceSystem.{0} K}
-theorem rounded_conv_eq_of_enumeration {k : ℕ} (D : DivisorFiltrationData M k) (N : Finset (OnePoint K)) (z : OnePoint K → DigitFiltration M) (R : ℕ)
-    (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd) (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0)
-    (hz : ∀ v, D.z v = z (nd v)) (hR : ∀ v, D.R v ≤ R) (s : OnePoint K) : roundedConv N z R s = D.divisorFiltration.evaluationFiber (toRealCoordinates s) :=
-  (EnumeratesNodes.rounded_conv_eq_of_enumeration (nd := ⟨nd, node_injective_of_factor_zero D hg⟩) hN z s R).trans
-    (divisor_fiber_eq_indexed_round_conv _ (fun v ↦ z (nd v)) R s D hg fun v ↦ by rw [← hz v, ((D.int v).mono (hR v)).truncateToIntegralFiltration]).symm
 variable (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectRing K p]
 variable (N : Finset (OnePoint K)) (z z' : OnePoint K → DigitFiltration M) (s : OnePoint K)
 local notation "Λ" => IsAdmissibleReindexing.frobeniusAction K p
@@ -169,7 +164,9 @@ theorem projective_conv_eq_rounded {R : ℕ} (hz : ∀ v ∈ N, IsBoundedIntegra
 theorem projective_conv_eq_divisor_fiber {k : ℕ} (D : DivisorFiltrationData M k) (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd)
     (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0) (hz : ∀ v, D.z v = z (nd v)) : projectiveConv p N z s = D.divisorFiltration.evaluationFiber (toRealCoordinates s) := by
   have hR : ∀ v, D.R v ≤ D.totalWindowRadius := fun v ↦ single_le_sum (by simp) (by simp)
-  refine (projective_conv_eq_rounded p N z s fun v hv ↦ ?_).trans (rounded_conv_eq_of_enumeration D N z _ nd hN hg hz hR s)
+  have rounded_conv_eq_of_enumeration (R : ℕ) (hR : ∀ v, D.R v ≤ R) : roundedConv N z R s = D.divisorFiltration.evaluationFiber (toRealCoordinates s) := (EnumeratesNodes.rounded_conv_eq_of_enumeration (nd := ⟨nd, node_injective_of_factor_zero D hg⟩) hN z s R).trans
+      (divisor_fiber_eq_indexed_round_conv _ (fun v ↦ z (nd v)) R s D hg fun v ↦ by rw [← hz v, ((D.int v).mono (hR v)).truncateToIntegralFiltration]).symm
+  refine (projective_conv_eq_rounded p N z s fun v hv ↦ ?_).trans (rounded_conv_eq_of_enumeration _ hR)
   obtain ⟨i, rfl⟩ := (hN v).1 hv
   exact hz i ▸ (D.int i).mono (hR i)
 theorem projective_conv_congr_nodes (h : ∀ v ∈ N, z v = z' v) : projectiveConv p N z s = projectiveConv p N z' s := by
@@ -608,19 +605,6 @@ theorem filtration_limit_conv_of_integral (hw : ∀ v ∈ N, ∀ i, IsBoundedInt
   change (U.inducedValuation fun i ↦ (truncateToIntegralFiltration R (w v₀ i)).step b) = (truncateToIntegralFiltration R (y v₀)).step b
   simpa [(fun i ↦ (hw _ v₀.2 i).truncateToIntegralFiltration), (hyR _ v₀.2).truncateToIntegralFiltration] using
     (hy _ v₀.2).class_step_eq_of_integral (hw _ v₀.2) b
-theorem scalar_extension_compatibility {C : ℝ} (hC : ∀ i, (M i).totalValuation ≤ C) {x : OnePoint K → ∀ i, (M i).F} (hx : ∀ v ∈ N, IsUltrafilterTight 𝒰 (x v))
-    {ε : ℝ} (hε : 0 < ε) : ∃ (e R : ℕ) (w : OnePoint K → ∀ i, (M i).F), (∀ v i, IsBoundedIntegralFiltration (w v i) R) ∧
-      ∀ᶠ i in (𝒰 : Filter I), ∀ v ∈ N, dist (x v i) (((p : ℝ≥0) ^ e)⁻¹ • w v i) ≤ ε := by
-  obtain ⟨A, hA⟩ := exists_common_truncation_radius N hx (half_pos hε)
-  obtain ⟨e, he⟩ := ((ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) √C).eventually_le_const (half_pos hε)).exists
-  let q : ℝ≥0 := p ^ e
-  have hq : q ≠ 0 := pow_ne_zero _ (NeZero.ne _)
-  have hB : (q⁻¹ : ℝ≥0) * √C ≤ ε / 2 := by simpa [q, div_eq_inv_mul] using he
-  refine ⟨e, ⌈q * A⌉₊, fun v i ↦ truncateToIntegralFiltration _ (q • (x v i).truncateRange A),
-    fun v i ↦ truncate_to_integral_is_bounded _ _, hA.mono fun i hi v hv ↦ ?_⟩
-  refine (dist_scaled_round_truncate_le _ hq (Nat.le_ceil _)).trans ?_
-  linarith [hi v hv, (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hC i)) (NNReal.coe_nonneg _)).trans hB]
-
 end
 
 end ConvolutionFunctoriality
@@ -676,6 +660,7 @@ theorem uniform_tails_projective_conv (hx : ∀ v ∈ N, IsUltrafilterTight 𝒰
   obtain ⟨A, hA⟩ := exists_common_truncation_radius N hx (ε := ε / (2 * (N.card + 1))) (by positivity)
   refine ⟨N.card * A, hA.mono fun i hi ↦ (ValuedFiltration.dist_truncate_le_twice_dist_of_bounded (ConvolutionFunctoriality.conv_support_card_mul p N _ s fun v _ ↦ bounded_support_truncate_range (x v i) A)).trans ?_⟩
   linarith [twice_card_mul_error_le hε N.card, dist_conv_le_card_mul p N s hi]
+open Shukta.DigitFiltrations.ConvolutionFunctoriality in
 open IsFiltrationUltralimit in
 /-- Projective convolution commutes with ultralimits of filtration families satisfying uniform tail control. -/
 theorem projective_conv_ultralimit (hx : ∀ v ∈ N, ValuedFiltration.IsUltrafilterTight 𝒰 (x v)) :
@@ -683,7 +668,18 @@ theorem projective_conv_ultralimit (hx : ∀ v ∈ N, ValuedFiltration.IsUltrafi
   have H {x : ∀ i, (M i).F} (hx : IsUltrafilterTight 𝒰 x) :=
     is_filtration_limit_iff_steps.2 fun a ↦ (U.subspaceLatticeUltraproduct Unit).filtration_ultralimit_step_eq hx a
   refine (eq_of_forall_dist_le fun ε hε ↦ ?_).symm
-  obtain ⟨e, R, w, hw, hLocalPairingEstimate⟩ := ConvolutionFunctoriality.scalar_extension_compatibility p N hC hx (ε := ε / (2 * (N.card + 1))) (by positivity)
+  have scalar_extension_compatibility (hx : ∀ v ∈ N, IsUltrafilterTight 𝒰 (x v)) {ε : ℝ} (hε : 0 < ε) : ∃ (e R : ℕ) (w : OnePoint K → ∀ i, (M i).F), (∀ v i, IsBoundedIntegralFiltration (w v i) R) ∧
+        ∀ᶠ i in (𝒰 : Filter I), ∀ v ∈ N, dist (x v i) (((p : ℝ≥0) ^ e)⁻¹ • w v i) ≤ ε := by
+    obtain ⟨A, hA⟩ := exists_common_truncation_radius N hx (half_pos hε)
+    obtain ⟨e, he⟩ := ((ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) √C).eventually_le_const (half_pos hε)).exists
+    let q : ℝ≥0 := p ^ e
+    have hq : q ≠ 0 := pow_ne_zero _ (NeZero.ne _)
+    have hB : (q⁻¹ : ℝ≥0) * √C ≤ ε / 2 := by simpa [q, div_eq_inv_mul] using he
+    refine ⟨e, ⌈q * A⌉₊, fun v i ↦ truncateToIntegralFiltration _ (q • (x v i).truncateRange A),
+      fun v i ↦ truncate_to_integral_is_bounded _ _, hA.mono fun i hi v hv ↦ ?_⟩
+    refine (dist_scaled_round_truncate_le _ hq (Nat.le_ceil _)).trans ?_
+    linarith [hi v hv, (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hC i)) (NNReal.coe_nonneg _)).trans hB]
+  obtain ⟨e, R, w, hw, hLocalPairingEstimate⟩ := scalar_extension_compatibility hx (ε := ε / (2 * (N.card + 1))) (by positivity)
   have hq : (p : ℝ≥0) ^ e ≠ 0 := NeZero.ne _
   have iq := inv_ne_zero hq
   have hScaledUniformTails : ∀ v, IsUltrafilterTight 𝒰 fun i ↦ ((p : ℝ≥0) ^ e)⁻¹ • w v i := fun v ↦
@@ -812,52 +808,6 @@ theorem conv_eq_divisor_eval_of_mobius [DecidableEq K] (C : Finset (OnePoint (ZM
   · simp [DivisorFiltrationData.windowLogLinearForm, hg, projectiveChartMatrix, toRealCoordinates]
   simp_all
 
-/-- Splits the rational-map convolution of an even-weighted section box-sum with integral elements. -/
-theorem conv_even_smul_box_eq_of_integral {S : SpecialLinearFiltrationAction M} {m : ℕ} (hS : S.toIntegerProjectionGrading.HasBoundedGradeSupport m) (C : Finset (OnePoint (ZMod p)))
-    {n : OnePoint (ZMod p) → ℕ} {f g : (ZMod p)[X]} (hMaximizingPair : IsOptimalProjectivePolynomialPair (fun v ↦ 2 * n v) C f g)
-    {z z' : OnePoint K → DigitFiltration M} (int : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (z (primePointEmbedding p v)) R)
-    (hy : ∀ v ∈ C, ∀ a, S.IsEndomorphismStable ((z (primePointEmbedding p v)).step a))
-    (hz : ∀ v ∈ C, z' (primePointEmbedding p v) = ((2 * n v : ℕ) : ℝ≥0) • S.projectiveOrbitFiltration (primePointEmbedding p v) ⊞₂ z (primePointEmbedding p v)) (s : OnePoint (ZMod p)) :
-    projectiveConv p (C.map (primePointEmbedding p)) z' (primePointEmbedding p s) = ((projectiveDiagonalNodeScore (fun v ↦ 2 * n v) C f g).toNat : ℝ≥0) •
-      S.projectiveOrbitFiltration (primePointEmbedding p (evalProjectivePolynomialPair f g s)) ⊞₂ projectiveConv p (C.map (primePointEmbedding p)) z (primePointEmbedding p s) := by
-  classical
-  obtain ⟨γ, b, hb⟩ := exists_mobius_affine_coordinates (algebraMap (ZMod p) K)
-  have hb' : ∀ v, γ • (b v : OnePoint K) = primePointEmbedding p v := hb
-  have hinj : Function.Injective b := fun v w e ↦ (primePointEmbedding p).injective (by rw [← hb', ← hb', e])
-  let e : Fin C.card ↪ OnePoint K := ⟨fun v ↦ b (C.equivFin.symm v), fun i j e ↦
-    C.equivFin.symm.injective (Subtype.ext (hinj (OnePoint.coe_injective e)))⟩
-  have data {Z : OnePoint K → DigitFiltration M} (h : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (Z (primePointEmbedding p v)) R) :=
-    ConvolutionApproximation.exists_chart_divisor_data e (fun v ↦ Z (primePointEmbedding p (C.equivFin.symm v)))
-      fun v ↦ h _ (C.equivFin.symm v).2
-  obtain ⟨D, hg, hDivisorNodeValues⟩ := data int
-  obtain ⟨D', hg', hTargetDivisorNodeValues⟩ := data (Z := z') fun v hv ↦ by
-    obtain ⟨R, hR⟩ := int v hv
-    rw [hz v hv]
-    refine ⟨_, IsBoundedIntegralFiltration.box (R := 2 * n v * m) ?_ hR⟩
-    rw [SpecialLinearFiltrationAction.projectiveOrbitFiltration, ← unit_filtration_action_smul]
-    obtain ⟨hint, htop, hbot⟩ := hS.scaled_grading_has_integral_cutoff (n v)
-    refine ⟨fun a ↦ ?_, ?_, ?_⟩ <;> simp only [unit_filtration_action_step]
-    · rw [hint]
-    · rw [htop]
-      exact eq_of_le_of_rank_ge le_top (rank_unit_subspace_image _ _).ge
-    · rw [hbot, Sub.endomorphism_image_bot]
-  have he (F G : K[X]) : nodePairingScore (fun v ↦ 2 * n (C.equivFin.symm v)) univ
-      (fun v ↦ (b (C.equivFin.symm v) : OnePoint K))
-      (fun v ↦ (C.equivFin.symm v : OnePoint (ZMod p)).map (algebraMap (ZMod p) K)) F G =
-        nodePairingScore (fun v ↦ 2 * n v) C (fun v ↦ (b v : OnePoint K)) (fun v ↦ v.map (algebraMap (ZMod p) K)) F G := by
-    unfold nodePairingScore
-    exact congrArg (· - _) (IndexedConvolution.sum_node_at_eq_finset_sum C fun v ↦
-      valuation_node_pairing_bound (2 * n v) (b v : OnePoint K) (v.map (algebraMap (ZMod p) K)) F G)
-  obtain ⟨F, G, hFG, profile_gap_bounds, rayClassCharacterData, hScoreMaximal⟩ :=
-    exists_transported_maximizer (algebraMap (ZMod p) K) hMaximizingPair γ (fun v ↦ (b v : OnePoint K)) hb
-  have hPrimePointMap : ∀ v, primePointEmbedding p v = v.map (algebraMap (ZMod p) K) := by simp_all
-  rw [conv_eq_divisor_eval_of_mobius p C hb' z' D' hg' hTargetDivisorNodeValues s, conv_eq_divisor_eval_of_mobius p C hb' z D hg hDivisorNodeValues s, (SpecialLinearFiltrationAction.fiber_eq_box_of_maximizer S hS D D' (fun v ↦ b (C.equivFin.symm v))
-    (fun v ↦ (C.equivFin.symm v : OnePoint (ZMod p)).map (algebraMap (ZMod p) K))
-    (fun v ↦ n (C.equivFin.symm v)) hg (funext fun v ↦ by simp_all)
-    (fun v a ↦ by simp_all)
-    (fun v ↦ by simp_all) hFG
-    (fun f' g' h ↦ by simp_all) (b s)), he, profile_gap_bounds, rayClassCharacterData, hPrimePointMap]
-
 end
 
 section
@@ -881,6 +831,7 @@ variable [CharP K p] [Algebra (ZMod p) K] [IsAlgClosed K] {S : SpecialLinearFilt
       (s : OnePoint (ZMod p))
 include hS hy hw
 
+open Matrix in
 /-- Quantitative level-e distance bound for pulling a weighted section out of a rational-map convolution. -/
 theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : IsOptimalProjectivePolynomialPair (wt p ω e) C f g) :
     dist ((p : ℝ≥0) ^ e • projectiveConv p (C.map (primePointEmbedding p)) (fun v ↦ w v • S.projectiveOrbitFiltration v ⊞₂ y v) (primePointEmbedding p s))
@@ -918,8 +869,47 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
   rw [scale, scale]
   refine ((dist_triangle _ (projectiveConv p N z₁ t) _).trans
     (add_le_add first (?_ : _ ≤ N.card * B))).trans_eq (by simp [N, B, A]; ring)
-  rw [conv_even_smul_box_eq_of_integral p hS C (z := z₀) (n := fun v ↦ ⌊q * ω v / 2⌋₊)
-      hMaximizingPair (fun v _ ↦ ⟨R, truncate_to_integral_is_bounded _ _⟩) ?_ (fun v hv ↦ by simp [z₁, hw v hv, F]) s]
+  have conv_even_smul_box_eq_of_integral {n : OnePoint (ZMod p) → ℕ} (hMaximizingPair : IsOptimalProjectivePolynomialPair (fun v ↦ 2 * n v) C f g) {z z' : OnePoint K → DigitFiltration M} (int : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (z (primePointEmbedding p v)) R) (hy : ∀ v ∈ C, ∀ a, S.IsEndomorphismStable ((z (primePointEmbedding p v)).step a)) (hz : ∀ v ∈ C, z' (primePointEmbedding p v) = ((2 * n v : ℕ) : ℝ≥0) • S.projectiveOrbitFiltration (primePointEmbedding p v) ⊞₂ z (primePointEmbedding p v)) : projectiveConv p (C.map (primePointEmbedding p)) z' (primePointEmbedding p s) = ((projectiveDiagonalNodeScore (fun v ↦ 2 * n v) C f g).toNat : ℝ≥0) •
+        S.projectiveOrbitFiltration (primePointEmbedding p (evalProjectivePolynomialPair f g s)) ⊞₂ projectiveConv p (C.map (primePointEmbedding p)) z (primePointEmbedding p s) := by
+    classical
+    obtain ⟨γ, b, hb⟩ := exists_mobius_affine_coordinates (algebraMap (ZMod p) K)
+    have hb' : ∀ v, γ • (b v : OnePoint K) = primePointEmbedding p v := hb
+    have hinj : Function.Injective b := fun v w e ↦ (primePointEmbedding p).injective (by rw [← hb', ← hb', e])
+    let e : Fin C.card ↪ OnePoint K := ⟨fun v ↦ b (C.equivFin.symm v), fun i j e ↦
+      C.equivFin.symm.injective (Subtype.ext (hinj (OnePoint.coe_injective e)))⟩
+    have data {Z : OnePoint K → DigitFiltration M} (h : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (Z (primePointEmbedding p v)) R) :=
+      ConvolutionApproximation.exists_chart_divisor_data e (fun v ↦ Z (primePointEmbedding p (C.equivFin.symm v)))
+        fun v ↦ h _ (C.equivFin.symm v).2
+    obtain ⟨D, hg, hDivisorNodeValues⟩ := data int
+    obtain ⟨D', hg', hTargetDivisorNodeValues⟩ := data (Z := z') fun v hv ↦ by
+      obtain ⟨R, hR⟩ := int v hv
+      rw [hz v hv]
+      refine ⟨_, IsBoundedIntegralFiltration.box (R := 2 * n v * m) ?_ hR⟩
+      rw [SpecialLinearFiltrationAction.projectiveOrbitFiltration, ← unit_filtration_action_smul]
+      obtain ⟨hint, htop, hbot⟩ := hS.scaled_grading_has_integral_cutoff (n v)
+      refine ⟨fun a ↦ ?_, ?_, ?_⟩ <;> simp only [unit_filtration_action_step]
+      · rw [hint]
+      · rw [htop]
+        exact eq_of_le_of_rank_ge le_top (rank_unit_subspace_image _ _).ge
+      · rw [hbot, Sub.endomorphism_image_bot]
+    have he (F G : K[X]) : nodePairingScore (fun v ↦ 2 * n (C.equivFin.symm v)) univ
+        (fun v ↦ (b (C.equivFin.symm v) : OnePoint K))
+        (fun v ↦ (C.equivFin.symm v : OnePoint (ZMod p)).map (algebraMap (ZMod p) K)) F G =
+          nodePairingScore (fun v ↦ 2 * n v) C (fun v ↦ (b v : OnePoint K)) (fun v ↦ v.map (algebraMap (ZMod p) K)) F G := by
+      unfold nodePairingScore
+      exact congrArg (· - _) (IndexedConvolution.sum_node_at_eq_finset_sum C fun v ↦
+        valuation_node_pairing_bound (2 * n v) (b v : OnePoint K) (v.map (algebraMap (ZMod p) K)) F G)
+    obtain ⟨F, G, hFG, profile_gap_bounds, rayClassCharacterData, hScoreMaximal⟩ :=
+      exists_transported_maximizer (algebraMap (ZMod p) K) hMaximizingPair γ (fun v ↦ (b v : OnePoint K)) hb
+    have hPrimePointMap : ∀ v, primePointEmbedding p v = v.map (algebraMap (ZMod p) K) := by simp_all
+    rw [conv_eq_divisor_eval_of_mobius p C hb' z' D' hg' hTargetDivisorNodeValues s, conv_eq_divisor_eval_of_mobius p C hb' z D hg hDivisorNodeValues s, (SpecialLinearFiltrationAction.fiber_eq_box_of_maximizer S hS D D' (fun v ↦ b (C.equivFin.symm v))
+      (fun v ↦ (C.equivFin.symm v : OnePoint (ZMod p)).map (algebraMap (ZMod p) K))
+      (fun v ↦ n (C.equivFin.symm v)) hg (funext fun v ↦ by simp_all)
+      (fun v a ↦ by simp_all)
+      (fun v ↦ by simp_all) hFG
+      (fun f' g' h ↦ by simp_all) (b s)), he, profile_gap_bounds, rayClassCharacterData, hPrimePointMap]
+  rw [conv_even_smul_box_eq_of_integral (z := z₀) (n := fun v ↦ ⌊q * ω v / 2⌋₊)
+      hMaximizingPair (fun v _ ↦ ⟨R, truncate_to_integral_is_bounded _ _⟩) ?_ (fun v hv ↦ by simp [z₁, hw v hv, F])]
   · have box (x u v : M.F) : dist (x ⊞₂ u) (x ⊞₂ v) ≤ dist u v := by
       simpa only [dist_self, zero_add] using dist_box_le_sum_dist x u x v
     exact (box _ _ _).trans (dist_conv_le_card_mul p N t (forall_mem_map.2 hR))
@@ -1663,19 +1653,6 @@ def ev (K : Type) [Field K] (e : ℕ) : Matrix Unit (Fin e) K := fun _ _ ↦ 1
 /-- The matrix taking a coefficient vector to its strict suffix sums. -/
 def tailSumMatrix (K : Type) [Field K] (e : ℕ) : Matrix (Fin e) (Fin (e + 1)) K := fun i k ↦ if (i : ℕ) < k then 1 else 0
 
-/-- The binomial coefficient functional of a tail sum is the next binomial coefficient functional of the original vector. -/
-theorem binomial_coeff_tail_sum {e : ℕ} (j : ℕ) (f : Fin (e + 1) → M.W) : co j (generated_subspace_action M.W (tailSumMatrix K e) f) = co (j + 1) f := by
-  simp [co, generated_subspace_action_apply, tailSumMatrix, smul_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun k _ ↦ ?_
-  have hs : ∑ i : Fin e, (if (i : ℕ) < k then (i : ℕ).choose j else 0) = (k : ℕ).choose (j + 1) := by
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i < (k : ℕ) then i.choose j else 0), ← sum_filter,
-      show (range e).filter (· < (k : ℕ)) = range (k : ℕ) from ext fun i ↦ by grind]
-    generalize k.val = n
-    induction n <;> simp [sum_range_succ, *, Nat.choose_succ_succ, add_comm]
-  rw [← hs, Nat.cast_sum, sum_smul]
-  simp
-
 variable (A A' : ℕ → M.Sub Unit) (P : ℤ → M.Sub Unit)
 
 def SectionConstraints (e : ℕ) (l : ℤ) : M.Sub (Fin e) :=
@@ -1745,6 +1722,17 @@ theorem section_rank_le_value_add_prev (e : ℕ) (l : ℤ) :
       split_ifs with hk
       · exact unit_submodule_mono (hA' (by omega)) (hf'.1 k).2
       simp
+  have binomial_coeff_tail_sum (j : ℕ) (f : Fin (e + 1) → M.W) : co j (generated_subspace_action M.W (tailSumMatrix K e) f) = co (j + 1) f := by
+    simp [co, generated_subspace_action_apply, tailSumMatrix, smul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ ↦ ?_
+    have hs : ∑ i : Fin e, (if (i : ℕ) < k then (i : ℕ).choose j else 0) = (k : ℕ).choose (j + 1) := by
+      rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i < (k : ℕ) then i.choose j else 0), ← sum_filter,
+        show (range e).filter (· < (k : ℕ)) = range (k : ℕ) from ext fun i ↦ by grind]
+      generalize k.val = n
+      induction n <;> simp [sum_range_succ, *, Nat.choose_succ_succ, add_comm]
+    rw [← hs, Nat.cast_sum, sum_smul]
+    simp
   · rw [binomial_coeff_tail_sum]
     simpa [sub_sub, add_comm] using hf'.2 (j + 1)
 

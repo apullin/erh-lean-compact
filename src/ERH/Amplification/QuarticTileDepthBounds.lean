@@ -1604,43 +1604,24 @@ def scaledNodalPoly (P q : ℕ) : Polynomial ℤ := ∏ j ∈ Finset.range q, (X
 def signedBinomWeight (q i : ℕ) : ℤ := (-1) ^ (q - 1 - i) * ((q - 1).choose i : ℤ)
 
 open Finset Nat in
-theorem prod_erase_range_sub_eq_factorial (i n : ℕ) :
-    (∏ j ∈ (range (i + n + 1)).erase i, ((i : ℤ) - j)) * (-1) ^ n = i.factorial * n.factorial := by
-  induction n with
-  | zero =>
-    have h : ∏ j ∈ range i, ((i : ℤ) - j) = i.factorial := by
-      induction i <;> simp [prod_range_succ', factorial_succ, *, mul_comm]
-    simp [range_add_one, h]
-  | succ n ih =>
-    rw [← add_assoc, range_add_one, erase_insert_of_ne (by omega), prod_insert (by simp), factorial_succ]
-    grind
-
 open Finset in
 theorem lagrange_num_eval_mul_binom_eq (P : ℕ) {q i : ℕ} (hi : i < q) :
     (scaledLagrangeNumPoly P q i).eval ((P : ℤ) * i) * signedBinomWeight q i = (P : ℤ) ^ (q - 1) * ((q - 1).factorial : ℤ) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hi
   simp [scaledLagrangeNumPoly, signedBinomWeight, eval_prod, eval_sub, eval_X, ← mul_sub, prod_mul_distrib, prod_const, card_range, add_tsub_cancel_right, add_tsub_cancel_left, ← Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right i n)]
 
-  linear_combination (P : ℤ) ^ (i + n) * ((i + n).choose i : ℤ) * prod_erase_range_sub_eq_factorial i n
+  have prod_erase_range_sub_eq_factorial : (∏ j ∈ (range (i + n + 1)).erase i, ((i : ℤ) - j)) * (-1) ^ n = i.factorial * n.factorial := by
+    induction n with
+    | zero =>
+      have h : ∏ j ∈ range i, ((i : ℤ) - j) = i.factorial := by
+        induction i <;> simp [prod_range_succ', factorial_succ, *, mul_comm]
+      simp [range_add_one, h]
+    | succ n ih =>
+      rw [← add_assoc, range_add_one, erase_insert_of_ne (by omega), prod_insert (by simp), factorial_succ]
+      grind
+  linear_combination (P : ℤ) ^ (i + n) * ((i + n).choose i : ℤ) * prod_erase_range_sub_eq_factorial
 
 open Finset in
-theorem scaled_monomial_lagrange_expansion (P : ℕ) (hP : P ≠ 0) {q m : ℕ} (hm : m < q) :
-    C ((P : ℤ) ^ (q - 1) * ((q - 1).factorial : ℤ)) * X ^ m =
-      ∑ i : Fin q, C (signedBinomWeight q i) * scaledLagrangeNumPoly P q i * C (((P : ℤ) * i) ^ m) := by
-  refine eq_of_natDegree_lt_card_of_eval_eq _ _ (f := fun i : Fin q ↦ (P : ℤ) * i) (fun a b h ↦ Fin.ext (by simp_all))
-    (fun k ↦ ?_) ?_
-  · rw [eval_finset_sum, Fintype.sum_eq_single k]
-    · simp only [eval_mul, eval_C, eval_pow, eval_X]
-      linear_combination (P * k : ℤ) ^ m * (lagrange_num_eval_mul_binom_eq P k.2).symm
-    intro i hik
-    rw [eval_mul, eval_mul, scaledLagrangeNumPoly, eval_prod,
-      prod_eq_zero (mem_erase.2 ⟨fun h ↦ hik (Fin.ext h).symm, mem_range.2 k.2⟩) (by simp)]
-    simp
-  rw [Fintype.card_fin]
-  exact max_lt ((natDegree_C_mul_X_pow_le _ _).trans_lt hm) ((natDegree_sum_le_of_forall_le (n := q - 1) _ _ fun i _ ↦
-    (natDegree_mul_C_le _ _).trans ((natDegree_C_mul_le _ _).trans ((natDegree_finsetProd_X_sub_C_eq_card _ _).trans_le
-      (by simp)))).trans_lt (by omega))
-
 open Matrix Finset Int in
 /-- Factors the arithmetic-progression Vandermonde matrix over Z with controlled P-adic determinant valuation and explicit reduction mod P. -/
 theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) {q : ℕ} (hq : 1 ≤ q) (e : ℕ) :
@@ -1664,8 +1645,23 @@ theorem exists_arith_prog_vandermonde_factor (P : ℕ) (hP : P.Prime) (v : ℤ) 
     rw [eval_eq_sum_range' ((natDegree_modByMonic_lt _ hMinRatioMono fun h ↦ by aesop).trans_eq hNodalNatDegree), sum_range] at h
 
     simpa [mul_apply, arithProgVandermonde, mul_comm, add_comm] using h.symm
+  have scaled_monomial_lagrange_expansion (hP : P ≠ 0) {m : ℕ} (hm : m < q) : C ((P : ℤ) ^ (q - 1) * ((q - 1).factorial : ℤ)) * X ^ m =
+        ∑ i : Fin q, C (signedBinomWeight q i) * scaledLagrangeNumPoly P q i * C (((P : ℤ) * i) ^ m) := by
+    refine eq_of_natDegree_lt_card_of_eval_eq _ _ (f := fun i : Fin q ↦ (P : ℤ) * i) (fun a b h ↦ Fin.ext (by simp_all))
+      (fun k ↦ ?_) ?_
+    · rw [eval_finset_sum, Fintype.sum_eq_single k]
+      · simp only [eval_mul, eval_C, eval_pow, eval_X]
+        linear_combination (P * k : ℤ) ^ m * (lagrange_num_eval_mul_binom_eq P k.2).symm
+      intro i hik
+      rw [eval_mul, eval_mul, scaledLagrangeNumPoly, eval_prod,
+        prod_eq_zero (mem_erase.2 ⟨fun h ↦ hik (Fin.ext h).symm, mem_range.2 k.2⟩) (by simp)]
+      simp
+    rw [Fintype.card_fin]
+    exact max_lt ((natDegree_C_mul_X_pow_le _ _).trans_lt hm) ((natDegree_sum_le_of_forall_le (n := q - 1) _ _ fun i _ ↦
+      (natDegree_mul_C_le _ _).trans ((natDegree_C_mul_le _ _).trans ((natDegree_finsetProd_X_sub_C_eq_card _ _).trans_le
+        (by simp)))).trans_lt (by omega))
   · ext k m
-    have h := congrArg (coeff · k) (scaled_monomial_lagrange_expansion P hP.ne_zero m.2)
+    have h := congrArg (coeff · k) (scaled_monomial_lagrange_expansion hP.ne_zero m.2)
     simp only [finset_sum_coeff, coeff_C_mul, coeff_mul_C] at h
     simpa [mul_apply, one_apply, Fin.ext_iff] using h.symm
 
@@ -1884,28 +1880,10 @@ theorem StepBoxUnion.truncated_integral_le_pairing_sum {g : IsScaledIntegral} (S
       linarith [mul_lt_mul_of_pos_right (not_le.1 h) (exp_pos g.η), mul_le_mul_of_nonneg_left (exp_eta_le_fifty_div_fortyNine g) h3, hc.trans_lt hZ0.1]
     simp_all
 
-open Real Set Finset in
-private theorem exists_mem_exponential_grid_cell (g : IsScaledIntegral) {a b : ℕ} {μ : ℝ} (h1 : g.β * exp (a * g.η) < μ)
-    (h2 : μ ≤ g.β * exp (b * g.η)) : ∃ i, a ≤ i ∧ i < b ∧ μ ∈ g.encodedInput i := by
-  have := g.base_scale_pos
-  have := g.log_step_pos
-  have e := TiledWindowSupport.sum_grid_cell_indicator_eq_Ioc g (le_of_not_gt fun h ↦ (h1.trans_le h2).not_ge (by gcongr)) μ
-  by_contra! hn
-  rw [sum_eq_zero fun i hi ↦ indicator_of_notMem
-    ((mem_Ico.1 hi).elim (hn i)) _] at e
-  simp_all
-
 private theorem StepBoxUnion.measurable_centered_rank_integrand {g : IsScaledIntegral} (S : StepBoxUnion g) : Measurable S.centeredRankIntegrand :=
   Finset.measurable_sum _ fun _ _ ↦ measurable_const.mul (measurable_one.indicator measurableSet_Ioc)
 
-private theorem EquivariantLimitData.limit_threshold_eq_on_grid_cell {g : IsScaledIntegral} {L : ℕ} (t : EquivariantLimitData g L) {j : ℕ} {μ : ℝ} (hμ : μ ∈ g.encodedInput j) :
-    t.limitRankIntegrand μ = t.rankProfile j := by
-  rw [EquivariantLimitData.limitRankIntegrand, if_neg (grid_base_lt_of_mem_cell hμ).not_ge]
-  by_cases hj : j < g.K
-  · exact grid_indicator_sum_eq_of_mem g _ hj hμ
-  · rw [grid_indicator_sum_eq_zero g _ (fun i hi h ↦ hj (StepGadgetThresholdLemmas.scaleBin_index_eq_of_mem h hμ ▸ hi)),
-      t.zero j (by omega), Nat.cast_zero]
-
+open Real Set Finset in
 open Real in
 /-- Combines normalized depth estimates with valuation pairing bounds over a family of equivariant limits and a finite prime set. -/
 theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsScaledIntegral} {L : ℕ} (rankProfile : σ → EquivariantLimitData g L) (iA tileEnd : σ → ℕ)
@@ -1995,15 +1973,29 @@ theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsSc
   have t0 μ (hm : μ ≤ x) : t μ = 0 := by
     have h {i} (hc : μ ∈ g.encodedInput i) (hi : iA ≤ i) := (hm.trans (em hi)).not_gt hc.1
     grind
+  have exists_mem_exponential_grid_cell {a b : ℕ} {μ : ℝ} (h1 : g.β * exp (a * g.η) < μ) (h2 : μ ≤ g.β * exp (b * g.η)) : ∃ i, a ≤ i ∧ i < b ∧ μ ∈ g.encodedInput i := by
+    have := g.base_scale_pos
+    have := g.log_step_pos
+    have e := TiledWindowSupport.sum_grid_cell_indicator_eq_Ioc g (le_of_not_gt fun h ↦ (h1.trans_le h2).not_ge (by gcongr)) μ
+    by_contra! hn
+    rw [sum_eq_zero fun i hi ↦ indicator_of_notMem
+      ((mem_Ico.1 hi).elim (hn i)) _] at e
+    simp_all
   have bt {μ} (hm : μ ∈ Set.Ioc x H) : b μ = 0 ∧ t μ = 1 := by
-    obtain ⟨i, hi, hj, hc⟩ := exists_mem_exponential_grid_cell g hm.1 (hm.2.trans_eq hH)
+    obtain ⟨i, hi, hj, hc⟩ := exists_mem_exponential_grid_cell hm.1 (hm.2.trans_eq hH)
     grind
+  have limit_threshold_eq_on_grid_cell (t : EquivariantLimitData g L) {j : ℕ} {μ : ℝ} (hμ : μ ∈ g.encodedInput j) : t.limitRankIntegrand μ = t.rankProfile j := by
+    rw [EquivariantLimitData.limitRankIntegrand, if_neg (grid_base_lt_of_mem_cell hμ).not_ge]
+    by_cases hj : j < g.K
+    · exact grid_indicator_sum_eq_of_mem g _ hj hμ
+    · rw [grid_indicator_sum_eq_zero g _ (fun i hi h ↦ hj (StepGadgetThresholdLemmas.scaleBin_index_eq_of_mem h hμ ▸ hi)),
+        t.zero j (by omega), Nat.cast_zero]
   have limit {μ} (hm : μ ≤ E L) : rankProfile.limitRankIntegrand μ = rankProfile.n := by
     by_cases h : μ ≤ g.β
     · simp [EquivariantLimitData.limitRankIntegrand, EquivariantLimitData.n, h]
-    · obtain ⟨i, -, hi, hc⟩ := exists_mem_exponential_grid_cell g (a := 0)
+    · obtain ⟨i, -, hi, hc⟩ := exists_mem_exponential_grid_cell (a := 0)
         (by simp_all) hm
-      rw [rankProfile.limit_threshold_eq_on_grid_cell hc, rankProfile.flat i hi]
+      rw [limit_threshold_eq_on_grid_cell rankProfile hc, rankProfile.flat i hi]
       rfl
   have main := depth_integral_le_truncated_integrals fn fb
     (B.measurable_centered_rank_integrand.add T.measurable_centered_rank_integrand)
@@ -2023,7 +2015,7 @@ theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsSc
       rw [hCoordinateRealization, mul_comm]
       bound), sub_self]
     simp_all
-  · obtain ⟨i, -, hi, hc⟩ := exists_mem_exponential_grid_cell g (a := 0)
+  · obtain ⟨i, -, hi, hc⟩ := exists_mem_exponential_grid_cell (a := 0)
       (by simp_all) (hm.2.trans_eq hH)
     obtain ⟨hb, ht⟩ := cell (hi.trans_le htA) hc
     change _ ≤ b μ + t μ
@@ -2032,8 +2024,8 @@ theorem kernel_diff_le_sum_valuation_pairings {σ : Type} [Fintype σ] {g : IsSc
       have := exp_pos (L * g.η)
       simp only [IsScaledIntegral.encodedInput, Set.mem_Ioc, Nat.cast_add, add_mul, exp_add] at hu ⊢
       exact ⟨by nlinarith, by nlinarith⟩
-    rw [rankProfile.limit_threshold_eq_on_grid_cell hc, hCoordinateRealization,
-      rankProfile.limit_threshold_eq_on_grid_cell hc', hb, ht]
+    rw [limit_threshold_eq_on_grid_cell rankProfile hc, hCoordinateRealization,
+      limit_threshold_eq_on_grid_cell rankProfile hc', hb, ht]
     by_cases h : i < iA
     · simp [h, h.not_ge, EquivariantLimitData.binomialLayer,
         Nat.cast_sub (rankProfile.anti (i.le_add_right L))]

@@ -1392,27 +1392,6 @@ theorem ReductionLiftData.lift_finsupp_support_subset (a : ℕ →₀ K) : (T.li
   support_mapRange
 
 include T in
-theorem ReductionLiftData.is_unit_of_reduction_eq_one {f : Module.End R (ℕ →₀ R)} (h : reduceFinsuppEnd φ f = 1) : IsUnit f := by
-  let a l := (f - 1) (single l 1)
-  choose c hc using fun l n ↦ T.dvd (a l n) (by
-    have e := reduce_end_apply_reduce_vector φ f (single l 1)
-    rw [h, Module.End.one_apply] at e
-    simpa only [a, LinearMap.sub_apply, Module.End.one_apply, localSubspaceOrderHom,
-      mapRange_apply, Finsupp.sub_apply, map_sub, sub_eq_zero] using congr($e n).symm)
-  let g l := (a l).sum fun n _ ↦ single n (c l n)
-  have e := Finsupp.basisSingleOne.ext fun l ↦ by
-    change a l = (T.π • linearCombination R g) (single l 1)
-    simp only [LinearMap.smul_apply, linearCombination_single, one_smul]
-    conv_lhs => rw [← (a l).sum_single]
-    dsimp only [g]
-    rw [smul_sum]
-    exact sum_congr fun n _ ↦ by rw [smul_single, hc l n, smul_eq_mul]
-  have hnil : IsNilpotent (f - 1) := by
-    rw [e, Algebra.smul_def]
-    exact (Algebra.commute_algebraMap_left ..).isNilpotent_mul_right (T.nil.map _)
-  simpa using hnil.isUnit_add_one
-
-include T in
 /-- A reduced automorphism lifts to an automorphism with prescribed lifts of its basis images. -/
 theorem ReductionLiftData.exists_linear_equiv_lift_with_basis (h : (ℕ →₀ K) ≃ₗ[K] (ℕ →₀ K)) (v : ℕ → ℕ →₀ R)
     (statusFlagWeight : ∀ l, localSubspaceOrderHom φ (v l) = h (single l 1)) :
@@ -1423,10 +1402,29 @@ theorem ReductionLiftData.exists_linear_equiv_lift_with_basis (h : (ℕ →₀ K
     Finsupp.basisSingleOne.ext fun l ↦ by simp [reduce_end_apply_single_one, F, statusFlagWeight]
   have hG : reduceFinsuppEnd φ G = h.symm.toLinearMap :=
     Finsupp.basisSingleOne.ext fun l ↦ by simp [reduce_end_apply_single_one, G, T.reduce_lift_finsupp]
-  have u := (Module.End.isUnit_iff _).1 (T.is_unit_of_reduction_eq_one (f := G * F)
+  have is_unit_of_reduction_eq_one {f : Module.End R (ℕ →₀ R)} (h : reduceFinsuppEnd φ f = 1) : IsUnit f := by
+    let a l := (f - 1) (single l 1)
+    choose c hc using fun l n ↦ T.dvd (a l n) (by
+      have e := reduce_end_apply_reduce_vector φ f (single l 1)
+      rw [h, Module.End.one_apply] at e
+      simpa only [a, LinearMap.sub_apply, Module.End.one_apply, localSubspaceOrderHom,
+        mapRange_apply, Finsupp.sub_apply, map_sub, sub_eq_zero] using congr($e n).symm)
+    let g l := (a l).sum fun n _ ↦ single n (c l n)
+    have e := Finsupp.basisSingleOne.ext fun l ↦ by
+      change a l = (T.π • linearCombination R g) (single l 1)
+      simp only [LinearMap.smul_apply, linearCombination_single, one_smul]
+      conv_lhs => rw [← (a l).sum_single]
+      dsimp only [g]
+      rw [smul_sum]
+      exact sum_congr fun n _ ↦ by rw [smul_single, hc l n, smul_eq_mul]
+    have hnil : IsNilpotent (f - 1) := by
+      rw [e, Algebra.smul_def]
+      exact (Algebra.commute_algebraMap_left ..).isNilpotent_mul_right (T.nil.map _)
+    simpa using hnil.isUnit_add_one
+  have u := (Module.End.isUnit_iff _).1 (is_unit_of_reduction_eq_one (f := G * F)
     (by rw [reduce_finsupp_end_mul, hG, hF]
         aesop))
-  have v' := (Module.End.isUnit_iff _).1 (T.is_unit_of_reduction_eq_one (f := F * G)
+  have v' := (Module.End.isUnit_iff _).1 (is_unit_of_reduction_eq_one (f := F * G)
     (by rw [reduce_finsupp_end_mul, hG, hF]
         aesop))
   exact ⟨LinearEquiv.ofBijective F ⟨Function.Injective.of_comp (f := ⇑G) u.injective,
@@ -1680,9 +1678,6 @@ def partialConvolution (x : ℕ → X) : ℕ → X
   | n + 1 => partialConvolution x n ⊞₂ x n
 theorem partial_convolution_eq_finite_box (x : ℕ → X) (n : ℕ) : partialConvolution x n = iteratedBoxSum x n := by
   induction n <;> simp_all [partialConvolution, iteratedBoxSum]
-theorem sum_pairing_le_partial_convolution (x : ℕ → X) (n : ℕ) (ξ : X) :
-    ∑ i ∈ Finset.range n, conePairing (x i) ξ ≤ conePairing (partialConvolution x n) ξ := by
-  simpa [cone_pairing_comm, partial_convolution_eq_finite_box] using sum_pairing_le_iterated_box_pairing ξ x n
 variable {x : ℕ → X}
 
 /-- A point is equidistant from the sequence and satisfies the squared-distance inequality for every eventual enclosing ball. -/
@@ -1813,7 +1808,9 @@ theorem pairing_lower_bound_nonpos_of_growth {ξ : X} {C t : ℝ} (h : ∀ n, ra
     t ≤ 0 := by
   by_contra! hp
   rcases exists_nat_gt (C * radialNorm ξ ^ 2 / t ^ 2) with ⟨n, hn⟩
-  have a := (Finset.sum_le_sum fun i _ ↦ ht i).trans $ sum_pairing_le_partial_convolution x n.succ ξ
+  have sum_pairing_le_partial_convolution (n : ℕ) : ∑ i ∈ Finset.range n, conePairing (x i) ξ ≤ conePairing (partialConvolution x n) ξ := by
+    simpa [cone_pairing_comm, partial_convolution_eq_finite_box] using sum_pairing_le_iterated_box_pairing ξ x n
+  have a := (Finset.sum_le_sum fun i _ ↦ ht i).trans $ sum_pairing_le_partial_convolution n.succ
   have b := h n.succ
   rw [div_lt_iff₀ (by positivity)] at hn
   simp at a b
@@ -1956,24 +1953,23 @@ variable {inc pr}
 theorem project_extend_endomorphism (h : ∀ w, pr (inc w) = w) (f : W →ₗ[K] W) (v : V) :
     pr (extendSplitEndomorphism inc pr f v) = f (pr v) := by
   rw [extend_endomorphism_apply, map_add, h, add_sub_cancel]
-theorem extend_endomorphism_comp (h : ∀ w, pr (inc w) = w) (f g : W →ₗ[K] W) (v : V) :
-    extendSplitEndomorphism inc pr f (extendSplitEndomorphism inc pr g v) = extendSplitEndomorphism inc pr (f ∘ₗ g) v := by
-  rw [extend_endomorphism_apply inc pr f, project_extend_endomorphism h, extend_endomorphism_apply, extend_endomorphism_apply,
-    LinearMap.comp_apply, add_assoc, ← map_add, sub_add_sub_cancel']
 /-- A split inclusion extends linear automorphisms of its source to a group homomorphism into automorphisms of the ambient space. -/
 theorem exists_extend_linear_equiv_hom (h : ∀ w, pr (inc w) = w) :
     ∃ ρ : (W ≃ₗ[K] W) →* (V ≃ₗ[K] V), ∀ g v, ρ g v = v + inc (g (pr v) - pr v) := by
+  have extend_endomorphism_comp (f g : W →ₗ[K] W) (v : V) : extendSplitEndomorphism inc pr f (extendSplitEndomorphism inc pr g v) = extendSplitEndomorphism inc pr (f ∘ₗ g) v := by
+    rw [extend_endomorphism_apply inc pr f, project_extend_endomorphism h, extend_endomorphism_apply, extend_endomorphism_apply,
+      LinearMap.comp_apply, add_assoc, ← map_add, sub_add_sub_cancel']
   have inv : ∀ g : W ≃ₗ[K] W,
       extendSplitEndomorphism inc pr (g : W →ₗ[K] W) ∘ₗ extendSplitEndomorphism inc pr g.symm.toLinearMap =
         LinearMap.id := fun g ↦ LinearMap.ext fun v ↦ by
-    rw [LinearMap.comp_apply, extend_endomorphism_comp h, extend_endomorphism_apply]
+    rw [LinearMap.comp_apply, extend_endomorphism_comp, extend_endomorphism_apply]
     simp
   refine ⟨{ toFun := fun g ↦ .ofLinearMap _ _ (inv g) (by aesop)
             map_one' := ?_, map_mul' := fun g k ↦ ?_ }, fun _ _ ↦ rfl⟩
   · ext v
     simp [extend_endomorphism_apply]
   · ext v
-    exact (extend_endomorphism_comp h g k v).symm
+    exact (extend_endomorphism_comp g k v).symm
 
 end Extend
 
@@ -2701,42 +2697,37 @@ theorem partial_convolution_norm_sq_orthogonal {x' : ℕ → X} {r} (o : ∀ i, 
       fun i hi ↦ (h i k hi).2]
     grind
 
-/-- A common parallel translation of all terms translates the partial convolution by the length times that direction. -/
-theorem partial_convolution_translate (o : n ⊞₂ n' = 0) (h : ∀ i, FlatLocus n n' (x i)) k :
-    partialConvolution (fun i ↦ x i ⊞₂ n) k = partialConvolution x k ⊞₂ (k : ℝ≥0) • n := by
-  induction k with
-  | zero => aesop
-  | succ k ih =>
-    have hb : FlatLocus n n' (partialConvolution x k) := partial_convolution_mem_parallel_set o fun i _ ↦ h i
-    rw [partialConvolution, partialConvolution, ih, FlatLocus.box_translate_swap_middle (smul_box_eq_zero_of_box_eq_zero o k) o (hb.flat_locus_smul_directions k) ((h k).flat_locus_smul_directions k) hb
-      (h k) ((mem_flat_locus_of_box_eq_zero o).smul k), Nat.cast_succ, ← smul_box_smul_same, one_smul]
-
-theorem sequence_average_smul (c : ℝ≥0) (x : ℕ → X) k :
-    inductiveMean (fun i ↦ c • x i) k = c • inductiveMean x k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [inductiveMean, ih, MetricCone.smul_geodesic_interpolate c _ _ (t := 1 / ((k : ℝ) + 2)) ⟨by positivity,
-      div_le_one_of_le₀ (by linarith) (by positivity)⟩]
-
 /-- With linear squared-norm growth, scaled averages of translated terms converge to the scaled translation direction. -/
 theorem tendsto_scaled_translated_average (o : n ⊞₂ n' = 0) (h : ∀ i, FlatLocus n n' (x i)) {C : ℝ}
     (hC : ∀ k, radialNorm (partialConvolution x k) ^ 2 = C * k) (c : ℝ≥0) :
     Tendsto (inductiveMean fun i ↦ c • (x i ⊞₂ n)) atTop (𝓝 (c • n)) := by
+  have partial_convolution_translate k : partialConvolution (fun i ↦ x i ⊞₂ n) k = partialConvolution x k ⊞₂ (k : ℝ≥0) • n := by
+    induction k with
+    | zero => aesop
+    | succ k ih =>
+      have hb : FlatLocus n n' (partialConvolution x k) := partial_convolution_mem_parallel_set o fun i _ ↦ h i
+      rw [partialConvolution, partialConvolution, ih, FlatLocus.box_translate_swap_middle (smul_box_eq_zero_of_box_eq_zero o k) o (hb.flat_locus_smul_directions k) ((h k).flat_locus_smul_directions k) hb
+        (h k) ((mem_flat_locus_of_box_eq_zero o).smul k), Nat.cast_succ, ← smul_box_smul_same, one_smul]
   have key (k : ℕ) : dist (inductiveMean (fun i ↦ x i ⊞₂ n) k) n = √(C / ((k : ℝ) + 1)) := by
-    rw [inductive_mean_eq_smul_iterated_box, ← partial_convolution_eq_finite_box, partial_convolution_translate o h, smul_box_distrib, smul_smul, Nat.cast_succ,
+    rw [inductive_mean_eq_smul_iterated_box, ← partial_convolution_eq_finite_box, partial_convolution_translate, smul_box_distrib, smul_smul, Nat.cast_succ,
       inv_mul_cancel₀ (by positivity), one_smul]
     nth_rw 2 [← box_zero_left n]
     rw [FlatLocus.dist_box_le_sum_dist o ((partial_convolution_mem_parallel_set o fun i _ ↦ h i).smul _) (zero_mem_flat_locus n n'), ← radialNorm, radial_norm_smul,
       ← Real.sqrt_sq (mul_nonneg (NNReal.coe_nonneg _) (radial_norm_nonneg _)), mul_pow, hC]
     push_cast
     field_simp
+  have sequence_average_smul (x : ℕ → X) k : inductiveMean (fun i ↦ c • x i) k = c • inductiveMean x k := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      simp only [inductiveMean, ih, MetricCone.smul_geodesic_interpolate c _ _ (t := 1 / ((k : ℝ) + 2)) ⟨by positivity,
+        div_le_one_of_le₀ (by linarith) (by positivity)⟩]
   exact (((continuous_cone_smul.comp (continuous_const.prodMk continuous_id)).tendsto n).comp
     (by
     rw [tendsto_iff_dist_tendsto_zero]
     simp [key]
     simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp (by
-      simpa using (tendsto_add_atTop_iff_nat 1).2 (tendsto_const_div_atTop_nhds_zero_nat C)))).congr fun k ↦ (sequence_average_smul c _ k).symm
+      simpa using (tendsto_add_atTop_iff_nat 1).2 (tendsto_const_div_atTop_nhds_zero_nat C)))).congr fun k ↦ (sequence_average_smul _ k).symm
 
 end Shukta.DigitFiltrations.ProjectivePlanePairs
 end

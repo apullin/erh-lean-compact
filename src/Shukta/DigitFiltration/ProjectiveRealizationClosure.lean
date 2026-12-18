@@ -1006,9 +1006,6 @@ theorem ratFunc_C_mem_projective_valuation (s : OnePoint K) (a : K) : RatFunc.C 
   cases s
   exacts [(RatFunc.intDegree_C a).le, mem_finite_valuation_ring_iff.mpr (by simp [RatFunc.denom_C])]
 
-theorem ratFunc_X_mem_finite_valuation (c : K) : (RatFunc.X : RatFunc K) ∈ restrictScalarsMatrix (c : OnePoint K) :=
-  mem_finite_valuation_ring_iff.mpr (by simp [RatFunc.denom_X])
-
 theorem smul_mem_projective_valuation_ring {s : OnePoint K} (a : K) {r : RatFunc K} (hr : r ∈ restrictScalarsMatrix s) : a • r ∈ restrictScalarsMatrix s := by
   rw [RatFunc.smul_eq_C_mul]; exact mul_mem (ratFunc_C_mem_projective_valuation s a) hr
 
@@ -1041,8 +1038,9 @@ theorem exists_eval_add_uniformizer_mul {c : K} (r : restrictScalarsMatrix (c : 
 /-- A constant divisible by the local uniformizer in the valuation ring at a finite point is zero. -/
 theorem const_eq_uniformizer_mul_imp_zero {c a : K} {r : RatFunc K} (hr : r ∈ restrictScalarsMatrix (c : OnePoint K))
     (h : RatFunc.C a = (RatFunc.X - RatFunc.C c) * r) : a = 0 := by
+  have ratFunc_X_mem_finite_valuation : (RatFunc.X : RatFunc K) ∈ restrictScalarsMatrix (c : OnePoint K) := mem_finite_valuation_ring_iff.mpr (by simp [RatFunc.denom_X])
   have := congrArg (ev c) (show (⟨_, ratFunc_C_mem_projective_valuation _ a⟩ : restrictScalarsMatrix (c : OnePoint K)) =
-    (⟨_, ratFunc_X_mem_finite_valuation c⟩ - ⟨_, ratFunc_C_mem_projective_valuation _ c⟩) * ⟨r, hr⟩ from Subtype.ext h)
+    (⟨_, ratFunc_X_mem_finite_valuation⟩ - ⟨_, ratFunc_C_mem_projective_valuation _ c⟩) * ⟨r, hr⟩ from Subtype.ext h)
   rw [map_mul, map_sub] at this
   simpa [eval_eq_linear_combination, RatFunc.eval_C, RatFunc.eval_X] using this
 end Shukta.DigitFiltrations.LocalBaseChange
@@ -1118,16 +1116,6 @@ theorem localized_polynomials_have_rational_points [Infinite K] : HasSeparatingR
   have hq : MvPolynomial.eval x q = 0 := e.symm
   simp [hq]
 
-open Units in
-theorem exists_universal_filtered_tuple (s t : Rˣ) (a b : R) : ∃ (φ : DigitFiltrationRelations K →ₐ[K] R) (s' t' : (DigitFiltrationRelations K)ˣ) (a' b' : DigitFiltrationRelations K),
-    map (φ : DigitFiltrationRelations K →* R) s' = s ∧ map (φ : DigitFiltrationRelations K →* R) t' = t ∧ φ a' = a ∧ φ b' = b := by
-  let f := algebraMap (MvPolynomial (Fin 4) K) (DigitFiltrationRelations K)
-  have hu : IsUnit (f (.X 0) * f (.X 1)) := by
-    simpa [f, den] using IsLocalization.Away.algebraMap_isUnit (S := DigitFiltrationRelations K) (den K)
-  refine ⟨pointOfShiftBounds ![(s : R), t, a, b] (s * t).isUnit, (isUnit_of_mul_isUnit_left hu).unit,
-    (isUnit_of_mul_isUnit_right hu).unit, f (.X 2), f (.X 3), ?_, ?_, ?_, ?_⟩
-  all_goals try (ext; simp only [coe_map, MonoidHom.coe_coe, IsUnit.unit_spec])
-  all_goals exact (localization_eval_algebraMap _ _ (.X _)).trans (MvPolynomial.aeval_X _ _)
 open scoped BigOperators
 open Matrix
 
@@ -1142,6 +1130,7 @@ def const (R : Type) [CommRing R] [Algebra K R] : Aˣ →* (R ⊗[K] A)ˣ :=
 @[simp] theorem const_tensor_unit_val (a : Aˣ) : (const (K := K) R a).1 = (1 : R) ⊗ₜ a.1 := rfl
 
 
+open Units in
 private theorem transfer [Infinite K]
     (f : ∀ {R : Type} [CommRing R] [Algebra K R], Rˣ → Rˣ → R → R → R ⊗[K] A)
     (hf : ∀ {R : Type} [CommRing R] [Algebra K R] (φ : DigitFiltrationRelations K →ₐ[K] R) s t a b,
@@ -1149,7 +1138,16 @@ private theorem transfer [Infinite K]
         (Units.map (φ : DigitFiltrationRelations K →* R) t) (φ a) (φ b))
     (hK : ∀ (s t : Kˣ) (a b : K), f s t a b = 0) (s t : Rˣ) (a b : R) :
     f s t a b = 0 := by
-  obtain ⟨φ, s', t', a', b', rfl, rfl, rfl, rfl⟩ := exists_universal_filtered_tuple (K := K) s t a b
+  have exists_universal_filtered_tuple : ∃ (φ : DigitFiltrationRelations K →ₐ[K] R) (s' t' : (DigitFiltrationRelations K)ˣ) (a' b' : DigitFiltrationRelations K),
+      map (φ : DigitFiltrationRelations K →* R) s' = s ∧ map (φ : DigitFiltrationRelations K →* R) t' = t ∧ φ a' = a ∧ φ b' = b := by
+    let f := algebraMap (MvPolynomial (Fin 4) K) (DigitFiltrationRelations K)
+    have hu : IsUnit (f (.X 0) * f (.X 1)) := by
+      simpa [f, den] using IsLocalization.Away.algebraMap_isUnit (S := DigitFiltrationRelations K) (den K)
+    refine ⟨pointOfShiftBounds ![(s : R), t, a, b] (s * t).isUnit, (isUnit_of_mul_isUnit_left hu).unit,
+      (isUnit_of_mul_isUnit_right hu).unit, f (.X 2), f (.X 3), ?_, ?_, ?_, ?_⟩
+    all_goals try (ext; simp only [coe_map, MonoidHom.coe_coe, IsUnit.unit_spec])
+    all_goals exact (localization_eval_algebraMap _ _ (.X _)).trans (MvPolynomial.aeval_X _ _)
+  obtain ⟨φ, s', t', a', b', rfl, rfl, rfl, rfl⟩ := exists_universal_filtered_tuple
   rw [← hf, ← map_zero (push A φ)]
   exact congrArg _ (localized_polynomials_have_rational_points.ext fun ψ ↦ by rw [hf, map_zero, hK])
 

@@ -1565,171 +1565,6 @@ end Liouville
 /-- The closed set of flats satisfying both the core admissibility predicate and normalization. -/
 def admissibleFlatSet : Set Flat := {G | G.RespectsUnrestrictedApproximation ∧ G.IsPlacementHomogeneous}
 
-open Function Fintype Liouville TensorValuation in
-/-- Deduces the lower bound v - κ * N ≤ s from a HasDiophantineApproxProfile witness for an admissible flat. -/
-theorem lower_bound_of_approx_profile (F : Flat) (hF : F ∈ admissibleFlatSet) (L : List (HasInjectiveSlotPlacement EuclideanPlane)) δ κ
-    (hL : ∀ l ∈ L, ∀ v, ‖l.y v‖ ≤ 1) (hDel : 0 < δ) (hKap : 0 < κ) :
-    ∃ C, ∀ (x : HasInjectiveSlotPlacement EuclideanPlane) N v s H,
-      Integral x.T → x.T ≠ 0 → (∀ u, ‖x.y u‖ ≤ 1) → 1 ≤ N → x.logAmbientSize ≤ N →
-      (∀ G ∈ admissibleFlatSet, (∀ l ∈ L, G.val l ≤ F.val l + δ) → v ≤ G.val x) →
-      F.HasDiophantineApproxProfile x.T x.y s H (C * N) → v - κ * N ≤ s := by
-  classical
-  let one : HasInjectiveSlotPlacement EuclideanPlane := ⟨Unit, fun _ ↦ Unit, fun _ ↦ 1, fun _ ↦ 0⟩
-  set l := (one :: L).get
-  have hl i v : ‖(l i).y v‖ ≤ 1 := by
-    have : ∀ l ∈ one :: L, ∀ v, ‖l.y v‖ ≤ 1 := by
-      aesop
-    grind
-  have hI0 : (l 0).T ≠ 0 := fun h ↦ one_ne_zero (congrFun h fun _ ↦ ())
-  obtain ⟨kk, hkk, rfl⟩ : ∃ kk, 0 < kk ∧ κ = 3 * kk := ⟨κ / 3, by positivity, by ring⟩
-  have hn i : 0 ≤ (l i).logAmbientSize := sum_nonneg fun _ _ ↦ log_natCast_nonneg _
-  have hS : 0 < 4 * (∑ i, (l i).logAmbientSize + 1) := by linarith [sum_nonneg fun i (_ : i ∈ univ) ↦ hn i]
-  obtain ⟨kap, hkap, hm1, hm2⟩ : ∃ m, 0 < m ∧ m ≤ kk / 4 ∧ m * (4 * (∑ i, (l i).logAmbientSize + 1)) ≤ δ :=
-    ⟨_, by positivity, min_le_left _ _, (le_div_iff₀ hS).1 (min_le_right _ _)⟩
-  have hNetReferenceErrorLe i : 4 * (kap * (l i).logAmbientSize) ≤ δ := by
-    linarith [mul_le_mul_of_nonneg_left (single_le_sum (fun j _ ↦ hn j) (mem_univ i)) hkap.le]
-  obtain ⟨γ, hGa, hrX⟩ := exists_flat_of_near_extreme_cross kap hkap
-  obtain ⟨Λ, _, pos, e, pj, hpos, he, hPi⟩ := exists_finite_disk_net_with_cross hkap
-  haveI : Nonempty Λ := ⟨e (0, true)⟩
-  choose q hq hI using fun i ↦ exists_pos_nat_smul_integral (l i).T
-  let ℓ i := push (pj ∘ (l i).y) ((q i : ℚ) • (l i).T)
-  have hq' i : (q i : ℚ) ≠ 0 := mod_cast (hq i).ne'
-  have hBasePos i (hi : (l i).T ≠ 0) : ℓ i ≠ 0 := push_tensor_ne_zero (smul_ne_zero (hq' i) hi) _
-  have hPushedReferenceValEq (G : TensorValuation Λ) i :
-      G.val (placeTensor (ℓ i) id) = G.val (placeTensor (l i).T (pj ∘ (l i).y)) := by
-    dsimp only [ℓ]
-    rw [G.push', id_comp, G.smul (hq' i)]
-  have hPulledValIdentity i := (hPushedReferenceValEq (F.pullbackTensorValuation pos) i).trans (comap_val_placed ..)
-  obtain ⟨c, hc, hBudgetTensorConstruction⟩ := exists_integral_edge_budget_tensor (F.pullbackTensorValuation pos)
-    (control_edges_nonempty he)
-    (fun z hz ↦ dist_pos.2 (hpos.ne (mem_control_edges_iff.1 hz).1))
-    (fun z _ ↦ by rw [comap_d_eq, F.d_eq_euclidean_dist])
-    (fun i ↦ (hI i).push _) (hBasePos 0 hI0)
-  obtain ⟨ϱ, hShiftNonneg⟩ := exists_nat_gt (2 * c / kk)
-  have hLiftNonneg := (div_nonneg (by linarith) hkk.le).trans_lt hShiftNonneg
-  have := (div_lt_iff₀ hkk).1 hShiftNonneg
-  obtain ⟨M, hReferenceFamilyBound⟩ := Finite.exists_le fun i ↦ F.val (placeTensor (l i).T (pos ∘ pj ∘ (l i).y))
-  have hNormNonzeroOrSign := (F.entropyProfile_nonneg _).trans (hReferenceFamilyBound 0)
-  set α : ℝ := 4 * ϱ / δ + 1 with hAlp
-  have hAlp0 : 0 ≤ α := by positivity
-  set t := ϱ / γ + ϱ + α * M with ht
-  have hPositiveOrNonneg : 0 < t := by positivity
-  have hChainSubset : 0 ≤ c * (32 * (t + 1) + α + 1) := by positivity
-  set B : ℝ := ϱ * card Λ + (t + 1) + c * (32 * (t + 1) + α + 1) with hBdef
-  have hBB : (ϱ * card Λ : ℝ) ≤ B := by linarith
-  have hrho0 : 0 < ϱ := mod_cast hLiftNonneg
-  have := le_trans (by positivity) hBB
-  refine ⟨10 * B + 1, fun x N v s H hxI hx0 hxy hN hNormalizationBound sFW ha ↦ ?_⟩
-  have statusFlagWeight : ∀ G ∈ admissibleFlatSet, (∀ i, G.val (l i) ≤ F.val (l i) + δ) → v ≤ G.val x :=
-    fun G hG hLC ↦ sFW G hG fun l' hl' ↦ by obtain ⟨i, rfl⟩ := List.get_of_mem hl'
-                                            exact hLC i.succ
-  have hScalarNeZero := zero_le_one.trans hN
-  have := (statusFlagWeight F hF fun i ↦ by linarith).trans <| by
-    simpa using F.val_le_radius_mul_log_support (x.has_log_support_bound_ambient.mono hNormalizationBound) 0 zero_le_one fun u ↦ by
-      rw [F.d_eq_euclidean_dist, dist_zero_left]
-      exact hxy u
-  have hy : 0 < t * N := by positivity
-  let w := ⌈exp (t * N)⌉₊
-  have hw : (1 : ℝ) < w := (one_lt_exp_iff.2 hy).trans_le (Nat.le_ceil _)
-  have wpos := zero_lt_one.trans hw
-  have hCompanionIdentity : 2 ≤ w := mod_cast hw
-  have hwl := (le_log_iff_exp_le wpos).2 (Nat.le_ceil _)
-  have hwu : log w ≤ t * N + 1 := (log_le_iff_le_exp wpos).2 (by
-    rw [exp_add]
-    exact (Nat.ceil_lt_add_one (exp_pos _).le).le.trans (by nlinarith [add_one_le_exp 1, one_le_exp hy.le]))
-  have : t * N = ϱ * N / γ + ϱ * N + α * M * N := by rw [ht]
-                                                     ring
-  have : (ϱ : ℝ) * N ≤ γ * log w := by
-    have h1 : (ϱ : ℝ) * N / γ ≤ log w := by
-      linarith [mul_nonneg (mul_nonneg hAlp0 hNormNonzeroOrSign) hScalarNeZero, mul_nonneg hLiftNonneg.le hScalarNeZero]
-    linarith [(div_le_iff₀ hGa).1 h1]
-  set u := max 0 (v - 2 * kap * N) with hu
-  have hu1 := hu ▸ le_max_right _ _
-  have hScaledInputBudgetLe :=
-    mul_le_mul_of_nonneg_left (hu ▸ max_le hScalarNeZero (by linarith [mul_nonneg hkap.le hScalarNeZero])) hLiftNonneg.le
-  obtain ⟨a, hFirstConstraint, hSecondConstraint⟩ : ∃ a : ℕ, 4 * ϱ * N ≤ a * δ ∧ (a : ℝ) ≤ α * N := by
-    refine ⟨⌈4 * ϱ * N / δ⌉₊, (div_le_iff₀ hDel).1 (Nat.le_ceil _), ?_⟩
-    have : α * N = 4 * ϱ * N / δ + N := by rw [hAlp]
-                                           ring
-    linarith [Nat.ceil_lt_add_one (by positivity : (0 : ℝ) ≤ 4 * ϱ * N / δ)]
-  set Γ := 32 * log w - ϱ * u
-  obtain ⟨Y, _, b, hWitnessIntegral, hWitnessSecondCondition, hAuxiliarySizeBound, hbz, hbF, hbs⟩ := hBudgetTensorConstruction a Γ fun i ↦ by
-    rw [hPulledValIdentity]
-    linarith [mul_le_mul hSecondConstraint (hReferenceFamilyBound i) (F.entropyProfile_nonneg _) (mul_nonneg hAlp0 hScalarNeZero),
-      div_nonneg (mul_nonneg hLiftNonneg.le hScalarNeZero) hGa.le,
-      mul_nonneg (mul_nonneg hAlp0 hNormNonzeroOrSign) hScalarNeZero, mul_nonneg hLiftNonneg.le hScalarNeZero]
-  have hB : c * (Γ + a + 1) ≤ B * N := by
-    rw [hBdef]
-    have := mul_le_mul_of_nonneg_left (show Γ + a + 1 ≤ (32 * (t + 1) + α + 1) * N by
-      linarith [mul_nonneg hLiftNonneg.le (hu ▸ le_max_left _ _ : (0 : ℝ) ≤ u)]) hc
-    linarith [mul_nonneg (add_nonneg (by positivity : (0 : ℝ) ≤ ϱ * card Λ) hPositiveOrNonneg.le) hScalarNeZero]
-  haveI : Nontrivial (Fin w) := Fin.nontrivial_iff_two_le.2 hCompanionIdentity
-  have hT := canonical_reduction_of_budget_bound he (Fin w)
-    ⟨(hxI.push (pj ∘ x.y)).approx_tensor_pow ϱ, tensor_power_ne_zero (push_tensor_ne_zero hx0 _) _⟩
-    ⟨hWitnessIntegral, hWitnessSecondCondition⟩ ℓ a _ hbs fun f hf hd hBranchValueWithBudgetLe ↦ by
-    rw [Fintype.card_fin, f.pow, f.push', id_comp]
-    have hax := cross_dist_sum_le_of_edge_control he f zero_le_one (by simpa using hd)
-    have hb := hBranchValueWithBudgetLe 0 (hBasePos 0 hI0)
-    rw [hPulledValIdentity, F.val_eq_zero_of_constant_placement _ _ fun u v ↦ rfl] at hb
-    have := mul_nonneg hLiftNonneg.le (f.entropyProfile_nonneg (placeTensor x.T (pj ∘ x.y)))
-    have : Γ ≤ f.val (placeTensor b id) := by
-      linarith [mul_nonneg a.cast_nonneg (f.entropyProfile_nonneg (placeTensor (ℓ 0) id))]
-    by_cases h1 : ∑ i, f.d (e (i, true)) (e (i, false)) ≤ 32 - γ
-    · linarith [mul_le_mul_of_nonneg_right h1 (log_natCast_nonneg w)]
-    by_cases h2 : ∃ i, F.val (placeTensor (l i).T (pos ∘ pj ∘ (l i).y)) + δ / 4 ≤ f.val (placeTensor (l i).T (pj ∘ (l i).y))
-    · obtain ⟨i, hi⟩ := h2
-      have hi' := hBranchValueWithBudgetLe i (hBasePos i (fun h ↦ by rw [h, f.zero, F.zero] at hi
-                                                                     linarith))
-      rw [hPushedReferenceValEq, hPulledValIdentity] at hi'
-      linarith [mul_le_mul_of_nonneg_left hi a.cast_nonneg,
-        mul_le_mul_of_nonneg_right hax (log_natCast_nonneg w)]
-    push_neg at h1 h2
-    obtain ⟨GX, hGX, hGX', hMX⟩ := hrX Λ pos e he ThresholdClass.allThresholds f hf hd h1.le
-    have backX (z : HasInjectiveSlotPlacement EuclideanPlane) (hz : ∀ u, ‖z.y u‖ ≤ 1) M (hM : z.HasLogSupportBound M) :
-        GX.val z ≤ f.val (placeTensor z.T (pj ∘ z.y)) + 2 * kap * M := by
-      have h4 :=
-        GX.val_le_of_placement_dist_le (x := placeTensor z.T (pos ∘ pj ∘ z.y)) hM z.y hkap.le fun u ↦ by
-          rw [GX.d_eq_euclidean_dist, dist_comm]
-          exact (hPi _ (hz u)).1
-      linarith [hMX (placeTensor z.T (pj ∘ z.y)) M hM fun u ↦ (hPi _ (hz u)).2]
-    have := statusFlagWeight GX ⟨hGX, hGX'⟩ fun i ↦ by
-      have : F.val (placeTensor (l i).T (pos ∘ pj ∘ (l i).y)) ≤ F.val (l i) + kap * (l i).logAmbientSize :=
-        F.val_le_of_placement_dist_le (x := l i) (l i).has_log_support_bound_ambient _ hkap.le fun u ↦ by
-          rw [F.d_eq_euclidean_dist]
-          exact (hPi _ (hl i u)).1
-      linarith [backX (l i) (hl i) _ (l i).has_log_support_bound_ambient, h2 i, hNetReferenceErrorLe i]
-    linarith [mul_le_mul_of_nonneg_left (hu ▸ max_le (f.entropyProfile_nonneg _) (by
-      linarith [backX x hxy N (x.has_log_support_bound_ambient.mono hNormalizationBound)]) : u ≤ _) hLiftNonneg.le,
-      mul_le_mul_of_nonneg_right hax (log_natCast_nonneg w)]
-  have : F.val (placeTensor b pos) ≤ 32 * log w - ϱ * (v - kk * N) := by
-    rw [comap_val_placed, comp_id] at hbF
-    linarith [mul_le_mul_of_nonneg_left hu1 hLiftNonneg.le, mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (by linarith : kap ≤ kk / 4) hLiftNonneg.le) hScalarNeZero,
-      le_mul_of_one_le_right (mul_nonneg hLiftNonneg.le hkk.le) hN]
-
-  obtain ⟨z, -⟩ := Function.ne_iff.1 hx0
-  have hEps : 0 < min kk 1 := by positivity
-  have hReplicationCastGeOne : (1 : ℝ) ≤ ϱ := mod_cast hrho0
-  have key := F.subst hF.1 pos e he hWitnessIntegral hT (by
-    have : ∀ u, (card (x.X u) : ℝ) ≠ 0 := fun u ↦ mod_cast (Fintype.card_pos_iff.2 ⟨z u⟩).ne'
-    simp [log_prod fun u _ ↦ this u]
-    have hInputLogCardSumLe : ∑ u, log (card (x.X u)) ≤ N := hNormalizationBound
-    linarith [mul_le_mul_of_nonneg_left hInputLogCardSumLe
-        (mul_nonneg (Nat.cast_nonneg ϱ) (Nat.cast_nonneg (card Λ))),
-      mul_le_mul_of_nonneg_right hBB hScalarNeZero]) (hAuxiliarySizeBound.trans hB) (fun z ↦ (hbz z).trans (exp_le_exp.2 hB))
-    (by simpa using (by
-    rw [hBdef]
-    linarith [mul_nonneg (by positivity : (0 : ℝ) ≤ ϱ * card Λ) hScalarNeZero, mul_nonneg hChainSubset hScalarNeZero])) ?_
-    (HasDiophantineApproxProfile.approx_tensor_pow (hxI.push _) (s := s + kk * N) (h := ha.mono fun l hl θ ↦ IsReductionCompatible.coordinateSubstitution (pj ∘ x.y) ((IsReductionCompatible.move (hl θ) (CongruenceApproximationBounds.sum_log_card_words_le hNormalizationBound l) (pos ∘ (pj ∘ x.y)) (by positivity) fun u ↦ (F.d_eq_euclidean_dist _ _).trans_le
-      ((hPi _ (hxy u)).1.trans (by linarith : kap ≤ kk))).mono le_rfl le_rfl (le_of_eq (by ring))) (fun v w i ↦ w i v) fun _ ↦ rfl) hrho0 hEps)
-  · rw [Fintype.card_fin] at key
-    have : kk ≤ kk * (ϱ * N) :=
-      by bound
-    have h2 : (ϱ : ℝ) * (v - 3 * kk * N) ≤ ϱ * s := by linarith [min_le_left kk 1]
-    exact le_of_mul_le_mul_left h2 (by positivity)
-  · linarith [min_le_right kk 1, mul_le_mul_of_nonneg_left hReplicationCastGeOne
-      (mul_nonneg (by positivity : (0 : ℝ) ≤ 10 * B + 1) hScalarNeZero)]
-
 end Shukta
 open Finset Real
 noncomputable section
@@ -2081,6 +1916,7 @@ theorem flat_growth_eq_perimeter [Nonempty V] (y : V → EuclideanPlane) : F.g y
 end Flat
 
 -- @[keep_shukta_api]
+open Real RoutedStatusCoordinate Function Fintype Liouville TensorValuation in
 /-- Derives the existence of an extremal flat package from the flat-existence hypothesis. -/
 theorem HasTensorApproximationObstruction.nonempty_extremal_flat_package (h : HasTensorApproximationObstruction) : Nonempty MinimalFlatValuationData := by
   obtain ⟨FZ, hFZ⟩ := h.implies_four_point_violation.proj_plane_conv_norm_sq_le
@@ -2088,7 +1924,167 @@ theorem HasTensorApproximationObstruction.nonempty_extremal_flat_package (h : Ha
   have hK := (is_closed_realizing_flats ThresholdClass.allThresholds).inter is_closed_homogeneous_flats
   obtain ⟨F, hF, hMinimizerCondition⟩ := exists_minimal_flat_of_closed hK ⟨G, hMellinTermsMeasurable _ hFZ, hG⟩
   refine ⟨⟨admissibleFlatSet, hK, fun G hG ↦ hG.2, F, hF, hMinimizerCondition, fun L δ κ hL hDel hKap ↦ ?_⟩⟩
-  obtain ⟨C, hC⟩ := lower_bound_of_approx_profile F hF L δ (κ / 2) hL hDel (half_pos hKap)
+  have lower_bound_of_approx_profile (L : List (HasInjectiveSlotPlacement EuclideanPlane)) δ κ (hL : ∀ l ∈ L, ∀ v, ‖l.y v‖ ≤ 1) (hDel : 0 < δ) (hKap : 0 < κ) : ∃ C, ∀ (x : HasInjectiveSlotPlacement EuclideanPlane) N v s H,
+        Integral x.T → x.T ≠ 0 → (∀ u, ‖x.y u‖ ≤ 1) → 1 ≤ N → x.logAmbientSize ≤ N →
+        (∀ G ∈ admissibleFlatSet, (∀ l ∈ L, G.val l ≤ F.val l + δ) → v ≤ G.val x) →
+        F.HasDiophantineApproxProfile x.T x.y s H (C * N) → v - κ * N ≤ s := by
+    classical
+    let one : HasInjectiveSlotPlacement EuclideanPlane := ⟨Unit, fun _ ↦ Unit, fun _ ↦ 1, fun _ ↦ 0⟩
+    set l := (one :: L).get
+    have hl i v : ‖(l i).y v‖ ≤ 1 := by
+      have : ∀ l ∈ one :: L, ∀ v, ‖l.y v‖ ≤ 1 := by
+        aesop
+      grind
+    have hI0 : (l 0).T ≠ 0 := fun h ↦ one_ne_zero (congrFun h fun _ ↦ ())
+    obtain ⟨kk, hkk, rfl⟩ : ∃ kk, 0 < kk ∧ κ = 3 * kk := ⟨κ / 3, by positivity, by ring⟩
+    have hn i : 0 ≤ (l i).logAmbientSize := sum_nonneg fun _ _ ↦ log_natCast_nonneg _
+    have hS : 0 < 4 * (∑ i, (l i).logAmbientSize + 1) := by linarith [sum_nonneg fun i (_ : i ∈ univ) ↦ hn i]
+    obtain ⟨kap, hkap, hm1, hm2⟩ : ∃ m, 0 < m ∧ m ≤ kk / 4 ∧ m * (4 * (∑ i, (l i).logAmbientSize + 1)) ≤ δ :=
+      ⟨_, by positivity, min_le_left _ _, (le_div_iff₀ hS).1 (min_le_right _ _)⟩
+    have hNetReferenceErrorLe i : 4 * (kap * (l i).logAmbientSize) ≤ δ := by
+      linarith [mul_le_mul_of_nonneg_left (single_le_sum (fun j _ ↦ hn j) (mem_univ i)) hkap.le]
+    obtain ⟨γ, hGa, hrX⟩ := exists_flat_of_near_extreme_cross kap hkap
+    obtain ⟨Λ, _, pos, e, pj, hpos, he, hPi⟩ := exists_finite_disk_net_with_cross hkap
+    haveI : Nonempty Λ := ⟨e (0, true)⟩
+    choose q hq hI using fun i ↦ exists_pos_nat_smul_integral (l i).T
+    let ℓ i := push (pj ∘ (l i).y) ((q i : ℚ) • (l i).T)
+    have hq' i : (q i : ℚ) ≠ 0 := mod_cast (hq i).ne'
+    have hBasePos i (hi : (l i).T ≠ 0) : ℓ i ≠ 0 := push_tensor_ne_zero (smul_ne_zero (hq' i) hi) _
+    have hPushedReferenceValEq (G : TensorValuation Λ) i :
+        G.val (placeTensor (ℓ i) id) = G.val (placeTensor (l i).T (pj ∘ (l i).y)) := by
+      dsimp only [ℓ]
+      rw [G.push', id_comp, G.smul (hq' i)]
+    have hPulledValIdentity i := (hPushedReferenceValEq (F.pullbackTensorValuation pos) i).trans (comap_val_placed ..)
+    obtain ⟨c, hc, hBudgetTensorConstruction⟩ := exists_integral_edge_budget_tensor (F.pullbackTensorValuation pos)
+      (control_edges_nonempty he)
+      (fun z hz ↦ dist_pos.2 (hpos.ne (mem_control_edges_iff.1 hz).1))
+      (fun z _ ↦ by rw [comap_d_eq, F.d_eq_euclidean_dist])
+      (fun i ↦ (hI i).push _) (hBasePos 0 hI0)
+    obtain ⟨ϱ, hShiftNonneg⟩ := exists_nat_gt (2 * c / kk)
+    have hLiftNonneg := (div_nonneg (by linarith) hkk.le).trans_lt hShiftNonneg
+    have := (div_lt_iff₀ hkk).1 hShiftNonneg
+    obtain ⟨M, hReferenceFamilyBound⟩ := Finite.exists_le fun i ↦ F.val (placeTensor (l i).T (pos ∘ pj ∘ (l i).y))
+    have hNormNonzeroOrSign := (F.entropyProfile_nonneg _).trans (hReferenceFamilyBound 0)
+    set α : ℝ := 4 * ϱ / δ + 1 with hAlp
+    have hAlp0 : 0 ≤ α := by positivity
+    set t := ϱ / γ + ϱ + α * M with ht
+    have hPositiveOrNonneg : 0 < t := by positivity
+    have hChainSubset : 0 ≤ c * (32 * (t + 1) + α + 1) := by positivity
+    set B : ℝ := ϱ * card Λ + (t + 1) + c * (32 * (t + 1) + α + 1) with hBdef
+    have hBB : (ϱ * card Λ : ℝ) ≤ B := by linarith
+    have hrho0 : 0 < ϱ := mod_cast hLiftNonneg
+    have := le_trans (by positivity) hBB
+    refine ⟨10 * B + 1, fun x N v s H hxI hx0 hxy hN hNormalizationBound sFW ha ↦ ?_⟩
+    have statusFlagWeight : ∀ G ∈ admissibleFlatSet, (∀ i, G.val (l i) ≤ F.val (l i) + δ) → v ≤ G.val x :=
+      fun G hG hLC ↦ sFW G hG fun l' hl' ↦ by obtain ⟨i, rfl⟩ := List.get_of_mem hl'
+                                              exact hLC i.succ
+    have hScalarNeZero := zero_le_one.trans hN
+    have := (statusFlagWeight F hF fun i ↦ by linarith).trans <| by
+      simpa using F.val_le_radius_mul_log_support (x.has_log_support_bound_ambient.mono hNormalizationBound) 0 zero_le_one fun u ↦ by
+        rw [F.d_eq_euclidean_dist, dist_zero_left]
+        exact hxy u
+    have hy : 0 < t * N := by positivity
+    let w := ⌈exp (t * N)⌉₊
+    have hw : (1 : ℝ) < w := (one_lt_exp_iff.2 hy).trans_le (Nat.le_ceil _)
+    have wpos := zero_lt_one.trans hw
+    have hCompanionIdentity : 2 ≤ w := mod_cast hw
+    have hwl := (le_log_iff_exp_le wpos).2 (Nat.le_ceil _)
+    have hwu : log w ≤ t * N + 1 := (log_le_iff_le_exp wpos).2 (by
+      rw [exp_add]
+      exact (Nat.ceil_lt_add_one (exp_pos _).le).le.trans (by nlinarith [add_one_le_exp 1, one_le_exp hy.le]))
+    have : t * N = ϱ * N / γ + ϱ * N + α * M * N := by rw [ht]
+                                                       ring
+    have : (ϱ : ℝ) * N ≤ γ * log w := by
+      have h1 : (ϱ : ℝ) * N / γ ≤ log w := by
+        linarith [mul_nonneg (mul_nonneg hAlp0 hNormNonzeroOrSign) hScalarNeZero, mul_nonneg hLiftNonneg.le hScalarNeZero]
+      linarith [(div_le_iff₀ hGa).1 h1]
+    set u := max 0 (v - 2 * kap * N) with hu
+    have hu1 := hu ▸ le_max_right _ _
+    have hScaledInputBudgetLe :=
+      mul_le_mul_of_nonneg_left (hu ▸ max_le hScalarNeZero (by linarith [mul_nonneg hkap.le hScalarNeZero])) hLiftNonneg.le
+    obtain ⟨a, hFirstConstraint, hSecondConstraint⟩ : ∃ a : ℕ, 4 * ϱ * N ≤ a * δ ∧ (a : ℝ) ≤ α * N := by
+      refine ⟨⌈4 * ϱ * N / δ⌉₊, (div_le_iff₀ hDel).1 (Nat.le_ceil _), ?_⟩
+      have : α * N = 4 * ϱ * N / δ + N := by rw [hAlp]
+                                             ring
+      linarith [Nat.ceil_lt_add_one (by positivity : (0 : ℝ) ≤ 4 * ϱ * N / δ)]
+    set Γ := 32 * log w - ϱ * u
+    obtain ⟨Y, _, b, hWitnessIntegral, hWitnessSecondCondition, hAuxiliarySizeBound, hbz, hbF, hbs⟩ := hBudgetTensorConstruction a Γ fun i ↦ by
+      rw [hPulledValIdentity]
+      linarith [mul_le_mul hSecondConstraint (hReferenceFamilyBound i) (F.entropyProfile_nonneg _) (mul_nonneg hAlp0 hScalarNeZero),
+        div_nonneg (mul_nonneg hLiftNonneg.le hScalarNeZero) hGa.le,
+        mul_nonneg (mul_nonneg hAlp0 hNormNonzeroOrSign) hScalarNeZero, mul_nonneg hLiftNonneg.le hScalarNeZero]
+    have hB : c * (Γ + a + 1) ≤ B * N := by
+      rw [hBdef]
+      have := mul_le_mul_of_nonneg_left (show Γ + a + 1 ≤ (32 * (t + 1) + α + 1) * N by
+        linarith [mul_nonneg hLiftNonneg.le (hu ▸ le_max_left _ _ : (0 : ℝ) ≤ u)]) hc
+      linarith [mul_nonneg (add_nonneg (by positivity : (0 : ℝ) ≤ ϱ * card Λ) hPositiveOrNonneg.le) hScalarNeZero]
+    haveI : Nontrivial (Fin w) := Fin.nontrivial_iff_two_le.2 hCompanionIdentity
+    have hT := canonical_reduction_of_budget_bound he (Fin w)
+      ⟨(hxI.push (pj ∘ x.y)).approx_tensor_pow ϱ, tensor_power_ne_zero (push_tensor_ne_zero hx0 _) _⟩
+      ⟨hWitnessIntegral, hWitnessSecondCondition⟩ ℓ a _ hbs fun f hf hd hBranchValueWithBudgetLe ↦ by
+      rw [Fintype.card_fin, f.pow, f.push', id_comp]
+      have hax := cross_dist_sum_le_of_edge_control he f zero_le_one (by simpa using hd)
+      have hb := hBranchValueWithBudgetLe 0 (hBasePos 0 hI0)
+      rw [hPulledValIdentity, F.val_eq_zero_of_constant_placement _ _ fun u v ↦ rfl] at hb
+      have := mul_nonneg hLiftNonneg.le (f.entropyProfile_nonneg (placeTensor x.T (pj ∘ x.y)))
+      have : Γ ≤ f.val (placeTensor b id) := by
+        linarith [mul_nonneg a.cast_nonneg (f.entropyProfile_nonneg (placeTensor (ℓ 0) id))]
+      by_cases h1 : ∑ i, f.d (e (i, true)) (e (i, false)) ≤ 32 - γ
+      · linarith [mul_le_mul_of_nonneg_right h1 (log_natCast_nonneg w)]
+      by_cases h2 : ∃ i, F.val (placeTensor (l i).T (pos ∘ pj ∘ (l i).y)) + δ / 4 ≤ f.val (placeTensor (l i).T (pj ∘ (l i).y))
+      · obtain ⟨i, hi⟩ := h2
+        have hi' := hBranchValueWithBudgetLe i (hBasePos i (fun h ↦ by rw [h, f.zero, F.zero] at hi
+                                                                       linarith))
+        rw [hPushedReferenceValEq, hPulledValIdentity] at hi'
+        linarith [mul_le_mul_of_nonneg_left hi a.cast_nonneg,
+          mul_le_mul_of_nonneg_right hax (log_natCast_nonneg w)]
+      push_neg at h1 h2
+      obtain ⟨GX, hGX, hGX', hMX⟩ := hrX Λ pos e he ThresholdClass.allThresholds f hf hd h1.le
+      have backX (z : HasInjectiveSlotPlacement EuclideanPlane) (hz : ∀ u, ‖z.y u‖ ≤ 1) M (hM : z.HasLogSupportBound M) :
+          GX.val z ≤ f.val (placeTensor z.T (pj ∘ z.y)) + 2 * kap * M := by
+        have h4 :=
+          GX.val_le_of_placement_dist_le (x := placeTensor z.T (pos ∘ pj ∘ z.y)) hM z.y hkap.le fun u ↦ by
+            rw [GX.d_eq_euclidean_dist, dist_comm]
+            exact (hPi _ (hz u)).1
+        linarith [hMX (placeTensor z.T (pj ∘ z.y)) M hM fun u ↦ (hPi _ (hz u)).2]
+      have := statusFlagWeight GX ⟨hGX, hGX'⟩ fun i ↦ by
+        have : F.val (placeTensor (l i).T (pos ∘ pj ∘ (l i).y)) ≤ F.val (l i) + kap * (l i).logAmbientSize :=
+          F.val_le_of_placement_dist_le (x := l i) (l i).has_log_support_bound_ambient _ hkap.le fun u ↦ by
+            rw [F.d_eq_euclidean_dist]
+            exact (hPi _ (hl i u)).1
+        linarith [backX (l i) (hl i) _ (l i).has_log_support_bound_ambient, h2 i, hNetReferenceErrorLe i]
+      linarith [mul_le_mul_of_nonneg_left (hu ▸ max_le (f.entropyProfile_nonneg _) (by
+        linarith [backX x hxy N (x.has_log_support_bound_ambient.mono hNormalizationBound)]) : u ≤ _) hLiftNonneg.le,
+        mul_le_mul_of_nonneg_right hax (log_natCast_nonneg w)]
+    have : F.val (placeTensor b pos) ≤ 32 * log w - ϱ * (v - kk * N) := by
+      rw [comap_val_placed, comp_id] at hbF
+      linarith [mul_le_mul_of_nonneg_left hu1 hLiftNonneg.le, mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (by linarith : kap ≤ kk / 4) hLiftNonneg.le) hScalarNeZero,
+        le_mul_of_one_le_right (mul_nonneg hLiftNonneg.le hkk.le) hN]
+
+    obtain ⟨z, -⟩ := Function.ne_iff.1 hx0
+    have hEps : 0 < min kk 1 := by positivity
+    have hReplicationCastGeOne : (1 : ℝ) ≤ ϱ := mod_cast hrho0
+    have key := F.subst hF.1 pos e he hWitnessIntegral hT (by
+      have : ∀ u, (card (x.X u) : ℝ) ≠ 0 := fun u ↦ mod_cast (Fintype.card_pos_iff.2 ⟨z u⟩).ne'
+      simp [log_prod fun u _ ↦ this u]
+      have hInputLogCardSumLe : ∑ u, log (card (x.X u)) ≤ N := hNormalizationBound
+      linarith [mul_le_mul_of_nonneg_left hInputLogCardSumLe
+          (mul_nonneg (Nat.cast_nonneg ϱ) (Nat.cast_nonneg (card Λ))),
+        mul_le_mul_of_nonneg_right hBB hScalarNeZero]) (hAuxiliarySizeBound.trans hB) (fun z ↦ (hbz z).trans (exp_le_exp.2 hB))
+      (by simpa using (by
+      rw [hBdef]
+      linarith [mul_nonneg (by positivity : (0 : ℝ) ≤ ϱ * card Λ) hScalarNeZero, mul_nonneg hChainSubset hScalarNeZero])) ?_
+      (HasDiophantineApproxProfile.approx_tensor_pow (hxI.push _) (s := s + kk * N) (h := ha.mono fun l hl θ ↦ IsReductionCompatible.coordinateSubstitution (pj ∘ x.y) ((IsReductionCompatible.move (hl θ) (CongruenceApproximationBounds.sum_log_card_words_le hNormalizationBound l) (pos ∘ (pj ∘ x.y)) (by positivity) fun u ↦ (F.d_eq_euclidean_dist _ _).trans_le
+        ((hPi _ (hxy u)).1.trans (by linarith : kap ≤ kk))).mono le_rfl le_rfl (le_of_eq (by ring))) (fun v w i ↦ w i v) fun _ ↦ rfl) hrho0 hEps)
+    · rw [Fintype.card_fin] at key
+      have : kk ≤ kk * (ϱ * N) :=
+        by bound
+      have h2 : (ϱ : ℝ) * (v - 3 * kk * N) ≤ ϱ * s := by linarith [min_le_left kk 1]
+      exact le_of_mul_le_mul_left h2 (by positivity)
+    · linarith [min_le_right kk 1, mul_le_mul_of_nonneg_left hReplicationCastGeOne
+        (mul_nonneg (by positivity : (0 : ℝ) ≤ 10 * B + 1) hScalarNeZero)]
+  obtain ⟨C, hC⟩ := lower_bound_of_approx_profile L δ (κ / 2) hL hDel (half_pos hKap)
   refine ⟨C, fun x N v s H S hx hx0 hy hN hNormalizationBound hS statusFlagWeight ha ↦ ?_⟩
   obtain ⟨A, hAN, hA, integerNodeProjectiveConv⟩ := hNormalizationBound.exists_small_entry_of_triangle_sum
   obtain ⟨z, hz⟩ := Function.ne_iff.1 hx0
@@ -3164,32 +3160,30 @@ theorem semiperimeter_contract_image {K : Set EuclideanPlane} (hK : Bornology.Is
     rfl, semiperimeter_minkowski_add (hK.smul₀ _) Bornology.isBounded_singleton hSideCondition.smul_set
     (Set.singleton_nonempty _), semiperimeter_smul_nonneg hK (by linarith), semiperimeter_singleton, add_zero]
 
-/-- A finite hull in a nonempty set contains a neighborhood of a center along the directions spanned by point differences. -/
-private theorem exists_finite_hull_absorbs_directions {K : Set EuclideanPlane} (hSideCondition : K.Nonempty) : ∃ (S : Set EuclideanPlane) (c : EuclideanPlane) (r : ℝ),
-    S.Finite ∧ S ⊆ K ∧ c ∈ convexHull ℝ S ∧ 0 < r ∧
-      ∀ p ∈ K, ∀ q ∈ K, ∀ t : ℝ, ‖t • (p - q)‖ < r → t • (p - q) + c ∈ convexHull ℝ S := by
-  obtain ⟨S, hSK, hSpanningFamily, hind⟩ := exists_affineIndependent ℝ EuclideanPlane K
-  have hFiniteSetNonempty : S.Nonempty := Set.nonempty_iff_ne_empty.2 fun h ↦ by
-    obtain ⟨p, hp⟩ := hSideCondition
-    simpa [← hSpanningFamily, h] using subset_affineSpan ℝ K hp
-  obtain ⟨c, hc⟩ := (intrinsicInterior_nonempty (convex_convexHull ℝ S)).2 hFiniteSetNonempty.convexHull
-  obtain ⟨y, hy, rfl⟩ := mem_intrinsicInterior.1 hc
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hy)
-  have hKA : K ⊆ affineSpan ℝ (convexHull ℝ S) := by
-    rw [affineSpan_convexHull, hSpanningFamily]
-    exact subset_affineSpan ℝ K
-  refine ⟨S, y, r, (finiteDimensional_iff_setFinite ℝ hind).1 inferInstance, hSK,
-    by have := interior_subset hy
-       simp_all, hr, fun p hp q hq t ht ↦ ?_⟩
-  exact hball (a := ⟨_, AffineSubspace.smul_vsub_vadd_mem _ t (hKA hp) (hKA hq) y.2⟩)
-    (by simpa [Subtype.dist_eq] using ht)
-
 /-- There is a center in the compact convex set such that each positive contraction toward it lies in a finite hull from the set. -/
 theorem exists_finite_hull_covers_contraction {K : Set EuclideanPlane} (hSideCondition : K.Nonempty) (hK : IsCompact K)
     (hc : Convex ℝ K) :
     ∃ c ∈ K, ∀ τ : ℝ, 0 < τ → τ ≤ 1 → ∃ S : Finset EuclideanPlane, S.Nonempty ∧ (S : Set EuclideanPlane) ⊆ K ∧
       exists_three_step_width_amplification c τ '' K ⊆ convexHull ℝ (S : Set EuclideanPlane) := by
-  obtain ⟨S₀, c, r, hAuxiliaryCardBound, hCoreFiniteSubset, hc₀, hr, hS⟩ := exists_finite_hull_absorbs_directions hSideCondition
+  have exists_finite_hull_absorbs_directions : ∃ (S : Set EuclideanPlane) (c : EuclideanPlane) (r : ℝ),
+      S.Finite ∧ S ⊆ K ∧ c ∈ convexHull ℝ S ∧ 0 < r ∧
+        ∀ p ∈ K, ∀ q ∈ K, ∀ t : ℝ, ‖t • (p - q)‖ < r → t • (p - q) + c ∈ convexHull ℝ S := by
+    obtain ⟨S, hSK, hSpanningFamily, hind⟩ := exists_affineIndependent ℝ EuclideanPlane K
+    have hFiniteSetNonempty : S.Nonempty := Set.nonempty_iff_ne_empty.2 fun h ↦ by
+      obtain ⟨p, hp⟩ := hSideCondition
+      simpa [← hSpanningFamily, h] using subset_affineSpan ℝ K hp
+    obtain ⟨c, hc⟩ := (intrinsicInterior_nonempty (convex_convexHull ℝ S)).2 hFiniteSetNonempty.convexHull
+    obtain ⟨y, hy, rfl⟩ := mem_intrinsicInterior.1 hc
+    obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hy)
+    have hKA : K ⊆ affineSpan ℝ (convexHull ℝ S) := by
+      rw [affineSpan_convexHull, hSpanningFamily]
+      exact subset_affineSpan ℝ K
+    refine ⟨S, y, r, (finiteDimensional_iff_setFinite ℝ hind).1 inferInstance, hSK,
+      by have := interior_subset hy
+         simp_all, hr, fun p hp q hq t ht ↦ ?_⟩
+    exact hball (a := ⟨_, AffineSubspace.smul_vsub_vadd_mem _ t (hKA hp) (hKA hq) y.2⟩)
+      (by simpa [Subtype.dist_eq] using ht)
+  obtain ⟨S₀, c, r, hAuxiliaryCardBound, hCoreFiniteSubset, hc₀, hr, hS⟩ := exists_finite_hull_absorbs_directions
   refine ⟨c, convexHull_min hCoreFiniteSubset hc hc₀, fun τ hτ hτ1 ↦ ?_⟩
   obtain ⟨N, hApproxSubset, hN, hcov⟩ :=
     Metric.finite_approx_of_totallyBounded hK.totallyBounded (τ * r) (by positivity)
@@ -3450,22 +3444,6 @@ theorem tensor_pow_specialization_eq (T : GradedSubspaceFamily B Z W V X) (u : B
   simp only [Equiv.piComm_apply]
   rw [prod_comm]
 
-open Fintype in
-private theorem specialize_mul_pow_apply_split (T : GradedSubspaceFamily B Z W V X) (m ν : ℕ)
-    u
-    θ x :
-    (T.approx_tensor_pow (m * ν)).specializeParameters (fun b z ↦ finMulArrowEquiv m ν W (u b ((finMulArrowEquiv m ν Z).symm z)))
-        (fun b z ↦ θ b ((finMulArrowEquiv m ν Z).symm z)) x =
-      ((T.approx_tensor_pow ν).approx_tensor_pow m).specializeParameters u θ fun v ↦ (finMulArrowEquiv m ν (X v)).symm (x v) := by
-  simp [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow]
-  refine sum_equiv (Equiv.piCongrRight fun _ ↦ (finMulArrowEquiv m ν Z).symm) _ _ fun z ↦ ?_
-  congr 1
-  rw [← prod_prod_type']
-  refine Eq.symm (prod_equiv finProdFinEquiv _ _ fun p ↦ ?_)
-  exact congrArg (fun w ↦ T _ w _) (funext fun b ↦ congrArg
-    (fun q : Fin m × Fin ν ↦ u b ((finMulArrowEquiv m ν Z).symm (z b)) q.1 q.2)
-    (finProdFinEquiv.symm_apply_apply p).symm)
-
 /-- A specialization with weights depending on a finite class label decomposes into finitely many indicator-weight specializations. -/
 private theorem specialize_eq_sum_weight_classes {J : Type} [Fintype J] [DecidableEq J] (T : GradedSubspaceFamily B Z W V X)
     u (key : Z → J) (c : B → J → ℚ) : T.specializeParameters u (fun b z ↦ c b (key z)) =
@@ -3478,6 +3456,7 @@ private theorem specialize_eq_sum_weight_classes {J : Type} [Fintype J] [Decidab
 variable [Fintype V] [DecidableEq V] [∀ v, Fintype (X v)] (F : TensorValuation Q) {T : GradedSubspaceFamily B Z W V X}
   (y : V → Q)
 
+open Fintype in
 /-- A linear bound for all nonzero binary-weight specializations of tensor powers extends to arbitrary rational weights. -/
 theorem specialization_bound_of_binary_bounds {s : ℝ} (h : ∀ ν : ℕ, 0 < ν → ∀ u θ, HasBinaryWeights θ →
     (T.approx_tensor_pow ν).specializeParameters u θ ≠ 0 → F.val (placeTensor ((T.approx_tensor_pow ν).specializeParameters u θ) y) ≤ ν * s) (ν : ℕ)
@@ -3496,8 +3475,19 @@ theorem specialization_bound_of_binary_bounds {s : ℝ} (h : ∀ ν : ℕ, 0 < �
         simp [count, comparisonMap]),
     specialize_eq_sum_weight_classes _ _ count fun b k ↦ ∏ a, θ b a ^ (k a : ℕ)] at h1 ⊢
   refine (F.comparison_bound_of_compatibility _ y (s := m * (ν * s)) (fun γ hγ ↦ ?_) h1).trans ?_
+  have specialize_mul_pow_apply_split (m : ℕ) u θ x : (T.approx_tensor_pow (m * ν)).specializeParameters (fun b z ↦ finMulArrowEquiv m ν W (u b ((finMulArrowEquiv m ν Z).symm z)))
+          (fun b z ↦ θ b ((finMulArrowEquiv m ν Z).symm z)) x =
+        ((T.approx_tensor_pow ν).approx_tensor_pow m).specializeParameters u θ fun v ↦ (finMulArrowEquiv m ν (X v)).symm (x v) := by
+    simp [GradedSubspaceFamily.specializeParameters, GradedSubspaceFamily.approx_tensor_pow]
+    refine sum_equiv (Equiv.piCongrRight fun _ ↦ (finMulArrowEquiv m ν Z).symm) _ _ fun z ↦ ?_
+    congr 1
+    rw [← prod_prod_type']
+    refine Eq.symm (prod_equiv finProdFinEquiv _ _ fun p ↦ ?_)
+    exact congrArg (fun w ↦ T _ w _) (funext fun b ↦ congrArg
+      (fun q : Fin m × Fin ν ↦ u b ((finMulArrowEquiv m ν Z).symm (z b)) q.1 q.2)
+      (finProdFinEquiv.symm_apply_apply p).symm)
   · rw [F.smul (smul_ne_zero_iff.1 hγ).1]
-    have e := IntegrallyEquivalent.of_coordinate_equivs (fun v ↦ (finMulArrowEquiv m ν (X v)).symm) (specialize_mul_pow_apply_split T m ν
+    have e := IntegrallyEquivalent.of_coordinate_equivs (fun v ↦ (finMulArrowEquiv m ν (X v)).symm) (specialize_mul_pow_apply_split m
       (fun b z i ↦ u b (z i)) fun b z ↦ if count z = γ b then 1 else 0)
     rw [← F.congr e y]
     exact (h _ (Nat.mul_pos hm hν) _ _ (fun _ _ ↦ (ite_eq_or_eq _ _ _).symm) (e.2.transportData.target_ne_zero (smul_ne_zero_iff.1 hγ).2)).trans_eq

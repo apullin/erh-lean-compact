@@ -449,49 +449,7 @@ private lemma sum_le_sum_add_of_ordered_entries {m M : ℕ} (u w : Fin m → ℕ
     have := sum_le_sum (s := univ) fun (i : Fin m) _ ↦ h i.castSucc i.succ (by simp)
     linarith [hu (last m)]
 
-/-- There is an ordering of array positions such that monotone bounded weights have controlled column totals. -/
-lemma exists_order_for_balanced_columns (A C : Type) [Fintype A] [Fintype C] : ∃ f : A × C → ℕ, f.Injective ∧
-    ∀ (v : A × C → ℕ) (M : ℕ), (∀ p, v p ≤ M) → (∀ p q, f p < f q → v p ≤ v q) →
-      ∀ c, card C * ∑ a, v (a, c) ≤ ∑ p, v p + card C * M := by
-  let e := equivFin A
-  refine ⟨fun p ↦ (finProdFinEquiv (e p.1, equivFin C p.2) : ℕ), Fin.val_injective.comp
-    (finProdFinEquiv.injective.comp (e.injective.prodMap (equivFin C).injective)),
-    fun v M hM statusFlagWeight c ↦ ?_⟩
-  have key : ∀ c', ∑ a, v (a, c) ≤ ∑ a, v (a, c') + M := fun c' ↦ by
-    rw [← e.symm.sum_comp, ← e.symm.sum_comp]
-    refine sum_le_sum_add_of_ordered_entries _ _ (fun _ ↦ hM _) fun i j hij ↦ statusFlagWeight _ _ ?_
-    show _ + card C * (e (e.symm i)).val < _ + card C * (e (e.symm j)).val
-    simp only [Equiv.apply_symm_apply]
-    nlinarith [(equivFin C c).2,
-      Nat.mul_le_mul_left (card C) (show i.val + 1 ≤ j.val by omega)]
-  simpa [sum_add_distrib, Fintype.sum_prod_type_right] using
-    sum_le_sum fun c' (_ : c' ∈ univ) ↦ key c'
-
 open Equiv in
-lemma HasBitGraphPresentation.binarySortingNetwork {I Kv : Type} [Fintype I] [LinearOrder I] [Fintype Kv] [Nonempty I] [Nonempty Kv]
-    {h τ : ℕ} (hFiltrationCompatibility : Fin h → Kv) (hn : 2 * card I ≤ 2 ^ τ) : ∃ σ : (I × Kv → F) → Perm I,
-    (∀ (x : I × Kv → F) (p q : I), p < q →
-      binaryDigitsToNat (fun b ↦ x (σ x p, hFiltrationCompatibility b)) ≤ binaryDigitsToNat fun b ↦ x (σ x q, hFiltrationCompatibility b)) ∧
-    HasBitGraphPresentation (3000 * (card I * (card Kv + 3 * τ + h + 4) * (τ + 1) ^ 2))
-      fun x (p : I × Kv) ↦ x (σ x p.1, p.2) := by
-  obtain ⟨n, hn1⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := I))
-  let o := monoEquivOfFin I hn1
-  let key : (I × Kv → F) → Fin (n + 1) → ℕ := fun x q ↦ binaryDigitsToNat fun b ↦ x (o q, hFiltrationCompatibility b)
-  refine ⟨fun x ↦ o.toEquiv.permCongr (Tuple.sort (key x)), fun x p q hpq ↦
-    Tuple.monotone_sort (key x) (o.symm.lt_iff_lt.2 hpq).le, ?_⟩
-  obtain ⟨L, r, hr, hL, hS⟩ := sorted_indicator_has_bounded_pairing_sum (τ := τ) hFiltrationCompatibility (n := n) (by omega)
-  have hN := valuation_presentation_congr (presentation_sum_auxiliary_bits (hL.mul ((bounded_circuit_pairing_of_card_le (N := 2 * card I)
-    (b := card Kv + 3 * τ + 4) (by simp [hn1]) hn (by simp only [card_fin]; omega)).comp
-      hr))) hS
-  let rr : Bool × Fin (n + 1) × Kv → (I × Kv) ⊕ (I × Kv) := fun j ↦
-    bif j.1 then inr (o j.2.1, j.2.2) else inl (o j.2.1, j.2.2)
-  refine (valuation_presentation_reindex hN rr).mono ?_ fun x ↦ prop_indicator_congr_iff ?_
-  · simp only [card_prod, card_fin, hn1, Nat.succ_eq_add_one]
-    ring_nf; omega
-  · simp only [funext_iff, Prod.forall, rr, Bool.cond_true, Bool.cond_false]
-    exact ⟨fun h a b ↦ by simpa [permCongr_apply, key] using h (o.symm a) b,
-      fun h p i ↦ by simpa [permCongr_apply, key] using h (o p) i⟩
-
 open BinaryCountingPresentations in
 /-- A bounded circuit can permute rows to balance their selected Hamming weights across the designated classes. -/
 lemma HasBitGraphPresentation.exists_circuit_balanced_row_perm {A C I rCopies SourceSlotIndex : Type} [Fintype A] [Fintype C] [Fintype I] [Fintype rCopies]
@@ -531,9 +489,47 @@ lemma HasBitGraphPresentation.exists_circuit_balanced_row_perm {A C I rCopies So
       refine and_congr funext_iff ?_
       simp only [g1, elim_inr, ← funext_iff]
       exact ⟨eq_nat_to_binary_digits_of_value_eq, fun e ↦ by rw [e]; exact binary_digits_to_nat_of_nat (hw (fun i ↦ y (inl i)) p)⟩
-  obtain ⟨f, finj, hf⟩ := exists_order_for_balanced_columns A C
+  have exists_order_for_balanced_columns [Fintype A] [Fintype C] : ∃ f : A × C → ℕ, f.Injective ∧
+      ∀ (v : A × C → ℕ) (M : ℕ), (∀ p, v p ≤ M) → (∀ p q, f p < f q → v p ≤ v q) →
+        ∀ c, card C * ∑ a, v (a, c) ≤ ∑ p, v p + card C * M := by
+    let e := equivFin A
+    refine ⟨fun p ↦ (finProdFinEquiv (e p.1, equivFin C p.2) : ℕ), Fin.val_injective.comp
+      (finProdFinEquiv.injective.comp (e.injective.prodMap (equivFin C).injective)),
+      fun v M hM statusFlagWeight c ↦ ?_⟩
+    have key : ∀ c', ∑ a, v (a, c) ≤ ∑ a, v (a, c') + M := fun c' ↦ by
+      rw [← e.symm.sum_comp, ← e.symm.sum_comp]
+      refine sum_le_sum_add_of_ordered_entries _ _ (fun _ ↦ hM _) fun i j hij ↦ statusFlagWeight _ _ ?_
+      show _ + card C * (e (e.symm i)).val < _ + card C * (e (e.symm j)).val
+      simp only [Equiv.apply_symm_apply]
+      nlinarith [(equivFin C c).2,
+        Nat.mul_le_mul_left (card C) (show i.val + 1 ≤ j.val by omega)]
+    simpa [sum_add_distrib, Fintype.sum_prod_type_right] using
+      sum_le_sum fun c' (_ : c' ∈ univ) ↦ key c'
+  obtain ⟨f, finj, hf⟩ := exists_order_for_balanced_columns
   let : LinearOrder I := LinearOrder.lift' (fun i ↦ f (rowEquiv.symm i)) (finj.comp rowEquiv.symm.injective)
-  obtain ⟨perm, hσ1, hsort⟩ := HasBitGraphPresentation.binarySortingNetwork (I := I) (Kv := rCopies ⊕ Fin τ) (h := τ) (τ := τ) inr (by omega)
+  have binarySortingNetwork {Kv : Type} [Fintype I] [LinearOrder I] [Fintype Kv] [Nonempty I] [Nonempty Kv] {h : ℕ} (hFiltrationCompatibility : Fin h → Kv) (hn : 2 * card I ≤ 2 ^ τ) : ∃ σ : (I × Kv → F) → Perm I,
+      (∀ (x : I × Kv → F) (p q : I), p < q →
+        binaryDigitsToNat (fun b ↦ x (σ x p, hFiltrationCompatibility b)) ≤ binaryDigitsToNat fun b ↦ x (σ x q, hFiltrationCompatibility b)) ∧
+      HasBitGraphPresentation (3000 * (card I * (card Kv + 3 * τ + h + 4) * (τ + 1) ^ 2))
+        fun x (p : I × Kv) ↦ x (σ x p.1, p.2) := by
+    obtain ⟨n, hn1⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := I))
+    let o := monoEquivOfFin I hn1
+    let key : (I × Kv → F) → Fin (n + 1) → ℕ := fun x q ↦ binaryDigitsToNat fun b ↦ x (o q, hFiltrationCompatibility b)
+    refine ⟨fun x ↦ o.toEquiv.permCongr (Tuple.sort (key x)), fun x p q hpq ↦
+      Tuple.monotone_sort (key x) (o.symm.lt_iff_lt.2 hpq).le, ?_⟩
+    obtain ⟨L, r, hr, hL, hS⟩ := sorted_indicator_has_bounded_pairing_sum (τ := τ) hFiltrationCompatibility (n := n) (by omega)
+    have hN := valuation_presentation_congr (presentation_sum_auxiliary_bits (hL.mul ((bounded_circuit_pairing_of_card_le (N := 2 * card I)
+      (b := card Kv + 3 * τ + 4) (by simp [hn1]) hn (by simp only [card_fin]; omega)).comp
+        hr))) hS
+    let rr : Bool × Fin (n + 1) × Kv → (I × Kv) ⊕ (I × Kv) := fun j ↦
+      bif j.1 then inr (o j.2.1, j.2.2) else inl (o j.2.1, j.2.2)
+    refine (valuation_presentation_reindex hN rr).mono ?_ fun x ↦ prop_indicator_congr_iff ?_
+    · simp only [card_prod, card_fin, hn1, Nat.succ_eq_add_one]
+      ring_nf; omega
+    · simp only [funext_iff, Prod.forall, rr, Bool.cond_true, Bool.cond_false]
+      exact ⟨fun h a b ↦ by simpa [permCongr_apply, key] using h (o.symm a) b,
+        fun h p i ↦ by simpa [permCongr_apply, key] using h (o p) i⟩
+  obtain ⟨perm, hσ1, hsort⟩ := binarySortingNetwork (Kv := rCopies ⊕ Fin τ) (h := τ) inr (by omega)
   refine ⟨fun x ↦ perm (g1 x), fun x c ↦ ?_, ((hg1.comp hsort).comp (HasBitGraphPresentation.bitSupport fun k ↦
     HasBitGraphPresentation.bit_graph_of_finite_bit_function (fun _ : Unit ↦ (k.1, inl k.2)) fun y ↦ y ())).le ?_ fun x ↦ rfl⟩
   · rw [← (rowEquiv.trans (perm (g1 x))).sum_comp fun i ↦ wt fun s ↦ x (i, ac s)]
@@ -1210,23 +1206,21 @@ variable {ι : Type} {s b T : ℕ}
 /-- Computes the circuit size budget for checking a map on fixed width words over a batch. -/
 def batchedWordMapBudget (s b : ℕ) : ℕ := 24000 * (s + 2 ^ b) * (b + 1) ^ 3
 
-lemma exists_partition_with_bounded_fibers (J : Type) [Fintype J] {m : ℕ} (hm : 0 < m) :
-    ∃ (n : ℕ) (grp : J → Fin n), n * m ≤ card J + m ∧ ∀ i, card {j // grp j = i} ≤ m := by
-  let e := equivFin J
-  refine ⟨card J / m + 1, fun j ↦ ⟨(e j : ℕ) / m, Nat.lt_succ_of_le (Nat.div_le_div_right (e j).2.le)⟩,
-    ?_, fun i ↦ ?_⟩
-  · nlinarith [Nat.div_mul_le_self (card J) m]
-  refine (Fintype.card_le_of_injective (fun j ↦ (⟨(e j.1 : ℕ) % m, Nat.mod_lt _ hm⟩ : Fin m)) ?_).trans_eq (card_fin m)
-  rintro ⟨j, hj⟩ ⟨k, hk⟩ h
-  simp only [Fin.mk.injEq, ← hk] at h hj
-  exact Subtype.ext (e.injective (Fin.ext (by rw [← Nat.div_add_mod (e j : ℕ) m, hj, h, Nat.div_add_mod])))
-
 /-- A bounded circuit checks an arbitrary map on fixed size binary words across a finite batch. -/
 lemma circuit_batched_word_map [Val] [Nonempty ι] {J K1 K2 : Type} [Fintype J] [Fintype K1] [Fintype K2] (hcard : card J ≤ s)
     (h1 : card K1 = b) (h2 : card K2 ≤ b + 2) {a : (ι → F) → J → K1 → F} {o : (ι → F) → J → K2 → F}
     (G : (K1 → F) → K2 → F) (ha : ∀ j k, DependsOnSingleBit (a · j k)) (ho : ∀ j k, DependsOnSingleBit (o · j k)) :
     HasValuationPresentation (batchedWordMapBudget s b) fun x ↦ unitStep (∀ j, o x j = G (a x j)) := by
-  obtain ⟨n, grp, hn, hg⟩ := exists_partition_with_bounded_fibers J (m := 2 ^ b) (by positivity)
+  have exists_partition_with_bounded_fibers [Fintype J] {m : ℕ} (hm : 0 < m) : ∃ (n : ℕ) (grp : J → Fin n), n * m ≤ card J + m ∧ ∀ i, card {j // grp j = i} ≤ m := by
+    let e := equivFin J
+    refine ⟨card J / m + 1, fun j ↦ ⟨(e j : ℕ) / m, Nat.lt_succ_of_le (Nat.div_le_div_right (e j).2.le)⟩,
+      ?_, fun i ↦ ?_⟩
+    · nlinarith [Nat.div_mul_le_self (card J) m]
+    refine (Fintype.card_le_of_injective (fun j ↦ (⟨(e j.1 : ℕ) % m, Nat.mod_lt _ hm⟩ : Fin m)) ?_).trans_eq (card_fin m)
+    rintro ⟨j, hj⟩ ⟨k, hk⟩ h
+    simp only [Fin.mk.injEq, ← hk] at h hj
+    exact Subtype.ext (e.injective (Fin.ext (by rw [← Nat.div_add_mod (e j : ℕ) m, hj, h, Nat.div_add_mod])))
+  obtain ⟨n, grp, hn, hg⟩ := exists_partition_with_bounded_fibers (m := 2 ^ b) (by positivity)
   have hi : ∀ i : Fin n, HasValuationPresentation (1000 * 2 ^ (b + 1) * (b + (b + 2) + 1) * (b + 1 + 1) ^ 2)
       fun x ↦ unitStep (∀ j : {j // grp j = i}, o x j = G (a x j)) := fun i ↦ by
     have hσ : card {j // grp j = i} + 2 ^ card K1 ≤ 2 ^ (b + 1) := by
@@ -1252,19 +1246,6 @@ def encodeSignAndOffset (b D : ℕ) (p : SignType × ℤ) : Fin (b + 2) → F :=
 
 @[reducible] def Val.digitScale (r b D : ℕ) : Val := ⟨b + 2, Fin r, Fin.val, fun _ v ↦
   (if v 0 = 0 then 0 else if v 1 = 0 then 1 else -1, (binaryDigitsToNat (fun k : Fin b ↦ v k.succ.succ) : ℤ) - D)⟩
-
-lemma decode_sign_and_offset_eq {D : ℕ} (hD : 2 * D < 2 ^ b) {p : SignType × ℤ} (hp : |p.2| ≤ D) :
-    (Val.digitScale 1 b D).φ (0 : Fin 1) (encodeSignAndOffset b D p) = p := by
-  obtain ⟨σ, h⟩ := p
-  delta Val.digitScale
-  dsimp only
-  have hk : (fun k : Fin b ↦ encodeSignAndOffset b D (σ, h) k.succ.succ) = natToBinaryDigits b (h + D).toNat := by
-    funext k; simp [encodeSignAndOffset]
-  have h1 := abs_le.mp hp
-  rw [hk, binary_digits_to_nat_of_nat (by omega)]
-  refine Prod.ext ?_ ?_
-  · cases σ <;> simp [encodeSignAndOffset]
-  · simp only; omega
 
 attribute [local instance] elimChainWitness_empty
 
@@ -1358,6 +1339,17 @@ private lemma signed_batch (hs : card C ≤ s) (hV : V.HasBoundedValuationTable 
       rw [sum_eq_single a (fun z _ hz ↦ ?_) (by simp)]
       · simp [a, code, Function.comp_def]
       · exact mul_eq_zero_of_left (prop_indicator_eq_zero_of_not fun h ↦ hz (funext fun p ↦ congrFun (h p.1) p.2)) _
+  have decode_sign_and_offset_eq {p : SignType × ℤ} (hp : |p.2| ≤ D) : (Val.digitScale 1 b D).φ (0 : Fin 1) (encodeSignAndOffset b D p) = p := by
+    obtain ⟨σ, h⟩ := p
+    delta Val.digitScale
+    dsimp only
+    have hk : (fun k : Fin b ↦ encodeSignAndOffset b D (σ, h) k.succ.succ) = natToBinaryDigits b (h + D).toNat := by
+      funext k; simp [encodeSignAndOffset]
+    have h1 := abs_le.mp hp
+    rw [hk, binary_digits_to_nat_of_nat (by omega)]
+    refine Prod.ext ?_ ?_
+    · cases σ <;> simp [encodeSignAndOffset]
+    · simp only; omega
   · intro x c
     dsimp only [Function.comp_apply, code]
     generalize rel c = f
@@ -1366,7 +1358,7 @@ private lemma signed_batch (hs : card C ≤ s) (hV : V.HasBoundedValuationTable 
       rcases f with _ | u
       · simp [tableValue]
       · simp only [tableValue, elim_inr]; split <;> simp [(hV u.1).2.2]
-    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 (decode_sign_and_offset_eq hd hp)
+    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 (decode_sign_and_offset_eq hp)
     delta Val.digitScale at h1 h2
     dsimp only at h1 h2
     rw [h2]
@@ -1663,69 +1655,6 @@ private lemma batch_size_bound {s b r T w h a c : ℕ} (ha : a ≤ s) (hc : c �
   ring_nf
   omega
 
-/-- Compute the scaled pairing in one pass. At each translate the lookup graph
-    selects exactly one digit array for the global prefix circuit. -/
-private theorem integer_circuit_of_table {V : Val} {T s α r b D w h₀ : ℕ} {H : ℕ → ℕ} {ι I : Type}
-    {Φ : I → (BinaryCube T → ι → F) → ValuationLaurentAlgebra} (hr : 1 ≤ r)
-    (h0 : H 0 = h₀ * 2 ^ T + 1) (h1 : H (r - 1) = H 0)
-    (hw : (10 ^ 5 * (s + 2 ^ b) * (b + 1) ^ 3 + 1) * 2 ^ (b + T) + D < 2 ^ w)
-    (hV : V.HasBoundedValuationTable D 0 r) (hn : card V.valuationEntryIndex * 2 ^ V.a ≤ 2 ^ b)
-    (hd : 2 * D < 2 ^ b) (h : @HasProgrammedValuationFamily V _ _ _ s α Φ) :
-    ∃ Ψ : I → (BinaryCube T → ι → F) → ℤ, @HasProgrammedValuationFamily elimChainWitness_empty _ _ _
-      (10 ^ 5 * (10 ^ 5 * (s + 2 ^ b) * (b + 1) ^ 4 + r * (T + r + 1) * (w + r + 1) + h₀))
-      (α + T) (fun i x ↦ (Ψ i x : ValuationLaurentAlgebra)) ∧
-      ∀ i x, (Ψ i x : ℚ) = 2 ^ H 0 * pairCompatibility H r (valuationMonomial (Finsupp.single 0 (H 0)) * Φ i x) := by
-  let _ : Val := elimChainWitness_empty
-  obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-  obtain ⟨E, _, Θ, d, hE, ⟨A, C, _, _, arg, rel, hA, hC, hΘ⟩, he⟩ := h
-  obtain ⟨vr, z, digits, hc, hval⟩ := signed_batch hC hV hn hd arg rel
-  let J := (E ⊕ ι) ⊕ A
-  let B := C × Fin b
-  let K := (J ⊕ Fin T) ⊕ B
-  have hwt : 0 < w := Nat.pos_of_ne_zero (by rintro rfl; simp at hw)
-  have hm : 2 ^ T * (card C * 2 ^ b) < 2 ^ w := by
-    rw [mul_comm, mul_assoc, ← pow_add]
-    refine lt_of_le_of_lt (le_trans ?_ (Nat.le_add_right _ _)) hw
-    gcongr
-    have := Nat.le_mul_of_pos_right (10 ^ 5 * (s + 2 ^ b)) (by positivity : 0 < (b + 1) ^ 3)
-    omega
-  obtain ⟨W, hW, hW'⟩ := exists_circuit_divisor_pair_weight (D := D) (ι := K) (T := T) h1 h0 hwt hm (by omega) vr
-    (y := fun u c k ↦ u (inr (c, k))) (ad := fun u j ↦ u (inl (inr j)))
-    (fun _ _ ↦ quadraticEnergyBound _) fun _ ↦ quadraticEnergyBound _
-  have hsum := translation_presentation_sum_bits (translation_presentation_mul (translation_presentation_prod_shifts
-    (valuation_presentation_reindex hc (elim (fun q : BinaryCube T × J ↦ (q.1, (inl (inl q.2) : K))) fun k ↦ (0, inr k)))) hW)
-  let loc (y : BinaryCube T → J → F) (g : BinaryCube T) (p : BinaryCube T × J) := y (g + p.1) p.2
-  let score (y : BinaryCube T → J → F) : ℤ :=
-    (∏ g, ∏ c, (z (loc y g) c : ℤ)) * divisorPairWeight H D vr fun g c ↦ binaryDigitsToNat fun k ↦ digits (loc y g) (c,k)
-  have hfull := (((HasProgrammedValuationFamily.ofSubspaceFamily (I := I) hsum).programmed_presentation_fix_extra_bits
-    (fun _ g ↦ g)).joinVal.comp (fun y : ι ⊕ E → F ↦ elim (y ∘ inr) (y ∘ inl))
-    (by rintro (_ | _) <;> exact quadraticEnergyBound _)).programmed_presentation_fix_extra_bits d
-  refine ⟨fun i x ↦ ∑ u : BinaryCube T → A → F, score fun g ↦ elim (elim (d i g) (x g)) (u g),
-    hfull.mono ?_ (by simp; omega) ?_, ?_⟩
-  · rw [show card B = card C * b by simp [B]]
-    exact batch_size_bound hA hC
-  · intro i x
-    rw [Int.cast_sum]
-    refine sum_congr rfl fun u _ ↦ ?_
-    simp only [prod_mul_distrib, prod_prop_indicator, elim_inl, elim_inr, add_zero, Function.comp_def]
-    rw [sum_eq_single (fun g ↦ digits (loc (fun g ↦ elim (elim (d i g) (x g)) (u g)) g)) (fun b _ hb ↦ ?_) (by simp)]
-    · rw [prop_indicator_eq_one_of (by intro; rfl), one_mul,
-        hW' _ (fun _ ↦ rfl)]
-      unfold score
-      push_cast
-      rfl
-    · rw [prop_indicator_eq_zero_of_not (fun h ↦ hb (funext h)), zero_mul, zero_mul]
-  · intro i x
-    rw [← he i x, hΘ, mul_sum, pairCompatibility, eval_restricted_valuation_sum, mul_sum, Int.cast_sum]
-    refine sum_congr rfl fun u _ ↦ ?_
-    let y : BinaryCube T → J → F := fun g ↦ elim (elim (d i g) (x g)) (u g)
-    rw [← pairCompatibility]
-    refine (scaled_pairing_eq_divisor_weight (D := D) h1 vr
-      (fun g c ↦ binaryDigitsToNat fun k ↦ digits (loc y g) (c,k))
-      (fun g c ↦ z (loc y g) c)).symm.trans ?_
-    congr 3
-    exact prod_congr rfl fun g _ ↦ prod_congr rfl fun c _ ↦ (hval (loc y g) c).symm
-
 end
 
 namespace DiagonalComparison
@@ -1777,25 +1706,6 @@ lemma leading_bit_term (h : ℕ) : @HasTranslationValuationPresentation elimChai
   · simp [StatusSlotEmbedding.LiftedFiltration, mul_add]
   · simp [prod_prop_indicator, IsLeadingBitInvariant, pow_mul]
 
-lemma exists_liouville_net_reduction {I : Type} {s α h₀ y : ℕ} {Ψ : I → (BinaryCube 𝓛.T → 𝓛.LiftedFiltration → F) → ℤ}
-    (H : @HasProgrammedValuationFamily elimChainWitness_empty _ _ _ s α fun i x ↦ (Ψ i x : ValuationLaurentAlgebra)) (hα : α ≤ 2 ^ (𝓛.l + 1) * 𝓛.externalSlotCount)
-    (hy : 10 * (h₀ + card 𝓛.LiftedFiltration + s) + 𝓛.T + 1 ≤ y) :
-    ∃ U : (BinaryCube 𝓛.T → 𝓛.LiftedFiltration → F) → ValuationLaurentAlgebra, @HasTranslationValuationPresentation elimChainWitness_empty _ _ y U ∧ ∀ i, ∃ δ : ExternalPayloadArray 𝓛, ∀ xl rightSample, U (comparisonSource δ xl rightSample) =
-      ((2 ^ (h₀ * 2 ^ 𝓛.T) * unitStep (xl = rightSample) + Ψ i (comparisonSource δ xl rightSample) : ℤ) : ValuationLaurentAlgebra) := by
-  let _ : Val := elimChainWitness_empty
-  obtain ⟨D, _, Θ, d, hD, hΘ, hd⟩ := H
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (β := BinaryCube (𝓛.l + 1) × Fin 𝓛.externalSlotCount)
-    (hD.trans (by simpa using hα))
-  let f : (𝓛.LiftedFiltration → F) → D ⊕ 𝓛.LiftedFiltration → F := fun z ↦ elim (fun a ↦ z ((e a).1, inr (e a).2)) z
-  have hf : ∀ j, DependsOnSingleBit (f · j) := by rintro (a | p) <;> exact quadraticEnergyBound _
-  refine ⟨_, translation_presentation_mono_congr (translation_presentation_add (leading_bit_term h₀) (translation_presentation_comp_single_bits hΘ hf)) hy fun _ ↦ rfl, fun i ↦ ?_⟩
-  refine ⟨fun g ↦ extend e (d i g) 0, fun xl rightSample ↦ ?_⟩
-  have hTorsionOrPointwiseSum : (fun g ↦ f (comparisonSource (fun g ↦ extend e (d i g) 0) xl rightSample g)) =
-      fun g ↦ elim (d i g) (comparisonSource (fun g ↦ extend e (d i g) 0) xl rightSample g) := by
-    funext g a; rcases a with a | p <;> simp [f, comparisonSource, e.injective.extend_apply]
-  simp only [hTorsionOrPointwiseSum, hd, prop_indicator_congr_iff (leading_flip_iff_endpoint_eq _ xl rightSample)]
-  by_cases h : xl = rightSample <;> simp [h]
-
 lemma card_bucket_payload_array : card 𝓛.BucketPayloadArray = 2 ^ (card 𝓛.LayoutBucketPosition * 2 ^ 𝓛.l * 2 ^ 𝓛.T) := by
   simp [StatusSlotEmbedding.BucketPayloadArray, pow_mul]
 
@@ -1816,12 +1726,6 @@ lemma norm_shifted_meet_batch_le {D kernelNormExponent : ℕ} {E : (𝓛.TableEn
   unfold batchRowProduct
   refine norm_mul_indicator_le (norm_prod_le_two_pow_card_mul fun g ↦ norm_prod_le_two_pow_card_mul fun j ↦ hE _) ((IsSignValue.unitStep _).mul ?_)
   exact IsSignValue.unitStep _
-
-open HasValuationSupportIn in
-lemma shifted_meet_exponent_bound {i : ℕ} {E : (𝓛.TableEntryCoordinate → F) → ValuationLaurentAlgebra} (hE : ∀ z, HasValuationSupportIn 0 i (E z)) (x : BinaryCube 𝓛.T → 𝓛.CompletedSubspaceFamily → F) :
-    HasValuationSupportIn 0 i (𝓛.shiftedMeet (batchRowProduct E) x) := by
-  refine joinVal fun sl _ ↦ (IsSignValue.unitStep _).support_in.mul ((IsSignValue.unitStep _).support_in.mul ?_)
-  exact finiteProduct fun g _ ↦ finiteProduct fun j _ ↦ hE _
 
 abbrev IntegralOppositePair (𝓛 : StatusSlotEmbedding) :=
   Fin (𝓛.H + 1) → (BinaryCube 𝓛.T → 𝓛.CompletedSubspaceFamily → F) → (BinaryCube 𝓛.T → 𝓛.ComplementPayloadIndex → F) → (BinaryCube 𝓛.T → 𝓛.ComplementPayloadIndex → F) → ValuationLaurentAlgebra
@@ -1912,6 +1816,9 @@ structure ContradictionParams (𝓛 : StatusSlotEmbedding) (V : Val) (IsBiorthog
   valuationFiltrationPairingSum : 4 * r * (2 * (IsBiorthogonalPair.D * h) + 1) ^ r * 2 ^ ((𝓛.k₀ + card 𝓛.AuxiliaryPayloadSlot * 2 ^ (𝓛.l + 1)) * 2 ^ 𝓛.T) *
     (h + r + card 𝓛.LayoutBucketPosition * 2 ^ 𝓛.l * 2 ^ 𝓛.T + 9) < 2 ^ IsBiorthogonalPair.Δ
 
+open ValuationWeightCircuits in
+open Shukta.ValuationConstructions.DiagonalComparison in
+open Shukta.ValuationConstructions.DiagonalComparison HasValuationSupportIn in
 open DiagonalComparison in
 /-- Derives a contradiction from ContradictionParams together with approximability and cell decomposition hypotheses. -/
 theorem false_of_contradiction_params {𝓛 : StatusSlotEmbedding} {V : Val} {IsBiorthogonalPair : Frame} {p : ValuationBoxBudget}
@@ -1932,12 +1839,81 @@ theorem false_of_contradiction_params {𝓛 : StatusSlotEmbedding} {V : Val} {Is
   have := n.m3_lower_bound; have := n.m1_lower_bound; have := n.height_lower_bound; have := Nat.zero_le (h / IsBiorthogonalPair.D); have := n.hr
   choose cellKernel hCellCircuitBounds hBlockWitnessBound hCellRewriteBounds using fun j : Fin (𝓛.H + 1) ↦ (hB j (1 + k₀ + (𝓛.H + 1) * k₁ + 1 + j * p.depth)
     (Nat.le_add_right _ _) (by have := hj j p.depth; omega)).zeroPadBits 𝓛.ComplementPayloadIndex n.faces
-  obtain ⟨Ψ, hΨ, hIntegerPairingFormula⟩ := integer_circuit_of_table (H := IsBiorthogonalPair.H) (h₀ := h₀)
+  have integer_circuit_of_table {T s α D : ℕ} {H : ℕ → ℕ} {ι I : Type} {Φ : I → (BinaryCube T → ι → F) → ValuationLaurentAlgebra} (hr : 1 ≤ r) (h0 : H 0 = h₀ * 2 ^ T + 1) (h1 : H (r - 1) = H 0) (hw : (10 ^ 5 * (s + 2 ^ b) * (b + 1) ^ 3 + 1) * 2 ^ (b + T) + D < 2 ^ w) (hV : V.HasBoundedValuationTable D 0 r) (hn : card V.valuationEntryIndex * 2 ^ V.a ≤ 2 ^ b) (hd : 2 * D < 2 ^ b) (h : @HasProgrammedValuationFamily V _ _ _ s α Φ) : ∃ Ψ : I → (BinaryCube T → ι → F) → ℤ, @HasProgrammedValuationFamily elimChainWitness_empty _ _ _
+        (10 ^ 5 * (10 ^ 5 * (s + 2 ^ b) * (b + 1) ^ 4 + r * (T + r + 1) * (w + r + 1) + h₀))
+        (α + T) (fun i x ↦ (Ψ i x : ValuationLaurentAlgebra)) ∧
+        ∀ i x, (Ψ i x : ℚ) = 2 ^ H 0 * pairCompatibility H r (valuationMonomial (Finsupp.single 0 (H 0)) * Φ i x) := by
+    let _ : Val := elimChainWitness_empty
+    obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+    obtain ⟨E, _, Θ, d, hE, ⟨A, C, _, _, arg, rel, hA, hC, hΘ⟩, he⟩ := h
+    obtain ⟨vr, z, digits, hc, hval⟩ := signed_batch hC hV hn hd arg rel
+    let J := (E ⊕ ι) ⊕ A
+    let B := C × Fin b
+    let K := (J ⊕ Fin T) ⊕ B
+    have hwt : 0 < w := Nat.pos_of_ne_zero (by rintro rfl; simp at hw)
+    have hm : 2 ^ T * (card C * 2 ^ b) < 2 ^ w := by
+      rw [mul_comm, mul_assoc, ← pow_add]
+      refine lt_of_le_of_lt (le_trans ?_ (Nat.le_add_right _ _)) hw
+      gcongr
+      have := Nat.le_mul_of_pos_right (10 ^ 5 * (s + 2 ^ b)) (by positivity : 0 < (b + 1) ^ 3)
+      omega
+    obtain ⟨W, hW, hW'⟩ := exists_circuit_divisor_pair_weight (D := D) (ι := K) (T := T) h1 h0 hwt hm (by omega) vr
+      (y := fun u c k ↦ u (inr (c, k))) (ad := fun u j ↦ u (inl (inr j)))
+      (fun _ _ ↦ quadraticEnergyBound _) fun _ ↦ quadraticEnergyBound _
+    have hsum := translation_presentation_sum_bits (translation_presentation_mul (translation_presentation_prod_shifts
+      (valuation_presentation_reindex hc (elim (fun q : BinaryCube T × J ↦ (q.1, (inl (inl q.2) : K))) fun k ↦ (0, inr k)))) hW)
+    let loc (y : BinaryCube T → J → F) (g : BinaryCube T) (p : BinaryCube T × J) := y (g + p.1) p.2
+    let score (y : BinaryCube T → J → F) : ℤ :=
+      (∏ g, ∏ c, (z (loc y g) c : ℤ)) * divisorPairWeight H D vr fun g c ↦ binaryDigitsToNat fun k ↦ digits (loc y g) (c,k)
+    have hfull := (((HasProgrammedValuationFamily.ofSubspaceFamily (I := I) hsum).programmed_presentation_fix_extra_bits
+      (fun _ g ↦ g)).joinVal.comp (fun y : ι ⊕ E → F ↦ elim (y ∘ inr) (y ∘ inl))
+      (by rintro (_ | _) <;> exact quadraticEnergyBound _)).programmed_presentation_fix_extra_bits d
+    refine ⟨fun i x ↦ ∑ u : BinaryCube T → A → F, score fun g ↦ elim (elim (d i g) (x g)) (u g),
+      hfull.mono ?_ (by simp; omega) ?_, ?_⟩
+    · rw [show card B = card C * b by simp [B]]
+      exact batch_size_bound hA hC
+    · intro i x
+      rw [Int.cast_sum]
+      refine sum_congr rfl fun u _ ↦ ?_
+      simp only [prod_mul_distrib, prod_prop_indicator, elim_inl, elim_inr, add_zero, Function.comp_def]
+      rw [sum_eq_single (fun g ↦ digits (loc (fun g ↦ elim (elim (d i g) (x g)) (u g)) g)) (fun b _ hb ↦ ?_) (by simp)]
+      · rw [prop_indicator_eq_one_of (by intro; rfl), one_mul,
+          hW' _ (fun _ ↦ rfl)]
+        unfold score
+        push_cast
+        rfl
+      · rw [prop_indicator_eq_zero_of_not (fun h ↦ hb (funext h)), zero_mul, zero_mul]
+    · intro i x
+      rw [← he i x, hΘ, mul_sum, pairCompatibility, eval_restricted_valuation_sum, mul_sum, Int.cast_sum]
+      refine sum_congr rfl fun u _ ↦ ?_
+      let y : BinaryCube T → J → F := fun g ↦ elim (elim (d i g) (x g)) (u g)
+      rw [← pairCompatibility]
+      refine (scaled_pairing_eq_divisor_weight (D := D) h1 vr
+        (fun g c ↦ binaryDigitsToNat fun k ↦ digits (loc y g) (c,k))
+        (fun g c ↦ z (loc y g) c)).symm.trans ?_
+      congr 3
+      exact prod_congr rfl fun g _ ↦ prod_congr rfl fun c _ ↦ (hval (loc y g) c).symm
+  obtain ⟨Ψ, hΨ, hIntegerPairingFormula⟩ := integer_circuit_of_table (H := IsBiorthogonalPair.H)
     (by omega) (n.H0.trans n.hh) (n.H2.trans n.H0.symm) n.width_bit_bound n.ok
     n.val_table_size_le_pow n.two_mul_denom_lt_pow
     ((circuit_constraint_projection hψ hn n.cells n.time_ge_ten_pow_eight n.layout_bits_le_time n.x1 n.param_x_le_two_pow_time cellKernel hCellCircuitBounds).mono
       n.size le_rfl fun _ _ ↦ rfl)
-  obtain ⟨U, hU, hCompShiftU⟩ := exists_liouville_net_reduction (h₀ := h₀) (y := y) hΨ n.alpha_capacity_bound
+  have exists_liouville_net_reduction {I : Type} {s α : ℕ} {Ψ : I → (BinaryCube 𝓛.T → 𝓛.LiftedFiltration → F) → ℤ} (H : @HasProgrammedValuationFamily elimChainWitness_empty _ _ _ s α fun i x ↦ (Ψ i x : ValuationLaurentAlgebra)) (hα : α ≤ 2 ^ (𝓛.l + 1) * 𝓛.externalSlotCount) (hy : 10 * (h₀ + card 𝓛.LiftedFiltration + s) + 𝓛.T + 1 ≤ y) : ∃ U : (BinaryCube 𝓛.T → 𝓛.LiftedFiltration → F) → ValuationLaurentAlgebra, @HasTranslationValuationPresentation elimChainWitness_empty _ _ y U ∧ ∀ i, ∃ δ : ExternalPayloadArray 𝓛, ∀ xl rightSample, U (comparisonSource δ xl rightSample) =
+        ((2 ^ (h₀ * 2 ^ 𝓛.T) * unitStep (xl = rightSample) + Ψ i (comparisonSource δ xl rightSample) : ℤ) : ValuationLaurentAlgebra) := by
+    let _ : Val := elimChainWitness_empty
+    obtain ⟨D, _, Θ, d, hD, hΘ, hd⟩ := H
+    obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (β := BinaryCube (𝓛.l + 1) × Fin 𝓛.externalSlotCount)
+      (hD.trans (by simpa using hα))
+    let f : (𝓛.LiftedFiltration → F) → D ⊕ 𝓛.LiftedFiltration → F := fun z ↦ elim (fun a ↦ z ((e a).1, inr (e a).2)) z
+    have hf : ∀ j, DependsOnSingleBit (f · j) := by rintro (a | p) <;> exact quadraticEnergyBound _
+    refine ⟨_, translation_presentation_mono_congr (translation_presentation_add (leading_bit_term h₀) (translation_presentation_comp_single_bits hΘ hf)) hy fun _ ↦ rfl, fun i ↦ ?_⟩
+    refine ⟨fun g ↦ extend e (d i g) 0, fun xl rightSample ↦ ?_⟩
+    have hTorsionOrPointwiseSum : (fun g ↦ f (comparisonSource (fun g ↦ extend e (d i g) 0) xl rightSample g)) =
+        fun g ↦ elim (d i g) (comparisonSource (fun g ↦ extend e (d i g) 0) xl rightSample g) := by
+      funext g a; rcases a with a | p <;> simp [f, comparisonSource, e.injective.extend_apply]
+    simp only [hTorsionOrPointwiseSum, hd, prop_indicator_congr_iff (leading_flip_iff_endpoint_eq _ xl rightSample)]
+    by_cases h : xl = rightSample <;> simp [h]
+  obtain ⟨U, hU, hCompShiftU⟩ := exists_liouville_net_reduction hΨ n.alpha_capacity_bound
     (by have := n.budget_y_lower_bound; have := n.time_ge_ten_pow_eight; omega)
   obtain ⟨digitProductMeasure, hSplitApproximation⟩ := mirrorProductUltrafilter U hU
   obtain ⟨δ, hUeval⟩ := hCompShiftU digitProductMeasure
@@ -1962,6 +1938,9 @@ theorem false_of_contradiction_params {𝓛 : StatusSlotEmbedding} {V : Val} {Is
   have nm : ∀ k, m * 2 ^ 𝓛.T ≤ k → ∀ j z (a b : BinaryCube 𝓛.T → 𝓛.ComplementPayloadIndex → F),
       radialNorm IsBiorthogonalPair.D (mid j z * unitStep (a = b)) ≤ 2 ^ k := fun k hk j z a b ↦
     norm_mul_indicator_le (norm_bound_of_exponent_le (hM j z).1 hk) (IsSignValue.unitStep _)
+  have shifted_meet_exponent_bound {i : ℕ} (hE : ∀ z, HasValuationSupportIn 0 i (E z)) (x : BinaryCube 𝓛.T → 𝓛.CompletedSubspaceFamily → F) : HasValuationSupportIn 0 i (𝓛.shiftedMeet (batchRowProduct E) x) := by
+    refine joinVal fun sl _ ↦ (IsSignValue.unitStep _).support_in.mul ((IsSignValue.unitStep _).support_in.mul ?_)
+    exact finiteProduct fun g _ ↦ finiteProduct fun j _ ↦ hE _
   obtain ⟨A, hFactorArityBound, hMatrixEntryHeight, hScalarMatEq⟩ := exists_low_rank_diagonal_approx (r := r) (k₀ := k₀)
     (fun xl rightSample ↦ by
       have hL := hSplitApproximation (fun z ↦ unitStep (z = comparisonSource δ xl rightSample) * heightMonomial h)

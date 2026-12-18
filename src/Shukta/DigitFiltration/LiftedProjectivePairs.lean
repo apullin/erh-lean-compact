@@ -169,7 +169,7 @@ include T
 theorem joint_opposite_compatible_box (hx : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' x) (hy : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' y) : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (x ⊞₂ y) := ⟨hx.1.box T.1 hy.1, hx.2.box T.2 hy.2⟩
 
 theorem joint_opposite_compatible_plane_conv {C : Finset (OnePoint (ZMod p))} {z : OnePoint (ZMod p) → M.F}
-    (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) (s) : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (realPlaceFourierKernel p C z s) := by
+    (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) s : IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (realPlaceFourierKernel p C z s) := by
   simp only [IsCompatibleWithBothPairs, forall_and] at hz
   exact ⟨ProjectiveDigit.fiber_compatible_of_entries C s T.1 hz.1,
     ProjectiveDigit.fiber_compatible_of_entries C s T.2 hz.2⟩
@@ -209,7 +209,7 @@ theorem line_pairing_direction_and_compat (hx : MetricCone.FlatLocus n₀ n₀' 
 -- @[keep_shukta_api]
 /-- Shifting every term by the scaled convolution of two compatible opposite directions shifts the projective convolution by the same direction times the cardinality. -/
 theorem plane_convolution_shift_by_two_pairs {C : Finset (OnePoint (ZMod p))} {z : OnePoint (ZMod p) → M.F}
-    (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) (c : ℝ≥0) (s) :
+    (hz : ∀ v ∈ C, IsCompatibleWithBothPairs n₀ n₀' n₁ n₁' (z v)) (c : ℝ≥0) s :
     realPlaceFourierKernel p C (fun v ↦ z v ⊞₂ c • (n₀ ⊞₂ n₁)) s = realPlaceFourierKernel p C z s ⊞₂ ((C.card : ℝ≥0) * c) • (n₀ ⊞₂ n₁) := by
   rw [fiber_congr_on_finset C s fun v h ↦ T.shift (hz v h).1 c,
     plane_convolution_shift T.1 (fun v h ↦ (is_split_along_iff_flat_locus T.1).2 ((hz v h).1.box T.1 (T.3.smul c))),
@@ -219,7 +219,7 @@ theorem plane_convolution_shift_by_two_pairs {C : Finset (OnePoint (ZMod p))} {z
 end CompatibleOppositePairs
 
 theorem plane_pairing_zero_of_opposite_orthogonal {n n' : M.F} (hn : n ⊞₂ n' = 0) {C}
-    {z : OnePoint (ZMod p) → M.F} (h : ∀ v ∈ C, conePairing (z v) n = 0 ∧ conePairing (z v) n' = 0) (s) : conePairing (realPlaceFourierKernel p C z s) n = 0 := by
+    {z : OnePoint (ZMod p) → M.F} (h : ∀ v ∈ C, conePairing (z v) n = 0 ∧ conePairing (z v) n' = 0) s : conePairing (realPlaceFourierKernel p C z s) n = 0 := by
   simp [forall_and] at h
   have k := sum_pairings_le_plane_pairing C (z := z) s
   linarith [pairing_sum_nonpos_of_box_eq_zero hn (realPlaceFourierKernel p C z s), k n, k n',

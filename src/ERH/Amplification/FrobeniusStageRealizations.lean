@@ -468,7 +468,7 @@ theorem exists_frobenius_pairing_data (hH : HasStepDigitPatternLifts L) (c₂ : 
     linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card κ)]
   have hY0 := Real.log_nonneg (by linarith [sc.seven_le_upperY] : 1 ≤ sc.Y)
   have hB := (component_rank_budget w sc hF).trans (pow_le_pow_right₀ hT0 (by decide : 2 ≤ 4))
-  have happrox := IsFiniteStepPresentation.rational_nested_box_sum_of_inner_lifts (cH := cH)
+  have happrox := IsFiniteStepPresentation.rational_nested_box_sum_of_inner_lifts
     (by omega : 60 * (30 * (cH + c₂ + 10)) ≤ c) w sc g (fun i ↦ y (inr i)) h.scale_capacity_bound hcard (by simpa only [ht2] using hy')
   have hbase : (finsetBoxFold univ fun α ↦ Λ.part (inl α) (Y (inl α))) = w.boxGaloisLiftFamilies J X := by
     simp only [ShuktaAnalyticData.boxGaloisLiftFamilies, hy, ShuktaAnalyticData.boxGaloisLifts, y]
@@ -477,7 +477,7 @@ theorem exists_frobenius_pairing_data (hH : HasStepDigitPatternLifts L) (c₂ : 
     rw [hJ0]
   have hsq : radialNorm z ^ 2 ≤ (T ^ 4) ^ 2 := by
     simp only [z, hnorm]
-    refine (sum_le_card_nsmul _ _ (2 * d ^ 2 * n * Real.log sc.Y + 1) fun i _ => ?_).trans ?_
+    refine (sum_le_card_nsmul _ _ (2 * d ^ 2 * n * Real.log sc.Y + 1) fun i _ ↦ ?_).trans ?_
     · simpa only [hn2, hy2] using Λ.radial_norm_sq_eq_weighted_rank_sum (inr i) _ (hUY _)
     · rw [card_univ, nsmul_eq_mul]
       nlinarith only [mul_le_mul hcard hB (by positivity) (by positivity)]
@@ -543,24 +543,18 @@ def sumIndexedSampleFamily {κ : Type} : κ ⊕ κ → Unit
   | .inl _ | .inr _ => ()
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.IndependentSideSampleSplicing
 
-namespace ShuktaAnalysis.Field
-open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone
-variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n : ℕ}
-
-end ShuktaAnalysis.Field
-
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone
 namespace ShuktaAnalyticData
 variable (w : ShuktaAnalyticData L)
 
-open Finset Cone in
+open Finset Cone Real in
 /-- Near minimizers for the original and approximately affine-transformed samples become close after adding the independent parameter partition to both. -/
 theorem dist_box_near_minimizers_affine_le {sc : DigitApproximationScales} (hω : w.HasFiniteSupportBound sc.ω) (hc : w.fieldConstant ≤ sc.T) {ν : Type} [Fintype ν] [DecidableEq ν]
     {a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} (hs : ∀ i, IsBoundedDecreasingDigitProfile sc.n (a i))
     (ha : ∀ i k μ, a i k μ ≤ 1) {V V' : ν → DigitSampleSpace → 𝓞 L} {x x' : w.W.M.F}
     (hx : w.HasCenteredDigitBoxLift sc a V x) (hx' : w.HasCenteredDigitBoxLift sc a V' x') {Δ : Type} [Fintype Δ] {Z : DigitSampleSpace → Δ}
-    (integerNodeProjectiveConv : Loc Z) (hAuxiliaryInputUniform : IsLocallyUniform Z) (hH : Real.log (Fintype.card Δ) ≤ sc.G) (κ : ν → Δ → 𝓞 L) {m : ℕ}
+    (integerNodeProjectiveConv : Loc Z) (hAuxiliaryInputUniform : IsLocallyUniform Z) (hH : log (Fintype.card Δ) ≤ sc.G) (κ : ν → Δ → 𝓞 L) {m : ℕ}
     (hm : 0 < m) (hml : (m : ℝ) < sc.lo)
     (hV' : ∀ α, uniformEventProb (fun t ↦ V' α t ≠ (m : 𝓞 L) * V α t + κ α (Z t)) ≤ sc.τ / 4)
     (hE : ∀ P ∈ sc.ω.S, ∃ E : ν × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ sc.n),
@@ -572,9 +566,9 @@ theorem dist_box_near_minimizers_affine_le {sc : DigitApproximationScales} (hω 
   have he := sc.entropy_drop_pos
   have hG := sc.hundred_le_scale.trans sc.scale_le_size_bound
   have he1 := sc.errorParam_lt_one.le
-  have hs' : √sc.G ≤ sc.G := Real.sqrt_le_self_iff.mpr (.inr (by linarith))
-  have heq := Real.sq_sqrt (show 0 ≤ sc.G by linarith)
-  have hf := scaled_comparison_norm_le w integerNodeProjectiveConv (Real.one_le_sqrt.2 (by linarith)) he he1
+  have hs' : √sc.G ≤ sc.G := sqrt_le_self_iff.mpr (.inr (by linarith))
+  have heq := sq_sqrt (show 0 ≤ sc.G by linarith)
+  have hf := scaled_comparison_norm_le w integerNodeProjectiveConv (one_le_sqrt.2 (by linarith)) he he1
     (heq.symm ▸ (entropy_le_log_fintype_card integerNodeProjectiveConv).trans hH)
   rw [heq] at hf
   have hc0 := (Nat.cast_nonneg (α := ℝ) (Fintype.card w.D)).trans w.card_basis_index_le_field_constant
@@ -759,7 +753,7 @@ theorem exists_shear_wrap_prob_le_inv_pow : ∃ c₃ : ℕ, ∀ c : ℕ, c₃ �
   calc
     _ ≤ T * (T * T * T ^ 62 * q) * T ^ 901 := by
       grw [floor_le (show 0 ≤ r by positivity)]
-      dsimp only [r]; gcongr <;> exact hF 2 (by decide)
+      dsimp only [r]; gcongr; exact hF 2 (by decide)
     _ = (q : ℝ) * T ^ 966 := by ring
     _ ≤ _ := (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h1 hc) (by positivity)).trans D.base_modulus_N_bounds.1
 
@@ -796,7 +790,7 @@ theorem exists_bounded_residue_representatives (K : FrobeniusPrimeContext w c cF
     have hf := (pow_le_pow_right₀ hb.one_le (by decide : 5 ≤ 10)).trans K.field_constant_le_scale
     grw [hH v, hf, hp]
     rw [← pow_two, K.T_eq, ← pow_mul]
-    gcongr <;> decide
+    gcongr; decide
 
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates.BoundedResidueRepresentatives
 
@@ -1012,7 +1006,7 @@ instance SumCoordinateTypes.sumCoordinateFintype (κ A B : Type) [Fintype A] [Fi
   | .inl _ => ‹Fintype A›
   | .inr _ => ‹Fintype B›
 
-open RingHom Fintype in
+open RingHom Fintype Equiv in
 /-- A splice with weights at most one admits a complement in the auxiliary block with a lower bound on its pairing. -/
 theorem exists_splice_complement_with_pairing {w : ShuktaAnalyticData L} {p : LiftedFiltration L} {κ : Type} [Fintype κ] [DecidableEq κ] {ω : ℕ} [NeZero ω]
     {W : κ → DigitSampleSpace → modularBasisCoordinates w.D ω} (hdvd : liftedRationalPrime p ∣ ω) (hW : IsLocallyUniform (fun o α ↦ W α o)) {reverseMap : DigitBlock}
@@ -1027,8 +1021,8 @@ theorem exists_splice_complement_with_pairing {w : ShuktaAnalyticData L} {p : Li
   letI := ofSurjective _ (ModularLiftReduction.modular_lift_quotient_surjective
     (w.binaryFormBasisPolynomial 1) p.1.ι hdvd)
   let D := SumCoordinateTypes κ (𝓞 L ⧸ ker p.1.ι) R
-  let E := (Equiv.piCongrRight fun _ : κ ↦ e).trans
-    ((Equiv.arrowProdEquivProdArrow ..).trans (Equiv.sumPiEquivProdPi D).symm)
+  let E := (piCongrRight fun _ : κ ↦ e).trans
+    ((arrowProdEquivProdArrow ..).trans (sumPiEquivProdPi D).symm)
   let Z j o := E (fun α ↦ W α o) j
   obtain ⟨hU, hI⟩ := locally_uniform_pi_iff.1 (DigitProbabilityLemmas.locally_uniform_comp_equiv hW E)
   have hL := fun j ↦ (hU j).1
@@ -1052,7 +1046,7 @@ theorem exists_splice_complement_with_pairing {w : ShuktaAnalyticData L} {p : Li
   refine ⟨spliceConfig M Z s, ?_, ?_, ?_⟩
   · refine ⟨_, D ∘ f, fun i x ↦ E x (f i), s ∘ f,
       (splice_reindex_eq_of_fiber_sum M hK hI hL f _ s fun j ↦ ?_).symm⟩
-    simp [f, Equiv.symm_apply_eq, Finset.filter_eq']
+    simp [f, symm_apply_eq, Finset.filter_eq']
   · rw [hA, htop, ← discrete_window_support_bound M hK hI hL]
     congr 1
     ext (j | j) <;> simp [hs, add_tsub_cancel_of_le (ht _)]

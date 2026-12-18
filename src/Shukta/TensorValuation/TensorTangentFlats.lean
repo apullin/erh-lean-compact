@@ -296,41 +296,34 @@ theorem rescaled_val_of_pos {s} (hs : 0 < s) x :
   rw [rescaledAt, TensorValuation.rescale_val_eq, abs_of_pos hs]
   rfl
 
-theorem rescaled_val_smul {s t} (hs : 0 < s) (ht : 0 < t) x :
-    (rescaledAt G ι c s).val (placeTensor x.T fun v ↦ t • x.y v) = t * (rescaledAt G ι c (t * s)).val x := by
-  simp [rescaled_val_of_pos, hs, ht, mul_smul, smul_comm s t]
-  field_simp
-
 variable {ι c} {H : Set EuclideanPlane}
 
-theorem eventually_add_smul_mem (hc : H ∈ 𝓝 c) p : ∀ᶠ s : ℝ in 𝓝[>] 0, c + s • p ∈ H :=
-  nhdsWithin_le_nhds <| (by fun_prop : Continuous fun s : ℝ ↦ c + s • p).tendsto' 0 c (by simp) hc
-
 open Set in
-theorem rescaled_val_le_translated (hH : Convex ℝ H) (hc : c ∈ H) (hi : ∀ p ∈ H, ∀ q ∈ H, G.d (ι p) (ι q) = dist p q)
-    (x : HasInjectiveSlotPlacement EuclideanPlane) (hx : ∀ v, c + x.y v ∈ H) {r} (hr : r ∈ Ioc (0 : ℝ) 1) :
-    (rescaledAt G ι c r).val x ≤ G.val { x with y := fun v ↦ ι (c + x.y v) } := by
-  have hd : ∀ v, ∀ a ∈ Icc (0 : ℝ) 1, ∀ b ∈ Icc (0 : ℝ) 1,
-      G.d (ι (c + a • x.y v)) (ι (c + b • x.y v)) = |a - b| * ‖x.y v‖ := fun v a ha b hb ↦ by
-    rw [hi _ (hH.add_smul_mem hc (hx v) ha) _ (hH.add_smul_mem hc (hx v) hb), dist_add_left,
-      dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs]
-  rw [rescaled_val_of_pos G ι c hr.1, inv_mul_le_iff₀ hr.1]
-  simpa [G.val_eq_zero_of_constant_placement] using G.div_reindex_of_pos x.T (fun v ↦ ι (c + (0 : ℝ) • x.y v)) (fun v ↦ ι (c + (1 : ℝ) • x.y v))
-    (fun v ↦ ι (c + r • x.y v)) (Ioc_subset_Icc_self hr) fun v ↦ by
-      grind
-
 open TensorValuation in
 theorem exists_flat_of_local_isometry (hH : Convex ℝ H) (hc : H ∈ 𝓝 c)
     (hi : ∀ p ∈ H, ∀ q ∈ H, G.d (ι p) (ι q) = dist p q) :
     ∃ F : Flat, F.IsPlacementHomogeneous ∧ (∀ O, G.dist_bound_of_difference_entropy O → F.dist_bound_of_difference_entropy O) ∧
       ∀ x : HasInjectiveSlotPlacement EuclideanPlane, (∀ v, c + x.y v ∈ H) → F.val x ≤ G.val { x with y := fun v ↦ ι (c + x.y v) } := by
+  have rescaled_val_le_translated (hc : c ∈ H) (x : HasInjectiveSlotPlacement EuclideanPlane) (hx : ∀ v, c + x.y v ∈ H) {r} (hr : r ∈ Ioc (0 : ℝ) 1) : (rescaledAt G ι c r).val x ≤ G.val { x with y := fun v ↦ ι (c + x.y v) } := by
+    have hd : ∀ v, ∀ a ∈ Icc (0 : ℝ) 1, ∀ b ∈ Icc (0 : ℝ) 1,
+        G.d (ι (c + a • x.y v)) (ι (c + b • x.y v)) = |a - b| * ‖x.y v‖ := fun v a ha b hb ↦ by
+      rw [hi _ (hH.add_smul_mem hc (hx v) ha) _ (hH.add_smul_mem hc (hx v) hb), dist_add_left,
+        dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs]
+    rw [rescaled_val_of_pos G ι c hr.1, inv_mul_le_iff₀ hr.1]
+    simpa [G.val_eq_zero_of_constant_placement] using G.div_reindex_of_pos x.T (fun v ↦ ι (c + (0 : ℝ) • x.y v)) (fun v ↦ ι (c + (1 : ℝ) • x.y v))
+      (fun v ↦ ι (c + r • x.y v)) (Ioc_subset_Icc_self hr) fun v ↦ by
+        grind
+  have eventually_add_smul_mem p : ∀ᶠ s : ℝ in 𝓝[>] 0, c + s • p ∈ H := nhdsWithin_le_nhds <| (by fun_prop : Continuous fun s : ℝ ↦ c + s • p).tendsto' 0 c (by simp) hc
+  have rescaled_val_smul {s t} (hs : 0 < s) (ht : 0 < t) x : (rescaledAt G ι c s).val (placeTensor x.T fun v ↦ t • x.y v) = t * (rescaledAt G ι c (t * s)).val x := by
+    simp [rescaled_val_of_pos, hs, ht, mul_smul, smul_comm s t]
+    field_simp
   have : ∀ x, ∃ a, Tendsto (fun s ↦ (rescaledAt G ι c s).val x) (𝓝[>] 0) (𝓝 a) := fun x ↦ by
     obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-      (eventually_all.2 fun v ↦ eventually_add_smul_mem hc (x.y v))
+      (eventually_all.2 fun v ↦ eventually_add_smul_mem (x.y v))
     have mono : MonotoneOn (fun s ↦ (rescaledAt G ι c s).val x) (Set.Ioo 0 u) := fun s hs t ht hst ↦ by
-      have := rescaled_val_le_translated G hH (mem_of_mem_nhds hc) hi (placeTensor x.T fun v ↦ t • x.y v) (hsub ht)
+      have := rescaled_val_le_translated (mem_of_mem_nhds hc) (placeTensor x.T fun v ↦ t • x.y v) (hsub ht)
         (r := s / t) ⟨div_pos hs.1 ht.1, (div_le_one ht.1).2 hst⟩
-      rw [rescaled_val_smul G ι c (div_pos hs.1 ht.1) ht.1, mul_div_cancel₀ _ ht.1.ne'] at this
+      rw [rescaled_val_smul (div_pos hs.1 ht.1) ht.1, mul_div_cancel₀ _ ht.1.ne'] at this
       simp [rescaled_val_of_pos G ι c ht.1, le_inv_mul_iff₀ ht.1]
       simp_all
     exact ⟨_, mono.tendsto_nhdsWithin_Ioo_right (Set.nonempty_Ioo.2 hu)
@@ -339,17 +332,17 @@ theorem exists_flat_of_local_isometry (hH : Convex ℝ H) (hc : H ∈ 𝓝 c)
   obtain ⟨F, rfl, hF⟩ := exists_valuation_of_pointwise_limit _ f hf
   refine ⟨⟨F, (fun p q ↦ tendsto_nhds_unique (tendsto_d_of_tendsto_val hf p q)
     (tendsto_const_nhds.congr' (by
-      filter_upwards [eventually_add_smul_mem hc p, eventually_add_smul_mem hc q, self_mem_nhdsWithin]
+      filter_upwards [eventually_add_smul_mem p, eventually_add_smul_mem q, self_mem_nhdsWithin]
         with s hp hq (hs : 0 < s)
       simp [rescaledAt, hi _ hp _ hq, dist_smul₀, hs.ne'])))⟩, fun x t ht ↦ ?_, fun O hO ↦ hF O (.of_forall fun _ ↦ dist_bound_of_difference_entropy.scaleFiltration (hO.pullbackTensorValuation _) _ _),
     fun x hx ↦ le_of_tendsto (hf x) (eventually_of_mem (Ioc_mem_nhdsGT one_pos) fun r hr ↦
-      rescaled_val_le_translated G hH (mem_of_mem_nhds hc) hi x hx hr)⟩
+      rescaled_val_le_translated (mem_of_mem_nhds hc) x hx hr)⟩
   rcases ht.eq_or_lt with rfl | ht
   · rw [zero_mul]
     exact F.val_eq_zero_of_constant_placement x.T _ fun _ _ ↦ by simp
   exact tendsto_nhds_unique (hf _)
     ((((hf x).comp (tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero ht).ge)).const_mul t).congr'
-      (eventually_nhdsWithin_of_forall fun s hs ↦ (rescaled_val_smul G ι c hs ht x).symm))
+      (eventually_nhdsWithin_of_forall fun s hs ↦ (rescaled_val_smul hs ht x).symm))
 
 end FlatRescaling
 
@@ -828,31 +821,13 @@ theorem convex_half_open_strip h : Convex ℝ {w : EuclideanPlane | 0 ≤ w 1 �
   have hl := ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
   (convex_halfSpace_ge hl 0).inter (convex_halfSpace_lt hl h)
 
-theorem d_nested_geodesic_to_end a b q {r τ} (hr : r ∈ Set.Icc 0 1)
-    (ht : τ ∈ Set.Icc 0 1) (t : Bool) :
-    G.d q (G.geodesicInterpolate (G.geodesicInterpolate a b r) (cond t b a) τ) =
-      G.d q (G.geodesicInterpolate a b (r + τ * (cond t 1 0 - r))) := by
-  set x := G.geodesicInterpolate a b r
-  set y := cond t b a
-  have h := G.geodesic_distances x y τ ht
-  have k := d_intermediate_le_convex_combination G.1 ht h.1 h.2
-  simp only [G.tensor_distance_comm q]
-  refine d_eq_of_zero_left _ (d_geodesic_eq_zero_of_le G ?_ ?_ ?_) q
-  · cases t <;> simp <;> constructor <;> nlinarith [hr.1, hr.2, ht.1, ht.2]
-  all_goals
-    have ha := k a
-    have hb := k b
-    cases t <;>
-      simp [x, y, G.tensor_distance_comm _ a, G.tensor_distance_self, (G.geodesic_distances a b _ hr).1,
-        (G.geodesic_distances a b _ hr).2] at ha hb ⊢ <;>
-      nlinarith
-
 end GeodesicTangentGeometry
 
 namespace GeodesicTensorValuation
 variable {P : Type} (G : GeodesicTensorValuation P)
 open GeodesicTangentGeometry
 
+open Shukta.GeodesicTangentGeometry in
 theorem exists_flat_of_distance_derivative (a b q : P) (r θ : ℝ) (hr : r ∈ Set.Ioo (0 : ℝ) 1)
     (hθ : θ ∈ Set.Ioo 0 Real.pi) (hab : 0 < G.d a b) (hq : 0 < G.d q (G.geodesicInterpolate a b r))
     (hd : HasDerivAt (fun s ↦ G.d q (G.geodesicInterpolate a b s)) (-Real.cos θ * G.d a b) r)
@@ -900,6 +875,22 @@ theorem exists_flat_of_distance_derivative (a b q : P) (r θ : ℝ) (hr : r ∈ 
     simp
     linear_combination (T * G.d q (G.geodesicInterpolate a b r)) ^ 2 * Real.sin_sq_add_cos_sq θ
   have hm := G.tensor_distance_comm (G.geodesicInterpolate a b r) q
+  have d_nested_geodesic_to_end {r τ} (hr : r ∈ Set.Icc 0 1) (ht : τ ∈ Set.Icc 0 1) (t : Bool) : G.d q (G.geodesicInterpolate (G.geodesicInterpolate a b r) (cond t b a) τ) =
+        G.d q (G.geodesicInterpolate a b (r + τ * (cond t 1 0 - r))) := by
+    set x := G.geodesicInterpolate a b r
+    set y := cond t b a
+    have h := G.geodesic_distances x y τ ht
+    have k := d_intermediate_le_convex_combination G.1 ht h.1 h.2
+    simp only [G.tensor_distance_comm q]
+    refine d_eq_of_zero_left _ (d_geodesic_eq_zero_of_le G ?_ ?_ ?_) q
+    · cases t <;> simp <;> constructor <;> nlinarith [hr.1, hr.2, ht.1, ht.2]
+    all_goals
+      have ha := k a
+      have hb := k b
+      cases t <;>
+        simp [x, y, G.tensor_distance_comm _ a, G.tensor_distance_self, (G.geodesic_distances a b _ hr).1,
+          (G.geodesic_distances a b _ hr).2] at ha hb ⊢ <;>
+        nlinarith
   obtain ⟨f, hf, hf'⟩ := exists_isometric_strip_of_profile K hl (q := R q T) (Q := T • Q) (mul_pos hT0 hQ1)
     (line_profile_of_le_and_eq_at _ hl (fun t ↦ by
       have hk := (hd.hasFDerivAt.lim_real (t / G.d a b)).comp
@@ -909,7 +900,7 @@ theorem exists_flat_of_distance_derivative (a b q : P) (r θ : ℝ) (hr : r ∈ 
       split_ifs with ht
       · refine (h.d_sq_rays_le_of_first_variation b q hT0.le (div_nonneg ht hb.le) (hk.congr' ?_)).trans_eq ?_
         · filter_upwards [eventually_div_mem_unit_interval (div_nonneg ht hb.le)] with n ⟨hn, hy⟩
-          have h := d_nested_geodesic_to_end G a b q hr' hy true
+          have h := d_nested_geodesic_to_end hr' hy true
           simp only [Bool.cond_true] at h
           rw [h, hm]
           field_simp
@@ -919,7 +910,7 @@ theorem exists_flat_of_distance_derivative (a b q : P) (r θ : ℝ) (hr : r ∈ 
       · have ht' : 0 ≤ -t / (r * G.d a b) := by bound
         refine (h.d_sq_rays_le_of_first_variation a q hT0.le ht' (hk.congr' ?_)).trans_eq ?_
         · filter_upwards [eventually_div_mem_unit_interval ht'] with n ⟨hn, hy⟩
-          have h := d_nested_geodesic_to_end G a b q hr' hy false
+          have h := d_nested_geodesic_to_end hr' hy false
           simp only [Bool.cond_false, zero_sub, mul_neg, ← sub_eq_add_neg] at h
           rw [h, hm]
           field_simp
@@ -1580,28 +1571,6 @@ theorem sum_block_supported_eq_sum_patching {ι : Type} [Fintype ι] [DecidableE
     fun _ _ ↦ rfl).symm
 
 
-theorem Loc.comp {y'' : V'' → P} {y y'} {K : (∀ v, X'' v) → (∀ v, X v) → ℚ}
-    {K' : _ → (∀ v, X' v) → ℚ} (h : Loc y'' y K) (h' : Loc y y' K') (z42 : ∀ v, X v) :
-    Loc y'' y' fun a c ↦ ∑ b, K a b * K' b c := by
-  classical
-  obtain ⟨s, k, hs, hk, hK⟩ := h.exists_kernel_factors_over_superset (univ.image y)
-  obtain ⟨u, k', hu, hk', hK'⟩ := h'.exists_kernel_factors_over_superset s
-  let β : V → u := by aesop
-  refine ⟨u, fun p a c ↦
-      ∑ m, (if ∀ v, y v ≠ p → m v = z42 v then 1 else 0) * (k p a m * k' p m c),
-    fun p a a' c c' ha hc ↦ by
-      simp [hk p a a' _ _ ha fun _ _ ↦ rfl, hk' p _ _ c c' (fun _ _ ↦ rfl) hc],
-    fun a c ↦ (sum_congr rfl fun m _ ↦ ?_).trans
-      ((sum_block_supported_eq_sum_patching β z42 fun μ ↦ ∏ i : u, k i a (μ i) * k' i (μ i) c).symm.trans ?_)⟩
-  · rw [hK u hu, hK' u subset_rfl, ← prod_mul_distrib, ← prod_coe_sort (s := u)]
-    exact prod_congr rfl fun i _ ↦ congrArg₂ (· * ·)
-      (hk i a a m _ (fun _ _ ↦ rfl) fun v e ↦ (if_pos (Subtype.ext e)).symm)
-      (hk' i m _ c c (fun v e ↦ (if_pos (Subtype.ext e)).symm) fun _ _ ↦ rfl)
-  · simp only [← prod_coe_sort (s := u), Fintype.prod_sum, ← prod_mul_distrib]
-    grind
-
-
-
 theorem Loc.exists_dual_oracle_funcs [Fintype V'] {y' : V' → P} {y}
     {K : (∀ v, X' v) → (∀ v, X v) → ℚ} (h : Loc y' y K) (x₀ : ∀ v, X v) :
     ∃ (s : Finset P) (α : V' → s) (β : V → s) (L : s → (∀ v, X' v) → (∀ v, X v) → ℚ),
@@ -1711,6 +1680,7 @@ theorem target_ne_zero (h : IsTensorReducible S y'' T y) (h0 : S ≠ 0) : T ≠ 
   obtain ⟨_, _, _, _, _, rfl⟩ := h.resolve_left h0
   exact h0 (by ext; simp [applyFiberKernel, applyTensorKernel, applyParameterStep])
 
+open Finset in
 theorem trans (h : IsTensorReducible S y'' T y) (h' : IsTensorReducible T y U y') : IsTensorReducible S y'' U y' := by
   by_cases h0 : S = 0
   · exact .inl h0
@@ -1718,8 +1688,25 @@ theorem trans (h : IsTensorReducible S y'' T y) (h' : IsTensorReducible T y U y'
   obtain ⟨-, -, z5, -⟩ := parameter_tensor_ne_zero_iff.1 hT
   obtain ⟨f, κ, c, K, hK, rfl⟩ := h.resolve_left h0
   obtain ⟨f', κ', c', K', hK', rfl⟩ := h'.resolve_left hT
+  have comp {y y'} {K : (∀ v, X'' v) → (∀ v, X v) → ℚ} {K' : _ → (∀ v, X' v) → ℚ} (h : Loc y'' y K) (h' : Loc y y' K') : Loc y'' y' fun a c ↦ ∑ b, K a b * K' b c := by
+    classical
+    obtain ⟨s, k, hs, hk, hK⟩ := h.exists_kernel_factors_over_superset (univ.image y)
+    obtain ⟨u, k', hu, hk', hK'⟩ := h'.exists_kernel_factors_over_superset s
+    let β : V → u := by aesop
+    refine ⟨u, fun p a c ↦
+        ∑ m, (if ∀ v, y v ≠ p → m v = z5 v then 1 else 0) * (k p a m * k' p m c),
+      fun p a a' c c' ha hc ↦ by
+        simp [hk p a a' _ _ ha fun _ _ ↦ rfl, hk' p _ _ c c' (fun _ _ ↦ rfl) hc],
+      fun a c ↦ (sum_congr rfl fun m _ ↦ ?_).trans
+        ((sum_block_supported_eq_sum_patching β z5 fun μ ↦ ∏ i : u, k i a (μ i) * k' i (μ i) c).symm.trans ?_)⟩
+    · rw [hK u hu, hK' u subset_rfl, ← prod_mul_distrib, ← prod_coe_sort (s := u)]
+      exact prod_congr rfl fun i _ ↦ congrArg₂ (· * ·)
+        (hk i a a m _ (fun _ _ ↦ rfl) fun v e ↦ (if_pos (Subtype.ext e)).symm)
+        (hk' i m _ c c (fun v e ↦ (if_pos (Subtype.ext e)).symm) fun _ _ ↦ rfl)
+    · simp only [← prod_coe_sort (s := u), Fintype.prod_sum, ← prod_mul_distrib]
+      grind
   refine .inr ⟨fun b z ↦ f b (f' b z), fun b z w ↦ κ' b z (κ b (f' b z) w),
-    fun b z w ↦ c b (f' b z) w * c' b z (κ b (f' b z) w), _, hK.comp hK' z5, ?_⟩
+    fun b z w ↦ c b (f' b z) w * c' b z (κ b (f' b z) w), _, comp hK hK', ?_⟩
   rw [parameter_step_comm_apply_kernel]
   refine Eq.trans (b := applyFiberKernel _ (applyParameterStep f κ c (applyParameterStep f' κ' c' U))) ?_ (congrArg _ ?_)
   · funext z w a

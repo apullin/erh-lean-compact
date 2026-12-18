@@ -1531,45 +1531,6 @@ variable (c : ∀ v, a.X v → M)
 
 def copyOnSubsetTensor : ∀ v, (a.copyLabelWithEquality v₀ (c v₀) q).X v → M := Sum.rec c fun _ m ↦ m
 
-/-- Copying an agreed label increases the channel representative by at most the place measure increment times the logarithm of the alphabet size. -/
-theorem channel_copy_le_of_label_agreement (h0 : a.T ≠ 0) (S : Finset a.V)
-    (hc : ∀ x, a.T x ≠ 0 → ∀ u ∈ S, ∀ v ∈ S, c u (x u) = c v (x v))
-    (h₀ : v₀ ∈ S) : (a.copyLabelWithEquality v₀ (c v₀) q).channelRepresentative F ≤ a.channelRepresentative F +
-      (halfSupportIntegral (Sum.elim (fun v : S ↦ a.y v) q) - halfSupportIntegral fun v : S ↦ a.y v) *
-      Real.log (Fintype.card M) := by
-  rw [← partial_copy_channel_univ, family_perimeter_eq_of_range_eq (Sum.elim (fun v : S ↦ a.y v) q)
-    (fun v : S.disjSum (univ : Finset Q) ↦ Sum.elim a.y q v) (by ext; simp)]
-  induction (univ : Finset Q) using Finset.induction_on with
-  | empty => simp [partial_copy_channel_empty F a v₀ _ q h0, copy_support_empty_place_measure]
-  | @insert p D _ ih =>
-    classical
-    let b := a.copyLabelWithEquality v₀ (c v₀) q
-    let T := partialCopyTensor a v₀ (c v₀) q
-    let R : Finset b.V := S.disjSum D
-    let C := copyOnSubsetTensor a v₀ q c
-    have hn := partial_copy_tensor_ne_zero a v₀ (c v₀) q h0
-    have hU z (hz : T D z ≠ 0) : ∀ u ∈ R, C u (z u) = c v₀ (z (.inl v₀)) := by
-      obtain ⟨h, h0⟩ := ite_ne_right_iff.1 hz
-      rintro (v | p') hu
-      · exact hc _ h0 v (inl_mem_disjSum.1 hu) v₀ h₀
-      · exact h _ (inr_mem_disjSum.1 hu)
-    have hf z : T (insert p D) z = attachCommonTag R (.inr p) C (T D) fun v ↦ (z v, C v (z v)) := by
-      simp only [T, partial_copy_tensor_insert, attachCommonTag]
-      split_ifs with hA hB hB
-      · rfl
-      · by_contra hz; exact hB fun u hu ↦ (hU z hz u hu).trans hA.symm
-      · exact (hA (hB _ (inl_mem_disjSum.2 h₀)).symm).elim
-      · rfl
-    have h1 := (fixedIndexValuation F.toTensorValuation b.y).weighted_val_le_of_coordinate_map
-      (fun v x ↦ (x, C v x)) hf (hn _) (ws := b.wt) (wt := fun v x ↦ b.wt v x.1) fun _ _ ↦ le_rfl
-    have h2 := weighted_common_tag_val_le F.toTensorValuation (S := R) (hn D) b.y b.wt
-      ⟨.inl v₀, inl_mem_disjSum.2 h₀⟩ (fun x hx u hu v hv ↦ (hU x hx u hu).trans (hU x hx v hv).symm) (.inr p)
-    dsimp only [R] at h2
-    simp only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, ← family_perimeter_eq_semiperimeter] at h2
-    erw [← copy_support_insert] at h2
-    simp only [partialCopyChannel, b, T, C] at *
-    linarith!
-
 section
 variable {Γ : Type} [Group Γ] [MulAction Γ M] [MulAction.IsPretransitive Γ M]
   (ρ : ∀ v, Γ →* Equiv.Perm (a.X v))
@@ -2089,6 +2050,7 @@ theorem sum_exp_slices_le_of_agreement {M : Type} [Fintype M] (a : WeightedTenso
     · rw [hFiberConstraint.1 v hVertexInAgreementSupport, ← hComponentIdentity]; exact hc _ hz v hVertexInAgreementSupport v₀ h₀
     · exact hFiberConstraint.2 v hVertexInAgreementSupport
 
+open Shukta.TensorValuations.WeightedTensorReduction Finset Filter Topology WeightedTensor WeightedTensorSlices in
 /-- An agreed label bounds the exponential value of the copied tensor by the original value times the support expansion factor. -/
 theorem exp_label_copy_le_mul {M Q : Type} [Fintype M] [Fintype Q] [DecidableEq Q] (a : WeightedTensor) (S : Finset a.V)
     (c : ∀ v, a.X v → M) (hc : a.HasAgreeingLabels S c) {v₀ : a.V} (h₀ : v₀ ∈ S) (q : Q → EuclideanPlane) (hG : 0 < G) :
@@ -2098,7 +2060,42 @@ theorem exp_label_copy_le_mul {M Q : Type} [Fintype M] [Fintype Q] [DecidableEq 
   refine exp_channel_le_of_channel_le F hG fun h0 ↦ ?_
   have ha : a.T ≠ 0 := fun ha ↦ h0 (by
     funext z; unfold copyLabelWithEquality; dsimp only; rw [ha]; split <;> rfl)
-  exact ⟨ha, (channel_copy_le_of_label_agreement F a v₀ q c ha S hc h₀).trans_eq (channel_representative_up F a _).symm⟩
+  have channel_copy_le_of_label_agreement (hc : ∀ x, a.T x ≠ 0 → ∀ u ∈ S, ∀ v ∈ S, c u (x u) = c v (x v)) : (a.copyLabelWithEquality v₀ (c v₀) q).channelRepresentative F ≤ a.channelRepresentative F +
+        (halfSupportIntegral (Sum.elim (fun v : S ↦ a.y v) q) - halfSupportIntegral fun v : S ↦ a.y v) *
+        Real.log (Fintype.card M) := by
+    rw [← partial_copy_channel_univ, family_perimeter_eq_of_range_eq (Sum.elim (fun v : S ↦ a.y v) q)
+      (fun v : S.disjSum (univ : Finset Q) ↦ Sum.elim a.y q v) (by ext; simp)]
+    induction (univ : Finset Q) using Finset.induction_on with
+    | empty => simp [partial_copy_channel_empty F a v₀ _ q ha, copy_support_empty_place_measure]
+    | @insert p D _ ih =>
+      classical
+      let b := a.copyLabelWithEquality v₀ (c v₀) q
+      let T := partialCopyTensor a v₀ (c v₀) q
+      let R : Finset b.V := S.disjSum D
+      let C := copyOnSubsetTensor a v₀ q c
+      have hn := partial_copy_tensor_ne_zero a v₀ (c v₀) q ha
+      have hU z (hz : T D z ≠ 0) : ∀ u ∈ R, C u (z u) = c v₀ (z (.inl v₀)) := by
+        obtain ⟨h, ha⟩ := ite_ne_right_iff.1 hz
+        rintro (v | p') hu
+        · exact hc _ ha v (inl_mem_disjSum.1 hu) v₀ h₀
+        · exact h _ (inr_mem_disjSum.1 hu)
+      have hf z : T (insert p D) z = attachCommonTag R (.inr p) C (T D) fun v ↦ (z v, C v (z v)) := by
+        simp only [T, partial_copy_tensor_insert, attachCommonTag]
+        split_ifs with hA hB hB
+        · rfl
+        · by_contra hz; exact hB fun u hu ↦ (hU z hz u hu).trans hA.symm
+        · exact (hA (hB _ (inl_mem_disjSum.2 h₀)).symm).elim
+        · rfl
+      have h1 := (fixedIndexValuation F.toTensorValuation b.y).weighted_val_le_of_coordinate_map
+        (fun v x ↦ (x, C v x)) hf (hn _) (ws := b.wt) (wt := fun v x ↦ b.wt v x.1) fun _ _ ↦ le_rfl
+      have h2 := weighted_common_tag_val_le F.toTensorValuation (S := R) (hn D) b.y b.wt
+        ⟨.inl v₀, inl_mem_disjSum.2 h₀⟩ (fun x hx u hu v hv ↦ (hU x hx u hu).trans (hU x hx v hv).symm) (.inr p)
+      dsimp only [R] at h2
+      simp only [CompactConvexSpecialization.flat_growth_eq_image_semiperimeter, ← family_perimeter_eq_semiperimeter] at h2
+      erw [← copy_support_insert] at h2
+      simp only [partialCopyChannel, b, T, C] at *
+      linarith!
+  exact ⟨ha, (channel_copy_le_of_label_agreement hc).trans_eq (channel_representative_up F a _).symm⟩
 
 theorem reduction_chain_to_label_copy {M Q : Type} [Fintype M] [Fintype Q] [DecidableEq Q] (a : WeightedTensor) (v₀ : a.V)
     (c : a.X v₀ → M) (q : Q → EuclideanPlane) : a.IsTensorReducible (a.copyLabelWithEquality v₀ c q) :=

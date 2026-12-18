@@ -138,16 +138,14 @@ variable {pc : J → ℝ → C} {pr : J → ℝ → R} {G : J → J → ℝ} (h 
   (hc : ∀ j, pc j 0 = c₀) (hr : ∀ j, pr j 0 = r₀)
 include h hc hr
 
-theorem normalized_base_interval_rel_eq_one (ρ : MatrixValueRealization r) (j : J) :
-    ρ.M.rel (ρ.U ⟨c₀, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) (ρ.K ⟨r₀, 0⟩) = 1 := by
-  simp [ρ.M.rel_sup_right_eq, ρ.rel_generator_constraint_eq_scalar, ← hc j,
-    h.gaussian_scalar_value_eq hc hr j le_rfl]
-
 variable (W : FiniteFiltrationAssembly ρ.M (ρ.U ⟨c₀, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) (ρ.K ⟨r₀, 0⟩))
 
 theorem total_valuation_gaussian_read_eq_one (j : J) : W.N.totalValuation = 1 := by
+  have normalized_base_interval_rel_eq_one : ρ.M.rel (ρ.U ⟨c₀, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) (ρ.K ⟨r₀, 0⟩) = 1 := by
+    simp [ρ.M.rel_sup_right_eq, ρ.rel_generator_constraint_eq_scalar, ← hc j,
+      h.gaussian_scalar_value_eq hc hr j le_rfl]
   simp [← total_valuation_eq_total_mass, total_subquotient_val_eq_rel W le_sup_right,
-    normalized_base_interval_rel_eq_one h hc hr ρ j]
+    normalized_base_interval_rel_eq_one]
 
 theorem filtration_degree_ray_comparison (j : J) : IsValuedFiltration fun b ↦ W.read Unit (ρ.restrictToDigitInterval ⟨r₀, 0⟩ (pc j) 0 b) := by
   let v : ℝ≥0 := ⟨√(G j j) ^ 2, sq_nonneg _⟩
@@ -919,34 +917,6 @@ theorem column_le_sup_of_below {u : C} (h : r.IsColumnLabelDominated u c₀) c k
 variable {a : ι → C} {b : κ → R} (ha : ∀ i, r.IsColumnLabelDominated (a i) c₀) (hb : ∀ k, r.IsRowLabelDominated (b k) r₀)
   (q : Matrix μ ι ℚ) (p : Matrix κ μ ℚ)
 
-open Submodule MatrixValueRealization in
-include ha hb in
-theorem residual_sup_inf_replicate :
-    componentwiseSubmodule q (ρ.U ∘ realizeFiltration 0 a) ⊓
-        replicateSubspace p (fun k ↦ ρ.U ⟨c₀, 0⟩ ⊓ ρ.K ⟨b k, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) =
-      componentwiseSubmodule q (ρ.U ∘ realizeFiltration 0 a) ⊓ replicateSubspace p (ρ.K ∘ realizeFiltration 0 b) := by
-  refine subspace_eq_of_mem_iff fun x ↦ ?_
-  simp only [mem_subspace_inf_iff, RelativeRankRealizations.mem_replicate_subspace_iff]
-  refine and_congr_right fun hx ↦ forall_congr' fun k ↦ ?_
-  have h := action_mem_of_mem_subspace_pow
-    (subspace_le_iff_coe_le.1 (LocalRankComparison.matrix_sup_le_pow_of_forall_le q
-      (fun i ↦ le_sup (mem_univ i))) hx) p k
-  have e := ρ.inf_high_le_constraint_of_dominated (hb k) 0
-    (fun o : Option ι ↦ o.elim ⟨c₀, 0⟩ (realizeFiltration 0 a))
-  simp [high, univ_option, insertNone] at e
-  constructor
-  · intro h'
-    have L := sup_inf_assoc_of_le (x := ρ.U ⟨c₀, 0⟩ ⊓ ρ.K ⟨b k, 0⟩) (ρ.K ⟨r₀, 0⟩)
-      (inf_le_left.trans (le_sup_left : ρ.U ⟨c₀, 0⟩ ≤ _ ⊔ ρ.high (realizeFiltration 0 a)))
-    exact subspace_le_iff_coe_le.1 (L.trans_le (sup_le inf_le_right e)) ⟨h', subspace_le_iff_coe_le.1 le_sup_right h⟩
-  · have H : ρ.high (realizeFiltration 0 a) ≤ ρ.U ⟨c₀, 0⟩ ⊔ (ρ.K ⟨b k, 0⟩ ⊓ ρ.K ⟨r₀, 0⟩) := by
-      refine Finset.sup_le fun i _ ↦ ?_
-      simpa [low] using! ρ.generator_le_sup_low_of_dominated (ha i) 0 fun t ↦ cond t ⟨b k, 0⟩ ⟨r₀, 0⟩
-    intro h'
-    have f := inf_le_inf_left (ρ.K ⟨b k, 0⟩) H
-    rw [inf_comm _ (_ ⊔ _), sup_comm, sup_inf_assoc_of_le _ inf_le_left, sup_comm] at f
-    exact subspace_le_iff_coe_le.1 (f.trans (sup_le_sup_left inf_le_right _)) ⟨h', h⟩
-
 abbrev HasCompatibleProfile c₀ r₀ := FiniteFiltrationAssembly ρ.M (ρ.U ⟨c₀, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) (ρ.K ⟨r₀, 0⟩)
 
 variable {ρ} (W : HasCompatibleProfile ρ c₀ r₀)
@@ -956,6 +926,7 @@ def integerMatrixKernelPart τ := W.read Unit (ρ.U ⟨c₀, 0⟩ ⊓ ρ.K ⟨τ
 
 theorem residual_image_base_eq_top : integerMatrixSubspaceImage W c₀ = ⊤ := by rw [integerMatrixSubspaceImage, ← W.read_upper_eq_top Unit, subspace_pow_unit_eq]
 
+open Submodule MatrixValueRealization in
 include ha hb in
 theorem residual_rank_single_image :
     subspaceRank (M := W.N) (componentwiseSubmodule q (fun i ↦ integerMatrixSubspaceImage W (a i)) ⊓ replicateSubspace p fun k ↦ integerMatrixKernelPart W (b k)) =
@@ -968,8 +939,32 @@ theorem residual_rank_single_image :
   let K k := ρ.U ⟨c₀, 0⟩ ⊓ ρ.K ⟨b k, 0⟩
   have hk := pow_le_replicate_sup p K (ρ.K ⟨r₀, 0⟩)
   have e := ρ.M.rel_add (le_inf le_sup_right hk) (inf_le_left : (componentwiseSubmodule q (ρ.U ∘ realizeFiltration 0 a) ⊔ _) ⊓ _ ≤ _)
+  have residual_sup_inf_replicate : componentwiseSubmodule q (ρ.U ∘ realizeFiltration 0 a) ⊓
+          replicateSubspace p (fun k ↦ ρ.U ⟨c₀, 0⟩ ⊓ ρ.K ⟨b k, 0⟩ ⊔ ρ.K ⟨r₀, 0⟩) =
+        componentwiseSubmodule q (ρ.U ∘ realizeFiltration 0 a) ⊓ replicateSubspace p (ρ.K ∘ realizeFiltration 0 b) := by
+    refine subspace_eq_of_mem_iff fun x ↦ ?_
+    simp only [mem_subspace_inf_iff, RelativeRankRealizations.mem_replicate_subspace_iff]
+    refine and_congr_right fun hx ↦ forall_congr' fun k ↦ ?_
+    have h := action_mem_of_mem_subspace_pow
+      (subspace_le_iff_coe_le.1 (LocalRankComparison.matrix_sup_le_pow_of_forall_le q
+        (fun i ↦ le_sup (mem_univ i))) hx) p k
+    have e := ρ.inf_high_le_constraint_of_dominated (hb k) 0
+      (fun o : Option ι ↦ o.elim ⟨c₀, 0⟩ (realizeFiltration 0 a))
+    simp [high, univ_option, insertNone] at e
+    constructor
+    · intro h'
+      have L := sup_inf_assoc_of_le (x := ρ.U ⟨c₀, 0⟩ ⊓ ρ.K ⟨b k, 0⟩) (ρ.K ⟨r₀, 0⟩)
+        (inf_le_left.trans (le_sup_left : ρ.U ⟨c₀, 0⟩ ≤ _ ⊔ ρ.high (realizeFiltration 0 a)))
+      exact subspace_le_iff_coe_le.1 (L.trans_le (sup_le inf_le_right e)) ⟨h', subspace_le_iff_coe_le.1 le_sup_right h⟩
+    · have H : ρ.high (realizeFiltration 0 a) ≤ ρ.U ⟨c₀, 0⟩ ⊔ (ρ.K ⟨b k, 0⟩ ⊓ ρ.K ⟨r₀, 0⟩) := by
+        refine Finset.sup_le fun i _ ↦ ?_
+        simpa [low] using! ρ.generator_le_sup_low_of_dominated (ha i) 0 fun t ↦ cond t ⟨b k, 0⟩ ⟨r₀, 0⟩
+      intro h'
+      have f := inf_le_inf_left (ρ.K ⟨b k, 0⟩) H
+      rw [inf_comm _ (_ ⊔ _), sup_comm, sup_inf_assoc_of_le _ inf_le_left, sup_comm] at f
+      exact subspace_le_iff_coe_le.1 (f.trans (sup_le_sup_left inf_le_right _)) ⟨h', h⟩
   rw [ρ.M.rel_eq_rel_inf_right, ρ.M.rel_sup_right_eq, sup_comm _ (pow μ _),
-    ρ.M.rel_sup_eq_of_le hk, ρ.M.rel_eq_of_inf_eq (residual_sup_inf_replicate ρ ha hb q p),
+    ρ.M.rel_sup_eq_of_le hk, ρ.M.rel_eq_of_inf_eq (residual_sup_inf_replicate),
     ρ.rel_eq, AnalyticRankRealization.matrix_span_relative_rank_eq, sup_comm (pow μ _)] at e
   rw [show (componentwiseSubmodule q fun i ↦ integerMatrixSubspaceImage W (a i)) = _ from
       (RelativeSubspaceGeometry.read_column_span W le_sup_right q hU).symm,
@@ -1671,31 +1666,6 @@ theorem partition_sup_trans_step {T} {β β' c c' : ℝ} (hβ : β' ≤ β) (hc 
     le_antisymm ((M.rel_le_rel_of_right_ge _ ((h.mono hβ le_rfl).trans h₁)).trans_eq ((ENNReal.add_left_inj ENNReal.ofReal_ne_top).1 e).symm)
       ((h.pure β hc).symm.trans_le (M.rel_le_rel_of_right_ge _ h₂))]
 
-theorem exists_mesh_with_increment_bound (ha : 0 < a) {V} (hV : ∀ β, S β (a * β) ≤ V) p {δ}
-    (hδ : 0 ≤ δ) (n : ℕ) :
-    ∃ T, S (p + n * δ - δ) (a * (p + n * δ - δ)) ≤ T ∧ T ≤ P (a * (p + n * δ - δ)) ∧ T ≤ V ∧
-      ofReal (exp (-(a * δ)) * ∫ β in p..p + n * δ, a * exp (a * β) * f β) ≤
-        M.rel T K := by
-  induction n with
-  | zero => exact ⟨_, le_rfl, h.le _ _, hV _, by simp⟩
-  | succ n ih =>
-    obtain ⟨T, h₁, h₂, h₃, h₄⟩ := ih
-    have hxy := sub_le_self (p + n * δ) hδ
-    have hLinearScaleLe := mul_le_mul_of_nonneg_left hxy ha.le
-    rw [show p + ((n + 1 : ℕ) : ℝ) * δ - δ = p + n * δ by grind,
-      show p + ((n + 1 : ℕ) : ℝ) * δ = p + n * δ + δ by grind]
-    refine ⟨T ⊔ S (p + n * δ) (a * (p + n * δ)), le_sup_right,
-      sup_le (h₂.trans (h.envelope_monotone hLinearScaleLe)) (h.le _ _), sup_le h₃ (hV _), ?_⟩
-    rw [h.partition_sup_trans_step hxy hLinearScaleLe h₁ h₂, ← intervalIntegral.integral_add_adjacent_intervals
-      (h.anti.intervalIntegrable.continuousOn_mul (by fun_prop)) (h.anti.intervalIntegrable.continuousOn_mul (by fun_prop))]
-    refine (ENNReal.ofReal_le_ofReal ?_).trans (ENNReal.ofReal_add_le.trans (add_le_add le_rfl h₄))
-    have key := mul_le_mul_of_nonneg_left (exp_mul_antitone_interval_bounds h.anti ha
-      (le_add_of_nonneg_right hδ : p + n * δ ≤ _)).2 (exp_pos (-(a * δ))).le
-    rw [← mul_assoc, mul_sub, ← exp_add, ← exp_add,
-      show -(a * δ) + a * (p + n * δ + δ) = a * (p + n * δ) by ring,
-      show -(a * δ) + a * (p + n * δ) = a * (p + n * δ - δ) by ring] at key
-    linarith
-
 /-- The relative rank of a finite diagonal join is bounded by the exponential integral up to its largest included parameter. -/
 theorem rel_finset_sup_le_integral_Iic (ha : 0 < a) (hi : Integrable fun β ↦ a * exp (a * β) * f β)
     (B : Finset ℝ) : ∀ b, (∀ β ∈ B, β ≤ b) → M.rel ((B.sup fun β ↦ S β (a * β)) ⊔ S b (a * b)) K ≤
@@ -1724,12 +1694,34 @@ theorem rel_eq_integral_of_diagonal_spanning {V : M.toSubspaceSystem.Sub σ} (ha
     (statusFlagWeight : 0 ≤ v) (hrel : M.rel V K = ofReal v)
     (span : ∀ ε > (0 : ℝ≥0∞), ∃ B : Finset ℝ, M.rel V ((B.sup fun β ↦ S β (a * β)) ⊔ K) ≤ ε) :
     (Integrable fun β ↦ a * exp (a * β) * f β) ∧ v = ∫ β, a * exp (a * β) * f β := by
+  have exists_mesh_with_increment_bound {V} (hV : ∀ β, S β (a * β) ≤ V) p {δ} (hδ : 0 ≤ δ) (n : ℕ) : ∃ T, S (p + n * δ - δ) (a * (p + n * δ - δ)) ≤ T ∧ T ≤ P (a * (p + n * δ - δ)) ∧ T ≤ V ∧
+        ofReal (exp (-(a * δ)) * ∫ β in p..p + n * δ, a * exp (a * β) * f β) ≤
+          M.rel T K := by
+    induction n with
+    | zero => exact ⟨_, le_rfl, h.le _ _, hV _, by simp⟩
+    | succ n ih =>
+      obtain ⟨T, h₁, h₂, h₃, h₄⟩ := ih
+      have hxy := sub_le_self (p + n * δ) hδ
+      have hLinearScaleLe := mul_le_mul_of_nonneg_left hxy ha.le
+      rw [show p + ((n + 1 : ℕ) : ℝ) * δ - δ = p + n * δ by grind,
+        show p + ((n + 1 : ℕ) : ℝ) * δ = p + n * δ + δ by grind]
+      refine ⟨T ⊔ S (p + n * δ) (a * (p + n * δ)), le_sup_right,
+        sup_le (h₂.trans (h.envelope_monotone hLinearScaleLe)) (h.le _ _), sup_le h₃ (hV _), ?_⟩
+      rw [h.partition_sup_trans_step hxy hLinearScaleLe h₁ h₂, ← intervalIntegral.integral_add_adjacent_intervals
+        (h.anti.intervalIntegrable.continuousOn_mul (by fun_prop)) (h.anti.intervalIntegrable.continuousOn_mul (by fun_prop))]
+      refine (ENNReal.ofReal_le_ofReal ?_).trans (ENNReal.ofReal_add_le.trans (add_le_add le_rfl h₄))
+      have key := mul_le_mul_of_nonneg_left (exp_mul_antitone_interval_bounds h.anti ha
+        (le_add_of_nonneg_right hδ : p + n * δ ≤ _)).2 (exp_pos (-(a * δ))).le
+      rw [← mul_assoc, mul_sub, ← exp_add, ← exp_add,
+        show -(a * δ) + a * (p + n * δ + δ) = a * (p + n * δ) by ring,
+        show -(a * δ) + a * (p + n * δ) = a * (p + n * δ - δ) by ring] at key
+      linarith
   have hb' {p q : ℝ} (hpq : p ≤ q) : ∫ β in p..q, a * exp (a * β) * f β ≤ v := by
     have ht := (((tendsto_const_div_atTop_nhds_zero_nat (q - p)).const_mul a).neg.rexp).mul_const
       (∫ β in p..q, a * exp (a * β) * f β)
     simp at ht
     refine le_of_tendsto ht (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
-    obtain ⟨T, -, -, hT, hle⟩ := h.exists_mesh_with_increment_bound ha hV p (div_nonneg (sub_nonneg.2 hpq) n.cast_nonneg) n
+    obtain ⟨T, -, -, hT, hle⟩ := exists_mesh_with_increment_bound hV p (div_nonneg (sub_nonneg.2 hpq) n.cast_nonneg) n
     rw [show p + n * ((q - p) / n) = q by
       field_simp
       ring] at hle
@@ -1780,34 +1772,31 @@ theorem digit_cut_le_base_column_sup (x : IndexedPartitionFiltration BinaryIndex
   (le_of_compatible_comparison ρ _ (projected_column_path_zero x true) c b).2
 
 open KroneckerSubspaceGeometry in
-/-- A supported digit cut is either a tagged column joined with the base at every scale or the base itself at every scale. -/
-theorem digit_cut_eq_tagged_sup_or_base (h : HasGaussianFiltrationMatrixLaws r) {x : IndexedPartitionFiltration BinaryIndex} (hx : IsSupportedValidFiltration I x) b :
-    (∃ u, IsAdmissibleFactorColumn A u ∧ ∀ c, comparator_cons_one_eq_max ρ x c b = ρ.U ⟨u, c⟩ ⊔ baseKernelStep ρ) ∨ ∀ c, comparator_cons_one_eq_max ρ x c b = baseKernelStep ρ := by
-  have hF := ValuationFactorEmbedding.factor_path_has_gaussian_pair_law
-      (F := A) (hTestCont := id) (fr := id) (fun _ _ _ ↦ rfl) h hx
-  rcases lt_or_ge 0 (filtrationWindowNorm I x) with hs | hs
-  · exact .inl ⟨A.sourceCutLabel x b, .inr ⟨x, b, hx, hs, rfl⟩, fun c ↦
-      (hF.source_cut_generator_sup_base_eq (projected_column_path_zero x) (projGloballyFixed x) ρ A.scalar_shift_compat true (Real.sqrt_pos.1 hs) (A.source x b hx hs)
-        c).symm⟩
-  have h0 : √(filtrationInnerProd I x x) = 0 := le_antisymm hs (Real.sqrt_nonneg _)
-  have hrel := fun c ↦ hF.ray_cut_rel_eq_gaussian_tail (projected_column_path_zero x) (projGloballyFixed x) ρ true c b
-  by_cases hb : b ≤ 0 <;> simp only [h0, zero_digit_profile_eq_indicator, hb, ↓reduceIte] at hrel
-  · refine .inl ⟨_, .inl rfl, fun c ↦
-      le_antisymm (digit_cut_le_base_column_sup ρ x c b) (ρ.M.strict ?_)⟩
-    have hU : ρ.M.rel (baseColumnAtScale ρ c ⊔ baseKernelStep ρ) (baseKernelStep ρ) = ofReal (exp c) := by
-      rw [RelativeRankSubspaceSystem.rel_sup_right_eq, MatrixValueRealization.rel_generator_constraint_eq_scalar]
-      congr 1
-      simpa [ray_origin_eq_base] using hF.gaussian_scalar_value_eq (projected_column_path_zero x) (projGloballyFixed x) true le_rfl c 0
-    have := ρ.M.rel_add (le_of_compatible_comparison ρ _ (projected_column_path_zero x true) c b).1 (digit_cut_le_base_column_sup ρ x c b)
-    simp_all
-  · exact .inr fun c ↦ le_antisymm
-      (ρ.M.strict (by simp_all)) (le_of_compatible_comparison ρ _ (projected_column_path_zero x true) c b).1
-
 omit [DecidableEq σ] in
 theorem exists_small_box_defect (h : HasGaussianFiltrationMatrixLaws r) {x} (hx : IsSupportedValidFiltration I x) b v :
     ∃ u w, KroneckerSubspaceGeometry.IsAdmissibleFactorColumn A u ∧ ∀ c, localFiltrationBoxDefect v (comparator_cons_one_eq_max ρ x c b) ⊔ pow σ (baseKernelStep ρ) =
       localFiltrationBoxDefect w (ρ.U ⟨u, c⟩) ⊔ pow σ (baseKernelStep ρ) := by
-  rcases digit_cut_eq_tagged_sup_or_base ρ h hx b with ⟨u, hu, he⟩ | he
+  have digit_cut_eq_tagged_sup_or_base {x : IndexedPartitionFiltration BinaryIndex} (hx : IsSupportedValidFiltration I x) : (∃ u, IsAdmissibleFactorColumn A u ∧ ∀ c, comparator_cons_one_eq_max ρ x c b = ρ.U ⟨u, c⟩ ⊔ baseKernelStep ρ) ∨ ∀ c, comparator_cons_one_eq_max ρ x c b = baseKernelStep ρ := by
+    have hF := ValuationFactorEmbedding.factor_path_has_gaussian_pair_law
+        (F := A) (hTestCont := id) (fr := id) (fun _ _ _ ↦ rfl) h hx
+    rcases lt_or_ge 0 (filtrationWindowNorm I x) with hs | hs
+    · exact .inl ⟨A.sourceCutLabel x b, .inr ⟨x, b, hx, hs, rfl⟩, fun c ↦
+        (hF.source_cut_generator_sup_base_eq (projected_column_path_zero x) (projGloballyFixed x) ρ A.scalar_shift_compat true (Real.sqrt_pos.1 hs) (A.source x b hx hs)
+          c).symm⟩
+    have h0 : √(filtrationInnerProd I x x) = 0 := le_antisymm hs (Real.sqrt_nonneg _)
+    have hrel := fun c ↦ hF.ray_cut_rel_eq_gaussian_tail (projected_column_path_zero x) (projGloballyFixed x) ρ true c b
+    by_cases hb : b ≤ 0 <;> simp only [h0, zero_digit_profile_eq_indicator, hb, ↓reduceIte] at hrel
+    · refine .inl ⟨_, .inl rfl, fun c ↦
+        le_antisymm (digit_cut_le_base_column_sup ρ x c b) (ρ.M.strict ?_)⟩
+      have hU : ρ.M.rel (baseColumnAtScale ρ c ⊔ baseKernelStep ρ) (baseKernelStep ρ) = ofReal (exp c) := by
+        rw [RelativeRankSubspaceSystem.rel_sup_right_eq, MatrixValueRealization.rel_generator_constraint_eq_scalar]
+        congr 1
+        simpa [ray_origin_eq_base] using hF.gaussian_scalar_value_eq (projected_column_path_zero x) (projGloballyFixed x) true le_rfl c 0
+      have := ρ.M.rel_add (le_of_compatible_comparison ρ _ (projected_column_path_zero x true) c b).1 (digit_cut_le_base_column_sup ρ x c b)
+      simp_all
+    · exact .inr fun c ↦ le_antisymm
+        (ρ.M.strict (by simp_all)) (le_of_compatible_comparison ρ _ (projected_column_path_zero x true) c b).1
+  rcases digit_cut_eq_tagged_sup_or_base hx with ⟨u, hu, he⟩ | he
   · exact ⟨u, v, hu, fun c ↦ by
       rw [he]
       exact le_antisymm (sup_le (vector_image_sup_le_sup_power ..) le_sup_right)
@@ -1862,24 +1851,7 @@ def binomialLayer (β c : ℝ) : ρ.Sub σ := (componentwiseSubmodule v fun i �
 /-- Gives the real relative rank of the digit-cut matrix subspace at zero scale as a function of the threshold. -/
 def digitCutRankProfile (β : ℝ) : ℝ := (ρ.M.rel (binomialLayer ρ v x β₀ β 0) (pow σ (baseKernelStep ρ))).toReal
 
-omit [DecidableEq σ] in
-theorem cut_subspace_mono_of_bounds {β β' c c' : ℝ} (hβ : β' ≤ β) (hc : c ≤ c') :
-    binomialLayer ρ v x β₀ β c ≤ binomialLayer ρ v x β₀ β' c' :=
-  sup_le_sup_right (LocalRankComparison.monomial_span_mono v fun _ ↦ ρ.restriction_mono_parameters _ _ hc (sub_le_sub_right hβ _)) _
-
-omit [DecidableEq σ] in
-theorem centered_val_inf_le_map (β c : ℝ) : binomialLayer ρ v x β₀ β c ≤ sumCopyFamily ρ σ c :=
-  sup_le (LocalRankComparison.matrix_sup_le_pow_of_forall_le v fun _ ↦ digit_cut_le_base_column_sup ρ _ c _) (subspace_coordinate_power_mono le_sup_right)
-
 variable {x}
-
-omit [DecidableEq σ] in
-/-- At any fixed threshold, all scales of the cut family share a single admissible column and matrix presentation. -/
-theorem exists_tagged_image_eq_cut_family (h : HasGaussianFiltrationMatrixLaws r) (hx : ∀ i, IsSupportedValidFiltration I (x i)) (β : ℝ) :
-    ∃ (u : ι → A.C) (w : Matrix σ ι ℚ), (∀ i, KroneckerSubspaceGeometry.IsAdmissibleFactorColumn A (u i)) ∧
-      ∀ c, binomialLayer ρ v x β₀ β c = taggedMatrixImageWithBase ρ u w c := by
-  choose u w hu he using fun i ↦ exists_small_box_defect ρ h (hx i) (β - β₀ i) fun m ↦ v m i
-  exact ⟨u, fun m i ↦ w i m, hu, fun c ↦ componentwise_span_sup_congr fun i ↦ he i c⟩
 
 open LocalRankComparison NNReal in
 theorem term_eq_contraction_sum (h : HasGaussianFiltrationMatrixLaws r) (hx : ∀ i, IsSupportedValidFiltration I (x i)) {a : ℝ} (ha : 0 < a) :
@@ -1889,19 +1861,25 @@ theorem term_eq_contraction_sum (h : HasGaussianFiltrationMatrixLaws r) (hx : �
   refine ExponentialRankFamily.rel_eq_integral_of_diagonal_spanning (K := pow σ (baseKernelStep ρ)) (S := binomialLayer ρ v x β₀) (P := sumCopyFamily ρ σ) ?_
     (V := componentwiseSubmodule v (ρ.U ∘ fun i ↦ ⟨A.pc (scaleFiltrationRay (x i) a), a * β₀ i⟩) ⊔ pow σ (baseKernelStep ρ)) ha (fun β ↦ ?_) (coe_nonneg _)
     (by rw [ρ.M.rel_sup_right_eq, ENNReal.ofReal_coe_nnreal]; exact AnalyticRankRealization.matrix_span_relative_rank_eq ..) fun ε hε ↦ ?_
+  have exists_tagged_image_eq_cut_family (β : ℝ) : ∃ (u : ι → A.C) (w : Matrix σ ι ℚ), (∀ i, KroneckerSubspaceGeometry.IsAdmissibleFactorColumn A (u i)) ∧
+        ∀ c, binomialLayer ρ v x β₀ β c = taggedMatrixImageWithBase ρ u w c := by
+    choose u w hu he using fun i ↦ exists_small_box_defect ρ h (hx i) (β - β₀ i) fun m ↦ v m i
+    exact ⟨u, fun m i ↦ w i m, hu, fun c ↦ componentwise_span_sup_congr fun i ↦ he i c⟩
+  have cut_subspace_mono_of_bounds {β β' c c' : ℝ} (hβ : β' ≤ β) (hc : c ≤ c') : binomialLayer ρ v x β₀ β c ≤ binomialLayer ρ v x β₀ β' c' := sup_le_sup_right (LocalRankComparison.monomial_span_mono v fun _ ↦ ρ.restriction_mono_parameters _ _ hc (sub_le_sub_right hβ _)) _
+  have centered_val_inf_le_map (β c : ℝ) : binomialLayer ρ v x β₀ β c ≤ sumCopyFamily ρ σ c := sup_le (LocalRankComparison.matrix_sup_le_pow_of_forall_le v fun _ ↦ digit_cut_le_base_column_sup ρ _ c _) (subspace_coordinate_power_mono le_sup_right)
   · have hrel : ∀ β c, ρ.M.rel (binomialLayer ρ v x β₀ β c) (pow σ (baseKernelStep ρ)) =
         ofReal (exp c * digitCutRankProfile ρ v x β₀ β) := fun β c ↦ by
-      obtain ⟨u, w, -, he⟩ := exists_tagged_image_eq_cut_family ρ v β₀ h hx β
+      obtain ⟨u, w, -, he⟩ := exists_tagged_image_eq_cut_family β
       simp [digitCutRankProfile, he, rel_tagged_image_eq_exp_mul_eval, exp_zero, one_mul, ENNReal.ofReal_coe_nnreal]
-    refine ⟨fun _ _ ↦ le_sup_right, cut_subspace_mono_of_bounds ρ v x β₀, fun c c' hc ↦
+    refine ⟨fun _ _ ↦ le_sup_right, cut_subspace_mono_of_bounds, fun c c' hc ↦
         subspace_coordinate_power_mono (sup_le_sup_right (ρ.column_generator_monotone (a := ⟨_, c⟩) (b := ⟨_, c'⟩) ⟨rfl, hc⟩) _),
-      centered_val_inf_le_map ρ v x β₀, fun a b hab ↦ ENNReal.toReal_mono (by simp_all)
-        (ρ.M.rel_le_rel_of_left_le (cut_subspace_mono_of_bounds ρ v x β₀ hab le_rfl) _), fun _ ↦ ENNReal.toReal_nonneg,
+      centered_val_inf_le_map, fun a b hab ↦ ENNReal.toReal_mono (by simp_all)
+        (ρ.M.rel_le_rel_of_left_le (cut_subspace_mono_of_bounds hab le_rfl) _), fun _ ↦ ENNReal.toReal_nonneg,
       hrel, fun β {c c'} hc ↦ ?_⟩
-    obtain ⟨u, w, hu, he⟩ := exists_tagged_image_eq_cut_family ρ v β₀ h hx β
+    obtain ⟨u, w, hu, he⟩ := exists_tagged_image_eq_cut_family β
     have h2 := rel_tagged_image_sup_envelope ρ u w hu (le_refl c')
     rw [sub_self, zero_mul, zero_add,
-      sup_eq_right.2 ((he c').symm.trans_le (centered_val_inf_le_map ρ v x β₀ β c'))] at h2
+      sup_eq_right.2 ((he c').symm.trans_le (centered_val_inf_le_map β c'))] at h2
     have h3 := ρ.M.rel_add (A := taggedMatrixImageWithBase ρ u w c ⊔ sumCopyFamily ρ σ c') (B := sumCopyFamily ρ σ c')
       (subspace_coordinate_power_mono le_sup_right) le_sup_right
     rw [rel_tagged_image_sup_envelope ρ u w hu hc, RelativeRankSubspaceSystem.rel_sup_right_eq, ← he, h2,
@@ -1997,20 +1975,6 @@ theorem integral_exp_negative_baseline {a} (ha : 0 < a) m :
   exact ⟨((integrableOn_exp_mul_Iic ha 0).mono_set Iio_subset_Iic_self).const_mul m,
     by field_simp⟩
 
-/-- The normalized logarithmic increment along a convergent sequence tends to the limit of that sequence when the baseline is positive. -/
-theorem tendsto_scaled_log_increment {J : ℕ → ℝ} {J₀} (hm : 0 < m) (shift_scale_tendsto_atTop : Tendsto J atTop (𝓝 J₀)) :
-    Tendsto (fun L : ℕ ↦ m * (L * (log (m + 1 / L * J L) - log m))) atTop (𝓝 J₀) := by
-  have h0 : Tendsto (fun L : ℕ ↦ 1 / (L : ℝ) * J L) atTop (𝓝 0) := by
-    simpa using tendsto_one_div_atTop_nhds_zero_nat.mul shift_scale_tendsto_atTop
-  have hg : Tendsto (fun L : ℕ ↦ (L : ℝ) * (1 / L * J L / m)) atTop (𝓝 (J₀ / m)) :=
-    (shift_scale_tendsto_atTop.div_const m).congr' <| (eventually_ne_atTop 0).mono fun L hL ↦ by
-      field_simp
-  have := (Real.tendsto_nat_mul_log_one_add_of_tendsto hg).const_mul m
-  rw [mul_div_cancel₀ _ hm.ne'] at this
-  refine this.congr' ?_
-  filter_upwards [h0.eventually (lt_mem_nhds (neg_lt_zero.2 hm))] with L hL
-  rw [← Real.log_div (ne_of_gt (by linarith)) hm.ne', add_div, div_self hm.ne']
-
 /-- The rescaled logarithm of the exponential profile converges to the integral of the profile centered by its negative-half-line baseline. -/
 theorem tendsto_log_exp_profile_integral {V : ℝ → ℝ} (hf : Measurable f) (h₀ : ∀ β, 0 ≤ f β) (hm : ∀ β, f β ≤ m)
     (hV : ∀ a > 0, (Integrable fun β ↦ exp (a * β) * f β) ∧
@@ -2051,7 +2015,18 @@ theorem tendsto_log_exp_profile_integral {V : ℝ → ℝ} (hf : Measurable f) (
     · convert ((tendsto_one_div_atTop_nhds_zero_nat.mul_const β).rexp.mul_const
         (f β - if β < 0 then m else 0)) using 2
       simp
-  refine (tendsto_scaled_log_increment hpos hT).congr' ?_
+  have tendsto_scaled_log_increment {J : ℕ → ℝ} {J₀} (shift_scale_tendsto_atTop : Tendsto J atTop (𝓝 J₀)) : Tendsto (fun L : ℕ ↦ m * (L * (log (m + 1 / L * J L) - log m))) atTop (𝓝 J₀) := by
+    have h0 : Tendsto (fun L : ℕ ↦ 1 / (L : ℝ) * J L) atTop (𝓝 0) := by
+      simpa using tendsto_one_div_atTop_nhds_zero_nat.mul shift_scale_tendsto_atTop
+    have hg : Tendsto (fun L : ℕ ↦ (L : ℝ) * (1 / L * J L / m)) atTop (𝓝 (J₀ / m)) :=
+      (shift_scale_tendsto_atTop.div_const m).congr' <| (eventually_ne_atTop 0).mono fun L hL ↦ by
+        field_simp
+    have := (Real.tendsto_nat_mul_log_one_add_of_tendsto hg).const_mul m
+    rw [mul_div_cancel₀ _ hpos.ne'] at this
+    refine this.congr' ?_
+    filter_upwards [h0.eventually (lt_mem_nhds (neg_lt_zero.2 hpos))] with L hL
+    rw [← Real.log_div (ne_of_gt (by linarith)) hpos.ne', add_div, div_self hpos.ne']
+  refine (tendsto_scaled_log_increment hT).congr' ?_
   filter_upwards [eventually_ge_atTop 1] with L hL
   rw [key _ (by positivity)]
 end real
@@ -2064,36 +2039,6 @@ open MeasureTheory
 variable {r : TaggedMatrixValue (IndexedPartitionFiltration BinaryIndex) (IndexedPartitionFiltration BinaryIndex)} {σ κ : Type} [Fintype σ] [DecidableEq σ] [Fintype κ]
 
 open RelativeSubspaceGeometry in
-/-- For admissible inputs, matrix valuation is the Laplace integral of the realized rank profile, and the exponentially weighted profile is integrable. -/
-theorem matrix_eval_eq_rank_laplace_integral (h : HasGaussianFiltrationMatrixLaws r) {ρ : MatrixValueRealization r} (m : FiltrationRayReadout ρ) {I : Finset BinaryIndex}
-    (A : FiltrationCutExtension r I) (s : FiltrationMatrixInput BinaryIndex σ κ) (hs : s.IsAdmissibleInput (IsSupportedValidFiltration I)) {a} (ha : 0 < a) :
-    IntegrableOn
-      (fun β ↦ exp (a * β) * subspaceRank (matrixSpanSubspace s.v fun i ↦ (m.F (s.x i)).step (β - s.β i)))
-      univ ∧
-    filtrationRayMatrixValue r s a = ∫ β, a * exp (a * β) *
-      subspaceRank (matrixSpanSubspace s.v fun i ↦ (m.F (s.x i)).step (β - s.β i)) := by
-  obtain ⟨ρ'⟩ := OrderedMatrixValue.nonempty_matrix_value_realization A.r
-  have hx := hs.1
-  obtain ⟨hi, statusFlagWeight⟩ := RelativeSubspaceGeometry.term_eq_contraction_sum ρ' (s.v.map (↑)) s.β h hx ha
-  have e β : subspaceRank (matrixSpanSubspace s.v fun i ↦ (m.F (s.x i)).step (β - s.β i)) = digitCutRankProfile ρ' (s.v.map (↑)) s.x s.β β := by
-    simp [m.step _ (hx _).1]
-    rw [rank_read_matrix_span_eq_relative m.W le_sup_right s.v fun i ↦ le_of_compatible_comparison ρ _ (ray_origin_eq_base _) _ _,
-      digitCutRankProfile, binomialLayer]
-    symm
-    congr 1
-    let val := mapTagOrderHom (Subtype.val (p := IsSupportedValidFiltration I))
-    let k₀ : Tag (Subtype (IsSupportedValidFiltration I)) := ⟨⟨_, zero_filtration_supported_valid I⟩, 0⟩
-    have eq_of_matching_invariants := MatrixValueRealization.ClosedCorrespondence.isometric_pair_rel_eq (fun b a m ↦ (A.agree (val ∘ b) (val ∘ a) m
-      (fun k ↦ (b k).c.2) fun i ↦ (a i).c.2).trans (one_mul _).symm)
-      (closed_correspondence_matrix_span (s.v.map (↑)) fun i ↦ (ρ.pull val val).closed_correspondence_digit_interval (ρ'.pull (mapTagOrderHom fun y : Subtype (IsSupportedValidFiltration I) ↦ A.pc y) (mapTagOrderHom fun y : Subtype (IsSupportedValidFiltration I) ↦ A.pr y)) k₀
-        (fun y ↦ ⟨scaleFiltrationRay (s.x i) y, (hx i).scaleFiltrationRay y⟩) 0 (β - s.β i)) (closed_correspondence_base_power k₀)
-    aesop
-  simp only [e]
-  refine ⟨integrableOn_univ.2 ?_, ?_⟩
-  · simpa [← mul_assoc, ha.ne'] using hi.const_mul a⁻¹
-  · rwa [filtrationRayMatrixValue, ← A.agree (fun _ : σ ↦ (⟨IndexedPartitionFiltration.inducedConstruction, 0⟩ : Tag (IndexedPartitionFiltration BinaryIndex)))
-      (fun i ↦ ⟨scaleFiltrationRay (s.x i) a, a * s.β i⟩) _ (fun _ ↦ zero_filtration_supported_valid I) fun i ↦ (hx i).scaleFiltrationRay a]
-
 open RankedSubspaceSystem Fintype RelativeSubspaceGeometry in
 /-- The rescaled log matrix evaluation converges to the integral degree functional of the realized filtration input. -/
 theorem tendsto_matrix_log_eval_to_degree (h : HasGaussianFiltrationMatrixLaws r) {ρ : MatrixValueRealization r} (m : FiltrationRayReadout ρ) {I : Finset BinaryIndex}
@@ -2119,8 +2064,34 @@ theorem tendsto_matrix_log_eval_to_degree (h : HasGaussianFiltrationMatrixLaws r
       (measurable_const.sub anti.measurable).aestronglyMeasurable (.of_forall fun β ↦ ?_)
     rw [Real.norm_of_nonneg (sub_nonneg.2 (top ▸ subspace_rank_mono le_top)), ← top]
     exact rank_deficit_le_pivot_deficit_sum s.v _ e he
+  have matrix_eval_eq_rank_laplace_integral {a} (ha : 0 < a) : IntegrableOn
+        (fun β ↦ exp (a * β) * subspaceRank (matrixSpanSubspace s.v fun i ↦ (m.F (s.x i)).step (β - s.β i)))
+        univ ∧
+      filtrationRayMatrixValue r s a = ∫ β, a * exp (a * β) *
+        subspaceRank (matrixSpanSubspace s.v fun i ↦ (m.F (s.x i)).step (β - s.β i)) := by
+    obtain ⟨ρ'⟩ := OrderedMatrixValue.nonempty_matrix_value_realization A.r
+    have hx := hs.1
+    obtain ⟨hi, statusFlagWeight⟩ := RelativeSubspaceGeometry.term_eq_contraction_sum ρ' (s.v.map (↑)) s.β h hx ha
+    have e β : subspaceRank (matrixSpanSubspace s.v fun i ↦ (m.F (s.x i)).step (β - s.β i)) = digitCutRankProfile ρ' (s.v.map (↑)) s.x s.β β := by
+      simp [m.step _ (hx _).1]
+      rw [rank_read_matrix_span_eq_relative m.W le_sup_right s.v fun i ↦ le_of_compatible_comparison ρ _ (ray_origin_eq_base _) _ _,
+        digitCutRankProfile, binomialLayer]
+      symm
+      congr 1
+      let val := mapTagOrderHom (Subtype.val (p := IsSupportedValidFiltration I))
+      let k₀ : Tag (Subtype (IsSupportedValidFiltration I)) := ⟨⟨_, zero_filtration_supported_valid I⟩, 0⟩
+      have eq_of_matching_invariants := MatrixValueRealization.ClosedCorrespondence.isometric_pair_rel_eq (fun b a m ↦ (A.agree (val ∘ b) (val ∘ a) m
+        (fun k ↦ (b k).c.2) fun i ↦ (a i).c.2).trans (one_mul _).symm)
+        (closed_correspondence_matrix_span (s.v.map (↑)) fun i ↦ (ρ.pull val val).closed_correspondence_digit_interval (ρ'.pull (mapTagOrderHom fun y : Subtype (IsSupportedValidFiltration I) ↦ A.pc y) (mapTagOrderHom fun y : Subtype (IsSupportedValidFiltration I) ↦ A.pr y)) k₀
+          (fun y ↦ ⟨scaleFiltrationRay (s.x i) y, (hx i).scaleFiltrationRay y⟩) 0 (β - s.β i)) (closed_correspondence_base_power k₀)
+      aesop
+    simp only [e]
+    refine ⟨integrableOn_univ.2 ?_, ?_⟩
+    · simpa [← mul_assoc, ha.ne'] using hi.const_mul a⁻¹
+    · rwa [filtrationRayMatrixValue, ← A.agree (fun _ : σ ↦ (⟨IndexedPartitionFiltration.inducedConstruction, 0⟩ : Tag (IndexedPartitionFiltration BinaryIndex)))
+        (fun i ↦ ⟨scaleFiltrationRay (s.x i) a, a * s.β i⟩) _ (fun _ ↦ zero_filtration_supported_valid I) fun i ↦ (hx i).scaleFiltrationRay a]
   convert tendsto_log_exp_profile_integral anti.measurable (fun β ↦ subspace_rank_nonneg _)
-    (fun β ↦ top ▸ subspace_rank_mono le_top) (fun a ha ↦ (matrix_eval_eq_rank_laplace_integral h m A s hs ha).imp_left
+    (fun β ↦ top ▸ subspace_rank_mono le_top) (fun a ha ↦ (matrix_eval_eq_rank_laplace_integral ha).imp_left
       integrableOn_univ.1) low using 2
   simp [integralDegreeFunctional, Finite.of_fintype]
   congr!
@@ -2193,33 +2164,6 @@ private theorem sample_dist_le_anchor_cost (N : ℕ) (ω : Fin N) a :
   rcases a with p | z <;> simp [baseTower, interpolationAnchorCost, symmetricPairLaw, F.tensor_distance_self]
   split_ifs <;> simp [F.tensor_distance_self, F.tensor_distance_nonneg]
 
-/-- A finite averaging construction extends the valuation with rounded endpoint bounds and a uniform bound through the anchors. -/
-private theorem exists_rounded_geodesic_extension {O : Option ThresholdClass} (hF : F.HasOptionalDistanceBound O) {N : ℕ}
-    (hN : 0 < N) :
-    ∃ G : TensorValuation (P ⊕ P × P × ℝ), G.HasOptionalDistanceBound O ∧ G.pullbackTensorValuation Sum.inl = F ∧
-      (∀ a b, G.d a b ≤ F.interpolationAnchorCost a + F.d (baseTower a) (baseTower b) + F.interpolationAnchorCost b) ∧
-      ∀ p q, ∀ r ∈ Set.Icc (0 : ℝ) 1,
-        G.d (.inl p) (.inr (p, q, r)) ≤ (r + 1 / N) * F.d p q ∧
-          G.d (.inr (p, q, r)) (.inl q) ≤ (1 - r) * F.d p q := by
-  have hsum : ∑ _ω : Fin N, (1 / N : ℝ) = 1 := by
-    simp [hN.ne']
-  obtain ⟨G, hG, hValuationComparison, hOriginalTagsValid⟩ :=
-    F.exists_average_dist_extension hF (fun _ : Fin N ↦ (1 / N : ℝ)) (fun _ ↦ by positivity) hsum (symmetricPairLaw N)
-  refine ⟨G, hG, hValuationComparison, fun a b ↦ (hOriginalTagsValid a b).trans ?_, fun p q r hr ↦ ?_⟩
-  · refine (sum_le_sum fun ω _ ↦ mul_le_mul_of_nonneg_left ?_ (by positivity)).trans_eq
-      (by rw [← sum_mul, hsum, one_mul])
-    have h1 := F.sample_dist_le_anchor_cost N ω a
-    rw [F.tensor_distance_comm] at h1
-    linarith [F.sample_dist_le_anchor_cost N ω b,
-      F.valuation_dist_triangle (Sum.elim id (symmetricPairLaw N ω) a) (baseTower a) (Sum.elim id (symmetricPairLaw N ω) b),
-      F.valuation_dist_triangle (baseTower a) (baseTower b) (Sum.elim id (symmetricPairLaw N ω) b)]
-  obtain ⟨s, hrs, hsr, hs⟩ := roundedScaleBound hN hr
-  have hd := F.tensor_distance_nonneg p q
-  refine ⟨(hOriginalTagsValid _ _).trans ?_, (hOriginalTagsValid _ _).trans ?_⟩ <;>
-    simp only [Sum.elim_inl, Sum.elim_inr, id_eq, symmetricPairLaw, apply_ite (F.d p), apply_ite F.d,
-      ite_apply, hs, F.tensor_distance_self, mul_zero, add_zero, zero_add]
-  exacts [mul_le_mul_of_nonneg_right hsr hd, mul_le_mul_of_nonneg_right (by linarith) hd]
-
 open Sum in
 /-- The valuation extends to all requested interpolants with exact distances to their two endpoints. -/
 theorem exists_exact_segment_extension (O : Option ThresholdClass) (hF : F.HasOptionalDistanceBound O) :
@@ -2227,8 +2171,31 @@ theorem exists_exact_segment_extension (O : Option ThresholdClass) (hF : F.HasOp
       ∀ p q, ∀ r ∈ Set.Icc (0 : ℝ) 1,
       G.d (.inl p) (.inr (p, q, r)) = r * F.d p q ∧
         G.d (.inr (p, q, r)) (.inl q) = (1 - r) * F.d p q := by
+  have exists_rounded_geodesic_extension {N : ℕ} (hN : 0 < N) : ∃ G : TensorValuation (P ⊕ P × P × ℝ), G.HasOptionalDistanceBound O ∧ G.pullbackTensorValuation Sum.inl = F ∧
+        (∀ a b, G.d a b ≤ F.interpolationAnchorCost a + F.d (baseTower a) (baseTower b) + F.interpolationAnchorCost b) ∧
+        ∀ p q, ∀ r ∈ Set.Icc (0 : ℝ) 1,
+          G.d (.inl p) (.inr (p, q, r)) ≤ (r + 1 / N) * F.d p q ∧
+            G.d (.inr (p, q, r)) (.inl q) ≤ (1 - r) * F.d p q := by
+    have hsum : ∑ _ω : Fin N, (1 / N : ℝ) = 1 := by
+      simp [hN.ne']
+    obtain ⟨G, hG, hValuationComparison, hOriginalTagsValid⟩ :=
+      F.exists_average_dist_extension hF (fun _ : Fin N ↦ (1 / N : ℝ)) (fun _ ↦ by positivity) hsum (symmetricPairLaw N)
+    refine ⟨G, hG, hValuationComparison, fun a b ↦ (hOriginalTagsValid a b).trans ?_, fun p q r hr ↦ ?_⟩
+    · refine (sum_le_sum fun ω _ ↦ mul_le_mul_of_nonneg_left ?_ (by positivity)).trans_eq
+        (by rw [← sum_mul, hsum, one_mul])
+      have h1 := F.sample_dist_le_anchor_cost N ω a
+      rw [F.tensor_distance_comm] at h1
+      linarith [F.sample_dist_le_anchor_cost N ω b,
+        F.valuation_dist_triangle (Sum.elim id (symmetricPairLaw N ω) a) (baseTower a) (Sum.elim id (symmetricPairLaw N ω) b),
+        F.valuation_dist_triangle (baseTower a) (baseTower b) (Sum.elim id (symmetricPairLaw N ω) b)]
+    obtain ⟨s, hrs, hsr, hs⟩ := roundedScaleBound hN hr
+    have hd := F.tensor_distance_nonneg p q
+    refine ⟨(hOriginalTagsValid _ _).trans ?_, (hOriginalTagsValid _ _).trans ?_⟩ <;>
+      simp only [Sum.elim_inl, Sum.elim_inr, id_eq, symmetricPairLaw, apply_ite (F.d p), apply_ite F.d,
+        ite_apply, hs, F.tensor_distance_self, mul_zero, add_zero, zero_add]
+    exacts [mul_le_mul_of_nonneg_right hsr hd, mul_le_mul_of_nonneg_right (by linarith) hd]
   choose G hG hValuationComparison hLiftedVectorProperties hRoundedEndpointBounds using
-    fun n : ℕ ↦ F.exists_rounded_geodesic_extension hF (by omega : 0 < n + 1)
+    fun n : ℕ ↦ exists_rounded_geodesic_extension (by omega : 0 < n + 1)
   obtain ⟨L, hL, hLimitPreservesConstraint⟩ :=
     exists_ultralimit_of_bounded_dist (hyperfilter ℕ) G fun a b ↦ ⟨_, .of_forall fun n ↦ hLiftedVectorProperties n a b⟩
   have hLimitPullbackEq : L.pullbackTensorValuation inl = F := ext <| funext fun x ↦
@@ -2277,27 +2244,24 @@ private theorem CellsAgreeOnSubspace.dist_eq_of_agreement {n : ℕ} {H K : Tenso
   congr 1
   exact h _ fun v ↦ by fin_cases v <;> simp [ha, hb]
 
-open GeodesicTerm in
-private theorem filtration_comparison_bound {O : Option ThresholdClass} (n : ℕ)
-    (H : {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O}) :
-    ∃ K : {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O}, CellsAgreeOnSubspace n K.1 H.1 ∧
-      ∀ a b : GeodesicTerm P, max a.depth b.depth = n → ∀ r ∈ Set.Icc (0 : ℝ) 1,
-        K.1.d a (.geodesicInterpolate a b r) = r * H.1.d a b ∧ K.1.d (.geodesicInterpolate a b r) b = (1 - r) * H.1.d a b := by
-  obtain ⟨G, hG, hGH, hLocalDivisibility⟩ := H.1.exists_exact_segment_extension O H.2
-  refine ⟨⟨G.pullbackTensorValuation (discretizeLevels n), hG.pullbackTensorValuation _⟩, fun x hx ↦ ?_, fun a b hab r hr ↦ ?_⟩
-  · have e : discretizeLevels n ∘ x.y = Sum.inl ∘ x.y := funext fun v ↦ split_term_eq_inl_of_depth_le (hx v)
-    show G.val _ = _
-    aesop
-  have hg : discretizeLevels n (.geodesicInterpolate a b r) = .inr (a, b, r) := by
-    grind [discretizeLevels]
-  simp [split_term_eq_inl_of_depth_le (show a.depth ≤ n by omega), split_term_eq_inl_of_depth_le (show b.depth ≤ n by omega), hg]
-  simp_all
-
 -- @[keep_shukta_api]
+open GeodesicTerm in
 open GeodesicTerm in
 /-- A valuation extends to a geodesic tensor valuation preserving the optional distance constraint. -/
 theorem exists_geodesic_extension_with_bound (O : Option ThresholdClass) (hF : F.HasOptionalDistanceBound O) :
     ∃ (Q : Type) (G : GeodesicTensorValuation Q) (i : P → Q), G.toTensorValuation.pullbackTensorValuation i = F ∧ G.toTensorValuation.HasOptionalDistanceBound O := by
+  have filtration_comparison_bound (n : ℕ) (H : {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O}) : ∃ K : {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O}, CellsAgreeOnSubspace n K.1 H.1 ∧
+        ∀ a b : GeodesicTerm P, max a.depth b.depth = n → ∀ r ∈ Set.Icc (0 : ℝ) 1,
+          K.1.d a (.geodesicInterpolate a b r) = r * H.1.d a b ∧ K.1.d (.geodesicInterpolate a b r) b = (1 - r) * H.1.d a b := by
+    obtain ⟨G, hG, hGH, hLocalDivisibility⟩ := H.1.exists_exact_segment_extension O H.2
+    refine ⟨⟨G.pullbackTensorValuation (discretizeLevels n), hG.pullbackTensorValuation _⟩, fun x hx ↦ ?_, fun a b hab r hr ↦ ?_⟩
+    · have e : discretizeLevels n ∘ x.y = Sum.inl ∘ x.y := funext fun v ↦ split_term_eq_inl_of_depth_le (hx v)
+      show G.val _ = _
+      aesop
+    have hg : discretizeLevels n (.geodesicInterpolate a b r) = .inr (a, b, r) := by
+      grind [discretizeLevels]
+    simp [split_term_eq_inl_of_depth_le (show a.depth ≤ n by omega), split_term_eq_inl_of_depth_le (show b.depth ≤ n by omega), hg]
+    simp_all
   choose R hRA hAuxiliaryEstimate using
     fun n H ↦ filtration_comparison_bound n H
   let S : ℕ → {H : TensorValuation (GeodesicTerm P) // H.HasOptionalDistanceBound O} := fun n ↦
@@ -2386,44 +2350,6 @@ def HasExtremeGeodesicSlopes :=
 variable {G}
 
 open Set in
-/-- Bounds the distance to a geodesic point by the maximum of the two endpoint distances after subtracting the corresponding segment lengths. -/
-theorem HasExtremeGeodesicSlopes.dist_le_max_sub (h : HasExtremeGeodesicSlopes G) a b q {s} (hs : s ∈ Icc (0 : ℝ) 1) :
-    G.d q (G.geodesicInterpolate a b s) ≤ max (G.d q a - s * G.d a b) (G.d q b - (1 - s) * G.d a b) := by
-  rcases (G.tensor_distance_nonneg a b).eq_or_lt with hab | hab
-  · have := (G.geodesic_distances a b s hs).1
-    have : s * G.d a b = 0 := by grind
-    exact le_max_of_le_left (by linarith [G.valuation_dist_triangle q a (G.geodesicInterpolate a b s)])
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨η, hEtaPos, h4⟩ : ∃ η, 0 < η ∧ η * G.d a b = ε / 2 :=
-    ⟨ε / (2 * G.d a b), by positivity, by field_simp⟩
-  obtain ⟨r, hr, hd⟩ := G.exists_differentiable_dist_geodesic a b q (r₁ := min 1 (s + η))
-    (le_max_left 0 (s - η))
-    (max_lt (lt_min one_pos (by grind)) (lt_min (by grind) (by linarith)))
-    (min_le_left _ _)
-  simp at hr
-  obtain ⟨⟨hr0, hsr⟩, hr1, hrs⟩ := hr
-  have hr : r ∈ Ioo (0 : ℝ) 1 := ⟨hr0, hr1⟩
-  have hCrossBlockCase : G.d q (G.geodesicInterpolate a b r) ≤ max (G.d q a - r * G.d a b) (G.d q b - (1 - r) * G.d a b) := by
-    by_cases h0 : G.d q (G.geodesicInterpolate a b r) = 0
-    · have := (G.geodesic_distances a b r (Ioo_subset_Icc_self hr)).1
-      have := G.valuation_dist_triangle a q (G.geodesicInterpolate a b r)
-      exact le_max_of_le_left (by linarith [G.tensor_distance_comm a q])
-    obtain ⟨k, hk⟩ := exists_backward_mean_value G hab hd
-    have h1 := h a b q r k hr hab (lt_of_le_of_ne (G.tensor_distance_nonneg _ _) (Ne.symm h0)) hk
-    obtain ⟨ha, hb⟩ := convex_tangent_le_endpoints (G.convex_on_dist_geodesic a b q) hr hk
-    simp [d_geodesic_zero_start] at ha hb
-    rcases le_abs.1 h1 with h1 | h1
-    · have := mul_le_mul_of_nonneg_left h1 (mul_nonneg hr.1.le hab.le)
-      grind
-    · have := mul_le_mul_of_nonneg_left h1 (mul_nonneg (sub_nonneg.2 hr.2.le) hab.le)
-      grind
-  have ht := G.valuation_dist_triangle q (G.geodesicInterpolate a b r) (G.geodesicInterpolate a b s)
-  rw [G.d_geodesic_same_endpoints a b ⟨hr0.le, hr1.le⟩ hs] at ht
-  have h1 := mul_le_mul_of_nonneg_right (abs_le.2 ⟨by linarith, by linarith⟩ : |r - s| ≤ η) hab.le
-  have h2 := mul_le_mul_of_nonneg_right (by linarith : s - r ≤ η) hab.le
-  have h3 := mul_le_mul_of_nonneg_right (by linarith : r - s ≤ η) hab.le
-  grind
-
 theorem HasExtremeGeodesicSlopes.cat0_quadrilateral_inequality (h : HasExtremeGeodesicSlopes G) a p b q :
     G.d a b + G.d p q ≤ max (G.d a p + G.d b q) (G.d a q + G.d p b) := by
   have := G.tensor_distance_comm p a
@@ -2437,8 +2363,43 @@ theorem HasExtremeGeodesicSlopes.cat0_quadrilateral_inequality (h : HasExtremeGe
   have hSuppCols : s ∈ Set.Icc (0 : ℝ) 1 :=
     ⟨(mul_nonneg_iff_of_pos_right hab).1 (by linarith [G.valuation_dist_triangle p a b]),
       le_of_mul_le_mul_right (by linarith [G.valuation_dist_triangle p b a] : s * G.d a b ≤ 1 * G.d a b) hab⟩
-  have hp := (h.dist_le_max_sub a b p hSuppCols).trans (max_le le_rfl (by linarith))
-  have hq := h.dist_le_max_sub a b q hSuppCols
+  have dist_le_max_sub q {s} (hs : s ∈ Icc (0 : ℝ) 1) : G.d q (G.geodesicInterpolate a b s) ≤ max (G.d q a - s * G.d a b) (G.d q b - (1 - s) * G.d a b) := by
+    rcases (G.tensor_distance_nonneg a b).eq_or_lt with hab | hab
+    · have := (G.geodesic_distances a b s hs).1
+      have : s * G.d a b = 0 := by grind
+      exact le_max_of_le_left (by linarith [G.valuation_dist_triangle q a (G.geodesicInterpolate a b s)])
+    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+    obtain ⟨η, hEtaPos, h4⟩ : ∃ η, 0 < η ∧ η * G.d a b = ε / 2 :=
+      ⟨ε / (2 * G.d a b), by positivity, by field_simp⟩
+    obtain ⟨r, hr, hd⟩ := G.exists_differentiable_dist_geodesic a b q (r₁ := min 1 (s + η))
+      (le_max_left 0 (s - η))
+      (max_lt (lt_min one_pos (by grind)) (lt_min (by grind) (by linarith)))
+      (min_le_left _ _)
+    simp at hr
+    obtain ⟨⟨hr0, hsr⟩, hr1, hrs⟩ := hr
+    have hr : r ∈ Ioo (0 : ℝ) 1 := ⟨hr0, hr1⟩
+    have hCrossBlockCase : G.d q (G.geodesicInterpolate a b r) ≤ max (G.d q a - r * G.d a b) (G.d q b - (1 - r) * G.d a b) := by
+      by_cases h0 : G.d q (G.geodesicInterpolate a b r) = 0
+      · have := (G.geodesic_distances a b r (Ioo_subset_Icc_self hr)).1
+        have := G.valuation_dist_triangle a q (G.geodesicInterpolate a b r)
+        exact le_max_of_le_left (by linarith [G.tensor_distance_comm a q])
+      obtain ⟨k, hk⟩ := exists_backward_mean_value G hab hd
+      have h1 := h a b q r k hr hab (lt_of_le_of_ne (G.tensor_distance_nonneg _ _) (Ne.symm h0)) hk
+      obtain ⟨ha, hb⟩ := convex_tangent_le_endpoints (G.convex_on_dist_geodesic a b q) hr hk
+      simp [d_geodesic_zero_start] at ha hb
+      rcases le_abs.1 h1 with h1 | h1
+      · have := mul_le_mul_of_nonneg_left h1 (mul_nonneg hr.1.le hab.le)
+        grind
+      · have := mul_le_mul_of_nonneg_left h1 (mul_nonneg (sub_nonneg.2 hr.2.le) hab.le)
+        grind
+    have ht := G.valuation_dist_triangle q (G.geodesicInterpolate a b r) (G.geodesicInterpolate a b s)
+    rw [G.d_geodesic_same_endpoints a b ⟨hr0.le, hr1.le⟩ hs] at ht
+    have h1 := mul_le_mul_of_nonneg_right (abs_le.2 ⟨by linarith, by linarith⟩ : |r - s| ≤ η) hab.le
+    have h2 := mul_le_mul_of_nonneg_right (by linarith : s - r ≤ η) hab.le
+    have h3 := mul_le_mul_of_nonneg_right (by linarith : r - s ≤ η) hab.le
+    grind
+  have hp := (dist_le_max_sub p hSuppCols).trans (max_le le_rfl (by linarith))
+  have hq := dist_le_max_sub q hSuppCols
   have := G.valuation_dist_triangle p (G.geodesicInterpolate a b s) q
   have := G.tensor_distance_comm (G.geodesicInterpolate a b s) q
   grind

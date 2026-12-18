@@ -752,19 +752,6 @@ theorem slotIndex_two_mul_add_one {κ : Type} {Ps : Finset (LiftedFiltration L)}
   simp only [frobeniusStageIndex]
   aesop
 
-/-- Telescoping bound F a ≤ F b + card κ * ε from single-coordinate update inequalities. -/
-theorem le_add_card_mul_of_update_step {κ : Type} [Fintype κ] [DecidableEq κ] (F : Finset κ → ℝ) (ε : ℝ)
-    (h : ∀ a S, a ∉ S → F S ≤ F (insert a S) + ε) :
-    F ∅ ≤ F Finset.univ + Fintype.card κ * ε := by
-  suffices ∀ S : Finset κ, F ∅ ≤ F S + S.card * ε by simpa using this Finset.univ
-  intro S
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert a S ha ih =>
-    have := h a S ha
-    rw [Finset.card_insert_of_notMem ha]
-    grind
-
 /-- Derives P ^ (f - 1) * x ≤ P ^ f * y / 2 from 4 * x / P ≤ y and 1 ≤ f. -/
 theorem pow_pred_mul_le_half {x y P : ℝ} {f : ℕ} (hx : 0 ≤ x) (hf : 1 ≤ f) (hP : 0 < P) (h : 4 * x / P ≤ y) :
     P ^ (f - 1) * x ≤ P ^ f * y / 2 := by
@@ -808,7 +795,16 @@ theorem dist_reductions_le_of_mixed_shifts (hH : HasStepDigitPatternLifts L) : �
     subst X
     rfl
   let ε := 2 * (4 * sc.T ^ (-9 : ℤ))
-  have key := le_add_card_mul_of_update_step (fun S ↦ dist (G Finset.univ) (G S)) ε (by
+  have le_add_card_mul_of_update_step {κ : Type} [Fintype κ] [DecidableEq κ] (F : Finset κ → ℝ) (h : ∀ a S, a ∉ S → F S ≤ F (insert a S) + ε) : F ∅ ≤ F Finset.univ + Fintype.card κ * ε := by
+    suffices ∀ S : Finset κ, F ∅ ≤ F S + S.card * ε by simpa using this Finset.univ
+    intro S
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert a S ha ih =>
+      have := h a S ha
+      rw [Finset.card_insert_of_notMem ha]
+      grind
+  have key := le_add_card_mul_of_update_step (fun S ↦ dist (G Finset.univ) (G S)) (by
       intro a S ha
       have hPrimaryStepRepresentation := hc2 c hc cF w sc g comparisonBase σ p κ K a (M S) (M (insert a S))
         (K.projective_family_moduli_of_admissible (hS S)) (K.projective_family_moduli_of_admissible (hS _)) (hS S) (hS _)

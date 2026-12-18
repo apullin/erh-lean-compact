@@ -88,13 +88,6 @@ private theorem fractional_cutoff_profile_mono_coeff {m : ℕ} {γ : ℝ → ℝ
   split_ifs <;> simp
   gcongr
 
-private theorem adjacent_steps_convex_combo_eq_cutoff {m : ℕ} {γ : ℝ → ℝ≥0} {c d : ℝ≥0} (hcd : c + d = 1) :
-    c • buildLocalModel m γ + d • buildLocalModel (m + 1) γ = fractionalCutoffProfile m d γ := by
-  funext i
-  simp 
-  unfold buildLocalModel fractionalCutoffProfile
-  split_ifs <;> first | omega | rw [← add_smul, hcd, one_smul] | simp
-
 private theorem digit_weight_pairing_smul_both (c d : ℝ≥0) γ γ' :
     digitWeightPairing p (c • γ) (d • γ') = (c : ℝ) * d * digitWeightPairing p γ γ' := by
   unfold digitWeightPairing
@@ -137,12 +130,12 @@ def fractionalProjectiveStep (S : FiltrationMatrixInput D) (n m : ℕ) (ε : ℝ
 private theorem fractional_step_eq_cutoff_profiles {ε : ℝ≥0} (hε : ε ≤ 1) γ v :
     fractionalProjectiveStep S n m ε γ E₁ E₂ v = projectiveDigitPair S n (fractionalCutoffProfile m (1 - ε) γ) (fractionalCutoffProfile m ε γ) E₁ E₂ v := by
   unfold fractionalProjectiveStep
+  have adjacent_steps_convex_combo_eq_cutoff {γ : ℝ → ℝ≥0} {c d : ℝ≥0} (hcd : c + d = 1) : c • buildLocalModel m γ + d • buildLocalModel (m + 1) γ = fractionalCutoffProfile m d γ := by
+    funext i
+    simp 
+    unfold buildLocalModel fractionalCutoffProfile
+    split_ifs <;> first | omega | rw [← add_smul, hcd, one_smul] | simp
   rw [adjacent_steps_convex_combo_eq_cutoff (add_tsub_cancel_of_le hε), adjacent_steps_convex_combo_eq_cutoff (tsub_add_cancel_of_le hε)]
-
-private theorem projective_assembly_zero_profiles (hE : IsLocallyUniform (commonRefinement E₁ E₂)) v : projectiveDigitPair S n 0 0 E₁ E₂ v = 0 := by
-  obtain ⟨hL, -, -⟩ := projective_pair_uniform_and_equivalent hE v
-  unfold projectiveDigitPair indexedStep
-  rw [assemble_prime_power_zero_profile S hL.joint_uniform_fst, assemble_prime_power_zero_profile S hL.snd, box_zero_right]
 
 private theorem projective_step_eq_fractional_zero γ v :
     projectiveStepFiltration S n m γ E₁ E₂ v = fractionalProjectiveStep S n m 0 γ E₁ E₂ v := by
@@ -195,7 +188,11 @@ theorem sum_pairing_le_fractional_step_sum {ι : Type} (t : Finset ι) {γ : ι 
   classical
   revert hγ
   refine Finset.induction_on t (fun _ ↦ ?_) (fun a s ha ih h ↦ ?_)
-  · simp [fractional_step_eq_cutoff_profiles S hε, fractional_cutoff_profile_zero, projective_assembly_zero_profiles S hE v, cone_pairing_zero_right]
+  have projective_assembly_zero_profiles : projectiveDigitPair S n 0 0 E₁ E₂ v = 0 := by
+    obtain ⟨hL, -, -⟩ := projective_pair_uniform_and_equivalent hE v
+    unfold projectiveDigitPair indexedStep
+    rw [assemble_prime_power_zero_profile S hL.joint_uniform_fst, assemble_prime_power_zero_profile S hL.snd, box_zero_right]
+  · simp [fractional_step_eq_cutoff_profiles S hε, fractional_cutoff_profile_zero, projective_assembly_zero_profiles, cone_pairing_zero_right]
   · have hs := fun i hi ↦ h i (Finset.mem_insert_of_mem hi)
     rw [Finset.sum_insert ha, Finset.sum_insert ha,
       fractional_step_add_weight S (h a (Finset.mem_insert_self a s)) (IsIntervalSupportedDigitWeight.joinVal hs) hm hε hE v]
@@ -261,18 +258,6 @@ theorem assemble_window_step_eq_lifted {η l : ℝ} (h : DigitFiltrations.FlatLo
   funext ω
   exact (zmod_truncate_truncate (Nat.le_succ m) hm _).symm
 
-/-- Assembly of a weighted combination of adjacent flat-window steps equals the scaled box sum of the two corresponding reduced filtrations. -/
-theorem assemble_window_mixed_steps_eq {η l : ℝ} (h : DigitFiltrations.FlatLocus p η l) (hCharacterizingCondition : truncateAtLevel η l ⊆ openDigitInterval p) (L : IsFiniteStepPresentation D η l)
-    (hm : m < n) {w : DigitSampleSpace → ZMod (p ^ n)} (hw : IsLocallyUniform w) (ε ε' : ℝ≥0) :
-    assemblePrimePowerDigitFiltration S n (ε • buildLocalModel m ((lo η l).toNNReal • windowIndicator η l) + ε' • buildLocalModel (m + 1) ((lo η l).toNNReal • windowIndicator η l)) w =
-      (lo η l).toNNReal • (ε • (L.G m).up (m + 1) (reducedSubspaceHom p (m + 1) ∘ w) ⊞₂ ε' • L.G (m + 1) (reducedSubspaceHom p (m + 1) ∘ w)) := by
-  obtain ⟨hmeas, ⟨_, hComparisonUpperBound⟩, -⟩ := is_supported_digit_weight_scaled_window hCharacterizingCondition
-  have hb := bounded_decreasing_profile_of_step hm.le hmeas hComparisonUpperBound
-  have hb' := bounded_decreasing_profile_of_step hm hmeas hComparisonUpperBound
-  rw [assemble_prime_power_add S (bounded_decreasing_profile_smul hb ε) (bounded_decreasing_profile_smul hb' ε') hw, assemble_prime_power_smul S hb ε hw, assemble_prime_power_smul S hb' ε' hw,
-    assemble_window_step_eq_lifted S h hCharacterizingCondition L hm hw, assemble_window_succ_eq_reduced S h hCharacterizingCondition L hm hw, smul_box_distrib, smul_smul, smul_smul,
-    smul_smul, smul_smul, mul_comm ε, mul_comm ε']
-
 /-- The distance from a flat-window real kernel to the node-count-scaled fractional step is bounded by an explicit window width error. -/
 theorem window_kernel_dist_fractional_step {η l : ℝ} (h : DigitFiltrations.FlatLocus p η l) (hCharacterizingCondition : truncateAtLevel η l ⊆ openDigitInterval p) (hm : m < n) (hk : 3 ≤ N.card)
     (hE : IsLocallyUniform (commonRefinement E₁ E₂)) (s : OnePoint (ZMod p)) :
@@ -298,12 +283,20 @@ theorem window_kernel_dist_fractional_step {η l : ℝ} (h : DigitFiltrations.Fl
     rw [assemble_window_succ_eq_reduced S h hCharacterizingCondition L hm hU.joint_uniform_fst, assemble_window_step_eq_lifted S h hCharacterizingCondition L hm hU.snd, smul_box_distrib,
       reduce_first_projective_coordinate hm, reduce_second_projective_coordinate]
   have hU := (projective_pair_uniform_and_equivalent hE s).1
+  have assemble_window_mixed_steps_eq (L : IsFiniteStepPresentation D η l) {w : DigitSampleSpace → ZMod (p ^ n)} (hw : IsLocallyUniform w) (ε ε' : ℝ≥0) : assemblePrimePowerDigitFiltration S n (ε • buildLocalModel m ((lo η l).toNNReal • windowIndicator η l) + ε' • buildLocalModel (m + 1) ((lo η l).toNNReal • windowIndicator η l)) w =
+        (lo η l).toNNReal • (ε • (L.G m).up (m + 1) (reducedSubspaceHom p (m + 1) ∘ w) ⊞₂ ε' • L.G (m + 1) (reducedSubspaceHom p (m + 1) ∘ w)) := by
+    obtain ⟨hmeas, ⟨_, hComparisonUpperBound⟩, -⟩ := is_supported_digit_weight_scaled_window hCharacterizingCondition
+    have hb := bounded_decreasing_profile_of_step hm.le hmeas hComparisonUpperBound
+    have hb' := bounded_decreasing_profile_of_step hm hmeas hComparisonUpperBound
+    rw [assemble_prime_power_add S (bounded_decreasing_profile_smul hb ε) (bounded_decreasing_profile_smul hb' ε') hw, assemble_prime_power_smul S hb ε hw, assemble_prime_power_smul S hb' ε' hw,
+      assemble_window_step_eq_lifted S h hCharacterizingCondition L hm hw, assemble_window_succ_eq_reduced S h hCharacterizingCondition L hm hw, smul_box_distrib, smul_smul, smul_smul,
+      smul_smul, smul_smul, mul_comm ε, mul_comm ε']
   have hFractionalStepComparison : fractionalProjectiveStep S n m (N.card : ℝ≥0)⁻¹ ((lo η l).toNNReal • windowIndicator η l) E₁ E₂ s =
       (lo η l).toNNReal • indexedStep (fun E ↦ (N.card : ℝ≥0)⁻¹ • (L.G m).up (m + 1) E ⊞₂ (1 - (N.card : ℝ≥0)⁻¹) • L.G (m + 1) E)
           (fun E ↦ (1 - (N.card : ℝ≥0)⁻¹) • (L.G m).up (m + 1) E ⊞₂ (N.card : ℝ≥0)⁻¹ • L.G (m + 1) E)
           (reducedSubspaceHom p (m + 1) ∘ E₁) (reducedSubspaceHom p (m + 1) ∘ E₂) s := by
     unfold fractionalProjectiveStep projectiveDigitPair indexedStep
-    rw [assemble_window_mixed_steps_eq S h hCharacterizingCondition L hm (IsLocallyUniform.joint_uniform_fst hU), assemble_window_mixed_steps_eq S h hCharacterizingCondition L hm (IsLocallyUniform.snd hU), ← smul_box_distrib,
+    rw [assemble_window_mixed_steps_eq L (IsLocallyUniform.joint_uniform_fst hU), assemble_window_mixed_steps_eq L (IsLocallyUniform.snd hU), ← smul_box_distrib,
       reduce_first_projective_coordinate hm, reduce_second_projective_coordinate]
   rw [node_prime_approx, hFractionalStepComparison, smul_smul]
   set c : ℝ≥0 := (N.card : ℝ≥0) * (lo η l).toNNReal with hc
@@ -411,30 +404,6 @@ theorem real_kernel_step_eq_of_open_set (hW : HasExplicitDigitIntervalCriteria) 
     have hScaleLeThreshold := mul_le_mul_of_nonneg_right hC hPositiveOrNonneg.le
     nlinarith
 
-open Set ENNReal in
-/-- A measurable subset of the digit interval has an open superset inside the interval with arbitrarily small excess logarithmic measure. -/
-theorem exists_open_digit_superset_small_diff {U : Set ℝ} (hU : MeasurableSet U) (hUI : U ⊆ openDigitInterval p) {ρ : ℝ}
-    (hρ : 0 < ρ) : ∃ V, IsOpen V ∧ U ⊆ V ∧ V ⊆ openDigitInterval p ∧ (logDigitMeasure p).real (V \ U) < ρ := by
-  obtain ⟨V₀, hMeasurableSetSubsetOpen, hOpenNeighborhood, -, hlt⟩ :=
-    hU.exists_isOpen_diff_lt (μ := logDigitMeasure p) (measure_ne_top _ _) (ofReal_pos.mpr hρ).ne'
-  exact ⟨V₀ ∩ openDigitInterval p, hOpenNeighborhood.inter isOpen_Ioo, fun x hx ↦ ⟨hMeasurableSetSubsetOpen hx, hUI hx⟩, inter_subset_right,
-    toReal_lt_of_lt_ofReal ((measure_mono (diff_subset_diff_left inter_subset_left)).trans_lt hlt)⟩
-
-open Set in
-theorem set_digit_weight_dist_sq_le_measure {U V : Set ℝ} (hU : MeasurableSet U) (hV : MeasurableSet V) (hUV : U ⊆ V)
-    (hOuterSetSubsetDigitInterval : V ⊆ openDigitInterval p) :
-    digitWeightDistSq p (restrictedIdentityWeight V) (restrictedIdentityWeight U) ≤ (p : ℝ) ^ 2 * (logDigitMeasure p).real (V \ U) := by
-  rw [mul_comm, ← smul_eq_mul, ← integral_indicator_const _ (hV.diff hU)]
-  refine integral_mono_of_nonneg (.of_forall fun μ ↦ sq_nonneg _) ((integrable_const _).indicator (hV.diff hU)) (.of_forall fun μ ↦ ?_)
-  by_cases hμU : μ ∈ U
-  · simp [restrictedIdentityWeight, hμU, hUV hμU]
-  by_cases hμV : μ ∈ V
-  · have h1 := hOuterSetSubsetDigitInterval hμV
-    rw [indicator_of_mem (show μ ∈ V \ U from ⟨hμV, hμU⟩)]
-    simp [restrictedIdentityWeight, indicator_of_mem hμV, indicator_of_notMem hμU, Real.coe_toNNReal _ (by linarith [h1.1] : 0 ≤ μ), NNReal.coe_zero]
-    nlinarith [h1.1, h1.2]
-  · simp [restrictedIdentityWeight, hμU, hμV]
-
 end ShuktaAnalysis.Cone
 namespace ShuktaAnalysis.Cone
 open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone CompleteCAT0Space PolynomialFiltrations
@@ -442,6 +411,8 @@ open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone C
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (S : FiltrationMatrixInput D) {n : ℕ}
   {N : Finset (OnePoint (ZMod p))} {E₁ E₂ : DigitSampleSpace → ZMod (p ^ n)}
 
+open Set ENNReal in
+open Set in
 /-- For a measurable digit set, the real kernel of adjacent cutoff assemblies equals the cardinality-scaled split-profile assembly. -/
 theorem real_kernel_step_eq_of_measurable_set (hW : HasExplicitDigitIntervalCriteria) {U : Set ℝ} (hU : MeasurableSet U) (hUI : U ⊆ openDigitInterval p) {m : ℕ} (hm : m < n)
     (hk : 3 ≤ N.card) (hE : IsLocallyUniform (commonRefinement E₁ E₂)) (s : OnePoint (ZMod p)) :
@@ -455,8 +426,24 @@ theorem real_kernel_step_eq_of_measurable_set (hW : HasExplicitDigitIntervalCrit
   set ρ : ℝ := (δ / (2 * N.card)) ^ 2 / (2 * m + 2) with hρd
   have hρ : 0 < ρ := by positivity
   have hp0 : (0 : ℝ) < (p : ℝ) ^ 2 := pow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) 2
-  obtain ⟨V, hVo, hUV, hVI, hVU⟩ := exists_open_digit_superset_small_diff hU hUI (div_pos hρ hp0)
-  have hd := set_digit_weight_dist_sq_le_measure hU hVo.measurableSet hUV hVI
+  have exists_open_digit_superset_small_diff {ρ : ℝ} (hρ : 0 < ρ) : ∃ V, IsOpen V ∧ U ⊆ V ∧ V ⊆ openDigitInterval p ∧ (logDigitMeasure p).real (V \ U) < ρ := by
+    obtain ⟨V₀, hMeasurableSetSubsetOpen, hOpenNeighborhood, -, hlt⟩ :=
+      hU.exists_isOpen_diff_lt (μ := logDigitMeasure p) (measure_ne_top _ _) (ofReal_pos.mpr hρ).ne'
+    exact ⟨V₀ ∩ openDigitInterval p, hOpenNeighborhood.inter isOpen_Ioo, fun x hx ↦ ⟨hMeasurableSetSubsetOpen hx, hUI hx⟩, inter_subset_right,
+      toReal_lt_of_lt_ofReal ((measure_mono (diff_subset_diff_left inter_subset_left)).trans_lt hlt)⟩
+  obtain ⟨V, hVo, hUV, hVI, hVU⟩ := exists_open_digit_superset_small_diff (div_pos hρ hp0)
+  have set_digit_weight_dist_sq_le_measure {V : Set ℝ} (hV : MeasurableSet V) (hUV : U ⊆ V) (hOuterSetSubsetDigitInterval : V ⊆ openDigitInterval p) : digitWeightDistSq p (restrictedIdentityWeight V) (restrictedIdentityWeight U) ≤ (p : ℝ) ^ 2 * (logDigitMeasure p).real (V \ U) := by
+    rw [mul_comm, ← smul_eq_mul, ← integral_indicator_const _ (hV.diff hU)]
+    refine integral_mono_of_nonneg (.of_forall fun μ ↦ sq_nonneg _) ((integrable_const _).indicator (hV.diff hU)) (.of_forall fun μ ↦ ?_)
+    by_cases hμU : μ ∈ U
+    · simp [restrictedIdentityWeight, hμU, hUV hμU]
+    by_cases hμV : μ ∈ V
+    · have h1 := hOuterSetSubsetDigitInterval hμV
+      rw [indicator_of_mem (show μ ∈ V \ U from ⟨hμV, hμU⟩)]
+      simp [restrictedIdentityWeight, indicator_of_mem hμV, indicator_of_notMem hμU, Real.coe_toNNReal _ (by linarith [h1.1] : 0 ≤ μ), NNReal.coe_zero]
+      nlinarith [h1.1, h1.2]
+    · simp [restrictedIdentityWeight, hμU, hμV]
+  have hd := set_digit_weight_dist_sq_le_measure hVo.measurableSet hUV hVI
   rw [lt_div_iff₀ hp0] at hVU
   have hV := is_supported_digit_weight_of_set hVo.measurableSet hVI
   have hb : 0 ≤ δ / (2 * N.card) := by positivity
@@ -493,17 +480,6 @@ theorem restrict_digit_interval_smul (c : ℝ≥0) (γ : ℝ → ℝ≥0) : rest
   funext μ
   by_cases hμ : μ ∈ openDigitInterval p <;> simp [restrictToDigitInterval, hμ]
 
-/-- Antitone coefficients bounded by one and vanishing past the depth give a bounded decreasing profile when applied to a measurable set weight. -/
-theorem bounded_decreasing_of_antitone_coeffs (hU : MeasurableSet U) (hUI : U ⊆ openDigitInterval p) {n : ℕ} {f : ℕ → ℝ → ℝ≥0} (cf : ℕ → ℝ≥0)
-    (hf : ∀ i, f i = cf i • restrictedIdentityWeight U) (hc1 : ∀ i, cf i ≤ 1) (hUniformFamilyEstimate : ∀ i, cf (i + 1) ≤ cf i)
-    (hz : ∀ i, n ≤ i → cf i = 0) : IsBoundedDecreasingDigitProfile n f := by
-  obtain ⟨hmeas, ⟨B, hB⟩, -⟩ := is_supported_digit_weight_of_set hU hUI
-  refine ⟨fun i ↦ ?_, ⟨B, fun i μ ↦ ?_⟩, fun i μ ↦ ?_, fun i hi ↦ ?_⟩ <;> simp only [hf, Pi.smul_apply, smul_eq_mul]
-  · fun_prop
-  · exact (mul_le_of_le_one_left zero_le (hc1 i)).trans (hB μ)
-  · bound
-  simp_all
-
 theorem step_succ_set_weight_cutoff_coeff (m i : ℕ) :
     buildLocalModel (m + 1) (restrictedIdentityWeight U) i = (if i < m then 1 else if i = m then 1 else 0 : ℝ≥0) • restrictedIdentityWeight U := by
   unfold buildLocalModel
@@ -524,7 +500,14 @@ theorem lower_split_profile_cutoff_coeff (m : ℕ) (ε : ℝ≥0) (i : ℕ) :
 theorem bounded_decreasing_of_cutoff_coeffs (hU : MeasurableSet U) (hUI : U ⊆ openDigitInterval p) {m n : ℕ} (hm : m < n) {f : ℕ → ℝ → ℝ≥0}
     (x₁ : ℝ≥0) (hx : x₁ ≤ 1) (hf : ∀ i, f i = (if i < m then 1 else if i = m then x₁ else 0 : ℝ≥0) • restrictedIdentityWeight U) :
     IsBoundedDecreasingDigitProfile n f := by
-  refine bounded_decreasing_of_antitone_coeffs hU hUI _ hf (fun i ↦ ?_) (fun i ↦ ?_) (fun i hi ↦ ?_) <;> split_ifs <;> first | omega | simp
+  have bounded_decreasing_of_antitone_coeffs (cf : ℕ → ℝ≥0) (hf : ∀ i, f i = cf i • restrictedIdentityWeight U) (hc1 : ∀ i, cf i ≤ 1) (hUniformFamilyEstimate : ∀ i, cf (i + 1) ≤ cf i) (hz : ∀ i, n ≤ i → cf i = 0) : IsBoundedDecreasingDigitProfile n f := by
+    obtain ⟨hmeas, ⟨B, hB⟩, -⟩ := is_supported_digit_weight_of_set hU hUI
+    refine ⟨fun i ↦ ?_, ⟨B, fun i μ ↦ ?_⟩, fun i μ ↦ ?_, fun i hi ↦ ?_⟩ <;> simp only [hf, Pi.smul_apply, smul_eq_mul]
+    · fun_prop
+    · exact (mul_le_of_le_one_left zero_le (hc1 i)).trans (hB μ)
+    · bound
+    simp_all
+  refine bounded_decreasing_of_antitone_coeffs _ hf (fun i ↦ ?_) (fun i ↦ ?_) (fun i hi ↦ ?_) <;> split_ifs <;> first | omega | simp
 
 open CompleteCAT0Space PolynomialFiltrations
 
@@ -632,16 +615,6 @@ theorem replication_lift_pairing_nonneg {Δ Γ : Type} [Fintype Γ] [AddCommGrou
   exact pairing_invariant_nonneg_of_self_le hR hAggregateEquality hE ((hη s').fixed_over_finite_digits_of_local hT)
 
 open Finset Set in
-/-- For a local input fixing the kernel fibers, projection onto its fixed locus increases the slope pairing of a supported filtration. -/
-theorem slope_pairing_le_local_projection {Δ Γ : Type} {T : DigitSampleSpace → Δ} {A : DigitSampleSpace → Γ} (hT : Loc T) (hA : Loc A) (hη : ∀ s', IsFixedOverVariable T (η.evaluationFiber s'))
-    {u : W.M.F} (hu : IsFixedOverVariable (commonRefinement A T) u) : asymptoticJetPairing s u η ≤ asymptoticJetPairing s (projFixedOverVariable T u) η := by
-  obtain ⟨I₁, hI₁⟩ := hA
-  obtain ⟨I₂, hI₂⟩ := hT
-  refine StabilizerProjection.proj_stabilizer_mem_of_orbit_mem (disjoint_empty_right _) (hI₂.mono (coe_subset.2 subset_union_right))
-    (hu.fixed_off_of_depends_on fun x y hxy ↦ Prod.ext (hI₁ fun i hi ↦ hxy i (mem_union_left _ hi)) (hI₂ fun i hi ↦ hxy i (mem_union_right _ hi)))
-    ⟨isClosed_le continuous_const (LipschitzWith.of_le_add_mul' (radialNorm η) fun z z' ↦ by linarith [slope_pairing_sub_le_dist_mul_norm η s z z', slope_pairing_sub_le_dist_mul_norm η s z' z, dist_comm z z']).continuous, slope_pairing_superlevel_convex η s _, u, mem_setOf.2 le_rfl⟩
-    fun g J hg _ _ ↦ mem_setOf.2 (slope_pairing_smul_of_fibers_fixed η s (fun s' ↦ hη s' g hg) u).ge
-
 open Prod EntropyProjection in
 /-- For independent input and remainder variables, the slope pairing is monotone under the comparison of equivariant replication families. -/
 theorem slope_pairing_le_of_replication_order {Δ Γ Θ : Type} [Fintype Γ] [AddCommGroup Γ] {T : DigitSampleSpace → Δ} (hT : Loc T) (hη : ∀ s', IsFixedOverVariable T (η.evaluationFiber s'))
@@ -678,7 +651,14 @@ theorem slope_pairing_le_of_replication_order {Δ Γ Θ : Type} [Fintype Γ] [Ad
       (box_dist_assoc_of_indep hAugmentedPairIndependentOfRemainder.symm hz' hIndependentRemainderFixed (hFixedByLeftOfJointPair (hR.eqv.idempotent_fixes_image hL)) (hV (stabilizer_fixed_box (hR.eqv.idempotent_fixes_image hA) (hx.eqv.idempotent_fixes_image hA)))).2,
       cone_box_comm (z' ⊞₂ R L), cone_box_comm (R A) (x A)]
   have hu := stabilizer_fixed_box (hIndependentRemainderFixed.mono hSecondCoordinateControl) ((hR.eqv.idempotent_fixes_image hL).mono hFirstCoordinateFactorsThroughTest)
-  have hInstantiatedEstimate := slope_pairing_le_local_projection η s hT hA.1 hη (stabilizer_fixed_box ((hxR.eqv.idempotent_fixes_image hA).mono fun _ _ h ↦ congrArg fst h)
+  have slope_pairing_le_local_projection {A : DigitSampleSpace → Γ} (hA : Loc A) {u : W.M.F} (hu : IsFixedOverVariable (commonRefinement A T) u) : asymptoticJetPairing s u η ≤ asymptoticJetPairing s (projFixedOverVariable T u) η := by
+    obtain ⟨I₁, hI₁⟩ := hA
+    obtain ⟨I₂, hI₂⟩ := hT
+    refine StabilizerProjection.proj_stabilizer_mem_of_orbit_mem (disjoint_empty_right _) (hI₂.mono (coe_subset.2 subset_union_right))
+      (hu.fixed_off_of_depends_on fun x y hxy ↦ Prod.ext (hI₁ fun i hi ↦ hxy i (mem_union_left _ hi)) (hI₂ fun i hi ↦ hxy i (mem_union_right _ hi)))
+      ⟨isClosed_le continuous_const (LipschitzWith.of_le_add_mul' (radialNorm η) fun z z' ↦ by linarith [slope_pairing_sub_le_dist_mul_norm η s z z', slope_pairing_sub_le_dist_mul_norm η s z' z, dist_comm z z']).continuous, slope_pairing_superlevel_convex η s _, u, mem_setOf.2 le_rfl⟩
+      fun g J hg _ _ ↦ mem_setOf.2 (slope_pairing_smul_of_fibers_fixed η s (fun s' ↦ hη s' g hg) u).ge
+  have hInstantiatedEstimate := slope_pairing_le_local_projection hA.1 (stabilizer_fixed_box ((hxR.eqv.idempotent_fixes_image hA).mono fun _ _ h ↦ congrArg fst h)
     (hu.mono fun _ _ h ↦ congrArg snd h))
   rw [proj_box_eq_proj_right_of_indep hScaledSizeLeGroupCard (fun _ _ h ↦ h) (hxR.replication_bound A hA) (hxR.eqv.idempotent_fixes_image hA) hu,
     HasIteratedValuationContraction.project_eq_self_of_stabilizer_fixed hu] at hInstantiatedEstimate
@@ -1060,18 +1040,17 @@ open Shukta Shukta.DigitFiltrations MetricCone CompleteCAT0Space PolynomialFiltr
 
 variable {p : ℕ} [Fact p.Prime] {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} (N : Finset (OnePoint (ZMod p)))
 
-theorem fourierKernel_const_eq_card_smul (y : M.F) (s : OnePoint (ZMod p)) : realPlaceFourierKernel p N (fun _ ↦ y) s = (N.card : ℝ≥0) • y := by
-  simpa [ProjectiveDigit.fiber_zero_family N s] using (real_kernel_box_translate_of_pairing N (z := fun _ ↦ (0 : M.F)) s (by simp [ProjectiveDigit.fiber_zero_family N s]))
-
 open CompletedFamilyFiltration OnePoint in
 theorem projLift_const_eq_constantLift (y : M.F) : primePointComplexFourierKernel N (fun _ ↦ y) = constantLift _ ((N.card : ℝ≥0) • y) := by
   refine ((prime_point_complex_kernel_properties N (fun _ ↦ y)).saturated_eq_of_le_of_rank_le (by
     rw [HasFiniteFiltrationDegree, extended_degree_const_filtration]
     simp) ?_).symm
+  have fourierKernel_const_eq_card_smul (s : OnePoint (ZMod p)) : realPlaceFourierKernel p N (fun _ ↦ y) s = (N.card : ℝ≥0) • y := by
+    simpa [ProjectiveDigit.fiber_zero_family N s] using (real_kernel_box_translate_of_pairing N (z := fun _ ↦ (0 : M.F)) s (by simp [ProjectiveDigit.fiber_zero_family N s]))
   have hn : radialNorm (primePointComplexFourierKernel N fun _ ↦ y) = (N.card : ℝ) * radialNorm y := by
     unfold primePointComplexFourierKernel
     rw [norm_projective_support_eq_section_norm p _ _ (primePointEmbedding p infty)]
-    have e := fourierKernel_const_eq_card_smul N y infty
+    have e := fourierKernel_const_eq_card_smul infty
     unfold realPlaceFourierKernel at e
     rw [e, radial_norm_smul]
     simp

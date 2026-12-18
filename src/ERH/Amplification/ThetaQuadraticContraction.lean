@@ -708,7 +708,7 @@ theorem integral_depth_eq_quartic {m μ} (hm : 0 < m) (hμ : 0 < μ) :
   rw [lintegral_lintegral_swap (by unfold digitKernelEnergy; fun_prop),
     setLIntegral_congr_fun measurableSet_Ioo (g := fun u ↦ ENNReal.ofReal ((m / 12) * max (1 - 2 * u) 0 ^ 3)) ?_,
     setLIntegral_congr Ioo_ae_eq_Ioc]
-  · rw [lintegral_affine_pow 2 (k := 2) (a := 1) (b := min (μ / 2) (1 / 2))
+  · rw [lintegral_affine_pow 2
       (by norm_num) (by positivity) (by positivity) (Ioc_inter_Iic ..),
       show 1 - 2 * min (μ / 2) (1 / 2) = max (1 - μ) 0 by grind,
       ENNReal.toReal_ofReal]

@@ -811,119 +811,6 @@ private theorem restricted_linear_factor_split (Q e : ℕ) :
     one_pow, one_smul, restrict_scalars_matrix_one]
 
 open ArithmeticShukta in
-/-- The partial saturation rank gain splits into nonnegative node weights whose valuation-weighted sum bounds the decrease of each local evaluation defect. -/
-theorem exists_padic_defect_weights_of_saturation {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (hg : ∀ v, E.integralNodeMatrices v = !![1, ((v : ℕ) : 𝓞 L); 0, 1])
-    {Q : ℕ} (hQ : 1 ≤ Q) {d : ℕ} (hd : d + 1 ≤ 2 * E.totalWindowRadius + 1) :
-    let P (m : Multiset (Fin k)) := h.e _ (partialSaturationSubspace E.toDivisorFiltrationData (d + 1) m (d + 1))
-    let C := h.e _ (E.divisorConstrainedLevel (d + 1))
-    let ev := restrictScalarsMatrix h.ω (homogeneousEvaluationMatrix ((Q : 𝓞 L), (1 : 𝓞 L)) (d + 1))
-    ∀ m : Multiset (Fin k), m ≤ saturationNodeMultiset E.toDivisorFiltrationData →
-    ∃ c : Fin k → ℝ, (∀ v, 0 ≤ c v) ∧ ∑ v, c v = subspaceRank (P m) - subspaceRank C ∧
-      ∀ ℓ : Nat.Primes, h.A.localMatrixDefectENNReal ℓ ev (P m) +
-          ENNReal.ofReal (∑ v : Fin k, (padicValInt ℓ ((Q : ℤ) + ((v : ℕ) : ℤ)) : ℝ) * c v) ≤
-        h.A.localMatrixDefectENNReal ℓ ev C := by
-  intro P C ev m hm
-  classical
-  have hp := ShearNodeDegreeBounds.shear_nat_point_avoids_nodes h E hg hQ
-  induction m using Multiset.induction_on with
-  | empty =>
-    refine ⟨0, fun _ ↦ le_rfl, ?_, fun ℓ ↦ ?_⟩ <;> simp [P, C, partial_saturation_empty_eq_constraint]
-  | cons v m ih =>
-    obtain ⟨c, hc0, hcs, htau⟩ := ih ((Multiset.le_cons_self m v).trans hm)
-    set Δ := subspaceRank (P (v ::ₘ m)) - subspaceRank (P m)
-    have hcard : d + 1 ≤ d + Multiset.card (v ::ₘ m) := by simp
-    have hle : P m ≤ P (v ::ₘ m) := OrderHomClass.mono (h.e _)
-      (partial_saturation_le_cons E.toDivisorFiltrationData (by omega) v)
-    have hDelta := sub_nonneg.mpr (subspace_rank_mono hle)
-    refine ⟨fun w ↦ (if w = v then Δ else 0) + c w, fun w ↦ ?_, ?_, fun ℓ ↦ ?_⟩
-    · grind
-    · simp [Δ, sum_add_distrib, hcs]
-    simp [mul_add, sum_add_distrib, mul_ite, mul_zero, mem_univ, ↓reduceIte]
-    refine (add_le_add le_rfl ENNReal.ofReal_add_le).trans ?_
-    rw [← add_assoc, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-    refine (add_le_add ?_ le_rfl).trans (htau ℓ)
-    obtain ⟨B, hB⟩ := restricted_linear_factor_split h Q d
-    let l := restrictScalarsMatrix h.ω (linearPolynomialMulMatrix (1 : 𝓞 L) ((v : ℕ) : 𝓞 L) d)
-    let l' := restrictScalarsMatrix h.ω (linearPolynomialMulMatrix (0 : 𝓞 L) 1 d)
-    let u : ℤ := Q + (v : ℕ)
-    have hu : u ≠ 0 := by omega
-    have hX : l - u • l' = restrictScalarsMatrix h.ω (linearPolynomialMulMatrix (1 : 𝓞 L) (-(Q : 𝓞 L)) d) := by
-      let R : Matrix (Fin (d + 1)) (Fin d) (𝓞 L) →+ _ :=
-        AddMonoidHom.mk' _ (restrict_scalars_matrix_add h.ω)
-      change R _ - u • R _ = R _
-      rw [← map_zsmul, ← map_sub]
-      congr 1
-      ext i j
-      simp only [Matrix.sub_apply, Matrix.smul_apply, linearPolynomialMulMatrix]
-      split_ifs <;> push_cast <;> simp [zsmul_eq_mul, u]; ring
-    have hs : B * (l - u • l') = 1 := by rwa [hX]
-    let S := P m
-    let S' := P (v ::ₘ m)
-    let K := h.e _ (partialSaturationSubspace E.toDivisorFiltrationData (d + 1) (v ::ₘ m) d)
-    have hImageSetIdentity : S.map (castIntMatrix ℚ ev) = S'.map (castIntMatrix ℚ ev) := by
-      simp only [S, S', P, ev, ← h.toExt.embed_integral_matrix_image]
-      simp only [toF, homogeneous_evaluation_matrix_map, map_natCast, map_one]
-      rw [partial_saturation_shear_eval_image_eq E hp hd ((Multiset.le_cons_self m v).trans hm),
-        partial_saturation_shear_eval_image_eq E hp hd hm]
-    have hKernelCondition : integerMatrixKernelPart ev S' = integerMatrixSubspaceImage (l - u • l') K := by
-      rw [hX]
-      simp only [S', P, K, ev, integerMatrixSubspaceImage, ← h.toExt.embed_integral_matrix_image]
-      simp [toF, linear_polynomial_mul_matrix_map]
-      change _ ⊓ pullbackTensorValuation (castIntMatrix ℚ _) ⊥ = _
-      rw [show castIntMatrix ℚ (restrictScalarsMatrix h.ω _) = restrictScalarsMatrix h.b (toF _) from (restrict_scalars_matrix_integral_cast h.ω h.b h.b_eq _).symm]
-      simp only [toF, homogeneous_evaluation_matrix_map, map_natCast, map_one]
-      rw [← map_bot (h.e Unit), ← h.restriction_embedding_comap, ← map_inf,
-        pullback_bot_homogeneous_evaluation hp.1 d,
-        ← (partial_saturation_pullback_transverse E.toDivisorFiltrationData (AffineEvaluationKernels.isOffDivisor_neg h E hp) hcard), SubspaceSystem.Sub.map_pullback_eq_range_inf, inf_comm]
-    have hl : integerMatrixSubspaceImage l K ≤ S := by
-      simp only [S, P, l, K, integerMatrixSubspaceImage, ← h.toExt.embed_integral_matrix_image,
-        toF, linear_polynomial_mul_matrix_map]
-      apply OrderHomClass.mono (h.e _)
-      rw [partial_saturation_cons_eq_pullback E.toDivisorFiltrationData (d + 1) v m d, ShearNodeDegreeBounds.local_size_eq h E hg]
-      exact SubspaceSystem.Sub.matrix_map_comap_le _ _
-    have hl' : integerMatrixSubspaceImage l' K ≤ S' := by
-      simp only [S', P, l', K, integerMatrixSubspaceImage, ← h.toExt.embed_integral_matrix_image,
-        toF, linear_polynomial_mul_matrix_map]
-      exact OrderHomClass.mono (h.e _) (partial_saturation_map_linear_le E.toDivisorFiltrationData hcard 0 1)
-    let A := h.A
-    let T := (A.pl ℓ).T
-    set X := A.localSubspaceOrderHom ℓ S'
-    set Y := A.localSubspaceOrderHom ℓ S
-    let q : ℝ := padicValInt ℓ u
-    have hq0 : 0 ≤ q := Nat.cast_nonneg _
-    have hX := A.local_image_pure_and_rank_eq ℓ S'
-    have hY := A.local_image_pure_and_rank_eq ℓ S
-    have hYX := (A.localSubspaceOrderHom ℓ).monotone hle
-    have hKernel : X ⊓ pullbackTensorValuation ev ⊥ = (A.localSubspaceOrderHom ℓ K).map (l - u • l') := by
-      rw [← loc_int_kernel_part_eq, hKernelCondition, loc_int_image_of_left_inv ℓ hs]
-    have h1 := (A.local_matrix_image_le ℓ _ _).trans ((A.localSubspaceOrderHom ℓ).monotone hl)
-    have h2 := (A.local_matrix_image_le ℓ _ _).trans ((A.localSubspaceOrderHom ℓ).monotone hl')
-    have hC : (A.localSubspaceOrderHom ℓ K).map l' ∈ T.C (Fin (d + 1) × h.D) := T.map_mem_closed _ _
-      (A.local_image_pure_and_rank_eq ℓ K).1.1
-    have hK : X ⊓ pullbackTensorValuation ev ⊥ ≤ Y ⊔ T.approx_tensor_pow q X := by
-      rw [hKernel, sub_eq_add_neg, ← neg_smul]
-      refine (FiniteJetPairings.matrix_map_add_le_sup _ _ _).trans (sup_le_sup h1 ?_)
-      rw [← Matrix.one_mul l', ← Matrix.smul_mul, ← subspace_map_map_eq_mul,
-        A.local_scalar_map_eq_valuation_shift ℓ _ hC _ (neg_ne_zero.2 hu), show padicValInt ℓ (-u) = padicValInt ℓ u by simp [padicValInt]]
-      exact (ClosedSubspaceSystem.shift_le_shift_iff_closed _ hC hX.1.1).2 h2
-    have hNormEstimate : ENNReal.ofReal (q * (subspaceRank S' - subspaceRank S)) ≤ T.rel (X.map ev) (Y.map ev) := by
-      rw [← hX.2, ← hY.2, RelativeRankSubspaceSystem.rel_map_map_eq_rel_sup_inf_kernel T.toRelativeRankSubspaceSystem ev hYX]
-      refine le_trans ?_ (T.toRelativeRankSubspaceSystem.rel_le_rel_of_right_ge X (sup_le le_sup_left hK))
-      have hqo : 0 ≤ q * T.endomorphismRank Y := mul_nonneg hq0 ENNReal.toReal_nonneg
-      rw [mul_sub, ENNReal.ofReal_sub _ hqo]
-      exact tsub_le_iff_right.2 (by
-        rw [← FiniteJetPairings.rel_truncation_add_rel_eq_rank_mul hX.1 hYX hq0,
-          ← T.toRelativeRankSubspaceSystem.rel_eq_rel_inf_right Y (T.approx_tensor_pow q (T.o.pow (Fin (d + 1) × h.D))), hY.1.2.2 q hq0, hY.1.rel_shift_closed_eq hq0])
-    have hB : X.map ev ≤ A.localSubspaceOrderHom ℓ (S.map (castIntMatrix ℚ ev)) := by
-      simpa [← hImageSetIdentity] using A.local_matrix_image_le ℓ ev S'
-    have hm := subspace_map_mono ev hYX
-    unfold localMatrixDefectENNReal
-    rw [← hImageSetIdentity]
-    have hch := T.toRelativeRankSubspaceSystem.rel_eq_sup_add_inf_fixed (hm.trans hB) (X.map ev)
-    rw [sup_eq_left.2 hB, sup_eq_right.2 hm, inf_eq_right.2 hB, inf_eq_left.2 hm] at hch
-    rw [hch]
-    exact add_le_add le_rfl (by simpa [q] using hNormEstimate)
-
 open Real ArithmeticShukta in
 /-- The normalized logarithmic evaluation defect bounds the saturation rank gain times the logarithm of the positive integer evaluation point. -/
 theorem log_q_mul_saturation_rank_gain_le {k : ℕ} (E : h.IntegralNumberFieldNodeFamily k) (hg : ∀ v, E.integralNodeMatrices v = !![1, ((v : ℕ) : 𝓞 L); 0, 1])
@@ -933,7 +820,116 @@ theorem log_q_mul_saturation_rank_gain_le {k : ℕ} (E : h.IntegralNumberFieldNo
   classical
   obtain ⟨d, rfl⟩ : ∃ d, e = d + 1 := by simpa
   have hd : d + 1 ≤ 2 * E.totalWindowRadius + 1 := by omega
-  obtain ⟨c, hc0, hcs, htau⟩ := exists_padic_defect_weights_of_saturation h E hg hQ hd _ le_rfl
+  have exists_padic_defect_weights_of_saturation {d : ℕ} (hd : d + 1 ≤ 2 * E.totalWindowRadius + 1) : let P (m : Multiset (Fin k)) := h.e _ (partialSaturationSubspace E.toDivisorFiltrationData (d + 1) m (d + 1))
+      let C := h.e _ (E.divisorConstrainedLevel (d + 1))
+      let ev := restrictScalarsMatrix h.ω (homogeneousEvaluationMatrix ((Q : 𝓞 L), (1 : 𝓞 L)) (d + 1))
+      ∀ m : Multiset (Fin k), m ≤ saturationNodeMultiset E.toDivisorFiltrationData →
+      ∃ c : Fin k → ℝ, (∀ v, 0 ≤ c v) ∧ ∑ v, c v = subspaceRank (P m) - subspaceRank C ∧
+        ∀ ℓ : Nat.Primes, h.A.localMatrixDefectENNReal ℓ ev (P m) +
+            ENNReal.ofReal (∑ v : Fin k, (padicValInt ℓ ((Q : ℤ) + ((v : ℕ) : ℤ)) : ℝ) * c v) ≤
+          h.A.localMatrixDefectENNReal ℓ ev C := by
+    intro P C ev m hm
+    classical
+    have hp := ShearNodeDegreeBounds.shear_nat_point_avoids_nodes h E hg hQ
+    induction m using Multiset.induction_on with
+    | empty =>
+      refine ⟨0, fun _ ↦ le_rfl, ?_, fun ℓ ↦ ?_⟩ <;> simp [P, C, partial_saturation_empty_eq_constraint]
+    | cons v m ih =>
+      obtain ⟨c, hc0, hcs, htau⟩ := ih ((Multiset.le_cons_self m v).trans hm)
+      set Δ := subspaceRank (P (v ::ₘ m)) - subspaceRank (P m)
+      have hcard : d + 1 ≤ d + Multiset.card (v ::ₘ m) := by simp
+      have hle : P m ≤ P (v ::ₘ m) := OrderHomClass.mono (h.e _)
+        (partial_saturation_le_cons E.toDivisorFiltrationData (by omega) v)
+      have hDelta := sub_nonneg.mpr (subspace_rank_mono hle)
+      refine ⟨fun w ↦ (if w = v then Δ else 0) + c w, fun w ↦ ?_, ?_, fun ℓ ↦ ?_⟩
+      · grind
+      · simp [Δ, sum_add_distrib, hcs]
+      simp [mul_add, sum_add_distrib, mul_ite, mul_zero, mem_univ, ↓reduceIte]
+      refine (add_le_add le_rfl ENNReal.ofReal_add_le).trans ?_
+      rw [← add_assoc, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+      refine (add_le_add ?_ le_rfl).trans (htau ℓ)
+      obtain ⟨B, hB⟩ := restricted_linear_factor_split h Q d
+      let l := restrictScalarsMatrix h.ω (linearPolynomialMulMatrix (1 : 𝓞 L) ((v : ℕ) : 𝓞 L) d)
+      let l' := restrictScalarsMatrix h.ω (linearPolynomialMulMatrix (0 : 𝓞 L) 1 d)
+      let u : ℤ := Q + (v : ℕ)
+      have hu : u ≠ 0 := by omega
+      have hX : l - u • l' = restrictScalarsMatrix h.ω (linearPolynomialMulMatrix (1 : 𝓞 L) (-(Q : 𝓞 L)) d) := by
+        let R : Matrix (Fin (d + 1)) (Fin d) (𝓞 L) →+ _ :=
+          AddMonoidHom.mk' _ (restrict_scalars_matrix_add h.ω)
+        change R _ - u • R _ = R _
+        rw [← map_zsmul, ← map_sub]
+        congr 1
+        ext i j
+        simp only [Matrix.sub_apply, Matrix.smul_apply, linearPolynomialMulMatrix]
+        split_ifs <;> push_cast <;> simp [zsmul_eq_mul, u]; ring
+      have hs : B * (l - u • l') = 1 := by rwa [hX]
+      let S := P m
+      let S' := P (v ::ₘ m)
+      let K := h.e _ (partialSaturationSubspace E.toDivisorFiltrationData (d + 1) (v ::ₘ m) d)
+      have hImageSetIdentity : S.map (castIntMatrix ℚ ev) = S'.map (castIntMatrix ℚ ev) := by
+        simp only [S, S', P, ev, ← h.toExt.embed_integral_matrix_image]
+        simp only [toF, homogeneous_evaluation_matrix_map, map_natCast, map_one]
+        rw [partial_saturation_shear_eval_image_eq E hp hd ((Multiset.le_cons_self m v).trans hm),
+          partial_saturation_shear_eval_image_eq E hp hd hm]
+      have hKernelCondition : integerMatrixKernelPart ev S' = integerMatrixSubspaceImage (l - u • l') K := by
+        rw [hX]
+        simp only [S', P, K, ev, integerMatrixSubspaceImage, ← h.toExt.embed_integral_matrix_image]
+        simp [toF, linear_polynomial_mul_matrix_map]
+        change _ ⊓ pullbackTensorValuation (castIntMatrix ℚ _) ⊥ = _
+        rw [show castIntMatrix ℚ (restrictScalarsMatrix h.ω _) = restrictScalarsMatrix h.b (toF _) from (restrict_scalars_matrix_integral_cast h.ω h.b h.b_eq _).symm]
+        simp only [toF, homogeneous_evaluation_matrix_map, map_natCast, map_one]
+        rw [← map_bot (h.e Unit), ← h.restriction_embedding_comap, ← map_inf,
+          pullback_bot_homogeneous_evaluation hp.1 d,
+          ← (partial_saturation_pullback_transverse E.toDivisorFiltrationData (AffineEvaluationKernels.isOffDivisor_neg h E hp) hcard), SubspaceSystem.Sub.map_pullback_eq_range_inf, inf_comm]
+      have hl : integerMatrixSubspaceImage l K ≤ S := by
+        simp only [S, P, l, K, integerMatrixSubspaceImage, ← h.toExt.embed_integral_matrix_image,
+          toF, linear_polynomial_mul_matrix_map]
+        apply OrderHomClass.mono (h.e _)
+        rw [partial_saturation_cons_eq_pullback E.toDivisorFiltrationData (d + 1) v m d, ShearNodeDegreeBounds.local_size_eq h E hg]
+        exact SubspaceSystem.Sub.matrix_map_comap_le _ _
+      have hl' : integerMatrixSubspaceImage l' K ≤ S' := by
+        simp only [S', P, l', K, integerMatrixSubspaceImage, ← h.toExt.embed_integral_matrix_image,
+          toF, linear_polynomial_mul_matrix_map]
+        exact OrderHomClass.mono (h.e _) (partial_saturation_map_linear_le E.toDivisorFiltrationData hcard 0 1)
+      let A := h.A
+      let T := (A.pl ℓ).T
+      set X := A.localSubspaceOrderHom ℓ S'
+      set Y := A.localSubspaceOrderHom ℓ S
+      let q : ℝ := padicValInt ℓ u
+      have hq0 : 0 ≤ q := Nat.cast_nonneg _
+      have hX := A.local_image_pure_and_rank_eq ℓ S'
+      have hY := A.local_image_pure_and_rank_eq ℓ S
+      have hYX := (A.localSubspaceOrderHom ℓ).monotone hle
+      have hKernel : X ⊓ pullbackTensorValuation ev ⊥ = (A.localSubspaceOrderHom ℓ K).map (l - u • l') := by
+        rw [← loc_int_kernel_part_eq, hKernelCondition, loc_int_image_of_left_inv ℓ hs]
+      have h1 := (A.local_matrix_image_le ℓ _ _).trans ((A.localSubspaceOrderHom ℓ).monotone hl)
+      have h2 := (A.local_matrix_image_le ℓ _ _).trans ((A.localSubspaceOrderHom ℓ).monotone hl')
+      have hC : (A.localSubspaceOrderHom ℓ K).map l' ∈ T.C (Fin (d + 1) × h.D) := T.map_mem_closed _ _
+        (A.local_image_pure_and_rank_eq ℓ K).1.1
+      have hK : X ⊓ pullbackTensorValuation ev ⊥ ≤ Y ⊔ T.approx_tensor_pow q X := by
+        rw [hKernel, sub_eq_add_neg, ← neg_smul]
+        refine (FiniteJetPairings.matrix_map_add_le_sup _ _ _).trans (sup_le_sup h1 ?_)
+        rw [← Matrix.one_mul l', ← Matrix.smul_mul, ← subspace_map_map_eq_mul,
+          A.local_scalar_map_eq_valuation_shift ℓ _ hC _ (neg_ne_zero.2 hu), show padicValInt ℓ (-u) = padicValInt ℓ u by simp [padicValInt]]
+        exact (ClosedSubspaceSystem.shift_le_shift_iff_closed _ hC hX.1.1).2 h2
+      have hNormEstimate : ENNReal.ofReal (q * (subspaceRank S' - subspaceRank S)) ≤ T.rel (X.map ev) (Y.map ev) := by
+        rw [← hX.2, ← hY.2, RelativeRankSubspaceSystem.rel_map_map_eq_rel_sup_inf_kernel T.toRelativeRankSubspaceSystem ev hYX]
+        refine le_trans ?_ (T.toRelativeRankSubspaceSystem.rel_le_rel_of_right_ge X (sup_le le_sup_left hK))
+        have hqo : 0 ≤ q * T.endomorphismRank Y := mul_nonneg hq0 ENNReal.toReal_nonneg
+        rw [mul_sub, ENNReal.ofReal_sub _ hqo]
+        exact tsub_le_iff_right.2 (by
+          rw [← FiniteJetPairings.rel_truncation_add_rel_eq_rank_mul hX.1 hYX hq0,
+            ← T.toRelativeRankSubspaceSystem.rel_eq_rel_inf_right Y (T.approx_tensor_pow q (T.o.pow (Fin (d + 1) × h.D))), hY.1.2.2 q hq0, hY.1.rel_shift_closed_eq hq0])
+      have hB : X.map ev ≤ A.localSubspaceOrderHom ℓ (S.map (castIntMatrix ℚ ev)) := by
+        simpa [← hImageSetIdentity] using A.local_matrix_image_le ℓ ev S'
+      have hm := subspace_map_mono ev hYX
+      unfold localMatrixDefectENNReal
+      rw [← hImageSetIdentity]
+      have hch := T.toRelativeRankSubspaceSystem.rel_eq_sup_add_inf_fixed (hm.trans hB) (X.map ev)
+      rw [sup_eq_left.2 hB, sup_eq_right.2 hm, inf_eq_right.2 hB, inf_eq_left.2 hm] at hch
+      rw [hch]
+      exact add_le_add le_rfl (by simpa [q] using hNormEstimate)
+  obtain ⟨c, hc0, hcs, htau⟩ := exists_padic_defect_weights_of_saturation hd _ le_rfl
   dsimp only at hcs
   rw [partial_saturation_full_eq_saturated E.toDivisorFiltrationData hd, h.restriction_embedding_rank, h.restriction_embedding_rank] at hcs
   have hE := h.deg.summable (restrictScalarsMatrix h.ω (homogeneousEvaluationMatrix ((Q : 𝓞 L), (1 : 𝓞 L)) (d + 1))) _ (h.is_generated_restriction_image _ (NodeCoefficientCuts.node_subspace_is_generated h E (d + 1)))

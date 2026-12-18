@@ -1095,27 +1095,6 @@ lemma status_fiber_indicator {R : Type} {a : Bool ⊕ R → F} (k : Bool → ℕ
     rcases val_field_bit_eq_zero_or_one (a (inl false)) with hf | hf <;>
     simp_all [sum_option, EncodesOptionalStatus, forall_bool, unitStep, funext_iff]
 
-lemma pointwise_decomposition_from_local (h : PairingFactors D i p γ A) (C : PermutationStatusData π) (r) :
-    HasPointwiseStatusDecomposition D i p 1 0
-    (fun X : J × Bool → Bool × L → F ↦
-      unitStep (∀ b k, X (cond b (C.tagPartner r) r) (false, k) = X (cond (!b) (C.tagPartner r) r) (true, k)))
-    (fun X μ ↦ C.orbitFactor A X r μ) fun _ μ b ↦ if C.tagPartner r ≠ r ∧ μ (inl (inl b)) = 1 then 1 else 0 := by
-  by_cases hr : C.tagPartner r = r
-  · refine ((HasPointwiseStatusDecomposition.const (m := 0)
-      (f := fun X : J × Bool → Bool × L → F ↦ unitStep (∀ i, X r (false, i) = X r (true, i)))
-      (fun _ ↦ (IsSignValue.unitStep _).support_in) fun _ ↦ valuation_norm_prop_indicator_le_one _).mono
-      zero_le_one le_rfl).congr (fun _ ↦ by simp [hr]) fun X k ↦ ?_
-    rw [Fintype.sum_eq_single 0 (fun μ hm ↦ by simp [orbitFactor, hr, hm])]
-    simp [orbitFactor, hr]
-  · refine (HasPointwiseStatusDecomposition.trivialObject fun X ↦ h.upperTriangularBound fun q ↦
-      X (cond q.1 (C.tagPartner r) r) q.2).congr (fun X ↦ rfl) fun X k ↦ ?_
-    simp only [orbitFactor, ne_eq, hr, not_false_eq_true, true_and, ↓reduceIte]
-    rw [sum_function_on_sum_type]
-    simp only [elim_inl, mul_sum, sum_comm (s := (univ : Finset ValuationSplitState))]
-    refine sum_congr rfl fun a _ ↦ sum_congr rfl fun θ _ ↦ ?_
-    symm
-    exact status_fiber_indicator k _ fun hz ↦ h.flags true a θ (X (C.tagPartner r)) (prod_ne_zero_iff.mp hz true (mem_univ _))
-
 lemma comparison_count_eq_forward_support (hk : card J ≤ 2 ^ k) (C : PermutationStatusData π) m b :
     comparisonMap (C.assemblePairingCoordinates codeMap tripleMap maskMap c m) b = #{p : J × Bool | C.Forward p.2 p.1 ∧ m p (inl (inl b)) = 1} := by
   unfold comparisonMap transferComparisonCount
@@ -1129,7 +1108,26 @@ theorem permutation_pairing_status_decomp (hk : card J ≤ 2 ^ k) (h : PairingFa
     HasPointwiseStatusDecomposition D i p (2 * card J) (card J * card L)
       (fun x : J × Bool × L → F ↦ unitStep (∀ y i, x (y, false, i) = x (π y, true, i)))
       (fun x y ↦ pairedKernel codeMap tripleMap maskMap A c x y * digitProductMeasure y) fun _ y ↦ comparisonMap y := by
-  have H := (HasPointwiseStatusDecomposition.finiteProduct fun r : C.OrbitRep ↦ pointwise_decomposition_from_local h C r.1).densitySubgraph (fun _ (_ : J × L → F) ↦ (1 : ValuationLaurentAlgebra))
+  have pointwise_decomposition_from_local (r) : HasPointwiseStatusDecomposition D i p 1 0
+      (fun X : J × Bool → Bool × L → F ↦
+        unitStep (∀ b k, X (cond b (C.tagPartner r) r) (false, k) = X (cond (!b) (C.tagPartner r) r) (true, k)))
+      (fun X μ ↦ C.orbitFactor A X r μ) fun _ μ b ↦ if C.tagPartner r ≠ r ∧ μ (inl (inl b)) = 1 then 1 else 0 := by
+    by_cases hr : C.tagPartner r = r
+    · refine ((HasPointwiseStatusDecomposition.const (m := 0)
+        (f := fun X : J × Bool → Bool × L → F ↦ unitStep (∀ i, X r (false, i) = X r (true, i)))
+        (fun _ ↦ (IsSignValue.unitStep _).support_in) fun _ ↦ valuation_norm_prop_indicator_le_one _).mono
+        zero_le_one le_rfl).congr (fun _ ↦ by simp [hr]) fun X k ↦ ?_
+      rw [Fintype.sum_eq_single 0 (fun μ hm ↦ by simp [orbitFactor, hr, hm])]
+      simp [orbitFactor, hr]
+    · refine (HasPointwiseStatusDecomposition.trivialObject fun X ↦ h.upperTriangularBound fun q ↦
+        X (cond q.1 (C.tagPartner r) r) q.2).congr (fun X ↦ rfl) fun X k ↦ ?_
+      simp only [orbitFactor, ne_eq, hr, not_false_eq_true, true_and, ↓reduceIte]
+      rw [sum_function_on_sum_type]
+      simp only [elim_inl, mul_sum, sum_comm (s := (univ : Finset ValuationSplitState))]
+      refine sum_congr rfl fun a _ ↦ sum_congr rfl fun θ _ ↦ ?_
+      symm
+      exact status_fiber_indicator k _ fun hz ↦ h.flags true a θ (X (C.tagPartner r)) (prod_ne_zero_iff.mp hz true (mem_univ _))
+  have H := (HasPointwiseStatusDecomposition.finiteProduct fun r : C.OrbitRep ↦ pointwise_decomposition_from_local r.1).densitySubgraph (fun _ (_ : J × L → F) ↦ (1 : ValuationLaurentAlgebra))
     completeSidedPayload (fun _ _ ↦ IsSignValue.trivialObject.support_in) (m' := card J * card L) fun _ ↦ by
       simp [card_prod, ZMod.card]
   refine (H.mono ?_ (by simp)).congr (fun x ↦ ?_) fun x k ↦ ?_
@@ -1179,85 +1177,6 @@ def orbitLoad (c : J → TagBits τ) (l w : ℕ) (γ : ℝ) (α : J × SourceSlo
       wt (fun o ↦ α (r.1, inr (r.2, o))) * w / 2 +
     γ * wt fun b ↦ α (r.1, inr (r.2, some (inl b)))
 
-/-- The sum of orbit factor products has cut rank bounded by the total one sided quadratic load. -/
-lemma cut_rank_orbit_prod_le_load (h : PairingFactors D i p γ A) (hc : EncodesPermutation c π)
-    (C : PermutationStatusData π) α s :
-    HasSplitLogRankBound (fun q : J × Bool × L ↦ decide (c q.1 none = 1) && q.2.1)
-      (∑ j, orbitLoad c (card L) w γ α (j, s))
-      fun x ↦ ∑ v, ∏ r : C.OrbitRep, C.orbitFactorAtActivity A α (completeSidedPayload x v) r := by
-  let vr (p : J × Bool) (q : Bool × L) : (J × Bool × L) ⊕ (J × L) :=
-    if q.1 = p.2 then inl (p.1, q) else inr (p.1, q.2)
-  let sd := elim (fun q : J × Bool × L ↦ decide (c q.1 none = 1) && q.2.1)
-    (fun q : J × L ↦ decide (c q.1 none = 1) && !s)
-  have hside (p q) : sd (vr p q) = (decide (c p.1 none = 1) && if p.2 = s then q.1 else p.2) := by
-    unfold vr sd
-    split <;> simp_all <;> grind
-  have hpayload x v : completeSidedPayload x v = fun p q ↦ elim x v (vr p q) := by
-    funext p q
-    unfold completeSidedPayload vr
-    split <;> rfl
-  let load (r : J × Bool) := if r.2 = s then orbitLoad c (card L) w γ α r else 0
-  have side (r : J × Bool) : (C.tagPartner r).2 = r.2 := rfl
-  have rev r (n : C.tagPartner r ≠ r) : C.tagPartner (C.tagPartner r) ≠ C.tagPartner r :=
-    (C.orbit_props r).1.symm ▸ n.symm
-  have active r (n : C.tagPartner r ≠ r) : c r.1 none = 1 :=
-    byContradiction fun e ↦ n (Prod.ext (C.fix _ _ (hc.idle _ e)) rfl)
-  have act r : c (C.tagPartner r).1 none = c r.1 none := by
-    by_cases n : C.tagPartner r = r
-    · rw [n]
-    grind
-  have hb (r : J × Bool) : HasSplitLogRankBound sd
-      (load r + if C.tagPartner r = r then 0 else load (C.tagPartner r))
-      fun z ↦ C.orbitFactorAtActivity A α (fun p q ↦ z (vr p q)) r := by
-    by_cases ht : r.2 = s
-    · simp only [load, side, ht, ite_true]
-      split
-      next n =>
-        rw [add_zero]
-        by_cases ha : ∀ o, α (r.1, inr (r.2, o)) = 0
-        · refine ((finiteProduct fun i ↦ diagonalLift (sd := sd)
-            (vr r (false, i)) (vr r (true, i))).mono ?_).congr fun z ↦ ?_
-          · simp only [hside, ht, ite_true]
-            by_cases hc : c r.1 none = 1 <;> simp [orbitLoad, wt, ha, hc]
-          · rw [prod_prop_indicator]
-            simp [orbitFactorAtActivity, orbitFactor, MatchesOrbitActivity, n, ha, ← prop_indicator_mul]
-        · exact inducedConstruction.congr fun z ↦ by
-            simp [orbitFactorAtActivity, MatchesOrbitActivity, n, (eq_comm (a := (0 : F))), ha]
-      next n =>
-        have h0 := active r n
-        have np := rev r n
-        have h1 := active _ np
-        by_cases hQ : ∃ μ, C.MatchesOrbitActivity (w := w) α r μ ∧ C.MatchesOrbitActivity α (C.tagPartner r) μ
-        · obtain ⟨m, q0, q1⟩ := hQ
-          simp only [MatchesOrbitActivity, n, np, ne_eq, not_false_eq_true, prop_indicator_true_eq_one, one_mul] at q0 q1
-          have hwit (μ : PairingWitnessCoordinate (Bool ⊕ R) w → F) :
-              (C.MatchesOrbitActivity α r μ ∧ C.MatchesOrbitActivity α (C.tagPartner r) μ) ↔ μ ∘ inl = m ∘ inl := by
-            simp [MatchesOrbitActivity, n, np, ← q0, ← q1, Option.forall, funext_iff]
-          have wo : wt (fun o ↦ Option.elim o 1 fun j ↦ m (inl j)) = 1 + wt (m ∘ inl) := by
-            rw [wt, wt, card_filter, card_filter, sum_option]
-            exact congrArg (· + _) (ite_eq_left rfl)
-          refine (((h.cut (m ∘ inl)).reindexSubspace (fun q ↦ vr (cond q.1 (C.tagPartner r) r) q.2) ?_).mono
-            (le_of_eq ?_)).congr fun z ↦ ?_
-          · rintro ⟨_ | _, q⟩ <;> simp [hside, ht, side, h0, h1]
-          · simp [orbitLoad, h0, h1, ← q0, ← q1, wo, statusFlagWeight]
-            ring
-          · simp only [orbitFactorAtActivity, orbitFactor, n, ↓reduceIte, prop_indicator_mul, hwit]
-            rw [sum_function_on_sum_type]
-            simp only [comp_def, elim_inl, ← mul_sum, sum_indicator_eq_right_apply]
-        · simp only [not_exists] at hQ
-          exact inducedConstruction.congr fun z ↦ by simp [orbitFactorAtActivity, n, prop_indicator_mul, hQ]
-    · simp only [load, ht, side, ite_false, ite_self, zero_add]
-      refine localExpansion (decide (c r.1 none = 1) && r.2) fun z z' H ↦ ?_
-      have e0 q := H (vr r q) (by simp [hside, ht])
-      have e1 q := H (vr (C.tagPartner r) q) (by simp [hside, ht, side, act r])
-      simp only [orbitFactorAtActivity, orbitFactor, prod_bool, cond, e0, e1]
-  refine ((HasSplitLogRankBound.joinVal _ (finiteProduct fun r : C.OrbitRep ↦ hb r)).mono
-    (le_of_eq ?_)).congr fun x ↦ by simp only [hpayload]
-  trans ∑ p, load p
-  · rw [sum_pair C.orbit_props]
-    grind
-  cases s <;> simp [load, sum_prod_type]
-
 /-- The cut rank of a permutation pairing with prescribed activity is bounded by its active row count and mask weights. -/
 theorem fixed_activity_permutation_rank_le (hk : card J ≤ 2 ^ k) (hγ : 0 ≤ γ) (h : PairingFactors D i p γ A) (hc : EncodesPermutation c π) (C : PermutationStatusData π)
     (α) :
@@ -1289,6 +1208,81 @@ theorem fixed_activity_permutation_rank_le (hk : card J ≤ 2 ^ k) (hγ : 0 ≤ 
     refine sum_congr rfl fun v _ ↦ ?_
     rw [← sum_prod_dependent_assignments]
   by_cases hl : ∀ j b, c j none = α (j, inl b)
+  have cut_rank_orbit_prod_le_load s : HasSplitLogRankBound (fun q : J × Bool × L ↦ decide (c q.1 none = 1) && q.2.1)
+        (∑ j, orbitLoad c (card L) w γ α (j, s))
+        fun x ↦ ∑ v, ∏ r : C.OrbitRep, C.orbitFactorAtActivity A α (completeSidedPayload x v) r := by
+    let vr (p : J × Bool) (q : Bool × L) : (J × Bool × L) ⊕ (J × L) :=
+      if q.1 = p.2 then inl (p.1, q) else inr (p.1, q.2)
+    let sd := elim (fun q : J × Bool × L ↦ decide (c q.1 none = 1) && q.2.1)
+      (fun q : J × L ↦ decide (c q.1 none = 1) && !s)
+    have hside (p q) : sd (vr p q) = (decide (c p.1 none = 1) && if p.2 = s then q.1 else p.2) := by
+      unfold vr sd
+      split <;> simp_all <;> grind
+    have hpayload x v : completeSidedPayload x v = fun p q ↦ elim x v (vr p q) := by
+      funext p q
+      unfold completeSidedPayload vr
+      split <;> rfl
+    let load (r : J × Bool) := if r.2 = s then orbitLoad c (card L) w γ α r else 0
+    have side (r : J × Bool) : (C.tagPartner r).2 = r.2 := rfl
+    have rev r (n : C.tagPartner r ≠ r) : C.tagPartner (C.tagPartner r) ≠ C.tagPartner r :=
+      (C.orbit_props r).1.symm ▸ n.symm
+    have active r (n : C.tagPartner r ≠ r) : c r.1 none = 1 :=
+      byContradiction fun e ↦ n (Prod.ext (C.fix _ _ (hc.idle _ e)) rfl)
+    have act r : c (C.tagPartner r).1 none = c r.1 none := by
+      by_cases n : C.tagPartner r = r
+      · rw [n]
+      grind
+    have hb (r : J × Bool) : HasSplitLogRankBound sd
+        (load r + if C.tagPartner r = r then 0 else load (C.tagPartner r))
+        fun z ↦ C.orbitFactorAtActivity A α (fun p q ↦ z (vr p q)) r := by
+      by_cases ht : r.2 = s
+      · simp only [load, side, ht, ite_true]
+        split
+        next n =>
+          rw [add_zero]
+          by_cases ha : ∀ o, α (r.1, inr (r.2, o)) = 0
+          · refine ((finiteProduct fun i ↦ diagonalLift (sd := sd)
+              (vr r (false, i)) (vr r (true, i))).mono ?_).congr fun z ↦ ?_
+            · simp only [hside, ht, ite_true]
+              by_cases hc : c r.1 none = 1 <;> simp [orbitLoad, wt, ha, hc]
+            · rw [prod_prop_indicator]
+              simp [orbitFactorAtActivity, orbitFactor, MatchesOrbitActivity, n, ha, ← prop_indicator_mul]
+          · exact inducedConstruction.congr fun z ↦ by
+              simp [orbitFactorAtActivity, MatchesOrbitActivity, n, (eq_comm (a := (0 : F))), ha]
+        next n =>
+          have h0 := active r n
+          have np := rev r n
+          have h1 := active _ np
+          by_cases hQ : ∃ μ, C.MatchesOrbitActivity (w := w) α r μ ∧ C.MatchesOrbitActivity α (C.tagPartner r) μ
+          · obtain ⟨m, q0, q1⟩ := hQ
+            simp only [MatchesOrbitActivity, n, np, ne_eq, not_false_eq_true, prop_indicator_true_eq_one, one_mul] at q0 q1
+            have hwit (μ : PairingWitnessCoordinate (Bool ⊕ R) w → F) :
+                (C.MatchesOrbitActivity α r μ ∧ C.MatchesOrbitActivity α (C.tagPartner r) μ) ↔ μ ∘ inl = m ∘ inl := by
+              simp [MatchesOrbitActivity, n, np, ← q0, ← q1, Option.forall, funext_iff]
+            have wo : wt (fun o ↦ Option.elim o 1 fun j ↦ m (inl j)) = 1 + wt (m ∘ inl) := by
+              rw [wt, wt, card_filter, card_filter, sum_option]
+              exact congrArg (· + _) (ite_eq_left rfl)
+            refine (((h.cut (m ∘ inl)).reindexSubspace (fun q ↦ vr (cond q.1 (C.tagPartner r) r) q.2) ?_).mono
+              (le_of_eq ?_)).congr fun z ↦ ?_
+            · rintro ⟨_ | _, q⟩ <;> simp [hside, ht, side, h0, h1]
+            · simp [orbitLoad, h0, h1, ← q0, ← q1, wo, statusFlagWeight]
+              ring
+            · simp only [orbitFactorAtActivity, orbitFactor, n, ↓reduceIte, prop_indicator_mul, hwit]
+              rw [sum_function_on_sum_type]
+              simp only [comp_def, elim_inl, ← mul_sum, sum_indicator_eq_right_apply]
+          · simp only [not_exists] at hQ
+            exact inducedConstruction.congr fun z ↦ by simp [orbitFactorAtActivity, n, prop_indicator_mul, hQ]
+      · simp only [load, ht, side, ite_false, ite_self, zero_add]
+        refine localExpansion (decide (c r.1 none = 1) && r.2) fun z z' H ↦ ?_
+        have e0 q := H (vr r q) (by simp [hside, ht])
+        have e1 q := H (vr (C.tagPartner r) q) (by simp [hside, ht, side, act r])
+        simp only [orbitFactorAtActivity, orbitFactor, prod_bool, cond, e0, e1]
+    refine ((HasSplitLogRankBound.joinVal _ (finiteProduct fun r : C.OrbitRep ↦ hb r)).mono
+      (le_of_eq ?_)).congr fun x ↦ by simp only [hpayload]
+    trans ∑ p, load p
+    · rw [sum_pair C.orbit_props]
+      grind
+    cases s <;> simp [load, sum_prod_type]
   · simp only [prop_indicator_eq_one_of hl, one_mul]
     let flags := wt fun r : J × Bool × Bool ↦ α (r.1, inr (r.2.1, some (inl r.2.2)))
     have hS : ∑ j, orbitLoad c (card L) w γ α (j, false) + ∑ j, orbitLoad c (card L) w γ α (j, true) =
@@ -1298,8 +1292,8 @@ theorem fixed_activity_permutation_rank_le (hk : card J ≤ 2 ^ k) (hγ : 0 ≤ 
       exact sum_congr rfl fun j _ ↦ by ring
     have h0 : 0 ≤ γ * flags := by positivity
     by_cases hs : ∑ j, orbitLoad c (card L) w γ α (j, false) ≤ ∑ j, orbitLoad c (card L) w γ α (j, true)
-    · exact (cut_rank_orbit_prod_le_load h hc C α false).mono (by linarith)
-    · exact (cut_rank_orbit_prod_le_load h hc C α true).mono (by linarith)
+    · exact (cut_rank_orbit_prod_le_load false).mono (by linarith)
+    · exact (cut_rank_orbit_prod_le_load true).mono (by linarith)
   · simpa only [prop_indicator_eq_zero_of_not hl, zero_mul] using inducedConstruction
 end
 

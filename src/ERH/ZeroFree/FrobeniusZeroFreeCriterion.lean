@@ -148,16 +148,15 @@ theorem weighted_log_smoothed_sum_nonneg {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a 
                                positivity
 
 open Chebyshev in
-theorem log_smoothed_sum_exp_eq_zero {u : ℝ} (hu : u ≤ 0) : logSmoothedPrimeSum (exp u) = 0 := by
-  have h1 : exp u < ((1 : ℕ) : ℝ) + 1 := (exp_le_one_iff.2 hu).trans_lt (by norm_num)
-  rw [← weighted_log_smoothed_one_eq, weighted_log_smoothed_eq_finite_ramps _ h1]
-  rfl
-
 open Chebyshev in
 theorem log_smoothed_sum_exp_le_log_four_mul (u : ℝ) : logSmoothedPrimeSum (exp u) ≤ log 4 * exp u := by
   have h4 : 0 ≤ log (4 : ℝ) := by positivity
   rcases le_or_gt u 0 with hu | hu
-  · rw [log_smoothed_sum_exp_eq_zero hu]
+  have log_smoothed_sum_exp_eq_zero : logSmoothedPrimeSum (exp u) = 0 := by
+    have h1 : exp u < ((1 : ℕ) : ℝ) + 1 := (exp_le_one_iff.2 hu).trans_lt (by norm_num)
+    rw [← weighted_log_smoothed_one_eq, weighted_log_smoothed_eq_finite_ramps _ h1]
+    rfl
+  · rw [log_smoothed_sum_exp_eq_zero]
     positivity
   obtain ⟨N, hN⟩ := exists_nat_gt (exp u)
   have hN' : ∀ v ≤ u, exp v < (N : ℝ) + 1 := fun v hv ↦
@@ -406,37 +405,6 @@ theorem lipschitz_integrated_weighted_discrep {a : ℕ → ℝ} (ha : ∀ p, 0 �
   rw [(h t).deriv]
   exact abs_weighted_discrep_le_two_add_abs ha ha' α t
 
-/-- The Laplace transform of the weighted log smoothed prime sum equals the weighted logarithmic prime Dirichlet series divided by the squared parameter. -/
-theorem laplace_weighted_smoothed_eq_prime_dir {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) (ha' : ∀ p, a p ≤ 1)
-    {w : ℂ} (hw : 1 < w.re) :
-    ∫ t in Ioi (0 : ℝ), (weightedLogSmoothedPrimeSum a (exp t) : ℂ) * Complex.exp (-w * t) =
-      (w ^ 2)⁻¹ * ∑' p : Nat.Primes, (a p * log p : ℂ) * (p : ℂ) ^ (-w) := by
-  have h : 0 < w.re := by linarith
-  let F (p : Nat.Primes) (t : ℝ) :=
-    ((a p * log p : ℝ) : ℂ) * ((max (t - log p) 0 : ℝ) * Complex.exp (-w * t))
-  have hi (p : Nat.Primes) : IntegrableOn (F p) (Ioi 0) :=
-    (integrableOn_complex_ramp_exp (log_natCast_nonneg _) h).const_mul _
-  have he (t : ℝ) : (∑' p, F p t) =
-      (weightedLogSmoothedPrimeSum a (exp t) : ℂ) * Complex.exp (-w * t) := by
-    simpa only [F, Complex.ofReal_mul, mul_assoc] using
-      ((Complex.hasSum_ofReal.mpr (primeRamps a t)).mul_right (Complex.exp (-w * t))).tsum_eq
-  simp_rw [← he]
-  rw [← integral_tsum_of_summable_integral_norm hi (by
-    refine (((summable_log_mul_nat_rpow hw).subtype Nat.Prime).div_const (w.re ^ 2)).of_nonneg_of_le
-      (fun p ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun p ↦ ?_
-    change _ ≤ log p * (p : ℝ) ^ (-w.re) / w.re ^ 2
-    simp only [F, norm_mul, Complex.norm_real, norm_of_nonneg (mul_nonneg (ha p) (log_natCast_nonneg _)),
-      norm_of_nonneg (le_max_right _ _), norm_cexp_neg_mul_eq_exp_re]
-    rw [integral_const_mul, integral_real_ramp_exp (log_natCast_nonneg _) h, ← mul_div_assoc,
-      rpow_def_of_pos (Nat.cast_pos.mpr p.property.pos), mul_neg, mul_comm _ w.re, mul_assoc]
-    exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (ha' p)) (sq_nonneg _)), ← tsum_mul_left]
-  refine tsum_congr fun p ↦ ?_
-  rw [integral_const_mul, integral_complex_ramp_exp (log_natCast_nonneg _) h,
-    Complex.cpow_def_of_ne_zero (by exact_mod_cast p.property.ne_zero), ← Complex.ofReal_natCast,
-    ← Complex.ofReal_log (Nat.cast_nonneg _), mul_comm _ (-w)]
-  push_cast
-  ring
-
 variable {a : ℕ → ℝ} {α : ℝ}
 
 private theorem integralByParts {𝕜 : Type} [RCLike 𝕜] {u v f g : ℝ → 𝕜}
@@ -566,33 +534,6 @@ theorem integrableOn_quartic_density_sub_mul {x x' : ℝ} (hx : 1 ≤ x) (hxx : 
     (shifted_quartic_density_sub_bounds (log_le_log (by linarith) hxx) v).1 (weighted_log_smoothed_sum_nonneg ha v)), neg_one_mul]
   exact quartic_density_sub_mul_le_exp hx hxx (weighted_log_smoothed_le_unweighted ha' v)
 
-/-- Integrating the weighted log smoothed prime sum against a quartic density difference gives the corresponding weighted prime series. -/
-theorem weighted_quartic_integral_eq_prime_sum (ha : ∀ p, 0 ≤ a p)
-    (ha' : ∀ p, a p ≤ 1) {x x' : ℝ} (hx : 1 ≤ x) (hxx : x ≤ x') :
-    ∫ v in Ioi (log x), (shiftedQuarticDensity (log x) v - shiftedQuarticDensity (log x') v) *
-        weightedLogSmoothedPrimeSum a (rexp v) =
-      ∑' p : Nat.Primes, a p * log p *
-        (integratedQuarticKernel (x / p) / x - integratedQuarticKernel (x' / p) / x') := by
-  let d v := shiftedQuarticDensity (log x) v - shiftedQuarticDensity (log x') v
-  let F (p : Nat.Primes) v := d v * (a p * log p * max (v - log p) 0)
-  have hs v : HasSum (fun p ↦ F p v) (d v * weightedLogSmoothedPrimeSum a (rexp v)) :=
-    (primeRamps a v).mul_left _
-  have hc := continuous_log_quartic_cutoff (log x)
-  have hc' := continuous_log_quartic_cutoff (log x')
-  refine (hasSum_integral_of_dominated_convergence F
-    (fun p ↦ by unfold F d shiftedQuarticDensity
-                fun_prop)
-    (fun p ↦ ae_of_all _ fun v ↦ le_of_eq (norm_of_nonneg ?_))
-    (ae_of_all _ fun v ↦ (hs v).summable)
-    (by simp_rw [(hs _).tsum_eq]
-        exact integrableOn_quartic_density_sub_mul hx hxx ha ha')
-    (ae_of_all _ hs)).tsum_eq.symm.trans ?_
-  · exact mul_nonneg (shifted_quartic_density_sub_bounds (log_le_log (by linarith) hxx) v).1
-      (mul_nonneg (mul_nonneg (ha _) (log_natCast_nonneg _)) (le_max_right _ _))
-  refine tsum_congr fun p ↦ ?_
-  rw [(rampDiff hx hxx (Nat.cast_pos.mpr p.property.pos)).2.1, ← integral_const_mul]
-  grind
-
 /-- The smoothed weighted discrepancy increment equals a weighted quartic prime difference minus the reference density correction. -/
 theorem smoothed_weighted_discrep_sub_eq (ha : ∀ p, 0 ≤ a p)
     (ha' : ∀ p, a p ≤ 1) {x x' : ℝ} (hx : 1 ≤ x) (hxx : x ≤ x') :
@@ -613,11 +554,34 @@ theorem smoothed_weighted_discrep_sub_eq (ha : ∀ p, 0 ≤ a p)
   have hk := integral_log_quartic_cutoff_sub ht h
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi (Ioi_subset_Ioi ht) hz] at hk
   unfold smoothedWeightedPrimeDiscrepancy
+  have weighted_quartic_integral_eq_prime_sum : ∫ v in Ioi (log x), (shiftedQuarticDensity (log x) v - shiftedQuarticDensity (log x') v) *
+          weightedLogSmoothedPrimeSum a (rexp v) =
+        ∑' p : Nat.Primes, a p * log p *
+          (integratedQuarticKernel (x / p) / x - integratedQuarticKernel (x' / p) / x') := by
+    let d v := shiftedQuarticDensity (log x) v - shiftedQuarticDensity (log x') v
+    let F (p : Nat.Primes) v := d v * (a p * log p * max (v - log p) 0)
+    have hs v : HasSum (fun p ↦ F p v) (d v * weightedLogSmoothedPrimeSum a (rexp v)) :=
+      (primeRamps a v).mul_left _
+    have hc := continuous_log_quartic_cutoff (log x)
+    have hc' := continuous_log_quartic_cutoff (log x')
+    refine (hasSum_integral_of_dominated_convergence F
+      (fun p ↦ by unfold F d shiftedQuarticDensity
+                  fun_prop)
+      (fun p ↦ ae_of_all _ fun v ↦ le_of_eq (norm_of_nonneg ?_))
+      (ae_of_all _ fun v ↦ (hs v).summable)
+      (by simp_rw [(hs _).tsum_eq]
+          exact integrableOn_quartic_density_sub_mul hx hxx ha ha')
+      (ae_of_all _ hs)).tsum_eq.symm.trans ?_
+    · exact mul_nonneg (shifted_quartic_density_sub_bounds (log_le_log (by linarith) hxx) v).1
+        (mul_nonneg (mul_nonneg (ha _) (log_natCast_nonneg _)) (le_max_right _ _))
+    refine tsum_congr fun p ↦ ?_
+    rw [(rampDiff hx hxx (Nat.cast_pos.mpr p.property.pos)).2.1, ← integral_const_mul]
+    grind
   rw [exp_mixture_tail_sub_eq_cutoff_integral (lipschitz_integrated_weighted_discrep ha ha' α)
     (hasDerivAt_integrated_weighted_discrep a α) (continuous_normalized_weighted_discrep a α)
     (abs_weighted_discrep_le_two_add_abs ha ha' α) ht h,
     setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi (Ioi_subset_Ioi ht)
-      (fun v hv ↦ by simp_all), ← weighted_quartic_integral_eq_prime_sum ha ha' hx hxx,
+      (fun v hv ↦ by simp_all), ← weighted_quartic_integral_eq_prime_sum,
     log_div (by linarith) hx0.ne', mul_comm 4 α, mul_assoc α, ← hk, ← integral_const_mul,
     ← integral_sub hi (((hc (log x')).sub (hc (log x))).congr_fun (fun v _ ↦ by simp
                                                                                 ring) measurableSet_Ioi)]
@@ -646,10 +610,37 @@ theorem laplace_weighted_discrep_eq_dirichlet (ha : ∀ p, 0 ≤ a p)
       (Complex.exp (-s * x)) x := by
     refine (((Complex.ofRealCLM.hasDerivAt.const_mul (-s)).cexp.neg).div_const s).congr_deriv ?_
     simp_all
+  have laplace_weighted_smoothed_eq_prime_dir {w : ℂ} (hw : 1 < w.re) : ∫ t in Ioi (0 : ℝ), (weightedLogSmoothedPrimeSum a (exp t) : ℂ) * Complex.exp (-w * t) =
+        (w ^ 2)⁻¹ * ∑' p : Nat.Primes, (a p * log p : ℂ) * (p : ℂ) ^ (-w) := by
+    have h : 0 < w.re := by linarith
+    let F (p : Nat.Primes) (t : ℝ) :=
+      ((a p * log p : ℝ) : ℂ) * ((max (t - log p) 0 : ℝ) * Complex.exp (-w * t))
+    have hi (p : Nat.Primes) : IntegrableOn (F p) (Ioi 0) :=
+      (integrableOn_complex_ramp_exp (log_natCast_nonneg _) h).const_mul _
+    have he (t : ℝ) : (∑' p, F p t) =
+        (weightedLogSmoothedPrimeSum a (exp t) : ℂ) * Complex.exp (-w * t) := by
+      simpa only [F, Complex.ofReal_mul, mul_assoc] using
+        ((Complex.hasSum_ofReal.mpr (primeRamps a t)).mul_right (Complex.exp (-w * t))).tsum_eq
+    simp_rw [← he]
+    rw [← integral_tsum_of_summable_integral_norm hi (by
+      refine (((summable_log_mul_nat_rpow hw).subtype Nat.Prime).div_const (w.re ^ 2)).of_nonneg_of_le
+        (fun p ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun p ↦ ?_
+      change _ ≤ log p * (p : ℝ) ^ (-w.re) / w.re ^ 2
+      simp only [F, norm_mul, Complex.norm_real, norm_of_nonneg (mul_nonneg (ha p) (log_natCast_nonneg _)),
+        norm_of_nonneg (le_max_right _ _), norm_cexp_neg_mul_eq_exp_re]
+      rw [integral_const_mul, integral_real_ramp_exp (log_natCast_nonneg _) h, ← mul_div_assoc,
+        rpow_def_of_pos (Nat.cast_pos.mpr p.property.pos), mul_neg, mul_comm _ w.re, mul_assoc]
+      exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (ha' p)) (sq_nonneg _)), ← tsum_mul_left]
+    refine tsum_congr fun p ↦ ?_
+    rw [integral_const_mul, integral_complex_ramp_exp (log_natCast_nonneg _) h,
+      Complex.cpow_def_of_ne_zero (by exact_mod_cast p.property.ne_zero), ← Complex.ofReal_natCast,
+      ← Complex.ofReal_log (Nat.cast_nonneg _), mul_comm _ (-w)]
+    push_cast
+    ring
   rw [integralByParts (fun x ↦ (hasDerivAt_integrated_weighted_discrep a α x).ofReal_comp) hv h
     (by simpa [IntegrableOn, Pi.mul_def, mul_div_assoc'] using hD.neg.div_const s)
     (by simpa [IntegrableOn, Pi.mul_def, mul_div_assoc'] using h.neg.div_const s),
-    ← laplace_weighted_smoothed_eq_prime_dir ha ha' (by simp_all)]
+    ← laplace_weighted_smoothed_eq_prime_dir (by simp_all)]
   have h : ∀ t : ℝ, (weightedLogSmoothedPrimeSum a (exp t) : ℂ) * Complex.exp (-(s + 1) * t) =
       ((weightedLogSmoothedPrimeSum a (exp t) * exp (-t) - α : ℝ) : ℂ) * Complex.exp (-s * t) +
         α * Complex.exp (-s * t) := fun t ↦ by
@@ -977,14 +968,6 @@ namespace ShuktaAnalysis
 open Real MeasureTheory Filter Topology Set Nat
 open ShuktaAnalysis.LaplaceContinuation
 
-theorem integrableOn_laplace_mono_param {f : ℝ → ℝ} {σ σ' : ℝ} (hle : σ ≤ σ')
-    (h : IntegrableOn (fun t : ℝ ↦ f t * rexp (-σ * t)) (Ioi 0)) :
-    IntegrableOn (fun t : ℝ ↦ f t * rexp (-σ' * t)) (Ioi 0) := by
-  have hc : IntegrableOn (fun t : ℝ ↦ (f t : ℂ) * Complex.exp (-(σ : ℂ) * t)) (Ioi 0) := by
-    exact_mod_cast Integrable.ofReal h
-  simpa only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp, RCLike.re_to_complex,
-    Complex.ofReal_re] using (integrableOn_cexp_of_real_laplace (s := σ') hc (by simpa)).re
-
 open Complex Metric Integrable in
 /-- For an eventually nonnegative function, analytic continuation across the real axis extends its interval of Laplace integrability. -/
 theorem landau_laplace_integrable_of_analytic {f : ℝ → ℝ} {F : ℂ → ℂ} {σ₀ σ₁ σ₂ t₀ : ℝ}
@@ -998,6 +981,11 @@ theorem landau_laplace_integrable_of_analytic {f : ℝ → ℝ} {F : ℂ → ℂ
   intro σ hσ
   by_contra H
   set S := {τ | IntegrableOn (fun t : ℝ ↦ f t * rexp (-τ * t)) (Ioi 0)}
+  have integrableOn_laplace_mono_param {σ σ' : ℝ} (hle : σ ≤ σ') (h : IntegrableOn (fun t : ℝ ↦ f t * rexp (-σ * t)) (Ioi 0)) : IntegrableOn (fun t : ℝ ↦ f t * rexp (-σ' * t)) (Ioi 0) := by
+    have hc : IntegrableOn (fun t : ℝ ↦ (f t : ℂ) * Complex.exp (-(σ : ℂ) * t)) (Ioi 0) := by
+      exact_mod_cast Integrable.ofReal h
+    simpa only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp, RCLike.re_to_complex,
+      Complex.ofReal_re] using (integrableOn_cexp_of_real_laplace (s := σ') hc (by simpa)).re
   have hb : ∀ τ ∈ S, σ ≤ τ := fun τ hτ ↦ not_lt.1 fun h ↦ H (integrableOn_laplace_mono_param h.le hτ)
   have hne : S.Nonempty := ⟨σ₁ + 1, hint _ (by linarith)⟩
   have hbdd : BddBelow S := ⟨σ, hb⟩
@@ -1330,30 +1318,25 @@ noncomputable def primeDiscrepancyLaplaceNumerator (h R : ℂ → ℂ) (s : ℂ)
 
 variable {h R : ℂ → ℂ}
 
-theorem analyticAt_regular_prime_log_series (hh : AnalyticOnNhd ℂ h {w : ℂ | 1 / 2 < w.re})
-    (hR : AnalyticAt ℂ R 1)
-    (hR' : ∀ᶠ w in 𝓝[≠] (1 : ℂ), -deriv riemannZeta w / riemannZeta w = 1 / (w - 1) + R w)
-    {w : ℂ} (hRealPartFormula : 1 / 2 < w.re) (hz : riemannZeta w ≠ 0) :
-    AnalyticAt ℂ (regularizedPrimeLogSeries h R) w := by
-  obtain rfl | hw := eq_or_ne w 1
-  · refine (hR.sub (hh 1 (by norm_num))).congr
-      (eventuallyEq_nhds_of_eventuallyEq_nhdsNE ?_ (by simp [regularizedPrimeLogSeries]))
-    filter_upwards [hR', self_mem_nhdsWithin] with z hz hz'
-    change R z - h z = _
-    rw [regularizedPrimeLogSeries, if_neg (by simpa using hz'), hz]
-    ring
-  · refine AnalyticAt.congr (f := fun z ↦ -(deriv riemannZeta z / riemannZeta z) - 1 / (z - 1) - h z)
-      (((analyticAt_zeta_log_deriv hw hz).neg.sub
-        (analyticAt_const.div (analyticAt_id.sub analyticAt_const) (sub_ne_zero.mpr hw))).sub (hh w hRealPartFormula)) ?_
-    filter_upwards [eventually_ne_nhds hw] with z hz'
-    grind [regularizedPrimeLogSeries]
-
 theorem analyticAt_prime_discrep_numerator (hh : AnalyticOnNhd ℂ h {w : ℂ | 1 / 2 < w.re})
     (hR : AnalyticAt ℂ R 1)
     (hR' : ∀ᶠ w in 𝓝[≠] (1 : ℂ), -deriv riemannZeta w / riemannZeta w = 1 / (w - 1) + R w)
     {s : ℂ} (hRealPartFormula : -1 / 2 < s.re) (hz : riemannZeta (s + 1) ≠ 0) :
     AnalyticAt ℂ (primeDiscrepancyLaplaceNumerator h R) s := by
-  have hq := analyticAt_regular_prime_log_series hh hR hR' (by simp; linarith) hz
+  have analyticAt_regular_prime_log_series (hh : AnalyticOnNhd ℂ h {w : ℂ | 1 / 2 < w.re}) (hR' : ∀ᶠ w in 𝓝[≠] (1 : ℂ), -deriv riemannZeta w / riemannZeta w = 1 / (w - 1) + R w) {w : ℂ} (hRealPartFormula : 1 / 2 < w.re) (hz : riemannZeta w ≠ 0) : AnalyticAt ℂ (regularizedPrimeLogSeries h R) w := by
+    obtain rfl | hw := eq_or_ne w 1
+    · refine (hR.sub (hh 1 (by norm_num))).congr
+        (eventuallyEq_nhds_of_eventuallyEq_nhdsNE ?_ (by simp [regularizedPrimeLogSeries]))
+      filter_upwards [hR', self_mem_nhdsWithin] with z hz hz'
+      change R z - h z = _
+      rw [regularizedPrimeLogSeries, if_neg (by simpa using hz'), hz]
+      ring
+    · refine AnalyticAt.congr (f := fun z ↦ -(deriv riemannZeta z / riemannZeta z) - 1 / (z - 1) - h z)
+        (((analyticAt_zeta_log_deriv hw hz).neg.sub
+          (analyticAt_const.div (analyticAt_id.sub analyticAt_const) (sub_ne_zero.mpr hw))).sub (hh w hRealPartFormula)) ?_
+      filter_upwards [eventually_ne_nhds hw] with z hz'
+      grind [regularizedPrimeLogSeries]
+  have hq := analyticAt_regular_prime_log_series hh hR' (by simp; linarith) hz
   have hn : s + 1 ≠ 0 := ne_of_apply_ne Complex.re (by simp; linarith)
   unfold primeDiscrepancyLaplaceNumerator
   fun_prop (disch := exact pow_ne_zero _ hn)

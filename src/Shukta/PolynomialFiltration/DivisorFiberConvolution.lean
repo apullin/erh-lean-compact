@@ -780,17 +780,6 @@ theorem residue_extract_expand_mul (hq : 0 < q) r (a f : K[X]) :
   exact LinearMap.congr_fun (polynomial_linear_map_ext_X_pow (S := extractPolynomialResidue K q r ∘ₗ LinearMap.mulLeft K (expand K q a))
     (T := LinearMap.mulLeft K a ∘ₗ extractPolynomialResidue K q r) fun i ↦ by simpa using h1 i a) f
 
-/-- The sum of the insertions composed with their residue extraction maps is the identity. -/
-theorem sum_residue_insert_comp_extract (hq : 0 < q) :
-    ∑ r : Fin q, insertPolynomialResidue K q r ∘ₗ extractPolynomialResidue K q r = LinearMap.id := by
-  refine polynomial_linear_map_ext_X_pow fun i ↦ ?_
-  rw [LinearMap.sum_apply, Finset.sum_eq_single ⟨i % q, Nat.mod_lt i hq⟩]
-  · rw [LinearMap.comp_apply, residue_extract_X_pow, ite_eq_left rfl, residue_insert_apply, map_pow, expand_X,
-      ← pow_mul, ← pow_add, Nat.mod_add_div, LinearMap.id_apply]
-  · exact fun b _ hb ↦ by
-      rw [LinearMap.comp_apply, residue_extract_X_pow, ite_eq_right fun h ↦ hb (Fin.ext h.symm), map_zero]
-  · simp
-
 theorem mem_coordinate_pullback_iff {a : GradedSubspaceFamily M} {e} {x} :
     x ∈ (a.pull q e).1 ↔ ∀ r : Fin q, generated_subspace_action M.W (residueCoordinateMatrix K q r e) x ∈ (a _).1 :=
   RankedSubspaceSystem.mem_subspace_iInf_of_finite.trans (forall_congr' fun r ↦ mem_subspace_pullback)
@@ -808,9 +797,17 @@ theorem pull_map_le_of_sum {a : GradedSubspaceFamily M} {e} {κ : Type} [Fintype
 theorem polynomial_matrix_eq_sum_residue_blocks (hq : 0 < q) (T : K[X] →ₗ[K] K[X]) (e e' : ℕ) :
     polynomialLinearMapMatrix T e e' =
       ∑ r : Fin q, (1 : K) • (polynomialLinearMapMatrix (T ∘ₗ insertPolynomialResidue K q r) ((e + q - 1 - r) / q) e' * residueCoordinateMatrix K q r e) := by
+  have sum_residue_insert_comp_extract : ∑ r : Fin q, insertPolynomialResidue K q r ∘ₗ extractPolynomialResidue K q r = LinearMap.id := by
+    refine polynomial_linear_map_ext_X_pow fun i ↦ ?_
+    rw [LinearMap.sum_apply, Finset.sum_eq_single ⟨i % q, Nat.mod_lt i hq⟩]
+    · rw [LinearMap.comp_apply, residue_extract_X_pow, ite_eq_left rfl, residue_insert_apply, map_pow, expand_X,
+        ← pow_mul, ← pow_add, Nat.mod_add_div, LinearMap.id_apply]
+    · exact fun b _ hb ↦ by
+        rw [LinearMap.comp_apply, residue_extract_X_pow, ite_eq_right fun h ↦ hb (Fin.ext h.symm), map_zero]
+    · simp
   have hT : T = ∑ r : Fin q, (T ∘ₗ insertPolynomialResidue K q r) ∘ₗ extractPolynomialResidue K q r := by
     refine LinearMap.ext fun f ↦ ?_
-    simpa using (congrArg T (LinearMap.congr_fun (sum_residue_insert_comp_extract hq) f)).symm
+    simpa using (congrArg T (LinearMap.congr_fun (sum_residue_insert_comp_extract) f)).symm
   nth_rw 1 [hT]
   rw [polynomial_linear_map_matrix_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -879,37 +876,6 @@ theorem frobenius_pull_preserves_saturation (hq : IsFrobeniusExponent K q) {a : 
     refine congr_le_coordinate_pullbacks fun r hr ↦ ?_
     rw [polynomial_mul_matrix_eq_linear_map, subspace_map_polynomial_matrix_comp _ _ _ hWeightedIntegrandEstimate]
     exact pull_mul_residue_extract_map_le hScalarSignOrAnnihilation hm _ hr natDegree_linear_le le_rfl
-
-open Nat in
-/-- Homogeneous evaluation decomposes over coefficient residue classes with explicit factors in the two evaluation coordinates. -/
-private theorem homogeneous_eval_eq_sum_residue (hq : 0 < q) (p : K × K) e :
-    homogeneousEvaluationMatrix p e = ∑ r : Fin q, (p.1 ^ (r : ℕ) * p.2 ^ (e - 1 - r - q * ((e + q - 1 - r) / q - 1))) •
-      (homogeneousEvaluationMatrix (p.1 ^ q, p.2 ^ q) ((e + q - 1 - r) / q) * residueCoordinateMatrix K q r e) := by
-  funext u i
-  have hr : (i : ℕ) % q < q := mod_lt _ hq
-  rw [Matrix.sum_apply, Fintype.sum_eq_single ⟨(i : ℕ) % q, hr⟩]
-  · have hd := div_add_mod (i : ℕ) q
-    have hi := i.isLt
-    have hj : (i : ℕ) / q < (e + q - 1 - (i : ℕ) % q) / q := (lt_residue_block_length_iff hr e _).2 (by omega)
-    have hn := (lt_residue_block_length_iff hr e ((e + q - 1 - (i : ℕ) % q) / q - 1)).1
-      (sub_lt (zero_lt_of_lt hj) one_pos)
-    have hle := mul_le_mul_left q (le_sub_one_of_lt hj)
-    have hIndexDecomposition : (i : ℕ) % q + q * ((i : ℕ) / q) = i := by omega
-    have E2 : e - 1 - (i : ℕ) % q - q * ((e + q - 1 - (i : ℕ) % q) / q - 1) +
-        q * ((e + q - 1 - (i : ℕ) % q) / q - 1 - (i : ℕ) / q) = e - 1 - i := by
-      rw [mul_tsub q ((e + q - 1 - (i : ℕ) % q) / q - 1) ((i : ℕ) / q)]
-      omega
-    rw [Matrix.smul_apply, Matrix.mul_apply, Fintype.sum_eq_single ⟨(i : ℕ) / q, hj⟩]
-    · simp only [homogeneousEvaluationMatrix, residueCoordinateMatrix, smul_eq_mul]
-      rw [ite_eq_left (by omega), mul_one, ← pow_mul, ← pow_mul, mul_mul_mul_comm, ← pow_add,
-        ← pow_add, hIndexDecomposition, E2]
-    · refine fun j hj' ↦ ?_
-      simp only [residueCoordinateMatrix]
-      rw [ite_eq_right fun h' ↦ hj' (Fin.ext ((eq_mul_add_iff_mod_div hr _ _).1 h').2), mul_zero]
-  · refine fun r hr' ↦ ?_
-    rw [Matrix.smul_apply, Matrix.mul_apply, Finset.sum_eq_zero fun j _ ↦ ?_, smul_zero]
-    simp only [residueCoordinateMatrix]
-    rw [ite_eq_right fun h' ↦ hr' (Fin.ext ((eq_mul_add_iff_mod_div r.2 _ _).1 h').1.symm), mul_zero]
 
 open Nat GradedSubspaceFamily in
 /-- The transformed product for the powered row polynomial and floor-indexed inputs equals the residue pullback of the original product. -/
@@ -1090,36 +1056,10 @@ theorem map_weighted_hasse_deriv_le_generated (j e : ℕ) :
     rw [natDegree_mul hl hSideCondition, natDegree_pow, rowLinearPolynomial, natDegree_linear hα] at this
     simp only [id]; omega
 
-/-- Evaluation of the weighted derivatives bounds the generated space by a coordinate product of higher-degree fiber images. -/
-theorem generated_space_le_jet_coeff_product (hoff : D.IsOffDivisor (0, 1)) (e : ℕ) :
-    D.divisorConstrainedLevel e ≤ coordinateProduct fun j : Fin e ↦ (D.divisorConstrainedLevel (e + j * (k - 2))).map (homogeneousEvaluationMatrix (0, 1) _) := by
-  intro x hx
-  refine (mem_coordinate_product_iff _ _).2 fun j ↦ ?_
-  set c := eval 0 (∏ v ∈ Finset.univ.erase v₀, rowLinearPolynomial (D.g v) 0)
-  have hc : c ≠ 0 := by
-    simp only [c, eval_prod]
-    exact Finset.prod_ne_zero_iff.2 fun v _ ↦ by simpa [rowLinearPolynomial, DivisorFiltrationData.windowLogLinearForm] using hoff.2 v
-  have hpos : 0 < e + j * (k - 2) := by have := j.2; omega
-  set y := generated_subspace_action M.W (polynomialLinearMapMatrix (weightedHasseDerivative D v₀ j) e (e + j * (k - 2))) x
-  have h0 : y ⟨0, hpos⟩ = c ^ (j : ℕ) • x j := by
-    simp only [y, generated_subspace_action_apply, polynomialLinearMapMatrix, weightedHasseDerivative, LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_coeff_zero, hasseDeriv_coeff, coeff_X_pow]
-    simp only [zero_add, Nat.choose_self, Nat.cast_one, one_mul, coeff_zero_eq_eval_zero, eval_pow]
-    rw [Fintype.sum_eq_single j fun i hij ↦ by
-      rw [ite_eq_right_iff.2 fun h ↦ (hij (Fin.ext h.symm)).elim, mul_zero, zero_smul]]
-    simp [c]
-  refine ⟨(c ^ (j : ℕ))⁻¹ • y, Submodule.smul_mem _ _ (map_weighted_hasse_deriv_le_generated D hk h₀ j e ⟨x, hx, rfl⟩),
-      ?_⟩
-  funext u
-  rw [generated_subspace_action_apply, Fintype.sum_eq_single ⟨0, hpos⟩ fun i hi ↦ by
-    simp [homogeneousEvaluationMatrix, zero_pow fun h : (i : ℕ) = 0 ↦ hi (Fin.ext h)]]
-  simp [homogeneousEvaluationMatrix, h0, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hc)]
 end Normal
 
-theorem cutoff_index_sub_nat (D : DivisorFiltrationData M k) {β} (h : D.signedRelRank β ≠ 0) (n : ℕ) : D.signedRelRank (β - n) = D.signedRelRank β + n := by
-  simp only [DivisorFiltrationData.signedRelRank, Int.ceil_sub_natCast] at *
-  omega
-
 variable [Infinite K]
+open Nat in
 /-- Frobenius-related rows and scaled input filtrations give the scaled generated fiber at the powered coordinates. -/
 theorem generated_fiber_pow_eq (hq : IsFrobeniusExponent K q) (D D' : DivisorFiltrationData M k) (hg : ∀ v a, D.g v 0 a = D'.g v 0 a ^ q)
     (hz : ∀ v, D'.z v = (q : ℝ≥0) • D.z v) {p : K × K} (hp : p ≠ 0) :
@@ -1131,6 +1071,33 @@ theorem generated_fiber_pow_eq (hq : IsFrobeniusExponent K q) (D D' : DivisorFil
   rw [h]
   have hp' : (p.1 ^ q, p.2 ^ q) ≠ 0 := by simpa [Prod.ext_iff, pow_eq_zero_iff hq.1.ne'] using hp
   refine ValuedFiltration.eq_of_step_le_of_moment_le (fun a ↦ ?_) (le_of_eq ?_)
+  have homogeneous_eval_eq_sum_residue (hq : 0 < q) e : homogeneousEvaluationMatrix p e = ∑ r : Fin q, (p.1 ^ (r : ℕ) * p.2 ^ (e - 1 - r - q * ((e + q - 1 - r) / q - 1))) •
+        (homogeneousEvaluationMatrix (p.1 ^ q, p.2 ^ q) ((e + q - 1 - r) / q) * residueCoordinateMatrix K q r e) := by
+    funext u i
+    have hr : (i : ℕ) % q < q := mod_lt _ hq
+    rw [Matrix.sum_apply, Fintype.sum_eq_single ⟨(i : ℕ) % q, hr⟩]
+    · have hd := div_add_mod (i : ℕ) q
+      have hi := i.isLt
+      have hj : (i : ℕ) / q < (e + q - 1 - (i : ℕ) % q) / q := (lt_residue_block_length_iff hr e _).2 (by omega)
+      have hn := (lt_residue_block_length_iff hr e ((e + q - 1 - (i : ℕ) % q) / q - 1)).1
+        (sub_lt (zero_lt_of_lt hj) one_pos)
+      have hle := mul_le_mul_left q (le_sub_one_of_lt hj)
+      have hIndexDecomposition : (i : ℕ) % q + q * ((i : ℕ) / q) = i := by omega
+      have E2 : e - 1 - (i : ℕ) % q - q * ((e + q - 1 - (i : ℕ) % q) / q - 1) +
+          q * ((e + q - 1 - (i : ℕ) % q) / q - 1 - (i : ℕ) / q) = e - 1 - i := by
+        rw [mul_tsub q ((e + q - 1 - (i : ℕ) % q) / q - 1) ((i : ℕ) / q)]
+        omega
+      rw [Matrix.smul_apply, Matrix.mul_apply, Fintype.sum_eq_single ⟨(i : ℕ) / q, hj⟩]
+      · simp only [homogeneousEvaluationMatrix, residueCoordinateMatrix, smul_eq_mul]
+        rw [ite_eq_left (by omega), mul_one, ← pow_mul, ← pow_mul, mul_mul_mul_comm, ← pow_add,
+          ← pow_add, hIndexDecomposition, E2]
+      · refine fun j hj' ↦ ?_
+        simp only [residueCoordinateMatrix]
+        rw [ite_eq_right fun h' ↦ hj' (Fin.ext ((eq_mul_add_iff_mod_div hr _ _).1 h').2), mul_zero]
+    · refine fun r hr' ↦ ?_
+      rw [Matrix.smul_apply, Matrix.mul_apply, Finset.sum_eq_zero fun j _ ↦ ?_, smul_zero]
+      simp only [residueCoordinateMatrix]
+      rw [ite_eq_right fun h' ↦ hr' (Fin.ext ((eq_mul_add_iff_mod_div r.2 _ _).1 h').1.symm), mul_zero]
   · rw [ValuedFiltration.smul_filtration_step
       (by exact_mod_cast hq.1.ne'), D.generated_fiber_step_eq, D''.generated_fiber_step_eq, NNReal.coe_natCast]
     have hi := cutoff_index_le_mul_div hq.1 D D'' (by simp only [DivisorFiltrationData.totalWindowRadius, D'', ← Finset.mul_sum]) a
@@ -1144,7 +1111,7 @@ theorem generated_fiber_pow_eq (hq : IsFrobeniusExponent K q) (D D' : DivisorFil
           ((Nat.div_lt_iff_lt_mul hq.1).2 (by rw [Nat.succ_mul, mul_comm]; omega))
     unfold SaturatedGradedFamily.evaluationFiber
     refine iSup_le fun n ↦ (subspace_map_mono _ (SaturatedGradedFamily.subspace_le_iff_coe_le.1 hle n)).trans ?_
-    exact pull_map_le_of_sum _ _ (homogeneous_eval_eq_sum_residue hq.1 p n) fun _ ↦ le_iSup (fun m ↦ (D.divisorGeneratedFamily e0 m).map (homogeneousEvaluationMatrix _ m)) _
+    exact pull_map_le_of_sum _ _ (homogeneous_eval_eq_sum_residue hq.1 n) fun _ ↦ le_iSup (fun m ↦ (D.divisorGeneratedFamily e0 m).map (homogeneousEvaluationMatrix _ m)) _
   · rw [ValuedFiltration.slope_moment_smul, D.generated_fiber_mean_eq_sum hp', D''.generated_fiber_mean_eq_sum hp, Finset.mul_sum]
     simp only [D'', hz, ValuedFiltration.slope_moment_smul]
 /-- With the distinguished point normalized, each jet coordinate is bounded by a fiber filtration step shifted by its index times the degree loss. -/
@@ -1161,12 +1128,36 @@ theorem jet_le_fiber_step_product_normalized (D : DivisorFiltrationData M k) (hk
     have : (0 : ℝ) ≤ k - 2 := sub_nonneg.2 (by exact_mod_cast hk)
     gcongr)
   let e := D.signedRelRank β
+  have generated_space_le_jet_coeff_product (e : ℕ) : D.divisorConstrainedLevel e ≤ coordinateProduct fun j : Fin e ↦ (D.divisorConstrainedLevel (e + j * (k - 2))).map (homogeneousEvaluationMatrix (0, 1) _) := by
+    intro x hx
+    refine (mem_coordinate_product_iff _ _).2 fun j ↦ ?_
+    set c := eval 0 (∏ v ∈ Finset.univ.erase v₀, rowLinearPolynomial (D.g v) 0)
+    have hc : c ≠ 0 := by
+      simp only [c, eval_prod]
+      exact Finset.prod_ne_zero_iff.2 fun v _ ↦ by simpa [rowLinearPolynomial, DivisorFiltrationData.windowLogLinearForm] using hoff.2 v
+    have hpos : 0 < e + j * (k - 2) := by have := j.2; omega
+    set y := generated_subspace_action M.W (polynomialLinearMapMatrix (weightedHasseDerivative D v₀ j) e (e + j * (k - 2))) x
+    have h0 : y ⟨0, hpos⟩ = c ^ (j : ℕ) • x j := by
+      simp only [y, generated_subspace_action_apply, polynomialLinearMapMatrix, weightedHasseDerivative, LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_coeff_zero, hasseDeriv_coeff, coeff_X_pow]
+      simp only [zero_add, Nat.choose_self, Nat.cast_one, one_mul, coeff_zero_eq_eval_zero, eval_pow]
+      rw [Fintype.sum_eq_single j fun i hij ↦ by
+        rw [ite_eq_right_iff.2 fun h ↦ (hij (Fin.ext h.symm)).elim, mul_zero, zero_smul]]
+      simp [c]
+    refine ⟨(c ^ (j : ℕ))⁻¹ • y, Submodule.smul_mem _ _ (map_weighted_hasse_deriv_le_generated D hk h₀ j e ⟨x, hx, rfl⟩),
+        ?_⟩
+    funext u
+    rw [generated_subspace_action_apply, Fintype.sum_eq_single ⟨0, hpos⟩ fun i hi ↦ by
+      simp [homogeneousEvaluationMatrix, zero_pow fun h : (i : ℕ) = 0 ↦ hi (Fin.ext h)]]
+    simp [homogeneousEvaluationMatrix, h0, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hc)]
+  have cutoff_index_sub_nat {β} (h : D.signedRelRank β ≠ 0) (n : ℕ) : D.signedRelRank (β - n) = D.signedRelRank β + n := by
+    simp only [DivisorFiltrationData.signedRelRank, Int.ceil_sub_natCast] at *
+    omega
   have h : D.divisorConstrainedLevel e ≤ PolynomialFamilyGeneration.coordinateProductFamily A e := by
-    refine (generated_space_le_jet_coeff_product D hk h₀ hoff _).trans (coordinate_product_mono fun j ↦ le_of_eq ?_)
+    refine (generated_space_le_jet_coeff_product _).trans (coordinate_product_mono fun j ↦ le_of_eq ?_)
     unfold A
     rw [D.generated_fiber_step_eq, D.divisor_generated_eval_off_divisor _ hoff,
       ← Nat.cast_ofNat (R := ℝ), ← Nat.cast_sub hk, ← Nat.cast_mul,
-      cutoff_index_sub_nat D (show e ≠ 0 by have := j.2; omega)]
+      cutoff_index_sub_nat (show e ≠ 0 by have := j.2; omega)]
   change (D.saturatedDivisorFamily e).jetFiber g q ≤ _
   rw [← D.divisor_span_jet_eq_generated_jet hg hz _ q q le_rfl, jetExtractionMatrix, ← subspace_map_map_eq_mul]
   refine (subspace_map_mono _ ?_).trans (PolynomialFamilyGeneration.trunc_map_coordinate_product_family_le hA q _)

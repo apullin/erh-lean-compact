@@ -661,18 +661,6 @@ theorem bot_mem_generating_filtration_steps : ⊥ ∈ A.generatingFiltrationStep
 theorem IsGeneratedSubspace.generated_subspace_action {A : FilteredSubspaceSystem K} {ι : Type} [Fintype ι] {S} (h : A.IsGeneratedSubspace S) g :
     A.IsGeneratedSubspace ((A.act.hom g).app ι S) :=
   (A.act.hom g).mapGeneratedSubspace (by rintro _ ⟨x, a, hx, rfl⟩; exact .gen ⟨_, a, hx.move g.2, A.realization_step_equivariant g x a hx⟩) h
-open Finset in
-/-- Every generated subspace can be generated using test functions supported on any finite set containing some finite set. -/
-private theorem IsGeneratedSubspace.exists_support_of_generated_subspace {ι} [Fintype ι] {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) :
-    ∀ᶠ J in atTop, SubspaceSystem.IsGeneratedSubspace (supportedStepSet HasFiniteFiltrationSupport A.F J) ι S := by
-  induction h with
-  | gen hU =>
-    obtain ⟨x, a, ⟨I, hI⟩, e⟩ := hU
-    exact (eventually_ge_atTop I).mono fun J hJ ↦ .gen ⟨x, a, ⟨_, hI⟩, hI.isSupported_subset_mono hJ, e⟩
-  | bot => exact .of_forall fun _ ↦ .bot _
-  | inf _ _ a b | sup _ _ a b =>
-    exact (a.and b).mono fun _ h ↦ by constructor; exacts [h.1, h.2]
-  | map _ _ a | comap _ _ a => exact a.mono fun _ h ↦ by constructor; exact h
 /-- An admissible test function realizes a centered filtration with the same norm. -/
 theorem realization_mean_zero_and_norm {x} (h : x.HasFiniteFiltrationSupport) : (A.F x).slopeMoment = 0 ∧ radialNorm (A.F x) = x.norm :=
   (A.summ.2.1 x h).imp_right And.left
@@ -766,6 +754,7 @@ theorem realization_dist_le_inf_stat {I} {Y Y'} (h : Y.IsFinitelySupportedSubspa
   simp only [inf_eq_left.2 inf_le_left, inf_eq_left.2 inf_le_right, two_mul, add_sub_cancel_right] at l r
   rw [← l, ← r, Real.sqrt_sq dist_nonneg, Real.sqrt_sq dist_nonneg, add_comm]
   exact dist_triangle_left ..
+open Finset in
 open Finset SubspaceSystem in
 theorem centered_filtration_eq_zero_of_fixed (prod : HasIndependentSupports HasFiniteFiltrationSupport A.F)
     (dense : ∀ S : A.M.Sub Unit, ∀ ε > 0, ∃ S', A.IsGeneratedSubspace S' ∧ ContinuousValuedLattice.valuationDistance S S' < ε)
@@ -776,8 +765,17 @@ theorem centered_filtration_eq_zero_of_fixed (prod : HasIndependentSupports HasF
     (.gen A.top_mem_generating_filtration_steps) (.bot _) (fun _ a _ b ↦ a.sup b) dense).exists_dist_lt y (div_pos hε three_pos)
   set w := z.centerBySlopeMoment
   have := fin.fintype
+  have exists_support_of_generated_subspace {ι} [Fintype ι] {S : A.M.Sub ι} (h : A.IsGeneratedSubspace S) : ∀ᶠ J in atTop, SubspaceSystem.IsGeneratedSubspace (supportedStepSet HasFiniteFiltrationSupport A.F J) ι S := by
+    induction h with
+    | gen hU =>
+      obtain ⟨x, a, ⟨I, hI⟩, e⟩ := hU
+      exact (eventually_ge_atTop I).mono fun J hJ ↦ .gen ⟨x, a, ⟨_, hI⟩, hI.isSupported_subset_mono hJ, e⟩
+    | bot => exact .of_forall fun _ ↦ .bot _
+    | inf _ _ a b | sup _ _ a b =>
+      exact (a.and b).mono fun _ h ↦ by constructor; exacts [h.1, h.2]
+    | map _ _ a | comap _ _ a => exact a.mono fun _ h ↦ by constructor; exact h
   obtain ⟨J, hJ⟩ := (eventually_all.2 fun U : Set.range z.step ↦
-    IsGeneratedSubspace.exists_support_of_generated_subspace A (U.2.choose_spec ▸ hs _)).exists
+    exists_support_of_generated_subspace (U.2.choose_spec ▸ hs _)).exists
   obtain ⟨I', g, hd, -, hg, hg'⟩ := IndependentDecoupling.exists_disjoint_copy_renaming J
   set v := A.actOnFiltration g w
   have zero I a : SubspaceSystem.IsGeneratedSubspace (supportedStepSet HasFiniteFiltrationSupport A.F I) Unit ((0 : A.M.F).step a) := by
@@ -1217,12 +1215,6 @@ theorem levelSliceRel_mono_level (hS : S ∈ T.C ι) φ ϑ {δ} (hδ : 0 ≤ δ)
   rw [← rel_shift_closed_eq δ ((T.C ι).inf_mem hS (shift_base_pow_mem_closed φ)) (shift_base_pow_mem_closed _), shift_shift_base_pow, shift_inf_closed δ hS (shift_base_pow_mem_closed φ),
     shift_shift_base_pow, ← add_assoc]; exact T.rel_le_rel_of_left_le (inf_le_inf_right _ (T.shift_le_self_of_nonneg δ hδ S hS)) _
 
-theorem levelSliceRel_eq_neg_shift_inf (hS : S ∈ T.C ι) φ ϑ :
-    levelSliceRel S φ ϑ = T.rel (T.o.pow ι ⊓ T.approx_tensor_pow (-φ) S) (T.approx_tensor_pow ϑ (T.o.pow ι)) := by
-  unfold levelSliceRel
-  rw [← rel_shift_closed_eq (-φ) ((T.C ι).inf_mem hS (shift_base_pow_mem_closed φ)) (shift_base_pow_mem_closed _), shift_inf_closed (-φ) hS (shift_base_pow_mem_closed φ),
-    shift_shift_base_pow, shift_shift_base_pow, neg_add_cancel, neg_add_cancel_left, shift_zero_closed base_pow_mem_closed, inf_comm]
-
 open ENNReal in
 theorem convexOn_shifted_lattice_loss (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) : ConvexOn ℝ (Set.Ici 0) (T.local_scalar_map_eq_valuation_shift S) :=
   convexOn_Ici_of_continuous_midpoint (by
@@ -1441,13 +1433,18 @@ private theorem saturateSubspace_closedSup_spec (hS : S ∈ T.C ι) :
   closedSup_spec_monotone_curve (fun _ ↦ (T.C ι).inf_mem base_pow_mem_closed (T.shift_mem_closed _ S hS))
     (fun _ _ st ↦ inf_le_inf_left _ (shift_anti_closed (neg_le_neg (NNReal.coe_le_coe.2 st)) hS)) base_pow_mem_closed
     fun _ ↦ inf_le_left
+open Shukta.SaturationCalculus ClosedSubspaceSystem in
 private theorem rel_saturate_shift_base_eq (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) {φ} (hφ : 0 ≤ φ) :
     T.rel (T.saturateSubspace S) (T.approx_tensor_pow φ (T.o.pow ι)) = T.rel S (T.approx_tensor_pow φ S) := by
   have lim := ((saturateSubspace_closedSup_spec hS).2 φ).add ((tendsto_levelSliceRel_shift_self hS ho hφ).comp (NNReal.tendsto_coe_atTop.2 tendsto_id))
   rw [zero_add] at lim
+  have levelSliceRel_eq_neg_shift_inf φ ϑ : levelSliceRel S φ ϑ = T.rel (T.o.pow ι ⊓ T.approx_tensor_pow (-φ) S) (T.approx_tensor_pow ϑ (T.o.pow ι)) := by
+    unfold levelSliceRel
+    rw [← rel_shift_closed_eq (-φ) ((T.C ι).inf_mem hS (shift_base_pow_mem_closed φ)) (shift_base_pow_mem_closed _), shift_inf_closed (-φ) hS (shift_base_pow_mem_closed φ),
+      shift_shift_base_pow, shift_shift_base_pow, neg_add_cancel, neg_add_cancel_left, shift_zero_closed base_pow_mem_closed, inf_comm]
   have e :=
     lim.congr fun t ↦ by
-      simp only [Function.comp_apply, id, levelSliceRel_eq_neg_shift_inf hS]
+      simp only [Function.comp_apply, id, levelSliceRel_eq_neg_shift_inf]
       exact (rel_shift_base_eq_truncate_add ((saturateSubspace_closedSup_spec hS).1.2.1 _ ⟨t, rfl⟩) φ).symm
   exact tendsto_nhds_unique tendsto_const_nhds e
 private theorem saturatedRank_saturate_eq_slope (hS : S ∈ T.C ι) (ho : S ≤ T.o.pow ι) : T.endomorphismRank (T.saturateSubspace S) = asymptoticSlope T S := by

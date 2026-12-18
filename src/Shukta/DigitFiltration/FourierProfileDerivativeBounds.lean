@@ -2556,25 +2556,6 @@ open Shukta Shukta.DigitFiltrations Shukta.DigitFiltrationSynthesis MetricCone C
 variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} [W.IsDense] {D : SingleDigitFiltrationSystem W} (exteriorLabel : FiltrationMatrixInput D)
 
 open ShiftedProfileRecurrence in
-private theorem midpoint_profiles_sub_const_eq {t lam e S : ℝ} {k i₀ n : ℕ} {om} (h : HasShiftProfileConditions t lam e S k i₀ n om) :
-    (fun i μ ↦ upperInterlacedDigitProfile t lam e om n i μ - e.toNNReal) = upperEnvelopeDigitProfile t lam e om n ∧
-      (fun i μ ↦ lowerInterlacedDigitProfile t lam e om n i μ - e.toNNReal) = lowerEnvelopeDigitProfile t lam e om n := by
-  obtain ⟨hu, hl, -, -⟩ := interlaced_digit_profiles_bounded h
-  obtain ⟨-, -, hx, hy⟩ := shift_envelopes_bounded_decreasing h
-  have he := Real.coe_toNNReal _ h.entropy_drop_pos.le
-  constructor <;> funext i μ <;> by_cases hi : n ≤ i
-  all_goals try solve | simp [hu.2.2.2 i hi, hl.2.2.2 i hi, hx.2.2.2 i hi, hy.2.2.2 i hi]
-  all_goals
-    by_cases hμ : 0 < μ
-    · obtain ⟨a, b, c, d, -⟩ := (coe_shift_digit_profiles_eq_pointwise h hμ i).2.2.1 (by omega)
-      have q := interlaced_sub_error_eq_envelopes (pointwise_shift_conditions_of_profile h hμ) i (by omega)
-      apply NNReal.eq
-      first | rw [NNReal.coe_sub_def, c, a, he, ← q.1] | rw [NNReal.coe_sub_def, d, b, he, ← q.2]
-      simp [halfPlusError]
-      ring
-    · simp [upperInterlacedDigitProfile, lowerInterlacedDigitProfile,
-        upperEnvelopeDigitProfile, lowerEnvelopeDigitProfile, integerStep, hμ]
-
 open Real Real in
 theorem adapted_jet_le_of_proportional_rows (hw : HasExplicitDigitIntervalCriteria) {t lam e S : ℝ} {k i₀ n : ℕ} {om : ℕ → ℝ → ℝ≥0}
     (h : HasShiftProfileConditions t lam e S k i₀ n om) {firstDigitInput secondDigitInput : DigitSampleSpace → ZMod (p ^ n)} (hDualEntire : IsLocallyUniform (commonRefinement firstDigitInput secondDigitInput))
@@ -2662,6 +2643,23 @@ theorem adapted_jet_le_of_proportional_rows (hw : HasExplicitDigitIntervalCriter
     (fun i μ ↦ (caps i μ).2.2.2.2.2.1.trans hShiftNonneg)
   have hf := support_score_half_step_le (s := s) (t := t.toNNReal) (w := w) hG hu0 e.toNNReal
   rw [ht0] at hf
+  have midpoint_profiles_sub_const_eq {om} (h : HasShiftProfileConditions t lam e S k i₀ n om) : (fun i μ ↦ upperInterlacedDigitProfile t lam e om n i μ - e.toNNReal) = upperEnvelopeDigitProfile t lam e om n ∧
+        (fun i μ ↦ lowerInterlacedDigitProfile t lam e om n i μ - e.toNNReal) = lowerEnvelopeDigitProfile t lam e om n := by
+    obtain ⟨hu, hl, -, -⟩ := interlaced_digit_profiles_bounded h
+    obtain ⟨-, -, hx, hy⟩ := shift_envelopes_bounded_decreasing h
+    have he := Real.coe_toNNReal _ h.entropy_drop_pos.le
+    constructor <;> funext i μ <;> by_cases hi : n ≤ i
+    all_goals try solve | simp [hu.2.2.2 i hi, hl.2.2.2 i hi, hx.2.2.2 i hi, hy.2.2.2 i hi]
+    all_goals
+      by_cases hμ : 0 < μ
+      · obtain ⟨a, b, c, d, -⟩ := (coe_shift_digit_profiles_eq_pointwise h hμ i).2.2.1 (by omega)
+        have q := interlaced_sub_error_eq_envelopes (pointwise_shift_conditions_of_profile h hμ) i (by omega)
+        apply NNReal.eq
+        first | rw [NNReal.coe_sub_def, c, a, he, ← q.1] | rw [NNReal.coe_sub_def, d, b, he, ← q.2]
+        simp [halfPlusError]
+        ring
+      · simp [upperInterlacedDigitProfile, lowerInterlacedDigitProfile,
+          upperEnvelopeDigitProfile, lowerEnvelopeDigitProfile, integerStep, hμ]
   obtain ⟨hX, hY⟩ := midpoint_profiles_sub_const_eq h
   have hcut := cut_rank_paired_splice_le exteriorLabel hu hc e.toNNReal (projective_pair_uniform_and_equivalent hDualEntire s).1
   rw [hX, hY] at hcut

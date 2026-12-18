@@ -1204,15 +1204,14 @@ theorem map₂ (hf : IsLeftConstFiniteRange f) (hg : IsLeftConstFiniteRange g) (
       (Set.range_subset_iff.2 fun t ↦ Set.mem_image2_of_mem ⟨t, rfl⟩ ⟨t, rfl⟩),
     fun t ↦ ((hf.left t).and (hg.left t)).mono fun s h ↦ by simp_all⟩
 
-theorem restrictToDigitInterval (c : ℝ) : IsLeftConstFiniteRange fun t : ℝ ↦ t ≤ c := by
-  refine ⟨Set.toFinite _, fun t ↦ ?_⟩
-  rcases le_or_gt t c with h | h
-  · exact eventually_nhdsWithin_of_forall fun s hs ↦ propext (iff_of_true (le_trans hs h) h)
-  · exact eventually_nhdsWithin_of_eventually_nhds ((lt_mem_nhds h).mono fun s hs ↦ by simp [hs.not_ge, h.not_ge])
-
 theorem isLeftConst_ite_le {f' : ℝ → α} (hf : IsLeftConstFiniteRange f) (hf' : IsLeftConstFiniteRange f') (c : ℝ) : IsLeftConstFiniteRange fun t ↦ if t ≤ c then f t else f' t := by
   classical
-  convert (restrictToDigitInterval c).map₂ (hf.map₂ hf' Prod.mk) fun b p ↦ if b then p.1 else p.2
+  have restrictToDigitInterval : IsLeftConstFiniteRange fun t : ℝ ↦ t ≤ c := by
+    refine ⟨Set.toFinite _, fun t ↦ ?_⟩
+    rcases le_or_gt t c with h | h
+    · exact eventually_nhdsWithin_of_forall fun s hs ↦ propext (iff_of_true (le_trans hs h) h)
+    · exact eventually_nhdsWithin_of_eventually_nhds ((lt_mem_nhds h).mono fun s hs ↦ by simp [hs.not_ge, h.not_ge])
+  convert (restrictToDigitInterval).map₂ (hf.map₂ hf' Prod.mk) fun b p ↦ if b then p.1 else p.2
 
 theorem comp (hf : IsLeftConstFiniteRange f) {φ : ℝ → ℝ} (hc : Continuous φ) (hm : Monotone φ) : IsLeftConstFiniteRange fun t ↦ f (φ t) :=
   ⟨hf.finite.subset (Set.range_comp_subset_range φ f), fun t ↦
@@ -3229,42 +3228,6 @@ theorem jointMeasure_eq_prod_of_indep : jointSlopeMeasure y z = y.slopeMeasure.p
 variable (hy' : ∀ a, y'.step a ∈ 𝒜) (hz' : ∀ a, z'.step a ∈ ℬ)
 include hy' hz'
 
-/-- Inductive measure-vs-relative-valuation bound for finite unions of product step boxes. -/
-theorem prod_measure_box_diff_le_rel {J : Type*} (s : Finset J) {U V : J → L} {A B : J → Set (ℝ × ℝ)} (hU : ∀ j, StepBoxUnion y y' (U j) (A j))
-    (hV : ∀ j, StepBoxUnion z z' (V j) (B j)) {W} (hW : ∀ j ∈ s, U j ⊓ V j ≤ W) {U₀ inclLattice exclLattice A₀ inclSet exclSet} (h₀ : StepBoxUnion y y' U₀ A₀) (hp : StepBoxUnion z z' inclLattice inclSet) (hm : StepBoxUnion z z' exclLattice exclSet)
-    (hBaseInfLeTarget : U₀ ⊓ inclLattice ≤ W) :
-    ((jointSlopeMeasure y y').prod (jointSlopeMeasure z z')).real ((A₀ ×ˢ univ ∪ ⋃ j ∈ s, A j ×ˢ B j) ∩ univ ×ˢ (inclSet \ exclSet)) ≤
-      rel (W ⊓ inclLattice) exclLattice := by
-  classical
-  have L {S T} (e : StepBoxUnion y y' S T) := e.stepBoxUnion_mem_sublattice h.bot h.top hy hy'
-  have R {S T} (e : StepBoxUnion z z' S T) := e.stepBoxUnion_mem_sublattice h.bot' h.top' hz hz'
-  induction s using Finset.induction_on generalizing U₀ inclLattice exclLattice A₀ inclSet exclSet with
-  | empty =>
-    have d : (jointSlopeMeasure z z').real (inclSet \ exclSet) = val inclLattice - val (inclLattice ⊓ exclLattice) := by
-      rw [eq_sub_iff_add_eq, hp.stepBoxUnion_val_eq_measure, (hp.meet_closed hm).stepBoxUnion_val_eq_measure]
-      exact measureReal_sdiff_add_inter hm.stepBoxUnion_measurableSet
-    have r := rel_le_rel_of_left_le (le_inf hBaseInfLeTarget inf_le_right) exclLattice
-    rw [rel, inf_assoc, h.mul _ (L h₀) _ (R hp), h.mul _ (L h₀) _ (R (hp.meet_closed hm))] at r
-    rwa [show (⋃ j ∈ (∅ : Finset J), A j ×ˢ B j) = ∅ by simp, union_empty, prod_inter_prod, inter_univ,
-      univ_inter, measureReal_prod_prod, d, ← h₀.stepBoxUnion_val_eq_measure, mul_sub]
-  | insert k s hk ih =>
-    have hs := fun j hj ↦ hW j (Finset.mem_insert_of_mem hj)
-    have h1 := ih hs (h₀.join_closed (hU k)) (hp.meet_closed (hV k)) hm
-      ((h.indep_sublattice_sup_inf_le (L h₀) (L (hU k)) (R (hp.meet_closed (hV k)))).trans (sup_le
-            (by order)
-        ((inf_le_inf_left _ inf_le_right).trans (hW k (Finset.mem_insert_self k s)))))
-    have h2 := ih hs h₀ hp (hm.join_closed (hV k)) hBaseInfLeTarget
-    rw [← inf_assoc] at h1
-    refine le_of_eq_of_le (measureReal_inter_add_sdiff
-      (MeasurableSet.univ.prod (hV k).stepBoxUnion_measurableSet)).symm
-      ((add_le_add (le_of_eq_of_le ?_ h1) (le_of_eq_of_le ?_ h2)).trans (by
-        generalize W ⊓ inclLattice = a
-        have m := val_sup_add_val_inf (a ⊓ V k) (a ⊓ exclLattice)
-        rw [← inf_inf_distrib_left] at m
-        simp only [rel, inf_assoc]
-        linarith [ContinuousValuedLattice.val_le_val_of_le (by order : a ⊓ V k ⊔ a ⊓ exclLattice ≤ a ⊓ (exclLattice ⊔ V k))]))
-    all_goals congr 1; ext ⟨u, v⟩; simp; tauto
-
 -- @[keep_shukta_api]
 theorem prod_measure_countable_boxes_le {J : Type*} [Countable J] (p q : J → WithBotPair) {W : L}
     (hW : ∀ j, pairedMeet y y' (p j) ⊓ pairedMeet z z' (q j) ≤ W) :
@@ -3272,7 +3235,38 @@ theorem prod_measure_countable_boxes_le {J : Type*} [Countable J] (p q : J → W
   rw [iUnion_eq_iUnion_finset]
   refine le_of_tendsto' ((ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
     (tendsto_measure_iUnion_atTop fun _ _ h ↦ biUnion_subset_biUnion_left h)) fun s ↦ ?_
-  simpa [rel, NormalizedCompleteValuedLattice.val_bot, measureReal_def] using h.prod_measure_box_diff_le_rel hy hz hy' hz' s (fun j ↦ .stepBoxUnion_single (p j)) (fun j ↦ .stepBoxUnion_single (q j)) (fun j _ ↦ hW j) .bottomStep .top .bottomStep (inf_le_left.trans bot_le)
+  have prod_measure_box_diff_le_rel (s : Finset J) {U V : J → L} {A B : J → Set (ℝ × ℝ)} (hU : ∀ j, StepBoxUnion y y' (U j) (A j)) (hV : ∀ j, StepBoxUnion z z' (V j) (B j)) {W} (hW : ∀ j ∈ s, U j ⊓ V j ≤ W) {U₀ inclLattice exclLattice A₀ inclSet exclSet} (h₀ : StepBoxUnion y y' U₀ A₀) (hp : StepBoxUnion z z' inclLattice inclSet) (hm : StepBoxUnion z z' exclLattice exclSet) (hBaseInfLeTarget : U₀ ⊓ inclLattice ≤ W) : ((jointSlopeMeasure y y').prod (jointSlopeMeasure z z')).real ((A₀ ×ˢ univ ∪ ⋃ j ∈ s, A j ×ˢ B j) ∩ univ ×ˢ (inclSet \ exclSet)) ≤
+        rel (W ⊓ inclLattice) exclLattice := by
+    classical
+    have L {S T} (e : StepBoxUnion y y' S T) := e.stepBoxUnion_mem_sublattice h.bot h.top hy hy'
+    have R {S T} (e : StepBoxUnion z z' S T) := e.stepBoxUnion_mem_sublattice h.bot' h.top' hz hz'
+    induction s using Finset.induction_on generalizing U₀ inclLattice exclLattice A₀ inclSet exclSet with
+    | empty =>
+      have d : (jointSlopeMeasure z z').real (inclSet \ exclSet) = val inclLattice - val (inclLattice ⊓ exclLattice) := by
+        rw [eq_sub_iff_add_eq, hp.stepBoxUnion_val_eq_measure, (hp.meet_closed hm).stepBoxUnion_val_eq_measure]
+        exact measureReal_sdiff_add_inter hm.stepBoxUnion_measurableSet
+      have r := rel_le_rel_of_left_le (le_inf hBaseInfLeTarget inf_le_right) exclLattice
+      rw [rel, inf_assoc, h.mul _ (L h₀) _ (R hp), h.mul _ (L h₀) _ (R (hp.meet_closed hm))] at r
+      rwa [show (⋃ j ∈ (∅ : Finset J), A j ×ˢ B j) = ∅ by simp, union_empty, prod_inter_prod, inter_univ,
+        univ_inter, measureReal_prod_prod, d, ← h₀.stepBoxUnion_val_eq_measure, mul_sub]
+    | insert k s hk ih =>
+      have hs := fun j hj ↦ hW j (Finset.mem_insert_of_mem hj)
+      have h1 := ih hs (h₀.join_closed (hU k)) (hp.meet_closed (hV k)) hm
+        ((h.indep_sublattice_sup_inf_le (L h₀) (L (hU k)) (R (hp.meet_closed (hV k)))).trans (sup_le
+              (by order)
+          ((inf_le_inf_left _ inf_le_right).trans (hW k (Finset.mem_insert_self k s)))))
+      have h2 := ih hs h₀ hp (hm.join_closed (hV k)) hBaseInfLeTarget
+      rw [← inf_assoc] at h1
+      refine le_of_eq_of_le (measureReal_inter_add_sdiff
+        (MeasurableSet.univ.prod (hV k).stepBoxUnion_measurableSet)).symm
+        ((add_le_add (le_of_eq_of_le ?_ h1) (le_of_eq_of_le ?_ h2)).trans (by
+          generalize W ⊓ inclLattice = a
+          have m := val_sup_add_val_inf (a ⊓ V k) (a ⊓ exclLattice)
+          rw [← inf_inf_distrib_left] at m
+          simp only [rel, inf_assoc]
+          linarith [ContinuousValuedLattice.val_le_val_of_le (by order : a ⊓ V k ⊔ a ⊓ exclLattice ≤ a ⊓ (exclLattice ⊔ V k))]))
+      all_goals congr 1; ext ⟨u, v⟩; simp; tauto
+  simpa [rel, NormalizedCompleteValuedLattice.val_bot, measureReal_def] using prod_measure_box_diff_le_rel s (fun j ↦ .stepBoxUnion_single (p j)) (fun j ↦ .stepBoxUnion_single (q j)) (fun j _ ↦ hW j) .bottomStep .top .bottomStep (inf_le_left.trans bot_le)
 
 -- @[keep_shukta_api]
 theorem prod_measure_add_preimage_Ioi_le {S : Set (ℝ × ℝ)} {W : L}

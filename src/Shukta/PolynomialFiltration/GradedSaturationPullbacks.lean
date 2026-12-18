@@ -237,16 +237,6 @@ theorem coeff_columns_expand_residue_block {f u : ι → K[X]} {P : K[X]} (hP : 
     · rw [coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]
   · simp [add_comm]
 
-theorem X_pow_mul_matrix_residue_block (hq : 0 < q) (k e e' : ℕ) (r' r : Fin q) :
-    (polynomialMulMatrix (X ^ k : K[X]) e e').submatrix (signedRelRank e' r') (signedRelRank e r) =
-      (X ^ ((k + r) % q) : K[X]).coeff r' • polynomialMulMatrix (X ^ ((k + r) / q)) (presentationRank q r e)
-          (presentationRank q r' e') :=
-  coeff_columns_expand_residue_block (by simp [Nat.mod_lt _ hq]) (fun j : Fin (presentationRank q r e) ↦
-    show (X ^ k * X ^ (q * (j : ℕ) + r) : K[X]) = X ^ ((k + r) % q) * expand K q (X ^ ((k + r) / q) * X ^ (j : ℕ)) by
-    simp only [_root_.map_pow, expand_X, ← pow_mul, ← pow_add]
-    have hd := Nat.div_add_mod (k + r) q
-    grind) e' r'
-
 theorem expand_mul_matrix_residue_block (u : K[X]) (e e' : ℕ) (r' r : Fin q) :
     (polynomialMulMatrix (expand K q u) e e').submatrix (signedRelRank e' r') (signedRelRank e r) =
       (X ^ (r : ℕ) : K[X]).coeff r' • polynomialMulMatrix u (presentationRank q r e) (presentationRank q r' e') :=
@@ -261,7 +251,14 @@ theorem pull_map_X_pow_le (hq : 0 < q) (h : a.IsLinearMulStable) {k e e' : ℕ} 
     (a.pull q e).map (polynomialMulMatrix (X ^ k) e e') ≤ a.pull q e' := by
   simp only [pull_eq_residue_block_product]
   refine matrix_map_le_block_product _ fun r' ↦ block_product_map_le (residue_class_reindex_bijective hq e) fun r ↦ ?_
-  rw [Matrix.submatrix_submatrix, Function.comp_id, Function.id_comp, X_pow_mul_matrix_residue_block hq, coeff_X_pow]
+  have X_pow_mul_matrix_residue_block (k e e' : ℕ) (r' r : Fin q) : (polynomialMulMatrix (X ^ k : K[X]) e e').submatrix (signedRelRank e' r') (signedRelRank e r) =
+        (X ^ ((k + r) % q) : K[X]).coeff r' • polynomialMulMatrix (X ^ ((k + r) / q)) (presentationRank q r e)
+            (presentationRank q r' e') := coeff_columns_expand_residue_block (by simp [Nat.mod_lt _ hq]) (fun j : Fin (presentationRank q r e) ↦
+      show (X ^ k * X ^ (q * (j : ℕ) + r) : K[X]) = X ^ ((k + r) % q) * expand K q (X ^ ((k + r) / q) * X ^ (j : ℕ)) by
+      simp only [_root_.map_pow, expand_X, ← pow_mul, ← pow_add]
+      have hd := Nat.div_add_mod (k + r) q
+      grind) e' r'
+  rw [Matrix.submatrix_submatrix, Function.comp_id, Function.id_comp, X_pow_mul_matrix_residue_block, coeff_X_pow]
   split_ifs with ht
   · rw [one_smul]
     exact map_polynomial_le_of_linear_mul_stable h fun j hj ↦ by
@@ -739,16 +736,15 @@ theorem const_family_bounded_zero_defect (S : M.Sub Unit) : (const S).HasBounded
   simp [HasBoundedDegreeDefect, degreeDefect, asymptotic_rank_const_family, rank_const_family_level]
 theorem const_top_family_apply (e : ℕ) : (const (⊤ : M.Sub Unit)).b e = ⊤ := coordinate_product_top
 theorem const_bot_family_apply (e : ℕ) : (const (⊥ : M.Sub Unit)).b e = ⊥ := coordinate_product_bot
-private theorem slope_maximizer_compatibility {x C : ℝ} (h : ∀ k : ℕ, k * x ≤ C) : x ≤ 0 := by
-  by_contra! hx
-  obtain ⟨k, hk⟩ := exists_nat_gt (C / x)
-  linarith [h k, (div_lt_iff₀ hx).1 hk]
-
 /-- Two-sided linear bounds with bounded error identify the asymptotic rank with their common slope. -/
 private theorem asymptotic_rank_eq_of_linear_bounds {𝔟 : SaturatedGradedFamily M} {ρ C : ℝ} (low : ∀ e : ℕ, e * ρ - C ≤ subspaceRank (𝔟.b e))
     (high : ∀ e : ℕ, subspaceRank (𝔟.b e) ≤ e * ρ) : 𝔟.endomorphismRank = ρ := by
-  refine le_antisymm (ciSup_le fun n ↦ sub_nonpos.1 (slope_maximizer_compatibility (C := C) fun k ↦ ?_))
-    (sub_nonpos.1 (slope_maximizer_compatibility (C := C) fun k ↦ by linarith [low k, 𝔟.level_rank_le_mul_asymptotic_rank k]))
+  have slope_maximizer_compatibility {x : ℝ} (h : ∀ k : ℕ, k * x ≤ C) : x ≤ 0 := by
+    by_contra! hx
+    obtain ⟨k, hk⟩ := exists_nat_gt (C / x)
+    linarith [h k, (div_lt_iff₀ hx).1 hk]
+  refine le_antisymm (ciSup_le fun n ↦ sub_nonpos.1 (slope_maximizer_compatibility fun k ↦ ?_))
+    (sub_nonpos.1 (slope_maximizer_compatibility fun k ↦ by linarith [low k, 𝔟.level_rank_le_mul_asymptotic_rank k]))
   have sum k : k * (subspaceRank (𝔟.b (n + 1)) - subspaceRank (𝔟.b n)) ≤ subspaceRank (𝔟.b (n + k)) - subspaceRank (𝔟.b n) := by
     induction k with
     | zero => simp

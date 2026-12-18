@@ -847,62 +847,6 @@ open Shukta MetricCone CompleteCAT0Space DigitFiltrations
 
 variable (h : NumberFieldLocalShuktaData L)
 
-open Finset in
-/-- The locally adjusted step degree satisfies the join-meet inequality up to four when the correction filtrations are centered and have support width one. -/
-theorem adjusted_step_degree_sup_inf (ν : h.PrimeLocalPointFamily) s (u : ∀ p : LiftedFiltration L, (h.A.res p.1.P).M.F)
-    (hs : ∀ p ∈ s, ∀ q ∈ ν.supp, p.1.P ≠ q.1.P) {lo : LiftedFiltration L → ℝ}
-    (hL : ∀ p, (u p).step (lo p) = ⊤ ∧ ∀ a, lo p + 1 < a → (u p).step a = ⊥)
-    S S' (hS : h.W.IsGeneratedSubspace S) (hS' : h.W.IsGeneratedSubspace S') :
-    fiberField h ν s u S + fiberField h ν s u S' - 4 ≤ fiberField h ν s u (S ⊔ S') + fiberField h ν s u (S ⊓ S') := by
-  open SubspaceSystem.Sub in
-  classical
-  let d (A : h.W.M.Sub Unit) p :=
-    (h.toPlaceEmbedding p).T.latticeDegree ((h.toPlaceEmbedding p).localSubspaceOrderHom A) (ν.n p).pt.1
-  let r (A : h.W.M.Sub Unit) p := conePairing (unitStep ((h.res p).red A)) (u p)
-  let D p := ((h.unitPaddedProduct p).localJoinDefect S S').toReal
-  have sum_le (J : Finset (LiftedFiltration L)) (f : h.W.M.Sub Unit → LiftedFiltration L → ℝ)
-      (hf : ∀ p ∈ J, f S p + f S' p - D p ≤ f (S ⊔ S') p + f (S ⊓ S') p) :
-      ∑ p ∈ J, h.normalizedPrimeLogWeight p * (f S p + f S' p) ≤ ∑ p ∈ J, h.normalizedPrimeLogWeight p * (f (S ⊔ S') p + f (S ⊓ S') p + D p) :=
-    sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left (by linarith [hf p hp]) (div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _))
-  have hJ p : (h.unitPaddedProduct p).localJoinDefect S S' =
-      (h.unitPaddedProduct p).matrixDefectLogSum (toshiftedReference (foldMatrix ℤ Unit)) (S.degree_direct_sum_of_generated S') := by
-    simp only [PrimeLocalScalarExtension.localJoinDefect, PrimeLocalScalarExtension.matrixDefectLogSum, PrimeLocalScalarExtension.local_matrix_image_int_cast, PrimeLocalScalarExtension.localization_preserves_direct_sum, toF, map_int_fold_matrix]
-    simp [foldMatrix, matrix_map_direct_sum_fromCols]
-  have hfin p : (h.unitPaddedProduct p).localJoinDefect S S' ≠ ⊤ :=
-    hJ p ▸ (ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction.EvaluationRankLossBounds.sum_weighted_matrix_defects_le
-      h _ (hS.degree_direct_sum_of_generated hS') _).1 p
-  have h1 := sum_le ν.supp d fun p _ ↦ by
-    let B := h.unitPaddedProduct p
-    have hInf : B.localSubspaceOrderHom (S ⊓ S') = B.localSubspaceOrderHom S ⊓ B.localSubspaceOrderHom S' := by
-      simpa using B.localization_inf_comap (1 : Matrix Unit Unit (𝓞 L)) S S'
-    dsimp only [d]
-    erw [hInf]
-    exact ClosedSubspaceSystem.lattice_degree_add_le_of_sup_le (B.local_image_pure_and_rank_eq S).1
-      (B.local_image_pure_and_rank_eq S').1 (B.local_image_pure_and_rank_eq (S ⊔ S')).1
-      (B.localSubspaceOrderHom.monotone.le_map_sup _ _)
-      (hfin p) (ν.n p).pt.2
-  have h2 := sum_le s r fun p _ ↦ by
-    have hj := (h.res p).red.monotone.le_map_sup S S'
-    have hc := (h.res p).reduction_rel_le_local_matrix_defect (toshiftedReference (foldMatrix ℤ Unit)) (S.degree_direct_sum_of_generated S')
-    rw [← hJ] at hc
-    simp only [toF, map_int_fold_matrix] at hc
-    simp only [foldMatrix, (h.res p).reduction_preserves_direct_sum,
-      matrix_map_direct_sum_fromCols, subspace_map_one] at hc
-    have ht := ENNReal.toReal_mono (hfin p) hc
-    rw [rel_toReal_eq_lattice_rel, ContinuousValuedLattice.rel, inf_eq_right.2 hj] at ht
-    have hm := RankedSubspaceSystem.subspace_rank_modular S S'
-    simp only [← (h.res p).reduction_preserves_rank, ← lattice_val_eq_subspace_rank] at hm
-    dsimp only [r, D]
-    linear_combination (step_pairing_gap_bounds_signed (hL p) hj).1 +
-      (step_pairing_gap_bounds_signed (hL p) ((h.res p).red.monotone.map_inf_le S S')).2 + ValuedFiltration.pairing_unit_step_supermodular (u p) ((h.res p).red S) ((h.res p).red S') + ht +
-      (lo p + 1) * (ContinuousValuedLattice.val_sup_add_val_inf ((h.res p).red S) ((h.res p).red S') - hm)
-  have hdeg := h.field_degree_sup_inf_with_local_defect S S' hS hS' (ν.supp ∪ s)
-  rw [sum_union (disjoint_left.2 (by grind))] at hdeg
-  simp at hdeg
-  simp only [d, r, D, mul_add, sum_add_distrib] at h1 h2
-  unfold fiberField
-  linarith
-
 open Shukta MetricCone CompleteCAT0Space DigitFiltrations
 
 variable (h : NumberFieldLocalShuktaData L)
@@ -968,6 +912,7 @@ variable (h : NumberFieldLocalShuktaData L)
 
 open AdjustedGridDegrees
 
+open ShuktaAnalysis.Field.AdjustedGridDegrees Finset in
 open GridBoxPairingTest Finset Nat in
 theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDefectLowerBound fieldConstant := by
   open ValuedFiltration Real in
@@ -985,6 +930,55 @@ theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDef
   have htop : fiberField h ν s u ⊤ = 0 := by
     simp [fiberField, h.field_degree_top_eq_zero, r3_top, (h.res _).red_top_eq_top, unit_step_top_eq_const_one,
       pairing_const_eq_mul_moment, hIntegratedFormula]
+  have adjusted_step_degree_sup_inf (ν : h.PrimeLocalPointFamily) s (hs : ∀ p ∈ s, ∀ q ∈ ν.supp, p.1.P ≠ q.1.P) {lo : LiftedFiltration L → ℝ} (hL : ∀ p, (u p).step (lo p) = ⊤ ∧ ∀ a, lo p + 1 < a → (u p).step a = ⊥) S S' (hS : h.W.IsGeneratedSubspace S) (hS' : h.W.IsGeneratedSubspace S') : fiberField h ν s u S + fiberField h ν s u S' - 4 ≤ fiberField h ν s u (S ⊔ S') + fiberField h ν s u (S ⊓ S') := by
+    open SubspaceSystem.Sub in
+    classical
+    let d (A : h.W.M.Sub Unit) p :=
+      (h.toPlaceEmbedding p).T.latticeDegree ((h.toPlaceEmbedding p).localSubspaceOrderHom A) (ν.n p).pt.1
+    let r (A : h.W.M.Sub Unit) p := conePairing (unitStep ((h.res p).red A)) (u p)
+    let D p := ((h.unitPaddedProduct p).localJoinDefect S S').toReal
+    have sum_le (J : Finset (LiftedFiltration L)) (f : h.W.M.Sub Unit → LiftedFiltration L → ℝ)
+        (hf : ∀ p ∈ J, f S p + f S' p - D p ≤ f (S ⊔ S') p + f (S ⊓ S') p) :
+        ∑ p ∈ J, h.normalizedPrimeLogWeight p * (f S p + f S' p) ≤ ∑ p ∈ J, h.normalizedPrimeLogWeight p * (f (S ⊔ S') p + f (S ⊓ S') p + D p) :=
+      sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left (by linarith [hf p hp]) (div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg _))
+    have hJ p : (h.unitPaddedProduct p).localJoinDefect S S' =
+        (h.unitPaddedProduct p).matrixDefectLogSum (toshiftedReference (foldMatrix ℤ Unit)) (S.degree_direct_sum_of_generated S') := by
+      simp only [PrimeLocalScalarExtension.localJoinDefect, PrimeLocalScalarExtension.matrixDefectLogSum, PrimeLocalScalarExtension.local_matrix_image_int_cast, PrimeLocalScalarExtension.localization_preserves_direct_sum, toF, map_int_fold_matrix]
+      simp [foldMatrix, matrix_map_direct_sum_fromCols]
+    have hfin p : (h.unitPaddedProduct p).localJoinDefect S S' ≠ ⊤ :=
+      hJ p ▸ (ModifiedNodeEvaluation.NodeEvaluationEstimates.ModifiedEvaluationReduction.EvaluationRankLossBounds.sum_weighted_matrix_defects_le
+        h _ (hS.degree_direct_sum_of_generated hS') _).1 p
+    have h1 := sum_le ν.supp d fun p _ ↦ by
+      let B := h.unitPaddedProduct p
+      have hInf : B.localSubspaceOrderHom (S ⊓ S') = B.localSubspaceOrderHom S ⊓ B.localSubspaceOrderHom S' := by
+        simpa using B.localization_inf_comap (1 : Matrix Unit Unit (𝓞 L)) S S'
+      dsimp only [d]
+      erw [hInf]
+      exact ClosedSubspaceSystem.lattice_degree_add_le_of_sup_le (B.local_image_pure_and_rank_eq S).1
+        (B.local_image_pure_and_rank_eq S').1 (B.local_image_pure_and_rank_eq (S ⊔ S')).1
+        (B.localSubspaceOrderHom.monotone.le_map_sup _ _)
+        (hfin p) (ν.n p).pt.2
+    have h2 := sum_le s r fun p _ ↦ by
+      have hj := (h.res p).red.monotone.le_map_sup S S'
+      have hc := (h.res p).reduction_rel_le_local_matrix_defect (toshiftedReference (foldMatrix ℤ Unit)) (S.degree_direct_sum_of_generated S')
+      rw [← hJ] at hc
+      simp only [toF, map_int_fold_matrix] at hc
+      simp only [foldMatrix, (h.res p).reduction_preserves_direct_sum,
+        matrix_map_direct_sum_fromCols, subspace_map_one] at hc
+      have ht := ENNReal.toReal_mono (hfin p) hc
+      rw [rel_toReal_eq_lattice_rel, ContinuousValuedLattice.rel, inf_eq_right.2 hj] at ht
+      have hm := RankedSubspaceSystem.subspace_rank_modular S S'
+      simp only [← (h.res p).reduction_preserves_rank, ← lattice_val_eq_subspace_rank] at hm
+      dsimp only [r, D]
+      linear_combination (step_pairing_gap_bounds_signed (hL p) hj).1 +
+        (step_pairing_gap_bounds_signed (hL p) ((h.res p).red.monotone.map_inf_le S S')).2 + ValuedFiltration.pairing_unit_step_supermodular (u p) ((h.res p).red S) ((h.res p).red S') + ht +
+        (lo p + 1) * (ContinuousValuedLattice.val_sup_add_val_inf ((h.res p).red S) ((h.res p).red S') - hm)
+    have hdeg := h.field_degree_sup_inf_with_local_defect S S' hS hS' (ν.supp ∪ s)
+    rw [sum_union (disjoint_left.2 (by grind))] at hdeg
+    simp at hdeg
+    simp only [d, r, D, mul_add, sum_add_distrib] at h1 h2
+    unfold fiberField
+    linarith
   have key : (∫ a, fiberField h ν s u (y.step a)) + (∫ a, fiberField h ν s u (z.step a)) - 24 * 4 * R * log (2 * R / δ) ≤
       ∫ a, fiberField h ν s u ((y ⊞₂ z).step a) := by
     obtain ⟨q, hq, hqb⟩ := exists_dyadic_length_log_bound ((one_le_div hδ).mpr hMeshLeRadius)
@@ -992,7 +986,7 @@ theorem degreeComparison : ∃ c : ℝ, ∀ fieldConstant ≥ c, h.HasGridBoxDef
     obtain ⟨hZ, hZt⟩ := hGridBound.bounded_int_steps_and_left_eq_top hδ le_rfl
     have hN := DiscreteLatticeConvolution.int_convolution_sum_lower_bound hY hZ hq (hYt.trans hZt.symm) h.W.IsGeneratedSubspace
       (fun j ↦ ⟨hLeftFiltrationGenerated.2 _, hRightFiltrationGenerated.2 _⟩) (fun _ _ ↦ .sup) (fun _ _ ↦ .inf) _ hbot 4
-      (adjusted_step_degree_sup_inf h ν s u hs hL)
+      (adjusted_step_degree_sup_inf ν s hs hL)
     rw [sum_add_distrib] at hN
     have hy' := my.grid_filtration_floor_radius hδ
     have hz' := hGridBound.grid_filtration_floor_radius hδ

@@ -108,7 +108,7 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
   have hcost {l : ℝ} (hlNonneg : 0 ≤ l) (hl : l ≤ S) : cost l ≤ 2 * S ^ 4 := by
     dsimp [cost]
     linarith only [hDsum, hkB, mul_sq_mul_le_scale_pow_four hcS (by positivity) hrS hlNonneg hl,
-      le_self_pow₀ (n := 4) hSOne four_ne_zero]
+      le_self_pow₀ hSOne four_ne_zero]
   let κ := (k : ℝ≥0)⁻¹
   have hMismatch : (κ : ℝ) = (k : ℝ)⁻¹ := rfl
   have hcenter := ((Ext.IsRat.centerBySlopeMoment hF hRange).smul κ).mono
@@ -134,7 +134,7 @@ private theorem localLiftComparison (w : ShuktaAnalyticData L) {ω : PrimeWeight
           gcongr
         _ ≤ _ := by linarith only [pow_nonneg hSPos.le 6])) (fun _ _ ↦ id)
   have hdist := w.dist_le_of_most_reductions_close (η := e1 + e + Z / k + 1)
-    (S := S) (K := K) (δ := 1 / 2) hx ⟨_, hcenter, (dist_self _).le⟩ (by norm_num)
+    (S := S) (δ := 1 / 2) hx ⟨_, hcenter, (dist_self _).le⟩ (by norm_num)
     (by linarith only [hRS, hRNonneg]) (by linarith only [hRS, hrR]) hK ω hWeight
     (mono ω (exceptional_bound_of_comparison ω hgood hsmall) le_rfl (by
       rintro P hP ⟨hQ, hEP⟩
@@ -233,7 +233,7 @@ theorem shear_interpolation_budget_bounds :
     ?_⟩
   swap
   · obtain ⟨-, -, he', -, hExc, -, -, hBetaLo, -⟩ := _root_.ShuktaAnalysis.ScaleParamBounds.scale_param_budget_bounds
-      (hi := β * T ^ 2) (by omega) hT hBeta hd shearProfileData.scale_le_beta_mul_sq sc.entropy_drop_pos he le_rfl hk'
+      (by omega) hT hBeta hd shearProfileData.scale_le_beta_mul_sq sc.entropy_drop_pos he le_rfl hk'
     have hq : 2 * (β * T ^ 2) * T ^ 2 / k ≤ β / T ^ 10 := by
       rw [div_le_div_iff₀ (lt_of_lt_of_le (by positivity) hk') (by positivity)]
       have h : 2 * T ^ 14 ≤ T ^ 15 := by simpa only [← pow_succ'] using mul_le_mul_of_nonneg_right h2 (by positivity : 0 ≤ T ^ 14)
@@ -286,7 +286,7 @@ private theorem profile_shift_identity :
   have h60 : (1 : ℝ) ≤ sc.T ^ 60 := one_le_pow₀ h1
   have hk0 := hk ▸ ceil_lt_add_one (by positivity)
   have hK := h60.trans (hk ▸ le_ceil _)
-  have hE := (ScaleParamBounds.interpolation_and_entropy_error_bounds (k := k) hT hβ (by nlinarith) (prod_index_card_le_of_hyp (w := w) hI.hcard) (by positivity) le_rfl).1
+  have hE := (ScaleParamBounds.interpolation_and_entropy_error_bounds (k := k) hT hβ (by nlinarith) (prod_index_card_le_of_hyp hI.hcard) (by positivity) le_rfl).1
   obtain ⟨hP, hs, hz, hm, hL⟩ := node_conv_eval_norm_sq_lower_bound hI
   have hD := node_conv_energy_le_half_norm_sq_diff D hz (p := (0, 1)) (by simp)
   have hD0 := D.divisorFiltration.degree_defect_nonneg
@@ -361,7 +361,7 @@ private theorem dist_eval_le
   have hT2 := one_le_pow₀ h1 (n := 2)
   obtain ⟨hxMean, hxA, hxP⟩ := rescaled_filtration_prime_approx w sc (fun _ ↦ shearProfileData.prefixAggregate _) hx hA
   have hgood := hxP.exceptional_bound_of_comparison ω (hI.good_node_fibers hkT hExc u hu huT)
-  refine (localLiftComparison (a := a) (e1 := e₁) (Z := 2 * (β * T ^ 2) * T ^ 2)
+  refine (localLiftComparison
     w hT2 hI.hk hI.hω (hI.data_const_le_T.trans hT) ?_ cN hI.log_node_abs_le_sq D hI.hg
     hr ?_ hI.hfin (fun v ↦ (hI.hD v).trans (le_add_of_nonneg_right hdG))
     hxMean (HasNearbyRationalFiltration.mono w hxA (le_add_of_nonneg_left hR)
@@ -431,7 +431,7 @@ private theorem dist_eval_le
     unfold Y realPlaceFourierKernel Core.levelSliceRel
     rw [← projective_conv_map_hom (P : ℕ)]
     simp only [N', standardTriple, map_eq_image, image_image, comp_def, show ∀ v,
-      primePointEmbedding (K := primeFieldAlgClosure P) (P : ℕ) (chartTransformedFamily (P : ℕ) (cN v)) = nd v from hcast]
+      primePointEmbedding (P : ℕ) (chartTransformedFamily (P : ℕ) (cN v)) = nd v from hcast]
     refine (dist_projective_conv_le _ _ _ _ _).trans ?_
     rw [sum_image hinj.injOn, show (k : ℝ) * e₁ = ∑ _ : Fin k, e₁ by simp]
     refine sum_le_sum fun v _ ↦ ?_
@@ -487,7 +487,7 @@ theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
     z shearProfileData.R₀ hzint
   have hNeg v := (hcb v).imp_right And.left
   obtain ⟨hI, -⟩ := mk_galois_node_pairing_hypotheses hc' le_rfl hw shearProfileData hk cN hcN hNeg D (fun _ ↦ rfl) (fun _ ↦ rfl) hfin hD hprime
-  obtain ⟨hnz, hOrigin, hDefect, hfl, hsq, herr, hneg, hmean⟩ := profile_shift_identity (c' := c') le_rfl hw shearProfileData hk hI
+  obtain ⟨hnz, hOrigin, hDefect, hfl, hsq, herr, hneg, hmean⟩ := profile_shift_identity le_rfl hw shearProfileData hk hI
   have h3 : 3 * (sc.τ / 4) ≤ (T ^ 900)⁻¹ := by
     linarith only [sc.mismatch_tolerance_pos,
       (tau_le_inv_pow_thousand hT (by omega) sc.entropy_drop_pos hw.1.1.1 sc.mismatch_le_error_ratio_pow).trans
@@ -498,9 +498,9 @@ theorem exists_divisor_interpolation_data (hH : HasStepDigitPatternLifts L) :
     rw [pow_succ, mul_inv, div_eq_mul_inv]
     exact mul_le_mul_of_nonneg_left (inv_anti₀ (by norm_num) (by linarith)) (by positivity)
   obtain ⟨-, -, -, -, hkT, hExc, -⟩ :=
-    ShearInterpolationBudgets.shear_interpolation_budget_bounds (c' := c') le_rfl hw shearProfileData hk hI
+    ShearInterpolationBudgets.shear_interpolation_budget_bounds le_rfl hw shearProfileData hk hI
   have pair := exists_projective_node_pairing hI hkT hExc
-  have eval := dist_eval_le (c' := c') le_rfl hw shearProfileData hk hI (fun _ ↦ rfl)
+  have eval := dist_eval_le le_rfl hw shearProfileData hk hI (fun _ ↦ rfl)
   exact ⟨{
     k := k
     hk := hk
@@ -572,7 +572,7 @@ theorem exists_block_for_shear_family (w : ShuktaAnalyticData L) (p : LiftedFilt
     simp only [← hY, ← NumberFieldLocalShuktaData.reduceFiltration.eq_def, FrobeniusPairingEstimates.rational_filtration_pairing_bound _ p hTOne.1,
       FrobeniusPairingEstimates.rational_filtration_pairing_bound _ p hU'.1, DigitBlock.Is.top hB,
       FrobeniusPairingEstimates.rational_filtration_pairing_bound _ p hXCoordRelation.1,
-      ← (partition_joint_eq_box_of_indep (W := w.A.res p.1.P) hI.symm).1]
+      ← (partition_joint_eq_box_of_indep hI.symm).1]
     let E := (Equiv.prodAssoc ..).symm.trans ((Equiv.prodComm ..).trans (Equiv.prodCongrRight e))
     exact partitionFiltration_eq_of_mutual_factor (fun _ _ h ↦ congrArg E h) (fun _ _ h ↦ E.injective h)
 

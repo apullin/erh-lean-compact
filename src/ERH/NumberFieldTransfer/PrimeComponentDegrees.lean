@@ -857,32 +857,6 @@ end SubspaceReduction
 
 namespace PrimeLocalScalarExtension
 
-/-- The endomorphism rank of the intersection of level-one local truncations equals the rank of the intersection of the reduced subspaces. -/
-theorem truncated_inf_rank_eq_residue_inf_rank (Z : SubspaceReduction B ι R) {κ : Type} [Fintype κ] (S S' : M.Sub κ) :
-    B.T.endomorphismRank (B.T.truncateAtLevel 1 (B.localSubspaceOrderHom S) ⊓ B.T.truncateAtLevel 1 (B.localSubspaceOrderHom S')) = subspaceRank (M := R) (Z.red S ⊓ Z.red S') := by
-  classical
-  have hX := B.local_image_pure_and_rank_eq S
-  have hY := B.local_image_pure_and_rank_eq S'
-  have e := Z.reduced_matrix_rank_eq_local_rank (toshiftedReference (foldMatrix ℤ κ)) (S.degree_direct_sum_of_generated S')
-  simp only [Z.reduction_preserves_direct_sum, B.localization_preserves_direct_sum, B.local_matrix_image_int_cast,
-    map_int_fold_matrix] at e
-  simp [foldMatrix, matrix_map_direct_sum_fromCols] at e
-  have hl := subspace_rank_modular (Z.red S) (Z.red S')
-  rw [e, Z.reduction_preserves_rank, Z.reduction_preserves_rank, ← hX.2, ← hY.2] at hl
-  let D := B.T.approx_tensor_pow 1 (B.T.o.pow κ)
-  have hm := B.T.rel_add_eq_sup_add_inf (a := D) (b := D)
-    (le_sup_right (a := B.localSubspaceOrderHom S)) (le_sup_right (a := B.localSubspaceOrderHom S'))
-  rw [sup_idem, inf_idem, sup_sup_sup_comm, sup_idem] at hm
-  simp [RelativeRankSubspaceSystem.rel_sup_right_eq] at hm
-  have hx := SaturationCalculus.rel_le_base_shift_ne_top hX.1.2.1 zero_le_one
-  have hy := SaturationCalculus.rel_le_base_shift_ne_top hY.1.2.1 zero_le_one
-  have hf := ENNReal.add_ne_top.mp (hm ▸ ENNReal.add_ne_top.mpr ⟨hx, hy⟩)
-  have hr := congrArg ENNReal.toReal hm
-  rw [ENNReal.toReal_add hx hy, ENNReal.toReal_add hf.1 hf.2] at hr
-  unfold ClosedSubspaceSystem.endomorphismRank at hl ⊢
-  unfold truncateAtLevel
-  linarith
-
 open IntegralStepCalculus
 
 open ENNReal Nat RelativeRankSubspaceSystem in
@@ -970,6 +944,29 @@ theorem local_pairing_le_centered_red_pairing (Z : SubspaceReduction B ι R) (y 
   conv_rhs => lhs; unfold centerBySlopeMoment
   rw [pairing_translate_left, centered_mean_eq_zero ht, mul_zero, add_zero]
   refine finite_range_valued_filtrations_dense.induction ?_ (isClosed_le ?_ ?_) y
+  have truncated_inf_rank_eq_residue_inf_rank {κ : Type} [Fintype κ] (S S' : M.Sub κ) : B.T.endomorphismRank (B.T.truncateAtLevel 1 (B.localSubspaceOrderHom S) ⊓ B.T.truncateAtLevel 1 (B.localSubspaceOrderHom S')) = subspaceRank (M := R) (Z.red S ⊓ Z.red S') := by
+    classical
+    have hX := B.local_image_pure_and_rank_eq S
+    have hY := B.local_image_pure_and_rank_eq S'
+    have e := Z.reduced_matrix_rank_eq_local_rank (toshiftedReference (foldMatrix ℤ κ)) (S.degree_direct_sum_of_generated S')
+    simp only [Z.reduction_preserves_direct_sum, B.localization_preserves_direct_sum, B.local_matrix_image_int_cast,
+      map_int_fold_matrix] at e
+    simp [foldMatrix, matrix_map_direct_sum_fromCols] at e
+    have hl := subspace_rank_modular (Z.red S) (Z.red S')
+    rw [e, Z.reduction_preserves_rank, Z.reduction_preserves_rank, ← hX.2, ← hY.2] at hl
+    let D := B.T.approx_tensor_pow 1 (B.T.o.pow κ)
+    have hm := B.T.rel_add_eq_sup_add_inf (a := D) (b := D)
+      (le_sup_right (a := B.localSubspaceOrderHom S)) (le_sup_right (a := B.localSubspaceOrderHom S'))
+    rw [sup_idem, inf_idem, sup_sup_sup_comm, sup_idem] at hm
+    simp [RelativeRankSubspaceSystem.rel_sup_right_eq] at hm
+    have hx := SaturationCalculus.rel_le_base_shift_ne_top hX.1.2.1 zero_le_one
+    have hy := SaturationCalculus.rel_le_base_shift_ne_top hY.1.2.1 zero_le_one
+    have hf := ENNReal.add_ne_top.mp (hm ▸ ENNReal.add_ne_top.mpr ⟨hx, hy⟩)
+    have hr := congrArg ENNReal.toReal hm
+    rw [ENNReal.toReal_add hx hy, ENNReal.toReal_add hf.1 hf.2] at hr
+    unfold ClosedSubspaceSystem.endomorphismRank at hl ⊢
+    unfold truncateAtLevel
+    linarith
   · intro x hx
     rw [v.busemann_eq_integral_on_degree_zero x hx _ hn, FiltrationPairingTheory.pairing_eq_integral_centered_step]
     refine integral_mono (integrable_apply_step_of_finite_range hx
@@ -1008,7 +1005,7 @@ theorem local_pairing_le_centered_red_pairing (Z : SubspaceReduction B ι R) (y 
       rw [← sum_range_reflect]
       refine sum_congr rfl fun i hi ↦ ?_
       rw [mem_range] at hi
-      erw [truncated_inf_rank_eq_residue_inf_rank Z, lattice_val_eq_subspace_rank, Z.reduceFiltration_step_eq, step_translate_levels,
+      erw [truncated_inf_rank_eq_residue_inf_rank, lattice_val_eq_subspace_rank, Z.reduceFiltration_step_eq, step_translate_levels,
         cast_sub (by omega), cast_sub (by omega)]
       grind
   · refine (LipschitzWith.of_dist_le_mul (K := (dist n ShiftedLatticeFiltration.o).toNNReal) fun x x' ↦ ?_).continuous

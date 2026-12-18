@@ -1086,32 +1086,6 @@ theorem is_digit_weight_trimmed (k : ℕ) {f : ℝ → ℝ≥0} (hf : IsDigitWei
   exact ⟨measurable_trimmed_weight k hf, C, Set.forall_mem_image.2 fun μ hμ ↦
     (trimmed_weight_le k f μ).trans (hC ⟨μ, hμ, rfl⟩)⟩
 
-open Real in
-/-- Expresses the quadratic pairing deficit of the trimmed digit weight as a Lebesgue integral over [1, p). -/
-theorem trimmed_weight_pairing_deficit_eq (k : ℕ) {f : ℝ → ℝ≥0} (hf : IsDigitWeight p f) :
-    (k : ℝ) * ((k : ℝ) * ∫ μ, (f μ : ℝ) * dampedDigitWeight k f μ ∂logDigitMeasure p) -
-        (k : ℝ) ^ 2 * (∫ μ, (dampedDigitWeight k f μ : ℝ) ^ 2 ∂logDigitMeasure p + ∫ μ, ((f - dampedDigitWeight k f) μ : ℝ) ^ 2 ∂logDigitMeasure p) =
-      k * ∫ μ in Set.Ico (1 : ℝ) p, (2 * (dampedDigitWeight k f μ : ℝ) - f μ) := by
-  have he := is_digit_weight_trimmed k hf
-  let J := @Cone.integrable_mul_of_flat_rep p _
-  have ha := J he he
-  have hr := hf.subtractProfiles he.1
-  have hb := J hr hr
-  rw [← mul_assoc, ← sq, ← mul_sub]
-  simp only [sq]
-  rw [← integral_add ha hb]
-  erw [← integral_sub (J hf he) (ha.add hb)]
-  rw [← integral_const_mul, integral_logDigitMeasure_eq_Ico, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ico fun μ hx ↦ ?_
-  simp [Pi.add_apply, NNReal.coe_sub (trimmed_weight_le k f μ)]
-  have hμ := zero_lt_one.trans_le hx.1
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp
-  rw [dampedDigitWeight, NNReal.coe_max, NNReal.coe_sub_def]
-  push_cast [Real.coe_toNNReal _ hμ.le]
-  rw [max_assoc, max_eq_right (by positivity : 0 ≤ (f μ : ℝ) / 2), max_def]
-  grind
-
 section DigitFiltrationModel
 variable {M : RankedSubspaceSystem.{0} (PrimeFieldClosure p)} (B : DigitFiltrationModel p M)
 
@@ -1315,6 +1289,7 @@ open MeasureTheory
 open scoped NNReal BigOperators
 open Shukta Shukta.DigitFiltrations MetricCone
 
+open ShuktaAnalysis.DigitWeightTrim Shukta Shukta.DigitFiltrations MetricCone ProjectiveDigit Real in
 open Finset DigitWindowLifts DigitWeightTrim ProjectiveDigit OnePoint in
 /-- Bounds the approximate shear-node evaluations and their pairing-minus-norm deficit at a prime fiber. -/
 theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} (c : Core W) (D : SingleDigitFiltrationSystem c.W') {k : ℕ}
@@ -1435,7 +1410,29 @@ theorem local_shear_pairing_sub_norm_sq_le {p : ℕ} [Fact p.Prime] {W : PrimeFi
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hSum
   have hQn := (sub_le_iff_le_add'.2 (IsGridStep.radial_norm_le_add_dist (Y Q) (h Q))).trans
     (dist_comm (h Q) (Y Q) ▸ (hD Q hQ).trans hE)
-  have hDef := trimmed_weight_pairing_deficit_eq k hf
+  have trimmed_weight_pairing_deficit_eq : (k : ℝ) * ((k : ℝ) * ∫ μ, (f μ : ℝ) * dampedDigitWeight k f μ ∂logDigitMeasure p) -
+          (k : ℝ) ^ 2 * (∫ μ, (dampedDigitWeight k f μ : ℝ) ^ 2 ∂logDigitMeasure p + ∫ μ, ((f - dampedDigitWeight k f) μ : ℝ) ^ 2 ∂logDigitMeasure p) =
+        k * ∫ μ in Set.Ico (1 : ℝ) p, (2 * (dampedDigitWeight k f μ : ℝ) - f μ) := by
+    have he := is_digit_weight_trimmed k hf
+    let J := @Cone.integrable_mul_of_flat_rep p _
+    have ha := J he he
+    have hr := hf.subtractProfiles he.1
+    have hb := J hr hr
+    rw [← mul_assoc, ← sq, ← mul_sub]
+    simp only [sq]
+    rw [← integral_add ha hb]
+    erw [← integral_sub (J hf he) (ha.add hb)]
+    rw [← integral_const_mul, integral_logDigitMeasure_eq_Ico, ← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ico fun μ hx ↦ ?_
+    simp [Pi.add_apply, NNReal.coe_sub (trimmed_weight_le k f μ)]
+    have hμ := zero_lt_one.trans_le hx.1
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    rw [dampedDigitWeight, NNReal.coe_max, NNReal.coe_sub_def]
+    push_cast [Real.coe_toNNReal _ hμ.le]
+    rw [max_assoc, max_eq_right (by positivity : 0 ≤ (f μ : ℝ) / 2), max_def]
+    grind
+  have hDef := trimmed_weight_pairing_deficit_eq
   change _ * (_ * I) - (k : ℝ) ^ 2 * (S f' + S f'') = _ at hDef
   rw [← hN Q, ← mul_pow, ← hYn] at hDef
   change _ * (_ * I) - _ = _ at hDef

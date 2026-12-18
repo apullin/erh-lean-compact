@@ -68,9 +68,9 @@ theorem exists_direction_ne_both (s t : OnePoint (ZMod p)) : ∃ u, s ≠ u ∧ 
   by_cases h : t = u
   · exact ⟨v, hv, h ▸ huv⟩
   exact ⟨u, hu, h⟩
-theorem midpoint_norm_sq (X : ProjectiveDigitRealization a) (s) : radialNorm (X.projectivePointFiltration s) ^ 2 = basisVectorPairing X X / 2 := by
+theorem midpoint_norm_sq (X : ProjectiveDigitRealization a) s : radialNorm (X.projectivePointFiltration s) ^ 2 = basisVectorPairing X X / 2 := by
   rw [ProjectiveDigitRealization.midpoint_norm_sq, configuration_pairing_self]
-theorem dist_sq_projective_line_eq (h : AreCompatibleRealizations X Y) (s) :
+theorem dist_sq_projective_line_eq (h : AreCompatibleRealizations X Y) s :
     dist (X.projectivePointFiltration s) (Y.projectivePointFiltration s) ^ 2 = (basisVectorPairing X X + basisVectorPairing Y Y - 2 * basisVectorPairing X Y) / 2 := by
   simp [dist_sq_eq_norm_sq_sub_pairing, midpoint_norm_sq, h.inner_midpoint_eq_half_of_compatible]
   ring
@@ -80,7 +80,7 @@ def indexedStep (X : ProjectiveDigitRealization a) (v : OnePoint K) : M.F := X.p
 /-- Convolves the projective line family over the embedded prime field directions. -/
 def projectiveConvolution (X : ProjectiveDigitRealization a) : FrobeniusFamilyFiltration p M := complexPlaceFourierKernel p (Finset.univ.map (primePointEmbedding p)) (indexedStep X)
 def degreeObjective (X : ProjectiveDigitRealization a) (η : FrobeniusFamilyFiltration p M) : ℝ := divisorDegree (Finset.univ.map (primePointEmbedding p)) (indexedStep X) η
-theorem projective_conv_fiber_eq_star (X : ProjectiveDigitRealization a) (t) : (projectiveConvolution X).evaluationFiber t = X.star 1 t := by
+theorem projective_conv_fiber_eq_star (X : ProjectiveDigitRealization a) t : (projectiveConvolution X).evaluationFiber t = X.star 1 t := by
   simp [projectiveConvolution, eval_projective_support_eq_section, ProjectiveDigitRealization.star]
   rfl
 theorem norm_projective_conv_eq_energy (X : ProjectiveDigitRealization a) : radialNorm (projectiveConvolution X) = X.S := by
@@ -121,7 +121,7 @@ theorem exists_full_self_witness (hL : L.IsSharpStar) :
     ⟨by simpa [indexedStep, invFun_prime_field_point_apply] using fun _ _ ↦ L.projective_point_filtrations_opposite,
      by simpa [indexedStep, invFun_prime_field_point_apply] using fun s ↦ L.norm_midpoint_eq_of_points s infty⟩
   have hp := (Fact.out : p.Prime).two_le
-  obtain ⟨w, hw⟩ := H.exists_extremizer_of_support_bound (p := p)
+  obtain ⟨w, hw⟩ := H.exists_extremizer_of_support_bound
     (by rw [map_univ_prime_field_points]; omega) (by
       rw [map_univ_prime_field_points]
       change _ ≤ radialNorm (projectiveConvolution L)
@@ -153,11 +153,11 @@ theorem summand_line_eq_sum_conv_other {c e} (hce : c ≠ e) : G.projectivePoint
   rw [hsq, AreCompatibleRealizations.inner_midpoint_eq_half_of_compatible (Le.compat_of_isDominated ⟨B, h⟩), ProjectiveComparison.inner_prod_projective_lines_of_ne h.1 hce, configuration_pairing_comm G L, configuration_pairing_comm G B]
   linarith
 include hw
-theorem witness_inner_prod_lifted_summand (e) : conePairing w (constantLift _ (B.projectivePointFiltration e)) = -basisVectorPairing L B / 2 := by
+theorem witness_inner_prod_lifted_summand e : conePairing w (constantLift _ (B.projectivePointFiltration e)) = -basisVectorPairing L B / 2 := by
   obtain ⟨t, u, het, hThirdDirectionDistinct, htu⟩ := exists_two_other_projective_points e
   rw [(hw.lineCoordinateMatrix het hThirdDirectionDistinct htu).inner_const_filtration_eq (ProjectiveComparison.line_compatible_with_first_of_ne (Le.compat_of_isDominated ⟨G, h.symm⟩) het),
     ProjectiveComparison.inner_prod_projective_lines_of_ne (Le.compat_of_isDominated ⟨G, h.symm⟩).symm hThirdDirectionDistinct.symm]
-theorem norm_sq_witness_conv_lift (e) : radialNorm (w ⊞₂ constantLift _ (B.projectivePointFiltration e)) ^ 2 = basisVectorPairing G G / 2 := by
+theorem norm_sq_witness_conv_lift e : radialNorm (w ⊞₂ constantLift _ (B.projectivePointFiltration e)) ^ 2 = basisVectorPairing G G / 2 := by
   obtain ⟨q1, q2, q3⟩ := pairing_decomposition_of_sum h
   rw [radial_norm_sq_box, ← cone_pairing_self (constantLift _ _), inner_const_filtration_eq, cone_pairing_self, witness_inner_prod_lifted_summand hw h, hw.radial_norm_sq_eq_weighted_rank_sum,
     midpoint_norm_sq]
@@ -193,7 +193,7 @@ theorem witness_conv_lift_independent_of_dir (s e) : w ⊞₂ constantLift _ (B.
   linarith [pairing_sum_le_pairing_box w w (constantLift _ (B.projectivePointFiltration e)), cone_pairing_self w,
     hw.radial_norm_sq_eq_weighted_rank_sum, witness_inner_prod_lifted_summand hw h e,
     cone_pairing_comm w (w ⊞₂ constantLift _ (B.projectivePointFiltration e)), configuration_pairing_comm G B]
-theorem is_full_witness_conv_lift (e) : IsFullSlopeWitness L G (w ⊞₂ constantLift _ (B.projectivePointFiltration e)) := by
+theorem is_full_witness_conv_lift e : IsFullSlopeWitness L G (w ⊞₂ constantLift _ (B.projectivePointFiltration e)) := by
   set ξ := w ⊞₂ constantLift _ (B.projectivePointFiltration e)
   have fr : ∀ {s t u}, s ≠ t → s ≠ u → t ≠ u →
       Frame ξ (primePointEmbedding p s) (primePointEmbedding p t) (primePointEmbedding p u) (L.projectivePointFiltration s) (L.projectivePointFiltration t) (G.projectivePointFiltration u) :=
@@ -296,7 +296,7 @@ theorem energy_sq_le_reference_sub_mixed (hR : R.IsSharpStar) (h : AreCompatible
     simp [NNReal.coe_sub (Nat.one_le_cast.2 (Fact.out : p.Prime).pos), degreeObjective]
   have he := ((projective_limit_is_objective_support p (Finset.univ.map (primePointEmbedding p)) (indexedStep R)).objective_support_variation_bound
     (projective_limit_is_objective_support p _ (indexedStep X))).2
-  have hs (s) := (R.dist_midpoint_eq_of_points X s default).trans (dist_comm _ _)
+  have hs s := (R.dist_midpoint_eq_of_points X s default).trans (dist_comm _ _)
   simp only [Finset.sum_map, indexedStep, hs, ProjectivePlaneEnergy.sum_const_prime_field_projective_line] at he
   have a := hw.projective_degree_eq_slope_sum h
   have b := hw.projective_degree_eq_slope_sum R.realizations_compatible_self
@@ -419,7 +419,7 @@ open NNRat in
 theorem scaled_le_of_rational_pairing_domination {θ σ : ℚ≥0} (hR : R.IsSharpStar) (h : AreCompatibleRealizations P R) (sat : IsSaturated P R)
     (hle : Le ((θ : ℝ≥0) • P) R) (hd : HasScaledPairingDomination P R θ σ) : Le ((θ : ℝ≥0) • P) ((σ : ℝ≥0) • R) := by
   have lim {x y C : ℝ} (hk : ∀ ε : ℚ≥0, 0 < ε → ε * σ ≤ 1 → x ≤ y + (ε : ℝ≥0) * C) : x ≤ y := by
-    have hn := ((tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ))).mul_const C).const_add y
+    have hn := ((tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).mul_const C).const_add y
     simp [zero_mul, add_zero] at hn
     apply ge_of_tendsto hn
     filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_gt_atTop σ)] with n h
@@ -520,7 +520,7 @@ include hM
 theorem star_eq_conv_of_orthogonal_sums (hL : L.IsSharpStar) (h₁ : Le G L) (h₂ : Le L ((p : ℝ≥0) • G)) {C : ℝ≥0}
     (hT : Le T (C • L)) (hT' : Le T' (C • L)) (hc : AreCompatibleRealizations T T') (h0 : basisVectorPairing T T' = 0)
     (hW : IsRealizationBox (((p : ℝ≥0) + 1) • G) T' W)
-    (hW' : IsRealizationBox ((2 : ℝ≥0) • L) T W) (s) : G.star 1 (primePointEmbedding p s) = T.projectivePointFiltration s ⊞₂ T'.projectivePointFiltration s := by
+    (hW' : IsRealizationBox ((2 : ℝ≥0) • L) T W) s : G.star 1 (primePointEmbedding p s) = T.projectivePointFiltration s ⊞₂ T'.projectivePointFiltration s := by
   have hp0 : (p : ℝ≥0) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   have hp : (p : ℝ≥0) + 1 ≠ 0 := by positivity
   have hFirstTermCompatible := compatible_of_smul_left_ne_zero hp (hW.symm.compatible_complement_of_box hc.symm ((Le.compat_of_isDominated ⟨_, hW'.symm⟩).symm))
@@ -541,8 +541,8 @@ theorem star_eq_conv_of_orthogonal_sums (hL : L.IsSharpStar) (h₁ : Le G L) (h�
     linarith
   have hL' : Le ((p : ℝ≥0)⁻¹ • L) G := by
     simpa [digit_realization_smul_smul, inv_mul_cancel₀ hp0, digit_realization_one_smul] using h₂.smul (p : ℝ≥0)⁻¹
-  obtain ⟨scaleFactorAlt, hRatePos⟩ := exists_extremizer_of_support_bound (L := (p : ℝ≥0)⁻¹ • L)
-    (by simpa using hL.is_sharp_star_prime_zpow_smul hM (-1)) (c := C * p)
+  obtain ⟨scaleFactorAlt, hRatePos⟩ := exists_extremizer_of_support_bound
+    (by simpa using hL.is_sharp_star_prime_zpow_smul hM (-1))
     (by rwa [digit_realization_smul_smul, mul_assoc, mul_inv_cancel₀ hp0, mul_one])
   have iL : basisVectorPairing L T' = p * basisVectorPairing ((p : ℝ≥0)⁻¹ • L) T' := by
     rw [configuration_pairing_smul_left, ← mul_assoc]
@@ -579,7 +579,7 @@ theorem le_of_scaled_le_of_one_lt_prime_mul (hR : R.IsSharpStar) (hP : P.IsSharp
   · exact (by simpa [digit_realization_one_smul] using scaled_realization_le_of_le P h1 : Le P (θ • P)).trans hle h
   set S := {x : ℝ≥0 | θ ≤ x ∧ x ≤ 1 ∧ Le (x • P) R}
   have hS : IsClosed S := IsSeqClosed.isClosed fun {u x} hu hx ↦
-    ⟨ge_of_tendsto' hx fun n => (hu n).1, le_of_tendsto' hx fun n ↦ (hu n).2.1,
+    ⟨ge_of_tendsto' hx fun n ↦ (hu n).1, le_of_tendsto' hx fun n ↦ (hu n).2.1,
       Le.realization_le_of_tendsto (fun n ↦ (hu n).2.2) (fun _ _ ↦ P.realizations_compatible_self.smul _ _)
         (fun _ _ ↦ compatible_smul_left h _) (fun _ _ ↦ R.realizations_compatible_self)
         ⟨(continuous_cone_smul.tendsto _).comp (hx.prodMk_nhds tendsto_const_nhds),
@@ -704,7 +704,7 @@ theorem exists_dual_profile_representation :
                                        exact h.dual_pairing_eq_basis_pairing (coordinate_covector_is_finite 0))
     (IsSharpStar.dual_isDominated hM), rfl, fun _ ↦ rfl⟩
 include hM in
-theorem exists_interval_subspace_order_map (ι) :
+theorem exists_interval_subspace_order_map ι :
     ∃ B' : ProfileRepresentation (X.transportData ι), B'.m = B.m ∧ ∀ γ, B'.filtrationEntropyProfile γ = (B.filtrationEntropyProfile γ).transportData ι :=
   ⟨B.transportByMap (·.transportData ι)
     (fun h => ⟨h.1.transportData ι, by simp 
@@ -718,12 +718,12 @@ def map (i : EquivariantRankEmbedding a b) : ProfileRepresentation (X.mapAlongEm
 def dual_isDominated : ProfileRepresentation X.dual_isDominated := (B.exists_dual_profile_representation hM).choose
 def transportData (ι : ℕ ↪ ℕ) : ProfileRepresentation (X.transportData ι) := (B.exists_interval_subspace_order_map hM ι).choose
 @[simp] theorem mapped_profile_measure (i : EquivariantRankEmbedding a b) : (B.map hM i).m = B.m := (B.ultralimit_order_comparison hM i).choose_spec.1
-@[simp] theorem profile_map_apply (i : EquivariantRankEmbedding a b) (γ) : (B.map hM i).filtrationEntropyProfile γ = (B.filtrationEntropyProfile γ).mapAlongEmbedding i :=
+@[simp] theorem profile_map_apply (i : EquivariantRankEmbedding a b) γ : (B.map hM i).filtrationEntropyProfile γ = (B.filtrationEntropyProfile γ).mapAlongEmbedding i :=
   (B.ultralimit_order_comparison hM i).choose_spec.2 γ
 @[simp] theorem dual_profile_measure : (B.dual_isDominated hM).m = B.m := (B.exists_dual_profile_representation hM).choose_spec.1
-@[simp] theorem dual_profile_apply (γ) : (B.dual_isDominated hM).filtrationEntropyProfile γ = (B.filtrationEntropyProfile γ).dual_isDominated :=
+@[simp] theorem dual_profile_apply γ : (B.dual_isDominated hM).filtrationEntropyProfile γ = (B.filtrationEntropyProfile γ).dual_isDominated :=
   (B.exists_dual_profile_representation hM).choose_spec.2 γ
-@[simp] theorem profile_reindex_measure (ι) : (B.transportData hM ι).m = B.m := (B.exists_interval_subspace_order_map hM ι).choose_spec.1
+@[simp] theorem profile_reindex_measure ι : (B.transportData hM ι).m = B.m := (B.exists_interval_subspace_order_map hM ι).choose_spec.1
 @[simp] theorem profile_reindex_apply (ι γ) : (B.transportData hM ι).filtrationEntropyProfile γ = (B.filtrationEntropyProfile γ).transportData ι :=
   (B.exists_interval_subspace_order_map hM ι).choose_spec.2 γ
 end ProfileRepresentation
@@ -893,7 +893,7 @@ end
 section Rep
 variable {H ι : Type} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (E : ι → ProjectiveDigitRealization a) (e : ι → H)
 inductive IsDegreeRealization : ProjectiveDigitRealization a → H → Prop
-  | gen (i) : IsDegreeRealization (E i) (e i)
+  | gen i : IsDegreeRealization (E i) (e i)
   | sum {A B C f g} : IsRealizationBox A B C → IsDegreeRealization A f → IsDegreeRealization B g → IsDegreeRealization C (f + g)
   | diff {A B C f g} : IsRealizationBox A B C → IsDegreeRealization A f → IsDegreeRealization C g → IsDegreeRealization B (g - f)
   | smul {A f} (c : ℝ≥0) : IsDegreeRealization A f → IsDegreeRealization (c • A) ((c : ℝ) • f)
@@ -1023,7 +1023,7 @@ theorem SpectralResolution.nonempty_spec_of_dense_resolution [IsAlgClosed K] (hM
       rcases le_total s t with h | h
       · rw [hip s t h, inf_of_le_left h]
       · rw [configuration_pairing_comm, hip t s h, inf_of_le_right h]
-  have hrep (φ) (hf : IsNonnegSquareIntegrable G.measure φ) := nonneg_memLp_subset_closed_cone (f := hf.1.toLp φ) (C := {v | ∃ A, IsDegreeRealization R.E e A v}) (isClosed_represented_vectors hc he)
+  have hrep φ (hf : IsNonnegSquareIntegrable G.measure φ) := nonneg_memLp_subset_closed_cone (f := hf.1.toLp φ) (isClosed_represented_vectors hc he)
       (fun _ ⟨A, hA⟩ _ ⟨B, hB⟩ ↦ ⟨_, .sum (is_box_of_box_realization (hA.commonRefinement hc he hB).1) hA hB⟩)
       (fun c _ ⟨A, hA⟩ ↦ ⟨_, .smul c hA⟩) (fun s t h ↦ (R.mono s trivial t trivial h).imp fun Y hY ↦ by
         convert IsDegreeRealization.diff hY (.gen s) (.gen t) using 1
@@ -1170,15 +1170,6 @@ theorem integral_inv_eqv_base : Eqv (S.J.I fun x ↦ x⁻¹) X := by
   linarith [hO.basisVectorPairing (S.base hi) hSummandBaseCompatibility.symm, hO.basisVectorPairing (realizations_compatible_self (S.J.I fun x ↦ x⁻¹)) hO.1.symm, hO.1.configuration_pairing_nonneg, configuration_pairing_comm (S.J.I fun x ↦ x⁻¹) X, configuration_pairing_comm O (S.J.I fun x ↦ x⁻¹), configuration_pairing_comm O X]
 end
 def m : Measure ℝ := (S.n.withDensity fun x ↦ (x⁻¹ * x⁻¹).toNNReal).map (geometricProfileSum p)
-theorem integral_indicator_is_flat [IsAlgClosed K] (hM : M.totalValuation = 1) {A : Set ℝ} (hA : MeasurableSet A) :
-    (S.J.I (A.indicator fun _ ↦ 1)).IsSharpStar := by
-  have h1 : IsNonnegSquareIntegrable S.n fun _ ↦ (1 : ℝ) := .const zero_le_one
-  have u := h1.nonneg_memLp_indicator hA
-  have v := h1.nonneg_memLp_indicator hA.compl
-  refine IsSharpStar.selectedGradedLayers hM (S.J.is_integral_sum_of_ae_eq_add u v h1
-    (ae_of_all _ fun x ↦ (indicator_self_add_compl_apply A 1 x).symm)) ?_ S.conv_triple_eq_self
-  rw [S.J.conePairing u v]
-  exact integral_eq_zero_of_ae (ae_of_all _ fun x ↦ by by_cases hx : x ∈ A <;> simp [hx])
 variable (h₁ : 1 < lo) (h₂ : lo < p)
 include h₁ h₂
 theorem pull_profile_nonneg_memLp (γ : BoundedMeasurableProfile (p := p)) : IsNonnegSquareIntegrable S.n (pull γ) := by
@@ -1194,6 +1185,14 @@ theorem profile_representation [IsAlgClosed K] (hM : M.totalValuation = 1) : Non
   have : IsFiniteMeasure (S.n.withDensity fun x ↦ ((x⁻¹ * x⁻¹).toNNReal : ENNReal)) :=
     isFiniteMeasure_withDensity_ofReal (hi.integrable_slope_product hi).2
   have hadm := S.pull_profile_nonneg_memLp h₁ h₂
+  have integral_indicator_is_flat [IsAlgClosed K] {A : Set ℝ} (hA : MeasurableSet A) : (S.J.I (A.indicator fun _ ↦ 1)).IsSharpStar := by
+    have h1 : IsNonnegSquareIntegrable S.n fun _ ↦ (1 : ℝ) := .const zero_le_one
+    have u := h1.nonneg_memLp_indicator hA
+    have v := h1.nonneg_memLp_indicator hA.compl
+    refine IsSharpStar.selectedGradedLayers hM (S.J.is_integral_sum_of_ae_eq_add u v h1
+      (ae_of_all _ fun x ↦ (indicator_self_add_compl_apply A 1 x).symm)) ?_ S.conv_triple_eq_self
+    rw [S.J.conePairing u v]
+    exact integral_eq_zero_of_ae (ae_of_all _ fun x ↦ by by_cases hx : x ∈ A <;> simp [hx])
   exact ⟨{
     m := S.m
     fin := by unfold m
@@ -1230,8 +1229,8 @@ theorem profile_representation [IsAlgClosed K] (hM : M.totalValuation = 1) : Non
       have hA := h1.nonneg_memLp_indicator (hG.inter hP)
       have hB := h1.nonneg_memLp_indicator (hG.diff hP)
       have hB' := hB.smul ((p : ℝ≥0) ^ (-1 : ℤ))
-      refine IsSharpStar.joinVal hM (S.J.is_integral_sum_of_ae_eq_add hA hB' (hadm γ) ?_) ?_ (S.integral_indicator_is_flat hM (hG.inter hP))
-        (IsSharpStar.congr hM ((S.integral_indicator_is_flat hM (hG.diff hP)).is_sharp_star_prime_zpow_smul hM (-1))
+      refine IsSharpStar.joinVal hM (S.J.is_integral_sum_of_ae_eq_add hA hB' (hadm γ) ?_) ?_ (integral_indicator_is_flat (hG.inter hP))
+        (IsSharpStar.congr hM ((integral_indicator_is_flat (hG.diff hP)).is_sharp_star_prime_zpow_smul hM (-1))
           (configuration_eqv_symm (S.J.configuration_eqv_smul _ hB hB' (ae_of_all _ fun _ ↦ rfl))))
       · filter_upwards [S.supp] with x hx
         have hw0 := one_pos.trans_le (geometric_profile_sum_mem_Ico h₁ h₂ hx).1

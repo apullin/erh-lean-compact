@@ -1591,16 +1591,6 @@ theorem IsShiftedFiltrationSup.degree_inf_o_eq_inf_zero_mean (h : b.IsShiftedFil
   rw [slope_moment_zero] at this
   linarith
 
-theorem IsShiftedFiltrationSup.meet_closed (h : b.IsShiftedFiltrationSup y n) (h' : b.IsShiftedFiltrationSup y' n') (e : (y ⊔ y').slopeMoment ≤ T.integerMatrixDegreeDefect (n ⊔ n')) :
-    b.IsShiftedFiltrationSup (y ⊓ y') (n ⊓ n') := by
-  obtain ⟨m, hm', hj, e'⟩ := exists_local_lub_and_degree_eq_mean b hm (y ⊓ y')
-  obtain ⟨l, d⟩ := h.stepBoxUnion_mem_sublattice hm
-  obtain ⟨l', d'⟩ := h'.stepBoxUnion_mem_sublattice hm
-  have mod := defect_sup_add_inf l l'
-  have := filtration_mean_modular y y'
-  rwa [← eq_of_le_of_defect_le_closed hm' ((T.L Unit).inf_mem l l')
-    (le_inf (hj.mono h inf_le_left) (hj.mono h' inf_le_right)) (by linarith)]
-
 theorem IsShiftedFiltrationSup.loc_step_zero_sup_le_inf_o_sup (h : b.IsShiftedFiltrationSup y n) (h' : b.IsShiftedFiltrationSup y' n')
     (e : (y ⊔ y').slopeMoment ≤ T.integerMatrixDegreeDefect (n ⊔ n')) : b.localSubspaceOrderHom (y.step 0 ⊔ y'.step 0) ≤ n ⊓ T.o ⊔ n' ⊓ T.o := by
   obtain ⟨N, hN, hj, -⟩ := exists_local_lub_and_degree_eq_mean b hm (y ⊔ y')
@@ -1608,7 +1598,15 @@ theorem IsShiftedFiltrationSup.loc_step_zero_sup_le_inf_o_sup (h : b.IsShiftedFi
   have l := ho (h.stepBoxUnion_mem_sublattice hm).1
   have l' := ho (h'.stepBoxUnion_mem_sublattice hm).1
   have m1 := defect_sup_add_inf l l'
-  rw [inf_inf_inf_comm, inf_idem, (h.meet_closed hm h' e).degree_inf_o_eq_inf_zero_mean hm, h.degree_inf_o_eq_inf_zero_mean hm, h'.degree_inf_o_eq_inf_zero_mean hm] at m1
+  have meet_closed : b.IsShiftedFiltrationSup (y ⊓ y') (n ⊓ n') := by
+    obtain ⟨m, hm', hj, e'⟩ := exists_local_lub_and_degree_eq_mean b hm (y ⊓ y')
+    obtain ⟨l, d⟩ := h.stepBoxUnion_mem_sublattice hm
+    obtain ⟨l', d'⟩ := h'.stepBoxUnion_mem_sublattice hm
+    have mod := defect_sup_add_inf l l'
+    have := filtration_mean_modular y y'
+    rwa [← eq_of_le_of_defect_le_closed hm' ((T.L Unit).inf_mem l l')
+      (le_inf (hj.mono h inf_le_left) (hj.mono h' inf_le_right)) (by linarith)]
+  rw [inf_inf_inf_comm, inf_idem, (meet_closed).degree_inf_o_eq_inf_zero_mean hm, h.degree_inf_o_eq_inf_zero_mean hm, h'.degree_inf_o_eq_inf_zero_mean hm] at m1
   have := filtration_mean_modular (y ⊓ 0) (y' ⊓ 0)
   rw [← filtration_sup_inf_zero_distrib, inf_inf_inf_comm, inf_idem] at this
   rw [eq_of_le_of_defect_le_closed ((T.L Unit).sup_mem l l') (ho hN)
@@ -1618,14 +1616,6 @@ theorem IsShiftedFiltrationSup.loc_step_zero_sup_le_inf_o_sup (h : b.IsShiftedFi
   exact le_inf (by simpa [shift_zero_closed (b.pure _).1.1] using hj.2.1 _ ⟨0, rfl⟩) ((b.pure _).1.2.1.trans_eq (ClosedSubspaceSystem.subspace_pow_unit_eq T.o))
 end SaturatedSubspaceEmbedding
 namespace ShuktaConstructionData
-
-private theorem global_pairInput_eq_sup_shift_mean (Z : ShuktaConstructionData) {x x' : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) (β β' : ℝ) :
-    Z.J (pairInput x β x' β') = ((Z.F x).translateLevels β ⊔ (Z.F x').translateLevels β').slopeMoment := by
-  have statusFlagWeight : HasStdBasisCols (pairInput x β x' β').v := fun _ ↦ ⟨false, fun _ ↦ rfl⟩
-  rw [← Z.rep.deg _ (pairInput_valid hx hx' β β'), integralDegreeFunctional_eq_degree, matrixFiltrationDegree_eq_shifted_zero Z.rep.mass statusFlagWeight,
-    matrixFiltrationDegree_eq_mean Z.rep.mass statusFlagWeight]
-  congr 1 with b
-  simp [matrixFiltrationObj_step, matrixSpanSubspace, iSup_bool_eq, pairInput, boxDefect_unit_one_eq_self, sup_comm]
 
 namespace PrimeLocalData
 variable {Z : ShuktaConstructionData} {ℓ : ℕ} (hℓ : ℓ.Prime) (D : Z.PrimeLocalData ℓ)
@@ -1638,26 +1628,16 @@ private theorem unitSubspace_is_local_lub {x : IndexedPartitionFiltration RichIn
 private theorem eval_sup_shift_eq {x x' : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) (β β' : ℝ) :
     D.R.T.integerMatrixDegreeDefect (D.R.T.approx_tensor_pow (-β) (D.R.U x) ⊔ D.R.T.approx_tensor_pow (-β') (D.R.U x')) =
       ((Z.F x).translateLevels β ⊔ (Z.F x').translateLevels β').slopeMoment := by
-  rw [← global_pairInput_eq_sup_shift_mean Z hx hx', Z.model.densitySubgraph.degree_bounds_at_two_thousand.pairInput_eq_pair_shift_add hx hx', ← Z.pair_val_eq_shift_add_excess_integral hℓ D.R hx hx',
+  have global_pairInput_eq_sup_shift_mean (β β' : ℝ) : Z.J (pairInput x β x' β') = ((Z.F x).translateLevels β ⊔ (Z.F x').translateLevels β').slopeMoment := by
+    have statusFlagWeight : HasStdBasisCols (pairInput x β x' β').v := fun _ ↦ ⟨false, fun _ ↦ rfl⟩
+    rw [← Z.rep.deg _ (pairInput_valid hx hx' β β'), integralDegreeFunctional_eq_degree, matrixFiltrationDegree_eq_shifted_zero Z.rep.mass statusFlagWeight,
+      matrixFiltrationDegree_eq_mean Z.rep.mass statusFlagWeight]
+    congr 1 with b
+    simp [matrixFiltrationObj_step, matrixSpanSubspace, iSup_bool_eq, pairInput, boxDefect_unit_one_eq_self, sup_comm]
+  rw [← global_pairInput_eq_sup_shift_mean, Z.model.densitySubgraph.degree_bounds_at_two_thousand.pairInput_eq_pair_shift_add hx hx', ← Z.pair_val_eq_shift_add_excess_integral hℓ D.R hx hx',
     ← (Z.model.isDominatedLocalValuation_prime hℓ).degree_bounds_at_two_thousand.pairInput_eq_pair_shift_add hx hx', ← D.R.value _ (pairInput_valid hx hx' β β'),
     matrixSup_bool_eq_sup]
   simp [pairInput, boxDefect_unit_one_eq_self]
-
-private theorem loc_step_sup_le_approxStep_sup {x x' : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) (hx' : x'.HasFiniteFiltrationSupport) (b b' t : ℝ) :
-    D.localizationMorphism.localSubspaceOrderHom ((Z.F x).step b ⊔ (Z.F x').step b') ≤ D.R.approxStep x b t ⊔ D.R.approxStep x' b' t := by
-  let ξ := AdelicEntropyBound.expNNReal t
-  have hξ := AdelicEntropyBound.expNNReal_ne_zero t
-  have step_eq {z : IndexedPartitionFiltration RichIndex} (hz : z.HasFiniteFiltrationSupport) c :
-      (Z.F (z.scaleFiltration (exp t))).step (exp t * c) = (Z.F z).step c := by
-    change (Z.F (z.scaleFiltration ξ)).step ((ξ : ℝ) * c) = _
-    rw [Z.rep.realization_scale_eq_smul isAdmissibleClass_finiteSupport Z.model hz hξ, smul_filtration_step hξ,
-      mul_div_cancel_left₀ _ (NNReal.coe_ne_zero.2 hξ)]
-  have hX {z : IndexedPartitionFiltration RichIndex} (h : z.HasFiniteFiltrationSupport) := isAdmissibleClass_finiteSupport.scale h (exp_pos t)
-  have H {z : IndexedPartitionFiltration RichIndex} (h : z.HasFiniteFiltrationSupport) c :=
-    (unitSubspace_is_local_lub hℓ D (hX h)).translateLevels (-(exp t * c))
-  have h := (H hx b).loc_step_zero_sup_le_inf_o_sup Z.rep.mass (H hx' b')
-    (eval_sup_shift_eq hℓ D (hX hx) (hX hx') _ _).ge
-  simpa [step_translate_levels, step_eq hx, step_eq hx', LocalSubspaceRealization.approxStep, inf_comm] using h
 
 -- @[keep_shukta_api]
 /-- The prime localization morphism preserves binary joins of filtration steps exactly. -/
@@ -1668,9 +1648,23 @@ theorem loc_step_sup_exact {x x' : IndexedPartitionFiltration RichIndex} (hx : x
     AdelicEntropyBound.tendsto_approx_step_cutoff_rel D hℓ hz c φ
   refine le_antisymm (ClosedSubspaceSystem.le_of_forall_le_nat_truncate (D.localizationMorphism.pure _).1.1 ((D.R.T.C Unit).sup_mem (D.localizationMorphism.pure _).1.1 (D.localizationMorphism.pure _).1.1) fun φ ↦ ?_) (D.localizationMorphism.localSubspaceOrderHom.monotone.le_map_sup _ _)
   rw [D.loc_step_eq_limit x b hx, D.loc_step_eq_limit x' b' hx']
+  have loc_step_sup_le_approxStep_sup (t : ℝ) : D.localizationMorphism.localSubspaceOrderHom ((Z.F x).step b ⊔ (Z.F x').step b') ≤ D.R.approxStep x b t ⊔ D.R.approxStep x' b' t := by
+    let ξ := AdelicEntropyBound.expNNReal t
+    have hξ := AdelicEntropyBound.expNNReal_ne_zero t
+    have step_eq {z : IndexedPartitionFiltration RichIndex} (hz : z.HasFiniteFiltrationSupport) c :
+        (Z.F (z.scaleFiltration (exp t))).step (exp t * c) = (Z.F z).step c := by
+      change (Z.F (z.scaleFiltration ξ)).step ((ξ : ℝ) * c) = _
+      rw [Z.rep.realization_scale_eq_smul isAdmissibleClass_finiteSupport Z.model hz hξ, smul_filtration_step hξ,
+        mul_div_cancel_left₀ _ (NNReal.coe_ne_zero.2 hξ)]
+    have hX {z : IndexedPartitionFiltration RichIndex} (h : z.HasFiniteFiltrationSupport) := isAdmissibleClass_finiteSupport.scale h (exp_pos t)
+    have H {z : IndexedPartitionFiltration RichIndex} (h : z.HasFiniteFiltrationSupport) c :=
+      (unitSubspace_is_local_lub hℓ D (hX h)).translateLevels (-(exp t * c))
+    have h := (H hx b).loc_step_zero_sup_le_inf_o_sup Z.rep.mass (H hx' b')
+      (eval_sup_shift_eq hℓ D (hX hx) (hX hx') _ _).ge
+    simpa [step_translate_levels, step_eq hx, step_eq hx', LocalSubspaceRealization.approxStep, inf_comm] using h
   exact CompleteRelativeRankSystem.closed_superlevel_of_degree_usc D.R.T.toCompleteRelativeRankSystem
       ((RelativeRankSubspaceSystem.IsReductionCompatible.join_closed (H hx b φ) (H hx' b' φ)).mono
-    (.of_forall (loc_step_sup_le_approxStep_sup hℓ D hx hx' b b'))
+    (.of_forall (loc_step_sup_le_approxStep_sup))
     (.of_forall fun _ ↦ (sup_sup_distrib_right _ _ _).ge))
 
 open List in

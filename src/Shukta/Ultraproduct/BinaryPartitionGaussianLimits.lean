@@ -55,9 +55,6 @@ private def truncDegree (n : T.Sub ι) t := T.integerMatrixDegreeDefect (n ⊓ T
 private theorem inf_shift_o_pow_mem_L (hn : n ∈ T.L ι) t : n ⊓ T.approx_tensor_pow t (T.o.pow ι) ∈ T.L ι :=
   (T.L ι).inf_mem hn (shift_mem_lattice t (T.base_pow_mem_lattice ι))
 
-private theorem truncDegree_monotone (hn : n ∈ T.L ι) : Monotone (truncDegree n) := fun _ _ h ↦
-  defect_mono_lattice (inf_shift_o_pow_mem_L hn _) (inf_shift_o_pow_mem_L hn _) (inf_le_inf_left n (shift_anti_closed (neg_le_neg h) base_pow_mem_closed))
-
 open Fintype ENNReal in
 /-- Lower-bounds a lattice degree by the shifted integral of local shift defects along an antitone family. -/
 theorem integral_local_shift_le_degree (hn : n ∈ T.L ι) {A : ℝ → T.Sub ι} (hA : ∀ b, A b ∈ T.C ι)
@@ -65,7 +62,9 @@ theorem integral_local_shift_le_degree (hn : n ∈ T.L ι) {A : ℝ → T.Sub ι
     (int : Integrable fun b ↦ T.local_scalar_map_eq_valuation_shift (A b) φ / φ - if b < 0 then (card ι : ℝ) else 0) :
     (∫ b, (T.local_scalar_map_eq_valuation_shift (A b) φ / φ - if b < 0 then (card ι : ℝ) else 0)) - card ι * φ ≤
       T.integerMatrixDegreeDefect n :=
-  integral_antitone_diff_le_bound (truncDegree_monotone hn)
+  have truncDegree_monotone : Monotone (truncDegree n) := fun _ _ h ↦
+    defect_mono_lattice (inf_shift_o_pow_mem_L hn _) (inf_shift_o_pow_mem_L hn _) (inf_le_inf_left n (shift_anti_closed (neg_le_neg h) base_pow_mem_closed))
+  integral_antitone_diff_le_bound (truncDegree_monotone)
     (fun _ ↦ defect_mono_lattice hn (inf_shift_o_pow_mem_L hn _) inf_le_left) hφ (Nat.cast_nonneg _) (by
       have key t : truncDegree n (-t) + t * card ι = -(T.rel (T.approx_tensor_pow t (T.o.pow ι)) n).toReal := by
         have hW := shift_mem_lattice t (T.base_pow_mem_lattice ι)
@@ -77,7 +76,7 @@ theorem integral_local_shift_le_degree (hn : n ∈ T.L ι) {A : ℝ → T.Sub ι
       simpa [key] using ((tendsto_toReal zero_ne_top).comp
         (tendsto_nhds_bot_mono' (T.tails n hn) fun _ ↦ le_add_self)).neg)
     (fun _ _ h ↦ valuationShift_mono_subspace (ho _) (anti h) hφ.le) (fun t ↦ by
-      refine toReal_le_of_le_ofReal (sub_nonneg.2 (truncDegree_monotone hn (by linarith))) ?_
+      refine toReal_le_of_le_ofReal (sub_nonneg.2 (truncDegree_monotone (by linarith))) ?_
       rw [truncDegree, truncDegree, ← rel_lattice_eq_ofReal_defect_sub (inf_shift_o_pow_mem_L hn _) (inf_shift_o_pow_mem_L hn _) (inf_le_inf_left n (shift_anti_closed (by linarith) base_pow_mem_closed))]
       calc _ = T.rel (T.approx_tensor_pow (-t) (A t)) (T.approx_tensor_pow (-(t - φ)) (T.o.pow ι)) := by
             rw [← rel_shift_closed_eq (-t) (hA t) (shift_base_pow_mem_closed φ), shift_shift_base_pow, show -t + φ = -(t - φ) by ring]
@@ -507,34 +506,33 @@ variable (R : LocalSubspaceRealization Q J) (hQ : IsAdmissibleFiltrationClass Q)
   [Fintype κ] {s : FiltrationMatrixInput N ρ κ}
 include hQ h
 
-private theorem levelSubspace_is_pure (hs : s.IsAdmissibleInput Q) b : R.T.IsSaturatedSubspace (R.levelSubspace s b) := by
-  have hf := h.degree_bounds_at_two_thousand
-  have hp := h.pair
-  have hx (o : Option κ) : Q (o.elim inducedConstruction s.x) := by cases o <;> simp [hQ.zero,
-      hs.1]
-  have hom c (hc : 0 < c) φ (hφ : 0 ≤ φ) : R.T.local_scalar_map_eq_valuation_shift (R.levelSubspace s b) (c * φ) = c * R.T.local_scalar_map_eq_valuation_shift (R.levelSubspace s b) φ := by
-    have e := R.local_shift_homog_of_val_homog hQ hf hp (fun o ↦ o.elim inducedConstruction s.x)
-      (fun o ↦ (o.elim inducedConstruction s.x).scaleFiltration c) hx (fun o ↦ hQ.scale (hx o) hc)
-      ⟨none, rfl, zeroFiltration_scale_eq hc⟩ c hc (by
-        intro ρ' κ' _ _ _ v a ξ β hξ statusFlagWeight
-        rw [← h.scale ⟨v, fun i ↦ (a i).elim inducedConstruction s.x |>.scaleFiltration (ξ i), β⟩ c hc
-          ⟨fun i ↦ hQ.scale (hx _) (hξ i), statusFlagWeight⟩]
-        simp [FiltrationMatrixInput.scaleFiltration, scale_scale_eq_mul, mul_comm])
-      s.v some (fun i ↦ b - s.β i) hφ
-    simp [fun i β ↦ R.limitStep_scale_eq hQ hf hp (hs.1 i) hc β] at e
-    simpa
-  refine (isSaturated_iff_linear_valuationShift (R.levelSubspace_mem_C hQ hf hp hs b) (R.levelSubspace_le_o_pow hQ hf hp hs b)).2 fun φ hφ ↦ ?_
-  rcases hφ.lt_or_eq with hφ | rfl
-  · rw [← mul_one φ, hom φ hφ 1 zero_le_one, mul_one]
-    rfl
-  · simpa [two_mul] using hom 2 two_pos 0 le_rfl
-
 private theorem global_val_eq_integral_level_rank (hs : s.IsAdmissibleInput Q) :
     J s = ∫ b, (R.T.endomorphismRank (R.levelSubspace s b) - if b < 0 then (Fintype.card ρ : ℝ) else 0) := by
   have hb := (R.scaled_val_sandwich_integrals hQ h.degree_bounds_at_two_thousand h.pair s hs).2 1
   refine le_antisymm ?_ (LocalRankComparison.le_of_mul_sub_const_le_mul (C := Fintype.card ρ * 1) fun ξ hξ ↦ ?_)
+  have levelSubspace_is_pure b : R.T.IsSaturatedSubspace (R.levelSubspace s b) := by
+    have hf := h.degree_bounds_at_two_thousand
+    have hp := h.pair
+    have hx (o : Option κ) : Q (o.elim inducedConstruction s.x) := by cases o <;> simp [hQ.zero,
+        hs.1]
+    have hom c (hc : 0 < c) φ (hφ : 0 ≤ φ) : R.T.local_scalar_map_eq_valuation_shift (R.levelSubspace s b) (c * φ) = c * R.T.local_scalar_map_eq_valuation_shift (R.levelSubspace s b) φ := by
+      have e := R.local_shift_homog_of_val_homog hQ hf hp (fun o ↦ o.elim inducedConstruction s.x)
+        (fun o ↦ (o.elim inducedConstruction s.x).scaleFiltration c) hx (fun o ↦ hQ.scale (hx o) hc)
+        ⟨none, rfl, zeroFiltration_scale_eq hc⟩ c hc (by
+          intro ρ' κ' _ _ _ v a ξ β hξ statusFlagWeight
+          rw [← h.scale ⟨v, fun i ↦ (a i).elim inducedConstruction s.x |>.scaleFiltration (ξ i), β⟩ c hc
+            ⟨fun i ↦ hQ.scale (hx _) (hξ i), statusFlagWeight⟩]
+          simp [FiltrationMatrixInput.scaleFiltration, scale_scale_eq_mul, mul_comm])
+        s.v some (fun i ↦ b - s.β i) hφ
+      simp [fun i β ↦ R.limitStep_scale_eq hQ hf hp (hs.1 i) hc β] at e
+      simpa
+    refine (isSaturated_iff_linear_valuationShift (R.levelSubspace_mem_C hQ hf hp hs b) (R.levelSubspace_le_o_pow hQ hf hp hs b)).2 fun φ hφ ↦ ?_
+    rcases hφ.lt_or_eq with hφ | rfl
+    · rw [← mul_one φ, hom φ hφ 1 zero_le_one, mul_one]
+      rfl
+    · simpa [two_mul] using hom 2 two_pos 0 le_rfl
   · simpa only [h.scale s 1 one_pos hs, one_mul,
-    fun b ↦ SaturatedSubspaceRealization.saturate_eq_self_of_saturated (R.levelSubspace_is_pure hQ h hs b)] using (hb 1 one_pos one_pos).2.2
+    fun b ↦ SaturatedSubspaceRealization.saturate_eq_self_of_saturated (levelSubspace_is_pure b)] using (hb 1 one_pos one_pos).2.2
   · simpa only [h.scale s ξ hξ hs, div_one, local_scalar_map_eq_valuation_shift, endomorphismRank] using (hb ξ one_pos hξ).2.1
 
 end LocalSubspaceRealization
@@ -822,20 +820,6 @@ theorem cylProb_forall_binaryBlockVal_eq_prod (shift_scale_tendsto_atTop : RichI
     (prod_coe_sort I fun n ↦ uniformEventProb fun d : Fin (2 ^ k) ↦ p n d)
 
 open Nat in
-private theorem mul_div_eq_iff_ceil_range {q m c d : ℕ} (hm : 0 < m) (hq : 0 < q) :
-    q * d / m = c ↔ ⌈(c / q : ℝ) * m⌉₊ ≤ d ∧ d < ⌈((c + 1 : ℕ) / q : ℝ) * m⌉₊ := by
-  have hq' : (0 : ℝ) < q := by simp_all
-  have e1 : (c : ℝ) * m ≤ d * q ↔ c * m ≤ q * d := by
-    norm_cast
-    grind
-  have e2 : (d : ℝ) * q < ((c + 1 : ℕ) : ℝ) * m ↔ q * d < (c + 1) * m := by
-    norm_cast
-    grind
-  rw [ceil_le, lt_ceil, div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hq',
-      lt_div_iff₀ hq', e1, e2,
-    ← le_div_iff_mul_le hm, ← div_lt_iff_lt_mul hm]
-  omega
-
 open Nat in
 theorem fin_prob_scaled_div_eq_ceil_diff {q m c : ℕ} (hm : 0 < m) (hc : c < q) : uniformEventProb (fun d : Fin m ↦ q * d / m = c) =
     ⌈((c + 1 : ℕ) / q : ℝ) * m⌉₊ / m - ⌈(c / q : ℝ) * m⌉₊ / m := by
@@ -843,12 +827,24 @@ theorem fin_prob_scaled_div_eq_ceil_diff {q m c : ℕ} (hm : 0 < m) (hc : c < q)
   have hB : ⌈((c + 1 : ℕ) / q : ℝ) * m⌉₊ ≤ m :=
       ceil_le.2 <| mul_le_of_le_one_left (cast_nonneg _)
     (div_le_one_of_le₀ (by exact_mod_cast hc) (cast_nonneg _))
+  have mul_div_eq_iff_ceil_range {d : ℕ} : q * d / m = c ↔ ⌈(c / q : ℝ) * m⌉₊ ≤ d ∧ d < ⌈((c + 1 : ℕ) / q : ℝ) * m⌉₊ := by
+    have hq' : (0 : ℝ) < q := by simp_all
+    have e1 : (c : ℝ) * m ≤ d * q ↔ c * m ≤ q * d := by
+      norm_cast
+      grind
+    have e2 : (d : ℝ) * q < ((c + 1 : ℕ) : ℝ) * m ↔ q * d < (c + 1) * m := by
+      norm_cast
+      grind
+    rw [ceil_le, lt_ceil, div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hq',
+        lt_div_iff₀ hq', e1, e2,
+      ← le_div_iff_mul_le hm, ← div_lt_iff_lt_mul hm]
+    omega
   have hcard : #(univ.filter fun d : Fin m ↦ q * (d : ℕ) / m = c) =
       ⌈((c + 1 : ℕ) / q : ℝ) * m⌉₊ - ⌈(c / q : ℝ) * m⌉₊ := by
     rw [card_filter_fin_eq_range m fun d ↦ q * d / m = c, ← card_Ico]
     congr 1
     ext d
-    simp only [mem_filter, mem_range, mem_Ico, mul_div_eq_iff_ceil_range hm hq]
+    simp only [mem_filter, mem_range, mem_Ico, mul_div_eq_iff_ceil_range]
     omega
   rw [fin_prob_eq_filter_card_div, hcard, Fintype.card_fin, cast_sub (ceil_mono (by bound)), sub_div]
 
@@ -893,36 +889,34 @@ theorem card_monotone_jumps_le {f} (hf : Monotone f) m :
     have := hf (Nat.le_add_right m 1)
     grind
 
-theorem cylProb_approx_coord_ne_le (hk : k ≤ k') {n : RichIndex} (shift_scale_tendsto_atTop : RichIndex.bitSupport k {n} ⊆ J) :
-    cylProb J (fun ω ↦ RichIndex.approx k ω n ≠ RichIndex.approx k' ω n) ≤ AlphabetFamily.size n / 2 ^ k := by
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hk
-  refine (uniform_event_prob_mono fun a hSideCondition ↦ ?_).trans (((cylProb_forall_binaryBlockVal_eq_prod shift_scale_tendsto_atTop
-    fun _ d ↦ AlphabetFamily.size n * d / 2 ^ k ≠ AlphabetFamily.size n * (d + 1) / 2 ^ k).trans (prod_singleton _ _)).le.trans ?_)
-  · simp 
-    intro heq
-    obtain ⟨h1, h2⟩ := binaryBlockVal_add_bounds k i (extendFromDenseImage J a) n
-    refine hSideCondition (Fin.ext (le_antisymm ?_ ?_))
-    all_goals
-      simp only [RichIndex.approx]
-      rw [show 2 ^ (k + i) = 2 ^ i * 2 ^ k by ring, ← Nat.div_div_eq_div_mul]
-    · refine Nat.div_le_div_right ((Nat.le_div_iff_mul_le (by positivity)).2 ?_)
-      nlinarith
-    · refine (Nat.div_le_div_right (Nat.div_le_of_le_mul ?_)).trans heq.ge
-      nlinarith
-  rw [fin_prob_eq_filter_card_div, card_filter_fin_eq_range (2 ^ k) fun d ↦ AlphabetFamily.size n * d / 2 ^ k ≠
-      AlphabetFamily.size n * (d + 1) / 2 ^ k, Fintype.card_fin]
-  have h := card_monotone_jumps_le (f := fun d ↦ AlphabetFamily.size n * d / 2 ^ k) (fun a b h ↦ Nat.div_le_div_right (Nat.mul_le_mul_left _ h)) (2 ^ k)
-  rw [Nat.mul_div_cancel _ (by positivity)] at h
-  push_cast
-  gcongr
-
 open RichIndex in
 /-- Bounds the probability that k-bit and k'-bit approximations disagree on a finite support I. -/
 theorem cylProb_approx_ne_cyl_le_sum_div (hk : k ≤ k') (shift_scale_tendsto_atTop : bitSupport k I ⊆ J) :
     cylProb J (fun ω ↦ ¬ coordPartition I (approx k ω) (approx k' ω)) ≤
         (∑ n ∈ I, AlphabetFamily.size n : ℝ) / 2 ^ k := by
+  have cylProb_approx_coord_ne_le {n : RichIndex} (shift_scale_tendsto_atTop : RichIndex.bitSupport k {n} ⊆ J) : cylProb J (fun ω ↦ RichIndex.approx k ω n ≠ RichIndex.approx k' ω n) ≤ AlphabetFamily.size n / 2 ^ k := by
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hk
+    refine (uniform_event_prob_mono fun a hSideCondition ↦ ?_).trans (((cylProb_forall_binaryBlockVal_eq_prod shift_scale_tendsto_atTop
+      fun _ d ↦ AlphabetFamily.size n * d / 2 ^ k ≠ AlphabetFamily.size n * (d + 1) / 2 ^ k).trans (prod_singleton _ _)).le.trans ?_)
+    · simp 
+      intro heq
+      obtain ⟨h1, h2⟩ := binaryBlockVal_add_bounds k i (extendFromDenseImage J a) n
+      refine hSideCondition (Fin.ext (le_antisymm ?_ ?_))
+      all_goals
+        simp only [RichIndex.approx]
+        rw [show 2 ^ (k + i) = 2 ^ i * 2 ^ k by ring, ← Nat.div_div_eq_div_mul]
+      · refine Nat.div_le_div_right ((Nat.le_div_iff_mul_le (by positivity)).2 ?_)
+        nlinarith
+      · refine (Nat.div_le_div_right (Nat.div_le_of_le_mul ?_)).trans heq.ge
+        nlinarith
+    rw [fin_prob_eq_filter_card_div, card_filter_fin_eq_range (2 ^ k) fun d ↦ AlphabetFamily.size n * d / 2 ^ k ≠
+        AlphabetFamily.size n * (d + 1) / 2 ^ k, Fintype.card_fin]
+    have h := card_monotone_jumps_le (f := fun d ↦ AlphabetFamily.size n * d / 2 ^ k) (fun a b h ↦ Nat.div_le_div_right (Nat.mul_le_mul_left _ h)) (2 ^ k)
+    rw [Nat.mul_div_cancel _ (by positivity)] at h
+    push_cast
+    gcongr
   refine ((uniform_event_prob_mono fun a h ↦ ?_).trans (fin_prob_exists_le_sum I _)).trans <| (sum_le_sum fun n hn ↦
-    cylProb_approx_coord_ne_le hk ((bitSupport_mono le_rfl (singleton_subset_iff.2 hn)).trans shift_scale_tendsto_atTop)).trans_eq (sum_div _ _ _).symm
+    cylProb_approx_coord_ne_le ((bitSupport_mono le_rfl (singleton_subset_iff.2 hn)).trans shift_scale_tendsto_atTop)).trans_eq (sum_div _ _ _).symm
   simpa [HasSpliceSupportBounds.coordPartition_iff] using h
 
 end BinaryPartitionApprox
@@ -2149,13 +2143,6 @@ private theorem norm_sq {I : Finset RichIndex} {x : IndexedPartitionFiltration R
     radialNorm (F x) ^ 2 = filtrationInnerProd I x x := by
   rw [(r.degree_realization_endpoint_identity isAdmissibleClass_finiteSupport h ⟨I, hx⟩).2, hx.norm_sq_eq_innerProd]
 
-omit shift_scale_tendsto_atTop in
-private theorem inner_realization_eq_chain_inner {I : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex} (hc : IsChainCompatible I x x') :
-    conePairing (F x) (F x') = filtrationInnerProd I x x' := by
-  rw [conePairing, norm_sq h r hc.1, norm_sq h r hc.2.1, r.dist_realization_eq_chain_dist
-    isAdmissibleClass_finiteSupport h ⟨I, hc.1⟩ ⟨I, hc.2.1⟩ hc, l2Dist_sq_eq_innerProd_expand hc.1 hc.2.1]
-  ring
-
 theorem HasLiftLimit.add (I I' : Finset RichIndex) (x x' : IndexedPartitionFiltration RichIndex) (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I')
     (hd : Disjoint I I') : F (x.add x') = F x ⊞₂ F x' := by
   have eq {y z u} (hy : IsSupportedFiltration y I) (hz : IsSupportedFiltration z I') (hu : IsSupportedFiltration u I') :
@@ -2190,13 +2177,17 @@ theorem HasLiftLimit.lift (ϱ : ℝ≥0) (I : Finset RichIndex) x (hx : x.IsSupp
   have d := hx.chainCompatible_lift_and_steps le_rfl le_rfl
   rw [hx.lift_zero_eq_self] at c d
   have step := c.2.1.2.1
+  have inner_realization_eq_chain_inner {x x' : IndexedPartitionFiltration RichIndex} (hc : IsChainCompatible I x x') : conePairing (F x) (F x') = filtrationInnerProd I x x' := by
+    rw [conePairing, norm_sq h r hc.1, norm_sq h r hc.2.1, r.dist_realization_eq_chain_dist
+      isAdmissibleClass_finiteSupport h ⟨I, hc.1⟩ ⟨I, hc.2.1⟩ hc, l2Dist_sq_eq_innerProd_expand hc.1 hc.2.1]
+    ring
   refine ConeCalculus.eq_box_of_norm_sq_and_pairing_bounds ?_ ?_ <;>
     rw [radial_norm_sq_box, radial_norm_smul, mul_pow, cone_pairing_smul_left, norm_sq h r hx,
-      norm_sq h r step, inner_realization_eq_chain_inner h r d.2.1.symm]
+      norm_sq h r step, inner_realization_eq_chain_inner d.2.1.symm]
   rw [norm_sq h r c.1.1, filtrationInnerProd_lift_left hx c.1.1 (ϱ := ϱ) ϱ.2,
     filtrationInnerProd_symm I _ (x.lift ϱ I), filtrationInnerProd_symm I x (x.lift ϱ I)]
   swap
-  rw [cone_pairing_smul_right, inner_realization_eq_chain_inner h r c.2.1, inner_realization_eq_chain_inner h r c.1]
+  rw [cone_pairing_smul_right, inner_realization_eq_chain_inner c.2.1, inner_realization_eq_chain_inner c.1]
   all_goals rw [filtrationInnerProd_lift_left hx step (ϱ := ϱ) ϱ.2, filtrationInnerProd_lift_left hx hx (ϱ := ϱ) ϱ.2,
       filtrationInnerProd_symm I x (IndexedPartitionFiltration.F _)]
             linarith
@@ -3328,14 +3319,6 @@ theorem isProbabilityMeasure_joint_measure (hm : totalValuation L = 1) (x y : Va
 
 end ValuedFiltration
 
-open RichIndex Finset in
-private theorem disjoint_copy_image_of_ne {c c'} (h : c ≠ c') (I : Finset RichIndex) :
-    Disjoint (I.image (pairCopyEmbed c)) (I.image (pairCopyEmbed c')) :=
-  disjoint_left.2 fun n hn hn' ↦ by
-    obtain ⟨m, -, rfl⟩ := mem_image.1 hn
-    obtain ⟨m', -, e⟩ := mem_image.1 hn'
-    exact h (pairCopyEmbed_injective e).1.symm
-
 namespace LiftedShuktaModel
 variable (P : LiftedShuktaModel) {I : Finset RichIndex} {x x' : IndexedPartitionFiltration RichIndex}
 
@@ -3358,14 +3341,19 @@ theorem joint_measure_copy_scale_eq_map (hx : x.IsSupportedFiltration I) (hx' : 
   exact (hlg g Unit _).symm
 
 -- @[keep_shukta_api]
+open RichIndex Finset in
 open IndexedPartitionFiltration in
 theorem joint_slope_measure_join_right (hx : x.IsSupportedFiltration I) (hx' : x'.IsSupportedFiltration I) {J : Type} [Fintype J] [DecidableEq J] {c : J → ℕ}
     (hc : Function.Injective c) {w : J → ℝ} (hw : ∀ k, 0 < w k) (s : Finset J) :
     ValuedFiltration.jointSlopeMeasure (P.F (joinVal s fun k ↦ (x.embedCopyFiltration (c k)).scaleFiltration (w k)))
         (P.F (joinVal s fun k ↦ (x'.embedCopyFiltration (c k)).scaleFiltration (w k))) =
       (Measure.pi fun _ : J ↦ ValuedFiltration.jointSlopeMeasure (P.F x) (P.F x')).map fun ω ↦ ∑ k ∈ s, w k • ω k := by
+  have disjoint_copy_image_of_ne {c c'} (h : c ≠ c') : Disjoint (I.image (pairCopyEmbed c)) (I.image (pairCopyEmbed c')) := disjoint_left.2 fun n hn hn' ↦ by
+      obtain ⟨m, -, rfl⟩ := mem_image.1 hn
+      obtain ⟨m', -, e⟩ := mem_image.1 hn'
+      exact h (pairCopyEmbed_injective e).1.symm
   have on := fun {z : IndexedPartitionFiltration RichIndex} (hz : z.IsSupportedFiltration I) (t : Finset J) ↦
-    isSupported_joinVal_disjoint t _ _ (fun k _ ↦ (hz.embedCopyFiltration (c k)).scaleFiltration (hw k)) fun k _ k' _ hk ↦ disjoint_copy_image_of_ne (hc.ne hk) I
+    isSupported_joinVal_disjoint t _ _ (fun k _ ↦ (hz.embedCopyFiltration (c k)).scaleFiltration (hw k)) fun k _ k' _ hk ↦ disjoint_copy_image_of_ne (hc.ne hk)
   have gen : ∀ {z : IndexedPartitionFiltration RichIndex} {A : Finset RichIndex}, z.IsSupportedFiltration A → ∀ a,
       (P.F z).step a ∈ {S | IsGeneratedSubspace (supportedStepSet HasFiniteFiltrationSupport P.F A) Unit S} :=
     fun hz a ↦ .gen ⟨_, a, ⟨_, hz⟩, hz, rfl⟩
@@ -3376,7 +3364,7 @@ theorem joint_slope_measure_join_right (hx : x.IsSupportedFiltration I) (hx' : x
     by_cases ha : a ≤ 0 <;> by_cases hb : b ≤ 0 <;> simp [Measure.real, ValuedFiltration.zero_filtration_step, ha, hb, Prod.le_def, NormalizedCompleteValuedLattice.val_bot]; exact P.rep.mass.symm
   | insert k t hk ih =>
     have hd :=
-      (Finset.disjoint_biUnion_right _ _ _).2 fun k' hk' ↦ disjoint_copy_image_of_ne (hc.ne (ne_of_mem_of_not_mem hk' hk).symm) I
+      (Finset.disjoint_biUnion_right _ _ _).2 fun k' hk' ↦ disjoint_copy_image_of_ne (hc.ne (ne_of_mem_of_not_mem hk' hk).symm)
     have hX := (hx.embedCopyFiltration (c k)).scaleFiltration (hw k)
     have hX' := (hx'.embedCopyFiltration (c k)).scaleFiltration (hw k)
     rw [joinVal_insert_eq_add, joinVal_insert_eq_add, pi_measure_weighted_sum_insert _ w hk, ← ih, ← P.joint_measure_copy_scale_eq_map hx hx' (c k) (hw k),

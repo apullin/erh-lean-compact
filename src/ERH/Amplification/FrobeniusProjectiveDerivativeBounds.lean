@@ -675,45 +675,6 @@ def spliceTowerValues (v : ℕ → DigitSampleSpace → 𝓞 L) (h j : ℕ) : Di
 
 end HybridReindexing
 
-/-- The box sum of the tower evaluations admits the approximate reductions prescribed by the step profiles. -/
-private theorem digit_reduction_tower_box_sum (w : GaloisShuktaAnalysis.ShuktaAnalyticData L) {sc : DigitApproximationScales} (G : PrimePowerResidueTower (w.binaryFormBasisPolynomial 1) w.fieldConstant)
-    (C : ShiftedLatticeFiltration g sc.n G.n τ₀ τ₁ ϑ) {c : ℕ} {p₀ : LiftedFiltration L} {cap err eps : ℝ}
-    (hF : G.IsAdmissiblePartitionPair w c sc g p₀ τ₀ τ₁ cap err eps) (hnpos : 0 < G.n)
-    {I : Type} [Fintype I] (f : ℕ → I) (d : I → ℕ)
-    (df : ∀ j < G.n, d (f j) = j) (fd : ∀ i, d i < G.n → f (d i) = i)
-    (q : ℕ → ℕ) [∀ k, NeZero (q k)]
-    (liftFamily : TowerLiftFamily w sc q (fun r σ ↦ (C.S r σ).prefixAggregate) cap err eps)
-    (Z : ∀ k, DigitSampleSpace → modularBasisCoordinates w.D (q k)) (hZ : ∀ k < G.n, IsLocallyUniform (Z k))
-    (V : I → DigitSampleSpace → 𝓞 L) (hV : ∀ k < G.n, V (f k) = w.liftBasisVariable 1 (Z k)) :
-    w.HasCenteredDigitBoxLift sc (fun i : I × Gal(L/ℚ) ↦ (C.S (G.n - d i.1) i.2).prefixAggregate) V
-      (finsetBoxFold (Finset.range G.n ×ˢ Finset.univ) fun levelTwist ↦ (liftFamily (G.n - levelTwist.1) levelTwist.1 levelTwist.2).Y (Z levelTwist.1)) := by
-  classical
-  let s := Finset.range G.n ×ˢ (Finset.univ : Finset Gal(L/ℚ))
-  have hm : ∀ i ∈ s, i.1 < G.n := by simp [s]
-  let e := Prod.map f (id : Gal(L/ℚ) → _)
-  have key := w.near_minimizer_of_leaf_box_sum s
-    (by rw [Finset.card_product, Finset.card_range, Finset.card_univ, card_galois_eq_card_basis w]; exact Nat.mul_le_mul_right _ (Nat.le_succ _))
-    (Nat.mul_pos (Nat.succ_pos _) w.card_basis_index_pos) e _
-    (fun i ↦ liftFamily (G.n - d (f i.1)) i.1 i.2) hF.scale_capacity_bound.2.2.1.2.1
-    ((Finset.sum_nonneg fun P _ ↦ sc.ω.nonneg P).trans ((liftFamily G.n 0 1).names _ (hZ 0 hnpos)))
-    (fun i ↦ Z i.1) (fun i hi ↦ hZ _ (hm i hi)) V (fun i hi ↦ hV _ (hm i hi))
-    hF.lift_error_pos (by push_cast; linarith [hF.share]) (by push_cast; linarith [hF.total_lift_error_le_scale])
-    hF.one_le_lift_capacity hF.log_lift_ratio_le_T
-    (by push_cast; nlinarith [hF.card_le, Real.add_one_le_exp sc.T]) (by push_cast; linarith [hF.lift_capacity_le_scale])
-    fun P E hE ↦ hE.box_sum_eq (fun i ↦ (C.S (G.n - d i.1) i.2).prefixAggregate)
-      (fun _ ↦ (C.S _ _).prefix_aggregate_bounded_decreasing (C.final_family_le_partition _ _)) s e
-      (fun i hi j hj h ↦ Prod.ext (by simpa [e, df _ (hm _ hi), df _ (hm _ hj)] using congrArg (d ∘ Prod.fst) h) (congrArg (fun z : I × _ ↦ z.2) h)) (by
-      rintro ⟨i, σ⟩ h
-      by_cases hi : d i < G.n
-      · exact (h (d i, σ) (by simp [s, hi]) (Prod.ext (fd i hi) rfl)).elim
-      · dsimp only
-        rw [Nat.sub_eq_zero_of_le (le_of_not_gt hi)]
-        funext m μ
-        exact Finset.sum_eq_zero fun j _ ↦ by rw [C.binary_eq_zero_of_ne_nonzero _ j, ite_eq_right (by omega)])
-  convert key using 1
-  exact finset_box_fold_congr_on fun i hi ↦
-    congrArg (fun j ↦ (liftFamily (G.n - j) i.1 i.2).Y (Z i.1)) (df _ (hm _ hi)).symm
-
 open Finset in
 /-- Telescopes local distance bounds for individual replacements to compare the full replacement evaluation, or any certified endpoint at the first cut, with the original tower evaluation. -/
 theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnalyticData L) {sc : DigitApproximationScales} (G : PrimePowerResidueTower (w.binaryFormBasisPolynomial 1) w.fieldConstant)
@@ -746,6 +707,34 @@ theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnaly
     | false => fun o ↦ reduceBasisCoords (w.binaryFormBasisPolynomial 1) (optionModulus k) (v k o)
   let s : Finset (ℕ × Gal(L/ℚ)) := range G.n ×ˢ univ
   let Q (h : ℕ) := finsetBoxFold s fun p ↦ (J (decide (p.1 < h)) (G.n - p.1) p.1 p.2).Y (Z (decide (p.1 < h)) p.1)
+  have digit_reduction_tower_box_sum (hnpos : 0 < G.n) {I : Type} [Fintype I] (f : ℕ → I) (d : I → ℕ) (df : ∀ j < G.n, d (f j) = j) (fd : ∀ i, d i < G.n → f (d i) = i) (q : ℕ → ℕ) [∀ k, NeZero (q k)] (liftFamily : TowerLiftFamily w sc q (fun r σ ↦ (C.S r σ).prefixAggregate) cap err eps) (Z : ∀ k, DigitSampleSpace → modularBasisCoordinates w.D (q k)) (hZ : ∀ k < G.n, IsLocallyUniform (Z k)) (V : I → DigitSampleSpace → 𝓞 L) (hV : ∀ k < G.n, V (f k) = w.liftBasisVariable 1 (Z k)) : w.HasCenteredDigitBoxLift sc (fun i : I × Gal(L/ℚ) ↦ (C.S (G.n - d i.1) i.2).prefixAggregate) V
+        (finsetBoxFold (Finset.range G.n ×ˢ Finset.univ) fun levelTwist ↦ (liftFamily (G.n - levelTwist.1) levelTwist.1 levelTwist.2).Y (Z levelTwist.1)) := by
+    classical
+    let s := Finset.range G.n ×ˢ (Finset.univ : Finset Gal(L/ℚ))
+    have hm : ∀ i ∈ s, i.1 < G.n := by simp [s]
+    let e := Prod.map f (id : Gal(L/ℚ) → _)
+    have key := w.near_minimizer_of_leaf_box_sum s
+      (by rw [Finset.card_product, Finset.card_range, Finset.card_univ, card_galois_eq_card_basis w]; exact Nat.mul_le_mul_right _ (Nat.le_succ _))
+      (Nat.mul_pos (Nat.succ_pos _) w.card_basis_index_pos) e _
+      (fun i ↦ liftFamily (G.n - d (f i.1)) i.1 i.2) hF.scale_capacity_bound.2.2.1.2.1
+      ((Finset.sum_nonneg fun P _ ↦ sc.ω.nonneg P).trans ((liftFamily G.n 0 1).names _ (hZ 0 hnpos)))
+      (fun i ↦ Z i.1) (fun i hi ↦ hZ _ (hm i hi)) V (fun i hi ↦ hV _ (hm i hi))
+      hF.lift_error_pos (by push_cast; linarith [hF.share]) (by push_cast; linarith [hF.total_lift_error_le_scale])
+      hF.one_le_lift_capacity hF.log_lift_ratio_le_T
+      (by push_cast; nlinarith [hF.card_le, Real.add_one_le_exp sc.T]) (by push_cast; linarith [hF.lift_capacity_le_scale])
+      fun P E hE ↦ hE.box_sum_eq (fun i ↦ (C.S (G.n - d i.1) i.2).prefixAggregate)
+        (fun _ ↦ (C.S _ _).prefix_aggregate_bounded_decreasing (C.final_family_le_partition _ _)) s e
+        (fun i hi j hj h ↦ Prod.ext (by simpa [e, df _ (hm _ hi), df _ (hm _ hj)] using congrArg (d ∘ Prod.fst) h) (congrArg (fun z : I × _ ↦ z.2) h)) (by
+        rintro ⟨i, σ⟩ h
+        by_cases hi : d i < G.n
+        · exact (h (d i, σ) (by simp [s, hi]) (Prod.ext (fd i hi) rfl)).elim
+        · dsimp only
+          rw [Nat.sub_eq_zero_of_le (le_of_not_gt hi)]
+          funext m μ
+          exact Finset.sum_eq_zero fun j _ ↦ by rw [C.binary_eq_zero_of_ne_nonzero _ j, ite_eq_right (by omega)])
+    convert key using 1
+    exact finset_box_fold_congr_on fun i hi ↦
+      congrArg (fun j ↦ (liftFamily (G.n - j) i.1 i.2).Y (Z i.1)) (df _ (hm _ hi)).symm
   have hSplice : ∀ r (hr : r < G.n) h, r ≤ h → h ≤ r + 1 →
       w.HasCenteredDigitBoxLift sc (G.profileAtSlot C r) (G.familyAtCut r (G.spliceTowerValues v r) (G.spliceTowerValues v h r)) (Q h) := by
     intro r hr h h1 h2
@@ -757,7 +746,7 @@ theorem place_dist_le_of_tower_step_bounds (w : GaloisShuktaAnalysis.ShuktaAnaly
       split_ifs <;> simp [levelOfSlot] <;> omega
     have fd (i) (_ : G.levelOfSlot r i < G.n) : f (G.levelOfSlot r i) = i := by
       rcases i with _ | a | b <;> simp only [levelOfSlot, f] <;> split_ifs <;> first | omega | simp [Fin.ext_iff] <;> omega
-    refine digit_reduction_tower_box_sum w G C hF (Nat.zero_lt_of_lt hr) f (G.levelOfSlot r) df fd
+    refine digit_reduction_tower_box_sum (Nat.zero_lt_of_lt hr) f (G.levelOfSlot r) df fd
       (fun i ↦ q (decide (i < h)) i) (fun t i ↦ J (decide (i < h)) t i)
       (fun i ↦ Z (decide (i < h)) i) (fun i hi ↦ ?_) _ (fun i hi ↦ ?_)
     · cases decide (i < h)

@@ -343,13 +343,6 @@ structure IsCentralComplementPair (K : Sublattice L) (e e' : L) : Prop where
 private theorem val_sup_eq_add_of_disjoint {a b : L} (h : Disjoint a b) : val (a ⊔ b) = val a + val b := by
   rw [← val_sup_add_val_inf a b, h.eq_bot, val_bot, add_zero]
 
-private theorem mem_closed_sublattice_of_val_tendsto (closed : valuationClosure (K : Set L) ⊆ K) {a : ℕ → L} {b : L}
-    (ha : ∀ n, a n ∈ K) (hd : ∀ n, valuationDistance b (a n) ≤ |val (a n) - val b|)
-    (t : Tendsto (fun n ↦ val (a n)) atTop (𝓝 (val b))) : b ∈ K :=
-  closed fun ε hε ↦
-    let ⟨n, hn⟩ := Metric.tendsto_atTop.1 t ε hε
-    ⟨a n, ha n, (hd n).trans_lt (hn n le_rfl)⟩
-
 theorem split_eq_iff_val_add_of_disjoint {S e e' : L} (h : Disjoint e e') :
     S = S ⊓ e ⊔ S ⊓ e' ↔ val S = val (S ⊓ e) + val (S ⊓ e') := by
   rw [← val_sup_eq_add_of_disjoint (h.mono inf_le_right inf_le_right)]
@@ -404,8 +397,11 @@ theorem is_central_compl_iSup_iInf (closed : valuationClosure (K : Set L) ⊆ K)
   have disjoint_base_supports : Disjoint (⨆ n, e n) (⨅ n, e' n) := by
     rw [disjoint_iff, inf_comm, inf_iSup_eq_of_directed mono.directed_le, iSup_eq_bot]
     exact fun n ↦ ((h n).isCompl.disjoint.symm.mono_left (iInf_le e' n)).eq_bot
-  refine ⟨mem_closed_sublattice_of_val_tendsto closed (fun n ↦ (h n).mem) (fun n ↦ ?_) (tendsto_val_iSup_of_monotone mono),
-    mem_closed_sublattice_of_val_tendsto closed (fun n ↦ (h n).mem') (fun n ↦ ?_) (tendsto_val_iInf_of_antitone hComplementsAntitone),
+  have mem_closed_sublattice_of_val_tendsto {a : ℕ → L} {b : L} (ha : ∀ n, a n ∈ K) (hd : ∀ n, valuationDistance b (a n) ≤ |val (a n) - val b|) (t : Tendsto (fun n ↦ val (a n)) atTop (𝓝 (val b))) : b ∈ K := closed fun ε hε ↦
+      let ⟨n, hn⟩ := Metric.tendsto_atTop.1 t ε hε
+      ⟨a n, ha n, (hd n).trans_lt (hn n le_rfl)⟩
+  refine ⟨mem_closed_sublattice_of_val_tendsto (fun n ↦ (h n).mem) (fun n ↦ ?_) (tendsto_val_iSup_of_monotone mono),
+    mem_closed_sublattice_of_val_tendsto (fun n ↦ (h n).mem') (fun n ↦ ?_) (tendsto_val_iInf_of_antitone hComplementsAntitone),
     ⟨disjoint_base_supports, ?_⟩, fun S hS ↦ (split_eq_iff_val_add_of_disjoint disjoint_base_supports).2 <| tendsto_nhds_unique (l := atTop)
       (tendsto_const_nhds.congr fun n ↦
         (split_eq_iff_val_add_of_disjoint (h n).isCompl.disjoint).1 ((h n).cut S hS)) ?_⟩
@@ -776,15 +772,6 @@ private theorem val_inf_rectangle_inequality {a a' b b' : L} (ha : a ≤ a') (hb
   linarith [val_sup_add_val_inf (a ⊓ b') (a' ⊓ b), val_le_val_of_le (sup_le (inf_le_inf_right b' ha) (inf_le_inf_left a' hb)),
     val_le_val_of_le (inf_le_inf (inf_le_left : a ⊓ b' ≤ a) (inf_le_right : a' ⊓ b ≤ b))]
 
-/-- The valuation of the meet of two shifted points is the first shifted valuation minus the loss at the difference of shifts. -/
-theorem val_inf_shifts_eq_val_sub_loss (β γ : ℝ) : val (ShiftedValuedLattice.shift β F.pt ⊓ ShiftedValuedLattice.shift γ G.pt) =
-    F.integerMatrixDegreeDefect + β * rank L - local_scalar_map_eq_valuation_shift F G (γ - β) := by
-  rw [show ShiftedValuedLattice.shift γ G.pt = ShiftedValuedLattice.shift β (ShiftedValuedLattice.shift (γ - β) G.pt) by rw [← shift_add]
-                                                                                                                         ring_nf,
-    ← OrderIso.map_inf, val_shift_eq_add_mul_rank]
-  unfold local_scalar_map_eq_valuation_shift rel integerMatrixDegreeDefect
-  ring
-
 theorem integrableOn_mul_arg_pos_Ioi {φ : ℝ → ℝ} (h : IntegrableOn φ (Ioi 0)) {t : ℝ} (ht : 0 < t) :
     IntegrableOn (fun r ↦ φ (t * r)) (Ioi 0) :=
   (integrableOn_Ioi_comp_mul_left_iff φ 0 ht).mpr (by simp_all)
@@ -928,11 +915,18 @@ structure IsShiftedSlopeMeasure (F G : ShiftedLatticeFiltration L) (μ : Measure
 open SlopeExcessIntegrals in
 /-- Every pair of shifted lattice filtrations admits a slope measure realizing its directional loss, total rank, and valuation difference. -/
 theorem exists_shifted_slope_measure (F G : ShiftedLatticeFiltration L) : ∃ μ, IsShiftedSlopeMeasure F G μ := by
+  have val_inf_shifts_eq_val_sub_loss (β γ : ℝ) : val (ShiftedValuedLattice.shift β F.pt ⊓ ShiftedValuedLattice.shift γ G.pt) =
+      F.integerMatrixDegreeDefect + β * rank L - local_scalar_map_eq_valuation_shift F G (γ - β) := by
+    rw [show ShiftedValuedLattice.shift γ G.pt = ShiftedValuedLattice.shift β (ShiftedValuedLattice.shift (γ - β) G.pt) by rw [← shift_add]
+                                                                                                                           ring_nf,
+      ← OrderIso.map_inf, val_shift_eq_add_mul_rank]
+    unfold local_scalar_map_eq_valuation_shift rel integerMatrixDegreeDefect
+    ring
   have convex_distance_profile := convexOn_univ_of_continuous_midpoint (continuous_shifted_lattice_loss F G) fun z h hh ↦ by
-    have e1 := val_inf_shifts_eq_val_sub_loss F G 0 (z + h)
-    have e2 := val_inf_shifts_eq_val_sub_loss F G h z
-    have e3 := val_inf_shifts_eq_val_sub_loss F G h (z + h)
-    have e4 := val_inf_shifts_eq_val_sub_loss F G 0 z
+    have e1 := val_inf_shifts_eq_val_sub_loss 0 (z + h)
+    have e2 := val_inf_shifts_eq_val_sub_loss h z
+    have e3 := val_inf_shifts_eq_val_sub_loss h (z + h)
+    have e4 := val_inf_shifts_eq_val_sub_loss 0 z
     simp at e1 e3 e4
     linarith [val_inf_rectangle_inequality (monotone_filtration_shift_orbit F hh) (monotone_filtration_shift_orbit G (le_add_of_nonneg_right hh : z ≤ z + h))]
   have top := tendsto_shifted_loss_atTop_zero F G
@@ -1314,12 +1308,6 @@ theorem continuous_shift_meet (F G : ShiftedLatticeFiltration L) : Continuous fu
   exact (LipschitzWith.of_dist_le' fun s t ↦ (shifted_dist_le_of_losses_eq_zero (abs_nonneg _) (rel_eq_zero_of_le (key s t))
     (rel_eq_zero_of_le (abs_sub_comm s t ▸ key t s))).trans_eq (by rw [Real.dist_eq, mul_comm])).continuous
 
-private theorem integral_shifted_rel_eq_tail (F G : ShiftedLatticeFiltration L) (s : ℝ) :
-    ∫ r in Ioi (0:ℝ), local_scalar_map_eq_valuation_shift G (F.shift s) r = ∫ u in Ioi s, local_scalar_map_eq_valuation_shift G F u := by
-  rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
-  conv_rhs => rw [← integral_add_right_eq_self _ s]
-  simp [Set.indicator, local_scalar_map_eq_valuation_shift, ← shift_add]
-
 /-- Meeting a point shifted toward positive infinity with a fixed point converges to the fixed point. -/
 theorem tendsto_shift_meet_atTop (F G : ShiftedLatticeFiltration L) : Tendsto (fun s ↦ (F.shift s).meet_closed G) atTop (𝓝 G) := by
   rw [tendsto_iff_dist_tendsto_zero]
@@ -1329,7 +1317,11 @@ theorem tendsto_shift_meet_atTop (F G : ShiftedLatticeFiltration L) : Tendsto (f
   simp only [(iInter_eq_empty_iff (f := (Ioi : ℝ → Set ℝ))).2 fun x ↦ ⟨x, lt_irrefl x⟩,
     Measure.restrict_empty, integral_zero_measure, mul_zero, Real.sqrt_zero] at hg
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun s ↦ ?_) hg
-  rw [← integral_shifted_rel_eq_tail F G s]
+  have integral_shifted_rel_eq_tail (s : ℝ) : ∫ r in Ioi (0:ℝ), local_scalar_map_eq_valuation_shift G (F.shift s) r = ∫ u in Ioi s, local_scalar_map_eq_valuation_shift G F u := by
+    rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi]
+    conv_rhs => rw [← integral_add_right_eq_self _ s]
+    simp [Set.indicator, local_scalar_map_eq_valuation_shift, ← shift_add]
+  rw [← integral_shifted_rel_eq_tail s]
   refine (le_abs_self _).trans (Real.abs_le_sqrt ((shifted_lattice_distance_sq_formula _ _).trans_le ?_))
   refine mul_le_mul_of_nonneg_left (setIntegral_mono_on (integrableOn_symm_shift_rel _ _)
     (integrableOn_shift_loss_pos _ _) measurableSet_Ioi fun r hr ↦ ?_) zero_le_two
@@ -1461,13 +1453,6 @@ theorem monotone_shift_meet_degree : Monotone (restrictToDigitInterval F G) := f
 
 theorem continuous_clamp_comp : Continuous (restrictToDigitInterval F G) :=
   continuous_shifted_point_valuation.comp (continuous_shift_meet F G)
-
-theorem continuous_corrected_dist_sq (τ : ℝ) : Continuous (correctedDistSq F G H τ) ∧ Continuous fun s ↦ dist H (term F G τ s) ^ 2 := by
-  have : Continuous fun s ↦ dist H ((F.shift s).meet_closed G) := continuous_const.dist (continuous_shift_meet F G)
-  have := continuous_clamp_comp F G
-  simp_rw [dist_sq_weighted_meet]
-  unfold correctedDistSq
-  constructor <;> fun_prop
 
 /-- The corrected distance expression tends to the weighted squared-distance bound with the geodesic correction. -/
 theorem tendsto_corrected_dist_to_cnbound (τ : ℝ) :
@@ -1610,9 +1595,15 @@ theorem exists_shifted_meet_lub_cnbound : ∃ M : ShiftedLatticeFiltration L, Is
     rintro _ ⟨t, rfl⟩
     exact ((term F G τ t).chain s hs).trans ((ShiftedValuedLattice.shift s).monotone (hM.1 ⟨t, rfl⟩))
   refine ⟨M, hM, fun H ↦ ?_⟩
+  have continuous_corrected_dist_sq (H : ShiftedLatticeFiltration L) : Continuous (correctedDistSq F G H τ) ∧ Continuous fun s ↦ dist H (term F G τ s) ^ 2 := by
+    have : Continuous fun s ↦ dist H ((F.shift s).meet_closed G) := continuous_const.dist (continuous_shift_meet F G)
+    have := continuous_clamp_comp F G
+    simp_rw [dist_sq_weighted_meet]
+    unfold correctedDistSq
+    constructor <;> fun_prop
   choose a δ k hd hMeshUpper ha hb hsum using fun n : ℕ ↦
     exists_mesh_with_increment_bound (a := -((n:ℝ) + 1)) (b := (n:ℝ) + 1) (ε := 1 / ((n:ℝ) + 1))
-      (continuous_corrected_dist_sq F G H τ).2 (continuous_corrected_dist_sq F G H τ).1 (by linarith) ht (by positivity)
+      (continuous_corrected_dist_sq H).2 (continuous_corrected_dist_sq H).1 (by linarith) ht (by positivity)
   have hlim : Tendsto (fun n ↦ valuationDistance (prefixAggregate F G τ (a n) (δ n) (k n)).pt M.pt) atTop (𝓝 0) := by
     refine tendsto_lub_of_tendsto_rel (range_nonempty _) hM
       (fun n ↦ (prefix_join_pt_le_iff F G).2 fun j _ ↦ hM.1 ⟨_, rfl⟩) ?_
@@ -2181,8 +2172,6 @@ theorem exists_idempotent_of_isCompl {A B : M.Sub Unit} (h : IsCompl A B) :
   · ext x
     exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ sub_projection_mem hpq (fun _ ↦ y ()), fun hx ↦ ⟨x, by simp, funext fun i ↦
       sub_eq_self.2 (congrFun ((projection_apply_eq_zero_iff hpq).2 hx) ())⟩⟩
-private theorem idempotent_endomorphism_apply_apply {e : M.admissibleEndomorphismAlgebra} (he : e * e = e) (w : M.W) : e.1 (e.1 w) = e.1 w :=
-  LinearMap.congr_fun (congrArg Subtype.val he) w
 open Sub in
 /-- Stability under an idempotent is equivalent to splitting along the images of that idempotent and its complement. -/
 theorem endomorphism_stable_iff_idempotent_split {e : M.admissibleEndomorphismAlgebra} (he : e * e = e) (S : M.Sub ι) :
@@ -2192,11 +2181,12 @@ theorem endomorphism_stable_iff_idempotent_split {e : M.admissibleEndomorphismAl
     have hex := subspace_le_iff_coe_le.1 hS ⟨x, hx, rfl⟩
     rw [coe_subspace_sup, show x = LinearMap.compLeft e.1 ι x + (x - LinearMap.compLeft e.1 ι x) by abel]
     exact Submodule.add_mem_sup ⟨hex, x, by simp, rfl⟩ ⟨S.1.sub_mem hx hex, x, by simp, rfl⟩
+  have idempotent_endomorphism_apply_apply (w : M.W) : e.1 (e.1 w) = e.1 w := LinearMap.congr_fun (congrArg Subtype.val he) w
   · rintro _ ⟨x, hx, rfl⟩
     rw [hS, coe_subspace_sup] at hx
     obtain ⟨_, ⟨haS, y, -, rfl⟩, _, ⟨-, z, -, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hx
     refine (congrArg (· ∈ S.1) (funext fun i ↦ ?_ : _ = LinearMap.compLeft e.1 ι y)).mpr haS
-    simp [idempotent_endomorphism_apply_apply he]
+    simp [idempotent_endomorphism_apply_apply]
 open Sub in
 private theorem Sub.endomorphism_image_unit_eq_inv_preimage (f : M.admissibleEndomorphismAlgebraˣ) (A : M.Sub ι) :
     A.endomorphismImage f.1 = A.endomorphismPreimage f⁻¹.1 := by

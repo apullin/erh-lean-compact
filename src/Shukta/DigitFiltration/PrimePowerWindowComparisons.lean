@@ -4235,32 +4235,29 @@ def HasShearPairingLowerBound {W : DigitFiltrations.PrimeFiberFilteredSystem p} 
 section DivisorChartEvaluation
 variable {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {k : ℕ} (hM : M.totalValuation = 1)
 
-open PolynomialFiltrations in
-omit [Infinite K] in
-private theorem chart_rows_nodes_injective (D : DivisorFiltrationData M k) {N : Fin k → OnePoint K}
-    (hg : ∀ v, ∃ c : K, D.g v 0 = c • projectiveChartMatrix (N v) 0) : Function.Injective N := by
-  intro v w hvw
-  by_contra hne
-  obtain ⟨c, hc⟩ := hg v
-  obtain ⟨d, hd⟩ := hg w
-  have ev : ∀ j, D.g v 0 j = c * projectiveChartMatrix (N v) 0 j := fun j ↦ by
-    simpa only [Pi.smul_apply, smul_eq_mul] using congrFun hc j
-  have ew : ∀ j, D.g w 0 j = d * projectiveChartMatrix (N v) 0 j := fun j ↦ by
-    simpa only [Pi.smul_apply, smul_eq_mul, hvw] using congrFun hd j
-  apply D.pairwise_distinct_directions hne
-  rw [ev, ev, ew, ew]
-  ring
-
 -- @[keep_shukta_api]
+open PolynomialFiltrations in
 open PolynomialFiltrations in
 /-- If the first rows of the divisor matrices are proportional to the chart rows of the nodes, the chart evaluation is the
 evaluation fiber of the divisor filtration. -/
 theorem divisor_chart_evaluation_eq (D : DivisorFiltrationData M k) (N : Fin k → OnePoint K)
     (hg : ∀ v, ∃ c : K, D.g v 0 = c • projectiveChartMatrix (N v) 0)
     {s : K × K} (hs : s ≠ 0) : divisorChartEvaluation hM N D.z s = (D.h hM).evaluationFiber s := by
+  have chart_rows_nodes_injective : Function.Injective N := by
+    intro v w hvw
+    by_contra hne
+    obtain ⟨c, hc⟩ := hg v
+    obtain ⟨d, hd⟩ := hg w
+    have ev : ∀ j, D.g v 0 j = c * projectiveChartMatrix (N v) 0 j := fun j ↦ by
+      simpa only [Pi.smul_apply, smul_eq_mul] using congrFun hc j
+    have ew : ∀ j, D.g w 0 j = d * projectiveChartMatrix (N v) 0 j := fun j ↦ by
+      simpa only [Pi.smul_apply, smul_eq_mul, hvw] using congrFun hd j
+    apply D.pairwise_distinct_directions hne
+    rw [ev, ev, ew, ew]
+    ring
   have ex : ∃ E : DivisorFiltrationData M k,
       (∀ v, E.g v = projectiveChartMatrix (N v)) ∧ E.z = D.z :=
-    ⟨FiltrationDegreeObjectives.configOfDistinctPoints (chart_rows_nodes_injective D hg) D.z D.R D.int,
+    ⟨FiltrationDegreeObjectives.configOfDistinctPoints (chart_rows_nodes_injective) D.z D.R D.int,
       fun _ ↦ rfl, rfl⟩
   unfold divisorChartEvaluation
   rw [dite_eq_left ex]

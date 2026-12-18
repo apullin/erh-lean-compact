@@ -259,46 +259,11 @@ end ModularCoordinateCongruences
 
 open ModularCoordinateCongruences
 
-open Classical Finset in
-private theorem card_modular_coset_lifts_eq_indicator (b : Module.Basis D ℤ O) {s N M : ℕ}
-  [NeZero N] [NeZero M] (hNM : N = s * M) (u : O) (c : modularBasisCoordinates D N) :
-    (univ.filter fun z : modularBasisCoordinates D M ↦
-      reduceBasisCoords b N (u + (s : O) * liftModularBasisVector b z) = c).card =
-    if reduceBasisCoords b s u = reduceBasisCoords b s (liftModularBasisVector b c) then 1 else 0 := by
-  subst N
-  have hs : (s : ℤ) ≠ 0 := by aesop
-  have key (a a' : O) : reduceBasisCoords b (s * M) ((s : O) * a) = reduceBasisCoords b (s * M) ((s : O) * a') ↔
-      reduceBasisCoords b M a = reduceBasisCoords b M a' := by
-    simp only [funext_iff, reduceBasisCoords]
-    simp_rw [← nsmul_eq_mul, map_nsmul, Finsupp.smul_apply, nsmul_eq_mul,
-      ZMod.intCast_eq_intCast_iff_dvd_sub, ← mul_sub, Nat.cast_mul, mul_dvd_mul_iff_left hs]
-  split_ifs with hc
-  · obtain ⟨a, ha⟩ := (modular_repr_eq_iff_sub_eq_mul b s _ _).1 hc.symm
-    have he : u + (s : O) * a = liftModularBasisVector b c := by linear_combination -ha
-    refine card_eq_one.2 ⟨reduceBasisCoords b M a, ?_⟩
-    ext z
-    rw [← reduce_basis_coords_lift b c, ← he]
-    simp only [mem_filter, mem_univ, true_and, mem_singleton, reduce_basis_coords_add, add_right_inj,
-      key, reduce_basis_coords_lift]
-  · rw [card_eq_zero, filter_eq_empty_iff]
-    intro z _ hz
-    obtain ⟨a, ha⟩ := (modular_repr_eq_iff_sub_eq_mul b (s * M) _ _).1 (hz.trans (reduce_basis_coords_lift b c).symm)
-    apply hc
-    refine (modular_repr_eq_iff_sub_eq_mul b s _ _).2 ⟨(M : O) * a - liftModularBasisVector b z, ?_⟩
-    push_cast at ha
-    linear_combination ha
-
 namespace ScaledLiftCoordinates
-
-open Finset in
-private theorem scaled_sum_lt {s M N₁ a z : ℕ} (hs : 0 < s) (hd : s ∣ N₁) (ha : a < N₁)
-    (hz : z + N₁ / s < M) : a + s * z < s * M := by
-  have h := Nat.mul_lt_mul_of_pos_left hz hs
-  rw [Nat.mul_add, Nat.mul_div_cancel' hd] at h
-  omega
 
 end ScaledLiftCoordinates
 
+open ShuktaAnalysis.Field.ModularKernelLifts.ScaledLiftCoordinates Finset in
 open ScaledLiftCoordinates ModularTranslation Nat in
 /-- An independent uniform high-digit shift produces a wrap with probability at most the basis size times the intermediate-to-final modulus ratio. -/
 theorem scaled_lift_wrap_prob_le (b : Module.Basis D ℤ O) {s N N₁ M : ℕ} [NeZero N] [NeZero N₁] [NeZero M]
@@ -309,6 +274,10 @@ theorem scaled_lift_wrap_prob_le (b : Module.Basis D ℤ O) {s N N₁ M : ℕ} [
   have hs := pos_of_dvd_of_pos hRadixDvdIntermediateModulus (pos_of_neZero _)
   rw [mul_div_assoc]
   refine event_prob_le_sum_bound (A := fun j ω ↦ M ≤ (Z' ω j).val + N₁ / s) ?_ ?_
+  have scaled_sum_lt {a z : ℕ} (ha : a < N₁) (hz : z + N₁ / s < M) : a + s * z < s * M := by
+    have h := Nat.mul_lt_mul_of_pos_left hz hs
+    rw [Nat.mul_add, Nat.mul_div_cancel' hRadixDvdIntermediateModulus] at h
+    omega
   · intro ω hω
     by_contra! h
     apply hω
@@ -318,7 +287,7 @@ theorem scaled_lift_wrap_prob_le (b : Module.Basis D ℤ O) {s N N₁ M : ℕ} [
     simp_rw [← nsmul_eq_mul, map_nsmul, Finsupp.smul_apply, nsmul_eq_mul,
       basis_repr_lift_modular_vector, ZMod.val_intCast]
     apply Int.emod_eq_of_lt (by positivity)
-    exact_mod_cast hNM.symm ▸ scaled_sum_lt hs hRadixDvdIntermediateModulus
+    exact_mod_cast hNM.symm ▸ scaled_sum_lt
       (translateModularCoords b (X₁ ω) (T ω) j).val_lt (h j)
   · intro j
     refine (ScalarCarryProb.prob_upper_wrap_le_div
@@ -379,11 +348,12 @@ private theorem event_prob_of_constant_fiber {Γ Δ : Type} [Fintype Γ]
   refine sum_congr rfl fun z _ ↦ ?_
   simp [← sum_filter, sum_const, nsmul_eq_mul, hf]
 
-open Finset RingHom ModularKernelLifts in
+open ShuktaAnalysis.Field.ModularKernelLifts ModularCoordinateCongruences Shukta DigitFiltrations ShuktaAnalysis.Field Classical Finset in
+open Finset RingHom ModularKernelLifts Ideal in
 /-- The randomized kernel lift is uniform and independent of the external sample when its starting residue has the stated independence. -/
 theorem kernel_lift_uniform_and_indep {K : Type} [CommRing K] (ι : O →+* K) (b : Module.Basis D ℤ O) {π}
     {s N N₁ ρ M : ℕ} [NeZero N] [NeZero N₁] [NeZero ρ] [NeZero M]
-    (hπ : Ideal.span {π, (s : O)} = ker ι) (hNM : N = s * M) (hRadixDvdIntermediateModulus : s ∣ N₁) (hRefinementBound : s ∣ ρ)
+    (hπ : span {π, (s : O)} = ker ι) (hNM : N = s * M) (hRadixDvdIntermediateModulus : s ∣ N₁) (hRefinementBound : s ∣ ρ)
     {L : DigitSampleSpace → modularBasisCoordinates D N} (hL : IsLocallyUniform L) {X₁ : DigitSampleSpace → modularBasisCoordinates D N₁}
     (hX : ∀ ω j, (((X₁ ω j).val : ℕ) : ZMod s) = (((L ω j).val : ℕ) : ZMod s))
     {R : DigitSampleSpace → modularBasisCoordinates D ρ} {Z' : DigitSampleSpace → modularBasisCoordinates D M} (hKernelNoisePairUniform : IsLocallyUniform fun ω ↦ (R ω, Z' ω)) {Δ : Type} {W : DigitSampleSpace → Δ}
@@ -396,7 +366,7 @@ theorem kernel_lift_uniform_and_indep {K : Type} [CommRing K] (ι : O →+* K) (
   let Y ω := randomizedKernelLift b π s N (X₁ ω) (R ω) (Z' ω)
   let f := (reduceBasisCoordsHom b N).liftOfRightInverseAux (liftModularBasisVector b)
     (reduce_basis_coords_lift b) ι.toAddMonoidHom (fun t ht ↦
-      (Ideal.span_singleton_le_iff_mem (ker ι)).2
+      (span_singleton_le_iff_mem (ker ι)).2
         ((ker ι).mem_of_dvd (map_dvd (Nat.castRingHom O) ⟨M, hNM⟩) hs)
         ((reduce_basis_coords_eq_zero_iff b N t).1 ht))
   change Indep (fun ω ↦ f (L ω)) W at hResidueIndepExternal
@@ -408,13 +378,38 @@ theorem kernel_lift_uniform_and_indep {K : Type} [CommRing K] (ι : O →+* K) (
   let E := modularBasisCoordinates D ρ × modularBasisCoordinates D M
   let k := (univ.filter fun r : modularBasisCoordinates D ρ ↦
     reduceBasisCoords b s (π * liftModularBasisVector b r) = 0).card
+  have card_modular_coset_lifts_eq_indicator [NeZero N] [NeZero M] (u : O) (c : modularBasisCoordinates D N) : (univ.filter fun z : modularBasisCoordinates D M ↦
+        reduceBasisCoords b N (u + (s : O) * liftModularBasisVector b z) = c).card =
+      if reduceBasisCoords b s u = reduceBasisCoords b s (liftModularBasisVector b c) then 1 else 0 := by
+    subst N
+    have hs : (s : ℤ) ≠ 0 := by aesop
+    have key (a a' : O) : reduceBasisCoords b (s * M) ((s : O) * a) = reduceBasisCoords b (s * M) ((s : O) * a') ↔
+        reduceBasisCoords b M a = reduceBasisCoords b M a' := by
+      simp only [funext_iff, reduceBasisCoords]
+      simp_rw [← nsmul_eq_mul, map_nsmul, Finsupp.smul_apply, nsmul_eq_mul,
+        ZMod.intCast_eq_intCast_iff_dvd_sub, ← mul_sub, Nat.cast_mul, mul_dvd_mul_iff_left hs]
+    split_ifs with hc
+    · obtain ⟨a, ha⟩ := (modular_repr_eq_iff_sub_eq_mul b s _ _).1 hc.symm
+      have he : u + (s : O) * a = liftModularBasisVector b c := by linear_combination -ha
+      refine card_eq_one.2 ⟨reduceBasisCoords b M a, ?_⟩
+      ext z
+      rw [← reduce_basis_coords_lift b c, ← he]
+      simp only [mem_filter, mem_univ, true_and, mem_singleton, reduce_basis_coords_add, add_right_inj,
+        key, reduce_basis_coords_lift]
+    · rw [card_eq_zero, filter_eq_empty_iff]
+      intro z _ hz
+      obtain ⟨a, ha⟩ := (modular_repr_eq_iff_sub_eq_mul b (s * M) _ _).1 (hz.trans (reduce_basis_coords_lift b c).symm)
+      apply hc
+      refine (modular_repr_eq_iff_sub_eq_mul b s _ _).2 ⟨(M : O) * a - liftModularBasisVector b z, ?_⟩
+      push_cast at ha
+      linear_combination ha
   have hk (x : modularBasisCoordinates D N₁) (c : C) :
       (univ.filter fun e : E ↦
         randomizedKernelLift b π s N x e.1 e.2 = c).card =
       if ι (liftModularBasisVector b x) = f c then k else 0 := by
     unfold randomizedKernelLift
     rw [card_filter, Fintype.sum_prod_type]
-    simp_rw [← card_filter, card_modular_coset_lifts_eq_indicator b hNM,
+    simp_rw [← card_filter, card_modular_coset_lifts_eq_indicator,
       ModularCoordinateCongruences.reduce_lift_translate_repr_of_dvd b hRadixDvdIntermediateModulus,
       reduce_basis_coords_add, add_comm (reduceBasisCoords b s (liftModularBasisVector b x)),
       ← eq_sub_iff_add_eq]
@@ -444,7 +439,7 @@ theorem kernel_lift_uniform_and_indep {K : Type} [CommRing K] (ι : O →+* K) (
       rw [AddMonoidHom.card_fiber_eq_of_mem_range f ⟨d, rfl⟩ ⟨c, rfl⟩]
     apply (eq_div_iff (by positivity)).2
     simpa only [he, sum_const, card_univ, nsmul_eq_mul, mul_comm] using
-      sum_fiber_dens_eq_one hY (s := univ) (fun _ ↦ mem_univ _)
+      sum_fiber_dens_eq_one hY (fun _ ↦ mem_univ _)
   · rw [hp c (· = w), eventProb_indep_and_value_eq_mul hResidueIndepExternal ((· = f c)),
       ← mul_assoc, ← hm]
 
@@ -473,7 +468,7 @@ private theorem scaled_power_bound {B x a : ℝ} {m n k : ℤ} (hB : 1 ≤ B)
     (hx : x ≤ a * B ^ m) (h : m + n ≤ k := by decide) (ha : 0 ≤ a := by positivity) :
     x * B ^ n ≤ a * B ^ k := by
   simpa only [one_mul, mul_one] using scaled_product_bound hB k hx
-    (show B ^ n ≤ 1 * B ^ n by simp) h (ha := ha)
+    (show B ^ n ≤ 1 * B ^ n by simp) h
 
 private theorem scaled_drop {B a : ℝ} (hB : 1 ≤ B) (m n : ℤ)
     (h : m ≤ n := by decide) (ha : 0 ≤ a := by positivity) : a * B ^ m ≤ a * B ^ n :=
@@ -482,7 +477,7 @@ private theorem scaled_drop {B a : ℝ} (hB : 1 ≤ B) (m n : ℤ)
 private theorem zpow_gap {B : ℝ} (hB : 100 ≤ B) (m k : ℤ) (h : m + 1 ≤ k := by decide) :
     B ^ m ≤ B ^ k / 100 := by
   rw [le_div_iff₀ (by norm_num), mul_comm]
-  simpa using scaled_power_bound (by linarith) (n := m) (k := k)
+  simpa using scaled_power_bound (by linarith)
     (show (100 : ℝ) ≤ 1 * B ^ (1 : ℤ) by simpa) (by omega)
 
 private theorem norm_add_one_bound {B x : ℝ} (hB : 2 ≤ B) (hx : x ≤ B ^ (3 : ℤ)) :
@@ -544,7 +539,7 @@ theorem scalar_probe_gap_le_ten_error {L H q δ o G c : ℝ} (hL : 0 < L) (hq : 
   have hX : 0 < q * c / 2 - 2 * (1 + δ) * o - q * (1 + δ) * o / 2 := by nlinarith
   nlinarith [show H * ((1 + δ) * o + c) ≤ q * L / 2 * ((1 + δ) * o + c) by bound]
 
-open CompletedFamilyFiltration OnePoint Finset in
+open CompletedFamilyFiltration OnePoint Finset Function in
 /-- Finite residue and infinity slope bounds control the common fiber pairing in terms of the witness pairing and explicit errors. -/
 theorem pairing_le_of_finite_slope_probes (V : Finset (OnePoint K)) (hV : (infty : OnePoint K) ∉ V) (hq : 1 ≤ V.card)
     (tripleWindowVariable HI δ : ℝ≥0) (hLocalRealizationWitness : 0 < tripleWindowVariable) (hFirstDigitEntropy : 0 < HI) (hInfinityScaleLeHalfFiniteTotal : (HI : ℝ) ≤ V.card * tripleWindowVariable / 2) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -578,13 +573,13 @@ theorem pairing_le_of_finite_slope_probes (V : Finset (OnePoint K)) (hV : (infty
   obtain ⟨w, hw, hwmin⟩ := V.exists_min_image (fun v ↦ g v (probe v)) (card_pos.mp hq)
   have hqc : (V.card : ℝ) * g w (probe w) ≤ ∑ v ∈ V, g v (probe v) := by
     simpa [nsmul_eq_mul] using card_nsmul_le_sum V _ _ hwmin
-  have hb := objective_add_le_box (insert infty V) (Function.update probe infty (HI • infinityProbeFiltration)) hξ (hη.smul δ)
+  have hb := objective_add_le_box (insert infty V) (update probe infty (HI • infinityProbeFiltration)) hξ (hη.smul δ)
   rw [← hChosenProfileEq, filtration_objective_smul] at hb
   simp only [ProjectiveSupportLimits.filtration_objective_insert
     (Λ := IsAdmissibleReindexing.frobeniusAction K p) (y := probe)
-      (y' := Function.update probe infty (HI • infinityProbeFiltration)) hV
-      (fun v hv ↦ Function.update_of_ne (ne_of_mem_of_not_mem hv hV) _ _),
-    Function.update_self] at hb
+      (y' := update probe infty (HI • infinityProbeFiltration)) hV
+      (fun v hv ↦ update_of_ne (ne_of_mem_of_not_mem hv hV) _ _),
+    update_self] at hb
   unfold divisorDegree at hb
   have h1 := slope_sub_defect_le_fiber_pairing p infty w (HI • infinityProbeFiltration) hχ
   rw [cone_pairing_smul_right] at h1
@@ -726,7 +721,7 @@ theorem realization_norm_eq ξ : radialNorm ((frobeniusAction (Λ := primeClosur
 open CompletedFamilyFiltration in
 /-- Relates the cone pairing after iterated Frobenius to the original realization pairing. -/
 theorem cone_pairing_iterate_frobenius ξ (y : M.F) :
-    conePairing ((frobeniusAction (Λ := primeClosureFrobeniusAction P) (M := M))^[j] ξ) (constantLift (primeClosureFrobeniusAction P) y) = conePairing ξ (constantLift (primeClosureFrobeniusAction P) y) := by
+    conePairing (frobeniusAction^[j] ξ) (constantLift (primeClosureFrobeniusAction P) y) = conePairing ξ (constantLift (primeClosureFrobeniusAction P) y) := by
   induction j with
   | zero => rfl
   | succ j ih =>
@@ -736,7 +731,7 @@ theorem cone_pairing_iterate_frobenius ξ (y : M.F) :
 
 open CompletedFamilyFiltration in
 theorem level_pairing_eq_scaled_value ξ s (z : M.F) (r : ℝ≥0) :
-    asymptoticJetPairing s (r • z) ((frobeniusAction (Λ := primeClosureFrobeniusAction P) (M := M))^[j] ξ) =
+    asymptoticJetPairing s (r • z) ((frobeniusAction (Λ := primeClosureFrobeniusAction P))^[j] ξ) =
       (P : ℝ) ^ j * asymptoticJetPairing ((primeClosureFrobeniusAction P).up j s) ((r / (((P : ℕ) ^ j : ℕ) : ℝ≥0)) • z) ξ := by
   let Λ := primeClosureFrobeniusAction P
   have h := (ProjectiveSupportLimits.iterate_twist_filtration_invariants j ξ ξ).2.2 (Λ.up j s) ((r / Λ.Q j) • z)
@@ -780,7 +775,7 @@ theorem zpow_thirtieth_power (comparisonBase : ℝ) (n : ℤ) : (comparisonBase 
 theorem add_one_mul_pow30_neg8_le_zpow_neg200 {comparisonBase x : ℝ} (hT : 100 ≤ comparisonBase) (hx0 : 0 ≤ x) (hx : x ^ 2 ≤ comparisonBase ^ 6) :
     (x + 1) * (comparisonBase ^ 30) ^ (-8 : ℤ) ≤ comparisonBase ^ (-200 : ℤ) := by
   rw [zpow_thirtieth_power]
-  simpa only [one_mul, Int.reduceMul] using scaled_power_bound (by linarith : 1 ≤ comparisonBase) (n := -240) (k := -200)
+  simpa only [one_mul, Int.reduceMul] using scaled_power_bound (by linarith : 1 ≤ comparisonBase)
     (norm_add_one_bound (by linarith) (by
       exact_mod_cast le_of_sq_le_sq (by simpa [← pow_mul] using hx) (by positivity)))
 
@@ -868,7 +863,7 @@ private theorem frobenius_residual_bounds {T β A k R : ℝ} (hT : 100 ≤ T) (h
       refine div_le_of_le_mul₀ hk (by positivity) ?_
       nlinarith only [h, mul_le_mul_of_nonneg_left hβA (by positivity : 0 ≤ 8 * k * A * d ^ 2),
         show 0 ≤ k * A ^ 2 * d ^ 2 by positivity]
-    exact add_le_add (scaled_drop (a := 4) (by linarith : 1 ≤ T) (-9) (-3)) he |>.trans_eq (by ring)
+    exact add_le_add (scaled_drop (by linarith : 1 ≤ T) (-9) (-3)) he |>.trans_eq (by ring)
 
 /-- The Frobenius square root error is bounded by nine times the inverse cube of T. -/
 theorem frobenius_sqrt_error_le_nine_zpow {T β MatchesOrbitActivity k} (hT : 100 ≤ T) (hβ : 1 ≤ β) (hWitnessEstimate : β ≤ MatchesOrbitActivity) (hk : 0 < k) :
@@ -1239,7 +1234,7 @@ theorem ker_outer_digits_eq_ker_split_outer (hA : componentModulus = m0 * M * v�
   refine ext fun x y ↦ ?_
   change _ = _ ↔ _ = _
   dsimp only
-  rw [← split_outer_digits hq, ← split_outer_digits hq, (outerSplitEquiv (D := D)).injective.eq_iff]
+  rw [← split_outer_digits hq, ← split_outer_digits hq, outerSplitEquiv.injective.eq_iff]
 
 /-- The prefix and tail digits of a uniform modular sample are jointly uniform. -/
 theorem uniform_prefix_tail_digits (hA : componentModulus = m0 * M * v₁) (hq : q = componentModulus * v') {X : DigitSampleSpace → modularBasisCoordinates D q} (hX : IsLocallyUniform X) :

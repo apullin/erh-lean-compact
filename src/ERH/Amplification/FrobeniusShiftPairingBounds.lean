@@ -994,41 +994,39 @@ theorem comparison_shear_wrap_prob_le (v : EncodedInteraction.C) :
     _ ≤ sc.τ / 4 * coordinateModuli x := mul_le_mul_of_nonneg_left I.ratio ht
 
 open Real Set in
-theorem binary_profile_mass_le_window_ratio (g : IsScaledIntegral) (iA n : ℕ) {Q : ℝ} (hQ : 1 ≤ Q) :
-    logTotalValuation n (residueWindowProfile g iA Q) ≤ Q := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · positivity
-  unfold logTotalValuation
-  rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hn)]
-  · by_cases h : iA + 1 ≤ residueWindowEnd g iA Q
-    · let a := scaledGridLevel g (iA + 1)
-      let b := scaledGridLevel g (residueWindowEnd g iA Q)
-      have ha : 0 < a := mul_pos g.base_scale_pos (exp_pos _)
-      have hab : a ≤ b := gridLevel_mono g h
-      have hf (μ : ℝ) : (residueWindowProfile g iA Q 0 μ : ℝ) / μ =
-          (Ioc a b).indicator (fun t ↦ t⁻¹) μ := by
-        rw [residueWindowProfile, TiledWindowSupport.step_profile_zero_eq_indicator_Ioc g h]
-        change (Ioc a b).indicator (fun _ ↦ (1 : ℝ)) μ / μ = _
-        by_cases hm' : μ ∈ Ioc a b <;> simp [hm', one_div]
-      simp [hf]
-      rw [integral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr (by grind),
-        ← intervalIntegral.integral_of_le hab, integral_inv_of_pos ha (ha.trans_le hab)]
-      have heta := g.log_step_pos
-      have hfloor := (le_div_iff₀ heta).mp $ Nat.floor_le (div_nonneg (log_nonneg hQ) heta.le)
-      have hindex : (residueWindowEnd g iA Q : ℝ) ≤ iA + (⌊log Q / g.η⌋₊ : ℝ) := by
-        exact_mod_cast Nat.sub_le (iA + ⌊log Q / g.η⌋₊) 1
-      unfold a b scaledGridLevel
-      rw [mul_div_mul_left _ _ g.base_scale_pos.ne', ← exp_sub, log_exp]
-      push_cast
-      linarith [mul_le_mul_of_nonneg_right hindex heta.le, log_le_sub_one_of_pos (zero_lt_one.trans_le hQ)]
-    · simpa [residueWindowProfile, IsScaledIntegral.intervalBlockDigitProfile, Finset.Ico_eq_empty_of_le (le_of_not_ge h)] using (zero_le_one.trans hQ : 0 ≤ Q)
-  · intro m _ hm
-    simp [residueWindowProfile, IsScaledIntegral.intervalBlockDigitProfile, hm]
-
 theorem context_binary_profile_mass_le_base (K : FrobeniusPrimeContext w c cF sc g comparisonBase σ p κ) (α : κ) :
     logTotalValuation sc.n (residueWindowProfile g (K.iA α) (inverseFrobeniusExponent p)) ≤ comparisonBase := by
   obtain ⟨-, hQHeightPos, hLevelGadgetBounds, -⟩ := FrobeniusComparisonConstruction.shift_parameters_le_cube K
-  exact (binary_profile_mass_le_window_ratio g (K.iA α) sc.n hQHeightPos).trans hLevelGadgetBounds
+  have binary_profile_mass_le_window_ratio (iA n : ℕ) {Q : ℝ} (hQ : 1 ≤ Q) : logTotalValuation n (residueWindowProfile g iA Q) ≤ Q := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · positivity
+    unfold logTotalValuation
+    rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hn)]
+    · by_cases h : iA + 1 ≤ residueWindowEnd g iA Q
+      · let a := scaledGridLevel g (iA + 1)
+        let b := scaledGridLevel g (residueWindowEnd g iA Q)
+        have ha : 0 < a := mul_pos g.base_scale_pos (exp_pos _)
+        have hab : a ≤ b := gridLevel_mono g h
+        have hf (μ : ℝ) : (residueWindowProfile g iA Q 0 μ : ℝ) / μ =
+            (Ioc a b).indicator (fun t ↦ t⁻¹) μ := by
+          rw [residueWindowProfile, TiledWindowSupport.step_profile_zero_eq_indicator_Ioc g h]
+          change (Ioc a b).indicator (fun _ ↦ (1 : ℝ)) μ / μ = _
+          by_cases hm' : μ ∈ Ioc a b <;> simp [hm', one_div]
+        simp [hf]
+        rw [integral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr (by grind),
+          ← intervalIntegral.integral_of_le hab, integral_inv_of_pos ha (ha.trans_le hab)]
+        have heta := g.log_step_pos
+        have hfloor := (le_div_iff₀ heta).mp $ Nat.floor_le (div_nonneg (log_nonneg hQ) heta.le)
+        have hindex : (residueWindowEnd g iA Q : ℝ) ≤ iA + (⌊log Q / g.η⌋₊ : ℝ) := by
+          exact_mod_cast Nat.sub_le (iA + ⌊log Q / g.η⌋₊) 1
+        unfold a b scaledGridLevel
+        rw [mul_div_mul_left _ _ g.base_scale_pos.ne', ← exp_sub, log_exp]
+        push_cast
+        linarith [mul_le_mul_of_nonneg_right hindex heta.le, log_le_sub_one_of_pos (zero_lt_one.trans_le hQ)]
+      · simpa [residueWindowProfile, IsScaledIntegral.intervalBlockDigitProfile, Finset.Ico_eq_empty_of_le (le_of_not_ge h)] using (zero_le_one.trans hQ : 0 ≤ Q)
+    · intro m _ hm
+      simp [residueWindowProfile, IsScaledIntegral.intervalBlockDigitProfile, hm]
+  exact (binary_profile_mass_le_window_ratio (K.iA α) sc.n hQHeightPos).trans hLevelGadgetBounds
 
 private theorem inv_scale_pow_five_le_base_zpow {T : ℝ} (hT : T = comparisonBase ^ 30) (hSummationOrLowerBound : 1 ≤ comparisonBase) : (T ^ 5)⁻¹ ≤ comparisonBase ^ (-145 : ℤ) := by
   have h1 : (T ^ 5)⁻¹ = comparisonBase ^ (-150 : ℤ) := by

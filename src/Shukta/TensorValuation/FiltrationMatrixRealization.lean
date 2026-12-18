@@ -316,23 +316,6 @@ theorem constant_padded_family_reduces_tagged [Fintype ι] (E : HeckeAnalyticTra
 def split {n} (i : Fin (n + 1)) (ω : Fin (n + 1) → A) : A × (Fin n → A) :=
   (ω i, ω ∘ i.succAbove)
 
-open HeckeAnalyticTransfer Fin in
-theorem indexed_product_reduces_to_split_slot [Fintype A] {n : ℕ} (e : Fin (n + 1) → HeckeAnalyticTransfer A) (i : Fin (n + 1)) :
-    (indexedSubspaceProduct e).IsTensorReducible (((e i).mul (indexedSubspaceProduct fun p ↦ e (i.succAbove p))).pullbackTensorValuation (split i)) := by
-  classical
-  refine IsTensorReducible.of_coordinate_pullback (Sum.elim (fun v ↦ ⟨i, v⟩) fun p ↦ ⟨i.succAbove p.1, p.2⟩)
-    (by rintro (v | p) <;> rfl) ?_ (fun _ _ ↦ 1) (by rintro (v | p) x <;> exact x) ?_ ?_
-  · rintro ⟨j, v⟩
-    cases j using i.succAboveCases
-    exacts [.inr ⟨.inl v, rfl⟩, .inr ⟨.inr ⟨_, v⟩, rfl⟩]
-  · intro ω z
-    rw [prod_const_one, one_mul]
-    exact prod_univ_succAbove _ i
-  · intro ω z _
-    refine ge_of_eq ((total_weight_mul ..).trans ?_)
-    rw [total_weight_indexed_product, sum_univ_succAbove _ i]
-    exact congrArg _ (total_weight_indexed_product ..)
-
 variable [Fintype A] (c : HeckeAnalyticTransfer A) (n : ℕ) (l : ℝ)
 
 open Classical HeckeAnalyticTransfer in
@@ -372,9 +355,24 @@ abbrev taggedFactoredSlotTransfer : HeckeAnalyticTransfer (Fin (n + 1) × (Fin (
 /-- Contracts the tagged factored slot transfer against a copy of the full slot alphabet. -/
 abbrev taggedLeaveOneOutContraction : WeightedTensor := contractTransfers l (HeckeAnalyticTransfer.sumCopyFamily _) (taggedFactoredSlotTransfer c n) fun β α ↦ fiberField (β = α.2)
 
+open HeckeAnalyticTransfer Fin in
 open Classical HeckeAnalyticTransfer Fintype HeckeAnalyticTransfer Loc in
 theorem row_reduces_to_normalized_tagged : (row c n l).IsTensorReducible
     ((taggedLeaveOneOutContraction c n l).up (-(l * Real.log (card (Fin (n + 1) → A))))) := by
+  have indexed_product_reduces_to_split_slot [Fintype A] (e : Fin (n + 1) → HeckeAnalyticTransfer A) (i : Fin (n + 1)) : (indexedSubspaceProduct e).IsTensorReducible (((e i).mul (indexedSubspaceProduct fun p ↦ e (i.succAbove p))).pullbackTensorValuation (split i)) := by
+    classical
+    refine IsTensorReducible.of_coordinate_pullback (Sum.elim (fun v ↦ ⟨i, v⟩) fun p ↦ ⟨i.succAbove p.1, p.2⟩)
+      (by rintro (v | p) <;> rfl) ?_ (fun _ _ ↦ 1) (by rintro (v | p) x <;> exact x) ?_ ?_
+    · rintro ⟨j, v⟩
+      cases j using i.succAboveCases
+      exacts [.inr ⟨.inl v, rfl⟩, .inr ⟨.inr ⟨_, v⟩, rfl⟩]
+    · intro ω z
+      rw [prod_const_one, one_mul]
+      exact prod_univ_succAbove _ i
+    · intro ω z _
+      refine ge_of_eq ((total_weight_mul ..).trans ?_)
+      rw [total_weight_indexed_product, sum_univ_succAbove _ i]
+      exact congrArg _ (total_weight_indexed_product ..)
   refine (matrix_pairing_reduction_chain (fun _ ↦ (copy_equivalent_indexed_product fun _ ↦ A).1) (fun i ↦ by
     classical
     simpa only [ite_true, i.succAbove_ne, ite_false] using
@@ -551,42 +549,6 @@ def val (F : Flat) (I : Finset BinaryIndex) (b : κ → Tag (IndexedPartitionFil
   (projectiveLineRepresentative 1 (fun k ↦ (filtrationTransfer I j (b k).c).up (-(b k).h)) (fun i ↦ (filtrationTransfer I j (a i).c).up (a i).h)
     m).ex F 1
 
-open Real Matrix in
-private theorem tendsto_matrix_pairing_with_zero_factor (I' : Finset BinaryIndex) {b : κ → Tag (IndexedPartitionFiltration BinaryIndex)}
-    {a : ι → Tag (IndexedPartitionFiltration BinaryIndex)} {m : Matrix κ ι ℚ} {v : ℝ} (h : Tendsto (val F I b a m) natHyperfilter (𝓝 v)) :
-    let b' j k := (filtrationTransfer I j (b k).c).up (-(b k).h)
-    let a' j i := (filtrationTransfer I j (a i).c).up (a i).h
-    Tendsto (fun j ↦ (projectiveLineRepresentative 1
-      (fun k : κ × Unit ↦ (b' j k.1).mul (filtrationTransfer I' j .inducedConstruction))
-      (fun i : ι × Unit ↦ (a' j i.1).mul (filtrationTransfer I' j .inducedConstruction))
-      (kroneckerMap (· * ·) m (1 : Matrix Unit Unit ℚ))).ex F 1) natHyperfilter (𝓝 v) := by
-  intro b' a'
-  let M := kroneckerMap (· * ·) m (1 : Matrix Unit Unit ℚ)
-  let P j (z : HeckeAnalyticTransfer (BalancedWindowWord I' j)) :=
-    projectiveLineRepresentative 1 (fun k ↦ (b' j k.1).mul z) (fun i ↦ (a' j i.1).mul z) M
-  change Tendsto (fun j ↦ (P j _).ex F 1) _ _
-  have hv c := (tendsto_filtration_transfer_place_radius I c).mono_left Nat.hyperfilter_le_atTop
-  obtain ⟨R, hR, h0, ha, hb⟩ := MatrixTransferLimits.exists_common_vanishing_radius hv hv (fun i ↦ (a i).c) (fun k ↦ (b k).c)
-  let K := log (Fintype.card (ι × Unit)) + log (Fintype.card (κ × Unit))
-  have hu := h.mul (((hR.const_mul 7).mul_const K).div_const 1).rexp
-  simp only [mul_zero, zero_mul, zero_div, exp_zero, mul_one] at hu
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h hu ?_ ?_
-  all_goals
-    filter_upwards [(eventually_ge_atTop (max #I #I')).filter_mono Nat.hyperfilter_le_atTop] with j hj
-    have := BalancedWindowWord.nonempty_of_construction (le_of_max_le_left hj)
-    have := BalancedWindowWord.nonempty_of_construction (le_of_max_le_right hj)
-    let Z := sumCopyFamily (BalancedWindowWord I' j)
-    have he : (P j (filtrationTransfer I' j .inducedConstruction)).ex F 1 = (P j Z).ex F 1 := by
-      apply WeightedTensor.exp_channel_eq_of_mutual_reduction <;> apply matrix_pairing_reduction_chain <;>
-        intro <;> apply IsTensorReducible.mul <;>
-        first | exact .reductionChain_refl _ | exact zero_filtration_copy_equivalent.1 | exact zero_filtration_copy_equivalent.2
-    rw [he]
-    have hZ (_ : Unit) : Z.placeRadius ≤ R j := (copy_family_place_radius_zero _).trans_le (h0 j)
-    obtain ⟨hl, hu⟩ := exp_kronecker_two_sided_bounds F one_pos (b' j) (a' j) m (fun _ : Unit ↦ Z) (fun _ : Unit ↦ Z) 1
-      (h0 j) (fun k ↦ Real.iSup_le (hb j k) (h0 j)) (fun i ↦ Real.iSup_le (ha j i) (h0 j)) hZ hZ
-    rw [exp_unit_matrix_pairing, exp_copy_pairing_self F zero_le_one, mul_one] at hl hu
-    first | exact hl | exact hu
-
 set_option warn.classDefReducibility false in
 open Classical in
 /-- Returns the input filtration if it is admissible on the support and the zero filtration otherwise. -/
@@ -616,6 +578,7 @@ theorem IsFixedSupportTransferLimit.tendsto_defect_sequence {r} (h : IsFixedSupp
     Tendsto (val F I b a m) natHyperfilter (𝓝 (r.N b a m)) := by
   simpa [Function.comp_def, Tag.map, supportedTruncation, ha, hb] using h.lim b a m
 
+open Real Matrix in
 open Matrix Equiv in
 theorem IsFixedSupportTransferLimit.tendsto_fixed_support_of_subset {r v} (h : IsFixedSupportTransferLimit F J r) (hIJ : I ⊆ J)
     {b : κ → Tag (IndexedPartitionFiltration BinaryIndex)} {a : ι → Tag (IndexedPartitionFiltration BinaryIndex)}
@@ -627,6 +590,38 @@ theorem IsFixedSupportTransferLimit.tendsto_fixed_support_of_subset {r v} (h : I
   rw [← union_sdiff_of_subset hIJ] at hu
   have e : M = m.submatrix (prodPUnit κ) (prodPUnit ι) := by aesop
   rw [← OrderedMatrixValue.of_reindexing r b a m (prodPUnit ι) (prodPUnit κ), ← e]
+  have tendsto_matrix_pairing_with_zero_factor (I' : Finset BinaryIndex) {v : ℝ} (h : Tendsto (val F I b a m) natHyperfilter (𝓝 v)) : let b' j k := (filtrationTransfer I j (b k).c).up (-(b k).h)
+      let a' j i := (filtrationTransfer I j (a i).c).up (a i).h
+      Tendsto (fun j ↦ (projectiveLineRepresentative 1
+        (fun k : κ × Unit ↦ (b' j k.1).mul (filtrationTransfer I' j .inducedConstruction))
+        (fun i : ι × Unit ↦ (a' j i.1).mul (filtrationTransfer I' j .inducedConstruction))
+        (kroneckerMap (· * ·) m (1 : Matrix Unit Unit ℚ))).ex F 1) natHyperfilter (𝓝 v) := by
+    intro b' a'
+    let M := kroneckerMap (· * ·) m (1 : Matrix Unit Unit ℚ)
+    let P j (z : HeckeAnalyticTransfer (BalancedWindowWord I' j)) :=
+      projectiveLineRepresentative 1 (fun k ↦ (b' j k.1).mul z) (fun i ↦ (a' j i.1).mul z) M
+    change Tendsto (fun j ↦ (P j _).ex F 1) _ _
+    have hv c := (tendsto_filtration_transfer_place_radius I c).mono_left Nat.hyperfilter_le_atTop
+    obtain ⟨R, hR, h0, ha, hb⟩ := MatrixTransferLimits.exists_common_vanishing_radius hv hv (fun i ↦ (a i).c) (fun k ↦ (b k).c)
+    let K := log (Fintype.card (ι × Unit)) + log (Fintype.card (κ × Unit))
+    have hu := h.mul (((hR.const_mul 7).mul_const K).div_const 1).rexp
+    simp only [mul_zero, zero_mul, zero_div, exp_zero, mul_one] at hu
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h hu ?_ ?_
+    all_goals
+      filter_upwards [(eventually_ge_atTop (max #I #I')).filter_mono Nat.hyperfilter_le_atTop] with j hj
+      have := BalancedWindowWord.nonempty_of_construction (le_of_max_le_left hj)
+      have := BalancedWindowWord.nonempty_of_construction (le_of_max_le_right hj)
+      let Z := sumCopyFamily (BalancedWindowWord I' j)
+      have he : (P j (filtrationTransfer I' j .inducedConstruction)).ex F 1 = (P j Z).ex F 1 := by
+        apply WeightedTensor.exp_channel_eq_of_mutual_reduction <;> apply matrix_pairing_reduction_chain <;>
+          intro <;> apply IsTensorReducible.mul <;>
+          first | exact .reductionChain_refl _ | exact zero_filtration_copy_equivalent.1 | exact zero_filtration_copy_equivalent.2
+      rw [he]
+      have hZ (_ : Unit) : Z.placeRadius ≤ R j := (copy_family_place_radius_zero _).trans_le (h0 j)
+      obtain ⟨hl, hu⟩ := exp_kronecker_two_sided_bounds F one_pos (b' j) (a' j) m (fun _ : Unit ↦ Z) (fun _ : Unit ↦ Z) 1
+        (h0 j) (fun k ↦ Real.iSup_le (hb j k) (h0 j)) (fun i ↦ Real.iSup_le (ha j i) (h0 j)) hZ hZ
+      rw [exp_unit_matrix_pairing, exp_copy_pairing_self F zero_le_one, mul_one] at hl hu
+      first | exact hl | exact hu
   refine tendsto_nhds_unique hu (PartitionChainModels.tendsto_of_eventual_mul_comparison
     (tendsto_matrix_pairing_with_zero_factor (J \ I) hP) fun η hη ↦ ?_)
   have hc := eventually_disjoint_add_product_compare F (disjoint_sdiff (t := J))
@@ -1603,26 +1598,23 @@ structure FiniteProductCoordinates (c : FinitePartitionChain I) (j : ℕ) (n : F
   log : ∀ i, Real.log (n i) = partitionWordLogCount (c.Y i.castSucc) I j - partitionWordLogCount (c.Y i.succ) I j
   indexedStep : ∀ m ω ω', ω.indexedStep (c.Y m) = ω'.indexedStep (c.Y m) ↔ ∀ i : Fin c.q, m ≤ i.castSucc → e ω i = e ω' i
 
-/-- The log partition counts divided by the configuration length converge to the partition entropy. -/
-theorem tendsto_partition_log_count_entropy (I : Finset BinaryIndex) (Y : ConstraintTerm BinaryIndex) :
-    Tendsto (fun j ↦ partitionWordLogCount Y I j / 2 ^ j) atTop (𝓝 (partitionEntropy I Y)) := by
-  obtain ⟨C, hC⟩ := partition_word_log_count_error I
-  rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero'
-    (.of_forall fun _ ↦ dist_nonneg) ?_ (by simpa using ((tendsto_pow_const_div_const_pow_of_one_lt 1 one_lt_two).add (tendsto_pow_const_div_const_pow_of_one_lt 0 one_lt_two)).const_mul C)
-  filter_upwards [eventually_ge_atTop #I] with j hj
-  have hp : (0 : ℝ) < 2 ^ j := by positivity
-  rw [Real.dist_eq, div_sub' hp.ne', abs_div, abs_of_pos hp, div_le_iff₀ hp]
-  calc _ ≤ C * (j + 1) := by simp_all
-    _ = _ := by field_simp
-
 theorem exists_filtration_setoid_frame (c : FinitePartitionChain I) :
     ∃ n : ℕ → Fin c.q → ℕ, (∀ j, #I ≤ j → Nonempty (FiniteProductCoordinates c j (n j))) ∧
     ∀ i, Tendsto (fun j ↦ Real.log (n j i) / 2 ^ j) atTop (𝓝 (c.e i)) := by
   choose! n hn using fun (j : ℕ) hj ↦ show ∃ n, Nonempty (FiniteProductCoordinates c j n) from
     let ⟨n, e, hl, he⟩ := exists_finitary_map_standard_frame hj c.Y c.mono.monotone c.bot.le c.top
     ⟨n, ⟨⟨e, hl, he⟩⟩⟩
-  refine ⟨n, hn, fun i ↦ ((tendsto_partition_log_count_entropy I _).sub (tendsto_partition_log_count_entropy I _)).congr' ?_⟩
+  have tendsto_partition_log_count_entropy (Y : ConstraintTerm BinaryIndex) : Tendsto (fun j ↦ partitionWordLogCount Y I j / 2 ^ j) atTop (𝓝 (partitionEntropy I Y)) := by
+    obtain ⟨C, hC⟩ := partition_word_log_count_error I
+    rw [tendsto_iff_dist_tendsto_zero]
+    refine squeeze_zero'
+      (.of_forall fun _ ↦ dist_nonneg) ?_ (by simpa using ((tendsto_pow_const_div_const_pow_of_one_lt 1 one_lt_two).add (tendsto_pow_const_div_const_pow_of_one_lt 0 one_lt_two)).const_mul C)
+    filter_upwards [eventually_ge_atTop #I] with j hj
+    have hp : (0 : ℝ) < 2 ^ j := by positivity
+    rw [Real.dist_eq, div_sub' hp.ne', abs_div, abs_of_pos hp, div_le_iff₀ hp]
+    calc _ ≤ C * (j + 1) := by simp_all
+      _ = _ := by field_simp
+  refine ⟨n, hn, fun i ↦ ((tendsto_partition_log_count_entropy _).sub (tendsto_partition_log_count_entropy _)).congr' ?_⟩
   filter_upwards [eventually_ge_atTop #I] with j hj
   obtain ⟨R⟩ := hn j hj
   rw [R.log, sub_div]
@@ -1992,21 +1984,6 @@ private theorem matrix_pairing_discrete_reductions : (filtrationMatrixPairingAtL
     · obtain ⟨rfl, h2⟩ := hc (h (.inl (.inr (some ⟨i, some e⟩))) rfl)
       exact congrArg (Prod.mk _) h2
 
-open HeckeAnalyticTransfer in
-theorem exp_matrix_realization_scale_to_one {F : Flat} (hF : F.IsPlacementHomogeneous) (hL : 0 < L) (hx : ∀ i, (s.x i).HasFiniteFiltrationSupport) :
-    (filtrationMatrixPairingAtLevels s I j L fun i ↦ essentialLevels (s.x i)).ex F L =
-      (projectiveLineRepresentative 1 (fun _ : ρ ↦ (filtrationTransfer I j .inducedConstruction).up (-0))
-        (fun i ↦ (filtrationTransfer I j (scaleFiltrationRay (s.x i) (1 / L))).up (1 / L * s.β i)) (s.v.map (↑))).ex F 1 := by
-  have ht := one_div_pos.2 hL
-  have hu (e : HeckeAnalyticTransfer (BalancedWindowWord I j)) : e.up (-0) = e := by simp [up]
-  rw [hu, filtrationMatrixPairingAtLevels, ← exp_matrix_pairing_scale F hF ht, one_div_mul_cancel hL.ne']
-  simp only [TransferSymmetries.scale_up_transfer]
-  apply WeightedTensor.exp_channel_eq_of_mutual_reduction <;> apply matrix_pairing_reduction_chain <;> intro i
-  exacts [(copy_equivalent_scale _).1.trans zero_filtration_copy_equivalent.2,
-    (filtration_transfer_scale_equivalent (hx i) ht.le).2.up le_rfl,
-    zero_filtration_copy_equivalent.1.trans (copy_equivalent_scale _).2,
-    (filtration_transfer_scale_equivalent (hx i) ht.le).1.up le_rfl]
-
 end FiltrationMatrixRealization
 open Filter Topology
 open scoped NNReal ENNReal
@@ -2036,6 +2013,7 @@ theorem IsFiltrationTransferLimit.move {ι κ : Type} [Fintype ι] [Fintype κ] 
   apply WeightedTensor.exp_channel_eq_of_mutual_reduction <;> apply matrix_pairing_reduction_chain <;>
     intro <;> first | exact (hp _).2.up le_rfl | exact (hp _).1.up le_rfl
 
+open Shukta.TensorValuations.FiltrationMatrixRealization HeckeAnalyticTransfer in
 open FiltrationMatrixRealization FiltrationTransferApproximation Fintype HeckeAnalyticTransfer Real in
 theorem IsFiltrationTransferLimit.encodedInput (hF : F.IsPlacementHomogeneous) {ρ κ : Type} [Fintype ρ] [DecidableEq ρ] [Nonempty ρ]
     [Fintype κ] (s : FiltrationMatrixInput BinaryIndex ρ κ) (I : Finset BinaryIndex) E (hs : s.IsAdmissibleInput (PrimeLocalData I E))
@@ -2059,10 +2037,22 @@ theorem IsFiltrationTransferLimit.encodedInput (hF : F.IsPlacementHomogeneous) {
       fun i' _ hq ↦ ?_).trans (r.row _ _ _ _ p fun _ _ _ ↦ le_rfl))
     grind
   have hE := (hs.1 i).2.2.1
+  have exp_matrix_realization_scale_to_one (j : ℕ) (hx : ∀ i, (s.x i).HasFiniteFiltrationSupport) : (filtrationMatrixPairingAtLevels s I j L fun i ↦ essentialLevels (s.x i)).ex F L =
+        (projectiveLineRepresentative 1 (fun _ : ρ ↦ (filtrationTransfer I j .inducedConstruction).up (-0))
+          (fun i ↦ (filtrationTransfer I j (scaleFiltrationRay (s.x i) (1 / L))).up (1 / L * s.β i)) (s.v.map (↑))).ex F 1 := by
+    have ht := one_div_pos.2 hL
+    have hu (e : HeckeAnalyticTransfer (BalancedWindowWord I j)) : e.up (-0) = e := by simp [up]
+    rw [hu, filtrationMatrixPairingAtLevels, ← exp_matrix_pairing_scale F hF ht, one_div_mul_cancel hL.ne']
+    simp only [TransferSymmetries.scale_up_transfer]
+    apply WeightedTensor.exp_channel_eq_of_mutual_reduction <;> apply matrix_pairing_reduction_chain <;> intro i
+    exacts [(copy_equivalent_scale _).1.trans zero_filtration_copy_equivalent.2,
+      (filtration_transfer_scale_equivalent (hx i) ht.le).2.up le_rfl,
+      zero_filtration_copy_equivalent.1.trans (copy_equivalent_scale _).2,
+      (filtration_transfer_scale_equivalent (hx i) ht.le).1.up le_rfl]
   have hP :=
     (h I (fun _ : ρ ↦ ⟨.inducedConstruction, 0⟩) (fun i ↦ ⟨scaleFiltrationRay (s.x i) (1 / L), 1 / L * s.β i⟩) _
       (fun _ ↦ zero_filtration_supported_valid I) fun i ↦ (hon i).scaleFiltrationRay _).congr
-      fun j ↦ (exp_matrix_realization_scale_to_one s I j L hF hL fun i ↦ (hon i).1.1).symm
+      fun j ↦ (exp_matrix_realization_scale_to_one j fun i ↦ (hon i).1.1).symm
   have hw := (tendsto_window_width_zero.const_mul (∑ e ∈ E, e)).mono_left Nat.hyperfilter_le_atTop
   have hu := hP.mul ((hw.mul_const (7 * (Real.log (card κ) + Real.log (card ρ)) +
     Real.pi * Real.log (card κ))).div_const L).rexp

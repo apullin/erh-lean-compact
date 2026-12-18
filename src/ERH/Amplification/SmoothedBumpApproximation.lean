@@ -211,11 +211,11 @@ private theorem ShuktaAnalyticData.indicator_entry_of_three_theta_entries (w : S
       exact (mul_le_mul_of_nonneg_left (hbound i μ) $ by positivity).trans hscaledCount)
     have H : w.HasValuationTableEntry ω S n' ((20 / de).toNNReal • (fun _ (_ : Unit) ↦ a)) β (fun _ : Unit ↦ qLarge)
         (20 / de * B) (20 / de * err + 1 / S) := by
-      simpa only [hres] using h.smul hreg (adm ha fun i μ ↦ (hbound i μ).trans hquarter) (c := (20 / de).toNNReal)
+      simpa only [hres] using h.smul hreg (adm ha fun i μ ↦ (hbound i μ).trans hquarter)
         (by simp_all) As hqLarge hB1 he1 (by grind)
     have capped := scaled.min_threshold 1
     have Ac := by bound
-    And.intro capped (And.intro Ac ((H.shiftedProjection hreg As hunit hqLarge (fun u P hP ↦ (hmidProj u P hP).trans hlarge) (θ := 1)
+    And.intro capped (And.intro Ac ((H.shiftedProjection hreg As hunit hqLarge (fun u P hP ↦ (hmidProj u P hP).trans hlarge)
       (by simp_all) (by linarith) $ by linarith).exists_three_step_width_amplification hreg Ac hunit hqLarge hmidShift
       (fun _ ↦ hmidGap) (by linarith) $ by linarith))
   obtain ⟨capU, hCapU, capEntryU⟩ :=
@@ -230,7 +230,7 @@ private theorem ShuktaAnalyticData.indicator_entry_of_three_theta_entries (w : S
   have hTriple := adm hTripleSumProfile (fun i μ ↦
     (coe_le_coe.2 $ add_le_add (add_le_add (min_le_right _ _) $ min_le_right _ _) $ min_le_right _ _).trans (by norm_num
                                                                                                                 linarith))
-  have sumEntry := ((h2.shiftedProjection hreg hScaledHeight hunit hmidShift hmidProj (θ := 1) (by simpa) (by linarith) $ by linarith).add hreg (adm capH fun i μ ↦ hm _) hCapU hPair hmidShift (by linarith) (by linarith) (by linarith)
+  have sumEntry := ((h2.shiftedProjection hreg hScaledHeight hunit hmidShift hmidProj (by simpa) (by linarith) $ by linarith).add hreg (adm capH fun i μ ↦ hm _) hCapU hPair hmidShift (by linarith) (by linarith) (by linarith)
       (by linarith) capEntryU).add hreg hPair hCapL hTriple hmidShift (by linarith) (by linarith) (by linarith)
       (by linarith) capEntryL
   -- Subtracting two from the three clipped profiles recovers the window.
@@ -255,7 +255,7 @@ private theorem ShuktaAnalyticData.indicator_entry_of_three_theta_entries (w : S
   have nodeBound : w.HasValuationTableEntry ω S j _ β _ _ _ := fun X hX ↦
     (sumEntry.restrictToDigitInterval hreg hTriple hunit hmidShift hqBase (fun _ ↦ hbaseGap) (θ := 2) (by norm_num
                                                                                                           linarith)
-      (by linarith) (by linarith) X hX).lower_order hreg hjn' (split_mismatch_prob_le_ratio w (β := β) hS1 hreg.2.1 (adm window fun i μ ↦ (windowLeOne i μ).trans hS1) hqBase hX) hshort (by linarith)
+      (by linarith) (by linarith) X hX).lower_order hreg hjn' (split_mismatch_prob_le_ratio w hS1 hreg.2.1 (adm window fun i μ ↦ (windowLeOne i μ).trans hS1) hqBase hX) hshort (by linarith)
   have hind := bounded_initial_indicator_ioc j lo hi
   have hIndicatorLeOne := fun i μ ↦ coe_le_coe.mpr (initial_indicator_profile_le_one j (Set.Ioc lo hi) i μ)
   have hindAdm := admissible_const_unit_profile hind (fun i μ ↦ (hIndicatorLeOne i μ).trans hS1) hS1 hlogShort
@@ -382,14 +382,14 @@ theorem indicator_entries_of_theta_entries (h : intervalMixingProfile L) : HasIn
       refine hu.trans ?_
       rw [mul_right_comm, mul_assoc 8, mul_assoc 66]
       bound
-    have ⟨hmin, hmax, hstep⟩ := ceil_ratio_multiple_bounds (c := c) hT hloPos hl hu
+    have ⟨hmin, hmax, hstep⟩ := ceil_ratio_multiple_bounds hT hloPos hl hu
     And.intro (coordinateRenaming.div_ceil_ratio_mul_le_lower hloPos hp hm rfl)
       (one lam _ hp hmin hmax hstep hsize)
   obtain ⟨hH, heightEntry⟩ := above (8 * N * hi)
     (hlh.le.trans (le_mul_of_one_le_left (by linarith) $ by linarith)) (by gcongr)
   obtain ⟨hU, upperEntry⟩ := above (2 * hi) (by linarith)
     (mul_le_mul_of_nonneg_right (by linarith) $ by linarith)
-  obtain ⟨hcut, hmin, hmax, hlow, htop⟩ := lower_cutoff_count_bounds (c := c) hT hloPos hlh
+  obtain ⟨hcut, hmin, hmax, hlow, htop⟩ := lower_cutoff_count_bounds hT hloPos hlh
   let k := 8 * ⌈hi / lo⌉₊ * m + 1
   let t := 2 * lo * (1 - 1 / k)
   have hLc := coordinateRenaming.lower_cutoff_parameters_of_ratio_le hloPos hlh hcut
@@ -398,7 +398,7 @@ theorem indicator_entries_of_theta_entries (h : intervalMixingProfile L) : HasIn
     (by rw [hkt]
         exact (div_le_self hloPos.le $ by linarith).trans hlow) htop
   rw [hkt] at lowerEntry
-  obtain ⟨hfG, hCostLeHiTPow, hf1, hfe⟩ := combined_cost_and_error_bounds (N := N) hC hT hhi hiter5 hjT
+  obtain ⟨hfG, hCostLeHiTPow, hf1, hfe⟩ := combined_cost_and_error_bounds hC hT hhi hiter5 hjT
   intro X hX
   exact ((w.indicator_entry_of_three_theta_entries hregAux hj hjn hjn' hloPos hlh (e := 1 / (2 * (B : ℝ))) (by positivity) (one_div_le_one_div_of_le (by norm_num) $ by linarith [one_le_pow₀ (n := 3) hT1]) hscaled (by positivity) heSmall
     ⟨hH.1, hH.2, le_rfl⟩ ⟨hU.1, hU.2, rfl⟩ hLc (fun ht hle i (hi : n' ≤ i) μ ↦ by
@@ -435,7 +435,7 @@ theorem DigitPatternLiftFamily.enlarge_residue_tolerance {w : ShuktaAnalyticData
   obtain ⟨F, hF⟩ := w.exists_approx_uniform_reduction (hsupp hP) (n := n) (β := β) hX
   have H := hF.mono (τ' := τ) (by simp_all)
   have h0 := le_trans (by positivity) $ hq P hP
-  have hd := w.toRationalShuktaData.dist_digit_box_le_of_mismatch_prob P (a := fun _ : Unit ↦ a)
+  have hd := w.toRationalShuktaData.dist_digit_box_le_of_mismatch_prob P
     (fun _ ↦ ha) (ϱ := 1) (fun _ m μ ↦ by simp_all)
     (uniform_unit_family hF.1) (uniform_unit_family hE.1) (by linarith) htolNext
     (fun _ ↦ by linarith [H.event_prob_ne_le_of_approx_reductions hE])
@@ -508,7 +508,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
       exact hW w ω β S ((hi * S) ^ 50) (100 * T ^ 2) lo hi Ybase n j q hreg (hConstantLeThreshold.trans hprofile) hscale100
         (hbasePow.trans hD.base_pow_le_lift_scale) (hdiv.mono w (hD.inv_time_pow_le_inv_scale_pow.trans
         (inv_anti₀ (by positivity) (pow_le_pow_right₀ hD.one_le_lift_scale (by omega : entryExponent ≤ entryExponent + 4))))) (by
-        have h1 := (one_le_pow₀ (n := C) hl).trans hLambdaPowerLeTwiceStart
+        have h1 := (one_le_pow₀ hl).trans hLambdaPowerLeTwiceStart
         have hh := log_le_log (by linarith : (0 : ℝ) < 2 * Ybase) (by gcongr : (2 : ℝ) * Ybase ≤ 2 * Y)
         rw [log_mul (by norm_num) hy0.ne'] at hh
         exact (mul_le_mul hnT (hh.trans $ add_le_add log_two_lt_d9.le hLogYUpper)
@@ -534,7 +534,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
     have hS1 := one_div_pos.2 hS0
     have hG0 := le_trans (by positivity) hreg.1.2.1
     have hbase := uniform_unit_family hXbase
-    have ht := split_mismatch_prob_le_ratio w (β := β) (by linarith) hIn hst hshiftQ (X := fun _ ↦ Xbase) hbase
+    have ht := split_mismatch_prob_le_ratio w (β := β) (by linarith) hIn hst hshiftQ hbase
     obtain ⟨y, f, hy, hyz, hf0, hsum, hfd⟩ := (hentry _ hbase).exists_nearly_projected_valuation_witness hreg ht (by linarith) (by linarith)
     set Zbase : DigitSampleSpace → Unit → 𝓞 L := fun o _ ↦ w.liftBasisVariable β Xbase o with hLiftedUnitInputDef
     set z := projFixedOverVariable Zbase y
@@ -544,7 +544,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
     have hfixed := (w.orthogonal_component_preserves_support z ∅ Xbase).2 hfix
     obtain ⟨p, hChosen, -, hErrAtPrime⟩ :=
       exists_le_weighted_average ω
-        (ω.exceptional_weight_zero_of_support (Q := fun _ ↦ True) (fun _ _ ↦ trivial))
+        (ω.exceptional_weight_zero_of_support (fun _ _ ↦ trivial))
         zero_lt_one f hf0 hsum
     simp only [sub_zero, div_one] at hErrAtPrime
     have hAdmissible := hIn $ mem_coe.2 hChosen
@@ -571,7 +571,7 @@ theorem indicator_lifts_of_interval_entries (L : Type) [Field L] [NumberField L]
     have hErrorLeRoot : e ≤ s := by nlinarith [mul_self_sqrt hsqpos.le]
     have hreductions : w.HasApproximateDigitReductions ω n a β Xbase (w.extensionRules z) (3 * (s + 1 / S)) (matrixDefectLogSum S) (3 * (s + 1 / S)) := by
       refine mono ω (by
-      simpa only [s, e, div_sqrt] using ω.exceptional_weight_le_of_weighted_sum (K := s) hf0 hs0 hsum) (by linarith) fun P hP hfP E hE ↦ ?_
+      simpa only [s, e, div_sqrt] using ω.exceptional_weight_le_of_weighted_sum hf0 hs0 hsum) (by linarith) fun P hP hfP E hE ↦ ?_
       have hd := hfd P hP (fun _ ↦ E) ⟨uniform_unit_family hE.1, fun _ ↦ hE.2⟩
       rw [multi_channel_digit_unit] at hd
       refine (dist_triangle _ _ _).trans $ (add_le_add (w.dist_reduced_subspace_hom_le P (w.extensionRules z) y) hd).trans ?_
@@ -646,7 +646,7 @@ theorem single_level_entries_of_theta_entries (L : Type) [Field L] [NumberField 
     exact (log_le_iff_le_exp (by linarith)).mpr $ hy.trans (hW p hp).2
   obtain ⟨k, hCountGeSixteen, hkScale, hIdxEq⟩ := exists_count_of_large_window_scale c hHundredLeS hEmbeddedSizeBound
   obtain ⟨Q, hWeightNonnegative, hshiftQ, hprimePowers, hgap, hlogQ⟩ :=
-    exists_shift_modulus_through_thirteen (ω := ω) (q := q) hSlarge hL2 hlogS hLogBoundLeScale hY1 hLogYUpper hSupportedPrimesLeTwiceY hMismatchOrLogBound
+    exists_shift_modulus_through_thirteen hSlarge hL2 hlogS hLogBoundLeScale hY1 hLogYUpper hSupportedPrimesLeTwiceY hMismatchOrLogBound
   have : NeZero Q := ⟨hWeightNonnegative⟩
   have hShift : w.ShiftData ω S 13 (fun _ : Unit ↦ Q) := fun u ↦
     ⟨(mul_le_mul_of_nonneg_left (hlogQ.trans hsqrt) $ by positivity).trans
@@ -675,7 +675,7 @@ theorem single_level_entries_of_theta_entries (L : Type) [Field L] [NumberField 
   have hQ := shift_data_of_order_le (by decide : 1 ≤ 13) hShift
   have hlog := order_mul_log_prime_le_of_shift_data hS1 hQ.toRationalShuktaData
   have adm {f : ℝ → ℝ≥0} {C : ℝ} (hf : Measurable f) (hC : ∀ μ, (f μ : ℝ) ≤ C) (hCS : C ≤ S) :=
-    ThreeNodeBump.admissible_prime_weight_family hS1 hCS (by simpa using hlog) (γ := fun _ ↦ f) (fun _ _ ↦ ⟨hf, hC⟩)
+    ThreeNodeBump.admissible_prime_weight_family hS1 hCS (by simpa using hlog) (fun _ _ ↦ ⟨hf, hC⟩)
   have hSingle := adm hgm hquarter $ by linarith
   have h1 : w.HasValuationTableEntry ω S 1 (fun _ (_ : Unit) ↦ singleLevelDigitProfile g) β (fun _ ↦ Q) _ _ :=
     fun X hX ↦ (h X hX).lower_order hreg (by decide)
@@ -811,7 +811,7 @@ theorem nearby_rat_and_reduction_weighted_sum {ι : Type} (s : Finset ι) {N : �
   have hl : s.toList.length ≤ N := by simp_all
   have hcard : (s.toList.length : ℝ) ≤ N := by simp_all
   obtain ⟨hf, hg, hd, ha, ht, hr⟩ := w.fold_box_grid_approximation_bounds ω hω z (fun i ↦ c i • x i)
-    (B₀ := B₀) (e₀ := e₀) he₀ (by linarith) (by linarith) hRange hK rfl hH.le s.toList hl fun i hi ↦ by
+    (e₀ := e₀) he₀ (by linarith) (by linarith) hRange hK rfl hH.le s.toList hl fun i hi ↦ by
       simp_all
   refine ⟨⟨_, (Ext.IsRat.centerBySlopeMoment hf hg.2).mono ?_
     (hd.trans ((mul_le_mul_of_nonneg_right hcard $ by positivity).trans hH.le)), ?_⟩, ?_⟩
@@ -1022,7 +1022,7 @@ theorem grid_lifts_of_indicator_lifts (h : HasIntervalDigitPatternLifts L) : Has
   rw [show A ^ 4 * sc.T ^ 4 = sc.T ^ (4 * d + 4) by ring] at hk
   dsimp only [H, S, N, B, δ] at J
   push_cast at J
-  refine ⟨(J.mono w (R' := sc.T ^ c) (B' := g.β * sc.T ^ c) (e' := A⁻¹) (ε' := A⁻¹)
+  refine ⟨(J.mono w (ε' := A⁻¹)
     ?_ ?_ ?_ le_rfl ?_).choose⟩
   · exact s1.trans (by unfold R X c
                        rw [← pow_mul, ← pow_add]
@@ -1179,7 +1179,7 @@ theorem exists_coupled_mod_reduction_pair (b : Module.Basis D ℤ O) {q₁ modQ2
       ∃ E : DigitSampleSpace → ZMod m, IsLocallyUniform E ∧ Indep (commonRefinement U E) Y ∧
         uniformEventProb (fun o ↦ E o ≠ ρ (liftModularBasisVector b (U o))) ≤ (m : ℝ) / q := by
     obtain ⟨Θ, _, _, _, E, Q, dec, -, hd, hu, hi, he⟩ :=
-      exists_uniform_basis_residue_decoder (σ := Unit) b ρ hρ (q := fun _ ↦ q) (X := fun _ ↦ U)
+      exists_uniform_basis_residue_decoder b ρ hρ
         (partition_norm_bound_of_entropy hx) hy
         (h.mono (fun _ _ e ↦ funext fun _ ↦ e) $ determined_by_refl Y) (fun _ ↦ hm)
     refine ⟨E (), (locally_uniform_pair_iff.mp $ locally_uniform_comp_equiv hu $ Equiv.funUnique Unit $ ZMod m × Θ ()).1, hi.mono ?_ (determined_by_refl Y), le_trans ?_ (he ())⟩
@@ -1245,7 +1245,7 @@ theorem ShuktaAnalyticData.HasCubicRadiusDigitLift.truncateRange {w : ShuktaAnal
     ((ω.exceptional_weight_zero_of_support fun P hP ↦ (hd P hP _ $ hE P hP).trans $ le_add_of_nonneg_right $ sq_nonneg _).trans (by positivity))
   intro P hP F hF
   exact (w.toRationalShuktaData.radial_norm_digit_box_le P (ω.seven_le_supported_prime P hP)
-    (ht.2.2 P hP).1 (ϱ := 1) (fun _ μ _ ↦ by aesop) hF).trans
+    (ht.2.2 P hP).1 (fun _ μ _ ↦ by aesop) hF).trans
     $ by simpa using sqrt_le_sqrt (hp P hP)
 
 private theorem base_bound {ω : PrimeWeightDistribution} {S : ℝ} {b : ℕ} (hS : 100 ≤ S)
@@ -1270,8 +1270,8 @@ open ShuktaAnalysis.ShiftedLatticeFiltration (two_mul_log_nat_sqrt_le scaledProf
   rescaleWeight rescale_weight_div_self trimmed_weight_rescale integral_rescale_weight measurable_trimmed_weight)
 open ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShiftedLatticeFiltration (valuation_table_entry_mono)
 
-abbrev HasRescaledTableEntry (w : ShuktaAnalyticData L) (ω) (S l : ℝ)
-    (e : ℝ → ℝ≥0) (β) (q : ℕ) [NeZero q] (B err) :=
+abbrev HasRescaledTableEntry (w : ShuktaAnalyticData L) ω (S l : ℝ)
+    (e : ℝ → ℝ≥0) β (q : ℕ) [NeZero q] (B err) :=
   w.HasValuationTableEntry ω S 1 (fun (_ : Primes) (_ : Unit) ↦ singleLevelDigitProfile fun μ ↦ e (μ / l)) β (fun _ ↦ q) B err
 
 set_option maxHeartbeats 800000 in
@@ -1314,7 +1314,7 @@ private theorem valuation_table_sqrt_amplification_step
   let W := Z ()
   have hW := locally_uniform_comp_equiv hZ $ Equiv.funUnique Unit _
   obtain ⟨X, Y, hXY, hm⟩ := exists_coord_sqrt_split_coupling basis
-    (k := k) (q' := q / Q) hb2 hq hrq rfl hW
+    hb2 hq hrq rfl hW
   obtain ⟨huX, huY, hind⟩ := locally_uniform_pair_iff.mp hXY
   have hX := uniform_unit_family huX
   have hqb : (b : ℝ) ≤ q := Nat.cast_le.mpr ((Nat.le_self_pow (by decide) b).trans hq)
@@ -1509,9 +1509,8 @@ private theorem valuation_table_sqrt_amplification_step
       have hlocal := (estimate P H (by simpa only [Int.cast_neg] using h (hsupp H)) (hu P H) $ (reductions P H).2).1
       simp only [Int.cast_natCast, Int.cast_one, htrim] at hlocal
       exact hlocal.trans $ add_le_add le_rfl (sizes P H).2.2.2.1)
-  have hdrop := lift.drop (a := fun _ (_ : Unit) ↦ singleLevelDigitProfile trim)
-    (a' := fun _ (_ : Unit) ↦ singleLevelDigitProfile rest)
-    (V := fun _ ↦ w.liftBasisVariable β W) (V' := fun _ ↦ w.liftBasisVariable β Y)
+  have hdrop := lift.drop
+   
     hr regular regTrim (fun P H ↦ by
       refine ⟨fun _ ↦ D P, fun _ ↦ F P, hpairs P H, (hi P H).mono (fun _ _ h ↦ funext fun _ ↦ h) ?_⟩
       intro x y h
@@ -1692,7 +1691,7 @@ theorem table_entry_modulus_bootstrap (L : Type) [Field L] [NumberField L] [IsGa
       · intro _
         refine (large q h.le hqR $ .inr ⟨h, hlog⟩).mono ?_ (le_trans (le_add_of_nonneg_right (by positivity)) $ errStep _)
         bound
-  have hlim := limit (x := 2 * N + 1) le_rfl
+  have hlim := limit le_rfl
   exact (main N le_rfl q hbq hq reach).mono (add_le_add le_rfl $ mul_le_mul_of_nonneg_left hlim pos.le)
     (div_le_div_of_nonneg_right hlim $ by positivity)
 

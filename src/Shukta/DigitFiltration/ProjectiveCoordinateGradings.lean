@@ -53,7 +53,7 @@ theorem line_sup_inf_ker_eq_of_apply_ne_zero {B} {d} {φ : DigitCovector p} (hd 
 theorem finrank_inf_ker_add_one {B : CoordinateSubspace p} [FiniteDimensional (ZMod p) B] {d} {φ : DigitCovector p}
     (hd : d ∈ B) (h : φ d ≠ 0) :
     (finrank (ZMod p) B : ℝ) = finrank (ZMod p) ↥(B ⊓ LinearMap.ker φ) + 1 := by
-  have := finrank_line_sup_of_not_mem (B := B ⊓ LinearMap.ker φ) (d := d) fun hv ↦ h hv.2
+  have := finrank_line_sup_of_not_mem (B := B ⊓ LinearMap.ker φ) fun hv ↦ h hv.2
   rwa [line_sup_inf_ker_eq_of_apply_ne_zero hd h] at this
 theorem not_mem_line_sup_of_independent {C : CoordinateSubspace p} {u v} (hu : u ∉ C) (statusFlagWeight : v ∉ projectiveLineSubspace u ⊔ C) :
     u ∉ projectiveLineSubspace v ⊔ C := fun h ↦ statusFlagWeight $ by
@@ -134,7 +134,7 @@ def endomorphismImageTop (f : M.toSubspaceSystem.admissibleEndomorphismAlgebra) 
 def Stab (f : M.toSubspaceSystem.admissibleEndomorphismAlgebra) (S : M.Sub Unit) := S.endomorphismImage f ≤ S
 open RankedSubspaceSystem in
 theorem rank_unit_subspace_image (u : M.toSubspaceSystem.admissibleEndomorphismAlgebraˣ) {ι} [Fintype ι] (S : M.Sub ι) :
-    subspaceRank (M := M) (S.endomorphismImage u.1) = subspaceRank S := by
+    subspaceRank (S.endomorphismImage u.1) = subspaceRank S := by
   rcases exists_hom_of_endomorphism_unit u with ⟨φ, h, e⟩
   exact e ι S ▸ h ι S
 /-- A unit endomorphism induces a system homomorphism acting on all subspaces by its image map. -/
@@ -142,7 +142,7 @@ theorem exists_unit_subspace_system_hom (u : M.toSubspaceSystem.admissibleEndomo
     ∀ (ι : Type) [Fintype ι] (S : M.Sub ι), φ.app ι S = S.endomorphismImage u.1 := SubspaceSystem.exists_hom_of_endomorphism_unit u
 /-- The system homomorphism obtained from the subspace image action of a unit endomorphism. -/
 def unitSubspaceSystemHom (u : M.toSubspaceSystem.admissibleEndomorphismAlgebraˣ) : M.toSubspaceSystem.Hom M.toSubspaceSystem := (exists_unit_subspace_system_hom u).choose
-theorem rank_unit_hom_app_unit u (S : M.Sub Unit) : RankedSubspaceSystem.subspaceRank (M := M) ((unitSubspaceSystemHom u).app Unit S)
+theorem rank_unit_hom_app_unit u (S : M.Sub Unit) : RankedSubspaceSystem.subspaceRank ((unitSubspaceSystemHom u).app Unit S)
     = RankedSubspaceSystem.subspaceRank S := ((exists_unit_subspace_system_hom u).choose_spec Unit S).symm ▸ rank_unit_subspace_image u S
 /-- Acts on a filtration by mapping its steps through the system homomorphism of a unit endomorphism. -/
 def unitFiltrationAction (u : M.toSubspaceSystem.admissibleEndomorphismAlgebraˣ) (x : M.F) := RankedSubspaceSystem.mapFiltration (unitSubspaceSystemHom u) (rank_unit_hom_app_unit u) x
@@ -332,7 +332,7 @@ theorem tendsto_index_mul_upper_grade_rank : Tendsto (fun n : ℕ ↦ (n : ℝ) 
   have := endomorphism_rank_nonneg (π G l)
   rw [le_div_iff₀ (Nat.cast_pos.2 hn), mul_right_comm, ← pow_two, indicator_apply, mul_ite, mul_zero]
   split_ifs with h
-  · gcongr <;> exact_mod_cast h
+  · gcongr; exact_mod_cast h
   positivity
 theorem iInf_upper_grade_eq_bot : ⨅ i, G.upperGradeSubspace i = ⊥ := by
   apply NormalizedCompleteValuedLattice.eq_bot_of_val_nonpos
@@ -344,7 +344,7 @@ theorem upper_grade_steps_form_filtration : IsValuedFiltration fun a : ℝ ↦ G
   have hs : Function.Surjective c := fun i ↦ ⟨i + 1 / 2, by aesop⟩
   have ha (H : IntegerProjectionGrading M) : Antitone (H.upperGradeSubspace ∘ c) :=
     H.upper_grade_subspace_antitone.comp_monotone fun _ _ h ↦ ceil_mono (sub_le_sub_right h _)
-  have hv (H) := strictMono_subspace_rank.monotone.comp_antitone (ha H)
+  have hv H := strictMono_subspace_rank.monotone.comp_antitone (ha H)
   have pos (H : IntegerProjectionGrading M) : IntegrableOn (fun a ↦ a * val (H.upperGradeSubspace (c a))) (Ioi 0) := by
     refine integrable_mul_of_summable_step_bound (fun _ ↦ subspace_rank_nonneg _) (H.summable_shifted_grade_second_moment (1 / 2))
       (hv H) (fun _ ↦ subspace_rank_nonneg _) fun a _ ↦ ?_
@@ -579,8 +579,7 @@ theorem covector_realization_norm_eq (X : ProjectiveDigitRealization a) {φ} (h�
 private theorem basis_same_kind_pairings_zero (X : ProjectiveDigitRealization a) {i j : ℕ} (h : i ≠ j) :
     conePairing (X.f i) (X.f j) = 0 ∧ conePairing (X.h i) (X.h j) = 0 ∧ conePairing (X.f i) (X.h j) = 0 := by
   rcases exists_action_realizing_frame a (is_biorthogonal_pair_basis h) with ⟨_, a0, a1, b0, b1⟩
-  simp [f, h, a0, a1, b0, b1,
-    SubspaceSystemAction.actOnFiltration2, isometric_hom_map_innerProd_eq]
+  simp [f, a0, a1, b0, b1, SubspaceSystemAction.actOnFiltration2, isometric_hom_map_innerProd_eq]
   exact ⟨X.basis_vector_pairing_zero, X.basis_dual_pairing_zero, X.basis_vector_dual_pairing_zero⟩
 
 theorem realizations_compatible_self (X : ProjectiveDigitRealization a) : AreCompatibleRealizations X X :=
@@ -600,7 +599,7 @@ private theorem AreCompatibleRealizations.frame_components_mem_parallel_set (h :
 theorem AreCompatibleRealizations.symm (h : AreCompatibleRealizations X Y) : AreCompatibleRealizations Y X := by
   have h' := h.frame_components_mem_parallel_set (is_biorthogonal_pair_basis one_ne_zero)
   have k := mutual_filtration_parallelism X.opposite_pairs Y.opposite_pairs h.1 h.2.1
-  exact ⟨k.1, k.2, mutual_filtration_parallelism X.opposite_pairs (Y.reversed_directions_are_opposite (coordinate_covector_is_finite 1) (d := e p 1) (by simp)) h'.2.2.1 h'.2.2.2⟩
+  exact ⟨k.1, k.2, mutual_filtration_parallelism X.opposite_pairs (Y.reversed_directions_are_opposite (coordinate_covector_is_finite 1) (by simp)) h'.2.2.1 h'.2.2.2⟩
 
 theorem AreCompatibleRealizations.congr {X' Y'} (h : AreCompatibleRealizations X Y) (hX : Eqv X X') (hY : Eqv Y Y') : AreCompatibleRealizations X' Y' := by
   simpa [AreCompatibleRealizations, IsParallelToDigitBasis, f, h, hX.F, hX.H,
@@ -716,20 +715,6 @@ theorem vector_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} 
     DigitRealizationLemmas.first_two_digit_basis_add_ne_zero]
   simp [SubspaceSystemAction.actOnFiltration2, ← map_filtration_convolution, X.vector_basis_shear_box]
 
-/-- The convolution of two independent finite covector filtrations depends only on their span. -/
-theorem dual_box_eq_of_span_eq (X : ProjectiveDigitRealization a) {u v u' v'} (hu : IsFiniteNonzeroCovector p u) (statusFlagWeight : IsFiniteNonzeroCovector p v)
-    (h : LinearIndependent (ZMod p) ![u, v])
-    (hs : span (ZMod p) {u, v} = span (ZMod p) {u', v'}) :
-    X.H u ⊞₂ X.H v = X.H u' ⊞₂ X.H v' := by
-  refine pairing_eq_of_span_eq (P := finiteCovectorSubmodule p) (B := fun u v ↦ X.H u ⊞₂ X.H v) (fun _ _ ↦ cone_box_comm ..)
-    (fun c u v hc ↦ by rw [X.covector_smul_invariant c u hc]) ?_ hu.2 statusFlagWeight.2 h hs
-  intro x hx y hy i
-  rcases exists_biorthogonal_pair_of_dual_indep ⟨i.ne_zero 0, hx⟩ ⟨i.ne_zero 1, hy⟩ i with ⟨_, _, fr, h1, h2⟩
-  rcases fr.exists_finitary_map_normalized_pair h1 h2 with ⟨g, -, -, rfl, rfl⟩
-  simp [← LinearMap.add_comp, ← X.covector_equivariant g, coordinate_covector_is_finite,
-    DigitRealizationLemmas.is_finite_covector_add_first_two]
-  simp [SubspaceSystemAction.actOnFiltration2, ← map_filtration_convolution, X.dual_basis_shear_box]
-
 open ValuedFiltration in
 theorem plane_filtrations_are_opposite (X : ProjectiveDigitRealization a) : ValuedFiltration.IsOppositeFiltration X.V X.V' := by
   have k := X.realizations_compatible_self
@@ -748,7 +733,7 @@ theorem const_pairings_zero_of_stabilized_pairs (X : ProjectiveDigitRealization 
     refine X.off_diagonal_frame_pairings_nonpos ⟨fun i ↦ i + N, add_left_injective N⟩ (unitStep S) fun i ↦ ?_
     rcases hN (i + N) (by omega) with ⟨hz, w, hw, hv, hn⟩
     have := h _ _ hz (coordinate_covector_is_finite (i + N)) (by simp)
-    simp [f, h, cone_pairing_comm _ (unitStep S)]
+    simp [f, cone_pairing_comm _ (unitStep S)]
     grind [IsSplitElement]
   grind [IsSplitElement]
 
@@ -765,7 +750,16 @@ private theorem exists_projective_point_plane_pair (X : ProjectiveDigitRealizati
     X.V = X.F (projectiveDigitVector s) ⊞₂ X.F (projectiveDigitVector t) ∧ X.V' = X.H (projectiveDigitCovector t) ⊞₂ X.H (projectiveDigitCovector s) := by
   have b := is_biorthogonal_pair_basis (p := p) zero_ne_one
   have v c := X.vector_box_eq_of_span_eq b.indep_generated_of_disjoint_supports (span_digit_basis_eq_projective c)
-  have w c := X.dual_box_eq_of_span_eq b.integrable_point_from_shifted_base b.integrable_shifted_point_from_base b.indep' (span_coordinate_covectors_eq_projective c)
+  have dual_box_eq_of_span_eq {u v u' v'} (hu : IsFiniteNonzeroCovector p u) (statusFlagWeight : IsFiniteNonzeroCovector p v) (h : LinearIndependent (ZMod p) ![u, v]) (hs : span (ZMod p) {u, v} = span (ZMod p) {u', v'}) : X.H u ⊞₂ X.H v = X.H u' ⊞₂ X.H v' := by
+    refine pairing_eq_of_span_eq (P := finiteCovectorSubmodule p) (B := fun u v ↦ X.H u ⊞₂ X.H v) (fun _ _ ↦ cone_box_comm ..)
+      (fun c u v hc ↦ by rw [X.covector_smul_invariant c u hc]) ?_ hu.2 statusFlagWeight.2 h hs
+    intro x hx y hy i
+    rcases exists_biorthogonal_pair_of_dual_indep ⟨i.ne_zero 0, hx⟩ ⟨i.ne_zero 1, hy⟩ i with ⟨_, _, fr, h1, h2⟩
+    rcases fr.exists_finitary_map_normalized_pair h1 h2 with ⟨g, -, -, rfl, rfl⟩
+    simp [← LinearMap.add_comp, ← X.covector_equivariant g, coordinate_covector_is_finite,
+      DigitRealizationLemmas.is_finite_covector_add_first_two]
+    simp [SubspaceSystemAction.actOnFiltration2, ← map_filtration_convolution, X.dual_basis_shear_box]
+  have w c := dual_box_eq_of_span_eq b.integrable_point_from_shifted_base b.integrable_shifted_point_from_base b.indep' (span_coordinate_covectors_eq_projective c)
   cases s with
   | infty => exact ⟨(0 : ZMod p), infty_ne_coe _, (v 0).trans (cone_box_comm ..), (w 0).trans (cone_box_comm ..)⟩
   | coe c => exact ⟨infty, coe_ne_infty _, v c, w c⟩

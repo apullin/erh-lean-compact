@@ -1529,15 +1529,6 @@ def branchPlace (Y : M → WeightedTensor) : HeckeAnalyticTransfer M where
   wt p o := o.elim 0 ((Y p.1).wt p.2)
   weightOffset := 0
 
-theorem branch_tensor_eq_sum_embeddings (Y : M → WeightedTensor) (m : M) z : (branchPlace Y).T m z = ∑ y, fiberField (z = fun p ↦ pairCopyEmbed (fun m ↦ tensorEndBaseChange (Y m)) m y (some p)) * (Y m).T y :=
-    by
-  refine ((ite_eq_left rfl).symm.trans (padded_tensor_eq_sum_embeddings (fun m ↦ tensorEndBaseChange (Y m)) (m, ()) fun | none => m | some p => z p)).trans
-    (sum_congr rfl fun y _ ↦ ?_)
-  refine congrArg (fiberField · * _) (propext ⟨fun h ↦ funext fun p ↦ congrFun h (some p), ?_⟩)
-  rintro rfl
-  funext o
-  cases o <;> rfl
-
 variable (a : ι → HeckeAnalyticTransfer A) (c : ι → M) (Y : M → WeightedTensor) [Fintype A] [Fintype B]
 
 /-- Contracting a padded family with branch-dependent tensor factors is bounded by replacing those factors with their channels and paying a radius penalty. -/
@@ -1558,6 +1549,13 @@ theorem exp_branch_tensor_factors_le [Nonempty M] (t : HeckeAnalyticTransfer B) 
       (by rw [family_perimeter_const, zero_add]))) (log_natCast_nonneg _)) hG.le)) (exp_channel_nonneg ..)))).trans
     (mul_le_mul_of_nonneg_right (WeightedTensor.IsTensorReducible.exp_valuation_le F (WeightedTensor.IsTensorReducible.of_coordinate_pullback id
       (fun _ ↦ rfl) (fun _ _ ↦ 1) (fun _ ↦ id) (fun z ↦ ?_) fun z _ ↦ ?_) hG) (exp_pos _).le)
+  have branch_tensor_eq_sum_embeddings (m : M) z : (branchPlace Y).T m z = ∑ y, fiberField (z = fun p ↦ pairCopyEmbed (fun m ↦ tensorEndBaseChange (Y m)) m y (some p)) * (Y m).T y := by
+    refine ((ite_eq_left rfl).symm.trans (padded_tensor_eq_sum_embeddings (fun m ↦ tensorEndBaseChange (Y m)) (m, ()) fun | none => m | some p => z p)).trans
+      (sum_congr rfl fun y _ ↦ ?_)
+    refine congrArg (fiberField · * _) (propext ⟨fun h ↦ funext fun p ↦ congrFun h (some p), ?_⟩)
+    rintro rfl
+    funext o
+    cases o <;> rfl
   · refine padded_product_local_of_decoder
       (fun i y ↦ Sum.rec (pairCopyEmbed a i fun l ↦ y (.inl l)) fun p ↦ pairCopyEmbed (fun m ↦ tensorEndBaseChange (Y m)) (c i) (fun v ↦ y (.inr v)) (some p)) (fun ω
           x ↦ ?_)
@@ -1565,7 +1563,7 @@ theorem exp_branch_tensor_factors_le [Nonempty M] (t : HeckeAnalyticTransfer B) 
           l⟩))
                                     | some ⟨i, .inr v⟩ => x (.inr ⟨c i, v⟩)) ?_
       fun i y ↦ (eq_pair_copy_embed_iff _).2 ⟨rfl, ?_, ?_⟩
-    · refine (congrArg₂ (· * ·) (padded_tensor_eq_sum_embeddings a ω fun l ↦ x (.inl l)) (branch_tensor_eq_sum_embeddings Y (c ω.1) fun l ↦ x (.inr
+    · refine (congrArg₂ (· * ·) (padded_tensor_eq_sum_embeddings a ω fun l ↦ x (.inl l)) (branch_tensor_eq_sum_embeddings (c ω.1) fun l ↦ x (.inr
         l))).trans
         ((sum_function_on_sum_type (X := (tensorWithConstantTransfer (a ω.1) (Y (c ω.1))).X) _ _).symm.trans (sum_congr rfl fun y _ ↦
             ?_))
@@ -2034,18 +2032,6 @@ private theorem level_presentation_scale (h : HasFiltrationBreakpoints x E) {y :
     HasFiltrationBreakpoints (x.scaleFiltration y) (E.image (y * ·)) := ⟨by simpa using fun e he ↦ mul_pos hy (h.1 e he), fun s t hs hst hE ↦ h.2 (s / y) (t / y) (div_pos hs hy) (div_le_div_of_nonneg_right hst hy.le) fun e he ↦
     (hE (y * e) (mem_image_of_mem _ he)).imp (lt_div_iff₀' hy).2 (div_le_iff₀' hy).2⟩
 
-theorem mem_essential_levels_scale_iff (hx : x.HasFiniteFiltrationSupport) {y : ℝ} (hy : 0 < y) {e : ℝ} :
-    y * e ∈ essentialLevels (x.scaleFiltration y) ↔ e ∈ essentialLevels x := by
-  have hb := level_presentation_scale (essential_levels_present_finite_support hx) hy
-  have hb' := level_presentation_scale (essential_levels_present_of_presentation hb) (inv_pos.2 hy)
-  rw [show (x.scaleFiltration y).scaleFiltration y⁻¹ = x by
-    grind [IndexedPartitionFiltration.scaleFiltration]] at hb'
-  refine ⟨fun he ↦ ?_, fun he ↦ ?_⟩
-  · obtain ⟨f, hf, hfe⟩ := mem_image.1 (essential_levels_subset hb he)
-    aesop
-  · obtain ⟨f, hf, hfe⟩ := mem_image.1 (essential_levels_subset hb' he)
-    grind
-
 theorem exists_filtration_representation (hE : ∀ e ∈ E, 0 < e) : ∃ (n : ℕ) (e : Fin (n + 1) → ℝ),
     StrictMono e ∧ e 0 = 0 ∧ univ.image (fun α : Fin n ↦ e α.succ) = E := by
   refine ⟨_, Fin.cons 0 (E.orderEmbOfFin rfl), Fin.strictMono_cons.2
@@ -2157,8 +2143,18 @@ theorem filtration_transfer_scale_equivalent (hx : x.HasFiniteFiltrationSupport)
     rw [scaleFiltrationRay, if_pos le_rfl]
     exact ⟨zero_filtration_copy_equivalent.1.trans h0.2, h0.1.trans zero_filtration_copy_equivalent.2⟩
   rw [scaleFiltrationRay, if_neg (not_le.2 hy)]
+  have mem_essential_levels_scale_iff (hy : 0 < y) {e : ℝ} : y * e ∈ essentialLevels (x.scaleFiltration y) ↔ e ∈ essentialLevels x := by
+    have hb := level_presentation_scale (essential_levels_present_finite_support hx) hy
+    have hb' := level_presentation_scale (essential_levels_present_of_presentation hb) (inv_pos.2 hy)
+    rw [show (x.scaleFiltration y).scaleFiltration y⁻¹ = x by
+      grind [IndexedPartitionFiltration.scaleFiltration]] at hb'
+    refine ⟨fun he ↦ ?_, fun he ↦ ?_⟩
+    · obtain ⟨f, hf, hfe⟩ := mem_image.1 (essential_levels_subset hb he)
+      aesop
+    · obtain ⟨f, hf, hfe⟩ := mem_image.1 (essential_levels_subset hb' he)
+      grind
   have hm : ∀ f ∈ essentialLevels (x.scaleFiltration y), f / y ∈ essentialLevels x := fun f hf ↦
-    (mem_essential_levels_scale_iff hx hy).1 (by grind)
+    (mem_essential_levels_scale_iff hy).1 (by grind)
   have hw : (filtrationTransfer I j (x.scaleFiltration y)).weightOffset = ((filtrationTransfer I j x).scaleFiltration y).weightOffset := by
     have := integral_comp_mul_right_Ioi (fun t ↦ partitionWordLogCount (x t) I j) 0 (inv_pos.2 hy)
     simp [filtrationTransfer, filtrationTransferAtLevels, HeckeAnalyticTransfer.scaleFiltration, integratedWordEntropy,
@@ -2176,10 +2172,10 @@ theorem filtration_transfer_scale_equivalent (hx : x.HasFiniteFiltrationSupport)
   · rintro (_ | ⟨f, hf⟩) β β' h
     exacts [h none (smul_zero y), h (some ⟨f / y, hm f hf⟩) (H _ _ (mul_div_cancel₀ f hy.ne'))]
   · rintro (_ | ⟨e, he⟩)
-    exacts [.inl (smul_zero y), .inr ⟨some ⟨y * e, (mem_essential_levels_scale_iff hx hy).2 he⟩, (H e _ rfl).symm⟩]
+    exacts [.inl (smul_zero y), .inr ⟨some ⟨y * e, (mem_essential_levels_scale_iff hy).2 he⟩, (H e _ rfl).symm⟩]
   · rintro (_ | ⟨e, he⟩) β β' h
     · exact h none (smul_zero y).symm
-    · have := h (some ⟨y * e, (mem_essential_levels_scale_iff hx hy).2 he⟩) (H e _ rfl).symm
+    · have := h (some ⟨y * e, (mem_essential_levels_scale_iff hy).2 he⟩) (H e _ rfl).symm
       simp [IndexedPartitionFiltration.scaleFiltration, mul_div_cancel_left₀ _ hy.ne'] at this
       simpa
 
@@ -2264,11 +2260,6 @@ def constantAssignmentTransfer (M : Type) [Fintype M] {Q : Type} [Fintype Q] (q 
   wt _ _ := 0
   weightOffset := c
 
-private theorem translated_place_measure_le_disk {V : Type} [Fintype V] (y : V → EuclideanPlane) (c : EuclideanPlane) {R : ℝ} (hR : 0 ≤ R)
-    (h : ∀ v, ‖y v‖ ≤ R) : halfSupportIntegral (fun v ↦ y v + c) ≤ π * R := by
-  rw [family_perimeter_translate]
-  simpa [family_perimeter_const] using family_perimeter_le_of_pointwise_dist y (fun _ ↦ 0) hR fun v ↦ (dist_zero_right _).trans_le (h v)
-
 theorem constant_assignment_place_norm_le {M Q : Type} [Fintype M] [Fintype Q] {q : Q → EuclideanPlane} {R : ℝ} (hR : 0 ≤ R)
     (hq : ∀ p, ‖q p‖ ≤ R) (c : ℝ) (l) : ‖(constantAssignmentTransfer M q c).d l‖ ≤ R := by
   cases l
@@ -2295,8 +2286,11 @@ theorem exp_constant_assignment_self_le {M Q : Type} [Fintype M] [Nonempty M] [F
       · rcases v <;> rfl
   refine (hImageSetIdentity.exp_valuation_le F hG).trans ?_
   rw [exp_channel_up, exp_channel_mul]
-  refine (mul_le_mul_of_nonneg_left (mul_le_mul (exp_action_unit_le_of_measure_bound F M _ hG (translated_place_measure_le_disk _ _ hR hd))
-    (exp_action_unit_le_of_measure_bound F M _ hG (by simpa using translated_place_measure_le_disk _ 0 hR hd))
+  have translated_place_measure_le_disk {V : Type} [Fintype V] (y : V → EuclideanPlane) (c : EuclideanPlane) (h : ∀ v, ‖y v‖ ≤ R) : halfSupportIntegral (fun v ↦ y v + c) ≤ π * R := by
+    rw [family_perimeter_translate]
+    simpa [family_perimeter_const] using family_perimeter_le_of_pointwise_dist y (fun _ ↦ 0) hR fun v ↦ (dist_zero_right _).trans_le (h v)
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul (exp_action_unit_le_of_measure_bound F M _ hG (translated_place_measure_le_disk _ _ hd))
+    (exp_action_unit_le_of_measure_bound F M _ hG (by simpa using translated_place_measure_le_disk _ 0 hd))
     (exp_channel_nonneg F G _) (exp_pos _).le) (exp_pos _).le).trans_eq ?_
   rw [← exp_add, ← exp_add]
   ring

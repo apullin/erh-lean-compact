@@ -167,17 +167,16 @@ private theorem step_power_eq_projector_image (m : ℤ) : (coordinateProduct fun
 theorem mem_subspace_coordinate_power {m : ℤ} {x : ι → M.W} : x ∈ (coordinateProduct fun _ : ι ↦ z.step m).1 ↔ ∀ i, (e m).1 (x i) = x i := by
   rw [c.step_power_eq_projector_image, mem_idempotent_image_iff_fixed (c.idem m)]
 
-theorem mem_opposite_step_power_iff_zero {m : ℤ} {x : ι → M.W} : x ∈ (coordinateProduct fun _ : ι ↦ z'.step (-m)).1 ↔ ∀ i, (e (m + 1)).1 (x i) = 0 := by
-  simp [mem_coordinate_product_iff, ← c.complement_projector_succ_image m,
-    mem_idempotent_image_iff_fixed (c.complement_step_projector_idempotent (m + 1))]
-
 theorem graded_slice_eq_projector_image (m : ℤ) (S : M.Sub ι) : gradedSlice z z' m S = (S ⊓ coordinateProduct fun _ ↦ z.step m).endomorphismImage (shiftedMeet e m) := by
   have idem := endomorphism_apply_apply_eq_of_mul (c.idem (m + 1))
   unfold gradedSlice
   rw [show (m : ℝ) + 1 = ↑(m + 1 : ℤ) by simp]
   refine ext fun x ↦ ?_
+  have mem_opposite_step_power_iff_zero {x : ι → M.W} : x ∈ (coordinateProduct fun _ : ι ↦ z'.step (-m)).1 ↔ ∀ i, (e (m + 1)).1 (x i) = 0 := by
+    simp [mem_coordinate_product_iff, ← c.complement_projector_succ_image m,
+      mem_idempotent_image_iff_fixed (c.complement_step_projector_idempotent (m + 1))]
   simp only [mem_endomorphism_image_iff, mem_subspace_inf_iff, mem_subspace_sup_iff,
-    c.mem_subspace_coordinate_power, c.mem_opposite_step_power_iff_zero]
+    c.mem_subspace_coordinate_power, mem_opposite_step_power_iff_zero]
   constructor
   · rintro ⟨⟨s, ⟨hs, fix⟩, d, hd, rfl⟩, kill⟩
     refine ⟨s, ⟨hs, fix⟩, funext fun i ↦ ?_⟩
@@ -532,15 +531,6 @@ theorem trunc_map_coordinate_product_family_le (hU : Monotone U) (q e : ℕ) : (
 theorem coordinate_family_linear_mul_stable (hU : Monotone U) : (coordinateProductFamily U).IsLinearMulStable := fun _ _ _ ↦
   triangular_map_coordinate_family_le hU fun i j h ↦ by grind [linearPolynomialMulMatrix]
 
-theorem coordinate_family_comap_of_beta_ne (hU : Monotone U) α {β} (hβ : β ≠ 0) e :
-    (coordinateProductFamily U (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e) = coordinateProductFamily U e := by
-  refine le_antisymm (fun x hx ↦ ?_) (subspace_map_le_iff_le_pullback.1 (coordinate_family_linear_mul_stable hU α β e))
-  have h := triangular_map_coordinate_family_le (T := betaScaledLeftInverse α β e) hU
-    (fun _ _ hij ↦ by simp [betaScaledLeftInverse, hij.not_ge]) ⟨_, hx, rfl⟩
-  rw [generated_action_apply_apply_eq_mul, linear_mul_beta_left_inverse_mul, generated_subspace_action_smul,
-    LinearMap.smul_apply, generated_subspace_action_one_apply] at h
-  simpa [hβ, smul_smul] using (coordinateProductFamily U e).1.smul_mem (β ^ e)⁻¹ h
-
 theorem coordinate_family_eq_comap_trunc (hU : Monotone U) {q} (hq : U q = ⊤) e :
     coordinateProductFamily U e = (coordinateProductFamily U q).pullbackTensorValuation (trunc K q e) := by
   refine le_antisymm (subspace_map_le_iff_le_pullback.1 (trunc_map_coordinate_product_family_le hU q e)) fun x hx ↦ (mem_coordinate_product_iff _ _).2 fun j ↦ ?_
@@ -577,9 +567,16 @@ theorem chart_family_linear_comap_eq (hg : g.det ≠ 0) (hU : Monotone U) {α β
     (chartTransformedFamily g U (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e) = chartTransformedFamily g U e := by
   have hu := fun n ↦ isUnit_iff_ne_zero.2 (homogeneous_substitution_det_ne_zero hg n)
   dsimp only [chartTransformedFamily]
+  have coordinate_family_comap_of_beta_ne α {β} (hβ : β ≠ 0) e : (coordinateProductFamily U (e + 1)).pullbackTensorValuation (linearPolynomialMulMatrix α β e) = coordinateProductFamily U e := by
+    refine le_antisymm (fun x hx ↦ ?_) (subspace_map_le_iff_le_pullback.1 (coordinate_family_linear_mul_stable hU α β e))
+    have h := triangular_map_coordinate_family_le (T := betaScaledLeftInverse α β e) hU
+      (fun _ _ hij ↦ by simp [betaScaledLeftInverse, hij.not_ge]) ⟨_, hx, rfl⟩
+    rw [generated_action_apply_apply_eq_mul, linear_mul_beta_left_inverse_mul, generated_subspace_action_smul,
+      LinearMap.smul_apply, generated_subspace_action_one_apply] at h
+    simpa [hβ, smul_smul] using (coordinateProductFamily U e).1.smul_mem (β ^ e)⁻¹ h
   rw [matrix_map_eq_comap_inv_of_unit_det (hu _), matrix_map_eq_comap_inv_of_unit_det (hu _), subspace_pullback_pullback_eq_mul,
     ← Matrix.mul_nonsing_inv_cancel_right _ (linearPolynomialMulMatrix α β e) (hu e), linear_mul_matrix_mul_substitution hg, ← Matrix.mul_assoc,
-    Matrix.nonsing_inv_mul_cancel_left _ _ (hu _), ← subspace_pullback_pullback_eq_mul, coordinate_family_comap_of_beta_ne hU _ (div_ne_zero h hg)]
+    Matrix.nonsing_inv_mul_cancel_left _ _ (hu _), ← subspace_pullback_pullback_eq_mul, coordinate_family_comap_of_beta_ne _ (div_ne_zero h hg)]
 
 end PolynomialFamilyGeneration
 end PolynomialFiltrations
@@ -630,33 +627,6 @@ theorem evaluation_mul_polynomial_mul_matrix (p : K × K) {q : K[X]} {m e e'} (h
   simp only [Matrix.mul_apply, homogeneousEvaluationMatrix, polynomialMulMatrix, Matrix.smul_apply, smul_eq_mul]
   rw [show e + m - 1 = m + (e - 1) by omega,
     Fin.sum_univ_eq_sum_range (fun r : ℕ ↦ p.1 ^ r * p.2 ^ (m + (e - 1) - r) * (q * X ^ i : K[X]).coeff r), ← key]
-
-theorem exists_nonzero_homogeneous_monomial {p : K × K} (hp : p ≠ 0) m : ∃ j ≤ m, HomogeneousPolynomialMatrices.val p m (X ^ j) ≠ 0 := by
-  by_cases h2 : p.2 = 0
-  · have h1 : p.1 ≠ 0 := fun h1 ↦ hp (Prod.ext h1 h2)
-    exact ⟨m, le_rfl, by simp [homogeneous_eval_X_pow, h1]⟩
-  · exact ⟨0, Nat.zero_le m, by rw [homogeneous_eval_X_pow p (Nat.zero_le m)]; simp [h2]⟩
-
-/-- A polynomial of bounded degree decomposes into a multiple of the first row polynomial plus a scalar times the corresponding second row power. -/
-theorem exists_row_linear_division_remainder {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0) {n} {p : K[X]}
-    (hp : p.natDegree ≤ n + 1) :
-    ∃ (u : K[X]) (c : K), u.natDegree ≤ n ∧ p = rowLinearPolynomial g 0 * u + C c * rowLinearPolynomial g 1 ^ (n + 1) := by
-  obtain ⟨y, hy⟩ := exists_substitution_coeff_preimage hg (coefficientVector (n + 2) p)
-  rw [homogeneous_substitution_mul_vec] at hy
-  have hpd : p.degree < (n + 2 : ℕ) :=
-    (degree_le_of_natDegree_le hp).trans_lt (by norm_cast; omega)
-  have hp' := polynomial_eq_of_coeff_vector_eq hpd (degree_row_basis_sum_lt g y) hy
-  refine ⟨∑ j : Fin (n + 1), C (y j.succ) * (rowLinearPolynomial g 0 ^ (j : ℕ) * rowLinearPolynomial g 1 ^ (n - j)), y 0, ?_, ?_⟩
-  · refine natDegree_sum_le_of_forall_le _ _ fun j _ ↦ (natDegree_C_mul_le _ _).trans (natDegree_mul_le.trans ?_)
-    have := row_linear_polynomial_pow_degree_le g 0 j
-    have := row_linear_polynomial_pow_degree_le g 1 (n - j)
-    omega
-  · rw [hp', Fin.sum_univ_succ, Finset.mul_sum, add_comm (C (y 0) * _)]
-    congr 1
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Fin.val_succ, show n + 2 - 1 - ((j : ℕ) + 1) = n - j by omega, pow_succ]
-      ring
-    · simp
 
 theorem jet_kernel_eq_row_pow_image {g} (hg : g.det ≠ 0) q m :
     pullbackTensorValuation (jetExtractionMatrix g q (m + q)) (⊥ : M.Sub _) = (⊤ : M.Sub _).map (polynomialMulMatrix (rowLinearPolynomial g 0 ^ q) m (m + q)) := by
@@ -742,7 +712,12 @@ theorem eval_monomial_span_eq {p : K × K} (hp : p ≠ 0) (he : e ≤ e') : (mat
     refine iSup_le fun i ↦ ?_
     rw [subspace_map_map_eq_mul, evaluation_mul_polynomial_mul_matrix p (hWitnessQuantitativeBound i (by omega)) rfl]
     exact matrix_map_smul_le _ _ _
-  · obtain ⟨j, hj, hSideCondition⟩ := exists_nonzero_homogeneous_monomial hp d
+  have exists_nonzero_homogeneous_monomial : ∃ j ≤ d, HomogeneousPolynomialMatrices.val p d (X ^ j) ≠ 0 := by
+    by_cases h2 : p.2 = 0
+    · have h1 : p.1 ≠ 0 := fun h1 ↦ hp (Prod.ext h1 h2)
+      exact ⟨d, le_rfl, by simp [homogeneous_eval_X_pow, h1]⟩
+    · exact ⟨0, Nat.zero_le d, by rw [homogeneous_eval_X_pow p (Nat.zero_le d)]; simp [h2]⟩
+  · obtain ⟨j, hj, hSideCondition⟩ := exists_nonzero_homogeneous_monomial
     rw [← matrix_map_unit_smul hSideCondition.isUnit, ← evaluation_mul_polynomial_mul_matrix p (hWitnessQuantitativeBound j hj) rfl, ← subspace_map_map_eq_mul]
     exact subspace_map_mono _ (polynomial_map_le_monomial_span (by rw [natDegree_X_pow]; omega))
 
@@ -754,33 +729,48 @@ include hg
 theorem monomial_span_succ_le_linear_join (j : ℕ) : matrixSupSubspace A (e + j + 1) ≤
     (matrixSupSubspace A (e + j)).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) (e + j)) ⊔ A.map (polynomialMulMatrix (rowLinearPolynomial g 1 ^ (j + 1)) e (e + j + 1)) := by
   refine monomial_span_le_of_forall_map_le (by omega) fun i hi ↦ ?_
-  obtain ⟨u, c, hu, hDecompositionIdentity⟩ := exists_row_linear_division_remainder hg (n := j) (p := X ^ i) (by rw [natDegree_X_pow]; omega)
+  have exists_row_linear_division_remainder {n} {p : K[X]} (hp : p.natDegree ≤ n + 1) : ∃ (u : K[X]) (c : K), u.natDegree ≤ n ∧ p = rowLinearPolynomial g 0 * u + C c * rowLinearPolynomial g 1 ^ (n + 1) := by
+    obtain ⟨y, hy⟩ := exists_substitution_coeff_preimage hg (coefficientVector (n + 2) p)
+    rw [homogeneous_substitution_mul_vec] at hy
+    have hpd : p.degree < (n + 2 : ℕ) :=
+      (degree_le_of_natDegree_le hp).trans_lt (by norm_cast; omega)
+    have hp' := polynomial_eq_of_coeff_vector_eq hpd (degree_row_basis_sum_lt g y) hy
+    refine ⟨∑ j : Fin (n + 1), C (y j.succ) * (rowLinearPolynomial g 0 ^ (j : ℕ) * rowLinearPolynomial g 1 ^ (n - j)), y 0, ?_, ?_⟩
+    · refine natDegree_sum_le_of_forall_le _ _ fun j _ ↦ (natDegree_C_mul_le _ _).trans (natDegree_mul_le.trans ?_)
+      have := row_linear_polynomial_pow_degree_le g 0 j
+      have := row_linear_polynomial_pow_degree_le g 1 (n - j)
+      omega
+    · rw [hp', Fin.sum_univ_succ, Finset.mul_sum, add_comm (C (y 0) * _)]
+      congr 1
+      · refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [Fin.val_succ, show n + 2 - 1 - ((j : ℕ) + 1) = n - j by omega, pow_succ]
+        ring
+      · simp
+  obtain ⟨u, c, hu, hDecompositionIdentity⟩ := exists_row_linear_division_remainder (n := j) (p := X ^ i) (by rw [natDegree_X_pow]; omega)
   rw [hDecompositionIdentity, polynomial_mul_matrix_add, polynomial_mul_matrix_C_mul]
   refine (matrix_map_add_le_sup _ _ _).trans (sup_le_sup ?_ (matrix_map_smul_le _ _ _))
   have hu' : u.natDegree + e ≤ e + j := by omega
   rw [← polynomial_mul_matrix_mul _ hu' (e + j + 1), ← subspace_map_map_eq_mul, linear_mul_matrix_eq_polynomial_mul]
   exact subspace_map_mono _ (polynomial_map_le_monomial_span hu')
 
-theorem comap_row_pow_le_linear_image (n : ℕ) :
-    pullbackTensorValuation (polynomialMulMatrix (rowLinearPolynomial g 1 ^ n) (e + 1) (e + n + 1)) ((⊤ : M.Sub _).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) (e + n))) ≤
-      (⊤ : M.Sub _).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) e) := by
-  have hz : ((-g 0 1, g 0 0) : K × K) ≠ 0 := by
-    intro h
-    simp_all [Prod.ext_iff, Matrix.det_fin_two]
-  have hr : ∀ k, (⊤ : M.Sub (Fin k)).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) k) = pullbackTensorValuation (homogeneousEvaluationMatrix (-g 0 1, g 0 0) (k + 1)) ⊥ := by
-    intro k
-    rw [pullback_bot_homogeneous_evaluation hz]
-    simp
-  have statusFlagWeight : HomogeneousPolynomialMatrices.val (-g 0 1, g 0 0) n (rowLinearPolynomial g 1 ^ n) = g.det ^ n := by
-    rw [homogeneous_eval_row_linear_pow, Matrix.det_fin_two]; dsimp only; ring
-  rw [hr, hr, subspace_pullback_pullback_eq_mul, evaluation_mul_polynomial_mul_matrix _ (row_linear_polynomial_pow_degree_le g 1 n) (by omega), statusFlagWeight,
-    matrix_comap_unit_smul (pow_ne_zero n hg).isUnit]
-
 private theorem exists_linear_preimage_of_row_pow_eq {k n : ℕ} (hk : k = e + n) {f} {f₁ : Fin k → M.W}
     (h : generated_subspace_action M.W (polynomialMulMatrix (rowLinearPolynomial g 1 ^ n) (e + 1) (k + 1)) f = generated_subspace_action M.W (linearPolynomialMulMatrix (g 0 0) (g 0 1) k) f₁) :
     ∃ f₂, generated_subspace_action M.W (linearPolynomialMulMatrix (g 0 0) (g 0 1) e) f₂ = f := by
   subst hk
-  obtain ⟨f₂, -, hf₂⟩ := comap_row_pow_le_linear_image hg n ⟨f₁, trivial, h.symm⟩
+  have comap_row_pow_le_linear_image : pullbackTensorValuation (polynomialMulMatrix (rowLinearPolynomial g 1 ^ n) (e + 1) (e + n + 1)) ((⊤ : M.Sub _).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) (e + n))) ≤
+        (⊤ : M.Sub _).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) e) := by
+    have hz : ((-g 0 1, g 0 0) : K × K) ≠ 0 := by
+      intro h
+      simp_all [Prod.ext_iff, Matrix.det_fin_two]
+    have hr : ∀ k, (⊤ : M.Sub (Fin k)).map (linearPolynomialMulMatrix (g 0 0) (g 0 1) k) = pullbackTensorValuation (homogeneousEvaluationMatrix (-g 0 1, g 0 0) (k + 1)) ⊥ := by
+      intro k
+      rw [pullback_bot_homogeneous_evaluation hz]
+      simp
+    have statusFlagWeight : HomogeneousPolynomialMatrices.val (-g 0 1, g 0 0) n (rowLinearPolynomial g 1 ^ n) = g.det ^ n := by
+      rw [homogeneous_eval_row_linear_pow, Matrix.det_fin_two]; dsimp only; ring
+    rw [hr, hr, subspace_pullback_pullback_eq_mul, evaluation_mul_polynomial_mul_matrix _ (row_linear_polynomial_pow_degree_le g 1 n) (by omega), statusFlagWeight,
+      matrix_comap_unit_smul (pow_ne_zero n hg).isUnit]
+  obtain ⟨f₂, -, hf₂⟩ := comap_row_pow_le_linear_image ⟨f₁, trivial, h.symm⟩
   exact ⟨f₂, hf₂⟩
 
 /-- Under the given stability and pullback conditions, the linear image part of a generated next level comes from the preceding generated level. -/
@@ -1382,11 +1372,6 @@ theorem shifted_step_jet_rank_succ_above {z : M.F} {R : ℝ} (hz : z.HasPrimeSup
   rw [shiftedStepJetRank, 𝔟.jet_intersection_rank_succ_of_bot hg (by simpa using hz.high a h)]
   simp [shiftedStepJetRank, sub_add_eq_sub_sub_swap]
 
-theorem zero_step_jet_rank_eq_on_unit_interval {R : ℕ} {a : ℝ} (h : a ∈ Set.Ioc (R - 1 : ℝ) R) : 𝔟.shiftedStepJetRank g (2 * R) 0 a = R * 𝔟.endomorphismRank := by
-  rw [two_mul, 𝔟.shifted_step_jet_rank_add_below hg zero_filtration_support_zero (by simpa using h.2) R]
-  simpa [shiftedStepJetRank, 𝔟.jet_intersection_rank_zero] using 𝔟.jet_intersection_rank_add_of_bot_prefix hg 0 fun i hi ↦ by
-    rw [zero_filtration_step, ite_eq_right (not_le.2 (by linarith [h.1, show (i : ℝ) + 1 ≤ R by exact_mod_cast hi]))]
-
 /-- Once the jet length covers the support width, increasing it by one adds a fixed integral of the intersection rank. -/
 theorem finite_jet_pairing_succ_of_support {z : M.F} {R : ℕ} (hz : z.HasPrimeSupportInClosedInterval R) {q : ℕ} (hq : 2 * R ≤ q) : 𝔟.finiteShiftedJetPairing g z (q + 1) =
     𝔟.finiteShiftedJetPairing g z q + ∫ a in (R - 1 : ℝ)..R, (𝔟.shiftedStepJetRank g (2 * R) z a - R * 𝔟.endomorphismRank) := by
@@ -1401,7 +1386,11 @@ theorem finite_jet_pairing_succ_of_support {z : M.F} {R : ℕ} (hz : z.HasPrimeS
   rw [Set.uIoc_of_le (by linarith)] at ha
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hq
   have le : a ≤ ((2 * R : ℕ) : ℝ) - R := by push_cast; linarith [ha.2]
-  rw [𝔟.shifted_step_jet_rank_add_below hg hz le, 𝔟.shifted_step_jet_rank_add_below hg h0 le, 𝔟.zero_step_jet_rank_eq_on_unit_interval hg ha]
+  have zero_step_jet_rank_eq_on_unit_interval {a : ℝ} (h : a ∈ Set.Ioc (R - 1 : ℝ) R) : 𝔟.shiftedStepJetRank g (2 * R) 0 a = R * 𝔟.endomorphismRank := by
+    rw [two_mul, 𝔟.shifted_step_jet_rank_add_below hg zero_filtration_support_zero (by simpa using h.2) R]
+    simpa [shiftedStepJetRank, 𝔟.jet_intersection_rank_zero] using 𝔟.jet_intersection_rank_add_of_bot_prefix hg 0 fun i hi ↦ by
+      rw [zero_filtration_step, ite_eq_right (not_le.2 (by linarith [h.1, show (i : ℝ) + 1 ≤ R by exact_mod_cast hi]))]
+  rw [𝔟.shifted_step_jet_rank_add_below hg hz le, 𝔟.shifted_step_jet_rank_add_below hg h0 le, zero_step_jet_rank_eq_on_unit_interval ha]
   ring
 
 open Real in
@@ -1560,28 +1549,6 @@ private theorem mem_coordinate_pullback_iff {p m} (a : GradedSubspaceFamily M) (
   subst hn
   rfl
 
-/-- Frobenius pullback splits the jet intersection rank into the sum of the corresponding intersection ranks along the residue classes. -/
-theorem SaturatedGradedFamily.frobenius_jet_intersection_rank_eq_sum (𝔟 : SaturatedGradedFamily M) (Λ : IsAdmissibleReindexing K) s m X :
-    (𝔟.pull Λ).jetIntersectionRank (projectiveChartMatrix s) (Λ.q * m) X =
-      ∑ r : Fin Λ.q, 𝔟.jetIntersectionRank (projectiveChartMatrix (Λ.up 1 s)) m fun j ↦ X (Λ.q * j + r) := by
-  set q := Λ.q
-  set J := 𝔟.jetFiber (projectiveChartMatrix (Λ.up 1 s))
-  let e : Fin m × Fin q ≃ Fin (q * m) := finProdFinEquiv.trans (finCongr (Nat.mul_comm m q))
-  have he : ∀ y : Fin m × Fin q, ((e y : Fin (q * m)) : ℕ) = q * y.1 + y.2 := fun y ↦ by
-    simp [e, finProdFinEquiv_apply_val, add_comm]
-  have hS : pullbackTensorValuation (reindexMatrix K e.symm) (GradedSubspaceFamily.pull q J (q * m) ⊓ coordinateProduct fun i : Fin (q * m) ↦ X i) =
-      indexedSubspaceProduct fun r : Fin q ↦ J m ⊓ coordinateProduct fun j : Fin m ↦ X (q * j + r) := by
-    ext y
-    simp only [mem_pullback_reindex_matrix, coe_subspace_inf, Submodule.mem_inf, mem_indexed_subspace_product, mem_coordinate_pullback_iff, mem_coordinate_product_iff,
-      Function.comp_apply]
-    have hy : ∀ (j : Fin m) (r : Fin q) (h), y (e.symm ⟨q * j + r, h⟩) = y (j, r) := fun j r h ↦ by
-      congr 1; rw [Equiv.symm_apply_eq]; exact Fin.ext (by rw [he])
-    simp only [hy]
-    rw [forall_and, ← e.forall_congr_right]
-    simp [he, forall_comm (α := Fin m)]
-  simp only [jetIntersectionRank, frobenius_pull_jet_fiber]
-  rw [← rank_reindex_subspace e.symm, hS, subspace_rank_product_eq_sum]
-
 end PolynomialFiltrations
 namespace PolynomialFiltrations
 open ValuedFiltration
@@ -1615,6 +1582,7 @@ theorem finite_shifted_jet_pairing_const (hg : g.det ≠ 0) (S : M.Sub Unit) (z 
     cone_pairing_comm z]
   ring
 
+open RankedSubspaceSystem ValuedFiltration SubspaceSystem SubspaceSystem.Sub in
 /-- Frobenius pullback, with both filtration and jet length scaled by its exponent, multiplies the finite pairing by the square of that exponent. -/
 theorem finite_jet_pairing_frobenius_scale Λ s (m : ℕ) z :
     (𝔟.pull Λ).finiteShiftedJetPairing (projectiveChartMatrix s) ((Λ.q : ℝ≥0) • z) (Λ.q * m) =
@@ -1624,9 +1592,28 @@ theorem finite_jet_pairing_frobenius_scale Λ s (m : ℕ) z :
   have hq : (0 : ℝ) < Λ.q := Nat.cast_pos.2 Λ.q_pos
   have hq' := hq.ne'
   have hF := 𝔟.integrable_shifted_jet_rank_diff g' m z 0
+  have frobenius_jet_intersection_rank_eq_sum X : (𝔟.pull Λ).jetIntersectionRank (projectiveChartMatrix s) (Λ.q * m) X =
+        ∑ r : Fin Λ.q, 𝔟.jetIntersectionRank (projectiveChartMatrix (Λ.up 1 s)) m fun j ↦ X (Λ.q * j + r) := by
+    set q := Λ.q
+    set J := 𝔟.jetFiber (projectiveChartMatrix (Λ.up 1 s))
+    let e : Fin m × Fin q ≃ Fin (q * m) := finProdFinEquiv.trans (finCongr (Nat.mul_comm m q))
+    have he : ∀ y : Fin m × Fin q, ((e y : Fin (q * m)) : ℕ) = q * y.1 + y.2 := fun y ↦ by
+      simp [e, finProdFinEquiv_apply_val, add_comm]
+    have hS : pullbackTensorValuation (reindexMatrix K e.symm) (GradedSubspaceFamily.pull q J (q * m) ⊓ coordinateProduct fun i : Fin (q * m) ↦ X i) =
+        indexedSubspaceProduct fun r : Fin q ↦ J m ⊓ coordinateProduct fun j : Fin m ↦ X (q * j + r) := by
+      ext y
+      simp only [mem_pullback_reindex_matrix, coe_subspace_inf, Submodule.mem_inf, mem_indexed_subspace_product, mem_coordinate_pullback_iff, mem_coordinate_product_iff,
+        Function.comp_apply]
+      have hy : ∀ (j : Fin m) (r : Fin q) (h), y (e.symm ⟨q * j + r, h⟩) = y (j, r) := fun j r h ↦ by
+        congr 1; rw [Equiv.symm_apply_eq]; exact Fin.ext (by rw [he])
+      simp only [hy]
+      rw [forall_and, ← e.forall_congr_right]
+      simp [he, forall_comm (α := Fin m)]
+    simp only [jetIntersectionRank, frobenius_pull_jet_fiber]
+    rw [← rank_reindex_subspace e.symm, hS, subspace_rank_product_eq_sum]
   have e w a : (𝔟.pull Λ).shiftedStepJetRank (projectiveChartMatrix s) (Λ.q * m) ((Λ.q : ℝ≥0) • w) a =
       ∑ r : Fin Λ.q, 𝔟.shiftedStepJetRank (projectiveChartMatrix (Λ.up 1 s)) m w ((a - (r : ℕ)) / Λ.q) := by
-    simp only [shiftedStepJetRank, 𝔟.frobenius_jet_intersection_rank_eq_sum Λ s m, smul_filtration_step (mod_cast hq' : (Λ.q : ℝ≥0) ≠ 0)]
+    simp only [shiftedStepJetRank, frobenius_jet_intersection_rank_eq_sum, smul_filtration_step (mod_cast hq' : (Λ.q : ℝ≥0) ≠ 0)]
     congr! 4 with r j
     push_cast
     field_simp
@@ -2202,28 +2189,26 @@ theorem jet_rank_eq_sum_of_bot_top_chain q {X : ℕ → M.Sub Unit} (hX : ∀ i,
       simpa [𝔟.jet_intersection_rank_zero, 𝔟.rank_evaluation_fiber_eq_asymptotic (p := firstRowKernelVector g) fun h ↦ hg (by simp_all [firstRowKernelVector, Matrix.det_fin_two])] using
         𝔟.jet_intersection_rank_add_of_top_tail hg (q := 0) (fun _ _ ↦ rfl) (q + 1)
 
-/-- The finite jet pairing is bounded above by the corresponding fiber pairing times the jet length. -/
-theorem jet_pairing_le_fiber_pairing_mul z (q : ℕ) : 𝔟.finiteShiftedJetPairing g z q ≤ conePairing (ValuedFiltration.unitStep (𝔟.evaluationFiber (firstRowKernelVector g))) z * q := by
-  set S := 𝔟.evaluationFiber (firstRowKernelVector g)
-  have hc (y : M.F) (a : ℝ) : (const S).shiftedStepJetRank g q y a = ∑ i : Fin q, subspaceRank (S ⊓ y.step (a - i)) := by
-    rw [shiftedStepJetRank, jetIntersectionRank, jet_fiber_const S hg, coordinate_product_inf, rank_coordinate_product_eq_sum]
-  have h0 (a : ℝ) : 𝔟.shiftedStepJetRank g q 0 a = (const S).shiftedStepJetRank g q 0 a := by
-    rw [hc, shiftedStepJetRank, 𝔟.jet_rank_eq_sum_of_bot_top_chain hg]
-    intro i
-    simp only [ValuedFiltration.zero_filtration_step]
-    by_cases h : a - i ≤ 0
-    · exact .inr fun j hj ↦ ite_eq_left (by linarith [(Nat.cast_le (α := ℝ)).2 hj])
-    · exact .inl (ite_eq_right h)
-  rw [← finite_shifted_jet_pairing_const hg S, finite_shifted_pairing_eq_integral, finite_shifted_pairing_eq_integral]
-  refine integral_mono (𝔟.integrable_shifted_jet_rank_diff g q z 0) ((const S).integrable_shifted_jet_rank_diff g q z 0) fun a ↦ ?_
-  rw [h0, hc z]
-  gcongr
-  exact 𝔟.jet_rank_le_sum_fiber_ranks hg q _
-
 /-- The asymptotic slope pairing is bounded above by the pairing in the fiber selected by the matrix. -/
 theorem slope_pairing_le_fiber_pairing z : 𝔟.asymptoticJetPairing g z ≤ conePairing (ValuedFiltration.unitStep (𝔟.evaluationFiber (firstRowKernelVector g))) z :=
+  have jet_pairing_le_fiber_pairing_mul (q : ℕ) : 𝔟.finiteShiftedJetPairing g z q ≤ conePairing (ValuedFiltration.unitStep (𝔟.evaluationFiber (firstRowKernelVector g))) z * q := by
+    set S := 𝔟.evaluationFiber (firstRowKernelVector g)
+    have hc (y : M.F) (a : ℝ) : (const S).shiftedStepJetRank g q y a = ∑ i : Fin q, subspaceRank (S ⊓ y.step (a - i)) := by
+      rw [shiftedStepJetRank, jetIntersectionRank, jet_fiber_const S hg, coordinate_product_inf, rank_coordinate_product_eq_sum]
+    have h0 (a : ℝ) : 𝔟.shiftedStepJetRank g q 0 a = (const S).shiftedStepJetRank g q 0 a := by
+      rw [hc, shiftedStepJetRank, 𝔟.jet_rank_eq_sum_of_bot_top_chain hg]
+      intro i
+      simp only [ValuedFiltration.zero_filtration_step]
+      by_cases h : a - i ≤ 0
+      · exact .inr fun j hj ↦ ite_eq_left (by linarith [(Nat.cast_le (α := ℝ)).2 hj])
+      · exact .inl (ite_eq_right h)
+    rw [← finite_shifted_jet_pairing_const hg S, finite_shifted_pairing_eq_integral, finite_shifted_pairing_eq_integral]
+    refine integral_mono (𝔟.integrable_shifted_jet_rank_diff g q z 0) ((const S).integrable_shifted_jet_rank_diff g q z 0) fun a ↦ ?_
+    rw [h0, hc z]
+    gcongr
+    exact 𝔟.jet_rank_le_sum_fiber_ranks hg q _
   le_of_tendsto (𝔟.tendsto_normalized_jet_pairing hg z) (eventually_atTop.2 ⟨1, fun q hq ↦
-    (div_le_iff₀ (by exact_mod_cast hq)).2 (𝔟.jet_pairing_le_fiber_pairing_mul hg z q)⟩)
+    (div_le_iff₀ (by exact_mod_cast hq)).2 (jet_pairing_le_fiber_pairing_mul q)⟩)
 
 end SaturatedGradedFamily
 end PolynomialFiltrations
@@ -2310,11 +2295,6 @@ theorem FiniteGradedFamilyFiltration.jet_norm_sq_eq_mul_self_pairing (q : ℕ) :
   c.generic_pairing_eq_integrated_meet c ▸ ((is_rank_scaled_jet_map hg q).scaled_self_pairing_eq_mapped_norm_sq (jet_bundle_filtration_step hg c q)).symm
 private theorem FiniteGradedFamilyFiltration.jet_norm_eq_sqrt_mul q : radialNorm (c.jetFiber g hg q) = √q * √(c.genericFiberPairing c) := by
   rw [← Real.sqrt_mul (Nat.cast_nonneg q), ← c.jet_norm_sq_eq_mul_self_pairing hg q, Real.sqrt_sq (radial_norm_nonneg _)]
-private theorem FiniteGradedFamilyFiltration.dist_jet_le_sqrt_mul_bundle_dist q : dist (c.jetFiber g hg q) (c'.jetFiber g hg q) ≤ √q * c.genericFiberDistance c' := by
-  rw [FiniteGradedFamilyFiltration.genericFiberDistance, ← Real.sqrt_mul q.cast_nonneg]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [dist_sq_eq_norm_sq_sub_pairing, c.jet_norm_sq_eq_mul_self_pairing hg, c'.jet_norm_sq_eq_mul_self_pairing hg]
-  nlinarith [c.scaled_generic_pairing_le_jet_pairing hg c' q]
 /-- The slope pairing of a convolution bounds the sum of the first slope pairing and the generic pairing of the second filtration. -/
 theorem FiniteGradedFamilyFiltration.slope_pairing_add_le_box (z z' : M.F) {r : ℝ}
     (hr : Tendsto (fun s : OnePoint K ↦ conePairing z' (c.evaluationFiber (toRealCoordinates s))) cofinite (𝓝 r)) :
@@ -2337,7 +2317,12 @@ theorem FiniteGradedFamilyFiltration.slope_pairing_mixed_sub_le_dist (z z' : M.F
     fun q ↦ (sub_div _ _ _).symm) (tendsto_of_secant_bounds_of_affine_lim _) fun q ↦ ?_
   have hq := cone_pairing_four_point_bound (shiftedFiltrationProduct z q) (shiftedFiltrationProduct z' q) (c.jetFiber g hg q) (c'.jetFiber g hg q)
   rw [dist_shifted_product_eq_sqrt_mul] at hq
-  have := mul_le_mul_of_nonneg_left (c.dist_jet_le_sqrt_mul_bundle_dist hg c' q) (by positivity : 0 ≤ √q * dist z z')
+  have dist_jet_le_sqrt_mul_bundle_dist q : dist (c.jetFiber g hg q) (c'.jetFiber g hg q) ≤ √q * c.genericFiberDistance c' := by
+    rw [FiniteGradedFamilyFiltration.genericFiberDistance, ← Real.sqrt_mul q.cast_nonneg]
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [dist_sq_eq_norm_sq_sub_pairing, c.jet_norm_sq_eq_mul_self_pairing hg, c'.jet_norm_sq_eq_mul_self_pairing hg]
+    nlinarith [c.scaled_generic_pairing_le_jet_pairing hg c' q]
+  have := mul_le_mul_of_nonneg_left (dist_jet_le_sqrt_mul_bundle_dist q) (by positivity : 0 ≤ √q * dist z z')
   simp only [FiniteGradedFamilyFiltration.jetPairingDifference]
   linarith [sqrt_mul_mul_sqrt_mul q (dist z z') (c.genericFiberDistance c')]
 /-- A change in slope pairing is bounded above by the input distance times the generic norm of the bundle filtration. -/
@@ -2531,13 +2516,6 @@ theorem sum_monomial_image_coeff_eq (T : K[X] →ₗ[K] K[X]) {e : ℕ} {f : K[X
   conv_rhs => rw [as_sum_range' f e hn]
   simp [finsetSum_coeff, Finset.sum_range, ← smul_X_eq_monomial, mul_comm]
 
-/-- The matrix of a polynomial linear map sends the coefficient vector of a bounded-degree polynomial to the coefficient vector of its image. -/
-theorem polynomial_matrix_action_coeff_vector (T : K[X] →ₗ[K] K[X]) {e : ℕ} (e' : ℕ) {f : K[X]} (hf : f.degree < e)
-    w :
-    generated_subspace_action M.W (polynomialLinearMapMatrix T e e') (coeffVectorOfScalarMultiples e f w) = coeffVectorOfScalarMultiples e' (T f) w := by
-  funext r
-  simp only [generated_subspace_action_apply, polynomialLinearMapMatrix, coeffVectorOfScalarMultiples, smul_smul, ← Finset.sum_smul, sum_monomial_image_coeff_eq T hf]
-
 /-- Truncated matrices compose when the image of every input monomial lies inside the intermediate degree window. -/
 theorem polynomial_matrix_mul_eq_comp (S T : K[X] →ₗ[K] K[X]) {e e' : ℕ} (e'' : ℕ)
     (h : ∀ i < e, (T (X ^ i)).degree < e') :
@@ -2578,21 +2556,6 @@ def coordinateProductFamily (g : Matrix (Fin 2) (Fin 2) K) (A : ℕ → M.Sub Un
   (coordinateProduct fun j : Fin e ↦ A j).map (homogeneousSubstitutionMatrix g e)
 
 
-/-- A basis polynomial times a vector in its indexed subspace yields a coefficient vector in the transformed product. -/
-theorem binary_basis_coeff_vector_mem (g : Matrix (Fin 2) (Fin 2) K) (A : ℕ → M.Sub Unit) {e j : ℕ} (hj : j < e)
-    {w}
-    (hw : (fun _ ↦ w) ∈ (A j).1) : coeffVectorOfScalarMultiples e (binaryFormBasisPolynomial g e j) w ∈ (coordinateProductFamily g A e).1 := by
-  classical
-  rw [coordinateProductFamily, mem_subspace_map]
-  refine ⟨Pi.single (⟨j, hj⟩ : Fin e) w, (mem_coordinate_product_iff _ _).2 fun i ↦ ?_, ?_⟩
-  · rcases eq_or_ne i ⟨j, hj⟩ with rfl | hi
-    · simpa using hw
-    · convert (A i).1.zero_mem using 1
-      exact funext fun _ ↦ by simp [Pi.single_eq_of_ne hi]
-  · rw [binary_basis_matrix_action_eq_sum, Fintype.sum_eq_single (⟨j, hj⟩ : Fin e)]
-    · simp
-    exact fun i hi ↦ funext fun r ↦ by simp [coeffVectorOfScalarMultiples, Pi.single_eq_of_ne hi]
-
 /-- A polynomial divisible by the prescribed row power contributes to the transformed product when its vector belongs to every relevant component. -/
 theorem row_pow_mul_coeff_vector_mem {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det ≠ 0) (A : ℕ → M.Sub Unit)
     {e i : ℕ} {w : M.W}
@@ -2606,7 +2569,18 @@ theorem row_pow_mul_coeff_vector_mem {g : Matrix (Fin 2) (Fin 2) K} (hg : g.det 
     simp only [mul_smul_comm, binaryFormBasisPolynomial, ← mul_assoc, ← pow_add,
       show e - i - 1 - (k : ℕ) = e - 1 - (i + k) by omega]
   rw [hb, coeff_vector_smul_polynomial]
-  exact (coordinateProductFamily g A e).1.smul_mem _ (binary_basis_coeff_vector_mem g A hk (hw _ (Nat.le_add_right i k)))
+  have binary_basis_coeff_vector_mem {j : ℕ} (hj : j < e) {w} (hw : (fun _ ↦ w) ∈ (A j).1) : coeffVectorOfScalarMultiples e (binaryFormBasisPolynomial g e j) w ∈ (coordinateProductFamily g A e).1 := by
+    classical
+    rw [coordinateProductFamily, mem_subspace_map]
+    refine ⟨Pi.single (⟨j, hj⟩ : Fin e) w, (mem_coordinate_product_iff _ _).2 fun i ↦ ?_, ?_⟩
+    · rcases eq_or_ne i ⟨j, hj⟩ with rfl | hi
+      · simpa using hw
+      · convert (A i).1.zero_mem using 1
+        exact funext fun _ ↦ by simp [Pi.single_eq_of_ne hi]
+    · rw [binary_basis_matrix_action_eq_sum, Fintype.sum_eq_single (⟨j, hj⟩ : Fin e)]
+      · simp
+      exact fun i hi ↦ funext fun r ↦ by simp [coeffVectorOfScalarMultiples, Pi.single_eq_of_ne hi]
+  exact (coordinateProductFamily g A e).1.smul_mem _ (binary_basis_coeff_vector_mem hk (hw _ (Nat.le_add_right i k)))
 
 /-- A linear map sends one transformed product into another when its basis images have the specified divisibility and their component subspaces are ordered. -/
 theorem map_binary_basis_le_of_divisibility (g : Matrix (Fin 2) (Fin 2) K) {g' : Matrix (Fin 2) (Fin 2) K}
@@ -2620,7 +2594,10 @@ theorem map_binary_basis_le_of_divisibility (g : Matrix (Fin 2) (Fin 2) K) {g' :
   rw [mem_subspace_pullback, generated_subspace_action_mul, binary_basis_matrix_action_eq_sum, map_sum]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   obtain ⟨f, hf, hT⟩ := h i i.2
-  rw [polynomial_matrix_action_coeff_vector T e' (binary_form_basis_degree_lt g i.2), hT]
+  have polynomial_matrix_action_coeff_vector {f : K[X]} (hf : f.degree < e) w : generated_subspace_action M.W (polynomialLinearMapMatrix T e e') (coeffVectorOfScalarMultiples e f w) = coeffVectorOfScalarMultiples e' (T f) w := by
+    funext r
+    simp only [generated_subspace_action_apply, polynomialLinearMapMatrix, coeffVectorOfScalarMultiples, smul_smul, ← Finset.sum_smul, sum_monomial_image_coeff_eq T hf]
+  rw [polynomial_matrix_action_coeff_vector (binary_form_basis_degree_lt g i.2), hT]
   exact row_pow_mul_coeff_vector_mem hg' A' (fun r hr ↦ subspace_le_iff_coe_le.1 (hA i r hr) ((mem_coordinate_product_iff _ x).1 hx i)) hf
 
 /-- Adding at least the multiplier degree to the window ensures its multiplication matrix maps the family into the larger level. -/

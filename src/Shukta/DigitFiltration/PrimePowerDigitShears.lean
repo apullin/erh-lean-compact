@@ -106,29 +106,6 @@ private theorem dense_zsmul_log_circle_sqrt_two (hp3 : 3 ≤ p) :
     aesop))
   omega
 
-open DigitReplication SingleDigitFiltrationSystem RankedSubspaceSystem DigitProbability in
-/-- The weight square integral for the single-digit measure is invariant under normalized scaling by the square root of two. -/
-private theorem integral_weight_sq_scale_sqrt_two (D : SingleDigitFiltrationSystem W)
-    {γ : ℝ → ℝ≥0} (hγ : IsDigitWeight p γ) :
-    ∫ μ, (γ μ : ℝ) * γ μ ∂D.m = ∫ μ, ((γ ∘ scaleModPrimePower p √2) μ : ℝ) * (γ ∘ scaleModPrimePower p √2) μ ∂D.m := by
-  set t : (Σ _ : Unit, Fin 2) → ℕ ↪ ℕ :=
-    fun a ↦ ⟨fun k ↦ 2 * k + a.2, fun k k' h ↦ by simp_all⟩
-  have hs : HasLeaveOneOutProjection fun _ : Unit ↦ .refl ℕ := by simp
-  have ht : HasLeaveOneOutProjection t := by
-    rintro ⟨⟨⟩, i⟩ ⟨⟨⟩, j⟩ hij
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨k, rfl⟩ ⟨k', hk⟩
-    change 2 * k' + (j : ℕ) = 2 * k + i at hk
-    grind
-  obtain ⟨M₀, φ, ψ, hφ, hψ, x, -, -, hx⟩ :=
-    exists_common_model_for_digit_replication (q := fun _ : Unit ↦ 2) (fun _ ↦ two_pos) hs ht D
-  have u := coordinate_digit_uniform (Fact.out : p.Prime).two_le
-  have hγ' := isDigitWeight_comp_scale_mod_prime hγ (c := √2) (by positivity)
-  have e := (map_filtration_pairing φ hφ (x ((), ⟨γ, hγ⟩)) (x ((), ⟨γ, hγ⟩))).trans (map_filtration_pairing ψ hψ _ _).symm
-  simp only [(hx () _).1, (hx () _).2, t, Nat.cast_ofNat, fin_two_filtration_convolution, cone_pairing_self, radial_norm_smul, mul_pow, radial_norm_sq_box] at e
-  simp [← cone_pairing_self, cone_pairing_eq_joint_moment D hγ hγ (u _), cone_pairing_eq_joint_moment D hγ' hγ' (u _), pairing_eq_zero_of_indep (indep_coordinate_digits_of_ne (coordinate_index_injective.ne zero_ne_one)) ((is_equivariant_replication_family D hγ').replication_bound _ (u 0)) ((D.eqv _ hγ').idempotent_fixes_image (u 0)) ((D.eqv _ hγ').idempotent_fixes_image (u 1))] at e ⊢
-  linarith
-
 open DigitReplication RankedSubspaceSystem Fact in
 theorem SingleDigitFiltrationSystem.finitePower (D : SingleDigitFiltrationSystem W) {σ : Type} [Fintype σ] [DecidableEq σ] (q : σ → ℕ) (hq : ∀ α, 0 < q α)
     {E : σ → DigitSampleSpace → ZMod p} (hE : IsLocallyUniform fun ω α ↦ E α ω) : ∃ E' : (Σ α, Fin (q α)) → DigitSampleSpace → ZMod p, IsLocallyUniform (fun ω a ↦ E' a ω) ∧ ∃ (M₀ : RankedSubspaceSystem.{0} (PrimeFieldClosure p)) (φ ψ : M₀.toSubspaceSystem.Hom W.M.toSubspaceSystem)
@@ -168,13 +145,32 @@ theorem measure_eq_log_of_sqrt_two_invariant (hp : 3 ≤ p) (m : Measure ℝ) [I
         restrict_congr_set Ico_ae_eq_Ioc, (AddCircle.measurePreserving_mk _ 0).map_eq]
     _ = logDigitMeasure p := map_log_circle_then_exp_eq log_measure_compl_interval
 
+open DigitReplication SingleDigitFiltrationSystem RankedSubspaceSystem DigitProbability in
 /-- The common single-digit measure agrees with the logarithmic measure for primes at least three. -/
 theorem SingleDigitFiltrationSystem.digit_measure_eq_logDigitMeasure (D : SingleDigitFiltrationSystem W) (hp : 3 ≤ p) : D.m = logDigitMeasure p := by
   obtain ⟨hfin, hsupp, hTotalValuationComparison⟩ := D.digit_measure_finite_support_mass
   refine measure_eq_log_of_sqrt_two_invariant hp D.m hsupp hTotalValuationComparison ?_
   have hNormalizedWeightCondition := DigitReplication.measurable_scale_mod_prime (p := p) √2
   ext A hA
-  have key := integral_weight_sq_scale_sqrt_two D (SpecialFiberModel.isDigitWeight_one.nonneg_memLp_indicator hA)
+  have integral_weight_sq_scale_sqrt_two {γ : ℝ → ℝ≥0} (hγ : IsDigitWeight p γ) : ∫ μ, (γ μ : ℝ) * γ μ ∂D.m = ∫ μ, ((γ ∘ scaleModPrimePower p √2) μ : ℝ) * (γ ∘ scaleModPrimePower p √2) μ ∂D.m := by
+    set t : (Σ _ : Unit, Fin 2) → ℕ ↪ ℕ :=
+      fun a ↦ ⟨fun k ↦ 2 * k + a.2, fun k k' h ↦ by simp_all⟩
+    have hs : HasLeaveOneOutProjection fun _ : Unit ↦ .refl ℕ := by simp
+    have ht : HasLeaveOneOutProjection t := by
+      rintro ⟨⟨⟩, i⟩ ⟨⟨⟩, j⟩ hij
+      refine Set.disjoint_left.2 ?_
+      rintro _ ⟨k, rfl⟩ ⟨k', hk⟩
+      change 2 * k' + (j : ℕ) = 2 * k + i at hk
+      grind
+    obtain ⟨M₀, φ, ψ, hφ, hψ, x, -, -, hx⟩ :=
+      exists_common_model_for_digit_replication (q := fun _ : Unit ↦ 2) (fun _ ↦ two_pos) hs ht D
+    have u := coordinate_digit_uniform (Fact.out : p.Prime).two_le
+    have hγ' := isDigitWeight_comp_scale_mod_prime hγ (c := √2) (by positivity)
+    have e := (map_filtration_pairing φ hφ (x ((), ⟨γ, hγ⟩)) (x ((), ⟨γ, hγ⟩))).trans (map_filtration_pairing ψ hψ _ _).symm
+    simp only [(hx () _).1, (hx () _).2, t, Nat.cast_ofNat, fin_two_filtration_convolution, cone_pairing_self, radial_norm_smul, mul_pow, radial_norm_sq_box] at e
+    simp [← cone_pairing_self, cone_pairing_eq_joint_moment D hγ hγ (u _), cone_pairing_eq_joint_moment D hγ' hγ' (u _), pairing_eq_zero_of_indep (indep_coordinate_digits_of_ne (coordinate_index_injective.ne zero_ne_one)) ((is_equivariant_replication_family D hγ').replication_bound _ (u 0)) ((D.eqv _ hγ').idempotent_fixes_image (u 0)) ((D.eqv _ hγ').idempotent_fixes_image (u 1))] at e ⊢
+    linarith
+  have key := integral_weight_sq_scale_sqrt_two (SpecialFiberModel.isDigitWeight_one.nonneg_memLp_indicator hA)
   have hcomp : A.indicator (1 : ℝ → ℝ≥0) ∘ scaleModPrimePower p √2 = (scaleModPrimePower p √2 ⁻¹' A).indicator 1 := rfl
   have hsq (B : Set ℝ) μ : (↑(B.indicator (1 : ℝ → ℝ≥0) μ) : ℝ) * ↑(B.indicator (1 : ℝ → ℝ≥0) μ) = B.indicator (1 : ℝ → ℝ) μ := by
     by_cases h : μ ∈ B <;> simp [h]
@@ -1468,34 +1464,6 @@ theorem SameTruncationFibers.frame_truncation_sum (h : SameTruncationFibers E L)
   rw [frame_truncation_sum_eq_depth_sum (h.unitIntervalMeasure hE), frame_truncation_sum_eq_depth_sum hE]
   exact finset_box_fold_congr_on fun i hi ↦ h.lower_frame_full_eq_of_same_fibers (mem_range.1 hi).le
 
-theorem lower_frame_indep_upper_digits (hE : IsLocallyUniform fun ω α ↦ E α ω) {i : ℕ} (hi : i ≤ n) : Indep (lowerFrameTruncation i E) (upperFrameDigits i E) :=
-  indep_of_disjoint_uniform_coordinates (uniform_full_digit_tuple hE) (fun q ↦ (q.2 : ℕ) < i)
-    (fun ω ω' hd ↦ funext fun α ↦ (DigitCombination.truncate_eq_iff_low_digits_eq hi).2 fun k hk ↦ hd (α, ⟨k, hk.trans_le hi⟩) hk)
-    fun ω ω' hd ↦ funext fun a ↦ hd a.1 (not_lt.2 a.2)
-
-/-- Completing a block supported filtration to a scaled full filtration yields an opposite with a pairing criterion for compatibility. -/
-theorem opposite_from_block_completion {B : DigitBlock} {x setupCost : W.M.F} (hxc : IsNonpositiveOnFixedPoints setupCost ∧ B.IsFinitelySupportedSubspace setupCost) (hx : IsNonpositiveOnFixedPoints x ∧ B.IsFinitelySupportedSubspace x) {ϱ : ℝ≥0}
-    (h : x ⊞₂ setupCost = ϱ • B.top W) : IsOppositeFiltration x (setupCost ⊞₂ ϱ • B.negateInput W) ∧ IsNonpositiveOnFixedPoints (setupCost ⊞₂ ϱ • B.negateInput W) ∧
-      B.IsFinitelySupportedSubspace (setupCost ⊞₂ ϱ • B.negateInput W) ∧
-      ∀ u, B.IsFinitelySupportedSubspace u → ϱ * conePairing u (B.top W) ≤ conePairing u x + conePairing u setupCost → IsSplitAlongFiltration x (setupCost ⊞₂ ϱ • B.negateInput W) u := by
-  have K := (block_fixed_set_is_closed_cone (X := W.M.F) B).1
-  rcases eq_or_ne ϱ 0 with rfl | hShiftNonneg
-  · rw [zero_smul_cone_point] at h
-    rw [zero_smul_cone_point, box_zero_right]
-    refine ⟨h, hxc.1, hxc.2, fun u _ hu ↦ (IsOppositeFiltration.is_split_along_iff_flat_locus h).2 ?_⟩
-    have h1 := pairing_sum_le_pairing_box u x setupCost
-    rw [h, cone_pairing_zero_right] at h1
-    show conePairing u x + conePairing u setupCost = 0
-    simp at hu
-    linarith
-  have hChangeOfBasisEq : ∀ y : W.M.F, ϱ • ϱ⁻¹ • y = y := by simp_all
-  obtain ⟨hPreservedCondition, hN, hon, hk⟩ := complementPair ⟨hx.1.smul _, K.smul _ _ hx.2⟩ ⟨hxc.1.smul _, K.smul _ _ hxc.2⟩ (by rw [← smul_box_distrib, h, smul_smul, inv_mul_cancel₀ hShiftNonneg, one_smul])
-  have hPointwiseRewrite : ϱ • (ϱ⁻¹ • setupCost ⊞₂ B.negateInput W) = setupCost ⊞₂ ϱ • B.negateInput W := by rw [smul_box_distrib, hChangeOfBasisEq]
-  refine ⟨by simpa only [hChangeOfBasisEq, hPointwiseRewrite] using hPreservedCondition.smul ϱ, hPointwiseRewrite ▸ hN.smul ϱ, hPointwiseRewrite ▸ K.smul ϱ _ hon, fun u hu hle ↦ ?_⟩
-  simpa only [hChangeOfBasisEq, hPointwiseRewrite] using hPreservedCondition.is_split_along_scale_pair ((hk u hu).2 (by
-    rw [cone_pairing_smul_right, cone_pairing_smul_right, ← mul_add, NNReal.coe_inv, ← div_eq_inv_mul, le_div_iff₀ (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hShiftNonneg))]
-    linarith)) ϱ
-
 /-- The frame truncation sum admits a block supported opposite compatible with outside filtrations and with filtrations fixed by any individual digit layer. -/
 theorem exists_frame_truncation_opposite (hE : IsLocallyUniform fun ω α ↦ E α ω) {B : DigitBlock} (hB : B.Is fun ω α ↦ E α ω) :
     ∃ oppositeFiltration, IsOppositeFiltration (frameTruncationSum W n E) oppositeFiltration ∧ (IsNonpositiveOnFixedPoints (frameTruncationSum W n E) ∧ B.IsFinitelySupportedSubspace (frameTruncationSum W n E)) ∧
@@ -1506,8 +1474,11 @@ theorem exists_frame_truncation_opposite (hE : IsLocallyUniform fun ω α ↦ E 
   have hon : ∀ x ∈ 𝒦, IsNonpositiveOnFixedPoints x ∧ B.IsFinitelySupportedSubspace x := fun x hx ↦ ⟨h.replication_bound x hx, (h.fix x hx).on hB.ge⟩
   have hm' : ∀ i ∈ range n, kernelPartitionFiltration W (upperFrameDigits i E) ∈ 𝒦 := fun i _ ↦ h.discretized_realization_degree_bound _ (fun _ k ↦ i ≤ k) fun ω ω' ↦ by
     simp only [funext_iff, Subtype.forall, Prod.forall, Fin.forall_iff]
+  have lower_frame_indep_upper_digits {i : ℕ} (hi : i ≤ n) : Indep (lowerFrameTruncation i E) (upperFrameDigits i E) := indep_of_disjoint_uniform_coordinates (uniform_full_digit_tuple hE) (fun q ↦ (q.2 : ℕ) < i)
+      (fun ω ω' hd ↦ funext fun α ↦ (DigitCombination.truncate_eq_iff_low_digits_eq hi).2 fun k hk ↦ hd (α, ⟨k, hk.trans_le hi⟩) hk)
+      fun ω ω' hd ↦ funext fun a ↦ hd a.1 (not_lt.2 a.2)
   have hT : ∀ i ≤ n, B.top W = kernelPartitionFiltration W (lowerFrameTruncation i E) ⊞₂ kernelPartitionFiltration W (upperFrameDigits i E) := fun i hi ↦ by
-    rw [hB.top, ← (partition_joint_eq_box_of_indep (lower_frame_indep_upper_digits hE hi)).1]
+    rw [hB.top, ← (partition_joint_eq_box_of_indep (lower_frame_indep_upper_digits hi)).1]
     refine (partitionFiltration_eq_of_mutual_factor (fun ω ω' hw ↦ Prod.ext (funext fun α ↦ congrArg (reducedSubspaceHom p i) (congrFun hw α))
       (funext fun a ↦ congrArg (zmodBaseDigit p a.1.2) (congrFun hw a.1.1))) fun ω ω' hw ↦ funext fun α ↦ ?_).symm
     exact DigitCombination.zmod_eq_of_all_digits_eq fun k hk ↦ if hki : k < i then
@@ -1517,17 +1488,37 @@ theorem exists_frame_truncation_opposite (hE : IsLocallyUniform fun ω α ↦ E 
     rw [frame_truncation_sum_eq_depth_sum hE, ← h.flat.finset_box_fold_pointwise_box (fun i hi ↦ h.low (mem_range.1 hi).le) hm', show (n : ℝ≥0) = ((range n).card : ℝ≥0) by simp, ← finset_box_const_eq_card_smul]
     exact finset_box_fold_congr_on fun i hi ↦ (hT i (mem_range.1 hi).le).symm
   have hx := hon _ h.frame_truncation_sum
+  have opposite_from_block_completion {x setupCost : W.M.F} (hxc : IsNonpositiveOnFixedPoints setupCost ∧ B.IsFinitelySupportedSubspace setupCost) (hx : IsNonpositiveOnFixedPoints x ∧ B.IsFinitelySupportedSubspace x) {ϱ : ℝ≥0} (h : x ⊞₂ setupCost = ϱ • B.top W) : IsOppositeFiltration x (setupCost ⊞₂ ϱ • B.negateInput W) ∧ IsNonpositiveOnFixedPoints (setupCost ⊞₂ ϱ • B.negateInput W) ∧
+        B.IsFinitelySupportedSubspace (setupCost ⊞₂ ϱ • B.negateInput W) ∧
+        ∀ u, B.IsFinitelySupportedSubspace u → ϱ * conePairing u (B.top W) ≤ conePairing u x + conePairing u setupCost → IsSplitAlongFiltration x (setupCost ⊞₂ ϱ • B.negateInput W) u := by
+    have K := (block_fixed_set_is_closed_cone (X := W.M.F) B).1
+    rcases eq_or_ne ϱ 0 with rfl | hShiftNonneg
+    · rw [zero_smul_cone_point] at h
+      rw [zero_smul_cone_point, box_zero_right]
+      refine ⟨h, hxc.1, hxc.2, fun u _ hu ↦ (IsOppositeFiltration.is_split_along_iff_flat_locus h).2 ?_⟩
+      have h1 := pairing_sum_le_pairing_box u x setupCost
+      rw [h, cone_pairing_zero_right] at h1
+      show conePairing u x + conePairing u setupCost = 0
+      simp at hu
+      linarith
+    have hChangeOfBasisEq : ∀ y : W.M.F, ϱ • ϱ⁻¹ • y = y := by simp_all
+    obtain ⟨hPreservedCondition, hN, hon, hk⟩ := complementPair ⟨hx.1.smul _, K.smul _ _ hx.2⟩ ⟨hxc.1.smul _, K.smul _ _ hxc.2⟩ (by rw [← smul_box_distrib, h, smul_smul, inv_mul_cancel₀ hShiftNonneg, one_smul])
+    have hPointwiseRewrite : ϱ • (ϱ⁻¹ • setupCost ⊞₂ B.negateInput W) = setupCost ⊞₂ ϱ • B.negateInput W := by rw [smul_box_distrib, hChangeOfBasisEq]
+    refine ⟨by simpa only [hChangeOfBasisEq, hPointwiseRewrite] using hPreservedCondition.smul ϱ, hPointwiseRewrite ▸ hN.smul ϱ, hPointwiseRewrite ▸ K.smul ϱ _ hon, fun u hu hle ↦ ?_⟩
+    simpa only [hChangeOfBasisEq, hPointwiseRewrite] using hPreservedCondition.is_split_along_scale_pair ((hk u hu).2 (by
+      rw [cone_pairing_smul_right, cone_pairing_smul_right, ← mul_add, NNReal.coe_inv, ← div_eq_inv_mul, le_div_iff₀ (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hShiftNonneg))]
+      linarith)) ϱ
   obtain ⟨hP, hN, hD, hk⟩ := opposite_from_block_completion (hon _ (h.flat.finset_box_fold_mem_cone hm')) hx hsum
   refine ⟨_, hP, hx, ⟨hN, hD⟩, fun y hy ↦ (away_compatible_with_opposite hP hx ⟨hN, hD⟩ hy).1, fun i hi y hy ↦ hk y ((hy.mono fun ω ω' hw ↦ funext fun α ↦ congrArg (zmodBaseDigit p i) (congrFun hw α)).on hB.ge) ?_⟩
   have key : ∀ j ∈ range n, conePairing y (B.top W) = conePairing y (kernelPartitionFiltration W (lowerFrameTruncation j E)) + conePairing y (kernelPartitionFiltration W (upperFrameDigits j E)) := by
     intro j hj
     have hjn := (mem_range.1 hj).le
     rcases lt_or_ge i j with hij | hji
-    · obtain ⟨e1, e2⟩ := pairing_joint_full_of_indep (lower_frame_indep_upper_digits hE hjn) (hy.mono fun ω ω' hw ↦ funext fun α ↦
+    · obtain ⟨e1, e2⟩ := pairing_joint_full_of_indep (lower_frame_indep_upper_digits hjn) (hy.mono fun ω ω' hw ↦ funext fun α ↦
         (DigitCombination.truncate_eq_iff_low_digits_eq hjn).1 (congrFun hw α) i hij)
-      rw [hT j hjn, ← (partition_joint_eq_box_of_indep (lower_frame_indep_upper_digits hE hjn)).1, e1, e2, add_zero]
-    · obtain ⟨e1, e2⟩ := pairing_joint_full_of_indep (lower_frame_indep_upper_digits hE hjn).symm (hy.mono fun ω ω' hw ↦ funext fun α ↦ congrFun hw ⟨(α, ⟨i, hi⟩), hji⟩)
-      rw [hT j hjn, cone_box_comm, ← (partition_joint_eq_box_of_indep (lower_frame_indep_upper_digits hE hjn).symm).1, e1, e2, zero_add]
+      rw [hT j hjn, ← (partition_joint_eq_box_of_indep (lower_frame_indep_upper_digits hjn)).1, e1, e2, add_zero]
+    · obtain ⟨e1, e2⟩ := pairing_joint_full_of_indep (lower_frame_indep_upper_digits hjn).symm (hy.mono fun ω ω' hw ↦ funext fun α ↦ congrFun hw ⟨(α, ⟨i, hi⟩), hji⟩)
+      rw [hT j hjn, cone_box_comm, ← (partition_joint_eq_box_of_indep (lower_frame_indep_upper_digits hjn).symm).1, e1, e2, zero_add]
   have hs := sum_congr rfl key
   rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul] at hs
   rw [frame_truncation_sum_eq_depth_sum hE, NNReal.coe_natCast, hs]
@@ -1719,17 +1710,6 @@ private theorem exists_translate_of_digit_plane (D : SingleDigitFiltrationSystem
     ← projective_line_eval_standard_pair v, ← ha, ← hb]
   cases v <;> rfl
 
-private theorem negligible_in_single_digit_model (D : SingleDigitFiltrationSystem W) {u : W.M.F} (hu : IsGloballyDigitFixed u) :
-    (D.B (.refl ℕ)).IsDigitOrthogonal u := by
-  refine (D.B _).digit_orthogonal_of_pairing_nonneg (fun d hd ↦ ?_) fun φ hφ ↦ ?_
-  · have hf := uniform_linear_digit_of_ne_zero (ι := .refl ℕ) hd
-    rw [D.link _ 1 d isDigitWeight_one hd, cone_pairing_comm, ((D.is_equivariant_replication_family isDigitWeight_one).replication_bound _ hf).pairing_invariant_eq_zero
-      (((D.eqv 1 isDigitWeight_one).idempotent_fixes_image hf).finite_support_of_local_fixedness hf.1) hu]
-  · obtain ⟨n, hn⟩ := (eventually_dual_supported_range hφ).exists
-    rw [show (D.B _).H 1 φ = finiteHyperplaneFiltration W (.refl ℕ) (range n) φ from
-      D.H_one_eq_initial_kernel_box_complement _ φ n (dual_supported_range_iff_tail_zero.1 hn) hφ.1, cone_pairing_comm,
-      (hyperplane_realization_replication_bound _ φ).pairing_invariant_eq_zero ⟨_, finite_hyperplane_filtration_supported _ φ⟩ hu]
-
 section FiniteGradedFamilyFiltration
 
 variable (D : SingleDigitFiltrationSystem W) {e e' : DigitSampleSpace → ZMod p} {γ γ' : ℝ → ℝ≥0}
@@ -1769,11 +1749,20 @@ theorem plane_digit_convolution_nonnegative : IsNonpositiveOnFixedPoints (realPl
       projective_conv_singleton, invFun_prime_field_point_apply]
     · simp [z]
     · simp +contextual [z]
+  have negligible_in_single_digit_model {u : W.M.F} (hu : IsGloballyDigitFixed u) : (D.B (.refl ℕ)).IsDigitOrthogonal u := by
+    refine (D.B _).digit_orthogonal_of_pairing_nonneg (fun d hd ↦ ?_) fun φ hφ ↦ ?_
+    · have hf := uniform_linear_digit_of_ne_zero (ι := .refl ℕ) hd
+      rw [D.link _ 1 d isDigitWeight_one hd, cone_pairing_comm, ((D.is_equivariant_replication_family isDigitWeight_one).replication_bound _ hf).pairing_invariant_eq_zero
+        (((D.eqv 1 isDigitWeight_one).idempotent_fixes_image hf).finite_support_of_local_fixedness hf.1) hu]
+    · obtain ⟨n, hn⟩ := (eventually_dual_supported_range hφ).exists
+      rw [show (D.B _).H 1 φ = finiteHyperplaneFiltration W (.refl ℕ) (range n) φ from
+        D.H_one_eq_initial_kernel_box_complement _ φ n (dual_supported_range_iff_tail_zero.1 hn) hφ.1, cone_pairing_comm,
+        (hyperplane_realization_replication_bound _ φ).pairing_invariant_eq_zero ⟨_, finite_hyperplane_filtration_supported _ φ⟩ hu]
   have h := ((D.B _).fiber_line_box_eq_box_fibers linearIndependent_digit_basis_pair hγ C z
     (fun v _ ↦ by
       dsimp [z]
       split_ifs
-      exacts [negligible_in_single_digit_model D hu, (D.B _).is_fiber_cone_digit_orthogonal.cone.zero]) s).2
+      exacts [negligible_in_single_digit_model hu, (D.B _).is_fiber_cone_digit_orthogonal.cone.zero]) s).2
   rw [hz] at h
   exact h.le
 
@@ -2935,12 +2924,6 @@ private theorem shear_delta_single_eq_zero_of_off_even {s : Finset ℕ} {m : ℕ
   rw [shear_delta_apply_eq_sum]
   simp_all
 
-private theorem shear_delta_apply_even_single {s : Finset ℕ} {l : ℕ} (hl : l ∈ s) :
-    shearDelta q s (single (2 * l) 1) = single (2 * l + 1) 1 := by
-  rw [shear_delta_apply_eq_sum,
-    sum_eq_single l (fun b _ hb ↦ by simp_all) (absurd hl)]
-  simp
-
 /-- The finitary automorphism given by the identity plus the square zero coordinate transfer map. -/
 private def finiteShearAut (q : ℕ) (s : Finset ℕ) : finitaryLinearAutomorphismGroup (ZMod q) :=
   ⟨LinearEquiv.ofLinearMap (1 + shearDelta q s) (1 - shearDelta q s)
@@ -2952,9 +2935,6 @@ private def finiteShearAut (q : ℕ) (s : Finset ℕ) : finitaryLinearAutomorphi
         have := le_sup (f := id) hl
         grind]⟩⟩
 
-private theorem shear_equiv_apply {s : Finset ℕ} x :
-    (finiteShearAut q s).1 x = x + shearDelta q s x := rfl
-
 /-- Every finite set of coordinate pairs admits a renaming with the prescribed shear action. -/
 theorem exists_coordinate_shear [NeZero q] (hq : 2 ≤ q) (s : Finset ℕ) : ∃ σ, IsCoordinateShear q s σ := by
   let ι := Function.Embedding.refl ℕ
@@ -2964,6 +2944,11 @@ theorem exists_coordinate_shear [NeZero q] (hq : 2 ≤ q) (s : Finset ℕ) : ∃
   have hT : T.image (digitCoordinate q <| ι ·) ⊆ both q s := by
     simp only [T, image_union, image_image]
     rfl
+  have shear_delta_apply_even_single {l : ℕ} (hl : l ∈ s) : shearDelta q s (single (2 * l) 1) = single (2 * l + 1) 1 := by
+    rw [shear_delta_apply_eq_sum,
+      sum_eq_single l (fun b _ hb ↦ by simp_all) (absurd hl)]
+    simp
+  have shear_equiv_apply x : (finiteShearAut q s).1 x = x + shearDelta q s x := rfl
   refine ⟨asymptoticSlope q ι g, Renaming.mono (finitary_renaming_on_support_union ι hq (fun m hm ↦ by
     rw [shear_equiv_apply, shear_delta_single_eq_zero_of_off_even fun l hl e ↦ hm (by aesop), add_zero])) (union_subset hT
     ((image_subset_image (biUnion_subset.2 (fun m hm ↦ by
@@ -3122,13 +3107,6 @@ private theorem modular_digit_eq_iff_coordinate_eq m ω ω' :
   rw [tensorFunctional, tensorFunctional, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (lt ω), Nat.mod_eq_of_lt (lt ω'),
     Fin.val_inj]
 
-private theorem coord_family_dependsOn_image q (ι : ℕ ↪ ℕ) (s : Finset ℕ) :
-    DependsOn (fun ω (l : s) ↦ tensorFunctional q (ι l) ω) ↑(s.image fun l ↦ digitCoordinate q (ι l)) := by
-  intro x y h
-  funext l
-  exact congrArg (fun n : ℕ ↦ (n : ZMod q))
-    (congrArg _ (h _ (Finset.mem_coe.2 (Finset.mem_image_of_mem _ l.2))))
-
 theorem transformed_basis_family_uniform (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) {σ} [Fintype σ] [DecidableEq σ] (i : σ ↪ ℕ) :
     IsLocallyUniform fun ω α ↦ transformedBasisCoordinate ι g (i α) ω := by
   convert (IsLocallyUniform.renameDigits (uniform_of_distinct_digit_coordinates (two_le_residue_prime p j) (i.trans ι)) (asymptoticSlope _ ι g)) using 1
@@ -3152,8 +3130,13 @@ theorem rename_transformed_coord_eq_mul (g' : PrimePowerFinitaryAut p j) l : ren
 
 theorem transformed_disjoint_subfamilies_indep ι (g : PrimePowerFinitaryAut p j) {s t : Finset ℕ} (h : Disjoint s t) :
     Indep (fun ω (l : s) ↦ transformedBasisCoordinate ι g l ω) fun ω (l : t) ↦ transformedBasisCoordinate ι g l ω := by
-  convert (Indep.renameDigits (indep_of_disjoint_coordinate_support (coord_family_dependsOn_image (p ^ (j + 1)) ι s)
-    (coord_family_dependsOn_image (p ^ (j + 1)) ι t)
+  have coord_family_dependsOn_image q (s : Finset ℕ) : DependsOn (fun ω (l : s) ↦ tensorFunctional q (ι l) ω) ↑(s.image fun l ↦ digitCoordinate q (ι l)) := by
+    intro x y h
+    funext l
+    exact congrArg (fun n : ℕ ↦ (n : ZMod q))
+      (congrArg _ (h _ (Finset.mem_coe.2 (Finset.mem_image_of_mem _ l.2))))
+  convert (Indep.renameDigits (indep_of_disjoint_coordinate_support (coord_family_dependsOn_image (p ^ (j + 1)) s)
+    (coord_family_dependsOn_image (p ^ (j + 1)) t)
     ((Finset.disjoint_image fun _ _ e ↦ ι.injective (digit_coordinate_eq_iff_copy_eq.1 e)).2 h))
     (asymptoticSlope _ ι g)) using 1 <;> funext ω l <;> exact congrFun (transformed_coord_eq_rename_standard ι g l) ω
 
@@ -3163,11 +3146,6 @@ theorem basis_renaming_fixes_away {I : Finset RichIndex} {z : W.M.F} (h : IsFixe
   refine h _ _ (finitary_renaming_on_prefix_support ι (two_le_residue_prime p j) hn) (Finset.disjoint_left.2 fun a ha hb ↦ ?_)
   obtain ⟨l, -, rfl⟩ := Finset.mem_image.1 hb
   simp_all
-
-theorem block_supported_in_basis_range (hg : finitaryLinearAutomorphismGroup.HasFiniteSupportBound g d) {l} (hl : l < d) {z : W.M.F} (h : (transformedCoordinateBlock ι g l).IsFinitelySupportedSubspace z) :
-    IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) ι d) z := by
-  simpa using IsFixedOffCoordinates.renaming (IsFixedOffCoordinates.mono (y := (asymptoticSlope _ ι g)⁻¹ • z) h
-    (Finset.singleton_subset_iff.2 (mem_coordinate_range_iff.2 ⟨l, hl, rfl⟩))) (finitary_renaming_on_prefix_support ι (two_le_residue_prime p j) hg)
 
 def IsWeightStable (W : PrimeFiberFilteredSystem p) (ι : ℕ ↪ ℕ) (g : PrimePowerFinitaryAut p j) :=
   {z | ∀ l, MetricCone.FlatLocus ((transformedCoordinateBlock ι g l).top W) ((transformedCoordinateBlock ι g l).negateInput W) z}
@@ -3180,13 +3158,10 @@ theorem basis_compatible_set_is_cone : IsBoxCone (IsWeightStable W ι g) := by
   · exact (o l).is_split_along_iff_flat_locus.1
       ((o l).is_split_along_box ((o l).is_split_along_iff_flat_locus.2 (hx l)) ((o l).is_split_along_iff_flat_locus.2 (hy l)))
 
-private theorem rename_coordinate_complement_eq_self {a : DigitRenamingGroup} {I} (h : Renaming a.1 I) :
-    a • digitSupportComplement W I = digitSupportComplement W I :=
-  (DigitBlock.block_complement_eq_of_support_eq (B := ⟨a, I⟩) (B' := DigitBlock.replicatedSupport I) h.renaming_fixes_coord_and_compl.2).trans (one_smul _ _)
-
 open DigitProbabilityLemmas Equiv in
 theorem rename_preserves_coordinate_opposites {a : DigitRenamingGroup} {I} (h : Renaming a.1 I) :
     a • kernelPartitionFiltration W (restrictDigitCoordinates I) = kernelPartitionFiltration W (restrictDigitCoordinates I) ∧ a • digitSupportComplement W I = digitSupportComplement W I := by
+  have rename_coordinate_complement_eq_self {I} (h : Renaming a.1 I) : a • digitSupportComplement W I = digitSupportComplement W I := (DigitBlock.block_complement_eq_of_support_eq (B := ⟨a, I⟩) (B' := DigitBlock.replicatedSupport I) h.renaming_fixes_coord_and_compl.2).trans (one_smul _ _)
   refine ⟨?_, rename_coordinate_complement_eq_self h⟩
   rw [smul_partitionFiltration a ⟨I, depends_on_restrict_digit_coordinates I⟩]
   refine partitionFiltration_eq_of_mutual_factor (fun _ _ e ↦ (depends_on_rename_of_renaming h (depends_on_restrict_digit_coordinates I))
@@ -3213,7 +3188,10 @@ theorem signed_basis_filtration_supported (hg : finitaryLinearAutomorphismGroup.
   refine IsBoxCone.finsetBoxFold hc fun l hl ↦ ?_
   have hCoordinateBound := Finset.mem_range.1 (hβ hl)
   obtain ⟨ht, hn⟩ := DigitBlock.finitely_supported_top (W := W) (transformedCoordinateBlock ι g l)
-  exact hc.box _ (hc.smul _ _ (block_supported_in_basis_range hg hCoordinateBound ht)) _ (hc.smul _ _ (block_supported_in_basis_range hg hCoordinateBound hn))
+  have block_supported_in_basis_range {l} (hl : l < d) {z : W.M.F} (h : (transformedCoordinateBlock ι g l).IsFinitelySupportedSubspace z) : IsFixedOffCoordinates (prefixDigitCoordinates (p ^ (j + 1)) ι d) z := by
+    simpa using IsFixedOffCoordinates.renaming (IsFixedOffCoordinates.mono (y := (asymptoticSlope _ ι g)⁻¹ • z) h
+      (Finset.singleton_subset_iff.2 (mem_coordinate_range_iff.2 ⟨l, hl, rfl⟩))) (finitary_renaming_on_prefix_support ι (two_le_residue_prime p j) hg)
+  exact hc.box _ (hc.smul _ _ (block_supported_in_basis_range hCoordinateBound ht)) _ (hc.smul _ _ (block_supported_in_basis_range hCoordinateBound hn))
 
 open DigitBlock Finset in
 /-- A single mirror renaming transports every signed filtration whose basis change and coefficients are supported below the cutoff. -/
@@ -3248,18 +3226,15 @@ private theorem disjoint_support_compatible_with_block {I J : Finset RichIndex} 
     MetricCone.FlatLocus (kernelPartitionFiltration W (restrictDigitCoordinates I)) (digitSupportComplement W I) x :=
   (partition_and_support_complement_opposite I).is_split_along_iff_flat_locus.1 fun t ↦ away_subspace_compatible_support_pair (h.complCoordPartition hd t)
 
-omit [W.IsDense] in
-private theorem compatible_of_inverse_smul_compatible (r : DigitRenamingGroup) {a b z : W.M.F} (hp : MetricCone.FlatLocus a b (r⁻¹ • z)) :
-    MetricCone.FlatLocus (r • a) (r • b) z := by
-  unfold MetricCone.FlatLocus at hp ⊢
-  rw [← smul_inv_smul r z, pairing_smul_eq, pairing_smul_eq]
-  simp_all
-
 /-- A filtration lies in the compatible set when its inverse transport is supported away from each coordinate or entirely on that coordinate. -/
 theorem mem_basis_compatible_of_support_pattern {I : Finset RichIndex} {z : W.M.F} (h : IsFixedOffCoordinates I ((asymptoticSlope _ ι g)⁻¹ • z))
     (hI : ∀ l, digitCoordinate (p ^ (j + 1)) (ι l) ∉ I ∨ I ⊆ {digitCoordinate (p ^ (j + 1)) (ι l)}) : z ∈ IsWeightStable W ι g := by
   intro l
   rw [DigitBlock.partition_filtration_eq_box_complement]
+  have compatible_of_inverse_smul_compatible (r : DigitRenamingGroup) {a b : W.M.F} (hp : MetricCone.FlatLocus a b (r⁻¹ • z)) : MetricCone.FlatLocus (r • a) (r • b) z := by
+    unfold MetricCone.FlatLocus at hp ⊢
+    rw [← smul_inv_smul r z, pairing_smul_eq, pairing_smul_eq]
+    simp_all
   apply compatible_of_inverse_smul_compatible
   rcases hI l with hn | hsub
   · exact disjoint_support_compatible_with_block h (Finset.disjoint_singleton_left.2 hn)

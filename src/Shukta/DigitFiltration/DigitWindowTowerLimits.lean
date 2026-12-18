@@ -1115,16 +1115,14 @@ open Shukta.ArithmeticShukta
 variable {A : ArithmeticShukta} (d : ShuktaDegree A) {k : ℕ} (E : IntegralNodeFamily A k) {p : ℤ × ℤ}
 
 open Classical Finset in
-theorem discretized_realization_is_fg {x : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) {δ : ℝ} (θ : ℝ) (h : 0 < δ) (a : ℝ≥0) :
-    A.IsFinitelyGeneratedFiltration (((A.F x).discretizeLevels δ θ h).truncateRange a) := open ValuedFiltration in by
-  refine ⟨finite_range_discretize_then_truncate _ θ h a, fun b ↦ ?_⟩
-  simp only [step_truncate_range, step_discretize_levels]
-  split_ifs <;> apply isGeneratedSubspace_of_mem_gen
-  exacts [top_mem_generating_filtration_steps A, ⟨x, _, hx, rfl⟩, bot_mem_generating_filtration_steps A]
-
 theorem has_discretized_degree_bound : d.HasDiscretizedRealizationDegreeBound 2000 := by
   intro x δ θ h a hx
-  have hfin := discretized_realization_is_fg (A := A) hx θ h a
+  have discretized_realization_is_fg {x : IndexedPartitionFiltration RichIndex} (hx : x.HasFiniteFiltrationSupport) {δ : ℝ} (h : 0 < δ) : A.IsFinitelyGeneratedFiltration (((A.F x).discretizeLevels δ θ h).truncateRange a) := open ValuedFiltration in by
+    refine ⟨finite_range_discretize_then_truncate _ θ h a, fun b ↦ ?_⟩
+    simp only [step_truncate_range, step_discretize_levels]
+    split_ifs <;> apply isGeneratedSubspace_of_mem_gen
+    exacts [top_mem_generating_filtration_steps A, ⟨x, _, hx, rfl⟩, bot_mem_generating_filtration_steps A]
+  have hfin := discretized_realization_is_fg hx h
   refine ⟨hfin, ?_⟩
   have hs0 : 0 ≤ x.norm := by simp [IndexedPartitionFiltration.norm, hx]
   have hs : 0 < x.norm + δ := by linarith
@@ -1665,40 +1663,6 @@ theorem local_map_rank_le_residue_image_rank {A : ArithmeticShukta} (P : Nat.Pri
   rw [← hsum, ← hR, (A.res P).M.rel_add bot_le le_top]
   gcongr
 
-theorem local_shift_pullback_rank_le {A : ArithmeticShukta} (P : Nat.Primes) {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι]
-    [DecidableEq κ] (t : Matrix κ ι ℤ) (S : A.M.Sub ι) :
-    (A.pl P).T.endomorphismRank (A.localSubspaceOrderHom P S ⊓ ((A.pl P).T.approx_tensor_pow 1 ((A.pl P).T.o.pow κ)).pullbackTensorValuation t) ≤
-      subspaceRank (A.red P S ⊓ pullbackTensorValuation (castIntMatrix (primeFieldAlgClosure P) t) ⊥) := by
-  set T := (A.pl P).T
-  set u' : Matrix κ (ι ⊕ κ) ℤ := Matrix.fromCols t (((P : ℕ) : ℤ) • (1 : Matrix κ κ ℤ))
-  set K := integerMatrixKernelPart u' (S.degree_direct_sum_of_generated ⊤) with hK
-  refine (ENNReal.toReal_mono (ShiftedIntervalQuotient.rel_lower_interval_ne_top (SaturationCalculus.map_le_base_pow_of_le _ (A.local_image_pure_and_rank_eq P K).1.2.1)) (T.rel_le_rel_of_left_le ?_ _)).trans
-    ((local_map_rank_le_residue_image_rank P (leftBlockProjectionMatrix ι κ) K).trans (strictMono_subspace_rank.monotone ?_))
-  · let : Module ℤ T.W := T.mod
-    rw [hK, loc_int_kernel_part_eq, A.localization_preserves_direct_sum, local_subspace_map_top, subspace_le_iff_coe_le]
-    intro x hx
-    have hxt := mem_subspace_pullback.1 (subspace_le_iff_coe_le.1 inf_le_right hx)
-    rw [local_base_shift_one_eq_prime_image, mem_subspace_map] at hxt
-    obtain ⟨y, hy, hyx⟩ := hxt
-    have h0 : Sum.elim x (-y) ∈ (pullbackTensorValuation u' (⊥ : T.Sub κ)).1 := by
-      rw [mem_subspace_pullback, generated_action_fromCols_apply]
-      simp only [Sum.elim_inl, Sum.elim_inr]
-      rw [map_neg, hyx, add_neg_cancel]
-      simp
-    refine mem_subspace_map.2 ⟨Sum.elim x (-y), ?_, by
-      simpa only [SaturatedSubspaceRealization.cast_int_matrix_int, Function.comp_def, Sum.elim_inl] using
-        SubspaceDegreeConstruction.action_leftBlockProjectionMatrix (R := ℤ) (Sum.elim x (-y))⟩
-    exact ⟨mem_subspace_direct_sum.2 ⟨subspace_le_iff_coe_le.1 inf_le_left hx, Submodule.neg_mem _ hy⟩, h0⟩
-  have hK' := red_inf_comap_le P u' (S.degree_direct_sum_of_generated ⊤) ⊥
-  rw [A.reduction_preserves_direct_sum, red_top_eq_top, red_bot_eq_bot] at hK'
-  refine (subspace_map_mono _ hK').trans (subspace_le_iff_coe_le.2 fun x hx ↦ ?_)
-  obtain ⟨z, hz, rfl⟩ := mem_subspace_map.1 hx
-  have hz2 := mem_subspace_pullback.1 (subspace_le_iff_coe_le.1 inf_le_right hz)
-  rw [SaturatedSubspaceRealization.cast_int_matrix_from_cols, generated_action_fromCols_apply, cast_left_projection_eq_from_cols,
-    generated_subspace_action_zero_apply, add_zero] at hz2
-  rw [coe_subspace_inf, SubspaceDegreeConstruction.action_leftBlockProjectionMatrix]
-  exact ⟨(mem_subspace_direct_sum.1 (subspace_le_iff_coe_le.1 inf_le_left hz)).1, mem_subspace_pullback.2 hz2⟩
-
 /-- Identifies the residue matrix image rank with the local endomorphism rank of the integral matrix image. -/
 theorem residue_image_rank_eq_local_map_rank {A : ArithmeticShukta} (P : Nat.Primes) {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι]
     [DecidableEq κ] (t : Matrix κ ι ℤ) (S : A.M.Sub ι) :
@@ -1716,8 +1680,39 @@ theorem residue_image_rank_eq_local_map_rank {A : ArithmeticShukta} (P : Nat.Pri
         ← T.rel_eq_rel_inf_right X, T.rel_add (inf_le_inf_left X hpi) inf_le_left, T.rel_eq_rel_inf_right X]
       congr 2
       exact T.rel_eq_of_inf_eq (by order)
+  have local_shift_pullback_rank_le [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ] : (A.pl P).T.endomorphismRank (A.localSubspaceOrderHom P S ⊓ ((A.pl P).T.approx_tensor_pow 1 ((A.pl P).T.o.pow κ)).pullbackTensorValuation t) ≤
+        subspaceRank (A.red P S ⊓ pullbackTensorValuation (castIntMatrix (primeFieldAlgClosure P) t) ⊥) := by
+    set T := (A.pl P).T
+    set u' : Matrix κ (ι ⊕ κ) ℤ := Matrix.fromCols t (((P : ℕ) : ℤ) • (1 : Matrix κ κ ℤ))
+    set K := integerMatrixKernelPart u' (S.degree_direct_sum_of_generated ⊤) with hK
+    refine (ENNReal.toReal_mono (ShiftedIntervalQuotient.rel_lower_interval_ne_top (SaturationCalculus.map_le_base_pow_of_le _ (A.local_image_pure_and_rank_eq P K).1.2.1)) (T.rel_le_rel_of_left_le ?_ _)).trans
+      ((local_map_rank_le_residue_image_rank P (leftBlockProjectionMatrix ι κ) K).trans (strictMono_subspace_rank.monotone ?_))
+    · let : Module ℤ T.W := T.mod
+      rw [hK, loc_int_kernel_part_eq, A.localization_preserves_direct_sum, local_subspace_map_top, subspace_le_iff_coe_le]
+      intro x hx
+      have hxt := mem_subspace_pullback.1 (subspace_le_iff_coe_le.1 inf_le_right hx)
+      rw [local_base_shift_one_eq_prime_image, mem_subspace_map] at hxt
+      obtain ⟨y, hy, hyx⟩ := hxt
+      have h0 : Sum.elim x (-y) ∈ (pullbackTensorValuation u' (⊥ : T.Sub κ)).1 := by
+        rw [mem_subspace_pullback, generated_action_fromCols_apply]
+        simp only [Sum.elim_inl, Sum.elim_inr]
+        rw [map_neg, hyx, add_neg_cancel]
+        simp
+      refine mem_subspace_map.2 ⟨Sum.elim x (-y), ?_, by
+        simpa only [SaturatedSubspaceRealization.cast_int_matrix_int, Function.comp_def, Sum.elim_inl] using
+          SubspaceDegreeConstruction.action_leftBlockProjectionMatrix (R := ℤ) (Sum.elim x (-y))⟩
+      exact ⟨mem_subspace_direct_sum.2 ⟨subspace_le_iff_coe_le.1 inf_le_left hx, Submodule.neg_mem _ hy⟩, h0⟩
+    have hK' := red_inf_comap_le P u' (S.degree_direct_sum_of_generated ⊤) ⊥
+    rw [A.reduction_preserves_direct_sum, red_top_eq_top, red_bot_eq_bot] at hK'
+    refine (subspace_map_mono _ hK').trans (subspace_le_iff_coe_le.2 fun x hx ↦ ?_)
+    obtain ⟨z, hz, rfl⟩ := mem_subspace_map.1 hx
+    have hz2 := mem_subspace_pullback.1 (subspace_le_iff_coe_le.1 inf_le_right hz)
+    rw [SaturatedSubspaceRealization.cast_int_matrix_from_cols, generated_action_fromCols_apply, cast_left_projection_eq_from_cols,
+      generated_subspace_action_zero_apply, add_zero] at hz2
+    rw [coe_subspace_inf, SubspaceDegreeConstruction.action_leftBlockProjectionMatrix]
+    exact ⟨(mem_subspace_direct_sum.1 (subspace_le_iff_coe_le.1 inf_le_left hz)).1, mem_subspace_pullback.2 hz2⟩
   linarith [rank_eq_matrix_image_add_kernel (castIntMatrix _ t) (A.red P S),
-    local_shift_pullback_rank_le P t S, A.reduction_preserves_rank P S, (A.local_image_pure_and_rank_eq P S).2]
+    local_shift_pullback_rank_le, A.reduction_preserves_rank P S, (A.local_image_pure_and_rank_eq P S).2]
 
 namespace ExactJoinEmbeddings
 
@@ -2320,44 +2315,6 @@ theorem pointwise_shift_conditions_of_profile (h : HasShiftProfileConditions t l
     fun i hi ↦ by simp [realProfileSlice, h.prefixAggregate.2.2.2 i hi],
     fun i ↦ h.profile_le_succ_add_increment i μ, h.depth_ge_cutoff_add_error_margin⟩
 
-private lemma bounded_decreasing_integer_step {g : ℝ → ℕ → ℝ} (N : ℕ) (h : HasShiftProfileConditions t lam e S k i₀ n om)
-    (hm : ∀ i, Measurable fun μ ↦ g μ i) :
-    (let Adm μ := IsAdmissible e (shortScaleRatio t μ) (longScaleRatio lam μ) (realProfileSlice om μ) n i₀
-     let f i μ := if 0 < μ then (g μ i).toNNReal else 0
-     (∀ {μ}, Adm μ → (∀ i, realProfileSlice om μ i ≤ S) → ∀ i < N, g μ i ≤ S + 1 + n) →
-     (∀ {μ}, Adm μ → ∀ i, i + 1 < N → g μ (i + 1) ≤ max (g μ i) 0) →
-     (∀ {μ}, Adm μ → ∀ {i}, N ≤ i → g μ i = 0) →
-     IsBoundedDecreasingDigitProfile N f ∧ ∀ i μ, (f i μ : ℝ) ≤ S + n + 2) := by
-  intro Adm f hB hmono hz
-  have hN : 0 ≤ S + 1 + n := by linarith [(om 0 0).2.trans (h.profile_height_le_scale 0 0)]
-  have hb i μ : f i μ ≤ (S + 1 + n).toNNReal := by
-    dsimp [f]
-    split_ifs with hmu
-    · have H := pointwise_shift_conditions_of_profile h hmu
-      apply Real.toNNReal_le_toNNReal
-      by_cases hi : i < N
-      · exact hB H (h.profile_height_le_scale · μ) i hi
-      · rwa [hz H (by omega)]
-    · exact zero_le
-  refine ⟨⟨fun i ↦ (hm i).real_toNNReal.ite (measurableSet_lt measurable_const measurable_id) measurable_const,
-    ⟨_, hb⟩, fun i μ ↦ ?_, fun i hi ↦ funext fun μ ↦ ?_⟩, fun i μ ↦ ?_⟩
-  · dsimp [f]
-    split_ifs with hmu
-    · have H := pointwise_shift_conditions_of_profile h hmu
-      refine max_le ?_ (le_max_right _ _)
-      by_cases hi : i + 1 < N
-      · exact hmono H i hi
-      · rw [hz H (by omega)]
-        exact le_max_right _ _
-    · rfl
-  · dsimp [f]
-    split_ifs with hmu
-    · simp [hz (pointwise_shift_conditions_of_profile h hmu) hi]
-    · rfl
-  · have h' := NNReal.coe_le_coe.2 (hb i μ)
-    rw [Real.coe_toNNReal _ hN] at h'
-    linarith
-
 private lemma coe_integer_step_le_of_bound (h : HasShiftProfileConditions t lam e S k i₀ n om) :
     (let B N (f : ℕ → ℝ → ℝ≥0) := IsBoundedDecreasingDigitProfile N f ∧ ∀ i μ, (f i μ : ℝ) ≤ S + n + 2
      B n (pS t lam e om n) ∧ B n (lowerShiftDigitProfile t lam e om n) ∧
@@ -2367,10 +2324,45 @@ private lemma coe_integer_step_le_of_bound (h : HasShiftProfileConditions t lam 
   obtain ⟨hA, hP, hW⟩ := measurable_shift_profile_parameters h
   obtain ⟨mp, mq, mU, mL, ma, mc, mu, ml, -⟩ := measurable_shift_budget hA hP hW
   let Adm μ := IsAdmissible e (shortScaleRatio t μ) (longScaleRatio lam μ) (realProfileSlice om μ) n i₀
+  have bounded_decreasing_integer_step {g : ℝ → ℕ → ℝ} (N : ℕ) (hm : ∀ i, Measurable fun μ ↦ g μ i) : (let Adm μ := IsAdmissible e (shortScaleRatio t μ) (longScaleRatio lam μ) (realProfileSlice om μ) n i₀
+       let f i μ := if 0 < μ then (g μ i).toNNReal else 0
+       (∀ {μ}, Adm μ → (∀ i, realProfileSlice om μ i ≤ S) → ∀ i < N, g μ i ≤ S + 1 + n) →
+       (∀ {μ}, Adm μ → ∀ i, i + 1 < N → g μ (i + 1) ≤ max (g μ i) 0) →
+       (∀ {μ}, Adm μ → ∀ {i}, N ≤ i → g μ i = 0) →
+       IsBoundedDecreasingDigitProfile N f ∧ ∀ i μ, (f i μ : ℝ) ≤ S + n + 2) := by
+    intro Adm f hB hmono hz
+    have hN : 0 ≤ S + 1 + n := by linarith [(om 0 0).2.trans (h.profile_height_le_scale 0 0)]
+    have hb i μ : f i μ ≤ (S + 1 + n).toNNReal := by
+      dsimp [f]
+      split_ifs with hmu
+      · have H := pointwise_shift_conditions_of_profile h hmu
+        apply Real.toNNReal_le_toNNReal
+        by_cases hi : i < N
+        · exact hB H (h.profile_height_le_scale · μ) i hi
+        · rwa [hz H (by omega)]
+      · exact zero_le
+    refine ⟨⟨fun i ↦ (hm i).real_toNNReal.ite (measurableSet_lt measurable_const measurable_id) measurable_const,
+      ⟨_, hb⟩, fun i μ ↦ ?_, fun i hi ↦ funext fun μ ↦ ?_⟩, fun i μ ↦ ?_⟩
+    · dsimp [f]
+      split_ifs with hmu
+      · have H := pointwise_shift_conditions_of_profile h hmu
+        refine max_le ?_ (le_max_right _ _)
+        by_cases hi : i + 1 < N
+        · exact hmono H i hi
+        · rw [hz H (by omega)]
+          exact le_max_right _ _
+      · rfl
+    · dsimp [f]
+      split_ifs with hmu
+      · simp [hz (pointwise_shift_conditions_of_profile h hmu) hi]
+      · rfl
+    · have h' := NNReal.coe_le_coe.2 (hb i μ)
+      rw [Real.coe_toNNReal _ hN] at h'
+      linarith
   have clip (N : ℕ) {g : ℝ → ℕ → ℝ} (hm : ∀ i, Measurable fun μ ↦ g μ i)
       (hb : ∀ {μ}, Adm μ → (∀ i, realProfileSlice om μ i ≤ S) → ∀ i < N, g μ i ≤ S + 1 + n)
       (hs : ∀ {μ}, Adm μ → ∀ i, i + 1 < N → g μ (i + 1) ≤ max (g μ i) 0) :=
-    bounded_decreasing_integer_step (g := fun μ i ↦ if i < N then g μ i else 0) N h
+    bounded_decreasing_integer_step (g := fun μ i ↦ if i < N then g μ i else 0) N
       (fun i ↦ .ite (.const _) (hm i) measurable_const)
       (fun H hS i hi ↦ by simpa [hi] using hb H hS i hi)
       (fun H i hi ↦ by simpa [hi, show i < N by omega] using hs H i hi)
@@ -2380,17 +2372,17 @@ private lemma coe_integer_step_le_of_bound (h : HasShiftProfileConditions t lam 
     let a := interlaced_profiles_order H i (by omega)
     let b := interlaced_profiles_order H (i + 1) hi
     And.intro (a.2.2.2.trans a.2.2.1) (b.2.2.1.trans a.2.2.2)
-  refine ⟨bounded_decreasing_integer_step n h mp
+  refine ⟨bounded_decreasing_integer_step n mp
       (fun H hS i _ ↦ (shift_bounds_interlace H i).2.2.1.trans (depth_le_weight_budget_sum H hS))
       (fun H i _ ↦ le_max_of_le_left ((shift_bounds_interlace H i).2.2.2.trans (shift_bounds_interlace H i).2.1)) (fun H _ hi ↦ (local_scale_factor_zero_at_depth H hi).2.2),
-    bounded_decreasing_integer_step n h mq
+    bounded_decreasing_integer_step n mq
       (fun H hS i _ ↦ ((shift_bounds_interlace H i).2.1.trans (shift_bounds_interlace H i).2.2.1).trans (depth_le_weight_budget_sum H hS))
       (fun H i _ ↦ le_max_of_le_left ((shift_bounds_interlace H (i + 1)).2.1.trans (shift_bounds_interlace H i).2.2.2)) (fun H _ hi ↦ (local_scale_factor_zero_at_depth H hi).2.1),
-    bounded_decreasing_integer_step n h mU (fun H hS i _ ↦ (upper_envelope_le_budget H hS i).1) ?_ (fun H _ hi ↦ (upper_envelope_zero_at_depth H hi).1),
-    bounded_decreasing_integer_step n h mL (fun H hS i _ ↦ (upper_envelope_le_budget H hS i).2) ?_ (fun H _ hi ↦ (upper_envelope_zero_at_depth H hi).2),
+    bounded_decreasing_integer_step n mU (fun H hS i _ ↦ (upper_envelope_le_budget H hS i).1) ?_ (fun H _ hi ↦ (upper_envelope_zero_at_depth H hi).1),
+    bounded_decreasing_integer_step n mL (fun H hS i _ ↦ (upper_envelope_le_budget H hS i).2) ?_ (fun H _ hi ↦ (upper_envelope_zero_at_depth H hi).2),
     clip n (fun i ↦ (mu i).sub_const _) ?_ ?_, clip n (fun i ↦ (ml i).sub_const _) ?_ ?_,
     clip n mc ?_ ?_,
-    bounded_decreasing_integer_step (n + 1) h (fun i ↦ .ite (.const _) (ma i) measurable_const) ?_ ?_ (fun _ _ hi ↦ if_neg (by omega))⟩
+    bounded_decreasing_integer_step (n + 1) (fun i ↦ .ite (.const _) (ma i) measurable_const) ?_ ?_ (fun _ _ hi ↦ if_neg (by omega))⟩
   · intro μ H i hi
     have hj : i < n := by omega
     dsimp only
@@ -2569,27 +2561,6 @@ open Polynomial Shukta Shukta.DigitFiltrations
 section Field
 variable {k : Type} [Field k]
 
-/-- A coprime polynomial pair fixes a point when its fiber polynomial vanishes identically or has nonzero projective order there. -/
-theorem projective_fixed_of_fiber_order {f g : k[X]} (h : IsCoprime f g) {v : OnePoint k}
-    (statusFlagWeight : fiberEquationPolynomial v f g = 0 ∨ projectiveVanishingOrder v (polynomialPairNatDegree f g) (fiberEquationPolynomial v f g) ≠ 0) : evalProjectivePolynomialPair f g v = v := by
-  induction v using OnePoint.rec with
-  | infty =>
-    have hf : f.coeff (polynomialPairNatDegree f g) = 0 := by
-      rcases statusFlagWeight with statusFlagWeight | statusFlagWeight
-      · simp_all
-      · simp at statusFlagWeight
-        exact coeff_eq_zero_of_natDegree_lt (by omega)
-    simp [evalProjectivePolynomialPair, projectiveRatio, hf]
-  | coe v =>
-    have he := sub_eq_zero.mp (by
-      rcases statusFlagWeight with hz | hn
-      · simpa using congrArg (eval v) hz
-      · simp_all)
-    obtain ⟨u, w, h⟩ := h
-    have hf : f.eval v ≠ 0 := fun h0 ↦ by
-      simpa [h0, he] using congrArg (eval v) h
-    simp [evalProjectivePolynomialPair, projectiveRatio, hf, he]
-
 open Classical Finset UniformWeightBounds in
 /-- The diagonal node score is bounded by fixed-point weights minus moving-point weights and twice the polynomial pair degree. -/
 theorem diagonal_score_le_signed_fixed_weights (a : OnePoint k → ℕ) (N : Finset (OnePoint k)) {f g : k[X]} (h : IsCoprime f g) :
@@ -2600,12 +2571,30 @@ theorem diagonal_score_le_signed_fixed_weights (a : OnePoint k → ℕ) (N : Fin
   have h1 : ∑ v ∈ N with evalProjectivePolynomialPair f g v = v, valuation_node_pairing_bound (a v) (id v) (id v) f g ≤
       ∑ v ∈ N with evalProjectivePolynomialPair f g v = v, (a v : ℤ) :=
     sum_le_sum fun v _ ↦ node_score_le_weight _ _ _ _ _
+  have projective_fixed_of_fiber_order {v : OnePoint k} (statusFlagWeight : fiberEquationPolynomial v f g = 0 ∨ projectiveVanishingOrder v (polynomialPairNatDegree f g) (fiberEquationPolynomial v f g) ≠ 0) : evalProjectivePolynomialPair f g v = v := by
+    induction v using OnePoint.rec with
+    | infty =>
+      have hf : f.coeff (polynomialPairNatDegree f g) = 0 := by
+        rcases statusFlagWeight with statusFlagWeight | statusFlagWeight
+        · simp_all
+        · simp at statusFlagWeight
+          exact coeff_eq_zero_of_natDegree_lt (by omega)
+      simp [evalProjectivePolynomialPair, projectiveRatio, hf]
+    | coe v =>
+      have he := sub_eq_zero.mp (by
+        rcases statusFlagWeight with hz | hn
+        · simpa using congrArg (eval v) hz
+        · simp_all)
+      obtain ⟨u, w, h⟩ := h
+      have hf : f.eval v ≠ 0 := fun h0 ↦ by
+        simpa [h0, he] using congrArg (eval v) h
+      simp [evalProjectivePolynomialPair, projectiveRatio, hf, he]
   have h2 : ∑ v ∈ N with ¬ evalProjectivePolynomialPair f g v = v, valuation_node_pairing_bound (a v) (id v) (id v) f g =
       ∑ v ∈ N with ¬ evalProjectivePolynomialPair f g v = v, -(a v : ℤ) :=
     sum_congr rfl fun v hv ↦ by
       dsimp only [id]
-      rw [node_score_eq_min_of_ne_zero (a v) v v fun h0 ↦ (mem_filter.mp hv).2 (projective_fixed_of_fiber_order h (.inl h0)),
-        not_not.1 fun h1 ↦ (mem_filter.mp hv).2 (projective_fixed_of_fiber_order h (.inr h1))]
+      rw [node_score_eq_min_of_ne_zero (a v) v v fun h0 ↦ (mem_filter.mp hv).2 (projective_fixed_of_fiber_order (.inl h0)),
+        not_not.1 fun h1 ↦ (mem_filter.mp hv).2 (projective_fixed_of_fiber_order (.inr h1))]
       omega
   simp_all
 

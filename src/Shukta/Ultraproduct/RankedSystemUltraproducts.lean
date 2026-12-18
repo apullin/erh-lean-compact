@@ -229,28 +229,6 @@ theorem tendsto_rel_to_ultrafilter_product_rel (S T : ∀ i, (M i).toSubspaceSys
 abbrev sym (N : RelativeRankSubspaceSystem.{u} R) (A B : N.toSubspaceSystem.Sub ι) : ℝ≥0∞ := N.rel A B + N.rel B A
 
 open ENat Nat in
-/-- A finite or convergent infinite sequence with prescribed pairwise tail bounds admits a common center satisfying those bounds. -/
-theorem exists_center_of_tail_bounds {N : RelativeRankSubspaceSystem.{u} R} (T : ℕ → N.toSubspaceSystem.Sub ι) {δ : ℕ → ℝ≥0∞}
-    (hδ : Tendsto δ atTop (𝓝 0))
-    (m : ℕ∞) (hm : m = ⊤ → N.IsRelRankComplete) (h : ∀ n : ℕ, n < m → ∀ j ≤ n, edist (T j) (T n) ≤ δ j) :
-    ∃ B, ∀ j : ℕ, j < m → edist (T j) B ≤ δ j := by
-  induction m using recTopCoe with
-  | top =>
-    obtain ⟨B, hB⟩ := exists_limit_of_valuation_cauchy (hm rfl)
-      (EMetric.cauchySeq_iff.2 fun ε hε ↦ by
-        obtain ⟨k, hk⟩ := eventually_atTop.1 (hδ.eventually (gt_mem_nhds hε))
-        refine ⟨k, fun a ha b hb ↦ ?_⟩
-        rcases le_total a b with hab | hab
-        · exact (h b (natCast_lt_top b) a hab).trans_lt (hk a ha)
-        · rw [edist_comm]
-          exact (h a (natCast_lt_top a) b hab).trans_lt (hk b hb))
-    exact ⟨B, fun j _ ↦ le_of_tendsto (tendsto_const_nhds.edist hB) (eventually_atTop.2
-      ⟨j, fun n hn ↦ h n (natCast_lt_top n) j hn⟩)⟩
-  | coe k =>
-    refine ⟨T (k - 1), fun j hj ↦ ?_⟩
-    rw [cast_lt] at hj
-    exact h _ (cast_lt.2 (by omega)) j (by omega)
-
 /-- Coordinate completeness on the intersection of countably many ultrafilter sets gives a product subspace satisfying prescribed Cauchy tail bounds. -/
 theorem exists_ultralimit_of_cauchy_bounds
     (hc : ∃ s : ℕ → Set I, (∀ n, s n ∈ 𝒰) ∧ ∀ i, (∀ n, i ∈ s n) → (M i).IsRelRankComplete)
@@ -261,7 +239,24 @@ theorem exists_ultralimit_of_cauchy_bounds
   obtain ⟨m, hm1, hComparisonInequality⟩ := exists_ultrafilter_diagonal_cutoff 𝒰 _ (fun n ↦
     Eventually.and (hs n) <| (Set.finite_Iic n).eventually_all.2 fun j hj ↦
       (((tendsto_rel_to_ultrafilter_product_rel 𝒰 M (S j) (S n)).add (tendsto_rel_to_ultrafilter_product_rel 𝒰 M (S n) (S j))).eventually (gt_mem_nhds (h n j hj))).mono fun _ ↦ le_of_lt)
-  choose B hB using fun i ↦ exists_center_of_tail_bounds (fun n ↦ S n i) hδ (m i)
+  have exists_center_of_tail_bounds {N : RelativeRankSubspaceSystem.{u} R} (T : ℕ → N.toSubspaceSystem.Sub ι) (m : ℕ∞) (hm : m = ⊤ → N.IsRelRankComplete) (h : ∀ n : ℕ, n < m → ∀ j ≤ n, edist (T j) (T n) ≤ δ j) : ∃ B, ∀ j : ℕ, j < m → edist (T j) B ≤ δ j := by
+    induction m using recTopCoe with
+    | top =>
+      obtain ⟨B, hB⟩ := exists_limit_of_valuation_cauchy (hm rfl)
+        (EMetric.cauchySeq_iff.2 fun ε hε ↦ by
+          obtain ⟨k, hk⟩ := eventually_atTop.1 (hδ.eventually (gt_mem_nhds hε))
+          refine ⟨k, fun a ha b hb ↦ ?_⟩
+          rcases le_total a b with hab | hab
+          · exact (h b (natCast_lt_top b) a hab).trans_lt (hk a ha)
+          · rw [edist_comm]
+            exact (h a (natCast_lt_top a) b hab).trans_lt (hk b hb))
+      exact ⟨B, fun j _ ↦ le_of_tendsto (tendsto_const_nhds.edist hB) (eventually_atTop.2
+        ⟨j, fun n hn ↦ h n (natCast_lt_top n) j hn⟩)⟩
+    | coe k =>
+      refine ⟨T (k - 1), fun j hj ↦ ?_⟩
+      rw [cast_lt] at hj
+      exact h _ (cast_lt.2 (by omega)) j (by omega)
+  choose B hB using fun i ↦ exists_center_of_tail_bounds (fun n ↦ S n i) (m i)
     (fun htop ↦ hCardinalityPos i fun n ↦ (hComparisonInequality i n (htop ▸ ENat.natCast_lt_top n)).1)
     (fun n hn j hj ↦ (hComparisonInequality i n hn).2 j hj)
   exact ⟨assembleSubspaces B, fun j ↦ le_of_tendsto ((tendsto_rel_to_ultrafilter_product_rel 𝒰 M (S j) B).add (tendsto_rel_to_ultrafilter_product_rel 𝒰 M B (S j))) <|
@@ -999,22 +994,6 @@ private theorem exists_ranked_system_of_fractions (M : RankedSubspaceSystem.{u} 
   · show generated_subspace_action M.W t y ∈ B.1 ↔ generated_subspace_action M.W (t.map (algebraMap R S)) y ∈ B.1
     rw [matrix_action_algebraMap_eq]
 open Matrix SubspaceSystem Sub Submodule in
-private theorem bijective_scalar_of_trivial_kernel {M : RankedSubspaceSystem.{u} R} {q : R}
-    (h : pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit) = ⊥) :
-    Function.Bijective (algebraMap R (Module.End R M.W) q) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun w ↦ ?_⟩
-  · have hx : (fun _ ↦ a : Unit → M.W) ∈
-        (pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit)).1 :=
-      (mem_bot R).2 ((matrix_action_unit_scalar q _).trans (funext fun _ ↦ ha))
-    rw [h] at hx
-    exact congrFun ((mem_bot R).1 hx) ()
-  have hw : (fun _ ↦ w : Unit → M.W) ∈
-      ((⊤ : M.Sub Unit).map (of fun _ _ : Unit ↦ q)).1 := by
-    rw [eq_of_le_of_rank_ge le_top (rank_matrix_map_of_trivial_kernel h _).ge]
-    simp
-  obtain ⟨y, -, hy⟩ := hw
-  exact ⟨y (), by simpa [matrix_action_unit_scalar] using congrFun hy ()⟩
-
 open Module IsLocalization Subring in
 /-- A ranked system extends to a localization when all denominators act injectively. -/
 private theorem exists_ranked_scalar_localization (M : RankedSubspaceSystem.{u} R) (P : Submonoid R) [IsLocalization P S]
@@ -1023,6 +1002,19 @@ private theorem exists_ranked_scalar_localization (M : RankedSubspaceSystem.{u} 
   let C := center (End R M.W)
   let g : R →+* C := (algebraMap R (End R M.W)).codRestrict C
     fun r ↦ mem_center_iff.2 fun f ↦ (Algebra.commutes r f).symm
+  have bijective_scalar_of_trivial_kernel {q : R} (h : pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit) = ⊥) : Function.Bijective (algebraMap R (Module.End R M.W) q) := by
+    refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun w ↦ ?_⟩
+    · have hx : (fun _ ↦ a : Unit → M.W) ∈
+          (pullbackTensorValuation (of fun _ _ : Unit ↦ q) (⊥ : M.Sub Unit)).1 :=
+        (mem_bot R).2 ((matrix_action_unit_scalar q _).trans (funext fun _ ↦ ha))
+      rw [h] at hx
+      exact congrFun ((mem_bot R).1 hx) ()
+    have hw : (fun _ ↦ w : Unit → M.W) ∈
+        ((⊤ : M.Sub Unit).map (of fun _ _ : Unit ↦ q)).1 := by
+      rw [eq_of_le_of_rank_ge le_top (rank_matrix_map_of_trivial_kernel h _).ge]
+      simp
+    obtain ⟨y, -, hy⟩ := hw
+    exact ⟨y (), by simpa [matrix_action_unit_scalar] using congrFun hy ()⟩
   have hu : ∀ q : P, IsUnit (g q) := fun q ↦ by
     have hb :=
       (End.isUnit_iff _).2 (bijective_scalar_of_trivial_kernel (h q q.2))
@@ -1104,25 +1096,6 @@ theorem IsAdmissibleReindexing.of_truncation_eq_self {φ : ℝ → ℝ} (mono : 
 theorem convolution_smul_same_add (x V : ValuedFiltration L) (s t : ℝ≥0) : x ⊞₂ s • V ⊞₂ t • V = x ⊞₂ (s + t) • V :=
   ConeCalculus.box_smul_same_assoc V x s t
 
-open SlopeMeasureConvolution (is_admissible_reindexing_mul_nonneg) in
-/-- A scalar convolution contracts distance at least as much as a reparametrization with monotone complementary function. -/
-theorem dist_convolution_le_reparam_dist {φ : ℝ → ℝ} (hφ : IsAdmissibleReindexing φ) {K : ℝ≥0} (h : Monotone fun a ↦ K * a - φ a)
-    (V x y : ValuedFiltration L) :
-    dist (x ⊞₂ K • V) (y ⊞₂ K • V) ≤ dist (x ⊞₂ comp φ hφ V) (y ⊞₂ comp φ hφ V) := by
-  obtain ⟨C, hC⟩ := hφ.polynomial_growth_bound
-  have hψ : IsAdmissibleReindexing fun a ↦ (K : ℝ) * a - φ a := ⟨h, K + C, fun a ↦ by
-    have := abs_sub ((K : ℝ) * a) (φ a)
-    rw [abs_mul, NNReal.abs_eq] at this
-    nlinarith [hC a]⟩
-  have he : (fun a ↦ K * a - φ a) + φ = fun a ↦ (K : ℝ) * a := by aesop
-  have e (z : ValuedFiltration L) : z ⊞₂ comp φ hφ V ⊞₂ comp _ hψ V = z ⊞₂ K • V := by
-    rw [cone_box_comm (z ⊞₂ _), cone_box_comm z,
-      comp_box_comp_box_eq_comp_add _ _ hψ hφ (he.symm ▸ is_admissible_reindexing_mul_nonneg K),
-      filtration_smul_eq_comp_mul K (is_admissible_reindexing_mul_nonneg K), cone_box_comm]
-    congr
-  rw [← e x, ← e y]
-  simpa using dist_box_le_sum_dist (x ⊞₂ comp φ hφ V) (comp _ hψ V) (y ⊞₂ comp φ hφ V) (comp _ hψ V)
-
 def prefixAggregate (s : Finset ℝ) (ρ : ℝ≥0) (a : ℝ) : ℝ := ∑ g ∈ s, if g ≤ a then (ρ : ℝ) else 0
 /-- Approximates a finite staircase by replacing each jump with a clipped affine ramp. -/
 def rampApproximation (s : Finset ℝ) (ρ : ℝ≥0) (n : ℕ) (a : ℝ) : ℝ :=
@@ -1151,14 +1124,6 @@ theorem prefix_staircase_jump_le {g a : ℝ} (hg : g ∈ s) (h : a < g) : prefix
   simp [not_le.2 h]
   linarith [sum_le_sum fun g' (_ : g' ∈ s.erase g) ↦ monotone_single_staircase_step ρ (g := g') h.le]
 
-private theorem staircase_ramp_sub_le {a b g : ℝ} (n : ℕ) (h : a ≤ b) :
-    ρ * max 0 (min 1 (n * (b - g) + 1)) - ρ * max 0 (min 1 (n * (a - g) + 1)) ≤
-      ρ * (n * (b - a)) := by
-  rw [← mul_sub]
-  gcongr
-  simp [max_def, min_def]
-  split_ifs <;> linarith [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg n)]
-
 theorem abs_ramp_approximation_le (n : ℕ) (a : ℝ) : |rampApproximation s ρ n a| ≤ s.card * ρ :=
   abs_sum_le_card_mul_of_bounded s ρ fun _ ↦ ⟨mul_nonneg ρ.coe_nonneg (le_max_left _ _),
     mul_le_of_le_one_right ρ.coe_nonneg (max_le zero_le_one (min_le_left _ _))⟩
@@ -1170,7 +1135,13 @@ theorem is_admissible_reparam_ramp (n : ℕ) : IsAdmissibleReindexing (rampAppro
 theorem monotone_linear_sub_ramp (n : ℕ) :
     Monotone fun a ↦ ((s.card * (ρ * n) : ℝ≥0) : ℝ) * a - rampApproximation s ρ n a := by
   intro a b hab
-  have := Finset.sum_le_sum fun g (_ : g ∈ s) ↦ staircase_ramp_sub_le ρ (g := g) n hab
+  have staircase_ramp_sub_le {a b g : ℝ} (h : a ≤ b) : ρ * max 0 (min 1 (n * (b - g) + 1)) - ρ * max 0 (min 1 (n * (a - g) + 1)) ≤
+        ρ * (n * (b - a)) := by
+    rw [← mul_sub]
+    gcongr
+    simp [max_def, min_def]
+    split_ifs <;> linarith [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg n)]
+  have := Finset.sum_le_sum fun g (_ : g ∈ s) ↦ staircase_ramp_sub_le (g := g) hab
   simp at this
   simp [rampApproximation]
   linarith
@@ -1185,34 +1156,46 @@ theorem tendsto_ramp_to_staircase (a : ℝ) : Tendsto (fun n ↦ rampApproximati
     simp_all
 
 open Real in
-/-- Reparametrizing a filtration by the ramps converges to reparametrizing it by the staircase. -/
-theorem tendsto_reparam_ramp_to_staircase (V : ValuedFiltration L) :
-    Tendsto (fun n ↦ comp _ (is_admissible_reparam_ramp s ρ n) V) atTop (𝓝 (comp _ (is_admissible_reparam_prefix s ρ) V)) := by
-  rw [tendsto_iff_dist_tendsto_zero]
-  have hint : Tendsto (fun n : ℕ ↦ ∫ a, (rampApproximation s ρ n a - prefixAggregate s ρ a) ^ 2 ∂V.slopeMeasure) atTop
-      (𝓝 (∫ _a, (0 : ℝ) ∂V.slopeMeasure)) := by
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ (2 * (s.card * ρ)) ^ 2)
-      (fun n ↦ ?_) (integrable_const _) (fun n ↦ .of_forall fun a ↦ ?_)
-      (.of_forall fun a ↦ ?_)
-    · exact (((is_admissible_reparam_ramp s ρ n).mono.measurable.sub (is_admissible_reparam_prefix s ρ).mono.measurable).pow_const
-        2).aestronglyMeasurable
-    · rw [norm_eq_abs, abs_pow, two_mul]
-      exact pow_le_pow_left₀ (abs_nonneg _)
-        ((abs_sub _ _).trans (add_le_add (abs_ramp_approximation_le s ρ n a) (abs_prefix_aggregate_le s ρ a))) 2
-    · simpa using ((tendsto_ramp_to_staircase s ρ a).sub_const (prefixAggregate s ρ a)).pow 2
-  rw [integral_zero] at hint
-  refine (sqrt_zero ▸ hint.sqrt).congr fun n ↦ ?_
-  rw [← dist_comp_comp_sq_eq_integral _ _ (is_admissible_reparam_ramp s ρ n) (is_admissible_reparam_prefix s ρ) V, sqrt_sq dist_nonneg]
-
+open SlopeMeasureConvolution (is_admissible_reindexing_mul_nonneg) in
 /-- The infimum of distances under scaled convolution is bounded by the distance after convolution with the staircase reparametrization. -/
 theorem iInf_convolution_dist_le_staircase (V x y : ValuedFiltration L) : ⨅ t : ℝ≥0, dist (x ⊞₂ t • V) (y ⊞₂ t • V) ≤
     dist (x ⊞₂ comp _ (is_admissible_reparam_prefix s ρ) V) (y ⊞₂ comp _ (is_admissible_reparam_prefix s ρ) V) := by
+  have tendsto_reparam_ramp_to_staircase : Tendsto (fun n ↦ comp _ (is_admissible_reparam_ramp s ρ n) V) atTop (𝓝 (comp _ (is_admissible_reparam_prefix s ρ) V)) := by
+    rw [tendsto_iff_dist_tendsto_zero]
+    have hint : Tendsto (fun n : ℕ ↦ ∫ a, (rampApproximation s ρ n a - prefixAggregate s ρ a) ^ 2 ∂V.slopeMeasure) atTop
+        (𝓝 (∫ _a, (0 : ℝ) ∂V.slopeMeasure)) := by
+      refine tendsto_integral_of_dominated_convergence (fun _ ↦ (2 * (s.card * ρ)) ^ 2)
+        (fun n ↦ ?_) (integrable_const _) (fun n ↦ .of_forall fun a ↦ ?_)
+        (.of_forall fun a ↦ ?_)
+      · exact (((is_admissible_reparam_ramp s ρ n).mono.measurable.sub (is_admissible_reparam_prefix s ρ).mono.measurable).pow_const
+          2).aestronglyMeasurable
+      · rw [norm_eq_abs, abs_pow, two_mul]
+        exact pow_le_pow_left₀ (abs_nonneg _)
+          ((abs_sub _ _).trans (add_le_add (abs_ramp_approximation_le s ρ n a) (abs_prefix_aggregate_le s ρ a))) 2
+      · simpa using ((tendsto_ramp_to_staircase s ρ a).sub_const (prefixAggregate s ρ a)).pow 2
+    rw [integral_zero] at hint
+    refine (sqrt_zero ▸ hint.sqrt).congr fun n ↦ ?_
+    rw [← dist_comp_comp_sq_eq_integral _ _ (is_admissible_reparam_ramp s ρ n) (is_admissible_reparam_prefix s ρ) V, sqrt_sq dist_nonneg]
   have hc (z : ValuedFiltration L) := (continuous_cone_box.tendsto _).comp
-    ((tendsto_const_nhds (x := z)).prodMk_nhds (tendsto_reparam_ramp_to_staircase s ρ V))
+    ((tendsto_const_nhds (x := z)).prodMk_nhds (tendsto_reparam_ramp_to_staircase))
   refine ge_of_tendsto ((hc x).dist (hc y)) (.of_forall fun n ↦ ?_)
+  have dist_convolution_le_reparam_dist {φ : ℝ → ℝ} (hφ : IsAdmissibleReindexing φ) {K : ℝ≥0} (h : Monotone fun a ↦ K * a - φ a) : dist (x ⊞₂ K • V) (y ⊞₂ K • V) ≤ dist (x ⊞₂ comp φ hφ V) (y ⊞₂ comp φ hφ V) := by
+    obtain ⟨C, hC⟩ := hφ.polynomial_growth_bound
+    have hψ : IsAdmissibleReindexing fun a ↦ (K : ℝ) * a - φ a := ⟨h, K + C, fun a ↦ by
+      have := abs_sub ((K : ℝ) * a) (φ a)
+      rw [abs_mul, NNReal.abs_eq] at this
+      nlinarith [hC a]⟩
+    have he : (fun a ↦ K * a - φ a) + φ = fun a ↦ (K : ℝ) * a := by aesop
+    have e (z : ValuedFiltration L) : z ⊞₂ comp φ hφ V ⊞₂ comp _ hψ V = z ⊞₂ K • V := by
+      rw [cone_box_comm (z ⊞₂ _), cone_box_comm z,
+        comp_box_comp_box_eq_comp_add _ _ hψ hφ (he.symm ▸ is_admissible_reindexing_mul_nonneg K),
+        filtration_smul_eq_comp_mul K (is_admissible_reindexing_mul_nonneg K), cone_box_comm]
+      congr
+    rw [← e x, ← e y]
+    simpa using dist_box_le_sum_dist (x ⊞₂ comp φ hφ V) (comp _ hψ V) (y ⊞₂ comp φ hφ V) (comp _ hψ V)
   exact (ciInf_le ⟨0, by rintro _ ⟨t, rfl⟩
                          simp⟩ _).trans
-    (dist_convolution_le_reparam_dist (is_admissible_reparam_ramp s ρ n) (monotone_linear_sub_ramp s ρ n) V x y)
+    (dist_convolution_le_reparam_dist (is_admissible_reparam_ramp s ρ n) (monotone_linear_sub_ramp s ρ n))
 
 theorem step_le_reparam_at_image {φ : ℝ → ℝ} (hφ : IsAdmissibleReindexing φ) (V : ValuedFiltration L) (g : ℝ) :
     V.step g ≤ (comp φ hφ V).step (φ g) := le_iSup₂_of_le g
@@ -1226,29 +1209,25 @@ theorem step_comparable_reparam_step {φ : ℝ → ℝ} (hφ : IsAdmissibleReind
   (em (∃ b ≤ g, a ≤ φ b)).imp (fun ⟨b, hbg, hab⟩ ↦ (V.anti hbg).trans ((step_le_reparam_at_image hφ V b).trans ((comp φ hφ V).anti hab)))
     fun hb ↦ reparam_step_le_of_lt_below hφ V fun b hbg ↦ not_le.1 fun h ↦ hb ⟨b, hbg.le, h⟩
 
-/-- A sufficiently wide gap about a cut makes it comparable to every step of the convolution with a bounded-support filtration. -/
-theorem comparable_step_of_support_gap {x Z : ValuedFiltration L} {A α β : ℝ} (hx : HasPrimeSupportInClosedInterval x A) {c : L} (hβ : c ≤ Z.step β)
-    (hα : ∀ a > α, Z.step a ≤ c) (scaledMidpointDistance : α + 2 * A ≤ β) (t : ℝ) :
-    c ≤ (x ⊞₂ Z).step t ∨ (x ⊞₂ Z).step t ≤ c := by
-  by_cases ht : t ≤ β - A
-  · have e := step_inf_le_box_step_add x Z (-A) (t + A)
-    simp [hx.low (-A) le_rfl] at e
-    exact .inl (hβ.trans ((Z.anti (by linarith)).trans e))
-  · right
-    rw [filtration_box_step]
-    refine (iInf₂_le ((α + A + t) / 2) (mem_Iio.2 (by linarith))).trans (iSup_le fun a ↦ ?_)
-    by_cases ha : a ≤ A
-    · exact inf_le_right.trans (hα _ (by linarith))
-    · simp [hx.high a (not_le.1 ha)]
-
 /-- A jump at a selected staircase point makes the original cut comparable with every convolved step under the support bound. -/
 theorem staircase_cut_comparable_convolution {x : ValuedFiltration L} {A : ℝ≥0} (hx : HasPrimeSupportInClosedInterval x A) (V : ValuedFiltration L) {g : ℝ}
     (hg : g ∈ s) (t : ℝ) :
     V.step g ≤ (x ⊞₂ comp _ (is_admissible_reparam_prefix s (2 * A)) V).step t ∨
       (x ⊞₂ comp _ (is_admissible_reparam_prefix s (2 * A)) V).step t ≤ V.step g := by
+  have comparable_step_of_support_gap {Z : ValuedFiltration L} {A α β : ℝ} (hx : HasPrimeSupportInClosedInterval x A) {c : L} (hβ : c ≤ Z.step β) (hα : ∀ a > α, Z.step a ≤ c) (scaledMidpointDistance : α + 2 * A ≤ β) : c ≤ (x ⊞₂ Z).step t ∨ (x ⊞₂ Z).step t ≤ c := by
+    by_cases ht : t ≤ β - A
+    · have e := step_inf_le_box_step_add x Z (-A) (t + A)
+      simp [hx.low (-A) le_rfl] at e
+      exact .inl (hβ.trans ((Z.anti (by linarith)).trans e))
+    · right
+      rw [filtration_box_step]
+      refine (iInf₂_le ((α + A + t) / 2) (mem_Iio.2 (by linarith))).trans (iSup_le fun a ↦ ?_)
+      by_cases ha : a ≤ A
+      · exact inf_le_right.trans (hα _ (by linarith))
+      · simp [hx.high a (not_le.1 ha)]
   refine comparable_step_of_support_gap (α := prefixAggregate s (2 * A) g - 2 * A) hx
     (step_le_reparam_at_image (is_admissible_reparam_prefix s (2 * A)) V g)
-    (fun a ha ↦ reparam_step_le_of_lt_below (is_admissible_reparam_prefix s (2 * A)) V fun b hb ↦ ?_) (by linarith) t
+    (fun a ha ↦ reparam_step_le_of_lt_below (is_admissible_reparam_prefix s (2 * A)) V fun b hb ↦ ?_) (by linarith)
   have := prefix_staircase_jump_le s (2 * A) hg hb
   push_cast at this
   linarith
@@ -1599,20 +1578,6 @@ theorem tendsto_convolution_dist_iInf {M : RankedSubspaceSystem.{u} R} (V x y : 
                                                                     simp⟩
     ).congr fun r ↦ by rw [cone_box_comm x, cone_box_comm y]
 
-theorem RankPreservingSubspaceMorphism.is_asymptotic_model_of {M N : RankedSubspaceSystem.{u} R} {d : RankPreservingSubspaceMorphism M N} {V : M.F} {V' : N.F}
-    (opposite_pairs : IsOppositeFiltration (d.actOnFiltration2 V) V') (pairwise_split : ∀ x, IsSplitAlongFiltration (d.actOnFiltration2 V) V' (d.actOnFiltration2 x))
-    (cone_pairing_eq_joint_moment : ∀ x, conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 V) = conePairing x V)
-    (h : ∀ x y, ⨅ t : ℝ≥0, dist (x ⊞₂ t • V) (y ⊞₂ t • V) ≤ dist (d.actOnFiltration2 x) (d.actOnFiltration2 y)) : IsAsymptoticFiltrationModel d V V' := by
-  refine ⟨opposite_pairs, pairwise_split, cone_pairing_eq_joint_moment, fun x y ↦ ?_⟩
-  convert tendsto_convolution_dist_iInf V x y using 2
-  refine le_antisymm (le_ciInf fun t ↦ ?_) (h x y)
-  have hb : ∀ z, d.actOnFiltration2 (z ⊞₂ t • V) = d.actOnFiltration2 z ⊞₂ t • d.actOnFiltration2 V := fun z ↦ by
-    rw [← d.filtration_morphism_smul]
-    exact d.filtration_action_convolution (by rw [d.filtration_morphism_smul, cone_pairing_smul_right, cone_pairing_smul_right, cone_pairing_eq_joint_moment])
-  rw [← (opposite_pairs.smul t).dist_box_le_sum_dist (opposite_pairs.is_split_along_scale_pair (pairwise_split x) t) (opposite_pairs.is_split_along_scale_pair (pairwise_split y) t), ← hb,
-    ← hb]
-  simpa using d.lipschitz_filtration_morphism.dist_le_mul (x ⊞₂ t • V) (y ⊞₂ t • V)
-
 private theorem ultrafilter_bounded_graded_filtrations {I : Type} {𝒰 : Ultrafilter I} {M : RankedSubspaceSystem.{u} R} (C : I → M.FiniteSubspaceChain)
     (x : M.F) : IsUltrafilterTight 𝒰 fun i ↦ (C i).associatedGradedFiltration x := by
   simpa only [FiniteSubspaceChain.induced_morphism_filtration_eq] using
@@ -1650,7 +1615,17 @@ theorem LatticeUltralimit.ultraproduct_graded_image_compatible (S : M.Sub ι) :
 /-- An ultraproduct of chain gradings approximating the direction filtration by weights gives an asymptotic filtration model. -/
 theorem LatticeUltralimit.is_asymptotic_model_of_graded_limit (hC : ∀ i j, (C i).c j = ⊤ ∨ (C i).c j = ⊥ ∨ ∃ t, (C i).c j = V.step t) :
     IsAsymptoticFiltrationModel (U.inducedRankedMorphism fun i ↦ (C i).inducedRankedMorphism) V (U.filtrationUltralimit fun i ↦ (C i).gradedWeightFiltration fun j ↦ -v i j) := by
-  refine RankPreservingSubspaceMorphism.is_asymptotic_model_of ?_ (fun x a ↦ ?_) (fun x ↦ ?_) fun x y ↦ ?_
+  have is_asymptotic_model_of {d : RankPreservingSubspaceMorphism M N} {V' : N.F} (opposite_pairs : IsOppositeFiltration (d.actOnFiltration2 V) V') (pairwise_split : ∀ x, IsSplitAlongFiltration (d.actOnFiltration2 V) V' (d.actOnFiltration2 x)) (cone_pairing_eq_joint_moment : ∀ x, conePairing (d.actOnFiltration2 x) (d.actOnFiltration2 V) = conePairing x V) (h : ∀ x y, ⨅ t : ℝ≥0, dist (x ⊞₂ t • V) (y ⊞₂ t • V) ≤ dist (d.actOnFiltration2 x) (d.actOnFiltration2 y)) : IsAsymptoticFiltrationModel d V V' := by
+    refine ⟨opposite_pairs, pairwise_split, cone_pairing_eq_joint_moment, fun x y ↦ ?_⟩
+    convert tendsto_convolution_dist_iInf V x y using 2
+    refine le_antisymm (le_ciInf fun t ↦ ?_) (h x y)
+    have hb : ∀ z, d.actOnFiltration2 (z ⊞₂ t • V) = d.actOnFiltration2 z ⊞₂ t • d.actOnFiltration2 V := fun z ↦ by
+      rw [← d.filtration_morphism_smul]
+      exact d.filtration_action_convolution (by rw [d.filtration_morphism_smul, cone_pairing_smul_right, cone_pairing_smul_right, cone_pairing_eq_joint_moment])
+    rw [← (opposite_pairs.smul t).dist_box_le_sum_dist (opposite_pairs.is_split_along_scale_pair (pairwise_split x) t) (opposite_pairs.is_split_along_scale_pair (pairwise_split y) t), ← hb,
+      ← hb]
+    simpa using d.lipschitz_filtration_morphism.dist_le_mul (x ⊞₂ t • V) (y ⊞₂ t • V)
+  refine is_asymptotic_model_of ?_ (fun x a ↦ ?_) (fun x ↦ ?_) fun x y ↦ ?_
   · rw [U.ultraproduct_direction_eq_weight_limit tendsto_of_approximation]
     exact (U.subspaceLatticeUltraproduct Unit).opposite_ultraproduct_of_eventually (ultrafilter_bounded_graded_weights tendsto_of_approximation)
       (ultrafilter_bounded_neg_graded_weights tendsto_of_approximation) (.of_forall fun i ↦ (C i).opposite_graded_weight_neg (v i))
@@ -1808,73 +1783,6 @@ theorem universal_filtration_submodule_top [OrderTop T] : universalFiltrationSub
   refine eq_top_iff.2 fun w _ ↦ mem_universal_filtration_submodule_iff.2 fun x ↦ ?_
   obtain ⟨u, hu⟩ := x.2.mkQ_surjective (w x)
   exact ⟨u, fun n h ↦ absurd le_top h, hu⟩
-open Submodule in
-/-- The universal filtration contains a tuple satisfying the designated equations and supporting all compatible finite lifts. -/
-theorem exists_universal_filtered_tuple [OrderTop T] {ν μ : Type} [Fintype ν] [Fintype μ] (a : ν → T)
-    (k : Matrix μ ν R) :
-    ∃ y, IsUniversalFilteredTuple (universalFiltrationSubmodule R) a k y := by
-  classical
-  set e := fun j ↦ (Fintype.equivFin ν j : ℕ)
-  have he : Function.Injective e := Fin.val_injective.comp (Fintype.equivFin ν).injective
-  set Q := LinearMap.range k.vecMulLinear
-  set P := LinearMap.funLeft R R e
-  set x0 := (Function.extend e a fun _ ↦ ⊤, Q.comap P)
-  have hA : ∀ j, x0.1 (e j) = a j := by aesop
-  set q := fun j ↦ x0.2.mkQ (Pi.single (e j) 1)
-  have hq : ∀ j, P (Pi.single (e j) 1) = Pi.single j 1 := by
-    intro j
-    funext i
-    simp [P, Pi.single_apply, he.eq_iff]
-  set φ : DigitFiltrationRelations R T →ₗ[R] (ν → R) ⧸ Q := (x0.2.mapQ Q P le_rfl).comp (LinearMap.proj x0) with hφd
-  have hφ : ∀ j, φ (Pi.single x0 (q j)) = mkQ _ (Pi.single j 1) := by aesop
-  refine ⟨fun j ↦ Pi.single x0 (q j), fun j ↦ ?_, ?_, fun a' z hz ↦ ?_⟩
-  · refine mem_universal_filtration_submodule_iff.2 fun x ↦ ?_
-    rcases eq_or_ne x x0 with rfl | h
-    · refine ⟨Pi.single (e j) 1, fun n hn ↦ Pi.single_eq_of_ne ?_ _, by aesop⟩
-      aesop
-    aesop
-  · funext m
-    funext x
-    rcases eq_or_ne x x0 with rfl | h
-    · simpa [generated_subspace_action_apply] using (by
-      have : ∑ j, k m j • q j = x0.2.mkQ (∑ j, k m j • Pi.single (e j) 1) := by
-        aesop
-      rw [this, mkQ_apply, Quotient.mk_eq_zero]
-      refine ⟨Pi.single m 1, ?_⟩
-      rw [map_sum]
-      simp [map_smul, hq]
-      funext i
-      simp [Finset.sum_apply, Pi.single_apply])
-    · simp [generated_subspace_action_apply, Pi.single_eq_of_ne h]
-  have hU : ∀ j, ∃ u ∈ filteredCoefficientSubmodule a (a' j), mkQ _ u = φ (z j) := fun j ↦ by
-    obtain ⟨v, statusFlagWeight, hvw⟩ := mem_universal_filtration_submodule_iff.1 (hz j) x0
-    refine ⟨P v, fun n hn ↦ statusFlagWeight (e n) (by simp_all), ?_⟩
-    rw [hφd, LinearMap.comp_apply, LinearMap.proj_apply, ← hvw]
-    rfl
-  choose u hu hCoefficientLiftEq using hU
-  refine ⟨of u, fun j' j h ↦ by_contra fun hn ↦ h (hu j' j hn),
-    fun s c hCardinalityPos ↦ ?_⟩
-  have row : ∀ i, (s * of u) i - c i ∈ Q := by
-    intro i
-    rw [← Quotient.mk_eq_zero, Quotient.mk_sub, sub_eq_zero]
-    have h1 : (s * of u) i = ∑ j', s i j' • u j' := by
-      aesop
-    have h2 : c i = ∑ j, c i j • Pi.single j (1 : R) := by
-      funext j
-      simp [Pi.single_apply]
-    have h3 := congrArg φ (congrFun hCardinalityPos i)
-    simp [generated_subspace_action_apply, map_sum] at h3
-    change mkQ _ ((s * of u) i) = mkQ _ (c i)
-    rw [h1, h2, map_sum, map_sum]
-    simp [hCoefficientLiftEq, ← hφ]
-    simpa
-  choose l hl using fun i ↦ LinearMap.mem_range.1 (row i)
-  refine ⟨l, ?_⟩
-  ext i j
-  have := congrFun (hl i) j
-  simp at this
-  rw [Matrix.add_apply, ← sub_eq_iff_eq_add', ← this]
-  rfl
 end
 section
 open Matrix
@@ -2123,10 +2031,74 @@ variable {R T : Type} [CommRing R] [Preorder T] [OrderTop T] (r : OneSidedFilter
 
 def FilteredMatrixPresentation.presentationRank (w : FilteredMatrixPresentation R T ι) : ℝ := r.N w.a (fromRows w.k w.p) - r.N w.a w.k
 
+open Submodule in
 /-- Inclusion of realized subspaces implies the corresponding inequality between their presentation ranks. -/
 theorem FilteredMatrixPresentation.presentation_rank_mono_of_submodule_le {w w' : FilteredMatrixPresentation R T ι} (h : w.val (universalFiltrationSubmodule R) ≤ w'.val (universalFiltrationSubmodule R)) :
     w.presentationRank r ≤ w'.presentationRank r := by
-  obtain ⟨y, hy⟩ := exists_universal_filtered_tuple (R := R) w.a w.k
+  have exists_universal_filtered_tuple [OrderTop T] {ν μ : Type} [Fintype ν] [Fintype μ] (a : ν → T) (k : Matrix μ ν R) : ∃ y, IsUniversalFilteredTuple (universalFiltrationSubmodule R) a k y := by
+    classical
+    set e := fun j ↦ (Fintype.equivFin ν j : ℕ)
+    have he : Function.Injective e := Fin.val_injective.comp (Fintype.equivFin ν).injective
+    set Q := LinearMap.range k.vecMulLinear
+    set P := LinearMap.funLeft R R e
+    set x0 := (Function.extend e a fun _ ↦ ⊤, Q.comap P)
+    have hA : ∀ j, x0.1 (e j) = a j := by aesop
+    set q := fun j ↦ x0.2.mkQ (Pi.single (e j) 1)
+    have hq : ∀ j, P (Pi.single (e j) 1) = Pi.single j 1 := by
+      intro j
+      funext i
+      simp [P, Pi.single_apply, he.eq_iff]
+    set φ : DigitFiltrationRelations R T →ₗ[R] (ν → R) ⧸ Q := (x0.2.mapQ Q P le_rfl).comp (LinearMap.proj x0) with hφd
+    have hφ : ∀ j, φ (Pi.single x0 (q j)) = mkQ _ (Pi.single j 1) := by aesop
+    refine ⟨fun j ↦ Pi.single x0 (q j), fun j ↦ ?_, ?_, fun a' z hz ↦ ?_⟩
+    · refine mem_universal_filtration_submodule_iff.2 fun x ↦ ?_
+      rcases eq_or_ne x x0 with rfl | h
+      · refine ⟨Pi.single (e j) 1, fun n hn ↦ Pi.single_eq_of_ne ?_ _, by aesop⟩
+        aesop
+      aesop
+    · funext m
+      funext x
+      rcases eq_or_ne x x0 with rfl | h
+      · simpa [generated_subspace_action_apply] using (by
+        have : ∑ j, k m j • q j = x0.2.mkQ (∑ j, k m j • Pi.single (e j) 1) := by
+          aesop
+        rw [this, mkQ_apply, Quotient.mk_eq_zero]
+        refine ⟨Pi.single m 1, ?_⟩
+        rw [map_sum]
+        simp [map_smul, hq]
+        funext i
+        simp [Finset.sum_apply, Pi.single_apply])
+      · simp [generated_subspace_action_apply, Pi.single_eq_of_ne h]
+    have hU : ∀ j, ∃ u ∈ filteredCoefficientSubmodule a (a' j), mkQ _ u = φ (z j) := fun j ↦ by
+      obtain ⟨v, statusFlagWeight, hvw⟩ := mem_universal_filtration_submodule_iff.1 (hz j) x0
+      refine ⟨P v, fun n hn ↦ statusFlagWeight (e n) (by simp_all), ?_⟩
+      rw [hφd, LinearMap.comp_apply, LinearMap.proj_apply, ← hvw]
+      rfl
+    choose u hu hCoefficientLiftEq using hU
+    refine ⟨of u, fun j' j h ↦ by_contra fun hn ↦ h (hu j' j hn),
+      fun s c hCardinalityPos ↦ ?_⟩
+    have row : ∀ i, (s * of u) i - c i ∈ Q := by
+      intro i
+      rw [← Quotient.mk_eq_zero, Quotient.mk_sub, sub_eq_zero]
+      have h1 : (s * of u) i = ∑ j', s i j' • u j' := by
+        aesop
+      have h2 : c i = ∑ j, c i j • Pi.single j (1 : R) := by
+        funext j
+        simp [Pi.single_apply]
+      have h3 := congrArg φ (congrFun hCardinalityPos i)
+      simp [generated_subspace_action_apply, map_sum] at h3
+      change mkQ _ ((s * of u) i) = mkQ _ (c i)
+      rw [h1, h2, map_sum, map_sum]
+      simp [hCoefficientLiftEq, ← hφ]
+      simpa
+    choose l hl using fun i ↦ LinearMap.mem_range.1 (row i)
+    refine ⟨l, ?_⟩
+    ext i j
+    have := congrFun (hl i) j
+    simp at this
+    rw [Matrix.add_apply, ← sub_eq_iff_eq_add', ← this]
+    rfl
+  obtain ⟨y, hy⟩ := exists_universal_filtered_tuple w.a w.k
   obtain ⟨z, hz, hReflectedParameterEq, hpz⟩ := mem_presented_submodule_iff.1 (h (mem_presented_submodule_iff.2 ⟨y, hy.mem, hy.ker, rfl⟩))
   obtain ⟨θ, hθ, hlift⟩ := hy.lift w'.a z hz
   obtain ⟨l, hl⟩ := hlift w'.k 0 (by simp_all)
@@ -2316,19 +2288,6 @@ theorem restrict_matrix_apply_eq_repr (b : Module.Basis n K F) (t : Matrix κ ι
 variable [Fintype ι] [Fintype κ] {M : RankedSubspaceSystem.{u} K}
 
 open Algebra Module in
-/-- Changing the basis of the extension transforms the restricted matrix by the corresponding repeated change-of-basis matrices. -/
-theorem restrict_matrix_change_basis [DecidableEq ι] [DecidableEq κ] (c : Basis m K E)
-    (c' : Basis m' K E) (t : Matrix κ ι E) :
-    basisRestrictionMatrix c t = ((1 : Matrix κ κ K) ⊗ₖ c.toMatrix c') * basisRestrictionMatrix c' t *
-      ((1 : Matrix ι ι K) ⊗ₖ c'.toMatrix c) := by
-  have key : ∀ x : E, leftMulMatrix c x =
-      c.toMatrix c' * leftMulMatrix c' x * c'.toMatrix c := fun x ↦ by
-    rw [leftMulMatrix_apply, leftMulMatrix_apply,
-      basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
-  ext ⟨k, a⟩ ⟨i, d⟩
-  simp [basisRestrictionMatrix, key]
-  simp [mul_apply, Fintype.sum_prod_type, one_apply]
-
 open Module in
 /-- The rank computed with a restricted matrix action is independent of the chosen basis of the extension. -/
 theorem rank_restrict_matrix_basis_independent (c : Basis m K E) (c' : Basis m' K E) (t : Matrix κ ι E)
@@ -2337,7 +2296,16 @@ theorem rank_restrict_matrix_basis_independent (c : Basis m K E) (c' : Basis m' 
       subspaceRank (M := M) ((Sub.indexedSubspaceProduct fun _ : m' ↦ A).map (basisRestrictionMatrix c' t)) := by
   classical
   have h₁ := Basis.toMatrix_mul_toMatrix_flip c' c
-  rw [restrict_matrix_change_basis c c' t, ← subspace_map_map_eq_mul, ← subspace_map_map_eq_mul, product_subspace_map_kronecker h₁,
+  have restrict_matrix_change_basis [DecidableEq ι] [DecidableEq κ] : basisRestrictionMatrix c t = ((1 : Matrix κ κ K) ⊗ₖ c.toMatrix c') * basisRestrictionMatrix c' t *
+        ((1 : Matrix ι ι K) ⊗ₖ c'.toMatrix c) := by
+    have key : ∀ x : E, leftMulMatrix c x =
+        c.toMatrix c' * leftMulMatrix c' x * c'.toMatrix c := fun x ↦ by
+      rw [leftMulMatrix_apply, leftMulMatrix_apply,
+        basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
+    ext ⟨k, a⟩ ⟨i, d⟩
+    simp [basisRestrictionMatrix, key]
+    simp [mul_apply, Fintype.sum_prod_type, one_apply]
+  rw [restrict_matrix_change_basis, ← subspace_map_map_eq_mul, ← subspace_map_map_eq_mul, product_subspace_map_kronecker h₁,
     rank_matrix_map_of_left_inverse (by rw [← mul_kronecker_mul, one_mul, h₁, one_kronecker_one])]
 
 open Module in
@@ -2496,27 +2464,23 @@ theorem exists_linear_retraction_one (F K' : Type) [Field F] [Field K'] [Algebra
   Module.Projective.exists_dual_eq_one F one_ne_zero
 
 omit [DecidableEq n] in
-/-- Sufficiently large finite sums of the reconstructed basis components give back the original tensor. -/
-theorem eventually_tensor_basis_reconstruction {J : Type} (c : Module.Basis J F K') (y : K' ⊗[K] W) :
-    ∀ᶠ s : Finset J in atTop,
-    ∑ j ∈ s, c j • ∑ l, algebraMap F K' (b l) ⊗ₜ[K] tensorFunctional (constraintProjection b (c.coord j) l) y = y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul a w =>
-    refine eventually_atTop.2 ⟨(c.repr a).support, fun s hs ↦ ?_⟩
-    simp only [tensor_functional_tmul, projected_basis_functional_apply, sum_tensor_basis_repr, smul_tmul', ← sum_tmul]
-    conv_rhs => rw [← c.linearCombination_repr a,
-      Finsupp.linearCombination_apply_of_mem_supported F ((Finsupp.mem_supported F _).2 hs)]
-    simp [Algebra.smul_def, mul_comm]
-  | add y y' hy hy' =>
-    filter_upwards [hy, hy'] with s h h'
-    simp [tmul_add, Finset.sum_add_distrib, h, h']
-
-omit [DecidableEq n] in
 /-- A vector belongs to a submodule if every projection along an extension-field functional, reinserted through the basis, lies in that submodule. -/
 theorem mem_of_all_tensor_projections_mem [Finite ι] {S : Submodule K' (ι → K' ⊗[K] W)} {y : ι → K' ⊗[K] W}
     (h : ∀ π : K' →ₗ[F] F, inj K' b (projectTensorBasisCoordinates b π y) ∈ S) : y ∈ S := by
   let c := Module.Basis.ofVectorSpace F K'
-  obtain ⟨s, hs⟩ := (eventually_all.2 fun i ↦ eventually_tensor_basis_reconstruction b c (y i)).exists
+  have eventually_tensor_basis_reconstruction {J : Type} (c : Module.Basis J F K') (y : K' ⊗[K] W) : ∀ᶠ s : Finset J in atTop,
+      ∑ j ∈ s, c j • ∑ l, algebraMap F K' (b l) ⊗ₜ[K] tensorFunctional (constraintProjection b (c.coord j) l) y = y := by
+    induction y using TensorProduct.inductionOn with
+    | tmul a w =>
+      refine eventually_atTop.2 ⟨(c.repr a).support, fun s hs ↦ ?_⟩
+      simp only [tensor_functional_tmul, projected_basis_functional_apply, sum_tensor_basis_repr, smul_tmul', ← sum_tmul]
+      conv_rhs => rw [← c.linearCombination_repr a,
+        Finsupp.linearCombination_apply_of_mem_supported F ((Finsupp.mem_supported F _).2 hs)]
+      simp [Algebra.smul_def, mul_comm]
+    | add y y' hy hy' =>
+      filter_upwards [hy, hy'] with s h h'
+      simp [tmul_add, Finset.sum_add_distrib, h, h']
+  obtain ⟨s, hs⟩ := (eventually_all.2 fun i ↦ eventually_tensor_basis_reconstruction c (y i)).exists
   convert S.sum_mem fun j _ ↦ S.smul_mem (c j) (h (c.coord j))
   funext i
   simpa [inj, projectTensorBasisCoordinates] using (hs i).symm
@@ -2674,16 +2638,6 @@ theorem baseChangeSubmodule_sup (A B : M.Sub ι) : baseChangeSubmodule K' (A ⊔
   rw [← he, show trivialObject K' (a + a') = _ from funext fun _ ↦ TensorProduct.tmul_add _ _ _]
   exact add_mem_sup (lift_mem_baseChangeSubmodule ha) (lift_mem_baseChangeSubmodule ha')
 
-open Submodule in
-/-- Base change of a subspace map equals the map of the base-changed submodule. -/
-theorem baseChangeSubmodule_map (t : Matrix κ ι K) (A : M.Sub ι) :
-    baseChangeSubmodule K' (A.map t).1 = (baseChangeSubmodule K' A.1).map (generated_subspace_action _ (t.map (algebraMap K K'))) := by
-  refine le_antisymm (fun y hy ↦ mem_of_forall_dual_lift_mem fun l ↦ ?_) ?_
-  · obtain ⟨a, ha, he⟩ := mem_map.1 (hy l)
-    exact he ▸ baseChange_generated_action_comm (K' := K') t a ▸ mem_map_of_mem (lift_mem_baseChangeSubmodule ha)
-  · rintro _ ⟨z, hz, rfl⟩ l
-    exact dual_comp_generated_action l t z ▸ mem_map_of_mem (hz l)
-
 /-- Base change of a subspace comap equals the comap of the base-changed submodule. -/
 theorem baseChangeSubmodule_comap (t : Matrix κ ι K) (B : M.Sub κ) :
     baseChangeSubmodule K' (B.pullbackTensorValuation t).1 = (baseChangeSubmodule K' B.1).comap (generated_subspace_action _ (t.map (algebraMap K K'))) :=
@@ -2725,23 +2679,19 @@ theorem card_basis_index_pos {F n : Type} [Field F] [Algebra K F] [Fintype n] (b
   Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr b.index_nonempty)
 
 open Module Fintype Finite IntermediateField in
-private theorem card_mul_descent_rank_eq {S : Submodule K' (ι → K' ⊗[K] M.W)} {F E : IntermediateField K K'}
-    {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {b : Basis n K F}
-    {c : Basis m K E} {X : M.Sub (ι × n)} {Y : M.Sub (ι × m)} (hX : HasFiniteFieldDescent b S X)
-    (hY : HasFiniteFieldDescent c S Y) : (card m : ℝ) * subspaceRank X = card n * subspaceRank Y := by
-  have := of_basis b
-  have := of_basis c
-  have d := finBasis K ↥(F ⊔ E)
-  obtain ⟨Z, integerNodeProjectiveConv, e₁⟩ := hX.up (inclusion le_sup_left) (fun _ ↦ rfl) d
-  obtain ⟨Z', hZ', e₂⟩ := hY.up (inclusion le_sup_right) (fun _ ↦ rfl) d
-  cases integerNodeProjectiveConv.descent_subspace_unique hZ'
-  refine mul_left_cancel₀ (card_basis_index_pos d).ne' ?_
-  nlinarith
-
 theorem exists_relative_rank_realization (S : Submodule K' (ι → K' ⊗[K] M.W)) : ∃ r : ℝ,
     ∀ (F : IntermediateField K K') (n : Type) [Fintype n] [DecidableEq n] (b : Module.Basis n K F)
       (X : M.Sub (ι × n)), HasFiniteFieldDescent b S X → subspaceRank X = Fintype.card n * r := by
   by_cases hS : HasAlgebraicDescent M.toSubspaceSystem S
+  have card_mul_descent_rank_eq {F E : IntermediateField K K'} {n m : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {b : Basis n K F} {c : Basis m K E} {X : M.Sub (ι × n)} {Y : M.Sub (ι × m)} (hX : HasFiniteFieldDescent b S X) (hY : HasFiniteFieldDescent c S Y) : (card m : ℝ) * subspaceRank X = card n * subspaceRank Y := by
+    have := of_basis b
+    have := of_basis c
+    have d := finBasis K ↥(F ⊔ E)
+    obtain ⟨Z, integerNodeProjectiveConv, e₁⟩ := hX.up (inclusion le_sup_left) (fun _ ↦ rfl) d
+    obtain ⟨Z', hZ', e₂⟩ := hY.up (inclusion le_sup_right) (fun _ ↦ rfl) d
+    cases integerNodeProjectiveConv.descent_subspace_unique hZ'
+    refine mul_left_cancel₀ (card_basis_index_pos d).ne' ?_
+    nlinarith
   · obtain ⟨F₁, n₁, _, _, b₁, X₁, h₁⟩ := hS
     refine ⟨subspaceRank X₁ / Fintype.card n₁, fun F n _ _ b X h ↦ ?_⟩
     rw [mul_div_assoc', eq_div_iff (card_basis_index_pos b₁).ne']
@@ -2824,10 +2774,17 @@ def baseChangeLatticeHom (M : RankedSubspaceSystem.{u} K) (ι : Type) [Fintype �
   map_top' := Subtype.ext (eq_top_iff.2 fun _ _ _ ↦ Submodule.mem_top)
   map_bot' := Subtype.ext baseChangeSubmodule_bot
 
+open SubspaceSystem Submodule in
 /-- The base-change lattice homomorphism commutes with matrix images. -/
 theorem baseChangeLatticeHom_map (t : Matrix κ ι K) (A : M.Sub ι) :
     baseChangeLatticeHom K' M κ (A.map t) = (baseChangeLatticeHom K' M ι A).map (t.map (algebraMap K K')) :=
-  Subtype.ext (baseChangeSubmodule_map t A)
+  have baseChangeSubmodule_map : baseChangeSubmodule K' (A.map t).1 = (baseChangeSubmodule K' A.1).map (generated_subspace_action _ (t.map (algebraMap K K'))) := by
+    refine le_antisymm (fun y hy ↦ mem_of_forall_dual_lift_mem fun l ↦ ?_) ?_
+    · obtain ⟨a, ha, he⟩ := mem_map.1 (hy l)
+      exact he ▸ baseChange_generated_action_comm (K' := K') t a ▸ mem_map_of_mem (lift_mem_baseChangeSubmodule ha)
+    · rintro _ ⟨z, hz, rfl⟩ l
+      exact dual_comp_generated_action l t z ▸ mem_map_of_mem (hz l)
+  Subtype.ext (baseChangeSubmodule_map)
 
 /-- The base-change lattice homomorphism commutes with matrix preimages. -/
 theorem baseChangeLatticeHom_comap (t : Matrix κ ι K) (B : M.Sub κ) :

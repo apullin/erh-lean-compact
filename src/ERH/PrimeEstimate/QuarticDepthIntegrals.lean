@@ -95,7 +95,7 @@ theorem intervalIntegrable_quartic_kernel {a b} (ha : 0 ≤ a) (hab : a ≤ b) :
 theorem integrated_quartic_le_four_mul {y} (hy : 0 ≤ y) : integratedQuarticKernel y ≤ 4 * y := by
   simpa [integratedQuarticKernel, mul_comm] using intervalIntegral.integral_mono_on hy
     (intervalIntegrable_quartic_kernel le_rfl hy) intervalIntegrable_const
-    (g := fun _ ↦ (4 : ℝ)) fun u hu ↦ (quartic_kernel_bounds hu.1).2.1
+    fun u hu ↦ (quartic_kernel_bounds hu.1).2.1
 
 theorem integrated_quartic_nonneg {y} (hy : 0 ≤ y) : 0 ≤ integratedQuarticKernel y :=
   intervalIntegral.integral_nonneg hy fun _ hu ↦ (quartic_kernel_bounds hu.1).1
@@ -108,7 +108,7 @@ theorem integrated_quartic_le_four_add_log {y} (hy : 0 < y) : integratedQuarticK
     rw [intervalIntegral.integral_congr (g := Inv.inv) fun u hu ↦ by
       simp_all [quarticSmoothingKernel],
       integral_inv_of_pos one_pos hy, div_one]
-  have hb := integrated_quartic_le_four_mul (y := 1) zero_le_one
+  have hb := integrated_quartic_le_four_mul zero_le_one
   unfold integratedQuarticKernel at hb ⊢
   rw [← intervalIntegral.integral_add_adjacent_intervals
     (intervalIntegrable_quartic_kernel le_rfl zero_le_one) (intervalIntegrable_quartic_kernel zero_le_one h), he]
@@ -347,7 +347,7 @@ theorem depth_integral_le_truncated_integrals {f de : ℝ → ℝ} {n β h H P s
     (continuousOn_const.div continuousOn_id fun _ hx ↦ (hβ.trans_le hx.1).ne').integrableOn_Icc
   have ic' := ic.integrable_indicator measurableSet_Icc
   have hqa := integral_mono_of_nonneg
-    (ae_of_all _ (indicator_nonneg (s := Ioc 0 a) (f := fun x ↦ de x / x) fun x hx ↦
+    (ae_of_all _ (indicator_nonneg fun x hx ↦
       div_nonneg (hda x hx).1 hx.1.le))
     (iga.add ic') (ae_of_all _ fun x ↦ by
     simp only [Pi.add_apply, indicator_apply]
@@ -392,7 +392,7 @@ theorem sum_log_prime_div_le_two_log_add_two {Z} (integerNodeProjectiveConv : 1 
   have hc t : ∑ p ∈ Icc 0 ⌊t⌋₊, c p = theta t := by rw [theta_eq_sum_Icc, sum_filter]
   have he : ContinuousOn Inv.inv (Icc 1 Z) := continuousOn_id.inv₀ (by grind)
   have hi : IntegrableOn (deriv Inv.inv) (Icc 1 Z) := by
-    simpa [Pi.neg_def] using (he.pow 2).neg.integrableOn_Icc (μ := volume)
+    simpa [Pi.neg_def] using (he.pow 2).neg.integrableOn_Icc
   have hs := sum_mul_eq_sub_integral_mul₀ c rfl Z
     (fun t ht ↦ differentiableAt_inv (by grind)) hi
   simp [hc, deriv_inv, neg_mul, integral_neg] at hs
@@ -505,7 +505,7 @@ theorem norm_cexp_neg_mul_eq_exp_re z (t : ℝ) : ‖Complex.exp (-z * t)‖ = r
 
 theorem integrable_pos_mul_exp_decay {σ} (hσ : 0 < σ) :
     IntegrableOn (fun t : ℝ ↦ t * rexp (-(σ * t))) (Ioi 0) := by
-  simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := 1) (b := σ)
+  simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1)
     (by norm_num) one_pos hσ
 
 theorem integrableOn_complex_ramp_exp {a} {z} (ha : 0 ≤ a) (hz : 0 < z.re) :

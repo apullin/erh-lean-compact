@@ -1188,37 +1188,6 @@ theorem SectionConstraints.mul_point_factor_raise_order (h : SectionConstraints 
 
 end Step
 
-theorem exists_common_covering_system (m : ι → ℕ) (N : Finset ι) (b l : ι → OnePoint k) :
-    ∃ (D D' : ℕ) (x y x' y' : k[X]), D ≤ D' ∧ D + D' = ∑ v ∈ N, m v ∧ SectionConstraints m N b l D x y ∧ SectionConstraints m N b l D' x' y' ∧
-      x * y' - y * x' ≠ 0 := by
-  classical
-  generalize hs : ∑ v ∈ N, m v = s
-  induction s generalizing m with
-  | zero =>
-    have h0 (x y : k) : SectionConstraints m N b l 0 (C x) (C y) :=
-      ⟨(natDegree_C x).le, (natDegree_C y).le, fun v hv ↦ by simp_all [VanishesToOrder]⟩
-    exact ⟨0, 0, _, _, _, _, le_rfl, rfl, h0 1 0, h0 0 1, by simp⟩
-  | succ s ih =>
-    obtain ⟨v, statusFlagWeight, hm⟩ := exists_ne_zero_of_sum_ne_zero (hs.trans_ne s.succ_ne_zero)
-    obtain ⟨m, rfl⟩ : ∃ m₀, m = m₀ + Pi.single v 1 := ⟨m - Pi.single v 1, by ext w; by_cases hw : w = v <;> simp [hw]; omega⟩
-    simp [sum_add_distrib, statusFlagWeight] at hs
-    obtain ⟨D, D', x, y, x', y', hD, hDs, h, h', hd⟩ := ih m hs
-    obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hD
-    have hd' := mul_ne_zero (point_factor_monic (b v)).ne_zero hd
-    by_cases hp : VanishesToOrder (b v) D (m v + 1) (fiberEquationPolynomial (l v) x y)
-    · exact ⟨_, _, _, _, _, _, by omega, by omega, h.raise_order_at_node hp, h'.mul_point_factor_raise_order v,
-        fun h0 ↦ hd' (by grind)⟩
-    obtain ⟨p, dp, ep⟩ : ∃ p : k[X], p.natDegree ≤ e ∧ localExpansion (b v) e p = 1 := by
-      cases b v <;> [use X ^ e; use 1] <;> simp [localExpansion]
-    have hu := h.mul dp (fun _ _ ↦ vanishes_order_zero _ _ _) fun _ _ ↦ (zero_add _).ge
-    obtain ⟨a, ha⟩ := (hu.vanishes_at_nodes v statusFlagWeight).exists_sub_scalar_raise_order (h'.vanishes_at_nodes v statusFlagWeight) (by
-      rwa [VanishesToOrder, line_form_mul_left, local_expansion_mul _ dp (natDegree_line_form_le (l v) h.1 h.2), ep, one_mul])
-    have hw := (h'.subtractProfiles (hu.const_mul_closed a)).raise_order_at_node
-      (by rwa [line_form_sub, line_form_mul_left])
-    rcases le_total (1 + D) (e + D) with he | he
-    · exact ⟨_, _, _, _, _, _, he, by omega, h.mul_point_factor_raise_order v, hw, fun h0 ↦ hd' (by grind)⟩
-    · exact ⟨_, _, _, _, _, _, he, by omega, hw, h.mul_point_factor_raise_order v, fun h0 ↦ hd' (by grind)⟩
-
 end
 
 section
@@ -1304,12 +1273,42 @@ section Split
 variable {k : Type} [Field k] {ι : Type}
 open PolynomialSplitting
 -- @[keep_shukta_api]
+open Shukta.DigitFiltrations.PolynomialSplitting in
 open PolynomialSplitting in
 /-- Even multiplicities at distinct nodes admit two sections with complementary degree deviations and prescribed determinant. -/
 theorem exists_even_section_splitting (n : ι → ℕ) (N : Finset ι) (b l : ι → OnePoint k) (hb : Set.InjOn b N) :
     ∃ (G : ℕ) (x y x' y' : k[X]), G ≤ ∑ v ∈ N, n v ∧ SatisfiesNodeMultiplicityBounds n N b l (∑ v ∈ N, n v - G) x y ∧
       SatisfiesNodeMultiplicityBounds n N b l (∑ v ∈ N, n v + G) x' y' ∧ x * y' - y * x' = finiteNodeMultiplicityProduct n N b := by
-  obtain ⟨D, D', x, y, x', y', hD, hs, h, h', hd⟩ := exists_common_covering_system (fun v ↦ 2 * n v) N b l
+  have exists_common_covering_system (m : ι → ℕ) : ∃ (D D' : ℕ) (x y x' y' : k[X]), D ≤ D' ∧ D + D' = ∑ v ∈ N, m v ∧ SectionConstraints m N b l D x y ∧ SectionConstraints m N b l D' x' y' ∧
+        x * y' - y * x' ≠ 0 := by
+    classical
+    generalize hs : ∑ v ∈ N, m v = s
+    induction s generalizing m with
+    | zero =>
+      have h0 (x y : k) : SectionConstraints m N b l 0 (C x) (C y) :=
+        ⟨(natDegree_C x).le, (natDegree_C y).le, fun v hv ↦ by simp_all [VanishesToOrder]⟩
+      exact ⟨0, 0, _, _, _, _, le_rfl, rfl, h0 1 0, h0 0 1, by simp⟩
+    | succ s ih =>
+      obtain ⟨v, statusFlagWeight, hm⟩ := exists_ne_zero_of_sum_ne_zero (hs.trans_ne s.succ_ne_zero)
+      obtain ⟨m, rfl⟩ : ∃ m₀, m = m₀ + Pi.single v 1 := ⟨m - Pi.single v 1, by ext w; by_cases hw : w = v <;> simp [hw]; omega⟩
+      simp [sum_add_distrib, statusFlagWeight] at hs
+      obtain ⟨D, D', x, y, x', y', hD, hDs, h, h', hd⟩ := ih m hs
+      obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hD
+      have hd' := mul_ne_zero (point_factor_monic (b v)).ne_zero hd
+      by_cases hp : VanishesToOrder (b v) D (m v + 1) (fiberEquationPolynomial (l v) x y)
+      · exact ⟨_, _, _, _, _, _, by omega, by omega, h.raise_order_at_node hp, h'.mul_point_factor_raise_order v,
+          fun h0 ↦ hd' (by grind)⟩
+      obtain ⟨p, dp, ep⟩ : ∃ p : k[X], p.natDegree ≤ e ∧ localExpansion (b v) e p = 1 := by
+        cases b v <;> [use X ^ e; use 1] <;> simp [localExpansion]
+      have hu := h.mul dp (fun _ _ ↦ vanishes_order_zero _ _ _) fun _ _ ↦ (zero_add _).ge
+      obtain ⟨a, ha⟩ := (hu.vanishes_at_nodes v statusFlagWeight).exists_sub_scalar_raise_order (h'.vanishes_at_nodes v statusFlagWeight) (by
+        rwa [VanishesToOrder, line_form_mul_left, local_expansion_mul _ dp (natDegree_line_form_le (l v) h.1 h.2), ep, one_mul])
+      have hw := (h'.subtractProfiles (hu.const_mul_closed a)).raise_order_at_node
+        (by rwa [line_form_sub, line_form_mul_left])
+      rcases le_total (1 + D) (e + D) with he | he
+      · exact ⟨_, _, _, _, _, _, he, by omega, h.mul_point_factor_raise_order v, hw, fun h0 ↦ hd' (by grind)⟩
+      · exact ⟨_, _, _, _, _, _, he, by omega, hw, h.mul_point_factor_raise_order v, fun h0 ↦ hd' (by grind)⟩
+  obtain ⟨D, D', x, y, x', y', hD, hs, h, h', hd⟩ := exists_common_covering_system (fun v ↦ 2 * n v)
   obtain ⟨e, r, he, hr, hw⟩ := h.exists_det_factorization hb h' hd
   obtain ⟨a, rfl⟩ := natDegree_eq_zero.1 (by omega : r.natDegree = 0)
   have hC : C a⁻¹ * C a = 1 := by aesop
@@ -1613,46 +1612,11 @@ variable {R}
 variable {k : ℕ} {b : Fin k → K} {κ : Fin k → SpecialLinearGroup (Fin 2) K} {n : Fin k → ℕ} {G : ℕ}
   {g : SpecialLinearGroup (Fin 2) (RatFunc K)} {z z' : Fin k → ℤ → Submodule K W}
 
-/-- The rational special linear action carries a pure weight section to a section with the prescribed shifted degree. -/
-theorem action_section_shift_of_weight (hg : RelatesRealizations b κ n G g) (hs : ∀ v a, R.toPolynomialSL2Representation.IsEndomorphismStable (z v a))
-    (hz : ∀ v a i, ∀ x ∈ z v a, (R.ρ (κ v)).1 (R.π i x) ∈ z' v (a + n v * (2 * i + 1))) {c i} {w}
-    (hw : SectionConstraints b z c w) (hi : R.ratWeightProj i w = w) : SectionConstraints b z' (c + G * (2 * i + 1)) ((R.ϱ g).1 w) := by
-  obtain ⟨hc, -, hd, hl, -⟩ := R.exists_sl2_rep_base_change.choose_spec
-  refine ⟨fun v ↦ ?_, fun s hb ↦ hl _ g (hg.off s hb) ⊤ (by simp [PolynomialSL2Representation.IsEndomorphismStable]) _ (hw.off s hb), ?_⟩
-  · obtain ⟨r, hr, e⟩ := hg.node v
-    rw [e, R.rat_action_mul_apply]
-    refine map_mem_of_lattice_generators _ _ (fun a r hr x hx ↦ ?_) (map_mem_of_lattice_generators (R.ϱ _).1 _ (fun a _ hr' _ hx ↦
-      local_zpow_smul_mem_lattice a (hl _ _ hr _ (hs v a) _ (tmul_mem_regular_tensor_subspace hr' hx))) (hw.node v))
-    simp only [R.rat_action_mul_apply, hd, hc, LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, smul_sum, smul_smul]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [localParamPowUnit, Units.val_mk0, ← zpow_natCast, ← _root_.zpow_mul, ← zpow_add₀ (local_parameter_ne_zero _),
-      show -a + n v * (-2 * i - 1) = -(a + n v * (2 * i + 1)) by ring]
-    exact weighted_tmul_mem_lattice _ hr (hz v a i x hx)
-  obtain ⟨r, hr, e⟩ := hg.infty
-  rw [e, R.rat_action_mul_apply, R.diagonal_action_of_proj_eq_self _ hi, map_smul, smul_smul, ratXPowUnit, Units.val_mk0, ← zpow_natCast, ← _root_.zpow_mul,
-    ← zpow_add₀ RatFunc.X_ne_zero, show c + G * (2 * i + 1) + G * (-2 * i - 1) = c by ring]
-  simpa only [map_smul] using hl _ r hr ⊤ (by simp [PolynomialSL2Representation.IsEndomorphismStable]) _ hw.infty
-
 variable (R b z) in
 /-- The rational span of pure weight sections whose degree bounds are shifted by their weights. -/
 def weightedSectionSpan (G : ℕ) (c : ℤ) : Submodule (RatFunc K) (RatFunc K ⊗[K] W) :=
   Submodule.span (RatFunc K) {w | ∃ i : ℤ, SectionConstraints b z (c - G * (2 * i + 1)) w ∧ R.ratWeightProj i w = w}
 
-
-/-- The diagonal and upper unipotent actions preserve the span of sections with shifted weight bounds. -/
-theorem diag_upper_preserves_weighted_span (hs : ∀ v a, R.toPolynomialSL2Representation.IsEndomorphismStable (z v a)) (t : (RatFunc K)ˣ) (β : RatFunc K) {c} :
-    R.weightedSectionSpan b z G c ≤ (R.weightedSectionSpan b z G c).comap (R.ϱ (sl2DiagonalTorus t * sl2UpperUnipotent β)).1 := by
-  refine Submodule.span_le.2 ?_
-  rintro u ⟨i, hu, hui⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, R.rat_action_mul_apply, R.exists_sl2_rep_base_change.choose_spec.2.1]
-  simp 
-  refine Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ ?_
-  have hc : R.ratWeightProj (i + l) ((R.V l).baseChange (RatFunc K) u) = (R.V l).baseChange (RatFunc K) u := by
-    simpa only [LinearMap.baseChange_mul, Module.End.mul_apply, hui] using congrArg (·.baseChange (RatFunc K) u) (R.upper_coeff_shifts_projection i l)
-  rw [R.diagonal_action_of_proj_eq_self t hc, weightedSectionSpan]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨i + l, (hu.base_change_preserves_sections _ fun v a x hx ↦
-    (hs v a l).2 x hx).complement_le_of_element_le ?_, hc⟩)
-  nlinarith
 
 open Submodule in
 /-- The factored rational action sends projected generators into the section span with the corresponding weight shift. -/
@@ -1662,9 +1626,37 @@ theorem action_proj_mem_shifted_gen (hg : RelatesRealizations b κ n G g) (hs : 
     (β : RatFunc K) {c} (i) {w} (hw : w ∈ gen b z c) :
     (R.ϱ (g * (sl2DiagonalTorus t * sl2UpperUnipotent β))).1 (R.ratWeightProj i w) ∈ gen b z' (c + G * (2 * i + 1)) := by
   rw [R.rat_action_mul_apply]
-  refine (span_le.2 ?_ : R.weightedSectionSpan b z G _ ≤ (gen b z' _).comap (R.ϱ g).1) (diag_upper_preserves_weighted_span hs t β ((span_le (p := (R.weightedSectionSpan b z G (c + G * (2 * i + 1))).comap (R.ratWeightProj i))).2 (fun u (hu : SectionConstraints b z c u) ↦ mem_comap.2 (subset_span ⟨i, by rw [add_sub_cancel_right]; exact hu.base_change_preserves_sections _ fun v a x hx ↦ hπ v a i x hx, by rw [R.rat_proj_apply_proj]; simp⟩)) hw))
+  have diag_upper_preserves_weighted_span {c} : R.weightedSectionSpan b z G c ≤ (R.weightedSectionSpan b z G c).comap (R.ϱ (sl2DiagonalTorus t * sl2UpperUnipotent β)).1 := by
+    refine Submodule.span_le.2 ?_
+    rintro u ⟨i, hu, hui⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, R.rat_action_mul_apply, R.exists_sl2_rep_base_change.choose_spec.2.1]
+    simp 
+    refine Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ ?_
+    have hc : R.ratWeightProj (i + l) ((R.V l).baseChange (RatFunc K) u) = (R.V l).baseChange (RatFunc K) u := by
+      simpa only [LinearMap.baseChange_mul, Module.End.mul_apply, hui] using congrArg (·.baseChange (RatFunc K) u) (R.upper_coeff_shifts_projection i l)
+    rw [R.diagonal_action_of_proj_eq_self t hc, weightedSectionSpan]
+    refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨i + l, (hu.base_change_preserves_sections _ fun v a x hx ↦
+      (hs v a l).2 x hx).complement_le_of_element_le ?_, hc⟩)
+    nlinarith
+  refine (span_le.2 ?_ : R.weightedSectionSpan b z G _ ≤ (gen b z' _).comap (R.ϱ g).1) (diag_upper_preserves_weighted_span ((span_le (p := (R.weightedSectionSpan b z G (c + G * (2 * i + 1))).comap (R.ratWeightProj i))).2 (fun u (hu : SectionConstraints b z c u) ↦ mem_comap.2 (subset_span ⟨i, by rw [add_sub_cancel_right]; exact hu.base_change_preserves_sections _ fun v a x hx ↦ hπ v a i x hx, by rw [R.rat_proj_apply_proj]; simp⟩)) hw))
   rintro u ⟨j, hu, hj⟩
-  have := action_section_shift_of_weight hg hs hz hu hj
+  have action_section_shift_of_weight (hz : ∀ v a i, ∀ x ∈ z v a, (R.ρ (κ v)).1 (R.π i x) ∈ z' v (a + n v * (2 * i + 1))) {c i} {w} (hw : SectionConstraints b z c w) (hi : R.ratWeightProj i w = w) : SectionConstraints b z' (c + G * (2 * i + 1)) ((R.ϱ g).1 w) := by
+    obtain ⟨hc, -, hd, hl, -⟩ := R.exists_sl2_rep_base_change.choose_spec
+    refine ⟨fun v ↦ ?_, fun s hb ↦ hl _ g (hg.off s hb) ⊤ (by simp [PolynomialSL2Representation.IsEndomorphismStable]) _ (hw.off s hb), ?_⟩
+    · obtain ⟨r, hr, e⟩ := hg.node v
+      rw [e, R.rat_action_mul_apply]
+      refine map_mem_of_lattice_generators _ _ (fun a r hr x hx ↦ ?_) (map_mem_of_lattice_generators (R.ϱ _).1 _ (fun a _ hr' _ hx ↦
+        local_zpow_smul_mem_lattice a (hl _ _ hr _ (hs v a) _ (tmul_mem_regular_tensor_subspace hr' hx))) (hw.node v))
+      simp only [R.rat_action_mul_apply, hd, hc, LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, smul_sum, smul_smul]
+      refine Submodule.sum_mem _ fun i _ ↦ ?_
+      rw [localParamPowUnit, Units.val_mk0, ← zpow_natCast, ← _root_.zpow_mul, ← zpow_add₀ (local_parameter_ne_zero _),
+        show -a + n v * (-2 * i - 1) = -(a + n v * (2 * i + 1)) by ring]
+      exact weighted_tmul_mem_lattice _ hr (hz v a i x hx)
+    obtain ⟨r, hr, e⟩ := hg.infty
+    rw [e, R.rat_action_mul_apply, R.diagonal_action_of_proj_eq_self _ hi, map_smul, smul_smul, ratXPowUnit, Units.val_mk0, ← zpow_natCast, ← _root_.zpow_mul,
+      ← zpow_add₀ RatFunc.X_ne_zero, show c + G * (2 * i + 1) + G * (-2 * i - 1) = c by ring]
+    simpa only [map_smul] using hl _ r hr ⊤ (by simp [PolynomialSL2Representation.IsEndomorphismStable]) _ hw.infty
+  have := action_section_shift_of_weight hz hu hj
   rw [sub_add_cancel] at this
   exact subset_span this
 end IsDegreeRealization
@@ -1737,35 +1729,32 @@ theorem IsPolynomialSection.poly_smul_add_closed (h : a.IsLinearMulStable) {w w'
     (HasMatrixSplitGain.map_polynomial_mul_le_of_degree h h2 (Submodule.mem_map_of_mem hy')), ?_⟩
   rw [map_add, coeff_tensor_mul_matrix h1, coeff_tensor_mul_matrix h2]
 
-/-- A regular tensor belongs to the polynomial section space when its local parameter multiple does and the space is saturated. -/
-theorem IsPolynomialSection.cancel_local_parameter_of_regular (h : a.IsSaturated) {c : K} {w} (hw : w ∈ regularTensorSubspace c ⊤)
-    (h' : IsPolynomialSection a (localParameter c • w)) : IsPolynomialSection a w := by
-  obtain ⟨e, y, hy, he⟩ := h'
-  have h0 : generated_subspace_action M.W (homogeneousEvaluationMatrix (c, 1) e) y = 0 := by
-    funext u
-    exact (has_value_coeff_tensor c e y).eq_of_same_limit_data (he ▸ ⟨w, hw, by simp⟩)
-  cases e with
-  | zero =>
-    refine ⟨0, y, hy, smul_right_injective _ (local_parameter_ne_zero c) ?_⟩
-    simpa
-  | succ e =>
-    have hk : y ∈ (SubspaceSystem.Sub.pullbackTensorValuation (homogeneousEvaluationMatrix (c, 1) (e + 1)) ⊥).1 :=
-      by simp_all
-    rw [pullback_bot_homogeneous_evaluation (by simp) e] at hk
-    obtain ⟨z, -, hz⟩ := hk
-    have hl : (C 1 * X + C (-c) : K[X]) = X - C c := by aesop
-    refine ⟨e, z, ?_, ?_⟩
-    · rw [← h 1 (-c) e (by simp)]
-      simp_all
-    refine smul_right_injective _ (local_parameter_ne_zero c) ?_
-    dsimp only
-    rw [he, ← hz, linear_mul_matrix_eq_polynomial_mul, coeff_tensor_mul_matrix (by simp_all), hl,
-      poly_to_rat_X_sub_C]
-
 /-- Over an algebraically closed field, regularity at every root allows cancellation of a nonzero polynomial multiplier. -/
 theorem IsPolynomialSection.cancel_poly_of_regular_at_roots [IsAlgClosed K] (h : a.IsSaturated) {q : K[X]} (hq : q ≠ 0) {w}
     (hw : ∀ c, q.eval c = 0 → w ∈ regularTensorSubspace c ⊤) (h' : IsPolynomialSection a (polyToRatFunc q • w)) :
     IsPolynomialSection a w := by
+  have cancel_local_parameter_of_regular {c : K} {w} (hw : w ∈ regularTensorSubspace c ⊤) (h' : IsPolynomialSection a (localParameter c • w)) : IsPolynomialSection a w := by
+    obtain ⟨e, y, hy, he⟩ := h'
+    have h0 : generated_subspace_action M.W (homogeneousEvaluationMatrix (c, 1) e) y = 0 := by
+      funext u
+      exact (has_value_coeff_tensor c e y).eq_of_same_limit_data (he ▸ ⟨w, hw, by simp⟩)
+    cases e with
+    | zero =>
+      refine ⟨0, y, hy, smul_right_injective _ (local_parameter_ne_zero c) ?_⟩
+      simpa
+    | succ e =>
+      have hk : y ∈ (SubspaceSystem.Sub.pullbackTensorValuation (homogeneousEvaluationMatrix (c, 1) (e + 1)) ⊥).1 :=
+        by simp_all
+      rw [pullback_bot_homogeneous_evaluation (by simp) e] at hk
+      obtain ⟨z, -, hz⟩ := hk
+      have hl : (C 1 * X + C (-c) : K[X]) = X - C c := by aesop
+      refine ⟨e, z, ?_, ?_⟩
+      · rw [← h 1 (-c) e (by simp)]
+        simp_all
+      refine smul_right_injective _ (local_parameter_ne_zero c) ?_
+      dsimp only
+      rw [he, ← hz, linear_mul_matrix_eq_polynomial_mul, coeff_tensor_mul_matrix (by simp_all), hl,
+        poly_to_rat_X_sub_C]
   induction hn : q.natDegree generalizing q with
   | zero =>
     obtain ⟨d, rfl⟩ := natDegree_eq_zero.1 hn
@@ -1778,7 +1767,7 @@ theorem IsPolynomialSection.cancel_poly_of_regular_at_roots [IsAlgClosed K] (h :
     obtain ⟨q', rfl⟩ := dvd_iff_isRoot.2 hc
     have hq' := right_ne_zero_of_mul hq
     refine ih hq' (fun c' hc' ↦ hw c' (by simp_all))
-      (cancel_local_parameter_of_regular h (regular_smul_mem_regular_tensors (poly_mem_regular_at_coe c q') (hw c (by simp))) ?_) ?_
+      (cancel_local_parameter_of_regular (regular_smul_mem_regular_tensors (poly_mem_regular_at_coe c q') (hw c (by simp))) ?_) ?_
     · rwa [smul_smul, ← poly_to_rat_X_sub_C, ← map_mul]
     · rw [natDegree_mul (X_sub_C_ne_zero c) hq', natDegree_X_sub_C] at hn
       omega
@@ -1953,37 +1942,6 @@ theorem mem_generated_space_iff {e x} : x ∈ (D.divisorConstrainedLevel e).1 �
   rw [← hg v, SubspaceSystem.Sub.mem_subspace_map]
   simp [mem_coordinate_product_iff, indexedStep, mem_unit_submodule_iff]
 
-open Submodule in
-/-- Coefficient tensors of generated sections lie in the rational section span under the degree bound. -/
-theorem coeff_tensor_mem_gen_of_span {e e'} (he : e ≤ e') {x} (hx : x ∈ (D.monomialGeneratedLevel e e').1) {c : ℤ}
-    (hc : c + e ≤ D.totalWindowRadius + 1) : pairCopyEmbed K e' x ∈ gen b (indexedStep D) c := by
-  rw [DivisorFiltrationData.monomialGeneratedLevel, RankedSubspaceSystem.coe_subspace_iSup_of_finite] at hx
-  refine iSup_induction _ (motive := fun x ↦ pairCopyEmbed K e' x ∈ gen b (indexedStep D) c) hx (fun i y hy ↦ ?_)
-    (by simp) (by aesop)
-  obtain ⟨x, hx, rfl⟩ := SubspaceSystem.Sub.mem_subspace_map.1 hy
-  rw [coeff_tensor_mul_matrix (by rw [natDegree_X_pow]
-                                  omega)]
-  refine smul_mem _ _ ((smul_mem_iff _ (inv_ne_zero (RatFunc.algebraMap_ne_zero (node_denominator_ne_zero _ _)))).1 (subset_span (s := {w | SectionConstraints b (indexedStep D) c w}) ⟨fun v ↦ ?_, fun s hs ↦ regular_smul_mem_regular_tensors (inv_poly_mem_regular_of_eval_ne (node_denominator_eval_ne_of_off D.R hs))
-    (by rw [coeff_tensor_apply]
-        exact sum_mem fun i _ ↦ tmul_mem_regular_tensor_subspace (poly_mem_regular_at_coe s _) trivial), ?_⟩))
-  · obtain ⟨u, hu, rfl⟩ := (mem_generated_space_iff hg).1 hx v
-    obtain ⟨q, hScalarSignOrAnnihilation, hDenomFactorization⟩ := exists_node_denominator_cofactor D.R (node_coords_injective hg) v
-    rw [coeff_tensor_change_origin, smul_sum]
-    refine sum_mem fun j _ ↦ ?_
-    have e1 : (polyToRatFunc (nodeDenominator b D.R))⁻¹ * polyToRatFunc ((X - C (b v)) ^ (j : ℕ)) =
-        localParameter (b v) ^ (-((D.R v : ℤ) - (j : ℕ))) * (polyToRatFunc q)⁻¹ := by
-      rw [hDenomFactorization, map_mul, map_pow, map_pow, poly_to_rat_X_sub_C, neg_sub, zpow_sub₀ (local_parameter_ne_zero _), zpow_natCast, zpow_natCast]
-      field_simp
-    rw [smul_tmul', smul_eq_mul, e1, ← smul_eq_mul, ← smul_tmul']
-    exact weighted_tmul_mem_lattice _ (inv_poly_mem_regular_of_eval_ne hScalarSignOrAnnihilation) (hu j)
-  · rw [smul_smul, coeff_tensor_apply, smul_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [smul_tmul', smul_eq_mul, mul_assoc, inv_mul_eq_div]
-    refine tmul_mem_regular_tensor_subspace ((zpow_mul_div_mem_infty_iff c (node_denominator_ne_zero b D.R)).2 (Or.inr ?_)) trivial
-    rw [natDegree_X_pow, natDegree_node_denominator]
-    simp only [DivisorFiltrationData.totalWindowRadius] at hc
-    omega
-
 /-- The local coefficients of a denominator-cleared lattice element lie in the prescribed filtration steps. -/
 theorem local_coeff_mem_node_step {e} v {u : Fin e → M.W} {w} (hw : w ∈ filteredLattice (b v) (indexedStep D v))
     (h : ∑ j : Fin e, polyToRatFunc ((X - C (b v)) ^ (j : ℕ)) ⊗ₜ[K] u j = polyToRatFunc (nodeDenominator b D.R) • w) (j : Fin e) :
@@ -2058,6 +2016,7 @@ theorem value_mem_divisor_fiber_step {c w} (hw : w ∈ gen b (indexedStep D) c) 
   rw [← coeff_tensor_change_origin, hAB, hx, hy]
 
 
+open Submodule in
 open DivisorFiltrationData in
 theorem action_commutes_with_map {c : ℤ} {s x} (hx : x ∈ unitSubmodule ((D.divisorFiltration.evaluationFiber (s, 1)).step c)) :
     ∃ w ∈ gen b (indexedStep D) c, HasRegularSpecialization s w x := by
@@ -2065,8 +2024,35 @@ theorem action_commutes_with_map {c : ℤ} {s x} (hx : x ∈ unitSubmodule ((D.d
   rw [divisor_generated_eval_eq_diagonal _ _ (by simp : ((s, 1) : K × K) ≠ 0), mem_unit_submodule_iff, SubspaceSystem.Sub.mem_subspace_map] at hx
   obtain ⟨y, hy, hxy⟩ := hx
   refine ⟨pairCopyEmbed K (D.signedRelRank c) y, ?_, ?_⟩
+  have coeff_tensor_mem_gen_of_span {e e'} (he : e ≤ e') {x} (hx : x ∈ (D.monomialGeneratedLevel e e').1) (hc : c + e ≤ D.totalWindowRadius + 1) : pairCopyEmbed K e' x ∈ gen b (indexedStep D) c := by
+    rw [DivisorFiltrationData.monomialGeneratedLevel, RankedSubspaceSystem.coe_subspace_iSup_of_finite] at hx
+    refine iSup_induction _ (motive := fun x ↦ pairCopyEmbed K e' x ∈ gen b (indexedStep D) c) hx (fun i y hy ↦ ?_)
+      (by simp) (by aesop)
+    obtain ⟨x, hx, rfl⟩ := SubspaceSystem.Sub.mem_subspace_map.1 hy
+    rw [coeff_tensor_mul_matrix (by rw [natDegree_X_pow]
+                                    omega)]
+    refine smul_mem _ _ ((smul_mem_iff _ (inv_ne_zero (RatFunc.algebraMap_ne_zero (node_denominator_ne_zero _ _)))).1 (subset_span (s := {w | SectionConstraints b (indexedStep D) c w}) ⟨fun v ↦ ?_, fun s hs ↦ regular_smul_mem_regular_tensors (inv_poly_mem_regular_of_eval_ne (node_denominator_eval_ne_of_off D.R hs))
+      (by rw [coeff_tensor_apply]
+          exact sum_mem fun i _ ↦ tmul_mem_regular_tensor_subspace (poly_mem_regular_at_coe s _) trivial), ?_⟩))
+    · obtain ⟨u, hu, rfl⟩ := (mem_generated_space_iff hg).1 hx v
+      obtain ⟨q, hScalarSignOrAnnihilation, hDenomFactorization⟩ := exists_node_denominator_cofactor D.R (node_coords_injective hg) v
+      rw [coeff_tensor_change_origin, smul_sum]
+      refine sum_mem fun j _ ↦ ?_
+      have e1 : (polyToRatFunc (nodeDenominator b D.R))⁻¹ * polyToRatFunc ((X - C (b v)) ^ (j : ℕ)) =
+          localParameter (b v) ^ (-((D.R v : ℤ) - (j : ℕ))) * (polyToRatFunc q)⁻¹ := by
+        rw [hDenomFactorization, map_mul, map_pow, map_pow, poly_to_rat_X_sub_C, neg_sub, zpow_sub₀ (local_parameter_ne_zero _), zpow_natCast, zpow_natCast]
+        field_simp
+      rw [smul_tmul', smul_eq_mul, e1, ← smul_eq_mul, ← smul_tmul']
+      exact weighted_tmul_mem_lattice _ (inv_poly_mem_regular_of_eval_ne hScalarSignOrAnnihilation) (hu j)
+    · rw [smul_smul, coeff_tensor_apply, smul_sum]
+      refine sum_mem fun i _ ↦ ?_
+      rw [smul_tmul', smul_eq_mul, mul_assoc, inv_mul_eq_div]
+      refine tmul_mem_regular_tensor_subspace ((zpow_mul_div_mem_infty_iff c (node_denominator_ne_zero b D.R)).2 (Or.inr ?_)) trivial
+      rw [natDegree_X_pow, natDegree_node_denominator]
+      simp only [DivisorFiltrationData.totalWindowRadius] at hc
+      omega
   · by_cases h : c + (D.signedRelRank c : ℤ) ≤ D.totalWindowRadius + 1
-    · have h' := coeff_tensor_mem_gen_of_span hg ((min_le_left _ _).trans (Nat.le_add_right _ (2 * D.totalWindowRadius))) hy (c := c) (by omega)
+    · have h' := coeff_tensor_mem_gen_of_span ((min_le_left _ _).trans (Nat.le_add_right _ (2 * D.totalWindowRadius))) hy (by omega)
       rw [coeff_tensor_mul_matrix (le_of_eq (by rw [clearing_poly_eq_double_node_denom hg, natDegree_node_denominator, totalWindowRadius, mul_sum]))] at h'
       exact (Submodule.smul_mem_iff _ (RatFunc.algebraMap_ne_zero (clearing_poly_eq_double_node_denom hg ▸ node_denominator_ne_zero _ _))).1 h'
     · have h0 : D.signedRelRank c = 0 := by simp [signedRelRank] at h ⊢
@@ -3131,46 +3117,6 @@ theorem pair_degree_mul_X_pow_of_coprime {k : Type} [Field k] {f : k[X]} {n : �
   simp [polynomialPairNatDegree, natDegree_mul hu.ne_zero (pow_ne_zero _ X_ne_zero), natDegree_eq_zero_of_isUnit hu]
 
 
-/-- A large uniform score on three nodes is bounded by a prime-power branch. -/
-theorem three_score_bound_or_frobenius (a : ℕ) {N : Finset (OnePoint (ZMod p))} (h3 : N.card = 3) {f g : (ZMod p)[X]}
-    (h : IsCoprime f g) :
-    5 * projectiveDiagonalNodeScore (fun _ ↦ a) N f g ≤ 3 * a ∨ ∃ e, 2 * p ^ e < 3 * a ∧ projectiveDiagonalNodeScore (fun _ ↦ a) N f g ≤ 4 * p ^ e - 3 * a := by
-  by_cases hD : polynomialPairNatDegree f g = 0
-  · have := uniform_score_le_of_degree_zero a N h hD
-    grind
-  obtain ⟨i, f₀, g₀, rfl, rfl, h₀, hBaseInfLeTarget⟩ := exists_separable_frobenius_root h hD
-  have hReducedDegreeNeZero : polynomialPairNatDegree f₀ g₀ ≠ 0 := by
-    simp_all [polynomialPairNatDegree]
-  by_cases h1 : polynomialPairNatDegree f₀ g₀ = 1
-  · have H := uniform_score_le_card_mul_min a N h hD
-    rw [pair_degree_pow, h1, mul_one, h3] at H
-    push_cast at H
-    by_cases he : 2 * p ^ i < 3 * a
-    · exact Or.inr ⟨i, he, by omega⟩
-    · left
-      zify at he
-      omega
-  have hb : (2 * polynomialPairNatDegree f₀ g₀ + 1) * projectiveDiagonalNodeScore (fun _ ↦ a) N (f₀ ^ p ^ i) (g₀ ^ p ^ i) ≤ 3 * a := by
-    have hA := sum_line_orders_le_of_wronskian_ne hBaseInfLeTarget N
-    rw [uniform_score_eq_sum_min a N h hD]
-    simp_rw [line_order_frobenius_pow h₀ hReducedDegreeNeZero i, pair_degree_pow]
-    rw [h3] at hA
-    set D := polynomialPairNatDegree f₀ g₀
-    have key (y : ℤ) : (2 * (D : ℤ) + 1) * min (a : ℤ) (2 * y - a) ≤ a + 2 * D * y := by
-      rw [min_def]
-      split <;> nlinarith [Nat.cast_nonneg (α := ℤ) D]
-    have hsum := sum_le_sum fun x (_ : x ∈ N) ↦ key ((p ^ i * projectiveVanishingOrder x D (fiberEquationPolynomial x f₀ g₀) : ℕ) : ℤ)
-    rw [← mul_sum, sum_add_distrib, sum_const, h3, ← mul_sum] at hsum
-    have hS : ∑ x ∈ N, p ^ i * projectiveVanishingOrder x D (fiberEquationPolynomial x f₀ g₀) ≤ p ^ i * (2 * D + 1) := by
-      rw [← mul_sum]
-      bound
-    zify at hS
-    have hDerivedEstimate := mul_le_mul_of_nonneg_left hS (show (0 : ℤ) ≤ 2 * D by positivity)
-    grind
-  left
-  have h2 : (2 : ℤ) ≤ polynomialPairNatDegree f₀ g₀ := by omega
-  nlinarith
-
 /-- The uniform score of a Frobenius monomial has an explicit formula in the weight, exponent and node count. -/
 theorem uniform_score_one_X_prime_pow (a e : ℕ) (N : Finset (OnePoint (ZMod p))) :
     projectiveDiagonalNodeScore (fun _ ↦ a) N 1 (X ^ p ^ e) = N.card * min (a : ℤ) (2 * p ^ e - a) - 2 * p ^ e := by
@@ -3362,6 +3308,7 @@ theorem uniform_limit_lower_and_map (h₁ : 2 ≤ (N.card : ℝ) * ω) (h₂ : �
   rw [min_eq_left (by linarith)]
   linarith
 
+open Shukta.DigitFiltrations.UniformWeightBounds in
 /-- Outside the prime power intervals, five times the three-node limit score is bounded by three times the weight. -/
 theorem five_mul_three_limit_le_three_mul (h3 : N.card = 3)
     (h : ∀ i : ℤ, ¬ (2 * (p : ℝ) ^ i < 3 * ω ∧ 3 * (ω : ℝ) < 4 * (p : ℝ) ^ i)) :
@@ -3369,7 +3316,43 @@ theorem five_mul_three_limit_le_three_mul (h3 : N.card = 3)
   suffices (uniformLimitScore N ω : ℝ) ≤ 3 * ω / 5 by linarith
   refine uniform_limit_le_of_score_bound N ω (c := 6) fun e f g hfg ↦ ?_
   have hL := uniform_weight_le_prime_pow_mul p ω e
-  rcases three_score_bound_or_frobenius (realizeFiltration p ω e) h3 hfg with h5 | ⟨j, hj, hs⟩
+  have three_score_bound_or_frobenius (a : ℕ) {f g : (ZMod p)[X]} (h : IsCoprime f g) : 5 * projectiveDiagonalNodeScore (fun _ ↦ a) N f g ≤ 3 * a ∨ ∃ e, 2 * p ^ e < 3 * a ∧ projectiveDiagonalNodeScore (fun _ ↦ a) N f g ≤ 4 * p ^ e - 3 * a := by
+    by_cases hD : polynomialPairNatDegree f g = 0
+    · have := uniform_score_le_of_degree_zero a N h hD
+      grind
+    obtain ⟨i, f₀, g₀, rfl, rfl, h₀, hBaseInfLeTarget⟩ := exists_separable_frobenius_root h hD
+    have hReducedDegreeNeZero : polynomialPairNatDegree f₀ g₀ ≠ 0 := by
+      simp_all [polynomialPairNatDegree]
+    by_cases h1 : polynomialPairNatDegree f₀ g₀ = 1
+    · have H := uniform_score_le_card_mul_min a N h hD
+      rw [pair_degree_pow, h1, mul_one, h3] at H
+      push_cast at H
+      by_cases he : 2 * p ^ i < 3 * a
+      · exact Or.inr ⟨i, he, by omega⟩
+      · left
+        zify at he
+        omega
+    have hb : (2 * polynomialPairNatDegree f₀ g₀ + 1) * projectiveDiagonalNodeScore (fun _ ↦ a) N (f₀ ^ p ^ i) (g₀ ^ p ^ i) ≤ 3 * a := by
+      have hA := sum_line_orders_le_of_wronskian_ne hBaseInfLeTarget N
+      rw [uniform_score_eq_sum_min a N h hD]
+      simp_rw [line_order_frobenius_pow h₀ hReducedDegreeNeZero i, pair_degree_pow]
+      rw [h3] at hA
+      set D := polynomialPairNatDegree f₀ g₀
+      have key (y : ℤ) : (2 * (D : ℤ) + 1) * min (a : ℤ) (2 * y - a) ≤ a + 2 * D * y := by
+        rw [min_def]
+        split <;> nlinarith [Nat.cast_nonneg (α := ℤ) D]
+      have hsum := sum_le_sum fun x (_ : x ∈ N) ↦ key ((p ^ i * projectiveVanishingOrder x D (fiberEquationPolynomial x f₀ g₀) : ℕ) : ℤ)
+      rw [← mul_sum, sum_add_distrib, sum_const, h3, ← mul_sum] at hsum
+      have hS : ∑ x ∈ N, p ^ i * projectiveVanishingOrder x D (fiberEquationPolynomial x f₀ g₀) ≤ p ^ i * (2 * D + 1) := by
+        rw [← mul_sum]
+        bound
+      zify at hS
+      have hDerivedEstimate := mul_le_mul_of_nonneg_left hS (show (0 : ℤ) ≤ 2 * D by positivity)
+      grind
+    left
+    have h2 : (2 : ℤ) ≤ polynomialPairNatDegree f₀ g₀ := by omega
+    nlinarith
+  rcases three_score_bound_or_frobenius (realizeFiltration p ω e) hfg with h5 | ⟨j, hj, hs⟩
   · rify at h5
     linarith
   · rify at hj hs
@@ -3563,25 +3546,23 @@ theorem indexed_round_conv_gl_action [DecidableEq K] (γ : GL (Fin 2) K) {target
 variable (p : ℕ) [Fact p.Prime] [CharP K p] [PerfectRing K p]
 local notation "Λ" => IsAdmissibleReindexing.frobeniusAction K p
 
-theorem projective_coordinates_up_one (e : ℕ) (s : OnePoint K) :
-    ((toRealCoordinates s).1 ^ p ^ e, (toRealCoordinates s).2 ^ p ^ e) = toRealCoordinates ((Λ).up e s) ∧
-      ∀ i, projectiveChartMatrix ((Λ).up e s) 0 i = projectiveChartMatrix s 0 i ^ p ^ e := by
-  have h : (Λ).up e = OnePoint.map (iterateFrobenius K p e) :=
-    congrArg OnePoint.map (funext (iterate_frobenius p e))
-  rw [h]
-  have E (x : K) : x ^ p ^ e = iterateFrobenius K p e x := rfl
-  simp only [E]
-  cases s <;> refine ⟨by simp [toRealCoordinates], fun i ↦ ?_⟩ <;>
-    fin_cases i <;> simp [projectiveChartMatrix]
-
 /-- Frobenius transport of nodes and scaling of rounded inputs give the corresponding scaled rounded convolution. -/
 theorem indexed_round_conv_frobenius (e : ℕ) {targetNodes : Fin k ↪ OnePoint K} (h : ∀ v, nd v = (Λ).up e (targetNodes v))
     (hz : ∀ v, truncateToIntegralFiltration R' (y' v) = (p : ℝ≥0) ^ e • truncateToIntegralFiltration R (y v)) :
     indexedRoundConv targetNodes y' R' s = (p : ℝ≥0) ^ e • indexedRoundConv nd y R ((Λ).up e s) := by
   unfold indexedRoundConv
-  rw [← (projective_coordinates_up_one p e s).1]
+  have projective_coordinates_up_one (s : OnePoint K) : ((toRealCoordinates s).1 ^ p ^ e, (toRealCoordinates s).2 ^ p ^ e) = toRealCoordinates ((Λ).up e s) ∧
+        ∀ i, projectiveChartMatrix ((Λ).up e s) 0 i = projectiveChartMatrix s 0 i ^ p ^ e := by
+    have h : (Λ).up e = OnePoint.map (iterateFrobenius K p e) :=
+      congrArg OnePoint.map (funext (iterate_frobenius p e))
+    rw [h]
+    have E (x : K) : x ^ p ^ e = iterateFrobenius K p e x := rfl
+    simp only [E]
+    cases s <;> refine ⟨by simp [toRealCoordinates], fun i ↦ ?_⟩ <;>
+      fin_cases i <;> simp [projectiveChartMatrix]
+  rw [← (projective_coordinates_up_one s).1]
   exact frobeniusAction p e (indexedDivisorData nd y R) (indexedDivisorData targetNodes y' R') (toRealCoordinates s) (projective_coordinates_ne_zero s)
-    (fun v i ↦ (congrArg (fun t ↦ projectiveChartMatrix t 0 i) (h v)).trans ((projective_coordinates_up_one p e (targetNodes v)).2 i)) hz
+    (fun v i ↦ (congrArg (fun t ↦ projectiveChartMatrix t 0 i) (h v)).trans ((projective_coordinates_up_one (targetNodes v)).2 i)) hz
 
 end
 

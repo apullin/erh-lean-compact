@@ -58,14 +58,14 @@ theorem DenseProjectiveStepFamily.profile_representation [IsAlgClosed K] (hM : M
   have mul (t : ℝ) : (p * t).toNNReal = (p : ℝ≥0) * t.toNNReal := by
     rw [toNNReal_mul (by positivity), toNNReal_natCast]
   have lt {s t : ℝ} (h : 0 < s) (e : s < t) := (toNNReal_lt_toNNReal_iff (h.trans e)).2 e
-  have H (t) (ht : t ∈ D) : (Le (P.P l) (Q t) ∧ Le (Q t) ((p : ℝ≥0) • P.P l)) ∧ (Q t).IsSharpStar ∧
+  have H t (ht : t ∈ D) : (Le (P.P l) (Q t) ∧ Le (Q t) ((p : ℝ≥0) • P.P l)) ∧ (Q t).IsSharpStar ∧
       ∃ x ∈ P.Λ, ∃ c : ℝ≥0, Q t = c • P.P x := by
     unfold Q
     split_ifs with h k
     · exact ⟨⟨.reductionChain_refl _, u⟩, sh, l, hl, 1, (digit_realization_one_smul _).symm⟩
     · exact ⟨⟨u, .reductionChain_refl _⟩, (is_sharp_star_prime_smul_iff hM).2 sh, l, hl, p, rfl⟩
     have m := Or.resolve_left ht h
-    exact ⟨P.mono _ hl _ m hpos ((lt_toNNReal_iff_coe_lt).2 (by grind))
+    exact ⟨P.mono _ hl _ m hpos (lt_toNNReal_iff_coe_lt.2 (by grind))
       (by simpa [mul] using lt (by linarith) (not_le.mp k)), (step _ m).conv_triple_eq_self,
       _, m, 1, (digit_realization_one_smul _).symm⟩
   choose x hx c hc using fun t h ↦ (H t h).2.2
@@ -230,7 +230,7 @@ theorem image_is_flat_of_geometric_profile (γ : BoundedMeasurableProfile)
     mem_iUnion₂.2 ⟨n, Finset.mem_Icc.2 (by omega), hn⟩
   simp only [Pi.sub_apply, on, indicator_of_mem hi, sub_self]; simp
 /-- The star evaluation of a represented profile equals the projective line of the profile given by twice the absolute rounding deviation. -/
-theorem star_eq_image_of_rounding_deviation (γ : BoundedMeasurableProfile) (s) :
+theorem star_eq_image_of_rounding_deviation (γ : BoundedMeasurableProfile) s :
     (B.filtrationEntropyProfile γ).star 1 (primePointEmbedding p s) = (B.filtrationEntropyProfile ((γ.roundingExcess.add γ.roundingShortfall).smul 2)).projectivePointFiltration s := by
   have le {δ δ' : BoundedMeasurableProfile} {c : ℝ≥0}
       (h : ∀ μ ∈ Set.Ico (1 : ℝ) p, δ.1 μ ≤ c * δ'.1 μ) :=
@@ -275,7 +275,7 @@ private theorem is_projective_step_of_rounding_sq_eq {γ δ} (hδ : (B.filtratio
   exact B.profile_integral_congr_on_interval fun μ hμ ↦ by grind
 theorem rounded_profile_is_projective_step (γ : BoundedMeasurableProfile) : HasSharpStarComparison (B.filtrationEntropyProfile γ) (B.filtrationEntropyProfile γ.roundProfileUp) :=
   is_projective_step_of_rounding_sq_eq hM B (image_is_flat_of_geometric_profile hM B _ fun _ ↦ γ.rounded_profile_eq_zero_or_geom_level) fun μ hμ ↦ by rw [γ.coe_rounded_profile_apply hμ]
-theorem norm_sq_mixed_rounding_coords (γ : BoundedMeasurableProfile) (i) : radialNorm (B.realizeFiltration γ.roundingExcess γ.roundingShortfall i) ^ 2 = γ.profileRoundingEnergy B.m / 2 := by
+theorem norm_sq_mixed_rounding_coords (γ : BoundedMeasurableProfile) i : radialNorm (B.realizeFiltration γ.roundingExcess γ.roundingShortfall i) ^ 2 = γ.profileRoundingEnergy B.m / 2 := by
   rw [B.norm_sq_mixed_coords_eq_integral, BoundedMeasurableProfile.profileRoundingEnergy, ← integral_div]
   exact B.profile_integral_congr_on_interval fun μ hμ ↦ by rw [← γ.shortfall_sub_excess_eq hμ]
                                                            ring
@@ -299,7 +299,7 @@ theorem rounded_const_projective_step_of_nearby {l l' : ℝ≥0} (h0 : 0 < l) (h
   · rw [round_up_eq_of_geometric_window (hl.trans lt) hm0 ⟨k, by nlinarith⟩]
   have eq : μ * (p : ℝ) ^ (N + 1) = p * (μ * (p : ℝ) ^ N) := by
     rw [zpow_add_one₀ (one_pos.trans hp).ne']; ring
-  rw [round_up_eq_of_geometric_window (n := N + 1) (hl.trans lt) hm0 (by rw [eq]; constructor <;> nlinarith), eq]
+  rw [round_up_eq_of_geometric_window (hl.trans lt) hm0 (by rw [eq]; constructor <;> nlinarith), eq]
   ring
 open BoundedMeasurableProfile in
 theorem star_const_norm_sq_eq_integral l (hl : 0 < l) : radialNorm (X.star l OnePoint.infty) ^ 2 =
@@ -429,7 +429,7 @@ theorem const_rounding_energy_eq_tail_integral {l : ℝ≥0} (hl : (l : ℝ) ∈
     rcases le_or_gt (l : ℝ) μ with hLevelOrder | hLevelOrder
     · rw [round_up_eq_base_of_in_window hl0 hLevelOrder (hμ.2.trans_le (le_mul_of_one_le_right (by linarith) hl.1)),
         max_eq_left (sub_nonneg.2 hLevelOrder)]; ring
-    · rw [round_up_eq_of_geometric_window (n := 1) hl0 (zero_lt_one.trans_le hμ.1)
+    · rw [round_up_eq_of_geometric_window hl0 (zero_lt_one.trans_le hμ.1)
         (by rw [zpow_one]; constructor <;> nlinarith [hl.2, hμ.1]), zpow_one,
         max_eq_right (by linarith)]; ring
   all_goals exact integrable_continuousOn_fundamental h (by fun_prop)
@@ -473,7 +473,7 @@ theorem measure_eq_of_energy_eq_of_mass_le (hle : m'.real univ ≤ m.real univ) 
   obtain ⟨A', Z'⟩ := measure_tail_eq_total_below_support W'
   rw [Z, Z'] at hP
   have E : wt m = wt m' + c.toNNReal • volume.restrict (Ico 1 (p : ℝ)) := by
-    have eq (b) (hb : b ∈ Icc 1 (p : ℝ)) :
+    have eq b (hb : b ∈ Icc 1 (p : ℝ)) :
         (wt m).real (Ici b) = (wt m').real (Ici b) + c * (p - b) := by
       rcases hb.1.eq_or_lt with rfl | hb1
       · rw [A, A']
@@ -563,7 +563,7 @@ theorem exists_circle_approx_integral_sq_lt (L : Set C(AddCircle T, ℝ)) (hL : 
   have hF : MemLp F 2 ν := .of_bound (hf.comp (measurable_subtype_coe.comp
     (AddCircle.measurableEquivIco T a).measurable)).aestronglyMeasurable C
     (ae_of_all _ fun x ↦ hC _ (AddCircle.equivIco T a x).2)
-  have d := (ContinuousMap.toLp_denseRange ℝ ν ℝ (p := 2) (by simp)).dense_image
+  have d := (ContinuousMap.toLp_denseRange ℝ ν ℝ (by simp)).dense_image
     (ContinuousMap.toLp 2 ν ℝ).continuous (dense_iff_closure_eq.2 hL)
   obtain ⟨_, ⟨θ, hθ, rfl⟩, hd⟩ := Metric.mem_closure_iff.1 (d (hF.toLp F)) _ (sqrt_pos.2 hε)
   rw [lt_sqrt dist_nonneg, dist_eq_norm, ← real_inner_self_eq_norm_sq, L2.inner_def] at hd
@@ -646,8 +646,8 @@ theorem dense_representable_circle_functions :
     constructor
     · intro h
       rw [roundUpGeometric, ite_eq_right hl.ne'] at h
-      have k := round_up_eq_of_geometric_window (p := p) (t := 1) one_pos hNuNonneg
-        (n := ⌈logb p (l / ν)⌉) (by rw [← h, mul_one]; exact hμ)
+      have k := round_up_eq_of_geometric_window one_pos hNuNonneg
+        (by rw [← h, mul_one]; exact hμ)
       rw [← h, round_up_eq_base_of_in_window one_pos hν.1 (by simpa using hν.2)] at k
       exact k
     · rintro rfl
@@ -774,7 +774,7 @@ namespace ProfileRepresentation
 variable [Infinite K] [CharP K p] [PerfectRing K p] [Algebra (ZMod p) K] {X : ProjectiveDigitRealization a}
   (B : ProfileRepresentation X)
 /-- Convolves two represented profiles evaluated at their respective projective directions. -/
-def profilePairConvolution (γ g' : BoundedMeasurableProfile (p := p)) s t :=
+def profilePairConvolution (γ g' : BoundedMeasurableProfile) s t :=
   (B.filtrationEntropyProfile γ).projectivePointFiltration s ⊞₂ (B.filtrationEntropyProfile g').projectivePointFiltration t
 variable {s t u : OnePoint (ZMod p)}
 theorem projective_point_filtration_smul c γ (s) : (B.filtrationEntropyProfile (γ.smul c)).projectivePointFiltration s = c • (B.filtrationEntropyProfile γ).projectivePointFiltration s :=
@@ -793,7 +793,7 @@ open FlatLocus in
 /-- At distinct directions, the squared distance between two profile convolutions is half the integral of their squared difference of profile differences. -/
 theorem dist_sq_profile_pair_conv_eq_integral (h : s ≠ t) γ g' δ d' : dist (B.profilePairConvolution γ g' s t) (B.profilePairConvolution δ d' s t) ^ 2 =
     (∫ μ, ((γ.1 μ - g'.1 μ : ℝ) - (δ.1 μ - d'.1 μ : ℝ)) ^ 2 ∂B.m) / 2 := by
-  have cancel (x y z : BoundedMeasurableProfile (p := p)) :=
+  have cancel (x y z : BoundedMeasurableProfile) :=
     box_translate_cancel_opposites
       ((B.filtrationEntropyProfile y).projective_point_filtrations_opposite h.symm)
       (line_compatible_with_second_of_ne (B.compat_of_isDominated x y) h.symm)
@@ -1005,7 +1005,7 @@ end ProfileRepresentation
 open ProjectiveDigitRealization Function Set EquivariantEmbeddingLemmas in
 theorem ProfileRepresentation.hom_preserves_generated_subspace [IsAlgClosed K] (hM : M.totalValuation = 1) (i : EquivariantRankEmbedding a b) (X : ProjectiveDigitRealization a)
     (B : ProfileRepresentation (X.mapAlongEmbedding i)) : Nonempty (ProfileRepresentation X) := by
-  have hN := (RankedSubspaceSystem.IsRankPreservingHom.totalValuation (φ := i.hom) i.subspaceRank).trans hM
+  have hN := (RankedSubspaceSystem.IsRankPreservingHom.totalValuation i.subspaceRank).trans hM
   have iso := isometry_equivariant_embedding i
   have hc := iso.isClosedEmbedding.isClosed_range
   have hs (c : ℝ≥0) : ∀ z ∈ range i.actOnFiltration2, c • z ∈ range i.actOnFiltration2 := by
@@ -1019,7 +1019,7 @@ theorem ProfileRepresentation.hom_preserves_generated_subspace [IsAlgClosed K] (
   let P γ := (is_projective_pair_of_inv_embedding i (hf γ) (hh γ)).linearProductPullback
   have inj {Y Z : ProjectiveDigitRealization a} (h : (Y.mapAlongEmbedding i).Eqv (Z.mapAlongEmbedding i)) : Y.Eqv Z :=
     ⟨iso.injective h.1, iso.injective h.2⟩
-  have hP' (γ) : (B.filtrationEntropyProfile γ).Eqv ((P γ).mapAlongEmbedding i) :=
+  have hP' γ : (B.filtrationEntropyProfile γ).Eqv ((P γ).mapAlongEmbedding i) :=
     ⟨(invFun_eq (hf γ)).symm, (invFun_eq (hh γ)).symm⟩
   refine ⟨⟨B.m, B.fin, B.supp, P, fun γ g' sumProfile e ↦ ?_, fun c γ g' e ↦ inj ?_,
     fun γ g' ↦ (inner_embedding_eq i _ _).symm.trans
@@ -1121,7 +1121,7 @@ variable {K : Type} [Field K] {p : ℕ} [Fact p.Prime] [Infinite K] [CharP K p] 
 variable {M : RankedSubspaceSystem.{0} K} {a : SubspaceSystemAction (finitaryDigitAutomorphisms p) M} {X : ProjectiveDigitRealization a} (B : ProfileRepresentation X)
 /-- Collects distinct line pairs, complementary frame pairs, and span pairs from represented profiles. -/
 def preservedProfilePairs :=
-  {g | ∃ δ : BoundedMeasurableProfile (p := p), (∃ s t, s ≠ t ∧ g = ((B.filtrationEntropyProfile δ).projectivePointFiltration s, (B.filtrationEntropyProfile δ).projectivePointFiltration t)) ∨
+  {g | ∃ δ : BoundedMeasurableProfile, (∃ s t, s ≠ t ∧ g = ((B.filtrationEntropyProfile δ).projectivePointFiltration s, (B.filtrationEntropyProfile δ).projectivePointFiltration t)) ∨
     (∃ s, g = ((B.filtrationEntropyProfile δ).F (projectiveFrameComplement s), (B.filtrationEntropyProfile δ).H (projectiveDigitCovector s))) ∨
       g = ((B.filtrationEntropyProfile δ).V, (B.filtrationEntropyProfile δ).V')}
 theorem preserved_profile_pairs_are_opposite : ∀ g ∈ preservedProfilePairs B, ValuedFiltration.IsOppositeFiltration g.1 g.2 := by
@@ -1129,7 +1129,7 @@ theorem preserved_profile_pairs_are_opposite : ∀ g ∈ preservedProfilePairs B
   · exact (B.filtrationEntropyProfile δ).projective_point_filtrations_opposite h
   · exact (B.filtrationEntropyProfile δ).reversed_directions_are_opposite (projective_covector_is_finite s) (frame_dual_apply_complement_ne_zero s)
   · exact (B.filtrationEntropyProfile δ).plane_filtrations_are_opposite
-theorem span_compatible_with_preserved_pairs (ψ) : ∀ g ∈ preservedProfilePairs B, ValuedFiltration.IsSplitAlongFiltration g.1 g.2 (B.filtrationEntropyProfile ψ).V := by
+theorem span_compatible_with_preserved_pairs ψ : ∀ g ∈ preservedProfilePairs B, ValuedFiltration.IsSplitAlongFiltration g.1 g.2 (B.filtrationEntropyProfile ψ).V := by
   rintro _ ⟨δ, ⟨s, t, h, rfl⟩ | ⟨s, rfl⟩ | rfl⟩
   · exact (mutual_filtration_parallelism ((B.filtrationEntropyProfile δ).projective_point_filtrations_opposite h) (B.filtrationEntropyProfile ψ).plane_filtrations_are_opposite
       ((B.compat_of_isDominated δ ψ).plane_parallel_set_contains_point_data s).1 ((B.compat_of_isDominated δ ψ).plane_parallel_set_contains_point_data t).1).1
@@ -1171,7 +1171,7 @@ theorem IsFrameOrthogonal.line_pairing_direction_and_compat (hz : IsFrameOrthogo
       conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 ((B.filtrationEntropyProfile ψ).F (projectiveDigitVector s))) :=
   (hz.pairwise_split σ ψ s).1
 /-- Sums the pairings of the mapped direction filtrations with the image of the profile span. -/
-def sumExtendedSpanPairings (z : OnePoint (ZMod p) → M.F) (σ : OppositePairExtension (preservedProfilePairs B)) (ψ : BoundedMeasurableProfile (p := p)) :=
+def sumExtendedSpanPairings (z : OnePoint (ZMod p) → M.F) (σ : OppositePairExtension (preservedProfilePairs B)) (ψ : BoundedMeasurableProfile) :=
   ∑ s, conePairing (σ.d.actOnFiltration2 (z s)) (σ.d.actOnFiltration2 (B.filtrationEntropyProfile ψ).V)
 theorem standard_triple_card : (Fintype.card (OnePoint (ZMod p)) : ℝ) = p + 1 :=
   mod_cast IsQuadraticallyExposed.standard_triple_card
@@ -1203,11 +1203,11 @@ theorem IsFrameOrthogonal.line_norm_sq_le_sum_sq_sub_pairings [IsAlgClosed K] (h
   simp only [F, Y, sum_sub_distrib, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, standard_triple_card, ← mul_sum, ← sumExtendedSpanPairings.eq_1, primeFieldSectionNorm] at h4 ⊢
   linear_combination h4 + (radialNorm (Y.f 0) ^ 2 / 2 * ((p + 1) * c + 2) - sumExtendedSpanPairings z σ u) * hk
 /-- Subtracts the reference profile pairing multiplied by p plus one from the sum of pairings in the extension. -/
-def centeredProfilePairing (z : OnePoint (ZMod p) → M.F) (c : BoundedMeasurableProfile (p := p)) (σ : OppositePairExtension (preservedProfilePairs B))
-    (ψ : BoundedMeasurableProfile (p := p)) :=
+def centeredProfilePairing (z : OnePoint (ZMod p) → M.F) (c : BoundedMeasurableProfile) (σ : OppositePairExtension (preservedProfilePairs B))
+    (ψ : BoundedMeasurableProfile) :=
   sumExtendedSpanPairings z σ ψ - (p + 1) * basisVectorPairing (B.filtrationEntropyProfile ψ) (B.filtrationEntropyProfile c)
-variable {c : BoundedMeasurableProfile (p := p)}
-theorem centered_profile_pairing_smul (σ : OppositePairExtension (preservedProfilePairs B)) (t : ℝ≥0) (ψ) : centeredProfilePairing z c σ (ψ.smul t) = t * centeredProfilePairing z c σ ψ := by
+variable {c : BoundedMeasurableProfile}
+theorem centered_profile_pairing_smul (σ : OppositePairExtension (preservedProfilePairs B)) (t : ℝ≥0) ψ : centeredProfilePairing z c σ (ψ.smul t) = t * centeredProfilePairing z c σ ψ := by
   have h := B.smul t ψ (ψ.smul t) fun _ ↦ rfl
   have hV : (B.filtrationEntropyProfile (ψ.smul t)).V = t • (B.filtrationEntropyProfile ψ).V := (congrArg₂ (· ⊞₂ ·) h.1 (h.F (digit_basis_vector_ne_zero 1))).trans (smul_box_distrib t _ _).symm
   simp only [centeredProfilePairing, sumExtendedSpanPairings, hV,
@@ -1215,10 +1215,10 @@ theorem centered_profile_pairing_smul (σ : OppositePairExtension (preservedProf
     cone_pairing_smul_right, ConfigurationSpectrum.configuration_pairing_smul_left, ← mul_sum]
   ring
 -- @[keep_shukta_api]
-def nonexpansive (B : ProfileRepresentation X) (z : OnePoint (ZMod p) → M.F) (c : BoundedMeasurableProfile (p := p)) :=
+def nonexpansive (B : ProfileRepresentation X) (z : OnePoint (ZMod p) → M.F) (c : BoundedMeasurableProfile) :=
   2 * ∑ s, radialNorm (z s) + (p + 1) * radialNorm ((B.filtrationEntropyProfile c).f 0)
 /-- Bounds the centered profile pairing uniformly over all extensions preserving the designated opposite pairs. -/
-def HasUniformPairingBound (B : ProfileRepresentation X) (z : OnePoint (ZMod p) → M.F) (c ψ : BoundedMeasurableProfile (p := p)) (C : ℝ) :=
+def HasUniformPairingBound (B : ProfileRepresentation X) (z : OnePoint (ZMod p) → M.F) (c ψ : BoundedMeasurableProfile) (C : ℝ) :=
   ∀ σ : OppositePairExtension (preservedProfilePairs B), centeredProfilePairing z c σ ψ ≤ C
 theorem HasUniformPairingBound.add_common_summand_preserves_bound {firstSummandProfile ψ₁ ψ C} (h : HasUniformPairingBound B z c firstSummandProfile C)
     (hs : IsRealizationBox (B.filtrationEntropyProfile firstSummandProfile) (B.filtrationEntropyProfile ψ₁) (B.filtrationEntropyProfile ψ)) (σ : OppositePairExtension (preservedProfilePairs B)) :

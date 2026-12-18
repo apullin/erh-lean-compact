@@ -385,21 +385,19 @@ theorem const_is_degree_approximation f (S : M.Sub Unit) {ε} (he : 0 ≤ ε) :
     by rw [(const_family_bounded_zero_defect S).2, zero_div]
        positivity⟩
 
-/-- Sufficiently close generators of a finite-degree family have normalized degree at least its degree minus the prescribed tolerance. -/
-theorem exists_near_gen_degree_lower_bound {x : CompletedSubspaceFamily Λ M} (hx : x.degreeDefect ≠ ∞) {ε} (he : 0 < ε) : ∃ η >
-    0, ∀ f 𝔡 (h : 𝔡.HasBoundedDegreeDefect),
-    valuationDistance x (gen Λ f 𝔡 h) ≤ η → x.degreeDefect.toReal - ε ≤ 𝔡.degreeDefect / Λ.Q f := by
-  by_cases h0 : x.degreeDefect.toReal - ε ≤ 0
-  · exact ⟨1, one_pos, fun f 𝔡 _ _ ↦ h0.trans (div_nonneg 𝔡.degree_defect_nonneg (by positivity))⟩
-  have lt : ENNReal.ofReal (x.degreeDefect.toReal - ε) < x.degreeDefect := (ENNReal.ofReal_lt_ofReal_iff'.2 ⟨by linarith, by linarith⟩).trans_eq (ENNReal.ofReal_toReal hx)
-  simp [degreeDefect, lt_iSup_iff] at lt
-  obtain ⟨η, hn, lt⟩ := lt
-  exact ⟨η, hn, fun f 𝔡 h hd ↦ (ENNReal.ofReal_lt_ofReal_iff'.1 (lt.trans_le (CompletedFamilyPairings.approximation_degree_le_of_gen_near hd))).1.le⟩
-
 theorem exists_unique_extension_of_dense {x y : CompletedSubspaceFamily Λ M} (le : y ≤ x) (hx : x.degreeDefect ≠ ∞) (hy : y.degreeDefect ≠ ∞) {ε}
     (he : 0 < ε) :
     ∃ δ > 0, ∀ᶠ f in atTop, ∀ 𝔠, IsDiscriminantCoprimePrime x f 𝔠 δ → ∃ 𝔟 ≤ 𝔠, IsDiscriminantCoprimePrime y f 𝔟 ε := by
-  obtain ⟨η, hn, hx'⟩ := exists_near_gen_degree_lower_bound hx (ε := ε / 3) (by positivity)
+  have exists_near_gen_degree_lower_bound {ε} (he : 0 < ε) : ∃ η >
+      0, ∀ f 𝔡 (h : 𝔡.HasBoundedDegreeDefect),
+      valuationDistance x (gen Λ f 𝔡 h) ≤ η → x.degreeDefect.toReal - ε ≤ 𝔡.degreeDefect / Λ.Q f := by
+    by_cases h0 : x.degreeDefect.toReal - ε ≤ 0
+    · exact ⟨1, one_pos, fun f 𝔡 _ _ ↦ h0.trans (div_nonneg 𝔡.degree_defect_nonneg (by positivity))⟩
+    have lt : ENNReal.ofReal (x.degreeDefect.toReal - ε) < x.degreeDefect := (ENNReal.ofReal_lt_ofReal_iff'.2 ⟨by linarith, by linarith⟩).trans_eq (ENNReal.ofReal_toReal hx)
+    simp [degreeDefect, lt_iSup_iff] at lt
+    obtain ⟨η, hn, lt⟩ := lt
+    exact ⟨η, hn, fun f 𝔡 h hd ↦ (ENNReal.ofReal_lt_ofReal_iff'.1 (lt.trans_le (CompletedFamilyPairings.approximation_degree_le_of_gen_near hd))).1.le⟩
+  obtain ⟨η, hn, hx'⟩ := exists_near_gen_degree_lower_bound (ε := ε / 3) (by positivity)
   have h2 := min_le_right η (ε / 3)
   have hd' : 0 < min η (ε / 3) / 2 := by positivity
   refine ⟨_, hd', (eventually_exists_degree_approx hy hd').mono fun f ⟨𝔞, h0⟩ 𝔠 hc ↦ ?_⟩
@@ -417,36 +415,6 @@ private theorem exists_minimizer_with_gap {α} [PartialOrder α] (s : Finset α)
   ⟨m, hm.prop, fun z hz ↦ (chain.total hm.prop hz).elim id (hm.le_of_le hz)⟩
 
 open Finset in
-/-- A finite chain of finite-degree families admits simultaneous monotone approximants at all sufficiently high levels. -/
-theorem eventually_exists_monotone_chain_lift (s : Finset (CompletedSubspaceFamily Λ M)) (chain : IsChain (· ≤ ·) (s : Set (CompletedSubspaceFamily Λ M)))
-    (hs : ∀ x ∈ s, x.degreeDefect ≠ ∞)
-    {ε} (he : 0 < ε) : ∀ᶠ f in atTop, ∃ F : CompletedSubspaceFamily Λ M → SaturatedGradedFamily M, MonotoneOn F s ∧
-        ∀ x ∈ s, IsDiscriminantCoprimePrime x f (F x) ε := by
-  classical
-  induction s using strongInduction generalizing ε with
-  | H s ih =>
-  rcases s.eq_empty_or_nonempty with rfl | hSideCondition
-  · exact .of_forall fun _ ↦ ⟨fun _ ↦ .const ⊥, monotoneOn_const, by simp⟩
-  obtain ⟨y, hy, hLeastChainMember⟩ := exists_minimizer_with_gap s chain hSideCondition
-  have hEraseChain := chain.mono (coe_subset.2 (erase_subset y s))
-  have ht : ∀ x ∈ s.erase y, x.degreeDefect ≠ ∞ := by simp_all
-  rcases (s.erase y).eq_empty_or_nonempty with hEraseEmpty | hEraseNonempty
-  · refine (eventually_exists_degree_approx (hs y hy) he).mono fun f
-      ⟨𝔟, hApproximationComparison⟩ ↦ ⟨fun _ ↦ 𝔟, monotoneOn_const, fun x hx ↦ ?_⟩
-    grind
-  obtain ⟨m, hm, hLeAllRemaining⟩ := exists_minimizer_with_gap _ hEraseChain hEraseNonempty
-  obtain ⟨δ, hd, ext⟩ := exists_unique_extension_of_dense (hLeastChainMember m (mem_of_mem_erase hm)) (ht m hm) (hs y hy) he
-  refine ((ih _ (erase_ssubset hy) hEraseChain ht (lt_min he hd)).and ext).mono fun f ⟨⟨F, Fmono, hChainApproximation⟩, E⟩ ↦ ?_
-  obtain ⟨𝔟, hApproxBelow, hApproximationComparison⟩ := E (F m) ((hChainApproximation m hm).mono (min_le_right _ _))
-  refine ⟨fun z ↦ if z = y then 𝔟 else F z, fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩ <;> dsimp only
-  · split_ifs with ay hby hby
-    · simp
-    · exact hApproxBelow.trans (Fmono hm (mem_erase.2 ⟨hby, hb⟩) (hLeAllRemaining b (mem_erase.2 ⟨hby, hb⟩)))
-    · grind
-    · exact Fmono (mem_erase.2 ⟨ay, ha⟩) (mem_erase.2 ⟨hby, hb⟩) hab
-  · split_ifs with e
-    exacts [e ▸ hApproximationComparison, (hChainApproximation x (mem_erase.2 ⟨e, hx⟩)).mono (min_le_left _ _)]
-
 open SaturatedGradedFamily in
 /-- At sufficiently high levels, a finite chain of finite-degree families admits monotone approximants fixing top and bottom. -/
 theorem eventually_exists_bounded_chain_lift (s : Finset (CompletedSubspaceFamily Λ M)) (chain : IsChain (· ≤ ·) (s : Set (CompletedSubspaceFamily Λ M)))
@@ -456,7 +424,33 @@ theorem eventually_exists_bounded_chain_lift (s : Finset (CompletedSubspaceFamil
   classical
   have tb : (⊤ : CompletedSubspaceFamily Λ M) = ⊥ → const (⊤ : M.Sub Unit) = const ⊥ := fun e ↦ by
     rw [← top_family_apply OnePoint.infty, e, bot_family_apply]
-  refine (eventually_exists_monotone_chain_lift s chain hs he).mono fun f ⟨F, Fmono, hChainApproximation⟩ ↦
+  have eventually_exists_monotone_chain_lift {ε} (he : 0 < ε) : ∀ᶠ f in atTop, ∃ F : CompletedSubspaceFamily Λ M → SaturatedGradedFamily M, MonotoneOn F s ∧
+          ∀ x ∈ s, IsDiscriminantCoprimePrime x f (F x) ε := by
+    classical
+    induction s using strongInduction generalizing ε with
+    | H s ih =>
+    rcases s.eq_empty_or_nonempty with rfl | hSideCondition
+    · exact .of_forall fun _ ↦ ⟨fun _ ↦ .const ⊥, monotoneOn_const, by simp⟩
+    obtain ⟨y, hy, hLeastChainMember⟩ := exists_minimizer_with_gap s chain hSideCondition
+    have hEraseChain := chain.mono (coe_subset.2 (erase_subset y s))
+    have ht : ∀ x ∈ s.erase y, x.degreeDefect ≠ ∞ := by simp_all
+    rcases (s.erase y).eq_empty_or_nonempty with hEraseEmpty | hEraseNonempty
+    · refine (eventually_exists_degree_approx (hs y hy) he).mono fun f
+        ⟨𝔟, hApproximationComparison⟩ ↦ ⟨fun _ ↦ 𝔟, monotoneOn_const, fun x hx ↦ ?_⟩
+      grind
+    obtain ⟨m, hm, hLeAllRemaining⟩ := exists_minimizer_with_gap _ hEraseChain hEraseNonempty
+    obtain ⟨δ, hd, ext⟩ := exists_unique_extension_of_dense (hLeastChainMember m (mem_of_mem_erase hm)) (ht m hm) (hs y hy) he
+    refine ((ih _ (erase_ssubset hy) hEraseChain ht (lt_min he hd)).and ext).mono fun f ⟨⟨F, Fmono, hChainApproximation⟩, E⟩ ↦ ?_
+    obtain ⟨𝔟, hApproxBelow, hApproximationComparison⟩ := E (F m) ((hChainApproximation m hm).mono (min_le_right _ _))
+    refine ⟨fun z ↦ if z = y then 𝔟 else F z, fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩ <;> dsimp only
+    · split_ifs with ay hby hby
+      · simp
+      · exact hApproxBelow.trans (Fmono hm (mem_erase.2 ⟨hby, hb⟩) (hLeAllRemaining b (mem_erase.2 ⟨hby, hb⟩)))
+      · grind
+      · exact Fmono (mem_erase.2 ⟨ay, ha⟩) (mem_erase.2 ⟨hby, hb⟩) hab
+    · split_ifs with e
+      exacts [e ▸ hApproximationComparison, (hChainApproximation x (mem_erase.2 ⟨e, hx⟩)).mono (min_le_left _ _)]
+  refine (eventually_exists_monotone_chain_lift he).mono fun f ⟨F, Fmono, hChainApproximation⟩ ↦
     ⟨fun z ↦ if z = ⊤ then const ⊤ else if z =
         ⊥ then const ⊥ else F z, fun a ha b hb hab ↦ ?_,
       fun x hx ↦ ?_, by simp, ?_⟩
@@ -526,19 +520,6 @@ theorem eventually_exists_finite_step_lift {y : CompletedFamilyFiltration Λ M} 
   rw [integral_add hI ii, integral_indicator_const _ measurableSet_Ioc, volume_real_Ioc_of_le (by linarith), smul_eq_mul]
   linarith
 
-open ENNReal in
-theorem exists_finite_steps_degree_le {ξ : CompletedFamilyFiltration Λ M} (h : ξ.HasFiniteFiltrationDegree) {ε} (he : 0 < ε) :
-    ∀ᶠ f in atTop, ∃ c : FiniteGradedFamilyFiltration M, dist ξ (c.toCompletedFiltration Λ f) ≤ ε ∧ c.degreeDefect / Λ.Q f ≤ ξ.degreeDefect + ε := by
-  obtain ⟨y, fin, -, d, le⟩ := is_filtration_degree_support.exists_finite_range_near_defect_le negative_degree_lattice_concave ξ (half_pos he)
-  rw [pairing_opposite_sum_eq_integral] at le
-  refine (eventually_exists_finite_step_lift fin (fun a ha ↦ ?_) (half_pos he)).mono fun f ⟨c, hc, hd⟩ ↦
-    ⟨c, (dist_triangle _ y _).trans (by linarith), hd.trans (add_le_add (toReal_mono h le) (half_le_self he.le))⟩
-  obtain ⟨b, hb, e⟩ := ValuedFiltration.exists_lt_step_eq_of_finite_range fin a
-  refine ne_top_of_le_ne_top h le (top_unique ((le_of_eq ?_).trans (setLIntegral_le_lintegral (Icc b a) _)))
-  rw [setLIntegral_congr_fun measurableSet_Icc fun c hc ↦ by
-    rw [le_antisymm (e ▸ y.anti hc.1) (y.anti hc.2), ha]]
-  simp_all
-
 theorem exists_finite_range_near_penalty_le ξ {ε} (he : 0 < ε) : ∀ᶠ f in atTop, ∃ c : FiniteGradedFamilyFiltration M, dist ξ (c.toCompletedFiltration Λ f) ≤ ε := by
   obtain ⟨y, hy, fin, hd⟩ := Metric.dense_iff.1 (ValuedFiltration.dense_finite_range_steps_in_dense_set (𝒟 := {x : CompletedSubspaceFamily Λ M | x.degreeDefect ≠ ∞})
     (by simp [completed_degree_top]) (by simp [completed_degree_bot])
@@ -563,10 +544,21 @@ theorem exists_common_high_level_filtration {ε : ℝ} (hε : 0 < ε) f₀ :
     ∃ f ≥ f₀, ∃ c c' : FiniteGradedFamilyFiltration M, dist ξ (c.toCompletedFiltration Λ f) ≤ ε ∧ dist η (c'.toCompletedFiltration Λ f) ≤ ε :=
   let ⟨f, hf, ⟨c, hc⟩, c', hc'⟩ := ((eventually_ge_atTop f₀).and ((exists_finite_range_near_penalty_le ξ hε).and (exists_finite_range_near_penalty_le η hε))).exists
   ⟨f, hf, c, c', hc, hc'⟩
+open Shukta.PolynomialFiltrations.FractionalDegreeApproximation CompletedSubspaceFamily ENNReal in
 /-- Above any specified level, a finite-degree filtration admits an approximation within the tolerance in distance and excess normalized degree. -/
 theorem exists_high_level_degree_approx (h : ξ.HasFiniteFiltrationDegree) {ε : ℝ} (he : 0 < ε) f0 :
     ∃ f ≥ f0, ∃ c : FiniteGradedFamilyFiltration M, dist ξ (c.toCompletedFiltration Λ f) ≤ ε ∧ c.degreeDefect / Λ.Q f ≤ ξ.degreeDefect + ε :=
-  ((eventually_ge_atTop f0).and (FractionalDegreeApproximation.exists_finite_steps_degree_le h he)).exists
+  have exists_finite_steps_degree_le {ε} (he : 0 < ε) : ∀ᶠ f in atTop, ∃ c : FiniteGradedFamilyFiltration M, dist ξ (c.toCompletedFiltration Λ f) ≤ ε ∧ c.degreeDefect / Λ.Q f ≤ ξ.degreeDefect + ε := by
+    obtain ⟨y, fin, -, d, le⟩ := is_filtration_degree_support.exists_finite_range_near_defect_le negative_degree_lattice_concave ξ (half_pos he)
+    rw [pairing_opposite_sum_eq_integral] at le
+    refine (eventually_exists_finite_step_lift fin (fun a ha ↦ ?_) (half_pos he)).mono fun f ⟨c, hc, hd⟩ ↦
+      ⟨c, (dist_triangle _ y _).trans (by linarith), hd.trans (add_le_add (toReal_mono h le) (half_le_self he.le))⟩
+    obtain ⟨b, hb, e⟩ := ValuedFiltration.exists_lt_step_eq_of_finite_range fin a
+    refine ne_top_of_le_ne_top h le (top_unique ((le_of_eq ?_).trans (setLIntegral_le_lintegral (Icc b a) _)))
+    rw [setLIntegral_congr_fun measurableSet_Icc fun c hc ↦ by
+      rw [le_antisymm (e ▸ y.anti hc.1) (y.anti hc.2), ha]]
+    simp_all
+  ((eventually_ge_atTop f0).and (exists_finite_steps_degree_le he)).exists
 /-- The extended degree of a limit is bounded by the lower limit of the extended degrees. -/
 theorem extended_degree_le_liminf (x : ℕ → CompletedFamilyFiltration Λ M) (h : Tendsto x atTop (𝓝 ξ)) : ξ.extendedFiltrationDegree ≤ liminf (fun n ↦ (x n).extendedFiltrationDegree) atTop :=
   le_of_forall_lt_imp_le_of_dense fun d hd ↦
@@ -706,9 +698,6 @@ theorem filtration_integral_eq_centered_integral (int : Integrable (centeredStep
     integratedFiltrationDegree χ x = ∫ a, centeredStepValue χ x a :=
   integrated_degree_eq_centered_integral int
 
-theorem filtration_integral_zero_filtration (h0 : χ ⊥ = 0) : integratedFiltrationDegree χ (0 : ValuedFiltration L) = 0 := by
-  rw [← unit_step_bot_eq_zero, integrated_degree_integrability h0, h0]
-
 theorem filtration_integral_const_mul c χ (x : ValuedFiltration L) :
     integratedFiltrationDegree (fun S ↦ c * χ S) x = c * integratedFiltrationDegree χ x := by
   simp [integratedFiltrationDegree, ← mul_sub, integral_const_mul, mul_add]
@@ -721,7 +710,9 @@ private theorem set_integral_div_of_scale_invariant {s} (hs : MeasurableSet s) {
 theorem filtration_integral_smul_filtration (h0 : χ ⊥ = 0) (t : ℝ≥0) (x : ValuedFiltration L) :
     integratedFiltrationDegree χ (t • x) = t * integratedFiltrationDegree χ x := by
   rcases eq_or_ne t 0 with rfl | ht
-  · simp [filtration_integral_zero_filtration h0]
+  have filtration_integral_zero_filtration : integratedFiltrationDegree χ (0 : ValuedFiltration L) = 0 := by
+    rw [← unit_step_bot_eq_zero, integrated_degree_integrability h0, h0]
+  · simp [filtration_integral_zero_filtration]
   have ht' : (0 : ℝ) < t := by positivity
   simp [integratedFiltrationDegree, smul_filtration_step ht]
   rw [set_integral_div_of_scale_invariant measurableSet_Ioi ht'
@@ -804,10 +795,6 @@ def rescaleFiniteFiltration (c : FiniteGradedFamilyFiltration M) (a : ℝ) (ha :
   low := let ⟨b, hb⟩ := c.low; ⟨b * a, by grind⟩
   high := let ⟨b, hb⟩ := c.high; ⟨b * a, by grind⟩
 
-theorem to_completed_filtration_rescale (c : FiniteGradedFamilyFiltration M) {a : ℝ≥0} (ha : 0 < a) f :
-    (rescaleFiniteFiltration c a ha).toCompletedFiltration Λ f = a • c.toCompletedFiltration Λ f :=
-  ValuedFiltration.ext (funext fun b ↦ (ValuedFiltration.smul_filtration_step ha.ne' (c.toCompletedFiltration Λ f) b).symm)
-
 open SaturatedGradedFamily in
 omit [Infinite K] in
 /-- Builds the filtration whose steps are top through zero, the chosen family through one, and bottom thereafter. -/
@@ -821,13 +808,6 @@ def singleStepFiniteFiltration (𝔟 : SaturatedGradedFamily M) (h : 𝔟.HasBou
   left a := ⟨if a ≤ 0 then 1 else if a ≤ 1 then a else a - 1, by split_ifs <;> linarith, fun t ⟨h1, h2⟩ ↦ by split_ifs at h1 ⊢ <;> first | rfl | (exfalso; linarith)⟩
   low := ⟨0, if_pos le_rfl⟩
   high := ⟨2, by norm_num⟩
-
-open CompletedSubspaceFamily SaturatedGradedFamily in
-theorem to_completed_single_step (𝔟 : SaturatedGradedFamily M) h f :
-    (singleStepFiniteFiltration 𝔟 h).toCompletedFiltration Λ f = ValuedFiltration.unitStep (gen Λ f 𝔟 h) := by
-  refine ValuedFiltration.ext (funext fun a ↦ ext fun s ↦ ?_)
-  simp [FiniteGradedFamilyFiltration.toCompletedFiltration, ValuedFiltration.step_unit_step]
-  split_ifs <;> simp [singleStepFiniteFiltration, CompletedSubspaceFamily.gen, SaturatedGradedFamily.at, *, top_family_apply, bot_family_apply, evaluation_fiber_const]
 
 variable (c c' : FiniteGradedFamilyFiltration M) (f : ℕ) (s : OnePoint K) (z z' : M.F)
 
@@ -892,8 +872,9 @@ theorem level_pairing_sub_ge_inner_sub_error : conePairing (c.toCompletedFiltrat
       asymptoticJetPairing s z' (c'.toCompletedFiltration Λ f) - asymptoticJetPairing s z (c'.toCompletedFiltration Λ f) := by
   have hQ := level_scale_pos Λ f
   have h := slope_pairing_difference_sqrt_bound (projective_matrix_det_ne_zero (Λ.inverseIterate f s)) (rescaleFiniteFiltration c _ hQ) c' (Λ.Q f • z) (Λ.Q f • z')
+  have to_completed_filtration_rescale {a : ℝ≥0} (ha : 0 < a) f : (rescaleFiniteFiltration c a ha).toCompletedFiltration Λ f = a • c.toCompletedFiltration Λ f := ValuedFiltration.ext (funext fun b ↦ (ValuedFiltration.smul_filtration_step ha.ne' (c.toCompletedFiltration Λ f) b).symm)
   rw [← inner_to_completed_filtration _ _ f, ← inner_to_completed_filtration _ _ f,
-    level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, to_completed_filtration_rescale c (Λ.frobenius_Q_pos f), cone_pairing_smul_left,
+    level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, level_pairing_eq_scaled_value, to_completed_filtration_rescale (Λ.frobenius_Q_pos f), cone_pairing_smul_left,
     cone_pairing_self, radial_norm_smul, dist_scale_cone_points, completed_filtration_pairing_smul, completed_filtration_pairing_smul, norm_to_completed_eq_sqrt_self_inner c' f,
     show ∀ q d n a b : ℝ, (q * d) ^ 2 + (q * n) ^ 2 - 2 * (q * (q * a) - q * (q * b)) =
       q ^ 2 * (d ^ 2 + n ^ 2 - 2 * (a - b)) from fun _ _ _ _ _ ↦ by ring,
@@ -941,11 +922,16 @@ private theorem continuous_eval_single_step : Continuous fun x : CompletedSubspa
     rw [ValuedFiltration.FiltrationPairingTheory.dist_unit_step_eq_sqrt_valuation_dist, one_mul]
     exact Real.sqrt_le_sqrt ((CompletedSubspaceFamily.family_dist_le_iff_pointwise x y _).1 le_rfl s)
 
+open CompletedFamilyPairings CompletedSubspaceFamily SaturatedGradedFamily in
 private theorem le_of_le_on_generators {F G : CompletedSubspaceFamily Λ M → ℝ} (hF : Continuous F) (hG : Continuous G)
     (h : ∀ x f (c : FiniteGradedFamilyFiltration M), c.toCompletedFiltration Λ f = ValuedFiltration.unitStep x → F x ≤ G x) x : F x ≤ G x := by
   refine (isClosed_le hF hG).closure_subset (Metric.mem_closure_iff.2 fun ε he ↦ ?_)
   obtain ⟨f, 𝔞, _, ha, _, hx, _⟩ := CompletedSubspaceFamily.exists_common_level_gen_dist_le x x (half_pos he)
-  exact ⟨_, h _ f _ (to_completed_single_step 𝔞 ha f), hx.trans_lt (half_lt_self he)⟩
+  have to_completed_single_step : (singleStepFiniteFiltration 𝔞 ha).toCompletedFiltration Λ f = ValuedFiltration.unitStep (gen Λ f 𝔞 ha) := by
+    refine ValuedFiltration.ext (funext fun a ↦ ext fun s ↦ ?_)
+    simp [FiniteGradedFamilyFiltration.toCompletedFiltration, ValuedFiltration.step_unit_step]
+    split_ifs <;> simp [singleStepFiniteFiltration, CompletedSubspaceFamily.gen, SaturatedGradedFamily.at, *, top_family_apply, bot_family_apply, evaluation_fiber_const]
+  exact ⟨_, h _ f _ (to_completed_single_step), hx.trans_lt (half_lt_self he)⟩
 
 theorem inner_const_le_subspace_pairing : conePairing (ValuedFiltration.unitStep x) (CompletedFamilyFiltration.constantLift Λ z) ≤ CompletedSubspaceFamily.asymptoticJetPairing s z x := by
   refine le_of_le_on_generators (continuous_cone_pairing.comp (continuous_completed_single_step.prodMk continuous_const)) (continuous_completed_family_pairing s z) (fun y f c hc ↦ ?_) x

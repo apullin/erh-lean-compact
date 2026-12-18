@@ -1044,34 +1044,6 @@ section PlacePairingUpdates
 variable {σ : Type} [Fintype σ] [DecidableEq σ] {Γ : σ → Type} {T : ∀ α, DigitSampleSpace → Γ α} {Θ : Type} {G : DigitSampleSpace → Θ}
 
 open DigitFiltrations Finset in
-theorem finsetBox_update_box_right_assoc (hT : IsIndependentDigitFamily T) (hTopPowFourLeG : Indep (fun ω α ↦ T α ω) G) {x : σ → h.W.M.F}
-    (hx : ∀ β, IsNonpositiveOnFixedPoints (x β) ∧ IsFixedOverVariable (T β) (x β))
-    {r : h.W.M.F} (hr : IsFixedOverVariable G r) (hr0 : IsNonpositiveOnFixedPoints r)
-    α {u : h.W.M.F} (hu : IsNonpositiveOnFixedPoints u ∧ IsFixedOverVariable (T α) u) :
-    (finsetBoxFold univ x ⊞₂ r) ⊞₂ u =
-      finsetBoxFold univ (Function.update x α (x α ⊞₂ u)) ⊞₂ r := by
-  haveI := h.extended_filtered_system_is_dense
-  set x2 : σ → h.W.M.F := fun β ↦ if β = α then u else 0
-  have hx2 : ∀ β, x2 β ∈ {y : h.W.M.F | IsNonpositiveOnFixedPoints y ∧ IsFixedOverVariable (T β) y} := by
-    intro β
-    by_cases e : β = α
-    · subst β; simpa [x2] using hu
-    · simpa only [x2, if_neg e] using (isBoxSubcone_replicationBound_fixed (h := h) (T β)).zero
-  have hs :=
-    DigitFrameOperations.finset_box_fold_eq_of_unique_nonzero (mem_univ α) u
-  let J ω β := T β ω
-  have hj {β} {z : h.W.M.F} (hz : IsFixedOverVariable (T β) z) : IsFixedOverVariable J z :=
-    hz.mono fun _ _ e ↦ congrFun e β
-  have hb := (isBoxSubcone_replicationBound_fixed J).finsetBoxFold (s := univ)
-    (fun β _ ↦ (hx β).imp_right hj)
-  rw [cone_box_comm _ r, ← (box_dist_assoc_of_indep hTopPowFourLeG.symm hr0 hr hb.2 (hj hu.2)).2,
-    cone_box_comm r]
-  congr 1
-  conv_lhs => rw [← hs]
-  rw [(finset_box_dist_sq_and_pairing_eq_sum h hT (fun β ↦ (hx β).symm) (fun β ↦ (hx2 β).symm)).2.2]
-  congr 1
-  aesop
-
 open IndexedPartitionFiltration Finset in
 theorem placePairing_add_sum_part_le (f : h.W.M.F → ℝ) (hT : IsIndependentDigitFamily T)
     (hG : Indep (fun ω α ↦ T α ω) G) {r : h.W.M.F} (hr : IsFixedOverVariable G r) (hr0 : IsNonpositiveOnFixedPoints r)
@@ -1103,7 +1075,30 @@ theorem placePairing_add_sum_part_le (f : h.W.M.F → ℝ) (hT : IsIndependentDi
       · exact (hx β).2.mono fun _ _ h ↦ congrFun (congrArg (fun p ↦ p.2.1) h) ⟨β, e⟩⟩)
     _ ⟨hr0, hr.mono fun _ _ e ↦ congrArg (fun p ↦ p.2.2) e⟩
   have hl := step α _ hb.1 hb.2
-  rwa [finsetBox_update_box_right_assoc hT hG hx hr hr0 α (hm α), hα] at hl
+  have finsetBox_update_box_right_assoc {x : σ → h.W.M.F} (hx : ∀ β, IsNonpositiveOnFixedPoints (x β) ∧ IsFixedOverVariable (T β) (x β)) {u : h.W.M.F} (hu : IsNonpositiveOnFixedPoints u ∧ IsFixedOverVariable (T α) u) : (finsetBoxFold univ x ⊞₂ r) ⊞₂ u =
+        finsetBoxFold univ (Function.update x α (x α ⊞₂ u)) ⊞₂ r := by
+    haveI := h.extended_filtered_system_is_dense
+    set x2 : σ → h.W.M.F := fun β ↦ if β = α then u else 0
+    have hx2 : ∀ β, x2 β ∈ {y : h.W.M.F | IsNonpositiveOnFixedPoints y ∧ IsFixedOverVariable (T β) y} := by
+      intro β
+      by_cases e : β = α
+      · subst β; simpa [x2] using hu
+      · simpa only [x2, if_neg e] using (isBoxSubcone_replicationBound_fixed (h := h) (T β)).zero
+    have hs :=
+      DigitFrameOperations.finset_box_fold_eq_of_unique_nonzero (mem_univ α) u
+    let J ω β := T β ω
+    have hj {β} {z : h.W.M.F} (hz : IsFixedOverVariable (T β) z) : IsFixedOverVariable J z :=
+      hz.mono fun _ _ e ↦ congrFun e β
+    have hb := (isBoxSubcone_replicationBound_fixed J).finsetBoxFold (s := univ)
+      (fun β _ ↦ (hx β).imp_right hj)
+    rw [cone_box_comm _ r, ← (box_dist_assoc_of_indep hG.symm hr0 hr hb.2 (hj hu.2)).2,
+      cone_box_comm r]
+    congr 1
+    conv_lhs => rw [← hs]
+    rw [(finset_box_dist_sq_and_pairing_eq_sum h hT (fun β ↦ (hx β).symm) (fun β ↦ (hx2 β).symm)).2.2]
+    congr 1
+    aesop
+  rwa [finsetBox_update_box_right_assoc hx (hm α), hα] at hl
 
 open DigitFiltrations Finset in
 theorem placePairing_finsetBox_partition_le (hI : HasIsometricPartitionEmbedding h) (p : LiftedFiltration L) (hT : IsIndependentDigitFamily T) (hTopPowFourLeG : Indep (fun ω α ↦ T α ω) G)

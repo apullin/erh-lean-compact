@@ -382,6 +382,7 @@ private theorem le_of_forall_one_sub_mul_le {D L c : ℝ}
     (((by fun_prop : Continuous fun κ : ℝ ↦ (1 - κ) * (D - κ * L)).tendsto' 0 D
       (by simp)).mono_left nhdsWithin_le_nhds)
     (by filter_upwards [Ioo_mem_nhdsGT one_pos] with κ hκ using h κ hκ)
+
 -- @[keep_shukta_api]
 /-- Weighted prime defects for a bounded presentation. -/
 theorem HasBoundedTensorPresentation.sum_log_mul_primeDefect_le (C : MinimalFlatValuationData) [Nonempty V] {T : (∀ v, X v) → ℚ}
@@ -809,27 +810,6 @@ theorem layer_source_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I 
                     simpa using! sum_joint_count_over_rows (fun _ => ()) i b)
     fun _ _ _ ↦ one_pos
 
-/-- The breakpoint support is bounded by the column log count term plus the column-weighted partition word log counts. -/
-theorem layer_breakpoint_log_support_le (hn : 0 < n) (h : filtrationTensorLayer s I E j n τ ≠ 0) e :
-    logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inr e) ≤
-      n * log (Fintype.card κ) + ∑ c, sourceColumnCount τ c * partitionWordLogCount (s.x c e) I j := by
-  simp [mul_comm (sourceColumnCount τ _ : ℝ)]
-  refine log_support_le_of_label_cover h (({i | comparisonMap id i = sourceColumnCount τ} : Finset (Fin n → κ)).sigma
-    fun i ↦ Fintype.piFinset fun k ↦ univ.image (BalancedWindowWord.indexedStep (s.x (i k) e)))
-    (fun p k ↦ (.inl (p.1 k), p.2 k)) (fun x hx ↦ ?_) ?_
-  · obtain ⟨r, i, ω, hr, rfl⟩ := exists_matrix_word_of_layer_entry hx
-    exact ⟨⟨i, _⟩, mem_sigma.2 ⟨mem_filter.2 ⟨mem_univ _, hr.localFiltrationBoxDefect⟩,
-      Fintype.mem_piFinset.2 fun k ↦ mem_image_of_mem _ (mem_univ (ω k))⟩, rfl⟩
-  rw [card_sigma, Nat.cast_sum, Real.exp_add]
-  refine (sum_le_card_nsmul _ _ (exp (∑ c, partitionWordLogCount (s.x c e) I j * sourceColumnCount τ c))
-    fun i hi ↦ ?_).trans ?_
-  · rw [Fintype.card_piFinset, Nat.cast_prod, ← (mem_filter.1 hi).2, ← sum_labels_eq_weighted_count,
-      Real.exp_sum]
-    exact prod_le_prod₀ (fun _ _ ↦ by positivity) fun _ _ ↦ Real.le_exp_log _
-  rw [nsmul_eq_mul]
-  exact mul_le_mul_of_nonneg_right
-    ((Nat.cast_le.2 (card_le_univ _)).trans (card_word_type_eq_exp κ n)) (Real.exp_pos _).le
-
 theorem scale_parameter_sq j : windowLogWidth j ^ 2 = 2 / 2 ^ j :=
   Real.sq_sqrt (by positivity)
 
@@ -886,6 +866,24 @@ theorem layer_chain_support_integral_le (hx : ∀ c, (s.x c).IsSupportedFiltrati
   simp only [zero_mul, smul_eq_mul] at scale
   rw [integratedChainSupport, ← scale, div_le_iff₀ two_pos]
   refine le_trans (b := windowLogWidth j * ∫ t in Ioi 0, (A t + ∑ c, B c t)) ?_ ?_
+  have layer_breakpoint_log_support_le e : logCoordinateSupport (filtrationTensorLayer s I E j n τ) (.inr e) ≤
+        n * log (Fintype.card κ) + ∑ c, sourceColumnCount τ c * partitionWordLogCount (s.x c e) I j := by
+    simp [mul_comm (sourceColumnCount τ _ : ℝ)]
+    refine log_support_le_of_label_cover h (({i | comparisonMap id i = sourceColumnCount τ} : Finset (Fin n → κ)).sigma
+      fun i ↦ Fintype.piFinset fun k ↦ univ.image (BalancedWindowWord.indexedStep (s.x (i k) e)))
+      (fun p k ↦ (.inl (p.1 k), p.2 k)) (fun x hx ↦ ?_) ?_
+    · obtain ⟨r, i, ω, hr, rfl⟩ := exists_matrix_word_of_layer_entry hx
+      exact ⟨⟨i, _⟩, mem_sigma.2 ⟨mem_filter.2 ⟨mem_univ _, hr.localFiltrationBoxDefect⟩,
+        Fintype.mem_piFinset.2 fun k ↦ mem_image_of_mem _ (mem_univ (ω k))⟩, rfl⟩
+    rw [card_sigma, Nat.cast_sum, Real.exp_add]
+    refine (sum_le_card_nsmul _ _ (exp (∑ c, partitionWordLogCount (s.x c e) I j * sourceColumnCount τ c))
+      fun i hi ↦ ?_).trans ?_
+    · rw [Fintype.card_piFinset, Nat.cast_prod, ← (mem_filter.1 hi).2, ← sum_labels_eq_weighted_count,
+        Real.exp_sum]
+      exact prod_le_prod₀ (fun _ _ ↦ by positivity) fun _ _ ↦ Real.le_exp_log _
+    rw [nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right
+      ((Nat.cast_le.2 (card_le_univ _)).trans (card_word_type_eq_exp κ n)) (Real.exp_pos _).le
   · refine mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
       (ae_of_all _ fun t ↦ Real.iSup_nonneg fun e ↦ ite_nonneg (Real.log_natCast_nonneg _) le_rfl) (hEventualTailBound.add hS)
       (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ Real.iSup_le (fun e ↦ ?_) (hR t))) hw.le
@@ -893,7 +891,7 @@ theorem layer_chain_support_integral_le (hx : ∀ c, (s.x c).IsSupportedFiltrati
     · have he := le_of_mul_le_mul_right hte hw
       dsimp only [A, B]
       rw [indicator_of_mem (show t ∈ Ioc 0 M from ⟨ht, he.trans (hM e e.2)⟩)]
-      refine (layer_breakpoint_log_support_le hn h e).trans ?_
+      refine (layer_breakpoint_log_support_le e).trans ?_
       gcongr with c
       exact partition_word_log_count_antitone ((hx c).mono he)
     exact hR t
@@ -2440,29 +2438,6 @@ private def filtrationMatrixChangeKernel (p : Matrix ρ' ρ ℤ) (q : Matrix κ 
   | _, _, _ => 0
 
 open Classical Fintype in
-private theorem prod_matrix_change_kernel_apply {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} p
-    q (hq : ∀ i i', q i i' ≠ 0 → s.x i = s'.x i') (m₀ r i ω m) x :
-    ∏ v, filtrationMatrixChangeKernel p q v (x v) (filtrationTensorEntry s I E j r i ω v, if v ∈ baseTower E then m else m₀) =
-      ∑ r', if x = filtrationTensorEntry s' I E j r' m ω then p r' r * q i m else 0 := by
-  by_cases hqm : q i m = 0
-  · rw [prod_eq_zero (mem_univ (.inl false : BreakpointCoordinate E))] <;> simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hqm]
-  have hx := hq i m hqm
-  by_cases hx' : ∃ r', x = filtrationTensorEntry s' I E j r' m ω
-  · obtain ⟨r', rfl⟩ := hx'
-    rw [sum_eq_single r' ?_ (by simp), if_pos rfl, prod_sum_type, prod_bool]
-    · simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx]
-    · exact fun b _ hb ↦ if_neg fun h ↦ hb (FiltrationTensorCounts.filtration_tensor_entry_injective h).1.symm
-  rw [sum_eq_zero fun r' _ ↦ by simp_all]
-  by_contra hSideCondition
-  have statusFlagWeight := fun v ↦ prod_ne_zero_iff.1 hSideCondition v (mem_univ v)
-  have ho := statusFlagWeight (.inl false)
-  have ht := statusFlagWeight (.inl true)
-  rcases h : x (.inl true) with ⟨_ | r', l'⟩ <;> simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, h] at ho ht
-  refine hx' ⟨r', funext fun v ↦ ?_⟩
-  rcases v with (_ | _) | e
-  iterate 2 aesop
-  simpa [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx] using statusFlagWeight (.inr e)
-
 open Fintype Real Function Equiv in
 /-- A compatible matrix transformation raises the weighted filtration value by at most the off-target exponent times the log column count. -/
 theorem filtration_val_matrix_change_le {s : FiltrationMatrixInput BinaryIndex ρ κ} {s' : FiltrationMatrixInput BinaryIndex ρ' κ'} (p : Matrix ρ' ρ ℤ) (q : Matrix κ κ' ℤ)
@@ -2477,8 +2452,28 @@ theorem filtration_val_matrix_change_le {s : FiltrationMatrixInput BinaryIndex �
     (.inl false) (filtrationMatrixChangeKernel p q) (fun u' u ↦ k u' u.1) ?_ ?_ (exists_nonzero_filtration_coeff hs' hj) ?_)).trans_eq
     ((equality_extension_val_eq_add_log φ source_mem_off_target m₀ (exists_nonzero_filtration_coeff hs hj) _).trans
       (congrArg (· + φ.g (baseTower E) * log (card κ')) (presentation_val_eq_encoded_input_val φ s)))
+  have prod_matrix_change_kernel_apply (hq : ∀ i i', q i i' ≠ 0 → s.x i = s'.x i') (r i ω m) x : ∏ v, filtrationMatrixChangeKernel p q v (x v) (filtrationTensorEntry s I E j r i ω v, if v ∈ baseTower E then m else m₀) =
+        ∑ r', if x = filtrationTensorEntry s' I E j r' m ω then p r' r * q i m else 0 := by
+    by_cases hqm : q i m = 0
+    · rw [prod_eq_zero (mem_univ (.inl false : BreakpointCoordinate E))] <;> simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hqm]
+    have hx := hq i m hqm
+    by_cases hx' : ∃ r', x = filtrationTensorEntry s' I E j r' m ω
+    · obtain ⟨r', rfl⟩ := hx'
+      rw [sum_eq_single r' ?_ (by simp), if_pos rfl, prod_sum_type, prod_bool]
+      · simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx]
+      · exact fun b _ hb ↦ if_neg fun h ↦ hb (FiltrationTensorCounts.filtration_tensor_entry_injective h).1.symm
+    rw [sum_eq_zero fun r' _ ↦ by simp_all]
+    by_contra hSideCondition
+    have statusFlagWeight := fun v ↦ prod_ne_zero_iff.1 hSideCondition v (mem_univ v)
+    have ho := statusFlagWeight (.inl false)
+    have ht := statusFlagWeight (.inl true)
+    rcases h : x (.inl true) with ⟨_ | r', l'⟩ <;> simp [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, h] at ho ht
+    refine hx' ⟨r', funext fun v ↦ ?_⟩
+    rcases v with (_ | _) | e
+    iterate 2 aesop
+    simpa [filtrationMatrixChangeKernel, filtrationTensorEntry, baseTower, hx] using statusFlagWeight (.inr e)
   · rintro ⟨⟨⟨r, i, ω⟩, m⟩, _⟩ x
-    refine (prod_matrix_change_kernel_apply p q (fun i i' h ↦ (hq i i' h).1) m₀ r i ω m x).trans ?_
+    refine (prod_matrix_change_kernel_apply (fun i i' h ↦ (hq i i' h).1) r i ω m x).trans ?_
     show _ = ∑ u' : ρ' × κ' × BalancedWindowWord I j, _
     simp [k, sum_prod_type]
     refine sum_congr rfl fun r' _ ↦ ?_

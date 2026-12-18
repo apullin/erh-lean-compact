@@ -926,65 +926,58 @@ private def DigitBlock.lowerDigitContribution (B : DigitBlock X J z) (lo : ℕ) 
 
 variable [Fintype BatchIndex] {κ : ℕ}
 
-open DigitBlock in
-/-- Regroups the product expansion by the Boolean mask indicating which factors choose a low-digit term. -/
-private lemma sum_by_low_digit_support (h : B.Spec lo hi acc I) (x : BatchIndex → X) (w : ℕ → Prop)
-    {L : IndicatorTermIndex J z → Prop} (e : L = IsLowDigitTailTerm ∨ L = IsMainExpansionTerm) :
-    ∑ st : BatchIndex → IndicatorTermIndex J z, unitStep ((∀ b, L (st b)) ∧ w (countTermClass st 0)) *
-      ∏ b, ev (B.term lo hi i I (x b) (st b)) =
-      ∑ S : BatchIndex → Bool, unitStep (w #{b | S b = true}) *
-        ∏ b, cond (S b) (B.lowerDigitContribution lo (x b)) (unitStep (I (x b)) - B.lowerDigitContribution lo (x b)) := by
-  have key (x : X) (v : Bool) :
-      ∑ s, unitStep (v = decide ((∃ k, s = .inr (some (0, k))))) * (unitStep (L s) * ev (B.term lo hi i I x s)) =
-        cond v (B.lowerDigitContribution lo x) (unitStep (I x) - B.lowerDigitContribution lo x) := by
-    have E := (h.2 x).1
-    simp [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_three, term, clippedFractionalDigit,
-      eval_valuation_mul, eval_valuation_prop_indicator, evaluation_images_monotone, eval_valuation_int_cast, -zpow_neg]
-    rcases e with rfl | rfl <;> cases v <;> simp [IsLowDigitTailTerm, IsMainExpansionTerm,
-      lowerDigitContribution, unitStep, mul_comm, ← zpow_natCast] at E ⊢ <;> linarith
-  simp_rw [← key, Fintype.prod_sum, mul_sum]
-  rw [sum_comm]
-  simp_rw [prod_mul_distrib, prod_prop_indicator, ← funext_iff, mul_left_comm _ (unitStep (_ = _)), sum_indicator_eq_right_apply, ← mul_assoc, prop_indicator_mul]
-  simp [and_comm, countTermClass]
-
 private lemma count_term_class_eq_zero_iff {st : BatchIndex → IndicatorTermIndex J z} {c : Fin 3} : countTermClass st c = 0 ↔ ∀ b, ¬ (∃ k, st b = .inr (some (c, k))) := by
   simp [countTermClass]
 
-/-- Gives a lower valuation bound for a batch sum when every contributing assignment has enough high-digit terms. -/
-private lemma batch_term_valuation_of_high_digit_count (h : B.Spec lo hi acc I) (x : BatchIndex → X) s {n}
-    (hn : ∀ st : BatchIndex → IndicatorTermIndex J z, IsAdmissibleRowAddition κ s st → n ≤ countTermClass st 1) :
-    IsDyadicMultiple (hi * n - lo * card BatchIndex) (ev (B.mapGeneratedSubspace lo hi i κ I x s)) := by
-  rw [DigitBlock.mapGeneratedSubspace, eval_batch_sum_eq]
-  refine dyadic_multiple_finset_sum fun st _ ↦ ?_
-  by_cases ha : IsAdmissibleRowAddition κ s st
-  · rw [prop_indicator_eq_one_of ha, one_mul]
-    have hk b : IsDyadicMultiple ((if (∃ k, st b = .inr (some (1, k))) then (hi : ℤ) else 0) - lo) (ev (B.term lo hi i I (x b) (st b))) := by
-      rcases st b with j | _ | ⟨c, k⟩
-      · simp [DigitBlock.term, eval_valuation_mul, eval_valuation_int_cast, evaluation_images_monotone]
-        exact dyadic_multiple_of_exponent_le ⟨_, mul_comm ..⟩ (h.1 j).1
-      · simp [DigitBlock.term, eval_valuation_prop_indicator]
-        exact dyadic_multiple_of_exponent_le (dyadic_multiple_indicator_at_zero _) (by simp)
-      · simp only [DigitBlock.term, Sum.elim_inr, Option.elim_some, evaluation_images_monotone]
-        exact dyadic_multiple_of_exponent_le ⟨_, mul_comm ..⟩ (by
-          fin_cases c <;> simp [DigitBlock.clippedFractionalDigit]; omega)
-    refine dyadic_multiple_of_exponent_le (dyadic_multiple_finset_prod _ hk) ?_
-    have := hn st ha
-    unfold countTermClass at this
-    simp [← sum_filter]
-    nlinarith
-  simp_all [IsDyadicMultiple]
 end values
 
+open DigitBlock in
 /-- Sufficient digit accuracy, valuation range, and size bounds yield a valuation approximation to the batch conjunction. -/
 theorem batch_indicator_has_valuation_approx [Fintype BatchIndex] {B : DigitBlock X J z} {lo hi acc D i κ : ℕ} {I : X → Prop} (h : B.Spec lo hi acc I)
     {p : ValuationSplitBounds} (h1 : p.e + 2 * card BatchIndex ≤ acc * κ) (h2 : lo * card BatchIndex ≤ p.b) (h3 : p.ζ + lo * card BatchIndex ≤ hi * κ)
     (x : BatchIndex → X) (h4 : ∀ s, radialNorm D (B.mapGeneratedSubspace lo hi i κ I x s) ≤ 2 ^ p.m) :
     IsValuationIndicatorSplit D i p (∀ b, I (x b)) (B.mapGeneratedSubspace lo hi i κ I x) := by
-  have tail := sum_by_low_digit_support (i := i) h x (κ < ·) (.inl rfl)
+  have sum_by_low_digit_support (w : ℕ → Prop) {L : IndicatorTermIndex J z → Prop} (e : L = IsLowDigitTailTerm ∨ L = IsMainExpansionTerm) : ∑ st : BatchIndex → IndicatorTermIndex J z, unitStep ((∀ b, L (st b)) ∧ w (countTermClass st 0)) *
+        ∏ b, ev (B.term lo hi i I (x b) (st b)) =
+        ∑ S : BatchIndex → Bool, unitStep (w #{b | S b = true}) *
+          ∏ b, cond (S b) (B.lowerDigitContribution lo (x b)) (unitStep (I (x b)) - B.lowerDigitContribution lo (x b)) := by
+    have key (x : X) (v : Bool) :
+        ∑ s, unitStep (v = decide ((∃ k, s = .inr (some (0, k))))) * (unitStep (L s) * ev (B.term lo hi i I x s)) =
+          cond v (B.lowerDigitContribution lo x) (unitStep (I x) - B.lowerDigitContribution lo x) := by
+      have E := (h.2 x).1
+      simp [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_three, term, clippedFractionalDigit,
+        eval_valuation_mul, eval_valuation_prop_indicator, evaluation_images_monotone, eval_valuation_int_cast, -zpow_neg]
+      rcases e with rfl | rfl <;> cases v <;> simp [IsLowDigitTailTerm, IsMainExpansionTerm,
+        lowerDigitContribution, unitStep, mul_comm, ← zpow_natCast] at E ⊢ <;> linarith
+    simp_rw [← key, Fintype.prod_sum, mul_sum]
+    rw [sum_comm]
+    simp_rw [prod_mul_distrib, prod_prop_indicator, ← funext_iff, mul_left_comm _ (unitStep (_ = _)), sum_indicator_eq_right_apply, ← mul_assoc, prop_indicator_mul]
+    simp [and_comm, countTermClass]
+  have tail := sum_by_low_digit_support (κ < ·) (.inl rfl)
   simp only [IsLowDigitTailTerm, forall_and, ← count_term_class_eq_zero_iff, and_assoc] at tail
+  have batch_term_valuation_of_high_digit_count s {n} (hn : ∀ st : BatchIndex → IndicatorTermIndex J z, IsAdmissibleRowAddition κ s st → n ≤ countTermClass st 1) : IsDyadicMultiple (hi * n - lo * card BatchIndex) (ev (B.mapGeneratedSubspace lo hi i κ I x s)) := by
+    rw [DigitBlock.mapGeneratedSubspace, eval_batch_sum_eq]
+    refine dyadic_multiple_finset_sum fun st _ ↦ ?_
+    by_cases ha : IsAdmissibleRowAddition κ s st
+    · rw [prop_indicator_eq_one_of ha, one_mul]
+      have hk b : IsDyadicMultiple ((if (∃ k, st b = .inr (some (1, k))) then (hi : ℤ) else 0) - lo) (ev (B.term lo hi i I (x b) (st b))) := by
+        rcases st b with j | _ | ⟨c, k⟩
+        · simp [DigitBlock.term, eval_valuation_mul, eval_valuation_int_cast, evaluation_images_monotone]
+          exact dyadic_multiple_of_exponent_le ⟨_, mul_comm ..⟩ (h.1 j).1
+        · simp [DigitBlock.term, eval_valuation_prop_indicator]
+          exact dyadic_multiple_of_exponent_le (dyadic_multiple_indicator_at_zero _) (by simp)
+        · simp only [DigitBlock.term, Sum.elim_inr, Option.elim_some, evaluation_images_monotone]
+          exact dyadic_multiple_of_exponent_le ⟨_, mul_comm ..⟩ (by
+            fin_cases c <;> simp [DigitBlock.clippedFractionalDigit]; omega)
+      refine dyadic_multiple_of_exponent_le (dyadic_multiple_finset_prod _ hk) ?_
+      have := hn st ha
+      unfold countTermClass at this
+      simp [← sum_filter]
+      nlinarith
+    simp_all [IsDyadicMultiple]
   refine ⟨fun s ↦ .joinVal fun st _ ↦ (IsSignValue.unitStep _).support_in.mul (.finiteProduct fun b _ ↦ ?_), ?_, ?_,
-    dyadic_multiple_of_exponent_le (batch_term_valuation_of_high_digit_count h x _ fun _ _ ↦ Nat.zero_le _) (by omega),
-    dyadic_multiple_of_exponent_le (batch_term_valuation_of_high_digit_count h x _ fun st hst ↦ hst.2.2.2.le) (by omega), h4⟩
+    dyadic_multiple_of_exponent_le (batch_term_valuation_of_high_digit_count _ fun _ _ ↦ Nat.zero_le _) (by omega),
+    dyadic_multiple_of_exponent_le (batch_term_valuation_of_high_digit_count _ fun st hst ↦ hst.2.2.2.le) (by omega), h4⟩
   · rcases st b with j | _ | d
     exacts [(HasValuationSupportIn.valuation_support_int_cast _).mul (valuation_support_signed_single _ le_rfl i.lt_succ_self),
       (IsSignValue.unitStep _).support_in, valuation_support_signed_single _ le_rfl i.lt_succ_self]
@@ -996,7 +989,7 @@ theorem batch_indicator_has_valuation_approx [Fintype BatchIndex] {B : DigitBloc
     simp only [sum_valuation_split_states, ← add_assoc, DigitBlock.mapGeneratedSubspace, eval_batch_sum_eq]
     erw [tail, ← sum_add_distrib]
     simp_rw [← add_mul, e]
-    rw [sum_by_low_digit_support h x (· ≤ κ) (.inr rfl), ← sum_add_distrib]
+    rw [sum_by_low_digit_support (· ≤ κ) (.inr rfl), ← sum_add_distrib]
     simp_rw [← add_mul, e', one_mul]
     rw [sum_prod_dependent_assignments (fun b v ↦ cond v (B.lowerDigitContribution lo (x b)) (unitStep (I (x b)) - B.lowerDigitContribution lo (x b)))]
     simp [prod_prop_indicator]
@@ -1488,51 +1481,6 @@ lemma presentation_binary_value_eq {ι : Type} [Nonempty ι] {m n} {a : (ι → 
   refine (presentation_bit_tuple_eq (single_bit_zero_pad (w := m + n) ha) $ single_bit_zero_pad hb).mono (by simp) fun x ↦ prop_indicator_congr_iff ?_
   rw [← binary_digits_to_nat_injective.eq_iff, binary_value_zero_pad $ Nat.le_add_right m n, binary_value_zero_pad $ Nat.le_add_left n m]
 
-/-- A sum of at most a power of two binary integers admits a common bounded size presentation using balanced summation. -/
-lemma exists_balanced_binary_sum_presentation {J : Type} {v} (n : ℕ) : ∃ s, s + 12 * (v + n) + 25 ≤ 2 ^ n * (13 * v + 25) ∧
-    ∀ S {ι : Type} [Nonempty ι] {w} {a : (ι → F) → J → Fin v → F} {o : (ι → F) → Fin w → F},
-      #S ≤ 2 ^ n → (∀ j i, DependsOnSingleBit (a · j i)) → (∀ i, DependsOnSingleBit (o · i)) →
-      HasValuationPresentation (s + w) fun x ↦ unitStep (binaryDigitsToNat (o x) = ∑ j ∈ S, binaryDigitsToNat (a x j)) := by
-  induction n with
-  | zero =>
-    refine ⟨v, by omega, fun S ι _ w a o hS ha ho ↦ ?_⟩
-    simp [Nat.le_one_iff_eq_zero_or_eq_one, card_eq_one] at hS
-    obtain rfl | ⟨j, rfl⟩ := hS
-    exact (presentation_binary_value_eq (b := fun _ ↦ (0 : Fin 0 → F)) ho nofun).mono (by omega) $ by simp [binary_digits_to_nat_eq_sum]
-    exact (presentation_binary_value_eq ho $ ha j).mono (by omega) $ by simp
-  | succ n ih =>
-    obtain ⟨s, hs, ih⟩ := ih
-    refine ⟨2 * s + 12 * (v + n + 1) + 1, ?_, fun S ι _ w a o hS ha ho ↦ by
-      obtain ⟨A, hA, hc⟩ := exists_subset_card_eq $ min_le_right (2 ^ n) #S
-      let H b := cond b (S \ A) A
-      have hH b : #(H b) ≤ 2 ^ n := by
-        rw [pow_succ] at hS
-        cases b <;> simp [H, card_sdiff_of_subset hA, hc]; omega
-      -- The two child registers and their sum share a width; none stores the total.
-      let d := v + (n + 1)
-      have bit b i := quadraticEnergyBound (ι := ι ⊕ Option Bool × Fin d) $ inr (b, i)
-      refine valuation_presentation_mono_size (presentation_elim_encoded_naturals (w := d)
-        (v := fun x (b : Option Bool) ↦ ∑ j ∈ b.elim S H, binaryDigitsToNat (a x j))
-        (p := fun x c ↦ binaryDigitsToNat (o x) = c none)
-        ?_
-        (valuation_presentation_congr (presentation_and_indicator (presentation_forall_indicator fun b ↦
-          ih _ (hH b) (fun j i ↦ (ha j i).reindexSubspace inl) (bit $ some b))
-          $ presentation_binary_add_with_carry d (bit $ some true) (bit $ some false) (bit none) $ const 0)
-          fun x ↦ prop_indicator_congr_iff ?_)
-        (presentation_binary_value_eq (fun i ↦ (ho i).reindexSubspace inl) $ bit none)) $ by simp [d]; omega
-      · intro x b
-        have h : #(b.elim S H) ≤ 2 ^ (n + 1) := by
-          cases b
-          exacts [hS, (hH _).trans $ two_pow_mono_exponent $ Nat.le_succ n]
-        unfold d
-        rw [pow_add, mul_comm]
-        exact (sum_le_card_nsmul _ _ (2 ^ v - 1) fun _ _ ↦ Nat.le_sub_one_of_lt
-          (binary_digits_to_nat_lt_two_pow _)).trans_lt $ (mul_le_mul_right _ h).trans_lt $
-            mul_lt_mul_of_pos_left (Nat.sub_one_lt $ by positivity) $ by positivity
-      simp [Option.forall]
-      grind [sum_sdiff]⟩
-    rw [pow_succ, mul_right_comm]; omega
-
 variable {ι J : Type} [Nonempty ι] [Fintype J]
 
 /-- A finite sum of binary integers has a valuation presentation linear in the number and size of the inputs and the output width. -/
@@ -1541,6 +1489,49 @@ lemma presentation_fintype_binary_sum {v w} {a : (ι → F) → J → Fin v → 
     HasValuationPresentation (card J * (26 * v + 50) + w) fun x ↦ unitStep (binaryDigitsToNat (o x) = ∑ j, binaryDigitsToNat (a x j)) := by
   cases isEmpty_or_nonempty J
   exact (presentation_binary_value_eq (b := fun _ ↦ (0 : Fin 0 → F)) ho nofun).mono (by omega) $ by simp [binary_digits_to_nat_eq_sum]
+  have exists_balanced_binary_sum_presentation {v} (n : ℕ) : ∃ s, s + 12 * (v + n) + 25 ≤ 2 ^ n * (13 * v + 25) ∧
+      ∀ S {ι : Type} [Nonempty ι] {w} {a : (ι → F) → J → Fin v → F} {o : (ι → F) → Fin w → F},
+        #S ≤ 2 ^ n → (∀ j i, DependsOnSingleBit (a · j i)) → (∀ i, DependsOnSingleBit (o · i)) →
+        HasValuationPresentation (s + w) fun x ↦ unitStep (binaryDigitsToNat (o x) = ∑ j ∈ S, binaryDigitsToNat (a x j)) := by
+    induction n with
+    | zero =>
+      refine ⟨v, by omega, fun S ι _ w a o hS ha ho ↦ ?_⟩
+      simp [Nat.le_one_iff_eq_zero_or_eq_one, card_eq_one] at hS
+      obtain rfl | ⟨j, rfl⟩ := hS
+      exact (presentation_binary_value_eq (b := fun _ ↦ (0 : Fin 0 → F)) ho nofun).mono (by omega) $ by simp [binary_digits_to_nat_eq_sum]
+      exact (presentation_binary_value_eq ho $ ha j).mono (by omega) $ by simp
+    | succ n ih =>
+      obtain ⟨s, hs, ih⟩ := ih
+      refine ⟨2 * s + 12 * (v + n + 1) + 1, ?_, fun S ι _ w a o hS ha ho ↦ by
+        obtain ⟨A, hA, hc⟩ := exists_subset_card_eq $ min_le_right (2 ^ n) #S
+        let H b := cond b (S \ A) A
+        have hH b : #(H b) ≤ 2 ^ n := by
+          rw [pow_succ] at hS
+          cases b <;> simp [H, card_sdiff_of_subset hA, hc]; omega
+        -- The two child registers and their sum share a width; none stores the total.
+        let d := v + (n + 1)
+        have bit b i := quadraticEnergyBound (ι := ι ⊕ Option Bool × Fin d) $ inr (b, i)
+        refine valuation_presentation_mono_size (presentation_elim_encoded_naturals (w := d)
+          (v := fun x (b : Option Bool) ↦ ∑ j ∈ b.elim S H, binaryDigitsToNat (a x j))
+          (p := fun x c ↦ binaryDigitsToNat (o x) = c none)
+          ?_
+          (valuation_presentation_congr (presentation_and_indicator (presentation_forall_indicator fun b ↦
+            ih _ (hH b) (fun j i ↦ (ha j i).reindexSubspace inl) (bit $ some b))
+            $ presentation_binary_add_with_carry d (bit $ some true) (bit $ some false) (bit none) $ const 0)
+            fun x ↦ prop_indicator_congr_iff ?_)
+          (presentation_binary_value_eq (fun i ↦ (ho i).reindexSubspace inl) $ bit none)) $ by simp [d]; omega
+        · intro x b
+          have h : #(b.elim S H) ≤ 2 ^ (n + 1) := by
+            cases b
+            exacts [hS, (hH _).trans $ two_pow_mono_exponent $ Nat.le_succ n]
+          unfold d
+          rw [pow_add, mul_comm]
+          exact (sum_le_card_nsmul _ _ (2 ^ v - 1) fun _ _ ↦ Nat.le_sub_one_of_lt
+            (binary_digits_to_nat_lt_two_pow _)).trans_lt $ (mul_le_mul_right _ h).trans_lt $
+              mul_lt_mul_of_pos_left (Nat.sub_one_lt $ by positivity) $ by positivity
+        simp [Option.forall]
+        grind [sum_sdiff]⟩
+      rw [pow_succ, mul_right_comm]; omega
   obtain ⟨s, hs, ht⟩ := exists_balanced_binary_sum_presentation (Nat.clog 2 $ card J)
   refine valuation_presentation_mono_size (ht univ (Nat.le_pow_clog one_lt_two _) ha ho) ?_
   nlinarith [mul_le_mul_right (13 * v + 25) $ pow_clog_bound $ card_pos (α := J)]

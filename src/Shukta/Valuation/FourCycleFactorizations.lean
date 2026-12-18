@@ -746,14 +746,6 @@ def translationGadgetBitWidth (h d β ld : ℕ) : ℕ := 7 + 2 * β * h + 2 * β
 def translationGadgetBudget (h d β ld : ℕ) : ℕ := h * (h + 1) + 12 + 2 * β * h + 2 * β + 2 * d * ld + 24 * β * h +
   (2 * d * (2 * β * h + 1) + 2 * β + 1) + 456004 * (4 * (translationGadgetBitWidth h d β ld + 2))
 
-lemma batch_status_budget_le_cube_polylog {m n l c : ℕ} (hn : 0 < n) (h : m * n = 2 ^ l) :
-    statusBudget m (c * n) (l + 1) ≤ 4 * (c + 2) * (2 ^ l * subspaceRank (2 ^ l)) := by
-  rw [statusBudget, subspaceRank, Nat.log_pow one_lt_two, ← h]
-  calc _ ≤ m * ((c + 2) * n * (l + 1)) * (4 * (l + 1) ^ 2) := by
-        gcongr <;> nlinarith [mul_le_mul_left (c * n) (Nat.le_add_left 1 l),
-          mul_le_mul_right (l + 1) (show 1 ≤ n by omega)]
-    _ = _ := by ring
-
 lemma eventually_linear_code_count_le_exp (b : ℕ) : ∃ minN, ∀ S n, 1 ≤ S → minN * S ^ 3 ≤ n →
     (S + b) * n + (3 * (b * n + 1) + 1) ≤ 2 ^ (n / 4) := by
   let _ := Val.elimChainWitness_empty
@@ -855,7 +847,13 @@ lemma exists_translation_factors_at_cube_scale [V : Val] {H G X : Type} [Fintype
     have : 24 * β * card H ≤ K := by omega
     dsimp [κ, q] at *
     nlinarith
-  have hu := batch_status_budget_le_cube_polylog (c := r) hCardNatPos hmn
+  have batch_status_budget_le_cube_polylog {m c : ℕ} (h : m * n = 2 ^ l) : statusBudget m (c * n) (l + 1) ≤ 4 * (c + 2) * (2 ^ l * subspaceRank (2 ^ l)) := by
+    rw [statusBudget, subspaceRank, Nat.log_pow one_lt_two, ← h]
+    calc _ ≤ m * ((c + 2) * n * (l + 1)) * (4 * (l + 1) ^ 2) := by
+          gcongr <;> nlinarith [mul_le_mul_left (c * n) (Nat.le_add_left 1 l),
+            mul_le_mul_right (l + 1) (show 1 ≤ n by omega)]
+      _ = _ := by ring
+  have hu := batch_status_budget_le_cube_polylog (c := r) hmn
   rw [← hL] at hu
   dsimp [r] at hu
   have hLinearLeWithOverhead : N ≤ N * subspaceRank N := le_mul_of_pos_right _ (by unfold subspaceRank; positivity)

@@ -11,7 +11,7 @@ namespace Shukta.ValuationConstructions
 open Finset FiniteContractionCombinatorics Classical
 open TensorRestrictionTheory (BinaryCube)
 open W (F)
-open Comp (DependsOnSingleBit)
+open Comp DependsOnSingleBit
 open Fintype (card)
 noncomputable section
 
@@ -49,7 +49,7 @@ def allocateSlots (w : ValuationRowIndex × (fixedEntryIndex ⊕ SourceSlotIndex
 def SatisfiesTask (fixedEntries : ValuationRowIndex → fixedEntryIndex → F) (tg : ValuationRowIndex → SourceSlotIndex → Option (terminalInputIndex ⊕ AuxiliaryTagIndex × Bool)) (x : terminalInputIndex → BinaryBlock l)
     w :=
   (∀ k : ValuationRowIndex × fixedEntryIndex, w (k.1, .inl k.2) = fixedEntries k.1 k.2) ∧
-  ∀ a b, name (l := l) (eraseAuxiliarySide tg) a = name (eraseAuxiliarySide tg) b →
+  ∀ a b, name (eraseAuxiliarySide tg) a = name (eraseAuxiliarySide tg) b →
     bitCoord (allocateSlots w) x a = bitCoord (allocateSlots w) x b
 
 /-- A bucket kernel is the sum of row products over assignments satisfying its fixed entries and tag constraints. -/
@@ -215,27 +215,6 @@ lemma rank_tags_eq_iff_activity (c : J → Bool ⊕ StatusCodeIndex → F) (c' :
   rintro ⟨rfl, rfl⟩
   simp [RankTagEncoding, sourceRankTags, indicator_eq_one_prop]
 
-/-- The canonical rank tags pair precisely those active sources and targets whose encoded ranks coincide. -/
-lemma rank_pairing_iff_payload_agreement (hS : selectedCard S ≤ card J') (hcd : ∀ a < card J', ∀ b < card J', cd a = cd b → a = b) v
-    (v' : J' → Y) : HasRankTagPairing (sourceRankTags cd S) (targetRankTags cd S) v v' ↔ ∀ k j, selectActiveIndex S (targetOrdinal k) = some j → v j = v' k := by
-  have lt (j : J) (h : S j) := (selected_rank_lt_card h).trans_le hS
-  simp [HasRankTagPairing, HasActiveTagPairing, sourceRankTags, targetRankTags, indicator_eq_one_prop, select_active_index_eq_some_iff]
-  constructor
-  · rintro ⟨h, -⟩ k j hj e
-    obtain ⟨a, ha⟩ := h j hj
-    grind [target_ordinal_lt_card, eq_of_target_ordinal_eq, eq_of_selected_rank_eq]
-  · intro h
-    constructor
-    · intro j hj
-      obtain ⟨k, hk⟩ := exists_target_of_ordinal_lt (lt j hj)
-      use k
-      have : endomorphismRank S j < selectedCard S := selected_rank_lt_card hj
-      grind [target_ordinal_lt_card, eq_of_target_ordinal_eq, eq_of_selected_rank_eq]
-    intro k hk
-    obtain ⟨j, hj, e⟩ := exists_selected_index_of_rank_lt_card hk
-    use j
-    grind [target_ordinal_lt_card, eq_of_target_ordinal_eq, eq_of_selected_rank_eq]
-
 /-- Matching target indices to active source ranks lets the target sum collapse to the product of active source factors. -/
 lemma sum_rank_matched_prod_eq [Fintype Y] [Zero Y] (hS : selectedCard S ≤ card J') (p : J → Y) (V : Y → ValuationLaurentAlgebra) :
     ∑ y : J' → Y, unitStep (∀ k j, selectActiveIndex S (targetOrdinal k) = some j → p j = y k) *
@@ -279,10 +258,28 @@ theorem sum_rank_routing_eq_selected_prod (hS : selectedCard S ≤ card J') (hcd
       (unitStep (HasRankTagPairing c c' (fun j ↦ extendSlotPayload (p j)) fun j ↦ extendSlotPayload (y j)) * ((∏ j, Ea (w j)) * ∏ j, Eb (w' j))) =
       ∏ j, if S j then ∑ w, Rb (Sum.elim (p j) w) * Eb w else ∑ w, Ra (Sum.elim (p j) w) * Ea w := by
   simp only [budget_y_lower_bound, prod_mul_distrib, prod_prop_indicator, ← mul_assoc,
-    prop_indicator_mul, prop_indicator_congr_iff (rank_tags_eq_iff_activity (S := S) _ _)]
+    prop_indicator_mul, prop_indicator_congr_iff (rank_tags_eq_iff_activity _ _)]
   rw [Fintype.sum_eq_single (sourceRankTags cd S) fun c hc ↦ by simp [hc],
       Fintype.sum_eq_single (targetRankTags cd S) fun c hc ↦ by simp [hc]]
-  simp only [prop_indicator_congr_iff (rank_pairing_iff_payload_agreement hS hcd _ _), hp.eq_iff]
+  have rank_pairing_iff_payload_agreement v (v' : J' → Y) : HasRankTagPairing (sourceRankTags cd S) (targetRankTags cd S) v v' ↔ ∀ k j, selectActiveIndex S (targetOrdinal k) = some j → v j = v' k := by
+    have lt (j : J) (h : S j) := (selected_rank_lt_card h).trans_le hS
+    simp [HasRankTagPairing, HasActiveTagPairing, sourceRankTags, targetRankTags, indicator_eq_one_prop, select_active_index_eq_some_iff]
+    constructor
+    · rintro ⟨h, -⟩ k j hj e
+      obtain ⟨a, ha⟩ := h j hj
+      grind [target_ordinal_lt_card, eq_of_target_ordinal_eq, eq_of_selected_rank_eq]
+    · intro h
+      constructor
+      · intro j hj
+        obtain ⟨k, hk⟩ := exists_target_of_ordinal_lt (lt j hj)
+        use k
+        have : endomorphismRank S j < selectedCard S := selected_rank_lt_card hj
+        grind [target_ordinal_lt_card, eq_of_target_ordinal_eq, eq_of_selected_rank_eq]
+      intro k hk
+      obtain ⟨j, hj, e⟩ := exists_selected_index_of_rank_lt_card hk
+      use j
+      grind [target_ordinal_lt_card, eq_of_target_ordinal_eq, eq_of_selected_rank_eq]
+  simp only [prop_indicator_congr_iff (rank_pairing_iff_payload_agreement _ _), hp.eq_iff]
   simp [sourceRankTags, targetRankTags]
   have a (j : J) : (if S j then 1 else ∑ w, Ra (Sum.elim (p j) w) * Ea w) =
       ∑ w, inactiveBranchKernel Ra (unitStep (S j)) (p j) w * Ea w := by
@@ -292,7 +289,7 @@ theorem sum_rank_routing_eq_selected_prod (hS : selectedCard S ≤ card J') (hcd
       ∑ w, activeBranchKernel Rb (unitStep s) v w * Eb w := by
     by_cases hs : s <;> simp [activeBranchKernel, hs, ← prop_indicator_mul, mul_assoc, ← mul_sum, hb]
   refine Eq.trans ?_ ((congrArg (· * ∏ j, if S j then 1 else ∑ w, Ra (Sum.elim (p j) w) * Ea w)
-    (sum_rank_matched_prod_eq (J' := J') hS p fun v ↦ ∑ w, Rb (Sum.elim v w) * Eb w)).trans ?_)
+    (sum_rank_matched_prod_eq hS p fun v ↦ ∑ w, Rb (Sum.elim v w) * Eb w)).trans ?_)
   · rw [sum_mul]
     refine sum_congr rfl fun y _ ↦ ?_
     simp only [a, b, ← sum_prod_dependent_assignments, mul_sum, sum_mul, prod_mul_distrib]
@@ -456,8 +453,8 @@ lemma circuit_rank_tag_encoding [Nonempty ι] [Fintype StatusCodeIndex] (e : Sta
   simp [card_congr e]
   nlinarith
 
-variable [Fintype P] [Fintype W₀] {rowKernel : (P ⊕ W₀ → F) → ValuationLaurentAlgebra} {a : (ι → F) → F} {p : (ι → F) → P → F}
-  {y : (ι → F) → W₀ → F}
+variable [Fintype P] [Fintype W₀]
+ 
 end RankBasedRouting
 end
 open Finset FiniteContractionCombinatorics Classical
@@ -516,7 +513,7 @@ lemma pairing_and_row_prod_eq_rank_kernel (e : R ↪ N) (E) (z : BinaryCube T �
   rw [fin_prob_eq_filter_card_div]
   congr 1
   · apply prop_indicator_congr_iff
-    rw [tag_pairing_iff_blockwise (ι := Unit) (fun _ ↦ (Equiv.prodSumDistrib (BinaryCube T) Q B).symm) (fun _ ↦ Equiv.injective _)
+    rw [tag_pairing_iff_blockwise (fun _ ↦ (Equiv.prodSumDistrib (BinaryCube T) Q B).symm) (fun _ ↦ Equiv.injective _)
       (fun j _ ↦ ⟨(), Equiv.prodSumDistrib _ _ _ j, by simp⟩) (fun _ _ _ _ _ ↦ rfl), forall_const]
     apply iff_of_eq
     congr 1 <;> funext i <;> rcases i with ⟨g, q⟩ | ⟨g, b⟩ <;> rfl
@@ -529,7 +526,7 @@ def unitIntervalQuotient (cd : ℕ → StatusCodeIndex → F) (indexedStep : R �
     budget_y_lower_bound cd Ra Rb (fun q ↦ ¬ IsDiscriminantCoprimePrime τ indexedStep (readIndexedCoordinate evenResiduePair z q ∘ Sum.inl)) (readIndexedCoordinate evenResiduePair z) (readIndexedCoordinate sourceTagCoord z) (readIndexedCoordinate targetTagCoord z) (readIndexedCoordinate targetPayloadCoord z)
       (readIndexedCoordinate sourceAuxCoord z) (readIndexedCoordinate targetAuxCoord z)
 
-variable {cd : ℕ → StatusCodeIndex → F} {indexedStep : R → Option (ℕ × Bool)} {σ τ k io : ℕ} {Ra : ((R ⊕ X) ⊕ unshiftedLiftPair × TableEntryCoordinate → F) → ValuationLaurentAlgebra}
+variable {indexedStep : R → Option (ℕ × Bool)} {σ τ k io : ℕ} {Ra : ((R ⊕ X) ⊕ unshiftedLiftPair × TableEntryCoordinate → F) → ValuationLaurentAlgebra}
   {Rb : ((R ⊕ X) ⊕ targetWitnessIndex × TableEntryCoordinate → F) → ValuationLaurentAlgebra}
 
 -- @[keep_shukta_api]
@@ -549,7 +546,7 @@ theorem circuit_bounded_rank_routing {x sa sb : ℕ} (hl : ∀ r j, indexedStep 
   let I := ConstraintTerm Q B R X StatusCodeIndex unshiftedLiftPair targetWitnessIndex TableEntryCoordinate
   have hc : HasProgrammedTranslationPresentation (x * T ^ 4) (x * T ^ 2) fun z : BinaryCube T → I → F ↦
       unitStep (RankTagEncoding (decodeStatus e) (readIndexedCoordinate sourceTagCoord z) (readIndexedCoordinate targetTagCoord z)) := by
-    refine (HasProgrammedValuationFamily.sumCopyFamily (I := Unit) (κ := Q × (Bool ⊕ StatusCodeIndex) ⊕ B × (Bool ⊕ StatusCodeIndex)) hT
+    refine (HasProgrammedValuationFamily.sumCopyFamily hT
       (f := fun _ y ↦ unitStep (RankTagEncoding (decodeStatus e) (fun (j : BinaryCube T × Q) t ↦ y (j.1, .inl (j.2, t)))
         fun (j : BinaryCube T × B) t ↦ y (j.1, .inr (j.2, t))))
       (fun _ ↦ ?_) ?_ h4).reindexSubspace (Sum.elim (fun p ↦ sourceTagCoord p.1 p.2) fun p ↦ targetTagCoord p.1 p.2)
@@ -561,7 +558,7 @@ theorem circuit_bounded_rank_routing {x sa sb : ℕ} (hl : ∀ r j, indexedStep 
       · have : Nonempty (BinaryCube T × (Q × (Bool ⊕ StatusCodeIndex) ⊕ B × (Bool ⊕ StatusCodeIndex))) := by
           obtain ⟨q | b⟩ := hE
           exacts [⟨(0, .inl (q, .inl true))⟩, ⟨(0, .inr (b, .inl true))⟩]
-        refine valuation_presentation_mono_size (circuit_rank_tag_encoding (J := BinaryCube T × Q) (J' := BinaryCube T × B) e ?_ ?_ (fun _ _ ↦ lit _)
+        refine valuation_presentation_mono_size (circuit_rank_tag_encoding e ?_ ?_ (fun _ _ ↦ lit _)
           (fun _ _ ↦ lit _)) ?_
         all_goals simp [pow_add]
         · nlinarith
@@ -569,7 +566,7 @@ theorem circuit_bounded_rank_routing {x sa sb : ℕ} (hl : ∀ r j, indexedStep 
         · nlinarith [Nat.mul_le_mul_left (2 ^ T) h3, Nat.zero_le (2 ^ T * (card Q + card B)), Nat.le_mul_of_pos_left T hA]
     · simp 
       nlinarith
-  refine ((HasProgrammedValuationFamily.ofSubspaceFamily (I := Unit) (local_circuit_fiber_weight_caps (σ := σ) hl hR (κ := fun v q r ↦ v (evenResiduePair q (.inl r)))
+  refine ((HasProgrammedValuationFamily.ofSubspaceFamily (local_circuit_fiber_weight_caps (σ := σ) hl hR (κ := fun v q r ↦ v (evenResiduePair q (.inl r)))
     fun q r ↦ lit _)).mul (hc.mul (HasProgrammedValuationFamily.localExpansion (I := Unit) (T := T) (HasValuationPresentation.mul (presentation_prod_uniform_size fun q : Q ↦
       have : Nonempty I := ⟨sourceTagCoord q (.inl true)⟩
       HasValuationPresentation.mul (circuit_overloaded_row (σ := τ) (w := T + 1) hl (by have := Fintype.card_pos_iff.mpr ⟨q⟩
@@ -614,18 +611,18 @@ open Fin in
 /-- A bounded valuation expression is congruent through the specified level to a signed sum of monomials decoded from digit arrays. -/
 theorem exists_signed_digit_monomial_sum {w : ValuationLaurentAlgebra} (hD : 0 < D) (hn : radialNorm D w ≤ 2 ^ m) (he : HasValuationSupportIn 0 i w) (h : D * m + m < 2 ^ d) :
     ∃ β : (GadgetAuxiliaryCoordinate i d → F) → SignType, IsEvaluationEquivalentAtCoordinate i (∑ φ, digitMonomialProduct φ * (β φ : ValuationLaurentAlgebra)) w := by
-  obtain ⟨b, hb⟩ := binaryBlockVal (i := i) (v := (Fin.val : Fin i → ℕ)) Fin.val_injective hD hn
+  obtain ⟨b, hb⟩ := binaryBlockVal (i := i) Fin.val_injective hD hn
     fun e hBasisEmbeddingOrPos j hj ↦ ⟨⟨j, (he e hBasisEmbeddingOrPos j hj).2⟩, rfl⟩
   let c := D * m
   let I := (Fin i → Fin (2 * c + 1)) × Fin (m + 1)
   let grid (p : I) := Fin.snoc (α := fun _ ↦ ℕ) (fun j ↦ p.1 j + (2 ^ d - c)) (2 ^ d - p.2)
   let enc (p : I) (a : GadgetAuxiliaryCoordinate i d) := natToBinaryDigits (d + 1) (grid p a.1) a.2
   have dec (p : I) (j) : binaryDigitsToNat (fun t ↦ enc p (j,t)) = grid p j := by
-    refine binary_digits_to_nat_of_nat (n := d + 1) (k := grid p j) ?_
+    refine binary_digits_to_nat_of_nat (k := grid p j) ?_
     induction j using lastCases <;> simp [grid] <;> omega
   have hi : Function.Injective enc := by
     intro p q e
-    have key (j) : grid p j = grid q j := by rw [← dec p j, ← dec q j, e]
+    have key j : grid p j = grid q j := by rw [← dec p j, ← dec q j, e]
     have h1 (j : Fin i) := key j.castSucc
     have h2 := key (Fin.last i)
     simp [grid] at h1 h2
@@ -640,7 +637,7 @@ theorem exists_signed_digit_monomial_sum {w : ValuationLaurentAlgebra} (hD : 0 <
     simp only [digitMonomialProduct, readOffsetExponent, dec, Fin.prod_univ_castSucc, grid, Fin.snoc_castSucc, Fin.snoc_last]
     simp [mono, valuationMonomial, centeredExponentVector, sum_add_distrib,
       Nat.cast_sub (show c ≤ 2 ^ d by omega), Nat.cast_sub (show p.2.val ≤ 2 ^ d by omega)]
-    <;> congr 1 <;> abel
+    <;> congr 1; abel
   simpa only [I, Fintype.sum_prod_type, ev, mul_assoc, ← mono_eq_positive_mono_mul_sign] using hb
 
 def signIndicator (a b : F) : SignType := if a = 1 then (if b = 1 then -1 else 1) else 0
@@ -704,12 +701,12 @@ def budget_y_lower_bound (y : (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIn
 
 lemma bounded_circuit_batch_status_kernel [V : Val] (hV : ∀ j ≤ i, V.HasValuationTableEntry j (readOffsetExponent d)) :
     HasValuationPresentation (1 + card J * ((i + 1) * 1 + 1)) (budget_y_lower_bound (J := J) (TableEntryCoordinate := TableEntryCoordinate) (i := i) (d := d)) := by
-  have lit (k : (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIndex J i d) := DependsOnSingleBit.quadraticEnergyBound k
+  have lit (k : (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIndex J i d) := quadraticEnergyBound k
   have z := lit (.inr (.inl ()))
   refine (HasValuationPresentation.mul (HasValuationPresentation.trivialObject z z z fun a _ _ ↦ a = 0) (presentation_prod_uniform_size fun j ↦ ?_)).mono le_rfl fun y ↦ rfl
   have h1 := presentation_prod_uniform_size (J := Fin (i + 1)) (s := 1) fun j' ↦
       HasValuationPresentation.valuationEntryRealization (ι := (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIndex J i d) (hV j' j'.is_le)
-        (g := fun x t ↦ x (.inr (.inr (j, .inl (j', t))))) fun t ↦ DependsOnSingleBit.quadraticEnergyBound _
+        (g := fun x t ↦ x (.inr (.inr (j, .inl (j', t))))) fun t ↦ quadraticEnergyBound _
   rw [Fintype.card_fin] at h1
   have flag (k : Fin 2) := lit (.inr (.inr (j, .inr k)))
   exact (HasValuationPresentation.mul h1 (HasValuationPresentation.val (flag 0) (flag 1) (flag 1)
@@ -768,14 +765,14 @@ theorem split_circuit_presentation_of_split {P : ValuationExpansionParameters} {
   have hb := h1 has_nontrivial_field_element
   obtain ⟨fieldConstant, hL⟩ := exists_option_bit_encoding_zero (A := terminalInputIndex) (K := Fin Λ) (by simp 
                                                                                                            omega)
-  obtain ⟨edgeSlotLabel, hw⟩ := exists_option_bit_encoding_zero (A := AuxiliaryTagIndex) (K := Fin Λ) (by simpa using hAuxiliaryTagCardBound.trans_lt h2)
+  obtain ⟨edgeSlotLabel, hw⟩ := exists_option_bit_encoding_zero (K := Fin Λ) (by simpa using hAuxiliaryTagCardBound.trans_lt h2)
   obtain ⟨fixedEntries, tg, hF, -, hBucketPresentation⟩ := hS has_nontrivial_field_element (Fin (profilePairingBudget has_nontrivial_field_element)) (Fin Λ) (Fin Λ) fieldConstant edgeSlotLabel
     (profilePairingBudget has_nontrivial_field_element * u) (q₀ + 3 * Λ) Λ hL hw (by simp) (by simp) (by simp 
                                                                                                          omega)
     (by nlinarith) h3
   let := Val.elimChainWitness_empty
   refine ⟨_, valuation_presentation_mono_size (budget_y_lower_bound e hL hw hF
-    ((card_tag_payload_index_le (fixedEntryIndex := fixedEntryIndex)).trans (by
+    ((card_tag_payload_index_le).trans (by
       rw [Fintype.card_fin, ← hX]
       nlinarith))) ?_, fun x ↦ IsSignValue.unitStep _, fun κ hk x ↦ ?_⟩
   · rw [Fintype.card_fin, ← hX]
@@ -827,7 +824,7 @@ theorem valuation_reduction_of_split_circuits [Val] {P : ValuationExpansionParam
     rcases k with ⟨q | b, t | m | i⟩ | ⟨⟨q, j⟩ | ⟨b, j⟩, w⟩ <;> try exact ⟨_, id, fun _ ↦ rfl⟩
     · exact @single_bit_extend_zero_reindex _ _ _ _ ⟨sourceTagCoord q (.inl true)⟩ e (fun r ↦ evenResiduePair q (.inl r)) m
     · exact @single_bit_extend_zero_reindex _ _ _ _ ⟨targetTagCoord b (.inl true)⟩ e (fun r ↦ targetPayloadCoord b (.inl r)) m
-  · refine (hV.rw (h := h) (c := P.c) (m := 0) (Y := Unit) (Q := BinaryCube T × Q)
+  · refine (hV.rw (c := P.c) (m := 0) (Y := Unit) (Q := BinaryCube T × Q)
       (by simpa [mul_comm] using h1)
       (fun _ (_ _ : Unit) _ ↦ 1) (fun z _ _ _ q i ↦ z q.1 (q.2, i))
       (fun _ _ _ _ ↦ IsSignValue.trivialObject.support_in) (by simp) le_rfl).congr (fun z _ _ ↦ ?_) fun z _ _ ↦ ?_
@@ -908,7 +905,7 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
     nlinarith
   have hL : ∀ y : BinaryCube T → (J × TableEntryCoordinate) ⊕ PairingAuxiliaryIndex J i d → F,
       radialNorm IsBiorthogonalPair.D (∏ g, budget_y_lower_bound (y g)) ≤ 2 ^ (card J * k * 2 ^ T) ∧ HasValuationSupportIn 0 (i + 1) (∏ g, budget_y_lower_bound (y g)) := fun y ↦
-    ⟨DiagonalComparison.norm_bound_of_exponent_le (DiagonalComparison.norm_prod_le_two_pow_card_mul fun g => DiagonalComparison.valuation_norm_mul_le_two_pow_add (a := 0) (DiagonalComparison.norm_indicator_le_two_pow (IsSignValue.unitStep _))
+    ⟨DiagonalComparison.norm_bound_of_exponent_le (DiagonalComparison.norm_prod_le_two_pow_card_mul fun g ↦ DiagonalComparison.valuation_norm_mul_le_two_pow_add (a := 0) (DiagonalComparison.norm_indicator_le_two_pow (IsSignValue.unitStep _))
       (DiagonalComparison.norm_prod_le_two_pow_card_mul fun j ↦ DiagonalComparison.norm_mul_indicator_le (norm_digit_monomial_prod_le h2 _) (IsSignValue.coe _))) (by
       simp 
       rw [mul_comm]
@@ -921,7 +918,7 @@ theorem bounded_reduction_via_encoded_lookup [V : Val] {IsBiorthogonalPair : Fra
     fun ⟨q, n, k⟩ ↦ by
       simp only [assembleSignedLookupRows, resolveSlotSource]
       rcases role (q, n) with j | t <;> rcases k with k | k <;> simp only [Sum.elim_inl, Sum.elim_inr]
-      exacts [single_bit_extend_zero_reindex _ _ _, DependsOnSingleBit.quadraticEnergyBound _, DependsOnSingleBit.const _, DependsOnSingleBit.const _], fun h' ↦ ?_⟩
+      exacts [single_bit_extend_zero_reindex _ _ _, quadraticEnergyBound _, const _, const _], fun h' ↦ ?_⟩
   · nlinarith
   refine HasValuationStepComparison.step_comparison_of_coordinate_eval_eq (m := 2 * (card J * k + 1) * 2 ^ T) hF (fun z _ _ ↦ ?_) (fun z _ _ ↦ ?_) (fun z _ _ ↦ ?_) hc
   · beta_reduce
@@ -1172,33 +1169,31 @@ lemma complement_slice_eq_iff (c : Fin (𝓛.H + 1)) (s s' : 𝓛.BucketPayloadA
     exact congrFun (congrFun h g) (k, q, j)
   simp_all
 
-lemma class_path_constraints_iff (A B : 𝓛.BucketPayloadArray) (sg : Fin (𝓛.H + 2) → 𝓛.BucketPayloadArray) :
-    ((sg 0 = A ∧ sg (.last _) = B) ∧
-      ∀ c : Fin (𝓛.H + 1), (𝓛.splitBucketClass c (sg c.castSucc)).2 = (𝓛.splitBucketClass c (sg c.succ)).2) ↔
-    sg = 𝓛.monotoneMajorant A B := by
-  constructor
-  · rintro ⟨⟨h0, hl⟩, hf⟩
-    have hf' := fun c ↦ (𝓛.complement_slice_eq_iff c _ _).1 (hf c)
-    funext t g p
-    have hA : ∀ t : Fin (𝓛.H + 2), t.val ≤ p.1.1.val → sg t g p = A g p := fun t ↦
-      t.induction (fun _ ↦ by simp_all) fun c ih ht ↦ by grind
-    have hB : ∀ t : Fin (𝓛.H + 2), p.1.1.val < t.val → sg t g p = B g p := fun t ↦
-      t.reverseInduction (fun _ ↦ by simp_all) fun c ih ht ↦ by grind
-    grind [monotoneMajorant]
-  · rintro rfl
-    refine ⟨⟨?_, ?_⟩, fun c ↦ (𝓛.complement_slice_eq_iff c _ _).2 fun g p hp ↦ ?_⟩
-    · rfl
-    · grind [monotoneMajorant]
-    grind [monotoneMajorant]
-
 /-- Summing over paths that change one class at a time factors into the product of the class comparisons between the endpoints. -/
 lemma sum_class_paths_eq_prod (A B : 𝓛.BucketPayloadArray) (G : Fin (𝓛.H + 1) → 𝓛.ClassPayloadArray → 𝓛.ClassPayloadArray → ValuationLaurentAlgebra) :
     ∑ sg : Fin (𝓛.H + 2) → 𝓛.BucketPayloadArray, unitStep (sg 0 = A) * unitStep (sg (.last _) = B) *
       ∏ c : Fin (𝓛.H + 1), G c (𝓛.splitBucketClass c (sg c.castSucc)).1 (𝓛.splitBucketClass c (sg c.succ)).1 *
         unitStep ((𝓛.splitBucketClass c (sg c.castSucc)).2 = (𝓛.splitBucketClass c (sg c.succ)).2) =
       ∏ c, G c (𝓛.splitBucketClass c A).1 (𝓛.splitBucketClass c B).1 := by
+  have class_path_constraints_iff (sg : Fin (𝓛.H + 2) → 𝓛.BucketPayloadArray) : ((sg 0 = A ∧ sg (.last _) = B) ∧
+        ∀ c : Fin (𝓛.H + 1), (𝓛.splitBucketClass c (sg c.castSucc)).2 = (𝓛.splitBucketClass c (sg c.succ)).2) ↔
+      sg = 𝓛.monotoneMajorant A B := by
+    constructor
+    · rintro ⟨⟨h0, hl⟩, hf⟩
+      have hf' := fun c ↦ (𝓛.complement_slice_eq_iff c _ _).1 (hf c)
+      funext t g p
+      have hA : ∀ t : Fin (𝓛.H + 2), t.val ≤ p.1.1.val → sg t g p = A g p := fun t ↦
+        t.induction (fun _ ↦ by simp_all) fun c ih ht ↦ by grind
+      have hB : ∀ t : Fin (𝓛.H + 2), p.1.1.val < t.val → sg t g p = B g p := fun t ↦
+        t.reverseInduction (fun _ ↦ by simp_all) fun c ih ht ↦ by grind
+      grind [monotoneMajorant]
+    · rintro rfl
+      refine ⟨⟨?_, ?_⟩, fun c ↦ (𝓛.complement_slice_eq_iff c _ _).2 fun g p hp ↦ ?_⟩
+      · rfl
+      · grind [monotoneMajorant]
+      grind [monotoneMajorant]
   conv_lhs => enter [2, sg]; rw [prod_mul_distrib, prod_prop_indicator, ← mul_assoc, mul_right_comm,
-    prop_indicator_mul, prop_indicator_mul, prop_indicator_congr_iff (𝓛.class_path_constraints_iff A B sg)]
+    prop_indicator_mul, prop_indicator_mul, prop_indicator_congr_iff (class_path_constraints_iff sg)]
   rw [sum_indicator_eq_right_apply]
   refine prod_congr rfl fun c _ ↦ congrArg₂ (G c) ?_ ?_ <;> funext g p <;> simp [splitBucketClass, monotoneMajorant]
 end StatusSlotEmbedding
@@ -1371,15 +1366,6 @@ lemma no_slot_class_iff_no_tag {n} : (profileOfBucketTags ν lookupActivityBucke
   obtain ⟨j, s, hs⟩ := resolved_tag_occurs_in_table ho hw hz
   simp [slot_class_of_source_hit ho hw ((profile_source_eq_some_iff ho).2 ⟨z, hs, hz⟩)] at h
 
-omit ho in
-lemma sum_ordinary_tag_weight_le : ∑ p, wt (fun s ↦ ordinaryBucketIndicator ν ((tg p s).bind Sum.getLeft?)) ≤ 2 ^ 𝓛.T * ((𝓛.H + 1) * 𝓛.π) := by
-  simp only [wt, card_filter]
-  rw [← Fintype.sum_prod_type', ← card_filter]
-  refine le_trans (card_le_card_of_injOn (fun x ↦ tg x.1 x.2) (t := univ.image fun w : BinaryCube 𝓛.T × 𝓛.LayoutBucketPosition ↦ some (.inl (ν.symm (w.1, .inl w.2)))) (fun x hx ↦ ?_) fun x hx y _ hxy ↦ ?_) (card_image_le.trans (by simp))
-  all_goals simp only [mem_coe, mem_filter, mem_univ, true_and, ordinaryBucketIndicator, binary_indicator_eq_one_iff, Option.bind_eq_some_iff, Sum.getLeft?_eq_some_iff] at hx
-            obtain ⟨w, z, hz, rfl⟩ := hx
-  exacts [mem_coe.2 (mem_image.2 ⟨w, mem_univ _, hz.symm⟩), Prod.ext_iff.2 (source_tag_hit_unique hw hz (hxy.symm.trans hz))]
-
 open Sum in
 /-- A balance inequality for ordinary tags in each class gives the multiplicity bound needed for a bounded valuation table. -/
 lemma bounded_table_of_balanced_tags (h4 : card 𝓛.SourceSlotIndex ≤ 2 ^ 𝓛.T) (hb : ∀ c, (𝓛.H + 1) *
@@ -1392,7 +1378,14 @@ lemma bounded_table_of_balanced_tags (h4 : card 𝓛.SourceSlotIndex ≤ 2 ^ �
   obtain ⟨j, s, hs⟩ := resolved_tag_occurs_in_table ho hw (n := (o.1, .inl o.2)) rfl
   cases ho'.symm.trans (slot_class_of_source_hit ho hw ((profile_source_eq_some_iff ho).2 ⟨_, hs, rfl⟩))
   exact mem_coe.2 (mem_image.2 ⟨((j.1, j.2.2), s), mem_filter.2 ⟨mem_univ _, by simp [ordinaryBucketIndicator, hs]⟩, hs⟩)
-  have := sum_ordinary_tag_weight_le (ν := ν) hw
+  have sum_ordinary_tag_weight_le : ∑ p, wt (fun s ↦ ordinaryBucketIndicator ν ((tg p s).bind Sum.getLeft?)) ≤ 2 ^ 𝓛.T * ((𝓛.H + 1) * 𝓛.π) := by
+    simp only [wt, card_filter]
+    rw [← Fintype.sum_prod_type', ← card_filter]
+    refine le_trans (card_le_card_of_injOn (fun x ↦ tg x.1 x.2) (t := univ.image fun w : BinaryCube 𝓛.T × 𝓛.LayoutBucketPosition ↦ some (.inl (ν.symm (w.1, .inl w.2)))) (fun x hx ↦ ?_) fun x hx y _ hxy ↦ ?_) (card_image_le.trans (by simp))
+    all_goals simp only [mem_coe, mem_filter, mem_univ, true_and, ordinaryBucketIndicator, binary_indicator_eq_one_iff, Option.bind_eq_some_iff, Sum.getLeft?_eq_some_iff] at hx
+              obtain ⟨w, z, hz, rfl⟩ := hx
+    exacts [mem_coe.2 (mem_image.2 ⟨w, mem_univ _, hz.symm⟩), Prod.ext_iff.2 (source_tag_hit_unique hw hz (hxy.symm.trans hz))]
+  have := sum_ordinary_tag_weight_le
   simp only [wt, card_filter, Fintype.sum_prod_type] at hb this ⊢
   linarith [hb c, Nat.mul_le_mul_left (𝓛.H + 1) h4]
   all_goals simp [no_slot_class_iff_no_tag ho hw, resolveSlotSource]

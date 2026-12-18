@@ -302,20 +302,18 @@ theorem step_indicator_le_ramp_slice (A α : ℕ) (x : ℝ) :
   unfold basePoint
   grind
 
-private theorem sum_unit_ramp_sub_step (n : ℕ) (y : ℝ) :
-    ∑ α ∈ Finset.range n, (min 1 (max (y - α) 0) - if (α : ℝ) + 1 ≤ y then 1 else 0) ≤
-      if 0 < y then if y < n then 1 else 0 else 0 := by
-  induction n with
-  | zero => positivity
-  | succ n ih =>
-    rw [Finset.sum_range_succ]
-    grind
-
 /-- Bounds the total excess of ramp slices over step indicators by 1 on (0, 1) and 0 at endpoints. -/
 theorem sum_ramp_slice_sub_step_le_interior (A : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     ∑ α ∈ Finset.range A, (basePoint A α x - if (α : ℝ) + 1 ≤ A * x then 1 else 0) ≤
       if 0 < x ∧ x < 1 then 1 else 0 := by
-  refine (sum_unit_ramp_sub_step A (A * x)).trans ?_
+  have sum_unit_ramp_sub_step (y : ℝ) : ∑ α ∈ Finset.range A, (min 1 (max (y - α) 0) - if (α : ℝ) + 1 ≤ y then 1 else 0) ≤
+        if 0 < y then if y < A then 1 else 0 else 0 := by
+    induction A with
+    | zero => positivity
+    | succ A ih =>
+      rw [Finset.sum_range_succ]
+      grind
+  refine (sum_unit_ramp_sub_step (A * x)).trans ?_
   split_ifs <;> norm_num
   exact ‹¬(0 < x ∧ x < 1)› ⟨by nlinarith, by nlinarith⟩
 

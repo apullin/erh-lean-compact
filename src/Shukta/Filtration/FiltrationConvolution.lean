@@ -345,48 +345,42 @@ theorem translate_zero_eq_const c : (0 : ValuedFiltration L).translateLevels c =
 theorem filtration_smul_eq_comp_mul (t : ℝ≥0) (h : IsAdmissibleReindexing fun a ↦ t * a) (x : ValuedFiltration L) : t • x = comp _ h x :=
   SlopeMeasureConvolution.scale_filtration_eq_comp_mul t x
 
-/-- Pairing a reindexed filtration with another filtration integrates the product of the reindexed first slope and the second slope. -/
-private theorem pairing_comp_eq_integral (V z : ValuedFiltration L) {f} hf :
-    Integrable (fun p ↦ f p.1 * p.2) (jointSlopeMeasure V z) ∧
-      conePairing (comp f hf V) z = ∫ p, f p.1 * p.2 ∂jointSlopeMeasure V z := by
-  have := hf.1.measurable
-  have hm := joint_slope_measure_comp_comp f id hf SlopeMeasureConvolution.is_admissible_reindexing_id V z
-  rw [comp_id_eq_self_filtration] at hm
-  have hi := integrable_mul_joint_slope_measure (comp f hf V) z
-  rw [hm, integrable_map_measure (by fun_prop) (by fun_prop)] at hi
-  rw [cone_pairing_eq_joint_moment, hm, integral_map (by fun_prop) (by fun_prop)]
-  exact ⟨hi, rfl⟩
-
 /-- The cone pairing is additive in the reindexing function when the reindexed filtrations come from the same original filtration. -/
 private theorem pairing_comp_add_eq_add (V z : ValuedFiltration L) {φ ψ} hφ hψ
     h :
     conePairing (comp φ hφ V) z + conePairing (comp ψ hψ V) z = conePairing (comp (φ + ψ) h V) z := by
-  obtain ⟨iφ, e1⟩ := pairing_comp_eq_integral V z hφ
-  obtain ⟨iψ, e2⟩ := pairing_comp_eq_integral V z hψ
-  rw [e1, e2, (pairing_comp_eq_integral V z h).2, ← integral_add iφ iψ]
+  have pairing_comp_eq_integral {f} hf : Integrable (fun p ↦ f p.1 * p.2) (jointSlopeMeasure V z) ∧
+        conePairing (comp f hf V) z = ∫ p, f p.1 * p.2 ∂jointSlopeMeasure V z := by
+    have := hf.1.measurable
+    have hm := joint_slope_measure_comp_comp f id hf SlopeMeasureConvolution.is_admissible_reindexing_id V z
+    rw [comp_id_eq_self_filtration] at hm
+    have hi := integrable_mul_joint_slope_measure (comp f hf V) z
+    rw [hm, integrable_map_measure (by fun_prop) (by fun_prop)] at hi
+    rw [cone_pairing_eq_joint_moment, hm, integral_map (by fun_prop) (by fun_prop)]
+    exact ⟨hi, rfl⟩
+  obtain ⟨iφ, e1⟩ := pairing_comp_eq_integral hφ
+  obtain ⟨iψ, e2⟩ := pairing_comp_eq_integral hψ
+  rw [e1, e2, (pairing_comp_eq_integral h).2, ← integral_add iφ iψ]
   simp [add_mul]
-
-/-- The convolution of two admissible reindexings of the same filtration is the reindexing by their pointwise sum. -/
-theorem comp_box_comp_eq_comp_add φ ψ hφ hψ h (x : ValuedFiltration L) :
-    comp φ hφ x ⊞₂ comp ψ hψ x = comp (φ + ψ) h x := by
-  set a := comp φ hφ x
-  set b := comp ψ hψ x
-  set w := comp (φ + ψ) h x
-  have hadd z := pairing_comp_add_eq_add x z hφ hψ h
-  apply ConeCalculus.eq_of_norm_sq_sum_le_pairing
-  rw [radial_norm_sq_box, cone_pairing_comm (a ⊞₂ b)]
-  linarith [hadd a, hadd b, hadd w, cone_pairing_self a, cone_pairing_self b, cone_pairing_self w,
-    cone_pairing_comm a w, cone_pairing_comm b w, cone_pairing_comm b a,
-    pairing_sum_le_pairing_box w a b]
 
 /-- Two successive convolutions by admissible reindexings of a common filtration can be combined using the sum reindexing. -/
 theorem comp_box_comp_box_eq_comp_add φ ψ hφ (hψ : IsAdmissibleReindexing ψ) (h : IsAdmissibleReindexing (φ + ψ)) (V x : ValuedFiltration L) :
     comp φ hφ V ⊞₂ (comp ψ hψ V ⊞₂ x) = comp (φ + ψ) h V ⊞₂ x := by
   set a := comp φ hφ V
   set b := comp ψ hψ V
+  have comp_box_comp_eq_comp_add : comp φ hφ V ⊞₂ comp ψ hψ V = comp (φ + ψ) h V := by
+    set a := comp φ hφ V
+    set b := comp ψ hψ V
+    set w := comp (φ + ψ) h V
+    have hadd z := pairing_comp_add_eq_add V z hφ hψ h
+    apply ConeCalculus.eq_of_norm_sq_sum_le_pairing
+    rw [radial_norm_sq_box, cone_pairing_comm (a ⊞₂ b)]
+    linarith [hadd a, hadd b, hadd w, cone_pairing_self a, cone_pairing_self b, cone_pairing_self w,
+      cone_pairing_comm a w, cone_pairing_comm b w, cone_pairing_comm b a,
+      pairing_sum_le_pairing_box w a b]
   have hadd z : conePairing (a ⊞₂ b) z = conePairing a z + conePairing b z := by
-    rw [comp_box_comp_eq_comp_add φ ψ hφ hψ h V, ← pairing_comp_add_eq_add V z hφ hψ h]
-  rw [← comp_box_comp_eq_comp_add φ ψ hφ hψ h V]
+    rw [comp_box_comp_eq_comp_add, ← pairing_comp_add_eq_add V z hφ hψ h]
+  rw [← comp_box_comp_eq_comp_add]
   change a ⊞₂ (b ⊞₂ x) = a ⊞₂ b ⊞₂ x
   have hs := pairing_sum_le_pairing_box (a ⊞₂ (b ⊞₂ x)) (a ⊞₂ b) x
   rw [cone_pairing_comm _ (a ⊞₂ b), hadd, cone_pairing_comm _ x] at hs
@@ -1459,12 +1453,6 @@ namespace ValuedFiltration
 open MetricCone ContinuousValuedLattice
 variable {L L' : Type*} [NormalizedCompleteValuedLattice L] [NormalizedCompleteValuedLattice L']
 
-theorem rel_map_le_of_val_nonexpansive {f : L → L'} (hf : Monotone f)
-    (nonexpansive : ∀ a b, b ≤ a → val (f a) - val (f b) ≤ val a - val b) a b :
-    rel (f a) (f b) ≤ rel a b := by
-  unfold rel
-  linarith [nonexpansive a (a ⊓ b) inf_le_left, val_le_val_of_le (hf.map_inf_le a b)]
-
 /-- A valuation-nonexpansive monotone map preserves stepwise comparisons between filtrations when both sides converge. -/
 theorem step_map_le_of_tendsto {f : L → L'} (hf : Monotone f)
     (nonexpansive : ∀ a b, b ≤ a → val (f a) - val (f b) ≤ val a - val b) {α} {l : Filter α}
@@ -1474,12 +1462,15 @@ theorem step_map_le_of_tendsto {f : L → L'} (hf : Monotone f)
   rw [y₀.left]
   refine le_iInf₂ fun b hb ↦ le_of_rel_nonpos ?_
   obtain ⟨r, hr, rfl⟩ : ∃ r > 0, b = a - r - r := ⟨(a - b) / 2, by simp_all, by ring⟩
+  have rel_map_le_of_val_nonexpansive (nonexpansive : ∀ a b, b ≤ a → val (f a) - val (f b) ≤ val a - val b) a b : rel (f a) (f b) ≤ rel a b := by
+    unfold rel
+    linarith [nonexpansive a (a ⊓ b) inf_le_left, val_le_val_of_le (hf.map_inf_le a b)]
   have key n : r ^ 2 * rel (f (x₀.step a)) (y₀.step (a - r - r)) ≤
       dist (x n) x₀ ^ 2 + dist (y n) y₀ ^ 2 := by
     have e₁ := shift_sq_mul_rel_le_dist_sq x₀ (x n) a hr
     rw [dist_comm] at e₁
     linarith [mul_le_mul_of_nonneg_left ((rel_triangle_bound (f (x₀.step a)) _ (y₀.step (a - r - r))).trans <| add_le_add
-      ((rel_le_rel_of_right_ge _ (h n (a - r))).trans (rel_map_le_of_val_nonexpansive hf nonexpansive _ _)) le_rfl) (sq_nonneg r), shift_sq_mul_rel_le_dist_sq (y n) y₀ (a - r) hr]
+      ((rel_le_rel_of_right_ge _ (h n (a - r))).trans (rel_map_le_of_val_nonexpansive nonexpansive _ _)) le_rfl) (sq_nonneg r), shift_sq_mul_rel_le_dist_sq (y n) y₀ (a - r) hr]
   have := ((tendsto_iff_dist_tendsto_zero.1 hx).pow 2).add
     ((tendsto_iff_dist_tendsto_zero.1 hy).pow 2)
   nlinarith [ge_of_tendsto' (by simpa) key, pow_pos hr 2]
@@ -1539,33 +1530,31 @@ namespace Shukta.MeasurableFiltrationRealization
 variable {L : Type*} [NormalizedCompleteValuedLattice L]
 
 open FiltrationConstructions in
-private theorem integrable_weighted_measure_tail {ρ : Measure ℝ} [IsFiniteMeasure ρ]
-    (h : MemLp (fun a : ℝ ↦ a) 2 ρ) : HasIntegrableWeightedTail fun t ↦ ρ.real {x | t ≤ |x|} := by
-  have anti : Antitone fun t : ℝ ↦ {x | t ≤ |x|} := fun _ _ hab _ hx ↦ hab.trans hx
-  constructor
-  · have e : ⋂ t : ℝ, {x | t ≤ |x|} = ∅ := by
-      ext
-      simp [exists_gt]
-    have lim := tendsto_measure_iInter_atTop
-      (fun _ ↦ (measurableSet_le measurable_const measurable_abs).nullMeasurableSet)
-      anti ⟨0, measure_ne_top ρ _⟩
-    rw [e, measure_empty] at lim
-    exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp lim
-  · have fin : ∫⁻ a, ENNReal.ofReal (|a| ^ (2 : ℝ)) ∂ρ ≠ ∞ := by
-      simpa using h.integrable_sq.lintegral_lt_top.ne
-    rw [lintegral_rpow_eq_lintegral_meas_le_mul ρ (.of_forall abs_nonneg)
-      measurable_abs.aemeasurable two_pos] at fin
-    refine (integrable_toReal_of_lintegral_ne_top ((Antitone.measurable fun _ _ hab ↦ measure_mono (anti hab)).mul (by fun_prop)).aemeasurable
-      fun h' ↦ fin (ENNReal.mul_eq_top.2 (.inl ⟨by simp, h'⟩))).congr
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
-    norm_num [measureReal_def, ht.le, mul_comm]
-
 open FiltrationConstructions ContinuousValuedLattice Real in
 theorem is_filtration_of_measure_tails {s : ℝ → L} (anti : Antitone s) (ρ : Measure ℝ) [IsFiniteMeasure ρ]
     (hρ : MemLp (fun a : ℝ ↦ a) 2 ρ) (statusFlagWeight : ∀ a, val (s a) = ρ.real (Ici a))
     (hm : totalValuation L = ρ.real univ) :
     IsValuedFiltration s := by
-  have htail := integrable_weighted_measure_tail hρ
+  have integrable_weighted_measure_tail [IsFiniteMeasure ρ] : HasIntegrableWeightedTail fun t ↦ ρ.real {x | t ≤ |x|} := by
+    have anti : Antitone fun t : ℝ ↦ {x | t ≤ |x|} := fun _ _ hab _ hx ↦ hab.trans hx
+    constructor
+    · have e : ⋂ t : ℝ, {x | t ≤ |x|} = ∅ := by
+        ext
+        simp [exists_gt]
+      have lim := tendsto_measure_iInter_atTop
+        (fun _ ↦ (measurableSet_le measurable_const measurable_abs).nullMeasurableSet)
+        anti ⟨0, measure_ne_top ρ _⟩
+      rw [e, measure_empty] at lim
+      exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp lim
+    · have fin : ∫⁻ a, ENNReal.ofReal (|a| ^ (2 : ℝ)) ∂ρ ≠ ∞ := by
+        simpa using hρ.integrable_sq.lintegral_lt_top.ne
+      rw [lintegral_rpow_eq_lintegral_meas_le_mul ρ (.of_forall abs_nonneg)
+        measurable_abs.aemeasurable two_pos] at fin
+      refine (integrable_toReal_of_lintegral_ne_top ((Antitone.measurable fun _ _ hab ↦ measure_mono (anti hab)).mul (by fun_prop)).aemeasurable
+        fun h' ↦ fin (ENNReal.mul_eq_top.2 (.inl ⟨by simp, h'⟩))).congr
+        (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
+      norm_num [measureReal_def, ht.le, mul_comm]
+  have htail := integrable_weighted_measure_tail
   refine is_filtration_of_weighted_tail_bounds anti (fun a ↦ ?_) htail htail
     (.of_forall fun a ↦ ?_) (.of_forall fun a ↦ ?_)
   · refine (eq_of_le_of_val_le (le_iInf₂ fun b hb ↦ anti hb.le) ?_).ge
@@ -1794,16 +1783,6 @@ private theorem even_pow_tangent_le_shifted_pow {n : ℕ} (hn : Even n) (v x : �
   simp [slope_def_field] at hs
   linarith
 
-private theorem abs_add_even_pow_le_weighted {n : ℕ} (hn : Even n) (v x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
-    (|v| + |x|) ^ n ≤
-      (1 + δ) ^ n * v ^ n + (1 + δ⁻¹) ^ n * x ^ n := by
-  rw [← hn.pow_abs v, ← hn.pow_abs x, ← mul_pow, ← mul_pow]
-  rcases le_total |x| (δ * |v|) with h | h
-  · exact (pow_le_pow_left₀ (by positivity) (by linarith) _).trans
-      (le_add_of_nonneg_right (by positivity))
-  · exact (pow_le_pow_left₀ (by positivity) (by linarith [(le_inv_mul_iff₀ hδ).2 h]) _).trans
-      (le_add_of_nonneg_left (by positivity))
-
 private theorem mul_shifted_odd_pow_le_expansion_bound {n : ℕ} (hn : Even n) (v x : ℝ) {δ} (hδ : 0 < δ) :
     x * (v + x) ^ (n + 1) ≤ x * v ^ (n + 1) +
       (n + 1) * ((1 + δ) ^ n * (x ^ 2 * v ^ n) +
@@ -1815,7 +1794,15 @@ private theorem mul_shifted_odd_pow_le_expansion_bound {n : ℕ} (hn : Even n) (
   have hmax : max |v + x| |v| ^ n ≤ (|v| + |x|) ^ n := by
     gcongr
     simp [abs_add_le]
-  linear_combination h' + x ^ 2 * (n + 1) * (hmax.trans (abs_add_even_pow_le_weighted hn v x hδ)) + (n + 1) * max |v + x| |v| ^ n * sq_abs x
+  have abs_add_even_pow_le_weighted {δ : ℝ} (hδ : 0 < δ) : (|v| + |x|) ^ n ≤
+        (1 + δ) ^ n * v ^ n + (1 + δ⁻¹) ^ n * x ^ n := by
+    rw [← hn.pow_abs v, ← hn.pow_abs x, ← mul_pow, ← mul_pow]
+    rcases le_total |x| (δ * |v|) with h | h
+    · exact (pow_le_pow_left₀ (by positivity) (by linarith) _).trans
+        (le_add_of_nonneg_right (by positivity))
+    · exact (pow_le_pow_left₀ (by positivity) (by linarith [(le_inv_mul_iff₀ hδ).2 h]) _).trans
+        (le_add_of_nonneg_left (by positivity))
+  linear_combination h' + x ^ 2 * (n + 1) * (hmax.trans (abs_add_even_pow_le_weighted hδ)) + (n + 1) * max |v + x| |v| ^ n * sq_abs x
 
 open Finset in
 /-- Mixed linear moment cancellation and the stated variance identities give a recursive bound for even moments of a finite sum. -/

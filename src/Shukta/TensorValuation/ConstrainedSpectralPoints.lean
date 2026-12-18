@@ -42,7 +42,7 @@ theorem IsAdmissibleWeightFamily.exists_constrained_spectral_point (hw : IsAdmis
       rintro _ ⟨w, hm, f, rfl⟩
       exact (div_le_iff₀ (hw.pos w hm)).2 (H w hm f)
 
-  have bound U {w} (hm : w ∈ 𝒲) (f) :
+  have bound U {w} (hm : w ∈ 𝒲) f :
       φ (ofFiniteTensor (weightedVertexContraction f (U * w.1).f)) ≤ ψ U * w.2 :=
     (div_le_iff₀ (hw.pos w hm)).1 <| le_csSup ⟨_, by
       classical

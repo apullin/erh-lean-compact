@@ -454,16 +454,6 @@ theorem comap_right_inverse_eq_kernel_map {R} [CommRing R] {M : SubspaceSystem.{
     rw [generated_action_apply_apply_eq_mul, ← hx0]
     simpa
 
-open ClosedSubspaceSystem in
-theorem ComplementaryIntegralBlocks.rel_block_base_ne_top_of_inside {T : ClosedSubspaceSystem} {ω : Module.Basis D ℤ O} {f : ℕ} (B : ComplementaryIntegralBlocks T ω f) {κ}
-    [Fintype κ] {X} (h : B.HasFiniteSupportBound X) : T.rel X (B.u κ) ≠ ∞ := by
-  obtain ⟨φ, hφ, hFunctionalOnStep⟩ := ((h.eventually (gt_mem_nhds zero_lt_one)).and (eventually_ge_atTop (0 : ℝ))).exists
-  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ne_top_of_lt hφ, (by
-    have e := rel_shift_closed_eq φ (T.shift_mem_closed (-φ) _ (B.main_block_mem_closed)) (B.main_block_mem_closed (κ := κ))
-    rw [← shift_add_closed _ _ B.main_block_mem_closed, add_neg_cancel, shift_zero_closed B.main_block_mem_closed] at e
-    rw [← e, (B.pure κ).rel_shift_closed_eq hFunctionalOnStep]
-    simp)⟩) (T.rel_triangle_bound _ _ _)
-
 namespace RelativeRankClosedness
 
 /-- A relative-rank limit of a sequence of closed subspaces belongs to the closed sublattice. -/
@@ -610,12 +600,20 @@ theorem inf_comap_mem_closed_block (t : Matrix κ ι ℤ) : ∀ S ∈ closedBloc
   refine ⟨?_, ?_⟩ <;> rw [stableModel.stable_coordinate_embed_inf, stableModel.embed_int_matrix_comap]
   exacts [T.inf_comap_mem_closed _ _ hS.1 _ hS'.1, ComplementaryIntegralBlocks.HasFiniteSupportBound.mono B hS.2 inf_le_left]
 
+open ClosedSubspaceSystem in
 open ENNReal in
 theorem finite_block_rel_base_both_directions (hf : 0 < f) : ∀ A ∈ finiteBlockLattice stableModel B κ,
     stableModel.Q.rel A ((stableModel.blockBaseSubspace B).pow κ) ≠ ∞ ∧ stableModel.Q.rel ((stableModel.blockBaseSubspace B).pow κ) A ≠ ∞ := by
   intro A hA
   rw [stableModel.isometric_pair_rel_eq hf, stableModel.isometric_pair_rel_eq hf, stableModel.embed_block_base_pow_eq_main]
-  exact ⟨mul_ne_top (inv_ne_top.2 (by positivity)) (B.rel_block_base_ne_top_of_inside hA.1.2), mul_ne_top (inv_ne_top.2 (by positivity)) hA.2⟩
+  have rel_block_base_ne_top_of_inside {κ} [Fintype κ] {X} (h : B.HasFiniteSupportBound X) : T.rel X (B.u κ) ≠ ∞ := by
+    obtain ⟨φ, hφ, hFunctionalOnStep⟩ := ((h.eventually (gt_mem_nhds zero_lt_one)).and (eventually_ge_atTop (0 : ℝ))).exists
+    exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ne_top_of_lt hφ, (by
+      have e := rel_shift_closed_eq φ (T.shift_mem_closed (-φ) _ (B.main_block_mem_closed)) (B.main_block_mem_closed (κ := κ))
+      rw [← shift_add_closed _ _ B.main_block_mem_closed, add_neg_cancel, shift_zero_closed B.main_block_mem_closed] at e
+      rw [← e, (B.pure κ).rel_shift_closed_eq hFunctionalOnStep]
+      simp)⟩) (T.rel_triangle_bound _ _ _)
+  exact ⟨mul_ne_top (inv_ne_top.2 (by positivity)) (rel_block_base_ne_top_of_inside hA.1.2), mul_ne_top (inv_ne_top.2 (by positivity)) hA.2⟩
 
 theorem inf_comap_mem_finite_block (t : Matrix κ ι ℤ) : ∀ A ∈ finiteBlockLattice stableModel B ι, ∀ A' ∈ finiteBlockLattice stableModel B κ, A ⊓ A'.pullbackTensorValuation t ∈ finiteBlockLattice stableModel B ι := by
   intro A hA A' hA'
@@ -856,19 +854,6 @@ namespace ShuktaAnalysis.Field.ScalarMatrixNorm
 
 variable {O : Type} [CommRing O] {D : Type} [Fintype D] [DecidableEq D]
 
-open Algebra Matrix in
-theorem det_restrict_scalar_eq_norm_pow (ω : Module.Basis D ℤ O) {κ} [Fintype κ] [DecidableEq κ] (a : O) :
-    (restrictScalarsMatrix ω (a • (1 : Matrix κ κ O))).det = norm ℤ a ^ Fintype.card κ := by
-  have h : restrictScalarsMatrix ω (a • (1 : Matrix κ κ O)) =
-      kroneckerMap (· * ·) (1 : Matrix κ κ ℤ) (leftMulMatrix ω a) := by
-    ext ⟨k, d⟩ ⟨i, c⟩
-    rw [kroneckerMap_apply, leftMulMatrix_eq_repr_mul]
-    by_cases hki : k = i
-    · subst hki
-      simp [restrictScalarsMatrix]
-    simp_all [restrictScalarsMatrix]
-  rw [h, det_kronecker, det_one, one_pow, one_mul, norm_eq_matrix_det ω]
-
 end ShuktaAnalysis.Field.ScalarMatrixNorm
 namespace ShuktaAnalysis.Field.ScalarMatrixNorm
 
@@ -1034,6 +1019,7 @@ theorem iso_matrix_image_block_base_le (t : Matrix κ' κ O) :
 
 end ShiftedPrimeBlockConstruction
 
+open ShuktaAnalysis.Field.ScalarMatrixNorm Algebra Matrix in
 /-- The chosen prime idempotent image extends to complementary integral block data with rank scaled by the residue degree. -/
 theorem exists_complementary_integral_blocks [IsDedekindDomain O] {T : ClosedSubspaceSystem} {ω : Module.Basis D ℤ O} {P : Nat.Primes}
     (hT : T.IsPadicScalingAt P) {ε : ℕ → O} (hε : IsPadicIdempotentSequence P ε) (𝔓 : Ideal O) [𝔓.IsPrime] (val : O → ℕ)
@@ -1075,7 +1061,17 @@ theorem exists_complementary_integral_blocks [IsDedekindDomain O] {T : ClosedSub
     rw [← hsup, SubspaceSystem.Sub.subspace_map_sup]
     exact congrArg₂ (· ⊔ ·) hA (scalar_image_eq_self_on_other_block T ω hT hε 𝔓 idempotent_sub_one_mem_prime_pow hε0 hu' (u' κ) (hu' κ).1 (local_idem_image_saturated_stable T ω hT hε' hu').2 0
       (le_of_eq (by rw [neg_zero, ClosedSubspaceSystem.shift_zero_closed (hu' κ).1])) a ha')
-  have hd := ScalarMatrixNorm.det_restrict_scalar_eq_norm_pow ω (κ := κ) a
+  have det_restrict_scalar_eq_norm_pow {κ} [Fintype κ] [DecidableEq κ] : (restrictScalarsMatrix ω (a • (1 : Matrix κ κ O))).det = norm ℤ a ^ Fintype.card κ := by
+    have h : restrictScalarsMatrix ω (a • (1 : Matrix κ κ O)) =
+        kroneckerMap (· * ·) (1 : Matrix κ κ ℤ) (leftMulMatrix ω a) := by
+      ext ⟨k, d⟩ ⟨i, c⟩
+      rw [kroneckerMap_apply, leftMulMatrix_eq_repr_mul]
+      by_cases hki : k = i
+      · subst hki
+        simp [restrictScalarsMatrix]
+      simp_all [restrictScalarsMatrix]
+    rw [h, det_kronecker, det_one, one_pow, one_mul, norm_eq_matrix_det ω]
+  have hd := det_restrict_scalar_eq_norm_pow (κ := κ)
   have hValidTagPairing : padicValInt P (restrictScalarsMatrix ω (a • (1 : Matrix κ κ O))).det = Fintype.card κ * f := by
     rw [hd, padicValInt, Int.natAbs_pow, padicValNat.pow]
     bound

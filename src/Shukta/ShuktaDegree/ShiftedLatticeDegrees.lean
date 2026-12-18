@@ -153,18 +153,17 @@ private theorem drop_unit_coordinate_comap (t : Matrix κ ι ℤ) X :
   obtain ⟨S, hS, ho, rfl⟩ := r.surj X
   rw [← r.reduce_matrix_map t S hS ho, r.reduced_action_apply_reduction a g (T.map_mem_closed t S hS) (map_le_base_pow_of_le t ho), r.reduced_action_apply_reduction a g hS ho,
     a.map g t S hS, r.reduce_matrix_map t _ (a.mem g S hS) (action_le_base_pow_of_le a g hS ho)]
-private theorem reduced_action_inf_comap (t : Matrix κ ι ℤ) X Y :
-    r.limitComparison a g (X ⊓ Y.pullbackTensorValuation (castIntMatrix K t)) = r.limitComparison a g X ⊓ (r.limitComparison a g Y).pullbackTensorValuation (castIntMatrix K t) := by
-  obtain ⟨S, hS, ho, rfl⟩ := r.surj X
-  obtain ⟨B, hB, ho', rfl⟩ := r.surj Y
-  rw [← r.reduce_inf_comap_truncations t S hS ho B hB ho',
-    r.reduced_action_apply_reduction a g (T.inf_comap_mem_closed t _ (truncateAtLevel_mem_lattice_of_closed hS) _ (truncateAtLevel_mem_lattice_of_closed hB)) (inf_le_of_left_le (truncate_one_le_base_pow ho)),
-    r.reduced_action_apply_reduction a g hS ho, r.reduced_action_apply_reduction a g hB ho', a.inf_comap_mem_closed g t _ (truncateAtLevel_mem_lattice_of_closed hS) _ (truncateAtLevel_mem_lattice_of_closed hB),
-    action_truncate_one a g hS, action_truncate_one a g hB,
-    r.reduce_inf_comap_truncations t _ (a.mem g S hS) (action_le_base_pow_of_le a g hS ho) _ (a.mem g B hB) (action_le_base_pow_of_le a g hB ho')]
 private theorem drop_unit_coordinate_matrix_map (t : Matrix κ ι ℤ) Y :
     r.limitComparison a g (Y.pullbackTensorValuation (castIntMatrix K t)) = (r.limitComparison a g Y).pullbackTensorValuation (castIntMatrix K t) := by
-  simpa only [top_inf_eq, r.reduced_action_top] using r.reduced_action_inf_comap a g t ⊤ Y
+  have reduced_action_inf_comap X Y : r.limitComparison a g (X ⊓ Y.pullbackTensorValuation (castIntMatrix K t)) = r.limitComparison a g X ⊓ (r.limitComparison a g Y).pullbackTensorValuation (castIntMatrix K t) := by
+    obtain ⟨S, hS, ho, rfl⟩ := r.surj X
+    obtain ⟨B, hB, ho', rfl⟩ := r.surj Y
+    rw [← r.reduce_inf_comap_truncations t S hS ho B hB ho',
+      r.reduced_action_apply_reduction a g (T.inf_comap_mem_closed t _ (truncateAtLevel_mem_lattice_of_closed hS) _ (truncateAtLevel_mem_lattice_of_closed hB)) (inf_le_of_left_le (truncate_one_le_base_pow ho)),
+      r.reduced_action_apply_reduction a g hS ho, r.reduced_action_apply_reduction a g hB ho', a.inf_comap_mem_closed g t _ (truncateAtLevel_mem_lattice_of_closed hS) _ (truncateAtLevel_mem_lattice_of_closed hB),
+      action_truncate_one a g hS, action_truncate_one a g hB,
+      r.reduce_inf_comap_truncations t _ (a.mem g S hS) (action_le_base_pow_of_le a g hS ho) _ (a.mem g B hB) (action_le_base_pow_of_le a g hB ho')]
+  simpa only [top_inf_eq, r.reduced_action_top] using reduced_action_inf_comap ⊤ Y
 end SubspaceSystemAction
 
 theorem exists_equivariant_group_action (hK : Function.Surjective (Int.cast : ℤ → K)) {Γ : Type} [Group Γ]
@@ -251,25 +250,6 @@ theorem rel_saturated_self_shift (hS : T.IsSaturatedSubspace S) (r : ℝ) : T.re
     by
   simpa only [shift_zero_closed hS.1, sub_zero] using rel_two_shifts_of_saturated hS 0 r
 
-theorem signed_rel_neg_shift_saturated (hS : T.IsSaturatedSubspace S) (φ : ℝ) : T.signedRelRank (T.approx_tensor_pow (-φ) S) S = φ * T.endomorphismRank S := by
-  rw [signedRelRank, rel_shift_saturated_self hS, rel_saturated_self_shift hS, neg_neg, neg_mul, toReal_ofReal',
-    toReal_ofReal', max_zero_sub_max_neg_zero_eq_self]
-
-theorem endomorphism_rank_add_le {S'' : T.toSubspaceSystem.Sub ι} (hS : T.IsSaturatedSubspace S) (hS' : T.IsSaturatedSubspace S') (hS'' : T.IsSaturatedSubspace S'')
-    (h : S ⊔ S' ≤ S'') :
-    T.endomorphismRank S + T.endomorphismRank S' ≤ T.endomorphismRank S'' + T.endomorphismRank (S ⊓ S') := by
-  have e := saturatedRank_saturate_modular hS.1 hS.2.1 hS'.1 hS'.2.1
-  rw [saturate_eq_self_of_saturated hS, saturate_eq_self_of_saturated hS', saturate_eq_self_of_saturated (hS.meet_closed hS')] at e
-  linarith [endomorphism_rank_mono_of_closed hS'' (saturateSubspace_le_of_saturated ((T.C ι).sup_mem hS.1 hS'.1) hS'' h)]
-
-/-- For a map into a saturated target, the source rank is bounded by the rank of the restricted kernel plus the target rank. -/
-theorem endo_rank_le_kernel_rank_add_target (t : Matrix κ ι ℤ) {B : T.toSubspaceSystem.Sub κ} (hS : T.IsSaturatedSubspace S)
-    (hK : T.IsSaturatedSubspace (S ⊓ pullbackTensorValuation t ⊥))
-    (hB : T.IsSaturatedSubspace B) (h : S.map t ≤ B) : T.endomorphismRank S ≤ T.endomorphismRank (S ⊓ pullbackTensorValuation t ⊥) + T.endomorphismRank B := by
-  have e := saturatedRank_saturate_rank_nullity t hS.1 hS.2.1
-  rw [saturate_eq_self_of_saturated hS, saturate_eq_self_of_saturated hK] at e
-  linarith [endomorphism_rank_mono_of_closed hB (saturateSubspace_le_of_saturated (T.map_mem_closed t S hS.1) hB h)]
-
 theorem rel_shift_saturated_lattice_ne_top (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) (φ : ℝ) : T.rel (T.approx_tensor_pow φ S) (n.pow ι) ≠
     ∞ := relative_rank_ne_top (T.shift_mem_closed φ S hS.1) (pow_mem_lattice_of_mem hn)
 
@@ -289,24 +269,13 @@ theorem rel_self_inf_shift_lattice_ne_top (hS : T.IsSaturatedSubspace S) (hn : n
 theorem signed_rel_inf_shift_eq_rank_sub_rel (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) (φ : ℝ) : T.signedRelRank (n.pow ι ⊓ T.approx_tensor_pow (-φ) S) S =
     φ * T.endomorphismRank S - (T.rel (T.approx_tensor_pow (-φ) S) (n.pow ι)).toReal := by
   have hQP : n.pow ι ⊓ T.approx_tensor_pow (-φ) S ≤ T.approx_tensor_pow (-φ) S := inf_le_right
+  have signed_rel_neg_shift_saturated (φ : ℝ) : T.signedRelRank (T.approx_tensor_pow (-φ) S) S = φ * T.endomorphismRank S := by
+    rw [signedRelRank, rel_shift_saturated_self hS, rel_saturated_self_shift hS, neg_neg, neg_mul, toReal_ofReal',
+      toReal_ofReal', max_zero_sub_max_neg_zero_eq_self]
   rw [signedRelRank_add_trans ((T.rel_eq_zero_of_le hQP).trans_ne zero_ne_top) (rel_shift_inf_lattice_pow_ne_top hS hn _)
       (rel_ne_top_of_le_shift_saturated hS le_rfl) ((rel_saturated_self_shift hS _).trans_ne ofReal_ne_top),
-    signed_rel_rank_eq_neg_of_le hQP, signed_rel_neg_shift_saturated hS, inf_comm, T.rel_eq_rel_inf_right]
+    signed_rel_rank_eq_neg_of_le hQP, signed_rel_neg_shift_saturated, inf_comm, T.rel_eq_rel_inf_right]
   ring
-
-theorem signed_rel_inf_shift_le_base_rel (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) {φ : ℝ} (h : 0 ≤ φ) :
-    T.signedRelRank (n.pow ι ⊓ T.approx_tensor_pow (-φ) S) S ≤ (T.rel (n.pow ι) (T.o.pow ι)).toReal := by
-  have hP : T.approx_tensor_pow (-φ) S ⊓ T.o.pow ι = S := by
-    simpa only [shift_zero_closed base_pow_mem_closed, shift_zero_closed hS.1] using shift_saturated_inf_shift_base hS (neg_nonpos.2 h)
-  exact (sub_le_self _ toReal_nonneg).trans (toReal_mono (T.fin _ (pow_mem_lattice_of_mem hn)).1
-    ((T.rel_eq_of_inf_eq (by grind)).trans_le (T.rel_le_rel_of_left_le inf_le_left _)))
-
-theorem threshold_indicator_eq_Ioc_difference (hS : T.IsSaturatedSubspace S) {φ ψ : ℝ} (h : n ≤ T.approx_tensor_pow (-φ) T.o) (hψ : φ ≤ ψ) :
-    n.pow ι ⊓ T.approx_tensor_pow (-ψ) S = n.pow ι ⊓ T.approx_tensor_pow (-φ) S := by
-  rw [← shift_saturated_inf_shift_base hS (neg_le_neg hψ), inf_comm (T.approx_tensor_pow (-ψ) S), ← inf_assoc,
-    inf_eq_left.2 ((pow_mono_of_le h).trans_eq (shift_pow_closed _ (T.lattice_le_closed Unit origin_mem_unit_lattice)).symm)]
-
-
 
 open MeasureTheory Set
 
@@ -342,56 +311,51 @@ def trunc (x : T.toShiftedLatticeSystem.X) (φ : ℕ) : T.toShiftedLatticeSystem
     ((T.L Unit).sup_mem ((T.L Unit).inf_mem x.pt.2 (shift_mem_lattice _ origin_mem_unit_lattice)) (shift_mem_lattice _ origin_mem_unit_lattice)) le_sup_right
     (sup_le inf_le_right (shift_anti_closed (neg_le_self φ.cast_nonneg) (T.lattice_le_closed _ origin_mem_unit_lattice)))
 
-theorem tendsto_trunc_symm_rel_zero (x : T.toShiftedLatticeSystem.X) :
-    Tendsto (fun φ ↦  T.rel (trunc x φ).pt.1 x.pt.1 + T.rel x.pt.1 (trunc x φ).pt.1) atTop (𝓝 0) := by
-  have tails := (T.tails x.pt.1 x.pt.2).comp tendsto_natCast_atTop_atTop
-  simp [subspace_pow_unit_eq] at tails
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tails (fun _ ↦  bot_le) fun φ ↦  ?_
-  simp [trunc, pointOfShiftBounds]
-  rw [add_comm]
-  generalize T.approx_tensor_pow (-(φ : ℝ)) T.o = P
-  generalize T.approx_tensor_pow (φ : ℝ) T.o = Q
-  generalize x.pt.1 = X
-  refine add_le_add ((T.rel_triangle_bound X (X ⊓ P) _).trans ?_) ((T.rel_triangle_bound _ (Q ⊔ X) X).trans ?_)
-  · rw [T.rel_eq_zero_of_le le_sup_left, add_zero]
-    simpa only [inf_idem, inf_comm P] using T.rel_inf_inf_le X P X
-  · rw [T.rel_eq_zero_of_le (sup_le (inf_le_left.trans le_sup_right) le_sup_left), zero_add]
-    simpa only [sup_idem] using T.rel_sup_sup_le Q X X
-
-/-- The two drop profiles between a point and its truncation are dominated by the sum of the profiles against the origin. -/
-theorem trunc_drop_sum_le_origin_drop_sum (x : T.toShiftedLatticeSystem.X) (φ : ℕ) {r : ℝ} (hr : 0 ≤ r) :
-    drop (trunc x φ).pt.1 x.pt.1 r + drop x.pt.1 (trunc x φ).pt.1 r ≤ drop T.o x.pt.1 r + drop x.pt.1 T.o r := by
-  have hC := T.lattice_le_closed _ origin_mem_unit_lattice
-  let O : T.L Unit := ⟨T.o, origin_mem_unit_lattice⟩
-  let P : T.L Unit := ⟨_, shift_mem_lattice (-(φ : ℝ)) origin_mem_unit_lattice⟩
-  let Q : T.L Unit := ⟨_, shift_mem_lattice (φ : ℝ) origin_mem_unit_lattice⟩
-  have hx := x.chain r hr
-  have h₁ : Q ≤ O := T.shift_le_self_of_nonneg _ φ.cast_nonneg _ hC
-  rw [← valued_lattice_rel_shift_eq_drop (trunc x φ).pt, ← valued_lattice_rel_shift_eq_drop x.pt (trunc x φ).pt, ← valued_lattice_rel_shift_eq_drop O, ← valued_lattice_rel_shift_eq_drop x.pt O]
-  refine add_le_add ?_ ?_
-  · refine (rel_sup_left_le_add (x.pt ⊓ P) Q _).trans ?_
-    rw [rel_eq_zero_of_le (inf_le_left.trans hx), zero_add]
-    exact rel_le_rel_of_left_le h₁ _
-  · have le : x.pt ⊓ shift r O ≤ shift r (x.pt ⊓ P ⊔ Q) := by
-      rw [OrderIso.map_sup, OrderIso.map_inf]
-      exact le_sup_of_le_left (inf_le_inf hx ((ShiftedValuedLattice.shift r).monotone ((shift_zero_closed hC).ge.trans (shift_anti_closed (neg_nonpos.2 φ.cast_nonneg) hC))))
-    refine (rel_le_rel_of_right_ge _ le).trans_eq ?_
-    simp [rel]
-
 theorem tendsto_point_trunc (x : T.toShiftedLatticeSystem.X) : Tendsto (trunc x) atTop (𝓝 x) := by
   have hx := x.pt.2
   have hG : IntegrableOn (fun r ↦  drop T.o x.pt.1 r + drop x.pt.1 T.o r) (Ioi 0) :=
     ((integrableOn_shift_loss_pos o x).add (integrableOn_shift_loss_pos x o)).congr_fun
       (fun r _ ↦  by simp [Pi.add_apply, ShiftedLatticeFiltration.local_scalar_map_eq_valuation_shift, valued_lattice_rel_shift_eq_drop, coe_shifted_valued_lattice_base]) measurableSet_Ioi
+  have tendsto_trunc_symm_rel_zero : Tendsto (fun φ ↦  T.rel (trunc x φ).pt.1 x.pt.1 + T.rel x.pt.1 (trunc x φ).pt.1) atTop (𝓝 0) := by
+    have tails := (T.tails x.pt.1 x.pt.2).comp tendsto_natCast_atTop_atTop
+    simp [subspace_pow_unit_eq] at tails
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tails (fun _ ↦  bot_le) fun φ ↦  ?_
+    simp [trunc, pointOfShiftBounds]
+    rw [add_comm]
+    generalize T.approx_tensor_pow (-(φ : ℝ)) T.o = P
+    generalize T.approx_tensor_pow (φ : ℝ) T.o = Q
+    generalize x.pt.1 = X
+    refine add_le_add ((T.rel_triangle_bound X (X ⊓ P) _).trans ?_) ((T.rel_triangle_bound _ (Q ⊔ X) X).trans ?_)
+    · rw [T.rel_eq_zero_of_le le_sup_left, add_zero]
+      simpa only [inf_idem, inf_comm P] using T.rel_inf_inf_le X P X
+    · rw [T.rel_eq_zero_of_le (sup_le (inf_le_left.trans le_sup_right) le_sup_left), zero_add]
+      simpa only [sup_idem] using T.rel_sup_sup_le Q X X
+  have trunc_drop_sum_le_origin_drop_sum (φ : ℕ) {r : ℝ} (hr : 0 ≤ r) : drop (trunc x φ).pt.1 x.pt.1 r + drop x.pt.1 (trunc x φ).pt.1 r ≤ drop T.o x.pt.1 r + drop x.pt.1 T.o r := by
+    have hC := T.lattice_le_closed _ origin_mem_unit_lattice
+    let O : T.L Unit := ⟨T.o, origin_mem_unit_lattice⟩
+    let P : T.L Unit := ⟨_, shift_mem_lattice (-(φ : ℝ)) origin_mem_unit_lattice⟩
+    let Q : T.L Unit := ⟨_, shift_mem_lattice (φ : ℝ) origin_mem_unit_lattice⟩
+    have hx := x.chain r hr
+    have h₁ : Q ≤ O := T.shift_le_self_of_nonneg _ φ.cast_nonneg _ hC
+    rw [← valued_lattice_rel_shift_eq_drop (trunc x φ).pt, ← valued_lattice_rel_shift_eq_drop x.pt (trunc x φ).pt, ← valued_lattice_rel_shift_eq_drop O, ← valued_lattice_rel_shift_eq_drop x.pt O]
+    refine add_le_add ?_ ?_
+    · refine (rel_sup_left_le_add (x.pt ⊓ P) Q _).trans ?_
+      rw [rel_eq_zero_of_le (inf_le_left.trans hx), zero_add]
+      exact rel_le_rel_of_left_le h₁ _
+    · have le : x.pt ⊓ shift r O ≤ shift r (x.pt ⊓ P ⊔ Q) := by
+        rw [OrderIso.map_sup, OrderIso.map_inf]
+        exact le_sup_of_le_left (inf_le_inf hx ((ShiftedValuedLattice.shift r).monotone ((shift_zero_closed hC).ge.trans (shift_anti_closed (neg_nonpos.2 φ.cast_nonneg) hC))))
+      refine (rel_le_rel_of_right_ge _ le).trans_eq ?_
+      simp [rel]
   have lim : Tendsto (fun φ : ℕ ↦  ∫ r in Ioi (0:ℝ),
       (drop (trunc x φ).pt.1 x.pt.1 r + drop x.pt.1 (trunc x φ).pt.1 r)) atTop (𝓝 (∫ _ in Ioi (0:ℝ), (0:ℝ))) := by
     refine tendsto_integral_of_dominated_convergence _ (fun φ ↦  ((drop_antitone (trunc x φ).pt.2 hx).add
       (drop_antitone hx (trunc x φ).pt.2)).measurable.aestronglyMeasurable) hG (fun φ ↦  ?_) ?_
     · refine ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦  ?_
       rw [Real.norm_of_nonneg (add_nonneg (drop_nonneg _ _ _) (drop_nonneg _ _ _))]
-      exact trunc_drop_sum_le_origin_drop_sum x φ hr.le
+      exact trunc_drop_sum_le_origin_drop_sum φ hr.le
     · refine ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦  ?_
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ((tendsto_toReal zero_ne_top).comp (tendsto_trunc_symm_rel_zero x))
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ((tendsto_toReal zero_ne_top).comp (tendsto_trunc_symm_rel_zero))
         (fun φ ↦  add_nonneg (drop_nonneg _ _ _) (drop_nonneg _ _ _)) fun φ ↦  ?_
       have ht := (trunc x φ).pt.2
       refine (add_le_add (drop_antitone ht hx hr.le) (drop_antitone hx ht hr.le)).trans_eq ?_
@@ -421,12 +385,18 @@ theorem signed_rel_inf_shift_monotone (hS : T.IsSaturatedSubspace S) (hn : n ∈
   signed_rel_rank_mono_left (inf_le_inf_left _ (shift_anti_closed (neg_le_neg h) hS.1)) (rel_self_inf_shift_lattice_ne_top hS hn _)
     (rel_ne_top_of_le_shift_saturated hS inf_le_right)
 
+open Shukta.ShiftedRankCalculus SubspaceSystem SubspaceSystem.Sub ClosedSubspaceSystem ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice ShiftedLatticeSystem in
 /-- The signed rank of the clipped shifts of a saturated subspace converges to its degree against the given lattice member. -/
 theorem tendsto_signed_rel_to_lattice_degree (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) :
     Tendsto (fun φ : ℝ ↦ T.signedRelRank (n.pow ι ⊓ T.approx_tensor_pow (-φ) S) S) atTop (𝓝 (T.latticeDegree S n)) := by
   have mono := signed_rel_inf_shift_monotone hS hn
+  have signed_rel_inf_shift_le_base_rel {φ : ℝ} (h : 0 ≤ φ) : T.signedRelRank (n.pow ι ⊓ T.approx_tensor_pow (-φ) S) S ≤ (T.rel (n.pow ι) (T.o.pow ι)).toReal := by
+    have hP : T.approx_tensor_pow (-φ) S ⊓ T.o.pow ι = S := by
+      simpa only [shift_zero_closed base_pow_mem_closed, shift_zero_closed hS.1] using shift_saturated_inf_shift_base hS (neg_nonpos.2 h)
+    exact (sub_le_self _ toReal_nonneg).trans (toReal_mono (T.fin _ (pow_mem_lattice_of_mem hn)).1
+      ((T.rel_eq_of_inf_eq (by grind)).trans_le (T.rel_le_rel_of_left_le inf_le_left _)))
   have h := tendsto_atTop_ciSup mono ⟨_, Set.forall_mem_range.2 fun φ ↦
-    (mono (le_max_left φ 0)).trans (signed_rel_inf_shift_le_base_rel hS hn (le_max_right φ 0))⟩
+    (mono (le_max_left φ 0)).trans (signed_rel_inf_shift_le_base_rel (le_max_right φ 0))⟩
   rwa [latticeDegree, h.limUnder_eq]
 
 private theorem tendsto_shift_rank_sub_rel_to_degree (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) :
@@ -447,10 +417,14 @@ theorem signed_rel_inf_eq_degree_defects (hS : T.IsSaturatedSubspace S) (hn : n 
   exact ⟨mem, by rw [signed_rel_inf_shift_eq_rank_sub_rel hS hn]
                  linarith⟩
 
+open Shukta.ShiftedRankCalculus SubspaceSystem SubspaceSystem.Sub ClosedSubspaceSystem ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice ShiftedLatticeSystem in
 theorem lattice_degree_eq_of_upper_shift_bound (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) {φ : ℝ} (h : n ≤ T.approx_tensor_pow (-φ) T.o) :
     T.latticeDegree S n = T.signedRelRank (n.pow ι ⊓ T.approx_tensor_pow (-φ) S) S :=
+  have threshold_indicator_eq_Ioc_difference {ψ : ℝ} (hψ : φ ≤ ψ) : n.pow ι ⊓ T.approx_tensor_pow (-ψ) S = n.pow ι ⊓ T.approx_tensor_pow (-φ) S := by
+    rw [← shift_saturated_inf_shift_base hS (neg_le_neg hψ), inf_comm (T.approx_tensor_pow (-ψ) S), ← inf_assoc,
+      inf_eq_left.2 ((pow_mono_of_le h).trans_eq (shift_pow_closed _ (T.lattice_le_closed Unit origin_mem_unit_lattice)).symm)]
   tendsto_nhds_unique (tendsto_signed_rel_to_lattice_degree hS hn) (tendsto_const_nhds.congr'
-    ((eventually_ge_atTop φ).mono fun _ hψ ↦  (congrArg (T.signedRelRank · S) (threshold_indicator_eq_Ioc_difference hS h hψ)).symm))
+    ((eventually_ge_atTop φ).mono fun _ hψ ↦  (congrArg (T.signedRelRank · S) (threshold_indicator_eq_Ioc_difference hψ)).symm))
 
 theorem signed_rel_le_lattice_degree (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) {φ : ℝ} {X : T.toSubspaceSystem.Sub ι}
     (h₁ : X ≤ n.pow ι) (h₂ : X ≤ T.approx_tensor_pow (-φ) S) (hX : T.rel S X ≠ ∞) : T.signedRelRank X S ≤ T.latticeDegree S n :=
@@ -507,6 +481,7 @@ theorem lattice_degree_sub_le_card_mul_rel (hS : T.IsSaturatedSubspace S) (hn : 
   linarith
 
 
+open Shukta.ShiftedRankCalculus SubspaceSystem SubspaceSystem.Sub ClosedSubspaceSystem ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice ShiftedLatticeSystem in
 /-- The sum of two degrees, corrected by the finite rank loss of the join, is bounded by the target and intersection degrees. -/
 theorem lattice_degree_add_le_of_sup_le {S'' : T.toSubspaceSystem.Sub ι} (hS : T.IsSaturatedSubspace S) (hS' : T.IsSaturatedSubspace S') (hS'' : T.IsSaturatedSubspace S'')
     (h : S ⊔ S' ≤ S'') (hfin : T.rel S'' (S ⊔ S') ≠ ∞) (hn : n ∈ T.L Unit) :
@@ -523,8 +498,13 @@ theorem lattice_degree_add_le_of_sup_le {S'' : T.toSubspaceSystem.Sub ι} (hS : 
   have := toReal_le_add ((add_le_add upperTriangularBound le_rfl).trans ((add_assoc _ _ _).trans_le (add_le_add le_rfl sub))) hfin (add_ne_top.2 ⟨ha, hb⟩)
   rw [toReal_add ha hb,
     toReal_add (rel_shift_saturated_lattice_ne_top hS'' hn _) (rel_shift_saturated_lattice_ne_top (hS.meet_closed hS') hn _)] at this
-  nlinarith [endomorphism_rank_add_le hS hS' hS'' h]
+  have endomorphism_rank_add_le : T.endomorphismRank S + T.endomorphismRank S' ≤ T.endomorphismRank S'' + T.endomorphismRank (S ⊓ S') := by
+    have e := saturatedRank_saturate_modular hS.1 hS.2.1 hS'.1 hS'.2.1
+    rw [saturate_eq_self_of_saturated hS, saturate_eq_self_of_saturated hS', saturate_eq_self_of_saturated (hS.meet_closed hS')] at e
+    linarith [endomorphism_rank_mono_of_closed hS'' (saturateSubspace_le_of_saturated ((T.C ι).sup_mem hS.1 hS'.1) hS'' h)]
+  nlinarith [endomorphism_rank_add_le]
 
+open Shukta.ShiftedRankCalculus SubspaceSystem SubspaceSystem.Sub ClosedSubspaceSystem ContinuousValuedLattice ShiftedLatticeFiltration ShiftedValuedLattice ShiftedLatticeSystem in
 open SubspaceSystem Sub in
 /-- The source degree is bounded by the kernel and target degrees plus the finite relative rank loss of the image. -/
 theorem lattice_degree_le_kernel_add_target (t : Matrix κ ι ℤ) {S' : T.toSubspaceSystem.Sub κ} (hS : T.IsSaturatedSubspace S)
@@ -540,7 +520,11 @@ theorem lattice_degree_le_kernel_add_target (t : Matrix κ ι ℤ) {S' : T.toSub
   rw [rel_shift_closed_eq _ hS'.1 (T.map_mem_closed t S hS.1)] at upperTriangularBound
   have := toReal_le_add ((add_le_add upperTriangularBound le_rfl).trans ((add_assoc _ _ _).trans_le (add_le_add le_rfl hMapAddKernelRel))) hfin (rel_shift_saturated_lattice_ne_top hS hn _)
   rw [toReal_add (rel_shift_saturated_lattice_ne_top hS' hn _) (rel_shift_saturated_lattice_ne_top hK hn _)] at this
-  nlinarith [endo_rank_le_kernel_rank_add_target t hS hK hS' h]
+  have endo_rank_le_kernel_rank_add_target {B : T.toSubspaceSystem.Sub κ} (hB : T.IsSaturatedSubspace B) (h : S.map t ≤ B) : T.endomorphismRank S ≤ T.endomorphismRank (S ⊓ pullbackTensorValuation t ⊥) + T.endomorphismRank B := by
+    have e := saturatedRank_saturate_rank_nullity t hS.1 hS.2.1
+    rw [saturate_eq_self_of_saturated hS, saturate_eq_self_of_saturated hK] at e
+    linarith [endomorphism_rank_mono_of_closed hB (saturateSubspace_le_of_saturated (T.map_mem_closed t S hS.1) hB h)]
+  nlinarith [endo_rank_le_kernel_rank_add_target hS' h]
 
 theorem lattice_degree_map_of_left_inverse [DecidableEq ι] {t : Matrix κ ι ℤ} {s : Matrix ι κ ℤ} (h : s * t = 1)
     (hS : T.IsSaturatedSubspace S) (hn : n ∈ T.L Unit) : T.latticeDegree (S.map t) n = T.latticeDegree S n := by
@@ -864,18 +848,6 @@ namespace ShiftedLatticeFiltration
 open ShiftedValuedLattice
 variable {L : Type*} [Lattice L] [ShiftedValuedLattice L]
 
-private theorem integrable_shift_val_sub_inf_on_nonpos (F H : ShiftedLatticeFiltration L) :
-    IntegrableOn (fun β ↦  val (ShiftedValuedLattice.shift β F.pt) - val (H.pt ⊓ ShiftedValuedLattice.shift β F.pt)) (Iic 0) := by
-  have h := ((integrableOn_Ici_iff_integrableOn_Ioi).2 (integrableOn_shift_loss_pos F H)).comp_neg
-  rw [neg_Ici, neg_zero] at h
-  refine h.congr_fun (fun β _ ↦  ?_) measurableSet_Iic
-  simp [local_scalar_map_eq_valuation_shift]
-  rw [← rel_shift_shift_eq β F.pt, ← shift_add, add_neg_cancel, shift_zero_eq_self, ContinuousValuedLattice.rel, inf_comm]
-
-private theorem integrable_val_sub_shift_inf_on_pos (F H : ShiftedLatticeFiltration L) :
-    IntegrableOn (fun β ↦  val H.pt - val (H.pt ⊓ ShiftedValuedLattice.shift β F.pt)) (Ioi 0) :=
-  integrableOn_shift_loss_pos H F
-
 /-- The difference of squared distances is twice the integral of the shifted meet valuation difference with the positive-tail correction. -/
 theorem dist_sq_sub_eq_integral_shift_inf_diff (F H H' : ShiftedLatticeFiltration L) : (dist F H' ^ 2 - dist F H ^ 2) / 2 =
     ∫ β, (val (H.pt ⊓ ShiftedValuedLattice.shift β F.pt) - val (H'.pt ⊓ ShiftedValuedLattice.shift β F.pt) -
@@ -889,11 +861,18 @@ theorem dist_sq_sub_eq_integral_shift_inf_diff (F H H' : ShiftedLatticeFiltratio
   have hi : EqOn k (fun β ↦  (val H'.pt - val (H'.pt ⊓ ShiftedValuedLattice.shift β F.pt)) -
       (val H.pt - val (H.pt ⊓ ShiftedValuedLattice.shift β F.pt))) (Ioi 0) := fun β hb ↦  by
     grind
-  rw [← intervalIntegral.integral_Iic_add_Ioi (((integrable_shift_val_sub_inf_on_nonpos F H').sub (integrable_shift_val_sub_inf_on_nonpos F H)).congr_fun lo.symm
-    measurableSet_Iic) (((integrable_val_sub_shift_inf_on_pos F H').sub (integrable_val_sub_shift_inf_on_pos F H)).congr_fun hi.symm measurableSet_Ioi),
+  have integrable_shift_val_sub_inf_on_nonpos (H : ShiftedLatticeFiltration L) : IntegrableOn (fun β ↦  val (ShiftedValuedLattice.shift β F.pt) - val (H.pt ⊓ ShiftedValuedLattice.shift β F.pt)) (Iic 0) := by
+    have h := ((integrableOn_Ici_iff_integrableOn_Ioi).2 (integrableOn_shift_loss_pos F H)).comp_neg
+    rw [neg_Ici, neg_zero] at h
+    refine h.congr_fun (fun β _ ↦  ?_) measurableSet_Iic
+    simp [local_scalar_map_eq_valuation_shift]
+    rw [← rel_shift_shift_eq β F.pt, ← shift_add, add_neg_cancel, shift_zero_eq_self, ContinuousValuedLattice.rel, inf_comm]
+  have integrable_val_sub_shift_inf_on_pos (H : ShiftedLatticeFiltration L) : IntegrableOn (fun β ↦  val H.pt - val (H.pt ⊓ ShiftedValuedLattice.shift β F.pt)) (Ioi 0) := integrableOn_shift_loss_pos H F
+  rw [← intervalIntegral.integral_Iic_add_Ioi (((integrable_shift_val_sub_inf_on_nonpos H').sub (integrable_shift_val_sub_inf_on_nonpos H)).congr_fun lo.symm
+    measurableSet_Iic) (((integrable_val_sub_shift_inf_on_pos H').sub (integrable_val_sub_shift_inf_on_pos H)).congr_fun hi.symm measurableSet_Ioi),
     setIntegral_congr_fun measurableSet_Iic lo, setIntegral_congr_fun measurableSet_Ioi hi,
-    integral_sub (integrable_shift_val_sub_inf_on_nonpos F H') (integrable_shift_val_sub_inf_on_nonpos F H),
-    integral_sub (integrable_val_sub_shift_inf_on_pos F H') (integrable_val_sub_shift_inf_on_pos F H)]
+    integral_sub (integrable_shift_val_sub_inf_on_nonpos H') (integrable_shift_val_sub_inf_on_nonpos H),
+    integral_sub (integrable_val_sub_shift_inf_on_pos H') (integrable_val_sub_shift_inf_on_pos H)]
   linarith [half_dist_sq_eq_split_val_integrals F H, half_dist_sq_eq_split_val_integrals F H']
 
 end ShiftedLatticeFiltration
@@ -1016,81 +995,75 @@ private theorem busemann_integrand_eq_degree_density (hy : (range y.step).Finite
   congr 1
   exact if_congr ⟨fun _ ↦ by nlinarith, fun _ ↦ by nlinarith⟩ rfl rfl
 
-/-- For a ray realizing the scaled steps of a finite-range filtration, the Busemann slope at a bounded point is the integrated degree density. -/
-private theorem busemann_slope_eq_integral_of_bounded (hy : (range y.step).Finite) (h : ∀ ξ, P.IsShiftedFiltrationSup (ξ • y).step (γ ξ).pt.1)
-    (h0 : γ 0 = o) H (hp : 0 ≤ φ) (hb : T.IsBoundedByBaseShifts H.pt.1 φ) :
-    busemannSlope γ H = ∫ β, P.centeredDegreeDensity y H.pt.1 β := by
-  obtain ⟨R, hR, lo, hi, z⟩ := exists_tails hy
-  refine busemann_slope_eq_of_tendsto (Tendsto.congr' ?_ (tendsto_integral_filter_of_dominated_convergence
-    (F := fun t ↦ fun a ↦ busemannDistanceIntegrand (γ t) H (-t * a)) ((Icc (-(R + φ)) (R + φ)).indicator fun _ ↦ 2 * dist H o)
-    (.of_forall fun t ↦ ((measurable_busemann_distance_integrand (γ t) H).comp (measurable_id.const_mul (-(t : ℝ)))).aestronglyMeasurable) ?_
-    ((integrableOn_const measure_Icc_lt_top.ne).integrable_indicator measurableSet_Icc) ?_))
-  · filter_upwards [eventually_gt_atTop 0] with t ht
-    have e : (dist (γ t) o ^ 2 - dist (γ t) H ^ 2) / 2 = ∫ β, busemannDistanceIntegrand (γ t) H β :=
-      dist_sq_sub_eq_integral_shift_inf_diff (γ t) H o
-    have ht' : (0 : ℝ) < t := ht
-    rw [Measure.integral_comp_mul_left (busemannDistanceIntegrand (γ t) H), ← e, busemannQuotient, h0, dist_comm o, dist_comm H,
-      smul_eq_mul, abs_inv, abs_neg, abs_of_pos ht']
-    field_simp
-  · filter_upwards [eventually_ge_atTop 1] with t ht
-    refine .of_forall fun a ↦ ?_
-    have small : φ / t ≤ φ := by bound
-    have pos : 0 ≤ φ / t := by positivity
-    by_cases ha : a ∈ Icc (-(R + φ)) (R + φ)
-    · rw [indicator_of_mem ha, Real.norm_eq_abs, busemannDistanceIntegrand]
-      have d := vdist_le H o
-      have := abs_le.1 (((abs_val_sub_val_le_valuation_distance (H.pt ⊓ shift (-t * a) (γ t).pt) _).trans
-        (valuation_distance_inf_inf_le _ _ _)).trans d)
-      have := abs_le.1 ((abs_val_sub_val_le_valuation_distance _ _).trans d)
-      grind
-    rw [indicator_of_notMem ha]
-    have z' := z _ H.pt.2 a fun h ↦ ha ⟨by linarith [h.1], by linarith [h.2]⟩
-    · rw [busemann_integrand_eq_degree_density hy (h t) (by positivity) hp hb (by grind)
-        (by grind), z', norm_zero]
-  · filter_upwards [ae_eventually_step_eq_of_finite_range hy] with a ha
-    have lim : Tendsto (fun t : ℝ≥0 ↦ φ / t) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop (NNReal.tendsto_coe_atTop.2 tendsto_id)
-    have l1 : Tendsto (fun t : ℝ≥0 ↦ a - φ / t) atTop (𝓝 a) := by simpa using tendsto_const_nhds.sub lim
-    have l2 : Tendsto (fun t : ℝ≥0 ↦ a + φ / t) atTop (𝓝 a) := by simpa using tendsto_const_nhds.add lim
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [l1.eventually ha, l2.eventually ha, eventually_gt_atTop 0] with t h1 h2 ht
-    exact (busemann_integrand_eq_degree_density hy (h t) ht hp hb h1 h2).symm
-
-open Real in
-private theorem continuous_integral_degree_density (hy : (range y.step).Finite) :
-    Continuous fun H : T.toShiftedLatticeSystem.X ↦ ∫ β, P.centeredDegreeDensity y H.pt.1 β := by
-  obtain ⟨R, hR, -, -, z⟩ := exists_tails (P := P) hy
-  refine (LipschitzWith.of_dist_le' (K := 4 * R) fun H H' ↦ ?_).continuous
-  rw [dist_eq, ← integral_sub (integrable_centered_degree_density hy H.pt.2) (integrable_centered_degree_density hy H'.pt.2)]
-  refine (norm_integral_le_of_norm_le (f := fun β ↦ P.centeredDegreeDensity y H.pt.1 β - P.centeredDegreeDensity y H'.pt.1 β)
-    (g := (Icc (-R) R).indicator fun _ ↦ 2 * dist H H')
-    ((integrableOn_const (μ := volume) measure_Icc_lt_top.ne).integrable_indicator measurableSet_Icc)
-    (.of_forall fun β ↦ ?_)).trans_eq ?_
-  · by_cases hx : β ∈ Icc (-R) R
-    · rw [indicator_of_mem hx, norm_eq_abs, centeredDegreeDensity, centeredDegreeDensity]
-      have h1 := T.lattice_degree_sub_le_card_mul_rel (P.pure (y.step β)) H.pt.2 H'.pt.2
-      have h2 := T.lattice_degree_sub_le_card_mul_rel (P.pure (y.step β)) H'.pt.2 H.pt.2
-      have := T.to_real_rel_le_point_dist H H'
-      have := T.to_real_rel_le_point_dist H' H
-      have := abs_le.1 (show |T.toShiftedLatticeSystem.integerMatrixDegreeDefect H.pt.1 - T.toShiftedLatticeSystem.integerMatrixDegreeDefect H'.pt.1| ≤ dist H H'
-        from (abs_val_sub_val_le_valuation_distance _ _).trans (vdist_le H H'))
-      have := dist_comm H H'
-      simp at h1 h2
-      grind
-    simp_all
-  · rw [integral_indicator_const _ measurableSet_Icc, measureReal_def, volume_Icc,
-      toReal_ofReal (by linarith), smul_eq_mul]
-    ring
-
 -- @[keep_shukta_api]
+open Real in
 /-- The Busemann slope of the lifted filtration ray is the integral of its centered degree density. -/
 theorem busemann_slope_eq_integral_degree (hy : (range y.step).Finite) (h : ∀ ξ, P.IsShiftedFiltrationSup (ξ • y).step (γ ξ).pt.1)
     (upperRayWithBot : IsConstantSpeedRay γ c) (h₀ : γ 0 = o) (H : T.toShiftedLatticeSystem.X) : busemannSlope γ H = ∫ β, P.centeredDegreeDensity y H.pt.1 β := by
   have lim := ShiftedRankCalculus.tendsto_point_trunc H
+  have busemann_slope_eq_integral_of_bounded {φ : ℝ} H (hp : 0 ≤ φ) (hb : T.IsBoundedByBaseShifts H.pt.1 φ) : busemannSlope γ H = ∫ β, P.centeredDegreeDensity y H.pt.1 β := by
+    obtain ⟨R, hR, lo, hi, z⟩ := exists_tails hy
+    refine busemann_slope_eq_of_tendsto (Tendsto.congr' ?_ (tendsto_integral_filter_of_dominated_convergence
+      (F := fun t ↦ fun a ↦ busemannDistanceIntegrand (γ t) H (-t * a)) ((Icc (-(R + φ)) (R + φ)).indicator fun _ ↦ 2 * dist H o)
+      (.of_forall fun t ↦ ((measurable_busemann_distance_integrand (γ t) H).comp (measurable_id.const_mul (-(t : ℝ)))).aestronglyMeasurable) ?_
+      ((integrableOn_const measure_Icc_lt_top.ne).integrable_indicator measurableSet_Icc) ?_))
+    · filter_upwards [eventually_gt_atTop 0] with t ht
+      have e : (dist (γ t) o ^ 2 - dist (γ t) H ^ 2) / 2 = ∫ β, busemannDistanceIntegrand (γ t) H β :=
+        dist_sq_sub_eq_integral_shift_inf_diff (γ t) H o
+      have ht' : (0 : ℝ) < t := ht
+      rw [Measure.integral_comp_mul_left (busemannDistanceIntegrand (γ t) H), ← e, busemannQuotient, h₀, dist_comm o, dist_comm H,
+        smul_eq_mul, abs_inv, abs_neg, abs_of_pos ht']
+      field_simp
+    · filter_upwards [eventually_ge_atTop 1] with t ht
+      refine .of_forall fun a ↦ ?_
+      have small : φ / t ≤ φ := by bound
+      have pos : 0 ≤ φ / t := by positivity
+      by_cases ha : a ∈ Icc (-(R + φ)) (R + φ)
+      · rw [indicator_of_mem ha, Real.norm_eq_abs, busemannDistanceIntegrand]
+        have d := vdist_le H o
+        have := abs_le.1 (((abs_val_sub_val_le_valuation_distance (H.pt ⊓ shift (-t * a) (γ t).pt) _).trans
+          (valuation_distance_inf_inf_le _ _ _)).trans d)
+        have := abs_le.1 ((abs_val_sub_val_le_valuation_distance _ _).trans d)
+        grind
+      rw [indicator_of_notMem ha]
+      have z' := z _ H.pt.2 a fun h ↦ ha ⟨by linarith [h.1], by linarith [h.2]⟩
+      · rw [busemann_integrand_eq_degree_density hy (h t) (by positivity) hp hb (by grind)
+          (by grind), z', norm_zero]
+    · filter_upwards [ae_eventually_step_eq_of_finite_range hy] with a ha
+      have lim : Tendsto (fun t : ℝ≥0 ↦ φ / t) atTop (𝓝 0) :=
+        tendsto_const_nhds.div_atTop (NNReal.tendsto_coe_atTop.2 tendsto_id)
+      have l1 : Tendsto (fun t : ℝ≥0 ↦ a - φ / t) atTop (𝓝 a) := by simpa using tendsto_const_nhds.sub lim
+      have l2 : Tendsto (fun t : ℝ≥0 ↦ a + φ / t) atTop (𝓝 a) := by simpa using tendsto_const_nhds.add lim
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [l1.eventually ha, l2.eventually ha, eventually_gt_atTop 0] with t h1 h2 ht
+      exact (busemann_integrand_eq_degree_density hy (h t) ht hp hb h1 h2).symm
+  have continuous_integral_degree_density : Continuous fun H : T.toShiftedLatticeSystem.X ↦ ∫ β, P.centeredDegreeDensity y H.pt.1 β := by
+    obtain ⟨R, hR, -, -, z⟩ := exists_tails (P := P) hy
+    refine (LipschitzWith.of_dist_le' (K := 4 * R) fun H H' ↦ ?_).continuous
+    rw [dist_eq, ← integral_sub (integrable_centered_degree_density hy H.pt.2) (integrable_centered_degree_density hy H'.pt.2)]
+    refine (norm_integral_le_of_norm_le (f := fun β ↦ P.centeredDegreeDensity y H.pt.1 β - P.centeredDegreeDensity y H'.pt.1 β)
+      (g := (Icc (-R) R).indicator fun _ ↦ 2 * dist H H')
+      ((integrableOn_const (μ := volume) measure_Icc_lt_top.ne).integrable_indicator measurableSet_Icc)
+      (.of_forall fun β ↦ ?_)).trans_eq ?_
+    · by_cases hx : β ∈ Icc (-R) R
+      · rw [indicator_of_mem hx, norm_eq_abs, centeredDegreeDensity, centeredDegreeDensity]
+        have h1 := T.lattice_degree_sub_le_card_mul_rel (P.pure (y.step β)) H.pt.2 H'.pt.2
+        have h2 := T.lattice_degree_sub_le_card_mul_rel (P.pure (y.step β)) H'.pt.2 H.pt.2
+        have := T.to_real_rel_le_point_dist H H'
+        have := T.to_real_rel_le_point_dist H' H
+        have := abs_le.1 (show |T.toShiftedLatticeSystem.integerMatrixDegreeDefect H.pt.1 - T.toShiftedLatticeSystem.integerMatrixDegreeDefect H'.pt.1| ≤ dist H H'
+          from (abs_val_sub_val_le_valuation_distance _ _).trans (vdist_le H H'))
+        have := dist_comm H H'
+        simp at h1 h2
+        grind
+      simp_all
+    · rw [integral_indicator_const _ measurableSet_Icc, measureReal_def, volume_Icc,
+        toReal_ofReal (by linarith), smul_eq_mul]
+      ring
   exact tendsto_nhds_unique (((upperRayWithBot.continuous_busemann_slope.tendsto H).comp lim).congr fun k ↦
-    busemann_slope_eq_integral_of_bounded hy h h₀ (ShiftedRankCalculus.trunc H k) k.cast_nonneg
+    busemann_slope_eq_integral_of_bounded (ShiftedRankCalculus.trunc H k) k.cast_nonneg
       ⟨le_sup_right, sup_le inf_le_right (shift_anti_closed (neg_le_self k.cast_nonneg) origin_mem_closed_subspaces)⟩)
-    (((continuous_integral_degree_density hy).tendsto H).comp lim)
+    (((continuous_integral_degree_density).tendsto H).comp lim)
 
 end SaturatedLatticeEmbedding
 end ClosedSubspaceSystem

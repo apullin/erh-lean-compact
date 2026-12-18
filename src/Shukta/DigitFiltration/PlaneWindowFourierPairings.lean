@@ -114,12 +114,6 @@ theorem reduce_residue_vector_smul (s : ZMod p) (a : PrimePowerCoordinateModule 
 theorem reduce_residue_basis_vector (i : ℕ) : reduceFinsuppModPrime (residueBasisVector i : PrimePowerCoordinateModule p j) = Finsupp.single i 1 := by
   simp [reduceFinsuppModPrime, lowest_digit_eq_reduction]
 
-private theorem reduced_aut_basis_coordinate (g : PrimePowerFinitaryAut p j) (l : ℕ) :
-    (exists_surjective_finitary_mod_prime.choose g : (ℕ →₀ ZMod p) ≃ₗ[ZMod p] (ℕ →₀ ZMod p))
-      (Finsupp.single l 1) = reduceFinsuppModPrime (basisImage g l) := by
-  rw [← reduce_residue_basis_vector]
-  exact exists_surjective_finitary_mod_prime.choose_spec.2.1 g _
-
 theorem basis_coordinates_independent (g : PrimePowerFinitaryAut p j) : LinearIndependent (ZMod p) ![reduceFinsuppModPrime (basisImage g 0), reduceFinsuppModPrime (basisImage g 1)] := by
   have hs : LinearIndependent (ZMod p) ![(Finsupp.single 0 1 : ℕ →₀ ZMod p), Finsupp.single 1 1] :=
     LinearIndependent.pair_iff.2 fun s t e ↦ by
@@ -127,7 +121,11 @@ theorem basis_coordinates_independent (g : PrimePowerFinitaryAut p j) : LinearIn
   convert hs.map' (exists_surjective_finitary_mod_prime.choose g).1.toLinearMap
     (exists_surjective_finitary_mod_prime.choose g).1.ker using 1
   ext1 i
-  fin_cases i <;> exact (reduced_aut_basis_coordinate g _).symm
+  have reduced_aut_basis_coordinate (l : ℕ) : (exists_surjective_finitary_mod_prime.choose g : (ℕ →₀ ZMod p) ≃ₗ[ZMod p] (ℕ →₀ ZMod p))
+        (Finsupp.single l 1) = reduceFinsuppModPrime (basisImage g l) := by
+    rw [← reduce_residue_basis_vector]
+    exact exists_surjective_finitary_mod_prime.choose_spec.2.1 g _
+  fin_cases i <;> exact (reduced_aut_basis_coordinate _).symm
 
 def otherProjectivePoint : OnePoint (ZMod p) → OnePoint (ZMod p)
   | OnePoint.infty => (0 : ZMod p)
@@ -144,51 +142,6 @@ theorem projective_line_complement_independent {d d' : DigitVector p} (h : Linea
   | coe s => exact (LinearIndependent.pair_add_smul_left_iff s).2 h
 
 abbrev line_form_degree_bound (g : PrimePowerFinitaryAut p j) (s : OnePoint (ZMod p)) : DigitVector p := projectiveLineVector p (reduceFinsuppModPrime (basisImage g 0)) (reduceFinsuppModPrime (basisImage g 1)) s
-
-open Submodule Set LinearIndependent in
-/-- Every projective direction admits a basis change with the specified residue lines and prime power coordinate evaluations. -/
-theorem exists_projective_basis_change (g : PrimePowerFinitaryAut p j) (s : OnePoint (ZMod p)) :
-    ∃ g', evalEvenResidueVector (basisImage g' 0) = projectiveLinearDigit (evalEvenResidueVector (basisImage g 0)) (evalEvenResidueVector (basisImage g 1)) s ∧
-    evalEvenResidueVector (basisImage g' 1) = projectiveComplementDigit (evalEvenResidueVector (basisImage g 0)) (evalEvenResidueVector (basisImage g 1)) s ∧
-    reduceFinsuppModPrime (basisImage g' 0) = line_form_degree_bound g s ∧
-    reduceFinsuppModPrime (basisImage g' 1) = line_form_degree_bound g (otherProjectivePoint s) ∧
-    span (ZMod (p ^ (j + 1))) (basisImage g' '' ({0, 1} : Finset ℕ)) =
-    span (ZMod (p ^ (j + 1))) (basisImage g '' ({0, 1} : Finset ℕ)) := by
-  have h := basis_coordinates_independent g
-  induction s using OnePoint.rec with
-  | infty =>
-    obtain ⟨g', hg⟩ := exists_finitary_map_standard_frame ![basisImage g 1, basisImage g 0]
-      (by convert pair_symm_iff.1 h using 1
-          ext1 i
-          fin_cases i <;> rfl)
-      Fin.valEmbedding
-    have e₀ : basisImage g' 0 = basisImage g 1 := hg 0
-    have e₁ : basisImage g' 1 = basisImage g 0 := hg 1
-    refine ⟨g', congrArg evalEvenResidueVector e₀, congrArg evalEvenResidueVector e₁, congrArg reduceFinsuppModPrime e₀, by simp [e₁, line_form_degree_bound, projectiveLineVector, otherProjectivePoint], ?_⟩
-    simp [e₀, e₁, pair_comm]
-  | coe s =>
-    have localSubspaceOrderHom : reduceFinsuppModPrime (basisImage g 0 + (s.val : ZMod (p ^ (j + 1))) • basisImage g 1) =
-        reduceFinsuppModPrime (basisImage g 0) + s • reduceFinsuppModPrime (basisImage g 1) := by
-      rw [reduce_residue_vector_add, reduce_residue_vector_smul]
-    obtain ⟨g', hg⟩ := exists_finitary_map_standard_frame ![basisImage g 0 + (s.val : ZMod (p ^ (j + 1))) • basisImage g 1, basisImage g 1]
-      (by
-        convert (pair_add_smul_left_iff s).2 h using 1
-        ext1 i
-        fin_cases i
-        · simp_all
-        simp)
-      Fin.valEmbedding
-    have e₀ : basisImage g' 0 = basisImage g 0 + (s.val : ZMod (p ^ (j + 1))) • basisImage g 1 := hg 0
-    have e₁ : basisImage g' 1 = basisImage g 1 := hg 1
-    refine ⟨g', ?_, congrArg evalEvenResidueVector e₁, (congrArg reduceFinsuppModPrime e₀).trans localSubspaceOrderHom, congrArg reduceFinsuppModPrime e₁, ?_⟩
-    · rw [e₀, evalEvenResidueVector, hom_eval_add, digit_linear_form_smul]
-      rfl
-    · simp [Finset.coe_insert, Finset.coe_singleton, image_singleton, e₀, e₁]
-      apply le_antisymm <;>
-        rw [span_le, insert_subset_iff, singleton_subset_iff] <;>
-        simp only [SetLike.mem_coe, mem_span_pair]
-      · exact ⟨⟨1, _, by aesop⟩, 0, 1, by simp⟩
-      · exact ⟨⟨1, -(s.val : ZMod (p ^ (j + 1))), by simp⟩, 0, 1, by simp⟩
 
 omit [Fact p.Prime] in
 theorem identity_basis_image (i : ℕ) : evalEvenResidueVector (basisImage 1 i) = tensorFunctional (p ^ (j + 1)) (evenIndexEmbedding i) :=
@@ -208,54 +161,6 @@ theorem exists_renaming_of_fiber_card_eq {E₁ E₂ : DigitSampleSpace → ZMod 
 
 private theorem coordinate_dependsOn_singleton (q l : ℕ) : DependsOn (tensorFunctional q l) ({digitCoordinate q l} : Finset RichIndex) :=
   fun ω ω' h ↦ by grind [tensorFunctional]
-
-open Finset in
-/-- A uniform pair can be renamed to the standard even pair while moving a jointly independent input off the current residue coordinates. -/
-theorem exists_pair_renaming_indep_off_residue {E₁ E₂ : DigitSampleSpace → ZMod (p ^ (j + 1))} (hE : IsLocallyUniform (commonRefinement E₁ E₂))
-    {Δ : Type} {Z : DigitSampleSpace → Δ} (integerNodeProjectiveConv : Indep (commonRefinement E₁ E₂) Z) :
-    ∃ σ : DigitRenamingGroup, renameDigits σ E₁ = evalEvenResidueVector (basisImage 1 0) ∧ renameDigits σ E₂ = evalEvenResidueVector (basisImage 1 1) ∧
-      DependsOffResidueCoordinates p j (renameDigits σ Z) := by
-  have hq := two_le_succ_prime_power p j
-  obtain ⟨I₁, hI₁⟩ := integerNodeProjectiveConv.2.1
-  set J := insert (digitCoordinate (p ^ (j + 1) + 1) 0) I₁
-  obtain ⟨k', hk'⟩ := Infinite.exists_notMem_finset (J.image Prod.snd)
-  have hN : p ^ (j + 1) + 1 ≤ Fintype.card (FiniteDigitAssignments J) := by
-    simp only [Fintype.card_pi, Fintype.card_fin]
-    rw [prod_coe_sort _ AlphabetFamily.size]
-    refine le_trans ?_ (Nat.le_of_dvd (prod_pos fun a _ ↦ by bound)
-      (dvd_prod_of_mem _ (mem_insert_self _ _)))
-    change _ ≤ p ^ (j + 1) + 1 - 2 + 2
-    omega
-  set N := Fintype.card (FiniteDigitAssignments J)
-  have hn : digitCoordinate N k' ∉ J := fun h ↦ hk' (mem_image_of_mem Prod.snd h)
-  have hcard : Fintype.card (FiniteDigitAssignments {digitCoordinate N k'}) = N :=
-    card_single_digit_assignments (by omega) k'
-  let e := Fintype.equivOfCardEq hcard
-  have hEncodedCoordinateBlock : (DigitBlock.replicatedSupport {digitCoordinate N k'}).Is fun ω ↦ e (restrictDigitCoordinates {digitCoordinate N k'} ω) :=
-    realizes_base_block_iff_ker_eq.2 (by rw [← ker_restrict_digit_coordinates {digitCoordinate N k'}]
-                                         ext ω ω'
-                                         simp)
-  obtain ⟨g, hRankProjPreimage, -⟩ := exists_rename_uniform_coordinate_blocks (disjoint_singleton_left.2 hn)
-    hEncodedCoordinateBlock (realizes_base_block_iff_ker_eq.2 (ker_restrict_digit_coordinates J)) (uniform_of_realizes_block_of_card hEncodedCoordinateBlock hcard) (locally_uniform_restrict_digits J)
-  have hRenamedVariableEq : DependsOn (renameDigits g Z) ↑({digitCoordinate N k'} : Finset RichIndex) := by
-    refine depends_on_of_determined_by (depends_on_of_realizes_base_block hEncodedCoordinateBlock) ?_
-    rw [← hRankProjPreimage]
-    have hf : IsDeterminedBy Z (restrictDigitCoordinates J) := fun ω ω' e ↦ (hI₁.mono (coe_subset.2 (subset_insert _ _))) (by
-      have e' := e
-      exact fun n hn ↦ congrFun e' ⟨n, hn⟩)
-    grind [IsDeterminedBy]
-  have hRenamedCoordinateSupport : ∀ l, DependsOn (evalEvenResidueVector (basisImage (1 : PrimePowerFinitaryAut p j) l)) ↑({digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding l)} : Finset RichIndex) :=
-    fun l => by rw [identity_basis_image]
-                exact coordinate_dependsOn_singleton _ _
-  have hsize : N - 2 ≠ p ^ (j + 1) - 2 := by omega
-  have hU := even_basis_first_pair_uniform (1 : PrimePowerFinitaryAut p j)
-  obtain ⟨h, hJointRenamingFormula, hSecondRenamingFixesVariable⟩ := exists_rename_pair_of_same_law (Loc.commonRefinement (IsLocallyUniform.renameDigits hE g).1 ⟨_, hRenamedVariableEq⟩)
-      (Loc.commonRefinement hU.1 ⟨_, hRenamedVariableEq⟩)
-    (same_law_pair_of_indep (Indep.renameDigits integerNodeProjectiveConv g) (indep_of_disjoint_coordinate_support (depends_on_pair_union (hRenamedCoordinateSupport 0) (hRenamedCoordinateSupport 1)) hRenamedVariableEq
-      (disjoint_singleton_right.2 fun h ↦ by rcases mem_union.1 h with h | h <;> exact hsize (congrArg Prod.fst (mem_singleton.1 h))))
-        (same_law_of_locally_uniform (IsLocallyUniform.renameDigits hE g) hU) fun _ ↦ rfl)
-  refine ⟨h * g, ?_⟩
-  exact ⟨congrArg (fun F ω ↦ (F ω).1) hJointRenamingFormula, congrArg (fun F ω ↦ (F ω).2) hJointRenamingFormula, {digitCoordinate N k'}, hSecondRenamingFixesVariable.symm ▸ hRenamedVariableEq, fun l hl ↦ hsize (congrArg Prod.fst (mem_singleton.1 hl)).symm⟩
 
 theorem renaming_preserves_filtration_norm (σ : DigitRenamingGroup) (x : W.M.F) : radialNorm (σ • x) = radialNorm x :=
   (congrArg (dist _) (digit_smul_zero σ).symm).trans (dist_smul σ x 0)
@@ -347,11 +252,53 @@ private theorem weighted_projective_line_pairing_up_zero (g : PrimePowerFinitary
   rw [cone_pairing_comm _ (O.erasedBasisLimit g i), k.2] at e
   linarith
 
+open Submodule Set LinearIndependent in
 /-- Two projective lifts are shear matched, and their image is the convolution of the two weighted lines with the scaled base. -/
 theorem two_lifts_projective_pair_formula (hq' : O.Lift ϱ γ' q') (g : PrimePowerFinitaryAut p j) s :
     IsEventuallyShearMatched G g (twoCoordinateWeights ϱ) (projectiveBasisFiltrationPair q q' g s) ∧
     O.gradedTarget (projectiveBasisFiltrationPair q q' g s) = O.Z.F γ (line_form_degree_bound g s) ⊞₂ O.Z.F γ' (line_form_degree_bound g (otherProjectivePoint s)) ⊞₂ ϱ • V' O g := by
-  obtain ⟨g', hl, hc, hlr, hcr, hs⟩ := exists_projective_basis_change g s
+  have exists_projective_basis_change : ∃ g', evalEvenResidueVector (basisImage g' 0) = projectiveLinearDigit (evalEvenResidueVector (basisImage g 0)) (evalEvenResidueVector (basisImage g 1)) s ∧
+      evalEvenResidueVector (basisImage g' 1) = projectiveComplementDigit (evalEvenResidueVector (basisImage g 0)) (evalEvenResidueVector (basisImage g 1)) s ∧
+      reduceFinsuppModPrime (basisImage g' 0) = line_form_degree_bound g s ∧
+      reduceFinsuppModPrime (basisImage g' 1) = line_form_degree_bound g (otherProjectivePoint s) ∧
+      span (ZMod (p ^ (j + 1))) (basisImage g' '' ({0, 1} : Finset ℕ)) =
+      span (ZMod (p ^ (j + 1))) (basisImage g '' ({0, 1} : Finset ℕ)) := by
+    have h := basis_coordinates_independent g
+    induction s using OnePoint.rec with
+    | infty =>
+      obtain ⟨g', hg⟩ := exists_finitary_map_standard_frame ![basisImage g 1, basisImage g 0]
+        (by convert pair_symm_iff.1 h using 1
+            ext1 i
+            fin_cases i <;> rfl)
+        Fin.valEmbedding
+      have e₀ : basisImage g' 0 = basisImage g 1 := hg 0
+      have e₁ : basisImage g' 1 = basisImage g 0 := hg 1
+      refine ⟨g', congrArg evalEvenResidueVector e₀, congrArg evalEvenResidueVector e₁, congrArg reduceFinsuppModPrime e₀, by simp [e₁, line_form_degree_bound, projectiveLineVector, otherProjectivePoint], ?_⟩
+      simp [e₀, e₁, pair_comm]
+    | coe s =>
+      have localSubspaceOrderHom : reduceFinsuppModPrime (basisImage g 0 + (s.val : ZMod (p ^ (j + 1))) • basisImage g 1) =
+          reduceFinsuppModPrime (basisImage g 0) + s • reduceFinsuppModPrime (basisImage g 1) := by
+        rw [reduce_residue_vector_add, reduce_residue_vector_smul]
+      obtain ⟨g', hg⟩ := exists_finitary_map_standard_frame ![basisImage g 0 + (s.val : ZMod (p ^ (j + 1))) • basisImage g 1, basisImage g 1]
+        (by
+          convert (pair_add_smul_left_iff s).2 h using 1
+          ext1 i
+          fin_cases i
+          · simp_all
+          simp)
+        Fin.valEmbedding
+      have e₀ : basisImage g' 0 = basisImage g 0 + (s.val : ZMod (p ^ (j + 1))) • basisImage g 1 := hg 0
+      have e₁ : basisImage g' 1 = basisImage g 1 := hg 1
+      refine ⟨g', ?_, congrArg evalEvenResidueVector e₁, (congrArg reduceFinsuppModPrime e₀).trans localSubspaceOrderHom, congrArg reduceFinsuppModPrime e₁, ?_⟩
+      · rw [e₀, evalEvenResidueVector, hom_eval_add, digit_linear_form_smul]
+        rfl
+      · simp [Finset.coe_insert, Finset.coe_singleton, image_singleton, e₀, e₁]
+        apply le_antisymm <;>
+          rw [span_le, insert_subset_iff, singleton_subset_iff] <;>
+          simp only [SetLike.mem_coe, mem_span_pair]
+        · exact ⟨⟨1, _, by aesop⟩, 0, 1, by simp⟩
+        · exact ⟨⟨1, -(s.val : ZMod (p ^ (j + 1))), by simp⟩, 0, 1, by simp⟩
+  obtain ⟨g', hl, hc, hlr, hcr, hs⟩ := exists_projective_basis_change
   have node_prime_approx : projectiveBasisFiltrationPair q q' g s = q (evalEvenResidueVector (basisImage g' 0)) ⊞₂ q' (evalEvenResidueVector (basisImage g' 1)) := by
     aesop
   have hd₀ := hlr ▸ reduced_projective_basis_line_ne_zero g s
@@ -512,6 +459,7 @@ private theorem rename_lift_pair_eq_standard (hq : O.Lift ϱ γ q) {σ : DigitRe
       projectiveBasisFiltrationPair q (fun E ↦ ϱ • G.up (j + 1) E) 1 v := by
   rw [rename_projective_filtration_pair hq.is_equivariant_replication_family.eqv (scaled_up_is_zero_weight_lift h hG O ϱ).is_equivariant_replication_family.eqv hE σ v, h1, h2]
 
+open Shukta.DigitFiltrations.ProjectiveLiftEstimates MetricCone CompleteCAT0Space DigitProbabilityLemmas Finset in
 open IsEventuallyShearMatched in
 /-- Projective convolution distributes over a lifted plane family and filtrations fixed by an input independent of the underlying pair. -/
 theorem Lift.lift_plane_convolution_box_indep (hq : O.Lift ϱ γ q) {Δ : Type} {Z : DigitSampleSpace → Δ}
@@ -519,7 +467,50 @@ theorem Lift.lift_plane_convolution_box_indep (hq : O.Lift ϱ γ q) {Δ : Type} 
     (y : OnePoint (ZMod p) → W.M.F) (hy : ∀ v ∈ C, IsFixedOverVariable Z (y v)) s :
     realPlaceFourierKernel p C (fun v ↦ indexedStep q (fun E ↦ ϱ • G.up (j + 1) E) E₁ E₂ v ⊞₂ y v) s =
       realPlaceFourierKernel p C (indexedStep q (fun E ↦ ϱ • G.up (j + 1) E) E₁ E₂) s ⊞₂ realPlaceFourierKernel p C y s := by
-  obtain ⟨σ, h1, h2, I, hI, hRenamedInputOffResidue⟩ := exists_pair_renaming_indep_off_residue hE integerNodeProjectiveConv
+  have exists_pair_renaming_indep_off_residue : ∃ σ : DigitRenamingGroup, renameDigits σ E₁ = evalEvenResidueVector (basisImage 1 0) ∧ renameDigits σ E₂ = evalEvenResidueVector (basisImage 1 1) ∧
+        DependsOffResidueCoordinates p j (renameDigits σ Z) := by
+    have hq := two_le_succ_prime_power p j
+    obtain ⟨I₁, hI₁⟩ := integerNodeProjectiveConv.2.1
+    set J := insert (digitCoordinate (p ^ (j + 1) + 1) 0) I₁
+    obtain ⟨k', hk'⟩ := Infinite.exists_notMem_finset (J.image Prod.snd)
+    have hN : p ^ (j + 1) + 1 ≤ Fintype.card (FiniteDigitAssignments J) := by
+      simp only [Fintype.card_pi, Fintype.card_fin]
+      rw [prod_coe_sort _ AlphabetFamily.size]
+      refine le_trans ?_ (Nat.le_of_dvd (prod_pos fun a _ ↦ by bound)
+        (dvd_prod_of_mem _ (mem_insert_self _ _)))
+      change _ ≤ p ^ (j + 1) + 1 - 2 + 2
+      omega
+    set N := Fintype.card (FiniteDigitAssignments J)
+    have hn : digitCoordinate N k' ∉ J := fun h ↦ hk' (mem_image_of_mem Prod.snd h)
+    have hcard : Fintype.card (FiniteDigitAssignments {digitCoordinate N k'}) = N :=
+      card_single_digit_assignments (by omega) k'
+    let e := Fintype.equivOfCardEq hcard
+    have hEncodedCoordinateBlock : (DigitBlock.replicatedSupport {digitCoordinate N k'}).Is fun ω ↦ e (restrictDigitCoordinates {digitCoordinate N k'} ω) :=
+      realizes_base_block_iff_ker_eq.2 (by rw [← ker_restrict_digit_coordinates {digitCoordinate N k'}]
+                                           ext ω ω'
+                                           simp)
+    obtain ⟨g, hRankProjPreimage, -⟩ := exists_rename_uniform_coordinate_blocks (disjoint_singleton_left.2 hn)
+      hEncodedCoordinateBlock (realizes_base_block_iff_ker_eq.2 (ker_restrict_digit_coordinates J)) (uniform_of_realizes_block_of_card hEncodedCoordinateBlock hcard) (locally_uniform_restrict_digits J)
+    have hRenamedVariableEq : DependsOn (renameDigits g Z) ↑({digitCoordinate N k'} : Finset RichIndex) := by
+      refine depends_on_of_determined_by (depends_on_of_realizes_base_block hEncodedCoordinateBlock) ?_
+      rw [← hRankProjPreimage]
+      have hf : IsDeterminedBy Z (restrictDigitCoordinates J) := fun ω ω' e ↦ (hI₁.mono (coe_subset.2 (subset_insert _ _))) (by
+        have e' := e
+        exact fun n hn ↦ congrFun e' ⟨n, hn⟩)
+      grind [IsDeterminedBy]
+    have hRenamedCoordinateSupport : ∀ l, DependsOn (evalEvenResidueVector (basisImage (1 : PrimePowerFinitaryAut p j) l)) ↑({digitCoordinate (p ^ (j + 1)) (evenIndexEmbedding l)} : Finset RichIndex) :=
+      fun l => by rw [identity_basis_image]
+                  exact coordinate_dependsOn_singleton _ _
+    have hsize : N - 2 ≠ p ^ (j + 1) - 2 := by omega
+    have hU := even_basis_first_pair_uniform (1 : PrimePowerFinitaryAut p j)
+    obtain ⟨h, hJointRenamingFormula, hSecondRenamingFixesVariable⟩ := exists_rename_pair_of_same_law (Loc.commonRefinement (IsLocallyUniform.renameDigits hE g).1 ⟨_, hRenamedVariableEq⟩)
+        (Loc.commonRefinement hU.1 ⟨_, hRenamedVariableEq⟩)
+      (same_law_pair_of_indep (Indep.renameDigits integerNodeProjectiveConv g) (indep_of_disjoint_coordinate_support (depends_on_pair_union (hRenamedCoordinateSupport 0) (hRenamedCoordinateSupport 1)) hRenamedVariableEq
+        (disjoint_singleton_right.2 fun h ↦ by rcases mem_union.1 h with h | h <;> exact hsize (congrArg Prod.fst (mem_singleton.1 h))))
+          (same_law_of_locally_uniform (IsLocallyUniform.renameDigits hE g) hU) fun _ ↦ rfl)
+    refine ⟨h * g, ?_⟩
+    exact ⟨congrArg (fun F ω ↦ (F ω).1) hJointRenamingFormula, congrArg (fun F ω ↦ (F ω).2) hJointRenamingFormula, {digitCoordinate N k'}, hSecondRenamingFixesVariable.symm ▸ hRenamedVariableEq, fun l hl ↦ hsize (congrArg Prod.fst (mem_singleton.1 hl)).symm⟩
+  obtain ⟨σ, h1, h2, I, hI, hRenamedInputOffResidue⟩ := exists_pair_renaming_indep_off_residue
   have hoff : ∀ v ∈ C, HasSupportOffResidueCoordinates p j (σ • y v) := fun v statusFlagWeight ↦
     ⟨I, IsFixedOverVariable.fixed_off_of_depends_on (IsFixedOverVariable.smul (hy v statusFlagWeight) σ) hI, hRenamedInputOffResidue⟩
   apply MulAction.injective σ
@@ -662,17 +653,6 @@ section
 
 variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {σ : Type}
 
-private theorem fold_box_eq_of_single_support [DecidableEq σ] {a : σ} {l : List σ} (hl : l.Nodup) {u : σ → X}
-    (hu : ∀ i ∈ l, i ≠ a → u i = 0) :
-    (l.map u).foldr (· ⊞₂ ·) 0 = if a ∈ l then u a else 0 := by
-  induction l with
-  | nil => simp
-  | cons b l ih =>
-    simp at hl ⊢
-    by_cases hb : b = a
-    · simp_all
-    aesop
-
 theorem finset_box_fold_congr_on {s : Finset σ} {u v : σ → X} (h : ∀ i ∈ s, u i = v i) :
     finsetBoxFold s u = finsetBoxFold s v := by
   unfold finsetBoxFold
@@ -698,6 +678,14 @@ theorem filtration_convolution_eq_zero {s : Finset σ} {u : σ → X} (h : ∀ i
 theorem finset_box_fold_eq_of_unique_nonzero {s : Finset σ} {a : σ} (ha : a ∈ s) {u : σ → X}
     (hu : ∀ i ∈ s, i ≠ a → u i = 0) : finsetBoxFold s u = u a := by
   classical
+  have fold_box_eq_of_single_support [DecidableEq σ] {l : List σ} (hl : l.Nodup) (hu : ∀ i ∈ l, i ≠ a → u i = 0) : (l.map u).foldr (· ⊞₂ ·) 0 = if a ∈ l then u a else 0 := by
+    induction l with
+    | nil => simp
+    | cons b l ih =>
+      simp at hl ⊢
+      by_cases hb : b = a
+      · simp_all
+      aesop
   rw [finsetBoxFold, fold_box_eq_of_single_support s.nodup_toList fun i hi ↦ hu i (Finset.mem_toList.1 hi),
     if_pos (Finset.mem_toList.2 ha)]
 
@@ -736,17 +724,6 @@ theorem box_orthogonal_to_opposite_pair {n n' x y : X} (h : n ⊞₂ n' = 0) (hx
   grind
 
 open Finset in
-theorem average_norm_mul_count_le_iterated_box (u : ℕ → X) (N : ℕ) : (N + 1) * radialNorm (localSubspaceOrderHom u N) ≤ radialNorm (iteratedBoxSum u (N + 1)) := by
-  have self := (weighted_barycenter_pairing_bounds _ _ u
-    (fun _ _ ↦ by positivity : ∀ i ∈ range (N + 1), (0 : ℝ) ≤ 1 / (N + 1))
-    (by simp
-        field_simp : ∑ _i ∈ range (N + 1), 1 / (N + 1 : ℝ) = 1)).2
-  change ∑ i ∈ _, 1 / (N + 1 : ℝ) * conePairing (u i) (localSubspaceOrderHom u N) = radialNorm (localSubspaceOrderHom u N) ^ 2 at self
-  have up := (sum_pairing_le_iterated_box_pairing (localSubspaceOrderHom u N) u (N + 1)).trans ((le_abs_self _).trans (abs_cone_pairing_le_mul_norm _ _))
-  rw [← mul_sum, one_div, inv_mul_eq_iff_eq_mul₀ (by positivity)] at self
-  simp [cone_pairing_comm (localSubspaceOrderHom u N)] at up
-  nlinarith [radial_norm_nonneg (iteratedBoxSum u (N + 1))]
-
 /-- Averaging equally normed pairwise orthogonal shifts gives the stated bounds on the average squared norm and its squared distance to the center. -/
 theorem orthogonal_shift_average_bounds {ξ : X} {P N : ℕ → X} (opposite_pairs : ∀ i, N i ⊞₂ P i = 0)
     (hξ : ∀ i, conePairing ξ (N i) = 0 ∧ conePairing ξ (P i) = 0)
@@ -774,8 +751,18 @@ theorem orthogonal_shift_average_bounds {ξ : X} {P N : ℕ → X} (opposite_pai
         radial_norm_sq_box, q.1, hC, cone_pairing_comm _ ξ, a, b]
       grind
   have pos : (0 : ℝ) < n + 1 := by positivity
+  have average_norm_mul_count_le_iterated_box : (n + 1) * radialNorm (localSubspaceOrderHom w n) ≤ radialNorm (iteratedBoxSum w (n + 1)) := by
+    have self := (weighted_barycenter_pairing_bounds _ _ w
+      (fun _ _ ↦ by positivity : ∀ i ∈ range (n + 1), (0 : ℝ) ≤ 1 / (n + 1))
+      (by simp
+          field_simp : ∑ _i ∈ range (n + 1), 1 / (n + 1 : ℝ) = 1)).2
+    change ∑ i ∈ _, 1 / (n + 1 : ℝ) * conePairing (w i) (localSubspaceOrderHom w n) = radialNorm (localSubspaceOrderHom w n) ^ 2 at self
+    have up := (sum_pairing_le_iterated_box_pairing (localSubspaceOrderHom w n) w (n + 1)).trans ((le_abs_self _).trans (abs_cone_pairing_le_mul_norm _ _))
+    rw [← mul_sum, one_div, inv_mul_eq_iff_eq_mul₀ (by positivity)] at self
+    simp [cone_pairing_comm (localSubspaceOrderHom w n)] at up
+    nlinarith [radial_norm_nonneg (iteratedBoxSum w (n + 1))]
   have h₁ : radialNorm (localSubspaceOrderHom w n) ^ 2 ≤ radialNorm ξ ^ 2 + C / (n + 1) := by
-    have sq := pow_le_pow_left₀ (mul_nonneg pos.le (radial_norm_nonneg _)) (average_norm_mul_count_le_iterated_box w n) 2
+    have sq := pow_le_pow_left₀ (mul_nonneg pos.le (radial_norm_nonneg _)) (average_norm_mul_count_le_iterated_box) 2
     rw [(step (n + 1)).2.2, mul_pow] at sq
     push_cast at sq
     rw [add_div' _ _ _ pos.ne', le_div_iff₀ pos]

@@ -580,29 +580,6 @@ theorem truncated_filtration_pairing_le_red c {g} (hg : g.det = 1)
   grind [Pi.add_apply]
 
 
-open OnePoint Finset in
-theorem infty_filtration_pairing_sub_deg_le c {y : M.F} {n} (hy : IsBoundedIntegralFiltration y n) V
-    (hV : infty ∉ V) q {p} (hp : p ≠ 0) :
-    c.finiteJetPairing (projectiveChartMatrix infty) y n - c.degreeDefect + ∑ x ∈ V, Z.integratedReductionOrder c x q ≤ conePairing (Z.reducedDivisorEval c p) (Z.reduceFiltration y) := by
-  classical
-  let g : Matrix (Fin 2) (Fin 2) O := !![0, 1; -1, 0]
-  have hg {K : Type} [Field K] (φ : O →+* K) : g.map φ = projectiveChartMatrix infty := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [g, projectiveChartMatrix]
-  have hG := Z.truncated_filtration_pairing_le_red c (by aesop) (hg ι) hy (le_max_right q (2 * n))
-  rw [toF, hg] at hG
-  have hO := sum_le_sum fun x (_ : x ∈ V) ↦ Z.integrated_reduction_order_monotone c x (le_max_left q (2 * n))
-  have hB := Z.HasAggregateStatusCap c (insert infty V) (max q (2 * n))
-  rw [sum_insert hV] at hB
-  let D : DivisorFiltrationData R 1 :=
-    ⟨fun _ ↦ projectiveChartMatrix infty, fun _ ↦ by simp [projective_chart_det_eq_one],
-      fun v w ↦ absurd (Subsingleton.elim v w), fun _ ↦ Z.reduceFiltration y, fun _ ↦ n,
-      fun _ ↦ Z.reduce_preserves_finite_level hy⟩
-  rw [reducedDivisorEval, ← show D.divisorFiltration.evaluationFiber p = Z.reduceFiltration y from generated_fiber_one_eq_input D p hp]
-  refine le_trans ?_ ((D.generated_integral_le_generic_pairing _).trans (FiniteGradedFamilyFiltration.generic_pairing_le_fiber_pairing _ _ hp))
-  simp [DivisorFiltrationData.divisorDegree]
-  linarith
-
 theorem reduced_eval_distribution_eq (c : FiniteGradedFamilyFiltration M) {p} (hp : p ≠ 0) {p'} (hp' : p' ≠ 0) :
     (Z.reducedDivisorEval c p).slopeMeasure = (c.evaluationFiber p').slopeMeasure := by
   refine ValuedFiltration.law_eq_of_tendsto_step_rank_eq (l := (⊤ : Filter Unit)) tendsto_const_nhds tendsto_const_nhds fun _ a ↦ ?_
@@ -666,17 +643,7 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
 
 
 open Finset Fintype in
-/-- A nonnegative finite family whose sum is bounded by each entry times a deficient cardinality factor has total bounded by the slack divided by the margin. -/
-theorem sum_le_of_pointwise_ratio_margin {V : Type} [Fintype V] [Nonempty V] (f : V → ℝ) (hf : ∀ v, 0 ≤ f v)
-    {κ o θ} (hθ : 0 < θ) (hκ : κ ≤ (card V : ℝ) * (1 - θ))
-    (hNormOrOrbitWitness : ∀ v', ∑ v, f v ≤ κ * f v' + o) v : f v ≤ (1 + 1 / θ) * max o 0 := by
-  obtain ⟨w, -, hw⟩ := exists_min_image univ f univ_nonempty
-  have h1 := card_nsmul_le_sum _ f _ hw
-  have h2 := mul_le_mul_of_nonneg_right hκ (hf w)
-  have h3 := hNormOrOrbitWitness w
-  have h4 := (le_div_iff₀ hθ).2 (show (card V : ℝ) * f w * θ ≤ max o 0 by grind)
-  linarith [le_max_left o 0, mul_nonneg hθ.le (mul_nonneg (Nat.cast_nonneg (card V)) (hf w)), single_le_sum (fun i _ ↦ hf i) (mem_univ v), div_eq_mul_one_div (max o 0) θ]
-
+open OnePoint Finset in
 open OnePoint Finset in
 /-- When the scale ratio lies below the cardinality by a positive relative margin, each integrated reduction order is bounded by the common error. -/
 theorem reduction_order_le_of_ratio_gap {k : ℕ} (D : DivisorFiltrationData M k) {lo hi : ℝ≥0} (hlo : 0 < lo) (hlh : lo ≤ hi) {θ : ℝ} (hθ : 0 < θ)
@@ -690,7 +657,14 @@ theorem reduction_order_le_of_ratio_gap {k : ℕ} (D : DivisorFiltrationData M k
     (hr : radialNorm (D.divisorFiltration.evaluationFiber (0, 1)) ≤ r) v :
     Z.integratedReductionOrder D.divisorFiltration (ι (u v) : OnePoint (primeFieldAlgClosure P)) q ≤
       (1 + 1 / θ) * max ((hi : ℝ) * b - α₁ - (hi / lo : ℝ) * α₂ + (1 + (hi / lo : ℝ)) * δ * r) 0 := by
-  refine sum_le_of_pointwise_ratio_margin _ (fun w ↦ Z.integrated_reduction_order_nonneg _ (ι (u w)) q) hθ hScaledWidthPowerLeLo (fun v' ↦ ?_) v
+  have sum_le_of_pointwise_ratio_margin [Fintype V] [Nonempty V] (f : V → ℝ) (hf : ∀ v, 0 ≤ f v) {κ o θ} (hθ : 0 < θ) (hκ : κ ≤ (card V : ℝ) * (1 - θ)) (hNormOrOrbitWitness : ∀ v', ∑ v, f v ≤ κ * f v' + o) : f v ≤ (1 + 1 / θ) * max o 0 := by
+    obtain ⟨w, -, hw⟩ := exists_min_image univ f univ_nonempty
+    have h1 := card_nsmul_le_sum _ f _ hw
+    have h2 := mul_le_mul_of_nonneg_right hκ (hf w)
+    have h3 := hNormOrOrbitWitness w
+    have h4 := (le_div_iff₀ hθ).2 (show (card V : ℝ) * f w * θ ≤ max o 0 by grind)
+    linarith [le_max_left o 0, mul_nonneg hθ.le (mul_nonneg (Nat.cast_nonneg (card V)) (hf w)), single_le_sum (fun i _ ↦ hf i) (mem_univ v), div_eq_mul_one_div (max o 0) θ]
+  refine sum_le_of_pointwise_ratio_margin _ (fun w ↦ Z.integrated_reduction_order_nonneg _ (ι (u w)) q) hθ hScaledWidthPowerLeLo (fun v' ↦ ?_)
   classical
   set κ : ℝ := (hi / lo : ℝ)
   have hl : (0 : ℝ) < lo := by simp_all
@@ -711,7 +685,26 @@ theorem reduction_order_le_of_ratio_gap {k : ℕ} (D : DivisorFiltrationData M k
       (mul_le_mul hR hd dist_nonneg ((radial_norm_nonneg H).trans hR))
     rw [Z.reduceFiltration_box_eq, cone_pairing_smul_right] at h'
     linarith
-  have hI := Z.infty_filtration_pairing_sub_deg_le D.divisorFiltration hy _ (show infty ∉ univ.image fun v ↦ (ι (u v) : OnePoint (primeFieldAlgClosure P)) by simp) q hp
+  have infty_filtration_pairing_sub_deg_le c {n} (hy : IsBoundedIntegralFiltration y n) V (hV : infty ∉ V) {p} (hp : p ≠ 0) : c.finiteJetPairing (projectiveChartMatrix infty) y n - c.degreeDefect + ∑ x ∈ V, Z.integratedReductionOrder c x q ≤ conePairing (Z.reducedDivisorEval c p) (Z.reduceFiltration y) := by
+    classical
+    let g : Matrix (Fin 2) (Fin 2) O := !![0, 1; -1, 0]
+    have hg {K : Type} [Field K] (φ : O →+* K) : g.map φ = projectiveChartMatrix infty := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [g, projectiveChartMatrix]
+    have hG := Z.truncated_filtration_pairing_le_red c (by aesop) (hg ι) hy (le_max_right q (2 * n))
+    rw [toF, hg] at hG
+    have hO := sum_le_sum fun x (_ : x ∈ V) ↦ Z.integrated_reduction_order_monotone c x (le_max_left q (2 * n))
+    have hB := Z.HasAggregateStatusCap c (insert infty V) (max q (2 * n))
+    rw [sum_insert hV] at hB
+    let D : DivisorFiltrationData R 1 :=
+      ⟨fun _ ↦ projectiveChartMatrix infty, fun _ ↦ by simp [projective_chart_det_eq_one],
+        fun v w ↦ absurd (Subsingleton.elim v w), fun _ ↦ Z.reduceFiltration y, fun _ ↦ n,
+        fun _ ↦ Z.reduce_preserves_finite_level hy⟩
+    rw [reducedDivisorEval, ← show D.divisorFiltration.evaluationFiber p = Z.reduceFiltration y from generated_fiber_one_eq_input D p hp]
+    refine le_trans ?_ ((D.generated_integral_le_generic_pairing _).trans (FiniteGradedFamilyFiltration.generic_pairing_le_fiber_pairing _ _ hp))
+    simp [DivisorFiltrationData.divisorDegree]
+    linarith
+  have hI := infty_filtration_pairing_sub_deg_le D.divisorFiltration hy _ (show infty ∉ univ.image fun v ↦ (ι (u v) : OnePoint (primeFieldAlgClosure P)) by simp) hp
   rw [sum_image (fun a _ b _ hab ↦ hu (coe_injective hab))] at hI
   have hg : (!![(1 : O), -u v'; 0, 1]).map ι = projectiveChartMatrix t := map_integral_shear_eq_affine_chart ι _
   have hJ := Z.truncated_filtration_pairing_le_red D.divisorFiltration (by simp) hg (hx v') hq
@@ -892,111 +885,6 @@ variable {𝔽 O : Type} [Field 𝔽] [CharZero 𝔽] [CommRing O] [IsDomain O] 
   {P : Nat.Primes} {𝔓 : Ideal O} (B : PrimeLocalScalarExtension 𝔽 O M P 𝔓)
 
 open ClosedSubspaceSystem Finset in
-/-- The progression order sum is bounded by the full rank budget minus the reduced jet rank weighted by depth after the valuation loss. -/
-theorem sum_progression_orders_le_rank_defect {ι : O →+* primeFieldAlgClosure P} {R : RankedSubspaceSystem.{0} (primeFieldAlgClosure P)} (Z : SubspaceReduction B ι R) (𝔟 : SaturatedGradedFamily M)
-    (u : O) {q} (hq : 1 ≤ q) (E e : ℕ) :
-    ∑ i : Fin q, B.infimalLocalShearDefect 𝔟 (u + ((P : ℕ) : O) * ((i : ℕ) : O)) E ≤
-      q * E * 𝔟.endomorphismRank - ((E : ℝ) - padicValNat (P : ℕ) ((P : ℕ) ^ (q - 1) * (q - 1).factorial)) *
-        RankedSubspaceSystem.subspaceRank (M := R) ((Z.reducedGradedSteps 𝔟 e).map (jetExtractionMatrix (projectiveChartMatrix ((ι u : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))) q e)) := by
-  classical
-  obtain ⟨D, V, L, hV, hL, hW, -⟩ := exists_arith_prog_vandermonde_factor P P.2 0 hq e
-  let g := homogeneousSubstitutionMatrix !![(1 : O), u; 0, 1] e
-  let W : Matrix (Fin q) (Fin e) O := toshiftedReference (O := O) D * g
-  let d := (P : ℕ) ^ (q - 1) * (q - 1).factorial
-  let w := padicValNat (P : ℕ) d
-  set t : ℝ := E - w
-  set S := B.localSubspaceOrderHom (𝔟.b e)
-  set X := B.ofComparison W S
-  let A (i : Fin q) := B.ofComparison (homogeneousEvaluationMatrix (u + (P : ℕ) * (i : ℕ), 1) e) S
-  let U := B.T.approx_tensor_pow (E : ℝ) (B.T.o.pow Unit)
-  let Uq := B.T.approx_tensor_pow (E : ℝ) (B.T.o.pow (Fin q))
-  let C := B.T.approx_tensor_pow t (B.T.o.pow (Fin q))
-  have hS := (B.local_image_pure_and_rank_eq (𝔟.b e)).1
-  have hX := B.iso_matrix_image_mem_closed W S hS.1
-  have hB : ∀ (κ : Type) [Fintype κ], B.T.o.pow κ ∈ B.T.C κ := fun _ _ ↦ B.T.base_pow_mem_closed
-  have hrow (i : Fin q) : B.T.rel (A i) U =
-      B.T.rel X (U.pullbackTensorValuation (reindexMatrix ℤ (fun _ : Unit ↦ i) * V)) := by
-    dsimp only [A]
-    rw [← RelativeRankSubspaceSystem.rel_matrix_map_eq_comap B.T.toRelativeRankSubspaceSystem, ← B.local_matrix_image_int_cast, B.local_matrix_image_comp]
-    congr 2
-    rw [← Matrix.mul_assoc, ← Matrix.map_mul, Matrix.mul_assoc, ← hV,
-      ScalarRestrictionCalculus.selector_mul_eq_row_reindex]
-    ext k j
-    have h := congrFun (congrFun (evaluation_matrix_mul_substitution
-      !![(1 : O), u; 0, 1] (((P : ℕ) : O) * (i : ℕ), 1) e) ()) j
-    simpa [arithProgVandermonde, homogeneousEvaluationMatrix, Matrix.mul_apply, add_comm] using h.symm
-  have hU : U.pow (Fin q) = Uq := by
-    simpa only [U, ClosedSubspaceSystem.subspace_pow_unit_eq] using (shift_pow_closed (T := B.T) (ι := Fin q) (E : ℝ)
-      (by simpa only [ClosedSubspaceSystem.subspace_pow_unit_eq] using hB Unit)).symm
-  let Y := X ⊓ Uq.pullbackTensorValuation V
-  have hY := B.T.inf_comap_mem_closed V X hX Uq (B.T.shift_mem_closed _ _ (hB _))
-  have hYC : Y ≤ C := by
-    have hh : L * V = (d : ℤ) • 1 := by simpa [d] using hL
-    have h := B.has_prime_shift_action Y hY (d : ℤ) (by dsimp [d]
-                                                        exact_mod_cast Nat.mul_ne_zero (pow_ne_zero _ P.2.ne_zero) (Nat.factorial_ne_zero _))
-    rw [padicValInt.of_nat] at h
-    have hC : B.T.approx_tensor_pow (w : ℝ) C = Uq := by
-      dsimp only [C, Uq]
-      rw [← shift_add_closed _ _ (hB _)]
-      congr 1
-      dsimp [t]
-      ring
-    apply (B.T.shift_le_shift_iff_closed (w : ℝ) hY (B.T.shift_mem_closed _ _ (hB _))).1
-    rw [hC, ← h, ← hh, ← subspace_map_map_eq_mul]
-    exact (subspace_map_mono L (subspace_map_le_iff_le_pullback.2 inf_le_right)).trans (ClosedSystemBasic.map_shift_base_pow_le _ _)
-  have hrel : B.T.rel X C ≤ ∑ i, B.T.rel (A i) U := by
-    calc
-      _ ≤ B.T.rel X (Uq.pullbackTensorValuation V) := by
-        rw [← B.T.rel_eq_rel_inf_right X (Uq.pullbackTensorValuation V)]
-        exact RelativeRankSubspaceSystem.rel_le_rel_of_right_ge B.T.toRelativeRankSubspaceSystem X hYC
-      _ ≤ _ := by
-        simp_rw [hrow]
-        let T := B.T
-        let R : TensorValuations.GaussianLatticeCalculus.LatticeRelativeRank (T.Sub (Fin q)) :=
-          ⟨T.rel, T.rel_eq_zero_of_le, T.rel_eq_rel_inf_right,
-            RelativeRankTheory.rel_sup_right_eq T.toRelativeRankSubspaceSystem, T.rel_add, T.strict⟩
-        let F : InfTopHom (T.Sub (Fin q)) (T.Sub (Fin q)) :=
-          ⟨⟨_, subspace_pullback_inf V⟩, subspace_pullback_top V⟩
-        rw [← hU, subspace_pow_eq_inf_pullbacks]
-        change R.rel X (F (univ.inf _)) ≤ _
-        rw [map_finset_inf]
-        simp_rw [← subspace_pullback_pullback_eq_mul]
-        exact R.rel_finset_inf_le_sum univ X _
-  have hX₀ :=
-    ((B.local_image_pullback_gc W).monotone_l hS.2.1).trans (B.iso_matrix_image_base_pow_le W)
-  let f := B.T.local_scalar_map_eq_valuation_shift X
-  have htf : t * f 1 ≤ f t := by
-    by_cases hE : w < E
-    swap
-    · exact (mul_nonpos_of_nonpos_of_nonneg (by aesop) ENNReal.toReal_nonneg).trans ENNReal.toReal_nonneg
-    have ht : 1 ≤ t := le_sub_iff_add_le'.2 (by exact_mod_cast hE)
-    have ht' := zero_lt_one.trans_le ht
-    have h := LocalRankComparison.monotoneOn_local_shift_div hX hX₀
-      zero_lt_one ht' ht
-    change f 1 / 1 ≤ f t / t at h
-    rw [div_one, le_div_iff₀ ht'] at h
-    linarith
-  have hpoint (i : Fin q) := B.local_order_le_mul_endomorphism_rank 𝔟 (u + (P : ℕ) * (i : ℕ)) E.cast_nonneg e
-  have hsum := sum_le_sum fun i (_ : i ∈ univ) ↦ (hpoint i).1
-  simp [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at hsum
-  have hm (i : Fin q) (_ : i ∈ univ) := (hpoint i).2.2
-  have h := ENNReal.toReal_mono (ENNReal.sum_ne_top.2 hm) hrel
-  rw [ENNReal.toReal_sum hm] at h
-  change f t ≤ _ at h
-  have hr : RankedSubspaceSystem.subspaceRank ((Z.reducedGradedSteps 𝔟 e).map (W.map ι)) = f 1 :=
-    Z.reduced_matrix_rank_eq_local_rank W (𝔟.b e)
-  have he : W.map ι = jetExtractionMatrix (projectiveChartMatrix (ι u : OnePoint _)) q e := by
-    rw [← map_integral_shear_eq_affine_chart ι u, map_jet_eq_map_trunc_mul_adjugate ι (by simp)]
-    simp only [W, g, Matrix.map_mul, show (!![(1 : O), -u; 0, 1]).adjugate = !![(1 : O), u; 0, 1] by simp]
-    refine congrArg (· * _) ?_
-    ext i j
-    have hd := hW i j
-    rw [show (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) = 1 by decide,
-      homogeneous_substitution_matrix_one, Matrix.mul_one] at hd
-    simpa [trunc, sub_eq_zero] using map_dvd (Int.castRingHom (primeFieldAlgClosure P)) hd
-  rw [← he, hr]
-  linarith
-
 open Finset in
 /-- The sum of local orders along a prime progression is at most the integrated scale factor times the truncated reduction order plus a quadratic rank error. -/
 theorem sum_progression_orders_le_jet_bound {ι : O →+* primeFieldAlgClosure P} {R : RankedSubspaceSystem.{0} (primeFieldAlgClosure P)} (Z : SubspaceReduction B ι R) {𝔟}
@@ -1013,8 +901,109 @@ theorem sum_progression_orders_le_jet_bound {ι : O →+* primeFieldAlgClosure P
   have hW : (w : ℝ) * j ≤ (2 * q) * (q * r) :=
     mul_le_mul (by exact_mod_cast hw) (sub_nonneg.mp (Z.scalar_extension_order_nonneg h x q)) (subspace_rank_nonneg _) (by positivity)
   change _ ≤ 2 * q ^ 2 * r + E * (q * r - j)
+  have sum_progression_orders_le_rank_defect {q} (hq : 1 ≤ q) (e : ℕ) : ∑ i : Fin q, B.infimalLocalShearDefect 𝔟 (u + ((P : ℕ) : O) * ((i : ℕ) : O)) E ≤
+        q * E * 𝔟.endomorphismRank - ((E : ℝ) - padicValNat (P : ℕ) ((P : ℕ) ^ (q - 1) * (q - 1).factorial)) *
+          RankedSubspaceSystem.subspaceRank (M := R) ((Z.reducedGradedSteps 𝔟 e).map (jetExtractionMatrix (projectiveChartMatrix ((ι u : primeFieldAlgClosure P) : OnePoint (primeFieldAlgClosure P))) q e)) := by
+    classical
+    obtain ⟨D, V, L, hV, hL, hW, -⟩ := exists_arith_prog_vandermonde_factor P P.2 0 hq e
+    let g := homogeneousSubstitutionMatrix !![(1 : O), u; 0, 1] e
+    let W : Matrix (Fin q) (Fin e) O := toshiftedReference (O := O) D * g
+    let d := (P : ℕ) ^ (q - 1) * (q - 1).factorial
+    let w := padicValNat (P : ℕ) d
+    set t : ℝ := E - w
+    set S := B.localSubspaceOrderHom (𝔟.b e)
+    set X := B.ofComparison W S
+    let A (i : Fin q) := B.ofComparison (homogeneousEvaluationMatrix (u + (P : ℕ) * (i : ℕ), 1) e) S
+    let U := B.T.approx_tensor_pow (E : ℝ) (B.T.o.pow Unit)
+    let Uq := B.T.approx_tensor_pow (E : ℝ) (B.T.o.pow (Fin q))
+    let C := B.T.approx_tensor_pow t (B.T.o.pow (Fin q))
+    have hS := (B.local_image_pure_and_rank_eq (𝔟.b e)).1
+    have hX := B.iso_matrix_image_mem_closed W S hS.1
+    have hB : ∀ (κ : Type) [Fintype κ], B.T.o.pow κ ∈ B.T.C κ := fun _ _ ↦ B.T.base_pow_mem_closed
+    have hrow (i : Fin q) : B.T.rel (A i) U =
+        B.T.rel X (U.pullbackTensorValuation (reindexMatrix ℤ (fun _ : Unit ↦ i) * V)) := by
+      dsimp only [A]
+      rw [← RelativeRankSubspaceSystem.rel_matrix_map_eq_comap B.T.toRelativeRankSubspaceSystem, ← B.local_matrix_image_int_cast, B.local_matrix_image_comp]
+      congr 2
+      rw [← Matrix.mul_assoc, ← Matrix.map_mul, Matrix.mul_assoc, ← hV,
+        ScalarRestrictionCalculus.selector_mul_eq_row_reindex]
+      ext k j
+      have h := congrFun (congrFun (evaluation_matrix_mul_substitution
+        !![(1 : O), u; 0, 1] (((P : ℕ) : O) * (i : ℕ), 1) e) ()) j
+      simpa [arithProgVandermonde, homogeneousEvaluationMatrix, Matrix.mul_apply, add_comm] using h.symm
+    have hU : U.pow (Fin q) = Uq := by
+      simpa only [U, ClosedSubspaceSystem.subspace_pow_unit_eq] using (shift_pow_closed (T := B.T) (ι := Fin q) (E : ℝ)
+        (by simpa only [ClosedSubspaceSystem.subspace_pow_unit_eq] using hB Unit)).symm
+    let Y := X ⊓ Uq.pullbackTensorValuation V
+    have hY := B.T.inf_comap_mem_closed V X hX Uq (B.T.shift_mem_closed _ _ (hB _))
+    have hYC : Y ≤ C := by
+      have hh : L * V = (d : ℤ) • 1 := by simpa [d] using hL
+      have h := B.has_prime_shift_action Y hY (d : ℤ) (by dsimp [d]
+                                                          exact_mod_cast Nat.mul_ne_zero (pow_ne_zero _ P.2.ne_zero) (Nat.factorial_ne_zero _))
+      rw [padicValInt.of_nat] at h
+      have hC : B.T.approx_tensor_pow (w : ℝ) C = Uq := by
+        dsimp only [C, Uq]
+        rw [← shift_add_closed _ _ (hB _)]
+        congr 1
+        dsimp [t]
+        ring
+      apply (B.T.shift_le_shift_iff_closed (w : ℝ) hY (B.T.shift_mem_closed _ _ (hB _))).1
+      rw [hC, ← h, ← hh, ← subspace_map_map_eq_mul]
+      exact (subspace_map_mono L (subspace_map_le_iff_le_pullback.2 inf_le_right)).trans (ClosedSystemBasic.map_shift_base_pow_le _ _)
+    have hrel : B.T.rel X C ≤ ∑ i, B.T.rel (A i) U := by
+      calc
+        _ ≤ B.T.rel X (Uq.pullbackTensorValuation V) := by
+          rw [← B.T.rel_eq_rel_inf_right X (Uq.pullbackTensorValuation V)]
+          exact RelativeRankSubspaceSystem.rel_le_rel_of_right_ge B.T.toRelativeRankSubspaceSystem X hYC
+        _ ≤ _ := by
+          simp_rw [hrow]
+          let T := B.T
+          let R : TensorValuations.GaussianLatticeCalculus.LatticeRelativeRank (T.Sub (Fin q)) :=
+            ⟨T.rel, T.rel_eq_zero_of_le, T.rel_eq_rel_inf_right,
+              RelativeRankTheory.rel_sup_right_eq T.toRelativeRankSubspaceSystem, T.rel_add, T.strict⟩
+          let F : InfTopHom (T.Sub (Fin q)) (T.Sub (Fin q)) :=
+            ⟨⟨_, subspace_pullback_inf V⟩, subspace_pullback_top V⟩
+          rw [← hU, subspace_pow_eq_inf_pullbacks]
+          change R.rel X (F (univ.inf _)) ≤ _
+          rw [map_finset_inf]
+          simp_rw [← subspace_pullback_pullback_eq_mul]
+          exact R.rel_finset_inf_le_sum univ X _
+    have hX₀ :=
+      ((B.local_image_pullback_gc W).monotone_l hS.2.1).trans (B.iso_matrix_image_base_pow_le W)
+    let f := B.T.local_scalar_map_eq_valuation_shift X
+    have htf : t * f 1 ≤ f t := by
+      by_cases hE : w < E
+      swap
+      · exact (mul_nonpos_of_nonpos_of_nonneg (by aesop) ENNReal.toReal_nonneg).trans ENNReal.toReal_nonneg
+      have ht : 1 ≤ t := le_sub_iff_add_le'.2 (by exact_mod_cast hE)
+      have ht' := zero_lt_one.trans_le ht
+      have h := LocalRankComparison.monotoneOn_local_shift_div hX hX₀
+        zero_lt_one ht' ht
+      change f 1 / 1 ≤ f t / t at h
+      rw [div_one, le_div_iff₀ ht'] at h
+      linarith
+    have hpoint (i : Fin q) := B.local_order_le_mul_endomorphism_rank 𝔟 (u + (P : ℕ) * (i : ℕ)) E.cast_nonneg e
+    have hsum := sum_le_sum fun i (_ : i ∈ univ) ↦ (hpoint i).1
+    simp [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul] at hsum
+    have hm (i : Fin q) (_ : i ∈ univ) := (hpoint i).2.2
+    have h := ENNReal.toReal_mono (ENNReal.sum_ne_top.2 hm) hrel
+    rw [ENNReal.toReal_sum hm] at h
+    change f t ≤ _ at h
+    have hr : RankedSubspaceSystem.subspaceRank ((Z.reducedGradedSteps 𝔟 e).map (W.map ι)) = f 1 :=
+      Z.reduced_matrix_rank_eq_local_rank W (𝔟.b e)
+    have he : W.map ι = jetExtractionMatrix (projectiveChartMatrix (ι u : OnePoint _)) q e := by
+      rw [← map_integral_shear_eq_affine_chart ι u, map_jet_eq_map_trunc_mul_adjugate ι (by simp)]
+      simp only [W, g, Matrix.map_mul, show (!![(1 : O), -u; 0, 1]).adjugate = !![(1 : O), u; 0, 1] by simp]
+      refine congrArg (· * _) ?_
+      ext i j
+      have hd := hW i j
+      rw [show (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ) = 1 by decide,
+        homogeneous_substitution_matrix_one, Matrix.mul_one] at hd
+      simpa [trunc, sub_eq_zero] using map_dvd (Int.castRingHom (primeFieldAlgClosure P)) hd
+    rw [← he, hr]
+    linarith
   have hle := ge_of_tendsto' (((Z.tendsto_rank_reduced_jet_images 𝔟 x q).const_mul ((E : ℝ) - w)).const_sub (q * E * r))
-    (B.sum_progression_orders_le_rank_defect Z 𝔟 u hq E)
+    (sum_progression_orders_le_rank_defect hq)
   linarith
 
 end PrimeLocalScalarExtension

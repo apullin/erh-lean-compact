@@ -2782,17 +2782,6 @@ private theorem dehomogenize_exponent_monomial (τ : Equiv.Perm (Fin 3)) (k : Te
   simp [dehomogenizeToBivariate, ← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.algebraMap_apply]
   ring
 
-/-- Recovers a homogeneous polynomial coefficient by extracting the corresponding two coefficients after dehomogenization. -/
-theorem dehomogenize_coeff_coeff_eq (τ : Equiv.Perm (Fin 3)) {f : MvPolynomial (Fin 3) K} (hf : f.IsHomogeneous n)
-    (m : TernaryDegreeIndices n) : ((dehomogenizeToBivariate K τ f).coeff (m.1 (τ 2))).coeff (m.1 (τ 0)) = f.coeff (exponentFinsupp m) := by
-  nth_rw 1 [homogeneous_eq_sum_coordinate_monomials hf]
-  simp only [map_sum, dehomogenize_exponent_monomial, Polynomial.finsetSum_coeff]
-  rw [Fintype.sum_eq_single m]
-  · simp
-  · intro k hk
-    by_cases h2 : k.1 (τ 2) = m.1 (τ 2) <;> simp [Polynomial.coeff_monomial, h2]
-    exact fun h0 ↦ absurd (exponent_eq_of_first_third_eq τ h0 h2) hk
-
 /-- States that permuting rows and columns puts a three by three matrix in block form with the given two by two block and final entry one. -/
 def IsPermutedBlockMatrix (g : Matrix (Fin 3) (Fin 3) K) (σ τ : Equiv.Perm (Fin 3))
     (h : Matrix (Fin 2) (Fin 2) K) :=
@@ -2800,26 +2789,32 @@ def IsPermutedBlockMatrix (g : Matrix (Fin 3) (Fin 3) K) (σ τ : Equiv.Perm (Fi
 
 variable {g : Matrix (Fin 3) (Fin 3) K} {σ τ : Equiv.Perm (Fin 3)} {h : Matrix (Fin 2) (Fin 2) K}
 
-/-- Dehomogenizes the row form product for a permuted block matrix to a monomial with a two variable row polynomial coefficient. -/
-theorem IsPermutedBlockMatrix.dehomogenize_prod_row_forms (hg : IsPermutedBlockMatrix g σ τ h) (a : Fin 3 → ℕ) : dehomogenizeToBivariate K τ (localFiltrationBoxDefect g a) =
-    Polynomial.monomial (a (σ 2)) (rowLinearPolynomial h 0 ^ a (σ 0) * rowLinearPolynomial h 1 ^ a (σ 1)) := by
-  have e (j k) : g (σ j) (τ k) = _ := congrFun (congrFun hg j) k
-  have hl (j) : dehomogenizeToBivariate K τ (windowLogLinearForm (g (σ j))) =
-      ![Polynomial.C (rowLinearPolynomial h 0), Polynomial.C (rowLinearPolynomial h 1), Polynomial.X] j := by
-    rw [windowLogLinearForm, ← Equiv.sum_comp τ, Fin.sum_univ_three]
-    fin_cases j <;> simp [e, dehomogenizeToBivariate, rowLinearPolynomial, Polynomial.algebraMap_apply]
-  rw [localFiltrationBoxDefect, map_prod, ← Equiv.prod_comp σ, Fin.prod_univ_three]
-  simp [hl, ← Polynomial.C_mul_X_pow_eq_monomial]
-
 /-- For a permuted block matrix, restricting the three variable action to a slice gives the two variable action of its block. -/
 theorem IsPermutedBlockMatrix.sym_power_action_comp_slice (hg : IsPermutedBlockMatrix g σ τ h) {d : ℕ} (hd : d ≤ n) (y : TernaryDegreeIndices n → W) :
     generated_subspace_action W (ternarySymPowerMatrix g n) y ∘ slice τ hd = generated_subspace_action W (homogeneousSubstitutionMatrix h (d + 1)) (y ∘ slice σ hd) := by
   funext r
+  have dehomogenize_coeff_coeff_eq {f : MvPolynomial (Fin 3) K} (hf : f.IsHomogeneous n) (m : TernaryDegreeIndices n) : ((dehomogenizeToBivariate K τ f).coeff (m.1 (τ 2))).coeff (m.1 (τ 0)) = f.coeff (exponentFinsupp m) := by
+    nth_rw 1 [homogeneous_eq_sum_coordinate_monomials hf]
+    simp only [map_sum, dehomogenize_exponent_monomial, Polynomial.finsetSum_coeff]
+    rw [Fintype.sum_eq_single m]
+    · simp
+    · intro k hk
+      by_cases h2 : k.1 (τ 2) = m.1 (τ 2) <;> simp [Polynomial.coeff_monomial, h2]
+      exact fun h0 ↦ absurd (exponent_eq_of_first_third_eq τ h0 h2) hk
   have hT (m' : TernaryDegreeIndices n) : ternarySymPowerMatrix g n (slice τ hd r) m' =
       ((dehomogenizeToBivariate K τ (localFiltrationBoxDefect g m'.1)).coeff (n - d)).coeff r := by
     simpa only [slice_exponent_third, slice_exponent_first] using!
-      (dehomogenize_coeff_coeff_eq τ (prod_row_forms_is_homogeneous g m') (slice τ hd r)).symm
-  simp only [Function.comp_apply, generated_subspace_action_apply, hT, hg.dehomogenize_prod_row_forms, Polynomial.coeff_monomial]
+      (dehomogenize_coeff_coeff_eq (prod_row_forms_is_homogeneous g m') (slice τ hd r)).symm
+  have dehomogenize_prod_row_forms (a : Fin 3 → ℕ) : dehomogenizeToBivariate K τ (localFiltrationBoxDefect g a) =
+      Polynomial.monomial (a (σ 2)) (rowLinearPolynomial h 0 ^ a (σ 0) * rowLinearPolynomial h 1 ^ a (σ 1)) := by
+    have e (j k) : g (σ j) (τ k) = _ := congrFun (congrFun hg j) k
+    have hl (j) : dehomogenizeToBivariate K τ (windowLogLinearForm (g (σ j))) =
+        ![Polynomial.C (rowLinearPolynomial h 0), Polynomial.C (rowLinearPolynomial h 1), Polynomial.X] j := by
+      rw [windowLogLinearForm, ← Equiv.sum_comp τ, Fin.sum_univ_three]
+      fin_cases j <;> simp [e, dehomogenizeToBivariate, rowLinearPolynomial, Polynomial.algebraMap_apply]
+    rw [localFiltrationBoxDefect, map_prod, ← Equiv.prod_comp σ, Fin.prod_univ_three]
+    simp [hl, ← Polynomial.C_mul_X_pow_eq_monomial]
+  simp only [Function.comp_apply, generated_subspace_action_apply, hT, dehomogenize_prod_row_forms, Polynomial.coeff_monomial]
   refine (Fintype.sum_of_injective (slice σ hd) (fun i j e ↦ Fin.ext (by rw [← slice_exponent_first σ hd i, e, slice_exponent_first])) _ _
     (fun x hx ↦ ?_) fun x ↦ ?_).symm
   · simp [if_neg fun h2 ↦ hx (exists_measure_of_slice_difference σ hd h2)]
@@ -3012,36 +3007,34 @@ variable {P : Type} [Fintype P] [DecidableEq P] {H : P → Matrix (Fin 3) (Fin 3
 include hH pairwise_distinct_directions
 
 open Finset in
-/-- There exists a homogeneous polynomial whose truncated jet equals one at the selected chart and zero at the other charts. -/
-theorem exists_homogeneous_jet_separator (q : ℕ) (x : P) : ∃ u : TernaryPolynomial K, u.IsHomogeneous ((Fintype.card P - 1) * (q * q)) ∧
-    ∀ y, X ^ q ∣ jetFiber (H y) u - if y = x then 1 else 0 := by
-  choose! l hl hl' using fun y hy ↦ pairwise_distinct_directions x y (Ne.symm hy)
-  let m := TernaryPolynomial.windowLogLinearForm ((H x)⁻¹ 2)
-  let w y := m ^ q - (m - TernaryPolynomial.windowLogLinearForm (l y)) ^ q
-  refine ⟨∏ y ∈ univ.erase x, w y ^ q, ?_, fun z ↦ ?_⟩
-  · have hm : m.IsHomogeneous 1 := TernaryPolynomial.linear_form_isHomogeneous_one _
-    simpa [card_erase_of_mem] using
-      MvPolynomial.IsHomogeneous.prod (univ.erase x) _ _ fun y _ ↦
-        ((hm.pow q).sub ((hm.sub (TernaryPolynomial.linear_form_isHomogeneous_one (l y))).pow q)).pow q
-  rw [map_prod]
-  split_ifs with hz
-  · subst z
-    refine prod_induction _ (fun a ↦ X ^ q ∣ a - 1)
-      (fun a _ ha hb ↦ by convert dvd_add (hb.mul_left a) ha using 1; ring) (by simp) fun y hy ↦ ?_
-    rw [_root_.map_pow]
-    refine dvd_trans ?_ (by simpa using sub_dvd_pow_sub_pow (jetFiber (H x) (w y)) 1 q)
-    simp [w, m, jet_substitution_inverse_rows (hH x), jet_substitution_linear_form, hl y (ne_of_mem_erase hy)]
-    apply pow_dvd_pow_of_dvd
-    simp
-  · rw [sub_zero, ← mul_prod_erase _ _ (mem_erase.2 ⟨hz, mem_univ z⟩), _root_.map_pow]
-    refine dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (dvd_trans ?_
-      (map_dvd (jetFiber (H z)) (sub_dvd_pow_sub_pow m _ q))) q) _
-    simp [jet_substitution_linear_form, hl' z hz]
-
 /-- At sufficiently high homogeneous degree, the chart jet maps admit right inverses that vanish under all other chart jet maps. -/
 theorem exists_orthogonal_jet_sections (q : ℕ) {n : ℕ} (hn : (Fintype.card P - 1) * (q * q) + q ≤ n) :
     ∃ S : P → Matrix (TernaryDegreeIndices n) (TriangularJetIndices q) K, ∀ x y, homogeneousJetMatrix (H x) q n * S y = if x = y then 1 else 0 := by
-  choose u hu hSeparatorCondition using exists_homogeneous_jet_separator hH pairwise_distinct_directions q
+  have exists_homogeneous_jet_separator (x : P) : ∃ u : TernaryPolynomial K, u.IsHomogeneous ((Fintype.card P - 1) * (q * q)) ∧
+      ∀ y, X ^ q ∣ jetFiber (H y) u - if y = x then 1 else 0 := by
+    choose! l hl hl' using fun y hy ↦ pairwise_distinct_directions x y (Ne.symm hy)
+    let m := TernaryPolynomial.windowLogLinearForm ((H x)⁻¹ 2)
+    let w y := m ^ q - (m - TernaryPolynomial.windowLogLinearForm (l y)) ^ q
+    refine ⟨∏ y ∈ univ.erase x, w y ^ q, ?_, fun z ↦ ?_⟩
+    · have hm : m.IsHomogeneous 1 := TernaryPolynomial.linear_form_isHomogeneous_one _
+      simpa [card_erase_of_mem] using
+        MvPolynomial.IsHomogeneous.prod (univ.erase x) _ _ fun y _ ↦
+          ((hm.pow q).sub ((hm.sub (TernaryPolynomial.linear_form_isHomogeneous_one (l y))).pow q)).pow q
+    rw [map_prod]
+    split_ifs with hz
+    · subst z
+      refine prod_induction _ (fun a ↦ X ^ q ∣ a - 1)
+        (fun a _ ha hb ↦ by convert dvd_add (hb.mul_left a) ha using 1; ring) (by simp) fun y hy ↦ ?_
+      rw [_root_.map_pow]
+      refine dvd_trans ?_ (by simpa using sub_dvd_pow_sub_pow (jetFiber (H x) (w y)) 1 q)
+      simp [w, m, jet_substitution_inverse_rows (hH x), jet_substitution_linear_form, hl y (ne_of_mem_erase hy)]
+      apply pow_dvd_pow_of_dvd
+      simp
+    · rw [sub_zero, ← mul_prod_erase _ _ (mem_erase.2 ⟨hz, mem_univ z⟩), _root_.map_pow]
+      refine dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (dvd_trans ?_
+        (map_dvd (jetFiber (H z)) (sub_dvd_pow_sub_pow m _ q))) q) _
+      simp [jet_substitution_linear_form, hl' z hz]
+  choose u hu hSeparatorCondition using exists_homogeneous_jet_separator
   generalize (Fintype.card P - 1) * (q * q) = D at hn hu
   let m (a : TriangularJetIndices q) : TernaryDegreeIndices (n - D) :=
     TernaryPolynomial.mk ![(a.2 : ℕ), (a.1 : ℕ) - a.2, n - D - a.1] (by simp [Fin.sum_univ_three]; omega)

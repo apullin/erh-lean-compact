@@ -1223,37 +1223,6 @@ private theorem centered_zero_bound {w : ShuktaAnalyticData L} {k : ℕ} (hk : 1
 
 open AdjacentProfileAveraging
 
-private theorem regular_shifted_system_theta_step (w : ShuktaAnalyticData L) {ω S}
-    {n : ℕ} {V γ e} {i₀ : ℕ}
-    {om} (hDigitWeightMeasurable : Measurable γ) (hγ : ∀ μ, γ μ ≤ 1) (he₀ : 0 ≤ e) (hi₀ : i₀ + 1 ≤ n)
-    (hom : IsBoundedDecreasingDigitProfile i₀ om) (hProfileLeScaleSubOne : ∀ i μ, (om i μ : ℝ) ≤ S - 1) (ht : w.IsRegularShiftedSystem ω S n (fun _ ↦ ![om, om]) V) :
-    w.IsRegularShiftedSystem ω S n (fun _ ↦ ![backwardAverageProfile γ e om, forwardAverageProfile e om]) V := by
-  let u := fun μ j ↦ (om j μ : ℝ)
-  have hm j : Measurable (u · j) := (hom.1 j).coe_nnreal_real
-  have ha μ : Antitone (u μ) :=
-    antitone_nat_of_succ_le fun j ↦ NNReal.coe_le_coe.2 (hom.2.2.1 j μ)
-  have hz μ j (hj : i₀ ≤ j) : u μ j = 0 := by simp [u, hom.2.2.2 j hj]
-  have hs := (om 0 0).2.trans (hProfileLeScaleSubOne 0 0)
-  let l := fun μ ↦ AdjacentProfileAveraging.backwardAverageProfile (γ μ) e (u μ)
-  let r := fun μ ↦ AdjacentProfileAveraging.forwardAverageProfile e (u μ)
-  have hl i μ : l μ i ≤ S := by
-    simpa using backward_average_le_weight_bound_add_one (hProfileLeScaleSubOne · μ) (hγ μ) he₀ hs i
-  have hr i μ : r μ i ≤ S := by
-    simpa using forward_average_le_weight_bound_add_one (hProfileLeScaleSubOne · μ) he₀ hs i
-  refine ⟨ht.1, ht.2.1, fun P hp ↦ ⟨fun i ↦ ?_, fun i j μ ↦ ?_, (ht.2.2 P hp).2.2⟩⟩ <;> fin_cases i
-  · refine bounded_profile_of_real_slices (g := l) (fun i ↦ ?_) hl
-      (fun μ ↦ upper_theta_profile_antitone_step (ha μ))
-      fun μ i hi ↦ upper_theta_profile_vanishes_past he₀ (hz μ) (by omega)
-    unfold l AdjacentProfileAveraging.backwardAverageProfile finPredSaturating
-    split_ifs <;> fun_prop
-  · refine bounded_profile_of_real_slices (g := r) (fun i ↦ ?_) hr
-      (fun μ ↦ lower_theta_profile_antitone_step (ha μ))
-      fun μ i hi ↦ lower_theta_profile_vanishes_past he₀ (hz μ) (by omega)
-    unfold r AdjacentProfileAveraging.forwardAverageProfile
-    fun_prop
-  · exact (coe_toNNReal' _).trans_le (max_le (hl j μ) (by linarith))
-  · exact (coe_toNNReal' _).trans_le (max_le (hr j μ) (by linarith))
-
 private theorem theta_step_overhead_le_pow_thirty {S G σ lam ρ₀ c : ℝ} (hS : 100 ≤ S) (hWitnessProperty : c ≤ S) (hG : 1 ≤ G)
     (hRegularGrowthScaleBound : log G ≤ S) (hσ : 1 ≤ σ) (hSigmaFixesCompl : σ ≤ S) (hConstructionWitness : 1 ≤ lam) (hLambdaLeG : lam ≤ G) (hRadiusLowerForCost : 4 ≤ ρ₀)
     (hρ : ρ₀ ≤ 200 * S ^ 2) :
@@ -1272,22 +1241,6 @@ private theorem theta_step_overhead_le_pow_thirty {S G σ lam ρ₀ c : ℝ} (hS
     _ ≤ S ^ 30 := by nlinarith [pow_le_pow_left₀ (by norm_num) hS 24, pow_pos hs 6]
 
 open Classical in
-/-- Bounds on the proportion of bad choices and the average good loss yield a choice with controlled weighted loss. -/
-private lemma exists_weighted_loss_le_of_average {Θ : Type} [Fintype Θ] [Nonempty Θ] (ω : PrimeWeightDistribution) (good : Θ → Nat.Primes → Prop)
-    (loss : Θ → Nat.Primes → ℝ) {o K : ℝ} (hK : 0 ≤ K)
-    (h1 : ∀ P ∈ ω.S, ((univ.filter fun θ ↦ ¬ good θ P).card : ℝ) / Fintype.card Θ ≤ o)
-    (h2 : ∀ P ∈ ω.S, (∑ θ, if good θ P then loss θ P else 0) / Fintype.card Θ ≤ o) :
-    ∃ θ, ∑ P ∈ ω.S, ω.w P * (if good θ P then loss θ P else K) ≤ (1 + K) * o := by
-  by_contra! h
-  have := sum_lt_sum_of_nonempty univ_nonempty fun θ _ ↦ h θ
-  rw [sum_const, card_univ, nsmul_eq_mul, sum_comm, ← one_mul (_ * ((1 + K) * o)), ← ω.prime_weights_sum_one, sum_mul] at this
-  refine not_lt.2 (sum_le_sum fun P hp ↦ ?_) this
-  rw [← mul_sum, sum_ite, sum_const, nsmul_eq_mul, ω.prime_weights_sum_one]
-  apply mul_le_mul_of_nonneg_left _ (ω.nonneg P)
-  have he := (div_le_iff₀ (by positivity)).mp (h2 P hp)
-  rw [← sum_filter] at he
-  linarith [mul_le_mul_of_nonneg_right ((div_le_iff₀ (by positivity)).mp (h1 P hp)) hK]
-
 open ThetaStepEstimates NumberField RingOfIntegers in
 set_option maxHeartbeats 800000 in
 /-- A two-coordinate approximation yields one for the updated profiles with explicit degree growth and an additional error of two divided by the scale. -/
@@ -1319,14 +1272,50 @@ theorem ShuktaAnalyticData.approximation_of_theta_step (w : ShuktaAnalyticData L
   have hradius4 : 4 ≤ radius := by nlinarith
   have hradius :=
     log_shift_radius_le_two_hundred_sq hHundredLeS hG1 hlogG hσ hSigmaFixesCompl
-  have ht' := regular_shifted_system_theta_step w hDigitWeightMeasurable hγ he₀ hi₀ hom hProfileLeScaleSubOne ht
+  have regular_shifted_system_theta_step {ω S} {V γ e} {om} (hDigitWeightMeasurable : Measurable γ) (hγ : ∀ μ, γ μ ≤ 1) (he₀ : 0 ≤ e) (hom : IsBoundedDecreasingDigitProfile i₀ om) (hProfileLeScaleSubOne : ∀ i μ, (om i μ : ℝ) ≤ S - 1) (ht : w.IsRegularShiftedSystem ω S n (fun _ ↦ ![om, om]) V) : w.IsRegularShiftedSystem ω S n (fun _ ↦ ![backwardAverageProfile γ e om, forwardAverageProfile e om]) V := by
+    let u := fun μ j ↦ (om j μ : ℝ)
+    have hm j : Measurable (u · j) := (hom.1 j).coe_nnreal_real
+    have ha μ : Antitone (u μ) :=
+      antitone_nat_of_succ_le fun j ↦ NNReal.coe_le_coe.2 (hom.2.2.1 j μ)
+    have hz μ j (hj : i₀ ≤ j) : u μ j = 0 := by simp [u, hom.2.2.2 j hj]
+    have hs := (om 0 0).2.trans (hProfileLeScaleSubOne 0 0)
+    let l := fun μ ↦ AdjacentProfileAveraging.backwardAverageProfile (γ μ) e (u μ)
+    let r := fun μ ↦ AdjacentProfileAveraging.forwardAverageProfile e (u μ)
+    have hl i μ : l μ i ≤ S := by
+      simpa using backward_average_le_weight_bound_add_one (hProfileLeScaleSubOne · μ) (hγ μ) he₀ hs i
+    have hr i μ : r μ i ≤ S := by
+      simpa using forward_average_le_weight_bound_add_one (hProfileLeScaleSubOne · μ) he₀ hs i
+    refine ⟨ht.1, ht.2.1, fun P hp ↦ ⟨fun i ↦ ?_, fun i j μ ↦ ?_, (ht.2.2 P hp).2.2⟩⟩ <;> fin_cases i
+    · refine bounded_profile_of_real_slices (g := l) (fun i ↦ ?_) hl
+        (fun μ ↦ upper_theta_profile_antitone_step (ha μ))
+        fun μ i hi ↦ upper_theta_profile_vanishes_past he₀ (hz μ) (by omega)
+      unfold l AdjacentProfileAveraging.backwardAverageProfile finPredSaturating
+      split_ifs <;> fun_prop
+    · refine bounded_profile_of_real_slices (g := r) (fun i ↦ ?_) hr
+        (fun μ ↦ lower_theta_profile_antitone_step (ha μ))
+        fun μ i hi ↦ lower_theta_profile_vanishes_past he₀ (hz μ) (by omega)
+      unfold r AdjacentProfileAveraging.forwardAverageProfile
+      fun_prop
+    · exact (coe_toNNReal' _).trans_le (max_le (hl j μ) (by linarith))
+    · exact (coe_toNNReal' _).trans_le (max_le (hr j μ) (by linarith))
+  have ht' := regular_shifted_system_theta_step hDigitWeightMeasurable hγ he₀ hom hProfileLeScaleSubOne ht
   obtain ⟨Θ, _, _, D, hD⟩ := hPrimaryStepRepresentation om hom (fun i μ ↦ by linarith [hProfileLeScaleSubOne i μ]) profile_gap_bounds hlip
   choose! E hE using fun P hp ↦ (hD P hp).2
   let K := S ^ 3 + radius + 5 + S ^ 2
   have hK0 : 0 ≤ K := by unfold K; positivity
   let loss θ P := dist ((D θ).projectiveNodeAverage P (w.A.res P) (w.toRationalShuktaData.assembleDigitBox P n ![om, om] (E P)))
     (w.toRationalShuktaData.assembleDigitBox P n ![backwardAverageProfile γ e om, forwardAverageProfile e om] (E P))
-  obtain ⟨θ, hloss⟩ := exists_weighted_loss_le_of_average ω (fun θ ↦ (D θ).IsDiscriminantCoprimePrime)
+  have exists_weighted_loss_le_of_average {Θ : Type} [Fintype Θ] [Nonempty Θ] (good : Θ → Nat.Primes → Prop) (loss : Θ → Nat.Primes → ℝ) {K : ℝ} (hK : 0 ≤ K) (h1 : ∀ P ∈ ω.S, ((univ.filter fun θ ↦ ¬ good θ P).card : ℝ) / Fintype.card Θ ≤ o) (h2 : ∀ P ∈ ω.S, (∑ θ, if good θ P then loss θ P else 0) / Fintype.card Θ ≤ o) : ∃ θ, ∑ P ∈ ω.S, ω.w P * (if good θ P then loss θ P else K) ≤ (1 + K) * o := by
+    by_contra! h
+    have := sum_lt_sum_of_nonempty univ_nonempty fun θ _ ↦ h θ
+    rw [sum_const, card_univ, nsmul_eq_mul, sum_comm, ← one_mul (_ * ((1 + K) * o)), ← ω.prime_weights_sum_one, sum_mul] at this
+    refine not_lt.2 (sum_le_sum fun P hp ↦ ?_) this
+    rw [← mul_sum, sum_ite, sum_const, nsmul_eq_mul, ω.prime_weights_sum_one]
+    apply mul_le_mul_of_nonneg_left _ (ω.nonneg P)
+    have he := (div_le_iff₀ (by positivity)).mp (h2 P hp)
+    rw [← sum_filter] at he
+    linarith [mul_le_mul_of_nonneg_right ((div_le_iff₀ (by positivity)).mp (h1 P hp)) hK]
+  obtain ⟨θ, hloss⟩ := exists_weighted_loss_le_of_average (fun θ ↦ (D θ).IsDiscriminantCoprimePrime)
     loss hK0 (fun P hp ↦ (hD P hp).1) (fun P hp ↦ (hE P hp).2)
   let nodes := D θ
   have ht1 := (one_le_pow₀ hS1).trans ht₀
@@ -1457,35 +1446,6 @@ open Setoid in
 private theorem determines_of_ker {Γ Δ : Type} {X : DigitSampleSpace → Γ} {Y : DigitSampleSpace → Δ}
     (h : ker X = ker Y) : IsDeterminedBy Y X := fun _ _ e ↦ h.le e
 
-/-- Decode each coordinate of a uniform block. The partition changes only if some
-coordinate fails to decode. -/
-private theorem dist_decoded_partition {K : Type} [Field K] (W : FilteredSubspaceSystem K)
-    {Γ Θ : σ → Type} [∀ i, Fintype (Γ i)] {m : ℕ} {S : ℝ} (hS : 100 ≤ S)
-    (hc : (Fintype.card σ : ℝ) ≤ S)
-    {Z : DigitSampleSpace → (i : σ) → Γ i} (hZ : IsLocallyUniform Z) (hH : H Z ≤ S ^ 2)
-    {F : DigitSampleSpace → σ → ZMod m} {Q : DigitSampleSpace → (i : σ) → Θ i}
-    (hU : Loc (commonRefinement F Q)) {dec : (i : σ) → ZMod m × Θ i → Γ i}
-    (hi : ∀ i, Function.Injective (dec i))
-    (he : ∀ i, uniformEventProb (fun o ↦ Z o i ≠ dec i (F o i, Q o i)) ≤ matrixDefectLogSum S / 4) :
-    dist (kernelPartitionFiltration W Z) (kernelPartitionFiltration W (commonRefinement F Q)) ≤ S⁻¹ ^ 6 := by
-  let G := fun o i ↦ dec i (F o i, Q o i)
-  have hk : Setoid.ker (commonRefinement F Q) = Setoid.ker G := by
-    ext a b
-    change (F a, Q a) = (F b, Q b) ↔ G a = G b
-    simp only [G, funext_iff, (hi _).eq_iff, Prod.mk.injEq, forall_and]
-  have hs : 0 < S := by linarith
-  rw [show kernelPartitionFiltration W (commonRefinement F Q) = kernelPartitionFiltration W G by
-    unfold kernelPartitionFiltration; rw [hk]]
-  rw [hZ.H] at hH
-  refine (dist_partition_le_of_mismatch_prob W hZ.1 (hU.comp fun x i ↦ dec i (x.1 i, x.2 i))
-    ((Set.ncard_le_card _).trans Nat.card_eq_fintype_card.le) ((Set.ncard_le_card _).trans Nat.card_eq_fintype_card.le)
-    (by positivity) (pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (by linarith))) ?_).trans
-    (twice_entropy_error_le_inv_pow_six hS (by positivity) le_rfl (log_natCast_nonneg _) hH)
-  refine (uniform_event_prob_mono fun _ ↦ Function.ne_iff.mp).trans ((FiniteEventUnion.fin_prob_exists_le_sum _).trans ?_)
-  refine (sum_le_card_nsmul _ _ _ fun i _ ↦ he i).trans ?_
-  rw [card_univ, nsmul_eq_mul]
-  exact IsSplitCodimOne.mul_quarter_defect_le_inv_pow_nineteen hS (Nat.cast_nonneg _) hc
-
 private theorem entropy_basis {D : Type} [Fintype D] [DecidableEq D]
     {q : σ → ℕ} [∀ i, NeZero (q i)] {Z : DigitSampleSpace → (i : σ) → modularBasisCoordinates D (q i)}
     (hZ : IsLocallyUniform Z) {S : ℝ} (hs : 0 ≤ S)
@@ -1584,11 +1544,29 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.split {w : ShuktaAnalyticData 
       ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcard (by linarith)) (sqrt_nonneg _)).trans
       (SplitEntropyBounds.scaled_entropy_error_le_inv_pow_four hS (by positivity) (by linarith) (by positivity) hlog))))
   have hT (i j μ) : a P i j μ ≤ T := (le_toNNReal_iff_coe_le hS0.le).2 (hbound i j μ)
+  have dist_decoded_partition {K : Type} [Field K] (W : FilteredSubspaceSystem K) {Γ Θ : σ → Type} [∀ i, Fintype (Γ i)] {m : ℕ} {Z : DigitSampleSpace → (i : σ) → Γ i} (hZ : IsLocallyUniform Z) (hH : H Z ≤ S ^ 2) {F : DigitSampleSpace → σ → ZMod m} {Q : DigitSampleSpace → (i : σ) → Θ i} (hU : Loc (commonRefinement F Q)) {dec : (i : σ) → ZMod m × Θ i → Γ i} (hi : ∀ i, Function.Injective (dec i)) (he : ∀ i, uniformEventProb (fun o ↦ Z o i ≠ dec i (F o i, Q o i)) ≤ matrixDefectLogSum S / 4) : dist (kernelPartitionFiltration W Z) (kernelPartitionFiltration W (commonRefinement F Q)) ≤ S⁻¹ ^ 6 := by
+    let G := fun o i ↦ dec i (F o i, Q o i)
+    have hk : Setoid.ker (commonRefinement F Q) = Setoid.ker G := by
+      ext a b
+      change (F a, Q a) = (F b, Q b) ↔ G a = G b
+      simp only [G, funext_iff, (hi _).eq_iff, Prod.mk.injEq, forall_and]
+    have hs : 0 < S := by linarith
+    rw [show kernelPartitionFiltration W (commonRefinement F Q) = kernelPartitionFiltration W G by
+      unfold kernelPartitionFiltration; rw [hk]]
+    rw [hZ.H] at hH
+    refine (dist_partition_le_of_mismatch_prob W hZ.1 (hU.comp fun x i ↦ dec i (x.1 i, x.2 i))
+      ((Set.ncard_le_card _).trans Nat.card_eq_fintype_card.le) ((Set.ncard_le_card _).trans Nat.card_eq_fintype_card.le)
+      (by positivity) (pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (by linarith))) ?_).trans
+      (twice_entropy_error_le_inv_pow_six hS (by positivity) le_rfl (log_natCast_nonneg _) hH)
+    refine (uniform_event_prob_mono fun _ ↦ Function.ne_iff.mp).trans ((FiniteEventUnion.fin_prob_exists_le_sum _).trans ?_)
+    refine (sum_le_card_nsmul _ _ _ fun i _ ↦ he i).trans ?_
+    rw [card_univ, nsmul_eq_mul]
+    exact IsSplitCodimOne.mul_quarter_defect_le_inv_pow_nineteen hS (Nat.cast_nonneg _) hcard
   have h3 := w.toRationalShuktaData.dist_split_digits_le_of_prob_bounds P h7
     (θ := θ) hprof (fun i μ ↦ hT i 0 μ) hT hd hZ.1 hX.1 (determines_of_ker kZ.symm) hZI (determines_of_ker kX.symm) hXI hU
-    (dist_decoded_partition _ hS hcard hZ hHZ hleft.1
+    (dist_decoded_partition _ hZ hHZ hleft.1
       (fun i ↦ hinj _) (fun i ↦ hdec (.inl i)))
-    (dist_decoded_partition _ hS hcard hX hHX hright.1
+    (dist_decoded_partition _ hX hHX hright.1
       (fun i ↦ hinj _) (fun i ↦ hdec (.inr i)))
     (f := fun i z ↦ w.readIndexedCoordinate P n (liftModularBasisVector b (z i))) (f' := fun i z ↦ w.readIndexedCoordinate P n (liftModularBasisVector b (z i)))
     (τ' := matrixDefectLogSum S / 4) (by positivity) (by linarith) (fun i ↦ hres (.inl i)) (fun i ↦ hres (.inr i))

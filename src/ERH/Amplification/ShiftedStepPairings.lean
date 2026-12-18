@@ -426,7 +426,7 @@ theorem splice_regular_and_order_bounds {h : NumberFieldLocalShuktaData L} (s : 
   · exact (isCone_admissible_elements h).finsetBoxFold fun j _ ↦ (partitionFiltration_replication_bound (hE.1.comp (· j))).smul _
 
 theorem isFiniteSupportImage_spliceConfig {h : NumberFieldLocalShuktaData L} (s : σ → ℝ≥0) {E : DigitSampleSpace → (∀ α, G α)} (hE : IsLocallyUniform E) :
-    IsFiniteSupportFiltrationImage h (spliceConfig h.W (fun α ω => E ω α) s) := open IndexedPartitionFiltration in by
+    IsFiniteSupportFiltrationImage h (spliceConfig h.W (fun α ω ↦ E ω α) s) := open IndexedPartitionFiltration in by
   obtain ⟨g, I, hd, hR⟩ := IsIndependentDigitFamily.exists_disjoint_support_realization
     ((locally_uniform_pi_iff (E := fun α ω ↦ E ω α)).mp hE).2
   choose x hx he using fun α ↦ show ∃ x : IndexedPartitionFiltration RichIndex, x.IsSupportedFiltration (I α) ∧
@@ -443,31 +443,28 @@ theorem isFiniteSupportImage_spliceConfig {h : NumberFieldLocalShuktaData L} (s 
   exact inv_smul_eq_iff.mpr ((splice_regular_and_order_bounds (h := h) s).1 g E hE).symm
 
 open Finset DigitProbabilityLemmas Prod in
-private theorem spliceConfig_box_smul_partition_eq {h : NumberFieldLocalShuktaData L} {s : σ → ℝ≥0} {s₀}
-    (hs : ∀ α, s α ≤ s₀) {V E' : DigitSampleSpace → (∀ α, G α)} (hV : IsLocallyUniform (commonRefinement V E')) :
-    spliceConfig h.W (fun α ω ↦ V ω α) s ⊞₂ s₀ • kernelPartitionFiltration h.W E' =
-      finsetBoxFold univ fun α ↦ s α • kernelPartitionFiltration h.W (commonRefinement (fun ω ↦ V ω α) fun ω ↦ E' ω α) ⊞₂
-        (s₀ - s α) • kernelPartitionFiltration h.W (fun ω ↦ E' ω α) := by
-  have hi := ((locally_uniform_pi_iff (E := fun α ω ↦ E' ω α)).mp (IsLocallyUniform.snd hV)).2
-  have hu := (locally_uniform_pi_iff (E := fun α ω ↦ (V ω α, E' ω α))).mp
-    (locally_uniform_comp_equiv hV (Equiv.arrowProdEquivProdArrow σ _ _).symm)
-  rw [(show s₀ • kernelPartitionFiltration h.W E' = finsetBoxFold univ fun α ↦ s₀ • kernelPartitionFiltration h.W (fun ω ↦ E' ω α) by
-    rw [← spliceConfig_one_eq_partitionFiltration h.W hi hi.1, spliceConfig, smul_box_fold_finset]
-    simp)]
-  refine (box_pair_exchange_identity (h := h) hu.2
-    (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg fst h) $ s α)
-    (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg snd h) s₀)).1.trans
-    (congrArg (finsetBoxFold univ) (funext fun α ↦ ?_))
-  haveI := h.extended_filtered_system_is_dense
-  have hi := (locally_uniform_pair_iff.1 $ hu.1 α).2.2
-  have hY c := smul_partFiltration2_mem_fixed_cone (h := h) hi.2.1 (determined_by_refl _) c
-  have hX := smul_partFiltration2_mem_fixed_cone (h := h) hi.1 (determined_by_refl _) $ s α
-  rw [(partition_joint_eq_box_of_indep hi).1, smul_box_distrib,
-    ← (box_dist_assoc_of_indep hi hX.1 hX.2 (hY $ s α).2 (hY $ s₀ - s α).2).2, smul_box_smul_same, add_tsub_cancel_of_le $ hs α]
-
 theorem interpolated_family_le_partition {h : NumberFieldLocalShuktaData L} {s : σ → ℝ≥0} {s₀ : ℝ≥0} (hs : ∀ α, s α ≤ s₀) :
     Le (fun E : DigitSampleSpace → (∀ α, G α) ↦ spliceConfig h.W (fun α ω ↦ E ω α) s) (fun E ↦ s₀ • kernelPartitionFiltration h.W E) := by
   intro E E' hE
+  have spliceConfig_box_smul_partition_eq {s₀} (hs : ∀ α, s α ≤ s₀) {V E' : DigitSampleSpace → (∀ α, G α)} (hV : IsLocallyUniform (commonRefinement V E')) : spliceConfig h.W (fun α ω ↦ V ω α) s ⊞₂ s₀ • kernelPartitionFiltration h.W E' =
+        finsetBoxFold univ fun α ↦ s α • kernelPartitionFiltration h.W (commonRefinement (fun ω ↦ V ω α) fun ω ↦ E' ω α) ⊞₂
+          (s₀ - s α) • kernelPartitionFiltration h.W (fun ω ↦ E' ω α) := by
+    have hi := ((locally_uniform_pi_iff (E := fun α ω ↦ E' ω α)).mp (IsLocallyUniform.snd hV)).2
+    have hu := (locally_uniform_pi_iff (E := fun α ω ↦ (V ω α, E' ω α))).mp
+      (locally_uniform_comp_equiv hV (Equiv.arrowProdEquivProdArrow σ _ _).symm)
+    rw [(show s₀ • kernelPartitionFiltration h.W E' = finsetBoxFold univ fun α ↦ s₀ • kernelPartitionFiltration h.W (fun ω ↦ E' ω α) by
+      rw [← spliceConfig_one_eq_partitionFiltration h.W hi hi.1, spliceConfig, smul_box_fold_finset]
+      simp)]
+    refine (box_pair_exchange_identity hu.2
+      (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg fst h) $ s α)
+      (fun α ↦ smul_partFiltration2_mem_fixed_cone (hu.1 α).1 (fun _ _ h ↦ congrArg snd h) s₀)).1.trans
+      (congrArg (finsetBoxFold univ) (funext fun α ↦ ?_))
+    haveI := h.extended_filtered_system_is_dense
+    have hi := (locally_uniform_pair_iff.1 $ hu.1 α).2.2
+    have hY c := smul_partFiltration2_mem_fixed_cone (h := h) hi.2.1 (determined_by_refl _) c
+    have hX := smul_partFiltration2_mem_fixed_cone (h := h) hi.1 (determined_by_refl _) $ s α
+    rw [(partition_joint_eq_box_of_indep hi).1, smul_box_distrib,
+      ← (box_dist_assoc_of_indep hi hX.1 hX.2 (hY $ s α).2 (hY $ s₀ - s α).2).2, smul_box_smul_same, add_tsub_cancel_of_le $ hs α]
   refine (spliceConfig_box_smul_partition_eq hs (IsLocallyUniform.joint_uniform_add_fiberwise hE id)).trans
     (Eq.trans ?_ (spliceConfig_box_smul_partition_eq hs hE).symm)
   refine congrArg (finsetBoxFold Finset.univ) (funext fun α ↦ ?_)
@@ -575,7 +572,7 @@ theorem radialNorm_unshifted_and_shifted_le (ST : StepTruncationTransferData w s
     (U : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (ST.intermModulus α)) (hU : IsLocallyUniform fun ω α ↦ U α ω)
     (Y : ∀ α, DigitSampleSpace → modularBasisCoordinates w.D (ST.D α * ST.h ^ 2)) (hY : IsLocallyUniform fun ω α ↦ Y α ω) :
     radialNorm (w.weightedProjectiveBox ST.unshiftedLiftPair (fun α ↦ (s α).toNNReal) U) ≤ s₀ * √(2 * card σ * z) ∧
-      radialNorm (w.weightedProjectiveBox ST.shiftedLiftPair (fun α => (s α).toNNReal) Y) ≤ s₀ * √(2 * card σ * z) := by
+      radialNorm (w.weightedProjectiveBox ST.shiftedLiftPair (fun α ↦ (s α).toNNReal) Y) ≤ s₀ * √(2 * card σ * z) := by
   have hT := sc.hundred_le_scale
   have hs0 α : 0 ≤ s α := by
     rcases hs α with h | ⟨h, -⟩
@@ -839,7 +836,7 @@ theorem shifted_box_bound_of_scale_transfer (L : Type) [Field L] [NumberField L]
       ((Equiv.prodShear (Equiv.refl _) fun y ↦ Equiv.addRight $ reduceBasisCoords B _ $ -(z * liftModularBasisVector B y)).trans $ Equiv.prodComm _ _)
       else Equiv.refl _) using 2 with ω
     funext α
-    by_cases hα : α ∈ A <;> simp [A', hα] <;> rfl
+    by_cases hα : α ∈ A <;> simp [A', hα]; rfl
   have hsl A α := locally_uniform_pair_iff.1 $ (locally_uniform_pi_iff.1 $ hpair A).1 α
   have residues A : ∀ P ∈ sc.ω.S, ∃ E, w.IsApproximateGaloisResidueFamily P sc.n (sc.τ / 4) E (V A) :=
     step_bound_of_rescaled_profile ST (A' A) Y $ hpair A
@@ -964,13 +961,13 @@ theorem shifted_box_bound_of_scale_transfer (L : Type) [Field L] [NumberField L]
       all_goals simp_all only [ne_eq, Sum.inl.injEq, false_or]
   have : w.W.IsDense := w.toNumberFieldLocalShuktaData.toExt.extended_filtered_system_is_dense
   have hsplit A : (g.β * sc.T).toNNReal • finsetBoxFold Finset.univ (F A) =
-      w.weightedProjectiveBox ST.unshiftedLiftPair (fun α => (s α).toNNReal) (A' A) ⊞₂ w.weightedProjectiveBox ST.shiftedLiftPair (fun α => (s α).toNNReal) Y := by
-    obtain ⟨K, hK, hmem, -⟩ := exists_flat_cone_of_indep_family (W := w.W)
-      (jointly_indep_sum_of_pairs (Z := A' A) (Z' := Y) (locally_uniform_pi_iff.1 $ hpair A).2 fun α => (hsl A α).2.2) (x := F A) fun k => by
+      w.weightedProjectiveBox ST.unshiftedLiftPair (fun α ↦ (s α).toNNReal) (A' A) ⊞₂ w.weightedProjectiveBox ST.shiftedLiftPair (fun α ↦ (s α).toNNReal) Y := by
+    obtain ⟨K, hK, hmem, -⟩ := exists_flat_cone_of_indep_family
+      (jointly_indep_sum_of_pairs (locally_uniform_pi_iff.1 $ hpair A).2 fun α ↦ (hsl A α).2.2) (x := F A) fun k ↦ by
       rcases k with i | i
-      · exact (isBoxSubcone_replicationBound_fixed (h := w.toNumberFieldLocalShuktaData) $ A' A i).smul _ _
+      · exact (isBoxSubcone_replicationBound_fixed $ A' A i).smul _ _
           ⟨(ST.unshiftedLiftPair i).replication_bound _ (hsl A i).1, (ST.unshiftedLiftPair i).fix _ (hsl A i).1⟩
-      · exact (isBoxSubcone_replicationBound_fixed (h := w.toNumberFieldLocalShuktaData) $ Y i).smul _ _
+      · exact (isBoxSubcone_replicationBound_fixed $ Y i).smul _ _
           ⟨(ST.shiftedLiftPair i).replication_bound _ (hsl A i).2.1, (ST.shiftedLiftPair i).fix _ (hsl A i).2.1⟩
     rw [step_box_bounds_of_admissible hK hmem, smul_box_distrib, smul_box_fold_finset, smul_box_fold_finset]
     simp only [F, ShuktaAnalyticData.weightedProjectiveBox, Sum.elim_inl, Sum.elim_inr, smul_smul, ← Real.toNNReal_mul widthPos.le, mul_div_cancel₀ _ widthPos.ne']
@@ -1031,12 +1028,12 @@ private theorem ShuktaAnalyticData.rational_box_comparison_of_prime_bounds {q in
   have hApproximationBudgetLe : w.fieldConstant * (sc.G + 1) ≤ (sc.G / sc.e) ^ 2 := by
     nlinarith only [mul_le_mul hAnalyticConstantBound (by linarith : sc.G + 1 ≤ sc.G / sc.e / 100 + 1) (by linarith) $ by linarith, hr]
   have hWitnessProperty : w.fieldConstant ≤ (sc.G / sc.e) ^ 2 := by linarith
-  obtain ⟨noisePartitionApprox, hyf, hyd, hNoiseApproxGoodPrimeBound⟩ := exists_rational_partition_approx w integerNodeProjectiveConv (σ := sc.G) (δ := sc.e) (by linarith) he
+  obtain ⟨noisePartitionApprox, hyf, hyd, hNoiseApproxGoodPrimeBound⟩ := exists_rational_partition_approx w integerNodeProjectiveConv (σ := sc.G) (by linarith) he
     (by linarith) hHG
   obtain ⟨baseFiltrationApprox, hya, hda⟩ := unshiftedLiftPair.approx U₀ hU
   have hΛ : ((sc.G / sc.e) ^ 2) ^ 10 ≤ sc.ω.Λ := by rw [← pow_mul]
                                                     exact sc.weight_normalizer_ge_error_ratio
-  obtain ⟨wz, hwz, hRationalBoxApproxDistLe, hProjectionGoodPrimeEstimate⟩ := exists_rational_box_approx w sc.ω hω (S := (sc.G / sc.e) ^ 2) (δ := sc.e) hScaleLowerBound hWitnessProperty
+  obtain ⟨wz, hwz, hRationalBoxApproxDistLe, hProjectionGoodPrimeEstimate⟩ := exists_rational_box_approx w sc.ω hω hScaleLowerBound hWitnessProperty
     hδ (by linarith) hGrowthLeRatioSq hLogGrowthCutoffLe hGrowthLeRatioSq hApproximationBudgetLe hΛ hya hyf
   have hApproxBoxDistLeThreeError : dist wz z ≤ 3 * sc.e := by
     have h := ConeCalculus.dist_box_le_sum_dist baseFiltrationApprox noisePartitionApprox (unshiftedLiftPair.Y U₀) $ kernelPartitionFiltration w.W Z
@@ -1133,7 +1130,7 @@ private theorem ShuktaAnalyticData.rational_box_comparison_of_prime_bounds {q in
   have hρ : ρ ≤ (24 * sc.e + 12 * φ) * sqrtTime := calc
     _ ≤ sc.e * (3 * sqrtTime) + (7 * sc.e + 4 * φ) * (3 * sqrtTime) := by
       dsimp only [ρ]
-      gcongr <;> linarith
+      gcongr; linarith
     _ = _ := by ring
   unfold conePairing
   nlinarith only [hSquaredDistBudgetDef, hSq, hρ, mul_nonneg he.le $ sqrt_nonneg sc.T,
@@ -1177,7 +1174,7 @@ theorem pairing_bound_of_scaled_comparison {x : IndexedPartitionFiltration RichI
   have hr := ValuedFiltration.dist_discretize_le_grid_mul_sqrt_val hδ (θ := 0) z
   rw [hm, Real.sqrt_one, mul_one, dist_comm] at hr
   simp at hl
-  have hc := (realization_has_gaussian_moment_bounds (W := w.W) hx).opposite_truncation_dist_eq hn
+  have hc := (realization_has_gaussian_moment_bounds hx).opposite_truncation_dist_eq hn
     (by rw [← NNReal.coe_pos, ha]
         positivity : (0 : ℝ≥0) < a) (k := 2) $ by norm_num
   rw [show (a : ℝ) ^ 2 * (2 * (2 : ℕ) * N ^ 2 / (a : ℝ) ^ 2) ^ 2 = (4 * e / 7) ^ 2 by rw [ha]
@@ -1280,7 +1277,7 @@ theorem ShuktaAnalyticData.HasApproximateProjectivePair.projective_pair_dist_le_
   have hW := (J.prime_pow_div_le hP).trans (by linarith [sc.mismatch_tolerance_pos] : sc.τ / 10 ≤ sc.τ)
   have hτ1 := tau_le_hundredth sc
   have hX' : IsLocallyUniform fun o (_ : Unit) ↦ X o := locally_uniform_comp_equiv hX (Equiv.funUnique Unit _).symm
-  obtain ⟨Θ, _, _, _, E, Q, dec, hi, hR, hu, -, hp⟩ := exists_uniform_remainder_quotient_split w (β := β) (q := fun _ ↦ q) (n := sc.n) hX'
+  obtain ⟨Θ, _, _, _, E, Q, dec, hi, hR, hu, -, hp⟩ := exists_uniform_remainder_quotient_split w (β := β) hX'
     (local_const_variable ()) (indep_const_of_local hX'.1) hSp fun _ ↦ by
       exact_mod_cast (div_le_one $ Nat.cast_pos.2 $ NeZero.pos q).1 $ hW.trans $ by linarith
   have hU := locally_uniform_comp_equiv hu $ Equiv.piUnique _
@@ -1296,7 +1293,7 @@ theorem ShuktaAnalyticData.HasApproximateProjectivePair.projective_pair_dist_le_
   rw [log_modulus_bound_of_projective_cutoff w.explicit_digit_interval_criteria P J.prefixAggregate.1 J.supp (sc.has_bounded_filtration_support P hP).1, ← (partitionFiltration_eq_of_mutual_factor (fun _ _ h ↦ congrArg dec h) fun _ _ h ↦ hi () h)] at h1
   have habs := abs_pairing_sub_le_norm_mul_dist c (kernelPartitionFiltration (w.A.res P) X) (kernelPartitionFiltration (w.A.res P) fun o ↦ dec (E o, Q o))
   erw [cone_pairing_comm c, cone_pairing_comm c, h1] at habs
-  have hd := dist_partitionFiltration2_le_two_fano (w.A.res P) hX.1 (hU.1.comp dec) hdec (T := sc.T)
+  have hd := dist_partitionFiltration2_le_two_fano (w.A.res P) hX.1 (hU.1.comp dec) hdec
     (by linarith) $ by simpa [w.card_modular_basis_coordinates, Real.log_pow] using J.log_modulus_le_budget
   have := radial_norm_nonneg $ J.Y X
   rw [show 4 * sc.e / sc.T = 2 * (2 * sc.e / sc.T) by ring]
