@@ -977,7 +977,6 @@ def ThresholdClass.polynomialThresholds (A : ℕ) (hA : 1 ≤ A) : ThresholdClas
     have h2 := mul_le_mul_of_nonneg_left
       (le_self_pow₀ hC (by omega : A ≠ 0)) (zero_le_one.trans hK)
     rw [mul_pow] at h1
-    show _ ≤ (K * (a * K ^ A) + K) * C ^ A
     linarith
 
 /-- Tensor powers admit arbitrarily accurate exponential approximations modulo integers using subexponentially many dyadic sign transforms. -/
@@ -1658,7 +1657,7 @@ theorem IsIntegralRestriction.sum_restricts_direct_sum {S : ι → (∀ v, X v) 
     IsIntegralRestriction (∑ i, S i) (coordinateProduct T) := by
   choose A ha using h
   refine ⟨fun v x z ↦ A z.1 v x z.2, fun x ↦ ?_⟩
-  simp [tensor_direct_sum_eq_sum, apply_local_matrices_sum, Finset.sum_apply]
+  simp [tensor_direct_sum_eq_sum, apply_local_matrices_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [apply_local_matrices_on_support _ (fun _ ↦ Sigma.mk i) (fun _ ↦ sigma_mk_injective)
     fun _ ↦ mem_mk_range_of_summand_ne_zero]
@@ -1668,7 +1667,7 @@ theorem SpectralResolution.sum_restricts_direct_sum {S : ι → (∀ v, X v) →
     SpectralResolution (∑ i, S i) (coordinateProduct T) := by
   choose A ha using h
   refine ⟨fun v x z ↦ A z.1 v x z.2, fun x ↦ ?_⟩
-  simp [tensor_direct_sum_eq_sum, apply_local_matrices_sum, Finset.sum_apply]
+  simp [tensor_direct_sum_eq_sum, apply_local_matrices_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [apply_local_matrices_on_support _ (fun _ ↦ Sigma.mk i) (fun _ ↦ sigma_mk_injective)
     fun _ ↦ mem_mk_range_of_summand_ne_zero]
@@ -1970,7 +1969,6 @@ theorem dist_box_boundary_le_one (hs : s < h) (e : HeckeAnalyticTransfer (κ * h
   have hp : (0 : ℤ) < 2 * h := by omega
   have hq := Nat.div_mul_le_self j.val h
   have hr := Nat.lt_div_mul_add (a := j.val) (by omega : 0 < h)
-  zify at hq hr hs
   refine (rotated_dist_le_of_abs_sub_le ?_ ?_).trans_eq Int.cast_one <;> cases c <;>
     simp [rescaledDigitWeight, boundaryToEdge, baseTower, coarsenBoundary, box, wrappedSlotIndex] <;>
     (try split_ifs) <;> simp [abs_le, le_sub_iff_add_le,
@@ -1988,7 +1986,7 @@ def HasLiftThreshold (O : ThresholdClass) (p : ℝ → ℕ → Prop) : Prop :=
   ∃ n₀ ∈ O.mem, ∀ C : ℝ, 1 ≤ C → ∀ n : ℕ, n₀ C ≤ n → p C n
 
 theorem HasLiftThreshold.mono (h : O.HasLiftThreshold p) (hpq : ∀ C, 1 ≤ C → ∀ n, p C n → q C n) : O.HasLiftThreshold q :=
-  h.imp fun _ ↦ .imp_right fun h C hC n hn ↦ hpq C hC n (h C hC n hn)
+  by grind [HasLiftThreshold]
 
 theorem HasLiftThreshold.exceptional_bound_of_comparison (h : O.HasLiftThreshold p) (h' : O.HasLiftThreshold q) : O.HasLiftThreshold fun C n ↦ p C n ∧ q C n := by
   obtain ⟨f, hf, h⟩ := h
@@ -2206,7 +2204,7 @@ protected theorem HasDyadicSignApprox.tensorProductLocalFactorization (h : HasDy
   have hi : applyLocalMatrices I U = U := funext fun z ↦ by
     simp [I, applyLocalMatrices, prod_ite_zero, ← funext_iff]
   have E j := congrFun (tensor_mul_apply_local_matrices (fun v a b ↦ (A j v a b : ℚ)) I T U) x
-  simp [hi, I, apply_ite] at E
+  simp [hi, I] at E
   simp [← abs_mul, sub_mul, sum_mul, div_mul_eq_mul_div, mul_assoc, applySignMatrices,
     hn, y, z, apply_ite, ← E, tensorProductLocalFactorization]
 
@@ -2262,7 +2260,6 @@ theorem IsAsymptoticApproxRestriction.of_forall_pos_approximation (hT : Integral
     | zero => simp
     | succ a ih =>
       rw [Fin.sum_univ_castSucc, pow_succ, ← Int.ediv_ediv_of_nonneg (by positivity)]
-      simp only [hd] at ih ⊢
       grind
   intro η heta
   let d := η / (2 * card V + 1)
@@ -2280,8 +2277,7 @@ theorem IsAsymptoticApproxRestriction.of_forall_pos_approximation (hT : Integral
       rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
       nlinarith [quadratic_le_exp_of_nonneg (show 0 ≤ d * n by positivity), mul_le_mul_of_nonneg_right h2C n.cast_nonneg]
     have he : 9 + 4 / d ^ 2 ≤ E := by linarith [(div_le_iff₀ h0).1 hl, self_le_real_exp (d * n)]
-    nlinarith [Nat.lt_floor_add_one (E ^ 2), log_two_gt_d9, self_le_real_exp (d * n), show 0 ≤ 4 / d ^ 2 by positivity,
-      mul_le_mul_of_nonneg_right he (exp_pos (d * n)).le, Nat.cast_nonneg (α := ℝ) a]
+    nlinarith [Nat.lt_floor_add_one (E ^ 2), log_two_gt_d9, self_le_real_exp (d * n), show 0 ≤ 4 / d ^ 2 by positivity]
   generalize exp (exp (d * n)) = H at hA hd
   obtain ⟨ι, _, R, c, Z, hcard, hR, hE⟩ := hA θ
   choose q hq hH hr using fun i ↦ (hR i).1
@@ -2321,7 +2317,7 @@ theorem IsAsymptoticApproxRestriction.of_forall_pos_approximation (hT : Integral
   grind
   simp [← e.symm.sum_comp, sum_prod_type, fun i ↦ eq_sub_of_add_eq (hw i x).symm]
   have ht (i) : |c i * R i x - z i * (q i * (R i x : ℝ)) / 2 ^ a| ≤ H ^ 2 / 2 ^ a := by
-    have hqi : (0 : ℝ) < q i := by exact_mod_cast hq i
+    have hqi : (0 : ℝ) < q i := by bound
     rw [show c i * (R i x : ℝ) - _ =
         Int.fract (c i / q i * 2 ^ a) * q i * R i x / 2 ^ a by unfold z Int.fract
                                                                field_simp,
@@ -2329,13 +2325,13 @@ theorem IsAsymptoticApproxRestriction.of_forall_pos_approximation (hT : Integral
     have := Int.fract_lt_one (c i / q i * 2 ^ a)
     gcongr <;> first | exact (hR i).2 x | nlinarith [hH i]
   convert (abs_add_le _ _).trans (add_le_add (hE x) ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun i (_ : i ∈ univ) ↦ ht i))) |>.trans ?_ using 2
+    (sum_le_sum fun i _ ↦ ht i))) |>.trans ?_ using 2
   simp
   ring
   simp
   refine (add_le_add le_rfl ?_).trans (exp_neg_add_exp_neg_le (by nlinarith) le_rfl)
   grw [hcard]
-  rwa [← mul_div_assoc]
+  grind
 
 /-- Uniform approximations with exponential height and subexponential term count imply asymptotic approximate restriction for an integral target. -/
 theorem IsAsymptoticApproxRestriction.of_exponential_height_approx (hT : Integral T) (r : ℝ)
@@ -2593,25 +2589,22 @@ theorem finite_jet_pairing_ge_profile_term (h₀ : E.IsOffDivisor (0, 1)) (hu : 
   have hd : (1 : Matrix (Fin 2) (Fin 2) ℚ).det ≠ 0 := by simp
   refine Eq.trans_le ?_ (sum_le_sum (f := fun e ↦ padicValInt ℓ u * ((B (e + 1)).finiteJetPairing 1 z R - z.slopeMoment * E.asymptoticSlope (e + 1)) -
       2 * R * A.localMatrixDefectReal ℓ (ev 0 (e + 1)) (L (e + 1))) fun e _ ↦ ?_)
-  simp only [sum_sub_distrib, ← mul_sum, show ∑ e ∈ range (2 * r), E.asymptoticSlope (e + 1) = r + ∑ v, (E.z v).slopeMoment from (sum_range_sub (subspaceRank <| L ·) _).trans (by simpa [r, GradedSaturation.rank_fin_zero_subspace, A.mass, sum_add_distrib, totalWindowRadius, add_comm] using (zero_add (2 * r) ▸ E.rank_divisor_level_above_width 0 :))]
+  simp [sum_sub_distrib, ← mul_sum, show ∑ e ∈ range (2 * r), E.asymptoticSlope (e + 1) = r + ∑ v, (E.z v).slopeMoment from (sum_range_sub (subspaceRank <| L ·) _).trans (by simpa [r, GradedSaturation.rank_fin_zero_subspace, A.mass, sum_add_distrib, totalWindowRadius, add_comm] using (zero_add (2 * r) ▸ E.rank_divisor_level_above_width 0 :))]
   rw [FiniteGradedFamilyFiltration.finiteJetPairing, integral_congr_ae (g := fun a ↦ (B (E.signedRelRank a)).finiteJetPairing 1 z R - if a ≤ 0 then z.slopeMoment else 0) ?_, integral_grid_step_eq_finset_sum one_pos (r := r)]
   simp only [mul_one, sum_sub_distrib, sum_ite, (by ext
                                                     simp
-                                                    omega : filter (fun i : ℤ ↦ (i : ℝ) ≤ 0) (Ioc (-r) r) = Ioc (-r : ℤ) 0), card_Ioc,
-    sum_const_zero, sum_const, nsmul_eq_mul, jets fun e ↦ (B e).finiteJetPairing 1 z R, zero_sub, neg_neg, toNat_natCast]
+                                                    omega : filter (fun i : ℤ ↦ (i : ℝ) ≤ 0) (Ioc (-r) r) = Ioc (-r : ℤ) 0), card_Ioc, sum_const, jets fun e ↦ (B e).finiteJetPairing 1 z R, zero_sub, neg_neg, toNat_natCast]
   ring
   simp [DivisorFiltrationData.signedRelRank, ceil_le]
   intro a ha
-  have : ⌈a⌉ ≤ -r := ceil_le.2 (by simpa using ha)
+  have : ⌈a⌉ ≤ -r := ceil_le.2 (by simp_all)
   simp [(SaturatedGradedFamily.ext (funext fun i ↦ by
       rw [const_top_family_apply]
       apply E.divisor_generated_eq_top_of_radius_lt
-      dsimp [DivisorFiltrationData.signedRelRank, r] at *
-      omega) : B (E.signedRelRank a) = .const ⊤), PolynomialBundleEstimates.const_bundle_cutoff_pairing_eq hd hz, pairing_unit_step_top_eq_moment, show a ≤ 0 by linarith]
+      grind [DivisorFiltrationData.signedRelRank]) : B (E.signedRelRank a) = .const ⊤), PolynomialBundleEstimates.const_bundle_cutoff_pairing_eq hd hz, pairing_unit_step_top_eq_moment, show a ≤ 0 by linarith]
   intro a ha
-  have : r < ⌈a⌉ := lt_ceil.2 (by simpa using ha)
-  simp [(by dsimp [DivisorFiltrationData.signedRelRank, r] at *
-            omega : E.signedRelRank a = 0), (SaturatedGradedFamily.ext (funext fun _ ↦ (divisor_generated_zero_eq_bot _ _).trans coordinate_product_bot.symm) : B 0 = .const ⊥), show ¬ a ≤ 0 by linarith, PolynomialBundleEstimates.const_bundle_cutoff_pairing_eq hd hz, unit_step_bot_eq_zero, cone_pairing_zero_left]
+  have : r < ⌈a⌉ := lt_ceil.2 (by simp_all)
+  simp [(by grind [DivisorFiltrationData.signedRelRank] : E.signedRelRank a = 0), (SaturatedGradedFamily.ext (funext fun _ ↦ (divisor_generated_zero_eq_bot _ _).trans coordinate_product_bot.symm) : B 0 = .const ⊥), show ¬ a ≤ 0 by linarith, PolynomialBundleEstimates.const_bundle_cutoff_pairing_eq hd hz, unit_step_bot_eq_zero]
   filter_upwards [Measure.ae_ne volume 0] with a ha
   simp [lt_iff_le_and_ne, ha]
   rfl
@@ -2619,7 +2612,7 @@ theorem finite_jet_pairing_ge_profile_term (h₀ : E.IsOffDivisor (0, 1)) (hu : 
   have key := local_eval_rel_le_of_jet_truncation (Γ := L e) (H := (B e).jetFiber 1 (2 * R))
     ℓ hu
     (fun i j hij ↦ z.anti (sub_le_sub_left (Nat.cast_le.2 hij) (R : ℝ)))
-    (by simpa [two_mul, add_comm] using hz.2.1)
+    (by simpa [two_mul] using hz.2.1)
     (fun i ↦ by rw [local_order_hom_eq_realization]
                 exact_mod_cast shift_local_step_le_tensor_point p fin.1 (padicValInt ℓ u) R i)
     (by simp [L, integerMatrixSubspaceImage, cast_int_affine_eval_matrix, E.divisor_eval_rank_eq_increment hoff, E.divisor_eval_rank_eq_increment h₀])
@@ -2632,7 +2625,7 @@ theorem finite_jet_pairing_ge_profile_term (h₀ : E.IsOffDivisor (0, 1)) (hu : 
   have h := toReal_mono (by finiteness) key
   rw [toReal_add (ne_top_of_le_ne_top (by finiteness) (le_self_add.trans key)) ofReal_ne_top,
     toReal_add (by finiteness) ofReal_ne_top] at h
-  simp (disch := simp [mul_nonneg, subspace_rank_nonneg]) only [toReal_mul, toReal_natCast, toReal_ofReal] at h
+  simp (disch := simp [mul_nonneg, subspace_rank_nonneg]) at h
   rw [rank_jet_fiber _ hd, divisor_generated_rank_eq_slope] at h
   rw [localSubspacePointValue, local_order_hom_eq_realization]
   apply le_trans _ (rank_shift_sub_rel_le_centered_value p (p.pure _) _ _ R)
@@ -2968,7 +2961,7 @@ lemma ValuationLocalRelation.nonempty_integral_realization {V V' : Val} (h : V.L
 
 
 variable [V₀ : Val]
-lemma indicator_and_eq_mul (p q : Prop) : (unitStep (p ∧ q) : ValuationLaurentAlgebra) = unitStep p * unitStep q := (prop_indicator_mul p q).symm
+lemma indicator_and_eq_mul (p q : Prop) : (unitStep (p ∧ q) : ValuationLaurentAlgebra) = unitStep p * unitStep q := by grind [unitStep]
 lemma indicator_forall_eq_prod {J : Type} [Fintype J] (p : J → Prop) : (unitStep (∀ j, p j) : ValuationLaurentAlgebra) = ∏ j, unitStep (p j) :=
   (prod_prop_indicator p).symm
 lemma ValuationComparisonCircuits.sum_indicator_eq_left_apply {A} [Fintype A] {p : A → Prop} {q : Prop} (a : A) (h : ∀ b, p b ↔ b = a ∧ q) :
@@ -3563,7 +3556,7 @@ theorem binaryBlockVal {R : Type} [Fintype R] {v : R → ℕ} (statusFlagWeight 
     by_cases hj : ∃ r, v r = j
     obtain ⟨r, rfl⟩ := hj
     simp [E, centeredExponentVector, Finsupp.single_apply, statusFlagWeight.eq_iff]
-    grind [hr r]
+    grind
     simp [E, centeredExponentVector, not_exists.1 hj,
       Finsupp.notMem_support_iff.1 fun hs ↦ hj (hw e he j hs)]
   intro P hP L
@@ -3627,7 +3620,8 @@ lemma sum_split_states_grouped_by_false (w : (U → Bool) → ℚ) (g : U → Va
     ∑ st : U → ValuationSplitState, w (fun u ↦ decide (st u = some false)) * ∏ u, g u (st u) =
       ∑ S : U → Bool, w S * ∏ u, cond (S u) (g u (some false)) (∑ t, g u t - g u (some false)) := by
   have hf u (S : Bool) : cond S (g u (some false)) (∑ t, g u t - g u (some false)) = ∑ t, unitStep (S = decide (t = some false)) * g u t := by
-    cases S <;> simp; ring
+    cases S <;> simp
+    ring
   simp_rw [hf, Fintype.prod_sum, mul_sum, prod_mul_distrib, prod_prop_indicator, ← funext_iff]
   rw [sum_comm]
   simp_rw [mul_left_comm (w _), sum_indicator_eq_right_apply]

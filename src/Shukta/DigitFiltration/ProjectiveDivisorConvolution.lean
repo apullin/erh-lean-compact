@@ -86,7 +86,7 @@ def EnumeratesNodes (nd : Fin k ↪ OnePoint K) (N : Finset (OnePoint K)) : Prop
 def nodeEnumeration (N : Finset (OnePoint K)) : Fin N.card ↪ OnePoint K := N.equivFin.symm.toEmbedding.trans (.subtype _)
 
 theorem node_enumeration_spec (N : Finset (OnePoint K)) : EnumeratesNodes (nodeEnumeration N) N := by
-  simp [EnumeratesNodes, nodeEnumeration, Function.Embedding.coe_trans, Set.range_comp, Set.image_univ]
+  simp [EnumeratesNodes, nodeEnumeration, Set.image_univ]
 theorem node_at_mem (N : Finset (OnePoint K)) (v : Fin N.card) : nodeEnumeration N v ∈ N := (N.equivFin.symm v).2
 
 theorem sum_node_at_eq_finset_sum {α A : Type*} [AddCommMonoid A] (N : Finset α) (F : α → A) :
@@ -106,7 +106,8 @@ theorem EnumeratesNodes.exists_finite_presentation_of_nonzero {k' : ℕ} {target
       ∀ w ∉ Set.range e, targetNodes w ∉ N := by
   choose f hf using fun v ↦ (h' (nd v)).1 (sub ((h _).2 ⟨v, rfl⟩))
   exact ⟨⟨f, fun a b e ↦ nd.injective (by grind)⟩, hf,
-    fun w hw hN ↦ hw (by obtain ⟨i, hi⟩ := (h _).1 hN; exact ⟨i, targetNodes.injective ((hf i).trans hi)⟩)⟩
+    fun w hw hN ↦ hw (by obtain ⟨i, hi⟩ := (h _).1 hN
+                         exact ⟨i, targetNodes.injective ((hf i).trans hi)⟩)⟩
 end Sets
 
 variable [Infinite K] (h : EnumeratesNodes nd N) (z : OnePoint K → DigitFiltration M) (s : OnePoint K)
@@ -164,7 +165,7 @@ theorem projective_conv_eq_rounded {R : ℕ} (hz : ∀ v ∈ N, IsBoundedIntegra
 theorem projective_conv_eq_divisor_fiber {k : ℕ} (D : DivisorFiltrationData M k) (nd : Fin k → OnePoint K) (hN : ∀ v, v ∈ N ↔ v ∈ Set.range nd)
     (hg : ∀ v, D.windowLogLinearForm v (toRealCoordinates (nd v)) = 0) (hz : ∀ v, D.z v = z (nd v)) : projectiveConv p N z s = D.divisorFiltration.evaluationFiber (toRealCoordinates s) := by
   have hR : ∀ v, D.R v ≤ D.totalWindowRadius := fun v ↦ single_le_sum (by simp) (by simp)
-  have rounded_conv_eq_of_enumeration (R : ℕ) (hR : ∀ v, D.R v ≤ R) : roundedConv N z R s = D.divisorFiltration.evaluationFiber (toRealCoordinates s) := (EnumeratesNodes.rounded_conv_eq_of_enumeration (nd := ⟨nd, node_injective_of_factor_zero D hg⟩) hN z s R).trans
+  have rounded_conv_eq_of_enumeration (R : ℕ) (hR : ∀ v, D.R v ≤ R) := (EnumeratesNodes.rounded_conv_eq_of_enumeration (nd := ⟨nd, node_injective_of_factor_zero D hg⟩) hN z s R).trans
       (divisor_fiber_eq_indexed_round_conv _ (fun v ↦ z (nd v)) R s D hg fun v ↦ by rw [← hz v, ((D.int v).mono (hR v)).truncateToIntegralFiltration]).symm
   refine (projective_conv_eq_rounded p N z s fun v hv ↦ ?_).trans (rounded_conv_eq_of_enumeration _ hR)
   obtain ⟨i, rfl⟩ := (hN v).1 hv
@@ -177,11 +178,11 @@ theorem projective_conv_eq_of_zero_extension {N N' : Finset (OnePoint K)} (h : N
   obtain ⟨e, hn, out⟩ := (node_enumeration_spec N).exists_finite_presentation_of_nonzero (node_enumeration_spec N') h
   simp [conv_eq_indexed_canonical]
   refine tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s) ((tendsto_indexed_conv_approx p _ _ s).congr fun f ↦ ?_)
-  simp only [indexedConvApprox, scaledConv]
+  simp [indexedConvApprox, scaledConv]
   symm
   congr 1
-  exact indexed_round_conv_zero_extension _ _ _ _ e (fun v ↦ by simp [hn v])
-    (fun v ↦ by simp [hn v]) fun w hw ↦ by simp [h0 _ (node_at_mem N' w) (out w hw)]
+  exact indexed_round_conv_zero_extension _ _ _ _ e (fun v ↦ by simp_all)
+    (fun v ↦ by simp_all) fun w hw ↦ by simp [h0 _ (node_at_mem N' w) (out w hw)]
 /-- The distance between two projective convolutions is bounded by the sum of the input distances over the nodes. -/
 theorem dist_projective_conv_le : dist (projectiveConv p N z s) (projectiveConv p N z' s) ≤ ∑ v ∈ N, dist (z v) (z' v) := by
   rw [conv_eq_indexed_canonical, conv_eq_indexed_canonical, ← sum_node_at_eq_finset_sum]
@@ -190,7 +191,7 @@ private theorem dist_conv_le_card_mul {x y : OnePoint K → DigitFiltration M} {
     (h : ∀ v ∈ N, dist (x v) (y v) ≤ r) :
     dist (projectiveConv p N x s) (projectiveConv p N y s) ≤ N.card * r :=
   (dist_projective_conv_le p N x y s).trans <| by
-    simpa [nsmul_eq_mul] using sum_le_card_nsmul _ _ _ h
+    simpa using sum_le_card_nsmul _ _ _ h
 
 theorem projective_conv_zero : projectiveConv p N (fun _ ↦ (0 : DigitFiltration M)) s = 0 := by
   rw [projective_conv_eq_of_zero_extension p _ s (empty_subset N) fun _ _ _ ↦ rfl]
@@ -217,14 +218,13 @@ theorem degree_projective_conv : (projectiveConv p N z s).slopeMoment = ∑ v �
   simp [indexedConvApprox, scaledConv, indexedStep, ValuedFiltration.slope_moment_smul, degree_indexed_round_conv, mul_sum, nodeEnumeration]
 /-- The law of a projective convolution is independent of the evaluation point. -/
 theorem norm_projective_conv_eq (s' : OnePoint K) : radialNorm (projectiveConv p N z s) = radialNorm (projectiveConv p N z s') := by
-  simp only [conv_eq_indexed_canonical]
-  have h := ValuedFiltration.law_eq_of_tendsto_step_rank_eq
+  simp [conv_eq_indexed_canonical]
+  rw [← sq_eq_sq₀ (radial_norm_nonneg _) (radial_norm_nonneg _),
+    ValuedFiltration.radial_norm_sq_eq_slope_second_moment, ValuedFiltration.radial_norm_sq_eq_slope_second_moment, (ValuedFiltration.law_eq_of_tendsto_step_rank_eq
     (tendsto_indexed_conv_approx p (nodeEnumeration N) (fun v ↦ z (nodeEnumeration N v)) s)
     (tendsto_indexed_conv_approx p (nodeEnumeration N) (fun v ↦ z (nodeEnumeration N v)) s') fun f a ↦ by
-      simp only [indexedConvApprox, scaledConv, smul_filtration_step (inv_ne_zero (level_scale_ne_zero _ f))]
-      exact indexed_round_conv_step_rank_eq ..
-  rw [← sq_eq_sq₀ (radial_norm_nonneg _) (radial_norm_nonneg _),
-    ValuedFiltration.radial_norm_sq_eq_slope_second_moment, ValuedFiltration.radial_norm_sq_eq_slope_second_moment, h]
+      simp [indexedConvApprox, scaledConv, smul_filtration_step (inv_ne_zero (level_scale_ne_zero _ f))]
+      exact indexed_round_conv_step_rank_eq ..)]
 /-- Stepwise inclusion at every node implies stepwise inclusion of the resulting convolution. -/
 theorem projective_conv_step_mono (h : ∀ v ∈ N, ∀ a, (z v).step a ≤ (z' v).step a) (a : ℝ) :
     (projectiveConv p N z s).step a ≤ (projectiveConv p N z' s).step a := by
@@ -246,10 +246,12 @@ theorem projective_conv_pair [DecidableEq (OnePoint K)] {a b : OnePoint K} (h : 
   rw [(show EnumeratesNodes (⟨![a, b], fun i j _ ↦ by fin_cases i <;> fin_cases j <;> simp_all⟩ : Fin 2 ↪ OnePoint K) {a, b} from fun v ↦ by aesop).conv_smul_box_eq]
   exact tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s) <| ((continuous_cone_box.tendsto _).comp
     ((tendsto_scaled_round p (z a)).prodMk_nhds (tendsto_scaled_round p (z b)))).congr fun f ↦ by
-      simp [indexedConvApprox, scaledConv, indexed_round_conv_fin_two, smul_box_distrib, indexedStep]; rfl
+      simp [indexedConvApprox, scaledConv, indexed_round_conv_fin_two, smul_box_distrib]
+      rfl
 theorem projective_conv_singleton (a : OnePoint K) : projectiveConv p {a} z s = z a := by
   rw [(show EnumeratesNodes (⟨fun _ ↦ a, fun _ _ _ ↦ Subsingleton.elim ..⟩ : Fin 1 ↪ OnePoint K) {a} from fun v ↦ by aesop).conv_smul_box_eq]
-  exact tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s) <| (tendsto_scaled_round p (z a)).congr fun f ↦ by rw [indexedConvApprox, scaledConv, indexed_round_conv_fin_one]; rfl
+  exact tendsto_nhds_unique (tendsto_indexed_conv_approx p _ _ s) <| (tendsto_scaled_round p (z a)).congr fun f ↦ by rw [indexedConvApprox, scaledConv, indexed_round_conv_fin_one]
+                                                                                                                     rfl
 /-- Transporting the nodes and evaluation point by inverse Frobenius while scaling the inputs scales the convolution by the same prime power. -/
 theorem projective_conv_frobenius [DecidableEq (OnePoint K)] (e : ℕ) :
     projectiveConv p (N.image (inverseIterate p e)) (fun v ↦ (p : ℝ≥0) ^ e • z ((Λ).up e v)) (inverseIterate p e s) =
@@ -263,7 +265,8 @@ theorem projective_conv_prime_nodes_smul [Algebra (ZMod p) K] (C : Finset (OnePo
     projectiveConv p (C.map (primePointEmbedding p)) (fun v ↦ (p : ℝ≥0) ^ e • z v) (inverseIterate p e s) =
       (p : ℝ≥0) ^ e • projectiveConv p (C.map (primePointEmbedding p)) z s := by
   classical
-  rw [← projective_conv_frobenius, show (C.map (primePointEmbedding p)).image (inverseIterate p e) = C.map (primePointEmbedding (K := K) p) by ext; simp [down_prime_point_embedding]]
+  rw [← projective_conv_frobenius, show (C.map (primePointEmbedding p)).image (inverseIterate p e) = C.map (primePointEmbedding (K := K) p) by ext
+                                                                                                                                               simp [down_prime_point_embedding]]
   refine projective_conv_congr_nodes p _ _ _ _ fun v hv ↦ ?_
   obtain ⟨u, -, rfl⟩ := mem_map.1 hv
   rw [(down_prime_point_embedding p e u).2]
@@ -343,11 +346,11 @@ theorem exists_model_of_scaled_integral (f : ℕ) {y : OnePoint K → DigitFiltr
   rw [← projective_conv_frobenius]
   refine (projective_conv_eq_divisor_fiber p _ _ _ D e ((node_enumeration_spec N).imageUnderEmbedding _)
     (fun v ↦ ?_) (fun v ↦ ?_)).symm
-  · simp only [DivisorFiltrationData.windowLogLinearForm, hg]
+  · simp [DivisorFiltrationData.windowLogLinearForm, hg]
     exact (chart_row_eval_eq_zero_iff (e v) _).2 rfl
   · change D.z v = (p : ℝ≥0) ^ f • y (Λ.up f (Λ.inverseIterate f (nodeEnumeration N v)))
     rw [Λ.up_apply_inverse_iterate]
-    exact hz v
+    simp_all
 
 /-- Convergence of every input on the finite node set implies convergence of the projective convolution. -/
 theorem tendsto_projective_conv_nodes {y : ℕ → OnePoint K → DigitFiltration M} {z : OnePoint K → DigitFiltration M}
@@ -382,14 +385,13 @@ theorem norm_conv_le_norm_conv_map {M' : RankedSubspaceSystem.{0} K} (d : RankPr
     ((tendsto_conv_approx p N w s').dist tendsto_const_nhds) fun f ↦ ?_
   classical
   have e v : (scaledDivisorData Λ N w f).z v = d.actOnFiltration2 ((scaledDivisorData Λ N z f).z v) := by
-    simp only [scaledDivisorData, nodeDivisorData, truncateToIntegralFiltration, w, ← d.filtration_morphism_smul]
+    simp [scaledDivisorData, nodeDivisorData, truncateToIntegralFiltration, w, ← d.filtration_morphism_smul]
     refine ValuedFiltration.ext (funext fun a ↦ ?_)
-    simp only [RankPreservingSubspaceMorphism.filtration_action_step2, step_discretize_levels, step_truncate_range]
+    simp [step_discretize_levels, step_truncate_range]
     split_ifs <;> simp [d.image_top_eq_top, d.morphism_image_bot]
-  have h := generated_fiber_norm_le_of_map d (scaledDivisorData Λ N z f) (scaledDivisorData Λ N w f) rfl e
-    _ _ (projective_coordinates_ne_zero (Λ.inverseIterate f s)) (projective_coordinates_ne_zero (Λ.inverseIterate f s'))
   change radialNorm (convApprox Λ N z s f) ≤ radialNorm (convApprox Λ N w s' f)
-  simpa only [convApprox, radial_norm_smul] using mul_le_mul_of_nonneg_left h (NNReal.coe_nonneg ((Λ.Q f)⁻¹))
+  simpa only [convApprox, radial_norm_smul] using mul_le_mul_of_nonneg_left (generated_fiber_norm_le_of_map d (scaledDivisorData Λ N z f) (scaledDivisorData Λ N w f) rfl e
+    _ _ (projective_coordinates_ne_zero (Λ.inverseIterate f s)) (projective_coordinates_ne_zero (Λ.inverseIterate f s'))) (NNReal.coe_nonneg ((Λ.Q f)⁻¹))
 
 /-- Compatibility with a fixed opposite pair is preserved by projective convolution of compatible inputs. -/
 theorem compatible_projective_conv {n n' : DigitFiltration M} (hn : IsOppositeFiltration n n') (hk : ∀ v ∈ N, IsSplitAlongFiltration n n' (z v)) :
@@ -417,19 +419,19 @@ theorem projective_conv_box_smul_common {n n' : DigitFiltration M} (hn : IsOppos
     let x v := scaledRound p f (z v)
     let u := scaledRound p f n
     let y v := x v ⊞₂ (m v / q : ℝ≥0) • u
-    have hq := prime_pow_nnreal_ne_zero p f
     have hround : q • u = truncateToIntegralFiltration r (q • n) := by
       change (p : ℝ≥0) ^ f • scaledRound p f n = truncateToIntegralFiltration r ((p : ℝ≥0) ^ f • n)
       rw [← IndexedConvolution.frobenius_scale_eq_prime_pow (K := K) p f, scaledRound,
-        IndexedConvolution.indexedStep, IndexedConvolution.level_scale_smul_inv_smul, mul_comm f]; rfl
-    obtain ⟨P, -, hP, sub⟩ := exists_common_cell_realization hn (inv_ne_zero hq) 0 r
+        IndexedConvolution.indexedStep, IndexedConvolution.level_scale_smul_inv_smul, mul_comm f]
+      rfl
+    obtain ⟨P, -, hP, sub⟩ := exists_common_cell_realization hn (inv_ne_zero (prime_pow_nnreal_ne_zero p f)) 0 r
     rw [inv_inv, ValuedFiltration.translate_levels_zero, ← hround] at hP
     have scale (b : ℝ≥0) : (p : ℝ≥0) ^ (f + f) * (b / q) = b * q := by
       rw [pow_add]
       change q * q * (b / q) = _
       field_simp
     have eq v : (p : ℝ≥0) ^ (f + f) • y v = (p : ℝ≥0) ^ (f + f) • x v ⊞₂ (m v : ℝ≥0) • P.z := by
-      simp only [y, smul_box_distrib, smul_smul, scale, hP]
+      simp [y, smul_box_distrib, smul_smul, scale, hP]
     have int v : IsBoundedIntegralFiltration ((p : ℝ≥0) ^ (f + f) • x v) (p ^ f * r) := by
       rw [pow_add, mul_smul]
       exact_mod_cast (integral_smul_scaled_round p f (z v)).smul (p ^ f)
@@ -536,7 +538,7 @@ theorem lax {M' : RankedSubspaceSystem.{0} K} (π : RankContractingSubspaceMap M
 theorem conv_restrict_eq_of_pairing_le (A : DigitSubspace M) (hA : conePairing (unitStep A) (projectiveConv p N z s) ≤ ∑ v ∈ N, conePairing (unitStep A) (z v)) :
     projectiveConv p N (fun v ↦ restrictFiltrationToInterval A ⊥ bot_le (z v)) s = restrictFiltrationToInterval A ⊥ bot_le (projectiveConv p N z s) := by
   refine ValuedFiltration.eq_of_filtration_le_of_moment_ge (fun a ↦ ?_)
-    (by simpa [degree_projective_conv, interval_filtration_mean_eq_pairing_sub, unit_step_bot_eq_zero, cone_pairing_zero_left, sub_zero] using hA)
+    (by simpa [degree_projective_conv, interval_filtration_mean_eq_pairing_sub, unit_step_bot_eq_zero] using hA)
   obtain ⟨π, hπ⟩ := exists_subspace_inclusion_rank_map A
   have e T : transportData A ⊥ bot_le Unit (π.app Unit T) = T := by
     obtain ⟨S, rfl⟩ := interval_subspace_order_map_surjective A ⊥ bot_le Unit T
@@ -550,7 +552,7 @@ theorem conv_support_card_mul {R : ℝ} (hz : ∀ v ∈ N, (z v).HasPrimeSupport
     simpa [ValuedFiltration.translate_zero_eq_const, projective_conv_zero, sum_const, nsmul_eq_mul]
       using projective_conv_shift p N (fun _ ↦ (0 : DigitFiltration M)) s fun _ ↦ c
   refine ValuedFiltration.bounded_support_iff_const_bounds.2 ⟨fun a ↦ ?_, fun a ↦ ?_⟩
-  · simpa [hc, mul_neg] using projective_conv_step_mono p N _ z s (fun v hv ↦ (ValuedFiltration.bounded_support_iff_const_bounds.1 (hz v hv)).1) a
+  · simpa [hc] using projective_conv_step_mono p N _ z s (fun v hv ↦ (ValuedFiltration.bounded_support_iff_const_bounds.1 (hz v hv)).1) a
   · simpa [hc] using projective_conv_step_mono p N z _ s (fun v hv ↦ (ValuedFiltration.bounded_support_iff_const_bounds.1 (hz v hv)).2) a
 
 /-- For bounded inputs the squared discrepancy between quotient and convolution is controlled by the support, input norms and kernel rank. -/
@@ -562,7 +564,7 @@ theorem dist_sq_quotient_conv_le {R : ℝ} (hR : 0 ≤ R) (hz : ∀ v ∈ N, (z 
     (conv_support_card_mul p N _ s fun v statusFlagWeight ↦ restrict_preserves_support ⊤ O le_top (hz v statusFlagWeight)) fun a ↦ by
       rw [restrict_filtration_step, ← hπ Unit]
       exact lax p N z s π _ (fun v _ b ↦ by aesop) a
-  simp only [degree_projective_conv, interval_filtration_mean_eq_pairing_sub, ValuedFiltration.pairing_unit_step_top_eq_moment, sum_sub_distrib] at hd
+  simp [degree_projective_conv, interval_filtration_mean_eq_pairing_sub, ValuedFiltration.pairing_unit_step_top_eq_moment] at hd
   have hO : radialNorm (unitStep O) = √(subspaceRank O) := by
     rw [← Real.sqrt_sq (radial_norm_nonneg _), ValuedFiltration.radial_norm_unit_step_sq]
     rfl
@@ -636,7 +638,6 @@ theorem exists_small_rank_quotient_conv {ε : ℝ} (hε : 0 < ε) : ∃ δ > 0, 
     simpa only [sum_const_zero] using tendsto_finsetSum N fun v _ ↦ ValuedFiltration.tendsto_dist_truncate_nat (z v)
   obtain ⟨n, hn⟩ := (h₀.eventually_lt_const (show 0 < ε / 4 by positivity)).exists
   let A : ℝ≥0 := n
-  have hA := hn
   set B := 2 * (N.card * (A : ℝ)) * (2 * ∑ v ∈ N, radialNorm ((z v).truncateRange A))
   have hB : 0 ≤ B := by have := sum_nonneg fun v (_ : v ∈ N) ↦ radial_norm_nonneg ((z v).truncateRange A)
                         positivity
@@ -673,11 +674,10 @@ theorem projective_conv_ultralimit (hx : ∀ v ∈ N, ValuedFiltration.IsUltrafi
     obtain ⟨A, hA⟩ := exists_common_truncation_radius N hx (half_pos hε)
     obtain ⟨e, he⟩ := ((ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) √C).eventually_le_const (half_pos hε)).exists
     let q : ℝ≥0 := p ^ e
-    have hq : q ≠ 0 := pow_ne_zero _ (NeZero.ne _)
     have hB : (q⁻¹ : ℝ≥0) * √C ≤ ε / 2 := by simpa [q, div_eq_inv_mul] using he
     refine ⟨e, ⌈q * A⌉₊, fun v i ↦ truncateToIntegralFiltration _ (q • (x v i).truncateRange A),
       fun v i ↦ truncate_to_integral_is_bounded _ _, hA.mono fun i hi v hv ↦ ?_⟩
-    refine (dist_scaled_round_truncate_le _ hq (Nat.le_ceil _)).trans ?_
+    refine (dist_scaled_round_truncate_le _ (pow_ne_zero _ (NeZero.ne _)) (Nat.le_ceil _)).trans ?_
     linarith [hi v hv, (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hC i)) (NNReal.coe_nonneg _)).trans hB]
   obtain ⟨e, R, w, hw, hLocalPairingEstimate⟩ := scalar_extension_compatibility hx (ε := ε / (2 * (N.card + 1))) (by positivity)
   have hq : (p : ℝ≥0) ^ e ≠ 0 := NeZero.ne _
@@ -694,8 +694,8 @@ theorem projective_conv_ultralimit (hx : ∀ v ∈ N, ValuedFiltration.IsUltrafi
         have scale {P : RankedSubspaceSystem.{0} K} (z : OnePoint K → P.F) :=
           congrArg (((p : ℝ≥0) ^ e)⁻¹ • ·)
             (projective_conv_frobenius p N (fun v ↦ ((p : ℝ≥0) ^ e)⁻¹ • z v) s e)
-        simp only [smul_inv_smul₀ hq, inv_smul_smul₀ hq] at scale
-        simp only [← scale]
+        simp [smul_inv_smul₀ hq, inv_smul_smul₀ hq] at scale
+        simp [← scale]
         refine smul ?_ iq
         refine ConvolutionFunctoriality.filtration_limit_conv_of_integral p _ _ (w := fun v ↦ w ((IsAdmissibleReindexing.frobeniusAction K p).up e v)) (R := R) ?_ ?_ <;>
           exact forall_mem_image.2 fun u hu ↦ by simp [IsAdmissibleReindexing.up_apply_inverse_iterate, hw, hy']) (hLocalPairingEstimate.mono fun i hi ↦ dist_conv_le_card_mul p N s hi))
@@ -738,10 +738,11 @@ variable [DecidableEq k']
 theorem exists_mobius_affine_coordinates [Finite k] [Infinite k'] : ∃ (γ : GL (Fin 2) k') (b : OnePoint k → k'),
     ∀ v, γ • (b v : OnePoint k') = v.map φ := by
   obtain ⟨c, hc⟩ := (Set.finite_range φ).exists_notMem
-  have h a : φ a - c ≠ 0 := fun e ↦ hc ⟨a, sub_eq_zero.1 e⟩
+  have h a : φ a - c ≠ 0 := by grind
   refine ⟨GeneralLinearGroup.mkOfDetNeZero !![c, 1; 1, 0] (by simp),
     fun v ↦ v.elim 0 fun a ↦ (φ a - c)⁻¹, fun v ↦ ?_⟩
-  cases v <;> simp [OnePoint.smul_some_eq_ite, h]; grind
+  cases v <;> simp [OnePoint.smul_some_eq_ite, h]
+  grind
 open Set in
 /-- Transporting nodes by a projective coordinate change and extending the field preserves the maximal score and realizes the transported maximizing map. -/
 theorem exists_transported_maximizer {n : OnePoint k → ℕ} {N : Finset (OnePoint k)} {f g : k[X]}
@@ -772,11 +773,12 @@ theorem exists_transported_maximizer {n : OnePoint k → ℕ} {N : Finset (OnePo
   obtain ⟨hActionCompatibility, rayClassCharacterData⟩ := score_and_map_field_extension φ w N id id f g
   obtain ⟨hcop, profile_gap_bounds, hlv⟩ :=
     score_and_map_source_transform γ w N b l (by simpa using h.1.map (mapRingHom φ))
-  refine ⟨_, _, hcop, by aesop, fun s ↦ by simp_all [l], fun F' G' hFG ↦ ?_⟩
+  refine ⟨_, _, hcop, by aesop, fun s ↦ by simp_all, fun F' G' hFG ↦ ?_⟩
   obtain ⟨hTransformedCoprime, hInverseTransformScore, -⟩ := score_and_map_source_transform γ⁻¹ w N
     l l hFG
-  rw [show (fun v ↦ γ⁻¹ • l v) = b from funext fun v ↦ by dsimp [l]; rw [← hb, inv_smul_smul]] at hInverseTransformScore
-  exact hInverseTransformScore ▸ key hTransformedCoprime
+  rw [show (fun v ↦ γ⁻¹ • l v) = b from funext fun v ↦ by dsimp [l]
+                                                          rw [← hb, inv_smul_smul]] at hInverseTransformScore
+  grind
 end
 
 section
@@ -796,7 +798,7 @@ theorem conv_eq_divisor_eval_of_mobius [DecidableEq K] (C : Finset (OnePoint (ZM
   have back : ∀ v, γ⁻¹ • primePointEmbedding (K := K) p v = (b v : OnePoint K) := fun v ↦ by rw [← hb, inv_smul_smul]
   have key := projective_conv_gl_action (p := p) (N := (C.map (primePointEmbedding p)).image (γ⁻¹ • ·)) (z := fun v ↦ z (γ • v))
     (s := ((b s : K) : OnePoint K)) γ
-  simp [image_image, Function.comp_def, smul_inv_smul, hb] at key
+  simp [image_image, Function.comp_def, hb] at key
   rw [key, projective_conv_eq_divisor_fiber (p := p) (D := D) (nd := fun v ↦ (b (C.equivFin.symm v) : OnePoint K))]
   · rfl
   · intro w
@@ -860,15 +862,13 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
     change _ * radialNorm (F (E v)) ≤ 2 * A
     rw [show radialNorm (F (E v)) = A from rank_hom_filtration_norm _ (rank_unit_hom_app_unit _) _]
     refine mul_le_mul_of_nonneg_right ?_ dist_nonneg
-    rw [hw v hv]
     have lo := NNReal.coe_le_coe.2 (Nat.floor_le (show 0 ≤ q * ω v / 2 from zero_le))
     have hi := NNReal.coe_lt_coe.2 (Nat.lt_floor_add_one (q * ω v / 2))
     push_cast at lo hi ⊢
-    rw [abs_le]
-    constructor <;> linarith
+    grind
   rw [scale, scale]
   refine ((dist_triangle _ (projectiveConv p N z₁ t) _).trans
-    (add_le_add first (?_ : _ ≤ N.card * B))).trans_eq (by simp [N, B, A]; ring)
+    (add_le_add first (?_ : _ ≤ N.card * B))).trans_eq (by grind)
   have conv_even_smul_box_eq_of_integral {n : OnePoint (ZMod p) → ℕ} (hMaximizingPair : IsOptimalProjectivePolynomialPair (fun v ↦ 2 * n v) C f g) {z z' : OnePoint K → DigitFiltration M} (int : ∀ v ∈ C, ∃ R, IsBoundedIntegralFiltration (z (primePointEmbedding p v)) R) (hy : ∀ v ∈ C, ∀ a, S.IsEndomorphismStable ((z (primePointEmbedding p v)).step a)) (hz : ∀ v ∈ C, z' (primePointEmbedding p v) = ((2 * n v : ℕ) : ℝ≥0) • S.projectiveOrbitFiltration (primePointEmbedding p v) ⊞₂ z (primePointEmbedding p v)) : projectiveConv p (C.map (primePointEmbedding p)) z' (primePointEmbedding p s) = ((projectiveDiagonalNodeScore (fun v ↦ 2 * n v) C f g).toNat : ℝ≥0) •
         S.projectiveOrbitFiltration (primePointEmbedding p (evalProjectivePolynomialPair f g s)) ⊞₂ projectiveConv p (C.map (primePointEmbedding p)) z (primePointEmbedding p s) := by
     classical
@@ -888,16 +888,14 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
       rw [SpecialLinearFiltrationAction.projectiveOrbitFiltration, ← unit_filtration_action_smul]
       obtain ⟨hint, htop, hbot⟩ := hS.scaled_grading_has_integral_cutoff (n v)
       refine ⟨fun a ↦ ?_, ?_, ?_⟩ <;> simp only [unit_filtration_action_step]
-      · rw [hint]
+      · simp_all
       · rw [htop]
         exact eq_of_le_of_rank_ge le_top (rank_unit_subspace_image _ _).ge
       · rw [hbot, Sub.endomorphism_image_bot]
     have he (F G : K[X]) : nodePairingScore (fun v ↦ 2 * n (C.equivFin.symm v)) univ
         (fun v ↦ (b (C.equivFin.symm v) : OnePoint K))
         (fun v ↦ (C.equivFin.symm v : OnePoint (ZMod p)).map (algebraMap (ZMod p) K)) F G =
-          nodePairingScore (fun v ↦ 2 * n v) C (fun v ↦ (b v : OnePoint K)) (fun v ↦ v.map (algebraMap (ZMod p) K)) F G := by
-      unfold nodePairingScore
-      exact congrArg (· - _) (IndexedConvolution.sum_node_at_eq_finset_sum C fun v ↦
+          nodePairingScore (fun v ↦ 2 * n v) C (fun v ↦ (b v : OnePoint K)) (fun v ↦ v.map (algebraMap (ZMod p) K)) F G := congrArg (· - _) (IndexedConvolution.sum_node_at_eq_finset_sum C fun v ↦
         valuation_node_pairing_bound (2 * n v) (b v : OnePoint K) (v.map (algebraMap (ZMod p) K)) F G)
     obtain ⟨F, G, hFG, profile_gap_bounds, rayClassCharacterData, hScoreMaximal⟩ :=
       exists_transported_maximizer (algebraMap (ZMod p) K) hMaximizingPair γ (fun v ↦ (b v : OnePoint K)) hb
@@ -909,7 +907,7 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
       (fun v ↦ by simp_all) hFG
       (fun f' g' h ↦ by simp_all) (b s)), he, profile_gap_bounds, rayClassCharacterData, hPrimePointMap]
   rw [conv_even_smul_box_eq_of_integral (z := z₀) (n := fun v ↦ ⌊q * ω v / 2⌋₊)
-      hMaximizingPair (fun v _ ↦ ⟨R, truncate_to_integral_is_bounded _ _⟩) ?_ (fun v hv ↦ by simp [z₁, hw v hv, F])]
+      hMaximizingPair (fun v _ ↦ ⟨R, truncate_to_integral_is_bounded _ _⟩) ?_ (fun v hv ↦ by aesop)]
   · have box (x u v : M.F) : dist (x ⊞₂ u) (x ⊞₂ v) ≤ dist u v := by
       simpa only [dist_self, zero_add] using dist_box_le_sum_dist x u x v
     exact (box _ _ _).trans (dist_conv_le_card_mul p N t (forall_mem_map.2 hR))
@@ -918,7 +916,7 @@ theorem dist_smul_conv_add_le (e : ℕ) {f g : (ZMod p)[X]} (hMaximizingPair : I
     split_ifs
     · exact ⟨fun _ ↦ le_top, fun _ ↦ ⟨le_top, le_top⟩⟩
     · rw [smul_filtration_step (ConvolutionApproximation.prime_pow_nnreal_ne_zero p e)]
-      exact hy v hv _
+      simp_all
     · simp [GradedRootOperators.IsEndomorphismStable, Stab, Sub.endomorphism_image_bot]
 
 open NNReal in
@@ -936,8 +934,7 @@ theorem conv_smul_box_eq_of_bounded : projectiveConv p (C.map (primePointEmbeddi
   have cast {n : ℤ} (h : 0 ≤ n) : (n.toNat : ℝ) = n := by exact_mod_cast Int.toNat_of_nonneg h
   have ha : Tendsto a atTop (𝓝 (limitScore C ω)) := tendsto_coe.1 <|
     hl.congr fun e ↦ by simp [a, cast (hn e), div_eq_inv_mul]
-  have key : Tendsto (fun e ↦ a e • z e) atTop
-      (𝓝 (limitScore C ω • S.projectiveOrbitFiltration (primePointEmbedding p (limitPointMap C ω s)))) := by
+  refine tendsto_nhds_unique ?_ (DigitRealizationLemmas.tendsto_box (by
     rcases eq_zero_or_pos (limitScore C ω) with h | h
     · rw [h, zero_smul_cone_point, tendsto_iff_dist_tendsto_zero]
       change Tendsto (fun e ↦ radialNorm (a e • z e)) atTop (𝓝 0)
@@ -947,9 +944,7 @@ theorem conv_smul_box_eq_of_bounded : projectiveConv p (C.map (primePointEmbeddi
     · refine ((continuous_cone_smul.tendsto _).comp (ha.prodMk_nhds tendsto_const_nhds)).congr' ?_
       filter_upwards [hv h] with e he
       change a e • S.projectiveOrbitFiltration (primePointEmbedding p (limitPointMap C ω s)) = a e • z e
-      dsimp only [z]
-      rw [he]
-  refine tendsto_nhds_unique ?_ (DigitRealizationLemmas.tendsto_box key tendsto_const_nhds)
+      aesop) tendsto_const_nhds)
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun e ↦ ?_) small)
   have h := mul_le_mul_of_nonneg_left (dist_smul_conv_add_le p hS C hy hw s e (hf e))
     (coe_nonneg ((p : ℝ≥0) ^ e)⁻¹)
@@ -1000,8 +995,7 @@ theorem SpecialLinearFiltrationAction.conv_smul_box_eq (S : SpecialLinearFiltrat
   rw [dist_comm] at h2 h4
   let T := restrictFiltrationToInterval ⊤ (O k) le_top D
   have h7 := (dist_triangle _ _ _).trans (add_le_add ((dist_box_le_sum_dist T _ T _).trans
-    (by simpa only [dist_self, zero_add] using h3)) h4)
-  change dist U (D ⊞₂ H) ≤ ε
+    (by simpa)) h4)
   linarith [(dist_triangle4 _ _ _ _).trans (add_le_add (add_le_add h2 h6) h7),
     mul_div_cancel₀ ε (by positivity : (N.card : ℝ) + 4 ≠ 0)]
 
@@ -1023,7 +1017,7 @@ def tensorBlockMatrix (ι : Type) (t : Matrix (μ × κ) ρ K) : Matrix ((ι × 
 theorem tensor_block_matrix_slice (t : Matrix (μ × κ) ρ K) (z : ι × ρ → M.W) (i : ι) :
     (fun q ↦ generated_subspace_action M.W (tensorBlockMatrix ι t) z ((i, q.1), q.2)) = generated_subspace_action M.W t fun j ↦ z (i, j) := by
   funext q
-  simp only [generated_subspace_action_apply, tensorBlockMatrix, Fintype.sum_prod_type]
+  simp [generated_subspace_action_apply, tensorBlockMatrix, Fintype.sum_prod_type]
   rw [sum_eq_single i] <;> simp +contextual
 
 variable [DecidableEq ρ] {t : Matrix (μ × κ) ρ K} {s : Matrix ρ (μ × κ) K}
@@ -1038,7 +1032,7 @@ theorem flat_replicate_tensor_eq_map (h : s * t = 1) (A : M.Sub ι) {T : (M.toSu
     refine ⟨fun p ↦ z p.1 p.2, Sub.mem_indexed_subspace_product.2 fun j ↦ ?_, funext fun p ↦ ?_⟩
     · convert A.1.sum_mem (fun q _ ↦ A.1.smul_mem (s j q) (mem_replicated_subspace_iff.1 (hc q.1) q.2)) using 1
       funext i
-      simp only [Finset.sum_apply, Pi.smul_apply]
+      simp 
       rw [← generated_subspace_action_one_apply (R := K) (z _), ← h, ← generated_action_apply_apply_eq_mul, hz]
       rfl
     · exact congrFun ((tensor_block_matrix_slice t (fun p ↦ z p.1 p.2) p.1.1).trans (hz p.1.1)) (p.1.2, p.2)
@@ -1090,17 +1084,16 @@ theorem indep_replication_of_invariant (hM : M.totalValuation = 1) {𝒰 : Set (
   have hU : ∀ c ∈ B, ∀ w : W, (fun i ↦ c i • w) ∈ (Sub.map t (⊤ : M.Sub _)).1 := fun c hc w ↦ by
     refine ⟨fun j ↦ b.repr ⟨c, hc⟩ j • w, trivial, funext fun i ↦ ?_⟩
     have h := congrFun (congrArg Subtype.val (b.sum_repr ⟨c, hc⟩)) i
-    simp only [Submodule.coe_sum, Finset.sum_apply] at h
+    simp only [Submodule.coe_sum] at h
     simp [generated_subspace_action_apply, ← h, sum_smul, smul_smul, t, mul_comm]
   have hT' : flat T = Sub.map t ⊤ := by
     refine Sub.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
     · let e := Module.Free.chooseBasis K W
       let s := univ.biUnion fun i ↦ (e.repr (x i)).support
       have hx' : x = ∑ k ∈ s, fun i ↦ e.repr (x i) k • e k := funext fun i ↦ by
-        rw [Finset.sum_apply]
         have h := e.linearCombination_repr (x i)
         rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset _ (subset_biUnion_of_mem (fun j ↦ (e.repr (x j)).support) (mem_univ i)) _ (by simp)] at h
-        exact h.symm
+        aesop
       exact hx' ▸ Submodule.sum_mem _ fun k _ ↦ hU _ ((Submodule.mem_iInf _).2 fun w ↦ IsGeneratedSubspace.stable_of_generated_subspace (h ((e.coord k).smulRight w)) hT (fun m k ↦ x (m, k)) hx) _
     · obtain ⟨y, -, rfl⟩ := hx
       convert F.1.sum_mem (t := univ) fun j _ ↦ (Submodule.mem_iInf _).1 (b j).2 (y j)
@@ -1112,11 +1105,10 @@ theorem indep_replication_of_invariant (hM : M.totalValuation = 1) {𝒰 : Set (
   rw [flat_replicate_tensor_eq_map hst A hT', rank_matrix_map_of_trivial_kernel (eq_bot_iff.2 fun z hz ↦ ?_), hT',
     rank_matrix_map_of_trivial_kernel ker, rank_top_eq_card_mul_system_rank, hM]
   swap
-  · apply Sub.mem_subspace_bot_iff.2
-    funext i
+  · funext i
     have h : (fun j ↦ z (i.1, j)) ∈ (Sub.pullbackTensorValuation t (⊥ : M.Sub _)).1 := by
       rw [Sub.mem_subspace_pullback, (tensor_block_matrix_slice t z i.1).symm, (Submodule.mem_bot K).1 hz]
-      exact zero_mem _
+      bound
     rw [ker] at h
     exact congrFun (Sub.mem_subspace_bot_iff.1 h) i.2
   simp [subspace_rank_product_eq_sum, mul_div_assoc, mul_comm]
@@ -1132,7 +1124,7 @@ variable {L : Type*} [NormalizedCompleteValuedLattice L]
 def symmetricPairLaw (c : ℝ) : Measure ℝ := (1 / 2 : ℝ≥0∞) • (Measure.dirac c + Measure.dirac (-c))
 
 theorem symmetric_pair_law_apply (c : ℝ) (s : Set ℝ) : symmetricPairLaw c s = (s.indicator 1 c + s.indicator 1 (-c)) / 2 := by
-  simp [symmetricPairLaw, Measure.dirac_apply, ENNReal.div_eq_inv_mul, mul_add]
+  simp [symmetricPairLaw, ENNReal.div_eq_inv_mul, mul_add]
 
 instance instIsProbabilityMeasureRealSymmetricPairLaw (c : ℝ) : IsProbabilityMeasure (symmetricPairLaw c) :=
   ⟨by simp only [symmetric_pair_law_apply, indicator_univ, Pi.one_apply]
@@ -1147,8 +1139,8 @@ theorem centered_indicator_step (S : L) (a : ℝ) : (sumThresholdSup S).step a =
 theorem pairing_centered_indicators (S T : L) :
     conePairing (sumThresholdSup S) (sumThresholdSup T) =
       val (S ⊓ T) - (val S + val T) / 2 + totalValuation L / 4 := by
-  simp only [sumThresholdSup, pairing_translate_right, pairing_translate_left, slope_moment_translate,
-    slope_moment_unit_step, pairing_unit_step_unit_step]
+  simp [sumThresholdSup, pairing_translate_right, pairing_translate_left, slope_moment_translate,
+  slope_moment_unit_step, pairing_unit_step_unit_step]
   ring
 
 theorem norm_centered_indicator_half (hm : totalValuation L = 1) (S : L) :
@@ -1219,7 +1211,8 @@ theorem projective_lines_inf_eq_bot {s s' : OnePoint K} (h : s ≠ s') : project
   have h1 := congrFun (congrFun hv ()) 1
   have hw : w = 0 := by
     cases s using OnePoint.rec with
-    | infty => cases s' using OnePoint.rec <;> simp_all [coeffVectorOfScalarMultiples, toRealCoordinates]; grind [smul_zero]
+    | infty => cases s' using OnePoint.rec <;> simp_all [coeffVectorOfScalarMultiples, toRealCoordinates]
+               aesop
     | coe a =>
       cases s' using OnePoint.rec with
       | infty => simp_all [coeffVectorOfScalarMultiples, toRealCoordinates]
@@ -1227,7 +1220,8 @@ theorem projective_lines_inf_eq_bot {s s' : OnePoint K} (h : s ≠ s') : project
         simp [coeffVectorOfScalarMultiples, toRealCoordinates] at h0 h1 h
         subst v
         exact (smul_eq_zero.1 (show (a - b) • w = 0 by rwa [sub_smul, sub_eq_zero])).resolve_left (sub_ne_zero.2 h)
-  exact Sub.mem_subspace_bot_iff.2 (by simp [hw]; rfl)
+  exact Sub.mem_subspace_bot_iff.2 (by simp [hw]
+                                       rfl)
 
 /-- Each projective line in the normalized doubled system has rank one half when the original system has unit mass. -/
 theorem rank_projective_line_half (hM : M.totalValuation = 1) (s : OnePoint K) : subspaceRank (projectiveLineSubspace M s) = 1 / 2 := by
@@ -1239,7 +1233,8 @@ theorem rank_projective_line_half (hM : M.totalValuation = 1) (s : OnePoint K) :
     simpa [generated_subspace_action_apply, hk] using congrFun ((Submodule.mem_bot K).1 hx) (u, k)
 
 theorem normalized_double_mass_one (hM : M.totalValuation = 1) : (proj_plane_conv_norm_sq_le M).totalValuation = 1 :=
-  (rank_normalized_double (ι := Unit) ⊤).trans (by rw [OrderIso.map_top, rank_top_eq_card_mul_system_rank, hM]; norm_num)
+  (rank_normalized_double (ι := Unit) ⊤).trans (by rw [OrderIso.map_top, rank_top_eq_card_mul_system_rank, hM]
+                                                   norm_num)
 
 end
 
@@ -1289,13 +1284,14 @@ theorem triple_projective_line_conv (s : OnePoint K) :
         apply NormalizedCompleteValuedLattice.eq_top_of_total_valuation_le_val
         norm_num [lattice_val_eq_subspace_rank, rank_projective_line_half hM, total_valuation_eq_total_mass,
           normalized_double_mass_one hM, subspace_rank_bot] at h ⊢
-        exact h.ge
+        simp_all
       let P v := projectiveLineSubspace M v
       have e : (projectiveConv p (standardTriple K) (fun v ↦ unitStep (P v)) s).step 1 = ⊤ := by
         classical
         let A v := if v = ((1 : K) : OnePoint K) then ⊥ else P v
         have hle := projective_conv_step_mono p (standardTriple K) (fun v ↦ unitStep (A v)) (fun v ↦ unitStep (P v)) s
-            (fun v _ a ↦ by simp only [A, step_unit_step]; split_ifs <;> simp) 1
+            (fun v _ a ↦ by simp [A, step_unit_step]
+                            bound) 1
         rw [projective_conv_eq_of_zero_extension p _ s (N := {((0 : K) : OnePoint K), .infty}) (by simp)
           (fun v _ _ ↦ by simp_all [A, unit_step_bot_eq_zero]), projective_conv_pair p _ s (by simp), ValuedFiltration.filtration_box_step] at hle
         refine eq_top_iff.2 (le_trans (le_iInf₂ fun c hc ↦ ?_) hle)
@@ -1314,7 +1310,7 @@ theorem triple_projective_line_conv (s : OnePoint K) :
       rw [generated_fiber_step_eq, hidx,
         divisor_generated_eval_eq_diagonal D 2 (projective_coordinates_ne_zero s)]
       refine subspace_map_mono _ ((le_iInf fun i ↦ ?_).trans (D.divisor_level_le_generated_of_le le_rfl))
-      simp only [D, nodeDivisorData, (indicator_integral_one _).truncateToIntegralFiltration]
+      simp [D, nodeDivisorData, (indicator_integral_one _).truncateToIntegralFiltration]
       generalize (N.equivFin.symm i).1 = v
       let H := homogeneousSubstitutionMatrix (projectiveChartMatrix v) 2
       let c := projectiveChartMatrix v 1 0 * (toRealCoordinates v).1 + projectiveChartMatrix v 1 1 * (toRealCoordinates v).2
@@ -1325,30 +1321,28 @@ theorem triple_projective_line_conv (s : OnePoint K) :
             (generated_subspace_action W H y) = fun _ ↦ c • y 0 := by
         rw [generated_action_apply_apply_eq_mul, evaluation_matrix_mul_substitution, (chart_row_eval_eq_zero_iff v v).2 rfl]
         funext u
-        simp [c, generated_subspace_action_apply, homogeneousEvaluationMatrix, Fin.sum_univ_two]
-      have hH : H * H⁻¹ = 1 := Matrix.mul_nonsing_inv _ (homogeneous_substitution_det_ne_zero (by simp [projective_chart_det_eq_one]) _).isUnit
+        simp [c, generated_subspace_action_apply, homogeneousEvaluationMatrix]
       intro x hx
       let y := generated_subspace_action W H⁻¹ x
       have hy : generated_subspace_action W H y = x := by
-        rw [generated_action_apply_apply_eq_mul H, hH, generated_subspace_action_one_apply]
+        rw [generated_action_apply_apply_eq_mul H, (Matrix.mul_nonsing_inv _ (homogeneous_substitution_det_ne_zero (by simp [projective_chart_det_eq_one]) _).isUnit), generated_subspace_action_one_apply]
       refine ⟨y, (mem_coordinate_product_iff _ _).2 fun j ↦ ?_, hy⟩
       fin_cases j
       · have h' := (projectiveLineSubspace M v).1.smul_mem c⁻¹
           (mem_subspace_map.2 ⟨x, hx, (congrArg _ hy.symm).trans (he y)⟩)
-        norm_num [step_unit_step, Pi.smul_def, smul_smul, hc] at h' ⊢
-        exact h'
+        norm_num [step_unit_step, Pi.smul_def, hc] at h' ⊢
+        simp_all
       · simp [step_unit_step]
-    · exact bot_le
-  · norm_num [degree_projective_conv, ValuedFiltration.slope_moment_translate, ValuedFiltration.slope_moment_unit_step,
-      lattice_val_eq_subspace_rank, total_valuation_eq_total_mass, rank_projective_line_half hM, normalized_double_mass_one hM, standard_triple_card]
+    simp
+  · norm_num [degree_projective_conv, ValuedFiltration.slope_moment_translate, ValuedFiltration.slope_moment_unit_step, lattice_val_eq_subspace_rank, total_valuation_eq_total_mass, rank_projective_line_half hM, normalized_double_mass_one hM]
 
 def local_scalar_map_eq_valuation_shift (M : RankedSubspaceSystem.{0} K) (s : OnePoint K) : DigitFiltration (proj_plane_conv_norm_sq_le M) := sumThresholdSup (projectiveLineSubspace M s)
 
 omit [IsAlgClosed K] in
 theorem centered_projective_lines_opposite {s s' : OnePoint K} (h : s ≠ s') : IsOppositeFiltration (local_scalar_map_eq_valuation_shift M s) (local_scalar_map_eq_valuation_shift M s') := by
   have hm : totalValuation (DigitSubspace (proj_plane_conv_norm_sq_le M)) = 1 := normalized_double_mass_one hM
-  simp only [local_scalar_map_eq_valuation_shift]
-  refine box_eq_zero_of_eq_norm_pairing_le (by simp only [norm_centered_indicator_half hm]) ?_
+  simp [local_scalar_map_eq_valuation_shift]
+  refine box_eq_zero_of_eq_norm_pairing_le (by simp [norm_centered_indicator_half hm]) ?_
   rw [pairing_centered_indicators, projective_lines_inf_eq_bot h, norm_centered_indicator_half hm, hm]
   norm_num [lattice_val_eq_subspace_rank, rank_projective_line_half hM, subspace_rank_bot]
 
@@ -1402,7 +1396,7 @@ include pos hTwiceNextLe
 theorem sign_sum_interval_bound_of_le {n m : ℕ} (h : n ≤ m) : HasIntervalMassBound (signSumLaw c m) (2 * c n) (2⁻¹ ^ n) := by
   suffices H : HasIntervalMassBound (signSumLaw c n) (2 * c n) (2⁻¹ ^ n) by
     induction m, h using Nat.le_induction with
-    | base => exact H
+    | base => simp_all
     | succ m _ ih =>
       intro a
       rw [signSumLaw, Measure.conv_comm, convolution_Ico_eq_lintegral]
@@ -1415,7 +1409,7 @@ theorem sign_sum_interval_bound_of_le {n m : ℕ} (h : n ≤ m) : HasIntervalMas
     rw [pow_succ, ← div_eq_mul_inv]
     let d := c n
     refine (measure_mono (t := Ico a (a + d))
-      (Ico_subset_Ico_right (by dsimp [d]; linarith [hTwiceNextLe n]))).trans ?_
+      (Ico_subset_Ico_right (by aesop))).trans ?_
     have hd := pos n
     rw [signSumLaw, Measure.conv_comm, convolution_Ico_eq_lintegral, symmetricPairLaw, lintegral_smul_measure, lintegral_add_measure,
       lintegral_dirac, lintegral_dirac, show a - -(d * (1 / 2)) = a - d * (1 / 2) + d by ring]
@@ -1423,7 +1417,7 @@ theorem sign_sum_interval_bound_of_le {n m : ℕ} (h : n ≤ m) : HasIntervalMas
     rw [two_mul, ← add_assoc, ← Ico_union_Ico_eq_Ico (le_add_of_nonneg_right hd) (le_add_of_nonneg_right hd),
       measure_union Ico_disjoint_Ico_same measurableSet_Ico] at hb
     refine le_trans (le_of_eq ?_) (ENNReal.div_le_div_right hb 2)
-    simp [d, smul_eq_mul, ENNReal.div_eq_inv_mul]
+    simp [d, ENNReal.div_eq_inv_mul]
 
 end
 
@@ -1477,15 +1471,13 @@ theorem law_append_projective_digit (hc : c ≠ 0) (s : OnePoint K) : (appendDig
   have e : (local_scalar_map_eq_valuation_shift M s).slopeMeasure = symmetricPairLaw (1 / 2) := by
     apply ValuedFiltration.slope_measure_eq_of_real_Ici
     intro a
-    simp only [local_scalar_map_eq_valuation_shift, centered_indicator_step, measureReal_def,
-      symmetric_pair_law_apply, Set.indicator_apply, Set.mem_Ici, Pi.one_apply]
+    simp [local_scalar_map_eq_valuation_shift, centered_indicator_step, measureReal_def, symmetric_pair_law_apply, Set.indicator_apply, Set.mem_Ici]
     have ht : val (⊤ : DigitSubspace (proj_plane_conv_norm_sq_le M)) = 1 := normalized_double_mass_one hM
     have hs : val (projectiveLineSubspace M s) = 1 / 2 := rank_projective_line_half hM s
     split_ifs <;> first | linarith | norm_num [ht, hs,
       NormalizedCompleteValuedLattice.val_bot, ENNReal.toReal_div]
   have he : (c • local_scalar_map_eq_valuation_shift M s).slopeMeasure = symmetricPairLaw (c * (1 / 2)) := by
-    simp (disch := fun_prop) [ValuedFiltration.law_smul_eq_map, e, symmetricPairLaw,
-      Measure.map_smul, Measure.map_add]
+    simp (disch := fun_prop) [ValuedFiltration.law_smul_eq_map, e, symmetricPairLaw]
   rw [appendDigitFamily, ValuedFiltration.slope_measure_box_eq_map_add, ValuedFiltration.jointMeasure_eq_prod_of_indep, map_filtration_slope_measure, he]
   · rfl
   · intro a b
@@ -1500,7 +1492,6 @@ theorem projective_family_append_digit (hM : M.totalValuation = 1) {L : OnePoint
   let c : ℝ≥0 := ((p : ℝ≥0) ^ i)⁻¹
   let z v := c • local_scalar_map_eq_valuation_shift M v
   have hz : projectiveConv p (standardTriple K) z (primePointEmbedding p s) = z (primePointEmbedding p s) := by
-    dsimp only [z, c]
     rw [standard_triple_eq_map_prime p, projective_family_inv_prime_pow, ← standard_triple_eq_map_prime p]
     congr 1
     change projectiveConv p _ (fun v ↦ (unitStep (projectiveLineSubspace M v)).translateLevels (-(1 / 2))) _ = _
@@ -1611,15 +1602,14 @@ theorem ultralimit_atom_le_of_interval_bound {g : ℝ} (hg : 0 < g) {m : ℝ≥0
     (a : ℝ) : (U.filtrationUltralimit x).slopeMeasure {a} ≤ m := by
   let b := a - g / 2
   let c := b + g
-  have hb : b < a := by dsimp [b]; linarith
-  have hc : a < c := by dsimp [b, c]; linarith
-  refine (measure_mono (show {a} ⊆ Set.Ico a c by simp [hc])).trans ?_
+  have hc : a < c := by grind
+  refine (measure_mono (show {a} ⊆ Set.Ico a c by simp_all)).trans ?_
   apply (ENNReal.toReal_le_toReal (measure_ne_top _ _) hm).1
   change (U.filtrationUltralimit x).slopeMeasure.real (Set.Ico a c) ≤ m.toReal
   rw [← Set.Ici_sdiff_Ici, measureReal_sdiff (Set.Ici_subset_Ici.2 hc.le) measurableSet_Ici]
   simp only [ValuedFiltration.slope_measure_real_Ici]
   apply le_trans (sub_le_sub (ContinuousValuedLattice.val_le_val_of_le
-    ((U.filtration_ultralimit_step_eq hx a).le.trans (iInf₂_le b hb))) (ContinuousValuedLattice.val_le_val_of_le ?_))
+    ((U.filtration_ultralimit_step_eq hx a).le.trans (iInf₂_le b (by aesop)))) (ContinuousValuedLattice.val_le_val_of_le ?_))
   · exact le_of_tendsto ((U.tendsto_val_of_tendsto fun i ↦ (x i).step b).sub
       (U.tendsto_val_of_tendsto fun i ↦ (x i).step c)) (h.mono fun i hi ↦ by
     have hr := ENNReal.toReal_mono hm (hi b)
@@ -1688,7 +1678,6 @@ theorem section_rank_le_value_add_prev (e : ℕ) (l : ℤ) :
     simpa [E, generated_subspace_action_apply, ev] using congrFun ((Submodule.mem_bot K).1 hf.2) ()
   have hinj : Z ⊓ Sub.pullbackTensorValuation T ⊥ = ⊥ := by
     refine eq_bot_iff.2 fun f hf ↦ (Submodule.mem_bot K).2 ?_
-    have hzero := h0 f hf.1
     have h := (Submodule.mem_bot K).1 hf.2
     have S : ∀ n : ℕ, ∑ k : Fin (e + 1), (if n ≤ (k : ℕ) then f k else 0) = 0 := by
       rintro (_ | m)
@@ -1714,10 +1703,10 @@ theorem section_rank_le_value_add_prev (e : ℕ) (l : ℤ) :
         split_ifs with h
         · exact unit_submodule_mono (hA h) (hf'.1 k).1
         simp)
-    simp only [T, generated_subspace_action_apply, tailSumMatrix, ite_smul, one_smul, zero_smul]
+    simp [T, generated_subspace_action_apply, tailSumMatrix, one_smul, zero_smul]
     rw [eq_neg_iff_add_eq_zero, ← sum_add_distrib]
     grind
-  · simp only [T, generated_subspace_action_apply, tailSumMatrix, ite_smul, one_smul, zero_smul]
+  · simp [T, generated_subspace_action_apply, tailSumMatrix, ite_smul, one_smul]
     exact Submodule.sum_mem _ fun k _ ↦ by
       split_ifs with hk
       · exact unit_submodule_mono (hA' (by omega)) (hf'.1 k).2
@@ -1733,15 +1722,15 @@ theorem section_rank_le_value_add_prev (e : ℕ) (l : ℤ) :
       induction n <;> simp [sum_range_succ, *, Nat.choose_succ_succ, add_comm]
     rw [← hs, Nat.cast_sum, sum_smul]
     simp
-  · rw [binomial_coeff_tail_sum]
-    simpa [sub_sub, add_comm] using hf'.2 (j + 1)
+  grind
 
 /-- Iterating the rank recurrence from a trivial section space bounds the section rank by a sum of evaluation ranks. -/
 theorem section_rank_le_sum_value_ranks {e : ℕ} (h : ∀ i < e, A i ⊓ A' (e - 1 - i) = ⊥) (t : ℕ) (l : ℤ) :
     subspaceRank (SectionConstraints A A' P (e + t) l) ≤ ∑ s ∈ range t, subspaceRank (Val A A' P (e + (t - s)) (l - s)) := by
   induction t generalizing l with
   | zero => simp [SectionConstraints, fun i : Fin e ↦ h i i.2, coordinate_product_bot, subspace_rank_bot]
-  | succ t ih => rw [sum_range_succ']; grind [section_rank_le_value_add_prev hA hA' (P := P) (e + t) l]
+  | succ t ih => rw [sum_range_succ']
+                 grind [section_rank_le_value_add_prev hA hA' (P := P) (e + t) l]
 
 end
 
@@ -1789,17 +1778,15 @@ theorem sections_le_node_constraints (e : ℕ) : T.tripleDivisorData.divisorCons
   unfold SectionConstraints
   rw [← coordinate_product_inf]
   refine le_inf (le_inf ?_ ?_) (Sub.subspace_map_le_iff_le_pullback.1 ?_)
-  · simpa [A, standardTriple, homogeneous_substitution_matrix_one, Sub.subspace_map_one] using hv 0
+  · simpa [A, standardTriple, homogeneous_substitution_matrix_one] using hv 0
   · intro f hf
     obtain ⟨y, hy, rfl⟩ := Sub.mem_subspace_map.1 (hv 1 hf)
     refine (mem_coordinate_product_iff _ _).2 fun i ↦ ?_
     have hj (j : Fin e) : (i : ℕ) = e - 1 - j ↔ j = i.rev := by grind
     have h := (mem_coordinate_product_iff _ _).1 hy i.rev
     rw [show (i.rev : ℕ) = e - 1 - i by grind] at h
-    simpa [A, generated_subspace_action_apply, homogeneousSubstitutionMatrix, standardTriple,
-      rowLinearPolynomial, coeff_X_pow, hj] using h
-  · have h := Sub.subspace_map_mono (binomialCoeffMatrix K e) (hv 2)
-    have key : binomialCoeffMatrix K e * homogeneousSubstitutionMatrix (standardTriple K 2) e = 1 := by
+    simpa [A, generated_subspace_action_apply, homogeneousSubstitutionMatrix, standardTriple, rowLinearPolynomial, hj] using h
+  · have key : binomialCoeffMatrix K e * homogeneousSubstitutionMatrix (standardTriple K 2) e = 1 := by
       let g : Matrix (Fin 2) (Fin 2) K := !![1, 1; 0, 1]
       have hb : homogeneousSubstitutionMatrix g e = binomialCoeffMatrix K e := by
         ext i j
@@ -1808,7 +1795,7 @@ theorem sections_le_node_constraints (e : ℕ) : T.tripleDivisorData.divisorCons
         show standardTriple K 2 * g = 1 by
           ext i j
           fin_cases i <;> fin_cases j <;> simp [g, standardTriple, Matrix.mul_apply, Fin.sum_univ_two], homogeneous_substitution_matrix_one]
-    simpa [Sub.subspace_map_map_eq_mul, key, Sub.subspace_map_one, P] using h
+    simpa [Sub.subspace_map_map_eq_mul, key, P] using (Sub.subspace_map_mono (binomialCoeffMatrix K e) (hv 2))
 
 def localFiltrationBoxDefect (s d : ℕ) : ℝ := subspaceRank (T.P (T.R - s)) - subspaceRank (Val (T.A T.x₀) (T.A T.x') T.P (2 * T.R + d) (T.R - s))
 
@@ -1826,9 +1813,7 @@ theorem sum_deficits_eq_norm_sq_difference {q : K × K} (hq : q ≠ 0) :
     fun _ ↦ T.one_integral.mono (by omega)⟩
   have hq0 : ((1 : K), (0 : K)) ≠ 0 := by simp
   have h1 := D.sum_generated_ranks_eq_norm_formula hq0
-  simp only [D.generated_rank_eq_sum_fiber_step_ranks hq0, generated_fiber_one_eq_input D _ hq0,
-    show D.totalWindowRadius = ρ from rfl, Fin.sum_univ_one] at h1
-  dsimp only [D, ρ] at h1
+  simp [D.generated_rank_eq_sum_fiber_step_ranks hq0, generated_fiber_one_eq_input D _ hq0, show D.totalWindowRadius = ρ from rfl] at h1
   have h2 := T.tripleDivisorData.sum_generated_ranks_eq_norm_formula hq
   rw [show T.tripleDivisorData.totalWindowRadius = 3 * T.R by
     simp [DivisorFiltrationData.totalWindowRadius, tripleDivisorData]] at h2
@@ -1876,12 +1861,12 @@ theorem diagonal_sum_sub_mem_boundary (h₁ : ∀ i, G.lowerGradeSubspace i ≤ 
       change endomorphismImageTop _ ≤ _
       rw [G.endomorphism_image_eq_iSup_grade_images]
       refine iSup_le fun l ↦ ?_
-      simp only [sub_mul, one_mul, sum_mul, G.grade_projection_mul_eq_if, sum_ite_eq']
+      simp [sub_mul, sum_mul, G.grade_projection_mul_eq_if, sum_ite_eq']
       split_ifs with hl
       · simp [endomorphism_image_eq_bot_iff.2]
       rcases lt_or_ge l (-T) with h | h
       · simpa using (G.projection_image_le_lower_grade h).trans le_sup_right
-      · simpa using (G.projection_image_le_upper_grade (by simp at hl; omega)).trans le_sup_left
+      · simpa using (G.projection_image_le_upper_grade (by simp_all)).trans le_sup_left
     exact unit_submodule_mono (le_sup (f := fun i ↦ G.upperGradeSubspace i ⊓ shiftedOppositeStep i) hi) ⟨unit_submodule_mono (G.projection_image_le_upper_grade le_rfl)
         (mem_unit_submodule_end_image_iff.2 ⟨w, trivial, rfl⟩), hW i hi⟩
   intro i hi
@@ -1971,7 +1956,7 @@ def indexedStep {Λ : ℝ≥0} (hΛ : Λ ≠ 0) (R : ℕ) : IntegralTriple M :=
     truncate_to_integral_is_bounded _ _, truncate_to_integral_is_bounded _ _, fun m ↦ by
       rw [show (1 : ℝ) - m = ((1 - m : ℤ) : ℝ) by simp, truncate_to_integral_step_eq, truncate_to_integral_step_eq]
       split_ifs <;> first | exact isCompl_top_bot | exact isCompl_bot_top | omega | skip
-      simpa [smul_filtration_step hΛ, step_translate_levels, sub_sub_cancel, neg_div] using S.compl ((m : ℝ) / Λ)⟩
+      simpa [smul_filtration_step hΛ, neg_div] using S.compl ((m : ℝ) / Λ)⟩
 
 /-- The opposite filtration step at the negative of the mesh coordinate plus the chosen offset. -/
 def shiftedOppositeStep (θ : ℝ) (H : ℤ) : M.Sub Unit := S.L'.step (-(H * S.h + θ))
@@ -1992,9 +1977,11 @@ theorem half_norm_sq_sub_le_of_dist {x y z : M.F} {c : ℝ} (hx : dist x z ≤ c
     (radialNorm x ^ 2 - radialNorm y ^ 2) / 2 ≤ 4 * c * (radialNorm z + 2 * c) := by
   have hc := dist_nonneg.trans hx
   have hx' : radialNorm x ≤ radialNorm z + c := by
-    dsimp [radialNorm]; linarith [dist_triangle x z 0]
+    dsimp [radialNorm]
+    linarith [dist_triangle x z 0]
   have hy' : radialNorm z - 3 * c ≤ radialNorm y := by
-    dsimp [radialNorm]; linarith [dist_triangle z y 0, dist_comm y z]
+    dsimp [radialNorm]
+    linarith [dist_triangle z y 0, dist_comm y z]
   have hsq := pow_le_pow_left₀ (radial_norm_nonneg x) hx' 2
   rcases le_or_gt (radialNorm z) (3 * c) with h | h <;> nlinarith [radial_norm_nonneg z]
 
@@ -2061,7 +2048,8 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
   let E := 4 * C * (radialNorm y + 2 * C)
   refine le_of_tendsto_of_tendsto' tendsto_const_nhds (by simpa using (ScoreAsymptotics.tendsto_const_div_prime_pow (p := p) (E * p ^ (j + a))).add tendsto_const_nhds) fun m ↦ ?_
   let Λ := (p : ℝ≥0) ^ (j + a + m)
-  have hLp : (0 : ℝ) < Λ := by push_cast [Λ]; positivity
+  have hLp : (0 : ℝ) < Λ := by push_cast [Λ]
+                               positivity
   have hL := (NNReal.coe_pos.1 hLp).ne'
   have hScale : (1 : ℝ) ≤ Λ := by
     push_cast [Λ]
@@ -2083,7 +2071,6 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
     have := Real.sqrt_nonneg M.totalValuation
     refine (half_norm_sq_sub_le_of_dist (c := C) (by linarith) (by linarith)).trans ?_
     rw [radial_norm_smul]
-    dsimp [E]
     nlinarith [mul_nonneg (sq_nonneg C) (sub_nonneg.2 hScale)]
   obtain ⟨R0, hR0⟩ := eventually_atTop.1 hR0
   let Q := p ^ (a + m)
@@ -2096,22 +2083,27 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
   have h2 : A ≤ R := Nat.le_mul_of_pos_left _ (pow_pos hp.pos _)
   have pow_div (x y : ℕ) : (p : ℝ) ^ (x + y) * (1 / (p : ℝ) ^ x) = p ^ y := by
     rw [mul_one_div, pow_add, mul_div_cancel_left₀ _ (by positivity)]
-  have hW : (W : ℝ) = (Λ : ℝ) * δ := by simpa [Λ, W, δ, θ] using (pow_div (j + a) m).symm
+  have hW : (W : ℝ) = (Λ : ℝ) * δ := by aesop
   have hQ : (Q : ℝ) = (Λ : ℝ) * S.h := by
     simpa [Λ, Q, hh, add_assoc] using (pow_div j (a + m)).symm
   have hWpos : 0 < W := pow_pos hp.pos m
   have hWqNat : W ≤ Q := Nat.pow_le_pow_right hp.pos (Nat.le_add_left _ _)
   have hn := Nat.lt_pow_self (n := n) hp.one_lt
-  have hN : (Q : ℤ) * N ≤ R := by push_cast [R]; gcongr; omega
+  have hN : (Q : ℤ) * N ≤ R := by push_cast [R]
+                                  gcongr
+                                  omega
   set F := ⌊(Λ : ℝ) * β⌋
-  have hbound : |F| + 2 * W + (Q * n : ℕ) ≤ R := by rw [Int.abs_eq_natAbs]; omega
+  have hbound : |F| + 2 * W + (Q * n : ℕ) ≤ R := by rw [Int.abs_eq_natAbs]
+                                                    omega
   set T := S.indexedStep hL R
   set B := boundaryErrorSpace S.G (S.shiftedOppositeStep δ) N
-  have hle : δ ≤ S.h := le_of_mul_le_mul_left (by rw [← hW, ← hQ]; gcongr) hLp
+  have hle : δ ≤ S.h := le_of_mul_le_mul_left (by rw [← hW, ← hQ]
+                                                  gcongr) hLp
   have hLower i : S.G.lowerGradeSubspace i ≤ S.shiftedOppositeStep δ i :=
-    S.lt i ▸ S.L'.anti (by linarith only [hpos a])
+    S.lt i ▸ S.L'.anti (by nlinarith)
   have hUpper i : S.shiftedOppositeStep δ i ≤ S.G.lowerGradeSubspace (i + 1) :=
-    S.lt (i + 1) ▸ S.L'.anti (by push_cast; linarith only [hle])
+    S.lt (i + 1) ▸ S.L'.anti (by push_cast
+                                 linarith only [hle])
   have round (x : M.F) {m : ℤ} (hm : -(R : ℤ) < m) :
       (truncateToIntegralFiltration R x).step m ≤ x.step m := by
     rw [truncate_to_integral_step_eq]
@@ -2129,11 +2121,17 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
     by_contra! h
     have key := sum_le_sum_of_injOn (s := range W ×ˢ range W) (t := (range (4 * R)).sigma fun t ↦ range (t + 1))
       (f := fun p ↦ T.localFiltrationBoxDefect (s + p.1) (p.2 + 1)) (g := fun q ↦ T.localFiltrationBoxDefect q.2 (q.1 + 1 - q.2))
-      (fun p ↦ ⟨s + p.1 + p.2, s + p.1⟩) (by rintro ⟨a, u⟩ - ⟨b, v⟩ - hq; simp at hq ⊢; omega) (by grind)
-      (by intro p _; simp; rw [show s + p.1 + p.2 + 1 - (s + p.1) = p.2 + 1 by omega])
+      (fun p ↦ ⟨s + p.1 + p.2, s + p.1⟩) (by rintro ⟨a, u⟩ - ⟨b, v⟩ - hq
+                                             simp at hq ⊢
+                                             omega) (by grind)
+      (by intro p _
+          simp
+          rw [show s + p.1 + p.2 + 1 - (s + p.1) = p.2 + 1 by omega])
       fun _ _ _ ↦ sub_nonneg.2 (subspace_rank_mono (section_value_le_step _ _))
     rw [sum_sigma] at key
-    have lt := sum_lt_sum_of_nonempty (s := range W ×ˢ range W) (by simp; omega) fun p hp ↦ by simp at hp; exact h _ hp.1 _ hp.2
+    have lt := sum_lt_sum_of_nonempty (s := range W ×ˢ range W) (by simp
+                                                                    omega) fun p hp ↦ by simp at hp
+                                                                                         exact h _ hp.1 _ hp.2
     rw [← mul_sum, sum_const, card_product, card_range, nsmul_eq_mul, Nat.cast_mul, ← pow_two] at lt
     refine lt.not_ge (mul_le_mul_of_nonneg_left (key.trans ?_) (sq_nonneg _))
     dsimp only [err]
@@ -2149,7 +2147,9 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
           ∑ j ∈ range (2 * T.R + (t + 1)), subspaceRank (T.x₁.step ((3 * T.R : ℕ) - j)) := by
         rw [sum_range_add _ (2 * T.R)]
         exact le_add_of_nonneg_of_le (sum_nonneg fun _ _ ↦ subspace_rank_nonneg _)
-          (sum_le_sum fun s _ ↦ by simp [IntegralTriple.P, sub_add_eq_sub_sub]; ring_nf; rfl)
+          (sum_le_sum fun s _ ↦ by simp [IntegralTriple.P, sub_add_eq_sub_sub]
+                                   ring_nf
+                                   rfl)
       simp only [IntegralTriple.localFiltrationBoxDefect, IntegralTriple.sectionRankDeficit, sum_sub_distrib]
       exact sub_le_sub hP (hG.trans hS))
     have hz := T.sections_le_node_constraints (e + 1)
@@ -2157,7 +2157,8 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
       coordinate_product_bot, bot_inf_eq, le_bot_iff] at hz
     simp [IntegralTriple.sectionRankDeficit, hz, subspace_rank_bot, sum_nonneg, subspace_rank_nonneg]
   set l : ℤ := F - r
-  have hl : (T.R : ℤ) - ↑(s + r) = l := by change (R : ℤ) - _ = _; omega
+  have hl : (T.R : ℤ) - ↑(s + r) = l := by change (R : ℤ) - _ = _
+                                           omega
   rw [IntegralTriple.localFiltrationBoxDefect, hl] at hc
   have hsrc : y.step β ≤ T.P l := by
     change _ ≤ (truncateToIntegralFiltration R (Λ • y)).step l
@@ -2165,14 +2166,15 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
     split_ifs
     · exact le_top
     · rw [smul_filtration_step hL]
-      exact y.anti ((div_le_iff₀ hLp).2 (by push_cast [l]; linarith))
+      exact y.anti ((div_le_iff₀ hLp).2 (by push_cast [l]
+                                            linarith))
     omega
   have hdst : T.P (l - (Q * n : ℕ)) ≤ y.step (β - n * S.h - δ) := by
     refine (round_le _ (by omega)).trans (y.anti ?_)
     rw [le_div_iff₀ hLp]
     have : (r : ℝ) + 1 ≤ W := mod_cast ha
     push_cast [l]
-    nlinarith [congrArg ((n : ℝ) * ·) hQ]
+    nlinarith
   have hR' : (R : ℤ) = Q * (A : ℤ) := rfl
   have hQ' : (0 : ℤ) < Q := by omega
   set Y := Val (T.A T.x₀) (T.A T.x') T.P (2 * T.R + (u + 1)) l
@@ -2189,9 +2191,7 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
         let b' : ℤ := 1 - (Q * H + W)
         rcases lt_or_ge (j.val : ℤ) (R - b) with hj | hj
         · refine .inl (unit_submodule_mono ((T.x₀.anti ?_).trans (?_ : T.x₀.step b ≤ _)) (hf.1 j).1)
-          · push_cast [b]
-            change _ ≤ (R : ℝ) - j.val
-            exact_mod_cast (show b ≤ R - (j.val : ℤ) by omega)
+          · exact_mod_cast (show b ≤ R - (j.val : ℤ) by omega)
           have := mul_le_mul_of_nonneg_left (mem_Ico.1 hH).1 hQ'.le
           refine (round_le _ (by linarith)).trans_eq ?_
           rw [S.ge]
@@ -2200,14 +2200,14 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
           field_simp
         rcases lt_or_ge (j.val : ℤ) (R - Q * H) with hj' | hj'
         · have ed : (j : ℤ) / Q = -H - 1 + A := (Int.ediv_eq_iff_of_pos hQ').2
-            ⟨by dsimp [b] at hj; linarith, by linarith⟩
+            ⟨by linarith, by linarith⟩
           exact .inr (.inr (by
             rw [nat_choose_prime_pow_mul_cast K p, ← Int.cast_natCast, ← Ring.choose_natCast, Int.natCast_div,
               ed, int_choose_add_prime_pow_cast K p _ hn]
             grind [affineBinomialSequence]))
         refine .inr (.inl (unit_submodule_mono ((T.x'.anti ?_).trans (?_ : T.x'.step b' ≤ _)) (hf.1 j).2))
-        · have := j.isLt
-          exact_mod_cast (show b' ≤ (T.R : ℤ) - ↑(2 * T.R + (u + 1) - 1 - j.val) by dsimp [b']; omega)
+        · exact_mod_cast (show b' ≤ (T.R : ℤ) - ↑(2 * T.R + (u + 1) - 1 - j.val) by dsimp [b']
+                                                                                    omega)
         have := mul_le_mul_of_nonneg_left (Int.le_sub_one_of_lt (mem_Ico.1 hH).2) hQ'.le
         refine (round _ (by linarith)).trans_eq ?_
         rw [step_translate_levels, smul_filtration_step hL, shiftedOppositeStep]
@@ -2224,7 +2224,7 @@ theorem valuation_node_pairing_bound {j : ℕ} (hh : S.h = 1 / p ^ j) {v : K × 
       rel_sup_sup_le B ⊥ Z
   have hY : Y ≤ T.P l := section_value_le_step _ _
   refine (rel_le_rel_of_left_le (Sub.endomorphism_image_mono d hsrc) Z).trans
-    ((rel_triangle_bound _ (Y.endomorphismImage d) Z).trans (add_le_add ?_ (hb.trans (by simp [B, δ, θ, one_div]))))
+    ((rel_triangle_bound _ (Y.endomorphismImage d) Z).trans (add_le_add ?_ (hb.trans (by simp))))
   rw [ContinuousValuedLattice.rel, inf_eq_right.2 (Sub.endomorphism_image_mono d hY)]
   refine (rank_endomorphism_image_rel_le d hY).trans (((le_div_iff₀' (by positivity)).2 hc).trans ?_)
   convert div_le_div_of_nonneg_right (hR0 R (by omega)) (sq_nonneg (W : ℝ)) using 1
@@ -2309,33 +2309,32 @@ theorem proj_flag_change_mul_eq_choose (n : ℕ) (a b : ℤ) : G.π a * u * G.π
   let B := ∑ k ∈ antidiagonal n, G.gradeScalarEndomorphism (affineBinomialSequence K (-1) 0 k.1) * u *
     G.gradeScalarEndomorphism (affineBinomialSequence K 1 0 k.2)
   have hB a b : G.π a * B * G.π b = ((choose (b - a) n : ℤ) : K) • (G.π a * u * G.π b) := by
-    simp only [B, mul_sum, sum_mul, mul_assoc, G.grade_scalar_end_mul_projection, mul_smul_comm]
+    simp [B, mul_sum, sum_mul, mul_assoc, G.grade_scalar_end_mul_projection]
     simp [← mul_assoc, G.grade_projection_mul_scalar_end, smul_smul, mul_comm,
       sub_eq_neg_add, add_choose_eq n (Commute.all (-a) b), sum_smul, affineBinomialSequence]
   let X := w * B * G.π b
   have offdiag a (hab : a ≠ c) : G.π a * X = 0 := by
-    change a ≠ b - n at hab
     change G.π a * (w * B * G.π b) = 0
     rcases lt_or_gt_of_ne hab with hlt | hgt
-    · refine (G.end_image_le_grade_span_iff (s := Set.Ici (b - n))).1 ?_ a (by simp; omega)
+    · refine (G.end_image_le_grade_span_iff (s := Set.Ici (b - n))).1 ?_ a (by simp
+                                                                               omega)
       rw [endomorphism_image_mul_eq]
       refine (endomorphism_image_mono _ (G.projection_image_le_upper_grade le_rfl)).trans ?_
       change _ ≤ G.upperGradeSubspace (b - n)
       rw [endomorphism_image_mul, ← endomorphism_image_one (G.upperGradeSubspace (b - n)),
         ← h.inv_mul, endomorphism_image_mul, h.flag]
-      unfold B
       refine endomorphism_image_mono w (endomorphism_image_sum_le_of_forall fun p hp ↦ ?_)
-      simp only [endomorphism_image_mul]
+      simp [endomorphism_image_mul]
       refine (endomorphism_image_mono _ (endomorphism_image_mono _
         (show Stab _ (G.upperGradeSubspace b) from G.grade_scalar_stabilizes_grade_span _ (Set.Ici b)))).trans ?_
       rw [h.flag]
-      exact (h.valuation_node_pairing_bound _ _).trans (h.anti (by have := mem_antidiagonal.1 hp; omega))
+      exact (h.valuation_node_pairing_bound _ _).trans (h.anti (by have := mem_antidiagonal.1 hp
+                                                                   omega))
     · rw [mul_assoc w, ← mul_assoc, G.mul_eq_sum_grade_blocks ∅, sum_empty]
       intro d _
       rcases lt_or_ge d a with hd | hd
       · exact .inl (h.inverse_upper_triangular a d hd)
-      · right
-        rw [← mul_assoc, hB]
+      · rw [← mul_assoc, hB]
         rcases lt_or_ge b d with e | e
         · simp [h.up d b e]
         · lift b - d to ℕ using sub_nonneg.2 e with m hm
@@ -2348,7 +2347,7 @@ theorem proj_flag_change_mul_eq_choose (n : ℕ) (a b : ℤ) : G.π a * u * G.π
   have he := congrArg (G.π c * ·) hu
   simp [← mul_assoc, h.diag, hB, c, choose_natCast] at he
   rw [← hB, mul_assoc (G.π a) B, ← hu]
-  simpa only [c, mul_assoc] using congrArg (fun Y ↦ G.π a * (u * Y)) he.symm
+  simpa only [mul_assoc] using congrArg (fun Y ↦ G.π a * (u * Y)) he.symm
 
 end IsTriangularFlagChange
 
@@ -2369,7 +2368,7 @@ theorem exists_ext_lifted_lines (G : IntegerProjectionGrading M) {P : ℤ → M.
   have step (i : ℤ) : G.gradingFiltration.step i = G.upperGradeSubspace i := by
     rw [G.grading_filtration_step]
     congr 1
-    exact ceil_eq_iff.2 (by constructor <;> linarith)
+    exact ceil_eq_iff.2 (by norm_num)
   obtain ⟨G', hge, hlt⟩ := IntegerProjectionGrading.exists_projection_grading_of_chains anti G.lower_grade_subspace_monotone c
     (top_le_iff.1 (le_of_eventually_le_sup_rank_zero (tendsto_rank_upper_grade G.reverseIntegerGrading) (.of_forall fun i ↦ by
       rw [G.reverse_grading_upper_eq_lower, ← (c (-i)).sup_eq_top]
@@ -2407,13 +2406,13 @@ theorem exists_ext_lifted_lines (G : IntegerProjectionGrading M) {P : ℤ → M.
     simp only [smul_mul_smul_comm, mul_assoc, ← mul_assoc (G.π _) (G.π _), G.idem] at term
     simp only [← mul_assoc] at term
     refine G.endomorphism_ext_grade_blocks fun a b ↦ ?_
-    rw [hf, ← mul_assoc, mul_assoc _ (f β), G.mul_eq_sum_grade_blocks (g := f β * G.π b) (Icc a b) (fun c hc ↦ (show c < a ∨ b < c by simp at hc; omega).imp
+    rw [hf, ← mul_assoc, mul_assoc _ (f β), G.mul_eq_sum_grade_blocks (g := f β * G.π b) (Icc a b) (fun c hc ↦ (show c < a ∨ b < c by simp at hc
+                                                                                                                                      omega).imp
       (fun hac ↦ by simp [hf, h.up _ _ hac]) fun hcb ↦ by simp [← mul_assoc, hf, h.up _ _ hcb])]
     rcases lt_or_ge b a with hab | hab
     · simp [h.up a b hab, Icc_eq_empty_of_lt hab]
     obtain ⟨N, rfl⟩ : ∃ N : ℕ, b = a + N := ⟨(b - a).toNat, by omega⟩
-    simp only [Icc_eq_finset_map, sum_map, add_assoc, add_sub_cancel_left,
-      ← natCast_succ, toNat_natCast]
+    simp only [Icc_eq_finset_map, sum_map, add_assoc, add_sub_cancel_left]
     rw [add_pow, sum_smul]
     refine sum_congr rfl fun m hm ↦ ?_
     have hm := mem_range_succ_iff.1 hm
@@ -2427,7 +2426,8 @@ theorem exists_ext_lifted_lines (G : IntegerProjectionGrading M) {P : ℤ → M.
       (fun a b hn ↦ by rw [mul_assoc, hU, ← mul_assoc, ← mul_assoc, G.mul_eq_zero_of_ne _ _ hn, zero_mul, zero_mul])
       (fun _ _ e ↦ sub_left_inj.mp e) (i + l)).symm
   · exact (G.endomorphism_ext_grade_blocks fun a b ↦ by simp [hf] : f 1 = u0) ▸ h.flag i
-  · have hT' := (G'.stabilizes_projections_iff_splits T).2 fun i ↦ by rw [hge, hlt]; exact hS i
+  · have hT' := (G'.stabilizes_projections_iff_splits T).2 fun i ↦ by rw [hge, hlt]
+                                                                      bound
     exact G.stabilizes_of_all_grade_blocks fun a b ↦ by
       simpa only [mul_assoc, hU, hu] using (hT a).mul ((hT (b - l)).mul ((hT' b).mul (hT b)))
 
@@ -2500,14 +2500,14 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
     obtain ⟨i₀, hi⟩ := exists_pow_lt_of_lt_one (half_pos hε)
       (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt))
     have w (n : ℕ) : 0 < digitScale p i₀ n := by simp [digitScale, (Fact.out : p.Prime).pos]
-    have h0 : digitScale p i₀ 0 < ε / 2 := by simpa [digitScale, inv_pow] using hi
+    have h0 : digitScale p i₀ 0 < ε / 2 := by aesop
     let 𝒰 := hyperfilter ℕ
     let S (n : ℕ) := (nonempty_finite_digit_extension hM hL i₀ n).some
     let T s i := (S i).T s
     let φ i := (S i).φ
     have mass i := (S i).mass.le
     have hr (i : ℕ) : digitScale p i₀ 0 - digitScale p i₀ i ≤ ε / 2 :=
-      (sub_le_self _ (w i).le).trans h0.le
+      by grind
     have ht (s : OnePoint K) := ValuedFiltration.IsUltrafilterTight.of_approximation_by_tight_families
         (𝒰 := 𝒰) (x := T s) fun δ hδ ↦ by
       obtain ⟨A, hA⟩ := ((ValuedFiltration.tendsto_dist_truncate_nat (L s)).eventually (gt_mem_nhds hδ)).exists
@@ -2547,8 +2547,7 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
         compatible_filtration_ultralimit V (ht _) (ht _) (tight y)
         (fun i ↦ (S i).is_projective_family.opposite_pairs s s' ne) fun i ↦ (S i).pairwise_split s s' y ne k
       simp only [IsTripleCompatible, ← prime_point_zero p, ← prime_point_one p, ← prime_point_infty p]
-      rintro ⟨h01, h0i, h1i⟩
-      exact ⟨split _ _ (by simp) h01, split _ _ (by simp) h0i, split _ _ (by simp) h1i⟩
+      aesop
   obtain ⟨j, hj⟩ := ((ScoreAsymptotics.tendsto_const_div_prime_pow (p := p)
     (3 / 2 * √M'.totalValuation)).eventually (eventually_le_nhds (half_pos hε))).exists
   obtain ⟨S, hS, hd'⟩ : ∃ S : SpecialLinearFiltrationAction M', (∀ y, IsTripleCompatible L' y → ∀ a, S.IsEndomorphismStable (y.step a)) ∧
@@ -2578,7 +2577,8 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
               if v = infty then D.x' else D.x₁
             have he : projectiveConv p (standardTriple K) z (1 : K) =
                 D.tripleDivisorData.divisorFiltration.evaluationFiber (1, 1) := by
-              refine projective_conv_eq_divisor_fiber p _ z _ D.tripleDivisorData ![((0 : K) : OnePoint K), infty, ((1 : K) : OnePoint K)] (by simp; tauto) (fun v ↦ by
+              refine projective_conv_eq_divisor_fiber p _ z _ D.tripleDivisorData ![((0 : K) : OnePoint K), infty, ((1 : K) : OnePoint K)] (by simp
+                                                                                                                                               tauto) (fun v ↦ by
                 fin_cases v <;> simp [BinomialFiltrationBounds.IntegralTriple.tripleDivisorData, BinomialFiltrationBounds.IntegralTriple.standardTriple, DivisorFiltrationData.windowLogLinearForm, toRealCoordinates]) fun v ↦ by
                 fin_cases v <;> simp [BinomialFiltrationBounds.IntegralTriple.tripleDivisorData, z]
             rw [← he]
@@ -2624,10 +2624,12 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
             change (P j).endomorphismImage (G.gradeScalarEndomorphism (_ * _)) ≤ _
             rw [G.grade_scalar_endomorphism_mul, (P j).endomorphism_image_mul]
             refine (endomorphism_image_mono _ (h (n + 1 - a) j)).trans ?_
-            convert ih a (by omega) (j - ↑(n + 1 - a)) using 2; omega
+            convert ih a (by omega) (j - ↑(n + 1 - a)) using 2
+            omega
 
     let H := G.reverseIntegerGrading
-    have rev : H.reverseIntegerGrading = G := by cases G; simp [H, reverseIntegerGrading]
+    have rev : H.reverseIntegerGrading = G := by cases G
+                                                 simp [H, reverseIntegerGrading]
     have hl i : H.lowerGradeSubspace i = (L' (0 : K)).step (-((i : ℝ) * (1 / Q))) := by
       simpa only [rev, neg_neg, ge, Int.cast_neg, neg_mul] using
         (H.reverse_grading_upper_eq_lower (-i)).symm
@@ -2638,7 +2640,7 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
         simp [H, grade_scalar_end_mul_projection,
           reverseIntegerGrading, affineBinomialSequence]
     obtain ⟨V, v, hv⟩ := FlagDecomposition.exists_ext_lifted_lines H anti
-      (fun i ↦ hl i ▸ o2.isCompl_steps_of_atomless_level (a1 _)) fun n i ↦ by simpa only [diagonal] using k2 n i
+      (fun i ↦ hl i ▸ o2.isCompl_steps_of_atomless_level (a1 _)) fun n i ↦ by simp_all
     let R : GradedRootOperators M' := by
       refine ⟨G, U, V, u, v, hu.zero, hv.zero, hu.deg, fun i l ↦ ?_, hu.low, hu.up, fun β i l ↦ ?_,
         fun β i j hij ↦ ?_, hu.add, hv.add, fun i ↦ by rw [hu.flag, ← G.reverse_grading_upper_eq_lower, hv.flag]⟩
@@ -2676,7 +2678,7 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
           round, NNReal.coe_inv, div_inv_eq_mul, eq]
         apply (L' v).anti
       · rw [le_div_iff₀ hp, eq]
-        exact Int.le_ceil _
+        bound
       · rw [div_le_iff₀ hp]
         linarith [Int.ceil_lt_add_one (a * Q - 1 / 2 - 1 / 2)]
     have hr : projectiveConv p ((standardTriple (ZMod p)).map (primePointEmbedding p)) S.projectiveOrbitFiltration
@@ -2686,12 +2688,9 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
         split_ifs <;> simp [GradedRootOperators.IsEndomorphismStable, Stab, SubspaceSystem.Sub.endomorphism_image_bot])
         (fun _ ↦ 1) (fun _ ↦ 1) (fun _ _ ↦ rfl) s
       obtain ⟨d, φ⟩ := UniformWeightBounds.uniform_limit_eq_of_identity_pos
-        (standardTriple (ZMod p)) 1 (by norm_num [standard_triple_card])
+        (standardTriple (ZMod p)) 1 (by norm_num)
       norm_num [standard_triple_card] at d
-      have e : uniformLimitScore (standardTriple (ZMod p)) 1 = 1 := mod_cast d
-      change limitScore _ _ = 1 at e
-      change limitPointMap _ _ = id at φ
-      simpa only [e, φ, one_smul, box_zero_right, projective_conv_zero, id_eq] using h
+      simpa only [(mod_cast d), φ, one_smul, box_zero_right, projective_conv_zero, id_eq] using h
     rw [← hr, ← projective_family_inv_prime_pow,
       ← hL'.conv_triple_eq_self s, ← standard_triple_eq_map_prime p]
     refine (dist_projective_conv_le p _ _ _ _).trans ((sum_le_card_nsmul _ _ _ node).trans_eq ?_)
@@ -2710,7 +2709,7 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
     have hp := ConvolutionApproximation.prime_pow_nnreal_ne_zero p j
     have h := S.conv_smul_box_eq p C (fun v ↦ (p : ℝ≥0) ^ j • m (y v)) (fun v hv a ↦ by
       rw [ValuedFiltration.smul_filtration_step hp]
-      exact hS _ (hc _ (hy v hv)) _) ω w hw s
+      grind) ω w hw s
     simpa only [U, T, E, F, r, c, ← AtomlessApproximation.projective_family_inv_prime_pow,
       smul_box_distrib, smul_comm (((p : ℝ≥0) ^ j)⁻¹) (w _),
       smul_comm (((p : ℝ≥0) ^ j)⁻¹) (limitScore C ω), inv_smul_smul₀ hp] using
@@ -2719,15 +2718,14 @@ theorem conv_smul_line_box_eq (hM : M.totalValuation = 1) {L : OnePoint K → Di
     refine (dist_box_le_sum_dist ..).trans ?_
     simp only [dist_self, add_zero, dist_scale_cone_points]
     gcongr
-    exact (dist_triangle _ (L' (E t)) _).trans (by linarith [(hd' t).trans hj, hd t])
+    exact (dist_triangle _ (L' (E t)) _).trans (by grind)
   simp only [← (RankedSubspaceSystem.isometry_map_filtration φ hφ).dist_eq,
     map_filtration_convolution, map_filtration_smul, ← projective_conv_map_hom, add_mul, id_eq]
   refine (dist_triangle_left _ _ (projectiveConv p T U (E s))).trans
     (add_le_add ((dist_projective_conv_le p T _ W (E s)).trans ?_) ?_)
   · rw [sum_map, sum_mul]
-    exact sum_le_sum fun v hv ↦ by simpa only [U, W, E, hw v hv] using step (ω v) _ v
-  · rw [hu]
-    exact step _ _ _
+    exact sum_le_sum fun v hv ↦ by aesop
+  aesop
 
 end Shukta.DigitFiltrations
 namespace Shukta.DigitFiltrations
@@ -2749,13 +2747,12 @@ theorem rounded_level_is_objective_support (f : ℕ) : IsDegreeRealizingFiltrati
     simp [evaluation_fiber_smul_of_ne_zero, ProjectiveSupportLimits.eval_iterate_forward_twist, mapGenerated,
       smul_smul, mul_inv_cancel₀ (Λ.frobenius_Q_pos f).ne', FiniteGradedFamilyFiltration.eval_to_completed_filtration,
       IsAdmissibleReindexing.inverse_iterate_apply_up, D]
-  have H := D.is_filtration_degree_support Λ _
+  exact ProjectiveSupportLimits.objective_support_of_iterate_twist f (hScaledTwistIdentity.symm ▸ (D.is_filtration_degree_support Λ _
     (fun v ↦ Λ.Q f • indexedStep Λ f (z (Λ.up f v)))
     _ (node_enumeration_spec _)
     (fun v ↦ (chart_row_eval_eq_zero_iff _ _).2 rfl) (fun v ↦ by
-      change truncateToIntegralFiltration _ _ = _
-      rw [indexedStep, level_scale_smul_inv_smul]; rfl)
-  exact ProjectiveSupportLimits.objective_support_of_iterate_twist f (hScaledTwistIdentity.symm ▸ H)
+      rw [indexedStep, level_scale_smul_inv_smul]
+      rfl)))
 
 /-- At an off-support point, the normalized support inner product divided by the parameter is bounded by the corresponding scaled local pairing. -/
 theorem div_inner_le_level_local_pairing (h2 : 2 ≤ N.card) {s} (hs : s ∉ N) {ξ : ℝ≥0} (hξ : (N.card : ℝ) - 2 ≤ ξ)
@@ -2805,7 +2802,9 @@ theorem tendsto_normalized_projective_support : Tendsto (fun f ↦ ((frobeniusAc
 theorem eval_projective_support_eq_section (s : OnePoint K) : (complexPlaceFourierKernel p N z).evaluationFiber s = projectiveConv p N z s :=
   tendsto_nhds_unique (((CompletedFiltrationPairings.continuous_filtration_eval s).tendsto _).comp
     (tendsto_normalized_projective_support p N z) |>.congr fun f ↦
-    by dsimp only [Function.comp_apply]; rw [CompletedFamilyFiltration.evaluation_fiber_smul_of_ne_zero]; rfl) (tendsto_conv_approx p N z s)
+    by dsimp only [Function.comp_apply]
+       rw [CompletedFamilyFiltration.evaluation_fiber_smul_of_ne_zero]
+       rfl) (tendsto_conv_approx p N z s)
 theorem projective_limit_is_objective_support : CompletedFamilyFiltration.IsDegreeRealizingFiltration N z (complexPlaceFourierKernel p N z) :=
   ProjectiveSupportLimits.is_objective_support_of_tendsto (fun f ↦ ProjectiveSupportLimits.rounded_level_is_objective_support _ N z f)
     (fun v _ ↦ IndexedConvolution.tendsto_scaled_round p (z v)) (tendsto_normalized_projective_support p N z)
@@ -2826,7 +2825,7 @@ open RankedSubspaceSystem CompletedFamilyFiltration in
 theorem projective_support_hom {M'} (φ : M.toSubspaceSystem.Hom M'.toSubspaceSystem)
     (hφ : ∀ A : M.Sub Unit, subspaceRank (M := M') (φ.app Unit A) = subspaceRank A) :
     complexPlaceFourierKernel p N (fun v ↦ mapFiltration φ hφ (z v)) = (complexPlaceFourierKernel p N z).hom φ hφ :=
-  completed_filtration_ext_eval _ _ fun s ↦ by simp only [hom_evaluation_fiber, eval_projective_support_eq_section, projective_conv_map_hom]
+  completed_filtration_ext_eval _ _ fun s ↦ by simp [hom_evaluation_fiber, eval_projective_support_eq_section, projective_conv_map_hom]
 open CompletedFamilyFiltration ValuedFiltration Finset IsOppositeFiltration in
 /-- Adding scaled copies of a common compatible direction to the tests convolves the support with the constant filtration scaled by the sum of weights. -/
 theorem projective_support_box_common_direction {n n' : DigitFiltration M} (hn : IsOppositeFiltration n n') (hk : ∀ v ∈ N, IsSplitAlongFiltration n n' (z v)) (a : OnePoint K → ℝ≥0) :
@@ -2845,7 +2844,7 @@ open ProjectiveSupportLimits in
 /-- At an off-support point, the support inner product divided by a suitable positive parameter is bounded by the scaled local pairing. -/
 theorem div_support_inner_le_off_point_pairing (h2 : 2 ≤ N.card) {s : OnePoint K} (hs : s ∉ N) (ξ : ℝ≥0) (hξ : (N.card : ℝ) - 2 ≤ ξ) (h0 : ξ ≠ 0)
     (η : FrobeniusFamilyFiltration p M) : conePairing (complexPlaceFourierKernel p N z) η / ξ ≤ CompletedFamilyFiltration.asymptoticJetPairing s (ξ⁻¹ • projectiveConv p N z s) η := by
-  choose f hf c _ hc _ using fun n : ℕ ↦ CompletedFamilyFiltration.exists_common_high_level_filtration η η (Nat.one_div_pos_of_nat) n
+  choose f hf c _ hc _ using fun n : ℕ ↦ CompletedFamilyFiltration.exists_common_high_level_filtration η η Nat.one_div_pos_of_nat n
   have hf := tendsto_atTop_mono hf tendsto_id
   have hc := tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (dist_comm _ _).trans_le (hc n)) tendsto_one_div_add_atTop_nhds_zero_nat)
   exact le_of_tendsto_of_tendsto' ((ultralimit_extensionality ((tendsto_normalized_projective_support p N z).comp hf) hc).div_const _)
@@ -2853,7 +2852,7 @@ theorem div_support_inner_le_off_point_pairing (h2 : 2 ≤ N.card) {s : OnePoint
     (tendsto_const_nhds.prodMk_nhds ((tendsto_conv_approx p N z s).comp hf))) hc)
     fun n ↦ div_inner_le_level_local_pairing _ N z h2 hs hξ h0 (f n) (c n)
 private theorem coe_nat_sub_two_of_two_le {k} (h2 : 2 ≤ k) : (((k - 2 : ℕ) : ℝ≥0) : ℝ) = k - 2 := by
-  simp only [NNReal.coe_natCast, Nat.cast_sub h2, Nat.cast_ofNat]
+  simp_all
 
 open Function in
 /-- Off the selected set of at least three points, a bound on the reduced section norm gives equality with the reduced original section. -/
@@ -2874,7 +2873,7 @@ theorem section_reduction_eq_of_norm_le {M'} (d : RankedSubspaceSystem.RankPrese
     rw [hn]
     linarith [H.eq, pow_le_pow_left₀ (radial_norm_nonneg _) h 2])).symm
   let c : ℝ≥0 := (N.card - 2 : ℕ)
-  have hp : 0 < c := by simp [c]; omega
+  have hp : 0 < c := by aesop
   have h1 := div_support_inner_le_off_point_pairing p N z (by omega) hs c
     (coe_nat_sub_two_of_two_le (by omega)).ge hp.ne' W
   rw [cone_pairing_self] at h1
@@ -2929,7 +2928,6 @@ private theorem IsEqualNormOppositeFamily.comparison_bound_of_compatibility (h :
     show constantLift _ (0 : DigitFiltration M) = 0 from ValuedFiltration.map_valuation_preserving_zero ..,
     cone_pairing_zero_right] at h3
   have heq : (∑ v ∈ N, pair v) - W.degreeDefect = radialNorm W ^ 2 := H.eq
-  change pair a + pair b - W.degreeDefect ≤ 0 at h3
   refine ⟨?_, fun v hv ↦ sub_nonneg.2 ?_⟩
   · rw [sum_sub_distrib, sum_const, nsmul_eq_mul, card_erase_of_mem hb', card_erase_of_mem ha]
     push_cast [Nat.sub_sub, Nat.cast_sub (one_lt_card.2 ⟨a, ha, b, hb, hab⟩)]
@@ -2943,10 +2941,9 @@ theorem IsEqualNormOppositeFamily.support_norm_le_card_sub_two_mul (h : IsEqualN
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 h2
   have hn := h.norm a ha ▸ radial_norm_nonneg (z a)
   obtain ⟨le, pos⟩ := h.comparison_bound_of_compatibility ha hb hab
-  have hk : (2 : ℝ) ≤ N.card := mod_cast h2
   exact le_of_not_gt fun hc ↦ by
-    have hpos := (mul_nonneg (sub_nonneg.2 hk) hn).trans_lt hc
-    nlinarith [Finset.sum_nonneg pos, mul_lt_mul_of_pos_right hc hpos]
+    have hpos := (mul_nonneg (sub_nonneg.2 (mod_cast h2)) hn).trans_lt hc
+    nlinarith [Finset.sum_nonneg pos]
 
 /-- A finite-degree filtration has the given norm, saturates each local pairing, and has degree twice the squared norm. -/
 structure IsOppositeFamilyExtremizer (N : Finset (OnePoint K)) (z : OnePoint K → DigitFiltration M) (n : ℝ) (w : FrobeniusFamilyFiltration p M) :
@@ -2977,9 +2974,8 @@ theorem IsEqualNormOppositeFamily.exists_extremizer_of_support_bound (h : IsEqua
       n * radialNorm W := by
     classical
     obtain ⟨a, ha, b, hb, hab⟩ :=
-      one_lt_card.1 (by rw [card_erase_of_mem hv]; omega : 1 < (N.erase v).card)
+      one_lt_card.1 (by grind : 1 < (N.erase v).card)
     obtain ⟨h1, h2⟩ := h.comparison_bound_of_compatibility (mem_of_mem_erase ha) (mem_of_mem_erase hb) hab
-    change radialNorm W ^ 2 + _ ≤ _ * radialNorm W at h1
     rw [← hnorm, ← pow_two] at h1
     exact sub_eq_zero.mp ((sum_eq_zero_iff_of_nonneg h2).1
       (le_antisymm (by linarith) (sum_nonneg h2)) v (mem_erase.2 ⟨(ne_of_mem_erase hb).symm,
@@ -2987,7 +2983,7 @@ theorem IsEqualNormOppositeFamily.exists_extremizer_of_support_bound (h : IsEqua
   have hd := H.eq
   rw [divisorDegree, sum_congr rfl pair, sum_const, nsmul_eq_mul] at hd
   have hD : W.degreeDefect = 2 * (n * radialNorm W) := by
-    nlinarith [congrArg (radialNorm W * ·) hnorm]
+    grind
   have hc : (N.card : ℝ) - 2 ≠ 0 := by linarith
   refine ⟨((N.card - 2 : ℕ) : ℝ≥0)⁻¹ • W, H.fin.smul _, ?_, fun v statusFlagWeight ↦ ?_, ?_⟩
   on_goal 1 => rw [radial_norm_smul]
@@ -2995,7 +2991,8 @@ theorem IsEqualNormOppositeFamily.exists_extremizer_of_support_bound (h : IsEqua
   on_goal 3 =>
     rw [degreeDefect, extended_filtration_degree_smul,
       ENNReal.toReal_mul, ENNReal.coe_toReal, ← degreeDefect, hD]
-  all_goals rw [hnorm, NNReal.coe_inv, coe_nat_sub_two_of_two_le (by omega)]; field_simp
+  all_goals rw [hnorm, NNReal.coe_inv, coe_nat_sub_two_of_two_le (by omega)]
+            field_simp
 
 open CompletedFamilyFiltration Finset in
 /-- For an equal-norm opposite family, the support is the extremizing filtration scaled by the point count minus two. -/
@@ -3015,8 +3012,8 @@ theorem IsEqualNormOppositeFamily.rescale_support_norm_eq_zero_of_sharp (h : IsE
     let W := complexPlaceFourierKernel p N (fun v ↦ θ • z v)
     have H := projective_limit_is_objective_support p N (fun v ↦ θ • z v)
     have hk : (3 : ℝ) ≤ N.card := mod_cast h3
-    have ht : (θ : ℝ) ≤ 1 := by nlinarith [θ.2]
-    have hsum := sum_le_sum fun v (hv : v ∈ N) ↦ show
+    have ht : (θ : ℝ) ≤ 1 := by nlinarith
+    have hsum := sum_le_sum fun v hv ↦ show
         (1 - θ) * conePairing w W ≤ asymptoticJetPairing v (z v) W -
           asymptoticJetPairing v (θ • z v) W from by
       have hd : dist (θ • z v) (z v) = (1 - θ) * n := by
@@ -3029,7 +3026,7 @@ theorem IsEqualNormOppositeFamily.rescale_support_norm_eq_zero_of_sharp (h : IsE
           rw [hd, hw.norm, hw.con v hv]
           nlinarith)
       rw [hd, hw.norm] at hpair
-      exact le_of_mul_le_mul_left (by linarith) hn
+      nlinarith
     have hle := (projective_limit_is_objective_support p N z).le W H.fin
     rw [hw.projective_support_eq_smul_extremizer h (by omega), cone_pairing_smul_right,
       coe_nat_sub_two_of_two_le (by omega), cone_pairing_comm, divisorDegree] at hle
@@ -3064,7 +3061,7 @@ theorem IsOppositeFamilyExtremizer.support_box_norm_sq_ge_of_orthogonal (hw : Is
   have hd := hw.objective_box_tests_ge_of_orthogonal h h3 h0
   have hd' := hw'.objective_box_tests_ge_of_orthogonal h' h3 fun a ha b hb ↦
     (cone_pairing_comm _ _).trans (h0 b hb a ha)
-  simp only [cone_box_comm (z' _)] at hd'
+  simp [cone_box_comm (z' _)] at hd'
   have hsup := objective_add_le_box N (fun v ↦ z v ⊞₂ z' v) hw.fin hw'.fin
   have hip := (inner_le_eval_inner w w' a).trans_eq (by
     rw [hw.evaluationFiber ha (h.norm a ha), hw'.evaluationFiber ha (h'.norm a ha), h0 a ha a ha])
@@ -3074,7 +3071,7 @@ theorem IsOppositeFamilyExtremizer.support_box_norm_sq_ge_of_orthogonal (hw : Is
   have hc : (c : ℝ) = N.card - 2 := coe_nat_sub_two_of_two_le (by omega)
   have H := (projective_limit_is_objective_support p N (fun v ↦ z v ⊞₂ z' v)).two_objective_sub_norm_sq_le ((hw.fin.box hw'.fin).smul c)
   rw [filtration_objective_smul, radial_norm_smul, hc] at H
-  nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg ((N.card : ℝ) - 2)) hip]
+  nlinarith
 
 end Shukta.DigitFiltrations
 namespace Shukta.DigitFiltrations
@@ -3103,7 +3100,7 @@ variable {I : Type} {𝒰 : Ultrafilter I} {N N' : I → RankedSubspaceSystem.{0
 /-- Every family of unit ambient rank systems admits a ranked-system ultralimit. -/
 theorem exists_ranked_system_ultralimit 𝒰 (N : I → RankedSubspaceSystem.{0} K) (h : ∀ i, (N i).totalValuation = 1) :
     ∃ Ω, Nonempty (RankedSystemUltralimit 𝒰 N Ω) := by
-  rcases ultralimit_order_map_compat 𝒰 N 1 (by simp [h]) with ⟨Ω, ⟨V⟩⟩
+  rcases ultralimit_order_map_compat 𝒰 N 1 (by simp_all) with ⟨Ω, ⟨V⟩⟩
   exact ⟨Ω, @V.inducedValuation, @V.surjective_quotient_projection,
     @V.ultraproduct_class_inf, @V.ultraproduct_class_sup,
     V.ultraproduct_class_matrix_map, V.ultraproduct_class_matrix_comap,
@@ -3121,7 +3118,7 @@ theorem exists_ultralimit_realization : ∃ V : RankedSubspaceSystem.LatticeUltr
   choose p hp using exists_product_system_projection (N := fun i ↦ (N i).toSubspaceSystem)
   refine' ⟨⟨⟨fun ι _ ↦ ⟨⟨⟨fun A ↦ U.cls ι fun i ↦ (p i).app ι A, _⟩, _⟩, _, _⟩, _, _⟩,
     fun ι _ ↦ (U.surj ι).forall.2 fun S ↦ ⟨assembleSubspaces S, _⟩,
-    fun ι _ S A hA ↦ _, 1, by simp [h]⟩, _, fun x hx ↦ _⟩
+    fun ι _ S A hA ↦ _, 1, by simp_all⟩, _, fun x hx ↦ _⟩
   rotate_right 3
   obtain rfl : A = assembleSubspaces S := Sub.ext (by simp [hA, mem_assembled_subspaces_iff])
   rotate_left 2
@@ -3137,7 +3134,7 @@ include U h
 -- @[keep_shukta_api]
 theorem totalValuation : Ω.totalValuation = 1 :=
   tendsto_nhds_unique (U.exists_ultralimit_realization h).choose.tendsto_total_valuation_ultralimit
-    (by simp [h])
+    (by simp_all)
 theorem ultralimit_extensionality {x y} (hx : CAT0SegmentEquality 𝒰 x) (hy : CAT0SegmentEquality 𝒰 y) :
     Tendsto (fun i ↦ conePairing (x i) (y i)) 𝒰 (𝓝 (conePairing (U.lim x) (U.lim y))) := by
   rcases U.exists_ultralimit_realization h with ⟨V, -, e⟩
@@ -3177,7 +3174,7 @@ theorem ultralimit_comm_filtration_barycenter {x : ℕ → ∀ i, (N i).F} (hx :
   have hm n : IsFiltrationUltralimit W (fun i ↦ inductiveMean (fun k ↦ x k i) n)
       (inductiveMean (U.lim ∘ x) n) := by
     induction n
-    · exact hn 0
+    · aesop
     · rename_i n ih
       simp only [inductiveMean, geodesic_interpolate_eq_box _ _ (inv_nat_add_two_mem_unit_interval n)]
       exact (ih.smul tendsto_const_nhds).box ((hn _).smul tendsto_const_nhds)
@@ -3205,7 +3202,7 @@ theorem exists_equivariant_group_action (Γ : I → Subgroup G) (hΓ : ∀ g, �
   let π g i : Γ i := if hg : g ∈ Γ i then ⟨g, hg⟩ else 1
   refine' ⟨⟨⟨B.hom ∘ π, _, fun g k ι _ ↦ V.surjective_quotient_projection.forall.2 _⟩,
     fun g ↦ B.subspaceRank (π g)⟩, fun g ι _ S T hT ↦ _⟩
-  · simp [show π 1 = 1 by ext; simp [π], B.one]
+  · simp [show π 1 = 1 by aesop, B.one]
   all_goals
     intros
     simp [← e, hB]
@@ -3213,7 +3210,7 @@ theorem exists_equivariant_group_action (Γ : I → Subgroup G) (hΓ : ∀ g, �
   · filter_upwards [hΓ g, hΓ k] with i hg hk
     simp [π, hg, hk, mul_mem hg hk, ← (b i).mul]
   · filter_upwards [hT] with i ⟨hg, ht⟩
-    simp [π, hg, ht]
+    aesop
 theorem exists_ultraproduct_morphism (s : Set I) (hs : s ∈ 𝒰) (d : ∀ i ∈ s, RankPreservingSubspaceMorphism M (N i)) :
     ∃ D : RankPreservingSubspaceMorphism M Ω, (∀ ι [Fintype ι] (S : M.Sub ι) (T : ∀ i, (N i).Sub ι),
         (∀ i (hi : i ∈ s), T i = (d i hi).gradedTarget ι S) → D.gradedTarget ι S = U.cls ι T) ∧
@@ -3269,7 +3266,7 @@ theorem exists_reduction_between_ultralimits (U' : RankedSystemUltralimit 𝒰 N
   rcases U.exists_ultralimit_realization h with ⟨V, c, l⟩
   rcases U'.exists_ultralimit_realization (fun i ↦ (d i).totalValuation.trans (h i)) with ⟨W, c', l'⟩
   rcases V.exists_ultraproduct_morphism W d with ⟨D, hd⟩
-  refine ⟨D, by simp [← c, ← c', hd], fun x hx ↦ ?_⟩
+  refine ⟨D, by simp_all, fun x hx ↦ ?_⟩
   rw [← l _ hx, ← l' _ (tight_of_eventually_eq_slope_measure hx
     (.of_forall fun i ↦ rank_morphism_filtration_distribution _ _))]
   exact V.morphism_ultraproduct_filtration W d hd hx
@@ -3306,7 +3303,7 @@ theorem exists_ultralimit_extension (𝒰 : Ultrafilter I) (S : EquivariantRankA
   simp [← funext_iff (α := I), SubspaceSystemAction.comp] at he ha
   have hb O g ι [Fintype ι] A := (ha O g ι A _ EventuallyEq.rfl).symm
   let P O := EquivariantRankedObject.mk _ (a O) ((U O).totalValuation (one O))
-  let i O : EquivariantRankEmbedding O.a (a O) := ⟨Φ O, hf O, by simp [he, hb]⟩
+  let i O : EquivariantRankEmbedding O.a (a O) := ⟨Φ O, hf O, by simp_all⟩
   rcases S with ⟨X, Y, d⟩
   rcases (U X).exists_reduction_between_ultralimits (one X) (U Y)
     (fun _ ↦ d.toRankPreservingSubspaceMorphism) with ⟨D, hd, -⟩
