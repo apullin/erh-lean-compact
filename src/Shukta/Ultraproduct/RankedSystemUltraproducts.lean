@@ -307,12 +307,11 @@ theorem ultralimit_order_map_compat {I : Type} (𝒰 : Ultrafilter I) (M : I →
     ∃ N, Nonempty (LatticeUltralimit 𝒰 M N) := by
   obtain ⟨N, φ, hφ, hlim⟩ := exists_relative_rank_realization 𝒰 (fun i ↦ (M i).toRelativeRankSubspaceSystem)
     ⟨fun _ ↦ Set.univ, fun _ ↦ univ_mem, fun i _ ↦ (M i).complete⟩
-  have hfin : N.rel (⊤ : N.toSubspaceSystem.Sub Unit) ⊥ ≠ ∞ := by
+  refine ⟨⟨N, (by
     have key := hlim Unit ⊤ ⊥
     rw [assemble_subspaces_top, assemble_subspaces_bot, subspace_hom_app_top, subspace_hom_app_bot] at key
     exact ne_top_of_le_ne_top ofReal_ne_top (le_of_tendsto key (.of_forall fun i ↦
-      (ofReal_toReal (M i).fin).symm.le.trans (ofReal_le_ofReal (h i))))
-  refine ⟨⟨N, hfin⟩, ⟨⟨φ, hφ, fun ι _ S A hA ↦ ?_, C, .of_forall h⟩⟩⟩
+      (ofReal_toReal (M i).fin).symm.le.trans (ofReal_le_ofReal (h i)))))⟩, ⟨⟨φ, hφ, fun ι _ S A hA ↦ ?_, C, .of_forall h⟩⟩⟩
   have key := hlim ι S ⊥
   rw [assemble_subspaces_bot, subspace_hom_app_bot, ← (Sub.ext fun x ↦ by rw [hA, mem_assembled_subspaces_iff] : A = assembleSubspaces S)] at key
   exact (real_ultralimit_eq_of_tendsto ((tendsto_toReal (relative_rank_ne_top _ _)).comp key)).symm
@@ -359,7 +358,8 @@ theorem ultraproduct_class_direct_sum (S : ∀ i, (M i).Sub ι) (T : ∀ i, (M i
   exact congrArg _ (Sub.ext fun x ↦ by simp [mem_assembled_subspaces_iff, Sub.mem_subspace_direct_sum, forall_and])
 theorem ultraproduct_class_pow (S : ∀ i, (M i).Sub Unit) : U.inducedValuation (fun i ↦ (S i).pow ι) = (U.inducedValuation S).pow ι := by
   rw [inducedValuation, inducedValuation, ← Hom.subspace_hom_app_pow]
-  exact congrArg _ (Sub.ext fun x ↦ by simp only [mem_assembled_subspaces_iff, Sub.mem_subspace_coordinate_power]; exact forall_comm)
+  exact congrArg _ (Sub.ext fun x ↦ by simp [mem_assembled_subspaces_iff, Sub.mem_subspace_coordinate_power]
+                                       aesop)
 include U in
 theorem eventually_bounded_subspace_lattice_rank (ι : Type) [Fintype ι] :
     ∃ C, ∀ᶠ i in (𝒰 : Filter I), Shukta.totalValuation ((M i).Sub ι) ≤ C :=
@@ -976,7 +976,7 @@ private theorem exists_ranked_system_of_fractions (M : RankedSubspaceSystem.{u} 
   have _ : IsScalarTower R S M.W := ⟨hφ⟩
   have hd := fun s ↦
     let ⟨_, _, hq, e⟩ := hf s; is_admissible_endomorphism_fraction M hq e
-  have hs {ι : Type} [Fintype ι] (A : M.Sub ι) (s : S) (x) (hx : x ∈ A.1) : s • x ∈ A.1 :=
+  have hs {ι : Type} [Fintype ι] (A : M.Sub ι) (s : S) (x) (hx : x ∈ A.1) :=
     let ⟨_, _, hq, e⟩ := hf s; smul_mem_of_fraction M hq e A hx
   refine ⟨scalarExtensionRankedSystem M hd hs, ⟨⟨fun ι _ ↦ ⟨⟨fun A ↦ subspaceOverScalarExtension M hd A (hs A), restrictAdmissibleScalars M hd, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩, fun _ _ _ ↦ rfl,
     fun t A ↦ Subtype.ext (Submodule.ext fun (y : _ → M.W) ↦ ?_),
@@ -1152,7 +1152,8 @@ open SlopeMeasureConvolution (is_admissible_reindexing_mul_nonneg) in
 /-- The infimum of distances under scaled convolution is bounded by the distance after convolution with the staircase reparametrization. -/
 theorem iInf_convolution_dist_le_staircase (V x y : ValuedFiltration L) : ⨅ t : ℝ≥0, dist (x ⊞₂ t • V) (y ⊞₂ t • V) ≤
     dist (x ⊞₂ comp _ (is_admissible_reparam_prefix s ρ) V) (y ⊞₂ comp _ (is_admissible_reparam_prefix s ρ) V) := by
-  have tendsto_reparam_ramp_to_staircase : Tendsto (fun n ↦ comp _ (is_admissible_reparam_ramp s ρ n) V) atTop (𝓝 (comp _ (is_admissible_reparam_prefix s ρ) V)) := by
+  have hc (z : ValuedFiltration L) := (continuous_cone_box.tendsto _).comp
+    ((tendsto_const_nhds (x := z)).prodMk_nhds ((by
     rw [tendsto_iff_dist_tendsto_zero]
     have hint : Tendsto (fun n : ℕ ↦ ∫ a, (rampApproximation s ρ n a - prefixAggregate s ρ a) ^ 2 ∂V.slopeMeasure) atTop
         (𝓝 (∫ _a, (0 : ℝ) ∂V.slopeMeasure)) := by
@@ -1167,9 +1168,7 @@ theorem iInf_convolution_dist_le_staircase (V x y : ValuedFiltration L) : ⨅ t 
       · simpa using ((tendsto_ramp_to_staircase s ρ a).sub_const (prefixAggregate s ρ a)).pow 2
     rw [integral_zero] at hint
     refine (sqrt_zero ▸ hint.sqrt).congr fun n ↦ ?_
-    rw [← dist_comp_comp_sq_eq_integral _ _ (is_admissible_reparam_ramp s ρ n) (is_admissible_reparam_prefix s ρ) V, sqrt_sq dist_nonneg]
-  have hc (z : ValuedFiltration L) := (continuous_cone_box.tendsto _).comp
-    ((tendsto_const_nhds (x := z)).prodMk_nhds (tendsto_reparam_ramp_to_staircase))
+    rw [← dist_comp_comp_sq_eq_integral _ _ (is_admissible_reparam_ramp s ρ n) (is_admissible_reparam_prefix s ρ) V, sqrt_sq dist_nonneg])))
   refine ge_of_tendsto ((hc x).dist (hc y)) (.of_forall fun n ↦ ?_)
   have dist_convolution_le_reparam_dist {φ : ℝ → ℝ} (hφ : IsAdmissibleReindexing φ) {K : ℝ≥0} (h : Monotone fun a ↦ K * a - φ a) : dist (x ⊞₂ K • V) (y ⊞₂ K • V) ≤ dist (x ⊞₂ comp φ hφ V) (y ⊞₂ comp φ hφ V) := by
     obtain ⟨C, hC⟩ := hφ.polynomial_growth_bound
@@ -1350,7 +1349,7 @@ theorem opposite_graded_weight_neg (v : Fin C.n → ℝ) : ValuedFiltration.IsOp
     rw [graded_weight_filtration_step, graded_weight_filtration_step]
     refine .of_eq ?_ ?_
     · rw [selected_graded_layers_inf]
-      exact C.selected_graded_layers_eq_bot fun j h ↦ ha ⟨j, by linarith [h.1, h.2]⟩
+      exact C.selected_graded_layers_eq_bot fun j h ↦ ha ⟨j, by linarith⟩
     · rw [selected_graded_layers_sup]
       exact C.selected_graded_layers_eq_top fun j ↦ (le_total a (v j)).imp id neg_le_neg
 
@@ -1359,7 +1358,7 @@ theorem replicated_graded_weights_compatible (v : Fin C.n → ℝ) (S : M.Sub ι
     ValuedFiltration.IsSplitElement (replicateFiltration ι (C.gradedWeightFiltration v)) (replicateFiltration ι (C.gradedWeightFiltration fun j ↦ -v j)) (C.associatedGradedSubspace ι S) := by
   rw [ValuedFiltration.IsOppositeFiltration.is_split_element_iff_step_decomposition (EndomorphismRankCalculus.opposite_replicate_filtration (C.opposite_graded_weight_neg v))]
   intro a _
-  simp only [replicate_filtration_step, graded_weight_filtration_step, selected_graded_layers_pow]
+  simp [graded_weight_filtration_step, selected_graded_layers_pow]
   apply C.injective_lifted_subspace
   rw [lifted_subspace_sup, lifted_subspace_inf, lifted_subspace_inf, lift_associated_graded_eq_clamped_product, lift_selected_graded_layers, lift_selected_graded_layers, unit_padded_product_inf, unit_padded_product_inf,
     unit_padded_product_sup]
@@ -1471,16 +1470,15 @@ theorem exists_graded_weight_approximation (V : M.F) {ε : ℝ} (hε : 0 < ε) :
         iSup₂_mono' fun i hi ↦ ⟨i, (Fin.le_def.1 h).trans hi, le_rfl⟩
       first := top_unique (htop ▸ truncated_lower_raw_le_budget 0 0 (by simp))
       last := bot_unique (iSup₂_le fun i hi ↦ by grind) }
-  have hgr := C.graded_filtration_eq_of_layer_cutoffs (fun j ↦ hChainLeEarlierStep _ j (by simp)) fun j a h ↦ by
-    rw [hrep a]
-    exact iSup₂_le fun i hi ↦ truncated_lower_raw_le_budget _ i (by simpa using hβ.lt_iff_lt.1 (h.trans_le hi))
   refine ⟨C, β, fun k ↦ (?_ : C.c k = ⊥ ∨ ∃ a, C.c k = W.step a).elim (.inr ∘ .inl) fun ⟨a, h⟩ ↦ h ▸ hW a, ?_⟩
   · by_cases hk : (k : ℕ) ≤ n
     · refine Or.inr ⟨β ⟨k, by omega⟩, le_antisymm (hChainLeEarlierStep _ _ le_rfl) ?_⟩
       grind
     · exact Or.inl (bot_unique (iSup₂_le fun i hi ↦ by omega))
-  rw [← hgr]
-  simpa [FiniteSubspaceChain.induced_morphism_filtration_eq] using (C.inducedRankedMorphism.lipschitz_filtration_morphism.dist_le_mul V W).trans_lt (by simpa using hVW)
+  rw [← (C.graded_filtration_eq_of_layer_cutoffs (fun j ↦ hChainLeEarlierStep _ j (by simp)) fun j a h ↦ by
+    rw [hrep a]
+    exact iSup₂_le fun i hi ↦ truncated_lower_raw_le_budget _ i (by simpa using hβ.lt_iff_lt.1 (h.trans_le hi)))]
+  simpa [FiniteSubspaceChain.induced_morphism_filtration_eq] using (C.inducedRankedMorphism.lipschitz_filtration_morphism.dist_le_mul V W).trans_lt (by simpa)
 end RankedSubspaceSystem
 section
 open MetricCone ValuedFiltration
@@ -1869,7 +1867,7 @@ variable {U}
 
 theorem mem_presented_submodule_iff {a : ν → T} {k : Matrix μ ν R} {p : Matrix ι ν R} {x : ι → W} :
     x ∈ presentedSubmodule U a k p ↔ ∃ y, (∀ j, y j ∈ U (a j)) ∧ generated_subspace_action W k y = 0 ∧ generated_subspace_action W p y = x := by
-  simp [presentedSubmodule, Submodule.mem_map, Submodule.mem_pi, and_assoc]
+  simp [presentedSubmodule, and_assoc]
 
 theorem fromRows_action_eq_zero_iff {k : Matrix μ ν R} {k' : Matrix μ' ν R} {y : ν → W} :
     generated_subspace_action W (fromRows k k') y = 0 ↔ generated_subspace_action W k y = 0 ∧ generated_subspace_action W k' y = 0 := by
@@ -1921,7 +1919,7 @@ theorem presented_submodules_closed {t₀ : T} (h₀ : U t₀ = ⊤) :
     refine ⟨⟨Sum.elim w.a v.a, fromRows (fromBlocks w.k 0 0 v.k) (fromCols w.p (-v.p)), fromCols w.p 0⟩, Submodule.ext fun x ↦ ?_⟩
     unfold FilteredMatrixPresentation.val
     rw [Submodule.mem_inf, mem_presentation_sum_index_iff, mem_presented_submodule_iff, mem_presented_submodule_iff]
-    simp [fromRows_action_eq_zero_iff, block_diagonal_action_eq_zero_iff, generated_action_fromCols_apply, generated_subspace_action_neg_apply, Sum.elim_inl, Sum.elim_inr]
+    simp [fromRows_action_eq_zero_iff, block_diagonal_action_eq_zero_iff, generated_action_fromCols_apply, generated_subspace_action_neg_apply]
     grind
   · rintro ι _ _ _ ⟨w, rfl⟩ ⟨v, rfl⟩
     refine ⟨⟨Sum.elim w.a v.a, fromBlocks w.k 0 0 v.k, fromCols w.p v.p⟩, Submodule.ext fun x ↦ ?_⟩
@@ -1935,7 +1933,7 @@ theorem presented_submodules_closed {t₀ : T} (h₀ : U t₀ = ⊤) :
     refine ⟨⟨Sum.elim w.a fun _ : ι ↦ t₀, fromRows (fromCols w.k 0) (fromCols w.p (-t)), fromCols 0 1⟩, Submodule.ext fun x ↦ ?_⟩
     unfold FilteredMatrixPresentation.val
     rw [Submodule.mem_comap, mem_presentation_sum_index_iff, mem_presented_submodule_iff]
-    simp only [fromRows_action_eq_zero_iff, generated_action_fromCols_apply, generated_subspace_action_neg_apply, generated_subspace_action_zero_apply, generated_subspace_action_one_apply, add_zero, zero_add, add_neg_eq_zero, h₀]
+    simp only [fromRows_action_eq_zero_iff, generated_action_fromCols_apply, generated_subspace_action_neg_apply, generated_subspace_action_one_apply, zero_add, add_neg_eq_zero, h₀]
     simp
 
 /-- Without relations, a presented submodule is the supremum of the separate column images. -/
@@ -2056,10 +2054,9 @@ theorem FilteredMatrixPresentation.presentation_rank_mono_of_submodule_le {w w' 
           aesop
         rw [this, mkQ_apply, Quotient.mk_eq_zero]
         refine ⟨Pi.single m 1, ?_⟩
-        rw [map_sum]
-        simp [map_smul, hq]
+        simp [hq]
         funext i
-        simp [Finset.sum_apply, Pi.single_apply])
+        simp [Pi.single_apply])
       · simp [generated_subspace_action_apply, Pi.single_eq_of_ne h]
     have hU : ∀ j, ∃ u ∈ filteredCoefficientSubmodule a (a' j), mkQ _ u = φ (z j) := fun j ↦ by
       obtain ⟨v, statusFlagWeight, hvw⟩ := mem_universal_filtration_submodule_iff.1 (hz j) x0
@@ -2078,7 +2075,7 @@ theorem FilteredMatrixPresentation.presentation_rank_mono_of_submodule_le {w w' 
         funext j
         simp [Pi.single_apply]
       have h3 := congrArg φ (congrFun hCardinalityPos i)
-      simp [generated_subspace_action_apply, map_sum] at h3
+      simp [generated_subspace_action_apply] at h3
       change mkQ _ ((s * of u) i) = mkQ _ (c i)
       rw [h1, h2, map_sum, map_sum]
       simp [hCoefficientLiftEq, ← hφ]
@@ -2687,7 +2684,7 @@ theorem exists_relative_rank_realization (S : Submodule K' (ι → K' ⊗[K] M.W
   · obtain ⟨F₁, n₁, _, _, b₁, X₁, h₁⟩ := hS
     refine ⟨subspaceRank X₁ / Fintype.card n₁, fun F n _ _ b X h ↦ ?_⟩
     rw [mul_div_assoc', eq_div_iff (card_basis_index_pos b₁).ne']
-    linear_combination -card_mul_descent_rank_eq h₁ h
+    grind
   · exact ⟨0, fun F n _ _ b X h ↦ (hS h.hasAlgebraicDescent_of_witness).elim⟩
 
 def presentationRank (S : Submodule K' (ι → K' ⊗[K] M.W)) : ℝ := (exists_relative_rank_realization S).choose
@@ -2776,7 +2773,7 @@ theorem baseChangeLatticeHom_map (t : Matrix κ ι K) (A : M.Sub ι) :
       exact he ▸ baseChange_generated_action_comm (K' := K') t a ▸ mem_map_of_mem (lift_mem_baseChangeSubmodule ha)
     · rintro _ ⟨z, hz, rfl⟩ l
       exact dual_comp_generated_action l t z ▸ mem_map_of_mem (hz l)
-  Subtype.ext (baseChangeSubmodule_map)
+  Subtype.ext baseChangeSubmodule_map
 
 /-- The base-change lattice homomorphism commutes with matrix preimages. -/
 theorem baseChangeLatticeHom_comap (t : Matrix κ ι K) (B : M.Sub κ) :

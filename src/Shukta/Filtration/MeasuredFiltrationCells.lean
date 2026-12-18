@@ -397,7 +397,7 @@ theorem is_central_compl_iSup_iInf (closed : valuationClosure (K : Set L) ⊆ K)
   have disjoint_base_supports : Disjoint (⨆ n, e n) (⨅ n, e' n) := by
     rw [disjoint_iff, inf_comm, inf_iSup_eq_of_directed mono.directed_le, iSup_eq_bot]
     exact fun n ↦ ((h n).isCompl.disjoint.symm.mono_left (iInf_le e' n)).eq_bot
-  have mem_closed_sublattice_of_val_tendsto {a : ℕ → L} {b : L} (ha : ∀ n, a n ∈ K) (hd : ∀ n, valuationDistance b (a n) ≤ |val (a n) - val b|) (t : Tendsto (fun n ↦ val (a n)) atTop (𝓝 (val b))) : b ∈ K := closed fun ε hε ↦
+  have mem_closed_sublattice_of_val_tendsto {a : ℕ → L} {b : L} (ha : ∀ n, a n ∈ K) (hd : ∀ n, valuationDistance b (a n) ≤ |val (a n) - val b|) (t : Tendsto (fun n ↦ val (a n)) atTop (𝓝 (val b))) := closed fun ε hε ↦
       let ⟨n, hn⟩ := Metric.tendsto_atTop.1 t ε hε
       ⟨a n, ha n, (hd n).trans_lt (hn n le_rfl)⟩
   refine ⟨mem_closed_sublattice_of_val_tendsto (fun n ↦ (h n).mem) (fun n ↦ ?_) (tendsto_val_iSup_of_monotone mono),
@@ -541,19 +541,18 @@ theorem exists_measurable_level_function (x : ValuedFiltration L) (hx : ∀ a, �
   have hm (c : ℝ) : MeasurableSet {ω | (c : EReal) ≤ g ω} := measurableSet_le measurable_const hg
   have hT : MeasurableSet {ω | g ω = ⊤} := hg (measurableSet_singleton _)
   have hB : MeasurableSet {ω | g ω = ⊥} := hg (measurableSet_singleton _)
-  have hbot : C.cell {ω | g ω = ⊥} = ⊥ := by
-    have hU := C.cell_iUnion_nat (fun n : ℕ ↦ hm (-n)) fun m n h ω hω ↦ (EReal.coe_le_coe_iff.2 (neg_le_neg (Nat.cast_le.2 h))).trans hω
-    simp only [hLevelRepresentationFormula, iSup_step_neg_nat_eq_top] at hU
-    rw [← inf_top_eq (C.cell _), ← hU, ← C.cell_inter_eq_inf _ _ hB (.iUnion fun n ↦ hm _),
-      ← C.cell_empty_eq_bot]
-    congr 1
-    simp +contextual [Set.ext_iff, EReal.natCast_ne_top]
   have ae :=
     (measure_eq_zero_iff_ae_notMem.1 (measure_eq_zero_of_cell_eq_bot C hT (by
     rw [eq_bot_iff, ← x.bot]
     exact le_iInf fun n ↦ (hLevelRepresentationFormula n).le.trans' <|
       C.cell_le_of_ae_subset hT (hm n) (.of_forall fun ω h ↦ show _ ≤ g ω from h ▸ le_top)))).and
-      (measure_eq_zero_iff_ae_notMem.1 (measure_eq_zero_of_cell_eq_bot C hB hbot))
+      (measure_eq_zero_iff_ae_notMem.1 (measure_eq_zero_of_cell_eq_bot C hB (by
+    have hU := C.cell_iUnion_nat (fun n : ℕ ↦ hm (-n)) fun m n h ω hω ↦ (EReal.coe_le_coe_iff.2 (neg_le_neg (Nat.cast_le.2 h))).trans hω
+    simp only [hLevelRepresentationFormula, iSup_step_neg_nat_eq_top] at hU
+    rw [← inf_top_eq (C.cell _), ← hU, ← C.cell_inter_eq_inf _ _ hB (.iUnion fun n ↦ hm _),
+      ← C.cell_empty_eq_bot]
+    congr 1
+    simp +contextual [Set.ext_iff, EReal.natCast_ne_top])))
   refine ⟨fun ω ↦ (g ω).toReal, hg.ereal_toReal, fun a ↦ ?_⟩
   exact (C.cell_eq_of_ae_eq (measurableSet_le measurable_const hg.ereal_toReal) (hm a) ((ae.mono fun ω h ↦ by simp [← EReal.coe_le_coe_iff, EReal.coe_toReal h.1 h.2]).set_eq)).trans (hLevelRepresentationFormula a)
 
@@ -1046,7 +1045,7 @@ theorem valuation_dist_le_sqrt_rank_mul_shifted (F G : ShiftedLatticeFiltration 
   rw [hd, ← h.shift_loss_eq_integral_excess, h.reverse_shifted_loss_eq_neg_excess, ← integral_add (integrable_threshold_integrand h.integrable 0)
     (integrable_threshold_integrand (X := fun a ↦ -a) h.integrable.neg 0), ← sqrt_sq (shifted_lattice_distance_nonneg F G),
     h.shifted_lattice_distance_sq_formula, ← h.real_mass_eq_total_rank]
-  simpa [rpow_two, sqrt_eq_rpow, sq_abs] using integral_mul_norm_le_Lp_mul_Lq HolderConjugate.two_two (memLp_const (1 : ℝ))
+  simpa [sqrt_eq_rpow] using integral_mul_norm_le_Lp_mul_Lq HolderConjugate.two_two (memLp_const (1 : ℝ))
     (g := id) (by simpa using (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h.integrable_sq_shifted_slope)
 
 open SlopeExcessIntegrals in
@@ -1063,7 +1062,7 @@ theorem shifted_dist_le_of_losses_eq_zero {F G : ShiftedLatticeFiltration L} {δ
     (integral_eq_zero_iff_of_nonneg (fun _ ↦ le_max_right _ _)
     (integrable_threshold_integrand h.integrable.neg δ)).1 ((h.reverse_shifted_loss_eq_neg_excess δ).symm.trans h₂)] with a e1 e2
   simp at e1 e2
-  exact abs_le.2 ⟨by linarith, e1⟩
+  grind
 
 end ShiftedLatticeFiltration
 namespace ShiftedLatticeFiltration
@@ -1107,9 +1106,7 @@ theorem point_valuation_dist_le_sqrt_rank_dist (F G : ShiftedLatticeFiltration L
 
 open Real in
 theorem continuous_shifted_point_valuation : Continuous (integerMatrixDegreeDefect : ShiftedLatticeFiltration L → ℝ) :=
-  (LipschitzWith.of_dist_le' fun F G ↦ by
-    rw [dist_eq]
-    exact (ContinuousValuedLattice.abs_val_sub_val_le_valuation_distance _ _).trans (point_valuation_dist_le_sqrt_rank_dist F G)).continuous
+  (LipschitzWith.of_dist_le' fun F G ↦ (ContinuousValuedLattice.abs_val_sub_val_le_valuation_distance _ _).trans (point_valuation_dist_le_sqrt_rank_dist F G)).continuous
 
 theorem dist_shift_shift_eq_dist (s : ℝ) (F G : ShiftedLatticeFiltration L) : dist (F.shift s) (G.shift s) = dist F G := by
   simp [dist, shiftedLatticeDistance, local_scalar_map_eq_valuation_shift, ShiftedValuedLattice.lattice_shift_shift_comm _ s, ShiftedValuedLattice.rel_shift_shift_eq]
@@ -1296,7 +1293,7 @@ theorem dist_sq_join_add_meet_le (H A B : ShiftedLatticeFiltration L) :
   refine mul_le_mul_of_nonneg_left (setIntegral_mono_on ((integrableOn_symm_shift_rel H _).add
     (integrableOn_symm_shift_rel H _)) ((integrableOn_symm_shift_rel H _).add (integrableOn_symm_shift_rel H _))
     measurableSet_Ioi fun r _ ↦ by
-      simp [local_scalar_map_eq_valuation_shift, rel, shifted_lattice_join_pt, shifted_lattice_meet_pt, inf_comm _ (ShiftedValuedLattice.shift r H.pt)]
+      simp [local_scalar_map_eq_valuation_shift, rel, inf_comm _ (ShiftedValuedLattice.shift r H.pt)]
       linarith [val_inf_supermodular H.pt (ShiftedValuedLattice.shift r A.pt) (ShiftedValuedLattice.shift r B.pt),
         val_inf_supermodular (ShiftedValuedLattice.shift r H.pt) A.pt B.pt, val_sup_add_val_inf A.pt B.pt]) zero_le_two
 
@@ -1354,7 +1351,7 @@ private theorem integral_limit_rel_le {A : ℕ → ShiftedLatticeFiltration L} {
       (rel H.pt (shift r a) + rel a (shift r H.pt))‖ ≤ 2 * valuationDistance (A n).pt a := fun n r ↦ by
     have h1 := abs_rel_sub_le_lattice_dist_add H.pt H.pt (shift r (A n).pt) (shift r a)
     have h2 := abs_rel_sub_le_lattice_dist_add (A n).pt a (shift r H.pt) (shift r H.pt)
-    simp [valuation_distance_self, lattice_dist_shift_shift, add_zero] at h1 h2
+    simp [valuation_distance_self, lattice_dist_shift_shift] at h1 h2
     rw [add_sub_add_comm, two_mul]
     exact (norm_add_le _ _).trans (add_le_add h1 h2)
   refine integrable_limit_of_integral_bound
@@ -1441,7 +1438,7 @@ theorem threshold_indicator_eq_Ioc_difference (s : ℝ) : local_scalar_map_eq_va
 
 theorem shift_neg_meet_eq_swap_shift (r : ℝ) : (F.shift (-r)).meet_closed G = ((G.shift r).meet_closed F).shift (-r) := by
   ext1
-  simp [shifted_lattice_meet_pt, shift_point_eq_lattice_shift, shift_neg_shift_cancel, inf_comm]
+  simp [shift_neg_shift_cancel, inf_comm]
 
 theorem shift_meet_degree_neg (r : ℝ) : restrictToDigitInterval F G (-r) = restrictToDigitInterval G F r - r * rank L := by
   unfold restrictToDigitInterval integerMatrixDegreeDefect
@@ -1881,7 +1878,7 @@ theorem is_endomorphism_graph_scalar (r : R) : ∃ Γ : M.Sub (Unit ⊕ Unit), I
 theorem IsEndomorphismGraph.mul {Γ Δ : M.Sub (Unit ⊕ Unit)} {f g : Module.End R M.W} (hf : IsEndomorphismGraph Γ f)
     (hg : IsEndomorphismGraph Δ g) : ∃ Θ : M.Sub (Unit ⊕ Unit), IsEndomorphismGraph Θ (f * g) :=
   ⟨(commonRefinement Δ (0 : Fin 3) 1 ⊓ commonRefinement Γ 1 2).map (reindexMatrix R (Sum.elim (fun _ ↦ 0) fun _ ↦ 2)), fun x ↦ by
-  simp [Submodule.mem_inf, hg.mem_graph_on_pair_iff, hf.mem_graph_on_pair_iff]
+  simp [hg.mem_graph_on_pair_iff, hf.mem_graph_on_pair_iff]
   exact ⟨by aesop, fun hx ↦ ⟨![x (.inl ()), g (x (.inl ())), x (.inr ())], by simp_all, by aesop⟩⟩⟩
 
 
@@ -1890,7 +1887,7 @@ theorem IsEndomorphismGraph.add {Γ Δ : M.Sub (Unit ⊕ Unit)} {f g : Module.En
     (hg : IsEndomorphismGraph Δ g) : ∃ Θ : M.Sub (Unit ⊕ Unit), IsEndomorphismGraph Θ (f + g) :=
   ⟨(commonRefinement Γ (0 : Fin 3) 1 ⊓ commonRefinement Δ 0 2).map
     (Matrix.fromRows (reindexMatrix R fun _ ↦ 0) (reindexMatrix R (fun _ ↦ 1) + reindexMatrix R fun _ ↦ 2)), fun x ↦ by
-  simp [Submodule.mem_inf, hf.mem_graph_on_pair_iff, hg.mem_graph_on_pair_iff]
+  simp [hf.mem_graph_on_pair_iff, hg.mem_graph_on_pair_iff]
   exact ⟨by rintro ⟨z, ⟨h1, h2⟩, rfl⟩
             simp [generated_action_fromRows_apply, generated_subspace_action_add_apply, h1, h2],
     fun hx ↦ ⟨![x (.inl ()), f (x (.inl ())), g (x (.inl ()))], by simp, by ext (⟨⟩ | ⟨⟩) <;> simp [generated_action_fromRows_apply, generated_subspace_action_add_apply, hx]⟩⟩⟩
@@ -1966,7 +1963,7 @@ theorem lifted_subspace_inf (hj : Function.Injective j) (S T : Submodule R Q) :
   simp [strictThresholdStep, Submodule.map_inf _ hj]
 
 theorem lift_image_eq_image_sup_bot (Z : Submodule R X) : strictThresholdStep j q (Z.map q) = Z.map j ⊔ strictThresholdStep j q ⊥ := by
-  simp [strictThresholdStep, Submodule.comap_map_eq, Submodule.comap_bot]
+  simp [strictThresholdStep, Submodule.comap_map_eq]
 
 theorem lifted_subspace_sup (hq : Function.Surjective q) (S T : Submodule R Q) :
     strictThresholdStep j q (S ⊔ T) = strictThresholdStep j q S ⊔ strictThresholdStep j q T := by
@@ -1976,7 +1973,7 @@ theorem lifted_subspace_sup (hq : Function.Surjective q) (S T : Submodule R Q) :
 theorem lift_clamp_eq_inf_top_sup_bot (Z : Submodule R Y) :
     strictThresholdStep j q ((Z.comap j).map q) = Z ⊓ strictThresholdStep j q ⊤ ⊔ strictThresholdStep j q ⊥ := by
   rw [lift_image_eq_image_sup_bot, Submodule.map_comap_eq, inf_comm]
-  simp [strictThresholdStep, Submodule.comap_top]
+  simp [strictThresholdStep]
 
 variable {a : Q →ₗ[R] Q'} {b : X →ₗ[R] X'} {c : Y →ₗ[R] Y'}
 
@@ -1996,7 +1993,7 @@ theorem lift_comap_eq_comap_inf_top (hj' : Function.Injective j') (hab : a ∘�
     (hcb : c ∘ₗ j = j' ∘ₗ b) (S : Submodule R Q') :
     strictThresholdStep j q (S.comap a) = (strictThresholdStep j' q' S).comap c ⊓ strictThresholdStep j q ⊤ := by
   ext y
-  simp [strictThresholdStep, mem_inf]
+  simp [strictThresholdStep]
   have h1 := LinearMap.congr_fun hab
   have h2 := LinearMap.congr_fun hcb
   simp at h1 h2
@@ -2031,7 +2028,7 @@ theorem kronecker_action_comp_pi_inclusion [Fintype ι] [Fintype κ] (A : Submod
     generated_subspace_action W (kroneckerMap (· * ·) t (1 : Matrix κ κ R)) ∘ₗ piSubmoduleInclusion A ι =
       piSubmoduleInclusion A ι' ∘ₗ generated_subspace_action A t := by
   refine LinearMap.ext fun y ↦ funext fun p ↦ ?_
-  simp [generated_subspace_action_apply, piSubmoduleInclusion, Fintype.sum_prod_type, kroneckerMap_apply, one_apply]
+  simp [generated_subspace_action_apply, piSubmoduleInclusion, Fintype.sum_prod_type, one_apply]
 
 theorem matrix_action_pi_component [Fintype ι] {I : Type} {V : I → Type u} [∀ i, AddCommGroup (V i)]
     [∀ i, Module R (V i)] (t : Matrix ι' ι R) (x : ι → ∀ i, V i) (i : I) :
@@ -2108,7 +2105,7 @@ theorem Sub.endomorphism_image_add_le_sup (f g : M.admissibleEndomorphismAlgebra
 private theorem matrix_action_endomorphism_comm (f : M.admissibleEndomorphismAlgebra) (t : Matrix κ ι R) x :
     generated_subspace_action M.W t (fun i ↦ f.1 (x i)) = fun k ↦ f.1 (generated_subspace_action M.W t x k) := by
   funext k
-  simp [generated_subspace_action_apply, map_smul]
+  simp [generated_subspace_action_apply]
 theorem Sub.endomorphism_image_matrix_map_comm (f : M.admissibleEndomorphismAlgebra) (t : Matrix κ ι R) (A : M.Sub ι) :
     (A.map t).endomorphismImage f = (A.endomorphismImage f).map t := by
   refine Subtype.ext ?_
@@ -2160,7 +2157,7 @@ theorem exists_idempotent_of_isCompl {A B : M.Sub Unit} (h : IsCompl A B) :
   have hProjectionFixesImage : ∀ a, (fun _ : Unit ↦ a) ∈ A.1 → e a = a := fun a ha ↦
     congrFun (projection_apply_of_mem_left hpq ha) ()
   refine ⟨⟨e, admissible_iff_exists_graph.2 ⟨A.pullbackTensorValuation (reindexMatrix R inr) ⊓ B.pullbackTensorValuation (reindexMatrix R inl - reindexMatrix R inr), fun x ↦ by
-    simp [coe_subspace_inf, mem_inf, generated_subspace_action_sub_apply]
+    simp [generated_subspace_action_sub_apply]
     aesop⟩⟩, Subtype.ext (ext fun w ↦ hProjectionFixesImage _ (hA w)), ?_, ?_⟩
   · ext x
     exact ⟨fun ⟨y, _, hy⟩ ↦ hy ▸ hA (y ()), fun hx ↦ ⟨x, by simp, funext fun i ↦ hProjectionFixesImage _ hx⟩⟩

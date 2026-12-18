@@ -580,9 +580,6 @@ theorem erh_of_functional_eq_and_zero_free (integerNodeProjectiveConv : Dedekind
 
 namespace ZetaContinuation.BrauerInduction
 
-/-- A finite group has finitely many homomorphisms into the group of nonzero complex numbers. -/
-theorem finite_complex_monoid_characters H [Group H] [Finite H] : Finite (H →* ℂˣ) := inferInstance
-
 end ZetaContinuation.BrauerInduction
 end ZetaAndArtin
 end

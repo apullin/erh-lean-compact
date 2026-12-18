@@ -890,9 +890,6 @@ namespace TiledWindowSupport
 
 variable {e : ℝ → ℝ} {η h : ℝ}
 
-theorem discrete_window_nonneg (he : IsTiledWindowKernel η e) (hη : 0 < η) (j₁ j₂ t : ℤ) : 0 ≤ discreteTiledWindow e η h j₁ j₂ t :=
-  div_nonneg (Finset.sum_nonneg fun _ _ ↦ he.nonneg _) (Finset.sum_nonneg fun _ _ ↦ he.nonneg _)
-
 theorem tiled_window_eq_zero_of_outside (he : IsTiledWindowKernel η e) (hη : 0 < η) (hContEps : η ≤ 1 / 5) (hh : 0 < h) {j₁ j₂ t : ℤ}
     (ht : t < j₁ - kernelSupportRadius η h ∨ j₂ + kernelSupportRadius η h ≤ t) : discreteTiledWindow e η h j₁ j₂ t = 0 :=
   discrete_window_eq_zero_outside he hη hContEps hh (by grind)

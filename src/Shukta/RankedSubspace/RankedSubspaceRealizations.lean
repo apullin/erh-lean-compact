@@ -2066,8 +2066,6 @@ theorem lift_unit_projection_eq_clamp (S : M.Sub ι) : strictThresholdStep (unit
   show (up ι).symm (subquotientLift (subquotientProject h (up ι S))) = _
   rw [lift_unit_subquotient_eq_clamp, OrderIso.symm_apply_apply]
 
-theorem lifted_subspace_inf (S T : (M.unitSubquotientSystem b a h).Sub ι) : strictThresholdStep (S ⊓ T) = strictThresholdStep S ⊓ strictThresholdStep T := (congrArg _ (CompleteRelativeRankSystem.ranked_lift_inf S T)).trans (OrderIso.map_inf _ _ _)
-
 theorem lifted_subspace_sup (S T : (M.unitSubquotientSystem b a h).Sub ι) : strictThresholdStep (S ⊔ T) = strictThresholdStep S ⊔ strictThresholdStep T := (congrArg _ (CompleteRelativeRankSystem.ranked_lift_sup S T)).trans (OrderIso.map_sup _ _ _)
 
 theorem lift_map_eq_map_sup_bot (t : Matrix κ ι R) (S : (M.unitSubquotientSystem b a h).Sub ι) :

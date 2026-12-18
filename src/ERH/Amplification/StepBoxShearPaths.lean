@@ -650,11 +650,6 @@ private theorem ratio_bound {G e : ℝ} (hG : 100 ≤ G) (he : 0 < e) (he1 : e �
 section
 variable {sc : DigitApproximationScales}
 
-private theorem mismatch_prob_le_add_change_prob {β γ : Type} {E : DigitSampleSpace → β} {V' : DigitSampleSpace → γ} (f : γ → β) (V : DigitSampleSpace → γ) :
-    uniformEventProb (fun o ↦ E o ≠ f (V' o)) ≤ uniformEventProb (fun o ↦ E o ≠ f (V o)) + uniformEventProb fun o ↦ V o ≠ V' o := by
-  refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (measureReal_union_le _ _)
-  grind
-
 open Real in
 /-- Given a special fiber fold identity for the leaf profiles and the scale bounds, a box sum of digit pattern lifts is a near minimizer for the target profile family. -/
 theorem ShuktaAnalyticData.near_minimizer_of_leaf_box_sum {ν : Type} [Fintype ν] {ι : Type} (s : Finset ι) {N : ℕ}
