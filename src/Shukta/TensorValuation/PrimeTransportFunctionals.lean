@@ -2772,10 +2772,6 @@ theorem contract_reduces_of_target_combination {s : ℝ} (t : HeckeAnalyticTrans
     {k' : B → A' → ℚ} (h : (u.windowLogLinearForm k).Loc (u'.windowLogLinearForm k')) : (contractTransfers s t u k).IsGridStep (contractTransfers s t u' k') := by
   rw [contract_eq_diagonal_of_combination s t u k, contract_eq_diagonal_of_combination s t u' k']; exact contract_of_local_reductions (.reductionChain_refl t) h _
 
-theorem contract_up_up (s : ℝ) (t : HeckeAnalyticTransfer B) (u : HeckeAnalyticTransfer A) (k : B → A → ℚ) (c c' : ℝ) :
-    contractTransfers s (t.up c) (u.up c') k = (contractTransfers s t u k).up (c + c') := by
-  simp only [contractTransfers, HeckeAnalyticTransfer.up, WeightedTensor.up]; congr 1; ring
-
 theorem contract_smul_kernel_reduces (s : ℝ) (t : HeckeAnalyticTransfer B) (u : HeckeAnalyticTransfer A) (c : ℚ) (k : B → A → ℚ) :
     (contractTransfers s t u fun β α ↦ c * k β α).IsTensorReducible (contractTransfers s t u k) :=
   WeightedTensor.IsGridStep.integerMatrixSubspaceImage <| contract_reduces_of_target_combination t <| HeckeAnalyticTransfer.Loc.of_local_weighted_pullback id (fun l _ _ hx ↦ hx l rfl) (fun _ ↦ c)

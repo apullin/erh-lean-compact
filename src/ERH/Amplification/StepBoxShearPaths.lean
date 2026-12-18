@@ -734,50 +734,6 @@ theorem ShuktaAnalyticData.near_minimizer_of_leaf_box_sum {ν : Type} [Fintype �
   simp at hs'
   nlinarith
 
-theorem ShuktaAnalyticData.HasCenteredDigitBoxLift.dist_le_of_near_minimizers {ν : Type} [Fintype ν] [DecidableEq ν]
-    {a : ν × (L ≃ₐ[ℚ] L) → ℕ → ℝ → ℝ≥0} {V V' : ν → DigitSampleSpace → 𝓞 L} {x x' : w.W.M.F}
-    (h : w.HasCenteredDigitBoxLift sc a V x) (h' : w.HasCenteredDigitBoxLift sc a V' x') (hω : w.HasFiniteSupportBound sc.ω) (hc : w.fieldConstant ≤ sc.T)
-    (hReferenceConvolutionIdentity : ∀ α, uniformEventProb (fun o ↦ V α o ≠ V' α o) ≤ sc.τ / 2)
-    (prime_power_error_le_tau_eighth : ∀ P ∈ sc.ω.S, ∃ E : ν × (L ≃ₐ[ℚ] L) → DigitSampleSpace → ZMod ((P : ℕ) ^ sc.n), w.IsApproximateGaloisResidueFamily P sc.n (sc.τ / 4) E V) :
-    dist x x' ≤ 20 * sc.e := by
-  obtain ⟨-, hA, hM⟩ := h
-  obtain ⟨-, hA', hM'⟩ := h'
-  have hτ := sc.mismatch_tolerance_pos
-  have he := sc.entropy_drop_pos
-  have hT := sc.hundred_le_scale
-  have hG := hT.trans sc.scale_le_size_bound
-  set G := sc.G
-  set e := sc.e
-  have key : sc.ω.HasSmallExceptionalPrimeWeight (1 / 10 + 1 / 10) fun P ↦ dist (w.reducedSubspaceHom P x) (w.reducedSubspaceHom P x') ≤ e + e := by
-    refine HasSmallExceptionalPrimeWeight.mono sc.ω (exceptional_bound_of_comparison sc.ω hM hM') le_rfl ?_
-    rintro P hP ⟨hx, hx'⟩
-    obtain ⟨E, hJointUniformResidues, hJointInputFactorization⟩ := prime_power_error_le_tau_eighth P hP
-
-    exact (dist_triangle_right _ _ _).trans (add_le_add (hx E ⟨hJointUniformResidues, fun α τ' ↦ (hJointInputFactorization α τ').trans (by linarith)⟩) (hx' E ⟨hJointUniformResidues, fun α τ' ↦
-      (mismatch_prob_le_add_change_prob (fun v ↦ w.readIndexedCoordinate P sc.n (τ' • v)) (V α)).trans
-        (by linarith [hJointInputFactorization α τ', hReferenceConvolutionIdentity α])⟩))
-  have hS : G + 2 * (e / 4) ≤ G + e / 2 := by linarith
-  have : (Fintype.card w.D : ℝ) *
-        (G + G + w.fieldConstant * (G + e / 2) * (2 * (G + e / 2) / (e / 4))) /
-        (18 * e ^ 2 / (G + e / 2) * sc.ω.Λ) < 4 / 5 := by
-    have he1 := sc.error_le_scale_bound.trans (by rw [div_le_one (by linarith)]
-                                                  linarith)
-    have hc' := hc.trans sc.scale_le_size_bound
-    have hd := w.card_basis_index_le_field_constant.trans hc'
-    have hc0 := (Nat.cast_nonneg _).trans w.card_basis_index_le_field_constant
-    have hL := sc.weight_normalizer_ge_error_ratio
-    have h0 := (by positivity : 0 < (G / e)^20).trans_le hL
-    field_simp
-    have heG : e ≤ G := by linarith
-    have heG2 : e ≤ G ^ 2 := by nlinarith
-    refine lt_of_le_of_lt (b := G * (G * 2 + G) * (G * (1+1) * G ^ 2 * 2 + G * (G * 2 + G) ^ 2 * 4) * 5) (by gcongr) ?_
-    linarith [(div_le_iff₀ (by positivity)).mp ((ratio_bound hG he he1 100 5 3 (by norm_num)).trans hL), pow_pos (by linarith : 0 < G) 5]
-  have hd := w.dist_le_of_most_reductions_close hA hA' (by positivity) hS hS (by positivity : 0 < 18 * e ^ 2 / (G + e / 2)) sc.ω hω key
-    (by linarith)
-  rw [show 8 * (G + e / 2) * (18 * e ^ 2 / (G + e / 2)) = (12 * e) ^ 2 by
-
-    grind, Real.sqrt_sq] at hd <;> linarith
-
 end
 
 namespace MatrixDefectCalculus

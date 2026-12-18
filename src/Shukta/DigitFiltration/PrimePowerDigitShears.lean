@@ -1929,9 +1929,6 @@ variable {X : Type} [MetricSpace X] [MetricCone X] [CompleteCAT0Space X] {σ τ 
 /-- A finite filtration family is flat when all its terms lie in a common filtration flat. -/
 def IsContainedInFiltrationFlat (s : Finset σ) (u : σ → X) : Prop := ∃ 𝒦 : Set X, IsFlatSubcone 𝒦 ∧ ∀ i ∈ s, u i ∈ 𝒦
 
-theorem finset_box_fold_singleton (a : σ) (u : σ → X) : finsetBoxFold {a} u = u a := by
-  simp
-
 theorem finset_box_fold_congr_on (h : ∀ i ∈ s, u i = v i) : finsetBoxFold s u = finsetBoxFold s v := DigitFiltrations.finset_box_fold_congr_on h
 
 theorem IsContainedInFiltrationFlat.insert_min_preserves_threshold_weights [DecidableEq σ] {a : σ} (h : IsContainedInFiltrationFlat (insert a s) u) (ha : a ∉ s) :

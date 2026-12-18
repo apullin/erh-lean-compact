@@ -1811,11 +1811,6 @@ theorem cond_entropy_le_fano_of_range_subset (Y : Ω → α) (Z : Ω → β) (f 
   rw [sum_add_distrib, sum_ite_eq', sum_const, nsmul_eq_mul, mul_div_cancel₀ _ hc.ne']
   grind
 
-/-- Bounds conditional entropy using binary entropy of the prediction error and the alphabet size. -/
-theorem fanoBound [Fintype α] (Y : Ω → α) (Z : Ω → β) (f : β → α) :
-    conditionalEntropy Y Z ≤ Real.binEntropy (uniformEventProb fun ω ↦ Y ω ≠ f (Z ω)) +
-      (uniformEventProb fun ω ↦ Y ω ≠ f (Z ω)) * Real.log (Fintype.card α) := by
-  simpa using cond_entropy_le_fano_of_range_subset Y Z f Finset.univ fun _ ↦ Finset.mem_univ _
 theorem entropy_eq_of_same_fibers {Y : Ω → α} {Z : Ω → β} (h : ∀ ω ω', Z ω = Z ω' ↔ Y ω = Y ω') : H Y = H Z :=
   le_antisymm (entropy_le_of_fiber_refinement fun ω ω' ↦ (h ω ω').1) (entropy_le_of_fiber_refinement fun ω ω' ↦ (h ω ω').2)
 theorem entropy_comp_equiv {Ω' : Type*} [Fintype Ω'] (e : Ω' ≃ Ω) (Y : Ω → α) : H (Y ∘ e) = H Y := by

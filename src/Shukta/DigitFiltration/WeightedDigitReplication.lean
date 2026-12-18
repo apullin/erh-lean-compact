@@ -62,8 +62,6 @@ theorem IsNonpositiveOnFixedPoints.slopeMoment {x : W.M.F} (h : IsNonpositiveOnF
   have inv (c : ℝ) : IsGloballyDigitFixed ((0 : 𝔽).translateLevels c) := fun g ↦ by
     rw [W.smul_eq_act_on_filtration, W.filtration_action_shift, W.filtration_action_zero]
   simpa [pairing_translate_right, le_antisymm_iff] using And.intro (h _ (inv 1)) (h _ (inv (-1)))
-theorem supported_realization_of_supported_input {I : Finset RichIndex} {x : IndexedPartitionFiltration RichIndex} (h : x.IsSupportedFiltration I) : IsFixedOffCoordinates I (W.F x) :=
-  realization_supported_of_input_support h
 -- @[keep_shukta_api]
 /-- Replication bounds and finite support force nonpositive integrated rank on subspaces generated away from that support. -/
 theorem integrated_rank_nonpos_of_away {I : Finset RichIndex} {x : 𝔽} (hN : IsNonpositiveOnFixedPoints x) (hx : IsFixedOffCoordinates I x) {S : 𝕊 ι}

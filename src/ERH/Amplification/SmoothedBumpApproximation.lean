@@ -41,19 +41,6 @@ theorem ShuktaAnalyticData.IsApproximateUniformResidueFamily.reducedSubspaceHom 
   · rw [← w.cast_prime_power_residue hP hjn, ZMod.castHom_apply]
   · simp [ShuktaAnalyticData.readIndexedCoordinate, hP]
 
-/-- Extending a profile by zero on a new index summand preserves its approximation bounds. -/
-theorem ShuktaAnalyticData.HasCubicRadiusDigitLift.extend_by_zero_right {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ}
-    {a : Primes → σ → ℕ → ℝ → ℝ≥0} (hst : HasBoundedPrimeDigitProfiles ω S n a) {V : σ → DigitSampleSpace → 𝓞 L} {B e : ℝ}
-    (h : w.HasCubicRadiusDigitLift ω S n a V B e) {σ' : Type} [Fintype σ'] [DecidableEq σ'] (V' : σ' → DigitSampleSpace → 𝓞 L) :
-    w.HasCubicRadiusDigitLift ω S n (fun P ↦ Sum.elim (a P) 0) (Sum.elim V V') B e := by
-  obtain ⟨y, f, hy, hf0, hsum, hf⟩ := h
-  refine ⟨y, f, hy, hf0, hsum, fun P hP E hE ↦ ?_⟩
-  have h7 := ω.seven_le_supported_prime P hP
-  rw [w.toRationalShuktaData.assemble_digit_box_sum_index P h7
-    (Sum.rec (hst.1 P hP).1 (fun _ ↦ bounded_decreasing_digit_profile_zero n)) hE.1]
-  erw [w.toRationalShuktaData.multidigit_assembly_zero_profile P h7 (uniform_family_comp_injective Sum.inr_injective hE.1), box_zero_right]
-  exact hf P hP (fun α ↦ E (Sum.inl α)) ⟨uniform_family_comp_injective Sum.inl_injective hE.1, fun α ↦ hE.2 (Sum.inl α)⟩
-
 /-- Changing the digit profiles by a uniformly bounded squared error increases the approximation error by at most its square root. -/
 theorem ShuktaAnalyticData.HasCubicRadiusDigitLift.of_profile_error_le_sq {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {a b : Primes → σ → ℕ → ℝ → ℝ≥0}
     (ha : HasBoundedPrimeDigitProfiles ω S n a) (hb : HasBoundedPrimeDigitProfiles ω S n b) {r : ℝ} (hr : 0 ≤ r)
@@ -1989,10 +1976,6 @@ namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis
 open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L] {σ : Type} [Fintype σ] [DecidableEq σ]
-
-theorem ShuktaAnalyticData.HasValuationTableEntry.mono' {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ} {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0}
-    {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)] {B B' e e' : ℝ} (h : w.HasValuationTableEntry ω S n a β q B e) (hB : B ≤ B')
-    (he : e ≤ e') : w.HasValuationTableEntry ω S n a β q B' e' := h.mono hB he
 
 namespace SmoothedDigitProfiles
 

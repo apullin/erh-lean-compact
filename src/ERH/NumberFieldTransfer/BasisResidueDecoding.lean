@@ -1724,11 +1724,6 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.mono {w : ShuktaAnalyticData L
     {β : L ≃ₐ[ℚ] L} {q : σ → ℕ} [∀ α, NeZero (q α)] {B B' e e' : ℝ} (h : w.HasValuationTableEntry ω S n a β q B e)
     (hB : B ≤ B') (he : e ≤ e') : w.HasValuationTableEntry ω S n a β q B' e' := ShiftedLatticeFiltration.valuation_table_entry_mono w h hB he
 
-theorem ShuktaAnalyticData.HasValuationTableEntry.smul_profile_entry {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S : ℝ} {n : ℕ}
-    {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {β : L ≃ₐ[ℚ] L} {q q' : σ → ℕ} [∀ α, NeZero (q α)]
-    [∀ α, NeZero (q' α)] {B e : ℝ} (h : w.HasValuationTableEntry ω S n a β q B e) (hq : q = q') : w.HasValuationTableEntry ω S n a β q' B e := by
-  simp_all
-
 end HasApproximateDigitReductions
 
 namespace GaloisProjectiveConv

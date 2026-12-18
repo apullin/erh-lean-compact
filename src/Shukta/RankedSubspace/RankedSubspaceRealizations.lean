@@ -353,13 +353,6 @@ section act
 variable {R : Type} [CommRing R] {W : Type u} [AddCommGroup W] [Module R W]
 variable {ι κ μ ν : Type} [Fintype ι] [Fintype κ]
 
-/-- A matrix with a single unit entry in each row acts by the associated coordinate selection. -/
-theorem matrix_action_eq_coordinate_select (f : μ → ι) (t : Matrix μ ι R) (h₁ : ∀ k, t k (f k) = 1)
-    (h₀ : ∀ k i, i ≠ f k → t k i = 0)
-    (x : ι → W) : generated_subspace_action W t x = fun k ↦ x (f k) := by
-  funext k
-  rw [generated_subspace_action_apply, Fintype.sum_eq_single (f k) fun i hi ↦ by simp_all, h₁, one_smul]
-
 end act
 
 namespace SubspaceSystem.Sub
@@ -2007,8 +2000,6 @@ def RankPreservingSubspaceMorphism.comp {M N P : RankedSubspaceSystem.{u} R} (e 
   map_le t A := (e.map_le t _).trans ((e.gradedTarget _).monotone (d.map_le t A))
   le_comap t B := ((e.gradedTarget _).monotone (d.le_comap t B)).trans (e.le_comap t _)
   image_direct_sum_eq A B := (congrArg (e.gradedTarget _) (d.image_direct_sum_eq A B)).trans (e.image_direct_sum_eq _ _)
-theorem RankPreservingSubspaceMorphism.filtration_action_comp {M N P : RankedSubspaceSystem.{u} R} (e : RankPreservingSubspaceMorphism N P) (d : RankPreservingSubspaceMorphism M N) (x : M.F) :
-    (e.comp d).actOnFiltration2 x = e.actOnFiltration2 (d.actOnFiltration2 x) := rfl
 /-- States that the subspace maps intertwine the source and target group actions in every finite coordinate type. -/
 def RankPreservingSubspaceMorphism.IsEquivariantSubspaceMap {M N : RankedSubspaceSystem.{u} R} (d : RankPreservingSubspaceMorphism M N) {G : Type} [Group G] (a : SubspaceSystemAction G M)
     (b : SubspaceSystemAction G N) :=

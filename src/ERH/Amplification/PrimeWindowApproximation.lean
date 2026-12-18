@@ -513,13 +513,6 @@ theorem grid_window_index_bounds {κ : ℕ} {ω : PrimeWeightDistribution} {g : 
   have := hR.widthParam_pos
   gcongr
 
-theorem grid_main_window_nonneg (g : IsScaledIntegral) (L m : ℕ) {ℓ : ℝ} (hℓ : 1 ≤ 200 * ℓ) (wd μ : ℝ) :
-    0 ≤ gridMainWindow g L m ℓ wd μ := by
-  unfold gridMainWindow tiledWindowProfile
-  split_ifs
-  · exact TiledWindowSupport.discrete_window_nonneg (is_tiled_kernel_iter_trim_tent (by norm_num) (by norm_num) hℓ) (by norm_num) _ _ _
-  simp
-
 open TiledWindowSupport in
 /-- Verifies that each split ramp of the grid-scale tiled window defines a bounded decreasing single-level digit profile. -/
 theorem isBoundedDecreasing_split_grid_window (g : IsScaledIntegral) (L m h : ℕ) (ℓ wd : ℝ) (α : ℕ) :
@@ -1281,29 +1274,6 @@ theorem basic_scale_bounds_of_regime (hScaleControls : PrimeWindowRegime κ ω g
     _ ≤ (m : ℝ) ^ 13 := by nlinarith
     _ ≤ (m : ℝ) ^ (40 * κ) := by bound
     _ ≤ S := hScaleControls.mesh_pow_le_scale
-
-theorem grid_remainder_degree_le_scaleG (hScaleControls : PrimeWindowRegime κ ω g L m h k Y ℓ S G wd) :
-    ((2 : ℝ) ^ h) ^ 2 * m * (m * wd) * (200 * ℓ) ^ κ ≤ G := by
-  obtain ⟨hm, -, -, hw, -⟩ := basic_scale_bounds_of_regime hScaleControls
-  have h0 := le_trans (by positivity) hw
-  have : 0 ≤ 200 * ℓ := by linarith [hScaleControls.log_bound_ge_two_hundred]
-  have h7 : (m : ℝ) ^ 7 ≤ wd ^ 3 := (pow_le_pow_right₀ hm (by norm_num : 7 ≤ 9)).trans (by rw [pow_mul (m : ℝ) 3 3]
-                                                                                           gcongr)
-  refine le_trans ?_ hScaleControls.window_top_pow_four_le_budget
-  calc _ ≤ (2 * (m : ℝ) ^ 6) ^ 2 * m * (m * wd) * m := by
-        gcongr
-        · exact hScaleControls.two_pow_channels_le
-        · exact hScaleControls.log_bound_pow_le_mesh
-    _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left h7 (by positivity : (0 : ℝ) ≤ (m : ℝ) ^ 8 * wd), (by positivity : (0 : ℝ) ≤ (m : ℝ) ^ 8 * wd ^ 4)]
-
-theorem admissibleProfileFamily_of_card_le (hScaleControls : PrimeWindowRegime κ ω g L m h k Y ℓ S G wd) {ι : Type} [Fintype ι]
-    {a : Nat.Primes → ι → ℕ → ℝ → ℝ≥0} (hc : (Fintype.card ι : ℝ) ≤ ((2 : ℝ) ^ h) ^ 2)
-    (hst : ∀ P ∈ ω.S, ∀ x, IsBoundedDecreasingDigitProfile (2 * m) (a P x)) (hle : ∀ P x i μ, (a P x i μ : ℝ) ≤ 1) :
-    HasBoundedPrimeDigitProfiles ω S (2 * m) a := by
-  obtain ⟨hm, hℓ, h3, -, hS⟩ := basic_scale_bounds_of_regime hScaleControls
-  refine ⟨fun P hP ↦ ⟨hst P hP, fun x i μ ↦ (hle P x i μ).trans (le_trans (one_le_pow₀ hm) h3)⟩, hc.trans hS, fun P hP ↦ ?_⟩
-  push_cast
-  nlinarith [mul_le_mul_of_nonneg_left ((hScaleControls.log_prime_le_log_bound P hP).trans hℓ) (by positivity : (0 : ℝ) ≤ 2 * m), hScaleControls.m_ge]
 
 theorem isBoundedDecreasing_dyadicSlice_rem (hT : StepBoxUnionParams g L m (2 ^ h) k wd r iA tileEnd) (α a : Fin (2 ^ h)) :
     IsBoundedDecreasingDigitProfile (2 * m) (fun i μ ↦

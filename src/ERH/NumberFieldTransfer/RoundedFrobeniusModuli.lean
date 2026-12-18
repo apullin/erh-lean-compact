@@ -94,15 +94,6 @@ theorem rounded_modulus_succ_mul_le (P : ℕ) x n q j :
     mul_assoc (roundingBlockSize P x n)]
   exact Nat.mul_le_mul le_rfl (Nat.div_mul_le_self _ _)
 
-theorem rounding_block_le_modulus_of_le {P : ℕ} (hP : 2 ≤ P) {x : ℝ} (hx : 1 < x) (n q j : ℕ)
-    (hq : roundingBlockSize P x n * ceilingPrimePower P x ^ j ≤ q) : roundingBlockSize P x n ≤ roundedStageModulus P x n q j ∧ 0 < roundedStageModulus P x n q j := by
-  have hΓ := ceiling_prime_power_pos P x
-  have hs : 0 < roundingBlockSize P x n := by unfold roundingBlockSize
-                                              simp_all
-  have ht := Nat.div_pos hq (Nat.mul_pos hs (pow_pos hΓ _))
-  unfold roundedStageModulus
-  bound
-
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis.FrobeniusPairingEstimates
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.MatrixDefectCalculus
 

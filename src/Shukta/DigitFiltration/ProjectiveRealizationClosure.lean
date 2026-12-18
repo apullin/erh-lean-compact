@@ -1000,9 +1000,6 @@ def infinityValuationSubring (K : Type) [Field K] : ValuationSubring (RatFunc K)
 
 def restrictScalarsMatrix (s : OnePoint K) : ValuationSubring (RatFunc K) := s.elim (infinityValuationSubring K) finitePointValuationSubring
 
-theorem mem_projective_valuation_ring_iff {s : OnePoint K} {r : RatFunc K} :
-    r ∈ restrictScalarsMatrix s ↔ s.elim (r.intDegree ≤ 0) fun c ↦ r.denom.eval c ≠ 0 := by cases s <;> rfl
-
 theorem mem_finite_valuation_ring_iff {c : K} {r : RatFunc K} : r ∈ restrictScalarsMatrix (c : OnePoint K) ↔ r.denom.eval c ≠ 0 :=
   Iff.rfl
 

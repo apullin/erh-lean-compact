@@ -435,10 +435,6 @@ theorem IsTensorReducible.mul {e e' : HeckeAnalyticTransfer A} {f f' : HeckeAnal
       | .inl l => .inr ⟨.inl l, rfl⟩
       | .inr l => (ho l).imp_right fun ⟨k, hk⟩ ↦ ⟨.inr k, hk⟩,
       Loc.mul (.reductionChain_refl _) hl⟩)
-theorem IsTensorReducible.transpose_of_mirror {e e' : HeckeAnalyticTransfer A} (h : e.IsTensorReducible e') : e.transpose_of_mirror.IsTensorReducible e'.transpose_of_mirror := h.lift (·.transpose_of_mirror) fun _ _ ho ⟨K, hK, hT, hw⟩ ↦
-  ⟨fun l ↦ (ho l).imp (fun h ↦ reflect_vertical_zero ▸ congrArg reflectVertical h)
-    fun ⟨l', h⟩ ↦ ⟨l', congrArg reflectVertical h⟩, K,
-    local_kernel_mem_of_place_pullback hK reflectVertical id id (by aesop) (by aesop), hT, hw⟩
 theorem IsTensorReducible.scaleFiltration {e e' : HeckeAnalyticTransfer A} (h : e.IsTensorReducible e') {t : ℝ} (ht : 0 ≤ t) : (e.scaleFiltration t).IsTensorReducible (e'.scaleFiltration t)
     := h.lift (·.scaleFiltration t) fun a b ho ⟨K, hK, hT, hw⟩ ↦
   ⟨fun l ↦ (ho l).imp (fun h ↦ (congrArg (t • ·) h).trans (smul_zero t))

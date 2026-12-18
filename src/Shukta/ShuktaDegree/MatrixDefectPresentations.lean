@@ -1639,11 +1639,6 @@ theorem equality_restriction_of_card_le {A B : Type} [Fintype A] [DecidableEq A]
     (h : card A ≤ card B) : IsIntegralRestriction (equalityTensor (A := A) S) (equalityTensor (A := B) S) :=
   .sub' (fun _ ↦ (Function.Embedding.nonempty_of_card_le h).some) fun z ↦ by simp [equalityTensor]
 
-theorem equality_tensor_prod_equiv {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] (S : Finset V) :
-    IntegrallyEquivalent (tensorProductLocalFactorization (equalityTensor (A := A) S) (equalityTensor (A := B) S)) (equalityTensor (A := A × B) S) :=
-  .of_coordinate_equivs (fun _ ↦ Equiv.refl _) fun z ↦ by
-    simp only [tensorProductLocalFactorization, equalityTensor, Equiv.refl_apply, Prod.ext_iff, forall_and, ite_zero_mul_ite_zero, mul_one]
-
 theorem tensor_pow_equality_apply {V A : Type} [DecidableEq A] (S : Finset V) (n : ℕ) :
     approx_tensor_pow n (equalityTensor (A := A) S) = equalityTensor S := by
   funext z

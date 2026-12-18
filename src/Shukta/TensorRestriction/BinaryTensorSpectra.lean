@@ -376,8 +376,6 @@ lemma prop_indicator_apply (p : Prop) [Decidable p] : (unitStep p : K) = if p th
   congr
 @[simp] lemma prop_indicator_true_eq_one : (unitStep True : K) = 1 := by
   simp [unitStep]
-@[simp] lemma prop_indicator_false_eq_zero : (unitStep False : K) = 0 := by
-  simp [unitStep]
 lemma prod_prop_indicator (p : X → Prop) : (∏ i, unitStep (p i) : K) = unitStep (∀ i, p i) := by
   simp [unitStep, Fintype.prod_boole]
 @[simp] lemma sum_indicator_eq_left_apply (a : X) (f : X → K) : ∑ i, unitStep (a = i) * f i = f a := by

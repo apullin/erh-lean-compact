@@ -873,9 +873,6 @@ theorem fourierKernel_norm_sq_sub_le {M : RankedSubspaceSystem.{0} (PrimeFieldCl
 
 open Shukta.MetricCone
 
-theorem digit_family_reduction_compat {A B : DigitSampleSpace → Prop} (h : ∀ ω, A ω → B ω) : uniformEventProb A ≤ uniformEventProb B :=
-  ScalarCarryProb.uniformEventProb_mono_of_imp h
-
 namespace BinEntropyHelpers
 
 open Real in

@@ -1046,9 +1046,6 @@ variable {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {n : ℕ}
 
 def low (p : ℕ) (a : ℕ → ℝ → ℝ≥0) m i := if i < m + 1 then digitTupleWeightedFiltration a p m else 0
 
-theorem is_small_bias_restrict_of_bounded {f : ℝ → ℝ≥0} (hf : Measurable f) {B : ℝ≥0} (hB : ∀ μ, f μ ≤ B) : IsSupportedDigitWeight p (restrictToDigitInterval p f) :=
-  Cone.is_small_bias_restrict_of_bounded hf ⟨B, hB⟩
-
 variable {W' : PrimeFiberFilteredSystem p}
 
 theorem finset_box_product_flat {σ τ} [DecidableEq σ] [DecidableEq τ] {𝒦 : Set W'.M.F} (h : IsFlatSubcone 𝒦)
@@ -2465,12 +2462,6 @@ theorem abs_nnreal_tsub_sub_le (x y x' y' : ℝ≥0) :
     |((x' - y' : ℝ≥0) : ℝ) - ((x - y : ℝ≥0) : ℝ)| ≤ |(x' : ℝ) - x| + |(y' : ℝ) - y| := by
   rw [NNReal.coe_sub_def, NNReal.coe_sub_def]
   exact (abs_max_sub_max_le_abs _ _ _).trans (by rw [sub_sub_sub_comm]; exact abs_sub _ _)
-
-theorem abs_sq_sub_sq_le_of_bounds {x x' : ℝ≥0} {e s : ℝ} (he : |(x' : ℝ) - x| ≤ e) (hs : (x' : ℝ) + x ≤ s) :
-    |(x' : ℝ) ^ 2 - (x : ℝ) ^ 2| ≤ e * s := by
-  rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity), mul_comm e]
-  exact mul_le_mul hs he (abs_nonneg _) ((by positivity : (0 : ℝ) ≤ x' + x).trans hs)
-
 
 theorem scaled_limit_score_le_weight_sum (d : OnePoint (ZMod p) → ℕ → ℝ → ℝ≥0) (m : ℕ) (μ : ℝ) :
     (scaledLimitDigitScore N d m μ : ℝ) ≤ ∑ v ∈ N, (d v m μ : ℝ) := by

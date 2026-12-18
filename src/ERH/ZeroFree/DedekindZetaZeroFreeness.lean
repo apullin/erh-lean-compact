@@ -1008,7 +1008,7 @@ theorem eighty_log_beta_mul_pow_le {β T : ℝ} (hT : 100 ≤ T) (hβ : T ^ 39 �
   grind
 
 /-- Auxiliary inequality k * (n * (β * (T ^ 50)⁻¹)) ≤ β / (2 * T) when k, n ≤ T and T ≥ 100. -/
-theorem mul_inv_pow_fifty_le_div_two_T {β T k n : ℝ} (hT : 100 ≤ T) (hβ : 0 ≤ β) (hIndexPos : 0 ≤ k) (hk : k ≤ T) (hCardNatPos : 0 ≤ n)
+theorem mul_inv_pow_fifty_le_div_two_T {β T k n : ℝ} (hT : 100 ≤ T) (hβ : 0 ≤ β) (hk : k ≤ T) (hCardNatPos : 0 ≤ n)
     (hn : n ≤ T) : k * (n * (β * (T ^ 50)⁻¹)) ≤ β / (2 * T) := by
   have h0 : 0 < T := by linarith
   have h47 : 2 ≤ T ^ 47 := by linarith [le_self_pow₀ (by linarith : (1 : ℝ) ≤ T) (by decide : 47 ≠ 0)]
@@ -1685,7 +1685,7 @@ theorem prime_fiber_bound_of_level_system (hc2 : (limitComparison hH).choose + (
   have hStrictNondegeneracy := g.base_scale_pos.le
   have hP0 : (0 : ℝ) < ((p.1.P : ℕ) : ℝ) := by exact_mod_cast (p.1.P).2.pos
   have log_node_abs_le_sq := eighty_log_beta_mul_pow_le hT hBetaGeScalePowThirtyNine
-  have hRequiredEstimate := mul_inv_pow_fifty_le_div_two_T hT hStrictNondegeneracy (by positivity) hyp.card (by positivity) sc.cast_levels_le_scaleT
+  have hRequiredEstimate := mul_inv_pow_fifty_le_div_two_T hT hStrictNondegeneracy hyp.card (by positivity) sc.cast_levels_le_scaleT
   let A (α : κ) := 200 * sc.n * log (b * T) * b * exp (iA α * g.η) / (p.1.P : ℕ)
   have hD : ∑ α, (sc.n : ℝ) * (16 * log (b * T ^ 61) * (5 * scaledGridLevel g (iA α) / (liftedRationalPrime p : ℝ)) +
       b * (T ^ 50)⁻¹) ≤ (∑ α, A α) + b / (2 * T) := by

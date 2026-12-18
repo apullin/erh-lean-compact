@@ -583,18 +583,6 @@ namespace ZetaContinuation.BrauerInduction
 /-- A finite group has finitely many homomorphisms into the group of nonzero complex numbers. -/
 theorem finite_complex_monoid_characters H [Group H] [Finite H] : Finite (H →* ℂˣ) := inferInstance
 
-/-- Provides a finite enumeration of the subgroups of a finite group. -/
-@[instance_reducible]
-noncomputable def subgroupFintype G [Group G] [Finite G] : Fintype (Subgroup G) :=
-  haveI : Finite (Subgroup G) :=
-    Finite.of_injective (fun H : Subgroup G ↦ (H : Set G)) SetLike.coe_injective
-  Fintype.ofFinite _
-
-/-- Provides a finite enumeration of the complex multiplicative characters of a finite group. -/
-@[instance_reducible]
-noncomputable def complexCharacterFintype H [Group H] [Finite H] : Fintype (H →* ℂˣ) :=
-  haveI := finite_complex_monoid_characters H
-  Fintype.ofFinite _
 end ZetaContinuation.BrauerInduction
 end ZetaAndArtin
 end

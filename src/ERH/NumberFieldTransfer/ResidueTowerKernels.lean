@@ -1174,7 +1174,7 @@ open Fintype TowerInputReduction DigitProbability in
 top, satisfying the backward chain relation above the cut up to probability `w`, has a jointly uniform modular approximation. -/
 theorem exists_uniform_hybrid_approx {q : ℕ} [NeZero q] {T : DigitSampleSpace → modularBasisCoordinates D q}
     (hT : IsLocallyUniform fun ω ↦ ((fun k : Fin G.n ↦ G.X k ω), T ω)) (hq : q ≤ G.B₀) {k : ℕ} (hk : k ≤ G.n) (m : ℕ) [NeZero m]
-    {H : ℕ → DigitSampleSpace → 𝓞 L} (a : ℕ → 𝓞 L) (w : ℝ) {β : ℝ} (hw : 0 ≤ w) (hβ : 0 ≤ β)
+    {H : ℕ → DigitSampleSpace → 𝓞 L} (a : ℕ → 𝓞 L) (w : ℝ) {β : ℝ} (hw : 0 ≤ w)
     (hβ' : 1 ≤ (card D : ℝ) → G.n * (card D * m / G.B₀) + card D * m / q + G.n * w ≤ β)
     (hlow : ∀ j < k, H j = fun ω ↦ liftModularBasisVector b (G.X j ω)) (htop : k < G.n → H G.n = fun ω ↦ liftModularBasisVector b (T ω))
     (hchain : ∀ j, k < j → j < G.n → uniformEventProb (fun ω ↦ H j ω ≠ liftModularBasisVector b (G.X j ω) + a j * H (j + 1) ω) ≤ w) :
@@ -1199,7 +1199,7 @@ theorem exists_uniform_large_hybrid_approx {k : ℕ} (hk : k ≤ G.n) (m : ℕ) 
     ∃ E : DigitSampleSpace → (Fin (G.n + 1) → modularBasisCoordinates D m), IsLocallyUniform E ∧
       uniformEventProb (fun ω ↦ ∃ j : Fin (G.n + 1), (j : ℕ) ≠ k ∧ E ω j ≠ reduceBasisCoords b m (G.largeHybrid k j ω)) ≤
         (Fintype.card D : ℝ) * (2 * ((G.n : ℝ) + 1) * m / G.B₀ + ((G.n : ℝ) + 1) / G.u) :=
-  G.exists_uniform_hybrid_approx ((DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure (Equiv.prodAssoc _ _ _).symm).joint_uniform_fst) le_rfl hk m (fun _ ↦ ((G.s : ℕ) : 𝓞 L)) (Fintype.card D / G.u) (by positivity) (by positivity)
+  G.exists_uniform_hybrid_approx ((DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure (Equiv.prodAssoc _ _ _).symm).joint_uniform_fst) le_rfl hk m (fun _ ↦ ((G.s : ℕ) : 𝓞 L)) (Fintype.card D / G.u) (by positivity)
     (fun _ ↦ sub_nonneg.1 (by ring_nf; positivity)) (fun j hj ↦ ite_eq_left hj)
     (fun h ↦ (ite_eq_right (by omega)).trans (funext (ResidueRecursion.large_at_height_eq_lift_Z G)))
     fun j h1 h2 ↦ by unfold largeHybrid; split_ifs <;> first | omega | exact G.prob_large_step_failure_le h2
@@ -1276,7 +1276,7 @@ theorem exists_small_side_digit_reduction (hF : G.IsAdmissiblePartitionPair w c 
       w.IsApproximateGaloisResidueFamily P sc.n (sc.τ / 4) E (fun γ ↦ w.liftBasisVariable 1 (smallSideSample G c₀ k γ)) :=
   exists_side_digit_reduction hF hk hP (lift_small_side_eq_hybrid G hc hk) fun m _ ↦ G.exists_uniform_hybrid_approx ((DigitProbabilityLemmas.locally_uniform_comp_equiv G.unitIntervalMeasure
     ((Equiv.prodAssoc _ _ _).symm.trans (Equiv.prodProdProdComm _ _ _ _))).joint_uniform_fst)
-    (ResidueTowerBounds.r_modulus_le_base G) hk.le m (fun i ↦ G.π i * (if i + 1 = G.n then (c₀ : 𝓞 L) else 1)) (1 / G.u) (by positivity) (by positivity)
+    (ResidueTowerBounds.r_modulus_le_base G) hk.le m (fun i ↦ G.π i * (if i + 1 = G.n then (c₀ : 𝓞 L) else 1)) (1 / G.u) (by positivity)
     (fun hd ↦ by obtain ⟨d, hd, e⟩ := le_iff_exists_nonneg_add.1 hd; rw [← e]; exact sub_nonneg.1 (by ring_nf; positivity))
     (fun j hj ↦ ite_eq_left hj) (fun h ↦ (ite_eq_right (by omega)).trans (ite_eq_left rfl))
     fun j h1 h2 ↦ (DigitProbability.fin_prob_congr fun ω ↦ by

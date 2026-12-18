@@ -1933,7 +1933,7 @@ theorem index_mul_start_div_scaled_start_le {idxType j₀ m : ℝ} {c : ℕ} (hc
 
 /-- Derives the cutoff, grid, modulus, and logarithmic error bounds needed for prime sum smoothing. -/
 theorem amplification_window_and_modulus_bounds {w : ShuktaAnalyticData L} {c c' hLimitPreservesCompatibility cH m : ℕ} {q₀ : Primes} (P : PrimeAmplificationParameters w c c' hLimitPreservesCompatibility cH m q₀)
-    (hc : 1 ≤ c) :
+    :
     1 ≤ ((q₀ : ℝ) * (m : ℝ) ^ 2) ^ 2 ∧ 4 * ((q₀ : ℝ) * (m : ℝ) ^ 2) ^ 2 ≤ P.sc.T ∧
       ((q₀ : ℝ) * (m : ℝ) ^ 2) ^ 2 ≤ P.sc.T ∧ log (((q₀ : ℝ) * (m : ℝ) ^ 2) ^ 2) ≤ P.ℓ ∧
       ((q₀ : ℕ) : ℝ) ≤ ((q₀ : ℝ) * (m : ℝ) ^ 2) ^ 2 ∧ exp (P.Lp * P.g.η) ≤ ((q₀ : ℕ) : ℝ) ∧
@@ -2004,7 +2004,7 @@ theorem component_modulus_dyadic_and_log_bounds {w : ShuktaAnalyticData L} {c c'
       (∀ n ≤ 2 * m, log (P.componentModulus n : ℝ) ≤ log (P.N₀ : ℝ) +
         ((n : ℝ) + 1) * log ((q₀ : ℕ) : ℝ) / (card w.D : ℝ) + (2 * (hLimitPreservesCompatibility : ℝ) + 3) * P.ℓ) ∧
       (∀ n ≤ 2 * m, 0 ≤ log (P.componentModulus n : ℝ) ∧ log (P.componentModulus n : ℝ) ≤ log (P.commonModulus : ℝ)) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hComponentModuliLeCommon, -⟩ := amplification_window_and_modulus_bounds P hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hComponentModuliLeCommon, -⟩ := amplification_window_and_modulus_bounds P
   refine ⟨fun n hn ↦ ?_, fun n hn ↦ ?_, fun n hn ↦ ⟨log_nonneg (mod_cast P.component_modulus_pos n),
     log_le_log (mod_cast P.component_modulus_pos n) (mod_cast hComponentModuliLeCommon n hn)⟩⟩
   · rw [P.full_modulus_eq_component_mul_tail, P.component_modulus_factorization, P.component_modulus_factorization]
@@ -2064,7 +2064,7 @@ theorem chebotarev_weighted_prime_diff_le L [Field L] [NumberField L] [IsGalois 
   have hc1 : 1 ≤ cr := by bound
   have hm1 : 1 ≤ mr := by linarith
   have hm0 := zero_lt_one.trans_le hm1
-  rcases amplification_window_and_modulus_bounds P hc with
+  rcases amplification_window_and_modulus_bounds P with
     ⟨hFirstLowerBound, hFourCutoffLeScale, hZT, hLogCutoffBound, hReferencePrimeLeCutoff, -, -,
       hGridEndExpLeNearPrimeSq, -, -, hStepIndexBound, hComponentModuliLeCommon, hCommonModulusGeOne,
       hBasisCardMulLogModulusLe, -, -, hIndexSideOfCutoff, hEtaMPowLeOne,

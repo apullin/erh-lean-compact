@@ -1069,7 +1069,7 @@ theorem dyadic_convolution_sum_lower_bound [IsModularLattice L] (q : ℕ) (S S' 
     (hS' : Antitone S') (h0 : S 0 = S' 0) (hb : ∀ j, 2 ^ q < j → S j = ⊥ ∧ S' j = ⊥)
     (P : L → Prop) (hP : ∀ j, P (S j) ∧ P (S' j))
     (hsup : ∀ a b, P a → P b → P (a ⊔ b)) (hinf : ∀ a b, P a → P b → P (a ⊓ b))
-    (χ : L → ℝ) (h₀ : χ ⊥ = 0) (e : ℝ) (hχ : ∀ a b, P a → P b → χ a + χ b - e ≤ χ (a ⊔ b) + χ (a ⊓ b)) :
+    (χ : L → ℝ) (e : ℝ) (hχ : ∀ a b, P a → P b → χ a + χ b - e ≤ χ (a ⊔ b) + χ (a ⊓ b)) :
     ∑ j ∈ range (2 ^ q), (χ (S (j + 1)) + χ (S' (j + 1))) - 2 ^ q * (q + 1) * e ≤
       ∑ i ∈ range (2 ^ (q + 1)), χ (tailExceptionalSet S S' (i + 1)) := by
   induction q generalizing S S' with
@@ -1168,7 +1168,7 @@ theorem int_convolution_sum_lower_bound [IsModularLattice L] {q : ℕ} (hq : 2 *
   rw [← hL, ← hR]
   exact dyadic_convolution_sum_lower_bound q (fun j ↦ Y (j - r)) (fun j ↦ Z (j - r))
     (fun _ _ h ↦ hY.anti (by omega)) (fun _ _ h ↦ integerNodeProjectiveConv.anti (by omega)) (by simpa)
-    (fun _ _ ↦ ⟨hY.bot _ (by omega), integerNodeProjectiveConv.bot _ (by omega)⟩) P (fun _ ↦ hP _) hsup hinf χ h₀ e hχ
+    (fun _ _ ↦ ⟨hY.bot _ (by omega), integerNodeProjectiveConv.bot _ (by omega)⟩) P (fun _ ↦ hP _) hsup hinf χ e hχ
 end Int
 
 end Shukta.DiscreteLatticeConvolution

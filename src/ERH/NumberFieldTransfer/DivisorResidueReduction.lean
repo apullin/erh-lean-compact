@@ -124,14 +124,6 @@ open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis.Field
 
 variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
 
-open NumberField in
-/-- Bounds the prime-weight measure of primes dividing a nonzero algebraic integer in terms of its house. -/
-theorem small_exceptional_weight_mod_prime_nz (w : ShuktaAnalyticData L) {ω} (hω : w.HasFiniteSupportBound ω) {a : 𝓞 L} (ha : a ≠ 0) {T'} (hT' : 0 ≤ T')
-    (hH : Real.log (1 + house (a : L)) ≤ T') :
-    ω.HasSmallExceptionalPrimeWeight (2 * (Fintype.card w.D : ℝ) * (T' + 1) / ω.Λ) fun P ↦ w.readIndexedCoordinate P 1 a ≠ 0 := by
-  have := house_nonneg (a : L)
-  exact (w.exceptional_weight_residue_vanishing hω ha (Hn := 1 + house (a : L)) (by linarith) (by linarith)).mono ω ((div_le_div_iff_of_pos_right ω.prime_weight_normalizer_pos).2 (by nlinarith)) fun P h hP h0 ↦ hP (hω h) ((w.residue_embedding_eq_zero_iff_level_one (hω h) a).2 h0)
-
 end ShuktaAnalysis.Field.GaloisShuktaAnalysis
 end
 namespace ShuktaAnalysis.Field.GaloisShuktaAnalysis.ShearedNodeConstruction

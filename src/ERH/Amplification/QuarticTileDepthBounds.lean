@@ -253,13 +253,6 @@ theorem onePoint_eq_of_linear_annihilation {a b : K} (hab : a ≠ 0 ∨ b ≠ 0)
     simp [toRealCoordinates] at hx hy ⊢
   all_goals grind
 
-theorem projective_eval_eq_affine_eval [Infinite K] {M : RankedSubspaceSystem.{0} K} {k : ℕ} (D : PolynomialFiltrations.DivisorFiltrationData M k) {q : K × K} (hq : D.IsOffDivisor q) :
-    D.divisorFiltration.evaluationFiber q = D.evaluationFiber q := by
-  apply ValuedFiltration.ext
-  funext a
-  simp [D.divisor_evaluation_filtration_step hq]
-  exact D.divisor_generated_eval_off_divisor _ hq
-
 end Line
 
 open ShuktaAnalysis.StepBoxUnion
@@ -1747,10 +1740,6 @@ theorem abs_sub_b_le_norm_mul_dist {𝔏 : Type} [NormalizedCompleteValuedLattic
 theorem abs_sub_b_le_dist_mul_dist_origin {𝔏 : Type} [NormalizedCompleteValuedLattice 𝔏] (v : FiltrationLift 𝔏) (y y' : ValuedFiltration 𝔏) {n : v.T.toShiftedLatticeSystem.X}
     (hn : v.integerMatrixDegreeDefect n = 0) : |v.b y n - v.b y' n| ≤ dist y.centerBySlopeMoment y'.centerBySlopeMoment * dist n ShiftedLatticeFiltration.o := by
   simpa [v.filtration_busemann_slope_at_origin] using (v.centered_lift_metric_and_slope y y').2.2.2.2 n ShiftedLatticeFiltration.o hn v.defect_base_pow_eq_zero
-
-open Real in
-theorem entropy_le_log_two_add_log_card {Γ : Type} [Fintype Γ] [Nonempty Γ] {Z : DigitSampleSpace → Γ} (integerNodeProjectiveConv : Loc Z) :
-    H Z ≤ log 2 + log (Fintype.card Γ) := (entropy_le_log_fintype_card integerNodeProjectiveConv).trans (by bound)
 
 end IntegerPrimePowerResidueTower
 

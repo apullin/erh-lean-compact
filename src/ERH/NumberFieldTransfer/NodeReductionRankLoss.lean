@@ -561,8 +561,6 @@ namespace SaturatedSubspaceReduction
 variable (h : NumberFieldLocalShuktaData L)
 
 -- creates the aux lemma `integralSaturationPolynomial._proof_1 : NeZero 2` that the original KEEP defs' `Fin 2` literals reuse
-def integralSaturationPolynomial : Fin 2 := 0
-
 end SaturatedSubspaceReduction
 
 variable (h : NumberFieldLocalShuktaData L)

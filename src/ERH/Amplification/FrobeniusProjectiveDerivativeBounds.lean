@@ -1364,26 +1364,6 @@ theorem interpolation_and_entropy_error_bounds {T β tauCap : ℝ} {card k : ℕ
 
 end ScaleParamBounds
 
-open Classical Finset Function in
-theorem node_conv_eq_fourier_kernel {p : ℕ} [Fact p.Prime] {W : PrimeFiberFilteredSystem p} {k : ℕ} (c : Fin k → ℤ)
-    (hc : Injective fun v ↦ (c v : ZMod p)) (z : Fin k → W.M.F) (x : ℤ → W.M.F)
-    (hx : ∀ s s' : ℤ, s ≡ s' [ZMOD p] → x s = x s') (hz : ∀ v, z v = x (c v)) (u : ℤ) :
-    integerNodeProjectiveConv p c z u = realPlaceFourierKernel p (univ.image fun v ↦ ((c v : ZMod p) : OnePoint (ZMod p))) (extendFamilyToOnePoint x)
-      ((u : ZMod p) : OnePoint (ZMod p)) := by
-  have hcast : ∀ n : ℤ, primePointEmbedding p ((n : ZMod p) : OnePoint (ZMod p)) = ((n : PrimeFieldClosure p) : OnePoint (PrimeFieldClosure p)) := by
-    aesop
-  unfold integerNodeProjectiveConv realPlaceFourierKernel
-  simp only [map_eq_image, image_image]
-  apply projective_conv_congr_nodes
-  simp only [mem_image]
-  rintro _ ⟨i, -, rfl⟩
-  split_ifs with h
-  rw [show h.choose = i from hc ((algebraMap _ (PrimeFieldClosure p)).injective (by simpa using OnePoint.coe_injective h.choose_spec)), hz i, ← hcast (c i), leftInverse_invFun (primePointEmbedding p).injective _]
-  apply hx
-  simp [← ZMod.intCast_eq_intCast_iff]
-  simp_all
-
-
 end ShuktaAnalysis
 end
 end

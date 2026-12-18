@@ -1603,7 +1603,7 @@ open FrameActionData MetricCone Finset PrimeWeightDistribution Real IntervalProf
 
 theorem ShuktaAnalyticData.HasCubicRadiusDigitLift.smul {w : ShuktaAnalyticData L} {ω : PrimeWeightDistribution} {S G : ℝ} (hreg : w.ShiftScaleData ω S G) {n : ℕ}
     {a : Nat.Primes → σ → ℕ → ℝ → ℝ≥0} {V : σ → DigitSampleSpace → 𝓞 L} (ha : w.IsRegularShiftedSystem ω S n a V) {c : ℝ≥0} (hc : (c : ℝ) ≤ S)
-    (hca : w.IsRegularShiftedSystem ω S n (c • a) V) {B e : ℝ} (hB : B ≤ G) (he : e ≤ 1) (hce : c * e ≤ 1)
+    (hca : w.IsRegularShiftedSystem ω S n (c • a) V) {B e : ℝ} (hce : c * e ≤ 1)
     (h : w.HasCubicRadiusDigitLift ω S n a V B e) :
     w.HasCubicRadiusDigitLift ω S n (c • a) V (c * B) (c * e + 1 / S) := by
   choose hs _ using hreg.1
@@ -1853,7 +1853,7 @@ theorem ShuktaAnalyticData.HasValuationTableEntry.smul
     w.HasValuationTableEntry ω S n (c • a) β q (c * B) (c * e + 1 / S) := by
   have hS : (1 : ℝ) ≤ S := by linarith [hreg.1.1]
   intro X hX
-  exact ShuktaAnalyticData.HasCubicRadiusDigitLift.smul hreg (split_mismatch_prob_le_ratio w hS hreg.2.1 ha hq hX) hc (split_mismatch_prob_le_ratio w hS hreg.2.1 hca hq hX) hB he hce
+  exact ShuktaAnalyticData.HasCubicRadiusDigitLift.smul hreg (split_mismatch_prob_le_ratio w hS hreg.2.1 ha hq hX) hc (split_mismatch_prob_le_ratio w hS hreg.2.1 hca hq hX) hce
     (h X hX)
 
 theorem ShuktaAnalyticData.HasValuationTableEntry.joinVal {ι : Type}

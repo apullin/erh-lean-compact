@@ -373,7 +373,7 @@ theorem fiber_smul_direction_eq {K : Type} [Field K] {M : RankedSubspaceSystem.{
   funext b
   exact SaturatedGradedFamily.evaluation_fiber_smul_of_ne_zero _ q ha
 
-theorem scaled_norm_sq_sub_errors_le {t a k X N Or T : ℝ} (ht : 0 ≤ t) (ha : 0 < a) (hk : 0 < k) (hX : 0 ≤ X) (hT : 100 ≤ T)
+theorem scaled_norm_sq_sub_errors_le {t a k X N Or T : ℝ} (ht : 0 ≤ t) (hk : 0 < k) (hX : 0 ≤ X) (hT : 100 ≤ T)
     (h : |N / (k * a) - X| ≤ 2 / T ^ 9) :
     t * X ^ 2 - t * (X + 1) * T ^ (-8 : ℤ) - t * Or / (k * a ^ 2) ≤ t * (N ^ 2 / k - Or - a * (2 / T ^ 9) * N) / (k * a ^ 2) := by
   rw [show T ^ (-8 : ℤ) = T * (1 / T ^ 9) by field_simp, mul_assoc t, ← mul_sub]
@@ -604,7 +604,7 @@ theorem swapped_norm_sq_le_infty_slope {infinityOrderBound : ℝ}
   refine le_trans ?_ ((w.res p).slope_ge_of_reduced_fiber_approx D.cur.D D.two_le_current_index (fun v ↦ (D.cur.hR v).le) _ (infinity_chart_det L)
     (infinity_chart_map p.1.ι) (infinity_chart_off D) (le_max_left _ _) (hOr _ (le_max_right _ _)) he (show t ≤ _ by linarith))
   rw [(w.res p).frobenius_divisor_radial_norm_eq _ (infinity_chart_off D).1, ha]
-  exact scaled_norm_sq_sub_errors_le t.2 hA D.index_pos (radial_norm_nonneg _) sc.hundred_le_scale hr
+  exact scaled_norm_sq_sub_errors_le t.2 D.index_pos (radial_norm_nonneg _) sc.hundred_le_scale hr
 
 
 def IsReductionCompatible (D : ResidueSlopeData w sc g c σ₀ FirstLabelType SecondLabelType N coordinateModuli C p) (u : 𝓞 L) (x : w.W.M.F) : Prop :=

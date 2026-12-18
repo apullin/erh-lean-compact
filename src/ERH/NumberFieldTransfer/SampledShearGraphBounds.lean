@@ -53,7 +53,7 @@ theorem exists_shear_edge_of_partial_encoding {p : ℕ} [Fact p.Prime] (W : Prim
     (v : ℤ) {τ₀ : ℝ} (hMismatchToleranceNonneg : 0 ≤ τ₀)
     (hCoordinateApproximation : uniformEventProb (fun o ↦ (firstDigitInput o, secondDigitInput o) ≠ ((((φ (restrictDigitCoordinates I₀ o)).1.val : ℕ) : ZMod (p ^ n)) -
       (v : ZMod (p ^ n)) * (φ (restrictDigitCoordinates I₀ o)).2.1, (φ (restrictDigitCoordinates I₀ o)).2.1)) ≤ 2 * τ₀)
-    (hτ : 4 * τ₀ + 2 * uniformEventProb (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex) ≤ 1) :
+    :
     Nonempty (PrimePowerShearEdge W n v firstDigitInput secondDigitInput I₀ (fun o ↦ ℓ (restrictDigitCoordinates I₀ o)) (fun o ↦ localPrime (restrictDigitCoordinates I₀ o))
       (2 * entropyMismatchRadius (4 * τ₀ + 2 * uniformEventProb (fun o ↦ restrictDigitCoordinates I₀ o ∉ ExceptionalInteractionIndex))
         (Real.log (card ((m : I₀) → Fin (AlphabetFamily.size (m : RichIndex)))) + 2))) := by
@@ -839,7 +839,7 @@ theorem interval_nodes_satisfy_shear_lift_law β {N' : ℕ} [NeZero Y] [NeZero N
             rw [← hCoordinateReductionFormula 0 o, ← hCoordinateReductionFormula 1 o]
             simp only [normalizedTripleResiduePair, Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_natCast]
             rw [hFirstInputIdentity, T.triple_window_residue_eq_affine β hIn hP hn, ShearEdgeConstruction.reduce_shear_sub_cancel]
-        _ ≤ _ := (add_le_add (hTransportedCoupling.2 0) (hTransportedCoupling.2 1)).trans_eq (two_mul _).symm) (hCellWeightUpperEstimate.trans hτ)
+        _ ≤ _ := (add_le_add (hTransportedCoupling.2 0) (hTransportedCoupling.2 1)).trans_eq (two_mul _).symm)
     simp only [hLogParameterSpec, hSecondSupportEncoderDef, hFirstInputIdentity, hShiftedInputIdentity, hInputPartitionEncoding] at M
     refine ⟨{ M with tendsto_of_approximation := M.tendsto_of_approximation.trans ?h, opposite_approx_dist_le := M.opposite_approx_dist_le.trans ?h, joint_partition_dist_le := M.joint_partition_dist_le.trans ?h }⟩
     have hM1 := one_le_two.trans (AnalyticSupportNorms.two_le_triple_fiber_card w hY hN)
@@ -1676,7 +1676,7 @@ open Shukta Shukta.DigitFiltrations MetricCone ShuktaAnalysis ShuktaAnalysis.Fie
 
 open Fintype Real in
 /-- Cauchy-Schwarz bound showing the average of a nonnegative function is at most its root-mean-square. -/
-theorem fintype_avg_le_sqrt_avg_sq {ι : Type} [Fintype ι] [Nonempty ι] (f : ι → ℝ) (hf : ∀ i, 0 ≤ f i) :
+theorem fintype_avg_le_sqrt_avg_sq {ι : Type} [Fintype ι] [Nonempty ι] (f : ι → ℝ) :
     (∑ i, f i) / card ι ≤ sqrt ((∑ i, f i ^ 2) / card ι) := by
   apply le_sqrt_of_sq_le
   have hcs : (∑ i, f i) ^ 2 ≤ (card ι : ℝ) * ∑ i, f i ^ 2 := by
@@ -1789,7 +1789,7 @@ theorem random_tuple_failure_and_dist_le {L} [Field L] [NumberField L] [IsGalois
     have hUniformCoreExistence := DigitFiltrationRelations.expect_dist_sq_eval_zero_le F
     rw [expect_eq_sum_div_card, card_univ] at hUniformCoreExistence
     have hj := fintype_avg_le_sqrt_avg_sq (fun x ↦ if validSampleTuple x then d x else 0)
-      (fun x ↦ by positivity)
+      
     have hsq : ∀ x, (if validSampleTuple x then d x else 0) ^ 2 = if validSampleTuple x then d x ^ 2 else 0 := by simp
     simp only [hsq] at hj
     have e1 : (10 : ℝ) ^ 6 * S ^ 4 * (δ + ζ' + 1 / (k : ℝ) + 1 / t + (k : ℝ) ^ 3 * (1 / (H' : ℝ))) =

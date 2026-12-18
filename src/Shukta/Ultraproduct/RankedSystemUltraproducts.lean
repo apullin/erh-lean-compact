@@ -150,15 +150,6 @@ namespace FiniteSubspaceChain
 variable (C : M.FiniteSubspaceChain)
 theorem successor_step_le_bound (j : Fin C.n) : C.c j.succ ≤ C.c j.castSucc :=
   C.anti j.castSucc_le_succ
-theorem rank_graded_inf_eq_sum_quotients (S T : M.Sub ι) : subspaceRank (C.associatedGradedSubspace ι S ⊓ C.associatedGradedSubspace ι T) =
-    ∑ j, subspaceRank (unitSubquotientProjection (C.successor_step_le_bound j) ι S ⊓ unitSubquotientProjection (C.successor_step_le_bound j) ι T) := by
-  rw [AssociatedGradedCalculus.rank_graded_eq_sum_of_lift_components C (by
-    change C.strictThresholdStep _ = SubspaceSystem.Sub.unitPaddedProduct _
-    rw [C.lifted_subspace_inf, C.lift_associated_graded_eq_clamped_product, C.lift_associated_graded_eq_clamped_product,
-      SubspaceSystem.Sub.unit_padded_product_inf])]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [AssociatedGradedCalculus.rank_unit_subquotient_eq_lift_sub, RankedSubquotientCalculus.lifted_subspace_inf,
-    RankedSubquotientCalculus.lift_unit_projection_eq_clamp, RankedSubquotientCalculus.lift_unit_projection_eq_clamp]
 theorem exists_equivariant_group_action {G : Type} [Group G] (a : SubspaceSystemAction G M)
     (h : ∀ g j, (a.hom g).app Unit (C.c j) = C.c j) :
     ∃ b : SubspaceSystemAction G C.gradedTarget, C.inducedRankedMorphism.IsEquivariantSubspaceMap a b ∧
@@ -194,11 +185,6 @@ theorem unit_projection_le_iff_inf_le_sup {S T : M.Sub ι} :
     unitSubquotientProjection h ι S ≤ unitSubquotientProjection h ι T ↔ S ⊓ a.pow ι ≤ T ⊓ a.pow ι ⊔ b.pow ι := by
   rw [← lifted_subspace_le_iff, lift_unit_projection_eq_clamp, lift_unit_projection_eq_clamp]
   simp
-theorem unit_projection_inf_of_lower_le {S T : M.Sub ι} (hT : b.pow ι ≤ T) :
-    unitSubquotientProjection h ι (S ⊓ T) = unitSubquotientProjection h ι S ⊓ unitSubquotientProjection h ι T := by
-  apply injective_lifted_subspace
-  simp [lifted_subspace_inf, lift_unit_projection_eq_clamp]
-  exact inf_clamp_eq_clamp_inf_of_comparable (subspace_coordinate_power_mono h) (.inl hT)
 theorem unit_projection_sup_of_le_upper {S T : M.Sub ι} (hT : T ≤ a.pow ι) :
     unitSubquotientProjection h ι (S ⊔ T) = unitSubquotientProjection h ι S ⊔ unitSubquotientProjection h ι T := by
   apply injective_lifted_subspace

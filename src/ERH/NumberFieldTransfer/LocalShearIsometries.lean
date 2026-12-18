@@ -1257,7 +1257,7 @@ namespace ShuktaAnalysis.Field
 open Fintype in
 /-- Encodes almost-uniform finite fibers into equal-size blocks via an explicit bijection with controlled failure fraction. -/
 theorem exists_uniform_fiber_block_encoding {Y Λ : Type} [Fintype Y] [DecidableEq Λ] [Nonempty Λ] (lam : Y → Λ) (good : Λ → Prop)
-    [DecidablePred good] {s : ℕ} (hs : 1 ≤ s) {fiberUpper β a : ℝ}
+    [DecidablePred good] {s : ℕ} {fiberUpper β a : ℝ}
     (ha : 0 ≤ a) (ha1 : a ≤ 1) (hsize : a * fiberUpper ≤ s)
     (hFiberCardOrComparison : ∀ l, good l → s ≤ (Finset.univ.filter fun y ↦ lam y = l).card ∧
       (((Finset.univ.filter fun y ↦ lam y = l).card : ℕ) : ℝ) ≤ fiberUpper)
@@ -1684,7 +1684,7 @@ theorem exists_quotientBox_fiber_encoding {b : Module.Basis D ℤ (𝓞 L)} {c :
   have hcover : coverage * (B ^ d / N) ≤ (⌈a ^ d / N⌉₊ : ℝ) := by
     simpa only [coverage, div_pow, ← mul_div_assoc, div_mul_cancel₀ _ (pow_ne_zero _ hB.ne')] using le_ceil (a ^ d / N)
   choose E I J hbad using fun x ↦ exists_uniform_fiber_block_encoding (lam x) (good x)
-    (hm x).1 (by positivity : 0 ≤ coverage) hf hcover (hm x).2.1 (by simpa using (hm x).2.2)
+     (by positivity : 0 ≤ coverage) hf hcover (hm x).2.1 (by simpa using (hm x).2.2)
   let H x y := (E x y : ℕ) / ⌈a ^ d / N⌉₊
   let P x y := good x (lam x y) ∧ J x (H x y) = lam x y ∧ I x (lam x y) = H x y
   let C ω := H (X'' ω) (Y0 ω)

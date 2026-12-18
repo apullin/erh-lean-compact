@@ -149,20 +149,6 @@ theorem padded_count_eq_one_of_mu_ge {B₁ : ℕ} {c μ : ℝ} (hc : 0 ≤ c) (h
     exists_level_extension_gadget B₁ c μ = 1 := by
   simp [exists_level_extension_gadget, boxSuperlevelCount, box_profile_eq_zero_of_mu_ge hμ, not_lt.2 hc]
 
-open Finset in
-theorem fiber_step_budget_le_node_budget {B₁ : ℕ} {c μ : ℝ} (hc : 0 ≤ c) (hμ : 0 < μ) :
-    (exists_level_extension_gadget B₁ c μ : ℝ) ≤ (boxScale B₁ : ℝ) / 8 + 3 := by
-  unfold exists_level_extension_gadget
-  generalize hk : boxSuperlevelCount B₁ c μ = k
-  cases k with
-  | zero => simp; linarith [box_scale_pos B₁]
-  | succ k =>
-    have hw := lt_profile_of_lt_box_count (show k < boxSuperlevelCount B₁ c μ by omega)
-    simp
-    by_contra! h
-    rw [box_profile_eq_zero_of_index_ge hμ (by linarith)] at hw
-    linarith
-
 theorem mul_quartic_kernel_eq_one_sub_pow (y : ℝ) : y * quarticSmoothingKernel y = 1 - (max (1 - y) 0) ^ 4 := by
   by_cases hy : y = 0 <;> simp [quarticSmoothingKernel, mul_div_assoc', hy]
 

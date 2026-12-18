@@ -1342,11 +1342,6 @@ theorem frame_eval_eq_of_cross_mul_eq {K : Type} [Field K] [Infinite K] {M : Ran
   exact ValuedFiltration.ext (funext fun a ↦
     (D.divisorFiltration.step a).evaluation_fiber_smul_of_ne_zero y hc)
 
-open Classical in
-def specializedLineFiltration {K : Type} [Field K] [Infinite K] {M : RankedSubspaceSystem.{0} K} {k : ℕ} (nd : Fin k → OnePoint K)
-    (z : OnePoint K → M.F) (R : ℕ) (s : OnePoint K) : M.F :=
-  roundedConv (Finset.univ.image nd) z R s
-
 namespace IsSplitCodimOne
 
 theorem modulus_ratio_le_defect_log_sum {m q S : ℝ} (hS : 0 < S) (hm : 0 ≤ m) (h : 4 * m * S ^ 20 ≤ q) : m / q ≤ matrixDefectLogSum S / 4 := by
@@ -1426,19 +1421,6 @@ namespace RoundedConvolutionBounds
 theorem integral_slope_bound_of_unit_grid {K : Type} [Field K] {M : RankedSubspaceSystem.{0} K} {z : M.F} {R : ℕ} (h : HasSlopeGrid z 1 R) :
     PolynomialFiltrations.IsBoundedIntegralFiltration z R :=
   ⟨fun a ↦ by simpa using h.1 a, h.2.1, h.2.2 _ (by linarith)⟩
-
-theorem bounded_slope_radius_nonneg_of_mass_one {L : Type*} [NormalizedCompleteValuedLattice L] (hm : totalValuation L = 1) {z : ValuedFiltration L} {R : ℝ} (h : HasBoundedSlopeRange z R) :
-    0 ≤ R := by
-  by_contra hR
-  rw [totalValuation, ← ((h.2 (-R) (by linarith)).symm.trans h.1), NormalizedCompleteValuedLattice.val_bot] at hm
-  simp_all
-
-theorem defect_div_prime_weight_le_third {S δ Λ X : ℝ} (hS : 100 ≤ S) (hδ : 1 / S ≤ δ) (hΛ : S ^ 20 ≤ Λ)
-    (hX : X ≤ 10 ^ 5 * S ^ 7) : X / Λ ≤ δ / 3 := by
-  have h12 := (show (3 * 10 ^ 5 : ℝ) ≤ 100 ^ 12 by norm_num).trans (pow_le_pow_left₀ (by norm_num) hS 12)
-  refine le_trans (by gcongr : X / Λ ≤ 10 ^ 5 * S ^ 7 / S ^ 20) (le_trans ?_ (div_le_div_of_nonneg_right hδ (by norm_num)))
-  rw [div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_right h12 (by positivity : 0 ≤ S ^ 8)]
 
 end RoundedConvolutionBounds
 

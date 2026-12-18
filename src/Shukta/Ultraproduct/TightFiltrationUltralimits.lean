@@ -281,14 +281,6 @@ namespace FiltrationDegreeTheory
 open MetricCone ValuedFiltration ContinuousValuedLattice
 variable {L : Type*} [NormalizedCompleteValuedLattice L]
 
-theorem integrated_degree_eq_centered_integral {f : L → ℝ} {x : ValuedFiltration L}
-    (h : Integrable fun a ↦ f (x.step a) - if a ≤ 0 then f ⊤ else 0) :
-    integratedFiltrationDegree f x = ∫ a, (f (x.step a) - if a ≤ 0 then f ⊤ else 0) := by
-  rw [integratedFiltrationDegree, ← intervalIntegral.integral_Iic_add_Ioi h.integrableOn h.integrableOn,
-    add_comm]
-  congr 1 <;> refine setIntegral_congr_fun (by measurability) fun a ha ↦ ?_
-    <;> simp_all [not_le_of_gt]
-
 theorem integrable_centered_degree_finite_range {f : L → ℝ} (h0 : f ⊥ = 0) {x : ValuedFiltration L} (hx : (range x.step).Finite) :
     Integrable fun a ↦ f (x.step a) - if a ≤ 0 then f ⊤ else 0 := by
   set c := f ⊤ / totalValuation L
@@ -491,9 +483,6 @@ theorem continuousAt_val_step_of_no_atom (x : ValuedFiltration L) {a : ℝ} (ha 
   rw [hI, ← measure_congr (Iio_ae_eq_Iic' ha)] at key
   simpa only [ContinuousWithinAt, Function.comp_def, ← measureReal_def, slope_measure_real_Iio, sub_sub_cancel]
     using ((ENNReal.tendsto_toReal (measure_ne_top _ _)).comp key).const_sub (totalValuation L)
-
-theorem tendsto_val_step_nat_atTop (y : ValuedFiltration L) : Tendsto (fun n : ℕ ↦ val (y.step n)) atTop (𝓝 0) := by
-  simpa [Function.comp_def] using (FiltrationMeasureTheory.tendsto_val_inf_step_atTop ⊤ y).comp tendsto_natCast_atTop_atTop
 
 open FiltrationConstructions Finset in
 /-- A monotone endpoint-preserving map of a finite product with bounded valuation increments yields an admissible family of steps. -/

@@ -421,11 +421,6 @@ theorem summable_ideal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
   ((hasSum_ideal_norm K (w := s) (by simpa)).summable.norm).congr fun I ↦ by
     rw [norm_natCast_cpow_of_pos (absNorm_nonzero_ideal_pos K I), neg_re, ofReal_re]
 
-/-- In the half-plane of absolute convergence, the Dedekind zeta function equals the sum of inverse norm powers over nonzero ideals. -/
-theorem dedekind_zeta_eq_tsum_nonzero_ideals {w} (hw : 1 < w.re) :
-    dedekindZeta K w = ∑' I : {I : Ideal (𝓞 K) // I ≠ ⊥}, (absNorm I.1 : ℂ) ^ (-w) :=
-  (hasSum_ideal_norm K hw).tsum_eq.symm
-
 open UniqueFactorizationMonoid
 
 open Complex in

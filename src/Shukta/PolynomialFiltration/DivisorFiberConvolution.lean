@@ -424,12 +424,6 @@ theorem generated_space_endomorphism_image_le {f} {D D' : DivisorFiltrationData 
     exact subspace_map_mono _ (endomorphism_image_le_iff.2 fun x hx ↦
       (mem_coordinate_product_iff _ _).2 fun j ↦ endomorphism_image_le_iff.1 (hz v _) (fun _ ↦ x j) ((mem_coordinate_product_iff _ _).1 hx j))
 
-/-- Takes the componentwise preimage of a bundle under a system endomorphism. -/
-def bundleEndomorphismPreimage (f : M.toSubspaceSystem.admissibleEndomorphismAlgebra) (𝔟 : SaturatedGradedFamily M) : SaturatedGradedFamily M :=
-  ⟨fun e ↦ (𝔟.b e).endomorphismPreimage f, fun α β e h ↦ Sub.ext fun x ↦ by
-    show (fun i ↦ f.1 (generated_subspace_action _ (linearPolynomialMulMatrix α β e) x i)) ∈ (𝔟.b (e + 1)).1 ↔ (fun i ↦ f.1 (x i)) ∈ (𝔟.b e).1
-    rw [← endomorphism_commutes_matrix_action, ← 𝔟.sat α β e h]; rfl⟩
-
 /-- Levelwise containment under an endomorphism implies the corresponding containment on every evaluated fiber. -/
 theorem bundle_fiber_endomorphism_image_le {f} {𝔟 upperGradedFamily : SaturatedGradedFamily M} (h : ∀ e, (𝔟.b e).endomorphismImage f ≤ upperGradedFamily.b e) p :
     (𝔟.evaluationFiber p).endomorphismImage f ≤ upperGradedFamily.evaluationFiber p := by
@@ -1819,14 +1813,6 @@ theorem FlatLocus.box_translate_cancel_opposites (hn : n ⊞₂ n' = 0) (hParall
   have hn' : n' ⊞₂ n = 0 := by rwa [cone_box_comm]
   rw [← box_assoc_on_compatible_points hn' (box hn' hParallelToFirstPair.symm (mem_flat_locus_of_box_eq_zero hn).symm) ny.symm, box_direction_right_comm hn hParallelToFirstPair ny,
     box_cancel_opposite_translation hn (box hn hParallelToFirstPair ny)]
-
-/-- The pairing of two compatible translated points expands into the four pairings of their base points and directions. -/
-theorem FlatLocus.pairing_box_translate_expand (hn : n ⊞₂ n' = 0) (hm : m ⊞₂ m' = 0) (hParallelToFirstPair : FlatLocus n n' x) (ny : FlatLocus n n' y)
-    (nm : FlatLocus n n' m) (hParallelToSecondPair : FlatLocus m m' x) (my : FlatLocus m m' y) (valuationOracleModel : FlatLocus m m' n) :
-    conePairing (x ⊞₂ n) (y ⊞₂ m) = conePairing x y + conePairing n y + (conePairing x m + conePairing n m) := by
-  rw [pairing_sum_le_pairing_box hm my (box hm hParallelToSecondPair valuationOracleModel), cone_pairing_comm (x ⊞₂ n) y, cone_pairing_comm (x ⊞₂ n) m,
-    pairing_sum_le_pairing_box hn hParallelToFirstPair ny, pairing_sum_le_pairing_box hn hParallelToFirstPair nm]
-  simp only [cone_pairing_comm]
 
 end Shukta.MetricCone
 namespace Shukta.ValuedFiltration.IsOppositeFiltration
