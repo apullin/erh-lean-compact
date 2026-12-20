@@ -62,3 +62,18 @@ Key compiler passes in the pipeline:
 - **Zero-build `.ilean` elaboration liveness:** Unioning kernel `Expr.getUsedConstants` with Lean `v4.34` `.ilean` per-declaration elaboration references eliminated `1.63M` dead tokens repo-wide (`r02`) with no extra builds.
 - **Fingerprint-gated bulk delta salvage (`-DmaxErrors=1000000`):** Applying syntactic and type-stripping candidates in bulk, gated by an `#eval` declaration-type and value fingerprint dumper, removed `-52.1K` tokens (`-5.5%`) in 1 to 4 compile cycles per module.
 - **In-process `MetaGolfer` suffix truncation:** Testing 1-line tactic closers (`grind`, `nlinarith`, `simp_all`, `aesop`, `omega`) across proof suffixes directly inside `MetaM` accepted `1,588` command rewrites (`-88.8K` tokens, `-9.85%`) with zero LLM calls.
+
+## 5. Full-Repo Zero-LLM Compiler Suite (`r70` to `r80`: `-105,792` Tokens, `0` LLM Calls)
+
+After LLM refactoring reached diminishing returns at `r69` (`3,926,767` tokens across `113` modules), we shut off all LLM workers and ran a pure compiler-driven suite across the entire repository (`~360` CPU core-hours, `0` LLM tokens), landing 11 gated commits (`r70` to `r80`) down to **`3,820,975` tokens (`-105,792` tokens / `-2.69%`)**:
+
+| Pass | Deterministic Compiler Tool | Accepted / Tested | Delta Tokens | LLM Tokens |
+| :--- | :--- | ---: | ---: | ---: |
+| `Z1` | Linter auto-strip, inferable named-arg drops (`-19.6K`), arrows & scopes | `5,642 / 20,607` | `-34,482` | `0` |
+| `Z2a` | Same-module single-caller `have`-hoister | `342 / 605` plans | `-6,401` | `0` |
+| `Z2b` | Cross-module single-caller hoists + callee deletions | `41 / 162` plans | `-932` | `0` |
+| `Z3` | Kernel + `.ilean` liveness fixpoint & dead-binder slicer | `43` decls + `9` binders | `-5,170` | `0` |
+| `Z4` | In-process `MetaGolfer v4.34.1` across all `109` proof modules | `~3,638 / 3,767` | `-58,807` | `0` |
+| **Total** | **11 gated commits (`r70` to `r80`)** | - | **`-105,792`** | **`0`** |
+
+Takeaway on division of labor: deterministic AST/compiler passes cleanly harvest a one-shot `-2.7%` to `-18.8%` structural/syntactic sweep at zero API cost, whereas ~`85%+` of single-caller inlines and deeper mathematical merges in dependent type theory require small local coercion/scope adaptations where reasoning models compound across dozens of waves.
